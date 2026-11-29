@@ -179,6 +179,14 @@ resource "aws_ecs_task_definition" "track" {
       image     = local.track_image_uri
       essential = true
 
+      command = [
+        "gunicorn",
+        "--bind", "0.0.0.0:${local.track_container_port}",
+        "--access-logfile", "-",
+        "--error-logfile", "-",
+        "ha_track.wsgi:application",
+      ]
+
       portMappings = [
         {
           containerPort = local.track_container_port
