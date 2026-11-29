@@ -1,80 +1,89 @@
-# Development Rules
+# 開発ルール
 
-## Mandatory MCP Usage
+## MCPサーバーの利用必須ルール
 
-- Treat the MCP servers configured in the active Codex `config.toml` as the preferred external tools for the domains listed below.
-- **For every user request that substantively concerns a configured MCP domain, call at least one relevant tool from the corresponding MCP server before providing a final answer or making domain-specific code/configuration changes.** This applies to explanations, investigations, design proposals, code reviews, troubleshooting, implementations, and upgrades, not only to code generation.
-- If a request spans multiple configured domains, use an appropriate MCP server for **each** relevant domain (for example, Spring Boot + AWS requires Springdocs/Context7 **and** AWS Documentation; Docker + AWS requires Docker **and** AWS Documentation).
-- Merely having an MCP server configured, listing its tools, or reading `AGENTS.md` does **not** count as using that MCP server. Invoke a relevant MCP tool and inspect its result.
-- Do not replace a required MCP call with model knowledge or a generic web search without first attempting the applicable MCP tool.
-- An MCP server provides tools, not automatic guarantees of correctness. Validate returned information and the resulting changes against the repository and tests.
-- Never claim that an MCP tool was used unless a tool invocation actually occurred. Never invent tool names, results, version matches, or documentation references.
+- 現在有効なCodexの `config.toml` に設定されているMCPサーバーを、以下に示す技術領域における優先的な外部ツールとして使用する。
+- **設定済みのMCPサーバーが対象とする技術領域に実質的に関係するすべてのユーザー依頼について、最終回答を行う前、または対象領域のコードや設定を変更する前に、対応するMCPサーバーの関連ツールを少なくとも1回呼び出す。** このルールはコード生成だけでなく、説明、調査、設計提案、コードレビュー、障害調査、実装、バージョンアップにも適用する。
+- 依頼が複数の設定済み技術領域にまたがる場合は、**関連する各技術領域**に対応したMCPサーバーを使用する（例：Spring Boot + AWSの場合はSpringdocsまたはContext7 **および** AWS Documentation、Docker + AWSの場合はDocker **および** AWS Documentationを使用する）。
+- MCPサーバーが設定されていること、ツール一覧を取得すること、または `AGENTS.md` を読むことだけでは、MCPサーバーを使用したことには**ならない**。関連するMCPツールを実際に呼び出し、その結果を確認する。
+- 対応するMCPツールの利用を試みることなく、必須のMCP呼び出しをモデルの内部知識や一般的なWeb検索で代替しない。
+- MCPサーバーはツールを提供するものであり、情報の正確性を自動的に保証するものではない。取得した情報とそれに基づく変更内容について、リポジトリの実装やテストによって検証する。
+- 実際にツールを呼び出していない場合は、MCPツールを使用したと報告しない。ツール名、実行結果、バージョンの一致、ドキュメントの参照先を捏造しない。
 
-## MCP Server Routing (from config.toml)
+## MCPサーバーの使い分け（config.tomlに基づく）
 
-### `openaiDeveloperDocs` — OpenAI Developer Documentation
+### `openaiDeveloperDocs` — OpenAI開発者向けドキュメント
 
-- **Mandatory for:** Questions and changes involving OpenAI APIs, Codex, Codex CLI/IDE behavior, MCP integration or configuration, Agents SDK, model/API capabilities, and other OpenAI developer features.
-- Consult the OpenAI Developer Documentation MCP before giving instructions or making related configuration changes.
-- Distinguish documented behavior from environment-specific behavior that still requires local verification.
+- **利用必須の対象：** OpenAI API、Codex、Codex CLI・IDEの動作、MCPの連携や設定、Agents SDK、モデル・APIの機能、その他のOpenAI開発者向け機能に関する質問や変更。
+- 関連する手順を案内する前、または設定を変更する前に、OpenAI Developer Documentation MCPを参照する。
+- ドキュメントに記載された動作と、ローカル環境での検証が必要な環境固有の動作を区別する。
 
-### `aws_documentation` — AWS Documentation
+### `aws_documentation` — AWSドキュメント
 
-- **Mandatory for:** AWS architecture, implementation, Terraform definitions involving AWS resources, configuration, troubleshooting, pricing/limits where documentation is relevant, security/IAM, deployment, and AWS service upgrades.
-- This includes, as applicable: API Gateway, Lambda, DynamoDB, RDS/MySQL, ECS/Fargate, S3, Step Functions, EventBridge, SNS, CloudWatch, CodeBuild, CodePipeline, and other AWS services.
-- Consult AWS Documentation MCP before answering or modifying AWS-related implementation/configuration.
-- Prefer current official AWS documentation and verify region, service, runtime, engine version, and other relevant constraints.
-- AWS Documentation MCP explains documented service behavior; it does **not** by itself verify the live state of the user's AWS account. Do not claim deployed resources, permissions, or account settings were checked unless an appropriate authorized tool actually checked them.
+- **利用必須の対象：** AWSのアーキテクチャ、実装、AWSリソースに関するTerraformの定義、設定、障害調査、ドキュメントの確認が必要な料金・制限事項、セキュリティ・IAM、デプロイ、AWSサービスのバージョンアップ。
+- 該当する場合は、API Gateway、Lambda、DynamoDB、RDS/MySQL、ECS/Fargate、S3、Step Functions、EventBridge、SNS、CloudWatch、CodeBuild、CodePipeline、その他のAWSサービスを対象とする。
+- AWS関連の実装や設定について回答または変更する前に、AWS Documentation MCPを参照する。
+- 最新のAWS公式ドキュメントを優先し、リージョン、サービス、ランタイム、エンジンバージョン、その他の関連する制約を確認する。
+- AWS Documentation MCPはドキュメントに記載されたサービスの動作を説明するものであり、それ自体でユーザーのAWSアカウントの実際の状態を確認するものでは**ない**。適切な権限を持つツールで実際に確認していない限り、デプロイ済みリソース、権限、アカウント設定を確認したと報告しない。
 
-### `context7` — Library / Framework Documentation
+### `context7` — ライブラリ・フレームワークのドキュメント
 
-- **Mandatory for:** Python, Django, Django REST Framework, Java libraries, MySQL libraries/drivers, and third-party framework/library APIs, version-sensitive behavior, dependencies, and migrations when documentation is needed for the request.
-- For Java/Spring work, use Context7 or Springdocs as required below; use Context7 additionally when another library's APIs are involved.
-- Resolve the relevant library and request documentation for the version used by the target module whenever possible.
-- If exact-version documentation cannot be found, disclose that limitation rather than assuming the latest version is compatible.
+- **利用必須の対象：** 依頼への対応にドキュメントの確認が必要な場合の、Python、Django、Django REST Framework、Javaライブラリ、MySQLライブラリ・ドライバー、サードパーティー製フレームワーク・ライブラリのAPI、バージョンに依存する動作、依存関係、移行作業。
+- Java/Springに関する作業では、後述のルールに従ってContext7またはSpringdocsを使用する。他のライブラリのAPIも関係する場合は、追加でContext7を使用する。
+- 対象ライブラリを特定し、可能な限り対象モジュールで使用されているバージョンのドキュメントを取得する。
+- 使用中のバージョンと完全に一致するドキュメントが見つからない場合は、その制約を明示し、最新バージョンとの互換性を安易に仮定しない。
 
-### `springdocs` — Spring Documentation
+### `springdocs` — Springドキュメント
 
-- **Mandatory for:** Spring Boot, Spring Framework, Spring MVC, Spring Security, Spring Data, Spring Batch, Spring configuration, and Spring-related dependency or migration questions.
-- For Spring-specific tasks, invoke Springdocs or Context7 **at minimum once**; prefer Springdocs for Spring documentation and use Context7 as a second source when useful.
-- Verify Spring Boot, Spring Framework, Java, and dependency versions from the relevant module's Maven configuration before using version-dependent APIs.
-- Do not confuse documentation for one Spring major/minor version with the project's version.
+- **利用必須の対象：** Spring Boot、Spring Framework、Spring MVC、Spring Security、Spring Data、Spring Batch、Springの設定、Spring関連の依存関係や移行に関する質問。
+- Spring固有の作業では、SpringdocsまたはContext7を**最低1回**呼び出す。SpringのドキュメントはSpringdocsを優先し、必要に応じてContext7を補助的な情報源として使用する。
+- バージョンに依存するAPIを使用する前に、対象モジュールのMaven設定からSpring Boot、Spring Framework、Java、依存ライブラリのバージョンを確認する。
+- 異なるメジャー・マイナーバージョンのSpringドキュメントを、プロジェクトで使用中のバージョンのものと混同しない。
 
 ### `docker` — Docker / Docker Compose
 
-- **Mandatory for:** Dockerfiles, images, containers, Docker Compose, networks, volumes, build/run behavior, and Docker troubleshooting.
-- Attempt a relevant Docker MCP tool before answering or changing Docker-related configuration. Prefer read-only inspection tools first.
-- If the Docker MCP exposes no tool suitable for a documentation-only question, state that limitation and verify the answer using an appropriate authoritative source; do not run unrelated or destructive Docker commands just to satisfy this rule.
-- Require explicit user approval before any destructive or production-impacting action, such as removing containers/images/volumes, deleting data, pruning, or restarting critical services.
+- **利用必須の対象：** Dockerfile、イメージ、コンテナ、Docker Compose、ネットワーク、ボリューム、ビルド・実行時の動作、Dockerの障害調査。
+- Docker関連の設定について回答または変更する前に、関連するDocker MCPツールの利用を試みる。まずは読み取り専用の調査ツールを優先する。
+- ドキュメントの確認のみを必要とする質問に適したツールがDocker MCPに存在しない場合は、その制約を明示し、適切で信頼できる情報源で回答を検証する。このルールを満たすためだけに、無関係なDockerコマンドや破壊的なコマンドを実行しない。
+- コンテナ・イメージ・ボリュームの削除、データの削除、prune、重要なサービスの再起動など、破壊的な操作や本番環境に影響を与える操作を実行する前に、ユーザーの明示的な許可を得る。
 
-## Required Workflow for Each Relevant Request
+## 関連する依頼ごとに実施する必須作業フロー
 
-1. **Identify domains:** Determine which of the configured MCP servers apply to the user's actual question or task. Do not call unrelated servers.
-2. **Inspect project facts:** Read relevant files before assuming versions or architecture:
-   - Java/Spring: `pom.xml`, parent/BOM, Maven modules, build profiles, and Java configuration.
-   - Python/Django: `requirements*.txt`, `pyproject.toml`, lockfiles, Dockerfiles, CI files, and Python runtime configuration.
-   - Docker: `Dockerfile*`, Compose files, environment/configuration, and relevant container state when authorized.
-   - AWS: Terraform/provider/version constraints, IaC modules, deployment files, and stated region/runtime; distinguish repository definitions from actually deployed resources.
-3. **Invoke MCP:** Call the appropriate MCP tool(s) for each applicable domain **before** a domain-specific answer, implementation, or configuration change. Use the tool result, not just the tool's availability, as evidence.
-4. **Check compatibility:** Prefer documentation matching the actual installed/declared versions. If versions differ across modules, use the target module's versions; never silently assume or upgrade to the latest.
-5. **Implement and verify:** Preserve existing dependencies and versions unless an upgrade is requested. Run relevant compile/build, tests, linting, or validation commands when possible. Explain anything that could not be tested.
-6. **Report MCP usage:** Include a brief MCP verification note in the final response for each relevant domain (see Reporting).
+1. **技術領域の特定：** ユーザーの実際の質問や作業内容に対し、どの設定済みMCPサーバーが該当するかを判断する。無関係なMCPサーバーは呼び出さない。
+2. **プロジェクトの実態確認：** バージョンやアーキテクチャを仮定する前に、関連するファイルを確認する。
+   - Java/Spring：`pom.xml`、親POM・BOM、Mavenモジュール、ビルドプロファイル、Javaの設定。
+   - Python/Django：`requirements*.txt`、`pyproject.toml`、ロックファイル、Dockerfile、CI関連ファイル、Pythonランタイムの設定。
+   - Docker：`Dockerfile*`、Composeファイル、環境設定・各種設定、許可されている場合は関連するコンテナの状態。
+   - AWS：Terraform・Providerのバージョン制約、IaCモジュール、デプロイ関連ファイル、明示されたリージョン・ランタイム。リポジトリ上の定義と実際にデプロイされたリソースを区別する。
+3. **MCPの呼び出し：** 対象技術領域に関する回答、実装、設定変更を行う**前に**、該当する各技術領域の適切なMCPツールを呼び出す。ツールが利用可能であるという事実だけではなく、実際のツール実行結果を根拠として使用する。
+4. **互換性の確認：** 実際にインストールされている、または設定で宣言されているバージョンに対応したドキュメントを優先する。モジュール間でバージョンが異なる場合は対象モジュールのバージョンを使用し、暗黙のうちに最新バージョンを前提としたり、最新バージョンへ更新したりしない。
+5. **実装と検証：** バージョンアップの依頼がない限り、既存の依存関係とバージョンを維持する。可能な範囲で関連するコンパイル、ビルド、テスト、静的解析、検証コマンドを実行する。テストできなかった事項は説明する。
+6. **MCP利用状況の報告：** 関連する各技術領域について、MCPによる確認内容を最終回答で簡潔に報告する（「報告」セクションを参照）。
 
-## Failure Handling
+## 障害・利用不可時の対応
 
-- If a required MCP server is missing, disabled, fails to start, times out, returns an error, or offers no suitable tool, **do not silently skip it**.
-- Report: (1) MCP server name, (2) what operation was attempted, (3) why it did not succeed or why no suitable tool exists, and (4) which alternative source or verification was used.
-- If other trusted tools or official documentation permit safe progress, continue while clearly marking any unverified compatibility details.
-- If the missing verification makes the request unsafe or materially unreliable, do not guess; explain the blocker and provide the safest supported partial result.
-- Do not fabricate an MCP execution or source citation to satisfy these rules.
-- If the user expressly instructs that no tools or external access be used for a particular request, honor that constraint and explain any resulting verification limits.
+- 必須のMCPサーバーが存在しない、無効化されている、起動に失敗する、タイムアウトする、エラーを返す、または適切なツールが提供されていない場合は、**何も報告せずに利用を省略しない**。
+- 次の事項を報告する：(1) MCPサーバー名、(2) 試みた操作、(3) 操作が成功しなかった理由または適切なツールが存在しない理由、(4) 使用した代替の情報源または検証方法。
+- 他の信頼できるツールや公式ドキュメントを使用して安全に作業を進められる場合は、互換性に関する未検証事項を明示したうえで作業を継続する。
+- 必要な検証ができないことで作業の安全性や信頼性が大きく損なわれる場合は、推測で対応しない。作業を妨げている要因を説明し、根拠のある範囲で最も安全な部分的結果を提示する。
+- これらのルールを満たすために、MCPの実行事実や情報源の引用を捏造しない。
+- 特定の依頼についてユーザーがツールや外部アクセスを使用しないよう明示的に指示した場合は、その制約に従い、それによって生じる検証上の制限を説明する。
 
-## Reporting
+## 報告
 
-For each response involving a configured MCP domain, briefly report:
+設定済みのMCPサーバーが対象とする技術領域に関する回答では、以下の内容を簡潔に報告する。
 
-- **MCP:** server name(s) actually called; or `Unavailable` with the reason.
-- **Checked:** documentation topic/version or tool result used, including any version mismatch.
-- **Verification:** applicable project version(s), validation/test outcome, and any unresolved uncertainty.
+- **MCP：** 実際に呼び出したMCPサーバー名。利用できなかった場合は `Unavailable` とその理由。
+- **確認内容：** 参照したドキュメントのテーマ・バージョン、または使用したツール実行結果。バージョンの不一致がある場合はその内容も含める。
+- **検証結果：** 対象プロジェクトの該当バージョン、検証・テストの結果、未解決の不確実な事項。
 
-Keep the report concise for simple questions; expand it for implementation, upgrades, incident investigation, or architecture decisions.
+簡単な質問では報告を簡潔にまとめ、実装、バージョンアップ、障害調査、アーキテクチャに関する判断では必要に応じて詳細に報告する。
+
+## Skillsの利用
+
+- 作業内容に適したSkillが存在する場合は利用する。
+- 複数のSkillが関連する場合は、必要なもののみ利用する。
+- 無関係なSkillを読み込まない。
+- Skill利用時もAGENTS.mdの共通ルールに従う。
+- 同一の情報に対するMCPの重複呼び出しを避ける。
+- 作業完了時に利用したSkillを簡潔に報告する。
