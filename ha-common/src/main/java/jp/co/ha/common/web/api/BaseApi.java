@@ -3,21 +3,17 @@ package jp.co.ha.common.web.api;
 import java.lang.reflect.Field;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.util.Collections;
-import java.util.Map;
-import java.util.Map.Entry;
 import java.util.StringJoiner;
 
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
-import org.springframework.http.RequestEntity;
-import org.springframework.http.RequestEntity.BodyBuilder;
-import org.springframework.http.RequestEntity.HeadersBuilder;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClient.RequestBodySpec;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -66,6 +62,8 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
 
     /** LOG */
     private static final Logger LOG = LoggerFactory.getLogger(BaseApi.class);
+    /** RestClient */
+    private static final RestClient REST_CLIENT = createRestClient();
 
     /**
      * APIを呼び出す
@@ -88,75 +86,32 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
                     + ",URL=" + uri.toString());
             LOG.infoBean(request);
 
-            RestTemplate restTemplate = getRestTemplate();
             HttpMethod method = getHttpMethod();
-            RequestEntity<?> reqEntity = null;
+            RequestBodySpec requestSpec = REST_CLIENT.method(method)
+                    .uri(uri)
+                    .accept(MediaType.APPLICATION_JSON)
+                    .acceptCharset(connectInfo.getCharset());
 
-            switch (method.toString()) {
-            case "GET":
+            switch (method.name()) {
+            case "POST", "PUT" -> requestSpec.contentType(MediaType.APPLICATION_JSON);
+            case "GET", "DELETE" -> {
+            }
+            default -> throw new IllegalStateException(
+                    "Unsupported HttpMethod: " + method);
+            }
 
-                HeadersBuilder<?> getBuilder = RequestEntity.get(uri)
-                        .accept(MediaType.APPLICATION_JSON)
-                        .acceptCharset(connectInfo.getCharset());
-                for (Entry<String, String> entry : connectInfo.getHeaderMap()
-                        .entrySet()) {
-                    getBuilder.header(entry.getKey(), entry.getValue());
+            requestSpec
+                    .headers(headers -> connectInfo.getHeaderMap().forEach(headers::add));
+            if (request != null && !HttpMethod.GET.equals(method)) {
+                if (HttpMethod.DELETE.equals(method)) {
+                    requestSpec.contentType(MediaType.APPLICATION_JSON);
                 }
-                reqEntity = getBuilder.build();
-                break;
-
-            case "POST":
-
-                BodyBuilder postBuilder = RequestEntity.post(uri)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .accept(MediaType.APPLICATION_JSON)
-                        .acceptCharset(connectInfo.getCharset());
-                for (Entry<String, String> entry : connectInfo.getHeaderMap()
-                        .entrySet()) {
-                    postBuilder.header(entry.getKey(), entry.getValue());
-                }
-                reqEntity = postBuilder.body(request);
-                break;
-
-            case "PUT":
-
-                BodyBuilder putBuilder = RequestEntity.put(uri)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .accept(MediaType.APPLICATION_JSON)
-                        .acceptCharset(connectInfo.getCharset());
-                for (Map.Entry<String, String> e : connectInfo.getHeaderMap()
-                        .entrySet()) {
-                    putBuilder.header(e.getKey(), e.getValue());
-                }
-                reqEntity = putBuilder.body(request);
-                break;
-
-            case "DELETE":
-
-                BodyBuilder deleteBuilder = RequestEntity
-                        .method(HttpMethod.DELETE, uri)
-                        .accept(MediaType.APPLICATION_JSON)
-                        .acceptCharset(connectInfo.getCharset());
-                for (Entry<String, String> entry : connectInfo.getHeaderMap()
-                        .entrySet()) {
-                    deleteBuilder.header(entry.getKey(), entry.getValue());
-                }
-                // ボディを送るなら contentType を付与して body(...)、不要ならbuild()
-                if (request == null) {
-                    reqEntity = deleteBuilder.build();
-                } else {
-                    deleteBuilder.contentType(MediaType.APPLICATION_JSON);
-                    reqEntity = deleteBuilder.body(request);
-                }
-                break;
-
-            default:
-                throw new IllegalStateException("Unsupported HttpMethod: " + method);
+                requestSpec.body(request);
             }
 
             connectInfo.setRequestDate(DateTimeUtil.getSysDate());
-            ResponseEntity<Rs> responseEntity = restTemplate
-                    .exchange(reqEntity, (Class<Rs>) response.getClass());
+            ResponseEntity<Rs> responseEntity = requestSpec.retrieve()
+                    .toEntity((Class<Rs>) response.getClass());
             code = responseEntity.getStatusCode();
             response = responseEntity.getBody();
 
@@ -234,17 +189,11 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
     public abstract void bindErrorInfo(Rs response, String errorMessage);
 
     /**
-     * RestTemplateを返す
+     * RestClientを作成する
      * 
-     * @return RestTemplate
+     * @return RestClient
      */
-    private RestTemplate getRestTemplate() {
-
-        RestTemplate restTemplate = new RestTemplate();
-
-        restTemplate.setInterceptors(
-                Collections.singletonList(new LoggingInterceptor()));
-
+    private static RestClient createRestClient() {
         JsonMapper jsonMapper = JsonMapper.builder()
                 .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
                 .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
@@ -252,9 +201,13 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
 
         JacksonJsonHttpMessageConverter converter = new JacksonJsonHttpMessageConverter(
                 jsonMapper);
-        restTemplate.getMessageConverters().add(0, converter);
-
-        return restTemplate;
+        return RestClient.builder()
+                // 従来と同じ JDK の HTTP 通信実装を使う。
+                .requestFactory(new SimpleClientHttpRequestFactory())
+                .requestInterceptor(new LoggingInterceptor())
+                .configureMessageConverters(
+                        converters -> converters.addCustomConverter(converter))
+                .build();
     }
 
     /**
