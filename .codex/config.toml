@@ -1,0 +1,51 @@
+[mcp_servers.openaiDeveloperDocs]
+url = "https://developers.openai.com/mcp"
+enabled = true
+
+# =====================================
+# AWS
+# =====================================
+[mcp_servers.aws_documentation]
+command = "uv"
+args = [
+    "tool",
+    "run",
+    "--from",
+    "awslabs.aws-documentation-mcp-server@latest",
+    "awslabs.aws-documentation-mcp-server.exe"
+]
+startup_timeout_sec = 60
+enabled = true
+
+[mcp_servers.aws_documentation.env]
+FASTMCP_LOG_LEVEL = "ERROR"
+AWS_DOCUMENTATION_PARTITION = "aws"
+
+[mcp_servers.context7]
+command = "cmd"
+args = ["/c", "npx", "-y", "@upstash/context7-mcp"]
+startup_timeout_sec = 30
+
+# =====================================
+# Spring Boot Documentation
+# =====================================
+[mcp_servers.springdocs]
+command = "cmd"
+args = ["/c", "npx", "-y", "@enokdev/springdocs-mcp"]
+startup_timeout_sec = 30
+
+# =====================================
+# docker
+# =====================================
+[mcp_servers.docker]
+command = "cmd"
+args = ["/c", "npx", "-y", "@hypnosis/docker-mcp-server"]
+startup_timeout_sec = 30
+
+# =====================================
+# terraform
+# =====================================
+[mcp_servers.terraform]
+command = "wsl.exe"
+args = ["-d", "Ubuntu", "--", "docker", "run", "-i", "--rm", "hashicorp/terraform-mcp-server:latest"]
+startup_timeout_sec = 60

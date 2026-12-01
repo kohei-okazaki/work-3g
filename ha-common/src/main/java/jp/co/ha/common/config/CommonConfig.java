@@ -1,11 +1,15 @@
 package jp.co.ha.common.config;
 
 import org.springframework.aop.framework.autoproxy.DefaultAdvisorAutoProxyCreator;
-import org.springframework.beans.factory.annotation.Value;
+import jakarta.validation.constraints.NotNull;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -21,6 +25,7 @@ import jp.co.ha.common.web.interceptor.RequestInterceptor;
  * @version 1.0.0
  */
 @Configuration
+@EnableConfigurationProperties({ JdbcProperties.class, CommonConfig.SystemSettings.class })
 // application-$env.ymlで読み込んでいるため不要
 // @PropertySource({ "classpath:jdbc.properties", "classpath:system.properties"
 // })
@@ -67,41 +72,28 @@ public class CommonConfig implements WebMvcConfigurer {
     }
 
     /**
-     * JdbcPropertiesを設定する
-     * 
-     * @param driverClassName
-     *     driverClassName
-     * @param url
-     *     url
-     * @param username
-     *     username
-     * @param password
-     *     password
-     * @return JdbcProperties
+     * 設定ファイルの環境名を既存の列挙型に変換する。
+     *
+     * @param settings
+     *     バインド済みの共通設定
+     * @return 共通処理が参照する設定
      */
     @Bean
-    JdbcProperties jdbcProperties(
-            @Value("${jdbc.driverClassName}") String driverClassName,
-            @Value("${jdbc.url}") String url,
-            @Value("${jdbc.username}") String username,
-            @Value("${jdbc.password}") String password) {
-        return new JdbcProperties(driverClassName, url, username, password);
+    SystemProperties systemProperties(SystemSettings settings) {
+        return new SystemProperties(settings.paging(), Environment.of(settings.env()));
     }
 
     /**
-     * SystemPropertiesを設定する
-     * 
+     * system.properties のキーを共通設定へバインドするための入力。
+     *
      * @param paging
-     *     ページング数
-     * @param environment
-     *     環境
-     * @return SystemProperties
+     *     ページング数の設定値
+     * @param env
+     *     設定ファイルに記載された環境名
      */
-    @Bean
-    SystemProperties systemProperties(
-            @Value("${system.paging}") String paging,
-            @Value("${system.env}") String environment) {
-        return new SystemProperties(paging, Environment.of(environment));
+    @ConfigurationProperties("system")
+    @Validated
+    record SystemSettings(@NotNull String paging, @NotNull String env) {
     }
 
 }

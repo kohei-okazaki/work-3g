@@ -1,11 +1,9 @@
 package jp.co.ha.common.system;
 
-import org.springframework.stereotype.Component;
-
 import jp.co.ha.common.type.BaseEnum;
 
 /**
- * system.propertiesのBean
+ * 共通処理が使用するページング設定と変換済みの環境名。
  *
  * @param paging
  *     ページング数
@@ -13,7 +11,6 @@ import jp.co.ha.common.type.BaseEnum;
  *     環境名
  * @version 1.0.0
  */
-@Component
 public record SystemProperties(
         String paging,
         Environment environment) {

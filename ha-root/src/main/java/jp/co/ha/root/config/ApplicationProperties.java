@@ -1,51 +1,34 @@
 package jp.co.ha.root.config;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
 /**
- * 設定ファイル情報<br>
- * <ul>
- * <li>application.yml</li>
- * <li>application-${environment}.yml</li>
- * </ul>
- * のBean定義
+ * 管理画面の URL と画面ごとのページ件数を、呼び出し元に提供する。
  *
  * @version 1.0.0
  */
-@Component
 public class ApplicationProperties {
 
-    /** Front画面URL */
-    @Value("${front.url}")
+    /** CORS で許可する管理画面の URL */
     private String frontUrl;
 
-    /** 1ページあたりの件数 */
-    @Value("${front.news.page}")
+    /** お知らせ一覧のページ分割に用いる件数 */
     private int newsPage;
 
-    /** 1ページあたりの件数 */
-    @Value("${front.note.page}")
+    /** メモ一覧のページ分割に用いる件数 */
     private int notePage;
 
-    /** 1ページあたりの件数 */
-    @Value("${front.account.page}")
+    /** アプリ利用者一覧のページ分割に用いる件数 */
     private int accountPage;
 
-    /** 1ページあたりの件数 */
-    @Value("${front.api.page}")
+    /** API ログ一覧のページ分割に用いる件数 */
     private int apiPage;
 
-    /** 1ページあたりの件数 */
-    @Value("${front.healthinfo.page}")
+    /** 健康情報一覧のページ分割に用いる件数 */
     private int healthinfoPage;
 
-    /** 1ページあたりの件数 */
-    @Value("${front.inquiry.page}")
+    /** 問い合わせ一覧のページ分割に用いる件数 */
     private int inquiryPage;
 
-    /** 1ページあたりの件数 */
-    @Value("${front.job.page}")
+    /** バッチ実行履歴一覧のページ分割に用いる件数 */
     private int jobPage;
 
     /**

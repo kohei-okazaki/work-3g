@@ -11,7 +11,8 @@ import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
-import org.springframework.web.servlet.view.document.AbstractXlsxView;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.web.servlet.view.AbstractView;
 
 import jp.co.ha.common.io.file.excel.ExcelConfig;
 import jp.co.ha.common.io.file.excel.annotation.ExcelDownloadModel;
@@ -27,7 +28,10 @@ import jp.co.ha.common.util.CollectionUtil;
  * @version 1.0.0
  */
 public abstract class BaseExcelBuilder<T extends BaseExcelModel>
-        extends AbstractXlsxView {
+        extends AbstractView {
+
+    /** Excelコンテンツタイプ */
+    private static final String XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
     /** ヘッダー位置 */
     protected final int HEADER_POSITION = 0;
@@ -45,11 +49,40 @@ public abstract class BaseExcelBuilder<T extends BaseExcelModel>
      *     Excel出力モデルリスト
      */
     public BaseExcelBuilder(ExcelConfig conf, List<T> modelList) {
+        setContentType(XLSX_CONTENT_TYPE);
         this.conf = conf;
         this.modelList = modelList;
     }
 
     @Override
+    protected boolean generatesDownloadContent() {
+        return true;
+    }
+
+    @Override
+    protected final void renderMergedOutputModel(Map<String, Object> model,
+            HttpServletRequest request, HttpServletResponse response) throws Exception {
+        try (Workbook workbook = new XSSFWorkbook()) {
+            buildExcelDocument(model, workbook, request, response);
+            response.setContentType(getContentType());
+            workbook.write(response.getOutputStream());
+        }
+    }
+
+    /**
+     * excelドキュメントを作成する
+     * 
+     * @param model
+     *     設定値Map
+     * @param workbook
+     *     Excelワークブック
+     * @param request
+     *     HTTPリクエスト
+     * @param response
+     *     HTTPレスポンス
+     * @throws Exception
+     *     初期化に失敗した場合
+     */
     @SuppressWarnings("unchecked")
     protected void buildExcelDocument(Map<String, Object> model, Workbook workbook,
             HttpServletRequest request, HttpServletResponse response) throws Exception {
