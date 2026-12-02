@@ -17,8 +17,7 @@ import jp.co.ha.common.exception.SystemException;
 import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.util.CollectionUtil;
-import software.amazon.awssdk.http.SdkHttpClient;
-import software.amazon.awssdk.http.apache.ApacheHttpClient;
+import software.amazon.awssdk.http.apache5.Apache5HttpClient;
 import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.model.DeleteMessageRequest;
 import software.amazon.awssdk.services.sqs.model.GetQueueUrlRequest;
@@ -255,7 +254,7 @@ public class AwsSqsComponent {
     }
 
     /**
-     * {@linkplain SqsClient}を返す
+     * SQS用の接続・ソケットタイムアウトを設定したクライアントを生成する
      * 
      * @return SqsClient
      * @throws BaseException
@@ -264,17 +263,15 @@ public class AwsSqsComponent {
     private SqsClient getSqsClient() throws BaseException {
 
         try {
-            // HttpClient にタイムアウトを設定する
-            SdkHttpClient httpClient = ApacheHttpClient.builder()
+            Apache5HttpClient.Builder httpClientBuilder = Apache5HttpClient.builder()
                     .connectionTimeout(
                             Duration.ofMillis(awsProps.sqsConnnectionTimeout()))
-                    .socketTimeout(Duration.ofMillis(awsProps.sqsSocketTimeout()))
-                    .build();
+                    .socketTimeout(Duration.ofMillis(awsProps.sqsSocketTimeout()));
 
             return SqsClient.builder()
                     .region(awsProps.region())
                     .credentialsProvider(auth.getProvider())
-                    .httpClient(httpClient)
+                    .httpClientBuilder(httpClientBuilder)
                     .build();
         } catch (Exception e) {
             throw new SystemException(AWS_CLIENT_CONNECT_ERROR, e);

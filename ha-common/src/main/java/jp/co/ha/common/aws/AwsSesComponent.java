@@ -19,8 +19,7 @@ import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.type.BaseEnum;
 import jp.co.ha.common.type.Charset;
 import jp.co.ha.common.util.StringUtil;
-import software.amazon.awssdk.http.SdkHttpClient;
-import software.amazon.awssdk.http.apache.ApacheHttpClient;
+import software.amazon.awssdk.http.apache5.Apache5HttpClient;
 import software.amazon.awssdk.services.ses.SesClient;
 import software.amazon.awssdk.services.ses.model.Body;
 import software.amazon.awssdk.services.ses.model.Content;
@@ -308,7 +307,7 @@ public class AwsSesComponent {
     }
 
     /**
-     * {@linkplain SesClient}を返す
+     * SES用の接続・ソケットタイムアウトを設定したクライアントを生成する
      * 
      * @return SesClient
      * @throws BaseException
@@ -317,17 +316,15 @@ public class AwsSesComponent {
     private SesClient getSesClient() throws BaseException {
 
         try {
-            // HttpClient にタイムアウトを設定する
-            SdkHttpClient httpClient = ApacheHttpClient.builder()
+            Apache5HttpClient.Builder httpClientBuilder = Apache5HttpClient.builder()
                     .connectionTimeout(
                             Duration.ofMillis(awsProps.sesConnnectionTimeout()))
-                    .socketTimeout(Duration.ofMillis(awsProps.sesSocketTimeout()))
-                    .build();
+                    .socketTimeout(Duration.ofMillis(awsProps.sesSocketTimeout()));
 
             return SesClient.builder()
                     .region(awsProps.region())
                     .credentialsProvider(auth.getProvider())
-                    .httpClient(httpClient)
+                    .httpClientBuilder(httpClientBuilder)
                     .build();
         } catch (Exception e) {
             throw new SystemException(AWS_CLIENT_CONNECT_ERROR, e);

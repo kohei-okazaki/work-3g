@@ -27,20 +27,24 @@ import jp.co.ha.common.exception.CommonErrorCode;
 class ErrorMessageConfigurationTest {
 
     @ParameterizedTest
-    @ValueSource(strings = {"default", "local", "dev"})
+    @ValueSource(strings = { "default", "local", "dev" })
     void resolvesErrorMessagesUsingApplicationConfiguration(String profile) {
         Properties properties = loadApplicationProperties(profile);
 
         // 設定値だけを読み、設定のimportによるDBや外部サービスの初期化は行わない。
         new ApplicationContextRunner()
-                .withConfiguration(AutoConfigurations.of(MessageSourceAutoConfiguration.class))
+                .withConfiguration(
+                        AutoConfigurations.of(MessageSourceAutoConfiguration.class))
                 .withInitializer(context -> context.getEnvironment().getPropertySources()
-                        .addFirst(new PropertiesPropertySource("root-" + profile, properties)))
+                        .addFirst(new PropertiesPropertySource("root-" + profile,
+                                properties)))
                 .run(context -> {
                     assertNull(context.getStartupFailure());
-                    MessageSource messages = context.getBean("messageSource", MessageSource.class);
-                    for (String bundle : new String[] {"apiErrorCode", "businessErrorCode",
-                            "commonErrorCode", "validateErrorCode"}) {
+                    MessageSource messages = context.getBean("messageSource",
+                            MessageSource.class);
+                    for (String bundle : new String[] { "apiErrorCode",
+                            "businessErrorCode",
+                            "commonErrorCode", "validateErrorCode" }) {
                         assertBundleMessages(messages, bundle);
                     }
                     assertErrorCodeMessages(messages, CommonErrorCode.values());
@@ -50,7 +54,8 @@ class ErrorMessageConfigurationTest {
                             BusinessErrorCode.HEALTH_CHECK_ERROR.getOuterErrorCode(),
                             null, Locale.JAPAN));
                     assertEquals("項目が未入力です", messages.getMessage(
-                            "validate.message.NotEmpty", new Object[] {"項目"}, Locale.JAPAN));
+                            "validate.message.NotEmpty", new Object[] { "項目" },
+                            Locale.JAPAN));
                 });
     }
 
@@ -67,22 +72,27 @@ class ErrorMessageConfigurationTest {
         return properties;
     }
 
-    private void assertBundleMessages(MessageSource messages, String bundle) throws IOException {
+    private void assertBundleMessages(MessageSource messages, String bundle)
+            throws IOException {
         Properties expected = new Properties();
         try (var input = new ClassPathResource(bundle + ".properties").getInputStream()) {
             expected.load(input);
         }
         assertFalse(expected.isEmpty());
         for (String code : expected.stringPropertyNames()) {
-            assertEquals(expected.getProperty(code), messages.getMessage(code, null, Locale.JAPAN),
+            assertEquals(expected.getProperty(code),
+                    messages.getMessage(code, null, Locale.JAPAN),
                     () -> bundle + ": " + code);
         }
     }
 
-    private void assertErrorCodeMessages(MessageSource messages, BaseErrorCode[] errorCodes) {
+    private void assertErrorCodeMessages(MessageSource messages,
+            BaseErrorCode[] errorCodes) {
         for (BaseErrorCode errorCode : errorCodes) {
-            assertFalse(messages.getMessage(errorCode.getOuterErrorCode(), null, Locale.JAPAN)
-                    .isBlank(), errorCode.getOuterErrorCode());
+            assertFalse(
+                    messages.getMessage(errorCode.getOuterErrorCode(), null, Locale.JAPAN)
+                            .isBlank(),
+                    errorCode.getOuterErrorCode());
         }
     }
 }

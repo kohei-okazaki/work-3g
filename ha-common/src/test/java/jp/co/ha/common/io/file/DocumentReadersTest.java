@@ -1,0 +1,90 @@
+package jp.co.ha.common.io.file;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import jp.co.ha.common.io.file.json.reader.JsonReader;
+import jp.co.ha.common.io.file.property.annotation.Property;
+import jp.co.ha.common.io.file.property.reader.PropertyReader;
+
+/**
+ * プロパティとJSONの読み込み、マッピング、異常入力に対する結果を検証する。
+ */
+public class DocumentReadersTest {
+
+    /**
+     * 注釈で指定されたプロパティーだけがBeanへ反映されることを確認する。
+     *
+     * @param directory テスト用の書き込み先
+     * @throws IOException テストファイルを書き込めない場合
+     */
+    @Test
+    void bindsOnlyAnnotatedProperties(@TempDir Path directory) throws IOException {
+        Path file = directory.resolve("sample.properties");
+        Files.writeString(file, "feature.name=enabled\ninternal=ignored\n",
+                StandardCharsets.ISO_8859_1);
+
+        PropertyReader reader = new PropertyReader();
+        Settings settings = reader.read(directory.toString(), file.getFileName().toString(), Settings.class);
+        assertEquals("enabled", settings.getName());
+        assertEquals("default", settings.internal);
+        assertEquals("ignored", reader.read(directory.toString(), file.getFileName().toString())
+                .getProperty("internal"));
+    }
+
+    /**
+     * 同じJSONがファイルとストリームから取得でき、壊れたJSONの読み込み結果が空になることを確認する。
+     *
+     * @param directory テスト用の書き込み先
+     * @throws IOException テストファイルを書き込めない場合
+     */
+    @Test
+    void readsJsonFromFileAndStreamAndHandlesMalformedInput(@TempDir Path directory) throws IOException {
+        JsonReader reader = new JsonReader();
+        Document expected = new Document("日本語", 2);
+        String json = reader.read(expected);
+        Path source = Files.writeString(directory.resolve("test.json"), json);
+
+        assertEquals(expected, reader.read(source.toFile(), Document.class));
+        assertEquals(expected, reader.read(new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8)),
+                Document.class));
+        assertNull(reader.read(new ByteArrayInputStream("{".getBytes(StandardCharsets.UTF_8)), Document.class));
+    }
+
+    /** ファイル上のキー名と異なる項目を持つ設定例。 */
+    public static class Settings {
+        /** 外部設定で上書きする機能名。 */
+        @Property(name = "feature.name")
+        private String name;
+        /** 外部設定から上書きされない内部値。 */
+        private String internal = "default";
+
+        /** @return ファイルから読み込んだ機能名 */
+        public String getName() {
+            return name;
+        }
+
+        /** @param name 外部ファイルで指定された機能名 */
+        public void setName(String name) {
+            this.name = name;
+        }
+    }
+
+    /**
+     * UTF-8の文字列と数値を保持するJSON確認用の型。
+     *
+     * @param label 文書名
+     * @param count 件数
+     */
+    public record Document(String label, int count) {
+    }
+}

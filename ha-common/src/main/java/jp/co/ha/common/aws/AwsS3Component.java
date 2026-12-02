@@ -25,8 +25,7 @@ import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.type.BaseEnum;
 import jp.co.ha.common.type.Charset;
 import software.amazon.awssdk.core.sync.RequestBody;
-import software.amazon.awssdk.http.SdkHttpClient;
-import software.amazon.awssdk.http.apache.ApacheHttpClient;
+import software.amazon.awssdk.http.apache5.Apache5HttpClient;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.Delete;
 import software.amazon.awssdk.services.s3.model.DeleteObjectsRequest;
@@ -275,7 +274,7 @@ public class AwsS3Component {
     }
 
     /**
-     * {@linkplain S3Client}を返す
+     * S3用の接続・ソケットタイムアウトを設定したクライアントを生成する
      * 
      * @return S3Client
      * @throws BaseException
@@ -285,17 +284,15 @@ public class AwsS3Component {
 
         try {
 
-            // HttpClient にタイムアウトを設定する
-            SdkHttpClient httpClient = ApacheHttpClient.builder()
+            Apache5HttpClient.Builder httpClientBuilder = Apache5HttpClient.builder()
                     .connectionTimeout(
                             Duration.ofMillis(awsProps.s3ConnnectionTimeout()))
-                    .socketTimeout(Duration.ofMillis(awsProps.s3SocketTimeout()))
-                    .build();
+                    .socketTimeout(Duration.ofMillis(awsProps.s3SocketTimeout()));
 
             return S3Client.builder()
                     .region(awsProps.region())
                     .credentialsProvider(auth.getProvider())
-                    .httpClient(httpClient)
+                    .httpClientBuilder(httpClientBuilder)
                     .build();
 
         } catch (Exception e) {

@@ -1,0 +1,249 @@
+package jp.co.ha.business.healthinfo;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.servlet.View;
+
+import jp.co.ha.business.dto.HealthInfoReferenceDto;
+import jp.co.ha.business.healthInfo.service.annotation.HealthInfoDownloadCsv;
+import jp.co.ha.business.healthInfo.service.annotation.HealthInfoDownloadExcel;
+import jp.co.ha.business.healthInfo.service.annotation.HealthInfoUploadCsv;
+import jp.co.ha.business.healthInfo.service.annotation.ReferenceDownloadCsv;
+import jp.co.ha.business.healthInfo.service.annotation.ReferenceDownloadExcel;
+import jp.co.ha.business.healthInfo.service.impl.HealthInfoCsvDownloadServiceImpl;
+import jp.co.ha.business.healthInfo.service.impl.HealthInfoCsvUploadServiceImpl;
+import jp.co.ha.business.healthInfo.service.impl.HealthInfoExcelDownloadServiceImpl;
+import jp.co.ha.business.healthInfo.service.impl.HealthInfoReferCsvDownloadServiceImpl;
+import jp.co.ha.business.healthInfo.service.impl.HealthInfoReferExcelDownloadServiceImpl;
+import jp.co.ha.business.io.file.csv.model.HealthInfoCsvDownloadModel;
+import jp.co.ha.business.io.file.csv.model.HealthInfoCsvUploadModel;
+import jp.co.ha.business.io.file.csv.model.ReferenceCsvDownloadModel;
+import jp.co.ha.business.io.file.excel.model.HealthInfoExcelComponent;
+import jp.co.ha.business.io.file.excel.model.ReferenceExcelComponent;
+import jp.co.ha.common.exception.BaseException;
+import jp.co.ha.common.exception.CommonErrorCode;
+import jp.co.ha.common.io.file.csv.CsvConfig.CsvConfigBuilder;
+import jp.co.ha.common.io.file.csv.service.CsvDownloadService;
+import jp.co.ha.common.io.file.csv.service.CsvUploadService;
+import jp.co.ha.common.io.file.excel.ExcelConfig.ExcelConfigBuilder;
+import jp.co.ha.common.io.file.excel.service.ExcelDownloadService;
+import jp.co.ha.db.entity.HealthInfo;
+
+/**
+ * 健康情報のファイル形式と、画面ごとに対応するファイルサービスの選択を検証する。
+ */
+public class HealthInfoFileServicesTest {
+
+    /** ダウンロードで形式変換を確認する固定の登録日時。 */
+    private static final LocalDateTime REGISTERED_AT = LocalDateTime.of(2026, 5, 4, 3, 2, 1);
+
+    /**
+     * CSVアップロードが複数行を順番に読み込み、列数が不足する場合は失敗することを検証する。
+     *
+     * @throws BaseException 有効なCSVを読み込めなかった場合
+     */
+    @Test
+    void uploadsRowsInOrderAndRejectsIncompleteRows() throws BaseException {
+        var service = new HealthInfoCsvUploadServiceImpl();
+        var file = new MockMultipartFile("file", "health.csv", "text/csv",
+                "19,171.5,63.2\n20,165.2,55.0\n".getBytes(StandardCharsets.UTF_8));
+
+        List<HealthInfoCsvUploadModel> rows = service.upload(file);
+
+        assertEquals(List.of("19", "20"), rows.stream().map(HealthInfoCsvUploadModel::getSeqUserId).toList());
+        assertEquals("171.5", rows.getFirst().getHeight());
+        assertEquals("55.0", rows.getLast().getWeight());
+        var incomplete = new MockMultipartFile("file", "health.csv", "text/csv",
+                "19,171.5\n".getBytes(StandardCharsets.UTF_8));
+        BaseException error = assertThrows(BaseException.class, () -> service.upload(incomplete));
+        assertEquals(CommonErrorCode.FILE_UPLOAD_ERROR, error.getErrorCode());
+    }
+
+    /**
+     * 登録画面のCSVが指定された列順と日時形式で健康情報を出力することを検証する。
+     *
+     * @param directory CSV出力先の設定に渡す一時ディレクトリ
+     * @throws BaseException CSV出力に失敗した場合
+     */
+    @Test
+    void downloadsHealthInfoWithOrderedColumns(@TempDir Path directory) throws BaseException {
+        var record = new HealthInfoCsvDownloadModel();
+        record.setSeqUserId(19L);
+        record.setHeight(new BigDecimal("171.5"));
+        record.setWeight(new BigDecimal("63.2"));
+        record.setBmi(new BigDecimal("21.5"));
+        record.setStandardWeight(new BigDecimal("64.7"));
+        record.setHealthInfoRegDate(REGISTERED_AT);
+        var config = new CsvConfigBuilder("health.csv", directory.toString()).build();
+        var result = new StringWriter();
+
+        new HealthInfoCsvDownloadServiceImpl().download(new PrintWriter(result), config, List.of(record));
+
+        assertEquals("19,171.5,63.2,21.5,64.7,2026/05/04 03:02:01", result.toString().strip());
+    }
+
+    /**
+     * 照会画面のCSVがマスク設定を適用し、同じ内容を一時ファイルにも格納することを検証する。
+     *
+     * @param directory CSVの一時ファイルを格納するディレクトリ
+     * @throws BaseException CSV出力に失敗した場合
+     * @throws IOException 一時ファイルを読み込めなかった場合
+     */
+    @Test
+    void masksReferenceValuesInDownloadAndTemporaryFile(@TempDir Path directory)
+            throws BaseException, IOException {
+        var record = new ReferenceCsvDownloadModel();
+        record.setSeqUserId(19L);
+        record.setHeight(new BigDecimal("171.5"));
+        record.setWeight(new BigDecimal("63.2"));
+        record.setBmi(new BigDecimal("21.5"));
+        record.setStandardWeight(new BigDecimal("64.7"));
+        record.setHealthInfoRegDate(REGISTERED_AT);
+        var config = new CsvConfigBuilder("reference.csv", directory.toString())
+                .useMask(true).hasEnclosure(true).build();
+        var result = new StringWriter();
+
+        new HealthInfoReferCsvDownloadServiceImpl().download(new PrintWriter(result), config, List.of(record));
+
+        assertEquals("\"19\",\"****\",\"****\",\"****\",\"****\",\"2026/05/04 03:02:01\"",
+                result.toString().strip());
+        assertEquals(result.toString().strip(), Files.readString(directory.resolve("reference.csv")).strip());
+    }
+
+    /**
+     * 登録画面の健康情報エンティティからExcelの値を生成することを検証する。
+     *
+     * @throws Exception Excel出力または出力ファイルの読み込みに失敗した場合
+     */
+    @Test
+    void downloadsHealthInfoEntityAsWorkbook() throws Exception {
+        var record = new HealthInfo();
+        record.setHeight(new BigDecimal("171.5"));
+        record.setWeight(new BigDecimal("63.2"));
+        record.setBmi(new BigDecimal("21.5"));
+        record.setStandardWeight(new BigDecimal("64.7"));
+        record.setHealthInfoRegDate(REGISTERED_AT);
+        var component = new HealthInfoExcelComponent();
+        component.setHealthInfo(record);
+        var view = new HealthInfoExcelDownloadServiceImpl()
+                .download(component, new ExcelConfigBuilder("health.xlsx").build());
+
+        try (Workbook workbook = render(view)) {
+            var row = workbook.getSheet("健康情報").getRow(0);
+            assertEquals("171.5", row.getCell(0).getStringCellValue());
+            assertEquals("63.2", row.getCell(1).getStringCellValue());
+            assertEquals("2026/05/04 03:02:01", row.getCell(4).getStringCellValue());
+        }
+    }
+
+    /**
+     * 照会画面の検索結果からExcelを作り、照会用の日時文字列を正しく変換することを検証する。
+     *
+     * @throws Exception Excel出力または出力ファイルの読み込みに失敗した場合
+     */
+    @Test
+    void downloadsReferenceRowsAsWorkbook() throws Exception {
+        var record = new HealthInfoReferenceDto();
+        record.setHeight(new BigDecimal("171.5"));
+        record.setWeight(new BigDecimal("63.2"));
+        record.setBmi(new BigDecimal("21.5"));
+        record.setStandardWeight(new BigDecimal("64.7"));
+        record.setHealthInfoRegDate("2026/05/04 03:02:01");
+        var component = new ReferenceExcelComponent();
+        component.setResultList(List.of(record));
+        var view = new HealthInfoReferExcelDownloadServiceImpl()
+                .download(component, new ExcelConfigBuilder("reference.xlsx").build());
+
+        try (Workbook workbook = render(view)) {
+            var row = workbook.getSheet("健康情報").getRow(0);
+            assertEquals("21.5", row.getCell(2).getStringCellValue());
+            assertEquals("64.7", row.getCell(3).getStringCellValue());
+            assertEquals("2026/05/04 03:02:01", row.getCell(4).getStringCellValue());
+        }
+    }
+
+    /**
+     * 各画面のサービス選択用アノテーションでSpringが対応する実装を注入することを検証する。
+     */
+    @Test
+    void selectsFileServicesWithSpringQualifiers() {
+        try (var context = new AnnotationConfigApplicationContext(QualifiedServices.class,
+                HealthInfoCsvDownloadServiceImpl.class, HealthInfoReferCsvDownloadServiceImpl.class,
+                HealthInfoCsvUploadServiceImpl.class, HealthInfoExcelDownloadServiceImpl.class,
+                HealthInfoReferExcelDownloadServiceImpl.class)) {
+            QualifiedServices services = context.getBean(QualifiedServices.class);
+            assertInstanceOf(HealthInfoCsvDownloadServiceImpl.class, services.healthCsv);
+            assertInstanceOf(HealthInfoReferCsvDownloadServiceImpl.class, services.referenceCsv);
+            assertInstanceOf(HealthInfoCsvUploadServiceImpl.class, services.upload);
+            assertInstanceOf(HealthInfoExcelDownloadServiceImpl.class, services.healthExcel);
+            assertInstanceOf(HealthInfoReferExcelDownloadServiceImpl.class, services.referenceExcel);
+        }
+    }
+
+    /**
+     * HTTP応答のバイト列から出力したワークブックを開く。
+     *
+     * @param view Excelを返すビュー
+     * @return 読み込んだワークブック
+     * @throws Exception 出力または読み込みに失敗した場合
+     */
+    private Workbook render(View view) throws Exception {
+        var response = new MockHttpServletResponse();
+        view.render(Map.of(), new MockHttpServletRequest(), response);
+        return WorkbookFactory.create(new ByteArrayInputStream(response.getContentAsByteArray()));
+    }
+
+    /**
+     * 登録と照会の画面が使用する依存関係の注入先を再現する。
+     */
+    public static class QualifiedServices {
+
+        /** 健康情報登録画面のCSV出力。 */
+        @Autowired
+        @HealthInfoDownloadCsv
+        private CsvDownloadService<?> healthCsv;
+
+        /** 健康情報照会画面のCSV出力。 */
+        @Autowired
+        @ReferenceDownloadCsv
+        private CsvDownloadService<?> referenceCsv;
+
+        /** 健康情報登録画面のCSV入力。 */
+        @Autowired
+        @HealthInfoUploadCsv
+        private CsvUploadService<?> upload;
+
+        /** 健康情報登録画面のExcel出力。 */
+        @Autowired
+        @HealthInfoDownloadExcel
+        private ExcelDownloadService<?> healthExcel;
+
+        /** 健康情報照会画面のExcel出力。 */
+        @Autowired
+        @ReferenceDownloadExcel
+        private ExcelDownloadService<?> referenceExcel;
+    }
+}
