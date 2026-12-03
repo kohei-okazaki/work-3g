@@ -1,10 +1,12 @@
-# 健康管理アプリのAWS反映手順（CloudShell）
+# 健康管理アプリのAWS反映手順（CloudShell・CodePipeline）
 
-東京リージョン（`ap-northeast-1`）のCloudShellで実行する。初回は下記の順に進める。
+東京リージョン（`ap-northeast-1`）で作業する。TerraformとDBの初期設定にはCloudShellを使い、アプリのビルドと反映には作成済みのCodePipelineを使う。
+
+ローカルのDocker Composeではアプリが `local` 設定で起動し、ブラウザから `http://localhost:8080`（dashboard）や `http://localhost:8083`（rootフロント）へ接続する。AWS devの公開URLはHTTPSとし、ECSの公開サービスはALBの443番、rootフロントはCloudFrontで公開する。ALBからECSタスクへの転送とVPC内のAPI間通信はHTTPを使う。
 
 | 基盤 | Terraformの配置 | 管理対象 |
 | --- | --- | --- |
-| アプリ基盤 | `01_applications/environments/dev` | VPC、ECS、ECR、EC2、RDS、DynamoDB、共用S3、アプリ用IAM・ログ・SQS |
+| アプリ基盤 | `01_applications/environments/dev` | VPC、ECS、ECR、EC2、RDS、DynamoDB、共用S3、アプリ用IAM・ログ・SQS、公開用ALB、フロント配信用CloudFrontと非公開S3 |
 | データ分析基盤 | `02_analytics/environments/dev` | EventBridge、Step Functions、Glue、Athena、SNS、Amazon Q、分析用IAM・ログ・DLQ |
 
 IAMはそれぞれの `modules/iam.tf` に定義する。共用リソースはアプリ基盤で管理し、バケット名などを分析側へ渡す。
@@ -13,9 +15,10 @@ IAMはそれぞれの `modules/iam.tf` に定義する。共用リソースは�
 ## 事前準備（初回のみ）
 
 - state用S3バケット `healthinfo-tfstate` を東京リージョンに用意する。バージョニング有効、SSE-S3暗号化、パブリックアクセスはすべてブロックする。バージョニングを初めて有効にした場合は15分待つ。
-- CloudShell利用者に、Terraformでのリソース操作、ECRへのpush、SSM接続の権限を付与する。stateアクセス権限の例は [こちら](state-backend-policy.example.json)。
+- CloudShell利用者に、Terraformでのリソース操作とSSM接続の権限を付与する。stateアクセス権限の例は [こちら](state-backend-policy.example.json)。
+- CodePipelineの利用者にパイプラインの実行・結果確認とECRのイメージ参照を許可する。ECRへのpushはCodeBuildのサービスロールに許可する。
 - 両基盤の `environments/dev/terraform.tfvars` を用意する。未作成なら各 `terraform.tfvars.example` をコピーする。
-- アプリ側は `root_front_url` を既存フロントのURLに変更し、4つの `*_desired_count` は初回は `0` にする。分析側は実際の `slack_team_id` / `slack_channel_id` を指定し、Amazon QとSlack workspaceの認可・チャンネルへの招待を済ませる。
+- アプリ側は4つの `*_desired_count` を初回の `apply` では `0` にする。別途ホストするフロントから公開root APIを呼び出す場合は `root_front_url` にそのHTTPSオリジンを設定する。CloudFrontで公開する場合は手順3で設定する。分析側は実際の `slack_team_id` / `slack_channel_id` を指定し、Amazon QとSlack workspaceの認可・チャンネルへの招待を済ませる。
 - Systems ManagerのParameter Storeに以下を登録する。名前は既定の `project_name=healthinfo-app`、`app_env=dev` の例。既にある場合は再作成不要。
 
 | パラメータ名 | 種類・用途 |
@@ -69,9 +72,21 @@ docker info
 
 Terraformは[HashiCorp公式のAmazon Linux向けリポジトリ](https://developer.hashicorp.com/terraform/install)から `1.16.2` をインストールする。
 アプリと分析で `TF_DATA_DIR` を分ける。以下の各手順の `export` を省略しない。
-長時間のbuild・apply中もCloudShellを操作し、無操作によるセッション終了を防ぐ。
+長時間のapply中もCloudShellを操作し、無操作によるセッション終了を防ぐ。
 
 ## 3. アプリ基盤を反映する
+
+外部に公開する場合は、アプリ基盤の `terraform.tfvars` に管理しているDNSドメインを設定する。`https_domain_name = "dev.example.com"` の場合、有効なサービスには `dashboard.dev.example.com`、`ha-api.dev.example.com`、`root-api.dev.example.com`、`track.dev.example.com` の対応する名前が付く。外部からの入口はALBのHTTPS 443番になる。`https_domain_name` が空の場合はALBを作成せず、ECSタスクへの外部からの直接HTTPも閉じる。VPC内のAPI間通信にはCloud Mapを使う。
+
+- **Route 53を使う場合**は、公開ホストゾーンのIDを `https_route53_zone_id` に設定する。Terraformが公開対象のAlias Aレコードを管理し、`https_certificate_arn` が空ならACM証明書の申請とDNS検証も行う。[ACMのDNS検証](https://docs.aws.amazon.com/acm/latest/userguide/dns-validation.html) [Route 53のALB向けAlias](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-to-elb-load-balancer.html)
+- **外部DNSを使う場合**は、公開するホスト名をカバーするACM証明書を東京リージョンで発行済みにし、`https_certificate_arn` にそのARNを設定する。反映後、公開する各ホスト名のCNAMEを `terraform output -raw https_alb_dns_name` で取得したALBのDNS名へ向ける。
+- `ha-api`、`root-api`、`track` の公開範囲は既存の `*_public_allowed_cidr` で指定する。空のサービスはALB経由で公開しない。`track` の既定値は空。すでに稼働中の `track` を公開する場合は、ここで反映する前に `/healthz` を含むイメージをECRへ登録しておく。
+
+`ha-root-front` もHTTPSで公開する場合は `root_front_https_enabled = true` を設定する。`https_domain_name = "dev.example.com"` の例では、Terraformがフロント専用の非公開S3バケットとCloudFrontを作り、`https://root.dev.example.com` を `root_front_url` として出力する。root APIのCORSにもこのオリジンが設定される。フロントからAPIを呼べるよう、`root_api_public_allowed_cidr` には利用者のブラウザからの接続を許可するCIDRを指定する。
+
+- CloudFrontをTerraformで管理する場合は、生成したHTTPSオリジンが `root_front_url` の入力値に優先する。フロントを使わない場合は `root_front_url` を省略する。別途ホストするフロントと公開root APIを組み合わせる場合は、古い `http://` の値をHTTPSオリジンに変更してから反映する。
+- **Route 53を使う場合**は、TerraformがフロントのAliasレコードを管理する。`root_front_certificate_arn` が空なら、CloudFront用の証明書を **`us-east-1`** で発行し、DNSを検証する。
+- **外部DNSを使う場合**は、フロントのホスト名をカバーする **`us-east-1`** の発行済み証明書を `root_front_certificate_arn` に指定する。反映後にフロントのCNAMEを `terraform output -raw root_front_cloudfront_domain_name` で取得したCloudFrontのDNS名へ向ける。[CloudFrontの証明書リージョン](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html#https-requirements-aws-region)
 
 ```bash
 export TF_DATA_DIR=/tmp/work/application
@@ -107,52 +122,45 @@ terraform apply
 
 月次CSVの出力は、分析基盤の反映が完了してから開始する。
 
-## 5. ソースをビルドしてECRへ登録する
+## 5. CodePipelineでビルド・反映する
 
-今回は **CloudShellでgit cloneし、既存Dockerfileでbuildする方法**を使う。
-JavaアプリはDockerfile内のMaven 3.9・JDK 25でJARを作るため、手元でのMavenビルドやCloudShell本体へのMaven・JDKインストールは不要。
-`ha-track` は同じ操作でPythonのイメージを作る。ECRへ登録するのは、これらのコンテナイメージである。
+反映対象のコミットを、各パイプラインのソースに設定したブランチへpushする。コンテナのDockerfileはテストをスキップするため、テスト済みのソースを使用する。
 
-反映対象のソースは事前にGitへpushする。以下の `master` は反映対象のブランチまたはタグ、`IMAGE_TAG` はアプリ側tfvarsの `image_tag`（未指定時は `dev`）に合わせる。
+### 5-1. コンテナイメージをECRへ登録する
+
+各CodeBuildプロジェクトの `ECR_REPOSITORY_URI` が、手順3で作成したECRリポジトリのURLと一致することを確認する。CodeBuildは `:dev` タグで登録するため、アプリ側の `image_tag` は `dev` にする。
+
+| 対象アプリ | `ECR_REPOSITORY_URI` に対応するTerraform出力 | ECSサービス名の出力 |
+| --- | --- | --- |
+| `ha-api` | `api_ecr_repository_url` | `api_service_name` |
+| `ha-dashboard` | `dashboard_ecr_repository_url` | `dashboard_service_name` |
+| `ha-batch` | `batch_ecr_repository_url` | — |
+| `ha-root-api` | `root_api_ecr_repository_url` | `root_api_service_name` |
+| `ha-track` | `track_ecr_repository_url` | `track_service_name` |
+
+ECSのデプロイスクリプトをCodePipelineのCommandsアクションで実行する場合は、`AWS_DEFAULT_REGION=ap-northeast-1`、`ECS_CLUSTER_NAME` に `cluster_name` の出力、`ECS_SERVICE_NAME` に対象サービス名の出力を設定する。Terraform出力はアプリ基盤から確認する。以下は `ha-api` の例。
 
 ```bash
-(
-  set -euo pipefail
-  export TF_DATA_DIR=/tmp/work/application
-  SOURCE_REF=master
-  IMAGE_TAG=dev
-
-  if [ -d /tmp/work/work-3g/.git ]; then
-    git -C /tmp/work/work-3g fetch --depth 1 origin "$SOURCE_REF"
-    git -C /tmp/work/work-3g checkout --detach FETCH_HEAD
-  else
-    git clone --depth 1 --branch "$SOURCE_REF" \
-      https://github.com/kohei-okazaki/work-3g.git /tmp/work/work-3g
-  fi
-  cd /tmp/work/work-3g
-  git rev-parse --short HEAD
-
-  AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-  REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
-  aws ecr get-login-password --region "$AWS_REGION" |
-    docker login --username AWS --password-stdin "$REGISTRY"
-
-  for app in dashboard api root-api track batch; do
-    output_name="${app//-/_}_ecr_repository_url"
-    repo=$(terraform -chdir="$APP_TF_DIR" output -raw "$output_name")
-    docker build --platform linux/amd64 -f "Dockerfile.ha-$app" -t "$repo:$IMAGE_TAG" .
-    docker push "$repo:$IMAGE_TAG"
-  done
-)
+export TF_DATA_DIR=/tmp/work/application
+terraform -chdir="$APP_TF_DIR" output api_ecr_repository_url
+terraform -chdir="$APP_TF_DIR" output cluster_name
+terraform -chdir="$APP_TF_DIR" output api_service_name
 ```
 
-[CloudShellは1 vCPU・2 GiB RAM](https://docs.aws.amazon.com/cloudshell/latest/userguide/vm-specs.html)のため、上記のとおり順番にbuildする。メモリ不足になる場合はCodeBuildなどのビルド環境へ切り替える。
-既存Dockerfileはテストをスキップするため、テスト済みのソースを使用する。
+1. 東京リージョンのCodePipelineコンソールで、表の各アプリに対応するパイプラインを開く。対象コミットの実行が進行中なら完了を待つ。対象コミットのイメージが今回のECRに未登録なら、ソースの最新コミットが反映対象であることを確認し、「変更のリリース（Release change）」を選ぶ。ECRを再作成した場合は、対象コミットに過去の成功履歴があっても再実行する。
+2. 実行履歴で対象コミットの実行が成功したことを確認する。続いてECRコンソールの5つのリポジトリで、今回のビルドのイメージに `dev` タグが付いていることを確認する。
+3. 初回は4つのECSサービスの `desired_count` が `0` の状態で進め、イメージ登録後に手順6で起動する。リポジトリのデプロイスクリプトは再デプロイを要求し、サービスの `desired_count` はTerraformで設定する。
+
+### 5-2. `ha-root-front` の静的サイトを公開する
+
+1. フロント用CodeBuildの `API_BASE_URL` に、アプリ基盤で `terraform output -raw root_api_url` を実行して得た `https://` から始まるベースURLを設定する。出力に含まれる末尾の `/` もそのまま使う。
+2. `root_front_https_enabled = true` の場合は、`ha-root-front` CodePipelineのS3デプロイアクションの `BucketName` に `terraform output -raw root_front_bucket_name` の値を設定し、`Extract = true` にする。`CannedACL` は未指定にする。パイプラインのサービスロールのポリシーも、デプロイ先バケットとそのオブジェクトを対象にする。ポリシー例のバケット名は実際の出力に合わせる。既存のフロントを更新する場合は、既存のS3デプロイ先と `root_front_url` を使用する。[サービスロールのポリシー例](../cd/code_pipeline用ポリシー/ha-root-front-cd-dev-policy.json) [CodePipelineのS3デプロイアクションと必要権限](https://docs.aws.amazon.com/codepipeline/latest/userguide/action-reference-S3Deploy.html)
+3. `ha-root-front` のCodePipelineを実行し、対象コミットのビルドとS3へのデプロイが成功したことを確認する。CloudFrontを有効にした場合は、`terraform output -raw root_front_cloudfront_distribution_id` で配信IDを確認し、`terraform output -raw root_front_url` のHTTPS URLを開く。root APIとの接続は、タスクを起動する手順6-2の後に確認する。
 
 ## 6. アプリを起動・更新する
 
-手順5まで完了し、AWS基盤とECRのイメージが用意できた状態で実行する。
-初回は「6-1」「6-2」の順に進める。DBとアプリ用ユーザを作成済みの場合は「6-1」を省略する。同じタグでの更新には「6-3」を使用する。
+手順5-1で5つのECRイメージの登録を確認してから進む。
+初回は「6-1」「6-2」の順に進める。DBとアプリ用ユーザを作成済みの場合は「6-1」を省略する。同じタグで手動再デプロイする場合は「6-3」を使用する。
 
 まず、CloudShellのターミナル1でアプリ基盤の作業環境を設定する。
 
@@ -247,9 +255,13 @@ terraform apply
 各コマンドの成功を確認してから次へ進む。`plan` の内容を確認し、`apply` の確認に `yes` と入力する。
 `ha-dashboard` の起動時にFlywayがテーブルを作成・更新する。バッチは常駐させず、必要時に単発タスクとして実行する。
 
-### 6-3. 同じイメージタグで更新する場合
+HTTPSを有効化した場合は、ALBのターゲットが `healthy` になったことを確認し、Terraform出力の `dashboard_url`、`api_url`、`root_api_url`、`track_url` のうち公開対象のURLで接続を確認する。既存環境では、反映時にタスクのパブリックIPへの直接HTTPが閉じるため、クライアントの接続先を新しいHTTPS URLに切り替える。`dashboard` のメールに記載されるURLは `dashboard_url` が既定となる。上書きする場合は `health_info_dashboard_url` にHTTPS URLを設定する。
 
-稼働中のアプリに**同じタグ**でイメージを上書きした場合は、ECRへのpush後に以下で再デプロイする。
+フロントを配布した場合は `root_front_url` で画面を開き、画面URLへの直接アクセス、ログイン、root APIへの接続を確認する。旧フロントから切り替える場合は、この確認後に旧S3サイトの公開を終了する。
+
+### 6-3. 同じイメージタグで手動再デプロイする場合
+
+通常の更新は手順5で対象のCodePipelineを実行し、デプロイ結果を確認する。稼働中のECSサービスを手動で再デプロイする場合は、ECRへの登録後に以下を実行する。
 
 ```bash
 export TF_DATA_DIR=/tmp/work/application
@@ -265,6 +277,7 @@ done
 ## 削除する場合
 
 分析基盤、アプリ基盤の順に削除する。データも削除対象になるため、必要なものを保管してから実行する。state専用バケットは削除されない。
+Terraformで作成したフロント配信用S3バケットは、CodePipelineで再生成できる配布物とともに削除される。再作成後は手順5-2でフロントを再配布する。
 新しいセッションの場合は手順2と、各基盤の `init` を先に実行する。
 
 ```bash
@@ -275,4 +288,4 @@ export TF_DATA_DIR=/tmp/work/application
 terraform -chdir="$APP_TF_DIR" destroy
 ```
 
-参考：[CloudShellのZIP転送](https://docs.aws.amazon.com/cloudshell/latest/userguide/multiple-files-upload-download.html)、[CloudShellからECRへの登録](https://docs.aws.amazon.com/cloudshell/latest/userguide/tutorial-docker-cli.html)、[SSMのリモートホスト接続](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html#sessions-remote-port-forwarding)。
+参考：[CloudShellのZIP転送](https://docs.aws.amazon.com/cloudshell/latest/userguide/multiple-files-upload-download.html)、[CodePipelineの手動実行](https://docs.aws.amazon.com/ja_jp/codepipeline/latest/userguide/pipelines-rerun-manually.html)、[ECRのイメージ詳細](https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-info.html)、[SSMのリモートホスト接続](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html#sessions-remote-port-forwarding)。
