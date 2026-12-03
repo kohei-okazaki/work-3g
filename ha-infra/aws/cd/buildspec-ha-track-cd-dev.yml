@@ -9,7 +9,7 @@ phases:
       - |
         set -euo pipefail
         : "${ECR_REPOSITORY_URI:?Set ECR_REPOSITORY_URI in the CodeBuild project}"
-        test -f Dockerfile.ha-api
+        test -f Dockerfile.ha-track
         REGISTRY="${ECR_REPOSITORY_URI%%/*}"
         docker info
         aws ecr get-login-password --region "$AWS_DEFAULT_REGION" |
@@ -19,7 +19,7 @@ phases:
     commands:
       - |
         set -euo pipefail
-        docker build --platform linux/amd64 -f Dockerfile.ha-api \
+        docker build --platform linux/amd64 -f Dockerfile.ha-track \
           -t "${ECR_REPOSITORY_URI}:dev" .
 
   post_build:
@@ -36,4 +36,4 @@ phases:
 artifacts:
   files:
     - image-uri.txt
-    - ha-build/aws/cd/deploy-ha-api-dev.sh
+    - ha-infra/aws/cd/deploy-ha-track-dev.sh

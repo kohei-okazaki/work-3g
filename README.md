@@ -90,8 +90,10 @@ DB定義からのDDL/DML生成、API自動テスト、ローカル開発用の�
   - Django rest framework
 
 ### ha-build  
-Docker環境でのBuild用のスクリプトを定義。   
-また、AWS CodeBuildによるCI/CD、TerraformによるIaCのファイルを定義。
+[ha-build](ha-build/README.md) でローカル開発・ビルド用のWindowsバッチとDockerスクリプトを管理。
+
+### ha-infra
+[ha-infra](ha-infra/README.md) でAWSのTerraform定義とCI/CDのビルド仕様・デプロイスクリプトを管理。
 
 ### ha-docs  
 API設計書・DB定義・AWSローカル検証資料とドキュメントサイトを管理。

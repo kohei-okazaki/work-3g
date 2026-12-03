@@ -163,8 +163,11 @@ export default {
         },
         {
           name: "ha-build",
-          description:
-            "ローカル環境のビルド、AWS CodeBuildのCI/CD、Terraformのインフラ定義を管理するプロジェクト",
+          description: "ローカル開発・ビルド用のバッチとDockerスクリプトを管理するプロジェクト",
+        },
+        {
+          name: "ha-infra",
+          description: "AWSのインフラ定義とCI/CDの設定を管理するプロジェクト",
         },
         {
           name: "ha-business",

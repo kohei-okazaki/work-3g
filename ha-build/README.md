@@ -1,13 +1,8 @@
 # ha-build
 
 ## 概要
-健康管理アプリのビルド関連処理を管理するプロジェクト
 
-## AWS関連の配置
-
-- [aws/IaC](aws/IaC/)：アプリケーション基盤・分析基盤のTerraform定義。
-- [ha-calc-api](../ha-calc-api/README.md)：計算APIのLambda実装・CloudFormation定義・ビルド・デプロイ手順。
-- [ha-docs/aws/local](../ha-docs/aws/local/)：Step FunctionsとAthenaのローカル検証・手動設定用参考資料。
+健康管理アプリのローカル開発・ビルド用のWindowsバッチとDockerスクリプトを管理する。AWSインフラとCI/CDの入口は [ha-infra](../ha-infra/README.md) を参照する。
 
 ## bat
 概要：Windowsユーザ用に開発に必要なmavenビルドバッチやflywayを行うバッチを管理。build.iniのBASE_DIRをローカルの本プロジェクトのルートパスを合わせるようにする。
@@ -20,7 +15,7 @@
 
 既存の9.7.4用データボリュームはそのまま使用できます。8.4系のデータを使用している場合は、バックアップとアップグレード互換性の確認を先に行ってください。9.7系のデータを8.4系のサーバーで開くことはできません。
 
-RDS MySQL 9.7 は標準でTLS接続を要求するため、Terraformがアプリケーションに渡すJDBC URLでは `sslMode=REQUIRED` を指定します。ローカルDocker内の接続設定はローカル開発用です。RDSの設定やアップグレード時の注意点は [IaC README](aws/IaC/README.md) を参照してください。
+RDS MySQL 9.7 は標準でTLS接続を要求するため、Terraformがアプリケーションに渡すJDBC URLでは `sslMode=REQUIRED` を指定します。ローカルDocker内の接続設定はローカル開発用です。RDSの設定やアップグレード時の注意点は [IaC README](../ha-infra/aws/IaC/README.md) を参照してください。
 
 ### Flywayの互換性確認
 

@@ -38,13 +38,13 @@ __init__.py
 **/node_modules
 
 # IaC
-aws/IaC/.env
-aws/IaC/.env.*
-!aws/IaC/.env.example
-aws/IaC/npm-debug.log*
-aws/IaC/yarn-debug.log*
-aws/IaC/yarn-error.log*
-aws/IaC/pnpm-debug.log*
+/ha-infra/aws/IaC/.env
+/ha-infra/aws/IaC/.env.*
+!/ha-infra/aws/IaC/.env.example
+/ha-infra/aws/IaC/npm-debug.log*
+/ha-infra/aws/IaC/yarn-debug.log*
+/ha-infra/aws/IaC/yarn-error.log*
+/ha-infra/aws/IaC/pnpm-debug.log*
 
 
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml

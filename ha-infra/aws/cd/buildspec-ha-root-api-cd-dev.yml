@@ -36,4 +36,4 @@ phases:
 artifacts:
   files:
     - image-uri.txt
-    - ha-build/aws/cd/deploy-ha-root-api-dev.sh
+    - ha-infra/aws/cd/deploy-ha-root-api-dev.sh

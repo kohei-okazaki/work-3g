@@ -38,7 +38,7 @@ stateは同じバケット内で分け、S3のロックファイルを使用す�
 
 ## 1. ZIPをアップロードして展開する
 
-手元で `01_applications`、`02_analytics` を**フォルダ名ごと**ZIPにし、CloudShellの「Actions」→「Upload file」で `/home/cloudshell-user` へ1つずつアップロードする。
+リポジトリの `ha-infra/aws/IaC/` にある `01_applications`、`02_analytics` を**フォルダ名ごと**ZIPにし、CloudShellの「Actions」→「Upload file」で `/home/cloudshell-user` へ1つずつアップロードする。
 設定済みの `terraform.tfvars`、`backend.hcl`、存在する場合は `.terraform.lock.hcl` も含める。`.terraform/`、state・バックアップ、planファイル、生成済みの `application.auto.tfvars.json` は除外する。
 
 ```bash
