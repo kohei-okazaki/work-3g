@@ -31,7 +31,8 @@ public class AwsAuthComponent {
      * <li>dev環境の場合、{@linkplain DefaultCredentialsProvider}</li>
      * </ul>
      *
-     * @return AwsCredentialsProvider
+     * @return 現在の実行環境に応じたAWS認証情報プロバイダー
+     * @throws SystemRuntimeException 認証方式が定義されていない実行環境が指定された場合
      */
     public AwsCredentialsProvider getProvider() {
         switch (systemProps.environment()) {

@@ -30,7 +30,7 @@ public class TopApiResponse extends BaseRootApiResponse implements BaseApiRespon
     /**
      * 健康情報登録グラフ情報リストを返す
      *
-     * @return healthInfoRegGraphList
+     * @return 健康情報登録グラフ情報リスト
      */
     public List<RegGraph> getHealthInfoRegGraphList() {
         return healthInfoRegGraphList;
@@ -49,7 +49,7 @@ public class TopApiResponse extends BaseRootApiResponse implements BaseApiRespon
     /**
      * ユーザ登録グラフ情報リストを返す
      *
-     * @return accountRegGraphList
+     * @return ユーザ登録グラフ情報リスト
      */
     public List<RegGraph> getAccountRegGraphList() {
         return accountRegGraphList;
@@ -83,7 +83,7 @@ public class TopApiResponse extends BaseRootApiResponse implements BaseApiRespon
         /**
          * 登録件数を返す
          *
-         * @return count
+         * @return 登録件数
          */
         public Integer getCount() {
             return count;
@@ -102,7 +102,7 @@ public class TopApiResponse extends BaseRootApiResponse implements BaseApiRespon
         /**
          * 登録日を返す
          *
-         * @return date
+         * @return 登録日
          */
         public LocalDate getDate() {
             return date;

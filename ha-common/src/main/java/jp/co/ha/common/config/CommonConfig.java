@@ -40,7 +40,9 @@ import jp.co.ha.common.web.interceptor.RequestInterceptor;
 public class CommonConfig implements WebMvcConfigurer {
 
     /**
-     * @return DefaultAdvisorAutoProxyCreator
+     * 登録したAdvisorを対象Beanに適用するための自動プロキシ生成処理を構成する。
+     *
+     * @return Advisorを使用する自動プロキシ生成処理
      */
     @Bean
     DefaultAdvisorAutoProxyCreator defaultAdvisorAutoProxyCreator() {
@@ -55,7 +57,9 @@ public class CommonConfig implements WebMvcConfigurer {
     }
 
     /**
-     * @return BeanValidator
+     * アプリケーション共通の入力検証で使用するバリデーターを生成する。
+     *
+     * @return 入力検証用のバリデーター
      */
     @Bean
     @SuppressWarnings("rawtypes")
@@ -64,7 +68,9 @@ public class CommonConfig implements WebMvcConfigurer {
     }
 
     /**
-     * @return PropertySourcesPlaceholderConfigurer
+     * 設定プロパティの参照を実際の値に置き換えるための処理を構成する。
+     *
+     * @return プロパティを解決するプレースホルダー設定処理
      */
     @Bean
     static PropertySourcesPlaceholderConfigurer propertySourcesPlaceholderConfigurer() {
@@ -90,6 +96,7 @@ public class CommonConfig implements WebMvcConfigurer {
      *     ページング数の設定値
      * @param env
      *     設定ファイルに記載された環境名
+     * @version 1.0.0
      */
     @ConfigurationProperties("system")
     @Validated

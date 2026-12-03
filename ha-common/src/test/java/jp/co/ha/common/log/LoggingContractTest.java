@@ -17,6 +17,8 @@ import jp.co.ha.common.log.annotation.Mask;
 
 /**
  * ログのマスキング、属性名、出力委譲、リクエスト識別子の扱いを検証する。
+ *
+ * @version 1.0.0
  */
 public class LoggingContractTest {
 
@@ -68,7 +70,11 @@ public class LoggingContractTest {
         assertEquals("<NULL>", MDC.get(key));
     }
 
-    /** マスク、別名、除外が必要なフィールドを持つログ入力。 */
+    /**
+     * マスク、別名、除外が必要なフィールドを持つログ入力。
+     *
+     * @version 1.0.0
+     */
     public static class LogPayload {
         /** マスクを適用して別名で出力する認証情報。 */
         @LogParam(name = "authentication")
@@ -80,12 +86,20 @@ public class LoggingContractTest {
         @Ignore
         private String internal = "ignore-me";
 
-        /** @return ログ用に公開可能な文字列 */
+        /**
+         * ログ出力で名前を変換する項目の値を取得する。
+         *
+         * @return ログ用に公開可能な文字列
+         */
         public String getLabel() {
             return label;
         }
 
-        /** @param label 検証用の公開文字列 */
+        /**
+         * ログ上の表現を確認するための項目値を設定する。
+         *
+         * @param label 検証用の公開文字列
+         */
         public void setLabel(String label) {
             this.label = label;
         }

@@ -54,6 +54,8 @@ import jp.co.ha.db.entity.HealthInfo;
 
 /**
  * 健康情報のファイル形式と、画面ごとに対応するファイルサービスの選択を検証する。
+ *
+ * @version 1.0.0
  */
 public class HealthInfoFileServicesTest {
 
@@ -218,6 +220,8 @@ public class HealthInfoFileServicesTest {
 
     /**
      * 登録と照会の画面が使用する依存関係の注入先を再現する。
+     *
+     * @version 1.0.0
      */
     public static class QualifiedServices {
 

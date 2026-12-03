@@ -13,6 +13,8 @@ import jp.co.ha.common.log.MDC;
 
 /**
  * 静的リソースと動的なリクエストでの識別子の扱いを検証する。
+ *
+ * @version 1.0.0
  */
 public class RequestInterceptorTest {
 

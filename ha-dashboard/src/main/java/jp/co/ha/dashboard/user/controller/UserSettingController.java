@@ -45,10 +45,10 @@ public class UserSettingController
     /** セッションキー：フォーム */
     private static final String SESSION_KEY_FORM = "userSettingForm";
 
-    /** ユーザComponent */
+    /** ログイン中の利用者の設定を取得し、変更を保存するコンポーネント */
     @Autowired
     private UserComponent userComponent;
-    /** セッションComponent */
+    /** 利用者 ID と確認済みの設定フォームをセッションで管理するコンポーネント */
     @Autowired
     private SessionComponent sessionComponent;
 
@@ -57,7 +57,7 @@ public class UserSettingController
      *
      * @param request
      *     リクエスト情報
-     * @return UserSettingForm
+     * @return セッションの利用者 ID に対応する設定フォーム
      */
     @ModelAttribute("userSettingForm")
     public UserSettingForm setUpForm(HttpServletRequest request) {
@@ -132,7 +132,7 @@ public class UserSettingController
      * 
      * @param seqUserId
      *     ユーザID
-     * @return Form
+     * @return 利用者情報とファイル設定を反映した設定フォーム
      */
     private UserSettingForm getForm(Long seqUserId) {
 

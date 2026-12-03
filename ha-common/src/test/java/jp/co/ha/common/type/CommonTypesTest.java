@@ -11,6 +11,8 @@ import jp.co.ha.common.system.SystemProperties.Environment;
 
 /**
  * 共通の列挙型が設定値と外部表現を解決することを検証する。
+ *
+ * @version 1.0.0
  */
 public class CommonTypesTest {
 

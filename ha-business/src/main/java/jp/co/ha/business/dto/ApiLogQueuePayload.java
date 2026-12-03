@@ -15,7 +15,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * @param httpMethod
  *     HTTPメソッド
  * @param url
- *     URL
+ *     記録対象のAPIリクエストの送信先URL
  * @param body
  *     リクエストボディ
  * @param requestDate

@@ -26,6 +26,8 @@ import org.springframework.web.servlet.config.annotation.DelegatingWebMvcConfigu
 
 /**
  * 管理者APIの認証要件とフロントエンドに返すCORS設定を検証する。
+ *
+ * @version 1.0.0
  */
 public class WebSecurityConfigTest {
 
@@ -87,6 +89,8 @@ public class WebSecurityConfigTest {
 
     /**
      * 認証チェーンの判定後に応答するテスト用のエンドポイントを提供する。
+     *
+     * @version 1.0.0
      */
     @RestController
     public static class SecurityEndpoint {

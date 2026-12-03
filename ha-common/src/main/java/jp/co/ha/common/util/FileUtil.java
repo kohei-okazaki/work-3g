@@ -35,7 +35,7 @@ import jp.co.ha.common.type.BaseEnum;
  */
 public class FileUtil {
 
-    /** LOG */
+    /** ファイルの圧縮やディレクトリの作成を追跡するロガー。 */
     private static final Logger LOG = LoggerFactory.getLogger(FileUtil.class);
 
     /**
@@ -254,7 +254,7 @@ public class FileUtil {
      *
      * @param path
      *     パス
-     * @return File
+     * @return 指定パスを指すファイルオブジェクト
      */
     public static File getFile(String path) {
         return getPath(path).toFile();
@@ -265,7 +265,7 @@ public class FileUtil {
      *
      * @param path
      *     ファイルパス
-     * @return Path
+     * @return 指定した文字列に対応するファイルシステム上のパス
      */
     public static Path getPath(String path) {
         return Paths.get(path);
@@ -352,29 +352,29 @@ public class FileUtil {
      */
     public static enum FileExtension implements BaseEnum {
 
-        /** csv */
+        /** CSVファイルの拡張子。 */
         CSV(".csv"),
-        /** zip */
+        /** ZIPアーカイブの拡張子。 */
         ZIP(".zip"),
-        /** gz */
+        /** gzip圧縮ファイルの拡張子。 */
         GZ(".gz"),
-        /** java */
+        /** Javaソースファイルの拡張子。 */
         JAVA(".java"),
-        /** sql */
+        /** SQLスクリプトの拡張子。 */
         SQL(".sql"),
-        /** text */
+        /** プレーンテキストファイルの拡張子。 */
         TEXT(".txt"),
-        /** json */
+        /** JSONファイルの拡張子。 */
         JSON(".json");
 
-        /** 値 */
+        /** ファイル名の末尾に付ける、ドットを含んだ拡張子。 */
         private String value;
 
         /**
-         * コンストラクタ
+         * ファイル種別を識別する拡張子を設定する。
          *
          * @param value
-         *     値
+         *     先頭のドットを含むファイル拡張子
          */
         private FileExtension(String value) {
             this.value = value;
@@ -386,10 +386,12 @@ public class FileUtil {
         }
 
         /**
+         * ドット付きの拡張子に対応する列挙定数を検索する。
+         *
          * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
          * @param value
          *     値
-         * @return FileExtension
+         * @return 対応する列挙定数。未定義の場合は{@code null}
          */
         public static FileExtension of(String value) {
             return BaseEnum.of(FileExtension.class, value);
@@ -408,18 +410,18 @@ public class FileUtil {
      */
     public static enum FileSeparator implements BaseEnum {
 
-        /** Windows */
+        /** Windowsのパス区切り文字。 */
         WINDOWS("\\"),
-        /** linux */
+        /** Linuxのパス区切り文字。 */
         LINUX("/"),
-        /** system */
+        /** 実行環境の既定のパス区切り文字。 */
         SYSTEM(FileSystems.getDefault().getSeparator());
 
         /**
-         * コンストラクタ
+         * ファイルシステムのパスを組み立てる区切り文字を設定する。
          *
          * @param value
-         *     セパレータ
+         *     パスの階層を区切る文字
          */
         private FileSeparator(String value) {
             this.value = value;
@@ -434,10 +436,12 @@ public class FileUtil {
         }
 
         /**
+         * パスの区切り文字に対応する列挙定数を検索する。
+         *
          * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
          * @param value
          *     値
-         * @return FileSeparator
+         * @return 対応する列挙定数。未定義の場合は{@code null}
          */
         public static FileSeparator of(String value) {
             return BaseEnum.of(FileSeparator.class, value);
@@ -452,24 +456,24 @@ public class FileUtil {
      */
     public static enum LineFeedType implements BaseEnum {
 
-        /** CR */
+        /** 復帰文字のみの改行。 */
         CR("\r"),
-        /** LF */
+        /** 改行文字のみの改行。 */
         LF("\n"),
-        /** CRLF */
+        /** 復帰文字と改行文字を組み合わせた改行。 */
         CRLF("\r\n");
 
         /**
-         * コンストラクタ
+         * テキストの行を区切る改行文字列を設定する。
          *
          * @param value
-         *     値
+         *     行を区切る改行文字列
          */
         private LineFeedType(String value) {
             this.value = value;
         }
 
-        /** 値 */
+        /** テキストを出力するときに使用する改行文字列。 */
         private String value;
 
         @Override
@@ -478,10 +482,12 @@ public class FileUtil {
         }
 
         /**
+         * 改行文字列に対応する列挙定数を検索する。
+         *
          * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
          * @param value
          *     値
-         * @return LineFeedType
+         * @return 対応する列挙定数。未定義の場合は{@code null}
          */
         public static LineFeedType of(String value) {
             return BaseEnum.of(LineFeedType.class, value);

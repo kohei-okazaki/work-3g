@@ -20,17 +20,17 @@ import jp.co.ha.common.util.StringUtil;
 import jp.co.ha.common.web.interceptor.BaseWebInterceptor;
 
 /**
- * Dashboard multi submit token interceptor.
+ * ダッシュボードの多重送信を防ぐため、セッション上のトークンを検証・更新する。
  *
  * @version 1.0.0
  */
 @Component
 public class DashboardAuthInterceptor extends BaseWebInterceptor {
 
-    /** セッションComponent */
+    /** 多重送信トークンをHTTPセッションで読み書きするコンポーネント */
     @Autowired
     private SessionComponent sessionComponent;
-    /** Sha256ハッシュ */
+    /** 多重送信トークンを生成する際に使用するSHA-256ハッシュ処理 */
     @Sha256
     @Autowired
     private HashEncoder encoder;

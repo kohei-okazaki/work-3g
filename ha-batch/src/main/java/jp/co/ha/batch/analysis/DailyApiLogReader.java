@@ -10,7 +10,7 @@ import jp.co.ha.db.entity.ApiLog;
 import jp.co.ha.db.mapper.custom.PagingApiLogMapper;
 
 /**
- * 日次API通信ログデータ分析連携バッチ-Reader
+ * 対象期間のAPI通信ログを読み込む。
  * 
  * @version 1.0.0
  */
@@ -19,10 +19,10 @@ import jp.co.ha.db.mapper.custom.PagingApiLogMapper;
 public class DailyApiLogReader extends BaseDailyAnalysisMySQLReader<ApiLog> {
 
     /**
-     * コンストラクタ
+     * 処理対象日のAPI通信ログをページ単位で取得するよう設定する。
      * 
      * @param sqlSessionFactory
-     *     SqlSessionFactory
+     *     抽出SQLを実行するMyBatisセッションのファクトリー
      * @param targetDate
      *     処理対象日
      * @param batchProperties

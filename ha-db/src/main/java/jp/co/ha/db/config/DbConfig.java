@@ -27,7 +27,7 @@ import org.springframework.transaction.support.DefaultTransactionDefinition;
 import jp.co.ha.common.db.JdbcProperties;
 
 /**
- * dbプロジェクトのConfigクラス
+ * アプリケーション共通のデータソース、MyBatis、トランザクション管理、キャッシュを設定する。
  * 
  * @version 1.0.0
  */
@@ -91,7 +91,9 @@ public class DbConfig {
     }
 
     /**
-     * @return DefaultTransactionDefinition
+     * 既存トランザクションに参加し、分離レベルをコミット済み読み取りとする定義を生成する。
+     *
+     * @return 読み書きを許可するトランザクション定義
      */
     @Bean
     DefaultTransactionDefinition transactionDefinition() {
@@ -105,7 +107,9 @@ public class DbConfig {
     }
 
     /**
-     * @return CacheManager
+     * BMI範囲マスタのキャッシュを管理するコンポーネントを生成する。
+     *
+     * @return BMI範囲マスタ用のメモリ内キャッシュを登録したキャッシュマネージャー
      */
     @Bean
     CacheManager cacheManager() {

@@ -11,48 +11,48 @@ public class SystemRuntimeException extends BaseRuntimeException {
     private static final long serialVersionUID = -8788668488567180289L;
 
     /**
-     * コンストラクタ
+     * 原因となった例外を、予期しないエラーとしてシステムの実行時例外に変換する。
      *
      * @param e
-     *     例外クラス
+     *     エラーの原因となった例外
      */
     public SystemRuntimeException(Exception e) {
         super(e);
     }
 
     /**
-     * コンストラクタ
+     * エラーコードと詳細メッセージを持つシステムの実行時例外を生成する。
      *
      * @param errorCode
-     *     エラーコード
+     *     エラーの種類を識別するコード
      * @param detail
-     *     詳細
+     *     エラーとともに保持する詳細メッセージ
      */
     public SystemRuntimeException(BaseErrorCode errorCode, String detail) {
         super(errorCode, detail);
     }
 
     /**
-     * コンストラクタ
+     * エラーコードと原因となった例外を持つシステムの実行時例外を生成する。
      *
      * @param errorCode
-     *     エラーコード
+     *     エラーの種類を識別するコード
      * @param e
-     *     例外クラス
+     *     エラーの原因となった例外
      */
     public SystemRuntimeException(BaseErrorCode errorCode, Exception e) {
         this(errorCode, "", e);
     }
 
     /**
-     * コンストラクタ
+     * エラーコード、詳細メッセージ、原因となった例外を持つシステムの実行時例外を生成する。
      *
      * @param errorCode
-     *     エラーコード
+     *     エラーの種類を識別するコード
      * @param detail
-     *     詳細
+     *     エラーとともに保持する詳細メッセージ
      * @param e
-     *     例外クラス
+     *     エラーの原因となった例外
      */
     public SystemRuntimeException(BaseErrorCode errorCode, String detail, Exception e) {
         super(errorCode, detail, e);

@@ -18,6 +18,8 @@ import jp.co.ha.common.io.file.property.reader.PropertyReader;
 
 /**
  * プロパティとJSONの読み込み、マッピング、異常入力に対する結果を検証する。
+ *
+ * @version 1.0.0
  */
 public class DocumentReadersTest {
 
@@ -60,7 +62,11 @@ public class DocumentReadersTest {
         assertNull(reader.read(new ByteArrayInputStream("{".getBytes(StandardCharsets.UTF_8)), Document.class));
     }
 
-    /** ファイル上のキー名と異なる項目を持つ設定例。 */
+    /**
+     * ファイル上のキー名と異なる項目を持つ設定例。
+     *
+     * @version 1.0.0
+     */
     public static class Settings {
         /** 外部設定で上書きする機能名。 */
         @Property(name = "feature.name")
@@ -68,12 +74,20 @@ public class DocumentReadersTest {
         /** 外部設定から上書きされない内部値。 */
         private String internal = "default";
 
-        /** @return ファイルから読み込んだ機能名 */
+        /**
+         * 設定ファイルから読み込んだ名前を取得する。
+         *
+         * @return ファイルから読み込んだ機能名
+         */
         public String getName() {
             return name;
         }
 
-        /** @param name 外部ファイルで指定された機能名 */
+        /**
+         * 設定ファイルから取得した名前を保持する。
+         *
+         * @param name 外部ファイルで指定された機能名
+         */
         public void setName(String name) {
             this.name = name;
         }
@@ -84,6 +98,7 @@ public class DocumentReadersTest {
      *
      * @param label 文書名
      * @param count 件数
+     * @version 1.0.0
      */
     public record Document(String label, int count) {
     }

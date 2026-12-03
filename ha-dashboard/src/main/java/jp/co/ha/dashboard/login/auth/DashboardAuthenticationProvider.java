@@ -31,7 +31,7 @@ import jp.co.ha.db.entity.User;
 @Component
 public class DashboardAuthenticationProvider implements AuthenticationProvider {
 
-    /** UserComponent */
+    /** メールアドレスによる利用者の検索とログイン状態の検証を行うコンポーネント */
     @Autowired
     private UserComponent userComponent;
 
@@ -69,7 +69,7 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
      * 
      * @param errorCode
      *     エラーコード
-     * @return AuthenticationException
+     * @return エラーコードに対応する認証例外
      */
     private AuthenticationException toAuthenticationException(
             DashboardErrorCode errorCode) {

@@ -15,7 +15,7 @@ public class DailyApiLogCsvModel implements BaseCsvModel {
     private String transactionId;
     /** HTTPメソッド */
     private String httpMethod;
-    /** URL */
+    /** 記録対象のAPIリクエストのURL */
     private String url;
     /** リクエストボディ */
     private String body;
@@ -29,7 +29,7 @@ public class DailyApiLogCsvModel implements BaseCsvModel {
     /**
      * API通信ログIDを返す
      * 
-     * @return seqApiLogId
+     * @return API通信ログのレコードを特定するID
      */
     public Long getSeqApiLogId() {
         return seqApiLogId;
@@ -48,7 +48,7 @@ public class DailyApiLogCsvModel implements BaseCsvModel {
     /**
      * トランザクションIDを返す
      * 
-     * @return transactionId
+     * @return 一連の処理をAPI通信ログと対応付ける識別子
      */
     public String getTransactionId() {
         return transactionId;
@@ -67,7 +67,7 @@ public class DailyApiLogCsvModel implements BaseCsvModel {
     /**
      * HTTPメソッドを返す
      * 
-     * @return httpMethod
+     * @return 記録対象のAPIリクエストのHTTPメソッド名
      */
     public String getHttpMethod() {
         return httpMethod;
@@ -86,7 +86,7 @@ public class DailyApiLogCsvModel implements BaseCsvModel {
     /**
      * URLを返す
      * 
-     * @return url
+     * @return ログに記録されたAPIリクエストの送信先URL
      */
     public String getUrl() {
         return url;
@@ -96,7 +96,7 @@ public class DailyApiLogCsvModel implements BaseCsvModel {
      * URLを設定する
      * 
      * @param url
-     *     URL
+     *     記録対象のAPIリクエストの送信先URL
      */
     public void setUrl(String url) {
         this.url = url;
@@ -105,7 +105,7 @@ public class DailyApiLogCsvModel implements BaseCsvModel {
     /**
      * リクエストボディを返す
      * 
-     * @return body
+     * @return ログに記録されたリクエストの本文
      */
     public String getBody() {
         return body;
@@ -124,7 +124,7 @@ public class DailyApiLogCsvModel implements BaseCsvModel {
     /**
      * 要求日時を返す
      * 
-     * @return requestDate
+     * @return APIリクエストを送信した日時
      */
     public String getRequestDate() {
         return requestDate;
@@ -143,7 +143,7 @@ public class DailyApiLogCsvModel implements BaseCsvModel {
     /**
      * HTTPステータスを返す
      * 
-     * @return httpStatus
+     * @return API応答で受信したHTTPステータスコード
      */
     public String getHttpStatus() {
         return httpStatus;
@@ -162,7 +162,7 @@ public class DailyApiLogCsvModel implements BaseCsvModel {
     /**
      * 応答日時を返す
      * 
-     * @return responseDate
+     * @return API応答を受信した日時
      */
     public String getResponseDate() {
         return responseDate;

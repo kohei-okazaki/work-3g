@@ -11,7 +11,7 @@ import jp.co.ha.common.log.annotation.Ignore;
  */
 public class CompositeHealthInfoKey implements Serializable {
 
-    /** serialVersionUID */
+    /** Javaの直列化形式の互換性を判定するためのバージョン識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
 
@@ -23,7 +23,7 @@ public class CompositeHealthInfoKey implements Serializable {
     /**
      * 健康情報IDを返す
      *
-     * @return seqHealthInfoId
+     * @return 照会する健康情報レコードの識別子
      */
     public Long getSeqHealthInfoId() {
         return seqHealthInfoId;
@@ -42,7 +42,7 @@ public class CompositeHealthInfoKey implements Serializable {
     /**
      * ユーザIDを返す
      *
-     * @return seqUserId
+     * @return 照会対象の健康情報を所有するユーザの識別子
      */
     public Long getSeqUserId() {
         return seqUserId;

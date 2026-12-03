@@ -22,7 +22,7 @@ public class UserRecoveryMailAddressInputForm implements BaseForm {
     /**
      * メールアドレスを返す
      *
-     * @return mailAddress
+     * @return メールアドレス
      */
     public String getMailAddress() {
         return mailAddress;

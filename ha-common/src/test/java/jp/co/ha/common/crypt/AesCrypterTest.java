@@ -16,6 +16,8 @@ import jp.co.ha.common.exception.BaseException;
 
 /**
  * ローカルで用意したテスト鍵によるAESの暗号化と復号を検証する。
+ *
+ * @version 1.0.0
  */
 public class AesCrypterTest {
 

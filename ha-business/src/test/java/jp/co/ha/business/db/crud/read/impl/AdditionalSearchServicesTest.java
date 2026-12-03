@@ -74,6 +74,8 @@ import jp.co.ha.db.mapper.custom.CustomJobMapper;
 
 /**
  * 検索サービスが検索条件を組み立て、マッパーの結果を返すことを検証する。
+ *
+ * @version 1.0.0
  */
 public class AdditionalSearchServicesTest {
 

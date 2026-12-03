@@ -19,6 +19,8 @@ import jp.co.ha.common.exception.CommonErrorCode;
 
 /**
  * API例外をクライアント向けのエラー応答に変換し、通知することを検証する。
+ *
+ * @version 1.0.0
  */
 public class RestApiExceptionHandlerTest {
 

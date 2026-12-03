@@ -25,6 +25,8 @@ import jp.co.ha.common.system.SessionComponent;
 
 /**
  * ダッシュボードで多重送信を防止するためのセッショントークンの発行と消費を検証する。
+ *
+ * @version 1.0.0
  */
 public class DashboardAuthInterceptorTest {
 
@@ -61,6 +63,8 @@ public class DashboardAuthInterceptorTest {
 
     /**
      * 多重送信トークンを生成する画面と消費する画面を再現する。
+     *
+     * @version 1.0.0
      */
     public static class TokenHandlers {
 

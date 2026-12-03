@@ -14,14 +14,14 @@ public enum CsvFileChar implements BaseEnum {
     /** ダブルクォート */
     DOUBLE_QUOTE("\"");
 
-    /** 値 */
+    /** CSVを出力するときに各項目を囲む文字。 */
     private String value;
 
     /**
-     * コンストラクタ
+     * CSVの項目を囲む引用符を設定する。
      *
      * @param value
-     *     値
+     *     CSVの出力項目を囲む文字
      */
     private CsvFileChar(String value) {
         this.value = value;
@@ -33,9 +33,11 @@ public enum CsvFileChar implements BaseEnum {
     }
 
     /**
+     * CSVの項目を囲む文字に対応する列挙定数を検索する。
+     *
      * @param value
-     *     値
-     * @return CsvFileChar
+     *     検索対象の囲み文字
+     * @return 対応する列挙定数。未定義の場合は{@code null}
      * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
      */
     public static CsvFileChar of(String value) {

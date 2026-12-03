@@ -35,10 +35,10 @@ public enum DashboardErrorCode implements BaseErrorCode, BaseEnum {
     ;
 
     /**
-     * コンストラクタ
+     * ダッシュボードのエラーに対し、内部コードと外部向けのコードをログレベルに関連付ける。
      *
      * @param value
-     *     value
+     *     内部処理でエラーを識別するコード
      * @param outerErrorCode
      *     ErrorCode(外部用)
      * @param logLevel
@@ -50,7 +50,7 @@ public enum DashboardErrorCode implements BaseErrorCode, BaseEnum {
         this.logLevel = logLevel;
     }
 
-    /** value */
+    /** ダッシュボードのエラーを内部で識別するコード */
     private String value;
     /** ErrorCode(外部用) */
     private String outerErrorCode;
@@ -73,10 +73,11 @@ public enum DashboardErrorCode implements BaseErrorCode, BaseEnum {
     }
 
     /**
+     * 指定された内部エラーコードからダッシュボードのエラーを検索する。
+     *
+     * @param value 検索する内部エラーコード
+     * @return 一致するダッシュボードのエラー。未定義のコードの場合は {@code null}
      * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
-     * @param value
-     *     値
-     * @return DashboardErrorCode
      */
     public static DashboardErrorCode of(String value) {
         return BaseEnum.of(DashboardErrorCode.class, value);

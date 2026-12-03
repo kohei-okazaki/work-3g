@@ -19,7 +19,7 @@ import jp.co.ha.batch.base.BatchConfig;
 import jp.co.ha.batch.listener.BatchJobListener;
 
 /**
- * ヘルスチェックバッチConfig
+ * 健康管理APIと管理者向けAPIを順に確認し、通知と結果判定を行うジョブを構成する。
  * 
  * @version 1.0.0
  */
@@ -43,7 +43,7 @@ public class HealthCheckConfig extends BatchConfig {
      * ヘルスチェックバッチJOB
      *
      * @param jobRepository
-     *     jobRepository
+     *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param appApihealthCheckStep
      *     健康管理アプリヘルスチェックStep
      * @param rootApihealthCheckStep
@@ -53,7 +53,7 @@ public class HealthCheckConfig extends BatchConfig {
      * @param healthCheckResultStep
      *     ヘルスチェック結果判定Step
      * @param listener
-     *     BatchJobListener
+     *     ジョブの実行状況を記録して終了結果を通知するリスナー
      * @return ヘルスチェックバッチJOB
      */
     @Bean(HEALTH_CHECK_BACTH_JOB_NAME)
@@ -90,9 +90,9 @@ public class HealthCheckConfig extends BatchConfig {
      * 健康管理APIヘルスチェックStep
      * 
      * @param jobRepository
-     *     jobRepository
+     *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param transactionManager
-     *     transactionManager
+     *     ステップ処理のトランザクションを管理するコンポーネント
      * @return 健康管理APIヘルスチェックStep
      */
     @Bean
@@ -108,9 +108,9 @@ public class HealthCheckConfig extends BatchConfig {
      * 管理者用APIヘルスチェックStep
      * 
      * @param jobRepository
-     *     jobRepository
+     *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param transactionManager
-     *     transactionManager
+     *     ステップ処理のトランザクションを管理するコンポーネント
      * @return 管理者用APIヘルスチェックStep
      */
     @Bean
@@ -126,9 +126,9 @@ public class HealthCheckConfig extends BatchConfig {
      * 通知用Step
      * 
      * @param jobRepository
-     *     jobRepository
+     *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param transactionManager
-     *     transactionManager
+     *     ステップ処理のトランザクションを管理するコンポーネント
      * @return 通知用Step
      */
     @Bean
@@ -144,9 +144,9 @@ public class HealthCheckConfig extends BatchConfig {
      * ヘルスチェック結果判定Step
      *
      * @param jobRepository
-     *     JobRepository
+     *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param transactionManager
-     *     PlatformTransactionManager
+     *     ステップ処理のトランザクションを管理するコンポーネント
      * @return ヘルスチェック結果判定Step
      */
     @Bean

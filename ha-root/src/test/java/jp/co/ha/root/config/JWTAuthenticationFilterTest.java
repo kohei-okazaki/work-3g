@@ -34,6 +34,8 @@ import jp.co.ha.root.contents.auth.AuthInfo;
 
 /**
  * ログイン要求の資格情報と認証成功時に発行する署名済みトークンを検証する。
+ *
+ * @version 1.0.0
  */
 public class JWTAuthenticationFilterTest {
 

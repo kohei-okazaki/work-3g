@@ -16,7 +16,7 @@ import jp.co.ha.common.type.Charset;
 @Component(Base64EncodeAndDecoder.ID)
 public class Base64EncodeAndDecoder implements BaseEncodeAndDecoder {
 
-    /** BeanID */
+    /** Base64変換処理をDIで指定するときに使うBean名。 */
     public static final String ID = "base64EncodeAndDecoder";
 
     @Override

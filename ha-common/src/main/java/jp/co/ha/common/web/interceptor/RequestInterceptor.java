@@ -27,7 +27,7 @@ import jp.co.ha.common.util.StringUtil;
  */
 public class RequestInterceptor extends BaseWebInterceptor {
 
-    /** LOG */
+    /** 受信したリクエストと処理前後の情報を記録するロガー。 */
     private static final Logger LOG = LoggerFactory.getLogger(RequestInterceptor.class);
 
     /** SHA-256ハッシュ化 */
@@ -83,8 +83,7 @@ public class RequestInterceptor extends BaseWebInterceptor {
     /**
      * 指定された{@linkplain HttpServletRequest}よりリクエストパラメータを取得する
      *
-     * @param request
-     *     HttpServletRequest
+     * @param request 現在処理中のHTTPリクエスト
      * @return リクエストパラメータ
      */
     private String getParameter(HttpServletRequest request) {
@@ -107,8 +106,7 @@ public class RequestInterceptor extends BaseWebInterceptor {
     /**
      * 指定された{@linkplain HttpServletRequest}よりヘッダー情報を取得する
      *
-     * @param request
-     *     HttpServletRequest
+     * @param request 現在処理中のHTTPリクエスト
      * @return ヘッダー情報
      */
     private String getHeader(HttpServletRequest request) {

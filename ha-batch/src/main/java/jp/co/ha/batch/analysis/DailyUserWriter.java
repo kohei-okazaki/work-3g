@@ -10,7 +10,7 @@ import jp.co.ha.business.io.file.csv.model.DailyUserCsvModel;
 import jp.co.ha.common.aws.AwsS3Component;
 
 /**
- * 日次ユーザ情報データ分析連携バッチ-Writer<br>
+ * ユーザ情報を分析用CSVとして出力し、ステップ完了後に連携する。<br>
  * <ul>
  * <li>日次ユーザ情報CSV作成</li>
  * <li>S3アップロード</li>
@@ -30,14 +30,14 @@ public class DailyUserWriter extends BaseDailyAnalysisWriter<DailyUserCsvModel> 
             "enclosureCharFlag" };
 
     /**
-     * コンストラクタ
+     * ユーザ情報の分析項目をCSV列として設定する。
      * 
      * @param batchProps
      *     バッチプロパティファイル
      * @param s3
-     *     AWS-S3 Component
+     *     圧縮した出力ファイルをS3に保存するコンポーネント
      * @param slack
-     *     Slack Component
+     *     出力ファイルの連携結果をSlackへ通知するコンポーネント
      * @param targetDate
      *     処理対象日
      */

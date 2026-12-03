@@ -31,6 +31,8 @@ import jp.co.ha.root.type.RootApiResult;
 
 /**
  * 健康情報を更新する前の所有者確認とBMI区分の境界を検証する。
+ *
+ * @version 1.0.0
  */
 public class HealthInfoEditApiControllerTest {
 

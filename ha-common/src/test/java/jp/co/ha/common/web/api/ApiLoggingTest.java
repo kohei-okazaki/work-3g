@@ -28,6 +28,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * APIのログ処理が通信と戻り値を維持し、JSON表示を生成できることを検証する。
+ *
+ * @version 1.0.0
  */
 public class ApiLoggingTest {
 
@@ -81,10 +83,18 @@ public class ApiLoggingTest {
         assertEquals("ok", JsonMapper.builder().build().readTree(json).get("message").asText());
     }
 
-    /** APIの入力と出力に共通するログおよびJSON表現を持つ例。 */
+    /**
+     * APIの入力と出力に共通するログおよびJSON表現を持つ例。
+     *
+     * @version 1.0.0
+     */
     public static class ApiMessage extends JsonEntity implements BaseApiRequest, BaseApiResponse {
 
-        /** @return JSONのメッセージ本文 */
+        /**
+         * ログに出力するかを検証するメッセージ本文を取得する。
+         *
+         * @return JSONのメッセージ本文
+         */
         public String getMessage() {
             return "ok";
         }

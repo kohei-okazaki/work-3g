@@ -18,6 +18,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Slack通知の接続設定の読み込みと、通知先が未定義の場合のエラーを検証する。
+ *
+ * @version 1.0.0
  */
 public class SlackApiComponentTest {
 

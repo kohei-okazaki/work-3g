@@ -16,6 +16,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * ファイルの列挙と圧縮で、元のファイル名と内容が保持されることを検証する。
+ *
+ * @version 1.0.0
  */
 public class FileUtilTest {
 

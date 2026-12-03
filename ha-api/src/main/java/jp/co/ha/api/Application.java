@@ -4,7 +4,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 /**
- * 健康管理APIアプリケーション起動クラス
+ * 健康管理APIを提供するSpring Bootアプリケーションのエントリーポイント。
  *
  * @version 1.0.0
  */
@@ -12,10 +12,10 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class Application {
 
     /**
-     * メイン処理
+     * 起動引数をSpring Bootに渡して健康管理APIを起動する。
      *
      * @param args
-     *     VM引数
+     *     Spring Bootに渡すコマンドライン引数
      */
     public static void main(String[] args) {
         SpringApplication.run(Application.class, args);

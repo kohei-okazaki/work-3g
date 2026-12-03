@@ -28,7 +28,7 @@ import jp.co.ha.root.contents.news.service.NewsService;
 public class NewsEditApiController
         extends BaseRootApiController<NewsEditApiRequest, NewsEditApiResponse> {
 
-    /** お知らせ情報サービス */
+    /** 編集対象のお知らせを確認し、変更を反映するサービス */
     @Autowired
     private NewsService service;
 

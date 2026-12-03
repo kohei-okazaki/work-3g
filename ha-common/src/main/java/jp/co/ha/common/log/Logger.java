@@ -13,10 +13,9 @@ public class Logger {
     private org.slf4j.Logger logger;
 
     /**
-     * コンストラクタ
+     * アプリケーションのログ出力を指定したSLF4Jロガーに委譲する。
      *
-     * @param logger
-     *     {@linkplain org.slf4j.Logger}
+     * @param logger 実際のログ出力に使用するSLF4Jのロガー
      */
     Logger(org.slf4j.Logger logger) {
         this.logger = logger;
@@ -25,8 +24,7 @@ public class Logger {
     /**
      * Debugログを出力する
      *
-     * @param bean
-     *     Bean
+     * @param bean 対象となるJavaオブジェクト
      */
     public void debugBean(Object bean) {
         logger.debug(LogMessageFactory.toString(bean));
@@ -45,8 +43,7 @@ public class Logger {
     /**
      * Infoログを出力する
      *
-     * @param bean
-     *     Bean
+     * @param bean 対象となるJavaオブジェクト
      */
     public void infoBean(Object bean) {
         logger.info(LogMessageFactory.toString(bean));
@@ -65,8 +62,7 @@ public class Logger {
     /**
      * Warnログを出力する
      *
-     * @param bean
-     *     Bean
+     * @param bean 対象となるJavaオブジェクト
      */
     public void warnBean(Object bean) {
         logger.warn(LogMessageFactory.toString(bean));
@@ -75,8 +71,7 @@ public class Logger {
     /**
      * Warnログを出力する
      *
-     * @param bean
-     *     Bean
+     * @param bean 対象となるJavaオブジェクト
      * @param t
      *     例外
      */
@@ -109,8 +104,7 @@ public class Logger {
     /**
      * Errorログを出力する
      *
-     * @param bean
-     *     Bean
+     * @param bean 対象となるJavaオブジェクト
      */
     public void errorBean(Object bean) {
         logger.error(LogMessageFactory.toString(bean));
@@ -119,8 +113,7 @@ public class Logger {
     /**
      * Errorログを出力する
      *
-     * @param bean
-     *     Bean
+     * @param bean 対象となるJavaオブジェクト
      * @param t
      *     例外
      */
@@ -157,23 +150,23 @@ public class Logger {
      */
     public static enum LogLevel implements BaseEnum {
 
-        /** DEBUG */
+        /** デバッグ情報を出力するログレベル。 */
         DEBUG("DEBUG"),
-        /** INFO */
+        /** 処理の進行状況を通知するログレベル。 */
         INFO("INFO"),
-        /** WARN */
+        /** 継続できる異常を通知するログレベル。 */
         WARN("WARN"),
-        /** ERROR */
+        /** 処理の失敗を通知するログレベル。 */
         ERROR("ERROR");
 
-        /** 値 */
+        /** ログ出力時に使用するレベル名。 */
         private String value;
 
         /**
-         * コンストラクタ
+         * SLF4Jの出力処理を選択するログレベル名を設定する。
          *
          * @param value
-         *     値
+         *     ログレベルを識別する名前
          */
         private LogLevel(String value) {
             this.value = value;
@@ -185,10 +178,12 @@ public class Logger {
         }
 
         /**
+         * ログレベル名に対応する列挙定数を検索する。
+         *
          * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
          * @param value
          *     値
-         * @return LogLevel
+         * @return 対応する列挙定数。未定義の場合は{@code null}
          */
         public static LogLevel of(String value) {
             return BaseEnum.of(LogLevel.class, value);

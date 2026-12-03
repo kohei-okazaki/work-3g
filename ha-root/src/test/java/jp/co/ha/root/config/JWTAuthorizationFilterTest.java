@@ -35,6 +35,8 @@ import io.jsonwebtoken.Jwts;
 
 /**
  * JWT 処理時の認証コンテキストと、認証情報を引き継ぐ条件を検証する。
+ *
+ * @version 1.0.0
  */
 class JWTAuthorizationFilterTest {
 

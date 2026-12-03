@@ -19,6 +19,8 @@ import jp.co.ha.db.entity.User;
 
 /**
  * ログイン時の認証判定とアカウント状態ごとのエラーコードを検証する。
+ *
+ * @version 1.0.0
  */
 public class LoginCheckTest {
 

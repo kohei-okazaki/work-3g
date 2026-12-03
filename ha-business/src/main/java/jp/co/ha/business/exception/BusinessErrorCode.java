@@ -32,10 +32,10 @@ public enum BusinessErrorCode implements BaseErrorCode, BaseEnum {
     HEALTH_CHECK_ERROR("HEALTH_CHECK_ERROR", "BE0048", ERROR);
 
     /**
-     * コンストラクタ
+     * 業務エラーの内部識別子と外部向けのコードをログレベルに関連付ける。
      *
      * @param value
-     *     値
+     *     内部処理で業務エラーを識別するコード
      * @param outerErrorCode
      *     ErrorCode(外部用)
      * @param logLevel
@@ -47,7 +47,7 @@ public enum BusinessErrorCode implements BaseErrorCode, BaseEnum {
         this.logLevel = logLevel;
     }
 
-    /** 値 */
+    /** 内部処理で業務エラーを識別するコード */
     private String value;
     /** ErrorCode(外部用) */
     private String outerErrorCode;
@@ -70,10 +70,12 @@ public enum BusinessErrorCode implements BaseErrorCode, BaseEnum {
     }
 
     /**
+     * 指定した内部エラーコードをAPIエラーの定義から検索する。
+     *
+     * @param value 検索する内部エラーコード
+     * @return 一致するAPIエラーコードがない場合は {@code null}
+     * @throws ClassCastException 一致するAPIエラーコードが業務エラーコードに変換できない場合
      * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
-     * @param value
-     *     値
-     * @return BusinessErrorCode
      */
     public static BusinessErrorCode of(String value) {
         return BaseEnum.of(ApiErrorCode.class, value);

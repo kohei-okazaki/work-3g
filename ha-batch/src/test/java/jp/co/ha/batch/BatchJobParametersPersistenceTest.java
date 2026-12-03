@@ -36,10 +36,15 @@ import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 
 /**
- * シェルから渡す実行パラメータと通知IDが、アプリケーション終了後もDBに残ることを確認する。
+ * シェルから渡す実行パラメータがアプリケーションの再起動後も DB に残り、Slack 通知の実行 ID と照合できることを確認する。
+ *
+ * @version 1.0.0
  */
 class BatchJobParametersPersistenceTest {
 
+    /**
+     * 異なる実行 ID で同じジョブを二度起動し、最初の起動で記録した実行が DB に残ることを確認する。
+     */
     @Test
     void shellRunIdIsPersistedAcrossApplicationRestartsAndMatchesSlackExecutionId() {
         String url = "jdbc:h2:mem:" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1";
@@ -73,6 +78,13 @@ class BatchJobParametersPersistenceTest {
         }
     }
 
+    /**
+     * 新しいアプリケーションコンテキストでジョブを起動し、DB のパラメータと Slack 通知の実行 ID を照合する。
+     *
+     * @param runner ジョブを起動するアプリケーションコンテキストの設定
+     * @param jdbc 実行履歴を照会する JDBC テンプレート
+     * @param runId 今回の実行を識別するシェル由来のパラメータ
+     */
     private void runAndVerify(ApplicationContextRunner runner, JdbcTemplate jdbc, String runId) {
         runner.run(context -> {
             assertNull(context.getStartupFailure());
@@ -100,25 +112,54 @@ class BatchJobParametersPersistenceTest {
         });
     }
 
+    /**
+     * ジョブパラメータの保存と完了通知だけを検証できるバッチ構成を定義する。
+     *
+     * @version 1.0.0
+     */
     @Configuration(proxyBeanMethods = false)
     static class TestBatchConfiguration {
 
+        /**
+         * テストの準備で初期化した H2 データベースに接続するデータソースを生成する。
+         *
+         * @param environment テスト対象の JDBC URL を保持する環境設定
+         * @return ジョブ実行情報を保存するデータソース
+         */
         @Bean
         DataSource dataSource(Environment environment) {
             return new DriverManagerDataSource(
                     environment.getRequiredProperty("test.datasource.url"), "sa", "");
         }
 
+        /**
+         * ジョブリポジトリとテストステップで使用するトランザクションマネージャーを生成する。
+         *
+         * @param dataSource ジョブ実行情報の保存先に接続するデータソース
+         * @return テスト対象の H2 データベースを扱うトランザクションマネージャー
+         */
         @Bean
         PlatformTransactionManager transactionManager(DataSource dataSource) {
             return new DataSourceTransactionManager(dataSource);
         }
 
+        /**
+         * ジョブ実行 ID を含む完了通知を送るバッチリスナーを生成する。
+         *
+         * @return テストジョブに登録する通知リスナー
+         */
         @Bean
         BatchJobListener listener() {
             return new BatchJobListener();
         }
 
+        /**
+         * ジョブの実行履歴を保存するために、業務データの処理を省いた正常終了ステップを組み立てる。
+         *
+         * @param repository ステップの実行状態を保存するジョブリポジトリ
+         * @param transactionManager ステップ実行中のトランザクションを管理するコンポーネント
+         * @return 実行パラメータの永続化を確認するテスト用ステップ
+         */
         @Bean
         Step parameterPersistenceStep(JobRepository repository,
                 PlatformTransactionManager transactionManager) {
@@ -127,6 +168,14 @@ class BatchJobParametersPersistenceTest {
                     .build();
         }
 
+        /**
+         * 実行パラメータを DB に記録し、完了通知を送るテストジョブを組み立てる。
+         *
+         * @param repository ジョブの実行履歴を保存するジョブリポジトリ
+         * @param parameterPersistenceStep ジョブを正常終了させるテスト用ステップ
+         * @param listener 実行 ID を含む通知を送るリスナー
+         * @return ジョブランチャーが実行するテストジョブ
+         */
         @Bean
         Job parameterPersistenceJob(JobRepository repository, Step parameterPersistenceStep,
                 BatchJobListener listener) {

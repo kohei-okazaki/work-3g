@@ -16,6 +16,8 @@ import jp.co.ha.common.io.file.csv.CsvConfig.CsvConfigBuilder;
 
 /**
  * 日次・月次バッチが出力するCSVの列名、順序、数値精度を検証する。
+ *
+ * @version 1.0.0
  */
 public class CsvModelContractTest {
 

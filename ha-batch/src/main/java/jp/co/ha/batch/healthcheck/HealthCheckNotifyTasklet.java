@@ -19,7 +19,7 @@ import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 
 /**
- * ヘルスチェックバッチ.共通通知用tasklet
+ * ヘルスチェック結果をSlackへ通知し、失敗時はメールでも知らせる。
  * 
  * @version 1.0.0
  */
@@ -27,17 +27,17 @@ import jp.co.ha.common.log.LoggerFactory;
 @Component
 public class HealthCheckNotifyTasklet implements Tasklet {
 
-    /** LOG */
+    /** ヘルスチェックの成否を記録するロガー */
     private static final Logger LOG = LoggerFactory
             .getLogger(HealthCheckNotifyTasklet.class);
 
-    /** AWS Systems Manager Component */
+    /** 障害通知メールの宛先をパラメータストアから取得するコンポーネント */
     @Autowired
     private AwsSystemsManagerComponent ssm;
-    /** AWS S3 Component */
+    /** 障害通知メールをAmazon SESで送信するコンポーネント */
     @Autowired
     private AwsSesComponent ses;
-    /** SlackComponent */
+    /** ヘルスチェックの成否をSlackへ通知するコンポーネント */
     @Autowired
     private SlackApiComponent slack;
 

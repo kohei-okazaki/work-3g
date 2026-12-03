@@ -16,6 +16,8 @@ import org.springframework.core.io.ClassPathResource;
 
 /**
  * 管理画面用の既存の YAML キーと環境変数が設定 Bean に反映されることを検証する。
+ *
+ * @version 1.0.0
  */
 class FrontPropertiesConfigurationTest {
 

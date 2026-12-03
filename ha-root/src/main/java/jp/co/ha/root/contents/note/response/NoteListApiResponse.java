@@ -26,7 +26,7 @@ public class NoteListApiResponse extends BaseRootApiResponse implements BaseApiR
     /**
      * メモ情報リストを返す
      *
-     * @return noteList
+     * @return メモ情報リスト
      */
     public List<Note> getNoteList() {
         return noteList;
@@ -70,7 +70,7 @@ public class NoteListApiResponse extends BaseRootApiResponse implements BaseApiR
         /**
          * 管理者サイトユーザメモ情報IDを返す
          *
-         * @return seqRootUserNoteInfoId
+         * @return 管理者サイトユーザメモ情報ID
          */
         public Long getSeqRootUserNoteInfoId() {
             return seqRootUserNoteInfoId;
@@ -89,7 +89,7 @@ public class NoteListApiResponse extends BaseRootApiResponse implements BaseApiR
         /**
          * 件名を返す
          *
-         * @return title
+         * @return 件名
          */
         public String getTitle() {
             return title;
@@ -108,7 +108,7 @@ public class NoteListApiResponse extends BaseRootApiResponse implements BaseApiR
         /**
          * メモ内容を返す
          *
-         * @return detail
+         * @return メモ内容
          */
         public String getDetail() {
             return detail;
@@ -127,7 +127,7 @@ public class NoteListApiResponse extends BaseRootApiResponse implements BaseApiR
         /**
          * 登録日時を返す
          *
-         * @return regDate
+         * @return 登録日時
          */
         public LocalDateTime getRegDate() {
             return regDate;
@@ -146,7 +146,7 @@ public class NoteListApiResponse extends BaseRootApiResponse implements BaseApiR
         /**
          * 更新日時を返す
          *
-         * @return updateDate
+         * @return 更新日時
          */
         public LocalDateTime getUpdateDate() {
             return updateDate;

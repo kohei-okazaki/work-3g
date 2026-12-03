@@ -40,6 +40,8 @@ import jp.co.ha.db.mapper.UserHealthGoalMapper;
 
 /**
  * 各更新サービスが対象レコードを絞り込み、更新範囲をマッパーに伝えることを検証する。
+ *
+ * @version 1.0.0
  */
 public class UpdateServicesTest {
 

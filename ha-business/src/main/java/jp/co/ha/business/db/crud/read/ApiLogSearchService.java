@@ -16,7 +16,7 @@ public interface ApiLogSearchService {
      * API通信ログを検索する
      *
      * @param selectOption
-     *     {@linkplain SelectOption}
+     *     並び順や取得件数を指定する検索オプション
      * @return API通信ログのリスト
      */
     List<ApiLog> findAll(SelectOption selectOption);

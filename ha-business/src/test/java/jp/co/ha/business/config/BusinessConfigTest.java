@@ -12,6 +12,8 @@ import jp.co.ha.business.io.file.json.conf.JsonConfig;
 
 /**
  * 業務コンポーネントが利用するプレースホルダー処理とJSON Beanの構成を検証する。
+ *
+ * @version 1.0.0
  */
 public class BusinessConfigTest {
 

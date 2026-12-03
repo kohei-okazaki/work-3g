@@ -18,7 +18,7 @@ import jp.co.ha.db.entity.UserKey;
 @Entity
 public class CompositeUser extends UserKey {
 
-    /** serialVersionUID */
+    /** Javaの直列化形式の互換性を判定するためのバージョン識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
     /** パスワード */
@@ -59,7 +59,7 @@ public class CompositeUser extends UserKey {
     /**
      * パスワードを返す
      *
-     * @return password
+     * @return ユーザのログインに使用するパスワード
      */
     public String getPassword() {
         return password;
@@ -78,7 +78,7 @@ public class CompositeUser extends UserKey {
     /**
      * 削除フラグを返す
      * 
-     * @return deleteFlag
+     * @return ユーザの削除状態を表すフラグ
      */
     public Boolean isDeleteFlag() {
         return deleteFlag;
@@ -97,7 +97,7 @@ public class CompositeUser extends UserKey {
     /**
      * 備考を返す
      *
-     * @return remarks
+     * @return ユーザに登録された備考
      */
     public String getRemarks() {
         return remarks;
@@ -116,7 +116,7 @@ public class CompositeUser extends UserKey {
     /**
      * メールアドレスを返す
      *
-     * @return mailAddress
+     * @return ユーザに登録されたメールアドレス
      */
     public String getMailAddress() {
         return mailAddress;
@@ -135,7 +135,7 @@ public class CompositeUser extends UserKey {
     /**
      * APIキーを返す
      *
-     * @return apiKey
+     * @return ユーザのAPI認証に使用するキー
      */
     public String getApiKey() {
         return apiKey;
@@ -154,7 +154,7 @@ public class CompositeUser extends UserKey {
     /**
      * パスワード有効期限を返す
      *
-     * @return passwordExpire
+     * @return ユーザのパスワードの有効期限日
      */
     public LocalDate getPasswordExpire() {
         return passwordExpire;
@@ -173,7 +173,7 @@ public class CompositeUser extends UserKey {
     /**
      * 性別を返す
      * 
-     * @return genderType
+     * @return ユーザの性別を表す区分値
      */
     public int getGenderType() {
         return genderType;
@@ -192,7 +192,7 @@ public class CompositeUser extends UserKey {
     /**
      * 誕生日を返す
      * 
-     * @return birthDate
+     * @return ユーザに登録された生年月日
      */
     public LocalDate getBirthDate() {
         return birthDate;
@@ -211,7 +211,7 @@ public class CompositeUser extends UserKey {
     /**
      * 目標体重を返す
      * 
-     * @return goalWeight
+     * @return ユーザが設定した目標体重
      */
     public BigDecimal getGoalWeight() {
         return goalWeight;
@@ -230,7 +230,7 @@ public class CompositeUser extends UserKey {
     /**
      * 登録日時を返す
      *
-     * @return regDate
+     * @return ユーザが登録された日時
      */
     public LocalDateTime getRegDate() {
         return regDate;
@@ -249,7 +249,7 @@ public class CompositeUser extends UserKey {
     /**
      * 更新日時を返す
      *
-     * @return updateDate
+     * @return ユーザが最後に更新された日時
      */
     public LocalDateTime getUpdateDate() {
         return updateDate;
@@ -268,7 +268,7 @@ public class CompositeUser extends UserKey {
     /**
      * ヘッダ利用有無フラグを返す
      * 
-     * @return headerFlag
+     * @return 健康情報ファイルにヘッダを含めるかどうか
      */
     public Boolean isHeaderFlag() {
         return headerFlag;
@@ -287,7 +287,7 @@ public class CompositeUser extends UserKey {
     /**
      * フッタ利用有無フラグを返す
      * 
-     * @return footerFlag
+     * @return 健康情報ファイルにフッタを含めるかどうか
      */
     public Boolean isFooterFlag() {
         return footerFlag;
@@ -306,7 +306,7 @@ public class CompositeUser extends UserKey {
     /**
      * マスク利用有無フラグを返す
      * 
-     * @return maskFlag
+     * @return 健康情報ファイルにマスク処理を適用するかどうか
      */
     public Boolean isMaskFlag() {
         return maskFlag;
@@ -325,7 +325,7 @@ public class CompositeUser extends UserKey {
     /**
      * 囲み文字利用有無フラグを返す
      * 
-     * @return enclosureCharFlag
+     * @return 健康情報ファイルで項目の囲み文字を使用するかどうか
      */
     public Boolean isEnclosureCharFlag() {
         return enclosureCharFlag;

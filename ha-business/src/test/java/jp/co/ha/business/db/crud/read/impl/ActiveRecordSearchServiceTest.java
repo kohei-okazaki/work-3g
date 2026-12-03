@@ -39,11 +39,27 @@ import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
 
 /**
  * 実サービスからMapperへ渡された条件をSQLへ展開し、有効条件と既存の検索範囲を検証する。
+ *
+ * @version 1.0.0
  */
 class ActiveRecordSearchServiceTest {
 
+    /** 検索条件の時刻境界を検証するために固定したシステム日時。 */
     private static final LocalDateTime NOW = LocalDateTime.of(2030, 1, 2, 12, 0);
 
+    /**
+     * 検索サービスごとの呼び出しとSQLの期待値をまとめたテストケース。
+     *
+     * @param name テストの表示名
+     * @param service 検証対象のサービス型
+     * @param mapper 呼び出しを捕捉するMapper型
+     * @param mapperField Mapperを注入するフィールド名
+     * @param statement 呼び出すMapperのステートメント名
+     * @param search サービスで実行する検索処理
+     * @param values SQLにバインドされる値の期待値
+     * @param sqlFragment SQLに含まれるべき断片
+     * @version 1.0.0
+     */
     private record SearchCase(String name, Class<?> service, Class<?> mapper,
             String mapperField, String statement, Function<Object, Object> search,
             List<Object> values, String sqlFragment) {
@@ -53,6 +69,12 @@ class ActiveRecordSearchServiceTest {
         }
     }
 
+    /**
+     * 各検索・件数取得処理のSQLが、有効行の絞り込みと個別の検索条件を両方含むことを確認する。
+     *
+     * @param test 発行するSQLとバインド値の期待値を含むテストケース
+     * @throws Exception 検証対象サービスの生成に失敗した場合
+     */
     @ParameterizedTest(name = "{0}")
     @MethodSource("searches")
     void everySearchUsesActiveRecordsAndPreservesItsOtherConditions(SearchCase test)
@@ -97,6 +119,11 @@ class ActiveRecordSearchServiceTest {
                 () -> assertEquals(test.values(), values));
     }
 
+    /**
+     * 有効行の指定に加えて既存の抽出条件を確認する検索ケースを用意する。
+     *
+     * @return ID検索、一覧取得、件数取得などを網羅するテストケース
+     */
     static Stream<SearchCase> searches() {
         return Stream.of(
                 query("user by ID", UserSearchServiceImpl.class, UserMapper.class, "mapper",
@@ -161,6 +188,12 @@ class ActiveRecordSearchServiceTest {
                         "WHERE ( SEQ_USER_ID = ? AND TOKEN = ? AND TOKEN_CREATE_DATE > ? AND DELETE_FLAG = ? )"));
     }
 
+    /**
+     * 主キーが未指定なら検索条件を広げず、Mapperを呼び出さずに空の結果を返すことを確認する。
+     *
+     * @param test 主キー検索サービスとMapperを指定するテストケース
+     * @throws Exception 検証対象サービスの生成に失敗した場合
+     */
     @ParameterizedTest
     @MethodSource("primarySearches")
     void nullPrimaryIdReturnsEmptyWithoutBroadeningTheQuery(SearchCase test) throws Exception {
@@ -174,21 +207,56 @@ class ActiveRecordSearchServiceTest {
         verifyNoInteractions(mapper);
     }
 
+    /**
+     * 検索ケースから主キーが未指定のときの挙動を検証するケースを選ぶ。
+     *
+     * @return ユーザ、管理者ログイン、メモ、お知らせの主キー検索ケース
+     */
     static Stream<SearchCase> primarySearches() {
         return searches().filter(test -> List.of("user by ID", "administrator login", "note by ID", "news by ID")
                 .contains(test.name()));
     }
 
+    /**
+     * 一覧や明細の取得時に発行するSQLを検証するケースを作る。
+     *
+     * @param name テストの表示名
+     * @param service 検証対象のサービス型
+     * @param mapper 呼び出しを捕捉するMapper型
+     * @param field Mapperを注入するフィールド名
+     * @param search 検証対象のサービスに対して実行する検索
+     * @param values バインド値の期待値
+     * @param sql SQLに含まれるべき検索条件
+     * @return レコード取得用の検証ケース
+     */
     private static SearchCase query(String name, Class<?> service, Class<?> mapper, String field,
             Function<Object, Object> search, List<Object> values, String sql) {
         return new SearchCase(name, service, mapper, field, "selectByExample", search, values, sql);
     }
 
+    /**
+     * 件数取得時に発行するSQLを検証するケースを作る。
+     *
+     * @param name テストの表示名
+     * @param service 検証対象のサービス型
+     * @param mapper 呼び出しを捕捉するMapper型
+     * @param search 検証対象のサービスに対して実行する件数取得
+     * @param values バインド値の期待値
+     * @param sql SQLに含まれるべき検索条件
+     * @return 件数取得用の検証ケース
+     */
     private static SearchCase count(String name, Class<?> service, Class<?> mapper,
             Function<Object, Object> search, List<Object> values, String sql) {
         return new SearchCase(name, service, mapper, "mapper", "countByExample", search, values, sql);
     }
 
+    /**
+     * SQLの並び順とページングの動作を確認するための検索オプションを作る。
+     *
+     * @param column 降順に並べる列名
+     * @param page 固定のページ指定を付けるか
+     * @return 検証対象の検索に渡すオプション
+     */
     private static SelectOption option(String column, boolean page) {
         SelectOptionBuilder builder = new SelectOptionBuilder().orderBy(column, SortType.DESC);
         if (page) {

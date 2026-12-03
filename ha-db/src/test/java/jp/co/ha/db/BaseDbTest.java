@@ -9,18 +9,18 @@ import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 
 /**
- * 基底dbテストクラス
+ * Springのテスト実行環境を使うDBテストに、開始・終了のログ出力を提供する。
  *
  * @version 1.0.0
  */
 @ExtendWith(SpringExtension.class)
 public class BaseDbTest {
 
-    /** LOG */
+    /** DBテストの開始と終了を記録するロガー */
     private static final Logger LOG = LoggerFactory.getLogger(BaseDbTest.class);
 
     /**
-     * before
+     * 各DBテストの開始をデバッグログに記録する。
      */
     @BeforeEach
     public void before() {
@@ -28,7 +28,7 @@ public class BaseDbTest {
     }
 
     /**
-     * after
+     * 各DBテストの終了をデバッグログに記録する。
      */
     @AfterEach
     public void after() {

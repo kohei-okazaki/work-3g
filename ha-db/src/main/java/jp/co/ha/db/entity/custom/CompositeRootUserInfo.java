@@ -22,7 +22,7 @@ import jp.co.ha.db.entity.RootLoginInfoKey;
 @Entity
 public class CompositeRootUserInfo extends RootLoginInfoKey {
 
-    /** serialVersionUID */
+    /** Javaの直列化形式の互換性を判定するためのバージョン識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
 
@@ -35,7 +35,7 @@ public class CompositeRootUserInfo extends RootLoginInfoKey {
     /** パスワード */
     @Mask
     private String password;
-    /** 登録日時 */
+    /** パスワードが有効な期限日。 */
     private LocalDate passwordExpire;
     /** 備考 */
     private String remarks;
@@ -51,7 +51,7 @@ public class CompositeRootUserInfo extends RootLoginInfoKey {
     /**
      * 管理者サイトユーザ権限管理マスタIDを返す
      *
-     * @return seqRootUserRoleMngMtId
+     * @return 管理者サイトユーザの権限管理マスタの識別子
      */
     public Long getSeqRootUserRoleMngMtId() {
         return seqRootUserRoleMngMtId;
@@ -70,7 +70,7 @@ public class CompositeRootUserInfo extends RootLoginInfoKey {
     /**
      * 管理者サイトユーザ権限詳細マスタIDを返す
      *
-     * @return seqRootUserRoleDetailMtId
+     * @return 割り当てられた権限の詳細マスタの識別子
      */
     public Long getSeqRootUserRoleDetailMtId() {
         return seqRootUserRoleDetailMtId;
@@ -89,7 +89,7 @@ public class CompositeRootUserInfo extends RootLoginInfoKey {
     /**
      * 削除フラグを返す
      * 
-     * @return deleteFlag
+     * @return 管理者サイトユーザの削除状態を表すフラグ
      */
     public Boolean getDeleteFlag() {
         return deleteFlag;
@@ -108,7 +108,7 @@ public class CompositeRootUserInfo extends RootLoginInfoKey {
     /**
      * パスワードを返す
      *
-     * @return password
+     * @return 管理者サイトへのログインに使用するパスワード
      */
     public String getPassword() {
         return password;
@@ -125,19 +125,19 @@ public class CompositeRootUserInfo extends RootLoginInfoKey {
     }
 
     /**
-     * 登録日時を返す
+     * 管理者サイトへのログインに使用するパスワードの有効期限日を取得する。
      *
-     * @return passwordExpire
+     * @return パスワードが有効な期限日
      */
     public LocalDate getPasswordExpire() {
         return passwordExpire;
     }
 
     /**
-     * 登録日時を設定する
+     * 管理者サイトへのログインに使用するパスワードの有効期限日を設定する。
      *
      * @param passwordExpire
-     *     パスワード有効期限
+     *     管理者サイトへのログインに使用するパスワードの有効期限日
      */
     public void setPasswordExpire(LocalDate passwordExpire) {
         this.passwordExpire = passwordExpire;
@@ -146,7 +146,7 @@ public class CompositeRootUserInfo extends RootLoginInfoKey {
     /**
      * 備考を返す
      *
-     * @return remarks
+     * @return 管理者サイトユーザの備考
      */
     public String getRemarks() {
         return remarks;
@@ -165,7 +165,7 @@ public class CompositeRootUserInfo extends RootLoginInfoKey {
     /**
      * ユーザ権限を返す
      *
-     * @return role
+     * @return 付与された権限を識別するコード
      */
     public String getRole() {
         return role;
@@ -184,7 +184,7 @@ public class CompositeRootUserInfo extends RootLoginInfoKey {
     /**
      * ユーザ権限名を返す
      *
-     * @return roleName
+     * @return 付与された権限の表示名
      */
     public String getRoleName() {
         return roleName;
@@ -203,7 +203,7 @@ public class CompositeRootUserInfo extends RootLoginInfoKey {
     /**
      * 登録日時を返す
      *
-     * @return regDate
+     * @return 管理者サイトユーザが登録された日時
      */
     public LocalDateTime getRegDate() {
         return regDate;
@@ -222,7 +222,7 @@ public class CompositeRootUserInfo extends RootLoginInfoKey {
     /**
      * 更新日時を返す
      *
-     * @return updateDate
+     * @return 管理者サイトユーザが最後に更新された日時
      */
     public LocalDateTime getUpdateDate() {
         return updateDate;

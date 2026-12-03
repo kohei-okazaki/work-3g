@@ -10,7 +10,7 @@ import jp.co.ha.business.io.file.csv.model.DailyBatchLogCsvModel;
 import jp.co.ha.common.aws.AwsS3Component;
 
 /**
- * 日次バッチ実行ログデータ分析連携バッチ-Writer<br>
+ * バッチ実行ログを分析用CSVとして出力し、ステップ完了後に連携する。<br>
  * <ul>
  * <li>日次バッチ実行ログCSV作成</li>
  * <li>S3アップロード</li>
@@ -28,14 +28,14 @@ public class DailyBatchLogWriter extends BaseDailyAnalysisWriter<DailyBatchLogCs
             "jobName", "startDate", "endDate" };
 
     /**
-     * コンストラクタ
+     * バッチ実行ログの分析項目をCSV列として設定する。
      * 
      * @param batchProps
      *     バッチプロパティファイル
      * @param s3
-     *     AWS-S3 Component
+     *     圧縮した出力ファイルをS3に保存するコンポーネント
      * @param slack
-     *     Slack Component
+     *     出力ファイルの連携結果をSlackへ通知するコンポーネント
      * @param targetDate
      *     処理対象日
      */

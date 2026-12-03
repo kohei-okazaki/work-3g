@@ -8,6 +8,8 @@ import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultTyp
 
 /**
  * 業務用JSONマッパーがアプリAPIの結果型を公開済みコードに変換することを検証する。
+ *
+ * @version 1.0.0
  */
 public class JsonConfigTest {
 

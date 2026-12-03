@@ -18,7 +18,9 @@ import jp.co.ha.common.BaseCommonTest;
 public class MapUtilTest extends BaseCommonTest {
 
     /**
-     * {@linkplain MapUtil#isEmpty(Map)}
+     * 未設定または空のマップが空として扱われることを確認する。
+     *
+     * @see MapUtil#isEmpty(Map)
      */
     @Test
     public void testIsEmpty() {
@@ -38,7 +40,9 @@ public class MapUtilTest extends BaseCommonTest {
     }
 
     /**
-     * {@linkplain MapUtil#addOrReplace(Map, String, BigDecimal)}
+     * キーに対応する値を追加し、キーが既にあれば値を加算することを確認する。
+     *
+     * @see MapUtil#addOrReplace(Map, String, BigDecimal)
      */
     @Test
     public void testAddOrReplace() {

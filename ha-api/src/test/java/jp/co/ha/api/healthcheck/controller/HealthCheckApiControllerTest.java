@@ -9,6 +9,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 /**
  * ヘルスチェックの公開URLとJSON応答を検証する。
+ *
+ * @version 1.0.0
  */
 public class HealthCheckApiControllerTest {
 

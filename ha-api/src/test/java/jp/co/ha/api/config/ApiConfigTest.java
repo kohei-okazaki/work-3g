@@ -19,6 +19,8 @@ import org.springframework.security.web.csrf.CsrfFilter;
 
 /**
  * API用フィルターチェーンのルーティングとフィルター設定を検証する。
+ *
+ * @version 1.0.0
  */
 public class ApiConfigTest {
 
@@ -46,6 +48,8 @@ public class ApiConfigTest {
 
     /**
      * データソースや外部接続を組み立てず、APIのフィルターチェーンだけを読み込む構成。
+     *
+     * @version 1.0.0
      */
     @Configuration(proxyBeanMethods = false)
     @EnableWebSecurity

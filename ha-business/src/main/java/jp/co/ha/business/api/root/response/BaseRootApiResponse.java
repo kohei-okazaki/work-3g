@@ -18,7 +18,7 @@ public abstract class BaseRootApiResponse {
     /**
      * 処理結果を返す
      *
-     * @return result
+     * @return APIの成功または失敗を表す結果コード
      */
     public Result getResult() {
         return result;
@@ -46,14 +46,14 @@ public abstract class BaseRootApiResponse {
         /** 失敗 */
         FAILURE("1");
 
-        /** 値 */
+        /** 管理者用APIの処理結果コード */
         private String value;
 
         /**
-         * コンストラクタ
+         * 管理者用APIの結果コードをレスポンスとの照合に使えるよう保持する。
          *
          * @param value
-         *     値
+         *     管理者用APIの処理結果コード
          */
         private Result(String value) {
             this.value = value;
@@ -65,10 +65,11 @@ public abstract class BaseRootApiResponse {
         }
 
         /**
+         * 指定された結果コードから管理者用APIの処理結果を検索する。
+         *
+         * @param value 検索する結果コード
+         * @return 一致する管理者用APIの処理結果。未定義のコードの場合は {@code null}
          * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
-         * @param value
-         *     値
-         * @return Result
          */
         public static Result of(String value) {
             return BaseEnum.of(Result.class, value);

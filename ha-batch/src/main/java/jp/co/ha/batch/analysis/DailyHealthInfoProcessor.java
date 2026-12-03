@@ -11,7 +11,7 @@ import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.HealthInfo;
 
 /**
- * 日次健康情報データ分析連携バッチ-Proccesor
+ * 健康情報を分析用CSVの行データに変換する。
  * 
  * @version 1.0.0
  */

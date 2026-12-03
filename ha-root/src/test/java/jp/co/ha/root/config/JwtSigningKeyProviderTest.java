@@ -20,6 +20,8 @@ import jp.co.ha.common.exception.SystemException;
 
 /**
  * 署名鍵の取得とキャッシュ、および設定取得失敗時の例外を検証する。
+ *
+ * @version 1.0.0
  */
 public class JwtSigningKeyProviderTest {
 

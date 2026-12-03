@@ -73,7 +73,7 @@ public interface NewsService {
      * お知らせ情報リストを返す
      * 
      * @param pageable
-     *     Pageable
+     *     対象ページの取得位置、件数、並び順を指定する条件
      * @return お知らせ情報リスト
      * @throws BaseException
      *     S3処理に失敗した場合
@@ -84,8 +84,8 @@ public interface NewsService {
      * PagingViewを返す
      * 
      * @param pageable
-     *     Pageable
-     * @return PagingView
+     *     対象ページの取得位置、件数、並び順を指定する条件
+     * @return お知らせ一覧の総件数とページ情報
      */
     PagingView getPagingView(Pageable pageable);
 }

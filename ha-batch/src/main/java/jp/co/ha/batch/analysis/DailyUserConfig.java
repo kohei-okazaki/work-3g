@@ -20,7 +20,7 @@ import jp.co.ha.business.io.file.csv.model.DailyUserCsvModel;
 import jp.co.ha.db.entity.custom.CompositeUser;
 
 /**
- * 日次ユーザ情報データ分析連携バッチConfig<br>
+ * ユーザ情報を日次の分析用CSVとして連携するジョブとステップを構成する。<br>
  * <ul>
  * <li>引数1=処理対象日(YYYYMMDD)</li>
  * </ul>
@@ -37,11 +37,11 @@ public class DailyUserConfig extends BatchConfig {
      * 日次ユーザ情報データ分析連携バッチJOB
      * 
      * @param jobRepository
-     *     JobRepository
+     *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param dailyUserStep
      *     日次ユーザ情報データ分析連携バッチSTEP
      * @param listener
-     *     BatchJobListener
+     *     ジョブの実行状況を記録して終了結果を通知するリスナー
      * @return 日次ユーザ情報データ分析連携バッチJOB
      */
     @Bean(DAILY_USER_JOB_NAME)
@@ -60,15 +60,15 @@ public class DailyUserConfig extends BatchConfig {
      * 日次ユーザ情報データ分析連携バッチSTEP
      * 
      * @param reader
-     *     Reader
+     *     ユーザ情報を読み込むリーダー
      * @param processor
-     *     Proccesor
+     *     ユーザ情報と日付を分析用CSVの形式に整えるプロセッサー
      * @param writer
-     *     Writer
+     *     ユーザ情報のCSV出力と連携を担当するライター
      * @param jobRepository
-     *     JobRepository
+     *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param transactionManager
-     *     PlatformTransactionManager
+     *     ステップ処理のトランザクションを管理するコンポーネント
      * @return 日次ユーザ情報データ分析連携バッチSTEP
      */
     @Bean(DAILY_USER_STEP_NAME)

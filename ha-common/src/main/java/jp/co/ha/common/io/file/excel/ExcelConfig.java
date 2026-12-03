@@ -13,7 +13,7 @@ public class ExcelConfig {
 
     /** ファイル名 */
     private final String FILE_NAME;
-    /** 文字コード */
+    /** ダウンロードレスポンスに含めるファイル名の変換に使用する文字コード。 */
     private final Charset CHARSET;
     /** ヘッダ有無 */
     private final boolean HAS_HEADER;
@@ -34,7 +34,7 @@ public class ExcelConfig {
         private final String fileName;
 
         /* 任意項目 */
-        /** 文字コード */
+        /** ファイル名の変換に使用する文字コード。指定がなければUTF-8。 */
         private Charset charset = Charset.UTF_8;
         /** ヘッダ有無 */
         private boolean hasHeader = false;
@@ -44,7 +44,7 @@ public class ExcelConfig {
         private boolean useMask = false;
 
         /**
-         * コンストラクタ
+         * Excelファイル名を指定してダウンロード設定の組み立てを開始する。
          *
          * @param fileName
          *     ファイル名
@@ -58,7 +58,7 @@ public class ExcelConfig {
          *
          * @param charset
          *     文字コード
-         * @return ExcelConfigBuilder
+         * @return 指定された条件を反映した、このビルダー
          */
         public ExcelConfigBuilder charset(Charset charset) {
             this.charset = charset;
@@ -70,7 +70,7 @@ public class ExcelConfig {
          *
          * @param hasHeader
          *     ヘッダ有無
-         * @return ExcelConfigBuilder
+         * @return 指定された条件を反映した、このビルダー
          */
         public ExcelConfigBuilder hasHeader(boolean hasHeader) {
             this.hasHeader = hasHeader;
@@ -82,7 +82,7 @@ public class ExcelConfig {
          *
          * @param hasFooter
          *     フッタ有無
-         * @return ExcelConfigBuilder
+         * @return 指定された条件を反映した、このビルダー
          */
         public ExcelConfigBuilder hasFooter(boolean hasFooter) {
             this.hasFooter = hasFooter;
@@ -94,7 +94,7 @@ public class ExcelConfig {
          *
          * @param useMask
          *     マスク利用有無
-         * @return ExcelConfigBuilder
+         * @return 指定された条件を反映した、このビルダー
          */
         public ExcelConfigBuilder useMask(boolean useMask) {
             this.useMask = useMask;
@@ -126,7 +126,7 @@ public class ExcelConfig {
     /**
      * fileNameを返す
      *
-     * @return fileName
+     * @return ダウンロード時に提示するExcelファイル名
      */
     public String getFileName() {
         return FILE_NAME;
@@ -135,7 +135,7 @@ public class ExcelConfig {
     /**
      * charsetを返す
      *
-     * @return charset
+     * @return ダウンロードレスポンスに含めるファイル名の変換に使用する文字コード
      */
     public Charset getCharsetType() {
         return CHARSET;
@@ -144,7 +144,7 @@ public class ExcelConfig {
     /**
      * hasHeaderを返す
      *
-     * @return hasHeader
+     * @return ヘッダーを出力する場合は{@code true}
      */
     public boolean hasHeader() {
         return HAS_HEADER;
@@ -153,7 +153,7 @@ public class ExcelConfig {
     /**
      * hasFooterを返す
      *
-     * @return hasFooter
+     * @return フッターを出力する場合は{@code true}
      */
     public boolean hasFooter() {
         return HAS_FOOTER;
@@ -162,7 +162,7 @@ public class ExcelConfig {
     /**
      * useMaskを返す
      *
-     * @return useMask
+     * @return マスク処理を適用する場合は{@code true}
      */
     public boolean useMask() {
         return USE_MASK;

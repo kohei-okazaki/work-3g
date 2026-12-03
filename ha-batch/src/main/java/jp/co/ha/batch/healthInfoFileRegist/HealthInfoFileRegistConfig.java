@@ -19,7 +19,7 @@ import jp.co.ha.batch.listener.BatchJobListener;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
 
 /**
- * 健康情報一括登録バッチConfig
+ * 入力ファイルの健康情報を登録APIで一括登録するジョブとステップを構成する。
  *
  * @version 1.0.0
  */
@@ -30,11 +30,11 @@ public class HealthInfoFileRegistConfig extends BatchConfig {
      * 健康情報一括登録バッチJOB
      *
      * @param jobRepository
-     *     JobRepository
+     *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param healthInfoFileRegistBatchStep
      *     健康情報一括登録STEP
      * @param listener
-     *     BatchJobListener
+     *     ジョブの実行状況を記録して終了結果を通知するリスナー
      * @return 健康情報一括登録バッチJOB
      */
     @Bean(HEALTH_INFO_FILE_REGIST_BATCH_JOB_NAME)
@@ -51,15 +51,15 @@ public class HealthInfoFileRegistConfig extends BatchConfig {
      * 健康情報一括登録バッチSTEP
      *
      * @param reader
-     *     Reader
+     *     入力ファイルから健康情報の登録要求を読み込むリーダー
      * @param processor
-     *     Proccesor
+     *     APIキーを除く登録要求の入力項目を検証するプロセッサー
      * @param writer
-     *     Writer
+     *     登録APIを呼び出して通信ログをキューに送るライター
      * @param jobRepository
-     *     JobRepository
+     *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param transactionManager
-     *     PlatformTransactionManager
+     *     ステップ処理のトランザクションを管理するコンポーネント
      * @return 健康情報一括登録バッチSTEP
      */
     @Bean(HEALTH_INFO_FILE_REGIST_BATCH_STEP_NAME)

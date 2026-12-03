@@ -19,6 +19,8 @@ import jp.co.ha.dashboard.view.DashboardView;
 
 /**
  * 画面例外ハンドラーの表示メッセージと運用通知を検証する。
+ *
+ * @version 1.0.0
  */
 public class DashboardExceptionHandlerTest {
 

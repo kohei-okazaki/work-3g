@@ -21,7 +21,7 @@ public class CsvConfig {
     private final boolean HAS_ENCLOSURE;
     /** 囲い文字 */
     private final CsvFileChar CSV_FILE_CHAR;
-    /** 文字コード */
+    /** ダウンロードするCSVの出力に使用する文字コード。 */
     private final Charset CHARSET;
     /** フッタ有無 */
     private final boolean HAS_FOOTER;
@@ -48,7 +48,7 @@ public class CsvConfig {
         private boolean hasEnclosure = false;
         /** 囲い文字 */
         private CsvFileChar csvFileChar = CsvFileChar.DOUBLE_QUOTE;
-        /** 文字コード */
+        /** 指定がなければUTF-8を使用するCSVの文字コード。 */
         private Charset charset = Charset.UTF_8;
         /** フッタ有無 */
         private boolean hasFooter = false;
@@ -56,7 +56,7 @@ public class CsvConfig {
         private boolean useMask = false;
 
         /**
-         * コンストラクタ
+         * CSVの出力ファイル名と保存先を指定して設定の組み立てを開始する。
          *
          * @param fileName
          *     ファイル名
@@ -73,7 +73,7 @@ public class CsvConfig {
          *
          * @param hasHeader
          *     ヘッダ有無
-         * @return CsvConfigBuilder
+         * @return 指定された条件を反映した、このビルダー
          */
         public CsvConfigBuilder hasHeader(boolean hasHeader) {
             this.hasHeader = hasHeader;
@@ -85,7 +85,7 @@ public class CsvConfig {
          *
          * @param hasEnclosure
          *     囲い文字有無
-         * @return CsvConfigBuilder
+         * @return 指定された条件を反映した、このビルダー
          */
         public CsvConfigBuilder hasEnclosure(boolean hasEnclosure) {
             this.hasEnclosure = hasEnclosure;
@@ -97,7 +97,7 @@ public class CsvConfig {
          *
          * @param csvFileChar
          *     囲い文字
-         * @return CsvConfigBuilder
+         * @return 指定された条件を反映した、このビルダー
          */
         public CsvConfigBuilder csvFileChar(CsvFileChar csvFileChar) {
             this.csvFileChar = csvFileChar;
@@ -109,7 +109,7 @@ public class CsvConfig {
          *
          * @param charset
          *     文字コード
-         * @return CsvConfigBuilder
+         * @return 指定された条件を反映した、このビルダー
          */
         public CsvConfigBuilder charset(Charset charset) {
             this.charset = charset;
@@ -121,7 +121,7 @@ public class CsvConfig {
          *
          * @param hasFooter
          *     フッタ有無
-         * @return CsvConfigBuilder
+         * @return 指定された条件を反映した、このビルダー
          */
         public CsvConfigBuilder hasFooter(boolean hasFooter) {
             this.hasFooter = hasFooter;
@@ -133,7 +133,7 @@ public class CsvConfig {
          *
          * @param useMask
          *     マスク利用有無
-         * @return CsvConfigBuilder
+         * @return 指定された条件を反映した、このビルダー
          */
         public CsvConfigBuilder useMask(boolean useMask) {
             this.useMask = useMask;
@@ -166,9 +166,9 @@ public class CsvConfig {
     }
 
     /**
-     * fileNaファイル名meを返す
+     * 組み立てたCSV設定から出力ファイル名を取得する。
      *
-     * @return fileName
+     * @return CSVの出力ファイル名
      */
     public String getFileName() {
         return FILE_NAME;
@@ -177,7 +177,7 @@ public class CsvConfig {
     /**
      * ファイル出力パスを返す
      *
-     * @return outputPath
+     * @return CSVを保存するディレクトリのパス
      */
     public String getOutputPath() {
         return OUTPUT_PATH;
@@ -186,7 +186,7 @@ public class CsvConfig {
     /**
      * ヘッダ有無を返す
      *
-     * @return hasHeader
+     * @return CSVにヘッダー行を含める場合は{@code true}
      */
     public boolean hasHeader() {
         return HAS_HEADER;
@@ -195,7 +195,7 @@ public class CsvConfig {
     /**
      * 囲い文字有無を返す
      *
-     * @return hasEnclosure
+     * @return CSV項目の囲み文字を使う場合は{@code true}
      */
     public boolean hasEnclosure() {
         return HAS_ENCLOSURE;
@@ -204,7 +204,7 @@ public class CsvConfig {
     /**
      * 囲い文字を返す
      *
-     * @return csvFileChar
+     * @return CSVの項目に使用する囲み文字
      */
     public CsvFileChar getCsvFileChar() {
         return CSV_FILE_CHAR;
@@ -213,7 +213,7 @@ public class CsvConfig {
     /**
      * 文字コードを返す
      *
-     * @return charset
+     * @return CSV入出力に使用する文字コード
      */
     public Charset getCharset() {
         return CHARSET;
@@ -222,7 +222,7 @@ public class CsvConfig {
     /**
      * フッタ有無を返す
      *
-     * @return hasFooter
+     * @return CSVにフッター行を含める場合は{@code true}
      */
     public boolean hasFooter() {
         return HAS_FOOTER;
@@ -231,7 +231,7 @@ public class CsvConfig {
     /**
      * マスク利用有無を返す
      *
-     * @return useMask
+     * @return 機密項目のマスク処理を適用する場合は{@code true}
      */
     public boolean useMask() {
         return USE_MASK;

@@ -19,11 +19,11 @@ import jp.co.ha.common.log.annotation.Ignore;
 @Entity
 public class CustomJobData {
 
-    /** serialVersionUID */
+    /** Javaの直列化形式の互換性を判定するためのバージョン識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
 
-    /** jobInstanceId */
+    /** バッチのジョブインスタンスを識別するID。 */
     private long jobInstanceId;
     /** 開始日時 */
     private LocalDateTime startTime;
@@ -41,7 +41,7 @@ public class CustomJobData {
     /**
      * jobInstanceIdを返す
      * 
-     * @return jobInstanceId
+     * @return バッチのジョブインスタンスを識別するID
      */
     public long getJobInstanceId() {
         return jobInstanceId;
@@ -51,7 +51,7 @@ public class CustomJobData {
      * jobInstanceIdを設定する
      * 
      * @param jobInstanceId
-     *     jobInstanceId
+     *     バッチのジョブインスタンスを識別するID
      */
     public void setJobInstanceId(long jobInstanceId) {
         this.jobInstanceId = jobInstanceId;
@@ -60,7 +60,7 @@ public class CustomJobData {
     /**
      * 開始日時を返す
      * 
-     * @return startTime
+     * @return ジョブの実行を開始した日時
      */
     public LocalDateTime getStartTime() {
         return startTime;
@@ -79,7 +79,7 @@ public class CustomJobData {
     /**
      * 終了日時を返す
      * 
-     * @return endTime
+     * @return ジョブの実行が終了した日時
      */
     public LocalDateTime getEndTime() {
         return endTime;
@@ -98,7 +98,7 @@ public class CustomJobData {
     /**
      * ステータスを返す
      * 
-     * @return status
+     * @return ジョブの実行状況を表すステータス
      */
     public String getStatus() {
         return status;
@@ -117,7 +117,7 @@ public class CustomJobData {
     /**
      * job名を返す
      * 
-     * @return jobName
+     * @return 実行されたジョブの名前
      */
     public String getJobName() {
         return jobName;
@@ -136,7 +136,7 @@ public class CustomJobData {
     /**
      * パラメータ名を返す
      * 
-     * @return parameterName
+     * @return ジョブ実行時に渡されたパラメータの名前
      */
     public String getParameterName() {
         return parameterName;
@@ -155,7 +155,7 @@ public class CustomJobData {
     /**
      * パラメータ値を返す
      * 
-     * @return parameterValue
+     * @return ジョブ実行時に渡されたパラメータの値
      */
     public String getParameterValue() {
         return parameterValue;

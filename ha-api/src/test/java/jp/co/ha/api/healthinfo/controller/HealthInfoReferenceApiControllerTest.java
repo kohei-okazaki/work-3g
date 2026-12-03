@@ -24,6 +24,8 @@ import jp.co.ha.common.validator.BeanValidator;
 
 /**
  * 健康情報照会のHTTP入力、サービスの呼び出し順序と公開JSONを検証する。
+ *
+ * @version 1.0.0
  */
 public class HealthInfoReferenceApiControllerTest {
 

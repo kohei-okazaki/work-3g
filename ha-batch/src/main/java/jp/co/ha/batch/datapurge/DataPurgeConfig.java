@@ -17,7 +17,7 @@ import jp.co.ha.batch.base.BatchConfig;
 import jp.co.ha.batch.listener.BatchJobListener;
 
 /**
- * データパージバッチConfig
+ * 保存期限を過ぎた論理削除済みデータを削除するジョブとステップを構成する。
  * 
  * @version 1.0.0
  */
@@ -29,15 +29,15 @@ public class DataPurgeConfig extends BatchConfig {
     private DataPurgeTasklet dataPurgeTasklet;
 
     /**
-     * データパージバッチJOB
+     * 期限切れデータを削除するジョブ
      * 
      * @param jobRepository
-     *     JobRepository
+     *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param dataPurgeBatchStep
-     *     AWS SQS取込STEP
+     *     期限切れデータの削除を実行するステップ
      * @param listener
-     *     BatchJobListener
-     * @return データパージバッチJOB
+     *     ジョブの実行状況を記録して終了結果を通知するリスナー
+     * @return 期限切れデータを削除するジョブ
      */
     @Bean(DATA_PURGE_BACTH_JOB_NAME)
     Job awsSqsImportBatchJob(JobRepository jobRepository,
@@ -53,9 +53,9 @@ public class DataPurgeConfig extends BatchConfig {
      * データパージバッチSTEP
      * 
      * @param jobRepository
-     *     jobRepository
+     *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param transactionManager
-     *     transactionManager
+     *     ステップ処理のトランザクションを管理するコンポーネント
      * @return データパージバッチSTEP
      */
     @Bean(DATA_PURGE_BACTH_STEP_NAME)

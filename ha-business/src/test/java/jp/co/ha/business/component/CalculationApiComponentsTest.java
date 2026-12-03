@@ -39,6 +39,8 @@ import jp.co.ha.common.web.api.ApiConnectInfo;
 
 /**
  * 計算APIの接続先、応答から業務結果への変換、通信失敗時のログを検証する。
+ *
+ * @version 1.0.0
  */
 public class CalculationApiComponentsTest {
 

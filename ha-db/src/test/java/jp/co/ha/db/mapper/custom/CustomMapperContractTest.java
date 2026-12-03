@@ -32,6 +32,8 @@ import jp.co.ha.db.entity.custom.CustomJobData;
 
 /**
  * カスタムMapperのステートメントと結果モデルの組を検証する。
+ *
+ * @version 1.0.0
  */
 public class CustomMapperContractTest {
 

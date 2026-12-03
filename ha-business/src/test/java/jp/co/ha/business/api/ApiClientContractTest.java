@@ -23,6 +23,8 @@ import jp.co.ha.common.web.form.BaseApiResponse;
 
 /**
  * 外部APIクライアントのHTTPメソッド、ログ上のAPI名、通信失敗時の応答を検証する。
+ *
+ * @version 1.0.0
  */
 public class ApiClientContractTest {
 

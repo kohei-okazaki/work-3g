@@ -44,6 +44,8 @@ import jp.co.ha.db.entity.custom.CompositeHealthInfo;
 
 /**
  * 健康情報の画面、CSV、検索と通知用のサービス契約を検証する。
+ *
+ * @version 1.0.0
  */
 public class HealthInfoDashboardServiceTest {
 

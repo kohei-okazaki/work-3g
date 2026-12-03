@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * バッチのプロパティファイルクラス<br>
+ * 設定ファイルから読み込んだバッチごとの入力、出力、保存期間の設定を保持する。<br>
  * <ul>
  * <li>application.yml</li>
  * <li>application-${env}.yml</li>
@@ -43,7 +43,7 @@ public class BatchProperties {
     /**
      * 健康情報一括登録バッチを返す
      * 
-     * @return healthInfoFileRegist
+     * @return 健康情報一括登録バッチの入力ファイル設定
      */
     public HealthInfoFileRegist getHealthInfoFileRegist() {
         return healthInfoFileRegist;
@@ -62,7 +62,7 @@ public class BatchProperties {
     /**
      * 健康情報連携バッチプロパティクラスを返す
      * 
-     * @return healthInfoMigrate
+     * @return 健康情報連携バッチの読み込み設定
      */
     public HealthInfoMigrate getHealthInfoMigrate() {
         return healthInfoMigrate;
@@ -81,7 +81,7 @@ public class BatchProperties {
     /**
      * 月次健康情報集計バッチプロパティクラスを返す
      * 
-     * @return monthlyHealthInfoSummary
+     * @return 月次健康情報集計バッチの読み込み件数と出力先の設定
      */
     public MonthlyHealthInfoSummary getMonthlyHealthInfoSummary() {
         return monthlyHealthInfoSummary;
@@ -101,7 +101,7 @@ public class BatchProperties {
     /**
      * データパージプロパティクラスリストを返す
      * 
-     * @return dataPurgeList
+     * @return 削除対象テーブルとテーブルごとの保存年数の設定一覧
      */
     public List<DataPurge> getDataPurgeList() {
         return dataPurgeList;
@@ -120,7 +120,7 @@ public class BatchProperties {
     /**
      * 日次健康情報データ分析連携バッチプロパティクラスを返す
      * 
-     * @return dailyHealthInfoAnalysis
+     * @return 日次健康情報分析ファイルの読み込みと出力の設定
      */
     public DailyHealthInfoAnalysis getDailyHealthInfoAnalysis() {
         return dailyHealthInfoAnalysis;
@@ -140,7 +140,7 @@ public class BatchProperties {
     /**
      * 日次ユーザ情報データ分析連携バッチプロパティクラスを返す
      * 
-     * @return dailyUserAnalysis
+     * @return 日次ユーザ分析ファイルの読み込みと出力の設定
      */
     public DailyUserAnalysis getDailyUserAnalysis() {
         return dailyUserAnalysis;
@@ -159,7 +159,7 @@ public class BatchProperties {
     /**
      * 日次API通信ログデータ分析連携バッチプロパティクラスを返す
      * 
-     * @return dailyApiLogAnalysis
+     * @return 日次API通信ログ分析ファイルの読み込みと出力の設定
      */
     public DailyApiLogAnalysis getDailyApiLogAnalysis() {
         return dailyApiLogAnalysis;
@@ -178,7 +178,7 @@ public class BatchProperties {
     /**
      * 日次バッチ実行ログデータ分析連携バッチプロパティクラスを返す
      * 
-     * @return dailyBatchLogAnalysis
+     * @return 日次バッチ実行ログ分析ファイルの読み込みと出力の設定
      */
     public DailyBatchLogAnalysis getDailyBatchLogAnalysis() {
         return dailyBatchLogAnalysis;
@@ -207,7 +207,7 @@ public class BatchProperties {
         /**
          * 登録ファイルパスを返す
          * 
-         * @return filePath
+         * @return 一括登録で読み込む健康情報ファイルの配置先ディレクトリ
          */
         public String getFilePath() {
             return filePath;
@@ -232,23 +232,23 @@ public class BatchProperties {
      */
     public static class HealthInfoMigrate {
 
-        /** 実行カウント */
+        /** 1ページ当たりの読み込み件数 */
         private int execPerpageCount;
 
         /**
-         * 実行カウントを返す
+         * 1ページ当たりの読み込み件数を返す
          * 
-         * @return execPerpageCount
+         * @return データベースから1ページで読み込む最大件数
          */
         public int getExecPerpageCount() {
             return execPerpageCount;
         }
 
         /**
-         * 実行カウントを設定する
+         * 1ページ当たりの読み込み件数を設定する
          * 
          * @param execPerpageCount
-         *     実行カウント
+         *     1ページ当たりの読み込み件数
          */
         public void setExecPerpageCount(int execPerpageCount) {
             this.execPerpageCount = execPerpageCount;
@@ -262,26 +262,26 @@ public class BatchProperties {
      */
     public static class MonthlyHealthInfoSummary {
 
-        /** 実行カウント */
+        /** 1ページ当たりの読み込み件数 */
         private int execPerpageCount;
 
-        /** 一時ディレクトリパス */
+        /** CSVを圧縮・連携するまで保管するディレクトリのパス */
         private String tempDirPath;
 
         /**
-         * 実行カウントを返す
+         * 1ページ当たりの読み込み件数を返す
          * 
-         * @return execPerpageCount
+         * @return データベースから1ページで読み込む最大件数
          */
         public int getExecPerpageCount() {
             return execPerpageCount;
         }
 
         /**
-         * 実行カウントを設定する
+         * 1ページ当たりの読み込み件数を設定する
          * 
          * @param execPerpageCount
-         *     実行カウント
+         *     1ページ当たりの読み込み件数
          */
         public void setExecPerpageCount(int execPerpageCount) {
             this.execPerpageCount = execPerpageCount;
@@ -290,7 +290,7 @@ public class BatchProperties {
         /**
          * 一時ディレクトリパスを返す
          * 
-         * @return tempDirPath
+         * @return 出力ファイルを圧縮するまで保管する一時ディレクトリのパス
          */
         public String getTempDirPath() {
             return tempDirPath;
@@ -315,27 +315,27 @@ public class BatchProperties {
      */
     public static class DailyHealthInfoAnalysis {
 
-        /** 実行カウント */
+        /** 1ページ当たりの読み込み件数 */
         private int execPerpageCount;
-        /** 一時ディレクトリパス */
+        /** CSVを圧縮・連携するまで保管するディレクトリのパス */
         private String tempDirPath;
-        /** ファイル名 */
+        /** 日次分析CSVの拡張子を除いたファイル名 */
         private String fileName;
 
         /**
-         * 実行カウントを返す
+         * 1ページ当たりの読み込み件数を返す
          * 
-         * @return execPerpageCount
+         * @return データベースから1ページで読み込む最大件数
          */
         public int getExecPerpageCount() {
             return execPerpageCount;
         }
 
         /**
-         * 実行カウントを設定する
+         * 1ページ当たりの読み込み件数を設定する
          * 
          * @param execPerpageCount
-         *     実行カウント
+         *     1ページ当たりの読み込み件数
          */
         public void setExecPerpageCount(int execPerpageCount) {
             this.execPerpageCount = execPerpageCount;
@@ -344,7 +344,7 @@ public class BatchProperties {
         /**
          * 一時ディレクトリパスを返す
          * 
-         * @return tempDirPath
+         * @return 出力ファイルを圧縮するまで保管する一時ディレクトリのパス
          */
         public String getTempDirPath() {
             return tempDirPath;
@@ -361,9 +361,9 @@ public class BatchProperties {
         }
 
         /**
-         * ファイル名を返す
+         * 日次分析CSVの出力名を返す。
          * 
-         * @return fileName
+         * @return 日次分析CSVの拡張子を除いたファイル名
          */
         public String getFileName() {
             return fileName;
@@ -387,27 +387,27 @@ public class BatchProperties {
      */
     public static class DailyUserAnalysis {
 
-        /** 実行カウント */
+        /** 1ページ当たりの読み込み件数 */
         private int execPerpageCount;
-        /** 一時ディレクトリパス */
+        /** CSVを圧縮・連携するまで保管するディレクトリのパス */
         private String tempDirPath;
-        /** ファイル名 */
+        /** 日次分析CSVの拡張子を除いたファイル名 */
         private String fileName;
 
         /**
-         * 実行カウントを返す
+         * 1ページ当たりの読み込み件数を返す
          * 
-         * @return execPerpageCount
+         * @return データベースから1ページで読み込む最大件数
          */
         public int getExecPerpageCount() {
             return execPerpageCount;
         }
 
         /**
-         * 実行カウントを設定する
+         * 1ページ当たりの読み込み件数を設定する
          * 
          * @param execPerpageCount
-         *     実行カウント
+         *     1ページ当たりの読み込み件数
          */
         public void setExecPerpageCount(int execPerpageCount) {
             this.execPerpageCount = execPerpageCount;
@@ -416,7 +416,7 @@ public class BatchProperties {
         /**
          * 一時ディレクトリパスを返す
          * 
-         * @return tempDirPath
+         * @return 出力ファイルを圧縮するまで保管する一時ディレクトリのパス
          */
         public String getTempDirPath() {
             return tempDirPath;
@@ -433,9 +433,9 @@ public class BatchProperties {
         }
 
         /**
-         * ファイル名を返す
+         * 日次分析CSVの出力名を返す。
          * 
-         * @return fileName
+         * @return 日次分析CSVの拡張子を除いたファイル名
          */
         public String getFileName() {
             return fileName;
@@ -459,27 +459,27 @@ public class BatchProperties {
      */
     public static class DailyApiLogAnalysis {
 
-        /** 実行カウント */
+        /** 1ページ当たりの読み込み件数 */
         private int execPerpageCount;
-        /** 一時ディレクトリパス */
+        /** CSVを圧縮・連携するまで保管するディレクトリのパス */
         private String tempDirPath;
-        /** ファイル名 */
+        /** 日次分析CSVの拡張子を除いたファイル名 */
         private String fileName;
 
         /**
-         * 実行カウントを返す
+         * 1ページ当たりの読み込み件数を返す
          * 
-         * @return execPerpageCount
+         * @return データベースから1ページで読み込む最大件数
          */
         public int getExecPerpageCount() {
             return execPerpageCount;
         }
 
         /**
-         * 実行カウントを設定する
+         * 1ページ当たりの読み込み件数を設定する
          * 
          * @param execPerpageCount
-         *     実行カウント
+         *     1ページ当たりの読み込み件数
          */
         public void setExecPerpageCount(int execPerpageCount) {
             this.execPerpageCount = execPerpageCount;
@@ -488,7 +488,7 @@ public class BatchProperties {
         /**
          * 一時ディレクトリパスを返す
          * 
-         * @return tempDirPath
+         * @return 出力ファイルを圧縮するまで保管する一時ディレクトリのパス
          */
         public String getTempDirPath() {
             return tempDirPath;
@@ -505,9 +505,9 @@ public class BatchProperties {
         }
 
         /**
-         * ファイル名を返す
+         * 日次分析CSVの出力名を返す。
          * 
-         * @return fileName
+         * @return 日次分析CSVの拡張子を除いたファイル名
          */
         public String getFileName() {
             return fileName;
@@ -531,27 +531,27 @@ public class BatchProperties {
      */
     public static class DailyBatchLogAnalysis {
 
-        /** 実行カウント */
+        /** 1ページ当たりの読み込み件数 */
         private int execPerpageCount;
-        /** 一時ディレクトリパス */
+        /** CSVを圧縮・連携するまで保管するディレクトリのパス */
         private String tempDirPath;
-        /** ファイル名 */
+        /** 日次分析CSVの拡張子を除いたファイル名 */
         private String fileName;
 
         /**
-         * 実行カウントを返す
+         * 1ページ当たりの読み込み件数を返す
          * 
-         * @return execPerpageCount
+         * @return データベースから1ページで読み込む最大件数
          */
         public int getExecPerpageCount() {
             return execPerpageCount;
         }
 
         /**
-         * 実行カウントを設定する
+         * 1ページ当たりの読み込み件数を設定する
          * 
          * @param execPerpageCount
-         *     実行カウント
+         *     1ページ当たりの読み込み件数
          */
         public void setExecPerpageCount(int execPerpageCount) {
             this.execPerpageCount = execPerpageCount;
@@ -560,7 +560,7 @@ public class BatchProperties {
         /**
          * 一時ディレクトリパスを返す
          * 
-         * @return tempDirPath
+         * @return 出力ファイルを圧縮するまで保管する一時ディレクトリのパス
          */
         public String getTempDirPath() {
             return tempDirPath;
@@ -577,9 +577,9 @@ public class BatchProperties {
         }
 
         /**
-         * ファイル名を返す
+         * 日次分析CSVの出力名を返す。
          * 
-         * @return fileName
+         * @return 日次分析CSVの拡張子を除いたファイル名
          */
         public String getFileName() {
             return fileName;
@@ -605,13 +605,13 @@ public class BatchProperties {
 
         /** テーブル名 */
         private String tableName;
-        /** 有効期限(年) */
+        /** 削除基準日の計算に使う保存年数 */
         private int expired;
 
         /**
          * テーブル名を返す
          * 
-         * @return tableName
+         * @return 削除対象のテーブルを指定する設定値
          */
         public String getTableName() {
             return tableName;
@@ -628,9 +628,9 @@ public class BatchProperties {
         }
 
         /**
-         * 有効期限(年)を返す
+         * 削除基準日を求めるための保存年数を返す。
          * 
-         * @return userExpired
+         * @return 削除基準日の計算に使う保存年数
          */
         public int getExpired() {
             return expired;

@@ -17,6 +17,8 @@ import jp.co.ha.db.mapper.RootUserRoleDetailMtMapper;
 
 /**
  * 削除サービスが削除対象を指定された識別子に限定することを検証する。
+ *
+ * @version 1.0.0
  */
 public class DeleteServicesTest {
 

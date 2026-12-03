@@ -23,9 +23,9 @@ import jp.co.ha.root.contents.auth.AuthInfo;
 @Service("authService")
 public class AuthServiceImpl implements UserDetailsService {
 
-    /** LOG */
+    /** 管理者のログイン ID の検証結果を記録するロガー */
     private static final Logger LOG = LoggerFactory.getLogger(AuthServiceImpl.class);
-    /** 管理者サイトユーザログイン情報検索サービス */
+    /** ログイン ID から管理者の認証情報を検索するサービス */
     @Autowired
     private RootLoginInfoSearchService searchService;
 

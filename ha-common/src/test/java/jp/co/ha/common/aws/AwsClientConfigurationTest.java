@@ -33,7 +33,11 @@ import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.ssm.SsmClient;
 import tools.jackson.databind.json.JsonMapper;
 
-/** AWSとの通信を行わず、サービスクライアントの構築設定と失敗時の例外を検証する。 */
+/**
+ * AWSとの通信を行わず、サービスクライアントの構築設定と失敗時の例外を検証する。
+ *
+ * @version 1.0.0
+ */
 public class AwsClientConfigurationTest {
 
     /** サービス間や接続・ソケット間の取り違えを検出するため、別々のタイムアウトを設定する。 */
@@ -120,6 +124,7 @@ public class AwsClientConfigurationTest {
      * @param clientType 期待するAWSサービスクライアントの型
      * @param connectionTimeout 期待する接続タイムアウト（ミリ秒）
      * @param socketTimeout 期待するソケットタイムアウト（ミリ秒）
+     * @version 1.0.0
      */
     public record ClientFactory(Object component, String methodName, Class<? extends AwsClient> clientType,
             int connectionTimeout, int socketTimeout) {

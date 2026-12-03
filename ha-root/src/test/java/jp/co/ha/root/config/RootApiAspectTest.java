@@ -14,6 +14,8 @@ import jp.co.ha.root.contents.note.response.NoteListApiResponse;
 
 /**
  * APIログ出力の前後でコントローラーの結果と例外が呼び出し元へ伝わることを検証する。
+ *
+ * @version 1.0.0
  */
 public class RootApiAspectTest {
 

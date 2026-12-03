@@ -32,6 +32,8 @@ import jp.co.ha.common.validator.annotation.ValidateIgnore;
 
 /**
  * Bean Validationが各制約のバリデーターを呼び出し、違反箇所を通知することを検証する。
+ *
+ * @version 1.0.0
  */
 public class ValidationConstraintsTest {
 
@@ -86,6 +88,8 @@ public class ValidationConstraintsTest {
 
     /**
      * 各制約の境界値と妥当な文字列表現を備える検証用入力。
+     *
+     * @version 1.0.0
      */
     public static class Inputs {
         /** 必須判定のための要素を含む。 */
@@ -130,6 +134,8 @@ public class ValidationConstraintsTest {
 
     /**
      * 除外指定を比較するための必須項目を持つ入力。
+     *
+     * @version 1.0.0
      */
     public static class IgnoredInputs {
         /** 常に検証対象から除外する項目。 */
@@ -140,22 +146,38 @@ public class ValidationConstraintsTest {
         @Required(message = "入力必須")
         private String selectable;
 
-        /** @return 検証時に参照できる除外項目 */
+        /**
+         * 常に検証対象外となるテスト入力を取得する。
+         *
+         * @return 検証時に参照できる除外項目
+         */
         public String getIgnored() {
             return ignored;
         }
 
-        /** @param ignored 除外項目の入力値 */
+        /**
+         * 検証除外が効いていることを確認するための入力を設定する。
+         *
+         * @param ignored 除外項目の入力値
+         */
         public void setIgnored(String ignored) {
             this.ignored = ignored;
         }
 
-        /** @return 呼び出し時に除外できる入力値 */
+        /**
+         * 検証時に除外するか指定できるテスト入力を取得する。
+         *
+         * @return 呼び出し時に除外できる入力値
+         */
         public String getSelectable() {
             return selectable;
         }
 
-        /** @param selectable 必須制約の入力値 */
+        /**
+         * テストケースごとに検証対象を切り替える入力を設定する。
+         *
+         * @param selectable 必須制約の入力値
+         */
         public void setSelectable(String selectable) {
             this.selectable = selectable;
         }

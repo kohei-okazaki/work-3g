@@ -34,7 +34,7 @@ public class ApplicationProperties {
     /**
      * Front画面URLを返す
      *
-     * @return frontUrl
+     * @return CORS で許可する管理画面の URL
      */
     public String getFrontUrl() {
         return frontUrl;
@@ -53,7 +53,7 @@ public class ApplicationProperties {
     /**
      * 1ページあたりの件数を返す
      *
-     * @return newsPage
+     * @return お知らせ一覧の 1 ページあたりの件数
      */
     public int getNewsPage() {
         return newsPage;
@@ -72,7 +72,7 @@ public class ApplicationProperties {
     /**
      * 1ページあたりの件数を返す
      *
-     * @return notePage
+     * @return メモ一覧の 1 ページあたりの件数
      */
     public int getNotePage() {
         return notePage;
@@ -91,7 +91,7 @@ public class ApplicationProperties {
     /**
      * 1ページあたりの件数を返す
      *
-     * @return accountPage
+     * @return アプリ利用者一覧の 1 ページあたりの件数
      */
     public int getAccountPage() {
         return accountPage;
@@ -110,7 +110,7 @@ public class ApplicationProperties {
     /**
      * 1ページあたりの件数を返す
      *
-     * @return apiPage
+     * @return API ログ一覧の 1 ページあたりの件数
      */
     public int getApiPage() {
         return apiPage;
@@ -129,7 +129,7 @@ public class ApplicationProperties {
     /**
      * 1ページあたりの件数を返す
      *
-     * @return healthinfoPage
+     * @return 健康情報一覧の 1 ページあたりの件数
      */
     public int getHealthinfoPage() {
         return healthinfoPage;
@@ -148,7 +148,7 @@ public class ApplicationProperties {
     /**
      * 1ページあたりの件数を返す
      *
-     * @return inquiryPage
+     * @return 問い合わせ一覧の 1 ページあたりの件数
      */
     public int getInquiryPage() {
         return inquiryPage;
@@ -167,7 +167,7 @@ public class ApplicationProperties {
     /**
      * 1ページあたりの件数を返す
      * 
-     * @return jobPage
+     * @return バッチ実行履歴一覧の 1 ページあたりの件数
      */
     public int getJobPage() {
         return jobPage;

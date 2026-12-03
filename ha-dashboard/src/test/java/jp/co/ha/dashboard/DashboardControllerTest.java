@@ -47,6 +47,8 @@ import jp.co.ha.db.entity.User;
 
 /**
  * ダッシュボード画面のフォーム処理、セッション保持と表示モデルを検証する。
+ *
+ * @version 1.0.0
  */
 public class DashboardControllerTest {
 

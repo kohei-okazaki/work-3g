@@ -20,7 +20,7 @@ public interface InquiryService {
      * 問い合わせ情報リストを返す
      * 
      * @param pageable
-     *     Pageable
+     *     対象ページの取得位置、件数、並び順を指定する条件
      * @return 問い合わせ情報リスト
      * @throws BaseException
      *     S3からデータの取得に失敗した場合
@@ -32,8 +32,8 @@ public interface InquiryService {
      * PagingViewを返す
      * 
      * @param pageable
-     *     PagingView
-     * @return PagingView
+     *     対象ページの取得位置、件数、並び順を指定する条件
+     * @return 問い合わせ一覧の総件数とページ情報
      */
     PagingView getPagingView(Pageable pageable);
 

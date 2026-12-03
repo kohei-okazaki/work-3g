@@ -12,10 +12,10 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class Application {
 
     /**
-     * メイン処理
+     * 健康管理ダッシュボードを起動する。
      *
      * @param args
-     *     VM引数
+     *     アプリケーションの起動時に渡すコマンドライン引数
      */
     public static void main(String[] args) {
         SpringApplication.run(Application.class, args);

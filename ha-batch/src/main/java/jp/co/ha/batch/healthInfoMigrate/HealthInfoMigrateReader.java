@@ -20,7 +20,7 @@ import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.mapper.custom.PagingHealthInfoMapper;
 
 /**
- * 健康情報連携処理-Reader
+ * 連携対象の健康情報をデータベースから読み込む。
  *
  * @version 1.0.0
  */
@@ -28,15 +28,15 @@ import jp.co.ha.db.mapper.custom.PagingHealthInfoMapper;
 @StepScope
 public class HealthInfoMigrateReader extends MyBatisPagingItemReader<HealthInfo> {
 
-    /** LOG */
+    /** 健康情報の連携対象日と抽出期間を記録するロガー */
     private static final Logger LOG = LoggerFactory
             .getLogger(HealthInfoMigrateReader.class);
 
     /**
-     * コンストラクタ
+     * 対象日の取得範囲とページサイズを解決し、連携対象の健康情報の読み込みを設定する。
      *
      * @param sqlSessionFactory
-     *     SqlSessionFactory
+     *     抽出SQLを実行するMyBatisセッションのファクトリー
      * @param targetDate
      *     処理対象日(YYYYMMDD)
      * @param batchProperties

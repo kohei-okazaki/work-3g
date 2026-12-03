@@ -17,6 +17,8 @@ import jp.co.ha.common.util.DateTimeUtil.DateFormatType;
 
 /**
  * 健康情報グラフの系列名、日付フォーマット、データの並び順を検証する。
+ *
+ * @version 1.0.0
  */
 public class HealthInfoGraphServiceTest {
 

@@ -26,7 +26,7 @@ import jp.co.ha.common.log.LoggerFactory;
 // })
 public abstract class BaseCommonTest {
 
-    /** LOG */
+    /** 各テストの開始と終了を記録するロガー。 */
     private static final Logger LOG = LoggerFactory.getLogger(BaseCommonTest.class);
 
     /**

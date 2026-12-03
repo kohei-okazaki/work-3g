@@ -11,7 +11,7 @@ import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 
 /**
- * ヘルスチェックAPI-基底Tasklet
+ * ヘルスチェックの実行結果を共有するキーと、リクエストのトランザクションIDを解決する処理を提供する。
  * 
  * @version 1.0.0
  */
@@ -32,21 +32,21 @@ public abstract class BaseHealthCheckApiTasklet implements Tasklet {
     /** ヘルスチェックAPIメールテンプレートID */
     protected static final MailTemplateKey TEMPLATE_ID = MailTemplateKey.HEALTHINFO_CHECK_TEMPLATE;
 
-    /** LOG */
+    /** ヘルスチェックに使用するトランザクションIDを記録するロガー */
     protected final Logger LOG = LoggerFactory.getLogger(BaseHealthCheckApiTasklet.class);
-    /** API通信ログComponent */
+    /** トランザクションIDの採番とAPI通信ログの送信に使用するコンポーネント */
     @Autowired
     protected ApiLogComponent apiLogComponent;
-    /** 健康情報設定ファイル */
+    /** ヘルスチェック対象APIの接続先設定 */
     @Autowired
     protected HealthInfoProperties healthInfoProperties;
 
     /**
-     * トランザクションIDを返す
+     * 実行コンテキストにあるトランザクションIDを取得し、未設定なら採番する。
      * 
      * @param executionContext
-     *     ExecutionContext
-     * @return トランザクションID
+     *     ヘルスチェックのトランザクションIDを保持する実行コンテキスト
+     * @return 再利用または新規採番したトランザクションID
      */
     protected String getTransactionId(ExecutionContext executionContext) {
 

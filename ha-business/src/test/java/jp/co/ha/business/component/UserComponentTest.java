@@ -37,6 +37,8 @@ import jp.co.ha.db.entity.UserHealthGoal;
 
 /**
  * ユーザ登録の初期値、関連データとの整合、トランザクション境界を検証する。
+ *
+ * @version 1.0.0
  */
 public class UserComponentTest {
 
@@ -113,6 +115,8 @@ public class UserComponentTest {
 
     /**
      * ユーザ登録のトランザクションと永続化処理を観測するためのテスト構成。
+     *
+     * @version 1.0.0
      */
     public static class RegistrationFixture {
 

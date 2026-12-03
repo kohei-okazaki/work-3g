@@ -27,7 +27,7 @@ import jp.co.ha.root.contents.job.response.JobListApiResponse.JobParameter;
 @Service
 public class JobServiceImpl implements JobService {
 
-    /** Batch起動履歴検索サービス */
+    /** バッチジョブの実行履歴とページ分割に必要な総件数を取得するサービス */
     @Autowired
     private BatchJobSearchService searchService;
 

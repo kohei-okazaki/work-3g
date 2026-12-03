@@ -22,7 +22,7 @@ public @interface Mask {
     /**
      * マスク文字列
      *
-     * @return value
+     * @return 機密値を置き換えるための表示文字列
      */
     String value() default "****";
 }

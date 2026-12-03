@@ -25,7 +25,7 @@ public class BasicHealthInfoCalcApiRequest extends BaseNodeApiRequest
     /**
      * 身長を返す
      *
-     * @return height
+     * @return 計測した身長（cm）
      */
     public BigDecimal getHeight() {
         return height;
@@ -44,7 +44,7 @@ public class BasicHealthInfoCalcApiRequest extends BaseNodeApiRequest
     /**
      * 体重を返す
      *
-     * @return weight
+     * @return 計測した体重（kg）
      */
     public BigDecimal getWeight() {
         return weight;

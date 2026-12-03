@@ -28,7 +28,7 @@ public class NoteEditApiRequest extends BaseRootApiRequest implements BaseApiReq
     /**
      * 件名を返す
      *
-     * @return title
+     * @return 件名
      */
     public String getTitle() {
         return title;
@@ -47,7 +47,7 @@ public class NoteEditApiRequest extends BaseRootApiRequest implements BaseApiReq
     /**
      * メモ内容を返す
      *
-     * @return detail
+     * @return メモ内容
      */
     public String getDetail() {
         return detail;

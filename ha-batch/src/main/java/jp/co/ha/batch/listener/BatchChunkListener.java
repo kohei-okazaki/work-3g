@@ -8,14 +8,14 @@ import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 
 /**
- * Chunkのリスナークラス
+ * チャンクの処理経過と失敗をログに記録する。
  *
  * @version 1.0.0
  */
 @Component
 public class BatchChunkListener implements ChunkListener<Object, Object> {
 
-    /** LOG */
+    /** チャンク処理の開始・終了と失敗を記録するロガー */
     private static final Logger LOG = LoggerFactory.getLogger(BatchChunkListener.class);
 
     @Override

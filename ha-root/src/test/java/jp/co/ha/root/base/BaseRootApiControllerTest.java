@@ -23,6 +23,8 @@ import jp.co.ha.root.type.RootApiResult;
 
 /**
  * 管理者APIに共通する入力エラーのHTTPステータスとJSON形式を検証する。
+ *
+ * @version 1.0.0
  */
 public class BaseRootApiControllerTest {
 

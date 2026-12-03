@@ -17,21 +17,20 @@ import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.api.ApiConnectInfo;
 
 /**
- * 基礎健康情報計算APIComponentクラス<br>
- * APIクラスを直接呼ばずに本クラスを経由して呼び出すこと
+ * 基礎健康情報計算APIを呼び出し、リクエストとレスポンスを通信ログに記録する。
  *
  * @version 1.0.0
  */
 @Component
 public class BasicHealthInfoCalcApiComponent {
 
-    /** API通信ログComponent */
+    /** 計算APIの通信ログを作成し、取り込みキューに登録するコンポーネント */
     @Autowired
     private ApiLogComponent apiLogComponent;
-    /** 基礎健康情報計算API */
+    /** 基礎健康情報計算の要求を送信して結果を受け取るAPIクライアント */
     @Autowired
     private BasicHealthInfoCalcApi api;
-    /** 健康情報設定ファイル */
+    /** 計算APIリクエストの送信先となる基底URLを参照するための設定 */
     @Autowired
     private HealthInfoProperties prop;
 

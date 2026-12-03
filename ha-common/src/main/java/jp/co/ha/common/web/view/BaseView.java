@@ -11,7 +11,7 @@ public interface BaseView {
     /**
      * 名前を返す
      *
-     * @return name
+     * @return 画面のテンプレートを識別するビュー名
      */
     String getName();
 

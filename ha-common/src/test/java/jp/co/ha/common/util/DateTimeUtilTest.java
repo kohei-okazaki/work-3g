@@ -20,6 +20,8 @@ import jp.co.ha.common.util.DateTimeUtil.DateFormatType;
 
 /**
  * 日時の変換、比較、日付をまたぐ計算が呼び出し元の期待する境界を守ることを検証する。
+ *
+ * @version 1.0.0
  */
 public class DateTimeUtilTest {
 

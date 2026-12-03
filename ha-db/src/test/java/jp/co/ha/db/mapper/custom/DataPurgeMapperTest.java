@@ -14,6 +14,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * データパージの対象テーブルと削除条件を検証する。
+ *
+ * @version 1.0.0
  */
 public class DataPurgeMapperTest {
 

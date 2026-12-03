@@ -18,6 +18,8 @@ import jp.co.ha.common.type.Charset;
 
 /**
  * エンコーダーの修飾子と入出力形式を検証する。
+ *
+ * @version 1.0.0
  */
 public class EncodingContractTest {
 
@@ -44,7 +46,11 @@ public class EncodingContractTest {
         }
     }
 
-    /** 紛らわしい型のBeanを修飾子で区別する検証用の依存先。 */
+    /**
+     * 紛らわしい型のBeanを修飾子で区別する検証用の依存先。
+     *
+     * @version 1.0.0
+     */
     public static class EncoderClient {
         /** Base64変換にだけ利用するコーデック。 */
         @Base64

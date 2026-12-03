@@ -20,7 +20,7 @@ import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.util.CollectionUtil;
 
 /**
- * API_LOG用AWS SQS取込-tasklet
+ * SQSからAPI通信ログを取り込み、取り込み済みのメッセージを削除する。
  *
  * @version 1.0.0
  */
@@ -28,16 +28,16 @@ import jp.co.ha.common.util.CollectionUtil;
 @Component
 public class ApiLogSqsImportTasklet implements Tasklet {
 
-    /** LOG */
+    /** 受信できるAPI通信ログがなかったことを記録するロガー */
     private static final Logger LOG = LoggerFactory
             .getLogger(ApiLogSqsImportTasklet.class);
-    /** AWS設定ファイル情報 */
+    /** 取り込み元のAPI通信ログキュー名を保持する設定 */
     @Autowired
     private AwsProperties awsProps;
-    /** AWS SQS */
+    /** API通信ログのメッセージを受信し、取込完了後に削除するコンポーネント */
     @Autowired
     private AwsSqsComponent sqs;
-    /** API通信ログComponent */
+    /** 取り込んだAPI通信ログをデータベースに保存するコンポーネント */
     @Autowired
     private ApiLogComponent component;
 

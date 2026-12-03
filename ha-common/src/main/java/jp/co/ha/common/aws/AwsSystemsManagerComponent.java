@@ -36,7 +36,7 @@ public class AwsSystemsManagerComponent {
     public static final String KEY_CRYPT_KEY = "crypt_key";
     /** キー：シフト数 */
     public static final String KEY_CRYPT_SHIFT = "crypt_shift";
-    /** LOG */
+    /** パラメータを取得するときのキーと復号指定を記録するロガー。 */
     private static final Logger LOG = LoggerFactory
             .getLogger(AwsSystemsManagerComponent.class);
 
@@ -91,8 +91,8 @@ public class AwsSystemsManagerComponent {
 
     /**
      * Systems Manager用の接続・ソケットタイムアウトを設定したクライアントを生成する
-     * 
-     * @return SsmClient
+     *
+     * @return 接続とソケットのタイムアウトを設定したSystems Managerクライアント
      * @throws BaseException
      *     AWSクライアント接続エラー
      */

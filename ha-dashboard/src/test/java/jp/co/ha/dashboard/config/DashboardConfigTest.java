@@ -21,6 +21,8 @@ import jp.co.ha.dashboard.login.auth.DashboardAuthenticationSuccessHandler;
 
 /**
  * ダッシュボードで公開する画面と認証が必要な画面の境界を検証する。
+ *
+ * @version 1.0.0
  */
 public class DashboardConfigTest {
 
@@ -56,6 +58,8 @@ public class DashboardConfigTest {
 
     /**
      * ダッシュボードのセキュリティ設定を外部依存なしで組み立てる。
+     *
+     * @version 1.0.0
      */
     @Configuration(proxyBeanMethods = false)
     @EnableWebSecurity

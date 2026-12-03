@@ -40,9 +40,9 @@ public class BaseAppApiResponse implements BaseForm {
      */
     public static enum ResultType implements BaseEnum {
 
-        /** SUCCESS */
+        /** APIが正常に処理を完了したことを示す結果コード */
         SUCCESS("0", "成功"),
-        /** FAILURE */
+        /** APIの処理が失敗したことを示す結果コード */
         FAILURE("1", "失敗");
 
         /** コード値 */
@@ -51,10 +51,10 @@ public class BaseAppApiResponse implements BaseForm {
         private String message;
 
         /**
-         * コンストラクタ
+         * 健康管理APIの結果コードと結果に対応するメッセージを保持する。
          *
          * @param value
-         *     値
+         *     健康管理APIの処理結果コード
          * @param message
          *     メッセージ
          */
@@ -71,17 +71,18 @@ public class BaseAppApiResponse implements BaseForm {
         /**
          * メッセージを返す
          *
-         * @return message
+         * @return APIの結果コードに対応するメッセージ
          */
         public String getMessage() {
             return this.message;
         }
 
         /**
+         * 指定された結果コードから健康管理APIの処理結果を検索する。
+         *
+         * @param value 検索する結果コード
+         * @return 一致する健康管理APIの処理結果。未定義のコードの場合は {@code null}
          * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
-         * @param value
-         *     値
-         * @return ResultType
          */
         public static ResultType of(String value) {
             return BaseEnum.of(ResultType.class, value);
@@ -124,7 +125,7 @@ public class BaseAppApiResponse implements BaseForm {
         /**
          * 外部エラーコードを返す
          *
-         * @return outerErrorCode
+         * @return 応答で外部に公開するエラーコード
          */
         public String getOuterErrorCode() {
             return outerErrorCode;
@@ -143,7 +144,7 @@ public class BaseAppApiResponse implements BaseForm {
         /**
          * 詳細を返す
          *
-         * @return detail
+         * @return 結果コードを補足する詳細情報
          */
         public String getDetail() {
             return detail;
@@ -175,7 +176,7 @@ public class BaseAppApiResponse implements BaseForm {
         /**
          * ユーザIDを返す
          *
-         * @return seqUserId
+         * @return 対象のユーザを特定するID
          */
         public Long getSeqUserId() {
             return seqUserId;
@@ -196,7 +197,7 @@ public class BaseAppApiResponse implements BaseForm {
     /**
      * API結果コードを返す
      *
-     * @return resultType
+     * @return 健康管理APIの成功または失敗を表す結果コード
      */
     public ResultType getResultType() {
         return resultType;
@@ -215,7 +216,7 @@ public class BaseAppApiResponse implements BaseForm {
     /**
      * APIレスポンスの共通情報-errorを返す
      *
-     * @return errorInfo
+     * @return 外部向けのエラーコードと詳細
      */
     public ErrorInfo getErrorInfo() {
         return errorInfo;
@@ -234,7 +235,7 @@ public class BaseAppApiResponse implements BaseForm {
     /**
      * APIレスポンスの共通情報-accountを返す
      *
-     * @return account
+     * @return 応答に含まれるユーザアカウント情報
      */
     public Account getAccount() {
         return account;

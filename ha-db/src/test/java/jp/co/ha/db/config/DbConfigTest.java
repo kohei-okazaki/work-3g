@@ -12,6 +12,8 @@ import jp.co.ha.common.db.JdbcProperties;
 
 /**
  * 共通データソースとMyBatis、トランザクション、マスターキャッシュの接続を検証する。
+ *
+ * @version 1.0.0
  */
 public class DbConfigTest {
 

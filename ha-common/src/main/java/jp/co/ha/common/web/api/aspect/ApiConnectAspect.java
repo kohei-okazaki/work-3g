@@ -21,14 +21,13 @@ import jp.co.ha.common.web.form.BaseApiResponse;
 @Component
 public class ApiConnectAspect {
 
-    /** LOG */
+    /** API接続処理の引数と戻り値を記録するロガー。 */
     private static final Logger LOG = LoggerFactory.getLogger(ApiConnectAspect.class);
 
     /**
      * APIのリクエスト/レスポンスログ(正常系)を出力する
      *
-     * @param pjp
-     *     {@linkplain ProceedingJoinPoint}
+     * @param pjp API接続処理を実行する結合点
      * @return APIレスポンス
      * @throws Throwable
      *     実行時のエラー

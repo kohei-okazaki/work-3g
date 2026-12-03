@@ -12,6 +12,8 @@ import jp.co.ha.db.entity.HealthInfo;
 
 /**
  * 登録入力の数値精度と詳細表示へ渡すデータのプロパティ名を検証する。
+ *
+ * @version 1.0.0
  */
 public class HealthInfoDtoTest {
 

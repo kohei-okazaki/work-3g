@@ -21,16 +21,16 @@ public enum LengthMode implements BaseEnum {
     GREATER_THAN(4);
 
     /**
-     * コンストラクタ
+     * 文字列の長さの比較方式を識別するコードを設定する。
      *
      * @param value
-     *     値
+     *     文字数の比較方式を表すコード
      */
     private LengthMode(int value) {
         this.value = value;
     }
 
-    /** 値 */
+    /** 文字数の比較方式を識別するコード。 */
     private int value;
 
     @Override
@@ -39,10 +39,12 @@ public enum LengthMode implements BaseEnum {
     }
 
     /**
+     * 文字数の比較方式を示すコードに対応する列挙定数を検索する。
+     *
      * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
      * @param value
      *     値
-     * @return ClassType
+     * @return 対応する列挙定数。未定義の場合は{@code null}
      */
     public static LengthMode of(String value) {
         return BaseEnum.of(LengthMode.class, value);

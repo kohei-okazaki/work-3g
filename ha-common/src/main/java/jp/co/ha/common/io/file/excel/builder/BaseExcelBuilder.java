@@ -30,10 +30,10 @@ import jp.co.ha.common.util.CollectionUtil;
 public abstract class BaseExcelBuilder<T extends BaseExcelModel>
         extends AbstractView {
 
-    /** Excelコンテンツタイプ */
+    /** XLSXデータを返すHTTPレスポンスのコンテンツタイプ。 */
     private static final String XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-    /** ヘッダー位置 */
+    /** ヘッダーを出力するときに使用する先頭行のインデックス。 */
     protected final int HEADER_POSITION = 0;
     /** Excelモデルリスト */
     protected List<T> modelList;
@@ -41,7 +41,7 @@ public abstract class BaseExcelBuilder<T extends BaseExcelModel>
     protected ExcelConfig conf;
 
     /**
-     * コンストラクタ
+     * 出力設定と行データを保持し、レスポンスのコンテンツタイプにXLSXを指定する。
      *
      * @param conf
      *     Excel設定情報
@@ -112,8 +112,7 @@ public abstract class BaseExcelBuilder<T extends BaseExcelModel>
     /**
      * ヘッダを書込
      *
-     * @param sheet
-     *     Sheet
+     * @param sheet 書き込み対象のワークシート
      * @param clazz
      *     Excelモデルインターフェースクラス型
      */
@@ -130,16 +129,14 @@ public abstract class BaseExcelBuilder<T extends BaseExcelModel>
     /**
      * データを書込
      *
-     * @param sheet
-     *     Sheet
+     * @param sheet 書き込み対象のワークシート
      */
     protected abstract void writeData(Sheet sheet);
 
     /**
      * フッタを書込
      *
-     * @param sheet
-     *     Sheet
+     * @param sheet 書き込み対象のワークシート
      * @param clazz
      *     Excelモデルインターフェースクラス型
      */
@@ -163,13 +160,12 @@ public abstract class BaseExcelBuilder<T extends BaseExcelModel>
     /**
      * 指定されたシートのrow行目のcol番目のセルを返す
      *
-     * @param sheet
-     *     Sheet
+     * @param sheet 書き込み対象のワークシート
      * @param row
      *     行数
      * @param col
      *     カラム位置
-     * @return cell
+     * @return 指定行と列に対応するセル
      */
     protected Cell getCell(Sheet sheet, final int row, int col) {
 
@@ -190,8 +186,7 @@ public abstract class BaseExcelBuilder<T extends BaseExcelModel>
     /**
      * 指定されたセルにtextを設定する
      *
-     * @param cell
-     *     Cell
+     * @param cell 文字列を設定するワークシートのセル
      * @param text
      *     テキスト
      */
@@ -215,7 +210,7 @@ public abstract class BaseExcelBuilder<T extends BaseExcelModel>
      *
      * @param clazz
      *     ExcelDownloadModelアノテーションのついたクラス型
-     * @return headerList
+     * @return 出力する順序に並んだExcelのヘッダー名
      */
     protected List<String> getHeaderList(Class<?> clazz) {
         return CollectionUtil
@@ -227,7 +222,7 @@ public abstract class BaseExcelBuilder<T extends BaseExcelModel>
      *
      * @param clazz
      *     ExcelDownloadModelアノテーションのついたクラス型
-     * @return footerList
+     * @return 出力する順序に並んだExcelのフッター名
      */
     protected List<String> getFooterList(Class<?> clazz) {
         return CollectionUtil
@@ -237,8 +232,7 @@ public abstract class BaseExcelBuilder<T extends BaseExcelModel>
     /**
      * 初期処理
      *
-     * @param response
-     *     HttpServletResponse
+     * @param response Excelファイルを返すためのHTTPレスポンス
      * @throws UnsupportedEncodingException
      *     Encoding例外
      */

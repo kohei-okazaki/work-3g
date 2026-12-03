@@ -21,20 +21,19 @@ import jp.co.ha.common.util.StringUtil;
  */
 public abstract class CsvWriter<T extends BaseCsvModel> implements Closeable {
 
-    /** CSV設定情報 */
+    /** ヘッダ・フッタの有無や項目の囲み方を決めるCSV出力設定。 */
     protected CsvConfig conf;
-    /** 出力用PrintWriter */
+    /** 組み立てたCSVを出力する文字ストリーム。 */
     protected PrintWriter pw;
-    /** 出力データ */
+    /** 出力するCSVの各行を改行で連結するバッファー。 */
     protected StringJoiner data;
 
     /**
-     * コンストラクタ
+     * CSVの出力設定と書き込み先を指定し、改行区切りの出力バッファーを初期化する。
      *
      * @param conf
      *     CSV設定情報
-     * @param pw
-     *     writer
+     * @param pw 出力先の文字ストリーム
      */
     public CsvWriter(CsvConfig conf, PrintWriter pw) {
         this.conf = conf;
@@ -80,9 +79,9 @@ public abstract class CsvWriter<T extends BaseCsvModel> implements Closeable {
     }
 
     /**
-     * dataを返す
+     * 書き込み用バッファーを取得する。
      *
-     * @return data
+     * @return 書き込むCSV行を改行で連結するバッファー
      */
     public StringJoiner getData() {
         return this.data;
@@ -91,8 +90,7 @@ public abstract class CsvWriter<T extends BaseCsvModel> implements Closeable {
     /**
      * 指定されたデータの書き込み処理を行う
      *
-     * @param joiner
-     *     StringJoiner
+     * @param joiner 値を結合する区切り文字付きのバッファー
      * @param data
      *     書き込みたいデータ
      */

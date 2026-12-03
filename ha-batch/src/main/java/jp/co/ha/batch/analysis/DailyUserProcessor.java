@@ -11,7 +11,7 @@ import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.custom.CompositeUser;
 
 /**
- * 日次ユーザ情報データ分析連携バッチ-Proccesor
+ * ユーザ情報と日付を分析用CSVの形式に整える。
  * 
  * @version 1.0.0
  */

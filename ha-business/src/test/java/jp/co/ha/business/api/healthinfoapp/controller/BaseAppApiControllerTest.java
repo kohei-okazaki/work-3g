@@ -14,6 +14,8 @@ import jp.co.ha.common.validator.BeanValidator;
 
 /**
  * アプリAPIの基底コントローラによる入力検証とエラーコードへの変換を検証する。
+ *
+ * @version 1.0.0
  */
 public class BaseAppApiControllerTest {
 
@@ -57,6 +59,8 @@ public class BaseAppApiControllerTest {
 
     /**
      * 照会入力を基底クラスに渡すための最小のコントローラ。
+     *
+     * @version 1.0.0
      */
     public static class ReferenceController
             extends BaseAppApiController<HealthInfoReferenceApiRequest, HealthInfoReferenceApiResponse> {

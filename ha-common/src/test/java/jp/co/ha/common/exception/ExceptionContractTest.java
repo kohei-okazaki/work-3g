@@ -13,6 +13,8 @@ import jp.co.ha.common.log.Logger.LogLevel;
 
 /**
  * 共通例外が外部エラーコード、詳細、原因を保持し、ログ用に変換されることを検証する。
+ *
+ * @version 1.0.0
  */
 public class ExceptionContractTest {
 
@@ -63,7 +65,11 @@ public class ExceptionContractTest {
         assertSame(LogLevel.WARN, CommonErrorCode.of("DB_NO_DATA").getLogLevel());
     }
 
-    /** 共通例外処理を個別に検証するための実装。 */
+    /**
+     * 共通例外処理を個別に検証するための実装。
+     *
+     * @version 1.0.0
+     */
     public static class Handler extends BaseExceptionHandler {
     }
 }

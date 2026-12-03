@@ -40,10 +40,10 @@ import jp.co.ha.db.entity.HealthInfoFileSetting;
 @Service
 public class HealthInfoReferServiceImpl implements HealthInfoReferService {
 
-    /** 健康情報情報検索サービス */
+    /** ログイン中の利用者の健康情報を、健康情報 ID または登録日で検索するサービス */
     @Autowired
     private HealthInfoSearchService healthInfoSearchService;
-    /** 健康情報設定ファイル */
+    /** 照会結果の CSV を一時保存する親ディレクトリを供給する設定 */
     @Autowired
     private HealthInfoProperties prop;
 
@@ -162,22 +162,22 @@ public class HealthInfoReferServiceImpl implements HealthInfoReferService {
     }
 
     /**
-     * 指定した文字列型の日付をYYYYMMDD 00:00:00の{@linkplainLocalDateTime}に直す
+     * 登録日の検索に使う開始境界として、指定日の 00:00:00 を求める。
      *
      * @param date
      *     日付
-     * @return YYYYMMDD 00:00:00
+     * @return 指定日の開始日時
      */
     private LocalDateTime editFromDate(LocalDate date) {
         return DateTimeUtil.getStartDay(date);
     }
 
     /**
-     * 指定した文字列型の日付をYYYYMMDD 23:59:59の{@linkplainLocalDateTime}に直す
+     * 登録日の検索に使う終了境界として、指定日の 23:59:59 を求める。
      *
      * @param date
      *     日付
-     * @return YYYYMMDD 23:59:59
+     * @return 指定日の終了日時
      */
     private LocalDateTime editToDate(LocalDate date) {
         return DateTimeUtil.getEndDay(date);

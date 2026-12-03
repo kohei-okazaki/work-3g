@@ -27,6 +27,8 @@ import jp.co.ha.common.web.view.BreadcrumbView.Breadcrumb;
 
 /**
  * MVC基底コントローラーの表示先・パンくず連携とフォーム検証の契約を検証する。
+ *
+ * @version 1.0.0
  */
 public class WebControllerContractTest {
 
@@ -92,6 +94,7 @@ public class WebControllerContractTest {
      * 画面名、遷移先、パンくずの実際の適用を確認するためのビュー。
      *
      * @param breadcrumbView 画面遷移時に表示するパンくず
+     * @version 1.0.0
      */
     public record HealthView(BreadcrumbView breadcrumbView) implements BaseView {
 
@@ -111,13 +114,21 @@ public class WebControllerContractTest {
         }
     }
 
-    /** 入力値を直接読み取る検証用フォーム。 */
+    /**
+     * 入力値を直接読み取る検証用フォーム。
+     *
+     * @version 1.0.0
+     */
     public static class HealthForm implements BaseForm {
         /** 未入力の場合にエラーを返す計測値。 */
         private String weight;
     }
 
-    /** 共通の必須値検証をフォームに適用する。 */
+    /**
+     * 共通の必須値検証をフォームに適用する。
+     *
+     * @version 1.0.0
+     */
     public static class HealthValidator extends BaseWebValidator<HealthForm> {
 
         @Override

@@ -33,14 +33,14 @@ public enum ApiNameType implements BaseEnum {
     /** TrackAPI:API通信ログ取得API */
     TRACK_API_API_LOG_GET("TrackAPI:API通信ログ取得API");
 
-    /** 値 */
+    /** API通信ログで呼び出し先の識別に使う名称 */
     private String value;
 
     /**
-     * コンストラクタ
+     * 通信ログで呼び出し先を識別できるようAPI名を保持する。
      *
      * @param value
-     *     値
+     *     API通信ログで呼び出し先の識別に使う名称
      */
     private ApiNameType(String value) {
         this.value = value;
@@ -52,10 +52,11 @@ public enum ApiNameType implements BaseEnum {
     }
 
     /**
+     * 指定されたAPI名の識別値から通信ログに記録するAPI名を検索する。
+     *
+     * @param value 検索するAPI名の識別値
+     * @return 一致する通信ログに記録するAPI名。未定義のコードの場合は {@code null}
      * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
-     * @param value
-     *     値
-     * @return ApiNameType
      */
     public static ApiNameType of(String value) {
         return BaseEnum.of(ApiNameType.class, value);

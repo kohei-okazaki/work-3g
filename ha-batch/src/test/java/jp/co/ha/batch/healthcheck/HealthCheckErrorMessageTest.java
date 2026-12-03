@@ -26,13 +26,21 @@ import jp.co.ha.common.exception.ValidateErrorCode;
 
 /**
  * 共通設定と各環境のバッチ設定から、すべてのエラー文言を取得できることを確認する。
+ *
+ * @version 1.0.0
  */
 class HealthCheckErrorMessageTest {
 
+    /** メッセージソースが解決する文言と照合するリソース名 */
     private static final String[] MESSAGE_BUNDLES = {
             "messages", "apiErrorCode", "businessErrorCode", "commonErrorCode", "validateErrorCode"
     };
 
+    /**
+     * 共通設定に環境別の設定を重ね、クラスパス上の文言とすべてのエラーコードを解決できることを確認する。
+     *
+     * @param profile 読み込むバッチのプロファイル名。{@code default} では共通設定のみを使う
+     */
     @ParameterizedTest
     @ValueSource(strings = {"default", "local", "dev"})
     void resolvesAllErrorMessagesUsingProfileConfiguration(String profile) {
@@ -72,6 +80,12 @@ class HealthCheckErrorMessageTest {
                 });
     }
 
+    /**
+     * クラスパス上のバッチ設定を、テストの環境に適用できるプロパティに変換する。
+     *
+     * @param resource 読み込む YAML リソースのパス
+     * @return YAML の設定値を保持するプロパティ
+     */
     private Properties loadYaml(String resource) {
         YamlPropertiesFactoryBean yaml = new YamlPropertiesFactoryBean();
         yaml.setResources(new ClassPathResource(resource));
@@ -80,6 +94,13 @@ class HealthCheckErrorMessageTest {
         return properties;
     }
 
+    /**
+     * メッセージソースが返す文言の照合に使うプロパティファイルを読み込む。
+     *
+     * @param bundle 拡張子を除いたメッセージリソース名
+     * @return エラーコードと文言の対応
+     * @throws IOException メッセージリソースを開くか読み込めない場合
+     */
     private Properties loadMessages(String bundle) throws IOException {
         Properties messages = new Properties();
         try (var input = new ClassPathResource(bundle + ".properties").getInputStream()) {

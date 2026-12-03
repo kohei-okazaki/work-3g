@@ -24,6 +24,8 @@ import jp.co.ha.root.contents.auth.AuthInfo;
 
 /**
  * 管理者ログイン情報の取得とアカウント状態への変換を検証する。
+ *
+ * @version 1.0.0
  */
 public class AuthServiceImplTest {
 

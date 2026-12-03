@@ -24,6 +24,8 @@ import jp.co.ha.db.entity.User;
 
 /**
  * ログイン認証の成功・失敗とセッションに記録される値を検証する。
+ *
+ * @version 1.0.0
  */
 public class DashboardAuthenticationTest {
 

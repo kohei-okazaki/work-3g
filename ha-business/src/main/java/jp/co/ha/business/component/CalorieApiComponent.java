@@ -19,21 +19,20 @@ import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.api.ApiConnectInfo;
 
 /**
- * カロリー計算APIのComponentクラス<br>
- * APIクラスを直接呼ばずに本クラスを経由して呼び出すこと
+ * カロリー計算APIを呼び出し、リクエストとレスポンスを通信ログに記録する。
  *
  * @version 1.0.0
  */
 @Component
 public class CalorieApiComponent {
 
-    /** API通信ログComponent */
+    /** 計算APIの通信ログを作成し、取り込みキューに登録するコンポーネント */
     @Autowired
     private ApiLogComponent apiLogComponent;
-    /** カロリー計算API */
+    /** カロリー計算の要求を送信して結果を受け取るAPIクライアント */
     @Autowired
     private CalorieCalcApi api;
-    /** 健康情報設定ファイル */
+    /** 計算APIリクエストの送信先となる基底URLを参照するための設定 */
     @Autowired
     private HealthInfoProperties prop;
 
@@ -41,8 +40,8 @@ public class CalorieApiComponent {
      * カロリー計算処理を行う
      *
      * @param param
-     *     {@linkplain CalorieCalcParam}
-     * @return {@linkplain CalorieCalcDto}
+     *     年齢、性別、身長、体重、生活活動代謝の入力値
+     * @return 入力条件、基礎代謝、一日の消費カロリーを含む結果
      * @throws BaseException
      *     カロリー計算APIの処理が成功以外
      */
@@ -70,7 +69,7 @@ public class CalorieApiComponent {
      * カロリー計算APIを呼び出す
      *
      * @param param
-     *     {@linkplain CalorieCalcParam}
+     *     年齢、性別、身長、体重、生活活動代謝の入力値
      * @param transactionId
      *     トランザクションID
      * @return カロリー計算APIレスポンス

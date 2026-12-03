@@ -41,6 +41,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * APIログ、お知らせ、問い合わせの処理で外部サービスとDBに渡す内容を検証する。
+ *
+ * @version 1.0.0
  */
 public class BusinessComponentsTest {
 

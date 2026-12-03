@@ -18,6 +18,8 @@ import jp.co.ha.db.entity.User;
 
 /**
  * DB共通処理が登録日時と暗号化対象を正しく扱うことを検証する。
+ *
+ * @version 1.0.0
  */
 public class DataBaseCommonAspectTest {
 

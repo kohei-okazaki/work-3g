@@ -21,22 +21,23 @@ import jp.co.ha.common.log.LoggerFactory;
 @Component
 public class JwtSigningKeyProvider {
 
-    /** キー：鍵名 */
+    /** 管理 API の JWT 署名鍵を取得する際のパラメーター名 */
     private static final String KEY = "root_jwt_secret";
-    /** LOG */
+    /** JWT 署名鍵の読み込みを記録するロガー */
     private static final Logger LOG = LoggerFactory
             .getLogger(JwtSigningKeyProvider.class);
 
-    /** SystemsManagerのComponent */
+    /** 暗号化された JWT 署名鍵を取得するための Systems Manager アクセスコンポーネント */
     @Autowired
     private AwsSystemsManagerComponent ssm;
-    /** 鍵情報 */
+    /** 取得済みの JWT 署名鍵。初回取得までは未設定 */
     private SecretKey signingKey;
 
     /**
-     * 鍵情報を返す
-     * 
-     * @return 鍵情報
+     * 初回呼び出し時に署名鍵を読み込み、以降は取得済みの鍵を再利用する。
+     *
+     * @return JWT の署名と検証に使用する鍵
+     * @throws IllegalStateException 署名鍵のパラメーターを取得できない場合
      */
     public SecretKey get() {
         if (signingKey == null) {
@@ -46,7 +47,9 @@ public class JwtSigningKeyProvider {
     }
 
     /**
-     * 鍵情報を読み込む
+     * 復号済みのパラメーターを、JWT の HMAC 署名に使用する鍵に変換する。
+     *
+     * @throws IllegalStateException 署名鍵のパラメーターを取得できない場合
      */
     private void load() {
 

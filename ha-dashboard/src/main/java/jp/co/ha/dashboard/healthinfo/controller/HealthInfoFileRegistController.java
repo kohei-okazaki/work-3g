@@ -55,20 +55,20 @@ import jp.co.ha.dashboard.healthinfo.validate.HealthInfoFileInputValidator;
 public class HealthInfoFileRegistController
         implements BaseWizardController<HealthInfoFileForm> {
 
-    /** 健康情報登録ファイルPrefix */
+    /** 一時 CSV のファイル名を保持するセッション属性と、登録後に削除する一時保存先の接頭辞 */
     private static final String FILE_NAME_PREFIX = "healthinfo-file-regist/";
 
     /** 健康情報CSVアップロードサービス */
     @Autowired
     @HealthInfoUploadCsv
     private CsvUploadService<HealthInfoCsvUploadModel> csvUploadService;
-    /** 健康情報ファイル登録サービス */
+    /** CSV の入力値を検証し、健康情報を行ごとに登録するサービス */
     @Autowired
     private HealthInfoFileRegistService fileService;
-    /** セッションComponent */
+    /** ログイン済みの利用者 ID と一時保存中のファイル名をセッションで管理するコンポーネント */
     @Autowired
     private SessionComponent sessionComponent;
-    /** AWS-S3 Component */
+    /** 登録前の健康情報 CSV を S3 に一時保存し、登録時に取得・削除するコンポーネント */
     @Autowired
     private AwsS3Component s3;
 
@@ -86,7 +86,7 @@ public class HealthInfoFileRegistController
      * validatorを設定
      *
      * @param binder
-     *     {@linkplain WebDataBinder}
+     *     入力フォームに専用のバリデーターを登録するデータバインダー
      */
     @InitBinder("healthInfoFileForm")
     public void initBinder(WebDataBinder binder) {
@@ -181,7 +181,8 @@ public class HealthInfoFileRegistController
      *     ファイル名
      * @return 健康情報CSVモデルリスト
      * @throws BaseException
-     *     JSON読み込みに失敗した場合
+     *     一時保存された健康情報 CSV を取得できない場合
+     * @throws SystemException S3 から取得した CSV の読み込みに失敗した場合
      */
     private List<HealthInfoCsvUploadModel> getModelList(Long seqUserId,
             String fileName) throws BaseException {

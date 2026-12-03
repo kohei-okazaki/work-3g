@@ -22,15 +22,15 @@ import jp.co.ha.common.system.SessionComponent;
 public class DashboardAuthenticationSuccessHandler
         extends SavedRequestAwareAuthenticationSuccessHandler {
 
-    /** セッションキー: user id */
+    /** ログイン済みの利用者 ID を保持するセッション属性名 */
     public static final String SESSION_KEY_SEQ_USER_ID = "seqUserId";
 
-    /** セッションComponent */
+    /** 認証済みの利用者 ID をセッションに保存するコンポーネント */
     @Autowired
     private SessionComponent sessionComponent;
 
     /**
-     * コンストラクタ
+     * ログイン成功時にダッシュボードのトップ画面へ遷移するよう設定する。
      */
     public DashboardAuthenticationSuccessHandler() {
         setAlwaysUseDefaultTargetUrl(true);

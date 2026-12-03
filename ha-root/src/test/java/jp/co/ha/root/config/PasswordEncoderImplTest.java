@@ -19,6 +19,8 @@ import jp.co.ha.common.io.encodeanddecode.HashEncoder;
 
 /**
  * 管理者パスワードのハッシュ照合と失敗時の例外変換を検証する。
+ *
+ * @version 1.0.0
  */
 public class PasswordEncoderImplTest {
 

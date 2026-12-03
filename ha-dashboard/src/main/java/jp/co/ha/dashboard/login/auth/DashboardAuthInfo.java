@@ -17,14 +17,14 @@ import jp.co.ha.db.entity.User;
  */
 public class DashboardAuthInfo extends User implements UserDetails {
 
-    /** serialVersionUID */
+    /** ダッシュボードの認証情報を直列化するときの互換性を識別する値 */
     private static final long serialVersionUID = 8612280150408665188L;
 
     /**
-     * コンストラクタ
+     * 登録済みの利用者情報をコピーし、ダッシュボードの認証に使う利用者情報を構築する。
      *
      * @param user
-     *     user
+     *     認証情報に転記する登録済み利用者データ
      */
     public DashboardAuthInfo(User user) {
         BeanUtil.copy(user, this);

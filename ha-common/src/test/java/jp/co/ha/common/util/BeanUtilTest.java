@@ -12,6 +12,8 @@ import jp.co.ha.common.util.BeanUtil.AccessorType;
 
 /**
  * Beanのプロパティコピー、アクセサ解決、型引数の取得を検証する。
+ *
+ * @version 1.0.0
  */
 public class BeanUtilTest {
 
@@ -104,6 +106,8 @@ public class BeanUtilTest {
 
     /**
      * 通常のラベルとboolean型の状態を持つコピー元Bean。
+     *
+     * @version 1.0.0
      */
     public static class SourceBean {
 
@@ -152,6 +156,8 @@ public class BeanUtilTest {
 
     /**
      * コピー元と名前を共有し、状態だけを文字列で保持するコピー先Bean。
+     *
+     * @version 1.0.0
      */
     public static class DestinationBean {
 
@@ -203,12 +209,15 @@ public class BeanUtilTest {
      *
      * @param <A> 先頭の型引数
      * @param <B> 2番目の型引数
+     * @version 1.0.0
      */
     public static class GenericPair<A, B> {
     }
 
     /**
      * 異なる2つの型を指定した型引数解決用の具象クラス。
+     *
+     * @version 1.0.0
      */
     public static class TextAndNumberPair extends GenericPair<String, Integer> {
     }

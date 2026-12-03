@@ -32,7 +32,7 @@ public class UserRecoveryForm extends UserRecoveryMailAddressInputForm {
     /**
      * パスワードを返す
      *
-     * @return password
+     * @return パスワード
      */
     public String getPassword() {
         return password;
@@ -51,7 +51,7 @@ public class UserRecoveryForm extends UserRecoveryMailAddressInputForm {
     /**
      * 確認用パスワードを返す
      *
-     * @return confirmPassword
+     * @return 確認用パスワード
      */
     public String getConfirmPassword() {
         return confirmPassword;

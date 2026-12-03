@@ -20,15 +20,16 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public class JsonReader {
 
-    /** LOG */
+    /** JSONからJavaオブジェクトへの変換失敗を記録するロガー。 */
     private static final Logger LOG = LoggerFactory.getLogger(JsonReader.class);
 
-    /** JSON Mapper */
+    /** Javaの日時型を扱うJSON変換用のマッパー。 */
     private static final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
 
     /**
      * 指定されたファイルパスからJavaオブジェクトに変換する
      *
+     * @param <T> JSONの読み込み先となるJavaオブジェクトの型
      * @param path
      *     ファイルパス
      * @param fileName
@@ -88,9 +89,9 @@ public class JsonReader {
     /**
      * 指定されたJavaBeanをJSON文字列に変換する
      *
-     * @param bean
-     *     Bean
+     * @param bean JSONに変換するJavaオブジェクト
      * @return JSON文字列
+     * @throws SystemRuntimeException BeanをJSONへ変換できなかった場合
      */
     public String read(Object bean) {
         try {

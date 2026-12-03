@@ -35,6 +35,8 @@ import jp.co.ha.root.type.RootApiResult;
 
 /**
  * メモの登録、編集、論理削除における管理者情報と本文の扱いを検証する。
+ *
+ * @version 1.0.0
  */
 public class NoteMutationApiTest {
 

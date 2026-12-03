@@ -18,7 +18,7 @@ public interface RootLoginInfoSearchService {
      *
      * @param seqLoginId
      *     ログインID
-     * @return RootLoginInfo
+     * @return 未削除の管理者ログイン情報。一致する情報がなければ空
      */
     Optional<RootLoginInfo> findById(Long seqLoginId);
 

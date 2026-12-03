@@ -35,6 +35,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 外部APIとの境界でリクエストのフィールド名、応答コード、日時形式を維持することを検証する。
+ *
+ * @version 1.0.0
  */
 public class ApiMessageContractTest {
 

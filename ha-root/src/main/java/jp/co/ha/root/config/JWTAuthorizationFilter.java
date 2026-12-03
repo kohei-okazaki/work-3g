@@ -20,25 +20,25 @@ import io.jsonwebtoken.Jwts;
 import jp.co.ha.common.util.StringUtil;
 
 /**
- * 認可フィルター
+ * リクエストの JWT を検証し、確認できた管理者の識別子をセキュリティコンテキストに設定する。
  *
  * @version 1.0.0
  */
 public class JWTAuthorizationFilter extends BasicAuthenticationFilter {
 
-    /** 認証情報管理クラス */
+    /** スーパークラスの初期化にも渡す認証マネージャー */
     @SuppressWarnings("unused")
     private AuthenticationManager authenticationManager;
-    /** Provider */
+    /** 受け取った JWT の署名を検証するための鍵のプロバイダー */
     JwtSigningKeyProvider provider;
 
     /**
-     * コンストラクタ
+     * 認証フィルターを初期化し、受信した JWT の検証に使用する署名鍵の取得先を設定する。
      *
      * @param authenticationManager
-     *     認証情報管理クラス
+     *     スーパークラスに渡す認証マネージャー
      * @param provider
-     *     Provider
+     *     JWT の署名鍵を取得するプロバイダー
      */
     public JWTAuthorizationFilter(AuthenticationManager authenticationManager,
             JwtSigningKeyProvider provider) {
@@ -67,11 +67,14 @@ public class JWTAuthorizationFilter extends BasicAuthenticationFilter {
     }
 
     /**
-     * 認証情報を返す
+     * JWT の署名を検証し、トークンのサブジェクトから管理者の認証情報を組み立てる。
      *
      * @param request
-     *     HTTPリクエスト情報
-     * @return 認証情報
+     *     JWT を認証ヘッダーに含む HTTP リクエスト
+     * @return 検証済みの管理者の認証情報。トークンまたはサブジェクトが得られない場合は {@code null}
+     * @throws io.jsonwebtoken.JwtException JWT の解析、署名の検証、有効期限などの確認に失敗した場合
+     * @throws IllegalArgumentException Bearer 接頭辞を除くと、トークンが空白または空になる場合
+     * @throws IllegalStateException 署名鍵を取得できない場合
      */
     private UsernamePasswordAuthenticationToken getAuthentication(
             HttpServletRequest request) {

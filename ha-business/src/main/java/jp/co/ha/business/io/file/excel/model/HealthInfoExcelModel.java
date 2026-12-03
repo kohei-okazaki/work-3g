@@ -19,7 +19,7 @@ public class HealthInfoExcelModel implements BaseExcelModel {
     private String height;
     /** 体重 */
     private String weight;
-    /** BMI */
+    /** 身長と体重から算出した体格指数（BMI） */
     private String bmi;
     /** 標準体重 */
     private String standardWeight;
@@ -29,7 +29,7 @@ public class HealthInfoExcelModel implements BaseExcelModel {
     /**
      * 身長を返す
      *
-     * @return height
+     * @return セルへ出力する身長（cm）の文字列
      */
     public String getHeight() {
         return height;
@@ -48,7 +48,7 @@ public class HealthInfoExcelModel implements BaseExcelModel {
     /**
      * 体重を返す
      *
-     * @return weight
+     * @return セルへ出力する体重（kg）の文字列
      */
     public String getWeight() {
         return weight;
@@ -67,7 +67,7 @@ public class HealthInfoExcelModel implements BaseExcelModel {
     /**
      * BMIを返す
      *
-     * @return bmi
+     * @return セルへ出力する体格指数（BMI）の文字列
      */
     public String getBmi() {
         return bmi;
@@ -77,7 +77,7 @@ public class HealthInfoExcelModel implements BaseExcelModel {
      * BMIを設定する
      *
      * @param bmi
-     *     BMI
+     *     セルへ出力する体格指数（BMI）の文字列
      */
     public void setBmi(String bmi) {
         this.bmi = bmi;
@@ -86,7 +86,7 @@ public class HealthInfoExcelModel implements BaseExcelModel {
     /**
      * 標準体重を返す
      *
-     * @return standardWeight
+     * @return セルへ出力する標準体重（kg）の文字列
      */
     public String getStandardWeight() {
         return standardWeight;
@@ -105,7 +105,7 @@ public class HealthInfoExcelModel implements BaseExcelModel {
     /**
      * 健康情報作成日時を返す
      *
-     * @return healthInfoRegDate
+     * @return 健康情報を登録した日時
      */
     public LocalDateTime getHealthInfoRegDate() {
         return healthInfoRegDate;

@@ -17,7 +17,7 @@ public interface BmiRangeMtSearchService {
      *
      * @param seqBmiRangeMtId
      *     BMI範囲ID
-     * @return BmiRangeMt
+     * @return 指定IDに対応するBMI範囲の定義。見つからない場合は空
      */
     Optional<BmiRangeMt> findById(Long seqBmiRangeMtId);
 

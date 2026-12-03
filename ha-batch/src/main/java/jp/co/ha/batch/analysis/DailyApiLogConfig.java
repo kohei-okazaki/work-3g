@@ -20,7 +20,7 @@ import jp.co.ha.business.io.file.csv.model.DailyApiLogCsvModel;
 import jp.co.ha.db.entity.ApiLog;
 
 /**
- * 日次API通信ログデータ分析連携バッチConfig<br>
+ * API通信ログを日次の分析用CSVとして連携するジョブとステップを構成する。<br>
  * <ul>
  * <li>引数1=処理対象日(YYYYMMDD)</li>
  * </ul>
@@ -37,11 +37,11 @@ public class DailyApiLogConfig extends BatchConfig {
      * 日次API通信ログデータ分析連携バッチJOB
      * 
      * @param jobRepository
-     *     JobRepository
+     *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param dailyApiLogStep
      *     日次API通信ログデータ分析連携バッチSTEP
      * @param listener
-     *     BatchJobListener
+     *     ジョブの実行状況を記録して終了結果を通知するリスナー
      * @return 日次API通信ログデータ分析連携バッチJOB
      */
     @Bean(DAILY_API_LOG_JOB_NAME)
@@ -60,15 +60,15 @@ public class DailyApiLogConfig extends BatchConfig {
      * 日次API通信ログデータ分析連携バッチSTEP
      * 
      * @param reader
-     *     Reader
+     *     対象期間のAPI通信ログを読み込むリーダー
      * @param processor
-     *     Proccesor
+     *     API通信ログを分析用CSVの行データに変換するプロセッサー
      * @param writer
-     *     Writer
+     *     API通信ログのCSV出力と連携を担当するライター
      * @param jobRepository
-     *     JobRepository
+     *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param transactionManager
-     *     PlatformTransactionManager
+     *     ステップ処理のトランザクションを管理するコンポーネント
      * @return 日次API通信ログデータ分析連携バッチSTEP
      */
     @Bean(DAILY_API_LOG_STEP_NAME)

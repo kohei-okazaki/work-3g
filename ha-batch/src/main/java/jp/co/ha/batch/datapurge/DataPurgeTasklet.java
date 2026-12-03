@@ -16,17 +16,7 @@ import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.db.mapper.custom.DataPurgeMapper;
 
 /**
- * データパージ処理 - Tasklet
- * <table border="1">
- * <tr>
- * <th>テーブル名</th>
- * <th>削除対象となる更新日時</th>
- * </tr>
- * <tr>
- * <td>USER</td>
- * <td>更新日時 + 10年</td>
- * </tr>
- * </table>
+ * テーブルごとの保存年数から基準日を求め、更新日時が基準日以前の論理削除済みデータを削除する。
  * 
  * @version 1.0.0
  */
@@ -34,20 +24,20 @@ import jp.co.ha.db.mapper.custom.DataPurgeMapper;
 @Component
 public class DataPurgeTasklet implements Tasklet {
 
-    /** LOG */
+    /** 削除対象テーブルと保存年数を記録するロガー */
     private static final Logger LOG = LoggerFactory.getLogger(DataPurgeTasklet.class);
-    /** バッチ設定ファイル */
+    /** 削除対象テーブルとテーブルごとの保存年数の設定 */
     private BatchProperties batchProperties;
-    /** データパージMapper */
+    /** 指定したテーブルの期限切れ行を削除するマッパー */
     private DataPurgeMapper dataPurgeMapper;
 
     /**
-     * コンストラクタ
+     * 削除対象の設定と、期限切れデータを削除するマッパーを受け取る。
      * 
      * @param batchProperties
-     *     バッチ設定ファイル
+     *     削除対象テーブルとテーブルごとの保存年数の設定
      * @param dataPurgeMapper
-     *     データパージMapper
+     *     指定したテーブルの期限切れ行を削除するマッパー
      */
     public DataPurgeTasklet(BatchProperties batchProperties,
             DataPurgeMapper dataPurgeMapper) {

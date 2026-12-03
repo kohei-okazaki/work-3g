@@ -11,17 +11,17 @@ import org.mybatis.generator.api.dom.java.TopLevelClass;
 import jp.co.ha.db.entity.BaseExample;
 
 /**
- * 各XXXXExampleに{@linkplain BaseExample}を継承させるためのプラグインクラス
+ * MyBatisが生成する検索条件クラスに共通の基底クラスを設定するプラグイン。
  *
  * @version 1.0.0
  */
 public class ExtendBaseExamplePlugin extends PluginAdapter {
 
-    /** クラス情報を保持するクラス */
+    /** 生成する検索条件クラスの親となる基底クラスの型情報。 */
     private FullyQualifiedJavaType bean;
 
     /**
-     * コンストラクタ
+     * 生成する検索条件クラスの親として使用する型情報を用意する。
      */
     public ExtendBaseExamplePlugin() {
         this.bean = new FullyQualifiedJavaType("jp.co.ha.db.entity.BaseExample");
@@ -43,9 +43,9 @@ public class ExtendBaseExamplePlugin extends PluginAdapter {
      * {@linkplain BaseExample}を継承させる
      *
      * @param topLevelClass
-     *     {@linkplain TopLevelClass}
+     *     共通の基底クラスを継承させる生成中の検索条件クラス
      * @param table
-     *     {@linkplain FullyQualifiedTable}
+     *     生成対象のテーブル情報。基底クラスの設定は全テーブルで共通
      */
     private void extendsBaseExample(TopLevelClass topLevelClass,
             FullyQualifiedTable table) {

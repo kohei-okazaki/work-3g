@@ -7,6 +7,8 @@ import org.springframework.boot.SpringApplication;
 
 /**
  * APIアプリケーションの起動時に利用する構成クラスと引数を検証する。
+ *
+ * @version 1.0.0
  */
 public class ApplicationTest {
 

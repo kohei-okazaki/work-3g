@@ -10,7 +10,7 @@ import jp.co.ha.db.entity.custom.CompositeUser;
 import jp.co.ha.db.mapper.custom.CompositeUserMapper;
 
 /**
- * 日次ユーザ情報データ分析連携バッチ-Reader
+ * 論理削除されていないユーザを、登録日の範囲を限定せずに読み込む。
  * 
  * @version 1.0.0
  */
@@ -19,10 +19,10 @@ import jp.co.ha.db.mapper.custom.CompositeUserMapper;
 public class DailyUserReader extends BaseDailyAnalysisMySQLReader<CompositeUser> {
 
     /**
-     * コンストラクタ
+     * 有効なユーザ情報をページ単位で取得するよう設定する。
      * 
      * @param sqlSessionFactory
-     *     SqlSessionFactory
+     *     抽出SQLを実行するMyBatisセッションのファクトリー
      * @param targetDate
      *     処理対象日
      * @param batchProperties

@@ -45,22 +45,22 @@ import jp.co.ha.db.entity.User;
 @Service
 public class HealthInfoServiceImpl implements HealthInfoService {
 
-    /** 健康情報メールサービス */
+    /** 健康情報の登録確認メールを送信するサービス */
     @Autowired
     private HealthInfoMailService healthInfoMailService;
-    /** 健康情報計算サービス */
+    /** BMI の判定区分と前回からの体重差を算出するサービス */
     @Autowired
     private HealthInfoCalcService healthInfoCalcService;
-    /** ユーザComponent */
+    /** 健康情報登録 API の認証に使用する利用者の API キーを取得するコンポーネント */
     @Autowired
     private UserComponent userComponent;
-    /** API通信ログComponent */
+    /** 健康情報登録の通信ログにトランザクション ID を割り当て、キューに登録するコンポーネント */
     @Autowired
     private ApiLogComponent apiLogComponent;
     /** 健康情報登録API */
     @Autowired
     private HealthInfoRegistApi registApi;
-    /** 健康情報設定ファイル */
+    /** 健康情報登録 API の接続先 URL を供給する設定 */
     @Autowired
     private HealthInfoProperties prop;
 

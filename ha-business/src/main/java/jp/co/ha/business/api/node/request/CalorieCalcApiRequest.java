@@ -33,7 +33,7 @@ public class CalorieCalcApiRequest extends BaseNodeApiRequest implements BaseApi
     /**
      * 性別を返す
      *
-     * @return genderType
+     * @return ユーザの性別を表す区分
      */
     public GenderType getGenderType() {
         return genderType;
@@ -52,7 +52,7 @@ public class CalorieCalcApiRequest extends BaseNodeApiRequest implements BaseApi
     /**
      * 年齢を返す
      *
-     * @return age
+     * @return 計算対象者の年齢
      */
     public Integer getAge() {
         return age;
@@ -71,7 +71,7 @@ public class CalorieCalcApiRequest extends BaseNodeApiRequest implements BaseApi
     /**
      * 身長を返す
      *
-     * @return height
+     * @return 計測した身長（cm）
      */
     public BigDecimal getHeight() {
         return height;
@@ -90,7 +90,7 @@ public class CalorieCalcApiRequest extends BaseNodeApiRequest implements BaseApi
     /**
      * 体重を返す
      *
-     * @return weight
+     * @return 計測した体重（kg）
      */
     public BigDecimal getWeight() {
         return weight;
@@ -109,7 +109,7 @@ public class CalorieCalcApiRequest extends BaseNodeApiRequest implements BaseApi
     /**
      * 生活活動代謝を返す
      *
-     * @return lifeWorkMetabolism
+     * @return カロリー計算に使用する生活活動代謝
      */
     public BigDecimal getLifeWorkMetabolism() {
         return lifeWorkMetabolism;

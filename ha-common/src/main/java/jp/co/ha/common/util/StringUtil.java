@@ -76,7 +76,7 @@ public class StringUtil {
      *     対象文字列
      * @param delim
      *     区切り文字
-     * @return List<String>
+     * @return 指定された区切り文字で分割した文字列の一覧
      */
     public static List<String> toStrList(String target, String delim) {
         return isEmpty(target) ? null : CollectionUtil.toList(target.split(delim));
@@ -127,7 +127,8 @@ public class StringUtil {
      *     padding後の文字長
      * @param paddingType
      *     Paddingタイプ(右詰/左詰)
-     * @return Padding後の文字列
+     * @return 指定した長さに達するまで文字を補った結果
+     * @throws SystemRuntimeException サポートしていない補完方法が指定された場合
      */
     public static String paddingSpace(String target, int length,
             PaddingType paddingType) {
@@ -146,7 +147,8 @@ public class StringUtil {
      *     paddingしたい文字列
      * @param paddingType
      *     Paddingタイプ(右詰/左詰)
-     * @return Padding後の文字列
+     * @return 指定した長さに達するまで文字を補った結果
+     * @throws SystemRuntimeException サポートしていない補完方法が指定された場合
      */
     public static String padding(String target, int length, String str,
             PaddingType paddingType) {
@@ -210,15 +212,16 @@ public class StringUtil {
     }
 
     /**
-     * 指定した文字列<code>str</code>を<code>length</code>で切り取る<br>
+     * 指定されたバイト数を上限として文字列を切り詰め、マルチバイト文字の途中で分割しないようにする。
      *
      * @param str
      *     対象文字列
      * @param charset
      *     文字コード
      * @param length
-     *     切りたい文字列の長さ
+     *     切り詰めた結果の最大バイト数
      * @return 切り取った後の文字列
+     * @throws SystemRuntimeException 指定された文字コードで文字列を変換できなかった場合
      */
     public static String slice(String str, Charset charset, int length) {
 

@@ -17,7 +17,7 @@ import jp.co.ha.batch.base.BatchConfig;
 import jp.co.ha.batch.listener.BatchJobListener;
 
 /**
- * AWS SQS取込バッチConfig
+ * SQSからAPI通信ログを取り込むジョブとステップを構成する。
  * 
  * @version 1.0.0
  */
@@ -32,11 +32,11 @@ public class AwsSqsImportConfig extends BatchConfig {
      * AWS SQS取込バッチJOB
      * 
      * @param jobRepository
-     *     JobRepository
+     *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param queueImportStep
      *     AWS SQS取込STEP
      * @param listener
-     *     BatchJobListener
+     *     ジョブの実行状況を記録して終了結果を通知するリスナー
      * @return AWS SQS取込バッチJOB
      */
     @Bean(AWS_SQS_IMPORT_BATCH_JOB_NAME)
@@ -53,9 +53,9 @@ public class AwsSqsImportConfig extends BatchConfig {
      * AWS SQS取込バッチSTEP
      * 
      * @param jobRepository
-     *     jobRepository
+     *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param transactionManager
-     *     transactionManager
+     *     ステップ処理のトランザクションを管理するコンポーネント
      * @return AWS SQS取込バッチSTEP
      */
     @Bean(AWS_SQS_IMPORT_BATCH_STEP_NAME)

@@ -16,6 +16,8 @@ import software.amazon.awssdk.regions.Region;
 
 /**
  * 業務モジュールの外部設定を読み込み、利用側に渡す設定 Bean を組み立てる。
+ *
+ * @version 1.0.0
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties({
@@ -84,6 +86,7 @@ public class BusinessPropertyConfig {
      *
      * @param path
      *     照会ファイルの格納パス
+     * @version 1.0.0
      */
     @ConfigurationProperties("reference.file")
     @Validated
@@ -103,6 +106,7 @@ public class BusinessPropertyConfig {
      *     健康情報蓄積 API の基底 URL
      * @param trackApiDbMigrateFlg
      *     健康情報蓄積 API の DB 移行フラグ
+     * @version 1.0.0
      */
     @ConfigurationProperties("healthinfo")
     @Validated
@@ -119,6 +123,7 @@ public class BusinessPropertyConfig {
      *
      * @param url
      *     管理者用 API の基底 URL
+     * @version 1.0.0
      */
     @ConfigurationProperties("root.api")
     @Validated
@@ -138,6 +143,7 @@ public class BusinessPropertyConfig {
      *     キュー利用時の接続設定
      * @param ssm
      *     パラメーター取得時の接続設定
+     * @version 1.0.0
      */
     @ConfigurationProperties("aws")
     @Validated
@@ -158,6 +164,7 @@ public class BusinessPropertyConfig {
      *     接続確立までの制限時間（ミリ秒）
      * @param socketTimeout
      *     ソケットの待機制限時間（ミリ秒）
+     * @version 1.0.0
      */
     record S3Settings(
             @NotNull String backet,
@@ -174,6 +181,7 @@ public class BusinessPropertyConfig {
      *     接続確立までの制限時間（ミリ秒）
      * @param socketTimeout
      *     ソケットの待機制限時間（ミリ秒）
+     * @version 1.0.0
      */
     record SesSettings(
             @NotNull Boolean stubflag,
@@ -190,6 +198,7 @@ public class BusinessPropertyConfig {
      *     接続確立までの制限時間（ミリ秒）
      * @param socketTimeout
      *     ソケットの待機制限時間（ミリ秒）
+     * @version 1.0.0
      */
     record SqsSettings(
             @Name("queue.api-log") @NotNull String apiLogQueueName,
@@ -204,6 +213,7 @@ public class BusinessPropertyConfig {
      *     接続確立までの制限時間（ミリ秒）
      * @param socketTimeout
      *     ソケットの待機制限時間（ミリ秒）
+     * @version 1.0.0
      */
     record ConnectionSettings(
             @Name("connection.timeout") @NotNull Integer connectionTimeout,

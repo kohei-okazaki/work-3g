@@ -26,7 +26,7 @@ import jp.co.ha.root.contents.healthinfo.response.HealthInfoListApiResponse.Heal
 @Service
 public class HealthInfoServiceImpl implements HealthInfoService {
 
-    /** 健康情報検索サービス */
+    /** 判定区分付きの健康情報と一覧の総件数を取得するサービス */
     @Autowired
     private HealthInfoSearchService healthInfoSearchService;
 

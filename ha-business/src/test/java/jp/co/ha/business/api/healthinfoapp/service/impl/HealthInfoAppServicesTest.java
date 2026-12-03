@@ -43,6 +43,8 @@ import jp.co.ha.db.entity.HealthInfo;
 
 /**
  * 健康情報APIの登録と照会で、DBとの境界とレスポンスの組み立てを検証する。
+ *
+ * @version 1.0.0
  */
 public class HealthInfoAppServicesTest {
 

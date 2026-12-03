@@ -17,6 +17,9 @@ import jp.co.ha.common.util.DateUtil.DateFormatType;
 @SuppressWarnings({ "javadoc", "deprecation" })
 public class DateUtilTest extends BaseCommonTest {
 
+    /**
+     * 区切り記号のない年月が日付として認識されることを確認する。
+     */
     @Test
     public void test() {
         String yyyymm = "202009";
@@ -25,7 +28,9 @@ public class DateUtilTest extends BaseCommonTest {
     }
 
     /**
-     * {@linkplain DateUtil#toDate}
+     * 指定の文字列が日付に変換され、解釈できない場合は{@code null}が返ることを確認する。
+     *
+     * @see DateUtil#toDate
      */
     @Test
     public void toDateTest() {
@@ -46,7 +51,9 @@ public class DateUtilTest extends BaseCommonTest {
     }
 
     /**
-     * {@linkplain DateUtil#isBefore}
+     * 比較対象の日付が基準日より前かどうかを判定できることを確認する。
+     *
+     * @see DateUtil#isBefore
      */
     @Test
     public void isBeforeTest() {
@@ -68,7 +75,9 @@ public class DateUtilTest extends BaseCommonTest {
     }
 
     /**
-     * {@linkplain DateUtil#isAfter}
+     * 比較対象の日付が基準日より後かどうかを判定できることを確認する。
+     *
+     * @see DateUtil#isAfter
      */
     @Test
     public void isAfterTest() {
@@ -90,7 +99,9 @@ public class DateUtilTest extends BaseCommonTest {
     }
 
     /**
-     * {@linkplain DateUtil#isSameDate}
+     * 指定された日付の一致を判定できることを確認する。
+     *
+     * @see DateUtil#isSameDate
      */
     @Test
     public void isSameDateTest() {
@@ -107,7 +118,9 @@ public class DateUtilTest extends BaseCommonTest {
     }
 
     /**
-     * {@linkplain DateUtil#isBetWeenDate}
+     * 基準となる日付の範囲に指定の日付が含まれるかを確認する。
+     *
+     * @see DateUtil#isBetWeenDate
      */
     @Test
     public void isBetWeenDateTest() {
@@ -127,7 +140,9 @@ public class DateUtilTest extends BaseCommonTest {
     }
 
     /**
-     * {@linkplain DateUtil#toStartDate}
+     * 時刻をその日の開始時刻に揃えられることを確認する。
+     *
+     * @see DateUtil#toStartDate
      */
     @Test
     public void toStartDateTest() {
@@ -139,7 +154,9 @@ public class DateUtilTest extends BaseCommonTest {
     }
 
     /**
-     * {@linkplain DateUtil#toEndDate}
+     * 時刻をその日の終了時刻に揃えられることを確認する。
+     *
+     * @see DateUtil#toEndDate
      */
     @Test
     public void toEndDateTest() {
@@ -151,7 +168,9 @@ public class DateUtilTest extends BaseCommonTest {
     }
 
     /**
-     * {@linkplain DateUtil#isDate(String, DateFormatType)}
+     * 書式に適合する日付文字列を検出できることを確認する。
+     *
+     * @see DateUtil#isDate(String, DateFormatType)
      */
     @Test
     public void testIsDate() {

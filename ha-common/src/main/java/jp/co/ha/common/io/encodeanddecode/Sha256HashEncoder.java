@@ -13,7 +13,7 @@ import jp.co.ha.common.type.Algorithm;
 @Component(Sha256HashEncoder.ID)
 public class Sha256HashEncoder extends HashEncoder {
 
-    /** BeanID */
+    /** SHA-256のハッシュ計算処理をDIで指定するときに使うBean名。 */
     public static final String ID = "sha256HashEncoder";
 
     @Override

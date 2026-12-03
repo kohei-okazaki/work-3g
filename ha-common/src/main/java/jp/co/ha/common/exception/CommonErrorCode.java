@@ -79,10 +79,9 @@ public enum CommonErrorCode implements BaseErrorCode, BaseEnum {
     FILE_OR_DIR_ERROR("FILE_OR_DIR_ERROR", "CW0040", WARN);
 
     /**
-     * コンストラクタ
+     * システムエラーの内部識別子と外部向けコード、ログレベルを設定する。
      *
-     * @param value
-     *     value
+     * @param value システムエラーを内部で識別するコード
      * @param outerErrorCode
      *     ErrorCode(外部用)
      * @param logLevel
@@ -94,7 +93,7 @@ public enum CommonErrorCode implements BaseErrorCode, BaseEnum {
         this.logLevel = logLevel;
     }
 
-    /** value */
+    /** システムエラーを内部で識別するコード。 */
     private String value;
     /** ErrorCode(外部用) */
     private String outerErrorCode;
@@ -117,10 +116,12 @@ public enum CommonErrorCode implements BaseErrorCode, BaseEnum {
     }
 
     /**
+     * システムエラーの内部コードに対応する列挙定数を検索する。
+     *
      * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
      * @param value
      *     値
-     * @return CommonErrorCode
+     * @return 対応する列挙定数。未定義の場合は{@code null}
      */
     public static CommonErrorCode of(String value) {
         return BaseEnum.of(CommonErrorCode.class, value);

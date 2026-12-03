@@ -26,9 +26,16 @@ import jp.co.ha.common.exception.ValidateErrorCode;
 
 /**
  * 共通設定・両環境のYAMLから、MessageSourceが全メッセージを参照できることを確認する。
+ *
+ * @version 1.0.0
  */
 class ErrorMessageConfigurationTest {
 
+    /**
+     * API の各プロファイルで、メッセージの文字コードとキャッシュ設定が適用され、公開エラーコードを解決できることを確認する。
+     *
+     * @param profile 読み込む設定のプロファイル名。共通設定のみを使う場合は {@code default}
+     */
     @ParameterizedTest
     @ValueSource(strings = {"default", "local", "dev"})
     void resolvesAllRegisteredMessagesUsingYamlConfiguration(String profile) {

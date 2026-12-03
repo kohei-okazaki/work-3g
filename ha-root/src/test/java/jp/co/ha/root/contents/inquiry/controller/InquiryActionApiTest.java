@@ -23,6 +23,8 @@ import jp.co.ha.root.type.RootApiResult;
 
 /**
  * 問い合わせの通知件数と担当者によるステータス更新を検証する。
+ *
+ * @version 1.0.0
  */
 public class InquiryActionApiTest {
 

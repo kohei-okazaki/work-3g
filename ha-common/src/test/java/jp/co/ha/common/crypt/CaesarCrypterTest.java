@@ -13,6 +13,8 @@ import jp.co.ha.common.exception.BaseException;
 
 /**
  * シーザー暗号の文字シフトと適用対象を検証する。
+ *
+ * @version 1.0.0
  */
 public class CaesarCrypterTest {
 

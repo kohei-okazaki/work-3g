@@ -24,7 +24,7 @@ import jp.co.ha.common.util.FileUtil.FileSeparator;
  */
 public class PropertyReader {
 
-    /** LOG */
+    /** プロパティファイルの読み込み状況と失敗原因を記録するロガー。 */
     private static final Logger LOG = LoggerFactory.getLogger(PropertyReader.class);
 
     /**
@@ -34,7 +34,7 @@ public class PropertyReader {
      *     ファイルパス
      * @param fileName
      *     ファイル名
-     * @return Properties
+     * @return ファイルから読み込んだ設定値
      */
     public Properties read(String path, String fileName) {
 
@@ -57,13 +57,14 @@ public class PropertyReader {
     /**
      * 指定したパスのプロパティを読み取り、対応するBeanを返す
      *
+     * @param <T> プロパティを格納するBeanの型
      * @param path
      *     ファイルパス
      * @param fileName
      *     ファイル名
-     * @param clazz
-     *     bean
-     * @return T
+     * @param clazz 値を設定するBeanのクラス
+     * @return 読み込んだ設定値を反映したBean
+     * @throws SystemRuntimeException 設定を対応するBeanのフィールドに設定できなかった場合
      */
     public <T> T read(String path, String fileName, Class<T> clazz) {
         Properties prop = read(path, fileName);

@@ -21,9 +21,14 @@ import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
 
 /**
  * 結合・集計・バッチ抽出のSQLに有効条件が適用されることを確認する。
+ *
+ * @version 1.0.0
  */
 class ActiveRecordMapperSqlTest {
 
+    /**
+     * ユーザ登録の月次グラフで、件数集計と期間内の登録日取得の両方から削除済みユーザを除外することを検証する。
+     */
     @Test
     void userGraphFiltersTheCountAndTheOuterDates() {
         LocalDateTime from = LocalDateTime.of(2026, 1, 1, 0, 0);
@@ -37,6 +42,9 @@ class ActiveRecordMapperSqlTest {
                 () -> assertEquals(List.of("from", "to"), parameters(boundSql)));
     }
 
+    /**
+     * 指定した管理者の詳細を検索するSQLで、削除済みのログイン情報と権限を除外し、権限ID順で取得することを検証する。
+     */
     @Test
     void administratorDetailsRequireBothAnActiveUserAndActiveRoles() {
         BoundSql boundSql = sql(CompositeRootUserInfoMapper.class,
@@ -50,6 +58,11 @@ class ActiveRecordMapperSqlTest {
                 () -> assertEquals(List.of("seqRootLoginInfoId"), parameters(boundSql)));
     }
 
+    /**
+     * 問い合わせ一覧で論理削除条件が問い合わせ本体と結合先マスタに適用され、指定時だけページ制限が付くことを検証する。
+     *
+     * @param paged 並び順とページングを指定する場合は {@code true}
+     */
     @ParameterizedTest
     @ValueSource(booleans = { false, true })
     void inquiryListFiltersTheMainRowAndBothMastersBeforePaging(boolean paged) {
@@ -71,6 +84,9 @@ class ActiveRecordMapperSqlTest {
                         parameters(boundSql)));
     }
 
+    /**
+     * 日次抽出用SQLで対象期間の有効なAPI通信ログを登録日時順にページ取得することを検証する。
+     */
     @Test
     void dailyApiLogExtractionFiltersActiveRowsWithinItsPeriodBeforePaging() {
         LocalDateTime from = LocalDateTime.of(2026, 1, 1, 0, 0);
@@ -83,6 +99,11 @@ class ActiveRecordMapperSqlTest {
                 () -> assertEquals(List.of("from", "to", "_skiprows", "_pagesize"), parameters(boundSql)));
     }
 
+    /**
+     * 削除済みBMIマスタを外部結合の条件で除外し、その範囲を参照する健康情報が取得対象に残ることを検証する。
+     *
+     * @param list 一覧取得を確認する場合は {@code true}、主キー検索を確認する場合は {@code false}
+     */
     @ParameterizedTest
     @ValueSource(booleans = { false, true })
     void inactiveBmiMasterIsExcludedInTheJoinWithoutDroppingTheHealthRecord(boolean list) {
@@ -105,6 +126,14 @@ class ActiveRecordMapperSqlTest {
                 () -> assertFalse(where.contains("BRM.DELETE_FLAG"), sql));
     }
 
+    /**
+     * 指定したマッパーの動的SQLを評価して検証用の情報を取り出す。
+     *
+     * @param mapper SQLを定義しているMyBatisマッパー型
+     * @param statement マッパー内のステートメント名
+     * @param parameter 動的SQLの評価に渡すパラメーター
+     * @return 対象パラメーターを適用したSQLとバインド情報
+     */
     private BoundSql sql(Class<?> mapper, String statement, Object parameter) {
         Configuration configuration = new Configuration();
         configuration.addMapper(mapper);
@@ -112,10 +141,22 @@ class ActiveRecordMapperSqlTest {
                 .getBoundSql(parameter);
     }
 
+    /**
+     * SQLの空白と大小文字を統一し、句を比較できる形にする。
+     *
+     * @param boundSql パラメーター適用後のSQL
+     * @return 空白を一つにまとめて大文字に変換したSQL
+     */
     private String normalized(BoundSql boundSql) {
         return boundSql.getSql().replaceAll("\\s+", " ").trim().toUpperCase(Locale.ROOT);
     }
 
+    /**
+     * プレースホルダーと引数の対応を検証するためにパラメーター名を抽出する。
+     *
+     * @param boundSql パラメーター適用後のSQL
+     * @return プレースホルダーの出現順に並べたパラメーター名
+     */
     private List<String> parameters(BoundSql boundSql) {
         return boundSql.getParameterMappings().stream().map(ParameterMapping::getProperty).toList();
     }

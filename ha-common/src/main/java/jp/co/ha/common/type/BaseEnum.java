@@ -12,7 +12,7 @@ public interface BaseEnum {
     /**
      * 値を返す
      *
-     * @return value
+     * @return 設定や外部データとの照合に使用する列挙値
      */
     String getValue();
 
@@ -31,6 +31,7 @@ public interface BaseEnum {
      * 指定した値が一致する列挙型を返す<br>
      * 一致するenumがない場合nullを返す
      *
+     * @param <T> 値を検索する列挙型
      * @param enumClass
      *     BaseEnumを継承した列挙型
      * @param value

@@ -20,11 +20,13 @@ import jp.co.ha.common.validator.annotation.Required;
  */
 public class BeanValidatorTest extends BaseCommonTest {
 
-    /** LOG */
+    /** 入力検証のテストケースを識別するためのロガー。 */
     private final static Logger LOG = LoggerFactory.getLogger(BeanValidatorTest.class);
 
     /**
-     * {@linkplain BeanValidator#validate}
+     * 必須入力の有無に応じた検証結果を確認する。
+     *
+     * @see BeanValidator#validate
      */
     @Test
     public void requiredTest() {
@@ -47,7 +49,9 @@ public class BeanValidatorTest extends BaseCommonTest {
     }
 
     /**
-     * {@linkplain BeanValidator#validate}
+     * 最小文字数の境界を含む場合と含まない場合の検証結果を確認する。
+     *
+     * @see BeanValidator#validate
      */
     @Test
     public void minLengthTest() {
@@ -106,7 +110,9 @@ public class BeanValidatorTest extends BaseCommonTest {
     }
 
     /**
-     * {@linkplain BeanValidator#validate}
+     * 最大文字数の境界を含む場合と含まない場合の検証結果を確認する。
+     *
+     * @see BeanValidator#validate
      */
     @Test
     public void maxLengthTest() {
@@ -165,7 +171,9 @@ public class BeanValidatorTest extends BaseCommonTest {
     }
 
     /**
-     * {@linkplain BeanValidator#validate}
+     * 半角数字と半角英字について正規表現の適合性を判定できることを確認する。
+     *
+     * @see BeanValidator#validate
      */
     @Test
     public void patternTest() {
@@ -236,21 +244,20 @@ public class BeanValidatorTest extends BaseCommonTest {
     }
 
     /**
-     * RequiredTestBean
+     * 必須入力の検証に使うテストデータ。
      *
      * @version 1.0.0
      */
     static class RequiredTestBean {
 
-        /** name */
+        /** 必須入力の検証に使う文字列。 */
         @Required
         private String name;
 
         /**
          * nameを設定する
          *
-         * @param name
-         *     name
+         * @param name 文字数または必須制約を検証する入力文字列
          */
         public void setName(String name) {
             this.name = name;
@@ -259,7 +266,7 @@ public class BeanValidatorTest extends BaseCommonTest {
         /**
          * nameを返す
          *
-         * @return name
+         * @return 検証対象の入力文字列
          */
         public String getName() {
             return name;
@@ -274,15 +281,14 @@ public class BeanValidatorTest extends BaseCommonTest {
      */
     static class MinEqualsLengthTestBean {
 
-        /** name */
+        /** 最小文字数の境界を含む検証に使う文字列。 */
         @Length(length = 3, mode = LESS_EQUAL)
         private String name;
 
         /**
          * nameを設定する
          *
-         * @param name
-         *     name
+         * @param name 文字数または必須制約を検証する入力文字列
          */
         public void setName(String name) {
             this.name = name;
@@ -291,7 +297,7 @@ public class BeanValidatorTest extends BaseCommonTest {
         /**
          * nameを返す
          *
-         * @return name
+         * @return 検証対象の入力文字列
          */
         public String getName() {
             return name;
@@ -306,15 +312,14 @@ public class BeanValidatorTest extends BaseCommonTest {
      */
     static class MinLengthTestBean {
 
-        /** name */
+        /** 最小文字数の境界を含まない検証に使う文字列。 */
         @Length(length = 3, mode = LESS_THAN)
         private String name;
 
         /**
          * nameを設定する
          *
-         * @param name
-         *     name
+         * @param name 文字数または必須制約を検証する入力文字列
          */
         public void setName(String name) {
             this.name = name;
@@ -323,7 +328,7 @@ public class BeanValidatorTest extends BaseCommonTest {
         /**
          * nameを返す
          *
-         * @return name
+         * @return 検証対象の入力文字列
          */
         public String getName() {
             return name;
@@ -339,15 +344,14 @@ public class BeanValidatorTest extends BaseCommonTest {
      */
     static class MaxEqualsLengthTestBean {
 
-        /** name */
+        /** 最大文字数の境界を含む検証に使う文字列。 */
         @Length(length = 3, mode = GREATER_EQUAL)
         private String name;
 
         /**
          * nameを設定する
          *
-         * @param name
-         *     name
+         * @param name 文字数または必須制約を検証する入力文字列
          */
         public void setName(String name) {
             this.name = name;
@@ -356,7 +360,7 @@ public class BeanValidatorTest extends BaseCommonTest {
         /**
          * nameを返す
          *
-         * @return name
+         * @return 検証対象の入力文字列
          */
         public String getName() {
             return name;
@@ -371,15 +375,14 @@ public class BeanValidatorTest extends BaseCommonTest {
      */
     static class MaxLengthTestBean {
 
-        /** name */
+        /** 最大文字数の境界を含まない検証に使う文字列。 */
         @Length(length = 3, mode = GREATER_THAN)
         private String name;
 
         /**
          * nameを設定する
          *
-         * @param name
-         *     name
+         * @param name 文字数または必須制約を検証する入力文字列
          */
         public void setName(String name) {
             this.name = name;
@@ -388,7 +391,7 @@ public class BeanValidatorTest extends BaseCommonTest {
         /**
          * nameを返す
          *
-         * @return name
+         * @return 検証対象の入力文字列
          */
         public String getName() {
             return name;
@@ -397,21 +400,20 @@ public class BeanValidatorTest extends BaseCommonTest {
     }
 
     /**
-     * HalfNumberPatternTestBean
+     * 半角数字の正規表現による検証に使うテストデータ。
      *
      * @version 1.0.0
      */
     static class HalfNumberPatternTestBean {
 
-        /** name */
+        /** 半角数字の検証に使う文字列。 */
         @Pattern(regixPattern = RegexType.HALF_NUMBER)
         private String value;
 
         /**
          * valueを設定する
          *
-         * @param value
-         *     value
+         * @param value 正規表現による検証対象の入力文字列
          */
         public void setValue(String value) {
             this.value = value;
@@ -420,7 +422,7 @@ public class BeanValidatorTest extends BaseCommonTest {
         /**
          * valueを返す
          *
-         * @return value
+         * @return 検証対象の入力文字列
          */
         public String getValue() {
             return value;
@@ -429,21 +431,20 @@ public class BeanValidatorTest extends BaseCommonTest {
     }
 
     /**
-     * HalfCharPatternTestBean
+     * 半角英字の正規表現による検証に使うテストデータ。
      *
      * @version 1.0.0
      */
     static class HalfCharPatternTestBean {
 
-        /** name */
+        /** 半角英字の検証に使う文字列。 */
         @Pattern(regixPattern = RegexType.HALF_CHAR)
         private String value;
 
         /**
          * valueを設定する
          *
-         * @param value
-         *     value
+         * @param value 正規表現による検証対象の入力文字列
          */
         public void setValue(String value) {
             this.value = value;
@@ -452,7 +453,7 @@ public class BeanValidatorTest extends BaseCommonTest {
         /**
          * valueを返す
          *
-         * @return value
+         * @return 検証対象の入力文字列
          */
         public String getValue() {
             return value;

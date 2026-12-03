@@ -19,6 +19,8 @@ import jp.co.ha.root.config.RootConfig;
 
 /**
  * 管理者APIの起動引数と共通モジュールの構成を検証する。
+ *
+ * @version 1.0.0
  */
 public class ApplicationTest {
 

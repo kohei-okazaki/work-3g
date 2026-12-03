@@ -34,30 +34,30 @@ public abstract class BaseRootApiResponse extends JsonEntity {
     private PagingView paging;
 
     /**
-     * エラー情報
+     * 管理者 API のエラー応答に含める個別のメッセージを保持する。
      *
      * @version 1.0.0
      */
     public static class ErrorData extends JsonEntity {
 
-        /** メッセージ */
+        /** エラーの理由を呼び出し元に伝える文言 */
         @JsonProperty("message")
         private String message;
 
         /**
-         * メッセージを返す
+         * エラーの理由を呼び出し元に伝える文言を返す。
          *
-         * @return message
+         * @return エラー応答に含めるメッセージ
          */
         public String getMessage() {
             return message;
         }
 
         /**
-         * メッセージを設定する
+         * エラー応答に含める文言を設定する。
          *
          * @param message
-         *     メッセージ
+         *     エラーの理由を伝える文言
          */
         public void setMessage(String message) {
             this.message = message;
@@ -68,7 +68,7 @@ public abstract class BaseRootApiResponse extends JsonEntity {
     /**
      * 処理結果を返す
      *
-     * @return rootApiResult
+     * @return 処理結果
      */
     public RootApiResult getRootApiResult() {
         return rootApiResult;
@@ -87,7 +87,7 @@ public abstract class BaseRootApiResponse extends JsonEntity {
     /**
      * エラー情報リストを返す
      *
-     * @return errorList
+     * @return エラー情報リスト
      */
     public List<ErrorData> getErrorList() {
         return errorList;
@@ -119,7 +119,7 @@ public abstract class BaseRootApiResponse extends JsonEntity {
     /**
      * ページングを返す
      *
-     * @return paging
+     * @return 一覧系の応答に付加するページ情報
      */
     public PagingView getPaging() {
         return paging;

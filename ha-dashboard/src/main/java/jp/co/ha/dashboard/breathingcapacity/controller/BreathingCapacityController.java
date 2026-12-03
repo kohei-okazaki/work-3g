@@ -37,13 +37,13 @@ import jp.co.ha.db.entity.User;
 @RequestMapping("breathingcapacity")
 public class BreathingCapacityController implements BaseWebController {
 
-    /** セッションComponent */
+    /** 肺活量の計算に使う利用者をセッションから特定するコンポーネント */
     @Autowired
     private SessionComponent sessionComponent;
-    /** 肺活量計算APIComponent */
+    /** 年齢、性別、身長をもとに肺活量を計算するコンポーネント */
     @Autowired
     private BreathingCapacityApiComponent component;
-    /** ユーザ関連Component */
+    /** 利用者の性別を取得し、生年月日から年齢を算出するコンポーネント */
     @Autowired
     private UserComponent userComponent;
 
@@ -51,8 +51,8 @@ public class BreathingCapacityController implements BaseWebController {
      * Formを返す
      * 
      * @param request
-     *     {@linkplain HttpServletRequest}
-     * @return BreathingCapacityForm
+     *     利用者のセッション情報を取得する HTTP リクエスト
+     * @return 登録済みの利用者情報を初期値に反映した肺活量計算フォーム
      * @throws BusinessException
      *     年齢の算出に失敗したとき
      */
@@ -75,7 +75,7 @@ public class BreathingCapacityController implements BaseWebController {
      * 肺活量計算前画面
      *
      * @param model
-     *     {@linkplain Model}
+     *     画面の表示に必要な属性を設定するモデル
      * @return 肺活量計算画面
      */
     @GetMapping("/index")
@@ -87,16 +87,16 @@ public class BreathingCapacityController implements BaseWebController {
      * 肺活量計算処理後画面
      *
      * @param model
-     *     {@linkplain Model}
+     *     画面の表示に必要な属性を設定するモデル
      * @param form
-     *     {@linkplain BreathingCapacityForm}
+     *     年齢、性別、身長の肺活量計算条件
      * @param result
-     *     {@linkplain BindingResult}
+     *     入力フォームの検証結果
      * @param request
-     *     {@linkplain HttpServletRequest}
+     *     利用者のセッション情報を取得する HTTP リクエスト
      * @return 肺活量計算画面
      * @throws BaseException
-     *     基底例外
+     *     肺活量計算 API の呼び出しまたは通信ログの処理に失敗した場合
      */
     @PostMapping("/index")
     public String calc(Model model, @Valid BreathingCapacityForm form,

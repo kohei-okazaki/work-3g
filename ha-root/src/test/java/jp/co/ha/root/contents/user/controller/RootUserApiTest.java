@@ -48,6 +48,8 @@ import jp.co.ha.root.type.RootRoleType;
 
 /**
  * 管理者アカウントの取得、登録、編集とトランザクション境界を検証する。
+ *
+ * @version 1.0.0
  */
 public class RootUserApiTest {
 

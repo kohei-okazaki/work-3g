@@ -18,12 +18,24 @@ import java.lang.annotation.Target;
 @Target(ElementType.TYPE)
 public @interface ExcelDownloadModel {
 
-    /** シート名 */
+    /**
+     * Excel出力で作成するワークシートの名前を指定する。
+     *
+     * @return 出力先ワークシートの名前
+     */
     String sheetName() default "Sheet1";
 
-    /** ヘッダ名 */
+    /**
+     * 表の先頭に書き込むヘッダーを指定する。
+     *
+     * @return 出力順に並べたヘッダーの値
+     */
     String[] headerNames() default "";
 
-    /** フッタ名 */
+    /**
+     * 表の末尾に書き込むフッターを指定する。
+     *
+     * @return 出力順に並べたフッターの値
+     */
     String[] footerNames() default "";
 }

@@ -15,8 +15,7 @@ public interface BaseWebController extends BaseController {
     /**
      * viewを返す
      *
-     * @param view
-     *     BaseView
+     * @param view 表示またはリダイレクトする画面
      * @return View名
      */
     default String getView(BaseView view) {
@@ -26,10 +25,8 @@ public interface BaseWebController extends BaseController {
     /**
      * viewを返す
      *
-     * @param model
-     *     {@linkplain Model}
-     * @param view
-     *     BaseView
+     * @param model 画面に受け渡すデータを保持するモデル
+     * @param view 表示またはリダイレクトする画面
      * @return View名
      */
     default String getView(Model model, BaseView view) {
@@ -41,8 +38,7 @@ public interface BaseWebController extends BaseController {
     /**
      * viewにリダイレクトする
      *
-     * @param view
-     *     BaseView
+     * @param view 表示またはリダイレクトする画面
      * @return View名
      */
     default String redirectView(BaseView view) {

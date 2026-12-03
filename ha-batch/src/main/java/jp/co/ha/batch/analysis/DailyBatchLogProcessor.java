@@ -11,7 +11,7 @@ import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.custom.CustomJobData;
 
 /**
- * 日次API通信ログデータ分析連携バッチ-Processor
+ * バッチ実行ログを分析用CSVの行データに変換する。
  * 
  * @version 1.0.0
  */

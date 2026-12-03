@@ -20,7 +20,7 @@ import jp.co.ha.business.io.file.csv.model.DailyHealthInfoCsvModel;
 import jp.co.ha.db.entity.HealthInfo;
 
 /**
- * 日次健康情報データ分析連携バッチConfig<br>
+ * 健康情報を日次の分析用CSVとして連携するジョブとステップを構成する。<br>
  * <ul>
  * <li>引数1=処理対象日(YYYYMMDD)</li>
  * </ul>
@@ -37,11 +37,11 @@ public class DailyHealthInfoConfig extends BatchConfig {
      * 日次健康情報データ分析連携バッチJOB
      * 
      * @param jobRepository
-     *     JobRepository
+     *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param dailyHealthInfoStep
      *     日次健康情報データ分析連携バッチSTEP
      * @param listener
-     *     BatchJobListener
+     *     ジョブの実行状況を記録して終了結果を通知するリスナー
      * @return 日次健康情報データ分析連携バッチJOB
      */
     @Bean(DAILY_HEALTH_INFO_JOB_NAME)
@@ -60,15 +60,15 @@ public class DailyHealthInfoConfig extends BatchConfig {
      * 日次健康情報データ分析連携バッチSTEP
      * 
      * @param reader
-     *     Reader
+     *     対象期間に登録された健康情報を読み込むリーダー
      * @param processor
-     *     Proccesor
+     *     健康情報を分析用CSVの行データに変換するプロセッサー
      * @param writer
-     *     Writer
+     *     健康情報のCSV出力と連携を担当するライター
      * @param jobRepository
-     *     JobRepository
+     *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param transactionManager
-     *     PlatformTransactionManager
+     *     ステップ処理のトランザクションを管理するコンポーネント
      * @return 日次健康情報データ分析連携バッチSTEP
      */
     @Bean(DAILY_HEALTH_INFO_STEP_NAME)

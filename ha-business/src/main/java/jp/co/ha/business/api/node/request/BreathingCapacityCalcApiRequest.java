@@ -28,7 +28,7 @@ public class BreathingCapacityCalcApiRequest extends BaseNodeApiRequest
     /**
      * 年齢を返す
      *
-     * @return age
+     * @return 計算対象者の年齢
      */
     public Integer getAge() {
         return age;
@@ -47,7 +47,7 @@ public class BreathingCapacityCalcApiRequest extends BaseNodeApiRequest
     /**
      * 性別を返す
      *
-     * @return genderType
+     * @return ユーザの性別を表す区分
      */
     public GenderType getGenderType() {
         return genderType;
@@ -66,7 +66,7 @@ public class BreathingCapacityCalcApiRequest extends BaseNodeApiRequest
     /**
      * 身長を返す
      *
-     * @return height
+     * @return 計測した身長（cm）
      */
     public BigDecimal getHeight() {
         return height;

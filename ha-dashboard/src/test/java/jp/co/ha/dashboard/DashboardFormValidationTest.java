@@ -33,6 +33,8 @@ import jp.co.ha.dashboard.user.form.UserSettingForm;
 
 /**
  * ダッシュボードの各フォームに適用される入力値と相関条件を検証する。
+ *
+ * @version 1.0.0
  */
 public class DashboardFormValidationTest {
 

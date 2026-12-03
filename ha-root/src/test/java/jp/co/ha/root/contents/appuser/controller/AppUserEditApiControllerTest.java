@@ -22,6 +22,8 @@ import jp.co.ha.root.type.RootApiResult;
 
 /**
  * アプリ利用者の更新要求と利用者が存在しない場合の応答を検証する。
+ *
+ * @version 1.0.0
  */
 public class AppUserEditApiControllerTest {
 

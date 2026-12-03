@@ -19,6 +19,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * セッション、Bean取得、メモリ表示の共通機能を検証する。
+ *
+ * @version 1.0.0
  */
 public class SystemSupportTest {
 

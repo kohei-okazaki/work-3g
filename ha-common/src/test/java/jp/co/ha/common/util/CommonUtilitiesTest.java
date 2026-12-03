@@ -25,6 +25,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 日付、JavaBean、HTTPステータス、関数インターフェースの共通処理を検証する。
+ *
+ * @version 1.0.0
  */
 public class CommonUtilitiesTest {
 
@@ -78,23 +80,39 @@ public class CommonUtilitiesTest {
         assertSame(failure, assertThrows(BaseException.class, () -> rejectValue.accept("field", -1)));
     }
 
-    /** 継承階層から取得されるBean項目を持つ基底クラス。 */
+    /**
+     * 継承階層から取得されるBean項目を持つ基底クラス。
+     *
+     * @version 1.0.0
+     */
     public static class AbstractNamedBean {
         /** コピー可否を確認する項目。 */
         private String label;
 
-        /** @return Beanへ保存したラベル */
+        /**
+         * 継承先から参照するプロパティの値を取得する。
+         *
+         * @return Beanへ保存したラベル
+         */
         public String getLabel() {
             return label;
         }
 
-        /** @param label コピー元またはコピー先のラベル */
+        /**
+         * 継承されたプロパティの読み書きを確認するための値を設定する。
+         *
+         * @param label コピー元またはコピー先のラベル
+         */
         public void setLabel(String label) {
             this.label = label;
         }
     }
 
-    /** 基底クラスの項目を継承するBean。 */
+    /**
+     * 基底クラスの項目を継承するBean。
+     *
+     * @version 1.0.0
+     */
     public static class NamedBean extends AbstractNamedBean {
     }
 
@@ -102,6 +120,7 @@ public class CommonUtilitiesTest {
      * 数値形式でHTTPステータスを入出力するJSON入力。
      *
      * @param status HTTPレスポンスの結果コード
+     * @version 1.0.0
      */
     public record HttpStatusValue(
             @JsonSerialize(using = HttpStatusSerializer.class)

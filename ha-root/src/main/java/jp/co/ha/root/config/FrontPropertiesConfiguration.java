@@ -11,6 +11,8 @@ import org.springframework.validation.annotation.Validated;
 
 /**
  * 設定ファイルの front 配下を読み込み、既存の管理画面用設定 Bean に組み立てる。
+ *
+ * @version 1.0.0
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(FrontPropertiesConfiguration.FrontProperties.class)
@@ -47,6 +49,7 @@ class FrontPropertiesConfiguration {
      * @param healthinfo 健康情報一覧の設定
      * @param inquiry 問い合わせ一覧の設定
      * @param job バッチ実行履歴一覧の設定
+     * @version 1.0.0
      */
     @ConfigurationProperties("front")
     @Validated
@@ -65,6 +68,7 @@ class FrontPropertiesConfiguration {
      * 一覧画面のページ設定を表す。
      *
      * @param page 1 ページあたりの件数。整数の指定が必要
+     * @version 1.0.0
      */
     record PageProperties(@NotNull Integer page) {
     }

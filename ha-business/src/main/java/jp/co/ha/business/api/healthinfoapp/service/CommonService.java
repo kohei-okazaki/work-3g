@@ -13,13 +13,13 @@ import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.entity.User;
 
 /**
- * API共通サービス
+ * 健康管理APIの呼び出し元ユーザに対して利用可否を検証する。
  *
  * @version 1.0.0
  */
 public abstract class CommonService {
 
-    /** ユーザComponent */
+    /** API利用が有効なアカウントの検索に使用するコンポーネント */
     @Autowired
     private UserComponent userComponent;
 
@@ -31,7 +31,7 @@ public abstract class CommonService {
      * @param request
      *     リクエスト
      * @throws BaseException
-     *     基底例外
+     *     有効なアカウントが見つからないか、そのアカウントのAPIキーと一致しない場合
      */
     protected void checkApiUse(BaseAppApiRequest request) throws BaseException {
 

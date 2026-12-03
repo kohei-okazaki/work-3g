@@ -19,7 +19,7 @@ import jp.co.ha.db.entity.InquiryManagementKey;
 @Entity
 public class CompositeInquiry extends InquiryManagementKey {
 
-    /** serialVersionUID */
+    /** Javaの直列化形式の互換性を判定するためのバージョン識別子。 */
     @Ignore
     private static final long serialVersionUID = 6656616182654307665L;
     /** ユーザID */
@@ -46,7 +46,7 @@ public class CompositeInquiry extends InquiryManagementKey {
     /**
      * ユーザIDを返す
      * 
-     * @return seqUserId
+     * @return 問い合わせを登録したユーザの識別子
      */
     public Long getSeqUserId() {
         return seqUserId;
@@ -65,7 +65,7 @@ public class CompositeInquiry extends InquiryManagementKey {
     /**
      * 対応者ログインIDを返す
      * 
-     * @return responderLoginId
+     * @return 問い合わせ対応者の管理者サイトログイン情報の識別子
      */
     public Long getResponderLoginId() {
         return responderLoginId;
@@ -84,7 +84,7 @@ public class CompositeInquiry extends InquiryManagementKey {
     /**
      * 問い合わせステータスを返す
      * 
-     * @return inquiryStatus
+     * @return 問い合わせの現在の対応状況を識別するコード
      */
     public String getInquiryStatus() {
         return inquiryStatus;
@@ -103,7 +103,7 @@ public class CompositeInquiry extends InquiryManagementKey {
     /**
      * 問い合わせステータス名を返す
      * 
-     * @return inquiryStatusName
+     * @return 問い合わせの対応状況の表示名
      */
     public String getInquiryStatusName() {
         return inquiryStatusName;
@@ -122,7 +122,7 @@ public class CompositeInquiry extends InquiryManagementKey {
     /**
      * 問い合わせ種別を返す
      * 
-     * @return inquiryType
+     * @return 問い合わせの種別を識別するコード
      */
     public String getInquiryType() {
         return inquiryType;
@@ -141,7 +141,7 @@ public class CompositeInquiry extends InquiryManagementKey {
     /**
      * 問い合わせ種別名を返す
      * 
-     * @return inquiryTypeName
+     * @return 問い合わせ種別の表示名
      */
     public String getInquiryTypeName() {
         return inquiryTypeName;
@@ -160,7 +160,7 @@ public class CompositeInquiry extends InquiryManagementKey {
     /**
      * タイトルを返す
      * 
-     * @return title
+     * @return 登録された問い合わせの件名
      */
     public String getTitle() {
         return title;
@@ -179,7 +179,7 @@ public class CompositeInquiry extends InquiryManagementKey {
     /**
      * S3キーを返す
      * 
-     * @return s3Key
+     * @return 問い合わせ本文の保存先となるS3オブジェクトキー
      */
     public String getS3Key() {
         return s3Key;
@@ -198,7 +198,7 @@ public class CompositeInquiry extends InquiryManagementKey {
     /**
      * 登録日時を返す
      * 
-     * @return regDate
+     * @return 問い合わせが登録された日時
      */
     public LocalDateTime getRegDate() {
         return regDate;
@@ -217,7 +217,7 @@ public class CompositeInquiry extends InquiryManagementKey {
     /**
      * 更新日時を返す
      * 
-     * @return updateDate
+     * @return 問い合わせが最後に更新された日時
      */
     public LocalDateTime getUpdateDate() {
         return updateDate;

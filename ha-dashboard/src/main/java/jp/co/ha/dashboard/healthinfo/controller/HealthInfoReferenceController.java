@@ -69,30 +69,30 @@ import jp.co.ha.db.entity.HealthInfoFileSetting;
 @RequestMapping("healthinforeference")
 public class HealthInfoReferenceController implements BaseWebController {
 
-    /** 健康情報照会画面サービス */
+    /** 利用者の健康情報を検索し、一覧表示と CSV 出力に必要なデータを整えるサービス */
     @Autowired
     private HealthInfoReferService service;
-    /** Excelダウンロードサービス */
+    /** 照会結果を Excel ダウンロード用のビューに変換するサービス */
     @Autowired
     @ReferenceDownloadExcel
     private ExcelDownloadService<ReferenceExcelComponent> excelDownloadService;
-    /** 健康情報CSVアップロードサービス */
+    /** 照会結果を利用者の設定に従って CSV に書き出すサービス */
     @Autowired
     @ReferenceDownloadCsv
     private CsvDownloadService<ReferenceCsvDownloadModel> csvDownloadService;
-    /** セッションComponent */
+    /** 利用者 ID を取得し、照会結果のダウンロードに再利用する検索条件を保存するコンポーネント */
     @Autowired
     private SessionComponent sessionComponent;
-    /** 健康情報ファイル設定検索サービス */
+    /** 照会結果のダウンロードに適用する利用者のファイル設定を取得するサービス */
     @Autowired
     private HealthInfoFileSettingSearchService healthInfoFileSettingSearchService;
     /** システム情報設定 */
     @Autowired
     private SystemProperties systemConfig;
-    /** 健康情報グラフ作成サービス */
+    /** 照会結果の体重や BMI の推移をグラフに表示するためのサービス */
     @Autowired
     private HealthInfoGraphService healthInfoGraphService;
-    /** AWS-S3 Component */
+    /** ダウンロードした健康情報の CSV を S3 に保存するコンポーネント */
     @Autowired
     private AwsS3Component s3;
 
@@ -100,7 +100,7 @@ public class HealthInfoReferenceController implements BaseWebController {
      * Validateを設定
      *
      * @param binder
-     *     {@linkplain WebDataBinder}
+     *     入力フォームに専用のバリデーターを登録するデータバインダー
      */
     @InitBinder("healthInfoReferenceForm")
     public void initBinder(WebDataBinder binder) {
@@ -110,7 +110,7 @@ public class HealthInfoReferenceController implements BaseWebController {
     /**
      * Formを返す
      *
-     * @return Form
+     * @return 日付範囲指定を無効にした健康情報検索フォーム
      */
     @ModelAttribute("healthInfoReferenceForm")
     public HealthInfoReferenceForm setUpForm() {
@@ -123,7 +123,7 @@ public class HealthInfoReferenceController implements BaseWebController {
      * 照会前画面
      *
      * @param model
-     *     {@linkplain Model}
+     *     画面の表示に必要な属性を設定するモデル
      * @return 照会前画面
      */
     @GetMapping("/index")
@@ -136,18 +136,18 @@ public class HealthInfoReferenceController implements BaseWebController {
      * 照会処理を行う
      *
      * @param request
-     *     {@linkplain HttpServletRequest}
+     *     利用者のセッション情報を取得する HTTP リクエスト
      * @param model
-     *     {@linkplain Model}
+     *     画面の表示に必要な属性を設定するモデル
      * @param form
-     *     {@linkplain HealthInfoReferenceForm}
+     *     健康情報 ID または登録日範囲を指定する検索フォーム
      * @param result
-     *     {@linkplain BindingResult}
+     *     入力フォームの検証結果
      * @param page
      *     ページ数
      * @return 照会後画面
      * @throws BaseException
-     *     基底例外
+     *     健康情報の検索結果または該当件数を取得できない場合
      */
     @GetMapping("/refer")
     public String refer(HttpServletRequest request, Model model,
@@ -221,10 +221,11 @@ public class HealthInfoReferenceController implements BaseWebController {
      * Excelダウンロードを実行
      *
      * @param request
-     *     {@linkplain HttpServletRequest}
-     * @return {@linkplain ModelAndView}
+     *     利用者のセッション情報を取得する HTTP リクエスト
+     * @return 照会結果を Excel ファイルとして返すビュー
      * @throws BaseException
-     *     基底例外
+     *     検索結果を取得できない場合、または Excel の生成に失敗した場合
+     * @throws SystemException セッションに検索条件が保存されていない場合
      */
     @GetMapping("/exceldownload")
     public ModelAndView excelDownload(HttpServletRequest request) throws BaseException {
@@ -252,11 +253,12 @@ public class HealthInfoReferenceController implements BaseWebController {
      * CSVダウンロードを実行
      *
      * @param request
-     *     {@linkplain HttpServletRequest}
+     *     利用者のセッション情報を取得する HTTP リクエスト
      * @param response
-     *     {@linkplain HttpServletResponse}
+     *     CSV の内容とダウンロード用のヘッダーを書き込む HTTP レスポンス
      * @throws BaseException
-     *     基底例外
+     *     CSV の生成、または一時ファイルの取得やアップロードに失敗した場合
+     * @throws SystemException セッションに検索条件が保存されていない場合、または CSV を HTTP レスポンスに出力できない場合
      */
     @GetMapping("/csvdownload")
     public void csvDownload(HttpServletRequest request, HttpServletResponse response)
@@ -311,7 +313,7 @@ public class HealthInfoReferenceController implements BaseWebController {
      *     ユーザID
      * @return Excel設定情報
      * @throws BaseException
-     *     基底例外
+     *     照会結果の Excel 出力設定を取得できない場合
      */
     private ExcelConfig getExcelConfig(Long seqUserId) throws BaseException {
 

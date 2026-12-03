@@ -47,6 +47,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * AWS SDKの通信境界を差し替え、サービスに渡すリクエストとローカル構成を検証する。
+ *
+ * @version 1.0.0
  */
 public class AwsComponentsTest {
 

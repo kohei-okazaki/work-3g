@@ -60,9 +60,9 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiResponse> {
 
-    /** LOG */
+    /** 外部APIの呼び出しと通信失敗を記録するロガー。 */
     private static final Logger LOG = LoggerFactory.getLogger(BaseApi.class);
-    /** RestClient */
+    /** JSON変換と通信ログ出力を共通化した外部APIクライアント。 */
     private static final RestClient REST_CLIENT = createRestClient();
 
     /**
@@ -143,6 +143,7 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
      * @param request
      *     リクエスト情報
      * @return リクエストURI
+     * @throws SystemRuntimeException 接続先のURLが不正か、クエリパラメータを生成できなかった場合
      */
     public URI getUri(ApiConnectInfo apiConnectInfo, BaseApiRequest request) {
 
@@ -190,8 +191,8 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
 
     /**
      * RestClientを作成する
-     * 
-     * @return RestClient
+     *
+     * @return JSON変換とHTTPログ出力を設定したRESTクライアント
      */
     private static RestClient createRestClient() {
         JsonMapper jsonMapper = JsonMapper.builder()
@@ -216,6 +217,7 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
      * @param request
      *     リクエスト情報
      * @return クエリパラメータ
+     * @throws SystemRuntimeException リクエストからクエリ項目の値を読み取れなかった場合
      */
     private static String toQueryParameter(BaseApiRequest request) {
 

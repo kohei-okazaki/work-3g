@@ -30,30 +30,30 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * SlackAPIのラッパークラス
+ * 通知種別に対応するSlackのチャンネルへメッセージ、ファイル、例外の詳細を送信する。
  *
  * @version 1.0.0
  */
 @Component
 public class SlackApiComponent {
 
-    /** LOG */
+    /** Slack APIの応答と送信失敗を記録するロガー */
     private static final Logger LOG = LoggerFactory.getLogger(SlackApiComponent.class);
-    /** Slack URL(共通) */
+    /** 各Slack Web APIの送信先URLを組み立てるときの基点 */
     private static final String BASE_SLACK_URL = "https://slack.com/api";
-    /** Slack URL(メッセージ用) */
+    /** 指定チャンネルへテキストを投稿するSlack Web APIの送信先 */
     private static final String MESSAGE_URL = BASE_SLACK_URL + "/chat.postMessage";
-    /** Slack URL(外部アップロード) */
+    /** ファイルを転送するための一時URLとファイルIDを取得する送信先 */
     private static final String FILES_GET_UPLOAD_URL_EXTERNAL = BASE_SLACK_URL
             + "/files.getUploadURLExternal";
-    /** Slack URL(外部アップロード) */
+    /** ファイル転送の完了を通知し、指定チャンネルに共有する送信先 */
     private static final String FILES_COMPLETE_UPLOAD_EXTERNAL = BASE_SLACK_URL
             + "/files.completeUploadExternal";
 
-    /** JSON Mapper */
+    /** Slack APIの要求・応答と接続設定に使うJSON変換器 */
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
-    /** S3 Component */
+    /** Slackの接続情報をParameter Storeから取得するコンポーネント */
     @Autowired
     private AwsSystemsManagerComponent ssm;
 
@@ -64,6 +64,7 @@ public class SlackApiComponent {
      *     コンテンツタイプ
      * @param message
      *     メッセージ
+     * @throws SystemRuntimeException 接続情報の取得、送信先の特定、またはメッセージの通信に失敗した場合
      */
     public void send(ContentType contentType, String message) {
 
@@ -99,12 +100,13 @@ public class SlackApiComponent {
     }
 
     /**
-     * 指定した例外のスタックトレースをslackにsnipet形式で送信する
+     * 例外のスタックトレースをUTF-8のファイルにしてSlackへ送信する。
      * 
      * @param contentType
      *     コンテンツタイプ
      * @param t
-     *     例外クラス
+     *     通知する例外
+     * @throws SystemRuntimeException 送信先の取得またはファイル共有に失敗した場合
      * @see #sendFile(ContentType, byte[], String, String)
      */
     public void sendError(ContentType contentType, Throwable t) {
@@ -132,7 +134,8 @@ public class SlackApiComponent {
      * @param file
      *     ファイル
      * @param title
-     *     件名
+     *     チャンネルに表示するファイルタイトル
+     * @throws SystemRuntimeException ファイルの読み込み、送信先の取得、またはファイル共有に失敗した場合
      * @see #sendFile(ContentType, byte[], String, String)
      */
     public void sendFile(ContentType contentType, File file, String title) {
@@ -154,7 +157,8 @@ public class SlackApiComponent {
      * @param title
      *     件名
      * @param initialComment
-     *     投稿コメント
+     *     ファイルと一緒に投稿するコメント
+     * @throws SystemRuntimeException ファイルの読み込み、送信先の取得、またはファイル共有に失敗した場合
      * @see #sendFile(ContentType, byte[], String, String, String)
      */
     public void sendFile(ContentType contentType, File file, String title,
@@ -177,7 +181,8 @@ public class SlackApiComponent {
      * @param fileName
      *     ファイル名
      * @param title
-     *     件名
+     *     チャンネルに表示するファイルタイトル
+     * @throws SystemRuntimeException 送信先の取得またはファイル共有に失敗した場合
      * @see #sendFile(ContentType, byte[], String, String, String)
      */
     public void sendFile(ContentType contentType, byte[] fileData, String fileName,
@@ -197,7 +202,8 @@ public class SlackApiComponent {
      * @param title
      *     件名
      * @param initialComment
-     *     投稿コメント
+     *     ファイルと一緒に投稿するコメント
+     * @throws SystemRuntimeException 送信先の取得、アップロードURLの取得、ファイル転送、またはファイル共有に失敗した場合
      */
     public void sendFile(ContentType contentType, byte[] fileData, String fileName,
             String title, String initialComment) {
@@ -283,9 +289,10 @@ public class SlackApiComponent {
     }
 
     /**
-     * Slack接続情報を返す
+     * Parameter Storeに保存されているSlackの接続設定を読み込む。
      * 
      * @return Slack接続情報
+     * @throws SystemRuntimeException 接続設定の取得またはJSONの読み込みに失敗した場合
      */
     private SlackConnectionData getSlackConnectionData() {
 
@@ -305,6 +312,7 @@ public class SlackApiComponent {
      * @param contentType
      *     コンテンツタイプ
      * @return Slack接続情報
+     * @throws SystemRuntimeException 指定された通知種別が接続設定に存在しない場合
      */
     private Connection getConnectionByContentType(SlackConnectionData data,
             ContentType contentType) {
@@ -339,14 +347,14 @@ public class SlackApiComponent {
         /** ROOT：管理者用サイト */
         ROOT("root");
 
-        /** 値 */
+        /** 接続設定上のSlack通知先の識別値 */
         private String value;
 
         /**
-         * コンストラクタ
+         * 接続設定からSlackの通知先を選ぶための識別値を保持する。
          *
          * @param value
-         *     値
+         *     接続設定上のSlack通知先の識別値
          */
         private ContentType(String value) {
             this.value = value;
@@ -358,10 +366,11 @@ public class SlackApiComponent {
         }
 
         /**
+         * 指定された送信先の識別値からSlackの送信先種別を検索する。
+         *
+         * @param value 検索する送信先の識別値
+         * @return 一致するSlackの送信先種別。未定義のコードの場合は {@code null}
          * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
-         * @param value
-         *     値
-         * @return ContentType
          */
         public static ContentType of(String value) {
             return BaseEnum.of(ContentType.class, value);

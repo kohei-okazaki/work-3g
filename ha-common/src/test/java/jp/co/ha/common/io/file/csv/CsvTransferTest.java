@@ -26,6 +26,8 @@ import jp.co.ha.common.util.StringUtil;
 
 /**
  * CSVの列マッピング、列数の検証、見出し・末尾行・囲み文字の出力を検証する。
+ *
+ * @version 1.0.0
  */
 public class CsvTransferTest {
 
@@ -80,7 +82,11 @@ public class CsvTransferTest {
         assertEquals("report.csv", config.getFileName());
     }
 
-    /** 検証用CSVの列順とヘッダー、フッターを定義するモデル。 */
+    /**
+     * 検証用CSVの列順とヘッダー、フッターを定義するモデル。
+     *
+     * @version 1.0.0
+     */
     @CsvDownloadModel(headerNames = { "項目", "値" }, footerNames = { "以上", "" })
     public static class Row implements BaseCsvModel {
         /** 計測項目名を格納する第1列。 */
@@ -88,32 +94,56 @@ public class CsvTransferTest {
         /** 計測値を格納する第2列。 */
         private String value;
 
-        /** @return CSV上の項目名 */
+        /**
+         * CSVのラベル列の値を取得する。
+         *
+         * @return CSV上の項目名
+         */
         public String getLabel() {
             return label;
         }
 
-        /** @param label 第1列から取り込む項目名 */
+        /**
+         * CSVのラベル列に対応する値を設定する。
+         *
+         * @param label 第1列から取り込む項目名
+         */
         public void setLabel(String label) {
             this.label = label;
         }
 
-        /** @return CSV上の計測値 */
+        /**
+         * CSVの値列に対応する数値を取得する。
+         *
+         * @return CSV上の計測値
+         */
         public String getValue() {
             return value;
         }
 
-        /** @param value 第2列から取り込む計測値 */
+        /**
+         * 入出力するCSVの値列に対応する数値を設定する。
+         *
+         * @param value 第2列から取り込む計測値
+         */
         public void setValue(String value) {
             this.value = value;
         }
     }
 
-    /** CSVのリフレクションによるマッピングを行モデルへ適用する。 */
+    /**
+     * CSVのリフレクションによるマッピングを行モデルへ適用する。
+     *
+     * @version 1.0.0
+     */
     public static class Reader extends CsvReader<Row> {
     }
 
-    /** CSV行の書き出しを二列の検証用データへ適用する。 */
+    /**
+     * CSV行の書き出しを二列の検証用データへ適用する。
+     *
+     * @version 1.0.0
+     */
     public static class Writer extends CsvWriter<Row> {
 
         /**

@@ -44,6 +44,8 @@ import jp.co.ha.root.type.RootApiResult;
 
 /**
  * 管理者APIの疎通確認、グラフ集計、ロールと問い合わせステータスの結果を検証する。
+ *
+ * @version 1.0.0
  */
 public class RootReadApiTest {
 

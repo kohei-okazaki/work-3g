@@ -13,13 +13,13 @@ public class SystemMemory {
     private static final DecimalFormat USAGE_FORMAT = new DecimalFormat("#,###KB");
     /** 使用率フォーマット */
     private static final DecimalFormat RATE_FORMAT = new DecimalFormat("##.#");
-    /** SystemMemory */
+    /** JVMのメモリ使用量の照会に使用する共有インスタンス。 */
     private static SystemMemory instance = new SystemMemory();
 
     /**
      * SystemMemoryを返す
      *
-     * @return SystemMemory
+     * @return メモリ使用量の取得に使う共有インスタンス
      */
     public static SystemMemory getInstance() {
         return instance;

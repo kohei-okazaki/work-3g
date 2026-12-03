@@ -38,6 +38,7 @@ public class MapUtil {
      * @param value
      *     対象値
      */
+    @SuppressWarnings("unused")
     public static void addOrReplace(Map<String, BigDecimal> map, String key,
             BigDecimal value) {
 

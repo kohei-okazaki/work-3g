@@ -27,7 +27,7 @@ import jp.co.ha.root.contents.appuser.response.AppUserListApiResponse.AccountRes
 @Service
 public class AppUserServiceImpl implements AppUserService {
 
-    /** ユーザ検索サービス */
+    /** 一覧の表示対象となるアプリ利用者と総件数を検索するサービス */
     @Autowired
     private UserSearchService service;
 

@@ -38,7 +38,7 @@ import jp.co.ha.common.util.FileUtil;
 import jp.co.ha.common.util.StringUtil;
 
 /**
- * 日次共通データ分析連携バッチ-Writer<br>
+ * 日次分析データをCSVに出力し、ステップ正常終了時に圧縮ファイルをS3とSlackへ連携する。<br>
  * 
  * @version 1.0.0
  * @param <T>
@@ -49,35 +49,35 @@ import jp.co.ha.common.util.StringUtil;
 public abstract class BaseDailyAnalysisWriter<T extends BaseCsvModel>
         extends FlatFileItemWriter<T> implements StepExecutionListener {
 
-    /** LOG */
+    /** 日次分析ファイルの出力と連携結果を記録するロガー */
     protected final Logger LOG = LoggerFactory.getLogger(this.getClass());
 
-    /** バッチプロパティファイル */
+    /** 一時ディレクトリと出力ファイル名の設定 */
     private BatchProperties batchProps;
-    /** AWS-S3 Component */
+    /** 圧縮した日次分析ファイルをS3に保存するコンポーネント */
     private AwsS3Component s3;
-    /** Slack Component */
+    /** 圧縮ファイルとアップロード先を通知するコンポーネント */
     private SlackApiComponent slack;
-    /** 処理対象年月 */
+    /** 出力先のS3キーに使用する処理対象日（YYYYMMDD） */
     private String targetDate;
-    /** 出力対象パス */
+    /** 圧縮前のCSVを出力するローカルパス */
     private Path targetPath;
-    /** StepExecution */
+    /** 正常終了時だけファイルを連携するために参照するステップ実行情報 */
     private StepExecution stepExecution;
 
     /**
-     * コンストラクタ
+     * 処理対象日とCSV列の設定を受け取り、日次分析ファイルのライターを初期化する。
      * 
      * @param batchProps
      *     バッチプロパティファイル
      * @param s3
-     *     AWS-S3 Component
+     *     圧縮した出力ファイルをS3に保存するコンポーネント
      * @param slack
-     *     Slack Component
+     *     出力ファイルの連携結果をSlackへ通知するコンポーネント
      * @param targetDate
      *     処理対象日
      * @param columnArray
-     *     CSV項目名配列
+     *     CSV行から値を取り出す項目名の配列
      */
     public BaseDailyAnalysisWriter(BatchProperties batchProps, AwsS3Component s3,
             SlackApiComponent slack, @Value("#{jobParameters[d]}") String targetDate,
@@ -180,20 +180,20 @@ public abstract class BaseDailyAnalysisWriter<T extends BaseCsvModel>
     protected abstract String getFileName(BatchProperties batchProps);
 
     /**
-     * 配列形式のカラム名を返す
+     * CSVのヘッダーに出力する列名を返す。
      * 
-     * @return 配列形式のカラム名
+     * @return ヘッダーに出力する順に並べた列名
      */
     protected abstract String[] getColumnArray();
 
     /**
-     * 1行当たりのデータ定義を生成
+     * 指定順にモデルの項目を抽出し、カンマで区切る集約器を作成する。
      * 
      * @param <T>
      *     CSVモデル型
      * @param columnArray
-     *     CSV項目名配列
-     * @return CSVモデル型のDelimitedLineAggregator
+     *     CSV行から値を取り出す項目名の配列
+     * @return 日次分析モデルをCSVの1行に変換する集約器
      */
     private static <T extends BaseCsvModel> DelimitedLineAggregator<T> createLineAggregator(
             String[] columnArray) {
@@ -209,7 +209,7 @@ public abstract class BaseDailyAnalysisWriter<T extends BaseCsvModel>
     }
 
     /**
-     * 初期化処理
+     * 処理対象日を補完し、CSVの出力設定を初期化する。
      */
     private void init() {
 
@@ -222,15 +222,6 @@ public abstract class BaseDailyAnalysisWriter<T extends BaseCsvModel>
         setAppendAllowed(false);
         setShouldDeleteIfExists(true);
         setSaveState(true);
-
-        BeanWrapperFieldExtractor<T> extractor = new BeanWrapperFieldExtractor<>();
-        extractor.setNames(getColumnArray());
-
-        DelimitedLineAggregator<T> aggregator = new DelimitedLineAggregator<>();
-        aggregator.setDelimiter(COMMA);
-        aggregator.setFieldExtractor(extractor);
-
-        setLineAggregator(aggregator);
 
         setHeaderCallback(writer -> writer.write(String.join(COMMA, getColumnArray())));
     }

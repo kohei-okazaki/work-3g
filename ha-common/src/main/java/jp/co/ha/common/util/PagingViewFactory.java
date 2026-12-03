@@ -13,7 +13,7 @@ import jp.co.ha.common.log.LoggerFactory;
  */
 public class PagingViewFactory {
 
-    /** LOG */
+    /** ページ表示に必要な範囲の計算結果を記録するロガー。 */
     private static final Logger LOG = LoggerFactory.getLogger(PagingViewFactory.class);
 
     /**
@@ -29,7 +29,7 @@ public class PagingViewFactory {
      *     ページ数の文字列表現
      * @param strSize
      *     1ページあたりに表示させる件数の文字列表現
-     * @return Pageable
+     * @return 検索に用いるページ番号とページサイズ
      * @see #getPageable(int, int)
      */
     public static Pageable getPageable(String strPage, String strSize) {
@@ -45,7 +45,7 @@ public class PagingViewFactory {
      *     ページ数
      * @param size
      *     1ページあたりに表示させる件数
-     * @return Pageable
+     * @return 検索に用いるページ番号とページサイズ
      */
     public static Pageable getPageable(int page, int size) {
         return PageRequest.of(page, size);
@@ -54,13 +54,12 @@ public class PagingViewFactory {
     /**
      * {@linkplain PagingView}を返す
      *
-     * @param pageable
-     *     {@linkplain Pageable}
+     * @param pageable 検索結果の取得位置と最大件数を指定するページ条件
      * @param path
      *     URLパス
      * @param count
      *     レコード件数
-     * @return PagingView
+     * @return 取得件数、表示範囲、遷移リンクをまとめたページ情報
      * @throws IllegalArgumentException
      *     ページングなし、またはレコード件数が負の場合
      */

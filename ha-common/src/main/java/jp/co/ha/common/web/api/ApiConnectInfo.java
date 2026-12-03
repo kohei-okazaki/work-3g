@@ -24,9 +24,9 @@ public class ApiConnectInfo {
     /** 健康管理API リクエストヘッダー:API-KEY */
     public static final String X_API_KEY = "Api-Key";
 
-    /** URLSupplier */
+    /** APIの接続先URLを呼び出し時に取得する処理。 */
     private Supplier<String> urlSupplier;
-    /** 文字コード */
+    /** HTTPリクエストのAccept-Charsetで通知する文字コード。既定値はUTF-8。 */
     private Charset charset = Charset.forName("UTF-8");
     /** リクエストヘッダMap */
     private Map<String, String> headerMap = new HashMap<>();
@@ -40,7 +40,7 @@ public class ApiConnectInfo {
     /**
      * URLSupplierを返す
      *
-     * @return urlSupplier
+     * @return 接続先のURLを呼び出し時に決定する処理
      */
     public Supplier<String> getUrlSupplier() {
         return urlSupplier;
@@ -49,8 +49,7 @@ public class ApiConnectInfo {
     /**
      * URLSupplierを設定する
      *
-     * @param urlSupplier
-     *     URLSupplier
+     * @param urlSupplier 接続時にAPIのURLを取得する処理
      */
     public void setUrlSupplier(Supplier<String> urlSupplier) {
         this.urlSupplier = urlSupplier;
@@ -59,9 +58,8 @@ public class ApiConnectInfo {
     /**
      * URLSupplierを設定する
      *
-     * @param urlSupplier
-     *     URLSupplier
-     * @return ApiConnectInfo
+     * @param urlSupplier 接続時にAPIのURLを取得する処理
+     * @return 指定された設定を反映した、この接続情報
      */
     public ApiConnectInfo withUrlSupplier(Supplier<String> urlSupplier) {
         this.urlSupplier = urlSupplier;
@@ -71,7 +69,7 @@ public class ApiConnectInfo {
     /**
      * 文字コードを返す
      *
-     * @return charset
+     * @return HTTPで受け入れる文字コード
      */
     public Charset getCharset() {
         return charset;
@@ -102,7 +100,7 @@ public class ApiConnectInfo {
      *
      * @param charset
      *     文字コード
-     * @return ApiConnectInfo
+     * @return 指定された設定を反映した、この接続情報
      */
     public ApiConnectInfo withCharset(Charset charset) {
         this.charset = charset;
@@ -112,7 +110,7 @@ public class ApiConnectInfo {
     /**
      * リクエストヘッダMapを返す
      *
-     * @return headerMap
+     * @return API呼び出し時に送信するHTTPヘッダーのマップ
      */
     public Map<String, String> getHeaderMap() {
         return headerMap;
@@ -137,7 +135,7 @@ public class ApiConnectInfo {
      *     パラメータキー
      * @param value
      *     パラメータ値
-     * @return ApiConnectInfo
+     * @return 指定された設定を反映した、この接続情報
      */
     public ApiConnectInfo withHeader(String key, String value) {
         this.headerMap.put(key, value);
@@ -147,7 +145,7 @@ public class ApiConnectInfo {
     /**
      * HTTPステータスを返す
      *
-     * @return httpStatus
+     * @return レスポンスのHTTPステータス
      */
     public HttpStatus getHttpStatus() {
         return httpStatus;
@@ -165,8 +163,8 @@ public class ApiConnectInfo {
 
     /**
      * API通信リクエスト日時を返す
-     * 
-     * @return requestDate
+     *
+     * @return リクエストの送信日時
      */
     public LocalDateTime getRequestDate() {
         return requestDate;
@@ -184,8 +182,8 @@ public class ApiConnectInfo {
 
     /**
      * API通信レスポンス日時を返す
-     * 
-     * @return responseDate
+     *
+     * @return レスポンスの受信日時
      */
     public LocalDateTime getResponseDate() {
         return responseDate;

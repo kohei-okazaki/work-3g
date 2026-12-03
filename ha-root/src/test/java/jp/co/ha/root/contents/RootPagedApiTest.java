@@ -62,6 +62,8 @@ import jp.co.ha.root.type.RootApiResult;
 
 /**
  * 管理者APIの一覧取得とサービスによる検索条件、項目変換、ページングを検証する。
+ *
+ * @version 1.0.0
  */
 public class RootPagedApiTest {
 

@@ -29,12 +29,19 @@ import jp.co.ha.db.mapper.HealthInfoMapper;
 
 /**
  * 健康情報の検索・件数取得が有効な情報に限定されることを、生成SQLとバインド値で確認する。
+ *
+ * @version 1.0.0
  */
 class HealthInfoSearchServiceImplTest {
 
+    /** サービスから渡された検索・件数取得条件を捕捉するモック。 */
     private HealthInfoMapper mapper;
+    /** 有効な健康情報に絞り込む検索サービスの検証対象。 */
     private HealthInfoSearchServiceImpl service;
 
+    /**
+     * 各テストで検索条件を捕捉できるようにMapperのモックを注入する。
+     */
     @BeforeEach
     void setUp() {
         mapper = mock(HealthInfoMapper.class);
@@ -42,6 +49,9 @@ class HealthInfoSearchServiceImplTest {
         ReflectionTestUtils.setField(service, "mapper", mapper);
     }
 
+    /**
+     * 指定ユーザの未削除の情報を、健康情報IDの降順で最新1件に絞ることを確認する。
+     */
     @Test
     void findsLatestUndeletedHealthInfoForSpecifiedUser() {
         HealthInfo healthInfo = new HealthInfo();
@@ -60,6 +70,9 @@ class HealthInfoSearchServiceImplTest {
                 () -> assertEquals(List.of(42L, false), boundValues(boundSql)));
     }
 
+    /**
+     * 未削除の健康情報が取得できないときに、最新情報の検索結果が空になることを確認する。
+     */
     @Test
     void returnsEmptyWhenUserHasNoUndeletedHealthInfo() {
         when(mapper.selectByExample(any(HealthInfoExample.class)))
@@ -69,6 +82,9 @@ class HealthInfoSearchServiceImplTest {
         verify(mapper).selectByExample(any(HealthInfoExample.class));
     }
 
+    /**
+     * ユーザの健康情報を絞り込む際、削除済みの除外と指定された並び順・件数上限がSQLに含まれることを確認する。
+     */
     @Test
     void userSearchExcludesDeletedHealthInfoAndKeepsOrderingAndLimit() {
         HealthInfo healthInfo = new HealthInfo();
@@ -88,6 +104,9 @@ class HealthInfoSearchServiceImplTest {
                 () -> assertEquals(List.of(42L, false), boundValues(boundSql)));
     }
 
+    /**
+     * 期間と未削除の条件で絞り込んだ結果に対し、並び順とページングが適用されることを確認する。
+     */
     @Test
     void periodSearchFiltersActiveInformationBeforePaging() {
         LocalDateTime from = LocalDateTime.of(2026, 1, 1, 0, 0);
@@ -106,6 +125,9 @@ class HealthInfoSearchServiceImplTest {
                 () -> assertEquals(List.of(42L, from, to, false, 20L, 10), boundValues(boundSql)));
     }
 
+    /**
+     * ユーザIDが未指定でも、期間と未削除の条件がSQLに含まれることを確認する。
+     */
     @Test
     void periodSearchStillFiltersActiveInformationWhenUserIsNotSpecified() {
         LocalDateTime from = LocalDateTime.of(2026, 1, 1, 0, 0);
@@ -123,6 +145,9 @@ class HealthInfoSearchServiceImplTest {
                 () -> assertEquals(List.of(from, to, false), boundValues(boundSql)));
     }
 
+    /**
+     * 期間内の件数には、指定ユーザの未削除の健康情報だけが含まれることを確認する。
+     */
     @Test
     void periodCountOnlyCountsActiveInformationForTheUser() {
         LocalDateTime from = LocalDateTime.of(2026, 1, 1, 0, 0);
@@ -138,6 +163,9 @@ class HealthInfoSearchServiceImplTest {
                 () -> assertEquals(List.of(42L, from, to, false), boundValues(boundSql)));
     }
 
+    /**
+     * 健康情報IDによる検索に所有者と未削除の条件を併用することを確認する。
+     */
     @Test
     void idSearchOnlyReturnsActiveInformationOwnedByTheUser() {
         service.findByHealthInfoIdAndSeqUserId(100L, 42L);
@@ -149,6 +177,12 @@ class HealthInfoSearchServiceImplTest {
                 () -> assertEquals(List.of(100L, 42L, false), boundValues(boundSql)));
     }
 
+    /**
+     * 健康情報IDやユーザIDを省略しても、未削除の条件で件数を取得することを確認する。
+     *
+     * @param healthInfoId 件数取得に使う健康情報ID。省略時は {@code null}
+     * @param userId 件数取得に使うユーザID。省略時は {@code null}
+     */
     @ParameterizedTest
     @CsvSource(value = { "100,42", "100,null", "null,42", "null,null" }, nullValues = "null")
     void idCountOnlyCountsActiveInformationEvenWhenIdsAreOmitted(Long healthInfoId,
@@ -173,6 +207,9 @@ class HealthInfoSearchServiceImplTest {
                 () -> assertEquals(expectedValues, boundValues(boundSql)));
     }
 
+    /**
+     * 指定IDより前の未削除データを、同一ユーザ内で健康情報IDの降順に1件取得する条件を確認する。
+     */
     @Test
     void previousIdSearchOnlyUsesActiveInformationAndKeepsSelectionRules() {
         when(mapper.selectByExample(any(HealthInfoExample.class)))
@@ -190,6 +227,11 @@ class HealthInfoSearchServiceImplTest {
                 () -> assertEquals(List.of(100L, 42L, false), boundValues(boundSql)));
     }
 
+    /**
+     * レコード取得時の条件をMapperから捕捉し、SQLに展開する。
+     *
+     * @return レコード取得用のSQLとバインド情報
+     */
     private BoundSql selectedBoundSql() {
         ArgumentCaptor<HealthInfoExample> captor = ArgumentCaptor
                 .forClass(HealthInfoExample.class);
@@ -197,6 +239,11 @@ class HealthInfoSearchServiceImplTest {
         return boundSql("selectByExample", captor.getValue());
     }
 
+    /**
+     * 件数取得時の条件をMapperから捕捉し、SQLに展開する。
+     *
+     * @return 件数取得用のSQLとバインド情報
+     */
     private BoundSql countedBoundSql() {
         ArgumentCaptor<HealthInfoExample> captor = ArgumentCaptor
                 .forClass(HealthInfoExample.class);
@@ -204,6 +251,13 @@ class HealthInfoSearchServiceImplTest {
         return boundSql("countByExample", captor.getValue());
     }
 
+    /**
+     * 捕捉した検索条件を、実際のMapper定義を使ってSQLに展開する。
+     *
+     * @param statement Mapper内のステートメント名
+     * @param example サービスが組み立てた検索条件
+     * @return 展開済みのSQLとバインド情報
+     */
     private BoundSql boundSql(String statement, HealthInfoExample example) {
         Configuration configuration = new Configuration();
         configuration.addMapper(HealthInfoMapper.class);
@@ -212,11 +266,23 @@ class HealthInfoSearchServiceImplTest {
                 .getBoundSql(example);
     }
 
+    /**
+     * SQLの空白と英字の大文字・小文字を揃え、比較しやすくする。
+     *
+     * @param boundSql Mapperで展開されたSQLとバインド情報
+     * @return 空白を圧縮し、大文字に統一したSQL
+     */
     private String normalizedSql(BoundSql boundSql) {
         return boundSql.getSql().replaceAll("\\s+", " ").trim()
                 .toUpperCase(Locale.ROOT);
     }
 
+    /**
+     * SQLのプレースホルダーに渡る値を出現順に取り出す。
+     *
+     * @param boundSql Mapperで展開されたSQLとバインド情報
+     * @return SQLへのバインド値のリスト
+     */
     private List<Object> boundValues(BoundSql boundSql) {
         return boundSql.getParameterMappings().stream()
                 .map(ParameterMapping::getValue)

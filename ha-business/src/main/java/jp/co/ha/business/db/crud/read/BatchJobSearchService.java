@@ -16,7 +16,7 @@ public interface BatchJobSearchService {
      * Batch起動履歴を検索する
      *
      * @param selectOption
-     *     {@linkplain SelectOption}
+     *     並び順や取得件数を指定する検索オプション
      * @return Batch起動履歴のリスト
      */
     List<CustomJobData> findAll(SelectOption selectOption);

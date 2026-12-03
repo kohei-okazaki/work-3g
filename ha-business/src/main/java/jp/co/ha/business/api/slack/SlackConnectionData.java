@@ -30,7 +30,7 @@ public class SlackConnectionData {
     /**
      * Botのトークンを返す
      *
-     * @return token
+     * @return Slack APIへのリクエストの認証に使うトークン
      */
     public String getToken() {
         return token;
@@ -49,7 +49,7 @@ public class SlackConnectionData {
     /**
      * 接続情報リストを返す
      *
-     * @return connectionList
+     * @return 送信先の種別ごとにSlackチャンネルを選ぶための設定一覧
      */
     public List<Connection> getConnectionList() {
         return connectionList;
@@ -87,7 +87,7 @@ public class SlackConnectionData {
         /**
          * コンテンツタイプを返す
          *
-         * @return contentType
+         * @return Slackの送信先を切り替える通知の種別
          */
         public ContentType getContentType() {
             return contentType;
@@ -106,7 +106,7 @@ public class SlackConnectionData {
         /**
          * チャンネル名を返す
          *
-         * @return channelName
+         * @return Slackへの送信先チャンネルの名前
          */
         public String getChannelName() {
             return channelName;
@@ -125,7 +125,7 @@ public class SlackConnectionData {
         /**
          * チャンネルIDを返す
          * 
-         * @return channelId
+         * @return Slackへの送信先を指定するチャンネル識別子
          */
         public String getChannelId() {
             return channelId;

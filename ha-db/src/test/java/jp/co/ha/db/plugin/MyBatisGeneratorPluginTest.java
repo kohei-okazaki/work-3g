@@ -16,6 +16,8 @@ import jp.co.ha.db.entity.BaseExample;
 
 /**
  * MyBatis Generatorの拡張が生成JavaとSQLへ反映する契約を検証する。
+ *
+ * @version 1.0.0
  */
 public class MyBatisGeneratorPluginTest {
 

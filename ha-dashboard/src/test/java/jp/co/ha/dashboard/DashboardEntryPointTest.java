@@ -14,6 +14,8 @@ import jp.co.ha.dashboard.view.DashboardView;
 
 /**
  * ダッシュボードの起動クラスと画面ナビゲーションの契約を検証する。
+ *
+ * @version 1.0.0
  */
 public class DashboardEntryPointTest {
 

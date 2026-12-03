@@ -18,9 +18,19 @@ import jp.co.ha.root.contents.note.request.NoteListApiRequest;
 
 /**
  * メモ一覧とページングの総件数が、同じ管理者ユーザの有効なメモを対象とすることを確認する。
+ *
+ * @version 1.0.0
  */
 class NoteListApiControllerTest {
 
+    /**
+     * 対象ユーザに限定した検索条件と有効件数が、メモ一覧および総ページ数に使われることを確認する。
+     *
+     * @param loginId メモ一覧を取得する管理者ユーザの ID
+     * @param activeCount 対象ユーザの未削除メモの件数
+     * @param expectedPages 1 ページ 5 件で計算した総ページ数
+     * @throws Exception メモ一覧の取得処理に失敗した場合
+     */
     @ParameterizedTest
     @CsvSource({ "42,0,0", "42,7,2", "99,3,1" })
     void pagingUsesTheSameOwnerAsTheList(Long loginId, long activeCount,

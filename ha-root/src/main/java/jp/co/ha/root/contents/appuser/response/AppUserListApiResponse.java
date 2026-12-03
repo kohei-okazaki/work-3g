@@ -28,7 +28,7 @@ public class AppUserListApiResponse extends BaseRootApiResponse
     /**
      * ユーザ情報リストを返す
      *
-     * @return accountResponseList
+     * @return ユーザ情報リスト
      */
     public List<AccountResponse> getAccountResponseList() {
         return accountResponseList;
@@ -94,7 +94,7 @@ public class AppUserListApiResponse extends BaseRootApiResponse
         /**
          * ユーザIDを返す
          *
-         * @return seqUserId
+         * @return ユーザID
          */
         public Long getSeqUserId() {
             return seqUserId;
@@ -113,7 +113,7 @@ public class AppUserListApiResponse extends BaseRootApiResponse
         /**
          * メールアドレスを返す
          *
-         * @return mailAddress
+         * @return メールアドレス
          */
         public String getMailAddress() {
             return mailAddress;
@@ -132,7 +132,7 @@ public class AppUserListApiResponse extends BaseRootApiResponse
         /**
          * 削除フラグを返す
          *
-         * @return deleteFlag
+         * @return 削除フラグ
          */
         public String getDeleteFlag() {
             return deleteFlag;
@@ -151,7 +151,7 @@ public class AppUserListApiResponse extends BaseRootApiResponse
         /**
          * パスワード有効期限を返す
          *
-         * @return passwordExpire
+         * @return パスワード有効期限
          */
         public LocalDate getPasswordExpire() {
             return passwordExpire;
@@ -170,7 +170,7 @@ public class AppUserListApiResponse extends BaseRootApiResponse
         /**
          * 備考を返す
          *
-         * @return remarks
+         * @return 備考
          */
         public String getRemarks() {
             return remarks;
@@ -189,7 +189,7 @@ public class AppUserListApiResponse extends BaseRootApiResponse
         /**
          * APIキーを返す
          *
-         * @return apiKey
+         * @return APIキー
          */
         public String getApiKey() {
             return apiKey;
@@ -208,7 +208,7 @@ public class AppUserListApiResponse extends BaseRootApiResponse
         /**
          * 登録日時を返す
          *
-         * @return regDate
+         * @return 登録日時
          */
         public LocalDateTime getRegDate() {
             return regDate;
@@ -227,7 +227,7 @@ public class AppUserListApiResponse extends BaseRootApiResponse
         /**
          * 更新日時を返す
          *
-         * @return updateDate
+         * @return 更新日時
          */
         public LocalDateTime getUpdateDate() {
             return updateDate;
@@ -246,7 +246,7 @@ public class AppUserListApiResponse extends BaseRootApiResponse
         /**
          * ヘッダ利用有無フラグを返す
          *
-         * @return headerFlag
+         * @return ヘッダ利用有無フラグ
          */
         public String getHeaderFlag() {
             return headerFlag;
@@ -265,7 +265,7 @@ public class AppUserListApiResponse extends BaseRootApiResponse
         /**
          * フッタ利用有無フラグを返す
          *
-         * @return footerFlag
+         * @return フッタ利用有無フラグ
          */
         public String getFooterFlag() {
             return footerFlag;
@@ -284,7 +284,7 @@ public class AppUserListApiResponse extends BaseRootApiResponse
         /**
          * マスク利用有無フラグを返す
          *
-         * @return maskFlag
+         * @return マスク利用有無フラグ
          */
         public String getMaskFlag() {
             return maskFlag;
@@ -303,7 +303,7 @@ public class AppUserListApiResponse extends BaseRootApiResponse
         /**
          * 囲み文字利用有無フラグを返す
          *
-         * @return enclosureCharFlag
+         * @return 囲み文字利用有無フラグ
          */
         public String getEnclosureCharFlag() {
             return enclosureCharFlag;

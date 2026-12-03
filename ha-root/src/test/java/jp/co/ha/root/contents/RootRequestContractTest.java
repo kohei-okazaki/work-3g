@@ -31,6 +31,8 @@ import jp.co.ha.root.type.RootRoleType;
 
 /**
  * 管理者APIのJSON入力名、ロールコード、主要な制約を検証する。
+ *
+ * @version 1.0.0
  */
 public class RootRequestContractTest {
 

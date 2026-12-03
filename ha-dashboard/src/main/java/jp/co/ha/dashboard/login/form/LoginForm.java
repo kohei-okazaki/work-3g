@@ -32,7 +32,7 @@ public class LoginForm implements BaseForm {
     /**
      * メールアドレスを返す
      *
-     * @return mailAddress
+     * @return メールアドレス
      */
     public String getMailAddress() {
         return mailAddress;
@@ -51,7 +51,7 @@ public class LoginForm implements BaseForm {
     /**
      * パスワード を返す
      *
-     * @return password
+     * @return パスワード
      */
     public String getPassword() {
         return password;

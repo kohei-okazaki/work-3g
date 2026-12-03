@@ -31,14 +31,23 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 健康情報登録APIのリクエストIFの回帰テスト。
+ * 健康情報登録 API が受け付ける JSON と、登録サービスに渡すリクエストを検証する。
+ *
+ * @version 1.0.0
  */
 class HealthInfoRegistApiControllerTest {
 
+    /** 登録リクエストの Api-Key ヘッダーに設定する検証用の固定値 */
     private static final String API_KEY = "0123456789abcdef".repeat(4);
 
+    /** MVC の JSON 変換とリクエストモデルの直列化に共用するマッパー */
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
+    /**
+     * テストモードを省略しても、身長・体重と利用者の識別情報が登録サービスに渡ることを確認する。
+     *
+     * @throws Exception MVC によるリクエストの実行やリクエスト検証に失敗した場合
+     */
     @Test
     void acceptsHeightAndWeightWithoutTestMode() throws Exception {
         HealthInfoRegistService service = mock(HealthInfoRegistService.class);
@@ -77,6 +86,9 @@ class HealthInfoRegistApiControllerTest {
                 () -> assertEquals(new BigDecimal("65.2"), request.getWeight()));
     }
 
+    /**
+     * 登録リクエストを JSON に変換しても、テストモードのフィールドが含まれないことを確認する。
+     */
     @Test
     void omitsTestModeFromSerializedRequest() {
         HealthInfoRegistApiRequest request = new HealthInfoRegistApiRequest();

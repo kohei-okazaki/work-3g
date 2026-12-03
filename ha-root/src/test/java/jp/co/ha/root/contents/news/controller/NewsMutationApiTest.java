@@ -31,6 +31,8 @@ import jp.co.ha.root.type.RootApiResult;
 
 /**
  * お知らせの登録、更新、削除で永続化と通知へ渡す情報を検証する。
+ *
+ * @version 1.0.0
  */
 public class NewsMutationApiTest {
 

@@ -17,7 +17,7 @@ import jp.co.ha.common.type.Charset;
 @Component(UrlEncodeAndDecoder.ID)
 public class UrlEncodeAndDecoder implements BaseEncodeAndDecoder {
 
-    /** BeanID */
+    /** URLの符号化処理をDIで指定するときに使うBean名。 */
     public static final String ID = "urlEncodeAndDecoder";
 
     @Override

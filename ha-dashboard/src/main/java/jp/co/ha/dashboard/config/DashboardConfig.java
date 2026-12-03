@@ -44,7 +44,7 @@ import jp.co.ha.db.config.DbConfig;
 })
 public class DashboardConfig implements WebMvcConfigurer {
 
-    /** authentication ignore url */
+    /** 未認証の利用者にもアクセスを許可する URL パターン */
     private static final String[] AUTH_IGNORE_URL = new String[] {
             "/login",
             "/accountregist/**",
@@ -53,23 +53,19 @@ public class DashboardConfig implements WebMvcConfigurer {
             "/static/**"
     };
 
-    /** 認証Interceptor */
+    /** ダッシュボードのリクエストに適用する認証インターセプター */
     @Autowired
     private DashboardAuthInterceptor authInterceptor;
+
     /**
-     * securityFilterChain
+     * ダッシュボードの公開範囲と、フォームログインおよびログアウト時の処理を構成する。
      *
-     * @param http
-     *     HttpSecurity
-     * @param authenticationProvider
-     *     authentication provider
-     * @param authenticationSuccessHandler
-     *     authentication success handler
-     * @param authenticationFailureHandler
-     *     authentication failure handler
-     * @return SecurityFilterChain
-     * @throws Exception
-     *     認証処理失敗
+     * @param http HTTP リクエストのセキュリティ設定を組み立てるビルダー
+     * @param authenticationProvider メールアドレスとパスワードを検証する認証プロバイダー
+     * @param authenticationSuccessHandler ログイン成功時にセッションを初期化するハンドラー
+     * @param authenticationFailureHandler ログイン失敗時にエラーメッセージを保持するハンドラー
+     * @return ダッシュボード用のセキュリティフィルターチェーン
+     * @throws Exception セキュリティフィルターチェーンの構築に失敗した場合
      */
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http,
@@ -104,7 +100,9 @@ public class DashboardConfig implements WebMvcConfigurer {
     }
 
     /**
-     * @return StandardServletMultipartResolver
+     * ダッシュボードのファイルアップロードをサーブレット標準の仕組みで解析できるようにする。
+     *
+     * @return マルチパートリクエストの解析に使用するリゾルバー
      */
     @Bean
     StandardServletMultipartResolver multipartResolver() {

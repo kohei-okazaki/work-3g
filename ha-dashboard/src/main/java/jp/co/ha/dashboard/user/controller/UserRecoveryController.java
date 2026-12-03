@@ -52,33 +52,33 @@ import jp.co.ha.db.entity.UserRecoveryToken;
 @RequestMapping("accountrecovery")
 public class UserRecoveryController implements BaseWebController {
 
-    /** ユーザComponent */
+    /** メールアドレスや ID から回復対象の利用者を検索し、新しいパスワードをハッシュ化するコンポーネント */
     @Autowired
     private UserComponent userComponent;
-    /** ユーザ情報更新サービス */
+    /** 回復手続き後のパスワードを保存するサービス */
     @Autowired
     private UserUpdateService userUpdateService;
-    /** ユーザ情報更新サービス */
+    /** 回復メールに含める認証トークンを保存するサービス */
     @Autowired
     private UserRecoveryTokenCreateService userRecoveryTokenCreateService;
     /** ユーザ回復トークン作成サービスインターフェース */
     @Autowired
     private UserRecoveryTokenSearchService userRecoveryTokenSearchService;
-    /** 健康情報設定ファイル */
+    /** 回復リンクの組み立てに使用するダッシュボードの URL を供給する設定 */
     @Autowired
     private HealthInfoProperties properties;
     /** SHA-256ハッシュ値作成クラス */
     @Sha256
     @Autowired
     private HashEncoder encoder;
-    /** AWS-SES Component */
+    /** パスワード再設定用の案内メールを送信するコンポーネント */
     @Autowired
     private AwsSesComponent ses;
 
     /**
      * Formを返す
      *
-     * @return userRecoveryMailAddressInputForm
+     * @return 再設定案内の送信先を入力するフォーム
      */
     @ModelAttribute("userRecoveryMailAddressInputForm")
     public UserRecoveryMailAddressInputForm userRecoveryMailAddressInputForm() {
@@ -88,7 +88,7 @@ public class UserRecoveryController implements BaseWebController {
     /**
      * Formを返す
      *
-     * @return UserRecoveryForm
+     * @return 新しいパスワードを入力するフォーム
      */
     @ModelAttribute("userRecoveryForm")
     public UserRecoveryForm userRecoveryForm() {
@@ -99,7 +99,7 @@ public class UserRecoveryController implements BaseWebController {
      * ユーザ回復のメールアドレス入力画面の表示
      *
      * @param model
-     *     {@linkplain Model}
+     *     再設定を依頼するメールアドレスの入力画面に渡すモデル
      * @return ユーザ回復画面
      */
     @NonAuth
@@ -116,11 +116,11 @@ public class UserRecoveryController implements BaseWebController {
      * ユーザ回復メールアドレスを送信する
      *
      * @param model
-     *     {@linkplain Model}
+     *     入力画面または送信完了画面に渡すモデル
      * @param form
      *     ユーザ回復画面のForm
      * @param result
-     *     {@linkplain BindingResult}
+     *     入力フォームの検証結果
      * @return ユーザ回復画面
      * @throws BaseException
      *     メールの送信に失敗した場合
@@ -169,7 +169,7 @@ public class UserRecoveryController implements BaseWebController {
      * パスワード再設定入力画面表示
      *
      * @param model
-     *     {@linkplain Model}
+     *     トークン検証後のパスワード再設定画面に渡すモデル
      * @param seqUserId
      *     ユーザID
      * @param token
@@ -209,11 +209,11 @@ public class UserRecoveryController implements BaseWebController {
      * パスワード再設定入力確認画面表示
      *
      * @param model
-     *     {@linkplain Model}
+     *     再設定フォームの入力画面または確認画面に渡すモデル
      * @param form
      *     パスワード再設定Form
      * @param result
-     *     {@linkplain BindingResult}
+     *     入力フォームの検証結果
      * @param seqUserId
      *     ユーザID
      * @return パスワード再設定入力確認画面
@@ -247,13 +247,13 @@ public class UserRecoveryController implements BaseWebController {
      * パスワード再設定処理を行い、完了画面を表示
      *
      * @param model
-     *     {@linkplain Model}
+     *     パスワード再設定後の画面に渡すモデル
      * @param form
      *     パスワード再設定Form
      * @param seqUserId
      *     ユーザID
      * @param redirect
-     *     {@linkplain RedirectAttributes}
+     *     再設定完了時にリダイレクト先へ引き継ぐ属性
      * @return パスワード再設定入力画面
      * @throws BaseException
      *     入力エラー
@@ -301,6 +301,7 @@ public class UserRecoveryController implements BaseWebController {
      * @return ユーザ情報
      * @throws BaseException
      *     ユーザ情報取得失敗
+     * @throws BusinessException 利用者 ID が不正、または該当する利用者が存在しない場合
      */
     private User getUser(Optional<String> seqUserId) throws BaseException {
 

@@ -23,7 +23,7 @@ import jp.co.ha.root.contents.appuser.service.AppUserService;
 public class AppUserListApiController
         extends BaseRootApiController<AppUserListApiRequest, AppUserListApiResponse> {
 
-    /** ユーザ検索サービス */
+    /** 管理画面に表示するアプリ利用者の一覧とページ情報を供給するサービス */
     @Autowired
     private AppUserService service;
 

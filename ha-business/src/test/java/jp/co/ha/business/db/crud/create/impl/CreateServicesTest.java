@@ -50,6 +50,8 @@ import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
 
 /**
  * 各登録サービスが渡された登録対象を対応するマッパーに引き渡すことを検証する。
+ *
+ * @version 1.0.0
  */
 public class CreateServicesTest {
 

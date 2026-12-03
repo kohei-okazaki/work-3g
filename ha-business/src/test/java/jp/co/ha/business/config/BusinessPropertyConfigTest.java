@@ -19,6 +19,8 @@ import software.amazon.awssdk.regions.Region;
 
 /**
  * 外部設定のバインドが既存のキーと業務向け設定 Bean の値を引き継ぐことを確認する。
+ *
+ * @version 1.0.0
  */
 class BusinessPropertyConfigTest {
 

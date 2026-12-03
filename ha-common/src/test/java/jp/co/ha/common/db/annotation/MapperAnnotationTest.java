@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * DBの暗号化アスペクトがエンティティーとCRUDメソッドの印を実行時に参照できることを検証する。
+ *
+ * @version 1.0.0
  */
 public class MapperAnnotationTest {
 

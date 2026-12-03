@@ -26,7 +26,7 @@ import jp.co.ha.db.entity.BmiRangeMt;
 import jp.co.ha.db.entity.HealthInfo;
 
 /**
- * 健康情報登録サービス実装クラス
+ * 健康情報登録APIで受け付けた身長・体重を基に基礎健康情報を計算し、登録結果を返す。
  *
  * @version 1.0.0
  */
@@ -34,16 +34,16 @@ import jp.co.ha.db.entity.HealthInfo;
 public class HealthInfoRegistServiceImpl extends CommonService
         implements HealthInfoRegistService {
 
-    /** 健康情報作成サービス */
+    /** 入力と計算結果を健康情報として保存するサービス */
     @Autowired
     private HealthInfoCreateService healthInfoCreateService;
-    /** BMI範囲マスタ検索サービス */
+    /** 計算したBMIの区分を健康情報に設定するための参照サービス */
     @Autowired
     private BmiRangeMtSearchService bmiRangeMtSearchService;
-    /** API通信ログComponent */
+    /** 登録処理から起動する計算APIのログに使うトランザクションIDを採番するコンポーネント */
     @Autowired
     private ApiLogComponent apiLogComponent;
-    /** 基礎健康情報計算APIコンポーネント */
+    /** 登録対象の身長・体重からBMIと標準体重を計算するAPIの呼び出しを担う処理 */
     @Autowired
     private BasicHealthInfoCalcApiComponent basicHealthInfoCalcApiComponent;
 
@@ -97,7 +97,7 @@ public class HealthInfoRegistServiceImpl extends CommonService
      *     基礎健康情報計算APIレスポンス
      * @return 健康情報Entity
      * @throws BaseException
-     *     基底例外
+     *     計算結果のBMIに該当する区分がマスタに存在しない場合
      */
     private HealthInfo toEntity(HealthInfoRegistApiRequest request,
             BasicHealthInfo basicHealthInfo) throws BaseException {

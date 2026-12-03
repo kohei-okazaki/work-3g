@@ -67,7 +67,9 @@ public class BusinessConfig implements WebMvcConfigurer {
     // }
 
     /**
-     * @return PropertySourcesPlaceholderConfigurer
+     * 環境からBean定義やアノテーション内のプロパティ参照を解決する。
+     *
+     * @return プロパティ参照の解決処理を構成するBean
      */
     @Bean
     PropertySourcesPlaceholderConfigurer properties() {
@@ -75,7 +77,9 @@ public class BusinessConfig implements WebMvcConfigurer {
     }
 
     /**
-     * @return JsonConfig
+     * 業務モジュールのJSON変換で共通設定を利用できるようにする。
+     *
+     * @return JSONの読み書きに使用する設定Bean
      */
     @Bean
     JsonConfig jsonConfig() {

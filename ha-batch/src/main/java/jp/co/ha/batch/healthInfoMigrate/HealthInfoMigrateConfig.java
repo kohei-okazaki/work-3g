@@ -22,7 +22,7 @@ import jp.co.ha.business.api.track.request.HealthInfoMigrateApiRequest;
 import jp.co.ha.db.entity.HealthInfo;
 
 /**
- * 健康情報連携バッチConfig<br>
+ * 登録済みの健康情報を連携APIへ送信するジョブとステップを構成する。<br>
  * <ul>
  * <li>引数1=処理対象年月日(YYYYMMDD)</li>
  * </ul>
@@ -39,11 +39,11 @@ public class HealthInfoMigrateConfig extends BatchConfig {
      * 健康情報連携バッチJOB
      *
      * @param jobRepository
-     *     JobRepository
+     *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param healthInfoMigrateBatchStep
      *     健康情報連携バッチSTEP
      * @param listener
-     *     BatchJobListener
+     *     ジョブの実行状況を記録して終了結果を通知するリスナー
      * @return 健康情報連携バッチJOB
      */
     @Bean(HEALTH_INFO_MIGRATE_BATCH_JOB_NAME)
@@ -62,15 +62,15 @@ public class HealthInfoMigrateConfig extends BatchConfig {
      * 健康情報連携バッチSTEP
      *
      * @param reader
-     *     Reader
+     *     連携対象の健康情報をデータベースから読み込むリーダー
      * @param processor
-     *     Proccesor
+     *     健康情報を連携APIの要求形式に変換するプロセッサー
      * @param writer
-     *     Writer
+     *     健康情報を連携APIへ送信するライター
      * @param jobRepository
-     *     JobRepository
+     *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param transactionManager
-     *     PlatformTransactionManager
+     *     ステップ処理のトランザクションを管理するコンポーネント
      * @return 健康情報連携バッチSTEP
      */
     @Bean(HEALTH_INFO_MIGRATE_BATCH_STEP_NAME)

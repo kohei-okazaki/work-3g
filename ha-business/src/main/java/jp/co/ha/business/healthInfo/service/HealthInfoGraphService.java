@@ -17,7 +17,7 @@ public interface HealthInfoGraphService {
      * 健康情報グラフを作成する
      *
      * @param model
-     *     Model
+     *     グラフ描画用の系列データを格納する画面モデル
      * @param supplier
      *     健康情報グラフへの変換Supplier。呼び出し元で健康情報グラフのインスタンスを返すSupplier処理を実装する
      */

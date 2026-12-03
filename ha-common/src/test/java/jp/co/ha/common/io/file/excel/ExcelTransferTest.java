@@ -23,6 +23,8 @@ import jp.co.ha.common.io.file.excel.service.ExcelDownloadService;
 
 /**
  * Excelの出力がHTTPのダウンロード応答とシート上の行を正しく生成することを検証する。
+ *
+ * @version 1.0.0
  */
 public class ExcelTransferTest {
 
@@ -58,6 +60,7 @@ public class ExcelTransferTest {
      * Excelの出力対象となる複数の行を集約する。
      *
      * @param rows 出力順に保持する計測行
+     * @version 1.0.0
      */
     public record Report(List<ReportRow> rows) implements BaseExcelComponent {
     }
@@ -66,12 +69,17 @@ public class ExcelTransferTest {
      * シート名、ヘッダー、フッターと本文の列を持つ出力用モデル。
      *
      * @param label 計測項目の名前
+     * @version 1.0.0
      */
     @ExcelDownloadModel(sheetName = "計測", headerNames = "項目", footerNames = "以上")
     public record ReportRow(String label) implements BaseExcelModel {
     }
 
-    /** 共通のExcelビューから出力対象のセルへ本文を書き込む。 */
+    /**
+     * 共通のExcelビューから出力対象のセルへ本文を書き込む。
+     *
+     * @version 1.0.0
+     */
     public static class ReportView extends BaseExcelBuilder<ReportRow> {
 
         /**

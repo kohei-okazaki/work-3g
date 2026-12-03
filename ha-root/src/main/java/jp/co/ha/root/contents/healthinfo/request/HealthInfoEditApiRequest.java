@@ -37,7 +37,7 @@ public class HealthInfoEditApiRequest extends BaseRootApiRequest
     /**
      * ユーザIDを返す
      *
-     * @return seqUserId
+     * @return ユーザID
      */
     public Long getSeqUserId() {
         return seqUserId;
@@ -56,7 +56,7 @@ public class HealthInfoEditApiRequest extends BaseRootApiRequest
     /**
      * 身長を返す
      *
-     * @return height
+     * @return 身長
      */
     public BigDecimal getHeight() {
         return height;
@@ -75,7 +75,7 @@ public class HealthInfoEditApiRequest extends BaseRootApiRequest
     /**
      * 体重を返す
      *
-     * @return weight
+     * @return 体重
      */
     public BigDecimal getWeight() {
         return weight;

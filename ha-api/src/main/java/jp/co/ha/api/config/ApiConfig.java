@@ -15,7 +15,7 @@ import jp.co.ha.common.config.CommonConfig;
 import jp.co.ha.db.config.DbConfig;
 
 /**
- * APIアプリケーションの設定クラス
+ * 健康管理APIのコンポーネントと、APIリクエストに適用するセキュリティフィルターを設定する。
  * 
  * @version 1.0.0
  */
@@ -33,11 +33,11 @@ import jp.co.ha.db.config.DbConfig;
 public class ApiConfig implements WebMvcConfigurer {
 
     /**
-     * @param http
-     *     HttpSecurity
-     * @return SecurityFilterChain
-     * @throws Exception
-     *     処理失敗した場合
+     * API リクエストにはフォームログインと CSRF 保護を適用しないフィルターチェーンを構成する。
+     *
+     * @param http HTTP リクエストのセキュリティ設定を組み立てるビルダー
+     * @return API リクエスト用のセキュリティフィルターチェーン
+     * @throws Exception 認証マネージャーまたはフィルターチェーンの構築に失敗した場合
      */
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {

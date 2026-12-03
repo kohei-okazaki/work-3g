@@ -30,6 +30,8 @@ import jp.co.ha.common.util.Builder;
 
 /**
  * DB検索パラメーター、キャッシュ、JDBC設定、暗号化対象フィールドの契約を検証する。
+ *
+ * @version 1.0.0
  */
 public class DatabaseSupportTest {
 
@@ -119,7 +121,11 @@ public class DatabaseSupportTest {
         verifyNoMoreInteractions(crypter);
     }
 
-    /** 長い保持期間を使い、キャッシュの期限が時差の影響を受けない検証用実装。 */
+    /**
+     * 長い保持期間を使い、キャッシュの期限が時差の影響を受けない検証用実装。
+     *
+     * @version 1.0.0
+     */
     public static class TestCache extends BaseOnmemoryCache<Integer> {
         @Override
         protected long getExpireSeconds() {
@@ -132,11 +138,19 @@ public class DatabaseSupportTest {
         }
     }
 
-    /** テスト用のインメモリーDBへアクセスする最小限のDAO。 */
+    /**
+     * テスト用のインメモリーDBへアクセスする最小限のDAO。
+     *
+     * @version 1.0.0
+     */
     public static class TestDao extends BaseDao {
     }
 
-    /** 暗号化対象と平文の項目を併せ持つ検証用エンティティー。 */
+    /**
+     * 暗号化対象と平文の項目を併せ持つ検証用エンティティー。
+     *
+     * @version 1.0.0
+     */
     public static class ExampleEntity {
         /** 暗号化と復号の対象。 */
         @Crypt
@@ -147,27 +161,47 @@ public class DatabaseSupportTest {
         /** 変換を受けない公開名。 */
         private String publicName = "visible";
 
-        /** @return 保存対象の機密項目 */
+        /**
+         * 暗号化によって変換される項目を取得する。
+         *
+         * @return 保存対象の機密項目
+         */
         public String getSensitive() {
             return sensitive;
         }
 
-        /** @param sensitive 暗号化処理で更新する機密項目 */
+        /**
+         * 暗号化のテスト対象となる項目の値を設定する。
+         *
+         * @param sensitive 暗号化処理で更新する機密項目
+         */
         public void setSensitive(String sensitive) {
             this.sensitive = sensitive;
         }
 
-        /** @return 値が未設定の機密項目 */
+        /**
+         * 暗号化の対象から除外される未設定値を取得する。
+         *
+         * @return 値が未設定の機密項目
+         */
         public String getMissing() {
             return missing;
         }
 
-        /** @param missing 暗号化対象への設定値 */
+        /**
+         * 未設定値の扱いを確認するための項目を設定する。
+         *
+         * @param missing 暗号化対象への設定値
+         */
         public void setMissing(String missing) {
             this.missing = missing;
         }
 
-        /** @return 暗号化の影響を受けない公開名 */
+        /**
+         * 暗号化の対象外で保持される名前を取得する。
+         *
+         * @return 暗号化の影響を受けない公開名
+         */
         public String getPublicName() {
             return publicName;
         }

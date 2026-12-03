@@ -17,7 +17,7 @@ public interface NewsInfoSearchService {
      * お知らせ情報を検索する
      *
      * @param selectOption
-     *     {@linkplain SelectOption}
+     *     並び順や取得件数を指定する検索オプション
      * @return お知らせ情報
      */
     List<NewsInfo> findAll(SelectOption selectOption);

@@ -25,13 +25,13 @@ import jp.co.ha.common.util.BeanUtil;
 @Deprecated
 public abstract class BaseDao {
 
-    /** LOG */
+    /** データベースの接続、SQL実行、リソース解放を追跡するロガー。 */
     protected final Logger LOG = LoggerFactory.getLogger(this.getClass());
-    /** Connection */
+    /** 処理中のデータベース接続。処理後に明示的に解放する。 */
     protected Connection con;
-    /** Statement */
+    /** SQLの実行に使用するステートメント。処理後に明示的に解放する。 */
     protected Statement stm;
-    /** ResultSet */
+    /** 直近の検索結果。ステートメントとともに解放する。 */
     protected ResultSet rs;
 
     /**
@@ -139,15 +139,17 @@ public abstract class BaseDao {
 
     /**
      * SQL種別
+     *
+     * @version 1.0.0
      */
     public static enum SqlType {
-        /** insert */
+        /** レコードを登録するSQLの種別。 */
         INSERT,
-        /** update */
+        /** レコードを更新するSQLの種別。 */
         UPDATE,
-        /** select */
+        /** レコードを検索するSQLの種別。 */
         SELECT,
-        /** delete */
+        /** レコードを削除するSQLの種別。 */
         DELETE;
     }
 }

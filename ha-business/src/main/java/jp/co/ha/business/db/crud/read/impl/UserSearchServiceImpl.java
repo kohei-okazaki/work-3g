@@ -32,7 +32,7 @@ import jp.co.ha.db.mapper.custom.CompositeUserMapper;
 @Service
 public class UserSearchServiceImpl implements UserSearchService {
 
-    /** AesCrypter */
+    /** メールアドレスを検索条件に設定する際に使うAES暗号化処理 */
     @Autowired
     @Qualifier("aesCrypter")
     private Crypter crypter;

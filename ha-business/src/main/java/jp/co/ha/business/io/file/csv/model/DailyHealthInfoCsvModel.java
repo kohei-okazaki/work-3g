@@ -22,7 +22,7 @@ public class DailyHealthInfoCsvModel implements BaseCsvModel {
     /** 体重 */
     @Mask
     private BigDecimal weight;
-    /** BMI */
+    /** 身長と体重から算出した体格指数（BMI） */
     @Mask
     private BigDecimal bmi;
     /** 標準体重 */
@@ -34,7 +34,7 @@ public class DailyHealthInfoCsvModel implements BaseCsvModel {
     /**
      * 健康情報IDを返す
      * 
-     * @return seqHealthInfoId
+     * @return 対象の健康情報レコードを特定するID
      */
     public Long getSeqHealthInfoId() {
         return seqHealthInfoId;
@@ -53,7 +53,7 @@ public class DailyHealthInfoCsvModel implements BaseCsvModel {
     /**
      * ユーザIDを返す
      *
-     * @return seqUserId
+     * @return 対象のユーザを特定するID
      */
     public Long getSeqUserId() {
         return seqUserId;
@@ -72,7 +72,7 @@ public class DailyHealthInfoCsvModel implements BaseCsvModel {
     /**
      * 身長を返す
      *
-     * @return height
+     * @return 計測した身長（cm）
      */
     public BigDecimal getHeight() {
         return height;
@@ -91,7 +91,7 @@ public class DailyHealthInfoCsvModel implements BaseCsvModel {
     /**
      * 体重を返す
      *
-     * @return weight
+     * @return 計測した体重（kg）
      */
     public BigDecimal getWeight() {
         return weight;
@@ -110,7 +110,7 @@ public class DailyHealthInfoCsvModel implements BaseCsvModel {
     /**
      * BMIを返す
      *
-     * @return bmi
+     * @return 身長と体重から算出した体格指数（BMI）
      */
     public BigDecimal getBmi() {
         return bmi;
@@ -120,7 +120,7 @@ public class DailyHealthInfoCsvModel implements BaseCsvModel {
      * BMIを設定する
      *
      * @param bmi
-     *     BMI
+     *     身長と体重から算出した体格指数（BMI）
      */
     public void setBmi(BigDecimal bmi) {
         this.bmi = bmi;
@@ -129,7 +129,7 @@ public class DailyHealthInfoCsvModel implements BaseCsvModel {
     /**
      * 標準体重を返す
      *
-     * @return standardWeight
+     * @return 身長を基に算出した標準体重（kg）
      */
     public BigDecimal getStandardWeight() {
         return standardWeight;
@@ -148,7 +148,7 @@ public class DailyHealthInfoCsvModel implements BaseCsvModel {
     /**
      * 健康情報登録日時を返す
      *
-     * @return healthInfoRegDate
+     * @return 健康情報を登録した日時
      */
     public String getHealthInfoRegDate() {
         return healthInfoRegDate;

@@ -19,6 +19,8 @@ import jp.co.ha.common.web.interceptor.RequestInterceptor;
 
 /**
  * 共通構成のBeanとMVCインターセプターの登録条件を検証する。
+ *
+ * @version 1.0.0
  */
 public class CommonConfigTest {
 
@@ -47,10 +49,18 @@ public class CommonConfigTest {
         assertTrue(interceptor.matches(request));
     }
 
-    /** 構成が登録したインターセプターを検査するレジストリー。 */
+    /**
+     * 構成が登録したインターセプターを検査するレジストリー。
+     *
+     * @version 1.0.0
+     */
     public static class VisibleRegistry extends InterceptorRegistry {
 
-        /** @return 構成から登録されたインターセプター */
+        /**
+         * 登録済みのインターセプターを検証用に公開する。
+         *
+         * @return 構成から登録されたインターセプター
+         */
         public List<Object> entries() {
             return getInterceptors();
         }

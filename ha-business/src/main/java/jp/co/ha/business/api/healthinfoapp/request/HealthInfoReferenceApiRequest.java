@@ -26,7 +26,7 @@ public class HealthInfoReferenceApiRequest extends BaseAppApiRequest
     /**
      * 健康情報IDを返す
      *
-     * @return seqHealthInfoId
+     * @return 対象の健康情報レコードを特定するID
      */
     public Long getSeqHealthInfoId() {
         return seqHealthInfoId;

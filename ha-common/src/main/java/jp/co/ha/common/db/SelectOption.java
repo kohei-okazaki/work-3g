@@ -22,7 +22,7 @@ public class SelectOption {
     private final Map<String, SortType> ORDER_BY_MAP;
     /** 検索上限数 */
     private final int LIMIT;
-    /** Pageable */
+    /** 検索結果の取得開始位置と取得件数を指定するページ条件。 */
     private final Pageable PAGEABLE;
 
     /**
@@ -37,7 +37,7 @@ public class SelectOption {
         private Map<String, SortType> orderByMap = new LinkedHashMap<>();
         /** 検索上限数 */
         private int limit = 10000;
-        /** Pageable */
+        /** 検索結果の取得開始位置と取得件数を指定するページ条件。 */
         private Pageable pageable;
 
         @Override
@@ -52,7 +52,7 @@ public class SelectOption {
          *     カラム
          * @param sortType
          *     昇順/降順の列挙
-         * @return SelectOptionBuilder
+         * @return 指定された条件を反映した、このビルダー
          */
         public SelectOptionBuilder orderBy(String column, SortType sortType) {
             orderByMap.put(column, sortType);
@@ -64,7 +64,7 @@ public class SelectOption {
          *
          * @param limit
          *     検索上限数
-         * @return SelectOptionBuilder
+         * @return 指定された条件を反映した、このビルダー
          */
         public SelectOptionBuilder limit(int limit) {
             this.limit = limit;
@@ -74,9 +74,8 @@ public class SelectOption {
         /**
          * pageableを設定
          *
-         * @param pageable
-         *     {@linkplain Pageable}
-         * @return SelectOptionBuilder
+         * @param pageable 検索結果の取得位置と最大件数を指定するページ条件
+         * @return 指定された条件を反映した、このビルダー
          */
         public SelectOptionBuilder pageable(Pageable pageable) {
             this.pageable = pageable;
@@ -114,8 +113,8 @@ public class SelectOption {
 
     /**
      * {@linkplain RowBounds}に変換する
-     * 
-     * @return {@linkplain RowBounds}
+     *
+     * @return MyBatisへ渡す検索開始位置と最大件数
      */
     public RowBounds toRowBounds() {
         return new RowBounds((int) getPageable().getOffset(),
@@ -148,7 +147,7 @@ public class SelectOption {
     /**
      * Pageableを返す
      *
-     * @return Pageable
+     * @return 検索の取得位置と最大件数を表すページ条件
      */
     public Pageable getPageable() {
         return PAGEABLE;

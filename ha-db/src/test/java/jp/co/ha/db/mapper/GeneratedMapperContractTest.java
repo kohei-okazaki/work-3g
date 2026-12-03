@@ -69,6 +69,8 @@ import jp.co.ha.db.entity.UserRecoveryTokenKey;
 
 /**
  * 生成されたMapperとエンティティ間の主キー、検索条件、戻り値の対応を検証する。
+ *
+ * @version 1.0.0
  */
 public class GeneratedMapperContractTest {
 

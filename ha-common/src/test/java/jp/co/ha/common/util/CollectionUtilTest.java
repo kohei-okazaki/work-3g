@@ -18,7 +18,9 @@ import jp.co.ha.common.BaseCommonTest;
 public class CollectionUtilTest extends BaseCommonTest {
 
     /**
-     * {@linkplain CollectionUtil#existsCount}
+     * リストに所定の件数以上の要素があるかを判定できることを確認する。
+     *
+     * @see CollectionUtil#existsCount
      */
     @Test
     public void existsCountTest() {
@@ -40,7 +42,9 @@ public class CollectionUtilTest extends BaseCommonTest {
     }
 
     /**
-     * {@linkplain CollectionUtil#isEmpty}
+     * 未設定または要素のないリストが空と判定されることを確認する。
+     *
+     * @see CollectionUtil#isEmpty
      */
     @Test
     public void isEmptyTest() {
@@ -63,7 +67,9 @@ public class CollectionUtilTest extends BaseCommonTest {
     }
 
     /**
-     * {@linkplain CollectionUtil#isMultiple}
+     * 複数要素を持つ場合だけ複数件と判定されることを確認する。
+     *
+     * @see CollectionUtil#isMultiple
      */
     @Test
     public void isMultipleTest() {
@@ -86,7 +92,9 @@ public class CollectionUtilTest extends BaseCommonTest {
     }
 
     /**
-     * {@link CollectionUtil#exists}
+     * リストが要素を持つかどうかの判定を確認する。
+     *
+     * @see CollectionUtil#exists
      */
     @Test
     public void existsTest() {

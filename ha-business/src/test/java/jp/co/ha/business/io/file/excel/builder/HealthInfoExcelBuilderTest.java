@@ -21,13 +21,21 @@ import jp.co.ha.common.io.file.excel.ExcelConfig.ExcelConfigBuilder;
 
 /**
  * Excel出力を再読込し、ライブラリ更新後も出力内容を維持することを確認する。
+ *
+ * @version 1.0.0
  */
 class HealthInfoExcelBuilderTest {
 
+    /** 健康情報シートの先頭行と末尾行に出力される列名の期待値。 */
     private static final String[] HEADERS = {
             "身長", "体重", "BMI", "標準体重", "健康情報登録日時"
     };
 
+    /**
+     * ヘッダー・データ・フッターがこの順に健康情報シートへ出力されることを確認する。
+     *
+     * @throws Exception Excelの出力、再読込、またはクローズに失敗した場合
+     */
     @Test
     void downloadsWorkbookWithHeadersDataAndFooters() throws Exception {
         ExcelConfig config = new ExcelConfigBuilder("healthinfo.xlsx")
@@ -45,6 +53,11 @@ class HealthInfoExcelBuilderTest {
         }
     }
 
+    /**
+     * 健康情報の数値をマスクしても登録日時の表示が維持されることを確認する。
+     *
+     * @throws Exception Excelの出力、再読込、またはクローズに失敗した場合
+     */
     @Test
     void masksHealthValuesWithoutChangingRegistrationDate() throws Exception {
         ExcelConfig config = new ExcelConfigBuilder("healthinfo.xlsx")
@@ -58,6 +71,11 @@ class HealthInfoExcelBuilderTest {
         }
     }
 
+    /**
+     * 対象データが空でもヘッダーのみの有効なExcelファイルを出力することを確認する。
+     *
+     * @throws Exception Excelの出力、再読込、またはクローズに失敗した場合
+     */
     @Test
     void downloadsValidHeaderOnlyWorkbookWhenNoRecordsExist() throws Exception {
         ExcelConfig config = new ExcelConfigBuilder("healthinfo.xlsx")
@@ -70,6 +88,14 @@ class HealthInfoExcelBuilderTest {
         }
     }
 
+    /**
+     * 健康情報Excelのダウンロード応答を検証し、内容を読み出す。
+     *
+     * @param config ヘッダー、フッター、マスクなどの出力設定
+     * @param records Excelへ出力する健康情報
+     * @return ダウンロード応答を再読込したワークブック
+     * @throws Exception ダウンロード応答の生成またはワークブックの再読込に失敗した場合
+     */
     private Workbook download(ExcelConfig config, List<HealthInfoExcelModel> records)
             throws Exception {
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -87,6 +113,11 @@ class HealthInfoExcelBuilderTest {
                 new ByteArrayInputStream(response.getContentAsByteArray()));
     }
 
+    /**
+     * セルの出力形式の検証に使用する健康情報を作る。
+     *
+     * @return 数値項目と登録日時を設定した健康情報
+     */
     private HealthInfoExcelModel healthInfo() {
         HealthInfoExcelModel model = new HealthInfoExcelModel();
         model.setHeight("170.0");
@@ -97,6 +128,13 @@ class HealthInfoExcelBuilderTest {
         return model;
     }
 
+    /**
+     * 指定行の列数とセルの文字列が期待値と一致することを確認する。
+     *
+     * @param sheet 検証対象のワークシート
+     * @param row 0始まりの行番号
+     * @param expectedValues 列順に指定した期待値
+     */
     private void assertRow(Sheet sheet, int row, String... expectedValues) {
         assertThat(sheet.getRow(row).getPhysicalNumberOfCells())
                 .isEqualTo(expectedValues.length);

@@ -23,7 +23,7 @@ import jp.co.ha.root.contents.api.service.ApiLogService;
 public class ApiLogListApiController
         extends BaseRootApiController<ApiLogListApiRequest, ApiLogListApiResponse> {
 
-    /** API通信ログ検索サービス */
+    /** 管理画面に返す API 通信ログとページ情報を取得するサービス */
     @Autowired
     private ApiLogService apiLogService;
 
