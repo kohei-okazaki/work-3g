@@ -34,10 +34,11 @@ class ErrorMessageConfigurationTest {
     /**
      * API の各プロファイルで、メッセージの文字コードとキャッシュ設定が適用され、公開エラーコードを解決できることを確認する。
      *
-     * @param profile 読み込む設定のプロファイル名。共通設定のみを使う場合は {@code default}
+     * @param profile
+     *     読み込む設定のプロファイル名。共通設定のみを使う場合は {@code default}
      */
     @ParameterizedTest
-    @ValueSource(strings = {"default", "local", "dev"})
+    @ValueSource(strings = { "default", "local", "dev" })
     void resolvesAllRegisteredMessagesUsingYamlConfiguration(String profile) {
         YamlPropertiesFactoryBean yaml = new YamlPropertiesFactoryBean();
         if ("default".equals(profile)) {
@@ -51,22 +52,28 @@ class ErrorMessageConfigurationTest {
 
         // 設定値とMessageSourceだけを読み、DB・API・認証のBeanは起動しない。
         new ApplicationContextRunner()
-                .withConfiguration(AutoConfigurations.of(MessageSourceAutoConfiguration.class))
+                .withConfiguration(
+                        AutoConfigurations.of(MessageSourceAutoConfiguration.class))
                 .withPropertyValues("spring.profiles.active=" + profile)
                 .withInitializer(context -> context.getEnvironment().getPropertySources()
-                        .addFirst(new PropertiesPropertySource("api-" + profile, properties)))
+                        .addFirst(new PropertiesPropertySource("api-" + profile,
+                                properties)))
                 .run(context -> {
                     assertNull(context.getStartupFailure());
                     ResourceBundleMessageSource messages = assertInstanceOf(
                             ResourceBundleMessageSource.class,
                             context.getBean("messageSource", MessageSource.class));
                     assertEquals(StandardCharsets.UTF_8,
-                            ReflectionTestUtils.invokeGetterMethod(messages, "getDefaultCharset"));
-                    assertNull(ReflectionTestUtils.invokeGetterMethod(messages, "getDefaultLocale"));
+                            ReflectionTestUtils.invokeGetterMethod(messages,
+                                    "getDefaultCharset"));
+                    assertNull(ReflectionTestUtils.invokeGetterMethod(messages,
+                            "getDefaultLocale"));
                     assertEquals(Long.valueOf(1000),
-                            ReflectionTestUtils.invokeGetterMethod(messages, "getCacheMillis"));
-                    for (String basename : new String[] {"messages", "apiErrorCode",
-                            "businessErrorCode", "commonErrorCode", "validateErrorCode"}) {
+                            ReflectionTestUtils.invokeGetterMethod(messages,
+                                    "getCacheMillis"));
+                    for (String basename : new String[] { "messages", "apiErrorCode",
+                            "businessErrorCode", "commonErrorCode",
+                            "validateErrorCode" }) {
                         Properties expected = new Properties();
                         try (var input = new ClassPathResource(basename + ".properties")
                                 .getInputStream()) {
@@ -78,12 +85,14 @@ class ErrorMessageConfigurationTest {
                                     basename + ": " + key);
                         }
                     }
-                    for (BaseErrorCode[] codes : new BaseErrorCode[][] {ApiErrorCode.values(),
+                    for (BaseErrorCode[] codes : new BaseErrorCode[][] {
+                            ApiErrorCode.values(),
                             BusinessErrorCode.values(), CommonErrorCode.values(),
-                            ValidateErrorCode.values()}) {
+                            ValidateErrorCode.values() }) {
                         for (BaseErrorCode code : codes) {
                             assertFalse(messages.getMessage(code.getOuterErrorCode(),
-                                    null, Locale.JAPAN).isBlank(), code.getOuterErrorCode());
+                                    null, Locale.JAPAN).isBlank(),
+                                    code.getOuterErrorCode());
                         }
                     }
                 });

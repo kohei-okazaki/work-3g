@@ -1,10 +1,9 @@
 package jp.co.ha.api.healthinfo.controller;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.same;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.math.BigDecimal;
@@ -32,7 +31,8 @@ public class HealthInfoReferenceApiControllerTest {
     /**
      * URLの両IDとAPIキーを検証後に引き渡し、照会結果をJSONで返すことを確認する。
      *
-     * @throws Exception MVCリクエストまたはサービスの検証に失敗した場合
+     * @throws Exception
+     *     MVCリクエストまたはサービスの検証に失敗した場合
      */
     @Test
     void passesPathAndHeaderValuesThenReturnsHealthInfo() throws Exception {
@@ -49,13 +49,14 @@ public class HealthInfoReferenceApiControllerTest {
 
         mvc(service).perform(get("/api/4/healthinfo/17").header("Api-Key", apiKey))
                 .andExpect(status().isOk())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(
+                        content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.result").value("0"))
                 .andExpect(jsonPath("$.health_info.seq_health_info_id").value(17))
                 .andExpect(jsonPath("$.health_info.weight").value(64.5));
 
-        ArgumentCaptor<HealthInfoReferenceApiRequest> captured =
-                ArgumentCaptor.forClass(HealthInfoReferenceApiRequest.class);
+        ArgumentCaptor<HealthInfoReferenceApiRequest> captured = ArgumentCaptor
+                .forClass(HealthInfoReferenceApiRequest.class);
         var ordered = inOrder(service);
         ordered.verify(service).checkRequest(captured.capture());
         ordered.verify(service).execute(same(captured.getValue()), any());
@@ -67,7 +68,8 @@ public class HealthInfoReferenceApiControllerTest {
     /**
      * APIキーのヘッダーが欠けている場合にサービスを呼び出さず400を返すことを確認する。
      *
-     * @throws Exception MVCリクエストの実行に失敗した場合
+     * @throws Exception
+     *     MVCリクエストの実行に失敗した場合
      */
     @Test
     void rejectsMissingApiKeyBeforeService() throws Exception {
@@ -80,14 +82,14 @@ public class HealthInfoReferenceApiControllerTest {
     /**
      * 実際のリクエストバリデータを使う独立したMVCテスト環境を組み立てる。
      *
-     * @param service 健康情報照会サービスのテスト用モック
+     * @param service
+     *     健康情報照会サービスのテスト用モック
      * @return 健康情報照会のリクエストを実行する環境
      */
     private MockMvc mvc(HealthInfoReferenceService service) {
         HealthInfoReferenceApiController controller = new HealthInfoReferenceApiController();
         ReflectionTestUtils.setField(controller, "service", service);
-        ReflectionTestUtils.setField(controller, "validator",
-                new BeanValidator<HealthInfoReferenceApiRequest>());
+        ReflectionTestUtils.setField(controller, "validator", new BeanValidator<>());
         return MockMvcBuilders.standaloneSetup(controller).build();
     }
 }
