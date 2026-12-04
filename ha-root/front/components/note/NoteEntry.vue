@@ -74,7 +74,6 @@ export default {
       let headers = {
         Authorization: this.$store.state.auth.token,
       };
-      console.log(JSON.stringify(reqBody, null, "\t"));
 
       axios.post(url, reqBody, { headers }).then(
         (result) => {

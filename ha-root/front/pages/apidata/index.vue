@@ -156,7 +156,6 @@ export default {
      * @param item API通信情報
      */
     openTimelineModal: function (item) {
-      console.log(JSON.stringify(item, null, "\t"));
       // タイムラインデータをクリア
       this.timelines = [];
       for (var i = 0; i < this.apiLogList.length; i++) {

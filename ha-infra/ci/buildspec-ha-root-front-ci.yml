@@ -12,6 +12,19 @@ phases:
   build:
     commands:
       - npm --prefix ha-root/front run typecheck
+      - npm --prefix ha-root/front run test:coverage -- --reporter=default --reporter=junit --outputFile=reports/junit.xml
+
+reports:
+  vitest:
+    base-directory: ha-root/front/reports
+    files:
+      - junit.xml
+    file-format: JUNITXML
+  vitest-coverage:
+    base-directory: ha-root/front/coverage
+    files:
+      - cobertura-coverage.xml
+    file-format: COBERTURAXML
 
 cache:
   paths:

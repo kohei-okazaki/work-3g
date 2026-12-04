@@ -25,6 +25,20 @@ $ npm run generate
 $ npm run generate:dev
 
 # 型チェック(CIで実行用)
-$ npm typecheck
+$ npm run typecheck
 
 ```
+
+## 単体テスト
+
+`ha-root/front` で `npm ci` を実行してから利用する。
+
+| コマンド | 実行内容 |
+| --- | --- |
+| `npm test` | 全単体テストを1回実行 |
+| `npm run test:watch` | ファイル変更時に単体テストを再実行 |
+| `npm run test:coverage` | 全単体テストを1回実行し、カバレッジを計測 |
+
+通常の単体テストは `tests/unit`、Nuxtの自動インポートやプラグインが必要なテストは `tests/nuxt` に置く。個別に実行する場合は `npm test -- --project unit` または `npm test -- --project nuxt` を使う。
+
+カバレッジはコンソール、`coverage/index.html`、`coverage/cobertura-coverage.xml` に出力する。CIではテスト結果も `reports/junit.xml` に出力する。

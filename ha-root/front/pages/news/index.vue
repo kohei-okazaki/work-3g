@@ -206,9 +206,16 @@ export default {
   },
   methods: {
     sanitizeHtml: function (html) {
+      // 非対応環境では、DOMPurify が入力をそのまま返すため描画しない。
+      if (!DOMPurify.isSupported) return "";
+
       return DOMPurify.sanitize(html ?? "", {
         USE_PROFILES: { html: true },
-        // v-html に渡す値は、更新前と同じ文字列形式に固定する。
+        // 記事の本文に入力欄や画面全体へ作用するスタイルを持ち込ませない。
+        FORBID_TAGS: [
+          "style", "form", "input", "button", "select", "textarea", "fieldset", "label", "option",
+        ],
+        FORBID_ATTR: ["style"],
         RETURN_TRUSTED_TYPE: false,
       });
     },
@@ -291,7 +298,6 @@ export default {
           name: this.newsEditModal.tag.name,
         },
       };
-      console.log(JSON.stringify(reqBody, null, "\t"));
 
       let headers = {
         Authorization: this.$store.state.auth.token,
