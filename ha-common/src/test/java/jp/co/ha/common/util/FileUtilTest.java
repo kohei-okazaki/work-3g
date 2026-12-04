@@ -5,11 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.abort;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.zip.GZIPInputStream;
@@ -19,6 +21,10 @@ import java.util.zip.ZipOutputStream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.opentest4j.TestAbortedException;
 
 /**
  * ファイルの列挙、圧縮、解凍で、元のファイル名と内容が保持されることを検証する。
@@ -45,17 +51,21 @@ public class FileUtilTest {
     /**
      * 下位ディレクトリーのファイルをZIPに含め、ファイル名と内容を取得できることを確認する。
      *
+     * @param emptyFileName
+     *     下位ディレクトリに作成する空ファイルの名前
      * @param directory
      *     テストファイルとアーカイブの作成先
      * @throws IOException
      *     テストファイルを読み書きできない場合
      */
-    @Test
-    public void compressZipTest(@TempDir Path directory) throws IOException {
+    @ParameterizedTest
+    @ValueSource(strings = { "empty.txt", "空.txt" })
+    public void compressZipTest(String emptyFileName, @TempDir Path directory) throws IOException {
+        Path emptyFilePath = supportedRelativePath(emptyFileName);
         Path inputs = Files.createDirectory(directory.resolve("inputs"));
         Path nested = Files.createDirectory(inputs.resolve("nested"));
         Path original = Files.writeString(inputs.resolve("report.txt"), "集計結果");
-        Path empty = Files.createFile(nested.resolve("空.txt"));
+        Files.createFile(nested.resolve(emptyFilePath));
 
         var archive = FileUtil.compressZip(FileUtil.getFileList(inputs.toFile()),
                 directory.resolve("result.zip").toString());
@@ -67,29 +77,39 @@ public class FileUtilTest {
             try (var content = zip.getInputStream(reportEntry)) {
                 assertArrayEquals(Files.readAllBytes(original), content.readAllBytes());
             }
-            var emptyEntry = zip.getEntry(empty.getFileName().toString());
+            var emptyEntry = zip.getEntry(emptyFileName);
             assertNotNull(emptyEntry);
             assertEquals(0, emptyEntry.getSize());
         }
     }
 
     /**
-     * ZIP内の階層とファイル名を保持し、展開したファイルだけを返すことを確認する。
+     * ZIP内の階層、ファイル名、空ディレクトリを保持し、展開したファイルだけを返すことを確認する。
      *
+     * @param reportName
+     *     下位ディレクトリにあるファイルのエントリ名
+     * @param emptyFileName
+     *     空ファイルのエントリ名
+     * @param emptyDirectoryName
+     *     空ディレクトリのエントリ名（末尾の区切り文字を除く）
      * @param directory
      *     テスト用のZIPと展開先を作成するディレクトリ
      * @throws IOException
      *     テストファイルを読み書きできない場合
      */
-    @Test
-    public void uncompressesZipWithNestedAndEmptyEntries(@TempDir Path directory)
-            throws IOException {
+    @ParameterizedTest
+    @CsvSource({ "details/report.txt, empty.txt, empty-directory", "明細/集計.txt, 空.txt, 空ディレクトリ" })
+    public void uncompressesZipWithNestedAndEmptyEntries(String reportName, String emptyFileName,
+            String emptyDirectoryName, @TempDir Path directory) throws IOException {
+        Path reportPath = supportedRelativePath(reportName);
+        Path emptyFilePath = supportedRelativePath(emptyFileName);
+        Path emptyDirectoryPath = supportedRelativePath(emptyDirectoryName);
         Path archive = directory.resolve("result.zip");
-        try (var zip = new ZipOutputStream(Files.newOutputStream(archive))) {
-            zip.putNextEntry(new ZipEntry("明細/集計.txt"));
+        try (var zip = new ZipOutputStream(Files.newOutputStream(archive), StandardCharsets.UTF_8)) {
+            zip.putNextEntry(new ZipEntry(reportName));
             zip.write("集計結果".getBytes(StandardCharsets.UTF_8));
-            zip.putNextEntry(new ZipEntry("空.txt"));
-            zip.putNextEntry(new ZipEntry("空ディレクトリ/"));
+            zip.putNextEntry(new ZipEntry(emptyFileName));
+            zip.putNextEntry(new ZipEntry(emptyDirectoryName + "/"));
         }
 
         var files = FileUtil.unCompressZip(archive.toFile());
@@ -99,11 +119,30 @@ public class FileUtilTest {
         Path emptyFile = files.getLast().toPath();
         Path destination = emptyFile.getParent();
         assertEquals(directory.toRealPath(), destination.getParent());
-        assertEquals(destination.resolve("明細").resolve("集計.txt"), report);
+        assertEquals(destination.resolve(reportPath), report);
         assertEquals("集計結果", Files.readString(report));
-        assertEquals(destination.resolve("空.txt"), emptyFile);
+        assertEquals(destination.resolve(emptyFilePath), emptyFile);
         assertEquals(0, Files.size(emptyFile));
-        assertTrue(Files.isDirectory(destination.resolve("空ディレクトリ")));
+        try (var children = Files.list(destination.resolve(emptyDirectoryPath))) {
+            assertTrue(children.findAny().isEmpty());
+        }
+    }
+
+    /**
+     * 実行環境のファイルシステムで表現できる場合に、テスト用の相対パスを返す。
+     *
+     * @param name
+     *     テストで使用するファイルまたはディレクトリの相対名
+     * @return テスト用の相対パス
+     * @throws TestAbortedException
+     *     実行環境が相対名をパスに変換できない場合
+     */
+    private static Path supportedRelativePath(String name) {
+        try {
+            return Path.of(name);
+        } catch (InvalidPathException e) {
+            return abort("実行環境のファイルシステムで「" + name + "」をパスに変換できません。");
+        }
     }
 
     /**
