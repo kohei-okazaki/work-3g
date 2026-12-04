@@ -16,7 +16,8 @@
     "typecheck": "nuxt typecheck",
     "test": "vitest run",
     "test:watch": "vitest watch",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@mdi/font": "7.4.47",
@@ -30,6 +31,7 @@
   },
   "devDependencies": {
     "@nuxt/test-utils": "4.3.4",
+    "@playwright/test": "1.65.2",
     "@vitest/coverage-v8": "5.0.5",
     "@vue/test-utils": "2.6.0",
     "happy-dom": "21.0.4",

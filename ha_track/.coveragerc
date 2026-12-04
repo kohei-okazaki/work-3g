@@ -6,6 +6,7 @@ omit =
     */.venv/*
     */tests/*
     */test*.py
+    */dynamodb_integration.py
 
 [report]
 show_missing = True
