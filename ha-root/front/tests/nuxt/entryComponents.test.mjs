@@ -15,6 +15,7 @@ import { clickButton, inputByLabel } from "./form.mjs";
 const token = "Bearer unit-test-token";
 const title = "登録テスト";
 const detail = "<p>登録する本文</p>";
+const detailLabel = "詳細(htmlタグの入力も可能です)";
 
 const forms = [
   {
@@ -23,6 +24,7 @@ const forms = [
     endpoint: "news",
     refreshEvent: "get-news",
     finishTitle: "お知らせ情報登録処理",
+    requiredFields: ["タイトル", "日付", detailLabel, "タグ名"],
     payload: { title, detail, date: "2026/12/04", tag: { color: "red", name: "重要" } },
   },
   {
@@ -31,6 +33,7 @@ const forms = [
     endpoint: "note",
     refreshEvent: "get-notes",
     finishTitle: "メモ登録処理",
+    requiredFields: ["タイトル", detailLabel],
     payload: { seq_login_id: 42, title, detail },
   },
 ];
@@ -54,12 +57,19 @@ async function fillForm(wrapper, form) {
   }
 }
 
-test.for(forms)("$labelで必須項目を空にして送信すると入力エラーを表示する", async (form, { apiRequest }) => {
+const missingFields = forms.flatMap((form) =>
+  form.requiredFields.map((fieldLabel) => ({ label: form.label, form, fieldLabel })),
+);
+
+test.for(missingFields)("$labelで$fieldLabelを空にすると入力エラーを表示する", async ({ form, fieldLabel }, { apiRequest }) => {
   const wrapper = await mountForm(form.component);
+  await fillForm(wrapper, form);
+  const field = inputByLabel(wrapper, fieldLabel);
+  await field.setValue("");
 
   await clickButton(wrapper, "登録");
 
-  expect(wrapper.text()).toContain("必ず入力してください");
+  expect(field.element.closest(".v-input").textContent).toContain("必ず入力してください");
   expect(apiRequest).not.toHaveBeenCalled();
   expect(wrapper.getComponent(AppLoading).props("loading")).toBe(false);
 });

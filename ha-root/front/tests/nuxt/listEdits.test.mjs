@@ -1,0 +1,200 @@
+import { useNuxtApp } from "#imports";
+import { mountSuspended } from "@nuxt/test-utils/runtime";
+import { flushPromises } from "@vue/test-utils";
+import { expect } from "vitest";
+import AppMessageError from "../../components/AppMessageError.vue";
+import Account from "../../pages/account/index.vue";
+import HealthInfo from "../../pages/healthinfo/index.vue";
+import News from "../../pages/news/index.vue";
+import Note from "../../pages/note/index.vue";
+import { test } from "./apiRequest.mjs";
+import { dialogStub } from "./dialogStub.mjs";
+import { clickButton, inputByLabel } from "./form.mjs";
+
+const apiBase = "https://example.invalid/api/root/";
+const token = "Bearer unit-test-token";
+const detailLabel = "詳細(htmlタグの入力も可能です)";
+const editIcon = "tbody .mdi-pencil";
+const deleteIcon = "tbody .mdi-delete";
+const dialogSelector = '[role="dialog"]';
+
+const editors = [
+  {
+    label: "アカウント編集",
+    page: Account,
+    resource: "account",
+    listUrl: "account?page=0",
+    listKey: "account_list",
+    id: 21,
+    row: { seq_user_id: 21, mail_address: "old@example.invalid", password_expire: "2027/01/02" },
+    fields: { "メールアドレス": "updated@example.invalid", "パスワード有効期限": "2028-02-29" },
+    request: { mail_address: "updated@example.invalid", password_expire: "2028/02/29" },
+  },
+  {
+    label: "健康情報編集",
+    page: HealthInfo,
+    resource: "healthinfo",
+    listUrl: "healthinfo?page=0",
+    listKey: "health_info_list",
+    id: 22,
+    row: { seq_health_info_id: 22, seq_user_id: 21, height: 170, weight: 65 },
+    fields: { "身長": "171.5", "体重": "65.2" },
+    request: { seq_user_id: 21, height: "171.5", weight: "65.2" },
+  },
+  {
+    label: "お知らせ編集",
+    page: News,
+    resource: "news",
+    listUrl: "news?page=0",
+    listKey: "news_list",
+    id: 23,
+    row: { seq_news_info_id: 23, title: "更新前", date: "2027/01/02", detail: "更新前の本文", tag: { color: "red", name: "注意" } },
+    fields: { "タイトル": "更新後", "日付": "2028-02-29", [detailLabel]: "更新後の本文", "タグ名": "重要" },
+    request: { seq_news_info_id: 23, title: "更新後", date: "2028/02/29", detail: "更新後の本文", tag: { color: "red", name: "重要" } },
+  },
+  {
+    label: "メモ編集",
+    page: Note,
+    resource: "note",
+    listUrl: "note?seq_login_id=42&page=0",
+    listKey: "note_list",
+    id: 24,
+    row: { seq_root_user_note_info_id: 24, title: "更新前", detail: "更新前の本文" },
+    fields: { "タイトル": "更新後", [detailLabel]: "更新後の本文" },
+    request: { title: "更新後", detail: "更新後の本文" },
+  },
+];
+
+function listResponse(editor, rows = [structuredClone(editor.row)]) {
+  return { data: { result: "0", paging: { current_page_num: 0, total_page: 1 }, [editor.listKey]: rows } };
+}
+
+async function mountPage(editor, permissions) {
+  const { $store } = useNuxtApp();
+  $store.commit("auth/setToken", { seq_login_id: "42", token });
+  $store.commit("auth/setUserData", { roles: permissions.map((value) => ({ value })) });
+  const wrapper = await mountSuspended(editor.page, {
+    route: false,
+    global: { stubs: { VDialog: dialogStub } },
+  });
+  await flushPromises();
+  return wrapper;
+}
+
+async function openEditForm(wrapper) {
+  await wrapper.get(editIcon).trigger("click");
+  return wrapper.get(dialogSelector);
+}
+
+const requiredFields = editors.flatMap((editor) =>
+  Object.keys(editor.fields).map((fieldLabel) => ({ label: editor.label, editor, fieldLabel })),
+);
+
+test.for(requiredFields)("$labelで$fieldLabelだけを空にすると更新を止める", async ({ editor, fieldLabel }, { apiRequest }) => {
+  apiRequest.mockResolvedValueOnce(listResponse(editor));
+  const wrapper = await mountPage(editor, ["01", "02"]);
+  const dialog = await openEditForm(wrapper);
+  const field = inputByLabel(dialog, fieldLabel);
+  expect(field.element.value).not.toBe("");
+
+  await field.setValue("");
+  await clickButton(dialog, "更新");
+
+  expect(field.element.closest(".v-input").textContent).toContain("必ず入力してください");
+  expect(wrapper.find(dialogSelector).exists()).toBe(true);
+  expect(apiRequest).toHaveBeenCalledTimes(1);
+});
+
+test.for(editors)("$labelは選択行に認証付きPUTを送り、成功後に一覧を再取得する", async (editor, { apiRequest }) => {
+  apiRequest
+    .mockResolvedValueOnce(listResponse(editor))
+    .mockResolvedValueOnce({ data: { result: "0" } })
+    .mockResolvedValueOnce(listResponse(editor, []));
+  const wrapper = await mountPage(editor, ["01", "02"]);
+  const dialog = await openEditForm(wrapper);
+  for (const [label, value] of Object.entries(editor.fields)) {
+    await inputByLabel(dialog, label).setValue(value);
+  }
+
+  await clickButton(dialog, "更新");
+
+  expect(apiRequest).toHaveBeenCalledTimes(3);
+  const [[initial], [update], [refresh]] = apiRequest.mock.calls;
+  expect(initial).toMatchObject({ method: "get", url: apiBase + editor.listUrl });
+  expect(update).toMatchObject({ method: "put", url: `${apiBase}${editor.resource}/${editor.id}` });
+  expect(update.headers.get("Authorization")).toBe(token);
+  expect(JSON.parse(update.data)).toEqual(editor.request);
+  expect(refresh).toMatchObject({ method: "get", url: apiBase + editor.listUrl });
+  expect(refresh.headers.get("Authorization")).toBe(token);
+  expect(wrapper.find(editIcon).exists()).toBe(false);
+  expect(wrapper.findComponent(AppMessageError).exists()).toBe(false);
+});
+
+test.for(editors)("$labelは照会権限だけの場合に一覧を表示し、編集操作を表示しない", async (editor, { apiRequest }) => {
+  apiRequest.mockResolvedValueOnce(listResponse(editor));
+  const wrapper = await mountPage(editor, ["01"]);
+
+  expect(wrapper.find("table").exists()).toBe(true);
+  expect(wrapper.find(editIcon).exists()).toBe(false);
+  expect(apiRequest).toHaveBeenCalledTimes(1);
+  const [request] = apiRequest.mock.lastCall;
+  expect(request).toMatchObject({ method: "get", url: apiBase + editor.listUrl });
+  expect(request.headers.get("Authorization")).toBe(token);
+});
+
+test.for(editors)("$labelは照会権限がない場合に一覧を表示せず、APIを呼び出さない", async (editor, { apiRequest }) => {
+  const wrapper = await mountPage(editor, ["02"]);
+
+  expect(wrapper.find("table").exists()).toBe(false);
+  expect(apiRequest).not.toHaveBeenCalled();
+});
+
+const deletable = editors.filter(({ resource }) => resource === "news" || resource === "note");
+
+test.for(deletable)("$labelの行削除を取り消すと一覧を維持してAPIを呼び出さない", async (editor, { apiRequest }) => {
+  apiRequest.mockResolvedValueOnce(listResponse(editor));
+  const wrapper = await mountPage(editor, ["01", "02"]);
+
+  await wrapper.get(deleteIcon).trigger("click");
+  const confirm = wrapper.get(dialogSelector);
+  expect(confirm.text()).toContain("削除確認");
+  await clickButton(confirm, "取消");
+
+  expect(wrapper.find(dialogSelector).exists()).toBe(false);
+  expect(wrapper.find(deleteIcon).exists()).toBe(true);
+  expect(apiRequest).toHaveBeenCalledTimes(1);
+});
+
+test.for(deletable)("$labelの行削除を確認すると対象IDにDELETEを送り、一覧を更新する", async (editor, { apiRequest }) => {
+  apiRequest
+    .mockResolvedValueOnce(listResponse(editor))
+    .mockResolvedValueOnce({ data: { result: "0" } })
+    .mockResolvedValueOnce(listResponse(editor, []));
+  const wrapper = await mountPage(editor, ["01", "02"]);
+
+  await wrapper.get(deleteIcon).trigger("click");
+  await clickButton(wrapper.get(dialogSelector), "確認");
+
+  expect(apiRequest).toHaveBeenCalledTimes(3);
+  const [, [deletion], [refresh]] = apiRequest.mock.calls;
+  expect(deletion).toMatchObject({ method: "delete", url: `${apiBase}${editor.resource}/${editor.id}` });
+  expect(deletion.headers.get("Authorization")).toBe(token);
+  expect(refresh).toMatchObject({ method: "get", url: apiBase + editor.listUrl });
+  expect(wrapper.get(dialogSelector).text()).toContain("削除");
+  expect(wrapper.find(deleteIcon).exists()).toBe(false);
+});
+
+test("メモ一覧の本文は15文字まではそのまま表示し、16文字目から省略する", async ({ apiRequest }) => {
+  const editor = editors.find(({ resource }) => resource === "note");
+  const detail = "あいうえおかきくけこさしすせそ";
+  apiRequest.mockResolvedValueOnce(listResponse(editor, [
+    { ...editor.row, detail },
+    { ...editor.row, seq_root_user_note_info_id: 25, detail: `${detail}た` },
+  ]));
+  const wrapper = await mountPage(editor, ["01"]);
+  const rows = wrapper.findAll("tbody tr");
+
+  expect(rows).toHaveLength(2);
+  expect(rows[0].findAll("td").map((cell) => cell.text())).toContain(detail);
+  expect(rows[1].findAll("td").map((cell) => cell.text())).toContain(`${detail}...`);
+});

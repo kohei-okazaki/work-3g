@@ -13,7 +13,8 @@ export function inputByLabel(wrapper, label) {
   if (!element) {
     throw new Error(`「${label}」入力欄が見つかりません`);
   }
-  return wrapper.get(`input[id="${element.attributes("for")}"]`);
+  const id = element.attributes("for");
+  return wrapper.get(`input[id="${id}"], textarea[id="${id}"]`);
 }
 
 export async function clickButton(wrapper, label) {

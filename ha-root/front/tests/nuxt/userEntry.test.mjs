@@ -34,13 +34,29 @@ function expectFailure(wrapper, message) {
   expect(wrapper.find("a").exists()).toBe(false);
 }
 
-test("必須項目が空の場合は入力エラーを表示し、確認画面もAPI送信も行わない", async ({ apiRequest }) => {
+test.for(["パスワード", "確認用パスワード"])("作成時に%sが空なら必須エラーを表示し、確認画面もAPI送信も行わない", async (label, { apiRequest }) => {
   const wrapper = await mountEntry();
-  await inputByLabel(wrapper, "パスワード").setValue(password);
+  await fillForm(wrapper);
+  const field = inputByLabel(wrapper, label);
+  await field.setValue("");
   await clickButton(wrapper, "作成");
 
-  expect(wrapper.text()).toContain("必ず入力してください");
+  expect(field.element.closest(".v-input").textContent).toContain("必ず入力してください");
   expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+  expect(apiRequest).not.toHaveBeenCalled();
+});
+
+test("確認後に再検証して入力欄が空になっていればユーザを作成しない", async ({ apiRequest }) => {
+  const wrapper = await mountEntry();
+  await fillForm(wrapper);
+  await clickButton(wrapper, "作成");
+  const confirmation = wrapper.get('[role="dialog"]');
+
+  const field = inputByLabel(wrapper, "確認用パスワード");
+  await field.setValue("");
+  await clickButton(confirmation, "確認");
+
+  expect(field.element.closest(".v-input").textContent).toContain("必ず入力してください");
   expect(apiRequest).not.toHaveBeenCalled();
 });
 

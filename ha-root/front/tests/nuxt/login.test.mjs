@@ -19,12 +19,14 @@ async function fillCredentials(wrapper) {
   await inputByLabel(wrapper, "パスワード").setValue("test-password");
 }
 
-test("ログインIDが空の場合は必須エラーを表示し、認証リクエストを送信しない", async ({ apiRequest }) => {
+test.for(["ログインID", "パスワード"])("ログイン時に%sが空なら必須エラーを表示して送信しない", async (label, { apiRequest }) => {
   const wrapper = await mountLogin();
-  await inputByLabel(wrapper, "パスワード").setValue("test-password");
+  await fillCredentials(wrapper);
+  const field = inputByLabel(wrapper, label);
+  await field.setValue("");
   await clickButton(wrapper, "ログイン");
 
-  expect(wrapper.text()).toContain("必ず入力してください");
+  expect(field.element.closest(".v-input").textContent).toContain("必ず入力してください");
   expect(buttonByText(wrapper, "ログイン").element.disabled).toBe(false);
   expect(apiRequest).not.toHaveBeenCalled();
 });

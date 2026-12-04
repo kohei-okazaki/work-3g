@@ -40,3 +40,15 @@ test.each([
   expect(push).not.toHaveBeenCalled();
   expect(useState("auth").value).toEqual({ seq_login_id: "42", token: "Bearer saved-token", roles: [] });
 });
+
+test("アプリ内に有効なトークンがあれば、異なる保存値で認証状態を上書きしない", () => {
+  const { $store } = useNuxtApp();
+  $store.commit("auth/setToken", { seq_login_id: "42", token: "Bearer active-token" });
+  localStorage.setItem("vuex", JSON.stringify({ auth: { seq_login_id: "99", token: "Bearer old-token" } }));
+
+  const { result, push } = runMiddleware("/inquiry");
+
+  expect(result).toBeUndefined();
+  expect(push).not.toHaveBeenCalled();
+  expect(useState("auth").value).toMatchObject({ seq_login_id: "42", token: "Bearer active-token" });
+});

@@ -16,6 +16,13 @@ test.each(["2026-10-25", "2026/10/25"])("入力済みの文字列 %s は書式�
   expect(formatDateInput(value)).toBe(value);
 });
 
+test("西暦が4桁未満でもHTMLの日付入力欄で使えるよう年をゼロ埋めする", () => {
+  const date = new Date(2026, 0, 2);
+  date.setFullYear(99);
+
+  expect(formatDateInput(date)).toBe("0099-01-02");
+});
+
 test.each([
   ["Asia/Tokyo", -540],
   ["UTC", 0],
