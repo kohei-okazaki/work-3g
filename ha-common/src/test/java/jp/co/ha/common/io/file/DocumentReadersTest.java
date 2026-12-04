@@ -26,8 +26,10 @@ public class DocumentReadersTest {
     /**
      * 注釈で指定されたプロパティーだけがBeanへ反映されることを確認する。
      *
-     * @param directory テスト用の書き込み先
-     * @throws IOException テストファイルを書き込めない場合
+     * @param directory
+     *     テスト用の書き込み先
+     * @throws IOException
+     *     テストファイルを書き込めない場合
      */
     @Test
     void bindsOnlyAnnotatedProperties(@TempDir Path directory) throws IOException {
@@ -46,8 +48,10 @@ public class DocumentReadersTest {
     /**
      * 同じJSONがファイルとストリームから取得でき、壊れたJSONの読み込み結果が空になることを確認する。
      *
-     * @param directory テスト用の書き込み先
-     * @throws IOException テストファイルを書き込めない場合
+     * @param directory
+     *     テスト用の書き込み先
+     * @throws IOException
+     *     テストファイルを書き込めない場合
      */
     @Test
     void readsJsonFromFileAndStreamAndHandlesMalformedInput(@TempDir Path directory) throws IOException {
@@ -86,7 +90,8 @@ public class DocumentReadersTest {
         /**
          * 設定ファイルから取得した名前を保持する。
          *
-         * @param name 外部ファイルで指定された機能名
+         * @param name
+         *     外部ファイルで指定された機能名
          */
         public void setName(String name) {
             this.name = name;
@@ -96,8 +101,10 @@ public class DocumentReadersTest {
     /**
      * UTF-8の文字列と数値を保持するJSON確認用の型。
      *
-     * @param label 文書名
-     * @param count 件数
+     * @param label
+     *     文書名
+     * @param count
+     *     件数
      * @version 1.0.0
      */
     public record Document(String label, int count) {

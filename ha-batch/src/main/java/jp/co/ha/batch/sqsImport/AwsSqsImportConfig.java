@@ -30,7 +30,7 @@ public class AwsSqsImportConfig extends BatchConfig {
 
     /**
      * AWS SQS取込バッチJOB
-     * 
+     *
      * @param jobRepository
      *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param queueImportStep
@@ -51,7 +51,7 @@ public class AwsSqsImportConfig extends BatchConfig {
 
     /**
      * AWS SQS取込バッチSTEP
-     * 
+     *
      * @param jobRepository
      *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param transactionManager

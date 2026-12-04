@@ -28,7 +28,8 @@ public class JwtSigningKeyProviderTest {
     /**
      * 復号を指定して取得した値を署名鍵に変換し、2回目以降は同じ鍵を返すことを確認する。
      *
-     * @throws BaseException テストのパラメータ取得モック設定に失敗した場合
+     * @throws BaseException
+     *     テストのパラメータ取得モック設定に失敗した場合
      */
     @Test
     void cachesKeyFromDecryptedParameter() throws BaseException {
@@ -48,7 +49,8 @@ public class JwtSigningKeyProviderTest {
     /**
      * パラメータを取得できないときは署名鍵の取得元の例外を保持することを確認する。
      *
-     * @throws BaseException テストのパラメータ取得モック設定に失敗した場合
+     * @throws BaseException
+     *     テストのパラメータ取得モック設定に失敗した場合
      */
     @Test
     void preservesParameterLookupFailure() throws BaseException {

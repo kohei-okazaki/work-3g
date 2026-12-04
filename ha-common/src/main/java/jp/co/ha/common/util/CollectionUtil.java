@@ -44,7 +44,8 @@ public class CollectionUtil {
     /**
      * 指定したリストの最初の要素を返す
      *
-     * @param <T> リストの要素の型
+     * @param <T>
+     *     リストの要素の型
      * @param list
      *     対象のリスト
      * @return リストの最初の要素
@@ -83,7 +84,8 @@ public class CollectionUtil {
     /**
      * 指定したクラス型の空のリストを返す
      *
-     * @param <T> 空のリストに格納する要素の型
+     * @param <T>
+     *     空のリストに格納する要素の型
      * @param clazz
      *     リストの型
      * @return 空のリスト
@@ -95,7 +97,8 @@ public class CollectionUtil {
     /**
      * 指定した配列をリストに変換する
      *
-     * @param <T> 配列と変換後のリストの要素の型
+     * @param <T>
+     *     配列と変換後のリストの要素の型
      * @param array
      *     配列
      * @return リスト
@@ -107,7 +110,8 @@ public class CollectionUtil {
     /**
      * 指定したリストをコピーする
      *
-     * @param <T> コピー対象のリストの要素の型
+     * @param <T>
+     *     コピー対象のリストの要素の型
      * @param src
      *     コピー元リスト
      * @return リスト

@@ -40,13 +40,20 @@ public class CustomMapperContractTest {
     /**
      * 結合結果の列が意図した型とプロパティに設定されることを確認する。
      *
-     * @param mapper 検証対象のMapper
-     * @param statement 検証対象のステートメント
-     * @param input ステートメントの入力値
-     * @param result 結果の型を確認するインスタンス
-     * @param property 結果から値を取得するプロパティ
-     * @param column プロパティに対応する結果列
-     * @param value 設定した値の読み出しを検証するサンプル
+     * @param mapper
+     *     検証対象のMapper
+     * @param statement
+     *     検証対象のステートメント
+     * @param input
+     *     ステートメントの入力値
+     * @param result
+     *     結果の型を確認するインスタンス
+     * @param property
+     *     結果から値を取得するプロパティ
+     * @param column
+     *     プロパティに対応する結果列
+     * @param value
+     *     設定した値の読み出しを検証するサンプル
      */
     @ParameterizedTest(name = "{0}.{1}")
     @MethodSource("resultMappings")

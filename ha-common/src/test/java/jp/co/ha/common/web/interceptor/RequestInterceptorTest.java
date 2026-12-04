@@ -21,7 +21,8 @@ public class RequestInterceptorTest {
     /**
      * 静的リソースではリクエスト識別子を発行せず、コントローラー呼び出しでは発行することを確認する。
      *
-     * @throws Exception ハンドラーの実行に失敗した場合
+     * @throws Exception
+     *     ハンドラーの実行に失敗した場合
      */
     @Test
     void assignsRequestIdOnlyToDynamicRequests() throws Exception {

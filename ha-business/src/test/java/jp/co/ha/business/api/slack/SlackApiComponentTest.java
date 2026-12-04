@@ -43,7 +43,8 @@ public class SlackApiComponentTest {
     /**
      * パラメータストアに要求した種別の通知先がなければ、HTTP通信前に失敗することを検証する。
      *
-     * @throws BaseException パラメータストアのモックを設定できなかった場合
+     * @throws BaseException
+     *     パラメータストアのモックを設定できなかった場合
      */
     @Test
     void rejectsAnUnconfiguredSlackDestination() throws BaseException {

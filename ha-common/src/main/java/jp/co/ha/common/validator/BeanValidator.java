@@ -47,7 +47,8 @@ public class BeanValidator<T> {
      * @param ignore
      *     妥当性チェックを行わないフィールド
      * @return 妥当性チェック結果
-     * @throws SystemRuntimeException 検証対象のフィールドの値を取得できなかった場合
+     * @throws SystemRuntimeException
+     *     検証対象のフィールドの値を取得できなかった場合
      */
     @SuppressWarnings("unchecked")
     public ValidateErrorResult validate(T t, String... ignore) {
@@ -93,7 +94,8 @@ public class BeanValidator<T> {
      * @param t
      *     validate対象クラス
      * @return 妥当性チェック結果
-     * @throws SystemRuntimeException 検証対象のフィールドの値を取得できなかった場合
+     * @throws SystemRuntimeException
+     *     検証対象のフィールドの値を取得できなかった場合
      */
     public ValidateErrorResult validate(T t) {
         return validate(t, "");

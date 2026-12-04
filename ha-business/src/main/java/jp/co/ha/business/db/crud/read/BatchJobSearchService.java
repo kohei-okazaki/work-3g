@@ -23,7 +23,7 @@ public interface BatchJobSearchService {
 
     /**
      * Batch起動履歴の合計件数を取得
-     * 
+     *
      * @return 件数
      */
     long count();

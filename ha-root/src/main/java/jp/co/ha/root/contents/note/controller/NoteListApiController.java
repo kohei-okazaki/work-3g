@@ -112,7 +112,8 @@ public class NoteListApiController
      * @return メモ内容
      * @throws BaseException
      *     メモ内容の取得に失敗した場合
-     * @throws BusinessException 取得したメモ本文を読み込めない場合
+     * @throws BusinessException
+     *     取得したメモ本文を読み込めない場合
      */
     private String getDetail(String s3Key) throws BaseException {
 

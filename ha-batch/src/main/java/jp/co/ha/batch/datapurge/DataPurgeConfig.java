@@ -30,7 +30,7 @@ public class DataPurgeConfig extends BatchConfig {
 
     /**
      * 期限切れデータを削除するジョブ
-     * 
+     *
      * @param jobRepository
      *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param dataPurgeBatchStep
@@ -51,7 +51,7 @@ public class DataPurgeConfig extends BatchConfig {
 
     /**
      * データパージバッチSTEP
-     * 
+     *
      * @param jobRepository
      *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param transactionManager

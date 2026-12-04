@@ -20,7 +20,7 @@ import jp.co.ha.common.util.StringUtil;
 /**
  * 処理対象日と取得条件を共通化し、日次分析ジョブのデータをページ単位で読み込む。<br>
  * ※データ連携対象のデータ取得元がMySQLの場合、こちらのクラスを継承して実装すること。<br>
- * 
+ *
  * @version 1.0.0
  * @param <T>
  *     データ連携対象型
@@ -34,7 +34,7 @@ public abstract class BaseDailyAnalysisMySQLReader<T> extends MyBatisPagingItemR
 
     /**
      * 対象日と取得条件を解決し、日次分析データのページ読み込みを設定する。
-     * 
+     *
      * @param sqlSessionFactory
      *     抽出SQLを実行するMyBatisセッションのファクトリー
      * @param targetDate
@@ -77,14 +77,14 @@ public abstract class BaseDailyAnalysisMySQLReader<T> extends MyBatisPagingItemR
 
     /**
      * クエリIDを返す
-     * 
+     *
      * @return クエリID
      */
     protected abstract String getQueryId();
 
     /**
      * 1ページあたりの件数を返す
-     * 
+     *
      * @param batchProperties
      *     バッチプロパティファイル
      * @return 対象ジョブでSQLを1回実行するときの最大取得件数
@@ -93,7 +93,7 @@ public abstract class BaseDailyAnalysisMySQLReader<T> extends MyBatisPagingItemR
 
     /**
      * 区間指定の検索を行うかどうか
-     * 
+     *
      * @return 区間指定の検索を行う場合、true。それ以外の場合、false
      */
     protected boolean useRange() {

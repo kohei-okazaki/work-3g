@@ -35,7 +35,7 @@ public class DailyBatchLogConfig extends BatchConfig {
 
     /**
      * 日次バッチ起動ログデータ分析連携バッチJOB
-     * 
+     *
      * @param jobRepository
      *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param dailyBatchLogStep
@@ -58,7 +58,7 @@ public class DailyBatchLogConfig extends BatchConfig {
 
     /**
      * 日次バッチ起動ログデータ分析連携バッチSTEP
-     * 
+     *
      * @param reader
      *     対象期間のバッチ実行ログを読み込むリーダー
      * @param processor

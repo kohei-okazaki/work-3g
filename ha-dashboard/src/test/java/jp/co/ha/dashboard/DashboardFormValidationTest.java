@@ -41,10 +41,14 @@ public class DashboardFormValidationTest {
     /**
      * フォーム型ごとに受理する値と、制約違反になる値を確認する。
      *
-     * @param type 検証するフォーム型
-     * @param property 制約を検証するフィールド
-     * @param valid 受理するサンプル値
-     * @param invalid 制約違反のサンプル値
+     * @param type
+     *     検証するフォーム型
+     * @param property
+     *     制約を検証するフィールド
+     * @param valid
+     *     受理するサンプル値
+     * @param invalid
+     *     制約違反のサンプル値
      */
     @ParameterizedTest(name = "{0}.{1}")
     @MethodSource("formConstraints")

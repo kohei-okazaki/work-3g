@@ -130,9 +130,12 @@ public class CsvModelContractTest {
     /**
      * 日次バッチと同じプロパティ抽出と区切り文字でモデルを1行にする。
      *
-     * @param <T> 日次CSVモデルの型
-     * @param record CSV行へ変換するモデル
-     * @param columns 日次バッチが指定するJavaBeanプロパティ名
+     * @param <T>
+     *     日次CSVモデルの型
+     * @param record
+     *     CSV行へ変換するモデル
+     * @param columns
+     *     日次バッチが指定するJavaBeanプロパティ名
      * @return 列の順序を固定したCSV行
      */
     private <T> String csv(T record, String... columns) {

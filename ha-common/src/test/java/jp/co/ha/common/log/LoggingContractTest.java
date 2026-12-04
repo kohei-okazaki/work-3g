@@ -25,7 +25,8 @@ public class LoggingContractTest {
     /**
      * 秘密項目のマスクと除外項目の扱いを確認する。
      *
-     * @throws NoSuchFieldException 検証用フィールドが存在しない場合
+     * @throws NoSuchFieldException
+     *     検証用フィールドが存在しない場合
      */
     @Test
     void masksSensitiveFieldsAndOmitsIgnoredFields() throws NoSuchFieldException {
@@ -98,7 +99,8 @@ public class LoggingContractTest {
         /**
          * ログ上の表現を確認するための項目値を設定する。
          *
-         * @param label 検証用の公開文字列
+         * @param label
+         *     検証用の公開文字列
          */
         public void setLabel(String label) {
             this.label = label;

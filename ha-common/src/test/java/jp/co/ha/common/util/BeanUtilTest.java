@@ -59,7 +59,8 @@ public class BeanUtilTest {
     /**
      * boolean型のアクセサをJavaBean規約に従って取得し、値の読み書きに利用できることを確認する。
      *
-     * @throws ReflectiveOperationException 解決したアクセサを実行できない場合
+     * @throws ReflectiveOperationException
+     *     解決したアクセサを実行できない場合
      */
     @Test
     void resolvesAndInvokesBooleanAccessors() throws ReflectiveOperationException {
@@ -129,7 +130,8 @@ public class BeanUtilTest {
         /**
          * コピー元またはコピー先で用いるラベルを設定する。
          *
-         * @param label 保持するラベル
+         * @param label
+         *     保持するラベル
          */
         public void setLabel(String label) {
             this.label = label;
@@ -147,7 +149,8 @@ public class BeanUtilTest {
         /**
          * Beanの有効状態を指定する。
          *
-         * @param active 有効ならtrue
+         * @param active
+         *     有効ならtrue
          */
         public void setActive(boolean active) {
             this.active = active;
@@ -179,7 +182,8 @@ public class BeanUtilTest {
         /**
          * コピー前の比較に用いるラベルを設定する。
          *
-         * @param label 保持するラベル
+         * @param label
+         *     保持するラベル
          */
         public void setLabel(String label) {
             this.label = label;
@@ -197,7 +201,8 @@ public class BeanUtilTest {
         /**
          * コピー後も保持される文字列の状態を設定する。
          *
-         * @param active 保持する状態
+         * @param active
+         *     保持する状態
          */
         public void setActive(String active) {
             this.active = active;
@@ -207,8 +212,10 @@ public class BeanUtilTest {
     /**
      * 型引数の位置を区別して検証するための基底クラス。
      *
-     * @param <A> 先頭の型引数
-     * @param <B> 2番目の型引数
+     * @param <A>
+     *     先頭の型引数
+     * @param <B>
+     *     2番目の型引数
      * @version 1.0.0
      */
     public static class GenericPair<A, B> {

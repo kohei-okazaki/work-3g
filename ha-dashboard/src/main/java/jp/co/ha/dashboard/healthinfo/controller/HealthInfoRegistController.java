@@ -169,7 +169,8 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
      * @return 登録した健康情報を Excel ファイルとして返すビュー
      * @throws BaseException
      *     確認済みの健康情報を取得できない場合、または Excel の生成に失敗した場合
-     * @throws BusinessException セッションに登録フォームがないか、対応する健康情報が見つからない場合
+     * @throws BusinessException
+     *     セッションに登録フォームがないか、対応する健康情報が見つからない場合
      */
     @GetMapping("/exceldownload")
     public ModelAndView excelDownload(HttpServletRequest request) throws BaseException {
@@ -206,8 +207,10 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
      *     CSV の内容とダウンロード用のヘッダーを書き込む HTTP レスポンス
      * @throws BaseException
      *     確認済みの健康情報を取得できない場合、または CSV の生成に失敗した場合
-     * @throws BusinessException セッションに登録フォームがないか、対応する健康情報が見つからない場合
-     * @throws SystemException CSV を HTTP レスポンスに出力できない場合
+     * @throws BusinessException
+     *     セッションに登録フォームがないか、対応する健康情報が見つからない場合
+     * @throws SystemException
+     *     CSV を HTTP レスポンスに出力できない場合
      */
     @GetMapping("/csvdownload")
     public void csvDownload(HttpServletRequest request, HttpServletResponse response)

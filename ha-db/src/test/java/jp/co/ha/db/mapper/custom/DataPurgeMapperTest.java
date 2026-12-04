@@ -22,8 +22,10 @@ public class DataPurgeMapperTest {
     /**
      * 許可されたキーを固定のテーブル名に変換し、日時を束縛することを確認する。
      *
-     * @param tableKey パージ対象を指定する論理キー
-     * @param tableName SQLに現れるテーブル名
+     * @param tableKey
+     *     パージ対象を指定する論理キー
+     * @param tableName
+     *     SQLに現れるテーブル名
      */
     @ParameterizedTest
     @CsvSource({ "user, USER", "api_log, API_LOG" })

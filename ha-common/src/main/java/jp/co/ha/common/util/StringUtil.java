@@ -128,7 +128,8 @@ public class StringUtil {
      * @param paddingType
      *     Paddingタイプ(右詰/左詰)
      * @return 指定した長さに達するまで文字を補った結果
-     * @throws SystemRuntimeException サポートしていない補完方法が指定された場合
+     * @throws SystemRuntimeException
+     *     サポートしていない補完方法が指定された場合
      */
     public static String paddingSpace(String target, int length,
             PaddingType paddingType) {
@@ -148,7 +149,8 @@ public class StringUtil {
      * @param paddingType
      *     Paddingタイプ(右詰/左詰)
      * @return 指定した長さに達するまで文字を補った結果
-     * @throws SystemRuntimeException サポートしていない補完方法が指定された場合
+     * @throws SystemRuntimeException
+     *     サポートしていない補完方法が指定された場合
      */
     public static String padding(String target, int length, String str,
             PaddingType paddingType) {
@@ -221,7 +223,8 @@ public class StringUtil {
      * @param length
      *     切り詰めた結果の最大バイト数
      * @return 切り取った後の文字列
-     * @throws SystemRuntimeException 指定された文字コードで文字列を変換できなかった場合
+     * @throws SystemRuntimeException
+     *     指定された文字コードで文字列を変換できなかった場合
      */
     public static String slice(String str, Charset charset, int length) {
 

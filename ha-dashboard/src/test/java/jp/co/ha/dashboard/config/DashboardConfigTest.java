@@ -49,7 +49,8 @@ public class DashboardConfigTest {
     /**
      * パスマッチャーが処理するGETリクエストを作成する。
      *
-     * @param path アプリケーション内の画面URL
+     * @param path
+     *     アプリケーション内の画面URL
      * @return セキュリティチェーンに渡すGETリクエスト
      */
     private MockHttpServletRequest request(String path) {
@@ -68,9 +69,11 @@ public class DashboardConfigTest {
         /**
          * 実際のダッシュボード構成メソッドにテスト用の認証依存を渡す。
          *
-         * @param http Spring Securityの構成ビルダー
+         * @param http
+         *     Spring Securityの構成ビルダー
          * @return 認証と公開URLの規則を持つフィルターチェーン
-         * @throws Exception フィルターチェーンの構築に失敗した場合
+         * @throws Exception
+         *     フィルターチェーンの構築に失敗した場合
          */
         @Bean
         SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {

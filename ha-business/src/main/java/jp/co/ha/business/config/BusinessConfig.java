@@ -33,38 +33,7 @@ import jp.co.ha.business.io.file.json.conf.JsonConfig;
 // @PropertySource("classpath:mail.properties")
 public class BusinessConfig implements WebMvcConfigurer {
 
-    /**
-     * <pre>
-     * ※※※※※application.ymlのspring.config.importや
-     * 本クラスでの@PropertySource("classpath:mail.properties")では読み込めないため
-     * 各親プロジェクトで
-     * freemarker:
-     *   template-loader-path: classpath:/templates/mail-templates/
-     *   default-encoding: UTF-8
-     *   suffix: .ftl 
-     *   charset: UTF-8 
-     *   cache: false
-     * </pre>
-     */
-
-    // /** Freemarkerテンプレートパス */
-    // @Value("${freemarker.template-loader-path}")
-    // private String templateLoaderPath;
-    //
-    // /** Freemarkerデフォルトエンコード */
-    // @Value("${freemarker.default-encoding}")
-    // private String defaultEncoding;
-    //
-    // /**
-    // * @return FreeMarkerConfigurer
-    // */
-    // @Bean
-    // FreeMarkerConfigurer freeMarkerConfigurer() {
-    // FreeMarkerConfigurer configurer = new FreeMarkerConfigurer();
-    // configurer.setTemplateLoaderPath(templateLoaderPath);
-    // configurer.setDefaultEncoding(defaultEncoding);
-    // return configurer;
-    // }
+    // メール用のFreeMarkerテンプレートの配置先は、各アプリケーションのapplication.ymlで設定する。
 
     /**
      * 環境からBean定義やアノテーション内のプロパティ参照を解決する。

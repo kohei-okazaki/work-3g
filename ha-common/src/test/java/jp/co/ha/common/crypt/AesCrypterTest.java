@@ -24,7 +24,8 @@ public class AesCrypterTest {
     /**
      * マルチバイト文字列が暗号化され、復号で元に戻ることを確認する。
      *
-     * @throws BaseException テスト用の暗号化設定の取得に失敗した場合
+     * @throws BaseException
+     *     テスト用の暗号化設定の取得に失敗した場合
      */
     @Test
     public void cryptTest() throws BaseException {

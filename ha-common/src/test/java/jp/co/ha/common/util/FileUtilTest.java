@@ -3,29 +3,52 @@ package jp.co.ha.common.util;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.zip.GZIPInputStream;
+import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * ファイルの列挙と圧縮で、元のファイル名と内容が保持されることを検証する。
+ * ファイルの列挙、圧縮、解凍で、元のファイル名と内容が保持されることを検証する。
  *
  * @version 1.0.0
  */
 public class FileUtilTest {
 
     /**
+     * 通常ファイルを指定すると、ディレクトリの列挙失敗が通知されることを確認する。
+     *
+     * @param directory
+     *     テストファイルの作成先
+     * @throws IOException
+     *     テストファイルを作成できない場合
+     */
+    @Test
+    public void rejectsFileWhenListingDirectory(@TempDir Path directory) throws IOException {
+        Path file = Files.createFile(directory.resolve("input.txt"));
+
+        assertThrows(UncheckedIOException.class, () -> FileUtil.getFileList(file.toFile()));
+    }
+
+    /**
      * 下位ディレクトリーのファイルをZIPに含め、ファイル名と内容を取得できることを確認する。
      *
-     * @param directory テストファイルとアーカイブの作成先
-     * @throws IOException テストファイルを読み書きできない場合
+     * @param directory
+     *     テストファイルとアーカイブの作成先
+     * @throws IOException
+     *     テストファイルを読み書きできない場合
      */
     @Test
     public void compressZipTest(@TempDir Path directory) throws IOException {
@@ -51,10 +74,88 @@ public class FileUtilTest {
     }
 
     /**
+     * ZIP内の階層とファイル名を保持し、展開したファイルだけを返すことを確認する。
+     *
+     * @param directory
+     *     テスト用のZIPと展開先を作成するディレクトリ
+     * @throws IOException
+     *     テストファイルを読み書きできない場合
+     */
+    @Test
+    public void uncompressesZipWithNestedAndEmptyEntries(@TempDir Path directory)
+            throws IOException {
+        Path archive = directory.resolve("result.zip");
+        try (var zip = new ZipOutputStream(Files.newOutputStream(archive))) {
+            zip.putNextEntry(new ZipEntry("明細/集計.txt"));
+            zip.write("集計結果".getBytes(StandardCharsets.UTF_8));
+            zip.putNextEntry(new ZipEntry("空.txt"));
+            zip.putNextEntry(new ZipEntry("空ディレクトリ/"));
+        }
+
+        var files = FileUtil.unCompressZip(archive.toFile());
+
+        assertEquals(2, files.size());
+        Path report = files.getFirst().toPath();
+        Path emptyFile = files.getLast().toPath();
+        Path destination = emptyFile.getParent();
+        assertEquals(directory.toRealPath(), destination.getParent());
+        assertEquals(destination.resolve("明細").resolve("集計.txt"), report);
+        assertEquals("集計結果", Files.readString(report));
+        assertEquals(destination.resolve("空.txt"), emptyFile);
+        assertEquals(0, Files.size(emptyFile));
+        assertTrue(Files.isDirectory(destination.resolve("空ディレクトリ")));
+    }
+
+    /**
+     * 展開先の外を指すエントリを拒否し、途中で展開したファイルを削除することを確認する。
+     *
+     * @param directory
+     *     テスト用のZIPを作成するディレクトリ
+     * @throws IOException
+     *     テスト用のZIPを作成できない場合
+     */
+    @Test
+    public void rejectsZipEntriesOutsideDestination(@TempDir Path directory) throws IOException {
+        Path archive = directory.resolve("invalid.zip");
+        try (var zip = new ZipOutputStream(Files.newOutputStream(archive))) {
+            zip.putNextEntry(new ZipEntry("folder/first.txt"));
+            zip.putNextEntry(new ZipEntry("../outside.txt"));
+        }
+
+        assertThrows(UncheckedIOException.class, () -> FileUtil.unCompressZip(archive.toFile()));
+        try (var children = Files.list(directory)) {
+            assertEquals(List.of(archive), children.toList());
+        }
+    }
+
+    /**
+     * 空のZIPは空リストを返し、ZIP形式でないファイルでは例外を送出することを確認する。
+     *
+     * @param directory
+     *     テスト用の入力ファイルを作成するディレクトリ
+     * @throws IOException
+     *     テスト用の入力ファイルを作成できない場合
+     */
+    @Test
+    public void distinguishesEmptyZipFromInvalidFile(@TempDir Path directory) throws IOException {
+        Path emptyArchive = directory.resolve("empty.zip");
+        try (var zip = new ZipOutputStream(Files.newOutputStream(emptyArchive))) {
+            zip.finish();
+        }
+        Path invalidArchive = Files.writeString(directory.resolve("invalid.zip"), "ZIPではない");
+
+        assertEquals(List.of(), FileUtil.unCompressZip(emptyArchive.toFile()));
+        assertThrows(UncheckedIOException.class,
+                () -> FileUtil.unCompressZip(invalidArchive.toFile()));
+    }
+
+    /**
      * GZIP圧縮後にマルチバイト文字列を元のバイト列へ復元できることを確認する。
      *
-     * @param directory テストファイルと圧縮結果の作成先
-     * @throws IOException テストファイルや圧縮結果を読み書きできない場合
+     * @param directory
+     *     テストファイルと圧縮結果の作成先
+     * @throws IOException
+     *     テストファイルや圧縮結果を読み書きできない場合
      */
     @Test
     void preservesFileBytesWhenCompressingGzip(@TempDir Path directory) throws IOException {

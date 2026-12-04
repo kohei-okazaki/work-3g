@@ -39,7 +39,8 @@ public class HealthInfoEditApiControllerTest {
     /**
      * BMIが区分境界に一致した場合に、下限に該当する区分を保存する。
      *
-     * @throws BaseException 健康情報の計算または更新に失敗した場合
+     * @throws BaseException
+     *     健康情報の計算または更新に失敗した場合
      */
     @Test
     void storesCalculatedHealthInfoWithLowerInclusiveBmiRange() throws BaseException {
@@ -90,7 +91,8 @@ public class HealthInfoEditApiControllerTest {
     /**
      * 指定した利用者のデータが存在しない場合は計算と保存を行わない。
      *
-     * @throws BaseException 健康情報の更新に失敗した場合
+     * @throws BaseException
+     *     健康情報の更新に失敗した場合
      */
     @Test
     void rejectsHealthInfoWithoutMatchingOwner() throws BaseException {
@@ -117,9 +119,12 @@ public class HealthInfoEditApiControllerTest {
     /**
      * 境界が接するBMI区分を作る。
      *
-     * @param id BMI区分ID
-     * @param min 区分に含まれる下限値
-     * @param max 次の区分の開始値
+     * @param id
+     *     BMI区分ID
+     * @param min
+     *     区分に含まれる下限値
+     * @param max
+     *     次の区分の開始値
      * @return BMI区分マスタの行
      */
     private BmiRangeMt range(long id, int min, int max) {

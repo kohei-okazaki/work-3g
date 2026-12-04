@@ -173,7 +173,8 @@ public class RootPagedApiTest {
     /**
      * 問い合わせ本文と種別、ステータスの表示名を一覧へ反映する。
      *
-     * @throws BaseException 問い合わせ本文の読み込みに失敗した場合
+     * @throws BaseException
+     *     問い合わせ本文の読み込みに失敗した場合
      */
     @Test
     void listsInquiriesWithBodyAndLabels() throws BaseException {
@@ -255,7 +256,8 @@ public class RootPagedApiTest {
     /**
      * お知らせのDB情報と本文・タグを一つの一覧要素に組み立てる。
      *
-     * @throws BaseException お知らせ本文の読み込みに失敗した場合
+     * @throws BaseException
+     *     お知らせ本文の読み込みに失敗した場合
      */
     @Test
     void listsNewsWithStoredBodyAndTag() throws BaseException {
@@ -299,9 +301,12 @@ public class RootPagedApiTest {
     /**
      * ジョブとパラメータを結合した検索結果の1行を作る。
      *
-     * @param jobId ジョブ実行ID
-     * @param name パラメータ名
-     * @param value パラメータ値
+     * @param jobId
+     *     ジョブ実行ID
+     * @param name
+     *     パラメータ名
+     * @param value
+     *     パラメータ値
      * @return 検索結果の1行
      */
     private CustomJobData jobRow(long jobId, String name, String value) {
@@ -315,8 +320,10 @@ public class RootPagedApiTest {
     /**
      * 2ページ目に同じ抽出位置と各一覧のソート順を使うことを確認する。
      *
-     * @param selection 検索サービスに渡された抽出条件
-     * @param sortOrder 一覧に指定するソート順
+     * @param selection
+     *     検索サービスに渡された抽出条件
+     * @param sortOrder
+     *     一覧に指定するソート順
      */
     private void assertSelection(SelectOption selection, String sortOrder) {
         assertEquals(sortOrder, selection.getOrderBy());
@@ -326,9 +333,12 @@ public class RootPagedApiTest {
     /**
      * 一覧レスポンスの成功結果と2ページ目のメタデータを確認する。
      *
-     * @param <T> 一覧レスポンスの型
-     * @param response コントローラーのレスポンス
-     * @param path ページングリンクに使う一覧パス
+     * @param <T>
+     *     一覧レスポンスの型
+     * @param response
+     *     コントローラーのレスポンス
+     * @param path
+     *     ページングリンクに使う一覧パス
      * @return 検証したレスポンス本文
      */
     private <T extends BaseRootApiResponse> T assertSecondPage(ResponseEntity<T> response,

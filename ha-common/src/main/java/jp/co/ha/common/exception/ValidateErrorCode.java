@@ -25,7 +25,8 @@ public enum ValidateErrorCode implements BaseErrorCode, BaseEnum {
     /**
      * 入力検証エラーの内部識別子と外部向けコードを設定する。
      *
-     * @param value 入力検証エラーを内部で識別するコード
+     * @param value
+     *     入力検証エラーを内部で識別するコード
      * @param outerErrorCode
      *     ErrorCode(外部用)
      */

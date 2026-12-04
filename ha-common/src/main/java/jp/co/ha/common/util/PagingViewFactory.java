@@ -54,7 +54,8 @@ public class PagingViewFactory {
     /**
      * {@linkplain PagingView}を返す
      *
-     * @param pageable 検索結果の取得位置と最大件数を指定するページ条件
+     * @param pageable
+     *     検索結果の取得位置と最大件数を指定するページ条件
      * @param path
      *     URLパス
      * @param count
@@ -109,7 +110,7 @@ public class PagingViewFactory {
         boolean hasPageRecords = offset < count;
         pv.setFromRecordNum(hasPageRecords ? offset + 1 : 0);
         pv.setToRecordNum(hasPageRecords
-                ? offset + Math.min((long) pageSize, count - offset)
+                ? offset + Math.min(pageSize, count - offset)
                 : 0);
 
         pv.setTotalRecordNum(count);

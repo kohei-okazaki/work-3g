@@ -52,7 +52,8 @@ public class RootReadApiTest {
     /**
      * HTTPの疎通確認エンドポイントが成功コードをJSONで返すことを確認する。
      *
-     * @throws Exception 疎通確認リクエストの実行に失敗した場合
+     * @throws Exception
+     *     疎通確認リクエストの実行に失敗した場合
      */
     @Test
     void servesHealthCheckAtRootEndpoint() throws Exception {
@@ -185,8 +186,10 @@ public class RootReadApiTest {
     /**
      * うるう年2月の日次集計行を作る。
      *
-     * @param day 日付の日
-     * @param count 集計件数
+     * @param day
+     *     日付の日
+     * @param count
+     *     集計件数
      * @return 検索結果の集計行
      */
     private CompositeMonthlyRegData dayCount(int day, int count) {

@@ -83,7 +83,7 @@ public class InquiryComponent {
 
     /**
      * 問い合わせ種別リストを返す
-     * 
+     *
      * @return 問い合わせ種別リスト
      */
     public List<InquiryTypeMt> getInquiryTypeMtList() {
@@ -92,12 +92,13 @@ public class InquiryComponent {
 
     /**
      * 問い合わせ管理情報を登録する
-     * 
+     *
      * @param dto
      *     問い合わせDto
      * @throws BaseException
      *     問い合わせ情報の登録に失敗した場合
-     * @throws jp.co.ha.common.exception.SystemRuntimeException 登録した問い合わせ本文のSlack共有に失敗した場合
+     * @throws jp.co.ha.common.exception.SystemRuntimeException
+     *     登録した問い合わせ本文のSlack共有に失敗した場合
      */
     public void regist(InquiryDto dto) throws BaseException {
 
@@ -128,7 +129,7 @@ public class InquiryComponent {
 
     /**
      * 問い合わせ完了メールを送信する
-     * 
+     *
      * @throws BaseException
      *     メール送信に失敗した場合
      */
@@ -140,7 +141,7 @@ public class InquiryComponent {
 
     /**
      * 問い合わせ情報一覧を取得する
-     * 
+     *
      * @param selectOption
      *     検索オプション
      * @return 問い合わせ情報一覧
@@ -151,7 +152,7 @@ public class InquiryComponent {
 
     /**
      * 問い合わせ情報の総件数を取得する
-     * 
+     *
      * @return 総件数
      */
     public long count() {
@@ -160,7 +161,7 @@ public class InquiryComponent {
 
     /**
      * 指定した問い合わせ管理IDが存在するか判定する
-     * 
+     *
      * @param seqInquiryMngId
      *     問い合わせ管理ID
      * @return 判定結果
@@ -171,7 +172,7 @@ public class InquiryComponent {
 
     /**
      * 問い合わせ管理情報のステータスを更新する
-     * 
+     *
      * @param seqInquriyMngId
      *     問い合わせ情報管理ID
      * @param status
@@ -218,7 +219,7 @@ public class InquiryComponent {
 
     /**
      * 指定した問い合わせステータスの件数を取得
-     * 
+     *
      * @param statuses
      *     問い合わせステータス
      * @return 件数
@@ -244,7 +245,7 @@ public class InquiryComponent {
 
         /**
          * 問い合わせの対応状況を検索・更新するための状態コードを保持する。
-         * 
+         *
          * @param value
          *     問い合わせ対応状況のコード
          */
@@ -263,7 +264,8 @@ public class InquiryComponent {
         /**
          * 指定された対応状況コードから問い合わせ対応状況を検索する。
          *
-         * @param value 検索する対応状況コード
+         * @param value
+         *     検索する対応状況コード
          * @return 一致する問い合わせ対応状況。未定義のコードの場合は {@code null}
          * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
          */
@@ -304,7 +306,7 @@ public class InquiryComponent {
 
         /**
          * 問い合わせフォームの選択肢と種別マスタを対応付けるコードを保持する。
-         * 
+         *
          * @param value
          *     問い合わせ種別マスタのコード
          */
@@ -323,7 +325,8 @@ public class InquiryComponent {
         /**
          * 指定された問い合わせ種別コードから問い合わせ種別を検索する。
          *
-         * @param value 検索する問い合わせ種別コード
+         * @param value
+         *     検索する問い合わせ種別コード
          * @return 一致する問い合わせ種別。未定義のコードの場合は {@code null}
          * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
          */

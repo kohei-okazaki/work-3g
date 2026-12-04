@@ -38,7 +38,7 @@ public interface CompositeUserMapper {
 
     /**
      * ページングされたユーザ情報リストを検索する
-     * 
+     *
      * @return ユーザ情報リスト
      */
     List<CompositeUser> selectAnalysisTarget();

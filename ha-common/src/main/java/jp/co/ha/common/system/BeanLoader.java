@@ -33,7 +33,8 @@ public class BeanLoader {
     /**
      * Beanを取得
      *
-     * @param <T> 検索するBeanの型
+     * @param <T>
+     *     検索するBeanの型
      * @param clazz
      *     Beanの実装クラス
      * @return 型に該当するBean。取得できない場合は{@code null}
@@ -69,7 +70,8 @@ public class BeanLoader {
     /**
      * ApplicationContextを設定する
      *
-     * @param context Beanを検索するためのSpringのコンテキスト
+     * @param context
+     *     Beanを検索するためのSpringのコンテキスト
      */
     public static void setContext(ApplicationContext context) {
         BeanLoader.context = context;

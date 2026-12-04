@@ -16,7 +16,7 @@ public interface AppUserService {
 
     /**
      * ユーザ情報リストを検索する
-     * 
+     *
      * @param pageable
      *     対象ページの取得位置、件数、並び順を指定する条件
      * @return ユーザ情報リスト
@@ -25,7 +25,7 @@ public interface AppUserService {
 
     /**
      * PagingViewを返す
-     * 
+     *
      * @param pageable
      *     対象ページの取得位置、件数、並び順を指定する条件
      * @return アプリ利用者一覧の総件数とページ情報

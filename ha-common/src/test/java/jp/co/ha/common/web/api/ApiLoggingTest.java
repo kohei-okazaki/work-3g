@@ -36,7 +36,8 @@ public class ApiLoggingTest {
     /**
      * インターセプターがリクエストと本文を変更せずに送信し、同じ応答を返すことを確認する。
      *
-     * @throws IOException テスト用の通信処理で入出力例外が発生した場合
+     * @throws IOException
+     *     テスト用の通信処理で入出力例外が発生した場合
      */
     @Test
     void forwardsTheOriginalRequestAndResponse() throws IOException {
@@ -59,7 +60,8 @@ public class ApiLoggingTest {
     /**
      * アスペクトが接続処理の応答と失敗をそのまま呼び出し元へ戻すことを確認する。
      *
-     * @throws Throwable テスト用接続処理で予期しない例外が発生した場合
+     * @throws Throwable
+     *     テスト用接続処理で予期しない例外が発生した場合
      */
     @Test
     void aspectPreservesReturnValuesAndExceptions() throws Throwable {
@@ -80,7 +82,7 @@ public class ApiLoggingTest {
     @Test
     void rendersAnEntityAsJson() {
         String json = new ApiMessage().toString();
-        assertEquals("ok", JsonMapper.builder().build().readTree(json).get("message").asText());
+        assertEquals("ok", JsonMapper.builder().build().readTree(json).get("message").asString());
     }
 
     /**

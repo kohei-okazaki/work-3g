@@ -35,7 +35,7 @@ public class DailyUserConfig extends BatchConfig {
 
     /**
      * 日次ユーザ情報データ分析連携バッチJOB
-     * 
+     *
      * @param jobRepository
      *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param dailyUserStep
@@ -58,7 +58,7 @@ public class DailyUserConfig extends BatchConfig {
 
     /**
      * 日次ユーザ情報データ分析連携バッチSTEP
-     * 
+     *
      * @param reader
      *     ユーザ情報を読み込むリーダー
      * @param processor

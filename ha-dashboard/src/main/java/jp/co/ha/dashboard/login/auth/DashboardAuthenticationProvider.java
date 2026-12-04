@@ -66,7 +66,7 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
 
     /**
      * 認証エラー時のエラーコードから例外クラスを返却する
-     * 
+     *
      * @param errorCode
      *     エラーコード
      * @return エラーコードに対応する認証例外

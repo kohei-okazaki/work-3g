@@ -37,7 +37,8 @@ class CommonServiceTest {
     /**
      * API利用可能なユーザの検索結果が空の場合、アカウントエラーになることを確認する。
      *
-     * @param apiType 利用判定を実行するAPIの種別
+     * @param apiType
+     *     利用判定を実行するAPIの種別
      */
     @ParameterizedTest
     @EnumSource(ApiType.class)
@@ -58,7 +59,8 @@ class CommonServiceTest {
     /**
      * 利用可能なユーザのAPIキーが一致する場合にリクエストを受け付けることを確認する。
      *
-     * @param apiType 利用判定を実行するAPIの種別
+     * @param apiType
+     *     利用判定を実行するAPIの種別
      */
     @ParameterizedTest
     @EnumSource(ApiType.class)
@@ -74,7 +76,8 @@ class CommonServiceTest {
     /**
      * 利用可能なユーザでもAPIキーが一致しなければリクエストを拒否することを確認する。
      *
-     * @param apiType 利用判定を実行するAPIの種別
+     * @param apiType
+     *     利用判定を実行するAPIの種別
      */
     @ParameterizedTest
     @EnumSource(ApiType.class)
@@ -104,8 +107,10 @@ class CommonServiceTest {
     /**
      * ユーザ検索サービスを注入した登録または照会サービスを用意する。
      *
-     * @param apiType 検証対象のAPIの種別
-     * @param search 利用可能なユーザを検索するサービス
+     * @param apiType
+     *     検証対象のAPIの種別
+     * @param search
+     *     利用可能なユーザを検索するサービス
      * @return 指定したAPI種別のサービス
      */
     private CommonService service(ApiType apiType, UserSearchService search) {
@@ -120,10 +125,14 @@ class CommonServiceTest {
     /**
      * 指定のAPI種別に対応するリクエストを作り、利用判定を実行する。
      *
-     * @param apiType 登録または照会の種別
-     * @param service 利用判定を行う対象サービス
-     * @param apiKey リクエストに設定するAPIキー
-     * @throws BaseException 利用判定でリクエストが拒否された場合
+     * @param apiType
+     *     登録または照会の種別
+     * @param service
+     *     利用判定を行う対象サービス
+     * @param apiKey
+     *     リクエストに設定するAPIキー
+     * @throws BaseException
+     *     利用判定でリクエストが拒否された場合
      */
     private void checkRequest(ApiType apiType, CommonService service, String apiKey)
             throws BaseException {

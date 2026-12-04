@@ -32,7 +32,8 @@ public class DashboardAuthenticationTest {
     /**
      * 認証済みユーザ情報からIDをセッションに保存し、TOPへ遷移することを確認する。
      *
-     * @throws Exception パスワードのハッシュ化または応答の処理に失敗した場合
+     * @throws Exception
+     *     パスワードのハッシュ化または応答の処理に失敗した場合
      */
     @Test
     void storesAuthenticatedUserIdAndRedirectsToTop() throws Exception {
@@ -75,7 +76,8 @@ public class DashboardAuthenticationTest {
     /**
      * パスワード不一致に対応するメッセージをセッションに保存することを確認する。
      *
-     * @throws Exception ログイン画面へのリダイレクトに失敗した場合
+     * @throws Exception
+     *     ログイン画面へのリダイレクトに失敗した場合
      */
     @Test
     void storesTheResolvedLoginErrorAndRedirectsToLogin() throws Exception {

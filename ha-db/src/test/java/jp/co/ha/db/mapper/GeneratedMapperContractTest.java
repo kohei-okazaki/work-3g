@@ -77,14 +77,22 @@ public class GeneratedMapperContractTest {
     /**
      * Mapperが主キーをプレースホルダーに束縛し、生成Entityへ結果を設定できることを確認する。
      *
-     * @param mapper 検証対象のMapper
-     * @param entity 検索結果の型
-     * @param key 主キー検索に渡す値保持オブジェクト
-     * @param example 主キー検索とは独立した条件検索用Example
-     * @param property 主キープロパティ
-     * @param column 主キー列
-     * @param value 主キーのサンプル値
-     * @throws ReflectiveOperationException Entityの生成に失敗した場合
+     * @param mapper
+     *     検証対象のMapper
+     * @param entity
+     *     検索結果の型
+     * @param key
+     *     主キー検索に渡す値保持オブジェクト
+     * @param example
+     *     主キー検索とは独立した条件検索用Example
+     * @param property
+     *     主キープロパティ
+     * @param column
+     *     主キー列
+     * @param value
+     *     主キーのサンプル値
+     * @throws ReflectiveOperationException
+     *     Entityの生成に失敗した場合
      */
     @ParameterizedTest(name = "{0}")
     @MethodSource("mapperContracts")
@@ -219,15 +227,24 @@ public class GeneratedMapperContractTest {
     /**
      * 型ごとの生成メソッドで主キー条件を組み立て、共通テストに渡す。
      *
-     * @param <E> 生成Exampleの型
-     * @param mapper 検証対象のMapper
-     * @param entity Mapperの検索結果型
-     * @param key 主キー検索に利用するKey
-     * @param example 条件検索用のExample
-     * @param property 主キープロパティ
-     * @param column 主キー列
-     * @param value 主キーのサンプル値
-     * @param applyCriterion 主キーの検索条件を設定する操作
+     * @param <E>
+     *     生成Exampleの型
+     * @param mapper
+     *     検証対象のMapper
+     * @param entity
+     *     Mapperの検索結果型
+     * @param key
+     *     主キー検索に利用するKey
+     * @param example
+     *     条件検索用のExample
+     * @param property
+     *     主キープロパティ
+     * @param column
+     *     主キー列
+     * @param value
+     *     主キーのサンプル値
+     * @param applyCriterion
+     *     主キーの検索条件を設定する操作
      * @return Mapperの検証に必要な引数
      */
     private static <E extends BaseExample> Arguments contract(Class<?> mapper, Class<?> entity,
@@ -240,7 +257,8 @@ public class GeneratedMapperContractTest {
     /**
      * Mapper XMLの改行と大文字小文字の差を取り除く。
      *
-     * @param sql MyBatisが組み立てたSQL
+     * @param sql
+     *     MyBatisが組み立てたSQL
      * @return 比較に使うSQL
      */
     private String normalize(String sql) {

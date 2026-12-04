@@ -26,7 +26,8 @@ public class DataBaseCommonAspectTest {
     /**
      * 登録時に日時を両方設定し、更新時は登録日時を保持することを確認する。
      *
-     * @throws BaseException DB共通処理で例外が発生した場合
+     * @throws BaseException
+     *     DB共通処理で例外が発生した場合
      */
     @Test
     void initializesTimestampsAndEncryptsOnlyEntities() throws BaseException {
@@ -53,7 +54,8 @@ public class DataBaseCommonAspectTest {
     /**
      * リスト、Optional、単一検索の結果を保持し、含まれるEntityだけを復号することを確認する。
      *
-     * @throws Throwable JoinPointの実行または復号に失敗した場合
+     * @throws Throwable
+     *     JoinPointの実行または復号に失敗した場合
      */
     @Test
     void decryptsSelectedEntitiesWithoutReplacingTheResult() throws Throwable {
@@ -81,7 +83,8 @@ public class DataBaseCommonAspectTest {
     /**
      * 共通処理が依存する暗号化サービスを置き換える。
      *
-     * @param crypter 暗号化と復号の呼び出しを観測するモック
+     * @param crypter
+     *     暗号化と復号の呼び出しを観測するモック
      * @return DB共通処理
      */
     private DataBaseCommonAspect aspect(EntityCrypter crypter) {

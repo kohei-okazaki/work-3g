@@ -17,7 +17,8 @@ public class HealthCheckApiControllerTest {
     /**
      * APIキーなしのヘルスチェックが成功結果を返すことを確認する。
      *
-     * @throws Exception MVCリクエストの実行に失敗した場合
+     * @throws Exception
+     *     MVCリクエストの実行に失敗した場合
      */
     @Test
     void respondsWithSuccessWithoutApiKey() throws Exception {
@@ -31,7 +32,8 @@ public class HealthCheckApiControllerTest {
     /**
      * JSONを受け付けないクライアントには406を返すことを確認する。
      *
-     * @throws Exception MVCリクエストの実行に失敗した場合
+     * @throws Exception
+     *     MVCリクエストの実行に失敗した場合
      */
     @Test
     void rejectsAnUnsupportedResponseType() throws Exception {

@@ -43,7 +43,8 @@ public class DateTimeUtilTest {
     /**
      * 存在しない日を翌月や月末へ丸めずに拒否することを確認する。
      *
-     * @param invalidDate 暦に存在しない日付の文字列
+     * @param invalidDate
+     *     暦に存在しない日付の文字列
      */
     @ParameterizedTest
     @ValueSource(strings = { "2023/02/29", "2024/04/31" })

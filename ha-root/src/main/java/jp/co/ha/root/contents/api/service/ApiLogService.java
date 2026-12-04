@@ -16,7 +16,7 @@ public interface ApiLogService {
 
     /**
      * API通信ログリストを返す
-     * 
+     *
      * @param pageable
      *     対象ページの取得位置、件数、並び順を指定する条件
      * @return API通信ログリスト
@@ -25,7 +25,7 @@ public interface ApiLogService {
 
     /**
      * PagingViewを返す
-     * 
+     *
      * @param pageable
      *     対象ページの取得位置、件数、並び順を指定する条件
      * @return API 通信ログ一覧の総件数とページ情報

@@ -257,7 +257,8 @@ public class BeanValidatorTest extends BaseCommonTest {
         /**
          * nameを設定する
          *
-         * @param name 文字数または必須制約を検証する入力文字列
+         * @param name
+         *     文字数または必須制約を検証する入力文字列
          */
         public void setName(String name) {
             this.name = name;
@@ -288,7 +289,8 @@ public class BeanValidatorTest extends BaseCommonTest {
         /**
          * nameを設定する
          *
-         * @param name 文字数または必須制約を検証する入力文字列
+         * @param name
+         *     文字数または必須制約を検証する入力文字列
          */
         public void setName(String name) {
             this.name = name;
@@ -319,7 +321,8 @@ public class BeanValidatorTest extends BaseCommonTest {
         /**
          * nameを設定する
          *
-         * @param name 文字数または必須制約を検証する入力文字列
+         * @param name
+         *     文字数または必須制約を検証する入力文字列
          */
         public void setName(String name) {
             this.name = name;
@@ -351,7 +354,8 @@ public class BeanValidatorTest extends BaseCommonTest {
         /**
          * nameを設定する
          *
-         * @param name 文字数または必須制約を検証する入力文字列
+         * @param name
+         *     文字数または必須制約を検証する入力文字列
          */
         public void setName(String name) {
             this.name = name;
@@ -382,7 +386,8 @@ public class BeanValidatorTest extends BaseCommonTest {
         /**
          * nameを設定する
          *
-         * @param name 文字数または必須制約を検証する入力文字列
+         * @param name
+         *     文字数または必須制約を検証する入力文字列
          */
         public void setName(String name) {
             this.name = name;
@@ -413,7 +418,8 @@ public class BeanValidatorTest extends BaseCommonTest {
         /**
          * valueを設定する
          *
-         * @param value 正規表現による検証対象の入力文字列
+         * @param value
+         *     正規表現による検証対象の入力文字列
          */
         public void setValue(String value) {
             this.value = value;
@@ -444,7 +450,8 @@ public class BeanValidatorTest extends BaseCommonTest {
         /**
          * valueを設定する
          *
-         * @param value 正規表現による検証対象の入力文字列
+         * @param value
+         *     正規表現による検証対象の入力文字列
          */
         public void setValue(String value) {
             this.value = value;

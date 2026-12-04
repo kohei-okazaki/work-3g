@@ -54,7 +54,8 @@ class HealthInfoRegistControllerTest {
     /**
      * 計測値を入力済みのセッションと、登録成功を返すサービスを各テスト用に用意する。
      *
-     * @throws BaseException 登録サービスのモックの準備中に例外が発生した場合
+     * @throws BaseException
+     *     登録サービスのモックの準備中に例外が発生した場合
      */
     @BeforeEach
     void setUp() throws BaseException {
@@ -87,7 +88,8 @@ class HealthInfoRegistControllerTest {
     /**
      * 未削除の前回情報がなければ初回登録として扱い、比較をせず登録と通知を行うことを確認する。
      *
-     * @throws BaseException 健康情報の登録完了処理に失敗した場合
+     * @throws BaseException
+     *     健康情報の登録完了処理に失敗した場合
      */
     @Test
     void completesWithoutComparisonWhenThereIsNoUndeletedPreviousHealthInfo()
@@ -114,7 +116,8 @@ class HealthInfoRegistControllerTest {
     /**
      * 未削除の前回情報がある場合は、体重を比較してから登録し、登録結果を通知することを確認する。
      *
-     * @throws BaseException 健康情報の登録完了処理に失敗した場合
+     * @throws BaseException
+     *     健康情報の登録完了処理に失敗した場合
      */
     @Test
     void comparesWithUndeletedPreviousHealthInfoBeforeRegistering() throws BaseException {

@@ -29,7 +29,7 @@ public class DailyBatchLogWriter extends BaseDailyAnalysisWriter<DailyBatchLogCs
 
     /**
      * バッチ実行ログの分析項目をCSV列として設定する。
-     * 
+     *
      * @param batchProps
      *     バッチプロパティファイル
      * @param s3

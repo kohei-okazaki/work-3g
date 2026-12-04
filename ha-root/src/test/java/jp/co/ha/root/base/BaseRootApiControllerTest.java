@@ -31,7 +31,8 @@ public class BaseRootApiControllerTest {
     /**
      * 本文の必須項目に違反すると検証メッセージの配列で応答する。
      *
-     * @throws Exception 検証用リクエストの実行に失敗した場合
+     * @throws Exception
+     *     検証用リクエストの実行に失敗した場合
      */
     @Test
     void returnsFieldErrorsBeforeCallingUserComponent() throws Exception {
@@ -60,7 +61,8 @@ public class BaseRootApiControllerTest {
     /**
      * パス上のIDを数値に変換できない場合に、該当項目と入力値を返す。
      *
-     * @throws Exception 検証用リクエストの実行に失敗した場合
+     * @throws Exception
+     *     検証用リクエストの実行に失敗した場合
      */
     @Test
     void describesInvalidPathParameterInFailureEnvelope() throws Exception {

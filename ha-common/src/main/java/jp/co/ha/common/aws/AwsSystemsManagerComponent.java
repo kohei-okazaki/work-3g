@@ -52,7 +52,7 @@ public class AwsSystemsManagerComponent {
 
     /**
      * Systems Managerに登録されている値を取得
-     * 
+     *
      * @param key
      *     キー
      * @return 値
@@ -65,7 +65,7 @@ public class AwsSystemsManagerComponent {
 
     /**
      * Systems Managerに登録されている値を取得
-     * 
+     *
      * @param key
      *     キー
      * @param decrypt

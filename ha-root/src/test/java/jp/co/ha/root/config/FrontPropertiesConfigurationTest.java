@@ -24,7 +24,8 @@ class FrontPropertiesConfigurationTest {
     /**
      * 各プロファイルの URL と全画面のページ件数を既存のアクセサーから取得できることを確認する。
      *
-     * @param profile 設定を読み込むプロファイル
+     * @param profile
+     *     設定を読み込むプロファイル
      */
     @ParameterizedTest
     @ValueSource(strings = { "local", "dev" })
@@ -83,8 +84,10 @@ class FrontPropertiesConfigurationTest {
     /**
      * 外部サービスを初期化せず、実際の設定 Bean の生成と優先順位を検証するコンテキストを作る。
      *
-     * @param yaml プロファイル別 YAML の設定値
-     * @param environment YAML を上書きする環境変数
+     * @param yaml
+     *     プロファイル別 YAML の設定値
+     * @param environment
+     *     YAML を上書きする環境変数
      * @return 管理画面設定のテスト用コンテキストランナー
      */
     private ApplicationContextRunner contextRunner(Properties yaml, Map<String, Object> environment) {
@@ -102,7 +105,8 @@ class FrontPropertiesConfigurationTest {
     /**
      * 管理画面設定を含むプロファイル別 YAML を読み込む。
      *
-     * @param profile 読み込むプロファイル
+     * @param profile
+     *     読み込むプロファイル
      * @return プロファイル別の設定値
      */
     private Properties loadProfileProperties(String profile) {
@@ -114,8 +118,10 @@ class FrontPropertiesConfigurationTest {
     /**
      * YAML で定義されたページ件数を検証用の整数に変換する。
      *
-     * @param yaml プロファイル別 YAML の設定値
-     * @param screen 設定キーの画面名部分
+     * @param yaml
+     *     プロファイル別 YAML の設定値
+     * @param screen
+     *     設定キーの画面名部分
      * @return YAML に指定されたページ件数
      */
     private int page(Properties yaml, String screen) {

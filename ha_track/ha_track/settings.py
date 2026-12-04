@@ -19,17 +19,14 @@ except OSError:
     LOG_DIR = BASE_DIR / "log"
     LOG_DIR.mkdir(parents=True, exist_ok=True)
 
-LOCAL_SECRET_KEY = (
-    "django-insecure-$xe5g@$zhg=fa8mv3waqymq07%d9i&uiry+434wchbx$f8*ju2"
-)
+# ローカル専用の公開値。dev/prd は DJANGO_SECRET_KEY を必須とする。
+LOCAL_SECRET_KEY = "django-insecure-$xe5g@$zhg=fa8mv3waqymq07%d9i&uiry+434wchbx$f8*ju2"  # noqa: S105
 SECRET_KEY = os.getenv(
     "DJANGO_SECRET_KEY",
     LOCAL_SECRET_KEY if APP_ENV == "local" else "",
 )
 if not SECRET_KEY:
-    raise ImproperlyConfigured(
-        "DJANGO_SECRET_KEY is required when APP_ENV is not local."
-    )
+    raise ImproperlyConfigured("DJANGO_SECRET_KEY is required when APP_ENV is not local.")
 
 DEBUG = os.getenv(
     "DJANGO_DEBUG",
@@ -37,9 +34,7 @@ DEBUG = os.getenv(
 ).lower() in {"1", "true", "yes", "on"}
 
 ALLOWED_HOSTS = (
-    os.getenv("DJANGO_ALLOWED_HOSTS", "").split(",")
-    if os.getenv("DJANGO_ALLOWED_HOSTS")
-    else []
+    os.getenv("DJANGO_ALLOWED_HOSTS", "").split(",") if os.getenv("DJANGO_ALLOWED_HOSTS") else []
 )
 
 INSTALLED_APPS = [
@@ -160,6 +155,7 @@ USE_TZ = True
 STATIC_URL = "static/"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
 
 def get_health_info_dynamodb_table_name():
     if APP_ENV == "local":

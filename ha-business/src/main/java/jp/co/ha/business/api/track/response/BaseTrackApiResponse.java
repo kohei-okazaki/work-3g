@@ -17,7 +17,7 @@ public abstract class BaseTrackApiResponse {
 
     /**
      * 処理結果を返す
-     * 
+     *
      * @return APIの成功または失敗を表す結果コード
      */
     public TrackApiResult getResult() {
@@ -26,7 +26,7 @@ public abstract class BaseTrackApiResponse {
 
     /**
      * 処理結果を設定する
-     * 
+     *
      * @param result
      *     処理結果
      */
@@ -67,7 +67,8 @@ public abstract class BaseTrackApiResponse {
         /**
          * 指定された結果コードから健康情報蓄積APIの処理結果を検索する。
          *
-         * @param value 検索する結果コード
+         * @param value
+         *     検索する結果コード
          * @return 一致する健康情報蓄積APIの処理結果。未定義のコードの場合は {@code null}
          * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
          */

@@ -184,7 +184,7 @@ public class UserSettingForm implements BaseForm {
 
     /**
      * 性別を返す
-     * 
+     *
      * @return 性別
      */
     public String getGenderType() {
@@ -193,7 +193,7 @@ public class UserSettingForm implements BaseForm {
 
     /**
      * 性別を設定する
-     * 
+     *
      * @param genderType
      *     性別
      */
@@ -203,7 +203,7 @@ public class UserSettingForm implements BaseForm {
 
     /**
      * 誕生日を返す
-     * 
+     *
      * @return 誕生日
      */
     public LocalDate getBirthDate() {
@@ -212,7 +212,7 @@ public class UserSettingForm implements BaseForm {
 
     /**
      * 誕生日を設定する
-     * 
+     *
      * @param birthDate
      *     誕生日
      */
@@ -222,7 +222,7 @@ public class UserSettingForm implements BaseForm {
 
     /**
      * 目標体重を返す
-     * 
+     *
      * @return 目標体重
      */
     public BigDecimal getGoalWeight() {
@@ -231,7 +231,7 @@ public class UserSettingForm implements BaseForm {
 
     /**
      * 目標体重を設定する
-     * 
+     *
      * @param goalWeight
      *     目標体重
      */

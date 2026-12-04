@@ -88,7 +88,7 @@ public interface UserSearchService {
 
     /**
      * 指定されたユーザIDと一致するユーザ情報の件数を返す
-     * 
+     *
      * @param seqUserId
      *     ユーザID
      * @return ユーザ情報の件数

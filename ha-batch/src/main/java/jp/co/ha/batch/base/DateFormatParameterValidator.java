@@ -26,7 +26,7 @@ public class DateFormatParameterValidator implements JobParametersValidator {
 
     /**
      * ジョブ引数として検証する日付の形式と必須条件を指定する。
-     * 
+     *
      * @param key
      *     バッチ引数キー
      * @param formatType

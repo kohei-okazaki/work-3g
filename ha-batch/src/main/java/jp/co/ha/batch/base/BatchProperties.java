@@ -42,7 +42,7 @@ public class BatchProperties {
 
     /**
      * 健康情報一括登録バッチを返す
-     * 
+     *
      * @return 健康情報一括登録バッチの入力ファイル設定
      */
     public HealthInfoFileRegist getHealthInfoFileRegist() {
@@ -51,7 +51,7 @@ public class BatchProperties {
 
     /**
      * 健康情報一括登録バッチを設定する
-     * 
+     *
      * @param healthInfoFileRegist
      *     健康情報一括登録バッチ
      */
@@ -61,7 +61,7 @@ public class BatchProperties {
 
     /**
      * 健康情報連携バッチプロパティクラスを返す
-     * 
+     *
      * @return 健康情報連携バッチの読み込み設定
      */
     public HealthInfoMigrate getHealthInfoMigrate() {
@@ -70,7 +70,7 @@ public class BatchProperties {
 
     /**
      * 健康情報連携バッチプロパティクラスを設定する
-     * 
+     *
      * @param healthInfoMigrate
      *     健康情報連携バッチプロパティクラス
      */
@@ -80,7 +80,7 @@ public class BatchProperties {
 
     /**
      * 月次健康情報集計バッチプロパティクラスを返す
-     * 
+     *
      * @return 月次健康情報集計バッチの読み込み件数と出力先の設定
      */
     public MonthlyHealthInfoSummary getMonthlyHealthInfoSummary() {
@@ -89,7 +89,7 @@ public class BatchProperties {
 
     /**
      * 月次健康情報集計バッチプロパティクラスを設定する
-     * 
+     *
      * @param monthlyHealthInfoSummary
      *     月次健康情報集計バッチプロパティクラス
      */
@@ -100,7 +100,7 @@ public class BatchProperties {
 
     /**
      * データパージプロパティクラスリストを返す
-     * 
+     *
      * @return 削除対象テーブルとテーブルごとの保存年数の設定一覧
      */
     public List<DataPurge> getDataPurgeList() {
@@ -109,7 +109,7 @@ public class BatchProperties {
 
     /**
      * データパージプロパティクラスリストを設定する
-     * 
+     *
      * @param dataPurgeList
      *     データパージプロパティクラスリスト
      */
@@ -119,7 +119,7 @@ public class BatchProperties {
 
     /**
      * 日次健康情報データ分析連携バッチプロパティクラスを返す
-     * 
+     *
      * @return 日次健康情報分析ファイルの読み込みと出力の設定
      */
     public DailyHealthInfoAnalysis getDailyHealthInfoAnalysis() {
@@ -128,7 +128,7 @@ public class BatchProperties {
 
     /**
      * 日次健康情報データ分析連携バッチプロパティクラスを設定する
-     * 
+     *
      * @param dailyHealthInfoAnalysis
      *     日次健康情報データ分析連携バッチプロパティクラス
      */
@@ -139,7 +139,7 @@ public class BatchProperties {
 
     /**
      * 日次ユーザ情報データ分析連携バッチプロパティクラスを返す
-     * 
+     *
      * @return 日次ユーザ分析ファイルの読み込みと出力の設定
      */
     public DailyUserAnalysis getDailyUserAnalysis() {
@@ -148,7 +148,7 @@ public class BatchProperties {
 
     /**
      * 日次ユーザ情報データ分析連携バッチプロパティクラスを設定する
-     * 
+     *
      * @param dailyUserAnalysis
      *     日次ユーザ情報データ分析連携バッチプロパティクラス
      */
@@ -158,7 +158,7 @@ public class BatchProperties {
 
     /**
      * 日次API通信ログデータ分析連携バッチプロパティクラスを返す
-     * 
+     *
      * @return 日次API通信ログ分析ファイルの読み込みと出力の設定
      */
     public DailyApiLogAnalysis getDailyApiLogAnalysis() {
@@ -167,7 +167,7 @@ public class BatchProperties {
 
     /**
      * 日次API通信ログデータ分析連携バッチプロパティクラスを設定する
-     * 
+     *
      * @param dailyApiLogAnalysis
      *     日次API通信ログデータ分析連携バッチプロパティクラス
      */
@@ -177,7 +177,7 @@ public class BatchProperties {
 
     /**
      * 日次バッチ実行ログデータ分析連携バッチプロパティクラスを返す
-     * 
+     *
      * @return 日次バッチ実行ログ分析ファイルの読み込みと出力の設定
      */
     public DailyBatchLogAnalysis getDailyBatchLogAnalysis() {
@@ -186,7 +186,7 @@ public class BatchProperties {
 
     /**
      * 日次バッチ実行ログデータ分析連携バッチプロパティクラスを設定する
-     * 
+     *
      * @param dailyBatchLogAnalysis
      *     日次バッチ実行ログデータ分析連携バッチプロパティクラス
      */
@@ -206,7 +206,7 @@ public class BatchProperties {
 
         /**
          * 登録ファイルパスを返す
-         * 
+         *
          * @return 一括登録で読み込む健康情報ファイルの配置先ディレクトリ
          */
         public String getFilePath() {
@@ -215,7 +215,7 @@ public class BatchProperties {
 
         /**
          * 登録ファイルパスを設定する
-         * 
+         *
          * @param filePath
          *     登録ファイルパス
          */
@@ -237,7 +237,7 @@ public class BatchProperties {
 
         /**
          * 1ページ当たりの読み込み件数を返す
-         * 
+         *
          * @return データベースから1ページで読み込む最大件数
          */
         public int getExecPerpageCount() {
@@ -246,7 +246,7 @@ public class BatchProperties {
 
         /**
          * 1ページ当たりの読み込み件数を設定する
-         * 
+         *
          * @param execPerpageCount
          *     1ページ当たりの読み込み件数
          */
@@ -270,7 +270,7 @@ public class BatchProperties {
 
         /**
          * 1ページ当たりの読み込み件数を返す
-         * 
+         *
          * @return データベースから1ページで読み込む最大件数
          */
         public int getExecPerpageCount() {
@@ -279,7 +279,7 @@ public class BatchProperties {
 
         /**
          * 1ページ当たりの読み込み件数を設定する
-         * 
+         *
          * @param execPerpageCount
          *     1ページ当たりの読み込み件数
          */
@@ -289,7 +289,7 @@ public class BatchProperties {
 
         /**
          * 一時ディレクトリパスを返す
-         * 
+         *
          * @return 出力ファイルを圧縮するまで保管する一時ディレクトリのパス
          */
         public String getTempDirPath() {
@@ -298,7 +298,7 @@ public class BatchProperties {
 
         /**
          * 一時ディレクトリパスを設定する
-         * 
+         *
          * @param tempDirPath
          *     一時ディレクトリパス
          */
@@ -324,7 +324,7 @@ public class BatchProperties {
 
         /**
          * 1ページ当たりの読み込み件数を返す
-         * 
+         *
          * @return データベースから1ページで読み込む最大件数
          */
         public int getExecPerpageCount() {
@@ -333,7 +333,7 @@ public class BatchProperties {
 
         /**
          * 1ページ当たりの読み込み件数を設定する
-         * 
+         *
          * @param execPerpageCount
          *     1ページ当たりの読み込み件数
          */
@@ -343,7 +343,7 @@ public class BatchProperties {
 
         /**
          * 一時ディレクトリパスを返す
-         * 
+         *
          * @return 出力ファイルを圧縮するまで保管する一時ディレクトリのパス
          */
         public String getTempDirPath() {
@@ -352,7 +352,7 @@ public class BatchProperties {
 
         /**
          * 一時ディレクトリパスを設定する
-         * 
+         *
          * @param tempDirPath
          *     一時ディレクトリパス
          */
@@ -362,7 +362,7 @@ public class BatchProperties {
 
         /**
          * 日次分析CSVの出力名を返す。
-         * 
+         *
          * @return 日次分析CSVの拡張子を除いたファイル名
          */
         public String getFileName() {
@@ -371,7 +371,7 @@ public class BatchProperties {
 
         /**
          * ファイル名を設定する
-         * 
+         *
          * @param fileName
          *     ファイル名
          */
@@ -396,7 +396,7 @@ public class BatchProperties {
 
         /**
          * 1ページ当たりの読み込み件数を返す
-         * 
+         *
          * @return データベースから1ページで読み込む最大件数
          */
         public int getExecPerpageCount() {
@@ -405,7 +405,7 @@ public class BatchProperties {
 
         /**
          * 1ページ当たりの読み込み件数を設定する
-         * 
+         *
          * @param execPerpageCount
          *     1ページ当たりの読み込み件数
          */
@@ -415,7 +415,7 @@ public class BatchProperties {
 
         /**
          * 一時ディレクトリパスを返す
-         * 
+         *
          * @return 出力ファイルを圧縮するまで保管する一時ディレクトリのパス
          */
         public String getTempDirPath() {
@@ -424,7 +424,7 @@ public class BatchProperties {
 
         /**
          * 一時ディレクトリパスを設定する
-         * 
+         *
          * @param tempDirPath
          *     一時ディレクトリパス
          */
@@ -434,7 +434,7 @@ public class BatchProperties {
 
         /**
          * 日次分析CSVの出力名を返す。
-         * 
+         *
          * @return 日次分析CSVの拡張子を除いたファイル名
          */
         public String getFileName() {
@@ -443,7 +443,7 @@ public class BatchProperties {
 
         /**
          * ファイル名を設定する
-         * 
+         *
          * @param fileName
          *     ファイル名
          */
@@ -468,7 +468,7 @@ public class BatchProperties {
 
         /**
          * 1ページ当たりの読み込み件数を返す
-         * 
+         *
          * @return データベースから1ページで読み込む最大件数
          */
         public int getExecPerpageCount() {
@@ -477,7 +477,7 @@ public class BatchProperties {
 
         /**
          * 1ページ当たりの読み込み件数を設定する
-         * 
+         *
          * @param execPerpageCount
          *     1ページ当たりの読み込み件数
          */
@@ -487,7 +487,7 @@ public class BatchProperties {
 
         /**
          * 一時ディレクトリパスを返す
-         * 
+         *
          * @return 出力ファイルを圧縮するまで保管する一時ディレクトリのパス
          */
         public String getTempDirPath() {
@@ -496,7 +496,7 @@ public class BatchProperties {
 
         /**
          * 一時ディレクトリパスを設定する
-         * 
+         *
          * @param tempDirPath
          *     一時ディレクトリパス
          */
@@ -506,7 +506,7 @@ public class BatchProperties {
 
         /**
          * 日次分析CSVの出力名を返す。
-         * 
+         *
          * @return 日次分析CSVの拡張子を除いたファイル名
          */
         public String getFileName() {
@@ -515,7 +515,7 @@ public class BatchProperties {
 
         /**
          * ファイル名を設定する
-         * 
+         *
          * @param fileName
          *     ファイル名
          */
@@ -540,7 +540,7 @@ public class BatchProperties {
 
         /**
          * 1ページ当たりの読み込み件数を返す
-         * 
+         *
          * @return データベースから1ページで読み込む最大件数
          */
         public int getExecPerpageCount() {
@@ -549,7 +549,7 @@ public class BatchProperties {
 
         /**
          * 1ページ当たりの読み込み件数を設定する
-         * 
+         *
          * @param execPerpageCount
          *     1ページ当たりの読み込み件数
          */
@@ -559,7 +559,7 @@ public class BatchProperties {
 
         /**
          * 一時ディレクトリパスを返す
-         * 
+         *
          * @return 出力ファイルを圧縮するまで保管する一時ディレクトリのパス
          */
         public String getTempDirPath() {
@@ -568,7 +568,7 @@ public class BatchProperties {
 
         /**
          * 一時ディレクトリパスを設定する
-         * 
+         *
          * @param tempDirPath
          *     一時ディレクトリパス
          */
@@ -578,7 +578,7 @@ public class BatchProperties {
 
         /**
          * 日次分析CSVの出力名を返す。
-         * 
+         *
          * @return 日次分析CSVの拡張子を除いたファイル名
          */
         public String getFileName() {
@@ -587,7 +587,7 @@ public class BatchProperties {
 
         /**
          * ファイル名を設定する
-         * 
+         *
          * @param fileName
          *     ファイル名
          */
@@ -610,7 +610,7 @@ public class BatchProperties {
 
         /**
          * テーブル名を返す
-         * 
+         *
          * @return 削除対象のテーブルを指定する設定値
          */
         public String getTableName() {
@@ -619,7 +619,7 @@ public class BatchProperties {
 
         /**
          * テーブル名を設定する
-         * 
+         *
          * @param tableName
          *     テーブル名
          */
@@ -629,7 +629,7 @@ public class BatchProperties {
 
         /**
          * 削除基準日を求めるための保存年数を返す。
-         * 
+         *
          * @return 削除基準日の計算に使う保存年数
          */
         public int getExpired() {
@@ -638,7 +638,7 @@ public class BatchProperties {
 
         /**
          * 有効期限(年)を設定する
-         * 
+         *
          * @param expired
          *     有効期限(年)
          */

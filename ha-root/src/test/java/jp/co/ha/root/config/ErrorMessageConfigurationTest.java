@@ -31,7 +31,8 @@ class ErrorMessageConfigurationTest {
     /**
      * プロファイルごとの設定を適用し、公開エラーコードと入力検証メッセージを解決できることを確認する。
      *
-     * @param profile 読み込む設定のプロファイル名。共通設定のみを使う場合は {@code default}
+     * @param profile
+     *     読み込む設定のプロファイル名。共通設定のみを使う場合は {@code default}
      */
     @ParameterizedTest
     @ValueSource(strings = { "default", "local", "dev" })
@@ -69,7 +70,8 @@ class ErrorMessageConfigurationTest {
     /**
      * 共通 YAML と、指定されたプロファイルの上書き設定を読み込む。
      *
-     * @param profile 読み込む設定のプロファイル名。上書き設定が不要な場合は {@code default}
+     * @param profile
+     *     読み込む設定のプロファイル名。上書き設定が不要な場合は {@code default}
      * @return メッセージ設定の検証に使うプロパティ
      */
     private Properties loadApplicationProperties(String profile) {
@@ -88,9 +90,12 @@ class ErrorMessageConfigurationTest {
     /**
      * 配布するメッセージファイルの全キーが、設定済みのメッセージソースから同じ内容で解決されることを確認する。
      *
-     * @param messages アプリケーションの設定で初期化したメッセージソース
-     * @param bundle 照合対象のメッセージファイルのベース名
-     * @throws IOException 照合対象のメッセージファイルを読み込めない場合
+     * @param messages
+     *     アプリケーションの設定で初期化したメッセージソース
+     * @param bundle
+     *     照合対象のメッセージファイルのベース名
+     * @throws IOException
+     *     照合対象のメッセージファイルを読み込めない場合
      */
     private void assertBundleMessages(MessageSource messages, String bundle)
             throws IOException {
@@ -109,8 +114,10 @@ class ErrorMessageConfigurationTest {
     /**
      * 公開される各エラーコードから空でない日本語メッセージを取得できることを確認する。
      *
-     * @param messages アプリケーションの設定で初期化したメッセージソース
-     * @param errorCodes 公開用メッセージを確認するエラーコード
+     * @param messages
+     *     アプリケーションの設定で初期化したメッセージソース
+     * @param errorCodes
+     *     公開用メッセージを確認するエラーコード
      */
     private void assertErrorCodeMessages(MessageSource messages,
             BaseErrorCode[] errorCodes) {

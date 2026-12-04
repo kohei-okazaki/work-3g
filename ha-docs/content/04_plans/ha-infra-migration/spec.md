@@ -2,9 +2,13 @@
 
 ## 背景と目的
 
-work-3gのモノレポを維持し、ローカル開発・ビルドは `ha-build`、AWSインフラ・CI/CDは `ha-infra` で管理する。現行のインフラ構成と運用の詳細は [IaC反映手順](../../../../ha-infra/aws/IaC/README.md) と [Terraform構成の補足](../../../../ha-infra/aws/IaC/REFERENCE.md) を参照する。調査結果と手順は [plan.md](plan.md)、実施順と受入条件の対応は [tasks.md](tasks.md) に記載する。
+work-3gのモノレポを維持し、ローカル開発・ビルドは `ha-build`、AWSインフラ・CI/CDは `ha-infra` で管理する。現行のインフラ構成と運用の詳細は [IaC反映手順](../../../../ha-infra/terraform/README.md) と [Terraform構成の補足](../../../../ha-infra/terraform/REFERENCE.md) を参照する。調査結果と手順は [plan.md](plan.md)、実施順と受入条件の対応は [tasks.md](tasks.md) に記載する。
 
-## 要件と制約
+## ディレクトリ再配置の要件と受入条件
+
+`ha-infra` 直下に `terraform/`、`ci/`、`cd/` を置き、従来の `aws/` を取り除く。移動対象のファイルと既存の未コミット変更を保持し、現行の参照を新パスにそろえる。Terraformの構成・リソースアドレス・backend・State管理方式は維持する。両devルートを隔離して検証し、AWS上の操作は切替工程で別途扱う。
+
+## 前回の移行の要件と制約
 
 - `ha-build/aws/` を `ha-infra/aws/` へ移動し、`IaC/`、`ci/`、`cd/` の内部階層とファイル名を維持する。`ha-infra/README.md` をAWS資産の案内として作成し、`ha-build/README.md` をローカル開発・ビルド手順の案内に整理する。
 - リポジトリ内のスクリプト参照、ドキュメント、Git・Dockerの設定を移動先に合わせる。CodeBuildやCodePipelineなどで旧パスを指定している場合は、リポジトリ外の切替項目として設定箇所と変更条件を記録する。
@@ -18,7 +22,7 @@ work-3gのモノレポを維持し、ローカル開発・ビルドは `ha-build
 - 各AWS環境のCodeBuildプロジェクト、CodePipelineアクション、起動条件と外部運用ツールの設定値は確認待ち。開発用のリポジトリ定義を基に候補を列挙し、実設定で対象を確定する。
 - 両Terraformルートの宣言は Terraform `>= 1.11.0`、AWS Provider `~> 6.69.1`。作業ツリーには依存ロックファイルがなく、運用で選択されたProviderのパッチバージョンは確認待ち。
 
-## 受入条件
+## 前回の移行の受入条件
 
 | ID | 移行実装後に確認する条件 |
 | --- | --- |

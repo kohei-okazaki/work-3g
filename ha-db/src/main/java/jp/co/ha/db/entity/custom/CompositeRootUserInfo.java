@@ -88,7 +88,7 @@ public class CompositeRootUserInfo extends RootLoginInfoKey {
 
     /**
      * 削除フラグを返す
-     * 
+     *
      * @return 管理者サイトユーザの削除状態を表すフラグ
      */
     public Boolean getDeleteFlag() {
@@ -97,7 +97,7 @@ public class CompositeRootUserInfo extends RootLoginInfoKey {
 
     /**
      * 削除フラグを設定する
-     * 
+     *
      * @param deleteFlag
      *     削除フラグ
      */

@@ -2,12 +2,96 @@
 
 ## 概要
 
-健康管理アプリのローカル開発・ビルド用のWindowsバッチとDockerスクリプトを管理する。AWSインフラとCI/CDの入口は [ha-infra](../ha-infra/README.md) を参照する。
+健康管理アプリのローカル開発用Docker Compose設定と起動スクリプトを管理します。AWSインフラとCI/CDの手順は [ha-infra](../ha-infra/README.md) を参照してください。
 
-## bat
-概要：Windowsユーザ用に開発に必要なmavenビルドバッチやflywayを行うバッチを管理。build.iniのBASE_DIRをローカルの本プロジェクトのルートパスを合わせるようにする。
-- ローカルリポジトリの場所が「C:\app\git\work-3g」の場合、修正不要
-- ローカルリポジトリの場所が「C:\hoge」の場合、BASE_DIR=C:\hogeとする
+## WSL2での起動
+
+Docker DesktopのWSL2バックエンドと対象ディストリビューションのWSL Integrationを有効にします。WSL2で `docker info` と `docker compose version` を実行して接続とComposeの利用可否を確認してください。[Docker DesktopのWSL2設定](https://docs.docker.com/desktop/features/wsl/)
+
+以下のコマンドはWSL2のシェルでリポジトリルートから実行します。`ha-build/docker/const.txt` の `BASE_DIR` は、既定値 `/mnt/c/app/git/work-3g` と実際の配置が異なる場合に `pwd` の出力に合わせます。`ha-batch/docker/` のシェルを使う場合は、そちらの `const.txt` も同様に設定します。
+
+```bash
+# 初回やDockerイメージの再ビルドが必要なとき
+bash ha-build/docker/docker.sh build
+
+# ビルド済みイメージで起動
+bash ha-build/docker/docker.sh start
+
+# 状態確認と停止
+bash ha-build/docker/docker.sh check
+bash ha-build/docker/docker.sh stop
+```
+
+Javaサービスのイメージにはビルド済みJARが含まれます。Javaの変更を反映するときはイメージを再ビルドします。
+
+管理者画面フロント（<http://localhost:8083>）はCompose起動時に `npm ci` と `npm run dev` を実行します。依存関係を追加・更新するときは、状況に応じて `ha-root/front` で `npm install` または `npm update` を実行します。
+
+## Mavenでのビルド
+
+Composeで使うJavaイメージは既存のDockerfileからビルドします。[WSL2での起動](#wsl2での起動)
+
+JDK 25とMaven 3.9を用意したWSL2環境では、Mavenを直接実行できます。`-Plocal` はローカル用のMavenプロファイルです。開発環境向けにパッケージを作る場合は `-Pdev` を指定します。
+
+```bash
+# 親POMと共通モジュール（ha-common、ha-db、ha-business）をローカルリポジトリへインストール
+mvn -f ha-pom/pom.xml -pl :ha-business -am -Plocal -Dmaven.test.skip=true clean install
+
+# 全Javaモジュールのパッケージ作成
+mvn -f ha-pom/pom.xml -Plocal -Dmaven.test.skip=true clean package
+
+# バッチだけを依存モジュールとともにパッケージ作成
+mvn -f ha-pom/pom.xml -pl :ha-batch -am -Plocal -Dmaven.test.skip=true clean package
+
+# 共通モジュールのクリーンとコンパイル、全モジュールのPOM検証
+mvn -f ha-pom/pom.xml -pl :ha-business -am -Plocal clean compile
+mvn -f ha-pom/pom.xml -Plocal validate
+```
+
+API、ダッシュボード、管理者APIを個別にパッケージ化する場合は、`:ha-batch` をそれぞれ `:ha-api`、`:ha-dashboard`、`:ha-root` に置き換えます。
+
+## CSV・バッチ用ディレクトリ
+
+健康情報照会CSVの出力先 `/home/admin/data/healthInfoReference/` と、月次健康情報集計の一時ディレクトリ `/home/admin/data/monthly/health_info/` は、処理時にアプリケーションが作成します。
+
+健康情報一括登録バッチを手動実行するときは、WSL2側の任意のディレクトリに入力JSONを置き、コンテナの入力先へ読み取り専用でマウントします。先にローカル環境を起動してください。
+
+```bash
+input_dir="$HOME/work-3g-data/health_info_file_regist"
+mkdir -p "$input_dir"
+# このディレクトリに入力JSONを配置してから実行
+docker compose --project-directory . -f ha-build/docker/docker-compose.yml \
+  run --rm -v "$input_dir:/home/admin/data/health_info_file_regist:ro" ha-batch \
+  --spring.batch.job.name=healthInfoFileRegistBatchJob "run.id=$(date +%Y%m%d%H%M%S%N)-$$"
+```
+
+## Flywayの手動実行
+
+通常はJavaサービスの起動時にFlywayがローカルMySQLへマイグレーションを適用します。適用状況の確認や手動実行には `ha-db` のMavenプラグインを使います。Composeの `ha-batch` イメージにはJDK 25とMaven 3.9があり、接続情報は同サービスの設定を利用できます。
+
+```bash
+# WSL2で実行。ha-batchのビルドとローカルMySQLの起動
+docker compose --project-directory . -f ha-build/docker/docker-compose.yml build ha-batch
+docker compose --project-directory . -f ha-build/docker/docker-compose.yml up -d --wait mysql
+docker compose --project-directory . -f ha-build/docker/docker-compose.yml \
+  run --rm --no-deps --entrypoint bash ha-batch
+```
+
+以降は、開いたコンテナのシェルで実行します。先に `ha-db` を依存モジュールとともにビルドして、マイグレーションSQLをクラスパスに配置します。
+
+```bash
+mvn -f ha-pom/pom.xml -pl :ha-db -am -Plocal -Dmaven.test.skip=true clean install
+flyway_db=(-f ha-db/pom.xml "-DDB_URL=$DB_URL" "-DDB_USER=$DB_USER" "-DDB_PW=$DB_PW")
+mvn "${flyway_db[@]}" flyway:info
+```
+
+`info` で接続先と未適用のマイグレーションを確認してから、必要な操作を実行します。
+
+- マイグレーションを適用する場合は `mvn "${flyway_db[@]}" flyway:migrate` を実行します。
+- 履歴の修復が必要な場合は、原因と対象を特定し、ローカルDBをバックアップした上で `mvn "${flyway_db[@]}" flyway:repair` を実行します。修復はスキーマ履歴を変更します。適用時と同じマイグレーションの配置先を使用し、修復後に `flyway:info` で履歴を確認してください。
+
+## ドキュメントサイト
+
+WSL2上でNode.jsとnpmを使い、`ha-docs` で `npm ci`、`npm run dev` の順に実行します。開発サーバーは <http://localhost:8085> です。`npm run generate` で静的ファイルを `ha-docs/.output/public/` に生成します。対応するNode.jsのバージョンは [ha-docsの手順](../ha-docs/README.md#build-setup) を参照してください。
 
 ## Docker / MySQL
 
@@ -15,12 +99,12 @@
 
 既存の9.7.4用データボリュームはそのまま使用できます。8.4系のデータを使用している場合は、バックアップとアップグレード互換性の確認を先に行ってください。9.7系のデータを8.4系のサーバーで開くことはできません。
 
-RDS MySQL 9.7 は標準でTLS接続を要求するため、Terraformがアプリケーションに渡すJDBC URLでは `sslMode=REQUIRED` を指定します。ローカルDocker内の接続設定はローカル開発用です。RDSの設定やアップグレード時の注意点は [IaC README](../ha-infra/aws/IaC/README.md) を参照してください。
+RDS MySQL 9.7 は標準でTLS接続を要求するため、Terraformがアプリケーションに渡すJDBC URLでは `sslMode=REQUIRED` を指定します。ローカルDocker内の接続設定はローカル開発用です。RDSの設定やアップグレード時の注意点は [IaC README](../ha-infra/terraform/README.md) を参照してください。
 
-### Flywayの互換性確認
+### Flywayの互換性確認（2026年11月22日）
 
-Spring Boot `4.1.2` のBOMで解決されるFlyway本体・MySQLモジュールは `12.4.0`、Connector/Jは `9.7.0` です。Flyway Mavenプラグインも `12.4.0` を使用します。
+検証時はSpring Boot `4.1.2`、Flyway本体・MySQLモジュール・Mavenプラグイン `12.4.0`、Connector/J `9.7.0` を使用しました。現行のバージョンは [親POM](../ha-pom/pom.xml) と [ha-dbのPOM](../ha-db/pom.xml) を参照してください。
 
 2026年11月22日、既存DBとは独立したMySQL `9.7.4` コンテナで `require_secure_transport=ON` とし、TLS接続、既存マイグレーション3本の初回適用、`validate`、再実行時の適用0件を確認しました。Mavenプラグインの `info`・`validate`・`migrate` も成功しています。RDS実環境のアップグレードと既存データの移行は別途検証が必要です。
 
-[Flyway公式の検証済み一覧](https://documentation.red-gate.com/flyway/reference/database-driver-reference/mysql) はMySQL `9.4` までのため、`9.7` では検証済みバージョンを超える旨の警告が出ます。また、既存SQLの `/` 区切り日時にも非推奨警告が出ますが、上記検証では処理が成功しています。適用済みSQLのチェックサムを維持するため、既存マイグレーションは変更していません。
+検証時点の公式検証済み一覧はMySQL `9.4` までで、`9.7` は検証済みバージョンを超える旨の警告が出ました。既存SQLの `/` 区切り日時にも非推奨警告が出ましたが、上記検証では処理が成功しました。適用済みSQLのチェックサムを維持するため、検証には既存のマイグレーションを使用しました。[Flyway公式の検証済み一覧](https://documentation.red-gate.com/flyway/reference/database-driver-reference/mysql)

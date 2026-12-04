@@ -33,7 +33,7 @@ public class DataPurgeTasklet implements Tasklet {
 
     /**
      * 削除対象の設定と、期限切れデータを削除するマッパーを受け取る。
-     * 
+     *
      * @param batchProperties
      *     削除対象テーブルとテーブルごとの保存年数の設定
      * @param dataPurgeMapper

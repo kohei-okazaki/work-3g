@@ -87,7 +87,7 @@ public class UserComponent {
 
     /**
      * 指定したユーザIDからユーザ複合Entityを返す
-     * 
+     *
      * @param seqUserId
      *     ユーザID
      * @return ユーザ複合Entity
@@ -114,7 +114,7 @@ public class UserComponent {
 
     /**
      * 年齢を返す
-     * 
+     *
      * @param birthDate
      *     誕生日
      * @return 年齢
@@ -164,7 +164,7 @@ public class UserComponent {
 
     /**
      * 指定したユーザIDからユーザ情報を検索する
-     * 
+     *
      * @param seqUserId
      *     ユーザID
      * @return ユーザ情報
@@ -225,7 +225,7 @@ public class UserComponent {
 
     /**
      * ユーザ関連情報の更新処理を行う
-     * 
+     *
      * @param dto
      *     ユーザDTO
      * @throws BaseException
@@ -264,7 +264,7 @@ public class UserComponent {
 
     /**
      * 指定したユーザ情報をseq_user_id指定で更新する
-     * 
+     *
      * @param entity
      *     ユーザ情報
      */
@@ -318,7 +318,7 @@ public class UserComponent {
 
     /**
      * ユーザ健康目標情報Entityに変換する
-     * 
+     *
      * @param user
      *     ユーザ情報
      * @param dto
@@ -335,7 +335,7 @@ public class UserComponent {
 
     /**
      * ユーザ情報を更新する
-     * 
+     *
      * @param dto
      *     ユーザ情報DTO
      * @throws BaseException
@@ -357,7 +357,7 @@ public class UserComponent {
 
     /**
      * 健康情報ファイル設定情報を更新する
-     * 
+     *
      * @param dto
      *     ユーザ情報DTO
      */
@@ -377,7 +377,7 @@ public class UserComponent {
      * ユーザ健康目標情報を更新する<br>
      * PキーがユーザIDでないため、検索しPキー取得後論理削除する<br>
      * その後新規登録を行う
-     * 
+     *
      * @param dto
      *     ユーザ情報DTO
      * @param isDelete

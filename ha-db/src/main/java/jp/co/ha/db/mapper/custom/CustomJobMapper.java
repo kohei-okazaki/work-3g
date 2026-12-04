@@ -22,7 +22,7 @@ public interface CustomJobMapper {
 
     /**
      * Batch起動履歴リストを検索する
-     * 
+     *
      * @param pageable
      *     起動履歴の取得位置と件数を指定するページ条件
      * @return Batch起動履歴リスト
@@ -31,14 +31,14 @@ public interface CustomJobMapper {
 
     /**
      * 件数を取得
-     * 
+     *
      * @return 件数
      */
     long count();
 
     /**
      * ページングされたBatch起動履歴リストを検索する
-     * 
+     *
      * @param from
      *     登録日時(開始)
      * @param to

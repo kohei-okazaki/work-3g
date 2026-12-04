@@ -30,7 +30,7 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
 
     /**
      * API通信ログリストを返す
-     * 
+     *
      * @return API通信ログリスト
      */
     public List<ApiLog> getApiLogList() {
@@ -39,7 +39,7 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
 
     /**
      * API通信ログリストを設定する
-     * 
+     *
      * @param apiLogList
      *     API通信ログリスト
      */
@@ -90,7 +90,7 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
 
         /**
          * API通信ログIDを返す
-         * 
+         *
          * @return API通信ログID
          */
         public Long getSeqApiLogId() {
@@ -99,7 +99,7 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
 
         /**
          * API通信ログIDを設定する
-         * 
+         *
          * @param seqApiLogId
          *     API通信ログID
          */

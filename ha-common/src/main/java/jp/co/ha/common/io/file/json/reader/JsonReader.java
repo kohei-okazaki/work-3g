@@ -29,7 +29,8 @@ public class JsonReader {
     /**
      * 指定されたファイルパスからJavaオブジェクトに変換する
      *
-     * @param <T> JSONの読み込み先となるJavaオブジェクトの型
+     * @param <T>
+     *     JSONの読み込み先となるJavaオブジェクトの型
      * @param path
      *     ファイルパス
      * @param fileName
@@ -89,9 +90,11 @@ public class JsonReader {
     /**
      * 指定されたJavaBeanをJSON文字列に変換する
      *
-     * @param bean JSONに変換するJavaオブジェクト
+     * @param bean
+     *     JSONに変換するJavaオブジェクト
      * @return JSON文字列
-     * @throws SystemRuntimeException BeanをJSONへ変換できなかった場合
+     * @throws SystemRuntimeException
+     *     BeanをJSONへ変換できなかった場合
      */
     public String read(Object bean) {
         try {

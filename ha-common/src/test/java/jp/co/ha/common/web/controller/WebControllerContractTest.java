@@ -80,7 +80,8 @@ public class WebControllerContractTest {
     /**
      * ウィザードの確認処理がフォーム検証を要求し、アプリケーション例外を呼び出し元に伝えられることを確認する。
      *
-     * @throws NoSuchMethodException ウィザードの確認メソッドが定義されていない場合
+     * @throws NoSuchMethodException
+     *     ウィザードの確認メソッドが定義されていない場合
      */
     @Test
     void declaresValidationAndFailureInWizardConfirmation() throws NoSuchMethodException {
@@ -93,7 +94,8 @@ public class WebControllerContractTest {
     /**
      * 画面名、遷移先、パンくずの実際の適用を確認するためのビュー。
      *
-     * @param breadcrumbView 画面遷移時に表示するパンくず
+     * @param breadcrumbView
+     *     画面遷移時に表示するパンくず
      * @version 1.0.0
      */
     public record HealthView(BreadcrumbView breadcrumbView) implements BaseView {

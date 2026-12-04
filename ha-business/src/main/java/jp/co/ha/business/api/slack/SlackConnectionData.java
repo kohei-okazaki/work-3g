@@ -124,7 +124,7 @@ public class SlackConnectionData {
 
         /**
          * チャンネルIDを返す
-         * 
+         *
          * @return Slackへの送信先を指定するチャンネル識別子
          */
         public String getChannelId() {
@@ -133,7 +133,7 @@ public class SlackConnectionData {
 
         /**
          * チャンネルIDを設定する
-         * 
+         *
          * @param channelId
          *     チャンネルID
          */

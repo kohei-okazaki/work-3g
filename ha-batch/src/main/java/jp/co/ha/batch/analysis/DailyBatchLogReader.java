@@ -20,7 +20,7 @@ public class DailyBatchLogReader extends BaseDailyAnalysisMySQLReader<CustomJobD
 
     /**
      * 処理対象日のバッチ実行ログをページ単位で取得するよう設定する。
-     * 
+     *
      * @param sqlSessionFactory
      *     抽出SQLを実行するMyBatisセッションのファクトリー
      * @param targetDate

@@ -60,12 +60,17 @@ public class DashboardConfig implements WebMvcConfigurer {
     /**
      * ダッシュボードの公開範囲と、フォームログインおよびログアウト時の処理を構成する。
      *
-     * @param http HTTP リクエストのセキュリティ設定を組み立てるビルダー
-     * @param authenticationProvider メールアドレスとパスワードを検証する認証プロバイダー
-     * @param authenticationSuccessHandler ログイン成功時にセッションを初期化するハンドラー
-     * @param authenticationFailureHandler ログイン失敗時にエラーメッセージを保持するハンドラー
+     * @param http
+     *     HTTP リクエストのセキュリティ設定を組み立てるビルダー
+     * @param authenticationProvider
+     *     メールアドレスとパスワードを検証する認証プロバイダー
+     * @param authenticationSuccessHandler
+     *     ログイン成功時にセッションを初期化するハンドラー
+     * @param authenticationFailureHandler
+     *     ログイン失敗時にエラーメッセージを保持するハンドラー
      * @return ダッシュボード用のセキュリティフィルターチェーン
-     * @throws Exception セキュリティフィルターチェーンの構築に失敗した場合
+     * @throws Exception
+     *     セキュリティフィルターチェーンの構築に失敗した場合
      */
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http,

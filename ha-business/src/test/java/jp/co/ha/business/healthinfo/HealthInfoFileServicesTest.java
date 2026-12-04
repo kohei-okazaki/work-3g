@@ -65,7 +65,8 @@ public class HealthInfoFileServicesTest {
     /**
      * CSVアップロードが複数行を順番に読み込み、列数が不足する場合は失敗することを検証する。
      *
-     * @throws BaseException 有効なCSVを読み込めなかった場合
+     * @throws BaseException
+     *     有効なCSVを読み込めなかった場合
      */
     @Test
     void uploadsRowsInOrderAndRejectsIncompleteRows() throws BaseException {
@@ -87,8 +88,10 @@ public class HealthInfoFileServicesTest {
     /**
      * 登録画面のCSVが指定された列順と日時形式で健康情報を出力することを検証する。
      *
-     * @param directory CSV出力先の設定に渡す一時ディレクトリ
-     * @throws BaseException CSV出力に失敗した場合
+     * @param directory
+     *     CSV出力先の設定に渡す一時ディレクトリ
+     * @throws BaseException
+     *     CSV出力に失敗した場合
      */
     @Test
     void downloadsHealthInfoWithOrderedColumns(@TempDir Path directory) throws BaseException {
@@ -110,9 +113,12 @@ public class HealthInfoFileServicesTest {
     /**
      * 照会画面のCSVがマスク設定を適用し、同じ内容を一時ファイルにも格納することを検証する。
      *
-     * @param directory CSVの一時ファイルを格納するディレクトリ
-     * @throws BaseException CSV出力に失敗した場合
-     * @throws IOException 一時ファイルを読み込めなかった場合
+     * @param directory
+     *     CSVの一時ファイルを格納するディレクトリ
+     * @throws BaseException
+     *     CSV出力に失敗した場合
+     * @throws IOException
+     *     一時ファイルを読み込めなかった場合
      */
     @Test
     void masksReferenceValuesInDownloadAndTemporaryFile(@TempDir Path directory)
@@ -138,7 +144,8 @@ public class HealthInfoFileServicesTest {
     /**
      * 登録画面の健康情報エンティティからExcelの値を生成することを検証する。
      *
-     * @throws Exception Excel出力または出力ファイルの読み込みに失敗した場合
+     * @throws Exception
+     *     Excel出力または出力ファイルの読み込みに失敗した場合
      */
     @Test
     void downloadsHealthInfoEntityAsWorkbook() throws Exception {
@@ -164,7 +171,8 @@ public class HealthInfoFileServicesTest {
     /**
      * 照会画面の検索結果からExcelを作り、照会用の日時文字列を正しく変換することを検証する。
      *
-     * @throws Exception Excel出力または出力ファイルの読み込みに失敗した場合
+     * @throws Exception
+     *     Excel出力または出力ファイルの読み込みに失敗した場合
      */
     @Test
     void downloadsReferenceRowsAsWorkbook() throws Exception {
@@ -208,9 +216,11 @@ public class HealthInfoFileServicesTest {
     /**
      * HTTP応答のバイト列から出力したワークブックを開く。
      *
-     * @param view Excelを返すビュー
+     * @param view
+     *     Excelを返すビュー
      * @return 読み込んだワークブック
-     * @throws Exception 出力または読み込みに失敗した場合
+     * @throws Exception
+     *     出力または読み込みに失敗した場合
      */
     private Workbook render(View view) throws Exception {
         var response = new MockHttpServletResponse();

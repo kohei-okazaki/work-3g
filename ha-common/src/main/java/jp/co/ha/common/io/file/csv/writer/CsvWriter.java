@@ -33,7 +33,8 @@ public abstract class CsvWriter<T extends BaseCsvModel> implements Closeable {
      *
      * @param conf
      *     CSV設定情報
-     * @param pw 出力先の文字ストリーム
+     * @param pw
+     *     出力先の文字ストリーム
      */
     public CsvWriter(CsvConfig conf, PrintWriter pw) {
         this.conf = conf;
@@ -90,7 +91,8 @@ public abstract class CsvWriter<T extends BaseCsvModel> implements Closeable {
     /**
      * 指定されたデータの書き込み処理を行う
      *
-     * @param joiner 値を結合する区切り文字付きのバッファー
+     * @param joiner
+     *     値を結合する区切り文字付きのバッファー
      * @param data
      *     書き込みたいデータ
      */

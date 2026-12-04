@@ -75,7 +75,8 @@ public enum DashboardErrorCode implements BaseErrorCode, BaseEnum {
     /**
      * 指定された内部エラーコードからダッシュボードのエラーを検索する。
      *
-     * @param value 検索する内部エラーコード
+     * @param value
+     *     検索する内部エラーコード
      * @return 一致するダッシュボードのエラー。未定義のコードの場合は {@code null}
      * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
      */

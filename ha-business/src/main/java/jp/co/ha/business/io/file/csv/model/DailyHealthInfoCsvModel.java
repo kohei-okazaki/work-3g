@@ -33,7 +33,7 @@ public class DailyHealthInfoCsvModel implements BaseCsvModel {
 
     /**
      * 健康情報IDを返す
-     * 
+     *
      * @return 対象の健康情報レコードを特定するID
      */
     public Long getSeqHealthInfoId() {
@@ -42,7 +42,7 @@ public class DailyHealthInfoCsvModel implements BaseCsvModel {
 
     /**
      * 健康情報IDを設定する
-     * 
+     *
      * @param seqHealthInfoId
      *     健康情報ID
      */

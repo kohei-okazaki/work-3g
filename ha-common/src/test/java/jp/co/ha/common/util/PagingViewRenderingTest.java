@@ -24,7 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 class PagingViewRenderingTest {
 
-    // Dashboard の一覧画面と同じ件数表示・リンク制御を実際の式評価で確認する。
+    /** ダッシュボードの一覧画面と同じ件数表示とリンク制御を検証するための最小テンプレート。 */
     private static final String TEMPLATE = """
             <div>
               <p id="range" th:text="${paging.totalRecordNum} + '件中 ' + ${paging.fromRecordNum} + '～' + ${paging.toRecordNum} + '件表示'"></p>
@@ -138,7 +138,8 @@ class PagingViewRenderingTest {
     /**
      * Thymeleafで実際に式を評価し、ページ情報をHTMLに描画する。
      *
-     * @param paging 描画するページの表示情報
+     * @param paging
+     *     描画するページの表示情報
      * @return ページの表示情報を展開済みのHTML
      */
     private static String render(PagingView paging) {
@@ -154,9 +155,12 @@ class PagingViewRenderingTest {
     /**
      * JSONの項目が数値型で指定値と等しいことを確認する。
      *
-     * @param json 検証対象のJSONを読み取ったマップ
-     * @param name 検証するJSON項目名
-     * @param expected 期待する項目の数値
+     * @param json
+     *     検証対象のJSONを読み取ったマップ
+     * @param name
+     *     検証するJSON項目名
+     * @param expected
+     *     期待する項目の数値
      */
     private static void assertNumber(Map<?, ?> json, String name, long expected) {
         Object value = json.get(name);
@@ -167,10 +171,14 @@ class PagingViewRenderingTest {
     /**
      * 指定の遷移リンクの有効状態と遷移先を確認する。
      *
-     * @param html テンプレートから描画したHTML
-     * @param id 検証するリンクのHTML要素ID
-     * @param enabled リンクが有効である場合は{@code true}
-     * @param href 期待するリンク先URL
+     * @param html
+     *     テンプレートから描画したHTML
+     * @param id
+     *     検証するリンクのHTML要素ID
+     * @param enabled
+     *     リンクが有効である場合は{@code true}
+     * @param href
+     *     期待するリンク先URL
      */
     private static void assertLink(String html, String id, boolean enabled, String href) {
         String tag = link(html, id);
@@ -181,8 +189,10 @@ class PagingViewRenderingTest {
     /**
      * HTMLから指定の遷移リンクを取り出し、描画されていることを確認する。
      *
-     * @param html テンプレートから描画したHTML
-     * @param id 検証するリンクのHTML要素ID
+     * @param html
+     *     テンプレートから描画したHTML
+     * @param id
+     *     検証するリンクのHTML要素ID
      * @return 指定IDのアンカー要素の開始タグ
      */
     private static String link(String html, String id) {

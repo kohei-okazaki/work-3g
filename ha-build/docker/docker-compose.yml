@@ -25,6 +25,7 @@ services:
       HEALTHINFO_TRACK_API_URL: "http://ha-track:8086/api/"
     volumes:
       - ./ha-pom:/work/ha-pom
+      - ./ha-tools/config:/work/ha-tools/config:ro
       - ./ha-common:/work/ha-common
       - ./ha-db:/work/ha-db
       - ./ha-business:/work/ha-business
@@ -63,6 +64,7 @@ services:
       HEALTHINFO_TRACK_API_URL: "http://ha-track:8086/api/"
     volumes:
       - ./ha-pom:/work/ha-pom
+      - ./ha-tools/config:/work/ha-tools/config:ro
       - ./ha-common:/work/ha-common
       - ./ha-db:/work/ha-db
       - ./ha-business:/work/ha-business
@@ -101,6 +103,7 @@ services:
       HEALTHINFO_TRACK_API_URL: "http://ha-track:8086/api/"
     volumes:
       - ./ha-pom:/work/ha-pom
+      - ./ha-tools/config:/work/ha-tools/config:ro
       - ./ha-common:/work/ha-common
       - ./ha-db:/work/ha-db
       - ./ha-business:/work/ha-business
@@ -180,6 +183,7 @@ services:
       HEALTHINFO_TRACK_API_URL: "http://ha-track:8086/api/"
     volumes:
       - ./ha-pom:/work/ha-pom
+      - ./ha-tools/config:/work/ha-tools/config:ro
       - ./ha-common:/work/ha-common
       - ./ha-db:/work/ha-db
       - ./ha-business:/work/ha-business

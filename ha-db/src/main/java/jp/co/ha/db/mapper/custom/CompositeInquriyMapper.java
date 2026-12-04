@@ -19,7 +19,7 @@ public interface CompositeInquriyMapper {
 
     /**
      * 問い合わせ情報の一覧を検索する
-     * 
+     *
      * @param example
      *     対象の問い合わせを絞り込む検索条件
      * @return 問い合わせ情報と種別・ステータスの表示名を含む一覧

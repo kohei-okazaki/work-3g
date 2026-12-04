@@ -49,7 +49,7 @@ public class BreathingCapacityController implements BaseWebController {
 
     /**
      * Formを返す
-     * 
+     *
      * @param request
      *     利用者のセッション情報を取得する HTTP リクエスト
      * @return 登録済みの利用者情報を初期値に反映した肺活量計算フォーム

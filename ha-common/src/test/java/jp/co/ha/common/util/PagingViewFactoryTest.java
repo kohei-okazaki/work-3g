@@ -21,17 +21,28 @@ class PagingViewFactoryTest {
     /**
      * 件数とページサイズの境界や範囲外ページで、表示範囲と各遷移先ページの情報を確認する。
      *
-     * @param count 検索結果の総件数
-     * @param size 1ページに表示する件数
-     * @param page 0から始まる表示対象ページ番号
-     * @param totalPages 期待する総ページ数
-     * @param from 期待する表示範囲の先頭位置
-     * @param to 期待する表示範囲の末尾位置
-     * @param hasPrevious 前のページに移動できるときに{@code true}
-     * @param hasNext 次のページに移動できるときに{@code true}
-     * @param lastPage 末尾へのリンクに設定されるページ番号の期待値
-     * @param previousPage 前へのリンクに設定されるページ番号の期待値
-     * @param nextPage 次へのリンクに設定されるページ番号の期待値
+     * @param count
+     *     検索結果の総件数
+     * @param size
+     *     1ページに表示する件数
+     * @param page
+     *     0から始まる表示対象ページ番号
+     * @param totalPages
+     *     期待する総ページ数
+     * @param from
+     *     期待する表示範囲の先頭位置
+     * @param to
+     *     期待する表示範囲の末尾位置
+     * @param hasPrevious
+     *     前のページに移動できるときに{@code true}
+     * @param hasNext
+     *     次のページに移動できるときに{@code true}
+     * @param lastPage
+     *     末尾へのリンクに設定されるページ番号の期待値
+     * @param previousPage
+     *     前へのリンクに設定されるページ番号の期待値
+     * @param nextPage
+     *     次へのリンクに設定されるページ番号の期待値
      */
     @ParameterizedTest(name = "count={0}, size={1}, page={2}")
     @CsvSource({

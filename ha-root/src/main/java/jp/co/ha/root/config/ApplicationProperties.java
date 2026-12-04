@@ -166,7 +166,7 @@ public class ApplicationProperties {
 
     /**
      * 1ページあたりの件数を返す
-     * 
+     *
      * @return バッチ実行履歴一覧の 1 ページあたりの件数
      */
     public int getJobPage() {
@@ -175,7 +175,7 @@ public class ApplicationProperties {
 
     /**
      * 1ページあたりの件数を設定する
-     * 
+     *
      * @param jobPage
      *     1ページあたりの件数
      */

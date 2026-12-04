@@ -72,7 +72,8 @@ public class DashboardControllerTest {
     /**
      * 不正な計算フォームを再表示し、セッションを新規作成しないことを確認する。
      *
-     * @throws BaseException フォーム処理に失敗した場合
+     * @throws BaseException
+     *     フォーム処理に失敗した場合
      */
     @Test
     void redisplaysBothCalculationFormsWhenInvalid() throws BaseException {
@@ -90,7 +91,8 @@ public class DashboardControllerTest {
     /**
      * 両計算画面が登録済みの性別とフォームの計測値でリクエストを作ることを確認する。
      *
-     * @throws BaseException 計算処理に失敗した場合
+     * @throws BaseException
+     *     計算処理に失敗した場合
      */
     @Test
     void submitsMeasurementsWithTheRegisteredGender() throws BaseException {
@@ -161,7 +163,8 @@ public class DashboardControllerTest {
     /**
      * 健康情報CSVの検証エラーでは入力画面を再表示し、確認処理へ進まないことを確認する。
      *
-     * @throws BaseException フォーム処理に失敗した場合
+     * @throws BaseException
+     *     フォーム処理に失敗した場合
      */
     @Test
     void rejectsAnInvalidCsvBeforeReadingTheSession() throws BaseException {
@@ -177,7 +180,8 @@ public class DashboardControllerTest {
     /**
      * 一覧から指定されたページのデータを取得し、ページング情報をモデルへ追加することを確認する。
      *
-     * @throws BaseException お知らせの検索に失敗した場合
+     * @throws BaseException
+     *     お知らせの検索に失敗した場合
      */
     @Test
     void suppliesNewsAndPaginationForTheRequestedPage() throws BaseException {
@@ -201,7 +205,8 @@ public class DashboardControllerTest {
     /**
      * 問い合わせと設定変更の確認画面で入力内容が完了処理用に保持されることを確認する。
      *
-     * @throws BaseException フォームの確認に失敗した場合
+     * @throws BaseException
+     *     フォームの確認に失敗した場合
      */
     @Test
     void retainsInquiryAndSettingsFormsForConfirmation() throws BaseException {
@@ -227,7 +232,8 @@ public class DashboardControllerTest {
     /**
      * 登録済みアドレスは確認画面へ遷移させず、重複エラーを示すことを確認する。
      *
-     * @throws BaseException 登録情報の確認に失敗した場合
+     * @throws BaseException
+     *     登録情報の確認に失敗した場合
      */
     @Test
     void redisplaysRegistrationWhenTheAddressAlreadyExists() throws BaseException {
@@ -250,7 +256,8 @@ public class DashboardControllerTest {
     /**
      * パスワードの確認入力が異なる場合にユーザ情報を読み出さずエラーを表示することを確認する。
      *
-     * @throws BaseException 入力内容の確認に失敗した場合
+     * @throws BaseException
+     *     入力内容の確認に失敗した場合
      */
     @Test
     void rejectsDifferentRecoveryPasswords() throws BaseException {
@@ -268,8 +275,10 @@ public class DashboardControllerTest {
     /**
      * Spring MVCが入力エラーを記録済みのフォーム状態を作る。
      *
-     * @param form 入力に使うフォーム
-     * @param name モデル上のフォーム名
+     * @param form
+     *     入力に使うフォーム
+     * @param name
+     *     モデル上のフォーム名
      * @return エラーを含む入力結果
      */
     private BeanPropertyBindingResult invalid(Object form, String name) {

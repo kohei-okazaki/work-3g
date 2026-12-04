@@ -72,9 +72,11 @@ public enum BusinessErrorCode implements BaseErrorCode, BaseEnum {
     /**
      * 指定した内部エラーコードをAPIエラーの定義から検索する。
      *
-     * @param value 検索する内部エラーコード
+     * @param value
+     *     検索する内部エラーコード
      * @return 一致するAPIエラーコードがない場合は {@code null}
-     * @throws ClassCastException 一致するAPIエラーコードが業務エラーコードに変換できない場合
+     * @throws ClassCastException
+     *     一致するAPIエラーコードが業務エラーコードに変換できない場合
      * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
      */
     public static BusinessErrorCode of(String value) {

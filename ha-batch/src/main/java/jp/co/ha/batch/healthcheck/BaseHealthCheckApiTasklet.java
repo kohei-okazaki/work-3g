@@ -43,7 +43,7 @@ public abstract class BaseHealthCheckApiTasklet implements Tasklet {
 
     /**
      * 実行コンテキストにあるトランザクションIDを取得し、未設定なら採番する。
-     * 
+     *
      * @param executionContext
      *     ヘルスチェックのトランザクションIDを保持する実行コンテキスト
      * @return 再利用または新規採番したトランザクションID

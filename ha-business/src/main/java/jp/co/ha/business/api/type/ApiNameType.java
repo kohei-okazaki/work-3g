@@ -54,7 +54,8 @@ public enum ApiNameType implements BaseEnum {
     /**
      * 指定されたAPI名の識別値から通信ログに記録するAPI名を検索する。
      *
-     * @param value 検索するAPI名の識別値
+     * @param value
+     *     検索するAPI名の識別値
      * @return 一致する通信ログに記録するAPI名。未定義のコードの場合は {@code null}
      * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
      */

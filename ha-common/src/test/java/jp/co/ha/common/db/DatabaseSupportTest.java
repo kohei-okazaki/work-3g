@@ -66,7 +66,8 @@ public class DatabaseSupportTest {
     /**
      * JDBC設定を束縛し、DAOがクエリーの行とSQL例外を処理することを確認する。
      *
-     * @throws BaseException テスト用JDBC処理に失敗した場合
+     * @throws BaseException
+     *     テスト用JDBC処理に失敗した場合
      */
     @Test
     void bindsJdbcSettingsAndExecutesInMemoryQueries() throws BaseException {
@@ -173,7 +174,8 @@ public class DatabaseSupportTest {
         /**
          * 暗号化のテスト対象となる項目の値を設定する。
          *
-         * @param sensitive 暗号化処理で更新する機密項目
+         * @param sensitive
+         *     暗号化処理で更新する機密項目
          */
         public void setSensitive(String sensitive) {
             this.sensitive = sensitive;
@@ -191,7 +193,8 @@ public class DatabaseSupportTest {
         /**
          * 未設定値の扱いを確認するための項目を設定する。
          *
-         * @param missing 暗号化対象への設定値
+         * @param missing
+         *     暗号化対象への設定値
          */
         public void setMissing(String missing) {
             this.missing = missing;

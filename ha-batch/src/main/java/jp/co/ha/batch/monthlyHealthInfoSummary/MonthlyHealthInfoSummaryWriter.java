@@ -76,7 +76,7 @@ public class MonthlyHealthInfoSummaryWriter
 
     /**
      * 対象月とファイル連携先を受け取り、月次集計CSVの出力を設定する。
-     * 
+     *
      * @param prop
      *     健康情報設定ファイル
      * @param s3
@@ -198,7 +198,7 @@ public class MonthlyHealthInfoSummaryWriter
 
     /**
      * 指定した項目順で月次集計モデルをCSVの行にする集約器を作成する。
-     * 
+     *
      * @return 月次集計モデルをカンマ区切りの行に変換する集約器
      */
     private static DelimitedLineAggregator<MonthlyHealthInfoSummaryModel> createLineAggregator() {

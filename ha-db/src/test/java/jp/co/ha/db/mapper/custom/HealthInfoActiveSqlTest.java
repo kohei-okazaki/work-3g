@@ -101,9 +101,12 @@ class HealthInfoActiveSqlTest {
     /**
      * 指定したマッパーの動的SQLを評価して検証用の情報を取り出す。
      *
-     * @param mapper SQLを定義しているMyBatisマッパー型
-     * @param statement マッパー内のステートメント名
-     * @param parameter 動的SQLの評価に渡すパラメーター
+     * @param mapper
+     *     SQLを定義しているMyBatisマッパー型
+     * @param statement
+     *     マッパー内のステートメント名
+     * @param parameter
+     *     動的SQLの評価に渡すパラメーター
      * @return 対象パラメーターを適用したSQLとバインド情報
      */
     private BoundSql boundSql(Class<?> mapper, String statement, Object parameter) {
@@ -116,7 +119,8 @@ class HealthInfoActiveSqlTest {
     /**
      * SQLの空白と大小文字を統一し、句を比較できる形にする。
      *
-     * @param boundSql パラメーター適用後のSQL
+     * @param boundSql
+     *     パラメーター適用後のSQL
      * @return 空白を一つにまとめて大文字に変換したSQL
      */
     private String normalizedSql(BoundSql boundSql) {
@@ -127,7 +131,8 @@ class HealthInfoActiveSqlTest {
     /**
      * プレースホルダーと引数の対応を検証するためにパラメーター名を抽出する。
      *
-     * @param boundSql パラメーター適用後のSQL
+     * @param boundSql
+     *     パラメーター適用後のSQL
      * @return プレースホルダーの出現順に並べたパラメーター名
      */
     private List<String> parameters(BoundSql boundSql) {

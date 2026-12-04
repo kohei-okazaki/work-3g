@@ -26,7 +26,7 @@ public class HealthInfoMigrateApiResponse extends BaseTrackApiResponse
 
     /**
      * IDを返す
-     * 
+     *
      * @return 連携API応答の {@code id} 項目。応答で省略された場合は {@code null}
      */
     public Long getId() {
@@ -35,7 +35,7 @@ public class HealthInfoMigrateApiResponse extends BaseTrackApiResponse
 
     /**
      * IDを設定する
-     * 
+     *
      * @param id
      *     連携API応答の識別子
      */
@@ -45,7 +45,7 @@ public class HealthInfoMigrateApiResponse extends BaseTrackApiResponse
 
     /**
      * 連携日時を返す
-     * 
+     *
      * @return 連携先が処理を完了した日時
      */
     public LocalDateTime getSyncedAt() {
@@ -54,7 +54,7 @@ public class HealthInfoMigrateApiResponse extends BaseTrackApiResponse
 
     /**
      * 連携日時を設定する
-     * 
+     *
      * @param syncedAt
      *     連携日時
      */

@@ -35,7 +35,8 @@ public class LogMessageFactory {
     /**
      * ログメッセージを返す
      *
-     * @param bean ログに出力するオブジェクト
+     * @param bean
+     *     ログに出力するオブジェクト
      * @return ログメッセージ
      */
     public static String toString(Object bean) {
@@ -91,7 +92,8 @@ public class LogMessageFactory {
     /**
      * 値を取得
      *
-     * @param bean フィールドを読み取る対象のオブジェクト
+     * @param bean
+     *     フィールドを読み取る対象のオブジェクト
      * @param fieldName
      *     フィールド名
      * @return ログ出力用に変換したフィールドの値

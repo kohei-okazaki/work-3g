@@ -50,8 +50,10 @@ public class HeathInfoRefDetailController implements BaseWebController {
      * @return 指定した健康情報の詳細または取得できなかった旨を表示するビュー
      * @throws BaseException
      *     詳細リクエストの健康情報 ID が入力条件を満たさない場合
-     * @throws SystemException 健康情報 ID が未指定か、半角数字以外を含む場合
-     * @throws NumberFormatException 健康情報 ID が {@code long} 型で扱える範囲を超える場合
+     * @throws SystemException
+     *     健康情報 ID が未指定か、半角数字以外を含む場合
+     * @throws NumberFormatException
+     *     健康情報 ID が {@code long} 型で扱える範囲を超える場合
      */
     @GetMapping("/detail")
     public String detail(Model model,

@@ -34,7 +34,8 @@ public class CsvTransferTest {
     /**
      * UTF-8の複数行を入力順でBeanへ変換することを確認する。
      *
-     * @throws BaseException 検証用CSVを読み込めない場合
+     * @throws BaseException
+     *     検証用CSVを読み込めない場合
      */
     @Test
     void importsRowsFromMultipartCsv() throws BaseException {
@@ -57,7 +58,8 @@ public class CsvTransferTest {
     /**
      * 構成とモデル注釈に応じてCSVのヘッダー、本文、フッターを整形することを確認する。
      *
-     * @throws BaseException 検証用CSVを書き出せない場合
+     * @throws BaseException
+     *     検証用CSVを書き出せない場合
      */
     @Test
     void writesConfiguredHeaderFooterAndEnclosure() throws BaseException {
@@ -106,7 +108,8 @@ public class CsvTransferTest {
         /**
          * CSVのラベル列に対応する値を設定する。
          *
-         * @param label 第1列から取り込む項目名
+         * @param label
+         *     第1列から取り込む項目名
          */
         public void setLabel(String label) {
             this.label = label;
@@ -124,7 +127,8 @@ public class CsvTransferTest {
         /**
          * 入出力するCSVの値列に対応する数値を設定する。
          *
-         * @param value 第2列から取り込む計測値
+         * @param value
+         *     第2列から取り込む計測値
          */
         public void setValue(String value) {
             this.value = value;
@@ -149,8 +153,10 @@ public class CsvTransferTest {
         /**
          * 検証用の出力先とCSV構成を設定する。
          *
-         * @param config 囲み文字や見出しの設定
-         * @param writer 出力先のライター
+         * @param config
+         *     囲み文字や見出しの設定
+         * @param writer
+         *     出力先のライター
          */
         public Writer(CsvConfig config, PrintWriter writer) {
             super(config, writer);

@@ -27,7 +27,8 @@ public class PasswordEncoderImplTest {
     /**
      * エンコーダーが生成したハッシュと保存値を照合することを確認する。
      *
-     * @throws BaseException ハッシュエンコーダーのモック設定に失敗した場合
+     * @throws BaseException
+     *     ハッシュエンコーダーのモック設定に失敗した場合
      */
     @Test
     void comparesEncodedPassword() throws BaseException {
@@ -44,7 +45,8 @@ public class PasswordEncoderImplTest {
     /**
      * ハッシュ生成時のチェック例外を認証処理用の実行時例外へ変換する。
      *
-     * @throws BaseException ハッシュエンコーダーのモック設定に失敗した場合
+     * @throws BaseException
+     *     ハッシュエンコーダーのモック設定に失敗した場合
      */
     @Test
     void wrapsEncodingError() throws BaseException {

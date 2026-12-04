@@ -71,7 +71,7 @@ public abstract class BaseExcelBuilder<T extends BaseExcelModel>
 
     /**
      * excelドキュメントを作成する
-     * 
+     *
      * @param model
      *     設定値Map
      * @param workbook
@@ -112,7 +112,8 @@ public abstract class BaseExcelBuilder<T extends BaseExcelModel>
     /**
      * ヘッダを書込
      *
-     * @param sheet 書き込み対象のワークシート
+     * @param sheet
+     *     書き込み対象のワークシート
      * @param clazz
      *     Excelモデルインターフェースクラス型
      */
@@ -129,14 +130,16 @@ public abstract class BaseExcelBuilder<T extends BaseExcelModel>
     /**
      * データを書込
      *
-     * @param sheet 書き込み対象のワークシート
+     * @param sheet
+     *     書き込み対象のワークシート
      */
     protected abstract void writeData(Sheet sheet);
 
     /**
      * フッタを書込
      *
-     * @param sheet 書き込み対象のワークシート
+     * @param sheet
+     *     書き込み対象のワークシート
      * @param clazz
      *     Excelモデルインターフェースクラス型
      */
@@ -160,7 +163,8 @@ public abstract class BaseExcelBuilder<T extends BaseExcelModel>
     /**
      * 指定されたシートのrow行目のcol番目のセルを返す
      *
-     * @param sheet 書き込み対象のワークシート
+     * @param sheet
+     *     書き込み対象のワークシート
      * @param row
      *     行数
      * @param col
@@ -186,7 +190,8 @@ public abstract class BaseExcelBuilder<T extends BaseExcelModel>
     /**
      * 指定されたセルにtextを設定する
      *
-     * @param cell 文字列を設定するワークシートのセル
+     * @param cell
+     *     文字列を設定するワークシートのセル
      * @param text
      *     テキスト
      */
@@ -232,7 +237,8 @@ public abstract class BaseExcelBuilder<T extends BaseExcelModel>
     /**
      * 初期処理
      *
-     * @param response Excelファイルを返すためのHTTPレスポンス
+     * @param response
+     *     Excelファイルを返すためのHTTPレスポンス
      * @throws UnsupportedEncodingException
      *     Encoding例外
      */

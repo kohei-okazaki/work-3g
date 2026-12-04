@@ -74,7 +74,8 @@ public class SelectOption {
         /**
          * pageableを設定
          *
-         * @param pageable 検索結果の取得位置と最大件数を指定するページ条件
+         * @param pageable
+         *     検索結果の取得位置と最大件数を指定するページ条件
          * @return 指定された条件を反映した、このビルダー
          */
         public SelectOptionBuilder pageable(Pageable pageable) {

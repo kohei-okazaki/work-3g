@@ -163,9 +163,11 @@ public class BeanUtil {
     /**
      * 直接の親クラスに指定された最初の型引数を取得する。
      *
-     * @param clazz 親クラスの型引数を調べる対象クラス
+     * @param clazz
+     *     親クラスの型引数を調べる対象クラス
      * @return 親クラスに指定された最初の型引数のクラス
-     * @throws ClassCastException 直接の親クラスが型引数を指定していないか、対象の型引数がクラス型でない場合
+     * @throws ClassCastException
+     *     直接の親クラスが型引数を指定していないか、対象の型引数がクラス型でない場合
      * @see #getParameterType(Class, int)
      */
     public static Class<?> getParameterType(Class<?> clazz) {
@@ -175,11 +177,15 @@ public class BeanUtil {
     /**
      * 直接の親クラスに指定された型引数を、宣言順の位置で取得する。
      *
-     * @param clazz 親クラスの型引数を調べる対象クラス
-     * @param position 取得する型引数の位置。先頭は{@code 0}
+     * @param clazz
+     *     親クラスの型引数を調べる対象クラス
+     * @param position
+     *     取得する型引数の位置。先頭は{@code 0}
      * @return 指定した位置に対応する型引数のクラス
-     * @throws ClassCastException 直接の親クラスが型引数を指定していないか、対象の型引数がクラス型でない場合
-     * @throws ArrayIndexOutOfBoundsException 型引数の範囲外の位置が指定された場合
+     * @throws ClassCastException
+     *     直接の親クラスが型引数を指定していないか、対象の型引数がクラス型でない場合
+     * @throws ArrayIndexOutOfBoundsException
+     *     型引数の範囲外の位置が指定された場合
      */
     public static Class<?> getParameterType(Class<?> clazz, int position) {
         ParameterizedType paramType = (ParameterizedType) clazz.getGenericSuperclass();
@@ -210,7 +216,8 @@ public class BeanUtil {
      *     フィールド名
      * @param clazz
      *     クラス
-     * @param type 読み取り用または書き込み用を表すアクセサの種別
+     * @param type
+     *     読み取り用または書き込み用を表すアクセサの種別
      * @return アクセサメソッド
      */
     public static Method getAccessor(String fieldName, Class<?> clazz,

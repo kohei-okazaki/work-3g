@@ -39,7 +39,8 @@ public class NewsMutationApiTest {
     /**
      * 登録リクエストの本文とタグを永続化用のデータへ変換する。
      *
-     * @throws BaseException お知らせの登録に失敗した場合
+     * @throws BaseException
+     *     お知らせの登録に失敗した場合
      */
     @Test
     void createsNewsWithMatchingTag() throws BaseException {
@@ -72,7 +73,8 @@ public class NewsMutationApiTest {
     /**
      * 更新対象と同じ格納キーに更新後の本文を渡すことを確認する。
      *
-     * @throws BaseException お知らせ本文の編集に失敗した場合
+     * @throws BaseException
+     *     お知らせ本文の編集に失敗した場合
      */
     @Test
     void updatesExistingNewsAtTheSameKey() throws BaseException {
@@ -101,7 +103,8 @@ public class NewsMutationApiTest {
     /**
      * お知らせの削除では論理削除、本文削除、Slack通知を順に呼び出す。
      *
-     * @throws BaseException お知らせ本文の削除に失敗した場合
+     * @throws BaseException
+     *     お知らせ本文の削除に失敗した場合
      */
     @Test
     void deletesNewsBeforeReportingDeletion() throws BaseException {
@@ -127,7 +130,8 @@ public class NewsMutationApiTest {
     /**
      * 削除対象が存在しないときは、保存先と通知先への書き込みが発生しない。
      *
-     * @throws BaseException お知らせの削除処理が失敗した場合
+     * @throws BaseException
+     *     お知らせの削除処理が失敗した場合
      */
     @Test
     void returnsFailureWhenNewsDoesNotExist() throws BaseException {
@@ -151,8 +155,10 @@ public class NewsMutationApiTest {
     /**
      * お知らせの永続化と通知をモックへ接続して、実サービスの変換処理を使う。
      *
-     * @param component お知らせの永続化モック
-     * @param slack Slack通知モック
+     * @param component
+     *     お知らせの永続化モック
+     * @param slack
+     *     Slack通知モック
      * @return コントローラーに設定するお知らせサービス
      */
     private NewsService service(NewsComponent component, SlackApiComponent slack) {

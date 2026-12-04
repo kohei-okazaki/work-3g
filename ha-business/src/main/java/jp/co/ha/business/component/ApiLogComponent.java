@@ -52,7 +52,7 @@ public class ApiLogComponent {
     /**
      * API通信ログPayloadを返す<br>
      * 健康管理API用
-     * 
+     *
      * @param api
      *     APIクラス
      * @param connectInfo
@@ -89,7 +89,7 @@ public class ApiLogComponent {
     /**
      * API通信ログPayloadを返す<br>
      * Node API用
-     * 
+     *
      * @param api
      *     APIクラス
      * @param connectInfo
@@ -123,7 +123,7 @@ public class ApiLogComponent {
     /**
      * API通信ログPayloadを返す<br>
      * Track API用
-     * 
+     *
      * @param api
      *     APIクラス
      * @param connectInfo
@@ -155,7 +155,7 @@ public class ApiLogComponent {
     /**
      * API通信ログPayloadを返す<br>
      * Root API用
-     * 
+     *
      * @param api
      *     APIクラス
      * @param connectInfo
@@ -186,7 +186,7 @@ public class ApiLogComponent {
 
     /**
      * キュー情報を登録
-     * 
+     *
      * @param payload
      *     Queue情報
      * @throws BaseException
@@ -199,7 +199,7 @@ public class ApiLogComponent {
 
     /**
      * API通信ログを作成する
-     * 
+     *
      * @param payload
      *     API通信ログのSQS-Payload
      */
@@ -228,7 +228,7 @@ public class ApiLogComponent {
 
     /**
      * API通信ログPayloadを返す
-     * 
+     *
      * @param connectInfo
      *     API接続情報
      * @param request

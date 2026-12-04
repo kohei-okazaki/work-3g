@@ -67,7 +67,8 @@ public class SystemSupportTest {
     /**
      * JVMの使用量に単位が付き、割合が0から100で表されることを確認する。
      *
-     * @throws ParseException 表示された割合が数値として解釈できない場合
+     * @throws ParseException
+     *     表示された割合が数値として解釈できない場合
      */
     @Test
     void reportsProcessMemoryWithUnitAndPercentage() throws ParseException {

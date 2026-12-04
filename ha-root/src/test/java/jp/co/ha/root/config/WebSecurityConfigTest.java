@@ -55,7 +55,8 @@ public class WebSecurityConfigTest {
     /**
      * 認証フィルターチェーンを使い、疎通確認と保護対象のアクセス条件を比較する。
      *
-     * @throws Exception テスト用のHTTPリクエストに失敗した場合
+     * @throws Exception
+     *     テスト用のHTTPリクエストに失敗した場合
      */
     @Test
     void allowsHealthCheckAndRequiresAuthenticationForProtectedEndpoint() throws Exception {

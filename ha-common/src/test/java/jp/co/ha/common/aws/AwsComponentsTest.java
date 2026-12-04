@@ -69,7 +69,8 @@ public class AwsComponentsTest {
     /**
      * S3へバケット名、オブジェクトキー、所有者向けのACLを渡すことを確認する。
      *
-     * @throws BaseException 検証中にS3のアップロード処理が失敗した場合
+     * @throws BaseException
+     *     検証中にS3のアップロード処理が失敗した場合
      */
     @Test
     void sendsS3BucketKeyAndOwnerAcl() throws BaseException {
@@ -94,7 +95,8 @@ public class AwsComponentsTest {
     /**
      * スタブ設定のメール送信で、認証情報を取得せず送信省略を返すことを確認する。
      *
-     * @throws BaseException 検証中にSESの呼び出しが失敗した場合
+     * @throws BaseException
+     *     検証中にSESの呼び出しが失敗した場合
      */
     @Test
     void skipsEmailInStubMode() throws BaseException {
@@ -112,7 +114,8 @@ public class AwsComponentsTest {
     /**
      * FIFOキューへ送る本文がJSONになり、グループと重複排除IDを指定することを確認する。
      *
-     * @throws BaseException 検証中にキューへの送信が失敗した場合
+     * @throws BaseException
+     *     検証中にキューへの送信が失敗した場合
      */
     @Test
     void serializesFifoQueueMessagesAndSetsDeduplication() throws BaseException {
@@ -133,7 +136,7 @@ public class AwsComponentsTest {
         var request = ArgumentCaptor.forClass(SendMessageRequest.class);
         verify(client).sendMessage(request.capture());
         assertEquals(queueUrl, request.getValue().queueUrl());
-        assertEquals("計測", mapper.readTree(request.getValue().messageBody()).get("value").asText());
+        assertEquals("計測", mapper.readTree(request.getValue().messageBody()).get("value").asString());
         assertEquals("group", request.getValue().messageGroupId());
         assertNotNull(UUID.fromString(request.getValue().messageDeduplicationId()));
     }
@@ -141,7 +144,8 @@ public class AwsComponentsTest {
     /**
      * SSMの環境別パス、復号フラグ、パラメーター値の取り出しを確認する。
      *
-     * @throws BaseException 検証中にパラメーターを取得できない場合
+     * @throws BaseException
+     *     検証中にパラメーターを取得できない場合
      */
     @Test
     void appliesEnvironmentPrefixAndDecryptionOption() throws BaseException {
@@ -180,8 +184,10 @@ public class AwsComponentsTest {
     /**
      * 実際のAWS認証を行わないテスト設定をコンポーネントに注入する。
      *
-     * @param component 設定を必要とするコンポーネント
-     * @param auth SDKクライアントへの認証情報を差し替える依存先
+     * @param component
+     *     設定を必要とするコンポーネント
+     * @param auth
+     *     SDKクライアントへの認証情報を差し替える依存先
      */
     private void configure(Object component, AwsAuthComponent auth) {
         AwsProperties settings = new AwsProperties(Region.AP_NORTHEAST_1, "unit-bucket",

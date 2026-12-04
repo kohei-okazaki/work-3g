@@ -34,7 +34,8 @@ class HealthInfoExcelBuilderTest {
     /**
      * ヘッダー・データ・フッターがこの順に健康情報シートへ出力されることを確認する。
      *
-     * @throws Exception Excelの出力、再読込、またはクローズに失敗した場合
+     * @throws Exception
+     *     Excelの出力、再読込、またはクローズに失敗した場合
      */
     @Test
     void downloadsWorkbookWithHeadersDataAndFooters() throws Exception {
@@ -56,7 +57,8 @@ class HealthInfoExcelBuilderTest {
     /**
      * 健康情報の数値をマスクしても登録日時の表示が維持されることを確認する。
      *
-     * @throws Exception Excelの出力、再読込、またはクローズに失敗した場合
+     * @throws Exception
+     *     Excelの出力、再読込、またはクローズに失敗した場合
      */
     @Test
     void masksHealthValuesWithoutChangingRegistrationDate() throws Exception {
@@ -74,7 +76,8 @@ class HealthInfoExcelBuilderTest {
     /**
      * 対象データが空でもヘッダーのみの有効なExcelファイルを出力することを確認する。
      *
-     * @throws Exception Excelの出力、再読込、またはクローズに失敗した場合
+     * @throws Exception
+     *     Excelの出力、再読込、またはクローズに失敗した場合
      */
     @Test
     void downloadsValidHeaderOnlyWorkbookWhenNoRecordsExist() throws Exception {
@@ -91,10 +94,13 @@ class HealthInfoExcelBuilderTest {
     /**
      * 健康情報Excelのダウンロード応答を検証し、内容を読み出す。
      *
-     * @param config ヘッダー、フッター、マスクなどの出力設定
-     * @param records Excelへ出力する健康情報
+     * @param config
+     *     ヘッダー、フッター、マスクなどの出力設定
+     * @param records
+     *     Excelへ出力する健康情報
      * @return ダウンロード応答を再読込したワークブック
-     * @throws Exception ダウンロード応答の生成またはワークブックの再読込に失敗した場合
+     * @throws Exception
+     *     ダウンロード応答の生成またはワークブックの再読込に失敗した場合
      */
     private Workbook download(ExcelConfig config, List<HealthInfoExcelModel> records)
             throws Exception {
@@ -131,9 +137,12 @@ class HealthInfoExcelBuilderTest {
     /**
      * 指定行の列数とセルの文字列が期待値と一致することを確認する。
      *
-     * @param sheet 検証対象のワークシート
-     * @param row 0始まりの行番号
-     * @param expectedValues 列順に指定した期待値
+     * @param sheet
+     *     検証対象のワークシート
+     * @param row
+     *     0始まりの行番号
+     * @param expectedValues
+     *     列順に指定した期待値
      */
     private void assertRow(Sheet sheet, int row, String... expectedValues) {
         assertThat(sheet.getRow(row).getPhysicalNumberOfCells())

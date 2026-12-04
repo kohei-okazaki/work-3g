@@ -57,14 +57,17 @@ public class PropertyReader {
     /**
      * 指定したパスのプロパティを読み取り、対応するBeanを返す
      *
-     * @param <T> プロパティを格納するBeanの型
+     * @param <T>
+     *     プロパティを格納するBeanの型
      * @param path
      *     ファイルパス
      * @param fileName
      *     ファイル名
-     * @param clazz 値を設定するBeanのクラス
+     * @param clazz
+     *     値を設定するBeanのクラス
      * @return 読み込んだ設定値を反映したBean
-     * @throws SystemRuntimeException 設定を対応するBeanのフィールドに設定できなかった場合
+     * @throws SystemRuntimeException
+     *     設定を対応するBeanのフィールドに設定できなかった場合
      */
     public <T> T read(String path, String fileName, Class<T> clazz) {
         Properties prop = read(path, fileName);

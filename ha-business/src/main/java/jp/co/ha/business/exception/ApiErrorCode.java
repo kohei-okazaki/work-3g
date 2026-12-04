@@ -67,7 +67,8 @@ public enum ApiErrorCode implements BaseErrorCode, BaseEnum {
     /**
      * 指定された内部エラーコードからAPIエラーを検索する。
      *
-     * @param value 検索する内部エラーコード
+     * @param value
+     *     検索する内部エラーコード
      * @return 一致するAPIエラー。未定義のコードの場合は {@code null}
      * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
      */

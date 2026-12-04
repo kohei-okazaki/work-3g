@@ -40,7 +40,7 @@ public class CustomJobData {
 
     /**
      * jobInstanceIdを返す
-     * 
+     *
      * @return バッチのジョブインスタンスを識別するID
      */
     public long getJobInstanceId() {
@@ -49,7 +49,7 @@ public class CustomJobData {
 
     /**
      * jobInstanceIdを設定する
-     * 
+     *
      * @param jobInstanceId
      *     バッチのジョブインスタンスを識別するID
      */
@@ -59,7 +59,7 @@ public class CustomJobData {
 
     /**
      * 開始日時を返す
-     * 
+     *
      * @return ジョブの実行を開始した日時
      */
     public LocalDateTime getStartTime() {
@@ -68,7 +68,7 @@ public class CustomJobData {
 
     /**
      * 開始日時を設定する
-     * 
+     *
      * @param startTime
      *     開始日時
      */
@@ -78,7 +78,7 @@ public class CustomJobData {
 
     /**
      * 終了日時を返す
-     * 
+     *
      * @return ジョブの実行が終了した日時
      */
     public LocalDateTime getEndTime() {
@@ -87,7 +87,7 @@ public class CustomJobData {
 
     /**
      * 終了日時を設定する
-     * 
+     *
      * @param endTime
      *     終了日時
      */
@@ -97,7 +97,7 @@ public class CustomJobData {
 
     /**
      * ステータスを返す
-     * 
+     *
      * @return ジョブの実行状況を表すステータス
      */
     public String getStatus() {
@@ -106,7 +106,7 @@ public class CustomJobData {
 
     /**
      * ステータスを設定する
-     * 
+     *
      * @param status
      *     ステータス
      */
@@ -116,7 +116,7 @@ public class CustomJobData {
 
     /**
      * job名を返す
-     * 
+     *
      * @return 実行されたジョブの名前
      */
     public String getJobName() {
@@ -125,7 +125,7 @@ public class CustomJobData {
 
     /**
      * job名を設定する
-     * 
+     *
      * @param jobName
      *     job名
      */
@@ -135,7 +135,7 @@ public class CustomJobData {
 
     /**
      * パラメータ名を返す
-     * 
+     *
      * @return ジョブ実行時に渡されたパラメータの名前
      */
     public String getParameterName() {
@@ -144,7 +144,7 @@ public class CustomJobData {
 
     /**
      * パラメータ名を設定する
-     * 
+     *
      * @param parameterName
      *     パラメータ名
      */
@@ -154,7 +154,7 @@ public class CustomJobData {
 
     /**
      * パラメータ値を返す
-     * 
+     *
      * @return ジョブ実行時に渡されたパラメータの値
      */
     public String getParameterValue() {
@@ -163,7 +163,7 @@ public class CustomJobData {
 
     /**
      * パラメータ値を設定する
-     * 
+     *
      * @param parameterValue
      *     パラメータ値
      */

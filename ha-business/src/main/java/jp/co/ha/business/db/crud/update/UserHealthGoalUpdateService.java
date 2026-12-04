@@ -11,7 +11,7 @@ public interface UserHealthGoalUpdateService {
 
     /**
      * ユーザ健康目標情報を論理削除する
-     * 
+     *
      * @param entity
      *     ユーザ健康目標情報
      */

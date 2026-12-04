@@ -82,8 +82,10 @@ public class JWTAuthenticationFilterTest {
     /**
      * 認証成功時に、ログインIDと有効期間8時間を持つJWTが発行されることを確認する。
      *
-     * @throws IOException レスポンス処理に失敗した場合
-     * @throws ServletException フィルターチェーンの処理に失敗した場合
+     * @throws IOException
+     *     レスポンス処理に失敗した場合
+     * @throws ServletException
+     *     フィルターチェーンの処理に失敗した場合
      */
     @Test
     void returnsVerifiableBearerToken() throws IOException, ServletException {

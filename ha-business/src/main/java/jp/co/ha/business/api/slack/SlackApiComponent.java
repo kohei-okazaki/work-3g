@@ -64,7 +64,8 @@ public class SlackApiComponent {
      *     コンテンツタイプ
      * @param message
      *     メッセージ
-     * @throws SystemRuntimeException 接続情報の取得、送信先の特定、またはメッセージの通信に失敗した場合
+     * @throws SystemRuntimeException
+     *     接続情報の取得、送信先の特定、またはメッセージの通信に失敗した場合
      */
     public void send(ContentType contentType, String message) {
 
@@ -101,12 +102,13 @@ public class SlackApiComponent {
 
     /**
      * 例外のスタックトレースをUTF-8のファイルにしてSlackへ送信する。
-     * 
+     *
      * @param contentType
      *     コンテンツタイプ
      * @param t
      *     通知する例外
-     * @throws SystemRuntimeException 送信先の取得またはファイル共有に失敗した場合
+     * @throws SystemRuntimeException
+     *     送信先の取得またはファイル共有に失敗した場合
      * @see #sendFile(ContentType, byte[], String, String)
      */
     public void sendError(ContentType contentType, Throwable t) {
@@ -128,14 +130,15 @@ public class SlackApiComponent {
 
     /**
      * Slackにファイルを送信する
-     * 
+     *
      * @param contentType
      *     コンテンツタイプ
      * @param file
      *     ファイル
      * @param title
      *     チャンネルに表示するファイルタイトル
-     * @throws SystemRuntimeException ファイルの読み込み、送信先の取得、またはファイル共有に失敗した場合
+     * @throws SystemRuntimeException
+     *     ファイルの読み込み、送信先の取得、またはファイル共有に失敗した場合
      * @see #sendFile(ContentType, byte[], String, String)
      */
     public void sendFile(ContentType contentType, File file, String title) {
@@ -149,7 +152,7 @@ public class SlackApiComponent {
 
     /**
      * Slackにファイルを送信する
-     * 
+     *
      * @param contentType
      *     コンテンツタイプ
      * @param file
@@ -158,7 +161,8 @@ public class SlackApiComponent {
      *     件名
      * @param initialComment
      *     ファイルと一緒に投稿するコメント
-     * @throws SystemRuntimeException ファイルの読み込み、送信先の取得、またはファイル共有に失敗した場合
+     * @throws SystemRuntimeException
+     *     ファイルの読み込み、送信先の取得、またはファイル共有に失敗した場合
      * @see #sendFile(ContentType, byte[], String, String, String)
      */
     public void sendFile(ContentType contentType, File file, String title,
@@ -182,7 +186,8 @@ public class SlackApiComponent {
      *     ファイル名
      * @param title
      *     チャンネルに表示するファイルタイトル
-     * @throws SystemRuntimeException 送信先の取得またはファイル共有に失敗した場合
+     * @throws SystemRuntimeException
+     *     送信先の取得またはファイル共有に失敗した場合
      * @see #sendFile(ContentType, byte[], String, String, String)
      */
     public void sendFile(ContentType contentType, byte[] fileData, String fileName,
@@ -203,7 +208,8 @@ public class SlackApiComponent {
      *     件名
      * @param initialComment
      *     ファイルと一緒に投稿するコメント
-     * @throws SystemRuntimeException 送信先の取得、アップロードURLの取得、ファイル転送、またはファイル共有に失敗した場合
+     * @throws SystemRuntimeException
+     *     送信先の取得、アップロードURLの取得、ファイル転送、またはファイル共有に失敗した場合
      */
     public void sendFile(ContentType contentType, byte[] fileData, String fileName,
             String title, String initialComment) {
@@ -290,9 +296,10 @@ public class SlackApiComponent {
 
     /**
      * Parameter Storeに保存されているSlackの接続設定を読み込む。
-     * 
+     *
      * @return Slack接続情報
-     * @throws SystemRuntimeException 接続設定の取得またはJSONの読み込みに失敗した場合
+     * @throws SystemRuntimeException
+     *     接続設定の取得またはJSONの読み込みに失敗した場合
      */
     private SlackConnectionData getSlackConnectionData() {
 
@@ -306,13 +313,14 @@ public class SlackApiComponent {
 
     /**
      * 指定したコンテンツタイプから対応するSlack接続情報を取得する
-     * 
+     *
      * @param data
      *     SlackAPIの接続情報
      * @param contentType
      *     コンテンツタイプ
      * @return Slack接続情報
-     * @throws SystemRuntimeException 指定された通知種別が接続設定に存在しない場合
+     * @throws SystemRuntimeException
+     *     指定された通知種別が接続設定に存在しない場合
      */
     private Connection getConnectionByContentType(SlackConnectionData data,
             ContentType contentType) {
@@ -368,7 +376,8 @@ public class SlackApiComponent {
         /**
          * 指定された送信先の識別値からSlackの送信先種別を検索する。
          *
-         * @param value 検索する送信先の識別値
+         * @param value
+         *     検索する送信先の識別値
          * @return 一致するSlackの送信先種別。未定義のコードの場合は {@code null}
          * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
          */

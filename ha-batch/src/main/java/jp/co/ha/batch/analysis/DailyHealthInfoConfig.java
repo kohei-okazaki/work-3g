@@ -35,7 +35,7 @@ public class DailyHealthInfoConfig extends BatchConfig {
 
     /**
      * 日次健康情報データ分析連携バッチJOB
-     * 
+     *
      * @param jobRepository
      *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param dailyHealthInfoStep
@@ -58,7 +58,7 @@ public class DailyHealthInfoConfig extends BatchConfig {
 
     /**
      * 日次健康情報データ分析連携バッチSTEP
-     * 
+     *
      * @param reader
      *     対象期間に登録された健康情報を読み込むリーダー
      * @param processor

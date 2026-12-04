@@ -27,7 +27,8 @@ public class LoginCheckTest {
     /**
      * アカウントが見つからなければ、存在しないことを示すエラーを返すことを検証する。
      *
-     * @throws BaseException 入力の認証処理に失敗した場合
+     * @throws BaseException
+     *     入力の認証処理に失敗した場合
      */
     @Test
     void rejectsMissingAccount() throws BaseException {
@@ -39,7 +40,8 @@ public class LoginCheckTest {
     /**
      * ハッシュが一致し、有効なアカウントではログインを許可することを検証する。
      *
-     * @throws BaseException パスワードのハッシュ化に失敗した場合
+     * @throws BaseException
+     *     パスワードのハッシュ化に失敗した場合
      */
     @Test
     void acceptsValidAccountWithMatchingPassword() throws BaseException {
@@ -54,11 +56,16 @@ public class LoginCheckTest {
     /**
      * 異なる拒否理由に対応したコードを返し、パスワード不一致を先に判定することを検証する。
      *
-     * @param password 入力したパスワード
-     * @param deleted アカウントの削除フラグ
-     * @param expiryYear 有効期限の年
-     * @param expected 拒否理由のエラーコード
-     * @throws BaseException パスワードのハッシュ化に失敗した場合
+     * @param password
+     *     入力したパスワード
+     * @param deleted
+     *     アカウントの削除フラグ
+     * @param expiryYear
+     *     有効期限の年
+     * @param expected
+     *     拒否理由のエラーコード
+     * @throws BaseException
+     *     パスワードのハッシュ化に失敗した場合
      */
     @ParameterizedTest
     @CsvSource({
@@ -79,10 +86,13 @@ public class LoginCheckTest {
     /**
      * 状態を切り替えられるテストアカウントを作る。
      *
-     * @param deleted アカウントの削除フラグ
-     * @param expiry パスワードの有効期限
+     * @param deleted
+     *     アカウントの削除フラグ
+     * @param expiry
+     *     パスワードの有効期限
      * @return ハッシュ化したパスワードを持つテストアカウント
-     * @throws BaseException パスワードのハッシュ化に失敗した場合
+     * @throws BaseException
+     *     パスワードのハッシュ化に失敗した場合
      */
     private User account(boolean deleted, LocalDate expiry) throws BaseException {
         User account = new User();

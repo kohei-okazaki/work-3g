@@ -20,7 +20,7 @@ public class DailyUserReader extends BaseDailyAnalysisMySQLReader<CompositeUser>
 
     /**
      * 有効なユーザ情報をページ単位で取得するよう設定する。
-     * 
+     *
      * @param sqlSessionFactory
      *     抽出SQLを実行するMyBatisセッションのファクトリー
      * @param targetDate

@@ -49,7 +49,8 @@ public class ApiConnectInfo {
     /**
      * URLSupplierを設定する
      *
-     * @param urlSupplier 接続時にAPIのURLを取得する処理
+     * @param urlSupplier
+     *     接続時にAPIのURLを取得する処理
      */
     public void setUrlSupplier(Supplier<String> urlSupplier) {
         this.urlSupplier = urlSupplier;
@@ -58,7 +59,8 @@ public class ApiConnectInfo {
     /**
      * URLSupplierを設定する
      *
-     * @param urlSupplier 接続時にAPIのURLを取得する処理
+     * @param urlSupplier
+     *     接続時にAPIのURLを取得する処理
      * @return 指定された設定を反映した、この接続情報
      */
     public ApiConnectInfo withUrlSupplier(Supplier<String> urlSupplier) {
@@ -172,7 +174,7 @@ public class ApiConnectInfo {
 
     /**
      * API通信リクエスト日時を設定する
-     * 
+     *
      * @param requestDate
      *     API通信リクエスト日時
      */
@@ -191,7 +193,7 @@ public class ApiConnectInfo {
 
     /**
      * API通信レスポンス日時を設定する
-     * 
+     *
      * @param responseDate
      *     API通信レスポンス日時
      */

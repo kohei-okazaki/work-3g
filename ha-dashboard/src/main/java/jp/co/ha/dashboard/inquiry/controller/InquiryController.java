@@ -45,7 +45,7 @@ public class InquiryController implements BaseWizardController<InquiryForm> {
 
     /**
      * Formを返す
-     * 
+     *
      * @param request
      *     フォームの初期化が行われる HTTP リクエスト
      * @return 問い合わせForm

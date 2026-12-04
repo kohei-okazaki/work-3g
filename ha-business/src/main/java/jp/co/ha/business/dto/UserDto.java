@@ -121,7 +121,7 @@ public class UserDto {
 
     /**
      * 削除フラグを返す
-     * 
+     *
      * @return {@code true} の場合は論理削除済み
      */
     public Boolean getDeleteFlag() {
@@ -130,7 +130,7 @@ public class UserDto {
 
     /**
      * 削除フラグを設定する
-     * 
+     *
      * @param deleteFlag
      *     削除フラグ
      */
@@ -171,7 +171,6 @@ public class UserDto {
      *
      * @param mailPassword
      *     メールパスワード
-     *
      */
     public void setMailPassword(String mailPassword) {
         this.mailPassword = mailPassword;
@@ -217,7 +216,7 @@ public class UserDto {
 
     /**
      * 性別を返す
-     * 
+     *
      * @return ユーザの性別区分を表すコード文字列
      */
     public String getGenderType() {
@@ -226,7 +225,7 @@ public class UserDto {
 
     /**
      * 性別を設定する
-     * 
+     *
      * @param genderType
      *     性別
      */
@@ -236,7 +235,7 @@ public class UserDto {
 
     /**
      * 誕生日を返す
-     * 
+     *
      * @return ユーザの生年月日
      */
     public LocalDate getBirthDate() {
@@ -245,7 +244,7 @@ public class UserDto {
 
     /**
      * 誕生日を設定する
-     * 
+     *
      * @param birthDate
      *     誕生日
      */
@@ -255,7 +254,7 @@ public class UserDto {
 
     /**
      * ヘッダーフラグを返す
-     * 
+     *
      * @return 健康情報ファイルの先頭に列名を出力するか
      */
     public Boolean getHeaderFlag() {
@@ -264,7 +263,7 @@ public class UserDto {
 
     /**
      * ヘッダーフラグを設定する
-     * 
+     *
      * @param headerFlag
      *     ヘッダーフラグ
      */
@@ -274,7 +273,7 @@ public class UserDto {
 
     /**
      * フッターフラグを返す
-     * 
+     *
      * @return 健康情報ファイルの末尾に列名を出力するか
      */
     public Boolean getFooterFlag() {
@@ -283,7 +282,7 @@ public class UserDto {
 
     /**
      * フッターフラグを設定する
-     * 
+     *
      * @param footerFlag
      *     フッターフラグ
      */
@@ -293,7 +292,7 @@ public class UserDto {
 
     /**
      * マスクフラグを返す
-     * 
+     *
      * @return 健康情報ファイルの出力値をマスクするか
      */
     public Boolean getMaskFlag() {
@@ -302,7 +301,7 @@ public class UserDto {
 
     /**
      * マスクフラグを設定する
-     * 
+     *
      * @param maskFlag
      *     マスクフラグ
      */
@@ -312,7 +311,7 @@ public class UserDto {
 
     /**
      * 囲み文字利用フラグを返す
-     * 
+     *
      * @return CSVの各項目に囲み文字を付けるか
      */
     public Boolean getEnclosureCharFlag() {
@@ -321,7 +320,7 @@ public class UserDto {
 
     /**
      * 囲み文字利用フラグを設定する
-     * 
+     *
      * @param enclosureCharFlag
      *     囲み文字利用フラグ
      */
@@ -331,7 +330,7 @@ public class UserDto {
 
     /**
      * 目標体重を返す
-     * 
+     *
      * @return ユーザが健康目標に設定した体重
      */
     public BigDecimal getGoalWeight() {
@@ -340,7 +339,7 @@ public class UserDto {
 
     /**
      * 目標体重を設定する
-     * 
+     *
      * @param goalWeight
      *     目標体重
      */

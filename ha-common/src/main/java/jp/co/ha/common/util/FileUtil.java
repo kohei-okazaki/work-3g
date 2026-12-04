@@ -10,16 +10,23 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.nio.channels.FileChannel;
 import java.nio.charset.Charset;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
+import java.util.zip.CRC32;
+import java.util.zip.CheckedInputStream;
 import java.util.zip.GZIPOutputStream;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
 import jp.co.ha.common.exception.BaseException;
@@ -65,29 +72,37 @@ public class FileUtil {
     }
 
     /**
-     * 指定したファイルパス配下の全ファイルのリストを返す
+     * 指定したディレクトリパス配下のファイルを再帰的に列挙する。
      *
      * @param path
-     *     ファイルパス
-     * @return ファイルパス配下に存在する全ファイル
+     *     ディレクトリのパス
+     * @return ディレクトリ配下に存在する全ファイル
+     * @throws UncheckedIOException
+     *     ディレクトリの内容を取得できない場合
      */
     public static List<File> getFileList(String path) {
         return getFileList(getFile(path));
     }
 
     /**
-     * 指定したファイル配下の全ファイルのリストを返す
+     * 指定したディレクトリ配下のファイルを再帰的に列挙する。
      *
      * @param file
-     *     ファイル
-     * @return ファイル配下に存在する全ファイル
+     *     列挙するディレクトリ。{@code null} の場合は空のリストを返す
+     * @return ディレクトリ配下に存在する全ファイル
+     * @throws UncheckedIOException
+     *     ディレクトリの内容を取得できない場合
      */
     public static List<File> getFileList(File file) {
         List<File> fileList = new ArrayList<>();
         if (file == null) {
             return fileList;
         }
-        for (File childFile : file.listFiles()) {
+        File[] childFiles = file.listFiles();
+        if (childFiles == null) {
+            throw new UncheckedIOException(new IOException("ディレクトリの内容を取得できません: " + file));
+        }
+        for (File childFile : childFiles) {
             if (childFile.isFile()) {
                 fileList.add(childFile);
             } else {
@@ -130,7 +145,7 @@ public class FileUtil {
 
     /**
      * gzip形式に圧縮する
-     * 
+     *
      * @param inputFile
      *     入力ファイル
      * @param outputFile
@@ -154,17 +169,93 @@ public class FileUtil {
     }
 
     /**
-     * 指定されたZipを解凍し、中のファイルを返す
+     * ZIPと同じディレクトリに固有の解凍先を作成し、ZIP内の階層を保ってファイルを展開する。
+     * エントリ名はUTF-8で読み取る。展開に成功したファイルは呼び出し元で管理する。
      *
      * @param srcFile
      *     ZIPファイル
-     * @return 解凍後のファイル
+     * @return 展開したファイルの一覧。ZIP内の順序で返し、ディレクトリは含まない
+     * @throws UncheckedIOException
+     *     ZIPの読み込み、エントリの検証、またはファイルの展開に失敗した場合
      */
     public static List<File> unCompressZip(File srcFile) {
-        // TODO
-        List<File> destFileList = new ArrayList<>();
+        List<File> extractedFiles = new ArrayList<>();
+        Path destination = null;
+        try (ZipFile zip = new ZipFile(srcFile)) {
+            if (zip.size() == 0) {
+                return extractedFiles;
+            }
+            Path archivePath = srcFile.toPath().toAbsolutePath();
+            Path archiveDirectory = Objects.requireNonNull(archivePath.getParent()).toRealPath();
+            destination = Files.createTempDirectory(archiveDirectory, "unzip-");
+            var entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                Path outputPath = resolveZipEntryPath(destination, entry.getName());
+                if (entry.isDirectory()) {
+                    Files.createDirectories(outputPath);
+                } else {
+                    Files.createDirectories(Objects.requireNonNull(outputPath.getParent()));
+                    try (var input = new CheckedInputStream(zip.getInputStream(entry), new CRC32())) {
+                        long bytesWritten = Files.copy(input, outputPath);
+                        if (bytesWritten != entry.getSize()
+                                || input.getChecksum().getValue() != entry.getCrc()) {
+                            throw new IOException("ZIP内のファイルが破損しています: " + entry.getName());
+                        }
+                    }
+                    extractedFiles.add(outputPath.toFile());
+                }
+            }
+        } catch (IOException e) {
+            if (destination != null) {
+                deleteIncompleteZipExtraction(destination, e);
+            }
+            throw new UncheckedIOException("ZIPの解凍に失敗しました: " + srcFile, e);
+        }
+        return extractedFiles;
+    }
 
-        return destFileList;
+    /**
+     * 解凍先の外を指すエントリを拒否し、エントリの書き込み先を返す。
+     *
+     * @param destination
+     *     解凍先の絶対パス
+     * @param entryName
+     *     ZIP内のエントリ名
+     * @return 解凍先を基準としたエントリの絶対パス
+     * @throws IOException
+     *     エントリ名が無効、または解凍先の外を指す場合
+     */
+    private static Path resolveZipEntryPath(Path destination, String entryName) throws IOException {
+        Path entryPath;
+        try {
+            entryPath = Path.of(entryName);
+        } catch (InvalidPathException e) {
+            throw new IOException("ZIP内のパスが無効です: " + entryName, e);
+        }
+        Path outputPath = destination.resolve(entryPath).normalize();
+        if (entryPath.getRoot() != null || !outputPath.startsWith(destination)) {
+            throw new IOException("解凍先を基準とした相対パスではありません: " + entryName);
+        }
+        return outputPath;
+    }
+
+    /**
+     * 今回の解凍で作成したディレクトリと内容を削除し、後処理の失敗も原因に残す。
+     *
+     * @param destination
+     *     今回の解凍で作成したディレクトリ
+     * @param failure
+     *     解凍に失敗した原因
+     */
+    private static void deleteIncompleteZipExtraction(Path destination, IOException failure) {
+        try (var paths = Files.walk(destination)) {
+            for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
+                Files.deleteIfExists(path);
+            }
+        } catch (IOException | UncheckedIOException e) {
+            failure.addSuppressed(e);
+        }
     }
 
     /**

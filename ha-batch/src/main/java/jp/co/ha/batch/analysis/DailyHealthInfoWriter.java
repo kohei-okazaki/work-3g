@@ -31,7 +31,7 @@ public class DailyHealthInfoWriter
 
     /**
      * 健康情報の分析項目をCSV列として設定する。
-     * 
+     *
      * @param batchProps
      *     バッチプロパティファイル
      * @param s3

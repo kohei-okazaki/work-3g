@@ -301,7 +301,8 @@ public class UserRecoveryController implements BaseWebController {
      * @return ユーザ情報
      * @throws BaseException
      *     ユーザ情報取得失敗
-     * @throws BusinessException 利用者 ID が不正、または該当する利用者が存在しない場合
+     * @throws BusinessException
+     *     利用者 ID が不正、または該当する利用者が存在しない場合
      */
     private User getUser(Optional<String> seqUserId) throws BaseException {
 

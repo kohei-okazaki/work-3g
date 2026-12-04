@@ -88,7 +88,7 @@ public class HealthCheckConfig extends BatchConfig {
 
     /**
      * 健康管理APIヘルスチェックStep
-     * 
+     *
      * @param jobRepository
      *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param transactionManager
@@ -106,7 +106,7 @@ public class HealthCheckConfig extends BatchConfig {
 
     /**
      * 管理者用APIヘルスチェックStep
-     * 
+     *
      * @param jobRepository
      *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param transactionManager
@@ -124,7 +124,7 @@ public class HealthCheckConfig extends BatchConfig {
 
     /**
      * 通知用Step
-     * 
+     *
      * @param jobRepository
      *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param transactionManager

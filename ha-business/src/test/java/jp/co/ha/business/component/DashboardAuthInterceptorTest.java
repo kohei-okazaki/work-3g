@@ -33,7 +33,8 @@ public class DashboardAuthInterceptorTest {
     /**
      * トークン発行、送信、消費の順に進み、再度送信を試みると拒否することを検証する。
      *
-     * @throws Exception ハンドラの取得またはインターセプターの実行に失敗した場合
+     * @throws Exception
+     *     ハンドラの取得またはインターセプターの実行に失敗した場合
      */
     @Test
     void consumesTokenAfterUseAndRejectsResubmission() throws Exception {

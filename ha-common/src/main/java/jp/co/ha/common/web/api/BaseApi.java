@@ -143,7 +143,8 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
      * @param request
      *     リクエスト情報
      * @return リクエストURI
-     * @throws SystemRuntimeException 接続先のURLが不正か、クエリパラメータを生成できなかった場合
+     * @throws SystemRuntimeException
+     *     接続先のURLが不正か、クエリパラメータを生成できなかった場合
      */
     public URI getUri(ApiConnectInfo apiConnectInfo, BaseApiRequest request) {
 
@@ -217,7 +218,8 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
      * @param request
      *     リクエスト情報
      * @return クエリパラメータ
-     * @throws SystemRuntimeException リクエストからクエリ項目の値を読み取れなかった場合
+     * @throws SystemRuntimeException
+     *     リクエストからクエリ項目の値を読み取れなかった場合
      */
     private static String toQueryParameter(BaseApiRequest request) {
 

@@ -50,9 +50,11 @@ public class WebSecurityConfig {
     /**
      * 管理 API に JWT 認証と CORS を適用し、サーバー側に認証セッションを作成しないよう構成する。
      *
-     * @param http HTTP リクエストのセキュリティ設定を組み立てるビルダー
+     * @param http
+     *     HTTP リクエストのセキュリティ設定を組み立てるビルダー
      * @return 管理 API 用のセキュリティフィルターチェーン
-     * @throws Exception 認証マネージャーまたはフィルターチェーンの構築に失敗した場合
+     * @throws Exception
+     *     認証マネージャーまたはフィルターチェーンの構築に失敗した場合
      */
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -86,8 +88,10 @@ public class WebSecurityConfig {
     /**
      * 管理者のログイン認証に使う利用者情報の取得処理とパスワード照合方法を登録する。
      *
-     * @param auth 利用者情報とパスワードを照合する認証マネージャーのビルダー
-     * @throws Exception 認証設定の登録に失敗した場合
+     * @param auth
+     *     利用者情報とパスワードを照合する認証マネージャーのビルダー
+     * @throws Exception
+     *     認証設定の登録に失敗した場合
      */
     @Autowired
     public void configure(AuthenticationManagerBuilder auth) throws Exception {

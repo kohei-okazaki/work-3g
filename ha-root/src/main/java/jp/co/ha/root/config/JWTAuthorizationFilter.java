@@ -72,9 +72,12 @@ public class JWTAuthorizationFilter extends BasicAuthenticationFilter {
      * @param request
      *     JWT を認証ヘッダーに含む HTTP リクエスト
      * @return 検証済みの管理者の認証情報。トークンまたはサブジェクトが得られない場合は {@code null}
-     * @throws io.jsonwebtoken.JwtException JWT の解析、署名の検証、有効期限などの確認に失敗した場合
-     * @throws IllegalArgumentException Bearer 接頭辞を除くと、トークンが空白または空になる場合
-     * @throws IllegalStateException 署名鍵を取得できない場合
+     * @throws io.jsonwebtoken.JwtException
+     *     JWT の解析、署名の検証、有効期限などの確認に失敗した場合
+     * @throws IllegalArgumentException
+     *     Bearer 接頭辞を除くと、トークンが空白または空になる場合
+     * @throws IllegalStateException
+     *     署名鍵を取得できない場合
      */
     private UsernamePasswordAuthenticationToken getAuthentication(
             HttpServletRequest request) {

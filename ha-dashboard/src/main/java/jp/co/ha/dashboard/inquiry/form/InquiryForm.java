@@ -26,7 +26,7 @@ public class InquiryForm implements BaseForm {
 
     /**
      * 問い合わせ件名を返す
-     * 
+     *
      * @return 問い合わせ件名
      */
     public String getTitle() {
@@ -35,7 +35,7 @@ public class InquiryForm implements BaseForm {
 
     /**
      * 問い合わせ件名を設定する
-     * 
+     *
      * @param title
      *     問い合わせ件名
      */
@@ -45,7 +45,7 @@ public class InquiryForm implements BaseForm {
 
     /**
      * 問い合わせタイプを返す
-     * 
+     *
      * @return 問い合わせタイプ
      */
     public String getType() {
@@ -54,7 +54,7 @@ public class InquiryForm implements BaseForm {
 
     /**
      * 問い合わせタイプを設定する
-     * 
+     *
      * @param type
      *     問い合わせタイプ
      */
@@ -64,7 +64,7 @@ public class InquiryForm implements BaseForm {
 
     /**
      * 問い合わせ詳細内容を返す
-     * 
+     *
      * @return 問い合わせ詳細内容
      */
     public String getBody() {
@@ -73,7 +73,7 @@ public class InquiryForm implements BaseForm {
 
     /**
      * 問い合わせ詳細内容を設定する
-     * 
+     *
      * @param body
      *     問い合わせ詳細内容
      */

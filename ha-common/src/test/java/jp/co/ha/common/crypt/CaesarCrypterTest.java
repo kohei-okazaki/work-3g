@@ -21,7 +21,8 @@ public class CaesarCrypterTest {
     /**
      * 英字の末尾で折り返し、復号で元に戻ることを確認する。
      *
-     * @throws BaseException テスト用のシフト設定の取得に失敗した場合
+     * @throws BaseException
+     *     テスト用のシフト設定の取得に失敗した場合
      */
     @Test
     public void cryptTest() throws BaseException {

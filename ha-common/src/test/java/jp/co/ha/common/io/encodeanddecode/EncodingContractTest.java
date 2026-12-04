@@ -26,8 +26,10 @@ public class EncodingContractTest {
     /**
      * 修飾子で選択したコーデックがUTF-8で処理し、SHA-256の既知値に一致することを確認する。
      *
-     * @throws UnsupportedEncodingException テスト用の文字コードが使用できない場合
-     * @throws BaseException テスト値をハッシュ化できない場合
+     * @throws UnsupportedEncodingException
+     *     テスト用の文字コードが使用できない場合
+     * @throws BaseException
+     *     テスト値をハッシュ化できない場合
      */
     @Test
     void injectsEachEncoderByQualifier() throws UnsupportedEncodingException, BaseException {

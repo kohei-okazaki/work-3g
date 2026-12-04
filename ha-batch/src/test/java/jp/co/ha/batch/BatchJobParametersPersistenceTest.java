@@ -55,7 +55,8 @@ class BatchJobParametersPersistenceTest {
 
         ApplicationContextRunner runner = new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(BatchAutoConfiguration.class,
-                        BatchJdbcAutoConfiguration.class, BatchJobLauncherAutoConfiguration.class))
+                        BatchJdbcAutoConfiguration.class,
+                        BatchJobLauncherAutoConfiguration.class))
                 .withInitializer(context -> context.getBeanFactory()
                         .registerSingleton("slack", mock(SlackApiComponent.class)))
                 .withUserConfiguration(TestBatchConfiguration.class)
@@ -72,7 +73,8 @@ class BatchJobParametersPersistenceTest {
             assertEquals(2, jdbc.queryForObject(
                     "SELECT COUNT(*) FROM BATCH_JOB_EXECUTION", Integer.class));
             assertTrue(jdbc.queryForObject(
-                    "SELECT MAX(JOB_EXECUTION_ID) FROM BATCH_JOB_EXECUTION", Long.class) > firstId);
+                    "SELECT MAX(JOB_EXECUTION_ID) FROM BATCH_JOB_EXECUTION",
+                    Long.class) > firstId);
         } finally {
             jdbc.execute("SHUTDOWN");
         }
@@ -81,16 +83,21 @@ class BatchJobParametersPersistenceTest {
     /**
      * 新しいアプリケーションコンテキストでジョブを起動し、DB のパラメータと Slack 通知の実行 ID を照合する。
      *
-     * @param runner ジョブを起動するアプリケーションコンテキストの設定
-     * @param jdbc 実行履歴を照会する JDBC テンプレート
-     * @param runId 今回の実行を識別するシェル由来のパラメータ
+     * @param runner
+     *     ジョブを起動するアプリケーションコンテキストの設定
+     * @param jdbc
+     *     実行履歴を照会する JDBC テンプレート
+     * @param runId
+     *     今回の実行を識別するシェル由来のパラメータ
      */
-    private void runAndVerify(ApplicationContextRunner runner, JdbcTemplate jdbc, String runId) {
+    private void runAndVerify(ApplicationContextRunner runner, JdbcTemplate jdbc,
+            String runId) {
         runner.run(context -> {
             assertNull(context.getStartupFailure());
-            context.getBean(JobLauncherApplicationRunner.class).run(new DefaultApplicationArguments(
-                    "--spring.batch.job.name=parameterPersistenceJob",
-                    "d=20261122", "run.id=" + runId));
+            context.getBean(JobLauncherApplicationRunner.class)
+                    .run(new DefaultApplicationArguments(
+                            "--spring.batch.job.name=parameterPersistenceJob",
+                            "d=20261122", "run.id=" + runId));
 
             long executionId = jdbc.queryForObject("""
                     SELECT JOB_EXECUTION_ID FROM BATCH_JOB_EXECUTION_PARAMS
@@ -108,7 +115,8 @@ class BatchJobParametersPersistenceTest {
                     "SELECT STATUS FROM BATCH_JOB_EXECUTION WHERE JOB_EXECUTION_ID = ?",
                     String.class, executionId));
             verify(context.getBean(SlackApiComponent.class)).send(ContentType.BATCH,
-                    "id=%s, name=parameterPersistenceJob, status=COMPLETED".formatted(executionId));
+                    "id=%s, name=parameterPersistenceJob, status=COMPLETED"
+                            .formatted(executionId));
         });
     }
 
@@ -123,7 +131,8 @@ class BatchJobParametersPersistenceTest {
         /**
          * テストの準備で初期化した H2 データベースに接続するデータソースを生成する。
          *
-         * @param environment テスト対象の JDBC URL を保持する環境設定
+         * @param environment
+         *     テスト対象の JDBC URL を保持する環境設定
          * @return ジョブ実行情報を保存するデータソース
          */
         @Bean
@@ -135,7 +144,8 @@ class BatchJobParametersPersistenceTest {
         /**
          * ジョブリポジトリとテストステップで使用するトランザクションマネージャーを生成する。
          *
-         * @param dataSource ジョブ実行情報の保存先に接続するデータソース
+         * @param dataSource
+         *     ジョブ実行情報の保存先に接続するデータソース
          * @return テスト対象の H2 データベースを扱うトランザクションマネージャー
          */
         @Bean
@@ -156,28 +166,36 @@ class BatchJobParametersPersistenceTest {
         /**
          * ジョブの実行履歴を保存するために、業務データの処理を省いた正常終了ステップを組み立てる。
          *
-         * @param repository ステップの実行状態を保存するジョブリポジトリ
-         * @param transactionManager ステップ実行中のトランザクションを管理するコンポーネント
+         * @param repository
+         *     ステップの実行状態を保存するジョブリポジトリ
+         * @param transactionManager
+         *     ステップ実行中のトランザクションを管理するコンポーネント
          * @return 実行パラメータの永続化を確認するテスト用ステップ
          */
         @Bean
+        @SuppressWarnings("unused")
         Step parameterPersistenceStep(JobRepository repository,
                 PlatformTransactionManager transactionManager) {
             return new StepBuilder("parameterPersistenceStep", repository)
-                    .tasklet((contribution, context) -> RepeatStatus.FINISHED, transactionManager)
+                    .tasklet((contribution, context) -> RepeatStatus.FINISHED,
+                            transactionManager)
                     .build();
         }
 
         /**
          * 実行パラメータを DB に記録し、完了通知を送るテストジョブを組み立てる。
          *
-         * @param repository ジョブの実行履歴を保存するジョブリポジトリ
-         * @param parameterPersistenceStep ジョブを正常終了させるテスト用ステップ
-         * @param listener 実行 ID を含む通知を送るリスナー
+         * @param repository
+         *     ジョブの実行履歴を保存するジョブリポジトリ
+         * @param parameterPersistenceStep
+         *     ジョブを正常終了させるテスト用ステップ
+         * @param listener
+         *     実行 ID を含む通知を送るリスナー
          * @return ジョブランチャーが実行するテストジョブ
          */
         @Bean
-        Job parameterPersistenceJob(JobRepository repository, Step parameterPersistenceStep,
+        Job parameterPersistenceJob(JobRepository repository,
+                Step parameterPersistenceStep,
                 BatchJobListener listener) {
             return new JobBuilder("parameterPersistenceJob", repository)
                     .listener(listener)

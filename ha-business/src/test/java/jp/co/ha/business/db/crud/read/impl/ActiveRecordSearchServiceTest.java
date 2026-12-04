@@ -50,14 +50,22 @@ class ActiveRecordSearchServiceTest {
     /**
      * 検索サービスごとの呼び出しとSQLの期待値をまとめたテストケース。
      *
-     * @param name テストの表示名
-     * @param service 検証対象のサービス型
-     * @param mapper 呼び出しを捕捉するMapper型
-     * @param mapperField Mapperを注入するフィールド名
-     * @param statement 呼び出すMapperのステートメント名
-     * @param search サービスで実行する検索処理
-     * @param values SQLにバインドされる値の期待値
-     * @param sqlFragment SQLに含まれるべき断片
+     * @param name
+     *     テストの表示名
+     * @param service
+     *     検証対象のサービス型
+     * @param mapper
+     *     呼び出しを捕捉するMapper型
+     * @param mapperField
+     *     Mapperを注入するフィールド名
+     * @param statement
+     *     呼び出すMapperのステートメント名
+     * @param search
+     *     サービスで実行する検索処理
+     * @param values
+     *     SQLにバインドされる値の期待値
+     * @param sqlFragment
+     *     SQLに含まれるべき断片
      * @version 1.0.0
      */
     private record SearchCase(String name, Class<?> service, Class<?> mapper,
@@ -72,8 +80,10 @@ class ActiveRecordSearchServiceTest {
     /**
      * 各検索・件数取得処理のSQLが、有効行の絞り込みと個別の検索条件を両方含むことを確認する。
      *
-     * @param test 発行するSQLとバインド値の期待値を含むテストケース
-     * @throws Exception 検証対象サービスの生成に失敗した場合
+     * @param test
+     *     発行するSQLとバインド値の期待値を含むテストケース
+     * @throws Exception
+     *     検証対象サービスの生成に失敗した場合
      */
     @ParameterizedTest(name = "{0}")
     @MethodSource("searches")
@@ -191,8 +201,10 @@ class ActiveRecordSearchServiceTest {
     /**
      * 主キーが未指定なら検索条件を広げず、Mapperを呼び出さずに空の結果を返すことを確認する。
      *
-     * @param test 主キー検索サービスとMapperを指定するテストケース
-     * @throws Exception 検証対象サービスの生成に失敗した場合
+     * @param test
+     *     主キー検索サービスとMapperを指定するテストケース
+     * @throws Exception
+     *     検証対象サービスの生成に失敗した場合
      */
     @ParameterizedTest
     @MethodSource("primarySearches")
@@ -220,13 +232,20 @@ class ActiveRecordSearchServiceTest {
     /**
      * 一覧や明細の取得時に発行するSQLを検証するケースを作る。
      *
-     * @param name テストの表示名
-     * @param service 検証対象のサービス型
-     * @param mapper 呼び出しを捕捉するMapper型
-     * @param field Mapperを注入するフィールド名
-     * @param search 検証対象のサービスに対して実行する検索
-     * @param values バインド値の期待値
-     * @param sql SQLに含まれるべき検索条件
+     * @param name
+     *     テストの表示名
+     * @param service
+     *     検証対象のサービス型
+     * @param mapper
+     *     呼び出しを捕捉するMapper型
+     * @param field
+     *     Mapperを注入するフィールド名
+     * @param search
+     *     検証対象のサービスに対して実行する検索
+     * @param values
+     *     バインド値の期待値
+     * @param sql
+     *     SQLに含まれるべき検索条件
      * @return レコード取得用の検証ケース
      */
     private static SearchCase query(String name, Class<?> service, Class<?> mapper, String field,
@@ -237,12 +256,18 @@ class ActiveRecordSearchServiceTest {
     /**
      * 件数取得時に発行するSQLを検証するケースを作る。
      *
-     * @param name テストの表示名
-     * @param service 検証対象のサービス型
-     * @param mapper 呼び出しを捕捉するMapper型
-     * @param search 検証対象のサービスに対して実行する件数取得
-     * @param values バインド値の期待値
-     * @param sql SQLに含まれるべき検索条件
+     * @param name
+     *     テストの表示名
+     * @param service
+     *     検証対象のサービス型
+     * @param mapper
+     *     呼び出しを捕捉するMapper型
+     * @param search
+     *     検証対象のサービスに対して実行する件数取得
+     * @param values
+     *     バインド値の期待値
+     * @param sql
+     *     SQLに含まれるべき検索条件
      * @return 件数取得用の検証ケース
      */
     private static SearchCase count(String name, Class<?> service, Class<?> mapper,
@@ -253,8 +278,10 @@ class ActiveRecordSearchServiceTest {
     /**
      * SQLの並び順とページングの動作を確認するための検索オプションを作る。
      *
-     * @param column 降順に並べる列名
-     * @param page 固定のページ指定を付けるか
+     * @param column
+     *     降順に並べる列名
+     * @param page
+     *     固定のページ指定を付けるか
      * @return 検証対象の検索に渡すオプション
      */
     private static SelectOption option(String column, boolean page) {

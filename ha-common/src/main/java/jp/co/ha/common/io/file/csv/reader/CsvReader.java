@@ -40,7 +40,8 @@ public abstract class CsvReader<T extends BaseCsvModel> {
     /**
      * 指定された{@linkplain InputStream}を読み込み、CSVモデルリストを返す
      *
-     * @param is CSVの内容を読み込む入力ストリーム
+     * @param is
+     *     CSVの内容を読み込む入力ストリーム
      * @param charset
      *     文字コード
      * @return CSVモデルリスト
@@ -69,7 +70,8 @@ public abstract class CsvReader<T extends BaseCsvModel> {
     /**
      * 指定された{@linkplain MultipartFile}を読み込み、CSVモデルリストを返す
      *
-     * @param uploadFile 読み込むCSVファイル
+     * @param uploadFile
+     *     読み込むCSVファイル
      * @param charset
      *     文字コード
      * @return CSVモデルリスト

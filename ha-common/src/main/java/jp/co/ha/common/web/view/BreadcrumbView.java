@@ -87,7 +87,8 @@ public class BreadcrumbView {
         /**
          * urlを設定する
          *
-         * @param url パンくずリストのリンク先URL
+         * @param url
+         *     パンくずリストのリンク先URL
          */
         public void setUrl(String url) {
             this.url = url;

@@ -60,8 +60,10 @@ public class RootRequestContractTest {
     /**
      * 結果コードが成功と失敗にそれぞれ対応することを確認する。
      *
-     * @param code APIの結果コード
-     * @param expected 対応する結果
+     * @param code
+     *     APIの結果コード
+     * @param expected
+     *     対応する結果
      */
     @ParameterizedTest
     @CsvSource({ "0,SUCCESS", "1,FAILURE" })
@@ -105,8 +107,10 @@ public class RootRequestContractTest {
     /**
      * 30バイトちょうどのタイトルを受け付け、超過すると制約エラーとなる。
      *
-     * @param size ASCIIタイトルのバイト長
-     * @param valid タイトルが有効かどうか
+     * @param size
+     *     ASCIIタイトルのバイト長
+     * @param valid
+     *     タイトルが有効かどうか
      */
     @ParameterizedTest
     @CsvSource({ "30,true", "31,false" })
@@ -151,7 +155,8 @@ public class RootRequestContractTest {
     /**
      * バリデーション実装が返したメッセージを順序に依存せず照合できる形にする。
      *
-     * @param request 検証するAPIリクエスト
+     * @param request
+     *     検証するAPIリクエスト
      * @return 検証違反のメッセージの集合
      */
     private Set<String> validationMessages(Object request) {

@@ -7,7 +7,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
  * API通信ログのSQS-Payload
- * 
+ *
  * @param transactionId
  *     トランザクションID
  * @param apiName

@@ -225,7 +225,8 @@ public class HealthInfoReferenceController implements BaseWebController {
      * @return 照会結果を Excel ファイルとして返すビュー
      * @throws BaseException
      *     検索結果を取得できない場合、または Excel の生成に失敗した場合
-     * @throws SystemException セッションに検索条件が保存されていない場合
+     * @throws SystemException
+     *     セッションに検索条件が保存されていない場合
      */
     @GetMapping("/exceldownload")
     public ModelAndView excelDownload(HttpServletRequest request) throws BaseException {
@@ -258,7 +259,8 @@ public class HealthInfoReferenceController implements BaseWebController {
      *     CSV の内容とダウンロード用のヘッダーを書き込む HTTP レスポンス
      * @throws BaseException
      *     CSV の生成、または一時ファイルの取得やアップロードに失敗した場合
-     * @throws SystemException セッションに検索条件が保存されていない場合、または CSV を HTTP レスポンスに出力できない場合
+     * @throws SystemException
+     *     セッションに検索条件が保存されていない場合、または CSV を HTTP レスポンスに出力できない場合
      */
     @GetMapping("/csvdownload")
     public void csvDownload(HttpServletRequest request, HttpServletResponse response)

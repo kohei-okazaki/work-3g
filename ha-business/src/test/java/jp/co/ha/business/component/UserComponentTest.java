@@ -45,7 +45,8 @@ public class UserComponentTest {
     /**
      * ユーザIDの採番結果を関連データに引き継ぎ、登録をコミットすることを検証する。
      *
-     * @throws BaseException パスワードのエンコードまたはユーザ登録に失敗した場合
+     * @throws BaseException
+     *     パスワードのエンコードまたはユーザ登録に失敗した場合
      */
     @Test
     void commitsUserRegistrationWithDefaultSettingsAndGoal() throws BaseException {
@@ -81,7 +82,8 @@ public class UserComponentTest {
     /**
      * 中間の関連データ登録が失敗すればロールバックし、後続登録を行わないことを検証する。
      *
-     * @throws BaseException パスワードのエンコーダを設定できなかった場合
+     * @throws BaseException
+     *     パスワードのエンコーダを設定できなかった場合
      */
     @Test
     void rollsBackWhenFileSettingsCannotBeCreated() throws BaseException {
@@ -136,7 +138,8 @@ public class UserComponentTest {
         /**
          * DBへの接続を伴わずに登録手続きのトランザクションとハッシュ処理を設定する。
          *
-         * @throws BaseException ハッシュ処理のモックを設定できなかった場合
+         * @throws BaseException
+         *     ハッシュ処理のモックを設定できなかった場合
          */
         public RegistrationFixture() throws BaseException {
             var definition = new DefaultTransactionDefinition();

@@ -49,8 +49,10 @@ public class BusinessComponentsTest {
     /**
      * APIログは書き込みリクエストに限りリクエスト本文を記録することを検証する。
      *
-     * @param method 記録するHTTPメソッド
-     * @param storesBody リクエスト本文の記録有無
+     * @param method
+     *     記録するHTTPメソッド
+     * @param storesBody
+     *     リクエスト本文の記録有無
      */
     @ParameterizedTest
     @CsvSource({"GET, false", "POST, true", "PUT, true"})
@@ -77,7 +79,8 @@ public class BusinessComponentsTest {
     /**
      * SQS用イベントが日付文字列と数値のHTTPステータスを保持し、同一トランザクションにグループ化されることを検証する。
      *
-     * @throws BaseException キュー登録に失敗した場合
+     * @throws BaseException
+     *     キュー登録に失敗した場合
      */
     @Test
     void enqueuesApiLogWithTransactionGroup() throws BaseException {
@@ -102,7 +105,8 @@ public class BusinessComponentsTest {
     /**
      * お知らせ一覧が要求したページと降順をDBに渡し、本文とタグをS3から取得することを検証する。
      *
-     * @throws BaseException お知らせの読み込みに失敗した場合
+     * @throws BaseException
+     *     お知らせの読み込みに失敗した場合
      */
     @Test
     void readsNewsContentFromS3InDatabaseOrder() throws BaseException {
@@ -138,7 +142,8 @@ public class BusinessComponentsTest {
     /**
      * 問い合わせ登録が先に本文を格納し、同じS3キーをDBとSlack通知に渡すことを検証する。
      *
-     * @throws BaseException 問い合わせの格納に失敗した場合
+     * @throws BaseException
+     *     問い合わせの格納に失敗した場合
      */
     @Test
     void storesInquiryBeforeNotifyingSlack() throws BaseException {
@@ -171,7 +176,8 @@ public class BusinessComponentsTest {
     /**
      * 通信時刻が固定のテスト用APIログを作る。
      *
-     * @param method テストするHTTPメソッド
+     * @param method
+     *     テストするHTTPメソッド
      * @return SQSに渡せるAPIログのイベント
      */
     private ApiLogQueuePayload payload(String method) {

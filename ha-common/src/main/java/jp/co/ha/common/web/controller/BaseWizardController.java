@@ -22,8 +22,10 @@ public interface BaseWizardController<F extends BaseForm> extends BaseWebControl
     /**
      * 入力画面
      *
-     * @param model 画面に受け渡すデータを保持するモデル
-     * @param request 現在処理中のHTTPリクエスト
+     * @param model
+     *     画面に受け渡すデータを保持するモデル
+     * @param request
+     *     現在処理中のHTTPリクエスト
      * @return view名
      * @throws BaseException
      *     基底例外
@@ -33,10 +35,14 @@ public interface BaseWizardController<F extends BaseForm> extends BaseWebControl
     /**
      * 確認画面
      *
-     * @param model 画面に受け渡すデータを保持するモデル
-     * @param form 確認画面に表示する入力内容を保持するフォーム
-     * @param result フォームのバインドと検証の結果
-     * @param request 現在処理中のHTTPリクエスト
+     * @param model
+     *     画面に受け渡すデータを保持するモデル
+     * @param form
+     *     確認画面に表示する入力内容を保持するフォーム
+     * @param result
+     *     フォームのバインドと検証の結果
+     * @param request
+     *     現在処理中のHTTPリクエスト
      * @return view名
      * @throws BaseException
      *     基底例外
@@ -47,9 +53,12 @@ public interface BaseWizardController<F extends BaseForm> extends BaseWebControl
     /**
      * 完了画面
      *
-     * @param model 画面に受け渡すデータを保持するモデル
-     * @param form 登録時に使用する確認済みの入力内容
-     * @param request 現在処理中のHTTPリクエスト
+     * @param model
+     *     画面に受け渡すデータを保持するモデル
+     * @param form
+     *     登録時に使用する確認済みの入力内容
+     * @param request
+     *     現在処理中のHTTPリクエスト
      * @return view名
      * @throws BaseException
      *     基底例外

@@ -43,7 +43,8 @@ public class NoteMutationApiTest {
     /**
      * 本文を保管したキーをDBにも保存し、受付IDと同じキーをSlackへ通知する。
      *
-     * @throws BaseException 本文の保管処理に失敗した場合
+     * @throws BaseException
+     *     本文の保管処理に失敗した場合
      */
     @Test
     void storesNoteBodyAndPersistsTheSameKey() throws BaseException {
@@ -86,7 +87,8 @@ public class NoteMutationApiTest {
     /**
      * メモの既存キーを保ったままタイトルと本文を更新する。
      *
-     * @throws BaseException 本文の更新処理に失敗した場合
+     * @throws BaseException
+     *     本文の更新処理に失敗した場合
      */
     @Test
     void editsNoteWithoutChangingItsKey() throws BaseException {
@@ -119,7 +121,8 @@ public class NoteMutationApiTest {
     /**
      * 更新対象が見つからないときは本文やDBに書き込まない。
      *
-     * @throws BaseException 本文の更新処理に失敗した場合
+     * @throws BaseException
+     *     本文の更新処理に失敗した場合
      */
     @Test
     void rejectsMissingNoteBeforeEditing() throws BaseException {

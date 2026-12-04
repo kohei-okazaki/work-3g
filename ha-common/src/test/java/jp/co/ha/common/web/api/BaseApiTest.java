@@ -64,7 +64,8 @@ class BaseApiTest {
     /**
      * GETのクエリとヘッダーを検証し、レスポンスの未定義フィールドが無視されることを確認する。
      *
-     * @throws IOException テスト用HTTPサーバーの起動に失敗した場合
+     * @throws IOException
+     *     テスト用HTTPサーバーの起動に失敗した場合
      */
     @Test
     void sendsGetWithQueryAndHeadersAndReadsJsonWithUnknownFields() throws IOException {
@@ -94,8 +95,10 @@ class BaseApiTest {
     /**
      * 日付を含むリクエストがJSONで送信され、日付がISO形式の文字列になることを確認する。
      *
-     * @param method 検証するHTTPメソッド
-     * @throws IOException テスト用HTTPサーバーの起動に失敗した場合
+     * @param method
+     *     検証するHTTPメソッド
+     * @throws IOException
+     *     テスト用HTTPサーバーの起動に失敗した場合
      */
     @ParameterizedTest
     @ValueSource(strings = { "POST", "PUT", "DELETE" })
@@ -115,8 +118,10 @@ class BaseApiTest {
     /**
      * 本文のないリクエストと空のレスポンスを処理できることを確認する。
      *
-     * @param method 検証するHTTPメソッド
-     * @throws IOException テスト用HTTPサーバーの起動に失敗した場合
+     * @param method
+     *     検証するHTTPメソッド
+     * @throws IOException
+     *     テスト用HTTPサーバーの起動に失敗した場合
      */
     @ParameterizedTest
     @ValueSource(strings = { "POST", "PUT", "DELETE" })
@@ -140,8 +145,10 @@ class BaseApiTest {
     /**
      * HTTPエラーでは通信エラーを応答に設定し、成功時の応答情報が設定されないことを確認する。
      *
-     * @param errorStatus サーバーが返すエラーのHTTPステータス
-     * @throws IOException テスト用HTTPサーバーの起動に失敗した場合
+     * @param errorStatus
+     *     サーバーが返すエラーのHTTPステータス
+     * @throws IOException
+     *     テスト用HTTPサーバーの起動に失敗した場合
      */
     @ParameterizedTest
     @EnumSource(value = HttpStatus.class, names = { "BAD_REQUEST", "INTERNAL_SERVER_ERROR" })
@@ -160,10 +167,13 @@ class BaseApiTest {
     /**
      * 指定したレスポンスを返すサーバーを空きポートで起動し、受信したリクエストを検証用に保存する。
      *
-     * @param status サーバーが返すHTTPステータス
-     * @param responseBody 返すJSONの文字列。本文なしの場合は{@code null}
+     * @param status
+     *     サーバーが返すHTTPステータス
+     * @param responseBody
+     *     返すJSONの文字列。本文なしの場合は{@code null}
      * @return 起動したサーバーのURLを持つAPI接続情報
-     * @throws IOException テスト用HTTPサーバーの起動に失敗した場合
+     * @throws IOException
+     *     テスト用HTTPサーバーの起動に失敗した場合
      */
     private ApiConnectInfo startServer(HttpStatus status, String responseBody) throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -191,10 +201,14 @@ class BaseApiTest {
     /**
      * クライアントが送信した内容を確認するためのHTTPリクエストの記録。
      *
-     * @param method 受信したリクエストのHTTPメソッド
-     * @param uri 受信したリクエストのURI
-     * @param headers 受信したHTTPリクエストヘッダー
-     * @param body UTF-8で読み取ったリクエスト本文
+     * @param method
+     *     受信したリクエストのHTTPメソッド
+     * @param uri
+     *     受信したリクエストのURI
+     * @param headers
+     *     受信したHTTPリクエストヘッダー
+     * @param body
+     *     UTF-8で読み取ったリクエスト本文
      * @version 1.0.0
      */
     private record ReceivedRequest(String method, URI uri, Headers headers, String body) {
@@ -214,7 +228,8 @@ class BaseApiTest {
         /**
          * 指定した日付を使って送信テストのリクエストを生成する。
          *
-         * @param date リクエストに含める日付
+         * @param date
+         *     リクエストに含める日付
          */
         TestRequest(LocalDate date) {
             this.date = date;
@@ -232,7 +247,8 @@ class BaseApiTest {
         /**
          * 送信する日付を設定する。
          *
-         * @param date リクエストに含める日付
+         * @param date
+         *     リクエストに含める日付
          */
         public void setDate(LocalDate date) {
             this.date = date;
@@ -262,7 +278,8 @@ class BaseApiTest {
         /**
          * JSONから読み取った値を応答メッセージとして保持する。
          *
-         * @param message 応答として保持するメッセージ
+         * @param message
+         *     応答として保持するメッセージ
          */
         public void setMessage(String message) {
             this.message = message;
@@ -282,7 +299,8 @@ class BaseApiTest {
         /**
          * 検証するHTTPメソッドを指定してクライアントを構築する。
          *
-         * @param method 検証するHTTPメソッド
+         * @param method
+         *     検証するHTTPメソッド
          */
         TestApi(HttpMethod method) {
             this.method = method;

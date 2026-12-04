@@ -179,9 +179,12 @@ public class DateUtil {
     /**
      * 対象日時が、両端を含まない指定期間内にあるかを判定する。
      *
-     * @param startDate 期間の開始日時
-     * @param target 期間内かを判定する日時
-     * @param endDate 期間の終了日時
+     * @param startDate
+     *     期間の開始日時
+     * @param target
+     *     期間内かを判定する日時
+     * @param endDate
+     *     期間の終了日時
      * @return 開始日時より後で終了日時より前なら{@code true}
      */
     public static boolean isBetWeenDate(Date startDate, Date target, Date endDate) {

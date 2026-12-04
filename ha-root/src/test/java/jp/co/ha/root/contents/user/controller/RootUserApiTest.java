@@ -86,7 +86,8 @@ public class RootUserApiTest {
     /**
      * 確認パスワードが異なるときはトランザクションを開始する前に失敗を返す。
      *
-     * @throws BaseException 管理者登録に失敗した場合
+     * @throws BaseException
+     *     管理者登録に失敗した場合
      */
     @Test
     void rejectsPasswordMismatchBeforeOpeningTransaction() throws BaseException {
@@ -109,7 +110,8 @@ public class RootUserApiTest {
     /**
      * 新規管理者を閲覧ロールとハッシュ済みパスワードで登録してコミットする。
      *
-     * @throws BaseException パスワードのハッシュ化または管理者登録に失敗した場合
+     * @throws BaseException
+     *     パスワードのハッシュ化または管理者登録に失敗した場合
      */
     @Test
     void createsActiveUserWithReferenceRole() throws BaseException {
@@ -172,7 +174,8 @@ public class RootUserApiTest {
     /**
      * 管理者の更新時にロールを書き換え、パスワード省略時はパスワード変更を要求しない。
      *
-     * @throws BaseException 管理者更新データの確認に失敗した場合
+     * @throws BaseException
+     *     管理者更新データの確認に失敗した場合
      */
     @Test
     void updatesRolesAndKeepsOmittedPassword() throws BaseException {

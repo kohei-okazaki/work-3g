@@ -22,7 +22,8 @@ public class RootApiAspectTest {
     /**
      * 入出力のログ処理を経てもAPIの戻り値を保持することを確認する。
      *
-     * @throws Throwable モックしたコントローラー処理に失敗した場合
+     * @throws Throwable
+     *     モックしたコントローラー処理に失敗した場合
      */
     @Test
     void preservesControllerResponse() throws Throwable {
@@ -38,7 +39,8 @@ public class RootApiAspectTest {
     /**
      * コントローラーが投げた例外を同一インスタンスのまま伝えることを確認する。
      *
-     * @throws Throwable モックしたコントローラー処理の設定に失敗した場合
+     * @throws Throwable
+     *     モックしたコントローラー処理の設定に失敗した場合
      */
     @Test
     void preservesControllerException() throws Throwable {

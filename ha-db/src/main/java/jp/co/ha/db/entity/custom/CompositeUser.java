@@ -77,7 +77,7 @@ public class CompositeUser extends UserKey {
 
     /**
      * 削除フラグを返す
-     * 
+     *
      * @return ユーザの削除状態を表すフラグ
      */
     public Boolean isDeleteFlag() {
@@ -86,7 +86,7 @@ public class CompositeUser extends UserKey {
 
     /**
      * 削除フラグを設定する
-     * 
+     *
      * @param deleteFlag
      *     削除フラグ
      */
@@ -172,7 +172,7 @@ public class CompositeUser extends UserKey {
 
     /**
      * 性別を返す
-     * 
+     *
      * @return ユーザの性別を表す区分値
      */
     public int getGenderType() {
@@ -181,7 +181,7 @@ public class CompositeUser extends UserKey {
 
     /**
      * 性別を設定する
-     * 
+     *
      * @param genderType
      *     性別
      */
@@ -191,7 +191,7 @@ public class CompositeUser extends UserKey {
 
     /**
      * 誕生日を返す
-     * 
+     *
      * @return ユーザに登録された生年月日
      */
     public LocalDate getBirthDate() {
@@ -200,7 +200,7 @@ public class CompositeUser extends UserKey {
 
     /**
      * 誕生日を設定する
-     * 
+     *
      * @param birthDate
      *     誕生日
      */
@@ -210,7 +210,7 @@ public class CompositeUser extends UserKey {
 
     /**
      * 目標体重を返す
-     * 
+     *
      * @return ユーザが設定した目標体重
      */
     public BigDecimal getGoalWeight() {
@@ -219,7 +219,7 @@ public class CompositeUser extends UserKey {
 
     /**
      * 目標体重を設定する
-     * 
+     *
      * @param goalWeight
      *     目標体重
      */
@@ -267,7 +267,7 @@ public class CompositeUser extends UserKey {
 
     /**
      * ヘッダ利用有無フラグを返す
-     * 
+     *
      * @return 健康情報ファイルにヘッダを含めるかどうか
      */
     public Boolean isHeaderFlag() {
@@ -276,7 +276,7 @@ public class CompositeUser extends UserKey {
 
     /**
      * ヘッダ利用有無フラグを設定する
-     * 
+     *
      * @param headerFlag
      *     ヘッダ利用有無フラグ
      */
@@ -286,7 +286,7 @@ public class CompositeUser extends UserKey {
 
     /**
      * フッタ利用有無フラグを返す
-     * 
+     *
      * @return 健康情報ファイルにフッタを含めるかどうか
      */
     public Boolean isFooterFlag() {
@@ -295,7 +295,7 @@ public class CompositeUser extends UserKey {
 
     /**
      * フッタ利用有無フラグを設定する
-     * 
+     *
      * @param footerFlag
      *     フッタ利用有無フラグ
      */
@@ -305,7 +305,7 @@ public class CompositeUser extends UserKey {
 
     /**
      * マスク利用有無フラグを返す
-     * 
+     *
      * @return 健康情報ファイルにマスク処理を適用するかどうか
      */
     public Boolean isMaskFlag() {
@@ -314,7 +314,7 @@ public class CompositeUser extends UserKey {
 
     /**
      * マスク利用有無フラグを設定する
-     * 
+     *
      * @param maskFlag
      *     マスク利用有無フラグ
      */
@@ -324,7 +324,7 @@ public class CompositeUser extends UserKey {
 
     /**
      * 囲み文字利用有無フラグを返す
-     * 
+     *
      * @return 健康情報ファイルで項目の囲み文字を使用するかどうか
      */
     public Boolean isEnclosureCharFlag() {
@@ -333,7 +333,7 @@ public class CompositeUser extends UserKey {
 
     /**
      * 囲み文字利用有無フラグを設定する
-     * 
+     *
      * @param enclosureCharFlag
      *     囲み文字利用有無フラグ
      */

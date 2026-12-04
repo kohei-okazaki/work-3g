@@ -27,7 +27,8 @@ public class ApiConnectAspect {
     /**
      * APIのリクエスト/レスポンスログ(正常系)を出力する
      *
-     * @param pjp API接続処理を実行する結合点
+     * @param pjp
+     *     API接続処理を実行する結合点
      * @return APIレスポンス
      * @throws Throwable
      *     実行時のエラー

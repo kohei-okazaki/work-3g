@@ -20,7 +20,7 @@ public class DailyBatchLogCsvModel implements BaseCsvModel {
 
     /**
      * JobInstanceIdを返す
-     * 
+     *
      * @return 起動ログに記録するバッチジョブインスタンスの識別子
      */
     public long getJobInstanceId() {
@@ -29,7 +29,7 @@ public class DailyBatchLogCsvModel implements BaseCsvModel {
 
     /**
      * JobInstanceIdを設定する
-     * 
+     *
      * @param jobInstanceId
      *     起動ログに記録するバッチジョブインスタンスの識別子
      */
@@ -39,7 +39,7 @@ public class DailyBatchLogCsvModel implements BaseCsvModel {
 
     /**
      * 開始日時を返す
-     * 
+     *
      * @return バッチジョブの実行開始日時
      */
     public String getStartDate() {
@@ -48,7 +48,7 @@ public class DailyBatchLogCsvModel implements BaseCsvModel {
 
     /**
      * 開始日時を設定する
-     * 
+     *
      * @param startDate
      *     開始日時
      */
@@ -58,7 +58,7 @@ public class DailyBatchLogCsvModel implements BaseCsvModel {
 
     /**
      * 終了日時を返す
-     * 
+     *
      * @return バッチジョブの実行終了日時
      */
     public String getEndDate() {
@@ -67,7 +67,7 @@ public class DailyBatchLogCsvModel implements BaseCsvModel {
 
     /**
      * 終了日時を設定する
-     * 
+     *
      * @param endDate
      *     終了日時
      */
@@ -77,7 +77,7 @@ public class DailyBatchLogCsvModel implements BaseCsvModel {
 
     /**
      * Job名を返す
-     * 
+     *
      * @return 起動ログに記録されたバッチジョブの名前
      */
     public String getJobName() {
@@ -86,7 +86,7 @@ public class DailyBatchLogCsvModel implements BaseCsvModel {
 
     /**
      * Job名を設定する
-     * 
+     *
      * @param jobName
      *     Job名
      */

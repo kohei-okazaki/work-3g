@@ -30,7 +30,8 @@ public class AppUserEditApiControllerTest {
     /**
      * URIの利用者IDと本文の更新項目を永続化処理に渡す。
      *
-     * @throws BaseException 利用者の更新に失敗した場合
+     * @throws BaseException
+     *     利用者の更新に失敗した場合
      */
     @Test
     void updatesExistingUserWithRequestData() throws BaseException {
@@ -56,7 +57,8 @@ public class AppUserEditApiControllerTest {
     /**
      * 存在しない利用者IDでは書き込みを発生させず失敗応答を返す。
      *
-     * @throws BaseException 利用者の更新に失敗した場合
+     * @throws BaseException
+     *     利用者の更新に失敗した場合
      */
     @Test
     void rejectsUnregisteredUser() throws BaseException {

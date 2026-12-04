@@ -34,7 +34,7 @@ public class MonthlyHealthInfoSummaryReader extends MyBatisPagingItemReader<Heal
 
     /**
      * 対象月から検索範囲を求め、月次集計用の健康情報の読み込みを設定する。
-     * 
+     *
      * @param sqlSessionFactory
      *     抽出SQLを実行するMyBatisセッションのファクトリー
      * @param targetDate

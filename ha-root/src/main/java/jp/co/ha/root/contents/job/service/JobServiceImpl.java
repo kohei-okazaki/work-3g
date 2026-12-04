@@ -87,7 +87,7 @@ public class JobServiceImpl implements JobService {
 
     /**
      * バッチ起動時の引数存在チェック
-     * 
+     *
      * @param jobEntity
      *     バッチ起動履歴Entity
      * @return 引数指定ありの場合True。それ以外の場合False

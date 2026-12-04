@@ -80,7 +80,8 @@ public class BaseAppApiResponse implements BaseForm {
         /**
          * 指定された結果コードから健康管理APIの処理結果を検索する。
          *
-         * @param value 検索する結果コード
+         * @param value
+         *     検索する結果コード
          * @return 一致する健康管理APIの処理結果。未定義のコードの場合は {@code null}
          * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
          */

@@ -61,7 +61,8 @@ public class AuthServiceImplTest {
     /**
      * 空欄と半角数字以外のログインIDは検索前に拒否することを確認する。
      *
-     * @param loginId 不正なログインID
+     * @param loginId
+     *     不正なログインID
      */
     @ParameterizedTest
     @NullAndEmptySource
@@ -89,7 +90,8 @@ public class AuthServiceImplTest {
     /**
      * DB接続の代わりにログイン情報の検索モックを使う。
      *
-     * @param searchService ログイン情報の検索モック
+     * @param searchService
+     *     ログイン情報の検索モック
      * @return 検証対象の認証サービス
      */
     private AuthServiceImpl service(RootLoginInfoSearchService searchService) {

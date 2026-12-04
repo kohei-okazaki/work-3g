@@ -58,7 +58,7 @@ public class MonthlyHealthInfoSummaryConfig extends BatchConfig {
 
     /**
      * 月次健康情報集計バッチSTEP
-     * 
+     *
      * @param reader
      *     集計対象期間の健康情報を読み込むリーダー
      * @param processor

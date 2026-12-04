@@ -58,9 +58,11 @@ public class ApiConfigTest {
         /**
          * 本番のセキュリティ構成メソッドでフィルターチェーンを構築する。
          *
-         * @param http Spring Securityのビルダー
+         * @param http
+         *     Spring Securityのビルダー
          * @return APIのフィルターチェーン
-         * @throws Exception フィルターチェーンの構築に失敗した場合
+         * @throws Exception
+         *     フィルターチェーンの構築に失敗した場合
          */
         @Bean
         SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {

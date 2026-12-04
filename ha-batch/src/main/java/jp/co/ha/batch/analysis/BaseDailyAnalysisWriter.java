@@ -39,7 +39,7 @@ import jp.co.ha.common.util.StringUtil;
 
 /**
  * 日次分析データをCSVに出力し、ステップ正常終了時に圧縮ファイルをS3とSlackへ連携する。<br>
- * 
+ *
  * @version 1.0.0
  * @param <T>
  *     CSVモデル型
@@ -67,7 +67,7 @@ public abstract class BaseDailyAnalysisWriter<T extends BaseCsvModel>
 
     /**
      * 処理対象日とCSV列の設定を受け取り、日次分析ファイルのライターを初期化する。
-     * 
+     *
      * @param batchProps
      *     バッチプロパティファイル
      * @param s3
@@ -163,7 +163,7 @@ public abstract class BaseDailyAnalysisWriter<T extends BaseCsvModel>
 
     /**
      * 一時ディレクトリパスを返す
-     * 
+     *
      * @param batchProps
      *     バッチプロパティファイル
      * @return 一時ディレクトリパス
@@ -172,7 +172,7 @@ public abstract class BaseDailyAnalysisWriter<T extends BaseCsvModel>
 
     /**
      * ファイル名を返す
-     * 
+     *
      * @param batchProps
      *     バッチプロパティファイル
      * @return ファイル名
@@ -181,14 +181,14 @@ public abstract class BaseDailyAnalysisWriter<T extends BaseCsvModel>
 
     /**
      * CSVのヘッダーに出力する列名を返す。
-     * 
+     *
      * @return ヘッダーに出力する順に並べた列名
      */
     protected abstract String[] getColumnArray();
 
     /**
      * 指定順にモデルの項目を抽出し、カンマで区切る集約器を作成する。
-     * 
+     *
      * @param <T>
      *     CSVモデル型
      * @param columnArray
@@ -229,7 +229,7 @@ public abstract class BaseDailyAnalysisWriter<T extends BaseCsvModel>
     /**
      * 指定されたgzファイルからS3キーを返す<br>
      * S3キー: analysis/YYYYMMDD/${table_name}.csv.gz
-     * 
+     *
      * @param gzFile
      *     gzファイル
      * @return S3キー

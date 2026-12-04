@@ -5,9 +5,7 @@ from rest_framework import serializers
 
 
 class HealthInfoItemSerializer(serializers.Serializer):
-    seq_health_info_id = serializers.IntegerField(
-        label="health info ID", required=True
-    )
+    seq_health_info_id = serializers.IntegerField(label="health info ID", required=True)
     height = serializers.FloatField(label="height", required=True)
     weight = serializers.FloatField(label="weight", required=True)
     bmi = serializers.FloatField(label="BMI", required=True)
@@ -21,10 +19,10 @@ class HealthInfoItemSerializer(serializers.Serializer):
         try:
             dt = datetime.strptime(value, "%Y/%m/%d %H:%M:%S")
             return timezone.make_aware(dt, timezone.get_current_timezone())
-        except Exception:
+        except Exception as exc:
             raise serializers.ValidationError(
                 "created_at must be specified in 'YYYY/MM/DD HH:MM:SS' format"
-            )
+            ) from exc
 
 
 class HealthInfoPayloadSerializer(serializers.Serializer):

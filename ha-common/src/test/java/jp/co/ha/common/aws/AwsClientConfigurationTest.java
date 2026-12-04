@@ -47,7 +47,8 @@ public class AwsClientConfigurationTest {
     /**
      * 指定のリージョンと認証情報を用いて、サービス固有のタイムアウトでクライアントを構築できることを確認する。
      *
-     * @param factory 検証対象クライアントの生成方法と期待する設定
+     * @param factory
+     *     検証対象クライアントの生成方法と期待する設定
      */
     @ParameterizedTest
     @MethodSource("clientFactories")
@@ -74,7 +75,8 @@ public class AwsClientConfigurationTest {
     /**
      * クライアントの構築中に発生した例外を、原因を保持した接続エラーに変換することを確認する。
      *
-     * @param factory 検証対象クライアントの生成方法と期待する設定
+     * @param factory
+     *     検証対象クライアントの生成方法と期待する設定
      */
     @ParameterizedTest
     @MethodSource("clientFactories")
@@ -94,8 +96,10 @@ public class AwsClientConfigurationTest {
     /**
      * 実際のAWS環境に依存しない設定と認証情報をコンポーネントに注入する。
      *
-     * @param component 設定先のAWSコンポーネント
-     * @param auth テスト用の認証情報取得処理
+     * @param component
+     *     設定先のAWSコンポーネント
+     * @param auth
+     *     テスト用の認証情報取得処理
      */
     private void configure(Object component, AwsAuthComponent auth) {
         ReflectionTestUtils.setField(component, "awsProps", SETTINGS);
@@ -119,11 +123,16 @@ public class AwsClientConfigurationTest {
     /**
      * AWSクライアントを生成するテストケースの入力と期待値を保持する。
      *
-     * @param component クライアントを生成するコンポーネント
-     * @param methodName クライアントを生成するメソッド名
-     * @param clientType 期待するAWSサービスクライアントの型
-     * @param connectionTimeout 期待する接続タイムアウト（ミリ秒）
-     * @param socketTimeout 期待するソケットタイムアウト（ミリ秒）
+     * @param component
+     *     クライアントを生成するコンポーネント
+     * @param methodName
+     *     クライアントを生成するメソッド名
+     * @param clientType
+     *     期待するAWSサービスクライアントの型
+     * @param connectionTimeout
+     *     期待する接続タイムアウト（ミリ秒）
+     * @param socketTimeout
+     *     期待するソケットタイムアウト（ミリ秒）
      * @version 1.0.0
      */
     public record ClientFactory(Object component, String methodName, Class<? extends AwsClient> clientType,

@@ -31,8 +31,10 @@ public class InquiryActionApiTest {
     /**
      * 通知件数は指定ステータスを使い、不明な値は未対応件数を返す。
      *
-     * @param code 通知APIへ指定するステータスコード
-     * @param status 実際に件数を取得するステータス
+     * @param code
+     *     通知APIへ指定するステータスコード
+     * @param status
+     *     実際に件数を取得するステータス
      */
     @ParameterizedTest
     @CsvSource({ "00,NOT_STARTED", "01,IN_PROGRESS", "02,COMPLETED", "99,NOT_STARTED" })
@@ -53,7 +55,8 @@ public class InquiryActionApiTest {
     /**
      * 指定した問い合わせへ担当者IDと新ステータスを渡す。
      *
-     * @throws BaseException 問い合わせの更新に失敗した場合
+     * @throws BaseException
+     *     問い合わせの更新に失敗した場合
      */
     @Test
     void dispatchesStatusUpdateForTheMatchedInquiry() throws BaseException {
@@ -75,7 +78,8 @@ public class InquiryActionApiTest {
     /**
      * 未登録の問い合わせを編集しようとしたときは存在確認だけを実行する。
      *
-     * @throws BaseException 問い合わせの更新に失敗した場合
+     * @throws BaseException
+     *     問い合わせの更新に失敗した場合
      */
     @Test
     void rejectsUpdateForMissingInquiry() throws BaseException {
@@ -96,7 +100,8 @@ public class InquiryActionApiTest {
     /**
      * 永続化と本文の取得を外部へ接続せずに実サービスを使う。
      *
-     * @param component 問い合わせの永続化モック
+     * @param component
+     *     問い合わせの永続化モック
      * @return コントローラーに接続する問い合わせサービス
      */
     private InquiryService service(InquiryComponent component) {

@@ -20,7 +20,8 @@ public class DbConfigTest {
     /**
      * JDBC接続設定を解決し、MyBatisとトランザクションで同じデータソースを使うことを確認する。
      *
-     * @throws Exception データソースの終了またはMyBatis構築に失敗した場合
+     * @throws Exception
+     *     データソースの終了またはMyBatis構築に失敗した場合
      */
     @Test
     void sharesDataSourceAfterResolvingJdbcPlaceholders() throws Exception {
@@ -31,7 +32,7 @@ public class DbConfigTest {
 
         try (var source = config.dataSource(properties, environment)) {
             assertEquals("jdbc:h2:mem:ha", source.getUrl());
-            assertEquals("test-user", source.getUsername());
+            assertEquals("test-user", source.getUserName());
             var transaction = assertInstanceOf(DataSourceTransactionManager.class,
                     config.transactionManager(source));
             assertSame(source, transaction.getDataSource());

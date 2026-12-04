@@ -35,7 +35,8 @@ class ErrorMessageConfigurationTest {
     /**
      * ダッシュボードの各プロファイルで、画面メッセージと公開エラーコードを設定どおりに解決できることを確認する。
      *
-     * @param profile 読み込む設定のプロファイル名。共通設定のみを使う場合は {@code default}
+     * @param profile
+     *     読み込む設定のプロファイル名。共通設定のみを使う場合は {@code default}
      */
     @ParameterizedTest
     @ValueSource(strings = {"default", "local", "dev"})

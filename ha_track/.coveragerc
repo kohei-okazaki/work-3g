@@ -1,0 +1,12 @@
+[run]
+branch = True
+relative_files = True
+source = .
+omit =
+    */.venv/*
+    */tests/*
+    */test*.py
+
+[report]
+show_missing = True
+skip_empty = True

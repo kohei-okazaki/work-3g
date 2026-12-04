@@ -156,9 +156,12 @@ public class ApiClientContractTest {
     /**
      * APIが指定されたHTTPメソッドとAPI名を公開し、呼び出しごとに応答を初期化することを検証する。
      *
-     * @param api 検証対象のAPIクライアント
-     * @param method 期待するHTTPメソッド
-     * @param apiName 期待するログ上のAPI名
+     * @param api
+     *     検証対象のAPIクライアント
+     * @param method
+     *     期待するHTTPメソッド
+     * @param apiName
+     *     期待するログ上のAPI名
      */
     private void assertEndpoint(BaseApi<?, ? extends BaseApiResponse> api, HttpMethod method, ApiNameType apiName) {
         assertEquals(method, api.getHttpMethod());

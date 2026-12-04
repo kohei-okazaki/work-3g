@@ -28,7 +28,12 @@
 # Python
 __pycache__
 __init__.py
+!/ha_track/**/__init__.py
 *.pyc
+/ha_track/.venv/
+/ha_track/.coverage
+/ha_track/.coverage.*
+/ha_track/coverage.xml
 
 # Vue
 .env
@@ -38,13 +43,13 @@ __init__.py
 **/node_modules
 
 # IaC
-/ha-infra/aws/IaC/.env
-/ha-infra/aws/IaC/.env.*
-!/ha-infra/aws/IaC/.env.example
-/ha-infra/aws/IaC/npm-debug.log*
-/ha-infra/aws/IaC/yarn-debug.log*
-/ha-infra/aws/IaC/yarn-error.log*
-/ha-infra/aws/IaC/pnpm-debug.log*
+/ha-infra/terraform/.env
+/ha-infra/terraform/.env.*
+!/ha-infra/terraform/.env.example
+/ha-infra/terraform/npm-debug.log*
+/ha-infra/terraform/yarn-debug.log*
+/ha-infra/terraform/yarn-error.log*
+/ha-infra/terraform/pnpm-debug.log*
 
 
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml

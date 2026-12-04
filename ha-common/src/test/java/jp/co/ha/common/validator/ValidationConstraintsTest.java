@@ -158,7 +158,8 @@ public class ValidationConstraintsTest {
         /**
          * 検証除外が効いていることを確認するための入力を設定する。
          *
-         * @param ignored 除外項目の入力値
+         * @param ignored
+         *     除外項目の入力値
          */
         public void setIgnored(String ignored) {
             this.ignored = ignored;
@@ -176,7 +177,8 @@ public class ValidationConstraintsTest {
         /**
          * テストケースごとに検証対象を切り替える入力を設定する。
          *
-         * @param selectable 必須制約の入力値
+         * @param selectable
+         *     必須制約の入力値
          */
         public void setSelectable(String selectable) {
             this.selectable = selectable;

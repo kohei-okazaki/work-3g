@@ -31,7 +31,8 @@ public class ExcelTransferTest {
     /**
      * 見出し、本文、フッターが指定のシートに順に出力されることを確認する。
      *
-     * @throws Exception 検証用のExcel入出力に失敗した場合
+     * @throws Exception
+     *     検証用のExcel入出力に失敗した場合
      */
     @Test
     void rendersWorkbookWithConfiguredHeaderAndFooter() throws Exception {
@@ -59,7 +60,8 @@ public class ExcelTransferTest {
     /**
      * Excelの出力対象となる複数の行を集約する。
      *
-     * @param rows 出力順に保持する計測行
+     * @param rows
+     *     出力順に保持する計測行
      * @version 1.0.0
      */
     public record Report(List<ReportRow> rows) implements BaseExcelComponent {
@@ -68,7 +70,8 @@ public class ExcelTransferTest {
     /**
      * シート名、ヘッダー、フッターと本文の列を持つ出力用モデル。
      *
-     * @param label 計測項目の名前
+     * @param label
+     *     計測項目の名前
      * @version 1.0.0
      */
     @ExcelDownloadModel(sheetName = "計測", headerNames = "項目", footerNames = "以上")
@@ -85,8 +88,10 @@ public class ExcelTransferTest {
         /**
          * ダウンロード構成と計測行を使ってビューを構築する。
          *
-         * @param config ヘッダー、フッターとダウンロード形式の構成
-         * @param rows シートへ出力する計測行
+         * @param config
+         *     ヘッダー、フッターとダウンロード形式の構成
+         * @param rows
+         *     シートへ出力する計測行
          */
         public ReportView(ExcelConfig config, List<ReportRow> rows) {
             super(config, rows);

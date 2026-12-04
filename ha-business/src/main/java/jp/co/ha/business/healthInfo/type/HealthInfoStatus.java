@@ -42,7 +42,8 @@ public enum HealthInfoStatus implements BaseEnum {
     /**
      * 指定された増減区分のコードから前回値からの体重の増減区分を検索する。
      *
-     * @param value 検索する増減区分のコード
+     * @param value
+     *     検索する増減区分のコード
      * @return 一致する前回値からの体重の増減区分。未定義のコードの場合は {@code null}
      * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
      */

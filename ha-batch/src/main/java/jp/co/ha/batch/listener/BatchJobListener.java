@@ -84,7 +84,7 @@ public class BatchJobListener implements JobExecutionListener {
 
     /**
      * アプリケーション例外クラスを返す
-     * 
+     *
      * @param t
      *     例外
      * @return アプリケーション例外

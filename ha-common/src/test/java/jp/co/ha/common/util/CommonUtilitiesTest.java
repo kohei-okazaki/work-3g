@@ -1,10 +1,6 @@
 package jp.co.ha.common.util;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -36,10 +32,12 @@ public class CommonUtilitiesTest {
         LocalDate leapDay = LocalDate.of(2024, 2, 29);
         assertEquals(29, DateTimeUtil.getLastDayOfMonth(leapDay));
         assertEquals(leapDay, DateTimeUtil.getLocalDateList(leapDay).getLast());
-        assertEquals("20240229", DateTimeUtil.toString(leapDay, DateFormatType.YYYYMMDD_NOSEP));
+        assertEquals("20240229",
+                DateTimeUtil.toString(leapDay, DateFormatType.YYYYMMDD_NOSEP));
         assertTrue(DateTimeUtil.isDate("2024/02/29", DateFormatType.YYYYMMDD));
         assertFalse(DateTimeUtil.isDate("2023/02/29", DateFormatType.YYYYMMDD));
-        assertEquals(LocalDateTime.of(2024, 2, 29, 23, 59, 59), DateTimeUtil.getEndDay(leapDay));
+        assertEquals(LocalDateTime.of(2024, 2, 29, 23, 59, 59),
+                DateTimeUtil.getEndDay(leapDay));
         assertEquals(ZoneId.of("Asia/Tokyo"), ZoneIdType.of("Asia/Tokyo").getZoneId());
     }
 
@@ -64,20 +62,24 @@ public class CommonUtilitiesTest {
         JsonMapper mapper = JsonMapper.builder().build();
         String json = mapper.writeValueAsString(new HttpStatusValue(HttpStatus.ACCEPTED));
         assertEquals(202, mapper.readTree(json).get("status").asInt());
-        assertEquals(HttpStatus.ACCEPTED, mapper.readValue(json, HttpStatusValue.class).status());
+        assertEquals(HttpStatus.ACCEPTED,
+                mapper.readValue(json, HttpStatusValue.class).status());
     }
 
     /** コレクションの選択処理とチェック例外の伝播を確認する。 */
     @Test
+    @SuppressWarnings("unused")
     void supportsListSelectionAndCheckedConsumerFailures() {
         ListOperatorFunction<String> selectLast = List::getLast;
         assertEquals("latest", selectLast.get(List.of("old", "latest")));
 
-        BaseException failure = new SystemException(CommonErrorCode.VALIDATE_ERROR, "invalid value");
+        BaseException failure = new SystemException(CommonErrorCode.VALIDATE_ERROR,
+                "invalid value");
         ThrowableBiConsumer<String, Integer> rejectValue = (field, value) -> {
             throw failure;
         };
-        assertSame(failure, assertThrows(BaseException.class, () -> rejectValue.accept("field", -1)));
+        assertSame(failure,
+                assertThrows(BaseException.class, () -> rejectValue.accept("field", -1)));
     }
 
     /**
@@ -101,7 +103,8 @@ public class CommonUtilitiesTest {
         /**
          * 継承されたプロパティの読み書きを確認するための値を設定する。
          *
-         * @param label コピー元またはコピー先のラベル
+         * @param label
+         *     コピー元またはコピー先のラベル
          */
         public void setLabel(String label) {
             this.label = label;
@@ -119,12 +122,11 @@ public class CommonUtilitiesTest {
     /**
      * 数値形式でHTTPステータスを入出力するJSON入力。
      *
-     * @param status HTTPレスポンスの結果コード
+     * @param status
+     *     HTTPレスポンスの結果コード
      * @version 1.0.0
      */
     public record HttpStatusValue(
-            @JsonSerialize(using = HttpStatusSerializer.class)
-            @JsonDeserialize(using = HttpStatusDeserializer.class)
-            HttpStatus status) {
+            @JsonSerialize(using = HttpStatusSerializer.class) @JsonDeserialize(using = HttpStatusDeserializer.class) HttpStatus status) {
     }
 }

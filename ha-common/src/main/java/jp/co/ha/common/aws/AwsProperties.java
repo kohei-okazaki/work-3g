@@ -7,7 +7,7 @@ import software.amazon.awssdk.regions.Region;
 /**
  * AWSの設定情報保持クラス<br>
  * 設定ファイル名:aws.properties
- * 
+ *
  * @param region
  *     リージョン：設定ファイルで東京を設定
  * @param backet

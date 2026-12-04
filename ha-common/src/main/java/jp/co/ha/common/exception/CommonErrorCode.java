@@ -81,7 +81,8 @@ public enum CommonErrorCode implements BaseErrorCode, BaseEnum {
     /**
      * システムエラーの内部識別子と外部向けコード、ログレベルを設定する。
      *
-     * @param value システムエラーを内部で識別するコード
+     * @param value
+     *     システムエラーを内部で識別するコード
      * @param outerErrorCode
      *     ErrorCode(外部用)
      * @param logLevel

@@ -17,7 +17,7 @@ public interface DataPurgeMapper {
 
     /**
      * 削除処理
-     * 
+     *
      * @param tableKey
      *     テーブル名キー
      * @param updateDate
@@ -42,7 +42,8 @@ public interface DataPurgeMapper {
          * @param tableNameMap
          *     削除対象のテーブルを指定する {@code tableKey} を含む引数
          * @return 更新日時のバインド変数を含むDELETE文
-         * @throws IllegalArgumentException 対応していないテーブルキーが指定された場合
+         * @throws IllegalArgumentException
+         *     対応していないテーブルキーが指定された場合
          */
         public String deleteByUpdateDate(Map<String, String> tableNameMap) {
 

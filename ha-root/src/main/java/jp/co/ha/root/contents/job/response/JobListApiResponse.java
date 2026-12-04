@@ -25,7 +25,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
     /**
      * Job履歴情報リストを返す
-     * 
+     *
      * @return Job履歴情報リスト
      */
     public List<Job> getJobList() {
@@ -34,7 +34,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
     /**
      * Job履歴情報リストを設定する
-     * 
+     *
      * @param jobList
      *     Job履歴情報リスト
      */
@@ -73,7 +73,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * jobInstanceIdを返す
-         * 
+         *
          * @return 実行履歴に対応するジョブインスタンス ID
          */
         public long getJobInstanceId() {
@@ -82,7 +82,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * jobInstanceIdを設定する
-         * 
+         *
          * @param jobInstanceId
          *     実行履歴に対応するジョブインスタンス ID
          */
@@ -92,7 +92,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * 開始日時を返す
-         * 
+         *
          * @return 開始日時
          */
         public LocalDateTime getStartTime() {
@@ -101,7 +101,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * 開始日時を設定する
-         * 
+         *
          * @param startTime
          *     開始日時
          */
@@ -111,7 +111,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * 終了日時を返す
-         * 
+         *
          * @return 終了日時
          */
         public LocalDateTime getEndTime() {
@@ -120,7 +120,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * 終了日時を設定する
-         * 
+         *
          * @param endTime
          *     終了日時
          */
@@ -130,7 +130,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * バッチジョブの実行状態を返す。
-         * 
+         *
          * @return 実行履歴に記録されたバッチジョブの状態
          */
         public String getStatus() {
@@ -139,7 +139,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * 実行履歴から取得したバッチジョブの状態を設定する。
-         * 
+         *
          * @param status
          *     実行履歴に記録されたバッチジョブの状態
          */
@@ -149,7 +149,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * job名を返す
-         * 
+         *
          * @return job名
          */
         public String getJobName() {
@@ -158,7 +158,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * job名を設定する
-         * 
+         *
          * @param jobName
          *     job名
          */
@@ -168,7 +168,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * jobパラメータリストを返す
-         * 
+         *
          * @return jobパラメータリスト
          */
         public List<JobParameter> getParameterList() {
@@ -177,7 +177,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * jobパラメータリストを設定する
-         * 
+         *
          * @param parameterList
          *     jobパラメータリスト
          */
@@ -203,7 +203,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * パラメータ名を返す
-         * 
+         *
          * @return パラメータ名
          */
         public String getName() {
@@ -212,7 +212,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * パラメータ名を設定する
-         * 
+         *
          * @param name
          *     パラメータ名
          */
@@ -222,7 +222,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * パラメータ値を返す
-         * 
+         *
          * @return パラメータ値
          */
         public String getValue() {
@@ -231,7 +231,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * パラメータ値を設定する
-         * 
+         *
          * @param value
          *     パラメータ値
          */

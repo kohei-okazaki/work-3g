@@ -20,30 +20,32 @@ Flywayが適用するマイグレーションSQLは [ha-db/src/main/resources/db
 | [aws/local/athena](./aws/local/athena/) | Athenaテーブルの作成・確認用の参考SQL。 |
 
 これらはローカル検証・手動設定時の参考資料で、自動デプロイには使用しない。
-現行環境のインフラ定義は [ha-infra/aws/IaC](../ha-infra/aws/IaC/) で管理しており、参考資料とは定義内容が異なる。
+現行環境のインフラ定義は [ha-infra/terraform](../ha-infra/terraform/) で管理しており、参考資料とは定義内容が異なる。
 健康情報計算APIの実装・CloudFormation・デプロイ手順は [ha-calc-api](../ha-calc-api/README.md) を参照する。
 
 ## Build Setup
 
-Node.js `^22.22.3 || ^24.15.0 || >=26.0.0` が必要です。
+WSL2上にNode.js `^22.22.3 || ^24.15.0 || >=26.0.0` とnpmを用意し、`ha-docs` で実行します。
 図の表示には ES2024 対応ブラウザ（Safari 17.4 以降など）を使用してください。
 
 ```bash
 # 依存ライブラリのインストール
-$ npm ci
+npm ci
 
 # 図の非同期描画に関する回帰テスト
-$ npm test
+npm test
 
 # ローカルサーバ起動
-$ npm run dev
+npm run dev
 
 # ビルド
-$ npm run build
+npm run build
 
 # ビルド済サーバ起動
-$ npm run start
+npm run start
 
 # 静的ファイル生成コマンド
-$ npm run generate
+npm run generate
 ```
+
+開発サーバーは <http://localhost:8085> です。静的ファイルは `ha-docs/.output/public/` に生成されます。

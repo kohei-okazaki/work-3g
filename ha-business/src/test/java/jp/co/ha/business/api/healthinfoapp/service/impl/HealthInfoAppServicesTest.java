@@ -51,7 +51,8 @@ public class HealthInfoAppServicesTest {
     /**
      * 照会で見つかった健康情報とリクエストのアカウント情報を返すことを検証する。
      *
-     * @throws BaseException 照会データからレスポンスへの変換に失敗した場合
+     * @throws BaseException
+     *     照会データからレスポンスへの変換に失敗した場合
      */
     @Test
     void returnsTheSingleHealthRecordForTheAccount() throws BaseException {
@@ -77,8 +78,10 @@ public class HealthInfoAppServicesTest {
     /**
      * 照会データが0件または複数件の場合に別々のエラーコードを返すことを検証する。
      *
-     * @param resultSize 検索で返る件数
-     * @param expectedCode 件数に対応するエラーコード
+     * @param resultSize
+     *     検索で返る件数
+     * @param expectedCode
+     *     件数に対応するエラーコード
      */
     @ParameterizedTest
     @CsvSource({"0, DB_NO_DATA", "2, MULTIPLE_DATA"})
@@ -101,7 +104,8 @@ public class HealthInfoAppServicesTest {
     /**
      * 登録時に計算結果を保存し、境界値のBMIを下限に持つ区分を選ぶことを検証する。
      *
-     * @throws BaseException 計算結果の取得または保存に失敗した場合
+     * @throws BaseException
+     *     計算結果の取得または保存に失敗した場合
      */
     @Test
     void storesCalculationAndUsesInclusiveLowerBmiBoundary() throws BaseException {
@@ -146,7 +150,8 @@ public class HealthInfoAppServicesTest {
     /**
      * 区分マスタが不足した場合はトランザクションIDを採番しつつ保存を中断することを検証する。
      *
-     * @throws BaseException 計算APIのモック設定に失敗した場合
+     * @throws BaseException
+     *     計算APIのモック設定に失敗した場合
      */
     @Test
     void createsTransactionIdAndRefusesToSaveWithoutMatchingBmiRange() throws BaseException {
@@ -190,9 +195,12 @@ public class HealthInfoAppServicesTest {
     /**
      * BMI区分マスタの範囲を組み立てる。
      *
-     * @param id 区分ID
-     * @param minimum 下限BMI
-     * @param maximum 上限BMI
+     * @param id
+     *     区分ID
+     * @param minimum
+     *     下限BMI
+     * @param maximum
+     *     上限BMI
      * @return マスタの1行
      */
     private BmiRangeMt bmiRange(long id, int minimum, int maximum) {

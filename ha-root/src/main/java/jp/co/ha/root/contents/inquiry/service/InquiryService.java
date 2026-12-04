@@ -18,7 +18,7 @@ public interface InquiryService {
 
     /**
      * 問い合わせ情報リストを返す
-     * 
+     *
      * @param pageable
      *     対象ページの取得位置、件数、並び順を指定する条件
      * @return 問い合わせ情報リスト
@@ -30,7 +30,7 @@ public interface InquiryService {
 
     /**
      * PagingViewを返す
-     * 
+     *
      * @param pageable
      *     対象ページの取得位置、件数、並び順を指定する条件
      * @return 問い合わせ一覧の総件数とページ情報
@@ -39,7 +39,7 @@ public interface InquiryService {
 
     /**
      * 指定された問い合わせ管理IDの問い合わせ情報が存在チェックを行う
-     * 
+     *
      * @param seqInquriyMngId
      *     問い合わせ管理ID
      * @return 存在する場合true、それ以外の場合false
@@ -48,7 +48,7 @@ public interface InquiryService {
 
     /**
      * 指定された問い合わせ管理IDの問い合わせ情報を更新する
-     * 
+     *
      * @param seqInquriyMngId
      *     問い合わせ管理ID
      * @param request
@@ -58,7 +58,7 @@ public interface InquiryService {
 
     /**
      * 指定された問い合わせステータスの問い合わせ情報の件数を返す
-     * 
+     *
      * @param status
      *     問い合わせステータス
      * @return 件数

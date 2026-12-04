@@ -61,7 +61,8 @@ public enum NodeApiType implements BaseEnum {
     /**
      * 指定されたAPIの識別値からNode APIの種別を検索する。
      *
-     * @param value 検索するAPIの識別値
+     * @param value
+     *     検索するAPIの識別値
      * @return 一致するNode APIの種別。未定義のコードの場合は {@code null}
      * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
      */

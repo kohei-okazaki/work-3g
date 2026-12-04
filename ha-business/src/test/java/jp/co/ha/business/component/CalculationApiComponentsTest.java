@@ -47,7 +47,8 @@ public class CalculationApiComponentsTest {
     /**
      * 基礎健康情報計算の上流エラーがログに記録され、業務用の失敗コードに変換されることを検証する。
      *
-     * @throws BaseException 検証対象の通信ログにアクセスできなかった場合
+     * @throws BaseException
+     *     検証対象の通信ログにアクセスできなかった場合
      */
     @Test
     void logsBasicCalculationFailureBeforeRethrowing() throws BaseException {
@@ -78,7 +79,8 @@ public class CalculationApiComponentsTest {
     /**
      * 肺活量計算が年齢・性別・身長を外部APIに送り、計算値を入力情報と組み合わせることを検証する。
      *
-     * @throws BaseException 肺活量計算APIとの処理に失敗した場合
+     * @throws BaseException
+     *     肺活量計算APIとの処理に失敗した場合
      */
     @Test
     void mapsBreathingCapacityInputAndResult() throws BaseException {
@@ -110,7 +112,8 @@ public class CalculationApiComponentsTest {
     /**
      * カロリー計算の業務結果がユーザの入力と外部の計算値を保持することを検証する。
      *
-     * @throws BaseException カロリー計算APIとの処理に失敗した場合
+     * @throws BaseException
+     *     カロリー計算APIとの処理に失敗した場合
      */
     @Test
     void retainsCalorieInputAndCalculationInResult() throws BaseException {
@@ -142,9 +145,12 @@ public class CalculationApiComponentsTest {
     /**
      * HTTP通信をモックに差し替えて、Node APIの接続先を定義する。
      *
-     * @param component 検証対象の計算コンポーネント
-     * @param api HTTP通信を扱うクライアントのモック
-     * @param logs 通信ログのモック
+     * @param component
+     *     検証対象の計算コンポーネント
+     * @param api
+     *     HTTP通信を扱うクライアントのモック
+     * @param logs
+     *     通信ログのモック
      */
     private void configure(Object component, Object api, ApiLogComponent logs) {
         var properties = new HealthInfoProperties("test-output", "https://node.example.test/",

@@ -129,7 +129,7 @@ public class UserSettingController
 
     /**
      * ユーザIDからFormを返す
-     * 
+     *
      * @param seqUserId
      *     ユーザID
      * @return 利用者情報とファイル設定を反映した設定フォーム

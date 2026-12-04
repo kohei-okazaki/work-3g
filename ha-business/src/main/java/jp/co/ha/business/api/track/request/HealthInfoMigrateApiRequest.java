@@ -29,7 +29,7 @@ public class HealthInfoMigrateApiRequest extends BaseTrackApiRequest
 
     /**
      * ユーザIDを返す
-     * 
+     *
      * @return 対象のユーザを特定するID
      */
     public Long getSeqUserId() {
@@ -38,7 +38,7 @@ public class HealthInfoMigrateApiRequest extends BaseTrackApiRequest
 
     /**
      * ユーザIDを設定する
-     * 
+     *
      * @param seqUserId
      *     ユーザID
      */
@@ -48,7 +48,7 @@ public class HealthInfoMigrateApiRequest extends BaseTrackApiRequest
 
     /**
      * 健康情報リストを返す
-     * 
+     *
      * @return 連携先へ送信する健康情報の一覧
      */
     public List<HealthInfo> getHealthInfoList() {
@@ -57,7 +57,7 @@ public class HealthInfoMigrateApiRequest extends BaseTrackApiRequest
 
     /**
      * 健康情報リストを設定する
-     * 
+     *
      * @param healthInfoList
      *     健康情報リスト
      */
@@ -67,7 +67,7 @@ public class HealthInfoMigrateApiRequest extends BaseTrackApiRequest
 
     /**
      * 健康情報蓄積APIDB移行フラグを返す
-     * 
+     *
      * @return 連携先へのデータ移行を指定するフラグ
      */
     public boolean getMigrateFlg() {
@@ -76,7 +76,7 @@ public class HealthInfoMigrateApiRequest extends BaseTrackApiRequest
 
     /**
      * 健康情報蓄積APIDB移行フラグを設定する
-     * 
+     *
      * @param migrateFlg
      *     健康情報蓄積APIDB移行フラグ
      */
@@ -113,7 +113,7 @@ public class HealthInfoMigrateApiRequest extends BaseTrackApiRequest
 
         /**
          * 健康情報IDを返す
-         * 
+         *
          * @return 対象の健康情報レコードを特定するID
          */
         public Long getSeqHealthInfoId() {
@@ -122,7 +122,7 @@ public class HealthInfoMigrateApiRequest extends BaseTrackApiRequest
 
         /**
          * 健康情報IDを設定する
-         * 
+         *
          * @param seqHealthInfoId
          *     健康情報ID
          */
@@ -132,7 +132,7 @@ public class HealthInfoMigrateApiRequest extends BaseTrackApiRequest
 
         /**
          * 身長を返す
-         * 
+         *
          * @return 計測した身長（cm）
          */
         public BigDecimal getHeight() {
@@ -141,7 +141,7 @@ public class HealthInfoMigrateApiRequest extends BaseTrackApiRequest
 
         /**
          * 身長を設定する
-         * 
+         *
          * @param height
          *     身長
          */
@@ -151,7 +151,7 @@ public class HealthInfoMigrateApiRequest extends BaseTrackApiRequest
 
         /**
          * 体重を返す
-         * 
+         *
          * @return 計測した体重（kg）
          */
         public BigDecimal getWeight() {
@@ -160,7 +160,7 @@ public class HealthInfoMigrateApiRequest extends BaseTrackApiRequest
 
         /**
          * 体重を設定する
-         * 
+         *
          * @param weight
          *     体重
          */
@@ -170,7 +170,7 @@ public class HealthInfoMigrateApiRequest extends BaseTrackApiRequest
 
         /**
          * BMIを返す
-         * 
+         *
          * @return 身長と体重から算出した体格指数（BMI）
          */
         public BigDecimal getBmi() {
@@ -179,7 +179,7 @@ public class HealthInfoMigrateApiRequest extends BaseTrackApiRequest
 
         /**
          * BMIを設定する
-         * 
+         *
          * @param bmi
          *     身長と体重から算出した体格指数（BMI）
          */
@@ -189,7 +189,7 @@ public class HealthInfoMigrateApiRequest extends BaseTrackApiRequest
 
         /**
          * 標準体重を返す
-         * 
+         *
          * @return 身長を基に算出した標準体重（kg）
          */
         public BigDecimal getStandardWeight() {
@@ -198,7 +198,7 @@ public class HealthInfoMigrateApiRequest extends BaseTrackApiRequest
 
         /**
          * 標準体重を設定する
-         * 
+         *
          * @param standardWeight
          *     標準体重
          */
@@ -208,7 +208,7 @@ public class HealthInfoMigrateApiRequest extends BaseTrackApiRequest
 
         /**
          * 作成日時を返す
-         * 
+         *
          * @return 連携元で健康情報を作成した日時
          */
         public LocalDateTime getCreatedAt() {
@@ -217,7 +217,7 @@ public class HealthInfoMigrateApiRequest extends BaseTrackApiRequest
 
         /**
          * 作成日時を設定する
-         * 
+         *
          * @param createdAt
          *     作成日時
          */

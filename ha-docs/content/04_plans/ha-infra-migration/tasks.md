@@ -30,13 +30,20 @@
 
 `git diff --check` は既存のCRLFを許容する `core.whitespace=cr-at-eol` で成功した。60件の移動はインデックスにあり、参照修正、新規文書と既存の未コミット変更は作業ツリーにある。ローカルAWS資産について典型的なAWSアクセスキー、秘密鍵、GitHub・Slackトークンの形式を検査し、該当はなかった。実tfvarsやZIP内のデータは検査対象外とした。
 
+## ディレクトリ再配置の検証結果
+
+- 追跡済み60件、未追跡12件、Git除外対象4件を移動した。移動ファイルのうち内容を更新したのはCDのbuildspec 4件とTerraformのREADMEで、いずれもパスのみ。移動前のGitインデックスを維持した。
+- Terraform 1.16.2で全体の `fmt -check -recursive` が成功した。隔離先で `init -backend=false` とAWS Provider 6.69.1を使用し、両devルートの `validate` が成功した。Terraform定義、backend設定、モジュール参照、分析入力のPowerShellテストを照合した。
+- CI/CDのbuildspec 9件のYAMLを読み取り、CD成果物の4件のスクリプト参照を新パスで解決した。各スクリプトのBash構文とLF、Git除外設定を確認した。旧パスは前回の移行記録に残っている。
+- 要件トレーサビリティの `https.tf` と `root_front_https.tf` のリンク先は移動前から存在していない。AWS上のCodeBuild、CodePipelineの実設定とTerraform Stateは未確認。
+
 ## AWS側・外部運用の切替準備
 
 - [ ] T-08 AWS運用担当が読み取りで設定を棚卸しする（P-02の後に着手可、AC-05）。対象はCodeBuildプロジェクトのbuildspecと上書き、CodePipelineの入力・出力、Commands、トリガー、外部ジョブ。実設定と旧パスの有無を記録する。
 - [ ] T-09 T-07とT-08の結果を照合し、旧コミットと旧設定の控え、未処理の実行、切替順序、復旧条件を確定する（AC-03、AC-05）。旧パスを指定している設定の対応先と、担当者・実施待ちの項目を記録する。
 - [ ] T-10 別途承認された切替で、参照先のコミットとAWS・外部ジョブ側のパス設定をそろえる（T-09の後、AC-03、AC-05）。設定の照合をもって切替を確認する。AWSの実行・デプロイ検証が必要になった場合は別の運用手順で扱う。
 
-T-08では、コンソールで各CodeBuildプロジェクトのビルド仕様と起動元の上書き、CodePipelineの入力成果物・Commandsとファイルパストリガーを確認する。旧パスが設定されている項目は、対応する `ha-infra/aws/{ci,cd}/...` を切替値として記録する。ECS向けCommandsは `image-uri.txt` のある入力成果物の展開ルートから、新パスのスクリプトを解決することを確認する。 [AWS側設定の対応表](plan.md#aws側外部運用で確認する設定)
+T-08では、コンソールで各CodeBuildプロジェクトのビルド仕様と起動元の上書き、CodePipelineの入力成果物・Commandsとファイルパストリガーを確認する。旧パスが設定されている項目は、対応する `ha-infra/ci/...` または `ha-infra/cd/...` を切替値として記録する。ECS向けCommandsは `image-uri.txt` のある入力成果物の展開ルートから、新パスのスクリプトを解決することを確認する。 [AWS側設定の対応表](plan.md#aws側外部運用で確認する設定)
 
 運用で選択されたProvider版は、運用環境の既存 `.terraform.lock.hcl` で確認する。`6.69.1` と異なる場合は、両devルートの `.tf` と子モジュールを隔離先にコピーし、対応する運用環境の依存ロックを配置する。各devルートを `terraform init -backend=false -input=false -lockfile=readonly` で初期化し、`.agents/skills/terraform-development/scripts/validate.sh` を各ルートに対して実行する。
 

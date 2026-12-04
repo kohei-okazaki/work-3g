@@ -37,7 +37,8 @@ public class JwtSigningKeyProvider {
      * 初回呼び出し時に署名鍵を読み込み、以降は取得済みの鍵を再利用する。
      *
      * @return JWT の署名と検証に使用する鍵
-     * @throws IllegalStateException 署名鍵のパラメーターを取得できない場合
+     * @throws IllegalStateException
+     *     署名鍵のパラメーターを取得できない場合
      */
     public SecretKey get() {
         if (signingKey == null) {
@@ -49,7 +50,8 @@ public class JwtSigningKeyProvider {
     /**
      * 復号済みのパラメーターを、JWT の HMAC 署名に使用する鍵に変換する。
      *
-     * @throws IllegalStateException 署名鍵のパラメーターを取得できない場合
+     * @throws IllegalStateException
+     *     署名鍵のパラメーターを取得できない場合
      */
     private void load() {
 

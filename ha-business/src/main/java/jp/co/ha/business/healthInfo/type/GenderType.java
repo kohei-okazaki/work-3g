@@ -42,7 +42,7 @@ public enum GenderType implements BaseEnum {
 
     /**
      * 数値型の性別タイプを返す
-     * 
+     *
      * @return 数値型の性別タイプ
      */
     public Integer getIntValue() {
@@ -52,7 +52,8 @@ public enum GenderType implements BaseEnum {
     /**
      * 指定された性別コードから性別の区分を検索する。
      *
-     * @param value 検索する性別コード
+     * @param value
+     *     検索する性別コード
      * @return 一致する性別の区分。未定義のコードの場合は {@code null}
      * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
      */
@@ -63,7 +64,8 @@ public enum GenderType implements BaseEnum {
     /**
      * 指定された性別コードから性別の区分を検索する。
      *
-     * @param value 検索する性別コード
+     * @param value
+     *     検索する性別コード
      * @return 一致する性別の区分。未定義のコードの場合は {@code null}
      * @see #of(String)
      */

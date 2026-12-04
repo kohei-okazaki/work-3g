@@ -45,7 +45,7 @@ public class CompositeInquiry extends InquiryManagementKey {
 
     /**
      * ユーザIDを返す
-     * 
+     *
      * @return 問い合わせを登録したユーザの識別子
      */
     public Long getSeqUserId() {
@@ -54,7 +54,7 @@ public class CompositeInquiry extends InquiryManagementKey {
 
     /**
      * ユーザIDを設定する
-     * 
+     *
      * @param seqUserId
      *     ユーザID
      */
@@ -64,7 +64,7 @@ public class CompositeInquiry extends InquiryManagementKey {
 
     /**
      * 対応者ログインIDを返す
-     * 
+     *
      * @return 問い合わせ対応者の管理者サイトログイン情報の識別子
      */
     public Long getResponderLoginId() {
@@ -73,7 +73,7 @@ public class CompositeInquiry extends InquiryManagementKey {
 
     /**
      * 対応者ログインIDを設定する
-     * 
+     *
      * @param responderLoginId
      *     対応者ログインID
      */
@@ -83,7 +83,7 @@ public class CompositeInquiry extends InquiryManagementKey {
 
     /**
      * 問い合わせステータスを返す
-     * 
+     *
      * @return 問い合わせの現在の対応状況を識別するコード
      */
     public String getInquiryStatus() {
@@ -92,7 +92,7 @@ public class CompositeInquiry extends InquiryManagementKey {
 
     /**
      * 問い合わせステータスを設定する
-     * 
+     *
      * @param inquiryStatus
      *     問い合わせステータス
      */
@@ -102,7 +102,7 @@ public class CompositeInquiry extends InquiryManagementKey {
 
     /**
      * 問い合わせステータス名を返す
-     * 
+     *
      * @return 問い合わせの対応状況の表示名
      */
     public String getInquiryStatusName() {
@@ -111,7 +111,7 @@ public class CompositeInquiry extends InquiryManagementKey {
 
     /**
      * 問い合わせステータス名を設定する
-     * 
+     *
      * @param inquiryStatusName
      *     問い合わせステータス名
      */
@@ -121,7 +121,7 @@ public class CompositeInquiry extends InquiryManagementKey {
 
     /**
      * 問い合わせ種別を返す
-     * 
+     *
      * @return 問い合わせの種別を識別するコード
      */
     public String getInquiryType() {
@@ -130,7 +130,7 @@ public class CompositeInquiry extends InquiryManagementKey {
 
     /**
      * 問い合わせ種別を設定する
-     * 
+     *
      * @param inquiryType
      *     問い合わせ種別
      */
@@ -140,7 +140,7 @@ public class CompositeInquiry extends InquiryManagementKey {
 
     /**
      * 問い合わせ種別名を返す
-     * 
+     *
      * @return 問い合わせ種別の表示名
      */
     public String getInquiryTypeName() {
@@ -149,7 +149,7 @@ public class CompositeInquiry extends InquiryManagementKey {
 
     /**
      * 問い合わせ種別名を設定する
-     * 
+     *
      * @param inquiryTypeName
      *     問い合わせ種別名
      */
@@ -159,7 +159,7 @@ public class CompositeInquiry extends InquiryManagementKey {
 
     /**
      * タイトルを返す
-     * 
+     *
      * @return 登録された問い合わせの件名
      */
     public String getTitle() {
@@ -168,7 +168,7 @@ public class CompositeInquiry extends InquiryManagementKey {
 
     /**
      * タイトルを設定する
-     * 
+     *
      * @param title
      *     タイトル
      */
@@ -178,7 +178,7 @@ public class CompositeInquiry extends InquiryManagementKey {
 
     /**
      * S3キーを返す
-     * 
+     *
      * @return 問い合わせ本文の保存先となるS3オブジェクトキー
      */
     public String getS3Key() {
@@ -187,7 +187,7 @@ public class CompositeInquiry extends InquiryManagementKey {
 
     /**
      * S3キーを設定する
-     * 
+     *
      * @param s3Key
      *     S3キー
      */
@@ -197,7 +197,7 @@ public class CompositeInquiry extends InquiryManagementKey {
 
     /**
      * 登録日時を返す
-     * 
+     *
      * @return 問い合わせが登録された日時
      */
     public LocalDateTime getRegDate() {
@@ -206,7 +206,7 @@ public class CompositeInquiry extends InquiryManagementKey {
 
     /**
      * 登録日時を設定する
-     * 
+     *
      * @param regDate
      *     登録日時
      */
@@ -216,7 +216,7 @@ public class CompositeInquiry extends InquiryManagementKey {
 
     /**
      * 更新日時を返す
-     * 
+     *
      * @return 問い合わせが最後に更新された日時
      */
     public LocalDateTime getUpdateDate() {
@@ -225,7 +225,7 @@ public class CompositeInquiry extends InquiryManagementKey {
 
     /**
      * 更新日時を設定する
-     * 
+     *
      * @param updateDate
      *     更新日時
      */

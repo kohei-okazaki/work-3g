@@ -29,7 +29,7 @@ public class DailyApiLogWriter extends BaseDailyAnalysisWriter<DailyApiLogCsvMod
 
     /**
      * API通信ログの分析項目をCSV列として設定する。
-     * 
+     *
      * @param batchProps
      *     バッチプロパティファイル
      * @param s3

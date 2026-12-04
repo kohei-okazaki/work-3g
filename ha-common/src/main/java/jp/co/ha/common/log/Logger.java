@@ -15,7 +15,8 @@ public class Logger {
     /**
      * アプリケーションのログ出力を指定したSLF4Jロガーに委譲する。
      *
-     * @param logger 実際のログ出力に使用するSLF4Jのロガー
+     * @param logger
+     *     実際のログ出力に使用するSLF4Jのロガー
      */
     Logger(org.slf4j.Logger logger) {
         this.logger = logger;
@@ -24,7 +25,8 @@ public class Logger {
     /**
      * Debugログを出力する
      *
-     * @param bean 対象となるJavaオブジェクト
+     * @param bean
+     *     対象となるJavaオブジェクト
      */
     public void debugBean(Object bean) {
         logger.debug(LogMessageFactory.toString(bean));
@@ -43,7 +45,8 @@ public class Logger {
     /**
      * Infoログを出力する
      *
-     * @param bean 対象となるJavaオブジェクト
+     * @param bean
+     *     対象となるJavaオブジェクト
      */
     public void infoBean(Object bean) {
         logger.info(LogMessageFactory.toString(bean));
@@ -62,7 +65,8 @@ public class Logger {
     /**
      * Warnログを出力する
      *
-     * @param bean 対象となるJavaオブジェクト
+     * @param bean
+     *     対象となるJavaオブジェクト
      */
     public void warnBean(Object bean) {
         logger.warn(LogMessageFactory.toString(bean));
@@ -71,7 +75,8 @@ public class Logger {
     /**
      * Warnログを出力する
      *
-     * @param bean 対象となるJavaオブジェクト
+     * @param bean
+     *     対象となるJavaオブジェクト
      * @param t
      *     例外
      */
@@ -104,7 +109,8 @@ public class Logger {
     /**
      * Errorログを出力する
      *
-     * @param bean 対象となるJavaオブジェクト
+     * @param bean
+     *     対象となるJavaオブジェクト
      */
     public void errorBean(Object bean) {
         logger.error(LogMessageFactory.toString(bean));
@@ -113,7 +119,8 @@ public class Logger {
     /**
      * Errorログを出力する
      *
-     * @param bean 対象となるJavaオブジェクト
+     * @param bean
+     *     対象となるJavaオブジェクト
      * @param t
      *     例外
      */

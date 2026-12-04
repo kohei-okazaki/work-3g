@@ -83,7 +83,8 @@ public class RequestInterceptor extends BaseWebInterceptor {
     /**
      * 指定された{@linkplain HttpServletRequest}よりリクエストパラメータを取得する
      *
-     * @param request 現在処理中のHTTPリクエスト
+     * @param request
+     *     現在処理中のHTTPリクエスト
      * @return リクエストパラメータ
      */
     private String getParameter(HttpServletRequest request) {
@@ -106,7 +107,8 @@ public class RequestInterceptor extends BaseWebInterceptor {
     /**
      * 指定された{@linkplain HttpServletRequest}よりヘッダー情報を取得する
      *
-     * @param request 現在処理中のHTTPリクエスト
+     * @param request
+     *     現在処理中のHTTPリクエスト
      * @return ヘッダー情報
      */
     private String getHeader(HttpServletRequest request) {

@@ -180,8 +180,10 @@ class HealthInfoSearchServiceImplTest {
     /**
      * 健康情報IDやユーザIDを省略しても、未削除の条件で件数を取得することを確認する。
      *
-     * @param healthInfoId 件数取得に使う健康情報ID。省略時は {@code null}
-     * @param userId 件数取得に使うユーザID。省略時は {@code null}
+     * @param healthInfoId
+     *     件数取得に使う健康情報ID。省略時は {@code null}
+     * @param userId
+     *     件数取得に使うユーザID。省略時は {@code null}
      */
     @ParameterizedTest
     @CsvSource(value = { "100,42", "100,null", "null,42", "null,null" }, nullValues = "null")
@@ -254,8 +256,10 @@ class HealthInfoSearchServiceImplTest {
     /**
      * 捕捉した検索条件を、実際のMapper定義を使ってSQLに展開する。
      *
-     * @param statement Mapper内のステートメント名
-     * @param example サービスが組み立てた検索条件
+     * @param statement
+     *     Mapper内のステートメント名
+     * @param example
+     *     サービスが組み立てた検索条件
      * @return 展開済みのSQLとバインド情報
      */
     private BoundSql boundSql(String statement, HealthInfoExample example) {
@@ -269,7 +273,8 @@ class HealthInfoSearchServiceImplTest {
     /**
      * SQLの空白と英字の大文字・小文字を揃え、比較しやすくする。
      *
-     * @param boundSql Mapperで展開されたSQLとバインド情報
+     * @param boundSql
+     *     Mapperで展開されたSQLとバインド情報
      * @return 空白を圧縮し、大文字に統一したSQL
      */
     private String normalizedSql(BoundSql boundSql) {
@@ -280,7 +285,8 @@ class HealthInfoSearchServiceImplTest {
     /**
      * SQLのプレースホルダーに渡る値を出現順に取り出す。
      *
-     * @param boundSql Mapperで展開されたSQLとバインド情報
+     * @param boundSql
+     *     Mapperで展開されたSQLとバインド情報
      * @return SQLへのバインド値のリスト
      */
     private List<Object> boundValues(BoundSql boundSql) {

@@ -53,7 +53,8 @@ public abstract class BaseNodeApiResponse {
         /**
          * 指定された結果コードから計算APIの処理結果を検索する。
          *
-         * @param value 検索する結果コード
+         * @param value
+         *     検索する結果コード
          * @return 一致する計算APIの処理結果。未定義のコードの場合は {@code null}
          * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
          */

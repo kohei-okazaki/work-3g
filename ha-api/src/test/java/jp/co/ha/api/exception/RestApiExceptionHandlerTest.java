@@ -44,7 +44,8 @@ public class RestApiExceptionHandlerTest {
     /**
      * 数値に変換できないパス変数を検証エラーのJSONとHTTP 400に変換することを確認する。
      *
-     * @throws Exception MVCリクエストの実行に失敗した場合
+     * @throws Exception
+     *     MVCリクエストの実行に失敗した場合
      */
     @Test
     void returnsValidationErrorForMalformedPathId() throws Exception {
@@ -61,7 +62,8 @@ public class RestApiExceptionHandlerTest {
     /**
      * 外部通知を置き換えた例外ハンドラーを生成する。
      *
-     * @param slack 通知を観測するモック
+     * @param slack
+     *     通知を観測するモック
      * @return MVCテストにも登録できる例外ハンドラー
      */
     private RestApiExceptionHandler handler(SlackApiComponent slack) {

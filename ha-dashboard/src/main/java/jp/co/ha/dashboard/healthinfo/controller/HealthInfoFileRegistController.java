@@ -174,7 +174,7 @@ public class HealthInfoFileRegistController
 
     /**
      * 健康情報CSVモデルリストを返す
-     * 
+     *
      * @param seqUserId
      *     ユーザID
      * @param fileName
@@ -182,7 +182,8 @@ public class HealthInfoFileRegistController
      * @return 健康情報CSVモデルリスト
      * @throws BaseException
      *     一時保存された健康情報 CSV を取得できない場合
-     * @throws SystemException S3 から取得した CSV の読み込みに失敗した場合
+     * @throws SystemException
+     *     S3 から取得した CSV の読み込みに失敗した場合
      */
     private List<HealthInfoCsvUploadModel> getModelList(Long seqUserId,
             String fileName) throws BaseException {

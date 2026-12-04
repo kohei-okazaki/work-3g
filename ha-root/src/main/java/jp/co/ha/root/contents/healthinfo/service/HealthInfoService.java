@@ -16,7 +16,7 @@ public interface HealthInfoService {
 
     /**
      * 健康情報リストを返す
-     * 
+     *
      * @param pageable
      *     対象ページの取得位置、件数、並び順を指定する条件
      * @return 健康情報リスト
@@ -26,7 +26,7 @@ public interface HealthInfoService {
 
     /**
      * PagingViewを返す
-     * 
+     *
      * @param pageable
      *     対象ページの取得位置、件数、並び順を指定する条件
      * @return 健康情報一覧の総件数とページ情報

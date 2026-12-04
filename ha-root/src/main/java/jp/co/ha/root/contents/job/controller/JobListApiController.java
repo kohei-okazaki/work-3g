@@ -29,7 +29,7 @@ public class JobListApiController
 
     /**
      * 一覧取得
-     * 
+     *
      * @param request
      *     Job履歴情報一覧取得APIリクエスト
      * @param page

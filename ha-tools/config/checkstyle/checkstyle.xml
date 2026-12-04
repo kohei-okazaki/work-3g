@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE module PUBLIC "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+  "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<module name="Checker">
+  <property name="charset" value="UTF-8" />
+  <property name="fileExtensions" value="java" />
+
+  <!-- Mavenの生成ソースと、通常のソースツリーに置かれるMyBatis Generatorの既存出力を解析前に除外する。 -->
+  <module name="BeforeExecutionExclusionFileFilter">
+    <property name="fileNamePattern" value="[/\\]target[/\\]generated-(test-)?sources[/\\]" />
+  </module>
+  <module name="BeforeExecutionExclusionFileFilter">
+    <property name="fileNamePattern" value="[/\\]ha-db[/\\]src[/\\]main[/\\]java[/\\]jp[/\\]co[/\\]ha[/\\]db[/\\]entity[/\\](ApiLog|BmiRangeMt|HealthInfo|HealthInfoFileSetting|InquiryManagement|InquiryStatusMt|InquiryTypeMt|NewsInfo|RootLoginInfo|RootRoleMt|RootUserNoteInfo|RootUserRoleDetailMt|RootUserRoleMngMt|User|UserHealthGoal|UserRecoveryToken)(Example|Key)?\.java$" />
+  </module>
+  <module name="BeforeExecutionExclusionFileFilter">
+    <property name="fileNamePattern" value="[/\\]ha-db[/\\]src[/\\]main[/\\]java[/\\]jp[/\\]co[/\\]ha[/\\]db[/\\]mapper[/\\](ApiLog|BmiRangeMt|HealthInfo|HealthInfoFileSetting|InquiryManagement|InquiryStatusMt|InquiryTypeMt|NewsInfo|RootLoginInfo|RootRoleMt|RootUserNoteInfo|RootUserRoleDetailMt|RootUserRoleMngMt|User|UserHealthGoal|UserRecoveryToken)Mapper\.java$" />
+  </module>
+  <module name="SuppressionFilter">
+    <property name="file" value="${checkstyle.suppressions.file}" />
+  </module>
+
+  <module name="FileTabCharacter" />
+  <module name="NewlineAtEndOfFile" />
+
+  <module name="TreeWalker">
+    <!-- BaseExceptionの既知の子例外は、throws BaseExceptionで宣言した場合に本体での重複指摘を除く。 -->
+    <module name="SuppressionXpathSingleFilter">
+      <property name="checks" value="JavadocMethodCheck$" />
+      <property name="query" value="//LITERAL_THROW/EXPR/LITERAL_NEW/*[
+        self::IDENT[@text = ('SystemException', 'ApiException', 'BusinessException')]
+        or self::DOT[IDENT[@text = ('SystemException', 'ApiException', 'BusinessException')]]
+          [DOT[IDENT[@text = 'exception']]/DOT[IDENT[@text = ('common', 'business')]]
+            /DOT[IDENT[@text = 'ha']]/DOT[IDENT[@text = 'jp'] and IDENT[@text = 'co']]]
+      ][ancestor::*[self::METHOD_DEF or self::CTOR_DEF][1]/LITERAL_THROWS/*[
+        self::IDENT[@text = 'BaseException']
+        or self::DOT[IDENT[@text = 'BaseException']]
+          [DOT[IDENT[@text = 'exception']]/DOT[IDENT[@text = 'common']]
+            /DOT[IDENT[@text = 'ha']]/DOT[IDENT[@text = 'jp'] and IDENT[@text = 'co']]]
+      ]]/(self::IDENT | descendant::IDENT[@text = 'jp'][not(preceding-sibling::*)])" />
+    </module>
+    <module name="MissingJavadocType">
+      <property name="scope" value="private" />
+      <property name="skipAnnotations" value="" />
+    </module>
+    <module name="JavadocType">
+      <property name="scope" value="private" />
+      <property name="allowedAnnotations" value="" />
+    </module>
+    <module name="MissingJavadocMethod">
+      <property name="scope" value="private" />
+      <property name="allowedAnnotations" value="Override,java.lang.Override" />
+      <property name="tokens" value="METHOD_DEF,CTOR_DEF,COMPACT_CTOR_DEF,ANNOTATION_FIELD_DEF" />
+    </module>
+    <module name="JavadocMethod">
+      <property name="accessModifiers" value="public,protected,package,private" />
+      <property name="allowedAnnotations" value="Override,java.lang.Override" />
+      <property name="validateThrows" value="true" />
+      <property name="tokens" value="METHOD_DEF,CTOR_DEF,COMPACT_CTOR_DEF,ANNOTATION_FIELD_DEF" />
+    </module>
+    <module name="WriteTag">
+      <property name="tokens" value="CLASS_DEF" />
+      <property name="tag" value="@version" />
+      <property name="tagFormat" value="^1\.0\.0$" />
+    </module>
+    <module name="InvalidJavadocPosition" />
+
+    <!-- ローカルクラスはpublicにできず、インターフェース内のメンバークラスは暗黙にpublicとなる。 -->
+    <module name="MatchXpath">
+      <property name="id" value="PublicClass" />
+      <property name="query" value="//CLASS_DEF[not(ancestor::SLIST)][not(parent::OBJBLOCK[parent::INTERFACE_DEF or parent::ANNOTATION_DEF])][not(MODIFIERS/LITERAL_PUBLIC)]" />
+      <message key="matchxpath.match" value="クラスにはpublic修飾子を付けてください。" />
+    </module>
+    <module name="TypeName" />
+    <module name="MethodName" />
+    <module name="MemberName" />
+    <module name="StaticVariableName" />
+    <module name="ConstantName" />
+    <module name="RecordComponentName" />
+    <module name="OuterTypeFilename" />
+
+    <module name="UnusedImports" />
+    <module name="RedundantImport" />
+  </module>
+</module>

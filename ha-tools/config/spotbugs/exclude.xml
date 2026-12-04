@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+  <!-- MyBatis Generatorの生成マーカーを持つ48個のモデル、Example、Keyと、それらの内部クラス。 -->
+  <Match>
+    <Class name="~jp\.co\.ha\.db\.entity\.(ApiLog|BmiRangeMt|HealthInfo|HealthInfoFileSetting|InquiryManagement|InquiryStatusMt|InquiryTypeMt|NewsInfo|RootLoginInfo|RootRoleMt|RootUserNoteInfo|RootUserRoleDetailMt|RootUserRoleMngMt|User|UserHealthGoal|UserRecoveryToken)(Example|Key)?(\$.*)?" />
+  </Match>
+
+  <!-- 同じ16テーブルからMyBatis Generatorが出力したMapperインターフェース。 -->
+  <Match>
+    <Class name="~jp\.co\.ha\.db\.mapper\.(ApiLog|BmiRangeMt|HealthInfo|HealthInfoFileSetting|InquiryManagement|InquiryStatusMt|InquiryTypeMt|NewsInfo|RootLoginInfo|RootRoleMt|RootUserNoteInfo|RootUserRoleDetailMt|RootUserRoleMngMt|User|UserHealthGoal|UserRecoveryToken)Mapper" />
+  </Match>
+</FindBugsFilter>

@@ -48,7 +48,8 @@ public class AwsSqsComponent {
     /**
      * メッセージの本文に使用するJSONマッパーを設定する。
      *
-     * @param mapper SQSメッセージのJSON変換に使用するマッパー
+     * @param mapper
+     *     SQSメッセージのJSON変換に使用するマッパー
      */
     public AwsSqsComponent(JsonMapper mapper) {
         this.MAPPER = mapper;
@@ -229,7 +230,8 @@ public class AwsSqsComponent {
      *
      * @param queueName
      *     キュー名
-     * @param receiptHandle SQSが受信時に返したメッセージ削除用のハンドル
+     * @param receiptHandle
+     *     SQSが受信時に返したメッセージ削除用のハンドル
      * @throws BaseException
      *     キューURLの取得またはメッセージ削除に失敗した場合
      */
@@ -279,9 +281,12 @@ public class AwsSqsComponent {
      * 受信したメッセージ本文と、識別や削除に必要な情報を保持する。
      *
      * @version 1.0.0
-     * @param payload JSONから復元したメッセージの本文
-     * @param receiptHandle SQSが受信時に返したメッセージ削除用のハンドル
-     * @param messageId SQSが付与したメッセージ識別子
+     * @param payload
+     *     JSONから復元したメッセージの本文
+     * @param receiptHandle
+     *     SQSが受信時に返したメッセージ削除用のハンドル
+     * @param messageId
+     *     SQSが付与したメッセージ識別子
      * @param <T>
      *     JSONから復元したメッセージ本文の型
      */
