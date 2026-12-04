@@ -2,6 +2,7 @@ import { useNuxtApp } from "#imports";
 import { mountSuspended } from "@nuxt/test-utils/runtime";
 import { flushPromises } from "@vue/test-utils";
 import { expect } from "vitest";
+import AppLoading from "../../components/AppLoading.vue";
 import AppMessageError from "../../components/AppMessageError.vue";
 import Account from "../../pages/account/index.vue";
 import HealthInfo from "../../pages/healthinfo/index.vue";
@@ -65,8 +66,8 @@ const editors = [
   },
 ];
 
-function listResponse(editor, rows = [structuredClone(editor.row)]) {
-  return { data: { result: "0", paging: { current_page_num: 0, total_page: 1 }, [editor.listKey]: rows } };
+function listResponse(editor, rows = [structuredClone(editor.row)], paging = { current_page_num: 0, total_page: 1 }) {
+  return { data: { result: "0", paging, [editor.listKey]: rows } };
 }
 
 async function mountPage(editor, permissions) {
@@ -182,6 +183,81 @@ test.for(deletable)("$labelの行削除を確認すると対象IDにDELETEを送
   expect(refresh).toMatchObject({ method: "get", url: apiBase + editor.listUrl });
   expect(wrapper.get(dialogSelector).text()).toContain("削除");
   expect(wrapper.find(deleteIcon).exists()).toBe(false);
+});
+
+test("アカウント一覧の2ページ目で選んだ行のメールアドレスと有効期限を編集欄に表示する", async ({ apiRequest }) => {
+  const editor = editors.find(({ resource }) => resource === "account");
+  const secondAccount = {
+    seq_user_id: 22,
+    mail_address: "second@example.invalid",
+    password_expire: "2028/02/29",
+  };
+  apiRequest
+    .mockResolvedValueOnce(listResponse(editor, [editor.row], { current_page_num: 0, total_page: 2 }))
+    .mockResolvedValueOnce(listResponse(editor, [secondAccount], { current_page_num: 1, total_page: 2 }));
+  const wrapper = await mountPage(editor, ["01", "02"]);
+  expect(wrapper.get("tbody").text()).toContain(editor.row.mail_address);
+
+  await clickButton(wrapper, "2");
+  const dialog = await openEditForm(wrapper);
+
+  expect(wrapper.get("tbody").text()).not.toContain(editor.row.mail_address);
+  expect(inputByLabel(dialog, "メールアドレス").element.value).toBe(secondAccount.mail_address);
+  expect(inputByLabel(dialog, "パスワード有効期限").element.value).toBe("2028-02-29");
+  await clickButton(dialog, "取消");
+  expect(wrapper.find(dialogSelector).exists()).toBe(false);
+  expect(apiRequest).toHaveBeenCalledTimes(2);
+  const [request] = apiRequest.mock.lastCall;
+  expect(request).toMatchObject({ method: "get", url: `${apiBase}account?page=1` });
+  expect(request.headers.get("Authorization")).toBe(token);
+});
+
+test("健康情報の更新が拒否されるとエラーを表示し、再取得した保存済みの値を一覧に表示する", async ({ apiRequest }) => {
+  const editor = editors.find(({ resource }) => resource === "healthinfo");
+  const message = "健康情報を更新できませんでした";
+  apiRequest
+    .mockResolvedValueOnce(listResponse(editor))
+    .mockResolvedValueOnce({ data: { result: "1", error: { message } } })
+    .mockResolvedValueOnce(listResponse(editor, [{ ...editor.row, height: 172.3 }]));
+  const wrapper = await mountPage(editor, ["01", "02"]);
+  const dialog = await openEditForm(wrapper);
+  await inputByLabel(dialog, "身長").setValue("173.5");
+
+  await clickButton(dialog, "更新");
+
+  expect(wrapper.get('[role="alert"]').text()).toBe(message);
+  expect(wrapper.find(dialogSelector).exists()).toBe(false);
+  expect(wrapper.getComponent(AppLoading).props("loading")).toBe(false);
+  const cells = wrapper.get("tbody").findAll("td").map((cell) => cell.text());
+  expect(cells).toContain("172.3");
+  expect(cells).not.toContain("173.5");
+  expect(apiRequest.mock.calls.map(([request]) => [request.method, request.url])).toEqual([
+    ["get", `${apiBase}healthinfo?page=0`],
+    ["put", `${apiBase}healthinfo/${editor.id}`],
+    ["get", `${apiBase}healthinfo?page=0`],
+  ]);
+  expect(JSON.parse(apiRequest.mock.calls[1][0].data)).toMatchObject({ height: "173.5" });
+});
+
+test("メモの削除に失敗すると完了画面を開かず、一覧に元のメモを残す", async ({ apiRequest }) => {
+  const editor = editors.find(({ resource }) => resource === "note");
+  apiRequest
+    .mockResolvedValueOnce(listResponse(editor))
+    .mockRejectedValueOnce(new Error("メモの削除に失敗しました"));
+  const wrapper = await mountPage(editor, ["01", "02"]);
+
+  await wrapper.get(deleteIcon).trigger("click");
+  await clickButton(wrapper.get(dialogSelector), "確認");
+
+  expect(wrapper.get('[role="alert"]').text()).toContain("メモの削除に失敗しました");
+  expect(wrapper.find(dialogSelector).exists()).toBe(false);
+  expect(wrapper.get("tbody").text()).toContain(editor.row.title);
+  expect(wrapper.find(deleteIcon).exists()).toBe(true);
+  expect(wrapper.getComponent(AppLoading).props("loading")).toBe(false);
+  expect(apiRequest).toHaveBeenCalledTimes(2);
+  const [request] = apiRequest.mock.lastCall;
+  expect(request).toMatchObject({ method: "delete", url: `${apiBase}note/${editor.id}` });
+  expect(request.headers.get("Authorization")).toBe(token);
 });
 
 test("メモ一覧の本文は15文字まではそのまま表示し、16文字目から省略する", async ({ apiRequest }) => {
