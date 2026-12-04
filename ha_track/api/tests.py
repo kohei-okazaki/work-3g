@@ -1,12 +1,8 @@
 import os
-from datetime import datetime
-from datetime import timezone as dt_timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from unittest.mock import Mock, patch
 
-from api.serializers import HealthInfoPayloadSerializer
-from api.util.dynamo_util import get_dynamodb_resource, put_dynamo_db
-from api.views import HealthInfoAPIView
 from django.core.exceptions import ImproperlyConfigured
 from django.test import SimpleTestCase, override_settings
 from django.urls import resolve, reverse
@@ -14,12 +10,14 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIRequestFactory
 
+from api.serializers import HealthInfoPayloadSerializer
+from api.util.dynamo_util import get_dynamodb_resource, put_dynamo_db
+from api.views import HealthInfoAPIView
 from ha_track import settings
 
 
 @override_settings(TIME_ZONE="Asia/Tokyo", USE_TZ=True)
 class HealthInfoPayloadSerializerTest(SimpleTestCase):
-
     def test_valid_payload_converts_created_at_to_aware_datetime(self):
         serializer = HealthInfoPayloadSerializer(data=self._payload())
 
@@ -66,7 +64,6 @@ class HealthInfoPayloadSerializerTest(SimpleTestCase):
 
 @override_settings(TIME_ZONE="Asia/Tokyo", USE_TZ=True)
 class HealthInfoAPIViewTest(SimpleTestCase):
-
     def setUp(self):
         self.factory = APIRequestFactory()
         self.view = HealthInfoAPIView.as_view()
@@ -79,7 +76,7 @@ class HealthInfoAPIViewTest(SimpleTestCase):
     @patch("api.views.timezone.now")
     @patch("api.views.put_dynamo_db")
     def test_post_registers_health_info_to_dynamodb(self, mock_put_dynamo_db, mock_now):
-        mock_now.return_value = datetime(2025, 1, 2, 3, 4, 5, tzinfo=dt_timezone.utc)
+        mock_now.return_value = datetime(2025, 1, 2, 3, 4, 5, tzinfo=UTC)
 
         response = self._post(self._payload())
 
@@ -110,12 +107,8 @@ class HealthInfoAPIViewTest(SimpleTestCase):
         self.assertIn("created_at", response.data["error_message"]["health_infos"][0])
         mock_put_dynamo_db.assert_not_called()
 
-    @patch(
-        "api.views.put_dynamo_db", side_effect=RuntimeError("DynamoDB is unavailable")
-    )
-    def test_post_returns_bad_request_when_dynamodb_write_fails(
-        self, mock_put_dynamo_db
-    ):
+    @patch("api.views.put_dynamo_db", side_effect=RuntimeError("DynamoDB is unavailable"))
+    def test_post_returns_bad_request_when_dynamodb_write_fails(self, mock_put_dynamo_db):
         response = self._post(self._payload())
 
         self.assertEqual(status.HTTP_400_BAD_REQUEST, response.status_code)
@@ -147,7 +140,6 @@ class HealthInfoAPIViewTest(SimpleTestCase):
 
 
 class DynamoUtilTest(SimpleTestCase):
-
     @patch("api.util.dynamo_util.get_dynamodb_resource")
     def test_put_dynamo_db_puts_item_to_named_table(self, mock_get_dynamodb_resource):
         dynamodb = Mock()
@@ -169,8 +161,8 @@ class DynamoUtilTest(SimpleTestCase):
 
         mock_resource.assert_called_once_with("dynamodb", region_name="ap-northeast-1")
 
-class DynamoDBTableNameSettingsTest(SimpleTestCase):
 
+class DynamoDBTableNameSettingsTest(SimpleTestCase):
     def test_local_environment_uses_fixed_table_name(self):
         with patch.object(settings, "APP_ENV", "local"):
             with patch.dict(

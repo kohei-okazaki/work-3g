@@ -12,7 +12,7 @@ public interface RootUserNoteInfoUpdateService {
     /**
      * 管理者サイトユーザメモ情報を更新する<br>
      * null項目は更新しない
-     * 
+     *
      * @param entity
      *     管理者サイトユーザメモ情報
      */

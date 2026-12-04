@@ -20,7 +20,7 @@ import jp.co.ha.root.contents.inquiry.service.InquiryService;
 public class InquiryNoticeApiController extends
         BaseRootApiController<InquiryNoticeApiRequest, InquiryListNoticeResponse> {
 
-    /** 問い合わせサービス */
+    /** 指定された対応状況に該当する問い合わせの件数を取得するサービス */
     @Autowired
     private InquiryService service;
 

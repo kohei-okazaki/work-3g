@@ -16,16 +16,16 @@ public enum RootApiType implements BaseEnum {
     /** ヘルスチェックAPI */
     HEALTH_CHECK("healthcheck", ApiNameType.ROOT_API_HEALTH_CHECK);
 
-    /** 値 */
+    /** 管理者用APIの基底URLに付加するリクエストパス */
     private String value;
     /** API名 */
     private ApiNameType apiNameType;
 
     /**
-     * コンストラクタ
+     * 管理者用APIのリクエストパスと通信ログ上のAPI名を関連付ける。
      *
      * @param value
-     *     値
+     *     管理者用APIの基底URLに付加するリクエストパス
      * @param apiNameType
      *     API名
      */
@@ -42,17 +42,19 @@ public enum RootApiType implements BaseEnum {
     /**
      * API名を返す
      *
-     * @return apiNameType
+     * @return 通信ログでAPIを識別する種別
      */
     public ApiNameType getApiNameType() {
         return apiNameType;
     }
 
     /**
-     * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
+     * 指定されたAPIの識別値から管理者用APIの種別を検索する。
+     *
      * @param value
-     *     値
-     * @return RootApiType
+     *     検索するAPIの識別値
+     * @return 一致する管理者用APIの種別。未定義のコードの場合は {@code null}
+     * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
      */
     public static RootApiType of(String value) {
         return BaseEnum.of(RootApiType.class, value);

@@ -19,7 +19,7 @@ import jp.co.ha.common.util.MultiThreadFunction.ResultType;
  */
 public class MultiThreadFunctionTest extends BaseCommonTest {
 
-    /** LOG */
+    /** 並列テストの実行順序と割り込みを記録するロガー。 */
     private static final Logger LOG = LoggerFactory
             .getLogger(MultiThreadFunctionTest.class);
 

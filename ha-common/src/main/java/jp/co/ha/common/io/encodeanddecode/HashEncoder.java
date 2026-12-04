@@ -54,7 +54,7 @@ public abstract class HashEncoder {
     /**
      * {@linkplain Algorithm}を返す
      *
-     * @return {@linkplain Algorithm}
+     * @return ハッシュ値の計算に採用するアルゴリズム
      */
     protected abstract Algorithm getAlgorithm();
 

@@ -1,57 +1,40 @@
 package jp.co.ha.root.config;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
 /**
- * 設定ファイル情報<br>
- * <ul>
- * <li>application.yml</li>
- * <li>application-${environment}.yml</li>
- * </ul>
- * のBean定義
+ * 管理画面の URL と画面ごとのページ件数を、呼び出し元に提供する。
  *
  * @version 1.0.0
  */
-@Component
 public class ApplicationProperties {
 
-    /** Front画面URL */
-    @Value("${front.url}")
+    /** CORS で許可する管理画面の URL */
     private String frontUrl;
 
-    /** 1ページあたりの件数 */
-    @Value("${front.news.page}")
+    /** お知らせ一覧のページ分割に用いる件数 */
     private int newsPage;
 
-    /** 1ページあたりの件数 */
-    @Value("${front.note.page}")
+    /** メモ一覧のページ分割に用いる件数 */
     private int notePage;
 
-    /** 1ページあたりの件数 */
-    @Value("${front.account.page}")
+    /** アプリ利用者一覧のページ分割に用いる件数 */
     private int accountPage;
 
-    /** 1ページあたりの件数 */
-    @Value("${front.api.page}")
+    /** API ログ一覧のページ分割に用いる件数 */
     private int apiPage;
 
-    /** 1ページあたりの件数 */
-    @Value("${front.healthinfo.page}")
+    /** 健康情報一覧のページ分割に用いる件数 */
     private int healthinfoPage;
 
-    /** 1ページあたりの件数 */
-    @Value("${front.inquiry.page}")
+    /** 問い合わせ一覧のページ分割に用いる件数 */
     private int inquiryPage;
 
-    /** 1ページあたりの件数 */
-    @Value("${front.job.page}")
+    /** バッチ実行履歴一覧のページ分割に用いる件数 */
     private int jobPage;
 
     /**
      * Front画面URLを返す
      *
-     * @return frontUrl
+     * @return CORS で許可する管理画面の URL
      */
     public String getFrontUrl() {
         return frontUrl;
@@ -70,7 +53,7 @@ public class ApplicationProperties {
     /**
      * 1ページあたりの件数を返す
      *
-     * @return newsPage
+     * @return お知らせ一覧の 1 ページあたりの件数
      */
     public int getNewsPage() {
         return newsPage;
@@ -89,7 +72,7 @@ public class ApplicationProperties {
     /**
      * 1ページあたりの件数を返す
      *
-     * @return notePage
+     * @return メモ一覧の 1 ページあたりの件数
      */
     public int getNotePage() {
         return notePage;
@@ -108,7 +91,7 @@ public class ApplicationProperties {
     /**
      * 1ページあたりの件数を返す
      *
-     * @return accountPage
+     * @return アプリ利用者一覧の 1 ページあたりの件数
      */
     public int getAccountPage() {
         return accountPage;
@@ -127,7 +110,7 @@ public class ApplicationProperties {
     /**
      * 1ページあたりの件数を返す
      *
-     * @return apiPage
+     * @return API ログ一覧の 1 ページあたりの件数
      */
     public int getApiPage() {
         return apiPage;
@@ -146,7 +129,7 @@ public class ApplicationProperties {
     /**
      * 1ページあたりの件数を返す
      *
-     * @return healthinfoPage
+     * @return 健康情報一覧の 1 ページあたりの件数
      */
     public int getHealthinfoPage() {
         return healthinfoPage;
@@ -165,7 +148,7 @@ public class ApplicationProperties {
     /**
      * 1ページあたりの件数を返す
      *
-     * @return inquiryPage
+     * @return 問い合わせ一覧の 1 ページあたりの件数
      */
     public int getInquiryPage() {
         return inquiryPage;
@@ -183,8 +166,8 @@ public class ApplicationProperties {
 
     /**
      * 1ページあたりの件数を返す
-     * 
-     * @return jobPage
+     *
+     * @return バッチ実行履歴一覧の 1 ページあたりの件数
      */
     public int getJobPage() {
         return jobPage;
@@ -192,7 +175,7 @@ public class ApplicationProperties {
 
     /**
      * 1ページあたりの件数を設定する
-     * 
+     *
      * @param jobPage
      *     1ページあたりの件数
      */

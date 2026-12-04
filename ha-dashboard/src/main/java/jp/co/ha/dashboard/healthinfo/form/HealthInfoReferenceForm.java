@@ -39,7 +39,7 @@ public class HealthInfoReferenceForm implements BaseForm {
     /**
      * 健康情報IDを返す
      *
-     * @return seqHealthInfoId
+     * @return 健康情報ID
      */
     public String getSeqHealthInfoId() {
         return seqHealthInfoId;
@@ -58,7 +58,7 @@ public class HealthInfoReferenceForm implements BaseForm {
     /**
      * 健康情報作成日直接指定フラグを返す
      *
-     * @return healthInfoRegDateSelectFlag
+     * @return 健康情報作成日直接指定フラグ
      */
     public String getHealthInfoRegDateSelectFlag() {
         return healthInfoRegDateSelectFlag;
@@ -77,7 +77,7 @@ public class HealthInfoReferenceForm implements BaseForm {
     /**
      * 健康情報作成日(開始)を返す
      *
-     * @return fromHealthInfoRegDate
+     * @return 健康情報作成日(開始)
      */
     public LocalDate getFromHealthInfoRegDate() {
         return fromHealthInfoRegDate;
@@ -96,7 +96,7 @@ public class HealthInfoReferenceForm implements BaseForm {
     /**
      * 健康情報作成日(終了)を返す
      *
-     * @return toHealthInfoRegDate
+     * @return 健康情報作成日(終了)
      */
     public LocalDate getToHealthInfoRegDate() {
         return toHealthInfoRegDate;

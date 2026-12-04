@@ -26,7 +26,7 @@ public class HealthInfoReferenceApiResponse extends BaseAppApiResponse
     /**
      * 健康情報を返す
      *
-     * @return healthInfo
+     * @return 応答に含まれる健康情報の明細
      */
     public HealthInfo getHealthInfo() {
         return healthInfo;
@@ -60,7 +60,7 @@ public class HealthInfoReferenceApiResponse extends BaseAppApiResponse
         @Mask
         @JsonProperty("weight")
         private BigDecimal weight;
-        /** BMI */
+        /** 身長と体重から算出した体格指数（BMI） */
         @Mask
         @JsonProperty("bmi")
         private BigDecimal bmi;
@@ -76,7 +76,7 @@ public class HealthInfoReferenceApiResponse extends BaseAppApiResponse
         /**
          * 健康情報IDを返す
          *
-         * @return seqHealthInfoId
+         * @return 対象の健康情報レコードを特定するID
          */
         public Long getSeqHealthInfoId() {
             return seqHealthInfoId;
@@ -95,7 +95,7 @@ public class HealthInfoReferenceApiResponse extends BaseAppApiResponse
         /**
          * 身長を返す
          *
-         * @return height
+         * @return 計測した身長（cm）
          */
         public BigDecimal getHeight() {
             return height;
@@ -114,7 +114,7 @@ public class HealthInfoReferenceApiResponse extends BaseAppApiResponse
         /**
          * 体重を返す
          *
-         * @return weight
+         * @return 計測した体重（kg）
          */
         public BigDecimal getWeight() {
             return weight;
@@ -133,7 +133,7 @@ public class HealthInfoReferenceApiResponse extends BaseAppApiResponse
         /**
          * BMIを返す
          *
-         * @return bmi
+         * @return 身長と体重から算出した体格指数（BMI）
          */
         public BigDecimal getBmi() {
             return bmi;
@@ -143,7 +143,7 @@ public class HealthInfoReferenceApiResponse extends BaseAppApiResponse
          * BMIを設定する
          *
          * @param bmi
-         *     BMI
+         *     身長と体重から算出した体格指数（BMI）
          */
         public void setBmi(BigDecimal bmi) {
             this.bmi = bmi;
@@ -152,7 +152,7 @@ public class HealthInfoReferenceApiResponse extends BaseAppApiResponse
         /**
          * 標準体重を返す
          *
-         * @return standardWeight
+         * @return 身長を基に算出した標準体重（kg）
          */
         public BigDecimal getStandardWeight() {
             return standardWeight;
@@ -171,7 +171,7 @@ public class HealthInfoReferenceApiResponse extends BaseAppApiResponse
         /**
          * 健康情報作成日時を返す
          *
-         * @return healthInfoRegDate
+         * @return 健康情報を登録した日時
          */
         public LocalDateTime getHealthInfoRegDate() {
             return healthInfoRegDate;

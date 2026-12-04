@@ -17,9 +17,14 @@ import org.thymeleaf.templateresolver.StringTemplateResolver;
 
 import tools.jackson.databind.json.JsonMapper;
 
+/**
+ * 一覧の件数表示や遷移リンクのHTML出力と、ページ情報のJSON形式を検証する。
+ *
+ * @version 1.0.0
+ */
 class PagingViewRenderingTest {
 
-    // Dashboard の一覧画面と同じ件数表示・リンク制御を実際の式評価で確認する。
+    /** ダッシュボードの一覧画面と同じ件数表示とリンク制御を検証するための最小テンプレート。 */
     private static final String TEMPLATE = """
             <div>
               <p id="range" th:text="${paging.totalRecordNum} + '件中 ' + ${paging.fromRecordNum} + '～' + ${paging.toRecordNum} + '件表示'"></p>
@@ -30,6 +35,9 @@ class PagingViewRenderingTest {
             </div>
             """;
 
+    /**
+     * 先頭ページでは先へのリンクが有効になり、最初のレコードからの表示範囲が出力されることを確認する。
+     */
     @Test
     void firstFullPageRendersForwardLinksAndCorrectRecordRange() {
         PagingView paging = PagingViewFactory.getPageView(
@@ -44,6 +52,9 @@ class PagingViewRenderingTest {
         assertLink(html, "last", true, "/news?page=1");
     }
 
+    /**
+     * 末尾ページでは前へのリンクが有効になり、最終レコードまでの表示範囲が出力されることを確認する。
+     */
     @Test
     void lastFullPageRendersBackwardLinksAndCorrectRecordRange() {
         PagingView paging = PagingViewFactory.getPageView(
@@ -58,6 +69,9 @@ class PagingViewRenderingTest {
         assertLink(html, "last", false, "/news?page=1");
     }
 
+    /**
+     * 検索結果が空の場合は表示範囲が0件となり、すべての遷移リンクが無効になることを確認する。
+     */
     @Test
     void emptyResultsRenderZeroRangeAndNoEnabledNavigation() {
         PagingView paging = PagingViewFactory.getPageView(
@@ -73,6 +87,9 @@ class PagingViewRenderingTest {
         assertLink(html, "last", false, "/news?page=0");
     }
 
+    /**
+     * 範囲外のページで表示件数を0とし、先頭や直近の有効なページに戻るリンクが表示されることを確認する。
+     */
     @Test
     void outOfRangeResultsRenderEmptyRangeAndAValidRecoveryLink() {
         PagingView paging = PagingViewFactory.getPageView(
@@ -88,6 +105,9 @@ class PagingViewRenderingTest {
         assertLink(html, "last", false, "/news?page=2");
     }
 
+    /**
+     * JSON上の件数とページ番号が数値型を保ち、整数範囲を超える表示位置も正確に出力されることを確認する。
+     */
     @Test
     void jsonKeepsNumericPageContractAndLargeRecordOffsets() {
         JsonMapper mapper = JsonMapper.builder().build();
@@ -115,6 +135,13 @@ class PagingViewRenderingTest {
         assertTrue(render(large).contains("3000000025件中 3000000001～3000000010件表示"));
     }
 
+    /**
+     * Thymeleafで実際に式を評価し、ページ情報をHTMLに描画する。
+     *
+     * @param paging
+     *     描画するページの表示情報
+     * @return ページの表示情報を展開済みのHTML
+     */
     private static String render(PagingView paging) {
         StringTemplateResolver resolver = new StringTemplateResolver();
         resolver.setTemplateMode(TemplateMode.HTML);
@@ -125,18 +152,49 @@ class PagingViewRenderingTest {
         return engine.process(TEMPLATE, context);
     }
 
+    /**
+     * JSONの項目が数値型で指定値と等しいことを確認する。
+     *
+     * @param json
+     *     検証対象のJSONを読み取ったマップ
+     * @param name
+     *     検証するJSON項目名
+     * @param expected
+     *     期待する項目の数値
+     */
     private static void assertNumber(Map<?, ?> json, String name, long expected) {
         Object value = json.get(name);
         assertTrue(value instanceof Number, name + " must remain a JSON number");
         assertEquals(expected, ((Number) value).longValue(), name);
     }
 
+    /**
+     * 指定の遷移リンクの有効状態と遷移先を確認する。
+     *
+     * @param html
+     *     テンプレートから描画したHTML
+     * @param id
+     *     検証するリンクのHTML要素ID
+     * @param enabled
+     *     リンクが有効である場合は{@code true}
+     * @param href
+     *     期待するリンク先URL
+     */
     private static void assertLink(String html, String id, boolean enabled, String href) {
         String tag = link(html, id);
         assertEquals(!enabled, tag.contains("disabled"), id + " link visibility");
         assertTrue(tag.contains("href=\"" + href + "\""), id + " href: " + tag);
     }
 
+    /**
+     * HTMLから指定の遷移リンクを取り出し、描画されていることを確認する。
+     *
+     * @param html
+     *     テンプレートから描画したHTML
+     * @param id
+     *     検証するリンクのHTML要素ID
+     * @return 指定IDのアンカー要素の開始タグ
+     */
     private static String link(String html, String id) {
         Matcher matcher = Pattern.compile("<a id=\"" + id + "\"[^>]*>").matcher(html);
         assertTrue(matcher.find(), id + " link must be rendered");

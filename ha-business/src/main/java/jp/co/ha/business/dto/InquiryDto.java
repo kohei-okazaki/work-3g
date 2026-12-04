@@ -2,7 +2,7 @@ package jp.co.ha.business.dto;
 
 /**
  * 問い合わせDTO
- * 
+ *
  * @param seqUserId
  *     ユーザID
  * @param title

@@ -27,7 +27,9 @@ public class HealthInfoCalcServiceTest extends BaseBusinessTest {
     private HealthInfoCalcServiceImpl service;
 
     /**
-     * {@linkplain HealthInfoCalcService#getHealthInfoStatus}
+     * 入力体重と前回の体重の関係に応じ、横ばい・減少・増加の各区分が返ることを確認する。
+     *
+     * @see HealthInfoCalcService#getHealthInfoStatus
      */
     @Test
     public void getHealthInfoStatusTest() {

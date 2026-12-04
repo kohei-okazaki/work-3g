@@ -25,7 +25,7 @@ import jp.co.ha.root.contents.inquiry.service.InquiryService;
 public class InquiryEditApiController
         extends BaseRootApiController<InquiryEditApiRequest, InquiryEditApiResponse> {
 
-    /** 問い合わせサービス */
+    /** 問い合わせの存在を確認し、対応状況を更新するサービス */
     @Autowired
     private InquiryService service;
 

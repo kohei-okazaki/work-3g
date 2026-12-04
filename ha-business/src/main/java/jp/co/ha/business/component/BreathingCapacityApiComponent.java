@@ -20,21 +20,20 @@ import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.api.ApiConnectInfo;
 
 /**
- * 肺活量計算APIのComponentクラス<br>
- * APIクラスを直接呼ばずに本クラスを経由して呼び出すこと
+ * 肺活量計算APIを呼び出し、リクエストとレスポンスを通信ログに記録する。
  *
  * @version 1.0.0
  */
 @Component
 public class BreathingCapacityApiComponent {
 
-    /** API通信ログComponent */
+    /** 計算APIの通信ログを作成し、取り込みキューに登録するコンポーネント */
     @Autowired
     private ApiLogComponent apiLogComponent;
-    /** 肺活量計算API */
+    /** 肺活量計算の要求を送信して結果を受け取るAPIクライアント */
     @Autowired
     private BreathingCapacityCalcApi api;
-    /** 健康情報設定ファイル */
+    /** 計算APIリクエストの送信先となる基底URLを参照するための設定 */
     @Autowired
     private HealthInfoProperties prop;
 
@@ -42,8 +41,8 @@ public class BreathingCapacityApiComponent {
      * 肺活量計算処理を行う
      *
      * @param param
-     *     {@linkplain BreathingCapacityParam}
-     * @return {@linkplain BreathingCapacityResult}
+     *     年齢、性別、身長の入力値
+     * @return 入力条件、予測肺活量、肺活量の割合を含む結果
      * @throws BaseException
      *     肺活量計算APIの処理が成功以外
      */

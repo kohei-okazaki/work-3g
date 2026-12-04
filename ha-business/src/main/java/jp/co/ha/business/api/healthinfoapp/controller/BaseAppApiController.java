@@ -18,16 +18,8 @@ import jp.co.ha.common.validator.ValidateErrorResult.ValidateError;
 import jp.co.ha.common.web.controller.BaseController;
 
 /**
- * ユーザ認証の必要なRest APIのGETメソッド受付の基底コントローラ<br>
- * ユーザ認証が必要な場合は本クラスを継承すること<br>
- * TODO 各REST APIのコントローラが継承するこの基底コントローラで処理の大きな流れを実装し、<br>
- * 各個別処理を継承先のコントローラで実装したいが<br>
- * <ul>
- * <li>/api/{userId}/{function}/***</li>
- * <li>/api/hoge/***</li>
- * </ul>
- * のような自由なURI設計ができないため、<br>
- * このクラスの継承クラスに{@linkplain RequestMapping}をつけて継承先でリクエストを受け付けるように実装している<br>
+ * 健康管理APIのコントローラにリクエストの共通検証を提供する。
+ * URIとHTTPメソッドの割り当ては継承先の{@link RequestMapping}などで定義する。
  *
  * @param <Rq>
  *     リクエスト
@@ -38,14 +30,14 @@ import jp.co.ha.common.web.controller.BaseController;
 public abstract class BaseAppApiController<Rq extends BaseAppApiRequest, Rs extends BaseAppApiResponse>
         implements ThrowableBiConsumer<Rq, Rs>, BaseController {
 
-    /** LOG */
+    /** 入出力の検証結果を記録するロガー */
     protected final Logger LOG = LoggerFactory.getLogger(this.getClass());
-    /** 妥当性チェックValidator */
+    /** 個別APIへ処理を渡す前にリクエストの検証制約を評価する処理 */
     @Autowired
     protected BeanValidator<Rq> validator;
 
     /**
-     * 妥当性チェックを行う
+     * リクエストを検証し、先頭の検証エラーをAPI例外に変換する。
      *
      * @param request
      *     リクエスト

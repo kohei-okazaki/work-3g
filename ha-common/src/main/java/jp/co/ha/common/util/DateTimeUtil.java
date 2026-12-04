@@ -31,7 +31,7 @@ import jp.co.ha.common.type.BaseEnum;
  */
 public class DateTimeUtil {
 
-    /** LOG */
+    /** 日付の解析に失敗した場合に指定書式を記録するロガー。 */
     private static final Logger LOG = LoggerFactory.getLogger(DateTimeUtil.class);
 
     /**
@@ -53,7 +53,7 @@ public class DateTimeUtil {
      * 指定された{@linkplain ZoneIdType}より、システム日時を取得
      *
      * @param zoneIdType
-     *     zoneIdType
+     *     現在時刻の取得に使うタイムゾーン
      * @return システム日時
      */
     public static LocalDateTime getSysDateByZoneId(ZoneIdType zoneIdType) {
@@ -291,27 +291,15 @@ public class DateTimeUtil {
     }
 
     /**
-     * 検査日時(<code>localDateTime</code>)が比較日時(<code>when</code>)より未来かどうか判定する<br>
-     * <ul>
-     * <li><code>isEquals = true</code>の場合</li>
-     * <ul>
-     * <li>比較日時 <= 検査日時の場合、true</li>
-     * <li>検査日時 < 比較日時の場合、false</li>
-     * </ul>
-     * <li><code>isEquals = false</code>の場合</li>
-     * <ul>
-     * <li>比較日時 < 検査日時の場合、true</li>
-     * <li>検査日時 <= 比較日時の場合、false</li>
-     * </ul>
-     * </ul>
+     * 指定された日時が比較基準より後かを判定する。
      *
      * @param localDateTime
-     *     検査日時
+     *     判定対象の日時
      * @param when
-     *     比較日時
+     *     比較基準となる日時
      * @param isEquals
-     *     同時刻を超過したに含むかどうか
-     * @return 判定結果
+     *     同じ日時も条件に含める場合は{@code true}
+     * @return 比較基準より後であれば{@code true}。{@code isEquals}が真なら同じ日時も含む
      */
     public static boolean isAfter(LocalDateTime localDateTime,
             LocalDateTime when, boolean isEquals) {
@@ -325,27 +313,15 @@ public class DateTimeUtil {
     }
 
     /**
-     * 検査日(<code>localDate</code>)が比較日(<code>when</code>)より未来かどうか判定する<br>
-     * <ul>
-     * <li><code>isEquals = true</code>の場合</li>
-     * <ul>
-     * <li>比較日 <= 検査日の場合、true</li>
-     * <li>検査日 < 比較日の場合、false</li>
-     * </ul>
-     * <li><code>isEquals = false</code>の場合</li>
-     * <ul>
-     * <li>比較日 < 検査日の場合、true</li>
-     * <li>検査日 <= 比較日の場合、false</li>
-     * </ul>
-     * </ul>
+     * 指定された日付が比較基準より後かを判定する。
      *
      * @param localDate
-     *     検査日
+     *     判定対象の日付
      * @param when
-     *     比較日
+     *     比較基準となる日付
      * @param isEquals
-     *     同時刻を超過したに含むかどうか
-     * @return 判定結果
+     *     同日も条件に含める場合は{@code true}
+     * @return 比較基準より後であれば{@code true}。{@code isEquals}が真なら同日も含む
      */
     public static boolean isAfter(LocalDate localDate,
             LocalDate when, boolean isEquals) {
@@ -359,27 +335,15 @@ public class DateTimeUtil {
     }
 
     /**
-     * 検査時間(<code>localTime</code>)が比較時間(<code>when</code>)より未来かどうか判定する<br>
-     * <ul>
-     * <li><code>isEquals = true</code>の場合</li>
-     * <ul>
-     * <li>比較時間 <= 検査時間の場合、true</li>
-     * <li>検査時間 < 比較時間の場合、false</li>
-     * </ul>
-     * <li><code>isEquals = false</code>の場合</li>
-     * <ul>
-     * <li>比較時間 < 検査時間の場合、true</li>
-     * <li>検査時間 <= 比較時間の場合、false</li>
-     * </ul>
-     * </ul>
+     * 指定された時刻が比較基準より後かを判定する。
      *
      * @param localTime
-     *     検査時間
+     *     判定対象の時刻
      * @param when
-     *     比較時間
+     *     比較基準となる時刻
      * @param isEquals
-     *     同時刻を超過したに含むかどうか
-     * @return 判定結果
+     *     同時刻も条件に含める場合は{@code true}
+     * @return 比較基準より後であれば{@code true}。{@code isEquals}が真なら同時刻も含む
      */
     public static boolean isAfter(LocalTime localTime, LocalTime when, boolean isEquals) {
         if (isEquals) {
@@ -392,27 +356,15 @@ public class DateTimeUtil {
     }
 
     /**
-     * 検査日時(<code>localDateTime</code>)が比較日時(<code>when</code>)より過去どうか判定する<br>
-     * <ul>
-     * <li><code>isEquals = true</code>の場合</li>
-     * <ul>
-     * <li>検査日時 <= 比較日時の場合、true</li>
-     * <li>比較日時 < 検査日時の場合、false</li>
-     * </ul>
-     * <li><code>isEquals = false</code>の場合</li>
-     * <ul>
-     * <li>検査日時 < 比較日時の場合、true</li>
-     * <li>比較日時 <= 検査日時の場合、false</li>
-     * </ul>
-     * </ul>
+     * 指定された日時が比較基準より前かを判定する。
      *
      * @param localDateTime
-     *     検査日時
+     *     判定対象の日時
      * @param when
-     *     比較日時
+     *     比較基準となる日時
      * @param isEquals
-     *     同時刻を超過したに含むかどうか
-     * @return 評価値
+     *     同じ日時も条件に含める場合は{@code true}
+     * @return 比較基準より前であれば{@code true}。{@code isEquals}が真なら同じ日時も含む
      */
     public static boolean isBefore(LocalDateTime localDateTime,
             LocalDateTime when, boolean isEquals) {
@@ -426,27 +378,15 @@ public class DateTimeUtil {
     }
 
     /**
-     * 検査日時(<code>localDateTime</code>)が比較日時(<code>when</code>)より過去どうか判定する<br>
-     * <ul>
-     * <li><code>isEquals = true</code>の場合</li>
-     * <ul>
-     * <li>検査日時 <= 比較日時の場合、true</li>
-     * <li>比較日時 < 検査日時の場合、false</li>
-     * </ul>
-     * <li><code>isEquals = false</code>の場合</li>
-     * <ul>
-     * <li>検査日時 < 比較日時の場合、true</li>
-     * <li>比較日時 <= 検査日時の場合、false</li>
-     * </ul>
-     * </ul>
+     * 指定された日付が比較基準より前かを判定する。
      *
      * @param localDate
-     *     検査日時
+     *     判定対象の日付
      * @param when
-     *     比較日時
+     *     比較基準となる日付
      * @param isEquals
-     *     同時刻を超過したに含むかどうか
-     * @return 評価値
+     *     同日も条件に含める場合は{@code true}
+     * @return 比較基準より前であれば{@code true}。{@code isEquals}が真なら同日も含む
      */
     public static boolean isBefore(LocalDate localDate, LocalDate when,
             boolean isEquals) {
@@ -460,16 +400,15 @@ public class DateTimeUtil {
     }
 
     /**
-     * 指定した検査日時が<b>開始日時より大きく、終了日時より小さい</b>かどうかを検査する<br>
-     * startDate < target < endDate
+     * 対象日時が、両端を含まない指定期間内にあるかを判定する。
      *
      * @param startDate
-     *     開始日時
+     *     期間の開始日時
      * @param target
-     *     検査日時
+     *     期間内かを判定する日時
      * @param endDate
-     *     終了日時
-     * @return 評価値
+     *     期間の終了日時
+     * @return 開始日時より後で終了日時より前なら{@code true}
      */
     public static boolean isBetWeen(LocalDateTime startDate,
             LocalDateTime target, LocalDateTime endDate) {
@@ -671,14 +610,14 @@ public class DateTimeUtil {
         /** 東京 */
         TOKYO("Asia/Tokyo");
 
-        /** 値 */
+        /** JVMでタイムゾーンを解決するための地域ID。 */
         private String value;
 
         /**
-         * コンストラクタ
+         * 現在時刻を取得するときに使用するタイムゾーンの地域IDを設定する。
          *
          * @param value
-         *     値
+         *     タイムゾーンの地域ID
          */
         private ZoneIdType(String value) {
             this.value = value;
@@ -692,17 +631,19 @@ public class DateTimeUtil {
         /**
          * {@linkplain ZoneId}を返す
          *
-         * @return ZoneId
+         * @return 地域IDに対応するタイムゾーン
          */
         public ZoneId getZoneId() {
             return ZoneId.of(this.value);
         }
 
         /**
+         * タイムゾーンの地域IDに対応する列挙定数を検索する。
+         *
          * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
          * @param value
          *     値
-         * @return ZoneIdType
+         * @return 対応する列挙定数。未定義の場合は{@code null}
          */
         public static ZoneIdType of(String value) {
             return BaseEnum.of(ZoneIdType.class, value);
@@ -716,41 +657,41 @@ public class DateTimeUtil {
      */
     public static enum DateFormatType implements BaseEnum {
 
-        /** YYYY/MM */
+        /** スラッシュ区切りの年月。 */
         YYYYMM("yyyy/MM"),
-        /** uuuu/MM */
+        /** ISOの年を使用するスラッシュ区切りの年月。 */
         YYYYMM_STRICT("uuuu/MM"),
-        /** YYYYMM */
+        /** 区切り記号のない年月。 */
         YYYYMM_NOSEP("yyyyMM"),
-        /** uuuuMM */
+        /** ISOの年を使用する区切り記号のない年月。 */
         YYYYMM_NOSEP_STRICT("uuuuMM"),
-        /** YYYY/MM/DD */
+        /** スラッシュ区切りの日付。 */
         YYYYMMDD("yyyy/MM/dd"),
-        /** uuuu/MM/DD */
+        /** ISOの年を使用するスラッシュ区切りの日付。 */
         YYYYMMDD_STRICT("uuuu/MM/dd"),
-        /** YYYYMMDD */
+        /** 区切り記号のない日付。 */
         YYYYMMDD_NOSEP("yyyyMMdd"),
-        /** uuuuMMDD */
+        /** ISOの年を使用する区切り記号のない日付。 */
         YYYYMMDD_NOSEP_STRICT("uuuuMMdd"),
-        /** YYYY/MM/DD HH:mm:ss */
+        /** 日付と時刻の区切りを含む秒単位の日時。 */
         YYYYMMDDHHMMSS("yyyy/MM/dd HH:mm:ss"),
-        /** YYYYMMDDHHmmss */
+        /** 区切り記号のない秒単位の日時。 */
         YYYYMMDDHHMMSS_NOSEP("yyyyMMddHHmmss"),
-        /** uuuu/MM/DD HH:mm:ss */
+        /** ISOの年を使用する、区切りを含む秒単位の日時。 */
         YYYYMMDDHHMMSS_STRICT("uuuu/MM/dd HH:mm:ss"),
-        /** uuuuMMDDHHmmss */
+        /** ISOの年を使用する、区切り記号のない秒単位の日時。 */
         YYYYMMDDHHMMSS_NOSEP_STRICT("uuuuMMddHHmmss"),
-        /** YYYY/MM/DD HH:MI:SS.sss */
+        /** 日付と時刻の区切りを含むミリ秒単位の日時。 */
         YYYYMMDDHHMISSsss("yyyy/MM/dd HH:mm:ss.SSS");
 
-        /** 名前 */
+        /** 年月、日付、日時を整形および解析する書式文字列。 */
         private String value;
 
         /**
-         * コンストラクタ
+         * 年月や日付、日時を整形および解析する書式文字列を設定する。
          *
          * @param value
-         *     値
+         *     年月、日付、または日時の書式文字列
          */
         private DateFormatType(String value) {
             this.value = value;
@@ -762,10 +703,12 @@ public class DateTimeUtil {
         }
 
         /**
+         * 日付や日時の書式文字列に対応する列挙定数を検索する。
+         *
          * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
          * @param value
          *     値
-         * @return DateFormatType
+         * @return 対応する列挙定数。未定義の場合は{@code null}
          */
         public static DateFormatType of(String value) {
             return BaseEnum.of(DateFormatType.class, value);

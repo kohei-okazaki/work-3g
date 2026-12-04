@@ -23,7 +23,7 @@ import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.util.FileUtil;
 
 /**
- * 健康情報一括登録処理-Reader
+ * JSONファイルからユーザと健康情報を読み込み、明細ごとに登録要求を組み立てる。
  *
  * @version 1.0.0
  */
@@ -32,32 +32,30 @@ import jp.co.ha.common.util.FileUtil;
 public class HealthInfoFileRegistReader
         extends AbstractItemCountingItemStreamItemReader<HealthInfoRegistApiRequest> {
 
-    /** LOG */
+    /** 健康情報ファイルの読み込み状況を記録するロガー */
     private static final Logger LOG = LoggerFactory
             .getLogger(HealthInfoFileRegistReader.class);
-    /** JSON読み取りクラス */
+    /** 健康情報の入力ファイルをDTOへ変換するJSONリーダー */
     private static final JsonReader JSON_READER = new JsonReader();
 
-    /** バッチのプロパティファイル */
+    /** 入力ファイルの配置先を取得するバッチ設定 */
     private BatchProperties prop;
-    /** API通信ログComponent */
+    /** 登録要求ごとにトランザクションIDを採番するコンポーネント */
     private ApiLogComponent component;
-    /** 健康情報登録APIリクエストキュー */
+    /** 直近の入力ファイルから作成した未処理の登録要求 */
     private Deque<HealthInfoRegistApiRequest> buffer = new ArrayDeque<>();
-    /** ファイルリスト */
+    /** 入力ディレクトリから列挙した読み込み対象ファイル */
     private List<File> fileList;
-    /** ファイルインデックス */
+    /** 次に読み込む入力ファイルの位置 */
     private int fileIndex = 0;
 
     /**
-     * コンストラクタ
+     * 入力先の設定と要求ごとのトランザクションIDの採番処理を受け取る。
      *
      * @param prop
-     *     健康情報設定ファイル
+     *     入力ファイルの配置先を取得するバッチ設定
      * @param component
-     *     API通信ログComponent
-     * @param jsonReader
-     *     JSON読み取りクラス
+     *     登録要求ごとにトランザクションIDを採番するコンポーネント
      */
     public HealthInfoFileRegistReader(BatchProperties prop,
             ApiLogComponent component) {
@@ -121,10 +119,10 @@ public class HealthInfoFileRegistReader
      * 健康情報登録APIのリクエスト形式に変換する
      *
      * @param dto
-     *     健康情報一括登録情報JSON Dto
+     *     同一ユーザの複数明細を含む入力ファイルのデータ
      * @param healthInfoJson
-     *     健康情報必須情報
-     * @return 健康情報登録API
+     *     1件の登録要求に変換する身長・体重の明細
+     * @return ユーザIDとトランザクションIDを設定した健康情報の登録要求
      */
     private HealthInfoRegistApiRequest toRequest(HealthInfoFileRegistDto dto,
             HealthInfoRequestData healthInfoJson) {

@@ -11,7 +11,7 @@ public interface InquiryManagementUpdateService {
 
     /**
      * 問い合わせ管理情報のステータスを更新する
-     * 
+     *
      * @param entity
      *     問い合わせ管理情報
      */

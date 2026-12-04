@@ -46,7 +46,7 @@ public class UserDto {
     /**
      * ユーザIDを返す
      *
-     * @return seqUserId
+     * @return 対象のユーザを特定するID
      */
     public Long getSeqUserId() {
         return seqUserId;
@@ -65,7 +65,7 @@ public class UserDto {
     /**
      * パスワードを返す
      *
-     * @return password
+     * @return ユーザが指定したアカウント用パスワード
      */
     public String getPassword() {
         return password;
@@ -84,7 +84,7 @@ public class UserDto {
     /**
      * 確認用パスワードを返す
      *
-     * @return confirmPassword
+     * @return パスワードとの一致を確認するための再入力値
      */
     public String getConfirmPassword() {
         return confirmPassword;
@@ -103,7 +103,7 @@ public class UserDto {
     /**
      * 備考を返す
      *
-     * @return remarks
+     * @return ユーザに関する備考
      */
     public String getRemarks() {
         return remarks;
@@ -121,8 +121,8 @@ public class UserDto {
 
     /**
      * 削除フラグを返す
-     * 
-     * @return deleteFlag
+     *
+     * @return {@code true} の場合は論理削除済み
      */
     public Boolean getDeleteFlag() {
         return deleteFlag;
@@ -130,7 +130,7 @@ public class UserDto {
 
     /**
      * 削除フラグを設定する
-     * 
+     *
      * @param deleteFlag
      *     削除フラグ
      */
@@ -141,7 +141,7 @@ public class UserDto {
     /**
      * メールアドレスを返す
      *
-     * @return mailAddress
+     * @return ログインなどに使用するユーザのメールアドレス
      */
     public String getMailAddress() {
         return mailAddress;
@@ -160,7 +160,7 @@ public class UserDto {
     /**
      * メールパスワードを返す
      *
-     * @return mailPassword
+     * @return ユーザのメール用パスワード
      */
     public String getMailPassword() {
         return mailPassword;
@@ -171,7 +171,6 @@ public class UserDto {
      *
      * @param mailPassword
      *     メールパスワード
-     *
      */
     public void setMailPassword(String mailPassword) {
         this.mailPassword = mailPassword;
@@ -180,7 +179,7 @@ public class UserDto {
     /**
      * APIキーを返す
      *
-     * @return apiKey
+     * @return API利用時に認証に使うキー
      */
     public String getApiKey() {
         return apiKey;
@@ -199,7 +198,7 @@ public class UserDto {
     /**
      * パスワード有効期限を返す
      *
-     * @return passwordExpire
+     * @return アカウント用パスワードの有効期限
      */
     public LocalDate getPasswordExpire() {
         return passwordExpire;
@@ -217,8 +216,8 @@ public class UserDto {
 
     /**
      * 性別を返す
-     * 
-     * @return genderType
+     *
+     * @return ユーザの性別区分を表すコード文字列
      */
     public String getGenderType() {
         return genderType;
@@ -226,7 +225,7 @@ public class UserDto {
 
     /**
      * 性別を設定する
-     * 
+     *
      * @param genderType
      *     性別
      */
@@ -236,8 +235,8 @@ public class UserDto {
 
     /**
      * 誕生日を返す
-     * 
-     * @return birthDate
+     *
+     * @return ユーザの生年月日
      */
     public LocalDate getBirthDate() {
         return birthDate;
@@ -245,7 +244,7 @@ public class UserDto {
 
     /**
      * 誕生日を設定する
-     * 
+     *
      * @param birthDate
      *     誕生日
      */
@@ -255,8 +254,8 @@ public class UserDto {
 
     /**
      * ヘッダーフラグを返す
-     * 
-     * @return headerFlag
+     *
+     * @return 健康情報ファイルの先頭に列名を出力するか
      */
     public Boolean getHeaderFlag() {
         return headerFlag;
@@ -264,7 +263,7 @@ public class UserDto {
 
     /**
      * ヘッダーフラグを設定する
-     * 
+     *
      * @param headerFlag
      *     ヘッダーフラグ
      */
@@ -274,8 +273,8 @@ public class UserDto {
 
     /**
      * フッターフラグを返す
-     * 
-     * @return footerFlag
+     *
+     * @return 健康情報ファイルの末尾に列名を出力するか
      */
     public Boolean getFooterFlag() {
         return footerFlag;
@@ -283,7 +282,7 @@ public class UserDto {
 
     /**
      * フッターフラグを設定する
-     * 
+     *
      * @param footerFlag
      *     フッターフラグ
      */
@@ -293,8 +292,8 @@ public class UserDto {
 
     /**
      * マスクフラグを返す
-     * 
-     * @return maskFlag
+     *
+     * @return 健康情報ファイルの出力値をマスクするか
      */
     public Boolean getMaskFlag() {
         return maskFlag;
@@ -302,7 +301,7 @@ public class UserDto {
 
     /**
      * マスクフラグを設定する
-     * 
+     *
      * @param maskFlag
      *     マスクフラグ
      */
@@ -312,8 +311,8 @@ public class UserDto {
 
     /**
      * 囲み文字利用フラグを返す
-     * 
-     * @return enclosureCharFlag
+     *
+     * @return CSVの各項目に囲み文字を付けるか
      */
     public Boolean getEnclosureCharFlag() {
         return enclosureCharFlag;
@@ -321,7 +320,7 @@ public class UserDto {
 
     /**
      * 囲み文字利用フラグを設定する
-     * 
+     *
      * @param enclosureCharFlag
      *     囲み文字利用フラグ
      */
@@ -331,8 +330,8 @@ public class UserDto {
 
     /**
      * 目標体重を返す
-     * 
-     * @return goalWeight
+     *
+     * @return ユーザが健康目標に設定した体重
      */
     public BigDecimal getGoalWeight() {
         return goalWeight;
@@ -340,7 +339,7 @@ public class UserDto {
 
     /**
      * 目標体重を設定する
-     * 
+     *
      * @param goalWeight
      *     目標体重
      */

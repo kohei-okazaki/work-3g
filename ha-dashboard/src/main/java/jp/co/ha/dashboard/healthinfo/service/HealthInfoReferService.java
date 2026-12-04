@@ -18,31 +18,31 @@ import jp.co.ha.db.entity.HealthInfoFileSetting;
 public interface HealthInfoReferService {
 
     /**
-     * 健康情報レスポンスリストを取得する
+     * 健康情報 ID または登録日で絞り込み、利用者の健康情報の件数を取得する。
      *
      * @param dto
      *     健康情報照会DTO
      * @param seqUserId
      *     ユーザID
-     * @return 健康情報レスポンスリスト
+     * @return 検索条件に一致する健康情報の件数
      * @throws BaseException
-     *     基底例外
+     *     検索条件に該当する健康情報の件数を取得できない場合
      */
     long getCount(HealthInfoReferenceDto dto, Long seqUserId)
             throws BaseException;
 
     /**
-     * 健康情報レスポンスリストを取得する
+     * 利用者の健康情報を検索し、登録日時を画面表示用の形式に整形する。
      *
      * @param dto
      *     健康情報照会DTO
      * @param seqUserId
      *     ユーザID
      * @param pageable
-     *     {@linkplain Pageable}
-     * @return 健康情報レスポンスリスト
+     *     対象ページの取得位置、件数、並び順を指定する条件
+     * @return 照会画面に表示する健康情報のリスト
      * @throws BaseException
-     *     基底例外
+     *     指定条件で健康情報を検索できない場合
      */
     List<HealthInfoReferenceDto> getHealthInfoResponseList(HealthInfoReferenceDto dto,
             Long seqUserId, Pageable pageable) throws BaseException;
@@ -54,7 +54,7 @@ public interface HealthInfoReferService {
      *     ユーザID
      * @param resultList
      *     健康情報照会レスポンスリスト
-     * @return modelList
+     * @return 検索結果を利用者別の CSV に出力するための行データのリスト
      */
     List<ReferenceCsvDownloadModel> toModelList(Long seqUserId,
             List<HealthInfoReferenceDto> resultList);
@@ -66,7 +66,7 @@ public interface HealthInfoReferService {
      *     健康情報ファイル設定
      * @return CSV設定情報
      * @throws BaseException
-     *     基底例外
+     *     照会結果の CSV 出力設定を構築できない場合
      */
     CsvConfig getCsvConfig(HealthInfoFileSetting entity) throws BaseException;
 

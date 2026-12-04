@@ -12,6 +12,8 @@ public interface EntityCrypter {
      *
      * @param entity
      *     Entityクラス
+     * @throws jp.co.ha.common.exception.SystemRuntimeException
+     *     暗号化対象のフィールドを読み出しまたは更新できなかった場合
      */
     void encrypt(Object entity);
 
@@ -20,6 +22,8 @@ public interface EntityCrypter {
      *
      * @param entity
      *     Entityクラス
+     * @throws jp.co.ha.common.exception.SystemRuntimeException
+     *     復号対象のフィールドを読み出しまたは更新できなかった場合
      */
     void decrypt(Object entity);
 }

@@ -26,7 +26,7 @@ public class HealthInfoFileForm implements BaseForm {
     /**
      * アップロードファイルを返す
      *
-     * @return multipartFile
+     * @return アップロードファイル
      */
     public MultipartFile getMultipartFile() {
         return multipartFile;
@@ -45,7 +45,7 @@ public class HealthInfoFileForm implements BaseForm {
     /**
      * 健康情報ファイルモデルリストを返す
      *
-     * @return modelList
+     * @return 健康情報ファイルモデルリスト
      */
     public List<HealthInfoCsvUploadModel> getModelList() {
         return modelList;

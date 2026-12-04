@@ -6,13 +6,7 @@ import jp.co.ha.common.db.BaseOnmemoryCache;
 import jp.co.ha.db.entity.RootRoleMt;
 
 /**
- * 管理者サイト権限マスタのキャッシュComponent
- * <table>
- * <tr>
- * <th>キャッシュ有効期限</th>
- * <td>1時間</td>
- * </tr>
- * </table>
+ * 管理者サイトの権限照会に使う権限マスタをメモリにキャッシュし、取得時に1時間の有効期限を確認する。
  *
  * @version 1.0.0
  */

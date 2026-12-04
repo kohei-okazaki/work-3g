@@ -33,7 +33,7 @@ public class AppUserEditApiRequest extends BaseRootApiRequest implements BaseApi
     /**
      * メールアドレスを返す
      *
-     * @return mailAddress
+     * @return メールアドレス
      */
     public String getMailAddress() {
         return mailAddress;
@@ -52,7 +52,7 @@ public class AppUserEditApiRequest extends BaseRootApiRequest implements BaseApi
     /**
      * パスワード有効期限を返す
      *
-     * @return passwordExpire
+     * @return パスワード有効期限
      */
     public LocalDate getPasswordExpire() {
         return passwordExpire;

@@ -20,7 +20,7 @@ public class NewsEntryApiRequest extends BaseRootApiRequest implements BaseApiRe
     @JsonProperty("title")
     @Required(message = "title is required")
     private String title;
-    /** 日付 */
+    /** お知らせに表示する日付の文字列 */
     @JsonProperty("date")
     @Required(message = "date is required")
     private String date;
@@ -37,7 +37,7 @@ public class NewsEntryApiRequest extends BaseRootApiRequest implements BaseApiRe
     /**
      * タイトルを返す
      *
-     * @return title
+     * @return タイトル
      */
     public String getTitle() {
         return title;
@@ -54,19 +54,19 @@ public class NewsEntryApiRequest extends BaseRootApiRequest implements BaseApiRe
     }
 
     /**
-     * 日付を返す
+     * お知らせの表示日付を返す。
      *
-     * @return date
+     * @return お知らせに表示する日付の文字列
      */
     public String getDate() {
         return date;
     }
 
     /**
-     * 日付を設定する
+     * お知らせの表示日付を設定する。
      *
      * @param date
-     *     日付
+     *     お知らせに表示する日付の文字列
      */
     public void setDate(String date) {
         this.date = date;
@@ -75,7 +75,7 @@ public class NewsEntryApiRequest extends BaseRootApiRequest implements BaseApiRe
     /**
      * 詳細を返す
      *
-     * @return detail
+     * @return 詳細
      */
     public String getDetail() {
         return detail;
@@ -94,7 +94,7 @@ public class NewsEntryApiRequest extends BaseRootApiRequest implements BaseApiRe
     /**
      * タグを返す
      *
-     * @return tag
+     * @return タグ
      */
     public Tag getTag() {
         return tag;
@@ -122,7 +122,7 @@ public class NewsEntryApiRequest extends BaseRootApiRequest implements BaseApiRe
         @JsonProperty("color")
         @Required(message = "color is required")
         private String color;
-        /** 名前 */
+        /** お知らせに付けるタグの表示名 */
         @JsonProperty("name")
         @Required(message = "name is required")
         private String name;
@@ -130,7 +130,7 @@ public class NewsEntryApiRequest extends BaseRootApiRequest implements BaseApiRe
         /**
          * 色を返す
          *
-         * @return color
+         * @return 色
          */
         public String getColor() {
             return color;
@@ -147,19 +147,19 @@ public class NewsEntryApiRequest extends BaseRootApiRequest implements BaseApiRe
         }
 
         /**
-         * 名前を返す
+         * お知らせに付けるタグの表示名を返す。
          *
-         * @return name
+         * @return お知らせに付けるタグの表示名
          */
         public String getName() {
             return name;
         }
 
         /**
-         * 名前を設定する
+         * お知らせに付けるタグの表示名を設定する。
          *
          * @param name
-         *     名前
+         *     お知らせに付けるタグの表示名
          */
         public void setName(String name) {
             this.name = name;

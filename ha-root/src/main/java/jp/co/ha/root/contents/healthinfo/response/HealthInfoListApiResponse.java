@@ -28,7 +28,7 @@ public class HealthInfoListApiResponse extends BaseRootApiResponse
     /**
      * 健康情報リストを返す
      *
-     * @return healthInfoResponseList
+     * @return 健康情報リスト
      */
     public List<HealthInfoResponse> getHealthInfoResponseList() {
         return healthInfoResponseList;
@@ -64,7 +64,7 @@ public class HealthInfoListApiResponse extends BaseRootApiResponse
         /** 体重 */
         @JsonProperty("weight")
         private BigDecimal weight;
-        /** BMI */
+        /** 身長と体重から算出した体格指数（BMI） */
         @JsonProperty("bmi")
         private BigDecimal bmi;
         /** 標準体重 */
@@ -81,7 +81,7 @@ public class HealthInfoListApiResponse extends BaseRootApiResponse
         /**
          * 健康情報IDを返す
          *
-         * @return seqHealthInfoId
+         * @return 健康情報ID
          */
         public Long getSeqHealthInfoId() {
             return seqHealthInfoId;
@@ -100,7 +100,7 @@ public class HealthInfoListApiResponse extends BaseRootApiResponse
         /**
          * ユーザIDを返す
          *
-         * @return seqUserId
+         * @return ユーザID
          */
         public Long getSeqUserId() {
             return seqUserId;
@@ -119,7 +119,7 @@ public class HealthInfoListApiResponse extends BaseRootApiResponse
         /**
          * 身長を返す
          *
-         * @return height
+         * @return 身長
          */
         public BigDecimal getHeight() {
             return height;
@@ -138,7 +138,7 @@ public class HealthInfoListApiResponse extends BaseRootApiResponse
         /**
          * 体重を返す
          *
-         * @return weight
+         * @return 体重
          */
         public BigDecimal getWeight() {
             return weight;
@@ -157,7 +157,7 @@ public class HealthInfoListApiResponse extends BaseRootApiResponse
         /**
          * BMIを返す
          *
-         * @return bmi
+         * @return 身長と体重から算出した体格指数（BMI）
          */
         public BigDecimal getBmi() {
             return bmi;
@@ -167,7 +167,7 @@ public class HealthInfoListApiResponse extends BaseRootApiResponse
          * BMIを設定する
          *
          * @param bmi
-         *     BMI
+         *     身長と体重から算出した体格指数（BMI）
          */
         public void setBmi(BigDecimal bmi) {
             this.bmi = bmi;
@@ -176,7 +176,7 @@ public class HealthInfoListApiResponse extends BaseRootApiResponse
         /**
          * 標準体重を返す
          *
-         * @return standardWeight
+         * @return 標準体重
          */
         public BigDecimal getStandardWeight() {
             return standardWeight;
@@ -195,7 +195,7 @@ public class HealthInfoListApiResponse extends BaseRootApiResponse
         /**
          * BMIステータスを返す
          *
-         * @return bmiStatus
+         * @return BMIステータス
          */
         public BmiStatus getBmiStatus() {
             return bmiStatus;
@@ -214,7 +214,7 @@ public class HealthInfoListApiResponse extends BaseRootApiResponse
         /**
          * 健康情報登録日時を返す
          *
-         * @return healthInfoRegDate
+         * @return 健康情報登録日時
          */
         public LocalDateTime getHealthInfoRegDate() {
             return healthInfoRegDate;
@@ -233,23 +233,23 @@ public class HealthInfoListApiResponse extends BaseRootApiResponse
     }
 
     /**
-     * BMIステータス
+     * BMI の判定区分と一覧画面で表示する文言を保持する。
      *
      * @version 1.0.0
      */
     public static class BmiStatus {
 
-        /** ステータス */
+        /** BMI の範囲に応じた判定区分 */
         @JsonProperty("status")
         private String status;
-        /** メッセージ */
+        /** BMI の判定区分に対応する表示メッセージ */
         @JsonProperty("message")
         private String message;
 
         /**
          * ステータスを返す
          *
-         * @return status
+         * @return BMI の判定区分
          */
         public String getStatus() {
             return status;
@@ -268,7 +268,7 @@ public class HealthInfoListApiResponse extends BaseRootApiResponse
         /**
          * メッセージを返す
          *
-         * @return message
+         * @return 判定区分に対応する表示メッセージ
          */
         public String getMessage() {
             return message;

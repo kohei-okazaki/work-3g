@@ -27,10 +27,10 @@ public enum ApiErrorCode implements BaseErrorCode, BaseEnum {
     ;
 
     /**
-     * コンストラクタ
+     * 健康管理APIのエラーに対し、内部コードと外部向けのコードをログレベルに関連付ける。
      *
      * @param value
-     *     value
+     *     内部処理でエラーを識別するコード
      * @param outerErrorCode
      *     ErrorCode(外部用)
      * @param logLevel
@@ -42,7 +42,7 @@ public enum ApiErrorCode implements BaseErrorCode, BaseEnum {
         this.logLevel = logLevel;
     }
 
-    /** value */
+    /** APIエラーを内部で識別するコード */
     private String value;
     /** ErrorCode(外部用) */
     private String outerErrorCode;
@@ -65,10 +65,12 @@ public enum ApiErrorCode implements BaseErrorCode, BaseEnum {
     }
 
     /**
-     * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
+     * 指定された内部エラーコードからAPIエラーを検索する。
+     *
      * @param value
-     *     値
-     * @return ApiErrorCode
+     *     検索する内部エラーコード
+     * @return 一致するAPIエラー。未定義のコードの場合は {@code null}
+     * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
      */
     public static ApiErrorCode of(String value) {
         return BaseEnum.of(ApiErrorCode.class, value);

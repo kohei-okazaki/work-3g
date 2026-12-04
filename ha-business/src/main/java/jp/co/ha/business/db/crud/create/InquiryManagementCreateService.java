@@ -11,7 +11,7 @@ public interface InquiryManagementCreateService {
 
     /**
      * 問い合わせ管理情報を登録する
-     * 
+     *
      * @param entity
      *     問い合わせ管理情報
      */

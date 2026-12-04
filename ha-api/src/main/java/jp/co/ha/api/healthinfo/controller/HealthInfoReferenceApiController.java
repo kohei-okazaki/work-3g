@@ -18,7 +18,7 @@ import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.api.ApiConnectInfo;
 
 /**
- * 健康情報照会APIコントローラ
+ * ユーザIDと健康情報IDで指定された健康情報を返す照会APIを公開する。
  *
  * @version 1.0.0
  */
@@ -27,22 +27,22 @@ import jp.co.ha.common.web.api.ApiConnectInfo;
 public class HealthInfoReferenceApiController extends
         BaseAppApiController<HealthInfoReferenceApiRequest, HealthInfoReferenceApiResponse> {
 
-    /** 健康情報照会サービス */
+    /** APIキーを照合して対象の健康情報を取得するサービス */
     @Autowired
     private HealthInfoReferenceService service;
 
     /**
-     * 健康情報照会APIを受け付ける
+     * パスと認証ヘッダーから照会要求を組み立て、検証して健康情報を取得する。
      *
      * @param seqUserId
-     *     ユーザID
+     *     健康情報を所有するユーザのID
      * @param seqHealthInfoId
-     *     健康情報ID
+     *     取得対象の健康情報ID
      * @param apiKey
-     *     APIキー
-     * @return 健康情報照会APIレスポンス
+     *     要求ヘッダーに指定されたユーザのAPIキー
+     * @return 取得した健康情報を含むHTTP 200の応答
      * @throws BaseException
-     *     基底例外
+     *     入力やAPIキーの検証、または健康情報の取得に失敗した場合
      */
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<HealthInfoReferenceApiResponse> doGet(

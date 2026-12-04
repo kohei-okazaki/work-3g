@@ -19,7 +19,11 @@ import java.lang.annotation.Target;
 @Target({ METHOD, FIELD, ANNOTATION_TYPE, CONSTRUCTOR, PARAMETER, TYPE_USE })
 public @interface Lengths {
 
-    /** Length */
+    /**
+     * 同じ入力に適用する文字数制約をまとめる。
+     *
+     * @return 適用する文字数制約の配列
+     */
     Length[] value();
 
 }

@@ -12,7 +12,7 @@ import org.mybatis.generator.api.dom.java.TopLevelClass;
 import jp.co.ha.common.log.annotation.Ignore;
 
 /**
- * 各XXXXEntity#serialVerisonUIDに{@linkplain Ignore}を付与するためのプラグインクラス
+ * 生成エンティティに、ログ出力対象から除外した直列化バージョン識別子を追加するプラグイン。
  *
  * @version 1.0.0
  */
@@ -31,10 +31,10 @@ public class AnnotatedSerializablePlugin extends PluginAdapter {
     }
 
     /**
-     * Ignoreアノテーションを付与する
-     * 
+     * 直列化バージョン識別子が未定義の場合に、ログ出力対象外としてフィールドを追加する。
+     *
      * @param topLevelClass
-     *     TopLevelClass
+     *     フィールドの追加先となる生成中のエンティティクラス
      */
     private void addSerializableWithAnnotatedUID(TopLevelClass topLevelClass) {
 

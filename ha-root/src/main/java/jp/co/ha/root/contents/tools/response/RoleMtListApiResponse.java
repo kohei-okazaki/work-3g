@@ -25,7 +25,7 @@ public class RoleMtListApiResponse extends BaseRootApiResponse
     /**
      * 権限リストを返す
      *
-     * @return roles
+     * @return 権限リスト
      */
     public List<Role> getRoles() {
         return roles;
@@ -52,7 +52,7 @@ public class RoleMtListApiResponse extends BaseRootApiResponse
         @JsonProperty("label")
         @JsonInclude(JsonInclude.Include.NON_NULL)
         private String label;
-        /** 値 */
+        /** 管理者の権限区分を選択する際の識別コード */
         @JsonProperty("value")
         @JsonInclude(JsonInclude.Include.NON_NULL)
         private String value;
@@ -77,19 +77,19 @@ public class RoleMtListApiResponse extends BaseRootApiResponse
         }
 
         /**
-         * 値を返す
+         * 管理者の権限区分のコードを返す。
          *
-         * @return value
+         * @return 権限を識別するコード
          */
         public String getValue() {
             return value;
         }
 
         /**
-         * 値を設定する
+         * 管理者の権限区分のコードを設定する。
          *
          * @param value
-         *     値
+         *     管理者の権限区分の識別コード
          */
         public void setValue(String value) {
             this.value = value;

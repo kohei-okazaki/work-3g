@@ -20,7 +20,7 @@ import jp.co.ha.business.io.file.csv.model.MonthlyHealthInfoSummaryModel;
 import jp.co.ha.db.entity.HealthInfo;
 
 /**
- * 月次健康情報集計バッチConfig<br>
+ * 月次の健康情報集計ファイルを作成して連携するジョブとステップを構成する。<br>
  * <ul>
  * <li>引数1=処理対象年月(YYYYMM)</li>
  * </ul>
@@ -37,11 +37,11 @@ public class MonthlyHealthInfoSummaryConfig extends BatchConfig {
      * 月次健康情報集計バッチJOB
      *
      * @param jobRepository
-     *     JobRepository
+     *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param monthlyHealthInfoSummaryBatchStep
      *     月次健康情報集計バッチSTEP
      * @param listener
-     *     BatchJobListener
+     *     ジョブの実行状況を記録して終了結果を通知するリスナー
      * @return 月次健康情報集計バッチJOB
      */
     @Bean(MONTHLY_HEALTH_INFO_SUMMARY_BATCH_JOB_NAME)
@@ -58,17 +58,17 @@ public class MonthlyHealthInfoSummaryConfig extends BatchConfig {
 
     /**
      * 月次健康情報集計バッチSTEP
-     * 
+     *
      * @param reader
-     *     Reader
+     *     集計対象期間の健康情報を読み込むリーダー
      * @param processor
-     *     Proccesor
+     *     健康情報を月次集計用CSVの行データに変換するプロセッサー
      * @param writer
-     *     Writer
+     *     月次集計CSVの出力と連携を担当するライター
      * @param jobRepository
-     *     JobRepository
+     *     ジョブとステップの実行メタデータを管理するリポジトリ
      * @param transactionManager
-     *     PlatformTransactionManager
+     *     ステップ処理のトランザクションを管理するコンポーネント
      * @return 月次健康情報集計バッチSTEP
      */
     @Bean(MONTHLY_HEALTH_INFO_SUMMARY_BACTH_STEP_NAME)

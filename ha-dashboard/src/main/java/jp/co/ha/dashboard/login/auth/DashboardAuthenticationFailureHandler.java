@@ -33,7 +33,7 @@ public class DashboardAuthenticationFailureHandler
     /** エラーメッセージキー */
     public static final String LOGIN_ERROR_MESSAGE_KEY = "loginErrorMessage";
 
-    /** message source */
+    /** ログイン失敗時のエラーコードを画面表示用の文言に解決するメッセージソース */
     @Autowired
     private MessageSource messageSource;
 
@@ -54,8 +54,8 @@ public class DashboardAuthenticationFailureHandler
      * エラーコードの解析
      *
      * @param exception
-     *     authentication exception
-     * @return dashboard error code
+     *     ログイン失敗時に認証処理から渡された例外
+     * @return ログイン画面に表示するメッセージを選択するためのエラーコード
      */
     private DashboardErrorCode resolveErrorCode(AuthenticationException exception) {
         if (exception instanceof UsernameNotFoundException) {

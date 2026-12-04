@@ -37,40 +37,42 @@ import jp.co.ha.common.util.StringUtil;
 import jp.co.ha.db.entity.NewsInfo;
 
 /**
- * お知らせ情報に関するService実装クラス
+ * お知らせの公開情報を管理し、本文の保存と登録・編集時の通知を行う。
  * 
  * @version 1.0.0
  */
 @Service
 public class NewsComponent {
 
-    /** JSON読取クラス */
+    /** S3に保存するお知らせ本文をJSONとDTOの間で変換する処理 */
     private static final JsonReader JSON_READER = new JsonReader();
 
-    /** お知らせ情報登録サービス */
+    /** お知らせ本文の格納先と公開状態をデータベースに登録するサービス */
     @Autowired
     private NewsInfoCreateService createService;
-    /** お知らせ情報更新サービス */
+    /** お知らせの論理削除をデータベースに反映するサービス */
     @Autowired
     private NewsInfoUpdateService updateService;
-    /** お知らせ情報検索サービス */
+    /** お知らせ一覧や詳細用にデータベースの管理情報を参照するサービス */
     @Autowired
     private NewsInfoSearchService searchService;
-    /** AWS S3Component */
+    /** お知らせ本文のS3への保存、読み出し、削除を行うコンポーネント */
     @Autowired
     private AwsS3Component s3;
-    /** SlackApiComponent */
+    /** お知らせの登録・編集内容をSlackへ通知するコンポーネント */
     @Autowired
     private SlackApiComponent slack;
 
     /**
      * 指定したページのお知らせ情報リストを取得する
-     * 
+     *
      * @param pageable
-     *     Pageable
+     *     取得するページの位置と件数
      * @return お知らせ情報リスト
      * @throws BaseException
      *     S3からお知らせ情報の取得に失敗した場合
+     * @throws SystemRuntimeException
+     *     お知らせ本文の入力ストリームを閉じる処理などで入出力に失敗した場合
      */
     public List<NewsDto> getNewsList(Pageable pageable) throws BaseException {
 
@@ -88,13 +90,15 @@ public class NewsComponent {
     }
 
     /**
-     * お知らせ情報Dtoを取得
-     * 
+     * S3からお知らせ本文を読み込み、画面で使うお知らせ情報に変換する。
+     *
      * @param s3Key
      *     S3キー
-     * @return お知らせ情報Dto
+     * @return お知らせ本文の変換結果。JSONを読み取れないかDTOに変換できない場合は {@code null}
      * @throws BaseException
-     *     JSON関連の処理に失敗した場合
+     *     S3からお知らせ本文を取得できなかった場合
+     * @throws SystemRuntimeException
+     *     お知らせ本文の入力ストリームを閉じる処理などで入出力に失敗した場合
      */
     public NewsDto getNewsDto(String s3Key) throws BaseException {
         // S3からお知らせJSONを取得
@@ -107,11 +111,13 @@ public class NewsComponent {
 
     /**
      * お知らせ情報を登録
-     * 
+     *
      * @param dto
      *     お知らせ情報Dto
      * @throws BaseException
      *     お知らせ情報JSONのアップロードに失敗した場合
+     * @throws SystemRuntimeException
+     *     お知らせ本文のJSON変換またはSlack共有に失敗した場合
      */
     public void createNews(NewsDto dto) throws BaseException {
 
@@ -132,13 +138,15 @@ public class NewsComponent {
 
     /**
      * お知らせ情報を更新
-     * 
+     *
      * @param dto
      *     お知らせ情報Dto
      * @param s3Key
      *     S3キー
      * @throws BaseException
      *     お知らせ情報JSONのアップロードに失敗した場合
+     * @throws SystemRuntimeException
+     *     お知らせ本文のJSON変換またはSlack共有に失敗した場合
      */
     public void updateNews(NewsDto dto, String s3Key) throws BaseException {
         // お知らせ情報JSON アップロード
@@ -147,7 +155,7 @@ public class NewsComponent {
 
     /**
      * お知らせ情報を削除
-     * 
+     *
      * @param s3Key
      *     S3キー
      * @throws BaseException
@@ -159,9 +167,9 @@ public class NewsComponent {
 
     /**
      * お知らせ情報一覧を取得
-     * 
+     *
      * @param selectOption
-     *     SelectOption
+     *     並び順や取得件数を指定する検索オプション
      * @return お知らせ情報一覧
      */
     public List<NewsInfo> findAll(SelectOption selectOption) {
@@ -170,7 +178,7 @@ public class NewsComponent {
 
     /**
      * お知らせ情報の総件数を取得する
-     * 
+     *
      * @return 総件数
      */
     public long count() {
@@ -179,7 +187,7 @@ public class NewsComponent {
 
     /**
      * お知らせ情報を取得
-     * 
+     *
      * @param seqNewsInfoId
      *     お知らせ情報ID
      * @return お知らせ情報
@@ -190,7 +198,7 @@ public class NewsComponent {
 
     /**
      * お知らせ情報を論理削除
-     * 
+     *
      * @param news
      *     お知らせ情報
      */
@@ -214,13 +222,15 @@ public class NewsComponent {
 
     /**
      * お知らせ情報JSON アップロード
-     * 
+     *
      * @param s3Key
      *     S3キー
      * @param dto
      *     お知らせ情報Dto
      * @throws BaseException
      *     JSONのアップロードに失敗した場合
+     * @throws SystemRuntimeException
+     *     お知らせ本文のJSON変換またはSlack共有に失敗した場合
      */
     private void upload(String s3Key, NewsDto dto) throws BaseException {
 

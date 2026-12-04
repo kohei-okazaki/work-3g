@@ -21,7 +21,7 @@ public interface NewsService {
 
     /**
      * 指定されたお知らせ情報IDと一致するお知らせ情報を返す
-     * 
+     *
      * @param seqNewsInfoId
      *     お知らせ情報ID
      * @return お知らせ情報
@@ -30,7 +30,7 @@ public interface NewsService {
 
     /**
      * お知らせ情報を削除する
-     * 
+     *
      * @param newsInfo
      *     お知らせ情報
      * @throws BaseException
@@ -40,7 +40,7 @@ public interface NewsService {
 
     /**
      * Slack通知を行う
-     * 
+     *
      * @param seqNewsInfoId
      *     お知らせ情報ID
      */
@@ -48,7 +48,7 @@ public interface NewsService {
 
     /**
      * お知らせ情報を更新する
-     * 
+     *
      * @param newsInfo
      *     お知らせ情報
      * @param request
@@ -61,7 +61,7 @@ public interface NewsService {
 
     /**
      * お知らせ情報を登録する
-     * 
+     *
      * @param request
      *     おしらせ情報登録APIリクエスト
      * @throws BaseException
@@ -71,9 +71,9 @@ public interface NewsService {
 
     /**
      * お知らせ情報リストを返す
-     * 
+     *
      * @param pageable
-     *     Pageable
+     *     対象ページの取得位置、件数、並び順を指定する条件
      * @return お知らせ情報リスト
      * @throws BaseException
      *     S3処理に失敗した場合
@@ -82,10 +82,10 @@ public interface NewsService {
 
     /**
      * PagingViewを返す
-     * 
+     *
      * @param pageable
-     *     Pageable
-     * @return PagingView
+     *     対象ページの取得位置、件数、並び順を指定する条件
+     * @return お知らせ一覧の総件数とページ情報
      */
     PagingView getPagingView(Pageable pageable);
 }

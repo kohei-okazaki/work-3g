@@ -49,11 +49,10 @@
                       </p>
                     </li>
                     <li>
-                      <p>コマンドプロンプトから以下のファイルを実行</p>
-                      <ol>
-                        <li><kbd>ha-build/bat/maven-build.bat local</kbd></li>
-                        <li><kbd>ha-build/bat/maven-flyway.bat</kbd></li>
-                      </ol>
+                      <p>
+                        WSL2上でローカルMySQLにマイグレーションを適用する。
+                        <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/ha-build/README.md#flywayの手動実行">Flywayの手動実行</a>
+                      </p>
                     </li>
                   </ol>
                 </details>
@@ -133,11 +132,10 @@
                       <p>カラム追加ページに基本の構文がある</p>
                     </li>
                     <li>
-                      <p>コマンドプロンプトから以下のファイルを実行</p>
-                      <ol>
-                        <li><kbd>ha-build/bat/maven-build.bat local</kbd></li>
-                        <li><kbd>ha-build/bat/maven-flyway.bat</kbd></li>
-                      </ol>
+                      <p>
+                        WSL2上でローカルMySQLにマイグレーションを適用する。
+                        <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/ha-build/README.md#flywayの手動実行">Flywayの手動実行</a>
+                      </p>
                     </li>
                   </ol>
                 </details>

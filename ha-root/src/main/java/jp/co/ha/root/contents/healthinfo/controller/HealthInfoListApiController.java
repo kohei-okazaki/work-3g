@@ -23,7 +23,7 @@ import jp.co.ha.root.contents.healthinfo.service.HealthInfoService;
 public class HealthInfoListApiController extends
         BaseRootApiController<HealthInfoListApiRequest, HealthInfoListApiResponse> {
 
-    /** 健康情報サービス */
+    /** 管理画面に返す健康情報とページ情報を用意するサービス */
     @Autowired
     private HealthInfoService service;
 

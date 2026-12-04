@@ -13,10 +13,10 @@ public enum CommonFlag implements BaseEnum {
     FALSE("0", false);
 
     /**
-     * コンストラクタ
+     * データ交換用のコードとアプリケーションが扱う真偽値を対応付ける。
      *
      * @param value
-     *     値
+     *     外部とのデータ交換で用いるフラグのコード
      * @param bool
      *     真偽値
      */
@@ -25,9 +25,9 @@ public enum CommonFlag implements BaseEnum {
         this.bool = bool;
     }
 
-    /** 値 */
+    /** 外部とのデータ交換に用いるフラグのコード。 */
     private String value;
-    /** 真偽値 */
+    /** 外部とのデータ交換に用いるフラグのコードに対応する真偽値。 */
     private boolean bool;
 
     @Override
@@ -36,19 +36,21 @@ public enum CommonFlag implements BaseEnum {
     }
 
     /**
-     * boolを返す
-     * 
-     * @return bool
+     * フラグをアプリケーションが扱う真偽値に変換する。
+     *
+     * @return フラグのコードに対応する真偽値
      */
     public boolean get() {
         return bool;
     }
 
     /**
+     * フラグのコードに対応する列挙定数を検索する。
+     *
      * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
      * @param value
      *     値
-     * @return CommonFlag
+     * @return 対応する列挙定数。未定義の場合は{@code null}
      */
     public static CommonFlag of(String value) {
         return BaseEnum.of(CommonFlag.class, value);

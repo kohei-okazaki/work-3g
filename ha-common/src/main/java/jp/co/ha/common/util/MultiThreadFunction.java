@@ -20,7 +20,7 @@ import jp.co.ha.common.type.BaseEnum;
  */
 public abstract class MultiThreadFunction<T> {
 
-    /** LOG */
+    /** スレッド数と並列処理の開始・終了を記録するロガー。 */
     private static final Logger LOG = LoggerFactory.getLogger(MultiThreadFunction.class);
 
     /**
@@ -84,14 +84,14 @@ public abstract class MultiThreadFunction<T> {
         /** 失敗 */
         FAILURE("1");
 
-        /** 値 */
+        /** 並列処理結果を表すコード。 */
         private String value;
 
         /**
-         * コンストラクタ
+         * 並列処理結果に対応する識別コードを設定する。
          *
          * @param value
-         *     値
+         *     並列処理結果を示すコード
          */
         private ResultType(String value) {
             this.value = value;

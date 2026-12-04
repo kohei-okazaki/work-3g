@@ -16,7 +16,7 @@ public class HealthInfoExcelComponent implements BaseExcelComponent {
     /**
      * 健康情報を返す
      *
-     * @return healthInfo
+     * @return Excelの行へ変換する健康情報1件
      */
     public HealthInfo getHealthInfo() {
         return healthInfo;

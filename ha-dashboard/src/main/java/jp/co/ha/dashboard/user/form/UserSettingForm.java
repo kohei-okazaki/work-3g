@@ -90,7 +90,7 @@ public class UserSettingForm implements BaseForm {
     /**
      * ユーザIDを返す
      *
-     * @return seqUserId
+     * @return ユーザID
      */
     public Long getSeqUserId() {
         return seqUserId;
@@ -109,7 +109,7 @@ public class UserSettingForm implements BaseForm {
     /**
      * パスワードを返す
      *
-     * @return password
+     * @return パスワード
      */
     public String getPassword() {
         return password;
@@ -128,7 +128,7 @@ public class UserSettingForm implements BaseForm {
     /**
      * 削除フラグを返す
      *
-     * @return deleteFlag
+     * @return 削除フラグ
      */
     public String getDeleteFlag() {
         return deleteFlag;
@@ -147,7 +147,7 @@ public class UserSettingForm implements BaseForm {
     /**
      * 備考を返す
      *
-     * @return remarks
+     * @return 備考
      */
     public String getRemarks() {
         return remarks;
@@ -166,7 +166,7 @@ public class UserSettingForm implements BaseForm {
     /**
      * メールアドレスを返す
      *
-     * @return mailAddress
+     * @return メールアドレス
      */
     public String getMailAddress() {
         return mailAddress;
@@ -184,8 +184,8 @@ public class UserSettingForm implements BaseForm {
 
     /**
      * 性別を返す
-     * 
-     * @return genderType
+     *
+     * @return 性別
      */
     public String getGenderType() {
         return genderType;
@@ -193,7 +193,7 @@ public class UserSettingForm implements BaseForm {
 
     /**
      * 性別を設定する
-     * 
+     *
      * @param genderType
      *     性別
      */
@@ -203,8 +203,8 @@ public class UserSettingForm implements BaseForm {
 
     /**
      * 誕生日を返す
-     * 
-     * @return birthDate
+     *
+     * @return 誕生日
      */
     public LocalDate getBirthDate() {
         return birthDate;
@@ -212,7 +212,7 @@ public class UserSettingForm implements BaseForm {
 
     /**
      * 誕生日を設定する
-     * 
+     *
      * @param birthDate
      *     誕生日
      */
@@ -222,8 +222,8 @@ public class UserSettingForm implements BaseForm {
 
     /**
      * 目標体重を返す
-     * 
-     * @return goalWeight
+     *
+     * @return 目標体重
      */
     public BigDecimal getGoalWeight() {
         return goalWeight;
@@ -231,7 +231,7 @@ public class UserSettingForm implements BaseForm {
 
     /**
      * 目標体重を設定する
-     * 
+     *
      * @param goalWeight
      *     目標体重
      */
@@ -242,7 +242,7 @@ public class UserSettingForm implements BaseForm {
     /**
      * APIキーを返す
      *
-     * @return apiKey
+     * @return APIキー
      */
     public String getApiKey() {
         return apiKey;
@@ -261,7 +261,7 @@ public class UserSettingForm implements BaseForm {
     /**
      * パスワード有効期限日を返す
      *
-     * @return passwordExpire
+     * @return パスワード有効期限日
      */
     public LocalDate getPasswordExpire() {
         return passwordExpire;
@@ -280,7 +280,7 @@ public class UserSettingForm implements BaseForm {
     /**
      * ヘッダー利用フラグを返す
      *
-     * @return headerFlag
+     * @return ヘッダー利用フラグ
      */
     public String getHeaderFlag() {
         return headerFlag;
@@ -299,7 +299,7 @@ public class UserSettingForm implements BaseForm {
     /**
      * フッター利用フラグを返す
      *
-     * @return footerFlag
+     * @return フッター利用フラグ
      */
     public String getFooterFlag() {
         return footerFlag;
@@ -318,7 +318,7 @@ public class UserSettingForm implements BaseForm {
     /**
      * マスク利用フラグを返す
      *
-     * @return maskFlag
+     * @return マスク利用フラグ
      */
     public String getMaskFlag() {
         return maskFlag;
@@ -337,7 +337,7 @@ public class UserSettingForm implements BaseForm {
     /**
      * 囲い文字利用フラグを返す
      *
-     * @return enclosureCharFlag
+     * @return 囲い文字利用フラグ
      */
     public String getEnclosureCharFlag() {
         return enclosureCharFlag;

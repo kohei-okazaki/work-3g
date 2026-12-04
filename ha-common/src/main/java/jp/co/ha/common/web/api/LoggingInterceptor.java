@@ -18,7 +18,7 @@ import jp.co.ha.common.log.LoggerFactory;
  */
 public class LoggingInterceptor implements ClientHttpRequestInterceptor {
 
-    /** LOG */
+    /** HTTP通信のリクエストとレスポンスの概要を記録するロガー。 */
     private static final Logger LOG = LoggerFactory.getLogger(LoggingInterceptor.class);
 
     @Override

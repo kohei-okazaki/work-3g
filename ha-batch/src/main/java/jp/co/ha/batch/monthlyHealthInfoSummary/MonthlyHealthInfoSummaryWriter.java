@@ -37,7 +37,7 @@ import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.common.util.FileUtil;
 
 /**
- * 月次健康情報集計処理-Writer<br>
+ * 月次健康情報をCSVに出力し、ステップ正常終了時に圧縮ファイルを連携する。<br>
  * <ul>
  * <li>月次健康情報集計CSV作成</li>
  * <li>S3アップロード</li>
@@ -52,7 +52,7 @@ public class MonthlyHealthInfoSummaryWriter
         extends FlatFileItemWriter<MonthlyHealthInfoSummaryModel>
         implements StepExecutionListener {
 
-    /** LOG */
+    /** 月次集計ファイルの出力と連携結果を記録するロガー */
     private static final Logger LOG = LoggerFactory
             .getLogger(MonthlyHealthInfoSummaryWriter.class);
     /** CSV項目名配列 */
@@ -63,26 +63,26 @@ public class MonthlyHealthInfoSummaryWriter
 
     /** バッチプロパティファイル */
     private BatchProperties prop;
-    /** AWS-S3 Component */
+    /** 圧縮した月次集計ファイルをS3に保存するコンポーネント */
     private AwsS3Component s3;
-    /** Slack Component */
+    /** 圧縮ファイルとアップロード先を通知するコンポーネント */
     private SlackApiComponent slack;
     /** 処理対象年月 */
     private String targetDate;
     /** 出力対象パス */
     private Path targetPath;
-    /** StepExecution */
+    /** 正常終了時だけファイルを連携するために参照するステップ実行情報 */
     private StepExecution stepExecution;
 
     /**
-     * コンストラクタ
-     * 
+     * 対象月とファイル連携先を受け取り、月次集計CSVの出力を設定する。
+     *
      * @param prop
      *     健康情報設定ファイル
      * @param s3
-     *     AWS-S3 Component
+     *     圧縮した出力ファイルをS3に保存するコンポーネント
      * @param slack
-     *     Slack Component
+     *     出力ファイルの連携結果をSlackへ通知するコンポーネント
      * @param targetDate
      *     処理対象年月
      */
@@ -197,9 +197,9 @@ public class MonthlyHealthInfoSummaryWriter
     }
 
     /**
-     * 初期化処理
-     * 
-     * @return DelimitedLineAggregator
+     * 指定した項目順で月次集計モデルをCSVの行にする集約器を作成する。
+     *
+     * @return 月次集計モデルをカンマ区切りの行に変換する集約器
      */
     private static DelimitedLineAggregator<MonthlyHealthInfoSummaryModel> createLineAggregator() {
 

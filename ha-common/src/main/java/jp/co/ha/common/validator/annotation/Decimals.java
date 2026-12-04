@@ -21,7 +21,11 @@ import java.lang.annotation.Target;
 
 public @interface Decimals {
 
-    /** Decimal */
+    /**
+     * 同じ入力に適用する数値範囲の制約をまとめる。
+     *
+     * @return 適用する数値範囲の制約の配列
+     */
     Decimal[] value();
 
 }

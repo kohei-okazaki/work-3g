@@ -15,9 +15,9 @@ import jp.co.ha.common.validator.annotation.Length;
  */
 public class LengthValidator implements ConstraintValidator<Length, Object> {
 
-    /** length */
+    /** 入力の長さと比較する基準文字数。 */
     private int length;
-    /** mode */
+    /** 入力の長さの一致、上限、下限を指定する比較方式。 */
     private LengthMode mode;
 
     @Override

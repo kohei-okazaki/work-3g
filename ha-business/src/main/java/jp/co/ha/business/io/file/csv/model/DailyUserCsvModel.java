@@ -40,8 +40,8 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * ユーザIDを返す
-     * 
-     * @return seqUserId
+     *
+     * @return 対象のユーザを特定するID
      */
     public Long getSeqUserId() {
         return seqUserId;
@@ -49,7 +49,7 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * ユーザIDを設定する
-     * 
+     *
      * @param seqUserId
      *     ユーザID
      */
@@ -59,8 +59,8 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * 削除フラグを返す
-     * 
-     * @return deleteFlag
+     *
+     * @return {@code true} の場合は論理削除済み
      */
     public Boolean getDeleteFlag() {
         return deleteFlag;
@@ -68,7 +68,7 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * 削除フラグを設定する
-     * 
+     *
      * @param deleteFlag
      *     削除フラグ
      */
@@ -78,8 +78,8 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * 備考を返す
-     * 
-     * @return remarks
+     *
+     * @return ユーザに関する備考
      */
     public String getRemarks() {
         return remarks;
@@ -87,7 +87,7 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * 備考を設定する
-     * 
+     *
      * @param remarks
      *     備考
      */
@@ -97,8 +97,8 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * パスワード有効期限を返す
-     * 
-     * @return passwordExpire
+     *
+     * @return アカウント用パスワードの有効期限
      */
     public String getPasswordExpire() {
         return passwordExpire;
@@ -106,7 +106,7 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * パスワード有効期限を設定する
-     * 
+     *
      * @param passwordExpire
      *     パスワード有効期限
      */
@@ -116,8 +116,8 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * 性別を返す
-     * 
-     * @return genderType
+     *
+     * @return CSVへ出力するユーザの性別区分
      */
     public int getGenderType() {
         return genderType;
@@ -125,7 +125,7 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * 性別を設定する
-     * 
+     *
      * @param genderType
      *     性別
      */
@@ -135,8 +135,8 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * 誕生日を返す
-     * 
-     * @return birthDate
+     *
+     * @return ユーザの生年月日
      */
     public String getBirthDate() {
         return birthDate;
@@ -144,7 +144,7 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * 誕生日を設定する
-     * 
+     *
      * @param birthDate
      *     誕生日
      */
@@ -154,8 +154,8 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * 目標体重を返す
-     * 
-     * @return goalWeight
+     *
+     * @return ユーザが健康目標に設定した体重
      */
     public BigDecimal getGoalWeight() {
         return goalWeight;
@@ -163,7 +163,7 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * 目標体重を設定する
-     * 
+     *
      * @param goalWeight
      *     目標体重
      */
@@ -173,8 +173,8 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * 登録日時を返す
-     * 
-     * @return regDate
+     *
+     * @return レコードを作成した日時
      */
     public String getRegDate() {
         return regDate;
@@ -182,7 +182,7 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * 登録日時を設定する
-     * 
+     *
      * @param regDate
      *     登録日時
      */
@@ -192,8 +192,8 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * 更新日時を返す
-     * 
-     * @return updateDate
+     *
+     * @return レコードを更新した日時
      */
     public String getUpdateDate() {
         return updateDate;
@@ -201,7 +201,7 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * 更新日時を設定する
-     * 
+     *
      * @param updateDate
      *     更新日時
      */
@@ -211,8 +211,8 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * ヘッダ利用有無フラグを返す
-     * 
-     * @return headerFlag
+     *
+     * @return 健康情報ファイルの先頭に列名を出力するか
      */
     public Boolean getHeaderFlag() {
         return headerFlag;
@@ -220,7 +220,7 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * ヘッダ利用有無フラグを設定する
-     * 
+     *
      * @param headerFlag
      *     ヘッダ利用有無フラグ
      */
@@ -230,8 +230,8 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * フッタ利用有無フラグを返す
-     * 
-     * @return footerFlag
+     *
+     * @return 健康情報ファイルの末尾に列名を出力するか
      */
     public Boolean getFooterFlag() {
         return footerFlag;
@@ -239,7 +239,7 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * フッタ利用有無フラグを設定する
-     * 
+     *
      * @param footerFlag
      *     フッタ利用有無フラグ
      */
@@ -249,8 +249,8 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * マスク利用有無フラグを返す
-     * 
-     * @return maskFlag
+     *
+     * @return 健康情報ファイルの出力値をマスクするか
      */
     public Boolean getMaskFlag() {
         return maskFlag;
@@ -258,7 +258,7 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * マスク利用有無フラグを設定する
-     * 
+     *
      * @param maskFlag
      *     マスク利用有無フラグ
      */
@@ -268,8 +268,8 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * 囲み文字利用有無フラグを返す
-     * 
-     * @return enclosureCharFlag
+     *
+     * @return CSVの各項目に囲み文字を付けるか
      */
     public Boolean getEnclosureCharFlag() {
         return enclosureCharFlag;
@@ -277,7 +277,7 @@ public class DailyUserCsvModel implements BaseCsvModel {
 
     /**
      * 囲み文字利用有無フラグを設定する
-     * 
+     *
      * @param enclosureCharFlag
      *     囲み文字利用有無フラグ
      */

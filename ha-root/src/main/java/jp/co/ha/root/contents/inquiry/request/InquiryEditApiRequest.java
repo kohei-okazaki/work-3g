@@ -15,7 +15,7 @@ import jp.co.ha.root.base.BaseRootApiRequest;
  */
 public class InquiryEditApiRequest extends BaseRootApiRequest implements BaseApiRequest {
 
-    /** ステータス */
+    /** 問い合わせに設定する新しい対応状況 */
     @JsonProperty("status")
     @Required(message = "status is required")
     private Status status;
@@ -27,19 +27,19 @@ public class InquiryEditApiRequest extends BaseRootApiRequest implements BaseApi
     private Long seqRootLoginInfoId;
 
     /**
-     * ステータスを返す
+     * 問い合わせの更新後に適用する対応状況を返す。
      *
-     * @return status
+     * @return 問い合わせに設定する新しい対応状況
      */
     public Status getStatus() {
         return status;
     }
 
     /**
-     * ステータスを設定する
+     * 問い合わせに適用する対応状況を設定する。
      *
      * @param status
-     *     ステータス
+     *     問い合わせに設定する新しい対応状況
      */
     public void setStatus(Status status) {
         this.status = status;
@@ -48,7 +48,7 @@ public class InquiryEditApiRequest extends BaseRootApiRequest implements BaseApi
     /**
      * 管理者サイトログイン情報IDを返す
      *
-     * @return seqRootLoginInfoId
+     * @return 管理者サイトログイン情報ID
      */
     public Long getSeqRootLoginInfoId() {
         return seqRootLoginInfoId;

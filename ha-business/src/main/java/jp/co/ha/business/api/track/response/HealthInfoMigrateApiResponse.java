@@ -15,7 +15,7 @@ import jp.co.ha.common.web.form.BaseApiResponse;
 public class HealthInfoMigrateApiResponse extends BaseTrackApiResponse
         implements BaseApiResponse {
 
-    /** ID */
+    /** 連携先が応答に含める健康情報の識別子 */
     @JsonProperty("id")
     private Long id;
 
@@ -26,8 +26,8 @@ public class HealthInfoMigrateApiResponse extends BaseTrackApiResponse
 
     /**
      * IDを返す
-     * 
-     * @return id
+     *
+     * @return 連携API応答の {@code id} 項目。応答で省略された場合は {@code null}
      */
     public Long getId() {
         return id;
@@ -35,9 +35,9 @@ public class HealthInfoMigrateApiResponse extends BaseTrackApiResponse
 
     /**
      * IDを設定する
-     * 
+     *
      * @param id
-     *     ID
+     *     連携API応答の識別子
      */
     public void setId(Long id) {
         this.id = id;
@@ -45,8 +45,8 @@ public class HealthInfoMigrateApiResponse extends BaseTrackApiResponse
 
     /**
      * 連携日時を返す
-     * 
-     * @return syncedAt
+     *
+     * @return 連携先が処理を完了した日時
      */
     public LocalDateTime getSyncedAt() {
         return syncedAt;
@@ -54,7 +54,7 @@ public class HealthInfoMigrateApiResponse extends BaseTrackApiResponse
 
     /**
      * 連携日時を設定する
-     * 
+     *
      * @param syncedAt
      *     連携日時
      */

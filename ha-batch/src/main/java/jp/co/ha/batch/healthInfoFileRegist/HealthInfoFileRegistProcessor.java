@@ -13,7 +13,7 @@ import jp.co.ha.common.validator.ValidateErrorResult;
 import jp.co.ha.common.validator.ValidateErrorResult.ValidateError;
 
 /**
- * 健康情報一括登録処理-Reader
+ * APIキーを除く登録要求の入力項目を検証する。
  *
  * @version 1.0.0
  */
@@ -26,7 +26,7 @@ public class HealthInfoFileRegistProcessor
     private BeanValidator<HealthInfoRegistApiRequest> validator;
 
     /**
-     * コンストラクタ
+     * ファイルから変換した登録要求の検証に使うバリデーターを受け取る。
      *
      * @param validator
      *     妥当性チェック

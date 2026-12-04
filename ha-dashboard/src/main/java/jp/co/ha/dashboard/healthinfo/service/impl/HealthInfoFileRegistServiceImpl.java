@@ -36,19 +36,19 @@ import jp.co.ha.db.entity.User;
 @Service
 public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistService {
 
-    /** API通信ログComponent */
+    /** CSV の行ごとの登録に通信ログ用 ID を割り当て、送受信内容をキューに登録するコンポーネント */
     @Autowired
     private ApiLogComponent apiLogComponent;
-    /** ユーザComponent */
+    /** 健康情報登録 API の認証に使用する利用者の API キーを取得するコンポーネント */
     @Autowired
     private UserComponent userComponent;
     /** 健康情報登録API */
     @Autowired
     private HealthInfoRegistApi registApi;
-    /** 健康情報設定ファイル */
+    /** 健康情報登録 API の接続先 URL を供給する設定 */
     @Autowired
     private HealthInfoProperties prop;
-    /** 妥当性チェックValidator */
+    /** アップロードする CSV の各値が入力制約を満たすか検証するバリデーター */
     @Autowired
     private BeanValidator<HealthInfoCsvUploadModel> validator;
 

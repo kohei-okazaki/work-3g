@@ -59,21 +59,21 @@ import jp.co.ha.db.entity.HealthInfoFileSetting;
 @RequestMapping("healthinfo")
 public class HealthInfoRegistController implements BaseWizardController<HealthInfoForm> {
 
-    /** 健康情報サービス */
+    /** 入力された健康情報の登録、確認メールの依頼、ファイル出力用データの準備を行うサービス */
     @Autowired
     private HealthInfoService healthInfoService;
-    /** 健康情報検索サービス */
+    /** 登録前の測定値と、ダウンロードする登録済みの健康情報を取得するサービス */
     @Autowired
     private HealthInfoSearchService healthInfoSearchService;
-    /** Excelダウンロードサービス */
+    /** 登録済みの健康情報を Excel ダウンロード用のビューに変換するサービス */
     @Autowired
     @HealthInfoDownloadExcel
     private ExcelDownloadService<HealthInfoExcelComponent> excelDownloadService;
-    /** CSVダウンロードサービス */
+    /** 登録済みの健康情報を利用者の出力設定に従って CSV に書き出すサービス */
     @Autowired
     @HealthInfoDownloadCsv
     private CsvDownloadService<HealthInfoCsvDownloadModel> csvDownloadService;
-    /** セッションComponent */
+    /** 入力確認から登録完了まで利用者 ID と健康情報フォームを保持するコンポーネント */
     @Autowired
     private SessionComponent sessionComponent;
     /** 健康情報ファイル設定 */
@@ -83,7 +83,7 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
     /**
      * Formを返す
      *
-     * @return HealthInfoForm
+     * @return 身長と体重の登録に使用する空の入力フォーム
      */
     @ModelAttribute("healthInfoForm")
     public HealthInfoForm setUpForm() {
@@ -165,10 +165,12 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
      * 健康情報Excelをダウンロードする
      *
      * @param request
-     *     {@linkplain HttpServletRequest}
-     * @return {@linkplain ModelAndView}
+     *     利用者のセッション情報を取得する HTTP リクエスト
+     * @return 登録した健康情報を Excel ファイルとして返すビュー
      * @throws BaseException
-     *     基底例外
+     *     確認済みの健康情報を取得できない場合、または Excel の生成に失敗した場合
+     * @throws BusinessException
+     *     セッションに登録フォームがないか、対応する健康情報が見つからない場合
      */
     @GetMapping("/exceldownload")
     public ModelAndView excelDownload(HttpServletRequest request) throws BaseException {
@@ -200,11 +202,15 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
      * 健康情報CSVをダウンロードする
      *
      * @param request
-     *     HttpServletRequest
+     *     利用者のセッション情報を取得する HTTP リクエスト
      * @param response
-     *     HttpServletResponse
+     *     CSV の内容とダウンロード用のヘッダーを書き込む HTTP レスポンス
      * @throws BaseException
-     *     基底例外
+     *     確認済みの健康情報を取得できない場合、または CSV の生成に失敗した場合
+     * @throws BusinessException
+     *     セッションに登録フォームがないか、対応する健康情報が見つからない場合
+     * @throws SystemException
+     *     CSV を HTTP レスポンスに出力できない場合
      */
     @GetMapping("/csvdownload")
     public void csvDownload(HttpServletRequest request, HttpServletResponse response)
@@ -253,7 +259,7 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
      *     ユーザID
      * @return Excel設定情報
      * @throws BaseException
-     *     基底例外
+     *     健康情報の Excel 出力設定を取得できない場合
      */
     private ExcelConfig getExcelConfig(Long seqUserId) throws BaseException {
 

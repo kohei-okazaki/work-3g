@@ -25,7 +25,7 @@ import jp.co.ha.dashboard.view.DashboardView;
 public class DashboardExceptionHandler extends BaseExceptionHandler
         implements HandlerExceptionResolver {
 
-    /** SlackComponent */
+    /** ダッシュボードで発生した例外を Slack に通知するためのコンポーネント */
     @Autowired
     private SlackApiComponent slack;
 

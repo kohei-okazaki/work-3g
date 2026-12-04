@@ -17,8 +17,7 @@ import jp.co.ha.common.exception.SystemException;
 import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.util.CollectionUtil;
-import software.amazon.awssdk.http.SdkHttpClient;
-import software.amazon.awssdk.http.apache.ApacheHttpClient;
+import software.amazon.awssdk.http.apache5.Apache5HttpClient;
 import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.model.DeleteMessageRequest;
 import software.amazon.awssdk.services.sqs.model.GetQueueUrlRequest;
@@ -35,53 +34,52 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class AwsSqsComponent {
 
-    /** LOG */
+    /** SQSの送受信およびメッセージの削除を記録するロガー。 */
     private static final Logger LOG = LoggerFactory.getLogger(AwsSqsComponent.class);
-    /** ObjectMapper */
+    /** SQSメッセージのペイロードとJSONを相互に変換するマッパー。 */
     private final JsonMapper MAPPER;
-    /** AWS設定ファイル情報 */
+    /** SQSクライアントのリージョンとタイムアウト設定。 */
     @Autowired
     private AwsProperties awsProps;
-    /** AWS認証情報Component */
+    /** 実行環境に対応するSQSクライアントの認証情報を取得するコンポーネント。 */
     @Autowired
     private AwsAuthComponent auth;
 
     /**
-     * コンストラクタ
-     * 
+     * メッセージの本文に使用するJSONマッパーを設定する。
+     *
      * @param mapper
-     *     ObjectMapper
+     *     SQSメッセージのJSON変換に使用するマッパー
      */
     public AwsSqsComponent(JsonMapper mapper) {
         this.MAPPER = mapper;
     }
 
     /**
-     * queue登録
-     * 
+     * メッセージ本文をJSONに変換し、スタンダードキューに送信する。
+     *
      * @param queueName
      *     キュー名
      * @param payload
-     *     Queue情報
+     *     JSONに変換して送信するメッセージ本文
      * @throws BaseException
-     *     Queueの登録に失敗した場合
+     *     JSON変換、キューURLの取得、またはメッセージ送信に失敗した場合
      */
     public void enqueue(String queueName, Object payload) throws BaseException {
         this.enqueue(queueName, payload, null);
     }
 
     /**
-     * queue登録<br>
-     * <b>※FIFOのキューの場合、こちらのメソッドを呼び出すこと</b>
-     * 
+     * メッセージ本文をJSONに変換してキューに送信する。FIFOキューではグループIDを指定する。
+     *
      * @param queueName
      *     キュー名
      * @param payload
-     *     Queue情報
+     *     JSONに変換して送信するメッセージ本文
      * @param groupId
-     *     グループID
+     *     FIFOキューで順序を維持するメッセージグループのID。スタンダードキューの場合は{@code null}
      * @throws BaseException
-     *     Queueの登録に失敗した場合
+     *     JSON変換、キューURLの取得、またはメッセージ送信に失敗した場合
      */
     public void enqueue(String queueName, Object payload, String groupId)
             throws BaseException {
@@ -112,23 +110,23 @@ public class AwsSqsComponent {
     }
 
     /**
-     * queue情報を取得
-     * 
+     * キューからメッセージを受信し、本文と削除用ハンドルを取得する。
+     *
      * @param <T>
-     *     queue情報型
+     *     JSONから復元するメッセージ本文の型
      * @param queueName
      *     キュー名
      * @param clazz
-     *     レスポンスクラス型
+     *     JSONからメッセージ本文を復元する対象クラス
      * @param waitTimeSecond
-     *     長輪講
+     *     ロングポーリングでメッセージの到着を待つ時間（秒）
      * @param visibilityTimeout
-     *     処理中の再配信防止
+     *     受信したメッセージを他の受信側から不可視にする時間（秒）
      * @param maxSize
-     *     最大処理件数
-     * @return queue情報のリスト
+     *     1回の受信で取得するメッセージの最大件数
+     * @return 受信したメッセージの一覧。受信できなかった場合は空のリスト
      * @throws BaseException
-     *     queue情報の取得に失敗した場合
+     *     キューURLの取得、メッセージ受信、または本文のJSON変換に失敗した場合
      */
     public <T> List<DequeueResult<T>> pollQueueBatchWithHandle(String queueName,
             Class<T> clazz, int waitTimeSecond, int visibilityTimeout, int maxSize)
@@ -144,7 +142,7 @@ public class AwsSqsComponent {
 
             ReceiveMessageResponse response = sqs.receiveMessage(r -> r
                     .queueUrl(queueUrl)
-                    // 長輪講
+                    // ロングポーリングでメッセージの到着を待つ
                     .waitTimeSeconds(waitTimeSecond)
                     // 処理中の再配信防止
                     .visibilityTimeout(visibilityTimeout)
@@ -171,23 +169,23 @@ public class AwsSqsComponent {
     }
 
     /**
-     * queue情報を取得
-     * 
+     * キューからメッセージを受信し、JSONから復元した本文を取得する。
+     *
      * @param <T>
-     *     queue情報型
+     *     JSONから復元するメッセージ本文の型
      * @param queueName
      *     キュー名
      * @param clazz
-     *     レスポンスクラス型
+     *     JSONからメッセージ本文を復元する対象クラス
      * @param waitTimeSecond
-     *     長輪講
+     *     ロングポーリングでメッセージの到着を待つ時間（秒）
      * @param visibilityTimeout
-     *     処理中の再配信防止
+     *     受信したメッセージを他の受信側から不可視にする時間（秒）
      * @param maxSize
-     *     最大処理件数
-     * @return queue情報のリスト
+     *     1回の受信で取得するメッセージの最大件数
+     * @return 受信したメッセージの一覧。受信できなかった場合は空のリスト
      * @throws BaseException
-     *     queue情報の取得に失敗した場合
+     *     キューURLの取得、メッセージ受信、または本文のJSON変換に失敗した場合
      */
     public <T> List<T> pollQueueBatch(String queueName,
             Class<T> clazz, int waitTimeSecond, int visibilityTimeout, int maxSize)
@@ -203,7 +201,7 @@ public class AwsSqsComponent {
 
             ReceiveMessageResponse response = sqs.receiveMessage(r -> r
                     .queueUrl(queueUrl)
-                    // 長輪講
+                    // ロングポーリングでメッセージの到着を待つ
                     .waitTimeSeconds(waitTimeSecond)
                     // 処理中の再配信防止
                     .visibilityTimeout(visibilityTimeout)
@@ -228,14 +226,14 @@ public class AwsSqsComponent {
     }
 
     /**
-     * 単一削除（ReceiptHandle 指定）
-     * 
+     * 受信時のレシートハンドルを使い、処理済みのメッセージを削除する。
+     *
      * @param queueName
      *     キュー名
      * @param receiptHandle
-     *     receiptHandle
+     *     SQSが受信時に返したメッセージ削除用のハンドル
      * @throws BaseException
-     *     queue情報の取得、またはqueueの削除に失敗した場合
+     *     キューURLの取得またはメッセージ削除に失敗した場合
      */
     public void ackOne(String queueName, String receiptHandle)
             throws BaseException {
@@ -255,26 +253,24 @@ public class AwsSqsComponent {
     }
 
     /**
-     * {@linkplain SqsClient}を返す
-     * 
-     * @return SqsClient
+     * SQS用の接続・ソケットタイムアウトを設定したクライアントを生成する
+     *
+     * @return 接続とソケットのタイムアウトを設定したSQSクライアント
      * @throws BaseException
      *     AWSクライアント接続エラー
      */
     private SqsClient getSqsClient() throws BaseException {
 
         try {
-            // HttpClient にタイムアウトを設定する
-            SdkHttpClient httpClient = ApacheHttpClient.builder()
+            Apache5HttpClient.Builder httpClientBuilder = Apache5HttpClient.builder()
                     .connectionTimeout(
                             Duration.ofMillis(awsProps.sqsConnnectionTimeout()))
-                    .socketTimeout(Duration.ofMillis(awsProps.sqsSocketTimeout()))
-                    .build();
+                    .socketTimeout(Duration.ofMillis(awsProps.sqsSocketTimeout()));
 
             return SqsClient.builder()
                     .region(awsProps.region())
                     .credentialsProvider(auth.getProvider())
-                    .httpClient(httpClient)
+                    .httpClientBuilder(httpClientBuilder)
                     .build();
         } catch (Exception e) {
             throw new SystemException(AWS_CLIENT_CONNECT_ERROR, e);
@@ -282,17 +278,17 @@ public class AwsSqsComponent {
     }
 
     /**
-     * deQueue結果クラス
-     * 
+     * 受信したメッセージ本文と、識別や削除に必要な情報を保持する。
+     *
      * @version 1.0.0
      * @param payload
-     *     Payload
+     *     JSONから復元したメッセージの本文
      * @param receiptHandle
-     *     receiptHandle
+     *     SQSが受信時に返したメッセージ削除用のハンドル
      * @param messageId
-     *     messageId
+     *     SQSが付与したメッセージ識別子
      * @param <T>
-     *     キュー型
+     *     JSONから復元したメッセージ本文の型
      */
     public static record DequeueResult<T>(T payload, String receiptHandle,
             String messageId) {

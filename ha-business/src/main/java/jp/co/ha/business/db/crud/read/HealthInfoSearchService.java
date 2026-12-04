@@ -26,7 +26,7 @@ public interface HealthInfoSearchService {
      * @param toHealthInfoRegDate
      *     健康情報作成日時(終了)
      * @param selectOption
-     *     {@linkplain SelectOption}
+     *     並び順や取得件数を指定する検索オプション
      * @return 健康情報リスト
      */
     List<HealthInfo> findBySeqUserIdBetweenHealthInfoRegDate(Long seqUserId,
@@ -82,7 +82,7 @@ public interface HealthInfoSearchService {
      * @param seqUserId
      *     ユーザID
      * @param selectOption
-     *     {@linkplain SelectOption}
+     *     並び順や取得件数を指定する検索オプション
      * @return 健康情報リスト
      */
     List<HealthInfo> findBySeqUserId(Long seqUserId, SelectOption selectOption);
@@ -128,20 +128,15 @@ public interface HealthInfoSearchService {
     List<CompositeMonthlyRegData> findMonthly(LocalDateTime from, LocalDateTime to);
 
     /**
-     * 以下の条件で健康情報を検索する
-     * <ul>
-     * <li>ユーザID = 指定したユーザID</li>
-     * <li>健康情報ID < 指定した健康情報ID</li>
-     * <li>最後の1件</li>
-     * </ul>
+     * 指定したユーザの有効な健康情報から、健康情報IDが上限より小さいレコードを検索する。
      *
      * @param seqHealthInfoId
-     *     健康情報ID
+     *     検索対象に含めない健康情報IDの上限
      * @param seqUserId
-     *     ユーザID
+     *     検索対象のユーザID
      * @param selectOption
-     *     {@linkplain SelectOption}
-     * @return 健康情報
+     *     並び順や取得件数を指定する検索オプション
+     * @return 検索結果の先頭レコード。該当する健康情報がない場合は {@code null}
      */
     HealthInfo findBySeqUserIdAndLowerSeqHealthInfoId(Long seqHealthInfoId,
             Long seqUserId, SelectOption selectOption);

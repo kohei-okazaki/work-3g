@@ -28,7 +28,7 @@ import jp.co.ha.root.contents.api.response.ApiLogListApiResponse.ApiLog;
 @Service
 public class ApiLogServiceImpl implements ApiLogService {
 
-    /** API通信ログ検索サービス */
+    /** ページ条件に合う API 通信ログと総件数を取得するサービス */
     @Autowired
     private ApiLogSearchService searchService;
 

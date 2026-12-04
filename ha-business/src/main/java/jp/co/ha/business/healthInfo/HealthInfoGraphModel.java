@@ -27,7 +27,7 @@ public class HealthInfoGraphModel {
     /**
      * 健康情報登録日時リストを返す
      *
-     * @return healthInfoRegDateList
+     * @return グラフの横軸に表示する健康情報の登録日時の一覧
      */
     public List<String> getHealthInfoRegDateList() {
         return healthInfoRegDateList;
@@ -36,7 +36,7 @@ public class HealthInfoGraphModel {
     /**
      * 体重リストを返す
      *
-     * @return weightList
+     * @return グラフ描画用に登録日時の系列と同じ順序で保持する計測体重
      */
     public List<BigDecimal> getWeightList() {
         return weightList;
@@ -45,7 +45,7 @@ public class HealthInfoGraphModel {
     /**
      * BMIリストを返す
      *
-     * @return bmiList
+     * @return グラフ描画用に登録日時の系列と同じ順序で保持する体格指数（BMI）
      */
     public List<BigDecimal> getBmiList() {
         return bmiList;
@@ -54,7 +54,7 @@ public class HealthInfoGraphModel {
     /**
      * 標準体重リストを返す
      *
-     * @return standardWeightList
+     * @return グラフ描画用に登録日時の系列と同じ順序で保持する標準体重
      */
     public List<BigDecimal> getStandardWeightList() {
         return standardWeightList;
@@ -97,7 +97,7 @@ public class HealthInfoGraphModel {
      * BMIを追加する
      *
      * @param bmi
-     *     BMI
+     *     グラフのBMI系列へ追加する体格指数
      */
     public void addBmi(BigDecimal bmi) {
         this.bmiList.add(bmi);

@@ -42,7 +42,7 @@ public class CalorieCalcForm implements BaseForm {
     /**
      * 年齢を返す
      *
-     * @return age
+     * @return 年齢
      */
     public Integer getAge() {
         return age;
@@ -61,7 +61,7 @@ public class CalorieCalcForm implements BaseForm {
     /**
      * 性別を返す
      *
-     * @return gender
+     * @return 性別
      */
     public String getGender() {
         return gender;
@@ -80,7 +80,7 @@ public class CalorieCalcForm implements BaseForm {
     /**
      * 身長を返す
      *
-     * @return height
+     * @return 身長
      */
     public BigDecimal getHeight() {
         return height;
@@ -99,7 +99,7 @@ public class CalorieCalcForm implements BaseForm {
     /**
      * 体重を返す
      *
-     * @return weight
+     * @return 体重
      */
     public BigDecimal getWeight() {
         return weight;
@@ -118,7 +118,7 @@ public class CalorieCalcForm implements BaseForm {
     /**
      * 生活活動代謝を返す
      *
-     * @return lifeWorkMetabolism
+     * @return 生活活動代謝
      */
     public BigDecimal getLifeWorkMetabolism() {
         return lifeWorkMetabolism;

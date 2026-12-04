@@ -22,8 +22,8 @@ public interface ExcelDownloadService<T extends BaseExcelComponent> {
      * @param t
      *     Excel出力情報設定情報
      * @param config
-     *     {@linkplain ExcelConfig}
-     * @return View
+     *     Excelの出力条件
+     * @return Excelファイルをレスポンスへ出力するためのビュー
      * @throws BaseException
      *     基底例外
      */

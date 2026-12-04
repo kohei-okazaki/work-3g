@@ -21,31 +21,31 @@ import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.common.aws.AwsS3Component;
 
 /**
- * {@linkplain MonthlyHealthInfoSummaryWriter}のテストクラス
- * 
+ * 対象月の健康情報が 0 件でも、列順を維持した CSV ヘッダーがアップロードされることを確認する。
+ *
  * @version 1.0.0
  */
 public class MonthlyHealthInfoSummaryWriterTest {
 
-    /** 対象月 */
+    /** ジョブパラメータで指定する集計対象月 */
     private static final String TARGET_DATE = "202601";
-    /** 期待値:S3キー */
+    /** 集計対象の年と月に対応する圧縮 CSV のアップロード先 */
     private static final String EXPECTED_S3_KEY = "monthly/healthinfo/year=2026/202601.csv.gz";
-    /** 期待値:ヘッダ */
+    /** データが 0 件の場合にも出力する CSV の列名と順序 */
     private static final String EXPECTED_HEADER = String.join(",",
             "seqUserId", "height", "weight", "bmi", "standardWeight",
             "healthInfoRegDate", "seqBmiRangeMtId", "regDate", "updateDate")
             + System.lineSeparator();
 
-    /** 一時ディレクトリ */
+    /** CSV と圧縮ファイルの出力および削除を確認する一時ディレクトリ */
     @TempDir
     private Path tempDir;
 
     /**
-     * ヘッダのみのファイルアップロードのテストメソッド
-     * 
+     * 件数が 0 件の場合に、ヘッダーのみの圧縮 CSV をアップロードして通知し、元の CSV を削除することを確認する。
+     *
      * @throws Exception
-     *     テスト実行に失敗
+     *     CSV の生成または読み込みに失敗した場合
      */
     @Test
     public void uploadsHeaderOnlyCsvWhenNoItemsWereWritten() throws Exception {

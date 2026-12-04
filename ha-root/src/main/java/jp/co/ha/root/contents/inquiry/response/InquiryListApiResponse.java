@@ -27,7 +27,7 @@ public class InquiryListApiResponse extends BaseRootApiResponse
     /**
      * 問い合わせ情報リストを返す
      *
-     * @return inquiryList
+     * @return 問い合わせ情報リスト
      */
     public List<Inquiry> getInquiryList() {
         return inquiryList;
@@ -83,7 +83,7 @@ public class InquiryListApiResponse extends BaseRootApiResponse
         /**
          * 問い合わせ管理情報IDを返す
          *
-         * @return seqInquiryMngId
+         * @return 問い合わせ管理情報ID
          */
         public long getSeqInquiryMngId() {
             return seqInquiryMngId;
@@ -102,7 +102,7 @@ public class InquiryListApiResponse extends BaseRootApiResponse
         /**
          * ユーザIDを返す
          *
-         * @return seqUserId
+         * @return ユーザID
          */
         public long getSeqUserId() {
             return seqUserId;
@@ -121,7 +121,7 @@ public class InquiryListApiResponse extends BaseRootApiResponse
         /**
          * 対応者ログインIDを返す
          *
-         * @return seqLoginId
+         * @return 対応者ログインID
          */
         public Long getSeqLoginId() {
             return seqLoginId;
@@ -140,7 +140,7 @@ public class InquiryListApiResponse extends BaseRootApiResponse
         /**
          * 問い合わせステータスを返す
          *
-         * @return status
+         * @return 問い合わせステータス
          */
         public Status getStatus() {
             return status;
@@ -159,7 +159,7 @@ public class InquiryListApiResponse extends BaseRootApiResponse
         /**
          * 問い合わせ種別を返す
          *
-         * @return type
+         * @return 問い合わせ種別
          */
         public Type getType() {
             return type;
@@ -178,7 +178,7 @@ public class InquiryListApiResponse extends BaseRootApiResponse
         /**
          * 問い合わせ内容を返す
          *
-         * @return title
+         * @return 問い合わせの件名
          */
         public String getTitle() {
             return title;
@@ -197,7 +197,7 @@ public class InquiryListApiResponse extends BaseRootApiResponse
         /**
          * 問い合わせ内容を返す
          *
-         * @return body
+         * @return 問い合わせの本文
          */
         public String getBody() {
             return body;
@@ -216,7 +216,7 @@ public class InquiryListApiResponse extends BaseRootApiResponse
         /**
          * 登録日時を返す
          *
-         * @return regDate
+         * @return 登録日時
          */
         public LocalDateTime getRegDate() {
             return regDate;
@@ -235,7 +235,7 @@ public class InquiryListApiResponse extends BaseRootApiResponse
         /**
          * 更新日時を返す
          *
-         * @return updateDate
+         * @return 更新日時
          */
         public LocalDateTime getUpdateDate() {
             return updateDate;
@@ -264,7 +264,7 @@ public class InquiryListApiResponse extends BaseRootApiResponse
         @JsonProperty("label")
         @JsonInclude(JsonInclude.Include.NON_NULL)
         private String label;
-        /** 値 */
+        /** 問い合わせ対応状況を識別するコード */
         @JsonProperty("value")
         @JsonInclude(JsonInclude.Include.NON_NULL)
         private String value;
@@ -272,7 +272,7 @@ public class InquiryListApiResponse extends BaseRootApiResponse
         /**
          * 表示名を返す
          *
-         * @return label
+         * @return 表示名
          */
         public String getLabel() {
             return label;
@@ -289,19 +289,19 @@ public class InquiryListApiResponse extends BaseRootApiResponse
         }
 
         /**
-         * 値を返す
+         * 問い合わせ対応状況のコードを返す。
          *
-         * @return value
+         * @return 問い合わせ対応状況を識別するコード
          */
         public String getValue() {
             return value;
         }
 
         /**
-         * 値を設定する
+         * 問い合わせ対応状況のコードを設定する。
          *
          * @param value
-         *     値
+         *     問い合わせ対応状況を識別するコード
          */
         public void setValue(String value) {
             this.value = value;
@@ -320,7 +320,7 @@ public class InquiryListApiResponse extends BaseRootApiResponse
         @JsonProperty("label")
         @JsonInclude(JsonInclude.Include.NON_NULL)
         private String label;
-        /** 値 */
+        /** 問い合わせ種別を識別するコード */
         @JsonProperty("value")
         @JsonInclude(JsonInclude.Include.NON_NULL)
         private String value;
@@ -328,7 +328,7 @@ public class InquiryListApiResponse extends BaseRootApiResponse
         /**
          * 表示名を返す
          *
-         * @return label
+         * @return 表示名
          */
         public String getLabel() {
             return label;
@@ -345,19 +345,19 @@ public class InquiryListApiResponse extends BaseRootApiResponse
         }
 
         /**
-         * 値を返す
+         * 問い合わせ種別のコードを返す。
          *
-         * @return value
+         * @return 問い合わせ種別を識別するコード
          */
         public String getValue() {
             return value;
         }
 
         /**
-         * 値を設定する
+         * 問い合わせ種別のコードを設定する。
          *
          * @param value
-         *     値
+         *     問い合わせ種別を識別するコード
          */
         public void setValue(String value) {
             this.value = value;

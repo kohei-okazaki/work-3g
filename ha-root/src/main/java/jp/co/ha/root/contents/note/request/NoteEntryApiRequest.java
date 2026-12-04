@@ -34,7 +34,7 @@ public class NoteEntryApiRequest extends BaseRootApiRequest implements BaseApiRe
     /**
      * 管理者サイトログイン情報IDを返す
      *
-     * @return seqRootLoginInfoId
+     * @return 管理者サイトログイン情報ID
      */
     public Long getSeqRootLoginInfoId() {
         return seqRootLoginInfoId;
@@ -53,7 +53,7 @@ public class NoteEntryApiRequest extends BaseRootApiRequest implements BaseApiRe
     /**
      * 件名を返す
      *
-     * @return title
+     * @return 件名
      */
     public String getTitle() {
         return title;
@@ -72,7 +72,7 @@ public class NoteEntryApiRequest extends BaseRootApiRequest implements BaseApiRe
     /**
      * メモ内容を返す
      *
-     * @return detail
+     * @return メモ内容
      */
     public String getDetail() {
         return detail;

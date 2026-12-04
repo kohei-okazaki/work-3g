@@ -45,7 +45,7 @@ public abstract class BaseWebValidator<F extends BaseForm> implements Validator 
      * @param form
      *     validate対象form
      * @param errors
-     *     {@linkplain Errors}
+     *     検証結果と対象フィールドの入力値を保持する情報
      */
     protected abstract void validate(F form, Errors errors);
 
@@ -72,7 +72,7 @@ public abstract class BaseWebValidator<F extends BaseForm> implements Validator 
      * fieldのformの値がmaxを超過してる場合、errorsオブジェクトにエラーを追加する
      *
      * @param errors
-     *     Errors
+     *     検証結果と対象フィールドの入力値を保持する情報
      * @param field
      *     Formフィールド名
      * @param max
@@ -90,7 +90,7 @@ public abstract class BaseWebValidator<F extends BaseForm> implements Validator 
      * fieldのformの値がmin未満の場合、errorsオブジェクトにエラーを追加する
      *
      * @param errors
-     *     Errors
+     *     検証結果と対象フィールドの入力値を保持する情報
      * @param field
      *     Formフィールド名
      * @param min
@@ -108,7 +108,7 @@ public abstract class BaseWebValidator<F extends BaseForm> implements Validator 
      * fieldValueが半角数字-ピリオドでない場合、errorsオブジェクトにエラーを追加する
      *
      * @param errors
-     *     Errors
+     *     検証結果と対象フィールドの入力値を保持する情報
      * @param field
      *     Formフィールド名
      * @param nameArgs
@@ -127,7 +127,7 @@ public abstract class BaseWebValidator<F extends BaseForm> implements Validator 
      * 入力値を返す
      *
      * @param errors
-     *     Errors
+     *     検証結果と対象フィールドの入力値を保持する情報
      * @param field
      *     Formフィールド名
      * @return 入力値

@@ -39,7 +39,7 @@ public class HealthInfoRegistApiRequest extends BaseAppApiRequest
     /**
      * 身長を返す
      *
-     * @return height
+     * @return 計測した身長（cm）
      */
     public BigDecimal getHeight() {
         return height;
@@ -58,7 +58,7 @@ public class HealthInfoRegistApiRequest extends BaseAppApiRequest
     /**
      * 体重を返す
      *
-     * @return weight
+     * @return 計測した体重（kg）
      */
     public BigDecimal getWeight() {
         return weight;
@@ -77,7 +77,7 @@ public class HealthInfoRegistApiRequest extends BaseAppApiRequest
     /**
      * トランザクションIDを返す
      *
-     * @return transactionId
+     * @return 一連の処理をAPI通信ログと対応付ける識別子
      */
     public String getTransactionId() {
         return transactionId;

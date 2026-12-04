@@ -28,24 +28,52 @@ import jp.co.ha.common.validator.DecimalValidator;
 @Constraint(validatedBy = DecimalValidator.class)
 public @interface Decimal {
 
-    /** 最小値（BigDecimalとして解釈） */
+    /**
+     * 入力を検証する最小値を指定する。
+     *
+     * @return {@link java.math.BigDecimal}に変換して比較する下限値
+     */
     String min() default "-999999999";
 
-    /** 最大値（BigDecimalとして解釈） */
+    /**
+     * 入力を検証する最大値を指定する。
+     *
+     * @return {@link java.math.BigDecimal}に変換して比較する上限値
+     */
     String max() default "999999999";
 
-    /** 最小値と等しい値を許容するか */
+    /**
+     * 最小値と同じ入力を許容するかを指定する。
+     *
+     * @return 最小値と等しい入力を許容する場合は{@code true}
+     */
     boolean minEqual() default true;
 
-    /** 最大値と等しい値を許容するか */
+    /**
+     * 最大値と同じ入力を許容するかを指定する。
+     *
+     * @return 最大値と等しい入力を許容する場合は{@code true}
+     */
     boolean maxEqual() default true;
 
-    /** message */
+    /**
+     * 検証失敗時のエラーメッセージを指定する。
+     *
+     * @return 違反時に使用するメッセージテンプレート
+     */
     String message() default "";
 
-    /** groups */
+    /**
+     * 制約を適用する検証グループを指定する。
+     *
+     * @return 制約を有効にする検証グループの型
+     */
     Class<?>[] groups() default {};
 
-    /** payload */
+    /**
+     * 入力制約に補足情報を関連付ける。
+     *
+     * @return 違反情報から参照できるペイロードの型
+     */
     Class<? extends Payload>[] payload() default {};
 }

@@ -18,7 +18,7 @@ import jp.co.ha.db.entity.RootLoginInfo;
  */
 public class AuthInfo extends RootLoginInfo implements UserDetails {
 
-    /** serialVersionUID */
+    /** 管理者の認証情報を直列化するときの互換性を識別する値 */
     @Ignore
     private static final long serialVersionUID = 751942013999517940L;
 

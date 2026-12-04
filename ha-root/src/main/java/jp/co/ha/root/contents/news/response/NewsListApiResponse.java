@@ -26,7 +26,7 @@ public class NewsListApiResponse extends BaseRootApiResponse implements BaseApiR
     /**
      * お知らせ情報リスト を返す
      *
-     * @return newsList
+     * @return お知らせ情報リスト
      */
     public List<News> getNewsList() {
         return newsList;
@@ -55,7 +55,7 @@ public class NewsListApiResponse extends BaseRootApiResponse implements BaseApiR
         /** タイトル */
         @JsonProperty("title")
         private String title;
-        /** 日付 */
+        /** お知らせに表示する日付の文字列 */
         @JsonProperty("date")
         private String date;
         /** 詳細 */
@@ -76,7 +76,7 @@ public class NewsListApiResponse extends BaseRootApiResponse implements BaseApiR
         /**
          * お知らせ情報IDを返す
          *
-         * @return seqNewsInfoId
+         * @return お知らせ情報ID
          */
         public Long getSeqNewsInfoId() {
             return seqNewsInfoId;
@@ -95,7 +95,7 @@ public class NewsListApiResponse extends BaseRootApiResponse implements BaseApiR
         /**
          * タイトルを返す
          *
-         * @return title
+         * @return タイトル
          */
         public String getTitle() {
             return title;
@@ -112,19 +112,19 @@ public class NewsListApiResponse extends BaseRootApiResponse implements BaseApiR
         }
 
         /**
-         * 日付を返す
+         * お知らせの表示日付を返す。
          *
-         * @return date
+         * @return お知らせに表示する日付の文字列
          */
         public String getDate() {
             return date;
         }
 
         /**
-         * 日付を設定する
+         * お知らせの表示日付を設定する。
          *
          * @param date
-         *     日付
+         *     お知らせに表示する日付の文字列
          */
         public void setDate(String date) {
             this.date = date;
@@ -133,7 +133,7 @@ public class NewsListApiResponse extends BaseRootApiResponse implements BaseApiR
         /**
          * 詳細を返す
          *
-         * @return detail
+         * @return 詳細
          */
         public String getDetail() {
             return detail;
@@ -152,7 +152,7 @@ public class NewsListApiResponse extends BaseRootApiResponse implements BaseApiR
         /**
          * タグを返す
          *
-         * @return tag
+         * @return タグ
          */
         public Tag getTag() {
             return tag;
@@ -171,7 +171,7 @@ public class NewsListApiResponse extends BaseRootApiResponse implements BaseApiR
         /**
          * 登録日時を返す
          *
-         * @return regDate
+         * @return 登録日時
          */
         public LocalDateTime getRegDate() {
             return regDate;
@@ -190,7 +190,7 @@ public class NewsListApiResponse extends BaseRootApiResponse implements BaseApiR
         /**
          * 更新日時を返す
          *
-         * @return updateDate
+         * @return 更新日時
          */
         public LocalDateTime getUpdateDate() {
             return updateDate;
@@ -218,14 +218,14 @@ public class NewsListApiResponse extends BaseRootApiResponse implements BaseApiR
         /** 色 */
         @JsonProperty("color")
         private String color;
-        /** 名前 */
+        /** お知らせに付けるタグの表示名 */
         @JsonProperty("name")
         private String name;
 
         /**
          * 色を返す
          *
-         * @return color
+         * @return 色
          */
         public String getColor() {
             return color;
@@ -242,19 +242,19 @@ public class NewsListApiResponse extends BaseRootApiResponse implements BaseApiR
         }
 
         /**
-         * 名前を返す
+         * お知らせに付けるタグの表示名を返す。
          *
-         * @return name
+         * @return お知らせに付けるタグの表示名
          */
         public String getName() {
             return name;
         }
 
         /**
-         * 名前を設定する
+         * お知らせに付けるタグの表示名を設定する。
          *
          * @param name
-         *     名前
+         *     お知らせに付けるタグの表示名
          */
         public void setName(String name) {
             this.name = name;

@@ -1,11 +1,9 @@
 package jp.co.ha.common.system;
 
-import org.springframework.stereotype.Component;
-
 import jp.co.ha.common.type.BaseEnum;
 
 /**
- * system.propertiesのBean
+ * 共通処理が使用するページング設定と変換済みの環境名。
  *
  * @param paging
  *     ページング数
@@ -13,7 +11,6 @@ import jp.co.ha.common.type.BaseEnum;
  *     環境名
  * @version 1.0.0
  */
-@Component
 public record SystemProperties(
         String paging,
         Environment environment) {
@@ -30,14 +27,14 @@ public record SystemProperties(
         /** dev環境 */
         DEV("dev");
 
-        /** 値 */
+        /** 環境設定ファイルで指定する環境名。 */
         private String value;
 
         /**
-         * コンストラクタ
+         * 環境設定ファイルの値と実行環境を対応付ける。
          *
          * @param value
-         *     値
+         *     環境設定ファイルで指定する実行環境名
          */
         private Environment(String value) {
             this.value = value;
@@ -49,10 +46,12 @@ public record SystemProperties(
         }
 
         /**
+         * 設定上の実行環境名に対応する列挙定数を検索する。
+         *
          * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
          * @param value
          *     値
-         * @return Environment
+         * @return 対応する列挙定数。未定義の場合は{@code null}
          */
         public static Environment of(String value) {
             return BaseEnum.of(Environment.class, value);

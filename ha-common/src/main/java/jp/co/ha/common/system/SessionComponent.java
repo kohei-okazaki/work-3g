@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.util.WebUtils;
 
 /**
- * session操作のComponentクラス
+ * HTTPセッションの属性の登録・取得・削除とセッションIDの取得を行う。
  *
  * @version 1.0.0
  */
@@ -21,7 +21,7 @@ public class SessionComponent {
      * 指定した<code>key</code>の情報を<code>{@linkplain HttpSession}</code>から削除する
      *
      * @param session
-     *     {@linkplain HttpSession}
+     *     属性を操作するHTTPセッション
      * @param key
      *     セッションに登録されているキー
      */
@@ -33,7 +33,7 @@ public class SessionComponent {
      * 指定した<code>key</code>と<code>value</code>のペアを<code>{@linkplain HttpSession}</code>に登録する
      *
      * @param session
-     *     {@linkplain HttpSession}
+     *     属性を操作するHTTPセッション
      * @param key
      *     セッションに登録されているキー
      * @param value
@@ -47,7 +47,7 @@ public class SessionComponent {
      * <code>{@linkplain HttpSession}</code>に登録されているデータをすべて削除する
      *
      * @param session
-     *     {@linkplain HttpSession}
+     *     属性を操作するHTTPセッション
      */
     public void removeValues(HttpSession session) {
         Enumeration<String> enm = session.getAttributeNames();
@@ -57,18 +57,17 @@ public class SessionComponent {
     }
 
     /**
-     * <code>{@linkplain HttpSession}</code>より、指定した<code>key</code>で情報を取得する<br>
-     * 取得後の型は<code>clazz</code>の型で型変換された{@linkplain Optional}を返す
+     * HTTPセッションに保存された属性を名前で取得する。
      *
      * @param <T>
-     *     変換したい型のオブジェクト
+     *     セッションに保存された属性の型
      * @param session
-     *     {@linkplain HttpSession}
+     *     属性を操作するHTTPセッション
      * @param key
      *     セッションキー
      * @param clazz
-     *     変換したい型
-     * @return Optional<T>のデータ
+     *     呼び出し側が期待する属性の型を指定するクラス
+     * @return 指定された属性を格納した{@link Optional}。属性が存在しない場合は空
      */
     @SuppressWarnings("unchecked")
     public <T> Optional<T> getValue(HttpSession session, String key, Class<T> clazz) {
@@ -80,7 +79,7 @@ public class SessionComponent {
      * {@linkplain WebUtils#getSessionId}のラッパーメソッド
      *
      * @param request
-     *     {@linkplain HttpServletRequest}
+     *     現在処理中のHTTPリクエスト
      * @return セッションID
      */
     public String getSessionId(HttpServletRequest request) {

@@ -29,7 +29,7 @@ import jp.co.ha.root.contents.inquiry.response.InquiryListApiResponse.Inquiry;
 @Service
 public class InquiryServiceImpl implements InquiryService {
 
-    /** 問い合わせ関連Component */
+    /** 問い合わせの一覧、本文、対応状況を取得・更新するコンポーネント */
     @Autowired
     private InquiryComponent component;
 

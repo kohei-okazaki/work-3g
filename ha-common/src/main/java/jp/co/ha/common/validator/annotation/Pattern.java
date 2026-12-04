@@ -27,15 +27,31 @@ import jp.co.ha.common.validator.PatternValidator;
 @Constraint(validatedBy = PatternValidator.class)
 public @interface Pattern {
 
-    /** 正規表現 */
+    /**
+     * 入力が満たすべき正規表現を指定する。
+     *
+     * @return 入力との照合に使う正規表現の種別
+     */
     RegexType regixPattern();
 
-    /** message */
+    /**
+     * 検証失敗時のエラーメッセージを指定する。
+     *
+     * @return 違反時に使用するメッセージテンプレート
+     */
     String message() default "";
 
-    /** groups */
+    /**
+     * 制約を適用する検証グループを指定する。
+     *
+     * @return 制約を有効にする検証グループの型
+     */
     Class<?>[] groups() default {};
 
-    /** payload */
+    /**
+     * 入力制約に補足情報を関連付ける。
+     *
+     * @return 違反情報から参照できるペイロードの型
+     */
     Class<? extends Payload>[] payload() default {};
 }

@@ -26,16 +26,16 @@ public enum NodeApiType implements BaseEnum {
     @Deprecated
     HEALTH_CHECK("healthcheck", ApiNameType.NODE_API_HEALTH_CHECK);
 
-    /** 値 */
+    /** 計算APIの基底URLに付加するリクエストパス */
     private String value;
     /** API名 */
     private ApiNameType apiNameType;
 
     /**
-     * コンストラクタ
+     * 計算APIのリクエストパスと通信ログ上のAPI名を関連付ける。
      *
      * @param value
-     *     値
+     *     計算APIの基底URLに付加するリクエストパス
      * @param apiNameType
      *     API名
      */
@@ -52,17 +52,19 @@ public enum NodeApiType implements BaseEnum {
     /**
      * API名を返す
      *
-     * @return apiNameType
+     * @return 通信ログでAPIを識別する種別
      */
     public ApiNameType getApiNameType() {
         return apiNameType;
     }
 
     /**
-     * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
+     * 指定されたAPIの識別値からNode APIの種別を検索する。
+     *
      * @param value
-     *     値
-     * @return NodeApiType
+     *     検索するAPIの識別値
+     * @return 一致するNode APIの種別。未定義のコードの場合は {@code null}
+     * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
      */
     public static NodeApiType of(String value) {
         return BaseEnum.of(NodeApiType.class, value);

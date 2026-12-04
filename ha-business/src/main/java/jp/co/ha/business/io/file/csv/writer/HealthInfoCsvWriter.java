@@ -21,16 +21,16 @@ import jp.co.ha.common.util.StringUtil;
  */
 public class HealthInfoCsvWriter extends CsvWriter<HealthInfoCsvDownloadModel> {
 
-    /** LOG */
+    /** 健康情報CSVに出力する行データを記録するロガー */
     private static final Logger LOG = LoggerFactory.getLogger(HealthInfoCsvWriter.class);
 
     /**
-     * コンストラクタ
+     * 指定された出力設定と書き込み先で健康情報CSVを生成する準備をする。
      *
      * @param conf
      *     CSV設定情報
      * @param pw
-     *     {@linkplain PrintWriter}
+     *     CSVの出力先となるライター
      */
     public HealthInfoCsvWriter(CsvConfig conf, PrintWriter pw) {
         super(conf, pw);

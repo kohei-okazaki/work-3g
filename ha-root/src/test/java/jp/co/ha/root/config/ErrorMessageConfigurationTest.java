@@ -23,24 +23,36 @@ import jp.co.ha.common.exception.CommonErrorCode;
 
 /**
  * 共通設定と各環境の設定から、実際に配布するエラーメッセージを解決できることを確認する。
+ *
+ * @version 1.0.0
  */
 class ErrorMessageConfigurationTest {
 
+    /**
+     * プロファイルごとの設定を適用し、公開エラーコードと入力検証メッセージを解決できることを確認する。
+     *
+     * @param profile
+     *     読み込む設定のプロファイル名。共通設定のみを使う場合は {@code default}
+     */
     @ParameterizedTest
-    @ValueSource(strings = {"default", "local", "dev"})
+    @ValueSource(strings = { "default", "local", "dev" })
     void resolvesErrorMessagesUsingApplicationConfiguration(String profile) {
         Properties properties = loadApplicationProperties(profile);
 
         // 設定値だけを読み、設定のimportによるDBや外部サービスの初期化は行わない。
         new ApplicationContextRunner()
-                .withConfiguration(AutoConfigurations.of(MessageSourceAutoConfiguration.class))
+                .withConfiguration(
+                        AutoConfigurations.of(MessageSourceAutoConfiguration.class))
                 .withInitializer(context -> context.getEnvironment().getPropertySources()
-                        .addFirst(new PropertiesPropertySource("root-" + profile, properties)))
+                        .addFirst(new PropertiesPropertySource("root-" + profile,
+                                properties)))
                 .run(context -> {
                     assertNull(context.getStartupFailure());
-                    MessageSource messages = context.getBean("messageSource", MessageSource.class);
-                    for (String bundle : new String[] {"apiErrorCode", "businessErrorCode",
-                            "commonErrorCode", "validateErrorCode"}) {
+                    MessageSource messages = context.getBean("messageSource",
+                            MessageSource.class);
+                    for (String bundle : new String[] { "apiErrorCode",
+                            "businessErrorCode",
+                            "commonErrorCode", "validateErrorCode" }) {
                         assertBundleMessages(messages, bundle);
                     }
                     assertErrorCodeMessages(messages, CommonErrorCode.values());
@@ -50,10 +62,18 @@ class ErrorMessageConfigurationTest {
                             BusinessErrorCode.HEALTH_CHECK_ERROR.getOuterErrorCode(),
                             null, Locale.JAPAN));
                     assertEquals("項目が未入力です", messages.getMessage(
-                            "validate.message.NotEmpty", new Object[] {"項目"}, Locale.JAPAN));
+                            "validate.message.NotEmpty", new Object[] { "項目" },
+                            Locale.JAPAN));
                 });
     }
 
+    /**
+     * 共通 YAML と、指定されたプロファイルの上書き設定を読み込む。
+     *
+     * @param profile
+     *     読み込む設定のプロファイル名。上書き設定が不要な場合は {@code default}
+     * @return メッセージ設定の検証に使うプロパティ
+     */
     private Properties loadApplicationProperties(String profile) {
         YamlPropertiesFactoryBean yaml = new YamlPropertiesFactoryBean();
         if ("default".equals(profile)) {
@@ -67,22 +87,45 @@ class ErrorMessageConfigurationTest {
         return properties;
     }
 
-    private void assertBundleMessages(MessageSource messages, String bundle) throws IOException {
+    /**
+     * 配布するメッセージファイルの全キーが、設定済みのメッセージソースから同じ内容で解決されることを確認する。
+     *
+     * @param messages
+     *     アプリケーションの設定で初期化したメッセージソース
+     * @param bundle
+     *     照合対象のメッセージファイルのベース名
+     * @throws IOException
+     *     照合対象のメッセージファイルを読み込めない場合
+     */
+    private void assertBundleMessages(MessageSource messages, String bundle)
+            throws IOException {
         Properties expected = new Properties();
         try (var input = new ClassPathResource(bundle + ".properties").getInputStream()) {
             expected.load(input);
         }
         assertFalse(expected.isEmpty());
         for (String code : expected.stringPropertyNames()) {
-            assertEquals(expected.getProperty(code), messages.getMessage(code, null, Locale.JAPAN),
+            assertEquals(expected.getProperty(code),
+                    messages.getMessage(code, null, Locale.JAPAN),
                     () -> bundle + ": " + code);
         }
     }
 
-    private void assertErrorCodeMessages(MessageSource messages, BaseErrorCode[] errorCodes) {
+    /**
+     * 公開される各エラーコードから空でない日本語メッセージを取得できることを確認する。
+     *
+     * @param messages
+     *     アプリケーションの設定で初期化したメッセージソース
+     * @param errorCodes
+     *     公開用メッセージを確認するエラーコード
+     */
+    private void assertErrorCodeMessages(MessageSource messages,
+            BaseErrorCode[] errorCodes) {
         for (BaseErrorCode errorCode : errorCodes) {
-            assertFalse(messages.getMessage(errorCode.getOuterErrorCode(), null, Locale.JAPAN)
-                    .isBlank(), errorCode.getOuterErrorCode());
+            assertFalse(
+                    messages.getMessage(errorCode.getOuterErrorCode(), null, Locale.JAPAN)
+                            .isBlank(),
+                    errorCode.getOuterErrorCode());
         }
     }
 }

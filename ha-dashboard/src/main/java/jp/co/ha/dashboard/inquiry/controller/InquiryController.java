@@ -36,18 +36,18 @@ public class InquiryController implements BaseWizardController<InquiryForm> {
     /** セッションキー：form */
     private static final String SESSION_KEY_FORM = "inquiryForm";
 
-    /** セッションComponent */
+    /** 入力確認から送信完了まで問い合わせフォームを保持するコンポーネント */
     @Autowired
     private SessionComponent sessionComponent;
-    /** 問い合わせComponent */
+    /** 問い合わせ種別の選択肢を取得し、問い合わせ内容の登録とメール送信を行うコンポーネント */
     @Autowired
     private InquiryComponent inquiryComponent;
 
     /**
      * Formを返す
-     * 
+     *
      * @param request
-     *     HttpServletRequest
+     *     フォームの初期化が行われる HTTP リクエスト
      * @return 問い合わせForm
      */
     @ModelAttribute("inquiryForm")

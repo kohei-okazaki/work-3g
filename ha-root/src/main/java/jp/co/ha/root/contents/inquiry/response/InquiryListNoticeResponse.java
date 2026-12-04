@@ -17,7 +17,7 @@ public class InquiryListNoticeResponse extends BaseRootApiResponse
     /**
      * 問い合わせ件数を返す
      *
-     * @return count
+     * @return 問い合わせ件数
      */
     public long getCount() {
         return count;

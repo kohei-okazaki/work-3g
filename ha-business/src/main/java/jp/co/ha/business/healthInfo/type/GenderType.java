@@ -22,14 +22,14 @@ public enum GenderType implements BaseEnum {
     /** 女性 */
     FEMALE("1");
 
-    /** 値 */
+    /** 健康情報入力やAPI連携で使う性別コード */
     private String value;
 
     /**
-     * コンストラクタ
+     * 健康情報入力やAPI連携で使う性別コードを保持する。
      *
      * @param value
-     *     値
+     *     健康情報入力やAPI連携で使う性別コード
      */
     private GenderType(String value) {
         this.value = value;
@@ -42,7 +42,7 @@ public enum GenderType implements BaseEnum {
 
     /**
      * 数値型の性別タイプを返す
-     * 
+     *
      * @return 数値型の性別タイプ
      */
     public Integer getIntValue() {
@@ -50,20 +50,24 @@ public enum GenderType implements BaseEnum {
     }
 
     /**
-     * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
+     * 指定された性別コードから性別の区分を検索する。
+     *
      * @param value
-     *     値
-     * @return GenderType
+     *     検索する性別コード
+     * @return 一致する性別の区分。未定義のコードの場合は {@code null}
+     * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
      */
     public static GenderType of(String value) {
         return BaseEnum.of(GenderType.class, value);
     }
 
     /**
-     * @see #of(String)
+     * 指定された性別コードから性別の区分を検索する。
+     *
      * @param value
-     *     値
-     * @return GenderType
+     *     検索する性別コード
+     * @return 一致する性別の区分。未定義のコードの場合は {@code null}
+     * @see #of(String)
      */
     public static GenderType of(int value) {
         return of(String.valueOf(value));

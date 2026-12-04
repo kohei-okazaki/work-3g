@@ -61,7 +61,7 @@ public class PagingView extends JsonEntity {
     /**
      * 合計レコード数を返す
      *
-     * @return totalRecordNum
+     * @return 検索結果の総件数
      */
     public long getTotalRecordNum() {
         return totalRecordNum;
@@ -80,7 +80,7 @@ public class PagingView extends JsonEntity {
     /**
      * レコード数(from)を返す
      *
-     * @return fromRecordNum
+     * @return 表示範囲の先頭位置。表示対象が空の場合は0
      */
     public long getFromRecordNum() {
         return fromRecordNum;
@@ -99,7 +99,7 @@ public class PagingView extends JsonEntity {
     /**
      * レコード数(to)を返す
      *
-     * @return toRecordNum
+     * @return 表示範囲の末尾位置。表示対象が空の場合は0
      */
     public long getToRecordNum() {
         return toRecordNum;
@@ -118,7 +118,7 @@ public class PagingView extends JsonEntity {
     /**
      * 総ページ数を返す
      *
-     * @return totalPage
+     * @return 検索結果の総ページ数
      */
     public long getTotalPage() {
         return totalPage;
@@ -137,7 +137,7 @@ public class PagingView extends JsonEntity {
     /**
      * 現在のページ数を返す
      *
-     * @return currentPageNum
+     * @return 0から始まる表示ページ番号
      */
     public int getCurrentPageNum() {
         return currentPageNum;
@@ -156,7 +156,7 @@ public class PagingView extends JsonEntity {
     /**
      * 1ページあたりのレコード数を返す
      *
-     * @return recordPerPage
+     * @return 1ページに表示できるレコード数
      */
     public int getRecordPerPage() {
         return recordPerPage;
@@ -175,7 +175,7 @@ public class PagingView extends JsonEntity {
     /**
      * 次リンク押下できるかどうかを返す
      *
-     * @return canGoNext
+     * @return 次のページへのリンクを利用できる場合は{@code true}
      */
     public boolean isCanGoNext() {
         return canGoNext;
@@ -194,7 +194,7 @@ public class PagingView extends JsonEntity {
     /**
      * 次リンクのhref属性を返す
      *
-     * @return nextHref
+     * @return 次のページへの遷移先URL
      */
     public String getNextHref() {
         return nextHref;
@@ -213,7 +213,7 @@ public class PagingView extends JsonEntity {
     /**
      * 前リンク押下できるかどうかを返す
      *
-     * @return canGoPrevious
+     * @return 前のページへのリンクを利用できる場合は{@code true}
      */
     public boolean isCanGoPrevious() {
         return canGoPrevious;
@@ -232,7 +232,7 @@ public class PagingView extends JsonEntity {
     /**
      * 前リンクのhref属性を返す
      *
-     * @return previousHref
+     * @return 前のページへの遷移先URL
      */
     public String getPreviousHref() {
         return previousHref;
@@ -251,7 +251,7 @@ public class PagingView extends JsonEntity {
     /**
      * 最後ページまでのリンクを押下できるかどうかを返す
      *
-     * @return canGoLast
+     * @return 末尾ページへのリンクを利用できる場合は{@code true}
      */
     public boolean isCanGoLast() {
         return canGoLast;
@@ -270,7 +270,7 @@ public class PagingView extends JsonEntity {
     /**
      * 最後ページリンクのhref属性を返す
      *
-     * @return lastHref
+     * @return 末尾ページへの遷移先URL
      */
     public String getLastHref() {
         return lastHref;
@@ -289,7 +289,7 @@ public class PagingView extends JsonEntity {
     /**
      * 先頭ページまでのリンクを押下できるかどうかを返す
      *
-     * @return canGoFirst
+     * @return 先頭ページへのリンクを利用できる場合は{@code true}
      */
     public boolean isCanGoFirst() {
         return canGoFirst;
@@ -308,7 +308,7 @@ public class PagingView extends JsonEntity {
     /**
      * 先頭ページリンクのhref属性を返す
      *
-     * @return firstHref
+     * @return 先頭ページへの遷移先URL
      */
     public String getFirstHref() {
         return firstHref;

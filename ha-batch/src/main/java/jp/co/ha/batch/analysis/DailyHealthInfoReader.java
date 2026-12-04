@@ -10,7 +10,7 @@ import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.mapper.custom.PagingHealthInfoMapper;
 
 /**
- * 日次健康情報データ分析連携バッチ-Reader
+ * 対象期間に登録された健康情報を読み込む。
  *
  * @version 1.0.0
  */
@@ -19,10 +19,10 @@ import jp.co.ha.db.mapper.custom.PagingHealthInfoMapper;
 public class DailyHealthInfoReader extends BaseDailyAnalysisMySQLReader<HealthInfo> {
 
     /**
-     * コンストラクタ
+     * 処理対象日に登録された健康情報をページ単位で取得するよう設定する。
      *
      * @param sqlSessionFactory
-     *     SqlSessionFactory
+     *     抽出SQLを実行するMyBatisセッションのファクトリー
      * @param targetDate
      *     処理対象日
      * @param batchProperties

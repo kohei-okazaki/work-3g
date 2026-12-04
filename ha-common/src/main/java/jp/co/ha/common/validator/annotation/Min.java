@@ -26,18 +26,38 @@ import jp.co.ha.common.validator.MinValidator;
 @Constraint(validatedBy = MinValidator.class)
 public @interface Min {
 
-    /** size */
+    /**
+     * 入力が下回ってはならない値を指定する。
+     *
+     * @return 比較に使用する最小値
+     */
     long size();
 
-    /** 同じ値を含むか */
+    /**
+     * 境界値と同じ入力を許容するかを指定する。
+     *
+     * @return 境界値と等しい入力を許容する場合は{@code true}
+     */
     boolean isEqual() default true;
 
-    /** message */
+    /**
+     * 検証失敗時のエラーメッセージを指定する。
+     *
+     * @return 違反時に使用するメッセージテンプレート
+     */
     String message() default "";
 
-    /** groups */
+    /**
+     * 制約を適用する検証グループを指定する。
+     *
+     * @return 制約を有効にする検証グループの型
+     */
     Class<?>[] groups() default {};
 
-    /** payload */
+    /**
+     * 入力制約に補足情報を関連付ける。
+     *
+     * @return 違反情報から参照できるペイロードの型
+     */
     Class<? extends Payload>[] payload() default {};
 }

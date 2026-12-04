@@ -22,7 +22,7 @@ public interface PagingHealthInfoMapper {
 
     /**
      * ページングされた健康情報リストを検索する
-     * 
+     *
      * @param from
      *     健康情報登録日時(開始)
      * @param to

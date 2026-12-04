@@ -23,7 +23,7 @@ import jp.co.ha.common.web.form.BaseApiResponse;
 @Component
 public class RootApiAspect {
 
-    /** LOG */
+    /** 管理 API のリクエストと正常応答を記録するロガー */
     private static final Logger LOG = LoggerFactory.getLogger(RootApiAspect.class);
 
     /**
@@ -31,7 +31,7 @@ public class RootApiAspect {
      * レスポンスログ(異常系)は以下のクラスのメソッドで行う
      *
      * @param pjp
-     *     {@linkplain ProceedingJoinPoint}
+     *     ログの記録対象となるコントローラー処理の実行情報
      * @return APIレスポンス
      * @throws Throwable
      *     実行時のエラー

@@ -23,20 +23,40 @@ import jp.co.ha.dashboard.healthinfo.form.HealthInfoForm;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoService;
 import jp.co.ha.db.entity.HealthInfo;
 
+/**
+ * 健康情報の登録完了画面で、前回情報の有無に応じた体重比較と登録後の通知を検証する。
+ *
+ * @version 1.0.0
+ */
 class HealthInfoRegistControllerTest {
 
+    /** 登録リクエストのセッションで使用する利用者 ID */
     private static final Long USER_ID = 1L;
+    /** 登録処理と体重比較の両方に渡す今回の計測値 */
     private static final HealthInfoDto INPUT = new HealthInfoDto(
             new BigDecimal("170.0"), new BigDecimal("65.0"));
 
+    /** 登録完了画面の表示を担当する検証対象のコントローラー */
     private HealthInfoRegistController controller;
+    /** 前回の未削除データの有無を制御する検索サービスのモック */
     private HealthInfoSearchService searchService;
+    /** 計測値の登録、体重比較、通知の呼び出しを確認するサービスのモック */
     private HealthInfoService healthInfoService;
+    /** 利用者 ID と入力フォームをセッションに保持するリクエスト */
     private MockHttpServletRequest request;
+    /** 登録完了画面に渡された属性を検証するモデル */
     private ExtendedModelMap model;
+    /** 登録前の入力値と登録後の計算結果を保持するセッション内のフォーム */
     private HealthInfoForm sessionForm;
+    /** 登録結果の画面反映と通知処理の引数を確認するための応答 */
     private HealthInfoRegistApiResponse response;
 
+    /**
+     * 計測値を入力済みのセッションと、登録成功を返すサービスを各テスト用に用意する。
+     *
+     * @throws BaseException
+     *     登録サービスのモックの準備中に例外が発生した場合
+     */
     @BeforeEach
     void setUp() throws BaseException {
         searchService = mock(HealthInfoSearchService.class);
@@ -65,6 +85,12 @@ class HealthInfoRegistControllerTest {
         when(healthInfoService.regist(INPUT, USER_ID)).thenReturn(response);
     }
 
+    /**
+     * 未削除の前回情報がなければ初回登録として扱い、比較をせず登録と通知を行うことを確認する。
+     *
+     * @throws BaseException
+     *     健康情報の登録完了処理に失敗した場合
+     */
     @Test
     void completesWithoutComparisonWhenThereIsNoUndeletedPreviousHealthInfo()
             throws BaseException {
@@ -87,6 +113,12 @@ class HealthInfoRegistControllerTest {
         verify(healthInfoService).sendHealthInfoMail(response);
     }
 
+    /**
+     * 未削除の前回情報がある場合は、体重を比較してから登録し、登録結果を通知することを確認する。
+     *
+     * @throws BaseException
+     *     健康情報の登録完了処理に失敗した場合
+     */
     @Test
     void comparesWithUndeletedPreviousHealthInfoBeforeRegistering() throws BaseException {
         HealthInfo previous = new HealthInfo();

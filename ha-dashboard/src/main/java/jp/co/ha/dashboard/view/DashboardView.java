@@ -4,7 +4,7 @@ import jp.co.ha.common.web.view.BaseView;
 import jp.co.ha.common.web.view.BreadcrumbView;
 
 /**
- * 健康管理View列挙
+ * ダッシュボードの各画面に対応するテンプレート、リダイレクト先、パンくず情報を定義する。
  *
  * @version 1.0.0
  */
@@ -95,22 +95,22 @@ public enum DashboardView implements BaseView {
     INQUIRY_COMPLETE("inquiry/complete", "/inquiry/complete",
             DashboardBreadcrumbViewFactory.getInquriy());
 
-    /** パス名 */
+    /** 画面の描画に使用するテンプレート名 */
     private String name;
-    /** リダイレクトパス名 */
+    /** 画面にリダイレクトするときの遷移先パス */
     private String redirectPath;
-    /** パンくず情報 */
+    /** 画面の階層を表示するためのパンくず情報 */
     private BreadcrumbView breadcrumbView;
 
     /**
-     * コンストラクタ
+     * 画面表示と画面遷移に必要なテンプレート名、パス、パンくず情報を関連付ける。
      *
      * @param name
-     *     パス名
+     *     描画に使用するテンプレート名
      * @param redirectPath
-     *     リダイレクトパス名
+     *     リダイレクトするときの遷移先パス
      * @param breadcrumbView
-     *     パンくず情報View
+     *     画面の階層を表示するためのパンくず情報
      */
     private DashboardView(String name, String redirectPath,
             BreadcrumbView breadcrumbView) {

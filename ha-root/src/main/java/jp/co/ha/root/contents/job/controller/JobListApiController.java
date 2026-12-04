@@ -23,13 +23,13 @@ import jp.co.ha.root.contents.job.service.JobService;
 public class JobListApiController
         extends BaseRootApiController<JobListApiRequest, JobListApiResponse> {
 
-    /** Jobサービス */
+    /** バッチジョブの実行履歴とページ情報を用意するサービス */
     @Autowired
     private JobService jobService;
 
     /**
      * 一覧取得
-     * 
+     *
      * @param request
      *     Job履歴情報一覧取得APIリクエスト
      * @param page

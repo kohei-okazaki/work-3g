@@ -34,7 +34,7 @@ public class BasicHealthInfoCalcApiResponse extends BaseNodeApiResponse
         /** 体重 */
         @JsonProperty("weight")
         private BigDecimal weight;
-        /** BMI */
+        /** 身長と体重から算出した体格指数（BMI） */
         @JsonProperty("bmi")
         private BigDecimal bmi;
         /** 標準体重 */
@@ -44,7 +44,7 @@ public class BasicHealthInfoCalcApiResponse extends BaseNodeApiResponse
         /**
          * 身長を返す
          *
-         * @return height
+         * @return 計測した身長（cm）
          */
         public BigDecimal getHeight() {
             return height;
@@ -63,7 +63,7 @@ public class BasicHealthInfoCalcApiResponse extends BaseNodeApiResponse
         /**
          * 体重を返す
          *
-         * @return weight
+         * @return 計測した体重（kg）
          */
         public BigDecimal getWeight() {
             return weight;
@@ -82,7 +82,7 @@ public class BasicHealthInfoCalcApiResponse extends BaseNodeApiResponse
         /**
          * BMIを返す
          *
-         * @return bmi
+         * @return 身長と体重から算出した体格指数（BMI）
          */
         public BigDecimal getBmi() {
             return bmi;
@@ -92,7 +92,7 @@ public class BasicHealthInfoCalcApiResponse extends BaseNodeApiResponse
          * BMIを設定する
          *
          * @param bmi
-         *     BMI
+         *     身長と体重から算出した体格指数（BMI）
          */
         public void setBmi(BigDecimal bmi) {
             this.bmi = bmi;
@@ -101,7 +101,7 @@ public class BasicHealthInfoCalcApiResponse extends BaseNodeApiResponse
         /**
          * 標準体重を返す
          *
-         * @return standardWeight
+         * @return 身長を基に算出した標準体重（kg）
          */
         public BigDecimal getStandardWeight() {
             return standardWeight;
@@ -127,7 +127,7 @@ public class BasicHealthInfoCalcApiResponse extends BaseNodeApiResponse
     /**
      * 基礎健康情報を返す
      *
-     * @return basicHealthInfo
+     * @return 身長と体重から求めたBMIと標準体重
      */
     public BasicHealthInfo getBasicHealthInfo() {
         return basicHealthInfo;

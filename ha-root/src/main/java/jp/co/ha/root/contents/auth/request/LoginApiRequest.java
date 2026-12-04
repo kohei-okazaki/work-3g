@@ -22,7 +22,7 @@ public class LoginApiRequest extends BaseRootApiRequest implements BaseApiReques
     /**
      * ログインIDを返す
      *
-     * @return seqLoginId
+     * @return ログインID
      */
     public Long getSeqLoginId() {
         return seqLoginId;
@@ -41,7 +41,7 @@ public class LoginApiRequest extends BaseRootApiRequest implements BaseApiReques
     /**
      * パスワードを返す
      *
-     * @return password
+     * @return パスワード
      */
     public String getPassword() {
         return password;

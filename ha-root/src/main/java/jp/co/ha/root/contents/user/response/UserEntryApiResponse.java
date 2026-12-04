@@ -21,7 +21,7 @@ public class UserEntryApiResponse extends BaseRootApiResponse implements BaseApi
     /**
      * ログインIDを返す
      *
-     * @return seqLoginId
+     * @return ログインID
      */
     public Long getSeqLoginId() {
         return seqLoginId;

@@ -18,7 +18,7 @@ import jp.co.ha.common.io.encodeanddecode.annotation.Sha256;
 @Service("passwordEncoderImpl")
 public class PasswordEncoderImpl implements PasswordEncoder {
 
-    /** SHA-256ハッシュ化 */
+    /** パスワードの照合用ハッシュを SHA-256 で生成するエンコーダー */
     @Sha256
     @Autowired
     private HashEncoder encoder;

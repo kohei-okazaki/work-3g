@@ -36,10 +36,10 @@ import jp.co.ha.root.contents.note.response.NoteEntryApiResponse;
 public class NoteEntryApiController
         extends BaseRootApiController<NoteEntryApiRequest, NoteEntryApiResponse> {
 
-    /** 管理者サイトユーザメモ情報登録サービス */
+    /** 本文を参照するための識別情報を新規メモとして保存するサービス */
     @Autowired
     private RootUserNoteInfoCreateService rootUserNoteInfoCreateService;
-    /** AWS S3Component */
+    /** 新規メモの本文を S3 に保存するコンポーネント */
     @Autowired
     private AwsS3Component s3;
 

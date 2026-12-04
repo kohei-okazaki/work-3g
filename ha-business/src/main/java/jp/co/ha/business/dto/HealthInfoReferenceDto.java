@@ -25,7 +25,7 @@ public class HealthInfoReferenceDto {
     private BigDecimal height;
     /** 体重 */
     private BigDecimal weight;
-    /** BMI */
+    /** 身長と体重から算出した体格指数（BMI） */
     private BigDecimal bmi;
     /** 標準体重 */
     private BigDecimal standardWeight;
@@ -35,7 +35,7 @@ public class HealthInfoReferenceDto {
     /**
      * 健康情報IDを返す
      *
-     * @return seqHealthInfoId
+     * @return 対象の健康情報レコードを特定するID
      */
     public Long getSeqHealthInfoId() {
         return seqHealthInfoId;
@@ -54,7 +54,7 @@ public class HealthInfoReferenceDto {
     /**
      * 健康情報作成日直接指定フラグを返す
      *
-     * @return healthInfoRegDateSelectFlag
+     * @return 登録日を条件に健康情報を期間検索するか
      */
     public String getHealthInfoRegDateSelectFlag() {
         return healthInfoRegDateSelectFlag;
@@ -73,7 +73,7 @@ public class HealthInfoReferenceDto {
     /**
      * 健康情報作成日(開始)を返す
      *
-     * @return fromHealthInfoRegDate
+     * @return 健康情報の登録日で期間検索するときの開始日
      */
     public LocalDate getFromHealthInfoRegDate() {
         return fromHealthInfoRegDate;
@@ -92,7 +92,7 @@ public class HealthInfoReferenceDto {
     /**
      * 健康情報作成日(終了)を返す
      *
-     * @return toHealthInfoRegDate
+     * @return 健康情報の登録日で期間検索するときの終了日
      */
     public LocalDate getToHealthInfoRegDate() {
         return toHealthInfoRegDate;
@@ -111,7 +111,7 @@ public class HealthInfoReferenceDto {
     /**
      * 身長を返す
      *
-     * @return height
+     * @return 計測した身長（cm）
      */
     public BigDecimal getHeight() {
         return height;
@@ -130,7 +130,7 @@ public class HealthInfoReferenceDto {
     /**
      * 体重を返す
      *
-     * @return weight
+     * @return 計測した体重（kg）
      */
     public BigDecimal getWeight() {
         return weight;
@@ -149,7 +149,7 @@ public class HealthInfoReferenceDto {
     /**
      * BMIを返す
      *
-     * @return bmi
+     * @return 身長と体重から算出した体格指数（BMI）
      */
     public BigDecimal getBmi() {
         return bmi;
@@ -159,7 +159,7 @@ public class HealthInfoReferenceDto {
      * BMIを設定する
      *
      * @param bmi
-     *     BMI
+     *     身長と体重から算出した体格指数（BMI）
      */
     public void setBmi(BigDecimal bmi) {
         this.bmi = bmi;
@@ -168,7 +168,7 @@ public class HealthInfoReferenceDto {
     /**
      * 標準体重を返す
      *
-     * @return standardWeight
+     * @return 身長を基に算出した標準体重（kg）
      */
     public BigDecimal getStandardWeight() {
         return standardWeight;
@@ -187,7 +187,7 @@ public class HealthInfoReferenceDto {
     /**
      * 健康情報作成日時を返す
      *
-     * @return healthInfoRegDate
+     * @return 健康情報を登録した日時
      */
     public String getHealthInfoRegDate() {
         return healthInfoRegDate;

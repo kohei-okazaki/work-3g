@@ -13,8 +13,8 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <java-version>25</java-version>
 
-    <springboot-version>4.1.2</springboot-version>
-    <aws-version>2.57.3</aws-version>
+    <springboot-version>4.2.0</springboot-version>
+    <aws-version>2.59.13</aws-version>
     <poi-version>6.0.0</poi-version>
     <mybatis-version>3.6.0</mybatis-version>
     <mybatis-spring-version>4.1.0</mybatis-spring-version>
@@ -24,6 +24,13 @@
     <maven-resources-version>3.3.1</maven-resources-version>
     <maven-clean-version>3.3.1</maven-clean-version>
     <maven-assembly-version>3.7.1</maven-assembly-version>
+    <maven-checkstyle-version>3.6.0</maven-checkstyle-version>
+    <checkstyle-version>14.5.0</checkstyle-version>
+    <!-- 既存違反の件数を計測し、解消状況に応じて失敗判定を有効化する。 -->
+    <checkstyle.failOnViolation>false</checkstyle.failOnViolation>
+    <maven-spotbugs-version>4.10.5.0</maven-spotbugs-version>
+    <!-- 初回は全検出を計測する。検出をビルド失敗にする場合は0を指定する。 -->
+    <spotbugs.maxAllowedViolations>2147483647</spotbugs.maxAllowedViolations>
   </properties>
 
   <profiles>
@@ -85,7 +92,7 @@
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-web</artifactId>
+      <artifactId>spring-boot-starter-webmvc</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -165,7 +172,7 @@
     </dependency>
     <dependency>
       <groupId>software.amazon.awssdk</groupId>
-      <artifactId>apache-client</artifactId>
+      <artifactId>apache5-client</artifactId>
     </dependency>
     <dependency>
       <groupId>software.amazon.awssdk</groupId>
@@ -268,6 +275,59 @@
             <descriptorRef>jar-with-dependencies</descriptorRef>
           </descriptorRefs>
         </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-checkstyle-plugin</artifactId>
+        <version>${maven-checkstyle-version}</version>
+        <dependencies>
+          <dependency>
+            <groupId>com.puppycrawl.tools</groupId>
+            <artifactId>checkstyle</artifactId>
+            <version>${checkstyle-version}</version>
+          </dependency>
+        </dependencies>
+        <configuration>
+          <!-- 親POMと各子モジュールから同じ階層にあるha-toolsの設定を参照する。 -->
+          <configLocation>${project.basedir}/../ha-tools/config/checkstyle/checkstyle.xml</configLocation>
+          <suppressionsLocation>${project.basedir}/../ha-tools/config/checkstyle/suppressions.xml</suppressionsLocation>
+          <includeTestSourceDirectory>true</includeTestSourceDirectory>
+          <includeResources>false</includeResources>
+          <includeTestResources>false</includeTestResources>
+          <failOnViolation>${checkstyle.failOnViolation}</failOnViolation>
+        </configuration>
+        <executions>
+          <execution>
+            <id>checkstyle</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>com.github.spotbugs</groupId>
+        <artifactId>spotbugs-maven-plugin</artifactId>
+        <version>${maven-spotbugs-version}</version>
+        <configuration>
+          <effort>Default</effort>
+          <threshold>Default</threshold>
+          <includeTests>false</includeTests>
+          <excludeFilterFile>${project.basedir}/../ha-tools/config/spotbugs/exclude.xml</excludeFilterFile>
+          <failOnError>true</failOnError>
+          <maxAllowedViolations>${spotbugs.maxAllowedViolations}</maxAllowedViolations>
+        </configuration>
+        <executions>
+          <execution>
+            <id>spotbugs</id>
+            <phase>verify</phase>
+            <goals>
+              <!-- checkは解析を実行し、target/spotbugsXml.xmlに結果を出力する。 -->
+              <goal>check</goal>
+            </goals>
+          </execution>
+        </executions>
       </plugin>
     </plugins>
   </build>

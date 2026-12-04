@@ -18,7 +18,7 @@ public class ReferenceExcelComponent implements BaseExcelComponent {
     /**
      * 結果リストを返す
      *
-     * @return resultList
+     * @return Excelの行へ変換する健康情報照会結果の一覧
      */
     public List<HealthInfoReferenceDto> getResultList() {
         return resultList;

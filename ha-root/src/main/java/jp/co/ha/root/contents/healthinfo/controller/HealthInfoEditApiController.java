@@ -39,19 +39,19 @@ import jp.co.ha.root.contents.healthinfo.response.HealthInfoEditApiResponse;
 public class HealthInfoEditApiController extends
         BaseRootApiController<HealthInfoEditApiRequest, HealthInfoEditApiResponse> {
 
-    /** API通信ログComponent */
+    /** 基礎健康情報計算 API に渡す通信ログ用のトランザクション ID を採番するコンポーネント */
     @Autowired
     private ApiLogComponent apiLogComponent;
-    /** 基礎健康情報計算APIComponent */
+    /** 入力された身長と体重から BMI と標準体重を算出するコンポーネント */
     @Autowired
     private BasicHealthInfoCalcApiComponent basicHealthInfoCalcApiComponent;
-    /** BMI範囲マスタ検索サービス */
+    /** 算出した BMI の判定区分を決めるため、区分ごとの数値範囲を取得するサービス */
     @Autowired
     private BmiRangeMtSearchService bmiRangeMtSearchService;
-    /** 健康情報検索サービス */
+    /** 編集対象が指定した利用者の健康情報に存在することを確認するサービス */
     @Autowired
     private HealthInfoSearchService healthInfoSearchService;
-    /** 健康情報更新サービス */
+    /** 入力値と計算し直した BMI および標準体重を保存するサービス */
     @Autowired
     private HealthInfoUpdateService healthInfoUpdateService;
 

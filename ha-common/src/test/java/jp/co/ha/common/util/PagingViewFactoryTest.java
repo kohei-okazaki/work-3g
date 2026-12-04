@@ -10,11 +10,40 @@ import org.springframework.data.domain.Pageable;
 
 /**
  * ページングの境界条件と、取得対象ページに対応する表示情報を確認する。
+ *
+ * @version 1.0.0
  */
 class PagingViewFactoryTest {
 
+    /** ページ番号を付加した遷移先URLの検証に使用するパス。 */
     private static final String PATH = "/news/list?page";
 
+    /**
+     * 件数とページサイズの境界や範囲外ページで、表示範囲と各遷移先ページの情報を確認する。
+     *
+     * @param count
+     *     検索結果の総件数
+     * @param size
+     *     1ページに表示する件数
+     * @param page
+     *     0から始まる表示対象ページ番号
+     * @param totalPages
+     *     期待する総ページ数
+     * @param from
+     *     期待する表示範囲の先頭位置
+     * @param to
+     *     期待する表示範囲の末尾位置
+     * @param hasPrevious
+     *     前のページに移動できるときに{@code true}
+     * @param hasNext
+     *     次のページに移動できるときに{@code true}
+     * @param lastPage
+     *     末尾へのリンクに設定されるページ番号の期待値
+     * @param previousPage
+     *     前へのリンクに設定されるページ番号の期待値
+     * @param nextPage
+     *     次へのリンクに設定されるページ番号の期待値
+     */
     @ParameterizedTest(name = "count={0}, size={1}, page={2}")
     @CsvSource({
             "0, 10, 0, 0, 0, 0, false, false, 0, 0, 0",
@@ -58,6 +87,9 @@ class PagingViewFactoryTest {
                 () -> assertEquals(PATH + "=" + nextPage, paging.getNextHref()));
     }
 
+    /**
+     * 表示範囲とページ数が整数の上限を超えても値を保持できることを確認する。
+     */
     @Test
     void keepsRecordPositionsBeyondIntegerRange() {
         PagingView paging = PagingViewFactory.getPageView(
@@ -73,6 +105,9 @@ class PagingViewFactoryTest {
                 () -> assertFalse(paging.isCanGoNext()));
     }
 
+    /**
+     * 総件数が{@code long}の最大値でも、ページ数の切り上げで桁あふれしないことを確認する。
+     */
     @Test
     void calculatesPageCountWithoutOverflowingLargeTotals() {
         PagingView paging = PagingViewFactory.getPageView(PageRequest.of(0, 10),
@@ -86,12 +121,18 @@ class PagingViewFactoryTest {
                 () -> assertTrue(paging.isCanGoNext()));
     }
 
+    /**
+     * 負数の総件数が入力エラーになることを確認する。
+     */
     @Test
     void rejectsNegativeRecordCounts() {
         assertThrows(IllegalArgumentException.class, () -> PagingViewFactory
                 .getPageView(PageRequest.of(0, 10), PATH, -1));
     }
 
+    /**
+     * ページ分割されていない検索条件を拒否することを確認する。
+     */
     @Test
     void rejectsUnpagedRequests() {
         assertThrows(IllegalArgumentException.class, () -> PagingViewFactory

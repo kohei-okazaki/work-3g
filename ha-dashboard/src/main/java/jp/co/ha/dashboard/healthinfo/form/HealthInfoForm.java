@@ -26,7 +26,7 @@ public class HealthInfoForm implements BaseForm {
     @Required(message = "体重が未入力です")
     @Decimal(min = "1", max = "300", message = "体重が不正な値です")
     private BigDecimal weight;
-    /** BMI */
+    /** 登録結果の画面表示に使う体格指数（BMI） */
     @Mask
     private BigDecimal bmi;
     /** 標準体重 */
@@ -36,7 +36,7 @@ public class HealthInfoForm implements BaseForm {
     /**
      * 健康情報IDを返す
      *
-     * @return seqHealthInfoId
+     * @return 健康情報ID
      */
     public Long getSeqHealthInfoId() {
         return seqHealthInfoId;
@@ -55,7 +55,7 @@ public class HealthInfoForm implements BaseForm {
     /**
      * 身長を返す
      *
-     * @return height
+     * @return 身長
      */
     public BigDecimal getHeight() {
         return height;
@@ -74,7 +74,7 @@ public class HealthInfoForm implements BaseForm {
     /**
      * 体重を返す
      *
-     * @return weight
+     * @return 体重
      */
     public BigDecimal getWeight() {
         return weight;
@@ -93,7 +93,7 @@ public class HealthInfoForm implements BaseForm {
     /**
      * BMIを返す
      *
-     * @return bmi
+     * @return 登録結果に含まれる体格指数（BMI）
      */
     public BigDecimal getBmi() {
         return bmi;
@@ -103,7 +103,7 @@ public class HealthInfoForm implements BaseForm {
      * BMIを設定する
      *
      * @param bmi
-     *     BMI
+     *     身長と体重から算出した体格指数（BMI）
      */
     public void setBmi(BigDecimal bmi) {
         this.bmi = bmi;
@@ -112,7 +112,7 @@ public class HealthInfoForm implements BaseForm {
     /**
      * 標準体重を返す
      *
-     * @return standardWeight
+     * @return 標準体重
      */
     public BigDecimal getStandardWeight() {
         return standardWeight;

@@ -126,9 +126,9 @@ public class UpperCaseTableNamePlugin extends PluginAdapter {
      * テーブル名を大文字で上書きする
      *
      * @param element
-     *     XmlElement
+     *     変換対象となるマッパーXMLのSQL要素
      * @param introspectedTable
-     *     IntrospectedTable
+     *     マッパー生成対象で、置換前の完全修飾テーブル名を提供するテーブル情報
      */
     private void overrideTableName(XmlElement element,
             IntrospectedTable introspectedTable) {

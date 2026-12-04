@@ -30,9 +30,9 @@ import jp.co.ha.common.util.StringUtil;
 @Component("aesCrypter")
 public class AesCrypter implements Crypter {
 
-    /** LOG */
+    /** 暗号化または復号に失敗した原因を記録するロガー。 */
     private static Logger LOG = LoggerFactory.getLogger(AesCrypter.class);
-    /** Systems Manager */
+    /** AESの秘密鍵をAWS Systems Managerから取得する連携処理。 */
     @Autowired
     private AwsSystemsManagerComponent ssm;
 
@@ -78,7 +78,7 @@ public class AesCrypter implements Crypter {
      *
      * @param mode
      *     モード
-     * @return Cipher
+     * @return 指定された暗号化・復号モードで初期化した暗号処理オブジェクト
      * @throws NoSuchAlgorithmException
      *     Algorithmが不正な場合
      * @throws NoSuchPaddingException

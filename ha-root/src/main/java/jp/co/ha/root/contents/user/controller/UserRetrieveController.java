@@ -28,7 +28,7 @@ import jp.co.ha.root.contents.user.response.UserRetrieveApiResponse;
 public class UserRetrieveController
         extends BaseRootApiController<UserRetrieveApiRequest, UserRetrieveApiResponse> {
 
-    /** 管理者サイトユーザログイン情報検索サービス */
+    /** 指定された管理者のログイン情報と付与済みの権限を取得するサービス */
     @Autowired
     private RootLoginInfoSearchService searchService;
 

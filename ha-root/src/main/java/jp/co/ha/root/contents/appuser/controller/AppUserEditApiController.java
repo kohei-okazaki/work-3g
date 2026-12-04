@@ -27,7 +27,7 @@ import jp.co.ha.root.contents.appuser.response.AppUserEditApiResponse;
 public class AppUserEditApiController
         extends BaseRootApiController<AppUserEditApiRequest, AppUserEditApiResponse> {
 
-    /** ユーザComponent */
+    /** 編集対象の利用者を確認し、変更内容を保存するコンポーネント */
     @Autowired
     private UserComponent userComponent;
 

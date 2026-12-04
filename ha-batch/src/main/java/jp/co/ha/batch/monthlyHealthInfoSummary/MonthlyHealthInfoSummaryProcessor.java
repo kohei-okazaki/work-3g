@@ -11,7 +11,7 @@ import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.HealthInfo;
 
 /**
- * 月次健康情報集計処理-Proccesor
+ * 健康情報を月次集計用CSVの行データに変換する。
  * 
  * @version 1.0.0
  */

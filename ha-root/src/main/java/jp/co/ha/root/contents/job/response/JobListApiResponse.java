@@ -25,8 +25,8 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
     /**
      * Job履歴情報リストを返す
-     * 
-     * @return jobList
+     *
+     * @return Job履歴情報リスト
      */
     public List<Job> getJobList() {
         return jobList;
@@ -34,7 +34,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
     /**
      * Job履歴情報リストを設定する
-     * 
+     *
      * @param jobList
      *     Job履歴情報リスト
      */
@@ -49,7 +49,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
      */
     public static class Job extends JsonEntity {
 
-        /** jobInstanceId */
+        /** 実行履歴とジョブパラメーターの対応付けに用いるジョブインスタンス ID */
         @JsonProperty("job_instance_id")
         private long jobInstanceId;
         /** 開始日時 */
@@ -60,7 +60,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
         @JsonProperty("end_time")
         @JsonFormat(pattern = "yyyy/MM/dd HH:mm:ss", timezone = "Asia/Tokyo")
         private LocalDateTime endTime;
-        /** ステータス */
+        /** 成功、失敗などを表すバッチジョブの実行状態 */
         @JsonProperty("status")
         private String status;
         /** Job名 */
@@ -73,8 +73,8 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * jobInstanceIdを返す
-         * 
-         * @return jobInstanceId
+         *
+         * @return 実行履歴に対応するジョブインスタンス ID
          */
         public long getJobInstanceId() {
             return jobInstanceId;
@@ -82,9 +82,9 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * jobInstanceIdを設定する
-         * 
+         *
          * @param jobInstanceId
-         *     jobInstanceId
+         *     実行履歴に対応するジョブインスタンス ID
          */
         public void setJobInstanceId(long jobInstanceId) {
             this.jobInstanceId = jobInstanceId;
@@ -92,8 +92,8 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * 開始日時を返す
-         * 
-         * @return startTime
+         *
+         * @return 開始日時
          */
         public LocalDateTime getStartTime() {
             return startTime;
@@ -101,7 +101,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * 開始日時を設定する
-         * 
+         *
          * @param startTime
          *     開始日時
          */
@@ -111,8 +111,8 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * 終了日時を返す
-         * 
-         * @return endTime
+         *
+         * @return 終了日時
          */
         public LocalDateTime getEndTime() {
             return endTime;
@@ -120,7 +120,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * 終了日時を設定する
-         * 
+         *
          * @param endTime
          *     終了日時
          */
@@ -129,19 +129,19 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
         }
 
         /**
-         * ステータスを返す
-         * 
-         * @return status
+         * バッチジョブの実行状態を返す。
+         *
+         * @return 実行履歴に記録されたバッチジョブの状態
          */
         public String getStatus() {
             return status;
         }
 
         /**
-         * ステータスを設定する
-         * 
+         * 実行履歴から取得したバッチジョブの状態を設定する。
+         *
          * @param status
-         *     ステータス
+         *     実行履歴に記録されたバッチジョブの状態
          */
         public void setStatus(String status) {
             this.status = status;
@@ -149,8 +149,8 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * job名を返す
-         * 
-         * @return jobName
+         *
+         * @return job名
          */
         public String getJobName() {
             return jobName;
@@ -158,7 +158,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * job名を設定する
-         * 
+         *
          * @param jobName
          *     job名
          */
@@ -168,8 +168,8 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * jobパラメータリストを返す
-         * 
-         * @return parameterList
+         *
+         * @return jobパラメータリスト
          */
         public List<JobParameter> getParameterList() {
             return parameterList;
@@ -177,7 +177,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * jobパラメータリストを設定する
-         * 
+         *
          * @param parameterList
          *     jobパラメータリスト
          */
@@ -203,8 +203,8 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * パラメータ名を返す
-         * 
-         * @return name
+         *
+         * @return パラメータ名
          */
         public String getName() {
             return name;
@@ -212,7 +212,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * パラメータ名を設定する
-         * 
+         *
          * @param name
          *     パラメータ名
          */
@@ -222,8 +222,8 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * パラメータ値を返す
-         * 
-         * @return value
+         *
+         * @return パラメータ値
          */
         public String getValue() {
             return value;
@@ -231,7 +231,7 @@ public class JobListApiResponse extends BaseRootApiResponse implements BaseApiRe
 
         /**
          * パラメータ値を設定する
-         * 
+         *
          * @param value
          *     パラメータ値
          */

@@ -40,50 +40,50 @@ import tools.jackson.databind.ValueDeserializer;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
 /**
- * 問い合わせ関連のComponent
+ * 問い合わせ本文と管理情報を保存し、通知と管理画面の照会・対応状況更新を扱う。
  * 
  * @version 1.0.0
  */
 @Component
 public class InquiryComponent {
 
-    /** 問い合わせ検索用のSelectOption */
+    /** 問い合わせ種別を画面の表示順で取得するための検索条件 */
     private static final SelectOption SELECT_OPTION = new SelectOptionBuilder()
             .orderBy("DISP_ORDER", SortType.ASC)
             .build();
-    /** Slack件名： */
+    /** 問い合わせ本文をSlackで共有する際のファイルタイトル */
     private static final String SLACK_TITLE_REGIST = "問い合わせ登録";
-    /** Slack件名： */
+    /** 問い合わせ完了メールの件名 */
     private static final String SLACK_TITLE_OCCURED = "inquiry/";
 
-    /** 問い合わせ種別マスタ検索サービス */
+    /** 問い合わせフォームに表示する種別の選択肢を取得するサービス */
     @Autowired
     private InquiryTypeMtSearchService inquiryTypeMtSearchService;
-    /** 問い合わせ管理情報作成サービス */
+    /** 受付時に問い合わせの管理情報を登録するサービス */
     @Autowired
     private InquiryManagementCreateService createService;
-    /** 問い合わせ管理情報検索サービス */
+    /** 管理画面の問い合わせ一覧、件数、存在確認に使う検索サービス */
     @Autowired
     private InquiryManagementSelectService selectService;
-    /** 問い合わせ管理情報更新サービス */
+    /** 管理画面で変更した問い合わせの対応状況を保存するサービス */
     @Autowired
     private InquiryManagementUpdateService updateService;
-    /** AWS Systems Manager Component */
+    /** 問い合わせ完了メールの送信先をParameter Storeから取得するコンポーネント */
     @Autowired
     private AwsSystemsManagerComponent ssm;
-    /** AWS-S3 Component */
+    /** 問い合わせ本文をS3に保存し、詳細表示時に読み出すコンポーネント */
     @Autowired
     private AwsS3Component s3;
-    /** AWS-SES Component */
+    /** 問い合わせ完了メールを送信するコンポーネント */
     @Autowired
     private AwsSesComponent ses;
-    /** Slack Component */
+    /** 問い合わせ登録時に本文をSlackへ通知するコンポーネント */
     @Autowired
     private SlackApiComponent slack;
 
     /**
      * 問い合わせ種別リストを返す
-     * 
+     *
      * @return 問い合わせ種別リスト
      */
     public List<InquiryTypeMt> getInquiryTypeMtList() {
@@ -92,11 +92,13 @@ public class InquiryComponent {
 
     /**
      * 問い合わせ管理情報を登録する
-     * 
+     *
      * @param dto
      *     問い合わせDto
      * @throws BaseException
      *     問い合わせ情報の登録に失敗した場合
+     * @throws jp.co.ha.common.exception.SystemRuntimeException
+     *     登録した問い合わせ本文のSlack共有に失敗した場合
      */
     public void regist(InquiryDto dto) throws BaseException {
 
@@ -127,7 +129,7 @@ public class InquiryComponent {
 
     /**
      * 問い合わせ完了メールを送信する
-     * 
+     *
      * @throws BaseException
      *     メール送信に失敗した場合
      */
@@ -139,7 +141,7 @@ public class InquiryComponent {
 
     /**
      * 問い合わせ情報一覧を取得する
-     * 
+     *
      * @param selectOption
      *     検索オプション
      * @return 問い合わせ情報一覧
@@ -150,7 +152,7 @@ public class InquiryComponent {
 
     /**
      * 問い合わせ情報の総件数を取得する
-     * 
+     *
      * @return 総件数
      */
     public long count() {
@@ -159,7 +161,7 @@ public class InquiryComponent {
 
     /**
      * 指定した問い合わせ管理IDが存在するか判定する
-     * 
+     *
      * @param seqInquiryMngId
      *     問い合わせ管理ID
      * @return 判定結果
@@ -170,7 +172,7 @@ public class InquiryComponent {
 
     /**
      * 問い合わせ管理情報のステータスを更新する
-     * 
+     *
      * @param seqInquriyMngId
      *     問い合わせ情報管理ID
      * @param status
@@ -217,7 +219,7 @@ public class InquiryComponent {
 
     /**
      * 指定した問い合わせステータスの件数を取得
-     * 
+     *
      * @param statuses
      *     問い合わせステータス
      * @return 件数
@@ -242,16 +244,16 @@ public class InquiryComponent {
         COMPLETED("02"),;
 
         /**
-         * コンストラクタ
-         * 
+         * 問い合わせの対応状況を検索・更新するための状態コードを保持する。
+         *
          * @param value
-         *     値
+         *     問い合わせ対応状況のコード
          */
         private Status(String value) {
             this.value = value;
         }
 
-        /** 値 */
+        /** 問い合わせ対応状況のコード */
         private String value;
 
         @Override
@@ -260,9 +262,11 @@ public class InquiryComponent {
         }
 
         /**
+         * 指定された対応状況コードから問い合わせ対応状況を検索する。
+         *
          * @param value
-         *     値
-         * @return Status
+         *     検索する対応状況コード
+         * @return 一致する問い合わせ対応状況。未定義のコードの場合は {@code null}
          * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
          */
         public static Status of(String value) {
@@ -301,16 +305,16 @@ public class InquiryComponent {
         COMPLETED("02"),;
 
         /**
-         * コンストラクタ
-         * 
+         * 問い合わせフォームの選択肢と種別マスタを対応付けるコードを保持する。
+         *
          * @param value
-         *     値
+         *     問い合わせ種別マスタのコード
          */
         private Type(String value) {
             this.value = value;
         }
 
-        /** 値 */
+        /** 問い合わせ種別マスタのコード */
         private String value;
 
         @Override
@@ -319,9 +323,11 @@ public class InquiryComponent {
         }
 
         /**
+         * 指定された問い合わせ種別コードから問い合わせ種別を検索する。
+         *
          * @param value
-         *     値
-         * @return Type
+         *     検索する問い合わせ種別コード
+         * @return 一致する問い合わせ種別。未定義のコードの場合は {@code null}
          * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
          */
         public static Type of(String value) {

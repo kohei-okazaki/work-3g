@@ -16,19 +16,19 @@ public interface AppUserService {
 
     /**
      * ユーザ情報リストを検索する
-     * 
+     *
      * @param pageable
-     *     Pageable
+     *     対象ページの取得位置、件数、並び順を指定する条件
      * @return ユーザ情報リスト
      */
     List<AccountResponse> getUserList(Pageable pageable);
 
     /**
      * PagingViewを返す
-     * 
+     *
      * @param pageable
-     *     Pageable
-     * @return PagingView
+     *     対象ページの取得位置、件数、並び順を指定する条件
+     * @return アプリ利用者一覧の総件数とページ情報
      */
     PagingView getPagingView(Pageable pageable);
 }
