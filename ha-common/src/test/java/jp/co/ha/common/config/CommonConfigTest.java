@@ -32,7 +32,6 @@ public class CommonConfigTest {
                 config.systemProperties(new CommonConfig.SystemSettings("20", "dev")));
         assertTrue(config.defaultAdvisorAutoProxyCreator().isProxyTargetClass());
         assertNotNull(config.beanValidator());
-        assertNotNull(CommonConfig.propertySourcesPlaceholderConfigurer());
     }
 
     /** リクエスト用インターセプターが任意のURLパスに適用されることを確認する。 */

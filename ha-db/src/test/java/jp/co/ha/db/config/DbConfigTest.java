@@ -1,59 +1,102 @@
 package jp.co.ha.db.config;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
+import java.sql.Connection;
+
+import javax.sql.DataSource;
+
+import org.apache.ibatis.session.SqlSessionFactory;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration;
+import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.cache.support.SimpleCacheManager;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
-import org.springframework.mock.env.MockEnvironment;
+import org.springframework.jdbc.datasource.DataSourceUtils;
+import org.springframework.jdbc.support.JdbcTransactionManager;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.DefaultTransactionDefinition;
 
-import jp.co.ha.common.db.JdbcProperties;
+import com.zaxxer.hikari.HikariDataSource;
+
+import jp.co.ha.common.db.EntityCrypter;
 
 /**
- * 共通データソースとMyBatis、トランザクション、マスターキャッシュの接続を検証する。
+ * 環境別設定を使うJDBC自動構成と、MyBatis、明示的トランザクション、キャッシュの構成を検証する。
  *
  * @version 1.0.0
  */
 public class DbConfigTest {
 
     /**
-     * JDBC接続設定を解決し、MyBatisとトランザクションで同じデータソースを使うことを確認する。
+     * 環境別の接続設定を読み込み、MyBatisとトランザクションが同じ自動構成DataSourceを使うことを確認する。
      *
-     * @throws Exception
-     *     データソースの終了またはMyBatis構築に失敗した場合
+     * @param profile
+     *     インポート対象の環境別設定
      */
-    @Test
-    void sharesDataSourceAfterResolvingJdbcPlaceholders() throws Exception {
-        DbConfig config = new DbConfig();
-        MockEnvironment environment = new MockEnvironment().withProperty("test.db", "ha");
-        JdbcProperties properties = new JdbcProperties("org.h2.Driver",
-                "jdbc:h2:mem:${test.db}", "test-user", "test-password");
+    @ParameterizedTest
+    @ValueSource(strings = { "local", "dev" })
+    void autoConfiguresSharedDataSourceAndAppliesReadCommitted(String profile) {
+        String url = "jdbc:h2:mem:auto_config_" + profile;
+        new ApplicationContextRunner()
+                .withInitializer(new ConfigDataApplicationContextInitializer())
+                .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class,
+                        DataSourceTransactionManagerAutoConfiguration.class))
+                .withUserConfiguration(DbConfig.class)
+                .withBean(EntityCrypter.class, () -> mock(EntityCrypter.class))
+                .withPropertyValues("spring.config.import=classpath:/" + profile + "/jdbc.properties",
+                        "DB_URL=" + url, "DB_USER=sa", "DB_PW=",
+                        "spring.datasource.driver-class-name=org.h2.Driver",
+                        "spring.datasource.hikari.transaction-isolation=TRANSACTION_REPEATABLE_READ")
+                .run(context -> {
+                    assertNull(context.getStartupFailure());
+                    var dataSource = assertInstanceOf(HikariDataSource.class,
+                            context.getBean(DataSource.class));
+                    assertEquals(url, dataSource.getJdbcUrl());
+                    assertEquals("sa", dataSource.getUsername());
+                    assertEquals(8, dataSource.getMaximumPoolSize());
+                    assertEquals(0, dataSource.getMinimumIdle());
 
-        try (var source = config.dataSource(properties, environment)) {
-            assertEquals("jdbc:h2:mem:ha", source.getUrl());
-            assertEquals("test-user", source.getUserName());
-            var transaction = assertInstanceOf(DataSourceTransactionManager.class,
-                    config.transactionManager(source));
-            assertSame(source, transaction.getDataSource());
-            var myBatis = config.sqlSessionFactory(source).getConfiguration();
-            assertSame(source, myBatis.getEnvironment().getDataSource());
-            assertEquals(Long.class, myBatis.getTypeAliasRegistry().resolveAlias("BIGINT"));
-        }
+                    var manager = assertInstanceOf(JdbcTransactionManager.class,
+                            context.getBean(PlatformTransactionManager.class));
+                    assertSame(dataSource, manager.getDataSource());
+                    var myBatis = context.getBean(SqlSessionFactory.class).getConfiguration();
+                    assertSame(dataSource, myBatis.getEnvironment().getDataSource());
+                    assertEquals(Long.class, myBatis.getTypeAliasRegistry().resolveAlias("BIGINT"));
+
+                    var definition = context.getBean("transactionDefinition", DefaultTransactionDefinition.class);
+                    assertEquals(TransactionDefinition.PROPAGATION_REQUIRED, definition.getPropagationBehavior());
+                    assertEquals(TransactionDefinition.ISOLATION_READ_COMMITTED, definition.getIsolationLevel());
+                    assertFalse(definition.isReadOnly());
+                    var status = manager.getTransaction(definition);
+                    try {
+                        Connection connection = DataSourceUtils.getConnection(dataSource);
+                        try {
+                            assertEquals(Connection.TRANSACTION_READ_COMMITTED, connection.getTransactionIsolation());
+                        } finally {
+                            DataSourceUtils.releaseConnection(connection, dataSource);
+                        }
+                    } finally {
+                        manager.rollback(status);
+                    }
+                    try (Connection connection = dataSource.getConnection()) {
+                        assertEquals(Connection.TRANSACTION_REPEATABLE_READ, connection.getTransactionIsolation());
+                    }
+                });
     }
 
     /**
-     * 登録可能なトランザクションの設定とBMIマスター用キャッシュ名を確認する。
+     * BMIマスター用のキャッシュ名と値の保持を確認する。
      */
     @Test
-    void usesReadCommittedAndExposesBmiCache() {
-        DbConfig config = new DbConfig();
-        var definition = config.transactionDefinition();
-        assertEquals(TransactionDefinition.PROPAGATION_REQUIRED, definition.getPropagationBehavior());
-        assertEquals(TransactionDefinition.ISOLATION_READ_COMMITTED, definition.getIsolationLevel());
-        assertFalse(definition.isReadOnly());
-
-        var caches = assertInstanceOf(SimpleCacheManager.class, config.cacheManager());
+    void exposesBmiCache() {
+        var caches = assertInstanceOf(SimpleCacheManager.class, new DbConfig().cacheManager());
         caches.initializeCaches();
         var bmi = caches.getCache("bmiRangeMt");
         assertNotNull(bmi);

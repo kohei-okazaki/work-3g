@@ -4,7 +4,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import jp.co.ha.business.io.file.json.conf.JsonConfig;
@@ -34,16 +33,6 @@ import jp.co.ha.business.io.file.json.conf.JsonConfig;
 public class BusinessConfig implements WebMvcConfigurer {
 
     // メール用のFreeMarkerテンプレートの配置先は、各アプリケーションのapplication.ymlで設定する。
-
-    /**
-     * 環境からBean定義やアノテーション内のプロパティ参照を解決する。
-     *
-     * @return プロパティ参照の解決処理を構成するBean
-     */
-    @Bean
-    PropertySourcesPlaceholderConfigurer properties() {
-        return new PropertySourcesPlaceholderConfigurer();
-    }
 
     /**
      * 業務モジュールのJSON変換で共通設定を利用できるようにする。

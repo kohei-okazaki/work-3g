@@ -5,7 +5,6 @@ import java.util.List;
 
 import javax.sql.DataSource;
 
-import org.apache.commons.dbcp2.BasicDataSource;
 import org.apache.ibatis.session.SqlSessionFactory;
 import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.annotation.MapperScan;
@@ -17,61 +16,21 @@ import org.springframework.cache.support.SimpleCacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.transaction.support.DefaultTransactionDefinition;
 
-import jp.co.ha.common.db.JdbcProperties;
-
 /**
- * アプリケーション共通のデータソース、MyBatis、トランザクション管理、キャッシュを設定する。
+ * 自動構成されたデータソースを使うMyBatis、明示的トランザクションの定義、マスターキャッシュを設定する。
  * 
  * @version 1.0.0
  */
 @Configuration
 @EnableTransactionManagement
 @EnableCaching
-// application-$env.ymlで読み込んでいるため不要
-// @PropertySource("classpath:jdbc.properties")
 @ComponentScan(basePackages = "jp.co.ha.db.aspect")
 @MapperScan("jp.co.ha.db.mapper")
 public class DbConfig {
-
-    /**
-     * バインド済みの接続設定からアプリケーション共通のデータソースを生成する。
-     *
-     * @param jdbc
-     *     JDBC 接続設定
-     * @param environment
-     *     接続設定に必要なプレースホルダーを解決するための環境
-     * @return MyBatis、トランザクション管理、Flyway で共有するデータソース
-     * @throws IllegalArgumentException
-     *     接続設定に必要なプレースホルダーを解決できない場合
-     */
-    @Bean(destroyMethod = "close")
-    BasicDataSource dataSource(JdbcProperties jdbc, Environment environment) {
-        BasicDataSource dataSource = new BasicDataSource();
-        dataSource.setDriverClassName(environment.resolveRequiredPlaceholders(jdbc.driverClassName()));
-        dataSource.setUrl(environment.resolveRequiredPlaceholders(jdbc.url()));
-        dataSource.setUsername(environment.resolveRequiredPlaceholders(jdbc.username()));
-        dataSource.setPassword(environment.resolveRequiredPlaceholders(jdbc.password()));
-        return dataSource;
-    }
-
-    /**
-     * MyBatis と同じデータソースに対するトランザクション管理を設定する。
-     *
-     * @param dataSource
-     *     アプリケーション共通のデータソース
-     * @return JDBC トランザクションマネージャー
-     */
-    @Bean
-    PlatformTransactionManager transactionManager(DataSource dataSource) {
-        return new DataSourceTransactionManager(dataSource);
-    }
 
     /**
      * 既存の MyBatis 設定ファイルを使い、共通のデータソースに接続する。

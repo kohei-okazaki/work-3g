@@ -1,37 +1,78 @@
 package jp.co.ha.business.config;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.Properties;
+import java.util.Arrays;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.support.DefaultListableBeanFactory;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.autoconfigure.context.PropertyPlaceholderAutoConfiguration;
+import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
 
 import jp.co.ha.business.io.file.json.conf.JsonConfig;
+import jp.co.ha.business.io.file.properties.HealthInfoProperties;
+import jp.co.ha.common.config.CommonConfig;
+import jp.co.ha.common.system.SystemProperties;
 
 /**
- * 業務コンポーネントが利用するプレースホルダー処理とJSON Beanの構成を検証する。
+ * 共通・業務の設定を同じコンテキストで読み込み、外部設定の解決とBean登録を検証する。
  *
  * @version 1.0.0
  */
 public class BusinessConfigTest {
 
     /**
-     * 業務設定から作るコンフィギュラが外部プロパティの値を解決することを検証する。
+     * プロファイル別の設定をインポートし、自動構成のBeanで設定値を解決できることを確認する。
+     *
+     * @param profile
+     *     設定ファイルを選ぶプロファイル名
      */
-    @Test
-    void suppliesPlaceholderResolverAndJsonConfiguration() {
-        var config = new BusinessConfig();
-        var propertySources = config.properties();
-        var settings = new Properties();
-        settings.setProperty("healthinfo.api.url", "https://api.example.test/");
-        propertySources.setProperties(settings);
-        var beans = new DefaultListableBeanFactory();
+    @ParameterizedTest
+    @ValueSource(strings = { "local", "dev" })
+    void resolvesImportedPropertiesWithBootAutoConfiguration(String profile) {
+        new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(PropertyPlaceholderAutoConfiguration.class))
+                .withUserConfiguration(CommonConfig.class, BusinessConfig.class, ImportedValues.class)
+                .withPropertyValues("spring.profiles.active=" + profile,
+                        ("spring.config.import=classpath:/%1$s/jdbc.properties,classpath:/%1$s/system.properties,"
+                                + "classpath:/%1$s/aws.properties,classpath:/%1$s/healthInfo.properties")
+                                        .formatted(profile))
+                .withInitializer(new ConfigDataApplicationContextInitializer())
+                // 設定の検証に必要なBeanのみ取得し、DBなどに依存する業務Beanの初期化を避ける。
+                .withInitializer(context -> context.addBeanFactoryPostProcessor(factory ->
+                        Arrays.stream(factory.getBeanDefinitionNames())
+                                .map(factory::getBeanDefinition)
+                                .forEach(definition -> definition.setLazyInit(true))))
+                .run(context -> {
+                    assertThat(context).hasSingleBean(PropertySourcesPlaceholderConfigurer.class)
+                            .hasSingleBean(JsonConfig.class);
+                    assertThat(context.getBeanFactory().getBeanDefinition("propertySourcesPlaceholderConfigurer")
+                            .getBeanClassName()).isEqualTo(PropertyPlaceholderAutoConfiguration.class.getName());
+                    var values = context.getBean(ImportedValues.class);
+                    assertThat(values.profile()).isEqualTo(profile);
+                    assertThat(context.getBean(SystemProperties.class))
+                            .isEqualTo(new SystemProperties(
+                                    context.getEnvironment().getRequiredProperty("system.paging"),
+                                    SystemProperties.Environment.of(profile)));
+                    assertThat(values.apiUrl()).isNotBlank()
+                            .isEqualTo(context.getBean(HealthInfoProperties.class).healthInfoApiUrl());
+                });
+    }
 
-        propertySources.postProcessBeanFactory(beans);
-
-        assertEquals("https://api.example.test/", beans.resolveEmbeddedValue("${healthinfo.api.url}"));
-        assertInstanceOf(JsonConfig.class, config.jsonConfig());
+    /**
+     * インポートされた設定をValueアノテーションで受け取るテスト用のBean。
+     *
+     * @param profile
+     *     共通設定に記載された環境名
+     * @param apiUrl
+     *     業務設定に記載された健康情報APIの接続先
+     * @version 1.0.0
+     */
+    public record ImportedValues(@Value("${system.env}") String profile,
+            @Value("${healthinfo.api.url}") String apiUrl) {
     }
 }

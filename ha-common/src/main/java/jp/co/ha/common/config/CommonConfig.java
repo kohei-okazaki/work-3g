@@ -8,27 +8,22 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-import jp.co.ha.common.db.JdbcProperties;
 import jp.co.ha.common.system.SystemProperties;
 import jp.co.ha.common.system.SystemProperties.Environment;
 import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.common.web.interceptor.RequestInterceptor;
 
 /**
- * commonプロジェクトのConfigクラス
+ * 共通コンポーネント、システム設定、Webの共通処理を登録する。
  * 
  * @version 1.0.0
  */
 @Configuration
-@EnableConfigurationProperties({ JdbcProperties.class, CommonConfig.SystemSettings.class })
-// application-$env.ymlで読み込んでいるため不要
-// @PropertySource({ "classpath:jdbc.properties", "classpath:system.properties"
-// })
+@EnableConfigurationProperties(CommonConfig.SystemSettings.class)
 @ComponentScan(basePackages = {
         "jp.co.ha.common.aws",
         "jp.co.ha.common.crypt",
@@ -65,16 +60,6 @@ public class CommonConfig implements WebMvcConfigurer {
     @SuppressWarnings("rawtypes")
     BeanValidator beanValidator() {
         return new BeanValidator();
-    }
-
-    /**
-     * 設定プロパティの参照を実際の値に置き換えるための処理を構成する。
-     *
-     * @return プロパティを解決するプレースホルダー設定処理
-     */
-    @Bean
-    static PropertySourcesPlaceholderConfigurer propertySourcesPlaceholderConfigurer() {
-        return new PropertySourcesPlaceholderConfigurer();
     }
 
     /**

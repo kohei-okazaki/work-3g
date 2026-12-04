@@ -8,13 +8,9 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.context.properties.bind.Bindable;
-import org.springframework.boot.context.properties.bind.Binder;
-import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -25,7 +21,7 @@ import jp.co.ha.common.db.annotation.Crypt;
 import jp.co.ha.common.util.Builder;
 
 /**
- * DB検索パラメーター、キャッシュ、JDBC設定、暗号化対象フィールドの契約を検証する。
+ * DB検索パラメーター、キャッシュ、暗号化対象フィールドの契約を検証する。
  *
  * @version 1.0.0
  */
@@ -57,17 +53,6 @@ public class DatabaseSupportTest {
         cache.delete();
         assertEquals(List.of(2), cache.get(() -> List.of(loads.incrementAndGet())));
         assertEquals(2, loads.get());
-    }
-
-    /** JDBC接続設定の各プロパティが対応する項目にバインドされることを確認する。 */
-    @Test
-    void bindsJdbcSettings() {
-        Binder binder = new Binder(new MapConfigurationPropertySource(Map.of(
-                "jdbc.driver-class-name", "org.h2.Driver", "jdbc.url", "jdbc:h2:mem:common-test",
-                "jdbc.username", "sa", "jdbc.password", "")));
-        JdbcProperties settings = binder.bind("jdbc", Bindable.of(JdbcProperties.class)).get();
-
-        assertEquals(new JdbcProperties("org.h2.Driver", "jdbc:h2:mem:common-test", "sa", ""), settings);
     }
 
     /** 暗号化対象の項目だけを変換し、未設定値と公開項目を保持することを確認する。 */

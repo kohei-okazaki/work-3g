@@ -206,8 +206,8 @@ export default {
           projects: ["dashboard", "batch"],
         },
         {
-          name: "Apache Commons DBCP",
-          version: "2.13.0",
+          name: "HikariCP",
+          version: "7.1.0",
           description: "JDBCコネクションプール",
           projects: ["dashboard", "api", "root api", "batch"],
         },
