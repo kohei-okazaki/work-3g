@@ -18,6 +18,7 @@ lib-cov
 
 # Coverage directory used by tools like istanbul
 coverage
+/reports/
 
 # nyc test coverage
 .nyc_output
@@ -68,6 +69,8 @@ typings/
 # nuxt.js build output
 .nuxt
 .output
+# Nuxt module setup metadata
+/.nuxtrc
 
 # Nuxt generate
 dist

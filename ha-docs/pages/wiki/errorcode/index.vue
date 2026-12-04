@@ -28,7 +28,7 @@
             <span>{{ item.outerErrorCode }}</span>
           </template>
           <template v-slot:[`item.message`]="{ item }">
-            <span v-html="item.message"></span>
+            <AppFormattedText :text="item.message" />
           </template>
         </v-data-table>
       </v-col>

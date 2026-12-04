@@ -78,6 +78,11 @@
 - 仕様変更を伴わない軽微な修正では、不要な設計書の追加・変更を行わない。
 
 
+## Vue/Nuxtの検証
+
+- `ha-root/front` のVue/Nuxtソースを新規作成・修正した場合は、関連する単体テストを追加・更新する。
+- リポジトリルートから `npm --prefix ha-root/front run typecheck` と `npm --prefix ha-root/front test` を実行する。
+
 ## Javaコーディング規約
 
 ### アクセス修飾子

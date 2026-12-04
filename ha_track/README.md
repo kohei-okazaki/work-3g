@@ -30,7 +30,9 @@ Python、Django REST framework、boto3、Gunicorn、Ruff には LTS の区分が
 - [Ruff](https://pypi.org/project/ruff/)
 
 ## package install
+```sh
 pip install -r requirements.txt
+```
 
 ## ローカルでの静的解析・テスト
 

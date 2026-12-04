@@ -28,9 +28,10 @@
               <v-text-field
                 v-model="editUserForm.password"
                 label="更新後パスワード"
+                type="password"
+                autocomplete="new-password"
                 clearable
-                >{{ editUserForm.password }}</v-text-field
-              >
+              />
             </v-card-text>
 
             <v-card-title>パスワード有効期限</v-card-title>
@@ -195,6 +196,7 @@ export default {
         };
         const result = await axios.put(reqUrl, reqBody, { headers });
         if (result?.data?.result == "0") {
+          this.editUserForm.password = null;
           this.apiResult.isSuccess = true;
           this.apiResult.message = "更新完了";
           this.saveUpdateData();

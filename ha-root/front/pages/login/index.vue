@@ -11,12 +11,14 @@
               <v-text-field
                 v-model="seqLoginId"
                 label="ログインID"
+                autocomplete="username"
                 prepend-icon="mdi-account-circle"
                 :rules="[required]"
               ></v-text-field>
               <v-text-field
                 v-model="password"
                 label="パスワード"
+                autocomplete="current-password"
                 prepend-icon="mdi-lock"
                 :append-icon="toggle.icon"
                 :type="toggle.type"
@@ -127,6 +129,7 @@ export default {
               seq_login_id: this.seqLoginId,
               token: authorization,
             });
+            this.password = "";
 
             // ログイン成功時、storeにユーザ情報を保存
             Promise.resolve(

@@ -58,11 +58,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     commit(type, payload = {}) {
       switch (type) {
         case "auth/clearToken":
-          setAuth({
-            ...state.auth,
-            seq_login_id: "",
-            token: "",
-          });
+          setAuth(defaultAuth());
           break;
         case "auth/setToken":
           setAuth({
