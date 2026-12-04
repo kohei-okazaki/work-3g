@@ -17,48 +17,48 @@ public class SystemException extends BaseException {
     private static final long serialVersionUID = 8975593059485986641L;
 
     /**
-     * コンストラクタ
+     * 原因となった例外を、予期しないエラーとしてシステムの検査例外に変換する。
      *
      * @param e
-     *     例外クラス
+     *     エラーの原因となった例外
      */
     public SystemException(Exception e) {
         super(e);
     }
 
     /**
-     * コンストラクタ
+     * エラーコードと詳細メッセージを持つシステムの検査例外を生成する。
      *
      * @param errorCode
-     *     エラーコード
+     *     エラーの種類を識別するコード
      * @param detail
-     *     詳細
+     *     エラーとともに保持する詳細メッセージ
      */
     public SystemException(BaseErrorCode errorCode, String detail) {
         super(errorCode, detail);
     }
 
     /**
-     * コンストラクタ
+     * エラーコードと原因となった例外を持つシステムの検査例外を生成する。
      *
      * @param errorCode
-     *     エラーコード
+     *     エラーの種類を識別するコード
      * @param e
-     *     例外クラス
+     *     エラーの原因となった例外
      */
     public SystemException(BaseErrorCode errorCode, Exception e) {
         super(errorCode, e);
     }
 
     /**
-     * コンストラクタ
+     * エラーコード、詳細メッセージ、原因となった例外を持つシステムの検査例外を生成する。
      *
      * @param errorCode
-     *     エラーコード
+     *     エラーの種類を識別するコード
      * @param detail
-     *     詳細
+     *     エラーとともに保持する詳細メッセージ
      * @param e
-     *     例外クラス
+     *     エラーの原因となった例外
      */
     public SystemException(BaseErrorCode errorCode, String detail, Exception e) {
         super(errorCode, detail, e);

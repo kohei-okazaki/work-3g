@@ -38,17 +38,17 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
     /** セッションキー：フォーム */
     private static final String SESSION_KEY_FORM = "userRegistForm";
 
-    /** ユーザComponent */
+    /** メールアドレスの重複を確認し、利用者の新規登録を行うコンポーネント */
     @Autowired
     private UserComponent userComponent;
-    /** セッションComponent */
+    /** 入力確認から登録完了まで利用者の登録フォームを保持するコンポーネント */
     @Autowired
     private SessionComponent sessionComponent;
 
     /**
      * Formを返す
      *
-     * @return UserRegistForm
+     * @return 利用者の新規登録に使用する空の入力フォーム
      */
     @ModelAttribute("userRegistForm")
     public UserRegistForm setUpForm() {

@@ -43,7 +43,7 @@ public class CalorieCalcApiResponse extends BaseNodeApiResponse
         /**
          * 基礎代謝量を返す
          *
-         * @return baseMetabolism
+         * @return 基礎代謝による消費カロリーの計算値
          */
         public BigDecimal getBaseMetabolism() {
             return baseMetabolism;
@@ -62,7 +62,7 @@ public class CalorieCalcApiResponse extends BaseNodeApiResponse
         /**
          * 1日の消費カロリーを返す
          *
-         * @return lostCaloriePerDay
+         * @return APIが算出した一日の消費カロリー
          */
         public BigDecimal getLostCaloriePerDay() {
             return lostCaloriePerDay;
@@ -111,7 +111,7 @@ public class CalorieCalcApiResponse extends BaseNodeApiResponse
         /**
          * 性別を返す
          *
-         * @return genderType
+         * @return ユーザの性別を表す区分
          */
         public GenderType getGenderType() {
             return genderType;
@@ -130,7 +130,7 @@ public class CalorieCalcApiResponse extends BaseNodeApiResponse
         /**
          * 年齢を返す
          *
-         * @return age
+         * @return 計算対象者の年齢
          */
         public Integer getAge() {
             return age;
@@ -149,7 +149,7 @@ public class CalorieCalcApiResponse extends BaseNodeApiResponse
         /**
          * 身長を返す
          *
-         * @return height
+         * @return 計測した身長（cm）
          */
         public BigDecimal getHeight() {
             return height;
@@ -168,7 +168,7 @@ public class CalorieCalcApiResponse extends BaseNodeApiResponse
         /**
          * 体重を返す
          *
-         * @return weight
+         * @return 計測した体重（kg）
          */
         public BigDecimal getWeight() {
             return weight;
@@ -187,7 +187,7 @@ public class CalorieCalcApiResponse extends BaseNodeApiResponse
         /**
          * 生活活動代謝を返す
          *
-         * @return lifeWorkMetabolism
+         * @return カロリー計算に使用する生活活動代謝
          */
         public BigDecimal getLifeWorkMetabolism() {
             return lifeWorkMetabolism;
@@ -212,7 +212,7 @@ public class CalorieCalcApiResponse extends BaseNodeApiResponse
     /**
      * カロリー計算結果情報を返す
      *
-     * @return calorieCalcResult
+     * @return 基礎代謝と一日の消費カロリーを含む計算結果
      */
     public CalorieCalcResult getCalorieCalcResult() {
         return calorieCalcResult;
@@ -231,7 +231,7 @@ public class CalorieCalcApiResponse extends BaseNodeApiResponse
     /**
      * ユーザ健康情報を返す
      *
-     * @return userData
+     * @return レスポンスに含まれる計算対象者の入力データ
      */
     public UserData getUserData() {
         return userData;

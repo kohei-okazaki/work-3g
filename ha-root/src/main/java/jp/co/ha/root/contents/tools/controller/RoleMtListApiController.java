@@ -23,7 +23,7 @@ import jp.co.ha.root.contents.tools.response.RoleMtListApiResponse;
 public class RoleMtListApiController
         extends BaseRootApiController<RoleMtListApiRequest, RoleMtListApiResponse> {
 
-    /** 管理者サイト権限マスタ検索サービス */
+    /** 管理者の登録・編集時に選択できる権限区分を取得するサービス */
     @Autowired
     private RootRoleMtSearchService rootRoleMtSearchService;
 

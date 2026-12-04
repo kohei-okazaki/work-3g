@@ -23,21 +23,21 @@ import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.util.StringUtil;
 
 /**
- * Jobのリスナークラス
+ * ジョブの実行状況を記録し、終了結果と失敗時の詳細をSlackへ通知する。
  *
  * @version 1.0.0
  */
 @Component
 public class BatchJobListener implements JobExecutionListener {
 
-    /** LOG */
+    /** ジョブの開始・終了と実行パラメータを記録するロガー */
     private static final Logger LOG = LoggerFactory.getLogger(BatchJobListener.class);
-    /** 開始メッセージフォーマット */
+    /** ジョブ実行ID、ジョブ名、実行ステータスの出力書式 */
     private static final String MESSAGE_FORMAT = "id=%s, name=%s, status=%s";
-    /** Slack Component */
+    /** ジョブの終了結果と失敗時の例外を通知するコンポーネント */
     @Autowired
     private SlackApiComponent slack;
-    /** MessageSource */
+    /** エラーコードに対応するジョブ通知文を取得するメッセージソース */
     @Autowired
     private MessageSource messageSource;
 
@@ -84,7 +84,7 @@ public class BatchJobListener implements JobExecutionListener {
 
     /**
      * アプリケーション例外クラスを返す
-     * 
+     *
      * @param t
      *     例外
      * @return アプリケーション例外

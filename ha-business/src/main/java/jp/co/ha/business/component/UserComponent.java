@@ -39,55 +39,55 @@ import jp.co.ha.db.entity.UserHealthGoal;
 import jp.co.ha.db.entity.custom.CompositeUser;
 
 /**
- * ユーザ関連のComponent
+ * ユーザ情報の検索と認証に使う処理を提供し、登録・更新時にファイル設定と健康目標を合わせて管理する。
  *
  * @version 1.0.0
  */
 @Component
 public class UserComponent {
 
-    /** Sha256ハッシュ化 */
+    /** ユーザのパスワードをSHA-256でハッシュ化する処理 */
     @Sha256
     @Autowired
     private HashEncoder encoder;
-    /** ユーザ情報作成サービス */
+    /** 新規ユーザのアカウント情報を保存するサービス */
     @Autowired
     private UserCreateService userCreateService;
-    /** ユーザ情報検索サービス */
+    /** ログイン情報の照合や更新前のアカウント情報取得に使用するサービス */
     @Autowired
     private UserSearchService userSearchService;
-    /** ユーザ情報更新サービス */
+    /** 既存ユーザのアカウント設定を保存するサービス */
     @Autowired
     private UserUpdateService userUpdateService;
-    /** 健康情報ファイル設定作成サービス */
+    /** アカウント登録と同時に健康情報ファイルの初期設定を保存するサービス */
     @Autowired
     private HealthInfoFileSettingCreateService healthInfoFileSettingCreateService;
-    /** 健康情報ファイル設定検索サービス */
+    /** ユーザの健康情報ファイル設定を取得するサービス */
     @Autowired
     private HealthInfoFileSettingSearchService healthInfoFileSettingSearchService;
-    /** 健康情報ファイル設定更新サービス */
+    /** ユーザの健康情報ファイル出力設定の変更を保存するサービス */
     @Autowired
     private HealthInfoFileSettingUpdateService healthInfoFileSettingUpdateService;
-    /** ユーザ健康目標情報作成サービス */
+    /** ユーザが設定した新しい目標体重を保存するサービス */
     @Autowired
     private UserHealthGoalCreateService userHealthGoalCreateService;
-    /** ユーザ健康目標情報検索サービス */
+    /** 目標変更時に有効な目標体重を取得するサービス */
     @Autowired
     private UserHealthGoalSelectService userHealthGoalSelectService;
-    /** ユーザ健康目標情報更新サービス */
+    /** 目標変更時に以前の目標体重を無効にするサービス */
     @Autowired
     private UserHealthGoalUpdateService userHealthGoalUpdateService;
-    /** トランザクション管理クラス */
+    /** アカウントと関連する設定・目標の更新を同じトランザクションで確定する処理 */
     @Autowired
     private PlatformTransactionManager transactionManager;
-    /** トランザクション定義 */
+    /** ユーザ登録・更新のトランザクションを開始する際に適用する設定 */
     @Autowired
     @Qualifier("transactionDefinition")
     private DefaultTransactionDefinition transactionDefinition;
 
     /**
      * 指定したユーザIDからユーザ複合Entityを返す
-     * 
+     *
      * @param seqUserId
      *     ユーザID
      * @return ユーザ複合Entity
@@ -114,7 +114,7 @@ public class UserComponent {
 
     /**
      * 年齢を返す
-     * 
+     *
      * @param birthDate
      *     誕生日
      * @return 年齢
@@ -164,7 +164,7 @@ public class UserComponent {
 
     /**
      * 指定したユーザIDからユーザ情報を検索する
-     * 
+     *
      * @param seqUserId
      *     ユーザID
      * @return ユーザ情報
@@ -225,7 +225,7 @@ public class UserComponent {
 
     /**
      * ユーザ関連情報の更新処理を行う
-     * 
+     *
      * @param dto
      *     ユーザDTO
      * @throws BaseException
@@ -264,7 +264,7 @@ public class UserComponent {
 
     /**
      * 指定したユーザ情報をseq_user_id指定で更新する
-     * 
+     *
      * @param entity
      *     ユーザ情報
      */
@@ -279,7 +279,7 @@ public class UserComponent {
      *     ユーザ登録DTO
      * @return ユーザ情報Entity
      * @throws BaseException
-     *     基底例外
+     *     パスワードのハッシュ化またはAPIキーの生成に失敗した場合
      */
     private User toUser(UserDto dto) throws BaseException {
 
@@ -318,7 +318,7 @@ public class UserComponent {
 
     /**
      * ユーザ健康目標情報Entityに変換する
-     * 
+     *
      * @param user
      *     ユーザ情報
      * @param dto
@@ -335,11 +335,11 @@ public class UserComponent {
 
     /**
      * ユーザ情報を更新する
-     * 
+     *
      * @param dto
      *     ユーザ情報DTO
      * @throws BaseException
-     *     基底例外
+     *     更新するパスワードのハッシュ化に失敗した場合
      */
     private void updateUser(UserDto dto) throws BaseException {
 
@@ -357,7 +357,7 @@ public class UserComponent {
 
     /**
      * 健康情報ファイル設定情報を更新する
-     * 
+     *
      * @param dto
      *     ユーザ情報DTO
      */
@@ -377,7 +377,7 @@ public class UserComponent {
      * ユーザ健康目標情報を更新する<br>
      * PキーがユーザIDでないため、検索しPキー取得後論理削除する<br>
      * その後新規登録を行う
-     * 
+     *
      * @param dto
      *     ユーザ情報DTO
      * @param isDelete

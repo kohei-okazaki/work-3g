@@ -13,7 +13,7 @@ import jp.co.ha.business.api.healthinfoapp.response.HealthCheckApiResponse;
 import jp.co.ha.common.exception.BaseException;
 
 /**
- * ヘルスチェックAPIコントローラ
+ * 健康管理APIの稼働確認用エンドポイントを公開する。
  *
  * @version 1.0.0
  */
@@ -23,9 +23,9 @@ public class HealthCheckApiController
         extends BaseAppApiController<HealthCheckApiRequest, HealthCheckApiResponse> {
 
     /**
-     * ヘルスチェックAPIを受け付ける
+     * サービスの稼働確認に対して成功応答を返す。
      *
-     * @return レスポンス
+     * @return HTTP 200のヘルスチェック応答
      */
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<HealthCheckApiResponse> doGet() {

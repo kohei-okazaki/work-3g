@@ -10,7 +10,7 @@ import jp.co.ha.db.entity.custom.CustomJobData;
 import jp.co.ha.db.mapper.custom.CustomJobMapper;
 
 /**
- * 日次バッチ実行ログデータ分析連携バッチ-Reader
+ * 対象期間のバッチ実行ログを読み込む。
  * 
  * @version 1.0.0
  */
@@ -19,10 +19,10 @@ import jp.co.ha.db.mapper.custom.CustomJobMapper;
 public class DailyBatchLogReader extends BaseDailyAnalysisMySQLReader<CustomJobData> {
 
     /**
-     * コンストラクタ
-     * 
+     * 処理対象日のバッチ実行ログをページ単位で取得するよう設定する。
+     *
      * @param sqlSessionFactory
-     *     SqlSessionFactory
+     *     抽出SQLを実行するMyBatisセッションのファクトリー
      * @param targetDate
      *     処理対象日
      * @param batchProperties

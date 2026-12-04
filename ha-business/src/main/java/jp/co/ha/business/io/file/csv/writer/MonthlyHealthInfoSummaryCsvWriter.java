@@ -17,12 +17,12 @@ public class MonthlyHealthInfoSummaryCsvWriter
         extends CsvWriter<MonthlyHealthInfoSummaryModel> {
 
     /**
-     * コンストラクタ
+     * 月単位の健康情報集計をCSVで出力するための設定と書き込み先を受け取る。
      *
      * @param conf
      *     CSV設定情報
      * @param pw
-     *     {@linkplain PrintWriter}
+     *     CSVの出力先となるライター
      */
     public MonthlyHealthInfoSummaryCsvWriter(CsvConfig conf, PrintWriter pw) {
         super(conf, pw);

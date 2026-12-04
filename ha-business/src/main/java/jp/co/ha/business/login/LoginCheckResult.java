@@ -33,7 +33,7 @@ public class LoginCheckResult {
     /**
      * エラーコードを返す
      *
-     * @return errorCode
+     * @return ログイン情報が無効な理由を示すエラーコード。未設定の場合は {@code null}
      */
     public DashboardErrorCode getErrorCode() {
         return errorCode;

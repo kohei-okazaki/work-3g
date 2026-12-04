@@ -28,7 +28,7 @@ public abstract class BaseAppApiRequest implements BaseForm {
     /**
      * ユーザIDを返す
      *
-     * @return seqUserId
+     * @return 対象のユーザを特定するID
      */
     public Long getSeqUserId() {
         return seqUserId;
@@ -47,7 +47,7 @@ public abstract class BaseAppApiRequest implements BaseForm {
     /**
      * APIキーを返す
      *
-     * @return apiKey
+     * @return API利用時に認証に使うキー
      */
     public String getApiKey() {
         return apiKey;

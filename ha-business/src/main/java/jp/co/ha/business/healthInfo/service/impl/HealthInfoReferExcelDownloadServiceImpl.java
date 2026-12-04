@@ -37,7 +37,7 @@ public class HealthInfoReferExcelDownloadServiceImpl
      *
      * @param resultList
      *     健康情報照会リスト
-     * @return modelList
+     * @return 照会結果と同じ順序のExcel出力用モデル一覧
      */
     private List<HealthInfoExcelModel> toModelList(
             List<HealthInfoReferenceDto> resultList) {

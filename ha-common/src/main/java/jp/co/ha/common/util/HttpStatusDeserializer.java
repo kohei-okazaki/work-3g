@@ -14,7 +14,7 @@ import tools.jackson.databind.ValueDeserializer;
  * @version 1.0.0
  */
 public class HttpStatusDeserializer extends ValueDeserializer<HttpStatus> {
-    /** LOG */
+    /** 受信したステータスコードと変換先を記録するロガー。 */
     private static final Logger LOG = LoggerFactory
             .getLogger(HttpStatusDeserializer.class);
 

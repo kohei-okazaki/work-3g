@@ -70,7 +70,7 @@ public interface UserSearchService {
      * ユーザ情報と健康情報ファイル設定の複合Entityのリストを検索する
      *
      * @param selectOption
-     *     {@linkplain SelectOption}
+     *     並び順や取得件数を指定する検索オプション
      * @return ユーザ情報と健康情報ファイル設定の複合Entityのリスト
      */
     List<CompositeUser> findAll(SelectOption selectOption);
@@ -88,7 +88,7 @@ public interface UserSearchService {
 
     /**
      * 指定されたユーザIDと一致するユーザ情報の件数を返す
-     * 
+     *
      * @param seqUserId
      *     ユーザID
      * @return ユーザ情報の件数

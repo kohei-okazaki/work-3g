@@ -13,8 +13,7 @@ import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.system.SystemProperties;
 import jp.co.ha.common.util.StringUtil;
-import software.amazon.awssdk.http.SdkHttpClient;
-import software.amazon.awssdk.http.apache.ApacheHttpClient;
+import software.amazon.awssdk.http.apache5.Apache5HttpClient;
 import software.amazon.awssdk.services.ssm.SsmClient;
 import software.amazon.awssdk.services.ssm.model.GetParameterRequest;
 import software.amazon.awssdk.services.ssm.model.GetParameterResponse;
@@ -37,7 +36,7 @@ public class AwsSystemsManagerComponent {
     public static final String KEY_CRYPT_KEY = "crypt_key";
     /** キー：シフト数 */
     public static final String KEY_CRYPT_SHIFT = "crypt_shift";
-    /** LOG */
+    /** パラメータを取得するときのキーと復号指定を記録するロガー。 */
     private static final Logger LOG = LoggerFactory
             .getLogger(AwsSystemsManagerComponent.class);
 
@@ -53,7 +52,7 @@ public class AwsSystemsManagerComponent {
 
     /**
      * Systems Managerに登録されている値を取得
-     * 
+     *
      * @param key
      *     キー
      * @return 値
@@ -66,7 +65,7 @@ public class AwsSystemsManagerComponent {
 
     /**
      * Systems Managerに登録されている値を取得
-     * 
+     *
      * @param key
      *     キー
      * @param decrypt
@@ -91,26 +90,24 @@ public class AwsSystemsManagerComponent {
     }
 
     /**
-     * {@linkplain SsmClient}を返す
-     * 
-     * @return SsmClient
+     * Systems Manager用の接続・ソケットタイムアウトを設定したクライアントを生成する
+     *
+     * @return 接続とソケットのタイムアウトを設定したSystems Managerクライアント
      * @throws BaseException
      *     AWSクライアント接続エラー
      */
     private SsmClient getSsmClient() throws BaseException {
 
         try {
-            // HttpClient にタイムアウトを設定する
-            SdkHttpClient httpClient = ApacheHttpClient.builder()
+            Apache5HttpClient.Builder httpClientBuilder = Apache5HttpClient.builder()
                     .connectionTimeout(
                             Duration.ofMillis(awsProps.ssmConnnectionTimeout()))
-                    .socketTimeout(Duration.ofMillis(awsProps.ssmSocketTimeout()))
-                    .build();
+                    .socketTimeout(Duration.ofMillis(awsProps.ssmSocketTimeout()));
 
             return SsmClient.builder()
                     .region(awsProps.region())
                     .credentialsProvider(auth.getProvider())
-                    .httpClient(httpClient)
+                    .httpClientBuilder(httpClientBuilder)
                     .build();
 
         } catch (Exception e) {

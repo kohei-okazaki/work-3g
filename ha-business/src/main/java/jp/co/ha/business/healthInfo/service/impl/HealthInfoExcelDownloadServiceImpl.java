@@ -34,7 +34,7 @@ public class HealthInfoExcelDownloadServiceImpl
      *
      * @param healthInfo
      *     健康情報
-     * @return model
+     * @return 健康情報1件をExcelの1行へ出力するためのモデル
      */
     private HealthInfoExcelModel toModel(HealthInfo healthInfo) {
         HealthInfoExcelModel model = new HealthInfoExcelModel();

@@ -10,7 +10,7 @@ public interface BaseAppError {
     /**
      * {@linkplain BaseErrorCode}を返す
      *
-     * @return {@linkplain BaseErrorCode}
+     * @return エラーの種別を示すアプリケーションエラーコード
      */
     BaseErrorCode getErrorCode();
 

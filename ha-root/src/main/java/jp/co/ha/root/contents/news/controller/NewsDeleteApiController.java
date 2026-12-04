@@ -24,7 +24,7 @@ import jp.co.ha.root.contents.news.service.NewsService;
 public class NewsDeleteApiController
         extends BaseRootApiController<NewsDeleteApiRequest, NewsDeleteApiResponse> {
 
-    /** お知らせ情報サービス */
+    /** 対象のお知らせを削除し、管理操作を通知するサービス */
     @Autowired
     private NewsService service;
 

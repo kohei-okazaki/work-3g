@@ -23,29 +23,27 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.core.exc.StreamReadException;
 import tools.jackson.databind.exc.InvalidFormatException;
 
-/***
- * REST APIの例外ハンドラークラス<br>
- * ユーザの認証有無に関わらず、ha-apiで発生した例外については本クラスで制御を行う
+/**
+ * 健康管理APIの例外を共通のJSONエラー応答に変換する。例外の詳細をSlackへ通知し、ログに記録する。
  *
  * @version 1.0.0
  */
 @RestControllerAdvice
 public class RestApiExceptionHandler extends BaseExceptionHandler {
 
-    /** LOG */
+    /** API の例外とエラー応答を記録するロガー */
     private static final Logger LOG = LoggerFactory
             .getLogger(RestApiExceptionHandler.class);
-    /** SlackComponent */
+    /** API の異常終了を Slack に通知するためのコンポーネント */
     @Autowired
     private SlackApiComponent slack;
 
     /**
-     * APIで発生した例外をハンドリングする<br>
-     * 発生した例外が{@linkplain java.lang.Exception}などのJavaの例外はすべてアプリ用の例外でラップする
+     * 例外をアプリケーションのエラーコードに対応付け、障害の詳細をSlackに通知する。
      *
      * @param e
      *     APIで発生した例外
-     * @return クライアントへ返すレスポンス
+     * @return 失敗区分と外部公開用のエラーコードを含む応答
      */
     @ExceptionHandler(Exception.class)
     @ResponseStatus(code = HttpStatus.BAD_REQUEST)

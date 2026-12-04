@@ -25,8 +25,7 @@ import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.type.BaseEnum;
 import jp.co.ha.common.type.Charset;
 import software.amazon.awssdk.core.sync.RequestBody;
-import software.amazon.awssdk.http.SdkHttpClient;
-import software.amazon.awssdk.http.apache.ApacheHttpClient;
+import software.amazon.awssdk.http.apache5.Apache5HttpClient;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.Delete;
 import software.amazon.awssdk.services.s3.model.DeleteObjectsRequest;
@@ -38,36 +37,36 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Object;
 
 /**
- * AWS-Simple Storage ServiceのComponent
+ * 設定されたS3バケットのオブジェクトをアップロード、取得、一覧取得、削除する共通コンポーネント。
  *
  * @version 1.0.0
  */
 @Component
 public class AwsS3Component {
 
-    /** LOG */
+    /** アップロード用の文字列をUTF-8に変換できなかった場合の警告を記録するロガー。 */
     private static final Logger LOG = LoggerFactory.getLogger(AwsS3Component.class);
-    /** 文字コード */
+    /** 文字列をS3へ送信するときに使用するUTF-8の文字コード名。 */
     private static final String UTF_8 = Charset.UTF_8.getValue();
 
-    /** AWS設定ファイル情報 */
+    /** 対象バケット名、リージョン、S3クライアントのタイムアウトを提供するAWS設定。 */
     @Autowired
     private AwsProperties awsProps;
-    /** AWS認証情報Component */
+    /** 実行環境に対応するS3クライアントの認証情報を取得するコンポーネント。 */
     @Autowired
     private AwsAuthComponent auth;
 
     /**
-     * S3の指定したキーにInputStreamのデータをファイルとしてアップロードする
+     * 入力ストリームの内容を、設定されたS3バケットの指定キーにアップロードする。
      *
      * @param key
-     *     バケット内のキー(ファイル名込)
-     * @param is
-     *     InputStream
+     *     保存先のオブジェクトキー
      * @param length
-     *     ファイルサイズ
+     *     アップロードするデータのバイト数
+     * @param is
+     *     アップロードするデータを読み出す入力ストリーム
      * @throws BaseException
-     *     S3からファイルダウンロードエラー
+     *     S3クライアントの初期化またはアップロードに失敗した場合
      */
     public void putFile(String key, long length, InputStream is)
             throws BaseException {
@@ -87,15 +86,15 @@ public class AwsS3Component {
     }
 
     /**
-     * 指定されたキーへ{@linkplain MultipartFile}を配置する
+     * HTTPリクエストで受信したファイルをS3の指定キーにアップロードする。
      *
      * @param key
-     *     バケット内のキー(ファイル名込)
+     *     保存先のオブジェクトキー
      * @param multipartFile
-     *     Springのアップロードファイル
+     *     HTTPリクエストで受信したファイル
      * @throws BaseException
-     *     S3からファイルダウンロードエラー
-     * @see AwsS3Component#putFile(String, long, InputStream)
+     *     入力ストリームの取得やクローズ、またはS3へのアップロードに失敗した場合
+     * @see #putFile(String, long, InputStream)
      */
     public void putFile(String key, MultipartFile multipartFile) throws BaseException {
 
@@ -107,14 +106,14 @@ public class AwsS3Component {
     }
 
     /**
-     * 指定されたキーへ文字列データをファイルとして配置する
+     * 文字列をUTF-8でエンコードし、S3の指定キーにアップロードする。
      *
      * @param key
-     *     キー
+     *     保存先のオブジェクトキー
      * @param strData
-     *     文字列データ
+     *     オブジェクトの内容として保存する文字列
      * @throws BaseException
-     *     S3からファイルダウンロードエラー
+     *     S3クライアントの初期化またはアップロードに失敗した場合
      * @see #putFile(String, long, InputStream)
      */
     public void putFile(String key, String strData) throws BaseException {
@@ -123,21 +122,21 @@ public class AwsS3Component {
             InputStream is = new ByteArrayInputStream(b);
             putFile(key, b.length, is);
         } catch (UnsupportedEncodingException e) {
-            // UTF-8指定のため、発生しない
+            // UTF-8はJavaの標準文字セットのため、通常この例外は発生しない。
             LOG.warn("文字コードの指定が不正です", e);
         }
     }
 
     /**
-     * 指定されたキーへファイルを配置する
+     * ローカルファイルの内容をS3の指定キーにアップロードする。
      *
      * @param key
-     *     バケット内のキー(ファイル名込)
+     *     保存先のオブジェクトキー
      * @param file
-     *     ファイル
+     *     アップロード元のローカルファイル
      * @throws BaseException
-     *     S3からファイルダウンロードエラー
-     * @see AwsS3Component#putFile(String, long, InputStream)
+     *     ファイルを開く処理やストリームのクローズ、またはS3へのアップロードに失敗した場合
+     * @see #putFile(String, long, InputStream)
      */
     public void putFile(String key, File file) throws BaseException {
 
@@ -149,32 +148,32 @@ public class AwsS3Component {
     }
 
     /**
-     * 指定されたキーへファイルを配置する
+     * ローカルファイルの内容を、定義済みのキーでS3にアップロードする。
      *
      * @param key
-     *     バケット内のキー(ファイル名込)
+     *     保存先のオブジェクトキーを表す列挙定数
      * @param file
-     *     ファイル
+     *     アップロード元のローカルファイル
      * @throws BaseException
-     *     S3からファイルダウンロードエラー
-     * @see AwsS3Component#putFile(String, File)
+     *     ファイルを開く処理やストリームのクローズ、またはS3へのアップロードに失敗した場合
+     * @see #putFile(String, File)
      */
     public void putFile(AwsS3Key key, File file) throws BaseException {
         putFile(key.getValue(), file);
     }
 
     /**
-     * S3の指定したキーにInputStreamのデータをファイルとしてアップロードする
+     * 入力ストリームの内容を、定義済みのキーでS3にアップロードする。
      *
      * @param key
-     *     バケット内のキー(ファイル名込)
+     *     保存先のオブジェクトキーを表す列挙定数
      * @param length
-     *     ファイルサイズ
+     *     アップロードするデータのバイト数
      * @param is
-     *     InputStream
+     *     アップロードするデータを読み出す入力ストリーム
      * @throws BaseException
-     *     S3からファイルダウンロードエラー
-     * @see AwsS3Component#putFile(String, long, InputStream)
+     *     S3クライアントの初期化またはアップロードに失敗した場合
+     * @see #putFile(String, long, InputStream)
      */
     public void putFile(AwsS3Key key, long length, InputStream is)
             throws BaseException {
@@ -182,14 +181,14 @@ public class AwsS3Component {
     }
 
     /**
-     * 指定されたキーからファイルのInputStreamを返す<br>
-     * 必要に応じて呼び出し側で#close()
+     * 設定されたS3バケットから、指定されたキーのオブジェクトを取得する。
+     * 呼び出し元は、使用後に入力ストリームをクローズする。
      *
      * @param key
-     *     キー
-     * @return InputStream
+     *     取得対象のオブジェクトキー
+     * @return S3から取得したオブジェクトを読み出す入力ストリーム
      * @throws BaseException
-     *     S3からファイルダウンロードエラー
+     *     S3クライアントの初期化またはオブジェクトの取得に失敗した場合
      */
     public InputStream getS3ObjectByKey(String key) throws BaseException {
 
@@ -208,13 +207,14 @@ public class AwsS3Component {
     }
 
     /**
-     * 指定されたキーからファイルのInputStreamを返す
+     * 設定されたS3バケットから、定義済みのキーでオブジェクトを取得する。
+     * 呼び出し元は、使用後に入力ストリームをクローズする。
      *
      * @param key
-     *     キー
-     * @return InputStream
+     *     取得対象のオブジェクトキーを表す列挙定数
+     * @return S3から取得したオブジェクトを読み出す入力ストリーム
      * @throws BaseException
-     *     S3からファイルダウンロードエラー
+     *     S3クライアントの初期化またはオブジェクトの取得に失敗した場合
      * @see #getS3ObjectByKey(String)
      */
     public InputStream getS3ObjectByKey(AwsS3Key key) throws BaseException {
@@ -222,11 +222,11 @@ public class AwsS3Component {
     }
 
     /**
-     * {@linkplain S3Object}のリストを返す
+     * 設定されたS3バケットからオブジェクト一覧の先頭ページを取得する。
      *
-     * @return ファイルリスト
+     * @return S3から返された1ページ分のオブジェクト情報
      * @throws BaseException
-     *     S3からファイルダウンロードエラー
+     *     S3クライアントの初期化または一覧取得に失敗した場合
      */
     public List<S3Object> getS3ObjectList() throws BaseException {
 
@@ -244,12 +244,15 @@ public class AwsS3Component {
     }
 
     /**
-     * 指定されたS3キーのファイルを削除する
+     * 設定されたS3バケットに、指定されたキーのオブジェクトを一括削除するリクエストを送信する。
+     * S3が応答に含めるキー単位の削除結果は呼び出し元へ返さない。
      *
      * @param keys
-     *     S3キー
+     *     削除対象のオブジェクトキー
      * @throws BaseException
-     *     S3ファイル削除失敗エラー
+     *     S3クライアントを初期化できなかった場合
+     * @throws SystemRuntimeException
+     *     一括削除リクエストの作成または実行中に例外が発生した場合
      */
     public void removeS3ObjectByKeys(String... keys) throws BaseException {
 
@@ -275,27 +278,25 @@ public class AwsS3Component {
     }
 
     /**
-     * {@linkplain S3Client}を返す
-     * 
-     * @return S3Client
+     * 設定されたリージョンと実行環境の認証情報を使用し、S3クライアントを生成する。
+     *
+     * @return 接続とソケットのタイムアウトを設定したS3クライアント
      * @throws BaseException
-     *     AWSクライアント接続エラー
+     *     S3クライアントを初期化できなかった場合
      */
     private S3Client getS3Client() throws BaseException {
 
         try {
 
-            // HttpClient にタイムアウトを設定する
-            SdkHttpClient httpClient = ApacheHttpClient.builder()
+            Apache5HttpClient.Builder httpClientBuilder = Apache5HttpClient.builder()
                     .connectionTimeout(
                             Duration.ofMillis(awsProps.s3ConnnectionTimeout()))
-                    .socketTimeout(Duration.ofMillis(awsProps.s3SocketTimeout()))
-                    .build();
+                    .socketTimeout(Duration.ofMillis(awsProps.s3SocketTimeout()));
 
             return S3Client.builder()
                     .region(awsProps.region())
                     .credentialsProvider(auth.getProvider())
-                    .httpClient(httpClient)
+                    .httpClientBuilder(httpClientBuilder)
                     .build();
 
         } catch (Exception e) {
@@ -304,38 +305,38 @@ public class AwsS3Component {
     }
 
     /**
-     * AWSのS3のキー列挙
+     * 業務データの保存先として使用するS3オブジェクトキーを定義する。
      *
      * @version 1.0.0
      */
     public static enum AwsS3Key implements BaseEnum {
 
-        /** 健康情報一括登録CSVファイル配置キー */
+        /** 健康情報を一括登録するCSVファイルの配置キー。 */
         HEALTHINFO_FILE_REGIST("healthinfo-file-regist"),
-        /** 健康情報照会CSVファイルの配置キー */
+        /** 健康情報照会用CSVファイルの配置キー。 */
         HEALTHINFO_FILE_REFERENCE("healthinfo-file-reference"),
-        /** お知らせ一覧JSONファイルの配置キー */
+        /** お知らせ一覧のJSONファイルの配置キー。 */
         NEWS_JSON("news"),
-        /** 月次健康情報集計CSV配置キー */
+        /** 月次の健康情報を集計したCSVファイルの配置キー。 */
         MONTHLY_HEALTHINFO_SUMMARY("monthly/healthinfo"),
-        /** 日次データ分析連携CSV配置キー */
+        /** 日次データ分析の連携用CSVファイルの配置キー。 */
         DAILY_ANALYSIS("analysis"),
-        /** メモ情報配置キー */
+        /** メモ情報の配置キー。 */
         NOTE_FILE("note"),
-        /** 問い合わせキー */
+        /** 問い合わせ情報の配置キー。 */
         INQUIRY("inquiry");
 
         /**
-         * コンストラクタ
+         * 業務データの配置先を表す列挙定数にオブジェクトキーを設定する。
          *
          * @param value
-         *     値
+         *     バケット内のオブジェクトキー
          */
         private AwsS3Key(String value) {
             this.value = value;
         }
 
-        /** 値 */
+        /** S3オブジェクトキーとして使用する値。 */
         private String value;
 
         @Override

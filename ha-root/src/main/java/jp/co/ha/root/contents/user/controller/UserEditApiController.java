@@ -48,30 +48,30 @@ import jp.co.ha.root.contents.user.response.UserEditApiResponse;
 public class UserEditApiController
         extends BaseRootApiController<UserEditApiRequest, UserEditApiResponse> {
 
-    /** LOG */
+    /** 管理者の編集処理中に発生したエラーを記録するロガー */
     private static final Logger LOG = LoggerFactory
             .getLogger(UserEditApiController.class);
 
-    /** 管理者サイトユーザログイン情報検索サービス */
+    /** 編集対象の管理者と現在の権限を取得するサービス */
     @Autowired
     private RootLoginInfoSearchService rootLoginInfoSearchService;
-    /** 管理者サイトユーザログイン情報更新サービス */
+    /** 管理者の基本情報やログイン情報に編集内容を反映するサービス */
     @Autowired
     private RootLoginInfoUpdateService rootLoginInfoUpdateService;
-    /** 管理者サイトユーザ権限詳細マスタ削除サービス */
+    /** 権限付与の内容を入れ替えるために既存の権限詳細を削除するサービス */
     @Autowired
     private RootUserRoleDetailMtDeleteService rootUserRoleDetailMtDeleteService;
-    /** 管理者サイトユーザ権限詳細マスタ作成サービス */
+    /** 編集後の管理者に付与する権限の明細を登録するサービス */
     @Autowired
     private RootUserRoleDetailMtCreateService rootUserRoleDetailMtCreateService;
-    /** 管理者サイト権限マスタ検索サービス */
+    /** リクエストの権限コードを権限マスタのレコードに解決するサービス */
     @Autowired
     private RootRoleMtSearchService rootRoleMtSearchService;
     /** SHA-256ハッシュ化 */
     @Sha256
     @Autowired
     private HashEncoder hashEncoder;
-    /** トランザクション管理クラス */
+    /** 管理者情報の更新と権限の入れ替えを一括で確定するトランザクションマネージャー */
     @Autowired
     private PlatformTransactionManager transactionManager;
     /** トランザクション定義 */

@@ -15,11 +15,11 @@ public enum RegexType implements BaseEnum {
     HALF_CHAR("^[0-9a-zA-Z]*$"),
     /** 半角英字 */
     HALF_ALPHABET("^[a-zA-Z]*$"),
-    /** URL */
+    /** HTTPまたはHTTPSのURLを判定する正規表現。 */
     URL("http(s)?://([\\w-]+\\.)+[\\w-]+(/[\\w- ./?%&=]*)?"),
     /** メールアドレス */
     MAIL_ADDRESS("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Z|a-z]{2,}$"),
-    /** フラグ */
+    /** 二値フラグの文字 {@code 0} と {@code 1} に一致する正規表現。 */
     FLAG("[01]"),
     /** 浮動小数 */
     DECIMAL("^?(0|[1-9]\\d*)(\\.\\d+|)$");
@@ -28,10 +28,10 @@ public enum RegexType implements BaseEnum {
     private String value;
 
     /**
-     * コンストラクタ
+     * 文字列の形式を判定するための正規表現を設定する。
      *
      * @param value
-     *     正規表現
+     *     文字列の形式判定に使用する正規表現
      */
     private RegexType(String value) {
         this.value = value;
@@ -54,10 +54,12 @@ public enum RegexType implements BaseEnum {
     }
 
     /**
+     * 正規表現の文字列に対応する列挙定数を検索する。
+     *
      * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
      * @param value
      *     値
-     * @return RegixType
+     * @return 対応する列挙定数。未定義の場合は{@code null}
      */
     public static RegexType of(String value) {
         return BaseEnum.of(RegexType.class, value);

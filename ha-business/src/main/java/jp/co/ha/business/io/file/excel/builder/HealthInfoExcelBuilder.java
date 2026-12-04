@@ -21,7 +21,7 @@ import jp.co.ha.common.util.DateTimeUtil;
 public class HealthInfoExcelBuilder extends BaseExcelBuilder<HealthInfoExcelModel> {
 
     /**
-     * コンストラクタ
+     * 指定された出力設定と健康情報の行データを使ってExcelを生成する準備をする。
      *
      * @param conf
      *     Excel設定情報

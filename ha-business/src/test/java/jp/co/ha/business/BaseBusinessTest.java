@@ -30,11 +30,11 @@ import jp.co.ha.common.log.LoggerFactory;
 // })
 public abstract class BaseBusinessTest {
 
-    /** LOG */
+    /** 業務テストの開始と終了を記録するロガー */
     private static final Logger LOG = LoggerFactory.getLogger(BaseBusinessTest.class);
 
     /**
-     * before
+     * 業務テストを実行する直前に開始ログを残す。
      */
     @BeforeEach
     public void before() {
@@ -42,7 +42,7 @@ public abstract class BaseBusinessTest {
     }
 
     /**
-     * after
+     * 業務テストの終了時に終了ログを残す。
      */
     @AfterEach
     public void after() {

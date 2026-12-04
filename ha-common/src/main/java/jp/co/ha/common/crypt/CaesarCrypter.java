@@ -22,7 +22,7 @@ import jp.co.ha.common.util.StringUtil;
 @Component("caesarCrypter")
 public class CaesarCrypter implements Crypter {
 
-    /** Systems Manager */
+    /** 文字の移動量をAWS Systems Managerから取得する連携処理。 */
     @Autowired
     private AwsSystemsManagerComponent ssm;
 

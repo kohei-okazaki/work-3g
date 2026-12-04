@@ -12,7 +12,7 @@ import jp.co.ha.business.io.file.properties.HealthInfoProperties;
 import jp.co.ha.db.entity.HealthInfo;
 
 /**
- * 健康情報連携処理-Proccesor
+ * 健康情報を連携APIの要求形式に変換する。
  *
  * @version 1.0.0
  */

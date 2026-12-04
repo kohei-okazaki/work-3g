@@ -24,7 +24,7 @@ import jp.co.ha.root.contents.inquiry.service.InquiryService;
 public class InquiryListApiController
         extends BaseRootApiController<InquiryListApiRequest, InquiryListApiResponse> {
 
-    /** 問い合わせサービス */
+    /** 問い合わせ一覧とページ情報を管理画面に提供するサービス */
     @Autowired
     private InquiryService service;
 

@@ -30,7 +30,7 @@ public class HealthInfoCsvUploadModel implements BaseCsvModel {
     /**
      * ユーザIDを返す
      *
-     * @return seqUserId
+     * @return 対象のユーザを特定するID
      */
     public String getSeqUserId() {
         return seqUserId;
@@ -49,7 +49,7 @@ public class HealthInfoCsvUploadModel implements BaseCsvModel {
     /**
      * 身長を返す
      *
-     * @return height
+     * @return 計測した身長（cm）
      */
     public String getHeight() {
         return height;
@@ -68,7 +68,7 @@ public class HealthInfoCsvUploadModel implements BaseCsvModel {
     /**
      * 体重を返す
      *
-     * @return weight
+     * @return 計測した体重（kg）
      */
     public String getWeight() {
         return weight;

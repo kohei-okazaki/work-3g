@@ -3,26 +3,25 @@ package jp.co.ha.db.entity;
 import org.springframework.data.domain.Pageable;
 
 /**
- * MyBatisのExampleクラスの基底Exampleクラス<br>
- * 検索上限数等すべてのTableに対し、共通で処理すべきものを定義する<br>
- * TODO ロック処理はまだどのMapper.xmlに反映させていない<br>
- * TODO ここで定義したオプションを使う場合、各Mapper.xmlにその記述を入れること<br>
+ * MyBatisの検索条件クラスに共通のオプションを保持する。
+ * 各オプションは対応するSQLをマッパーのXMLに定義して利用する。
+ * 行ロックの指定を使用するには、マッパーのSQLに行ロック処理を追加する必要がある。
  *
  * @version 1.0.0
  */
 public abstract class BaseExample {
 
-    /** 検索上限数 */
+    /** マッパーから取得する行数の上限。 */
     protected Integer limit;
-    /** ロック有無 */
+    /** マッパーで行ロックを要求するための指定。 */
     protected Boolean lock;
-    /** Pageable */
+    /** マッパーの検索結果をページ分割する条件。 */
     protected Pageable pageable;
 
     /**
      * 検索上限数を返す
      *
-     * @return limit
+     * @return 検索結果として取得する行数の上限
      */
     public Integer getLimit() {
         return limit;
@@ -41,7 +40,7 @@ public abstract class BaseExample {
     /**
      * ロック有無を返す
      *
-     * @return lock
+     * @return 行ロックを要求するかどうかの指定
      */
     public Boolean getLock() {
         return lock;
@@ -58,19 +57,19 @@ public abstract class BaseExample {
     }
 
     /**
-     * ページャブルを返す
+     * マッパーの検索結果をページ分割する条件を取得する。
      *
-     * @return pageable
+     * @return ページ位置と取得件数を指定する条件
      */
     public Pageable getPageable() {
         return pageable;
     }
 
     /**
-     * ページャブルを設定する
+     * マッパーの検索結果をページ分割する条件を設定する。
      *
      * @param pageable
-     *     ページャブル
+     *     ページ位置と取得件数を指定する条件
      */
     public void setPageable(Pageable pageable) {
         this.pageable = pageable;

@@ -44,14 +44,14 @@ import tools.jackson.databind.exc.InvalidFormatException;
 @CrossOrigin(origins = { "http://localhost:8083" })
 public abstract class BaseRootApiController<T1 extends BaseRootApiRequest, T2 extends BaseRootApiResponse> {
 
-    /** LOG */
+    /** 管理 API のエラー応答を記録するロガー */
     private static final Logger LOG = LoggerFactory
             .getLogger(BaseRootApiController.class);
 
-    /** アプリケーション設定ファイル */
+    /** 一覧 API ごとの 1 ページあたりの表示件数を供給する設定 */
     @Autowired
     protected ApplicationProperties applicationProperties;
-    /** Slack Component */
+    /** 管理 API で発生した異常を Slack に通知するためのコンポーネント */
     @Autowired
     protected SlackApiComponent slack;
 

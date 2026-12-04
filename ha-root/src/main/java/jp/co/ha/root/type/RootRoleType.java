@@ -28,14 +28,14 @@ public enum RootRoleType implements BaseEnum {
     /** 作成権限 */
     ENTRY("02");
 
-    /** 値 */
+    /** 管理者 API で権限区分を表すコード */
     private String value;
 
     /**
-     * コンストラクタ
+     * 管理者の権限区分を API で扱うコードに関連付ける。
      *
      * @param value
-     *     値
+     *     管理者の権限コード
      */
     private RootRoleType(String value) {
         this.value = value;
@@ -47,19 +47,18 @@ public enum RootRoleType implements BaseEnum {
     }
 
     /**
-     * 管理者サイトユーザ権限の列挙体を返す
+     * 管理者の権限コードに対応する列挙値を検索する。
      *
      * @param value
-     *     値
-     * @return 管理者サイトユーザ権限の列挙体
+     *     管理者の権限コード
+     * @return 管理者の権限コードに対応する列挙値。一致する値がない場合は {@code null}
      */
     public static RootRoleType of(String value) {
         return BaseEnum.of(RootRoleType.class, value);
     }
 
     /**
-     * JSONの管理者サイトユーザ権限のデシリアライズクラス<br>
-     * 文字列型のJSONをJavaのクラスに変換する
+     * JSON の文字列で指定された管理者の権限コードを列挙値に変換する。
      *
      * @version 1.0.0
      */

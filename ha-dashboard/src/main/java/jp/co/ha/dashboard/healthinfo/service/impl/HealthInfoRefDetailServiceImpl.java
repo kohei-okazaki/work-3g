@@ -22,7 +22,7 @@ import jp.co.ha.db.entity.custom.CompositeHealthInfo;
 @Service
 public class HealthInfoRefDetailServiceImpl implements HealthInfoRefDetailService {
 
-    /** 健康情報情報検索サービス */
+    /** 健康情報 ID と利用者 ID を条件に健康情報の詳細を取得するサービス */
     @Autowired
     private HealthInfoSearchService healthInfoSearchService;
 

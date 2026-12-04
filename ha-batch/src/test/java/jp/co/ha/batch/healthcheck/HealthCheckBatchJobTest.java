@@ -22,7 +22,8 @@ import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.JobExecution;
 import org.springframework.batch.core.job.parameters.JobParameters;
 import org.springframework.batch.core.job.parameters.JobParametersBuilder;
-import org.springframework.batch.core.launch.support.TaskExecutorJobOperator;
+import org.springframework.batch.core.launch.JobOperator;
+import org.springframework.batch.core.launch.support.JobOperatorFactoryBean;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.repository.support.JdbcJobRepositoryFactoryBean;
 import org.springframework.batch.core.step.Step;
@@ -53,26 +54,45 @@ import jp.co.ha.common.log.Logger.LogLevel;
 import jp.co.ha.common.web.api.ApiConnectInfo;
 
 /**
- * 両APIの通知完了後にジョブ全体の成否を確定し、結果をDBに保存することを確認する。
+ * アプリ API と管理者 API の通知完了後にヘルスチェックジョブの成否を確定し、結果を DB に保存することを確認する。
+ *
+ * @version 1.0.0
  */
-class HealthCheckBatchJobTest {
+public class HealthCheckBatchJobTest {
 
+    /** アプリ API の疎通結果を切り替えるモック */
     private final HealthCheckApi appApi = mock(HealthCheckApi.class);
+    /** 管理者 API の疎通結果を切り替えるモック */
     private final jp.co.ha.business.api.root.HealthCheckApi rootApi = mock(
             jp.co.ha.business.api.root.HealthCheckApi.class);
+    /** 疎通確認ごとの通信ログ登録を検証するモック */
     private final ApiLogComponent apiLog = mock(ApiLogComponent.class);
+    /** 両 API の疎通結果が順に通知されることを検証するモック */
     private final SlackApiComponent slack = mock(SlackApiComponent.class);
+    /** 失敗時に運用担当者へメールが送られることを検証するモック */
     private final AwsSesComponent ses = mock(AwsSesComponent.class);
+    /** 異常通知の送信先を固定するための設定取得モック */
     private final AwsSystemsManagerComponent ssm = mock(AwsSystemsManagerComponent.class);
+    /** 両 API の確認後に起動された終了処理を検証するモック */
     private final BatchJobListener listener = mock(BatchJobListener.class);
+    /** 初回実行と再実行で同じジョブインスタンスを特定するパラメータ */
     private final JobParameters parameters = new JobParametersBuilder()
             .addString("run.id", "health-check-test")
             .toJobParameters();
 
+    /** H2 に保存されたジョブとステップの実行履歴を確認する JDBC テンプレート */
     private JdbcTemplate jdbc;
-    private TaskExecutorJobOperator operator;
+    /** テストスレッドでジョブを起動または再実行するオペレーター */
+    private JobOperator operator;
+    /** 本番と同じステップ遷移で疎通確認を行うテスト対象ジョブ */
     private Job job;
 
+    /**
+     * テストごとに独立した H2 データベースを初期化し、ヘルスチェックジョブと同期実行用のオペレーターを用意する。
+     *
+     * @throws Exception
+     *     ジョブリポジトリまたはオペレーターの初期化に失敗した場合
+     */
     @BeforeEach
     void setUp() throws Exception {
         DataSource dataSource = new DriverManagerDataSource(
@@ -124,13 +144,17 @@ class HealthCheckBatchJobTest {
 
         MapJobRegistry registry = new MapJobRegistry();
         registry.register(job);
-        operator = new TaskExecutorJobOperator();
-        operator.setJobRepository(repository);
-        operator.setJobRegistry(registry);
-        operator.setTaskExecutor(new SyncTaskExecutor());
-        operator.afterPropertiesSet();
+        JobOperatorFactoryBean operatorFactory = new JobOperatorFactoryBean();
+        operatorFactory.setJobRepository(repository);
+        operatorFactory.setJobRegistry(registry);
+        operatorFactory.setTaskExecutor(new SyncTaskExecutor());
+        operatorFactory.afterPropertiesSet();
+        operator = operatorFactory.getObject();
     }
 
+    /**
+     * 次のテストに実行履歴が残らないよう、初期化済みの H2 データベースを停止する。
+     */
     @AfterEach
     void tearDown() {
         if (jdbc != null) {
@@ -138,6 +162,18 @@ class HealthCheckBatchJobTest {
         }
     }
 
+    /**
+     * 両 API の疎通と通知を順に行い、失敗が一件でもあればジョブ全体が異常終了することを確認する。
+     *
+     * @param appFailure
+     *     アプリ API のヘルスチェックを失敗させるかどうか
+     * @param rootFailure
+     *     管理者 API のヘルスチェックを失敗させるかどうか
+     * @param expectedStatus
+     *     実行履歴に保存されるべきジョブの終了状態
+     * @throws Exception
+     *     ジョブの起動またはエラー文言の読み込みに失敗した場合
+     */
     @ParameterizedTest(name = "appFailure={0}, rootFailure={1}: {2}")
     @CsvSource({
             "false, false, COMPLETED",
@@ -198,6 +234,12 @@ class HealthCheckBatchJobTest {
         }
     }
 
+    /**
+     * 失敗したジョブを再実行すると、同じジョブインスタンスで両 API の疎通確認と通知をやり直すことを確認する。
+     *
+     * @throws Exception
+     *     ジョブの起動または再実行に失敗した場合
+     */
     @Test
     void rechecksAndNotifiesBothApisWhenRestartingFailedJobWithSameParameters() throws Exception {
         stubResults(true, true);
@@ -223,6 +265,12 @@ class HealthCheckBatchJobTest {
         verify(slack).send(ContentType.BATCH, "root api server up");
     }
 
+    /**
+     * API が正常応答しても通信ログの登録に失敗した場合は、両 API の通知後にジョブが異常終了することを確認する。
+     *
+     * @throws Exception
+     *     ジョブの起動に失敗した場合
+     */
     @Test
     void doesNotMaskUnexpectedCheckStepFailureAfterSuccessfulApiResponses() throws Exception {
         stubResults(false, false);
@@ -244,6 +292,14 @@ class HealthCheckBatchJobTest {
         verify(slack).send(ContentType.BATCH, "root api server up");
     }
 
+    /**
+     * 指定した成否をアプリ API と管理者 API がそれぞれ返すように設定する。
+     *
+     * @param appFailure
+     *     アプリ API で失敗応答を返すかどうか
+     * @param rootFailure
+     *     管理者 API で失敗応答を返すかどうか
+     */
     private void stubResults(boolean appFailure, boolean rootFailure) {
         HealthCheckApiResponse appResponse = new HealthCheckApiResponse();
         appResponse.setResultType(appFailure ? ResultType.FAILURE : ResultType.SUCCESS);
@@ -256,6 +312,14 @@ class HealthCheckBatchJobTest {
                 any(ApiConnectInfo.class))).thenReturn(rootResponse);
     }
 
+    /**
+     * ジョブの状態と終了コードが期待どおりで、DB にも同じ状態が保存されたことを確認する。
+     *
+     * @param execution
+     *     検証対象のジョブ実行結果
+     * @param expectedStatus
+     *     期待するジョブの終了状態
+     */
     private void assertPersistedStatus(JobExecution execution, BatchStatus expectedStatus) {
         assertEquals(expectedStatus, execution.getStatus());
         assertEquals(expectedStatus.name(), execution.getExitStatus().getExitCode());
@@ -264,6 +328,16 @@ class HealthCheckBatchJobTest {
                 String.class, execution.getId()));
     }
 
+    /**
+     * 指定したステップの終了状態が実行履歴に保存されたことを確認する。
+     *
+     * @param execution
+     *     ステップを実行したジョブの結果
+     * @param stepName
+     *     実行履歴で照合するステップ名
+     * @param expectedStatus
+     *     期待するステップの終了状態
+     */
     private void assertStepStatus(JobExecution execution, String stepName,
             BatchStatus expectedStatus) {
         assertEquals(expectedStatus.name(), jdbc.queryForObject("""

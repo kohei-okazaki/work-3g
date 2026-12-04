@@ -21,14 +21,14 @@ public enum RootApiResult implements BaseEnum {
     /** 異常終了 */
     FAILURE("1");
 
-    /** 値 */
+    /** 管理者 API のレスポンスに出力する処理結果コード */
     private String value;
 
     /**
-     * コンストラクタ
+     * 列挙値を管理者 API のレスポンスで使う処理結果コードに関連付ける。
      *
      * @param value
-     *     値
+     *     管理者 API の処理結果コード
      */
     private RootApiResult(String value) {
         this.value = value;
@@ -40,18 +40,18 @@ public enum RootApiResult implements BaseEnum {
     }
 
     /**
-     * RootAPI処理結果の列挙体を返す
+     * 処理結果コードに対応する列挙値を検索する。
      *
      * @param value
-     *     値
-     * @return RootAPI処理結果の列挙体
+     *     管理者 API の処理結果コード
+     * @return 処理結果コードに対応する列挙値。一致する値がない場合は {@code null}
      */
     public static RootApiResult of(String value) {
         return BaseEnum.of(RootApiResult.class, value);
     }
 
     /**
-     * RootAPI処理結果のシリアライズクラス
+     * 管理者 API の処理結果を JSON の文字列コードに変換する。
      *
      * @version 1.0.0
      */

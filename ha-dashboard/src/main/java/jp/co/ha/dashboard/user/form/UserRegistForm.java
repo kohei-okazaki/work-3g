@@ -62,7 +62,7 @@ public class UserRegistForm implements BaseForm {
     /**
      * メールアドレスを返す
      *
-     * @return mailAddress
+     * @return メールアドレス
      */
     public String getMailAddress() {
         return mailAddress;
@@ -81,7 +81,7 @@ public class UserRegistForm implements BaseForm {
     /**
      * パスワードを返す
      *
-     * @return password
+     * @return パスワード
      */
     public String getPassword() {
         return password;
@@ -100,7 +100,7 @@ public class UserRegistForm implements BaseForm {
     /**
      * 確認用パスワードを返す
      *
-     * @return confirmPassword
+     * @return 確認用パスワード
      */
     public String getConfirmPassword() {
         return confirmPassword;
@@ -118,8 +118,8 @@ public class UserRegistForm implements BaseForm {
 
     /**
      * 性別を返す
-     * 
-     * @return genderType
+     *
+     * @return 性別
      */
     public String getGenderType() {
         return genderType;
@@ -127,7 +127,7 @@ public class UserRegistForm implements BaseForm {
 
     /**
      * 性別を設定する
-     * 
+     *
      * @param genderType
      *     性別
      */
@@ -137,8 +137,8 @@ public class UserRegistForm implements BaseForm {
 
     /**
      * 誕生日を返す
-     * 
-     * @return birthDate
+     *
+     * @return 誕生日
      */
     public LocalDate getBirthDate() {
         return birthDate;
@@ -146,7 +146,7 @@ public class UserRegistForm implements BaseForm {
 
     /**
      * 誕生日を設定する
-     * 
+     *
      * @param birthDate
      *     誕生日
      */
@@ -156,8 +156,8 @@ public class UserRegistForm implements BaseForm {
 
     /**
      * 目標体重を返す
-     * 
-     * @return goalWeight
+     *
+     * @return 目標体重
      */
     public BigDecimal getGoalWeight() {
         return goalWeight;
@@ -165,7 +165,7 @@ public class UserRegistForm implements BaseForm {
 
     /**
      * 目標体重を設定する
-     * 
+     *
      * @param goalWeight
      *     目標体重
      */
@@ -176,7 +176,7 @@ public class UserRegistForm implements BaseForm {
     /**
      * 備考を返す
      *
-     * @return remarks
+     * @return 備考
      */
     public String getRemarks() {
         return remarks;

@@ -15,9 +15,9 @@ import jp.co.ha.common.log.LoggerFactory;
  */
 public abstract class BaseExceptionHandler {
 
-    /** LOG */
+    /** 例外の種別に応じたレベルで障害を記録するロガー。 */
     private static final Logger LOG = LoggerFactory.getLogger(BaseExceptionHandler.class);
-    /** {@linkplain MessageSource} */
+    /** エラーコードに対応する応答メッセージを解決するメッセージソース。 */
     @Autowired
     protected MessageSource messageSource;
 

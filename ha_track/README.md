@@ -32,6 +32,30 @@ Python、Django REST framework、boto3、Gunicorn、Ruff には LTS の区分が
 ## package install
 pip install -r requirements.txt
 
+## ローカルでの静的解析・テスト
+
+Python 3.14系の仮想環境を有効にし、リポジトリルートから実行する。
+
+```sh
+cd ha_track
+python -m pip install -r requirements.txt -r requirements-dev.txt
+python -m ruff check --no-fix --no-cache .
+python -m ruff format --check --no-cache .
+python manage.py check
+python -m coverage run manage.py test -v 2
+python -m coverage report
+python -m coverage xml
+```
+
+先に `APP_ENV` を `local` に設定する（Bashでは `export APP_ENV=local`、
+PowerShellでは `$env:APP_ENV = "local"`）。テストはDjangoの標準ランナーが
+`test*.py` を自動検出する。サブディレクトリにテストを追加する場合は
+`__init__.py` を置く。DynamoDBはテスト内のモックで置き換える。
+
+Ruffのいずれかのチェックに違反があるとCIは失敗する。カバレッジは行と分岐を計測し、
+コンソールとCobertura形式の `coverage.xml` に出力する。計測データとXMLはGitの管理対象外。
+初回は計測のみで、最低カバレッジは設定しない。
+
 ## DynamoDBテーブル
 
 | 環境 | APP_ENV | テーブル名 | 作成方法 |

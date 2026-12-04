@@ -13,52 +13,26 @@
 
     <v-row align="center">
       <v-col sm="12">
-        <v-alert text type="error" elevation="2" border="left">
-          健康管理アプリはDocker環境に移行したため、本手順は不要。<br>
-          備忘のために手順は残すが、基本的に参照しないこと。
-        </v-alert>
-      </v-col>
-    </v-row>
+        <p>以下のコマンドはWSL2のシェルで、リポジトリルートから実行します。</p>
 
-    <v-row align="center">
-      <v-col sm="12">
-        <v-alert text type="info" elevation="2" border="left">
-          <div class="text-subtitle-1">概要</div>
-          <div class="text-body-2">ローカル環境のビルド手順書になります</div>
-        </v-alert>
-      </v-col>
-    </v-row>
+        <h2 class="text-h6 mt-4">バッチイメージのビルド</h2>
+        <pre><code>docker compose --project-directory . -f ha-build/docker/docker-compose.yml build ha-batch</code></pre>
+        <p>
+          共通モジュールや単体のJARを作成する場合は
+          <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/ha-build/README.md#mavenでのビルド">Mavenでのビルド</a>
+          を参照してください。
+        </p>
 
-    <v-row align="center">
-      <v-col sm="12">
-        <v-expansion-panels multiple>
-          <v-expansion-panel>
-            <v-expansion-panel-header class="justify-self-start text-subtitle-1" disable-icon-rotate>
-              <div>バッチ ビルド手順</div>
-            </v-expansion-panel-header>
-            <v-expansion-panel-content class="text-body-2">
-              <ol>
-                <li>コマンドプロンプト起動</li>
-                <li>
-                  以下のコマンドを実行<br /><kbd>ha-build/bat/maven-build-batch.bat local</kbd>
-                </li>
-              </ol>
-            </v-expansion-panel-content>
-          </v-expansion-panel>
-          <v-expansion-panel>
-            <v-expansion-panel-header class="justify-self-start text-subtitle-1" disable-icon-rotate>
-              <div>健康管理ドキュメント ビルド手順</div>
-            </v-expansion-panel-header>
-            <v-expansion-panel-content class="text-body-2">
-              <ol>
-                <li>コマンドプロンプト起動</li>
-                <li>
-                  以下のコマンドを実行<br /><kbd>ha-build/bat/ha-docs-gen.bat</kbd>
-                </li>
-              </ol>
-            </v-expansion-panel-content>
-          </v-expansion-panel>
-        </v-expansion-panels>
+        <h2 class="text-h6 mt-4">ドキュメントサイトの起動・静的生成</h2>
+        <p>WSL2に <kbd>ha-docs/package.json</kbd> の <kbd>engines.node</kbd> を満たすNode.jsを用意します。</p>
+        <pre><code>cd ha-docs
+npm ci
+npm run dev</code></pre>
+        <p>
+          開発サーバーは <kbd>http://localhost:8085</kbd> です。静的ファイルを生成する場合は、
+          <kbd>ha-docs</kbd> で <kbd>npm run generate</kbd> を実行します。
+          出力先は <kbd>ha-docs/.output/public/</kbd> です。
+        </p>
       </v-col>
     </v-row>
   </div>

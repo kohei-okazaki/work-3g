@@ -23,7 +23,7 @@ public interface HealthInfoService {
      * Modelに表示用のメッセージを追加する
      *
      * @param model
-     *     Model
+     *     前回と今回の体重の差分を表示する登録画面のモデル
      * @param dto
      *     健康情報DTO
      * @param lastHealthInfo
@@ -47,9 +47,9 @@ public interface HealthInfoService {
      *     健康情報DTO
      * @param seqUserId
      *     ユーザID
-     * @return HealthInfoRegistResponse
+     * @return 登録 ID と計算済みの健康情報を含む API の応答
      * @throws BaseException
-     *     基底例外
+     *     健康情報登録 API が登録に失敗した場合、または通信ログを処理できない場合
      */
     HealthInfoRegistApiResponse regist(HealthInfoDto dto, Long seqUserId)
             throws BaseException;
@@ -69,9 +69,9 @@ public interface HealthInfoService {
      *
      * @param entity
      *     健康情報ファイル設定
-     * @return CsvConfig
+     * @return 利用者のファイル設定を反映した CSV 出力設定
      * @throws BaseException
-     *     基底例外
+     *     登録結果の CSV 出力設定を構築できない場合
      */
     CsvConfig getCsvConfig(HealthInfoFileSetting entity) throws BaseException;
 

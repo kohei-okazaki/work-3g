@@ -25,7 +25,7 @@ public class UserEntryApiRequest extends BaseRootApiRequest implements BaseApiRe
     /**
      * パスワードを返す
      *
-     * @return password
+     * @return パスワード
      */
     public String getPassword() {
         return password;
@@ -44,7 +44,7 @@ public class UserEntryApiRequest extends BaseRootApiRequest implements BaseApiRe
     /**
      * 確認用パスワードを返す
      *
-     * @return confPassword
+     * @return 確認用パスワード
      */
     public String getConfPassword() {
         return confPassword;

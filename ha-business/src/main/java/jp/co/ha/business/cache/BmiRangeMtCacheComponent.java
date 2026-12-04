@@ -6,13 +6,7 @@ import jp.co.ha.common.db.BaseOnmemoryCache;
 import jp.co.ha.db.entity.BmiRangeMt;
 
 /**
- * BMI範囲マスタのキャッシュComponent<br>
- * <table>
- * <tr>
- * <th>キャッシュ有効期限</th>
- * <td>1時間</td>
- * </tr>
- * </table>
+ * BMI区分の判定に使うBMI範囲マスタをメモリにキャッシュし、取得時に1時間の有効期限を確認する。
  *
  * @version 1.0.0
  */

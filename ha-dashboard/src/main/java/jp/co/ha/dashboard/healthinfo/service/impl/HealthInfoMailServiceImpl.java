@@ -25,13 +25,13 @@ import jp.co.ha.dashboard.healthinfo.service.HealthInfoMailService;
 @Service
 public class HealthInfoMailServiceImpl implements HealthInfoMailService {
 
-    /** ユーザComponent */
+    /** 登録確認メールの宛先となる利用者情報を取得するコンポーネント */
     @Autowired
     private UserComponent userComponent;
-    /** AWS-SES Component */
+    /** 健康情報の登録結果をメールで送信するためのコンポーネント */
     @Autowired
     private AwsSesComponent ses;
-    /** 健康情報設定ファイル */
+    /** 登録確認メールに含めるダッシュボードの URL を供給する設定 */
     @Autowired
     private HealthInfoProperties properties;
 

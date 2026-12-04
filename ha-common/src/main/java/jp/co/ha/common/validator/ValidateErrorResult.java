@@ -37,7 +37,7 @@ public class ValidateErrorResult {
     /**
      * エラー情報リストを返す
      *
-     * @return errorList
+     * @return 入力検証で検出したエラーの一覧
      */
     public List<ValidateError> getErrorList() {
         return errorList;
@@ -46,7 +46,7 @@ public class ValidateErrorResult {
     /**
      * 妥当性チェックエラーを返す
      *
-     * @return ValidateError
+     * @return 最初に検出した入力検証エラー
      */
     public ValidateError getFirst() {
         return CollectionUtil.getFirst(errorList);

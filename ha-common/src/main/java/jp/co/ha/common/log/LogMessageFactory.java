@@ -23,7 +23,7 @@ import jp.co.ha.common.util.DateTimeUtil;
  */
 public class LogMessageFactory {
 
-    /** LOG */
+    /** ログへ出力するフィールドの読み取りに失敗した理由を記録するロガー。 */
     private final static Logger LOG = LoggerFactory.getLogger(LogMessageFactory.class);
 
     /**
@@ -36,7 +36,7 @@ public class LogMessageFactory {
      * ログメッセージを返す
      *
      * @param bean
-     *     Bean
+     *     ログに出力するオブジェクト
      * @return ログメッセージ
      */
     public static String toString(Object bean) {
@@ -93,10 +93,10 @@ public class LogMessageFactory {
      * 値を取得
      *
      * @param bean
-     *     Bean
+     *     フィールドを読み取る対象のオブジェクト
      * @param fieldName
      *     フィールド名
-     * @return value
+     * @return ログ出力用に変換したフィールドの値
      */
     private static Object getValue(Object bean, String fieldName) {
         Object value = null;

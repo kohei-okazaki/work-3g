@@ -10,7 +10,6 @@
 
 # Windows batch scripts
 /ha-batch/**/*.bat text eol=crlf
-/ha-build/**/*.bat text eol=crlf
 /ha-business/**/*.bat text eol=crlf
 /ha-db/**/*.bat text eol=crlf
 /ha-tools/**/*.bat text eol=crlf
@@ -21,6 +20,7 @@
 /ha-business/**/*.sh text eol=lf
 /ha-calc-api/**/*.sh text eol=lf
 /ha-db/**/*.sh text eol=lf
+/ha-infra/**/*.sh text eol=lf
 
 # Sourced shell configuration
 /ha-batch/docker/const.txt text eol=lf

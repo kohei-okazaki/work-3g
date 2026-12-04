@@ -21,14 +21,14 @@ public enum HealthInfoStatus implements BaseEnum {
     /** 30:増加 */
     INCREASE("30");
 
-    /** 値 */
+    /** 前回の登録値からの体重増減を表すコード */
     private String value;
 
     /**
-     * コンストラクタ
+     * 前回の登録値からの体重増減を表すコードを保持する。
      *
      * @param value
-     *     値
+     *     前回の登録値からの体重増減を表すコード
      */
     private HealthInfoStatus(String value) {
         this.value = value;
@@ -40,10 +40,12 @@ public enum HealthInfoStatus implements BaseEnum {
     }
 
     /**
-     * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
+     * 指定された増減区分のコードから前回値からの体重の増減区分を検索する。
+     *
      * @param value
-     *     値
-     * @return HealthInfoStatus
+     *     検索する増減区分のコード
+     * @return 一致する前回値からの体重の増減区分。未定義のコードの場合は {@code null}
+     * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
      */
     public static HealthInfoStatus of(String value) {
         return BaseEnum.of(HealthInfoStatus.class, value);

@@ -1,36 +1,49 @@
 package jp.co.ha.common.crypt;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static jp.co.ha.common.aws.AwsSystemsManagerComponent.KEY_CRYPT_SHIFT;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.test.util.ReflectionTestUtils;
 
-import jp.co.ha.common.BaseCommonTest;
+import jp.co.ha.common.aws.AwsSystemsManagerComponent;
+import jp.co.ha.common.exception.BaseException;
 
 /**
- * {@linkplain CaesarCrypter} のjUnit
+ * シーザー暗号の文字シフトと適用対象を検証する。
  *
  * @version 1.0.0
  */
-@Tag("integration")
-public class CaesarCrypterTest extends BaseCommonTest {
-
-    /** Crypter */
-    @Autowired
-    @Qualifier("caesarCrypter")
-    private Crypter crypter = new CaesarCrypter();
+public class CaesarCrypterTest {
 
     /**
-     * 暗号化復号テスト
+     * 英字の末尾で折り返し、復号で元に戻ることを確認する。
+     *
+     * @throws BaseException
+     *     テスト用のシフト設定の取得に失敗した場合
      */
     @Test
-    public void cryptTest() {
-        String value = "abcdef";
+    public void cryptTest() throws BaseException {
+        AwsSystemsManagerComponent settings = mock(AwsSystemsManagerComponent.class);
+        when(settings.getValue(KEY_CRYPT_SHIFT)).thenReturn("3");
+        Crypter crypter = new CaesarCrypter();
+        ReflectionTestUtils.setField(crypter, "ssm", settings);
+
+        String value = "abcdefxyz";
         String encryptValue = crypter.encrypt(value);
         String decryptValue = crypter.decrypt(encryptValue);
+        assertEquals("defghiabc", encryptValue);
         assertEquals(value, decryptValue);
+    }
+
+    /** 半角英字以外が含まれる入力は暗号化の対象外であることを確認する。 */
+    @Test
+    void preservesInputContainingNonAlphabeticCharacters() {
+        Crypter crypter = new CaesarCrypter();
+        assertEquals("abc1", crypter.encrypt("abc1"));
+        assertEquals("あいう", crypter.decrypt("あいう"));
     }
 
 }

@@ -60,7 +60,7 @@ public class HealthInfoReferCsvDownloadServiceImpl
      * @param file
      *     ファイル
      * @param writer
-     *     {@linkplain CsvWriter}
+     *     一時ファイルに書き出すCSVデータを保持するライター
      * @throws BaseException
      *     ファイルの書込に失敗した場合
      */

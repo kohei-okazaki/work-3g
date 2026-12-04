@@ -3,11 +3,12 @@ package jp.co.ha.db.config;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.sql.DataSource;
+
 import org.apache.commons.dbcp2.BasicDataSource;
 import org.apache.ibatis.session.SqlSessionFactory;
 import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.annotation.MapperScan;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
@@ -16,14 +17,17 @@ import org.springframework.cache.support.SimpleCacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.transaction.support.DefaultTransactionDefinition;
 
+import jp.co.ha.common.db.JdbcProperties;
+
 /**
- * dbプロジェクトのConfigクラス
+ * アプリケーション共通のデータソース、MyBatis、トランザクション管理、キャッシュを設定する。
  * 
  * @version 1.0.0
  */
@@ -36,55 +40,60 @@ import org.springframework.transaction.support.DefaultTransactionDefinition;
 @MapperScan("jp.co.ha.db.mapper")
 public class DbConfig {
 
-    /** driverClassName */
-    @Value("${jdbc.driverClassName}")
-    private String driverClassName;
-    /** url */
-    @Value("${jdbc.url}")
-    private String url;
-    /** username */
-    @Value("${jdbc.username}")
-    private String username;
-    /** password */
-    @Value("${jdbc.password}")
-    private String password;
-
     /**
-     * @return BasicDataSource
+     * バインド済みの接続設定からアプリケーション共通のデータソースを生成する。
+     *
+     * @param jdbc
+     *     JDBC 接続設定
+     * @param environment
+     *     接続設定に必要なプレースホルダーを解決するための環境
+     * @return MyBatis、トランザクション管理、Flyway で共有するデータソース
+     * @throws IllegalArgumentException
+     *     接続設定に必要なプレースホルダーを解決できない場合
      */
     @Bean(destroyMethod = "close")
-    BasicDataSource dataSource() {
+    BasicDataSource dataSource(JdbcProperties jdbc, Environment environment) {
         BasicDataSource dataSource = new BasicDataSource();
-        dataSource.setDriverClassName(driverClassName);
-        dataSource.setUrl(url);
-        dataSource.setUsername(username);
-        dataSource.setPassword(password);
+        dataSource.setDriverClassName(environment.resolveRequiredPlaceholders(jdbc.driverClassName()));
+        dataSource.setUrl(environment.resolveRequiredPlaceholders(jdbc.url()));
+        dataSource.setUsername(environment.resolveRequiredPlaceholders(jdbc.username()));
+        dataSource.setPassword(environment.resolveRequiredPlaceholders(jdbc.password()));
         return dataSource;
     }
 
     /**
-     * @return PlatformTransactionManager
+     * MyBatis と同じデータソースに対するトランザクション管理を設定する。
+     *
+     * @param dataSource
+     *     アプリケーション共通のデータソース
+     * @return JDBC トランザクションマネージャー
      */
     @Bean
-    PlatformTransactionManager transactionManager() {
-        return new DataSourceTransactionManager(dataSource());
+    PlatformTransactionManager transactionManager(DataSource dataSource) {
+        return new DataSourceTransactionManager(dataSource);
     }
 
     /**
-     * @return SqlSessionFactory
+     * 既存の MyBatis 設定ファイルを使い、共通のデータソースに接続する。
+     *
+     * @param dataSource
+     *     アプリケーション共通のデータソース
+     * @return MyBatis のセッションファクトリー
      * @throws Exception
      *     SqlSessionFactoryの生成に失敗した場合
      */
     @Bean
-    SqlSessionFactory sqlSessionFactory() throws Exception {
+    SqlSessionFactory sqlSessionFactory(DataSource dataSource) throws Exception {
         SqlSessionFactoryBean sqlSessionFactory = new SqlSessionFactoryBean();
-        sqlSessionFactory.setDataSource(dataSource());
+        sqlSessionFactory.setDataSource(dataSource);
         sqlSessionFactory.setConfigLocation(new ClassPathResource("mybatis-config.xml"));
         return sqlSessionFactory.getObject();
     }
 
     /**
-     * @return DefaultTransactionDefinition
+     * 既存トランザクションに参加し、分離レベルをコミット済み読み取りとする定義を生成する。
+     *
+     * @return 読み書きを許可するトランザクション定義
      */
     @Bean
     DefaultTransactionDefinition transactionDefinition() {
@@ -98,7 +107,9 @@ public class DbConfig {
     }
 
     /**
-     * @return CacheManager
+     * BMI範囲マスタのキャッシュを管理するコンポーネントを生成する。
+     *
+     * @return BMI範囲マスタ用のメモリ内キャッシュを登録したキャッシュマネージャー
      */
     @Bean
     CacheManager cacheManager() {

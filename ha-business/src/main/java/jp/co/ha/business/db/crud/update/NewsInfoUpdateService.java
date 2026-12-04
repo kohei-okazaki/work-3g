@@ -11,7 +11,7 @@ public interface NewsInfoUpdateService {
 
     /**
      * お知らせ情報を更新する
-     * 
+     *
      * @param entity
      *     お知らせ情報
      */

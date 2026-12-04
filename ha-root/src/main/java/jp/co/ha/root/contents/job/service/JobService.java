@@ -16,19 +16,19 @@ public interface JobService {
 
     /**
      * Job履歴情報リストを返す
-     * 
+     *
      * @param pageable
-     *     Pageable
+     *     対象ページの取得位置、件数、並び順を指定する条件
      * @return Job履歴情報リスト
      */
     List<Job> getJobList(Pageable pageable);
 
     /**
      * PagingViewを返す
-     * 
+     *
      * @param pageable
-     *     Pageable
-     * @return PagingView
+     *     対象ページの取得位置、件数、並び順を指定する条件
+     * @return バッチ実行履歴一覧の総件数とページ情報
      */
     PagingView getPagingView(Pageable pageable);
 

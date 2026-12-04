@@ -20,7 +20,7 @@ import jp.co.ha.common.util.CollectionUtil;
 import jp.co.ha.db.entity.HealthInfo;
 
 /**
- * 健康情報照会サービス実装クラス
+ * 認証済みユーザの健康情報を指定されたIDで検索し、照会APIのレスポンスに変換する。
  *
  * @version 1.0.0
  */
@@ -28,7 +28,7 @@ import jp.co.ha.db.entity.HealthInfo;
 public class HealthInfoReferenceServiceImpl extends CommonService
         implements HealthInfoReferenceService {
 
-    /** 健康情報検索サービス */
+    /** 照会対象の健康情報をユーザIDと健康情報IDで検索するサービス */
     @Autowired
     private HealthInfoSearchService healthInfoSearchService;
 

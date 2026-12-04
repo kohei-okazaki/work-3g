@@ -18,9 +18,9 @@ import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.common.util.StringUtil;
 
 /**
- * 日次共通データ分析連携バッチ-Reader<br>
+ * 処理対象日と取得条件を共通化し、日次分析ジョブのデータをページ単位で読み込む。<br>
  * ※データ連携対象のデータ取得元がMySQLの場合、こちらのクラスを継承して実装すること。<br>
- * 
+ *
  * @version 1.0.0
  * @param <T>
  *     データ連携対象型
@@ -29,14 +29,14 @@ import jp.co.ha.common.util.StringUtil;
 @StepScope
 public abstract class BaseDailyAnalysisMySQLReader<T> extends MyBatisPagingItemReader<T> {
 
-    /** LOG */
+    /** 日次分析データの抽出条件を記録するロガー */
     protected final Logger LOG = LoggerFactory.getLogger(this.getClass());
 
     /**
-     * コンストラクタ
-     * 
+     * 対象日と取得条件を解決し、日次分析データのページ読み込みを設定する。
+     *
      * @param sqlSessionFactory
-     *     SqlSessionFactory
+     *     抽出SQLを実行するMyBatisセッションのファクトリー
      * @param targetDate
      *     処理対象年月日
      * @param batchProperties
@@ -77,23 +77,23 @@ public abstract class BaseDailyAnalysisMySQLReader<T> extends MyBatisPagingItemR
 
     /**
      * クエリIDを返す
-     * 
+     *
      * @return クエリID
      */
     protected abstract String getQueryId();
 
     /**
      * 1ページあたりの件数を返す
-     * 
+     *
      * @param batchProperties
      *     バッチプロパティファイル
-     * @return 件数
+     * @return 対象ジョブでSQLを1回実行するときの最大取得件数
      */
     protected abstract int getPageSize(BatchProperties batchProperties);
 
     /**
      * 区間指定の検索を行うかどうか
-     * 
+     *
      * @return 区間指定の検索を行う場合、true。それ以外の場合、false
      */
     protected boolean useRange() {

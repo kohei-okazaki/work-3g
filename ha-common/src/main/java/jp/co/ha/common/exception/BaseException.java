@@ -10,28 +10,28 @@ public abstract class BaseException extends Exception implements BaseAppError {
     /** シリアルバージョンUID */
     private static final long serialVersionUID = -5399990606605542371L;
 
-    /** エラーコード */
+    /** ログ出力やアプリケーションのエラー応答で参照するエラーコード。 */
     private BaseErrorCode errorCode;
-    /** 詳細 */
+    /** エラーに関する追加情報を保持するメッセージ。 */
     private String detail;
 
     /**
-     * コンストラクタ
+     * 原因となった例外を、予期しないエラーとしてアプリケーションの検査例外に変換する。
      *
      * @param e
-     *     例外クラス
+     *     エラーの原因となった例外
      */
     public BaseException(Exception e) {
         this(CommonErrorCode.UNEXPECTED_ERROR, e);
     }
 
     /**
-     * コンストラクタ
+     * エラーコードと詳細メッセージを持つアプリケーションの検査例外を生成する。
      *
      * @param errorCode
-     *     エラーコード
+     *     エラーの種類を識別するコード
      * @param detail
-     *     詳細
+     *     エラーとともに保持する詳細メッセージ
      */
     public BaseException(BaseErrorCode errorCode, String detail) {
         this.errorCode = errorCode;
@@ -39,26 +39,26 @@ public abstract class BaseException extends Exception implements BaseAppError {
     }
 
     /**
-     * コンストラクタ
+     * エラーコードと原因となった例外を持つアプリケーションの検査例外を生成する。
      *
      * @param errorCode
-     *     エラーコード
+     *     エラーの種類を識別するコード
      * @param e
-     *     例外クラス
+     *     エラーの原因となった例外
      */
     public BaseException(BaseErrorCode errorCode, Exception e) {
         this(errorCode, "", e);
     }
 
     /**
-     * コンストラクタ
+     * エラーコード、詳細メッセージ、原因となった例外を持つアプリケーションの検査例外を生成する。
      *
      * @param errorCode
-     *     エラーコード
+     *     エラーの種類を識別するコード
      * @param detail
-     *     詳細
+     *     エラーとともに保持する詳細メッセージ
      * @param e
-     *     例外クラス
+     *     エラーの原因となった例外
      */
     public BaseException(BaseErrorCode errorCode, String detail, Exception e) {
         super(e);

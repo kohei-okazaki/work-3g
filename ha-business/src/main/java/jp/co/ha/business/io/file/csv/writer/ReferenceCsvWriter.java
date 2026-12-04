@@ -21,16 +21,16 @@ import jp.co.ha.common.util.StringUtil;
  */
 public class ReferenceCsvWriter extends CsvWriter<ReferenceCsvDownloadModel> {
 
-    /** LOG */
+    /** 照会結果CSVに出力する行データを記録するロガー */
     private static final Logger LOG = LoggerFactory.getLogger(ReferenceCsvWriter.class);
 
     /**
-     * コンストラクタ
+     * 照会結果CSVの出力設定と書き込み先を受け取る。
      *
      * @param conf
      *     CSV設定情報
      * @param pw
-     *     {@linkplain PrintWriter}
+     *     CSVの出力先となるライター
      */
     public ReferenceCsvWriter(CsvConfig conf, PrintWriter pw) {
         super(conf, pw);

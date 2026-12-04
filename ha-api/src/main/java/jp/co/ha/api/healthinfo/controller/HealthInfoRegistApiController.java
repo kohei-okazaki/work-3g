@@ -19,7 +19,7 @@ import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.api.ApiConnectInfo;
 
 /**
- * 健康情報登録APIコントローラ
+ * 指定されたユーザの健康情報を登録するAPIを公開する。
  *
  * @version 1.0.0
  */
@@ -28,22 +28,22 @@ import jp.co.ha.common.web.api.ApiConnectInfo;
 public class HealthInfoRegistApiController extends
         BaseAppApiController<HealthInfoRegistApiRequest, HealthInfoRegistApiResponse> {
 
-    /** 健康情報登録サービス */
+    /** APIキーを照合して健康情報を登録するサービス */
     @Autowired
     private HealthInfoRegistService service;
 
     /**
-     * 健康情報登録APIを受け付ける
+     * パスと認証ヘッダーの値を登録要求に補い、検証して健康情報を登録する。
      *
      * @param seqUserId
-     *     ユーザID
+     *     健康情報を登録するユーザのID
      * @param apiKey
-     *     APIキー
+     *     要求ヘッダーに指定されたユーザのAPIキー
      * @param request
-     *     リクエスト情報
-     * @return レスポンス
+     *     身長や体重などの登録項目を含む要求本文
+     * @return 登録結果を含むHTTP 200の応答
      * @throws BaseException
-     *     基底例外
+     *     入力やAPIキーの検証、または健康情報の登録に失敗した場合
      */
     @PostMapping(produces = { MediaType.APPLICATION_JSON_VALUE })
     public ResponseEntity<HealthInfoRegistApiResponse> doPost(

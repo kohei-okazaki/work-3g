@@ -45,30 +45,30 @@ public class LoginController implements BaseWebController {
 
     /** セッションキー：ユーザID */
     private static final String SESSION_KEY_SEQ_USER_ID = "seqUserId";
-    /** 健康情報検索条件 */
+    /** トップ画面のグラフに表示する最新 10 件の検索条件 */
     private static final SelectOption SELECT_OPTION = new SelectOptionBuilder()
             .orderBy("HEALTH_INFO_REG_DATE", DESC).limit(10).build();
-    /** 健康情報検索条件：直近2件 */
+    /** 最新の測定値と前回との差を表示するための最新 2 件の検索条件 */
     private static final SelectOption SELECT_OPTION＿LATEST = new SelectOptionBuilder()
             .orderBy("HEALTH_INFO_REG_DATE", DESC).limit(2).build();
 
-    /** セッションComponent */
+    /** ログイン済みの利用者 ID をセッションから読み出すコンポーネント */
     @Autowired
     private SessionComponent sessionComponent;
-    /** 健康情報検索サービス */
+    /** ログイン済みの利用者の測定履歴を新しい順に取得するサービス */
     @Autowired
     private HealthInfoSearchService healthInfoSearchService;
-    /** ユーザ健康目標情報検索サービス */
+    /** トップ画面に表示する利用者の健康目標を取得するサービス */
     @Autowired
     private UserHealthGoalSelectService userHealthGoalSelectService;
-    /** 健康情報グラフサービス */
+    /** 測定履歴をグラフの表示用データに変換するサービス */
     @Autowired
     private HealthInfoGraphService healthInfoGraphService;
 
     /**
      * Formを返す
      *
-     * @return LoginForm
+     * @return メールアドレスとパスワードを入力するログインフォーム
      */
     @ModelAttribute("loginForm")
     public LoginForm setUpForm() {
@@ -79,9 +79,9 @@ public class LoginController implements BaseWebController {
      * ログイン画面
      *
      * @param model
-     *     {@linkplain Model}
+     *     画面の表示に必要な属性を設定するモデル
      * @param request
-     *     {@linkplain HttpServletRequest}
+     *     セッションに保存されたログインエラーを取得する HTTP リクエスト
      * @return ログイン画面
      */
     @NonAuth
@@ -107,9 +107,9 @@ public class LoginController implements BaseWebController {
      * TOP画面
      *
      * @param model
-     *     {@linkplain Model}
+     *     画面の表示に必要な属性を設定するモデル
      * @param request
-     *     {@linkplain HttpServletRequest}
+     *     利用者のセッション情報を取得する HTTP リクエスト
      * @return TOP画面
      */
     @GetMapping("/top")
@@ -142,7 +142,7 @@ public class LoginController implements BaseWebController {
 
     /**
      * 健康情報リストを返す
-     * 
+     *
      * @param seqUserId
      *     ユーザID
      * @return 健康情報リスト
@@ -153,10 +153,10 @@ public class LoginController implements BaseWebController {
 
     /**
      * 最新の健康情報を取得
-     * 
+     *
      * @param list
      *     健康情報リスト
-     * @return 最新の健康情報
+     * @return 登録日の降順で先頭にある健康情報。リストが空の場合は {@code null}
      */
     private HealthInfo getLastesthealthInfo(List<HealthInfo> list) {
         if (CollectionUtil.isEmpty(list)) {
@@ -167,10 +167,10 @@ public class LoginController implements BaseWebController {
 
     /**
      * 最新より1件過去の健康情報を取得
-     * 
+     *
      * @param list
      *     健康情報リスト
-     * @return 最新より1件過去の最新の健康情報
+     * @return 登録日の降順で 2 件目の健康情報。リストに 2 件ない場合は {@code null}
      */
     private HealthInfo getPreviousHealthInfo(List<HealthInfo> list) {
         if (CollectionUtil.isEmpty(list) || list.size() < 2) {
@@ -182,9 +182,9 @@ public class LoginController implements BaseWebController {
     /**
      * 最新の健康情報をModelへ設定する<br>
      * 健康情報が未登録の場合、未登録用のデータをModelへ設定する
-     * 
+     *
      * @param model
-     *     Model
+     *     直近の計測結果と差分を表示するトップ画面のモデル
      * @param latest
      *     最新の健康情報
      * @param previous
@@ -233,9 +233,9 @@ public class LoginController implements BaseWebController {
 
     /**
      * 健康情報目標情報をModelへ設定する
-     * 
+     *
      * @param model
-     *     Model
+     *     目標体重と最新の計測結果との差分を表示するトップ画面のモデル
      * @param latest
      *     最新の健康情報
      * @param seqUserId
@@ -262,7 +262,7 @@ public class LoginController implements BaseWebController {
      * <li>最新の健康情報</li>
      * <li>最新の1件過去の健康情報</li>
      * </ul>
-     * 
+     *
      * @param seqUserId
      *     ユーザID
      * @return 健康情報
@@ -274,9 +274,9 @@ public class LoginController implements BaseWebController {
 
     /**
      * 健康情報グラフをModelに追加
-     * 
+     *
      * @param model
-     *     Model
+     *     計測結果の推移グラフを表示するトップ画面のモデル
      * @param seqUserId
      *     ユーザID
      */
@@ -305,9 +305,9 @@ public class LoginController implements BaseWebController {
 
     /**
      * 健康情報が当日未登録通知設定
-     * 
+     *
      * @param model
-     *     Model
+     *     当日の健康情報登録を促す通知を設定するトップ画面のモデル
      * @param seqUserId
      *     ユーザID
      */

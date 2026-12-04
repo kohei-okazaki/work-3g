@@ -30,7 +30,7 @@ public interface CompositeHealthInfoMapper {
      * 健康情報とBMI範囲マスタの複合Entityを検索する
      *
      * @param example
-     *     {@linkplain HealthInfoExample}
+     *     対象の健康情報を絞り込む検索条件
      * @return 健康情報とBMI範囲マスタの複合Entityのリスト
      */
     List<CompositeHealthInfo> selectAll(HealthInfoExample example);

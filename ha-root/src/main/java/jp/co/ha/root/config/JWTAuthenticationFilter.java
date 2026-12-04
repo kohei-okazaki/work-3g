@@ -27,45 +27,45 @@ import jp.co.ha.root.contents.auth.request.LoginApiRequest;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * 認証フィルター
+ * 管理者のログインリクエストを認証し、成功時に応答ヘッダーへ署名済み JWT を付与する。
  *
  * @version 1.0.0
  */
 public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilter {
 
-    /** HTTPヘッダ:Authorization */
+    /** JWT の送受信に使用する HTTP ヘッダー名 */
     static final String HEADER_AUTHORIZATION = "Authorization";
-    /** トークンヘッダ接頭辞 */
+    /** JWT を Bearer トークンと識別する認証ヘッダーの接頭辞 */
     static final String TOKEN_PREFIX = "Bearer ";
-    /** LOG */
+    /** 管理 API のログイン認証処理を記録するロガー */
     private static final Logger LOG = LoggerFactory
             .getLogger(JWTAuthenticationFilter.class);
     /** ログインAPIのパス */
     private static final String LOGIN_API_PATH = "/api/root/login";
     /** ログインAPIのHTTPメソッド */
     private static final HttpMethod LOGIN_API_METHOD = HttpMethod.POST;
-    /** 要求パラメータ:ログインID */
+    /** 管理者のログイン ID を受け取るリクエスト項目名 */
     private static final String REQ_PARAM_SEQ_LOGIN_ID = "seq_login_id";
-    /** 要求パラメータ:パスワード */
+    /** 管理者のパスワードを受け取るリクエスト項目名 */
     private static final String REQ_PARAM_PASSWORD = "password";
 
-    /** 認証情報管理クラス */
+    /** ログインリクエストの管理者 ID とパスワードを認証するマネージャー */
     private AuthenticationManager authenticationManager;
-    /** パスワードEncoder */
+    /** 呼び出し元から受け取るパスワードエンコーダー。認証はマネージャーに委譲する。 */
     @SuppressWarnings("unused")
     private PasswordEncoder passwordEncoder;
-    /** Provider */
+    /** ログイン成功時に発行する JWT の署名鍵のプロバイダー */
     private JwtSigningKeyProvider provider;
 
     /**
-     * コンストラクタ
+     * 管理者のログインリクエストを受け付けるパス、HTTP メソッド、認証項目を設定する。
      *
      * @param authenticationManager
-     *     認証情報管理クラス
+     *     管理者 ID とパスワードの照合を委ねる認証マネージャー
      * @param passwordEncoder
-     *     パスワードEncoder
+     *     呼び出し元の認証設定から受け取るパスワードエンコーダー
      * @param provider
-     *     Provider
+     *     JWT の署名鍵を取得するプロバイダー
      */
     public JWTAuthenticationFilter(AuthenticationManager authenticationManager,
             PasswordEncoder passwordEncoder, JwtSigningKeyProvider provider) {

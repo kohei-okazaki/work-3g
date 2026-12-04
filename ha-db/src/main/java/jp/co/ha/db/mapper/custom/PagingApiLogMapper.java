@@ -20,7 +20,7 @@ public interface PagingApiLogMapper {
 
     /**
      * ページングされたAPI通信ログを検索する
-     * 
+     *
      * @param from
      *     登録日時(開始)
      * @param to

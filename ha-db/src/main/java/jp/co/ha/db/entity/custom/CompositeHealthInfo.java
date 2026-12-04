@@ -15,7 +15,7 @@ import jp.co.ha.common.log.annotation.Mask;
 @Entity
 public class CompositeHealthInfo extends CompositeHealthInfoKey {
 
-    /** serialVersionUID */
+    /** Javaの直列化形式の互換性を判定するためのバージョン識別子。 */
     @Ignore
     private static final long serialVersionUID = -7954105828273613973L;
 
@@ -25,7 +25,7 @@ public class CompositeHealthInfo extends CompositeHealthInfoKey {
     /** 体重 */
     @Mask
     private BigDecimal weight;
-    /** BMI */
+    /** 身長と体重から算出した体格指数（BMI）。 */
     @Mask
     private BigDecimal bmi;
     /** 標準体重 */
@@ -45,7 +45,7 @@ public class CompositeHealthInfo extends CompositeHealthInfoKey {
     /**
      * 身長を返す
      *
-     * @return height
+     * @return 健康情報に登録された身長
      */
     public BigDecimal getHeight() {
         return height;
@@ -64,7 +64,7 @@ public class CompositeHealthInfo extends CompositeHealthInfoKey {
     /**
      * 体重を返す
      *
-     * @return weight
+     * @return 健康情報に登録された体重
      */
     public BigDecimal getWeight() {
         return weight;
@@ -83,7 +83,7 @@ public class CompositeHealthInfo extends CompositeHealthInfoKey {
     /**
      * BMIを返す
      *
-     * @return bmi
+     * @return 身長と体重から算出した体格指数（BMI）
      */
     public BigDecimal getBmi() {
         return bmi;
@@ -93,7 +93,7 @@ public class CompositeHealthInfo extends CompositeHealthInfoKey {
      * BMIを設定する
      *
      * @param bmi
-     *     BMI
+     *     健康情報に設定する体格指数（BMI）
      */
     public void setBmi(BigDecimal bmi) {
         this.bmi = bmi;
@@ -102,7 +102,7 @@ public class CompositeHealthInfo extends CompositeHealthInfoKey {
     /**
      * 標準体重を返す
      *
-     * @return standardWeight
+     * @return 登録された身長に対する標準体重
      */
     public BigDecimal getStandardWeight() {
         return standardWeight;
@@ -121,7 +121,7 @@ public class CompositeHealthInfo extends CompositeHealthInfoKey {
     /**
      * 健康情報登録日時を返す
      *
-     * @return healthInfoRegDate
+     * @return 健康情報が登録された日時
      */
     public LocalDateTime getHealthInfoRegDate() {
         return healthInfoRegDate;
@@ -140,7 +140,7 @@ public class CompositeHealthInfo extends CompositeHealthInfoKey {
     /**
      * BMI範囲マスタIDを返す
      *
-     * @return seqBmiRangeMtId
+     * @return 該当するBMI範囲マスタの識別子
      */
     public Long getSeqBmiRangeMtId() {
         return seqBmiRangeMtId;
@@ -159,7 +159,7 @@ public class CompositeHealthInfo extends CompositeHealthInfoKey {
     /**
      * 範囲下限を返す
      *
-     * @return rangeMin
+     * @return 判定に使うBMI区分の下限値
      */
     public Integer getRangeMin() {
         return rangeMin;
@@ -178,7 +178,7 @@ public class CompositeHealthInfo extends CompositeHealthInfoKey {
     /**
      * 範囲上限を返す
      *
-     * @return rangeMax
+     * @return 判定に使うBMI区分の上限値
      */
     public Integer getRangeMax() {
         return rangeMax;
@@ -197,7 +197,7 @@ public class CompositeHealthInfo extends CompositeHealthInfoKey {
     /**
      * 肥満度ステータスを返す
      *
-     * @return overWeightStatus
+     * @return BMI範囲マスタに定義された肥満度の区分
      */
     public String getOverWeightStatus() {
         return overWeightStatus;

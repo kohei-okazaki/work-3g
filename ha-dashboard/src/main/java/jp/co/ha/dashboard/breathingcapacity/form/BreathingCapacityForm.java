@@ -32,7 +32,7 @@ public class BreathingCapacityForm implements BaseForm {
     /**
      * 年齢を返す
      *
-     * @return age
+     * @return 年齢
      */
     public Integer getAge() {
         return age;
@@ -51,7 +51,7 @@ public class BreathingCapacityForm implements BaseForm {
     /**
      * 性別を返す
      *
-     * @return gender
+     * @return 性別
      */
     public String getGender() {
         return gender;
@@ -70,7 +70,7 @@ public class BreathingCapacityForm implements BaseForm {
     /**
      * 身長を返す
      *
-     * @return height
+     * @return 身長
      */
     public BigDecimal getHeight() {
         return height;

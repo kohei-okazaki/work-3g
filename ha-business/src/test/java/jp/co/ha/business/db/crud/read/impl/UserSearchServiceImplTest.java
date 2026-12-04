@@ -23,9 +23,17 @@ import jp.co.ha.db.mapper.UserMapper;
 
 /**
  * API利用判定の検索条件を、Mapperが生成するSQLとバインド値で確認する。
+ *
+ * @version 1.0.0
  */
 class UserSearchServiceImplTest {
 
+    /**
+     * API利用可能ユーザの検索には、未削除と当日以降のパスワード有効期限が必要であることを確認する。
+     *
+     * @param systemDateTime
+     *     当日の始端または終端を表すシステム日時
+     */
     @ParameterizedTest
     @ValueSource(strings = { "2030-01-02T00:00:00", "2030-01-02T23:59:59" })
     void onlySearchesUndeletedUsersWhosePasswordIsValidToday(String systemDateTime) {

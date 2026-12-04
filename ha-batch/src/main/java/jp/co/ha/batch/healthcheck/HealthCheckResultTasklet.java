@@ -18,14 +18,14 @@ import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 
 /**
- * 両APIのチェック・通知後に、ヘルスチェックバッチ全体の結果を判定する。
+ * ジョブ実行コンテキストのヘルスチェック結果を確認し、失敗をジョブに伝える。
  *
  * @version 1.0.0
  */
 @Component
 public class HealthCheckResultTasklet implements Tasklet {
 
-    /** LOG */
+    /** ヘルスチェック失敗時の詳細を記録するロガー */
     private static final Logger LOG = LoggerFactory
             .getLogger(HealthCheckResultTasklet.class);
 

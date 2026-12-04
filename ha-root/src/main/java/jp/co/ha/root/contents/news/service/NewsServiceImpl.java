@@ -34,10 +34,10 @@ import jp.co.ha.root.contents.news.response.NewsListApiResponse.News;
 @Service
 public class NewsServiceImpl implements NewsService {
 
-    /** お知らせ情報Component */
+    /** お知らせの管理情報と表示用の内容を取得・保存するコンポーネント */
     @Autowired
     private NewsComponent component;
-    /** SlackApiComponent */
+    /** お知らせに対する管理操作を Slack に通知するためのコンポーネント */
     @Autowired
     private SlackApiComponent slack;
 

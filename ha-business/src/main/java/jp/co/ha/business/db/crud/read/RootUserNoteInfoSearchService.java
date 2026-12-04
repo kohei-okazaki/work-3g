@@ -19,7 +19,7 @@ public interface RootUserNoteInfoSearchService {
      * @param seqLoginId
      *     ログインID
      * @param selectOption
-     *     {@linkplain SelectOption}
+     *     並び順や取得件数を指定する検索オプション
      * @return 管理者サイトユーザメモ情報リスト
      */
     List<RootUserNoteInfo> findBySeqLoginId(Long seqLoginId, SelectOption selectOption);

@@ -16,19 +16,19 @@ public interface ApiLogService {
 
     /**
      * API通信ログリストを返す
-     * 
+     *
      * @param pageable
-     *     Pageable
+     *     対象ページの取得位置、件数、並び順を指定する条件
      * @return API通信ログリスト
      */
     List<ApiLog> getApiLogList(Pageable pageable);
 
     /**
      * PagingViewを返す
-     * 
+     *
      * @param pageable
-     *     Pageable
-     * @return PagingView
+     *     対象ページの取得位置、件数、並び順を指定する条件
+     * @return API 通信ログ一覧の総件数とページ情報
      */
     PagingView getPagingView(Pageable pageable);
 }

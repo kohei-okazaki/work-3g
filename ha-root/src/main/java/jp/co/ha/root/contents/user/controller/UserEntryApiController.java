@@ -44,27 +44,27 @@ import jp.co.ha.root.type.RootRoleType;
 public class UserEntryApiController
         extends BaseRootApiController<UserEntryApiRequest, UserEntryApiResponse> {
 
-    /** LOG */
+    /** 管理者の登録処理中に発生したエラーを記録するロガー */
     private static final Logger LOG = LoggerFactory
             .getLogger(UserEntryApiController.class);
 
-    /** 管理者サイト権限マスタ検索サービス */
+    /** 登録リクエストで指定された権限コードのマスタ情報を取得するサービス */
     @Autowired
     private RootRoleMtSearchService rootRoleMtSearchService;
-    /** 管理者サイトユーザ権限管理マスタ作成サービス */
+    /** 新規管理者と複数の権限詳細を関連付ける管理レコードを登録するサービス */
     @Autowired
     private RootUserRoleMngMtCreateService rootUserRoleMngMtCreateService;
-    /** 管理者サイトユーザ権限詳細マスタ作成サービス */
+    /** 新規管理者に付与する権限の明細を登録するサービス */
     @Autowired
     private RootUserRoleDetailMtCreateService rootUserRoleDetailMtCreateService;
-    /** 管理者サイトユーザログイン情報作成サービス */
+    /** 新規管理者のログイン情報を保存するサービス */
     @Autowired
     private RootLoginInfoCreateService createService;
     /** SHA-256ハッシュ化 */
     @Sha256
     @Autowired
     private HashEncoder hashEncoder;
-    /** トランザクション管理クラス */
+    /** 管理者のログイン情報と権限を一括で確定するトランザクションマネージャー */
     @Autowired
     private PlatformTransactionManager transactionManager;
     /** トランザクション定義 */

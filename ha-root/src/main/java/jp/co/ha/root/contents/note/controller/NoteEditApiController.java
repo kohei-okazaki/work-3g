@@ -31,13 +31,13 @@ import jp.co.ha.root.contents.note.response.NoteEditApiResponse;
 public class NoteEditApiController
         extends BaseRootApiController<NoteEditApiRequest, NoteEditApiResponse> {
 
-    /** 管理者サイトユーザメモ情報検索サービス */
+    /** 編集対象のメモを ID で取得するサービス */
     @Autowired
     private RootUserNoteInfoSearchService searchService;
-    /** 管理者サイトユーザメモ情報更新サービス */
+    /** 管理者のメモのタイトルを管理情報に保存するサービス */
     @Autowired
     private RootUserNoteInfoUpdateService updateService;
-    /** AWS S3Component */
+    /** 編集後のメモ本文で S3 の既存ファイルを更新するコンポーネント */
     @Autowired
     private AwsS3Component s3;
 

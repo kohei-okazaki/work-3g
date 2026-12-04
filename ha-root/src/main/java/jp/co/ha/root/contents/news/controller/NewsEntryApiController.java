@@ -24,7 +24,7 @@ import jp.co.ha.root.contents.news.service.NewsService;
 public class NewsEntryApiController
         extends BaseRootApiController<NewsEntryApiRequest, NewsEntryApiResponse> {
 
-    /** お知らせ情報サービス */
+    /** 管理画面で入力されたお知らせを新規登録するサービス */
     @Autowired
     private NewsService service;
 

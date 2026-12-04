@@ -7,7 +7,10 @@
 ![healthinfo_flow](ha-tools/other_tools/png/healthinfo_flow.png)
 
 ## 02_環境構築手順
-[環境構築手順](http://healthinfo-app-docs.s3-website-ap-northeast-1.amazonaws.com/wiki/dockerEnv)を参考にローカル環境構築を行う
+
+ローカル開発にはWSL2とDocker Composeを使用します。WSL2のシェルを開き、リポジトリのルートからビルドと起動を行います。初期設定、Mavenビルド、Flywayの手動操作、バッチの入力ファイル配置は [ローカル開発手順](ha-build/README.md) を参照してください。
+
+ドキュメントサイトの起動・静的ファイル生成にはWSL2上のNode.jsとnpmを使用します。[ha-docsの手順](ha-docs/README.md#build-setup)
 
 ## 03_Project構成
 ### ha-api  
@@ -90,8 +93,10 @@ DB定義からのDDL/DML生成、API自動テスト、ローカル開発用の�
   - Django rest framework
 
 ### ha-build  
-Docker環境でのBuild用のスクリプトを定義。   
-また、AWS CodeBuildによるCI/CD、TerraformによるIaCのファイルを定義。
+[ha-build](ha-build/README.md) でWSL2上のローカル開発用Docker Compose設定と起動スクリプトを管理。
+
+### ha-infra
+[ha-infra](ha-infra/README.md) でAWSのTerraform定義とCI/CDのビルド仕様・デプロイスクリプトを管理。
 
 ### ha-docs  
 API設計書・DB定義・AWSローカル検証資料とドキュメントサイトを管理。

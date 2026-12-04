@@ -7,7 +7,7 @@ import java.util.List;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
- * 健康情報一括登録情報JSONファイル
+ * 一括登録ファイルに含まれるユーザIDと健康情報の明細を保持する。
  *
  * @version 1.0.0
  */
@@ -23,7 +23,7 @@ public class HealthInfoFileRegistDto {
     /**
      * ユーザIDを返す
      *
-     * @return seqUserId
+     * @return 健康情報を登録するユーザのID
      */
     public Long getSeqUserId() {
         return seqUserId;
@@ -42,7 +42,7 @@ public class HealthInfoFileRegistDto {
     /**
      * 健康情報要求情報リストを返す
      *
-     * @return healthInfoRequestDataList
+     * @return 同じユーザについて一括登録する健康情報の一覧
      */
     public List<HealthInfoRequestData> getHealthInfoRequestDataList() {
         return healthInfoRequestDataList;
@@ -76,7 +76,7 @@ public class HealthInfoFileRegistDto {
         /**
          * 身長を返す
          *
-         * @return height
+         * @return 登録する身長
          */
         public BigDecimal getHeight() {
             return height;
@@ -95,7 +95,7 @@ public class HealthInfoFileRegistDto {
         /**
          * 体重を返す
          *
-         * @return weight
+         * @return 登録する体重
          */
         public BigDecimal getWeight() {
             return weight;

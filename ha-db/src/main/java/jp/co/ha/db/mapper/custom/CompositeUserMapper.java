@@ -31,14 +31,14 @@ public interface CompositeUserMapper {
      * ユーザ情報と健康情報ファイル設定の複合Entityのリストを返す
      *
      * @param example
-     *     {@linkplain UserExample}
+     *     対象ユーザを絞り込む検索条件
      * @return ユーザ情報と健康情報ファイル設定の複合Entityのリスト
      */
     List<CompositeUser> selectAll(UserExample example);
 
     /**
      * ページングされたユーザ情報リストを検索する
-     * 
+     *
      * @return ユーザ情報リスト
      */
     List<CompositeUser> selectAnalysisTarget();

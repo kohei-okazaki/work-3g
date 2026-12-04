@@ -20,7 +20,7 @@ import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.mapper.custom.PagingHealthInfoMapper;
 
 /**
- * 月次健康情報集計処理-Reader
+ * 集計対象期間の健康情報を読み込む。
  * 
  * @version 1.0.0
  */
@@ -28,15 +28,15 @@ import jp.co.ha.db.mapper.custom.PagingHealthInfoMapper;
 @StepScope
 public class MonthlyHealthInfoSummaryReader extends MyBatisPagingItemReader<HealthInfo> {
 
-    /** LOG */
+    /** 月次集計の基準日と抽出期間を記録するロガー */
     private static final Logger LOG = LoggerFactory
             .getLogger(MonthlyHealthInfoSummaryReader.class);
 
     /**
-     * コンストラクタ
-     * 
+     * 対象月から検索範囲を求め、月次集計用の健康情報の読み込みを設定する。
+     *
      * @param sqlSessionFactory
-     *     SqlSessionFactory
+     *     抽出SQLを実行するMyBatisセッションのファクトリー
      * @param targetDate
      *     処理対象年月
      * @param batchProperties

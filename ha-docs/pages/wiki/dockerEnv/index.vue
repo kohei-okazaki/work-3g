@@ -16,11 +16,11 @@
         <v-alert text type="info" elevation="2" border="left">
           <div class="text-subtitle-1">概要</div>
           <div class="text-body-2">
-            Dockerによるローカル環境の開発構築手順書になります<br />
-            以下の手順に従って環境構築を行って下さい<br />
-            MySQLサーバーはRDSの設定と同じ8.4.8を使用し、
-            <kbd>ha-build/docker/docker-compose.yml</kbd>のイメージを<kbd>mysql:8.4.8</kbd>に固定しています。
-            既存DBから切り替える場合は、先に<kbd>ha-build/docker/MYSQL_UPGRADE.md</kbd>の手順を確認してください。
+            WSL2とDocker Composeでローカル開発環境を構築します。
+            ローカルのMySQLイメージは <kbd>mysql:9.7.4</kbd> です。
+            起動手順や既存DBを使う際の注意点は
+            <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/ha-build/README.md">ha-buildのREADME</a>
+            を参照してください。
           </div>
         </v-alert>
       </v-col>
@@ -60,12 +60,12 @@
                   <li><a href="https://docs.docker.com/get-docker/" target="_blank"
                       rel="noopener noreferrer">公式</a>よりDocker Desktop for Windowsをダウンロードする。</li>
                   <li>
-                    各OSに合わせてDockerをインストールする。<br>
-                    ウィザードはデフォルトのままで問題ない。
+                    Docker DesktopのWSL2バックエンドを有効にし、SettingsのResources → WSL Integrationで開発に使うディストリビューションを有効にする。
                   </li>
                   <li>
-                    コマンドプロンプトまたはターミナルより以下をコマンドを実行する。<br>
-                    <kbd>docker version</kbd>
+                    WSL2のシェルでDockerへの接続とComposeのバージョンを確認する。<br>
+                    <kbd>docker info</kbd><br>
+                    <kbd>docker compose version</kbd>
                   </li>
                 </ol>
               </details>
@@ -303,7 +303,7 @@
             <v-expansion-panel-content class="text-body-2">
               <v-alert text type="error" elevation="2" border="left">
                 <div class="text-body-2">
-                  Node.jsとnpmはha-docs・ha-root/frontの開発とビルドに使用する。<br />
+                  ドキュメントサイトの起動・静的生成にはWSL2上のNode.jsとnpmを使う。管理者画面のフロントはComposeで起動する。<br />
                   健康情報計算APIはha-calc-apiのPython 3.14 LambdaをAPI
                   Gateway経由で呼び出す。配置・デプロイ手順は<kbd>ha-calc-api/README.md</kbd>を参照。
                 </div>
@@ -312,36 +312,26 @@
                 <summary>Node.js インストール</summary>
                 <p>
                   <a href="https://nodejs.org/ja/download/" target="_blank"
-                    rel="noopener noreferrer">ここ</a>から各OSに合わせてインストーラをダウンロード
+                    rel="noopener noreferrer">Node.js公式サイト</a>のLinux向け手順で、WSL2にNode.jsとnpmをインストールする。
                 </p>
                 <p>バージョンは24.15.0以降の24系を選択（ha-docs/package.jsonのengines.nodeに従う）</p>
                 <p>
-                  インストール完了後、コマンドプロンプトまたはターミナルで実行
+                  インストール後、WSL2でバージョンを確認する。
                 </p>
                 <kbd>node -v</kbd>
-                <p>インストールしたバージョン情報を表示されていればOK</p>
-              </details>
-
-              <br />
-
-              <details>
-                <summary>npm設定</summary>
-                <p>次にwindowsの環境変数を開き、「C:\Program Files\nodejs」をPathへ追加(npmコマンドを使えるようにするため)</p>
                 <kbd>npm -v</kbd>
-                <p>インストールしたバージョン情報を表示されていればOK</p>
               </details>
 
               <br>
               <details>
                 <summary>npm インストール</summary>
                 <p>
-                  ha-docs上で以下のコマンドを実行（ドキュメントサーバのライブラリ依存関係を解消するため）
+                  WSL2で <kbd>ha-docs</kbd> に移動し、ロックファイルに従って依存関係をインストールする。
                 </p>
-                <kbd>npm install</kbd>
+                <kbd>npm ci</kbd>
                 <p>
-                  ha-root/front上で以下のコマンドを実行（管理者用サイトサーバのfrontライブラリ依存関係を解消するため）
+                  管理者画面フロントの依存関係はCompose起動時にインストールされる。
                 </p>
-                <kbd>npm install</kbd>
               </details>
 
               <br />
@@ -354,11 +344,7 @@
                   </div>
                 </v-alert>
                 <p>
-                  ha-docsディレクトリ上でコマンドプロンプトを開き、以下のコマンドを実行
-                </p>
-                <kbd>npm update</kbd>
-                <p>
-                  Eclipseのha-root/frontディレクトリ上でコマンドプロンプトを開き、以下のコマンドを実行
+                  WSL2で更新対象の <kbd>ha-docs</kbd> または <kbd>ha-root/front</kbd> に移動して実行する。
                 </p>
                 <kbd>npm update</kbd>
               </details>
@@ -373,11 +359,7 @@
                   </div>
                 </v-alert>
                 <p>
-                  開発中、新しくモジュールを追加したい場合、ha-docsディレクトリ上でコマンドプロンプトを開き、以下のコマンドを実行
-                </p>
-                <kbd>npm install --save ${module_name}</kbd>
-                <p>
-                  開発中、新しくモジュールを追加したい場合、Eclipseのha-root/frontディレクトリ上でコマンドプロンプトを開き、以下のコマンドを実行
+                  WSL2で追加対象の <kbd>ha-docs</kbd> または <kbd>ha-root/front</kbd> に移動して実行する。
                 </p>
                 <kbd>npm install --save ${module_name}</kbd>
               </details>
@@ -387,8 +369,7 @@
               <details>
                 <summary>Node.js の更新</summary>
                 <p>
-                  Node.jsのバージョンを更新したい場合、<a href="https://nodejs.org/ja/download/" target="_blank"
-                    rel="noopener noreferrer">ここ</a>を開き、ha-docs/package.jsonのengines.nodeを満たすバージョンのインストーラをダウンロードして更新する
+                  WSL2に導入したNode.jsを <kbd>ha-docs/package.json</kbd> の <kbd>engines.node</kbd> を満たすバージョンへ更新する。
                 </p>
                 <p>
                   以下のコマンドを実行し、更新したNodeのバージョンになっていればOK
@@ -459,7 +440,7 @@
                     </tr>
                   </tbody>
                 </v-simple-table>
-                <p>ローカルリポジトリは以下にダウンロード</p>
+                <p>リポジトリをWSL2から参照できる場所に配置する。既定の <kbd>BASE_DIR</kbd> を使用する場合は、以下の場所にクローンする。</p>
                 <kbd>C:\app\git</kbd>
               </details>
 
@@ -689,7 +670,7 @@
 
             <v-expansion-panel-content class="text-body-2">
               <details>
-                <summary>Docker関連バッチファイルの修正</summary>
+                <summary>Dockerシェルの設定</summary>
                 <kbd>ha-build/docker/const.txt</kbd> を開き、以下を修正する。
                 <v-simple-table>
                   <thead>
@@ -701,7 +682,7 @@
                   <tbody>
                     <tr>
                       <td>BASE_DIR</td>
-                      <td>"/mnt/c/app/git/work-3g"が指定されているが、C:\ ドライブ以降のパスをローカルリポジトリのルートディレクトリと合わせること。</td>
+                      <td>既定値と配置が異なる場合は、WSL2のリポジトリルートで実行した <kbd>pwd</kbd> の出力を設定する。</td>
                     </tr>
                   </tbody>
                 </v-simple-table>
@@ -722,7 +703,7 @@
                   <tbody>
                     <tr>
                       <td>BASE_DIR</td>
-                      <td>"/mnt/c/app/git/work-3g"が指定されているが、C:\ ドライブ以降のパスをローカルリポジトリのルートディレクトリと合わせること。</td>
+                      <td>既定値と配置が異なる場合は、WSL2のリポジトリルートで実行した <kbd>pwd</kbd> の出力を設定する。</td>
                     </tr>
                   </tbody>
                 </v-simple-table>

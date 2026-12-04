@@ -23,10 +23,10 @@ public enum ValidateErrorCode implements BaseErrorCode, BaseEnum {
     DATE_OVER("DATE_OVER", "validate.message.DateOver");
 
     /**
-     * コンストラクタ
+     * 入力検証エラーの内部識別子と外部向けコードを設定する。
      *
      * @param value
-     *     value
+     *     入力検証エラーを内部で識別するコード
      * @param outerErrorCode
      *     ErrorCode(外部用)
      */
@@ -35,7 +35,7 @@ public enum ValidateErrorCode implements BaseErrorCode, BaseEnum {
         this.outerErrorCode = outerErrorCode;
     }
 
-    /** value */
+    /** 入力検証エラーを内部で識別するコード。 */
     private String value;
     /** ErrorCode(外部用) */
     private String outerErrorCode;
@@ -56,10 +56,12 @@ public enum ValidateErrorCode implements BaseErrorCode, BaseEnum {
     }
 
     /**
+     * 入力検証エラーの内部コードに対応する列挙定数を検索する。
+     *
      * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
      * @param value
      *     値
-     * @return ValidateErrorCode
+     * @return 対応する列挙定数。未定義の場合は{@code null}
      */
     public static ValidateErrorCode of(String value) {
         return BaseEnum.of(ValidateErrorCode.class, value);

@@ -35,13 +35,13 @@ import jp.co.ha.root.contents.top.response.TopApiResponse.RegGraph;
 public class TopApiController
         extends BaseRootApiController<TopApiRequest, TopApiResponse> {
 
-    /** LOG */
+    /** 登録件数のグラフ用パラメーターの検証結果を記録するロガー */
     private static final Logger LOG = LoggerFactory.getLogger(TopApiController.class);
 
-    /** ユーザ検索サービス */
+    /** トップ画面に表示するアプリ利用者の月別集計を取得するサービス */
     @Autowired
     private UserSearchService userSearchService;
-    /** 健康情報検索サービス */
+    /** トップ画面に表示する健康情報の登録件数を月ごとに取得するサービス */
     @Autowired
     private HealthInfoSearchService healthInfoSearchService;
 

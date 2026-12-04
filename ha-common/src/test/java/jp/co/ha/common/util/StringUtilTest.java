@@ -19,7 +19,9 @@ import jp.co.ha.common.util.StringUtil.PaddingType;
 public class StringUtilTest extends BaseCommonTest {
 
     /**
-     * {@linkplain StringUtil#toStrList}
+     * 区切り文字を基準に文字列の要素を取り出せることを確認する。
+     *
+     * @see StringUtil#toStrList
      */
     @Test
     public void toStrListTest() {
@@ -43,7 +45,9 @@ public class StringUtilTest extends BaseCommonTest {
     }
 
     /**
-     * {@linkplain StringUtil#isEmpty}
+     * 値が空かどうかの判定を確認する。
+     *
+     * @see StringUtil#isEmpty
      */
     @Test
     public void isEmptyTest() {
@@ -66,7 +70,9 @@ public class StringUtilTest extends BaseCommonTest {
     }
 
     /**
-     * {@linkplain StringUtil#isBrank}
+     * 空白だけで構成された文字列の判定を確認する。
+     *
+     * @see StringUtil#isBrank
      */
     @Test
     public void isBrankTest() {
@@ -89,7 +95,9 @@ public class StringUtilTest extends BaseCommonTest {
     }
 
     /**
-     * {@linkplain StringUtil#hasValue}
+     * 文字列に有効な値があるかどうかの判定を確認する。
+     *
+     * @see StringUtil#hasValue
      */
     @Test
     public void hasValueTest() {
@@ -108,7 +116,9 @@ public class StringUtilTest extends BaseCommonTest {
     }
 
     /**
-     * {@linkplain StringUtil#paddingSpace}
+     * 半角空白を補い、指定した方向に文字列を揃えることを確認する。
+     *
+     * @see StringUtil#paddingSpace
      */
     @Test
     public void paddingSpaceTest() {
@@ -158,7 +168,9 @@ public class StringUtilTest extends BaseCommonTest {
     }
 
     /**
-     * {@linkplain StringUtil#slice}
+     * 指定のバイト数で切り詰める際、複数バイト文字を途中で切断しないことを確認する。
+     *
+     * @see StringUtil#slice
      */
     @Test
     public void testSlice() {
@@ -214,7 +226,9 @@ public class StringUtilTest extends BaseCommonTest {
     }
 
     /**
-     * {@linkplain StringUtil#trimFullAndHalfSpace}
+     * 文字列の前後にある全角と半角の空白が取り除かれることを確認する。
+     *
+     * @see StringUtil#trimFullAndHalfSpace
      */
     @Test
     public void testTrimFullAndHalfSpace() {
@@ -241,7 +255,9 @@ public class StringUtilTest extends BaseCommonTest {
     }
 
     /**
-     * {@linkplain StringUtil#toFullKana}
+     * 半角カナを全角カナに変換できることを確認する。
+     *
+     * @see StringUtil#toFullKana
      */
     @Test
     public void testToFullKana() {
@@ -268,7 +284,9 @@ public class StringUtilTest extends BaseCommonTest {
     }
 
     /**
-     * {@linkplain StringUtil#abbreviate}
+     * 表示文字数を超える文字列を省略できることを確認する。
+     *
+     * @see StringUtil#abbreviate
      */
     @Test
     public void testAbbreviate() {

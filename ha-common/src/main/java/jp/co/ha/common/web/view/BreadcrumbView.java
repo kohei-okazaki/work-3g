@@ -16,7 +16,7 @@ public class BreadcrumbView {
     /**
      * breadcrumbListを返す
      *
-     * @return breadcrumbList
+     * @return 画面までの経路を順番に表すパンくず項目
      */
     public List<Breadcrumb> getBreadcrumbList() {
         return breadcrumbList;
@@ -51,7 +51,7 @@ public class BreadcrumbView {
 
         /** 遷移先名 */
         private String viewName;
-        /** URL */
+        /** パンくずリストの項目が指す画面へのリンク先。 */
         private String url;
         /** 現在地 */
         private boolean isCurrent = false;
@@ -59,7 +59,7 @@ public class BreadcrumbView {
         /**
          * viewNameを返す
          *
-         * @return viewName
+         * @return パンくず項目に表示する画面名
          */
         public String getViewName() {
             return viewName;
@@ -78,7 +78,7 @@ public class BreadcrumbView {
         /**
          * urlを返す
          *
-         * @return url
+         * @return パンくず項目を選んだときの遷移先URL
          */
         public String getUrl() {
             return url;
@@ -88,7 +88,7 @@ public class BreadcrumbView {
          * urlを設定する
          *
          * @param url
-         *     URL
+         *     パンくずリストのリンク先URL
          */
         public void setUrl(String url) {
             this.url = url;
@@ -97,7 +97,7 @@ public class BreadcrumbView {
         /**
          * isCurrentを返す
          *
-         * @return isCurrent
+         * @return 現在表示中の画面を示す項目の場合は{@code true}
          */
         public boolean isCurrent() {
             return isCurrent;

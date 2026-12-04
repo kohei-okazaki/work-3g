@@ -18,7 +18,7 @@ import jp.co.ha.common.type.BaseEnum;
 @Deprecated
 public class DateUtil {
 
-    /** LOG */
+    /** 日付文字列を解析できなかった場合に指定書式を記録するロガー。 */
     private static final Logger LOG = LoggerFactory.getLogger(DateUtil.class);
 
     /**
@@ -177,15 +177,15 @@ public class DateUtil {
     }
 
     /**
-     * 比較対象日がstartDate < target < endDateかどうかを返す
+     * 対象日時が、両端を含まない指定期間内にあるかを判定する。
      *
      * @param startDate
-     *     開始日
+     *     期間の開始日時
      * @param target
-     *     比較対象日
+     *     期間内かを判定する日時
      * @param endDate
-     *     終了日
-     * @return 判定結果
+     *     期間の終了日時
+     * @return 開始日時より後で終了日時より前なら{@code true}
      */
     public static boolean isBetWeenDate(Date startDate, Date target, Date endDate) {
         return startDate.before(target) && endDate.after(target);
@@ -299,27 +299,27 @@ public class DateUtil {
      */
     public static enum DateFormatType implements BaseEnum {
 
-        /** YYYY/MM */
+        /** スラッシュ区切りの年月。 */
         YYYYMM("yyyy/MM"),
-        /** YYYYMM */
+        /** 区切り記号のない年月。 */
         YYYYMM_NOSEP("yyyyMM"),
-        /** YYYY/MM/DD */
+        /** スラッシュ区切りの日付。 */
         YYYYMMDD("yyyy/MM/dd"),
-        /** YYYYMMDD */
+        /** 区切り記号のない日付。 */
         YYYYMMDD_NOSEP("yyyyMMdd"),
-        /** YYYY/MM/DD HH:mm:ss */
+        /** 日付と時刻の区切りを含む秒単位の日時。 */
         YYYYMMDDHHMMSS("yyyy/MM/dd HH:mm:ss"),
-        /** YYYYMMDDHHmmss */
+        /** 区切り記号のない秒単位の日時。 */
         YYYYMMDDHHMMSS_NOSEP("yyyyMMddHHmmss");
 
-        /** 名前 */
+        /** 日付を整形および解析するときに使用する書式文字列。 */
         private String value;
 
         /**
-         * コンストラクタ
+         * 年月や日付、日時を整形および解析する書式文字列を設定する。
          *
          * @param value
-         *     値
+         *     年月、日付、または日時の書式文字列
          */
         private DateFormatType(String value) {
             this.value = value;
@@ -331,10 +331,12 @@ public class DateUtil {
         }
 
         /**
+         * 日付や日時の書式文字列に対応する列挙定数を検索する。
+         *
          * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
          * @param value
          *     値
-         * @return DateFormatType
+         * @return 対応する列挙定数。未定義の場合は{@code null}
          */
         public static DateFormatType of(String value) {
             return BaseEnum.of(DateFormatType.class, value);

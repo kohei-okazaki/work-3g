@@ -42,10 +42,10 @@ import jp.co.ha.root.contents.note.response.NoteListApiResponse.Note;
 public class NoteListApiController
         extends BaseRootApiController<NoteListApiRequest, NoteListApiResponse> {
 
-    /** 管理者サイトユーザメモ情報検索サービス */
+    /** 指定された管理者のメモ一覧とページ分割用の総件数を取得するサービス */
     @Autowired
     private RootUserNoteInfoSearchService searchService;
-    /** AWS S3Component */
+    /** 一覧に表示するメモ本文を S3 から読み込むコンポーネント */
     @Autowired
     private AwsS3Component s3;
 
@@ -112,6 +112,8 @@ public class NoteListApiController
      * @return メモ内容
      * @throws BaseException
      *     メモ内容の取得に失敗した場合
+     * @throws BusinessException
+     *     取得したメモ本文を読み込めない場合
      */
     private String getDetail(String s3Key) throws BaseException {
 

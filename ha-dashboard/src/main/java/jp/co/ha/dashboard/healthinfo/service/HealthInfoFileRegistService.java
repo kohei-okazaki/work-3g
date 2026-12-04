@@ -21,7 +21,7 @@ public interface HealthInfoFileRegistService {
      * @param seqUserId
      *     ユーザID
      * @throws BaseException
-     *     基底例外
+     *     CSV の利用者 ID がログイン中の利用者と一致しないか、入力値が項目の制約に違反している場合
      */
     void formatCheck(List<HealthInfoCsvUploadModel> modelList, Long seqUserId)
             throws BaseException;
@@ -35,7 +35,7 @@ public interface HealthInfoFileRegistService {
      *     ユーザID
      * @return 処理結果
      * @throws BaseException
-     *     基底例外
+     *     健康情報登録 API の呼び出しまたは通信ログの処理に失敗した場合
      */
     ResultType regist(List<HealthInfoCsvUploadModel> modelList, Long seqUserId)
             throws BaseException;

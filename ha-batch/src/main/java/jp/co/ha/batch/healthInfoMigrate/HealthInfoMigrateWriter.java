@@ -18,8 +18,7 @@ import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.api.ApiConnectInfo;
 
 /**
- * 健康情報連携処理-Writer<br>
- * 健康情報連携APIを呼び出す
+ * 健康情報を連携APIへ送信し、各呼び出しの通信ログをキューへ登録する。
  *
  * @version 1.0.0
  */
@@ -27,13 +26,13 @@ import jp.co.ha.common.web.api.ApiConnectInfo;
 @StepScope
 public class HealthInfoMigrateWriter implements ItemWriter<HealthInfoMigrateApiRequest> {
 
-    /** 健康情報設定ファイル */
+    /** 健康情報連携APIの接続先を取得するための設定 */
     @Autowired
     private HealthInfoProperties prop;
-    /** API通信ログComponent */
+    /** 連携APIの通信ログを組み立ててキューへ登録するコンポーネント */
     @Autowired
     private ApiLogComponent apiLogComponent;
-    /** 健康情報連携API */
+    /** 移行対象の健康情報を送信するAPIクライアント */
     @Autowired
     private HealthInfoMigrateApi api;
 
@@ -44,12 +43,12 @@ public class HealthInfoMigrateWriter implements ItemWriter<HealthInfoMigrateApiR
     }
 
     /**
-     * 健康情報連携APIを呼び出す
+     * 各健康情報の連携要求を送信し、同じトランザクションIDで通信ログを記録する。
      *
      * @param list
-     *     健康情報リスト
+     *     連携APIへ送信する健康情報の要求一覧
      * @throws BaseException
-     *     JSON変換に失敗した場合
+     *     通信ログの組み立てやキュー登録に失敗した場合
      */
     private void sendHealthInfoMirgateApi(
             List<? extends HealthInfoMigrateApiRequest> list) throws BaseException {

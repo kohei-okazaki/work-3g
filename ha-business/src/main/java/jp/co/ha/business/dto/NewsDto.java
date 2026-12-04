@@ -30,7 +30,7 @@ public class NewsDto {
     /**
      * お知らせ情報IDを返す
      *
-     * @return seqNewsInfoId
+     * @return 対象のお知らせレコードを特定するID
      */
     public Long getSeqNewsInfoId() {
         return seqNewsInfoId;
@@ -49,7 +49,7 @@ public class NewsDto {
     /**
      * タイトルを返す
      *
-     * @return title
+     * @return お知らせ一覧や詳細に表示する件名
      */
     public String getTitle() {
         return title;
@@ -68,7 +68,7 @@ public class NewsDto {
     /**
      * 日付を返す
      *
-     * @return date
+     * @return お知らせに表示する日付の文字列
      */
     public String getDate() {
         return date;
@@ -87,7 +87,7 @@ public class NewsDto {
     /**
      * 詳細を返す
      *
-     * @return detail
+     * @return お知らせに表示する本文
      */
     public String getDetail() {
         return detail;
@@ -106,7 +106,7 @@ public class NewsDto {
     /**
      * タグ情報を返す
      *
-     * @return tag
+     * @return お知らせに表示するタグの名前と色
      */
     public Tag getTag() {
         return tag;
@@ -140,7 +140,7 @@ public class NewsDto {
         /**
          * 色を返す
          *
-         * @return color
+         * @return お知らせに表示するタグの色
          */
         public String getColor() {
             return color;
@@ -159,7 +159,7 @@ public class NewsDto {
         /**
          * 名前を返す
          *
-         * @return name
+         * @return お知らせのタグに表示する名前
          */
         public String getName() {
             return name;

@@ -19,9 +19,9 @@ public interface ThrowableBiConsumer<T, U> {
      * 関数を実行する
      *
      * @param t
-     *     T
+     *     第1引数の入力値
      * @param u
-     *     U
+     *     第2引数の入力値
      * @throws BaseException
      *     基底例外
      */

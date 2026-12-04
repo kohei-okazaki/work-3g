@@ -7,21 +7,21 @@ package jp.co.ha.common.type;
  */
 public enum Charset implements BaseEnum {
 
-    /** MS932 */
+    /** Windowsの日本語コードページ932。 */
     MS_932("MS932"),
-    /** UTF-8 */
+    /** UTF-8の文字コード。 */
     UTF_8("UTF-8"),
-    /** Shift-JIS */
+    /** Shift_JISの文字コード。 */
     SHIFT_JIS("Shift-JIS");
 
-    /** 値 */
+    /** エンコーダーやデコーダーへ渡す文字コード名。 */
     private String value;
 
     /**
-     * コンストラクタ
+     * エンコードやデコードに使用する文字コード名を設定する。
      *
      * @param value
-     *     値
+     *     エンコードやデコードに渡す文字コード名
      */
     private Charset(String value) {
         this.value = value;
@@ -33,10 +33,12 @@ public enum Charset implements BaseEnum {
     }
 
     /**
+     * 文字コード名に対応する列挙定数を検索する。
+     *
      * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
      * @param value
      *     値
-     * @return Charset
+     * @return 対応する列挙定数。未定義の場合は{@code null}
      */
     public static Charset of(String value) {
         return BaseEnum.of(Charset.class, value);

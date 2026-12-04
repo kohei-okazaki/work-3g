@@ -29,18 +29,38 @@ import jp.co.ha.common.validator.LengthValidator;
 @Constraint(validatedBy = LengthValidator.class)
 public @interface Length {
 
-    /** length */
+    /**
+     * 入力の長さを比較する基準値を指定する。
+     *
+     * @return 基準となる文字数
+     */
     int length();
 
-    /** mode:デフォルト一致 */
+    /**
+     * 入力の長さと基準値を比較する方法を指定する。既定では基準値と一致する場合に許容する。
+     *
+     * @return 比較方式
+     */
     LengthMode mode() default LengthMode.EQUAL;
 
-    /** message */
+    /**
+     * 検証失敗時のエラーメッセージを指定する。
+     *
+     * @return 違反時に使用するメッセージテンプレート
+     */
     String message() default "";
 
-    /** groups */
+    /**
+     * 制約を適用する検証グループを指定する。
+     *
+     * @return 制約を有効にする検証グループの型
+     */
     Class<?>[] groups() default {};
 
-    /** payload */
+    /**
+     * 入力制約に補足情報を関連付ける。
+     *
+     * @return 違反情報から参照できるペイロードの型
+     */
     Class<? extends Payload>[] payload() default {};
 }

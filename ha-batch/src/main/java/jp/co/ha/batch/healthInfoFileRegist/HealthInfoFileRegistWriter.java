@@ -30,7 +30,7 @@ import jp.co.ha.common.web.api.ApiConnectInfo;
 import jp.co.ha.db.entity.User;
 
 /**
- * 健康情報一括登録処理-Writer
+ * ユーザのAPIキーを補って健康情報を登録し、通信ログをキューへ送る。
  *
  * @version 1.0.0
  */
@@ -39,32 +39,32 @@ import jp.co.ha.db.entity.User;
 public class HealthInfoFileRegistWriter
         implements ItemWriter<HealthInfoRegistApiRequest>, StepExecutionListener {
 
-    /** 健康情報登録API */
+    /** 健康情報を登録するAPIクライアント */
     private HealthInfoRegistApi api;
-    /** ユーザComponent */
+    /** 登録要求に必要なユーザのAPIキーを参照するコンポーネント */
     private UserComponent userComponent;
-    /** 健康情報設定ファイル */
+    /** 健康情報登録APIの接続先を取得するための設定 */
     private HealthInfoProperties prop;
-    /** API通信ログComponent */
+    /** 登録APIの通信ログを組み立ててキューへ登録するコンポーネント */
     private ApiLogComponent apiLogComponent;
-    /** Slack Component */
+    /** 登録できた健康情報のIDをステップ終了時に通知するコンポーネント */
     private SlackApiComponent slack;
-    /** 健康情報IDリスト */
+    /** ステップ終了時に通知する登録済みの健康情報ID */
     private List<Long> seqHealthInfoIdList = new ArrayList<>();
 
     /**
-     * コンストラクタ
+     * 登録APIの呼び出し、通信ログの保存、登録結果の通知に使う依存先を受け取る。
      *
      * @param api
      *     健康情報登録API
      * @param userComponent
-     *     ユーザComponent
+     *     登録要求に必要なユーザのAPIキーを参照するコンポーネント
      * @param prop
-     *     健康情報設定ファイル
+     *     健康情報登録APIの接続先を取得するための設定
      * @param apiCommunicationDataComponent
-     *     API通信ログComponent
+     *     登録APIの通信ログを組み立ててキューへ登録するコンポーネント
      * @param slack
-     *     Slack Component
+     *     登録できた健康情報のIDをステップ終了時に通知するコンポーネント
      */
     public HealthInfoFileRegistWriter(HealthInfoRegistApi api,
             UserComponent userComponent, HealthInfoProperties prop,

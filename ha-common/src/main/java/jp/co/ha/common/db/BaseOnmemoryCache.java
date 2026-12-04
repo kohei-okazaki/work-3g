@@ -17,7 +17,7 @@ import jp.co.ha.common.util.DateTimeUtil;
  */
 public abstract class BaseOnmemoryCache<T> {
 
-    /** LOG */
+    /** キャッシュの有無と有効期限の判定結果を記録するロガー。 */
     private final Logger LOG = LoggerFactory.getLogger(this.getClass());
     /** キャッシュリスト */
     private List<T> list;

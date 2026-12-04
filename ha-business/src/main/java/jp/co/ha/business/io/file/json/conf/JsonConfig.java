@@ -20,7 +20,7 @@ public class JsonConfig {
     /**
      * JsonMapperをBeanに登録
      *
-     * @return JsonMapper
+     * @return API結果コードの変換を構成したJSON変換器
      */
     @Bean
     JsonMapper jsonObjectMapper() {
@@ -32,7 +32,7 @@ public class JsonConfig {
     /**
      * JSONシリアライズするModuleを返す
      *
-     * @return JacksonModule
+     * @return APIの結果コード用シリアライザを登録したJacksonモジュール
      */
     private JacksonModule getSerializeModule() {
         SimpleModule module = new SimpleModule();

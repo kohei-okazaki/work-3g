@@ -18,7 +18,7 @@ import jp.co.ha.common.validator.annotation.Decimal;
  */
 public class DecimalValidator implements ConstraintValidator<Decimal, Number> {
 
-    /** LOG */
+    /** 数値に変換できないフィールドへの制約設定を記録するロガー。 */
     private static final Logger LOG = LoggerFactory.getLogger(DecimalValidator.class);
 
     /** 最小値 */

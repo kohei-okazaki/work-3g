@@ -14,9 +14,9 @@ public interface InquiryStatusMtSearchService {
 
     /**
      * 問い合わせステータスマスタの一覧を取得する
-     * 
+     *
      * @param selectOption
-     *     SelectOption
+     *     並び順や取得件数を指定する検索オプション
      * @return 問い合わせステータスマスタの一覧
      */
     List<InquiryStatusMt> findAll(SelectOption selectOption);

@@ -30,7 +30,7 @@ public class InquiryStatusMtListApiController extends
     /** 問い合わせステータスソート順 - SelectOption */
     private static final SelectOption SELECT_OPTION = new SelectOptionBuilder()
             .orderBy("INQUIRY_STATUS", ASC).build();
-    /** 問い合わせステータスマスタ検索サービス */
+    /** 問い合わせの編集画面で選択できる対応状況を取得するサービス */
     @Autowired
     private InquiryStatusMtSearchService service;
 

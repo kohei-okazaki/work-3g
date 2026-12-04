@@ -26,10 +26,10 @@ import jp.co.ha.root.contents.note.response.NoteDeleteApiResponse;
 public class NoteDeleteApiController
         extends BaseRootApiController<NoteDeleteApiRequest, NoteDeleteApiResponse> {
 
-    /** 管理者サイトユーザメモ情報検索サービス */
+    /** 削除対象のメモを ID で検索するサービス */
     @Autowired
     private RootUserNoteInfoSearchService searchService;
-    /** 理者サイトユーザメモ情報更新サービス */
+    /** メモの削除フラグを保存するサービス */
     @Autowired
     private RootUserNoteInfoUpdateService updateService;
 

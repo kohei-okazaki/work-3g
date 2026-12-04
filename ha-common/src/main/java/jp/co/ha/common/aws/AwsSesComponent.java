@@ -19,8 +19,7 @@ import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.type.BaseEnum;
 import jp.co.ha.common.type.Charset;
 import jp.co.ha.common.util.StringUtil;
-import software.amazon.awssdk.http.SdkHttpClient;
-import software.amazon.awssdk.http.apache.ApacheHttpClient;
+import software.amazon.awssdk.http.apache5.Apache5HttpClient;
 import software.amazon.awssdk.services.ses.SesClient;
 import software.amazon.awssdk.services.ses.model.Body;
 import software.amazon.awssdk.services.ses.model.Content;
@@ -40,18 +39,18 @@ import software.amazon.awssdk.services.ses.model.VerifyEmailIdentityResponse;
 @Component
 public class AwsSesComponent {
 
-    /** LOG */
+    /** メールアドレスの認証とメール送信の結果を記録するロガー。 */
     private static final Logger LOG = LoggerFactory.getLogger(AwsSesComponent.class);
-    /** 文字コード */
+    /** SESへ渡す件名や本文のコンテンツに指定するUTF-8の文字コード。 */
     private static final Charset CHARSET = Charset.UTF_8;
 
-    /** AWS設定ファイル情報 */
+    /** SESクライアントのリージョンとタイムアウト設定。 */
     @Autowired
     private AwsProperties awsProps;
-    /** AWS認証情報Component */
+    /** 実行環境に対応するSESクライアントの認証情報を取得するコンポーネント。 */
     @Autowired
     private AwsAuthComponent auth;
-    /** AWS Systems Manager Component */
+    /** メールテンプレートを取得するAWS Systems Manager連携。 */
     @Autowired
     private AwsSystemsManagerComponent ssm;
     /** FreeMarker設定 */
@@ -70,14 +69,14 @@ public class AwsSesComponent {
         /** 未認証 */
         STILL("1");
 
-        /** 値 */
+        /** メールアドレスの検証結果のコード。 */
         private String value;
 
         /**
-         * コンストラクタ
+         * メールアドレスの検証結果に対応するコードを設定する。
          *
          * @param value
-         *     値
+         *     アドレスが検証済みかどうかを表すコード
          */
         private VerifyResultType(String value) {
             this.value = value;
@@ -89,10 +88,12 @@ public class AwsSesComponent {
         }
 
         /**
+         * メールアドレスの検証結果コードに対応する列挙定数を検索する。
+         *
          * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
          * @param value
          *     値
-         * @return VerifyResultType
+         * @return 対応する列挙定数。未定義の場合は{@code null}
          */
         public static VerifyResultType of(String value) {
             return BaseEnum.of(VerifyResultType.class, value);
@@ -114,14 +115,14 @@ public class AwsSesComponent {
         /** 未送信 */
         NOT_SEND("2");
 
-        /** 値 */
+        /** メール送信結果のコード。 */
         private String value;
 
         /**
-         * コンストラクタ
+         * メール送信の結果に対応するコードを設定する。
          *
          * @param value
-         *     値
+         *     メールの送信状態を識別するコード
          */
         private EmailSendResultType(String value) {
             this.value = value;
@@ -133,10 +134,12 @@ public class AwsSesComponent {
         }
 
         /**
+         * メールの送信結果コードに対応する列挙定数を検索する。
+         *
          * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
          * @param value
          *     値
-         * @return VerifyResultType
+         * @return 対応する列挙定数。未定義の場合は{@code null}
          */
         public static EmailSendResultType of(String value) {
             return BaseEnum.of(EmailSendResultType.class, value);
@@ -160,16 +163,16 @@ public class AwsSesComponent {
         INQUIRY_REGIST_TEMPLATE("inquiry-regist-template.ftl");
 
         /**
-         * コンストラクタ
+         * メールの用途ごとにテンプレートを検索するキーを設定する。
          *
          * @param value
-         *     値
+         *     メールテンプレートを検索するキー
          */
         private MailTemplateKey(String value) {
             this.value = value;
         }
 
-        /** 値 */
+        /** Systems Managerでメールテンプレートを検索するキー。 */
         private String value;
 
         @Override
@@ -308,26 +311,24 @@ public class AwsSesComponent {
     }
 
     /**
-     * {@linkplain SesClient}を返す
-     * 
-     * @return SesClient
+     * SES用の接続・ソケットタイムアウトを設定したクライアントを生成する
+     *
+     * @return 接続とソケットのタイムアウトを設定したSESクライアント
      * @throws BaseException
      *     AWSクライアント接続エラー
      */
     private SesClient getSesClient() throws BaseException {
 
         try {
-            // HttpClient にタイムアウトを設定する
-            SdkHttpClient httpClient = ApacheHttpClient.builder()
+            Apache5HttpClient.Builder httpClientBuilder = Apache5HttpClient.builder()
                     .connectionTimeout(
                             Duration.ofMillis(awsProps.sesConnnectionTimeout()))
-                    .socketTimeout(Duration.ofMillis(awsProps.sesSocketTimeout()))
-                    .build();
+                    .socketTimeout(Duration.ofMillis(awsProps.sesSocketTimeout()));
 
             return SesClient.builder()
                     .region(awsProps.region())
                     .credentialsProvider(auth.getProvider())
-                    .httpClient(httpClient)
+                    .httpClientBuilder(httpClientBuilder)
                     .build();
         } catch (Exception e) {
             throw new SystemException(AWS_CLIENT_CONNECT_ERROR, e);
@@ -339,7 +340,7 @@ public class AwsSesComponent {
      *
      * @param text
      *     本文
-     * @return Content
+     * @return UTF-8で送信するメールの文面
      */
     private Content getContent(String text) {
         return Content.builder()
@@ -355,7 +356,7 @@ public class AwsSesComponent {
      *     テンプレートID
      * @param bodyMap
      *     メール本文の置換用Map
-     * @return Body
+     * @return テンプレートのプレースホルダーを置換したメール本文
      * @throws BaseException
      *     メールテンプレートの取得に失敗した場合
      */

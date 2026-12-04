@@ -35,7 +35,7 @@ public class HealthInfoReferenceValidator
      * @param form
      *     結果検索フォーム
      * @param errors
-     *     {@linkplain Errors}
+     *     日付範囲の検証で検出したエラーの登録先
      */
     private void correlationCheck(HealthInfoReferenceForm form, Errors errors) {
 

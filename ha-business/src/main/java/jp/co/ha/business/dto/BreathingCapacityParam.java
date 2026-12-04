@@ -6,7 +6,7 @@ import jp.co.ha.business.healthInfo.type.GenderType;
 
 /**
  * 肺活量計算画面入力パラメータ
- * 
+ *
  * @param age
  *     年齢
  * @param gender

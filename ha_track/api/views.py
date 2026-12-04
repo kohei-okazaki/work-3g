@@ -1,5 +1,5 @@
 import logging
-from datetime import timezone as dt_timezone
+from datetime import UTC
 from decimal import Decimal
 
 from django.conf import settings
@@ -37,7 +37,7 @@ class HealthInfoAPIView(APIView):
         for index, hi in enumerate(health_infos):
             try:
                 created_at_aw = hi.get("created_at") or timezone.now()
-                created_at_utc = created_at_aw.astimezone(dt_timezone.utc)
+                created_at_utc = created_at_aw.astimezone(UTC)
                 created_at_epoch = int(created_at_utc.timestamp())
 
                 item = {

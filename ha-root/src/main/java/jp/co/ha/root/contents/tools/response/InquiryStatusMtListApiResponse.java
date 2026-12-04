@@ -25,7 +25,7 @@ public class InquiryStatusMtListApiResponse extends BaseRootApiResponse
     /**
      * 問い合わせステータスリストを返す
      *
-     * @return statuses
+     * @return 問い合わせステータスリスト
      */
     public List<Status> getStatuses() {
         return statuses;
@@ -52,7 +52,7 @@ public class InquiryStatusMtListApiResponse extends BaseRootApiResponse
         @JsonProperty("label")
         @JsonInclude(JsonInclude.Include.NON_NULL)
         private String label;
-        /** 値 */
+        /** 問い合わせ対応状況を選択する際の識別コード */
         @JsonProperty("value")
         @JsonInclude(JsonInclude.Include.NON_NULL)
         private String value;
@@ -77,19 +77,19 @@ public class InquiryStatusMtListApiResponse extends BaseRootApiResponse
         }
 
         /**
-         * 値を返す
+         * 問い合わせ対応状況のコードを返す。
          *
-         * @return value
+         * @return 問い合わせ対応状況を識別するコード
          */
         public String getValue() {
             return value;
         }
 
         /**
-         * 値を設定する
+         * 問い合わせ対応状況のコードを設定する。
          *
          * @param value
-         *     値
+         *     問い合わせ対応状況の識別コード
          */
         public void setValue(String value) {
             this.value = value;

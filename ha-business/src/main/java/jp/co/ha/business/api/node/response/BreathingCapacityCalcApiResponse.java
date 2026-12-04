@@ -9,7 +9,7 @@ import jp.co.ha.business.healthInfo.type.GenderType;
 import jp.co.ha.common.web.form.BaseApiResponse;
 
 /**
- * 肺活量計算APIリクエストクラス
+ * 肺活量計算APIのレスポンスとして推定肺活量などの計算結果を保持する。
  *
  * @version 1.0.0
  */
@@ -28,7 +28,7 @@ public class BreathingCapacityCalcApiResponse extends BaseNodeApiResponse
     /**
      * 肺活量計算結果情報を返す
      *
-     * @return breathingCapacityCalcResult
+     * @return 予測肺活量と肺活量の割合を含む計算結果
      */
     public BreathingCapacityCalcResult getBreathingCapacityCalcResult() {
         return breathingCapacityCalcResult;
@@ -48,7 +48,7 @@ public class BreathingCapacityCalcApiResponse extends BaseNodeApiResponse
     /**
      * ユーザ情報を返す
      *
-     * @return userData
+     * @return レスポンスに含まれる計算対象者の入力データ
      */
     public UserData getUserData() {
         return userData;
@@ -81,7 +81,7 @@ public class BreathingCapacityCalcApiResponse extends BaseNodeApiResponse
         /**
          * 予測肺活量を返す
          *
-         * @return predictBreathingCapacity
+         * @return 入力データからAPIが算出した予測肺活量
          */
         public BigDecimal getPredictBreathingCapacity() {
             return predictBreathingCapacity;
@@ -100,7 +100,7 @@ public class BreathingCapacityCalcApiResponse extends BaseNodeApiResponse
         /**
          * 肺活量%を返す
          *
-         * @return breathingCapacityPercentage
+         * @return APIが計算した肺活量の割合
          */
         public BigDecimal getBreathingCapacityPercentage() {
             return breathingCapacityPercentage;
@@ -139,7 +139,7 @@ public class BreathingCapacityCalcApiResponse extends BaseNodeApiResponse
         /**
          * 年齢を返す
          *
-         * @return age
+         * @return 計算対象者の年齢
          */
         public Integer getAge() {
             return age;
@@ -158,7 +158,7 @@ public class BreathingCapacityCalcApiResponse extends BaseNodeApiResponse
         /**
          * 性別を返す
          *
-         * @return genderType
+         * @return ユーザの性別を表す区分
          */
         public GenderType getGenderType() {
             return genderType;
@@ -177,7 +177,7 @@ public class BreathingCapacityCalcApiResponse extends BaseNodeApiResponse
         /**
          * 身長を返す
          *
-         * @return height
+         * @return 計測した身長（cm）
          */
         public BigDecimal getHeight() {
             return height;

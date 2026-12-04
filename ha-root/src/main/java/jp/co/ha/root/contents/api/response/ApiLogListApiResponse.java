@@ -30,8 +30,8 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
 
     /**
      * API通信ログリストを返す
-     * 
-     * @return apiLogList
+     *
+     * @return API通信ログリスト
      */
     public List<ApiLog> getApiLogList() {
         return apiLogList;
@@ -39,7 +39,7 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
 
     /**
      * API通信ログリストを設定する
-     * 
+     *
      * @param apiLogList
      *     API通信ログリスト
      */
@@ -90,8 +90,8 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
 
         /**
          * API通信ログIDを返す
-         * 
-         * @return seqApiLogId
+         *
+         * @return API通信ログID
          */
         public Long getSeqApiLogId() {
             return seqApiLogId;
@@ -99,7 +99,7 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
 
         /**
          * API通信ログIDを設定する
-         * 
+         *
          * @param seqApiLogId
          *     API通信ログID
          */
@@ -110,7 +110,7 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
         /**
          * トランザクションIDを返す
          *
-         * @return transactionId
+         * @return トランザクションID
          */
         public String getTransactionId() {
             return transactionId;
@@ -129,7 +129,7 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
         /**
          * API名を返す
          *
-         * @return apiName
+         * @return API名
          */
         public String getApiName() {
             return apiName;
@@ -148,7 +148,7 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
         /**
          * HTTPメソッドを返す
          *
-         * @return httpMethod
+         * @return HTTPメソッド
          */
         public String getHttpMethod() {
             return httpMethod;
@@ -167,7 +167,7 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
         /**
          * リクエストURLを返す
          *
-         * @return url
+         * @return リクエストURL
          */
         public String getUrl() {
             return url;
@@ -186,7 +186,7 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
         /**
          * リクエストBodyを返す
          *
-         * @return body
+         * @return ログに保存されたリクエスト本文
          */
         public String getBody() {
             return body;
@@ -205,7 +205,7 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
         /**
          * HTTPステータスを返す
          *
-         * @return httpStatus
+         * @return HTTPステータス
          */
         public HttpStatus getHttpStatus() {
             return httpStatus;
@@ -224,7 +224,7 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
         /**
          * 詳細を返す
          *
-         * @return detail
+         * @return 通信ログに記録された処理の詳細
          */
         public String getDetail() {
             return detail;
@@ -243,7 +243,7 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
         /**
          * APIリクエスト日時を返す
          *
-         * @return requestDate
+         * @return APIリクエスト日時
          */
         public LocalDateTime getRequestDate() {
             return requestDate;
@@ -262,7 +262,7 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
         /**
          * APIリクエスト日時を返す
          *
-         * @return responseDate
+         * @return API の応答日時
          */
         public LocalDateTime getResponseDate() {
             return responseDate;

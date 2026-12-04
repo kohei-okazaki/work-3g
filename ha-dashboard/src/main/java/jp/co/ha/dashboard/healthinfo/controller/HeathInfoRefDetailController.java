@@ -31,10 +31,10 @@ import jp.co.ha.dashboard.healthinfo.service.HealthInfoRefDetailService;
 @RequestMapping("healthinforeference")
 public class HeathInfoRefDetailController implements BaseWebController {
 
-    /** セッションComponent */
+    /** 健康情報の所有者を照合するために利用者 ID を取得するコンポーネント */
     @Autowired
     private SessionComponent sessionComponent;
-    /** 健康情報詳細サービス */
+    /** ログイン済みの利用者に属する健康情報の詳細を取得するサービス */
     @Autowired
     private HealthInfoRefDetailService detailService;
 
@@ -42,14 +42,18 @@ public class HeathInfoRefDetailController implements BaseWebController {
      * 詳細画面
      *
      * @param model
-     *     {@linkplain Model}
+     *     画面の表示に必要な属性を設定するモデル
      * @param seqHealthInfoId
      *     健康情報ID
      * @param request
-     *     {@linkplain HttpServletRequest}
-     * @return 照会前画面
+     *     利用者のセッション情報を取得する HTTP リクエスト
+     * @return 指定した健康情報の詳細または取得できなかった旨を表示するビュー
      * @throws BaseException
-     *     基底例外
+     *     詳細リクエストの健康情報 ID が入力条件を満たさない場合
+     * @throws SystemException
+     *     健康情報 ID が未指定か、半角数字以外を含む場合
+     * @throws NumberFormatException
+     *     健康情報 ID が {@code long} 型で扱える範囲を超える場合
      */
     @GetMapping("/detail")
     public String detail(Model model,

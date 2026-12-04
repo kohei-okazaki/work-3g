@@ -1,24 +1,28 @@
 package jp.co.ha.common.db;
 
-import org.springframework.stereotype.Component;
+import jakarta.validation.constraints.NotNull;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
 
 /**
- * jdbc.propertiesのBean
+ * データソースの生成に必要な jdbc.properties の接続設定。
  *
  * @param driverClassName
- *     driverClassName
+ *     JDBC ドライバーのクラス名
  * @param url
- *     url
+ *     データベースの接続 URL
  * @param username
- *     username
+ *     データベースの接続ユーザー名
  * @param password
- *     password
+ *     データベースの接続パスワード
  * @version 1.0.0
  */
-@Component
+@ConfigurationProperties("jdbc")
+@Validated
 public record JdbcProperties(
-        String driverClassName,
-        String url,
-        String username,
-        String password) {
+        @NotNull String driverClassName,
+        @NotNull String url,
+        @NotNull String username,
+        @NotNull String password) {
 }

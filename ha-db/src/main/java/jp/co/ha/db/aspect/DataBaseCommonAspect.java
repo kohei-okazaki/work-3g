@@ -27,7 +27,7 @@ import jp.co.ha.common.util.BeanUtil;
 import jp.co.ha.common.util.DateTimeUtil;
 
 /**
- * DB共通処理クラス
+ * マッパーの操作に応じて日時の設定、エンティティの暗号化・復号、およびログ出力を行う。
  *
  * @version 1.0.0
  */
@@ -35,10 +35,10 @@ import jp.co.ha.common.util.DateTimeUtil;
 @Component
 public class DataBaseCommonAspect {
 
-    /** LOG */
+    /** マッパーの入出力に含まれるエンティティをデバッグ時に記録するロガー。 */
     private static final Logger LOG = LoggerFactory.getLogger(DataBaseCommonAspect.class);
 
-    /** Entity暗号/復号インターフェース */
+    /** 暗号化対象としてマークされたフィールドを変換するコンポーネント。 */
     @Autowired
     private EntityCrypter entityCrypter;
 
@@ -50,9 +50,11 @@ public class DataBaseCommonAspect {
      * </ul>
      *
      * @param jp
-     *     JoinPoint
+     *     更新対象エンティティを引数に持つマッパー呼び出し
      * @throws BaseException
-     *     基底例外
+     *     更新前の共通処理に失敗した場合
+     * @throws SystemRuntimeException
+     *     更新日時の設定または暗号化対象フィールドの読み取り・更新に失敗した場合
      */
     @Before("@annotation(jp.co.ha.common.db.annotation.Update)")
     public void update(JoinPoint jp) throws BaseException {
@@ -84,9 +86,11 @@ public class DataBaseCommonAspect {
      * </ul>
      *
      * @param jp
-     *     {@linkplain JoinPoint}
+     *     登録対象エンティティを引数に持つマッパー呼び出し
      * @throws BaseException
-     *     基底例外
+     *     登録日時または更新日時の設定に失敗した場合
+     * @throws SystemRuntimeException
+     *     暗号化対象フィールドの読み取り・更新に失敗した場合
      */
     @Before("@annotation(jp.co.ha.common.db.annotation.Insert)")
     public void insert(JoinPoint jp) throws BaseException {
@@ -117,10 +121,10 @@ public class DataBaseCommonAspect {
      * </ul>
      *
      * @param pjp
-     *     {@linkplain ProceedingJoinPoint}
-     * @return pjp.proceed()
+     *     実行対象の検索マッパー呼び出し
+     * @return 検索結果。エンティティが含まれる場合は暗号化対象フィールドを復号した結果
      * @throws Throwable
-     *     例外発生
+     *     検索マッパーの実行、または暗号化対象フィールドの復号に失敗した場合
      */
     @SuppressWarnings("unchecked")
     @Around("@annotation(jp.co.ha.common.db.annotation.Select)")
@@ -156,10 +160,10 @@ public class DataBaseCommonAspect {
     }
 
     /**
-     * 削除処理の共通処理を行う
+     * 削除処理の引数に含まれるエンティティをデバッグログに記録する。
      *
      * @param jp
-     *     {@linkplain JoinPoint}
+     *     削除対象エンティティを引数に持つマッパー呼び出し
      */
     @Before("@annotation(jp.co.ha.common.db.annotation.Delete)")
     public void delete(JoinPoint jp) {

@@ -22,7 +22,7 @@ public @interface Property {
     /**
      * 名前
      *
-     * @return name
+     * @return フィールドと対応付けるプロパティのキー名
      */
     String name() default "";
 }

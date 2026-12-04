@@ -14,7 +14,7 @@ import jp.co.ha.common.log.annotation.Ignore;
 @Entity
 public class CompositeMonthlyRegData implements Serializable {
 
-    /** serialVersionUID */
+    /** Javaの直列化形式の互換性を判定するためのバージョン識別子。 */
     @Ignore
     private static final long serialVersionUID = -5290848974397984465L;
 
@@ -26,7 +26,7 @@ public class CompositeMonthlyRegData implements Serializable {
     /**
      * 登録件数を返す
      *
-     * @return count
+     * @return 集計対象月に登録されたレコードの件数
      */
     public Integer getCount() {
         return count;
@@ -45,7 +45,7 @@ public class CompositeMonthlyRegData implements Serializable {
     /**
      * 登録日を返す
      *
-     * @return date
+     * @return 登録件数を集計した月を表す日付
      */
     public LocalDate getDate() {
         return date;

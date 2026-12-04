@@ -25,7 +25,7 @@ import jp.co.ha.common.web.controller.BaseWebController;
 @RequestMapping("news")
 public class NewsController implements BaseWebController {
 
-    /** お知らせ情報Component */
+    /** ダッシュボードに表示するお知らせの一覧と総件数を取得するコンポーネント */
     @Autowired
     private NewsComponent component;
     /** システム設定ファイル情報 */
@@ -36,7 +36,7 @@ public class NewsController implements BaseWebController {
      * お知らせ一覧
      *
      * @param model
-     *     {@linkplain Model}
+     *     画面の表示に必要な属性を設定するモデル
      * @param page
      *     ページ数
      * @return お知らせ一覧画面

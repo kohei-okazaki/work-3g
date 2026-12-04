@@ -24,7 +24,7 @@ import jp.co.ha.root.contents.news.service.NewsService;
 public class NewsListApiController
         extends BaseRootApiController<NewsListApiRequest, NewsListApiResponse> {
 
-    /** お知らせ情報サービス */
+    /** 管理画面に返すお知らせの一覧とページ情報を用意するサービス */
     @Autowired
     private NewsService service;
 

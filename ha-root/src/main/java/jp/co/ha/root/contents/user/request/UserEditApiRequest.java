@@ -46,7 +46,7 @@ public class UserEditApiRequest extends BaseRootApiRequest implements BaseApiReq
     /**
      * 権限リストを返す
      *
-     * @return roles
+     * @return 権限リスト
      */
     public List<RootRoleType> getRoles() {
         return roles;
@@ -65,7 +65,7 @@ public class UserEditApiRequest extends BaseRootApiRequest implements BaseApiReq
     /**
      * 削除フラグを返す
      *
-     * @return deleteFlag
+     * @return 管理者アカウントを削除済みとして設定する場合は {@code true}
      */
     public boolean isDeleteFlag() {
         return deleteFlag;
@@ -84,7 +84,7 @@ public class UserEditApiRequest extends BaseRootApiRequest implements BaseApiReq
     /**
      * パスワードを返す
      *
-     * @return password
+     * @return パスワード
      */
     public String getPassword() {
         return password;
@@ -103,7 +103,7 @@ public class UserEditApiRequest extends BaseRootApiRequest implements BaseApiReq
     /**
      * パスワード有効期限を返す
      *
-     * @return passwordExpire
+     * @return パスワード有効期限
      */
     public LocalDate getPasswordExpire() {
         return passwordExpire;
@@ -122,7 +122,7 @@ public class UserEditApiRequest extends BaseRootApiRequest implements BaseApiReq
     /**
      * 備考を返す
      *
-     * @return remarks
+     * @return 備考
      */
     public String getRemarks() {
         return remarks;

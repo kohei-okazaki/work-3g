@@ -44,7 +44,7 @@ public class UserRetrieveApiResponse extends BaseRootApiResponse
     /**
      * ログインIDを返す
      *
-     * @return seqLoginId
+     * @return ログインID
      */
     public Long getSeqLoginId() {
         return seqLoginId;
@@ -63,7 +63,7 @@ public class UserRetrieveApiResponse extends BaseRootApiResponse
     /**
      * 権限リストを返す
      *
-     * @return roles
+     * @return 権限リスト
      */
     public List<Role> getRoles() {
         return roles;
@@ -82,7 +82,7 @@ public class UserRetrieveApiResponse extends BaseRootApiResponse
     /**
      * 削除フラグを返す
      *
-     * @return deleteFlag
+     * @return 削除状態を API に返す文字列形式のフラグ
      */
     public String getDeleteFlag() {
         return deleteFlag;
@@ -101,7 +101,7 @@ public class UserRetrieveApiResponse extends BaseRootApiResponse
     /**
      * パスワード有効期限を返す
      *
-     * @return passwordExpire
+     * @return パスワード有効期限
      */
     public LocalDate getPasswordExpire() {
         return passwordExpire;
@@ -120,7 +120,7 @@ public class UserRetrieveApiResponse extends BaseRootApiResponse
     /**
      * 備考を返す
      *
-     * @return remarks
+     * @return 備考
      */
     public String getRemarks() {
         return remarks;
