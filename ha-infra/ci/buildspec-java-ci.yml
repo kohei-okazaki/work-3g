@@ -12,6 +12,17 @@ phases:
   build:
     commands:
       - |
+        # 日本語のZIPエントリ名をファイルシステム上のパスに変換できるようにする。
+        if [ "$(LC_ALL=C.UTF-8 locale charmap 2>/dev/null)" = UTF-8 ]; then
+          export LC_ALL=C.UTF-8
+        else
+          export LC_ALL=en_US.UTF-8
+        fi
+        if [ "$(locale charmap)" != UTF-8 ]; then
+          echo "A UTF-8 locale is required to test non-ASCII file names." >&2
+          exit 1
+        fi
+        echo "Build locale: ${LC_ALL}"
         ls -ltr
         echo "env=${TARGET_MODULE}"
         cd ha-pom
