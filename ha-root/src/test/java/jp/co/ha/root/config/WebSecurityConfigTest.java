@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -23,6 +24,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 import org.springframework.web.servlet.config.annotation.DelegatingWebMvcConfiguration;
+
+import io.jsonwebtoken.Jwts;
 
 /**
  * 管理者APIの認証要件とフロントエンドに返すCORS設定を検証する。
@@ -66,8 +69,10 @@ public class WebSecurityConfigTest {
                     () -> mock(UserDetailsService.class));
             beans.registerBean("passwordEncoderImpl", PasswordEncoder.class,
                     () -> mock(PasswordEncoder.class));
-            beans.getBeanFactory().registerSingleton("jwtSigningKeyProvider",
-                    mock(JwtSigningKeyProvider.class));
+            var signingKey = Jwts.SIG.HS256.key().build();
+            var keyProvider = mock(JwtSigningKeyProvider.class);
+            when(keyProvider.get()).thenReturn(signingKey);
+            beans.getBeanFactory().registerSingleton("jwtSigningKeyProvider", keyProvider);
             beans.registerBean(ApplicationProperties.class, () -> {
                 ApplicationProperties properties = new ApplicationProperties();
                 properties.setFrontUrl("https://front.example.test");
@@ -85,6 +90,17 @@ public class WebSecurityConfigTest {
 
             mvc.perform(get("/api/root/healthcheck")).andExpect(status().isOk());
             mvc.perform(get("/api/root/roles")).andExpect(status().isForbidden());
+
+            String withoutSubject = Jwts.builder().id("subjectless-token")
+                    .signWith(signingKey).compact();
+            mvc.perform(get("/api/root/roles")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + withoutSubject))
+                    .andExpect(status().isForbidden());
+
+            String withSubject = Jwts.builder().subject("42").signWith(signingKey).compact();
+            mvc.perform(get("/api/root/roles")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + withSubject))
+                    .andExpect(status().isOk());
         }
     }
 

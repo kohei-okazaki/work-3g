@@ -1,3 +1,4 @@
+import json
 import os
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -45,6 +46,29 @@ class HealthInfoPayloadSerializerTest(SimpleTestCase):
 
         self.assertFalse(serializer.is_valid())
         self.assertIn("seq_user_id", serializer.errors)
+
+    def test_created_at_accepts_leap_day_and_rejects_invalid_or_empty_values(self):
+        serializer = HealthInfoPayloadSerializer(
+            data=self._payload(created_at="2024/02/29 00:00:00")
+        )
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        self.assertEqual(
+            datetime(2024, 2, 28, 15, tzinfo=UTC),
+            serializer.validated_data["health_infos"][0]["created_at"].astimezone(UTC),
+        )
+
+        for value, code in (
+            ("2025/02/29 00:00:00", "invalid"),
+            ("2024/02/29 24:00:00", "invalid"),
+            ("2024/02/29 00:00:00+09:00", "invalid"),
+            ("", "blank"),
+            ("   ", "blank"),
+            (None, "null"),
+        ):
+            with self.subTest(value=value):
+                serializer = HealthInfoPayloadSerializer(data=self._payload(created_at=value))
+                self.assertFalse(serializer.is_valid())
+                self.assertEqual(code, serializer.errors["health_infos"][0]["created_at"][0].code)
 
     def _payload(self, created_at="2024/12/01 12:34:56"):
         return {
@@ -105,6 +129,52 @@ class HealthInfoAPIViewTest(SimpleTestCase):
         self.assertEqual(status.HTTP_400_BAD_REQUEST, response.status_code)
         self.assertEqual(1, response.data["result"])
         self.assertIn("created_at", response.data["error_message"]["health_infos"][0])
+        mock_put_dynamo_db.assert_not_called()
+
+    @patch("api.views.put_dynamo_db")
+    def test_post_rejects_missing_null_or_non_list_health_infos(self, mock_put_dynamo_db):
+        for fields, key, code in (
+            ({}, None, "required"),
+            ({"health_infos": None}, None, "null"),
+            ({"health_infos": {}}, "non_field_errors", "not_a_list"),
+        ):
+            with self.subTest(fields=fields):
+                response = self._post({"seq_user_id": 100, **fields})
+
+                self.assertEqual(status.HTTP_400_BAD_REQUEST, response.status_code)
+                self.assertEqual(1, response.data["result"])
+                errors = response.data["error_message"]["health_infos"]
+                self.assertEqual(code, (errors if key is None else errors[key])[0].code)
+                mock_put_dynamo_db.assert_not_called()
+
+    @patch("api.views.put_dynamo_db")
+    def test_post_rejects_entire_list_when_second_item_is_invalid(self, mock_put_dynamo_db):
+        payload = self._payload()
+        invalid_item = {**payload["health_infos"][0], "seq_health_info_id": 201, "height": {}}
+        del invalid_item["created_at"]
+        payload["health_infos"].append(invalid_item)
+
+        response = self._post(payload)
+
+        self.assertEqual(status.HTTP_400_BAD_REQUEST, response.status_code)
+        self.assertEqual(1, response.data["result"])
+        errors = response.data["error_message"]["health_infos"]
+        self.assertEqual([1], list(errors))
+        self.assertEqual({"height", "created_at"}, set(errors[1]))
+        self.assertEqual("invalid", errors[1]["height"][0].code)
+        self.assertEqual("required", errors[1]["created_at"][0].code)
+        response.render()
+        wire_errors = json.loads(response.content)["error_message"]["health_infos"]
+        self.assertEqual(["1"], list(wire_errors))
+        mock_put_dynamo_db.assert_not_called()
+
+    @patch("api.views.timezone.now", return_value=datetime(2025, 1, 2, 3, 4, 5, tzinfo=UTC))
+    @patch("api.views.put_dynamo_db")
+    def test_post_accepts_empty_health_infos_without_writing(self, mock_put_dynamo_db, _mock_now):
+        response = self._post({"seq_user_id": 100, "health_infos": []})
+
+        self.assertEqual(status.HTTP_200_OK, response.status_code)
+        self.assertEqual({"result": 0, "synced_at": "2025/01/02 12:04:05"}, response.data)
         mock_put_dynamo_db.assert_not_called()
 
     @patch("api.views.put_dynamo_db", side_effect=RuntimeError("DynamoDB is unavailable"))

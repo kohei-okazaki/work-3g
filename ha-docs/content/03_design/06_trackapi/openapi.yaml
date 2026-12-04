@@ -94,7 +94,8 @@ paths:
                     result: 1
                     error_message:
                       health_infos:
-                        - created_at:
+                        '0':
+                          created_at:
                             - created_at must be specified in 'YYYY/MM/DD HH:MM:SS' format
                 invalidHealthInfoList:
                   summary: health_infosに配列以外を指定した
@@ -221,7 +222,31 @@ components:
           description: |
             serializer.errorsをそのまま返す。項目名をキーとし、エラーメッセージ配列や
             ネストしたオブジェクト・配列を保持する。項目に属さないエラーはnon_field_errorsに入る。
-            health_infosの各要素のエラーは入力順の配列となり、正常な要素の位置は空オブジェクトとなる。
+            health_infos内の要素エラーは、入力配列の0始まりの位置を文字列キーとするオブジェクトに格納する。
+            正常な要素の位置は含まない。例えば2番目の要素のエラーはhealth_infosの'1'に格納する。
+          properties:
+            health_infos:
+              oneOf:
+                - type: array
+                  description: 配列自体が欠落またはnullの場合のエラー。
+                  items: { type: string }
+                - type: object
+                  description: 配列以外の型を指定した場合のエラー。
+                  required: [non_field_errors]
+                  additionalProperties: false
+                  properties:
+                    non_field_errors:
+                      type: array
+                      items: { type: string }
+                - type: object
+                  description: 不正な要素のインデックスをキーとするエラー。
+                  minProperties: 1
+                  propertyNames: { pattern: '^(0|[1-9][0-9]*)$' }
+                  additionalProperties:
+                    type: object
+                    additionalProperties:
+                      type: array
+                      items: { type: string }
           additionalProperties:
             $ref: '#/components/schemas/ValidationErrorValue'
     ValidationErrorValue:

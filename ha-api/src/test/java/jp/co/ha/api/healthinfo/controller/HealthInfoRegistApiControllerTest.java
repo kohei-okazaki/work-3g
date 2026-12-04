@@ -7,29 +7,40 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
+import org.springframework.context.support.StaticMessageSource;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import jp.co.ha.api.exception.RestApiExceptionHandler;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.api.healthinfoapp.service.HealthInfoRegistService;
+import jp.co.ha.business.api.healthinfoapp.service.impl.HealthInfoRegistServiceImpl;
+import jp.co.ha.business.api.slack.SlackApiComponent;
+import jp.co.ha.business.component.ApiLogComponent;
+import jp.co.ha.business.component.BasicHealthInfoCalcApiComponent;
+import jp.co.ha.business.component.UserComponent;
+import jp.co.ha.business.db.crud.create.HealthInfoCreateService;
+import jp.co.ha.business.exception.ApiErrorCode;
 import jp.co.ha.common.validator.BeanValidator;
+import jp.co.ha.db.entity.User;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 健康情報登録 API が受け付ける JSON と、登録サービスに渡すリクエストを検証する。
+ * 健康情報登録 API の JSON、登録サービスに渡す入力と認証エラー時の応答を検証する。
  *
  * @version 1.0.0
  */
-class HealthInfoRegistApiControllerTest {
+public class HealthInfoRegistApiControllerTest {
 
     /** 登録リクエストの Api-Key ヘッダーに設定する検証用の固定値 */
     private static final String API_KEY = "0123456789abcdef".repeat(4);
@@ -79,6 +90,51 @@ class HealthInfoRegistApiControllerTest {
                 () -> assertEquals(API_KEY, request.getApiKey()),
                 () -> assertEquals(new BigDecimal("170.5"), request.getHeight()),
                 () -> assertEquals(new BigDecimal("65.2"), request.getWeight()));
+    }
+
+    /**
+     * 登録対象のAPIキーと一致しない要求をエラー応答に変換し、計算と保存を行わない。
+     *
+     * @throws Exception
+     *     MVCリクエストの実行に失敗した場合
+     */
+    @Test
+    void rejectsAnotherApiKeyBeforeCalculationOrRegistration() throws Exception {
+        var users = mock(UserComponent.class);
+        var log = mock(ApiLogComponent.class);
+        var calculator = mock(BasicHealthInfoCalcApiComponent.class);
+        var create = mock(HealthInfoCreateService.class);
+        var eligibleUser = new User();
+        eligibleUser.setApiKey(API_KEY);
+        when(users.findApiUsableById(1L)).thenReturn(Optional.of(eligibleUser));
+        var service = new HealthInfoRegistServiceImpl();
+        ReflectionTestUtils.setField(service, "userComponent", users);
+        ReflectionTestUtils.setField(service, "apiLogComponent", log);
+        ReflectionTestUtils.setField(service, "basicHealthInfoCalcApiComponent", calculator);
+        ReflectionTestUtils.setField(service, "healthInfoCreateService", create);
+        var controller = new HealthInfoRegistApiController();
+        ReflectionTestUtils.setField(controller, "service", service);
+        ReflectionTestUtils.setField(controller, "validator", new BeanValidator<>());
+        var handler = new RestApiExceptionHandler();
+        ReflectionTestUtils.setField(handler, "slack", mock(SlackApiComponent.class));
+        ReflectionTestUtils.setField(handler, "messageSource", new StaticMessageSource());
+
+        MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(handler)
+                .setMessageConverters(new JacksonJsonHttpMessageConverter(jsonMapper))
+                .build()
+                .perform(post("/api/1/healthinfo")
+                        .header("Api-Key", "f".repeat(64))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"height":170.5,"weight":65.2}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.result").value("1"))
+                .andExpect(jsonPath("$.error.code").value(ApiErrorCode.API_EXEC_ERROR.getOuterErrorCode()));
+
+        verify(users).findApiUsableById(1L);
+        verifyNoInteractions(log, calculator, create);
     }
 
     /**

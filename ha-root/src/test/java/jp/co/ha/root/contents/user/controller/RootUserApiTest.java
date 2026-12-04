@@ -12,14 +12,21 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.DefaultTransactionDefinition;
 import org.springframework.transaction.TransactionStatus;
@@ -105,6 +112,45 @@ public class RootUserApiTest {
         assertEquals("password and conf_password is not match",
                 response.getBody().getErrorList().getFirst().getMessage());
         verifyNoInteractions(transactions);
+    }
+
+    /**
+     * 日付の書式違反や過去の有効期限を受け付けず、管理者情報の更新を開始しない。
+     *
+     * @param expiration
+     *     JSONで送るパスワード有効期限
+     * @param message
+     *     エラー配列で返す検証メッセージ
+     * @throws Exception
+     *     MVCリクエストの実行に失敗した場合
+     */
+    @ParameterizedTest
+    @CsvSource({
+            "2099-01-01, date format error. Please use yyyy/MM/dd.",
+            "2000/01/01, password_expire is must be future"
+    })
+    void rejectsInvalidPasswordExpiryBeforeOpeningTransaction(String expiration, String message)
+            throws Exception {
+        var transactions = mock(PlatformTransactionManager.class);
+        var search = mock(RootLoginInfoSearchService.class);
+        var update = mock(RootLoginInfoUpdateService.class);
+        var controller = new UserEditApiController();
+        ReflectionTestUtils.setField(controller, "transactionManager", transactions);
+        ReflectionTestUtils.setField(controller, "rootLoginInfoSearchService", search);
+        ReflectionTestUtils.setField(controller, "rootLoginInfoUpdateService", update);
+        ReflectionTestUtils.setField(controller, "slack", mock(SlackApiComponent.class));
+        var mvc = MockMvcBuilders.standaloneSetup(controller).build();
+
+        mvc.perform(put("/api/root/user/42")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"roles":["01"],"delete_flag":false,"password_expire":"%s"}
+                        """.formatted(expiration)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.result").value("1"))
+                .andExpect(jsonPath("$.errors[0].message").value(message));
+
+        verifyNoInteractions(transactions, search, update);
     }
 
     /**

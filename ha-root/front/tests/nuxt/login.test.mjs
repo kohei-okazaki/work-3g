@@ -82,6 +82,31 @@ test("認証失敗を表示してログイン操作を再度行えるように�
   expect(buttonByText(wrapper, "ログイン").element.disabled).toBe(false);
 });
 
+test("認証の応答を待つ間はログインを二重送信しない", async ({ apiRequest }) => {
+  const replace = vi.spyOn(useRouter(), "replace").mockResolvedValue(undefined);
+  const request = Promise.withResolvers();
+  apiRequest.mockReturnValueOnce(request.promise);
+  const wrapper = await mountLogin();
+  await fillCredentials(wrapper);
+  await clickButton(wrapper, "ログイン");
+
+  const button = buttonByText(wrapper, "ログイン");
+  expect(button.element.disabled).toBe(true);
+  await button.trigger("click");
+  expect(apiRequest).toHaveBeenCalledTimes(1);
+  expect(apiRequest.mock.lastCall[0]).toMatchObject({ method: "post", url: "login" });
+  expect(replace).not.toHaveBeenCalled();
+
+  request.reject(new Error("Network Error"));
+  await flushPromises();
+
+  expect(wrapper.get('[role="alert"]').text()).toContain("Network Error");
+  expect(button.element.disabled).toBe(false);
+  expect(JSON.parse(localStorage.getItem("vuex")).auth.token).toBe("");
+  expect(apiRequest).toHaveBeenCalledTimes(1);
+  expect(replace).not.toHaveBeenCalled();
+});
+
 test("ログアウト操作で保存済みトークンを消去し、ログイン画面に戻る", async ({ apiRequest }) => {
   const { $store } = useNuxtApp();
   const push = vi.spyOn(useRouter(), "push").mockResolvedValue(undefined);

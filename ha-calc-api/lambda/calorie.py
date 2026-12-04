@@ -43,9 +43,9 @@ def lambda_handler(event, context):
         event (dict): API Gatewayのイベント。queryStringParametersに以下を含む。
             gender: 性別（0: 男性、1: 女性）。
             age: 年齢（歳、0以上の整数）。
-            height: 身長（cm、正の数）。
-            weight: 体重（kg、正の数）。
-            life_work_metabolism: 生活活動代謝（kcal、正の数）。
+            height: 身長（cm、有限の正の数）。
+            weight: 体重（kg、有限の正の数）。
+            life_work_metabolism: 生活活動代謝（kcal、有限の正の数）。
         context (object): Lambdaの実行コンテキスト。この関数では使用しない。
 
     Returns:
@@ -128,7 +128,12 @@ def lambda_handler(event, context):
                 "detail": "Invalid parameters. life_work_metabolism is required.",
             },
         )
-    elif gender not in (0, 1):
+    for field in ("height", "weight", "life_work_metabolism"):
+        if math.isinf(request_data[field]):
+            return _response(
+                400, {"result": 1, "detail": f"Invalid parameters. {field} must be finite."}
+            )
+    if gender not in (0, 1):
         return _response(
             400,
             {
@@ -184,14 +189,23 @@ def lambda_handler(event, context):
             "adjust_def": 447.593,
         }
 
-    calc_weight = _floor_3(gender_info["weight_def"] * weight)
-    calc_height = _floor_3(gender_info["height_def"] * height)
-    calc_age = _floor_3(gender_info["age_def"] * age)
+    try:
+        calc_weight = _floor_3(gender_info["weight_def"] * weight)
+        calc_height = _floor_3(gender_info["height_def"] * height)
+        calc_age = _floor_3(gender_info["age_def"] * age)
 
-    base_metabolism = _floor_3(
-        calc_weight + calc_height - calc_age + gender_info["adjust_def"]
-    )
-    lost_calorie_per_day = _floor_3(base_metabolism + life_work_metabolism)
+        base_metabolism = _floor_3(
+            calc_weight + calc_height - calc_age + gender_info["adjust_def"]
+        )
+        if base_metabolism <= 0:
+            return _response(
+                400, {"result": 1, "detail": "Invalid parameters. base metabolism must be positive."}
+            )
+        lost_calorie_per_day = _floor_3(base_metabolism + life_work_metabolism)
+    except ArithmeticError:
+        return _response(
+            400, {"result": 1, "detail": "Invalid parameters. calculation is out of range."}
+        )
 
     return _response(
         200,

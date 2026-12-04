@@ -266,6 +266,35 @@ public class HealthCheckBatchJobTest {
     }
 
     /**
+     * 疎通成功後のSlack通知が失敗した場合は異常終了を保存し、同じジョブの再実行で通知をやり直す。
+     *
+     * @throws Exception
+     *     ジョブの起動または再実行に失敗した場合
+     */
+    @Test
+    void restartsAfterNotificationFailureUsingPersistedJobExecution() throws Exception {
+        stubResults(false, false);
+        var outage = new IllegalStateException("Slack notification unavailable");
+        doThrow(outage).doNothing().when(slack).send(ContentType.BATCH, "root api server up");
+
+        JobExecution firstExecution = operator.start(job, parameters);
+
+        assertPersistedStatus(firstExecution, BatchStatus.FAILED);
+        assertEquals(1, jdbc.queryForObject("""
+                SELECT COUNT(*) FROM BATCH_STEP_EXECUTION
+                WHERE JOB_EXECUTION_ID = ? AND STEP_NAME = ? AND STATUS = 'FAILED'
+                """, Integer.class, firstExecution.getId(), HEALTH_CHECK_NOTIFY_STEP_NAME));
+        assertTrue(firstExecution.getAllFailureExceptions().contains(outage));
+
+        JobExecution restartedExecution = operator.restart(firstExecution);
+
+        assertPersistedStatus(restartedExecution, BatchStatus.COMPLETED);
+        assertNotEquals(firstExecution.getId(), restartedExecution.getId());
+        assertEquals(firstExecution.getJobInstance(), restartedExecution.getJobInstance());
+        verify(slack, times(2)).send(ContentType.BATCH, "root api server up");
+    }
+
+    /**
      * API が正常応答しても通信ログの登録に失敗した場合は、両 API の通知後にジョブが異常終了することを確認する。
      *
      * @throws Exception

@@ -15,10 +15,11 @@ import jp.co.ha.root.base.BaseRootApiRequest;
  */
 public class NoteEditApiRequest extends BaseRootApiRequest implements BaseApiRequest {
 
-    /** 件名 */
+    /** UTF-8で30バイトまでのメモ件名。 */
     @JsonProperty("title")
     @Required(message = "title is required")
-    @Length(length = 30, mode = LengthMode.LESS_EQUAL, message = "title is less than 30 byte")
+    @Length(length = 30, mode = LengthMode.LESS_EQUAL, utf8Bytes = true,
+            message = "title must be at most 30 UTF-8 bytes")
     private String title;
     /** メモ内容 */
     @JsonProperty("detail")

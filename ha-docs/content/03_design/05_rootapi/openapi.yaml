@@ -1267,14 +1267,14 @@ components:
           description: 必須。null不可。対象の健康情報IDとの組み合わせを照合する。正数限定の検証はない。
         height:
           type: number
-          minimum: 0
+          exclusiveMinimum: 0
           maximum: 999999999
-          description: 必須。null不可。BigDecimalへ変換する。@Decimalの上下限は両端を含む。
+          description: 必須。null不可。BigDecimalへ変換する。0より大きく999999999以下。
         weight:
           type: number
-          minimum: 0
+          exclusiveMinimum: 0
           maximum: 999999999
-          description: 必須。null不可。BigDecimalへ変換する。@Decimalの上下限は両端を含む。
+          description: 必須。null不可。BigDecimalへ変換する。0より大きく999999999以下。
       required:
         - seq_user_id
         - height
@@ -1615,7 +1615,7 @@ components:
           minimum: 0
         title:
           type: string
-          description: 必須。空白のみ不可。30 UTF-16コード単位以下。
+          description: 必須。空白のみ不可。UTF-8で30バイト以下。maxLengthはコードポイント数の上限であり、バイト数はAPIで検証する。
           minLength: 1
           maxLength: 30
         detail:
@@ -1632,7 +1632,7 @@ components:
       properties:
         title:
           type: string
-          description: 必須。空白のみ不可。30 UTF-16コード単位以下。
+          description: 必須。空白のみ不可。UTF-8で30バイト以下。maxLengthはコードポイント数の上限であり、バイト数はAPIで検証する。
           minLength: 1
           maxLength: 30
         detail:

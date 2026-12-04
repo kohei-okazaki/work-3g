@@ -67,6 +67,39 @@ test("照会権限だけの場合は一覧を表示し、ステータス変更�
   expect(request.headers.get("Authorization")).toBe(token);
 });
 
+test("問い合わせが0件のときは一覧に空表示を出し、更新操作を表示しない", async ({ apiRequest }) => {
+  apiRequest.mockResolvedValueOnce({
+    data: {
+      result: "0",
+      paging: { current_page_num: 0, total_page: 0 },
+      inquiry_list: [],
+    },
+  }).mockResolvedValueOnce(statusResponse());
+  const wrapper = await mountInquiry(["01", "02"]);
+
+  expect(wrapper.get("tbody").text()).toContain("No data available");
+  expect(wrapper.findComponent(VSelect).exists()).toBe(false);
+  expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+  expect(apiRequest.mock.calls.map(([request]) => [request.method, request.url])).toEqual([
+    ["get", `${url}?page=0`],
+    ["get", `${url}/status`],
+  ]);
+});
+
+test("問い合わせ一覧の取得失敗を表示し、ステータスの変更を送信しない", async ({ apiRequest }) => {
+  apiRequest
+    .mockRejectedValueOnce(new Error("Network Error"))
+    .mockResolvedValueOnce(statusResponse());
+  const wrapper = await mountInquiry(["01", "02"]);
+
+  expect(wrapper.get('[role="alert"]').text()).toContain("Network Error");
+  expect(wrapper.findComponent(VSelect).exists()).toBe(false);
+  expect(apiRequest.mock.calls.map(([request]) => [request.method, request.url])).toEqual([
+    ["get", `${url}?page=0`],
+    ["get", `${url}/status`],
+  ]);
+});
+
 test("画面の2ページ目を選ぶとAPIのページ番号1を送り、一覧を置き換える", async ({ apiRequest }) => {
   apiRequest
     .mockResolvedValueOnce(pageResponse(0, "最初の問い合わせ"))

@@ -120,7 +120,7 @@ public class RootRequestContractTest {
                 """.formatted("a".repeat(size)), NoteEntryApiRequest.class);
 
         assertEquals(42L, request.getSeqRootLoginInfoId());
-        assertEquals(valid ? Set.of() : Set.of("title is less equal 30 byte"),
+        assertEquals(valid ? Set.of() : Set.of("title must be at most 30 UTF-8 bytes"),
                 validationMessages(request));
     }
 

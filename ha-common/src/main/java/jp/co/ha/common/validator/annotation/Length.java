@@ -16,7 +16,7 @@ import jp.co.ha.common.validator.LengthMode;
 import jp.co.ha.common.validator.LengthValidator;
 
 /**
- * 桁数妥当性チェックアノテーション
+ * 入力の長さをUTF-16コード単位数またはUTF-8バイト数で検証する。
  *
  * @see jp.co.ha.common.validator.LengthValidator
  * @version 1.0.0
@@ -32,9 +32,16 @@ public @interface Length {
     /**
      * 入力の長さを比較する基準値を指定する。
      *
-     * @return 基準となる文字数
+     * @return 設定した単位での基準長
      */
     int length();
+
+    /**
+     * 文字列をUTF-8で符号化したときのバイト数で検証するかを指定する。
+     *
+     * @return UTF-8バイト数で検証する場合はtrue、UTF-16コード単位数の場合はfalse
+     */
+    boolean utf8Bytes() default false;
 
     /**
      * 入力の長さと基準値を比較する方法を指定する。既定では基準値と一致する場合に許容する。

@@ -43,7 +43,7 @@ def lambda_handler(event, context):
         event (dict): API Gatewayのイベント。queryStringParametersに以下を含む。
             gender: 性別（0: 男性、1: 女性）。
             age: 年齢（歳、0以上の整数）。
-            height: 身長（cm、正の数）。
+            height: 身長（cm、有限の正の数）。
         context (object): Lambdaの実行コンテキスト。この関数では使用しない。
 
     Returns:
@@ -98,6 +98,10 @@ def lambda_handler(event, context):
                 "detail": "Invalid parameters. height is required.",
             },
         )
+    elif math.isinf(height):
+        return _response(
+            400, {"result": 1, "detail": "Invalid parameters. height must be finite."}
+        )
     elif gender not in (0, 1):
         return _response(
             400,
@@ -136,13 +140,26 @@ def lambda_handler(event, context):
             "minus_def": 0.101,
         }
 
-    calc_age = _floor_3(gender_info["minus_def"] * age)
-    predict_breathing_capacity = _floor_3(
-        (gender_info["base_val_def"] - calc_age) * height
-    )
-    breathing_capacity_percentage = _floor_3(
-        gender_info["base_breathing_capacity_def"] / predict_breathing_capacity * 100
-    )
+    try:
+        calc_age = _floor_3(gender_info["minus_def"] * age)
+        predict_breathing_capacity = _floor_3(
+            (gender_info["base_val_def"] - calc_age) * height
+        )
+        if predict_breathing_capacity <= 0:
+            return _response(
+                400,
+                {
+                    "result": 1,
+                    "detail": "Invalid parameters. predicted breathing capacity must be positive.",
+                },
+            )
+        breathing_capacity_percentage = _floor_3(
+            gender_info["base_breathing_capacity_def"] / predict_breathing_capacity * 100
+        )
+    except ArithmeticError:
+        return _response(
+            400, {"result": 1, "detail": "Invalid parameters. calculation is out of range."}
+        )
 
     return _response(
         200,

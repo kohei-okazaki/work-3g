@@ -7,22 +7,35 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
 import java.util.List;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jp.co.ha.business.api.node.request.BasicHealthInfoCalcApiRequest;
 import jp.co.ha.business.api.node.response.BasicHealthInfoCalcApiResponse;
+import jp.co.ha.business.api.slack.SlackApiComponent;
+import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.component.BasicHealthInfoCalcApiComponent;
 import jp.co.ha.business.db.crud.read.BmiRangeMtSearchService;
 import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
 import jp.co.ha.business.db.crud.update.HealthInfoUpdateService;
+import jp.co.ha.business.exception.BusinessErrorCode;
+import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.entity.BmiRangeMt;
 import jp.co.ha.db.entity.HealthInfo;
@@ -30,11 +43,42 @@ import jp.co.ha.root.contents.healthinfo.request.HealthInfoEditApiRequest;
 import jp.co.ha.root.type.RootApiResult;
 
 /**
- * 健康情報を更新する前の所有者確認とBMI区分の境界を検証する。
+ * 健康情報編集APIの入力境界、所有者確認、計算結果の保存と障害時の応答を検証する。
  *
  * @version 1.0.0
  */
 public class HealthInfoEditApiControllerTest {
+
+    /** 編集対象の利用者と健康情報の組み合わせを照合するモック */
+    private final HealthInfoSearchService search = mock(HealthInfoSearchService.class);
+    /** 計算結果の保存と、入力エラー時の書き込み抑止を確認するモック */
+    private final HealthInfoUpdateService update = mock(HealthInfoUpdateService.class);
+    /** 計算API呼び出しに対応するトランザクションIDを返すモック */
+    private final ApiLogComponent log = mock(ApiLogComponent.class);
+    /** 計算結果に対応するBMI区分を供給するモック */
+    private final BmiRangeMtSearchService bmiRanges = mock(BmiRangeMtSearchService.class);
+    /** 計算APIに渡る入力と障害時の振る舞いを検証するモック */
+    private final BasicHealthInfoCalcApiComponent calculator = mock(BasicHealthInfoCalcApiComponent.class);
+    /** エラーハンドラーによる管理者向け通知を受けるモック */
+    private final SlackApiComponent slack = mock(SlackApiComponent.class);
+    /** 直接呼び出しとMVCの両方で使用する対象コントローラー */
+    private final HealthInfoEditApiController controller = new HealthInfoEditApiController();
+    /** JSONの変換を含む編集APIの入口 */
+    private MockMvc mvc;
+
+    /**
+     * 永続化と外部サービスをモックに差し替え、実際のMVCバリデーターを有効にする。
+     */
+    @BeforeEach
+    void setUp() {
+        ReflectionTestUtils.setField(controller, "healthInfoSearchService", search);
+        ReflectionTestUtils.setField(controller, "healthInfoUpdateService", update);
+        ReflectionTestUtils.setField(controller, "apiLogComponent", log);
+        ReflectionTestUtils.setField(controller, "basicHealthInfoCalcApiComponent", calculator);
+        ReflectionTestUtils.setField(controller, "bmiRangeMtSearchService", bmiRanges);
+        ReflectionTestUtils.setField(controller, "slack", slack);
+        mvc = MockMvcBuilders.standaloneSetup(controller).build();
+    }
 
     /**
      * BMIが区分境界に一致した場合に、下限に該当する区分を保存する。
@@ -44,14 +88,9 @@ public class HealthInfoEditApiControllerTest {
      */
     @Test
     void storesCalculatedHealthInfoWithLowerInclusiveBmiRange() throws BaseException {
-        HealthInfoSearchService search = mock(HealthInfoSearchService.class);
         when(search.countByHealthInfoIdAndSeqUserId(34L, 42L)).thenReturn(1L);
-        HealthInfoUpdateService update = mock(HealthInfoUpdateService.class);
-        ApiLogComponent log = mock(ApiLogComponent.class);
         when(log.transactionId()).thenReturn("fixture-transaction");
-        BmiRangeMtSearchService bmiRanges = mock(BmiRangeMtSearchService.class);
         when(bmiRanges.findAll()).thenReturn(List.of(range(1L, 18, 25), range(2L, 25, 30)));
-        BasicHealthInfoCalcApiComponent calculator = mock(BasicHealthInfoCalcApiComponent.class);
         var calculated = new BasicHealthInfoCalcApiResponse();
         var metrics = new BasicHealthInfoCalcApiResponse.BasicHealthInfo();
         metrics.setHeight(new BigDecimal("172.0"));
@@ -61,12 +100,6 @@ public class HealthInfoEditApiControllerTest {
         calculated.setBasicHealthInfo(metrics);
         when(calculator.callBasicHealthInfoCalcApi(any(BasicHealthInfoCalcApiRequest.class),
                 eq("fixture-transaction"))).thenReturn(calculated);
-        HealthInfoEditApiController controller = new HealthInfoEditApiController();
-        ReflectionTestUtils.setField(controller, "healthInfoSearchService", search);
-        ReflectionTestUtils.setField(controller, "healthInfoUpdateService", update);
-        ReflectionTestUtils.setField(controller, "apiLogComponent", log);
-        ReflectionTestUtils.setField(controller, "basicHealthInfoCalcApiComponent", calculator);
-        ReflectionTestUtils.setField(controller, "bmiRangeMtSearchService", bmiRanges);
         HealthInfoEditApiRequest request = new HealthInfoEditApiRequest();
         request.setSeqUserId(42L);
         request.setHeight(new BigDecimal("172.0"));
@@ -96,13 +129,6 @@ public class HealthInfoEditApiControllerTest {
      */
     @Test
     void rejectsHealthInfoWithoutMatchingOwner() throws BaseException {
-        HealthInfoSearchService search = mock(HealthInfoSearchService.class);
-        HealthInfoUpdateService update = mock(HealthInfoUpdateService.class);
-        BasicHealthInfoCalcApiComponent calculator = mock(BasicHealthInfoCalcApiComponent.class);
-        HealthInfoEditApiController controller = new HealthInfoEditApiController();
-        ReflectionTestUtils.setField(controller, "healthInfoSearchService", search);
-        ReflectionTestUtils.setField(controller, "healthInfoUpdateService", update);
-        ReflectionTestUtils.setField(controller, "basicHealthInfoCalcApiComponent", calculator);
         HealthInfoEditApiRequest request = new HealthInfoEditApiRequest();
         request.setSeqUserId(42L);
 
@@ -114,6 +140,109 @@ public class HealthInfoEditApiControllerTest {
                 response.getBody().getErrorList().getFirst().getMessage());
         verify(search).countByHealthInfoIdAndSeqUserId(34L, 42L);
         verifyNoInteractions(update, calculator);
+    }
+
+    /**
+     * 0に近い正の小数と上限内の値を、精度を保って計算APIまで渡す。
+     *
+     * @param height
+     *     JSONで送る身長
+     * @param weight
+     *     JSONで送る体重
+     * @throws Exception
+     *     MVCリクエストの実行または計算スタブの設定に失敗した場合
+     */
+    @ParameterizedTest
+    @CsvSource({ "0.001,999999999", "0.001,999999998.999", "999999999,0.001", "999999998.999,0.001" })
+    void acceptsPositiveMetricsThroughInclusiveMaximum(String height, String weight)
+            throws Exception {
+        when(search.countByHealthInfoIdAndSeqUserId(34L, 42L)).thenReturn(1L);
+        when(log.transactionId()).thenReturn("fixture-transaction");
+        var result = new BasicHealthInfoCalcApiResponse();
+        var metrics = new BasicHealthInfoCalcApiResponse.BasicHealthInfo();
+        metrics.setBmi(new BigDecimal("22"));
+        result.setBasicHealthInfo(metrics);
+        when(calculator.callBasicHealthInfoCalcApi(any(), eq("fixture-transaction"))).thenReturn(result);
+        when(bmiRanges.findAll()).thenReturn(List.of(range(1L, 18, 25)));
+
+        mvc.perform(put("/api/root/healthinfo/34")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"seq_user_id":42,"height":%s,"weight":%s}
+                        """.formatted(height, weight)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result").value("0"));
+
+        var input = ArgumentCaptor.forClass(BasicHealthInfoCalcApiRequest.class);
+        verify(calculator).callBasicHealthInfoCalcApi(input.capture(), eq("fixture-transaction"));
+        assertEquals(new BigDecimal(height), input.getValue().getHeight());
+        assertEquals(new BigDecimal(weight), input.getValue().getWeight());
+        verify(update).update(any(HealthInfo.class));
+    }
+
+    /**
+     * 範囲外、必須項目の欠落、数値型に変換できない入力を処理の開始前に拒否する。
+     *
+     * @param fields
+     *     利用者IDの後に追加するJSONプロパティ
+     * @param message
+     *     エラー配列で返す検証メッセージ
+     * @throws Exception
+     *     MVCリクエストの実行に失敗した場合
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            "height":-1,"weight":70 | height is positive
+            "height":-0.001,"weight":70 | height is positive
+            "height":0,"weight":70 | height is positive
+            "height":170,"weight":-0.001 | weight is positive
+            "height":170,"weight":0.000 | weight is positive
+            "height":1000000000,"weight":70 | height is positive
+            "height":170,"weight":999999999.001 | weight is positive
+            "weight":70 | height is required
+            "height":170,"weight":null | weight is required
+            "height":"","weight":70 | height is required
+            "height":"   ","weight":70 | height is required
+            "height":"not-a-number","weight":70 | number format error. Please use numeric value.
+            """)
+    void rejectsInvalidMetricInputBeforeCalculationOrUpdate(String fields, String message)
+            throws Exception {
+        mvc.perform(put("/api/root/healthinfo/34")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"seq_user_id\":42," + fields + "}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.result").value("1"))
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors[0].message").value(message));
+
+        verifyNoInteractions(search, log, calculator, bmiRanges, update);
+    }
+
+    /**
+     * 計算APIの障害をHTTP 500に変換し、計算結果や途中のデータの保存を行わない。
+     *
+     * @throws Exception
+     *     MVCリクエストの実行または計算スタブの設定に失敗した場合
+     */
+    @Test
+    void reportsCalculationFailureWithoutPersistingHealthInfo() throws Exception {
+        when(search.countByHealthInfoIdAndSeqUserId(34L, 42L)).thenReturn(1L);
+        when(log.transactionId()).thenReturn("fixture-transaction");
+        ApiException failure = new ApiException(BusinessErrorCode.BASIC_API_CONNECT_ERROR,
+                "calculation service unavailable");
+        when(calculator.callBasicHealthInfoCalcApi(any(), eq("fixture-transaction"))).thenThrow(failure);
+
+        mvc.perform(put("/api/root/healthinfo/34")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"seq_user_id":42,"height":172.0,"weight":74.0}
+                        """))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.result").value("1"))
+                .andExpect(jsonPath("$.errors[0].message").value("application error."));
+
+        verify(slack).sendError(ContentType.ROOT, failure);
+        verifyNoInteractions(bmiRanges, update);
     }
 
     /**
