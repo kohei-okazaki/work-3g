@@ -55,17 +55,17 @@ def lambda_handler(event, context):
 
     try:
         gender = int(params.get("gender"))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         gender = None
 
     try:
         age = int(params.get("age"))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         age = None
 
     try:
         height = float(params.get("height"))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         height = float("nan")
 
     request_data = {
@@ -99,9 +99,7 @@ def lambda_handler(event, context):
             },
         )
     elif math.isinf(height):
-        return _response(
-            400, {"result": 1, "detail": "Invalid parameters. height must be finite."}
-        )
+        return _response(400, {"result": 1, "detail": "Invalid parameters. height must be finite."})
     elif gender not in (0, 1):
         return _response(
             400,
@@ -142,9 +140,7 @@ def lambda_handler(event, context):
 
     try:
         calc_age = _floor_3(gender_info["minus_def"] * age)
-        predict_breathing_capacity = _floor_3(
-            (gender_info["base_val_def"] - calc_age) * height
-        )
+        predict_breathing_capacity = _floor_3((gender_info["base_val_def"] - calc_age) * height)
         if predict_breathing_capacity <= 0:
             return _response(
                 400,

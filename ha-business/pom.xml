@@ -14,6 +14,10 @@
     <relativePath>../ha-pom</relativePath>
   </parent>
 
+  <properties>
+    <jacoco.minimum.line.coverage>0.79</jacoco.minimum.line.coverage>
+  </properties>
+
   <dependencies>
     <dependency>
       <groupId>jp.co.ha</groupId>

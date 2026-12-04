@@ -19,5 +19,6 @@ CodeBuildプロジェクト `ha-track-pr-ci` は [buildspec-python-ci.yml](ci/bu
 `ha-track-pr-ci-ha-track-coverage` レポートグループとする。 [CodeBuildのレポート権限](https://docs.aws.amazon.com/codebuild/latest/userguide/test-permissions.html)
 
 成功したPRビルドの「Reports」で、行・分岐カバレッジを確認できる。
+同じビルドで計算API（`ha-calc-api`）のRuff、単体テスト、カバレッジ下限も確認する。計算APIのカバレッジはビルドログに表示する。
 
 ローカル開発・ビルド手順は [ha-build](../ha-build/README.md)、計算APIの構成と配布手順は [ha-calc-api](../ha-calc-api/README.md) を参照する。ローカル検証資料は [Step Functions](../ha-docs/content/aws/local/step-functions/) と [Athena](../ha-docs/content/aws/local/athena/) にある。

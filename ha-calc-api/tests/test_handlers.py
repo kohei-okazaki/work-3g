@@ -99,7 +99,13 @@ class CalculationHandlerTest(unittest.TestCase):
     def test_calorie_rejects_out_of_range_and_malformed_parameters(self):
         self.assert_invalid_parameters(
             calorie,
-            {"gender": "0", "age": "30", "height": "170", "weight": "65", "life_work_metabolism": "500"},
+            {
+                "gender": "0",
+                "age": "30",
+                "height": "170",
+                "weight": "65",
+                "life_work_metabolism": "500",
+            },
             [
                 ("gender", "2", "is 0 or 1"),
                 ("age", "-1", "is positive"),
@@ -150,7 +156,11 @@ class CalculationHandlerTest(unittest.TestCase):
         )
 
     def test_empty_query_returns_only_the_first_required_parameter(self):
-        for handler, field in ((basic, "height"), (calorie, "gender"), (breathing_capacity, "gender")):
+        for handler, field in (
+            (basic, "height"),
+            (calorie, "gender"),
+            (breathing_capacity, "gender"),
+        ):
             for event in ({}, {"queryStringParameters": None}):
                 with self.subTest(handler=handler.__module__, event=event):
                     self.assert_response(
@@ -176,7 +186,11 @@ class CalculationHandlerTest(unittest.TestCase):
                 self.assert_invalid_parameters(
                     handler,
                     params,
-                    [(field, value, "must be finite") for field in fields for value in ("inf", "-inf")],
+                    [
+                        (field, value, "must be finite")
+                        for field in fields
+                        for value in ("inf", "-inf")
+                    ],
                 )
 
     def test_unrepresentable_calculations_return_bad_request(self):
@@ -185,7 +199,13 @@ class CalculationHandlerTest(unittest.TestCase):
             (basic, {"height": "1e308", "weight": "65"}),
             (
                 calorie,
-                {"gender": "0", "age": "30", "height": "170", "weight": "65", "life_work_metabolism": "1e308"},
+                {
+                    "gender": "0",
+                    "age": "30",
+                    "height": "170",
+                    "weight": "65",
+                    "life_work_metabolism": "1e308",
+                },
             ),
             (
                 calorie,
@@ -212,14 +232,24 @@ class CalculationHandlerTest(unittest.TestCase):
             with self.subTest(age=age, height=height):
                 self.assert_response(
                     breathing_capacity(
-                        {"queryStringParameters": {"gender": "0", "age": age, "height": height}}, None
+                        {"queryStringParameters": {"gender": "0", "age": age, "height": height}},
+                        None,
                     ),
                     400,
-                    {"result": 1, "detail": "Invalid parameters. predicted breathing capacity must be positive."},
+                    {
+                        "result": 1,
+                        "detail": "Invalid parameters. predicted breathing capacity must be positive.",
+                    },
                 )
 
     def test_calorie_rejects_non_positive_base_metabolism(self):
-        params = {"gender": "0", "age": "999", "height": "170", "weight": "65", "life_work_metabolism": "500"}
+        params = {
+            "gender": "0",
+            "age": "999",
+            "height": "170",
+            "weight": "65",
+            "life_work_metabolism": "500",
+        }
         self.assert_response(
             calorie({"queryStringParameters": params}, None),
             400,

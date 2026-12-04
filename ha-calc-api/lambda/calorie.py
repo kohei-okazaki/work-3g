@@ -57,27 +57,27 @@ def lambda_handler(event, context):
 
     try:
         gender = int(params.get("gender"))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         gender = None
 
     try:
         age = int(params.get("age"))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         age = None
 
     try:
         height = float(params.get("height"))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         height = float("nan")
 
     try:
         weight = float(params.get("weight"))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         weight = float("nan")
 
     try:
         life_work_metabolism = float(params.get("life_work_metabolism"))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         life_work_metabolism = float("nan")
 
     request_data = {
@@ -194,12 +194,11 @@ def lambda_handler(event, context):
         calc_height = _floor_3(gender_info["height_def"] * height)
         calc_age = _floor_3(gender_info["age_def"] * age)
 
-        base_metabolism = _floor_3(
-            calc_weight + calc_height - calc_age + gender_info["adjust_def"]
-        )
+        base_metabolism = _floor_3(calc_weight + calc_height - calc_age + gender_info["adjust_def"])
         if base_metabolism <= 0:
             return _response(
-                400, {"result": 1, "detail": "Invalid parameters. base metabolism must be positive."}
+                400,
+                {"result": 1, "detail": "Invalid parameters. base metabolism must be positive."},
             )
         lost_calorie_per_day = _floor_3(base_metabolism + life_work_metabolism)
     except ArithmeticError:

@@ -52,12 +52,12 @@ def lambda_handler(event, context):
 
     try:
         height = float(params.get("height"))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         height = float("nan")
 
     try:
         weight = float(params.get("weight"))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         weight = float("nan")
 
     if math.isnan(height):
