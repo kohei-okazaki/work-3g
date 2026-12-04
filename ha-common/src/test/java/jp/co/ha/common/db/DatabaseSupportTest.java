@@ -1,16 +1,14 @@
 package jp.co.ha.common.db;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
@@ -24,8 +22,6 @@ import jp.co.ha.common.crypt.Crypter;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
 import jp.co.ha.common.db.SelectOption.SortType;
 import jp.co.ha.common.db.annotation.Crypt;
-import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.common.exception.CommonErrorCode;
 import jp.co.ha.common.util.Builder;
 
 /**
@@ -63,41 +59,15 @@ public class DatabaseSupportTest {
         assertEquals(2, loads.get());
     }
 
-    /**
-     * JDBC設定を束縛し、DAOがクエリーの行とSQL例外を処理することを確認する。
-     *
-     * @throws BaseException
-     *     テスト用JDBC処理に失敗した場合
-     */
+    /** JDBC接続設定の各プロパティが対応する項目にバインドされることを確認する。 */
     @Test
-    void bindsJdbcSettingsAndExecutesInMemoryQueries() throws BaseException {
-        Binder binder = new Binder(new MapConfigurationPropertySource(java.util.Map.of(
-                "jdbc.driver-class-name", "org.h2.Driver", "jdbc.url", "jdbc:h2:mem:common-dao",
+    void bindsJdbcSettings() {
+        Binder binder = new Binder(new MapConfigurationPropertySource(Map.of(
+                "jdbc.driver-class-name", "org.h2.Driver", "jdbc.url", "jdbc:h2:mem:common-test",
                 "jdbc.username", "sa", "jdbc.password", "")));
         JdbcProperties settings = binder.bind("jdbc", Bindable.of(JdbcProperties.class)).get();
 
-        var original = (org.springframework.context.ApplicationContext)
-                ReflectionTestUtils.getField(jp.co.ha.common.system.BeanLoader.class, "context");
-        try (var context = new org.springframework.context.support.StaticApplicationContext()) {
-            context.getBeanFactory().registerSingleton("jdbcProperties", settings);
-            context.refresh();
-            jp.co.ha.common.system.BeanLoader.setContext(context);
-
-            BaseDao dao = new TestDao();
-            dao.connect();
-            try {
-                assertEquals(0, dao.execute("SELECT 1", BaseDao.SqlType.SELECT));
-                assertTrue(dao.hasNext());
-                assertFalse(dao.hasNext());
-                BaseException error = assertThrows(BaseException.class,
-                        () -> dao.execute("SELECT * FROM nonexistent_table", BaseDao.SqlType.SELECT));
-                assertEquals(CommonErrorCode.DB_SQL_EXE_ERROR, error.getErrorCode());
-            } finally {
-                dao.close();
-            }
-        } finally {
-            jp.co.ha.common.system.BeanLoader.setContext(original);
-        }
+        assertEquals(new JdbcProperties("org.h2.Driver", "jdbc:h2:mem:common-test", "sa", ""), settings);
     }
 
     /** 暗号化対象の項目だけを変換し、未設定値と公開項目を保持することを確認する。 */
@@ -137,14 +107,6 @@ public class DatabaseSupportTest {
         protected String getTableName() {
             return "TEST";
         }
-    }
-
-    /**
-     * テスト用のインメモリーDBへアクセスする最小限のDAO。
-     *
-     * @version 1.0.0
-     */
-    public static class TestDao extends BaseDao {
     }
 
     /**

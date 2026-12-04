@@ -24,8 +24,7 @@ import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.type.BaseEnum;
 
 /**
- * 日付のUtilクラス<br>
- * {@linkplain DateUtil}のJava8対応クラス
+ * 日付と時刻の変換、書式化、比較を行うユーティリティクラス。
  *
  * @version 1.0.0
  */

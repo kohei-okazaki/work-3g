@@ -200,7 +200,8 @@ public class StringUtil {
      *     対象文字列
      * @return 結合した文字列
      */
-    public String join(String delim, Predicate<String> ignoreRule, String... values) {
+    public static String join(String delim, Predicate<String> ignoreRule,
+            String... values) {
 
         if (isEmpty(delim) || CollectionUtil.isEmpty(Arrays.asList(values))) {
             return null;
