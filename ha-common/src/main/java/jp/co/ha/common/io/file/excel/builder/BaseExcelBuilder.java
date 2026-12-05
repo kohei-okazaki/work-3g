@@ -34,7 +34,7 @@ public abstract class BaseExcelBuilder<T extends BaseExcelModel>
     private static final String XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
     /** ヘッダーを出力するときに使用する先頭行のインデックス。 */
-    protected final int HEADER_POSITION = 0;
+    protected static final int HEADER_POSITION = 0;
     /** Excelモデルリスト */
     protected List<T> modelList;
     /** Excel設定情報 */

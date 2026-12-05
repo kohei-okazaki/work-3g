@@ -46,7 +46,7 @@ public class HealthInfoRegistApiControllerTest {
     private static final String API_KEY = "0123456789abcdef".repeat(4);
 
     /** MVC の JSON 変換とリクエストモデルの直列化に共用するマッパー */
-    private final JsonMapper jsonMapper = JsonMapper.builder().build();
+    private final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
 
     /**
      * テストモードを省略しても、身長・体重と利用者の識別情報が登録サービスに渡ることを確認する。
@@ -62,7 +62,7 @@ public class HealthInfoRegistApiControllerTest {
         ReflectionTestUtils.setField(controller, "validator", new BeanValidator<>());
 
         MockMvc mvc = MockMvcBuilders.standaloneSetup(controller)
-                .setMessageConverters(new JacksonJsonHttpMessageConverter(jsonMapper))
+                .setMessageConverters(new JacksonJsonHttpMessageConverter(JSON_MAPPER))
                 .build();
 
         mvc.perform(post("/api/{seq_user_id}/healthinfo", 1L)
@@ -121,7 +121,7 @@ public class HealthInfoRegistApiControllerTest {
 
         MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(handler)
-                .setMessageConverters(new JacksonJsonHttpMessageConverter(jsonMapper))
+                .setMessageConverters(new JacksonJsonHttpMessageConverter(JSON_MAPPER))
                 .build()
                 .perform(post("/api/1/healthinfo")
                         .header("Api-Key", "f".repeat(64))
@@ -146,7 +146,7 @@ public class HealthInfoRegistApiControllerTest {
         request.setHeight(new BigDecimal("170.5"));
         request.setWeight(new BigDecimal("65.2"));
 
-        JsonNode json = jsonMapper.readTree(jsonMapper.writeValueAsString(request));
+        JsonNode json = JSON_MAPPER.readTree(JSON_MAPPER.writeValueAsString(request));
 
         assertAll(
                 () -> assertFalse(json.has("test_mode")),

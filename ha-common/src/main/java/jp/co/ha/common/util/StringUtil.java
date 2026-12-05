@@ -43,7 +43,7 @@ public class StringUtil {
     /** アンダースコア */
     public static final String UNDER_SCORE = "_";
     /** タブ */
-    public static final String TAB = "	";
+    public static final String TAB = "\t";
     /** 半角ｶﾅ */
     private static final char[] HALF_KANA = { '｡', '｢', '｣', '､', '･',
             'ｦ', 'ｧ', 'ｨ', 'ｩ', 'ｪ', 'ｫ', 'ｬ', 'ｭ', 'ｮ', 'ｯ', 'ｰ', 'ｱ', 'ｲ',
@@ -52,7 +52,7 @@ public class StringUtil {
             'ﾍ', 'ﾎ', 'ﾏ', 'ﾐ', 'ﾑ', 'ﾒ', 'ﾓ', 'ﾔ', 'ﾕ', 'ﾖ', 'ﾗ', 'ﾘ', 'ﾙ',
             'ﾚ', 'ﾛ', 'ﾜ', 'ﾝ', 'ﾞ', 'ﾟ' };
     /** 全角カナ */
-    private static final char[] FULLKANA = { '。', '「', '」', '、', '・',
+    private static final char[] FULL_KANA = { '。', '「', '」', '、', '・',
             'ヲ', 'ァ', 'ィ', 'ゥ', 'ェ', 'ォ', 'ャ', 'ュ', 'ョ', 'ッ', 'ー', 'ア', 'イ',
             'ウ', 'エ', 'オ', 'カ', 'キ', 'ク', 'ケ', 'コ', 'サ', 'シ', 'ス', 'セ', 'ソ',
             'タ', 'チ', 'ツ', 'テ', 'ト', 'ナ', 'ニ', 'ヌ', 'ネ', 'ノ', 'ハ', 'ヒ', 'フ',
@@ -328,7 +328,7 @@ public class StringUtil {
      */
     private static char toFullKana(char c) {
         if (c >= HALF_KANA_FIRST_CHAR && c <= HALF_KANA_LAST_CHAR) {
-            return FULLKANA[c - HALF_KANA_FIRST_CHAR];
+            return FULL_KANA[c - HALF_KANA_FIRST_CHAR];
         } else {
             return c;
         }

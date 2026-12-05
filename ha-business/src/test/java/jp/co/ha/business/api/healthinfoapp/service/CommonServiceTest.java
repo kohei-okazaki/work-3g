@@ -29,7 +29,7 @@ import jp.co.ha.db.entity.User;
  *
  * @version 1.0.0
  */
-class CommonServiceTest {
+public class CommonServiceTest {
 
     /** 利用可能なテストユーザに設定する64桁のAPIキー。 */
     private static final String API_KEY = "0123456789abcdef".repeat(4);

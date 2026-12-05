@@ -30,7 +30,7 @@ import jp.co.ha.common.exception.ValidateErrorCode;
  *
  * @version 1.0.0
  */
-class ErrorMessageConfigurationTest {
+public class ErrorMessageConfigurationTest {
 
     /**
      * ダッシュボードの各プロファイルで、画面メッセージと公開エラーコードを設定どおりに解決できることを確認する。

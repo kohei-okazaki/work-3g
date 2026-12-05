@@ -21,7 +21,7 @@ import jp.co.ha.root.contents.note.request.NoteListApiRequest;
  *
  * @version 1.0.0
  */
-class NoteListApiControllerTest {
+public class NoteListApiControllerTest {
 
     /**
      * 対象ユーザに限定した検索条件と有効件数が、メモ一覧および総ページ数に使われることを確認する。

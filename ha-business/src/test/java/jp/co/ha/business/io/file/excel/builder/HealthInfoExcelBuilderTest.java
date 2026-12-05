@@ -24,7 +24,7 @@ import jp.co.ha.common.io.file.excel.ExcelConfig.ExcelConfigBuilder;
  *
  * @version 1.0.0
  */
-class HealthInfoExcelBuilderTest {
+public class HealthInfoExcelBuilderTest {
 
     /** 健康情報シートの先頭行と末尾行に出力される列名の期待値。 */
     private static final String[] HEADERS = {

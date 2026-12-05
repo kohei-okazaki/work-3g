@@ -37,14 +37,14 @@ import jp.co.ha.root.type.RootRoleType;
 public class RootRequestContractTest {
 
     /** 管理者APIのJSON入出力を再現するためのJacksonマッパー */
-    private final JsonMapper mapper = JsonMapper.builder().build();
+    private final JsonMapper MAPPER = JsonMapper.builder().build();
 
     /**
      * 管理者編集のロールコード、フラグ、日付を既存のJSONから読み取る。
      */
     @Test
     void bindsRoleCodesAndPasswordExpiry() {
-        UserEditApiRequest request = mapper.readValue("""
+        UserEditApiRequest request = MAPPER.readValue("""
                 {"roles":["00","01","02"],"delete_flag":true,
                  "password_expire":"2027/01/03","remarks":"fixture","future_field":42}
                 """, UserEditApiRequest.class);
@@ -77,7 +77,7 @@ public class RootRequestContractTest {
      */
     @Test
     void preservesDecimalInputAndValidatesPositiveHeight() {
-        HealthInfoEditApiRequest request = mapper.readValue("""
+        HealthInfoEditApiRequest request = MAPPER.readValue("""
                 {"seq_user_id":42,"height":-0.1,"weight":69.75}
                 """, HealthInfoEditApiRequest.class);
 
@@ -91,10 +91,10 @@ public class RootRequestContractTest {
      */
     @Test
     void validatesInquiryStatusCode() {
-        InquiryEditApiRequest valid = mapper.readValue("""
+        InquiryEditApiRequest valid = MAPPER.readValue("""
                 {"status":"01","seq_login_id":42}
                 """, InquiryEditApiRequest.class);
-        InquiryEditApiRequest invalid = mapper.readValue("""
+        InquiryEditApiRequest invalid = MAPPER.readValue("""
                 {"status":"99","seq_login_id":42}
                 """, InquiryEditApiRequest.class);
 
@@ -115,7 +115,7 @@ public class RootRequestContractTest {
     @ParameterizedTest
     @CsvSource({ "30,true", "31,false" })
     void validatesNoteTitleAtByteBoundary(int size, boolean valid) {
-        NoteEntryApiRequest request = mapper.readValue("""
+        NoteEntryApiRequest request = MAPPER.readValue("""
                 {"seq_login_id":42,"title":"%s","detail":"fixture"}
                 """.formatted("a".repeat(size)), NoteEntryApiRequest.class);
 
@@ -129,7 +129,7 @@ public class RootRequestContractTest {
      */
     @Test
     void allowsForwardCompatibleFieldsForNoteDeletionModel() {
-        assertNotNull(mapper.readValue("""
+        assertNotNull(MAPPER.readValue("""
                 {"future_field":42}
                 """, NoteDeleteApiRequest.class));
     }
@@ -143,8 +143,8 @@ public class RootRequestContractTest {
                 {"title":"お知らせ","date":"2026/01/02","detail":"fixture",
                  "tag":{"color":"blue","future_field":42}}
                 """;
-        NewsEntryApiRequest entry = mapper.readValue(input, NewsEntryApiRequest.class);
-        NewsEditApiRequest edit = mapper.readValue(input, NewsEditApiRequest.class);
+        NewsEntryApiRequest entry = MAPPER.readValue(input, NewsEntryApiRequest.class);
+        NewsEditApiRequest edit = MAPPER.readValue(input, NewsEditApiRequest.class);
 
         assertEquals("blue", entry.getTag().getColor());
         assertEquals("blue", edit.getTag().getColor());

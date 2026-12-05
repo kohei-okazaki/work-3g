@@ -3,7 +3,10 @@ package jp.co.ha.common.db;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
@@ -53,6 +56,31 @@ public class DatabaseSupportTest {
         cache.delete();
         assertEquals(List.of(2), cache.get(() -> List.of(loads.incrementAndGet())));
         assertEquals(2, loads.get());
+    }
+
+    /** キャッシュのログを実行時クラスごとに出力し、同じインスタンスではロガーを再利用することを確認する。 */
+    @Test
+    void logsUsingEachCacheRuntimeClass() {
+        org.slf4j.Logger testLogger = mock(org.slf4j.Logger.class);
+        org.slf4j.Logger subclassLogger = mock(org.slf4j.Logger.class);
+
+        try (var factory = mockStatic(org.slf4j.LoggerFactory.class)) {
+            factory.when(() -> org.slf4j.LoggerFactory.getLogger(any(Class.class)))
+                    .thenAnswer(invocation -> invocation.getArgument(0) == TestCache.class ? testLogger : subclassLogger);
+            TestCache cache = new TestCache();
+            TestCache subclass = new TestCache() {
+            };
+
+            cache.get(() -> List.of(1));
+            cache.get(() -> List.of(2));
+            subclass.get(() -> List.of(3));
+
+            verify(testLogger).debug("TEST is no cache.");
+            verify(testLogger).debug("TEST's cache is enable.");
+            verify(subclassLogger).debug("TEST is no cache.");
+            factory.verify(() -> org.slf4j.LoggerFactory.getLogger(TestCache.class));
+            factory.verify(() -> org.slf4j.LoggerFactory.getLogger(subclass.getClass()));
+        }
     }
 
     /** 暗号化対象の項目だけを変換し、未設定値と公開項目を保持することを確認する。 */

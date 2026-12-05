@@ -49,7 +49,7 @@ public class LoginController implements BaseWebController {
     private static final SelectOption SELECT_OPTION = new SelectOptionBuilder()
             .orderBy("HEALTH_INFO_REG_DATE", DESC).limit(10).build();
     /** 最新の測定値と前回との差を表示するための最新 2 件の検索条件 */
-    private static final SelectOption SELECT_OPTION＿LATEST = new SelectOptionBuilder()
+    private static final SelectOption SELECT_OPTION_LATEST = new SelectOptionBuilder()
             .orderBy("HEALTH_INFO_REG_DATE", DESC).limit(2).build();
 
     /** ログイン済みの利用者 ID をセッションから読み出すコンポーネント */
@@ -269,7 +269,7 @@ public class LoginController implements BaseWebController {
      */
     private List<HealthInfo> getLatestHealthInfoList(Long seqUserId) {
         return healthInfoSearchService.findBySeqUserId(seqUserId,
-                SELECT_OPTION＿LATEST);
+                SELECT_OPTION_LATEST);
     }
 
     /**

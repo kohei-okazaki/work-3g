@@ -26,7 +26,7 @@ import jp.co.ha.common.exception.CommonErrorCode;
  *
  * @version 1.0.0
  */
-class ErrorMessageConfigurationTest {
+public class ErrorMessageConfigurationTest {
 
     /**
      * プロファイルごとの設定を適用し、公開エラーコードと入力検証メッセージを解決できることを確認する。

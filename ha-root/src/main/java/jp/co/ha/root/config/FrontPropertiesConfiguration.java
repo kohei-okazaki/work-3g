@@ -16,7 +16,7 @@ import org.springframework.validation.annotation.Validated;
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(FrontPropertiesConfiguration.FrontProperties.class)
-class FrontPropertiesConfiguration {
+public class FrontPropertiesConfiguration {
 
     /**
      * 画面ごとのページ件数を、コントローラーから従来のアクセサーで利用できる形にまとめる。

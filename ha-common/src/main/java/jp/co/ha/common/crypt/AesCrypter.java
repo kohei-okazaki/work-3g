@@ -31,7 +31,7 @@ import jp.co.ha.common.util.StringUtil;
 public class AesCrypter implements Crypter {
 
     /** 暗号化または復号に失敗した原因を記録するロガー。 */
-    private static Logger LOG = LoggerFactory.getLogger(AesCrypter.class);
+    private static final Logger LOG = LoggerFactory.getLogger(AesCrypter.class);
     /** AESの秘密鍵をAWS Systems Managerから取得する連携処理。 */
     @Autowired
     private AwsSystemsManagerComponent ssm;

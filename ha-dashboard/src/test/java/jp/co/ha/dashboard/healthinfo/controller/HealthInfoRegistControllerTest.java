@@ -28,7 +28,7 @@ import jp.co.ha.db.entity.HealthInfo;
  *
  * @version 1.0.0
  */
-class HealthInfoRegistControllerTest {
+public class HealthInfoRegistControllerTest {
 
     /** 登録リクエストのセッションで使用する利用者 ID */
     private static final Long USER_ID = 1L;

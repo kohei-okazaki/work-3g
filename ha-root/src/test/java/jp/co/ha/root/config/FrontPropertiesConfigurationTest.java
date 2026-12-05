@@ -19,7 +19,7 @@ import org.springframework.core.io.ClassPathResource;
  *
  * @version 1.0.0
  */
-class FrontPropertiesConfigurationTest {
+public class FrontPropertiesConfigurationTest {
 
     /**
      * 各プロファイルの URL と全画面のページ件数を既存のアクセサーから取得できることを確認する。

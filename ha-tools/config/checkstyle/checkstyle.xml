@@ -72,7 +72,21 @@
     </module>
     <module name="TypeName" />
     <module name="MethodName" />
-    <module name="MemberName" />
+    <!-- インスタンスフィールドは final の有無に応じて命名を検証する。 -->
+    <module name="MatchXpath">
+      <property name="id" value="MemberName" />
+      <property name="query" value="//OBJBLOCK[not(parent::INTERFACE_DEF or parent::ANNOTATION_DEF)]
+        /VARIABLE_DEF[not(MODIFIERS/LITERAL_STATIC or MODIFIERS/FINAL)]
+        /IDENT[not(matches(@text, '^[a-z][a-zA-Z0-9]*$'))]" />
+      <message key="matchxpath.match" value="final でないインスタンスフィールドには小文字のキャメルケースを使用してください。" />
+    </module>
+    <module name="MatchXpath">
+      <property name="id" value="FinalMemberName" />
+      <property name="query" value="//OBJBLOCK[not(parent::INTERFACE_DEF or parent::ANNOTATION_DEF)]
+        /VARIABLE_DEF[MODIFIERS/FINAL and not(MODIFIERS/LITERAL_STATIC)]
+        /IDENT[not(matches(@text, '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'))]" />
+      <message key="matchxpath.match" value="final のインスタンスフィールドには大文字のスネークケースを使用してください。" />
+    </module>
     <module name="StaticVariableName" />
     <module name="ConstantName" />
     <module name="RecordComponentName" />

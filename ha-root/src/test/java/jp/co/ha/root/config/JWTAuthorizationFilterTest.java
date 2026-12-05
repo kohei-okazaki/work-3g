@@ -38,29 +38,29 @@ import io.jsonwebtoken.Jwts;
  *
  * @version 1.0.0
  */
-class JWTAuthorizationFilterTest {
+public class JWTAuthorizationFilterTest {
 
     /** 実行環境の署名鍵に依存せず JWT を検証するための鍵プロバイダー */
-    private final JwtSigningKeyProvider provider = mock(JwtSigningKeyProvider.class);
+    private final JwtSigningKeyProvider PROVIDER = mock(JwtSigningKeyProvider.class);
 
     /** リクエスト処理時のコンテキスト登録を検証するフィルター */
-    private final JWTAuthorizationFilter filter = new JWTAuthorizationFilter(
-            authentication -> authentication, provider);
+    private final JWTAuthorizationFilter FILTER = new JWTAuthorizationFilter(
+            authentication -> authentication, PROVIDER);
 
     /** フィルター処理前のコンテキストが保持する認証情報 */
-    private final Authentication previousAuthentication =
+    private final Authentication PREVIOUS_AUTHENTICATION =
             UsernamePasswordAuthenticationToken.authenticated("previous-user", null, List.of());
 
     /** フィルター処理前から参照されている認証コンテキスト */
-    private final SecurityContext previousContext = SecurityContextHolder.createEmptyContext();
+    private final SecurityContext PREVIOUS_CONTEXT = SecurityContextHolder.createEmptyContext();
 
     /**
      * フィルター処理前に別の認証情報を持つコンテキストを用意する。
      */
     @BeforeEach
     void setUp() {
-        previousContext.setAuthentication(previousAuthentication);
-        SecurityContextHolder.setContext(previousContext);
+        PREVIOUS_CONTEXT.setAuthentication(PREVIOUS_AUTHENTICATION);
+        SecurityContextHolder.setContext(PREVIOUS_CONTEXT);
     }
 
     /**
@@ -84,10 +84,10 @@ class JWTAuthorizationFilterTest {
         filterRequest(createBearerRequest("jwt-user"));
 
         SecurityContext context = SecurityContextHolder.getContext();
-        assertNotSame(previousContext, context);
+        assertNotSame(PREVIOUS_CONTEXT, context);
         assertEquals("jwt-user", context.getAuthentication().getName());
         assertTrue(context.getAuthentication().isAuthenticated());
-        assertSame(previousAuthentication, previousContext.getAuthentication());
+        assertSame(PREVIOUS_AUTHENTICATION, PREVIOUS_CONTEXT.getAuthentication());
     }
 
     /**
@@ -112,8 +112,8 @@ class JWTAuthorizationFilterTest {
 
         filterRequest(request);
 
-        assertSame(previousContext, SecurityContextHolder.getContext());
-        assertSame(previousAuthentication, previousContext.getAuthentication());
+        assertSame(PREVIOUS_CONTEXT, SecurityContextHolder.getContext());
+        assertSame(PREVIOUS_AUTHENTICATION, PREVIOUS_CONTEXT.getAuthentication());
     }
 
     /**
@@ -129,9 +129,9 @@ class JWTAuthorizationFilterTest {
         filterRequest(createBearerRequest(null));
 
         SecurityContext context = SecurityContextHolder.getContext();
-        assertNotSame(previousContext, context);
+        assertNotSame(PREVIOUS_CONTEXT, context);
         assertNull(context.getAuthentication());
-        assertSame(previousAuthentication, previousContext.getAuthentication());
+        assertSame(PREVIOUS_AUTHENTICATION, PREVIOUS_CONTEXT.getAuthentication());
     }
 
     /**
@@ -143,7 +143,7 @@ class JWTAuthorizationFilterTest {
      */
     private MockHttpServletRequest createBearerRequest(String subject) {
         SecretKey key = Jwts.SIG.HS256.key().build();
-        when(provider.get()).thenReturn(key);
+        when(PROVIDER.get()).thenReturn(key);
         String token = Jwts.builder().id("context-test").subject(subject).signWith(key).compact();
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader(HEADER_AUTHORIZATION, TOKEN_PREFIX + token);
@@ -162,7 +162,7 @@ class JWTAuthorizationFilterTest {
      */
     private void filterRequest(MockHttpServletRequest request) throws IOException, ServletException {
         MockFilterChain chain = new MockFilterChain();
-        filter.doFilter(request, new MockHttpServletResponse(), chain);
+        FILTER.doFilter(request, new MockHttpServletResponse(), chain);
         assertSame(request, chain.getRequest());
     }
 }

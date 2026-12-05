@@ -26,7 +26,7 @@ import jp.co.ha.db.mapper.UserMapper;
  *
  * @version 1.0.0
  */
-class UserSearchServiceImplTest {
+public class UserSearchServiceImplTest {
 
     /**
      * API利用可能ユーザの検索には、未削除と当日以降のパスワード有効期限が必要であることを確認する。

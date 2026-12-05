@@ -249,7 +249,7 @@ public class UserTransactionTest {
     public static class TransactionalWriter {
 
         /** MyBatis経由でファイル設定を登録する業務サービス。 */
-        private final HealthInfoFileSettingCreateService settings;
+        private final HealthInfoFileSettingCreateService SETTINGS;
 
         /**
          * テスト対象の書き込みサービスを受け取る。
@@ -258,7 +258,7 @@ public class UserTransactionTest {
          *     ファイル設定を保存するサービス
          */
         public TransactionalWriter(HealthInfoFileSettingCreateService settings) {
-            this.settings = settings;
+            this.SETTINGS = settings;
         }
 
         /**
@@ -279,7 +279,7 @@ public class UserTransactionTest {
             setting.setFooterFlag(false);
             setting.setMaskFlag(false);
             setting.setEnclosureCharFlag(false);
-            settings.create(setting);
+            SETTINGS.create(setting);
             if (fail) {
                 throw new IllegalStateException("rollback requested after insert");
             }

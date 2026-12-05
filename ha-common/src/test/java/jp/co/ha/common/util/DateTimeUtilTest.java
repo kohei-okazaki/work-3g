@@ -41,6 +41,17 @@ public class DateTimeUtilTest {
     }
 
     /**
+     * 日時のフォーマットにミリ秒が含まれることを確認する。
+     */
+    @Test
+    void formatsDateTimeWithMilliseconds() {
+        LocalDateTime dateTime = LocalDateTime.of(2024, 2, 29, 8, 9, 10, 123_000_000);
+
+        assertEquals("2024/02/29 08:09:10.123",
+                DateTimeUtil.toString(dateTime, DateFormatType.YYYYMMDDHHMMSS_MILLIS));
+    }
+
+    /**
      * 存在しない日を翌月や月末へ丸めずに拒否することを確認する。
      *
      * @param invalidDate

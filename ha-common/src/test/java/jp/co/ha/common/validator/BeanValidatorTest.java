@@ -248,7 +248,7 @@ public class BeanValidatorTest extends BaseCommonTest {
      *
      * @version 1.0.0
      */
-    static class RequiredTestBean {
+    public static class RequiredTestBean {
 
         /** 必須入力の検証に使う文字列。 */
         @Required
@@ -280,7 +280,7 @@ public class BeanValidatorTest extends BaseCommonTest {
      *
      * @version 1.0.0
      */
-    static class MinEqualsLengthTestBean {
+    public static class MinEqualsLengthTestBean {
 
         /** 最小文字数の境界を含む検証に使う文字列。 */
         @Length(length = 3, mode = LESS_EQUAL)
@@ -312,7 +312,7 @@ public class BeanValidatorTest extends BaseCommonTest {
      *
      * @version 1.0.0
      */
-    static class MinLengthTestBean {
+    public static class MinLengthTestBean {
 
         /** 最小文字数の境界を含まない検証に使う文字列。 */
         @Length(length = 3, mode = LESS_THAN)
@@ -345,7 +345,7 @@ public class BeanValidatorTest extends BaseCommonTest {
      *
      * @version 1.0.0
      */
-    static class MaxEqualsLengthTestBean {
+    public static class MaxEqualsLengthTestBean {
 
         /** 最大文字数の境界を含む検証に使う文字列。 */
         @Length(length = 3, mode = GREATER_EQUAL)
@@ -377,7 +377,7 @@ public class BeanValidatorTest extends BaseCommonTest {
      *
      * @version 1.0.0
      */
-    static class MaxLengthTestBean {
+    public static class MaxLengthTestBean {
 
         /** 最大文字数の境界を含まない検証に使う文字列。 */
         @Length(length = 3, mode = GREATER_THAN)
@@ -409,7 +409,7 @@ public class BeanValidatorTest extends BaseCommonTest {
      *
      * @version 1.0.0
      */
-    static class HalfNumberPatternTestBean {
+    public static class HalfNumberPatternTestBean {
 
         /** 半角数字の検証に使う文字列。 */
         @Pattern(regixPattern = RegexType.HALF_NUMBER)
@@ -441,7 +441,7 @@ public class BeanValidatorTest extends BaseCommonTest {
      *
      * @version 1.0.0
      */
-    static class HalfCharPatternTestBean {
+    public static class HalfCharPatternTestBean {
 
         /** 半角英字の検証に使う文字列。 */
         @Pattern(regixPattern = RegexType.HALF_CHAR)

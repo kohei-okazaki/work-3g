@@ -22,7 +22,7 @@ import software.amazon.awssdk.regions.Region;
  *
  * @version 1.0.0
  */
-class BusinessPropertyConfigTest {
+public class BusinessPropertyConfigTest {
 
     /**
      * local と dev の設定から従来どおりの値を読み込み、接続先の上書きを反映する。

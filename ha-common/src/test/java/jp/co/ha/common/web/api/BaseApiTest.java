@@ -37,7 +37,7 @@ import jp.co.ha.common.web.form.BaseApiResponse;
  * @version 1.0.0
  */
 @Timeout(10)
-class BaseApiTest {
+public class BaseApiTest {
 
     /** 日付のクエリ化と本文への変換を確認する共通リクエスト。 */
     private static final TestRequest REQUEST = new TestRequest(LocalDate.of(2026, 1, 2));
@@ -47,7 +47,7 @@ class BaseApiTest {
             """;
 
     /** HTTPハンドラーが受け取ったリクエストをテストスレッドから参照するための記録。 */
-    private final AtomicReference<ReceivedRequest> receivedRequest = new AtomicReference<>();
+    private final AtomicReference<ReceivedRequest> RECEIVED_REQUEST = new AtomicReference<>();
     /** テストごとに起動し、完了後に停止するローカルHTTPサーバー。 */
     private HttpServer server;
 
@@ -79,7 +79,7 @@ class BaseApiTest {
         assertEquals(HttpStatus.OK, info.getHttpStatus());
         assertNotNull(info.getRequestDate());
         assertNotNull(info.getResponseDate());
-        ReceivedRequest received = receivedRequest.get();
+        ReceivedRequest received = RECEIVED_REQUEST.get();
         assertEquals("GET", received.method());
         assertEquals("/api%20test", received.uri().getRawPath());
         assertEquals("date=2026-01-02", received.uri().getRawQuery());
@@ -108,7 +108,7 @@ class BaseApiTest {
         TestResponse response = new TestApi(HttpMethod.valueOf(method)).callApi(REQUEST, info);
 
         assertEquals("ok", response.message);
-        ReceivedRequest received = receivedRequest.get();
+        ReceivedRequest received = RECEIVED_REQUEST.get();
         assertEquals(method, received.method());
         assertEquals(MediaType.APPLICATION_JSON_VALUE,
                 received.headers().getFirst(HttpHeaders.CONTENT_TYPE));
@@ -133,7 +133,7 @@ class BaseApiTest {
 
         assertEquals(HttpStatus.NO_CONTENT, info.getHttpStatus());
         assertNotNull(info.getResponseDate());
-        ReceivedRequest received = receivedRequest.get();
+        ReceivedRequest received = RECEIVED_REQUEST.get();
         assertEquals(method, received.method());
         assertEquals("", received.body());
         String expectedContentType = HttpMethod.DELETE.equals(httpMethod)
@@ -179,7 +179,7 @@ class BaseApiTest {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", exchange -> {
             try (exchange) {
-                receivedRequest.set(new ReceivedRequest(exchange.getRequestMethod(),
+                RECEIVED_REQUEST.set(new ReceivedRequest(exchange.getRequestMethod(),
                         exchange.getRequestURI(), exchange.getRequestHeaders(),
                         new String(exchange.getRequestBody().readAllBytes(), UTF_8)));
                 if (responseBody == null) {
@@ -291,10 +291,10 @@ class BaseApiTest {
      *
      * @version 1.0.0
      */
-    private static class TestApi extends BaseApi<TestRequest, TestResponse> {
+    public static class TestApi extends BaseApi<TestRequest, TestResponse> {
 
         /** 各テストケースで使用するHTTPメソッド。 */
-        private final HttpMethod method;
+        private final HttpMethod METHOD;
 
         /**
          * 検証するHTTPメソッドを指定してクライアントを構築する。
@@ -303,7 +303,7 @@ class BaseApiTest {
          *     検証するHTTPメソッド
          */
         TestApi(HttpMethod method) {
-            this.method = method;
+            this.METHOD = method;
         }
 
         @Override
@@ -313,7 +313,7 @@ class BaseApiTest {
 
         @Override
         public HttpMethod getHttpMethod() {
-            return method;
+            return METHOD;
         }
 
         @Override

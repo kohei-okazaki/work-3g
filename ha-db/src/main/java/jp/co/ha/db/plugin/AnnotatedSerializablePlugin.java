@@ -9,8 +9,6 @@ import org.mybatis.generator.api.dom.java.FullyQualifiedJavaType;
 import org.mybatis.generator.api.dom.java.JavaVisibility;
 import org.mybatis.generator.api.dom.java.TopLevelClass;
 
-import jp.co.ha.common.log.annotation.Ignore;
-
 /**
  * 生成エンティティに、ログ出力対象から除外した直列化バージョン識別子を追加するプラグイン。
  *

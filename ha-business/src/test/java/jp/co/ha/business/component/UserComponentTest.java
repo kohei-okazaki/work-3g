@@ -54,29 +54,29 @@ public class UserComponentTest {
         doAnswer(invocation -> {
             invocation.<User>getArgument(0).setSeqUserId(21L);
             return null;
-        }).when(fixture.users).create(any(User.class));
+        }).when(fixture.USERS).create(any(User.class));
 
-        fixture.component.executeRegistUser(user());
+        fixture.COMPONENT.executeRegistUser(user());
 
         var savedUser = ArgumentCaptor.forClass(User.class);
-        verify(fixture.users).create(savedUser.capture());
+        verify(fixture.USERS).create(savedUser.capture());
         assertEquals("hash:person@example.test", savedUser.getValue().getPassword());
         assertEquals(1, savedUser.getValue().getGenderType());
         assertFalse(savedUser.getValue().getDeleteFlag());
         var settings = ArgumentCaptor.forClass(HealthInfoFileSetting.class);
-        verify(fixture.settings).create(settings.capture());
+        verify(fixture.SETTINGS).create(settings.capture());
         assertEquals(21L, settings.getValue().getSeqUserId());
         assertFalse(settings.getValue().getHeaderFlag());
         assertFalse(settings.getValue().getFooterFlag());
         assertFalse(settings.getValue().getMaskFlag());
         assertFalse(settings.getValue().getEnclosureCharFlag());
         var goal = ArgumentCaptor.forClass(UserHealthGoal.class);
-        verify(fixture.goals).create(goal.capture());
+        verify(fixture.GOALS).create(goal.capture());
         assertEquals(21L, goal.getValue().getSeqUserId());
         assertEquals(new BigDecimal("62.5"), goal.getValue().getWeight());
         assertFalse(goal.getValue().getDeleteFlag());
-        verify(fixture.transactionManager).commit(fixture.transaction);
-        verify(fixture.transactionManager, never()).rollback(any());
+        verify(fixture.TRANSACTION_MANAGER).commit(fixture.TRANSACTION);
+        verify(fixture.TRANSACTION_MANAGER, never()).rollback(any());
     }
 
     /**
@@ -89,16 +89,16 @@ public class UserComponentTest {
     void rollsBackWhenFileSettingsCannotBeCreated() throws BaseException {
         var fixture = new RegistrationFixture();
         var failure = new IllegalStateException("write failed");
-        doThrow(failure).when(fixture.settings).create(any(HealthInfoFileSetting.class));
+        doThrow(failure).when(fixture.SETTINGS).create(any(HealthInfoFileSetting.class));
 
         var error = assertThrows(BusinessException.class,
-                () -> fixture.component.executeRegistUser(user()));
+                () -> fixture.COMPONENT.executeRegistUser(user()));
 
         assertEquals(BusinessErrorCode.USER_REGIST_ERROR, error.getErrorCode());
         assertSame(failure, error.getCause());
-        verify(fixture.transactionManager).rollback(fixture.transaction);
-        verify(fixture.transactionManager, never()).commit(any());
-        verifyNoInteractions(fixture.goals);
+        verify(fixture.TRANSACTION_MANAGER).rollback(fixture.TRANSACTION);
+        verify(fixture.TRANSACTION_MANAGER, never()).commit(any());
+        verifyNoInteractions(fixture.GOALS);
     }
 
     /**
@@ -123,17 +123,17 @@ public class UserComponentTest {
     public static class RegistrationFixture {
 
         /** ユーザ登録処理の検証対象。 */
-        private final UserComponent component = new UserComponent();
+        private final UserComponent COMPONENT = new UserComponent();
         /** ユーザの新規レコードを受け取るサービス。 */
-        private final UserCreateService users = mock(UserCreateService.class);
+        private final UserCreateService USERS = mock(UserCreateService.class);
         /** ファイル設定を受け取るサービス。 */
-        private final HealthInfoFileSettingCreateService settings = mock(HealthInfoFileSettingCreateService.class);
+        private final HealthInfoFileSettingCreateService SETTINGS = mock(HealthInfoFileSettingCreateService.class);
         /** 健康目標を受け取るサービス。 */
-        private final UserHealthGoalCreateService goals = mock(UserHealthGoalCreateService.class);
+        private final UserHealthGoalCreateService GOALS = mock(UserHealthGoalCreateService.class);
         /** 全件の保存を囲むトランザクションを管理するモック。 */
-        private final PlatformTransactionManager transactionManager = mock(PlatformTransactionManager.class);
+        private final PlatformTransactionManager TRANSACTION_MANAGER = mock(PlatformTransactionManager.class);
         /** コミットまたはロールバック対象となるトランザクション。 */
-        private final TransactionStatus transaction = mock(TransactionStatus.class);
+        private final TransactionStatus TRANSACTION = mock(TransactionStatus.class);
 
         /**
          * DBへの接続を伴わずに登録手続きのトランザクションとハッシュ処理を設定する。
@@ -144,15 +144,15 @@ public class UserComponentTest {
         public RegistrationFixture() throws BaseException {
             var definition = new DefaultTransactionDefinition();
             var encoder = mock(HashEncoder.class);
-            when(transactionManager.getTransaction(definition)).thenReturn(transaction);
+            when(TRANSACTION_MANAGER.getTransaction(definition)).thenReturn(TRANSACTION);
             when(encoder.encode(eq("example-password"), any(String.class)))
                     .thenAnswer(invocation -> "hash:" + invocation.<String>getArgument(1));
-            ReflectionTestUtils.setField(component, "encoder", encoder);
-            ReflectionTestUtils.setField(component, "userCreateService", users);
-            ReflectionTestUtils.setField(component, "healthInfoFileSettingCreateService", settings);
-            ReflectionTestUtils.setField(component, "userHealthGoalCreateService", goals);
-            ReflectionTestUtils.setField(component, "transactionManager", transactionManager);
-            ReflectionTestUtils.setField(component, "transactionDefinition", definition);
+            ReflectionTestUtils.setField(COMPONENT, "encoder", encoder);
+            ReflectionTestUtils.setField(COMPONENT, "userCreateService", USERS);
+            ReflectionTestUtils.setField(COMPONENT, "healthInfoFileSettingCreateService", SETTINGS);
+            ReflectionTestUtils.setField(COMPONENT, "userHealthGoalCreateService", GOALS);
+            ReflectionTestUtils.setField(COMPONENT, "transactionManager", TRANSACTION_MANAGER);
+            ReflectionTestUtils.setField(COMPONENT, "transactionDefinition", definition);
         }
     }
 }

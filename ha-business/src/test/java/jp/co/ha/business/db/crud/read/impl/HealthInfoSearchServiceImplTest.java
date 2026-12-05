@@ -32,7 +32,7 @@ import jp.co.ha.db.mapper.HealthInfoMapper;
  *
  * @version 1.0.0
  */
-class HealthInfoSearchServiceImplTest {
+public class HealthInfoSearchServiceImplTest {
 
     /** サービスから渡された検索・件数取得条件を捕捉するモック。 */
     private HealthInfoMapper mapper;

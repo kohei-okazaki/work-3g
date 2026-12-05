@@ -42,7 +42,7 @@ import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
  *
  * @version 1.0.0
  */
-class ActiveRecordSearchServiceTest {
+public class ActiveRecordSearchServiceTest {
 
     /** 検索条件の時刻境界を検証するために固定したシステム日時。 */
     private static final LocalDateTime NOW = LocalDateTime.of(2030, 1, 2, 12, 0);

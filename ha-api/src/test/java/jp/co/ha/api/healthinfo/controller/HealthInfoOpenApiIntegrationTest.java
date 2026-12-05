@@ -62,9 +62,9 @@ public class HealthInfoOpenApiIntegrationTest {
     private static final String API_KEY = "0123456789abcdef".repeat(4);
 
     /** OpenAPI 3.1のJSON Schema方言を検証するレジストリー。 */
-    private final SchemaRegistry schemas = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12);
+    private final SchemaRegistry SCHEMAS = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12);
     /** 登録サービスが最終的に保存処理へ到達したことを確認するモック。 */
-    private final HealthInfoCreateService createService = mock(HealthInfoCreateService.class);
+    private final HealthInfoCreateService CREATE_SERVICE = mock(HealthInfoCreateService.class);
     /** リポジトリのOpenAPI定義を読み込んだツリー。 */
     private JsonNode openApi;
     /** 実コントローラーと例外ハンドラーを呼び出すMVC。 */
@@ -112,7 +112,7 @@ public class HealthInfoOpenApiIntegrationTest {
                 .andExpect(matchesResponse(HEALTH_INFO_PATH, "post"))
                 .andExpect(jsonPath("$.account.seq_user_id").value(1))
                 .andExpect(jsonPath("$.health_info.seq_health_info_id").value(100));
-        verify(createService).create(any(HealthInfo.class));
+        verify(CREATE_SERVICE).create(any(HealthInfo.class));
     }
 
     /**
@@ -132,7 +132,7 @@ public class HealthInfoOpenApiIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesResponse(HEALTH_INFO_PATH, "post"))
                 .andExpect(jsonPath("$.error.code").value("CW0017"));
-        verifyNoInteractions(createService);
+        verifyNoInteractions(CREATE_SERVICE);
     }
 
     /**
@@ -179,13 +179,13 @@ public class HealthInfoOpenApiIntegrationTest {
             HealthInfo info = call.getArgument(0);
             info.setSeqHealthInfoId(100L);
             return null;
-        }).when(createService).create(any(HealthInfo.class));
+        }).when(CREATE_SERVICE).create(any(HealthInfo.class));
         var service = new HealthInfoRegistServiceImpl();
         ReflectionTestUtils.setField(service, "userComponent", users);
         ReflectionTestUtils.setField(service, "apiLogComponent", log);
         ReflectionTestUtils.setField(service, "basicHealthInfoCalcApiComponent", calculator);
         ReflectionTestUtils.setField(service, "bmiRangeMtSearchService", ranges);
-        ReflectionTestUtils.setField(service, "healthInfoCreateService", createService);
+        ReflectionTestUtils.setField(service, "healthInfoCreateService", CREATE_SERVICE);
         return service;
     }
 
@@ -253,6 +253,6 @@ public class HealthInfoOpenApiIntegrationTest {
         assertTrue(schema.isObject(), () -> "JSON Schema is missing: " + content);
         ObjectNode root = schema.deepCopy();
         root.set("components", openApi.path("components"));
-        return schemas.getSchema(root);
+        return SCHEMAS.getSchema(root);
     }
 }
