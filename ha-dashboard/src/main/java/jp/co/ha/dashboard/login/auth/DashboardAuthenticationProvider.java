@@ -40,8 +40,8 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
             throws AuthenticationException {
 
         String mailAddress = authentication.getName();
-        String password = authentication.getCredentials() == null ? ""
-                : authentication.getCredentials().toString();
+        Object credentials = authentication.getCredentials();
+        String password = credentials == null ? "" : credentials.toString();
 
         try {
             Optional<User> user = userComponent.findByMailAddress(mailAddress);

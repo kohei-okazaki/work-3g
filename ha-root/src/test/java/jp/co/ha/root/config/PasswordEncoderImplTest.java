@@ -2,9 +2,11 @@ package jp.co.ha.root.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
@@ -40,6 +42,30 @@ public class PasswordEncoderImplTest {
         assertEquals("hash", passwordEncoder.encode("example"));
         assertTrue(passwordEncoder.matches("example", "hash"));
         assertFalse(passwordEncoder.matches("example", "other"));
+    }
+
+    /** 未指定のパスワードや保存ハッシュは、ハッシュ化せずに照合失敗とする。 */
+    @Test
+    void rejectsMissingPasswordOrHash() {
+        HashEncoder encoder = mock(HashEncoder.class);
+        PasswordEncoderImpl passwordEncoder = new PasswordEncoderImpl();
+        ReflectionTestUtils.setField(passwordEncoder, "encoder", encoder);
+
+        assertNull(passwordEncoder.encode(null));
+        assertFalse(passwordEncoder.matches(null, "hash"));
+        assertFalse(passwordEncoder.matches("example", null));
+        assertFalse(passwordEncoder.matches(null, null));
+        verifyNoInteractions(encoder);
+    }
+
+    /** ハッシュ化の結果が null の場合は、保存ハッシュと一致しないことを確認する。 */
+    @Test
+    void rejectsMissingEncodingResult() {
+        HashEncoder encoder = mock(HashEncoder.class);
+        PasswordEncoderImpl passwordEncoder = new PasswordEncoderImpl();
+        ReflectionTestUtils.setField(passwordEncoder, "encoder", encoder);
+
+        assertFalse(passwordEncoder.matches("example", "hash"));
     }
 
     /**

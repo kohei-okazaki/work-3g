@@ -20,13 +20,17 @@ import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.configuration.support.MapJobRegistry;
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.JobExecution;
+import org.springframework.batch.core.job.JobInstance;
 import org.springframework.batch.core.job.parameters.JobParameters;
 import org.springframework.batch.core.job.parameters.JobParametersBuilder;
 import org.springframework.batch.core.launch.JobOperator;
 import org.springframework.batch.core.launch.support.JobOperatorFactoryBean;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.repository.support.JdbcJobRepositoryFactoryBean;
+import org.springframework.batch.core.scope.context.ChunkContext;
+import org.springframework.batch.core.scope.context.StepContext;
 import org.springframework.batch.core.step.Step;
+import org.springframework.batch.core.step.StepExecution;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.task.SyncTaskExecutor;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -319,6 +323,35 @@ public class HealthCheckBatchJobTest {
                 any(ApiConnectInfo.class));
         verify(SLACK).send(ContentType.BATCH, "healthinfo api server up");
         verify(SLACK).send(ContentType.BATCH, "root api server up");
+    }
+
+    /**
+     * 結果が未保存または不正な型の場合、その API だけを疎通失敗として報告することを確認する。
+     *
+     * @param appResultInvalid
+     *     アプリ API の結果を不正にするかどうか
+     * @param malformed
+     *     結果を未保存にせず、真偽値以外で保存するかどうか
+     */
+    @ParameterizedTest
+    @CsvSource({ "true,false", "false,false", "true,true", "false,true" })
+    void treatsMissingOrMalformedCheckResultAsFailure(boolean appResultInvalid, boolean malformed) {
+        JobExecution execution = new JobExecution(1L,
+                new JobInstance(1L, "healthCheckBatchJob"), PARAMETERS);
+        var context = execution.getExecutionContext();
+        context.put(appResultInvalid ? KEY_ROOT_API_FAILED : KEY_APP_API_FAILED, Boolean.FALSE);
+        if (malformed) {
+            context.put(appResultInvalid ? KEY_APP_API_FAILED : KEY_ROOT_API_FAILED, "false");
+        }
+        var step = new StepExecution(HEALTH_CHECK_RESULT_STEP_NAME, execution);
+        var chunk = new ChunkContext(new StepContext(step));
+
+        BusinessException failure = assertThrows(BusinessException.class,
+                () -> new HealthCheckResultTasklet().execute(step.createStepContribution(), chunk));
+
+        assertSame(BusinessErrorCode.HEALTH_CHECK_ERROR, failure.getErrorCode());
+        assertEquals("ヘルスチェックに失敗しました: "
+                + (appResultInvalid ? "healthinfo api" : "root api"), failure.getDetail());
     }
 
     /**

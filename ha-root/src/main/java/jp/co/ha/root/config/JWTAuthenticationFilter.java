@@ -11,6 +11,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -109,8 +110,11 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     public void successfulAuthentication(HttpServletRequest req, HttpServletResponse res,
             FilterChain chain, Authentication auth) throws IOException, ServletException {
 
-        // 認証情報を取得
-        AuthInfo authInfo = (AuthInfo) auth.getPrincipal();
+        if (!(auth.getPrincipal() instanceof AuthInfo authInfo)) {
+            unsuccessfulAuthentication(req, res,
+                    new BadCredentialsException("管理者の認証情報を確認できません"));
+            return;
+        }
         // システム日付
         LocalDateTime sysdate = DateTimeUtil.getSysDate();
         // 有効期限

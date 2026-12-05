@@ -25,6 +25,9 @@ public class PasswordEncoderImpl implements PasswordEncoder {
 
     @Override
     public String encode(CharSequence rawPassword) {
+        if (rawPassword == null) {
+            return null;
+        }
         try {
             return encoder.encode(rawPassword.toString(), "");
         } catch (BaseException e) {
@@ -34,7 +37,7 @@ public class PasswordEncoderImpl implements PasswordEncoder {
 
     @Override
     public boolean matches(CharSequence rawPassword, String encodedPassword) {
-        return this.encode(rawPassword).equals(encodedPassword);
+        return encodedPassword != null && encodedPassword.equals(encode(rawPassword));
     }
 
 }

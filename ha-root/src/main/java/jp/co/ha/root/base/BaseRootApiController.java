@@ -218,7 +218,7 @@ public abstract class BaseRootApiController<T1 extends BaseRootApiRequest, T2 ex
     }
 
     /**
-     * クエリパラメータの必須チェック処理
+     * 欠落した必須クエリパラメーターの名前を使ってエラー応答を返す。
      *
      * @param e
      *     例外クラス
@@ -230,14 +230,9 @@ public abstract class BaseRootApiController<T1 extends BaseRootApiRequest, T2 ex
 
         T2 response = getErrorResponse();
 
-        for (Object o : e.getDetailMessageArguments()) {
-
-            String param = o.toString();
-
-            ErrorData errorData = new ErrorData();
-            errorData.setMessage(param + " is required");
-            response.addError(errorData);
-        }
+        ErrorData errorData = new ErrorData();
+        errorData.setMessage(e.getParameterName() + " is required");
+        response.addError(errorData);
         slack.sendError(ContentType.ROOT, e);
 
         return ResponseEntity.badRequest().body(response);

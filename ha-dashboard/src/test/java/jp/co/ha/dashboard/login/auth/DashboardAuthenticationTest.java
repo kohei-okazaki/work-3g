@@ -14,6 +14,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.business.component.UserComponent;
@@ -67,6 +68,15 @@ public class DashboardAuthenticationTest {
 
         assertEquals(42L, request.getSession().getAttribute("seqUserId"));
         assertEquals("/top", response.getRedirectedUrl());
+
+        Authentication credentials = mock(Authentication.class);
+        when(credentials.getName()).thenReturn(user.getMailAddress());
+        when(credentials.getCredentials()).thenReturn("Example123", (Object) null);
+        assertTrue(provider.authenticate(credentials).isAuthenticated());
+        verify(credentials).getCredentials();
+        var missingPassword = UsernamePasswordAuthenticationToken.unauthenticated(
+                user.getMailAddress(), null);
+        assertThrows(BadCredentialsException.class, () -> provider.authenticate(missingPassword));
 
         user.setDeleteFlag(true);
         assertFalse(new DashboardAuthInfo(user).isEnabled());
