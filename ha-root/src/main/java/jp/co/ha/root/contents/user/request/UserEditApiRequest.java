@@ -6,6 +6,7 @@ import java.util.List;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import jp.co.ha.common.log.annotation.Mask;
 import jp.co.ha.common.validator.LengthMode;
 import jp.co.ha.common.validator.annotation.Future;
 import jp.co.ha.common.validator.annotation.Length;
@@ -29,7 +30,8 @@ public class UserEditApiRequest extends BaseRootApiRequest implements BaseApiReq
     @JsonProperty("delete_flag")
     @Required(message = "delete_flag is required")
     private boolean deleteFlag;
-    /** パスワード */
+    /** 変更時に指定する新しいパスワード。ログでは固定文字列に置き換える。 */
+    @Mask
     @JsonProperty("password")
     private String password;
     /** パスワード有効期限 */
