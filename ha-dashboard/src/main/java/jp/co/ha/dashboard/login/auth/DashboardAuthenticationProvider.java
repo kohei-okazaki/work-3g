@@ -5,6 +5,7 @@ import static jp.co.ha.business.exception.DashboardErrorCode.*;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -17,6 +18,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 
 import jp.co.ha.business.component.UserComponent;
+import jp.co.ha.business.db.crud.read.AccountRecoverySearchService;
 import jp.co.ha.business.exception.DashboardErrorCode;
 import jp.co.ha.business.login.LoginCheck;
 import jp.co.ha.business.login.LoginCheckResult;
@@ -35,6 +37,10 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
     @Autowired
     private UserComponent userComponent;
 
+    /** 認証中にパスワードが更新されていない場合に回復バージョンを取得するサービス */
+    @Autowired
+    private AccountRecoverySearchService accountRecoverySearchService;
+
     @Override
     public Authentication authenticate(Authentication authentication)
             throws AuthenticationException {
@@ -50,9 +56,17 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
                 throw toAuthenticationException(checkResult.getErrorCode());
             }
 
-            DashboardAuthInfo principal = new DashboardAuthInfo(user.get());
+            User authenticated = user.get();
+            Long recoveryVersion = accountRecoverySearchService.findLoginVersion(
+                    authenticated.getSeqUserId(), authenticated.getPassword());
+            if (recoveryVersion == null) {
+                throw toAuthenticationException(ACCOUNT_INVALID_PASSWORD);
+            }
+            DashboardAuthInfo principal = new DashboardAuthInfo(authenticated, recoveryVersion);
             return new UsernamePasswordAuthenticationToken(principal, null,
                     principal.getAuthorities());
+        } catch (DataAccessException e) {
+            throw new AuthenticationServiceException("ログイン状態を確認できません");
         } catch (BaseException e) {
             throw new AuthenticationServiceException(e.getMessage(), e);
         }

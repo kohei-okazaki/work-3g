@@ -8,11 +8,11 @@ import jp.co.ha.common.validator.annotation.Pattern;
 import jp.co.ha.common.validator.annotation.Required;
 
 /**
- * ユーザ回復のForm
+ * 回復対象が確定した後、新しいパスワードとその確認値だけを受け取るフォーム。
  *
  * @version 1.0.0
  */
-public class UserRecoveryForm extends UserRecoveryMailAddressInputForm {
+public class UserRecoveryForm {
 
     /** パスワード */
     @Mask

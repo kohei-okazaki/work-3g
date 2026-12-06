@@ -37,12 +37,11 @@
           </div>
         </form>
 
-        <!-- アカウント回復メール送信後 -->
+        <!-- アカウント回復の受付後 -->
         <div th:if="${isSendMailAddress}">
-          <h2 class="card-title text-center mb-4">📧 メール送信完了</h2>
+          <h2 class="card-title text-center mb-4">アカウント回復の受付</h2>
           <div class="alert alert-info">
-            <p>アカウント回復用メールを以下の件名で送信しました。</p>
-            <b th:text="${'パスワード再設定' + #dates.format(#dates.createNow(), 'yyyyMMdd')}"></b>
+            <p>入力したメールアドレスが登録されている場合は、パスワード再設定の案内をお送りします。</p>
             <p class="mb-0">メール内のURLをクリックし、画面の指示に従ってください。</p>
           </div>
         </div>

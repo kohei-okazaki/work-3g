@@ -4,10 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.RETURNS_SELF;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -19,20 +21,31 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import freemarker.cache.StringTemplateLoader;
+import freemarker.template.Configuration;
 import jp.co.ha.common.aws.AwsS3Component.AwsS3Key;
 import jp.co.ha.common.aws.AwsSesComponent.EmailSendResultType;
 import jp.co.ha.common.aws.AwsSesComponent.MailTemplateKey;
+import jp.co.ha.common.aws.AwsSesComponent.RecoveryDeliveryResult;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.CommonErrorCode;
 import jp.co.ha.common.system.SystemProperties;
 import jp.co.ha.common.system.SystemProperties.Environment;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.ProfileCredentialsProvider;
+import software.amazon.awssdk.awscore.exception.AwsErrorDetails;
+import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
+import software.amazon.awssdk.core.exception.SdkClientException;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3ClientBuilder;
 import software.amazon.awssdk.services.s3.model.ObjectCannedACL;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.ses.SesClient;
+import software.amazon.awssdk.services.ses.SesClientBuilder;
+import software.amazon.awssdk.services.ses.model.SendEmailRequest;
+import software.amazon.awssdk.services.ses.model.SendEmailResponse;
+import software.amazon.awssdk.services.ses.model.SesException;
 import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.SqsClientBuilder;
 import software.amazon.awssdk.services.sqs.model.GetQueueUrlRequest;
@@ -109,6 +122,60 @@ public class AwsComponentsTest {
         assertEquals(EmailSendResultType.NOT_SEND,
                 component.sendMail("unit@example.test", "通知", MailTemplateKey.HEALTHINFO_REGIST_TEMPLATE));
         verifyNoInteractions(auth, ssm);
+    }
+
+    /**
+     * 回復リンクの宛先を登録先に限定し、SESの拒否と結果不明を区別することを確認する。
+     *
+     * @throws BaseException
+     *     SSMのテスト設定に失敗した場合
+     */
+    @Test
+    void sendsRecoveryMailOnlyToTheRecipientWithoutAutomaticRetries() throws BaseException {
+        SesClient client = mock(SesClient.class);
+        SesClientBuilder builder = mock(SesClientBuilder.class, RETURNS_SELF);
+        when(builder.build()).thenReturn(client);
+        when(client.sendEmail(any(SendEmailRequest.class)))
+                .thenReturn(SendEmailResponse.builder().messageId("test-message").build())
+                .thenThrow(SesException.builder().statusCode(429).awsErrorDetails(
+                        AwsErrorDetails.builder().errorCode("ThrottlingException").build()).build())
+                .thenThrow(SdkClientException.create("test connection failure"));
+        var component = new AwsSesComponent();
+        var props = mock(AwsProperties.class);
+        when(props.region()).thenReturn(Region.AP_NORTHEAST_1);
+        when(props.sesConnnectionTimeout()).thenReturn(1000);
+        when(props.sesSocketTimeout()).thenReturn(1000);
+        var ssm = mock(AwsSystemsManagerComponent.class);
+        when(ssm.getValue(AwsSystemsManagerComponent.KEY_SYSTEM_MAILADDRESS)).thenReturn("system@example.test");
+        var templates = new StringTemplateLoader();
+        templates.putTemplate(MailTemplateKey.ACCOUNT_RECOVERY_TEMPLATE.getValue(), "<p>${token}</p>");
+        var configuration = new Configuration(Configuration.getVersion());
+        configuration.setTemplateLoader(templates);
+        ReflectionTestUtils.setField(component, "awsProps", props);
+        ReflectionTestUtils.setField(component, "auth", mock(AwsAuthComponent.class));
+        ReflectionTestUtils.setField(component, "ssm", ssm);
+        ReflectionTestUtils.setField(component, "freemarkerConfig", configuration);
+        var parameters = Map.of("token", "synthetic-link-token");
+
+        try (var clients = mockStatic(SesClient.class)) {
+            clients.when(SesClient::builder).thenReturn(builder);
+            assertEquals(RecoveryDeliveryResult.ACCEPTED,
+                    component.sendAccountRecoveryMail("member@example.test", "再設定", parameters));
+            assertEquals(RecoveryDeliveryResult.RETRYABLE_REJECTION,
+                    component.sendAccountRecoveryMail("member@example.test", "再設定", parameters));
+            assertEquals(RecoveryDeliveryResult.UNKNOWN,
+                    component.sendAccountRecoveryMail("member@example.test", "再設定", parameters));
+        }
+
+        var request = ArgumentCaptor.forClass(SendEmailRequest.class);
+        verify(client, times(3)).sendEmail(request.capture());
+        assertEquals("member@example.test", request.getValue().destination().toAddresses().getFirst());
+        assertEquals(1, request.getValue().destination().toAddresses().size());
+        assertTrue(request.getValue().destination().bccAddresses().isEmpty());
+        assertTrue(request.getValue().destination().ccAddresses().isEmpty());
+        var overrides = ArgumentCaptor.forClass(ClientOverrideConfiguration.class);
+        verify(builder, times(3)).overrideConfiguration(overrides.capture());
+        assertEquals(1, overrides.getValue().retryStrategy().orElseThrow().maxAttempts());
     }
 
     /**

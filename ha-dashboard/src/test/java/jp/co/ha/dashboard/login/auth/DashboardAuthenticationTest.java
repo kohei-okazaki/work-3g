@@ -11,13 +11,16 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.support.StaticMessageSource;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.business.component.UserComponent;
+import jp.co.ha.business.db.crud.read.AccountRecoverySearchService;
 import jp.co.ha.business.exception.DashboardErrorCode;
 import jp.co.ha.common.io.encodeanddecode.Sha256HashEncoder;
 import jp.co.ha.common.system.SessionComponent;
@@ -49,12 +52,16 @@ public class DashboardAuthenticationTest {
         when(users.findByMailAddress(user.getMailAddress())).thenReturn(Optional.of(user));
         DashboardAuthenticationProvider provider = new DashboardAuthenticationProvider();
         ReflectionTestUtils.setField(provider, "userComponent", users);
+        var accounts = mock(AccountRecoverySearchService.class);
+        when(accounts.findLoginVersion(42L, user.getPassword())).thenReturn(3L);
+        ReflectionTestUtils.setField(provider, "accountRecoverySearchService", accounts);
 
         var input = UsernamePasswordAuthenticationToken.unauthenticated(
                 user.getMailAddress(), "Example123");
         var authentication = provider.authenticate(input);
         var principal = assertInstanceOf(DashboardAuthInfo.class, authentication.getPrincipal());
         assertEquals(user.getMailAddress(), principal.getUsername());
+        assertEquals(3L, principal.getRecoveryVersion());
         assertTrue(principal.isEnabled());
         assertTrue(principal.isCredentialsNonExpired());
         assertTrue(authentication.isAuthenticated());
@@ -78,9 +85,46 @@ public class DashboardAuthenticationTest {
                 user.getMailAddress(), null);
         assertThrows(BadCredentialsException.class, () -> provider.authenticate(missingPassword));
 
+        when(accounts.findLoginVersion(42L, user.getPassword())).thenReturn(null);
+        assertThrows(BadCredentialsException.class, () -> provider.authenticate(input));
+
         user.setDeleteFlag(true);
-        assertFalse(new DashboardAuthInfo(user).isEnabled());
+        assertFalse(new DashboardAuthInfo(user, 3L).isEnabled());
         assertThrows(DisabledException.class, () -> provider.authenticate(input));
+    }
+
+    /**
+     * DBの回復バージョンが変わったときに保護画面へ進まず、セッションを終了する。
+     *
+     * @throws Exception
+     *     テストのセッションまたはリダイレクトを作成できない場合
+     */
+    @Test
+    void invalidatesAuthenticatedSessionAfterPasswordRecovery() throws Exception {
+        User user = new User();
+        user.setSeqUserId(42L);
+        var principal = new DashboardAuthInfo(user, 2L);
+        var authentication = UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities());
+        var accounts = mock(AccountRecoverySearchService.class);
+        when(accounts.findCurrentVersion(42L)).thenReturn(2L, 3L);
+        var interceptor = new RecoveryVersionInterceptor();
+        ReflectionTestUtils.setField(interceptor, "accountRecoverySearchService", accounts);
+        var request = new MockHttpServletRequest();
+        request.setContextPath("/dashboard");
+        var session = (MockHttpSession) request.getSession();
+        var response = new MockHttpServletResponse();
+        var handler = new Object();
+
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+        try {
+            assertTrue(interceptor.preHandle(request, response, handler));
+            assertFalse(interceptor.preHandle(request, response, handler));
+            assertEquals("/dashboard/login", response.getRedirectedUrl());
+            assertTrue(session.isInvalid());
+            assertNull(SecurityContextHolder.getContext().getAuthentication());
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 
     /**

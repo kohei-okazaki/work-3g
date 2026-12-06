@@ -39,7 +39,6 @@ import jp.co.ha.dashboard.inquiry.controller.InquiryController;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationFailureHandler;
 import jp.co.ha.dashboard.login.controller.LoginController;
 import jp.co.ha.dashboard.news.controller.NewsController;
-import jp.co.ha.dashboard.user.controller.UserRecoveryController;
 import jp.co.ha.dashboard.user.controller.UserRegistController;
 import jp.co.ha.dashboard.user.controller.UserSettingController;
 import jp.co.ha.dashboard.user.form.UserSettingForm;
@@ -251,25 +250,6 @@ public class DashboardControllerTest {
         assertEquals("指定されたメールアドレスは既に登録されています",
                 model.getAttribute("errorMessage"));
         assertNull(request.getSession(false));
-    }
-
-    /**
-     * パスワードの確認入力が異なる場合にユーザ情報を読み出さずエラーを表示することを確認する。
-     *
-     * @throws BaseException
-     *     入力内容の確認に失敗した場合
-     */
-    @Test
-    void rejectsDifferentRecoveryPasswords() throws BaseException {
-        var controller = new UserRecoveryController();
-        var form = controller.userRecoveryForm();
-        form.setPassword("Example123");
-        form.setConfirmPassword("Different123");
-        var model = new ExtendedModelMap();
-
-        assertEquals("accountrecovery/edit", controller.confirm(model, form,
-                new BeanPropertyBindingResult(form, "userRecoveryForm"), Optional.of("42")));
-        assertEquals("パスワードと確認用パスワードが一致しません", model.getAttribute("errorMessage"));
     }
 
     /**

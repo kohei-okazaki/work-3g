@@ -41,7 +41,10 @@
 <!--    <table schema="work3g" tableName="ROOT_ROLE_MT" modelType="hierarchical" /> -->
 <!--    <table schema="work3g" tableName="ROOT_USER_NOTE_INFO" modelType="hierarchical" /> -->
 <!--    <table schema="work3g" tableName="NEWS_INFO" modelType="hierarchical" /> -->
-<!--    <table schema="work3g" tableName="USER" modelType="hierarchical" />-->
+<!-- 回復バージョンは専用マッパーが更新し、汎用の全項目更新には含めない。 -->
+<!--    <table schema="work3g" tableName="USER" modelType="hierarchical">
+          <ignoreColumn column="RECOVERY_VERSION" />
+        </table>-->
 <!--    <table schema="work3g" tableName="USER_RECOVERY_TOKEN" modelType="hierarchical" />-->
 <!--    <table schema="work3g" tableName="USER_HEALTH_GOAL" modelType="hierarchical" />-->
 <!--    <table schema="work3g" tableName="INQUIRY_MANAGEMENT" modelType="hierarchical" />-->

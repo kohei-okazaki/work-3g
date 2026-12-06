@@ -157,6 +157,19 @@
 - 作業対象外の既存ソースコードに対して一括でコメントを追加しない。
 - 自動生成されたソースコードは対象外とする。
 
+### Javaの実装ルールについて
+
+#### Mapperクラス
+DBアクセスするMyBatisのMapperはControllerから直接利用を禁止とし、専用のパッケージからの利用のみとする。
+ - 作成系の処理は「jp.co.ha.business.db.crud.create」
+ - 検索系の処理は「jp.co.ha.business.db.crud.read」
+ - 更新系の処理は「jp.co.ha.business.db.crud.update」
+ - 削除系の処理は「jp.co.ha.business.db.crud.delete」
+
+#### サービスクラス
+ - Serviceインターフェースとそれを実装したServiceImplクラスを用意すること。
+ - ServiceImplクラスのパッケージはServiceインターフェースのパッケージ.implとする。
+
 ### Checkstyleによる検証
 
 - Javaソースコードを新規作成・修正した後は、リポジトリルートから `mvn -f ha-pom/pom.xml -pl :<対象モジュール> checkstyle:check` を実行する。

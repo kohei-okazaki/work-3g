@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.custom.AccountRecoveryMapper">
+  <resultMap id="account" type="jp.co.ha.db.entity.custom.RecoveryAccount">
+    <constructor>
+      <idArg column="SEQ_USER_ID" javaType="_long"/>
+      <arg column="MAIL_ADDRESS" javaType="String"/>
+      <arg column="RECOVERY_VERSION" javaType="_long"/>
+    </constructor>
+  </resultMap>
+  <resultMap id="token" type="jp.co.ha.db.entity.custom.RecoveryToken">
+    <constructor>
+      <idArg column="SEQ_USER_RECOVERY_TOKEN_ID" javaType="_long"/>
+      <arg column="SEQ_USER_ID" javaType="_long"/>
+      <arg column="ISSUED_RECOVERY_VERSION" javaType="_long"/>
+      <arg column="ISSUED_MAIL_FINGERPRINT" javaType="String"/>
+      <arg column="EXPIRES_AT" javaType="java.time.LocalDateTime"/>
+    </constructor>
+  </resultMap>
+  <sql id="activeAccount">
+    SELECT SEQ_USER_ID, MAIL_ADDRESS, RECOVERY_VERSION FROM USER WHERE DELETE_FLAG = FALSE
+  </sql>
+  <sql id="newUnconsumedToken">
+    TOKEN_DIGEST IS NOT NULL AND CONSUMED_AT IS NULL AND DELETE_FLAG = FALSE
+  </sql>
+  <sql id="selectToken">
+    SELECT SEQ_USER_RECOVERY_TOKEN_ID, SEQ_USER_ID, ISSUED_RECOVERY_VERSION,
+           ISSUED_MAIL_FINGERPRINT, EXPIRES_AT
+    FROM USER_RECOVERY_TOKEN WHERE <include refid="newUnconsumedToken"/>
+  </sql>
+
+  <select id="findByAddress" resultMap="account">
+    <include refid="activeAccount"/>
+    AND MAIL_ADDRESS = #{address} AND CAST(MAIL_ADDRESS AS BINARY) = CAST(#{address} AS BINARY)
+    LIMIT 2
+  </select>
+  <select id="findActiveAccount" resultMap="account">
+    <include refid="activeAccount"/> AND SEQ_USER_ID = #{userId}
+  </select>
+  <select id="lockActiveAccount" resultMap="account">
+    <include refid="activeAccount"/> AND SEQ_USER_ID = #{userId} FOR UPDATE
+  </select>
+  <select id="findLoginVersion" resultType="long">
+    SELECT RECOVERY_VERSION FROM USER
+    WHERE SEQ_USER_ID = #{userId} AND DELETE_FLAG = FALSE AND PASSWORD = #{passwordHash}
+  </select>
+  <select id="findCurrentVersion" resultType="long">
+    SELECT RECOVERY_VERSION FROM USER WHERE SEQ_USER_ID = #{userId} AND DELETE_FLAG = FALSE
+  </select>
+  <insert id="insertToken">
+    INSERT INTO USER_RECOVERY_TOKEN
+      (SEQ_USER_ID, TOKEN_DIGEST, TOKEN_CREATE_DATE, EXPIRES_AT, ISSUED_RECOVERY_VERSION,
+       ISSUED_MAIL_FINGERPRINT, REG_DATE, UPDATE_DATE)
+    VALUES (#{userId}, #{digest}, #{issuedAt}, TIMESTAMPADD(HOUR, 1, UTC_TIMESTAMP(6)),
+            #{version}, #{addressFingerprint}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+  </insert>
+  <select id="findValidTokenByDigest" resultMap="token">
+    <include refid="selectToken"/>
+    AND TOKEN_DIGEST = #{digest} AND SEQ_USER_ID = #{userId} AND EXPIRES_AT &gt; UTC_TIMESTAMP(6)
+  </select>
+  <select id="findValidToken" resultMap="token">
+    <include refid="selectToken"/>
+    AND SEQ_USER_RECOVERY_TOKEN_ID = #{tokenId} AND EXPIRES_AT &gt; UTC_TIMESTAMP(6)
+  </select>
+  <select id="lockToken" resultMap="token">
+    <include refid="selectToken"/>
+    AND SEQ_USER_RECOVERY_TOKEN_ID = #{tokenId} FOR UPDATE
+  </select>
+  <update id="resetPassword">
+    UPDATE USER
+    SET PASSWORD = #{passwordHash}, RECOVERY_VERSION = RECOVERY_VERSION + 1, UPDATE_DATE = CURRENT_TIMESTAMP
+    WHERE SEQ_USER_ID = #{userId} AND RECOVERY_VERSION = #{version} AND DELETE_FLAG = FALSE
+  </update>
+  <update id="consumeToken">
+    UPDATE USER_RECOVERY_TOKEN SET CONSUMED_AT = UTC_TIMESTAMP(6), UPDATE_DATE = CURRENT_TIMESTAMP
+    WHERE SEQ_USER_RECOVERY_TOKEN_ID = #{tokenId} AND SEQ_USER_ID = #{userId}
+      AND <include refid="newUnconsumedToken"/> AND EXPIRES_AT &gt; UTC_TIMESTAMP(6)
+  </update>
+  <update id="revokeUnsentToken">
+    UPDATE USER_RECOVERY_TOKEN SET DELETE_FLAG = TRUE, UPDATE_DATE = CURRENT_TIMESTAMP
+    WHERE TOKEN_DIGEST = #{digest} AND CONSUMED_AT IS NULL
+  </update>
+  <delete id="deleteExpiredTokens">
+    DELETE FROM USER_RECOVERY_TOKEN WHERE EXPIRES_AT &lt;= UTC_TIMESTAMP(6) LIMIT 100
+  </delete>
+</mapper>

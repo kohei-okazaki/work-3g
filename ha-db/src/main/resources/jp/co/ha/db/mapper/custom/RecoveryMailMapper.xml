@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.custom.RecoveryMailMapper">
+  <resultMap id="mailRequest" type="jp.co.ha.db.entity.custom.RecoveryMailRequest">
+    <constructor>
+      <idArg column="REQUEST_ID" javaType="_long"/>
+      <arg column="MAIL_ADDRESS" javaType="String"/>
+      <arg column="ATTEMPTS" javaType="_int"/>
+    </constructor>
+  </resultMap>
+  <insert id="enqueue">
+    INSERT INTO USER_RECOVERY_MAIL_REQUEST (MAIL_ADDRESS, STATE, AVAILABLE_AT, EXPIRES_AT)
+    VALUES (#{address}, 'PENDING', UTC_TIMESTAMP(6),
+            TIMESTAMPADD(SECOND, #{lifetimeSeconds}, UTC_TIMESTAMP(6)))
+  </insert>
+  <select id="lockNextRequest" resultMap="mailRequest">
+    SELECT REQUEST_ID, MAIL_ADDRESS, ATTEMPTS FROM USER_RECOVERY_MAIL_REQUEST
+    WHERE STATE = 'PENDING' AND AVAILABLE_AT &lt;= UTC_TIMESTAMP(6) AND EXPIRES_AT &gt; UTC_TIMESTAMP(6)
+    ORDER BY AVAILABLE_AT, REQUEST_ID LIMIT 1 FOR UPDATE SKIP LOCKED
+  </select>
+  <update id="markSending">
+    UPDATE USER_RECOVERY_MAIL_REQUEST SET STATE = 'SENDING', ATTEMPTS = ATTEMPTS + 1
+    WHERE REQUEST_ID = #{requestId} AND STATE = 'PENDING' AND EXPIRES_AT &gt; UTC_TIMESTAMP(6)
+  </update>
+  <update id="retry">
+    UPDATE USER_RECOVERY_MAIL_REQUEST
+    SET STATE = 'PENDING', AVAILABLE_AT = TIMESTAMPADD(SECOND, #{delaySeconds}, UTC_TIMESTAMP(6))
+    WHERE REQUEST_ID = #{requestId} AND STATE = 'SENDING'
+      AND EXPIRES_AT &gt; TIMESTAMPADD(SECOND, #{delaySeconds}, UTC_TIMESTAMP(6))
+  </update>
+  <delete id="deleteRequest">
+    DELETE FROM USER_RECOVERY_MAIL_REQUEST WHERE REQUEST_ID = #{requestId}
+  </delete>
+  <delete id="deleteExpiredSending">
+    DELETE FROM USER_RECOVERY_MAIL_REQUEST WHERE STATE = 'SENDING' AND EXPIRES_AT &lt;= UTC_TIMESTAMP(6) LIMIT 100
+  </delete>
+  <delete id="deleteExpiredPending">
+    DELETE FROM USER_RECOVERY_MAIL_REQUEST WHERE STATE = 'PENDING' AND EXPIRES_AT &lt;= UTC_TIMESTAMP(6) LIMIT 100
+  </delete>
+  <insert id="countAttempt">
+    INSERT INTO USER_RECOVERY_THROTTLE (ACTION_NAME, KEY_DIGEST, WINDOW_START, EXPIRES_AT, ATTEMPTS)
+    VALUES (#{action}, #{key}, #{window}, #{expires}, 1)
+    ON DUPLICATE KEY UPDATE ATTEMPTS = LEAST(ATTEMPTS + 1, #{ceiling})
+  </insert>
+  <select id="getAttempts" resultType="int">
+    SELECT ATTEMPTS FROM USER_RECOVERY_THROTTLE
+    WHERE ACTION_NAME = #{action} AND KEY_DIGEST = #{key} AND WINDOW_START = #{window}
+  </select>
+  <delete id="deleteExpiredThrottle">
+    DELETE FROM USER_RECOVERY_THROTTLE WHERE EXPIRES_AT &lt;= UTC_TIMESTAMP(6) LIMIT 100
+  </delete>
+</mapper>

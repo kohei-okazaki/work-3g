@@ -19,7 +19,9 @@ import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.type.BaseEnum;
 import jp.co.ha.common.type.Charset;
 import jp.co.ha.common.util.StringUtil;
+import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.http.apache5.Apache5HttpClient;
+import software.amazon.awssdk.retries.StandardRetryStrategy;
 import software.amazon.awssdk.services.ses.SesClient;
 import software.amazon.awssdk.services.ses.model.Body;
 import software.amazon.awssdk.services.ses.model.Content;
@@ -28,6 +30,7 @@ import software.amazon.awssdk.services.ses.model.MailFromDomainNotVerifiedExcept
 import software.amazon.awssdk.services.ses.model.Message;
 import software.amazon.awssdk.services.ses.model.SendEmailRequest;
 import software.amazon.awssdk.services.ses.model.SendEmailResponse;
+import software.amazon.awssdk.services.ses.model.SesException;
 import software.amazon.awssdk.services.ses.model.VerifyEmailIdentityRequest;
 import software.amazon.awssdk.services.ses.model.VerifyEmailIdentityResponse;
 
@@ -311,6 +314,85 @@ public class AwsSesComponent {
     }
 
     /**
+     * 回復メールを登録先だけに送信し、受付可否をキューの判断に必要な区分で返す。
+     * 送信可否が不明な通信失敗に対してSDKが同じリンクを再送しないよう、呼び出しを1回に制限する。
+     *
+     * @param to
+     *     照合済みの登録メールアドレス
+     * @param title
+     *     回復メールの件名
+     * @param parameters
+     *     回復テンプレートに渡すリンクの組み立て情報
+     * @return 受理、明示的な拒否、再試行可能な拒否、または成否不明
+     */
+    public RecoveryDeliveryResult sendAccountRecoveryMail(String to, String title,
+            Map<String, String> parameters) {
+        if (awsProps.sesStubFlag()) {
+            return RecoveryDeliveryResult.REJECTED;
+        }
+
+        SendEmailRequest request;
+        SesClient client;
+        try {
+            String sender = ssm.getValue(AwsSystemsManagerComponent.KEY_SYSTEM_MAILADDRESS);
+            request = SendEmailRequest.builder()
+                    .source(sender)
+                    .destination(Destination.builder().toAddresses(to).build())
+                    .message(Message.builder().subject(getContent(title))
+                            .body(getBody(MailTemplateKey.ACCOUNT_RECOVERY_TEMPLATE.getValue(), parameters))
+                            .build())
+                    .build();
+            client = getSesClient(true);
+        } catch (BaseException | RuntimeException e) {
+            return RecoveryDeliveryResult.REJECTED;
+        }
+
+        try (client) {
+            client.sendEmail(request);
+            return RecoveryDeliveryResult.ACCEPTED;
+        } catch (SesException e) {
+            return classifyRecoveryRejection(e);
+        } catch (RuntimeException e) {
+            return RecoveryDeliveryResult.UNKNOWN;
+        }
+    }
+
+    /**
+     * SESが受理していないと判断できる応答だけを再試行候補にする。
+     *
+     * @param error
+     *     SESが返したサービスエラー
+     * @return 回復メールの扱いに必要な応答の区分
+     */
+    private RecoveryDeliveryResult classifyRecoveryRejection(SesException error) {
+        if (error.isThrottlingException()) {
+            return RecoveryDeliveryResult.RETRYABLE_REJECTION;
+        }
+        String code = error.awsErrorDetails() == null ? "" : error.awsErrorDetails().errorCode();
+        if (error.statusCode() >= 400 && error.statusCode() < 500 && error.statusCode() != 408
+                && !"RequestTimeout".equals(code) && !"RequestTimeoutException".equals(code)) {
+            return RecoveryDeliveryResult.REJECTED;
+        }
+        return RecoveryDeliveryResult.UNKNOWN;
+    }
+
+    /**
+     * 回復トークンを取り消すか、別の送信を行うかを決めるための送信結果。
+     *
+     * @version 1.0.0
+     */
+    public enum RecoveryDeliveryResult {
+        /** SESが送信要求を受理した状態 */
+        ACCEPTED,
+        /** SESが処理を拒否し、送信枠が空いた後に再試行可能な状態 */
+        RETRYABLE_REJECTION,
+        /** 送信されていないことが分かり、同じ依頼の再試行を行わない状態 */
+        REJECTED,
+        /** 通信切断などでSESが受理したか確認できない状態 */
+        UNKNOWN
+    }
+
+    /**
      * SES用の接続・ソケットタイムアウトを設定したクライアントを生成する
      *
      * @return 接続とソケットのタイムアウトを設定したSESクライアント
@@ -318,18 +400,36 @@ public class AwsSesComponent {
      *     AWSクライアント接続エラー
      */
     private SesClient getSesClient() throws BaseException {
+        return getSesClient(false);
+    }
 
+    /**
+     * SESクライアントを、回復メールに必要な再試行制御を選んで初期化する。
+     *
+     * @param singleAttempt
+     *     SDKによる外部送信の自動再試行を無効にする場合はtrue
+     * @return 送信時に使用するSESクライアント
+     * @throws BaseException
+     *     クライアントを初期化できない場合
+     */
+    private SesClient getSesClient(boolean singleAttempt) throws BaseException {
         try {
             Apache5HttpClient.Builder httpClientBuilder = Apache5HttpClient.builder()
                     .connectionTimeout(
                             Duration.ofMillis(awsProps.sesConnnectionTimeout()))
                     .socketTimeout(Duration.ofMillis(awsProps.sesSocketTimeout()));
 
-            return SesClient.builder()
+            var builder = SesClient.builder()
                     .region(awsProps.region())
                     .credentialsProvider(auth.getProvider())
-                    .httpClientBuilder(httpClientBuilder)
-                    .build();
+                    .httpClientBuilder(httpClientBuilder);
+            if (singleAttempt) {
+                builder.overrideConfiguration(ClientOverrideConfiguration.builder()
+                        .retryStrategy(StandardRetryStrategy.builder().maxAttempts(1).build())
+                        .apiCallTimeout(Duration.ofSeconds(20))
+                        .build());
+            }
+            return builder.build();
         } catch (Exception e) {
             throw new SystemException(AWS_CLIENT_CONNECT_ERROR, e);
         }
