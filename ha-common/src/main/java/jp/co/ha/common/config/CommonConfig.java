@@ -1,6 +1,5 @@
 package jp.co.ha.common.config;
 
-import org.springframework.aop.framework.autoproxy.DefaultAdvisorAutoProxyCreator;
 import jakarta.validation.constraints.NotNull;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -33,18 +32,6 @@ import jp.co.ha.common.web.interceptor.RequestInterceptor;
         "jp.co.ha.common.web.api.aspect"
 })
 public class CommonConfig implements WebMvcConfigurer {
-
-    /**
-     * 登録したAdvisorを対象Beanに適用するための自動プロキシ生成処理を構成する。
-     *
-     * @return Advisorを使用する自動プロキシ生成処理
-     */
-    @Bean
-    DefaultAdvisorAutoProxyCreator defaultAdvisorAutoProxyCreator() {
-        DefaultAdvisorAutoProxyCreator proxyCreator = new DefaultAdvisorAutoProxyCreator();
-        proxyCreator.setProxyTargetClass(true);
-        return proxyCreator;
-    }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {

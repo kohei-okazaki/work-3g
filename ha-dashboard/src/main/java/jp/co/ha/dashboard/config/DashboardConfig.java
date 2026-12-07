@@ -11,14 +11,11 @@ import org.springframework.http.HttpMethod;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
-import org.springframework.web.multipart.support.StandardServletMultipartResolver;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
-import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.util.HttpSessionMutexListener;
@@ -41,7 +38,6 @@ import jp.co.ha.db.config.DbConfig;
  * @version 1.0.0
  */
 @Configuration
-@EnableWebSecurity
 @EnableScheduling
 @EnableConfigurationProperties(RecoverySettings.class)
 @ComponentScan(basePackages = {
@@ -158,25 +154,9 @@ public class DashboardConfig implements WebMvcConfigurer {
         return http.build();
     }
 
-    /**
-     * ダッシュボードのファイルアップロードをサーブレット標準の仕組みで解析できるようにする。
-     *
-     * @return マルチパートリクエストの解析に使用するリゾルバー
-     */
-    @Bean
-    StandardServletMultipartResolver multipartResolver() {
-        return new StandardServletMultipartResolver();
-    }
-
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
         registry.addViewController("/error").setViewName("index.html");
-    }
-
-    @Override
-    public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        registry.addResourceHandler("/static/**")
-                .addResourceLocations("classpath:/static/");
     }
 
     @Override

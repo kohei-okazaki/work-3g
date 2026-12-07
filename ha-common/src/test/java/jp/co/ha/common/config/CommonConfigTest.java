@@ -30,7 +30,6 @@ public class CommonConfigTest {
         CommonConfig config = new CommonConfig();
         assertEquals(new SystemProperties("20", Environment.DEV),
                 config.systemProperties(new CommonConfig.SystemSettings("20", "dev")));
-        assertTrue(config.defaultAdvisorAutoProxyCreator().isProxyTargetClass());
         assertNotNull(config.beanValidator());
     }
 

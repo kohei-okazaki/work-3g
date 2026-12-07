@@ -15,6 +15,7 @@ import jakarta.servlet.Filter;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.boot.thymeleaf.autoconfigure.ThymeleafAutoConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -22,7 +23,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -225,7 +225,8 @@ public class UserRecoveryWebTest {
      */
     private WebApplicationContextRunner context(AccountRecoveryService service, RecoveryMailQueueService queue) {
         return new WebApplicationContextRunner()
-                .withConfiguration(AutoConfigurations.of(ThymeleafAutoConfiguration.class))
+                .withConfiguration(AutoConfigurations.of(ThymeleafAutoConfiguration.class,
+                        ServletWebSecurityAutoConfiguration.class))
                 .withUserConfiguration(RecoveryWebConfiguration.class, UserRecoveryController.class)
                 .withInitializer(context -> {
                     context.getBeanFactory().registerSingleton("accountRecoveryService", service);
@@ -279,7 +280,6 @@ public class UserRecoveryWebTest {
      */
     @Configuration(proxyBeanMethods = false)
     @EnableWebMvc
-    @EnableWebSecurity
     public static class RecoveryWebConfiguration {
 
         /**
