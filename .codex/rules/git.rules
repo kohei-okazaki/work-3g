@@ -1,0 +1,29 @@
+# リモートリポジトリへの反映は承認必須
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "prompt"
+)
+
+# ローカルの変更内容の強制破棄は禁止
+prefix_rule(
+    pattern = ["git", "reset", "--hard"],
+    decision = "forbidden"
+)
+
+# 未追跡ファイルの削除は承認必須
+prefix_rule(
+    pattern = ["git", "clean"],
+    decision = "prompt"
+)
+
+# PRのマージは承認必須
+prefix_rule(
+    pattern = ["gh", "pr", "merge"],
+    decision = "prompt"
+)
+
+# リポジトリの削除は禁止
+prefix_rule(
+    pattern = ["gh", "repo", "delete"],
+    decision = "forbidden"
+)

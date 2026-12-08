@@ -1,0 +1,25 @@
+# TerraformによるAWS環境への反映は承認必須
+prefix_rule(
+    pattern = ["terraform", "apply"],
+    decision = "prompt",
+    justification = "AWSリソースへの変更は承認必須"
+)
+
+# Terraformによる環境削除は禁止
+prefix_rule(
+    pattern = ["terraform", "destroy"],
+    decision = "forbidden",
+    justification = "AWS環境の意図しない削除を防止"
+)
+
+# Terraformの管理対象からの除外は禁止
+prefix_rule(
+    pattern = ["terraform", "state", "rm"],
+    decision = "forbidden"
+)
+
+# Terraformのロック強制解除は承認必須
+prefix_rule(
+    pattern = ["terraform", "force-unlock"],
+    decision = "prompt"
+)
