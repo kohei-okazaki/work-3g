@@ -1,6 +1,7 @@
 # ha-calc-api
 
-健康情報の計算処理を提供するAPIプロジェクト。API GatewayとPythonのLambdaで構成し、実装・CloudFormation定義・ビルド・デプロイ処理をまとめて管理します。
+健康情報の計算処理を提供するAPIプロジェクト。  
+API GatewayとPythonのLambdaで構成し、実装・CloudFormation定義・ビルド・デプロイ処理をまとめて管理します。
 
 ## API
 - 基礎健康情報計算API
