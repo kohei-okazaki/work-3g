@@ -39,6 +39,18 @@ public class ApiLogComponent {
     /** API通信ログの送信先キュー名を参照するための設定 */
     @Autowired
     private AwsProperties awsProps;
+    /** 書き込みリクエストの本文をJSONへ変換するリーダー */
+    private JsonReader jsonReader;
+
+    /**
+     * API通信ログの本文をJSONに変換するリーダーを設定する。
+     *
+     * @param jsonReader
+     *     リクエスト本文をJSONに変換するリーダー
+     */
+    public ApiLogComponent(JsonReader jsonReader) {
+        this.jsonReader = jsonReader;
+    }
 
     /**
      * トランザクションIDを取得
@@ -227,7 +239,7 @@ public class ApiLogComponent {
     }
 
     /**
-     * API通信ログPayloadを返す
+     * API通信ログPayloadを作成し、POSTとPUTの場合はリクエスト本文をJSONで格納する。
      *
      * @param connectInfo
      *     API接続情報
@@ -254,7 +266,7 @@ public class ApiLogComponent {
         String body = null;
         if (HttpMethod.POST == method
                 || HttpMethod.PUT == method) {
-            body = new JsonReader().read(request);
+            body = jsonReader.read(request);
         }
 
         Integer httpStatus = null;

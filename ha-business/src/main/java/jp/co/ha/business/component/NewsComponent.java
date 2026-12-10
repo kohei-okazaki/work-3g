@@ -45,7 +45,7 @@ import jp.co.ha.db.entity.NewsInfo;
 public class NewsComponent {
 
     /** S3に保存するお知らせ本文をJSONとDTOの間で変換する処理 */
-    private static final JsonReader JSON_READER = new JsonReader();
+    private JsonReader jsonReader;
 
     /** お知らせ本文の格納先と公開状態をデータベースに登録するサービス */
     @Autowired
@@ -62,6 +62,16 @@ public class NewsComponent {
     /** お知らせの登録・編集内容をSlackへ通知するコンポーネント */
     @Autowired
     private SlackApiComponent slack;
+
+    /**
+     * お知らせ本文の読み書きに使用するJSONリーダーを設定する。
+     *
+     * @param jsonReader
+     *     保存済みのお知らせ本文を読み込み、更新内容をJSONに変換するリーダー
+     */
+    public NewsComponent(JsonReader jsonReader) {
+        this.jsonReader = jsonReader;
+    }
 
     /**
      * 指定したページのお知らせ情報リストを取得する
@@ -103,7 +113,7 @@ public class NewsComponent {
     public NewsDto getNewsDto(String s3Key) throws BaseException {
         // S3からお知らせJSONを取得
         try (InputStream is = s3.getS3ObjectByKey(s3Key)) {
-            return JSON_READER.read(is, NewsDto.class);
+            return jsonReader.read(is, NewsDto.class);
         } catch (IOException e) {
             throw new SystemRuntimeException(e);
         }
@@ -221,7 +231,7 @@ public class NewsComponent {
     }
 
     /**
-     * お知らせ情報JSON アップロード
+     * お知らせ本文をJSONとして保存し、同じ内容をSlackに共有する。
      *
      * @param s3Key
      *     S3キー
@@ -235,7 +245,7 @@ public class NewsComponent {
     private void upload(String s3Key, NewsDto dto) throws BaseException {
 
         try {
-            byte[] jsonByte = JSON_READER.read(dto).getBytes(Charset.UTF_8.getValue());
+            byte[] jsonByte = jsonReader.read(dto).getBytes(Charset.UTF_8.getValue());
 
             try (InputStream is = new ByteArrayInputStream(jsonByte)) {
                 s3.putFile(s3Key, Long.valueOf(jsonByte.length), is);

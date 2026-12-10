@@ -9,14 +9,18 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.context.PropertyPlaceholderAutoConfiguration;
+import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
 
+import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
 import jp.co.ha.business.io.file.json.conf.JsonConfig;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
 import jp.co.ha.common.config.CommonConfig;
+import jp.co.ha.common.io.file.json.reader.JsonReader;
 import jp.co.ha.common.system.SystemProperties;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 共通・業務の設定を同じコンテキストで読み込み、外部設定の解決とBean登録を検証する。
@@ -26,7 +30,7 @@ import jp.co.ha.common.system.SystemProperties;
 public class BusinessConfigTest {
 
     /**
-     * プロファイル別の設定をインポートし、自動構成のBeanで設定値を解決できることを確認する。
+     * プロファイル別の設定が解決され、JSONリーダーにも自動構成のシリアライザが適用されることを確認する。
      *
      * @param profile
      *     設定ファイルを選ぶプロファイル名
@@ -35,7 +39,8 @@ public class BusinessConfigTest {
     @ValueSource(strings = { "local", "dev" })
     void resolvesImportedPropertiesWithBootAutoConfiguration(String profile) {
         new ApplicationContextRunner()
-                .withConfiguration(AutoConfigurations.of(PropertyPlaceholderAutoConfiguration.class))
+                .withConfiguration(AutoConfigurations.of(PropertyPlaceholderAutoConfiguration.class,
+                        JacksonAutoConfiguration.class))
                 .withUserConfiguration(CommonConfig.class, BusinessConfig.class, ImportedValues.class)
                 .withPropertyValues("spring.profiles.active=" + profile,
                         ("spring.config.import=classpath:/%1$s/jdbc.properties,classpath:/%1$s/system.properties,"
@@ -49,7 +54,10 @@ public class BusinessConfigTest {
                                 .forEach(definition -> definition.setLazyInit(true))))
                 .run(context -> {
                     assertThat(context).hasSingleBean(PropertySourcesPlaceholderConfigurer.class)
-                            .hasSingleBean(JsonConfig.class);
+                            .hasSingleBean(JsonConfig.class)
+                            .hasSingleBean(JsonMapper.class)
+                            .hasSingleBean(JsonReader.class);
+                    assertThat(context.getBean(JsonReader.class).read(ResultType.FAILURE)).isEqualTo("\"1\"");
                     assertThat(context.getBeanFactory().getBeanDefinition("propertySourcesPlaceholderConfigurer")
                             .getBeanClassName()).isEqualTo(PropertyPlaceholderAutoConfiguration.class.getName());
                     var values = context.getBean(ImportedValues.class);

@@ -10,6 +10,7 @@ import java.util.List;
 
 import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.infrastructure.item.support.AbstractItemCountingItemStreamItemReader;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jp.co.ha.batch.base.BatchProperties;
@@ -36,7 +37,8 @@ public class HealthInfoFileRegistReader
     private static final Logger LOG = LoggerFactory
             .getLogger(HealthInfoFileRegistReader.class);
     /** 健康情報の入力ファイルをDTOへ変換するJSONリーダー */
-    private static final JsonReader JSON_READER = new JsonReader();
+    @Autowired
+    private JsonReader jsonReader;
 
     /** 入力ファイルの配置先を取得するバッチ設定 */
     private BatchProperties prop;
@@ -94,7 +96,7 @@ public class HealthInfoFileRegistReader
         }
 
         // 1ファイルのJSON
-        HealthInfoFileRegistDto dto = JSON_READER.read(fileList.get(fileIndex++),
+        HealthInfoFileRegistDto dto = jsonReader.read(fileList.get(fileIndex++),
                 HealthInfoFileRegistDto.class);
 
         // health_info_request_data_list を 1件=1APIリクエストに

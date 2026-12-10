@@ -1,6 +1,5 @@
 package jp.co.ha.business.config;
 
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -14,7 +13,7 @@ import jp.co.ha.business.io.file.json.conf.JsonConfig;
  * @version 1.0.0
  */
 @Configuration(proxyBeanMethods = false)
-@Import(BusinessPropertyConfig.class)
+@Import({ BusinessPropertyConfig.class, JsonConfig.class })
 // application-$env.ymlで読み込んでいるため不要
 // @PropertySource({
 // "classpath:jdbc.properties",
@@ -33,14 +32,4 @@ import jp.co.ha.business.io.file.json.conf.JsonConfig;
 public class BusinessConfig implements WebMvcConfigurer {
 
     // メール用のFreeMarkerテンプレートの配置先は、各アプリケーションのapplication.ymlで設定する。
-
-    /**
-     * 業務モジュールのJSON変換で共通設定を利用できるようにする。
-     *
-     * @return JSONの読み書きに使用する設定Bean
-     */
-    @Bean
-    JsonConfig jsonConfig() {
-        return new JsonConfig();
-    }
 }
