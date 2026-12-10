@@ -11,7 +11,6 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClient.RequestBodySpec;
 
@@ -26,9 +25,6 @@ import jp.co.ha.common.util.BeanUtil.AccessorType;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.common.web.form.BaseApiRequest;
 import jp.co.ha.common.web.form.BaseApiResponse;
-import tools.jackson.databind.DeserializationFeature;
-import tools.jackson.databind.cfg.DateTimeFeature;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 基底API通信クラス<br>
@@ -63,7 +59,21 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
     /** 外部APIの呼び出しと通信失敗を記録するロガー。 */
     private static final Logger LOG = LoggerFactory.getLogger(BaseApi.class);
     /** JSON変換と通信ログ出力を共通化した外部APIクライアント。 */
-    private static final RestClient REST_CLIENT = createRestClient();
+    private final RestClient restClient;
+
+    /**
+     * Spring Bootが設定したJSON変換を利用し、外部API用の通信方式とログ出力を設定する。
+     *
+     * @param restClient
+     *     Spring Bootが自動構成したビルダー
+     */
+    protected BaseApi(RestClient.Builder restClient) {
+        this.restClient = restClient
+                // 本文がないリクエストのヘッダーなど、従来のJDKのHTTP通信仕様を維持する。
+                .requestFactory(new SimpleClientHttpRequestFactory())
+                .requestInterceptor(new LoggingInterceptor())
+                .build();
+    }
 
     /**
      * APIを呼び出す
@@ -87,7 +97,7 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
             LOG.infoBean(request);
 
             HttpMethod method = getHttpMethod();
-            RequestBodySpec requestSpec = REST_CLIENT.method(method)
+            RequestBodySpec requestSpec = restClient.method(method)
                     .uri(uri)
                     .accept(MediaType.APPLICATION_JSON)
                     .acceptCharset(connectInfo.getCharset());
@@ -189,28 +199,6 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
      *     エラーメッセージ
      */
     public abstract void bindErrorInfo(Rs response, String errorMessage);
-
-    /**
-     * RestClientを作成する
-     *
-     * @return JSON変換とHTTPログ出力を設定したRESTクライアント
-     */
-    private static RestClient createRestClient() {
-        JsonMapper jsonMapper = JsonMapper.builder()
-                .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-                .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
-                .build();
-
-        JacksonJsonHttpMessageConverter converter = new JacksonJsonHttpMessageConverter(
-                jsonMapper);
-        return RestClient.builder()
-                // 従来と同じ JDK の HTTP 通信実装を使う。
-                .requestFactory(new SimpleClientHttpRequestFactory())
-                .requestInterceptor(new LoggingInterceptor())
-                .configureMessageConverters(
-                        converters -> converters.addCustomConverter(converter))
-                .build();
-    }
 
     /**
      * クエリパラメータを返す

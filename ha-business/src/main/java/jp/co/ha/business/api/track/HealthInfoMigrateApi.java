@@ -2,6 +2,7 @@ package jp.co.ha.business.api.track;
 
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
 
 import jp.co.ha.business.api.track.request.HealthInfoMigrateApiRequest;
 import jp.co.ha.business.api.track.response.HealthInfoMigrateApiResponse;
@@ -16,6 +17,16 @@ import jp.co.ha.common.web.api.BaseApi;
 @Component
 public class HealthInfoMigrateApi
         extends BaseApi<HealthInfoMigrateApiRequest, HealthInfoMigrateApiResponse> {
+
+    /**
+     * Spring Bootが構成したビルダーで外部APIクライアントを初期化する。
+     *
+     * @param restClientBuilder
+     *     HTTPメッセージ変換が設定されたビルダー
+     */
+    public HealthInfoMigrateApi(RestClient.Builder restClientBuilder) {
+        super(restClientBuilder);
+    }
 
     @Override
     public HealthInfoMigrateApiResponse getResponse() {

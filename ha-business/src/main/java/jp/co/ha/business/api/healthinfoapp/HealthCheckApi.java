@@ -2,6 +2,7 @@ package jp.co.ha.business.api.healthinfoapp;
 
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
 
 import jp.co.ha.business.api.healthinfoapp.request.HealthCheckApiRequest;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ErrorInfo;
@@ -18,6 +19,16 @@ import jp.co.ha.common.web.api.BaseApi;
 @Component
 public class HealthCheckApi
         extends BaseApi<HealthCheckApiRequest, HealthCheckApiResponse> {
+
+    /**
+     * Spring Bootが構成したビルダーで外部APIクライアントを初期化する。
+     *
+     * @param restClientBuilder
+     *     HTTPメッセージ変換が設定されたビルダー
+     */
+    public HealthCheckApi(RestClient.Builder restClientBuilder) {
+        super(restClientBuilder);
+    }
 
     @Override
     public HealthCheckApiResponse getResponse() {

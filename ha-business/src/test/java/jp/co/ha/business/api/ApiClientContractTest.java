@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
+import org.springframework.web.client.RestClient;
 
 import jp.co.ha.business.api.healthinfoapp.HealthInfoRegistApi;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
@@ -33,7 +34,7 @@ public class ApiClientContractTest {
      */
     @Test
     void appHealthCheckUsesGetAndMapsErrors() {
-        var api = new jp.co.ha.business.api.healthinfoapp.HealthCheckApi();
+        var api = new jp.co.ha.business.api.healthinfoapp.HealthCheckApi(RestClient.builder());
         assertEndpoint(api, HttpMethod.GET, ApiNameType.HEALTH_CHECK);
         var response = api.getResponse();
 
@@ -48,7 +49,7 @@ public class ApiClientContractTest {
      */
     @Test
     void appHealthRegistrationUsesPostAndMapsErrors() {
-        var api = new HealthInfoRegistApi();
+        var api = new HealthInfoRegistApi(RestClient.builder());
         assertEndpoint(api, HttpMethod.POST, ApiNameType.HEALTH_INFO_REGIST);
         var response = api.getResponse();
 
@@ -63,7 +64,7 @@ public class ApiClientContractTest {
      */
     @Test
     void basicHealthInfoCalcApiUsesGetAndMapsErrors() {
-        var api = new BasicHealthInfoCalcApi();
+        var api = new BasicHealthInfoCalcApi(RestClient.builder());
         assertEndpoint(api, HttpMethod.GET, ApiNameType.NODE_API_BASIC);
         var response = api.getResponse();
 
@@ -78,7 +79,7 @@ public class ApiClientContractTest {
      */
     @Test
     void breathingCapacityCalcApiUsesGetAndMapsErrors() {
-        var api = new BreathingCapacityCalcApi();
+        var api = new BreathingCapacityCalcApi(RestClient.builder());
         assertEndpoint(api, HttpMethod.GET, ApiNameType.NODE_API_BREATHING_CAPACITY);
         var response = api.getResponse();
 
@@ -93,7 +94,7 @@ public class ApiClientContractTest {
      */
     @Test
     void calorieCalcApiUsesGetAndMapsErrors() {
-        var api = new CalorieCalcApi();
+        var api = new CalorieCalcApi(RestClient.builder());
         assertEndpoint(api, HttpMethod.GET, ApiNameType.NODE_API_CALORIE);
         var response = api.getResponse();
 
@@ -108,7 +109,7 @@ public class ApiClientContractTest {
      */
     @Test
     void nodeHealthCheckApiUsesGetAndMapsErrors() {
-        var api = new HealthCheckApi();
+        var api = new HealthCheckApi(RestClient.builder());
         assertEndpoint(api, HttpMethod.GET, ApiNameType.NODE_API_HEALTH_CHECK);
         var response = api.getResponse();
 
@@ -123,7 +124,7 @@ public class ApiClientContractTest {
      */
     @Test
     void rootHealthCheckUsesGetAndMapsErrors() {
-        var api = new jp.co.ha.business.api.root.HealthCheckApi();
+        var api = new jp.co.ha.business.api.root.HealthCheckApi(RestClient.builder());
         assertEndpoint(api, HttpMethod.GET, ApiNameType.ROOT_API_HEALTH_CHECK);
         var response = api.getResponse();
 
@@ -137,7 +138,8 @@ public class ApiClientContractTest {
      */
     @Test
     void trackHealthMigrationUsesPost() {
-        assertEndpoint(new HealthInfoMigrateApi(), HttpMethod.POST, ApiNameType.TRACK_API_MIGRATE_HEALTH_INFO);
+        assertEndpoint(new HealthInfoMigrateApi(RestClient.builder()), HttpMethod.POST,
+                ApiNameType.TRACK_API_MIGRATE_HEALTH_INFO);
     }
 
     /**

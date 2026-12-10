@@ -2,6 +2,7 @@ package jp.co.ha.business.api.node;
 
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
 
 import jp.co.ha.business.api.node.request.BreathingCapacityCalcApiRequest;
 import jp.co.ha.business.api.node.response.BaseNodeApiResponse.Result;
@@ -21,6 +22,16 @@ import jp.co.ha.common.web.api.BaseApi;
 @Component
 public class BreathingCapacityCalcApi extends
         BaseApi<BreathingCapacityCalcApiRequest, BreathingCapacityCalcApiResponse> {
+
+    /**
+     * Spring Bootが構成したビルダーで外部APIクライアントを初期化する。
+     *
+     * @param restClientBuilder
+     *     HTTPメッセージ変換が設定されたビルダー
+     */
+    public BreathingCapacityCalcApi(RestClient.Builder restClientBuilder) {
+        super(restClientBuilder);
+    }
 
     @Override
     public BreathingCapacityCalcApiResponse getResponse() {

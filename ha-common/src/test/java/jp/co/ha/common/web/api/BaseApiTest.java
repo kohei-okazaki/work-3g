@@ -19,10 +19,20 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.http.converter.autoconfigure.HttpMessageConvertersAutoConfiguration;
+import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
+import org.springframework.boot.restclient.RestClientCustomizer;
+import org.springframework.boot.restclient.autoconfigure.RestClientAutoConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import org.springframework.web.client.RestClient;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.sun.net.httpserver.Headers;
@@ -37,6 +47,7 @@ import jp.co.ha.common.web.form.BaseApiResponse;
  * @version 1.0.0
  */
 @Timeout(10)
+@SpringJUnitConfig(BaseApiTest.ClientConfiguration.class)
 public class BaseApiTest {
 
     /** 日付のクエリ化と本文への変換を確認する共通リクエスト。 */
@@ -48,8 +59,21 @@ public class BaseApiTest {
 
     /** HTTPハンドラーが受け取ったリクエストをテストスレッドから参照するための記録。 */
     private final AtomicReference<ReceivedRequest> RECEIVED_REQUEST = new AtomicReference<>();
+    /** 実際の外部APIクライアントと同じ自動構成で用意するビルダー。 */
+    private final RestClient.Builder restClientBuilder;
     /** テストごとに起動し、完了後に停止するローカルHTTPサーバー。 */
     private HttpServer server;
+
+    /**
+     * テストごとに自動構成されたビルダーを受け取る。
+     *
+     * @param restClientBuilder
+     *     HTTPメッセージ変換と検証用ヘッダーが設定されたビルダー
+     */
+    @Autowired
+    public BaseApiTest(RestClient.Builder restClientBuilder) {
+        this.restClientBuilder = restClientBuilder;
+    }
 
     /**
      * テストが起動したHTTPサーバーを停止し、使用したポートを解放する。
@@ -62,7 +86,7 @@ public class BaseApiTest {
     }
 
     /**
-     * GETのクエリとヘッダーを検証し、レスポンスの未定義フィールドが無視されることを確認する。
+     * GETのクエリと自動構成で追加したヘッダーを検証し、レスポンスの未定義フィールドが無視されることを確認する。
      *
      * @throws IOException
      *     テスト用HTTPサーバーの起動に失敗した場合
@@ -73,7 +97,7 @@ public class BaseApiTest {
                 .withCharset(StandardCharsets.UTF_16)
                 .withHeader("X-Test", "custom-value");
 
-        TestResponse response = new TestApi(HttpMethod.GET).callApi(REQUEST, info);
+        TestResponse response = new TestApi(restClientBuilder, HttpMethod.GET).callApi(REQUEST, info);
 
         assertEquals("ok", response.message);
         assertEquals(HttpStatus.OK, info.getHttpStatus());
@@ -88,6 +112,7 @@ public class BaseApiTest {
         assertTrue("UTF-16".equalsIgnoreCase(
                 received.headers().getFirst(HttpHeaders.ACCEPT_CHARSET)));
         assertEquals("custom-value", received.headers().getFirst("X-Test"));
+        assertEquals("auto-configured", received.headers().getFirst("X-Test-Client"));
         assertNull(received.headers().getFirst(HttpHeaders.CONTENT_TYPE));
         assertEquals("", received.body());
     }
@@ -105,7 +130,7 @@ public class BaseApiTest {
     void sendsJsonBodyWithDateAsText(String method) throws IOException {
         ApiConnectInfo info = startServer(HttpStatus.OK, RESPONSE_JSON);
 
-        TestResponse response = new TestApi(HttpMethod.valueOf(method)).callApi(REQUEST, info);
+        TestResponse response = new TestApi(restClientBuilder, HttpMethod.valueOf(method)).callApi(REQUEST, info);
 
         assertEquals("ok", response.message);
         ReceivedRequest received = RECEIVED_REQUEST.get();
@@ -129,7 +154,7 @@ public class BaseApiTest {
         ApiConnectInfo info = startServer(HttpStatus.NO_CONTENT, null);
         HttpMethod httpMethod = HttpMethod.valueOf(method);
 
-        assertNull(new TestApi(httpMethod).callApi(null, info));
+        assertNull(new TestApi(restClientBuilder, httpMethod).callApi(null, info));
 
         assertEquals(HttpStatus.NO_CONTENT, info.getHttpStatus());
         assertNotNull(info.getResponseDate());
@@ -156,7 +181,7 @@ public class BaseApiTest {
             throws IOException {
         ApiConnectInfo info = startServer(errorStatus, RESPONSE_JSON);
 
-        TestResponse response = new TestApi(HttpMethod.GET).callApi(REQUEST, info);
+        TestResponse response = new TestApi(restClientBuilder, HttpMethod.GET).callApi(REQUEST, info);
 
         assertEquals("通信エラーです.", response.message);
         assertNotNull(info.getRequestDate());
@@ -294,16 +319,19 @@ public class BaseApiTest {
     public static class TestApi extends BaseApi<TestRequest, TestResponse> {
 
         /** 各テストケースで使用するHTTPメソッド。 */
-        private final HttpMethod METHOD;
+        private final HttpMethod method;
 
         /**
          * 検証するHTTPメソッドを指定してクライアントを構築する。
          *
+         * @param restClientBuilder
+         *     自動構成されたHTTPクライアントのビルダー
          * @param method
          *     検証するHTTPメソッド
          */
-        TestApi(HttpMethod method) {
-            this.METHOD = method;
+        TestApi(RestClient.Builder restClientBuilder, HttpMethod method) {
+            super(restClientBuilder);
+            this.method = method;
         }
 
         @Override
@@ -313,7 +341,7 @@ public class BaseApiTest {
 
         @Override
         public HttpMethod getHttpMethod() {
-            return METHOD;
+            return method;
         }
 
         @Override
@@ -324,6 +352,27 @@ public class BaseApiTest {
         @Override
         public void bindErrorInfo(TestResponse response, String errorMessage) {
             response.message = errorMessage;
+        }
+    }
+
+    /**
+     * HTTPクライアントとJSON変換の自動構成を読み込むテスト設定。
+     *
+     * @version 1.0.0
+     */
+    @Configuration(proxyBeanMethods = false)
+    @ImportAutoConfiguration({ JacksonAutoConfiguration.class,
+            HttpMessageConvertersAutoConfiguration.class, RestClientAutoConfiguration.class })
+    public static class ClientConfiguration {
+
+        /**
+         * 自動構成されたビルダーの設定が実際のHTTP要求に反映されるよう、検証用ヘッダーを追加する。
+         *
+         * @return 検証用ヘッダーを設定するカスタマイザー
+         */
+        @Bean
+        RestClientCustomizer clientCustomizer() {
+            return builder -> builder.defaultHeader("X-Test-Client", "auto-configured");
         }
     }
 }

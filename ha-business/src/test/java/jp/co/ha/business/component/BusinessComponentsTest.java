@@ -22,6 +22,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.web.client.RestClient;
 
 import jp.co.ha.business.api.healthinfoapp.HealthInfoRegistApi;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
@@ -113,7 +114,7 @@ public class BusinessComponentsTest {
     void serializesPostRequestBodyForApiLog() throws BaseException {
         var json = JsonMapper.builder().build();
         var logs = new ApiLogComponent(new JsonReader(json), null, null, null);
-        var api = new HealthInfoRegistApi();
+        var api = new HealthInfoRegistApi(RestClient.builder());
         var connection = new ApiConnectInfo().withUrlSupplier(() -> "https://api.example.test/");
         var request = new HealthInfoRegistApiRequest();
         request.setTransactionId("tx-19");
