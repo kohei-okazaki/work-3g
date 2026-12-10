@@ -6,7 +6,6 @@ import static jp.co.ha.dashboard.view.DashboardView.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -37,11 +36,22 @@ public class InquiryController implements BaseWizardController<InquiryForm> {
     private static final String SESSION_KEY_FORM = "inquiryForm";
 
     /** 入力確認から送信完了まで問い合わせフォームを保持するコンポーネント */
-    @Autowired
-    private SessionComponent sessionComponent;
+    private final SessionComponent sessionComponent;
     /** 問い合わせ種別の選択肢を取得し、問い合わせ内容の登録とメール送信を行うコンポーネント */
-    @Autowired
-    private InquiryComponent inquiryComponent;
+    private final InquiryComponent inquiryComponent;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param sessionComponent
+     *     入力確認から送信完了まで問い合わせフォームを保持するコンポーネント
+     * @param inquiryComponent
+     *     問い合わせ種別の選択肢を取得し、問い合わせ内容の登録とメール送信を行うコンポーネント
+     */
+    InquiryController(SessionComponent sessionComponent, InquiryComponent inquiryComponent) {
+        this.sessionComponent = sessionComponent;
+        this.inquiryComponent = inquiryComponent;
+    }
 
     /**
      * Formを返す

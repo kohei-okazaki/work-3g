@@ -1,16 +1,17 @@
 package jp.co.ha.root.contents.news.controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.util.PagingViewFactory;
 import jp.co.ha.common.validator.annotation.Decimal;
 import jp.co.ha.root.base.BaseRootApiController;
+import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.news.request.NewsListApiRequest;
 import jp.co.ha.root.contents.news.response.NewsListApiResponse;
 import jp.co.ha.root.contents.news.service.NewsService;
@@ -25,8 +26,23 @@ public class NewsListApiController
         extends BaseRootApiController<NewsListApiRequest, NewsListApiResponse> {
 
     /** 管理画面に返すお知らせの一覧とページ情報を用意するサービス */
-    @Autowired
-    private NewsService service;
+    private final NewsService service;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param applicationProperties
+     *     一覧 API ごとの 1 ページあたりの表示件数を供給する設定
+     * @param slack
+     *     管理 API で発生した異常を Slack に通知するためのコンポーネント
+     * @param service
+     *     管理画面に返すお知らせの一覧とページ情報を用意するサービス
+     */
+    NewsListApiController(ApplicationProperties applicationProperties,
+            SlackApiComponent slack, NewsService service) {
+        super(applicationProperties, slack);
+        this.service = service;
+    }
 
     /**
      * 一覧取得

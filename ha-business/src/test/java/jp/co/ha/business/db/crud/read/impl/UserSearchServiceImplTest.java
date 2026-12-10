@@ -14,7 +14,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.User;
@@ -38,8 +37,7 @@ public class UserSearchServiceImplTest {
     @ValueSource(strings = { "2030-01-02T00:00:00", "2030-01-02T23:59:59" })
     void onlySearchesUndeletedUsersWhosePasswordIsValidToday(String systemDateTime) {
         UserMapper mapper = mock(UserMapper.class);
-        UserSearchServiceImpl service = new UserSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        UserSearchServiceImpl service = new UserSearchServiceImpl(null, mapper, null, null);
         User user = new User();
         user.setSeqUserId(1L);
         when(mapper.selectByExample(any(UserExample.class))).thenReturn(List.of(user));

@@ -10,7 +10,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.support.DefaultTransactionDefinition;
 
 import jp.co.ha.business.api.healthinfoapp.request.BaseAppApiRequest;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoReferenceApiRequest;
@@ -114,12 +114,11 @@ public class CommonServiceTest {
      * @return 指定したAPI種別のサービス
      */
     private CommonService service(ApiType apiType, UserSearchService search) {
-        UserComponent component = new UserComponent();
-        ReflectionTestUtils.setField(component, "userSearchService", search);
-        CommonService service = apiType == ApiType.REGIST
-                ? new HealthInfoRegistServiceImpl() : new HealthInfoReferenceServiceImpl();
-        ReflectionTestUtils.setField(service, "userComponent", component);
-        return service;
+        UserComponent component = new UserComponent(null, null, search, null, null, null,
+                null, null, null, null, null, new DefaultTransactionDefinition());
+        return apiType == ApiType.REGIST
+                ? new HealthInfoRegistServiceImpl(component, null, null, null, null)
+                : new HealthInfoReferenceServiceImpl(component, null);
     }
 
     /**

@@ -5,7 +5,6 @@ import java.util.stream.Collectors;
 
 import jakarta.validation.Valid;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +16,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.business.db.crud.create.RootUserRoleDetailMtCreateService;
 import jp.co.ha.business.db.crud.delete.RootUserRoleDetailMtDeleteService;
@@ -36,6 +36,7 @@ import jp.co.ha.db.entity.RootRoleMt;
 import jp.co.ha.db.entity.RootUserRoleDetailMt;
 import jp.co.ha.db.entity.custom.CompositeRootUserInfo;
 import jp.co.ha.root.base.BaseRootApiController;
+import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.user.request.UserEditApiRequest;
 import jp.co.ha.root.contents.user.response.UserEditApiResponse;
 
@@ -53,31 +54,64 @@ public class UserEditApiController
             .getLogger(UserEditApiController.class);
 
     /** 編集対象の管理者と現在の権限を取得するサービス */
-    @Autowired
-    private RootLoginInfoSearchService rootLoginInfoSearchService;
+    private final RootLoginInfoSearchService rootLoginInfoSearchService;
     /** 管理者の基本情報やログイン情報に編集内容を反映するサービス */
-    @Autowired
-    private RootLoginInfoUpdateService rootLoginInfoUpdateService;
+    private final RootLoginInfoUpdateService rootLoginInfoUpdateService;
     /** 権限付与の内容を入れ替えるために既存の権限詳細を削除するサービス */
-    @Autowired
-    private RootUserRoleDetailMtDeleteService rootUserRoleDetailMtDeleteService;
+    private final RootUserRoleDetailMtDeleteService rootUserRoleDetailMtDeleteService;
     /** 編集後の管理者に付与する権限の明細を登録するサービス */
-    @Autowired
-    private RootUserRoleDetailMtCreateService rootUserRoleDetailMtCreateService;
+    private final RootUserRoleDetailMtCreateService rootUserRoleDetailMtCreateService;
     /** リクエストの権限コードを権限マスタのレコードに解決するサービス */
-    @Autowired
-    private RootRoleMtSearchService rootRoleMtSearchService;
+    private final RootRoleMtSearchService rootRoleMtSearchService;
     /** SHA-256ハッシュ化 */
-    @Sha256
-    @Autowired
-    private HashEncoder hashEncoder;
+    private final HashEncoder hashEncoder;
     /** 管理者情報の更新と権限の入れ替えを一括で確定するトランザクションマネージャー */
-    @Autowired
-    private PlatformTransactionManager transactionManager;
+    private final PlatformTransactionManager transactionManager;
     /** トランザクション定義 */
-    @Autowired
-    @Qualifier("transactionDefinition")
-    private DefaultTransactionDefinition defaultTransactionDefinition;
+    private final DefaultTransactionDefinition defaultTransactionDefinition;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param applicationProperties
+     *     一覧 API ごとの 1 ページあたりの表示件数を供給する設定
+     * @param slack
+     *     管理 API で発生した異常を Slack に通知するためのコンポーネント
+     * @param rootLoginInfoSearchService
+     *     編集対象の管理者と現在の権限を取得するサービス
+     * @param rootLoginInfoUpdateService
+     *     管理者の基本情報やログイン情報に編集内容を反映するサービス
+     * @param rootUserRoleDetailMtDeleteService
+     *     権限付与の内容を入れ替えるために既存の権限詳細を削除するサービス
+     * @param rootUserRoleDetailMtCreateService
+     *     編集後の管理者に付与する権限の明細を登録するサービス
+     * @param rootRoleMtSearchService
+     *     リクエストの権限コードを権限マスタのレコードに解決するサービス
+     * @param hashEncoder
+     *     SHA-256ハッシュ化
+     * @param transactionManager
+     *     管理者情報の更新と権限の入れ替えを一括で確定するトランザクションマネージャー
+     * @param defaultTransactionDefinition
+     *     トランザクション定義
+     */
+    UserEditApiController(ApplicationProperties applicationProperties,
+            SlackApiComponent slack, RootLoginInfoSearchService rootLoginInfoSearchService,
+            RootLoginInfoUpdateService rootLoginInfoUpdateService,
+            RootUserRoleDetailMtDeleteService rootUserRoleDetailMtDeleteService,
+            RootUserRoleDetailMtCreateService rootUserRoleDetailMtCreateService,
+            RootRoleMtSearchService rootRoleMtSearchService, @Sha256 HashEncoder hashEncoder,
+            PlatformTransactionManager transactionManager,
+            @Qualifier("transactionDefinition") DefaultTransactionDefinition defaultTransactionDefinition) {
+        super(applicationProperties, slack);
+        this.rootLoginInfoSearchService = rootLoginInfoSearchService;
+        this.rootLoginInfoUpdateService = rootLoginInfoUpdateService;
+        this.rootUserRoleDetailMtDeleteService = rootUserRoleDetailMtDeleteService;
+        this.rootUserRoleDetailMtCreateService = rootUserRoleDetailMtCreateService;
+        this.rootRoleMtSearchService = rootRoleMtSearchService;
+        this.hashEncoder = hashEncoder;
+        this.transactionManager = transactionManager;
+        this.defaultTransactionDefinition = defaultTransactionDefinition;
+    }
 
     /**
      * 編集

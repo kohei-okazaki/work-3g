@@ -1,6 +1,5 @@
 package jp.co.ha.dashboard.config;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
@@ -65,12 +64,24 @@ public class DashboardConfig implements WebMvcConfigurer {
     };
 
     /** ダッシュボードのリクエストに適用する認証インターセプター */
-    @Autowired
-    private DashboardAuthInterceptor authInterceptor;
+    private final DashboardAuthInterceptor authInterceptor;
 
     /** 保護対象の画面を実行する前に回復前のログインセッションを無効にする検証処理 */
-    @Autowired
-    private RecoveryVersionInterceptor recoveryVersionInterceptor;
+    private final RecoveryVersionInterceptor recoveryVersionInterceptor;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param authInterceptor
+     *     ", "/error", "/static/**" };  /** ダッシュボードのリクエストに適用する認証インターセプター
+     * @param recoveryVersionInterceptor
+     *     保護対象の画面を実行する前に回復前のログインセッションを無効にする検証処理
+     */
+    public DashboardConfig(DashboardAuthInterceptor authInterceptor,
+            RecoveryVersionInterceptor recoveryVersionInterceptor) {
+        this.authInterceptor = authInterceptor;
+        this.recoveryVersionInterceptor = recoveryVersionInterceptor;
+    }
 
     /**
      * 公開の回復画面にフォームのCSRF保護と遷移元情報の除外を適用する。

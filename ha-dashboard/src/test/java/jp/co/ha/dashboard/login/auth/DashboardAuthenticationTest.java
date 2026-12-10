@@ -17,7 +17,6 @@ import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.business.component.UserComponent;
 import jp.co.ha.business.db.crud.read.AccountRecoverySearchService;
@@ -50,11 +49,9 @@ public class DashboardAuthenticationTest {
 
         UserComponent users = mock(UserComponent.class);
         when(users.findByMailAddress(user.getMailAddress())).thenReturn(Optional.of(user));
-        DashboardAuthenticationProvider provider = new DashboardAuthenticationProvider();
-        ReflectionTestUtils.setField(provider, "userComponent", users);
         var accounts = mock(AccountRecoverySearchService.class);
         when(accounts.findLoginVersion(42L, user.getPassword())).thenReturn(3L);
-        ReflectionTestUtils.setField(provider, "accountRecoverySearchService", accounts);
+        DashboardAuthenticationProvider provider = new DashboardAuthenticationProvider(users, accounts);
 
         var input = UsernamePasswordAuthenticationToken.unauthenticated(
                 user.getMailAddress(), "Example123");
@@ -67,8 +64,7 @@ public class DashboardAuthenticationTest {
         assertTrue(authentication.isAuthenticated());
         assertNull(authentication.getCredentials());
 
-        var success = new DashboardAuthenticationSuccessHandler();
-        ReflectionTestUtils.setField(success, "sessionComponent", new SessionComponent());
+        var success = new DashboardAuthenticationSuccessHandler(new SessionComponent());
         var request = new MockHttpServletRequest();
         var response = new MockHttpServletResponse();
         success.onAuthenticationSuccess(request, response, authentication);
@@ -107,8 +103,7 @@ public class DashboardAuthenticationTest {
         var authentication = UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities());
         var accounts = mock(AccountRecoverySearchService.class);
         when(accounts.findCurrentVersion(42L)).thenReturn(2L, 3L);
-        var interceptor = new RecoveryVersionInterceptor();
-        ReflectionTestUtils.setField(interceptor, "accountRecoverySearchService", accounts);
+        var interceptor = new RecoveryVersionInterceptor(accounts);
         var request = new MockHttpServletRequest();
         request.setContextPath("/dashboard");
         var session = (MockHttpSession) request.getSession();
@@ -138,8 +133,7 @@ public class DashboardAuthenticationTest {
         var messages = new StaticMessageSource();
         messages.addMessage(DashboardErrorCode.ACCOUNT_INVALID_PASSWORD.getOuterErrorCode(),
                 Locale.getDefault(), "認証情報を確認してください");
-        var failure = new DashboardAuthenticationFailureHandler();
-        ReflectionTestUtils.setField(failure, "messageSource", messages);
+        var failure = new DashboardAuthenticationFailureHandler(messages);
         var request = new MockHttpServletRequest();
         request.setContextPath("/dashboard");
         var response = new MockHttpServletResponse();

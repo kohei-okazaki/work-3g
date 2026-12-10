@@ -3,7 +3,6 @@ package jp.co.ha.dashboard.login.auth;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -26,8 +25,17 @@ public class RecoveryVersionInterceptor implements HandlerInterceptor {
             .getLogger(RecoveryVersionInterceptor.class);
 
     /** DB上の最新の回復バージョンをキャッシュを介さず取得するサービス */
-    @Autowired
-    private AccountRecoverySearchService accountRecoverySearchService;
+    private final AccountRecoverySearchService accountRecoverySearchService;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param accountRecoverySearchService
+     *     DB上の最新の回復バージョンをキャッシュを介さず取得するサービス
+     */
+    public RecoveryVersionInterceptor(AccountRecoverySearchService accountRecoverySearchService) {
+        this.accountRecoverySearchService = accountRecoverySearchService;
+    }
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response,

@@ -12,7 +12,6 @@ import static org.mockito.Mockito.when;
 import java.io.IOException;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.SystemException;
@@ -36,8 +35,7 @@ public class PasswordEncoderImplTest {
     void comparesEncodedPassword() throws BaseException {
         HashEncoder encoder = mock(HashEncoder.class);
         when(encoder.encode("example", "")).thenReturn("hash");
-        PasswordEncoderImpl passwordEncoder = new PasswordEncoderImpl();
-        ReflectionTestUtils.setField(passwordEncoder, "encoder", encoder);
+        PasswordEncoderImpl passwordEncoder = new PasswordEncoderImpl(encoder);
 
         assertEquals("hash", passwordEncoder.encode("example"));
         assertTrue(passwordEncoder.matches("example", "hash"));
@@ -48,8 +46,7 @@ public class PasswordEncoderImplTest {
     @Test
     void rejectsMissingPasswordOrHash() {
         HashEncoder encoder = mock(HashEncoder.class);
-        PasswordEncoderImpl passwordEncoder = new PasswordEncoderImpl();
-        ReflectionTestUtils.setField(passwordEncoder, "encoder", encoder);
+        PasswordEncoderImpl passwordEncoder = new PasswordEncoderImpl(encoder);
 
         assertNull(passwordEncoder.encode(null));
         assertFalse(passwordEncoder.matches(null, "hash"));
@@ -62,8 +59,7 @@ public class PasswordEncoderImplTest {
     @Test
     void rejectsMissingEncodingResult() {
         HashEncoder encoder = mock(HashEncoder.class);
-        PasswordEncoderImpl passwordEncoder = new PasswordEncoderImpl();
-        ReflectionTestUtils.setField(passwordEncoder, "encoder", encoder);
+        PasswordEncoderImpl passwordEncoder = new PasswordEncoderImpl(encoder);
 
         assertFalse(passwordEncoder.matches("example", "hash"));
     }
@@ -79,8 +75,7 @@ public class PasswordEncoderImplTest {
         HashEncoder encoder = mock(HashEncoder.class);
         when(encoder.encode("example", "")).thenThrow(
                 new SystemException(new IOException("hash failed")));
-        PasswordEncoderImpl passwordEncoder = new PasswordEncoderImpl();
-        ReflectionTestUtils.setField(passwordEncoder, "encoder", encoder);
+        PasswordEncoderImpl passwordEncoder = new PasswordEncoderImpl(encoder);
 
         assertThrows(SystemRuntimeException.class, () -> passwordEncoder.encode("example"));
     }

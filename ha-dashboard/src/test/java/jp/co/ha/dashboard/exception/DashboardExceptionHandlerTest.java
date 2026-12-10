@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.support.StaticMessageSource;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
@@ -33,9 +32,7 @@ public class DashboardExceptionHandlerTest {
         var messages = new StaticMessageSource();
         messages.addMessage(code, Locale.getDefault(), "入力を確認してください");
         var slack = mock(SlackApiComponent.class);
-        var handler = new DashboardExceptionHandler();
-        ReflectionTestUtils.setField(handler, "messageSource", messages);
-        ReflectionTestUtils.setField(handler, "slack", slack);
+        var handler = new DashboardExceptionHandler(messages, slack);
         var request = new MockHttpServletRequest();
         var error = new SystemException(DashboardErrorCode.ILLEGAL_ACCESS_ERROR, "内部の詳細");
 

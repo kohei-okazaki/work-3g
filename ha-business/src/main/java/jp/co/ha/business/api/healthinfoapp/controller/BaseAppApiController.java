@@ -2,7 +2,6 @@ package jp.co.ha.business.api.healthinfoapp.controller;
 
 import static jp.co.ha.common.exception.CommonErrorCode.*;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import jp.co.ha.business.api.healthinfoapp.request.BaseAppApiRequest;
@@ -33,8 +32,17 @@ public abstract class BaseAppApiController<Rq extends BaseAppApiRequest, Rs exte
     /** 入出力の検証結果を記録するロガー */
     protected final Logger LOG = LoggerFactory.getLogger(this.getClass());
     /** 個別APIへ処理を渡す前にリクエストの検証制約を評価する処理 */
-    @Autowired
-    protected BeanValidator<Rq> validator;
+    private final BeanValidator<Rq> validator;
+
+    /**
+     * 健康管理 API のリクエストを検証するための依存関係を初期化する。
+     *
+     * @param validator
+     *     個別APIへ処理を渡す前にリクエストの検証制約を評価する処理
+     */
+    protected BaseAppApiController(BeanValidator<Rq> validator) {
+        this.validator = validator;
+    }
 
     /**
      * リクエストを検証し、先頭の検証エラーをAPI例外に変換する。

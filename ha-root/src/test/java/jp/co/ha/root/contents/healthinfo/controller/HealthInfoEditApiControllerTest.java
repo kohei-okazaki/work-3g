@@ -21,7 +21,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -62,7 +61,8 @@ public class HealthInfoEditApiControllerTest {
     /** エラーハンドラーによる管理者向け通知を受けるモック */
     private final SlackApiComponent SLACK = mock(SlackApiComponent.class);
     /** 直接呼び出しとMVCの両方で使用する対象コントローラー */
-    private final HealthInfoEditApiController CONTROLLER = new HealthInfoEditApiController();
+    private HealthInfoEditApiController controller = new HealthInfoEditApiController(null,
+            SLACK, LOG, CALCULATOR, BMI_RANGES, SEARCH, UPDATE);
     /** JSONの変換を含む編集APIの入口 */
     private MockMvc mvc;
 
@@ -71,13 +71,7 @@ public class HealthInfoEditApiControllerTest {
      */
     @BeforeEach
     void setUp() {
-        ReflectionTestUtils.setField(CONTROLLER, "healthInfoSearchService", SEARCH);
-        ReflectionTestUtils.setField(CONTROLLER, "healthInfoUpdateService", UPDATE);
-        ReflectionTestUtils.setField(CONTROLLER, "apiLogComponent", LOG);
-        ReflectionTestUtils.setField(CONTROLLER, "basicHealthInfoCalcApiComponent", CALCULATOR);
-        ReflectionTestUtils.setField(CONTROLLER, "bmiRangeMtSearchService", BMI_RANGES);
-        ReflectionTestUtils.setField(CONTROLLER, "slack", SLACK);
-        mvc = MockMvcBuilders.standaloneSetup(CONTROLLER).build();
+        mvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
     /**
@@ -105,7 +99,7 @@ public class HealthInfoEditApiControllerTest {
         request.setHeight(new BigDecimal("172.0"));
         request.setWeight(new BigDecimal("74.0"));
 
-        var response = CONTROLLER.edit(34L, request);
+        var response = controller.edit(34L, request);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(RootApiResult.SUCCESS, response.getBody().getRootApiResult());
@@ -132,7 +126,7 @@ public class HealthInfoEditApiControllerTest {
         HealthInfoEditApiRequest request = new HealthInfoEditApiRequest();
         request.setSeqUserId(42L);
 
-        var response = CONTROLLER.edit(34L, request);
+        var response = controller.edit(34L, request);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         assertEquals(RootApiResult.FAILURE, response.getBody().getRootApiResult());

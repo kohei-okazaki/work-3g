@@ -1,6 +1,5 @@
 package jp.co.ha.business.db.crud.create.impl;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,8 +18,17 @@ public class InquiryManagementCreateServiceImpl
         implements InquiryManagementCreateService {
 
     /** 問い合わせ管理情報Mapper */
-    @Autowired
-    private InquiryManagementMapper mapper;
+    private final InquiryManagementMapper mapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     問い合わせ管理情報Mapper
+     */
+    InquiryManagementCreateServiceImpl(InquiryManagementMapper mapper) {
+        this.mapper = mapper;
+    }
 
     @Insert
     @Override

@@ -7,7 +7,6 @@ import org.springframework.batch.core.job.builder.JobBuilder;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.Step;
 import org.springframework.batch.core.step.builder.StepBuilder;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -25,8 +24,17 @@ import jp.co.ha.batch.listener.BatchJobListener;
 public class AwsSqsImportConfig extends BatchConfig {
 
     /** API_LOG用AWS SQS取込-tasklet */
-    @Autowired
-    private ApiLogSqsImportTasklet apiLogSqsImportTasklet;
+    private final ApiLogSqsImportTasklet apiLogSqsImportTasklet;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param apiLogSqsImportTasklet
+     *     API_LOG用AWS SQS取込-tasklet
+     */
+    public AwsSqsImportConfig(ApiLogSqsImportTasklet apiLogSqsImportTasklet) {
+        this.apiLogSqsImportTasklet = apiLogSqsImportTasklet;
+    }
 
     /**
      * AWS SQS取込バッチJOB

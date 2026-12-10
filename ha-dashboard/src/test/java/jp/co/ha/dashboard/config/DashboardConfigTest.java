@@ -23,6 +23,7 @@ import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -38,6 +39,7 @@ import org.springframework.web.servlet.DispatcherServlet;
 import org.springframework.web.servlet.handler.SimpleUrlHandlerMapping;
 
 import jp.co.ha.business.api.healthinfoapp.HealthInfoRegistApi;
+import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationFailureHandler;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationProvider;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationSuccessHandler;
@@ -188,6 +190,7 @@ public class DashboardConfigTest {
      * @version 1.0.0
      */
     @Configuration(proxyBeanMethods = false)
+    @Import({ DashboardAuthenticationSuccessHandler.class, SessionComponent.class })
     public static class SecurityFixture {
 
         /**
@@ -195,16 +198,19 @@ public class DashboardConfigTest {
          *
          * @param http
          *     Spring Securityの構成ビルダー
+         * @param successHandler
+         *     セッションに認証済みの利用者を保存するハンドラー
          * @return 認証と公開URLの規則を持つフィルターチェーン
          * @throws Exception
          *     フィルターチェーンの構築に失敗した場合
          */
         @Bean
-        SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-            return new DashboardConfig().securityFilterChain(http,
+        SecurityFilterChain securityFilterChain(HttpSecurity http,
+                DashboardAuthenticationSuccessHandler successHandler) throws Exception {
+            return new DashboardConfig(null, null).securityFilterChain(http,
                     mock(DashboardAuthenticationProvider.class),
-                    new DashboardAuthenticationSuccessHandler(),
-                    new DashboardAuthenticationFailureHandler());
+                    successHandler,
+                    new DashboardAuthenticationFailureHandler(null));
         }
     }
 }

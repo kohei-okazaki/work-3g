@@ -11,7 +11,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.ui.ExtendedModelMap;
 
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
@@ -61,10 +60,8 @@ public class HealthInfoRegistControllerTest {
     void setUp() throws BaseException {
         searchService = mock(HealthInfoSearchService.class);
         healthInfoService = mock(HealthInfoService.class);
-        controller = new HealthInfoRegistController();
-        ReflectionTestUtils.setField(controller, "healthInfoSearchService", searchService);
-        ReflectionTestUtils.setField(controller, "healthInfoService", healthInfoService);
-        ReflectionTestUtils.setField(controller, "sessionComponent", new SessionComponent());
+        controller = new HealthInfoRegistController(healthInfoService, searchService, null, null,
+                new SessionComponent(), null);
 
         request = new MockHttpServletRequest();
         model = new ExtendedModelMap();

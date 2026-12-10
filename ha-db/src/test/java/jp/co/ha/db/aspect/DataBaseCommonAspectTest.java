@@ -10,7 +10,6 @@ import java.util.Optional;
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.common.db.EntityCrypter;
 import jp.co.ha.common.exception.BaseException;
@@ -88,8 +87,7 @@ public class DataBaseCommonAspectTest {
      * @return DB共通処理
      */
     private DataBaseCommonAspect aspect(EntityCrypter crypter) {
-        DataBaseCommonAspect aspect = new DataBaseCommonAspect();
-        ReflectionTestUtils.setField(aspect, "entityCrypter", crypter);
+        DataBaseCommonAspect aspect = new DataBaseCommonAspect(crypter);
         return aspect;
     }
 }

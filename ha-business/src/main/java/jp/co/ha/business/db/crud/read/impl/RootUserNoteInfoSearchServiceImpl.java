@@ -3,7 +3,6 @@ package jp.co.ha.business.db.crud.read.impl;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,8 +22,17 @@ import jp.co.ha.db.mapper.RootUserNoteInfoMapper;
 public class RootUserNoteInfoSearchServiceImpl implements RootUserNoteInfoSearchService {
 
     /** 管理者サイトユーザメモ情報Mapper */
-    @Autowired
-    private RootUserNoteInfoMapper mapper;
+    private final RootUserNoteInfoMapper mapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     管理者サイトユーザメモ情報Mapper
+     */
+    RootUserNoteInfoSearchServiceImpl(RootUserNoteInfoMapper mapper) {
+        this.mapper = mapper;
+    }
 
     @Select
     @Override

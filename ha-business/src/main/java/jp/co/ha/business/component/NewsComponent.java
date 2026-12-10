@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.StringJoiner;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -48,28 +47,40 @@ public class NewsComponent {
     private JsonReader jsonReader;
 
     /** お知らせ本文の格納先と公開状態をデータベースに登録するサービス */
-    @Autowired
-    private NewsInfoCreateService createService;
+    private final NewsInfoCreateService createService;
     /** お知らせの論理削除をデータベースに反映するサービス */
-    @Autowired
-    private NewsInfoUpdateService updateService;
+    private final NewsInfoUpdateService updateService;
     /** お知らせ一覧や詳細用にデータベースの管理情報を参照するサービス */
-    @Autowired
-    private NewsInfoSearchService searchService;
+    private final NewsInfoSearchService searchService;
     /** お知らせ本文のS3への保存、読み出し、削除を行うコンポーネント */
-    @Autowired
-    private AwsS3Component s3;
+    private final AwsS3Component s3;
     /** お知らせの登録・編集内容をSlackへ通知するコンポーネント */
-    @Autowired
-    private SlackApiComponent slack;
+    private final SlackApiComponent slack;
 
     /**
      * お知らせ本文の読み書きに使用するJSONリーダーを設定する。
      *
      * @param jsonReader
      *     保存済みのお知らせ本文を読み込み、更新内容をJSONに変換するリーダー
+     * @param createService
+     *     お知らせ本文の格納先と公開状態をデータベースに登録するサービス
+     * @param updateService
+     *     お知らせの論理削除をデータベースに反映するサービス
+     * @param searchService
+     *     お知らせ一覧や詳細用にデータベースの管理情報を参照するサービス
+     * @param s3
+     *     お知らせ本文のS3への保存、読み出し、削除を行うコンポーネント
+     * @param slack
+     *     お知らせの登録・編集内容をSlackへ通知するコンポーネント
      */
-    public NewsComponent(JsonReader jsonReader) {
+    NewsComponent(JsonReader jsonReader, NewsInfoCreateService createService,
+            NewsInfoUpdateService updateService, NewsInfoSearchService searchService,
+            AwsS3Component s3, SlackApiComponent slack) {
+        this.createService = createService;
+        this.updateService = updateService;
+        this.searchService = searchService;
+        this.s3 = s3;
+        this.slack = slack;
         this.jsonReader = jsonReader;
     }
 

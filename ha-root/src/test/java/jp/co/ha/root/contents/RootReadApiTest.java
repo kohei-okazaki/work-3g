@@ -20,7 +20,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jp.co.ha.business.api.slack.SlackApiComponent;
@@ -57,7 +56,7 @@ public class RootReadApiTest {
      */
     @Test
     void servesHealthCheckAtRootEndpoint() throws Exception {
-        var mvc = MockMvcBuilders.standaloneSetup(new HealthCheckApiController()).build();
+        var mvc = MockMvcBuilders.standaloneSetup(new HealthCheckApiController(null, null)).build();
 
         mvc.perform(get("/api/root/healthcheck"))
                 .andExpect(status().isOk())
@@ -75,9 +74,7 @@ public class RootReadApiTest {
         LocalDateTime to = LocalDateTime.of(2024, 2, 29, 23, 59, 59);
         when(users.findMonthly(from, to)).thenReturn(List.of(dayCount(1, 3)));
         when(healthInfo.findMonthly(from, to)).thenReturn(List.of(dayCount(29, 7)));
-        TopApiController controller = new TopApiController();
-        ReflectionTestUtils.setField(controller, "userSearchService", users);
-        ReflectionTestUtils.setField(controller, "healthInfoSearchService", healthInfo);
+        TopApiController controller = new TopApiController(null, null, users, healthInfo);
 
         var response = controller.top(new TopApiRequest(), "202402");
 
@@ -104,9 +101,7 @@ public class RootReadApiTest {
         LocalDateTime from = LocalDateTime.of(2024, 2, 1, 0, 0);
         LocalDateTime to = LocalDateTime.of(2024, 2, 29, 23, 59, 59);
         when(users.findMonthly(from, to)).thenReturn(List.of(dayCount(1, 3)));
-        TopApiController controller = new TopApiController();
-        ReflectionTestUtils.setField(controller, "userSearchService", users);
-        ReflectionTestUtils.setField(controller, "healthInfoSearchService", healthInfo);
+        TopApiController controller = new TopApiController(null, null, users, healthInfo);
 
         var body = controller.account(new TopApiRequest(), "202402").getBody();
 
@@ -122,9 +117,7 @@ public class RootReadApiTest {
     void rejectsInvalidMonthWithoutQuerying() {
         HealthInfoSearchService healthInfo = mock(HealthInfoSearchService.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
-        TopApiController controller = new TopApiController();
-        ReflectionTestUtils.setField(controller, "healthInfoSearchService", healthInfo);
-        ReflectionTestUtils.setField(controller, "slack", slack);
+        TopApiController controller = new TopApiController(null, slack, null, healthInfo);
 
         var response = controller.healthinfo(new TopApiRequest(), "202413");
 
@@ -146,8 +139,7 @@ public class RootReadApiTest {
         entity.setRole("01");
         entity.setRoleName("閲覧");
         when(search.findAll()).thenReturn(List.of(entity));
-        RoleMtListApiController controller = new RoleMtListApiController();
-        ReflectionTestUtils.setField(controller, "rootRoleMtSearchService", search);
+        RoleMtListApiController controller = new RoleMtListApiController(null, null, search);
 
         var response = controller.get(new RoleMtListApiRequest());
 
@@ -168,8 +160,8 @@ public class RootReadApiTest {
         entity.setInquiryStatus("01");
         entity.setName("対応中");
         when(search.findAll(any(SelectOption.class))).thenReturn(List.of(entity));
-        InquiryStatusMtListApiController controller = new InquiryStatusMtListApiController();
-        ReflectionTestUtils.setField(controller, "service", search);
+        InquiryStatusMtListApiController controller = new InquiryStatusMtListApiController(null, null,
+                search);
 
         var response = controller.get(new InquiryStatusMtListApiRequest());
 

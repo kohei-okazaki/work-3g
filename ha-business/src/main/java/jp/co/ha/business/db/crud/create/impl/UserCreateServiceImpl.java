@@ -1,6 +1,5 @@
 package jp.co.ha.business.db.crud.create.impl;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,8 +17,17 @@ import jp.co.ha.db.mapper.UserMapper;
 public class UserCreateServiceImpl implements UserCreateService {
 
     /** ユーザ情報Mapper */
-    @Autowired
-    private UserMapper mapper;
+    private final UserMapper mapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     ユーザ情報Mapper
+     */
+    UserCreateServiceImpl(UserMapper mapper) {
+        this.mapper = mapper;
+    }
 
     @Insert
     @Override

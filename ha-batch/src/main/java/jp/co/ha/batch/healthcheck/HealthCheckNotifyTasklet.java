@@ -8,7 +8,6 @@ import org.springframework.batch.core.step.StepContribution;
 import org.springframework.batch.core.step.tasklet.Tasklet;
 import org.springframework.batch.infrastructure.item.ExecutionContext;
 import org.springframework.batch.infrastructure.repeat.RepeatStatus;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jp.co.ha.business.api.slack.SlackApiComponent;
@@ -32,14 +31,28 @@ public class HealthCheckNotifyTasklet implements Tasklet {
             .getLogger(HealthCheckNotifyTasklet.class);
 
     /** 障害通知メールの宛先をパラメータストアから取得するコンポーネント */
-    @Autowired
-    private AwsSystemsManagerComponent ssm;
+    private final AwsSystemsManagerComponent ssm;
     /** 障害通知メールをAmazon SESで送信するコンポーネント */
-    @Autowired
-    private AwsSesComponent ses;
+    private final AwsSesComponent ses;
     /** ヘルスチェックの成否をSlackへ通知するコンポーネント */
-    @Autowired
-    private SlackApiComponent slack;
+    private final SlackApiComponent slack;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param ssm
+     *     障害通知メールの宛先をパラメータストアから取得するコンポーネント
+     * @param ses
+     *     障害通知メールをAmazon SESで送信するコンポーネント
+     * @param slack
+     *     ヘルスチェックの成否をSlackへ通知するコンポーネント
+     */
+    public HealthCheckNotifyTasklet(AwsSystemsManagerComponent ssm, AwsSesComponent ses,
+            SlackApiComponent slack) {
+        this.ssm = ssm;
+        this.ses = ses;
+        this.slack = slack;
+    }
 
     @Override
     public RepeatStatus execute(StepContribution contribution, ChunkContext chunkContext)

@@ -16,7 +16,6 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
@@ -85,8 +84,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void findsApiLogInRequestedOrder() {
         ApiLogMapper mapper = mock(ApiLogMapper.class);
-        ApiLogSearchService service = new ApiLogSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        ApiLogSearchService service = new ApiLogSearchServiceImpl(mapper);
         ApiLog entity = new ApiLog();
         when(mapper.selectByExample(any(ApiLogExample.class))).thenReturn(List.of(entity));
         SelectOption options = new SelectOptionBuilder().orderBy("SEQ_API_LOG_ID", SortType.DESC)
@@ -111,8 +109,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void findsNewsInfoInRequestedOrder() {
         NewsInfoMapper mapper = mock(NewsInfoMapper.class);
-        NewsInfoSearchService service = new NewsInfoSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        NewsInfoSearchService service = new NewsInfoSearchServiceImpl(mapper);
         NewsInfo entity = new NewsInfo();
         when(mapper.selectByExample(any(NewsInfoExample.class))).thenReturn(List.of(entity));
         SelectOption options = new SelectOptionBuilder().orderBy("SEQ_NEWS_INFO_ID", SortType.DESC)
@@ -137,8 +134,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void findsInquiryStatusMtInRequestedOrder() {
         InquiryStatusMtMapper mapper = mock(InquiryStatusMtMapper.class);
-        InquiryStatusMtSearchService service = new InquiryStatusMtSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "inquiryStatusMtMapper", mapper);
+        InquiryStatusMtSearchService service = new InquiryStatusMtSearchServiceImpl(mapper);
         InquiryStatusMt entity = new InquiryStatusMt();
         when(mapper.selectByExample(any(InquiryStatusMtExample.class))).thenReturn(List.of(entity));
         SelectOption options = new SelectOptionBuilder().orderBy("SEQ_INQUIRY_STATUS_MT_ID", SortType.DESC)
@@ -162,8 +158,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void findsInquiryTypeMtInRequestedOrder() {
         InquiryTypeMtMapper mapper = mock(InquiryTypeMtMapper.class);
-        InquiryTypeMtSearchService service = new InquiryTypeMtSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "inquiryTypeMtMapper", mapper);
+        InquiryTypeMtSearchService service = new InquiryTypeMtSearchServiceImpl(mapper);
         InquiryTypeMt entity = new InquiryTypeMt();
         when(mapper.selectByExample(any(InquiryTypeMtExample.class))).thenReturn(List.of(entity));
         SelectOption options = new SelectOptionBuilder().orderBy("SEQ_INQUIRY_TYPE_MT_ID", SortType.DESC)
@@ -187,8 +182,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void findsRootUserNoteInfoInRequestedOrder() {
         RootUserNoteInfoMapper mapper = mock(RootUserNoteInfoMapper.class);
-        RootUserNoteInfoSearchService service = new RootUserNoteInfoSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        RootUserNoteInfoSearchService service = new RootUserNoteInfoSearchServiceImpl(mapper);
         RootUserNoteInfo entity = new RootUserNoteInfo();
         when(mapper.selectByExample(any(RootUserNoteInfoExample.class))).thenReturn(List.of(entity));
         SelectOption options = new SelectOptionBuilder().orderBy("SEQ_ROOT_USER_NOTE_INFO_ID", SortType.DESC)
@@ -213,8 +207,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void readsJobPageAndCount() {
         CustomJobMapper mapper = mock(CustomJobMapper.class);
-        BatchJobSearchService service = new BatchJobSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        BatchJobSearchService service = new BatchJobSearchServiceImpl(mapper);
         PageRequest page = PageRequest.of(2, 10);
         CustomJobData execution = new CustomJobData();
         when(mapper.selectPageable(page)).thenReturn(List.of(execution));
@@ -230,9 +223,8 @@ public class AdditionalSearchServicesTest {
     @Test
     void reusesCachedBmiRangesForIdLookups() {
         BmiRangeMtMapper mapper = mock(BmiRangeMtMapper.class);
-        BmiRangeMtSearchService service = new BmiRangeMtSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
-        ReflectionTestUtils.setField(service, "cacheComponent", new BmiRangeMtCacheComponent());
+        BmiRangeMtSearchService service = new BmiRangeMtSearchServiceImpl(mapper,
+                new BmiRangeMtCacheComponent());
         BmiRangeMt range = new BmiRangeMt();
         range.setSeqBmiRangeMtId(7L);
         when(mapper.selectByExample(any(BmiRangeMtExample.class))).thenReturn(List.of(range));
@@ -251,9 +243,8 @@ public class AdditionalSearchServicesTest {
     @Test
     void filtersCachedRolesByRoleName() {
         RootRoleMtMapper mapper = mock(RootRoleMtMapper.class);
-        RootRoleMtSearchService service = new RootRoleMtSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
-        ReflectionTestUtils.setField(service, "cacheComponent", new RootRoleMtCacheComponent());
+        RootRoleMtSearchService service = new RootRoleMtSearchServiceImpl(mapper,
+                new RootRoleMtCacheComponent());
         RootRoleMt admin = new RootRoleMt();
         admin.setRole("ADMIN");
         RootRoleMt viewer = new RootRoleMt();
@@ -274,8 +265,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void readsFileSettingsByUserId() {
         HealthInfoFileSettingMapper mapper = mock(HealthInfoFileSettingMapper.class);
-        HealthInfoFileSettingSearchService service = new HealthInfoFileSettingSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        HealthInfoFileSettingSearchService service = new HealthInfoFileSettingSearchServiceImpl(mapper);
 
         assertTrue(service.findById(33L).isEmpty());
 
@@ -290,8 +280,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void skipsRootLoginLookupWithoutId() {
         RootLoginInfoMapper mapper = mock(RootLoginInfoMapper.class);
-        RootLoginInfoSearchService service = new RootLoginInfoSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        RootLoginInfoSearchService service = new RootLoginInfoSearchServiceImpl(mapper, null);
 
         assertTrue(service.findById(null).isEmpty());
 
@@ -304,8 +293,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void readsActiveUserGoal() {
         UserHealthGoalMapper mapper = mock(UserHealthGoalMapper.class);
-        UserHealthGoalSelectService service = new UserHealthGoalSelectServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        UserHealthGoalSelectService service = new UserHealthGoalSelectServiceImpl(mapper);
         UserHealthGoal goal = new UserHealthGoal();
         when(mapper.selectByExample(any(UserHealthGoalExample.class))).thenReturn(List.of(goal));
 
@@ -326,8 +314,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void restrictsRecoveryTokenToValidIssuanceWindow() {
         UserRecoveryTokenMapper mapper = mock(UserRecoveryTokenMapper.class);
-        UserRecoveryTokenSearchService service = new UserRecoveryTokenSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        UserRecoveryTokenSearchService service = new UserRecoveryTokenSearchServiceImpl(mapper);
         UserRecoveryToken token = new UserRecoveryToken();
         when(mapper.selectByExample(any(UserRecoveryTokenExample.class))).thenReturn(List.of(token));
         LocalDateTime before = DateTimeUtil.getSysDate().minusHours(1);
@@ -353,8 +340,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void readsInquiryExistenceFromActiveRecordCount() {
         InquiryManagementMapper mapper = mock(InquiryManagementMapper.class);
-        InquiryManagementSelectService service = new InquiryManagementSelectServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        InquiryManagementSelectService service = new InquiryManagementSelectServiceImpl(mapper, null);
         when(mapper.countByExample(any(InquiryManagementExample.class))).thenReturn(1L);
 
         assertTrue(service.isExistBySeqInquiryMngId(42L));

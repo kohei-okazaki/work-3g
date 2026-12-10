@@ -3,7 +3,6 @@ package jp.co.ha.business.db.crud.read.impl;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,11 +22,23 @@ import jp.co.ha.db.mapper.RootRoleMtMapper;
 public class RootRoleMtSearchServiceImpl implements RootRoleMtSearchService {
 
     /** 管理者サイト権限マスタMapper */
-    @Autowired
-    private RootRoleMtMapper mapper;
+    private final RootRoleMtMapper mapper;
     /** 管理者サイト権限マスタのキャッシュComponent */
-    @Autowired
-    private RootRoleMtCacheComponent cacheComponent;
+    private final RootRoleMtCacheComponent cacheComponent;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     管理者サイト権限マスタMapper
+     * @param cacheComponent
+     *     管理者サイト権限マスタのキャッシュComponent
+     */
+    RootRoleMtSearchServiceImpl(RootRoleMtMapper mapper,
+            RootRoleMtCacheComponent cacheComponent) {
+        this.mapper = mapper;
+        this.cacheComponent = cacheComponent;
+    }
 
     @Select
     @Override

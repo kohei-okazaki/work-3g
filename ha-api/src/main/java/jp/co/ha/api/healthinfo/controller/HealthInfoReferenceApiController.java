@@ -1,6 +1,5 @@
 package jp.co.ha.api.healthinfo.controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +14,7 @@ import jp.co.ha.business.api.healthinfoapp.request.HealthInfoReferenceApiRequest
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoReferenceApiResponse;
 import jp.co.ha.business.api.healthinfoapp.service.HealthInfoReferenceService;
 import jp.co.ha.common.exception.BaseException;
+import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.common.web.api.ApiConnectInfo;
 
 /**
@@ -28,8 +28,21 @@ public class HealthInfoReferenceApiController extends
         BaseAppApiController<HealthInfoReferenceApiRequest, HealthInfoReferenceApiResponse> {
 
     /** APIキーを照合して対象の健康情報を取得するサービス */
-    @Autowired
-    private HealthInfoReferenceService service;
+    private final HealthInfoReferenceService service;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param validator
+     *     個別APIへ処理を渡す前にリクエストの検証制約を評価する処理
+     * @param service
+     *     APIキーを照合して対象の健康情報を取得するサービス
+     */
+    public HealthInfoReferenceApiController(BeanValidator<HealthInfoReferenceApiRequest> validator,
+            HealthInfoReferenceService service) {
+        super(validator);
+        this.service = service;
+    }
 
     /**
      * パスと認証ヘッダーから照会要求を組み立て、検証して健康情報を取得する。

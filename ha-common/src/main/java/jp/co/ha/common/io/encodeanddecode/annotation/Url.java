@@ -16,9 +16,7 @@ import jp.co.ha.common.io.encodeanddecode.UrlEncodeAndDecoder;
  * ex)<br>
  *
  * <pre>
- * &#64;Url
- * &#64;Autowired
- * private BaseEncodeAndDecoder encoder;
+ * public Consumer(&#64;Url BaseEncodeAndDecoder encoder) { ... }
  * </pre>
  *
  * @version 1.0.0
@@ -28,7 +26,7 @@ import jp.co.ha.common.io.encodeanddecode.UrlEncodeAndDecoder;
 @Documented
 @Qualifier(UrlEncodeAndDecoder.ID)
 @Retention(RetentionPolicy.RUNTIME)
-@Target(ElementType.FIELD)
+@Target(ElementType.PARAMETER)
 public @interface Url {
 
 }

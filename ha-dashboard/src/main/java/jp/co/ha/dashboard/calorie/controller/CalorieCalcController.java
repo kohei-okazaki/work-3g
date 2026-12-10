@@ -7,7 +7,6 @@ import java.util.Optional;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -38,14 +37,28 @@ import jp.co.ha.db.entity.User;
 public class CalorieCalcController implements BaseWebController {
 
     /** カロリー計算の対象となる利用者をセッションから特定するコンポーネント */
-    @Autowired
-    private SessionComponent sessionComponent;
+    private final SessionComponent sessionComponent;
     /** 測定値や活動量の入力をカロリー計算 API に渡すコンポーネント */
-    @Autowired
-    private CalorieApiComponent calorieCalcComponent;
+    private final CalorieApiComponent calorieCalcComponent;
     /** 利用者の性別を取得し、生年月日から年齢を算出するコンポーネント */
-    @Autowired
-    private UserComponent userComponent;
+    private final UserComponent userComponent;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param sessionComponent
+     *     カロリー計算の対象となる利用者をセッションから特定するコンポーネント
+     * @param calorieCalcComponent
+     *     測定値や活動量の入力をカロリー計算 API に渡すコンポーネント
+     * @param userComponent
+     *     利用者の性別を取得し、生年月日から年齢を算出するコンポーネント
+     */
+    CalorieCalcController(SessionComponent sessionComponent,
+            CalorieApiComponent calorieCalcComponent, UserComponent userComponent) {
+        this.sessionComponent = sessionComponent;
+        this.calorieCalcComponent = calorieCalcComponent;
+        this.userComponent = userComponent;
+    }
 
     /**
      * Formを返す

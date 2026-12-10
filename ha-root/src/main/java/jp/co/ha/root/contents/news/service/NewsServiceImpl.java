@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -35,11 +34,22 @@ import jp.co.ha.root.contents.news.response.NewsListApiResponse.News;
 public class NewsServiceImpl implements NewsService {
 
     /** お知らせの管理情報と表示用の内容を取得・保存するコンポーネント */
-    @Autowired
-    private NewsComponent component;
+    private final NewsComponent component;
     /** お知らせに対する管理操作を Slack に通知するためのコンポーネント */
-    @Autowired
-    private SlackApiComponent slack;
+    private final SlackApiComponent slack;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param component
+     *     お知らせの管理情報と表示用の内容を取得・保存するコンポーネント
+     * @param slack
+     *     お知らせに対する管理操作を Slack に通知するためのコンポーネント
+     */
+    NewsServiceImpl(NewsComponent component, SlackApiComponent slack) {
+        this.component = component;
+        this.slack = slack;
+    }
 
     @Override
     public Optional<NewsInfo> getNews(Long seqNewsInfoId) {

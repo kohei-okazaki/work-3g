@@ -72,18 +72,20 @@
     </module>
     <module name="TypeName" />
     <module name="MethodName" />
-    <!-- インスタンスフィールドは final の有無に応じて命名を検証する。 -->
+    <!-- 同名のコンストラクタ引数から受け取るフィールドは final でも lowerCamelCase とする。 -->
     <module name="MatchXpath">
       <property name="id" value="MemberName" />
       <property name="query" value="//OBJBLOCK[not(parent::INTERFACE_DEF or parent::ANNOTATION_DEF)]
-        /VARIABLE_DEF[not(MODIFIERS/LITERAL_STATIC or MODIFIERS/FINAL)]
+        /VARIABLE_DEF[not(MODIFIERS/LITERAL_STATIC) and
+          (not(MODIFIERS/FINAL) or (not(ASSIGN) and IDENT/@text = ../CTOR_DEF/PARAMETERS/PARAMETER_DEF/IDENT/@text))]
         /IDENT[not(matches(@text, '^[a-z][a-zA-Z0-9]*$'))]" />
-      <message key="matchxpath.match" value="final でないインスタンスフィールドには小文字のキャメルケースを使用してください。" />
+      <message key="matchxpath.match" value="インスタンスフィールドには小文字のキャメルケースを使用してください。" />
     </module>
     <module name="MatchXpath">
       <property name="id" value="FinalMemberName" />
       <property name="query" value="//OBJBLOCK[not(parent::INTERFACE_DEF or parent::ANNOTATION_DEF)]
         /VARIABLE_DEF[MODIFIERS/FINAL and not(MODIFIERS/LITERAL_STATIC)]
+        [ASSIGN or not(IDENT/@text = ../CTOR_DEF/PARAMETERS/PARAMETER_DEF/IDENT/@text)]
         /IDENT[not(matches(@text, '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'))]" />
       <message key="matchxpath.match" value="final のインスタンスフィールドには大文字のスネークケースを使用してください。" />
     </module>

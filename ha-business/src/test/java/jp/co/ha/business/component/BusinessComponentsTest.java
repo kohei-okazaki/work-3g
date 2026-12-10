@@ -22,7 +22,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.business.api.healthinfoapp.HealthInfoRegistApi;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
@@ -63,8 +62,7 @@ public class BusinessComponentsTest {
     @CsvSource({"GET, false", "POST, true", "PUT, true"})
     void storesBodyOnlyForWriteRequests(String method, boolean storesBody) {
         var service = mock(ApiLogCreateService.class);
-        var logs = new ApiLogComponent(mock(JsonReader.class));
-        ReflectionTestUtils.setField(logs, "createService", service);
+        var logs = new ApiLogComponent(mock(JsonReader.class), service, null, null);
 
         logs.create(payload(method));
 
@@ -91,9 +89,7 @@ public class BusinessComponentsTest {
     void enqueuesApiLogWithTransactionGroup() throws BaseException {
         var sqs = mock(AwsSqsComponent.class);
         var properties = mock(AwsProperties.class);
-        var logs = new ApiLogComponent(mock(JsonReader.class));
-        ReflectionTestUtils.setField(logs, "sqs", sqs);
-        ReflectionTestUtils.setField(logs, "awsProps", properties);
+        var logs = new ApiLogComponent(mock(JsonReader.class), null, sqs, properties);
         when(properties.apiLogQueueName()).thenReturn("api-log-test.fifo");
         var payload = payload("POST");
 
@@ -116,7 +112,7 @@ public class BusinessComponentsTest {
     @Test
     void serializesPostRequestBodyForApiLog() throws BaseException {
         var json = JsonMapper.builder().build();
-        var logs = new ApiLogComponent(new JsonReader(json));
+        var logs = new ApiLogComponent(new JsonReader(json), null, null, null);
         var api = new HealthInfoRegistApi();
         var connection = new ApiConnectInfo().withUrlSupplier(() -> "https://api.example.test/");
         var request = new HealthInfoRegistApiRequest();
@@ -141,9 +137,8 @@ public class BusinessComponentsTest {
     void readsNewsContentFromS3InDatabaseOrder() throws BaseException {
         var search = mock(NewsInfoSearchService.class);
         var s3 = mock(AwsS3Component.class);
-        var news = new NewsComponent(new JsonReader(JsonMapper.builder().build()));
-        ReflectionTestUtils.setField(news, "searchService", search);
-        ReflectionTestUtils.setField(news, "s3", s3);
+        var news = new NewsComponent(new JsonReader(JsonMapper.builder().build()), null, null, search, s3,
+                null);
         var newest = new NewsInfo();
         newest.setS3Key("news/latest.json");
         var older = new NewsInfo();
@@ -179,10 +174,7 @@ public class BusinessComponentsTest {
         var create = mock(InquiryManagementCreateService.class);
         var s3 = mock(AwsS3Component.class);
         var slack = mock(SlackApiComponent.class);
-        var inquiries = new InquiryComponent();
-        ReflectionTestUtils.setField(inquiries, "createService", create);
-        ReflectionTestUtils.setField(inquiries, "s3", s3);
-        ReflectionTestUtils.setField(inquiries, "slack", slack);
+        var inquiries = new InquiryComponent(null, create, null, null, null, s3, null, slack);
 
         inquiries.regist(new InquiryDto(19L, "title", "01", "message"));
 

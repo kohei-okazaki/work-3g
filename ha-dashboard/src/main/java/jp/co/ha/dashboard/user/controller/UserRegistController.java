@@ -6,7 +6,6 @@ import static jp.co.ha.dashboard.view.DashboardView.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -39,11 +38,22 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
     private static final String SESSION_KEY_FORM = "userRegistForm";
 
     /** メールアドレスの重複を確認し、利用者の新規登録を行うコンポーネント */
-    @Autowired
-    private UserComponent userComponent;
+    private final UserComponent userComponent;
     /** 入力確認から登録完了まで利用者の登録フォームを保持するコンポーネント */
-    @Autowired
-    private SessionComponent sessionComponent;
+    private final SessionComponent sessionComponent;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param userComponent
+     *     メールアドレスの重複を確認し、利用者の新規登録を行うコンポーネント
+     * @param sessionComponent
+     *     入力確認から登録完了まで利用者の登録フォームを保持するコンポーネント
+     */
+    UserRegistController(UserComponent userComponent, SessionComponent sessionComponent) {
+        this.userComponent = userComponent;
+        this.sessionComponent = sessionComponent;
+    }
 
     /**
      * Formを返す

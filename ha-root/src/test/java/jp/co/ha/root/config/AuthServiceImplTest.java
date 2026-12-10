@@ -15,7 +15,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.business.db.crud.read.RootLoginInfoSearchService;
 import jp.co.ha.common.util.DateTimeUtil;
@@ -95,8 +94,7 @@ public class AuthServiceImplTest {
      * @return 検証対象の認証サービス
      */
     private AuthServiceImpl service(RootLoginInfoSearchService searchService) {
-        AuthServiceImpl service = new AuthServiceImpl();
-        ReflectionTestUtils.setField(service, "searchService", searchService);
+        AuthServiceImpl service = new AuthServiceImpl(searchService);
         return service;
     }
 }

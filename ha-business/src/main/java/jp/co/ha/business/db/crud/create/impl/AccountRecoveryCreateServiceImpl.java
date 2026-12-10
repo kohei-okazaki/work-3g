@@ -2,7 +2,6 @@ package jp.co.ha.business.db.crud.create.impl;
 
 import java.time.LocalDateTime;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.db.crud.create.AccountRecoveryCreateService;
@@ -18,12 +17,24 @@ import jp.co.ha.db.mapper.custom.RecoveryMailMapper;
 public class AccountRecoveryCreateServiceImpl implements AccountRecoveryCreateService {
 
     /** 回復対象とトークンを操作するマッパー */
-    @Autowired
-    private AccountRecoveryMapper accountMapper;
+    private final AccountRecoveryMapper accountMapper;
 
     /** 送信依頼と発行制限を操作するマッパー */
-    @Autowired
-    private RecoveryMailMapper mailMapper;
+    private final RecoveryMailMapper mailMapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param accountMapper
+     *     回復対象とトークンを操作するマッパー
+     * @param mailMapper
+     *     送信依頼と発行制限を操作するマッパー
+     */
+    AccountRecoveryCreateServiceImpl(AccountRecoveryMapper accountMapper,
+            RecoveryMailMapper mailMapper) {
+        this.accountMapper = accountMapper;
+        this.mailMapper = mailMapper;
+    }
 
     @Override
     public int insertToken(long userId,

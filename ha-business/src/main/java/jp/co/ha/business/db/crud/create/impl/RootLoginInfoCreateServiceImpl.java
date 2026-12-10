@@ -1,6 +1,5 @@
 package jp.co.ha.business.db.crud.create.impl;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,8 +17,17 @@ import jp.co.ha.db.mapper.RootLoginInfoMapper;
 public class RootLoginInfoCreateServiceImpl implements RootLoginInfoCreateService {
 
     /** 管理者サイトユーザログイン情報Mapper */
-    @Autowired
-    private RootLoginInfoMapper mapper;
+    private final RootLoginInfoMapper mapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     管理者サイトユーザログイン情報Mapper
+     */
+    RootLoginInfoCreateServiceImpl(RootLoginInfoMapper mapper) {
+        this.mapper = mapper;
+    }
 
     @Insert
     @Override

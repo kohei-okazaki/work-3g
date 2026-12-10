@@ -15,7 +15,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.common.crypt.Crypter;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
@@ -89,8 +88,7 @@ public class DatabaseSupportTest {
         Crypter crypter = mock(Crypter.class);
         when(crypter.encrypt("original")).thenReturn("encrypted");
         when(crypter.decrypt("encrypted")).thenReturn("original");
-        EntityCrypter entityCrypter = new EntityCrypterImpl();
-        ReflectionTestUtils.setField(entityCrypter, "crypter", crypter);
+        EntityCrypter entityCrypter = new EntityCrypterImpl(crypter);
         ExampleEntity entity = new ExampleEntity();
 
         entityCrypter.encrypt(entity);

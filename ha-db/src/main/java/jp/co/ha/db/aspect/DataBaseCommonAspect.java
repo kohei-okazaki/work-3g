@@ -13,7 +13,6 @@ import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Before;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jp.co.ha.common.db.EntityCrypter;
@@ -39,8 +38,17 @@ public class DataBaseCommonAspect {
     private static final Logger LOG = LoggerFactory.getLogger(DataBaseCommonAspect.class);
 
     /** 暗号化対象としてマークされたフィールドを変換するコンポーネント。 */
-    @Autowired
-    private EntityCrypter entityCrypter;
+    private final EntityCrypter entityCrypter;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param entityCrypter
+     *     暗号化対象としてマークされたフィールドを変換するコンポーネント。
+     */
+    public DataBaseCommonAspect(EntityCrypter entityCrypter) {
+        this.entityCrypter = entityCrypter;
+    }
 
     /**
      * 更新処理の共通処理を行う

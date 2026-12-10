@@ -2,7 +2,6 @@ package jp.co.ha.common.exception;
 
 import java.util.Locale;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
 
 import jp.co.ha.common.log.Logger;
@@ -18,8 +17,17 @@ public abstract class BaseExceptionHandler {
     /** 例外の種別に応じたレベルで障害を記録するロガー。 */
     private static final Logger LOG = LoggerFactory.getLogger(BaseExceptionHandler.class);
     /** エラーコードに対応する応答メッセージを解決するメッセージソース。 */
-    @Autowired
-    protected MessageSource messageSource;
+    protected final MessageSource messageSource;
+
+    /**
+     * エラーコードから応答メッセージを解決するための依存関係を初期化する。
+     *
+     * @param messageSource
+     *     エラーコードに対応する応答メッセージを解決するメッセージソース。
+     */
+    protected BaseExceptionHandler(MessageSource messageSource) {
+        this.messageSource = messageSource;
+    }
 
     /**
      * アプリ例外を返す

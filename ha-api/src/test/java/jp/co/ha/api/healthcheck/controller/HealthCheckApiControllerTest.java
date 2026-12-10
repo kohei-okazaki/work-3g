@@ -3,6 +3,8 @@ package jp.co.ha.api.healthcheck.controller;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import jp.co.ha.common.validator.BeanValidator;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -22,7 +24,7 @@ public class HealthCheckApiControllerTest {
      */
     @Test
     void respondsWithSuccessWithoutApiKey() throws Exception {
-        MockMvcBuilders.standaloneSetup(new HealthCheckApiController()).build()
+        MockMvcBuilders.standaloneSetup(new HealthCheckApiController(new BeanValidator<>())).build()
                 .perform(get("/api/healthcheck").accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
@@ -37,7 +39,7 @@ public class HealthCheckApiControllerTest {
      */
     @Test
     void rejectsAnUnsupportedResponseType() throws Exception {
-        MockMvcBuilders.standaloneSetup(new HealthCheckApiController()).build()
+        MockMvcBuilders.standaloneSetup(new HealthCheckApiController(new BeanValidator<>())).build()
                 .perform(get("/api/healthcheck").accept(MediaType.TEXT_PLAIN))
                 .andExpect(status().isNotAcceptable());
     }

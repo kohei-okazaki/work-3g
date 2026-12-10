@@ -24,7 +24,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jp.co.ha.business.api.slack.SlackApiComponent;
@@ -64,10 +63,7 @@ public class NoteMutationApiTest {
             entity.setSeqRootUserNoteInfoId(54L);
             return null;
         }).when(create).create(any(RootUserNoteInfo.class));
-        NoteEntryApiController controller = new NoteEntryApiController();
-        ReflectionTestUtils.setField(controller, "rootUserNoteInfoCreateService", create);
-        ReflectionTestUtils.setField(controller, "s3", s3);
-        ReflectionTestUtils.setField(controller, "slack", slack);
+        NoteEntryApiController controller = new NoteEntryApiController(null, slack, create, s3);
         NoteEntryApiRequest request = new NoteEntryApiRequest();
         request.setSeqRootLoginInfoId(42L);
         request.setTitle("引き継ぎ");
@@ -108,10 +104,8 @@ public class NoteMutationApiTest {
             throws Exception {
         AwsS3Component s3 = mock(AwsS3Component.class);
         RootUserNoteInfoCreateService create = mock(RootUserNoteInfoCreateService.class);
-        NoteEntryApiController controller = new NoteEntryApiController();
-        ReflectionTestUtils.setField(controller, "rootUserNoteInfoCreateService", create);
-        ReflectionTestUtils.setField(controller, "s3", s3);
-        ReflectionTestUtils.setField(controller, "slack", mock(SlackApiComponent.class));
+        NoteEntryApiController controller = new NoteEntryApiController(null,
+                mock(SlackApiComponent.class), create, s3);
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
         String title = "あ".repeat(9) + "a".repeat(count);
 
@@ -146,11 +140,7 @@ public class NoteMutationApiTest {
         var search = mock(RootUserNoteInfoSearchService.class);
         var update = mock(RootUserNoteInfoUpdateService.class);
         var s3 = mock(AwsS3Component.class);
-        var controller = new NoteEditApiController();
-        ReflectionTestUtils.setField(controller, "searchService", search);
-        ReflectionTestUtils.setField(controller, "updateService", update);
-        ReflectionTestUtils.setField(controller, "s3", s3);
-        ReflectionTestUtils.setField(controller, "slack", mock(SlackApiComponent.class));
+        var controller = new NoteEditApiController(null, mock(SlackApiComponent.class), search, update, s3);
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
         mvc.perform(put("/api/root/note/54")
@@ -179,11 +169,8 @@ public class NoteMutationApiTest {
         RootUserNoteInfo existing = new RootUserNoteInfo();
         existing.setS3Key("notes/existing.txt");
         when(search.findById(54L)).thenReturn(Optional.of(existing));
-        NoteEditApiController controller = new NoteEditApiController();
-        ReflectionTestUtils.setField(controller, "searchService", search);
-        ReflectionTestUtils.setField(controller, "updateService", update);
-        ReflectionTestUtils.setField(controller, "s3", s3);
-        ReflectionTestUtils.setField(controller, "slack", mock(SlackApiComponent.class));
+        NoteEditApiController controller = new NoteEditApiController(null, mock(SlackApiComponent.class),
+                search, update, s3);
         NoteEditApiRequest request = new NoteEditApiRequest();
         request.setTitle("新タイトル");
         request.setDetail("new detail");
@@ -211,10 +198,7 @@ public class NoteMutationApiTest {
         when(search.findById(54L)).thenReturn(Optional.empty());
         RootUserNoteInfoUpdateService update = mock(RootUserNoteInfoUpdateService.class);
         AwsS3Component s3 = mock(AwsS3Component.class);
-        NoteEditApiController controller = new NoteEditApiController();
-        ReflectionTestUtils.setField(controller, "searchService", search);
-        ReflectionTestUtils.setField(controller, "updateService", update);
-        ReflectionTestUtils.setField(controller, "s3", s3);
+        NoteEditApiController controller = new NoteEditApiController(null, null, search, update, s3);
 
         var response = controller.edit(54L, new NoteEditApiRequest());
 
@@ -237,10 +221,7 @@ public class NoteMutationApiTest {
         existing.setS3Key("notes/existing.txt");
         existing.setDeleteFlag(false);
         when(search.findById(54L)).thenReturn(Optional.of(existing));
-        NoteDeleteApiController controller = new NoteDeleteApiController();
-        ReflectionTestUtils.setField(controller, "searchService", search);
-        ReflectionTestUtils.setField(controller, "updateService", update);
-        ReflectionTestUtils.setField(controller, "slack", slack);
+        NoteDeleteApiController controller = new NoteDeleteApiController(null, slack, search, update);
 
         var response = controller.delete(new NewsDeleteApiRequest(), 54L);
 

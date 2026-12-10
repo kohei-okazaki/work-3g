@@ -2,6 +2,7 @@ package jp.co.ha.batch;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
 
 import java.util.UUID;
 
@@ -26,6 +27,7 @@ import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -142,11 +144,15 @@ public class BatchJobParametersPersistenceTest {
         /**
          * ジョブ実行 ID を含む完了通知を送るバッチリスナーを生成する。
          *
+         * @param slack
+         *     ジョブの通知内容を検証するためのモック
+         * @param messageSource
+         *     失敗時に通知するメッセージの取得先
          * @return テストジョブに登録する通知リスナー
          */
         @Bean
-        BatchJobListener listener() {
-            return new BatchJobListener();
+        BatchJobListener listener(SlackApiComponent slack, MessageSource messageSource) {
+            return new BatchJobListener(slack, messageSource);
         }
 
         /**

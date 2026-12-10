@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,8 +25,17 @@ public class UserRecoveryTokenSearchServiceImpl
         implements UserRecoveryTokenSearchService {
 
     /** ユーザ回復トークン情報Mapper */
-    @Autowired
-    private UserRecoveryTokenMapper mapper;
+    private final UserRecoveryTokenMapper mapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     ユーザ回復トークン情報Mapper
+     */
+    UserRecoveryTokenSearchServiceImpl(UserRecoveryTokenMapper mapper) {
+        this.mapper = mapper;
+    }
 
     @Select
     @Override

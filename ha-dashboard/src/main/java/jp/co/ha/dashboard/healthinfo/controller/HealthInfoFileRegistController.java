@@ -12,7 +12,6 @@ import java.util.StringJoiner;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -59,18 +58,35 @@ public class HealthInfoFileRegistController
     private static final String FILE_NAME_PREFIX = "healthinfo-file-regist/";
 
     /** 健康情報CSVアップロードサービス */
-    @Autowired
-    @HealthInfoUploadCsv
-    private CsvUploadService<HealthInfoCsvUploadModel> csvUploadService;
+    private final CsvUploadService<HealthInfoCsvUploadModel> csvUploadService;
     /** CSV の入力値を検証し、健康情報を行ごとに登録するサービス */
-    @Autowired
-    private HealthInfoFileRegistService fileService;
+    private final HealthInfoFileRegistService fileService;
     /** ログイン済みの利用者 ID と一時保存中のファイル名をセッションで管理するコンポーネント */
-    @Autowired
-    private SessionComponent sessionComponent;
+    private final SessionComponent sessionComponent;
     /** 登録前の健康情報 CSV を S3 に一時保存し、登録時に取得・削除するコンポーネント */
-    @Autowired
-    private AwsS3Component s3;
+    private final AwsS3Component s3;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param csvUploadService
+     *     健康情報CSVアップロードサービス
+     * @param fileService
+     *     CSV の入力値を検証し、健康情報を行ごとに登録するサービス
+     * @param sessionComponent
+     *     ログイン済みの利用者 ID と一時保存中のファイル名をセッションで管理するコンポーネント
+     * @param s3
+     *     登録前の健康情報 CSV を S3 に一時保存し、登録時に取得・削除するコンポーネント
+     */
+    HealthInfoFileRegistController(
+            @HealthInfoUploadCsv CsvUploadService<HealthInfoCsvUploadModel> csvUploadService,
+            HealthInfoFileRegistService fileService, SessionComponent sessionComponent,
+            AwsS3Component s3) {
+        this.csvUploadService = csvUploadService;
+        this.fileService = fileService;
+        this.sessionComponent = sessionComponent;
+        this.s3 = s3;
+    }
 
     /**
      * フォームを返す

@@ -3,7 +3,6 @@ package jp.co.ha.business.component;
 import java.net.URI;
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 
@@ -31,14 +30,11 @@ import jp.co.ha.db.entity.ApiLog;
 public class ApiLogComponent {
 
     /** API通信ログをデータベースに登録するサービス */
-    @Autowired
-    private ApiLogCreateService createService;
+    private final ApiLogCreateService createService;
     /** API通信ログをSQSの取り込みキューに登録するコンポーネント */
-    @Autowired
-    private AwsSqsComponent sqs;
+    private final AwsSqsComponent sqs;
     /** API通信ログの送信先キュー名を参照するための設定 */
-    @Autowired
-    private AwsProperties awsProps;
+    private final AwsProperties awsProps;
     /** 書き込みリクエストの本文をJSONへ変換するリーダー */
     private JsonReader jsonReader;
 
@@ -47,8 +43,18 @@ public class ApiLogComponent {
      *
      * @param jsonReader
      *     リクエスト本文をJSONに変換するリーダー
+     * @param createService
+     *     API通信ログをデータベースに登録するサービス
+     * @param sqs
+     *     API通信ログをSQSの取り込みキューに登録するコンポーネント
+     * @param awsProps
+     *     API通信ログの送信先キュー名を参照するための設定
      */
-    public ApiLogComponent(JsonReader jsonReader) {
+    ApiLogComponent(JsonReader jsonReader, ApiLogCreateService createService,
+            AwsSqsComponent sqs, AwsProperties awsProps) {
+        this.createService = createService;
+        this.sqs = sqs;
+        this.awsProps = awsProps;
         this.jsonReader = jsonReader;
     }
 

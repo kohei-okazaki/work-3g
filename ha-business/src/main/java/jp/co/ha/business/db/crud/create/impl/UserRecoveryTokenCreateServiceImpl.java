@@ -1,6 +1,5 @@
 package jp.co.ha.business.db.crud.create.impl;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,8 +18,17 @@ public class UserRecoveryTokenCreateServiceImpl
         implements UserRecoveryTokenCreateService {
 
     /** ユーザ回復トークンMapper */
-    @Autowired
-    private UserRecoveryTokenMapper mapper;
+    private final UserRecoveryTokenMapper mapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     ユーザ回復トークンMapper
+     */
+    UserRecoveryTokenCreateServiceImpl(UserRecoveryTokenMapper mapper) {
+        this.mapper = mapper;
+    }
 
     @Insert
     @Override

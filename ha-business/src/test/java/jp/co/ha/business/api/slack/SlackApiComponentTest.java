@@ -7,7 +7,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.common.aws.AwsSystemsManagerComponent;
@@ -53,8 +52,7 @@ public class SlackApiComponentTest {
                 .thenReturn("""
                         {"token":"test-token","connections":[]}
                         """);
-        var slack = new SlackApiComponent();
-        ReflectionTestUtils.setField(slack, "ssm", ssm);
+        var slack = new SlackApiComponent(ssm);
 
         var error = assertThrows(SystemRuntimeException.class, () -> slack.send(ContentType.API, "hello"));
 

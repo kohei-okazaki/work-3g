@@ -4,7 +4,6 @@ import static jp.co.ha.business.exception.DashboardErrorCode.*;
 
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.AuthenticationServiceException;
@@ -34,12 +33,24 @@ import jp.co.ha.db.entity.User;
 public class DashboardAuthenticationProvider implements AuthenticationProvider {
 
     /** メールアドレスによる利用者の検索とログイン状態の検証を行うコンポーネント */
-    @Autowired
-    private UserComponent userComponent;
+    private final UserComponent userComponent;
 
     /** 認証中にパスワードが更新されていない場合に回復バージョンを取得するサービス */
-    @Autowired
-    private AccountRecoverySearchService accountRecoverySearchService;
+    private final AccountRecoverySearchService accountRecoverySearchService;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param userComponent
+     *     メールアドレスによる利用者の検索とログイン状態の検証を行うコンポーネント
+     * @param accountRecoverySearchService
+     *     認証中にパスワードが更新されていない場合に回復バージョンを取得するサービス
+     */
+    public DashboardAuthenticationProvider(UserComponent userComponent,
+            AccountRecoverySearchService accountRecoverySearchService) {
+        this.userComponent = userComponent;
+        this.accountRecoverySearchService = accountRecoverySearchService;
+    }
 
     @Override
     public Authentication authenticate(Authentication authentication)

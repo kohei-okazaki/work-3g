@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,14 +29,29 @@ import jp.co.ha.db.mapper.custom.CompositeMonthlyMapper;
 public class HealthInfoSearchServiceImpl implements HealthInfoSearchService {
 
     /** 健康情報Mapper */
-    @Autowired
-    private HealthInfoMapper mapper;
+    private final HealthInfoMapper mapper;
     /** 健康情報とBMI範囲マスタの複合Mapper */
-    @Autowired
-    private CompositeHealthInfoMapper compositeHealthInfoMapper;
+    private final CompositeHealthInfoMapper compositeHealthInfoMapper;
     /** 月ごとの健康情報Mapper */
-    @Autowired
-    private CompositeMonthlyMapper compositeMonthlyMapper;
+    private final CompositeMonthlyMapper compositeMonthlyMapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     健康情報Mapper
+     * @param compositeHealthInfoMapper
+     *     健康情報とBMI範囲マスタの複合Mapper
+     * @param compositeMonthlyMapper
+     *     月ごとの健康情報Mapper
+     */
+    HealthInfoSearchServiceImpl(HealthInfoMapper mapper,
+            CompositeHealthInfoMapper compositeHealthInfoMapper,
+            CompositeMonthlyMapper compositeMonthlyMapper) {
+        this.mapper = mapper;
+        this.compositeHealthInfoMapper = compositeHealthInfoMapper;
+        this.compositeMonthlyMapper = compositeMonthlyMapper;
+    }
 
     @Select
     @Override

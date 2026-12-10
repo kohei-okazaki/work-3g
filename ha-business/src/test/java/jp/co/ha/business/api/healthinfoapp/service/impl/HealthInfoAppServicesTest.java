@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoReferenceApiRequest;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
@@ -57,8 +56,7 @@ public class HealthInfoAppServicesTest {
     @Test
     void returnsTheSingleHealthRecordForTheAccount() throws BaseException {
         HealthInfoSearchService search = mock(HealthInfoSearchService.class);
-        HealthInfoReferenceService service = new HealthInfoReferenceServiceImpl();
-        ReflectionTestUtils.setField(service, "healthInfoSearchService", search);
+        HealthInfoReferenceService service = new HealthInfoReferenceServiceImpl(null, search);
         var request = new HealthInfoReferenceApiRequest();
         request.setSeqHealthInfoId(38L);
         request.setSeqUserId(21L);
@@ -87,8 +85,7 @@ public class HealthInfoAppServicesTest {
     @CsvSource({"0, DB_NO_DATA", "2, MULTIPLE_DATA"})
     void rejectsNonUniqueHealthRecord(int resultSize, CommonErrorCode expectedCode) {
         HealthInfoSearchService search = mock(HealthInfoSearchService.class);
-        HealthInfoReferenceService service = new HealthInfoReferenceServiceImpl();
-        ReflectionTestUtils.setField(service, "healthInfoSearchService", search);
+        HealthInfoReferenceService service = new HealthInfoReferenceServiceImpl(null, search);
         var request = new HealthInfoReferenceApiRequest();
         request.setSeqHealthInfoId(38L);
         request.setSeqUserId(21L);
@@ -113,12 +110,8 @@ public class HealthInfoAppServicesTest {
         var ranges = mock(BmiRangeMtSearchService.class);
         var create = mock(HealthInfoCreateService.class);
         var logs = mock(ApiLogComponent.class);
-        HealthInfoRegistService registration = new HealthInfoRegistServiceImpl();
-        BaseAppApiService<HealthInfoRegistApiRequest, HealthInfoRegistApiResponse> service = registration;
-        ReflectionTestUtils.setField(service, "basicHealthInfoCalcApiComponent", calc);
-        ReflectionTestUtils.setField(service, "bmiRangeMtSearchService", ranges);
-        ReflectionTestUtils.setField(service, "healthInfoCreateService", create);
-        ReflectionTestUtils.setField(service, "apiLogComponent", logs);
+        BaseAppApiService<HealthInfoRegistApiRequest, HealthInfoRegistApiResponse> service =
+                new HealthInfoRegistServiceImpl(null, create, ranges, logs, calc);
 
         var request = new HealthInfoRegistApiRequest();
         request.setSeqUserId(21L);
@@ -159,11 +152,7 @@ public class HealthInfoAppServicesTest {
         var ranges = mock(BmiRangeMtSearchService.class);
         var create = mock(HealthInfoCreateService.class);
         var logs = mock(ApiLogComponent.class);
-        HealthInfoRegistService service = new HealthInfoRegistServiceImpl();
-        ReflectionTestUtils.setField(service, "basicHealthInfoCalcApiComponent", calc);
-        ReflectionTestUtils.setField(service, "bmiRangeMtSearchService", ranges);
-        ReflectionTestUtils.setField(service, "healthInfoCreateService", create);
-        ReflectionTestUtils.setField(service, "apiLogComponent", logs);
+        HealthInfoRegistService service = new HealthInfoRegistServiceImpl(null, create, ranges, logs, calc);
         when(logs.transactionId()).thenReturn("new-transaction");
         when(calc.callBasicHealthInfoCalcApi(any(), eq("new-transaction")))
                 .thenReturn(calculatedHealthInfo());

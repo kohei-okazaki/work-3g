@@ -10,7 +10,6 @@ import java.util.List;
 
 import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.infrastructure.item.support.AbstractItemCountingItemStreamItemReader;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jp.co.ha.batch.base.BatchProperties;
@@ -37,13 +36,12 @@ public class HealthInfoFileRegistReader
     private static final Logger LOG = LoggerFactory
             .getLogger(HealthInfoFileRegistReader.class);
     /** 健康情報の入力ファイルをDTOへ変換するJSONリーダー */
-    @Autowired
-    private JsonReader jsonReader;
+    private final JsonReader jsonReader;
 
     /** 入力ファイルの配置先を取得するバッチ設定 */
-    private BatchProperties prop;
+    private final BatchProperties prop;
     /** 登録要求ごとにトランザクションIDを採番するコンポーネント */
-    private ApiLogComponent component;
+    private final ApiLogComponent component;
     /** 直近の入力ファイルから作成した未処理の登録要求 */
     private Deque<HealthInfoRegistApiRequest> buffer = new ArrayDeque<>();
     /** 入力ディレクトリから列挙した読み込み対象ファイル */
@@ -58,14 +56,16 @@ public class HealthInfoFileRegistReader
      *     入力ファイルの配置先を取得するバッチ設定
      * @param component
      *     登録要求ごとにトランザクションIDを採番するコンポーネント
+     * @param jsonReader
+     *     健康情報の入力ファイルをDTOへ変換するJSONリーダー
      */
-    public HealthInfoFileRegistReader(BatchProperties prop,
-            ApiLogComponent component) {
-
+    HealthInfoFileRegistReader(BatchProperties prop, ApiLogComponent component,
+            JsonReader jsonReader) {
         setName(this.getClass().getName());
 
         this.prop = prop;
         this.component = component;
+        this.jsonReader = jsonReader;
     }
 
     @Override

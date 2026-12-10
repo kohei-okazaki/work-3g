@@ -10,13 +10,13 @@ import java.io.Reader;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.db.crud.read.RootUserNoteInfoSearchService;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.common.aws.AwsS3Component;
@@ -29,6 +29,7 @@ import jp.co.ha.common.util.PagingViewFactory;
 import jp.co.ha.common.validator.annotation.Decimal;
 import jp.co.ha.db.entity.RootUserNoteInfo;
 import jp.co.ha.root.base.BaseRootApiController;
+import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.note.request.NoteListApiRequest;
 import jp.co.ha.root.contents.note.response.NoteListApiResponse;
 import jp.co.ha.root.contents.note.response.NoteListApiResponse.Note;
@@ -43,11 +44,29 @@ public class NoteListApiController
         extends BaseRootApiController<NoteListApiRequest, NoteListApiResponse> {
 
     /** 指定された管理者のメモ一覧とページ分割用の総件数を取得するサービス */
-    @Autowired
-    private RootUserNoteInfoSearchService searchService;
+    private final RootUserNoteInfoSearchService searchService;
     /** 一覧に表示するメモ本文を S3 から読み込むコンポーネント */
-    @Autowired
-    private AwsS3Component s3;
+    private final AwsS3Component s3;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param applicationProperties
+     *     一覧 API ごとの 1 ページあたりの表示件数を供給する設定
+     * @param slack
+     *     管理 API で発生した異常を Slack に通知するためのコンポーネント
+     * @param searchService
+     *     指定された管理者のメモ一覧とページ分割用の総件数を取得するサービス
+     * @param s3
+     *     一覧に表示するメモ本文を S3 から読み込むコンポーネント
+     */
+    NoteListApiController(ApplicationProperties applicationProperties,
+            SlackApiComponent slack, RootUserNoteInfoSearchService searchService,
+            AwsS3Component s3) {
+        super(applicationProperties, slack);
+        this.searchService = searchService;
+        this.s3 = s3;
+    }
 
     /**
      * メモ一覧取得

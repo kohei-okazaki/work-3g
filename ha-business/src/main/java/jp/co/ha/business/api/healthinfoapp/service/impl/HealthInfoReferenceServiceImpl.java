@@ -4,7 +4,6 @@ import static jp.co.ha.common.exception.CommonErrorCode.*;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoReferenceApiRequest;
@@ -12,6 +11,7 @@ import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoReferenceApiResponse;
 import jp.co.ha.business.api.healthinfoapp.service.CommonService;
 import jp.co.ha.business.api.healthinfoapp.service.HealthInfoReferenceService;
+import jp.co.ha.business.component.UserComponent;
 import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.common.exception.BaseException;
@@ -29,8 +29,21 @@ public class HealthInfoReferenceServiceImpl extends CommonService
         implements HealthInfoReferenceService {
 
     /** 照会対象の健康情報をユーザIDと健康情報IDで検索するサービス */
-    @Autowired
-    private HealthInfoSearchService healthInfoSearchService;
+    private final HealthInfoSearchService healthInfoSearchService;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param userComponent
+     *     API利用が有効なアカウントの検索に使用するコンポーネント
+     * @param healthInfoSearchService
+     *     照会対象の健康情報をユーザIDと健康情報IDで検索するサービス
+     */
+    public HealthInfoReferenceServiceImpl(UserComponent userComponent,
+            HealthInfoSearchService healthInfoSearchService) {
+        super(userComponent);
+        this.healthInfoSearchService = healthInfoSearchService;
+    }
 
     @Override
     public void checkRequest(HealthInfoReferenceApiRequest request) throws BaseException {

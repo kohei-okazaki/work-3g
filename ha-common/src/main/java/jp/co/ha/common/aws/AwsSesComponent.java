@@ -7,7 +7,6 @@ import java.time.Duration;
 import java.util.Collections;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import freemarker.template.Configuration;
@@ -48,17 +47,33 @@ public class AwsSesComponent {
     private static final Charset CHARSET = Charset.UTF_8;
 
     /** SESクライアントのリージョンとタイムアウト設定。 */
-    @Autowired
-    private AwsProperties awsProps;
+    private final AwsProperties awsProps;
     /** 実行環境に対応するSESクライアントの認証情報を取得するコンポーネント。 */
-    @Autowired
-    private AwsAuthComponent auth;
+    private final AwsAuthComponent auth;
     /** メールテンプレートを取得するAWS Systems Manager連携。 */
-    @Autowired
-    private AwsSystemsManagerComponent ssm;
+    private final AwsSystemsManagerComponent ssm;
     /** FreeMarker設定 */
-    @Autowired
-    private Configuration freemarkerConfig;
+    private final Configuration freemarkerConfig;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param awsProps
+     *     SESクライアントのリージョンとタイムアウト設定。
+     * @param auth
+     *     実行環境に対応するSESクライアントの認証情報を取得するコンポーネント。
+     * @param ssm
+     *     メールテンプレートを取得するAWS Systems Manager連携。
+     * @param freemarkerConfig
+     *     メール本文の生成に使用するFreeMarkerのテンプレート設定
+     */
+    AwsSesComponent(AwsProperties awsProps, AwsAuthComponent auth,
+            AwsSystemsManagerComponent ssm, Configuration freemarkerConfig) {
+        this.awsProps = awsProps;
+        this.auth = auth;
+        this.ssm = ssm;
+        this.freemarkerConfig = freemarkerConfig;
+    }
 
     /**
      * 認証結果区分

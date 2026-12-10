@@ -4,7 +4,6 @@ import static jp.co.ha.common.exception.CommonErrorCode.*;
 
 import java.math.BigDecimal;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
@@ -16,6 +15,7 @@ import jp.co.ha.business.api.node.response.BasicHealthInfoCalcApiResponse;
 import jp.co.ha.business.api.node.response.BasicHealthInfoCalcApiResponse.BasicHealthInfo;
 import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.component.BasicHealthInfoCalcApiComponent;
+import jp.co.ha.business.component.UserComponent;
 import jp.co.ha.business.db.crud.create.HealthInfoCreateService;
 import jp.co.ha.business.db.crud.read.BmiRangeMtSearchService;
 import jp.co.ha.business.exception.BusinessException;
@@ -35,17 +35,38 @@ public class HealthInfoRegistServiceImpl extends CommonService
         implements HealthInfoRegistService {
 
     /** 入力と計算結果を健康情報として保存するサービス */
-    @Autowired
-    private HealthInfoCreateService healthInfoCreateService;
+    private final HealthInfoCreateService healthInfoCreateService;
     /** 計算したBMIの区分を健康情報に設定するための参照サービス */
-    @Autowired
-    private BmiRangeMtSearchService bmiRangeMtSearchService;
+    private final BmiRangeMtSearchService bmiRangeMtSearchService;
     /** 登録処理から起動する計算APIのログに使うトランザクションIDを採番するコンポーネント */
-    @Autowired
-    private ApiLogComponent apiLogComponent;
+    private final ApiLogComponent apiLogComponent;
     /** 登録対象の身長・体重からBMIと標準体重を計算するAPIの呼び出しを担う処理 */
-    @Autowired
-    private BasicHealthInfoCalcApiComponent basicHealthInfoCalcApiComponent;
+    private final BasicHealthInfoCalcApiComponent basicHealthInfoCalcApiComponent;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param userComponent
+     *     API利用が有効なアカウントの検索に使用するコンポーネント
+     * @param healthInfoCreateService
+     *     入力と計算結果を健康情報として保存するサービス
+     * @param bmiRangeMtSearchService
+     *     計算したBMIの区分を健康情報に設定するための参照サービス
+     * @param apiLogComponent
+     *     登録処理から起動する計算APIのログに使うトランザクションIDを採番するコンポーネント
+     * @param basicHealthInfoCalcApiComponent
+     *     登録対象の身長・体重からBMIと標準体重を計算するAPIの呼び出しを担う処理
+     */
+    public HealthInfoRegistServiceImpl(UserComponent userComponent,
+            HealthInfoCreateService healthInfoCreateService,
+            BmiRangeMtSearchService bmiRangeMtSearchService, ApiLogComponent apiLogComponent,
+            BasicHealthInfoCalcApiComponent basicHealthInfoCalcApiComponent) {
+        super(userComponent);
+        this.healthInfoCreateService = healthInfoCreateService;
+        this.bmiRangeMtSearchService = bmiRangeMtSearchService;
+        this.apiLogComponent = apiLogComponent;
+        this.basicHealthInfoCalcApiComponent = basicHealthInfoCalcApiComponent;
+    }
 
     @Override
     public void checkRequest(HealthInfoRegistApiRequest request) throws BaseException {

@@ -18,7 +18,6 @@ import java.math.BigDecimal;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.DefaultTransactionDefinition;
@@ -56,7 +55,7 @@ public class UserComponentTest {
             return null;
         }).when(fixture.USERS).create(any(User.class));
 
-        fixture.COMPONENT.executeRegistUser(user());
+        fixture.component.executeRegistUser(user());
 
         var savedUser = ArgumentCaptor.forClass(User.class);
         verify(fixture.USERS).create(savedUser.capture());
@@ -92,7 +91,7 @@ public class UserComponentTest {
         doThrow(failure).when(fixture.SETTINGS).create(any(HealthInfoFileSetting.class));
 
         var error = assertThrows(BusinessException.class,
-                () -> fixture.COMPONENT.executeRegistUser(user()));
+                () -> fixture.component.executeRegistUser(user()));
 
         assertEquals(BusinessErrorCode.USER_REGIST_ERROR, error.getErrorCode());
         assertSame(failure, error.getCause());
@@ -123,7 +122,7 @@ public class UserComponentTest {
     public static class RegistrationFixture {
 
         /** ユーザ登録処理の検証対象。 */
-        private final UserComponent COMPONENT = new UserComponent();
+        private UserComponent component;
         /** ユーザの新規レコードを受け取るサービス。 */
         private final UserCreateService USERS = mock(UserCreateService.class);
         /** ファイル設定を受け取るサービス。 */
@@ -144,15 +143,11 @@ public class UserComponentTest {
         public RegistrationFixture() throws BaseException {
             var definition = new DefaultTransactionDefinition();
             var encoder = mock(HashEncoder.class);
+            component = new UserComponent(encoder, USERS, null, null, SETTINGS, null,
+                    null, GOALS, null, null, TRANSACTION_MANAGER, definition);
             when(TRANSACTION_MANAGER.getTransaction(definition)).thenReturn(TRANSACTION);
             when(encoder.encode(eq("example-password"), any(String.class)))
                     .thenAnswer(invocation -> "hash:" + invocation.<String>getArgument(1));
-            ReflectionTestUtils.setField(COMPONENT, "encoder", encoder);
-            ReflectionTestUtils.setField(COMPONENT, "userCreateService", USERS);
-            ReflectionTestUtils.setField(COMPONENT, "healthInfoFileSettingCreateService", SETTINGS);
-            ReflectionTestUtils.setField(COMPONENT, "userHealthGoalCreateService", GOALS);
-            ReflectionTestUtils.setField(COMPONENT, "transactionManager", TRANSACTION_MANAGER);
-            ReflectionTestUtils.setField(COMPONENT, "transactionDefinition", definition);
         }
     }
 }

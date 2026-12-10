@@ -7,7 +7,6 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.ui.Model;
 
@@ -46,23 +45,45 @@ import jp.co.ha.db.entity.User;
 public class HealthInfoServiceImpl implements HealthInfoService {
 
     /** 健康情報の登録確認メールを送信するサービス */
-    @Autowired
-    private HealthInfoMailService healthInfoMailService;
+    private final HealthInfoMailService healthInfoMailService;
     /** BMI の判定区分と前回からの体重差を算出するサービス */
-    @Autowired
-    private HealthInfoCalcService healthInfoCalcService;
+    private final HealthInfoCalcService healthInfoCalcService;
     /** 健康情報登録 API の認証に使用する利用者の API キーを取得するコンポーネント */
-    @Autowired
-    private UserComponent userComponent;
+    private final UserComponent userComponent;
     /** 健康情報登録の通信ログにトランザクション ID を割り当て、キューに登録するコンポーネント */
-    @Autowired
-    private ApiLogComponent apiLogComponent;
+    private final ApiLogComponent apiLogComponent;
     /** 健康情報登録API */
-    @Autowired
-    private HealthInfoRegistApi registApi;
+    private final HealthInfoRegistApi registApi;
     /** 健康情報登録 API の接続先 URL を供給する設定 */
-    @Autowired
-    private HealthInfoProperties prop;
+    private final HealthInfoProperties prop;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param healthInfoMailService
+     *     健康情報の登録確認メールを送信するサービス
+     * @param healthInfoCalcService
+     *     BMI の判定区分と前回からの体重差を算出するサービス
+     * @param userComponent
+     *     健康情報登録 API の認証に使用する利用者の API キーを取得するコンポーネント
+     * @param apiLogComponent
+     *     健康情報登録の通信ログにトランザクション ID を割り当て、キューに登録するコンポーネント
+     * @param registApi
+     *     健康情報登録API
+     * @param prop
+     *     健康情報登録 API の接続先 URL を供給する設定
+     */
+    public HealthInfoServiceImpl(HealthInfoMailService healthInfoMailService,
+            HealthInfoCalcService healthInfoCalcService, UserComponent userComponent,
+            ApiLogComponent apiLogComponent, HealthInfoRegistApi registApi,
+            HealthInfoProperties prop) {
+        this.healthInfoMailService = healthInfoMailService;
+        this.healthInfoCalcService = healthInfoCalcService;
+        this.userComponent = userComponent;
+        this.apiLogComponent = apiLogComponent;
+        this.registApi = registApi;
+        this.prop = prop;
+    }
 
     @Override
     public void addModel(Model model, HealthInfoDto dto, HealthInfo lastHealthInfo) {

@@ -9,7 +9,6 @@ import java.util.List;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.business.db.crud.read.RootUserNoteInfoSearchService;
 import jp.co.ha.common.db.SelectOption;
@@ -48,9 +47,7 @@ public class NoteListApiControllerTest {
 
         ApplicationProperties properties = new ApplicationProperties();
         properties.setNotePage(5);
-        NoteListApiController controller = new NoteListApiController();
-        ReflectionTestUtils.setField(controller, "searchService", search);
-        ReflectionTestUtils.setField(controller, "applicationProperties", properties);
+        NoteListApiController controller = new NoteListApiController(properties, null, search, null);
 
         var response = controller.index(new NoteListApiRequest(), loginId, 0);
         var body = response.getBody();

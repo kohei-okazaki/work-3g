@@ -13,7 +13,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -50,11 +49,22 @@ public class AwsS3Component {
     private static final String UTF_8 = Charset.UTF_8.getValue();
 
     /** 対象バケット名、リージョン、S3クライアントのタイムアウトを提供するAWS設定。 */
-    @Autowired
-    private AwsProperties awsProps;
+    private final AwsProperties awsProps;
     /** 実行環境に対応するS3クライアントの認証情報を取得するコンポーネント。 */
-    @Autowired
-    private AwsAuthComponent auth;
+    private final AwsAuthComponent auth;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param awsProps
+     *     対象バケット名、リージョン、S3クライアントのタイムアウトを提供するAWS設定。
+     * @param auth
+     *     実行環境に対応するS3クライアントの認証情報を取得するコンポーネント。
+     */
+    public AwsS3Component(AwsProperties awsProps, AwsAuthComponent auth) {
+        this.awsProps = awsProps;
+        this.auth = auth;
+    }
 
     /**
      * 入力ストリームの内容を、設定されたS3バケットの指定キーにアップロードする。

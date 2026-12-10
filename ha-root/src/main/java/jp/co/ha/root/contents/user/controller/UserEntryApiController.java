@@ -4,7 +4,6 @@ import java.util.Arrays;
 
 import jakarta.validation.Valid;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.business.db.crud.create.RootLoginInfoCreateService;
 import jp.co.ha.business.db.crud.create.RootUserRoleDetailMtCreateService;
@@ -31,6 +31,7 @@ import jp.co.ha.db.entity.RootRoleMt;
 import jp.co.ha.db.entity.RootUserRoleDetailMt;
 import jp.co.ha.db.entity.RootUserRoleMngMt;
 import jp.co.ha.root.base.BaseRootApiController;
+import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.user.request.UserEntryApiRequest;
 import jp.co.ha.root.contents.user.response.UserEntryApiResponse;
 import jp.co.ha.root.type.RootRoleType;
@@ -49,28 +50,58 @@ public class UserEntryApiController
             .getLogger(UserEntryApiController.class);
 
     /** 登録リクエストで指定された権限コードのマスタ情報を取得するサービス */
-    @Autowired
-    private RootRoleMtSearchService rootRoleMtSearchService;
+    private final RootRoleMtSearchService rootRoleMtSearchService;
     /** 新規管理者と複数の権限詳細を関連付ける管理レコードを登録するサービス */
-    @Autowired
-    private RootUserRoleMngMtCreateService rootUserRoleMngMtCreateService;
+    private final RootUserRoleMngMtCreateService rootUserRoleMngMtCreateService;
     /** 新規管理者に付与する権限の明細を登録するサービス */
-    @Autowired
-    private RootUserRoleDetailMtCreateService rootUserRoleDetailMtCreateService;
+    private final RootUserRoleDetailMtCreateService rootUserRoleDetailMtCreateService;
     /** 新規管理者のログイン情報を保存するサービス */
-    @Autowired
-    private RootLoginInfoCreateService createService;
+    private final RootLoginInfoCreateService createService;
     /** SHA-256ハッシュ化 */
-    @Sha256
-    @Autowired
-    private HashEncoder hashEncoder;
+    private final HashEncoder hashEncoder;
     /** 管理者のログイン情報と権限を一括で確定するトランザクションマネージャー */
-    @Autowired
-    private PlatformTransactionManager transactionManager;
+    private final PlatformTransactionManager transactionManager;
     /** トランザクション定義 */
-    @Autowired
-    @Qualifier("transactionDefinition")
-    private DefaultTransactionDefinition defaultTransactionDefinition;
+    private final DefaultTransactionDefinition defaultTransactionDefinition;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param applicationProperties
+     *     一覧 API ごとの 1 ページあたりの表示件数を供給する設定
+     * @param slack
+     *     管理 API で発生した異常を Slack に通知するためのコンポーネント
+     * @param rootRoleMtSearchService
+     *     登録リクエストで指定された権限コードのマスタ情報を取得するサービス
+     * @param rootUserRoleMngMtCreateService
+     *     新規管理者と複数の権限詳細を関連付ける管理レコードを登録するサービス
+     * @param rootUserRoleDetailMtCreateService
+     *     新規管理者に付与する権限の明細を登録するサービス
+     * @param createService
+     *     新規管理者のログイン情報を保存するサービス
+     * @param hashEncoder
+     *     SHA-256ハッシュ化
+     * @param transactionManager
+     *     管理者のログイン情報と権限を一括で確定するトランザクションマネージャー
+     * @param defaultTransactionDefinition
+     *     トランザクション定義
+     */
+    UserEntryApiController(ApplicationProperties applicationProperties,
+            SlackApiComponent slack, RootRoleMtSearchService rootRoleMtSearchService,
+            RootUserRoleMngMtCreateService rootUserRoleMngMtCreateService,
+            RootUserRoleDetailMtCreateService rootUserRoleDetailMtCreateService,
+            RootLoginInfoCreateService createService, @Sha256 HashEncoder hashEncoder,
+            PlatformTransactionManager transactionManager,
+            @Qualifier("transactionDefinition") DefaultTransactionDefinition defaultTransactionDefinition) {
+        super(applicationProperties, slack);
+        this.rootRoleMtSearchService = rootRoleMtSearchService;
+        this.rootUserRoleMngMtCreateService = rootUserRoleMngMtCreateService;
+        this.rootUserRoleDetailMtCreateService = rootUserRoleDetailMtCreateService;
+        this.createService = createService;
+        this.hashEncoder = hashEncoder;
+        this.transactionManager = transactionManager;
+        this.defaultTransactionDefinition = defaultTransactionDefinition;
+    }
 
     /**
      * ユーザ登録処理

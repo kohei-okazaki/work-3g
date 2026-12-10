@@ -1,6 +1,5 @@
 # Existing findings from the first Issue #1275 phase 3 CI-equivalent run.
 # Tool, module, source/class, rule and source/instance hash (tab-separated).
-spotbugs	ha-common	jp.co.ha.common.aws.AwsSqsComponent	EI_EXPOSE_REP2	56d138443573faf4814961790ca0ef1
 spotbugs	ha-common	jp.co.ha.common.crypt.CaesarCrypter	DM_BOXED_PRIMITIVE_FOR_PARSING	8b9b607acf48c587311dc529a73de469
 spotbugs	ha-common	jp.co.ha.common.crypt.CaesarCrypter	DM_BOXED_PRIMITIVE_FOR_PARSING	9aaed04973a461fc25b47e86c95da515
 spotbugs	ha-common	jp.co.ha.common.db.BaseOnmemoryCache	EI_EXPOSE_REP	60f5e5066741b3789a0ff212d7a195fc
@@ -122,7 +121,6 @@ spotbugs	ha-batch	jp.co.ha.batch.datapurge.DataPurgeTasklet	EI_EXPOSE_REP2	20b6a
 spotbugs	ha-batch	jp.co.ha.batch.datapurge.DataPurgeTasklet	EI_EXPOSE_REP2	6d01af45bb8174ee7f5472648f3fdc0f
 spotbugs	ha-batch	jp.co.ha.batch.healthInfoFileRegist.HealthInfoFileRegistDto	EI_EXPOSE_REP	3d3608d7773bb73c7f147545ba267e66
 spotbugs	ha-batch	jp.co.ha.batch.healthInfoFileRegist.HealthInfoFileRegistDto	EI_EXPOSE_REP2	2bcfb3a2c1cf5a77b826deca8ffe7c10
-spotbugs	ha-batch	jp.co.ha.batch.healthInfoFileRegist.HealthInfoFileRegistReader	EI_EXPOSE_REP2	9f0e3e42f4c5732a68419d54c6a3a5b4
 spotbugs	ha-batch	jp.co.ha.batch.healthInfoMigrate.HealthInfoMigrateReader	CT_CONSTRUCTOR_THROW	806214eba835b91f53f90d223e3b4cc8
 spotbugs	ha-batch	jp.co.ha.batch.listener.BatchJobListener	SBSC_USE_STRINGBUFFER_CONCATENATION	31bbea0064dcaa8666d3c04fa4548469
 spotbugs	ha-batch	jp.co.ha.batch.monthlyHealthInfoSummary.MonthlyHealthInfoSummaryReader	CT_CONSTRUCTOR_THROW	bfe53a2792646cd817baf8b692aa0bca

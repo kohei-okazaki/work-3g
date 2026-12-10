@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import java.io.UnsupportedEncodingException;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 import jp.co.ha.common.exception.BaseException;
@@ -55,16 +54,27 @@ public class EncodingContractTest {
      */
     public static class EncoderClient {
         /** Base64変換にだけ利用するコーデック。 */
-        @Base64
-        @Autowired
-        private BaseEncodeAndDecoder base64;
+        private final BaseEncodeAndDecoder base64;
         /** URLのパラメーターに利用するコーデック。 */
-        @Url
-        @Autowired
-        private BaseEncodeAndDecoder url;
+        private final BaseEncodeAndDecoder url;
         /** ソルト付きのSHA-256ハッシュに利用するエンコーダー。 */
-        @Sha256
-        @Autowired
-        private HashEncoder sha256;
+        private final HashEncoder sha256;
+
+        /**
+         * 検証対象の Bean を、指定した実装で初期化する。
+         *
+         * @param base64
+         *     Base64変換にだけ利用するコーデック。
+         * @param url
+         *     URLのパラメーターに利用するコーデック。
+         * @param sha256
+         *     ソルト付きのSHA-256ハッシュに利用するエンコーダー。
+         */
+        public EncoderClient(@Base64 BaseEncodeAndDecoder base64, @Url BaseEncodeAndDecoder url,
+                @Sha256 HashEncoder sha256) {
+            this.base64 = base64;
+            this.url = url;
+            this.sha256 = sha256;
+        }
     }
 }

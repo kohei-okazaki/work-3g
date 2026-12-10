@@ -11,7 +11,6 @@ import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.batch.base.BatchProperties;
 import jp.co.ha.batch.base.BatchProperties.HealthInfoFileRegist;
@@ -48,8 +47,8 @@ public class HealthInfoFileRegistReaderTest {
         properties.setHealthInfoFileRegist(input);
         var apiLog = mock(ApiLogComponent.class);
         when(apiLog.transactionId()).thenReturn("tx-1", "tx-2");
-        var reader = new HealthInfoFileRegistReader(properties, apiLog);
-        ReflectionTestUtils.setField(reader, "jsonReader", new JsonReader(JsonMapper.builder().build()));
+        var reader = new HealthInfoFileRegistReader(properties, apiLog,
+                new JsonReader(JsonMapper.builder().build()));
 
         reader.doOpen();
         var first = reader.doRead();

@@ -37,7 +37,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import jp.co.ha.batch.listener.BatchJobListener;
@@ -119,25 +118,12 @@ public class HealthCheckBatchJobTest {
         HealthInfoProperties properties = new HealthInfoProperties(
                 "", "", "", "https://app.example.test/", "https://root.example.test/",
                 "", false);
-        AppApiHealthCheckTasklet appTasklet = new AppApiHealthCheckTasklet();
-        ReflectionTestUtils.setField(appTasklet, "healthCheckApi", APP_API);
-        ReflectionTestUtils.setField(appTasklet, "apiLogComponent", API_LOG);
-        ReflectionTestUtils.setField(appTasklet, "healthInfoProperties", properties);
-        RootApiHealthCheckTasklet rootTasklet = new RootApiHealthCheckTasklet();
-        ReflectionTestUtils.setField(rootTasklet, "healthCheckApi", ROOT_API);
-        ReflectionTestUtils.setField(rootTasklet, "apiLogComponent", API_LOG);
-        ReflectionTestUtils.setField(rootTasklet, "healthInfoProperties", properties);
-        HealthCheckNotifyTasklet notifyTasklet = new HealthCheckNotifyTasklet();
-        ReflectionTestUtils.setField(notifyTasklet, "slack", SLACK);
-        ReflectionTestUtils.setField(notifyTasklet, "ses", SES);
-        ReflectionTestUtils.setField(notifyTasklet, "ssm", SSM);
+        AppApiHealthCheckTasklet appTasklet = new AppApiHealthCheckTasklet(API_LOG, properties, APP_API);
+        RootApiHealthCheckTasklet rootTasklet = new RootApiHealthCheckTasklet(API_LOG, properties, ROOT_API);
+        HealthCheckNotifyTasklet notifyTasklet = new HealthCheckNotifyTasklet(SSM, SES, SLACK);
 
         // 基底ConfigのComponentScanを起動せず、実際のStepとFlowを組み立てる。
-        HealthCheckConfig configuration = new HealthCheckConfig();
-        ReflectionTestUtils.setField(configuration, "appApiHealthCheckTasklet", appTasklet);
-        ReflectionTestUtils.setField(configuration, "rootApiHealthCheckTasklet", rootTasklet);
-        ReflectionTestUtils.setField(configuration, "notifyTasklet", notifyTasklet);
-        ReflectionTestUtils.setField(configuration, "resultTasklet",
+        HealthCheckConfig configuration = new HealthCheckConfig(appTasklet, rootTasklet, notifyTasklet,
                 new HealthCheckResultTasklet());
         Step appStep = configuration.appApiHealthCheckStep(repository, transactionManager);
         Step rootStep = configuration.rootApihealthCheckStep(repository, transactionManager);

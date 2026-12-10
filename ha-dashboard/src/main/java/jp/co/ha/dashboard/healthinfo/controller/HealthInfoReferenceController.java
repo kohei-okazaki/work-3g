@@ -14,7 +14,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -70,31 +69,58 @@ import jp.co.ha.db.entity.HealthInfoFileSetting;
 public class HealthInfoReferenceController implements BaseWebController {
 
     /** 利用者の健康情報を検索し、一覧表示と CSV 出力に必要なデータを整えるサービス */
-    @Autowired
-    private HealthInfoReferService service;
+    private final HealthInfoReferService service;
     /** 照会結果を Excel ダウンロード用のビューに変換するサービス */
-    @Autowired
-    @ReferenceDownloadExcel
-    private ExcelDownloadService<ReferenceExcelComponent> excelDownloadService;
+    private final ExcelDownloadService<ReferenceExcelComponent> excelDownloadService;
     /** 照会結果を利用者の設定に従って CSV に書き出すサービス */
-    @Autowired
-    @ReferenceDownloadCsv
-    private CsvDownloadService<ReferenceCsvDownloadModel> csvDownloadService;
+    private final CsvDownloadService<ReferenceCsvDownloadModel> csvDownloadService;
     /** 利用者 ID を取得し、照会結果のダウンロードに再利用する検索条件を保存するコンポーネント */
-    @Autowired
-    private SessionComponent sessionComponent;
+    private final SessionComponent sessionComponent;
     /** 照会結果のダウンロードに適用する利用者のファイル設定を取得するサービス */
-    @Autowired
-    private HealthInfoFileSettingSearchService healthInfoFileSettingSearchService;
+    private final HealthInfoFileSettingSearchService healthInfoFileSettingSearchService;
     /** システム情報設定 */
-    @Autowired
-    private SystemProperties systemConfig;
+    private final SystemProperties systemConfig;
     /** 照会結果の体重や BMI の推移をグラフに表示するためのサービス */
-    @Autowired
-    private HealthInfoGraphService healthInfoGraphService;
+    private final HealthInfoGraphService healthInfoGraphService;
     /** ダウンロードした健康情報の CSV を S3 に保存するコンポーネント */
-    @Autowired
-    private AwsS3Component s3;
+    private final AwsS3Component s3;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param service
+     *     利用者の健康情報を検索し、一覧表示と CSV 出力に必要なデータを整えるサービス
+     * @param excelDownloadService
+     *     照会結果を Excel ダウンロード用のビューに変換するサービス
+     * @param csvDownloadService
+     *     照会結果を利用者の設定に従って CSV に書き出すサービス
+     * @param sessionComponent
+     *     利用者 ID を取得し、照会結果のダウンロードに再利用する検索条件を保存するコンポーネント
+     * @param healthInfoFileSettingSearchService
+     *     照会結果のダウンロードに適用する利用者のファイル設定を取得するサービス
+     * @param systemConfig
+     *     システム情報設定
+     * @param healthInfoGraphService
+     *     照会結果の体重や BMI の推移をグラフに表示するためのサービス
+     * @param s3
+     *     ダウンロードした健康情報の CSV を S3 に保存するコンポーネント
+     */
+    HealthInfoReferenceController(HealthInfoReferService service,
+            @ReferenceDownloadExcel ExcelDownloadService<ReferenceExcelComponent> excelDownloadService,
+            @ReferenceDownloadCsv CsvDownloadService<ReferenceCsvDownloadModel> csvDownloadService,
+            SessionComponent sessionComponent,
+            HealthInfoFileSettingSearchService healthInfoFileSettingSearchService,
+            SystemProperties systemConfig, HealthInfoGraphService healthInfoGraphService,
+            AwsS3Component s3) {
+        this.service = service;
+        this.excelDownloadService = excelDownloadService;
+        this.csvDownloadService = csvDownloadService;
+        this.sessionComponent = sessionComponent;
+        this.healthInfoFileSettingSearchService = healthInfoFileSettingSearchService;
+        this.systemConfig = systemConfig;
+        this.healthInfoGraphService = healthInfoGraphService;
+        this.s3 = s3;
+    }
 
     /**
      * Validateを設定

@@ -6,7 +6,6 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,21 +37,17 @@ public class RecoveryMailQueueServiceImpl implements RecoveryMailQueueService {
     private static final Logger LOG = LoggerFactory.getLogger(RecoveryMailQueueServiceImpl.class);
 
     /** 発行制限の集計、送信依頼と新規トークンの登録を実行するサービス */
-    @Autowired
-    private AccountRecoveryCreateService createService;
+    private final AccountRecoveryCreateService createService;
     /** 送信依頼と対象ユーザを取得するサービス */
-    @Autowired
-    private AccountRecoverySearchService searchService;
+    private final AccountRecoverySearchService searchService;
     /** 送信状態の更新と未送信トークンの失効を実行するサービス */
-    @Autowired
-    private AccountRecoveryUpdateService updateService;
+    private final AccountRecoveryUpdateService updateService;
     /** 不要な送信依頼と期限切れの回復用データを削除するサービス */
-    @Autowired
-    private AccountRecoveryDeleteService deleteService;
+    private final AccountRecoveryDeleteService deleteService;
     /** 登録アドレスと同じ暗号化方式で検索値を扱う処理 */
-    private final AesCrypter CRYPTER;
+    private final AesCrypter crypter;
     /** 受付時と非同期処理時に適用する制限値 */
-    private final RecoverySettings SETTINGS;
+    private final RecoverySettings settings;
 
     /**
      * 回復メールの受付に使う暗号処理と制限値を設定する。
@@ -61,31 +56,46 @@ public class RecoveryMailQueueServiceImpl implements RecoveryMailQueueService {
      *     メールアドレスの暗号化・復号処理
      * @param settings
      *     送信と再試行の制限
+     * @param createService
+     *     発行制限の集計、送信依頼と新規トークンの登録を実行するサービス
+     * @param searchService
+     *     送信依頼と対象ユーザを取得するサービス
+     * @param updateService
+     *     送信状態の更新と未送信トークンの失効を実行するサービス
+     * @param deleteService
+     *     不要な送信依頼と期限切れの回復用データを削除するサービス
      */
-    public RecoveryMailQueueServiceImpl(AesCrypter crypter, RecoverySettings settings) {
-        this.CRYPTER = crypter;
-        this.SETTINGS = settings;
+    RecoveryMailQueueServiceImpl(AesCrypter crypter, RecoverySettings settings,
+            AccountRecoveryCreateService createService, AccountRecoverySearchService searchService,
+            AccountRecoveryUpdateService updateService,
+            AccountRecoveryDeleteService deleteService) {
+        this.createService = createService;
+        this.searchService = searchService;
+        this.updateService = updateService;
+        this.deleteService = deleteService;
+        this.crypter = crypter;
+        this.settings = settings;
     }
 
     @Override
     @Transactional
     public void requestMail(String address, String source) {
-        if (!withinLimit("MAIL_SOURCE", source, SETTINGS.requestsPerSource())) {
+        if (!withinLimit("MAIL_SOURCE", source, settings.requestsPerSource())) {
             return;
         }
-        String encrypted = CRYPTER.encrypt(address);
+        String encrypted = crypter.encrypt(address);
         if (encrypted == null || encrypted.isBlank()) {
             throw new IllegalStateException("回復メールの宛先を保存できません");
         }
-        if (withinLimit("ADDRESS", encrypted, SETTINGS.requestsPerAddress())) {
-            createService.enqueue(encrypted, SETTINGS.mailLifetimeSeconds());
+        if (withinLimit("ADDRESS", encrypted, settings.requestsPerAddress())) {
+            createService.enqueue(encrypted, settings.mailLifetimeSeconds());
         }
     }
 
     @Override
     @Transactional
     public boolean allowLinkCheck(String source) {
-        return withinLimit("LINK_SOURCE", source, SETTINGS.linksPerSource());
+        return withinLimit("LINK_SOURCE", source, settings.linksPerSource());
     }
 
     /**
@@ -100,7 +110,7 @@ public class RecoveryMailQueueServiceImpl implements RecoveryMailQueueService {
      * @return 今回の操作を許可する場合はtrue
      */
     private boolean withinLimit(String action, String identifier, int limit) {
-        long seconds = SETTINGS.windowMinutes() * 60L;
+        long seconds = settings.windowMinutes() * 60L;
         long now = Instant.now().getEpochSecond();
         LocalDateTime window = LocalDateTime.ofEpochSecond(
                 Math.floorDiv(now, seconds) * seconds, 0, ZoneOffset.UTC);
@@ -124,7 +134,7 @@ public class RecoveryMailQueueServiceImpl implements RecoveryMailQueueService {
         }
 
         RecoveryAccount account = accounts.getFirst();
-        String address = CRYPTER.decrypt(account.encryptedAddress());
+        String address = crypter.decrypt(account.encryptedAddress());
         if (address == null || address.isBlank()) {
             LOG.warn("回復メールの登録宛先を復号できません");
             deleteService.deleteRequest(request.requestId());
@@ -150,8 +160,8 @@ public class RecoveryMailQueueServiceImpl implements RecoveryMailQueueService {
         if (result == RecoveryDeliveryResult.REJECTED || result == RecoveryDeliveryResult.RETRYABLE_REJECTION) {
             updateService.revokeUnsentToken(RecoverySecrets.digest(delivery.token()));
             if (result == RecoveryDeliveryResult.RETRYABLE_REJECTION
-                    && delivery.attempts() < SETTINGS.maxSendAttempts()
-                    && updateService.retry(delivery.requestId(), SETTINGS.retryDelaySeconds()) == 1) {
+                    && delivery.attempts() < settings.maxSendAttempts()
+                    && updateService.retry(delivery.requestId(), settings.retryDelaySeconds()) == 1) {
                 return;
             }
         }

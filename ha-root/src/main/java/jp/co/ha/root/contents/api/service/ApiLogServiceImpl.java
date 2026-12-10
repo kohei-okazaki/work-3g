@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -29,8 +28,17 @@ import jp.co.ha.root.contents.api.response.ApiLogListApiResponse.ApiLog;
 public class ApiLogServiceImpl implements ApiLogService {
 
     /** ページ条件に合う API 通信ログと総件数を取得するサービス */
-    @Autowired
-    private ApiLogSearchService searchService;
+    private final ApiLogSearchService searchService;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param searchService
+     *     ページ条件に合う API 通信ログと総件数を取得するサービス
+     */
+    public ApiLogServiceImpl(ApiLogSearchService searchService) {
+        this.searchService = searchService;
+    }
 
     @Override
     public List<ApiLog> getApiLogList(Pageable pageable) {

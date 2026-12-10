@@ -7,12 +7,12 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
 import jp.co.ha.business.db.crud.read.UserSearchService;
@@ -22,6 +22,7 @@ import jp.co.ha.common.util.BeanUtil;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.common.util.StringUtil;
 import jp.co.ha.root.base.BaseRootApiController;
+import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.top.request.TopApiRequest;
 import jp.co.ha.root.contents.top.response.TopApiResponse;
 import jp.co.ha.root.contents.top.response.TopApiResponse.RegGraph;
@@ -39,11 +40,28 @@ public class TopApiController
     private static final Logger LOG = LoggerFactory.getLogger(TopApiController.class);
 
     /** トップ画面に表示するアプリ利用者の月別集計を取得するサービス */
-    @Autowired
-    private UserSearchService userSearchService;
+    private final UserSearchService userSearchService;
     /** トップ画面に表示する健康情報の登録件数を月ごとに取得するサービス */
-    @Autowired
-    private HealthInfoSearchService healthInfoSearchService;
+    private final HealthInfoSearchService healthInfoSearchService;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param applicationProperties
+     *     一覧 API ごとの 1 ページあたりの表示件数を供給する設定
+     * @param slack
+     *     管理 API で発生した異常を Slack に通知するためのコンポーネント
+     * @param userSearchService
+     *     トップ画面に表示するアプリ利用者の月別集計を取得するサービス
+     * @param healthInfoSearchService
+     *     トップ画面に表示する健康情報の登録件数を月ごとに取得するサービス
+     */
+    public TopApiController(ApplicationProperties applicationProperties, SlackApiComponent slack,
+            UserSearchService userSearchService, HealthInfoSearchService healthInfoSearchService) {
+        super(applicationProperties, slack);
+        this.userSearchService = userSearchService;
+        this.healthInfoSearchService = healthInfoSearchService;
+    }
 
     /**
      * Top情報取得

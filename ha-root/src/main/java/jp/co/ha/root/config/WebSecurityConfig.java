@@ -1,6 +1,5 @@
 package jp.co.ha.root.config;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -30,20 +29,39 @@ public class WebSecurityConfig {
     private static final String[] AUTH_IGNORE_URL = new String[] { "/api/root/login",
             "/api/root/user", "/api/root/healthcheck" };
 
-    /** 管理者 ID からログインに必要な利用者情報を取得する認証サービス */
-    @Autowired
-    @Qualifier("authService")
-    private UserDetailsService userDetailsService;
     /** ログイン時に入力されたパスワードを保存値と照合するエンコーダー */
-    @Autowired
-    @Qualifier("passwordEncoderImpl")
-    private PasswordEncoder passwordEncoder;
+    private final PasswordEncoder passwordEncoder;
     /** CORS で許可する管理画面の URL を提供する設定 */
-    @Autowired
-    private ApplicationProperties applicationProperties;
+    private final ApplicationProperties applicationProperties;
     /** JWT の発行と検証に使用する署名鍵のプロバイダー */
-    @Autowired
-    private JwtSigningKeyProvider provider;
+    private final JwtSigningKeyProvider provider;
+
+    /**
+     * 管理 API のセキュリティ設定を初期化し、ログイン認証を構成する。
+     *
+     * @param userDetailsService
+     *     管理者 ID からログインに必要な利用者情報を取得する認証サービス
+     * @param passwordEncoder
+     *     ログイン時に入力されたパスワードを保存値と照合するエンコーダー
+     * @param applicationProperties
+     *     CORS で許可する管理画面の URL を提供する設定
+     * @param provider
+     *     JWT の発行と検証に使用する署名鍵のプロバイダー
+     * @param auth
+     *     管理者のログイン認証に使用するビルダー
+     * @throws Exception
+     *     ログイン認証の構成に失敗した場合
+     */
+    WebSecurityConfig(@Qualifier("authService") UserDetailsService userDetailsService,
+            @Qualifier("passwordEncoderImpl") PasswordEncoder passwordEncoder,
+            ApplicationProperties applicationProperties, JwtSigningKeyProvider provider,
+            AuthenticationManagerBuilder auth) throws Exception {
+        this.passwordEncoder = passwordEncoder;
+        this.applicationProperties = applicationProperties;
+        this.provider = provider;
+        auth.userDetailsService(userDetailsService)
+                .passwordEncoder(passwordEncoder);
+    }
 
     /**
      * 管理 API に JWT 認証と CORS を適用し、サーバー側に認証セッションを作成しないよう構成する。
@@ -81,20 +99,6 @@ public class WebSecurityConfig {
                         sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
         return http.build();
-    }
-
-    /**
-     * 管理者のログイン認証に使う利用者情報の取得処理とパスワード照合方法を登録する。
-     *
-     * @param auth
-     *     利用者情報とパスワードを照合する認証マネージャーのビルダー
-     * @throws Exception
-     *     認証設定の登録に失敗した場合
-     */
-    @Autowired
-    public void configure(AuthenticationManagerBuilder auth) throws Exception {
-        auth.userDetailsService(userDetailsService)
-                .passwordEncoder(passwordEncoder);
     }
 
     /**

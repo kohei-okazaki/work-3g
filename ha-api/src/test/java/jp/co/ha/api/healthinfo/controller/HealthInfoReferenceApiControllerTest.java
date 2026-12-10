@@ -11,7 +11,6 @@ import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -87,9 +86,8 @@ public class HealthInfoReferenceApiControllerTest {
      * @return 健康情報照会のリクエストを実行する環境
      */
     private MockMvc mvc(HealthInfoReferenceService service) {
-        HealthInfoReferenceApiController controller = new HealthInfoReferenceApiController();
-        ReflectionTestUtils.setField(controller, "service", service);
-        ReflectionTestUtils.setField(controller, "validator", new BeanValidator<>());
+        HealthInfoReferenceApiController controller = new HealthInfoReferenceApiController(new BeanValidator<>(),
+                service);
         return MockMvcBuilders.standaloneSetup(controller).build();
     }
 }

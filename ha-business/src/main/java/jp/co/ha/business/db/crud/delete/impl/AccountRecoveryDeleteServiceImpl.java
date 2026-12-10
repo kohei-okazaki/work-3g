@@ -1,6 +1,5 @@
 package jp.co.ha.business.db.crud.delete.impl;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.db.crud.delete.AccountRecoveryDeleteService;
@@ -16,12 +15,24 @@ import jp.co.ha.db.mapper.custom.RecoveryMailMapper;
 public class AccountRecoveryDeleteServiceImpl implements AccountRecoveryDeleteService {
 
     /** 回復対象とトークンを操作するマッパー */
-    @Autowired
-    private AccountRecoveryMapper accountMapper;
+    private final AccountRecoveryMapper accountMapper;
 
     /** 送信依頼と発行制限を操作するマッパー */
-    @Autowired
-    private RecoveryMailMapper mailMapper;
+    private final RecoveryMailMapper mailMapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param accountMapper
+     *     回復対象とトークンを操作するマッパー
+     * @param mailMapper
+     *     送信依頼と発行制限を操作するマッパー
+     */
+    AccountRecoveryDeleteServiceImpl(AccountRecoveryMapper accountMapper,
+            RecoveryMailMapper mailMapper) {
+        this.accountMapper = accountMapper;
+        this.mailMapper = mailMapper;
+    }
 
     @Override
     public void deleteRequest(long requestId) {

@@ -9,7 +9,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.business.db.crud.create.ApiLogCreateService;
 import jp.co.ha.business.db.crud.create.HealthInfoCreateService;
@@ -61,8 +60,7 @@ public class CreateServicesTest {
     @Test
     void createsApiLog() {
         ApiLogMapper mapper = mock(ApiLogMapper.class);
-        ApiLogCreateService service = new ApiLogCreateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        ApiLogCreateService service = new ApiLogCreateServiceImpl(mapper);
         ApiLog entity = new ApiLog();
         entity.setSeqApiLogId(17L);
 
@@ -77,8 +75,7 @@ public class CreateServicesTest {
     @Test
     void createsHealthInfo() {
         HealthInfoMapper mapper = mock(HealthInfoMapper.class);
-        HealthInfoCreateService service = new HealthInfoCreateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        HealthInfoCreateService service = new HealthInfoCreateServiceImpl(mapper);
         HealthInfo entity = new HealthInfo();
         entity.setSeqHealthInfoId(17L);
 
@@ -93,8 +90,7 @@ public class CreateServicesTest {
     @Test
     void createsHealthInfoFileSetting() {
         HealthInfoFileSettingMapper mapper = mock(HealthInfoFileSettingMapper.class);
-        HealthInfoFileSettingCreateService service = new HealthInfoFileSettingCreateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        HealthInfoFileSettingCreateService service = new HealthInfoFileSettingCreateServiceImpl(mapper);
         HealthInfoFileSetting entity = new HealthInfoFileSetting();
         entity.setSeqUserId(17L);
 
@@ -109,8 +105,7 @@ public class CreateServicesTest {
     @Test
     void createsInquiryManagement() {
         InquiryManagementMapper mapper = mock(InquiryManagementMapper.class);
-        InquiryManagementCreateService service = new InquiryManagementCreateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        InquiryManagementCreateService service = new InquiryManagementCreateServiceImpl(mapper);
         InquiryManagement entity = new InquiryManagement();
         entity.setSeqInquiryMngId(17L);
 
@@ -125,8 +120,7 @@ public class CreateServicesTest {
     @Test
     void createsNewsInfo() {
         NewsInfoMapper mapper = mock(NewsInfoMapper.class);
-        NewsInfoCreateService service = new NewsInfoCreateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        NewsInfoCreateService service = new NewsInfoCreateServiceImpl(mapper);
         NewsInfo entity = new NewsInfo();
         entity.setSeqNewsInfoId(17L);
 
@@ -141,8 +135,7 @@ public class CreateServicesTest {
     @Test
     void createsRootLoginInfo() {
         RootLoginInfoMapper mapper = mock(RootLoginInfoMapper.class);
-        RootLoginInfoCreateService service = new RootLoginInfoCreateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        RootLoginInfoCreateService service = new RootLoginInfoCreateServiceImpl(mapper);
         RootLoginInfo entity = new RootLoginInfo();
         entity.setSeqRootLoginInfoId(17L);
 
@@ -157,8 +150,7 @@ public class CreateServicesTest {
     @Test
     void createsRootUserNoteInfo() {
         RootUserNoteInfoMapper mapper = mock(RootUserNoteInfoMapper.class);
-        RootUserNoteInfoCreateService service = new RootUserNoteInfoCreateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        RootUserNoteInfoCreateService service = new RootUserNoteInfoCreateServiceImpl(mapper);
         RootUserNoteInfo entity = new RootUserNoteInfo();
         entity.setSeqRootUserNoteInfoId(17L);
 
@@ -173,8 +165,7 @@ public class CreateServicesTest {
     @Test
     void createsRootUserRoleDetailMt() {
         RootUserRoleDetailMtMapper mapper = mock(RootUserRoleDetailMtMapper.class);
-        RootUserRoleDetailMtCreateService service = new RootUserRoleDetailMtCreateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        RootUserRoleDetailMtCreateService service = new RootUserRoleDetailMtCreateServiceImpl(mapper);
         RootUserRoleDetailMt entity = new RootUserRoleDetailMt();
         entity.setSeqRootUserRoleDetailMtId(17L);
 
@@ -189,8 +180,7 @@ public class CreateServicesTest {
     @Test
     void createsRootUserRoleMngMt() {
         RootUserRoleMngMtMapper mapper = mock(RootUserRoleMngMtMapper.class);
-        RootUserRoleMngMtCreateService service = new RootUserRoleMngMtCreateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        RootUserRoleMngMtCreateService service = new RootUserRoleMngMtCreateServiceImpl(mapper);
         RootUserRoleMngMt entity = new RootUserRoleMngMt();
         entity.setSeqRootUserRoleMngMtId(17L);
 
@@ -205,8 +195,7 @@ public class CreateServicesTest {
     @Test
     void createsUser() {
         UserMapper mapper = mock(UserMapper.class);
-        UserCreateService service = new UserCreateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        UserCreateService service = new UserCreateServiceImpl(mapper);
         User entity = new User();
         entity.setSeqUserId(17L);
 
@@ -221,8 +210,7 @@ public class CreateServicesTest {
     @Test
     void createsUserHealthGoal() {
         UserHealthGoalMapper mapper = mock(UserHealthGoalMapper.class);
-        UserHealthGoalCreateService service = new UserHealthGoalCreateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        UserHealthGoalCreateService service = new UserHealthGoalCreateServiceImpl(mapper);
         UserHealthGoal entity = new UserHealthGoal();
         entity.setSeqHealthGoalId(17L);
 
@@ -237,8 +225,7 @@ public class CreateServicesTest {
     @Test
     void createsUserRecoveryToken() {
         UserRecoveryTokenMapper mapper = mock(UserRecoveryTokenMapper.class);
-        UserRecoveryTokenCreateService service = new UserRecoveryTokenCreateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        UserRecoveryTokenCreateService service = new UserRecoveryTokenCreateServiceImpl(mapper);
         UserRecoveryToken entity = new UserRecoveryToken();
         entity.setSeqUserId(17L);
 
@@ -253,8 +240,7 @@ public class CreateServicesTest {
     @Test
     void createsHealthInfoInInputOrder() {
         HealthInfoMapper mapper = mock(HealthInfoMapper.class);
-        HealthInfoCreateService service = new HealthInfoCreateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        HealthInfoCreateService service = new HealthInfoCreateServiceImpl(mapper);
         HealthInfo first = new HealthInfo();
         first.setSeqHealthInfoId(21L);
         HealthInfo second = new HealthInfo();
@@ -274,8 +260,7 @@ public class CreateServicesTest {
     @Test
     void skipsEmptyHealthInfoBatch() {
         HealthInfoMapper mapper = mock(HealthInfoMapper.class);
-        HealthInfoCreateService service = new HealthInfoCreateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        HealthInfoCreateService service = new HealthInfoCreateServiceImpl(mapper);
 
         service.create(List.of());
 

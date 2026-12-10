@@ -1,4 +1,4 @@
-package jp.co.ha.business.recovery;
+package jp.co.ha.business.recovery.impl;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -8,15 +8,16 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.business.component.UserComponent;
 import jp.co.ha.business.db.crud.create.AccountRecoveryCreateService;
 import jp.co.ha.business.db.crud.delete.AccountRecoveryDeleteService;
 import jp.co.ha.business.db.crud.read.AccountRecoverySearchService;
 import jp.co.ha.business.db.crud.update.AccountRecoveryUpdateService;
-import jp.co.ha.business.recovery.impl.AccountRecoveryServiceImpl;
-import jp.co.ha.business.recovery.impl.RecoveryMailQueueServiceImpl;
+import jp.co.ha.business.recovery.RecoveryDeniedException;
+import jp.co.ha.business.recovery.RecoveryGrant;
+import jp.co.ha.business.recovery.RecoverySecrets;
+import jp.co.ha.business.recovery.RecoverySettings;
 import jp.co.ha.common.aws.AwsSesComponent.RecoveryDeliveryResult;
 import jp.co.ha.common.crypt.AesCrypter;
 import jp.co.ha.common.exception.BaseException;
@@ -46,9 +47,7 @@ public class AccountRecoveryServiceTest {
         var update = mock(AccountRecoveryUpdateService.class);
         var users = mock(UserComponent.class);
         var crypt = mock(AesCrypter.class);
-        var service = new AccountRecoveryServiceImpl(users, crypt);
-        ReflectionTestUtils.setField(service, "searchService", search);
-        ReflectionTestUtils.setField(service, "updateService", update);
+        var service = new AccountRecoveryServiceImpl(users, crypt, search, update);
         var account = new RecoveryAccount(12L, "registered-ciphertext", 2L);
         var token = new RecoveryToken(34L, 12L, 2L, RecoverySecrets.addressFingerprint(account.encryptedAddress()), EXPIRES);
         String value = RecoverySecrets.newToken();
@@ -84,9 +83,8 @@ public class AccountRecoveryServiceTest {
     void doesNotUpdateAStaleOrMismatchedGrant() {
         var search = mock(AccountRecoverySearchService.class);
         var update = mock(AccountRecoveryUpdateService.class);
-        var service = new AccountRecoveryServiceImpl(mock(UserComponent.class), mock(AesCrypter.class));
-        ReflectionTestUtils.setField(service, "searchService", search);
-        ReflectionTestUtils.setField(service, "updateService", update);
+        var service = new AccountRecoveryServiceImpl(mock(UserComponent.class), mock(AesCrypter.class),
+                search, update);
         var grant = new RecoveryGrant(12L, 34L, 2L, EXPIRES);
         assertThrows(RecoveryDeniedException.class, () -> service.openLink(12L, "invalid-format"));
         verifyNoInteractions(search, update);
@@ -110,11 +108,7 @@ public class AccountRecoveryServiceTest {
         var delete = mock(AccountRecoveryDeleteService.class);
         var crypt = mock(AesCrypter.class);
         var settings = new RecoverySettings(15, 20, 3, 45, 600, 60, 2);
-        var queue = new RecoveryMailQueueServiceImpl(crypt, settings);
-        ReflectionTestUtils.setField(queue, "createService", create);
-        ReflectionTestUtils.setField(queue, "searchService", search);
-        ReflectionTestUtils.setField(queue, "updateService", update);
-        ReflectionTestUtils.setField(queue, "deleteService", delete);
+        var queue = new RecoveryMailQueueServiceImpl(crypt, settings, create, search, update, delete);
         when(crypt.encrypt("member@example.test")).thenReturn("cipher");
         when(crypt.decrypt("cipher")).thenReturn("member@example.test");
         when(search.lockNextRequest()).thenReturn(new RecoveryMailRequest(23L, "cipher", 0));

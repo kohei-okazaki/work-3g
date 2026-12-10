@@ -8,7 +8,6 @@ import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.job.JobExecution;
 import org.springframework.batch.core.job.parameters.JobParameter;
 import org.springframework.batch.core.listener.JobExecutionListener;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Component;
@@ -35,11 +34,22 @@ public class BatchJobListener implements JobExecutionListener {
     /** ジョブ実行ID、ジョブ名、実行ステータスの出力書式 */
     private static final String MESSAGE_FORMAT = "id=%s, name=%s, status=%s";
     /** ジョブの終了結果と失敗時の例外を通知するコンポーネント */
-    @Autowired
-    private SlackApiComponent slack;
+    private final SlackApiComponent slack;
     /** エラーコードに対応するジョブ通知文を取得するメッセージソース */
-    @Autowired
-    private MessageSource messageSource;
+    private final MessageSource messageSource;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param slack
+     *     ジョブの終了結果と失敗時の例外を通知するコンポーネント
+     * @param messageSource
+     *     エラーコードに対応するジョブ通知文を取得するメッセージソース
+     */
+    public BatchJobListener(SlackApiComponent slack, MessageSource messageSource) {
+        this.slack = slack;
+        this.messageSource = messageSource;
+    }
 
     @Override
     public void beforeJob(JobExecution jobExecution) {

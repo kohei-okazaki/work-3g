@@ -15,7 +15,6 @@ import org.mockito.InOrder;
 import org.springframework.context.support.StaticMessageSource;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -57,9 +56,8 @@ public class HealthInfoRegistApiControllerTest {
     @Test
     void acceptsHeightAndWeightWithoutTestMode() throws Exception {
         HealthInfoRegistService service = mock(HealthInfoRegistService.class);
-        HealthInfoRegistApiController controller = new HealthInfoRegistApiController();
-        ReflectionTestUtils.setField(controller, "service", service);
-        ReflectionTestUtils.setField(controller, "validator", new BeanValidator<>());
+        HealthInfoRegistApiController controller = new HealthInfoRegistApiController(new BeanValidator<>(),
+                service);
 
         MockMvc mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setMessageConverters(new JacksonJsonHttpMessageConverter(JSON_MAPPER))
@@ -107,17 +105,9 @@ public class HealthInfoRegistApiControllerTest {
         var eligibleUser = new User();
         eligibleUser.setApiKey(API_KEY);
         when(users.findApiUsableById(1L)).thenReturn(Optional.of(eligibleUser));
-        var service = new HealthInfoRegistServiceImpl();
-        ReflectionTestUtils.setField(service, "userComponent", users);
-        ReflectionTestUtils.setField(service, "apiLogComponent", log);
-        ReflectionTestUtils.setField(service, "basicHealthInfoCalcApiComponent", calculator);
-        ReflectionTestUtils.setField(service, "healthInfoCreateService", create);
-        var controller = new HealthInfoRegistApiController();
-        ReflectionTestUtils.setField(controller, "service", service);
-        ReflectionTestUtils.setField(controller, "validator", new BeanValidator<>());
-        var handler = new RestApiExceptionHandler();
-        ReflectionTestUtils.setField(handler, "slack", mock(SlackApiComponent.class));
-        ReflectionTestUtils.setField(handler, "messageSource", new StaticMessageSource());
+        var service = new HealthInfoRegistServiceImpl(users, create, null, log, calculator);
+        var controller = new HealthInfoRegistApiController(new BeanValidator<>(), service);
+        var handler = new RestApiExceptionHandler(new StaticMessageSource(), mock(SlackApiComponent.class));
 
         MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(handler)

@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.support.StaticMessageSource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultMatcher;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -83,13 +82,9 @@ public class HealthInfoOpenApiIntegrationTest {
         try (var stream = new ClassPathResource("contracts/health-api/openapi.yaml").getInputStream()) {
             openApi = new YAMLMapper().readTree(stream);
         }
-        var controller = new HealthInfoRegistApiController();
-        ReflectionTestUtils.setField(controller, "service", registrationService());
-        ReflectionTestUtils.setField(controller, "validator", new BeanValidator<>());
-        var advice = new RestApiExceptionHandler();
-        ReflectionTestUtils.setField(advice, "slack", mock(SlackApiComponent.class));
-        ReflectionTestUtils.setField(advice, "messageSource", new StaticMessageSource());
-        mvc = MockMvcBuilders.standaloneSetup(controller, new HealthCheckApiController())
+        var controller = new HealthInfoRegistApiController(new BeanValidator<>(), registrationService());
+        var advice = new RestApiExceptionHandler(new StaticMessageSource(), mock(SlackApiComponent.class));
+        mvc = MockMvcBuilders.standaloneSetup(controller, new HealthCheckApiController(new BeanValidator<>()))
                 .setControllerAdvice(advice).build();
     }
 
@@ -180,12 +175,7 @@ public class HealthInfoOpenApiIntegrationTest {
             info.setSeqHealthInfoId(100L);
             return null;
         }).when(CREATE_SERVICE).create(any(HealthInfo.class));
-        var service = new HealthInfoRegistServiceImpl();
-        ReflectionTestUtils.setField(service, "userComponent", users);
-        ReflectionTestUtils.setField(service, "apiLogComponent", log);
-        ReflectionTestUtils.setField(service, "basicHealthInfoCalcApiComponent", calculator);
-        ReflectionTestUtils.setField(service, "bmiRangeMtSearchService", ranges);
-        ReflectionTestUtils.setField(service, "healthInfoCreateService", CREATE_SERVICE);
+        var service = new HealthInfoRegistServiceImpl(users, CREATE_SERVICE, ranges, log, calculator);
         return service;
     }
 

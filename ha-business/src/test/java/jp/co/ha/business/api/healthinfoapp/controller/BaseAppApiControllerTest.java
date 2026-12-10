@@ -52,9 +52,7 @@ public class BaseAppApiControllerTest {
      * @return アプリの標準バリデータを設定したコントローラ
      */
     private BaseAppApiController<HealthInfoReferenceApiRequest, HealthInfoReferenceApiResponse> controller() {
-        var controller = new ReferenceController();
-        controller.validator = new BeanValidator<>();
-        return controller;
+        return new ReferenceController(new BeanValidator<>());
     }
 
     /**
@@ -64,6 +62,16 @@ public class BaseAppApiControllerTest {
      */
     public static class ReferenceController
             extends BaseAppApiController<HealthInfoReferenceApiRequest, HealthInfoReferenceApiResponse> {
+
+        /**
+         * テスト対象の基底クラスに入力バリデーターを渡す。
+         *
+         * @param validator
+         *     リクエストの検証に使用するバリデーター
+         */
+        public ReferenceController(BeanValidator<HealthInfoReferenceApiRequest> validator) {
+            super(validator);
+        }
 
         @Override
         public void accept(HealthInfoReferenceApiRequest request, HealthInfoReferenceApiResponse response) {

@@ -6,7 +6,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.common.aws.AwsSystemsManagerComponent;
 import jp.co.ha.common.exception.BaseException;
@@ -28,8 +27,7 @@ public class CaesarCrypterTest {
     public void cryptTest() throws BaseException {
         AwsSystemsManagerComponent settings = mock(AwsSystemsManagerComponent.class);
         when(settings.getValue(KEY_CRYPT_SHIFT)).thenReturn("3");
-        Crypter crypter = new CaesarCrypter();
-        ReflectionTestUtils.setField(crypter, "ssm", settings);
+        Crypter crypter = new CaesarCrypter(settings);
 
         String value = "abcdefxyz";
         String encryptValue = crypter.encrypt(value);
@@ -41,7 +39,7 @@ public class CaesarCrypterTest {
     /** 半角英字以外が含まれる入力は暗号化の対象外であることを確認する。 */
     @Test
     void preservesInputContainingNonAlphabeticCharacters() {
-        Crypter crypter = new CaesarCrypter();
+        Crypter crypter = new CaesarCrypter(null);
         assertEquals("abc1", crypter.encrypt("abc1"));
         assertEquals("あいう", crypter.decrypt("あいう"));
     }

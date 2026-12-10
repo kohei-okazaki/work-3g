@@ -2,7 +2,6 @@ package jp.co.ha.business.db.crud.read.impl;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,8 +21,17 @@ import jp.co.ha.db.mapper.InquiryStatusMtMapper;
 public class InquiryStatusMtSearchServiceImpl implements InquiryStatusMtSearchService {
 
     /** 問い合わせステータスマスタMapper */
-    @Autowired
-    private InquiryStatusMtMapper inquiryStatusMtMapper;
+    private final InquiryStatusMtMapper inquiryStatusMtMapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param inquiryStatusMtMapper
+     *     問い合わせステータスマスタMapper
+     */
+    InquiryStatusMtSearchServiceImpl(InquiryStatusMtMapper inquiryStatusMtMapper) {
+        this.inquiryStatusMtMapper = inquiryStatusMtMapper;
+    }
 
     @Select
     @Override

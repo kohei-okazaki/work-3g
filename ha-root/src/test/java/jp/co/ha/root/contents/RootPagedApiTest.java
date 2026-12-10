@@ -7,6 +7,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.beans.BeanUtils.getResolvableConstructor;
+import static org.springframework.beans.BeanUtils.instantiateClass;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -15,7 +17,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.business.component.InquiryComponent;
 import jp.co.ha.business.component.NewsComponent;
@@ -80,13 +81,10 @@ public class RootPagedApiTest {
         pendingLog.setSeqApiLogId(16L);
         when(search.findAll(any(SelectOption.class))).thenReturn(List.of(log, pendingLog));
         when(search.countBySeqApiLogId(null)).thenReturn(12L);
-        ApiLogService service = new ApiLogServiceImpl();
-        ReflectionTestUtils.setField(service, "searchService", search);
-        var controller = new ApiLogListApiController();
-        ReflectionTestUtils.setField(controller, "apiLogService", service);
+        ApiLogService service = new ApiLogServiceImpl(search);
         var properties = new ApplicationProperties();
         properties.setApiPage(5);
-        ReflectionTestUtils.setField(controller, "applicationProperties", properties);
+        var controller = new ApiLogListApiController(properties, null, service);
 
         var body = assertSecondPage(controller.list(new ApiLogListApiRequest(), 1), "apidata");
 
@@ -113,13 +111,10 @@ public class RootPagedApiTest {
         user.setEnclosureCharFlag(false);
         when(search.findAll(any(SelectOption.class))).thenReturn(List.of(user));
         when(search.countBySeqUserId(null)).thenReturn(12L);
-        AppUserService service = new AppUserServiceImpl();
-        ReflectionTestUtils.setField(service, "service", search);
-        var controller = new AppUserListApiController();
-        ReflectionTestUtils.setField(controller, "service", service);
+        AppUserService service = new AppUserServiceImpl(search);
         var properties = new ApplicationProperties();
         properties.setAccountPage(5);
-        ReflectionTestUtils.setField(controller, "applicationProperties", properties);
+        var controller = new AppUserListApiController(properties, null, service);
 
         var body = assertSecondPage(controller.list(new AppUserListApiRequest(), 1), "account");
 
@@ -149,13 +144,10 @@ public class RootPagedApiTest {
         when(search.findHealthInfoDetailList(any(SelectOption.class)))
                 .thenReturn(List.of(healthy, unknown));
         when(search.countByHealthInfoIdAndSeqUserId(null, null)).thenReturn(12L);
-        HealthInfoService service = new HealthInfoServiceImpl();
-        ReflectionTestUtils.setField(service, "healthInfoSearchService", search);
-        var controller = new HealthInfoListApiController();
-        ReflectionTestUtils.setField(controller, "service", service);
+        HealthInfoService service = new HealthInfoServiceImpl(search);
         var properties = new ApplicationProperties();
         properties.setHealthinfoPage(5);
-        ReflectionTestUtils.setField(controller, "applicationProperties", properties);
+        var controller = new HealthInfoListApiController(properties, null, service);
 
         var body = assertSecondPage(controller.list(new HealthInfoListApiRequest(), 1),
                 "healthinfo");
@@ -190,13 +182,10 @@ public class RootPagedApiTest {
         when(component.getInquiryList(any(SelectOption.class))).thenReturn(List.of(inquiry));
         when(component.getInquiryBody(inquiry)).thenReturn("本文");
         when(component.count()).thenReturn(12L);
-        InquiryService service = new InquiryServiceImpl();
-        ReflectionTestUtils.setField(service, "component", component);
-        var controller = new InquiryListApiController();
-        ReflectionTestUtils.setField(controller, "service", service);
+        InquiryService service = new InquiryServiceImpl(component);
         var properties = new ApplicationProperties();
         properties.setInquiryPage(5);
-        ReflectionTestUtils.setField(controller, "applicationProperties", properties);
+        var controller = new InquiryListApiController(properties, null, service);
 
         var body = assertSecondPage(controller.list(new InquiryListApiRequest(), 1), "inquiry");
 
@@ -227,13 +216,10 @@ public class RootPagedApiTest {
         when(search.findAll(any(SelectOption.class))).thenReturn(List.of(
                 first, jobRow(32L, "format", "csv"), jobRow(20L, null, null)));
         when(search.count()).thenReturn(12L);
-        JobService service = new JobServiceImpl();
-        ReflectionTestUtils.setField(service, "searchService", search);
-        var controller = new JobListApiController();
-        ReflectionTestUtils.setField(controller, "jobService", service);
+        JobService service = new JobServiceImpl(search);
         var properties = new ApplicationProperties();
         properties.setJobPage(5);
-        ReflectionTestUtils.setField(controller, "applicationProperties", properties);
+        var controller = new JobListApiController(properties, null, service);
 
         var body = assertSecondPage(controller.list(new JobListApiRequest(), 1), "job");
 
@@ -276,13 +262,12 @@ public class RootPagedApiTest {
         when(component.findAll(any(SelectOption.class))).thenReturn(List.of(entity));
         when(component.getNewsDto("news/sample")).thenReturn(dto);
         when(component.count()).thenReturn(12L);
-        NewsService service = new NewsServiceImpl();
-        ReflectionTestUtils.setField(service, "component", component);
-        var controller = new NewsListApiController();
-        ReflectionTestUtils.setField(controller, "service", service);
+        NewsService service = instantiateClass(getResolvableConstructor(NewsServiceImpl.class),
+                component, null);
         var properties = new ApplicationProperties();
         properties.setNewsPage(5);
-        ReflectionTestUtils.setField(controller, "applicationProperties", properties);
+        var controller = instantiateClass(getResolvableConstructor(NewsListApiController.class),
+                properties, null, service);
 
         var body = assertSecondPage(controller.index(new NewsListApiRequest(), 1), "news");
 

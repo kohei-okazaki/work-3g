@@ -1,6 +1,5 @@
 package jp.co.ha.business.db.crud.create.impl;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,8 +18,17 @@ public class HealthInfoFileSettingCreateServiceImpl
         implements HealthInfoFileSettingCreateService {
 
     /** 健康情報ファイル設定Mappper */
-    @Autowired
-    private HealthInfoFileSettingMapper mapper;
+    private final HealthInfoFileSettingMapper mapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     健康情報ファイル設定Mappper
+     */
+    HealthInfoFileSettingCreateServiceImpl(HealthInfoFileSettingMapper mapper) {
+        this.mapper = mapper;
+    }
 
     @Insert
     @Override

@@ -293,7 +293,7 @@ public class UserRecoveryWebTest {
          */
         @Bean
         SecurityFilterChain recoveryFilters(HttpSecurity http) throws Exception {
-            return new DashboardConfig().recoverySecurityFilterChain(http);
+            return new DashboardConfig(null, null).recoverySecurityFilterChain(http);
         }
     }
 }

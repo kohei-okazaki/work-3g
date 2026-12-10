@@ -12,10 +12,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.beans.BeanUtils.getResolvableConstructor;
+import static org.springframework.beans.BeanUtils.instantiateClass;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 
@@ -44,9 +45,7 @@ public class BaseRootApiControllerTest {
     void returnsFieldErrorsBeforeCallingUserComponent() throws Exception {
         UserComponent users = mock(UserComponent.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
-        AppUserEditApiController controller = new AppUserEditApiController();
-        ReflectionTestUtils.setField(controller, "userComponent", users);
-        ReflectionTestUtils.setField(controller, "slack", slack);
+        AppUserEditApiController controller = new AppUserEditApiController(null, slack, users);
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
         mvc.perform(put("/api/root/account/42")
@@ -74,9 +73,7 @@ public class BaseRootApiControllerTest {
     void describesInvalidPathParameterInFailureEnvelope() throws Exception {
         UserComponent users = mock(UserComponent.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
-        AppUserEditApiController controller = new AppUserEditApiController();
-        ReflectionTestUtils.setField(controller, "userComponent", users);
-        ReflectionTestUtils.setField(controller, "slack", slack);
+        AppUserEditApiController controller = new AppUserEditApiController(null, slack, users);
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
         mvc.perform(put("/api/root/account/unknown")
@@ -104,9 +101,8 @@ public class BaseRootApiControllerTest {
     void reportsMissingQueryParameterBeforeCallingSearchService() throws Exception {
         RootUserNoteInfoSearchService search = mock(RootUserNoteInfoSearchService.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
-        NoteListApiController controller = new NoteListApiController();
-        ReflectionTestUtils.setField(controller, "searchService", search);
-        ReflectionTestUtils.setField(controller, "slack", slack);
+        NoteListApiController controller = instantiateClass(getResolvableConstructor(NoteListApiController.class),
+                null, slack, search, null);
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
         mvc.perform(get("/api/root/note"))
@@ -123,8 +119,8 @@ public class BaseRootApiControllerTest {
     @Test
     void reportsMissingParameterWithoutDetailArguments() {
         SlackApiComponent slack = mock(SlackApiComponent.class);
-        NoteListApiController controller = new NoteListApiController();
-        ReflectionTestUtils.setField(controller, "slack", slack);
+        NoteListApiController controller = instantiateClass(getResolvableConstructor(NoteListApiController.class),
+                null, slack, null, null);
         var failure = mock(MissingServletRequestParameterException.class);
         when(failure.getParameterName()).thenReturn("seq_login_id");
 

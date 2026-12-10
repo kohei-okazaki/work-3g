@@ -4,7 +4,6 @@ import java.nio.charset.StandardCharsets;
 
 import javax.crypto.SecretKey;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import io.jsonwebtoken.security.Keys;
@@ -28,8 +27,17 @@ public class JwtSigningKeyProvider {
             .getLogger(JwtSigningKeyProvider.class);
 
     /** 暗号化された JWT 署名鍵を取得するための Systems Manager アクセスコンポーネント */
-    @Autowired
-    private AwsSystemsManagerComponent ssm;
+    private final AwsSystemsManagerComponent ssm;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param ssm
+     *     暗号化された JWT 署名鍵を取得するための Systems Manager アクセスコンポーネント
+     */
+    public JwtSigningKeyProvider(AwsSystemsManagerComponent ssm) {
+        this.ssm = ssm;
+    }
     /** 取得済みの JWT 署名鍵。初回取得までは未設定 */
     private SecretKey signingKey;
 

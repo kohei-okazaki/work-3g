@@ -8,7 +8,6 @@ import java.time.LocalDate;
 import java.time.Period;
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -47,43 +46,81 @@ import jp.co.ha.db.entity.custom.CompositeUser;
 public class UserComponent {
 
     /** ユーザのパスワードをSHA-256でハッシュ化する処理 */
-    @Sha256
-    @Autowired
-    private HashEncoder encoder;
+    private final HashEncoder encoder;
     /** 新規ユーザのアカウント情報を保存するサービス */
-    @Autowired
-    private UserCreateService userCreateService;
+    private final UserCreateService userCreateService;
     /** ログイン情報の照合や更新前のアカウント情報取得に使用するサービス */
-    @Autowired
-    private UserSearchService userSearchService;
+    private final UserSearchService userSearchService;
     /** 既存ユーザのアカウント設定を保存するサービス */
-    @Autowired
-    private UserUpdateService userUpdateService;
+    private final UserUpdateService userUpdateService;
     /** アカウント登録と同時に健康情報ファイルの初期設定を保存するサービス */
-    @Autowired
-    private HealthInfoFileSettingCreateService healthInfoFileSettingCreateService;
+    private final HealthInfoFileSettingCreateService healthInfoFileSettingCreateService;
     /** ユーザの健康情報ファイル設定を取得するサービス */
-    @Autowired
-    private HealthInfoFileSettingSearchService healthInfoFileSettingSearchService;
+    private final HealthInfoFileSettingSearchService healthInfoFileSettingSearchService;
     /** ユーザの健康情報ファイル出力設定の変更を保存するサービス */
-    @Autowired
-    private HealthInfoFileSettingUpdateService healthInfoFileSettingUpdateService;
+    private final HealthInfoFileSettingUpdateService healthInfoFileSettingUpdateService;
     /** ユーザが設定した新しい目標体重を保存するサービス */
-    @Autowired
-    private UserHealthGoalCreateService userHealthGoalCreateService;
+    private final UserHealthGoalCreateService userHealthGoalCreateService;
     /** 目標変更時に有効な目標体重を取得するサービス */
-    @Autowired
-    private UserHealthGoalSelectService userHealthGoalSelectService;
+    private final UserHealthGoalSelectService userHealthGoalSelectService;
     /** 目標変更時に以前の目標体重を無効にするサービス */
-    @Autowired
-    private UserHealthGoalUpdateService userHealthGoalUpdateService;
+    private final UserHealthGoalUpdateService userHealthGoalUpdateService;
     /** アカウントと関連する設定・目標の更新を同じトランザクションで確定する処理 */
-    @Autowired
-    private PlatformTransactionManager transactionManager;
+    private final PlatformTransactionManager transactionManager;
     /** ユーザ登録・更新のトランザクションを開始する際に適用する設定 */
-    @Autowired
-    @Qualifier("transactionDefinition")
-    private DefaultTransactionDefinition transactionDefinition;
+    private final DefaultTransactionDefinition transactionDefinition;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param encoder
+     *     ユーザのパスワードをSHA-256でハッシュ化する処理
+     * @param userCreateService
+     *     新規ユーザのアカウント情報を保存するサービス
+     * @param userSearchService
+     *     ログイン情報の照合や更新前のアカウント情報取得に使用するサービス
+     * @param userUpdateService
+     *     既存ユーザのアカウント設定を保存するサービス
+     * @param healthInfoFileSettingCreateService
+     *     アカウント登録と同時に健康情報ファイルの初期設定を保存するサービス
+     * @param healthInfoFileSettingSearchService
+     *     ユーザの健康情報ファイル設定を取得するサービス
+     * @param healthInfoFileSettingUpdateService
+     *     ユーザの健康情報ファイル出力設定の変更を保存するサービス
+     * @param userHealthGoalCreateService
+     *     ユーザが設定した新しい目標体重を保存するサービス
+     * @param userHealthGoalSelectService
+     *     目標変更時に有効な目標体重を取得するサービス
+     * @param userHealthGoalUpdateService
+     *     目標変更時に以前の目標体重を無効にするサービス
+     * @param transactionManager
+     *     アカウントと関連する設定・目標の更新を同じトランザクションで確定する処理
+     * @param transactionDefinition
+     *     ユーザ登録・更新のトランザクションを開始する際に適用する設定
+     */
+    public UserComponent(@Sha256 HashEncoder encoder, UserCreateService userCreateService,
+            UserSearchService userSearchService, UserUpdateService userUpdateService,
+            HealthInfoFileSettingCreateService healthInfoFileSettingCreateService,
+            HealthInfoFileSettingSearchService healthInfoFileSettingSearchService,
+            HealthInfoFileSettingUpdateService healthInfoFileSettingUpdateService,
+            UserHealthGoalCreateService userHealthGoalCreateService,
+            UserHealthGoalSelectService userHealthGoalSelectService,
+            UserHealthGoalUpdateService userHealthGoalUpdateService,
+            PlatformTransactionManager transactionManager,
+            @Qualifier("transactionDefinition") DefaultTransactionDefinition transactionDefinition) {
+        this.encoder = encoder;
+        this.userCreateService = userCreateService;
+        this.userSearchService = userSearchService;
+        this.userUpdateService = userUpdateService;
+        this.healthInfoFileSettingCreateService = healthInfoFileSettingCreateService;
+        this.healthInfoFileSettingSearchService = healthInfoFileSettingSearchService;
+        this.healthInfoFileSettingUpdateService = healthInfoFileSettingUpdateService;
+        this.userHealthGoalCreateService = userHealthGoalCreateService;
+        this.userHealthGoalSelectService = userHealthGoalSelectService;
+        this.userHealthGoalUpdateService = userHealthGoalUpdateService;
+        this.transactionManager = transactionManager;
+        this.transactionDefinition = new DefaultTransactionDefinition(transactionDefinition);
+    }
 
     /**
      * 指定したユーザIDからユーザ複合Entityを返す
