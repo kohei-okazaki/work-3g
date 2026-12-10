@@ -38,6 +38,12 @@
 - ha-dashboard
 - ha-root
 
+## MyBatis
+
+MyBatis Spring Boot Starter が、Spring Boot の JDBC トランザクション管理と同じ `DataSource` を使って `SqlSessionFactory` と `SqlSessionTemplate` を自動構成する。バッチの Reader もこの `SqlSessionFactory` を使用する。
+
+`DbConfig` の `@MapperScan` が `jp.co.ha.db.mapper` 以下の Mapper を登録する。`mybatis.config-location` は [mybatis.properties](src/main/resources/mybatis.properties) で指定し、[mybatis-config.xml](src/main/resources/mybatis-config.xml) の `BIGINT` 型エイリアスを読み込む。
+
 ## マイグレーション
 
 適用元は [src/main/resources/db/migration](./src/main/resources/db/migration/) とし、Flywayは`classpath:/db/migration`からSQLを読み込む。

@@ -17,6 +17,7 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mybatis.spring.boot.autoconfigure.MybatisAutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration;
@@ -164,7 +165,7 @@ public class UserTransactionTest {
         when(crypter.decrypt(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
         new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class,
-                        DataSourceTransactionManagerAutoConfiguration.class))
+                        DataSourceTransactionManagerAutoConfiguration.class, MybatisAutoConfiguration.class))
                 .withUserConfiguration(UserTransactionConfiguration.class)
                 .withBean("aesCrypter", Crypter.class, () -> crypter)
                 .withPropertyValues("spring.datasource.url=jdbc:h2:mem:" + UUID.randomUUID()

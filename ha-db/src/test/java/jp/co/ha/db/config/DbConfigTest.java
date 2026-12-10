@@ -11,6 +11,8 @@ import org.apache.ibatis.session.SqlSessionFactory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mybatis.spring.SqlSessionTemplate;
+import org.mybatis.spring.boot.autoconfigure.MybatisAutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration;
@@ -26,6 +28,8 @@ import org.springframework.transaction.support.DefaultTransactionDefinition;
 import com.zaxxer.hikari.HikariDataSource;
 
 import jp.co.ha.common.db.EntityCrypter;
+import jp.co.ha.db.mapper.UserMapper;
+import jp.co.ha.db.mapper.custom.AccountRecoveryMapper;
 
 /**
  * 環境別設定を使うJDBC自動構成と、MyBatis、明示的トランザクション、キャッシュの構成を検証する。
@@ -35,7 +39,7 @@ import jp.co.ha.common.db.EntityCrypter;
 public class DbConfigTest {
 
     /**
-     * 環境別の接続設定を読み込み、MyBatisとトランザクションが同じ自動構成DataSourceを使うことを確認する。
+     * 環境別の接続設定でMyBatisが自動構成され、既存のMapperとトランザクション設定を利用できることを確認する。
      *
      * @param profile
      *     インポート対象の環境別設定
@@ -47,7 +51,7 @@ public class DbConfigTest {
         new ApplicationContextRunner()
                 .withInitializer(new ConfigDataApplicationContextInitializer())
                 .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class,
-                        DataSourceTransactionManagerAutoConfiguration.class))
+                        DataSourceTransactionManagerAutoConfiguration.class, MybatisAutoConfiguration.class))
                 .withUserConfiguration(DbConfig.class)
                 .withBean(EntityCrypter.class, () -> mock(EntityCrypter.class))
                 .withPropertyValues("spring.config.import=classpath:/" + profile + "/jdbc.properties",
@@ -66,9 +70,21 @@ public class DbConfigTest {
                     var manager = assertInstanceOf(JdbcTransactionManager.class,
                             context.getBean(PlatformTransactionManager.class));
                     assertSame(dataSource, manager.getDataSource());
-                    var myBatis = context.getBean(SqlSessionFactory.class).getConfiguration();
+                    var sessionFactory = context.getBean(SqlSessionFactory.class);
+                    var sessionTemplate = context.getBean(SqlSessionTemplate.class);
+                    assertSame(sessionFactory, sessionTemplate.getSqlSessionFactory());
+                    var factoryBeanName = context.getBeanFactory().getBeanDefinition("sqlSessionFactory")
+                            .getFactoryBeanName();
+                    assertNotNull(factoryBeanName);
+                    assertInstanceOf(MybatisAutoConfiguration.class, context.getBean(factoryBeanName));
+
+                    var myBatis = sessionFactory.getConfiguration();
                     assertSame(dataSource, myBatis.getEnvironment().getDataSource());
                     assertEquals(Long.class, myBatis.getTypeAliasRegistry().resolveAlias("BIGINT"));
+                    assertNotNull(context.getBean(UserMapper.class));
+                    assertNotNull(context.getBean(AccountRecoveryMapper.class));
+                    assertTrue(myBatis.hasStatement(UserMapper.class.getName() + ".selectByPrimaryKey"));
+                    assertTrue(myBatis.hasStatement(AccountRecoveryMapper.class.getName() + ".findByAddress"));
 
                     var definition = context.getBean("transactionDefinition", DefaultTransactionDefinition.class);
                     assertEquals(TransactionDefinition.PROPAGATION_REQUIRED, definition.getPropagationBehavior());

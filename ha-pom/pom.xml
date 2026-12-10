@@ -18,6 +18,7 @@
     <poi-version>6.0.0</poi-version>
     <mybatis-version>3.6.0</mybatis-version>
     <mybatis-spring-version>4.1.0</mybatis-spring-version>
+    <mybatis-spring-boot-starter-version>4.1.0</mybatis-spring-boot-starter-version>
     <okhttp-version>5.5.1</okhttp-version>
 
     <maven-compiler-version>3.11.0</maven-compiler-version>
@@ -207,6 +208,11 @@
       <groupId>org.mybatis</groupId>
       <artifactId>mybatis-spring</artifactId>
       <version>${mybatis-spring-version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.mybatis.spring.boot</groupId>
+      <artifactId>mybatis-spring-boot-starter</artifactId>
+      <version>${mybatis-spring-boot-starter-version}</version>
     </dependency>
 
     <!-- poi -->

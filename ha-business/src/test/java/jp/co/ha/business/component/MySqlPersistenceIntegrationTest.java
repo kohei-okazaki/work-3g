@@ -19,6 +19,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.mybatis.spring.boot.autoconfigure.MybatisAutoConfiguration;
 import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.configuration.support.MapJobRegistry;
 import org.springframework.batch.core.job.builder.JobBuilder;
@@ -230,7 +231,7 @@ public class MySqlPersistenceIntegrationTest {
         when(crypter.decrypt(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
         new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class,
-                        DataSourceTransactionManagerAutoConfiguration.class))
+                        DataSourceTransactionManagerAutoConfiguration.class, MybatisAutoConfiguration.class))
                 .withUserConfiguration(UserTransactionConfiguration.class)
                 .withBean("aesCrypter", Crypter.class, () -> crypter)
                 .withPropertyValues("spring.datasource.url=" + MYSQL.getJdbcUrl(),
