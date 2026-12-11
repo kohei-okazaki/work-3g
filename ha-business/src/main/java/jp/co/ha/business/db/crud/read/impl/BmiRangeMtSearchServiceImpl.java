@@ -19,7 +19,6 @@ import jp.co.ha.db.mapper.BmiRangeMtMapper;
  * @version 1.0.0
  */
 @Service
-// @CacheConfig(cacheNames = "bmiRangeMt")
 public class BmiRangeMtSearchServiceImpl implements BmiRangeMtSearchService {
 
     /** BMI範囲マスタMapper */

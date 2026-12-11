@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
 import java.sql.Connection;
+import java.time.Duration;
+import java.util.Map;
 import java.util.Set;
 
 import javax.sql.DataSource;
@@ -20,7 +22,8 @@ import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerA
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.cache.CacheManager;
-import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
+import org.springframework.cache.caffeine.CaffeineCache;
+import org.springframework.cache.caffeine.CaffeineCacheManager;
 import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -63,11 +66,17 @@ public class DbConfigTest {
                         "spring.datasource.hikari.transaction-isolation=TRANSACTION_REPEATABLE_READ")
                 .run(context -> {
                     assertNull(context.getStartupFailure());
-                    var cacheManager = assertInstanceOf(ConcurrentMapCacheManager.class,
+                    var cacheManager = assertInstanceOf(CaffeineCacheManager.class,
                             context.getBean(CacheManager.class));
-                    assertEquals(Set.of("bmiRangeMt"), Set.copyOf(cacheManager.getCacheNames()));
+                    var cacheDurations = Map.of("bmiRangeMt", Duration.ofMinutes(30), "rootRoleMt", Duration.ofMinutes(90));
+                    assertEquals(cacheDurations.keySet(), Set.copyOf(cacheManager.getCacheNames()));
+                    for (var entry : cacheDurations.entrySet()) {
+                        var cache = assertInstanceOf(CaffeineCache.class, cacheManager.getCache(entry.getKey()));
+                        var policy = cache.getNativeCache().policy();
+                        assertEquals(entry.getValue(), policy.expireAfterWrite().orElseThrow().getExpiresAfter());
+                        assertEquals(1L, policy.eviction().orElseThrow().getMaximum());
+                    }
                     var bmiCache = cacheManager.getCache("bmiRangeMt");
-                    assertNotNull(bmiCache);
                     bmiCache.put("range", "normal");
                     assertEquals("normal", bmiCache.get("range", String.class));
                     assertNull(cacheManager.getCache("unknown"));

@@ -2,7 +2,6 @@
 # Tool, module, source/class, rule and source/instance hash (tab-separated).
 spotbugs	ha-common	jp.co.ha.common.crypt.CaesarCrypter	DM_BOXED_PRIMITIVE_FOR_PARSING	8b9b607acf48c587311dc529a73de469
 spotbugs	ha-common	jp.co.ha.common.crypt.CaesarCrypter	DM_BOXED_PRIMITIVE_FOR_PARSING	9aaed04973a461fc25b47e86c95da515
-spotbugs	ha-common	jp.co.ha.common.db.BaseOnmemoryCache	EI_EXPOSE_REP	60f5e5066741b3789a0ff212d7a195fc
 spotbugs	ha-common	jp.co.ha.common.io.file.csv.writer.CsvWriter	EI_EXPOSE_REP2	ebd38be184b4d456ce8b298f087c26fb
 spotbugs	ha-common	jp.co.ha.common.io.file.excel.builder.BaseExcelBuilder	EI_EXPOSE_REP2	81d1d07bd2052958aa1c0c7adf408a82
 spotbugs	ha-common	jp.co.ha.common.util.FileUtil	RV_RETURN_VALUE_IGNORED_BAD_PRACTICE	cdacc10b70424946b5a9b5a66728f2a5

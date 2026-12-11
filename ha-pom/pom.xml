@@ -180,6 +180,12 @@
       <artifactId>spring-data-commons</artifactId>
     </dependency>
 
+    <!-- キャッシュ -->
+    <dependency>
+      <groupId>com.github.ben-manes.caffeine</groupId>
+      <artifactId>caffeine</artifactId>
+    </dependency>
+
     <!-- AWS SDK -->
     <dependency>
       <groupId>software.amazon.awssdk</groupId>
