@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.mybatis.spring.boot.autoconfigure.MybatisAutoConfiguration;
+import org.springframework.boot.cache.autoconfigure.CacheAutoConfiguration;
 import org.springframework.boot.transaction.autoconfigure.TransactionAutoConfiguration;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.dao.DataAccessException;
@@ -248,7 +249,7 @@ public class AccountRecoveryPersistenceTest {
     }
 
     /**
-     * Springのトランザクションと本番のMyBatis設定を使うテストコンテキストを作る。
+     * 本番と同じトランザクション、MyBatis、キャッシュの構成を使うテストコンテキストを作る。
      *
      * @return 外部サービスから隔離した回復処理のコンテキスト
      */
@@ -264,6 +265,7 @@ public class AccountRecoveryPersistenceTest {
         context.registerBean(PlatformTransactionManager.class, () -> new JdbcTransactionManager(dataSource));
         context.registerBean(RecoverySettings.class, () -> new RecoverySettings(60, 8, 3, 4, 120, 30, 2));
         context.register(DbConfig.class, MybatisAutoConfiguration.class, TransactionAutoConfiguration.class,
+                CacheAutoConfiguration.class,
                 AccountRecoveryServiceImpl.class, RecoveryMailQueueServiceImpl.class,
                 AccountRecoveryCreateServiceImpl.class, AccountRecoverySearchServiceImpl.class,
                 AccountRecoveryUpdateServiceImpl.class, AccountRecoveryDeleteServiceImpl.class);

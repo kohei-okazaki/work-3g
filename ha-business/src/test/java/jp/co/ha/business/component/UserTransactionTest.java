@@ -19,6 +19,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mybatis.spring.boot.autoconfigure.MybatisAutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.cache.autoconfigure.CacheAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration;
 import org.springframework.boot.test.context.assertj.AssertableApplicationContext;
@@ -155,7 +156,7 @@ public class UserTransactionTest {
     }
 
     /**
-     * 一時DBに対象テーブルを用意し、アプリケーションと同じサービスおよびAOPを使って検証する。
+     * 一時DBに対象テーブルを用意し、本番と同じキャッシュ構成でトランザクションを検証する。
      *
      * @param assertions
      *     DB初期化後に行う操作と検証
@@ -167,7 +168,7 @@ public class UserTransactionTest {
         new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class,
                         DataSourceTransactionManagerAutoConfiguration.class, TransactionAutoConfiguration.class,
-                        MybatisAutoConfiguration.class))
+                        MybatisAutoConfiguration.class, CacheAutoConfiguration.class))
                 .withUserConfiguration(UserTransactionConfiguration.class)
                 .withBean("aesCrypter", Crypter.class, () -> crypter)
                 .withPropertyValues("spring.datasource.url=jdbc:h2:mem:" + UUID.randomUUID()
