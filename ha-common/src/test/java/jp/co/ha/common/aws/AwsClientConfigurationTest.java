@@ -19,6 +19,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import freemarker.template.Configuration;
@@ -112,7 +113,7 @@ public class AwsClientConfigurationTest {
                 new ClientFactory(auth -> new AwsSqsComponent(JsonMapper.builder().build(), SETTINGS, auth),
                         "getSqsClient", SqsClient.class, 3100, 3200),
                 new ClientFactory(auth -> new AwsSystemsManagerComponent(SETTINGS, auth,
-                        new SystemProperties("20", Environment.DEV)),
+                        new SystemProperties("20", Environment.DEV), new MockEnvironment()),
                         "getSsmClient", SsmClient.class, 4100, 4200));
     }
 

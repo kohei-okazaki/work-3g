@@ -1,0 +1,9 @@
+system:
+  env: dev
+
+aws:
+  s3:
+    backet: healthinfo-app-dev
+  sqs:
+    queue:
+      api_log: dev_api_log.fifo

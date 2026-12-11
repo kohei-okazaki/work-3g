@@ -10,6 +10,12 @@ Docker DesktopのWSL2バックエンドと対象ディストリビューショ�
 
 以下のコマンドはWSL2のシェルでリポジトリルートから実行します。`ha-build/docker/const.txt` の `BASE_DIR` は、既定値 `/mnt/c/app/git/work-3g` と実際の配置が異なる場合に `pwd` の出力に合わせます。`ha-batch/docker/` のシェルを使う場合は、そちらの `const.txt` も同様に設定します。
 
+[.env.example](../.env.example) をリポジトリルートの `.env` にコピーし、`DB_USER`、`DB_PW`、`MYSQL_ROOT_PASSWORD` を設定します。パスワードに `$` を含む場合は、Composeによる変数展開を防ぐために値をシングルクォートで囲みます。Composeは `DB_USER` と `DB_PW` をMySQLとJavaサービスに渡します。
+
+既存のMySQLボリュームを使う場合は、登録済みユーザーの認証情報を指定してください。MySQLイメージはデータディレクトリの初期化時に環境変数からユーザーとパスワードを設定します。
+
+`CRYPT_MODE`、`CRYPT_KEY`、`CRYPT_SHIFT` も `.env` に設定します。既存の暗号化データを引き継ぐ場合は、移行前にローカルアプリが参照していたParameter Storeの `/local/crypt_mode`、`/local/crypt_key`、`/local/crypt_shift` と同じ値を使用してください。暗号鍵に `$` を含む場合も、値をシングルクォートで囲みます。Composeは3つの値をJavaサービスのみに渡します。
+
 ```bash
 # 初回やDockerイメージの再ビルドが必要なとき
 bash ha-build/docker/docker.sh build
@@ -48,6 +54,8 @@ mvn -f ha-pom/pom.xml -Plocal validate
 ```
 
 API、ダッシュボード、管理者APIを個別にパッケージ化する場合は、`:ha-batch` をそれぞれ `:ha-api`、`:ha-dashboard`、`:ha-root` に置き換えます。
+
+IDEやMavenからJavaアプリを直接起動する場合は、起動設定で `SPRING_PROFILES_ACTIVE=local` と接続先の `DB_URL` を指定し、`.env` の `DB_USER`、`DB_PW`、`CRYPT_MODE`、`CRYPT_KEY`、`CRYPT_SHIFT` を環境変数として渡します。ホストからComposeのMySQLに接続する場合、JDBC URLのホストは `127.0.0.1` です。
 
 ## CSV・バッチ用ディレクトリ
 

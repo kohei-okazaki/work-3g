@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.Arrays;
 
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.context.PropertyPlaceholderAutoConfiguration;
@@ -15,6 +15,7 @@ import org.springframework.boot.restclient.autoconfigure.RestClientAutoConfigura
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
+import org.springframework.core.env.StandardEnvironment;
 
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
 import jp.co.ha.business.io.file.json.conf.JsonConfig;
@@ -38,19 +39,26 @@ public class BusinessConfigTest {
      *
      * @param profile
      *     設定ファイルを選ぶプロファイル名
+     * @param queueName
+     *     適用されるAPIログキュー名
      */
     @ParameterizedTest
-    @ValueSource(strings = { "local", "dev" })
-    void resolvesImportedPropertiesWithBootAutoConfiguration(String profile) {
+    @CsvSource({ "local,local_api_log.fifo", "dev,profile-test.fifo" })
+    void resolvesImportedPropertiesWithBootAutoConfiguration(String profile, String queueName) {
         new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(PropertyPlaceholderAutoConfiguration.class,
                         JacksonAutoConfiguration.class, HttpMessageConvertersAutoConfiguration.class,
                         RestClientAutoConfiguration.class))
                 .withUserConfiguration(CommonConfig.class, BusinessConfig.class, ImportedValues.class)
                 .withPropertyValues("spring.profiles.active=" + profile,
-                        ("spring.config.import=classpath:/%1$s/jdbc.properties,classpath:/%1$s/system.properties,"
-                                + "classpath:/%1$s/aws.properties,classpath:/%1$s/healthInfo.properties")
-                                        .formatted(profile))
+                        "spring.config.import=classpath:/common.yml,classpath:/"
+                                + profile + "/healthInfo.properties",
+                        "API_LOG_QUEUE_NAME=profile-test.fifo")
+                .withInitializer(context -> {
+                    var sources = context.getEnvironment().getPropertySources();
+                    sources.remove(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME);
+                    sources.remove(StandardEnvironment.SYSTEM_PROPERTIES_PROPERTY_SOURCE_NAME);
+                })
                 .withInitializer(new ConfigDataApplicationContextInitializer())
                 // 設定の検証に必要なBeanのみ取得し、DBなどに依存する業務Beanの初期化を避ける。
                 .withInitializer(context -> context.addBeanFactoryPostProcessor(factory ->
@@ -72,13 +80,13 @@ public class BusinessConfigTest {
                     var values = context.getBean(ImportedValues.class);
                     assertThat(values.profile()).isEqualTo(profile);
                     assertThat(context.getBean(SystemProperties.class))
-                            .isEqualTo(new SystemProperties(
-                                    context.getEnvironment().getRequiredProperty("system.paging"),
-                                    SystemProperties.Environment.of(profile)));
+                            .isEqualTo(new SystemProperties("10", SystemProperties.Environment.of(profile)));
                     assertThat(values.apiUrl()).isNotBlank()
                             .isEqualTo(context.getBean(HealthInfoProperties.class).healthInfoApiUrl());
-                    assertThat(context.getBean(AwsProperties.class).region().id())
-                            .isEqualTo(context.getEnvironment().getRequiredProperty("aws.region"));
+                    var aws = context.getBean(AwsProperties.class);
+                    assertThat(aws.region().id()).isEqualTo("ap-northeast-1");
+                    assertThat(aws.backet()).isEqualTo("healthinfo-app-" + profile);
+                    assertThat(aws.apiLogQueueName()).isEqualTo(queueName);
                 });
     }
 

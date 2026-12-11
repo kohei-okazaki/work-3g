@@ -644,11 +644,11 @@
                     </tr>
                     <tr>
                       <td>DB_USER</td>
-                      <td>app_user</td>
+                      <td>リポジトリルートの .env に設定した DB_USER</td>
                     </tr>
                     <tr>
                       <td>DB_PW</td>
-                      <td>3w4tamudnxgr4</td>
+                      <td>リポジトリルートの .env に設定した DB_PW</td>
                     </tr>
                   </tbody>
                 </v-simple-table>

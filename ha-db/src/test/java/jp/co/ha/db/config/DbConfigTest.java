@@ -43,10 +43,10 @@ import jp.co.ha.db.mapper.custom.AccountRecoveryMapper;
 public class DbConfigTest {
 
     /**
-     * 環境別の接続設定でMyBatis、JDBC、キャッシュが自動構成され、既存の設定を利用できることを確認する。
+     * 両プロファイルで接続情報を外部から受け取り、MyBatis、JDBC、キャッシュを自動構成できることを確認する。
      *
      * @param profile
-     *     インポート対象の環境別設定
+     *     起動時に有効にするプロファイル
      */
     @ParameterizedTest
     @ValueSource(strings = { "local", "dev" })
@@ -59,8 +59,9 @@ public class DbConfigTest {
                         CacheAutoConfiguration.class))
                 .withUserConfiguration(DbConfig.class)
                 .withBean(EntityCrypter.class, () -> mock(EntityCrypter.class))
-                .withPropertyValues("spring.config.import=classpath:/" + profile + "/jdbc.properties",
-                        "DB_URL=" + url, "DB_USER=sa", "DB_PW=",
+                .withPropertyValues("spring.config.import=classpath:/common.yml",
+                        "spring.profiles.active=" + profile,
+                        "DB_URL=" + url, "DB_USER=sa", "DB_PW=h2-test-password",
                         "spring.datasource.driver-class-name=org.h2.Driver",
                         "spring.datasource.hikari.transaction-isolation=TRANSACTION_REPEATABLE_READ")
                 .run(context -> {
@@ -84,6 +85,7 @@ public class DbConfigTest {
                             context.getBean(DataSource.class));
                     assertEquals(url, dataSource.getJdbcUrl());
                     assertEquals("sa", dataSource.getUsername());
+                    assertEquals("h2-test-password", dataSource.getPassword());
                     assertEquals(8, dataSource.getMaximumPoolSize());
                     assertEquals(0, dataSource.getMinimumIdle());
 

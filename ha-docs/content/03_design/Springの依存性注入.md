@@ -13,7 +13,11 @@
 
 ## 外部設定
 
-各アプリケーションは `application-local.yml` または `application-dev.yml` の `spring.config.import` で、対象環境の `jdbc.properties`、`system.properties`、`aws.properties`、`healthInfo.properties` をこの順に読み込む。環境変数、システムプロパティ、コマンドライン引数による上書きは、Spring Bootのプロパティソース優先順位に従う。
+各アプリケーションは `application-local.yml` または `application-dev.yml` の `spring.config.import` で、`ha-common` の [共通YAML](../../../ha-common/src/main/resources/common.yml) と対象環境の `healthInfo.properties` を読み込む。Spring Bootは共通YAMLと同じ場所にある `common-local.yml` または `common-dev.yml` を、有効なプロファイルに応じて追加で読み込む。環境変数、システムプロパティ、コマンドライン引数による上書きは、Spring Bootのプロパティソース優先順位に従う。
+
+データソースは `DB_URL`、`DB_USER`、`DB_PW` を参照する。ローカルではDocker Composeがリポジトリルートの `.env` から認証情報を渡す。devではECSがタスク定義の `secrets` でParameter StoreのSecureStringを参照し、DBパスワードを `DB_PW` に注入する。
+
+ローカルの暗号処理は、`common-local.yml` が参照する `CRYPT_MODE`、`CRYPT_KEY`、`CRYPT_SHIFT` を利用する。Docker Composeはこれらをルートの `.env` から渡す。devでは暗号処理の実行時にParameter Storeの `/dev/crypt_mode`、`/dev/crypt_key`、`/dev/crypt_shift` を取得する。
 
 | 登録元 | 設定Bean | キー |
 | --- | --- | --- |

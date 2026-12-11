@@ -3,11 +3,13 @@ package jp.co.ha.business.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import java.util.Objects;
 import java.util.Properties;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.config.YamlPropertiesFactoryBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.context.properties.bind.validation.BindValidationException;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -33,16 +35,16 @@ public class BusinessPropertyConfigTest {
      *
      * @param profile
      *     読み込む設定ファイルの環境名
+     * @param defaultQueueName
+     *     環境変数で上書きしない場合のAPIログキュー名
      * @throws IOException
      *     環境別設定ファイルを読み込めない場合
      */
     @ParameterizedTest
-    @ValueSource(strings = { "local", "dev" })
-    void bindsExistingProfileSettings(String profile) throws IOException {
+    @CsvSource({ "local,local_api_log.fifo", "dev,dev_api_log.fifo" })
+    void bindsExistingProfileSettings(String profile, String defaultQueueName) throws IOException {
         withSettings(loadSettings(profile))
-                .withPropertyValues(
-                        "HEALTHINFO_TRACK_API_URL=http://127.0.0.1:65534/track",
-                        "API_LOG_QUEUE_NAME=queue-from-override")
+                .withPropertyValues("HEALTHINFO_TRACK_API_URL=http://127.0.0.1:65534/track")
                 .run(context -> {
                     assertThat(context)
                             .hasSingleBean(HealthInfoProperties.class)
@@ -67,7 +69,7 @@ public class BusinessPropertyConfigTest {
                             environment.getRequiredProperty("aws.ses.connection.timeout", Integer.class),
                             environment.getRequiredProperty("aws.ses.socket.timeout", Integer.class),
                             environment.getRequiredProperty("aws.ses.stubflag", Boolean.class),
-                            environment.getRequiredProperty("aws.sqs.queue.api_log"),
+                            defaultQueueName,
                             environment.getRequiredProperty("aws.sqs.connection.timeout", Integer.class),
                             environment.getRequiredProperty("aws.sqs.socket.timeout", Integer.class),
                             environment.getRequiredProperty("aws.ssm.connection.timeout", Integer.class),
@@ -142,19 +144,21 @@ public class BusinessPropertyConfigTest {
     }
 
     /**
-     * アプリケーションが利用する環境別の業務設定をテストの入力として読み込む。
+     * 共通YAMLと環境別の外部設定を、必須項目の除外や上書きができる形で読み込む。
      *
      * @param profile
      *     設定ファイルの環境名
-     * @return 業務設定ファイルのプロパティ
+     * @return 共通設定と環境別設定のプロパティ
      * @throws IOException
      *     環境別設定ファイルを読み込めない場合
      */
     private Properties loadSettings(String profile) throws IOException {
         Properties settings = PropertiesLoaderUtils.loadProperties(
                 new ClassPathResource(profile + "/healthInfo.properties"));
-        settings.putAll(PropertiesLoaderUtils.loadProperties(
-                new ClassPathResource(profile + "/aws.properties")));
+        var yaml = new YamlPropertiesFactoryBean();
+        yaml.setResources(new ClassPathResource("common.yml"),
+                new ClassPathResource("common-" + profile + ".yml"));
+        settings.putAll(Objects.requireNonNull(yaml.getObject()));
         return settings;
     }
 

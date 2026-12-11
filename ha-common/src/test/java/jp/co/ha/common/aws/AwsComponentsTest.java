@@ -19,6 +19,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.mock.env.MockEnvironment;
 
 import freemarker.cache.StringTemplateLoader;
 import freemarker.template.Configuration;
@@ -215,7 +216,7 @@ public class AwsComponentsTest {
         when(client.getParameter(encrypted)).thenReturn(GetParameterResponse.builder()
                 .parameter(Parameter.builder().value("configured").build()).build());
         AwsSystemsManagerComponent component = new AwsSystemsManagerComponent(settings(), mock(AwsAuthComponent.class),
-                new SystemProperties("20", Environment.DEV));
+                new SystemProperties("20", Environment.DEV), new MockEnvironment());
         try (var clients = mockStatic(SsmClient.class)) {
             clients.when(SsmClient::builder).thenReturn(builder);
             assertEquals("configured", component.getValue("fixture", true));
@@ -227,7 +228,7 @@ public class AwsComponentsTest {
     @Test
     void translatesSdkConstructionFailure() {
         AwsSystemsManagerComponent component = new AwsSystemsManagerComponent(settings(), mock(AwsAuthComponent.class),
-                new SystemProperties("20", Environment.DEV));
+                new SystemProperties("20", Environment.DEV), new MockEnvironment());
         var failure = new IllegalStateException("invalid configuration");
         try (var clients = mockStatic(SsmClient.class)) {
             clients.when(SsmClient::builder).thenThrow(failure);

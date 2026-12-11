@@ -1,14 +1,14 @@
 -- for local
--- ユーザの作成
-CREATE USER 'app_user'@'localhost3306' IDENTIFIED BY '3w4tamudnxgr4';
+-- ホストのMySQLに手動作成する例。生成されたパスワードは .env の DB_PW に保存する。
+CREATE USER 'app_user'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
 -- ユーザ権限の設定
 GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES ON work3g.* TO 'app_user'@'localhost';
 FLUSH PRIVILEGES;
 
 
 -- for dev
--- ユーザの作成
-CREATE USER 'app_user'@'%' IDENTIFIED BY '3w4tamudnxgr4';
+-- devの初回セットアップ例。生成されたパスワードはParameter StoreのSecureStringに保存する。
+CREATE USER 'app_user'@'%' IDENTIFIED BY RANDOM PASSWORD;
 -- ユーザ権限の設定
 GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES ON work3g.* TO 'app_user'@'%';
 FLUSH PRIVILEGES;
