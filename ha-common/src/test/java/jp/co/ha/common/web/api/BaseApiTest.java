@@ -4,6 +4,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -38,6 +39,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpServer;
 
+import jp.co.ha.common.exception.SystemRuntimeException;
+import jp.co.ha.common.type.BaseEnum;
 import jp.co.ha.common.web.form.BaseApiRequest;
 import jp.co.ha.common.web.form.BaseApiResponse;
 
@@ -115,6 +118,70 @@ public class BaseApiTest {
         assertEquals("auto-configured", received.headers().getFirst("X-Test-Client"));
         assertNull(received.headers().getFirst(HttpHeaders.CONTENT_TYPE));
         assertEquals("", received.body());
+    }
+
+    /**
+     * GETで既存のクエリにDTOの値を追加し、日本語や記号を含む値を一つのパラメータとして送信する。
+     *
+     * @throws IOException
+     *     テスト用HTTPサーバーの起動に失敗した場合
+     */
+    @Test
+    void sendsEncodedGetParametersAlongsideExistingQuery() throws IOException {
+        ApiConnectInfo info = startServer(HttpStatus.OK, RESPONSE_JSON);
+        String baseUrl = info.getUrlSupplier().get();
+        info.setUrlSupplier(() -> baseUrl + "?fixed=x%2By&fixed=z");
+        QueryRequest request = new QueryRequest();
+        request.setText("日本 語+&=#%2F/?{}");
+        request.setEmpty("");
+        request.setStatus(QueryStatus.ACTIVE);
+
+        TestResponse response = new TestApi(restClientBuilder, HttpMethod.GET).callApi(request, info);
+
+        assertEquals("ok", response.message);
+        URI receivedUri = RECEIVED_REQUEST.get().uri();
+        assertEquals("/api%20test", receivedUri.getRawPath());
+        assertEquals("fixed=x%2By&fixed=z&search_text=%E6%97%A5%E6%9C%AC%20%E8%AA%9E"
+                + "%2B%26%3D%23%252F%2F%3F%7B%7D&empty=&status=a%2Bb", receivedUri.getRawQuery());
+    }
+
+    /**
+     * GETのクエリ項目がすべてnullの場合は、接続先のURIをそのまま利用することを確認する。
+     */
+    @Test
+    void keepsBaseUriWhenAllQueryValuesAreNull() {
+        String baseUrl = "https://example.test/api%20test?fixed=1#section";
+        ApiConnectInfo info = new ApiConnectInfo();
+        info.setUrlSupplier(() -> baseUrl);
+
+        URI uri = new TestApi(restClientBuilder, HttpMethod.GET).getUri(info, new QueryRequest());
+
+        assertEquals(baseUrl, uri.toString());
+    }
+
+    /**
+     * GETで追加するクエリが、接続先URLのフラグメントより前に配置されることを確認する。
+     */
+    @Test
+    void addsGetQueryBeforeFragment() {
+        ApiConnectInfo info = new ApiConnectInfo();
+        info.setUrlSupplier(() -> "https://example.test/api?fixed=1#section%20one");
+
+        URI uri = new TestApi(restClientBuilder, HttpMethod.GET).getUri(info, REQUEST);
+
+        assertEquals("https://example.test/api?fixed=1&date=2026-01-02#section%20one", uri.toString());
+    }
+
+    /**
+     * 不正な接続先URLがURI生成時にアプリケーションの例外として通知されることを確認する。
+     */
+    @Test
+    void rejectsInvalidBaseUrl() {
+        ApiConnectInfo info = new ApiConnectInfo();
+        info.setUrlSupplier(() -> "https://example.test/api%zz");
+        TestApi api = new TestApi(restClientBuilder, HttpMethod.GET);
+
+        assertThrows(SystemRuntimeException.class, () -> api.getUri(info, REQUEST));
     }
 
     /**
@@ -277,6 +344,126 @@ public class BaseApiTest {
          */
         public void setDate(LocalDate date) {
             this.date = date;
+        }
+    }
+
+    /**
+     * クエリの項目名、エンコード、値の変換、および継承した項目の扱いを検証するリクエスト。
+     *
+     * @version 1.0.0
+     */
+    public static class QueryRequest extends TestRequest {
+
+        /** Javaのプロパティ名と異なるクエリ名で送信する検索文字列。 */
+        @JsonProperty("search_text")
+        private String text;
+        /** 値が空文字の場合にも送信される項目。 */
+        @JsonProperty("empty")
+        private String empty;
+        /** コード値で送信されるステータス。 */
+        @JsonProperty("status")
+        private QueryStatus status;
+        /** nullの場合に送信対象から外れる項目。 */
+        @JsonProperty("optional")
+        private String optional;
+
+        /**
+         * 継承した日付を設定し、クエリに含まれないことを検証できるようにする。
+         */
+        public QueryRequest() {
+            super(LocalDate.of(2026, 1, 2));
+        }
+
+        /**
+         * 検索文字列を取得する。
+         *
+         * @return 検索文字列
+         */
+        public String getText() {
+            return text;
+        }
+
+        /**
+         * エンコードを検証する文字列を設定する。
+         *
+         * @param text
+         *     検索文字列
+         */
+        public void setText(String text) {
+            this.text = text;
+        }
+
+        /**
+         * 空文字を送信する項目の値を取得する。
+         *
+         * @return 空文字を送信する項目の値
+         */
+        public String getEmpty() {
+            return empty;
+        }
+
+        /**
+         * 空文字を送信する項目の値を設定する。
+         *
+         * @param empty
+         *     空文字を送信する項目の値
+         */
+        public void setEmpty(String empty) {
+            this.empty = empty;
+        }
+
+        /**
+         * ステータスを取得する。
+         *
+         * @return ステータス
+         */
+        public QueryStatus getStatus() {
+            return status;
+        }
+
+        /**
+         * コード値に変換するステータスを設定する。
+         *
+         * @param status
+         *     ステータス
+         */
+        public void setStatus(QueryStatus status) {
+            this.status = status;
+        }
+
+        /**
+         * 省略可能な項目の値を取得する。
+         *
+         * @return 省略可能な項目の値
+         */
+        public String getOptional() {
+            return optional;
+        }
+
+        /**
+         * 省略可能な項目の値を設定する。
+         *
+         * @param optional
+         *     省略可能な項目の値
+         */
+        public void setOptional(String optional) {
+            this.optional = optional;
+        }
+    }
+
+    /**
+     * 列挙子の名前と送信するコード値が異なるステータス。
+     *
+     * @version 1.0.0
+     */
+    public enum QueryStatus implements BaseEnum {
+
+        /** 有効を表すステータス。 */
+        ACTIVE;
+
+        @Override
+        public String getValue() {
+            return "a+b";
         }
     }
 

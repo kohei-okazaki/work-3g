@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.mybatis.spring.boot.autoconfigure.MybatisAutoConfiguration;
+import org.springframework.boot.transaction.autoconfigure.TransactionAutoConfiguration;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -262,7 +263,7 @@ public class AccountRecoveryPersistenceTest {
         context.registerBean(DataSource.class, () -> dataSource);
         context.registerBean(PlatformTransactionManager.class, () -> new JdbcTransactionManager(dataSource));
         context.registerBean(RecoverySettings.class, () -> new RecoverySettings(60, 8, 3, 4, 120, 30, 2));
-        context.register(DbConfig.class, MybatisAutoConfiguration.class,
+        context.register(DbConfig.class, MybatisAutoConfiguration.class, TransactionAutoConfiguration.class,
                 AccountRecoveryServiceImpl.class, RecoveryMailQueueServiceImpl.class,
                 AccountRecoveryCreateServiceImpl.class, AccountRecoverySearchServiceImpl.class,
                 AccountRecoveryUpdateServiceImpl.class, AccountRecoveryDeleteServiceImpl.class);

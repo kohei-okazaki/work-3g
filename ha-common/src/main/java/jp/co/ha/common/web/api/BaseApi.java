@@ -1,9 +1,10 @@
 package jp.co.ha.common.web.api;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+
 import java.lang.reflect.Field;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.util.StringJoiner;
 
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -11,8 +12,12 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClient.RequestBodySpec;
+import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.web.util.UriUtils;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -146,7 +151,7 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
     }
 
     /**
-     * リクエストURIを返す
+     * リクエストURIを返す。GETの場合は接続先の既存クエリにリクエストの項目を追加する。
      *
      * @param apiConnectInfo
      *     API接続情報
@@ -159,12 +164,19 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
     public URI getUri(ApiConnectInfo apiConnectInfo, BaseApiRequest request) {
 
         try {
-            String baseUrl = apiConnectInfo.getUrlSupplier().get();
-            if (HttpMethod.GET == getHttpMethod()) {
-                baseUrl += toQueryParameter(request);
+            URI baseUri = new URI(apiConnectInfo.getUrlSupplier().get());
+            if (!HttpMethod.GET.equals(getHttpMethod())) {
+                return baseUri;
             }
-            return new URI(baseUrl);
-        } catch (URISyntaxException e) {
+            MultiValueMap<String, String> queryParams = getEncodedQueryParams(request);
+            if (queryParams.isEmpty()) {
+                return baseUri;
+            }
+            return UriComponentsBuilder.fromUri(baseUri)
+                    .queryParams(queryParams)
+                    .build(true)
+                    .toUri();
+        } catch (URISyntaxException | IllegalArgumentException e) {
             throw new SystemRuntimeException(e);
         }
     }
@@ -201,45 +213,41 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
     public abstract void bindErrorInfo(Rs response, String errorMessage);
 
     /**
-     * クエリパラメータを返す
+     * リクエストクラス自身が宣言する項目をクエリパラメータに変換する。
+     * 項目名は {@link JsonProperty} に従い、{@link BaseEnum} はコード値を用いる。
+     * nullの項目は省略し、空文字は値として残す。
      *
      * @param request
      *     リクエスト情報
-     * @return クエリパラメータ
+     * @return 名前と値をUTF-8でエンコードしたクエリパラメータ
      * @throws SystemRuntimeException
      *     リクエストからクエリ項目の値を読み取れなかった場合
      */
-    private static String toQueryParameter(BaseApiRequest request) {
+    private static MultiValueMap<String, String> getEncodedQueryParams(BaseApiRequest request) {
 
-        StringJoiner sj = new StringJoiner("&");
+        MultiValueMap<String, String> queryParams = new LinkedMultiValueMap<>();
         try {
-            for (Field f : request.getClass().getDeclaredFields()) {
-
+            Class<?> requestClass = request.getClass();
+            for (Field field : requestClass.getDeclaredFields()) {
                 Object value = BeanUtil
-                        .getAccessor(f.getName(), request.getClass(), AccessorType.GETTER)
+                        .getAccessor(field.getName(), requestClass, AccessorType.GETTER)
                         .invoke(request);
 
                 if (value == null) {
                     continue;
                 }
 
-                String key = f.getAnnotation(JsonProperty.class).value();
-                if (value instanceof BaseEnum) {
-                    BaseEnum baseEnum = (BaseEnum) value;
-                    sj.add(key + "=" + baseEnum.getValue());
-                } else {
-                    sj.add(key + "=" + value.toString());
-                }
+                String name = field.getAnnotation(JsonProperty.class).value();
+                String queryValue = value instanceof BaseEnum baseEnum
+                        ? String.valueOf(baseEnum.getValue())
+                        : value.toString();
+                // クエリの受信側で「+」が空白として解釈されないよう、予約文字もエンコードする。
+                queryParams.add(UriUtils.encode(name, UTF_8), UriUtils.encode(queryValue, UTF_8));
             }
-
-            if (sj.length() == 0) {
-                return sj.toString();
-            }
-            return "?" + sj.toString();
-
         } catch (Exception e) {
             throw new SystemRuntimeException(e);
         }
+        return queryParams;
     }
 
 }

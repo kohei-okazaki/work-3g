@@ -44,6 +44,10 @@ MyBatis Spring Boot Starter が、Spring Boot の JDBC トランザクション�
 
 `DbConfig` の `@MapperScan` が `jp.co.ha.db.mapper` 以下の Mapper を登録する。`mybatis.config-location` は [mybatis.properties](src/main/resources/mybatis.properties) で指定し、[mybatis-config.xml](src/main/resources/mybatis-config.xml) の `BIGINT` 型エイリアスを読み込む。
 
+## トランザクション管理
+
+Spring Boot の `TransactionAutoConfiguration` が JDBC トランザクションマネージャーを使って `@Transactional` を有効にする。明示的に開始するトランザクションは、`DbConfig` の `transactionDefinition` Bean が定める `PROPAGATION_REQUIRED` と `READ_COMMITTED` を使用する。
+
 ## マイグレーション
 
 適用元は [src/main/resources/db/migration](./src/main/resources/db/migration/) とし、Flywayは`classpath:/db/migration`からSQLを読み込む。

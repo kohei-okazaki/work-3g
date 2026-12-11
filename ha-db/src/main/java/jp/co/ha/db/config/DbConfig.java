@@ -13,7 +13,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.PropertySource;
-import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.transaction.support.DefaultTransactionDefinition;
 
 /**
@@ -22,7 +21,6 @@ import org.springframework.transaction.support.DefaultTransactionDefinition;
  * @version 1.0.0
  */
 @Configuration
-@EnableTransactionManagement
 @EnableCaching
 @ComponentScan(basePackages = "jp.co.ha.db.aspect")
 @MapperScan("jp.co.ha.db.mapper")
