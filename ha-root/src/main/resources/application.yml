@@ -20,3 +20,15 @@ spring:
     suffix: .ftl
     charset: UTF-8
     cache: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+      discovery:
+        enabled: false
+  endpoint:
+    health:
+      show-components: never
+      show-details: never

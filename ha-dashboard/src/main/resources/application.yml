@@ -32,6 +32,11 @@ server:
     session:
       tracking-modes: cookie
 
+management:
+  server:
+    # 管理エンドポイントの HTTP 公開を無効にする。
+    port: -1
+
 logging:
   level:
     # 回復リンクとメール本文をフレームワークのデバッグログにも流さない。

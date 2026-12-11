@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse;
 import jp.co.ha.business.api.node.response.BaseNodeApiResponse;
-import jp.co.ha.business.api.root.response.BaseRootApiResponse;
 import jp.co.ha.business.api.track.response.BaseTrackApiResponse;
 import jp.co.ha.business.db.crud.create.ApiLogCreateService;
 import jp.co.ha.business.dto.ApiLogQueuePayload;
@@ -171,35 +170,24 @@ public class ApiLogComponent {
     }
 
     /**
-     * API通信ログPayloadを返す<br>
-     * Root API用
+     * Actuator の死活確認の通信ログを作成する。
      *
-     * @param api
-     *     APIクラス
      * @param connectInfo
-     *     API接続情報
-     * @param request
-     *     APIリクエスト
-     * @param response
-     *     APIレスポンス
+     *     監視先 URL と通信結果を保持する接続情報
      * @param transactionId
-     *     トランザクションID
+     *     ヘルスチェックジョブで共有するトランザクションID
+     * @param apiName
+     *     監視対象 API に対応する通信ログ上の名称
+     * @param up
+     *     死活確認が成功したかどうか
      * @return API通信ログPayload
      * @throws BaseException
-     *     JSONの生成に失敗した場合
+     *     通信ログの生成に失敗した場合
      */
-    public ApiLogQueuePayload getPayload4RootApi(BaseApi<?, ?> api,
-            ApiConnectInfo connectInfo, BaseApiRequest request,
-            BaseRootApiResponse response, String transactionId) throws BaseException {
-
-        String apiName = api.getApiName();
-
-        HttpMethod method = api.getHttpMethod();
-
-        URI uri = api.getUri(connectInfo, request);
-
-        return this.getPayload(connectInfo, request, transactionId, apiName, method, uri,
-                null);
+    public ApiLogQueuePayload getPayload4HealthCheck(ApiConnectInfo connectInfo,
+            String transactionId, String apiName, boolean up) throws BaseException {
+        return getPayload(connectInfo, null, transactionId, apiName, HttpMethod.GET,
+                URI.create(connectInfo.getUrlSupplier().get()), up ? null : "死活確認に失敗しました。");
     }
 
     /**

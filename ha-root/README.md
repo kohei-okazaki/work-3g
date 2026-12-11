@@ -6,7 +6,7 @@
 ## API一覧
 - ヘルスチェックAPI：
     - 概要：管理者用APIサーバの起動状態を確認するAPI
-    - URL：/api/root/healthcheck
+    - URL：/actuator/health/liveness
     - Method：GET
 
 - ログインAPI：

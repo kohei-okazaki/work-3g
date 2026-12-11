@@ -112,6 +112,21 @@ public class DashboardConfigTest {
                 });
     }
 
+    /** 親POMから Actuator を継承したダッシュボードで管理エンドポイントの HTTP 公開が無効であることを確認する。 */
+    @Test
+    void disablesManagementHttpEndpoints() {
+        new WebApplicationContextRunner()
+                .withPropertyValues("spring.config.location=classpath:/application.yml", "spring.flyway.enabled=false")
+                .withInitializer(new ConfigDataApplicationContextInitializer())
+                .withUserConfiguration(BootConfiguration.class)
+                .run(context -> {
+                    assertNull(context.getStartupFailure());
+                    var mvc = MockMvcBuilders.webAppContextSetup(context).build();
+                    mvc.perform(get("/actuator/health")).andExpect(status().isNotFound());
+                    mvc.perform(get("/actuator")).andExpect(status().isNotFound());
+                });
+    }
+
     /** ダッシュボードのログインとアカウント回復のチェーンを Web セキュリティの自動構成で有効にする。 */
     @Test
     void enablesDashboardWebSecurityWithBootAutoConfiguration() {

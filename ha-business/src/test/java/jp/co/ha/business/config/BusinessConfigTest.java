@@ -61,7 +61,7 @@ public class BusinessConfigTest {
                             .hasSingleBean(JsonConfig.class)
                             .hasSingleBean(JsonMapper.class)
                             .hasSingleBean(JsonReader.class);
-                    assertThat(context.getBeansOfType(BaseApi.class)).hasSize(8);
+                    assertThat(context.getBeansOfType(BaseApi.class)).hasSize(6);
                     assertThat(context.getBean(JsonReader.class).read(ResultType.FAILURE)).isEqualTo("\"1\"");
                     assertThat(context.getBeanFactory().getBeanDefinition("propertySourcesPlaceholderConfigurer")
                             .getBeanClassName()).isEqualTo(PropertyPlaceholderAutoConfiguration.class.getName());

@@ -1,6 +1,7 @@
 package jp.co.ha.root.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -8,6 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
@@ -16,11 +18,15 @@ import java.util.List;
 import jakarta.servlet.Filter;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionEvaluationReport;
+import org.springframework.boot.availability.AvailabilityChangeEvent;
+import org.springframework.boot.availability.LivenessState;
+import org.springframework.boot.availability.ReadinessState;
 import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
+import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
-import org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -30,6 +36,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.NoHandlerFoundException;
 
 import io.jsonwebtoken.Jwts;
 import jp.co.ha.root.contents.auth.AuthInfo;
@@ -52,7 +59,7 @@ public class WebSecurityConfigTest {
             assertNull(context.getStartupFailure());
             var configuration = context.getBean(WebSecurityConfig.class);
             var cors = configuration.corsConfigurationSource().getCorsConfiguration(
-                    new MockHttpServletRequest("OPTIONS", "/api/root/healthcheck"));
+                    new MockHttpServletRequest("OPTIONS", "/actuator/health/liveness"));
 
             assertNotNull(cors);
             assertEquals(List.of("https://front.example.test"), cors.getAllowedOrigins());
@@ -64,7 +71,7 @@ public class WebSecurityConfigTest {
     }
 
     /**
-     * 自動構成された認証チェーンでログイン、疎通確認、保護対象のアクセス条件を検証する。
+     * 自動構成された認証チェーンでログイン、ヘルスチェック、保護対象のアクセス条件を検証する。
      */
     @Test
     void allowsHealthCheckAndRequiresAuthenticationForProtectedEndpoint() {
@@ -77,6 +84,8 @@ public class WebSecurityConfigTest {
         contextRunner(properties, keyProvider)
                 .run(context -> {
                     assertNull(context.getStartupFailure());
+                    AvailabilityChangeEvent.publish(context, LivenessState.CORRECT);
+                    AvailabilityChangeEvent.publish(context, ReadinessState.ACCEPTING_TRAFFIC);
                     var conditions = ConditionEvaluationReport.get(context.getBeanFactory())
                             .getConditionAndOutcomesBySource();
                     assertTrue(conditions.get(ServletWebSecurityAutoConfiguration.class.getName()
@@ -85,7 +94,16 @@ public class WebSecurityConfigTest {
                             .addFilters(context.getBean(BeanIds.SPRING_SECURITY_FILTER_CHAIN, Filter.class))
                             .build();
 
-                    mvc.perform(get("/api/root/healthcheck")).andExpect(status().isOk());
+                    mvc.perform(get("/api/root/healthcheck")).andExpect(status().isForbidden());
+                    mvc.perform(get("/actuator/health").accept(MediaType.APPLICATION_JSON))
+                            .andExpect(status().isOk())
+                            .andExpect(jsonPath("$.status").value("UP"))
+                            .andExpect(jsonPath("$.components").doesNotExist())
+                            .andExpect(jsonPath("$.details").doesNotExist());
+                    mvc.perform(get("/actuator/health/liveness").accept(MediaType.APPLICATION_JSON))
+                            .andExpect(status().isOk())
+                            .andExpect(jsonPath("$.status").value("UP"));
+                    mvc.perform(get("/actuator/env")).andExpect(status().isForbidden());
                     mvc.perform(get("/api/root/roles")).andExpect(status().isForbidden());
 
                     var account = new AuthInfo();
@@ -108,6 +126,13 @@ public class WebSecurityConfigTest {
                     assertNotNull(authorization);
                     mvc.perform(get("/api/root/roles").header(HttpHeaders.AUTHORIZATION, authorization))
                             .andExpect(status().isOk());
+                    mvc.perform(get("/actuator/env").header(HttpHeaders.AUTHORIZATION, authorization))
+                            .andExpect(status().isNotFound())
+                            .andExpect(result -> assertInstanceOf(NoHandlerFoundException.class,
+                                    result.getResolvedException()));
+
+                    mvc.perform(get("/api/root/healthcheck").header(HttpHeaders.AUTHORIZATION, authorization))
+                            .andExpect(status().isNotFound());
 
                     String withoutSubject = Jwts.builder().id("subjectless-token")
                             .signWith(signingKey).compact();
@@ -118,7 +143,7 @@ public class WebSecurityConfigTest {
     }
 
     /**
-     * テスト用の Bean を登録し、実際のセキュリティ設定でコンテキストを起動できるようにする。
+     * 管理者APIの設定ファイルを読み込み、テスト用の依存関係で認証とActuatorを構成する。
      *
      * @param properties
      *     CORS を検証するためのフロントエンド設定
@@ -129,14 +154,24 @@ public class WebSecurityConfigTest {
     private WebApplicationContextRunner contextRunner(ApplicationProperties properties,
             JwtSigningKeyProvider keyProvider) {
         return new WebApplicationContextRunner()
-                .withConfiguration(AutoConfigurations.of(WebMvcAutoConfiguration.class,
-                        ServletWebSecurityAutoConfiguration.class))
-                .withUserConfiguration(WebSecurityConfig.class, SecurityEndpoint.class)
+                .withInitializer(new ConfigDataApplicationContextInitializer())
+                .withUserConfiguration(AutoConfigurationFixture.class, WebSecurityConfig.class, SecurityEndpoint.class)
+                .withPropertyValues("spring.flyway.enabled=false", "spring.sql.init.mode=never")
                 .withBean("authService", UserDetailsService.class, () -> mock(UserDetailsService.class))
                 .withBean("passwordEncoderImpl", PasswordEncoder.class, () -> mock(PasswordEncoder.class))
                 .withBean(ApplicationProperties.class, () -> properties)
                 .withInitializer(context -> context.getBeanFactory()
                         .registerSingleton("jwtSigningKeyProvider", keyProvider));
+    }
+
+    /**
+     * テスト用のWebコンテキストでSpring Bootの自動構成を有効にする。
+     *
+     * @version 1.0.0
+     */
+    @Configuration(proxyBeanMethods = false)
+    @EnableAutoConfiguration
+    public static class AutoConfigurationFixture {
     }
 
     /**
@@ -148,11 +183,11 @@ public class WebSecurityConfigTest {
     public static class SecurityEndpoint {
 
         /**
-         * 疎通確認と保護対象で同じ成功レスポンスを返す。
+         * 認証済みの呼び出し元に成功レスポンスを返す。
          *
          * @return テスト用のレスポンス本文
          */
-        @GetMapping({ "/api/root/healthcheck", "/api/root/roles" })
+        @GetMapping("/api/root/roles")
         public String respond() {
             return "available";
         }

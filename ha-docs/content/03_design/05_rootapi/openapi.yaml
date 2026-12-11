@@ -2,37 +2,73 @@ openapi: 3.1.0
 info:
   title: 管理者用Root API 入出力仕様
   version: 1.0.0
-  description: Excel設計書に収録された26操作の現実装に基づく入出力仕様。内部処理は同じフォルダのAPI操作ごとのMarkdown設計書を参照する。resultは文字列0/1。ログイン成功は例外としてAuthorizationヘッダーのみでJSONボディを返さない。認証フィルターの拒否・JWT解析エラーはControllerのerrors形式へ一律に変換しない。
+  description: Excel設計書に収録された管理者用APIと、Actuatorによる稼働監視の入出力仕様。内部処理は同じフォルダのAPI操作ごとのMarkdown設計書を参照する。管理者用APIのresultは文字列0/1。ログイン成功は例外としてAuthorizationヘッダーのみでJSONボディを返さない。認証フィルターの拒否・JWT解析エラーはControllerのerrors形式へ一律に変換しない。
 servers:
   - url: /
     description: ha-root APIの配置先を基準にする。ホスト・ポートは実行環境に従う。
 security:
   - RootBearer: []
 paths:
-  /api/root/healthcheck:
+  /actuator/health:
     get:
-      operationId: rootHealthCheck
-      summary: Root APIの応答を確認する
-      tags:
-        - HealthCheck
+      tags: [HealthCheck]
+      operationId: getActuatorHealth
+      summary: Actuatorでサービスの稼働状態を確認する
+      description: DB接続などを含む集約状態とヘルスグループ名を返す。
       security: []
-      description: 個別入力・DB検査を行わず正常応答を返す。
       responses:
         '200':
-          description: サーバが応答した。
+          description: ヘルス状態がUPまたはUNKNOWN。
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RootSuccess'
+                $ref: '#/components/schemas/ActuatorHealthResponse'
               example:
-                result: '0'
-        '500':
-          $ref: '#/components/responses/RootInternalServerError'
-        default:
-          description: 認証フィルターや実行環境の共通処理による応答。
-      externalDocs:
-        description: 内部処理のMarkdown設計書
-        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.0.%E3%83%98%E3%83%AB%E3%82%B9%E3%83%81%E3%82%A7%E3%83%83%E3%82%AFAPI.md
+                status: UP
+            application/vnd.spring-boot.actuator.v3+json:
+              schema:
+                $ref: '#/components/schemas/ActuatorHealthResponse'
+        '503':
+          description: ヘルス状態がDOWNまたはOUT_OF_SERVICE。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActuatorHealthResponse'
+              example:
+                status: DOWN
+            application/vnd.spring-boot.actuator.v3+json:
+              schema:
+                $ref: '#/components/schemas/ActuatorHealthResponse'
+  /actuator/health/liveness:
+    get:
+      tags: [HealthCheck]
+      operationId: getActuatorLiveness
+      summary: APIサーバーの死活を確認する
+      description: ActuatorのlivenessグループでAPIサーバーの稼働状態を返す。
+      security: []
+      responses:
+        '200':
+          description: ヘルス状態がUPまたはUNKNOWN。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActuatorHealthResponse'
+              example:
+                status: UP
+            application/vnd.spring-boot.actuator.v3+json:
+              schema:
+                $ref: '#/components/schemas/ActuatorHealthResponse'
+        '503':
+          description: ヘルス状態がDOWNまたはOUT_OF_SERVICE。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActuatorHealthResponse'
+              example:
+                status: DOWN
+            application/vnd.spring-boot.actuator.v3+json:
+              schema:
+                $ref: '#/components/schemas/ActuatorHealthResponse'
   /api/root/login:
     post:
       operationId: rootLogin
@@ -927,6 +963,18 @@ components:
       bearerFormat: JWT
       description: POST /api/root/loginのAuthorization応答ヘッダーから取得したJWTをBearer接頭辞付きで送信する。
   schemas:
+    ActuatorHealthResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          description: Spring Boot Actuatorが集約したヘルス状態。
+        groups:
+          type: array
+          description: 設定されているヘルスグループの名前。
+          items:
+            type: string
     RootSuccess:
       type: object
       required:

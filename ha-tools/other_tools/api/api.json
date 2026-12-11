@@ -115,7 +115,7 @@
                 "items": []
               },
               "host": "${APP_API_URL}",
-              "path": "/api/healthcheck"
+              "path": "/actuator/health/liveness"
             },
             "id": "93f2a63e-f6da-4076-ad16-5d1baf108dca",
             "name": "3.ヘルスチェックAPI",
@@ -338,7 +338,7 @@
                 "items": []
               },
               "host": "${ROOT_API_URL}",
-              "path": "/api/root/healthcheck"
+              "path": "/actuator/health/liveness"
             },
             "id": "14ff3f1b-39c1-44f1-9ab4-8a7f931684bb",
             "name": "01.ヘルスチェックAPI",

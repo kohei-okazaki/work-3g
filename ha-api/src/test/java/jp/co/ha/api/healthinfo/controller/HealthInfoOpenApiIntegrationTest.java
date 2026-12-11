@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -32,7 +31,6 @@ import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
 
 import jp.co.ha.api.exception.RestApiExceptionHandler;
-import jp.co.ha.api.healthcheck.controller.HealthCheckApiController;
 import jp.co.ha.business.api.healthinfoapp.service.impl.HealthInfoRegistServiceImpl;
 import jp.co.ha.business.api.node.response.BasicHealthInfoCalcApiResponse;
 import jp.co.ha.business.api.slack.SlackApiComponent;
@@ -84,7 +82,7 @@ public class HealthInfoOpenApiIntegrationTest {
         }
         var controller = new HealthInfoRegistApiController(new BeanValidator<>(), registrationService());
         var advice = new RestApiExceptionHandler(new StaticMessageSource(), mock(SlackApiComponent.class));
-        mvc = MockMvcBuilders.standaloneSetup(controller, new HealthCheckApiController(new BeanValidator<>()))
+        mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(advice).build();
     }
 
@@ -128,19 +126,6 @@ public class HealthInfoOpenApiIntegrationTest {
                 .andExpect(matchesResponse(HEALTH_INFO_PATH, "post"))
                 .andExpect(jsonPath("$.error.code").value("CW0017"));
         verifyNoInteractions(CREATE_SERVICE);
-    }
-
-    /**
-     * APIキーなしの疎通確認が成功し、専用の応答スキーマを満たすことを確認する。
-     *
-     * @throws Exception
-     *     MVCリクエストの実行に失敗した場合
-     */
-    @Test
-    void publicHealthCheckMatchesOpenApi() throws Exception {
-        mvc.perform(get("/api/healthcheck"))
-                .andExpect(status().isOk())
-                .andExpect(matchesResponse("/api/healthcheck", "get"));
     }
 
     /**

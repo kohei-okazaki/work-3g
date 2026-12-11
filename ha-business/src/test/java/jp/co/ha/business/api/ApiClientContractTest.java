@@ -16,7 +16,6 @@ import jp.co.ha.business.api.node.CalorieCalcApi;
 import jp.co.ha.business.api.node.HealthCheckApi;
 import jp.co.ha.business.api.node.response.BaseNodeApiResponse.Result;
 import jp.co.ha.business.api.node.type.NodeApiType;
-import jp.co.ha.business.api.root.type.RootApiType;
 import jp.co.ha.business.api.track.HealthInfoMigrateApi;
 import jp.co.ha.business.api.type.ApiNameType;
 import jp.co.ha.common.web.api.BaseApi;
@@ -28,21 +27,6 @@ import jp.co.ha.common.web.form.BaseApiResponse;
  * @version 1.0.0
  */
 public class ApiClientContractTest {
-
-    /**
-     * 健康管理APIのヘルスチェックではGETを使い、通信失敗の詳細を返すことを検証する。
-     */
-    @Test
-    void appHealthCheckUsesGetAndMapsErrors() {
-        var api = new jp.co.ha.business.api.healthinfoapp.HealthCheckApi(RestClient.builder());
-        assertEndpoint(api, HttpMethod.GET, ApiNameType.HEALTH_CHECK);
-        var response = api.getResponse();
-
-        api.bindErrorInfo(response, "upstream unavailable");
-
-        assertEquals(ResultType.FAILURE, response.getResultType());
-        assertEquals("upstream unavailable", response.getErrorInfo().getDetail());
-    }
 
     /**
      * 健康情報登録ではPOSTを使い、通信失敗時にはアプリのエラー形式へ変換することを検証する。
@@ -120,20 +104,6 @@ public class ApiClientContractTest {
     }
 
     /**
-     * 管理者サイトのヘルスチェックがGETを使い、失敗コードを返すことを検証する。
-     */
-    @Test
-    void rootHealthCheckUsesGetAndMapsErrors() {
-        var api = new jp.co.ha.business.api.root.HealthCheckApi(RestClient.builder());
-        assertEndpoint(api, HttpMethod.GET, ApiNameType.ROOT_API_HEALTH_CHECK);
-        var response = api.getResponse();
-
-        api.bindErrorInfo(response, "upstream unavailable");
-
-        assertEquals("1", response.getResult().getValue());
-    }
-
-    /**
      * Trackへの健康情報連携が書き込み用のPOSTを選ぶことを検証する。
      */
     @Test
@@ -151,7 +121,6 @@ public class ApiClientContractTest {
         assertEquals(ApiNameType.NODE_API_CALORIE, NodeApiType.of("calorie").getApiNameType());
         assertEquals(ApiNameType.NODE_API_BREATHING_CAPACITY,
                 NodeApiType.of("breathing_capacity").getApiNameType());
-        assertEquals(ApiNameType.ROOT_API_HEALTH_CHECK, RootApiType.of("healthcheck").getApiNameType());
         assertEquals(ApiNameType.HEALTH_INFO_REFERENCE, ApiNameType.of("健康管理API:健康情報照会API"));
     }
 

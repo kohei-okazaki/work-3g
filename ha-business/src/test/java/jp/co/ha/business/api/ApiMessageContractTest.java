@@ -23,8 +23,6 @@ import jp.co.ha.business.api.node.response.BaseNodeApiResponse;
 import jp.co.ha.business.api.node.response.BasicHealthInfoCalcApiResponse;
 import jp.co.ha.business.api.node.response.BreathingCapacityCalcApiResponse;
 import jp.co.ha.business.api.node.response.CalorieCalcApiResponse;
-import jp.co.ha.business.api.root.request.BaseRootApiRequest;
-import jp.co.ha.business.api.root.response.BaseRootApiResponse;
 import jp.co.ha.business.api.track.request.BaseTrackApiRequest;
 import jp.co.ha.business.api.track.request.HealthInfoMigrateApiRequest;
 import jp.co.ha.business.api.track.response.BaseTrackApiResponse;
@@ -95,28 +93,13 @@ public class ApiMessageContractTest {
     }
 
     /**
-     * NodeとRootのヘルスチェックは空の情報で要求でき、結果コードを解釈できることを検証する。
+     * Nodeのヘルスチェックは空の情報で要求でき、結果コードを解釈できることを検証する。
      */
     @Test
     void supportsHealthCheckWithoutPayload() {
         BaseNodeApiRequest node = new jp.co.ha.business.api.node.request.HealthCheckApiRequest();
-        BaseRootApiRequest root = new jp.co.ha.business.api.root.request.HealthCheckApiRequest();
         assertEquals(0, JSON.valueToTree(node).size());
-        assertEquals(0, JSON.valueToTree(root).size());
         assertEquals(BaseNodeApiResponse.Result.SUCCESS, BaseNodeApiResponse.Result.of("0"));
-        assertEquals(BaseRootApiResponse.Result.SUCCESS, BaseRootApiResponse.Result.of("0"));
-    }
-
-    /**
-     * アプリのヘルスチェックでも本文から認証情報を設定せず、拡張フィールドを許容することを検証する。
-     */
-    @Test
-    void ignoresCredentialsInApplicationHealthCheckBody() {
-        var request = JSON.readValue("""
-                {"seqUserId":19,"apiKey":"test","future_field":"ignored"}
-                """, jp.co.ha.business.api.healthinfoapp.request.HealthCheckApiRequest.class);
-        assertNull(request.getSeqUserId());
-        assertNull(request.getApiKey());
     }
 
     /**

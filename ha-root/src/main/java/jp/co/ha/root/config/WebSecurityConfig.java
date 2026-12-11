@@ -1,6 +1,8 @@
 package jp.co.ha.root.config;
 
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.health.actuate.endpoint.HealthEndpoint;
+import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -25,9 +27,9 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableMethodSecurity
 public class WebSecurityConfig {
 
-    /** ログイン、管理者登録、疎通確認のために認証前でも利用できる API パス */
+    /** ログインと管理者登録のために認証前でも利用できる API パス */
     private static final String[] AUTH_IGNORE_URL = new String[] { "/api/root/login",
-            "/api/root/user", "/api/root/healthcheck" };
+            "/api/root/user" };
 
     /** ログイン時に入力されたパスワードを保存値と照合するエンコーダー */
     private final PasswordEncoder passwordEncoder;
@@ -64,7 +66,8 @@ public class WebSecurityConfig {
     }
 
     /**
-     * 管理 API に JWT 認証と CORS を適用し、サーバー側に認証セッションを作成しないよう構成する。
+     * 管理 API に JWT 認証と CORS を適用し、既存の認証不要 API と Actuator のヘルスチェックを許可する。
+     * サーバー側に認証セッションは作成しない。
      *
      * @param http
      *     HTTP リクエストのセキュリティ設定を組み立てるビルダー
@@ -86,6 +89,7 @@ public class WebSecurityConfig {
                 // 認証不要URL 許可
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(AUTH_IGNORE_URL).permitAll()
+                        .requestMatchers(EndpointRequest.to(HealthEndpoint.class)).permitAll()
                         .anyRequest().authenticated())
                 // CSRF 無効化
                 .csrf(csrf -> csrf.disable())

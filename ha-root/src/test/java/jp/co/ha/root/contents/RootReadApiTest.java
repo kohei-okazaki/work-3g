@@ -8,9 +8,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.DateTimeException;
 import java.time.LocalDate;
@@ -20,7 +17,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
@@ -32,7 +28,6 @@ import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 import jp.co.ha.db.entity.InquiryStatusMt;
 import jp.co.ha.db.entity.RootRoleMt;
-import jp.co.ha.root.contents.healthcheck.controller.HealthCheckApiController;
 import jp.co.ha.root.contents.tools.controller.InquiryStatusMtListApiController;
 import jp.co.ha.root.contents.tools.controller.RoleMtListApiController;
 import jp.co.ha.root.contents.tools.request.InquiryStatusMtListApiRequest;
@@ -42,26 +37,11 @@ import jp.co.ha.root.contents.top.request.TopApiRequest;
 import jp.co.ha.root.type.RootApiResult;
 
 /**
- * 管理者APIの疎通確認、グラフ集計、ロールと問い合わせステータスの結果を検証する。
+ * 管理者APIのグラフ集計、ロールと問い合わせステータスの結果を検証する。
  *
  * @version 1.0.0
  */
 public class RootReadApiTest {
-
-    /**
-     * HTTPの疎通確認エンドポイントが成功コードをJSONで返すことを確認する。
-     *
-     * @throws Exception
-     *     疎通確認リクエストの実行に失敗した場合
-     */
-    @Test
-    void servesHealthCheckAtRootEndpoint() throws Exception {
-        var mvc = MockMvcBuilders.standaloneSetup(new HealthCheckApiController(null, null)).build();
-
-        mvc.perform(get("/api/root/healthcheck"))
-                .andExpect(status().isOk())
-                .andExpect(content().json("{\"result\":\"0\"}"));
-    }
 
     /**
      * うるう年2月の全日を検索し、登録数を対応するグラフへ割り当てる。
