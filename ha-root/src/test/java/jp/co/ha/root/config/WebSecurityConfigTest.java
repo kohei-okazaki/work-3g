@@ -25,8 +25,9 @@ import org.springframework.boot.availability.LivenessState;
 import org.springframework.boot.availability.ReadinessState;
 import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
-import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -47,6 +48,9 @@ import jp.co.ha.root.contents.auth.AuthInfo;
  * @version 1.0.0
  */
 public class WebSecurityConfigTest {
+
+    /** アプリケーション起動テストからテスト用構成を隔離するプロファイル。 */
+    private static final String FIXTURE_PROFILE = "root-security-test";
 
     /**
      * CORSで設定済みフロントのオリジンと認証レスポンスヘッダーを許可する。
@@ -160,8 +164,10 @@ public class WebSecurityConfigTest {
                 .withBean("authService", UserDetailsService.class, () -> mock(UserDetailsService.class))
                 .withBean("passwordEncoderImpl", PasswordEncoder.class, () -> mock(PasswordEncoder.class))
                 .withBean(ApplicationProperties.class, () -> properties)
-                .withInitializer(context -> context.getBeanFactory()
-                        .registerSingleton("jwtSigningKeyProvider", keyProvider));
+                .withInitializer(context -> {
+                    context.getEnvironment().addActiveProfile(FIXTURE_PROFILE);
+                    context.getBeanFactory().registerSingleton("jwtSigningKeyProvider", keyProvider);
+                });
     }
 
     /**
@@ -169,8 +175,9 @@ public class WebSecurityConfigTest {
      *
      * @version 1.0.0
      */
-    @Configuration(proxyBeanMethods = false)
+    @TestConfiguration(proxyBeanMethods = false)
     @EnableAutoConfiguration
+    @Profile(FIXTURE_PROFILE)
     public static class AutoConfigurationFixture {
     }
 
@@ -180,6 +187,7 @@ public class WebSecurityConfigTest {
      * @version 1.0.0
      */
     @RestController
+    @Profile(FIXTURE_PROFILE)
     public static class SecurityEndpoint {
 
         /**

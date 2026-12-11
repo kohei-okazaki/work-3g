@@ -25,10 +25,11 @@ import org.springframework.boot.batch.jdbc.autoconfigure.BatchJdbcAutoConfigurat
 import org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.MessageSource;
-import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.support.JdbcTransactionManager;
@@ -48,6 +49,9 @@ import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
  */
 public class BatchJobParametersPersistenceTest {
 
+    /** アプリケーション起動テストからパラメータ保存用ジョブを隔離するプロファイル。 */
+    private static final String FIXTURE_PROFILE = "batch-persistence-test";
+
     /**
      * 異なる実行 ID で同じジョブを二度起動し、最初の起動で記録した実行が DB に残ることを確認する。
      */
@@ -63,8 +67,10 @@ public class BatchJobParametersPersistenceTest {
                         BatchAutoConfiguration.class,
                         BatchJdbcAutoConfiguration.class,
                         BatchJobLauncherAutoConfiguration.class))
-                .withInitializer(context -> context.getBeanFactory()
-                        .registerSingleton("slack", mock(SlackApiComponent.class)))
+                .withInitializer(context -> {
+                    context.getEnvironment().addActiveProfile(FIXTURE_PROFILE);
+                    context.getBeanFactory().registerSingleton("slack", mock(SlackApiComponent.class));
+                })
                 .withUserConfiguration(TestBatchConfiguration.class)
                 .withPropertyValues("spring.datasource.url=" + url,
                         "spring.flyway.locations=classpath:db/batch-test",
@@ -138,7 +144,8 @@ public class BatchJobParametersPersistenceTest {
      *
      * @version 1.0.0
      */
-    @Configuration(proxyBeanMethods = false)
+    @TestConfiguration(proxyBeanMethods = false)
+    @Profile(FIXTURE_PROFILE)
     public static class TestBatchConfiguration {
 
         /**

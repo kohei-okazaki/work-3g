@@ -1,5 +1,7 @@
 # ha-docs
 
+JavaアプリケーションのBean構成は [Springの依存性注入](./content/03_design/Springの依存性注入.md) を参照してください。
+
 ## DB定義・SQL
 
 | 配置先 | 内容 |
