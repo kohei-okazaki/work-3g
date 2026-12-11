@@ -4,6 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoReferenceApiRequest;
@@ -18,6 +22,15 @@ import jp.co.ha.common.validator.BeanValidator;
  * @version 1.0.0
  */
 public class BaseAppApiControllerTest {
+
+    /** このテストの検証に使うファクトリー。 */
+    private ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
+
+    /** テスト実行後にバリデーションのリソースを解放する。 */
+    @AfterEach
+    void closeValidatorFactory() {
+        validatorFactory.close();
+    }
 
     /**
      * アカウントと健康情報IDの必須条件を満たした照会入力を通すことを検証する。
@@ -52,7 +65,7 @@ public class BaseAppApiControllerTest {
      * @return アプリの標準バリデータを設定したコントローラ
      */
     private BaseAppApiController<HealthInfoReferenceApiRequest, HealthInfoReferenceApiResponse> controller() {
-        return new ReferenceController(new BeanValidator<>());
+        return new ReferenceController(new BeanValidator(validatorFactory.getValidator()));
     }
 
     /**
@@ -69,7 +82,7 @@ public class BaseAppApiControllerTest {
          * @param validator
          *     リクエストの検証に使用するバリデーター
          */
-        public ReferenceController(BeanValidator<HealthInfoReferenceApiRequest> validator) {
+        public ReferenceController(BeanValidator validator) {
             super(validator);
         }
 

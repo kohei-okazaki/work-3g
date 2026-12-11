@@ -1,235 +1,138 @@
 package jp.co.ha.common.validator;
 
+import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
 import java.util.Arrays;
-import java.util.Optional;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
-import org.springframework.stereotype.Component;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ValidationException;
+import jakarta.validation.Validator;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.metadata.PropertyDescriptor;
+
+import org.springframework.util.ReflectionUtils;
 
 import jp.co.ha.common.exception.SystemRuntimeException;
 import jp.co.ha.common.util.BeanUtil;
-import jp.co.ha.common.util.BeanUtil.AccessorType;
 import jp.co.ha.common.validator.ValidateErrorResult.ValidateError;
 import jp.co.ha.common.validator.annotation.Flag;
 import jp.co.ha.common.validator.annotation.Length;
-import jp.co.ha.common.validator.annotation.Max;
-import jp.co.ha.common.validator.annotation.Min;
 import jp.co.ha.common.validator.annotation.Pattern;
-import jp.co.ha.common.validator.annotation.Required;
 import jp.co.ha.common.validator.annotation.ValidateIgnore;
 
 /**
- * 妥当性チェッククラス<br>
- * 以下の順に妥当性チェック実施
+ * Jakarta Validationのプロパティ検証結果を、既存のAPIと取込処理で使うエラー形式に変換する。
  *
- * <ul>
- * <li>必須チェック</li>
- * <li>最大桁数チェック</li>
- * <li>最小桁数チェック</li>
- * <li>文字長チェック</li>
- * <li>型チェック</li>
- * <li>フラグ型チェック</li>
- * </ul>
- *
- * @param <T>
- *     検査対象クラス
  * @version 1.0.0
  */
-@Component
-public class BeanValidator<T> {
+public class BeanValidator {
+
+    /** 同じフィールドで複数の違反が発生した場合の優先順。 */
+    private static final List<Class<? extends Annotation>> CONSTRAINT_ORDER = List.of(
+            NotNull.class, NotBlank.class, NotEmpty.class, Length.class, Pattern.class, PositiveOrZero.class,
+            Flag.class);
+
+    /** Spring Bootが構成したJakarta Validator。 */
+    private final Validator validator;
 
     /**
-     * 指定したクラスの妥当性チェックを行う<br>
-     * <code>ignore</code>は妥当性チェックを行わない
+     * プロパティ制約の評価に使用するバリデーターを受け取る。
      *
-     * @param t
-     *     validate対象クラス
-     * @param ignore
-     *     妥当性チェックを行わないフィールド
-     * @return 妥当性チェック結果
-     * @throws SystemRuntimeException
-     *     検証対象のフィールドの値を取得できなかった場合
+     * @param validator
+     *     Jakarta Validator
      */
-    @SuppressWarnings("unchecked")
-    public ValidateErrorResult validate(T t, String... ignore) {
-        ValidateErrorResult result = new ValidateErrorResult();
-        Class<T> clazz = (Class<T>) t.getClass();
+    public BeanValidator(Validator validator) {
+        this.validator = validator;
+    }
+
+    /**
+     * 除外指定を適用したうえで、入力のプロパティ制約を既定グループで検証する。
+     *
+     * @param bean
+     *     検証対象の入力
+     * @param ignore
+     *     この呼び出しで検証を省略するプロパティ名
+     * @return フィールド宣言順および制約の優先順で並べたエラー
+     * @throws SystemRuntimeException
+     *     Jakarta Validatorで制約を評価できなかった場合
+     */
+    public ValidateErrorResult validate(Object bean, String... ignore) {
+        Class<?> type = bean.getClass();
+        List<String> ignoredNames = Arrays.asList(ignore);
         try {
-            for (Field f : BeanUtil.getFieldList(clazz)) {
-                if (isIgnore(f) || Arrays.asList(ignore).contains(f.getName())) {
-                    continue;
-                }
-                Object value = BeanUtil
-                        .getAccessor(f.getName(), clazz, AccessorType.GETTER).invoke(t);
-                String property = Optional.ofNullable(value).orElse("").toString();
-                if (f.isAnnotationPresent(Required.class)) {
-                    validateRequired(property, f, result);
-                }
-                if (f.isAnnotationPresent(Min.class)) {
-                    validateMin(property, f, result);
-                }
-                if (f.isAnnotationPresent(Max.class)) {
-                    validateMax(property, f, result);
-                }
-                if (f.isAnnotationPresent(Length.class)) {
-                    validateLength(property, f, result);
-                }
-                if (f.isAnnotationPresent(Pattern.class)) {
-                    validatePattern(property, f, result);
-                }
-                if (f.isAnnotationPresent(Flag.class)) {
-                    validateFlag(property, f, result);
-                }
-            }
-        } catch (Exception e) {
+            List<ConstraintViolation<Object>> violations = validator.getConstraintsForClass(type)
+                    .getConstrainedProperties().stream()
+                    .map(PropertyDescriptor::getPropertyName)
+                    .filter(name -> !ignoredNames.contains(name) && !isIgnored(type, name))
+                    .flatMap(name -> validator.validateProperty(bean, name).stream())
+                    .toList();
+            return toResult(type, violations);
+        } catch (ValidationException e) {
             throw new SystemRuntimeException(e);
         }
-
-        return result;
     }
 
     /**
-     * 指定したクラスの妥当性チェックを行う
+     * フィールド上の恒久的な検証除外指定を確認する。
      *
-     * @param t
-     *     validate対象クラス
-     * @return 妥当性チェック結果
-     * @throws SystemRuntimeException
-     *     検証対象のフィールドの値を取得できなかった場合
+     * @param type
+     *     入力の型
+     * @param name
+     *     Jakarta Validationが検出したプロパティ名
+     * @return 除外アノテーションが付いたフィールドの場合はtrue
      */
-    public ValidateErrorResult validate(T t) {
-        return validate(t, "");
+    private boolean isIgnored(Class<?> type, String name) {
+        Field field = ReflectionUtils.findField(type, name);
+        return field != null && field.isAnnotationPresent(ValidateIgnore.class);
     }
 
     /**
-     * validate処理を実施するフィールドがどうか判定する
+     * 先頭のエラーを使う呼び出し元に合わせ、複数の違反を従来の順に整える。
      *
-     * @param f
-     *     フィールド
-     * @return validate処理を実施しない場合true, それ以外の場合false
+     * @param type
+     *     入力の型
+     * @param violations
+     *     Jakarta Validatorが返した違反
+     * @return エラーにフィールド名、メッセージ、入力値を保持した検証結果
      */
-    private boolean isIgnore(Field f) {
-        return f.isAnnotationPresent(ValidateIgnore.class);
-    }
-
-    /**
-     * 文字列型の必須チェック
-     *
-     * @param value
-     *     値
-     * @param f
-     *     フィールド
-     * @param result
-     *     妥当性チェック結果
-     */
-    private void validateRequired(String value, Field f, ValidateErrorResult result) {
-        RequiredValidator validator = new RequiredValidator();
-        validator.initialize(f.getAnnotation(Required.class));
-        boolean notError = validator.isValid(value, null);
-        if (!notError) {
-            result.add(new ValidateError(f.getName(),
-                    f.getAnnotation(Required.class).message(), value));
+    private ValidateErrorResult toResult(Class<?> type, List<ConstraintViolation<Object>> violations) {
+        var ordered = violations.stream();
+        if (violations.size() > 1) {
+            Map<String, Integer> fieldOrder = new HashMap<>();
+            // 検証自体にはフィールド走査を使わず、複数のエラーを並べるときだけ宣言順を参照する。
+            for (Field field : BeanUtil.getFieldList(type)) {
+                fieldOrder.putIfAbsent(field.getName(), fieldOrder.size());
+            }
+            ordered = ordered.sorted(Comparator
+                    .comparingInt((ConstraintViolation<Object> violation) -> fieldOrder
+                            .getOrDefault(violation.getPropertyPath().toString(), Integer.MAX_VALUE))
+                    .thenComparing(violation -> violation.getPropertyPath().toString())
+                    .thenComparingInt(this::constraintOrder)
+                    .thenComparing(ConstraintViolation::getMessageTemplate));
         }
+        List<ValidateError> errors = ordered.map(violation -> new ValidateError(
+                violation.getPropertyPath().toString(), violation.getMessageTemplate(),
+                Objects.toString(violation.getInvalidValue(), ""))).toList();
+        return new ValidateErrorResult(errors);
     }
 
     /**
-     * 最小桁数チェック
+     * 既存の制約を優先し、追加された制約をその後ろに並べる。
      *
-     * @param value
-     *     値
-     * @param f
-     *     フィールド
-     * @param result
-     *     妥当性チェック結果
+     * @param violation
+     *     順位を求める制約違反
+     * @return 同じプロパティ内での制約の順位
      */
-    private void validateMin(String value, Field f, ValidateErrorResult result) {
-        MinValidator validator = new MinValidator();
-        validator.initialize(f.getAnnotation(Min.class));
-        boolean notError = validator.isValid(value, null);
-        if (!notError) {
-            result.add(new ValidateError(f.getName(),
-                    f.getAnnotation(Min.class).message(), value));
-        }
+    private int constraintOrder(ConstraintViolation<?> violation) {
+        int index = CONSTRAINT_ORDER.indexOf(violation.getConstraintDescriptor().getAnnotation().annotationType());
+        return index < 0 ? CONSTRAINT_ORDER.size() : index;
     }
-
-    /**
-     * 最大桁数チェック
-     *
-     * @param value
-     *     値
-     * @param f
-     *     フィールド
-     * @param result
-     *     妥当性チェック結果
-     */
-    private void validateMax(String value, Field f, ValidateErrorResult result) {
-        MaxValidator validator = new MaxValidator();
-        validator.initialize(f.getAnnotation(Max.class));
-        boolean notError = validator.isValid(value, null);
-        if (!notError) {
-            result.add(new ValidateError(f.getName(),
-                    f.getAnnotation(Max.class).message(), value));
-        }
-    }
-
-    /**
-     * 文字長チェック
-     *
-     * @param value
-     *     値
-     * @param f
-     *     フィールド
-     * @param result
-     *     妥当性チェック結果
-     */
-    private void validateLength(String value, Field f, ValidateErrorResult result) {
-        LengthValidator validator = new LengthValidator();
-        validator.initialize(f.getAnnotation(Length.class));
-        boolean notError = validator.isValid(value, null);
-        if (!notError) {
-            result.add(new ValidateError(f.getName(),
-                    f.getAnnotation(Length.class).message(), value));
-        }
-    }
-
-    /**
-     * 型チェック
-     *
-     * @param value
-     *     値
-     * @param f
-     *     フィールド
-     * @param result
-     *     妥当性チェック結果
-     */
-    private void validatePattern(String value, Field f, ValidateErrorResult result) {
-        PatternValidator validator = new PatternValidator();
-        validator.initialize(f.getAnnotation(Pattern.class));
-        boolean notError = validator.isValid(value, null);
-        if (!notError) {
-            result.add(new ValidateError(f.getName(),
-                    f.getAnnotation(Pattern.class).message(), value));
-        }
-    }
-
-    /**
-     * フラグ型チェック
-     *
-     * @param value
-     *     値
-     * @param f
-     *     フィールド
-     * @param result
-     *     妥当性チェック結果
-     */
-    private void validateFlag(String value, Field f, ValidateErrorResult result) {
-        FlagValidator validator = new FlagValidator();
-        validator.initialize(f.getAnnotation(Flag.class));
-        boolean notError = validator.isValid(value, null);
-        if (!notError) {
-            result.add(new ValidateError(f.getName(),
-                    f.getAnnotation(Flag.class).message(), value));
-        }
-    }
-
 }

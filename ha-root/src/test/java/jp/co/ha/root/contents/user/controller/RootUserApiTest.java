@@ -27,11 +27,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.DefaultTransactionDefinition;
 import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
+import jp.co.ha.business.component.UserWriteTransaction;
 import jp.co.ha.business.db.crud.create.RootLoginInfoCreateService;
 import jp.co.ha.business.db.crud.create.RootUserRoleDetailMtCreateService;
 import jp.co.ha.business.db.crud.create.RootUserRoleMngMtCreateService;
@@ -90,15 +91,12 @@ public class RootUserApiTest {
 
     /**
      * 確認パスワードが異なるときはトランザクションを開始する前に失敗を返す。
-     *
-     * @throws BaseException
-     *     管理者登録に失敗した場合
      */
     @Test
-    void rejectsPasswordMismatchBeforeOpeningTransaction() throws BaseException {
+    void rejectsPasswordMismatchBeforeOpeningTransaction() {
         PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
         UserEntryApiController controller = new UserEntryApiController(null, null, null, null, null, null,
-                null, transactions, null);
+                null, new UserWriteTransaction(new TransactionTemplate(transactions)));
         UserEntryApiRequest request = new UserEntryApiRequest();
         request.setPassword("example");
         request.setConfPassword("different");
@@ -133,7 +131,7 @@ public class RootUserApiTest {
         var search = mock(RootLoginInfoSearchService.class);
         var update = mock(RootLoginInfoUpdateService.class);
         var controller = new UserEditApiController(null, mock(SlackApiComponent.class), search, update,
-                null, null, null, null, transactions, null);
+                null, null, null, null, new UserWriteTransaction(new TransactionTemplate(transactions)));
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
         mvc.perform(put("/api/root/user/42")
@@ -177,12 +175,11 @@ public class RootUserApiTest {
         HashEncoder encoder = mock(HashEncoder.class);
         when(encoder.encode("example", "")).thenReturn("password-hash");
         PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
-        var definition = new DefaultTransactionDefinition();
         TransactionStatus tx = mock(TransactionStatus.class);
-        when(transactions.getTransaction(definition)).thenReturn(tx);
+        when(transactions.getTransaction(any())).thenReturn(tx);
         UserEntryApiController controller = new UserEntryApiController(null,
                 mock(SlackApiComponent.class), roles, roleGroup, roleAssignment, create, encoder,
-                transactions, definition);
+                new UserWriteTransaction(new TransactionTemplate(transactions)));
         UserEntryApiRequest request = new UserEntryApiRequest();
         request.setPassword("example");
         request.setConfPassword("example");
@@ -228,11 +225,11 @@ public class RootUserApiTest {
         RootLoginInfoUpdateService update = mock(RootLoginInfoUpdateService.class);
         HashEncoder encoder = mock(HashEncoder.class);
         PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
-        var definition = new DefaultTransactionDefinition();
         TransactionStatus tx = mock(TransactionStatus.class);
-        when(transactions.getTransaction(definition)).thenReturn(tx);
+        when(transactions.getTransaction(any())).thenReturn(tx);
         UserEditApiController controller = new UserEditApiController(null, mock(SlackApiComponent.class),
-                search, update, remove, assign, roles, encoder, transactions, definition);
+                search, update, remove, assign, roles, encoder,
+                new UserWriteTransaction(new TransactionTemplate(transactions)));
         UserEditApiRequest request = new UserEditApiRequest();
         request.setRoles(List.of(RootRoleType.REF));
         request.setPasswordExpire(LocalDate.of(2027, 1, 1));
@@ -271,19 +268,19 @@ public class RootUserApiTest {
         IllegalStateException failure = new IllegalStateException("role update failed");
         doThrow(failure).when(remove).deleteByUser(72L);
         PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
-        var definition = new DefaultTransactionDefinition();
         TransactionStatus tx = mock(TransactionStatus.class);
-        when(transactions.getTransaction(definition)).thenReturn(tx);
+        when(transactions.getTransaction(any())).thenReturn(tx);
         SlackApiComponent slack = mock(SlackApiComponent.class);
         UserEditApiController controller = new UserEditApiController(null, slack, search, null, remove,
-                null, null, null, transactions, definition);
+                null, null, null, new UserWriteTransaction(new TransactionTemplate(transactions)));
 
         var response = controller.edit(42L, new UserEditApiRequest());
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         assertEquals("data update error", response.getBody().getErrorList().getFirst().getMessage());
-        verify(transactions).rollback(tx);
+        var actions = inOrder(transactions, slack);
+        actions.verify(transactions).rollback(tx);
+        actions.verify(slack).sendError(ContentType.ROOT, failure);
         verify(transactions, never()).commit(tx);
-        verify(slack).sendError(ContentType.ROOT, failure);
     }
 }

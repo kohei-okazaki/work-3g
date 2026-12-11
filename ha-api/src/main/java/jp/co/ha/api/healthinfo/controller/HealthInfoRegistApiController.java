@@ -39,7 +39,7 @@ public class HealthInfoRegistApiController extends
      * @param service
      *     APIキーを照合して健康情報を登録するサービス
      */
-    public HealthInfoRegistApiController(BeanValidator<HealthInfoRegistApiRequest> validator,
+    public HealthInfoRegistApiController(BeanValidator validator,
             HealthInfoRegistService service) {
         super(validator);
         this.service = service;

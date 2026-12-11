@@ -2,11 +2,12 @@ package jp.co.ha.dashboard.breathingcapacity.form;
 
 import java.math.BigDecimal;
 
+import jakarta.validation.constraints.NotNull;
+
 import jp.co.ha.common.log.annotation.Mask;
 import jp.co.ha.common.type.RegexType;
 import jp.co.ha.common.validator.annotation.Decimal;
 import jp.co.ha.common.validator.annotation.Pattern;
-import jp.co.ha.common.validator.annotation.Required;
 import jp.co.ha.common.web.form.BaseForm;
 
 /**
@@ -17,7 +18,7 @@ import jp.co.ha.common.web.form.BaseForm;
 public class BreathingCapacityForm implements BaseForm {
 
     /** 年齢 */
-    @Required(message = "年齢が未入力です")
+    @NotNull(message = "年齢が未入力です")
     @Pattern(regixPattern = RegexType.HALF_NUMBER, message = "年齢は半角数字で入力して下さい")
     @Decimal(min = "0", max = "150", message = "年齢は0~150で入力してください")
     private Integer age;
@@ -25,7 +26,7 @@ public class BreathingCapacityForm implements BaseForm {
     private String gender;
     /** 身長 */
     @Mask
-    @Required(message = "身長が未入力です")
+    @NotNull(message = "身長が未入力です")
     @Decimal(min = "0", max = "300", message = "身長は0~300で入力してください")
     private BigDecimal height;
 

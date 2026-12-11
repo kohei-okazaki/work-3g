@@ -12,6 +12,10 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -53,6 +57,15 @@ import jp.co.ha.db.entity.User;
 @Tag("integration")
 public class HealthInfoOpenApiIntegrationTest {
 
+    /** このテストの検証に使うファクトリー。 */
+    private ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
+
+    /** テスト実行後にバリデーションのリソースを解放する。 */
+    @AfterEach
+    void closeValidatorFactory() {
+        validatorFactory.close();
+    }
+
     /** OpenAPIとMVCで使用する登録ルートのテンプレート。 */
     private static final String HEALTH_INFO_PATH = "/api/{seq_user_id}/healthinfo";
     /** 利用者のAPIキーを照合するためのテスト用固定値。 */
@@ -80,7 +93,7 @@ public class HealthInfoOpenApiIntegrationTest {
         try (var stream = new ClassPathResource("contracts/health-api/openapi.yaml").getInputStream()) {
             openApi = new YAMLMapper().readTree(stream);
         }
-        var controller = new HealthInfoRegistApiController(new BeanValidator<>(), registrationService());
+        var controller = new HealthInfoRegistApiController(new BeanValidator(validatorFactory.getValidator()), registrationService());
         var advice = new RestApiExceptionHandler(new StaticMessageSource(), mock(SlackApiComponent.class));
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(advice).build();

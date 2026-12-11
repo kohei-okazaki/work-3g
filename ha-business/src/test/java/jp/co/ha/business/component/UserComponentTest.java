@@ -18,9 +18,12 @@ import java.math.BigDecimal;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
-import org.springframework.transaction.support.DefaultTransactionDefinition;
+import org.springframework.transaction.TransactionSystemException;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import jp.co.ha.business.db.crud.create.HealthInfoFileSettingCreateService;
 import jp.co.ha.business.db.crud.create.UserCreateService;
@@ -101,6 +104,47 @@ public class UserComponentTest {
     }
 
     /**
+     * コミット時の例外を登録エラーに変換し、完了済みのトランザクションを再度操作しないことを検証する。
+     *
+     * @throws BaseException
+     *     ハッシュ処理のモックを設定できなかった場合
+     */
+    @Test
+    void preservesCommitFailureAsRegistrationError() throws BaseException {
+        var fixture = new RegistrationFixture();
+        var failure = new TransactionSystemException("commit failed");
+        doThrow(failure).when(fixture.TRANSACTION_MANAGER).commit(fixture.TRANSACTION);
+        doThrow(new IllegalTransactionStateException("already completed"))
+                .when(fixture.TRANSACTION_MANAGER).rollback(fixture.TRANSACTION);
+
+        var error = assertThrows(BusinessException.class,
+                () -> fixture.component.executeRegistUser(user()));
+
+        assertEquals(BusinessErrorCode.USER_REGIST_ERROR, error.getErrorCode());
+        assertSame(failure, error.getCause());
+        verify(fixture.TRANSACTION_MANAGER, never()).rollback(any());
+    }
+
+    /**
+     * トランザクション開始に失敗したときは元の例外を返し、書き込みには進まないことを検証する。
+     *
+     * @throws BaseException
+     *     ハッシュ処理のモックを設定できなかった場合
+     */
+    @Test
+    void propagatesTransactionStartFailure() throws BaseException {
+        var fixture = new RegistrationFixture();
+        var failure = new CannotCreateTransactionException("start failed");
+        when(fixture.TRANSACTION_MANAGER.getTransaction(any())).thenThrow(failure);
+
+        assertSame(failure, assertThrows(CannotCreateTransactionException.class,
+                () -> fixture.component.executeRegistUser(user())));
+        verifyNoInteractions(fixture.USERS, fixture.SETTINGS, fixture.GOALS);
+        verify(fixture.TRANSACTION_MANAGER, never()).commit(any());
+        verify(fixture.TRANSACTION_MANAGER, never()).rollback(any());
+    }
+
+    /**
      * 登録画面の入力を表す合成ユーザを作る。
      *
      * @return 必須の登録項目を設定したDTO
@@ -141,11 +185,10 @@ public class UserComponentTest {
          *     ハッシュ処理のモックを設定できなかった場合
          */
         public RegistrationFixture() throws BaseException {
-            var definition = new DefaultTransactionDefinition();
             var encoder = mock(HashEncoder.class);
             component = new UserComponent(encoder, USERS, null, null, SETTINGS, null,
-                    null, GOALS, null, null, TRANSACTION_MANAGER, definition);
-            when(TRANSACTION_MANAGER.getTransaction(definition)).thenReturn(TRANSACTION);
+                    null, GOALS, null, null, new UserWriteTransaction(new TransactionTemplate(TRANSACTION_MANAGER)));
+            when(TRANSACTION_MANAGER.getTransaction(any())).thenReturn(TRANSACTION);
             when(encoder.encode(eq("example-password"), any(String.class)))
                     .thenAnswer(invocation -> "hash:" + invocation.<String>getArgument(1));
         }

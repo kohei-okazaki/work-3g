@@ -1,10 +1,11 @@
 package jp.co.ha.root.contents.note.request;
 
+import jakarta.validation.constraints.NotBlank;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jp.co.ha.common.validator.LengthMode;
 import jp.co.ha.common.validator.annotation.Length;
-import jp.co.ha.common.validator.annotation.Required;
 import jp.co.ha.common.web.form.BaseApiRequest;
 import jp.co.ha.root.base.BaseRootApiRequest;
 
@@ -17,13 +18,13 @@ public class NoteEditApiRequest extends BaseRootApiRequest implements BaseApiReq
 
     /** UTF-8で30バイトまでのメモ件名。 */
     @JsonProperty("title")
-    @Required(message = "title is required")
+    @NotBlank(message = "title is required")
     @Length(length = 30, mode = LengthMode.LESS_EQUAL, utf8Bytes = true,
             message = "title must be at most 30 UTF-8 bytes")
     private String title;
     /** メモ内容 */
     @JsonProperty("detail")
-    @Required(message = "detail is required")
+    @NotBlank(message = "detail is required")
     private String detail;
 
     /**

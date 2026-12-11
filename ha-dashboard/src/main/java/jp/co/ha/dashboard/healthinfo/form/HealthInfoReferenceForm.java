@@ -2,6 +2,9 @@ package jp.co.ha.dashboard.healthinfo.form;
 
 import java.time.LocalDate;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
 import org.springframework.format.annotation.DateTimeFormat;
 
 import jp.co.ha.common.type.RegexType;
@@ -9,7 +12,6 @@ import jp.co.ha.common.validator.LengthMode;
 import jp.co.ha.common.validator.annotation.Flag;
 import jp.co.ha.common.validator.annotation.Length;
 import jp.co.ha.common.validator.annotation.Pattern;
-import jp.co.ha.common.validator.annotation.Required;
 import jp.co.ha.common.web.form.BaseForm;
 
 /**
@@ -25,11 +27,11 @@ public class HealthInfoReferenceForm implements BaseForm {
     @Length(length = 8, mode = LengthMode.LESS_EQUAL, message = "健康情報IDは8桁以下で入力してください")
     private String seqHealthInfoId;
     /** 健康情報作成日直接指定フラグ */
-    @Required(message = "健康情報作成日直接指定フラグが未入力です")
+    @NotBlank(message = "健康情報作成日直接指定フラグが未入力です")
     @Flag(message = "健康情報作成日直接指定フラグの値が不正です")
     private String healthInfoRegDateSelectFlag;
     /** 健康情報作成日(開始) */
-    @Required(message = "健康情報作成日が未入力です")
+    @NotNull(message = "健康情報作成日が未入力です")
     @DateTimeFormat(pattern = "yyyy-MM-dd")
     private LocalDate fromHealthInfoRegDate;
     /** 健康情報作成日(終了) */

@@ -2,9 +2,10 @@ package jp.co.ha.dashboard.healthinfo.form;
 
 import java.math.BigDecimal;
 
+import jakarta.validation.constraints.NotNull;
+
 import jp.co.ha.common.log.annotation.Mask;
 import jp.co.ha.common.validator.annotation.Decimal;
-import jp.co.ha.common.validator.annotation.Required;
 import jp.co.ha.common.web.form.BaseForm;
 
 /**
@@ -18,12 +19,12 @@ public class HealthInfoForm implements BaseForm {
     private Long seqHealthInfoId;
     /** 身長 */
     @Mask
-    @Required(message = "身長が未入力です")
+    @NotNull(message = "身長が未入力です")
     @Decimal(min = "1", max = "300", message = "身長が不正な値です")
     private BigDecimal height;
     /** 体重 */
     @Mask
-    @Required(message = "体重が未入力です")
+    @NotNull(message = "体重が未入力です")
     @Decimal(min = "1", max = "300", message = "体重が不正な値です")
     private BigDecimal weight;
     /** 登録結果の画面表示に使う体格指数（BMI） */

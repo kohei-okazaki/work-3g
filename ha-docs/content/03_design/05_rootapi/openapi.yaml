@@ -446,7 +446,7 @@ paths:
       tags:
         - RootAdminUser
       security: []
-      description: 認証不要。passwordとconf_passwordの一致を確認し、照会権限01を付けたユーザをトランザクションで作成する。有効期限はシステム日付の6か月後。登録失敗は400 data regist error。
+      description: 認証不要。passwordとconf_passwordの一致を確認し、照会権限01を付けたユーザをトランザクションで作成する。有効期限はシステム日付の6か月後。登録処理中またはコミット時の失敗は400「data regist error」。トランザクション開始時の失敗は500「unexpected error.」。
       requestBody:
         required: true
         content:
@@ -489,7 +489,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RootAdminUserEditRequest'
-      description: 結合検索結果がなければ400 data illegal error。権限詳細置き換えとログイン情報更新を同一トランザクションで行い、失敗は400 data update error。
+      description: 結合検索結果がなければ400 data illegal error。権限詳細置き換えとログイン情報更新を同一トランザクションで行う。更新処理中またはコミット時の失敗は400「data update error」。トランザクション開始時の失敗は500「unexpected error.」。
       responses:
         '200':
           description: 正常終了。resultは文字列の0。
@@ -1585,7 +1585,7 @@ components:
         delete_flag:
           type: boolean
           default: false
-          description: 削除状態。プリミティブbooleanであり、省略時false。@Requiredがあっても省略は検出しない。falseも既存データへ反映する。
+          description: 削除状態。プリミティブbooleanであり、省略時はfalse。falseも既存データへ反映する。
         password:
           type:
             - string

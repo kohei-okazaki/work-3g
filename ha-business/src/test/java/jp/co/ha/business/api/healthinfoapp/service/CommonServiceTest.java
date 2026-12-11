@@ -10,7 +10,6 @@ import java.util.Optional;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.springframework.transaction.support.DefaultTransactionDefinition;
 
 import jp.co.ha.business.api.healthinfoapp.request.BaseAppApiRequest;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoReferenceApiRequest;
@@ -115,7 +114,7 @@ public class CommonServiceTest {
      */
     private CommonService service(ApiType apiType, UserSearchService search) {
         UserComponent component = new UserComponent(null, null, search, null, null, null,
-                null, null, null, null, null, new DefaultTransactionDefinition());
+                null, null, null, null, null);
         return apiType == ApiType.REGIST
                 ? new HealthInfoRegistServiceImpl(component, null, null, null, null)
                 : new HealthInfoReferenceServiceImpl(component, null);

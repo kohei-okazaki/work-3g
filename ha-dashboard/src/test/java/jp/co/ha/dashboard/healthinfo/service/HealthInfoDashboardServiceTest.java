@@ -11,6 +11,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.ui.ExtendedModelMap;
@@ -47,6 +51,15 @@ import jp.co.ha.db.entity.custom.CompositeHealthInfo;
  * @version 1.0.0
  */
 public class HealthInfoDashboardServiceTest {
+
+    /** このテストの検証に使うファクトリー。 */
+    private ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
+
+    /** テスト実行後にバリデーションのリソースを解放する。 */
+    @AfterEach
+    void closeValidatorFactory() {
+        validatorFactory.close();
+    }
 
     /**
      * 体重変化の大きさとステータスを登録完了画面へ渡すことを確認する。
@@ -131,7 +144,7 @@ public class HealthInfoDashboardServiceTest {
     @Test
     void rejectsCsvRowsForAnotherUser() {
         HealthInfoFileRegistService service = new HealthInfoFileRegistServiceImpl(null, null, null, null,
-                new BeanValidator<>());
+                new BeanValidator(validatorFactory.getValidator()));
         var input = new HealthInfoCsvUploadModel();
         input.setSeqUserId("9");
         input.setHeight("170.0");

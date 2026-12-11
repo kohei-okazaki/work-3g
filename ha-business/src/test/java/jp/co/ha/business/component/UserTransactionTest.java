@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
@@ -30,9 +31,12 @@ import org.springframework.context.annotation.EnableAspectJAutoProxy;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import jp.co.ha.business.db.crud.create.HealthInfoFileSettingCreateService;
 import jp.co.ha.business.db.crud.create.impl.HealthInfoFileSettingCreateServiceImpl;
@@ -140,6 +144,45 @@ public class UserTransactionTest {
     }
 
     /**
+     * 自動構成の既定分離レベルと異なる接続でも、新規のユーザ書き込みはREAD_COMMITTEDで実行される。
+     */
+    @Test
+    void startsReadCommittedTransaction() {
+        withDatabase((context, jdbc) -> {
+            ConnectionCallback<Integer> isolation = Connection::getTransactionIsolation;
+            assertEquals(Connection.TRANSACTION_REPEATABLE_READ, jdbc.execute(isolation));
+            var transaction = context.getBean(UserWriteTransaction.class);
+
+            Integer transactionIsolation = transaction.execute(() -> {
+                assertFalse(TransactionSynchronizationManager.isCurrentTransactionReadOnly());
+                return jdbc.execute(isolation);
+            });
+            assertEquals(Connection.TRANSACTION_READ_COMMITTED, transactionIsolation);
+            assertEquals(Connection.TRANSACTION_REPEATABLE_READ, jdbc.execute(isolation));
+        });
+    }
+
+    /**
+     * ユーザ登録が既存トランザクションに参加し、外側のロールバックで関連レコードも取り消されることを確認する。
+     */
+    @Test
+    void joinsExistingTransaction() {
+        withDatabase((context, jdbc) -> {
+            var transaction = context.getBean(TransactionTemplate.class);
+            var component = context.getBean(UserComponent.class);
+            transaction.executeWithoutResult(status -> {
+                assertDoesNotThrow(() -> component.executeRegistUser(user()));
+                assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM USER", Integer.class));
+                status.setRollbackOnly();
+            });
+
+            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM USER", Integer.class));
+            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM HEALTH_INFO_FILE_SETTING", Integer.class));
+            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM USER_HEALTH_GOAL", Integer.class));
+        });
+    }
+
+    /**
      * 宣言的に開始したトランザクションの正常終了と、書き込み後の例外によるロールバックを確認する。
      */
     @Test
@@ -172,7 +215,8 @@ public class UserTransactionTest {
                 .withUserConfiguration(UserTransactionConfiguration.class)
                 .withBean("aesCrypter", Crypter.class, () -> crypter)
                 .withPropertyValues("spring.datasource.url=jdbc:h2:mem:" + UUID.randomUUID()
-                        + ";MODE=MySQL;NON_KEYWORDS=USER")
+                        + ";MODE=MySQL;NON_KEYWORDS=USER",
+                        "spring.datasource.hikari.transaction-isolation=TRANSACTION_REPEATABLE_READ")
                 .run(context -> {
                     assertNull(context.getStartupFailure());
                     var dataSource = context.getBean(DataSource.class);
@@ -236,7 +280,7 @@ public class UserTransactionTest {
      */
     @Configuration(proxyBeanMethods = false)
     @EnableAspectJAutoProxy(proxyTargetClass = true)
-    @Import({ DbConfig.class, UserComponent.class, UserCreateServiceImpl.class,
+    @Import({ DbConfig.class, UserComponent.class, UserWriteTransaction.class, UserCreateServiceImpl.class,
             UserSearchServiceImpl.class, UserUpdateServiceImpl.class, HealthInfoFileSettingCreateServiceImpl.class,
             HealthInfoFileSettingSearchServiceImpl.class, HealthInfoFileSettingUpdateServiceImpl.class,
             UserHealthGoalCreateServiceImpl.class, UserHealthGoalSelectServiceImpl.class,

@@ -1,11 +1,13 @@
 package jp.co.ha.root.contents.note.request;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jp.co.ha.common.validator.LengthMode;
 import jp.co.ha.common.validator.annotation.Length;
-import jp.co.ha.common.validator.annotation.Min;
-import jp.co.ha.common.validator.annotation.Required;
 import jp.co.ha.common.web.form.BaseApiRequest;
 import jp.co.ha.root.base.BaseRootApiRequest;
 
@@ -18,18 +20,18 @@ public class NoteEntryApiRequest extends BaseRootApiRequest implements BaseApiRe
 
     /** 管理者サイトログイン情報ID */
     @JsonProperty("seq_login_id")
-    @Required(message = "seq_login_id is required")
-    @Min(size = 0, message = "seq_login_id is positive")
+    @NotNull(message = "seq_login_id is required")
+    @Min(value = 0, message = "seq_login_id is positive")
     private Long seqRootLoginInfoId;
     /** UTF-8で30バイトまでのメモ件名。 */
     @JsonProperty("title")
-    @Required(message = "title is required")
+    @NotBlank(message = "title is required")
     @Length(length = 30, mode = LengthMode.LESS_EQUAL, utf8Bytes = true,
             message = "title must be at most 30 UTF-8 bytes")
     private String title;
     /** メモ内容 */
     @JsonProperty("detail")
-    @Required(message = "detail is required")
+    @NotBlank(message = "detail is required")
     private String detail;
 
     /**

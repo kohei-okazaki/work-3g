@@ -6,7 +6,6 @@ spotbugs	ha-common	jp.co.ha.common.io.file.csv.writer.CsvWriter	EI_EXPOSE_REP2	e
 spotbugs	ha-common	jp.co.ha.common.io.file.excel.builder.BaseExcelBuilder	EI_EXPOSE_REP2	81d1d07bd2052958aa1c0c7adf408a82
 spotbugs	ha-common	jp.co.ha.common.util.FileUtil	RV_RETURN_VALUE_IGNORED_BAD_PRACTICE	cdacc10b70424946b5a9b5a66728f2a5
 spotbugs	ha-common	jp.co.ha.common.util.StringUtil	SBSC_USE_STRINGBUFFER_CONCATENATION	77f571ac8660539c71ae1f5391fbc31c
-spotbugs	ha-common	jp.co.ha.common.validator.ValidateErrorResult	EI_EXPOSE_REP	7113ec2639fec48de70e3a7b7967e492
 spotbugs	ha-common	jp.co.ha.common.web.api.ApiConnectInfo	EI_EXPOSE_REP	2fd104bd3024bfb359eee92fa977baaf
 spotbugs	ha-common	jp.co.ha.common.web.view.BreadcrumbView	EI_EXPOSE_REP	11bd691272e56b6d46df95efb617796a
 spotbugs	ha-common	jp.co.ha.common.web.view.BreadcrumbView	EI_EXPOSE_REP2	b24eec2e06397393e66990c3d1437cf8

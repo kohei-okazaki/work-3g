@@ -9,6 +9,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.math.BigDecimal;
 import java.util.Optional;
 
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
@@ -41,6 +45,15 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public class HealthInfoRegistApiControllerTest {
 
+    /** このテストの検証に使うファクトリー。 */
+    private ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
+
+    /** テスト実行後にバリデーションのリソースを解放する。 */
+    @AfterEach
+    void closeValidatorFactory() {
+        validatorFactory.close();
+    }
+
     /** 登録リクエストの Api-Key ヘッダーに設定する検証用の固定値 */
     private static final String API_KEY = "0123456789abcdef".repeat(4);
 
@@ -56,7 +69,7 @@ public class HealthInfoRegistApiControllerTest {
     @Test
     void acceptsHeightAndWeightWithoutTestMode() throws Exception {
         HealthInfoRegistService service = mock(HealthInfoRegistService.class);
-        HealthInfoRegistApiController controller = new HealthInfoRegistApiController(new BeanValidator<>(),
+        HealthInfoRegistApiController controller = new HealthInfoRegistApiController(new BeanValidator(validatorFactory.getValidator()),
                 service);
 
         MockMvc mvc = MockMvcBuilders.standaloneSetup(controller)
@@ -106,7 +119,7 @@ public class HealthInfoRegistApiControllerTest {
         eligibleUser.setApiKey(API_KEY);
         when(users.findApiUsableById(1L)).thenReturn(Optional.of(eligibleUser));
         var service = new HealthInfoRegistServiceImpl(users, create, null, log, calculator);
-        var controller = new HealthInfoRegistApiController(new BeanValidator<>(), service);
+        var controller = new HealthInfoRegistApiController(new BeanValidator(validatorFactory.getValidator()), service);
         var handler = new RestApiExceptionHandler(new StaticMessageSource(), mock(SlackApiComponent.class));
 
         MockMvcBuilders.standaloneSetup(controller)
@@ -125,6 +138,35 @@ public class HealthInfoRegistApiControllerTest {
 
         verify(users).findApiUsableById(1L);
         verifyNoInteractions(log, calculator, create);
+    }
+
+    /**
+     * 複数項目の入力が不正なら最初のエラーを既存形式で返し、登録サービスを呼び出さない。
+     *
+     * @throws Exception
+     *     MVCリクエストの実行に失敗した場合
+     */
+    @Test
+    void reportsFirstFieldErrorWithoutRegistering() throws Exception {
+        var service = mock(HealthInfoRegistService.class);
+        var validator = new BeanValidator(validatorFactory.getValidator());
+        var controller = new HealthInfoRegistApiController(validator, service);
+        var handler = new RestApiExceptionHandler(new StaticMessageSource(), mock(SlackApiComponent.class));
+
+        MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(handler)
+                .setMessageConverters(new JacksonJsonHttpMessageConverter(JSON_MAPPER))
+                .build()
+                .perform(post("/api/1/healthinfo")
+                        .header("Api-Key", "short")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.result").value("1"))
+                .andExpect(jsonPath("$.error.code").value("CW0017"))
+                .andExpect(jsonPath("$.error.detail").value("heightが未設定です height="));
+
+        verifyNoInteractions(service);
     }
 
     /**

@@ -3,19 +3,22 @@ package jp.co.ha.common.config;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+
+import jakarta.validation.Validator;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.context.properties.bind.validation.BindValidationException;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.boot.validation.autoconfigure.ValidationAutoConfiguration;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.util.ServletRequestPathUtils;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
@@ -33,11 +36,17 @@ import jp.co.ha.common.web.interceptor.RequestInterceptor;
 public class CommonConfigTest {
 
     /**
-     * 共通の入力検証Beanが生成されることを確認する。
+     * Spring Bootの自動構成が提供するJakarta Validatorで入力を検証できることを確認する。
      */
     @Test
     void createsCommonBeanValidator() {
-        assertNotNull(new CommonConfig().beanValidator());
+        new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(ValidationAutoConfiguration.class))
+                .run(context -> {
+                    assertThat(context).hasSingleBean(Validator.class);
+                    var validator = new CommonConfig().beanValidator(context.getBean(Validator.class));
+                    assertTrue(validator.validate(new SystemProperties(null, null)).hasError());
+                });
     }
 
     /**

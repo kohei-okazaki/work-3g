@@ -32,7 +32,7 @@ public abstract class BaseAppApiController<Rq extends BaseAppApiRequest, Rs exte
     /** 入出力の検証結果を記録するロガー */
     protected final Logger LOG = LoggerFactory.getLogger(this.getClass());
     /** 個別APIへ処理を渡す前にリクエストの検証制約を評価する処理 */
-    private final BeanValidator<Rq> validator;
+    private final BeanValidator validator;
 
     /**
      * 健康管理 API のリクエストを検証するための依存関係を初期化する。
@@ -40,7 +40,7 @@ public abstract class BaseAppApiController<Rq extends BaseAppApiRequest, Rs exte
      * @param validator
      *     個別APIへ処理を渡す前にリクエストの検証制約を評価する処理
      */
-    protected BaseAppApiController(BeanValidator<Rq> validator) {
+    protected BaseAppApiController(BeanValidator validator) {
         this.validator = validator;
     }
 

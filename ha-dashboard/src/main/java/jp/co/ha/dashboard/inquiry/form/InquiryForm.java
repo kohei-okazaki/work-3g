@@ -1,8 +1,9 @@
 package jp.co.ha.dashboard.inquiry.form;
 
+import jakarta.validation.constraints.NotBlank;
+
 import jp.co.ha.common.validator.LengthMode;
 import jp.co.ha.common.validator.annotation.Length;
-import jp.co.ha.common.validator.annotation.Required;
 import jp.co.ha.common.web.form.BaseForm;
 
 /**
@@ -13,14 +14,14 @@ import jp.co.ha.common.web.form.BaseForm;
 public class InquiryForm implements BaseForm {
 
     /** 問い合わせ件名 */
-    @Required(message = "件名が未入力です")
+    @NotBlank(message = "件名が未入力です")
     @Length(length = 25, mode = LengthMode.LESS_EQUAL, message = "件名は50文字以内で入力してください")
     private String title;
     /** 問い合わせタイプ */
-    @Required(message = "問い合わせカテゴリーが未指定です")
+    @NotBlank(message = "問い合わせカテゴリーが未指定です")
     private String type;
     /** 問い合わせ詳細内容 */
-    @Required(message = "問い合わせ内容が未入力です")
+    @NotBlank(message = "問い合わせ内容が未入力です")
     @Length(length = 250, mode = LengthMode.LESS_EQUAL, message = "問い合わせ内容は500文字以内で入力してください")
     private String body;
 

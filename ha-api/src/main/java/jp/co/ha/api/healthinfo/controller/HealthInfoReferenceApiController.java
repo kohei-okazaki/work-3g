@@ -38,7 +38,7 @@ public class HealthInfoReferenceApiController extends
      * @param service
      *     APIキーを照合して対象の健康情報を取得するサービス
      */
-    public HealthInfoReferenceApiController(BeanValidator<HealthInfoReferenceApiRequest> validator,
+    public HealthInfoReferenceApiController(BeanValidator validator,
             HealthInfoReferenceService service) {
         super(validator);
         this.service = service;

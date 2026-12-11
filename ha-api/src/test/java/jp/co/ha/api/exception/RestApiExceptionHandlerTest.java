@@ -5,6 +5,10 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.StaticMessageSource;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -23,6 +27,15 @@ import jp.co.ha.common.validator.BeanValidator;
  * @version 1.0.0
  */
 public class RestApiExceptionHandlerTest {
+
+    /** このテストの検証に使うファクトリー。 */
+    private ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
+
+    /** テスト実行後にバリデーションのリソースを解放する。 */
+    @AfterEach
+    void closeValidatorFactory() {
+        validatorFactory.close();
+    }
 
     /**
      * アプリ例外の公開コードと詳細を保って失敗結果に変換することを確認する。
@@ -49,7 +62,7 @@ public class RestApiExceptionHandlerTest {
      */
     @Test
     void returnsValidationErrorForMalformedPathId() throws Exception {
-        MockMvcBuilders.standaloneSetup(new HealthInfoReferenceApiController(new BeanValidator<>(), null))
+        MockMvcBuilders.standaloneSetup(new HealthInfoReferenceApiController(new BeanValidator(validatorFactory.getValidator()), null))
                 .setControllerAdvice(handler(mock(SlackApiComponent.class)))
                 .build()
                 .perform(get("/api/4/healthinfo/invalid").header("Api-Key", "a".repeat(64)))

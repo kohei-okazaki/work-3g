@@ -44,7 +44,7 @@ public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistServ
     /** 健康情報登録 API の接続先 URL を供給する設定 */
     private final HealthInfoProperties prop;
     /** アップロードする CSV の各値が入力制約を満たすか検証するバリデーター */
-    private final BeanValidator<HealthInfoCsvUploadModel> validator;
+    private final BeanValidator validator;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -62,7 +62,7 @@ public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistServ
      */
     public HealthInfoFileRegistServiceImpl(ApiLogComponent apiLogComponent,
             UserComponent userComponent, HealthInfoRegistApi registApi, HealthInfoProperties prop,
-            BeanValidator<HealthInfoCsvUploadModel> validator) {
+            BeanValidator validator) {
         this.apiLogComponent = apiLogComponent;
         this.userComponent = userComponent;
         this.registApi = registApi;

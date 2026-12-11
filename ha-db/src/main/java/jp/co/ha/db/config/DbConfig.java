@@ -6,10 +6,12 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.PropertySource;
-import org.springframework.transaction.support.DefaultTransactionDefinition;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * MyBatisの設定とマスタキャッシュの構成を読み込み、Mapperの検索範囲と明示的トランザクションの定義を登録する。
+ * MyBatis、マスタキャッシュ、DB共通AOPとユーザ書き込み用トランザクションの構成を登録する。
  *
  * @version 1.0.0
  */
@@ -21,19 +23,18 @@ import org.springframework.transaction.support.DefaultTransactionDefinition;
 public class DbConfig {
 
     /**
-     * 既存トランザクションに参加し、分離レベルをコミット済み読み取りとする定義を生成する。
+     * ユーザと関連レコードの書き込みに使うテンプレートを構成する。
      *
-     * @return 読み書きを許可するトランザクション定義
+     * @param transactionManager
+     *     MyBatisと同じデータソースを管理するトランザクションマネージャー
+     * @return 既存トランザクションに参加し、新規開始時にREAD_COMMITTEDで読み書きするテンプレート
      */
-    @Bean
-    DefaultTransactionDefinition transactionDefinition() {
-        DefaultTransactionDefinition definition = new DefaultTransactionDefinition();
-        definition.setPropagationBehavior(
-                DefaultTransactionDefinition.PROPAGATION_REQUIRED);
-        definition
-                .setIsolationLevel(DefaultTransactionDefinition.ISOLATION_READ_COMMITTED);
-        definition.setReadOnly(false);
-        return definition;
+    @Bean(defaultCandidate = false)
+    TransactionTemplate userWriteTransactionTemplate(PlatformTransactionManager transactionManager) {
+        var template = new TransactionTemplate(transactionManager);
+        template.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRED);
+        template.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
+        return template;
     }
 
 }

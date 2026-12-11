@@ -1,5 +1,7 @@
 package jp.co.ha.common.config;
 
+import jakarta.validation.Validator;
+
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
@@ -35,14 +37,15 @@ public class CommonConfig implements WebMvcConfigurer {
     }
 
     /**
-     * アプリケーション共通の入力検証で使用するバリデーターを生成する。
+     * 手動検証で使用する共通バリデーターを登録する。
      *
+     * @param validator
+     *     Spring Bootが構成したJakarta Validator
      * @return 入力検証用のバリデーター
      */
     @Bean
-    @SuppressWarnings("rawtypes")
-    BeanValidator beanValidator() {
-        return new BeanValidator();
+    BeanValidator beanValidator(Validator validator) {
+        return new BeanValidator(validator);
     }
 
 }

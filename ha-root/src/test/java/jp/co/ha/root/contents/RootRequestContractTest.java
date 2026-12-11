@@ -1,6 +1,7 @@
 package jp.co.ha.root.contents;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -9,6 +10,7 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -55,6 +57,20 @@ public class RootRequestContractTest {
         assertEquals(LocalDate.of(2027, 1, 3), request.getPasswordExpire());
         assertEquals("fixture", request.getRemarks());
         assertNull(RootRoleType.of("99"));
+    }
+
+    /** ロールの空リストを拒否し、未送信の削除フラグは既存どおりfalseとする。 */
+    @Test
+    void rejectsEmptyRolesWhileAllowingOmittedDeleteFlag() {
+        String expiry = LocalDate.now().plusDays(1).format(DateTimeFormatter.ofPattern("yyyy/MM/dd"));
+        UserEditApiRequest request = MAPPER.readValue("""
+                {"roles":[],"password_expire":"%s"}
+                """.formatted(expiry),
+                UserEditApiRequest.class);
+
+        assertEquals(List.of(), request.getRoles());
+        assertFalse(request.isDeleteFlag());
+        assertEquals(Set.of("roles is required"), validationMessages(request));
     }
 
     /**

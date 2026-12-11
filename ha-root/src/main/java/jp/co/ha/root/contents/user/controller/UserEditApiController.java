@@ -5,12 +5,8 @@ import java.util.stream.Collectors;
 
 import jakarta.validation.Valid;
 
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionStatus;
-import org.springframework.transaction.support.DefaultTransactionDefinition;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -18,6 +14,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
+import jp.co.ha.business.component.UserWriteTransaction;
+import jp.co.ha.business.component.UserWriteTransaction.WriteFailure;
 import jp.co.ha.business.db.crud.create.RootUserRoleDetailMtCreateService;
 import jp.co.ha.business.db.crud.delete.RootUserRoleDetailMtDeleteService;
 import jp.co.ha.business.db.crud.read.RootLoginInfoSearchService;
@@ -65,10 +63,8 @@ public class UserEditApiController
     private final RootRoleMtSearchService rootRoleMtSearchService;
     /** SHA-256ハッシュ化 */
     private final HashEncoder hashEncoder;
-    /** 管理者情報の更新と権限の入れ替えを一括で確定するトランザクションマネージャー */
-    private final PlatformTransactionManager transactionManager;
-    /** トランザクション定義 */
-    private final DefaultTransactionDefinition defaultTransactionDefinition;
+    /** 管理者情報の更新と権限の入れ替えを一括で確定する処理 */
+    private final UserWriteTransaction userWriteTransaction;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -89,10 +85,8 @@ public class UserEditApiController
      *     リクエストの権限コードを権限マスタのレコードに解決するサービス
      * @param hashEncoder
      *     SHA-256ハッシュ化
-     * @param transactionManager
-     *     管理者情報の更新と権限の入れ替えを一括で確定するトランザクションマネージャー
-     * @param defaultTransactionDefinition
-     *     トランザクション定義
+     * @param userWriteTransaction
+     *     管理者情報の更新と権限の入れ替えを一括で確定する処理
      */
     UserEditApiController(ApplicationProperties applicationProperties,
             SlackApiComponent slack, RootLoginInfoSearchService rootLoginInfoSearchService,
@@ -100,8 +94,7 @@ public class UserEditApiController
             RootUserRoleDetailMtDeleteService rootUserRoleDetailMtDeleteService,
             RootUserRoleDetailMtCreateService rootUserRoleDetailMtCreateService,
             RootRoleMtSearchService rootRoleMtSearchService, @Sha256 HashEncoder hashEncoder,
-            PlatformTransactionManager transactionManager,
-            @Qualifier("transactionDefinition") DefaultTransactionDefinition defaultTransactionDefinition) {
+            UserWriteTransaction userWriteTransaction) {
         super(applicationProperties, slack);
         this.rootLoginInfoSearchService = rootLoginInfoSearchService;
         this.rootLoginInfoUpdateService = rootLoginInfoUpdateService;
@@ -109,12 +102,11 @@ public class UserEditApiController
         this.rootUserRoleDetailMtCreateService = rootUserRoleDetailMtCreateService;
         this.rootRoleMtSearchService = rootRoleMtSearchService;
         this.hashEncoder = hashEncoder;
-        this.transactionManager = transactionManager;
-        this.defaultTransactionDefinition = defaultTransactionDefinition;
+        this.userWriteTransaction = userWriteTransaction;
     }
 
     /**
-     * 編集
+     * 編集対象を検索し、権限とログイン情報の変更を一括で確定する。
      *
      * @param seqLoginId
      *     ログインID
@@ -136,53 +128,42 @@ public class UserEditApiController
                     .body(getErrorResponse("data illegal error"));
         }
 
-        // トランザクション開始
-        TransactionStatus status = transactionManager
-                .getTransaction(defaultTransactionDefinition);
-
         try {
-
-            // 管理者サイトユーザ権限管理マスタID
-            Long seqRootUserRoleMngMtId = userRoleList.getFirst()
-                    .getSeqRootUserRoleMngMtId();
-
-            // ユーザの詳細マスタを削除
-            rootUserRoleDetailMtDeleteService.deleteByUser(seqRootUserRoleMngMtId);
-
-            // ユーザの詳細マスタを登録
-            List<RootRoleMt> mtList = rootRoleMtSearchService
-                    .findByRoles(request.getRoles()
-                            .stream()
-                            .map(e -> e.getValue())
-                            .collect(Collectors.toList()));
-            for (RootRoleMt roleMt : mtList) {
-                RootUserRoleDetailMt mt = new RootUserRoleDetailMt();
-                mt.setSeqRootUserRoleMngMtId(seqRootUserRoleMngMtId);
-                mt.setSeqRootRoleMtId(roleMt.getSeqRootRoleMtId());
-                rootUserRoleDetailMtCreateService.create(mt);
-            }
-
-            // 管理者サイトユーザログイン情報を更新
-            // 結合しているので権限情報以外はここから取得する
-            CompositeRootUserInfo userRole = userRoleList.getFirst();
-            updateRootLoginInfo(userRole, request);
-
-            // 正常にDB登録出来た場合、コミット
-            transactionManager.commit(status);
-
-            return ResponseEntity.ok(getSuccessResponse());
-
-        } catch (Exception e) {
-
-            LOG.error("データの更新に失敗しました", e);
-            slack.sendError(ContentType.ROOT, e);
-
-            // 登録処理中にエラーが起きた場合、ロールバック
-            transactionManager.rollback(status);
-
-            // エラーレスポンスを返却
+            userWriteTransaction.execute(() -> {
+                CompositeRootUserInfo userRole = userRoleList.getFirst();
+                replaceRoles(userRole.getSeqRootUserRoleMngMtId(), request);
+                updateRootLoginInfo(userRole, request);
+                return null;
+            });
+        } catch (WriteFailure e) {
+            LOG.error("データの更新に失敗しました", e.getCause());
+            slack.sendError(ContentType.ROOT, e.getCause());
             return ResponseEntity.badRequest()
                     .body(getErrorResponse("data update error"));
+        }
+        return ResponseEntity.ok(getSuccessResponse());
+    }
+
+    /**
+     * 管理者の既存権限を削除し、要求された権限を登録する。
+     *
+     * @param seqRootUserRoleMngMtId
+     *     管理者の権限管理マスタID
+     * @param request
+     *     新しい権限を指定する編集内容
+     */
+    private void replaceRoles(Long seqRootUserRoleMngMtId, UserEditApiRequest request) {
+        rootUserRoleDetailMtDeleteService.deleteByUser(seqRootUserRoleMngMtId);
+        List<RootRoleMt> mtList = rootRoleMtSearchService
+                .findByRoles(request.getRoles()
+                        .stream()
+                        .map(e -> e.getValue())
+                        .collect(Collectors.toList()));
+        for (RootRoleMt roleMt : mtList) {
+            RootUserRoleDetailMt mt = new RootUserRoleDetailMt();
+            mt.setSeqRootUserRoleMngMtId(seqRootUserRoleMngMtId);
+            mt.setSeqRootRoleMtId(roleMt.getSeqRootRoleMtId());
+            rootUserRoleDetailMtCreateService.create(mt);
         }
     }
 

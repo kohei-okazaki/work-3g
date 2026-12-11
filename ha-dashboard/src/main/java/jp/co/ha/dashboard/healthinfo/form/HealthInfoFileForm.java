@@ -2,11 +2,12 @@ package jp.co.ha.dashboard.healthinfo.form;
 
 import java.util.List;
 
+import jakarta.validation.constraints.NotNull;
+
 import org.springframework.web.multipart.MultipartFile;
 
 import jp.co.ha.business.io.file.csv.model.HealthInfoCsvUploadModel;
 import jp.co.ha.common.log.annotation.Ignore;
-import jp.co.ha.common.validator.annotation.Required;
 import jp.co.ha.common.web.form.BaseForm;
 
 /**
@@ -18,7 +19,7 @@ public class HealthInfoFileForm implements BaseForm {
 
     /** アップロードファイル */
     @Ignore
-    @Required(message = "アップロードファイルが未入力です")
+    @NotNull(message = "アップロードファイルが未入力です")
     private MultipartFile multipartFile;
     /** 健康情報ファイルモデルリスト */
     private List<HealthInfoCsvUploadModel> modelList;

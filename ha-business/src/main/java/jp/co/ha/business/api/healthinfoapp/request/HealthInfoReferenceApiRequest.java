@@ -1,11 +1,11 @@
 package jp.co.ha.business.api.healthinfoapp.request;
 
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-import jp.co.ha.common.type.RegexType;
-import jp.co.ha.common.validator.annotation.Pattern;
-import jp.co.ha.common.validator.annotation.Required;
 import jp.co.ha.common.web.form.BaseApiRequest;
 
 /**
@@ -18,8 +18,8 @@ public class HealthInfoReferenceApiRequest extends BaseAppApiRequest
         implements BaseApiRequest {
 
     /** 健康情報ID */
-    @Required(message = "seq_health_info_idが未設定です")
-    @Pattern(regixPattern = RegexType.HALF_NUMBER, message = "seq_health_info_idが半角数字でありません")
+    @NotNull(message = "seq_health_info_idが未設定です")
+    @PositiveOrZero(message = "seq_health_info_idが半角数字でありません")
     @JsonProperty("seq_health_info_id")
     private Long seqHealthInfoId;
 

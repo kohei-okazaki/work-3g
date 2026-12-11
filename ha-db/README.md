@@ -46,7 +46,7 @@ MyBatis Spring Boot Starter が、Spring Boot の JDBC トランザクション�
 
 ## トランザクション管理
 
-Spring Boot の `TransactionAutoConfiguration` が JDBC トランザクションマネージャーを使って `@Transactional` を有効にする。明示的に開始するトランザクションは、`DbConfig` の `transactionDefinition` Bean が定める `PROPAGATION_REQUIRED` と `READ_COMMITTED` を使用する。
+Spring Boot の `TransactionAutoConfiguration` が JDBC トランザクションマネージャーを使って `@Transactional` を有効にする。利用者と管理者の登録・更新には、同じマネージャーを使う `DbConfig` の `userWriteTransactionTemplate` を使用する。既存トランザクションがあれば `REQUIRED` で参加し、新規開始時の分離レベルは `READ_COMMITTED` とする。
 
 ## マイグレーション
 

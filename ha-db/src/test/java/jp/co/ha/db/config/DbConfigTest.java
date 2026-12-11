@@ -24,11 +24,10 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.caffeine.CaffeineCache;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
-import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.support.DefaultTransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.zaxxer.hikari.HikariDataSource;
 
@@ -107,21 +106,12 @@ public class DbConfigTest {
                     assertTrue(myBatis.hasStatement(UserMapper.class.getName() + ".selectByPrimaryKey"));
                     assertTrue(myBatis.hasStatement(AccountRecoveryMapper.class.getName() + ".findByAddress"));
 
-                    var definition = context.getBean("transactionDefinition", DefaultTransactionDefinition.class);
-                    assertEquals(TransactionDefinition.PROPAGATION_REQUIRED, definition.getPropagationBehavior());
-                    assertEquals(TransactionDefinition.ISOLATION_READ_COMMITTED, definition.getIsolationLevel());
-                    assertFalse(definition.isReadOnly());
-                    var status = manager.getTransaction(definition);
-                    try {
-                        Connection connection = DataSourceUtils.getConnection(dataSource);
-                        try {
-                            assertEquals(Connection.TRANSACTION_READ_COMMITTED, connection.getTransactionIsolation());
-                        } finally {
-                            DataSourceUtils.releaseConnection(connection, dataSource);
-                        }
-                    } finally {
-                        manager.rollback(status);
-                    }
+                    assertFalse(context.containsBean("transactionDefinition"));
+                    var template = context.getBean("userWriteTransactionTemplate", TransactionTemplate.class);
+                    assertSame(manager, template.getTransactionManager());
+                    assertEquals(TransactionDefinition.PROPAGATION_REQUIRED, template.getPropagationBehavior());
+                    assertEquals(TransactionDefinition.ISOLATION_READ_COMMITTED, template.getIsolationLevel());
+                    assertFalse(template.isReadOnly());
                     try (Connection connection = dataSource.getConnection()) {
                         assertEquals(Connection.TRANSACTION_REPEATABLE_READ, connection.getTransactionIsolation());
                     }
