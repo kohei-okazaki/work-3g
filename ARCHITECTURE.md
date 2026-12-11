@@ -1,0 +1,148 @@
+# work-3g アーキテクチャ
+
+work-3g は、健康情報の登録・参照、健康指標の計算、一般利用者と管理者の画面、健康情報の蓄積・分析を提供する。アプリケーションの入口、依存方向、データの保存先を特定し、機能別の仕様や設定にたどり着くための文書である。[要件定義](ha-docs/content/01_requirements/README.md) · [機能一覧](ha-docs/content/03_design/機能一覧.md)
+
+| 記述の区分 | 根拠 |
+| --- | --- |
+| 実装済み | ソース上で入口と処理の接続を確認できる。 |
+| 構成定義 | Compose、Terraform、CloudFormation、ビルド仕様などに定義がある。AWS への適用、稼働状態、コンソール設定は環境ごとに確認する。 |
+| 計画・検討 | 管理 API の操作単位の認可方針や性能・可用性の目標は要件書の未確定事項を参照する。[非機能要件](ha-docs/content/01_requirements/00_system/非機能要件.md) · [作業計画](ha-docs/content/04_plans/) |
+
+## システム全体
+
+図の矢印は、主要な呼び出しとデータの流れを示す。Web アプリ・バッチの処理は実装を、クラウド上の連携は構成定義を根拠とする。
+
+```mermaid
+flowchart LR
+    User[一般利用者のブラウザー] --> Dashboard[ha-dashboard]
+    Client[外部 API クライアント] --> API[ha-api]
+    Admin[管理者のブラウザー] --> Front[ha-root/front]
+    Front --> Root[ha-root API]
+    Dashboard -->|健康情報の登録| API
+    Batch[ha-batch] -->|ファイル取込・稼働確認| API
+    Batch -->|稼働確認| Root
+    API --> Calc[ha-calc-api]
+    Root --> Calc
+    Dashboard --> Calc
+    Dashboard --> MySQL[(MySQL)]
+    API --> MySQL
+    Root --> MySQL
+    Batch --> MySQL
+    Batch -->|健康情報の連携| Track[ha_track]
+    Track --> Dynamo[(DynamoDB)]
+    Batch --> S3[(S3 分析用データ)]
+    S3 -->|月次健康情報ファイル| EventBridge --> SF[Step Functions]
+    SF --> Athena[Athena / Glue]
+    SF --> SNS[SNS から Slack に通知]
+```
+
+## ディレクトリとモジュールの責務
+
+| 配置 | 責務と主な入口 |
+| --- | --- |
+| [`ha-dashboard`](ha-dashboard/) | 一般利用者向け Spring MVC / Thymeleaf サイト。ログイン、健康情報の登録・参照、計算画面、アカウントの回復など。 |
+| [`ha-api`](ha-api/) | 外部および他のアプリから利用する健康情報の登録・参照 REST API と死活確認。 |
+| [`ha-root`](ha-root/) | 管理 API。管理ユーザー、一般利用者、健康情報、お知らせ、問い合わせ、運用履歴などを扱う。Docker・AWS でのサービス名は `ha-root-api`。 |
+| [`ha-root/front`](ha-root/front/) | 管理者向け Nuxt SPA。管理 API をブラウザーから呼び出す。独立した npm パッケージで、Maven のリアクターには含まれない。 |
+| [`ha-batch`](ha-batch/) | Spring Batch のジョブと共通基盤。健康情報のファイル取込・集計・連携、SQS ログ取込、日次分析用データ出力、死活確認、データ削除。 |
+| [`ha-calc-api`](ha-calc-api/) | 基礎健康指標、カロリー、肺活量を計算する Lambda と API Gateway、独立した CloudFormation と配布手順。 |
+| [`ha_track`](ha_track/) | 健康情報連携 API と DynamoDB への蓄積。Docker・AWS でのサービス名は `ha-track`。 |
+| [`ha-business`](ha-business/) | Java アプリが共有する業務処理、DB 操作用サービス、HTTP クライアント、AWS や Slack への連携、業務 DTO。 |
+| [`ha-db`](ha-db/) | MyBatis のエンティティ、Mapper、SQL マッピング、DB 設定、キャッシュ、生成設定、Flyway マイグレーション。 |
+| [`ha-common`](ha-common/) | 例外、入力検証、変換、ファイル入出力などの Java 共通処理。 |
+| [`ha-pom`](ha-pom/pom.xml) | Java モジュールの Maven 親 POM 兼集約 POM。共通の依存宣言・バージョン、環境プロファイルと品質チェックを管理。 |
+| [`ha-build`](ha-build/) とルートの `Dockerfile.*` | ローカル開発の Compose、起動スクリプト、コンテナのビルド定義。 |
+| [`ha-infra`](ha-infra/) | AWS の Terraform 構成、CodeBuild 用 CI/CD 定義、開発環境のデプロイスクリプト。 |
+| [`ha-docs`](ha-docs/) | 要件・設計・開発計画・DB 資料、Nuxt のドキュメントサイト。 |
+| [`ha-tools`](ha-tools/) | SQL 生成、API テストなどの開発補助ツール。 |
+
+## 技術スタック
+
+| 領域 | リポジトリ上の宣言 |
+| --- | --- |
+| Java | Java 25、Spring Boot 4.2.0、Spring MVC / Security、Spring Batch 6.1.0、Thymeleaf、MyBatis 3.6.0、AWS SDK for Java v2。Flyway は実行時ライブラリ 12.11.0 と手動操作用 Maven プラグイン 13.13.0 を使う。[親 POM](ha-pom/pom.xml) · [DB POM](ha-db/pom.xml) |
+| 管理者 UI | Node.js 24（Docker・CI）、Nuxt 4.6.4、Vue 3.5.44、Vuetify 4.3.0、Axios。[Dockerfile](Dockerfile.ha-root-front) · [package.json](ha-root/front/package.json) |
+| Python | Track は Python 3.14.8、Django 5.2.18、Django REST Framework 3.18.3、Gunicorn、boto3。計算 API は CloudFormation の既定で Python 3.14。[Track Dockerfile](Dockerfile.ha-track) · [Track 依存宣言](ha_track/requirements.txt) · [計算 API テンプレート](ha-calc-api/template.yaml) |
+| データ | MySQL 9.7.4（ローカルイメージと dev の変数例）、DynamoDB、S3。[Compose](ha-build/docker/docker-compose.yml) · [dev 変数例](ha-infra/terraform/01_applications/environments/dev/terraform.tfvars.example) |
+| インフラ | Docker Compose、Terraform `>= 1.11.0`、AWS Provider `~> 6.69.1`、CloudFormation。[アプリ基盤のバージョン制約](ha-infra/terraform/01_applications/environments/dev/versions.tf) · [分析基盤のバージョン制約](ha-infra/terraform/02_analytics/environments/dev/versions.tf) |
+
+## Maven モジュールの依存方向
+
+次の表は各 POM のプロジェクト内ライブラリへの直接依存を示す。親・集約の関係は [`ha-pom`](ha-pom/pom.xml) から表の全モジュールに及ぶ。アプリ間の通信は次節に示す。
+
+| 依存元 | 直接依存先 |
+| --- | --- |
+| [`ha-api`](ha-api/pom.xml)、[`ha-dashboard`](ha-dashboard/pom.xml)、[`ha-root`](ha-root/pom.xml)、[`ha-batch`](ha-batch/pom.xml) | `ha-business`、`ha-db`、`ha-common` |
+| [`ha-business`](ha-business/pom.xml) | `ha-db`、`ha-common` |
+| [`ha-db`](ha-db/pom.xml) | `ha-common` |
+| [`ha-common`](ha-common/pom.xml) | なし |
+
+## レイヤーとパッケージ
+
+| 領域 | コードを読む順序 |
+| --- | --- |
+| 利用者向け Web | `jp.co.ha.dashboard` の機能別 `controller`、`form`、`validate` → `service` / `service.impl` や共通 `component`。HTML と静的資材は `src/main/resources/templates` と `static`。[Java](ha-dashboard/src/main/java/jp/co/ha/dashboard/) · [リソース](ha-dashboard/src/main/resources/) |
+| 健康情報 API | `jp.co.ha.api` の `healthinfo.controller` → `ha-business` の `api.healthinfoapp.service`。`base` と `config` が API 共通処理と設定を担う。[API](ha-api/src/main/java/jp/co/ha/api/) · [共通業務層](ha-business/src/main/java/jp/co/ha/business/api/healthinfoapp/) |
+| 管理 API | `jp.co.ha.root` の `contents` 配下の機能別 Controller → 機能別サービスや共通業務層。`config` に認証・CORS を置く。[管理 API](ha-root/src/main/java/jp/co/ha/root/) |
+| バッチ | `jp.co.ha.batch` の機能別ジョブ設定 → Reader / Processor / Writer または Tasklet。`base` は起動・ジョブ共通処理を扱う。[バッチ](ha-batch/src/main/java/jp/co/ha/batch/) |
+| Java 共通層 | `jp.co.ha.business` の `component`、`api`、`db.crud` が業務の入出力を担う。`jp.co.ha.db` に `entity` と `mapper`、`jp.co.ha.common` に共通の `util`、`io`、`exception` などを置く。[業務](ha-business/src/main/java/jp/co/ha/business/) · [DB](ha-db/src/main/java/jp/co/ha/db/) · [共通](ha-common/src/main/java/jp/co/ha/common/) |
+| 管理者 UI | `pages` に画面、`components` と `layouts` に共通 UI、`middleware` と `plugins` に遷移制御、状態管理、HTTP クライアントなどを置く。[UI ソース](ha-root/front/) · [Nuxt 設定](ha-root/front/nuxt.config.js) |
+| Track | Django の `ha_track.urls` → `api.views`（DRF）→ `api.serializers` と `api.util`（boto3 で DynamoDB に書き込み）。[URL 定義](ha_track/ha_track/urls.py) · [API ソース](ha_track/api/) |
+| 計算 API | API Gateway の HTTP API → Lambda プロキシ統合 → `lambda/` の計算ハンドラー。リクエスト内の入力で計算を完結する。[テンプレート](ha-calc-api/template.yaml) · [ハンドラー](ha-calc-api/lambda/) |
+
+## 通信と主要データフロー
+
+| 起点と経路 | 通信と保存先 |
+| --- | --- |
+| 健康情報登録 | 外部クライアント、Dashboard の登録処理、Batch のファイル取込が `ha-api` に HTTP/JSON で送る。`ha-api` は計算 API で基礎指標を算出し、MySQL に登録する。Dashboard の照会画面は共通 DB サービスを使う。[健康情報 API](ha-docs/content/03_design/02_api/openapi.yaml) · [共通登録サービス](ha-business/src/main/java/jp/co/ha/business/api/healthinfoapp/service/impl/HealthInfoRegistServiceImpl.java) |
+| 管理操作 | 静的 SPA を読み込んだブラウザーが Axios で `ha-root` の REST API を呼び出す。管理 API は MySQL を利用し、健康情報編集時には基礎指標の計算 API を呼ぶ。[管理 API](ha-docs/content/03_design/05_rootapi/openapi.yaml) · [管理 API ソース](ha-root/src/main/java/jp/co/ha/root/contents/) |
+| 計算画面 | Dashboard からカロリー・肺活量の計算 API を呼ぶ。Java 側の計算 API クライアントは共通層の `api.node` にある。[計算 API](ha-docs/content/03_design/04_calcapi/openapi.yaml) · [Java クライアント](ha-business/src/main/java/jp/co/ha/business/api/node/) |
+| 健康情報蓄積 | Batch が対象日の健康情報を MySQL から取得し、Track に HTTP/JSON で送信する。Track が検証し、DynamoDB に書き込む。[バッチ](ha-batch/src/main/java/jp/co/ha/batch/healthInfoMigrate/) · [Track API](ha-docs/content/03_design/06_trackapi/openapi.yaml) |
+| 運用監視 | Java の連携処理が API 通信ログを SQS に送信し、Batch が取り込んで MySQL の `API_LOG` に保存する。Batch は `ha-api` と `ha-root` の Actuator を HTTP で確認する。[ログ処理](ha-business/src/main/java/jp/co/ha/business/component/ApiLogComponent.java) · [取込ジョブ](ha-batch/src/main/java/jp/co/ha/batch/sqsImport/) · [死活確認ジョブ](ha-batch/src/main/java/jp/co/ha/batch/healthcheck/) |
+| 集計・分析 | Batch は月次集計と日次の分析用データを S3 に出力し、Slack にファイルを送信する。分析基盤では、対象の月次健康情報ファイルを契機に EventBridge が Step Functions を起動する。Athena が Glue カタログを使って集計し、結果の概要を SNS と Amazon Q Developer in chat applications 経由で Slack に通知する構成。[Batch ソース](ha-batch/src/main/java/jp/co/ha/batch/) · [分析モジュール](ha-infra/terraform/02_analytics/modules/) |
+| 業務ファイル | 健康情報の一括登録ファイル、問い合わせ・管理メモの本文などは S3 に保存し、業務レコードは MySQL で管理する。[Dashboard の健康情報処理](ha-dashboard/src/main/java/jp/co/ha/dashboard/healthinfo/) · [問い合わせ処理](ha-business/src/main/java/jp/co/ha/business/component/InquiryComponent.java) · [管理メモ](ha-root/src/main/java/jp/co/ha/root/contents/note/) |
+| メール | Dashboard の健康情報登録・アカウント回復・問い合わせ通知、Batch の死活確認通知などに SES を使う。アカウント回復ではメール送信要求を MySQL に保持し、Dashboard のスケジューラーが配信する。[回復処理](ha-business/src/main/java/jp/co/ha/business/recovery/) · [Dashboard の利用者サービス](ha-dashboard/src/main/java/jp/co/ha/dashboard/user/service/impl/) |
+
+Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を使う。ローカルでは Compose のサービス名、AWS の内部通信では Cloud Map 名を環境設定から解決する。[共通 API クライアント](ha-business/src/main/java/jp/co/ha/business/api/) · [Compose](ha-build/docker/docker-compose.yml) · [ECS 環境設定](ha-infra/terraform/01_applications/modules/locals.tf)
+
+## データベースとマイグレーション
+
+- **MySQL** は Java の四つのアプリが共有する。健康情報、利用者・管理者、マスタ、問い合わせ、API ログ、Spring Batch メタデータを保持する。業務 SQL は MyBatis、バッチのジョブ管理は Spring Batch JDBC を使用する。[DB モジュール](ha-db/) · [バッチ設定](ha-batch/src/main/resources/application.yml)
+- **スキーマ反映**は `ha-db` の Flyway SQL で行う。起動時の Flyway はローカル Compose では四つの Java サービスに、dev の ECS 定義では Dashboard に設定される。DB 資料側には定義書と生成された DDL/DML を置く。[マイグレーション](ha-db/src/main/resources/db/migration/) · [Compose](ha-build/docker/docker-compose.yml) · [ECS 環境設定](ha-infra/terraform/01_applications/modules/locals.tf) · [DB 資料](ha-docs/db/)
+- **DynamoDB** は Track の蓄積先で、利用者 ID と作成時刻（エポック秒）の複合キーを使う。Django の設定には SQLite の既定接続もある。健康情報の書き込み先は boto3 クライアントで指定される。[DynamoDB 定義](ha-infra/terraform/01_applications/modules/dynamodb.tf) · [書き込み処理](ha_track/api/util/dynamo_util.py)
+
+## AWS、ローカル開発、デプロイ
+
+| 配置・環境 | 構成定義 |
+| --- | --- |
+| AWS アプリ基盤 `01_applications` | `dev` の変数例は東京リージョン。VPC のパブリックサブネットに Dashboard、API、管理 API、Track の Fargate サービスを定義する。Batch は Fargate のタスク定義。API・管理 API・Track の内部名前解決は Cloud Map。RDS MySQL は DB 用プライベートサブネットに置く。踏み台 EC2、ECR、S3、SQS、DynamoDB、CloudWatch Logs、IAM も定義する。[アプリ基盤](ha-infra/terraform/01_applications/) |
+| AWS 分析基盤 `02_analytics` | 別の `dev` ルートで、アプリ基盤の S3 に関する出力などを入力とする。EventBridge、Step Functions、Athena、Glue Data Catalog、SNS、Slack 連携、配信失敗用 SQS キューを定義する。[分析基盤](ha-infra/terraform/02_analytics/) · [入力の引き渡し手順](ha-infra/terraform/README.md) |
+| AWS の HTTP 入口 | アプリ基盤は Dashboard のタスクへの HTTP を許可し、API・管理 API・Track には指定 CIDR からの受信を設定できる。内部の名前解決には Cloud Map のプライベート名前空間を使う。管理 SPA の S3 配布、公開 URL と TLS 終端は運用資料と実環境の確認対象。[受信ルール](ha-infra/terraform/01_applications/modules/security_groups.tf) · [運用資料](ha-infra/terraform/REFERENCE.md) |
+| ローカル | WSL2 と Docker Compose。Dashboard、API、管理 API、管理 UI、Track、Batch、MySQL が共通ネットワークを使う。起動スクリプトは Batch のイメージをビルドし、ジョブは必要に応じて実行する。[ローカル手順](ha-build/README.md) · [Compose](ha-build/docker/docker-compose.yml) |
+| CI | CodeBuild 用のビルド仕様で、Java の Maven テスト・静的解析、Python の Ruff・テスト、管理 UI の lint・型チェック・Vitest とカバレッジを扱う。[CI 定義](ha-infra/ci/) · [品質チェック計画](ha-docs/content/04_plans/1275-phase3/plan.md) |
+| CD | CodeBuild が Java と Track のイメージを ECR に配布する。常駐サービスは CodePipeline の Commands 用スクリプトが ECS の再デプロイと安定化の待機を行い、Batch の配布はイメージまでを定義する。管理 UI は静的成果物を生成して S3 配布アクションに渡す運用。計算 API は別の CodeBuild 定義で CloudFormation のパッケージ化・デプロイを行う。[CD 定義](ha-infra/cd/) · [計算 API の配布手順](ha-calc-api/README.md) · [CI/CD の外部設定](ha-docs/content/04_plans/ha-infra-migration/plan.md) |
+
+## 認証・認可とデータ保護
+
+| 境界 | 実装・構成 |
+| --- | --- |
+| Dashboard | Spring Security のフォームログインとセッションを使う。アカウント回復用ルートには専用のセキュリティチェーンがある。[Dashboard 設定](ha-dashboard/src/main/java/jp/co/ha/dashboard/config/DashboardConfig.java) |
+| 健康情報 API | `Api-Key` ヘッダーとパスの利用者 ID を受け取り、業務サービスが対象アカウントの状態と API キーを確認する。[API 共通サービス](ha-business/src/main/java/jp/co/ha/business/api/healthinfoapp/service/CommonService.java) |
+| 管理 API と UI | ログイン時に Bearer JWT を発行し、保護対象の API が署名などを検証する。許可するブラウザーのオリジンは管理 API の CORS 設定で指定する。フロントはトークンをローカルストレージに保持し、画面の表示制御にも管理者権限を使う。操作単位の保護に関する実装状況は要件書を参照する。[API セキュリティ設定](ha-root/src/main/java/jp/co/ha/root/config/WebSecurityConfig.java) · [管理機能の要件](ha-docs/content/01_requirements/05_root/要件定義書.md) |
+| Track と計算 API | Track は Terraform のネットワーク設定と Django の許可ホスト設定を使う。計算 API の CloudFormation は HTTP ルートを Lambda に統合する。現行の両 API の入口にアプリ独自のリクエスト認証は定義されていない。[Track 設定](ha_track/ha_track/settings.py) · [Track API ソース](ha_track/api/) · [計算 API テンプレート](ha-calc-api/template.yaml) |
+| AWS リソース | ECS タスクと Lambda には IAM ロールを設定する。ECS では Systems Manager Parameter Store の値を設定・シークレットとして利用する。RDS の非公開設定、S3 の公開ブロックなどはリソース定義で管理する。[ECS 定義](ha-infra/terraform/01_applications/modules/ecs.tf) · [IAM](ha-infra/terraform/01_applications/modules/iam.tf) · [RDS](ha-infra/terraform/01_applications/modules/rds.tf) · [S3](ha-infra/terraform/01_applications/modules/s3.tf) |
+
+## アーキテクチャを変更するとき
+
+- Java では Controller から MyBatis Mapper を直接呼び出さず、DB 操作の専用パッケージを利用する。Service のインターフェースと `impl` の配置は既存の開発ルールに従う。[AGENTS.md](AGENTS.md)
+- API 契約を変更する際は該当の設計と OpenAPI を更新する。DB スキーマ変更は Flyway で管理する。AWS リソースの構成変更は原則 Terraform を用い、AWS への反映には明示的な許可を得る。[AGENTS.md](AGENTS.md) · [API・画面・バッチの機能一覧](ha-docs/content/03_design/機能一覧.md)
+- 仕様や現行構成を確認する際は、次の入口から対象の文書とコードを確認する。モジュールの責務、依存関係、実行構成が変わる場合は、この文書を実装と併せて更新する。
+
+| 調べたいこと | 参照先 |
+| --- | --- |
+| 要件、未確定事項、既存の仕様差異 | [要件定義](ha-docs/content/01_requirements/README.md) · [非機能要件](ha-docs/content/01_requirements/00_system/非機能要件.md) · [要件トレーサビリティ](ha-docs/content/01_requirements/要件トレーサビリティ.md) |
+| 機能別設計と API 契約 | [詳細設計](ha-docs/content/03_design/) · [健康情報 API](ha-docs/content/03_design/02_api/openapi.yaml) · [計算 API](ha-docs/content/03_design/04_calcapi/openapi.yaml) · [管理 API](ha-docs/content/03_design/05_rootapi/openapi.yaml) · [Track API](ha-docs/content/03_design/06_trackapi/openapi.yaml) |
+| Java の Bean 構成、DB 資料 | [Spring の依存性注入](ha-docs/content/03_design/Springの依存性注入.md) · [テーブル定義](ha-docs/db/DB.xlsx) · [マイグレーション](ha-db/src/main/resources/db/migration/) |
+| 作業計画、開発手順、運用 | [作業計画](ha-docs/content/04_plans/) · [ローカル開発](ha-build/README.md) · [AWS と CI/CD](ha-infra/README.md) |
+
+文書の構成は、概要からリポジトリ内の詳細資料へたどれるようにする考え方を参考にした。[OpenAI のハーネスエンジニアリング記事](https://openai.com/ja-JP/index/harness-engineering/)
