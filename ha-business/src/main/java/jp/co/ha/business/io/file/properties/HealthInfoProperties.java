@@ -1,12 +1,14 @@
 package jp.co.ha.business.io.file.properties;
 
-import org.springframework.stereotype.Component;
+import jakarta.validation.constraints.NotNull;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.Name;
+import org.springframework.validation.annotation.Validated;
 
 /**
- * 健康情報設定ファイルクラス<br>
- * 設定ファイル名:healthinfo.properties<br>
+ * 健康情報処理が参照するファイル格納先と各サービスの接続設定を保持する。
  *
- * @version 1.0.0
  * @param referenceFilePath
  *     照会ファイル格納パス
  * @param healthinfoNodeApiUrl
@@ -21,14 +23,16 @@ import org.springframework.stereotype.Component;
  *     健康情報蓄積APIの基底URL
  * @param trackApiDbMigrateFlg
  *     健康情報蓄積API DB移行フラグ
+ * @version 1.0.0
  */
-@Component
+@ConfigurationProperties
+@Validated
 public record HealthInfoProperties(
-        String referenceFilePath,
-        String healthinfoNodeApiUrl,
-        String healthInfoDashboardUrl,
-        String healthInfoApiUrl,
-        String rootApiUrl,
-        String trackApiUrl,
-        boolean trackApiDbMigrateFlg) {
+        @Name("reference.file.path") @NotNull String referenceFilePath,
+        @Name("healthinfo.node.api.url") @NotNull String healthinfoNodeApiUrl,
+        @Name("healthinfo.dashboard.url") @NotNull String healthInfoDashboardUrl,
+        @Name("healthinfo.api.url") @NotNull String healthInfoApiUrl,
+        @Name("root.api.url") @NotNull String rootApiUrl,
+        @Name("healthinfo.track.api.url") @NotNull String trackApiUrl,
+        @Name("healthinfo.track.api.db.migrate.flg") @NotNull Boolean trackApiDbMigrateFlg) {
 }

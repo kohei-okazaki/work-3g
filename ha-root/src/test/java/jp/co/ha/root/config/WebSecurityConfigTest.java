@@ -23,6 +23,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionEvaluationRepor
 import org.springframework.boot.availability.AvailabilityChangeEvent;
 import org.springframework.boot.availability.LivenessState;
 import org.springframework.boot.availability.ReadinessState;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -57,9 +58,7 @@ public class WebSecurityConfigTest {
      */
     @Test
     void permitsConfiguredFrontEndAndExposesAuthorizationHeader() {
-        ApplicationProperties properties = new ApplicationProperties();
-        properties.setFrontUrl("https://front.example.test");
-        contextRunner(properties, mock(JwtSigningKeyProvider.class)).run(context -> {
+        contextRunner(mock(JwtSigningKeyProvider.class)).run(context -> {
             assertNull(context.getStartupFailure());
             var configuration = context.getBean(WebSecurityConfig.class);
             var cors = configuration.corsConfigurationSource().getCorsConfiguration(
@@ -82,10 +81,8 @@ public class WebSecurityConfigTest {
         var signingKey = Jwts.SIG.HS256.key().build();
         var keyProvider = mock(JwtSigningKeyProvider.class);
         when(keyProvider.get()).thenReturn(signingKey);
-        var properties = new ApplicationProperties();
-        properties.setFrontUrl("https://front.example.test");
 
-        contextRunner(properties, keyProvider)
+        contextRunner(keyProvider)
                 .run(context -> {
                     assertNull(context.getStartupFailure());
                     AvailabilityChangeEvent.publish(context, LivenessState.CORRECT);
@@ -149,21 +146,20 @@ public class WebSecurityConfigTest {
     /**
      * 管理者APIの設定ファイルを読み込み、テスト用の依存関係で認証とActuatorを構成する。
      *
-     * @param properties
-     *     CORS を検証するためのフロントエンド設定
      * @param keyProvider
      *     テスト用の署名鍵プロバイダー
      * @return Web コンテキストの起動設定
      */
-    private WebApplicationContextRunner contextRunner(ApplicationProperties properties,
-            JwtSigningKeyProvider keyProvider) {
+    private WebApplicationContextRunner contextRunner(JwtSigningKeyProvider keyProvider) {
         return new WebApplicationContextRunner()
                 .withInitializer(new ConfigDataApplicationContextInitializer())
                 .withUserConfiguration(AutoConfigurationFixture.class, WebSecurityConfig.class, SecurityEndpoint.class)
                 .withPropertyValues("spring.flyway.enabled=false", "spring.sql.init.mode=never")
+                .withPropertyValues("front.url=https://front.example.test",
+                        "front.news.page=10", "front.note.page=10", "front.account.page=10",
+                        "front.api.page=10", "front.healthinfo.page=10", "front.inquiry.page=10", "front.job.page=10")
                 .withBean("authService", UserDetailsService.class, () -> mock(UserDetailsService.class))
                 .withBean("passwordEncoderImpl", PasswordEncoder.class, () -> mock(PasswordEncoder.class))
-                .withBean(ApplicationProperties.class, () -> properties)
                 .withInitializer(context -> {
                     context.getEnvironment().addActiveProfile(FIXTURE_PROFILE);
                     context.getBeanFactory().registerSingleton("jwtSigningKeyProvider", keyProvider);
@@ -171,12 +167,13 @@ public class WebSecurityConfigTest {
     }
 
     /**
-     * テスト用のWebコンテキストでSpring Bootの自動構成を有効にする。
+     * テスト用のWebコンテキストでSpring Bootの自動構成と管理画面用設定を有効にする。
      *
      * @version 1.0.0
      */
     @TestConfiguration(proxyBeanMethods = false)
     @EnableAutoConfiguration
+    @EnableConfigurationProperties(ApplicationProperties.class)
     @Profile(FIXTURE_PROFILE)
     public static class AutoConfigurationFixture {
     }

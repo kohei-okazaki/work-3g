@@ -62,7 +62,7 @@ public class InquiryListApiController
 
         // ページング情報を取得(1ページあたりの表示件数はapplication-${env}.ymlより取得)
         Pageable pageable = PagingViewFactory.getPageable(page,
-                applicationProperties.getInquiryPage());
+                applicationProperties.inquiryPage());
 
         InquiryListApiResponse response = getSuccessResponse();
         response.setInquiryList(service.getInquiryList(pageable));

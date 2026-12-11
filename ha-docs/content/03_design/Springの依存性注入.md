@@ -10,3 +10,18 @@
 [Issue #1281](https://github.com/kohei-okazaki/work-3g/issues/1281) の調査では、旧 `BeanLoader` の取得・初期化処理の呼び出し元は専用テストのみだった。Beanの未登録や候補の重複を `null` として扱う本番処理はなく、既存の呼び出し元を移行するための `ObjectProvider` の追加も不要だった。
 
 起動テストでは、Webの3アプリケーションをサーブレットのテスト環境で、バッチを非Webのテスト環境で起動する。循環参照を禁止した状態で、代表的なコントローラーまたはジョブを注入できることを確認する。データソースはテスト用のH2インメモリDBを使う。起動確認中はFlywayによるマイグレーション、バッチジョブの自動実行、回復メールの定期実行を抑止する。
+
+## 外部設定
+
+各アプリケーションは `application-local.yml` または `application-dev.yml` の `spring.config.import` で、対象環境の `jdbc.properties`、`system.properties`、`aws.properties`、`healthInfo.properties` をこの順に読み込む。環境変数、システムプロパティ、コマンドライン引数による上書きは、Spring Bootのプロパティソース優先順位に従う。
+
+| 登録元 | 設定Bean | キー |
+| --- | --- | --- |
+| `CommonConfig` | `SystemProperties` | `system.*` |
+| `CommonConfig` | `AwsProperties` | `aws.*` |
+| `BusinessConfig` | `HealthInfoProperties` | `reference.file.path`、`healthinfo.*`、`root.api.url` |
+| `RootConfig` | `ApplicationProperties` | `front.url`、`front.<画面>.page` |
+
+各構成クラスが `@EnableConfigurationProperties` で設定Beanを登録し、既存キーからrecordへ直接バインドする。複数のキー階層にまたがる健康情報設定は、`@Name` で完全なキーを指定する。整数や真偽値はボックス型と `@NotNull` を組み合わせ、必須値の欠落を起動時に検出する。`system.env` は列挙型に変換し、未定義の環境名も起動時に検出する。`aws.region` はSpringの型変換を介してAWS SDKの `Region.of(String)` で解決する。
+
+[Issue #1283](https://github.com/kohei-okazaki/work-3g/issues/1283) で調査した `PropertyReader` と独自の `@Property` は専用テストのみが使用していたため削除した。業務処理が実行時に扱うデータファイルは、各処理が従来のリーダーで読み込む。

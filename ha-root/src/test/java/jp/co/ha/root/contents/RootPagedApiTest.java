@@ -82,8 +82,8 @@ public class RootPagedApiTest {
         when(search.findAll(any(SelectOption.class))).thenReturn(List.of(log, pendingLog));
         when(search.countBySeqApiLogId(null)).thenReturn(12L);
         ApiLogService service = new ApiLogServiceImpl(search);
-        var properties = new ApplicationProperties();
-        properties.setApiPage(5);
+        var properties = mock(ApplicationProperties.class);
+        when(properties.apiPage()).thenReturn(5);
         var controller = new ApiLogListApiController(properties, null, service);
 
         var body = assertSecondPage(controller.list(new ApiLogListApiRequest(), 1), "apidata");
@@ -112,8 +112,8 @@ public class RootPagedApiTest {
         when(search.findAll(any(SelectOption.class))).thenReturn(List.of(user));
         when(search.countBySeqUserId(null)).thenReturn(12L);
         AppUserService service = new AppUserServiceImpl(search);
-        var properties = new ApplicationProperties();
-        properties.setAccountPage(5);
+        var properties = mock(ApplicationProperties.class);
+        when(properties.accountPage()).thenReturn(5);
         var controller = new AppUserListApiController(properties, null, service);
 
         var body = assertSecondPage(controller.list(new AppUserListApiRequest(), 1), "account");
@@ -145,8 +145,8 @@ public class RootPagedApiTest {
                 .thenReturn(List.of(healthy, unknown));
         when(search.countByHealthInfoIdAndSeqUserId(null, null)).thenReturn(12L);
         HealthInfoService service = new HealthInfoServiceImpl(search);
-        var properties = new ApplicationProperties();
-        properties.setHealthinfoPage(5);
+        var properties = mock(ApplicationProperties.class);
+        when(properties.healthinfoPage()).thenReturn(5);
         var controller = new HealthInfoListApiController(properties, null, service);
 
         var body = assertSecondPage(controller.list(new HealthInfoListApiRequest(), 1),
@@ -183,8 +183,8 @@ public class RootPagedApiTest {
         when(component.getInquiryBody(inquiry)).thenReturn("本文");
         when(component.count()).thenReturn(12L);
         InquiryService service = new InquiryServiceImpl(component);
-        var properties = new ApplicationProperties();
-        properties.setInquiryPage(5);
+        var properties = mock(ApplicationProperties.class);
+        when(properties.inquiryPage()).thenReturn(5);
         var controller = new InquiryListApiController(properties, null, service);
 
         var body = assertSecondPage(controller.list(new InquiryListApiRequest(), 1), "inquiry");
@@ -217,8 +217,8 @@ public class RootPagedApiTest {
                 first, jobRow(32L, "format", "csv"), jobRow(20L, null, null)));
         when(search.count()).thenReturn(12L);
         JobService service = new JobServiceImpl(search);
-        var properties = new ApplicationProperties();
-        properties.setJobPage(5);
+        var properties = mock(ApplicationProperties.class);
+        when(properties.jobPage()).thenReturn(5);
         var controller = new JobListApiController(properties, null, service);
 
         var body = assertSecondPage(controller.list(new JobListApiRequest(), 1), "job");
@@ -264,8 +264,8 @@ public class RootPagedApiTest {
         when(component.count()).thenReturn(12L);
         NewsService service = instantiateClass(getResolvableConstructor(NewsServiceImpl.class),
                 component, null);
-        var properties = new ApplicationProperties();
-        properties.setNewsPage(5);
+        var properties = mock(ApplicationProperties.class);
+        when(properties.newsPage()).thenReturn(5);
         var controller = instantiateClass(getResolvableConstructor(NewsListApiController.class),
                 properties, null, service);
 

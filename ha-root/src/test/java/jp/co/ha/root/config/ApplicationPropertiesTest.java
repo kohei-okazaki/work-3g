@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.config.YamlPropertiesFactoryBean;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.context.properties.bind.validation.BindValidationException;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.core.env.PropertiesPropertySource;
 import org.springframework.core.env.SystemEnvironmentPropertySource;
@@ -19,10 +21,10 @@ import org.springframework.core.io.ClassPathResource;
  *
  * @version 1.0.0
  */
-public class FrontPropertiesConfigurationTest {
+public class ApplicationPropertiesTest {
 
     /**
-     * 各プロファイルの URL と全画面のページ件数を既存のアクセサーから取得できることを確認する。
+     * 各プロファイルのURLと全画面のページ件数を設定クラスから取得できることを確認する。
      *
      * @param profile
      *     設定を読み込むプロファイル
@@ -34,16 +36,15 @@ public class FrontPropertiesConfigurationTest {
 
         contextRunner(yaml, Map.of()).run(context -> {
             assertThat(context).hasSingleBean(ApplicationProperties.class);
-            ApplicationProperties properties = context.getBean("applicationProperties",
-                    ApplicationProperties.class);
-            assertThat(properties.getFrontUrl()).isEqualTo(yaml.getProperty("front.url"));
-            assertThat(properties.getNewsPage()).isEqualTo(page(yaml, "news"));
-            assertThat(properties.getNotePage()).isEqualTo(page(yaml, "note"));
-            assertThat(properties.getAccountPage()).isEqualTo(page(yaml, "account"));
-            assertThat(properties.getApiPage()).isEqualTo(page(yaml, "api"));
-            assertThat(properties.getHealthinfoPage()).isEqualTo(page(yaml, "healthinfo"));
-            assertThat(properties.getInquiryPage()).isEqualTo(page(yaml, "inquiry"));
-            assertThat(properties.getJobPage()).isEqualTo(page(yaml, "job"));
+            ApplicationProperties properties = context.getBean(ApplicationProperties.class);
+            assertThat(properties.frontUrl()).isEqualTo(yaml.getProperty("front.url"));
+            assertThat(properties.newsPage()).isEqualTo(page(yaml, "news"));
+            assertThat(properties.notePage()).isEqualTo(page(yaml, "note"));
+            assertThat(properties.accountPage()).isEqualTo(page(yaml, "account"));
+            assertThat(properties.apiPage()).isEqualTo(page(yaml, "api"));
+            assertThat(properties.healthinfoPage()).isEqualTo(page(yaml, "healthinfo"));
+            assertThat(properties.inquiryPage()).isEqualTo(page(yaml, "inquiry"));
+            assertThat(properties.jobPage()).isEqualTo(page(yaml, "job"));
         });
     }
 
@@ -59,25 +60,39 @@ public class FrontPropertiesConfigurationTest {
                 "FRONT_JOB_PAGE", Integer.toString(Integer.MAX_VALUE))).run(context -> {
                     assertThat(context).hasSingleBean(ApplicationProperties.class);
                     ApplicationProperties properties = context.getBean(ApplicationProperties.class);
-                    assertThat(properties.getFrontUrl()).isEqualTo("https://dashboard.example.test");
-                    assertThat(properties.getNewsPage()).isEqualTo(Integer.MIN_VALUE);
-                    assertThat(properties.getNotePage()).isZero();
-                    assertThat(properties.getJobPage()).isEqualTo(Integer.MAX_VALUE);
+                    assertThat(properties.frontUrl()).isEqualTo("https://dashboard.example.test");
+                    assertThat(properties.newsPage()).isEqualTo(Integer.MIN_VALUE);
+                    assertThat(properties.notePage()).isZero();
+                    assertThat(properties.jobPage()).isEqualTo(Integer.MAX_VALUE);
                 });
     }
 
     /**
-     * 必須のページ件数が設定されていない場合に起動が失敗することを確認する。
+     * 必須のURLやページ件数を省略した場合に起動が失敗することを確認する。
+     *
+     * @param key
+     *     YAMLから取り除く設定キー
      */
-    @Test
-    void rejectsMissingRequiredPage() {
+    @ParameterizedTest
+    @ValueSource(strings = { "front.url", "front.news.page" })
+    void rejectsMissingRequiredSettings(String key) {
         Properties yaml = loadProfileProperties("local");
-        yaml.remove("front.news.page");
+        yaml.remove(key);
 
         contextRunner(yaml, Map.of()).run(context -> {
             assertThat(context).hasFailed();
-            assertThat(context.getStartupFailure()).hasStackTraceContaining("front")
-                    .hasStackTraceContaining("news");
+            assertThat(context.getStartupFailure()).hasRootCauseInstanceOf(BindValidationException.class);
+        });
+    }
+
+    /**
+     * 環境変数で整数範囲外のページ件数を指定した場合に起動が失敗することを確認する。
+     */
+    @Test
+    void rejectsInvalidPageSize() {
+        contextRunner(loadProfileProperties("local"), Map.of("FRONT_NEWS_PAGE", "2147483648")).run(context -> {
+            assertThat(context).hasFailed();
+            assertThat(context.getStartupFailure()).hasStackTraceContaining("front.news.page");
         });
     }
 
@@ -92,7 +107,7 @@ public class FrontPropertiesConfigurationTest {
      */
     private ApplicationContextRunner contextRunner(Properties yaml, Map<String, Object> environment) {
         return new ApplicationContextRunner()
-                .withUserConfiguration(FrontPropertiesConfiguration.class)
+                .withUserConfiguration(FrontBinding.class)
                 .withInitializer(context -> {
                     var propertySources = context.getEnvironment().getPropertySources();
                     propertySources.replace("systemEnvironment",
@@ -126,5 +141,14 @@ public class FrontPropertiesConfigurationTest {
      */
     private int page(Properties yaml, String screen) {
         return Integer.parseInt(yaml.getProperty("front." + screen + ".page"));
+    }
+
+    /**
+     * Webコンテキストを作らず、管理画面用の設定クラスをバインドする。
+     *
+     * @version 1.0.0
+     */
+    @EnableConfigurationProperties(ApplicationProperties.class)
+    public static class FrontBinding {
     }
 }

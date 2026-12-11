@@ -58,7 +58,7 @@ public class JobListApiController
 
         // ページング情報を取得(1ページあたりの表示件数はapplication-${env}.ymlより取得)
         Pageable pageable = PagingViewFactory.getPageable(page,
-                applicationProperties.getJobPage());
+                applicationProperties.jobPage());
 
         JobListApiResponse response = getSuccessResponse();
         response.setJobList(jobService.getJobList(pageable));

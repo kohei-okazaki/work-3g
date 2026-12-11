@@ -58,7 +58,7 @@ public class AppUserListApiController
 
         // ページング情報を取得(1ページあたりの表示件数はapplication-${env}.ymlより取得)
         Pageable pageable = PagingViewFactory.getPageable(page,
-                applicationProperties.getAccountPage());
+                applicationProperties.accountPage());
 
         AppUserListApiResponse response = getSuccessResponse();
         response.setAccountResponseList(service.getUserList(pageable));

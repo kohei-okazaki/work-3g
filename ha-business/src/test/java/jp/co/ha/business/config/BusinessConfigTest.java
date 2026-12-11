@@ -19,6 +19,7 @@ import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
 import jp.co.ha.business.io.file.json.conf.JsonConfig;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
+import jp.co.ha.common.aws.AwsProperties;
 import jp.co.ha.common.config.CommonConfig;
 import jp.co.ha.common.io.file.json.reader.JsonReader;
 import jp.co.ha.common.system.SystemProperties;
@@ -33,7 +34,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class BusinessConfigTest {
 
     /**
-     * プロファイル別の設定が解決され、JSONリーダーと外部APIクライアントが自動構成を利用できることを確認する。
+     * 共通・業務設定が直接バインドされ、JSONリーダーと外部APIクライアントが自動構成を利用できることを確認する。
      *
      * @param profile
      *     設定ファイルを選ぶプロファイル名
@@ -60,7 +61,10 @@ public class BusinessConfigTest {
                     assertThat(context).hasSingleBean(PropertySourcesPlaceholderConfigurer.class)
                             .hasSingleBean(JsonConfig.class)
                             .hasSingleBean(JsonMapper.class)
-                            .hasSingleBean(JsonReader.class);
+                            .hasSingleBean(JsonReader.class)
+                            .hasSingleBean(SystemProperties.class)
+                            .hasSingleBean(AwsProperties.class)
+                            .hasSingleBean(HealthInfoProperties.class);
                     assertThat(context.getBeansOfType(BaseApi.class)).hasSize(6);
                     assertThat(context.getBean(JsonReader.class).read(ResultType.FAILURE)).isEqualTo("\"1\"");
                     assertThat(context.getBeanFactory().getBeanDefinition("propertySourcesPlaceholderConfigurer")
@@ -73,6 +77,8 @@ public class BusinessConfigTest {
                                     SystemProperties.Environment.of(profile)));
                     assertThat(values.apiUrl()).isNotBlank()
                             .isEqualTo(context.getBean(HealthInfoProperties.class).healthInfoApiUrl());
+                    assertThat(context.getBean(AwsProperties.class).region().id())
+                            .isEqualTo(context.getEnvironment().getRequiredProperty("aws.region"));
                 });
     }
 

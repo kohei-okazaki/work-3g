@@ -6,10 +6,14 @@ import java.io.IOException;
 import java.util.Properties;
 
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.context.properties.bind.validation.BindValidationException;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.core.env.PropertiesPropertySource;
+import org.springframework.core.env.StandardEnvironment;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.support.PropertiesLoaderUtils;
 
@@ -72,7 +76,7 @@ public class BusinessPropertyConfigTest {
     }
 
     /**
-     * 必須のフラグを省略した場合に既定値へ置き換えず、コンテキストの起動に失敗する。
+     * 必須設定を省略した場合にコンテキストの起動に失敗することを確認する。
      *
      * @param key
      *     設定ファイルから除く必須キー
@@ -80,8 +84,9 @@ public class BusinessPropertyConfigTest {
      *     環境別設定ファイルを読み込めない場合
      */
     @ParameterizedTest
-    @ValueSource(strings = { "aws.ses.stubflag", "healthinfo.track.api.db.migrate.flg" })
-    void rejectsMissingRequiredFlags(String key) throws IOException {
+    @ValueSource(strings = { "reference.file.path", "root.api.url", "healthinfo.track.api.db.migrate.flg",
+            "aws.region", "aws.s3.backet", "aws.s3.connection.timeout", "aws.ses.stubflag", "aws.sqs.queue.api_log" })
+    void rejectsMissingRequiredSettings(String key) throws IOException {
         Properties settings = loadSettings("dev");
         settings.remove(key);
 
@@ -90,6 +95,50 @@ public class BusinessPropertyConfigTest {
             assertThat(context.getStartupFailure())
                     .hasRootCauseInstanceOf(BindValidationException.class);
         });
+    }
+
+    /**
+     * リージョン識別子や数値、真偽値の変換と、指定値による上書きを確認する。
+     *
+     * @param profile
+     *     上書きの対象となる設定ファイルの環境名
+     * @throws IOException
+     *     環境別設定ファイルを読み込めない場合
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "local", "dev" })
+    void bindsExplicitOverrides(String profile) throws IOException {
+        withSettings(loadSettings(profile))
+                .withPropertyValues("aws.region=us-east-42", "aws.s3.connection.timeout=0",
+                        "aws.ses.stubflag=false", "healthinfo.track.api.db.migrate.flg=false")
+                .run(context -> {
+                    var aws = context.getBean(AwsProperties.class);
+                    assertThat(aws.region().id()).isEqualTo("us-east-42");
+                    assertThat(aws.s3ConnnectionTimeout()).isZero();
+                    assertThat(aws.sesStubFlag()).isFalse();
+                    assertThat(context.getBean(HealthInfoProperties.class).trackApiDbMigrateFlg()).isFalse();
+                });
+    }
+
+    /**
+     * 数値または真偽値に変換できない設定を指定した場合に起動が失敗することを確認する。
+     *
+     * @param key
+     *     上書きする設定キー
+     * @param value
+     *     変換できない設定値
+     * @throws IOException
+     *     環境別設定ファイルを読み込めない場合
+     */
+    @ParameterizedTest
+    @CsvSource({ "aws.s3.connection.timeout,invalid", "healthinfo.track.api.db.migrate.flg,invalid" })
+    void rejectsInvalidSettings(String key, String value) throws IOException {
+        withSettings(loadSettings("dev"))
+                .withPropertyValues(key + "=" + value)
+                .run(context -> {
+                    assertThat(context).hasFailed();
+                    assertThat(context.getStartupFailure()).hasStackTraceContaining(key);
+                });
     }
 
     /**
@@ -110,7 +159,7 @@ public class BusinessPropertyConfigTest {
     }
 
     /**
-     * 環境別設定を参照する業務設定用のコンテキストを用意する。
+     * 環境別設定とテストで明示した上書きだけを参照するコンテキストを用意する。
      *
      * @param settings
      *     環境別設定
@@ -118,8 +167,22 @@ public class BusinessPropertyConfigTest {
      */
     private ApplicationContextRunner withSettings(Properties settings) {
         return new ApplicationContextRunner()
-                .withUserConfiguration(BusinessPropertyConfig.class)
-                .withInitializer(context -> context.getEnvironment().getPropertySources()
-                        .addLast(new PropertiesPropertySource("business-profile", settings)));
+                .withUserConfiguration(PropertyBinding.class)
+                .withInitializer(context -> {
+                    var sources = context.getEnvironment().getPropertySources();
+                    sources.remove(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME);
+                    sources.remove(StandardEnvironment.SYSTEM_PROPERTIES_PROPERTY_SOURCE_NAME);
+                    sources.addLast(new PropertiesPropertySource("business-profile", settings));
+                });
+    }
+
+    /**
+     * 他の業務Beanを初期化せず、設定クラスの直接バインドを検証する。
+     *
+     * @version 1.0.0
+     */
+    @TestConfiguration(proxyBeanMethods = false)
+    @EnableConfigurationProperties({ HealthInfoProperties.class, AwsProperties.class })
+    public static class PropertyBinding {
     }
 }

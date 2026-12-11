@@ -1,12 +1,15 @@
 package jp.co.ha.common.aws;
 
-import org.springframework.stereotype.Component;
+import jakarta.validation.constraints.NotNull;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.Name;
+import org.springframework.validation.annotation.Validated;
 
 import software.amazon.awssdk.regions.Region;
 
 /**
- * AWSの設定情報保持クラス<br>
- * 設定ファイル名:aws.properties
+ * AWSクライアントに必要なリージョンとサービス別の接続設定を保持する。
  *
  * @param region
  *     リージョン：設定ファイルで東京を設定
@@ -34,18 +37,19 @@ import software.amazon.awssdk.regions.Region;
  *     SSMソケットタイムアウト：設定ファイルで10秒を設定
  * @version 1.0.0
  */
-@Component
+@ConfigurationProperties("aws")
+@Validated
 public record AwsProperties(
-        Region region,
-        String backet,
-        int s3ConnnectionTimeout,
-        int s3SocketTimeout,
-        int sesConnnectionTimeout,
-        int sesSocketTimeout,
-        boolean sesStubFlag,
-        String apiLogQueueName,
-        int sqsConnnectionTimeout,
-        int sqsSocketTimeout,
-        int ssmConnnectionTimeout,
-        int ssmSocketTimeout) {
+        @NotNull Region region,
+        @Name("s3.backet") @NotNull String backet,
+        @Name("s3.connection.timeout") @NotNull Integer s3ConnnectionTimeout,
+        @Name("s3.socket.timeout") @NotNull Integer s3SocketTimeout,
+        @Name("ses.connection.timeout") @NotNull Integer sesConnnectionTimeout,
+        @Name("ses.socket.timeout") @NotNull Integer sesSocketTimeout,
+        @Name("ses.stubflag") @NotNull Boolean sesStubFlag,
+        @Name("sqs.queue.api-log") @NotNull String apiLogQueueName,
+        @Name("sqs.connection.timeout") @NotNull Integer sqsConnnectionTimeout,
+        @Name("sqs.socket.timeout") @NotNull Integer sqsSocketTimeout,
+        @Name("ssm.connection.timeout") @NotNull Integer ssmConnnectionTimeout,
+        @Name("ssm.socket.timeout") @NotNull Integer ssmSocketTimeout) {
 }

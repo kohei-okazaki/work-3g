@@ -58,7 +58,7 @@ public class ApiLogListApiController
 
         // ページング情報を取得(1ページあたりの表示件数はapplication-${env}.ymlより取得)
         Pageable pageable = PagingViewFactory.getPageable(page,
-                applicationProperties.getApiPage());
+                applicationProperties.apiPage());
 
         ApiLogListApiResponse response = getSuccessResponse();
         response.setApiLogList(apiLogService.getApiLogList(pageable));

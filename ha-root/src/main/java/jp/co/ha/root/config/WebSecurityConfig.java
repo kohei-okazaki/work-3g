@@ -117,7 +117,7 @@ public class WebSecurityConfig {
         corsConfiguration.addAllowedMethod(CorsConfiguration.ALL);
         corsConfiguration.addAllowedHeader(CorsConfiguration.ALL);
         corsConfiguration.addExposedHeader(JWTAuthenticationFilter.HEADER_AUTHORIZATION);
-        corsConfiguration.addAllowedOrigin(applicationProperties.getFrontUrl());
+        corsConfiguration.addAllowedOrigin(applicationProperties.frontUrl());
         corsConfiguration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource corsSource = new UrlBasedCorsConfigurationSource();

@@ -59,7 +59,7 @@ public class HealthInfoListApiController extends
 
         // ページング情報を取得(1ページあたりの表示件数はapplication-${env}.ymlより取得)
         Pageable pageable = PagingViewFactory.getPageable(page,
-                applicationProperties.getHealthinfoPage());
+                applicationProperties.healthinfoPage());
 
         HealthInfoListApiResponse response = getSuccessResponse();
         response.setHealthInfoResponseList(service.getHealthInfoList(pageable));

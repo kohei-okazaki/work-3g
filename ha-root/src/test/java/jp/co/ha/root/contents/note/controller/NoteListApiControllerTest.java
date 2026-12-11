@@ -45,8 +45,8 @@ public class NoteListApiControllerTest {
         // 他ユーザや削除済みを含む総件数を使うと、応答のページ数が変わる。
         when(search.countBySeqLoginId(isNull())).thenReturn(99L);
 
-        ApplicationProperties properties = new ApplicationProperties();
-        properties.setNotePage(5);
+        ApplicationProperties properties = mock(ApplicationProperties.class);
+        when(properties.notePage()).thenReturn(5);
         NoteListApiController controller = new NoteListApiController(properties, null, search, null);
 
         var response = controller.index(new NoteListApiRequest(), loginId, 0);
