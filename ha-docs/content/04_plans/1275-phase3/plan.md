@@ -4,6 +4,8 @@
 
 Java 25でリポジトリルートから実行する。CodeBuildでは従来どおり `TARGET_MODULE` とその依存モジュールを検証する。
 
+`ha-dashboard` の起動テストとCSRFテストにはDockerを使用する。`-Dgroups=!integration` の実行時もDockerデーモンに接続できる環境が必要となる。[DashboardMySqlTest](../../../../ha-dashboard/src/test/java/jp/co/ha/dashboard/DashboardMySqlTest.java) がTestcontainersで専用のMySQLを起動し、開発用Composeと共通のFlyway SQLを適用する。MySQLのバージョンを変更するときはComposeとテストのイメージを揃える。TOP表示用の架空データは [dashboard-top.sql](../../../../ha-dashboard/src/test/resources/fixtures/dashboard-top.sql) で投入し、MockMvcのテスト終了時にロールバックする。
+
 ```powershell
 mvn -B -ntp -f ha-pom/pom.xml -pl ':ha-api,:ha-root,:ha-business,:ha-dashboard,:ha-batch' -am clean verify -P 'local,ci-quality' '-Dgroups=!integration'
 ```

@@ -24,7 +24,10 @@
 - [ ] **SEC-04 / AC-04** `NewsServiceImpl`、`NewsComponent`、お知らせ一覧のテンプレートに許可書式の方針を反映する。保存済み本文も含めてDB・S3を模した結合テストとブラウザー検証を行う。
 - [ ] **SEC-05 / AC-05** SEC-02の認可とSEC-03のログ対策を前提に、一覧レスポンス、ユーザー設定、`CommonService` およびダッシュボード・バッチのAPIクライアントを更新する。先に新しい資格情報経路を検証し、クライアント移行後に旧キーを失効する。管理・健康情報 API のOpenAPI定義を更新する。
 - [ ] **SEC-06 / AC-06** `UserComponent`、`PasswordEncoderImpl`、ログイン・登録・回復の入力制約とDBカラムを更新する。旧方式のログイン、再ハッシュ、同時更新、切り戻し可能な読み取りを確認する。
-- [ ] **SEC-07 / AC-07** `DashboardConfig`、ログアウトを起動する画面、各POSTフォームを合わせて変更する。実行環境のHTTPS終端とタスクへの直接経路、Cookie設定を確認し、multipartを含めてブラウザーで検証する。
+- [x] **SEC-07 / AC-07** 通常画面に標準のCSRF保護を適用し、共通ヘッダーからのログアウトをPOSTに変更した。全POSTフォームが`th:action`を使用し、独自JavaScriptの動的フォームはGETのみ。非同期の更新処理はない。ダッシュボードではフォーム値やCookieを含む`RequestInterceptor`のINFOログを抑止した。
+- [x] **SEC-07 / AC-07** ローカルのTomcatとChromeでログイン、CSV確認・確定、モバイル幅でのログアウト、ログアウト後の保護画面へのアクセスを確認した。multipartのCSRFトークン欠落・不正は403。初回のブラウザー検証ではH2に目標テーブルがなく、例外がSlackに通知された。再発防止としてテストではSlack送信をモック化し、起動・画面テストに開発用と同じMySQLとFlywayを採用した。TOP表示で目標と直近の健康情報を実際のMapperから取得し、画面操作後にSlackへの通知要求がないことを確認する。
+- [x] **SEC-07 / AC-07** [MockMvcテスト](../../../../ha-dashboard/src/test/java/jp/co/ha/dashboard/config/DashboardCsrfWebTest.java)10件を含むDashboardの全60件と依存モジュールの363件が成功した（`local,ci-quality`、`!integration`）。DashboardのCheckstyleは0件、SpotBugsは既知の3件のみ。MySQL 9.7.4にFlyway 1.0.4まで適用し、開発用DBと全28テーブル・194列の定義、インデックス、キー制約が一致した。ChromeでTOPの目標値と差分の表示、POSTログアウト、再アクセス時のログイン誘導を再確認した。
+- [ ] **SEC-07 / AC-07** 実行環境のHTTPS終端とタスクへの直接経路、Cookie設定を確認する。
 - [ ] **SEC-09 / AC-09** `ha-pom/pom.xml` の依存管理を変更し、実行成果物に含まれるTomcatを検査する。全Javaモジュールの依存関係をオンラインの脆弱性データベースで照合し、CIの継続検査を追加する。
 - [ ] **AC-01〜AC-09** 回帰テストで失敗時にDB・セッション・S3・メール・通知に不要な副作用がないことを確認する。Javaの品質チェックと、Nuxtを変更する場合の単体テスト・lint・typecheck・カバレッジをプロジェクト規約に沿って実行する。設計書とAPI契約を同期する。 [品質チェックの手順](../1275-phase3/plan.md)
 - [ ] **AC-01〜AC-09** ログの保存・アクセス制限、資格情報失効、クライアント再設定、配布と切り戻しを運用手順に反映し、承認済み環境で確認結果を記録する。

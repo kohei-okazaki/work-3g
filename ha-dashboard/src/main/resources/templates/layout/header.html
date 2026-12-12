@@ -12,7 +12,7 @@
 
   <!-- ナビゲーションバー部 -->
   <ul id="dropmenu" th:if="${session[seqUserId]} != null">
-    <li><a href="#">MENU</a>
+    <li><a class="menu-action" href="#">MENU</a>
       <ul>
         <li><a href="#">健康情報</a>
           <ul>
@@ -38,7 +38,7 @@
         </li>
       </ul>
     </li>
-    <li><a href="#">その他</a>
+    <li><a class="menu-action" href="#">その他</a>
       <ul>
         <li><a href="#">健康情報</a>
           <ul>
@@ -49,7 +49,11 @@
         </li>
       </ul>
     </li>
-    <li><a th:href="@{/logout}">ログアウト</a></li>
+    <li>
+      <form th:action="@{/logout}" method="post">
+        <button type="submit" class="menu-action">ログアウト</button>
+      </form>
+    </li>
   </ul><!-- /#dropmenu -->
 </div><!-- /.header -->
 
