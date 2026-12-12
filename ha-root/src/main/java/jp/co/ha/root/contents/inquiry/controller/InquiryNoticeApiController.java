@@ -1,12 +1,13 @@
 package jp.co.ha.root.contents.inquiry.controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.root.base.BaseRootApiController;
+import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.inquiry.request.InquiryNoticeApiRequest;
 import jp.co.ha.root.contents.inquiry.response.InquiryListNoticeResponse;
 import jp.co.ha.root.contents.inquiry.service.InquiryService;
@@ -21,8 +22,23 @@ public class InquiryNoticeApiController extends
         BaseRootApiController<InquiryNoticeApiRequest, InquiryListNoticeResponse> {
 
     /** 指定された対応状況に該当する問い合わせの件数を取得するサービス */
-    @Autowired
-    private InquiryService service;
+    private final InquiryService service;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param applicationProperties
+     *     一覧 API ごとの 1 ページあたりの表示件数を供給する設定
+     * @param slack
+     *     管理 API で発生した異常を Slack に通知するためのコンポーネント
+     * @param service
+     *     指定された対応状況に該当する問い合わせの件数を取得するサービス
+     */
+    public InquiryNoticeApiController(ApplicationProperties applicationProperties,
+            SlackApiComponent slack, InquiryService service) {
+        super(applicationProperties, slack);
+        this.service = service;
+    }
 
     /**
      * 問い合わせ情報通知

@@ -6,7 +6,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
@@ -26,13 +25,16 @@ public class DashboardAuthenticationSuccessHandler
     public static final String SESSION_KEY_SEQ_USER_ID = "seqUserId";
 
     /** 認証済みの利用者 ID をセッションに保存するコンポーネント */
-    @Autowired
-    private SessionComponent sessionComponent;
+    private final SessionComponent sessionComponent;
 
     /**
      * ログイン成功時にダッシュボードのトップ画面へ遷移するよう設定する。
+     *
+     * @param sessionComponent
+     *     認証済みの利用者 ID をセッションに保存するコンポーネント
      */
-    public DashboardAuthenticationSuccessHandler() {
+    DashboardAuthenticationSuccessHandler(SessionComponent sessionComponent) {
+        this.sessionComponent = sessionComponent;
         setAlwaysUseDefaultTargetUrl(true);
         setDefaultTargetUrl("/top");
     }

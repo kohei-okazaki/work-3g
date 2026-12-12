@@ -1,6 +1,5 @@
 package jp.co.ha.common.validator;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import jp.co.ha.common.util.CollectionUtil;
@@ -12,17 +11,17 @@ import jp.co.ha.common.util.CollectionUtil;
  */
 public class ValidateErrorResult {
 
-    /** 妥当性チェックのリスト */
-    private List<ValidateError> errorList = new ArrayList<>();
+    /** 検出順を維持し、変更できない形で保持するエラー一覧。 */
+    private final List<ValidateError> errorList;
 
     /**
-     * エラー情報を追加する
+     * 検証結果のエラー一覧を保持する。
      *
-     * @param error
-     *     エラー情報
+     * @param errorList
+     *     返却順に並べたエラー一覧
      */
-    public void add(ValidateError error) {
-        this.errorList.add(error);
+    public ValidateErrorResult(List<ValidateError> errorList) {
+        this.errorList = List.copyOf(errorList);
     }
 
     /**
@@ -37,7 +36,7 @@ public class ValidateErrorResult {
     /**
      * エラー情報リストを返す
      *
-     * @return 入力検証で検出したエラーの一覧
+     * @return 入力検証で検出したエラーの変更不可の一覧
      */
     public List<ValidateError> getErrorList() {
         return errorList;

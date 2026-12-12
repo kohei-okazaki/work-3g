@@ -2,11 +2,12 @@ package jp.co.ha.dashboard.calorie.form;
 
 import java.math.BigDecimal;
 
+import jakarta.validation.constraints.NotNull;
+
 import jp.co.ha.common.log.annotation.Mask;
 import jp.co.ha.common.type.RegexType;
 import jp.co.ha.common.validator.annotation.Decimal;
 import jp.co.ha.common.validator.annotation.Pattern;
-import jp.co.ha.common.validator.annotation.Required;
 import jp.co.ha.common.web.form.BaseForm;
 
 /**
@@ -17,7 +18,7 @@ import jp.co.ha.common.web.form.BaseForm;
 public class CalorieCalcForm implements BaseForm {
 
     /** 年齢 */
-    @Required(message = "年齢が未入力です")
+    @NotNull(message = "年齢が未入力です")
     @Pattern(regixPattern = RegexType.HALF_NUMBER, message = "年齢は半角数字で入力して下さい")
     @Decimal(min = "0", max = "150", message = "年齢は0~150で入力してください")
     private Integer age;
@@ -25,16 +26,16 @@ public class CalorieCalcForm implements BaseForm {
     private String gender;
     /** 身長 */
     @Mask
-    @Required(message = "身長が未入力です")
+    @NotNull(message = "身長が未入力です")
     @Decimal(min = "0", max = "300", message = "身長は0~300で入力してください")
     private BigDecimal height;
     /** 体重 */
     @Mask
-    @Required(message = "体重が未入力です")
+    @NotNull(message = "体重が未入力です")
     @Decimal(min = "0", max = "300", message = "体重は0~300で入力してください")
     private BigDecimal weight;
     /** 生活活動代謝 */
-    @Required(message = "生活活動代謝が未入力です")
+    @NotNull(message = "生活活動代謝が未入力です")
     @Pattern(regixPattern = RegexType.DECIMAL, message = "生活活動代謝は数字で入力して下さい")
     @Decimal(min = "1", max = "10000", message = "生活活動代謝は1~10000で入力してください")
     private BigDecimal lifeWorkMetabolism;

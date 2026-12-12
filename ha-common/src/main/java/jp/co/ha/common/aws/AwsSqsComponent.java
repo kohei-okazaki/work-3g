@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jp.co.ha.common.exception.BaseException;
@@ -37,22 +36,26 @@ public class AwsSqsComponent {
     /** SQSの送受信およびメッセージの削除を記録するロガー。 */
     private static final Logger LOG = LoggerFactory.getLogger(AwsSqsComponent.class);
     /** SQSメッセージのペイロードとJSONを相互に変換するマッパー。 */
-    private final JsonMapper MAPPER;
+    private final JsonMapper mapper;
     /** SQSクライアントのリージョンとタイムアウト設定。 */
-    @Autowired
-    private AwsProperties awsProps;
+    private final AwsProperties awsProps;
     /** 実行環境に対応するSQSクライアントの認証情報を取得するコンポーネント。 */
-    @Autowired
-    private AwsAuthComponent auth;
+    private final AwsAuthComponent auth;
 
     /**
-     * メッセージの本文に使用するJSONマッパーを設定する。
+     * メッセージのJSON変換とSQSクライアントの依存関係を初期化する。
      *
      * @param mapper
      *     SQSメッセージのJSON変換に使用するマッパー
+     * @param awsProps
+     *     SQSクライアントのリージョンとタイムアウト設定。
+     * @param auth
+     *     実行環境に対応するSQSクライアントの認証情報を取得するコンポーネント。
      */
-    public AwsSqsComponent(JsonMapper mapper) {
-        this.MAPPER = mapper;
+    AwsSqsComponent(JsonMapper mapper, AwsProperties awsProps, AwsAuthComponent auth) {
+        this.mapper = mapper;
+        this.awsProps = awsProps;
+        this.auth = auth;
     }
 
     /**
@@ -84,7 +87,7 @@ public class AwsSqsComponent {
     public void enqueue(String queueName, Object payload, String groupId)
             throws BaseException {
         try {
-            String strPayload = MAPPER.writeValueAsString(payload);
+            String strPayload = mapper.writeValueAsString(payload);
             SqsClient sqs = getSqsClient();
             String queueUrl = sqs
                     .getQueueUrl(
@@ -156,7 +159,7 @@ public class AwsSqsComponent {
             List<DequeueResult<T>> resultList = new ArrayList<>();
             for (Message message : response.messages()) {
                 LOG.debug("body = " + message.body());
-                T payload = MAPPER.readValue(message.body(), clazz);
+                T payload = mapper.readValue(message.body(), clazz);
                 resultList.add(new DequeueResult<>(payload, message.receiptHandle(),
                         message.messageId()));
             }
@@ -214,7 +217,7 @@ public class AwsSqsComponent {
 
             List<T> resultList = new ArrayList<>();
             for (Message message : response.messages()) {
-                T payload = MAPPER.readValue(message.body(), clazz);
+                T payload = mapper.readValue(message.body(), clazz);
                 resultList.add(payload);
             }
 

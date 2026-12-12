@@ -9,7 +9,6 @@ import java.util.List;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.business.db.crud.read.RootUserNoteInfoSearchService;
 import jp.co.ha.common.db.SelectOption;
@@ -21,7 +20,7 @@ import jp.co.ha.root.contents.note.request.NoteListApiRequest;
  *
  * @version 1.0.0
  */
-class NoteListApiControllerTest {
+public class NoteListApiControllerTest {
 
     /**
      * 対象ユーザに限定した検索条件と有効件数が、メモ一覧および総ページ数に使われることを確認する。
@@ -46,11 +45,9 @@ class NoteListApiControllerTest {
         // 他ユーザや削除済みを含む総件数を使うと、応答のページ数が変わる。
         when(search.countBySeqLoginId(isNull())).thenReturn(99L);
 
-        ApplicationProperties properties = new ApplicationProperties();
-        properties.setNotePage(5);
-        NoteListApiController controller = new NoteListApiController();
-        ReflectionTestUtils.setField(controller, "searchService", search);
-        ReflectionTestUtils.setField(controller, "applicationProperties", properties);
+        ApplicationProperties properties = mock(ApplicationProperties.class);
+        when(properties.notePage()).thenReturn(5);
+        NoteListApiController controller = new NoteListApiController(properties, null, search, null);
 
         var response = controller.index(new NoteListApiRequest(), loginId, 0);
         var body = response.getBody();

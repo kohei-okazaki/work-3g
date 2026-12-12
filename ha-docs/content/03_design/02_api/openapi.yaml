@@ -3,7 +3,7 @@ info:
   title: 健康管理アプリ API入出力仕様
   version: 1.0.0
   description: |
-    健康情報の登録・照会と、APIの応答確認に用いる入出力仕様。
+    健康情報の登録・照会とActuatorによる稼働監視に用いる入出力仕様。
     内部処理は同じフォルダの「設計書_2.0.ヘルスチェックAPI.md」、
     「設計書_2.1.健康情報登録API.md」、「設計書_2.2.健康情報照会API.md」を参照する。
     接続先のホスト・ポートは実行環境に従う。
@@ -92,26 +92,66 @@ paths:
                   reg_date: '20261110120000'
         '400':
           $ref: '#/components/responses/HandledError'
-  /api/healthcheck:
+  /actuator/health:
     get:
       tags: [HealthCheck]
-      operationId: getHealthCheck
-      summary: APIの応答を確認する
-      description: |
-        成功応答を返す。APIキー認証、個別の入力チェック、DB検査、外部API呼び出しは行わない。
-        リクエストボディと独自のヘッダー引数はない。
+      operationId: getActuatorHealth
+      summary: Actuatorでサービスの稼働状態を確認する
+      description: DB接続などを含む集約状態とヘルスグループ名を返す。
       security: []
       responses:
         '200':
-          description: ヘルスチェックの正常応答
+          description: ヘルス状態がUPまたはUNKNOWN。
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HealthCheckSuccessResponse'
+                $ref: '#/components/schemas/ActuatorHealthResponse'
               example:
-                result: '0'
-        '400':
-          $ref: '#/components/responses/HandledError'
+                status: UP
+            application/vnd.spring-boot.actuator.v3+json:
+              schema:
+                $ref: '#/components/schemas/ActuatorHealthResponse'
+        '503':
+          description: ヘルス状態がDOWNまたはOUT_OF_SERVICE。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActuatorHealthResponse'
+              example:
+                status: DOWN
+            application/vnd.spring-boot.actuator.v3+json:
+              schema:
+                $ref: '#/components/schemas/ActuatorHealthResponse'
+  /actuator/health/liveness:
+    get:
+      tags: [HealthCheck]
+      operationId: getActuatorLiveness
+      summary: APIサーバーの死活を確認する
+      description: ActuatorのlivenessグループでAPIサーバーの稼働状態を返す。
+      security: []
+      responses:
+        '200':
+          description: ヘルス状態がUPまたはUNKNOWN。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActuatorHealthResponse'
+              example:
+                status: UP
+            application/vnd.spring-boot.actuator.v3+json:
+              schema:
+                $ref: '#/components/schemas/ActuatorHealthResponse'
+        '503':
+          description: ヘルス状態がDOWNまたはOUT_OF_SERVICE。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActuatorHealthResponse'
+              example:
+                status: DOWN
+            application/vnd.spring-boot.actuator.v3+json:
+              schema:
+                $ref: '#/components/schemas/ActuatorHealthResponse'
 components:
   securitySchemes:
     ApiKey:
@@ -181,6 +221,18 @@ components:
                   code: CE0002
                   detail: 予期せぬエラーが発生しました
   schemas:
+    ActuatorHealthResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          description: Spring Boot Actuatorが集約したヘルス状態。
+        groups:
+          type: array
+          description: 設定されているヘルスグループの名前。
+          items:
+            type: string
     HealthInfoRegistrationRequest:
       type: object
       required: [height, weight]
@@ -258,15 +310,6 @@ components:
           type: [string, 'null']
           pattern: '^[0-9]{14}$'
           description: 健康情報登録日時。yyyyMMddHHmmss形式、Asia/Tokyo。
-    HealthCheckSuccessResponse:
-      type: object
-      required: [result]
-      additionalProperties: false
-      properties:
-        result:
-          type: string
-          const: '0'
-          description: 成功。errorとaccountはnullのため省略される。
     ApiErrorResponse:
       type: object
       required: [result, error]

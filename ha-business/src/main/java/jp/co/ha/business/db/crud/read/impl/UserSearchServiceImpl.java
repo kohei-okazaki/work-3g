@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,18 +32,34 @@ import jp.co.ha.db.mapper.custom.CompositeUserMapper;
 public class UserSearchServiceImpl implements UserSearchService {
 
     /** メールアドレスを検索条件に設定する際に使うAES暗号化処理 */
-    @Autowired
-    @Qualifier("aesCrypter")
-    private Crypter crypter;
+    private final Crypter crypter;
     /** ユーザ情報Mapper */
-    @Autowired
-    private UserMapper mapper;
+    private final UserMapper mapper;
     /** ユーザ関連テーブル情報の複合Mapper */
-    @Autowired
-    private CompositeUserMapper compositeUserMapper;
+    private final CompositeUserMapper compositeUserMapper;
     /** 月ごとの健康情報Mapper */
-    @Autowired
-    private CompositeMonthlyMapper compositeMonthlyMapper;
+    private final CompositeMonthlyMapper compositeMonthlyMapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param crypter
+     *     メールアドレスを検索条件に設定する際に使うAES暗号化処理
+     * @param mapper
+     *     ユーザ情報Mapper
+     * @param compositeUserMapper
+     *     ユーザ関連テーブル情報の複合Mapper
+     * @param compositeMonthlyMapper
+     *     月ごとの健康情報Mapper
+     */
+    UserSearchServiceImpl(@Qualifier("aesCrypter") Crypter crypter, UserMapper mapper,
+            CompositeUserMapper compositeUserMapper,
+            CompositeMonthlyMapper compositeMonthlyMapper) {
+        this.crypter = crypter;
+        this.mapper = mapper;
+        this.compositeUserMapper = compositeUserMapper;
+        this.compositeMonthlyMapper = compositeMonthlyMapper;
+    }
 
     @Select
     @Override

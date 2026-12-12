@@ -3,13 +3,11 @@ package jp.co.ha.business.component;
 import java.net.URI;
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse;
 import jp.co.ha.business.api.node.response.BaseNodeApiResponse;
-import jp.co.ha.business.api.root.response.BaseRootApiResponse;
 import jp.co.ha.business.api.track.response.BaseTrackApiResponse;
 import jp.co.ha.business.db.crud.create.ApiLogCreateService;
 import jp.co.ha.business.dto.ApiLogQueuePayload;
@@ -31,14 +29,33 @@ import jp.co.ha.db.entity.ApiLog;
 public class ApiLogComponent {
 
     /** API通信ログをデータベースに登録するサービス */
-    @Autowired
-    private ApiLogCreateService createService;
+    private final ApiLogCreateService createService;
     /** API通信ログをSQSの取り込みキューに登録するコンポーネント */
-    @Autowired
-    private AwsSqsComponent sqs;
+    private final AwsSqsComponent sqs;
     /** API通信ログの送信先キュー名を参照するための設定 */
-    @Autowired
-    private AwsProperties awsProps;
+    private final AwsProperties awsProps;
+    /** 書き込みリクエストの本文をJSONへ変換するリーダー */
+    private JsonReader jsonReader;
+
+    /**
+     * API通信ログの本文をJSONに変換するリーダーを設定する。
+     *
+     * @param jsonReader
+     *     リクエスト本文をJSONに変換するリーダー
+     * @param createService
+     *     API通信ログをデータベースに登録するサービス
+     * @param sqs
+     *     API通信ログをSQSの取り込みキューに登録するコンポーネント
+     * @param awsProps
+     *     API通信ログの送信先キュー名を参照するための設定
+     */
+    ApiLogComponent(JsonReader jsonReader, ApiLogCreateService createService,
+            AwsSqsComponent sqs, AwsProperties awsProps) {
+        this.createService = createService;
+        this.sqs = sqs;
+        this.awsProps = awsProps;
+        this.jsonReader = jsonReader;
+    }
 
     /**
      * トランザクションIDを取得
@@ -153,35 +170,24 @@ public class ApiLogComponent {
     }
 
     /**
-     * API通信ログPayloadを返す<br>
-     * Root API用
+     * Actuator の死活確認の通信ログを作成する。
      *
-     * @param api
-     *     APIクラス
      * @param connectInfo
-     *     API接続情報
-     * @param request
-     *     APIリクエスト
-     * @param response
-     *     APIレスポンス
+     *     監視先 URL と通信結果を保持する接続情報
      * @param transactionId
-     *     トランザクションID
+     *     ヘルスチェックジョブで共有するトランザクションID
+     * @param apiName
+     *     監視対象 API に対応する通信ログ上の名称
+     * @param up
+     *     死活確認が成功したかどうか
      * @return API通信ログPayload
      * @throws BaseException
-     *     JSONの生成に失敗した場合
+     *     通信ログの生成に失敗した場合
      */
-    public ApiLogQueuePayload getPayload4RootApi(BaseApi<?, ?> api,
-            ApiConnectInfo connectInfo, BaseApiRequest request,
-            BaseRootApiResponse response, String transactionId) throws BaseException {
-
-        String apiName = api.getApiName();
-
-        HttpMethod method = api.getHttpMethod();
-
-        URI uri = api.getUri(connectInfo, request);
-
-        return this.getPayload(connectInfo, request, transactionId, apiName, method, uri,
-                null);
+    public ApiLogQueuePayload getPayload4HealthCheck(ApiConnectInfo connectInfo,
+            String transactionId, String apiName, boolean up) throws BaseException {
+        return getPayload(connectInfo, null, transactionId, apiName, HttpMethod.GET,
+                URI.create(connectInfo.getUrlSupplier().get()), up ? null : "死活確認に失敗しました。");
     }
 
     /**
@@ -227,7 +233,7 @@ public class ApiLogComponent {
     }
 
     /**
-     * API通信ログPayloadを返す
+     * API通信ログPayloadを作成し、POSTとPUTの場合はリクエスト本文をJSONで格納する。
      *
      * @param connectInfo
      *     API接続情報
@@ -254,7 +260,7 @@ public class ApiLogComponent {
         String body = null;
         if (HttpMethod.POST == method
                 || HttpMethod.PUT == method) {
-            body = new JsonReader().read(request);
+            body = jsonReader.read(request);
         }
 
         Integer httpStatus = null;

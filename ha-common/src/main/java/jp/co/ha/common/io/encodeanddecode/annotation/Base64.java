@@ -16,9 +16,7 @@ import jp.co.ha.common.io.encodeanddecode.Base64EncodeAndDecoder;
  * ex)<br>
  *
  * <pre>
- * &#64;Base64
- * &#64;Autowired
- * private BaseEncodeAndDecoder encoder;
+ * public Consumer(&#64;Base64 BaseEncodeAndDecoder encoder) { ... }
  * </pre>
  *
  * @version 1.0.0
@@ -28,7 +26,7 @@ import jp.co.ha.common.io.encodeanddecode.Base64EncodeAndDecoder;
 @Documented
 @Qualifier(Base64EncodeAndDecoder.ID)
 @Retention(RetentionPolicy.RUNTIME)
-@Target(ElementType.FIELD)
+@Target(ElementType.PARAMETER)
 public @interface Base64 {
 
 }

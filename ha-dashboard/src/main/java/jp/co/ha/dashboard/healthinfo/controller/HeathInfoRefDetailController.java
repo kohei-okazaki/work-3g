@@ -7,7 +7,6 @@ import java.util.Optional;
 
 import jakarta.servlet.http.HttpServletRequest;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,11 +31,23 @@ import jp.co.ha.dashboard.healthinfo.service.HealthInfoRefDetailService;
 public class HeathInfoRefDetailController implements BaseWebController {
 
     /** 健康情報の所有者を照合するために利用者 ID を取得するコンポーネント */
-    @Autowired
-    private SessionComponent sessionComponent;
+    private final SessionComponent sessionComponent;
     /** ログイン済みの利用者に属する健康情報の詳細を取得するサービス */
-    @Autowired
-    private HealthInfoRefDetailService detailService;
+    private final HealthInfoRefDetailService detailService;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param sessionComponent
+     *     健康情報の所有者を照合するために利用者 ID を取得するコンポーネント
+     * @param detailService
+     *     ログイン済みの利用者に属する健康情報の詳細を取得するサービス
+     */
+    HeathInfoRefDetailController(SessionComponent sessionComponent,
+            HealthInfoRefDetailService detailService) {
+        this.sessionComponent = sessionComponent;
+        this.detailService = detailService;
+    }
 
     /**
      * 詳細画面

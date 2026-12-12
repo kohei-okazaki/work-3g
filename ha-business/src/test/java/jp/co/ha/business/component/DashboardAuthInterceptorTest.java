@@ -13,7 +13,6 @@ import static org.mockito.Mockito.when;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.method.HandlerMethod;
 
 import jp.co.ha.business.component.annotation.MultiSubmitToken;
@@ -38,11 +37,9 @@ public class DashboardAuthInterceptorTest {
      */
     @Test
     void consumesTokenAfterUseAndRejectsResubmission() throws Exception {
-        var interceptor = new DashboardAuthInterceptor();
         var encoder = mock(HashEncoder.class);
         when(encoder.encode(anyString(), eq(""))).thenReturn("test-token");
-        ReflectionTestUtils.setField(interceptor, "encoder", encoder);
-        ReflectionTestUtils.setField(interceptor, "sessionComponent", new SessionComponent());
+        var interceptor = new DashboardAuthInterceptor(new SessionComponent(), encoder);
         var request = new MockHttpServletRequest();
         var response = new MockHttpServletResponse();
         var controller = new TokenHandlers();

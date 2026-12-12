@@ -53,37 +53,19 @@ export default {
       ifs: [
         {
           name: "ヘルスチェックAPI",
-          endpoint: "/api/root/healthcheck",
+          endpoint: "/actuator/health/liveness",
           httpMethod: "GET",
-          description: "Root APIサーバの起動状態を確認するAPI",
+          description: "ActuatorでAPIサーバーの稼働状態を確認する",
           url: "/root/api/healthcheck",
           request: [],
           response: [
             {
-              physicalName: "result",
-              logicalName: "処理結果",
+              physicalName: "status",
+              logicalName: "稼働状態",
               required: true,
-              type: "半角数字",
-              byte: 1,
-              description:
-                "処理結果<ul><li>0:正常終了</li><li>1:異常終了</li></ul>",
-            },
-            {
-              physicalName: "errors",
-              logicalName: "エラー情報",
-              required: false,
-              type: null,
+              type: "文字列",
               byte: null,
-              description: "result='1'の場合、必須",
-            },
-            {
-              physicalName: "message",
-              logicalName: "エラーメッセージ",
-              required: false,
-              type: null,
-              layer: 1,
-              byte: 256,
-              description: "result='1'の場合、必須",
+              description: "HTTP 200かつUPの場合は正常",
             },
           ],
         },

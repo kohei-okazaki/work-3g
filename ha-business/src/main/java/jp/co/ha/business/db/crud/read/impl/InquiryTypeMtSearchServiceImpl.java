@@ -2,7 +2,6 @@ package jp.co.ha.business.db.crud.read.impl;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,8 +21,17 @@ import jp.co.ha.db.mapper.InquiryTypeMtMapper;
 public class InquiryTypeMtSearchServiceImpl implements InquiryTypeMtSearchService {
 
     /** 問い合わせ種別マスタMapper */
-    @Autowired
-    private InquiryTypeMtMapper inquiryTypeMtMapper;
+    private final InquiryTypeMtMapper inquiryTypeMtMapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param inquiryTypeMtMapper
+     *     問い合わせ種別マスタMapper
+     */
+    InquiryTypeMtSearchServiceImpl(InquiryTypeMtMapper inquiryTypeMtMapper) {
+        this.inquiryTypeMtMapper = inquiryTypeMtMapper;
+    }
 
     @Select
     @Override

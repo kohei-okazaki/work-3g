@@ -12,7 +12,6 @@ import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jp.co.ha.business.api.slack.SlackConnectionData.Connection;
@@ -54,8 +53,17 @@ public class SlackApiComponent {
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     /** Slackの接続情報をParameter Storeから取得するコンポーネント */
-    @Autowired
-    private AwsSystemsManagerComponent ssm;
+    private final AwsSystemsManagerComponent ssm;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param ssm
+     *     Slackの接続情報をParameter Storeから取得するコンポーネント
+     */
+    public SlackApiComponent(AwsSystemsManagerComponent ssm) {
+        this.ssm = ssm;
+    }
 
     /**
      * Slackにメッセージを送信する

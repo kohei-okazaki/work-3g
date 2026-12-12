@@ -8,10 +8,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigDecimal;
 
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -27,6 +30,15 @@ import jp.co.ha.common.validator.BeanValidator;
  * @version 1.0.0
  */
 public class HealthInfoReferenceApiControllerTest {
+
+    /** このテストの検証に使うファクトリー。 */
+    private ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
+
+    /** テスト実行後にバリデーションのリソースを解放する。 */
+    @AfterEach
+    void closeValidatorFactory() {
+        validatorFactory.close();
+    }
 
     /**
      * URLの両IDとAPIキーを検証後に引き渡し、照会結果をJSONで返すことを確認する。
@@ -87,9 +99,8 @@ public class HealthInfoReferenceApiControllerTest {
      * @return 健康情報照会のリクエストを実行する環境
      */
     private MockMvc mvc(HealthInfoReferenceService service) {
-        HealthInfoReferenceApiController controller = new HealthInfoReferenceApiController();
-        ReflectionTestUtils.setField(controller, "service", service);
-        ReflectionTestUtils.setField(controller, "validator", new BeanValidator<>());
+        HealthInfoReferenceApiController controller = new HealthInfoReferenceApiController(new BeanValidator(validatorFactory.getValidator()),
+                service);
         return MockMvcBuilders.standaloneSetup(controller).build();
     }
 }

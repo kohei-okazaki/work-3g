@@ -2,7 +2,6 @@ package jp.co.ha.dashboard.news.controller;
 
 import static jp.co.ha.dashboard.view.DashboardView.*;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -26,11 +25,22 @@ import jp.co.ha.common.web.controller.BaseWebController;
 public class NewsController implements BaseWebController {
 
     /** ダッシュボードに表示するお知らせの一覧と総件数を取得するコンポーネント */
-    @Autowired
-    private NewsComponent component;
+    private final NewsComponent component;
     /** システム設定ファイル情報 */
-    @Autowired
-    private SystemProperties systemConfig;
+    private final SystemProperties systemConfig;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param component
+     *     ダッシュボードに表示するお知らせの一覧と総件数を取得するコンポーネント
+     * @param systemConfig
+     *     システム設定ファイル情報
+     */
+    NewsController(NewsComponent component, SystemProperties systemConfig) {
+        this.component = component;
+        this.systemConfig = systemConfig;
+    }
 
     /**
      * お知らせ一覧

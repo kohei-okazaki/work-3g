@@ -8,13 +8,9 @@ import java.time.LocalDate;
 import java.time.Period;
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionStatus;
-import org.springframework.transaction.support.DefaultTransactionDefinition;
 
+import jp.co.ha.business.component.UserWriteTransaction.WriteFailure;
 import jp.co.ha.business.db.crud.create.HealthInfoFileSettingCreateService;
 import jp.co.ha.business.db.crud.create.UserCreateService;
 import jp.co.ha.business.db.crud.create.UserHealthGoalCreateService;
@@ -47,43 +43,75 @@ import jp.co.ha.db.entity.custom.CompositeUser;
 public class UserComponent {
 
     /** ユーザのパスワードをSHA-256でハッシュ化する処理 */
-    @Sha256
-    @Autowired
-    private HashEncoder encoder;
+    private final HashEncoder encoder;
     /** 新規ユーザのアカウント情報を保存するサービス */
-    @Autowired
-    private UserCreateService userCreateService;
+    private final UserCreateService userCreateService;
     /** ログイン情報の照合や更新前のアカウント情報取得に使用するサービス */
-    @Autowired
-    private UserSearchService userSearchService;
+    private final UserSearchService userSearchService;
     /** 既存ユーザのアカウント設定を保存するサービス */
-    @Autowired
-    private UserUpdateService userUpdateService;
+    private final UserUpdateService userUpdateService;
     /** アカウント登録と同時に健康情報ファイルの初期設定を保存するサービス */
-    @Autowired
-    private HealthInfoFileSettingCreateService healthInfoFileSettingCreateService;
+    private final HealthInfoFileSettingCreateService healthInfoFileSettingCreateService;
     /** ユーザの健康情報ファイル設定を取得するサービス */
-    @Autowired
-    private HealthInfoFileSettingSearchService healthInfoFileSettingSearchService;
+    private final HealthInfoFileSettingSearchService healthInfoFileSettingSearchService;
     /** ユーザの健康情報ファイル出力設定の変更を保存するサービス */
-    @Autowired
-    private HealthInfoFileSettingUpdateService healthInfoFileSettingUpdateService;
+    private final HealthInfoFileSettingUpdateService healthInfoFileSettingUpdateService;
     /** ユーザが設定した新しい目標体重を保存するサービス */
-    @Autowired
-    private UserHealthGoalCreateService userHealthGoalCreateService;
+    private final UserHealthGoalCreateService userHealthGoalCreateService;
     /** 目標変更時に有効な目標体重を取得するサービス */
-    @Autowired
-    private UserHealthGoalSelectService userHealthGoalSelectService;
+    private final UserHealthGoalSelectService userHealthGoalSelectService;
     /** 目標変更時に以前の目標体重を無効にするサービス */
-    @Autowired
-    private UserHealthGoalUpdateService userHealthGoalUpdateService;
+    private final UserHealthGoalUpdateService userHealthGoalUpdateService;
     /** アカウントと関連する設定・目標の更新を同じトランザクションで確定する処理 */
-    @Autowired
-    private PlatformTransactionManager transactionManager;
-    /** ユーザ登録・更新のトランザクションを開始する際に適用する設定 */
-    @Autowired
-    @Qualifier("transactionDefinition")
-    private DefaultTransactionDefinition transactionDefinition;
+    private final UserWriteTransaction userWriteTransaction;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param encoder
+     *     ユーザのパスワードをSHA-256でハッシュ化する処理
+     * @param userCreateService
+     *     新規ユーザのアカウント情報を保存するサービス
+     * @param userSearchService
+     *     ログイン情報の照合や更新前のアカウント情報取得に使用するサービス
+     * @param userUpdateService
+     *     既存ユーザのアカウント設定を保存するサービス
+     * @param healthInfoFileSettingCreateService
+     *     アカウント登録と同時に健康情報ファイルの初期設定を保存するサービス
+     * @param healthInfoFileSettingSearchService
+     *     ユーザの健康情報ファイル設定を取得するサービス
+     * @param healthInfoFileSettingUpdateService
+     *     ユーザの健康情報ファイル出力設定の変更を保存するサービス
+     * @param userHealthGoalCreateService
+     *     ユーザが設定した新しい目標体重を保存するサービス
+     * @param userHealthGoalSelectService
+     *     目標変更時に有効な目標体重を取得するサービス
+     * @param userHealthGoalUpdateService
+     *     目標変更時に以前の目標体重を無効にするサービス
+     * @param userWriteTransaction
+     *     アカウントと関連する設定・目標の更新を同じトランザクションで確定する処理
+     */
+    public UserComponent(@Sha256 HashEncoder encoder, UserCreateService userCreateService,
+            UserSearchService userSearchService, UserUpdateService userUpdateService,
+            HealthInfoFileSettingCreateService healthInfoFileSettingCreateService,
+            HealthInfoFileSettingSearchService healthInfoFileSettingSearchService,
+            HealthInfoFileSettingUpdateService healthInfoFileSettingUpdateService,
+            UserHealthGoalCreateService userHealthGoalCreateService,
+            UserHealthGoalSelectService userHealthGoalSelectService,
+            UserHealthGoalUpdateService userHealthGoalUpdateService,
+            UserWriteTransaction userWriteTransaction) {
+        this.encoder = encoder;
+        this.userCreateService = userCreateService;
+        this.userSearchService = userSearchService;
+        this.userUpdateService = userUpdateService;
+        this.healthInfoFileSettingCreateService = healthInfoFileSettingCreateService;
+        this.healthInfoFileSettingSearchService = healthInfoFileSettingSearchService;
+        this.healthInfoFileSettingUpdateService = healthInfoFileSettingUpdateService;
+        this.userHealthGoalCreateService = userHealthGoalCreateService;
+        this.userHealthGoalSelectService = userHealthGoalSelectService;
+        this.userHealthGoalUpdateService = userHealthGoalUpdateService;
+        this.userWriteTransaction = userWriteTransaction;
+    }
 
     /**
      * 指定したユーザIDからユーザ複合Entityを返す
@@ -186,7 +214,7 @@ public class UserComponent {
     }
 
     /**
-     * ユーザ関連情報の登録処理を行う
+     * ユーザ情報、初期ファイル設定、健康目標を同じトランザクションで登録する。
      *
      * @param dto
      *     ユーザDTO
@@ -195,36 +223,21 @@ public class UserComponent {
      */
     public void executeRegistUser(UserDto dto) throws BaseException {
 
-        // トランザクション開始
-        TransactionStatus status = transactionManager
-                .getTransaction(transactionDefinition);
-
         try {
-
-            // ユーザ情報を作成
-            User user = toUser(dto);
-            // ユーザ情報を作成
-            userCreateService.create(user);
-
-            // 健康情報ファイル設定情報を作成
-            healthInfoFileSettingCreateService.create(toHealthInfoFileSetting(user));
-
-            // ユーザ健康目標情報を作成
-            userHealthGoalCreateService.create(toGoal(user, dto));
-
-            // 正常にDB登録出来た場合、コミット
-            transactionManager.commit(status);
-
-        } catch (Exception e) {
-
-            // 登録処理中にエラーが起きた場合、ロールバック
-            transactionManager.rollback(status);
-            throw new BusinessException(USER_REGIST_ERROR, e);
+            userWriteTransaction.execute(() -> {
+                User user = toUser(dto);
+                userCreateService.create(user);
+                healthInfoFileSettingCreateService.create(toHealthInfoFileSetting(user));
+                userHealthGoalCreateService.create(toGoal(user, dto));
+                return null;
+            });
+        } catch (WriteFailure e) {
+            throw new BusinessException(USER_REGIST_ERROR, e.getCause());
         }
     }
 
     /**
-     * ユーザ関連情報の更新処理を行う
+     * ユーザ情報、ファイル設定、健康目標を同じトランザクションで更新する。
      *
      * @param dto
      *     ユーザDTO
@@ -233,32 +246,16 @@ public class UserComponent {
      */
     public void executeUpdateUser(UserDto dto) throws BaseException {
 
-        // トランザクション開始
-        TransactionStatus status = transactionManager
-                .getTransaction(transactionDefinition);
-
         try {
-
-            // 削除時は関連テーブルを削除するため取得
-            boolean isDelete = dto.getDeleteFlag();
-
-            // ユーザ情報を更新する
-            updateUser(dto);
-
-            // 健康情報ファイル設定情報を更新する
-            updateHealthInfoFileSetting(dto);
-
-            // ユーザ健康目標情報を更新する
-            updateUserHealthGoal(dto, isDelete);
-
-            // 正常にDB更新出来た場合、コミット
-            transactionManager.commit(status);
-
-        } catch (Exception e) {
-
-            // 登録処理中にエラーが起きた場合、ロールバック
-            transactionManager.rollback(status);
-            throw new BusinessException(USER_UPDATE_ERROR, e);
+            userWriteTransaction.execute(() -> {
+                boolean isDelete = dto.getDeleteFlag();
+                updateUser(dto);
+                updateHealthInfoFileSetting(dto);
+                updateUserHealthGoal(dto, isDelete);
+                return null;
+            });
+        } catch (WriteFailure e) {
+            throw new BusinessException(USER_UPDATE_ERROR, e.getCause());
         }
     }
 

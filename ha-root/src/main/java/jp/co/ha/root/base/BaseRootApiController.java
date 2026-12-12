@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
@@ -49,11 +48,23 @@ public abstract class BaseRootApiController<T1 extends BaseRootApiRequest, T2 ex
             .getLogger(BaseRootApiController.class);
 
     /** 一覧 API ごとの 1 ページあたりの表示件数を供給する設定 */
-    @Autowired
-    protected ApplicationProperties applicationProperties;
+    protected final ApplicationProperties applicationProperties;
     /** 管理 API で発生した異常を Slack に通知するためのコンポーネント */
-    @Autowired
-    protected SlackApiComponent slack;
+    protected final SlackApiComponent slack;
+
+    /**
+     * 管理 API で共通に使用する設定とエラー通知の依存関係を初期化する。
+     *
+     * @param applicationProperties
+     *     一覧 API ごとの 1 ページあたりの表示件数を供給する設定
+     * @param slack
+     *     管理 API で発生した異常を Slack に通知するためのコンポーネント
+     */
+    protected BaseRootApiController(ApplicationProperties applicationProperties,
+            SlackApiComponent slack) {
+        this.applicationProperties = applicationProperties;
+        this.slack = slack;
+    }
 
     /**
      * 日付形式不正例外ハンドラー
@@ -218,7 +229,7 @@ public abstract class BaseRootApiController<T1 extends BaseRootApiRequest, T2 ex
     }
 
     /**
-     * クエリパラメータの必須チェック処理
+     * 欠落した必須クエリパラメーターの名前を使ってエラー応答を返す。
      *
      * @param e
      *     例外クラス
@@ -230,14 +241,9 @@ public abstract class BaseRootApiController<T1 extends BaseRootApiRequest, T2 ex
 
         T2 response = getErrorResponse();
 
-        for (Object o : e.getDetailMessageArguments()) {
-
-            String param = o.toString();
-
-            ErrorData errorData = new ErrorData();
-            errorData.setMessage(param + " is required");
-            response.addError(errorData);
-        }
+        ErrorData errorData = new ErrorData();
+        errorData.setMessage(e.getParameterName() + " is required");
+        response.addError(errorData);
         slack.sendError(ContentType.ROOT, e);
 
         return ResponseEntity.badRequest().body(response);

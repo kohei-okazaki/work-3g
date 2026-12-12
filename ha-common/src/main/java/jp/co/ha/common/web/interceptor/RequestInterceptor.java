@@ -8,11 +8,8 @@ import java.util.StringJoiner;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.method.HandlerMethod;
 
-import jp.co.ha.common.io.encodeanddecode.HashEncoder;
-import jp.co.ha.common.io.encodeanddecode.annotation.Sha256;
 import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.log.MDC;
@@ -29,11 +26,6 @@ public class RequestInterceptor extends BaseWebInterceptor {
 
     /** 受信したリクエストと処理前後の情報を記録するロガー。 */
     private static final Logger LOG = LoggerFactory.getLogger(RequestInterceptor.class);
-
-    /** SHA-256ハッシュ化 */
-    @Sha256
-    @Autowired
-    private HashEncoder hashEncoder;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response,

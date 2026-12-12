@@ -13,7 +13,6 @@ import java.math.BigDecimal;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.business.api.node.BasicHealthInfoCalcApi;
 import jp.co.ha.business.api.node.BreathingCapacityCalcApi;
@@ -54,8 +53,7 @@ public class CalculationApiComponentsTest {
     void logsBasicCalculationFailureBeforeRethrowing() throws BaseException {
         var api = mock(BasicHealthInfoCalcApi.class);
         var logs = mock(ApiLogComponent.class);
-        var component = new BasicHealthInfoCalcApiComponent();
-        configure(component, api, logs);
+        var component = new BasicHealthInfoCalcApiComponent(logs, api, properties());
         var input = new BasicHealthInfoCalcApiRequest();
         var reply = new BasicHealthInfoCalcApiResponse();
         reply.setResult(Result.FAILURE);
@@ -85,8 +83,7 @@ public class CalculationApiComponentsTest {
     @Test
     void mapsBreathingCapacityInputAndResult() throws BaseException {
         var api = mock(BreathingCapacityCalcApi.class);
-        var component = new BreathingCapacityApiComponent();
-        configure(component, api, mock(ApiLogComponent.class));
+        var component = new BreathingCapacityApiComponent(mock(ApiLogComponent.class), api, properties());
         var reply = new BreathingCapacityCalcApiResponse();
         reply.setResult(Result.SUCCESS);
         var value = new BreathingCapacityCalcApiResponse.BreathingCapacityCalcResult();
@@ -118,8 +115,7 @@ public class CalculationApiComponentsTest {
     @Test
     void retainsCalorieInputAndCalculationInResult() throws BaseException {
         var api = mock(CalorieCalcApi.class);
-        var component = new CalorieApiComponent();
-        configure(component, api, mock(ApiLogComponent.class));
+        var component = new CalorieApiComponent(mock(ApiLogComponent.class), api, properties());
         var reply = new CalorieCalcApiResponse();
         reply.setResult(Result.SUCCESS);
         var value = new CalorieCalcApiResponse.CalorieCalcResult();
@@ -143,21 +139,13 @@ public class CalculationApiComponentsTest {
     }
 
     /**
-     * HTTP通信をモックに差し替えて、Node APIの接続先を定義する。
+     * 計算 API の呼び出しで使用する接続先設定を返す。
      *
-     * @param component
-     *     検証対象の計算コンポーネント
-     * @param api
-     *     HTTP通信を扱うクライアントのモック
-     * @param logs
-     *     通信ログのモック
+     * @return テスト用の接続先設定
      */
-    private void configure(Object component, Object api, ApiLogComponent logs) {
-        var properties = new HealthInfoProperties("test-output", "https://node.example.test/",
+    private HealthInfoProperties properties() {
+        return new HealthInfoProperties("test-output", "https://node.example.test/",
                 "https://dashboard.example.test/", "https://api.example.test/",
                 "https://root.example.test/", "https://track.example.test/", false);
-        ReflectionTestUtils.setField(component, "api", api);
-        ReflectionTestUtils.setField(component, "apiLogComponent", logs);
-        ReflectionTestUtils.setField(component, "prop", properties);
     }
 }

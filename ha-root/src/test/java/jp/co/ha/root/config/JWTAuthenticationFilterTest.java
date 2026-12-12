@@ -2,6 +2,7 @@ package jp.co.ha.root.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -21,6 +22,9 @@ import javax.crypto.SecretKey;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -77,6 +81,36 @@ public class JWTAuthenticationFilterTest {
         assertThrows(RuntimeException.class,
                 () -> filter.attemptAuthentication(request, new MockHttpServletResponse()));
         verifyNoInteractions(manager);
+    }
+
+    /**
+     * 管理者として扱えない認証主体では認証を失敗させ、JWT を発行しないことを確認する。
+     *
+     * @param principal
+     *     未設定または想定外の型の認証主体
+     * @throws IOException
+     *     認証失敗の応答に失敗した場合
+     * @throws ServletException
+     *     認証失敗の処理に失敗した場合
+     */
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = "unexpected-principal")
+    void rejectsInvalidPrincipalWithoutIssuingToken(String principal)
+            throws IOException, ServletException {
+        JwtSigningKeyProvider provider = mock(JwtSigningKeyProvider.class);
+        JWTAuthenticationFilter filter = new JWTAuthenticationFilter(
+                authentication -> authentication, mock(PasswordEncoder.class), provider);
+        Authentication authentication = mock(Authentication.class);
+        when(authentication.getPrincipal()).thenReturn(principal);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        filter.successfulAuthentication(new MockHttpServletRequest(), response,
+                new MockFilterChain(), authentication);
+
+        assertEquals(401, response.getStatus());
+        assertNull(response.getHeader(JWTAuthenticationFilter.HEADER_AUTHORIZATION));
+        verifyNoInteractions(provider);
     }
 
     /**

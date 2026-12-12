@@ -16,9 +16,7 @@ import jp.co.ha.common.io.encodeanddecode.Sha256HashEncoder;
  * ex)<br>
  *
  * <pre>
- * &#64;Sha256
- * &#64;Autowired
- * private PasswordEncoder passwordEncoder;
+ * public Consumer(&#64;Sha256 PasswordEncoder passwordEncoder) { ... }
  * </pre>
  *
  * @version 1.0.0
@@ -28,7 +26,7 @@ import jp.co.ha.common.io.encodeanddecode.Sha256HashEncoder;
 @Documented
 @Qualifier(Sha256HashEncoder.ID)
 @Retention(RetentionPolicy.RUNTIME)
-@Target(ElementType.FIELD)
+@Target(ElementType.PARAMETER)
 public @interface Sha256 {
 
 }

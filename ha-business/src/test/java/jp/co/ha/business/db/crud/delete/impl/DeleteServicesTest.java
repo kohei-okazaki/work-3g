@@ -6,7 +6,6 @@ import static org.mockito.Mockito.verify;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.business.db.crud.delete.NewsInfoDeleteService;
 import jp.co.ha.business.db.crud.delete.RootUserRoleDetailMtDeleteService;
@@ -28,8 +27,7 @@ public class DeleteServicesTest {
     @Test
     void deletesNewsByPrimaryKey() {
         NewsInfoMapper mapper = mock(NewsInfoMapper.class);
-        NewsInfoDeleteService service = new NewsInfoDeleteServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        NewsInfoDeleteService service = new NewsInfoDeleteServiceImpl(mapper);
 
         service.delete(31L);
 
@@ -44,8 +42,7 @@ public class DeleteServicesTest {
     @Test
     void deletesRoleDetailsByRoleManagementId() {
         RootUserRoleDetailMtMapper mapper = mock(RootUserRoleDetailMtMapper.class);
-        RootUserRoleDetailMtDeleteService service = new RootUserRoleDetailMtDeleteServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        RootUserRoleDetailMtDeleteService service = new RootUserRoleDetailMtDeleteServiceImpl(mapper);
 
         service.deleteByUser(31L);
 

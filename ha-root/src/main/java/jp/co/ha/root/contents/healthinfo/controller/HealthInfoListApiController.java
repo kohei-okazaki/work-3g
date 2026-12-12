@@ -1,15 +1,16 @@
 package jp.co.ha.root.contents.healthinfo.controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.common.util.PagingViewFactory;
 import jp.co.ha.common.validator.annotation.Decimal;
 import jp.co.ha.root.base.BaseRootApiController;
+import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.healthinfo.request.HealthInfoListApiRequest;
 import jp.co.ha.root.contents.healthinfo.response.HealthInfoListApiResponse;
 import jp.co.ha.root.contents.healthinfo.service.HealthInfoService;
@@ -24,8 +25,23 @@ public class HealthInfoListApiController extends
         BaseRootApiController<HealthInfoListApiRequest, HealthInfoListApiResponse> {
 
     /** 管理画面に返す健康情報とページ情報を用意するサービス */
-    @Autowired
-    private HealthInfoService service;
+    private final HealthInfoService service;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param applicationProperties
+     *     一覧 API ごとの 1 ページあたりの表示件数を供給する設定
+     * @param slack
+     *     管理 API で発生した異常を Slack に通知するためのコンポーネント
+     * @param service
+     *     管理画面に返す健康情報とページ情報を用意するサービス
+     */
+    public HealthInfoListApiController(ApplicationProperties applicationProperties,
+            SlackApiComponent slack, HealthInfoService service) {
+        super(applicationProperties, slack);
+        this.service = service;
+    }
 
     /**
      * 健康情報一覧取得
@@ -43,7 +59,7 @@ public class HealthInfoListApiController extends
 
         // ページング情報を取得(1ページあたりの表示件数はapplication-${env}.ymlより取得)
         Pageable pageable = PagingViewFactory.getPageable(page,
-                applicationProperties.getHealthinfoPage());
+                applicationProperties.healthinfoPage());
 
         HealthInfoListApiResponse response = getSuccessResponse();
         response.setHealthInfoResponseList(service.getHealthInfoList(pageable));

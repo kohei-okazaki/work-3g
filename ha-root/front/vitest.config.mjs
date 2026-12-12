@@ -50,6 +50,12 @@ export default defineConfig({
       ],
       reporter: ["text", "html", "cobertura"],
       reportOnFailure: true,
+      thresholds: {
+        statements: 79,
+        branches: 78,
+        functions: 80,
+        lines: 79,
+      },
     },
   },
 });

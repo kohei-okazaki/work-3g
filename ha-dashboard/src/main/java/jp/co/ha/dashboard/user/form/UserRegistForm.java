@@ -3,6 +3,9 @@ package jp.co.ha.dashboard.user.form;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
 import org.springframework.format.annotation.DateTimeFormat;
 
 import jp.co.ha.common.log.annotation.Mask;
@@ -13,7 +16,6 @@ import jp.co.ha.common.validator.annotation.Length;
 import jp.co.ha.common.validator.annotation.MailAddress;
 import jp.co.ha.common.validator.annotation.Past;
 import jp.co.ha.common.validator.annotation.Pattern;
-import jp.co.ha.common.validator.annotation.Required;
 import jp.co.ha.common.web.form.BaseForm;
 
 /**
@@ -24,35 +26,35 @@ import jp.co.ha.common.web.form.BaseForm;
 public class UserRegistForm implements BaseForm {
 
     /** メールアドレス */
-    @Required(message = "メールアドレスが未入力です")
+    @NotBlank(message = "メールアドレスが未入力です")
     @Length(length = 64, mode = LengthMode.LESS_EQUAL, message = "メールアドレスは64桁以下で入力してください")
     @MailAddress(message = "メールアドレス形式ではありません")
     private String mailAddress;
     /** パスワード */
     @Mask
-    @Required(message = "パスワードが未入力です")
+    @NotBlank(message = "パスワードが未入力です")
     @Pattern(regixPattern = RegexType.HALF_CHAR, message = "パスワードが半角英数で入力してください")
     @Length(length = 2, mode = LengthMode.GREATER_EQUAL, message = "パスワードは2桁以上で入力してください")
     @Length(length = 16, mode = LengthMode.LESS_EQUAL, message = "パスワードは16桁以下で入力してください")
     private String password;
     /** 確認用パスワード */
     @Mask
-    @Required(message = "確認用パスワードが未入力です")
+    @NotBlank(message = "確認用パスワードが未入力です")
     @Pattern(regixPattern = RegexType.HALF_CHAR, message = "確認用パスワードが半角英数で入力してください")
     @Length(length = 2, mode = LengthMode.GREATER_EQUAL, message = "確認用パスワードは2桁以上で入力してください")
     @Length(length = 16, mode = LengthMode.LESS_EQUAL, message = "確認用パスワードは16桁以下で入力してください")
     private String confirmPassword;
     /** 性別 */
-    @Required(message = "性別が未入力です")
+    @NotBlank(message = "性別が未入力です")
     @Pattern(regixPattern = RegexType.HALF_NUMBER, message = "性別が半角数字でありません")
     private String genderType;
     /** 誕生日 */
-    @Required(message = "誕生日が未入力です")
+    @NotNull(message = "誕生日が未入力です")
     @Past(message = "誕生日は過去日を指定して下さい")
     @DateTimeFormat(pattern = "yyyy-MM-dd")
     private LocalDate birthDate;
     /** 目標体重 */
-    @Required(message = "目標体重が未入力です")
+    @NotNull(message = "目標体重が未入力です")
     @Decimal(min = "1", max = "999", message = "目標体重は1kg～999kgまでの範囲が指定可能です")
     private BigDecimal goalWeight;
     /** 備考 */

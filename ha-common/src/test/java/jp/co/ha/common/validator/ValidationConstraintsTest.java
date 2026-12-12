@@ -11,6 +11,12 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import jakarta.validation.Validation;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import org.junit.jupiter.api.Test;
 
@@ -22,13 +28,11 @@ import jp.co.ha.common.validator.annotation.Flag;
 import jp.co.ha.common.validator.annotation.Future;
 import jp.co.ha.common.validator.annotation.Length;
 import jp.co.ha.common.validator.annotation.MailAddress;
-import jp.co.ha.common.validator.annotation.Max;
-import jp.co.ha.common.validator.annotation.Min;
 import jp.co.ha.common.validator.annotation.Past;
 import jp.co.ha.common.validator.annotation.Pattern;
-import jp.co.ha.common.validator.annotation.Required;
 import jp.co.ha.common.validator.annotation.Url;
 import jp.co.ha.common.validator.annotation.ValidateIgnore;
+import jp.co.ha.common.validator.ValidateErrorResult.ValidateError;
 
 /**
  * Bean Validationが各制約のバリデーターを呼び出し、違反箇所を通知することを検証する。
@@ -76,14 +80,55 @@ public class ValidationConstraintsTest {
     /** 実行時の除外指定とアノテーションの除外指定を併用できることを確認する。 */
     @Test
     void honorsIgnoredFieldsAndReportsRemainingErrors() {
-        BeanValidator<IgnoredInputs> validator = new BeanValidator<>();
         IgnoredInputs inputs = new IgnoredInputs();
-        ValidateErrorResult result = validator.validate(inputs);
-        assertTrue(result.hasError());
-        assertEquals(List.of(new ValidateErrorResult.ValidateError("selectable", "入力必須", "")),
-                result.getErrorList());
-        assertEquals("selectable", result.getFirst().name());
-        assertFalse(validator.validate(inputs, "selectable").hasError());
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            BeanValidator validator = new BeanValidator(factory.getValidator());
+            ValidateErrorResult result = validator.validate(inputs);
+            assertTrue(result.hasError());
+            assertEquals(List.of(new ValidateError("selectable", "入力必須", "")), result.getErrorList());
+            assertEquals("selectable", result.getFirst().name());
+            assertFalse(validator.validate(inputs, "selectable").hasError());
+        }
+    }
+
+    /** 標準制約と独自制約を評価し、子クラスから親クラスの順で既存形式に変換する。 */
+    @Test
+    void preservesFieldOrderConstraintOrderAndErrorValues() {
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            BeanValidator validator = new BeanValidator(factory.getValidator());
+            ValidateErrorResult result = validator.validate(new OrderedInputs());
+            assertEquals(List.of(
+                    new ValidateError("zCode", "入力必須", "\u3000"),
+                    new ValidateError("zCode", "書式 {regixPattern}", "\u3000"),
+                    new ValidateError("aText", "長さが不正", "xyz"),
+                    new ValidateError("userId", "IDが必須", "")), result.getErrorList());
+        }
+    }
+
+    /**
+     * 子クラスの宣言順と同一フィールド内のエラーの優先順を確認する入力。
+     *
+     * @version 1.0.0
+     */
+    public static class OrderedInputs extends ParentInputs {
+        /** 必須制約と書式制約の両方に違反する全角空白。 */
+        @NotBlank(message = "入力必須")
+        @Pattern(regixPattern = RegexType.HALF_NUMBER, message = "書式 {regixPattern}")
+        private String zCode = "\u3000";
+        /** 標準の文字数制約を超える入力。 */
+        @Size(max = 2, message = "長さが不正")
+        private String aText = "xyz";
+    }
+
+    /**
+     * 継承したフィールドのエラー順とnullの変換を確認する入力。
+     *
+     * @version 1.0.0
+     */
+    public static class ParentInputs {
+        /** 未設定の利用者識別子。 */
+        @NotNull(message = "IDが必須")
+        private Long userId;
     }
 
     /**
@@ -93,7 +138,7 @@ public class ValidationConstraintsTest {
      */
     public static class Inputs {
         /** 必須判定のための要素を含む。 */
-        @Required
+        @NotEmpty
         private List<String> required = List.of("value");
         /** 閏日を含む厳密な日付表現。 */
         @Date(formatType = DateFormatType.YYYYMMDD)
@@ -116,10 +161,10 @@ public class ValidationConstraintsTest {
         @MailAddress
         private String mail = "unit@example.test";
         /** 排他の下限の直上。 */
-        @Min(size = 5, isEqual = false)
+        @Min(6)
         private int min = 6;
         /** 包含する上限と一致する値。 */
-        @Max(size = 10)
+        @Max(10)
         private int max = 10;
         /** 検証日に対して十分に過去の日付。 */
         @Past
@@ -139,11 +184,11 @@ public class ValidationConstraintsTest {
      */
     public static class IgnoredInputs {
         /** 常に検証対象から除外する項目。 */
-        @Required
+        @NotBlank
         @ValidateIgnore
         private String ignored;
         /** 呼び出し時に除外できる項目。 */
-        @Required(message = "入力必須")
+        @NotBlank(message = "入力必須")
         private String selectable;
 
         /**

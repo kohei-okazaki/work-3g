@@ -1,6 +1,5 @@
 package jp.co.ha.business.db.crud.update.impl;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,8 +17,17 @@ import jp.co.ha.db.mapper.UserHealthGoalMapper;
 public class UserHealthGoalUpdateServiceImpl implements UserHealthGoalUpdateService {
 
     /** ユーザ健康目標情報Mapper */
-    @Autowired
-    private UserHealthGoalMapper mapper;
+    private final UserHealthGoalMapper mapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     ユーザ健康目標情報Mapper
+     */
+    UserHealthGoalUpdateServiceImpl(UserHealthGoalMapper mapper) {
+        this.mapper = mapper;
+    }
 
     @Update
     @Override

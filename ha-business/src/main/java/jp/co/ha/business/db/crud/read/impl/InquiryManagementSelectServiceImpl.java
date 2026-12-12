@@ -4,7 +4,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,12 +26,24 @@ public class InquiryManagementSelectServiceImpl
         implements InquiryManagementSelectService {
 
     /** 問い合わせ管理情報Mapper */
-    @Autowired
-    private InquiryManagementMapper mapper;
+    private final InquiryManagementMapper mapper;
 
     /** 問い合わせ情報複合Mapper */
-    @Autowired
-    private CompositeInquriyMapper compositeInquriyMapper;
+    private final CompositeInquriyMapper compositeInquriyMapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     問い合わせ管理情報Mapper
+     * @param compositeInquriyMapper
+     *     問い合わせ情報複合Mapper
+     */
+    InquiryManagementSelectServiceImpl(InquiryManagementMapper mapper,
+            CompositeInquriyMapper compositeInquriyMapper) {
+        this.mapper = mapper;
+        this.compositeInquriyMapper = compositeInquriyMapper;
+    }
 
     @Select
     @Override

@@ -1,0 +1,16 @@
+# FlywayによるDB初期化は禁止
+prefix_rule(
+    pattern = ["flyway", "clean"],
+    decision = "forbidden"
+)
+
+prefix_rule(
+    pattern = ["mvn", "flyway:clean"],
+    decision = "forbidden"
+)
+
+# FlywayによるDB修復は承認必須
+prefix_rule(
+    pattern = ["flyway", "repair"],
+    decision = "prompt"
+)

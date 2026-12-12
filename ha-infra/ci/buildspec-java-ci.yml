@@ -26,7 +26,7 @@ phases:
         ls -ltr
         echo "env=${TARGET_MODULE}"
         cd ha-pom
-        mvn -B -ntp -pl "../${TARGET_MODULE}" -am clean verify '-Dgroups=!integration'
+        mvn -B -ntp -pl "../${TARGET_MODULE}" -am clean verify -P local,ci-quality '-Dgroups=!integration'
 
 reports:
   junit_reports:

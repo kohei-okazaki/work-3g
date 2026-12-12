@@ -1,28 +1,47 @@
 package jp.co.ha.root.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import jakarta.servlet.Filter;
+import java.time.LocalDate;
 import java.util.List;
 
+import jakarta.servlet.Filter;
+
 import org.junit.jupiter.api.Test;
-import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionEvaluationReport;
+import org.springframework.boot.availability.AvailabilityChangeEvent;
+import org.springframework.boot.availability.LivenessState;
+import org.springframework.boot.availability.ReadinessState;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
+import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockServletContext;
+import org.springframework.security.config.BeanIds;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
-import org.springframework.web.servlet.config.annotation.DelegatingWebMvcConfiguration;
+import org.springframework.web.servlet.NoHandlerFoundException;
+
+import io.jsonwebtoken.Jwts;
+import jp.co.ha.root.contents.auth.AuthInfo;
 
 /**
  * 管理者APIの認証要件とフロントエンドに返すCORS設定を検証する。
@@ -31,61 +50,132 @@ import org.springframework.web.servlet.config.annotation.DelegatingWebMvcConfigu
  */
 public class WebSecurityConfigTest {
 
+    /** アプリケーション起動テストからテスト用構成を隔離するプロファイル。 */
+    private static final String FIXTURE_PROFILE = "root-security-test";
+
     /**
      * CORSで設定済みフロントのオリジンと認証レスポンスヘッダーを許可する。
      */
     @Test
     void permitsConfiguredFrontEndAndExposesAuthorizationHeader() {
-        ApplicationProperties properties = new ApplicationProperties();
-        properties.setFrontUrl("https://front.example.test");
-        WebSecurityConfig configuration = new WebSecurityConfig();
-        ReflectionTestUtils.setField(configuration, "applicationProperties", properties);
+        contextRunner(mock(JwtSigningKeyProvider.class)).run(context -> {
+            assertNull(context.getStartupFailure());
+            var configuration = context.getBean(WebSecurityConfig.class);
+            var cors = configuration.corsConfigurationSource().getCorsConfiguration(
+                    new MockHttpServletRequest("OPTIONS", "/actuator/health/liveness"));
 
-        var cors = configuration.corsConfigurationSource().getCorsConfiguration(
-                new MockHttpServletRequest("OPTIONS", "/api/root/healthcheck"));
-
-        assertNotNull(cors);
-        assertEquals(List.of("https://front.example.test"), cors.getAllowedOrigins());
-        assertEquals(List.of("*"), cors.getAllowedHeaders());
-        assertEquals(List.of("*"), cors.getAllowedMethods());
-        assertEquals(List.of(HttpHeaders.AUTHORIZATION), cors.getExposedHeaders());
-        assertTrue(cors.getAllowCredentials());
+            assertNotNull(cors);
+            assertEquals(List.of("https://front.example.test"), cors.getAllowedOrigins());
+            assertEquals(List.of("*"), cors.getAllowedHeaders());
+            assertEquals(List.of("*"), cors.getAllowedMethods());
+            assertEquals(List.of(HttpHeaders.AUTHORIZATION), cors.getExposedHeaders());
+            assertTrue(cors.getAllowCredentials());
+        });
     }
 
     /**
-     * 認証フィルターチェーンを使い、疎通確認と保護対象のアクセス条件を比較する。
-     *
-     * @throws Exception
-     *     テスト用のHTTPリクエストに失敗した場合
+     * 自動構成された認証チェーンでログイン、ヘルスチェック、保護対象のアクセス条件を検証する。
      */
     @Test
-    void allowsHealthCheckAndRequiresAuthenticationForProtectedEndpoint() throws Exception {
-        try (var beans = new AnnotationConfigApplicationContext();
-                var web = new AnnotationConfigWebApplicationContext()) {
-            beans.registerBean("authService", UserDetailsService.class,
-                    () -> mock(UserDetailsService.class));
-            beans.registerBean("passwordEncoderImpl", PasswordEncoder.class,
-                    () -> mock(PasswordEncoder.class));
-            beans.getBeanFactory().registerSingleton("jwtSigningKeyProvider",
-                    mock(JwtSigningKeyProvider.class));
-            beans.registerBean(ApplicationProperties.class, () -> {
-                ApplicationProperties properties = new ApplicationProperties();
-                properties.setFrontUrl("https://front.example.test");
-                return properties;
-            });
-            beans.refresh();
-            web.setParent(beans);
-            web.setServletContext(new MockServletContext());
-            web.register(DelegatingWebMvcConfiguration.class, WebSecurityConfig.class,
-                    SecurityEndpoint.class);
-            web.refresh();
-            var mvc = MockMvcBuilders.webAppContextSetup(web)
-                    .addFilters(web.getBean("springSecurityFilterChain", Filter.class))
-                    .build();
+    void allowsHealthCheckAndRequiresAuthenticationForProtectedEndpoint() {
+        var signingKey = Jwts.SIG.HS256.key().build();
+        var keyProvider = mock(JwtSigningKeyProvider.class);
+        when(keyProvider.get()).thenReturn(signingKey);
 
-            mvc.perform(get("/api/root/healthcheck")).andExpect(status().isOk());
-            mvc.perform(get("/api/root/roles")).andExpect(status().isForbidden());
-        }
+        contextRunner(keyProvider)
+                .run(context -> {
+                    assertNull(context.getStartupFailure());
+                    AvailabilityChangeEvent.publish(context, LivenessState.CORRECT);
+                    AvailabilityChangeEvent.publish(context, ReadinessState.ACCEPTING_TRAFFIC);
+                    var conditions = ConditionEvaluationReport.get(context.getBeanFactory())
+                            .getConditionAndOutcomesBySource();
+                    assertTrue(conditions.get(ServletWebSecurityAutoConfiguration.class.getName()
+                            + "$EnableWebSecurityConfiguration").isFullMatch());
+                    var mvc = MockMvcBuilders.webAppContextSetup(context)
+                            .addFilters(context.getBean(BeanIds.SPRING_SECURITY_FILTER_CHAIN, Filter.class))
+                            .build();
+
+                    mvc.perform(get("/api/root/healthcheck")).andExpect(status().isForbidden());
+                    mvc.perform(get("/actuator/health").accept(MediaType.APPLICATION_JSON))
+                            .andExpect(status().isOk())
+                            .andExpect(jsonPath("$.status").value("UP"))
+                            .andExpect(jsonPath("$.components").doesNotExist())
+                            .andExpect(jsonPath("$.details").doesNotExist());
+                    mvc.perform(get("/actuator/health/liveness").accept(MediaType.APPLICATION_JSON))
+                            .andExpect(status().isOk())
+                            .andExpect(jsonPath("$.status").value("UP"));
+                    mvc.perform(get("/actuator/env")).andExpect(status().isForbidden());
+                    mvc.perform(get("/api/root/roles")).andExpect(status().isForbidden());
+
+                    var account = new AuthInfo();
+                    account.setSeqRootLoginInfoId(42L);
+                    account.setPassword("encoded-test-password");
+                    account.setPasswordExpire(LocalDate.MAX);
+                    account.setDeleteFlag(false);
+                    var users = context.getBean("authService", UserDetailsService.class);
+                    var encoder = context.getBean("passwordEncoderImpl", PasswordEncoder.class);
+                    when(users.loadUserByUsername("42")).thenReturn(account);
+                    when(encoder.matches("test-password", "encoded-test-password")).thenReturn(true);
+
+                    String authorization = mvc.perform(post("/api/root/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"seq_login_id":42,"password":"test-password"}
+                                    """))
+                            .andExpect(status().isOk())
+                            .andReturn().getResponse().getHeader(HttpHeaders.AUTHORIZATION);
+                    assertNotNull(authorization);
+                    mvc.perform(get("/api/root/roles").header(HttpHeaders.AUTHORIZATION, authorization))
+                            .andExpect(status().isOk());
+                    mvc.perform(get("/actuator/env").header(HttpHeaders.AUTHORIZATION, authorization))
+                            .andExpect(status().isNotFound())
+                            .andExpect(result -> assertInstanceOf(NoHandlerFoundException.class,
+                                    result.getResolvedException()));
+
+                    mvc.perform(get("/api/root/healthcheck").header(HttpHeaders.AUTHORIZATION, authorization))
+                            .andExpect(status().isNotFound());
+
+                    String withoutSubject = Jwts.builder().id("subjectless-token")
+                            .signWith(signingKey).compact();
+                    mvc.perform(get("/api/root/roles")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + withoutSubject))
+                            .andExpect(status().isForbidden());
+                });
+    }
+
+    /**
+     * 管理者APIの設定ファイルを読み込み、テスト用の依存関係で認証とActuatorを構成する。
+     *
+     * @param keyProvider
+     *     テスト用の署名鍵プロバイダー
+     * @return Web コンテキストの起動設定
+     */
+    private WebApplicationContextRunner contextRunner(JwtSigningKeyProvider keyProvider) {
+        return new WebApplicationContextRunner()
+                .withInitializer(new ConfigDataApplicationContextInitializer())
+                .withUserConfiguration(AutoConfigurationFixture.class, WebSecurityConfig.class, SecurityEndpoint.class)
+                .withPropertyValues("spring.flyway.enabled=false", "spring.sql.init.mode=never")
+                .withPropertyValues("front.url=https://front.example.test",
+                        "front.news.page=10", "front.note.page=10", "front.account.page=10",
+                        "front.api.page=10", "front.healthinfo.page=10", "front.inquiry.page=10", "front.job.page=10")
+                .withBean("authService", UserDetailsService.class, () -> mock(UserDetailsService.class))
+                .withBean("passwordEncoderImpl", PasswordEncoder.class, () -> mock(PasswordEncoder.class))
+                .withInitializer(context -> {
+                    context.getEnvironment().addActiveProfile(FIXTURE_PROFILE);
+                    context.getBeanFactory().registerSingleton("jwtSigningKeyProvider", keyProvider);
+                });
+    }
+
+    /**
+     * テスト用のWebコンテキストでSpring Bootの自動構成と管理画面用設定を有効にする。
+     *
+     * @version 1.0.0
+     */
+    @TestConfiguration(proxyBeanMethods = false)
+    @EnableAutoConfiguration
+    @EnableConfigurationProperties(ApplicationProperties.class)
+    @Profile(FIXTURE_PROFILE)
+    public static class AutoConfigurationFixture {
     }
 
     /**
@@ -94,14 +184,15 @@ public class WebSecurityConfigTest {
      * @version 1.0.0
      */
     @RestController
+    @Profile(FIXTURE_PROFILE)
     public static class SecurityEndpoint {
 
         /**
-         * 疎通確認と保護対象で同じ成功レスポンスを返す。
+         * 認証済みの呼び出し元に成功レスポンスを返す。
          *
          * @return テスト用のレスポンス本文
          */
-        @GetMapping({ "/api/root/healthcheck", "/api/root/roles" })
+        @GetMapping("/api/root/roles")
         public String respond() {
             return "available";
         }

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.text.NumberFormat;
@@ -11,14 +12,11 @@ import java.text.ParseException;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.context.ApplicationContext;
-import org.springframework.context.support.StaticApplicationContext;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.util.ReflectionTestUtils;
 
 /**
- * セッション、Bean取得、メモリ表示の共通機能を検証する。
+ * セッションとメモリ表示の共通機能および旧来のBean検索クラスの廃止を検証する。
  *
  * @version 1.0.0
  */
@@ -45,23 +43,11 @@ public class SystemSupportTest {
         assertFalse(session.getAttributeNames().hasMoreElements());
     }
 
-    /** Beanが一意の型だけを取得できることを確認する。 */
+    /** 共通モジュールから旧来のBean検索クラスが読み込めないことを確認する。 */
     @Test
-    void resolvesOnlyUniqueBeans() {
-        var original = (ApplicationContext)
-                ReflectionTestUtils.getField(BeanLoader.class, "context");
-        try (StaticApplicationContext context = new StaticApplicationContext()) {
-            context.getBeanFactory().registerSingleton("text", "configured");
-            context.getBeanFactory().registerSingleton("one", 1);
-            context.getBeanFactory().registerSingleton("two", 2);
-            context.refresh();
-            BeanLoader.setContext(context);
-            assertEquals("configured", BeanLoader.getBean(String.class));
-            assertNull(BeanLoader.getBean(Long.class));
-            assertNull(BeanLoader.getBean(Integer.class));
-        } finally {
-            BeanLoader.setContext(original);
-        }
+    void doesNotExposeLegacyBeanLookup() {
+        assertThrows(ClassNotFoundException.class, () -> Class.forName(
+                "jp.co.ha.common.system.BeanLoader", false, getClass().getClassLoader()));
     }
 
     /**

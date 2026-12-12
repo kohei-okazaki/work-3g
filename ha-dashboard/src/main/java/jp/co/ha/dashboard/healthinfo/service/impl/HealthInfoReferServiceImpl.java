@@ -8,7 +8,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -41,11 +40,23 @@ import jp.co.ha.db.entity.HealthInfoFileSetting;
 public class HealthInfoReferServiceImpl implements HealthInfoReferService {
 
     /** ログイン中の利用者の健康情報を、健康情報 ID または登録日で検索するサービス */
-    @Autowired
-    private HealthInfoSearchService healthInfoSearchService;
+    private final HealthInfoSearchService healthInfoSearchService;
     /** 照会結果の CSV を一時保存する親ディレクトリを供給する設定 */
-    @Autowired
-    private HealthInfoProperties prop;
+    private final HealthInfoProperties prop;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param healthInfoSearchService
+     *     ログイン中の利用者の健康情報を、健康情報 ID または登録日で検索するサービス
+     * @param prop
+     *     照会結果の CSV を一時保存する親ディレクトリを供給する設定
+     */
+    public HealthInfoReferServiceImpl(HealthInfoSearchService healthInfoSearchService,
+            HealthInfoProperties prop) {
+        this.healthInfoSearchService = healthInfoSearchService;
+        this.prop = prop;
+    }
 
     @Override
     public List<HealthInfoReferenceDto> getHealthInfoResponseList(

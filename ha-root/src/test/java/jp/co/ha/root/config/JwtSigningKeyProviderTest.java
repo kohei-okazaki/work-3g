@@ -12,7 +12,6 @@ import java.nio.charset.StandardCharsets;
 import javax.crypto.SecretKey;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.common.aws.AwsSystemsManagerComponent;
 import jp.co.ha.common.exception.BaseException;
@@ -36,8 +35,7 @@ public class JwtSigningKeyProviderTest {
         String secret = "0123456789abcdef".repeat(2);
         AwsSystemsManagerComponent ssm = mock(AwsSystemsManagerComponent.class);
         when(ssm.getValue("root_jwt_secret", true)).thenReturn(secret);
-        JwtSigningKeyProvider provider = new JwtSigningKeyProvider();
-        ReflectionTestUtils.setField(provider, "ssm", ssm);
+        JwtSigningKeyProvider provider = new JwtSigningKeyProvider(ssm);
 
         SecretKey key = provider.get();
 
@@ -57,8 +55,7 @@ public class JwtSigningKeyProviderTest {
         SystemException failure = new SystemException(new IOException("parameter lookup"));
         AwsSystemsManagerComponent ssm = mock(AwsSystemsManagerComponent.class);
         when(ssm.getValue("root_jwt_secret", true)).thenThrow(failure);
-        JwtSigningKeyProvider provider = new JwtSigningKeyProvider();
-        ReflectionTestUtils.setField(provider, "ssm", ssm);
+        JwtSigningKeyProvider provider = new JwtSigningKeyProvider(ssm);
 
         IllegalStateException thrown = assertThrows(IllegalStateException.class, provider::get);
 

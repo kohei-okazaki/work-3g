@@ -2,37 +2,73 @@ openapi: 3.1.0
 info:
   title: 管理者用Root API 入出力仕様
   version: 1.0.0
-  description: Excel設計書に収録された26操作の現実装に基づく入出力仕様。内部処理は同じフォルダのAPI操作ごとのMarkdown設計書を参照する。resultは文字列0/1。ログイン成功は例外としてAuthorizationヘッダーのみでJSONボディを返さない。認証フィルターの拒否・JWT解析エラーはControllerのerrors形式へ一律に変換しない。
+  description: Excel設計書に収録された管理者用APIと、Actuatorによる稼働監視の入出力仕様。内部処理は同じフォルダのAPI操作ごとのMarkdown設計書を参照する。管理者用APIのresultは文字列0/1。ログイン成功は例外としてAuthorizationヘッダーのみでJSONボディを返さない。認証フィルターの拒否・JWT解析エラーはControllerのerrors形式へ一律に変換しない。
 servers:
   - url: /
     description: ha-root APIの配置先を基準にする。ホスト・ポートは実行環境に従う。
 security:
   - RootBearer: []
 paths:
-  /api/root/healthcheck:
+  /actuator/health:
     get:
-      operationId: rootHealthCheck
-      summary: Root APIの応答を確認する
-      tags:
-        - HealthCheck
+      tags: [HealthCheck]
+      operationId: getActuatorHealth
+      summary: Actuatorでサービスの稼働状態を確認する
+      description: DB接続などを含む集約状態とヘルスグループ名を返す。
       security: []
-      description: 個別入力・DB検査を行わず正常応答を返す。
       responses:
         '200':
-          description: サーバが応答した。
+          description: ヘルス状態がUPまたはUNKNOWN。
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RootSuccess'
+                $ref: '#/components/schemas/ActuatorHealthResponse'
               example:
-                result: '0'
-        '500':
-          $ref: '#/components/responses/RootInternalServerError'
-        default:
-          description: 認証フィルターや実行環境の共通処理による応答。
-      externalDocs:
-        description: 内部処理のMarkdown設計書
-        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.0.%E3%83%98%E3%83%AB%E3%82%B9%E3%83%81%E3%82%A7%E3%83%83%E3%82%AFAPI.md
+                status: UP
+            application/vnd.spring-boot.actuator.v3+json:
+              schema:
+                $ref: '#/components/schemas/ActuatorHealthResponse'
+        '503':
+          description: ヘルス状態がDOWNまたはOUT_OF_SERVICE。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActuatorHealthResponse'
+              example:
+                status: DOWN
+            application/vnd.spring-boot.actuator.v3+json:
+              schema:
+                $ref: '#/components/schemas/ActuatorHealthResponse'
+  /actuator/health/liveness:
+    get:
+      tags: [HealthCheck]
+      operationId: getActuatorLiveness
+      summary: APIサーバーの死活を確認する
+      description: ActuatorのlivenessグループでAPIサーバーの稼働状態を返す。
+      security: []
+      responses:
+        '200':
+          description: ヘルス状態がUPまたはUNKNOWN。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActuatorHealthResponse'
+              example:
+                status: UP
+            application/vnd.spring-boot.actuator.v3+json:
+              schema:
+                $ref: '#/components/schemas/ActuatorHealthResponse'
+        '503':
+          description: ヘルス状態がDOWNまたはOUT_OF_SERVICE。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActuatorHealthResponse'
+              example:
+                status: DOWN
+            application/vnd.spring-boot.actuator.v3+json:
+              schema:
+                $ref: '#/components/schemas/ActuatorHealthResponse'
   /api/root/login:
     post:
       operationId: rootLogin
@@ -410,7 +446,7 @@ paths:
       tags:
         - RootAdminUser
       security: []
-      description: 認証不要。passwordとconf_passwordの一致を確認し、照会権限01を付けたユーザをトランザクションで作成する。有効期限はシステム日付の6か月後。登録失敗は400 data regist error。
+      description: 認証不要。passwordとconf_passwordの一致を確認し、照会権限01を付けたユーザをトランザクションで作成する。有効期限はシステム日付の6か月後。登録処理中またはコミット時の失敗は400「data regist error」。トランザクション開始時の失敗は500「unexpected error.」。
       requestBody:
         required: true
         content:
@@ -453,7 +489,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RootAdminUserEditRequest'
-      description: 結合検索結果がなければ400 data illegal error。権限詳細置き換えとログイン情報更新を同一トランザクションで行い、失敗は400 data update error。
+      description: 結合検索結果がなければ400 data illegal error。権限詳細置き換えとログイン情報更新を同一トランザクションで行う。更新処理中またはコミット時の失敗は400「data update error」。トランザクション開始時の失敗は500「unexpected error.」。
       responses:
         '200':
           description: 正常終了。resultは文字列の0。
@@ -927,6 +963,18 @@ components:
       bearerFormat: JWT
       description: POST /api/root/loginのAuthorization応答ヘッダーから取得したJWTをBearer接頭辞付きで送信する。
   schemas:
+    ActuatorHealthResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          description: Spring Boot Actuatorが集約したヘルス状態。
+        groups:
+          type: array
+          description: 設定されているヘルスグループの名前。
+          items:
+            type: string
     RootSuccess:
       type: object
       required:
@@ -1267,14 +1315,14 @@ components:
           description: 必須。null不可。対象の健康情報IDとの組み合わせを照合する。正数限定の検証はない。
         height:
           type: number
-          minimum: 0
+          exclusiveMinimum: 0
           maximum: 999999999
-          description: 必須。null不可。BigDecimalへ変換する。@Decimalの上下限は両端を含む。
+          description: 必須。null不可。BigDecimalへ変換する。0より大きく999999999以下。
         weight:
           type: number
-          minimum: 0
+          exclusiveMinimum: 0
           maximum: 999999999
-          description: 必須。null不可。BigDecimalへ変換する。@Decimalの上下限は両端を含む。
+          description: 必須。null不可。BigDecimalへ変換する。0より大きく999999999以下。
       required:
         - seq_user_id
         - height
@@ -1537,7 +1585,7 @@ components:
         delete_flag:
           type: boolean
           default: false
-          description: 削除状態。プリミティブbooleanであり、省略時false。@Requiredがあっても省略は検出しない。falseも既存データへ反映する。
+          description: 削除状態。プリミティブbooleanであり、省略時はfalse。falseも既存データへ反映する。
         password:
           type:
             - string
@@ -1615,7 +1663,7 @@ components:
           minimum: 0
         title:
           type: string
-          description: 必須。空白のみ不可。30 UTF-16コード単位以下。
+          description: 必須。空白のみ不可。UTF-8で30バイト以下。maxLengthはコードポイント数の上限であり、バイト数はAPIで検証する。
           minLength: 1
           maxLength: 30
         detail:
@@ -1632,7 +1680,7 @@ components:
       properties:
         title:
           type: string
-          description: 必須。空白のみ不可。30 UTF-16コード単位以下。
+          description: 必須。空白のみ不可。UTF-8で30バイト以下。maxLengthはコードポイント数の上限であり、バイト数はAPIで検証する。
           minLength: 1
           maxLength: 30
         detail:

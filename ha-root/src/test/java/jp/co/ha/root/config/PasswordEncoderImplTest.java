@@ -2,15 +2,16 @@ package jp.co.ha.root.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.SystemException;
@@ -34,12 +35,33 @@ public class PasswordEncoderImplTest {
     void comparesEncodedPassword() throws BaseException {
         HashEncoder encoder = mock(HashEncoder.class);
         when(encoder.encode("example", "")).thenReturn("hash");
-        PasswordEncoderImpl passwordEncoder = new PasswordEncoderImpl();
-        ReflectionTestUtils.setField(passwordEncoder, "encoder", encoder);
+        PasswordEncoderImpl passwordEncoder = new PasswordEncoderImpl(encoder);
 
         assertEquals("hash", passwordEncoder.encode("example"));
         assertTrue(passwordEncoder.matches("example", "hash"));
         assertFalse(passwordEncoder.matches("example", "other"));
+    }
+
+    /** 未指定のパスワードや保存ハッシュは、ハッシュ化せずに照合失敗とする。 */
+    @Test
+    void rejectsMissingPasswordOrHash() {
+        HashEncoder encoder = mock(HashEncoder.class);
+        PasswordEncoderImpl passwordEncoder = new PasswordEncoderImpl(encoder);
+
+        assertNull(passwordEncoder.encode(null));
+        assertFalse(passwordEncoder.matches(null, "hash"));
+        assertFalse(passwordEncoder.matches("example", null));
+        assertFalse(passwordEncoder.matches(null, null));
+        verifyNoInteractions(encoder);
+    }
+
+    /** ハッシュ化の結果が null の場合は、保存ハッシュと一致しないことを確認する。 */
+    @Test
+    void rejectsMissingEncodingResult() {
+        HashEncoder encoder = mock(HashEncoder.class);
+        PasswordEncoderImpl passwordEncoder = new PasswordEncoderImpl(encoder);
+
+        assertFalse(passwordEncoder.matches("example", "hash"));
     }
 
     /**
@@ -53,8 +75,7 @@ public class PasswordEncoderImplTest {
         HashEncoder encoder = mock(HashEncoder.class);
         when(encoder.encode("example", "")).thenThrow(
                 new SystemException(new IOException("hash failed")));
-        PasswordEncoderImpl passwordEncoder = new PasswordEncoderImpl();
-        ReflectionTestUtils.setField(passwordEncoder, "encoder", encoder);
+        PasswordEncoderImpl passwordEncoder = new PasswordEncoderImpl(encoder);
 
         assertThrows(SystemRuntimeException.class, () -> passwordEncoder.encode("example"));
     }

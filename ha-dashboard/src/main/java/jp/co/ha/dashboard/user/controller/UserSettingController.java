@@ -8,7 +8,6 @@ import java.util.Optional;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -46,11 +45,22 @@ public class UserSettingController
     private static final String SESSION_KEY_FORM = "userSettingForm";
 
     /** ログイン中の利用者の設定を取得し、変更を保存するコンポーネント */
-    @Autowired
-    private UserComponent userComponent;
+    private final UserComponent userComponent;
     /** 利用者 ID と確認済みの設定フォームをセッションで管理するコンポーネント */
-    @Autowired
-    private SessionComponent sessionComponent;
+    private final SessionComponent sessionComponent;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param userComponent
+     *     ログイン中の利用者の設定を取得し、変更を保存するコンポーネント
+     * @param sessionComponent
+     *     利用者 ID と確認済みの設定フォームをセッションで管理するコンポーネント
+     */
+    UserSettingController(UserComponent userComponent, SessionComponent sessionComponent) {
+        this.userComponent = userComponent;
+        this.sessionComponent = sessionComponent;
+    }
 
     /**
      * Formを返す

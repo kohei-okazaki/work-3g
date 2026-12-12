@@ -13,10 +13,12 @@
     "generate": "npm run generate:dev",
     "generate:local": "cross-env APP_ENV=\"local\" NODE_ENV=\"production\" nuxt generate",
     "generate:dev": "cross-env APP_ENV=\"dev\" NODE_ENV=\"production\" nuxt generate",
+    "lint": "eslint . --max-warnings=0",
     "typecheck": "nuxt typecheck",
     "test": "vitest run",
     "test:watch": "vitest watch",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@mdi/font": "7.4.47",
@@ -30,11 +32,16 @@
   },
   "devDependencies": {
     "@nuxt/test-utils": "4.3.4",
+    "@playwright/test": "1.65.2",
     "@vitest/coverage-v8": "5.0.5",
     "@vue/test-utils": "2.6.0",
+    "eslint": "10.16.0",
+    "eslint-plugin-vue": "10.13.0",
+    "globals": "17.15.0",
     "happy-dom": "21.0.4",
     "typescript": "^6.0.3",
     "vitest": "5.0.5",
+    "vue-eslint-parser": "10.5.1",
     "vue-tsc": "3.3.13"
   },
   "overrides": {

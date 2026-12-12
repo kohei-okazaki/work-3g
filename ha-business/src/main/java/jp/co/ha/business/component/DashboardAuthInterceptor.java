@@ -5,7 +5,6 @@ import static jp.co.ha.business.exception.DashboardErrorCode.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.ModelAndView;
@@ -28,12 +27,23 @@ import jp.co.ha.common.web.interceptor.BaseWebInterceptor;
 public class DashboardAuthInterceptor extends BaseWebInterceptor {
 
     /** 多重送信トークンをHTTPセッションで読み書きするコンポーネント */
-    @Autowired
-    private SessionComponent sessionComponent;
+    private final SessionComponent sessionComponent;
     /** 多重送信トークンを生成する際に使用するSHA-256ハッシュ処理 */
-    @Sha256
-    @Autowired
-    private HashEncoder encoder;
+    private final HashEncoder encoder;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param sessionComponent
+     *     多重送信トークンをHTTPセッションで読み書きするコンポーネント
+     * @param encoder
+     *     多重送信トークンを生成する際に使用するSHA-256ハッシュ処理
+     */
+    DashboardAuthInterceptor(SessionComponent sessionComponent,
+            @Sha256 HashEncoder encoder) {
+        this.sessionComponent = sessionComponent;
+        this.encoder = encoder;
+    }
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response,

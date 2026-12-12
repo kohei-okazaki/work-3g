@@ -10,7 +10,7 @@ import java.lang.annotation.Target;
 import org.springframework.beans.factory.annotation.Qualifier;
 
 /**
- * 健康情報CSVダウンロードサービス実装クラスのマーカーアノテーション
+ * 健康情報登録画面の CSV 出力サービスを選択するための修飾子。
  *
  * @version 1.0.0
  */
@@ -18,7 +18,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 @Documented
 @Qualifier("healthInfoDownloadCsv")
 @Retention(RetentionPolicy.RUNTIME)
-@Target(ElementType.FIELD)
+@Target(ElementType.PARAMETER)
 public @interface HealthInfoDownloadCsv {
 
 }

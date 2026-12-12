@@ -3,6 +3,9 @@ package jp.co.ha.dashboard.user.form;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
 import org.springframework.format.annotation.DateTimeFormat;
 
 import jp.co.ha.common.log.annotation.Mask;
@@ -15,7 +18,6 @@ import jp.co.ha.common.validator.annotation.Length;
 import jp.co.ha.common.validator.annotation.MailAddress;
 import jp.co.ha.common.validator.annotation.Past;
 import jp.co.ha.common.validator.annotation.Pattern;
-import jp.co.ha.common.validator.annotation.Required;
 import jp.co.ha.common.web.form.BaseForm;
 
 /**
@@ -26,17 +28,17 @@ import jp.co.ha.common.web.form.BaseForm;
 public class UserSettingForm implements BaseForm {
 
     /** ユーザID */
-    @Required(message = "ユーザIDが未入力です")
+    @NotNull(message = "ユーザIDが未入力です")
     private Long seqUserId;
     /** パスワード */
     @Mask
-    @Required(message = "パスワードが未入力です")
+    @NotBlank(message = "パスワードが未入力です")
     @Pattern(regixPattern = RegexType.HALF_CHAR, message = "パスワードが半角英数でありません")
     @Length(length = 2, mode = LengthMode.GREATER_EQUAL, message = "パスワードは2桁以上で入力してください")
     @Length(length = 16, mode = LengthMode.LESS_EQUAL, message = "パスワードは16桁以下で入力してください")
     private String password;
     /** 削除フラグ */
-    @Required(message = "削除フラグが未入力です")
+    @NotBlank(message = "削除フラグが未入力です")
     @Pattern(regixPattern = RegexType.HALF_NUMBER, message = "削除フラグが半角数字でありません")
     @Flag(message = "削除フラグの値が不正です")
     private String deleteFlag;
@@ -45,45 +47,45 @@ public class UserSettingForm implements BaseForm {
     private String remarks;
     /** メールアドレス */
     @Mask
-    @Required(message = "メールアドレスが未入力です")
+    @NotBlank(message = "メールアドレスが未入力です")
     @MailAddress(message = "メールアドレス形式ではありません")
     private String mailAddress;
     /** 性別 */
-    @Required(message = "性別が未入力です")
+    @NotBlank(message = "性別が未入力です")
     @Pattern(regixPattern = RegexType.HALF_NUMBER, message = "削除フラグが半角数字でありません")
     private String genderType;
     /** 誕生日 */
-    @Required(message = "誕生日が未入力です")
+    @NotNull(message = "誕生日が未入力です")
     @Past(message = "誕生日は過去日を指定して下さい")
     @DateTimeFormat(pattern = "yyyy-MM-dd")
     private LocalDate birthDate;
     /** 目標体重 */
-    @Required(message = "目標体重が未入力です")
+    @NotNull(message = "目標体重が未入力です")
     @Decimal(min = "1", max = "999", message = "目標体重は1kg～999kgまでの範囲が指定可能です")
     private BigDecimal goalWeight;
     /** APIキー */
     @Mask
-    @Required(message = "APIキーが未入力です")
+    @NotBlank(message = "APIキーが未入力です")
     private String apiKey;
     /** パスワード有効期限 */
-    @Required(message = "パスワード有効期限が未入力です")
+    @NotNull(message = "パスワード有効期限が未入力です")
     @Future(message = "パスワード有効期限は未来日を指定して下さい")
     @DateTimeFormat(pattern = "yyyy-MM-dd")
     private LocalDate passwordExpire;
     /** ヘッダ利用有無フラグ */
-    @Required(message = "ヘッダ利用有無フラグが未入力です")
+    @NotBlank(message = "ヘッダ利用有無フラグが未入力です")
     @Flag(message = "ヘッダ利用有無フラグの値が不正です")
     private String headerFlag;
     /** フッタ利用有無フラグ */
-    @Required(message = "フッタ利用有無フラグが未入力です")
+    @NotBlank(message = "フッタ利用有無フラグが未入力です")
     @Flag(message = "フッタ利用有無フラグの値が不正です")
     private String footerFlag;
     /** マスク利用有無フラグ */
-    @Required(message = "マスク利用有無フラグが未入力です")
+    @NotBlank(message = "マスク利用有無フラグが未入力です")
     @Flag(message = "マスク利用有無フラグの値が不正です")
     private String maskFlag;
     /** 囲み文字利用有無フラグ */
-    @Required(message = "囲み文字利用有無フラグが未入力です")
+    @NotBlank(message = "囲み文字利用有無フラグが未入力です")
     @Flag(message = "囲み文字利用有無フラグの値が不正です")
     private String enclosureCharFlag;
 

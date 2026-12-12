@@ -1,0 +1,39 @@
+# RDSインスタンス削除は禁止
+prefix_rule(
+    pattern = ["aws", "rds", "delete-db-instance"],
+    decision = "forbidden"
+)
+
+# S3オブジェクト削除は承認必須
+prefix_rule(
+    pattern = ["aws", "s3", "rm"],
+    decision = "prompt"
+)
+
+# S3バケット削除は禁止
+prefix_rule(
+    pattern = ["aws", "s3", "rb"],
+    decision = "forbidden"
+)
+
+# ECSサービス削除は禁止
+prefix_rule(
+    pattern = ["aws", "ecs", "delete-service"],
+    decision = "forbidden"
+)
+
+# ECSサービス更新は承認必須
+prefix_rule(
+    pattern = ["aws", "ecs", "update-service"],
+    decision = "prompt"
+)
+
+# CodePipelineの起動は承認必須
+prefix_rule(
+    pattern = [
+        "aws",
+        "codepipeline",
+        "start-pipeline-execution"
+    ],
+    decision = "prompt"
+)

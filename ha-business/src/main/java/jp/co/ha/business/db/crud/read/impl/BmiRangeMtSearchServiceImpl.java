@@ -3,7 +3,6 @@ package jp.co.ha.business.db.crud.read.impl;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,15 +19,26 @@ import jp.co.ha.db.mapper.BmiRangeMtMapper;
  * @version 1.0.0
  */
 @Service
-// @CacheConfig(cacheNames = "bmiRangeMt")
 public class BmiRangeMtSearchServiceImpl implements BmiRangeMtSearchService {
 
     /** BMI範囲マスタMapper */
-    @Autowired
-    private BmiRangeMtMapper mapper;
+    private final BmiRangeMtMapper mapper;
     /** BMI範囲マスタのキャッシュComponent */
-    @Autowired
-    private BmiRangeMtCacheComponent cacheComponent;
+    private final BmiRangeMtCacheComponent cacheComponent;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     BMI範囲マスタMapper
+     * @param cacheComponent
+     *     BMI範囲マスタのキャッシュComponent
+     */
+    BmiRangeMtSearchServiceImpl(BmiRangeMtMapper mapper,
+            BmiRangeMtCacheComponent cacheComponent) {
+        this.mapper = mapper;
+        this.cacheComponent = cacheComponent;
+    }
 
     @Select
     @Override

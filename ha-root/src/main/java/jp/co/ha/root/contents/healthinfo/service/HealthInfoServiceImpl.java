@@ -5,7 +5,6 @@ import static jp.co.ha.common.db.SelectOption.SortType.*;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -27,8 +26,17 @@ import jp.co.ha.root.contents.healthinfo.response.HealthInfoListApiResponse.Heal
 public class HealthInfoServiceImpl implements HealthInfoService {
 
     /** 判定区分付きの健康情報と一覧の総件数を取得するサービス */
-    @Autowired
-    private HealthInfoSearchService healthInfoSearchService;
+    private final HealthInfoSearchService healthInfoSearchService;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param healthInfoSearchService
+     *     判定区分付きの健康情報と一覧の総件数を取得するサービス
+     */
+    public HealthInfoServiceImpl(HealthInfoSearchService healthInfoSearchService) {
+        this.healthInfoSearchService = healthInfoSearchService;
+    }
 
     @Override
     public List<HealthInfoResponse> getHealthInfoList(Pageable pageable) {

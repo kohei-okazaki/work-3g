@@ -42,8 +42,7 @@ public class ExceptionContractTest {
     void resolvesUnexpectedExceptionsAndRetainsKnownOnes() {
         StaticMessageSource source = new StaticMessageSource();
         source.addMessage("CE0002", Locale.getDefault(), "予期しないエラー");
-        Handler handler = new Handler();
-        handler.messageSource = source;
+        Handler handler = new Handler(source);
 
         var known = new SystemException(CommonErrorCode.DB_NO_DATA, "該当なし");
         assertSame(known, handler.getAppError(known));
@@ -71,5 +70,15 @@ public class ExceptionContractTest {
      * @version 1.0.0
      */
     public static class Handler extends BaseExceptionHandler {
+
+        /**
+         * テスト用のメッセージソースを基底クラスに渡す。
+         *
+         * @param messageSource
+         *     エラーコードのメッセージを供給するソース
+         */
+        public Handler(StaticMessageSource messageSource) {
+            super(messageSource);
+        }
     }
 }

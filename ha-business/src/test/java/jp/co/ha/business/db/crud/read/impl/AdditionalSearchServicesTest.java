@@ -1,6 +1,9 @@
 package jp.co.ha.business.db.crud.read.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -9,14 +12,21 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.cache.autoconfigure.CacheAutoConfiguration;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.cache.CacheManager;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.test.util.ReflectionTestUtils;
+
+import com.github.benmanes.caffeine.cache.Ticker;
 
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
@@ -37,6 +47,7 @@ import jp.co.ha.business.db.crud.read.RootUserNoteInfoSearchService;
 import jp.co.ha.business.db.crud.read.UserHealthGoalSelectService;
 import jp.co.ha.business.db.crud.read.UserRecoveryTokenSearchService;
 import jp.co.ha.common.util.DateTimeUtil;
+import jp.co.ha.db.config.DbCacheConfig;
 import jp.co.ha.db.entity.ApiLog;
 import jp.co.ha.db.entity.ApiLogExample;
 import jp.co.ha.db.entity.BmiRangeMt;
@@ -85,8 +96,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void findsApiLogInRequestedOrder() {
         ApiLogMapper mapper = mock(ApiLogMapper.class);
-        ApiLogSearchService service = new ApiLogSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        ApiLogSearchService service = new ApiLogSearchServiceImpl(mapper);
         ApiLog entity = new ApiLog();
         when(mapper.selectByExample(any(ApiLogExample.class))).thenReturn(List.of(entity));
         SelectOption options = new SelectOptionBuilder().orderBy("SEQ_API_LOG_ID", SortType.DESC)
@@ -111,8 +121,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void findsNewsInfoInRequestedOrder() {
         NewsInfoMapper mapper = mock(NewsInfoMapper.class);
-        NewsInfoSearchService service = new NewsInfoSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        NewsInfoSearchService service = new NewsInfoSearchServiceImpl(mapper);
         NewsInfo entity = new NewsInfo();
         when(mapper.selectByExample(any(NewsInfoExample.class))).thenReturn(List.of(entity));
         SelectOption options = new SelectOptionBuilder().orderBy("SEQ_NEWS_INFO_ID", SortType.DESC)
@@ -137,8 +146,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void findsInquiryStatusMtInRequestedOrder() {
         InquiryStatusMtMapper mapper = mock(InquiryStatusMtMapper.class);
-        InquiryStatusMtSearchService service = new InquiryStatusMtSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "inquiryStatusMtMapper", mapper);
+        InquiryStatusMtSearchService service = new InquiryStatusMtSearchServiceImpl(mapper);
         InquiryStatusMt entity = new InquiryStatusMt();
         when(mapper.selectByExample(any(InquiryStatusMtExample.class))).thenReturn(List.of(entity));
         SelectOption options = new SelectOptionBuilder().orderBy("SEQ_INQUIRY_STATUS_MT_ID", SortType.DESC)
@@ -162,8 +170,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void findsInquiryTypeMtInRequestedOrder() {
         InquiryTypeMtMapper mapper = mock(InquiryTypeMtMapper.class);
-        InquiryTypeMtSearchService service = new InquiryTypeMtSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "inquiryTypeMtMapper", mapper);
+        InquiryTypeMtSearchService service = new InquiryTypeMtSearchServiceImpl(mapper);
         InquiryTypeMt entity = new InquiryTypeMt();
         when(mapper.selectByExample(any(InquiryTypeMtExample.class))).thenReturn(List.of(entity));
         SelectOption options = new SelectOptionBuilder().orderBy("SEQ_INQUIRY_TYPE_MT_ID", SortType.DESC)
@@ -187,8 +194,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void findsRootUserNoteInfoInRequestedOrder() {
         RootUserNoteInfoMapper mapper = mock(RootUserNoteInfoMapper.class);
-        RootUserNoteInfoSearchService service = new RootUserNoteInfoSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        RootUserNoteInfoSearchService service = new RootUserNoteInfoSearchServiceImpl(mapper);
         RootUserNoteInfo entity = new RootUserNoteInfo();
         when(mapper.selectByExample(any(RootUserNoteInfoExample.class))).thenReturn(List.of(entity));
         SelectOption options = new SelectOptionBuilder().orderBy("SEQ_ROOT_USER_NOTE_INFO_ID", SortType.DESC)
@@ -213,8 +219,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void readsJobPageAndCount() {
         CustomJobMapper mapper = mock(CustomJobMapper.class);
-        BatchJobSearchService service = new BatchJobSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        BatchJobSearchService service = new BatchJobSearchServiceImpl(mapper);
         PageRequest page = PageRequest.of(2, 10);
         CustomJobData execution = new CustomJobData();
         when(mapper.selectPageable(page)).thenReturn(List.of(execution));
@@ -230,19 +235,28 @@ public class AdditionalSearchServicesTest {
     @Test
     void reusesCachedBmiRangesForIdLookups() {
         BmiRangeMtMapper mapper = mock(BmiRangeMtMapper.class);
-        BmiRangeMtSearchService service = new BmiRangeMtSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
-        ReflectionTestUtils.setField(service, "cacheComponent", new BmiRangeMtCacheComponent());
         BmiRangeMt range = new BmiRangeMt();
         range.setSeqBmiRangeMtId(7L);
         when(mapper.selectByExample(any(BmiRangeMtExample.class))).thenReturn(List.of(range));
 
-        assertEquals(Optional.of(range), service.findById(7L));
-        assertTrue(service.findById(8L).isEmpty());
+        masterCacheContext().withBean(BmiRangeMtMapper.class, () -> mapper)
+                .withUserConfiguration(BmiRangeMtSearchServiceImpl.class, BmiRangeMtCacheComponent.class)
+                .run(context -> {
+                    var service = context.getBean(BmiRangeMtSearchService.class);
+                    assertEquals(Optional.of(range), service.findById(7L));
+                    assertTrue(service.findById(8L).isEmpty());
+                    assertEquals(List.of(range), service.findAll());
+                    verify(mapper).selectByExample(any(BmiRangeMtExample.class));
 
-        ArgumentCaptor<BmiRangeMtExample> example = ArgumentCaptor.forClass(BmiRangeMtExample.class);
-        verify(mapper, times(1)).selectByExample(example.capture());
-        assertEquals(false, example.getValue().getOredCriteria().getFirst().getAllCriteria().getFirst().getValue());
+                    var cache = context.getBean(CacheManager.class).getCache("bmiRangeMt");
+                    assertNotNull(cache);
+                    cache.clear();
+                    assertEquals(List.of(range), service.findAll());
+                    ArgumentCaptor<BmiRangeMtExample> example = ArgumentCaptor.forClass(BmiRangeMtExample.class);
+                    verify(mapper, times(2)).selectByExample(example.capture());
+                    assertEquals(false,
+                            example.getValue().getOredCriteria().getFirst().getAllCriteria().getFirst().getValue());
+                });
     }
 
     /**
@@ -251,21 +265,105 @@ public class AdditionalSearchServicesTest {
     @Test
     void filtersCachedRolesByRoleName() {
         RootRoleMtMapper mapper = mock(RootRoleMtMapper.class);
-        RootRoleMtSearchService service = new RootRoleMtSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
-        ReflectionTestUtils.setField(service, "cacheComponent", new RootRoleMtCacheComponent());
         RootRoleMt admin = new RootRoleMt();
         admin.setRole("ADMIN");
         RootRoleMt viewer = new RootRoleMt();
         viewer.setRole("VIEWER");
         when(mapper.selectByExample(any(RootRoleMtExample.class))).thenReturn(List.of(admin, viewer));
 
-        assertEquals(List.of(viewer), service.findByRoles(List.of("VIEWER")));
-        assertEquals(List.of(admin), service.findByRoles(List.of("ADMIN")));
+        masterCacheContext().withBean(RootRoleMtMapper.class, () -> mapper)
+                .withUserConfiguration(RootRoleMtSearchServiceImpl.class, RootRoleMtCacheComponent.class)
+                .run(context -> {
+                    var service = context.getBean(RootRoleMtSearchService.class);
+                    assertEquals(List.of(viewer), service.findByRoles(List.of("VIEWER")));
+                    assertEquals(List.of(admin), service.findByRoles(List.of("ADMIN")));
+                    assertEquals(List.of(admin, viewer), service.findAll());
 
-        ArgumentCaptor<RootRoleMtExample> example = ArgumentCaptor.forClass(RootRoleMtExample.class);
-        verify(mapper, times(1)).selectByExample(example.capture());
-        assertEquals(false, example.getValue().getOredCriteria().getFirst().getAllCriteria().getFirst().getValue());
+                    ArgumentCaptor<RootRoleMtExample> example = ArgumentCaptor.forClass(RootRoleMtExample.class);
+                    verify(mapper).selectByExample(example.capture());
+                    assertEquals(false,
+                            example.getValue().getOredCriteria().getFirst().getAllCriteria().getFirst().getValue());
+                });
+    }
+
+    /**
+     * DB取得の例外を呼び出し元に返し、次回は再検索して0件の結果も保持することを検証する。
+     */
+    @Test
+    void retriesRoleLookupAfterFailureAndCachesEmptyList() {
+        RootRoleMtMapper mapper = mock(RootRoleMtMapper.class);
+        var failure = new IllegalStateException("test load failure");
+        when(mapper.selectByExample(any(RootRoleMtExample.class))).thenThrow(failure).thenReturn(List.of());
+
+        masterCacheContext().withBean(RootRoleMtMapper.class, () -> mapper)
+                .withUserConfiguration(RootRoleMtSearchServiceImpl.class, RootRoleMtCacheComponent.class)
+                .run(context -> {
+                    var service = context.getBean(RootRoleMtSearchService.class);
+                    assertSame(failure, assertThrows(IllegalStateException.class, service::findAll));
+                    assertEquals(List.of(), service.findByRoles(List.of("ADMIN")));
+                    assertEquals(List.of(), service.findAll());
+                    verify(mapper, times(2)).selectByExample(any(RootRoleMtExample.class));
+                });
+    }
+
+    /**
+     * BMI範囲は登録から30分、管理者権限は90分で再取得され、読み出しで期限が延長されないことを検証する。
+     */
+    @Test
+    void reloadsMastersAfterTheirOwnExpiry() {
+        var elapsedNanos = new AtomicLong();
+        BmiRangeMtMapper mapper = mock(BmiRangeMtMapper.class);
+        var initialRange = new BmiRangeMt();
+        initialRange.setSeqBmiRangeMtId(7L);
+        var updatedRange = new BmiRangeMt();
+        updatedRange.setSeqBmiRangeMtId(8L);
+        when(mapper.selectByExample(any(BmiRangeMtExample.class)))
+                .thenReturn(List.of(initialRange))
+                .thenReturn(List.of(updatedRange));
+
+        RootRoleMtMapper roleMapper = mock(RootRoleMtMapper.class);
+        var initialRole = new RootRoleMt();
+        initialRole.setRole("VIEWER");
+        var updatedRole = new RootRoleMt();
+        updatedRole.setRole("ADMIN");
+        when(roleMapper.selectByExample(any(RootRoleMtExample.class)))
+                .thenReturn(List.of(initialRole))
+                .thenReturn(List.of(updatedRole));
+
+        masterCacheContext().withBean(BmiRangeMtMapper.class, () -> mapper)
+                .withBean(RootRoleMtMapper.class, () -> roleMapper)
+                .withBean(Ticker.class, () -> elapsedNanos::get)
+                .withUserConfiguration(BmiRangeMtSearchServiceImpl.class, BmiRangeMtCacheComponent.class,
+                        RootRoleMtSearchServiceImpl.class, RootRoleMtCacheComponent.class)
+                .run(context -> {
+                    var service = context.getBean(BmiRangeMtSearchService.class);
+                    var roleService = context.getBean(RootRoleMtSearchService.class);
+                    assertEquals(List.of(initialRange), service.findAll());
+                    assertEquals(List.of(initialRole), roleService.findAll());
+                    elapsedNanos.set(Duration.ofMinutes(30).toNanos() - 1);
+                    assertEquals(Optional.of(initialRange), service.findById(7L));
+                    elapsedNanos.incrementAndGet();
+                    assertEquals(Optional.of(updatedRange), service.findById(8L));
+                    assertEquals(List.of(initialRole), roleService.findAll());
+                    verify(mapper, times(2)).selectByExample(any(BmiRangeMtExample.class));
+
+                    elapsedNanos.set(Duration.ofMinutes(90).toNanos() - 1);
+                    assertEquals(List.of(initialRole), roleService.findByRoles(List.of("VIEWER")));
+                    elapsedNanos.incrementAndGet();
+                    assertEquals(List.of(updatedRole), roleService.findByRoles(List.of("ADMIN")));
+                    verify(roleMapper, times(2)).selectByExample(any(RootRoleMtExample.class));
+                });
+    }
+
+    /**
+     * DB接続を用意せず、本番のキャッシュ設定で業務サービスの呼び出しを検証する。
+     *
+     * @return キャッシュ自動構成を読み込むテストコンテキストの実行器
+     */
+    private ApplicationContextRunner masterCacheContext() {
+        return new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(CacheAutoConfiguration.class))
+                .withUserConfiguration(DbCacheConfig.class);
     }
 
     /**
@@ -274,8 +372,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void readsFileSettingsByUserId() {
         HealthInfoFileSettingMapper mapper = mock(HealthInfoFileSettingMapper.class);
-        HealthInfoFileSettingSearchService service = new HealthInfoFileSettingSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        HealthInfoFileSettingSearchService service = new HealthInfoFileSettingSearchServiceImpl(mapper);
 
         assertTrue(service.findById(33L).isEmpty());
 
@@ -290,8 +387,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void skipsRootLoginLookupWithoutId() {
         RootLoginInfoMapper mapper = mock(RootLoginInfoMapper.class);
-        RootLoginInfoSearchService service = new RootLoginInfoSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        RootLoginInfoSearchService service = new RootLoginInfoSearchServiceImpl(mapper, null);
 
         assertTrue(service.findById(null).isEmpty());
 
@@ -304,8 +400,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void readsActiveUserGoal() {
         UserHealthGoalMapper mapper = mock(UserHealthGoalMapper.class);
-        UserHealthGoalSelectService service = new UserHealthGoalSelectServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        UserHealthGoalSelectService service = new UserHealthGoalSelectServiceImpl(mapper);
         UserHealthGoal goal = new UserHealthGoal();
         when(mapper.selectByExample(any(UserHealthGoalExample.class))).thenReturn(List.of(goal));
 
@@ -326,8 +421,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void restrictsRecoveryTokenToValidIssuanceWindow() {
         UserRecoveryTokenMapper mapper = mock(UserRecoveryTokenMapper.class);
-        UserRecoveryTokenSearchService service = new UserRecoveryTokenSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        UserRecoveryTokenSearchService service = new UserRecoveryTokenSearchServiceImpl(mapper);
         UserRecoveryToken token = new UserRecoveryToken();
         when(mapper.selectByExample(any(UserRecoveryTokenExample.class))).thenReturn(List.of(token));
         LocalDateTime before = DateTimeUtil.getSysDate().minusHours(1);
@@ -353,8 +447,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void readsInquiryExistenceFromActiveRecordCount() {
         InquiryManagementMapper mapper = mock(InquiryManagementMapper.class);
-        InquiryManagementSelectService service = new InquiryManagementSelectServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        InquiryManagementSelectService service = new InquiryManagementSelectServiceImpl(mapper, null);
         when(mapper.countByExample(any(InquiryManagementExample.class))).thenReturn(1L);
 
         assertTrue(service.isExistBySeqInquiryMngId(42L));

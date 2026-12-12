@@ -7,7 +7,6 @@ import org.springframework.batch.core.scope.context.ChunkContext;
 import org.springframework.batch.core.step.StepContribution;
 import org.springframework.batch.core.step.tasklet.Tasklet;
 import org.springframework.batch.infrastructure.repeat.RepeatStatus;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jp.co.ha.business.component.ApiLogComponent;
@@ -32,14 +31,28 @@ public class ApiLogSqsImportTasklet implements Tasklet {
     private static final Logger LOG = LoggerFactory
             .getLogger(ApiLogSqsImportTasklet.class);
     /** 取り込み元のAPI通信ログキュー名を保持する設定 */
-    @Autowired
-    private AwsProperties awsProps;
+    private final AwsProperties awsProps;
     /** API通信ログのメッセージを受信し、取込完了後に削除するコンポーネント */
-    @Autowired
-    private AwsSqsComponent sqs;
+    private final AwsSqsComponent sqs;
     /** 取り込んだAPI通信ログをデータベースに保存するコンポーネント */
-    @Autowired
-    private ApiLogComponent component;
+    private final ApiLogComponent component;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param awsProps
+     *     取り込み元のAPI通信ログキュー名を保持する設定
+     * @param sqs
+     *     API通信ログのメッセージを受信し、取込完了後に削除するコンポーネント
+     * @param component
+     *     取り込んだAPI通信ログをデータベースに保存するコンポーネント
+     */
+    ApiLogSqsImportTasklet(AwsProperties awsProps, AwsSqsComponent sqs,
+            ApiLogComponent component) {
+        this.awsProps = awsProps;
+        this.sqs = sqs;
+        this.component = component;
+    }
 
     @Override
     public RepeatStatus execute(StepContribution contribution, ChunkContext chunkContext)

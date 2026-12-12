@@ -1,6 +1,11 @@
 spring:
   application:
     name: ha-dashboard
+  mvc:
+    static-path-pattern: "/static/**"
+  web:
+    resources:
+      static-locations: "classpath:/static/"
   thymeleaf:
     prefix: classpath:/templates/
     suffix: .html
@@ -17,3 +22,27 @@ spring:
     suffix: .ftl
     charset: UTF-8
     cache: false
+
+server:
+  tomcat:
+    accesslog:
+      # 回復リンクのクエリを記録しない。
+      pattern: '%h %l %u %t "%m %U %H" %s %b'
+  servlet:
+    session:
+      tracking-modes: cookie
+
+management:
+  server:
+    # 管理エンドポイントの HTTP 公開を無効にする。
+    port: -1
+
+logging:
+  level:
+    # 回復リンクとメール本文をフレームワークのデバッグログにも流さない。
+    org.springframework.web.servlet.DispatcherServlet: INFO
+    org.springframework.web.servlet.mvc.method.annotation: INFO
+    org.springframework.security.web.FilterChainProxy: INFO
+    org.apache.hc.client5.http.wire: INFO
+    jp.co.ha.db.mapper.custom.AccountRecoveryMapper: "OFF"
+    jp.co.ha.db.mapper.custom.RecoveryMailMapper: "OFF"

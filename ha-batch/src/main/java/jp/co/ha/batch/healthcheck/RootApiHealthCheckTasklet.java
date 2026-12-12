@@ -5,14 +5,12 @@ import org.springframework.batch.core.scope.context.ChunkContext;
 import org.springframework.batch.core.step.StepContribution;
 import org.springframework.batch.infrastructure.item.ExecutionContext;
 import org.springframework.batch.infrastructure.repeat.RepeatStatus;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import jp.co.ha.business.api.root.HealthCheckApi;
-import jp.co.ha.business.api.root.request.HealthCheckApiRequest;
-import jp.co.ha.business.api.root.response.BaseRootApiResponse.Result;
-import jp.co.ha.business.api.root.response.HealthCheckApiResponse;
+import jp.co.ha.business.api.type.ApiNameType;
+import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.dto.ApiLogQueuePayload;
+import jp.co.ha.business.io.file.properties.HealthInfoProperties;
 import jp.co.ha.common.web.api.ApiConnectInfo;
 
 /**
@@ -24,9 +22,24 @@ import jp.co.ha.common.web.api.ApiConnectInfo;
 @Component
 public class RootApiHealthCheckTasklet extends BaseHealthCheckApiTasklet {
 
-    /** ヘルスチェックAPI */
-    @Autowired
-    private HealthCheckApi healthCheckApi;
+    /** 対向 API の Actuator liveness を確認するクライアント */
+    private final ActuatorHealthCheckClient healthCheckClient;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param apiLogComponent
+     *     トランザクションIDの採番とAPI通信ログの送信に使用するコンポーネント
+     * @param healthInfoProperties
+     *     ヘルスチェック対象APIの接続先設定
+     * @param healthCheckClient
+     *     対向 API の死活確認クライアント
+     */
+    public RootApiHealthCheckTasklet(ApiLogComponent apiLogComponent,
+            HealthInfoProperties healthInfoProperties, ActuatorHealthCheckClient healthCheckClient) {
+        super(apiLogComponent, healthInfoProperties);
+        this.healthCheckClient = healthCheckClient;
+    }
 
     @Override
     public RepeatStatus execute(StepContribution contribution, ChunkContext chunkContext)
@@ -41,22 +54,18 @@ public class RootApiHealthCheckTasklet extends BaseHealthCheckApiTasklet {
 
         executionContext.putString(KEY_TRANSACTION_ID, transactionId);
 
-        HealthCheckApiRequest request = new HealthCheckApiRequest();
         ApiConnectInfo connectInfo = new ApiConnectInfo()
                 .withUrlSupplier(
-                        () -> healthInfoProperties.rootApiUrl() + "healthcheck");
+                        () -> ActuatorHealthCheckClient.livenessUrl(healthInfoProperties.rootApiUrl()));
 
-        HealthCheckApiResponse response = healthCheckApi.callApi(request, connectInfo);
-
-        boolean failed = response == null || Result.SUCCESS != response.getResult();
-        executionContext.put(KEY_ROOT_API_FAILED, failed);
-        executionContext.putString(KEY_RESPONSE_TYPE,
-                failed ? Result.FAILURE.name() : Result.SUCCESS.name());
+        boolean up = healthCheckClient.isUp(connectInfo);
+        executionContext.put(KEY_ROOT_API_FAILED, !up);
+        executionContext.putString(KEY_RESPONSE_TYPE, up ? "SUCCESS" : "FAILURE");
         executionContext.putString(KEY_API_NAME, "root api");
         executionContext.putString(KEY_TITLE_TEXT, "管理者用API.ヘルスチェックAPI結果");
 
-        ApiLogQueuePayload payload = apiLogComponent.getPayload4RootApi(healthCheckApi,
-                connectInfo, request, response, transactionId);
+        ApiLogQueuePayload payload = apiLogComponent.getPayload4HealthCheck(
+                connectInfo, transactionId, ApiNameType.ROOT_API_HEALTH_CHECK.getValue(), up);
         apiLogComponent.registQueue(payload);
 
         return RepeatStatus.FINISHED;

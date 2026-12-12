@@ -5,9 +5,12 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.StaticMessageSource;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jp.co.ha.api.healthinfo.controller.HealthInfoReferenceApiController;
@@ -16,6 +19,7 @@ import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.CommonErrorCode;
+import jp.co.ha.common.validator.BeanValidator;
 
 /**
  * API例外をクライアント向けのエラー応答に変換し、通知することを検証する。
@@ -23,6 +27,15 @@ import jp.co.ha.common.exception.CommonErrorCode;
  * @version 1.0.0
  */
 public class RestApiExceptionHandlerTest {
+
+    /** このテストの検証に使うファクトリー。 */
+    private ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
+
+    /** テスト実行後にバリデーションのリソースを解放する。 */
+    @AfterEach
+    void closeValidatorFactory() {
+        validatorFactory.close();
+    }
 
     /**
      * アプリ例外の公開コードと詳細を保って失敗結果に変換することを確認する。
@@ -49,7 +62,7 @@ public class RestApiExceptionHandlerTest {
      */
     @Test
     void returnsValidationErrorForMalformedPathId() throws Exception {
-        MockMvcBuilders.standaloneSetup(new HealthInfoReferenceApiController())
+        MockMvcBuilders.standaloneSetup(new HealthInfoReferenceApiController(new BeanValidator(validatorFactory.getValidator()), null))
                 .setControllerAdvice(handler(mock(SlackApiComponent.class)))
                 .build()
                 .perform(get("/api/4/healthinfo/invalid").header("Api-Key", "a".repeat(64)))
@@ -67,9 +80,7 @@ public class RestApiExceptionHandlerTest {
      * @return MVCテストにも登録できる例外ハンドラー
      */
     private RestApiExceptionHandler handler(SlackApiComponent slack) {
-        RestApiExceptionHandler handler = new RestApiExceptionHandler();
-        ReflectionTestUtils.setField(handler, "slack", slack);
-        ReflectionTestUtils.setField(handler, "messageSource", new StaticMessageSource());
+        RestApiExceptionHandler handler = new RestApiExceptionHandler(new StaticMessageSource(), slack);
         return handler;
     }
 }

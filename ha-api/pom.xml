@@ -14,6 +14,10 @@
     <relativePath>../ha-pom</relativePath>
   </parent>
 
+  <properties>
+    <jacoco.minimum.line.coverage>0.88</jacoco.minimum.line.coverage>
+  </properties>
+
   <dependencies>
     <dependency>
       <groupId>jp.co.ha</groupId>
@@ -30,10 +34,28 @@
       <artifactId>ha-business</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <dependency>
+      <groupId>com.networknt</groupId>
+      <artifactId>json-schema-validator</artifactId>
+      <version>2.0.0</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
   <build>
     <finalName>api-${project.version}</finalName>
+    <testResources>
+      <testResource>
+        <directory>src/test/resources</directory>
+      </testResource>
+      <testResource>
+        <directory>${project.basedir}/../ha-docs/content/03_design/02_api</directory>
+        <targetPath>contracts/health-api</targetPath>
+        <includes>
+          <include>openapi.yaml</include>
+        </includes>
+      </testResource>
+    </testResources>
     <plugins>
       <plugin>
         <groupId>org.springframework.boot</groupId>

@@ -9,7 +9,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.CredentialsExpiredException;
@@ -34,8 +33,17 @@ public class DashboardAuthenticationFailureHandler
     public static final String LOGIN_ERROR_MESSAGE_KEY = "loginErrorMessage";
 
     /** ログイン失敗時のエラーコードを画面表示用の文言に解決するメッセージソース */
-    @Autowired
-    private MessageSource messageSource;
+    private final MessageSource messageSource;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param messageSource
+     *     ログイン失敗時のエラーコードを画面表示用の文言に解決するメッセージソース
+     */
+    public DashboardAuthenticationFailureHandler(MessageSource messageSource) {
+        this.messageSource = messageSource;
+    }
 
     @Override
     public void onAuthenticationFailure(HttpServletRequest request,

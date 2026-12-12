@@ -5,7 +5,6 @@ import static jp.co.ha.common.exception.CommonErrorCode.*;
 
 import java.util.regex.Pattern;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jp.co.ha.common.aws.AwsSystemsManagerComponent;
@@ -23,8 +22,17 @@ import jp.co.ha.common.util.StringUtil;
 public class CaesarCrypter implements Crypter {
 
     /** 文字の移動量をAWS Systems Managerから取得する連携処理。 */
-    @Autowired
-    private AwsSystemsManagerComponent ssm;
+    private final AwsSystemsManagerComponent ssm;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param ssm
+     *     文字の移動量をAWS Systems Managerから取得する連携処理。
+     */
+    public CaesarCrypter(AwsSystemsManagerComponent ssm) {
+        this.ssm = ssm;
+    }
 
     @Override
     public String encrypt(String str) {

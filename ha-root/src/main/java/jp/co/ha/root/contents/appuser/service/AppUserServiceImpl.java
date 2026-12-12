@@ -6,7 +6,6 @@ import static jp.co.ha.common.type.CommonFlag.*;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -28,8 +27,17 @@ import jp.co.ha.root.contents.appuser.response.AppUserListApiResponse.AccountRes
 public class AppUserServiceImpl implements AppUserService {
 
     /** 一覧の表示対象となるアプリ利用者と総件数を検索するサービス */
-    @Autowired
-    private UserSearchService service;
+    private final UserSearchService service;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param service
+     *     一覧の表示対象となるアプリ利用者と総件数を検索するサービス
+     */
+    public AppUserServiceImpl(UserSearchService service) {
+        this.service = service;
+    }
 
     @Override
     public List<AccountResponse> getUserList(Pageable pageable) {

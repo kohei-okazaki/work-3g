@@ -13,7 +13,7 @@ import org.springframework.data.domain.Pageable;
  *
  * @version 1.0.0
  */
-class PagingViewFactoryTest {
+public class PagingViewFactoryTest {
 
     /** ページ番号を付加した遷移先URLの検証に使用するパス。 */
     private static final String PATH = "/news/list?page";

@@ -1,10 +1,12 @@
 package jp.co.ha.business.api.healthinfoapp.request;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import jp.co.ha.common.validator.annotation.Length;
-import jp.co.ha.common.validator.annotation.Required;
 import jp.co.ha.common.web.form.BaseForm;
 
 /**
@@ -17,11 +19,11 @@ public abstract class BaseAppApiRequest implements BaseForm {
 
     /** ユーザID */
     @JsonIgnore
-    @Required(message = "seqUserIdが未指定です")
+    @NotNull(message = "seqUserIdが未指定です")
     private Long seqUserId;
     /** APIキー */
     @JsonIgnore
-    @Required(message = "apiKeyが未指定です")
+    @NotBlank(message = "apiKeyが未指定です")
     @Length(message = "apiKeyが64byteではありません", length = 64)
     private String apiKey;
 

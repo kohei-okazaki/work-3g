@@ -6,7 +6,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
@@ -25,9 +24,17 @@ import jp.co.ha.common.util.BeanUtil.AccessorType;
 public class EntityCrypterImpl implements EntityCrypter {
 
     /** 暗号/復号インターフェース */
-    @Autowired
-    @Qualifier("aesCrypter")
-    private Crypter crypter;
+    private final Crypter crypter;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param crypter
+     *     暗号/復号インターフェース
+     */
+    public EntityCrypterImpl(@Qualifier("aesCrypter") Crypter crypter) {
+        this.crypter = crypter;
+    }
 
     @Override
     public void encrypt(Object entity) {

@@ -11,7 +11,6 @@ import javax.crypto.Cipher;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.spec.SecretKeySpec;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jp.co.ha.common.aws.AwsSystemsManagerComponent;
@@ -31,10 +30,19 @@ import jp.co.ha.common.util.StringUtil;
 public class AesCrypter implements Crypter {
 
     /** 暗号化または復号に失敗した原因を記録するロガー。 */
-    private static Logger LOG = LoggerFactory.getLogger(AesCrypter.class);
+    private static final Logger LOG = LoggerFactory.getLogger(AesCrypter.class);
     /** AESの秘密鍵をAWS Systems Managerから取得する連携処理。 */
-    @Autowired
-    private AwsSystemsManagerComponent ssm;
+    private final AwsSystemsManagerComponent ssm;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param ssm
+     *     AESの秘密鍵をAWS Systems Managerから取得する連携処理。
+     */
+    public AesCrypter(AwsSystemsManagerComponent ssm) {
+        this.ssm = ssm;
+    }
 
     @Override
     public String encrypt(String str) {

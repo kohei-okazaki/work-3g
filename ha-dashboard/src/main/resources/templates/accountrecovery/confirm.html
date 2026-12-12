@@ -13,10 +13,9 @@
   <div class="container d-flex justify-content-center mt-5">
     <div class="card shadow w-100" style="max-width: 600px;">
       <div class="card-body">
-        <form th:action="@{'~/accountrecovery/complete/' + ${account.seqUserId}}" method="post" th:object="${userRecoveryForm}">
+        <form th:action="@{/accountrecovery/complete/{id}(id=${recoveryUserId})}" method="post">
 
-          <input type="hidden" th:field="*{mailAddress}" />
-          <input type="hidden" th:field="*{password}" />
+          <input type="hidden" name="confirmationId" th:value="${confirmationId}" />
 
           <h2 class="card-title text-center mb-4">✅ パスワード再設定内容の確認</h2>
 
@@ -24,7 +23,7 @@
             <tbody>
               <tr>
                 <th scope="row" style="width: 40%;" th:text="#{mailAddress}">メールアドレス</th>
-                <td th:text="*{mailAddress}">test@example.com</td>
+                <td th:text="${recoveryMailAddress}"></td>
               </tr>
               <tr>
                 <th scope="row" th:text="#{password}">パスワード</th>
@@ -38,7 +37,7 @@
 
           <div class="text-center mt-4">
             <input type="submit" class="btn btn-success mr-2 w-25" value="確 定" />
-            <input type="button" class="btn btn-secondary w-25" value="戻 る" onclick="history.back()" />
+            <a class="btn btn-secondary w-25" th:href="@{/accountrecovery/edit/{id}(id=${recoveryUserId})}">戻 る</a>
           </div>
 
         </form>

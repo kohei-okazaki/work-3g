@@ -12,7 +12,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.util.MimeTypeUtils;
@@ -60,25 +59,47 @@ import jp.co.ha.db.entity.HealthInfoFileSetting;
 public class HealthInfoRegistController implements BaseWizardController<HealthInfoForm> {
 
     /** 入力された健康情報の登録、確認メールの依頼、ファイル出力用データの準備を行うサービス */
-    @Autowired
-    private HealthInfoService healthInfoService;
+    private final HealthInfoService healthInfoService;
     /** 登録前の測定値と、ダウンロードする登録済みの健康情報を取得するサービス */
-    @Autowired
-    private HealthInfoSearchService healthInfoSearchService;
+    private final HealthInfoSearchService healthInfoSearchService;
     /** 登録済みの健康情報を Excel ダウンロード用のビューに変換するサービス */
-    @Autowired
-    @HealthInfoDownloadExcel
-    private ExcelDownloadService<HealthInfoExcelComponent> excelDownloadService;
+    private final ExcelDownloadService<HealthInfoExcelComponent> excelDownloadService;
     /** 登録済みの健康情報を利用者の出力設定に従って CSV に書き出すサービス */
-    @Autowired
-    @HealthInfoDownloadCsv
-    private CsvDownloadService<HealthInfoCsvDownloadModel> csvDownloadService;
+    private final CsvDownloadService<HealthInfoCsvDownloadModel> csvDownloadService;
     /** 入力確認から登録完了まで利用者 ID と健康情報フォームを保持するコンポーネント */
-    @Autowired
-    private SessionComponent sessionComponent;
+    private final SessionComponent sessionComponent;
     /** 健康情報ファイル設定 */
-    @Autowired
-    private HealthInfoFileSettingSearchService healthInfoFileSettingSearchService;
+    private final HealthInfoFileSettingSearchService healthInfoFileSettingSearchService;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param healthInfoService
+     *     入力された健康情報の登録、確認メールの依頼、ファイル出力用データの準備を行うサービス
+     * @param healthInfoSearchService
+     *     登録前の測定値と、ダウンロードする登録済みの健康情報を取得するサービス
+     * @param excelDownloadService
+     *     登録済みの健康情報を Excel ダウンロード用のビューに変換するサービス
+     * @param csvDownloadService
+     *     登録済みの健康情報を利用者の出力設定に従って CSV に書き出すサービス
+     * @param sessionComponent
+     *     入力確認から登録完了まで利用者 ID と健康情報フォームを保持するコンポーネント
+     * @param healthInfoFileSettingSearchService
+     *     健康情報ファイル設定
+     */
+    HealthInfoRegistController(HealthInfoService healthInfoService,
+            HealthInfoSearchService healthInfoSearchService,
+            @HealthInfoDownloadExcel ExcelDownloadService<HealthInfoExcelComponent> excelDownloadService,
+            @HealthInfoDownloadCsv CsvDownloadService<HealthInfoCsvDownloadModel> csvDownloadService,
+            SessionComponent sessionComponent,
+            HealthInfoFileSettingSearchService healthInfoFileSettingSearchService) {
+        this.healthInfoService = healthInfoService;
+        this.healthInfoSearchService = healthInfoSearchService;
+        this.excelDownloadService = excelDownloadService;
+        this.csvDownloadService = csvDownloadService;
+        this.sessionComponent = sessionComponent;
+        this.healthInfoFileSettingSearchService = healthInfoFileSettingSearchService;
+    }
 
     /**
      * Formを返す
