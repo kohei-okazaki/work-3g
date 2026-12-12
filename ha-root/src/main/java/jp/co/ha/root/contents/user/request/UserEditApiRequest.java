@@ -3,13 +3,16 @@ package jp.co.ha.root.contents.user.request;
 import java.time.LocalDate;
 import java.util.List;
 
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import jp.co.ha.common.log.annotation.Mask;
 import jp.co.ha.common.validator.LengthMode;
 import jp.co.ha.common.validator.annotation.Future;
 import jp.co.ha.common.validator.annotation.Length;
-import jp.co.ha.common.validator.annotation.Required;
 import jp.co.ha.common.web.form.BaseApiRequest;
 import jp.co.ha.root.base.BaseRootApiRequest;
 import jp.co.ha.root.type.RootRoleType;
@@ -23,18 +26,18 @@ public class UserEditApiRequest extends BaseRootApiRequest implements BaseApiReq
 
     /** 権限リスト */
     @JsonProperty("roles")
-    @Required(message = "roles is required")
+    @NotEmpty(message = "roles is required")
     private List<RootRoleType> roles;
     /** 削除フラグ */
     @JsonProperty("delete_flag")
-    @Required(message = "delete_flag is required")
     private boolean deleteFlag;
-    /** パスワード */
+    /** 変更時に指定する新しいパスワード。ログでは固定文字列に置き換える。 */
+    @Mask
     @JsonProperty("password")
     private String password;
     /** パスワード有効期限 */
     @JsonProperty("password_expire")
-    @Required(message = "password_expire is required")
+    @NotNull(message = "password_expire is required")
     @Future(message = "password_expire is must be future")
     @JsonFormat(pattern = "yyyy/MM/dd", timezone = "Asia/Tokyo")
     private LocalDate passwordExpire;

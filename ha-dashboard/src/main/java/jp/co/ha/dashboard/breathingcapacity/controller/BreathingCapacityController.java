@@ -7,7 +7,6 @@ import java.util.Optional;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -38,14 +37,28 @@ import jp.co.ha.db.entity.User;
 public class BreathingCapacityController implements BaseWebController {
 
     /** 肺活量の計算に使う利用者をセッションから特定するコンポーネント */
-    @Autowired
-    private SessionComponent sessionComponent;
+    private final SessionComponent sessionComponent;
     /** 年齢、性別、身長をもとに肺活量を計算するコンポーネント */
-    @Autowired
-    private BreathingCapacityApiComponent component;
+    private final BreathingCapacityApiComponent component;
     /** 利用者の性別を取得し、生年月日から年齢を算出するコンポーネント */
-    @Autowired
-    private UserComponent userComponent;
+    private final UserComponent userComponent;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param sessionComponent
+     *     肺活量の計算に使う利用者をセッションから特定するコンポーネント
+     * @param component
+     *     年齢、性別、身長をもとに肺活量を計算するコンポーネント
+     * @param userComponent
+     *     利用者の性別を取得し、生年月日から年齢を算出するコンポーネント
+     */
+    BreathingCapacityController(SessionComponent sessionComponent,
+            BreathingCapacityApiComponent component, UserComponent userComponent) {
+        this.sessionComponent = sessionComponent;
+        this.component = component;
+        this.userComponent = userComponent;
+    }
 
     /**
      * Formを返す

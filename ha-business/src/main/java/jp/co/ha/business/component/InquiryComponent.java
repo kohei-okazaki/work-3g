@@ -10,7 +10,6 @@ import java.io.Reader;
 import java.util.List;
 import java.util.StringJoiner;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jp.co.ha.business.api.slack.SlackApiComponent;
@@ -57,29 +56,56 @@ public class InquiryComponent {
     private static final String SLACK_TITLE_OCCURED = "inquiry/";
 
     /** 問い合わせフォームに表示する種別の選択肢を取得するサービス */
-    @Autowired
-    private InquiryTypeMtSearchService inquiryTypeMtSearchService;
+    private final InquiryTypeMtSearchService inquiryTypeMtSearchService;
     /** 受付時に問い合わせの管理情報を登録するサービス */
-    @Autowired
-    private InquiryManagementCreateService createService;
+    private final InquiryManagementCreateService createService;
     /** 管理画面の問い合わせ一覧、件数、存在確認に使う検索サービス */
-    @Autowired
-    private InquiryManagementSelectService selectService;
+    private final InquiryManagementSelectService selectService;
     /** 管理画面で変更した問い合わせの対応状況を保存するサービス */
-    @Autowired
-    private InquiryManagementUpdateService updateService;
+    private final InquiryManagementUpdateService updateService;
     /** 問い合わせ完了メールの送信先をParameter Storeから取得するコンポーネント */
-    @Autowired
-    private AwsSystemsManagerComponent ssm;
+    private final AwsSystemsManagerComponent ssm;
     /** 問い合わせ本文をS3に保存し、詳細表示時に読み出すコンポーネント */
-    @Autowired
-    private AwsS3Component s3;
+    private final AwsS3Component s3;
     /** 問い合わせ完了メールを送信するコンポーネント */
-    @Autowired
-    private AwsSesComponent ses;
+    private final AwsSesComponent ses;
     /** 問い合わせ登録時に本文をSlackへ通知するコンポーネント */
-    @Autowired
-    private SlackApiComponent slack;
+    private final SlackApiComponent slack;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param inquiryTypeMtSearchService
+     *     問い合わせフォームに表示する種別の選択肢を取得するサービス
+     * @param createService
+     *     受付時に問い合わせの管理情報を登録するサービス
+     * @param selectService
+     *     管理画面の問い合わせ一覧、件数、存在確認に使う検索サービス
+     * @param updateService
+     *     管理画面で変更した問い合わせの対応状況を保存するサービス
+     * @param ssm
+     *     問い合わせ完了メールの送信先をParameter Storeから取得するコンポーネント
+     * @param s3
+     *     問い合わせ本文をS3に保存し、詳細表示時に読み出すコンポーネント
+     * @param ses
+     *     問い合わせ完了メールを送信するコンポーネント
+     * @param slack
+     *     問い合わせ登録時に本文をSlackへ通知するコンポーネント
+     */
+    InquiryComponent(InquiryTypeMtSearchService inquiryTypeMtSearchService,
+            InquiryManagementCreateService createService,
+            InquiryManagementSelectService selectService,
+            InquiryManagementUpdateService updateService, AwsSystemsManagerComponent ssm,
+            AwsS3Component s3, AwsSesComponent ses, SlackApiComponent slack) {
+        this.inquiryTypeMtSearchService = inquiryTypeMtSearchService;
+        this.createService = createService;
+        this.selectService = selectService;
+        this.updateService = updateService;
+        this.ssm = ssm;
+        this.s3 = s3;
+        this.ses = ses;
+        this.slack = slack;
+    }
 
     /**
      * 問い合わせ種別リストを返す

@@ -2,7 +2,6 @@ package jp.co.ha.business.component;
 
 import static jp.co.ha.business.exception.BusinessErrorCode.*;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jp.co.ha.business.api.node.BreathingCapacityCalcApi;
@@ -28,14 +27,28 @@ import jp.co.ha.common.web.api.ApiConnectInfo;
 public class BreathingCapacityApiComponent {
 
     /** 計算APIの通信ログを作成し、取り込みキューに登録するコンポーネント */
-    @Autowired
-    private ApiLogComponent apiLogComponent;
+    private final ApiLogComponent apiLogComponent;
     /** 肺活量計算の要求を送信して結果を受け取るAPIクライアント */
-    @Autowired
-    private BreathingCapacityCalcApi api;
+    private final BreathingCapacityCalcApi api;
     /** 計算APIリクエストの送信先となる基底URLを参照するための設定 */
-    @Autowired
-    private HealthInfoProperties prop;
+    private final HealthInfoProperties prop;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param apiLogComponent
+     *     計算APIの通信ログを作成し、取り込みキューに登録するコンポーネント
+     * @param api
+     *     肺活量計算の要求を送信して結果を受け取るAPIクライアント
+     * @param prop
+     *     計算APIリクエストの送信先となる基底URLを参照するための設定
+     */
+    public BreathingCapacityApiComponent(ApiLogComponent apiLogComponent,
+            BreathingCapacityCalcApi api, HealthInfoProperties prop) {
+        this.apiLogComponent = apiLogComponent;
+        this.api = api;
+        this.prop = prop;
+    }
 
     /**
      * 肺活量計算処理を行う

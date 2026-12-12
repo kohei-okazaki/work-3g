@@ -1,0 +1,125 @@
+package jp.co.ha.dashboard.user.service.impl;
+
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
+
+import java.net.URI;
+import java.util.Map;
+
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+
+import jp.co.ha.business.io.file.properties.HealthInfoProperties;
+import jp.co.ha.business.recovery.RecoveryMailQueueService;
+import jp.co.ha.business.recovery.RecoveryMailQueueService.Delivery;
+import jp.co.ha.common.aws.AwsSesComponent;
+import jp.co.ha.common.aws.AwsSesComponent.RecoveryDeliveryResult;
+import jp.co.ha.common.log.Logger;
+import jp.co.ha.common.log.LoggerFactory;
+import jp.co.ha.common.util.DateTimeUtil;
+import jp.co.ha.dashboard.user.service.RecoveryMailDeliveryService;
+
+/**
+ * 受付処理から独立して回復メールを送信し、成否を秘密値なしの集計イベントとして出力する。
+ *
+ * @version 1.0.0
+ */
+@Service
+public class RecoveryMailDeliveryServiceImpl implements RecoveryMailDeliveryService {
+
+    /** 宛先やリンクを含めず、回復メールの結果と処理障害を記録するロガー */
+    private static final Logger LOG = LoggerFactory.getLogger(RecoveryMailDeliveryServiceImpl.class);
+
+    /** 送信開始状態をDBで確定するキュー */
+    private final RecoveryMailQueueService QUEUE;
+    /** 回復用テンプレートを登録アドレスだけに届けるSESクライアント */
+    private final AwsSesComponent SES;
+    /** 回復リンクの固定起点を供給する既存設定 */
+    private final HealthInfoProperties HEALTH_INFO_PROPERTIES;
+
+    /**
+     * 回復メールの非同期送信処理を組み立てる。
+     *
+     * @param queue
+     *     回復メールの送信依頼を管理するキュー
+     * @param ses
+     *     回復メールを送信するコンポーネント
+     * @param properties
+     *     公開ダッシュボードのURL設定
+     */
+    public RecoveryMailDeliveryServiceImpl(RecoveryMailQueueService queue, AwsSesComponent ses,
+            HealthInfoProperties properties) {
+        this.QUEUE = queue;
+        this.SES = ses;
+        this.HEALTH_INFO_PROPERTIES = properties;
+    }
+
+    @Override
+    @Scheduled(fixedDelayString = "${dashboard.recovery.poll-delay:1s}")
+    public void sendNext() {
+        try {
+            QUEUE.prepareNext().ifPresent(this::send);
+        } catch (RuntimeException e) {
+            LOG.warn("event=account_recovery_mail result=processing_error", e);
+        }
+    }
+
+    @Override
+    @Scheduled(fixedDelayString = "${dashboard.recovery.cleanup-delay:1m}")
+    public void cleanExpired() {
+        try {
+            int uncertain = QUEUE.cleanExpired();
+            if (uncertain > 0) {
+                LOG.warn("event=account_recovery_mail result=interrupted count="
+                        + uncertain);
+            }
+        } catch (RuntimeException e) {
+            LOG.warn("event=account_recovery_mail result=cleanup_error", e);
+        }
+    }
+
+    /**
+     * DBから引き渡されたロック済みの依頼について、外部送信を1回行う。
+     *
+     * @param delivery
+     *     トークンの登録と送信開始状態の確定が済んだ依頼
+     */
+    private void send(Delivery delivery) {
+        String url = recoveryBaseUrl();
+        RecoveryDeliveryResult result = RecoveryDeliveryResult.REJECTED;
+        if (url == null) {
+            LOG.warn("event=account_recovery_mail result=invalid_https_url");
+        } else {
+            String title = "パスワード再設定"
+                    + DateTimeUtil.toString(delivery.issuedAt(), YYYYMMDD_NOSEP);
+            result = SES.sendAccountRecoveryMail(delivery.address(), title,
+                    Map.of("url", url, "seq_user_id", Long.toString(delivery.userId()),
+                            "token", delivery.token()));
+        }
+        LOG.info("event=account_recovery_mail result=" + result.name());
+        QUEUE.finish(delivery, result);
+    }
+
+    /**
+     * 受信リンクの起点を固定し、トークンを平文HTTPに載せるリンクを生成しないようにする。
+     *
+     * @return 末尾にスラッシュを持つ設定済みのHTTPS URL。不正な設定の場合はnull
+     */
+    private String recoveryBaseUrl() {
+        String configured = HEALTH_INFO_PROPERTIES.healthInfoDashboardUrl();
+        if (configured == null || configured.isBlank()) {
+            return null;
+        }
+        try {
+            URI url = URI.create(configured);
+            if (!"https".equalsIgnoreCase(url.getScheme()) || url.getHost() == null
+                    || url.getUserInfo() != null || url.getRawQuery() != null
+                    || url.getRawFragment() != null) {
+                return null;
+            }
+            String base = url.toASCIIString();
+            return base.endsWith("/") ? base : base + "/";
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+}

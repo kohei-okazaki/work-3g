@@ -2,7 +2,6 @@ package jp.co.ha.batch.healthcheck;
 
 import org.springframework.batch.core.step.tasklet.Tasklet;
 import org.springframework.batch.infrastructure.item.ExecutionContext;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
@@ -35,11 +34,23 @@ public abstract class BaseHealthCheckApiTasklet implements Tasklet {
     /** ヘルスチェックに使用するトランザクションIDを記録するロガー */
     protected final Logger LOG = LoggerFactory.getLogger(BaseHealthCheckApiTasklet.class);
     /** トランザクションIDの採番とAPI通信ログの送信に使用するコンポーネント */
-    @Autowired
-    protected ApiLogComponent apiLogComponent;
+    protected final ApiLogComponent apiLogComponent;
     /** ヘルスチェック対象APIの接続先設定 */
-    @Autowired
-    protected HealthInfoProperties healthInfoProperties;
+    protected final HealthInfoProperties healthInfoProperties;
+
+    /**
+     * ヘルスチェックの対象と実行ログを扱うための依存関係を初期化する。
+     *
+     * @param apiLogComponent
+     *     トランザクションIDの採番とAPI通信ログの送信に使用するコンポーネント
+     * @param healthInfoProperties
+     *     ヘルスチェック対象APIの接続先設定
+     */
+    protected BaseHealthCheckApiTasklet(ApiLogComponent apiLogComponent,
+            HealthInfoProperties healthInfoProperties) {
+        this.apiLogComponent = apiLogComponent;
+        this.healthInfoProperties = healthInfoProperties;
+    }
 
     /**
      * 実行コンテキストにあるトランザクションIDを取得し、未設定なら採番する。

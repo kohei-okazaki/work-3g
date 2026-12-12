@@ -29,7 +29,7 @@ import jp.co.ha.common.exception.ValidateErrorCode;
  *
  * @version 1.0.0
  */
-class ErrorMessageConfigurationTest {
+public class ErrorMessageConfigurationTest {
 
     /**
      * API の各プロファイルで、メッセージの文字コードとキャッシュ設定が適用され、公開エラーコードを解決できることを確認する。

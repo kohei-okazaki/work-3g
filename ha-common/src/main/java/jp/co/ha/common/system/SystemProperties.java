@@ -1,9 +1,15 @@
 package jp.co.ha.common.system;
 
+import jakarta.validation.constraints.NotNull;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.Name;
+import org.springframework.validation.annotation.Validated;
+
 import jp.co.ha.common.type.BaseEnum;
 
 /**
- * 共通処理が使用するページング設定と変換済みの環境名。
+ * 共通処理が使用するページング設定と実行環境を保持する。
  *
  * @param paging
  *     ページング数
@@ -11,9 +17,11 @@ import jp.co.ha.common.type.BaseEnum;
  *     環境名
  * @version 1.0.0
  */
+@ConfigurationProperties("system")
+@Validated
 public record SystemProperties(
-        String paging,
-        Environment environment) {
+        @NotNull String paging,
+        @Name("env") @NotNull Environment environment) {
 
     /**
      * 環境名の列挙

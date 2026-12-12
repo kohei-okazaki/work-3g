@@ -53,19 +53,19 @@ export default {
       flow: [
         {
           id: "1",
-          text: "GET /api/healthcheck 受付",
+          text: "GET /actuator/health/liveness 受付",
           edgeType: "round",
           next: ["2"],
         },
         {
           id: "2",
-          text: "正常レスポンス生成<br/>処理結果: 成功",
+          text: "ActuatorでAPIサーバーの稼働状態を判定",
           edgeType: "round",
           next: ["3"],
         },
         {
           id: "3",
-          text: "HTTP 200 OKでJSON返却<br/>result: #quot;0#quot;",
+          text: "正常時はHTTP 200とstatus: UPを返却",
           edgeType: "round",
         },
       ],

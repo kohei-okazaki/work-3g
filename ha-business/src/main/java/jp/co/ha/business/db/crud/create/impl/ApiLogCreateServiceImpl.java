@@ -1,6 +1,5 @@
 package jp.co.ha.business.db.crud.create.impl;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,8 +17,17 @@ import jp.co.ha.db.mapper.ApiLogMapper;
 public class ApiLogCreateServiceImpl implements ApiLogCreateService {
 
     /** API通信ログMapper */
-    @Autowired
-    private ApiLogMapper mapper;
+    private final ApiLogMapper mapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     API通信ログMapper
+     */
+    ApiLogCreateServiceImpl(ApiLogMapper mapper) {
+        this.mapper = mapper;
+    }
 
     @Insert
     @Override

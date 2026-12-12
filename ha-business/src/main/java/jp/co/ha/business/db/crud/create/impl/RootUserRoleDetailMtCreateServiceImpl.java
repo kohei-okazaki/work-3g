@@ -1,6 +1,5 @@
 package jp.co.ha.business.db.crud.create.impl;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,8 +18,17 @@ public class RootUserRoleDetailMtCreateServiceImpl
         implements RootUserRoleDetailMtCreateService {
 
     /** 管理者サイトユーザ権限詳細マスタMapper */
-    @Autowired
-    private RootUserRoleDetailMtMapper mapper;
+    private final RootUserRoleDetailMtMapper mapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     管理者サイトユーザ権限詳細マスタMapper
+     */
+    RootUserRoleDetailMtCreateServiceImpl(RootUserRoleDetailMtMapper mapper) {
+        this.mapper = mapper;
+    }
 
     @Insert
     @Override

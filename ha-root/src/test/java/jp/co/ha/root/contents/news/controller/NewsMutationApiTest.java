@@ -8,13 +8,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.beans.BeanUtils.getResolvableConstructor;
+import static org.springframework.beans.BeanUtils.instantiateClass;
 
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
@@ -45,8 +46,7 @@ public class NewsMutationApiTest {
     @Test
     void createsNewsWithMatchingTag() throws BaseException {
         NewsComponent component = mock(NewsComponent.class);
-        NewsEntryApiController controller = new NewsEntryApiController();
-        ReflectionTestUtils.setField(controller, "service",
+        NewsEntryApiController controller = new NewsEntryApiController(null, null,
                 service(component, mock(SlackApiComponent.class)));
         NewsEntryApiRequest request = new NewsEntryApiRequest();
         request.setTitle("定期メンテナンス");
@@ -83,8 +83,7 @@ public class NewsMutationApiTest {
         entity.setS3Key("news/record");
         when(component.findById(42L)).thenReturn(Optional.of(entity));
         when(component.getNewsDto("news/record")).thenReturn(new NewsDto());
-        NewsEditApiController controller = new NewsEditApiController();
-        ReflectionTestUtils.setField(controller, "service",
+        NewsEditApiController controller = new NewsEditApiController(null, null,
                 service(component, mock(SlackApiComponent.class)));
         NewsEditApiRequest request = new NewsEditApiRequest();
         request.setTitle("変更後の題名");
@@ -113,8 +112,8 @@ public class NewsMutationApiTest {
         NewsInfo entity = new NewsInfo();
         entity.setS3Key("news/record");
         when(component.findById(42L)).thenReturn(Optional.of(entity));
-        NewsDeleteApiController controller = new NewsDeleteApiController();
-        ReflectionTestUtils.setField(controller, "service", service(component, slack));
+        NewsDeleteApiController controller = new NewsDeleteApiController(null, null,
+                service(component, slack));
 
         var response = controller.delete(42L, new NewsDeleteApiRequest());
 
@@ -138,8 +137,8 @@ public class NewsMutationApiTest {
         NewsComponent component = mock(NewsComponent.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
         when(component.findById(42L)).thenReturn(Optional.empty());
-        NewsDeleteApiController controller = new NewsDeleteApiController();
-        ReflectionTestUtils.setField(controller, "service", service(component, slack));
+        NewsDeleteApiController controller = new NewsDeleteApiController(null, null,
+                service(component, slack));
 
         var response = controller.delete(42L, new NewsDeleteApiRequest());
 
@@ -162,9 +161,8 @@ public class NewsMutationApiTest {
      * @return コントローラーに設定するお知らせサービス
      */
     private NewsService service(NewsComponent component, SlackApiComponent slack) {
-        NewsService service = new NewsServiceImpl();
-        ReflectionTestUtils.setField(service, "component", component);
-        ReflectionTestUtils.setField(service, "slack", slack);
+        NewsService service = instantiateClass(getResolvableConstructor(NewsServiceImpl.class),
+                component, slack);
         return service;
     }
 }

@@ -1,6 +1,7 @@
 package jp.co.ha.root.contents;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -9,6 +10,7 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -37,14 +39,14 @@ import jp.co.ha.root.type.RootRoleType;
 public class RootRequestContractTest {
 
     /** 管理者APIのJSON入出力を再現するためのJacksonマッパー */
-    private final JsonMapper mapper = JsonMapper.builder().build();
+    private final JsonMapper MAPPER = JsonMapper.builder().build();
 
     /**
      * 管理者編集のロールコード、フラグ、日付を既存のJSONから読み取る。
      */
     @Test
     void bindsRoleCodesAndPasswordExpiry() {
-        UserEditApiRequest request = mapper.readValue("""
+        UserEditApiRequest request = MAPPER.readValue("""
                 {"roles":["00","01","02"],"delete_flag":true,
                  "password_expire":"2027/01/03","remarks":"fixture","future_field":42}
                 """, UserEditApiRequest.class);
@@ -55,6 +57,20 @@ public class RootRequestContractTest {
         assertEquals(LocalDate.of(2027, 1, 3), request.getPasswordExpire());
         assertEquals("fixture", request.getRemarks());
         assertNull(RootRoleType.of("99"));
+    }
+
+    /** ロールの空リストを拒否し、未送信の削除フラグは既存どおりfalseとする。 */
+    @Test
+    void rejectsEmptyRolesWhileAllowingOmittedDeleteFlag() {
+        String expiry = LocalDate.now().plusDays(1).format(DateTimeFormatter.ofPattern("yyyy/MM/dd"));
+        UserEditApiRequest request = MAPPER.readValue("""
+                {"roles":[],"password_expire":"%s"}
+                """.formatted(expiry),
+                UserEditApiRequest.class);
+
+        assertEquals(List.of(), request.getRoles());
+        assertFalse(request.isDeleteFlag());
+        assertEquals(Set.of("roles is required"), validationMessages(request));
     }
 
     /**
@@ -77,7 +93,7 @@ public class RootRequestContractTest {
      */
     @Test
     void preservesDecimalInputAndValidatesPositiveHeight() {
-        HealthInfoEditApiRequest request = mapper.readValue("""
+        HealthInfoEditApiRequest request = MAPPER.readValue("""
                 {"seq_user_id":42,"height":-0.1,"weight":69.75}
                 """, HealthInfoEditApiRequest.class);
 
@@ -91,10 +107,10 @@ public class RootRequestContractTest {
      */
     @Test
     void validatesInquiryStatusCode() {
-        InquiryEditApiRequest valid = mapper.readValue("""
+        InquiryEditApiRequest valid = MAPPER.readValue("""
                 {"status":"01","seq_login_id":42}
                 """, InquiryEditApiRequest.class);
-        InquiryEditApiRequest invalid = mapper.readValue("""
+        InquiryEditApiRequest invalid = MAPPER.readValue("""
                 {"status":"99","seq_login_id":42}
                 """, InquiryEditApiRequest.class);
 
@@ -115,12 +131,12 @@ public class RootRequestContractTest {
     @ParameterizedTest
     @CsvSource({ "30,true", "31,false" })
     void validatesNoteTitleAtByteBoundary(int size, boolean valid) {
-        NoteEntryApiRequest request = mapper.readValue("""
+        NoteEntryApiRequest request = MAPPER.readValue("""
                 {"seq_login_id":42,"title":"%s","detail":"fixture"}
                 """.formatted("a".repeat(size)), NoteEntryApiRequest.class);
 
         assertEquals(42L, request.getSeqRootLoginInfoId());
-        assertEquals(valid ? Set.of() : Set.of("title is less equal 30 byte"),
+        assertEquals(valid ? Set.of() : Set.of("title must be at most 30 UTF-8 bytes"),
                 validationMessages(request));
     }
 
@@ -129,7 +145,7 @@ public class RootRequestContractTest {
      */
     @Test
     void allowsForwardCompatibleFieldsForNoteDeletionModel() {
-        assertNotNull(mapper.readValue("""
+        assertNotNull(MAPPER.readValue("""
                 {"future_field":42}
                 """, NoteDeleteApiRequest.class));
     }
@@ -143,8 +159,8 @@ public class RootRequestContractTest {
                 {"title":"お知らせ","date":"2026/01/02","detail":"fixture",
                  "tag":{"color":"blue","future_field":42}}
                 """;
-        NewsEntryApiRequest entry = mapper.readValue(input, NewsEntryApiRequest.class);
-        NewsEditApiRequest edit = mapper.readValue(input, NewsEditApiRequest.class);
+        NewsEntryApiRequest entry = MAPPER.readValue(input, NewsEntryApiRequest.class);
+        NewsEditApiRequest edit = MAPPER.readValue(input, NewsEditApiRequest.class);
 
         assertEquals("blue", entry.getTag().getColor());
         assertEquals("blue", edit.getTag().getColor());

@@ -1,6 +1,5 @@
 package jp.co.ha.root.config;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
@@ -26,8 +25,17 @@ public class AuthServiceImpl implements UserDetailsService {
     /** 管理者のログイン ID の検証結果を記録するロガー */
     private static final Logger LOG = LoggerFactory.getLogger(AuthServiceImpl.class);
     /** ログイン ID から管理者の認証情報を検索するサービス */
-    @Autowired
-    private RootLoginInfoSearchService searchService;
+    private final RootLoginInfoSearchService searchService;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param searchService
+     *     ログイン ID から管理者の認証情報を検索するサービス
+     */
+    public AuthServiceImpl(RootLoginInfoSearchService searchService) {
+        this.searchService = searchService;
+    }
 
     @Override
     public AuthInfo loadUserByUsername(String seqLoginId) throws UsernameNotFoundException {

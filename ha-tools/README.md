@@ -79,8 +79,5 @@ cd C:\app\git\work-3g\ha-tools\ha-api-test
 | --- | --- |
 | [api](./other_tools/api/) | Google Chrome拡張機能のAPITesterテンプレート。 |
 | [png](./other_tools/png/) | READMEで参照する健康情報登録フロー画像。 |
-| [sql](./other_tools/sql/) | ローカルMySQLへのSQL実行・ダンプ用バッチとSQLファイル。 |
 
 APITesterの計算APIリクエストはAPI Gatewayへ接続する。接続先はAPITesterの環境設定`CALC_API_GW_URL`で指定する。
-
-SQLバッチは`other_tools/sql`を作業ディレクトリとして使用する。

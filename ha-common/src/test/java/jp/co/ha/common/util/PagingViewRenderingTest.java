@@ -22,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * @version 1.0.0
  */
-class PagingViewRenderingTest {
+public class PagingViewRenderingTest {
 
     /** ダッシュボードの一覧画面と同じ件数表示とリンク制御を検証するための最小テンプレート。 */
     private static final String TEMPLATE = """

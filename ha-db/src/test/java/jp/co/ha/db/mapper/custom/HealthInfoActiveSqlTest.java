@@ -21,7 +21,7 @@ import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
  *
  * @version 1.0.0
  */
-class HealthInfoActiveSqlTest {
+public class HealthInfoActiveSqlTest {
 
     /**
      * 健康情報の詳細検索で、ユーザIDと健康情報IDの一致および有効なレコードであることが条件になることを検証する。

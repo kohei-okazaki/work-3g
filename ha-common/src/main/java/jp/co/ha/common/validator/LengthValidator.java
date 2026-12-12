@@ -1,5 +1,7 @@
 package jp.co.ha.common.validator;
 
+import java.nio.charset.StandardCharsets;
+
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
@@ -8,15 +10,17 @@ import jp.co.ha.common.util.StringUtil;
 import jp.co.ha.common.validator.annotation.Length;
 
 /**
- * 桁数の妥当性チェックvalidator
+ * 指定された単位と比較方式に従って入力の長さを検証する。
  *
  * @see jp.co.ha.common.validator.annotation.Length
  * @version 1.0.0
  */
 public class LengthValidator implements ConstraintValidator<Length, Object> {
 
-    /** 入力の長さと比較する基準文字数。 */
+    /** 入力の長さと比較する基準値。 */
     private int length;
+    /** UTF-8バイト数で長さを計測する指定。 */
+    private boolean utf8Bytes;
     /** 入力の長さの一致、上限、下限を指定する比較方式。 */
     private LengthMode mode;
 
@@ -24,6 +28,7 @@ public class LengthValidator implements ConstraintValidator<Length, Object> {
     public void initialize(Length annotation) {
         this.length = annotation.length();
         this.mode = annotation.mode();
+        this.utf8Bytes = annotation.utf8Bytes();
     }
 
     @Override
@@ -33,7 +38,8 @@ public class LengthValidator implements ConstraintValidator<Length, Object> {
             return true;
         }
 
-        int actualLength = value.toString().length();
+        String text = value.toString();
+        int actualLength = utf8Bytes ? text.getBytes(StandardCharsets.UTF_8).length : text.length();
 
         switch (mode) {
         case EQUAL:

@@ -4,7 +4,6 @@ import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
 
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
@@ -23,8 +22,17 @@ import jp.co.ha.db.entity.custom.CompositeHealthInfo;
 public class HealthInfoRefDetailServiceImpl implements HealthInfoRefDetailService {
 
     /** 健康情報 ID と利用者 ID を条件に健康情報の詳細を取得するサービス */
-    @Autowired
-    private HealthInfoSearchService healthInfoSearchService;
+    private final HealthInfoSearchService healthInfoSearchService;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param healthInfoSearchService
+     *     健康情報 ID と利用者 ID を条件に健康情報の詳細を取得するサービス
+     */
+    public HealthInfoRefDetailServiceImpl(HealthInfoSearchService healthInfoSearchService) {
+        this.healthInfoSearchService = healthInfoSearchService;
+    }
 
     @Override
     public Optional<HealthInfoRefDetailDto> getHealthInfoRefDetailDto(

@@ -3,7 +3,6 @@ package jp.co.ha.business.api.healthinfoapp.service;
 import static jp.co.ha.business.exception.ApiErrorCode.*;
 import static jp.co.ha.business.exception.DashboardErrorCode.*;
 
-import org.springframework.beans.factory.annotation.Autowired;
 
 import jp.co.ha.business.api.healthinfoapp.request.BaseAppApiRequest;
 import jp.co.ha.business.component.UserComponent;
@@ -20,8 +19,17 @@ import jp.co.ha.db.entity.User;
 public abstract class CommonService {
 
     /** API利用が有効なアカウントの検索に使用するコンポーネント */
-    @Autowired
-    private UserComponent userComponent;
+    private final UserComponent userComponent;
+
+    /**
+     * 健康管理 API の利用可否を判定するための依存関係を初期化する。
+     *
+     * @param userComponent
+     *     API利用が有効なアカウントの検索に使用するコンポーネント
+     */
+    protected CommonService(UserComponent userComponent) {
+        this.userComponent = userComponent;
+    }
 
     /**
      * 指定したAPI実行ユーザがAPIを実行できるか判定する<br>

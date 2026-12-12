@@ -3,6 +3,11 @@ package jp.co.ha.common.validator;
 import static jp.co.ha.common.validator.LengthMode.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
+import jakarta.validation.constraints.NotBlank;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import jp.co.ha.common.BaseCommonTest;
@@ -11,7 +16,6 @@ import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.type.RegexType;
 import jp.co.ha.common.validator.annotation.Length;
 import jp.co.ha.common.validator.annotation.Pattern;
-import jp.co.ha.common.validator.annotation.Required;
 
 /**
  * {@linkplain BeanValidator} のjUnit
@@ -19,6 +23,18 @@ import jp.co.ha.common.validator.annotation.Required;
  * @version 1.0.0
  */
 public class BeanValidatorTest extends BaseCommonTest {
+
+    /** このテストの検証に使うファクトリー。 */
+    private ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
+
+    /** 共通エラー変換まで確認する入力検証処理。 */
+    private BeanValidator validator = new BeanValidator(validatorFactory.getValidator());
+
+    /** テスト実行後にバリデーションのリソースを解放する。 */
+    @AfterEach
+    void closeValidatorFactory() {
+        validatorFactory.close();
+    }
 
     /** 入力検証のテストケースを識別するためのロガー。 */
     private final static Logger LOG = LoggerFactory.getLogger(BeanValidatorTest.class);
@@ -34,8 +50,7 @@ public class BeanValidatorTest extends BaseCommonTest {
             LOG.debug("#requiredTest");
             RequiredTestBean bean = new RequiredTestBean();
 
-            ValidateErrorResult result = new BeanValidator<RequiredTestBean>()
-                    .validate(bean);
+            ValidateErrorResult result = validator.validate(bean);
             assertTrue(result.hasError());
         }
         {
@@ -43,7 +58,7 @@ public class BeanValidatorTest extends BaseCommonTest {
             RequiredTestBean bean = new RequiredTestBean();
             bean.setName("test");
 
-            ValidateErrorResult result = new BeanValidator<>().validate(bean);
+            ValidateErrorResult result = validator.validate(bean);
             assertFalse(result.hasError());
         }
     }
@@ -62,7 +77,7 @@ public class BeanValidatorTest extends BaseCommonTest {
             MinEqualsLengthTestBean bean = new MinEqualsLengthTestBean();
             bean.setName("1234");
 
-            ValidateErrorResult result = new BeanValidator<>().validate(bean);
+            ValidateErrorResult result = validator.validate(bean);
             assertTrue(result.hasError());
         }
         {
@@ -70,7 +85,7 @@ public class BeanValidatorTest extends BaseCommonTest {
             MinEqualsLengthTestBean bean = new MinEqualsLengthTestBean();
             bean.setName("123");
 
-            ValidateErrorResult result = new BeanValidator<>().validate(bean);
+            ValidateErrorResult result = validator.validate(bean);
             assertFalse(result.hasError());
         }
         {
@@ -78,7 +93,7 @@ public class BeanValidatorTest extends BaseCommonTest {
             MinEqualsLengthTestBean bean = new MinEqualsLengthTestBean();
             bean.setName("12");
 
-            ValidateErrorResult result = new BeanValidator<>().validate(bean);
+            ValidateErrorResult result = validator.validate(bean);
             assertFalse(result.hasError());
         }
 
@@ -88,7 +103,7 @@ public class BeanValidatorTest extends BaseCommonTest {
             MinLengthTestBean bean = new MinLengthTestBean();
             bean.setName("1234");
 
-            ValidateErrorResult result = new BeanValidator<>().validate(bean);
+            ValidateErrorResult result = validator.validate(bean);
             assertTrue(result.hasError());
         }
         {
@@ -96,7 +111,7 @@ public class BeanValidatorTest extends BaseCommonTest {
             MinLengthTestBean bean = new MinLengthTestBean();
             bean.setName("123");
 
-            ValidateErrorResult result = new BeanValidator<>().validate(bean);
+            ValidateErrorResult result = validator.validate(bean);
             assertTrue(result.hasError());
         }
         {
@@ -104,7 +119,7 @@ public class BeanValidatorTest extends BaseCommonTest {
             MinLengthTestBean bean = new MinLengthTestBean();
             bean.setName("12");
 
-            ValidateErrorResult result = new BeanValidator<>().validate(bean);
+            ValidateErrorResult result = validator.validate(bean);
             assertFalse(result.hasError());
         }
     }
@@ -123,7 +138,7 @@ public class BeanValidatorTest extends BaseCommonTest {
             MaxEqualsLengthTestBean bean = new MaxEqualsLengthTestBean();
             bean.setName("1234");
 
-            ValidateErrorResult result = new BeanValidator<>().validate(bean);
+            ValidateErrorResult result = validator.validate(bean);
             assertFalse(result.hasError());
         }
         {
@@ -131,7 +146,7 @@ public class BeanValidatorTest extends BaseCommonTest {
             MaxEqualsLengthTestBean bean = new MaxEqualsLengthTestBean();
             bean.setName("123");
 
-            ValidateErrorResult result = new BeanValidator<>().validate(bean);
+            ValidateErrorResult result = validator.validate(bean);
             assertFalse(result.hasError());
         }
         {
@@ -139,7 +154,7 @@ public class BeanValidatorTest extends BaseCommonTest {
             MaxEqualsLengthTestBean bean = new MaxEqualsLengthTestBean();
             bean.setName("12");
 
-            ValidateErrorResult result = new BeanValidator<>().validate(bean);
+            ValidateErrorResult result = validator.validate(bean);
             assertTrue(result.hasError());
         }
 
@@ -149,7 +164,7 @@ public class BeanValidatorTest extends BaseCommonTest {
             MaxLengthTestBean bean = new MaxLengthTestBean();
             bean.setName("1234");
 
-            ValidateErrorResult result = new BeanValidator<>().validate(bean);
+            ValidateErrorResult result = validator.validate(bean);
             assertFalse(result.hasError());
         }
         {
@@ -157,7 +172,7 @@ public class BeanValidatorTest extends BaseCommonTest {
             MaxLengthTestBean bean = new MaxLengthTestBean();
             bean.setName("123");
 
-            ValidateErrorResult result = new BeanValidator<>().validate(bean);
+            ValidateErrorResult result = validator.validate(bean);
             assertTrue(result.hasError());
         }
         {
@@ -165,7 +180,7 @@ public class BeanValidatorTest extends BaseCommonTest {
             MaxLengthTestBean bean = new MaxLengthTestBean();
             bean.setName("12");
 
-            ValidateErrorResult result = new BeanValidator<>().validate(bean);
+            ValidateErrorResult result = validator.validate(bean);
             assertTrue(result.hasError());
         }
     }
@@ -184,7 +199,7 @@ public class BeanValidatorTest extends BaseCommonTest {
                 HalfNumberPatternTestBean bean = new HalfNumberPatternTestBean();
                 bean.setValue("1");
 
-                ValidateErrorResult result = new BeanValidator<>().validate(bean);
+                ValidateErrorResult result = validator.validate(bean);
                 assertFalse(result.hasError());
             }
             {
@@ -192,7 +207,7 @@ public class BeanValidatorTest extends BaseCommonTest {
                 HalfNumberPatternTestBean bean = new HalfNumberPatternTestBean();
                 bean.setValue("a");
 
-                ValidateErrorResult result = new BeanValidator<>().validate(bean);
+                ValidateErrorResult result = validator.validate(bean);
                 assertTrue(result.hasError());
             }
             {
@@ -200,7 +215,7 @@ public class BeanValidatorTest extends BaseCommonTest {
                 HalfNumberPatternTestBean bean = new HalfNumberPatternTestBean();
                 bean.setValue("1a");
 
-                ValidateErrorResult result = new BeanValidator<>().validate(bean);
+                ValidateErrorResult result = validator.validate(bean);
                 assertTrue(result.hasError());
             }
         }
@@ -212,7 +227,7 @@ public class BeanValidatorTest extends BaseCommonTest {
                 HalfCharPatternTestBean bean = new HalfCharPatternTestBean();
                 bean.setValue("1");
 
-                ValidateErrorResult result = new BeanValidator<>().validate(bean);
+                ValidateErrorResult result = validator.validate(bean);
                 assertFalse(result.hasError());
             }
             {
@@ -220,7 +235,7 @@ public class BeanValidatorTest extends BaseCommonTest {
                 HalfCharPatternTestBean bean = new HalfCharPatternTestBean();
                 bean.setValue("a");
 
-                ValidateErrorResult result = new BeanValidator<>().validate(bean);
+                ValidateErrorResult result = validator.validate(bean);
                 assertFalse(result.hasError());
             }
             {
@@ -228,7 +243,7 @@ public class BeanValidatorTest extends BaseCommonTest {
                 HalfCharPatternTestBean bean = new HalfCharPatternTestBean();
                 bean.setValue("1a");
 
-                ValidateErrorResult result = new BeanValidator<>().validate(bean);
+                ValidateErrorResult result = validator.validate(bean);
                 assertFalse(result.hasError());
             }
             {
@@ -236,7 +251,7 @@ public class BeanValidatorTest extends BaseCommonTest {
                 HalfCharPatternTestBean bean = new HalfCharPatternTestBean();
                 bean.setValue("あ");
 
-                ValidateErrorResult result = new BeanValidator<>().validate(bean);
+                ValidateErrorResult result = validator.validate(bean);
                 assertTrue(result.hasError());
             }
         }
@@ -248,10 +263,10 @@ public class BeanValidatorTest extends BaseCommonTest {
      *
      * @version 1.0.0
      */
-    static class RequiredTestBean {
+    public static class RequiredTestBean {
 
         /** 必須入力の検証に使う文字列。 */
-        @Required
+        @NotBlank
         private String name;
 
         /**
@@ -280,7 +295,7 @@ public class BeanValidatorTest extends BaseCommonTest {
      *
      * @version 1.0.0
      */
-    static class MinEqualsLengthTestBean {
+    public static class MinEqualsLengthTestBean {
 
         /** 最小文字数の境界を含む検証に使う文字列。 */
         @Length(length = 3, mode = LESS_EQUAL)
@@ -312,7 +327,7 @@ public class BeanValidatorTest extends BaseCommonTest {
      *
      * @version 1.0.0
      */
-    static class MinLengthTestBean {
+    public static class MinLengthTestBean {
 
         /** 最小文字数の境界を含まない検証に使う文字列。 */
         @Length(length = 3, mode = LESS_THAN)
@@ -345,7 +360,7 @@ public class BeanValidatorTest extends BaseCommonTest {
      *
      * @version 1.0.0
      */
-    static class MaxEqualsLengthTestBean {
+    public static class MaxEqualsLengthTestBean {
 
         /** 最大文字数の境界を含む検証に使う文字列。 */
         @Length(length = 3, mode = GREATER_EQUAL)
@@ -377,7 +392,7 @@ public class BeanValidatorTest extends BaseCommonTest {
      *
      * @version 1.0.0
      */
-    static class MaxLengthTestBean {
+    public static class MaxLengthTestBean {
 
         /** 最大文字数の境界を含まない検証に使う文字列。 */
         @Length(length = 3, mode = GREATER_THAN)
@@ -409,7 +424,7 @@ public class BeanValidatorTest extends BaseCommonTest {
      *
      * @version 1.0.0
      */
-    static class HalfNumberPatternTestBean {
+    public static class HalfNumberPatternTestBean {
 
         /** 半角数字の検証に使う文字列。 */
         @Pattern(regixPattern = RegexType.HALF_NUMBER)
@@ -441,7 +456,7 @@ public class BeanValidatorTest extends BaseCommonTest {
      *
      * @version 1.0.0
      */
-    static class HalfCharPatternTestBean {
+    public static class HalfCharPatternTestBean {
 
         /** 半角英字の検証に使う文字列。 */
         @Pattern(regixPattern = RegexType.HALF_CHAR)

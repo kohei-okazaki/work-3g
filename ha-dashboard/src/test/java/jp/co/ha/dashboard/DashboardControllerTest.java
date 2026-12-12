@@ -2,6 +2,8 @@ package jp.co.ha.dashboard;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.beans.BeanUtils.getResolvableConstructor;
+import static org.springframework.beans.BeanUtils.instantiateClass;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -10,7 +12,6 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.ui.ExtendedModelMap;
 import org.springframework.validation.BeanPropertyBindingResult;
 
@@ -39,7 +40,6 @@ import jp.co.ha.dashboard.inquiry.controller.InquiryController;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationFailureHandler;
 import jp.co.ha.dashboard.login.controller.LoginController;
 import jp.co.ha.dashboard.news.controller.NewsController;
-import jp.co.ha.dashboard.user.controller.UserRecoveryController;
 import jp.co.ha.dashboard.user.controller.UserRegistController;
 import jp.co.ha.dashboard.user.controller.UserSettingController;
 import jp.co.ha.dashboard.user.form.UserSettingForm;
@@ -63,7 +63,7 @@ public class DashboardControllerTest {
         request.getSession().setAttribute(errorKey, "ログインに失敗しました");
         var model = new ExtendedModelMap();
 
-        assertEquals("login/index", new LoginController().index(model, request));
+        assertEquals("login/index", createController(LoginController.class, null, null, null, null).index(model, request));
         assertEquals("true", model.getAttribute("isLogout"));
         assertEquals("ログインに失敗しました", model.getAttribute("errorMessage"));
         assertNull(request.getSession().getAttribute(errorKey));
@@ -80,9 +80,10 @@ public class DashboardControllerTest {
         var request = new MockHttpServletRequest();
         var calorie = new CalorieCalcForm();
         var breathing = new BreathingCapacityForm();
-        assertEquals("caloriecalc/index", new CalorieCalcController().calc(new ExtendedModelMap(),
+        assertEquals("caloriecalc/index", createController(CalorieCalcController.class, null, null, null)
+                .calc(new ExtendedModelMap(),
                 calorie, invalid(calorie, "calorieCalcForm"), request));
-        assertEquals("breathingcapacity/index", new BreathingCapacityController().calc(
+        assertEquals("breathingcapacity/index", createController(BreathingCapacityController.class, null, null, null).calc(
                 new ExtendedModelMap(), breathing, invalid(breathing, "breathingCapacityForm"),
                 request));
         assertNull(request.getSession(false));
@@ -117,10 +118,7 @@ public class DashboardControllerTest {
                 activity, new BigDecimal("1200"), new BigDecimal("1700"));
         when(calorieComponent.calc(new CalorieCalcParam(30, GenderType.FEMALE, height, weight,
                 activity))).thenReturn(calorieResult);
-        var calorieController = new CalorieCalcController();
-        ReflectionTestUtils.setField(calorieController, "sessionComponent", new SessionComponent());
-        ReflectionTestUtils.setField(calorieController, "userComponent", users);
-        ReflectionTestUtils.setField(calorieController, "calorieCalcComponent", calorieComponent);
+        var calorieController = createController(CalorieCalcController.class, new SessionComponent(), calorieComponent, users);
 
         var calorieModel = new ExtendedModelMap();
         assertEquals("caloriecalc/index", calorieController.calc(calorieModel, calorie,
@@ -136,10 +134,8 @@ public class DashboardControllerTest {
                 new BigDecimal("3000"), new BigDecimal("90"));
         when(breathingComponent.calc(new BreathingCapacityParam(30, GenderType.FEMALE, height)))
                 .thenReturn(breathingResult);
-        var breathingController = new BreathingCapacityController();
-        ReflectionTestUtils.setField(breathingController, "sessionComponent", new SessionComponent());
-        ReflectionTestUtils.setField(breathingController, "userComponent", users);
-        ReflectionTestUtils.setField(breathingController, "component", breathingComponent);
+        var breathingController = createController(BreathingCapacityController.class, new SessionComponent(),
+                breathingComponent, users);
 
         var breathingModel = new ExtendedModelMap();
         assertEquals("breathingcapacity/index", breathingController.calc(breathingModel, breathing,
@@ -153,9 +149,10 @@ public class DashboardControllerTest {
     @Test
     void opensTheSearchWithoutResultsAndRejectsMalformedDetailIds() {
         var model = new ExtendedModelMap();
-        assertEquals("healthinforeference/index", new HealthInfoReferenceController().index(model));
+        assertEquals("healthinforeference/index", createController(HealthInfoReferenceController.class, null,
+                null, null, null, null, null, null, null).index(model));
         assertEquals(false, model.getAttribute("isRefered"));
-        var ex = assertThrows(BaseException.class, () -> new HeathInfoRefDetailController()
+        var ex = assertThrows(BaseException.class, () -> createController(HeathInfoRefDetailController.class, null, null)
                 .detail(model, Optional.of("abc"), new MockHttpServletRequest()));
         assertEquals(DashboardErrorCode.ILLEGAL_ACCESS_ERROR, ex.getErrorCode());
     }
@@ -168,7 +165,7 @@ public class DashboardControllerTest {
      */
     @Test
     void rejectsAnInvalidCsvBeforeReadingTheSession() throws BaseException {
-        var controller = new HealthInfoFileRegistController();
+        var controller = createController(HealthInfoFileRegistController.class, null, null, null, null);
         var request = new MockHttpServletRequest();
         HealthInfoFileForm form = controller.setUpForm();
 
@@ -191,9 +188,7 @@ public class DashboardControllerTest {
         var page = PageRequest.of(2, 10);
         when(news.getNewsList(page)).thenReturn(List.of());
         when(news.count()).thenReturn(35L);
-        var controller = new NewsController();
-        ReflectionTestUtils.setField(controller, "component", news);
-        ReflectionTestUtils.setField(controller, "systemConfig", settings);
+        var controller = createController(NewsController.class, news, settings);
         var model = new ExtendedModelMap();
 
         assertEquals("news/list", controller.list(model, "2"));
@@ -211,10 +206,8 @@ public class DashboardControllerTest {
     @Test
     void retainsInquiryAndSettingsFormsForConfirmation() throws BaseException {
         var session = new SessionComponent();
-        var inquiryController = new InquiryController();
-        var settingController = new UserSettingController();
-        ReflectionTestUtils.setField(inquiryController, "sessionComponent", session);
-        ReflectionTestUtils.setField(settingController, "sessionComponent", session);
+        var inquiryController = createController(InquiryController.class, session, null);
+        var settingController = createController(UserSettingController.class, null, session);
         var request = new MockHttpServletRequest();
         var inquiry = inquiryController.setUpForm(request);
         inquiry.setTitle("お問い合わせ");
@@ -237,9 +230,8 @@ public class DashboardControllerTest {
      */
     @Test
     void redisplaysRegistrationWhenTheAddressAlreadyExists() throws BaseException {
-        var controller = new UserRegistController();
         var users = mock(UserComponent.class);
-        ReflectionTestUtils.setField(controller, "userComponent", users);
+        var controller = createController(UserRegistController.class, users, null);
         var form = controller.setUpForm();
         form.setMailAddress("member@example.test");
         when(users.isExistByMailAddress(form.getMailAddress())).thenReturn(true);
@@ -251,25 +243,6 @@ public class DashboardControllerTest {
         assertEquals("指定されたメールアドレスは既に登録されています",
                 model.getAttribute("errorMessage"));
         assertNull(request.getSession(false));
-    }
-
-    /**
-     * パスワードの確認入力が異なる場合にユーザ情報を読み出さずエラーを表示することを確認する。
-     *
-     * @throws BaseException
-     *     入力内容の確認に失敗した場合
-     */
-    @Test
-    void rejectsDifferentRecoveryPasswords() throws BaseException {
-        var controller = new UserRecoveryController();
-        var form = controller.userRecoveryForm();
-        form.setPassword("Example123");
-        form.setConfirmPassword("Different123");
-        var model = new ExtendedModelMap();
-
-        assertEquals("accountrecovery/edit", controller.confirm(model, form,
-                new BeanPropertyBindingResult(form, "userRecoveryForm"), Optional.of("42")));
-        assertEquals("パスワードと確認用パスワードが一致しません", model.getAttribute("errorMessage"));
     }
 
     /**
@@ -286,4 +259,19 @@ public class DashboardControllerTest {
         result.reject("invalid");
         return result;
     }
+    /**
+     * 各コントローラーを、検証で使用する依存関係を渡して生成する。
+     *
+     * @param <T>
+     *     コントローラーの型
+     * @param controllerType
+     *     検証対象のコントローラー
+     * @param dependencies
+     *     コンストラクタに渡す依存関係
+     * @return 指定した依存関係で初期化したコントローラー
+     */
+    private <T> T createController(Class<T> controllerType, Object... dependencies) {
+        return instantiateClass(getResolvableConstructor(controllerType), dependencies);
+    }
+
 }

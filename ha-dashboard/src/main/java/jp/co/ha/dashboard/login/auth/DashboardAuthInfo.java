@@ -20,14 +20,29 @@ public class DashboardAuthInfo extends User implements UserDetails {
     /** ダッシュボードの認証情報を直列化するときの互換性を識別する値 */
     private static final long serialVersionUID = 8612280150408665188L;
 
+    /** 認証時の回復バージョン。旧セッションの直列化データからの復元時はnull */
+    private final Long RECOVERY_VERSION;
+
     /**
      * 登録済みの利用者情報をコピーし、ダッシュボードの認証に使う利用者情報を構築する。
      *
      * @param user
      *     認証情報に転記する登録済み利用者データ
+     * @param recoveryVersion
+     *     パスワード照合時点で有効な回復バージョン
      */
-    public DashboardAuthInfo(User user) {
+    public DashboardAuthInfo(User user, long recoveryVersion) {
         BeanUtil.copy(user, this);
+        this.RECOVERY_VERSION = recoveryVersion;
+    }
+
+    /**
+     * 認証時に確認した回復バージョンを返す。
+     *
+     * @return DBと照合する回復バージョン。切替前のセッションではnull
+     */
+    public Long getRecoveryVersion() {
+        return RECOVERY_VERSION;
     }
 
     @Override

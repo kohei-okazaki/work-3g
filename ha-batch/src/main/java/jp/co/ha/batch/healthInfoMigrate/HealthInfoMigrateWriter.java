@@ -5,7 +5,6 @@ import java.util.List;
 import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.infrastructure.item.Chunk;
 import org.springframework.batch.infrastructure.item.ItemWriter;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jp.co.ha.business.api.track.HealthInfoMigrateApi;
@@ -27,14 +26,28 @@ import jp.co.ha.common.web.api.ApiConnectInfo;
 public class HealthInfoMigrateWriter implements ItemWriter<HealthInfoMigrateApiRequest> {
 
     /** 健康情報連携APIの接続先を取得するための設定 */
-    @Autowired
-    private HealthInfoProperties prop;
+    private final HealthInfoProperties prop;
     /** 連携APIの通信ログを組み立ててキューへ登録するコンポーネント */
-    @Autowired
-    private ApiLogComponent apiLogComponent;
+    private final ApiLogComponent apiLogComponent;
     /** 移行対象の健康情報を送信するAPIクライアント */
-    @Autowired
-    private HealthInfoMigrateApi api;
+    private final HealthInfoMigrateApi api;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param prop
+     *     健康情報連携APIの接続先を取得するための設定
+     * @param apiLogComponent
+     *     連携APIの通信ログを組み立ててキューへ登録するコンポーネント
+     * @param api
+     *     移行対象の健康情報を送信するAPIクライアント
+     */
+    public HealthInfoMigrateWriter(HealthInfoProperties prop, ApiLogComponent apiLogComponent,
+            HealthInfoMigrateApi api) {
+        this.prop = prop;
+        this.apiLogComponent = apiLogComponent;
+        this.api = api;
+    }
 
     @Override
     public void write(Chunk<? extends HealthInfoMigrateApiRequest> chunk)

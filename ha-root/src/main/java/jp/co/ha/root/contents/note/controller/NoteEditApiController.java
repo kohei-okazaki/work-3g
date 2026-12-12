@@ -4,7 +4,6 @@ import java.util.Optional;
 
 import jakarta.validation.Valid;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -12,6 +11,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.business.db.crud.read.RootUserNoteInfoSearchService;
 import jp.co.ha.business.db.crud.update.RootUserNoteInfoUpdateService;
@@ -19,6 +19,7 @@ import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.entity.RootUserNoteInfo;
 import jp.co.ha.root.base.BaseRootApiController;
+import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.note.request.NoteEditApiRequest;
 import jp.co.ha.root.contents.note.response.NoteEditApiResponse;
 
@@ -32,14 +33,34 @@ public class NoteEditApiController
         extends BaseRootApiController<NoteEditApiRequest, NoteEditApiResponse> {
 
     /** 編集対象のメモを ID で取得するサービス */
-    @Autowired
-    private RootUserNoteInfoSearchService searchService;
+    private final RootUserNoteInfoSearchService searchService;
     /** 管理者のメモのタイトルを管理情報に保存するサービス */
-    @Autowired
-    private RootUserNoteInfoUpdateService updateService;
+    private final RootUserNoteInfoUpdateService updateService;
     /** 編集後のメモ本文で S3 の既存ファイルを更新するコンポーネント */
-    @Autowired
-    private AwsS3Component s3;
+    private final AwsS3Component s3;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param applicationProperties
+     *     一覧 API ごとの 1 ページあたりの表示件数を供給する設定
+     * @param slack
+     *     管理 API で発生した異常を Slack に通知するためのコンポーネント
+     * @param searchService
+     *     編集対象のメモを ID で取得するサービス
+     * @param updateService
+     *     管理者のメモのタイトルを管理情報に保存するサービス
+     * @param s3
+     *     編集後のメモ本文で S3 の既存ファイルを更新するコンポーネント
+     */
+    NoteEditApiController(ApplicationProperties applicationProperties,
+            SlackApiComponent slack, RootUserNoteInfoSearchService searchService,
+            RootUserNoteInfoUpdateService updateService, AwsS3Component s3) {
+        super(applicationProperties, slack);
+        this.searchService = searchService;
+        this.updateService = updateService;
+        this.s3 = s3;
+    }
 
     /**
      * メモ情報編集

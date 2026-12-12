@@ -16,7 +16,7 @@
 
 - ヘルスチェックAPI：
     - 概要：APIサーバ起動しているかをチェックするAPI
-    - URL：/api/healthcheck
+    - URL：/actuator/health/liveness
     - Method：GET
 
 ## ログ

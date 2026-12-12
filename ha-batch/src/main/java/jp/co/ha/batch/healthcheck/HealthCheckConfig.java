@@ -9,7 +9,6 @@ import org.springframework.batch.core.job.flow.Flow;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.Step;
 import org.springframework.batch.core.step.builder.StepBuilder;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,17 +26,34 @@ import jp.co.ha.batch.listener.BatchJobListener;
 public class HealthCheckConfig extends BatchConfig {
 
     /** 健康管理API.ヘルスチェックAPI-Tasklet */
-    @Autowired
-    private AppApiHealthCheckTasklet appApiHealthCheckTasklet;
+    private final AppApiHealthCheckTasklet appApiHealthCheckTasklet;
     /** 管理者用API.ヘルスチェックAPI-Tasklet */
-    @Autowired
-    private RootApiHealthCheckTasklet rootApiHealthCheckTasklet;
+    private final RootApiHealthCheckTasklet rootApiHealthCheckTasklet;
     /** 共通通知tasklet */
-    @Autowired
-    private HealthCheckNotifyTasklet notifyTasklet;
+    private final HealthCheckNotifyTasklet notifyTasklet;
     /** ヘルスチェック結果判定tasklet */
-    @Autowired
-    private HealthCheckResultTasklet resultTasklet;
+    private final HealthCheckResultTasklet resultTasklet;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param appApiHealthCheckTasklet
+     *     健康管理API.ヘルスチェックAPI-Tasklet
+     * @param rootApiHealthCheckTasklet
+     *     管理者用API.ヘルスチェックAPI-Tasklet
+     * @param notifyTasklet
+     *     共通通知tasklet
+     * @param resultTasklet
+     *     ヘルスチェック結果判定tasklet
+     */
+    public HealthCheckConfig(AppApiHealthCheckTasklet appApiHealthCheckTasklet,
+            RootApiHealthCheckTasklet rootApiHealthCheckTasklet,
+            HealthCheckNotifyTasklet notifyTasklet, HealthCheckResultTasklet resultTasklet) {
+        this.appApiHealthCheckTasklet = appApiHealthCheckTasklet;
+        this.rootApiHealthCheckTasklet = rootApiHealthCheckTasklet;
+        this.notifyTasklet = notifyTasklet;
+        this.resultTasklet = resultTasklet;
+    }
 
     /**
      * ヘルスチェックバッチJOB

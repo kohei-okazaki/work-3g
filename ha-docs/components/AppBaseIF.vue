@@ -67,7 +67,7 @@
               </td>
               <td>{{ request.type }}</td>
               <td>{{ request.byte }}</td>
-              <td v-html="request.description"></td>
+              <td><AppFormattedText :text="request.description" /></td>
             </tr>
           </tbody>
         </v-simple-table>
@@ -101,7 +101,7 @@
               </td>
               <td>{{ response.type }}</td>
               <td>{{ response.byte }}</td>
-              <td v-html="response.description"></td>
+              <td><AppFormattedText :text="response.description" /></td>
             </tr>
           </tbody>
         </v-simple-table>

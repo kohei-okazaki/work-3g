@@ -59,6 +59,7 @@ S3のmultipart操作権限、CloudWatch Logsのログ配信権限は、サービ
 `ha-track` はRDSを使用せず、環境ごとのDynamoDB tableを使用する。
 
 RDSのパスワードなどを保持するSSM Parameterと `ha-root/front` のS3 static websiteは既存リソースを参照し、このTerraformでは作成しない。
+devのJava 4サービスには、ECSタスク定義の `secrets` が既存の `db_app_password_parameter_name` のSecureStringを `DB_PW` として渡す。Spring Bootの共通YAMLは `DB_PW` をデータソースのパスワードとして参照する。
 アプリデータ用S3 bucketは `healthinfo-app-<app_env>` という名前でこのTerraformが作成する。
 
 ## 月次健康情報CSVのAthena分析・Slack通知

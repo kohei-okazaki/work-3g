@@ -34,6 +34,9 @@ __init__.py
 /ha_track/.coverage
 /ha_track/.coverage.*
 /ha_track/coverage.xml
+/ha-calc-api/.coverage
+/ha-calc-api/.coverage.*
+/ha-calc-api/coverage.xml
 
 # Vue
 .env

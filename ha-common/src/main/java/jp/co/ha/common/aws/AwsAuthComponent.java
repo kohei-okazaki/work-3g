@@ -2,7 +2,6 @@ package jp.co.ha.common.aws;
 
 import static jp.co.ha.common.exception.CommonErrorCode.*;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jp.co.ha.common.exception.SystemRuntimeException;
@@ -21,8 +20,17 @@ import software.amazon.awssdk.auth.credentials.ProfileCredentialsProvider;
 public class AwsAuthComponent {
 
     /** システム設定ファイル情報 */
-    @Autowired
-    private SystemProperties systemProps;
+    private final SystemProperties systemProps;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param systemProps
+     *     システム設定ファイル情報
+     */
+    public AwsAuthComponent(SystemProperties systemProps) {
+        this.systemProps = systemProps;
+    }
 
     /**
      * システム設定ファイル情報.環境より、以下の{@linkplain AwsCredentialsProvider}インスタンスを返す<br>

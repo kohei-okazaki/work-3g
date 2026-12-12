@@ -1,0 +1,32 @@
+{
+  "components/AppMessageError.vue": {
+    "vue/no-mutating-props": {
+      "count": 1
+    }
+  },
+  "components/AppMessageSuccess.vue": {
+    "vue/no-mutating-props": {
+      "count": 1
+    }
+  },
+  "components/AppTop.vue": {
+    "vue/no-v-text-v-html-on-component": {
+      "count": 1
+    }
+  },
+  "components/user/UserDataSave.vue": {
+    "vue/valid-template-root": {
+      "count": 1
+    }
+  },
+  "components/user/UserRetrieve.vue": {
+    "vue/valid-template-root": {
+      "count": 1
+    }
+  },
+  "layouts/default.vue": {
+    "vue/no-v-text-v-html-on-component": {
+      "count": 1
+    }
+  }
+}

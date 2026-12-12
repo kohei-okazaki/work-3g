@@ -47,7 +47,7 @@
               <td>{{ i + 1 }}</td>
               <td>{{ arg.name }}</td>
               <td>{{ arg.value }}</td>
-              <td v-html="arg.description"></td>
+              <td><AppFormattedText :text="arg.description" /></td>
             </tr>
           </tbody>
         </v-simple-table>

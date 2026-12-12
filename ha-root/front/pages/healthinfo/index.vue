@@ -254,7 +254,6 @@ export default {
         height: this.healthInfoEditModal.height,
         weight: this.healthInfoEditModal.weight,
       };
-      console.log(JSON.stringify(reqBody, null, "\t"));
 
       axios.put(reqUrl, reqBody, { headers }).then(
         (result) => {

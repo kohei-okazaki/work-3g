@@ -1,0 +1,36 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: "${DB_URL}"
+    username: "${DB_USER}"
+    password: "${DB_PW}"
+    hikari:
+      maximum-pool-size: 8
+      minimum-idle: 0
+
+system:
+  paging: 10
+
+aws:
+  region: ap-northeast-1
+  s3:
+    connection:
+      timeout: 10000
+    socket:
+      timeout: 10000
+  ses:
+    connection:
+      timeout: 10000
+    socket:
+      timeout: 10000
+    stubflag: false
+  sqs:
+    connection:
+      timeout: 10000
+    socket:
+      timeout: 10000
+  ssm:
+    connection:
+      timeout: 10000
+    socket:
+      timeout: 10000

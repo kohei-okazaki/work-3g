@@ -1,6 +1,5 @@
 package jp.co.ha.business.db.crud.create.impl;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,8 +17,17 @@ import jp.co.ha.db.mapper.RootUserNoteInfoMapper;
 public class RootUserNoteInfoCreateServiceImpl implements RootUserNoteInfoCreateService {
 
     /** 管理者サイトユーザメモ情報Mapper */
-    @Autowired
-    private RootUserNoteInfoMapper mapper;
+    private final RootUserNoteInfoMapper mapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     管理者サイトユーザメモ情報Mapper
+     */
+    RootUserNoteInfoCreateServiceImpl(RootUserNoteInfoMapper mapper) {
+        this.mapper = mapper;
+    }
 
     @Insert
     @Override

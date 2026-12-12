@@ -2,7 +2,6 @@ package jp.co.ha.business.db.crud.read.impl;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,8 +21,17 @@ import jp.co.ha.db.mapper.ApiLogMapper;
 public class ApiLogSearchServiceImpl implements ApiLogSearchService {
 
     /** API通信ログMapper */
-    @Autowired
-    private ApiLogMapper mapper;
+    private final ApiLogMapper mapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     API通信ログMapper
+     */
+    ApiLogSearchServiceImpl(ApiLogMapper mapper) {
+        this.mapper = mapper;
+    }
 
     @Select
     @Override

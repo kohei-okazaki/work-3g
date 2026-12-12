@@ -5,7 +5,6 @@ import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
@@ -26,14 +25,28 @@ import jp.co.ha.dashboard.healthinfo.service.HealthInfoMailService;
 public class HealthInfoMailServiceImpl implements HealthInfoMailService {
 
     /** 登録確認メールの宛先となる利用者情報を取得するコンポーネント */
-    @Autowired
-    private UserComponent userComponent;
+    private final UserComponent userComponent;
     /** 健康情報の登録結果をメールで送信するためのコンポーネント */
-    @Autowired
-    private AwsSesComponent ses;
+    private final AwsSesComponent ses;
     /** 登録確認メールに含めるダッシュボードの URL を供給する設定 */
-    @Autowired
-    private HealthInfoProperties properties;
+    private final HealthInfoProperties properties;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param userComponent
+     *     登録確認メールの宛先となる利用者情報を取得するコンポーネント
+     * @param ses
+     *     健康情報の登録結果をメールで送信するためのコンポーネント
+     * @param properties
+     *     登録確認メールに含めるダッシュボードの URL を供給する設定
+     */
+    public HealthInfoMailServiceImpl(UserComponent userComponent, AwsSesComponent ses,
+            HealthInfoProperties properties) {
+        this.userComponent = userComponent;
+        this.ses = ses;
+        this.properties = properties;
+    }
 
     @Override
     public void sendHealthInfoMail(HealthInfoRegistApiResponse apiResponse)

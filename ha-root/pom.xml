@@ -8,6 +8,7 @@
   <description>health app for root api</description>
 
   <properties>
+    <jacoco.minimum.line.coverage>0.87</jacoco.minimum.line.coverage>
     <jwt-version>0.13.0</jwt-version>
   </properties>
 

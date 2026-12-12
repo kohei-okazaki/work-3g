@@ -24,7 +24,7 @@ import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
  *
  * @version 1.0.0
  */
-class ActiveRecordMapperSqlTest {
+public class ActiveRecordMapperSqlTest {
 
     /**
      * ユーザ登録の月次グラフで、件数集計と期間内の登録日取得の両方から削除済みユーザを除外することを検証する。

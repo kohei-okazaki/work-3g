@@ -9,7 +9,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.common.aws.AwsSystemsManagerComponent;
 import jp.co.ha.common.exception.BaseException;
@@ -32,8 +31,7 @@ public class AesCrypterTest {
         AwsSystemsManagerComponent settings = mock(AwsSystemsManagerComponent.class);
         when(settings.getValue(KEY_CRYPT_MODE)).thenReturn("AES/ECB/PKCS5Padding");
         when(settings.getValue(KEY_CRYPT_KEY)).thenReturn("0123456789abcdef");
-        Crypter crypter = new AesCrypter();
-        ReflectionTestUtils.setField(crypter, "ssm", settings);
+        Crypter crypter = new AesCrypter(settings);
 
         String value = "あいうえお12345";
         String encryptValue = crypter.encrypt(value);
@@ -45,7 +43,7 @@ public class AesCrypterTest {
     /** 復号できない入力を失敗として扱い、空文字をそのまま返すことを確認する。 */
     @Test
     void rejectsMalformedCiphertextAndPreservesEmptyValue() {
-        Crypter crypter = new AesCrypter();
+        Crypter crypter = new AesCrypter(null);
         assertNull(crypter.decrypt("!"));
         assertEquals("", crypter.encrypt(""));
     }

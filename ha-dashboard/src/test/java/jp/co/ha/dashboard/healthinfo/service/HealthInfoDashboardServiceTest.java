@@ -11,9 +11,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.ui.ExtendedModelMap;
 
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.Account;
@@ -49,14 +52,22 @@ import jp.co.ha.db.entity.custom.CompositeHealthInfo;
  */
 public class HealthInfoDashboardServiceTest {
 
+    /** このテストの検証に使うファクトリー。 */
+    private ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
+
+    /** テスト実行後にバリデーションのリソースを解放する。 */
+    @AfterEach
+    void closeValidatorFactory() {
+        validatorFactory.close();
+    }
+
     /**
      * 体重変化の大きさとステータスを登録完了画面へ渡すことを確認する。
      */
     @Test
     void addsWeightChangeToTheRegistrationModel() {
-        HealthInfoService service = new HealthInfoServiceImpl();
-        ReflectionTestUtils.setField(service, "healthInfoCalcService",
-                new HealthInfoCalcServiceImpl());
+        HealthInfoService service = new HealthInfoServiceImpl(null, new HealthInfoCalcServiceImpl(), null,
+                null, null, null);
         var previous = new jp.co.ha.db.entity.HealthInfo();
         previous.setWeight(new BigDecimal("70.0"));
         var current = new HealthInfoDto(new BigDecimal("170"), new BigDecimal("68.5"));
@@ -77,8 +88,7 @@ public class HealthInfoDashboardServiceTest {
     @Test
     void returnsFormattedDetailOrEmptyWhenMissing() {
         var search = mock(HealthInfoSearchService.class);
-        HealthInfoRefDetailService service = new HealthInfoRefDetailServiceImpl();
-        ReflectionTestUtils.setField(service, "healthInfoSearchService", search);
+        HealthInfoRefDetailService service = new HealthInfoRefDetailServiceImpl(search);
         var query = new HealthInfoRefDetailDto();
         query.setSeqUserId(4L);
         query.setSeqHealthInfoId(17L);
@@ -104,8 +114,7 @@ public class HealthInfoDashboardServiceTest {
     @Test
     void usesTheSameWholeDayForCountAndPagedSearch() throws BaseException {
         var search = mock(HealthInfoSearchService.class);
-        HealthInfoReferService service = new HealthInfoReferServiceImpl();
-        ReflectionTestUtils.setField(service, "healthInfoSearchService", search);
+        HealthInfoReferService service = new HealthInfoReferServiceImpl(search, null);
         var query = new HealthInfoReferenceDto();
         query.setHealthInfoRegDateSelectFlag("1");
         LocalDate date = LocalDate.of(2026, 1, 2);
@@ -134,8 +143,8 @@ public class HealthInfoDashboardServiceTest {
      */
     @Test
     void rejectsCsvRowsForAnotherUser() {
-        HealthInfoFileRegistService service = new HealthInfoFileRegistServiceImpl();
-        ReflectionTestUtils.setField(service, "validator", new BeanValidator<>());
+        HealthInfoFileRegistService service = new HealthInfoFileRegistServiceImpl(null, null, null, null,
+                new BeanValidator(validatorFactory.getValidator()));
         var input = new HealthInfoCsvUploadModel();
         input.setSeqUserId("9");
         input.setHeight("170.0");
@@ -155,13 +164,10 @@ public class HealthInfoDashboardServiceTest {
      */
     @Test
     void passesRegistrationValuesToTheEmailTemplate() throws BaseException {
-        HealthInfoMailService service = new HealthInfoMailServiceImpl();
         var userComponent = mock(UserComponent.class);
         var ses = mock(AwsSesComponent.class);
         var properties = mock(HealthInfoProperties.class);
-        ReflectionTestUtils.setField(service, "userComponent", userComponent);
-        ReflectionTestUtils.setField(service, "ses", ses);
-        ReflectionTestUtils.setField(service, "properties", properties);
+        HealthInfoMailService service = new HealthInfoMailServiceImpl(userComponent, ses, properties);
         var user = new User();
         user.setMailAddress("member@example.test");
         when(userComponent.findById(4L)).thenReturn(Optional.of(user));

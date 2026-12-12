@@ -29,7 +29,7 @@ import jp.co.ha.common.exception.ValidateErrorCode;
  *
  * @version 1.0.0
  */
-class HealthCheckErrorMessageTest {
+public class HealthCheckErrorMessageTest {
 
     /** メッセージソースが解決する文言と照合するリソース名 */
     private static final String[] MESSAGE_BUNDLES = {

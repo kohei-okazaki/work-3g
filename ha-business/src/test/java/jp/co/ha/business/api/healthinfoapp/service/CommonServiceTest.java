@@ -10,7 +10,6 @@ import java.util.Optional;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.business.api.healthinfoapp.request.BaseAppApiRequest;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoReferenceApiRequest;
@@ -29,7 +28,7 @@ import jp.co.ha.db.entity.User;
  *
  * @version 1.0.0
  */
-class CommonServiceTest {
+public class CommonServiceTest {
 
     /** 利用可能なテストユーザに設定する64桁のAPIキー。 */
     private static final String API_KEY = "0123456789abcdef".repeat(4);
@@ -114,12 +113,11 @@ class CommonServiceTest {
      * @return 指定したAPI種別のサービス
      */
     private CommonService service(ApiType apiType, UserSearchService search) {
-        UserComponent component = new UserComponent();
-        ReflectionTestUtils.setField(component, "userSearchService", search);
-        CommonService service = apiType == ApiType.REGIST
-                ? new HealthInfoRegistServiceImpl() : new HealthInfoReferenceServiceImpl();
-        ReflectionTestUtils.setField(service, "userComponent", component);
-        return service;
+        UserComponent component = new UserComponent(null, null, search, null, null, null,
+                null, null, null, null, null);
+        return apiType == ApiType.REGIST
+                ? new HealthInfoRegistServiceImpl(component, null, null, null, null)
+                : new HealthInfoReferenceServiceImpl(component, null);
     }
 
     /**

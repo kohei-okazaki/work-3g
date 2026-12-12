@@ -61,6 +61,16 @@ public class DashboardFormValidationTest {
         }
     }
 
+    /** 空白だけの入力では、既存の必須メッセージだけを表示する。 */
+    @Test
+    void keepsRequiredMessageForWhitespaceOnlyInput() {
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            var violations = factory.getValidator().validateValue(LoginForm.class, "mailAddress", " ".repeat(65));
+            assertEquals(1, violations.size());
+            assertEquals("メールアドレスが未入力です", violations.iterator().next().getMessage());
+        }
+    }
+
     /**
      * アップロード画面でファイル指定の有無に応じてエラーを返すことを確認する。
      */

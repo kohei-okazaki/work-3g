@@ -6,7 +6,6 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.api.healthinfoapp.HealthInfoRegistApi;
@@ -37,20 +36,39 @@ import jp.co.ha.db.entity.User;
 public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistService {
 
     /** CSV の行ごとの登録に通信ログ用 ID を割り当て、送受信内容をキューに登録するコンポーネント */
-    @Autowired
-    private ApiLogComponent apiLogComponent;
+    private final ApiLogComponent apiLogComponent;
     /** 健康情報登録 API の認証に使用する利用者の API キーを取得するコンポーネント */
-    @Autowired
-    private UserComponent userComponent;
+    private final UserComponent userComponent;
     /** 健康情報登録API */
-    @Autowired
-    private HealthInfoRegistApi registApi;
+    private final HealthInfoRegistApi registApi;
     /** 健康情報登録 API の接続先 URL を供給する設定 */
-    @Autowired
-    private HealthInfoProperties prop;
+    private final HealthInfoProperties prop;
     /** アップロードする CSV の各値が入力制約を満たすか検証するバリデーター */
-    @Autowired
-    private BeanValidator<HealthInfoCsvUploadModel> validator;
+    private final BeanValidator validator;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param apiLogComponent
+     *     CSV の行ごとの登録に通信ログ用 ID を割り当て、送受信内容をキューに登録するコンポーネント
+     * @param userComponent
+     *     健康情報登録 API の認証に使用する利用者の API キーを取得するコンポーネント
+     * @param registApi
+     *     健康情報登録API
+     * @param prop
+     *     健康情報登録 API の接続先 URL を供給する設定
+     * @param validator
+     *     アップロードする CSV の各値が入力制約を満たすか検証するバリデーター
+     */
+    public HealthInfoFileRegistServiceImpl(ApiLogComponent apiLogComponent,
+            UserComponent userComponent, HealthInfoRegistApi registApi, HealthInfoProperties prop,
+            BeanValidator validator) {
+        this.apiLogComponent = apiLogComponent;
+        this.userComponent = userComponent;
+        this.registApi = registApi;
+        this.prop = prop;
+        this.validator = validator;
+    }
 
     @Override
     public void formatCheck(List<HealthInfoCsvUploadModel> modelList, Long seqUserId)

@@ -38,11 +38,11 @@ public class HealthCheckResultTasklet implements Tasklet {
         ExecutionContext executionContext = jobExecution.getExecutionContext();
         StringJoiner failures = new StringJoiner(", ");
 
-        // 結果が未保存の場合も、成功を確認できていないため異常とする。
-        if ((boolean) executionContext.get(KEY_APP_API_FAILED)) {
+        // 結果が未保存または不正な型の場合も、成功を確認できていないため異常とする。
+        if (!Boolean.FALSE.equals(executionContext.get(KEY_APP_API_FAILED))) {
             failures.add("healthinfo api");
         }
-        if ((boolean) executionContext.get(KEY_ROOT_API_FAILED)) {
+        if (!Boolean.FALSE.equals(executionContext.get(KEY_ROOT_API_FAILED))) {
             failures.add("root api");
         }
 

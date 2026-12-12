@@ -4,7 +4,6 @@ import static jp.co.ha.common.exception.CommonErrorCode.*;
 
 import java.time.Duration;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jp.co.ha.common.exception.BaseException;
@@ -41,17 +40,31 @@ public class AwsSystemsManagerComponent {
             .getLogger(AwsSystemsManagerComponent.class);
 
     /** AWS設定ファイル情報 */
-    @Autowired
-    private AwsProperties awsProps;
+    private final AwsProperties awsProps;
     /** AWS認証情報Component */
-    @Autowired
-    private AwsAuthComponent auth;
+    private final AwsAuthComponent auth;
     /** システム設定ファイル情報 */
-    @Autowired
-    private SystemProperties systemProps;
+    private final SystemProperties systemProps;
 
     /**
-     * Systems Managerに登録されている値を取得
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param awsProps
+     *     AWS設定ファイル情報
+     * @param auth
+     *     AWS認証情報Component
+     * @param systemProps
+     *     システム設定ファイル情報
+     */
+    public AwsSystemsManagerComponent(AwsProperties awsProps, AwsAuthComponent auth,
+            SystemProperties systemProps) {
+        this.awsProps = awsProps;
+        this.auth = auth;
+        this.systemProps = systemProps;
+    }
+
+    /**
+     * Parameter Storeから値を取得し、暗号設定がSecureStringの場合は復号する。
      *
      * @param key
      *     キー
@@ -60,7 +73,9 @@ public class AwsSystemsManagerComponent {
      *     Systems Managerから値の取得に失敗した場合
      */
     public String getValue(String key) throws BaseException {
-        return this.getValue(key, false);
+        boolean decrypt = KEY_CRYPT_MODE.equals(key) || KEY_CRYPT_KEY.equals(key)
+                || KEY_CRYPT_SHIFT.equals(key);
+        return this.getValue(key, decrypt);
     }
 
     /**

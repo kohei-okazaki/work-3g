@@ -23,8 +23,6 @@ import jp.co.ha.business.api.node.response.BaseNodeApiResponse;
 import jp.co.ha.business.api.node.response.BasicHealthInfoCalcApiResponse;
 import jp.co.ha.business.api.node.response.BreathingCapacityCalcApiResponse;
 import jp.co.ha.business.api.node.response.CalorieCalcApiResponse;
-import jp.co.ha.business.api.root.request.BaseRootApiRequest;
-import jp.co.ha.business.api.root.response.BaseRootApiResponse;
 import jp.co.ha.business.api.track.request.BaseTrackApiRequest;
 import jp.co.ha.business.api.track.request.HealthInfoMigrateApiRequest;
 import jp.co.ha.business.api.track.response.BaseTrackApiResponse;
@@ -41,17 +39,17 @@ import tools.jackson.databind.json.JsonMapper;
 public class ApiMessageContractTest {
 
     /** 各APIメッセージが宣言したJSON形式を確認するためのマッパー。 */
-    private final JsonMapper json = JsonMapper.builder().build();
+    private final JsonMapper JSON = JsonMapper.builder().build();
 
     /**
      * 健康情報登録と照会がHTTP本文の項目を読み取り、パスやヘッダに由来する認証情報を本文から設定しないことを検証する。
      */
     @Test
     void readsHealthRegistrationAndReferenceRequests() {
-        var registration = json.readValue("""
+        var registration = JSON.readValue("""
                 {"seqUserId":19,"apiKey":"test","height":171.5,"weight":63.2,"transaction_id":"tx-19","future":true}
                 """, HealthInfoRegistApiRequest.class);
-        var reference = json.readValue("""
+        var reference = JSON.readValue("""
                 {"seqUserId":19,"apiKey":"test","seq_health_info_id":72,"future":true}
                 """, HealthInfoReferenceApiRequest.class);
 
@@ -84,8 +82,8 @@ public class ApiMessageContractTest {
         reference.setResultType(BaseAppApiResponse.ResultType.SUCCESS);
         reference.setHealthInfo(referenceInfo);
 
-        JsonNode registrationBody = json.valueToTree(registration);
-        JsonNode referenceBody = json.valueToTree(reference);
+        JsonNode registrationBody = JSON.valueToTree(registration);
+        JsonNode referenceBody = JSON.valueToTree(reference);
         assertEquals("0", registrationBody.get("result").asString());
         assertEquals("20260504030201", registrationBody.at("/health_info/reg_date").asString());
         assertEquals(72L, registrationBody.at("/health_info/seq_health_info_id").asLong());
@@ -95,28 +93,13 @@ public class ApiMessageContractTest {
     }
 
     /**
-     * NodeとRootのヘルスチェックは空の情報で要求でき、結果コードを解釈できることを検証する。
+     * Nodeのヘルスチェックは空の情報で要求でき、結果コードを解釈できることを検証する。
      */
     @Test
     void supportsHealthCheckWithoutPayload() {
         BaseNodeApiRequest node = new jp.co.ha.business.api.node.request.HealthCheckApiRequest();
-        BaseRootApiRequest root = new jp.co.ha.business.api.root.request.HealthCheckApiRequest();
-        assertEquals(0, json.valueToTree(node).size());
-        assertEquals(0, json.valueToTree(root).size());
+        assertEquals(0, JSON.valueToTree(node).size());
         assertEquals(BaseNodeApiResponse.Result.SUCCESS, BaseNodeApiResponse.Result.of("0"));
-        assertEquals(BaseRootApiResponse.Result.SUCCESS, BaseRootApiResponse.Result.of("0"));
-    }
-
-    /**
-     * アプリのヘルスチェックでも本文から認証情報を設定せず、拡張フィールドを許容することを検証する。
-     */
-    @Test
-    void ignoresCredentialsInApplicationHealthCheckBody() {
-        var request = json.readValue("""
-                {"seqUserId":19,"apiKey":"test","future_field":"ignored"}
-                """, jp.co.ha.business.api.healthinfoapp.request.HealthCheckApiRequest.class);
-        assertNull(request.getSeqUserId());
-        assertNull(request.getApiKey());
     }
 
     /**
@@ -138,9 +121,9 @@ public class ApiMessageContractTest {
         calorie.setWeight(new BigDecimal("63.2"));
         calorie.setLifeWorkMetabolism(new BigDecimal("1.7"));
 
-        JsonNode basicBody = json.valueToTree(basic);
-        JsonNode breathingBody = json.valueToTree(breathing);
-        JsonNode calorieBody = json.valueToTree(calorie);
+        JsonNode basicBody = JSON.valueToTree(basic);
+        JsonNode breathingBody = JSON.valueToTree(breathing);
+        JsonNode calorieBody = JSON.valueToTree(calorie);
         assertEquals(171.5, basicBody.get("height").asDouble());
         assertEquals(63.2, basicBody.get("weight").asDouble());
         assertEquals(42, breathingBody.get("age").asInt());
@@ -154,14 +137,14 @@ public class ApiMessageContractTest {
      */
     @Test
     void readsNestedNodeCalculationResults() {
-        var basic = json.readValue("""
+        var basic = JSON.readValue("""
                 {"basic_health_info":{"bmi":22.35,"standard_weight":62.15}}
                 """, BasicHealthInfoCalcApiResponse.class);
-        var breathing = json.readValue("""
+        var breathing = JSON.readValue("""
                 {"breathing_capacity_calc_result":{"predict_breathing_capacity":3201.25,
                 "breathing_capacity_percentage":87.22},"user_data":{"age":42,"height":171.5}}
                 """, BreathingCapacityCalcApiResponse.class);
-        var calorie = json.readValue("""
+        var calorie = JSON.readValue("""
                 {"calorie_calc_result":{"base_metabolism":1490.11,"lost_calorie_per_day":2020.24},
                 "user_data":{"age":42,"weight":63.2}}
                 """, CalorieCalcApiResponse.class);
@@ -179,7 +162,7 @@ public class ApiMessageContractTest {
      */
     @Test
     void readsTrackUploadAndWritesSyncTime() {
-        BaseTrackApiRequest message = json.readValue("""
+        BaseTrackApiRequest message = JSON.readValue("""
                 {"seq_user_id":38,"migrate_flg":true,"unused":"future",
                 "health_infos":[{"seq_health_info_id":53,"bmi":22.35}]}
                 """, HealthInfoMigrateApiRequest.class);
@@ -193,7 +176,7 @@ public class ApiMessageContractTest {
         response.setId(53L);
         response.setSyncedAt(LocalDateTime.of(2026, 5, 4, 3, 2, 1));
         response.setResult(BaseTrackApiResponse.TrackApiResult.of("0"));
-        JsonNode body = json.valueToTree(response);
+        JsonNode body = JSON.valueToTree(response);
         assertEquals(53L, body.get("id").asLong());
         assertEquals("2026/05/04 03:02:01", body.get("synced_at").asString());
         assertEquals(BaseTrackApiResponse.TrackApiResult.SUCCESS, response.getResult());

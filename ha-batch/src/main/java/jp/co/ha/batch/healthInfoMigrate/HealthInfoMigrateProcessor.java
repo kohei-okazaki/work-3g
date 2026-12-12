@@ -4,7 +4,6 @@ import java.util.List;
 
 import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.infrastructure.item.ItemProcessor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jp.co.ha.business.api.track.request.HealthInfoMigrateApiRequest;
@@ -22,8 +21,17 @@ public class HealthInfoMigrateProcessor
         implements ItemProcessor<HealthInfo, HealthInfoMigrateApiRequest> {
 
     /** 健康情報設定ファイル */
-    @Autowired
-    private HealthInfoProperties healthInfoProperties;
+    private final HealthInfoProperties healthInfoProperties;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param healthInfoProperties
+     *     健康情報設定ファイル
+     */
+    public HealthInfoMigrateProcessor(HealthInfoProperties healthInfoProperties) {
+        this.healthInfoProperties = healthInfoProperties;
+    }
 
     @Override
     public HealthInfoMigrateApiRequest process(HealthInfo item) throws Exception {

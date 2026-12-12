@@ -18,7 +18,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
@@ -32,7 +31,7 @@ import jp.co.ha.db.mapper.HealthInfoMapper;
  *
  * @version 1.0.0
  */
-class HealthInfoSearchServiceImplTest {
+public class HealthInfoSearchServiceImplTest {
 
     /** サービスから渡された検索・件数取得条件を捕捉するモック。 */
     private HealthInfoMapper mapper;
@@ -45,8 +44,7 @@ class HealthInfoSearchServiceImplTest {
     @BeforeEach
     void setUp() {
         mapper = mock(HealthInfoMapper.class);
-        service = new HealthInfoSearchServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        service = new HealthInfoSearchServiceImpl(mapper, null, null);
     }
 
     /**

@@ -8,7 +8,6 @@ import static org.mockito.Mockito.verify;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.business.db.crud.update.HealthInfoUpdateService;
 import jp.co.ha.business.db.crud.update.HealthInfoFileSettingUpdateService;
@@ -51,8 +50,7 @@ public class UpdateServicesTest {
     @Test
     void updatesHealthInfo() {
         HealthInfoMapper mapper = mock(HealthInfoMapper.class);
-        HealthInfoUpdateService service = new HealthInfoUpdateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        HealthInfoUpdateService service = new HealthInfoUpdateServiceImpl(mapper);
         HealthInfo entity = new HealthInfo();
         entity.setSeqHealthInfoId(31L);
 
@@ -73,8 +71,7 @@ public class UpdateServicesTest {
     @Test
     void updatesHealthInfoFileSetting() {
         HealthInfoFileSettingMapper mapper = mock(HealthInfoFileSettingMapper.class);
-        HealthInfoFileSettingUpdateService service = new HealthInfoFileSettingUpdateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        HealthInfoFileSettingUpdateService service = new HealthInfoFileSettingUpdateServiceImpl(mapper);
         HealthInfoFileSetting entity = new HealthInfoFileSetting();
         entity.setSeqUserId(31L);
 
@@ -89,8 +86,7 @@ public class UpdateServicesTest {
     @Test
     void updatesInquiryManagement() {
         InquiryManagementMapper mapper = mock(InquiryManagementMapper.class);
-        InquiryManagementUpdateService service = new InquiryManagementUpdateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        InquiryManagementUpdateService service = new InquiryManagementUpdateServiceImpl(mapper);
         InquiryManagement entity = new InquiryManagement();
         entity.setSeqInquiryMngId(31L);
 
@@ -105,8 +101,7 @@ public class UpdateServicesTest {
     @Test
     void updatesNewsInfo() {
         NewsInfoMapper mapper = mock(NewsInfoMapper.class);
-        NewsInfoUpdateService service = new NewsInfoUpdateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        NewsInfoUpdateService service = new NewsInfoUpdateServiceImpl(mapper);
         NewsInfo entity = new NewsInfo();
         entity.setSeqNewsInfoId(31L);
 
@@ -127,8 +122,7 @@ public class UpdateServicesTest {
     @Test
     void updatesRootLoginInfo() {
         RootLoginInfoMapper mapper = mock(RootLoginInfoMapper.class);
-        RootLoginInfoUpdateService service = new RootLoginInfoUpdateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        RootLoginInfoUpdateService service = new RootLoginInfoUpdateServiceImpl(mapper);
         RootLoginInfo entity = new RootLoginInfo();
         entity.setSeqRootLoginInfoId(31L);
 
@@ -149,8 +143,7 @@ public class UpdateServicesTest {
     @Test
     void updatesRootUserNoteInfo() {
         RootUserNoteInfoMapper mapper = mock(RootUserNoteInfoMapper.class);
-        RootUserNoteInfoUpdateService service = new RootUserNoteInfoUpdateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        RootUserNoteInfoUpdateService service = new RootUserNoteInfoUpdateServiceImpl(mapper);
         RootUserNoteInfo entity = new RootUserNoteInfo();
         entity.setSeqRootUserNoteInfoId(31L);
 
@@ -165,8 +158,7 @@ public class UpdateServicesTest {
     @Test
     void updatesUser() {
         UserMapper mapper = mock(UserMapper.class);
-        UserUpdateService service = new UserUpdateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        UserUpdateService service = new UserUpdateServiceImpl(mapper);
         User entity = new User();
         entity.setSeqUserId(31L);
 
@@ -181,8 +173,7 @@ public class UpdateServicesTest {
     @Test
     void updatesUserHealthGoal() {
         UserHealthGoalMapper mapper = mock(UserHealthGoalMapper.class);
-        UserHealthGoalUpdateService service = new UserHealthGoalUpdateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        UserHealthGoalUpdateService service = new UserHealthGoalUpdateServiceImpl(mapper);
         UserHealthGoal entity = new UserHealthGoal();
         entity.setSeqHealthGoalId(31L);
         entity.setDeleteFlag(false);
@@ -199,8 +190,7 @@ public class UpdateServicesTest {
     @Test
     void updatesOnlySpecifiedUserFields() {
         UserMapper mapper = mock(UserMapper.class);
-        UserUpdateService service = new UserUpdateServiceImpl();
-        ReflectionTestUtils.setField(service, "mapper", mapper);
+        UserUpdateService service = new UserUpdateServiceImpl(mapper);
         User entity = new User();
         entity.setSeqUserId(31L);
         entity.setRemarks("updated");

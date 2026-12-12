@@ -20,7 +20,5 @@ spring:
   # 設定ファイル読込
   config:
     import:
-      - "classpath:/local/jdbc.properties"
-      - "classpath:/local/system.properties"
-      - "classpath:/local/aws.properties"
+      - "classpath:/common.yml"
       - "classpath:/local/healthInfo.properties"

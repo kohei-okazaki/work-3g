@@ -14,14 +14,18 @@ import static org.mockito.Mockito.when;
 
 import java.lang.reflect.UndeclaredThrowableException;
 import java.time.Duration;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import freemarker.template.Configuration;
 import jp.co.ha.common.exception.CommonErrorCode;
 import jp.co.ha.common.exception.SystemException;
+import jp.co.ha.common.system.SystemProperties;
+import jp.co.ha.common.system.SystemProperties.Environment;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.awscore.AwsClient;
@@ -56,13 +60,13 @@ public class AwsClientConfigurationTest {
         AwsAuthComponent auth = mock(AwsAuthComponent.class);
         when(auth.getProvider()).thenReturn(StaticCredentialsProvider.create(
                 AwsBasicCredentials.create("test-access-key", "test-secret-key")));
-        configure(factory.component(), auth);
+        Object component = factory.createComponent().apply(auth);
         Apache5HttpClient.Builder httpBuilder = spy(Apache5HttpClient.builder());
 
         try (var httpClients = mockStatic(Apache5HttpClient.class, CALLS_REAL_METHODS)) {
             httpClients.when(Apache5HttpClient::builder).thenReturn(httpBuilder);
             try (AwsClient client = assertInstanceOf(factory.clientType(),
-                    ReflectionTestUtils.invokeMethod(factory.component(), factory.methodName()))) {
+                    ReflectionTestUtils.invokeMethod(component, factory.methodName()))) {
                 assertEquals(SETTINGS.region(), client.serviceClientConfiguration().region());
                 verify(auth).getProvider();
                 verify(httpBuilder).connectionTimeout(Duration.ofMillis(factory.connectionTimeout()));
@@ -84,26 +88,13 @@ public class AwsClientConfigurationTest {
         AwsAuthComponent auth = mock(AwsAuthComponent.class);
         IllegalStateException failure = new IllegalStateException("認証情報の初期化に失敗");
         when(auth.getProvider()).thenThrow(failure);
-        configure(factory.component(), auth);
+        Object component = factory.createComponent().apply(auth);
 
         var invocationError = assertThrows(UndeclaredThrowableException.class,
-                () -> ReflectionTestUtils.invokeMethod(factory.component(), factory.methodName()));
+                () -> ReflectionTestUtils.invokeMethod(component, factory.methodName()));
         var error = assertInstanceOf(SystemException.class, invocationError.getCause());
         assertEquals(CommonErrorCode.AWS_CLIENT_CONNECT_ERROR, error.getErrorCode());
         assertSame(failure, error.getCause());
-    }
-
-    /**
-     * 実際のAWS環境に依存しない設定と認証情報をコンポーネントに注入する。
-     *
-     * @param component
-     *     設定先のAWSコンポーネント
-     * @param auth
-     *     テスト用の認証情報取得処理
-     */
-    private void configure(Object component, AwsAuthComponent auth) {
-        ReflectionTestUtils.setField(component, "awsProps", SETTINGS);
-        ReflectionTestUtils.setField(component, "auth", auth);
     }
 
     /**
@@ -113,18 +104,23 @@ public class AwsClientConfigurationTest {
      */
     private static Stream<ClientFactory> clientFactories() {
         return Stream.of(
-                new ClientFactory(new AwsS3Component(), "getS3Client", S3Client.class, 1100, 1200),
-                new ClientFactory(new AwsSesComponent(), "getSesClient", SesClient.class, 2100, 2200),
-                new ClientFactory(new AwsSqsComponent(JsonMapper.builder().build()), "getSqsClient",
-                        SqsClient.class, 3100, 3200),
-                new ClientFactory(new AwsSystemsManagerComponent(), "getSsmClient", SsmClient.class, 4100, 4200));
+                new ClientFactory(auth -> new AwsS3Component(SETTINGS, auth),
+                        "getS3Client", S3Client.class, 1100, 1200),
+                new ClientFactory(auth -> new AwsSesComponent(SETTINGS, auth, null,
+                        new Configuration(Configuration.getVersion())),
+                        "getSesClient", SesClient.class, 2100, 2200),
+                new ClientFactory(auth -> new AwsSqsComponent(JsonMapper.builder().build(), SETTINGS, auth),
+                        "getSqsClient", SqsClient.class, 3100, 3200),
+                new ClientFactory(auth -> new AwsSystemsManagerComponent(SETTINGS, auth,
+                        new SystemProperties("20", Environment.DEV)),
+                        "getSsmClient", SsmClient.class, 4100, 4200));
     }
 
     /**
      * AWSクライアントを生成するテストケースの入力と期待値を保持する。
      *
-     * @param component
-     *     クライアントを生成するコンポーネント
+     * @param createComponent
+     *     テスト用の認証処理からコンポーネントを組み立てる関数
      * @param methodName
      *     クライアントを生成するメソッド名
      * @param clientType
@@ -135,7 +131,8 @@ public class AwsClientConfigurationTest {
      *     期待するソケットタイムアウト（ミリ秒）
      * @version 1.0.0
      */
-    public record ClientFactory(Object component, String methodName, Class<? extends AwsClient> clientType,
+    public record ClientFactory(Function<AwsAuthComponent, Object> createComponent,
+            String methodName, Class<? extends AwsClient> clientType,
             int connectionTimeout, int socketTimeout) {
     }
 }

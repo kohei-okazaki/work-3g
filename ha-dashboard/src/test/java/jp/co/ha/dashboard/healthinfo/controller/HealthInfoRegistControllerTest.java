@@ -11,7 +11,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.ui.ExtendedModelMap;
 
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
@@ -28,7 +27,7 @@ import jp.co.ha.db.entity.HealthInfo;
  *
  * @version 1.0.0
  */
-class HealthInfoRegistControllerTest {
+public class HealthInfoRegistControllerTest {
 
     /** 登録リクエストのセッションで使用する利用者 ID */
     private static final Long USER_ID = 1L;
@@ -61,10 +60,8 @@ class HealthInfoRegistControllerTest {
     void setUp() throws BaseException {
         searchService = mock(HealthInfoSearchService.class);
         healthInfoService = mock(HealthInfoService.class);
-        controller = new HealthInfoRegistController();
-        ReflectionTestUtils.setField(controller, "healthInfoSearchService", searchService);
-        ReflectionTestUtils.setField(controller, "healthInfoService", healthInfoService);
-        ReflectionTestUtils.setField(controller, "sessionComponent", new SessionComponent());
+        controller = new HealthInfoRegistController(healthInfoService, searchService, null, null,
+                new SessionComponent(), null);
 
         request = new MockHttpServletRequest();
         model = new ExtendedModelMap();

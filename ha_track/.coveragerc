@@ -6,7 +6,9 @@ omit =
     */.venv/*
     */tests/*
     */test*.py
+    */dynamodb_integration.py
 
 [report]
+fail_under = 88
 show_missing = True
 skip_empty = True

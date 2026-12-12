@@ -13,7 +13,6 @@ import java.util.Optional;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,21 +48,39 @@ public class LoginController implements BaseWebController {
     private static final SelectOption SELECT_OPTION = new SelectOptionBuilder()
             .orderBy("HEALTH_INFO_REG_DATE", DESC).limit(10).build();
     /** 最新の測定値と前回との差を表示するための最新 2 件の検索条件 */
-    private static final SelectOption SELECT_OPTION＿LATEST = new SelectOptionBuilder()
+    private static final SelectOption SELECT_OPTION_LATEST = new SelectOptionBuilder()
             .orderBy("HEALTH_INFO_REG_DATE", DESC).limit(2).build();
 
     /** ログイン済みの利用者 ID をセッションから読み出すコンポーネント */
-    @Autowired
-    private SessionComponent sessionComponent;
+    private final SessionComponent sessionComponent;
     /** ログイン済みの利用者の測定履歴を新しい順に取得するサービス */
-    @Autowired
-    private HealthInfoSearchService healthInfoSearchService;
+    private final HealthInfoSearchService healthInfoSearchService;
     /** トップ画面に表示する利用者の健康目標を取得するサービス */
-    @Autowired
-    private UserHealthGoalSelectService userHealthGoalSelectService;
+    private final UserHealthGoalSelectService userHealthGoalSelectService;
     /** 測定履歴をグラフの表示用データに変換するサービス */
-    @Autowired
-    private HealthInfoGraphService healthInfoGraphService;
+    private final HealthInfoGraphService healthInfoGraphService;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param sessionComponent
+     *     ログイン済みの利用者 ID をセッションから読み出すコンポーネント
+     * @param healthInfoSearchService
+     *     ログイン済みの利用者の測定履歴を新しい順に取得するサービス
+     * @param userHealthGoalSelectService
+     *     トップ画面に表示する利用者の健康目標を取得するサービス
+     * @param healthInfoGraphService
+     *     測定履歴をグラフの表示用データに変換するサービス
+     */
+    LoginController(SessionComponent sessionComponent,
+            HealthInfoSearchService healthInfoSearchService,
+            UserHealthGoalSelectService userHealthGoalSelectService,
+            HealthInfoGraphService healthInfoGraphService) {
+        this.sessionComponent = sessionComponent;
+        this.healthInfoSearchService = healthInfoSearchService;
+        this.userHealthGoalSelectService = userHealthGoalSelectService;
+        this.healthInfoGraphService = healthInfoGraphService;
+    }
 
     /**
      * Formを返す
@@ -269,7 +286,7 @@ public class LoginController implements BaseWebController {
      */
     private List<HealthInfo> getLatestHealthInfoList(Long seqUserId) {
         return healthInfoSearchService.findBySeqUserId(seqUserId,
-                SELECT_OPTION＿LATEST);
+                SELECT_OPTION_LATEST);
     }
 
     /**

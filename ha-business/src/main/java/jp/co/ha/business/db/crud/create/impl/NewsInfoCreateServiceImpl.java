@@ -1,6 +1,5 @@
 package jp.co.ha.business.db.crud.create.impl;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,8 +17,17 @@ import jp.co.ha.db.mapper.NewsInfoMapper;
 public class NewsInfoCreateServiceImpl implements NewsInfoCreateService {
 
     /** お知らせ情報Mapper */
-    @Autowired
-    private NewsInfoMapper mapper;
+    private final NewsInfoMapper mapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     お知らせ情報Mapper
+     */
+    NewsInfoCreateServiceImpl(NewsInfoMapper mapper) {
+        this.mapper = mapper;
+    }
 
     @Insert
     @Override

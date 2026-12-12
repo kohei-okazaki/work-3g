@@ -2,7 +2,6 @@ package jp.co.ha.business.db.crud.read.impl;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,8 +20,17 @@ import jp.co.ha.db.mapper.custom.CustomJobMapper;
 public class BatchJobSearchServiceImpl implements BatchJobSearchService {
 
     /** Batch起動履歴Mapper */
-    @Autowired
-    private CustomJobMapper mapper;
+    private final CustomJobMapper mapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     Batch起動履歴Mapper
+     */
+    public BatchJobSearchServiceImpl(CustomJobMapper mapper) {
+        this.mapper = mapper;
+    }
 
     @Select
     @Override

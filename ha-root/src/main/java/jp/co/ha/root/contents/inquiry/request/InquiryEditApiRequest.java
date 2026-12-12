@@ -1,10 +1,11 @@
 package jp.co.ha.root.contents.inquiry.request;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jp.co.ha.business.component.InquiryComponent.Status;
-import jp.co.ha.common.validator.annotation.Min;
-import jp.co.ha.common.validator.annotation.Required;
 import jp.co.ha.common.web.form.BaseApiRequest;
 import jp.co.ha.root.base.BaseRootApiRequest;
 
@@ -17,13 +18,13 @@ public class InquiryEditApiRequest extends BaseRootApiRequest implements BaseApi
 
     /** 問い合わせに設定する新しい対応状況 */
     @JsonProperty("status")
-    @Required(message = "status is required")
+    @NotNull(message = "status is required")
     private Status status;
 
     /** 管理者サイトログイン情報ID */
     @JsonProperty("seq_login_id")
-    @Required(message = "seq_login_id is required")
-    @Min(size = 0, message = "seq_login_id is positive")
+    @NotNull(message = "seq_login_id is required")
+    @Min(value = 0, message = "seq_login_id is positive")
     private Long seqRootLoginInfoId;
 
     /**

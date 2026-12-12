@@ -13,21 +13,18 @@
   <div class="container d-flex justify-content-center mt-5">
     <div class="card shadow w-100" style="max-width: 600px;">
       <div class="card-body">
-        <form method="post" id="userRecoveryForm" th:action="@{'~/accountrecovery/confirm/' + ${account.seqUserId}}" th:object="${userRecoveryForm}">
+        <form method="post" id="userRecoveryForm" th:action="@{/accountrecovery/confirm/{id}(id=${recoveryUserId})}">
 
           <h2 class="card-title text-center mb-4">🔑 パスワード再設定</h2>
 
           <!-- エラーメッセージ -->
-          <div th:if="${errorMessage != null}" class="alert alert-danger" th:text="${errorMessage}"></div>
-          <div th:each="errField : ${#fields.errors()}" class="alert alert-danger" th:text="${errField}"></div>
-
-          <input type="hidden" name="mailAddress" th:value="${account.mailAddress}" />
+          <div th:each="message : ${recoveryErrors}" class="alert alert-danger" role="alert" th:text="${message}"></div>
 
           <!-- パスワード入力 -->
           <div class="form-group">
             <label for="password" class="font-weight-bold" th:text="#{password}">パスワード</label>
             <span class="badge badge-danger ml-2">必須</span>
-            <input type="password" id="password" class="form-control" th:field="*{password}" maxlength="16" required placeholder="adminpass" />
+            <input type="password" id="password" name="password" class="form-control" minlength="2" maxlength="16" required autocomplete="new-password" />
             <div class="form-check mt-2">
               <input type="checkbox" id="password-check" class="form-check-input">
               <label class="form-check-label" for="password-check">パスワードを表示</label>
@@ -38,7 +35,7 @@
           <div class="form-group">
             <label for="confirmPassword" class="font-weight-bold" th:text="#{confirmPassword}">確認用パスワード</label>
             <span class="badge badge-danger ml-2">必須</span>
-            <input type="password" id="confirmPassword" class="form-control" th:field="*{confirmPassword}" maxlength="16" required placeholder="adminpass" />
+            <input type="password" id="confirmPassword" name="confirmPassword" class="form-control" minlength="2" maxlength="16" required autocomplete="new-password" />
             <div class="form-check mt-2">
               <input type="checkbox" id="confirmPassword-check" class="form-check-input">
               <label class="form-check-label" for="confirmPassword-check">パスワードを表示</label>

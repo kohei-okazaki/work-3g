@@ -19,7 +19,7 @@
                 item.name
                 }}</v-expansion-panel-header>
               <v-expansion-panel-content class="text-body-2">
-                <div v-html="item.exp" align="left"></div>
+                <AppFormattedText :text="item.exp" class="text-left" />
               </v-expansion-panel-content>
             </v-expansion-panel>
           </v-expansion-panels>

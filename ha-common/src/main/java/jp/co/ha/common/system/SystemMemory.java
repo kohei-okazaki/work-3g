@@ -14,7 +14,7 @@ public class SystemMemory {
     /** 使用率フォーマット */
     private static final DecimalFormat RATE_FORMAT = new DecimalFormat("##.#");
     /** JVMのメモリ使用量の照会に使用する共有インスタンス。 */
-    private static SystemMemory instance = new SystemMemory();
+    private static final SystemMemory INSTANCE = new SystemMemory();
 
     /**
      * SystemMemoryを返す
@@ -22,7 +22,7 @@ public class SystemMemory {
      * @return メモリ使用量の取得に使う共有インスタンス
      */
     public static SystemMemory getInstance() {
-        return instance;
+        return INSTANCE;
     }
 
     /**

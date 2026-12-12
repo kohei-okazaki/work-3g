@@ -2,7 +2,6 @@ package jp.co.ha.root.contents.appuser.controller;
 
 import jakarta.validation.Valid;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -10,11 +9,13 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.component.UserComponent;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.util.BeanUtil;
 import jp.co.ha.db.entity.User;
 import jp.co.ha.root.base.BaseRootApiController;
+import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.appuser.request.AppUserEditApiRequest;
 import jp.co.ha.root.contents.appuser.response.AppUserEditApiResponse;
 
@@ -28,8 +29,23 @@ public class AppUserEditApiController
         extends BaseRootApiController<AppUserEditApiRequest, AppUserEditApiResponse> {
 
     /** 編集対象の利用者を確認し、変更内容を保存するコンポーネント */
-    @Autowired
-    private UserComponent userComponent;
+    private final UserComponent userComponent;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param applicationProperties
+     *     一覧 API ごとの 1 ページあたりの表示件数を供給する設定
+     * @param slack
+     *     管理 API で発生した異常を Slack に通知するためのコンポーネント
+     * @param userComponent
+     *     編集対象の利用者を確認し、変更内容を保存するコンポーネント
+     */
+    public AppUserEditApiController(ApplicationProperties applicationProperties,
+            SlackApiComponent slack, UserComponent userComponent) {
+        super(applicationProperties, slack);
+        this.userComponent = userComponent;
+    }
 
     /**
      * ユーザ情報編集処理

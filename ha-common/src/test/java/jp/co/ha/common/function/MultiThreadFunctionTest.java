@@ -46,7 +46,7 @@ public class MultiThreadFunctionTest extends BaseCommonTest {
      *
      * @version 1.0.0
      */
-    private static class StringPrint extends MultiThreadFunction<String> {
+    public static class StringPrint extends MultiThreadFunction<String> {
 
         @Override
         public Consumer<String> getConsumer() {

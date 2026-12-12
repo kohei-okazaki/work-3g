@@ -5,7 +5,6 @@ import static jp.co.ha.common.db.SelectOption.SortType.*;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -30,8 +29,17 @@ import jp.co.ha.root.contents.inquiry.response.InquiryListApiResponse.Inquiry;
 public class InquiryServiceImpl implements InquiryService {
 
     /** 問い合わせの一覧、本文、対応状況を取得・更新するコンポーネント */
-    @Autowired
-    private InquiryComponent component;
+    private final InquiryComponent component;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param component
+     *     問い合わせの一覧、本文、対応状況を取得・更新するコンポーネント
+     */
+    public InquiryServiceImpl(InquiryComponent component) {
+        this.component = component;
+    }
 
     @Override
     public List<Inquiry> getInquiryList(Pageable pageable) throws BaseException {

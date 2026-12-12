@@ -3,7 +3,6 @@ package jp.co.ha.business.db.crud.read.impl;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,8 +22,17 @@ import jp.co.ha.db.mapper.NewsInfoMapper;
 public class NewsInfoSearchServiceImpl implements NewsInfoSearchService {
 
     /** お知らせ情報Mapper */
-    @Autowired
-    private NewsInfoMapper mapper;
+    private final NewsInfoMapper mapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     お知らせ情報Mapper
+     */
+    NewsInfoSearchServiceImpl(NewsInfoMapper mapper) {
+        this.mapper = mapper;
+    }
 
     @Select
     @Override

@@ -2,7 +2,7 @@ package jp.co.ha.api.exception;
 
 import static jp.co.ha.common.exception.CommonErrorCode.*;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.MessageSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -35,8 +35,20 @@ public class RestApiExceptionHandler extends BaseExceptionHandler {
     private static final Logger LOG = LoggerFactory
             .getLogger(RestApiExceptionHandler.class);
     /** API の異常終了を Slack に通知するためのコンポーネント */
-    @Autowired
-    private SlackApiComponent slack;
+    private final SlackApiComponent slack;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param messageSource
+     *     エラーコードに対応する応答メッセージを解決するメッセージソース。
+     * @param slack
+     *     API の異常終了を Slack に通知するためのコンポーネント
+     */
+    public RestApiExceptionHandler(MessageSource messageSource, SlackApiComponent slack) {
+        super(messageSource);
+        this.slack = slack;
+    }
 
     /**
      * 例外をアプリケーションのエラーコードに対応付け、障害の詳細をSlackに通知する。

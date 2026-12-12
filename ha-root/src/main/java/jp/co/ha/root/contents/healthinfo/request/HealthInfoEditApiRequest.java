@@ -2,10 +2,11 @@ package jp.co.ha.root.contents.healthinfo.request;
 
 import java.math.BigDecimal;
 
+import jakarta.validation.constraints.NotNull;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jp.co.ha.common.validator.annotation.Decimal;
-import jp.co.ha.common.validator.annotation.Required;
 import jp.co.ha.common.web.form.BaseApiRequest;
 import jp.co.ha.root.base.BaseRootApiRequest;
 
@@ -19,19 +20,19 @@ public class HealthInfoEditApiRequest extends BaseRootApiRequest
 
     /** ユーザID */
     @JsonProperty("seq_user_id")
-    @Required(message = "seq_user_id is required")
+    @NotNull(message = "seq_user_id is required")
     private Long seqUserId;
 
-    /** 身長 */
+    /** 健康指標の再計算に使う正の身長（cm）。 */
     @JsonProperty("height")
-    @Decimal(min = "0", message = "height is positive")
-    @Required(message = "height is required")
+    @Decimal(min = "0", minEqual = false, message = "height is positive")
+    @NotNull(message = "height is required")
     private BigDecimal height;
 
-    /** 体重 */
+    /** 健康指標の再計算に使う正の体重（kg）。 */
     @JsonProperty("weight")
-    @Decimal(min = "0", message = "weight is positive")
-    @Required(message = "weight is required")
+    @Decimal(min = "0", minEqual = false, message = "weight is positive")
+    @NotNull(message = "weight is required")
     private BigDecimal weight;
 
     /**

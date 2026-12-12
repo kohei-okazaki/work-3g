@@ -52,12 +52,12 @@ def lambda_handler(event, context):
 
     try:
         height = float(params.get("height"))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         height = float("nan")
 
     try:
         weight = float(params.get("weight"))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         weight = float("nan")
 
     if math.isnan(height):
@@ -76,7 +76,12 @@ def lambda_handler(event, context):
                 "detail": "Invalid parameters. weight is required.",
             },
         )
-    elif height <= 0:
+    for field, value in (("height", height), ("weight", weight)):
+        if math.isinf(value):
+            return _response(
+                400, {"result": 1, "detail": f"Invalid parameters. {field} must be finite."}
+            )
+    if height <= 0:
         return _response(
             400,
             {
@@ -93,9 +98,15 @@ def lambda_handler(event, context):
             },
         )
 
-    meter_height = height / 100
-    bmi = _floor_3(weight / (meter_height * meter_height))
-    standard_weight = _floor_3(22 * (meter_height * meter_height))
+    try:
+        meter_height = height / 100
+        squared_height = meter_height * meter_height
+        bmi = _floor_3(weight / squared_height)
+        standard_weight = _floor_3(22 * squared_height)
+    except ArithmeticError:
+        return _response(
+            400, {"result": 1, "detail": "Invalid parameters. calculation is out of range."}
+        )
 
     return _response(
         200,

@@ -20,7 +20,6 @@ import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -236,28 +235,44 @@ public class HealthInfoFileServicesTest {
     public static class QualifiedServices {
 
         /** 健康情報登録画面のCSV出力。 */
-        @Autowired
-        @HealthInfoDownloadCsv
-        private CsvDownloadService<?> healthCsv;
+        private final CsvDownloadService<?> healthCsv;
 
         /** 健康情報照会画面のCSV出力。 */
-        @Autowired
-        @ReferenceDownloadCsv
-        private CsvDownloadService<?> referenceCsv;
+        private final CsvDownloadService<?> referenceCsv;
 
         /** 健康情報登録画面のCSV入力。 */
-        @Autowired
-        @HealthInfoUploadCsv
-        private CsvUploadService<?> upload;
+        private final CsvUploadService<?> upload;
 
         /** 健康情報登録画面のExcel出力。 */
-        @Autowired
-        @HealthInfoDownloadExcel
-        private ExcelDownloadService<?> healthExcel;
+        private final ExcelDownloadService<?> healthExcel;
 
         /** 健康情報照会画面のExcel出力。 */
-        @Autowired
-        @ReferenceDownloadExcel
-        private ExcelDownloadService<?> referenceExcel;
+        private final ExcelDownloadService<?> referenceExcel;
+
+        /**
+         * 検証対象の Bean を、指定した実装で初期化する。
+         *
+         * @param healthCsv
+         *     健康情報登録画面のCSV出力。
+         * @param referenceCsv
+         *     健康情報照会画面のCSV出力。
+         * @param upload
+         *     健康情報登録画面のCSV入力。
+         * @param healthExcel
+         *     健康情報登録画面のExcel出力。
+         * @param referenceExcel
+         *     健康情報照会画面のExcel出力。
+         */
+        public QualifiedServices(@HealthInfoDownloadCsv CsvDownloadService<?> healthCsv,
+                @ReferenceDownloadCsv CsvDownloadService<?> referenceCsv,
+                @HealthInfoUploadCsv CsvUploadService<?> upload,
+                @HealthInfoDownloadExcel ExcelDownloadService<?> healthExcel,
+                @ReferenceDownloadExcel ExcelDownloadService<?> referenceExcel) {
+            this.healthCsv = healthCsv;
+            this.referenceCsv = referenceCsv;
+            this.upload = upload;
+            this.healthExcel = healthExcel;
+            this.referenceExcel = referenceExcel;
+        }
     }
 }

@@ -2,11 +2,13 @@ package jp.co.ha.batch;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
 
 import java.util.UUID;
 
 import javax.sql.DataSource;
 
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.builder.JobBuilder;
@@ -20,27 +22,35 @@ import org.springframework.boot.batch.autoconfigure.BatchAutoConfiguration;
 import org.springframework.boot.batch.autoconfigure.BatchJobLauncherAutoConfiguration;
 import org.springframework.boot.batch.autoconfigure.JobLauncherApplicationRunner;
 import org.springframework.boot.batch.jdbc.autoconfigure.BatchJdbcAutoConfiguration;
+import org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
-import org.springframework.core.io.ClassPathResource;
+import org.springframework.context.MessageSource;
+import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+import com.zaxxer.hikari.HikariDataSource;
 
 import jp.co.ha.batch.listener.BatchJobListener;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 
 /**
- * シェルから渡す実行パラメータがアプリケーションの再起動後も DB に残り、Slack 通知の実行 ID と照合できることを確認する。
+ * Flywayで準備したDBに、Spring Batchのステップと実行パラメータが自動構成を使って書き込まれることを検証する。
  *
  * @version 1.0.0
  */
-class BatchJobParametersPersistenceTest {
+public class BatchJobParametersPersistenceTest {
+
+    /** アプリケーション起動テストからパラメータ保存用ジョブを隔離するプロファイル。 */
+    private static final String FIXTURE_PROFILE = "batch-persistence-test";
 
     /**
      * 異なる実行 ID で同じジョブを二度起動し、最初の起動で記録した実行が DB に残ることを確認する。
@@ -50,17 +60,20 @@ class BatchJobParametersPersistenceTest {
         String url = "jdbc:h2:mem:" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1";
         DataSource dataSource = new DriverManagerDataSource(url, "sa", "");
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
-        new ResourceDatabasePopulator(new ClassPathResource(
-                "org/springframework/batch/core/schema-h2.sql")).execute(dataSource);
-
         ApplicationContextRunner runner = new ApplicationContextRunner()
-                .withConfiguration(AutoConfigurations.of(BatchAutoConfiguration.class,
+                .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class,
+                        DataSourceTransactionManagerAutoConfiguration.class,
+                        FlywayAutoConfiguration.class,
+                        BatchAutoConfiguration.class,
                         BatchJdbcAutoConfiguration.class,
                         BatchJobLauncherAutoConfiguration.class))
-                .withInitializer(context -> context.getBeanFactory()
-                        .registerSingleton("slack", mock(SlackApiComponent.class)))
+                .withInitializer(context -> {
+                    context.getEnvironment().addActiveProfile(FIXTURE_PROFILE);
+                    context.getBeanFactory().registerSingleton("slack", mock(SlackApiComponent.class));
+                })
                 .withUserConfiguration(TestBatchConfiguration.class)
-                .withPropertyValues("test.datasource.url=" + url,
+                .withPropertyValues("spring.datasource.url=" + url,
+                        "spring.flyway.locations=classpath:db/batch-test",
                         "spring.batch.jdbc.initialize-schema=never",
                         "spring.batch.job.name=parameterPersistenceJob");
         try {
@@ -94,6 +107,10 @@ class BatchJobParametersPersistenceTest {
             String runId) {
         runner.run(context -> {
             assertNull(context.getStartupFailure());
+            var dataSource = assertInstanceOf(HikariDataSource.class, context.getBean(DataSource.class));
+            var flyway = context.getBean(Flyway.class);
+            assertSame(dataSource, flyway.getConfiguration().getDataSource());
+            assertEquals(1, flyway.info().applied().length);
             context.getBean(JobLauncherApplicationRunner.class)
                     .run(new DefaultApplicationArguments(
                             "--spring.batch.job.name=parameterPersistenceJob",
@@ -114,6 +131,8 @@ class BatchJobParametersPersistenceTest {
             assertEquals("COMPLETED", jdbc.queryForObject(
                     "SELECT STATUS FROM BATCH_JOB_EXECUTION WHERE JOB_EXECUTION_ID = ?",
                     String.class, executionId));
+            assertEquals(1, jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM STEP_WRITE WHERE RUN_ID = ?", Integer.class, runId));
             verify(context.getBean(SlackApiComponent.class)).send(ContentType.BATCH,
                     "id=%s, name=parameterPersistenceJob, status=COMPLETED"
                             .formatted(executionId));
@@ -125,60 +144,49 @@ class BatchJobParametersPersistenceTest {
      *
      * @version 1.0.0
      */
-    @Configuration(proxyBeanMethods = false)
-    static class TestBatchConfiguration {
-
-        /**
-         * テストの準備で初期化した H2 データベースに接続するデータソースを生成する。
-         *
-         * @param environment
-         *     テスト対象の JDBC URL を保持する環境設定
-         * @return ジョブ実行情報を保存するデータソース
-         */
-        @Bean
-        DataSource dataSource(Environment environment) {
-            return new DriverManagerDataSource(
-                    environment.getRequiredProperty("test.datasource.url"), "sa", "");
-        }
-
-        /**
-         * ジョブリポジトリとテストステップで使用するトランザクションマネージャーを生成する。
-         *
-         * @param dataSource
-         *     ジョブ実行情報の保存先に接続するデータソース
-         * @return テスト対象の H2 データベースを扱うトランザクションマネージャー
-         */
-        @Bean
-        PlatformTransactionManager transactionManager(DataSource dataSource) {
-            return new DataSourceTransactionManager(dataSource);
-        }
+    @TestConfiguration(proxyBeanMethods = false)
+    @Profile(FIXTURE_PROFILE)
+    public static class TestBatchConfiguration {
 
         /**
          * ジョブ実行 ID を含む完了通知を送るバッチリスナーを生成する。
          *
+         * @param slack
+         *     ジョブの通知内容を検証するためのモック
+         * @param messageSource
+         *     失敗時に通知するメッセージの取得先
          * @return テストジョブに登録する通知リスナー
          */
         @Bean
-        BatchJobListener listener() {
-            return new BatchJobListener();
+        BatchJobListener listener(SlackApiComponent slack, MessageSource messageSource) {
+            return new BatchJobListener(slack, messageSource);
         }
 
         /**
-         * ジョブの実行履歴を保存するために、業務データの処理を省いた正常終了ステップを組み立てる。
+         * ジョブリポジトリと同じDataSourceに、ステップのトランザクション内で実行IDを書き込む。
          *
          * @param repository
          *     ステップの実行状態を保存するジョブリポジトリ
          * @param transactionManager
          *     ステップ実行中のトランザクションを管理するコンポーネント
+         * @param dataSource
+         *     ステップの書き込み先となる自動構成DataSource
          * @return 実行パラメータの永続化を確認するテスト用ステップ
          */
         @Bean
         @SuppressWarnings("unused")
         Step parameterPersistenceStep(JobRepository repository,
-                PlatformTransactionManager transactionManager) {
+                PlatformTransactionManager transactionManager, DataSource dataSource) {
+            var manager = assertInstanceOf(JdbcTransactionManager.class, transactionManager);
+            assertSame(dataSource, manager.getDataSource());
+            var jdbc = new JdbcTemplate(dataSource);
             return new StepBuilder("parameterPersistenceStep", repository)
-                    .tasklet((contribution, context) -> RepeatStatus.FINISHED,
-                            transactionManager)
+                    .tasklet((contribution, context) -> {
+                        assertTrue(TransactionSynchronizationManager.hasResource(dataSource));
+                        jdbc.update("INSERT INTO STEP_WRITE (RUN_ID) VALUES (?)",
+                                context.getStepContext().getJobParameters().get("run.id"));
+                        return RepeatStatus.FINISHED;
+                    }, transactionManager)
                     .build();
         }
 

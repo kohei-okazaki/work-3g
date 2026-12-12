@@ -22,8 +22,8 @@ import jp.co.ha.common.validator.ValidateErrorResult.ValidateError;
 public class HealthInfoFileRegistProcessor
         implements ItemProcessor<HealthInfoRegistApiRequest, HealthInfoRegistApiRequest> {
 
-    /** 妥当性チェック */
-    private BeanValidator<HealthInfoRegistApiRequest> validator;
+    /** API送信前にファイル入力の制約を検証するバリデーター。 */
+    private final BeanValidator validator;
 
     /**
      * ファイルから変換した登録要求の検証に使うバリデーターを受け取る。
@@ -32,7 +32,7 @@ public class HealthInfoFileRegistProcessor
      *     妥当性チェック
      */
     public HealthInfoFileRegistProcessor(
-            BeanValidator<HealthInfoRegistApiRequest> validator) {
+            BeanValidator validator) {
         this.validator = validator;
     }
 
@@ -40,16 +40,10 @@ public class HealthInfoFileRegistProcessor
     public HealthInfoRegistApiRequest process(HealthInfoRegistApiRequest item)
             throws Exception {
 
-        ValidateErrorResult result = validator.validate(item);
-
-        for (ValidateError error : result.getErrorList()) {
-
-            if ("apiKey".equals(error.name())) {
-                // APIキーの設定はAPI通信時に行うため、ここでスルーして次ループへ
-                continue;
-            }
-
-            // 妥当性チェックエラーの場合
+        // APIキーは後続のAPI通信時に設定する。
+        ValidateErrorResult result = validator.validate(item, "apiKey");
+        if (result.hasError()) {
+            ValidateError error = result.getFirst();
             throw new BusinessException(VALIDATE_ERROR,
                     error.message() + ", " + error.name() + "=" + error.value());
         }

@@ -24,8 +24,7 @@ import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.type.BaseEnum;
 
 /**
- * 日付のUtilクラス<br>
- * {@linkplain DateUtil}のJava8対応クラス
+ * 日付と時刻の変換、書式化、比較を行うユーティリティクラス。
  *
  * @version 1.0.0
  */
@@ -682,7 +681,7 @@ public class DateTimeUtil {
         /** ISOの年を使用する、区切り記号のない秒単位の日時。 */
         YYYYMMDDHHMMSS_NOSEP_STRICT("uuuuMMddHHmmss"),
         /** 日付と時刻の区切りを含むミリ秒単位の日時。 */
-        YYYYMMDDHHMISSsss("yyyy/MM/dd HH:mm:ss.SSS");
+        YYYYMMDDHHMMSS_MILLIS("yyyy/MM/dd HH:mm:ss.SSS");
 
         /** 年月、日付、日時を整形および解析する書式文字列。 */
         private String value;

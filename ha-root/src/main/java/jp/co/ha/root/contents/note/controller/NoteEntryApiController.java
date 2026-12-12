@@ -6,13 +6,13 @@ import java.util.StringJoiner;
 
 import jakarta.validation.Valid;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.business.db.crud.create.RootUserNoteInfoCreateService;
 import jp.co.ha.common.aws.AwsS3Component;
@@ -24,6 +24,7 @@ import jp.co.ha.common.util.FileUtil.FileExtension;
 import jp.co.ha.common.util.StringUtil;
 import jp.co.ha.db.entity.RootUserNoteInfo;
 import jp.co.ha.root.base.BaseRootApiController;
+import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.note.request.NoteEntryApiRequest;
 import jp.co.ha.root.contents.note.response.NoteEntryApiResponse;
 
@@ -37,11 +38,29 @@ public class NoteEntryApiController
         extends BaseRootApiController<NoteEntryApiRequest, NoteEntryApiResponse> {
 
     /** 本文を参照するための識別情報を新規メモとして保存するサービス */
-    @Autowired
-    private RootUserNoteInfoCreateService rootUserNoteInfoCreateService;
+    private final RootUserNoteInfoCreateService rootUserNoteInfoCreateService;
     /** 新規メモの本文を S3 に保存するコンポーネント */
-    @Autowired
-    private AwsS3Component s3;
+    private final AwsS3Component s3;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param applicationProperties
+     *     一覧 API ごとの 1 ページあたりの表示件数を供給する設定
+     * @param slack
+     *     管理 API で発生した異常を Slack に通知するためのコンポーネント
+     * @param rootUserNoteInfoCreateService
+     *     本文を参照するための識別情報を新規メモとして保存するサービス
+     * @param s3
+     *     新規メモの本文を S3 に保存するコンポーネント
+     */
+    NoteEntryApiController(ApplicationProperties applicationProperties,
+            SlackApiComponent slack, RootUserNoteInfoCreateService rootUserNoteInfoCreateService,
+            AwsS3Component s3) {
+        super(applicationProperties, slack);
+        this.rootUserNoteInfoCreateService = rootUserNoteInfoCreateService;
+        this.s3 = s3;
+    }
 
     /**
      * メモ登録処理

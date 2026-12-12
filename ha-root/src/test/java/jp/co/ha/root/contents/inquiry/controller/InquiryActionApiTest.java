@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.HttpStatus;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import jp.co.ha.business.component.InquiryComponent;
 import jp.co.ha.business.component.InquiryComponent.Status;
@@ -41,8 +40,8 @@ public class InquiryActionApiTest {
     void countsRequestedStatusOrFallsBackToNotStarted(String code, Status status) {
         InquiryComponent component = mock(InquiryComponent.class);
         when(component.countByStatus(status)).thenReturn(6L);
-        InquiryNoticeApiController controller = new InquiryNoticeApiController();
-        ReflectionTestUtils.setField(controller, "service", service(component));
+        InquiryNoticeApiController controller = new InquiryNoticeApiController(null, null,
+                service(component));
 
         var response = controller.notice(new InquiryNoticeApiRequest(), code);
 
@@ -62,8 +61,7 @@ public class InquiryActionApiTest {
     void dispatchesStatusUpdateForTheMatchedInquiry() throws BaseException {
         InquiryComponent component = mock(InquiryComponent.class);
         when(component.isExistBySeqInquiryMngId(31L)).thenReturn(true);
-        InquiryEditApiController controller = new InquiryEditApiController();
-        ReflectionTestUtils.setField(controller, "service", service(component));
+        InquiryEditApiController controller = new InquiryEditApiController(null, null, service(component));
         InquiryEditApiRequest request = new InquiryEditApiRequest();
         request.setStatus(Status.COMPLETED);
         request.setSeqRootLoginInfoId(42L);
@@ -84,8 +82,7 @@ public class InquiryActionApiTest {
     @Test
     void rejectsUpdateForMissingInquiry() throws BaseException {
         InquiryComponent component = mock(InquiryComponent.class);
-        InquiryEditApiController controller = new InquiryEditApiController();
-        ReflectionTestUtils.setField(controller, "service", service(component));
+        InquiryEditApiController controller = new InquiryEditApiController(null, null, service(component));
 
         var response = controller.edit(31L, new InquiryEditApiRequest());
 
@@ -105,8 +102,7 @@ public class InquiryActionApiTest {
      * @return コントローラーに接続する問い合わせサービス
      */
     private InquiryService service(InquiryComponent component) {
-        InquiryService service = new InquiryServiceImpl();
-        ReflectionTestUtils.setField(service, "component", component);
+        InquiryService service = new InquiryServiceImpl(component);
         return service;
     }
 }

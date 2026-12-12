@@ -1,17 +1,16 @@
 openapi: 3.1.0
 info:
-  title: calc APIの入出力仕様
+  title: 健康指標計算APIの入出力仕様
   version: 1.0.0
   description: |
-    ha-businessのHTTPクライアントとDTOに基づく、外部API呼び出し側の契約。
-    接続先はhealthinfo.node.api.urlで指定する。外部サーバの全仕様を定義するものではない。
-    Node APIサーバからLambda + API Gatewayへ移植済みで、GET /basicを直接呼び出す。
-    ヘルスチェックAPIとトークン発行APIは廃止済み。トークンヘッダーや移行フラグによる分岐はない。
-    通信例外と4xx/5xxは共通クライアントが失敗DTOへ変換し、上位コンポーネントが
-    BE0032（基礎健康情報計算API）として扱う。
-    外部APIとの実通信は確認していない。
+    API GatewayとLambdaで提供する3つの計算APIの契約。
+    入力はGETのクエリで受け付け、計算結果または入力エラーをJSONで返す。
+    想定外の実行環境の障害時はAPI Gatewayの応答に従う。
+    JavaクライアントでのHTTP例外の変換は各APIの詳細設計を参照する。
 tags:
   - name: BasicHealthInfo
+  - name: Calorie
+  - name: BreathingCapacity
 paths:
   /basic:
     get:
@@ -24,21 +23,11 @@ paths:
         GETにリクエストボディとContent-Typeは設定しない。
         トークンヘッダーは付与しない。
       parameters:
-        - name: height
-          in: query
-          required: true
-          description: 登録リクエストの身長。BigDecimal.toString()でクエリへ設定する。
-          schema:
-            type: number
-        - name: weight
-          in: query
-          required: true
-          description: 登録リクエストの体重。BigDecimal.toString()でクエリへ設定する。
-          schema:
-            type: number
+        - $ref: '#/components/parameters/Height'
+        - $ref: '#/components/parameters/Weight'
       responses:
-        '2XX':
-          description: HTTP成功時、レスポンスをBasicHealthInfoCalcApiResponseへ変換する。
+        '200':
+          description: BMIと標準体重を返す。
           content:
             application/json:
               schema:
@@ -53,44 +42,145 @@ paths:
                       weight: 65.2
                       bmi: 22.428
                       standard_weight: 63.954
-        '4XX':
-          description: |
-            RestTemplateがHTTP例外として扱い、共通クライアントで失敗DTOに変換する。
-            外部エラー本文の形式は呼び出し側では規定せず、detailを通信エラー文言へ置き換える。
-        '5XX':
-          description: HTTP例外を失敗DTOに変換し、上位コンポーネントでBE0032を送出する。
+        '400':
+          $ref: '#/components/responses/InvalidCalculationInput'
+  /calorie:
+    get:
+      tags: [Calorie]
+      operationId: calculateCalorie
+      summary: 基礎代謝量と1日の消費カロリーを計算する
+      description: 丸め後の基礎代謝量が0以下の場合は入力エラーを返す。
+      parameters:
+        - $ref: '#/components/parameters/Gender'
+        - $ref: '#/components/parameters/Age'
+        - $ref: '#/components/parameters/Height'
+        - $ref: '#/components/parameters/Weight'
+        - name: life_work_metabolism
+          in: query
+          required: true
+          description: 生活活動代謝（kcal）。有限かつ正の数。
+          schema: { type: number, exclusiveMinimum: 0 }
+      responses:
+        '200':
+          description: 基礎代謝量と1日の消費カロリーを返す。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalorieCalculationResponse'
+        '400':
+          $ref: '#/components/responses/InvalidCalculationInput'
+  /breathing_capacity:
+    get:
+      tags: [BreathingCapacity]
+      operationId: calculateBreathingCapacity
+      summary: 予測肺活量と基準肺活量の比率を計算する
+      description: 丸め後の予測肺活量が0以下の場合は入力エラーを返す。
+      parameters:
+        - $ref: '#/components/parameters/Gender'
+        - $ref: '#/components/parameters/Age'
+        - $ref: '#/components/parameters/Height'
+      responses:
+        '200':
+          description: 予測肺活量と基準肺活量の百分率を返す。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BreathingCapacityCalculationResponse'
+        '400':
+          $ref: '#/components/responses/InvalidCalculationInput'
 components:
+  parameters:
+    Height:
+      name: height
+      in: query
+      required: true
+      description: 身長（cm）。有限かつ正の数。
+      schema: { type: number, exclusiveMinimum: 0 }
+    Weight:
+      name: weight
+      in: query
+      required: true
+      description: 体重（kg）。有限かつ正の数。
+      schema: { type: number, exclusiveMinimum: 0 }
+    Gender:
+      name: gender
+      in: query
+      required: true
+      description: 性別（0は男性、1は女性）。
+      schema: { type: integer, enum: [0, 1] }
+    Age:
+      name: age
+      in: query
+      required: true
+      description: 年齢（歳）。
+      schema: { type: integer, minimum: 0 }
+  responses:
+    InvalidCalculationInput:
+      description: 必須項目の欠落、変換失敗、非有限値、入力値の範囲違反、または入力による計算不能。
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [result, detail]
+            additionalProperties: false
+            properties:
+              result: { type: integer, const: 1 }
+              detail: { type: string }
+          examples:
+            nonFiniteInput:
+              value: { result: 1, detail: 'Invalid parameters. height must be finite.' }
+            calculationOutOfRange:
+              value: { result: 1, detail: 'Invalid parameters. calculation is out of range.' }
   schemas:
-    NodeResult:
-      type: [integer, string, 'null']
-      description: |
-        呼び出し側DTOはBaseNodeApiResponse.Result（SUCCESS/FAILURE）へ読み込む。
-        論理値は成功0・失敗1。外部サーバ共通のJSON数値型／文字列型は、このDTOだけでは確定しない。
-        リポジトリ内のha-calc-api/lambda/basic.pyは数値0/1を返す。
-        nullやSUCCESS以外の結果は上位コンポーネントで失敗として扱う。
-        JSON変換自体が失敗した場合も、共通クライアントは通信エラーの失敗DTOへ変換する。
     BasicCalculationResponse:
       type: object
-      additionalProperties: true
-      description: |
-        Javaクライアントが読み取る項目。未知のレスポンス項目は無視する。
-        resultをSUCCESSと判定できた場合、basic_health_infoのBMI・標準体重を登録処理へ渡す。
-        外部レスポンスDTOにはBean検証を実行していない。
+      required: [result, basic_health_info]
       properties:
-        result:
-          $ref: '#/components/schemas/NodeResult'
-        detail:
-          type: [string, 'null']
-          description: 失敗時に上位コンポーネントへ渡す詳細。
+        result: { type: integer, const: 0 }
         basic_health_info:
-          type: [object, 'null']
-          additionalProperties: true
+          type: object
+          required: [height, weight, bmi, standard_weight]
           properties:
-            height:
-              type: [number, 'null']
-            weight:
-              type: [number, 'null']
-            bmi:
-              type: [number, 'null']
-            standard_weight:
-              type: [number, 'null']
+            height: { type: number, exclusiveMinimum: 0 }
+            weight: { type: number, exclusiveMinimum: 0 }
+            bmi: { type: number, minimum: 0 }
+            standard_weight: { type: number, minimum: 0 }
+    CalculationUserData:
+      type: object
+      required: [gender, age, height]
+      properties:
+        gender: { type: integer, enum: [0, 1] }
+        age: { type: integer, minimum: 0 }
+        height: { type: number, exclusiveMinimum: 0 }
+    CalorieCalculationResponse:
+      type: object
+      required: [result, calorie_calc_result, user_data]
+      properties:
+        result: { type: integer, const: 0 }
+        calorie_calc_result:
+          type: object
+          required: [base_metabolism, lost_calorie_per_day]
+          properties:
+            base_metabolism: { type: number, exclusiveMinimum: 0 }
+            lost_calorie_per_day: { type: number, minimum: 0 }
+        user_data:
+          allOf:
+            - $ref: '#/components/schemas/CalculationUserData'
+            - type: object
+              required: [weight, life_work_metabolism]
+              properties:
+                weight: { type: number, exclusiveMinimum: 0 }
+                life_work_metabolism: { type: number, exclusiveMinimum: 0 }
+    BreathingCapacityCalculationResponse:
+      type: object
+      required: [result, breathing_capacity_calc_result, user_data]
+      properties:
+        result: { type: integer, const: 0 }
+        breathing_capacity_calc_result:
+          type: object
+          required: [predict_breathing_capacity, breathing_capacity_percentage]
+          properties:
+            predict_breathing_capacity: { type: number, exclusiveMinimum: 0 }
+            breathing_capacity_percentage: { type: number, minimum: 0 }
+        user_data:
+          $ref: '#/components/schemas/CalculationUserData'

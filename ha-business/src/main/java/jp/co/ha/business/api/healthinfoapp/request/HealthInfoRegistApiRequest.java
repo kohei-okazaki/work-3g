@@ -2,13 +2,14 @@ package jp.co.ha.business.api.healthinfoapp.request;
 
 import java.math.BigDecimal;
 
+import jakarta.validation.constraints.NotNull;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jp.co.ha.common.log.annotation.Mask;
 import jp.co.ha.common.type.RegexType;
 import jp.co.ha.common.validator.annotation.Pattern;
-import jp.co.ha.common.validator.annotation.Required;
 import jp.co.ha.common.web.form.BaseApiRequest;
 
 /**
@@ -22,13 +23,13 @@ public class HealthInfoRegistApiRequest extends BaseAppApiRequest
 
     /** 身長 */
     @Mask
-    @Required(message = "heightが未設定です")
+    @NotNull(message = "heightが未設定です")
     @Pattern(regixPattern = RegexType.DECIMAL, message = "heightが数値でありません")
     @JsonProperty("height")
     private BigDecimal height;
     /** 体重 */
     @Mask
-    @Required(message = "weightが未設定です")
+    @NotNull(message = "weightが未設定です")
     @Pattern(regixPattern = RegexType.DECIMAL, message = "weightが数値でありません")
     @JsonProperty("weight")
     private BigDecimal weight;

@@ -8,9 +8,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.DateTimeException;
 import java.time.LocalDate;
@@ -20,8 +17,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
-import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
@@ -33,7 +28,6 @@ import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 import jp.co.ha.db.entity.InquiryStatusMt;
 import jp.co.ha.db.entity.RootRoleMt;
-import jp.co.ha.root.contents.healthcheck.controller.HealthCheckApiController;
 import jp.co.ha.root.contents.tools.controller.InquiryStatusMtListApiController;
 import jp.co.ha.root.contents.tools.controller.RoleMtListApiController;
 import jp.co.ha.root.contents.tools.request.InquiryStatusMtListApiRequest;
@@ -43,26 +37,11 @@ import jp.co.ha.root.contents.top.request.TopApiRequest;
 import jp.co.ha.root.type.RootApiResult;
 
 /**
- * 管理者APIの疎通確認、グラフ集計、ロールと問い合わせステータスの結果を検証する。
+ * 管理者APIのグラフ集計、ロールと問い合わせステータスの結果を検証する。
  *
  * @version 1.0.0
  */
 public class RootReadApiTest {
-
-    /**
-     * HTTPの疎通確認エンドポイントが成功コードをJSONで返すことを確認する。
-     *
-     * @throws Exception
-     *     疎通確認リクエストの実行に失敗した場合
-     */
-    @Test
-    void servesHealthCheckAtRootEndpoint() throws Exception {
-        var mvc = MockMvcBuilders.standaloneSetup(new HealthCheckApiController()).build();
-
-        mvc.perform(get("/api/root/healthcheck"))
-                .andExpect(status().isOk())
-                .andExpect(content().json("{\"result\":\"0\"}"));
-    }
 
     /**
      * うるう年2月の全日を検索し、登録数を対応するグラフへ割り当てる。
@@ -75,9 +54,7 @@ public class RootReadApiTest {
         LocalDateTime to = LocalDateTime.of(2024, 2, 29, 23, 59, 59);
         when(users.findMonthly(from, to)).thenReturn(List.of(dayCount(1, 3)));
         when(healthInfo.findMonthly(from, to)).thenReturn(List.of(dayCount(29, 7)));
-        TopApiController controller = new TopApiController();
-        ReflectionTestUtils.setField(controller, "userSearchService", users);
-        ReflectionTestUtils.setField(controller, "healthInfoSearchService", healthInfo);
+        TopApiController controller = new TopApiController(null, null, users, healthInfo);
 
         var response = controller.top(new TopApiRequest(), "202402");
 
@@ -104,9 +81,7 @@ public class RootReadApiTest {
         LocalDateTime from = LocalDateTime.of(2024, 2, 1, 0, 0);
         LocalDateTime to = LocalDateTime.of(2024, 2, 29, 23, 59, 59);
         when(users.findMonthly(from, to)).thenReturn(List.of(dayCount(1, 3)));
-        TopApiController controller = new TopApiController();
-        ReflectionTestUtils.setField(controller, "userSearchService", users);
-        ReflectionTestUtils.setField(controller, "healthInfoSearchService", healthInfo);
+        TopApiController controller = new TopApiController(null, null, users, healthInfo);
 
         var body = controller.account(new TopApiRequest(), "202402").getBody();
 
@@ -122,9 +97,7 @@ public class RootReadApiTest {
     void rejectsInvalidMonthWithoutQuerying() {
         HealthInfoSearchService healthInfo = mock(HealthInfoSearchService.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
-        TopApiController controller = new TopApiController();
-        ReflectionTestUtils.setField(controller, "healthInfoSearchService", healthInfo);
-        ReflectionTestUtils.setField(controller, "slack", slack);
+        TopApiController controller = new TopApiController(null, slack, null, healthInfo);
 
         var response = controller.healthinfo(new TopApiRequest(), "202413");
 
@@ -146,8 +119,7 @@ public class RootReadApiTest {
         entity.setRole("01");
         entity.setRoleName("閲覧");
         when(search.findAll()).thenReturn(List.of(entity));
-        RoleMtListApiController controller = new RoleMtListApiController();
-        ReflectionTestUtils.setField(controller, "rootRoleMtSearchService", search);
+        RoleMtListApiController controller = new RoleMtListApiController(null, null, search);
 
         var response = controller.get(new RoleMtListApiRequest());
 
@@ -168,8 +140,8 @@ public class RootReadApiTest {
         entity.setInquiryStatus("01");
         entity.setName("対応中");
         when(search.findAll(any(SelectOption.class))).thenReturn(List.of(entity));
-        InquiryStatusMtListApiController controller = new InquiryStatusMtListApiController();
-        ReflectionTestUtils.setField(controller, "service", search);
+        InquiryStatusMtListApiController controller = new InquiryStatusMtListApiController(null, null,
+                search);
 
         var response = controller.get(new InquiryStatusMtListApiRequest());
 

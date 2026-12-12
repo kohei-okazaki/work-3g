@@ -2,10 +2,12 @@ package jp.co.ha.root.contents.news.request;
 
 import jakarta.validation.Valid;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-import jp.co.ha.common.validator.annotation.Required;
 import jp.co.ha.common.web.form.BaseApiRequest;
 import jp.co.ha.root.base.BaseRootApiRequest;
 
@@ -18,20 +20,20 @@ public class NewsEntryApiRequest extends BaseRootApiRequest implements BaseApiRe
 
     /** タイトル */
     @JsonProperty("title")
-    @Required(message = "title is required")
+    @NotBlank(message = "title is required")
     private String title;
     /** お知らせに表示する日付の文字列 */
     @JsonProperty("date")
-    @Required(message = "date is required")
+    @NotBlank(message = "date is required")
     private String date;
     /** 詳細 */
     @JsonProperty("detail")
-    @Required(message = "detail is required")
+    @NotBlank(message = "detail is required")
     private String detail;
     /** タグ */
     @Valid
     @JsonProperty("tag")
-    @Required(message = "tag is required")
+    @NotNull(message = "tag is required")
     private Tag tag;
 
     /**
@@ -120,11 +122,11 @@ public class NewsEntryApiRequest extends BaseRootApiRequest implements BaseApiRe
 
         /** 色 */
         @JsonProperty("color")
-        @Required(message = "color is required")
+        @NotBlank(message = "color is required")
         private String color;
         /** お知らせに付けるタグの表示名 */
         @JsonProperty("name")
-        @Required(message = "name is required")
+        @NotBlank(message = "name is required")
         private String name;
 
         /**

@@ -5,7 +5,7 @@ import java.util.Locale;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 import org.springframework.web.servlet.ModelAndView;
@@ -26,8 +26,20 @@ public class DashboardExceptionHandler extends BaseExceptionHandler
         implements HandlerExceptionResolver {
 
     /** ダッシュボードで発生した例外を Slack に通知するためのコンポーネント */
-    @Autowired
-    private SlackApiComponent slack;
+    private final SlackApiComponent slack;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param messageSource
+     *     エラーコードに対応する応答メッセージを解決するメッセージソース。
+     * @param slack
+     *     ダッシュボードで発生した例外を Slack に通知するためのコンポーネント
+     */
+    public DashboardExceptionHandler(MessageSource messageSource, SlackApiComponent slack) {
+        super(messageSource);
+        this.slack = slack;
+    }
 
     @Override
     public ModelAndView resolveException(HttpServletRequest request,

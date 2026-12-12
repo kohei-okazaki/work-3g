@@ -2,12 +2,14 @@ package jp.co.ha.root.contents.appuser.request;
 
 import java.time.LocalDate;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jp.co.ha.common.validator.annotation.Future;
 import jp.co.ha.common.validator.annotation.MailAddress;
-import jp.co.ha.common.validator.annotation.Required;
 import jp.co.ha.common.web.form.BaseApiRequest;
 import jp.co.ha.root.base.BaseRootApiRequest;
 
@@ -20,12 +22,12 @@ public class AppUserEditApiRequest extends BaseRootApiRequest implements BaseApi
 
     /** メールアドレス */
     @JsonProperty("mail_address")
-    @Required(message = "mail_address is required")
+    @NotBlank(message = "mail_address is required")
     @MailAddress(message = "invalid mail_address format")
     private String mailAddress;
     /** パスワード有効期限 */
     @JsonProperty("password_expire")
-    @Required(message = "password_expire is required")
+    @NotNull(message = "password_expire is required")
     @Future(message = "password_expire is must be future")
     @JsonFormat(pattern = "yyyy/MM/dd", timezone = "Asia/Tokyo")
     private LocalDate passwordExpire;

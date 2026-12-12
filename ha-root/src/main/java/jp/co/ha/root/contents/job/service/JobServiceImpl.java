@@ -5,7 +5,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -28,8 +27,17 @@ import jp.co.ha.root.contents.job.response.JobListApiResponse.JobParameter;
 public class JobServiceImpl implements JobService {
 
     /** バッチジョブの実行履歴とページ分割に必要な総件数を取得するサービス */
-    @Autowired
-    private BatchJobSearchService searchService;
+    private final BatchJobSearchService searchService;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param searchService
+     *     バッチジョブの実行履歴とページ分割に必要な総件数を取得するサービス
+     */
+    public JobServiceImpl(BatchJobSearchService searchService) {
+        this.searchService = searchService;
+    }
 
     @Override
     public List<Job> getJobList(Pageable pageable) {

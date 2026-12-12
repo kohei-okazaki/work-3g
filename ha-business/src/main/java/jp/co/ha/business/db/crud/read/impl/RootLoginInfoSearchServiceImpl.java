@@ -3,7 +3,6 @@ package jp.co.ha.business.db.crud.read.impl;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,11 +23,23 @@ import jp.co.ha.db.mapper.custom.CompositeRootUserInfoMapper;
 public class RootLoginInfoSearchServiceImpl implements RootLoginInfoSearchService {
 
     /** 管理者サイトユーザログイン情報Mapper */
-    @Autowired
-    private RootLoginInfoMapper mapper;
+    private final RootLoginInfoMapper mapper;
     /** 管理者サイトユーザテーブルの複合Mapper */
-    @Autowired
-    private CompositeRootUserInfoMapper compositeMapper;
+    private final CompositeRootUserInfoMapper compositeMapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     管理者サイトユーザログイン情報Mapper
+     * @param compositeMapper
+     *     管理者サイトユーザテーブルの複合Mapper
+     */
+    RootLoginInfoSearchServiceImpl(RootLoginInfoMapper mapper,
+            CompositeRootUserInfoMapper compositeMapper) {
+        this.mapper = mapper;
+        this.compositeMapper = compositeMapper;
+    }
 
     @Select
     @Override

@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.StringJoiner;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -45,23 +44,45 @@ import jp.co.ha.db.entity.NewsInfo;
 public class NewsComponent {
 
     /** S3に保存するお知らせ本文をJSONとDTOの間で変換する処理 */
-    private static final JsonReader JSON_READER = new JsonReader();
+    private JsonReader jsonReader;
 
     /** お知らせ本文の格納先と公開状態をデータベースに登録するサービス */
-    @Autowired
-    private NewsInfoCreateService createService;
+    private final NewsInfoCreateService createService;
     /** お知らせの論理削除をデータベースに反映するサービス */
-    @Autowired
-    private NewsInfoUpdateService updateService;
+    private final NewsInfoUpdateService updateService;
     /** お知らせ一覧や詳細用にデータベースの管理情報を参照するサービス */
-    @Autowired
-    private NewsInfoSearchService searchService;
+    private final NewsInfoSearchService searchService;
     /** お知らせ本文のS3への保存、読み出し、削除を行うコンポーネント */
-    @Autowired
-    private AwsS3Component s3;
+    private final AwsS3Component s3;
     /** お知らせの登録・編集内容をSlackへ通知するコンポーネント */
-    @Autowired
-    private SlackApiComponent slack;
+    private final SlackApiComponent slack;
+
+    /**
+     * お知らせ本文の読み書きに使用するJSONリーダーを設定する。
+     *
+     * @param jsonReader
+     *     保存済みのお知らせ本文を読み込み、更新内容をJSONに変換するリーダー
+     * @param createService
+     *     お知らせ本文の格納先と公開状態をデータベースに登録するサービス
+     * @param updateService
+     *     お知らせの論理削除をデータベースに反映するサービス
+     * @param searchService
+     *     お知らせ一覧や詳細用にデータベースの管理情報を参照するサービス
+     * @param s3
+     *     お知らせ本文のS3への保存、読み出し、削除を行うコンポーネント
+     * @param slack
+     *     お知らせの登録・編集内容をSlackへ通知するコンポーネント
+     */
+    NewsComponent(JsonReader jsonReader, NewsInfoCreateService createService,
+            NewsInfoUpdateService updateService, NewsInfoSearchService searchService,
+            AwsS3Component s3, SlackApiComponent slack) {
+        this.createService = createService;
+        this.updateService = updateService;
+        this.searchService = searchService;
+        this.s3 = s3;
+        this.slack = slack;
+        this.jsonReader = jsonReader;
+    }
 
     /**
      * 指定したページのお知らせ情報リストを取得する
@@ -103,7 +124,7 @@ public class NewsComponent {
     public NewsDto getNewsDto(String s3Key) throws BaseException {
         // S3からお知らせJSONを取得
         try (InputStream is = s3.getS3ObjectByKey(s3Key)) {
-            return JSON_READER.read(is, NewsDto.class);
+            return jsonReader.read(is, NewsDto.class);
         } catch (IOException e) {
             throw new SystemRuntimeException(e);
         }
@@ -221,7 +242,7 @@ public class NewsComponent {
     }
 
     /**
-     * お知らせ情報JSON アップロード
+     * お知らせ本文をJSONとして保存し、同じ内容をSlackに共有する。
      *
      * @param s3Key
      *     S3キー
@@ -235,7 +256,7 @@ public class NewsComponent {
     private void upload(String s3Key, NewsDto dto) throws BaseException {
 
         try {
-            byte[] jsonByte = JSON_READER.read(dto).getBytes(Charset.UTF_8.getValue());
+            byte[] jsonByte = jsonReader.read(dto).getBytes(Charset.UTF_8.getValue());
 
             try (InputStream is = new ByteArrayInputStream(jsonByte)) {
                 s3.putFile(s3Key, Long.valueOf(jsonByte.length), is);

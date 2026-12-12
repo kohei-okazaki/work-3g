@@ -31,7 +31,7 @@ public class ExcelConfig {
 
         /* 必須項目 */
         /** ファイル名 */
-        private final String fileName;
+        private final String FILE_NAME;
 
         /* 任意項目 */
         /** ファイル名の変換に使用する文字コード。指定がなければUTF-8。 */
@@ -50,7 +50,7 @@ public class ExcelConfig {
          *     ファイル名
          */
         public ExcelConfigBuilder(String fileName) {
-            this.fileName = fileName;
+            this.FILE_NAME = fileName;
         }
 
         /**
@@ -116,7 +116,7 @@ public class ExcelConfig {
      *     ExcelConfigのビルダー
      */
     private ExcelConfig(ExcelConfigBuilder builder) {
-        this.FILE_NAME = builder.fileName;
+        this.FILE_NAME = builder.FILE_NAME;
         this.CHARSET = builder.charset;
         this.HAS_HEADER = builder.hasHeader;
         this.HAS_FOOTER = builder.hasFooter;

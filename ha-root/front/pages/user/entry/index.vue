@@ -8,10 +8,11 @@
         <v-card>
           <v-card-title>{{ title }}</v-card-title>
           <v-card-text>
-            <v-form ref="entryForm">
+            <v-form v-if="api_data.api_result !== '0'" ref="entryForm">
               <v-text-field
                 v-model="password"
                 label="パスワード"
+                autocomplete="new-password"
                 prepend-icon="mdi-lock"
                 :append-icon="passwordToggle.passwordIcon"
                 :type="passwordToggle.passwordType"
@@ -21,6 +22,7 @@
               <v-text-field
                 v-model="confPassword"
                 label="確認用パスワード"
+                autocomplete="new-password"
                 prepend-icon="mdi-lock"
                 :append-icon="confPasswordToggle.confPasswordIcon"
                 :type="confPasswordToggle.confPasswordType"
@@ -29,10 +31,9 @@
               ></v-text-field>
             </v-form>
             <v-card-text v-if="api_data.api_result === '0'">
-              以下の情報をログイン画面より入力し、ログインしてください
+              以下のログインIDと、登録時に入力したパスワードでログインしてください
               <ul>
                 <li>ログインID = {{ api_data.seq_login_id }}</li>
-                <li>パスワード = {{ password }}</li>
               </ul>
             </v-card-text>
           </v-card-text>
@@ -160,6 +161,8 @@ export default {
           // ユーザ作成APIが正常終了した場合
           this.api_data.api_result = result.data.result;
           this.api_data.seq_login_id = result.data.seq_login_id;
+          this.password = "";
+          this.confPassword = "";
         } else {
           this.error.hasError = true;
           this.error.message = getErrorMessage(

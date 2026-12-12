@@ -1,0 +1,9 @@
+system:
+  env: local
+
+aws:
+  s3:
+    backet: healthinfo-app-local
+  sqs:
+    queue:
+      api_log: local_api_log.fifo
