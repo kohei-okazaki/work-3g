@@ -1,6 +1,6 @@
 package jp.co.ha.business.config;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.*;
 
 import java.util.Arrays;
 
@@ -43,30 +43,37 @@ public class BusinessConfigTest {
      *     適用されるAPIログキュー名
      */
     @ParameterizedTest
-    @CsvSource({ "local,local_api_log.fifo", "dev,profile-test.fifo" })
-    void resolvesImportedPropertiesWithBootAutoConfiguration(String profile, String queueName) {
+    @CsvSource({ "local,local_api_log.fifo", "dev,dev_api_log.fifo" })
+    void resolvesImportedPropertiesWithBootAutoConfiguration(String profile,
+            String queueName) {
         new ApplicationContextRunner()
-                .withConfiguration(AutoConfigurations.of(PropertyPlaceholderAutoConfiguration.class,
-                        JacksonAutoConfiguration.class, HttpMessageConvertersAutoConfiguration.class,
-                        RestClientAutoConfiguration.class))
-                .withUserConfiguration(CommonConfig.class, BusinessConfig.class, ImportedValues.class)
+                .withConfiguration(
+                        AutoConfigurations.of(PropertyPlaceholderAutoConfiguration.class,
+                                JacksonAutoConfiguration.class,
+                                HttpMessageConvertersAutoConfiguration.class,
+                                RestClientAutoConfiguration.class))
+                .withUserConfiguration(CommonConfig.class, BusinessConfig.class,
+                        ImportedValues.class)
                 .withPropertyValues("spring.profiles.active=" + profile,
                         "spring.config.import=classpath:/common.yml,classpath:/"
                                 + profile + "/healthInfo.properties",
-                        "API_LOG_QUEUE_NAME=profile-test.fifo")
+                        "API_LOG_QUEUE_NAME=dev_api_log.fifo")
                 .withInitializer(context -> {
                     var sources = context.getEnvironment().getPropertySources();
-                    sources.remove(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME);
-                    sources.remove(StandardEnvironment.SYSTEM_PROPERTIES_PROPERTY_SOURCE_NAME);
+                    sources.remove(
+                            StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME);
+                    sources.remove(
+                            StandardEnvironment.SYSTEM_PROPERTIES_PROPERTY_SOURCE_NAME);
                 })
                 .withInitializer(new ConfigDataApplicationContextInitializer())
                 // 設定の検証に必要なBeanのみ取得し、DBなどに依存する業務Beanの初期化を避ける。
-                .withInitializer(context -> context.addBeanFactoryPostProcessor(factory ->
-                        Arrays.stream(factory.getBeanDefinitionNames())
+                .withInitializer(context -> context.addBeanFactoryPostProcessor(
+                        factory -> Arrays.stream(factory.getBeanDefinitionNames())
                                 .map(factory::getBeanDefinition)
                                 .forEach(definition -> definition.setLazyInit(true))))
                 .run(context -> {
-                    assertThat(context).hasSingleBean(PropertySourcesPlaceholderConfigurer.class)
+                    assertThat(context)
+                            .hasSingleBean(PropertySourcesPlaceholderConfigurer.class)
                             .hasSingleBean(JsonConfig.class)
                             .hasSingleBean(JsonMapper.class)
                             .hasSingleBean(JsonReader.class)
@@ -74,15 +81,20 @@ public class BusinessConfigTest {
                             .hasSingleBean(AwsProperties.class)
                             .hasSingleBean(HealthInfoProperties.class);
                     assertThat(context.getBeansOfType(BaseApi.class)).hasSize(6);
-                    assertThat(context.getBean(JsonReader.class).read(ResultType.FAILURE)).isEqualTo("\"1\"");
-                    assertThat(context.getBeanFactory().getBeanDefinition("propertySourcesPlaceholderConfigurer")
-                            .getBeanClassName()).isEqualTo(PropertyPlaceholderAutoConfiguration.class.getName());
+                    assertThat(context.getBean(JsonReader.class).read(ResultType.FAILURE))
+                            .isEqualTo("\"1\"");
+                    assertThat(context.getBeanFactory()
+                            .getBeanDefinition("propertySourcesPlaceholderConfigurer")
+                            .getBeanClassName()).isEqualTo(
+                                    PropertyPlaceholderAutoConfiguration.class.getName());
                     var values = context.getBean(ImportedValues.class);
                     assertThat(values.profile()).isEqualTo(profile);
                     assertThat(context.getBean(SystemProperties.class))
-                            .isEqualTo(new SystemProperties("10", SystemProperties.Environment.of(profile)));
+                            .isEqualTo(new SystemProperties("10",
+                                    SystemProperties.Environment.of(profile)));
                     assertThat(values.apiUrl()).isNotBlank()
-                            .isEqualTo(context.getBean(HealthInfoProperties.class).healthInfoApiUrl());
+                            .isEqualTo(context.getBean(HealthInfoProperties.class)
+                                    .healthInfoApiUrl());
                     var aws = context.getBean(AwsProperties.class);
                     assertThat(aws.region().id()).isEqualTo("ap-northeast-1");
                     assertThat(aws.backet()).isEqualTo("healthinfo-app-" + profile);
