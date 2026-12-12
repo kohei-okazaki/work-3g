@@ -10,7 +10,7 @@ Docker DesktopのWSL2バックエンドと対象ディストリビューショ�
 
 以下のコマンドはWSL2のシェルでリポジトリルートから実行します。`ha-build/docker/const.txt` の `BASE_DIR` は、既定値 `/mnt/c/app/git/work-3g` と実際の配置が異なる場合に `pwd` の出力に合わせます。`ha-batch/docker/` のシェルを使う場合は、そちらの `const.txt` も同様に設定します。
 
-[.env.example](../.env.example) をリポジトリルートの `.env` にコピーし、`DB_USER`、`DB_PW`、`MYSQL_ROOT_PASSWORD` を設定します。パスワードに `$` を含む場合は、Composeによる変数展開を防ぐために値をシングルクォートで囲みます。Composeは `DB_USER` と `DB_PW` をMySQLとJavaサービスに渡します。
+[.env.example](../.env.example) をリポジトリルートの `.env` にコピーし、`SPRING_DATASOURCE_USERNAME`、`SPRING_DATASOURCE_PASSWORD`、`MYSQL_ROOT_PASSWORD` を設定します。パスワードに `$` を含む場合は、Composeによる変数展開を防ぐために値をシングルクォートで囲みます。ComposeはJavaサービスにこのユーザー名とパスワードを同名で渡し、MySQLには `MYSQL_USER` と `MYSQL_PASSWORD` として渡します。`SPRING_DATASOURCE_URL` はCompose内のMySQLを指すように設定済みです。
 
 既存のMySQLボリュームを使う場合は、登録済みユーザーの認証情報を指定してください。MySQLイメージはデータディレクトリの初期化時に環境変数からユーザーとパスワードを設定します。
 
@@ -55,7 +55,7 @@ mvn -f ha-pom/pom.xml -Plocal validate
 
 API、ダッシュボード、管理者APIを個別にパッケージ化する場合は、`:ha-batch` をそれぞれ `:ha-api`、`:ha-dashboard`、`:ha-root` に置き換えます。
 
-IDEやMavenからJavaアプリを直接起動する場合は、起動設定で `SPRING_PROFILES_ACTIVE=local` と接続先の `DB_URL` を指定し、`.env` の `DB_USER` と `DB_PW` を環境変数として渡します。ホストからComposeのMySQLに接続する場合、JDBC URLのホストは `127.0.0.1` です。
+IDEやMavenからJavaアプリを直接起動する場合は、起動設定で `SPRING_PROFILES_ACTIVE=local` と接続先の `SPRING_DATASOURCE_URL` を指定し、`.env` の `SPRING_DATASOURCE_USERNAME` と `SPRING_DATASOURCE_PASSWORD` を環境変数として渡します。ホストからComposeのMySQLに接続する場合、JDBC URLのホストは `127.0.0.1` です。
 
 ## CSV・バッチ用ディレクトリ
 
@@ -88,14 +88,13 @@ docker compose --project-directory . -f ha-build/docker/docker-compose.yml \
 
 ```bash
 mvn -f ha-pom/pom.xml -pl :ha-db -am -Plocal -Dmaven.test.skip=true clean install
-flyway_db=(-f ha-db/pom.xml "-DDB_URL=$DB_URL" "-DDB_USER=$DB_USER" "-DDB_PW=$DB_PW")
-mvn "${flyway_db[@]}" flyway:info
+mvn -f ha-db/pom.xml flyway:info
 ```
 
 `info` で接続先と未適用のマイグレーションを確認してから、必要な操作を実行します。
 
-- マイグレーションを適用する場合は `mvn "${flyway_db[@]}" flyway:migrate` を実行します。
-- 履歴の修復が必要な場合は、原因と対象を特定し、ローカルDBをバックアップした上で `mvn "${flyway_db[@]}" flyway:repair` を実行します。修復はスキーマ履歴を変更します。適用時と同じマイグレーションの配置先を使用し、修復後に `flyway:info` で履歴を確認してください。
+- マイグレーションを適用する場合は `mvn -f ha-db/pom.xml flyway:migrate` を実行します。
+- 履歴の修復が必要な場合は、原因と対象を特定し、ローカルDBをバックアップした上で `mvn -f ha-db/pom.xml flyway:repair` を実行します。修復はスキーマ履歴を変更します。適用時と同じマイグレーションの配置先を使用し、修復後に `flyway:info` で履歴を確認してください。
 
 ## ドキュメントサイト
 

@@ -14,9 +14,9 @@ services:
       SERVER_PORT: "8081"
       SPRING_PROFILES_ACTIVE: local
       SPRING_FLYWAY_ENABLED: "true"
-      DB_URL: "jdbc:mysql://mysql:3306/work3g?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Tokyo"
-      DB_USER: "${DB_USER:?Set DB_USER in .env}"
-      DB_PW: "${DB_PW:?Set DB_PW in .env}"
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/work3g?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Tokyo"
+      SPRING_DATASOURCE_USERNAME: "${SPRING_DATASOURCE_USERNAME:?Set SPRING_DATASOURCE_USERNAME in .env}"
+      SPRING_DATASOURCE_PASSWORD: "${SPRING_DATASOURCE_PASSWORD:?Set SPRING_DATASOURCE_PASSWORD in .env}"
       # AWSプロファイル
       AWS_PROFILE: default
       HEALTHINFO_DASHBOARD_URL: "http://ha-dashboard:8080/"
@@ -53,9 +53,9 @@ services:
       SERVER_PORT: "8080"
       SPRING_PROFILES_ACTIVE: local
       SPRING_FLYWAY_ENABLED: "true"
-      DB_URL: "jdbc:mysql://mysql:3306/work3g?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Tokyo"
-      DB_USER: "${DB_USER:?Set DB_USER in .env}"
-      DB_PW: "${DB_PW:?Set DB_PW in .env}"
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/work3g?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Tokyo"
+      SPRING_DATASOURCE_USERNAME: "${SPRING_DATASOURCE_USERNAME:?Set SPRING_DATASOURCE_USERNAME in .env}"
+      SPRING_DATASOURCE_PASSWORD: "${SPRING_DATASOURCE_PASSWORD:?Set SPRING_DATASOURCE_PASSWORD in .env}"
       # AWSプロファイル
       AWS_PROFILE: default
       HEALTHINFO_DASHBOARD_URL: "http://ha-dashboard:8080/"
@@ -92,9 +92,9 @@ services:
       SERVER_PORT: "8082"
       SPRING_PROFILES_ACTIVE: local
       SPRING_FLYWAY_ENABLED: "true"
-      DB_URL: "jdbc:mysql://mysql:3306/work3g?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Tokyo"
-      DB_USER: "${DB_USER:?Set DB_USER in .env}"
-      DB_PW: "${DB_PW:?Set DB_PW in .env}"
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/work3g?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Tokyo"
+      SPRING_DATASOURCE_USERNAME: "${SPRING_DATASOURCE_USERNAME:?Set SPRING_DATASOURCE_USERNAME in .env}"
+      SPRING_DATASOURCE_PASSWORD: "${SPRING_DATASOURCE_PASSWORD:?Set SPRING_DATASOURCE_PASSWORD in .env}"
       # AWSプロファイル
       AWS_PROFILE: default
       HEALTHINFO_DASHBOARD_URL: "http://ha-dashboard:8080/"
@@ -172,9 +172,9 @@ services:
       TZ: Asia/Tokyo
       SPRING_PROFILES_ACTIVE: local
       SPRING_FLYWAY_ENABLED: "true"
-      DB_URL: "jdbc:mysql://mysql:3306/work3g?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Tokyo"
-      DB_USER: "${DB_USER:?Set DB_USER in .env}"
-      DB_PW: "${DB_PW:?Set DB_PW in .env}"
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/work3g?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Tokyo"
+      SPRING_DATASOURCE_USERNAME: "${SPRING_DATASOURCE_USERNAME:?Set SPRING_DATASOURCE_USERNAME in .env}"
+      SPRING_DATASOURCE_PASSWORD: "${SPRING_DATASOURCE_PASSWORD:?Set SPRING_DATASOURCE_PASSWORD in .env}"
       # AWSプロファイル
       AWS_PROFILE: default
       HEALTHINFO_DASHBOARD_URL: "http://ha-dashboard:8080/"
@@ -206,8 +206,8 @@ services:
       TZ: Asia/Tokyo
       MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}"
       MYSQL_DATABASE: work3g
-      MYSQL_USER: "${DB_USER:?Set DB_USER in .env}"
-      MYSQL_PASSWORD: "${DB_PW:?Set DB_PW in .env}"
+      MYSQL_USER: "${SPRING_DATASOURCE_USERNAME:?Set SPRING_DATASOURCE_USERNAME in .env}"
+      MYSQL_PASSWORD: "${SPRING_DATASOURCE_PASSWORD:?Set SPRING_DATASOURCE_PASSWORD in .env}"
     ports:
       - "3306:3306"
     volumes:

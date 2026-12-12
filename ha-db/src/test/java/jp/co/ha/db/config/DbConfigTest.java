@@ -24,6 +24,7 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.caffeine.CaffeineCache;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
+import org.springframework.core.env.SystemEnvironmentPropertySource;
 import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -43,7 +44,8 @@ import jp.co.ha.db.mapper.custom.AccountRecoveryMapper;
 public class DbConfigTest {
 
     /**
-     * 両プロファイルで接続情報を外部から受け取り、MyBatis、JDBC、キャッシュを自動構成できることを確認する。
+     * 両プロファイルで標準環境変数から接続情報を取得し、JDBCドライバを自動判定して
+     * MyBatis、JDBC、キャッシュを構成できることを確認する。
      *
      * @param profile
      *     起動時に有効にするプロファイル
@@ -53,6 +55,11 @@ public class DbConfigTest {
     void autoConfiguresDatabaseAndCache(String profile) {
         String url = "jdbc:h2:mem:auto_config_" + profile;
         new ApplicationContextRunner()
+                .withInitializer(context -> context.getEnvironment().getPropertySources()
+                        .replace("systemEnvironment", new SystemEnvironmentPropertySource("systemEnvironment", Map.of(
+                                "SPRING_DATASOURCE_URL", url,
+                                "SPRING_DATASOURCE_USERNAME", "sa",
+                                "SPRING_DATASOURCE_PASSWORD", "h2-test-password"))))
                 .withInitializer(new ConfigDataApplicationContextInitializer())
                 .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class,
                         DataSourceTransactionManagerAutoConfiguration.class, MybatisAutoConfiguration.class,
@@ -61,8 +68,6 @@ public class DbConfigTest {
                 .withBean(EntityCrypter.class, () -> mock(EntityCrypter.class))
                 .withPropertyValues("spring.config.import=classpath:/common.yml",
                         "spring.profiles.active=" + profile,
-                        "DB_URL=" + url, "DB_USER=sa", "DB_PW=h2-test-password",
-                        "spring.datasource.driver-class-name=org.h2.Driver",
                         "spring.datasource.hikari.transaction-isolation=TRANSACTION_REPEATABLE_READ")
                 .run(context -> {
                     assertNull(context.getStartupFailure());
@@ -84,6 +89,7 @@ public class DbConfigTest {
                     var dataSource = assertInstanceOf(HikariDataSource.class,
                             context.getBean(DataSource.class));
                     assertEquals(url, dataSource.getJdbcUrl());
+                    assertEquals("org.h2.Driver", dataSource.getDriverClassName());
                     assertEquals("sa", dataSource.getUsername());
                     assertEquals("h2-test-password", dataSource.getPassword());
                     assertEquals(8, dataSource.getMaximumPoolSize());

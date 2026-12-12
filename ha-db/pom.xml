@@ -18,6 +18,10 @@
     <jacoco.minimum.line.coverage>0.16</jacoco.minimum.line.coverage>
     <mybatis-generator-version>2.0.0</mybatis-generator-version>
     <flyway-maven-plugin-version>13.13.0</flyway-maven-plugin-version>
+    <!-- MyBatis Generator は環境変数を直接参照せず、Maven のプロジェクトプロパティを参照する。 -->
+    <SPRING_DATASOURCE_URL>${env.SPRING_DATASOURCE_URL}</SPRING_DATASOURCE_URL>
+    <SPRING_DATASOURCE_USERNAME>${env.SPRING_DATASOURCE_USERNAME}</SPRING_DATASOURCE_USERNAME>
+    <SPRING_DATASOURCE_PASSWORD>${env.SPRING_DATASOURCE_PASSWORD}</SPRING_DATASOURCE_PASSWORD>
   </properties>
 
   <dependencies>
@@ -71,9 +75,9 @@
         <artifactId>flyway-maven-plugin</artifactId>
         <version>${flyway-maven-plugin-version}</version>
         <configuration>
-          <url>${DB_URL}</url>
-          <user>${DB_USER}</user>
-          <password>${DB_PW}</password>
+          <url>${SPRING_DATASOURCE_URL}</url>
+          <user>${SPRING_DATASOURCE_USERNAME}</user>
+          <password>${SPRING_DATASOURCE_PASSWORD}</password>
           <locations>
             <location>classpath:/db/migration</location>
           </locations>

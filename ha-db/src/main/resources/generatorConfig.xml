@@ -16,9 +16,9 @@
     <plugin type="jp.co.ha.db.plugin.AnnotatedSerializablePlugin" />
 
     <jdbcConnection driverClass="com.mysql.cj.jdbc.Driver"
-                    connectionURL="${DB_URL}"
-                    userId="${DB_USER}"
-                    password="${DB_PW}" />
+                    connectionURL="${SPRING_DATASOURCE_URL}"
+                    userId="${SPRING_DATASOURCE_USERNAME}"
+                    password="${SPRING_DATASOURCE_PASSWORD}" />
 
     <javaTypeResolver>
       <!-- MyBatisの日付関係をLocalDateTimeなどで定義するため -->

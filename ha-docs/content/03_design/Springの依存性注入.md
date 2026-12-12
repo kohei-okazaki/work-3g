@@ -9,13 +9,13 @@
 
 [Issue #1281](https://github.com/kohei-okazaki/work-3g/issues/1281) の調査では、旧 `BeanLoader` の取得・初期化処理の呼び出し元は専用テストのみだった。Beanの未登録や候補の重複を `null` として扱う本番処理はなく、既存の呼び出し元を移行するための `ObjectProvider` の追加も不要だった。
 
-起動テストでは、Webの3アプリケーションをサーブレットのテスト環境で、バッチを非Webのテスト環境で起動する。循環参照を禁止した状態で、代表的なコントローラーまたはジョブを注入できることを確認する。データソースはテスト用のH2インメモリDBを使う。起動確認中はFlywayによるマイグレーション、バッチジョブの自動実行、回復メールの定期実行を抑止する。
+起動テストでは、Webの3アプリケーションをサーブレットのテスト環境で、バッチを非Webのテスト環境で起動する。循環参照を禁止した状態で、代表的なコントローラーまたはジョブを注入できることを確認する。API・管理API・バッチはH2を使い、Flywayとバッチジョブの自動実行を抑止する。DashboardはTestcontainersで専用のMySQLを起動し、Flywayでマイグレーションを適用する。テスト用の `jdbc:tc:` URLに限り、TestcontainersのJDBCドライバを明示する。
 
 ## 外部設定
 
 各アプリケーションは `application-local.yml` または `application-dev.yml` の `spring.config.import` で、`ha-common` の [共通YAML](../../../ha-common/src/main/resources/common.yml) と対象環境の `healthInfo.properties` を読み込む。Spring Bootは共通YAMLと同じ場所にある `common-local.yml` または `common-dev.yml` を、有効なプロファイルに応じて追加で読み込む。環境変数、システムプロパティ、コマンドライン引数による上書きは、Spring Bootのプロパティソース優先順位に従う。
 
-データソースは `DB_URL`、`DB_USER`、`DB_PW` を参照する。ローカルではDocker Composeがリポジトリルートの `.env` から認証情報を渡す。devではECSがタスク定義の `secrets` でParameter StoreのSecureStringを参照し、DBパスワードを `DB_PW` に注入する。
+Spring BootはJDBC URLからドライバを自動判定する。共通YAMLの `spring.datasource` にはHikariCPのプール設定だけを置き、接続情報として環境変数 `SPRING_DATASOURCE_URL`、`SPRING_DATASOURCE_USERNAME`、`SPRING_DATASOURCE_PASSWORD` を参照する。ローカルではDocker Composeがリポジトリルートの `.env` から認証情報を渡す。devではECSがタスク定義の `secrets` でParameter StoreのSecureStringを参照し、DBパスワードを `SPRING_DATASOURCE_PASSWORD` に注入する。
 
 暗号処理の実行時にParameter Storeから `/{環境}/crypt_mode`、`/{環境}/crypt_key`、`/{環境}/crypt_shift` を取得する。`{環境}` は `local` または `dev` で、`SecureString` の場合は復号した値を使用する。
 

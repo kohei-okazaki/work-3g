@@ -19,7 +19,6 @@ import org.springframework.test.context.ActiveProfiles;
 @SpringBootTest(classes = Application.class, webEnvironment = WebEnvironment.NONE, properties = {
         "spring.main.allow-circular-references=false",
         "spring.datasource.url=jdbc:h2:mem:batch_startup",
-        "spring.datasource.driver-class-name=org.h2.Driver",
         "spring.datasource.username=sa",
         "spring.datasource.password=",
         "spring.flyway.enabled=false",

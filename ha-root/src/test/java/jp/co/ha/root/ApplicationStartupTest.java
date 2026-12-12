@@ -17,7 +17,6 @@ import jp.co.ha.root.contents.top.controller.TopApiController;
 @SpringBootTest(classes = Application.class, properties = {
         "spring.main.allow-circular-references=false",
         "spring.datasource.url=jdbc:h2:mem:root_startup",
-        "spring.datasource.driver-class-name=org.h2.Driver",
         "spring.datasource.username=sa",
         "spring.datasource.password=",
         "spring.flyway.enabled=false"
