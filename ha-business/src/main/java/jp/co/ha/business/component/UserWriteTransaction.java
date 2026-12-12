@@ -24,7 +24,8 @@ public class UserWriteTransaction {
      * @param transactionTemplate
      *     利用者と管理者の関連レコードをまとめて書き込むテンプレート
      */
-    public UserWriteTransaction(@Qualifier("userWriteTransactionTemplate") TransactionTemplate transactionTemplate) {
+    public UserWriteTransaction(
+            @Qualifier("userWriteTransactionTemplate") TransactionTemplate transactionTemplate) {
         this.transactionTemplate = new TransactionTemplate(
                 transactionTemplate.getTransactionManager(), transactionTemplate);
     }
@@ -40,6 +41,7 @@ public class UserWriteTransaction {
      * @throws WriteFailure
      *     処理中またはコミット時に失敗した場合
      */
+    @SuppressWarnings("unused")
     public <T> T execute(Callable<T> work) {
         var readyToCommit = new AtomicBoolean();
         try {

@@ -19,7 +19,6 @@ import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.io.file.csv.model.HealthInfoCsvUploadModel;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
 import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.common.util.BeanUtil;
 import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.common.validator.ValidateErrorResult;
 import jp.co.ha.common.validator.ValidateErrorResult.ValidateError;
@@ -79,7 +78,7 @@ public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistServ
             ValidateErrorResult result = validator.validate(model);
 
             // 相関チェック
-            if (!model.getSeqUserId().equals(String.valueOf(seqUserId))) {
+            if (!String.valueOf(seqUserId).equals(model.getSeqUserId())) {
                 throw new BusinessException(ILLEGAL_ACCESS_ERROR, ++i + "行目のユーザIDが不正です");
             }
             if (result.hasError()) {
@@ -139,12 +138,8 @@ public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistServ
         return modelList.stream().map(e -> {
             HealthInfoRegistApiRequest request = new HealthInfoRegistApiRequest();
 
-            BeanUtil.copy(e, request, (src, dest) -> {
-                HealthInfoCsvUploadModel srcModel = (HealthInfoCsvUploadModel) src;
-                HealthInfoRegistApiRequest destRequest = (HealthInfoRegistApiRequest) dest;
-                destRequest.setHeight(new BigDecimal(srcModel.getHeight()));
-                destRequest.setWeight(new BigDecimal(srcModel.getWeight()));
-            });
+            request.setHeight(new BigDecimal(e.getHeight()));
+            request.setWeight(new BigDecimal(e.getWeight()));
 
             return request;
         }).collect(Collectors.toList());

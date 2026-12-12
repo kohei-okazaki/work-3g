@@ -129,7 +129,7 @@ Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を
 
 | 境界 | 実装・構成 |
 | --- | --- |
-| Dashboard | Spring Security のフォームログインとセッションを使い、公開画面を含む全POSTでCSRFを検証する。ログアウトはPOSTのみ。アカウント回復には専用チェーンを使う。通常画面の確認・確定時の多重送信制御はインターセプターで行う。[Dashboard 設定](ha-dashboard/src/main/java/jp/co/ha/dashboard/config/DashboardConfig.java) |
+| Dashboard | Spring Security のフォームログインとセッションを使い、公開画面を含む全POSTでCSRFを検証する。保護画面の操作対象は[認証Principal](ha-dashboard/src/main/java/jp/co/ha/dashboard/login/auth/DashboardAuthInfo.java)から取得し、セッションの表示用IDとの不一致はログインへ戻す。ログアウトはPOSTのみ。アカウント回復には専用チェーンを使う。通常画面の確認・確定時の多重送信制御はインターセプターで行う。[Dashboard 設定](ha-dashboard/src/main/java/jp/co/ha/dashboard/config/DashboardConfig.java) |
 | 健康情報 API | `Api-Key` ヘッダーとパスの利用者 ID を受け取り、業務サービスが対象アカウントの状態と API キーを確認する。[API 共通サービス](ha-business/src/main/java/jp/co/ha/business/api/healthinfoapp/service/CommonService.java) |
 | 管理 API と UI | ログイン時に Bearer JWT を発行し、保護対象の API が署名などを検証する。許可するブラウザーのオリジンは管理 API の CORS 設定で指定する。フロントはトークンをローカルストレージに保持し、画面の表示制御にも管理者権限を使う。操作単位の保護に関する実装状況は要件書を参照する。[API セキュリティ設定](ha-root/src/main/java/jp/co/ha/root/config/WebSecurityConfig.java) · [管理機能の要件](ha-docs/content/01_requirements/05_root/要件定義書.md) |
 | Track と計算 API | Track は Terraform のネットワーク設定と Django の許可ホスト設定を使う。計算 API の CloudFormation は HTTP ルートを Lambda に統合する。現行の両 API の入口にアプリ独自のリクエスト認証は定義されていない。[Track 設定](ha_track/ha_track/settings.py) · [Track API ソース](ha_track/api/) · [計算 API テンプレート](ha-calc-api/template.yaml) |

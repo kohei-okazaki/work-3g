@@ -10,7 +10,9 @@ import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,9 +24,9 @@ import jp.co.ha.business.dto.BreathingCapacityResult;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.healthInfo.type.GenderType;
 import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.common.web.controller.BaseWebController;
 import jp.co.ha.dashboard.breathingcapacity.form.BreathingCapacityForm;
+import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
 import jp.co.ha.db.entity.User;
 
 /**
@@ -36,8 +38,6 @@ import jp.co.ha.db.entity.User;
 @RequestMapping("breathingcapacity")
 public class BreathingCapacityController implements BaseWebController {
 
-    /** 肺活量の計算に使う利用者をセッションから特定するコンポーネント */
-    private final SessionComponent sessionComponent;
     /** 年齢、性別、身長をもとに肺活量を計算するコンポーネント */
     private final BreathingCapacityApiComponent component;
     /** 利用者の性別を取得し、生年月日から年齢を算出するコンポーネント */
@@ -46,16 +46,12 @@ public class BreathingCapacityController implements BaseWebController {
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param sessionComponent
-     *     肺活量の計算に使う利用者をセッションから特定するコンポーネント
      * @param component
      *     年齢、性別、身長をもとに肺活量を計算するコンポーネント
      * @param userComponent
      *     利用者の性別を取得し、生年月日から年齢を算出するコンポーネント
      */
-    BreathingCapacityController(SessionComponent sessionComponent,
-            BreathingCapacityApiComponent component, UserComponent userComponent) {
-        this.sessionComponent = sessionComponent;
+    BreathingCapacityController(BreathingCapacityApiComponent component, UserComponent userComponent) {
         this.component = component;
         this.userComponent = userComponent;
     }
@@ -64,7 +60,7 @@ public class BreathingCapacityController implements BaseWebController {
      * Formを返す
      *
      * @param request
-     *     利用者のセッション情報を取得する HTTP リクエスト
+     *     認証情報を取得する HTTP リクエスト
      * @return 登録済みの利用者情報を初期値に反映した肺活量計算フォーム
      * @throws BusinessException
      *     年齢の算出に失敗したとき
@@ -74,8 +70,7 @@ public class BreathingCapacityController implements BaseWebController {
             throws BusinessException {
         BreathingCapacityForm form = new BreathingCapacityForm();
 
-        Long seqUserId = sessionComponent
-                .getValue(request.getSession(), "seqUserId", Long.class).get();
+        Long seqUserId = DashboardAuthInfo.requireUserId(request);
         Optional<User> user = userComponent.findById(seqUserId);
 
         form.setAge(userComponent.getAge(user.get().getBirthDate()));
@@ -106,7 +101,7 @@ public class BreathingCapacityController implements BaseWebController {
      * @param result
      *     入力フォームの検証結果
      * @param request
-     *     利用者のセッション情報を取得する HTTP リクエスト
+     *     認証情報を取得する HTTP リクエスト
      * @return 肺活量計算画面
      * @throws BaseException
      *     肺活量計算 API の呼び出しまたは通信ログの処理に失敗した場合
@@ -119,8 +114,7 @@ public class BreathingCapacityController implements BaseWebController {
             return getView(model, BREATHING_CAPACITY_CALC);
         }
 
-        Long seqUserId = sessionComponent
-                .getValue(request.getSession(), "seqUserId", Long.class).get();
+        Long seqUserId = DashboardAuthInfo.requireUserId(request);
 
         Optional<User> user = userComponent.findById(seqUserId);
 
@@ -134,4 +128,14 @@ public class BreathingCapacityController implements BaseWebController {
         return getView(model, BREATHING_CAPACITY_CALC);
     }
 
+    /**
+     * 画面で入力する項目だけをバインド対象にする。
+     *
+     * @param binder
+     *     入力フォームのバインダー
+     */
+    @InitBinder("breathingCapacityForm")
+    public void initBinder(WebDataBinder binder) {
+        binder.setAllowedFields("age", "height");
+    }
 }

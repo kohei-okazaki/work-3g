@@ -66,22 +66,22 @@ public class UserRecoveryController implements BaseWebController {
     private static final String PASSWORD_FORM = "userRecoveryForm";
 
     /** 回復対象とトークンをDBで検証し、パスワードを更新するサービス */
-    private final AccountRecoveryService RECOVERY;
+    private final AccountRecoveryService recoveryService;
     /** メール受付の制限と非同期送信依頼を処理するサービス */
-    private final RecoveryMailQueueService MAIL_QUEUE;
+    private final RecoveryMailQueueService mailQueue;
 
     /**
      * 画面処理に必要な回復手続きとメール受付の依存先を設定する。
      *
-     * @param recovery
+     * @param recoveryService
      *     回復トークンの照合とパスワード更新
      * @param mailQueue
      *     受付用の共有キューと発行制限
      */
-    public UserRecoveryController(AccountRecoveryService recovery,
+    public UserRecoveryController(AccountRecoveryService recoveryService,
             RecoveryMailQueueService mailQueue) {
-        this.RECOVERY = recovery;
-        this.MAIL_QUEUE = mailQueue;
+        this.recoveryService = recoveryService;
+        this.mailQueue = mailQueue;
     }
 
     /**
@@ -122,7 +122,7 @@ public class UserRecoveryController implements BaseWebController {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             model.addAttribute("isInputMailAddress", true);
         } else {
-            MAIL_QUEUE.requestMail(form.getMailAddress(), request.getRemoteAddr());
+            mailQueue.requestMail(form.getMailAddress(), request.getRemoteAddr());
             model.addAttribute("isSendMailAddress", true);
         }
         return getView(model, ACCOUNT_RECOVERY_INDEX);
@@ -149,10 +149,10 @@ public class UserRecoveryController implements BaseWebController {
             HttpServletRequest request, Model model) {
         long id = parseUserId(userId);
         if (token != null) {
-            if (!MAIL_QUEUE.allowLinkCheck(request.getRemoteAddr())) {
+            if (!mailQueue.allowLinkCheck(request.getRemoteAddr())) {
                 throw new RecoveryDeniedException();
             }
-            RecoveryGrant grant = RECOVERY.openLink(id, token);
+            RecoveryGrant grant = recoveryService.openLink(id, token);
             HttpSession session = request.getSession();
             synchronized (WebUtils.getSessionMutex(session)) {
                 request.changeSessionId();
@@ -166,7 +166,7 @@ public class UserRecoveryController implements BaseWebController {
         HttpSession session = requireSession(request);
         synchronized (WebUtils.getSessionMutex(session)) {
             RecoveryGrant grant = requireState(session, id).grant();
-            RECOVERY.checkGrant(grant);
+            recoveryService.checkGrant(grant);
             session.setAttribute(RECOVERY_SESSION,
                     new RecoverySession(grant, null, null));
         }
@@ -210,7 +210,7 @@ public class UserRecoveryController implements BaseWebController {
             model.addAttribute("recoveryUserId", id);
             if (binding.hasErrors()
                     || !Objects.equals(form.getPassword(), form.getConfirmPassword())) {
-                RECOVERY.checkGrant(grant);
+                recoveryService.checkGrant(grant);
                 List<String> errors = binding.hasErrors()
                         ? binding.getAllErrors().stream()
                                 .map(ObjectError::getDefaultMessage).distinct().toList()
@@ -220,7 +220,7 @@ public class UserRecoveryController implements BaseWebController {
                 return getView(model, ACCOUNT_RECOVERY_EDIT);
             }
 
-            var confirmation = RECOVERY.preparePassword(grant, form.getPassword());
+            var confirmation = recoveryService.preparePassword(grant, form.getPassword());
             String confirmationId = RecoverySecrets.newToken();
             session.setAttribute(RECOVERY_SESSION,
                     new RecoverySession(grant, confirmationId,
@@ -261,7 +261,7 @@ public class UserRecoveryController implements BaseWebController {
                     || !state.confirmationId().equals(confirmationId)) {
                 throw new RecoveryDeniedException();
             }
-            RECOVERY.resetPassword(state.grant(), state.passwordHash());
+            recoveryService.resetPassword(state.grant(), state.passwordHash());
             new SecurityContextLogoutHandler().logout(
                     request, response,
                     SecurityContextHolder.getContext().getAuthentication());
@@ -320,7 +320,7 @@ public class UserRecoveryController implements BaseWebController {
                     return id;
                 }
             }
-        } catch (NumberFormatException e) {
+        } catch (@SuppressWarnings("unused") NumberFormatException e) {
             throw new RecoveryDeniedException();
         }
         throw new RecoveryDeniedException();

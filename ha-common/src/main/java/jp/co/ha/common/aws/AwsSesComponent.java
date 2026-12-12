@@ -349,16 +349,19 @@ public class AwsSesComponent {
         SendEmailRequest request;
         SesClient client;
         try {
-            String sender = ssm.getValue(AwsSystemsManagerComponent.KEY_SYSTEM_MAILADDRESS);
+            String sender = ssm
+                    .getValue(AwsSystemsManagerComponent.KEY_SYSTEM_MAILADDRESS);
             request = SendEmailRequest.builder()
                     .source(sender)
                     .destination(Destination.builder().toAddresses(to).build())
                     .message(Message.builder().subject(getContent(title))
-                            .body(getBody(MailTemplateKey.ACCOUNT_RECOVERY_TEMPLATE.getValue(), parameters))
+                            .body(getBody(
+                                    MailTemplateKey.ACCOUNT_RECOVERY_TEMPLATE.getValue(),
+                                    parameters))
                             .build())
                     .build();
             client = getSesClient(true);
-        } catch (BaseException | RuntimeException e) {
+        } catch (@SuppressWarnings("unused") BaseException | RuntimeException e) {
             return RecoveryDeliveryResult.REJECTED;
         }
 
@@ -367,7 +370,7 @@ public class AwsSesComponent {
             return RecoveryDeliveryResult.ACCEPTED;
         } catch (SesException e) {
             return classifyRecoveryRejection(e);
-        } catch (RuntimeException e) {
+        } catch (@SuppressWarnings("unused") RuntimeException e) {
             return RecoveryDeliveryResult.UNKNOWN;
         }
     }
@@ -383,9 +386,12 @@ public class AwsSesComponent {
         if (error.isThrottlingException()) {
             return RecoveryDeliveryResult.RETRYABLE_REJECTION;
         }
-        String code = error.awsErrorDetails() == null ? "" : error.awsErrorDetails().errorCode();
-        if (error.statusCode() >= 400 && error.statusCode() < 500 && error.statusCode() != 408
-                && !"RequestTimeout".equals(code) && !"RequestTimeoutException".equals(code)) {
+        String code = error.awsErrorDetails() == null ? ""
+                : error.awsErrorDetails().errorCode();
+        if (error.statusCode() >= 400 && error.statusCode() < 500
+                && error.statusCode() != 408
+                && !"RequestTimeout".equals(code)
+                && !"RequestTimeoutException".equals(code)) {
             return RecoveryDeliveryResult.REJECTED;
         }
         return RecoveryDeliveryResult.UNKNOWN;
@@ -440,7 +446,8 @@ public class AwsSesComponent {
                     .httpClientBuilder(httpClientBuilder);
             if (singleAttempt) {
                 builder.overrideConfiguration(ClientOverrideConfiguration.builder()
-                        .retryStrategy(StandardRetryStrategy.builder().maxAttempts(1).build())
+                        .retryStrategy(
+                                StandardRetryStrategy.builder().maxAttempts(1).build())
                         .apiCallTimeout(Duration.ofSeconds(20))
                         .build());
             }

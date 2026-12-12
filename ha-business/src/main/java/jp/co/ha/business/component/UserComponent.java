@@ -27,7 +27,6 @@ import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.io.encodeanddecode.HashEncoder;
 import jp.co.ha.common.io.encodeanddecode.annotation.Sha256;
 import jp.co.ha.common.type.CommonFlag;
-import jp.co.ha.common.util.BeanUtil;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
 import jp.co.ha.db.entity.User;
@@ -270,7 +269,7 @@ public class UserComponent {
     }
 
     /**
-     * ユーザ情報Entityに変換する
+     * 登録可能な属性を転記し、認証情報と初期状態をサーバ側で設定する。
      *
      * @param dto
      *     ユーザ登録DTO
@@ -282,7 +281,9 @@ public class UserComponent {
 
         User user = new User();
 
-        BeanUtil.copy(dto, user);
+        user.setMailAddress(dto.getMailAddress());
+        user.setBirthDate(dto.getBirthDate());
+        user.setRemarks(dto.getRemarks());
 
         user.setPassword(getHashPassword(dto.getPassword(),
                 dto.getMailAddress()));
@@ -331,7 +332,7 @@ public class UserComponent {
     }
 
     /**
-     * ユーザ情報を更新する
+     * APIキーと有効期限を維持し、本人が編集できる属性を更新する。
      *
      * @param dto
      *     ユーザ情報DTO
@@ -343,17 +344,20 @@ public class UserComponent {
         // ユーザ情報を検索
         User currentUser = userSearchService.findById(dto.getSeqUserId()).get();
 
-        BeanUtil.copy(dto, currentUser, "seqUserId", "regDate");
+        currentUser.setMailAddress(dto.getMailAddress());
+        currentUser.setBirthDate(dto.getBirthDate());
+        currentUser.setDeleteFlag(dto.getDeleteFlag());
+        currentUser.setRemarks(dto.getRemarks());
         currentUser.setGenderType(GenderType.of(dto.getGenderType()).getIntValue());
         currentUser.setPassword(getHashPassword(dto.getPassword(),
                 dto.getMailAddress()));
 
-        // ユーザ情報を更新する
+        // APIキーと有効期限を維持し、本人が編集できる属性を更新する。
         userUpdateService.update(currentUser);
     }
 
     /**
-     * 健康情報ファイル設定情報を更新する
+     * 本人の健康情報ファイル設定の出力フラグだけを更新する。
      *
      * @param dto
      *     ユーザ情報DTO
@@ -364,9 +368,12 @@ public class UserComponent {
         HealthInfoFileSetting healthInfoFileSetting = healthInfoFileSettingSearchService
                 .findById(dto.getSeqUserId()).get();
 
-        BeanUtil.copy(dto, healthInfoFileSetting, "seqUserId", "regDate");
+        healthInfoFileSetting.setHeaderFlag(dto.getHeaderFlag());
+        healthInfoFileSetting.setFooterFlag(dto.getFooterFlag());
+        healthInfoFileSetting.setMaskFlag(dto.getMaskFlag());
+        healthInfoFileSetting.setEnclosureCharFlag(dto.getEnclosureCharFlag());
 
-        // 健康情報ファイル設定情報を更新する
+        // 本人の健康情報ファイル設定の出力フラグだけを更新する。
         healthInfoFileSettingUpdateService.update(healthInfoFileSetting);
     }
 

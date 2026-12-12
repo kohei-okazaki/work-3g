@@ -16,6 +16,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -30,6 +32,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
+import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.Account;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.api.slack.SlackApiComponent;
@@ -40,6 +43,9 @@ import jp.co.ha.business.db.crud.read.AccountRecoverySearchService;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.io.encodeanddecode.Sha256HashEncoder;
 import jp.co.ha.dashboard.DashboardMySqlTest;
+import jp.co.ha.dashboard.breathingcapacity.form.BreathingCapacityForm;
+import jp.co.ha.dashboard.calorie.form.CalorieCalcForm;
+import jp.co.ha.dashboard.healthinfo.form.HealthInfoForm;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoFileRegistService;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoService;
 import jp.co.ha.db.entity.User;
@@ -179,13 +185,16 @@ public class DashboardCsrfWebTest {
     }
 
     /**
-     * 設定の確認・確定では、各画面のトークンを使って更新できる。
+     * 設定の変更と削除は本人に限定し、削除時はログアウトする。
      *
+     * @param delete
+     *     本人が削除を選択した場合はtrue
      * @throws Exception
      *     設定の変更に失敗した場合
      */
-    @Test
-    void acceptsAccountSettings() throws Exception {
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void acceptsAccountSettings(boolean delete) throws Exception {
         login();
         var settings = new CompositeUser();
         settings.setSeqUserId(42L);
@@ -202,12 +211,17 @@ public class DashboardCsrfWebTest {
         when(users.getUserBySeqUserId(42L)).thenReturn(Optional.of(settings));
         var input = mvc.perform(get("/accountsetting/input").session(session)).andExpect(status().isOk()).andReturn();
         var confirm = mvc.perform(post("/accountsetting/confirm").session(session)
-                        .param("_csrf", token(input, "/accountsetting/confirm")).param("password", "Example123"))
+                        .param("_csrf", token(input, "/accountsetting/confirm")).param("password", "Example123")
+                        .param("deleteFlag", delete ? "1" : "0")
+                        .param("seqUserId", "43").param("apiKey", "unexpected")
+                        .param("passwordExpire", "2098-01-01"))
                 .andExpect(view().name("accountsetting/confirm")).andReturn();
         mvc.perform(post("/accountsetting/complete").session(session)
-                        .param("_csrf", token(confirm, "/accountsetting/complete")))
-                .andExpect(view().name("accountsetting/complete"));
-        verify(users).executeUpdateUser(any());
+                        .param("_csrf", token(confirm, "/accountsetting/complete")).param("seqUserId", "43"))
+                .andExpect(view().name(delete ? "redirect:/login" : "accountsetting/complete"));
+        assertEquals(delete, session.isInvalid());
+        verify(users).executeUpdateUser(argThat(dto -> Long.valueOf(42L).equals(dto.getSeqUserId())
+                && dto.getDeleteFlag() == delete && dto.getApiKey() == null && dto.getPasswordExpire() == null));
     }
 
     /**
@@ -221,16 +235,65 @@ public class DashboardCsrfWebTest {
         login();
         var response = new HealthInfoRegistApiResponse();
         response.setResultType(ResultType.SUCCESS);
+        var owner = new Account();
+        owner.setSeqUserId(42L);
+        response.setAccount(owner);
         response.setHealthInfo(new HealthInfoRegistApiResponse.HealthInfo());
         when(health.regist(any(), eq(42L))).thenReturn(response);
         var input = mvc.perform(get("/healthinfo/input").session(session)).andExpect(status().isOk()).andReturn();
         var confirm = mvc.perform(post("/healthinfo/confirm").session(session)
-                        .param("_csrf", token(input, "/healthinfo/confirm")).param("height", "170").param("weight", "65"))
+                        .param("_csrf", token(input, "/healthinfo/confirm")).param("height", "170").param("weight", "65")
+                        .param("seqUserId", "43").param("seqHealthInfoId", "777").param("bmi", "90"))
                 .andExpect(view().name("healthinfo/confirm")).andReturn();
+        var saved = (HealthInfoForm) session.getAttribute("healthInfoForm");
+        assertNull(saved.getSeqHealthInfoId());
+        assertNull(saved.getBmi());
         mvc.perform(post("/healthinfo/complete").session(session)
                         .param("_csrf", token(confirm, "/healthinfo/complete")))
                 .andExpect(view().name("healthinfo/complete"));
         verify(health).sendHealthInfoMail(response);
+    }
+
+    /**
+     * 表示用IDが認証本人と異なる場合は登録前にセッションを破棄する。
+     *
+     * @throws Exception
+     *     画面操作に失敗した場合
+     */
+    @Test
+    void rejectsMismatchedSessionBeforeRegistration() throws Exception {
+        login();
+        var input = mvc.perform(get("/healthinfo/input").session(session)).andReturn();
+        session.setAttribute("seqUserId", 43L);
+        mvc.perform(post("/healthinfo/confirm").session(session)
+                        .param("_csrf", token(input, "/healthinfo/confirm"))
+                        .param("height", "170").param("weight", "65"))
+                .andExpect(redirectedUrl("/login"));
+        assertTrue(session.isInvalid());
+        verifyNoInteractions(health, files, storage);
+        verify(users, never()).executeUpdateUser(any());
+    }
+
+    /**
+     * 実DBの本人の詳細だけを表示し、他人と存在しないIDには同じ応答を返す。
+     *
+     * @throws Exception
+     *     詳細画面の表示に失敗した場合
+     */
+    @Test
+    @Transactional
+    @Sql("/fixtures/dashboard-ownership.sql")
+    void limitsDetailToAuthenticatedOwner() throws Exception {
+        login();
+        String path = "/healthinforeference/detail";
+        mvc.perform(get(path).session(session).param("seqHealthInfoId", "81001"))
+                .andExpect(model().attributeExists("detail"))
+                .andExpect(model().attributeDoesNotExist("errorMessage"));
+        for (String id : new String[] { "81002", "81003" }) {
+            mvc.perform(get(path).session(session).param("seqHealthInfoId", id).param("seqUserId", "43"))
+                    .andExpect(model().attributeDoesNotExist("detail"))
+                    .andExpect(model().attribute("errorMessage", "健康情報IDの指定が不正なため、健康情報がありません。"));
+        }
     }
 
     /**
@@ -248,8 +311,15 @@ public class DashboardCsrfWebTest {
         when(users.findById(42L)).thenReturn(Optional.of(user));
         for (String path : new String[] { "/caloriecalc/index", "/breathingcapacity/index" }) {
             var input = mvc.perform(get(path).session(session)).andExpect(status().isOk()).andReturn();
-            var error = mvc.perform(post(path).session(session).param("_csrf", token(input, path)))
+            var error = mvc.perform(post(path).session(session).param("_csrf", token(input, path))
+                            .param("gender", "1"))
                     .andExpect(status().isOk()).andExpect(model().hasErrors()).andReturn();
+            var model = error.getModelAndView().getModel();
+            if (path.startsWith("/caloriecalc")) {
+                assertEquals("0", ((CalorieCalcForm) model.get("calorieCalcForm")).getGender());
+            } else {
+                assertEquals("0", ((BreathingCapacityForm) model.get("breathingCapacityForm")).getGender());
+            }
             token(error, path);
         }
     }
@@ -301,7 +371,10 @@ public class DashboardCsrfWebTest {
         verifyNoInteractions(storage, files);
         var confirm = mvc.perform(multipart(upload).file(file).session(session).param("_csrf", token(input, upload)))
                 .andExpect(view().name("healthinfofile/confirm")).andReturn();
-        verify(storage).putFile(anyString(), same(file));
+        String key = "healthinfo-file-regist/42/" + session.getAttribute("healthinfo-file-regist/42");
+        var order = inOrder(files, storage);
+        order.verify(files).formatCheck(anyList(), eq(42L));
+        order.verify(storage).putFile(eq(key), same(file));
         String complete = "/healthinfofile/complete";
         mvc.perform(multipart(complete).session(session)).andExpect(status().isForbidden());
         mvc.perform(multipart(complete).session(session).param("_csrf", "invalid")).andExpect(status().isForbidden());
@@ -311,7 +384,10 @@ public class DashboardCsrfWebTest {
         when(files.regist(anyList(), eq(42L))).thenReturn(ResultType.SUCCESS);
         mvc.perform(multipart(complete).session(session).param("_csrf", token(confirm, complete)))
                 .andExpect(view().name("healthinfofile/complete"));
-        verify(files).regist(anyList(), eq(42L));
+        order.verify(storage).getS3ObjectByKey(key);
+        order.verify(files).formatCheck(anyList(), eq(42L));
+        order.verify(files).regist(anyList(), eq(42L));
+        order.verify(storage).removeS3ObjectByKeys(key);
     }
 
     /**

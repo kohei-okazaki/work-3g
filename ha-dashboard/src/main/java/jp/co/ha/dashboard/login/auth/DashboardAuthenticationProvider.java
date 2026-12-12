@@ -73,10 +73,11 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
             if (recoveryVersion == null) {
                 throw toAuthenticationException(ACCOUNT_INVALID_PASSWORD);
             }
-            DashboardAuthInfo principal = new DashboardAuthInfo(authenticated, recoveryVersion);
+            DashboardAuthInfo principal = new DashboardAuthInfo(authenticated,
+                    recoveryVersion);
             return new UsernamePasswordAuthenticationToken(principal, null,
                     principal.getAuthorities());
-        } catch (DataAccessException e) {
+        } catch (@SuppressWarnings("unused") DataAccessException e) {
             throw new AuthenticationServiceException("ログイン状態を確認できません");
         } catch (BaseException e) {
             throw new AuthenticationServiceException(e.getMessage(), e);

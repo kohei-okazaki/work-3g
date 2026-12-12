@@ -67,7 +67,19 @@ public class DashboardAuthenticationTest {
         var success = new DashboardAuthenticationSuccessHandler(new SessionComponent());
         var request = new MockHttpServletRequest();
         var response = new MockHttpServletResponse();
+        var session = request.getSession();
+        session.setAttribute("seqUserId", 43L);
+        session.setAttribute("userSettingForm", "previous");
+        session.setAttribute("healthInfoForm", "previous");
+        session.setAttribute("healthinfo-file-regist/43", "previous.csv");
+        session.setAttribute("multiSubmitToken", "previous");
         success.onAuthenticationSuccess(request, response, authentication);
+
+        assertNull(principal.getPassword());
+        assertNull(session.getAttribute("userSettingForm"));
+        assertNull(session.getAttribute("healthInfoForm"));
+        assertNull(session.getAttribute("healthinfo-file-regist/43"));
+        assertNull(session.getAttribute("multiSubmitToken"));
 
         assertEquals(42L, request.getSession().getAttribute("seqUserId"));
         assertEquals("/top", response.getRedirectedUrl());
@@ -107,6 +119,7 @@ public class DashboardAuthenticationTest {
         var request = new MockHttpServletRequest();
         request.setContextPath("/dashboard");
         var session = (MockHttpSession) request.getSession();
+        session.setAttribute("seqUserId", 42L);
         var response = new MockHttpServletResponse();
         var handler = new Object();
 

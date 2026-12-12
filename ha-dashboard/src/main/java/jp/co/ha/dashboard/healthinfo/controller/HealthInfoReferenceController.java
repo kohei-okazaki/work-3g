@@ -35,28 +35,28 @@ import jp.co.ha.business.healthInfo.service.annotation.ReferenceDownloadCsv;
 import jp.co.ha.business.healthInfo.service.annotation.ReferenceDownloadExcel;
 import jp.co.ha.business.io.file.csv.model.ReferenceCsvDownloadModel;
 import jp.co.ha.business.io.file.excel.model.ReferenceExcelComponent;
-import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.aws.AwsS3Component.AwsS3Key;
+import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.SystemException;
 import jp.co.ha.common.io.file.csv.CsvConfig;
 import jp.co.ha.common.io.file.csv.service.CsvDownloadService;
-import jp.co.ha.common.io.file.excel.ExcelConfig;
 import jp.co.ha.common.io.file.excel.ExcelConfig.ExcelConfigBuilder;
+import jp.co.ha.common.io.file.excel.ExcelConfig;
 import jp.co.ha.common.io.file.excel.service.ExcelDownloadService;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.common.system.SystemProperties;
 import jp.co.ha.common.type.CommonFlag;
-import jp.co.ha.common.util.BeanUtil;
 import jp.co.ha.common.util.CollectionUtil;
-import jp.co.ha.common.util.FileUtil;
 import jp.co.ha.common.util.FileUtil.FileSeparator;
+import jp.co.ha.common.util.FileUtil;
 import jp.co.ha.common.util.PagingViewFactory;
 import jp.co.ha.common.util.StringUtil;
 import jp.co.ha.common.web.controller.BaseWebController;
 import jp.co.ha.dashboard.healthinfo.form.HealthInfoReferenceForm;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoReferService;
 import jp.co.ha.dashboard.healthinfo.validate.HealthInfoReferenceValidator;
+import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
 
 /**
@@ -130,6 +130,8 @@ public class HealthInfoReferenceController implements BaseWebController {
      */
     @InitBinder("healthInfoReferenceForm")
     public void initBinder(WebDataBinder binder) {
+        binder.setAllowedFields("seqHealthInfoId", "healthInfoRegDateSelectFlag", "fromHealthInfoRegDate",
+                "toHealthInfoRegDate");
         binder.addValidators(new HealthInfoReferenceValidator());
     }
 
@@ -162,7 +164,7 @@ public class HealthInfoReferenceController implements BaseWebController {
      * 照会処理を行う
      *
      * @param request
-     *     利用者のセッション情報を取得する HTTP リクエスト
+     *     認証情報を取得する HTTP リクエスト
      * @param model
      *     画面の表示に必要な属性を設定するモデル
      * @param form
@@ -188,17 +190,15 @@ public class HealthInfoReferenceController implements BaseWebController {
         // ページング情報を取得(1ページあたりの表示件数は設定ファイルより取得)
         Pageable pageable = PagingViewFactory.getPageable(page, systemConfig.paging());
 
-        Long seqUserId = sessionComponent
-                .getValue(request.getSession(), "seqUserId", Long.class).get();
+        Long seqUserId = DashboardAuthInfo.requireUserId(request);
 
         HealthInfoReferenceDto dto = new HealthInfoReferenceDto();
-        BeanUtil.copy(form, dto, (src, dest) -> {
-            HealthInfoReferenceForm srcForm = (HealthInfoReferenceForm) src;
-            HealthInfoReferenceDto destDto = (HealthInfoReferenceDto) dest;
-            if (StringUtil.hasValue(srcForm.getSeqHealthInfoId())) {
-                destDto.setSeqHealthInfoId(Long.valueOf(srcForm.getSeqHealthInfoId()));
-            }
-        });
+        if (StringUtil.hasValue(form.getSeqHealthInfoId())) {
+            dto.setSeqHealthInfoId(Long.valueOf(form.getSeqHealthInfoId()));
+        }
+        dto.setHealthInfoRegDateSelectFlag(form.getHealthInfoRegDateSelectFlag());
+        dto.setFromHealthInfoRegDate(form.getFromHealthInfoRegDate());
+        dto.setToHealthInfoRegDate(form.getToHealthInfoRegDate());
 
         List<HealthInfoReferenceDto> resultList = service.getHealthInfoResponseList(dto,
                 seqUserId, pageable);
@@ -247,7 +247,7 @@ public class HealthInfoReferenceController implements BaseWebController {
      * Excelダウンロードを実行
      *
      * @param request
-     *     利用者のセッション情報を取得する HTTP リクエスト
+     *     認証情報を取得する HTTP リクエスト
      * @return 照会結果を Excel ファイルとして返すビュー
      * @throws BaseException
      *     検索結果を取得できない場合、または Excel の生成に失敗した場合
@@ -257,8 +257,7 @@ public class HealthInfoReferenceController implements BaseWebController {
     @GetMapping("/exceldownload")
     public ModelAndView excelDownload(HttpServletRequest request) throws BaseException {
 
-        Long seqUserId = sessionComponent
-                .getValue(request.getSession(), "seqUserId", Long.class).get();
+        Long seqUserId = DashboardAuthInfo.requireUserId(request);
 
         // sessionにある前画面の検索条件で再度検索する
         HealthInfoReferenceDto referDto = sessionComponent
@@ -280,7 +279,7 @@ public class HealthInfoReferenceController implements BaseWebController {
      * CSVダウンロードを実行
      *
      * @param request
-     *     利用者のセッション情報を取得する HTTP リクエスト
+     *     認証情報を取得する HTTP リクエスト
      * @param response
      *     CSV の内容とダウンロード用のヘッダーを書き込む HTTP レスポンス
      * @throws BaseException
@@ -292,8 +291,7 @@ public class HealthInfoReferenceController implements BaseWebController {
     public void csvDownload(HttpServletRequest request, HttpServletResponse response)
             throws BaseException {
 
-        Long seqUserId = sessionComponent
-                .getValue(request.getSession(), "seqUserId", Long.class).get();
+        Long seqUserId = DashboardAuthInfo.requireUserId(request);
         // sessionにある前画面の検索条件で再度検索する
         HealthInfoReferenceDto referDto = sessionComponent
                 .getValue(request.getSession(), "healthInfoReferenceDto",

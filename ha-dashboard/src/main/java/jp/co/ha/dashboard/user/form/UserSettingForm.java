@@ -13,7 +13,6 @@ import jp.co.ha.common.type.RegexType;
 import jp.co.ha.common.validator.LengthMode;
 import jp.co.ha.common.validator.annotation.Decimal;
 import jp.co.ha.common.validator.annotation.Flag;
-import jp.co.ha.common.validator.annotation.Future;
 import jp.co.ha.common.validator.annotation.Length;
 import jp.co.ha.common.validator.annotation.MailAddress;
 import jp.co.ha.common.validator.annotation.Past;
@@ -27,9 +26,6 @@ import jp.co.ha.common.web.form.BaseForm;
  */
 public class UserSettingForm implements BaseForm {
 
-    /** ユーザID */
-    @NotNull(message = "ユーザIDが未入力です")
-    private Long seqUserId;
     /** パスワード */
     @Mask
     @NotBlank(message = "パスワードが未入力です")
@@ -63,15 +59,6 @@ public class UserSettingForm implements BaseForm {
     @NotNull(message = "目標体重が未入力です")
     @Decimal(min = "1", max = "999", message = "目標体重は1kg～999kgまでの範囲が指定可能です")
     private BigDecimal goalWeight;
-    /** APIキー */
-    @Mask
-    @NotBlank(message = "APIキーが未入力です")
-    private String apiKey;
-    /** パスワード有効期限 */
-    @NotNull(message = "パスワード有効期限が未入力です")
-    @Future(message = "パスワード有効期限は未来日を指定して下さい")
-    @DateTimeFormat(pattern = "yyyy-MM-dd")
-    private LocalDate passwordExpire;
     /** ヘッダ利用有無フラグ */
     @NotBlank(message = "ヘッダ利用有無フラグが未入力です")
     @Flag(message = "ヘッダ利用有無フラグの値が不正です")
@@ -88,25 +75,6 @@ public class UserSettingForm implements BaseForm {
     @NotBlank(message = "囲み文字利用有無フラグが未入力です")
     @Flag(message = "囲み文字利用有無フラグの値が不正です")
     private String enclosureCharFlag;
-
-    /**
-     * ユーザIDを返す
-     *
-     * @return ユーザID
-     */
-    public Long getSeqUserId() {
-        return seqUserId;
-    }
-
-    /**
-     * ユーザIDを設定する
-     *
-     * @param seqUserId
-     *     ユーザID
-     */
-    public void setSeqUserId(Long seqUserId) {
-        this.seqUserId = seqUserId;
-    }
 
     /**
      * パスワードを返す
@@ -239,44 +207,6 @@ public class UserSettingForm implements BaseForm {
      */
     public void setGoalWeight(BigDecimal goalWeight) {
         this.goalWeight = goalWeight;
-    }
-
-    /**
-     * APIキーを返す
-     *
-     * @return APIキー
-     */
-    public String getApiKey() {
-        return apiKey;
-    }
-
-    /**
-     * APIキーを設定する
-     *
-     * @param apiKey
-     *     APIキー
-     */
-    public void setApiKey(String apiKey) {
-        this.apiKey = apiKey;
-    }
-
-    /**
-     * パスワード有効期限日を返す
-     *
-     * @return パスワード有効期限日
-     */
-    public LocalDate getPasswordExpire() {
-        return passwordExpire;
-    }
-
-    /**
-     * パスワード有効期限日を設定する
-     *
-     * @param passwordExpire
-     *     パスワード有効期限日
-     */
-    public void setPasswordExpire(LocalDate passwordExpire) {
-        this.passwordExpire = passwordExpire;
     }
 
     /**

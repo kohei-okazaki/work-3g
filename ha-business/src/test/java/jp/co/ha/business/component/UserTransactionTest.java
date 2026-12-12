@@ -117,10 +117,9 @@ public class UserTransactionTest {
             jdbc.execute("ALTER TABLE USER_HEALTH_GOAL ADD CONSTRAINT WEIGHT_LIMIT CHECK (WEIGHT <= 70)");
             var update = user();
             update.setSeqUserId(id);
-            update.setApiKey(jdbc.queryForObject("SELECT API_KEY FROM USER WHERE SEQ_USER_ID = ?",
-                    String.class, id));
-            update.setPasswordExpire(jdbc.queryForObject("SELECT PASSWORD_EXPIRE FROM USER WHERE SEQ_USER_ID = ?",
-                    LocalDate.class, id));
+            var original = jdbc.queryForMap("SELECT API_KEY, PASSWORD_EXPIRE FROM USER WHERE SEQ_USER_ID = ?", id);
+            update.setApiKey("unexpected");
+            update.setPasswordExpire(LocalDate.of(2099, 1, 1));
             update.setRemarks("updated");
             update.setHeaderFlag(true);
             update.setGoalWeight(new BigDecimal("75.000"));
@@ -135,6 +134,8 @@ public class UserTransactionTest {
 
             update.setGoalWeight(new BigDecimal("65.000"));
             assertDoesNotThrow(() -> component.executeUpdateUser(update));
+            assertTrue(original.equals(jdbc.queryForMap(
+                    "SELECT API_KEY, PASSWORD_EXPIRE FROM USER WHERE SEQ_USER_ID = ?", id)));
             assertEquals("updated", jdbc.queryForObject("SELECT REMARKS FROM USER WHERE SEQ_USER_ID = ?",
                     String.class, id));
             assertEquals(Boolean.TRUE, jdbc.queryForObject(

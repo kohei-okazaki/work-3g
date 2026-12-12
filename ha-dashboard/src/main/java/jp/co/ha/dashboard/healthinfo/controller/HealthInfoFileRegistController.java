@@ -7,7 +7,6 @@ import static jp.co.ha.dashboard.view.DashboardView.*;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
-import java.util.StringJoiner;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -28,8 +27,8 @@ import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.healthInfo.service.annotation.HealthInfoUploadCsv;
 import jp.co.ha.business.io.file.csv.model.HealthInfoCsvUploadModel;
 import jp.co.ha.business.io.file.csv.reader.HealthInfoCsvReader;
-import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.aws.AwsS3Component.AwsS3Key;
+import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.SystemException;
 import jp.co.ha.common.io.file.csv.service.CsvUploadService;
@@ -38,11 +37,11 @@ import jp.co.ha.common.type.Charset;
 import jp.co.ha.common.util.CollectionUtil;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.common.util.FileUtil.FileExtension;
-import jp.co.ha.common.util.StringUtil;
 import jp.co.ha.common.web.controller.BaseWizardController;
 import jp.co.ha.dashboard.healthinfo.form.HealthInfoFileForm;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoFileRegistService;
 import jp.co.ha.dashboard.healthinfo.validate.HealthInfoFileInputValidator;
+import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
 
 /**
  * 健康情報一括登録画面コントローラ
@@ -55,13 +54,13 @@ public class HealthInfoFileRegistController
         implements BaseWizardController<HealthInfoFileForm> {
 
     /** 一時 CSV のファイル名を保持するセッション属性と、登録後に削除する一時保存先の接頭辞 */
-    private static final String FILE_NAME_PREFIX = "healthinfo-file-regist/";
+    private static final String FILE_NAME_PREFIX = AwsS3Key.HEALTHINFO_FILE_REGIST.getValue() + "/";
 
     /** 健康情報CSVアップロードサービス */
     private final CsvUploadService<HealthInfoCsvUploadModel> csvUploadService;
     /** CSV の入力値を検証し、健康情報を行ごとに登録するサービス */
     private final HealthInfoFileRegistService fileService;
-    /** ログイン済みの利用者 ID と一時保存中のファイル名をセッションで管理するコンポーネント */
+    /** 本人が確認したファイル名をセッションで管理するコンポーネント */
     private final SessionComponent sessionComponent;
     /** 登録前の健康情報 CSV を S3 に一時保存し、登録時に取得・削除するコンポーネント */
     private final AwsS3Component s3;
@@ -74,7 +73,7 @@ public class HealthInfoFileRegistController
      * @param fileService
      *     CSV の入力値を検証し、健康情報を行ごとに登録するサービス
      * @param sessionComponent
-     *     ログイン済みの利用者 ID と一時保存中のファイル名をセッションで管理するコンポーネント
+     *     本人が確認したファイル名をセッションで管理するコンポーネント
      * @param s3
      *     登録前の健康情報 CSV を S3 に一時保存し、登録時に取得・削除するコンポーネント
      */
@@ -99,13 +98,14 @@ public class HealthInfoFileRegistController
     }
 
     /**
-     * validatorを設定
+     * 入力を許可する項目と検証処理を設定する。
      *
      * @param binder
      *     入力フォームに専用のバリデーターを登録するデータバインダー
      */
     @InitBinder("healthInfoFileForm")
     public void initBinder(WebDataBinder binder) {
+        binder.setAllowedFields("multipartFile");
         binder.addValidators(new HealthInfoFileInputValidator());
     }
 
@@ -126,23 +126,17 @@ public class HealthInfoFileRegistController
             return getView(model, HEALTH_INFO_FILE_INPUT);
         }
 
-        Long seqUserId = sessionComponent
-                .getValue(request.getSession(), "seqUserId", Long.class).get();
+        Long seqUserId = DashboardAuthInfo.requireUserId(request);
 
         // Formの健康情報CSVからmodelリストを読み取る
         List<HealthInfoCsvUploadModel> modelList = new HealthInfoCsvReader()
                 .readMultipartFile(form.getMultipartFile(), Charset.UTF_8);
 
+        fileService.formatCheck(modelList, seqUserId);
         String fileName = DateTimeUtil.toString(DateTimeUtil.getSysDate(),
                 YYYYMMDDHHMMSS_NOSEP) + FileExtension.CSV;
-        String s3Key = new StringJoiner(StringUtil.THRASH)
-                .add(AwsS3Key.HEALTHINFO_FILE_REGIST.getValue())
-                .add(seqUserId.toString())
-                .add(fileName).toString();
+        String s3Key = FILE_NAME_PREFIX + seqUserId + "/" + fileName;
         s3.putFile(s3Key, form.getMultipartFile());
-
-        // フォーマットチェックを行う
-        fileService.formatCheck(modelList, seqUserId);
 
         // アップロードファイル名を設定
         sessionComponent.setValue(request.getSession(), FILE_NAME_PREFIX + seqUserId,
@@ -160,8 +154,7 @@ public class HealthInfoFileRegistController
     public String complete(Model model, HealthInfoFileForm form,
             HttpServletRequest request) throws BaseException {
 
-        Long seqUserId = sessionComponent
-                .getValue(request.getSession(), "seqUserId", Long.class).get();
+        Long seqUserId = DashboardAuthInfo.requireUserId(request);
 
         String fileName = sessionComponent
                 .getValue(request.getSession(), FILE_NAME_PREFIX + seqUserId,
@@ -170,19 +163,21 @@ public class HealthInfoFileRegistController
                         ILLEGAL_ACCESS_ERROR, "リクエスト情報が不正です セッションキー"
                                 + FILE_NAME_PREFIX + seqUserId + "が存在しない"));
 
-        List<HealthInfoCsvUploadModel> modelList = getModelList(seqUserId, fileName);
+        String s3Key = FILE_NAME_PREFIX + seqUserId + "/" + fileName;
+        List<HealthInfoCsvUploadModel> modelList = getModelList(s3Key);
 
         if (CollectionUtil.isEmpty(modelList)) {
             throw new SystemException(ILLEGAL_ACCESS_ERROR,
                     "session情報が不正です");
         }
 
+        fileService.formatCheck(modelList, seqUserId);
         ResultType result = fileService.regist(modelList, seqUserId);
 
         if (ResultType.SUCCESS == result) {
             sessionComponent.removeValue(request.getSession(),
                     FILE_NAME_PREFIX + seqUserId);
-            s3.removeS3ObjectByKeys(FILE_NAME_PREFIX + seqUserId);
+            s3.removeS3ObjectByKeys(s3Key);
         }
 
         return getView(model, HEALTH_INFO_FILE_COMPLETE);
@@ -191,29 +186,18 @@ public class HealthInfoFileRegistController
     /**
      * 健康情報CSVモデルリストを返す
      *
-     * @param seqUserId
-     *     ユーザID
-     * @param fileName
-     *     ファイル名
+     * @param s3Key
+     *     本人の確認済みCSVの保存キー
      * @return 健康情報CSVモデルリスト
      * @throws BaseException
      *     一時保存された健康情報 CSV を取得できない場合
      * @throws SystemException
      *     S3 から取得した CSV の読み込みに失敗した場合
      */
-    private List<HealthInfoCsvUploadModel> getModelList(Long seqUserId,
-            String fileName) throws BaseException {
-
-        // S3から健康情報CSVファイルを取得
-        try (InputStream is = s3
-                .getS3ObjectByKey(AwsS3Key.HEALTHINFO_FILE_REGIST.getValue() + seqUserId
-                        + "/" + fileName)) {
-
-            List<HealthInfoCsvUploadModel> modelList = new HealthInfoCsvReader()
-                    .readInputStream(is, Charset.UTF_8);
-
-            return modelList;
-
+    private List<HealthInfoCsvUploadModel> getModelList(String s3Key)
+            throws BaseException {
+        try (InputStream is = s3.getS3ObjectByKey(s3Key)) {
+            return new HealthInfoCsvReader().readInputStream(is, Charset.UTF_8);
         } catch (IOException e) {
             throw new SystemException(e);
         }
