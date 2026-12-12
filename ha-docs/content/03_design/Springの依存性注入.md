@@ -17,7 +17,7 @@
 
 データソースは `DB_URL`、`DB_USER`、`DB_PW` を参照する。ローカルではDocker Composeがリポジトリルートの `.env` から認証情報を渡す。devではECSがタスク定義の `secrets` でParameter StoreのSecureStringを参照し、DBパスワードを `DB_PW` に注入する。
 
-ローカルの暗号処理は、`common-local.yml` が参照する `CRYPT_MODE`、`CRYPT_KEY`、`CRYPT_SHIFT` を利用する。Docker Composeはこれらをルートの `.env` から渡す。devでは暗号処理の実行時にParameter Storeの `/dev/crypt_mode`、`/dev/crypt_key`、`/dev/crypt_shift` を取得する。
+暗号処理の実行時にParameter Storeから `/{環境}/crypt_mode`、`/{環境}/crypt_key`、`/{環境}/crypt_shift` を取得する。`{環境}` は `local` または `dev` で、`SecureString` の場合は復号した値を使用する。
 
 | 登録元 | 設定Bean | キー |
 | --- | --- | --- |

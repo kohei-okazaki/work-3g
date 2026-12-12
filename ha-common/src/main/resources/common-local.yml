@@ -1,11 +1,6 @@
 system:
   env: local
 
-crypt:
-  mode: "${CRYPT_MODE:}"
-  key: "${CRYPT_KEY:}"
-  shift: "${CRYPT_SHIFT:}"
-
 aws:
   s3:
     backet: healthinfo-app-local

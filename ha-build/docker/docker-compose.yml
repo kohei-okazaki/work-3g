@@ -17,9 +17,6 @@ services:
       DB_URL: "jdbc:mysql://mysql:3306/work3g?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Tokyo"
       DB_USER: "${DB_USER:?Set DB_USER in .env}"
       DB_PW: "${DB_PW:?Set DB_PW in .env}"
-      CRYPT_MODE: "${CRYPT_MODE:?Set CRYPT_MODE in .env}"
-      CRYPT_KEY: "${CRYPT_KEY:?Set CRYPT_KEY in .env}"
-      CRYPT_SHIFT: "${CRYPT_SHIFT:?Set CRYPT_SHIFT in .env}"
       # AWSプロファイル
       AWS_PROFILE: default
       HEALTHINFO_DASHBOARD_URL: "http://ha-dashboard:8080/"
@@ -59,9 +56,6 @@ services:
       DB_URL: "jdbc:mysql://mysql:3306/work3g?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Tokyo"
       DB_USER: "${DB_USER:?Set DB_USER in .env}"
       DB_PW: "${DB_PW:?Set DB_PW in .env}"
-      CRYPT_MODE: "${CRYPT_MODE:?Set CRYPT_MODE in .env}"
-      CRYPT_KEY: "${CRYPT_KEY:?Set CRYPT_KEY in .env}"
-      CRYPT_SHIFT: "${CRYPT_SHIFT:?Set CRYPT_SHIFT in .env}"
       # AWSプロファイル
       AWS_PROFILE: default
       HEALTHINFO_DASHBOARD_URL: "http://ha-dashboard:8080/"
@@ -101,9 +95,6 @@ services:
       DB_URL: "jdbc:mysql://mysql:3306/work3g?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Tokyo"
       DB_USER: "${DB_USER:?Set DB_USER in .env}"
       DB_PW: "${DB_PW:?Set DB_PW in .env}"
-      CRYPT_MODE: "${CRYPT_MODE:?Set CRYPT_MODE in .env}"
-      CRYPT_KEY: "${CRYPT_KEY:?Set CRYPT_KEY in .env}"
-      CRYPT_SHIFT: "${CRYPT_SHIFT:?Set CRYPT_SHIFT in .env}"
       # AWSプロファイル
       AWS_PROFILE: default
       HEALTHINFO_DASHBOARD_URL: "http://ha-dashboard:8080/"
@@ -184,9 +175,6 @@ services:
       DB_URL: "jdbc:mysql://mysql:3306/work3g?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Tokyo"
       DB_USER: "${DB_USER:?Set DB_USER in .env}"
       DB_PW: "${DB_PW:?Set DB_PW in .env}"
-      CRYPT_MODE: "${CRYPT_MODE:?Set CRYPT_MODE in .env}"
-      CRYPT_KEY: "${CRYPT_KEY:?Set CRYPT_KEY in .env}"
-      CRYPT_SHIFT: "${CRYPT_SHIFT:?Set CRYPT_SHIFT in .env}"
       # AWSプロファイル
       AWS_PROFILE: default
       HEALTHINFO_DASHBOARD_URL: "http://ha-dashboard:8080/"

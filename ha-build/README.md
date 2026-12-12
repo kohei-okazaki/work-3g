@@ -14,7 +14,7 @@ Docker DesktopのWSL2バックエンドと対象ディストリビューショ�
 
 既存のMySQLボリュームを使う場合は、登録済みユーザーの認証情報を指定してください。MySQLイメージはデータディレクトリの初期化時に環境変数からユーザーとパスワードを設定します。
 
-`CRYPT_MODE`、`CRYPT_KEY`、`CRYPT_SHIFT` も `.env` に設定します。既存の暗号化データを引き継ぐ場合は、移行前にローカルアプリが参照していたParameter Storeの `/local/crypt_mode`、`/local/crypt_key`、`/local/crypt_shift` と同じ値を使用してください。暗号鍵に `$` を含む場合も、値をシングルクォートで囲みます。Composeは3つの値をJavaサービスのみに渡します。
+ローカルの暗号処理は、AWS Systems Manager Parameter Store の `/local/crypt_mode`、`/local/crypt_key`、`/local/crypt_shift` を使用します。Docker Composeでは、マウントしたAWS認証情報の `default` プロファイルに、これらのパラメーターを取得する権限が必要です。
 
 ```bash
 # 初回やDockerイメージの再ビルドが必要なとき
@@ -55,7 +55,7 @@ mvn -f ha-pom/pom.xml -Plocal validate
 
 API、ダッシュボード、管理者APIを個別にパッケージ化する場合は、`:ha-batch` をそれぞれ `:ha-api`、`:ha-dashboard`、`:ha-root` に置き換えます。
 
-IDEやMavenからJavaアプリを直接起動する場合は、起動設定で `SPRING_PROFILES_ACTIVE=local` と接続先の `DB_URL` を指定し、`.env` の `DB_USER`、`DB_PW`、`CRYPT_MODE`、`CRYPT_KEY`、`CRYPT_SHIFT` を環境変数として渡します。ホストからComposeのMySQLに接続する場合、JDBC URLのホストは `127.0.0.1` です。
+IDEやMavenからJavaアプリを直接起動する場合は、起動設定で `SPRING_PROFILES_ACTIVE=local` と接続先の `DB_URL` を指定し、`.env` の `DB_USER` と `DB_PW` を環境変数として渡します。ホストからComposeのMySQLに接続する場合、JDBC URLのホストは `127.0.0.1` です。
 
 ## CSV・バッチ用ディレクトリ
 
