@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 import jp.co.ha.common.type.Algorithm;
 
 /**
- * SHA-256ハッシュ値作成クラス
+ * APIキーと多重送信トークンのダイジェストにSHA-256を指定する。
  *
  * @version 1.0.0
  * @see jp.co.ha.common.io.encodeanddecode.annotation.Sha256

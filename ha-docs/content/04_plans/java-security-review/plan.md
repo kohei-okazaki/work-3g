@@ -14,7 +14,7 @@
 
 - **SEC-01** `UserRecoveryController` の更新処理をトランザクション境界のあるサービスへ移す。暗号学的乱数の回復トークンを発行し、サーバー側にダイジェスト、有効期限、対象利用者、消費状態を保持する。メールの照合後は、対象利用者に結び付いた回復状態を同じセッションだけに付与する。パスワード更新と条件付きトークン消費を同一トランザクションにし、更新にはDB由来の利用者情報を使う。既存の多重送信制御は画面操作の補助として扱う。 [OWASP Forgot Password Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html)
 - 回復完了時に既存セッションを失効させる。未登録アドレスと登録済みアドレスに同じ受付応答を返し、対象アカウントと送信元を考慮した発行制限を設ける。旧方式で発行済みの回復リンクは切替時に無効化し、再発行を案内する。URLや確認画面に出る認証情報を減らし、メールリンクのトークンをアクセスログやリファラへ流さない構成にする。
-- **SEC-06** `PasswordEncoderImpl` と `UserComponent` のパスワード処理をバージョン付きの適応型ハッシュへ移行する。Argon2idを第一候補とし、負荷計測と対象バージョンの依存関係からパラメーターを決定する。利用者用と管理者用の旧形式をそれぞれ照合し、成功時だけ条件付き更新で再ハッシュする。同時のパスワード変更を上書きしない。保存カラムを先に拡張し、新しい長さ・文字種の要件は設定・再設定時に適用する。認証サーバーの試行制限と互換期間の終了条件も決める。 [Spring Security Password Storage](https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html)・[OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
+- **SEC-06** [#1279 の方針](../1279/plan.md) に従い、一般ユーザと管理者に共通の `DelegatingPasswordEncoder` を導入し、BCryptだけを有効にする。旧SHA-256の併用・再ハッシュは行わない。 [Spring Security Password Storage](https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html)・[OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
 
 ### 管理 API の認可と認証失効
 
@@ -31,7 +31,7 @@
 
 - **SEC-09** 修正版を含む互換性のあるSpring Boot BOMを優先する。先にTomcatだけの対応が必要な場合は、親POMの依存管理でTomcat関連アーティファクトのバージョンを揃え、アプリ別の依存ツリーと提供用JARで確認する。該当CVEに加え、新たなバージョンの公式警告と機能条件も確認する。Tomcatは全Javaモジュールの依存ツリーに現れる。HTTPで提供する `ha-root`、`ha-api`、`ha-dashboard` を優先し、`web-application-type: none` の `ha-batch` も成果物で確認する。
 - CIで解決済みの直接・推移依存関係を検査し、CVE、対象バージョン、実環境の利用条件、対応期限を記録する。ランタイム依存に加え、ビルドプラグイン・テスト依存の確認方法も定める。 [OSV-Scannerの対応形式](https://google.github.io/osv-scanner/supported-languages-and-lockfiles/)・[Springセキュリティアドバイザリー](https://spring.io/security/)
-- 先に互換性のあるDB変更を適用し、API・画面・バッチを段階配布する。権限を厳格化する配布前に有効な管理者を確認する。JWTの切替時は再ログインを案内する。障害時に旧ビルドへ戻す場合も公開制限と本文ログの停止を維持し、失効済み資格情報を復活させない。新形式のハッシュを書き込んだ後は、新旧形式を読める版へ切り戻す経路を準備する。
+- 先に互換性のあるDB変更を適用し、API・画面・バッチを段階配布する。権限を厳格化する配布前に有効な管理者を確認する。JWTの切替時は再ログインを案内する。障害時に旧ビルドへ戻す場合も公開制限と本文ログの停止を維持し、失効済み資格情報を復活させない。SEC-06は旧方式との互換性がないため、アプリとDBを一緒に切り替える。[復旧手順](../1279/plan.md)を参照する。
 
 ## 調査時の検証
 

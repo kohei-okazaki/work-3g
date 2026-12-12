@@ -30,6 +30,7 @@
                 label="更新後パスワード"
                 type="password"
                 autocomplete="new-password"
+                :rules="[passwordLength]"
                 clearable
               />
             </v-card-text>
@@ -99,6 +100,8 @@
 
 <script>
 import axios from "axios";
+import { passwordLength } from "../../../utils/password.mjs";
+
 let url = process.env.api_base_url + "user/";
 let rolesUrl = process.env.api_base_url + "roles";
 
@@ -136,6 +139,7 @@ export default {
     };
   },
   methods: {
+    passwordLength,
     /**
      * ユーザ更新確認モーダル表示
      */
@@ -156,8 +160,9 @@ export default {
           width: 400,
         })
       ) {
-        // ユーザ情報更新API実行
-        this.updateUser();
+        if (await this.$isValidForm(this.$refs.editForm)) {
+          this.updateUser();
+        }
       }
     },
     /**
@@ -213,7 +218,6 @@ export default {
           error?.response?.data,
           error?.message || "ユーザ情報の更新に失敗しました。",
         );
-        console.log("user update [error]=" + error);
       } finally {
         this.loading = false;
       }

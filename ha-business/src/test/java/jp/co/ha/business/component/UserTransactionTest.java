@@ -34,10 +34,12 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.db.crud.create.HealthInfoFileSettingCreateService;
 import jp.co.ha.business.db.crud.create.impl.HealthInfoFileSettingCreateServiceImpl;
 import jp.co.ha.business.db.crud.create.impl.UserCreateServiceImpl;
@@ -112,7 +114,12 @@ public class UserTransactionTest {
     void rollsBackUserUpdateAndCommitsRetry() {
         withDatabase((context, jdbc) -> {
             var component = context.getBean(UserComponent.class);
-            assertDoesNotThrow(() -> component.executeRegistUser(user()));
+            var registration = user();
+            var encoder = context.getBean(PasswordEncoder.class);
+            assertDoesNotThrow(() -> component.executeRegistUser(registration));
+            String stored = jdbc.queryForObject("SELECT PASSWORD FROM USER", String.class);
+            assertTrue(stored.startsWith("{bcrypt}"));
+            assertTrue(encoder.matches(registration.getPassword(), stored));
             long id = jdbc.queryForObject("SELECT SEQ_USER_ID FROM USER", Long.class);
             jdbc.execute("ALTER TABLE USER_HEALTH_GOAL ADD CONSTRAINT WEIGHT_LIMIT CHECK (WEIGHT <= 70)");
             var update = user();
@@ -127,6 +134,7 @@ public class UserTransactionTest {
             var error = assertThrows(BusinessException.class, () -> component.executeUpdateUser(update));
             assertEquals(BusinessErrorCode.USER_UPDATE_ERROR, error.getErrorCode());
             assertCheckConstraintViolation(error);
+            assertTrue(stored.equals(jdbc.queryForObject("SELECT PASSWORD FROM USER", String.class)));
             assertNull(jdbc.queryForObject("SELECT REMARKS FROM USER WHERE SEQ_USER_ID = ?", String.class, id));
             assertEquals(Boolean.FALSE, jdbc.queryForObject(
                     "SELECT HEADER_FLAG FROM HEALTH_INFO_FILE_SETTING WHERE SEQ_USER_ID = ?", Boolean.class, id));
@@ -134,6 +142,9 @@ public class UserTransactionTest {
 
             update.setGoalWeight(new BigDecimal("65.000"));
             assertDoesNotThrow(() -> component.executeUpdateUser(update));
+            String changed = jdbc.queryForObject("SELECT PASSWORD FROM USER", String.class);
+            assertTrue(encoder.matches(update.getPassword(), changed));
+            assertFalse(encoder.matches(registration.getPassword(), changed));
             assertTrue(original.equals(jdbc.queryForMap(
                     "SELECT API_KEY, PASSWORD_EXPIRE FROM USER WHERE SEQ_USER_ID = ?", id)));
             assertEquals("updated", jdbc.queryForObject("SELECT REMARKS FROM USER WHERE SEQ_USER_ID = ?",
@@ -290,7 +301,8 @@ public class UserTransactionTest {
      */
     @Configuration(proxyBeanMethods = false)
     @EnableAspectJAutoProxy(proxyTargetClass = true)
-    @Import({ DbConfig.class, UserComponent.class, UserWriteTransaction.class, UserCreateServiceImpl.class,
+    @Import({ DbConfig.class, PasswordConfig.class, UserComponent.class, UserWriteTransaction.class,
+            UserCreateServiceImpl.class,
             UserSearchServiceImpl.class, UserUpdateServiceImpl.class, HealthInfoFileSettingCreateServiceImpl.class,
             HealthInfoFileSettingSearchServiceImpl.class, HealthInfoFileSettingUpdateServiceImpl.class,
             UserHealthGoalCreateServiceImpl.class, UserHealthGoalSelectServiceImpl.class,

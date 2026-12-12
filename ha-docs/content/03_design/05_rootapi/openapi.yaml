@@ -97,9 +97,9 @@ paths:
                 type: string
               example: Bearer <JWT>
         '401':
-          description: Spring Securityの既定認証失敗ハンドラーによる拒否。Root APIのresult/errors形式は返さない。
+          description: 認証情報の読込・解析失敗や照合失敗はSpring Securityの既定認証失敗ハンドラーが拒否する。Root APIのresult/errors形式は返さない。
         default:
-          description: JSON読込み・認証・署名鍵取得などの予期しない例外はFilterまたは実行環境の応答に従う。
+          description: 認証・署名鍵取得などの予期しない例外はFilterまたは実行環境の応答に従う。
       externalDocs:
         description: 内部処理のMarkdown設計書
         url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.1.%E3%83%AD%E3%82%B0%E3%82%A4%E3%83%B3API.md
@@ -1064,7 +1064,10 @@ components:
           description: 認証成功に必要なログインID。読み取り後は半角数字形式を検査しROOT_LOGIN_INFOを検索する。
         password:
           type: string
-          description: 認証成功に必要。空saltのSHA-256で保存値と照合する。DTOに桁数・文字種の検証注釈はない。
+          description: 認証成功に必要。UTF-8で72バイト以内。空、上限超過、旧形式、未知の方式、破損した保存値は認証失敗とする。
+          minLength: 1
+          maxLength: 72
+          format: password
       additionalProperties: true
       description: 標準のログイン要求。欠落等はBean Validationの400ではなく認証処理・フィルターのエラーとして扱う。基底リクエストの指定により未定義のJSON項目は無視する。
     RootAppUser:
@@ -1547,11 +1550,15 @@ components:
       properties:
         password:
           type: string
-          description: 必須。null・空文字・空白のみ不可。文字種や最大長の独自制限はない。
+          description: 必須。null・空文字・空白のみ不可。UTF-8で72バイト以内。超過時は登録前に400を返す。
+          maxLength: 72
+          format: password
           minLength: 1
         conf_password:
           type: string
-          description: 必須。passwordと完全一致すること。
+          description: 必須。UTF-8で72バイト以内。passwordと完全一致すること。
+          maxLength: 72
+          format: password
           minLength: 1
     RootAdminUserRegisterResponse:
       description: 権限管理・照会権限詳細・ログイン情報の登録後にIDを返す。
@@ -1590,7 +1597,9 @@ components:
           type:
             - string
             - 'null'
-          description: 任意。省略・null・trim後に空の場合は既存パスワードを保持。値がある場合は空ソルトのSHA-256で更新する。
+          description: 任意。省略・null・trim後に空の場合は既存パスワードを保持。入力は空白を含めUTF-8で72バイト以内。超過時は権限も変更せず400を返す。
+          maxLength: 72
+          format: password
         password_expire:
           type: string
           pattern: ^\d{4}/\d{2}/\d{2}$

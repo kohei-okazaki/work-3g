@@ -11,6 +11,10 @@
 
 起動テストでは、Webの3アプリケーションをサーブレットのテスト環境で、バッチを非Webのテスト環境で起動する。循環参照を禁止した状態で、代表的なコントローラーまたはジョブを注入できることを確認する。API・管理API・バッチはH2を使い、Flywayとバッチジョブの自動実行を抑止する。DashboardはTestcontainersで専用のMySQLを起動し、Flywayでマイグレーションを適用する。テスト用の `jdbc:tc:` URLに限り、TestcontainersのJDBCドライバを明示する。
 
+## パスワードの保存と照合
+
+`BusinessConfig` が [PasswordConfig](../../../ha-business/src/main/java/jp/co/ha/business/config/PasswordConfig.java) を読み込み、各コンテキストに共通設定の `PasswordEncoder` を登録する。Dashboard の `LoginCheck`、利用者登録・設定・回復処理、管理者登録・編集と認証マネージャーはこのBeanを使用する。管理APIのJWTフィルターは認証マネージャーに照合を委ねる。[基本設計](../02_basic-design/パスワードの保存と認証.md)
+
 ## 外部設定
 
 各アプリケーションは `application-local.yml` または `application-dev.yml` の `spring.config.import` で、`ha-common` の [共通YAML](../../../ha-common/src/main/resources/common.yml) と対象環境の `healthInfo.properties` を読み込む。Spring Bootは共通YAMLと同じ場所にある `common-local.yml` または `common-dev.yml` を、有効なプロファイルに応じて追加で読み込む。環境変数、システムプロパティ、コマンドライン引数による上書きは、Spring Bootのプロパティソース優先順位に従う。

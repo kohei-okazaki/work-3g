@@ -15,16 +15,15 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 import io.jsonwebtoken.Jwts;
-import jp.co.ha.common.log.Logger;
-import jp.co.ha.common.log.LoggerFactory;
+import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.root.contents.auth.AuthInfo;
 import jp.co.ha.root.contents.auth.request.LoginApiRequest;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -38,9 +37,6 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     static final String HEADER_AUTHORIZATION = "Authorization";
     /** JWT を Bearer トークンと識別する認証ヘッダーの接頭辞 */
     static final String TOKEN_PREFIX = "Bearer ";
-    /** 管理 API のログイン認証処理を記録するロガー */
-    private static final Logger LOG = LoggerFactory
-            .getLogger(JWTAuthenticationFilter.class);
     /** ログインAPIのパス */
     private static final String LOGIN_API_PATH = "/api/root/login";
     /** ログインAPIのHTTPメソッド */
@@ -51,28 +47,22 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     private static final String REQ_PARAM_PASSWORD = "password";
 
     /** ログインリクエストの管理者 ID とパスワードを認証するマネージャー */
-    private AuthenticationManager authenticationManager;
-    /** 呼び出し元から受け取るパスワードエンコーダー。認証はマネージャーに委譲する。 */
-    @SuppressWarnings("unused")
-    private PasswordEncoder passwordEncoder;
+    private final AuthenticationManager authenticationManager;
     /** ログイン成功時に発行する JWT の署名鍵のプロバイダー */
-    private JwtSigningKeyProvider provider;
+    private final JwtSigningKeyProvider provider;
 
     /**
      * 管理者のログインリクエストを受け付けるパス、HTTP メソッド、認証項目を設定する。
      *
      * @param authenticationManager
      *     管理者 ID とパスワードの照合を委ねる認証マネージャー
-     * @param passwordEncoder
-     *     呼び出し元の認証設定から受け取るパスワードエンコーダー
      * @param provider
      *     JWT の署名鍵を取得するプロバイダー
      */
     public JWTAuthenticationFilter(AuthenticationManager authenticationManager,
-            PasswordEncoder passwordEncoder, JwtSigningKeyProvider provider) {
+            JwtSigningKeyProvider provider) {
 
         this.authenticationManager = authenticationManager;
-        this.passwordEncoder = passwordEncoder;
         this.provider = provider;
 
         // ログインAPIのpathを変更
@@ -94,15 +84,17 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
             LoginApiRequest apiRequest = new ObjectMapper().readValue(
                     request.getInputStream(), LoginApiRequest.class);
 
+            if (apiRequest == null || !PasswordConfig.isValidInput(apiRequest.getPassword())) {
+                throw new BadCredentialsException("管理者の認証情報を確認できません");
+            }
             UsernamePasswordAuthenticationToken token = new UsernamePasswordAuthenticationToken(
                     apiRequest.getSeqLoginId(), apiRequest.getPassword(),
                     new ArrayList<>());
 
             return authenticationManager.authenticate(token);
 
-        } catch (IOException e) {
-            LOG.error(e.getMessage());
-            throw new RuntimeException(e);
+        } catch (IOException | JacksonException _) {
+            throw new BadCredentialsException("管理者の認証情報を確認できません");
         }
     }
 

@@ -38,7 +38,6 @@ import jp.co.ha.business.recovery.RecoveryDeniedException;
 import jp.co.ha.business.recovery.RecoveryGrant;
 import jp.co.ha.business.recovery.RecoveryMailQueueService;
 import jp.co.ha.business.recovery.RecoverySecrets;
-import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.web.controller.BaseWebController;
@@ -190,15 +189,12 @@ public class UserRecoveryController implements BaseWebController {
      * @param model
      *     入力または確認画面に渡す表示データ
      * @return パスワード入力または確認ビュー
-     * @throws BaseException
-     *     保存用ハッシュを準備できない場合
      */
     @PostMapping("/confirm/{seq_user_id}")
     public String confirm(@PathVariable("seq_user_id") String userId,
             @Valid @ModelAttribute(PASSWORD_FORM) UserRecoveryForm form,
             BindingResult binding,
-            HttpServletRequest request, HttpServletResponse response, Model model)
-            throws BaseException {
+            HttpServletRequest request, HttpServletResponse response, Model model) {
         model.asMap().remove(PASSWORD_FORM);
         model.asMap().remove(BindingResult.MODEL_KEY_PREFIX + PASSWORD_FORM);
         long id = parseUserId(userId);

@@ -23,7 +23,7 @@
                 :append-icon="toggle.icon"
                 :type="toggle.type"
                 @click:append="show = !show"
-                :rules="[required]"
+                :rules="[required, passwordLength]"
               ></v-text-field>
             </v-form>
           </v-card-text>
@@ -57,6 +57,8 @@ definePageMeta({
 </script>
 
 <script>
+import { passwordLength } from "../../utils/password.mjs";
+
 export default {
   // ログイン前のレイアウトを適用
   layout: "non-auth-layout",
@@ -89,6 +91,7 @@ export default {
     this.$store.commit("auth/clearToken");
   },
   methods: {
+    passwordLength,
     /**
      * ログイン処理
      */
@@ -150,7 +153,6 @@ export default {
             this.loading = false;
             this.error.hasError = true;
             this.error.message = error;
-            console.log("login [error]=" + error);
             return error;
           },
         );

@@ -15,7 +15,7 @@ import jp.co.ha.business.io.file.properties.HealthInfoProperties;
  * @version 1.0.0
  */
 @Configuration(proxyBeanMethods = false)
-@Import(JsonConfig.class)
+@Import({ JsonConfig.class, PasswordConfig.class })
 @EnableConfigurationProperties(HealthInfoProperties.class)
 @ComponentScan(basePackages = {
         "jp.co.ha.business.api",

@@ -127,6 +127,8 @@ Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を
 
 ## 認証・認可とデータ保護
 
+Dashboard と管理 API は `ha-business` の [PasswordConfig](ha-business/src/main/java/jp/co/ha/business/config/PasswordConfig.java) を共有する。一般ユーザと管理者のパスワードは Spring Security の `{bcrypt}` 形式で保存し、旧 SHA-256 形式では認証しない。[保存と認証の基本設計](ha-docs/content/02_basic-design/パスワードの保存と認証.md)
+
 | 境界 | 実装・構成 |
 | --- | --- |
 | Dashboard | Spring Security のフォームログインとセッションを使い、公開画面を含む全POSTでCSRFを検証する。保護画面の操作対象は[認証Principal](ha-dashboard/src/main/java/jp/co/ha/dashboard/login/auth/DashboardAuthInfo.java)から取得し、セッションの表示用IDとの不一致はログインへ戻す。ログアウトはPOSTのみ。アカウント回復には専用チェーンを使う。通常画面の確認・確定時の多重送信制御はインターセプターで行う。[Dashboard 設定](ha-dashboard/src/main/java/jp/co/ha/dashboard/config/DashboardConfig.java) |

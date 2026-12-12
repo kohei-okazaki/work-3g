@@ -23,6 +23,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.FilterChainProxy;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
@@ -41,7 +42,6 @@ import jp.co.ha.business.component.UserComponent;
 import jp.co.ha.business.component.annotation.MultiSubmitToken;
 import jp.co.ha.business.db.crud.read.AccountRecoverySearchService;
 import jp.co.ha.common.aws.AwsS3Component;
-import jp.co.ha.common.io.encodeanddecode.Sha256HashEncoder;
 import jp.co.ha.dashboard.DashboardMySqlTest;
 import jp.co.ha.dashboard.breathingcapacity.form.BreathingCapacityForm;
 import jp.co.ha.dashboard.calorie.form.CalorieCalcForm;
@@ -62,6 +62,9 @@ public class DashboardCsrfWebTest {
     /** Thymeleafが各POSTフォームに追加するトークンの抽出条件 */
     private static final Pattern CSRF_INPUT = Pattern.compile("name=\"_csrf\" value=\"([^\"]+)\"");
 
+    /** 本番と共通のログイン用パスワード保存処理 */
+    @Autowired
+    private PasswordEncoder passwordEncoder;
     /** 認証とアカウント登録・更新の呼び出し先 */
     @MockitoBean
     private UserComponent users;
@@ -431,7 +434,7 @@ public class DashboardCsrfWebTest {
         var user = new User();
         user.setSeqUserId(42L);
         user.setMailAddress("member@example.test");
-        user.setPassword(new Sha256HashEncoder().encode("Example123", user.getMailAddress()));
+        user.setPassword(passwordEncoder.encode("Example123"));
         user.setDeleteFlag(false);
         user.setPasswordExpire(LocalDate.of(2099, 1, 1));
         when(users.findByMailAddress(user.getMailAddress())).thenReturn(Optional.of(user));

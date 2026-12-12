@@ -41,6 +41,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.NoHandlerFoundException;
 
 import io.jsonwebtoken.Jwts;
+import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.root.contents.auth.AuthInfo;
 
 /**
@@ -109,13 +110,25 @@ public class WebSecurityConfigTest {
 
                     var account = new AuthInfo();
                     account.setSeqRootLoginInfoId(42L);
-                    account.setPassword("encoded-test-password");
+                    var encoder = context.getBean(PasswordEncoder.class);
+                    account.setPassword(encoder.encode("test-password"));
                     account.setPasswordExpire(LocalDate.MAX);
                     account.setDeleteFlag(false);
                     var users = context.getBean("authService", UserDetailsService.class);
-                    var encoder = context.getBean("passwordEncoderImpl", PasswordEncoder.class);
                     when(users.loadUserByUsername("42")).thenReturn(account);
-                    when(encoder.matches("test-password", "encoded-test-password")).thenReturn(true);
+                    mvc.perform(post("/api/root/login")
+                            .contentType(MediaType.APPLICATION_JSON).content("{"))
+                            .andExpect(status().isUnauthorized())
+                            .andExpect(result -> assertNull(result.getResponse().getHeader(HttpHeaders.AUTHORIZATION)));
+                    for (String invalid : List.of("incorrect", "あ".repeat(24) + "x")) {
+                        var rejected = mvc.perform(post("/api/root/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        {"seq_login_id":42,"password":"%s"}
+                                        """.formatted(invalid)))
+                                .andExpect(status().isUnauthorized()).andReturn();
+                        assertNull(rejected.getResponse().getHeader(HttpHeaders.AUTHORIZATION));
+                    }
 
                     String authorization = mvc.perform(post("/api/root/login")
                             .contentType(MediaType.APPLICATION_JSON)
@@ -159,7 +172,7 @@ public class WebSecurityConfigTest {
                         "front.news.page=10", "front.note.page=10", "front.account.page=10",
                         "front.api.page=10", "front.healthinfo.page=10", "front.inquiry.page=10", "front.job.page=10")
                 .withBean("authService", UserDetailsService.class, () -> mock(UserDetailsService.class))
-                .withBean("passwordEncoderImpl", PasswordEncoder.class, () -> mock(PasswordEncoder.class))
+                .withUserConfiguration(PasswordConfig.class)
                 .withInitializer(context -> {
                     context.getEnvironment().addActiveProfile(FIXTURE_PROFILE);
                     context.getBeanFactory().registerSingleton("jwtSigningKeyProvider", keyProvider);

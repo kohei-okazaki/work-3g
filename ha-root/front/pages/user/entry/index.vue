@@ -17,7 +17,7 @@
                 :append-icon="passwordToggle.passwordIcon"
                 :type="passwordToggle.passwordType"
                 @click:append="passwordShow = !passwordShow"
-                :rules="[required]"
+                :rules="[required, passwordLength]"
               ></v-text-field>
               <v-text-field
                 v-model="confPassword"
@@ -27,7 +27,7 @@
                 :append-icon="confPasswordToggle.confPasswordIcon"
                 :type="confPasswordToggle.confPasswordType"
                 @click:append="confPasswordShow = !confPasswordShow"
-                :rules="[required]"
+                :rules="[required, passwordLength]"
               ></v-text-field>
             </v-form>
             <v-card-text v-if="api_data.api_result === '0'">
@@ -71,6 +71,8 @@ definePageMeta({
 
 <script>
 import axios from "axios";
+import { passwordLength } from "../../../utils/password.mjs";
+
 let url = process.env.api_base_url + "user";
 
 function getErrorMessage(data, fallback) {
@@ -125,6 +127,7 @@ export default {
     },
   },
   methods: {
+    passwordLength,
     reset: function () {
       this.$refs.entryForm.reset();
     },
@@ -176,7 +179,6 @@ export default {
           error?.response?.data,
           error?.message || "ユーザ作成に失敗しました。",
         );
-        console.log("userentry [error]=" + error);
       } finally {
         this.loading = false;
       }

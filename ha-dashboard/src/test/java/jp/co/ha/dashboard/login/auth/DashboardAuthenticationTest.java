@@ -19,9 +19,10 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import jp.co.ha.business.component.UserComponent;
+import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.db.crud.read.AccountRecoverySearchService;
 import jp.co.ha.business.exception.DashboardErrorCode;
-import jp.co.ha.common.io.encodeanddecode.Sha256HashEncoder;
+import jp.co.ha.business.login.LoginCheck;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.db.entity.User;
 
@@ -43,7 +44,8 @@ public class DashboardAuthenticationTest {
         User user = new User();
         user.setSeqUserId(42L);
         user.setMailAddress("member@example.test");
-        user.setPassword(new Sha256HashEncoder().encode("Example123", user.getMailAddress()));
+        var encoder = new PasswordConfig().passwordEncoder();
+        user.setPassword(encoder.encode("Example123"));
         user.setDeleteFlag(false);
         user.setPasswordExpire(LocalDate.of(2099, 1, 1));
 
@@ -51,7 +53,8 @@ public class DashboardAuthenticationTest {
         when(users.findByMailAddress(user.getMailAddress())).thenReturn(Optional.of(user));
         var accounts = mock(AccountRecoverySearchService.class);
         when(accounts.findLoginVersion(42L, user.getPassword())).thenReturn(3L);
-        DashboardAuthenticationProvider provider = new DashboardAuthenticationProvider(users, accounts);
+        DashboardAuthenticationProvider provider = new DashboardAuthenticationProvider(users,
+                new LoginCheck(encoder), accounts);
 
         var input = UsernamePasswordAuthenticationToken.unauthenticated(
                 user.getMailAddress(), "Example123");

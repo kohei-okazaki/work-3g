@@ -36,6 +36,12 @@
       <version>${project.version}</version>
     </dependency>
 
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>testcontainers-mysql</artifactId>
+      <scope>test</scope>
+    </dependency>
+
     <!-- JWTのライブラリ -->
     <dependency>
       <groupId>io.jsonwebtoken</groupId>

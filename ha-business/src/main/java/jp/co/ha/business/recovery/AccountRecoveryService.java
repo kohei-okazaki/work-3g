@@ -1,7 +1,5 @@
 package jp.co.ha.business.recovery;
 
-import jp.co.ha.common.exception.BaseException;
-
 /**
  * メールで照合した対象に対するパスワード再設定を進める。
  *
@@ -33,21 +31,19 @@ public interface AccountRecoveryService {
     void checkGrant(RecoveryGrant grant);
 
     /**
-     * 確認済みパスワードを登録アドレスに基づいてハッシュ化する。
+     * 確認済みの新しいパスワードを登録時と同じ方式でハッシュ化する。
      *
      * @param grant
      *     セッションに保持した回復権限
      * @param password
      *     入力検証を通過した新しいパスワード
      * @return 確認画面の表示情報とサーバだけに保持する保存用ハッシュ
-     * @throws BaseException
-     *     保存用ハッシュを生成できない場合
      * @throws IllegalStateException
      *     DBから取得した登録アドレスを復号できない場合
      * @throws RecoveryDeniedException
      *     回復権限が無効な場合
      */
-    ConfirmedPassword preparePassword(RecoveryGrant grant, String password) throws BaseException;
+    ConfirmedPassword preparePassword(RecoveryGrant grant, String password);
 
     /**
      * ユーザ行とトークン行をロックし、双方に変更を反映できた場合だけ確定する。
@@ -57,7 +53,7 @@ public interface AccountRecoveryService {
      * @param passwordHash
      *     確認時にサーバ側で生成した保存用ハッシュ
      * @throws RecoveryDeniedException
-     *     回復状態が無効、または競合によって更新対象が確定しない場合
+     *     保存形式または回復状態が無効、あるいは競合によって更新対象が確定しない場合
      */
     void resetPassword(RecoveryGrant grant, String passwordHash);
 

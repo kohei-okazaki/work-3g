@@ -16,6 +16,7 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
+import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.db.crud.read.RootLoginInfoSearchService;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.RootLoginInfo;
@@ -36,7 +37,8 @@ public class AuthServiceImplTest {
         RootLoginInfoSearchService searchService = mock(RootLoginInfoSearchService.class);
         RootLoginInfo login = new RootLoginInfo();
         login.setSeqRootLoginInfoId(42L);
-        login.setPassword("encoded");
+        var encoder = new PasswordConfig().passwordEncoder();
+        login.setPassword(encoder.encode("test-password"));
         login.setPasswordExpire(DateTimeUtil.getSysDate().toLocalDate().plusDays(1));
         login.setDeleteFlag(false);
         when(searchService.findById(42L)).thenReturn(Optional.of(login));
@@ -44,7 +46,7 @@ public class AuthServiceImplTest {
         AuthInfo account = service(searchService).loadUserByUsername("42");
 
         assertEquals("42", account.getUsername());
-        assertEquals("encoded", account.getPassword());
+        assertTrue(encoder.matches("test-password", account.getPassword()));
         assertTrue(account.isEnabled());
         assertTrue(account.isAccountNonExpired());
         assertTrue(account.isAccountNonLocked());

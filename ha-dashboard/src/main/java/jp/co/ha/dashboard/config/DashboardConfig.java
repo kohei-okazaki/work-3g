@@ -20,6 +20,7 @@ import org.springframework.web.util.HttpSessionMutexListener;
 
 import jp.co.ha.business.component.DashboardAuthInterceptor;
 import jp.co.ha.business.config.BusinessConfig;
+import jp.co.ha.business.login.LoginCheck;
 import jp.co.ha.business.recovery.impl.AccountRecoveryServiceImpl;
 import jp.co.ha.business.recovery.impl.RecoveryMailQueueServiceImpl;
 import jp.co.ha.business.recovery.RecoverySettings;
@@ -48,6 +49,7 @@ import jp.co.ha.db.config.DbConfig;
         CommonConfig.class,
         DbConfig.class,
         BusinessConfig.class,
+        LoginCheck.class,
         AccountRecoveryServiceImpl.class,
         RecoveryMailQueueServiceImpl.class,
         RecoveryVersionInterceptor.class

@@ -29,7 +29,7 @@ import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.testcontainers.mysql.MySQLContainer;
 
-import jp.co.ha.business.component.UserComponent;
+import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.db.crud.create.impl.AccountRecoveryCreateServiceImpl;
 import jp.co.ha.business.db.crud.delete.impl.AccountRecoveryDeleteServiceImpl;
 import jp.co.ha.business.db.crud.read.AccountRecoverySearchService;
@@ -144,10 +144,11 @@ public class AccountRecoveryPersistenceTest {
             long id = createAccount(jdbc, "rollback@example.test", "before-hash");
             var grant = grant(queue, recovery, "rollback@example.test", id);
 
+            var hash = recovery.preparePassword(grant, "NewPassword12").passwordHash();
             jdbc.execute("ALTER TABLE USER_RECOVERY_TOKEN ADD CONSTRAINT test_recovery_unconsumed "
                     + "CHECK (CONSUMED_AT IS NULL OR SEQ_USER_ID <> " + id + ")");
             try {
-                assertThrows(DataAccessException.class, () -> recovery.resetPassword(grant, "new-hash"));
+                assertThrows(DataAccessException.class, () -> recovery.resetPassword(grant, hash));
             } finally {
                 jdbc.execute("ALTER TABLE USER_RECOVERY_TOKEN DROP CHECK test_recovery_unconsumed");
             }
@@ -169,13 +170,14 @@ public class AccountRecoveryPersistenceTest {
             var recovery = context.getBean(AccountRecoveryService.class);
             long id = createAccount(jdbc, "bound@example.test", "before-hash");
             var expiring = grant(queue, recovery, "bound@example.test", id);
+            var hash = recovery.preparePassword(expiring, "NewPassword12").passwordHash();
             jdbc.update("UPDATE USER_RECOVERY_TOKEN SET EXPIRES_AT = UTC_TIMESTAMP(6) "
                     + "WHERE SEQ_USER_RECOVERY_TOKEN_ID = ?", expiring.tokenId());
-            assertThrows(RecoveryDeniedException.class, () -> recovery.resetPassword(expiring, "new-hash"));
+            assertThrows(RecoveryDeniedException.class, () -> recovery.resetPassword(expiring, hash));
 
             var changed = grant(queue, recovery, "bound@example.test", id);
             jdbc.update("UPDATE USER SET MAIL_ADDRESS = ? WHERE SEQ_USER_ID = ?", encrypted("new@example.test"), id);
-            assertThrows(RecoveryDeniedException.class, () -> recovery.resetPassword(changed, "new-hash"));
+            assertThrows(RecoveryDeniedException.class, () -> recovery.resetPassword(changed, hash));
             assertEquals("before-hash", password(jdbc, id));
             assertEquals(0L, consumed(jdbc, id));
         }
@@ -260,7 +262,7 @@ public class AccountRecoveryPersistenceTest {
         when(crypter.decrypt(anyString())).thenAnswer(invocation -> ((String) invocation.getArgument(0)).substring(4));
         context.getBeanFactory().registerSingleton("aesCrypter", crypter);
         context.getBeanFactory().registerSingleton("entityCrypter", mock(EntityCrypter.class));
-        context.getBeanFactory().registerSingleton("userComponent", mock(UserComponent.class));
+        context.register(PasswordConfig.class);
         context.registerBean(DataSource.class, () -> dataSource);
         context.registerBean(PlatformTransactionManager.class, () -> new JdbcTransactionManager(dataSource));
         context.registerBean(RecoverySettings.class, () -> new RecoverySettings(60, 8, 3, 4, 120, 30, 2));
@@ -344,12 +346,17 @@ public class AccountRecoveryPersistenceTest {
             RecoveryGrant first, RecoveryGrant second) throws Exception {
         var gate = new CountDownLatch(1);
         try (var threads = Executors.newVirtualThreadPerTaskExecutor()) {
-            var resultA = threads.submit(completion(recovery, first, "worker-a-hash", gate));
-            var resultB = threads.submit(completion(recovery, second, "worker-b-hash", gate));
+            var hashA = recovery.preparePassword(first, "WorkerA12").passwordHash();
+            var hashB = recovery.preparePassword(second, "WorkerB12").passwordHash();
+            var resultA = threads.submit(completion(recovery, first, hashA, gate));
+            var resultB = threads.submit(completion(recovery, second, hashB, gate));
             gate.countDown();
             List<Boolean> results = List.of(resultA.get(15, TimeUnit.SECONDS), resultB.get(15, TimeUnit.SECONDS));
             assertEquals(1, results.stream().filter(Boolean::booleanValue).count());
-            assertEquals(results.getFirst() ? "worker-a-hash" : "worker-b-hash", password(jdbc, first.userId()));
+            String stored = password(jdbc, first.userId());
+            assertTrue((results.getFirst() ? hashA : hashB).equals(stored));
+            assertTrue(new PasswordConfig().passwordEncoder()
+                    .matches(results.getFirst() ? "WorkerA12" : "WorkerB12", stored));
         }
     }
 
