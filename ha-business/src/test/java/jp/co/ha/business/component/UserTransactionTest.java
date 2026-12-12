@@ -199,21 +199,30 @@ public class UserTransactionTest {
     }
 
     /**
+     * H2とMySQLの両方で、業務処理に必要なトランザクションとキャッシュの構成を揃える。
+     *
+     * @return 各テストで接続先を指定するためのコンテキストランナー
+     */
+    static ApplicationContextRunner userTransactionRunner() {
+        var crypter = mock(Crypter.class);
+        when(crypter.encrypt(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(crypter.decrypt(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+        return new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class,
+                        DataSourceTransactionManagerAutoConfiguration.class, TransactionAutoConfiguration.class,
+                        MybatisAutoConfiguration.class, CacheAutoConfiguration.class))
+                .withUserConfiguration(UserTransactionConfiguration.class)
+                .withBean("aesCrypter", Crypter.class, () -> crypter);
+    }
+
+    /**
      * 一時DBに対象テーブルを用意し、本番と同じキャッシュ構成でトランザクションを検証する。
      *
      * @param assertions
      *     DB初期化後に行う操作と検証
      */
     private void withDatabase(BiConsumer<AssertableApplicationContext, JdbcTemplate> assertions) {
-        var crypter = mock(Crypter.class);
-        when(crypter.encrypt(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
-        when(crypter.decrypt(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
-        new ApplicationContextRunner()
-                .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class,
-                        DataSourceTransactionManagerAutoConfiguration.class, TransactionAutoConfiguration.class,
-                        MybatisAutoConfiguration.class, CacheAutoConfiguration.class))
-                .withUserConfiguration(UserTransactionConfiguration.class)
-                .withBean("aesCrypter", Crypter.class, () -> crypter)
+        userTransactionRunner()
                 .withPropertyValues("spring.datasource.url=jdbc:h2:mem:" + UUID.randomUUID()
                         + ";MODE=MySQL;NON_KEYWORDS=USER",
                         "spring.datasource.hikari.transaction-isolation=TRANSACTION_REPEATABLE_READ")

@@ -1,9 +1,6 @@
 package jp.co.ha.business.component;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -19,7 +16,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
-import org.mybatis.spring.boot.autoconfigure.MybatisAutoConfiguration;
 import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.configuration.support.MapJobRegistry;
 import org.springframework.batch.core.job.builder.JobBuilder;
@@ -28,10 +24,6 @@ import org.springframework.batch.core.launch.support.JobOperatorFactoryBean;
 import org.springframework.batch.core.repository.support.JdbcJobRepositoryFactoryBean;
 import org.springframework.batch.core.step.builder.StepBuilder;
 import org.springframework.batch.infrastructure.repeat.RepeatStatus;
-import org.springframework.boot.autoconfigure.AutoConfigurations;
-import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
-import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration;
-import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.core.task.SyncTaskExecutor;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -39,11 +31,9 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.mysql.MySQLContainer;
 
-import jp.co.ha.business.component.UserTransactionTest.UserTransactionConfiguration;
 import jp.co.ha.business.dto.UserDto;
 import jp.co.ha.business.exception.BusinessErrorCode;
 import jp.co.ha.business.exception.BusinessException;
-import jp.co.ha.common.crypt.Crypter;
 
 /**
  * 本番のFlywayマイグレーションを適用したMySQLで、業務書き込みとバッチ実行履歴を検証する。
@@ -220,20 +210,13 @@ public class MySqlPersistenceIntegrationTest {
     }
 
     /**
-     * 既存の業務トランザクション用コンテキストを本番のDDLを適用したMySQLに接続する。
+     * H2テストと共通のトランザクション・キャッシュ構成で、Flyway適用済みのMySQLに接続する。
      *
      * @param assertions
      *     業務サービスを使った操作とアサーション
      */
     private void withUserComponent(Consumer<UserComponent> assertions) {
-        var crypter = mock(Crypter.class);
-        when(crypter.encrypt(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
-        when(crypter.decrypt(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
-        new ApplicationContextRunner()
-                .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class,
-                        DataSourceTransactionManagerAutoConfiguration.class, MybatisAutoConfiguration.class))
-                .withUserConfiguration(UserTransactionConfiguration.class)
-                .withBean("aesCrypter", Crypter.class, () -> crypter)
+        UserTransactionTest.userTransactionRunner()
                 .withPropertyValues("spring.datasource.url=" + MYSQL.getJdbcUrl(),
                         "spring.datasource.username=" + MYSQL.getUsername(),
                         "spring.datasource.password=" + MYSQL.getPassword())

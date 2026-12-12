@@ -1,0 +1,405 @@
+package jp.co.ha.dashboard.config;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import java.io.ByteArrayInputStream;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.Optional;
+import java.util.regex.Pattern;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.web.FilterChainProxy;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.WebApplicationContext;
+
+import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
+import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
+import jp.co.ha.business.api.slack.SlackApiComponent;
+import jp.co.ha.business.component.InquiryComponent;
+import jp.co.ha.business.component.UserComponent;
+import jp.co.ha.business.component.annotation.MultiSubmitToken;
+import jp.co.ha.business.db.crud.read.AccountRecoverySearchService;
+import jp.co.ha.common.aws.AwsS3Component;
+import jp.co.ha.common.io.encodeanddecode.Sha256HashEncoder;
+import jp.co.ha.dashboard.DashboardMySqlTest;
+import jp.co.ha.dashboard.healthinfo.service.HealthInfoFileRegistService;
+import jp.co.ha.dashboard.healthinfo.service.HealthInfoService;
+import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.custom.CompositeUser;
+
+/**
+ * 実際の画面とセキュリティチェーンで、CSRF検証と業務処理の境界を確認する。
+ *
+ * @version 1.0.0
+ */
+@DashboardMySqlTest
+public class DashboardCsrfWebTest {
+
+    /** Thymeleafが各POSTフォームに追加するトークンの抽出条件 */
+    private static final Pattern CSRF_INPUT = Pattern.compile("name=\"_csrf\" value=\"([^\"]+)\"");
+
+    /** 認証とアカウント登録・更新の呼び出し先 */
+    @MockitoBean
+    private UserComponent users;
+    /** ログイン時と保護画面で照合する回復バージョンの取得先 */
+    @MockitoBean
+    private AccountRecoverySearchService accounts;
+    /** 予期しない画面エラーでも外部のチャンネルへ通知しないための代替送信先 */
+    @Autowired
+    private SlackApiComponent slack;
+    /** 問い合わせの保存・メール送信先 */
+    @MockitoBean
+    private InquiryComponent inquiries;
+    /** 健康情報の登録先 */
+    @MockitoBean
+    private HealthInfoService health;
+    /** 一括登録の検証・登録先 */
+    @MockitoBean
+    private HealthInfoFileRegistService files;
+    /** CSVの一時保存先 */
+    @MockitoBean
+    private AwsS3Component storage;
+    /** 本番と同じフィルターを経由する画面テスト用クライアント */
+    private MockMvc mvc;
+    /** 同じブラウザーからの連続操作を再現するセッション */
+    private MockHttpSession session;
+
+    /**
+     * 画面の描画と送信を同じセキュリティ設定で行う。
+     *
+     * @param context
+     *     ダッシュボードのWebコンテキスト
+     */
+    @BeforeEach
+    void setUp(@Autowired WebApplicationContext context) {
+        // 例外ハンドラーが実際のチャンネルに送信できる構成では画面操作を開始しない。
+        assertTrue(mockingDetails(slack).isMock(),
+                "Slack通知のモックが未設定です");
+        session = new MockHttpSession(context.getServletContext());
+        mvc = MockMvcBuilders.webAppContextSetup(context)
+                .addFilters(context.getBean("springSecurityFilterChain", FilterChainProxy.class))
+                .build();
+    }
+
+    /** エラー画面のHTTPステータスだけでは判別できない予期せぬ通知要求を検出する。 */
+    @AfterEach
+    void verifiesNoSlackNotification() {
+        verifyNoInteractions(slack);
+    }
+
+    /**
+     * 公開URLでもトークンの欠落・不正を認証やユーザ登録より先に拒否する。
+     *
+     * @throws Exception
+     *     画面要求に失敗した場合
+     */
+    @Test
+    void rejectsUnverifiedPublicPosts() throws Exception {
+        mvc.perform(get("/login").session(session)).andExpect(status().isOk());
+        for (String path : new String[] { "/login", "/accountregist/confirm", "/accountregist/complete" }) {
+            rejectPosts(path);
+        }
+        verifyNoInteractions(users, accounts);
+    }
+
+    /**
+     * 両チェーンが有効なときも、回復専用の拒否画面とリファラー制御が優先される。
+     *
+     * @throws Exception
+     *     回復画面の要求に失敗した場合
+     */
+    @Test
+    void keepsRecoveryDenialAndReferrerPolicy() throws Exception {
+        mvc.perform(post("/accountrecovery/sendMail").session(session).param("_csrf", "invalid"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().string("Referrer-Policy", "no-referrer"))
+                .andExpect(forwardedUrl("/accountrecovery/denied"));
+    }
+
+    /**
+     * 未ログインの登録フォームでもトークンをログに残さず確認・確定できる。
+     *
+     * @param output
+     *     登録処理中のコンソール出力
+     * @throws Exception
+     *     登録画面の操作に失敗した場合
+     */
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void acceptsRegistrationForms(CapturedOutput output) throws Exception {
+        var input = mvc.perform(get("/accountregist/input").session(session)).andExpect(status().isOk()).andReturn();
+        String csrf = token(input, "/accountregist/confirm");
+        var confirm = mvc.perform(post("/accountregist/confirm").session(session)
+                        .param("_csrf", csrf)
+                        .param("mailAddress", "new@example.test").param("password", "Example123")
+                        .param("confirmPassword", "Example123").param("birthDate", "2000-01-01")
+                        .param("genderType", "0").param("goalWeight", "60"))
+                .andExpect(view().name("accountregist/confirm")).andReturn();
+        mvc.perform(post("/accountregist/complete").session(session)
+                        .param("_csrf", token(confirm, "/accountregist/complete")))
+                .andExpect(view().name("accountregist/complete"));
+        verify(users).executeRegistUser(any());
+        assertFalse(output.getAll().contains(csrf));
+    }
+
+    /**
+     * 保護画面のPOSTをコントローラーや登録処理に到達させず拒否する。
+     *
+     * @throws Exception
+     *     ログインまたは画面要求に失敗した場合
+     */
+    @Test
+    void rejectsUnverifiedProtectedPosts() throws Exception {
+        login();
+        for (String path : new String[] { "/accountsetting/confirm", "/accountsetting/complete",
+                "/healthinfo/confirm", "/healthinfo/complete", "/inquiry/confirm", "/inquiry/complete",
+                "/caloriecalc/index", "/breathingcapacity/index" }) {
+            rejectPosts(path);
+        }
+        verifyNoInteractions(health, inquiries);
+        verify(users, never()).executeUpdateUser(any());
+    }
+
+    /**
+     * 設定の確認・確定では、各画面のトークンを使って更新できる。
+     *
+     * @throws Exception
+     *     設定の変更に失敗した場合
+     */
+    @Test
+    void acceptsAccountSettings() throws Exception {
+        login();
+        var settings = new CompositeUser();
+        settings.setSeqUserId(42L);
+        settings.setMailAddress("member@example.test");
+        settings.setBirthDate(LocalDate.of(2000, 1, 1));
+        settings.setGoalWeight(BigDecimal.valueOf(60));
+        settings.setPasswordExpire(LocalDate.of(2099, 1, 1));
+        settings.setApiKey("test-only");
+        settings.setDeleteFlag(false);
+        settings.setHeaderFlag(false);
+        settings.setFooterFlag(false);
+        settings.setMaskFlag(false);
+        settings.setEnclosureCharFlag(false);
+        when(users.getUserBySeqUserId(42L)).thenReturn(Optional.of(settings));
+        var input = mvc.perform(get("/accountsetting/input").session(session)).andExpect(status().isOk()).andReturn();
+        var confirm = mvc.perform(post("/accountsetting/confirm").session(session)
+                        .param("_csrf", token(input, "/accountsetting/confirm")).param("password", "Example123"))
+                .andExpect(view().name("accountsetting/confirm")).andReturn();
+        mvc.perform(post("/accountsetting/complete").session(session)
+                        .param("_csrf", token(confirm, "/accountsetting/complete")))
+                .andExpect(view().name("accountsetting/complete"));
+        verify(users).executeUpdateUser(any());
+    }
+
+    /**
+     * 健康情報の入力・確認画面のトークンで登録と通知まで進める。
+     *
+     * @throws Exception
+     *     健康情報の登録に失敗した場合
+     */
+    @Test
+    void acceptsHealthRegistration() throws Exception {
+        login();
+        var response = new HealthInfoRegistApiResponse();
+        response.setResultType(ResultType.SUCCESS);
+        response.setHealthInfo(new HealthInfoRegistApiResponse.HealthInfo());
+        when(health.regist(any(), eq(42L))).thenReturn(response);
+        var input = mvc.perform(get("/healthinfo/input").session(session)).andExpect(status().isOk()).andReturn();
+        var confirm = mvc.perform(post("/healthinfo/confirm").session(session)
+                        .param("_csrf", token(input, "/healthinfo/confirm")).param("height", "170").param("weight", "65"))
+                .andExpect(view().name("healthinfo/confirm")).andReturn();
+        mvc.perform(post("/healthinfo/complete").session(session)
+                        .param("_csrf", token(confirm, "/healthinfo/complete")))
+                .andExpect(view().name("healthinfo/complete"));
+        verify(health).sendHealthInfoMail(response);
+    }
+
+    /**
+     * 計算フォームで必須項目の入力エラーを再表示するときもトークンを発行する。
+     *
+     * @throws Exception
+     *     計算画面の操作に失敗した場合
+     */
+    @Test
+    void rendersTokensOnCalculationForms() throws Exception {
+        login();
+        var user = new User();
+        user.setGenderType(0);
+        user.setBirthDate(LocalDate.of(2000, 1, 1));
+        when(users.findById(42L)).thenReturn(Optional.of(user));
+        for (String path : new String[] { "/caloriecalc/index", "/breathingcapacity/index" }) {
+            var input = mvc.perform(get(path).session(session)).andExpect(status().isOk()).andReturn();
+            var error = mvc.perform(post(path).session(session).param("_csrf", token(input, path)))
+                    .andExpect(status().isOk()).andExpect(model().hasErrors()).andReturn();
+            token(error, path);
+        }
+    }
+
+    /**
+     * CSRF拒否時には多重送信トークンを消費せず、有効な確定時にだけ登録とメール送信を行う。
+     *
+     * @throws Exception
+     *     問い合わせ操作に失敗した場合
+     */
+    @Test
+    void verifiesCsrfBeforeConsumingMultiSubmitToken() throws Exception {
+        login();
+        var input = mvc.perform(get("/inquiry/input").session(session)).andExpect(status().isOk()).andReturn();
+        var confirm = mvc.perform(post("/inquiry/confirm").session(session)
+                        .param("_csrf", token(input, "/inquiry/confirm"))
+                        .param("title", "test").param("type", "1").param("body", "test"))
+                .andExpect(view().name("inquiry/confirm")).andReturn();
+        var pending = session.getAttribute(MultiSubmitToken.TOKEN_NAME);
+        assertNotNull(pending);
+        rejectPosts("/inquiry/complete");
+        assertEquals(pending, session.getAttribute(MultiSubmitToken.TOKEN_NAME));
+        verify(inquiries, never()).regist(any());
+        verify(inquiries, never()).sendMail();
+        mvc.perform(post("/inquiry/complete").session(session)
+                        .param("_csrf", token(confirm, "/inquiry/complete")))
+                .andExpect(view().name("inquiry/complete"));
+        verify(inquiries).regist(any());
+        verify(inquiries).sendMail();
+        assertNull(session.getAttribute(MultiSubmitToken.TOKEN_NAME));
+    }
+
+    /**
+     * CSV確認・確定のmultipart送信でトークンを検証し、拒否時の保存や登録を防ぐ。
+     *
+     * @throws Exception
+     *     CSVの送信または登録に失敗した場合
+     */
+    @Test
+    void verifiesMultipartBeforeStorageAndRegistration() throws Exception {
+        login();
+        var input = mvc.perform(get("/healthinfofile/input").session(session)).andExpect(status().isOk()).andReturn();
+        byte[] csv = "42,170,65\n".getBytes(StandardCharsets.UTF_8);
+        var file = new MockMultipartFile("multipartFile", "test.csv", "text/csv", csv);
+        String upload = "/healthinfofile/confirm";
+        mvc.perform(multipart(upload).file(file).session(session)).andExpect(status().isForbidden());
+        mvc.perform(multipart(upload).file(file).session(session).param("_csrf", "invalid"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(storage, files);
+        var confirm = mvc.perform(multipart(upload).file(file).session(session).param("_csrf", token(input, upload)))
+                .andExpect(view().name("healthinfofile/confirm")).andReturn();
+        verify(storage).putFile(anyString(), same(file));
+        String complete = "/healthinfofile/complete";
+        mvc.perform(multipart(complete).session(session)).andExpect(status().isForbidden());
+        mvc.perform(multipart(complete).session(session).param("_csrf", "invalid")).andExpect(status().isForbidden());
+        verify(storage, never()).getS3ObjectByKey(anyString());
+        verify(files, never()).regist(anyList(), anyLong());
+        when(storage.getS3ObjectByKey(anyString())).thenReturn(new ByteArrayInputStream(csv));
+        when(files.regist(anyList(), eq(42L))).thenReturn(ResultType.SUCCESS);
+        mvc.perform(multipart(complete).session(session).param("_csrf", token(confirm, complete)))
+                .andExpect(view().name("healthinfofile/complete"));
+        verify(files).regist(anyList(), eq(42L));
+    }
+
+    /**
+     * MySQLから目標と測定値を読み取ったTOP画面で、正しいPOSTのみがログアウトできることを確認する。
+     *
+     * @throws Exception
+     *     ログインまたはログアウト操作に失敗した場合
+     */
+    @Test
+    @Transactional
+    @Sql("/fixtures/dashboard-top.sql")
+    void logsOutOnlyWithVerifiedPost() throws Exception {
+        login();
+        var page = mvc.perform(get("/top").session(session))
+                .andExpect(status().isOk())
+                .andExpect(view().name("login/top"))
+                .andExpect(model().attribute("goalWeight", new BigDecimal("60.000")))
+                .andExpect(model().attribute("goalDiff", new BigDecimal("-5.000")))
+                .andReturn();
+        mvc.perform(get("/logout").session(session)).andExpect(status().isNotFound());
+        assertFalse(session.isInvalid());
+        rejectPosts("/logout");
+        var other = mvc.perform(get("/login")).andExpect(status().isOk()).andReturn();
+        mvc.perform(post("/logout").session(session).param("_csrf", token(other, "/login")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/healthinfo/input").session(session)).andExpect(status().isOk());
+        mvc.perform(post("/logout").session(session).param("_csrf", token(page, "/logout")))
+                .andExpect(redirectedUrl("/login?isLogout=true"))
+                .andExpect(cookie().maxAge("JSESSIONID", 0));
+        assertTrue(session.isInvalid());
+        mvc.perform(get("/healthinfo/input")).andExpect(redirectedUrl("/login"));
+    }
+
+    /**
+     * ログインフォームのトークンと架空のユーザで実際の認証フィルターを通過する。
+     *
+     * @throws Exception
+     *     認証または画面の描画に失敗した場合
+     */
+    private void login() throws Exception {
+        var user = new User();
+        user.setSeqUserId(42L);
+        user.setMailAddress("member@example.test");
+        user.setPassword(new Sha256HashEncoder().encode("Example123", user.getMailAddress()));
+        user.setDeleteFlag(false);
+        user.setPasswordExpire(LocalDate.of(2099, 1, 1));
+        when(users.findByMailAddress(user.getMailAddress())).thenReturn(Optional.of(user));
+        when(accounts.findLoginVersion(42L, user.getPassword())).thenReturn(3L);
+        when(accounts.findCurrentVersion(42L)).thenReturn(3L);
+        var input = mvc.perform(get("/login").session(session)).andExpect(status().isOk()).andReturn();
+        mvc.perform(post("/login").session(session).param("_csrf", token(input, "/login"))
+                        .param("mailAddress", user.getMailAddress()).param("password", "Example123"))
+                .andExpect(redirectedUrl("/top"));
+        assertEquals(42L, session.getAttribute("seqUserId"));
+    }
+
+    /**
+     * トークンがない場合と不正な場合に同じセッションで拒否されることを確認する。
+     *
+     * @param path
+     *     POST送信先
+     * @throws Exception
+     *     リクエストの実行に失敗した場合
+     */
+    private void rejectPosts(String path) throws Exception {
+        mvc.perform(post(path).session(session)).andExpect(status().isForbidden());
+        mvc.perform(post(path).session(session).param("_csrf", "invalid")).andExpect(status().isForbidden());
+    }
+
+    /**
+     * 共通ヘッダーと本文のフォームを区別して送信先ごとのトークンを取得する。
+     *
+     * @param result
+     *     Thymeleafの描画結果
+     * @param action
+     *     対象フォームの送信先
+     * @return 画面から送信するCSRFトークン
+     */
+    private String token(MvcResult result, String action) {
+        String html = new String(result.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
+        var form = Pattern.compile("<form\\b[^>]*action=\"" + Pattern.quote(action)
+                + "\"[^>]*>.*?</form>", Pattern.DOTALL).matcher(html);
+        assertTrue(form.find(), action);
+        assertTrue(form.group().contains("method=\"post\""), action);
+        var input = CSRF_INPUT.matcher(form.group());
+        assertTrue(input.find(), action);
+        String value = input.group(1);
+        assertFalse(input.find(), action);
+        return value;
+    }
+}
