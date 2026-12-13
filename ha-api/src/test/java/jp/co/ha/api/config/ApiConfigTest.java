@@ -9,9 +9,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.security.authentication.AnonymousAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.FilterChainProxy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -25,7 +25,8 @@ import org.springframework.security.web.csrf.CsrfFilter;
 public class ApiConfigTest {
 
     /**
-     * APIのPOSTがフォームログインおよびCSRFフィルターなしのチェーンを通ることを確認する。
+     * 管理 API 用の依存関係を継承しても、健康管理 API の POST に
+     * Bearer 認証、フォームログイン、CSRF フィルターが適用されないことを確認する。
      */
     @Test
     void omitsFormLoginAndCsrfFiltersForApiRequests() {
@@ -35,6 +36,8 @@ public class ApiConfigTest {
                     SecurityFilterChain chain = context.getBean(SecurityFilterChain.class);
                     var request = new MockHttpServletRequest("POST", "/api/4/healthinfo");
                     assertTrue(chain.matches(request));
+                    assertTrue(chain.getFilters().stream()
+                            .noneMatch(BearerTokenAuthenticationFilter.class::isInstance));
                     assertTrue(chain.getFilters().stream().noneMatch(CsrfFilter.class::isInstance));
                     assertTrue(chain.getFilters().stream()
                             .noneMatch(UsernamePasswordAuthenticationFilter.class::isInstance));
@@ -56,7 +59,7 @@ public class ApiConfigTest {
     public static class SecurityFixture {
 
         /**
-         * 本番のセキュリティ構成メソッドでフィルターチェーンを構築する。
+         * テスト専用の認証プロバイダーに依存せず、本番の設定からフィルターチェーンを構築する。
          *
          * @param http
          *     Spring Securityのビルダー
@@ -66,7 +69,6 @@ public class ApiConfigTest {
          */
         @Bean
         SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-            http.authenticationProvider(new AnonymousAuthenticationProvider("test-only"));
             return new ApiConfig().securityFilterChain(http);
         }
     }
