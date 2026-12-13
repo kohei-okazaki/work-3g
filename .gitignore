@@ -24,6 +24,7 @@
 **/.project
 **/.settings
 **/target
+/spotbugs-warnings.csv
 
 # Python
 __pycache__
