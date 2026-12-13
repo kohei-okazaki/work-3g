@@ -3,21 +3,28 @@ package jp.co.ha.root.contents;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.beans.BeanUtils.getResolvableConstructor;
 import static org.springframework.beans.BeanUtils.instantiateClass;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.test.json.JsonCompareMode;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.component.InquiryComponent;
 import jp.co.ha.business.component.NewsComponent;
 import jp.co.ha.business.db.crud.read.ApiLogSearchService;
@@ -67,6 +74,121 @@ import jp.co.ha.root.type.RootApiResult;
  * @version 1.0.0
  */
 public class RootPagedApiTest {
+
+    /**
+     * 通信ログの日時とステータスを変換し、内部の管理項目を公開しない。
+     *
+     * @throws Exception
+     *             HTTP要求の実行に失敗した場合
+     */
+    @Test
+    void serializesCompletedApiLogOnDefaultPage() throws Exception {
+        var search = mock(ApiLogSearchService.class);
+        var log = new ApiLog();
+        log.setSeqApiLogId(17L);
+        log.setTransactionId("tx-17");
+        log.setApiName("sample");
+        log.setHttpMethod("POST");
+        log.setUrl("/sample");
+        log.setBody("{}");
+        log.setDetail("created");
+        log.setHttpStatus(201);
+        log.setRequestDate(LocalDateTime.of(2024, 12, 31, 23, 59, 59));
+        log.setResponseDate(LocalDateTime.of(2025, 1, 1, 0, 0));
+        log.setDeleteFlag(false);
+        when(search.findAll(any(SelectOption.class))).thenReturn(List.of(log));
+        when(search.countBySeqApiLogId(null)).thenReturn(1L);
+
+        apiLogMvc(search).perform(get("/api/root/apidata"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"result":"0","api_log_list":[{"seq_api_log_id":17,"transaction_id":"tx-17",
+                        "api_name":"sample","http_method":"POST","url":"/sample","body":"{}",
+                        "http_status":201,"detail":"created","request_date":"2024/12/31 23:59:59",
+                        "response_date":"2025/01/01 00:00:00"}],
+                        "paging":{"current_page_num":0,"total_record_num":1}}
+                        """))
+                .andExpect(jsonPath("$.api_log_list[0].seq_user_id").doesNotExist())
+                .andExpect(jsonPath("$.api_log_list[0].delete_flag").doesNotExist());
+    }
+
+    /**
+     * ページ番号の両端を受け付け、該当なしの場合も配列を返す。
+     *
+     * @param page
+     *             検索ページ
+     * @throws Exception
+     *             HTTP要求の実行に失敗した場合
+     */
+    @ParameterizedTest
+    @ValueSource(ints = { 0, 999999999 })
+    void preservesEmptyApiLogPage(int page) throws Exception {
+        var search = mock(ApiLogSearchService.class);
+        apiLogMvc(search).perform(get("/api/root/apidata").param("page", Integer.toString(page)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.api_log_list").isArray())
+                .andExpect(jsonPath("$.api_log_list").isEmpty())
+                .andExpect(jsonPath("$.paging.total_record_num").value(0))
+                .andExpect(jsonPath("$.paging.current_page_num").value(page));
+        var selection = ArgumentCaptor.forClass(SelectOption.class);
+        verify(search).findAll(selection.capture());
+        assertEquals(30L * page, selection.getValue().getPageable().getOffset());
+    }
+
+    /**
+     * ページ番号の範囲外では検索を実行しない。
+     *
+     * @param page
+     *             範囲外のページ番号
+     * @throws Exception
+     *             HTTP要求の実行に失敗した場合
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "-1", "1000000000" })
+    void rejectsInvalidApiLogPage(String page) throws Exception {
+        var search = mock(ApiLogSearchService.class);
+        apiLogMvc(search).perform(get("/api/root/apidata").param("page", page))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().json("""
+                        {"result":"1","errors":[{"message":"page is positive"}]}
+                        """, JsonCompareMode.STRICT));
+        verifyNoInteractions(search);
+    }
+
+    /**
+     * 未定義のHTTPステータスを含む通信ログの内容をエラー応答に含めない。
+     *
+     * @throws Exception
+     *             HTTP要求の実行に失敗した場合
+     */
+    @Test
+    void hidesApiLogOnConversionFailure() throws Exception {
+        var search = mock(ApiLogSearchService.class);
+        var log = new ApiLog();
+        log.setBody("internal");
+        log.setHttpStatus(999);
+        when(search.findAll(any(SelectOption.class))).thenReturn(List.of(log));
+        apiLogMvc(search).perform(get("/api/root/apidata"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().json("""
+                        {"result":"1","errors":[{"message":"unexpected error."}]}
+                        """, JsonCompareMode.STRICT));
+        verify(search, never()).countBySeqApiLogId(any());
+    }
+
+    /**
+     * 通信ログの変換処理を含む一覧APIのテスト環境を作成する。
+     *
+     * @param search
+     *             通信ログ検索サービス
+     * @return 一覧APIに要求を送るMockMvc
+     */
+    private MockMvc apiLogMvc(ApiLogSearchService search) {
+        var properties = mock(ApplicationProperties.class);
+        when(properties.apiPage()).thenReturn(30);
+        return MockMvcBuilders.standaloneSetup(new ApiLogListApiController(properties,
+                mock(SlackApiComponent.class), new ApiLogServiceImpl(search))).build();
+    }
 
     /**
      * APIログのステータスコード、降順ソート、ページングを一覧に反映する。

@@ -8,8 +8,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -20,16 +25,16 @@ import java.util.List;
 import jakarta.servlet.Filter;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionEvaluationReport;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.availability.AvailabilityChangeEvent;
 import org.springframework.boot.availability.LivenessState;
 import org.springframework.boot.availability.ReadinessState;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -53,6 +58,51 @@ import jp.co.ha.root.contents.auth.AuthInfo;
  * @version 1.0.0
  */
 public class WebSecurityConfigTest {
+
+    /**
+     * 保護された一覧と集計への認証失敗時に本文や認証情報を返さない。
+     */
+    @Test
+    void rejectsUnauthenticatedAndExpiredRequestsBeforeDispatch() {
+        var key = JwtConfigTest.newSigningKey();
+        var provider = mock(JwtSigningKeyProvider.class);
+        when(provider.get()).thenReturn(key);
+        contextRunner(provider).run(context -> {
+            var mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+            long now = Instant.now().getEpochSecond();
+            String expired = JwtConfigTest.sign(key, """
+                    {"sub":"42","iat":%d,"exp":%d}
+                    """.formatted(now - 7200, now - 3600));
+            for (String path : List.of("/api/root/top", "/api/root/note", "/api/root/apidata")) {
+                for (var request : List.of(get(path), get(path).header(HttpHeaders.AUTHORIZATION, "Bearer invalid"),
+                        get(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + expired))) {
+                    mvc.perform(request)
+                            .andExpect(status().isForbidden())
+                            .andExpect(content().string(""))
+                            .andExpect(header().doesNotExist(HttpHeaders.AUTHORIZATION))
+                            .andExpect(result -> assertNull(result.getHandler()))
+                            .andExpect(unauthenticated());
+                }
+            }
+        });
+    }
+
+    /**
+     * 管理者権限を要求するメソッドでは一般ユーザを拒否し、管理者のみ許可する。
+     */
+    @Test
+    void distinguishesAuthenticatedUsersByMethodAuthority() {
+        contextRunner(mock(JwtSigningKeyProvider.class)).run(context -> {
+            var mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+            mvc.perform(get("/api/root/privileged").with(user("reader").roles("USER")))
+                    .andExpect(status().isForbidden())
+                    .andExpect(content().string(""))
+                    .andExpect(header().doesNotExist(HttpHeaders.AUTHORIZATION));
+            mvc.perform(get("/api/root/privileged").with(user("operator").roles("ADMIN")))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string("privileged"));
+        });
+    }
 
     /** アプリケーション起動テストからテスト用構成を隔離するプロファイル。 */
     private static final String FIXTURE_PROFILE = "root-security-test";
@@ -134,6 +184,7 @@ public class WebSecurityConfigTest {
                                         """.formatted(invalid)))
                                 .andExpect(status().isUnauthorized()).andReturn();
                         assertNull(rejected.getResponse().getHeader(HttpHeaders.AUTHORIZATION));
+                        assertEquals("", rejected.getResponse().getContentAsString());
                     }
 
                     String authorization = mvc.perform(post("/api/root/login")
