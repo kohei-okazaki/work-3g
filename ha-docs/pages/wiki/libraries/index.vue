@@ -129,7 +129,7 @@ export default {
         },
         {
           name: "Spring Security",
-          version: "7.0.5",
+          version: "7.2.0",
           description: "認証・認可を行うセキュリティフレームワーク",
           projects: ["dashboard", "api", "root api"],
         },
@@ -224,9 +224,9 @@ export default {
           projects: ["dashboard", "api", "root api", "batch"],
         },
         {
-          name: "JJWT",
-          version: "0.13.0",
-          description: "JWTの生成・検証用ライブラリ",
+          name: "Spring Security OAuth2 Resource Server / JOSE",
+          version: "7.2.0",
+          description: "管理APIのBearer認証とJWTの発行・検証",
           projects: ["root api"],
         },
         {

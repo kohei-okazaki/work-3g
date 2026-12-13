@@ -17,10 +17,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
-import javax.crypto.SecretKey;
+import java.util.Set;
 
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jwts;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
@@ -33,6 +31,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
 
 import jp.co.ha.root.contents.auth.AuthInfo;
 
@@ -52,7 +51,7 @@ public class JWTAuthenticationFilterTest {
         Authentication authenticated = mock(Authentication.class);
         when(manager.authenticate(any())).thenReturn(authenticated);
         JWTAuthenticationFilter filter = new JWTAuthenticationFilter(manager,
-                mock(JwtSigningKeyProvider.class));
+                mock(JwtEncoder.class));
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/root/login");
         request.setContent("""
                 {"seq_login_id":42,"password":"example"}
@@ -74,7 +73,7 @@ public class JWTAuthenticationFilterTest {
     void rejectsMalformedCredentialsBeforeAuthentication() {
         AuthenticationManager manager = mock(AuthenticationManager.class);
         JWTAuthenticationFilter filter = new JWTAuthenticationFilter(manager,
-                mock(JwtSigningKeyProvider.class));
+                mock(JwtEncoder.class));
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setContent("{".getBytes(StandardCharsets.UTF_8));
 
@@ -99,9 +98,9 @@ public class JWTAuthenticationFilterTest {
     @ValueSource(strings = "unexpected-principal")
     void rejectsInvalidPrincipalWithoutIssuingToken(String principal)
             throws IOException, ServletException {
-        JwtSigningKeyProvider provider = mock(JwtSigningKeyProvider.class);
+        JwtEncoder encoder = mock(JwtEncoder.class);
         JWTAuthenticationFilter filter = new JWTAuthenticationFilter(
-                authentication -> authentication, provider);
+                authentication -> authentication, encoder);
         Authentication authentication = mock(Authentication.class);
         when(authentication.getPrincipal()).thenReturn(principal);
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -111,7 +110,7 @@ public class JWTAuthenticationFilterTest {
 
         assertEquals(401, response.getStatus());
         assertNull(response.getHeader(JWTAuthenticationFilter.HEADER_AUTHORIZATION));
-        verifyNoInteractions(provider);
+        verifyNoInteractions(encoder);
     }
 
     /**
@@ -124,11 +123,11 @@ public class JWTAuthenticationFilterTest {
      */
     @Test
     void returnsVerifiableBearerToken() throws IOException, ServletException {
-        SecretKey key = Jwts.SIG.HS256.key().build();
-        JwtSigningKeyProvider provider = mock(JwtSigningKeyProvider.class);
-        when(provider.get()).thenReturn(key);
+        var provider = mock(JwtSigningKeyProvider.class);
+        when(provider.get()).thenReturn(JwtConfigTest.newSigningKey());
+        var config = new JwtConfig();
         JWTAuthenticationFilter filter = new JWTAuthenticationFilter(
-                authentication -> authentication, provider);
+                authentication -> authentication, config.jwtEncoder(provider));
         AuthInfo principal = new AuthInfo();
         principal.setSeqRootLoginInfoId(42L);
         Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(
@@ -141,11 +140,10 @@ public class JWTAuthenticationFilterTest {
         String authorization = response.getHeader("Authorization");
         assertNotNull(authorization);
         assertTrue(authorization.startsWith("Bearer "));
-        Claims claims = Jwts.parser().verifyWith(key).build()
-                .parseSignedClaims(authorization.substring("Bearer ".length())).getPayload();
+        var claims = config.jwtDecoder(provider).decode(authorization.substring("Bearer ".length()));
+        assertEquals(Set.of("sub", "iat", "exp"), claims.getClaims().keySet());
         assertEquals("42", claims.getSubject());
         assertEquals(Duration.ofHours(8),
-                Duration.between(claims.getIssuedAt().toInstant(),
-                        claims.getExpiration().toInstant()));
+                Duration.between(claims.getIssuedAt(), claims.getExpiresAt()));
     }
 }

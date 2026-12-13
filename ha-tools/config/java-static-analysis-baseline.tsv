@@ -45,7 +45,6 @@ spotbugs	ha-root	jp.co.ha.root.base.BaseRootApiResponse	EI_EXPOSE_REP	603ad1047c
 spotbugs	ha-root	jp.co.ha.root.base.BaseRootApiResponse	EI_EXPOSE_REP	e57b23ffa3b5e935bf54c32d967b5c1d
 spotbugs	ha-root	jp.co.ha.root.base.BaseRootApiResponse	EI_EXPOSE_REP2	39d19d8dceffb421d3e3416bdf81c208
 spotbugs	ha-root	jp.co.ha.root.base.BaseRootApiResponse	EI_EXPOSE_REP2	f23528879332a3ffce85bdc033c74d0
-spotbugs	ha-root	jp.co.ha.root.config.JWTAuthorizationFilter	URF_UNREAD_FIELD	921eb226e82f1680d85d183b5eb2a8da
 spotbugs	ha-root	jp.co.ha.root.contents.api.response.ApiLogListApiResponse	EI_EXPOSE_REP	a7e058dff9f45bf97aeb8f0a02a8b36b
 spotbugs	ha-root	jp.co.ha.root.contents.api.response.ApiLogListApiResponse	EI_EXPOSE_REP2	71a435cbc264e20fde3842886b57d789
 spotbugs	ha-root	jp.co.ha.root.contents.appuser.response.AppUserListApiResponse	EI_EXPOSE_REP	c1e3c6574454196b8132446d003c082a

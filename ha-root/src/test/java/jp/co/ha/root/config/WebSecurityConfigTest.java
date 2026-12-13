@@ -6,12 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -32,7 +34,9 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.config.BeanIds;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -40,7 +44,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.NoHandlerFoundException;
 
-import io.jsonwebtoken.Jwts;
 import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.root.contents.auth.AuthInfo;
 
@@ -79,7 +82,7 @@ public class WebSecurityConfigTest {
      */
     @Test
     void allowsHealthCheckAndRequiresAuthenticationForProtectedEndpoint() {
-        var signingKey = Jwts.SIG.HS256.key().build();
+        var signingKey = JwtConfigTest.newSigningKey();
         var keyProvider = mock(JwtSigningKeyProvider.class);
         when(keyProvider.get()).thenReturn(signingKey);
 
@@ -107,6 +110,9 @@ public class WebSecurityConfigTest {
                             .andExpect(jsonPath("$.status").value("UP"));
                     mvc.perform(get("/actuator/env")).andExpect(status().isForbidden());
                     mvc.perform(get("/api/root/roles")).andExpect(status().isForbidden());
+                    mvc.perform(get("/api/root/roles").header(HttpHeaders.AUTHORIZATION, "Basic test"))
+                            .andExpect(status().isForbidden());
+                    verifyNoInteractions(keyProvider);
 
                     var account = new AuthInfo();
                     account.setSeqRootLoginInfoId(42L);
@@ -131,15 +137,25 @@ public class WebSecurityConfigTest {
                     }
 
                     String authorization = mvc.perform(post("/api/root/login")
+                            .header(HttpHeaders.ORIGIN, "https://front.example.test")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
                                     {"seq_login_id":42,"password":"test-password"}
                                     """))
                             .andExpect(status().isOk())
-                            .andReturn().getResponse().getHeader(HttpHeaders.AUTHORIZATION);
+                            .andExpect(result -> {
+                                assertEquals("", result.getResponse().getContentAsString());
+                                assertEquals("Authorization", result.getResponse()
+                                        .getHeader(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS));
+                                assertNull(result.getRequest().getSession(false));
+                            }).andReturn().getResponse().getHeader(HttpHeaders.AUTHORIZATION);
                     assertNotNull(authorization);
                     mvc.perform(get("/api/root/roles").header(HttpHeaders.AUTHORIZATION, authorization))
-                            .andExpect(status().isOk());
+                            .andExpect(status().isOk())
+                            .andExpect(result -> assertEquals("42", result.getResponse().getContentAsString()));
+                    mvc.perform(get("/api/root/roles")).andExpect(status().isForbidden());
+                    mvc.perform(get("/api/root/privileged").header(HttpHeaders.AUTHORIZATION, authorization))
+                            .andExpect(status().isForbidden());
                     mvc.perform(get("/actuator/env").header(HttpHeaders.AUTHORIZATION, authorization))
                             .andExpect(status().isNotFound())
                             .andExpect(result -> assertInstanceOf(NoHandlerFoundException.class,
@@ -147,12 +163,44 @@ public class WebSecurityConfigTest {
 
                     mvc.perform(get("/api/root/healthcheck").header(HttpHeaders.AUTHORIZATION, authorization))
                             .andExpect(status().isNotFound());
+                });
+    }
 
-                    String withoutSubject = Jwts.builder().id("subjectless-token")
-                            .signWith(signingKey).compact();
-                    mvc.perform(get("/api/root/roles")
-                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + withoutSubject))
+    /**
+     * 追加クレームからの権限付与を防ぎ、不正な JWT はコントローラの処理前に拒否する。
+     */
+    @Test
+    void rejectsInvalidTokensAndDoesNotGrantClaimAuthorities() {
+        var signingKey = JwtConfigTest.newSigningKey();
+        var keyProvider = mock(JwtSigningKeyProvider.class);
+        when(keyProvider.get()).thenReturn(signingKey);
+        contextRunner(keyProvider)
+                .run(context -> {
+                    assertNull(context.getStartupFailure());
+                    var mvc = MockMvcBuilders.webAppContextSetup(context)
+                            .addFilters(context.getBean(BeanIds.SPRING_SECURITY_FILTER_CHAIN, Filter.class))
+                            .build();
+                    long now = Instant.now().getEpochSecond();
+                    String valid = """
+                            {"sub":"42","iat":%d,"exp":%d,"scope":"admin","roles":["ADMIN"]}
+                            """.formatted(now, now + 3600);
+                    String scoped = JwtConfigTest.sign(signingKey, valid);
+                    mvc.perform(get("/api/root/roles").header(HttpHeaders.AUTHORIZATION, "Bearer " + scoped))
+                            .andExpect(status().isOk());
+                    mvc.perform(get("/api/root/privileged").header(HttpHeaders.AUTHORIZATION, "Bearer " + scoped))
                             .andExpect(status().isForbidden());
+                    for (String token : List.of("malformed", "invalid token",
+                            JwtConfigTest.sign(JwtConfigTest.newSigningKey(), valid),
+                            JwtConfigTest.sign(signingKey, """
+                                    {"iat":%d,"exp":%d}
+                                    """.formatted(now, now + 3600)),
+                            JwtConfigTest.sign(signingKey, """
+                                    {"sub":"42","iat":%d,"exp":%d}
+                                    """.formatted(now - 3600, now - 1)))) {
+                        mvc.perform(get("/api/root/roles").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                                .andExpect(status().isForbidden())
+                                .andExpect(result -> assertEquals("", result.getResponse().getContentAsString()));
+                    }
                 });
     }
 
@@ -203,11 +251,25 @@ public class WebSecurityConfigTest {
         /**
          * 認証済みの呼び出し元に成功レスポンスを返す。
          *
-         * @return テスト用のレスポンス本文
+         * @param authentication
+         *     検証済みの認証情報
+         * @return 認証された管理者 ID
          */
         @GetMapping("/api/root/roles")
-        public String respond() {
-            return "available";
+        public String respond(Authentication authentication) {
+            assertTrue(authentication.getAuthorities().isEmpty());
+            return (String) authentication.getPrincipal();
+        }
+
+        /**
+         * テスト専用の権限制約により認可失敗時の応答を検証する。
+         *
+         * @return 権限を持つ場合のレスポンス本文
+         */
+        @PreAuthorize("hasAuthority('SCOPE_admin') or hasRole('ADMIN')")
+        @GetMapping("/api/root/privileged")
+        public String privileged() {
+            return "privileged";
         }
     }
 }

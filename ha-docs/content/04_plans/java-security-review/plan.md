@@ -19,7 +19,7 @@
 ### 管理 API の認可と認証失効
 
 - **SEC-02** 管理 API の全操作について、主体、対象リソース、HTTPメソッドごとの認可表を作る。案では `00` は管理者アカウントの管理、`01` は許可した照会、`02` は明示した業務データの更新に対応させる。ロールの組み合わせ、個人情報への参照権限、初期管理者の払い出しは運用担当者と確定する。公開例外を必要なメソッドのログインとヘルスチェックに絞り、許可ルールに該当しない操作は拒否する。画面側は401・403と管理者による利用者作成に合わせる。 [Spring SecurityのHTTP認可](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html)
-- **SEC-08** `JWTAuthorizationFilter` で署名・有効期限・発行者・用途を確認し、主体の最新のアカウント状態と権限を取得する。パスワードの更新・アカウント停止で認証バージョンを更新し、発行済みトークンを失効させる。署名鍵の切替手順と旧トークンの終了時点を決める。SSMの署名鍵を参照する環境では、実行ロールに必要なパラメーターの取得権限を限定する。 [JJWT 0.13.0](https://github.com/jwtk/jjwt/blob/0.13.0/README.adoc)・[AWS Parameter Store のアクセス管理](https://docs.aws.amazon.com/systems-manager/latest/userguide/parameter-store-setting-up.html#sysman-paramstore-access)
+- **SEC-08** `JwtConfig` で署名・有効期限・発行者・用途を確認し、主体の最新のアカウント状態と権限を取得する。パスワードの更新・アカウント停止で認証バージョンを更新し、発行済みトークンを失効させる。署名鍵の切替手順と旧トークンの終了時点を決める。SSMの署名鍵を参照する環境では、実行ロールに必要なパラメーターの取得権限を限定する。 [Spring Security の JWT 検証](https://docs.spring.io/spring-security/reference/7.2/servlet/oauth2/resource-server/jwt.html)・[AWS Parameter Store のアクセス管理](https://docs.aws.amazon.com/systems-manager/latest/userguide/parameter-store-setting-up.html#sysman-paramstore-access)
 
 ### お知らせ表示、健康情報 API、ブラウザー保護
 

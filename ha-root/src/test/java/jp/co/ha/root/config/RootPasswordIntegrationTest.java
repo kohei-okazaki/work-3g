@@ -2,8 +2,10 @@ package jp.co.ha.root.config;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import jakarta.servlet.Filter;
@@ -22,7 +24,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-import io.jsonwebtoken.Jwts;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.common.io.encodeanddecode.Sha256HashEncoder;
 import jp.co.ha.root.Application;
@@ -63,7 +64,7 @@ public class RootPasswordIntegrationTest {
     @Test
     void registersEditsAndAuthenticates(@Autowired WebApplicationContext context,
             @Autowired JdbcTemplate jdbc, @Autowired PasswordEncoder encoder) throws Exception {
-        when(keys.get()).thenReturn(Jwts.SIG.HS256.key().build());
+        when(keys.get()).thenReturn(JwtConfigTest.newSigningKey());
         var mvc = MockMvcBuilders.webAppContextSetup(context)
                 .addFilters(context.getBean(BeanIds.SPRING_SECURITY_FILTER_CHAIN, Filter.class)).build();
         String password = "あ".repeat(24);
@@ -85,11 +86,17 @@ public class RootPasswordIntegrationTest {
         assertTrue(encoder.matches(password, original));
         String jwt = login(mvc, id, password, 200);
         assertNotNull(jwt);
+        mvc.perform(get("/api/root/user/{id}", id).header(HttpHeaders.AUTHORIZATION, jwt))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.roles[0].value").value("01"));
         assertNull(login(mvc, id, tooLong, 401));
 
         String edit = """
                 {"roles":["00"],"password":"%s","password_expire":"2099/12/31"}
                 """;
+        mvc.perform(put("/api/root/user/{id}", id).header(HttpHeaders.AUTHORIZATION, "Bearer malformed")
+                .contentType(MediaType.APPLICATION_JSON).content(edit.formatted("Changed12")))
+                .andExpect(status().isForbidden());
         for (String invalid : new String[] { tooLong, " ".repeat(73) }) {
             mvc.perform(put("/api/root/user/{id}", id).header(HttpHeaders.AUTHORIZATION, jwt)
                     .contentType(MediaType.APPLICATION_JSON).content(edit.formatted(invalid)))

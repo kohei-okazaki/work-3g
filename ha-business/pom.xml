@@ -29,11 +29,6 @@
       <artifactId>ha-db</artifactId>
       <version>${project.version}</version>
     </dependency>
-    <dependency>
-      <groupId>org.testcontainers</groupId>
-      <artifactId>testcontainers-mysql</artifactId>
-      <scope>test</scope>
-    </dependency>
   </dependencies>
   
   <build>
