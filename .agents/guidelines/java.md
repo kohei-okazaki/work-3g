@@ -1,5 +1,15 @@
 # Javaコーディング規約
 
+### import文のルール
+
+- 原則としてワイルドカード（`*`）を使用したimportは禁止する。
+- ただし、JUnitのテストクラスでは以下のstatic importを
+  ワイルドカードでまとめることを原則とする。
+  - `import static org.junit.jupiter.api.Assertions.*;`
+  - `import static org.mockito.Mockito.*;`
+- 上記以外のimportは個別に記述する。
+- 未使用のimport文は削除する。
+
 ### アクセス修飾子
 
 - クラス名には必ずpublicをつけること。

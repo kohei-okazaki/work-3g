@@ -182,17 +182,6 @@ public class MonthlyHealthInfoSummaryWriter
         setShouldDeleteIfEmpty(false);
         setSaveState(true);
 
-        // BeanWrapperFieldExtractor<MonthlyHealthInfoSummaryModel> extractor =
-        // new BeanWrapperFieldExtractor<>();
-        // extractor.setNames(COLUMN_NAME_ARRAY);
-        //
-        // DelimitedLineAggregator<MonthlyHealthInfoSummaryModel> aggregator =
-        // new DelimitedLineAggregator<>();
-        // aggregator.setDelimiter(COMMA);
-        // aggregator.setFieldExtractor(extractor);
-        //
-        // setLineAggregator(aggregator);
-
         setHeaderCallback(writer -> writer.write(String.join(COMMA, COLUMN_NAME_ARRAY)));
     }
 

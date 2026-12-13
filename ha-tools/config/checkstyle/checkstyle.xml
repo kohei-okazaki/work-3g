@@ -96,5 +96,8 @@
 
     <module name="UnusedImports" />
     <module name="RedundantImport" />
+    <module name="AvoidStarImport">
+      <property name="excludes" value="org.junit.jupiter.api.Assertions,org.mockito.Mockito" />
+    </module>
   </module>
 </module>
