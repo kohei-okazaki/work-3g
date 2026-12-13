@@ -1,25 +1,45 @@
 package jp.co.ha.api.exception;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.stream.Stream;
 
 import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.support.StaticMessageSource;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.context.support.ResourceBundleMessageSource;
+import org.springframework.http.MediaType;
+import org.springframework.test.json.JsonCompareMode;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jp.co.ha.api.healthinfo.controller.HealthInfoReferenceApiController;
+import jp.co.ha.api.healthinfo.controller.HealthInfoRegistApiController;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
+import jp.co.ha.business.api.healthinfoapp.service.HealthInfoReferenceService;
+import jp.co.ha.business.api.healthinfoapp.service.HealthInfoRegistService;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.common.exception.ApiException;
+import jp.co.ha.common.exception.BaseErrorCode;
 import jp.co.ha.common.exception.CommonErrorCode;
+import jp.co.ha.common.log.Logger.LogLevel;
 import jp.co.ha.common.validator.BeanValidator;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.exc.StreamReadException;
+import tools.jackson.databind.exc.InvalidFormatException;
 
 /**
  * API例外をクライアント向けのエラー応答に変換し、通知することを検証する。
@@ -30,6 +50,12 @@ public class RestApiExceptionHandlerTest {
 
     /** このテストの検証に使うファクトリー。 */
     private ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
+    /** 異常な入力で照会処理に進まないことを確認する。 */
+    private HealthInfoReferenceService reference = mock(HealthInfoReferenceService.class);
+    /** 不正なリクエストによる登録を検出する。 */
+    private HealthInfoRegistService registration = mock(HealthInfoRegistService.class);
+    /** 外部送信を行わずに通知内容を検証する。 */
+    private SlackApiComponent slack = mock(SlackApiComponent.class);
 
     /** テスト実行後にバリデーションのリソースを解放する。 */
     @AfterEach
@@ -42,9 +68,8 @@ public class RestApiExceptionHandlerTest {
      */
     @Test
     void preservesKnownErrorCodeAndNotifiesSlack() {
-        SlackApiComponent slack = mock(SlackApiComponent.class);
         ApiException failure = new ApiException(CommonErrorCode.VALIDATE_ERROR, "入力値が不正です");
-        var result = handler(slack).handleException(failure);
+        var result = handler().handleException(failure);
 
         String code = CommonErrorCode.VALIDATE_ERROR.getOuterErrorCode();
         assertEquals(ResultType.FAILURE, result.getResultType());
@@ -62,25 +87,174 @@ public class RestApiExceptionHandlerTest {
      */
     @Test
     void returnsValidationErrorForMalformedPathId() throws Exception {
-        MockMvcBuilders.standaloneSetup(new HealthInfoReferenceApiController(new BeanValidator(validatorFactory.getValidator()), null))
-                .setControllerAdvice(handler(mock(SlackApiComponent.class)))
-                .build()
-                .perform(get("/api/4/healthinfo/invalid").header("Api-Key", "a".repeat(64)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.result").value("1"))
-                .andExpect(jsonPath("$.error.code")
-                        .value(CommonErrorCode.VALIDATE_ERROR.getOuterErrorCode()));
+        assertError(mvc().perform(get("/api/4/healthinfo/invalid")
+                .header("Api-Key", "a".repeat(64))), "CW0017",
+                "リクエストパラメータが不正です。 パラメータ名:seq_health_info_id, 値=invalid");
+        verifyNoInteractions(reference);
     }
 
     /**
-     * 外部通知を置き換えた例外ハンドラーを生成する。
+     * 共通処理に直接渡るJSON例外と公開用のエラー情報を組み合わせる。
      *
-     * @param slack
-     *     通知を観測するモック
+     * @return 例外、公開コード、詳細の組
+     */
+    private static Stream<Arguments> jsonErrors() {
+        InvalidFormatException format = mock(InvalidFormatException.class);
+        when(format.getValue()).thenReturn("abc");
+        return Stream.of(
+                Arguments.of(format, "CW0010", "abcはリクエスト形式エラーです"),
+                Arguments.of(mock(StreamReadException.class), "CW0012", "JSON形式ではありません"),
+                Arguments.of(mock(JacksonException.class), "CW0012", "JSON生成処理が失敗しました"));
+    }
+
+    /**
+     * JSON例外の種類に応じて応答と通知の詳細が切り替わることを確認する。
+     *
+     * @param failure
+     *     共通処理で捕捉する例外
+     * @param code
+     *     公開エラーコード
+     * @param detail
+     *     公開メッセージ
+     * @throws Exception
+     *     MVCリクエストの実行に失敗した場合
+     */
+    @ParameterizedTest
+    @MethodSource("jsonErrors")
+    void mapsDirectJsonExceptions(JacksonException failure, String code, String detail)
+            throws Exception {
+        doThrow(failure).when(registration).execute(any(), any());
+        assertError(register("{\"height\":170,\"weight\":60}"), code, detail);
+        verify(slack).send(ContentType.API, "(" + code + ")" + detail);
+        verify(slack).sendError(ContentType.API, failure);
+    }
+
+    /**
+     * 本文の欠落・構文不正・型不正は受信時の一般エラーになり、登録を行わない。
+     *
+     * @param body
+     *     読み取れないリクエスト本文
+     * @throws Exception
+     *     MVCリクエストの実行に失敗した場合
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "", "{", "{\"height\":\"invalid\",\"weight\":60}" })
+    void rejectsUnreadableBody(String body) throws Exception {
+        assertError(register(body), "CE0002", "予期せぬエラーが発生しました");
+        verifyNoInteractions(registration);
+    }
+
+    /**
+     * 体重の明示的なnullと空文字が必須エラーとなり登録されないことを確認する。
+     *
+     * @param body
+     *     体重を設定していない登録要求
+     * @throws Exception
+     *     MVCリクエストの実行に失敗した場合
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "{\"height\":170,\"weight\":null}", "{\"height\":170,\"weight\":\"\"}" })
+    void rejectsMissingWeight(String body) throws Exception {
+        assertError(register(body), "CW0017", "weightが未設定です weight=");
+        verifyNoInteractions(registration);
+    }
+
+    /**
+     * 必須ヘッダーの欠落を共通の一般エラーに変換することを確認する。
+     *
+     * @throws Exception
+     *     MVCリクエストの実行に失敗した場合
+     */
+    @Test
+    void handlesMissingHeader() throws Exception {
+        assertError(mvc().perform(get("/api/4/healthinfo/17")), "CE0002", "予期せぬエラーが発生しました");
+        verifyNoInteractions(reference);
+    }
+
+    /**
+     * 照会中の内部例外とその原因は外部応答に含めず、通知先にだけ例外を渡す。
+     *
+     * @throws Exception
+     *     MVCリクエストの実行に失敗した場合
+     */
+    @Test
+    void hidesUnexpectedFailureDetails() throws Exception {
+        var failure = new IllegalStateException("internal-only", new RuntimeException("private-cause"));
+        doThrow(failure).when(reference).execute(any(), any());
+        assertError(mvc().perform(get("/api/4/healthinfo/17").header("Api-Key", "a".repeat(64))),
+                "CE0002", "予期せぬエラーが発生しました");
+        verify(slack).sendError(ContentType.API, failure);
+    }
+
+    /**
+     * 警告・エラー以外のログレベルでも公開情報を保持することを確認する。
+     */
+    @Test
+    void preservesErrorWithoutWarningOrErrorLogging() {
+        BaseErrorCode code = mock(BaseErrorCode.class);
+        when(code.getLogLevel()).thenReturn(LogLevel.INFO);
+        when(code.getOuterErrorCode()).thenReturn("TEST01");
+        var result = handler().handleException(new ApiException(code, "テスト用の詳細"));
+        assertEquals(ResultType.FAILURE, result.getResultType());
+        assertEquals("TEST01", result.getErrorInfo().getOuterErrorCode());
+        assertEquals("テスト用の詳細", result.getErrorInfo().getDetail());
+    }
+
+    /**
+     * 公開項目以外に内部情報が追加されていないことも含めてエラー応答を検証する。
+     *
+     * @param result
+     *     MVCの実行結果
+     * @param code
+     *     公開エラーコード
+     * @param detail
+     *     公開メッセージ
+     * @throws Exception
+     *     応答を検証できない場合
+     */
+    private void assertError(ResultActions result, String code, String detail) throws Exception {
+        result.andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(content().json("""
+                        {"result":"1","error":{"code":"%s","detail":"%s"}}
+                        """.formatted(code, detail), JsonCompareMode.STRICT));
+    }
+
+    /**
+     * 共通のヘッダーで登録要求を実行する。
+     *
+     * @param body
+     *     登録要求の本文
+     * @return MVCの実行結果
+     * @throws Exception
+     *     MVCリクエストの実行に失敗した場合
+     */
+    private ResultActions register(String body) throws Exception {
+        return mvc().perform(post("/api/4/healthinfo").header("Api-Key", "a".repeat(64))
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    /**
+     * 登録と照会の両方に共通例外処理を適用する。
+     *
+     * @return 入力検証を含むMVCテスト環境
+     */
+    private MockMvc mvc() {
+        var validator = new BeanValidator(validatorFactory.getValidator());
+        return MockMvcBuilders.standaloneSetup(
+                new HealthInfoReferenceApiController(validator, reference),
+                new HealthInfoRegistApiController(validator, registration))
+                .setControllerAdvice(handler()).build();
+    }
+
+    /**
+     * 共通エラーメッセージを読み込む例外ハンドラーを生成する。
+     *
      * @return MVCテストにも登録できる例外ハンドラー
      */
-    private RestApiExceptionHandler handler(SlackApiComponent slack) {
-        RestApiExceptionHandler handler = new RestApiExceptionHandler(new StaticMessageSource(), slack);
-        return handler;
+    private RestApiExceptionHandler handler() {
+        var messages = new ResourceBundleMessageSource();
+        messages.setBasename("commonErrorCode");
+        return new RestApiExceptionHandler(messages, slack);
     }
 }
