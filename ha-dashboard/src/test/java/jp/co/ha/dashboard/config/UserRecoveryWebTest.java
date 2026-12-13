@@ -34,7 +34,6 @@ import jp.co.ha.business.recovery.AccountRecoveryService;
 import jp.co.ha.business.recovery.AccountRecoveryService.ConfirmedPassword;
 import jp.co.ha.business.recovery.RecoveryGrant;
 import jp.co.ha.business.recovery.RecoveryMailQueueService;
-import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.dashboard.user.controller.UserRecoveryController;
 
 /**
@@ -54,12 +53,9 @@ public class UserRecoveryWebTest {
 
     /**
      * 正規のリンクでセッションを確立し、確認画面に保存前のパスワードが出ず更新できることを確認する。
-     *
-     * @throws BaseException
-     *     パスワード準備処理のテスト設定に失敗した場合
      */
     @Test
-    void completesOnlyTheServerSideConfirmation() throws BaseException {
+    void completesOnlyTheServerSideConfirmation() {
         var service = mock(AccountRecoveryService.class);
         var queue = mock(RecoveryMailQueueService.class);
         var grant = new RecoveryGrant(12L, 34L, 0L, LocalDateTime.now(ZoneOffset.UTC).plusMinutes(5));

@@ -113,7 +113,7 @@ public class CommonServiceTest {
      * @return 指定したAPI種別のサービス
      */
     private CommonService service(ApiType apiType, UserSearchService search) {
-        UserComponent component = new UserComponent(null, null, search, null, null, null,
+        UserComponent component = new UserComponent(null, null, null, search, null, null, null,
                 null, null, null, null, null);
         return apiType == ApiType.REGIST
                 ? new HealthInfoRegistServiceImpl(component, null, null, null, null)

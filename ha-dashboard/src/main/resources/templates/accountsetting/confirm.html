@@ -30,7 +30,7 @@
               </tr>
               <tr>
                 <th scope="row" th:text="#{seqUserId}"></th>
-                <td th:text="*{seqUserId}"></td>
+                <td th:text="${session.seqUserId}"></td>
               </tr>
               <tr>
                 <th scope="row" th:text="#{password}"></th>
@@ -38,7 +38,7 @@
               </tr>
               <tr>
                 <th scope="row" th:text="#{passwordExpire}"></th>
-                <td th:text="${#temporals.format(userSettingForm.passwordExpire, 'yyyy/MM/dd')}"></td>
+                <td th:text="${#temporals.format(passwordExpire, 'yyyy/MM/dd')}"></td>
               </tr>
               <tr>
                 <th scope="row" th:text="#{genderType}"></th>

@@ -114,6 +114,25 @@ test("未認証時はログインに誘導し、ログイン後は画面から�
   expect(received).toContainEqual(expect.objectContaining({ method: "POST", path: "login", body: credentials }));
 });
 
+test("ログイン時に72バイトを超えたら送信せず、上限まで直すと送信する", async ({ page, baseURL }) => {
+  const received = await mockAdminApi(page, new URL(baseURL).origin, { rejectLogin: true });
+  await page.goto("/login");
+  await page.getByLabel("ログインID").fill(credentials.seq_login_id);
+  const password = page.getByLabel("パスワード", { exact: true });
+  const submit = page.getByRole("button", { name: "ログイン", exact: true });
+  const boundary = "あ".repeat(24);
+  await password.fill(boundary + "a");
+  await submit.click();
+  await expect(page.getByText("パスワードはUTF-8で72バイト以内にしてください")).toBeVisible();
+  expect(received).toHaveLength(0);
+
+  await password.fill(boundary);
+  await submit.click();
+  await expect(page.getByRole("alert").filter({ hasText: "401" })).toBeVisible();
+  expect(received.map(({ method, path }) => [method, path])).toEqual([["POST", "login"]]);
+  expect(received[0].body.password).toBe(boundary);
+});
+
 test("認証を拒否されたときはログイン画面にエラーを表示する", async ({ page, baseURL }) => {
   const received = await mockAdminApi(page, new URL(baseURL).origin, { rejectLogin: true });
   await page.goto("/login");

@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -16,14 +17,12 @@ import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.business.component.UserWriteTransaction;
 import jp.co.ha.business.component.UserWriteTransaction.WriteFailure;
+import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.db.crud.create.RootUserRoleDetailMtCreateService;
 import jp.co.ha.business.db.crud.delete.RootUserRoleDetailMtDeleteService;
 import jp.co.ha.business.db.crud.read.RootLoginInfoSearchService;
 import jp.co.ha.business.db.crud.read.RootRoleMtSearchService;
 import jp.co.ha.business.db.crud.update.RootLoginInfoUpdateService;
-import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.common.io.encodeanddecode.HashEncoder;
-import jp.co.ha.common.io.encodeanddecode.annotation.Sha256;
 import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.type.CommonFlag;
@@ -61,8 +60,8 @@ public class UserEditApiController
     private final RootUserRoleDetailMtCreateService rootUserRoleDetailMtCreateService;
     /** リクエストの権限コードを権限マスタのレコードに解決するサービス */
     private final RootRoleMtSearchService rootRoleMtSearchService;
-    /** SHA-256ハッシュ化 */
-    private final HashEncoder hashEncoder;
+    /** ログインと同じ設定のパスワード保存処理 */
+    private final PasswordEncoder passwordEncoder;
     /** 管理者情報の更新と権限の入れ替えを一括で確定する処理 */
     private final UserWriteTransaction userWriteTransaction;
 
@@ -83,8 +82,8 @@ public class UserEditApiController
      *     編集後の管理者に付与する権限の明細を登録するサービス
      * @param rootRoleMtSearchService
      *     リクエストの権限コードを権限マスタのレコードに解決するサービス
-     * @param hashEncoder
-     *     SHA-256ハッシュ化
+     * @param passwordEncoder
+     *     ログインと同じ設定のパスワード保存処理
      * @param userWriteTransaction
      *     管理者情報の更新と権限の入れ替えを一括で確定する処理
      */
@@ -93,7 +92,7 @@ public class UserEditApiController
             RootLoginInfoUpdateService rootLoginInfoUpdateService,
             RootUserRoleDetailMtDeleteService rootUserRoleDetailMtDeleteService,
             RootUserRoleDetailMtCreateService rootUserRoleDetailMtCreateService,
-            RootRoleMtSearchService rootRoleMtSearchService, @Sha256 HashEncoder hashEncoder,
+            RootRoleMtSearchService rootRoleMtSearchService, PasswordEncoder passwordEncoder,
             UserWriteTransaction userWriteTransaction) {
         super(applicationProperties, slack);
         this.rootLoginInfoSearchService = rootLoginInfoSearchService;
@@ -101,7 +100,7 @@ public class UserEditApiController
         this.rootUserRoleDetailMtDeleteService = rootUserRoleDetailMtDeleteService;
         this.rootUserRoleDetailMtCreateService = rootUserRoleDetailMtCreateService;
         this.rootRoleMtSearchService = rootRoleMtSearchService;
-        this.hashEncoder = hashEncoder;
+        this.passwordEncoder = passwordEncoder;
         this.userWriteTransaction = userWriteTransaction;
     }
 
@@ -120,6 +119,11 @@ public class UserEditApiController
             @PathVariable(name = "seq_login_id", required = true) Long seqLoginId,
             @Valid @RequestBody UserEditApiRequest request) {
 
+        String password = request.getPassword();
+        if (password != null && !password.isEmpty() && !PasswordConfig.isValidInput(password)) {
+            return ResponseEntity.badRequest()
+                    .body(getErrorResponse("password must be at most 72 bytes in UTF-8"));
+        }
         List<CompositeRootUserInfo> userRoleList = rootLoginInfoSearchService
                 .findCompositeUserById(seqLoginId);
         if (CollectionUtil.isEmpty(userRoleList)) {
@@ -179,11 +183,9 @@ public class UserEditApiController
      *     更新前データ
      * @param request
      *     ユーザ編集APIリクエスト
-     * @throws BaseException
-     *     パスワードの更新に失敗した場合
      */
     private void updateRootLoginInfo(CompositeRootUserInfo beforeData,
-            UserEditApiRequest request) throws BaseException {
+            UserEditApiRequest request) {
 
         RootLoginInfo entity = new RootLoginInfo();
         entity.setSeqRootLoginInfoId(beforeData.getSeqRootLoginInfoId());
@@ -194,7 +196,7 @@ public class UserEditApiController
                 : CommonFlag.FALSE.get());
 
         if (StringUtil.hasValue(request.getPassword())) {
-            entity.setPassword(hashEncoder.encode(request.getPassword(), ""));
+            entity.setPassword(passwordEncoder.encode(request.getPassword()));
         }
         rootLoginInfoUpdateService.update(entity);
     }

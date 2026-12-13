@@ -1,13 +1,10 @@
 package jp.co.ha.dashboard;
 
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.scheduling.TaskScheduler;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import jp.co.ha.dashboard.login.controller.LoginController;
 
@@ -17,17 +14,22 @@ import jp.co.ha.dashboard.login.controller.LoginController;
  *
  * @version 1.0.0
  */
-@SpringBootTest(classes = Application.class, properties = {
-        "spring.main.allow-circular-references=false",
-        "spring.datasource.url=jdbc:h2:mem:dashboard_startup",
-        "spring.datasource.driver-class-name=org.h2.Driver",
-        "spring.datasource.username=sa",
-        "spring.datasource.password=",
-        "spring.flyway.enabled=false"
-})
-@ActiveProfiles("local")
-@MockitoBean(types = TaskScheduler.class)
+@DashboardMySqlTest
 public class ApplicationStartupTest {
+
+    /**
+     * テスト専用MySQLに共通のマイグレーションがすべて適用されていることを確認する。
+     *
+     * @param flyway
+     *     アプリケーションの起動時にスキーマを作成したFlyway
+     */
+    @Test
+    void appliesAllMigrations(@Autowired Flyway flyway) {
+        flyway.validate();
+        var migrations = flyway.info();
+        assertNotNull(migrations.current());
+        assertEquals(0, migrations.pending().length);
+    }
 
     /**
      * Webコンテキストの起動時にログインコントローラーを生成できることを確認する。

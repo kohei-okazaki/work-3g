@@ -31,6 +31,17 @@ test.for(["ログインID", "パスワード"])("ログイン時に%sが空な�
   expect(apiRequest).not.toHaveBeenCalled();
 });
 
+test("ログイン時にUTF-8で73バイトの入力を送信しない", async ({ apiRequest }) => {
+  const wrapper = await mountLogin();
+  await fillCredentials(wrapper);
+  const field = inputByLabel(wrapper, "パスワード");
+  await field.setValue("あ".repeat(24) + "a");
+  await clickButton(wrapper, "ログイン");
+
+  expect(field.element.closest(".v-input").textContent).toContain("72バイト以内");
+  expect(apiRequest).not.toHaveBeenCalled();
+});
+
 test("認証後はトークンを付けて権限を取得し、保存後にトップ画面へ遷移する", async ({ apiRequest }) => {
   const replace = vi.spyOn(useRouter(), "replace").mockResolvedValue(undefined);
   const userResponse = Promise.withResolvers();

@@ -637,18 +637,18 @@
                   </thead>
                   <tbody>
                     <tr>
-                      <td>DB_URL</td>
+                      <td>SPRING_DATASOURCE_URL</td>
                       <td>
                         jdbc:mysql://127.0.0.1:3306/work3g?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Tokyo
                       </td>
                     </tr>
                     <tr>
-                      <td>DB_USER</td>
-                      <td>リポジトリルートの .env に設定した DB_USER</td>
+                      <td>SPRING_DATASOURCE_USERNAME</td>
+                      <td>リポジトリルートの .env に設定した SPRING_DATASOURCE_USERNAME</td>
                     </tr>
                     <tr>
-                      <td>DB_PW</td>
-                      <td>リポジトリルートの .env に設定した DB_PW</td>
+                      <td>SPRING_DATASOURCE_PASSWORD</td>
+                      <td>リポジトリルートの .env に設定した SPRING_DATASOURCE_PASSWORD</td>
                     </tr>
                   </tbody>
                 </v-simple-table>

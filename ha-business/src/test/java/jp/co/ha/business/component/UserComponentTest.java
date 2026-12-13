@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -25,6 +26,7 @@ import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.TransactionSystemException;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.db.crud.create.HealthInfoFileSettingCreateService;
 import jp.co.ha.business.db.crud.create.UserCreateService;
 import jp.co.ha.business.db.crud.create.UserHealthGoalCreateService;
@@ -62,7 +64,9 @@ public class UserComponentTest {
 
         var savedUser = ArgumentCaptor.forClass(User.class);
         verify(fixture.USERS).create(savedUser.capture());
-        assertEquals("hash:person@example.test", savedUser.getValue().getPassword());
+        assertTrue(new PasswordConfig().passwordEncoder()
+                .matches("example-password", savedUser.getValue().getPassword()));
+        assertTrue(savedUser.getValue().getApiKey().startsWith("hash:"));
         assertEquals(1, savedUser.getValue().getGenderType());
         assertFalse(savedUser.getValue().getDeleteFlag());
         var settings = ArgumentCaptor.forClass(HealthInfoFileSetting.class);
@@ -186,7 +190,7 @@ public class UserComponentTest {
          */
         public RegistrationFixture() throws BaseException {
             var encoder = mock(HashEncoder.class);
-            component = new UserComponent(encoder, USERS, null, null, SETTINGS, null,
+            component = new UserComponent(encoder, new PasswordConfig().passwordEncoder(), USERS, null, null, SETTINGS, null,
                     null, GOALS, null, null, new UserWriteTransaction(new TransactionTemplate(TRANSACTION_MANAGER)));
             when(TRANSACTION_MANAGER.getTransaction(any())).thenReturn(TRANSACTION);
             when(encoder.encode(eq("example-password"), any(String.class)))

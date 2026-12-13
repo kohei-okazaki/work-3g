@@ -1,0 +1,56 @@
+# 品質検証の実行方法とレポート
+
+ローカルと [CodeBuild](../ha-infra/ci/) で同じ[検証スクリプト](../ha-tools/scripts/verification/)を使う。対象の選び方と完了条件は [code-change-verification](../.agents/skills/code-change-verification/SKILL.md) を参照する。
+
+## 準備
+
+Windows 11 では WSL2 の Bash を使う。リポジトリルートで実行し、ツール・仮想環境・node_modules を実行側の OS に揃える。検証スクリプトはアプリの依存関係をインストールしない。
+
+- **Java** は JDK 25、Maven、UTF-8 ロケールを用意する。Dashboard と管理 API の認証テストは通常の CI 対象にも含まれる。Docker デーモンと Testcontainers から利用できる MySQL イメージが必要。
+- **Python** は 3.14 の仮想環境で次の依存を導入する。Track は `APP_ENV=local` で実行する。既定のログ先に書けない場合は `DJANGO_LOG_DIR` に書き込み可能な絶対パスを指定する。
+- **管理 UI** は Node.js 24 を使う。依存を初回導入またはロックファイルと同期するときは下記の `npm ci` を実行する。
+- **Terraform** は各 dev の `versions.tf` 指定版を使う。現在は CLI 1.17.3 と AWS Provider 6.75.0。初期化にはプロバイダーの取得元へのアクセスが必要。既存の CI に Terraform ジョブはない。
+
+```bash
+python -m pip install -r ha_track/requirements.txt -r ha_track/requirements-dev.txt -r ha-calc-api/requirements-dev.txt
+npm --prefix ha-root/front ci
+```
+
+## 実行
+
+```bash
+v=ha-tools/scripts/verification
+bash "$v/java.sh" ha-api ha-dashboard
+bash "$v/python.sh" ha_track
+bash "$v/python.sh" ha-calc-api
+bash "$v/frontend.sh"
+bash "$v/terraform.sh" 01_applications
+bash "$v/terraform.sh" 02_analytics
+```
+
+Java・Python・Terraform はモジュール名の代わりに `--all` を渡すとその領域を全件実行する。`bash "$v/all.sh"` は4領域の標準検証を順に実行し、最初の失敗で停止する。個別実行と全体実行を重ねる必要はない。
+
+**結合・E2E は別途実行する。** Java の integration タグ（OpenAPI、専用 MySQL）、DynamoDB Local、Playwright は専用環境や明示的な有効化が必要。[結合テスト手順](content/04_plans/1275-phase2/plan.md)で影響するものを追加する。認証・認可、回帰テストも影響範囲から外さない。
+
+## 検証範囲と出力先
+
+| 領域 | 実行内容 | レポート |
+| --- | --- | --- |
+| Java | [親 POM](../ha-pom/pom.xml) の `clean verify`（`local,ci-quality`、`!integration`）でコンパイル、JUnit、JaCoCo、Checkstyle、SpotBugs、既知指摘比較を各1回実行 | 各モジュールの `target/` 以下の `surefire-reports/`、`failsafe-reports/`（生成時）、`checkstyle-result.xml`、`spotbugsXml.xml`、`site/jacoco/index.html` と `jacoco.xml` |
+| Python | Ruff check・format check の後、Track は Django のシステムチェックと単体テスト、計算 API は unittest。いずれも Coverage で実行 | サービスごとの `coverage.xml` とログの合計。下限は各 `.coveragerc` |
+| 管理 UI | [npm scripts](../ha-root/front/package.json) の lint、typecheck、test:coverage。Vitest は1回 | `ha-root/front/reports/junit.xml`、`ha-root/front/coverage/` の HTML・Cobertura。下限は [vitest.config.mjs](../ha-root/front/vitest.config.mjs) |
+| Terraform | dev と子モジュールの .tf を一時コピーし、[既存の検証処理](../.agents/skills/terraform-development/scripts/validate.sh)で再帰的 fmt チェック、`init -backend=false -input=false`、validate、dev に設定があれば TFLint | 終了コードと診断ログ。ローカルの tfvars・state・ロックはコピーしない。AWS リソースへの反映、実環境や drift の確認は行わない |
+
+Java のアプリ指定では Maven の `-pl` と `-am` で依存先を含める。ローカルで ha-common、ha-db、ha-business、ha-pom を指定すると利用側を含む全リアクターに広げる。CodeBuild は既存のジョブ分割を維持するため `--ci "$TARGET_MODULE"` で指定モジュールと依存先に限定する。共通変更は全利用側のジョブまたはローカルの全件で確認する。
+
+CodeBuild のランタイム・依存導入・キャッシュ・レポートグループは各 buildspec で管理する。Java は JUnit XML、Track は Cobertura、管理 UI は JUnit XML と Cobertura を収集する。計算 API は XML を生成し、下限判定と数値をビルドログで確認する。
+
+[DashboardMySqlTest](../ha-dashboard/src/test/java/jp/co/ha/dashboard/DashboardMySqlTest.java) と [RootPasswordIntegrationTest](../ha-root/src/test/java/jp/co/ha/root/config/RootPasswordIntegrationTest.java) は専用の MySQL に ha-db の Flyway SQL を適用する。イメージ変更時は Compose とテストを揃える。TOP 表示の[架空データ](../ha-dashboard/src/test/resources/fixtures/dashboard-top.sql)は MockMvc テスト後にロールバックする。
+
+## 失敗時の確認
+
+1. 非ゼロの終了コードと `FAIL` のステップを確認する。引数不正は 2、検証ツールの失敗はその終了コードを返す。後続ステップは未検証。古いレポートと区別するため更新時刻も確認する。
+2. `target/verification/` の該当ログまたは `bash "$v/java.sh" --verbose ha-api` のように先頭に `--verbose` を付けて、処理段階、エラー種別、ファイル位置、件数を確認する。ログには診断用に抽出した情報だけを残す。例外本文や入力値は転記せず、詳細は該当ツールのレポートで確認する。
+3. テスト総数・成功・失敗（エラーを含む）・スキップと品質ゲートを確認する。Java の行カバレッジ下限は各 POM にある。Checkstyle はテストも、SpotBugs は本番コードを検査する。全 SpotBugs 指摘を失敗にする追加調査では Maven に `-Dspotbugs.maxAllowedViolations=0` を指定する。
+4. 新規指摘は修正し、解消分は[既知指摘一覧](../ha-tools/config/java-static-analysis-baseline.tsv)から削除する。Checkstyle はモジュール・相対パス・ルール・前後空白を除いた行、SpotBugs はモジュール・クラス・ルール・指摘ハッシュで照合する。現状の一覧は例として `java ha-tools/ci/JavaQualityGate.java list ha-common ha-common/target jar` で確認できる。ESLint の解消分は `ha-root/front` で `npm exec -- eslint . --prune-suppressions` を実行し差分を確認する。
+5. 原因修正後に失敗箇所と関連範囲を再検証する。スクリプト変更時は `bash "$v/test.sh"` で選択範囲、呼び出し回数、異常終了とログの扱いを確認し、実ツールでも検証する。

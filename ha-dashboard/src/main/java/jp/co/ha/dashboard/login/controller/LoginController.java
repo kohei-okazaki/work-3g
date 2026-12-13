@@ -8,7 +8,6 @@ import static jp.co.ha.dashboard.view.DashboardView.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -23,12 +22,12 @@ import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
 import jp.co.ha.business.db.crud.read.UserHealthGoalSelectService;
 import jp.co.ha.business.healthInfo.HealthInfoGraphModel;
 import jp.co.ha.business.healthInfo.service.HealthInfoGraphService;
-import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
-import jp.co.ha.common.system.SessionComponent;
+import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.util.CollectionUtil;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.common.web.controller.BaseWebController;
+import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationFailureHandler;
 import jp.co.ha.dashboard.login.form.LoginForm;
 import jp.co.ha.db.entity.HealthInfo;
@@ -42,8 +41,6 @@ import jp.co.ha.db.entity.UserHealthGoal;
 @Controller
 public class LoginController implements BaseWebController {
 
-    /** セッションキー：ユーザID */
-    private static final String SESSION_KEY_SEQ_USER_ID = "seqUserId";
     /** トップ画面のグラフに表示する最新 10 件の検索条件 */
     private static final SelectOption SELECT_OPTION = new SelectOptionBuilder()
             .orderBy("HEALTH_INFO_REG_DATE", DESC).limit(10).build();
@@ -51,8 +48,6 @@ public class LoginController implements BaseWebController {
     private static final SelectOption SELECT_OPTION_LATEST = new SelectOptionBuilder()
             .orderBy("HEALTH_INFO_REG_DATE", DESC).limit(2).build();
 
-    /** ログイン済みの利用者 ID をセッションから読み出すコンポーネント */
-    private final SessionComponent sessionComponent;
     /** ログイン済みの利用者の測定履歴を新しい順に取得するサービス */
     private final HealthInfoSearchService healthInfoSearchService;
     /** トップ画面に表示する利用者の健康目標を取得するサービス */
@@ -63,8 +58,6 @@ public class LoginController implements BaseWebController {
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param sessionComponent
-     *     ログイン済みの利用者 ID をセッションから読み出すコンポーネント
      * @param healthInfoSearchService
      *     ログイン済みの利用者の測定履歴を新しい順に取得するサービス
      * @param userHealthGoalSelectService
@@ -72,11 +65,9 @@ public class LoginController implements BaseWebController {
      * @param healthInfoGraphService
      *     測定履歴をグラフの表示用データに変換するサービス
      */
-    LoginController(SessionComponent sessionComponent,
-            HealthInfoSearchService healthInfoSearchService,
+    LoginController(HealthInfoSearchService healthInfoSearchService,
             UserHealthGoalSelectService userHealthGoalSelectService,
             HealthInfoGraphService healthInfoGraphService) {
-        this.sessionComponent = sessionComponent;
         this.healthInfoSearchService = healthInfoSearchService;
         this.userHealthGoalSelectService = userHealthGoalSelectService;
         this.healthInfoGraphService = healthInfoGraphService;
@@ -126,17 +117,12 @@ public class LoginController implements BaseWebController {
      * @param model
      *     画面の表示に必要な属性を設定するモデル
      * @param request
-     *     利用者のセッション情報を取得する HTTP リクエスト
+     *     認証情報を取得する HTTP リクエスト
      * @return TOP画面
      */
     @GetMapping("/top")
     public String top(Model model, HttpServletRequest request) {
-        Optional<Long> nullableSeqUserId = sessionComponent
-                .getValue(request.getSession(), SESSION_KEY_SEQ_USER_ID, Long.class);
-        if (!nullableSeqUserId.isPresent()) {
-            return getView(LOGIN);
-        }
-        Long seqUserId = nullableSeqUserId.get();
+        Long seqUserId = DashboardAuthInfo.requireUserId(request);
 
         List<HealthInfo> list = getLastestHealthInfoList(seqUserId);
         HealthInfo latest = getLastesthealthInfo(list);

@@ -4,6 +4,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.db.crud.read.RootLoginInfoSearchService;
 import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
@@ -46,8 +47,8 @@ public class AuthServiceImpl implements UserDetailsService {
         // 管理者サイトユーザログイン情報を検索
         RootLoginInfo rootLoginInfo = searchService
                 .findById(Long.valueOf(seqLoginId))
-                .orElseThrow(() -> new UsernameNotFoundException(
-                        "指定したログインIDは登録されていません. ログインID:" + Integer.valueOf(seqLoginId)));
+                .filter(account -> PasswordConfig.isSupportedHash(account.getPassword()))
+                .orElseThrow(() -> new UsernameNotFoundException("管理者の認証情報を確認できません"));
 
         AuthInfo authInfo = new AuthInfo();
         BeanUtil.copy(rootLoginInfo, authInfo);

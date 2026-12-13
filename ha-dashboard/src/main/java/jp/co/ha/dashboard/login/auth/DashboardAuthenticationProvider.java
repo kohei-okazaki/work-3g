@@ -34,6 +34,8 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
 
     /** メールアドレスによる利用者の検索とログイン状態の検証を行うコンポーネント */
     private final UserComponent userComponent;
+    /** パスワードとアカウント状態の判定 */
+    private final LoginCheck loginCheck;
 
     /** 認証中にパスワードが更新されていない場合に回復バージョンを取得するサービス */
     private final AccountRecoverySearchService accountRecoverySearchService;
@@ -43,12 +45,15 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
      *
      * @param userComponent
      *     メールアドレスによる利用者の検索とログイン状態の検証を行うコンポーネント
+     * @param loginCheck
+     *     パスワードとアカウント状態の判定
      * @param accountRecoverySearchService
      *     認証中にパスワードが更新されていない場合に回復バージョンを取得するサービス
      */
-    public DashboardAuthenticationProvider(UserComponent userComponent,
+    public DashboardAuthenticationProvider(UserComponent userComponent, LoginCheck loginCheck,
             AccountRecoverySearchService accountRecoverySearchService) {
         this.userComponent = userComponent;
+        this.loginCheck = loginCheck;
         this.accountRecoverySearchService = accountRecoverySearchService;
     }
 
@@ -62,7 +67,7 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
 
         try {
             Optional<User> user = userComponent.findByMailAddress(mailAddress);
-            LoginCheckResult checkResult = new LoginCheck().check(user, password);
+            LoginCheckResult checkResult = loginCheck.check(user, password);
             if (checkResult.hasError()) {
                 throw toAuthenticationException(checkResult.getErrorCode());
             }
@@ -73,10 +78,11 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
             if (recoveryVersion == null) {
                 throw toAuthenticationException(ACCOUNT_INVALID_PASSWORD);
             }
-            DashboardAuthInfo principal = new DashboardAuthInfo(authenticated, recoveryVersion);
+            DashboardAuthInfo principal = new DashboardAuthInfo(authenticated,
+                    recoveryVersion);
             return new UsernamePasswordAuthenticationToken(principal, null,
                     principal.getAuthorities());
-        } catch (DataAccessException e) {
+        } catch (@SuppressWarnings("unused") DataAccessException e) {
             throw new AuthenticationServiceException("ログイン状態を確認できません");
         } catch (BaseException e) {
             throw new AuthenticationServiceException(e.getMessage(), e);

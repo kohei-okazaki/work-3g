@@ -30,9 +30,9 @@ import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import jp.co.ha.root.contents.auth.AuthInfo;
 
@@ -52,7 +52,7 @@ public class JWTAuthenticationFilterTest {
         Authentication authenticated = mock(Authentication.class);
         when(manager.authenticate(any())).thenReturn(authenticated);
         JWTAuthenticationFilter filter = new JWTAuthenticationFilter(manager,
-                mock(PasswordEncoder.class), mock(JwtSigningKeyProvider.class));
+                mock(JwtSigningKeyProvider.class));
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/root/login");
         request.setContent("""
                 {"seq_login_id":42,"password":"example"}
@@ -74,12 +74,13 @@ public class JWTAuthenticationFilterTest {
     void rejectsMalformedCredentialsBeforeAuthentication() {
         AuthenticationManager manager = mock(AuthenticationManager.class);
         JWTAuthenticationFilter filter = new JWTAuthenticationFilter(manager,
-                mock(PasswordEncoder.class), mock(JwtSigningKeyProvider.class));
+                mock(JwtSigningKeyProvider.class));
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setContent("{".getBytes(StandardCharsets.UTF_8));
 
-        assertThrows(RuntimeException.class,
+        var failure = assertThrows(BadCredentialsException.class,
                 () -> filter.attemptAuthentication(request, new MockHttpServletResponse()));
+        assertNull(failure.getCause());
         verifyNoInteractions(manager);
     }
 
@@ -100,7 +101,7 @@ public class JWTAuthenticationFilterTest {
             throws IOException, ServletException {
         JwtSigningKeyProvider provider = mock(JwtSigningKeyProvider.class);
         JWTAuthenticationFilter filter = new JWTAuthenticationFilter(
-                authentication -> authentication, mock(PasswordEncoder.class), provider);
+                authentication -> authentication, provider);
         Authentication authentication = mock(Authentication.class);
         when(authentication.getPrincipal()).thenReturn(principal);
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -127,7 +128,7 @@ public class JWTAuthenticationFilterTest {
         JwtSigningKeyProvider provider = mock(JwtSigningKeyProvider.class);
         when(provider.get()).thenReturn(key);
         JWTAuthenticationFilter filter = new JWTAuthenticationFilter(
-                authentication -> authentication, mock(PasswordEncoder.class), provider);
+                authentication -> authentication, provider);
         AuthInfo principal = new AuthInfo();
         principal.setSeqRootLoginInfoId(42L);
         Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(

@@ -25,6 +25,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
@@ -40,8 +41,6 @@ import jp.co.ha.business.db.crud.delete.RootUserRoleDetailMtDeleteService;
 import jp.co.ha.business.db.crud.read.RootLoginInfoSearchService;
 import jp.co.ha.business.db.crud.read.RootRoleMtSearchService;
 import jp.co.ha.business.db.crud.update.RootLoginInfoUpdateService;
-import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.common.io.encodeanddecode.HashEncoder;
 import jp.co.ha.db.entity.custom.CompositeRootUserInfo;
 import jp.co.ha.db.entity.RootLoginInfo;
 import jp.co.ha.db.entity.RootRoleMt;
@@ -148,12 +147,9 @@ public class RootUserApiTest {
 
     /**
      * 新規管理者を閲覧ロールとハッシュ済みパスワードで登録してコミットする。
-     *
-     * @throws BaseException
-     *     パスワードのハッシュ化または管理者登録に失敗した場合
      */
     @Test
-    void createsActiveUserWithReferenceRole() throws BaseException {
+    void createsActiveUserWithReferenceRole() {
         RootRoleMtSearchService roles = mock(RootRoleMtSearchService.class);
         RootRoleMt ref = new RootRoleMt();
         ref.setSeqRootRoleMtId(5L);
@@ -172,8 +168,8 @@ public class RootUserApiTest {
             entity.setSeqRootLoginInfoId(42L);
             return null;
         }).when(create).create(any(RootLoginInfo.class));
-        HashEncoder encoder = mock(HashEncoder.class);
-        when(encoder.encode("example", "")).thenReturn("password-hash");
+        PasswordEncoder encoder = mock(PasswordEncoder.class);
+        when(encoder.encode("example")).thenReturn("password-hash");
         PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
         TransactionStatus tx = mock(TransactionStatus.class);
         when(transactions.getTransaction(any())).thenReturn(tx);
@@ -205,12 +201,9 @@ public class RootUserApiTest {
 
     /**
      * 管理者の更新時にロールを書き換え、パスワード省略時はパスワード変更を要求しない。
-     *
-     * @throws BaseException
-     *     管理者更新データの確認に失敗した場合
      */
     @Test
-    void updatesRolesAndKeepsOmittedPassword() throws BaseException {
+    void updatesRolesAndKeepsOmittedPassword() {
         RootLoginInfoSearchService search = mock(RootLoginInfoSearchService.class);
         CompositeRootUserInfo current = new CompositeRootUserInfo();
         current.setSeqRootLoginInfoId(42L);
@@ -223,7 +216,7 @@ public class RootUserApiTest {
         role.setSeqRootRoleMtId(5L);
         when(roles.findByRoles(List.of("01"))).thenReturn(List.of(role));
         RootLoginInfoUpdateService update = mock(RootLoginInfoUpdateService.class);
-        HashEncoder encoder = mock(HashEncoder.class);
+        PasswordEncoder encoder = mock(PasswordEncoder.class);
         PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
         TransactionStatus tx = mock(TransactionStatus.class);
         when(transactions.getTransaction(any())).thenReturn(tx);

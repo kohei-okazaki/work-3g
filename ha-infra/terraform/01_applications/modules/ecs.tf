@@ -38,7 +38,7 @@ resource "aws_ecs_task_definition" "dashboard" {
 
       secrets = [
         {
-          name      = "DB_PW"
+          name      = "SPRING_DATASOURCE_PASSWORD"
           valueFrom = local.db_app_password_parameter_arn
         }
       ]
@@ -112,7 +112,7 @@ resource "aws_ecs_task_definition" "api" {
 
       secrets = [
         {
-          name      = "DB_PW"
+          name      = "SPRING_DATASOURCE_PASSWORD"
           valueFrom = local.db_app_password_parameter_arn
         }
       ]
@@ -274,7 +274,7 @@ resource "aws_ecs_task_definition" "root_api" {
 
       secrets = [
         {
-          name      = "DB_PW"
+          name      = "SPRING_DATASOURCE_PASSWORD"
           valueFrom = local.db_app_password_parameter_arn
         }
       ]
@@ -346,7 +346,7 @@ resource "aws_ecs_task_definition" "batch" {
 
       secrets = [
         {
-          name      = "DB_PW"
+          name      = "SPRING_DATASOURCE_PASSWORD"
           valueFrom = local.db_app_password_parameter_arn
         }
       ]

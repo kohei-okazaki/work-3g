@@ -6,7 +6,6 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.annotation.Order;
-import org.springframework.http.HttpMethod;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -21,6 +20,7 @@ import org.springframework.web.util.HttpSessionMutexListener;
 
 import jp.co.ha.business.component.DashboardAuthInterceptor;
 import jp.co.ha.business.config.BusinessConfig;
+import jp.co.ha.business.login.LoginCheck;
 import jp.co.ha.business.recovery.impl.AccountRecoveryServiceImpl;
 import jp.co.ha.business.recovery.impl.RecoveryMailQueueServiceImpl;
 import jp.co.ha.business.recovery.RecoverySettings;
@@ -49,6 +49,7 @@ import jp.co.ha.db.config.DbConfig;
         CommonConfig.class,
         DbConfig.class,
         BusinessConfig.class,
+        LoginCheck.class,
         AccountRecoveryServiceImpl.class,
         RecoveryMailQueueServiceImpl.class,
         RecoveryVersionInterceptor.class
@@ -119,7 +120,7 @@ public class DashboardConfig implements WebMvcConfigurer {
     }
 
     /**
-     * ダッシュボードの公開範囲と、フォームログインおよびログアウト時の処理を構成する。
+     * 通常画面の公開範囲とCSRF保護、フォームログイン、POSTによるログアウトを構成する。
      *
      * @param http
      *     HTTP リクエストのセキュリティ設定を組み立てるビルダー
@@ -145,7 +146,7 @@ public class DashboardConfig implements WebMvcConfigurer {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(AUTH_IGNORE_URL).permitAll()
                         .anyRequest().authenticated())
-                .csrf(csrf -> csrf.disable())
+                .csrf(Customizer.withDefaults())
                 .formLogin(form -> form
                         .loginPage("/login")
                         .loginProcessingUrl("/login")
@@ -155,8 +156,7 @@ public class DashboardConfig implements WebMvcConfigurer {
                         .failureHandler(authenticationFailureHandler)
                         .permitAll())
                 .logout(logout -> logout
-                        .logoutRequestMatcher(PathPatternRequestMatcher
-                                .withDefaults().matcher(HttpMethod.GET, "/logout"))
+                        .logoutUrl("/logout")
                         .logoutSuccessUrl("/login?isLogout=true")
                         .invalidateHttpSession(true)
                         .deleteCookies("JSESSIONID")

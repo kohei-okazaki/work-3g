@@ -12,32 +12,33 @@ import jp.co.ha.common.type.Algorithm;
 import jp.co.ha.common.type.Charset;
 
 /**
- * ハッシュ化処理基底クラス
+ * APIキーや多重送信トークンのために入力とソルトのダイジェストを生成する。
+ * パスワードの保存・照合にはSpring SecurityのPasswordEncoderを使用する。
  *
  * @version 1.0.0
  */
 public abstract class HashEncoder {
 
     /**
-     * ハッシュ化した値を返す
+     * 既存のキー生成規則に従い、入力とソルトを連結してUTF-8でハッシュ化する。
      *
-     * @param password
-     *     パスワード
+     * @param input
+     *     キーまたはトークンの生成元
      * @param salt
      *     ソルト
      * @return ハッシュ化後の文字列
      * @throws BaseException
      *     指定したアルゴリズムが存在しない場合
      */
-    public String encode(String password, String salt) throws BaseException {
+    public String encode(String input, String salt) throws BaseException {
 
         try {
 
-            MessageDigest messsageDigest = MessageDigest
+            MessageDigest messageDigest = MessageDigest
                     .getInstance(getAlgorithm().getValue());
-            String str = password + salt;
-            messsageDigest.update(str.getBytes(Charset.UTF_8.getValue()));
-            byte[] cipherByte = messsageDigest.digest();
+            String str = input + salt;
+            messageDigest.update(str.getBytes(Charset.UTF_8.getValue()));
+            byte[] cipherByte = messageDigest.digest();
             StringBuilder sb = new StringBuilder(2 * cipherByte.length);
             for (byte b : cipherByte) {
                 sb.append(String.format("%02x", b & 0xff));

@@ -16,10 +16,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import jp.co.ha.business.dto.HealthInfoRefDetailDto;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.SystemException;
-import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.common.type.RegexType;
 import jp.co.ha.common.web.controller.BaseWebController;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoRefDetailService;
+import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
 
 /**
  * 健康管理_健康情報照会詳細画面コントローラ
@@ -30,22 +30,16 @@ import jp.co.ha.dashboard.healthinfo.service.HealthInfoRefDetailService;
 @RequestMapping("healthinforeference")
 public class HeathInfoRefDetailController implements BaseWebController {
 
-    /** 健康情報の所有者を照合するために利用者 ID を取得するコンポーネント */
-    private final SessionComponent sessionComponent;
     /** ログイン済みの利用者に属する健康情報の詳細を取得するサービス */
     private final HealthInfoRefDetailService detailService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param sessionComponent
-     *     健康情報の所有者を照合するために利用者 ID を取得するコンポーネント
      * @param detailService
      *     ログイン済みの利用者に属する健康情報の詳細を取得するサービス
      */
-    HeathInfoRefDetailController(SessionComponent sessionComponent,
-            HealthInfoRefDetailService detailService) {
-        this.sessionComponent = sessionComponent;
+    HeathInfoRefDetailController(HealthInfoRefDetailService detailService) {
         this.detailService = detailService;
     }
 
@@ -57,7 +51,7 @@ public class HeathInfoRefDetailController implements BaseWebController {
      * @param seqHealthInfoId
      *     健康情報ID
      * @param request
-     *     利用者のセッション情報を取得する HTTP リクエスト
+     *     認証情報を取得する HTTP リクエスト
      * @return 指定した健康情報の詳細または取得できなかった旨を表示するビュー
      * @throws BaseException
      *     詳細リクエストの健康情報 ID が入力条件を満たさない場合
@@ -81,9 +75,7 @@ public class HeathInfoRefDetailController implements BaseWebController {
                     "健康情報IDが数字以外です. 健康情報ID=" + healthInfoId);
         }
 
-        // sessionよりユーザID取得
-        Long seqUserId = sessionComponent
-                .getValue(request.getSession(), "seqUserId", Long.class).get();
+        Long seqUserId = DashboardAuthInfo.requireUserId(request);
 
         HealthInfoRefDetailDto dto = new HealthInfoRefDetailDto();
         dto.setSeqHealthInfoId(Long.parseLong(healthInfoId));

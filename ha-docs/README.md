@@ -2,6 +2,8 @@
 
 JavaアプリケーションのBean構成は [Springの依存性注入](./content/03_design/Springの依存性注入.md) を参照してください。
 
+[品質検証の実行方法とレポート](verification.md)
+
 ## DB定義・SQL
 
 | 配置先 | 内容 |

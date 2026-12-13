@@ -16,7 +16,7 @@ import jp.co.ha.common.io.encodeanddecode.Sha256HashEncoder;
  * ex)<br>
  *
  * <pre>
- * public Consumer(&#64;Sha256 PasswordEncoder passwordEncoder) { ... }
+ * public Consumer(&#64;Sha256 HashEncoder tokenEncoder) { ... }
  * </pre>
  *
  * @version 1.0.0
