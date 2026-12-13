@@ -1,6 +1,6 @@
 ---
 name: code-change-verification
-description: work-3g のソース、テスト、ビルド設定、CI、Terraform の変更時に影響範囲を判断し、品質検証を実行して結果を報告する。文書だけの変更では関連する参照や表示を確認する。
+description: work-3g のソース、テスト、ビルド設定、CI、Terraform、テストが参照する API 契約の変更時に影響範囲を判断し、品質検証を実行して結果を報告する。設計書の文言修正だけなら対象外。
 ---
 
 # 変更後の品質検証
