@@ -1,6 +1,6 @@
 package jp.co.ha.business.healthInfo.service.impl;
 
-import static jp.co.ha.common.exception.CommonErrorCode.*;
+import static jp.co.ha.common.exception.CommonErrorCode.FILE_WRITE_ERROR;
 
 import java.io.BufferedWriter;
 import java.io.File;

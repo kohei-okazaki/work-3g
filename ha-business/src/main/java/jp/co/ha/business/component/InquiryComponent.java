@@ -1,6 +1,6 @@
 package jp.co.ha.business.component;
 
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS_NOSEP;
 
 import java.io.BufferedReader;
 import java.io.IOException;

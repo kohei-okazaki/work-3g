@@ -1,6 +1,10 @@
 package jp.co.ha.dashboard.user.controller;
 
-import static jp.co.ha.dashboard.view.DashboardView.*;
+import static jp.co.ha.dashboard.view.DashboardView.ACCOUNT_RECOVERY_CONFIRM;
+import static jp.co.ha.dashboard.view.DashboardView.ACCOUNT_RECOVERY_EDIT;
+import static jp.co.ha.dashboard.view.DashboardView.ACCOUNT_RECOVERY_INDEX;
+import static jp.co.ha.dashboard.view.DashboardView.ERROR;
+import static jp.co.ha.dashboard.view.DashboardView.LOGIN;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;

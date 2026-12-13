@@ -3,11 +3,14 @@ package jp.co.ha.db.mapper;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
+import org.apache.ibatis.executor.keygen.Jdbc3KeyGenerator;
+import org.apache.ibatis.executor.keygen.SelectKeyGenerator;
 import org.apache.ibatis.mapping.ParameterMapping;
 import org.apache.ibatis.reflection.SystemMetaObject;
 import org.apache.ibatis.session.Configuration;
@@ -73,6 +76,74 @@ import jp.co.ha.db.entity.UserRecoveryTokenKey;
  * @version 1.0.0
  */
 public class GeneratedMapperContractTest {
+
+    /**
+     * 登録直後に採番値を利用するMapperの書き戻し先を検証する。
+     *
+     * @param mapper
+     *     採番値を受け取るMapper
+     * @param property
+     *     主キーの格納先
+     */
+    @ParameterizedTest
+    @MethodSource("generatedKeys")
+    void returnsGeneratedIdToPrimaryKey(Class<?> mapper, String property) {
+        var configuration = new Configuration();
+        configuration.addMapper(mapper);
+        var insert = configuration.getMappedStatement(mapper.getName() + ".insert");
+        if (mapper == RootLoginInfoMapper.class) {
+            // 管理者登録は明示的なselectKeyがJDBCの採番値取得より優先される。
+            assertInstanceOf(SelectKeyGenerator.class, insert.getKeyGenerator());
+            var key = configuration.getMappedStatement(insert.getId() + SelectKeyGenerator.SELECT_KEY_SUFFIX);
+            assertEquals("SELECT @@IDENTITY", normalize(key.getBoundSql(null).getSql()));
+            assertArrayEquals(new String[] { property }, key.getKeyProperties());
+        } else {
+            assertInstanceOf(Jdbc3KeyGenerator.class, insert.getKeyGenerator());
+        }
+        assertArrayEquals(new String[] { property }, insert.getKeyProperties());
+    }
+
+    /**
+     * 生成後に採番値取得を指定した登録SQLを列挙する。
+     *
+     * @return Mapperと主キーの組
+     */
+    private static Stream<Arguments> generatedKeys() {
+        return Stream.of(
+                arguments(UserMapper.class, "seqUserId"),
+                arguments(HealthInfoMapper.class, "seqHealthInfoId"),
+                arguments(RootLoginInfoMapper.class, "seqRootLoginInfoId"),
+                arguments(RootUserRoleMngMtMapper.class, "seqRootUserRoleMngMtId"));
+    }
+
+    /** APIログの複合条件、空の条件群、並び順とページ指定の優先順位を検証する。 */
+    @Test
+    void groupsApiLogFiltersBeforeOrderingAndPaging() {
+        var configuration = new Configuration();
+        configuration.addMapper(ApiLogMapper.class);
+        var select = configuration.getMappedStatement(ApiLogMapper.class.getName() + ".selectByExample");
+        var example = new ApiLogExample();
+        var start = LocalDateTime.of(2026, 1, 1, 0, 0);
+        example.createCriteria().andApiNameIn(List.of("read", "write"))
+                .andRegDateBetween(start, start.plusDays(1));
+        example.or();
+        example.or().andDetailIsNull().andDeleteFlagEqualTo(false);
+        example.setDistinct(true);
+        example.setOrderByClause("REG_DATE DESC");
+        example.setLimit(3);
+        example.setPageable(PageRequest.of(1, 10));
+
+        var bound = select.getBoundSql(example);
+        String query = normalize(bound.getSql()).replace(" ", "");
+        assertTrue(query.startsWith("SELECTDISTINCT"), query);
+        assertTrue(query.endsWith("WHERE(API_NAMEIN(?,?)ANDREG_DATEBETWEEN?AND?)"
+                + "OR(DETAILISNULLANDDELETE_FLAG=?)ORDERBYREG_DATEDESCLIMIT?,?"), query);
+        assertEquals(7, bound.getParameterMappings().size());
+
+        example.clear();
+        example.setPageable(null);
+        assertTrue(normalize(select.getBoundSql(example).getSql()).endsWith("FROM API_LOG LIMIT 3"));
+    }
 
     /**
      * Mapperが主キーをプレースホルダーに束縛し、生成Entityへ結果を設定できることを確認する。

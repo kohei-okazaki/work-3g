@@ -1,6 +1,6 @@
 package jp.co.ha.root.contents.inquiry.service;
 
-import static jp.co.ha.common.db.SelectOption.SortType.*;
+import static jp.co.ha.common.db.SelectOption.SortType.ASC;
 
 import java.util.ArrayList;
 import java.util.List;

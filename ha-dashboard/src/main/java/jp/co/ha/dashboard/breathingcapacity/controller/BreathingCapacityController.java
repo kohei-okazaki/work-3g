@@ -1,6 +1,6 @@
 package jp.co.ha.dashboard.breathingcapacity.controller;
 
-import static jp.co.ha.dashboard.view.DashboardView.*;
+import static jp.co.ha.dashboard.view.DashboardView.BREATHING_CAPACITY_CALC;
 
 import java.util.Optional;
 

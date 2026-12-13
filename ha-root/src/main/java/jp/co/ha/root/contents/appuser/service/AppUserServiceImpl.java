@@ -1,7 +1,8 @@
 package jp.co.ha.root.contents.appuser.service;
 
-import static jp.co.ha.common.db.SelectOption.SortType.*;
-import static jp.co.ha.common.type.CommonFlag.*;
+import static jp.co.ha.common.db.SelectOption.SortType.DESC;
+import static jp.co.ha.common.type.CommonFlag.FALSE;
+import static jp.co.ha.common.type.CommonFlag.TRUE;
 
 import java.util.List;
 import java.util.stream.Collectors;

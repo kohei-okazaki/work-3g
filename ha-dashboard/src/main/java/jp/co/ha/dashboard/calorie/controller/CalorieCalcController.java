@@ -1,6 +1,6 @@
 package jp.co.ha.dashboard.calorie.controller;
 
-import static jp.co.ha.dashboard.view.DashboardView.*;
+import static jp.co.ha.dashboard.view.DashboardView.CALORIE_CALC;
 
 import java.util.Optional;
 

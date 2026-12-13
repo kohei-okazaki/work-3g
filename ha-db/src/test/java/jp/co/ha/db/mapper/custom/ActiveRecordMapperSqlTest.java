@@ -17,6 +17,7 @@ import org.springframework.data.domain.PageRequest;
 
 import jp.co.ha.db.entity.HealthInfoExample;
 import jp.co.ha.db.entity.InquiryManagementExample;
+import jp.co.ha.db.entity.UserExample;
 import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
 
 /**
@@ -25,6 +26,33 @@ import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
  * @version 1.0.0
  */
 public class ActiveRecordMapperSqlTest {
+
+    /** ユーザ一覧の条件省略時にも削除済みユーザを除外し、並び順とページを独立に指定できる。 */
+    @Test
+    void appliesUserOrderingAndPagingIndependently() {
+        var example = new UserExample();
+        String base = normalized(sql(CompositeUserMapper.class, "selectAll", null));
+        assertTrue(base.endsWith("WHERE U.DELETE_FLAG = FALSE"), base);
+        assertEquals(base, normalized(sql(CompositeUserMapper.class, "selectAll", example)));
+        example.setPageable(PageRequest.of(2, 5));
+        var page = sql(CompositeUserMapper.class, "selectAll", example);
+        assertEquals(base + " LIMIT ?, ?", normalized(page));
+        assertEquals(List.of("pageable.offset", "pageable.pageSize"), parameters(page));
+        example.setPageable(null);
+        example.setOrderByClause("U.SEQ_USER_ID DESC");
+        assertEquals(base + " ORDER BY U.SEQ_USER_ID DESC",
+                normalized(sql(CompositeUserMapper.class, "selectAll", example)));
+    }
+
+    /** 回復対象のアカウント検索では更新用の検索にだけ行ロックを付ける。 */
+    @Test
+    void locksOnlyWhenUpdatingAnActiveAccount() {
+        var read = sql(AccountRecoveryMapper.class, "findActiveAccount", 1L);
+        var locked = sql(AccountRecoveryMapper.class, "lockActiveAccount", 1L);
+        assertTrue(normalized(read).endsWith("WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = ?"));
+        assertEquals(normalized(read) + " FOR UPDATE", normalized(locked));
+        assertEquals(List.of("userId"), parameters(locked));
+    }
 
     /**
      * ユーザ登録の月次グラフで、件数集計と期間内の登録日取得の両方から削除済みユーザを除外することを検証する。

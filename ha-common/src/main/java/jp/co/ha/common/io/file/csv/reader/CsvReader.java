@@ -1,6 +1,8 @@
 package jp.co.ha.common.io.file.csv.reader;
 
-import static jp.co.ha.common.exception.CommonErrorCode.*;
+import static jp.co.ha.common.exception.CommonErrorCode.FILE_READING_ERROR;
+import static jp.co.ha.common.exception.CommonErrorCode.FILE_UPLOAD_ERROR;
+import static jp.co.ha.common.exception.CommonErrorCode.UNEXPECTED_ERROR;
 
 import java.io.BufferedReader;
 import java.io.IOException;

@@ -1,8 +1,8 @@
 package jp.co.ha.dashboard.healthinfo.controller;
 
-import static jp.co.ha.business.exception.DashboardErrorCode.*;
-import static jp.co.ha.common.exception.CommonErrorCode.*;
-import static jp.co.ha.dashboard.view.DashboardView.*;
+import static jp.co.ha.business.exception.DashboardErrorCode.ILLEGAL_ACCESS_ERROR;
+import static jp.co.ha.common.exception.CommonErrorCode.FILE_WRITE_ERROR;
+import static jp.co.ha.dashboard.view.DashboardView.HEALTH_INFO_REFERNCE;
 
 import java.io.File;
 import java.io.IOException;

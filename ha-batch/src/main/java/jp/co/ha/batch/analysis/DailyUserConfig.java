@@ -1,7 +1,8 @@
 package jp.co.ha.batch.analysis;
 
-import static jp.co.ha.batch.base.BatchConfigConst.*;
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
+import static jp.co.ha.batch.base.BatchConfigConst.DAILY_USER_JOB_NAME;
+import static jp.co.ha.batch.base.BatchConfigConst.DAILY_USER_STEP_NAME;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDD_NOSEP;
 
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.builder.JobBuilder;

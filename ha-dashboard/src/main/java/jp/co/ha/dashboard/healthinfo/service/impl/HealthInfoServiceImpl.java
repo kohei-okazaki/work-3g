@@ -1,7 +1,7 @@
 package jp.co.ha.dashboard.healthinfo.service.impl;
 
-import static jp.co.ha.business.exception.BusinessErrorCode.*;
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
+import static jp.co.ha.business.exception.BusinessErrorCode.HEALTH_INFO_REGIST_API_CONNECT_ERROR;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS_NOSEP;
 
 import java.math.BigDecimal;
 import java.util.List;

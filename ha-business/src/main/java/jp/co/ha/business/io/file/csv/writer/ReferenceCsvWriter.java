@@ -1,6 +1,6 @@
 package jp.co.ha.business.io.file.csv.writer;
 
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS;
 
 import java.io.PrintWriter;
 import java.util.StringJoiner;

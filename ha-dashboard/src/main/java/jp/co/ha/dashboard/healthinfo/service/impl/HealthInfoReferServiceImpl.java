@@ -1,7 +1,9 @@
 package jp.co.ha.dashboard.healthinfo.service.impl;
 
-import static jp.co.ha.common.db.SelectOption.SortType.*;
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
+import static jp.co.ha.common.db.SelectOption.SortType.DESC;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS_NOSEP_STRICT;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS_STRICT;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;

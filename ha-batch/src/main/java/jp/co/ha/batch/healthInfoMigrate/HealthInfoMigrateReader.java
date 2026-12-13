@@ -1,6 +1,6 @@
 package jp.co.ha.batch.healthInfoMigrate;
 
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDD_NOSEP;
 
 import java.time.LocalDateTime;
 import java.util.Map;

@@ -1,6 +1,7 @@
 package jp.co.ha.common.exception;
 
-import static jp.co.ha.common.log.Logger.LogLevel.*;
+import static jp.co.ha.common.log.Logger.LogLevel.ERROR;
+import static jp.co.ha.common.log.Logger.LogLevel.WARN;
 
 import jp.co.ha.common.log.Logger.LogLevel;
 import jp.co.ha.common.type.BaseEnum;

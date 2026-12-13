@@ -1,6 +1,6 @@
 package jp.co.ha.dashboard.user.service.impl;
 
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDD_NOSEP;
 
 import java.net.URI;
 import java.util.Map;

@@ -1,6 +1,9 @@
 package jp.co.ha.batch.healthcheck;
 
-import static jp.co.ha.batch.healthcheck.BaseHealthCheckApiTasklet.*;
+import static jp.co.ha.batch.healthcheck.BaseHealthCheckApiTasklet.KEY_API_NAME;
+import static jp.co.ha.batch.healthcheck.BaseHealthCheckApiTasklet.KEY_RESPONSE_TYPE;
+import static jp.co.ha.batch.healthcheck.BaseHealthCheckApiTasklet.KEY_TITLE_TEXT;
+import static jp.co.ha.batch.healthcheck.BaseHealthCheckApiTasklet.TEMPLATE_ID;
 
 import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.core.scope.context.ChunkContext;

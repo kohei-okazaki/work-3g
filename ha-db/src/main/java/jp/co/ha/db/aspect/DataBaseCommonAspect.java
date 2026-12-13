@@ -1,6 +1,6 @@
 package jp.co.ha.db.aspect;
 
-import static jp.co.ha.common.exception.CommonErrorCode.*;
+import static jp.co.ha.common.exception.CommonErrorCode.UNEXPECTED_ERROR;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;

@@ -1,7 +1,8 @@
 package jp.co.ha.batch.healthInfoMigrate;
 
-import static jp.co.ha.batch.base.BatchConfigConst.*;
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
+import static jp.co.ha.batch.base.BatchConfigConst.HEALTH_INFO_MIGRATE_BATCH_JOB_NAME;
+import static jp.co.ha.batch.base.BatchConfigConst.HEALTH_INFO_MIGRATE_BATCH_STEP_NAME;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDD_NOSEP;
 
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.builder.JobBuilder;

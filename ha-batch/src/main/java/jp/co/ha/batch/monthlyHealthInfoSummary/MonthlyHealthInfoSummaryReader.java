@@ -1,6 +1,6 @@
 package jp.co.ha.batch.monthlyHealthInfoSummary;
 
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMM_NOSEP;
 
 import java.time.LocalDateTime;
 import java.util.Map;

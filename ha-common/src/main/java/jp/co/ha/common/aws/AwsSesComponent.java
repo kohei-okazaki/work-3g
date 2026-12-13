@@ -1,6 +1,8 @@
 package jp.co.ha.common.aws;
 
-import static jp.co.ha.common.exception.CommonErrorCode.*;
+import static jp.co.ha.common.exception.CommonErrorCode.AWS_CLIENT_CONNECT_ERROR;
+import static jp.co.ha.common.exception.CommonErrorCode.AWS_SES_MAIL_ADDRESS_VERRIFIED_ERROR;
+import static jp.co.ha.common.exception.CommonErrorCode.MAIL_TEMPLATE_REQUIED_ERROR;
 
 import java.io.StringWriter;
 import java.time.Duration;

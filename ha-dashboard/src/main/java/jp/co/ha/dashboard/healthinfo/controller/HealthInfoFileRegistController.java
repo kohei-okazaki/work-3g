@@ -1,8 +1,10 @@
 package jp.co.ha.dashboard.healthinfo.controller;
 
-import static jp.co.ha.business.exception.DashboardErrorCode.*;
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
-import static jp.co.ha.dashboard.view.DashboardView.*;
+import static jp.co.ha.business.exception.DashboardErrorCode.ILLEGAL_ACCESS_ERROR;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS_NOSEP;
+import static jp.co.ha.dashboard.view.DashboardView.HEALTH_INFO_FILE_COMPLETE;
+import static jp.co.ha.dashboard.view.DashboardView.HEALTH_INFO_FILE_CONFIRM;
+import static jp.co.ha.dashboard.view.DashboardView.HEALTH_INFO_FILE_INPUT;
 
 import java.io.IOException;
 import java.io.InputStream;

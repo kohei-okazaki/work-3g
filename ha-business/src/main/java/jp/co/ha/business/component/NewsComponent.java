@@ -1,7 +1,7 @@
 package jp.co.ha.business.component;
 
-import static jp.co.ha.common.db.SelectOption.SortType.*;
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
+import static jp.co.ha.common.db.SelectOption.SortType.DESC;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS_NOSEP;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;

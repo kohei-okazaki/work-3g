@@ -1,6 +1,6 @@
 package jp.co.ha.common.util;
 
-import static jp.co.ha.common.exception.CommonErrorCode.*;
+import static jp.co.ha.common.exception.CommonErrorCode.UNEXPECTED_ERROR;
 
 import java.io.UnsupportedEncodingException;
 import java.util.Arrays;

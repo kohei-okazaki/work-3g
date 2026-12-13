@@ -1,7 +1,8 @@
 package jp.co.ha.business.api.slack;
 
-import static jp.co.ha.common.aws.AwsSystemsManagerComponent.*;
-import static jp.co.ha.common.exception.CommonErrorCode.*;
+import static jp.co.ha.common.aws.AwsSystemsManagerComponent.KEY_SLACK_TOKEN;
+import static jp.co.ha.common.exception.CommonErrorCode.AWS_S3_DOWNLOAD_ERROR;
+import static jp.co.ha.common.exception.CommonErrorCode.FILE_UPLOAD_ERROR;
 
 import java.io.File;
 import java.io.IOException;

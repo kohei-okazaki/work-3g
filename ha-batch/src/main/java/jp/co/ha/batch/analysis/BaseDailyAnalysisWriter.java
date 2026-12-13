@@ -1,9 +1,11 @@
 package jp.co.ha.batch.analysis;
 
-import static jp.co.ha.business.api.slack.SlackApiComponent.ContentType.*;
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
-import static jp.co.ha.common.util.FileUtil.FileExtension.*;
-import static jp.co.ha.common.util.StringUtil.*;
+import static jp.co.ha.business.api.slack.SlackApiComponent.ContentType.BATCH;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDD_NOSEP;
+import static jp.co.ha.common.util.FileUtil.FileExtension.CSV;
+import static jp.co.ha.common.util.FileUtil.FileExtension.GZ;
+import static jp.co.ha.common.util.StringUtil.COMMA;
+import static jp.co.ha.common.util.StringUtil.THRASH;
 
 import java.io.File;
 import java.nio.file.Files;

@@ -1,8 +1,8 @@
 package jp.co.ha.common.util;
 
-import static java.time.temporal.ChronoUnit.*;
-import static java.util.Locale.*;
-import static jp.co.ha.common.util.DateTimeUtil.ZoneIdType.*;
+import static java.time.temporal.ChronoUnit.MINUTES;
+import static java.util.Locale.JAPANESE;
+import static jp.co.ha.common.util.DateTimeUtil.ZoneIdType.TOKYO;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;

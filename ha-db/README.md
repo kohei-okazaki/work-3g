@@ -27,8 +27,12 @@
 - RDB
     - MySQL
 
-- Version
-    - 8.4.0
+- 開発・結合テスト用 MySQL
+    - 9.7.4（[Compose](../ha-build/docker/docker-compose.yml) と同じイメージ）
+
+## Mapper のテスト
+
+[JUnit の実行方法とカバレッジの計測方針](coverage.md) に単体テストと専用 MySQL を使う結合テストの手順を記載する。
 
 ## 依存関係
 以下のJavaプロジェクトからの呼び出しを許容
@@ -60,5 +64,5 @@ Spring Boot の `TransactionAutoConfiguration` が JDBC トランザクション
 - ツール
     - Flyway
 
-- Version
-    - 11.18.0
+- Flyway 実行時ライブラリ
+    - 12.11.0（手動操作用の Maven プラグインは [pom.xml](pom.xml) で別途指定）

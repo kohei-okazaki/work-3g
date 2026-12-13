@@ -1,9 +1,12 @@
 package jp.co.ha.batch.monthlyHealthInfoSummary;
 
-import static jp.co.ha.business.api.slack.SlackApiComponent.ContentType.*;
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
-import static jp.co.ha.common.util.FileUtil.FileExtension.*;
-import static jp.co.ha.common.util.StringUtil.*;
+import static jp.co.ha.business.api.slack.SlackApiComponent.ContentType.BATCH;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMM_NOSEP;
+import static jp.co.ha.common.util.FileUtil.FileExtension.CSV;
+import static jp.co.ha.common.util.FileUtil.FileExtension.GZ;
+import static jp.co.ha.common.util.StringUtil.COMMA;
+import static jp.co.ha.common.util.StringUtil.THRASH;
+import static jp.co.ha.common.util.StringUtil.isEmpty;
 
 import java.io.File;
 import java.nio.file.Files;
