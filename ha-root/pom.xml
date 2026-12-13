@@ -8,7 +8,7 @@
   <description>health app for root api</description>
 
   <properties>
-    <jacoco.minimum.line.coverage>0.87</jacoco.minimum.line.coverage>
+    <jacoco.minimum.line.coverage>0.89</jacoco.minimum.line.coverage>
   </properties>
 
   <parent>
