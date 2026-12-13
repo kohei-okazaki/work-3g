@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.resource.ResourceHttpRequestHandler;
 
 import jp.co.ha.business.component.annotation.MultiSubmitToken;
 import jp.co.ha.business.component.annotation.NonAuth;
@@ -28,6 +29,43 @@ import jp.co.ha.common.system.SessionComponent;
  * @version 1.0.0
  */
 public class DashboardAuthInterceptorTest {
+
+    /**
+     * セッションに空文字のトークンが残っていても確定処理は実行させない。
+     *
+     * @throws Exception
+     *     ハンドラーの準備に失敗した場合
+     */
+    @Test
+    void rejectsEmptySessionToken() throws Exception {
+        var interceptor = new DashboardAuthInterceptor(new SessionComponent(), mock(HashEncoder.class));
+        var request = new MockHttpServletRequest();
+        request.getSession().setAttribute(MultiSubmitToken.TOKEN_NAME, "");
+        var submit = new HandlerMethod(new TokenHandlers(), TokenHandlers.class.getMethod("submit"));
+        var error = assertThrows(SystemException.class,
+                () -> interceptor.preHandle(request, new MockHttpServletResponse(), submit));
+        assertEquals(DashboardErrorCode.MULTI_SUBMIT_ERROR, error.getErrorCode());
+    }
+
+    /**
+     * 静的ファイルと制御対象外の画面を開いても、確認中のトークンが変化しないことを検証する。
+     *
+     * @throws Exception
+     *     リクエスト処理に失敗した場合
+     */
+    @Test
+    void preservesPendingTokenForUnrelatedRequests() throws Exception {
+        var interceptor = new DashboardAuthInterceptor(new SessionComponent(), mock(HashEncoder.class));
+        var request = new MockHttpServletRequest();
+        var response = new MockHttpServletResponse();
+        request.getSession().setAttribute(MultiSubmitToken.TOKEN_NAME, "pending");
+        var page = new HandlerMethod(new TokenHandlers(), TokenHandlers.class.getMethod("browse"));
+        for (Object handler : new Object[] {new ResourceHttpRequestHandler(), page}) {
+            assertTrue(interceptor.preHandle(request, response, handler));
+            interceptor.postHandle(request, response, handler, null);
+            assertEquals("pending", request.getSession().getAttribute(MultiSubmitToken.TOKEN_NAME));
+        }
+    }
 
     /**
      * トークン発行、送信、消費の順に進み、再度送信を試みると拒否することを検証する。
@@ -65,6 +103,12 @@ public class DashboardAuthInterceptorTest {
      * @version 1.0.0
      */
     public static class TokenHandlers {
+
+        /**
+         * 多重送信制御を行わない閲覧画面を表す。
+         */
+        public void browse() {
+        }
 
         /**
          * 入力画面の表示時にトークンを発行する。

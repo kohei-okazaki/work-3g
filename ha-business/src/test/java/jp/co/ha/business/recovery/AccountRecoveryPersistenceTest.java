@@ -86,6 +86,38 @@ public class AccountRecoveryPersistenceTest {
     }
 
     /**
+     * 本人だけがリンクを利用でき、確定後には同じリンクと回復権限を再利用できないことを検証する。
+     */
+    @Test
+    void bindsLinkToOneAccountAndConsumesItOnlyOnce() {
+        var jdbc = new JdbcTemplate(dataSource);
+        try (var context = application()) {
+            var queue = context.getBean(RecoveryMailQueueService.class);
+            var recovery = context.getBean(AccountRecoveryService.class);
+            var accounts = context.getBean(AccountRecoverySearchService.class);
+            String address = "single-use@example.test";
+            long owner = createAccount(jdbc, address, "original");
+            long other = createAccount(jdbc, "different@example.test", "unchanged");
+            queue.requestMail(address, "single-use-source");
+            var delivery = queue.prepareNext().orElseThrow();
+            queue.finish(delivery, RecoveryDeliveryResult.ACCEPTED);
+
+            assertThrows(RecoveryDeniedException.class, () -> recovery.openLink(other, delivery.token()));
+            var grant = recovery.openLink(owner, delivery.token());
+            var hash = recovery.preparePassword(grant, "NewPassword12").passwordHash();
+            recovery.resetPassword(grant, hash);
+
+            assertThrows(RecoveryDeniedException.class, () -> recovery.openLink(owner, delivery.token()));
+            assertThrows(RecoveryDeniedException.class, () -> recovery.checkGrant(grant));
+            assertThrows(RecoveryDeniedException.class, () -> recovery.resetPassword(grant, hash));
+            assertEquals(1L, consumed(jdbc, owner));
+            assertNull(accounts.findLoginVersion(owner, "original"));
+            assertEquals(1L, accounts.findLoginVersion(owner, hash));
+            assertEquals("unchanged", password(jdbc, other));
+        }
+    }
+
+    /**
      * 旧ユーザの初期値と保存済みトークンが新方式の照合対象に入らないことを確認する。
      */
     @Test
@@ -173,6 +205,8 @@ public class AccountRecoveryPersistenceTest {
             var hash = recovery.preparePassword(expiring, "NewPassword12").passwordHash();
             jdbc.update("UPDATE USER_RECOVERY_TOKEN SET EXPIRES_AT = UTC_TIMESTAMP(6) "
                     + "WHERE SEQ_USER_RECOVERY_TOKEN_ID = ?", expiring.tokenId());
+            assertThrows(RecoveryDeniedException.class, () -> recovery.checkGrant(expiring));
+            assertThrows(RecoveryDeniedException.class, () -> recovery.preparePassword(expiring, "NewPassword12"));
             assertThrows(RecoveryDeniedException.class, () -> recovery.resetPassword(expiring, hash));
 
             var changed = grant(queue, recovery, "bound@example.test", id);
