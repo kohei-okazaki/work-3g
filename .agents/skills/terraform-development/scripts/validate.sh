@@ -15,13 +15,19 @@ echo "=== Terraform version ==="
 terraform version
 
 echo "=== Format check ==="
-terraform fmt -check -recursive
+if [[ ${2:-} == --isolated ]]; then
+  # 呼び出し元が用意した一時コピーで子モジュールも検査する。
+  terraform fmt -check -recursive ../..
+  echo "=== Initialization ==="
+  terraform init -backend=false -input=false -no-color
+else
+  terraform fmt -check -recursive
+fi
 
 echo "=== Validation ==="
 terraform validate -no-color
 
-if command -v tflint >/dev/null 2>&1 &&
-  [[ -f .tflint.hcl ]]; then
+if [[ -f .tflint.hcl ]]; then
     echo "=== TFLint ==="
     tflint
 fi
