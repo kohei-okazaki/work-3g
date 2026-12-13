@@ -9,15 +9,20 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.ui.ExtendedModelMap;
 
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.Account;
+import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
 import jp.co.ha.business.dto.HealthInfoDto;
+import jp.co.ha.business.exception.BusinessException;
+import jp.co.ha.business.exception.DashboardErrorCode;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.dashboard.healthinfo.form.HealthInfoForm;
@@ -162,6 +167,40 @@ public class HealthInfoRegistControllerTest {
         response.getAccount().setSeqUserId(USER_ID + 1);
         var model = new ExtendedModelMap();
         assertThrows(BaseException.class, () -> controller.complete(model, new HealthInfoForm(), request));
+        verify(healthInfoService, never()).sendHealthInfoMail(any());
+        assertNull(sessionForm.getSeqHealthInfoId());
+        assertFalse(model.containsAttribute("healthInfo"));
+    }
+
+    /** 確認済みフォームのない確定リクエストでは検索も登録もしない。 */
+    @Test
+    void rejectsCompletionWithoutConfirmation() {
+        request.getSession().removeAttribute("healthInfoForm");
+        var error = assertThrows(BusinessException.class,
+                () -> controller.complete(model, sessionForm, request));
+        assertEquals(DashboardErrorCode.ILLEGAL_ACCESS_ERROR, error.getErrorCode());
+        verifyNoInteractions(searchService, healthInfoService);
+    }
+
+    /**
+     * API失敗時または所有者を照合できない応答では通知も出力IDの保存も行わない。
+     *
+     * @param failed
+     *     APIが失敗応答を返した場合はtrue
+     * @throws BaseException
+     *     通知先の検証に失敗した場合
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void rejectsFailedOrOwnerlessResponse(boolean failed) throws BaseException {
+        if (failed) {
+            response.setResultType(ResultType.FAILURE);
+        } else {
+            response.setAccount(null);
+        }
+        var error = assertThrows(BusinessException.class,
+                () -> controller.complete(model, new HealthInfoForm(), request));
+        assertEquals(DashboardErrorCode.ILLEGAL_ACCESS_ERROR, error.getErrorCode());
         verify(healthInfoService, never()).sendHealthInfoMail(any());
         assertNull(sessionForm.getSeqHealthInfoId());
         assertFalse(model.containsAttribute("healthInfo"));

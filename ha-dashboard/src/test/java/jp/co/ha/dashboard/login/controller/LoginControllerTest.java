@@ -1,0 +1,108 @@
+package jp.co.ha.dashboard.login.controller;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.ui.ExtendedModelMap;
+
+import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
+import jp.co.ha.business.db.crud.read.UserHealthGoalSelectService;
+import jp.co.ha.business.healthInfo.service.impl.HealthInfoGraphServiceImpl;
+import jp.co.ha.common.db.SelectOption;
+import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
+import jp.co.ha.db.entity.HealthInfo;
+import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.UserHealthGoal;
+
+/**
+ * TOP画面で本人の測定履歴に応じた比較、登録案内、グラフの表示内容を検証する。
+ *
+ * @version 1.0.0
+ */
+public class LoginControllerTest {
+
+    /** 本人の健康情報と当日の登録件数を返す検索先 */
+    private HealthInfoSearchService search;
+    /** TOP画面を表示する検証対象 */
+    private LoginController controller;
+    /** 認証済み利用者の画面要求 */
+    private MockHttpServletRequest request;
+
+    /** 目標体重を設定済みの本人の要求を用意する。 */
+    @BeforeEach
+    void setUp() {
+        var owner = new User();
+        owner.setSeqUserId(42L);
+        var principal = new DashboardAuthInfo(owner, 3L);
+        request = new MockHttpServletRequest();
+        request.setUserPrincipal(UsernamePasswordAuthenticationToken.authenticated(
+                principal, null, principal.getAuthorities()));
+        var goals = mock(UserHealthGoalSelectService.class);
+        var goal = new UserHealthGoal();
+        goal.setWeight(new BigDecimal("60"));
+        when(goals.findEnableById(42L)).thenReturn(Optional.of(goal));
+        search = mock(HealthInfoSearchService.class);
+        controller = new LoginController(search, goals, new HealthInfoGraphServiceImpl());
+    }
+
+    /** 有効な登録がないときは未登録案内だけを表示し、目標との差分を計算しない。 */
+    @Test
+    void showsRegistrationNoticeWithoutComparisons() {
+        var model = new ExtendedModelMap();
+        assertEquals("login/top", controller.top(model, request));
+        assertEquals("健康情報が未登録です。", model.get("latestHealthInfoNotExistMessage"));
+        assertEquals("Y", model.get("needNotice"));
+        assertEquals(List.of(), model.get("label"));
+        assertEquals(new BigDecimal("60"), model.get("goalWeight"));
+        assertFalse(model.containsAttribute("latest"));
+        assertFalse(model.containsAttribute("goalDiff"));
+        assertFalse(model.containsAttribute("status"));
+    }
+
+    /**
+     * 直近2件の差を絶対値で表示し、グラフは古い順にする。当日登録済みの案内は不要とする。
+     *
+     * @param previousWeight
+     *     前回体重
+     * @param status
+     *     体重変化区分
+     * @param difference
+     *     表示用の体重差
+     */
+    @ParameterizedTest
+    @CsvSource({ "66.50, 10, 1.5", "65.00, 20, 0", "64.00, 30, 1" })
+    void comparesLatestMeasurements(BigDecimal previousWeight, String status, String difference) {
+        var previous = new HealthInfo();
+        previous.setSeqHealthInfoId(1L);
+        previous.setWeight(previousWeight);
+        previous.setHealthInfoRegDate(LocalDateTime.of(2024, 2, 28, 23, 59));
+        var latest = new HealthInfo();
+        latest.setSeqHealthInfoId(2L);
+        latest.setWeight(new BigDecimal("65"));
+        latest.setHealthInfoRegDate(LocalDateTime.of(2024, 2, 29, 0, 0));
+        when(search.findBySeqUserId(eq(42L), any(SelectOption.class))).thenReturn(List.of(latest, previous));
+        when(search.countBySeqUserIdBetweenHealthInfoRegDate(eq(42L), any(), any())).thenReturn(1L);
+
+        var model = new ExtendedModelMap();
+        assertEquals("login/top", controller.top(model, request));
+
+        assertSame(latest, model.get("latest"));
+        assertEquals(new BigDecimal("-5"), model.get("goalDiff"));
+        assertEquals(status, model.get("status"));
+        assertEquals(difference, model.get("diff").toString());
+        assertEquals(List.of(previousWeight, latest.getWeight()), model.get("weight"));
+        assertEquals(List.of("2024/02/28 23:59:00", "2024/02/29 00:00:00"), model.get("label"));
+        assertFalse(model.containsAttribute("needNotice"));
+    }
+}

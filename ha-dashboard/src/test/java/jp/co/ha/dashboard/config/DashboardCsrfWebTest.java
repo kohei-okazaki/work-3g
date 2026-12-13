@@ -2,6 +2,8 @@ package jp.co.ha.dashboard.config;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -17,10 +19,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -425,6 +429,160 @@ public class DashboardCsrfWebTest {
     }
 
     /**
+     * 認証失敗の原因に対応したメッセージを一度だけ表示し、保護画面に進ませない。
+     *
+     * @param reason
+     *     ログインを拒否する条件
+     * @param message
+     *     画面に表示するメッセージ
+     * @throws Exception
+     *     ログイン画面の操作に失敗した場合
+     */
+    @ParameterizedTest
+    @CsvSource({
+            "missing, 指定したアカウントは存在しません",
+            "password, パスワードが一致しません",
+            "deleted, 指定したアカウントは削除されています",
+            "expired, 指定したアカウントは有効期限を超過しています",
+            "changed, パスワードが一致しません",
+            "unavailable, 指定したアカウントは不正です"
+    })
+    void showsLoginFailureOnlyOnce(String reason, String message) throws Exception {
+        var account = new User();
+        account.setSeqUserId(42L);
+        account.setMailAddress("member@example.test");
+        account.setPassword(passwordEncoder.encode("Example123"));
+        account.setDeleteFlag(reason.equals("deleted"));
+        account.setPasswordExpire(LocalDate.of(reason.equals("expired") ? 2000 : 2099, 1, 1));
+        if (reason.equals("unavailable")) {
+            when(users.findByMailAddress(account.getMailAddress()))
+                    .thenThrow(new DataAccessResourceFailureException("offline"));
+        } else if (!reason.equals("missing")) {
+            when(users.findByMailAddress(account.getMailAddress())).thenReturn(Optional.of(account));
+        }
+        // 認証の途中でパスワードが変更された場合は、照合するバージョンが取得できない。
+        if (reason.equals("changed")) {
+            when(accounts.findLoginVersion(42L, account.getPassword())).thenReturn(null);
+        }
+        mvc.perform(post("/login").session(session).with(csrf())
+                        .param("mailAddress", account.getMailAddress())
+                        .param("password", reason.equals("password") ? "Wrong123" : "Example123"))
+                .andExpect(unauthenticated())
+                .andExpect(redirectedUrl("/login?error=true"));
+        if (reason.equals("changed")) {
+            verify(accounts, atLeastOnce()).findLoginVersion(42L, account.getPassword());
+            verify(accounts, never()).findCurrentVersion(anyLong());
+        } else {
+            verifyNoInteractions(accounts);
+        }
+        assertNull(session.getAttribute("seqUserId"));
+        mvc.perform(get("/login").session(session)).andExpect(model().attribute("errorMessage", message));
+        mvc.perform(get("/login").session(session)).andExpect(model().attributeDoesNotExist("errorMessage"));
+        mvc.perform(get("/healthinforeference/index").session(session)).andExpect(redirectedUrl("/login"));
+    }
+
+    /**
+     * 未認証とダッシュボードの本人情報を持たない認証では登録・照会・出力を許可しない。
+     *
+     * @throws Exception
+     *     保護画面の要求に失敗した場合
+     */
+    @Test
+    void rejectsRequestsWithoutDashboardIdentity() throws Exception {
+        for (String path : new String[] { "/healthinfo/input", "/healthinforeference/refer",
+                "/healthinforeference/csvdownload", "/healthinfo/exceldownload", "/healthinfofile/input" }) {
+            mvc.perform(get(path)).andExpect(redirectedUrl("/login"));
+        }
+        mvc.perform(post("/healthinfo/confirm").with(csrf())).andExpect(redirectedUrl("/login"));
+        session.setAttribute("seqUserId", 42L);
+        mvc.perform(get("/healthinforeference/index").session(session).with(user("guest").roles("GUEST")))
+                .andExpect(redirectedUrl("/login"));
+        assertTrue(session.isInvalid());
+        verifyNoInteractions(health, files, accounts, storage);
+    }
+
+    /**
+     * バージョン照合のDB障害時は保護処理を停止し、回復後の旧セッションは失効させる。
+     *
+     * @throws Exception
+     *     ログインまたは保護画面の要求に失敗した場合
+     */
+    @Test
+    void preventsAccessDuringVersionLookupFailureAndAfterRecovery() throws Exception {
+        login();
+        when(accounts.findCurrentVersion(42L))
+                .thenThrow(new DataAccessResourceFailureException("offline")).thenReturn(4L);
+        mvc.perform(get("/healthinforeference/index").session(session))
+                .andExpect(status().isServiceUnavailable());
+        mvc.perform(get("/healthinfofile/input").session(session)).andExpect(redirectedUrl("/login"));
+        assertTrue(session.isInvalid());
+        verifyNoInteractions(health, files, storage);
+    }
+
+    /**
+     * 上下限を含む確認内容を保存し、CSRF不正時は確定せず多重送信トークンも維持する。
+     *
+     * @param height
+     *     身長の境界値
+     * @param weight
+     *     体重の境界値
+     * @throws Exception
+     *     登録画面の要求に失敗した場合
+     */
+    @ParameterizedTest
+    @CsvSource({ "1, 300", "300, 1" })
+    void acceptsLimitsAndRejectsUnverifiedCompletion(String height, String weight) throws Exception {
+        login();
+        mvc.perform(post("/healthinfo/confirm").session(session).with(csrf())
+                        .param("height", height).param("weight", weight))
+                .andExpect(view().name("healthinfo/confirm"));
+        var saved = (HealthInfoForm) session.getAttribute("healthInfoForm");
+        assertEquals(new BigDecimal(height), saved.getHeight());
+        assertEquals(new BigDecimal(weight), saved.getWeight());
+        var pending = session.getAttribute(MultiSubmitToken.TOKEN_NAME);
+        assertNotNull(pending);
+        mvc.perform(post("/healthinfo/complete").session(session)).andExpect(status().isForbidden());
+        mvc.perform(post("/healthinfo/complete").session(session).with(csrf().useInvalidToken()))
+                .andExpect(status().isForbidden());
+        assertEquals(pending, session.getAttribute(MultiSubmitToken.TOKEN_NAME));
+        verifyNoInteractions(health);
+    }
+
+    /**
+     * 身長・体重の未入力と範囲外を入力画面に表示し、登録用フォームに保存しない。
+     *
+     * @param height
+     *     入力した身長
+     * @param weight
+     *     入力した体重
+     * @param field
+     *     エラー項目
+     * @param message
+     *     エラーメッセージ
+     * @throws Exception
+     *     登録画面の要求に失敗した場合
+     */
+    @ParameterizedTest
+    @CsvSource({
+            "'', 65, height, 身長が未入力です",
+            "170, '', weight, 体重が未入力です",
+            "0.999, 65, height, 身長が不正な値です",
+            "300.001, 65, height, 身長が不正な値です",
+            "170, 0.999, weight, 体重が不正な値です",
+            "170, 300.001, weight, 体重が不正な値です"
+    })
+    void redisplaysInvalidMeasurements(String height, String weight, String field, String message) throws Exception {
+        login();
+        var result = mvc.perform(post("/healthinfo/confirm").session(session).with(csrf())
+                        .param("height", height).param("weight", weight))
+                .andExpect(view().name("healthinfo/input"))
+                .andExpect(model().attributeHasFieldErrors("healthInfoForm", field)).andReturn();
+        assertTrue(result.getResponse().getContentAsString(StandardCharsets.UTF_8).contains(message));
+        assertNull(session.getAttribute("healthInfoForm"));
+        verifyNoInteractions(health);
+    }
+
+    /**
      * ログインフォームのトークンと架空のユーザで実際の認証フィルターを通過する。
      *
      * @throws Exception
@@ -443,7 +601,8 @@ public class DashboardCsrfWebTest {
         var input = mvc.perform(get("/login").session(session)).andExpect(status().isOk()).andReturn();
         mvc.perform(post("/login").session(session).param("_csrf", token(input, "/login"))
                         .param("mailAddress", user.getMailAddress()).param("password", "Example123"))
-                .andExpect(redirectedUrl("/top"));
+                .andExpect(redirectedUrl("/top"))
+                .andExpect(authenticated().withUsername(user.getMailAddress()));
         assertEquals(42L, session.getAttribute("seqUserId"));
     }
 
