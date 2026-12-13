@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -14,13 +15,11 @@ import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.business.component.UserWriteTransaction;
 import jp.co.ha.business.component.UserWriteTransaction.WriteFailure;
+import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.db.crud.create.RootLoginInfoCreateService;
 import jp.co.ha.business.db.crud.create.RootUserRoleDetailMtCreateService;
 import jp.co.ha.business.db.crud.create.RootUserRoleMngMtCreateService;
 import jp.co.ha.business.db.crud.read.RootRoleMtSearchService;
-import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.common.io.encodeanddecode.HashEncoder;
-import jp.co.ha.common.io.encodeanddecode.annotation.Sha256;
 import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.util.DateTimeUtil;
@@ -55,8 +54,8 @@ public class UserEntryApiController
     private final RootUserRoleDetailMtCreateService rootUserRoleDetailMtCreateService;
     /** 新規管理者のログイン情報を保存するサービス */
     private final RootLoginInfoCreateService createService;
-    /** SHA-256ハッシュ化 */
-    private final HashEncoder hashEncoder;
+    /** ログインと同じ設定のパスワード保存処理 */
+    private final PasswordEncoder passwordEncoder;
     /** 管理者のログイン情報と権限を一括で確定する処理 */
     private final UserWriteTransaction userWriteTransaction;
 
@@ -75,8 +74,8 @@ public class UserEntryApiController
      *     新規管理者に付与する権限の明細を登録するサービス
      * @param createService
      *     新規管理者のログイン情報を保存するサービス
-     * @param hashEncoder
-     *     SHA-256ハッシュ化
+     * @param passwordEncoder
+     *     ログインと同じ設定のパスワード保存処理
      * @param userWriteTransaction
      *     管理者のログイン情報と権限を一括で確定する処理
      */
@@ -84,14 +83,14 @@ public class UserEntryApiController
             SlackApiComponent slack, RootRoleMtSearchService rootRoleMtSearchService,
             RootUserRoleMngMtCreateService rootUserRoleMngMtCreateService,
             RootUserRoleDetailMtCreateService rootUserRoleDetailMtCreateService,
-            RootLoginInfoCreateService createService, @Sha256 HashEncoder hashEncoder,
+            RootLoginInfoCreateService createService, PasswordEncoder passwordEncoder,
             UserWriteTransaction userWriteTransaction) {
         super(applicationProperties, slack);
         this.rootRoleMtSearchService = rootRoleMtSearchService;
         this.rootUserRoleMngMtCreateService = rootUserRoleMngMtCreateService;
         this.rootUserRoleDetailMtCreateService = rootUserRoleDetailMtCreateService;
         this.createService = createService;
-        this.hashEncoder = hashEncoder;
+        this.passwordEncoder = passwordEncoder;
         this.userWriteTransaction = userWriteTransaction;
     }
 
@@ -106,6 +105,10 @@ public class UserEntryApiController
     public ResponseEntity<UserEntryApiResponse> entry(
             @Valid @RequestBody UserEntryApiRequest request) {
 
+        if (!PasswordConfig.isValidInput(request.getPassword())) {
+            return ResponseEntity.badRequest()
+                    .body(getErrorResponse("password must be at most 72 bytes in UTF-8"));
+        }
         if (!request.getPassword().equals(request.getConfPassword())) {
             // パスワードと確認用パスワードが一致しない場合
             return ResponseEntity.badRequest()
@@ -133,10 +136,8 @@ public class UserEntryApiController
      * @param request
      *     管理者の登録内容
      * @return 採番したログインID
-     * @throws BaseException
-     *     パスワードのハッシュ化に失敗した場合
      */
-    private Long createUser(UserEntryApiRequest request) throws BaseException {
+    private Long createUser(UserEntryApiRequest request) {
         RootRoleMt refRoleMt = rootRoleMtSearchService
                 .findByRoles(Arrays.asList(RootRoleType.REF.getValue())).getFirst();
 
@@ -150,7 +151,7 @@ public class UserEntryApiController
 
         RootLoginInfo entity = new RootLoginInfo();
         entity.setSeqRootUserRoleMngMtId(mngMt.getSeqRootUserRoleMngMtId());
-        entity.setPassword(hashEncoder.encode(request.getPassword(), ""));
+        entity.setPassword(passwordEncoder.encode(request.getPassword()));
         entity.setPasswordExpire(
                 DateTimeUtil.addMonth(DateTimeUtil.getSysDate().toLocalDate(), 6));
         entity.setDeleteFlag(false);

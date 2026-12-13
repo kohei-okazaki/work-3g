@@ -88,8 +88,6 @@ spotbugs	ha-root	jp.co.ha.root.contents.user.request.UserEditApiRequest	EI_EXPOS
 spotbugs	ha-root	jp.co.ha.root.contents.user.request.UserEditApiRequest	EI_EXPOSE_REP2	d126f03b6fc3528dbfe70585c0a4f17e
 spotbugs	ha-root	jp.co.ha.root.contents.user.response.UserRetrieveApiResponse	EI_EXPOSE_REP	bac1fbe85674cfe338a6625f902a115b
 spotbugs	ha-root	jp.co.ha.root.contents.user.response.UserRetrieveApiResponse	EI_EXPOSE_REP2	f7686e0b29bfc2bc6cb7d03f1a8e8691
-spotbugs	ha-dashboard	jp.co.ha.dashboard.healthinfo.form.HealthInfoFileForm	EI_EXPOSE_REP	2d5bfa7ea4a0f40939f016f2aaf42d4c
-spotbugs	ha-dashboard	jp.co.ha.dashboard.healthinfo.form.HealthInfoFileForm	EI_EXPOSE_REP2	73f2c4f95c55bb969341268c45b96ae1
 spotbugs	ha-dashboard	jp.co.ha.dashboard.user.controller.UserRecoveryController	DLS_DEAD_LOCAL_STORE	27d5e60b2f3453dfb986e6147903699c
 spotbugs	ha-dashboard	jp.co.ha.dashboard.view.DashboardView	EI_EXPOSE_REP	3a4f5939a933c3cf785a1599703c0452
 spotbugs	ha-batch	jp.co.ha.batch.analysis.BaseDailyAnalysisMySQLReader	CT_CONSTRUCTOR_THROW	d7e36360e574db5d025129864db036e6

@@ -9,7 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
-import jp.co.ha.business.component.UserComponent;
+import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.db.crud.create.AccountRecoveryCreateService;
 import jp.co.ha.business.db.crud.delete.AccountRecoveryDeleteService;
 import jp.co.ha.business.db.crud.read.AccountRecoverySearchService;
@@ -20,7 +20,6 @@ import jp.co.ha.business.recovery.RecoverySecrets;
 import jp.co.ha.business.recovery.RecoverySettings;
 import jp.co.ha.common.aws.AwsSesComponent.RecoveryDeliveryResult;
 import jp.co.ha.common.crypt.AesCrypter;
-import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.entity.custom.RecoveryAccount;
 import jp.co.ha.db.entity.custom.RecoveryMailRequest;
 import jp.co.ha.db.entity.custom.RecoveryToken;
@@ -36,18 +35,15 @@ public class AccountRecoveryServiceTest {
     private static final LocalDateTime EXPIRES = LocalDateTime.of(2099, 1, 1, 0, 0);
 
     /**
-     * 保存用ハッシュがDB由来の登録アドレスから作成され、対象行とトークン行だけを更新することを確認する。
-     *
-     * @throws BaseException
-     *     モックしたハッシュの作成に失敗した場合
+     * 確認済みの入力を新規登録と同じ方式でハッシュ化し、対象行とトークン行だけを更新することを確認する。
      */
     @Test
-    void derivesThePasswordFromTheVerifiedAccountAndConsumesItsToken() throws BaseException {
+    void derivesThePasswordFromTheVerifiedAccountAndConsumesItsToken() {
         var search = mock(AccountRecoverySearchService.class);
         var update = mock(AccountRecoveryUpdateService.class);
-        var users = mock(UserComponent.class);
+        var encoder = new PasswordConfig().passwordEncoder();
         var crypt = mock(AesCrypter.class);
-        var service = new AccountRecoveryServiceImpl(users, crypt, search, update);
+        var service = new AccountRecoveryServiceImpl(encoder, crypt, search, update);
         var account = new RecoveryAccount(12L, "registered-ciphertext", 2L);
         var token = new RecoveryToken(34L, 12L, 2L, RecoverySecrets.addressFingerprint(account.encryptedAddress()), EXPIRES);
         String value = RecoverySecrets.newToken();
@@ -55,10 +51,8 @@ public class AccountRecoveryServiceTest {
         when(search.findActiveAccount(12L)).thenReturn(account);
         when(search.findValidToken(34L)).thenReturn(token);
         when(crypt.decrypt(account.encryptedAddress())).thenReturn("registered@example.test");
-        when(users.getHashPassword("NewPassword12", "registered@example.test")).thenReturn("stored-hash");
         when(search.lockActiveAccount(12L)).thenReturn(account);
         when(search.lockToken(34L)).thenReturn(token);
-        when(update.resetPassword(12L, 2L, "stored-hash")).thenReturn(1);
         when(update.consumeToken(34L, 12L)).thenReturn(1);
 
         var grant = service.openLink(12L, value);
@@ -66,13 +60,14 @@ public class AccountRecoveryServiceTest {
         service.checkGrant(grant);
         var confirmation = service.preparePassword(grant, "NewPassword12");
         assertEquals("registered@example.test", confirmation.address());
-        assertEquals("stored-hash", confirmation.passwordHash());
+        assertTrue(encoder.matches("NewPassword12", confirmation.passwordHash()));
+        when(update.resetPassword(12L, 2L, confirmation.passwordHash())).thenReturn(1);
         service.resetPassword(grant, confirmation.passwordHash());
 
         InOrder updates = inOrder(search, update);
         updates.verify(search).lockActiveAccount(12L);
         updates.verify(search).lockToken(34L);
-        updates.verify(update).resetPassword(12L, 2L, "stored-hash");
+        updates.verify(update).resetPassword(12L, 2L, confirmation.passwordHash());
         updates.verify(update).consumeToken(34L, 12L);
     }
 
@@ -83,16 +78,18 @@ public class AccountRecoveryServiceTest {
     void doesNotUpdateAStaleOrMismatchedGrant() {
         var search = mock(AccountRecoverySearchService.class);
         var update = mock(AccountRecoveryUpdateService.class);
-        var service = new AccountRecoveryServiceImpl(mock(UserComponent.class), mock(AesCrypter.class),
+        var encoder = new PasswordConfig().passwordEncoder();
+        var service = new AccountRecoveryServiceImpl(encoder, mock(AesCrypter.class),
                 search, update);
         var grant = new RecoveryGrant(12L, 34L, 2L, EXPIRES);
         assertThrows(RecoveryDeniedException.class, () -> service.openLink(12L, "invalid-format"));
+        assertThrows(RecoveryDeniedException.class, () -> service.resetPassword(grant, "a".repeat(64)));
         verifyNoInteractions(search, update);
 
         when(search.lockActiveAccount(12L)).thenReturn(new RecoveryAccount(12L, "cipher-changed", 2L));
         when(search.lockToken(34L)).thenReturn(
                 new RecoveryToken(34L, 12L, 2L, RecoverySecrets.addressFingerprint("original-cipher"), EXPIRES));
-        assertThrows(RecoveryDeniedException.class, () -> service.resetPassword(grant, "hash"));
+        assertThrows(RecoveryDeniedException.class, () -> service.resetPassword(grant, encoder.encode("unrelated")));
         verify(update, never()).resetPassword(anyLong(), anyLong(), anyString());
         verify(update, never()).consumeToken(anyLong(), anyLong());
     }

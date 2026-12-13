@@ -10,6 +10,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 
+import jp.co.ha.business.component.annotation.MultiSubmitToken;
+import jp.co.ha.common.aws.AwsS3Component.AwsS3Key;
 import jp.co.ha.common.system.SessionComponent;
 
 /**
@@ -45,7 +47,18 @@ public class DashboardAuthenticationSuccessHandler
             throws IOException, ServletException {
 
         if (authentication.getPrincipal() instanceof DashboardAuthInfo authInfo) {
-            sessionComponent.setValue(request.getSession(), SESSION_KEY_SEQ_USER_ID,
+            // 同じブラウザで再ログインしても前の利用者の確認内容を引き継がない。
+            var session = request.getSession();
+            session.removeAttribute(MultiSubmitToken.TOKEN_NAME);
+            if (session.getAttribute(SESSION_KEY_SEQ_USER_ID) instanceof Long previousId) {
+                session.removeAttribute(AwsS3Key.HEALTHINFO_FILE_REGIST.getValue() + "/" + previousId);
+            }
+            session.removeAttribute("userSettingForm");
+            session.removeAttribute("healthInfoForm");
+            session.removeAttribute("healthInfoReferenceDto");
+            session.removeAttribute("inquiryForm");
+            session.removeAttribute("userRegistForm");
+            sessionComponent.setValue(session, SESSION_KEY_SEQ_USER_ID,
                     authInfo.getSeqUserId());
         }
         super.onAuthenticationSuccess(request, response, authentication);

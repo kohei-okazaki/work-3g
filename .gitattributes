@@ -21,6 +21,9 @@
 /ha-calc-api/**/*.sh text eol=lf
 /ha-db/**/*.sh text eol=lf
 /ha-infra/**/*.sh text eol=lf
+/ha-tools/**/*.sh text eol=lf
+/ha-tools/scripts/verification/*.awk text eol=lf
+/.agents/skills/**/*.sh text eol=lf
 
 # Sourced shell configuration
 /ha-batch/docker/const.txt text eol=lf

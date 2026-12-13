@@ -16,7 +16,9 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.util.MimeTypeUtils;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -37,15 +39,15 @@ import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.SystemException;
 import jp.co.ha.common.io.file.csv.CsvConfig;
 import jp.co.ha.common.io.file.csv.service.CsvDownloadService;
-import jp.co.ha.common.io.file.excel.ExcelConfig;
 import jp.co.ha.common.io.file.excel.ExcelConfig.ExcelConfigBuilder;
+import jp.co.ha.common.io.file.excel.ExcelConfig;
 import jp.co.ha.common.io.file.excel.service.ExcelDownloadService;
 import jp.co.ha.common.system.SessionComponent;
-import jp.co.ha.common.util.BeanUtil;
 import jp.co.ha.common.util.CollectionUtil;
 import jp.co.ha.common.web.controller.BaseWizardController;
 import jp.co.ha.dashboard.healthinfo.form.HealthInfoForm;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoService;
+import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
 
@@ -149,9 +151,7 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
         HealthInfoDto dto = new HealthInfoDto(healthInfoForm.getHeight(),
                 healthInfoForm.getWeight());
 
-        // セッションからユーザIDを取得
-        Long seqUserId = sessionComponent
-                .getValue(request.getSession(), "seqUserId", Long.class).get();
+        Long seqUserId = DashboardAuthInfo.requireUserId(request);
 
         Optional<HealthInfo> lastHealthInfo = healthInfoSearchService
                 .findLatestBySeqUserId(seqUserId);
@@ -165,14 +165,19 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
         HealthInfoRegistApiResponse apiResponse = healthInfoService.regist(dto,
                 seqUserId);
 
-        if (ResultType.SUCCESS == apiResponse.getResultType()) {
-            // 健康情報の登録に成功した場合
-            healthInfoService.sendHealthInfoMail(apiResponse);
+        if (ResultType.SUCCESS != apiResponse.getResultType()
+                || apiResponse.getAccount() == null
+                || !seqUserId.equals(apiResponse.getAccount().getSeqUserId())) {
+            throw new BusinessException(ILLEGAL_ACCESS_ERROR, "登録結果の所有者を確認できません");
         }
+        healthInfoService.sendHealthInfoMail(apiResponse);
 
-        // レスポンス情報をformに設定
-        BeanUtil.copy(apiResponse.getHealthInfo(), healthInfoForm);
-        // レスポンスを設定
+        var registered = apiResponse.getHealthInfo();
+        healthInfoForm.setSeqHealthInfoId(registered.getSeqHealthInfoId());
+        healthInfoForm.setHeight(registered.getHeight());
+        healthInfoForm.setWeight(registered.getWeight());
+        healthInfoForm.setBmi(registered.getBmi());
+        healthInfoForm.setStandardWeight(registered.getStandardWeight());
         model.addAttribute("healthInfo", healthInfoForm);
 
         // CSVダウンロード時の健康情報IDの取得のため改めてsessionに設定
@@ -186,7 +191,7 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
      * 健康情報Excelをダウンロードする
      *
      * @param request
-     *     利用者のセッション情報を取得する HTTP リクエスト
+     *     認証情報を取得する HTTP リクエスト
      * @return 登録した健康情報を Excel ファイルとして返すビュー
      * @throws BaseException
      *     確認済みの健康情報を取得できない場合、または Excel の生成に失敗した場合
@@ -196,9 +201,8 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
     @GetMapping("/exceldownload")
     public ModelAndView excelDownload(HttpServletRequest request) throws BaseException {
 
-        // sessionよりユーザIDと健康情報Form情報を取得
-        Long seqUserId = sessionComponent
-                .getValue(request.getSession(), "seqUserId", Long.class).get();
+        // 本人の登録結果を取得
+        Long seqUserId = DashboardAuthInfo.requireUserId(request);
         HealthInfoForm healthInfoForm = sessionComponent
                 .getValue(request.getSession(), "healthInfoForm", HealthInfoForm.class)
                 .orElseThrow(() -> new BusinessException(ILLEGAL_ACCESS_ERROR,
@@ -223,7 +227,7 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
      * 健康情報CSVをダウンロードする
      *
      * @param request
-     *     利用者のセッション情報を取得する HTTP リクエスト
+     *     認証情報を取得する HTTP リクエスト
      * @param response
      *     CSV の内容とダウンロード用のヘッダーを書き込む HTTP レスポンス
      * @throws BaseException
@@ -237,9 +241,8 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
     public void csvDownload(HttpServletRequest request, HttpServletResponse response)
             throws BaseException {
 
-        // sessionよりユーザIDと健康情報Form情報を取得
-        Long seqUserId = sessionComponent
-                .getValue(request.getSession(), "seqUserId", Long.class).get();
+        // 本人の登録結果を取得
+        Long seqUserId = DashboardAuthInfo.requireUserId(request);
         HealthInfoForm healthInfoForm = sessionComponent
                 .getValue(request.getSession(), "healthInfoForm", HealthInfoForm.class)
                 .orElseThrow(() -> new BusinessException(ILLEGAL_ACCESS_ERROR,
@@ -295,4 +298,14 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
                 .build();
     }
 
+    /**
+     * 画面で入力する項目だけをバインド対象にする。
+     *
+     * @param binder
+     *     入力フォームのバインダー
+     */
+    @InitBinder("healthInfoForm")
+    public void initBinder(WebDataBinder binder) {
+        binder.setAllowedFields("height", "weight");
+    }
 }

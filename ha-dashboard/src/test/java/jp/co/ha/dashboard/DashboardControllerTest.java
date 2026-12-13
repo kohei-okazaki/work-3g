@@ -6,12 +6,17 @@ import static org.springframework.beans.BeanUtils.getResolvableConstructor;
 import static org.springframework.beans.BeanUtils.instantiateClass;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
+
+import jakarta.validation.Validation;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.ui.ExtendedModelMap;
 import org.springframework.validation.BeanPropertyBindingResult;
 
@@ -25,9 +30,11 @@ import jp.co.ha.business.dto.CalorieCalcParam;
 import jp.co.ha.business.dto.CalorieCalcResult;
 import jp.co.ha.business.exception.DashboardErrorCode;
 import jp.co.ha.business.healthInfo.type.GenderType;
+import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.common.system.SystemProperties;
+import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.dashboard.breathingcapacity.controller.BreathingCapacityController;
 import jp.co.ha.dashboard.breathingcapacity.form.BreathingCapacityForm;
 import jp.co.ha.dashboard.calorie.controller.CalorieCalcController;
@@ -36,7 +43,9 @@ import jp.co.ha.dashboard.healthinfo.controller.HealthInfoFileRegistController;
 import jp.co.ha.dashboard.healthinfo.controller.HealthInfoReferenceController;
 import jp.co.ha.dashboard.healthinfo.controller.HeathInfoRefDetailController;
 import jp.co.ha.dashboard.healthinfo.form.HealthInfoFileForm;
+import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoFileRegistServiceImpl;
 import jp.co.ha.dashboard.inquiry.controller.InquiryController;
+import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationFailureHandler;
 import jp.co.ha.dashboard.login.controller.LoginController;
 import jp.co.ha.dashboard.news.controller.NewsController;
@@ -63,7 +72,7 @@ public class DashboardControllerTest {
         request.getSession().setAttribute(errorKey, "ログインに失敗しました");
         var model = new ExtendedModelMap();
 
-        assertEquals("login/index", createController(LoginController.class, null, null, null, null).index(model, request));
+        assertEquals("login/index", createController(LoginController.class, null, null, null).index(model, request));
         assertEquals("true", model.getAttribute("isLogout"));
         assertEquals("ログインに失敗しました", model.getAttribute("errorMessage"));
         assertNull(request.getSession().getAttribute(errorKey));
@@ -80,10 +89,10 @@ public class DashboardControllerTest {
         var request = new MockHttpServletRequest();
         var calorie = new CalorieCalcForm();
         var breathing = new BreathingCapacityForm();
-        assertEquals("caloriecalc/index", createController(CalorieCalcController.class, null, null, null)
+        assertEquals("caloriecalc/index", createController(CalorieCalcController.class, null, null)
                 .calc(new ExtendedModelMap(),
                 calorie, invalid(calorie, "calorieCalcForm"), request));
-        assertEquals("breathingcapacity/index", createController(BreathingCapacityController.class, null, null, null).calc(
+        assertEquals("breathingcapacity/index", createController(BreathingCapacityController.class, null, null).calc(
                 new ExtendedModelMap(), breathing, invalid(breathing, "breathingCapacityForm"),
                 request));
         assertNull(request.getSession(false));
@@ -98,7 +107,11 @@ public class DashboardControllerTest {
     @Test
     void submitsMeasurementsWithTheRegisteredGender() throws BaseException {
         var request = new MockHttpServletRequest();
-        request.getSession().setAttribute("seqUserId", 42L);
+        var account = new User();
+        account.setSeqUserId(42L);
+        var principal = new DashboardAuthInfo(account, 1L);
+        request.setUserPrincipal(UsernamePasswordAuthenticationToken.authenticated(
+                principal, null, principal.getAuthorities()));
         var users = mock(UserComponent.class);
         var user = new User();
         user.setGenderType(1);
@@ -118,7 +131,7 @@ public class DashboardControllerTest {
                 activity, new BigDecimal("1200"), new BigDecimal("1700"));
         when(calorieComponent.calc(new CalorieCalcParam(30, GenderType.FEMALE, height, weight,
                 activity))).thenReturn(calorieResult);
-        var calorieController = createController(CalorieCalcController.class, new SessionComponent(), calorieComponent, users);
+        var calorieController = createController(CalorieCalcController.class, calorieComponent, users);
 
         var calorieModel = new ExtendedModelMap();
         assertEquals("caloriecalc/index", calorieController.calc(calorieModel, calorie,
@@ -134,8 +147,7 @@ public class DashboardControllerTest {
                 new BigDecimal("3000"), new BigDecimal("90"));
         when(breathingComponent.calc(new BreathingCapacityParam(30, GenderType.FEMALE, height)))
                 .thenReturn(breathingResult);
-        var breathingController = createController(BreathingCapacityController.class, new SessionComponent(),
-                breathingComponent, users);
+        var breathingController = createController(BreathingCapacityController.class, breathingComponent, users);
 
         var breathingModel = new ExtendedModelMap();
         assertEquals("breathingcapacity/index", breathingController.calc(breathingModel, breathing,
@@ -152,7 +164,7 @@ public class DashboardControllerTest {
         assertEquals("healthinforeference/index", createController(HealthInfoReferenceController.class, null,
                 null, null, null, null, null, null, null).index(model));
         assertEquals(false, model.getAttribute("isRefered"));
-        var ex = assertThrows(BaseException.class, () -> createController(HeathInfoRefDetailController.class, null, null)
+        var ex = assertThrows(BaseException.class, () -> createController(HeathInfoRefDetailController.class, (Object) null)
                 .detail(model, Optional.of("abc"), new MockHttpServletRequest()));
         assertEquals(DashboardErrorCode.ILLEGAL_ACCESS_ERROR, ex.getErrorCode());
     }
@@ -172,6 +184,35 @@ public class DashboardControllerTest {
         assertEquals("healthinfofile/input", controller.confirm(new ExtendedModelMap(), form,
                 invalid(form, "healthInfoFileForm"), request));
         assertNull(request.getSession(false));
+    }
+
+    /**
+     * 本人と他人の行が混在するCSVは一時保存も登録もしない。
+     */
+    @Test
+    void rejectsMixedOwnersBeforeStorage() {
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            var storage = mock(AwsS3Component.class);
+            var service = new HealthInfoFileRegistServiceImpl(null, null, null, null,
+                    new BeanValidator(factory.getValidator()));
+            var controller = createController(HealthInfoFileRegistController.class,
+                    null, service, new SessionComponent(), storage);
+            var request = new MockHttpServletRequest();
+            var account = new User();
+            account.setSeqUserId(42L);
+            var principal = new DashboardAuthInfo(account, 1L);
+            request.setUserPrincipal(UsernamePasswordAuthenticationToken.authenticated(
+                    principal, null, principal.getAuthorities()));
+            var form = controller.setUpForm();
+            form.setMultipartFile(new MockMultipartFile("multipartFile", "test.csv", "text/csv",
+                    "42,170,65\n43,170,65\n".getBytes(StandardCharsets.UTF_8)));
+            var error = assertThrows(BaseException.class, () -> controller.confirm(new ExtendedModelMap(), form,
+                    new BeanPropertyBindingResult(form, "healthInfoFileForm"), request));
+            assertEquals(DashboardErrorCode.ILLEGAL_ACCESS_ERROR, error.getErrorCode());
+            assertEquals("2行目のユーザIDが不正です", error.getDetail());
+            verifyNoInteractions(storage);
+            assertNull(request.getSession(false));
+        }
     }
 
     /**
@@ -212,7 +253,6 @@ public class DashboardControllerTest {
         var inquiry = inquiryController.setUpForm(request);
         inquiry.setTitle("お問い合わせ");
         var setting = new UserSettingForm();
-        setting.setSeqUserId(42L);
 
         assertEquals("inquiry/confirm", inquiryController.confirm(new ExtendedModelMap(), inquiry,
                 new BeanPropertyBindingResult(inquiry, "inquiryForm"), request));

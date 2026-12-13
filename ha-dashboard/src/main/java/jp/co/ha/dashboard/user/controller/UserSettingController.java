@@ -3,15 +3,17 @@ package jp.co.ha.dashboard.user.controller;
 import static jp.co.ha.business.exception.DashboardErrorCode.*;
 import static jp.co.ha.dashboard.view.DashboardView.*;
 
-import java.util.Optional;
-
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,8 +26,8 @@ import jp.co.ha.business.healthInfo.type.GenderType;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.common.type.CommonFlag;
-import jp.co.ha.common.util.BeanUtil;
 import jp.co.ha.common.web.controller.BaseWizardController;
+import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
 import jp.co.ha.dashboard.user.form.UserSettingForm;
 import jp.co.ha.db.entity.custom.CompositeUser;
 
@@ -36,17 +38,14 @@ import jp.co.ha.db.entity.custom.CompositeUser;
  */
 @Controller
 @RequestMapping("accountsetting")
-public class UserSettingController
-        implements BaseWizardController<UserSettingForm> {
+public class UserSettingController implements BaseWizardController<UserSettingForm> {
 
-    /** セッションキー：ユーザID */
-    private static final String SESSION_KEY_SEQ_USER_ID = "seqUserId";
     /** セッションキー：フォーム */
     private static final String SESSION_KEY_FORM = "userSettingForm";
 
     /** ログイン中の利用者の設定を取得し、変更を保存するコンポーネント */
     private final UserComponent userComponent;
-    /** 利用者 ID と確認済みの設定フォームをセッションで管理するコンポーネント */
+    /** 確認済みの設定フォームをセッションで管理するコンポーネント */
     private final SessionComponent sessionComponent;
 
     /**
@@ -55,29 +54,32 @@ public class UserSettingController
      * @param userComponent
      *     ログイン中の利用者の設定を取得し、変更を保存するコンポーネント
      * @param sessionComponent
-     *     利用者 ID と確認済みの設定フォームをセッションで管理するコンポーネント
+     *     確認済みの設定フォームをセッションで管理するコンポーネント
      */
-    UserSettingController(UserComponent userComponent, SessionComponent sessionComponent) {
+    UserSettingController(UserComponent userComponent,
+            SessionComponent sessionComponent) {
         this.userComponent = userComponent;
         this.sessionComponent = sessionComponent;
     }
 
     /**
-     * Formを返す
+     * 本人の設定を初期化する。
      *
      * @param request
      *     リクエスト情報
-     * @return セッションの利用者 ID に対応する設定フォーム
+     * @param model
+     *     表示専用情報の格納先
+     * @return 本人の設定フォーム
      */
     @ModelAttribute("userSettingForm")
-    public UserSettingForm setUpForm(HttpServletRequest request) {
+    public UserSettingForm setUpForm(HttpServletRequest request, Model model) {
 
-        // セッションからユーザIDを取得
-        Long seqUserId = sessionComponent
-                .getValue(request.getSession(), SESSION_KEY_SEQ_USER_ID, Long.class)
-                .get();
+        Long seqUserId = DashboardAuthInfo.requireUserId(request);
 
-        return getForm(seqUserId);
+        CompositeUser user = userComponent.getUserBySeqUserId(seqUserId)
+                .orElseThrow(() -> new AccessDeniedException("設定を取得できません"));
+        model.addAttribute("passwordExpire", user.getPasswordExpire());
+        return getForm(user);
     }
 
     @Override
@@ -115,7 +117,13 @@ public class UserSettingController
                         "不正リクエストエラーです"));
 
         UserDto dto = new UserDto();
-        BeanUtil.copy(userSettingForm, dto);
+        dto.setSeqUserId(DashboardAuthInfo.requireUserId(request));
+        dto.setPassword(userSettingForm.getPassword());
+        dto.setRemarks(userSettingForm.getRemarks());
+        dto.setMailAddress(userSettingForm.getMailAddress());
+        dto.setGenderType(userSettingForm.getGenderType());
+        dto.setBirthDate(userSettingForm.getBirthDate());
+        dto.setGoalWeight(userSettingForm.getGoalWeight());
         dto.setDeleteFlag(CommonFlag.of(userSettingForm.getDeleteFlag()).get());
         dto.setHeaderFlag(CommonFlag.of(userSettingForm.getHeaderFlag()).get());
         dto.setFooterFlag(CommonFlag.of(userSettingForm.getFooterFlag()).get());
@@ -130,46 +138,57 @@ public class UserSettingController
 
         if (CommonFlag.of(userSettingForm.getDeleteFlag()).get()) {
             // ユーザ削除時はセッションを削除してログイン画面へ遷移
-            sessionComponent.removeValue(request.getSession(), SESSION_KEY_SEQ_USER_ID);
-            redirectView(LOGIN);
+            SecurityContextHolder.clearContext();
+            request.getSession().invalidate();
+            return redirectView(LOGIN);
         }
 
         return getView(model, ACCOUNT_SETTING_COMPLETE);
     }
 
     /**
-     * ユーザIDからFormを返す
+     * 設定画面で編集できる項目だけを初期化する。
      *
-     * @param seqUserId
-     *     ユーザID
-     * @return 利用者情報とファイル設定を反映した設定フォーム
+     * @param user
+     *     本人の現在の設定
+     * @return パスワード未入力の設定フォーム
      */
-    private UserSettingForm getForm(Long seqUserId) {
-
-        // ユーザ情報取得
-        Optional<CompositeUser> entity = userComponent.getUserBySeqUserId(seqUserId);
-
+    private UserSettingForm getForm(CompositeUser user) {
         UserSettingForm form = new UserSettingForm();
-        BeanUtil.copy(entity.get(), form, (src, dest) -> {
-
-            CompositeUser srcUser = (CompositeUser) src;
-            UserSettingForm destForm = (UserSettingForm) dest;
-
-            destForm.setGenderType(GenderType.of(srcUser.getGenderType()).getValue());
-            destForm.setDeleteFlag(srcUser.isDeleteFlag() ? CommonFlag.TRUE.getValue()
-                    : CommonFlag.FALSE.getValue());
-            destForm.setHeaderFlag(srcUser.isHeaderFlag() ? CommonFlag.TRUE.getValue()
-                    : CommonFlag.FALSE.getValue());
-            destForm.setFooterFlag(srcUser.isFooterFlag() ? CommonFlag.TRUE.getValue()
-                    : CommonFlag.FALSE.getValue());
-            destForm.setMaskFlag(srcUser.isMaskFlag() ? CommonFlag.TRUE.getValue()
-                    : CommonFlag.FALSE.getValue());
-            destForm.setEnclosureCharFlag(
-                    srcUser.isEnclosureCharFlag() ? CommonFlag.TRUE.getValue()
-                            : CommonFlag.FALSE.getValue());
-        });
-
+        form.setRemarks(user.getRemarks());
+        form.setMailAddress(user.getMailAddress());
+        form.setBirthDate(user.getBirthDate());
+        form.setGoalWeight(user.getGoalWeight());
+        form.setGenderType(GenderType.of(user.getGenderType()).getValue());
+        form.setDeleteFlag(user.isDeleteFlag()
+                ? CommonFlag.TRUE.getValue()
+                : CommonFlag.FALSE.getValue());
+        form.setHeaderFlag(user.isHeaderFlag()
+                ? CommonFlag.TRUE.getValue()
+                : CommonFlag.FALSE.getValue());
+        form.setFooterFlag(user.isFooterFlag()
+                ? CommonFlag.TRUE.getValue()
+                : CommonFlag.FALSE.getValue());
+        form.setMaskFlag(user.isMaskFlag()
+                ? CommonFlag.TRUE.getValue()
+                : CommonFlag.FALSE.getValue());
+        form.setEnclosureCharFlag(user.isEnclosureCharFlag()
+                ? CommonFlag.TRUE.getValue()
+                : CommonFlag.FALSE.getValue());
         return form;
     }
 
+    /**
+     * 画面で入力する項目だけをバインド対象にする。
+     *
+     * @param binder
+     *     入力フォームのバインダー
+     */
+    @InitBinder("userSettingForm")
+    public void initBinder(WebDataBinder binder) {
+        binder.setAllowedFields("password", "deleteFlag", "remarks",
+                "mailAddress", "genderType", "birthDate",
+                "goalWeight", "headerFlag", "footerFlag",
+                "maskFlag", "enclosureCharFlag");
+    }
 }

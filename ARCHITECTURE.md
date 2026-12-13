@@ -64,7 +64,7 @@ flowchart LR
 | 管理者 UI | Node.js 24（Docker・CI）、Nuxt 4.6.4、Vue 3.5.44、Vuetify 4.3.0、Axios。[Dockerfile](Dockerfile.ha-root-front) · [package.json](ha-root/front/package.json) |
 | Python | Track は Python 3.14.8、Django 5.2.18、Django REST Framework 3.18.3、Gunicorn、boto3。計算 API は CloudFormation の既定で Python 3.14。[Track Dockerfile](Dockerfile.ha-track) · [Track 依存宣言](ha_track/requirements.txt) · [計算 API テンプレート](ha-calc-api/template.yaml) |
 | データ | MySQL 9.7.4（ローカルイメージと dev の変数例）、DynamoDB、S3。[Compose](ha-build/docker/docker-compose.yml) · [dev 変数例](ha-infra/terraform/01_applications/environments/dev/terraform.tfvars.example) |
-| インフラ | Docker Compose、Terraform `>= 1.11.0`、AWS Provider `~> 6.69.1`、CloudFormation。[アプリ基盤のバージョン制約](ha-infra/terraform/01_applications/environments/dev/versions.tf) · [分析基盤のバージョン制約](ha-infra/terraform/02_analytics/environments/dev/versions.tf) |
+| インフラ | Docker Compose、Terraform `= 1.17.3`、AWS Provider `= 6.75.0`、CloudFormation。[アプリ基盤のバージョン制約](ha-infra/terraform/01_applications/environments/dev/versions.tf) · [分析基盤のバージョン制約](ha-infra/terraform/02_analytics/environments/dev/versions.tf) |
 
 ## Maven モジュールの依存方向
 
@@ -108,9 +108,10 @@ Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を
 ## データベースとマイグレーション
 
 - **MySQL** は Java の四つのアプリが共有する。健康情報、利用者・管理者、マスタ、問い合わせ、API ログ、Spring Batch メタデータを保持する。業務 SQL は MyBatis、バッチのジョブ管理は Spring Batch JDBC を使用する。[DB モジュール](ha-db/) · [バッチ設定](ha-batch/src/main/resources/application.yml)
+- **DashboardのテストDB** は[共通テスト設定](ha-dashboard/src/test/java/jp/co/ha/dashboard/DashboardMySqlTest.java)からTestcontainersで開発用Composeと同じバージョンのMySQLを起動し、`ha-db` のマイグレーションを適用する。開発DBのデータは共有しない。
 - **スキーマ反映**は `ha-db` の Flyway SQL で行う。起動時の Flyway はローカル Compose では四つの Java サービスに、dev の ECS 定義では Dashboard に設定される。DB 資料側には定義書と生成された DDL/DML を置く。[マイグレーション](ha-db/src/main/resources/db/migration/) · [Compose](ha-build/docker/docker-compose.yml) · [ECS 環境設定](ha-infra/terraform/01_applications/modules/locals.tf) · [DB 資料](ha-docs/db/)
 - **DynamoDB** は Track の蓄積先で、利用者 ID と作成時刻（エポック秒）の複合キーを使う。Django の設定には SQLite の既定接続もある。健康情報の書き込み先は boto3 クライアントで指定される。[DynamoDB 定義](ha-infra/terraform/01_applications/modules/dynamodb.tf) · [書き込み処理](ha_track/api/util/dynamo_util.py)
-- **Java アプリの共通設定**は `ha-common` の `common.yml` とプロファイル別 YAML に置く。DB パスワードはローカル Compose がルートの `.env` から、dev の ECS が Parameter Store の SecureString から `DB_PW` として注入する。[Spring の外部設定](ha-docs/content/03_design/Springの依存性注入.md#外部設定)
+- **Java アプリの共通設定**は `ha-common` の `common.yml` とプロファイル別 YAML に置く。DB パスワードはローカル Compose がルートの `.env` から、dev の ECS が Parameter Store の SecureString から `SPRING_DATASOURCE_PASSWORD` として注入する。[Spring の外部設定](ha-docs/content/03_design/Springの依存性注入.md#外部設定)
 - **暗号設定**は Java アプリが Parameter Store から読み込む。Parameter Store のパスは `local`・`dev` の実行環境に応じて切り替わる。[Spring の外部設定](ha-docs/content/03_design/Springの依存性注入.md#外部設定)
 
 ## AWS、ローカル開発、デプロイ
@@ -121,14 +122,16 @@ Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を
 | AWS 分析基盤 `02_analytics` | 別の `dev` ルートで、アプリ基盤の S3 に関する出力などを入力とする。EventBridge、Step Functions、Athena、Glue Data Catalog、SNS、Slack 連携、配信失敗用 SQS キューを定義する。[分析基盤](ha-infra/terraform/02_analytics/) · [入力の引き渡し手順](ha-infra/terraform/README.md) |
 | AWS の HTTP 入口 | アプリ基盤は Dashboard のタスクへの HTTP を許可し、API・管理 API・Track には指定 CIDR からの受信を設定できる。内部の名前解決には Cloud Map のプライベート名前空間を使う。管理 SPA の S3 配布、公開 URL と TLS 終端は運用資料と実環境の確認対象。[受信ルール](ha-infra/terraform/01_applications/modules/security_groups.tf) · [運用資料](ha-infra/terraform/REFERENCE.md) |
 | ローカル | WSL2 と Docker Compose。Dashboard、API、管理 API、管理 UI、Track、Batch、MySQL が共通ネットワークを使う。起動スクリプトは Batch のイメージをビルドし、ジョブは必要に応じて実行する。[ローカル手順](ha-build/README.md) · [Compose](ha-build/docker/docker-compose.yml) |
-| CI | CodeBuild 用のビルド仕様で、Java の Maven テスト・静的解析、Python の Ruff・テスト、管理 UI の lint・型チェック・Vitest とカバレッジを扱う。[CI 定義](ha-infra/ci/) · [品質チェック計画](ha-docs/content/04_plans/1275-phase3/plan.md) |
+| CI | CodeBuild 用のビルド仕様で、Java の Maven テスト・静的解析、Python の Ruff・テスト、管理 UI の lint・型チェック・Vitest とカバレッジを扱う。[CI 定義](ha-infra/ci/) · [共通の品質検証手順](ha-docs/verification.md) |
 | CD | CodeBuild が Java と Track のイメージを ECR に配布する。常駐サービスは CodePipeline の Commands 用スクリプトが ECS の再デプロイと安定化の待機を行い、Batch の配布はイメージまでを定義する。管理 UI は静的成果物を生成して S3 配布アクションに渡す運用。計算 API は別の CodeBuild 定義で CloudFormation のパッケージ化・デプロイを行う。[CD 定義](ha-infra/cd/) · [計算 API の配布手順](ha-calc-api/README.md) · [CI/CD の外部設定](ha-docs/content/04_plans/ha-infra-migration/plan.md) |
 
 ## 認証・認可とデータ保護
 
+Dashboard と管理 API は `ha-business` の [PasswordConfig](ha-business/src/main/java/jp/co/ha/business/config/PasswordConfig.java) を共有する。一般ユーザと管理者のパスワードは Spring Security の `{bcrypt}` 形式で保存し、旧 SHA-256 形式では認証しない。[保存と認証の基本設計](ha-docs/content/02_basic-design/パスワードの保存と認証.md)
+
 | 境界 | 実装・構成 |
 | --- | --- |
-| Dashboard | Spring Security のフォームログインとセッションを使う。アカウント回復用ルートには専用のセキュリティチェーンがある。[Dashboard 設定](ha-dashboard/src/main/java/jp/co/ha/dashboard/config/DashboardConfig.java) |
+| Dashboard | Spring Security のフォームログインとセッションを使い、公開画面を含む全POSTでCSRFを検証する。保護画面の操作対象は[認証Principal](ha-dashboard/src/main/java/jp/co/ha/dashboard/login/auth/DashboardAuthInfo.java)から取得し、セッションの表示用IDとの不一致はログインへ戻す。ログアウトはPOSTのみ。アカウント回復には専用チェーンを使う。通常画面の確認・確定時の多重送信制御はインターセプターで行う。[Dashboard 設定](ha-dashboard/src/main/java/jp/co/ha/dashboard/config/DashboardConfig.java) |
 | 健康情報 API | `Api-Key` ヘッダーとパスの利用者 ID を受け取り、業務サービスが対象アカウントの状態と API キーを確認する。[API 共通サービス](ha-business/src/main/java/jp/co/ha/business/api/healthinfoapp/service/CommonService.java) |
 | 管理 API と UI | ログイン時に Bearer JWT を発行し、保護対象の API が署名などを検証する。許可するブラウザーのオリジンは管理 API の CORS 設定で指定する。フロントはトークンをローカルストレージに保持し、画面の表示制御にも管理者権限を使う。操作単位の保護に関する実装状況は要件書を参照する。[API セキュリティ設定](ha-root/src/main/java/jp/co/ha/root/config/WebSecurityConfig.java) · [管理機能の要件](ha-docs/content/01_requirements/05_root/要件定義書.md) |
 | Track と計算 API | Track は Terraform のネットワーク設定と Django の許可ホスト設定を使う。計算 API の CloudFormation は HTTP ルートを Lambda に統合する。現行の両 API の入口にアプリ独自のリクエスト認証は定義されていない。[Track 設定](ha_track/ha_track/settings.py) · [Track API ソース](ha_track/api/) · [計算 API テンプレート](ha-calc-api/template.yaml) |

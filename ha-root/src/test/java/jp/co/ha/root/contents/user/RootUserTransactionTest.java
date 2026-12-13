@@ -32,6 +32,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
@@ -48,8 +49,6 @@ import jp.co.ha.common.db.EntityCrypter;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.CommonErrorCode;
 import jp.co.ha.common.exception.SystemException;
-import jp.co.ha.common.io.encodeanddecode.HashEncoder;
-import jp.co.ha.common.io.encodeanddecode.Sha256HashEncoder;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.config.DbConfig;
 import jp.co.ha.root.config.ApplicationProperties;
@@ -73,7 +72,7 @@ public class RootUserTransactionTest {
     void rollsBackNewRoleRowsAfterCheckedException() {
         withDatabase((context, jdbc) -> {
             var failure = new SystemException(CommonErrorCode.UNEXPECTED_ERROR, "test encoding failure");
-            when(context.getBean(HashEncoder.class).encode("registration-example", ""))
+            when(context.getBean(PasswordEncoder.class).encode("registration-example"))
                     .thenAnswer(invocation -> {
                         assertEquals(1, jdbc.queryForObject(
                                 "SELECT COUNT(*) FROM ROOT_USER_ROLE_MNG_MT", Integer.class));
@@ -99,8 +98,8 @@ public class RootUserTransactionTest {
     @Test
     void commitsRegistrationAndRestoresOriginalRoleWhenEditFails() {
         withDatabase((context, jdbc) -> {
-            var encoder = context.getBean(HashEncoder.class);
-            when(encoder.encode("registration-example", "")).thenReturn("original-hash");
+            var encoder = context.getBean(PasswordEncoder.class);
+            when(encoder.encode("registration-example")).thenReturn("original-hash");
             var registered = context.getBean(UserEntryApiController.class).entry(entryRequest());
             assertEquals(HttpStatus.OK, registered.getStatusCode());
             long id = registered.getBody().getSeqLoginId();
@@ -112,7 +111,7 @@ public class RootUserTransactionTest {
             request.setPasswordExpire(LocalDate.now().plusMonths(6));
             request.setRemarks("updated");
             var failure = new SystemException(CommonErrorCode.UNEXPECTED_ERROR, "test encoding failure");
-            when(encoder.encode("updated-example", "")).thenAnswer(invocation -> {
+            when(encoder.encode("updated-example")).thenAnswer(invocation -> {
                 assertEquals(List.of("00"), roles(jdbc, id));
                 throw failure;
             }).thenReturn("updated-hash");
@@ -172,13 +171,13 @@ public class RootUserTransactionTest {
      *     DB初期化後に行う操作と検証
      */
     private void withDatabase(DatabaseAssertions assertions) {
-        var encoder = mock(HashEncoder.class);
+        var encoder = mock(PasswordEncoder.class);
         new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class,
                         DataSourceTransactionManagerAutoConfiguration.class, TransactionAutoConfiguration.class,
                         MybatisAutoConfiguration.class, CacheAutoConfiguration.class))
                 .withUserConfiguration(DatabaseConfiguration.class)
-                .withBean(Sha256HashEncoder.ID, HashEncoder.class, () -> encoder)
+                .withBean(PasswordEncoder.class, () -> encoder)
                 .withBean(EntityCrypter.class, () -> mock(EntityCrypter.class))
                 .withBean(SlackApiComponent.class, () -> mock(SlackApiComponent.class))
                 .withPropertyValues("spring.datasource.url=jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=MySQL",

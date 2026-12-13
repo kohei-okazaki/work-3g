@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.time.Period;
 import java.util.Optional;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import jp.co.ha.business.component.UserWriteTransaction.WriteFailure;
@@ -27,7 +28,6 @@ import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.io.encodeanddecode.HashEncoder;
 import jp.co.ha.common.io.encodeanddecode.annotation.Sha256;
 import jp.co.ha.common.type.CommonFlag;
-import jp.co.ha.common.util.BeanUtil;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
 import jp.co.ha.db.entity.User;
@@ -42,8 +42,10 @@ import jp.co.ha.db.entity.custom.CompositeUser;
 @Component
 public class UserComponent {
 
-    /** ユーザのパスワードをSHA-256でハッシュ化する処理 */
-    private final HashEncoder encoder;
+    /** 登録時のAPIキーを生成するハッシュ処理 */
+    private final HashEncoder apiKeyEncoder;
+    /** 一般ユーザと管理者で共通のパスワード保存処理 */
+    private final PasswordEncoder passwordEncoder;
     /** 新規ユーザのアカウント情報を保存するサービス */
     private final UserCreateService userCreateService;
     /** ログイン情報の照合や更新前のアカウント情報取得に使用するサービス */
@@ -68,8 +70,10 @@ public class UserComponent {
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param encoder
-     *     ユーザのパスワードをSHA-256でハッシュ化する処理
+     * @param apiKeyEncoder
+     *     登録時のAPIキーを生成するハッシュ処理
+     * @param passwordEncoder
+     *     一般ユーザと管理者で共通のパスワード保存処理
      * @param userCreateService
      *     新規ユーザのアカウント情報を保存するサービス
      * @param userSearchService
@@ -91,7 +95,8 @@ public class UserComponent {
      * @param userWriteTransaction
      *     アカウントと関連する設定・目標の更新を同じトランザクションで確定する処理
      */
-    public UserComponent(@Sha256 HashEncoder encoder, UserCreateService userCreateService,
+    public UserComponent(@Sha256 HashEncoder apiKeyEncoder, PasswordEncoder passwordEncoder,
+            UserCreateService userCreateService,
             UserSearchService userSearchService, UserUpdateService userUpdateService,
             HealthInfoFileSettingCreateService healthInfoFileSettingCreateService,
             HealthInfoFileSettingSearchService healthInfoFileSettingSearchService,
@@ -100,7 +105,8 @@ public class UserComponent {
             UserHealthGoalSelectService userHealthGoalSelectService,
             UserHealthGoalUpdateService userHealthGoalUpdateService,
             UserWriteTransaction userWriteTransaction) {
-        this.encoder = encoder;
+        this.apiKeyEncoder = apiKeyEncoder;
+        this.passwordEncoder = passwordEncoder;
         this.userCreateService = userCreateService;
         this.userSearchService = userSearchService;
         this.userUpdateService = userUpdateService;
@@ -122,22 +128,6 @@ public class UserComponent {
      */
     public Optional<CompositeUser> getUserBySeqUserId(Long seqUserId) {
         return userSearchService.findCompositUserById(seqUserId);
-    }
-
-    /**
-     * 指定したパスワードとメールアドレスからハッシュ化したパスワードを返す
-     *
-     * @param password
-     *     パスワード
-     * @param mailAddress
-     *     メールアドレス
-     * @return ハッシュ化されたパスワード
-     * @throws BaseException
-     *     ハッシュ化に失敗した場合
-     */
-    public String getHashPassword(String password, String mailAddress)
-            throws BaseException {
-        return encoder.encode(password, mailAddress);
     }
 
     /**
@@ -270,26 +260,27 @@ public class UserComponent {
     }
 
     /**
-     * ユーザ情報Entityに変換する
+     * 登録可能な属性を転記し、認証情報と初期状態をサーバ側で設定する。
      *
      * @param dto
      *     ユーザ登録DTO
      * @return ユーザ情報Entity
      * @throws BaseException
-     *     パスワードのハッシュ化またはAPIキーの生成に失敗した場合
+     *     APIキーの生成に失敗した場合
      */
     private User toUser(UserDto dto) throws BaseException {
 
         User user = new User();
 
-        BeanUtil.copy(dto, user);
+        user.setMailAddress(dto.getMailAddress());
+        user.setBirthDate(dto.getBirthDate());
+        user.setRemarks(dto.getRemarks());
 
-        user.setPassword(getHashPassword(dto.getPassword(),
-                dto.getMailAddress()));
+        user.setPassword(passwordEncoder.encode(dto.getPassword()));
         user.setDeleteFlag(CommonFlag.FALSE.get());
         user.setPasswordExpire(DateTimeUtil
                 .addMonth(DateTimeUtil.toLocalDate(DateTimeUtil.getSysDate()), 6));
-        user.setApiKey(encoder.encode(dto.getPassword(),
+        user.setApiKey(apiKeyEncoder.encode(dto.getPassword(),
                 DateTimeUtil.toString(DateTimeUtil.getSysDate(), YYYYMMDDHHMMSS_NOSEP)));
         user.setGenderType(GenderType.of(dto.getGenderType()).getIntValue());
 
@@ -331,29 +322,29 @@ public class UserComponent {
     }
 
     /**
-     * ユーザ情報を更新する
+     * APIキーと有効期限を維持し、本人が編集できる属性を更新する。
      *
      * @param dto
      *     ユーザ情報DTO
-     * @throws BaseException
-     *     更新するパスワードのハッシュ化に失敗した場合
      */
-    private void updateUser(UserDto dto) throws BaseException {
+    private void updateUser(UserDto dto) {
 
         // ユーザ情報を検索
         User currentUser = userSearchService.findById(dto.getSeqUserId()).get();
 
-        BeanUtil.copy(dto, currentUser, "seqUserId", "regDate");
+        currentUser.setMailAddress(dto.getMailAddress());
+        currentUser.setBirthDate(dto.getBirthDate());
+        currentUser.setDeleteFlag(dto.getDeleteFlag());
+        currentUser.setRemarks(dto.getRemarks());
         currentUser.setGenderType(GenderType.of(dto.getGenderType()).getIntValue());
-        currentUser.setPassword(getHashPassword(dto.getPassword(),
-                dto.getMailAddress()));
+        currentUser.setPassword(passwordEncoder.encode(dto.getPassword()));
 
-        // ユーザ情報を更新する
+        // APIキーと有効期限を維持し、本人が編集できる属性を更新する。
         userUpdateService.update(currentUser);
     }
 
     /**
-     * 健康情報ファイル設定情報を更新する
+     * 本人の健康情報ファイル設定の出力フラグだけを更新する。
      *
      * @param dto
      *     ユーザ情報DTO
@@ -364,9 +355,12 @@ public class UserComponent {
         HealthInfoFileSetting healthInfoFileSetting = healthInfoFileSettingSearchService
                 .findById(dto.getSeqUserId()).get();
 
-        BeanUtil.copy(dto, healthInfoFileSetting, "seqUserId", "regDate");
+        healthInfoFileSetting.setHeaderFlag(dto.getHeaderFlag());
+        healthInfoFileSetting.setFooterFlag(dto.getFooterFlag());
+        healthInfoFileSetting.setMaskFlag(dto.getMaskFlag());
+        healthInfoFileSetting.setEnclosureCharFlag(dto.getEnclosureCharFlag());
 
-        // 健康情報ファイル設定情報を更新する
+        // 本人の健康情報ファイル設定の出力フラグだけを更新する。
         healthInfoFileSettingUpdateService.update(healthInfoFileSetting);
     }
 

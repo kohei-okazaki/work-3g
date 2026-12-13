@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/common.sh"
+(( $# == 0 )) || usage ''
+run eslint npm --prefix ha-root/front run lint
+run typecheck npm --prefix ha-root/front run typecheck
+run vitest npm --prefix ha-root/front run test:coverage -- --reporter=default --reporter=junit --outputFile=reports/junit.xml

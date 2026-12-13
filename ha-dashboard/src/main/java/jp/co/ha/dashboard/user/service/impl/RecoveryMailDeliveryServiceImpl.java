@@ -27,37 +27,38 @@ import jp.co.ha.dashboard.user.service.RecoveryMailDeliveryService;
 public class RecoveryMailDeliveryServiceImpl implements RecoveryMailDeliveryService {
 
     /** 宛先やリンクを含めず、回復メールの結果と処理障害を記録するロガー */
-    private static final Logger LOG = LoggerFactory.getLogger(RecoveryMailDeliveryServiceImpl.class);
+    private static final Logger LOG = LoggerFactory
+            .getLogger(RecoveryMailDeliveryServiceImpl.class);
 
     /** 送信開始状態をDBで確定するキュー */
-    private final RecoveryMailQueueService QUEUE;
+    private final RecoveryMailQueueService queueService;
     /** 回復用テンプレートを登録アドレスだけに届けるSESクライアント */
-    private final AwsSesComponent SES;
+    private final AwsSesComponent ses;
     /** 回復リンクの固定起点を供給する既存設定 */
-    private final HealthInfoProperties HEALTH_INFO_PROPERTIES;
+    private final HealthInfoProperties healthInfoProperties;
 
     /**
      * 回復メールの非同期送信処理を組み立てる。
      *
-     * @param queue
+     * @param queueService
      *     回復メールの送信依頼を管理するキュー
      * @param ses
      *     回復メールを送信するコンポーネント
-     * @param properties
+     * @param healthInfoProperties
      *     公開ダッシュボードのURL設定
      */
-    public RecoveryMailDeliveryServiceImpl(RecoveryMailQueueService queue, AwsSesComponent ses,
-            HealthInfoProperties properties) {
-        this.QUEUE = queue;
-        this.SES = ses;
-        this.HEALTH_INFO_PROPERTIES = properties;
+    public RecoveryMailDeliveryServiceImpl(RecoveryMailQueueService queueService,
+            AwsSesComponent ses, HealthInfoProperties healthInfoProperties) {
+        this.queueService = queueService;
+        this.ses = ses;
+        this.healthInfoProperties = healthInfoProperties;
     }
 
     @Override
     @Scheduled(fixedDelayString = "${dashboard.recovery.poll-delay:1s}")
     public void sendNext() {
         try {
-            QUEUE.prepareNext().ifPresent(this::send);
+            queueService.prepareNext().ifPresent(this::send);
         } catch (RuntimeException e) {
             LOG.warn("event=account_recovery_mail result=processing_error", e);
         }
@@ -67,7 +68,7 @@ public class RecoveryMailDeliveryServiceImpl implements RecoveryMailDeliveryServ
     @Scheduled(fixedDelayString = "${dashboard.recovery.cleanup-delay:1m}")
     public void cleanExpired() {
         try {
-            int uncertain = QUEUE.cleanExpired();
+            int uncertain = queueService.cleanExpired();
             if (uncertain > 0) {
                 LOG.warn("event=account_recovery_mail result=interrupted count="
                         + uncertain);
@@ -91,12 +92,12 @@ public class RecoveryMailDeliveryServiceImpl implements RecoveryMailDeliveryServ
         } else {
             String title = "パスワード再設定"
                     + DateTimeUtil.toString(delivery.issuedAt(), YYYYMMDD_NOSEP);
-            result = SES.sendAccountRecoveryMail(delivery.address(), title,
+            result = ses.sendAccountRecoveryMail(delivery.address(), title,
                     Map.of("url", url, "seq_user_id", Long.toString(delivery.userId()),
                             "token", delivery.token()));
         }
         LOG.info("event=account_recovery_mail result=" + result.name());
-        QUEUE.finish(delivery, result);
+        queueService.finish(delivery, result);
     }
 
     /**
@@ -105,7 +106,7 @@ public class RecoveryMailDeliveryServiceImpl implements RecoveryMailDeliveryServ
      * @return 末尾にスラッシュを持つ設定済みのHTTPS URL。不正な設定の場合はnull
      */
     private String recoveryBaseUrl() {
-        String configured = HEALTH_INFO_PROPERTIES.healthInfoDashboardUrl();
+        String configured = healthInfoProperties.healthInfoDashboardUrl();
         if (configured == null || configured.isBlank()) {
             return null;
         }
@@ -118,7 +119,7 @@ public class RecoveryMailDeliveryServiceImpl implements RecoveryMailDeliveryServ
             }
             String base = url.toASCIIString();
             return base.endsWith("/") ? base : base + "/";
-        } catch (IllegalArgumentException e) {
+        } catch (@SuppressWarnings("unused") IllegalArgumentException e) {
             return null;
         }
     }

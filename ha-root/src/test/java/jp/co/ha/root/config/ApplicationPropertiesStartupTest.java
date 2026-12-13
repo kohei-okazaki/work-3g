@@ -18,11 +18,9 @@ import jp.co.ha.root.contents.news.controller.NewsListApiController;
  */
 @SpringBootTest(classes = Application.class, properties = {
         "spring.datasource.url=jdbc:h2:mem:root_properties",
-        "spring.datasource.driver-class-name=org.h2.Driver",
         "spring.datasource.username=sa",
         "spring.datasource.password=",
-        "spring.flyway.enabled=false",
-        "logging.config=classpath:org/springframework/boot/logging/logback/defaults.xml"
+        "spring.flyway.enabled=false"
 })
 @ActiveProfiles("dev")
 public class ApplicationPropertiesStartupTest {

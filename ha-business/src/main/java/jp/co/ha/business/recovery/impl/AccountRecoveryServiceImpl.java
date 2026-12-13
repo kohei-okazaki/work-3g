@@ -2,10 +2,11 @@ package jp.co.ha.business.recovery.impl;
 
 import java.util.Objects;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import jp.co.ha.business.component.UserComponent;
+import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.db.crud.read.AccountRecoverySearchService;
 import jp.co.ha.business.db.crud.update.AccountRecoveryUpdateService;
 import jp.co.ha.business.recovery.AccountRecoveryService;
@@ -13,7 +14,6 @@ import jp.co.ha.business.recovery.RecoveryDeniedException;
 import jp.co.ha.business.recovery.RecoveryGrant;
 import jp.co.ha.business.recovery.RecoverySecrets;
 import jp.co.ha.common.crypt.AesCrypter;
-import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.entity.custom.RecoveryAccount;
 import jp.co.ha.db.entity.custom.RecoveryToken;
 
@@ -29,15 +29,15 @@ public class AccountRecoveryServiceImpl implements AccountRecoveryService {
     private final AccountRecoverySearchService searchService;
     /** パスワード更新とトークン消費を実行するサービス */
     private final AccountRecoveryUpdateService updateService;
-    /** 既存の保存形式と互換性のあるパスワードハッシュを作成する処理 */
-    private final UserComponent userComponent;
+    /** 新規登録と同じ方式で保存用ハッシュを生成する処理 */
+    private final PasswordEncoder passwordEncoder;
     /** 登録アドレスを既存の保存形式から復号する処理 */
     private final AesCrypter crypter;
 
     /**
-     * 既存の登録アドレスとパスワードの保存形式に対応する処理を受け取る。
+     * 登録アドレスの復号、パスワードの保存と回復権限の検証に使う処理を受け取る。
      *
-     * @param userComponent
+     * @param passwordEncoder
      *     ログインと共通のパスワードハッシュ処理
      * @param crypter
      *     登録アドレスの復号処理
@@ -46,12 +46,12 @@ public class AccountRecoveryServiceImpl implements AccountRecoveryService {
      * @param updateService
      *     パスワード更新とトークン消費を実行するサービス
      */
-    public AccountRecoveryServiceImpl(UserComponent userComponent, AesCrypter crypter,
+    public AccountRecoveryServiceImpl(PasswordEncoder passwordEncoder, AesCrypter crypter,
             AccountRecoverySearchService searchService,
             AccountRecoveryUpdateService updateService) {
         this.searchService = searchService;
         this.updateService = updateService;
-        this.userComponent = userComponent;
+        this.passwordEncoder = passwordEncoder;
         this.crypter = crypter;
     }
 
@@ -75,18 +75,21 @@ public class AccountRecoveryServiceImpl implements AccountRecoveryService {
 
     @Override
     @Transactional(readOnly = true)
-    public ConfirmedPassword preparePassword(RecoveryGrant grant, String password) throws BaseException {
+    public ConfirmedPassword preparePassword(RecoveryGrant grant, String password) {
         RecoveryAccount account = requireActiveAccount(grant);
         String address = crypter.decrypt(account.encryptedAddress());
         if (address == null || address.isBlank()) {
             throw new IllegalStateException("登録アドレスを復号できません");
         }
-        return new ConfirmedPassword(address, userComponent.getHashPassword(password, address));
+        return new ConfirmedPassword(address, passwordEncoder.encode(password));
     }
 
     @Override
     @Transactional
     public void resetPassword(RecoveryGrant grant, String passwordHash) {
+        if (!PasswordConfig.isSupportedHash(passwordHash)) {
+            throw new RecoveryDeniedException();
+        }
         RecoveryAccount account = searchService.lockActiveAccount(grant.userId());
         RecoveryToken token = searchService.lockToken(grant.tokenId());
         checkGrantBinding(grant, account, token);

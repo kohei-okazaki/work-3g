@@ -33,7 +33,8 @@ public class ActuatorHealthCheckClient {
      *     JSON メッセージ変換が設定されたクライアントビルダー
      */
     public ActuatorHealthCheckClient(RestClient.Builder restClient) {
-        this.restClient = restClient.requestFactory(new JdkClientHttpRequestFactory()).build();
+        this.restClient = restClient.requestFactory(new JdkClientHttpRequestFactory())
+                .build();
     }
 
     /**
@@ -54,6 +55,7 @@ public class ActuatorHealthCheckClient {
      *     監視先 URL と通信結果を保持する接続情報
      * @return HTTP 200 かつ JSON の status が UP の場合は true
      */
+    @SuppressWarnings("unused")
     public boolean isUp(ApiConnectInfo connection) {
         connection.setRequestDate(DateTimeUtil.getSysDate());
         try {
@@ -68,7 +70,8 @@ public class ActuatorHealthCheckClient {
                         }
                         JsonNode health = response.bodyTo(JsonNode.class);
                         JsonNode status = health == null ? null : health.get("status");
-                        return status != null && status.isString() && "UP".equals(status.stringValue());
+                        return status != null && status.isString()
+                                && "UP".equals(status.stringValue());
                     });
         } catch (RestClientException e) {
             return false;

@@ -31,8 +31,6 @@ public class WebSecurityConfig {
     private static final String[] AUTH_IGNORE_URL = new String[] { "/api/root/login",
             "/api/root/user" };
 
-    /** ログイン時に入力されたパスワードを保存値と照合するエンコーダー */
-    private final PasswordEncoder passwordEncoder;
     /** CORS で許可する管理画面の URL を提供する設定 */
     private final ApplicationProperties applicationProperties;
     /** JWT の発行と検証に使用する署名鍵のプロバイダー */
@@ -55,10 +53,9 @@ public class WebSecurityConfig {
      *     ログイン認証の構成に失敗した場合
      */
     WebSecurityConfig(@Qualifier("authService") UserDetailsService userDetailsService,
-            @Qualifier("passwordEncoderImpl") PasswordEncoder passwordEncoder,
+            PasswordEncoder passwordEncoder,
             ApplicationProperties applicationProperties, JwtSigningKeyProvider provider,
             AuthenticationManagerBuilder auth) throws Exception {
-        this.passwordEncoder = passwordEncoder;
         this.applicationProperties = applicationProperties;
         this.provider = provider;
         auth.userDetailsService(userDetailsService)
@@ -94,8 +91,7 @@ public class WebSecurityConfig {
                 // CSRF 無効化
                 .csrf(csrf -> csrf.disable())
                 // 認証フィルター 追加
-                .addFilter(
-                        new JWTAuthenticationFilter(manager, passwordEncoder, provider))
+                .addFilter(new JWTAuthenticationFilter(manager, provider))
                 // 認可フィルター 追加
                 .addFilter(new JWTAuthorizationFilter(manager, provider))
                 // セッション 設定

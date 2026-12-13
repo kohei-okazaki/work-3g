@@ -34,10 +34,12 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.db.crud.create.HealthInfoFileSettingCreateService;
 import jp.co.ha.business.db.crud.create.impl.HealthInfoFileSettingCreateServiceImpl;
 import jp.co.ha.business.db.crud.create.impl.UserCreateServiceImpl;
@@ -112,15 +114,19 @@ public class UserTransactionTest {
     void rollsBackUserUpdateAndCommitsRetry() {
         withDatabase((context, jdbc) -> {
             var component = context.getBean(UserComponent.class);
-            assertDoesNotThrow(() -> component.executeRegistUser(user()));
+            var registration = user();
+            var encoder = context.getBean(PasswordEncoder.class);
+            assertDoesNotThrow(() -> component.executeRegistUser(registration));
+            String stored = jdbc.queryForObject("SELECT PASSWORD FROM USER", String.class);
+            assertTrue(stored.startsWith("{bcrypt}"));
+            assertTrue(encoder.matches(registration.getPassword(), stored));
             long id = jdbc.queryForObject("SELECT SEQ_USER_ID FROM USER", Long.class);
             jdbc.execute("ALTER TABLE USER_HEALTH_GOAL ADD CONSTRAINT WEIGHT_LIMIT CHECK (WEIGHT <= 70)");
             var update = user();
             update.setSeqUserId(id);
-            update.setApiKey(jdbc.queryForObject("SELECT API_KEY FROM USER WHERE SEQ_USER_ID = ?",
-                    String.class, id));
-            update.setPasswordExpire(jdbc.queryForObject("SELECT PASSWORD_EXPIRE FROM USER WHERE SEQ_USER_ID = ?",
-                    LocalDate.class, id));
+            var original = jdbc.queryForMap("SELECT API_KEY, PASSWORD_EXPIRE FROM USER WHERE SEQ_USER_ID = ?", id);
+            update.setApiKey("unexpected");
+            update.setPasswordExpire(LocalDate.of(2099, 1, 1));
             update.setRemarks("updated");
             update.setHeaderFlag(true);
             update.setGoalWeight(new BigDecimal("75.000"));
@@ -128,6 +134,7 @@ public class UserTransactionTest {
             var error = assertThrows(BusinessException.class, () -> component.executeUpdateUser(update));
             assertEquals(BusinessErrorCode.USER_UPDATE_ERROR, error.getErrorCode());
             assertCheckConstraintViolation(error);
+            assertTrue(stored.equals(jdbc.queryForObject("SELECT PASSWORD FROM USER", String.class)));
             assertNull(jdbc.queryForObject("SELECT REMARKS FROM USER WHERE SEQ_USER_ID = ?", String.class, id));
             assertEquals(Boolean.FALSE, jdbc.queryForObject(
                     "SELECT HEADER_FLAG FROM HEALTH_INFO_FILE_SETTING WHERE SEQ_USER_ID = ?", Boolean.class, id));
@@ -135,6 +142,11 @@ public class UserTransactionTest {
 
             update.setGoalWeight(new BigDecimal("65.000"));
             assertDoesNotThrow(() -> component.executeUpdateUser(update));
+            String changed = jdbc.queryForObject("SELECT PASSWORD FROM USER", String.class);
+            assertTrue(encoder.matches(update.getPassword(), changed));
+            assertFalse(encoder.matches(registration.getPassword(), changed));
+            assertTrue(original.equals(jdbc.queryForMap(
+                    "SELECT API_KEY, PASSWORD_EXPIRE FROM USER WHERE SEQ_USER_ID = ?", id)));
             assertEquals("updated", jdbc.queryForObject("SELECT REMARKS FROM USER WHERE SEQ_USER_ID = ?",
                     String.class, id));
             assertEquals(Boolean.TRUE, jdbc.queryForObject(
@@ -199,21 +211,30 @@ public class UserTransactionTest {
     }
 
     /**
+     * H2とMySQLの両方で、業務処理に必要なトランザクションとキャッシュの構成を揃える。
+     *
+     * @return 各テストで接続先を指定するためのコンテキストランナー
+     */
+    static ApplicationContextRunner userTransactionRunner() {
+        var crypter = mock(Crypter.class);
+        when(crypter.encrypt(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(crypter.decrypt(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+        return new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class,
+                        DataSourceTransactionManagerAutoConfiguration.class, TransactionAutoConfiguration.class,
+                        MybatisAutoConfiguration.class, CacheAutoConfiguration.class))
+                .withUserConfiguration(UserTransactionConfiguration.class)
+                .withBean("aesCrypter", Crypter.class, () -> crypter);
+    }
+
+    /**
      * 一時DBに対象テーブルを用意し、本番と同じキャッシュ構成でトランザクションを検証する。
      *
      * @param assertions
      *     DB初期化後に行う操作と検証
      */
     private void withDatabase(BiConsumer<AssertableApplicationContext, JdbcTemplate> assertions) {
-        var crypter = mock(Crypter.class);
-        when(crypter.encrypt(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
-        when(crypter.decrypt(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
-        new ApplicationContextRunner()
-                .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class,
-                        DataSourceTransactionManagerAutoConfiguration.class, TransactionAutoConfiguration.class,
-                        MybatisAutoConfiguration.class, CacheAutoConfiguration.class))
-                .withUserConfiguration(UserTransactionConfiguration.class)
-                .withBean("aesCrypter", Crypter.class, () -> crypter)
+        userTransactionRunner()
                 .withPropertyValues("spring.datasource.url=jdbc:h2:mem:" + UUID.randomUUID()
                         + ";MODE=MySQL;NON_KEYWORDS=USER",
                         "spring.datasource.hikari.transaction-isolation=TRANSACTION_REPEATABLE_READ")
@@ -280,7 +301,8 @@ public class UserTransactionTest {
      */
     @Configuration(proxyBeanMethods = false)
     @EnableAspectJAutoProxy(proxyTargetClass = true)
-    @Import({ DbConfig.class, UserComponent.class, UserWriteTransaction.class, UserCreateServiceImpl.class,
+    @Import({ DbConfig.class, PasswordConfig.class, UserComponent.class, UserWriteTransaction.class,
+            UserCreateServiceImpl.class,
             UserSearchServiceImpl.class, UserUpdateServiceImpl.class, HealthInfoFileSettingCreateServiceImpl.class,
             HealthInfoFileSettingSearchServiceImpl.class, HealthInfoFileSettingUpdateServiceImpl.class,
             UserHealthGoalCreateServiceImpl.class, UserHealthGoalSelectServiceImpl.class,

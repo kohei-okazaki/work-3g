@@ -11,8 +11,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.ui.ExtendedModelMap;
 
+import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.Account;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
 import jp.co.ha.business.dto.HealthInfoDto;
@@ -20,7 +22,9 @@ import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.dashboard.healthinfo.form.HealthInfoForm;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoService;
+import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
 import jp.co.ha.db.entity.HealthInfo;
+import jp.co.ha.db.entity.User;
 
 /**
  * 健康情報の登録完了画面で、前回情報の有無に応じた体重比較と登録後の通知を検証する。
@@ -68,7 +72,11 @@ public class HealthInfoRegistControllerTest {
         sessionForm = new HealthInfoForm();
         sessionForm.setHeight(INPUT.height());
         sessionForm.setWeight(INPUT.weight());
-        request.getSession().setAttribute("seqUserId", USER_ID);
+        var account = new User();
+        account.setSeqUserId(USER_ID);
+        var principal = new DashboardAuthInfo(account, 1L);
+        request.setUserPrincipal(UsernamePasswordAuthenticationToken.authenticated(
+                principal, null, principal.getAuthorities()));
         request.getSession().setAttribute("healthInfoForm", sessionForm);
 
         HealthInfoRegistApiResponse.HealthInfo registered = new HealthInfoRegistApiResponse.HealthInfo();
@@ -78,6 +86,9 @@ public class HealthInfoRegistControllerTest {
         registered.setBmi(new BigDecimal("22.5"));
         registered.setStandardWeight(new BigDecimal("63.6"));
         response = new HealthInfoRegistApiResponse();
+        var owner = new Account();
+        owner.setSeqUserId(USER_ID);
+        response.setAccount(owner);
         response.setHealthInfo(registered);
         when(healthInfoService.regist(INPUT, USER_ID)).thenReturn(response);
     }
@@ -138,5 +149,21 @@ public class HealthInfoRegistControllerTest {
         order.verify(healthInfoService).regist(INPUT, USER_ID);
         order.verify(healthInfoService).sendHealthInfoMail(response);
         verifyNoMoreInteractions(searchService);
+    }
+
+    /**
+     * 登録応答の所有者が本人と異なる場合はメールを送らず、出力対象にも設定しない。
+     *
+     * @throws BaseException
+     *     検証対象の呼び出しに失敗した場合
+     */
+    @Test
+    void rejectsAnotherOwnerBeforeNotification() throws BaseException {
+        response.getAccount().setSeqUserId(USER_ID + 1);
+        var model = new ExtendedModelMap();
+        assertThrows(BaseException.class, () -> controller.complete(model, new HealthInfoForm(), request));
+        verify(healthInfoService, never()).sendHealthInfoMail(any());
+        assertNull(sessionForm.getSeqHealthInfoId());
+        assertFalse(model.containsAttribute("healthInfo"));
     }
 }

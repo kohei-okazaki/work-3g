@@ -9,6 +9,8 @@ import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,7 +23,6 @@ import jp.co.ha.business.dto.UserDto;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
-import jp.co.ha.common.util.BeanUtil;
 import jp.co.ha.common.web.controller.BaseWizardController;
 import jp.co.ha.dashboard.user.form.UserRegistForm;
 
@@ -108,7 +109,12 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
                         "不正リクエストエラーです"));
 
         UserDto dto = new UserDto();
-        BeanUtil.copy(regForm, dto);
+        dto.setMailAddress(regForm.getMailAddress());
+        dto.setPassword(regForm.getPassword());
+        dto.setRemarks(regForm.getRemarks());
+        dto.setGenderType(regForm.getGenderType());
+        dto.setBirthDate(regForm.getBirthDate());
+        dto.setGoalWeight(regForm.getGoalWeight());
 
         // 登録処理を行う
         userComponent.executeRegistUser(dto);
@@ -118,4 +124,16 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
         return getView(model, ACCOUNT_REGIST_COMPLETE);
     }
 
+    /**
+     * 画面で入力する項目だけをバインド対象にする。
+     *
+     * @param binder
+     *     入力フォームのバインダー
+     */
+    @InitBinder("userRegistForm")
+    public void initBinder(WebDataBinder binder) {
+        binder.setAllowedFields("mailAddress", "password", "confirmPassword",
+                "genderType", "birthDate", "goalWeight",
+                "remarks");
+    }
 }

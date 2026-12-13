@@ -5,8 +5,9 @@ import static jp.co.ha.business.exception.DashboardErrorCode.*;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
-import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.common.io.encodeanddecode.Sha256HashEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.User;
 
@@ -16,6 +17,19 @@ import jp.co.ha.db.entity.User;
  * @version 1.0.0
  */
 public class LoginCheck {
+
+    /** 登録時と同じ方式のパスワード照合処理 */
+    private final PasswordEncoder passwordEncoder;
+
+    /**
+     * パスワードの照合に使用する共通設定を受け取る。
+     *
+     * @param passwordEncoder
+     *     登録時と同じ方式のパスワード照合処理
+     */
+    public LoginCheck(PasswordEncoder passwordEncoder) {
+        this.passwordEncoder = passwordEncoder;
+    }
 
     /**
      * ユーザ情報のチェックを行う<br>
@@ -31,11 +45,8 @@ public class LoginCheck {
      * @param inputPassword
      *     入力されたパスワード
      * @return ログイン情報チェック結果
-     * @throws BaseException
-     *     ハッシュ化に失敗した場合
      */
-    public LoginCheckResult check(Optional<User> user, String inputPassword)
-            throws BaseException {
+    public LoginCheckResult check(Optional<User> user, String inputPassword) {
 
         LoginCheckResult result = new LoginCheckResult();
         checkExistUser(result, user);
@@ -85,15 +96,13 @@ public class LoginCheck {
      *     フォーム情報.パスワード
      * @param user
      *     ユーザ情報
-     * @throws BaseException
-     *     ハッシュ化に失敗した場合
      */
     private void checkInvalidPassword(LoginCheckResult result, String inputPassword,
-            User user) throws BaseException {
+            User user) {
 
-        String hashPassword = new Sha256HashEncoder().encode(inputPassword,
-                user.getMailAddress());
-        if (!hashPassword.equals(user.getPassword())) {
+        if (!PasswordConfig.isValidInput(inputPassword)
+                || !PasswordConfig.isSupportedHash(user.getPassword())
+                || !passwordEncoder.matches(inputPassword, user.getPassword())) {
             result.addError();
             result.setErrorCode(ACCOUNT_INVALID_PASSWORD);
         }

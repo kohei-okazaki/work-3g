@@ -4,9 +4,9 @@
   "http://mybatis.org/dtd/mybatis-3-config.dtd">
 <configuration>
 
-    <typeAliases>
-      <!-- MyBatisが自動でBIGINT→Long型へ変換をしてくれないので、個別変換させるように修正 -->
-      <typeAlias type="java.lang.Long" alias="BIGINT" />
-    </typeAliases>
+  <typeAliases>
+    <!-- MyBatisが自動でBIGINT→Long型へ変換をしてくれないので、個別変換させるように修正 -->
+    <typeAlias type="java.lang.Long" alias="BIGINT" />
+  </typeAliases>
 
 </configuration>

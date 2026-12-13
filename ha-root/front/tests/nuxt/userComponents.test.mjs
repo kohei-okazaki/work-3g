@@ -6,7 +6,7 @@ import UserDataSave from "../../components/user/UserDataSave.vue";
 import UserRetrieve from "../../components/user/UserRetrieve.vue";
 import UserEdit from "../../pages/user/edit/[seq_login_id].vue";
 import { test } from "./apiRequest.mjs";
-import { inputByLabel } from "./form.mjs";
+import { clickButton, inputByLabel } from "./form.mjs";
 
 const token = "Bearer unit-test-token";
 const url = "https://example.invalid/api/root/user/42";
@@ -48,6 +48,24 @@ test("ユーザ編集ではパスワードをマスクし、更新成功後に�
   const request = apiRequest.mock.calls.find(([config]) => config.method === "put")?.[0];
   expect(JSON.parse(request.data).password).toBe("test-password");
   expect(input.element.value).toBe("");
+});
+
+test("編集時はパスワード未指定を許可し、72バイトを超えたら更新を送信しない", async ({ apiRequest }) => {
+  const roles = [{ value: "01", label: "照会" }];
+  authorize().commit("auth/setUserData", { roles });
+  apiRequest.mockResolvedValueOnce({ data: { result: "0", roles } });
+  const wrapper = await mountSuspended(UserEdit, {
+    route: false,
+    global: { stubs: { UserRetrieve: true } },
+  });
+  await wrapper.setData({ editUserForm: { passwordExpire: "2028-02-29" } });
+  const field = inputByLabel(wrapper, "更新後パスワード");
+  expect((await wrapper.vm.$refs.editForm.validate()).valid).toBe(true);
+  await field.setValue("あ".repeat(24) + "a");
+  await clickButton(wrapper, "更新");
+
+  expect(field.element.closest(".v-input").textContent).toContain("72バイト以内");
+  expect(apiRequest.mock.calls.map(([config]) => config.method)).toEqual(["get"]);
 });
 
 test("ユーザ権限の取得に成功すると権限を保存してtrueを返す", async ({ apiRequest }) => {

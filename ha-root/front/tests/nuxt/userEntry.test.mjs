@@ -46,6 +46,29 @@ test.for(["パスワード", "確認用パスワード"])("作成時に%sが空�
   expect(apiRequest).not.toHaveBeenCalled();
 });
 
+test.for(["パスワード", "確認用パスワード"])("作成時に%sが73バイトなら送信前にエラーを表示する", async (label, { apiRequest }) => {
+  const wrapper = await mountEntry();
+  await fillForm(wrapper);
+  const field = inputByLabel(wrapper, label);
+  await field.setValue("a".repeat(73));
+  await clickButton(wrapper, "作成");
+
+  expect(field.element.closest(".v-input").textContent).toContain("72バイト以内");
+  expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+  expect(apiRequest).not.toHaveBeenCalled();
+});
+
+test("作成時にUTF-8で72バイトの入力を変更せず送信する", async ({ apiRequest }) => {
+  apiRequest.mockResolvedValueOnce({ data: { result: "0", seq_login_id: 123 } });
+  const wrapper = await mountEntry();
+  const value = "あ".repeat(24);
+  await inputByLabel(wrapper, "パスワード").setValue(value);
+  await inputByLabel(wrapper, "確認用パスワード").setValue(value);
+  await submit(wrapper);
+
+  expect(JSON.parse(apiRequest.mock.lastCall[0].data)).toEqual({ password: value, conf_password: value });
+});
+
 test("確認後に再検証して入力欄が空になっていればユーザを作成しない", async ({ apiRequest }) => {
   const wrapper = await mountEntry();
   await fillForm(wrapper);

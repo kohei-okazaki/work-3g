@@ -144,15 +144,17 @@ a:hover {
   max-width: 14rem;
 }
 
-#dropmenu li a {
+#dropmenu li a,
+#dropmenu button.menu-action {
   letter-spacing: 0;
   text-transform: none;
 }
 
-#dropmenu > li > a {
+#dropmenu > li .menu-action {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
   gap: 0.45rem;
   height: 40px;
   padding: 0 0.95rem;
@@ -165,7 +167,7 @@ a:hover {
   line-height: 1.2;
 }
 
-#dropmenu > li > a::before {
+#dropmenu > li .menu-action::before {
   content: "";
   width: 0.55rem;
   height: 0.55rem;
@@ -175,9 +177,9 @@ a:hover {
   box-shadow: 0 0 0 3px rgba(225, 48, 108, 0.10);
 }
 
-#dropmenu > li:hover > a,
-#dropmenu > li.is-open > a,
-#dropmenu > li:focus-within > a {
+#dropmenu > li:hover .menu-action,
+#dropmenu > li.is-open .menu-action,
+#dropmenu > li:focus-within .menu-action {
   border-color: rgba(225, 48, 108, 0.28);
   background:
     linear-gradient(var(--ig-surface), var(--ig-surface)) padding-box,
@@ -558,7 +560,7 @@ input[type="radio"] {
     text-align: center;
   }
 
-  #dropmenu > li > a {
+  #dropmenu > li .menu-action {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -577,8 +579,8 @@ input[type="radio"] {
     white-space: normal;
   }
 
-  #dropmenu > li.is-open > a,
-  #dropmenu > li > a:focus {
+  #dropmenu > li.is-open .menu-action,
+  #dropmenu > li .menu-action:focus {
     background: #eaf6ef;
     color: var(--mobile-primary);
   }
@@ -618,7 +620,7 @@ input[type="radio"] {
     display: block;
   }
 
-  #dropmenu > li:focus-within > a {
+  #dropmenu > li:focus-within .menu-action {
     background: #eaf6ef;
     color: var(--mobile-primary);
   }
@@ -951,7 +953,7 @@ input[type="radio"] {
 }
 
 @media (max-width: 360px) {
-  #dropmenu > li > a {
+  #dropmenu > li .menu-action {
     font-size: 0.62rem;
   }
 
@@ -996,7 +998,7 @@ input[type="radio"] {
     max-width: none;
   }
 
-  #dropmenu > li > a {
+  #dropmenu > li .menu-action {
     flex-direction: column;
     gap: 0.22rem;
     height: var(--mobile-nav-height);
@@ -1010,7 +1012,7 @@ input[type="radio"] {
     line-height: 1.2;
   }
 
-  #dropmenu > li > a::before {
+  #dropmenu > li .menu-action::before {
     width: 1.4rem;
     height: 1.4rem;
     border-radius: 50%;
@@ -1020,15 +1022,15 @@ input[type="radio"] {
     box-shadow: 0 4px 10px rgba(225, 48, 108, 0.22);
   }
 
-  #dropmenu > li.is-open > a,
-  #dropmenu > li > a:focus,
-  #dropmenu > li:focus-within > a {
+  #dropmenu > li.is-open .menu-action,
+  #dropmenu > li .menu-action:focus,
+  #dropmenu > li:focus-within .menu-action {
     background: #fff4f7;
     color: var(--ig-pink);
   }
 
-  #dropmenu > li.is-open > a::after,
-  #dropmenu > li:focus-within > a::after {
+  #dropmenu > li.is-open .menu-action::after,
+  #dropmenu > li:focus-within .menu-action::after {
     content: "";
     position: absolute;
     top: 0.35rem;
@@ -1109,7 +1111,7 @@ input[type="radio"] {
 }
 
 @media (max-width: 360px) {
-  #dropmenu > li > a {
+  #dropmenu > li .menu-action {
     font-size: 0.62rem;
   }
 }
@@ -1226,12 +1228,12 @@ a.link::after {
   transform: translateX(-50%);
 }
 
-#dropmenu > li > a {
+#dropmenu > li .menu-action {
   position: relative;
   overflow: hidden;
 }
 
-#dropmenu > li > a::before {
+#dropmenu > li .menu-action::before {
   width: 1.05rem;
   height: 1.05rem;
   border: 2px solid transparent;
@@ -1241,7 +1243,7 @@ a.link::after {
   box-shadow: none;
 }
 
-#dropmenu > li > a::after {
+#dropmenu > li .menu-action::after {
   content: "";
   position: absolute;
   right: 0.8rem;
@@ -1255,8 +1257,8 @@ a.link::after {
   transition: opacity 0.16s ease, transform 0.16s ease;
 }
 
-#dropmenu > li:hover > a::after,
-#dropmenu > li:focus-within > a::after {
+#dropmenu > li:hover .menu-action::after,
+#dropmenu > li:focus-within .menu-action::after {
   opacity: 1;
   transform: translateY(0);
 }
@@ -1604,7 +1606,7 @@ textarea:focus {
     transform: none;
   }
 
-  #dropmenu > li > a::after {
+  #dropmenu > li .menu-action::after {
     right: 50%;
     bottom: auto;
     left: auto;
@@ -1612,8 +1614,8 @@ textarea:focus {
     transform: translate(50%, -4px);
   }
 
-  #dropmenu > li.is-open > a::after,
-  #dropmenu > li:focus-within > a::after {
+  #dropmenu > li.is-open .menu-action::after,
+  #dropmenu > li:focus-within .menu-action::after {
     top: 0.38rem;
     opacity: 1;
     transform: translate(50%, 0);
@@ -1700,7 +1702,7 @@ textarea:focus {
   overflow: visible;
 }
 
-#dropmenu > li.is-open > a,
+#dropmenu > li.is-open .menu-action,
 #dropmenu li.is-open > a {
   color: var(--ig-pink);
 }
@@ -1726,7 +1728,7 @@ textarea:focus {
     display: block;
   }
 
-  #dropmenu > li.is-open > a {
+  #dropmenu > li.is-open .menu-action {
     background: #fff4f7;
     color: var(--ig-pink);
   }

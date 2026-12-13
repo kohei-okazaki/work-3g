@@ -14,7 +14,7 @@ import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 
 /**
- * 保護された画面を実行する前にログインセッションとDBの回復バージョンを照合する。
+ * 保護された画面を実行する前に認証本人と表示用IDの一致、およびDBの回復バージョンを確認する。
  *
  * @version 1.0.0
  */
@@ -33,23 +33,30 @@ public class RecoveryVersionInterceptor implements HandlerInterceptor {
      * @param accountRecoverySearchService
      *     DB上の最新の回復バージョンをキャッシュを介さず取得するサービス
      */
-    public RecoveryVersionInterceptor(AccountRecoverySearchService accountRecoverySearchService) {
+    public RecoveryVersionInterceptor(
+            AccountRecoverySearchService accountRecoverySearchService) {
         this.accountRecoverySearchService = accountRecoverySearchService;
     }
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response,
-            Object handler)
-            throws Exception {
+            Object handler) throws Exception {
         Authentication authentication = SecurityContextHolder.getContext()
                 .getAuthentication();
         try {
             if (authentication != null
+                    && authentication.isAuthenticated()
                     && authentication
                             .getPrincipal() instanceof DashboardAuthInfo principal
+                    && principal.getSeqUserId() != null
+                    && request.getSession(false) != null
+                    && principal.getSeqUserId().equals(request.getSession(false)
+                            .getAttribute(
+                                    DashboardAuthenticationSuccessHandler.SESSION_KEY_SEQ_USER_ID))
                     && principal.getRecoveryVersion() != null
                     && principal.getRecoveryVersion().equals(
-                            accountRecoverySearchService.findCurrentVersion(principal.getSeqUserId()))) {
+                            accountRecoverySearchService
+                                    .findCurrentVersion(principal.getSeqUserId()))) {
                 return true;
             }
         } catch (DataAccessException e) {

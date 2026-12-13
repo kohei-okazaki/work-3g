@@ -43,8 +43,7 @@
           <!-- ユーザID（非表示） -->
           <div class="form-group">
             <label class="font-weight-bold" th:text="#{seqUserId}"></label>
-            <p class="form-control-plaintext" th:text="*{seqUserId}"></p>
-            <input type="hidden" th:field="*{seqUserId}" />
+            <p class="form-control-plaintext" th:text="${session.seqUserId}"></p>
           </div>
 
           <!-- パスワード -->

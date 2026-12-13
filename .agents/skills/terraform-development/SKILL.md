@@ -28,10 +28,7 @@ description: Terraformを使用したAWSリソースの実装、修正、レビ�
 
 ## 検証
 
-- terraform fmt -check を実行する。
-- terraform validate を実行する。
-- TFLintが設定済みの場合は実行する。
-- 実行できなかった検証は明示する。
+- [code-change-verification](../code-change-verification/SKILL.md) に従って検証する。
 
 ## 禁止事項
 
