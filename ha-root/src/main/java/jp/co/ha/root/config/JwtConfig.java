@@ -7,7 +7,10 @@ import java.util.Map;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.BadJwtException;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtClaimNames;
 import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -26,6 +29,9 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
  */
 @Configuration(proxyBeanMethods = false)
 public class JwtConfig {
+
+    /** 管理 API が発行する JWT の有効期間と、受信時に許容する有効期間の上限 */
+    static final Duration TOKEN_LIFETIME = Duration.ofHours(8);
 
     /**
      * ログイン成功時の署名に使用するエンコーダーを構成する。
@@ -68,8 +74,25 @@ public class JwtConfig {
         decoder.setJwtValidator(JwtValidators.createDefaultWithValidators(timestamps,
                 new JwtClaimValidator<String>(JwtClaimNames.SUB,
                         subject -> subject != null && subject.matches("[0-9]+")),
-                new JwtClaimValidator<Instant>(JwtClaimNames.IAT,
-                        issuedAt -> issuedAt != null && !issuedAt.isAfter(Instant.now()))));
+                JwtConfig::validateLifetime));
         return decoder;
+    }
+
+    /**
+     * 現在時刻と期限の照合に加え、未来の発行時刻と発行時刻から8時間を超える期限を拒否する。
+     *
+     * @param jwt
+     *     署名検証済みの管理 API 用 JWT
+     * @return 発行時刻と有効期間の検証結果
+     */
+    private static OAuth2TokenValidatorResult validateLifetime(Jwt jwt) {
+        Instant issuedAt = jwt.getIssuedAt();
+        Instant expiresAt = jwt.getExpiresAt();
+        if (issuedAt == null || issuedAt.isAfter(Instant.now()) || expiresAt == null
+                || expiresAt.isAfter(issuedAt.plus(TOKEN_LIFETIME))) {
+            return OAuth2TokenValidatorResult.failure(
+                    new OAuth2Error("invalid_token", "JWT の有効期間が不正です", null));
+        }
+        return OAuth2TokenValidatorResult.success();
     }
 }

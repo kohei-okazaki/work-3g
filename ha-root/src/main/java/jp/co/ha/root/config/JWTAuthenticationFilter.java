@@ -1,7 +1,6 @@
 package jp.co.ha.root.config;
 
 import java.io.IOException;
-import java.time.Duration;
 import java.time.Instant;
 
 import jakarta.servlet.FilterChain;
@@ -47,8 +46,6 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     /** 管理者のパスワードを受け取るリクエスト項目名 */
     private static final String REQ_PARAM_PASSWORD = "password";
 
-    /** ログイン成功時に発行する JWT の有効期間 */
-    private static final Duration TOKEN_LIFETIME = Duration.ofHours(8);
     /** ログイン成功時に管理者 ID と有効期間を署名するエンコーダー */
     private final JwtEncoder encoder;
 
@@ -108,7 +105,7 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         var claims = JwtClaimsSet.builder()
                 .subject(authInfo.getUsername())
                 .issuedAt(issuedAt)
-                .expiresAt(issuedAt.plus(TOKEN_LIFETIME))
+                .expiresAt(issuedAt.plus(JwtConfig.TOKEN_LIFETIME))
                 .build();
         String token = encoder.encode(JwtEncoderParameters.from(claims)).getTokenValue();
 

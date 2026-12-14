@@ -116,6 +116,29 @@ public class JwtConfigTest {
     }
 
     /**
+     * 発行からちょうど8時間の期限を許可し、1秒でも長い期限は署名が正しくても拒否する。
+     *
+     * @throws GeneralSecurityException
+     *     テスト用の署名を生成できない場合
+     */
+    @Test
+    void limitsLifetimeToEightHoursFromIssue() throws GeneralSecurityException {
+        var provider = mock(JwtSigningKeyProvider.class);
+        var key = newSigningKey();
+        when(provider.get()).thenReturn(key);
+        var decoder = new JwtConfig().jwtDecoder(provider);
+        long issuedAt = Instant.now().minusSeconds(3600).getEpochSecond();
+        long limit = issuedAt + 8 * 3600;
+        String claims = """
+                {"sub":"42","iat":%d,"exp":%d}
+                """;
+
+        assertEquals("42", decoder.decode(sign(key, claims.formatted(issuedAt, limit))).getSubject());
+        String overLimit = sign(key, claims.formatted(issuedAt, limit + 1));
+        assertThrows(BadJwtException.class, () -> decoder.decode(overLimit));
+    }
+
+    /**
      * 署名が正しくても必須クレームが欠ける場合や日時が無効な場合は認証しない。
      *
      * @throws GeneralSecurityException

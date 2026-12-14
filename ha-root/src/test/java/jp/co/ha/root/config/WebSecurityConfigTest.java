@@ -251,9 +251,14 @@ public class WebSecurityConfigTest {
                                     """.formatted(now, now + 3600)),
                             JwtConfigTest.sign(signingKey, """
                                     {"sub":"42","iat":%d,"exp":%d}
+                                    """.formatted(now - 8 * 3600, now + 60)),
+                            JwtConfigTest.sign(signingKey, """
+                                    {"sub":"42","iat":%d,"exp":%d}
                                     """.formatted(now - 3600, now - 1)))) {
                         mvc.perform(get("/api/root/roles").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                                 .andExpect(status().isForbidden())
+                                .andExpect(result -> assertNull(result.getHandler()))
+                                .andExpect(header().doesNotExist(HttpHeaders.AUTHORIZATION))
                                 .andExpect(result -> assertEquals("", result.getResponse().getContentAsString()));
                     }
                 });

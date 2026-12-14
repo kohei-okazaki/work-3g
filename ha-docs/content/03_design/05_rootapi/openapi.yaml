@@ -1007,7 +1007,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: POST /api/root/loginのAuthorization応答ヘッダーから取得したJWTをBearer接頭辞付きで送信する。署名、sub（管理者ID）、iat（発行時刻）、exp（8時間後の期限）を検証する。
+      description: POST /api/root/loginのAuthorization応答ヘッダーから取得したJWTをBearer接頭辞付きで送信する。署名、sub（管理者ID）、iat（発行時刻）、exp（期限）を検証する。iatは現在以前、expは現在より後かつiatから8時間以内とする。
   schemas:
     ActuatorHealthResponse:
       type: object
