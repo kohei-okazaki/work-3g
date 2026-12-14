@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 import jp.co.ha.batch.base.BatchProperties;
 import jp.co.ha.db.entity.ApiLog;
-import jp.co.ha.db.mapper.custom.PagingApiLogMapper;
+import jp.co.ha.db.mapper.ApiLogMapper;
 
 /**
  * 対象期間のAPI通信ログを読み込む。
@@ -36,7 +36,7 @@ public class DailyApiLogReader extends BaseDailyAnalysisMySQLReader<ApiLog> {
 
     @Override
     public String getQueryId() {
-        return PagingApiLogMapper.class.getName() + ".selectByRegDate";
+        return ApiLogMapper.class.getName() + ".selectByRegDate";
     }
 
     @Override

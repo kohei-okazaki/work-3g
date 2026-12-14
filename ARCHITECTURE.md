@@ -48,7 +48,7 @@ flowchart LR
 | [`ha-calc-api`](ha-calc-api/) | 基礎健康指標、カロリー、肺活量を計算する Lambda と API Gateway、独立した CloudFormation と配布手順。 |
 | [`ha_track`](ha_track/) | 健康情報連携 API と DynamoDB への蓄積。Docker・AWS でのサービス名は `ha-track`。 |
 | [`ha-business`](ha-business/) | Java アプリが共有する業務処理、DB 操作用サービス、HTTP クライアント、AWS や Slack への連携、業務 DTO。 |
-| [`ha-db`](ha-db/) | MyBatis のエンティティ、Mapper、SQL マッピング、DB 設定、キャッシュ、生成設定、Flyway マイグレーション。 |
+| [`ha-db`](ha-db/) | MyBatis の Entity、Key、Example、Mapper、SQL マッピング、DB 設定、キャッシュ、Flyway マイグレーション。 |
 | [`ha-common`](ha-common/) | 例外、入力検証、変換、ファイル入出力などの Java 共通処理。 |
 | [`ha-pom`](ha-pom/pom.xml) | Java モジュールの Maven 親 POM 兼集約 POM。共通の依存宣言・バージョン、環境プロファイルと品質チェックを管理。 |
 | [`ha-build`](ha-build/) とルートの `Dockerfile.*` | ローカル開発の Compose、起動スクリプト、コンテナのビルド定義。 |
@@ -106,6 +106,8 @@ flowchart LR
 Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を使う。ローカルでは Compose のサービス名、AWS の内部通信では Cloud Map 名を環境設定から解決する。[共通 API クライアント](ha-business/src/main/java/jp/co/ha/business/api/) · [Compose](ha-build/docker/docker-compose.yml) · [ECS 環境設定](ha-infra/terraform/01_applications/modules/locals.tf)
 
 ## データベースとマイグレーション
+
+[Flyway の DDL](ha-db/src/main/resources/db/migration/) を DB 構造の正とする。単一テーブルの操作はバッチのページングや日別集計も含めてテーブル別 Mapper に置き、Java と XML を直接保守する。結合・横断処理、ジョブ管理、アカウント回復は独立した Mapper に分ける。[Mapper の配置と呼び出し](ha-db/README.md#mybatis)
 
 - **MySQL** は Java の四つのアプリが共有する。健康情報、利用者・管理者、マスタ、問い合わせ、API ログ、Spring Batch メタデータを保持する。業務 SQL は MyBatis、バッチのジョブ管理は Spring Batch JDBC を使用する。[DB モジュール](ha-db/) · [バッチ設定](ha-batch/src/main/resources/application.yml)
 - **DashboardのテストDB** は[共通テスト設定](ha-dashboard/src/test/java/jp/co/ha/dashboard/DashboardMySqlTest.java)からTestcontainersで開発用Composeと同じバージョンのMySQLを起動し、`ha-db` のマイグレーションを適用する。開発DBのデータは共有しない。

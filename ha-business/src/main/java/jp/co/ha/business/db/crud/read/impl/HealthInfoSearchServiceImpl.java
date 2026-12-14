@@ -18,7 +18,6 @@ import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
 import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 import jp.co.ha.db.mapper.HealthInfoMapper;
 import jp.co.ha.db.mapper.custom.CompositeHealthInfoMapper;
-import jp.co.ha.db.mapper.custom.CompositeMonthlyMapper;
 
 /**
  * 健康情報検索サービス実装クラス
@@ -32,8 +31,6 @@ public class HealthInfoSearchServiceImpl implements HealthInfoSearchService {
     private final HealthInfoMapper mapper;
     /** 健康情報とBMI範囲マスタの複合Mapper */
     private final CompositeHealthInfoMapper compositeHealthInfoMapper;
-    /** 月ごとの健康情報Mapper */
-    private final CompositeMonthlyMapper compositeMonthlyMapper;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -42,15 +39,11 @@ public class HealthInfoSearchServiceImpl implements HealthInfoSearchService {
      *     健康情報Mapper
      * @param compositeHealthInfoMapper
      *     健康情報とBMI範囲マスタの複合Mapper
-     * @param compositeMonthlyMapper
-     *     月ごとの健康情報Mapper
      */
     HealthInfoSearchServiceImpl(HealthInfoMapper mapper,
-            CompositeHealthInfoMapper compositeHealthInfoMapper,
-            CompositeMonthlyMapper compositeMonthlyMapper) {
+            CompositeHealthInfoMapper compositeHealthInfoMapper) {
         this.mapper = mapper;
         this.compositeHealthInfoMapper = compositeHealthInfoMapper;
-        this.compositeMonthlyMapper = compositeMonthlyMapper;
     }
 
     @Select
@@ -206,7 +199,7 @@ public class HealthInfoSearchServiceImpl implements HealthInfoSearchService {
     @Transactional(readOnly = true)
     public List<CompositeMonthlyRegData> findMonthly(LocalDateTime from,
             LocalDateTime to) {
-        return compositeMonthlyMapper.selectByHealthInfoRegDate(from, to);
+        return mapper.selectDailyHealthInfoCounts(from, to);
     }
 
     @Select

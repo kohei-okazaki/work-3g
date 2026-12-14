@@ -1,5 +1,7 @@
 # SpotBugs導入タスク
 
+> 導入当時の記録。DB モデルと Mapper の除外は [Issue #1289](../1289/spec.md) で廃止し、現在は通常の Java ソースと同じ基準で解析する。
+
 - [x] 親POMと既存のCheckstyle、CodeBuild、Docker Composeの構成を確認する。
 - [x] Java 25に対応するMaven Pluginを選定し、親POMと共有フィルターを設定する（AC-01、AC-02）。
 - [x] Composeの設定参照とAGENTS.mdの実行手順を更新する（AC-04）。
@@ -24,7 +26,7 @@ Corretto 25.0.2とMaven 3.9.11で `mvn -o -B -ntp -f ha-pom/pom.xml clean verify
 
 確信度はHighが2件、Mediumが136件。主な検出は `EI_EXPOSE_REP2` 59件、`EI_EXPOSE_REP` 58件、`NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE` 7件、`CT_CONSTRUCTOR_THROW` 3件だった。
 
-フィルターの対象は `@mbg.generated` がある64ファイルと一致した。手動実装の23ファイルは対象に含まれなかった。検証用クラスでは、フィルターの適用前は生成クラス・内部クラス・手動クラスで検出され、適用後は手動クラスの指摘だけが残った。テストクラスはレポートから除外された。計測時の終了コードは0、`-Dspotbugs.maxAllowedViolations=0` で検出時の終了コードは1、無効なJVMオプションによる解析プロセス異常時の終了コードは1だった。厳格設定と解析異常はMavenのエラー内容で区別できた。
+フィルターの対象は 当時の生成マーカーがある64ファイルと一致した。手動実装の23ファイルは対象に含まれなかった。検証用クラスでは、フィルターの適用前は生成クラス・内部クラス・手動クラスで検出され、適用後は手動クラスの指摘だけが残った。テストクラスはレポートから除外された。計測時の終了コードは0、`-Dspotbugs.maxAllowedViolations=0` で検出時の終了コードは1、無効なJVMオプションによる解析プロセス異常時の終了コードは1だった。厳格設定と解析異常はMavenのエラー内容で区別できた。
 
 `ha-common` から `mvn -o -B -ntp spotbugs:check '-Dspotbugs.maxAllowedViolations=0' '-Dspotbugs.failThreshold=High'` を実行した。XMLに全14件を記録し、確信度Highの2件を理由に終了コード1を返した。
 

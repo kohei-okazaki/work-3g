@@ -71,11 +71,28 @@ import jp.co.ha.db.entity.UserRecoveryTokenExample;
 import jp.co.ha.db.entity.UserRecoveryTokenKey;
 
 /**
- * 生成されたMapperとエンティティ間の主キー、検索条件、戻り値の対応を検証する。
+ * テーブル別Mapperとエンティティ間の主キー、検索条件、戻り値の対応を検証する。
  *
  * @version 1.0.0
  */
-public class GeneratedMapperContractTest {
+public class MapperContractTest {
+
+    /** 条件一覧からの書き換えを防ぎ、条件メソッドによる追加と初期化は一覧にも反映する。 */
+    @Test
+    void exposesReadOnlyViewsOfCriteria() {
+        var example = new HealthInfoExample();
+        var groups = example.getOredCriteria();
+        var criteria = example.createCriteria().andSeqUserIdEqualTo(1L);
+        var values = criteria.getAllCriteria();
+        assertEquals(List.of(criteria), groups);
+        assertThrows(UnsupportedOperationException.class, groups::clear);
+        assertThrows(UnsupportedOperationException.class, values::clear);
+        assertThrows(UnsupportedOperationException.class, criteria.getCriteria()::clear);
+        criteria.andDeleteFlagEqualTo(false);
+        assertEquals(2, values.size());
+        example.clear();
+        assertTrue(groups.isEmpty());
+    }
 
     /**
      * 登録直後に採番値を利用するMapperの書き戻し先を検証する。
@@ -104,7 +121,7 @@ public class GeneratedMapperContractTest {
     }
 
     /**
-     * 生成後に採番値取得を指定した登録SQLを列挙する。
+     * 採番値を取得する登録SQLを列挙する。
      *
      * @return Mapperと主キーの組
      */
@@ -146,7 +163,7 @@ public class GeneratedMapperContractTest {
     }
 
     /**
-     * Mapperが主キーをプレースホルダーに束縛し、生成Entityへ結果を設定できることを確認する。
+     * Mapperが主キーをプレースホルダーに束縛し、Entityへ結果を設定できることを確認する。
      *
      * @param mapper
      *     検証対象のMapper
@@ -223,7 +240,7 @@ public class GeneratedMapperContractTest {
     }
 
     /**
-     * 全生成Mapperの主キーと条件式の対応を明示する。
+     * 全テーブル別Mapperの主キーと条件式の対応を明示する。
      *
      * @return Mapper、Entity、Key、Exampleおよび主キー列の組
      */
@@ -296,10 +313,10 @@ public class GeneratedMapperContractTest {
     }
 
     /**
-     * 型ごとの生成メソッドで主キー条件を組み立て、共通テストに渡す。
+     * 型ごとの条件メソッドで主キー条件を組み立て、共通テストに渡す。
      *
      * @param <E>
-     *     生成Exampleの型
+     *     Exampleの型
      * @param mapper
      *     検証対象のMapper
      * @param entity

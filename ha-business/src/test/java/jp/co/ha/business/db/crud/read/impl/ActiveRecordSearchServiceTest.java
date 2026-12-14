@@ -130,15 +130,15 @@ public class ActiveRecordSearchServiceTest {
     static Stream<SearchCase<?>> searches() {
         return Stream.of(
                 query("user by ID", UserMapper.class,
-                        mapper -> new UserSearchServiceImpl(null, mapper, null, null),
+                        mapper -> new UserSearchServiceImpl(null, mapper, null),
                         s -> ((UserSearchServiceImpl) s).findById(42L),
                         List.of(42L, false), "WHERE ( SEQ_USER_ID = ? AND DELETE_FLAG = ? )"),
                 count("user count by ID", UserMapper.class,
-                        mapper -> new UserSearchServiceImpl(null, mapper, null, null),
+                        mapper -> new UserSearchServiceImpl(null, mapper, null),
                         s -> ((UserSearchServiceImpl) s).countBySeqUserId(42L),
                         List.of(42L, false), "WHERE ( SEQ_USER_ID = ? AND DELETE_FLAG = ? )"),
                 count("user total", UserMapper.class,
-                        mapper -> new UserSearchServiceImpl(null, mapper, null, null),
+                        mapper -> new UserSearchServiceImpl(null, mapper, null),
                         s -> ((UserSearchServiceImpl) s).countBySeqUserId(null),
                         List.of(false), "WHERE ( DELETE_FLAG = ? )"),
                 query("administrator login", RootLoginInfoMapper.class,

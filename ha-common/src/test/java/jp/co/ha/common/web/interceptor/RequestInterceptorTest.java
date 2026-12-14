@@ -1,7 +1,6 @@
 package jp.co.ha.common.web.interceptor;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -9,6 +8,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.resource.ResourceHttpRequestHandler;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jp.co.ha.common.log.MDC;
 
 /**
@@ -26,7 +26,8 @@ public class RequestInterceptorTest {
      */
     @Test
     void assignsRequestIdOnlyToDynamicRequests() throws Exception {
-        BaseInterceptor interceptor = new RequestInterceptor();
+        var registry = new SimpleMeterRegistry();
+        BaseInterceptor interceptor = new RequestInterceptor(registry);
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/health/detail");
         MockHttpServletResponse response = new MockHttpServletResponse();
         ResourceHttpRequestHandler staticHandler = new ResourceHttpRequestHandler();
@@ -42,6 +43,7 @@ public class RequestInterceptorTest {
             assertEquals(20, MDC.get("id").length());
             interceptor.afterCompletion(request, response, handler, null);
         } finally {
+            registry.close();
             MDC.remove("id");
         }
     }

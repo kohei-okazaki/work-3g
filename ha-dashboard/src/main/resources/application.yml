@@ -39,7 +39,7 @@ management:
 
 logging:
   level:
-    # 全パラメータとヘッダーを含むINFOログにCSRFトークンやCookieを残さない。
+    # 画面リクエストごとのINFOログとヒープ計測を抑止する。
     jp.co.ha.common.web.interceptor.RequestInterceptor: WARN
     # 回復リンクとメール本文をフレームワークのデバッグログにも流さない。
     org.springframework.web.servlet.DispatcherServlet: INFO

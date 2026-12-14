@@ -43,6 +43,15 @@ public class Logger {
     }
 
     /**
+     * INFOログ用の計測や整形が必要かを判定する。
+     *
+     * @return INFOログが有効な場合はtrue
+     */
+    public boolean isInfoEnabled() {
+        return logger.isInfoEnabled();
+    }
+
+    /**
      * Infoログを出力する
      *
      * @param bean

@@ -29,9 +29,12 @@ import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 import jp.co.ha.db.entity.custom.CompositeRootUserInfo;
 import jp.co.ha.db.entity.custom.CompositeUser;
 import jp.co.ha.db.entity.custom.CustomJobData;
+import jp.co.ha.db.mapper.ApiLogMapper;
+import jp.co.ha.db.mapper.HealthInfoMapper;
+import jp.co.ha.db.mapper.UserMapper;
 
 /**
- * カスタムMapperのステートメントと結果モデルの組を検証する。
+ * 結合・集計・バッチ抽出のステートメントと結果モデルの組を検証する。
  *
  * @version 1.0.0
  */
@@ -109,7 +112,7 @@ public class CustomMapperContractTest {
                         "weight", "WEIGHT", new BigDecimal("65.0")),
                 arguments(CompositeInquriyMapper.class, "selectAll", new InquiryManagementExample(), new CompositeInquiry(),
                         "inquiryStatusName", "INQUIRY_STATUS_NAME", "受付済み"),
-                arguments(CompositeMonthlyMapper.class, "selectUserByRegDate", period, new CompositeMonthlyRegData(),
+                arguments(UserMapper.class, "selectUserByRegDate", period, new CompositeMonthlyRegData(),
                         "count", "COUNT", 3),
                 arguments(CompositeRootUserInfoMapper.class, "selectBySeqRootLoginInfoId", 42L, new CompositeRootUserInfo(),
                         "role", "ROLE", "ADMIN"),
@@ -117,9 +120,9 @@ public class CustomMapperContractTest {
                         "goalWeight", "WEIGHT", new BigDecimal("60.0")),
                 arguments(CustomJobMapper.class, "selectPageable", PageRequest.of(1, 10), new CustomJobData(),
                         "jobInstanceId", "JOB_INSTANCE_ID", 42L),
-                arguments(PagingApiLogMapper.class, "selectByRegDate", period, new ApiLog(),
+                arguments(ApiLogMapper.class, "selectByRegDate", period, new ApiLog(),
                         "seqApiLogId", "SEQ_API_LOG_ID", 42L),
-                arguments(PagingHealthInfoMapper.class, "selectByHealthInfoRegDate", period, new HealthInfo(),
+                arguments(HealthInfoMapper.class, "selectByHealthInfoRegDate", period, new HealthInfo(),
                         "seqHealthInfoId", "SEQ_HEALTH_INFO_ID", 42L));
     }
 }

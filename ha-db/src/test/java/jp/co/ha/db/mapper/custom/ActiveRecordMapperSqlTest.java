@@ -19,6 +19,8 @@ import jp.co.ha.db.entity.HealthInfoExample;
 import jp.co.ha.db.entity.InquiryManagementExample;
 import jp.co.ha.db.entity.UserExample;
 import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
+import jp.co.ha.db.mapper.ApiLogMapper;
+import jp.co.ha.db.mapper.UserMapper;
 
 /**
  * 結合・集計・バッチ抽出のSQLに有効条件が適用されることを確認する。
@@ -60,7 +62,7 @@ public class ActiveRecordMapperSqlTest {
     @Test
     void userGraphFiltersTheCountAndTheOuterDates() {
         LocalDateTime from = LocalDateTime.of(2026, 1, 1, 0, 0);
-        BoundSql boundSql = sql(CompositeMonthlyMapper.class, "selectUserByRegDate",
+        BoundSql boundSql = sql(UserMapper.class, "selectUserByRegDate",
                 Map.of("from", from, "to", from.plusMonths(1)));
         String sql = normalized(boundSql);
 
@@ -119,7 +121,7 @@ public class ActiveRecordMapperSqlTest {
     @Test
     void dailyApiLogExtractionFiltersActiveRowsWithinItsPeriodBeforePaging() {
         LocalDateTime from = LocalDateTime.of(2026, 1, 1, 0, 0);
-        BoundSql boundSql = sql(PagingApiLogMapper.class, "selectByRegDate",
+        BoundSql boundSql = sql(ApiLogMapper.class, "selectByRegDate",
                 Map.of("from", from, "to", from.plusDays(1), "_skiprows", 50, "_pagesize", 25));
         String sql = normalized(boundSql);
 

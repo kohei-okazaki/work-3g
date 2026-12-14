@@ -12,12 +12,14 @@ import org.springframework.batch.infrastructure.item.ExecutionContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
+import jp.co.ha.batch.analysis.DailyApiLogReader;
 import jp.co.ha.batch.analysis.DailyHealthInfoReader;
 import jp.co.ha.batch.analysis.DailyUserReader;
 import jp.co.ha.batch.base.BatchProperties;
 import jp.co.ha.batch.healthInfoMigrate.HealthInfoMigrateReader;
 import jp.co.ha.batch.monthlyHealthInfoSummary.MonthlyHealthInfoSummaryReader;
-import jp.co.ha.db.mapper.custom.PagingHealthInfoMapper;
+import jp.co.ha.db.mapper.ApiLogMapper;
+import jp.co.ha.db.mapper.HealthInfoMapper;
 
 /**
  * 本番のページングSQLをテスト専用のインメモリDBで実行し、抽出範囲と再開位置を検証する。
@@ -30,7 +32,7 @@ public class HealthInfoReaderTest {
     private BatchProperties properties;
     /** テストケースごとに分離した接続先。 */
     private JdbcTemplate jdbc;
-    /** 健康情報の本番マッパーを登録するファクトリ。 */
+    /** バッチの抽出に使うマッパーを登録するファクトリ。 */
     private SqlSessionFactory factory;
 
     /**
@@ -58,7 +60,7 @@ public class HealthInfoReaderTest {
         var bean = new SqlSessionFactoryBean();
         bean.setDataSource(jdbc.getDataSource());
         factory = bean.getObject();
-        factory.getConfiguration().addMapper(PagingHealthInfoMapper.class);
+        factory.getConfiguration().addMapper(HealthInfoMapper.class);
         jdbc.execute(
                 """
                         CREATE TABLE HEALTH_INFO (SEQ_HEALTH_INFO_ID BIGINT PRIMARY KEY, SEQ_USER_ID BIGINT,
@@ -79,6 +81,38 @@ public class HealthInfoReaderTest {
     @org.junit.jupiter.api.AfterEach
     void shutdown() {
         jdbc.execute("SHUTDOWN");
+    }
+
+    /**
+     * 日次APIログをIDと異なる登録日時順で読み、削除行と翌日の行を除く。
+     *
+     * @throws Exception
+     *     ページの読み込みに失敗した場合
+     */
+    @Test
+    void dailyApiLogsFollowRegistrationOrderAcrossPages() throws Exception {
+        properties.setDailyApiLogAnalysis(new BatchProperties.DailyApiLogAnalysis());
+        properties.getDailyApiLogAnalysis().setExecPerpageCount(1);
+        factory.getConfiguration().addMapper(ApiLogMapper.class);
+        jdbc.execute("""
+                CREATE TABLE API_LOG (SEQ_API_LOG_ID BIGINT PRIMARY KEY, TRANSACTION_ID VARCHAR,
+                    HTTP_METHOD VARCHAR, URL VARCHAR, BODY VARCHAR, REQUEST_DATE TIMESTAMP,
+                    HTTP_STATUS INT, RESPONSE_DATE TIMESTAMP, REG_DATE TIMESTAMP, DELETE_FLAG BOOLEAN)
+                """);
+        jdbc.update("""
+                INSERT INTO API_LOG (SEQ_API_LOG_ID, REG_DATE, DELETE_FLAG) VALUES
+                (1, '2024-02-29 23:59:59', false), (2, '2024-02-29 00:00:00', false),
+                (3, '2024-02-29 12:00:00', true), (4, '2024-03-01 00:00:00', false)
+                """);
+        var reader = new DailyApiLogReader(factory, "20240229", properties);
+        try {
+            reader.open(new ExecutionContext());
+            assertEquals(2L, reader.read().getSeqApiLogId());
+            assertEquals(1L, reader.read().getSeqApiLogId());
+            assertNull(reader.read());
+        } finally {
+            reader.close();
+        }
     }
 
     /**

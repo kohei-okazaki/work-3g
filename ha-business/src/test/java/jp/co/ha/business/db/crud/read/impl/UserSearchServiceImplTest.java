@@ -27,7 +27,6 @@ import jp.co.ha.db.entity.UserKey;
 import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 import jp.co.ha.db.entity.custom.CompositeUser;
 import jp.co.ha.db.mapper.UserMapper;
-import jp.co.ha.db.mapper.custom.CompositeMonthlyMapper;
 import jp.co.ha.db.mapper.custom.CompositeUserMapper;
 
 /**
@@ -43,7 +42,7 @@ public class UserSearchServiceImplTest {
     @Test
     void returnsEmptyWithoutFallingBackToUnrestrictedLookup() {
         var mapper = mock(UserMapper.class);
-        var service = new UserSearchServiceImpl(null, mapper, null, null);
+        var service = new UserSearchServiceImpl(null, mapper, null);
         assertTrue(service.findById(null).isEmpty());
         verifyNoInteractions(mapper);
         assertTrue(service.findApiUsableById(12L).isEmpty());
@@ -62,7 +61,7 @@ public class UserSearchServiceImplTest {
     void looksUpActiveUsersByEncryptedAddress(boolean exists) {
         var mapper = mock(UserMapper.class);
         var crypter = mock(Crypter.class);
-        var service = new UserSearchServiceImpl(crypter, mapper, null, null);
+        var service = new UserSearchServiceImpl(crypter, mapper, null);
         String address = "search@example.test";
         var user = new User();
         when(crypter.encrypt(address)).thenReturn("encrypted");
@@ -91,7 +90,7 @@ public class UserSearchServiceImplTest {
     @Test
     void countsAllOrOneActiveUser() {
         var mapper = mock(UserMapper.class);
-        var service = new UserSearchServiceImpl(null, mapper, null, null);
+        var service = new UserSearchServiceImpl(null, mapper, null);
         when(mapper.countByExample(any())).thenReturn(5L, 1L);
         assertEquals(5L, service.countBySeqUserId(null));
         assertEquals(1L, service.countBySeqUserId(12L));
@@ -109,7 +108,7 @@ public class UserSearchServiceImplTest {
     @Test
     void searchesUserDetailsAndOrderedPage() {
         var mapper = mock(CompositeUserMapper.class);
-        var service = new UserSearchServiceImpl(null, null, mapper, null);
+        var service = new UserSearchServiceImpl(null, null, mapper);
         var user = new CompositeUser();
         var page = PageRequest.of(2, 5);
         var options = new SelectOptionBuilder().orderBy("SEQ_USER_ID", SortType.DESC).pageable(page).build();
@@ -133,8 +132,8 @@ public class UserSearchServiceImplTest {
      */
     @Test
     void preservesMonthlyRegistrationRange() {
-        var mapper = mock(CompositeMonthlyMapper.class);
-        var service = new UserSearchServiceImpl(null, null, null, mapper);
+        var mapper = mock(UserMapper.class);
+        var service = new UserSearchServiceImpl(null, mapper, null);
         var from = LocalDateTime.of(2025, 12, 1, 0, 0);
         var to = from.plusMonths(2);
         var month = new CompositeMonthlyRegData();
@@ -152,7 +151,7 @@ public class UserSearchServiceImplTest {
     @ValueSource(strings = { "2030-01-02T00:00:00", "2030-01-02T23:59:59" })
     void onlySearchesUndeletedUsersWhosePasswordIsValidToday(String systemDateTime) {
         UserMapper mapper = mock(UserMapper.class);
-        UserSearchServiceImpl service = new UserSearchServiceImpl(null, mapper, null, null);
+        UserSearchServiceImpl service = new UserSearchServiceImpl(null, mapper, null);
         User user = new User();
         user.setSeqUserId(1L);
         when(mapper.selectByExample(any(UserExample.class))).thenReturn(List.of(user));

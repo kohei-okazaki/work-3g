@@ -44,6 +44,16 @@
 
 ## MyBatis
 
+DB 構造の正は [Flyway の DDL](src/main/resources/db/migration/) とする。Codex で変更する際は [既存の Entity、Key、Example](src/main/java/jp/co/ha/db/entity/)、[Mapper](src/main/java/jp/co/ha/db/mapper/)、[同名の XML](src/main/resources/jp/co/ha/db/mapper/) を直接編集する。類似クラスの重複を避け、新しい custom Mapper が必要な場合は理由を明記する。[配置基準](../.agents/guidelines/database.md)
+
+| 処理 | 担当する Mapper |
+| --- | --- |
+| 単一テーブルの CRUD・検索 | 各テーブルの Mapper。Example の条件は `createCriteria()` や `or()` で追加する。条件一覧は読み取り専用。 |
+| バッチ明細 | `ApiLogMapper.selectByRegDate` と `HealthInfoMapper.selectByHealthInfoRegDate`。Reader が `from`、`to`、`_skiprows`、`_pagesize` を渡す。 |
+| 月次グラフの日別件数 | `HealthInfoMapper.selectDailyHealthInfoCounts` と `UserMapper.selectUserByRegDate`。登録日順に `CompositeMonthlyRegData` を返す。 |
+| 複数テーブルの結合 | `CompositeHealthInfoMapper`、`CompositeInquriyMapper`、`CompositeRootUserInfoMapper`、`CompositeUserMapper` |
+| 運用・回復 | Spring Batch の管理テーブルは `CustomJobMapper`、複数テーブルの削除は `DataPurgeMapper`、回復権限と送信キューの排他制御はそれぞれ `AccountRecoveryMapper` と `RecoveryMailMapper`。 |
+
 MyBatis Spring Boot Starter が、Spring Boot の JDBC トランザクション管理と同じ `DataSource` を使って `SqlSessionFactory` と `SqlSessionTemplate` を自動構成する。バッチの Reader もこの `SqlSessionFactory` を使用する。
 
 `DbConfig` の `@MapperScan` が `jp.co.ha.db.mapper` 以下の Mapper を登録する。`mybatis.config-location` は [mybatis.properties](src/main/resources/mybatis.properties) で指定し、[mybatis-config.xml](src/main/resources/mybatis-config.xml) の `BIGINT` 型エイリアスを読み込む。

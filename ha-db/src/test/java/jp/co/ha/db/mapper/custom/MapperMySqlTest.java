@@ -2,8 +2,10 @@ package jp.co.ha.db.mapper.custom;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.apache.ibatis.datasource.unpooled.UnpooledDataSource;
 import org.apache.ibatis.exceptions.PersistenceException;
@@ -23,14 +25,21 @@ import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
 import org.testcontainers.mysql.MySQLContainer;
 
+import jp.co.ha.db.entity.ApiLog;
+import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.InquiryManagement;
 import jp.co.ha.db.entity.InquiryManagementExample;
 import jp.co.ha.db.entity.InquiryTypeMt;
+import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
+import jp.co.ha.db.mapper.ApiLogMapper;
+import jp.co.ha.db.mapper.HealthInfoMapper;
 import jp.co.ha.db.mapper.InquiryManagementMapper;
 import jp.co.ha.db.mapper.InquiryTypeMtMapper;
+import jp.co.ha.db.mapper.UserMapper;
 
 /**
- * Flywayで構築した専用MySQLで問い合わせ一覧と回復メールのSQLを検証する。
+ * Flywayで構築した専用MySQLで明細、集計、問い合わせ一覧と回復メールのSQLを検証する。
  *
  * @version 1.0.0
  */
@@ -55,6 +64,9 @@ public class MapperMySqlTest {
         Flyway.configure().dataSource(source).load().migrate();
         var configuration = new Configuration(
                 new Environment("test", new JdbcTransactionFactory(), source));
+        configuration.addMapper(ApiLogMapper.class);
+        configuration.addMapper(HealthInfoMapper.class);
+        configuration.addMapper(UserMapper.class);
         configuration.addMapper(InquiryManagementMapper.class);
         configuration.addMapper(InquiryTypeMtMapper.class);
         configuration.addMapper(CompositeInquriyMapper.class);
@@ -80,6 +92,95 @@ public class MapperMySqlTest {
         try (var current = session) {
             current.rollback();
         }
+    }
+
+    /** 健康情報の明細はID順、日別件数は日付順で、両方とも削除行と範囲外を除く。 */
+    @Test
+    void pagesHealthInfoAndCountsActiveRegistrations() {
+        var mapper = session.getMapper(HealthInfoMapper.class);
+        var from = LocalDateTime.of(2026, 2, 1, 0, 0);
+        var to = from.plusDays(2).minusSeconds(1);
+        var row = new HealthInfo();
+        row.setSeqUserId(1L);
+        row.setHeight(BigDecimal.valueOf(170));
+        row.setWeight(BigDecimal.valueOf(60));
+        row.setBmi(BigDecimal.valueOf(21));
+        row.setStandardWeight(BigDecimal.valueOf(64));
+        row.setSeqBmiRangeMtId(1L);
+        row.setRegDate(from);
+        row.setUpdateDate(from);
+        for (var time : List.of(to, from.plusHours(1), from, from.plusHours(2), to.plusSeconds(1))) {
+            row.setSeqHealthInfoId(null);
+            row.setHealthInfoRegDate(time);
+            row.setDeleteFlag(time.equals(from.plusHours(1)));
+            assertEquals(1, mapper.insert(row));
+            assertNotNull(row.getSeqHealthInfoId());
+            assertEquals(time, mapper.selectByPrimaryKey(row).getHealthInfoRegDate());
+        }
+        assertEquals(List.of(to, from), mapper.selectByHealthInfoRegDate(from, to, 0, 2)
+                .stream().map(HealthInfo::getHealthInfoRegDate).toList());
+        assertEquals(from.plusHours(2), mapper.selectByHealthInfoRegDate(from, to, 2, 2)
+                .getFirst().getHealthInfoRegDate());
+        assertTrue(mapper.selectByHealthInfoRegDate(from, to, 3, 2).isEmpty());
+        var counts = mapper.selectDailyHealthInfoCounts(from, to);
+        assertEquals(List.of(from.toLocalDate(), to.toLocalDate()),
+                counts.stream().map(CompositeMonthlyRegData::getDate).toList());
+        assertEquals(List.of(2, 1), counts.stream().map(CompositeMonthlyRegData::getCount).toList());
+    }
+
+    /** ユーザの採番と論理削除前後の日別集計を、同じトランザクションで確認する。 */
+    @Test
+    void countsUsersByRegistrationDay() {
+        var mapper = session.getMapper(UserMapper.class);
+        var from = LocalDateTime.of(2026, 2, 1, 0, 0);
+        var to = from.plusDays(1);
+        var user = new User();
+        user.setPassword("fixture");
+        user.setPasswordExpire(to.toLocalDate());
+        user.setGenderType(0);
+        user.setBirthDate(from.toLocalDate().minusYears(20));
+        user.setDeleteFlag(false);
+        for (var time : List.of(to, from.minusSeconds(1), from, from.plusHours(1))) {
+            user.setSeqUserId(null);
+            user.setRegDate(time);
+            user.setUpdateDate(time);
+            user.setMailAddress(time + "@example.invalid");
+            user.setApiKey("fixture-" + time);
+            assertEquals(1, mapper.insert(user));
+            assertNotNull(user.getSeqUserId());
+        }
+        var counts = mapper.selectUserByRegDate(from, to);
+        assertEquals(List.of(from.toLocalDate(), to.toLocalDate()),
+                counts.stream().map(CompositeMonthlyRegData::getDate).toList());
+        assertEquals(List.of(2, 1), counts.stream().map(CompositeMonthlyRegData::getCount).toList());
+        user.setDeleteFlag(true);
+        assertEquals(1, mapper.updateByPrimaryKeySelective(user));
+        assertEquals(1, mapper.selectUserByRegDate(from, to).getFirst().getCount());
+        assertEquals(1, mapper.deleteByPrimaryKey(user));
+        assertNull(mapper.selectByPrimaryKey(user));
+    }
+
+    /** 通信ログの期間とページ指定をMapperから直接バインドできる。 */
+    @Test
+    void pagesActiveApiLogsByRegistrationTime() {
+        var mapper = session.getMapper(ApiLogMapper.class);
+        var from = LocalDateTime.of(2026, 2, 1, 0, 0);
+        var to = from.plusHours(2);
+        var row = new ApiLog();
+        row.setApiName("fixture");
+        row.setHttpMethod("GET");
+        row.setUrl("/fixture");
+        for (var time : List.of(to, from, from.plusHours(1), from.minusSeconds(1))) {
+            row.setTransactionId(time.toString());
+            row.setRequestDate(time);
+            row.setRegDate(time);
+            row.setUpdateDate(time);
+            row.setDeleteFlag(time.equals(from.plusHours(1)));
+            assertEquals(1, mapper.insert(row));
+        }
+        assertEquals(from, mapper.selectByRegDate(from, to, 0, 1).getFirst().getRequestDate());
+        assertEquals(to, mapper.selectByRegDate(from, to, 1, 1).getFirst().getRequestDate());
+        assertTrue(mapper.selectByRegDate(from, to, 2, 1).isEmpty());
     }
 
     /** 削除済みの問い合わせを除き、無効な種別の問い合わせも一覧に残す。 */

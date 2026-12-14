@@ -159,6 +159,7 @@ public class WebSecurityConfigTest {
                             .andExpect(status().isOk())
                             .andExpect(jsonPath("$.status").value("UP"));
                     mvc.perform(get("/actuator/env")).andExpect(status().isForbidden());
+                    mvc.perform(get("/actuator/metrics")).andExpect(status().isForbidden());
                     mvc.perform(get("/api/root/roles")).andExpect(status().isForbidden());
                     mvc.perform(get("/api/root/roles").header(HttpHeaders.AUTHORIZATION, "Basic test"))
                             .andExpect(status().isForbidden());
@@ -211,6 +212,9 @@ public class WebSecurityConfigTest {
                             .andExpect(status().isNotFound())
                             .andExpect(result -> assertInstanceOf(NoHandlerFoundException.class,
                                     result.getResolvedException()));
+                    mvc.perform(get("/actuator/metrics/jvm.memory.used")
+                            .header(HttpHeaders.AUTHORIZATION, authorization))
+                            .andExpect(status().isNotFound());
 
                     mvc.perform(get("/api/root/healthcheck").header(HttpHeaders.AUTHORIZATION, authorization))
                             .andExpect(status().isNotFound());

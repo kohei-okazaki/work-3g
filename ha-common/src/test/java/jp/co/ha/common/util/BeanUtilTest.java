@@ -1,10 +1,6 @@
 package jp.co.ha.common.util;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
 
@@ -65,8 +61,10 @@ public class BeanUtilTest {
     @Test
     void resolvesAndInvokesBooleanAccessors() throws ReflectiveOperationException {
         SourceBean bean = new SourceBean();
-        var setter = BeanUtil.getAccessor("active", SourceBean.class, AccessorType.SETTER);
-        var getter = BeanUtil.getAccessor("active", SourceBean.class, AccessorType.GETTER);
+        var setter = BeanUtil.getAccessor("active", SourceBean.class,
+                AccessorType.SETTER);
+        var getter = BeanUtil.getAccessor("active", SourceBean.class,
+                AccessorType.GETTER);
 
         assertEquals("setActive", setter.getName());
         assertEquals("isActive", getter.getName());
@@ -82,7 +80,8 @@ public class BeanUtilTest {
      */
     @Test
     void returnsNullForAnUnknownProperty() {
-        assertNull(BeanUtil.getAccessor("unknown", SourceBean.class, AccessorType.GETTER));
+        assertNull(
+                BeanUtil.getAccessor("unknown", SourceBean.class, AccessorType.GETTER));
     }
 
     /**

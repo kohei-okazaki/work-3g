@@ -1,9 +1,8 @@
 package jp.co.ha.common.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 import java.util.List;
 
@@ -24,6 +23,7 @@ import org.springframework.web.util.ServletRequestPathUtils;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.handler.MappedInterceptor;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import jp.co.ha.common.system.SystemProperties;
 import jp.co.ha.common.system.SystemProperties.Environment;
 import jp.co.ha.common.web.interceptor.RequestInterceptor;
@@ -102,7 +102,7 @@ public class CommonConfigTest {
     @Test
     void registersRequestInterceptorForAllPaths() {
         VisibleRegistry registry = new VisibleRegistry();
-        new CommonConfig().addInterceptors(registry);
+        new CommonConfig().requestLogging(mock(MeterRegistry.class)).addInterceptors(registry);
         assertEquals(1, registry.entries().size());
         MappedInterceptor interceptor = assertInstanceOf(MappedInterceptor.class,
                 registry.entries().getFirst());
