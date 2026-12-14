@@ -15,6 +15,7 @@
 
     <springboot-version>4.2.0</springboot-version>
     <aws-version>2.59.13</aws-version>
+    <commons-csv-version>1.14.1</commons-csv-version>
     <poi-version>6.0.0</poi-version>
     <mybatis-version>3.6.0</mybatis-version>
     <mybatis-spring-version>4.1.0</mybatis-spring-version>
@@ -265,6 +266,14 @@
       <artifactId>poi-ooxml</artifactId>
       <version>${poi-version}</version>
     </dependency>
+
+    <dependencies>
+      <dependency>
+        <groupId>org.apache.commons</groupId>
+        <artifactId>commons-csv</artifactId>
+        <version>${commons-csv-version}</version>
+      </dependency>
+    </dependencies>
 
     <dependency>
       <groupId>org.apache.commons</groupId>

@@ -116,6 +116,31 @@ public class DailyBatchLogWriterTest {
     }
 
     /**
+     * 0件でもヘッダーだけの圧縮ファイルを連携する。
+     *
+     * @throws Exception
+     *     日次CSVの生成または読み込みに失敗した場合
+     */
+    @Test
+    public void uploadsHeaderOnlyWhenEmpty() throws Exception {
+        StepExecution step = mock(StepExecution.class);
+        when(step.getStatus()).thenReturn(BatchStatus.COMPLETED);
+        doAnswer(invocation -> {
+            File file = invocation.getArgument(1);
+            try (var input = new GZIPInputStream(Files.newInputStream(file.toPath()))) {
+                assertThat(new String(input.readAllBytes(), StandardCharsets.UTF_8))
+                        .isEqualTo("jobInstanceId,jobName,startDate,endDate" + System.lineSeparator());
+            }
+            return null;
+        }).when(S3).putFile(eq(S3_KEY), any(File.class));
+        writer.beforeStep(step);
+        writer.open(new ExecutionContext());
+        writer.close();
+        verify(S3).putFile(eq(S3_KEY), any(File.class));
+        assertThat(tempDir.resolve(FILE_NAME + ".csv.gz")).doesNotExist();
+    }
+
+    /**
      * 終了状態を設定したステップで日次バッチ実行ログを1件出力する。
      *
      * @param status

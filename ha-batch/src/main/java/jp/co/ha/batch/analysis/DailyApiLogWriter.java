@@ -23,10 +23,6 @@ import jp.co.ha.common.aws.AwsS3Component;
 @StepScope
 public class DailyApiLogWriter extends BaseDailyAnalysisWriter<DailyApiLogCsvModel> {
 
-    /** CSV項目名配列 */
-    private static final String[] COLUMN_NAME_ARRAY = new String[] { "transactionId",
-            "httpMethod", "url", "body", "requestDate", "httpStatus", "responseDate" };
-
     /**
      * API通信ログの分析項目をCSV列として設定する。
      *
@@ -41,22 +37,8 @@ public class DailyApiLogWriter extends BaseDailyAnalysisWriter<DailyApiLogCsvMod
      */
     public DailyApiLogWriter(BatchProperties batchProps, AwsS3Component s3,
             SlackApiComponent slack, @Value("#{jobParameters[d]}") String targetDate) {
-        super(batchProps, s3, slack, targetDate, COLUMN_NAME_ARRAY);
+        super(batchProps.getDailyApiLogAnalysis().getTempDirPath(),
+                batchProps.getDailyApiLogAnalysis().getFileName(), s3::putFile, slack,
+                targetDate, DailyApiLogCsvModel.HEADER, DailyApiLogCsvModel::toCsvLine);
     }
-
-    @Override
-    public String getTempDirPath(BatchProperties batchProps) {
-        return batchProps.getDailyApiLogAnalysis().getTempDirPath();
-    }
-
-    @Override
-    public String getFileName(BatchProperties batchProps) {
-        return batchProps.getDailyApiLogAnalysis().getFileName();
-    }
-
-    @Override
-    public String[] getColumnArray() {
-        return COLUMN_NAME_ARRAY;
-    }
-
 }

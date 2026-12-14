@@ -60,7 +60,7 @@ flowchart LR
 
 | 領域 | リポジトリ上の宣言 |
 | --- | --- |
-| Java | Java 25、Spring Boot 4.2.0、Spring MVC / Security、Spring Batch 6.1.0、Thymeleaf、MyBatis 3.6.0、AWS SDK for Java v2。Flyway は実行時ライブラリ 12.11.0 と手動操作用 Maven プラグイン 13.13.0 を使う。[親 POM](ha-pom/pom.xml) · [DB POM](ha-db/pom.xml) |
+| Java | Java 25、Spring Boot 4.2.0、Spring MVC / Security、Spring Batch 6.1.0、Thymeleaf、MyBatis 3.6.0、Apache Commons CSV 1.14.1、AWS SDK for Java v2。Flyway は実行時ライブラリ 12.11.0 と手動操作用 Maven プラグイン 13.13.0 を使う。[親 POM](ha-pom/pom.xml) · [DB POM](ha-db/pom.xml) |
 | 管理者 UI | Node.js 24（Docker・CI）、Nuxt 4.6.4、Vue 3.5.44、Vuetify 4.3.0、Axios。[Dockerfile](Dockerfile.ha-root-front) · [package.json](ha-root/front/package.json) |
 | Python | Track は Python 3.14.8、Django 5.2.18、Django REST Framework 3.18.3、Gunicorn、boto3。計算 API は CloudFormation の既定で Python 3.14。[Track Dockerfile](Dockerfile.ha-track) · [Track 依存宣言](ha_track/requirements.txt) · [計算 API テンプレート](ha-calc-api/template.yaml) |
 | データ | MySQL 9.7.4（ローカルイメージと dev の変数例）、DynamoDB、S3。[Compose](ha-build/docker/docker-compose.yml) · [dev 変数例](ha-infra/terraform/01_applications/environments/dev/terraform.tfvars.example) |

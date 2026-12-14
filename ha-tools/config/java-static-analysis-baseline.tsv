@@ -2,7 +2,6 @@
 # Tool, module, source/class, rule and source/instance hash (tab-separated).
 spotbugs	ha-common	jp.co.ha.common.crypt.CaesarCrypter	DM_BOXED_PRIMITIVE_FOR_PARSING	8b9b607acf48c587311dc529a73de469
 spotbugs	ha-common	jp.co.ha.common.crypt.CaesarCrypter	DM_BOXED_PRIMITIVE_FOR_PARSING	9aaed04973a461fc25b47e86c95da515
-spotbugs	ha-common	jp.co.ha.common.io.file.csv.writer.CsvWriter	EI_EXPOSE_REP2	ebd38be184b4d456ce8b298f087c26fb
 spotbugs	ha-common	jp.co.ha.common.io.file.excel.builder.BaseExcelBuilder	EI_EXPOSE_REP2	81d1d07bd2052958aa1c0c7adf408a82
 spotbugs	ha-common	jp.co.ha.common.util.FileUtil	RV_RETURN_VALUE_IGNORED_BAD_PRACTICE	cdacc10b70424946b5a9b5a66728f2a5
 spotbugs	ha-common	jp.co.ha.common.util.StringUtil	SBSC_USE_STRINGBUFFER_CONCATENATION	77f571ac8660539c71ae1f5391fbc31c
@@ -90,12 +89,7 @@ spotbugs	ha-root	jp.co.ha.root.contents.user.response.UserRetrieveApiResponse	EI
 spotbugs	ha-dashboard	jp.co.ha.dashboard.user.controller.UserRecoveryController	DLS_DEAD_LOCAL_STORE	27d5e60b2f3453dfb986e6147903699c
 spotbugs	ha-dashboard	jp.co.ha.dashboard.view.DashboardView	EI_EXPOSE_REP	3a4f5939a933c3cf785a1599703c0452
 spotbugs	ha-batch	jp.co.ha.batch.analysis.BaseDailyAnalysisMySQLReader	CT_CONSTRUCTOR_THROW	d7e36360e574db5d025129864db036e6
-spotbugs	ha-batch	jp.co.ha.batch.analysis.BaseDailyAnalysisWriter	EI_EXPOSE_REP2	5b9531459cfd60d4cbd516f3110d3d71
-spotbugs	ha-batch	jp.co.ha.batch.analysis.BaseDailyAnalysisWriter	EI_EXPOSE_REP2	85748d5d77f0dc68660bca26819c1b1c
 spotbugs	ha-batch	jp.co.ha.batch.analysis.BaseDailyAnalysisWriter	EI_EXPOSE_REP2	9abe5e6a365831c9bee4fbfec0ab2ce4
-spotbugs	ha-batch	jp.co.ha.batch.analysis.DailyApiLogWriter	EI_EXPOSE_REP	1427a591658bb170d15eec12c1d7ee0e
-spotbugs	ha-batch	jp.co.ha.batch.analysis.DailyHealthInfoWriter	EI_EXPOSE_REP	4f316a2ec0861c5b9506b49f1a308fb4
-spotbugs	ha-batch	jp.co.ha.batch.analysis.DailyUserWriter	EI_EXPOSE_REP	75c71c9798c000899fd78c7b22de0eac
 spotbugs	ha-batch	jp.co.ha.batch.base.BatchProperties	EI_EXPOSE_REP	5cdb37566a8ab25f8b88635692178292
 spotbugs	ha-batch	jp.co.ha.batch.base.BatchProperties	EI_EXPOSE_REP	5e6f929aa1f4f90b2828b7fe5ff08561
 spotbugs	ha-batch	jp.co.ha.batch.base.BatchProperties	EI_EXPOSE_REP	60181fbd6ffe272a63ccab9c471291bf

@@ -1,18 +1,13 @@
 package jp.co.ha.business.io.file.csv.model;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
-import java.io.PrintWriter;
-import java.io.StringWriter;
+import java.io.IOException;
 import java.math.BigDecimal;
-import java.util.List;
 
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVParser;
 import org.junit.jupiter.api.Test;
-import org.springframework.batch.infrastructure.item.file.transform.BeanWrapperFieldExtractor;
-import org.springframework.batch.infrastructure.item.file.transform.DelimitedLineAggregator;
-
-import jp.co.ha.business.io.file.csv.writer.MonthlyHealthInfoSummaryCsvWriter;
-import jp.co.ha.common.io.file.csv.CsvConfig.CsvConfigBuilder;
 
 /**
  * 日次・月次バッチが出力するCSVの列名、順序、数値精度を検証する。
@@ -36,7 +31,7 @@ public class CsvModelContractTest {
         record.setResponseDate("2026/05/04 03:02:02");
 
         assertEquals("tx-9,POST,https://example.test/,body-data,2026/05/04 03:02:01,200,2026/05/04 03:02:02",
-                csv(record, "transactionId", "httpMethod", "url", "body", "requestDate", "httpStatus", "responseDate"));
+                record.toCsvLine());
     }
 
     /**
@@ -51,7 +46,7 @@ public class CsvModelContractTest {
         record.setEndDate("2026/05/04 03:02:02");
 
         assertEquals("4294967296,dailyExport,2026/05/04 03:02:01,2026/05/04 03:02:02",
-                csv(record, "jobInstanceId", "jobName", "startDate", "endDate"));
+                record.toCsvLine());
     }
 
     /**
@@ -69,8 +64,7 @@ public class CsvModelContractTest {
         record.setHealthInfoRegDate("2026/05/04 03:02:01");
 
         assertEquals("9,8,171.50,63.20,21.50,64.70,2026/05/04 03:02:01",
-                csv(record, "seqHealthInfoId", "seqUserId", "height", "weight", "bmi",
-                        "standardWeight", "healthInfoRegDate"));
+                record.toCsvLine());
     }
 
     /**
@@ -95,13 +89,11 @@ public class CsvModelContractTest {
 
         assertEquals("8,1,1989/05/04,false,2026/11/04,note,62.50,2026/05/01 12:00:00,2026/05/04 12:00:00,"
                 + "true,false,true,false",
-                csv(record, "seqUserId", "genderType", "birthDate", "deleteFlag", "passwordExpire",
-                        "remarks", "goalWeight", "regDate", "updateDate", "headerFlag", "footerFlag",
-                        "maskFlag", "enclosureCharFlag"));
+                record.toCsvLine());
     }
 
     /**
-     * 月次サマリーの末尾にBMI範囲ID、更新日時、作成日時が出力されることを検証する。
+     * 月次サマリーの末尾にBMI範囲ID、作成日時、更新日時が出力されることを検証する。
      */
     @Test
     void writesMonthlyColumnsInImportOrder() {
@@ -115,34 +107,36 @@ public class CsvModelContractTest {
         record.setSeqBmiRangeMtId(3L);
         record.setUpdateDate("2026/05/05 12:00:00");
         record.setRegDate("2026/05/04 12:00:00");
-        var output = new StringWriter();
-        var config = new CsvConfigBuilder("monthly.csv", ".").build();
-
-        try (var writer = new MonthlyHealthInfoSummaryCsvWriter(config, new PrintWriter(output))) {
-            writer.execute(List.of(record));
-            writer.flush();
-        }
-
-        assertEquals("8,171.50,63.20,21.50,64.70,2026/05/04 03:02:01,3,2026/05/05 12:00:00,"
-                + "2026/05/04 12:00:00", output.toString().strip());
+        assertEquals("8,171.50,63.20,21.50,64.70,2026/05/04 03:02:01,3,2026/05/04 12:00:00,"
+                + "2026/05/05 12:00:00", record.toCsvLine());
     }
 
     /**
-     * 日次バッチと同じプロパティ抽出と区切り文字でモデルを1行にする。
+     * API本文や備考中のカンマ・引用符・改行を保持し、後続列がずれないことを検証する。
      *
-     * @param <T>
-     *     日次CSVモデルの型
-     * @param record
-     *     CSV行へ変換するモデル
-     * @param columns
-     *     日次バッチが指定するJavaBeanプロパティ名
-     * @return 列の順序を固定したCSV行
+     * @throws IOException
+     *     CSVの再読込に失敗した場合
      */
-    private <T> String csv(T record, String... columns) {
-        var extractor = new BeanWrapperFieldExtractor<T>();
-        extractor.setNames(columns);
-        var aggregator = new DelimitedLineAggregator<T>();
-        aggregator.setFieldExtractor(extractor);
-        return aggregator.aggregate(record);
+    @Test
+    void roundTripsFreeText() throws IOException {
+        var log = new DailyApiLogCsvModel();
+        String body = "{\"a\":1,\r\n\"b\":2}";
+        log.setBody(body);
+        log.setHttpStatus("200");
+        try (var parser = CSVParser.parse(log.toCsvLine(), CSVFormat.RFC4180)) {
+            var rows = parser.getRecords();
+            assertEquals(1, rows.size());
+            assertEquals(7, rows.getFirst().size());
+            assertEquals(body, rows.getFirst().get(3));
+            assertEquals("200", rows.getFirst().get(5));
+        }
+        var user = new DailyUserCsvModel();
+        user.setRemarks("備考,\"引用\"\n続き");
+        try (var parser = CSVParser.parse(user.toCsvLine(), CSVFormat.RFC4180)) {
+            var rows = parser.getRecords();
+            assertEquals(1, rows.size());
+            assertEquals(13, rows.getFirst().size());
+            assertEquals(user.getRemarks(), rows.getFirst().get(5));
+        }
     }
 }

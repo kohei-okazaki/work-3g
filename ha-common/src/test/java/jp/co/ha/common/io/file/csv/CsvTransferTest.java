@@ -1,173 +1,112 @@
 package jp.co.ha.common.io.file.csv;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
-import java.io.PrintWriter;
-import java.io.StringWriter;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.List;
-import java.util.StringJoiner;
+
+import jakarta.servlet.http.HttpServletResponse;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.CommonErrorCode;
-import jp.co.ha.common.io.file.csv.CsvConfig.CsvConfigBuilder;
-import jp.co.ha.common.io.file.csv.annotation.CsvDownloadModel;
-import jp.co.ha.common.io.file.csv.model.BaseCsvModel;
-import jp.co.ha.common.io.file.csv.reader.CsvReader;
+import jp.co.ha.common.exception.SystemException;
 import jp.co.ha.common.io.file.csv.service.CsvDownloadService;
 import jp.co.ha.common.io.file.csv.service.CsvUploadService;
-import jp.co.ha.common.io.file.csv.writer.CsvWriter;
-import jp.co.ha.common.type.Charset;
-import jp.co.ha.common.util.StringUtil;
 
 /**
- * CSVの列マッピング、列数の検証、見出し・末尾行・囲み文字の出力を検証する。
+ * CSVのレコード境界、入出力の失敗と応答設定を検証する。
  *
  * @version 1.0.0
  */
 public class CsvTransferTest {
 
+    /** 任意の2列を受け取るテスト用の変換処理 */
+    private static final CsvUploadService<List<String>> UPLOAD = record -> {
+        if (record.size() != 2) {
+            throw new SystemException(CommonErrorCode.FILE_UPLOAD_ERROR, "列数不正");
+        }
+        return record.toList();
+    };
+
+    /** ダウンロード先のパスと出力条件 */
+    private static final CsvDownloadOptions OPTIONS = new CsvDownloadOptions(
+            Path.of("folder", "report.csv"), true, true, false, true);
+
     /**
-     * UTF-8の複数行を入力順でBeanへ変換することを確認する。
+     * ヘッダーを読み飛ばさず、引用符内のカンマ、二重引用符、改行、末尾空列を保持する。
      *
      * @throws BaseException
-     *     検証用CSVを読み込めない場合
+     *     読み込みに失敗した場合
      */
     @Test
     void importsRowsFromMultipartCsv() throws BaseException {
-        CsvUploadService<Row> upload = file -> new Reader().readMultipartFile(file, Charset.UTF_8);
-        MockMultipartFile csv = new MockMultipartFile("file", "report.csv", "text/csv",
-                "名前,計測値\n体重,70\n".getBytes(StandardCharsets.UTF_8));
-
-        List<Row> rows = upload.upload(csv);
-        assertEquals(List.of("名前", "体重"), rows.stream().map(Row::getLabel).toList());
-        assertEquals(List.of("計測値", "70"), rows.stream().map(Row::getValue).toList());
-    }
-
-    /** 欠けた列を誤ってストレージに入れないよう、異なる列数を検出することを確認する。 */
-    @Test
-    void rejectsRecordsWithMissingColumns() {
-        var error = assertThrows(BaseException.class, () -> new Reader().read("体重"));
-        assertEquals(CommonErrorCode.FILE_UPLOAD_ERROR, error.getErrorCode());
+        var csv = new MockMultipartFile("file", "report.csv", "text/csv",
+                "名前,計測値\n体重,70\n\"a,\"\"b\"\"\r\nc\",\r\n".getBytes(StandardCharsets.UTF_8));
+        assertEquals(List.of(List.of("名前", "計測値"), List.of("体重", "70"),
+                List.of("a,\"b\"\r\nc", "")), UPLOAD.upload(csv));
+        assertTrue(UPLOAD.read(new ByteArrayInputStream(new byte[0])).isEmpty());
     }
 
     /**
-     * 構成とモデル注釈に応じてCSVのヘッダー、本文、フッターを整形することを確認する。
+     * 列不足、空行、引用符の閉じ忘れ、文字コード不正を区別し、失敗時も入力を閉じる。
      *
-     * @throws BaseException
-     *     検証用CSVを書き出せない場合
+     * @throws IOException
+     *     ストリームの検証に失敗した場合
      */
     @Test
-    void writesConfiguredHeaderFooterAndEnclosure() throws BaseException {
-        CsvConfig config = new CsvConfigBuilder("report.csv", ".")
-                .hasHeader(true).hasFooter(true).hasEnclosure(true)
-                .csvFileChar(CsvFileChar.of("'")).build();
-        CsvDownloadService<Row> download = (printWriter, conf, rows) -> {
-            try (Writer writer = new Writer(conf, printWriter)) {
-                writer.execute(rows);
-                writer.flush();
+    void rejectsInvalidRecordsAndClosesInput() throws IOException {
+        for (String text : List.of("体重", "a,b\n\n", "\"a,b", "\"a\"b,c")) {
+            var input = spy(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)));
+            var error = assertThrows(BaseException.class, () -> UPLOAD.read(input));
+            assertEquals(CommonErrorCode.FILE_UPLOAD_ERROR, error.getErrorCode());
+            verify(input).close();
+        }
+        var bytes = new ByteArrayInputStream(new byte[] { 'a', ',', (byte) 0xff });
+        assertEquals(CommonErrorCode.FILE_READING_ERROR,
+                assertThrows(BaseException.class, () -> UPLOAD.read(bytes)).getErrorCode());
+        var file = mock(MultipartFile.class);
+        when(file.getInputStream()).thenThrow(new IOException());
+        assertEquals(CommonErrorCode.FILE_READING_ERROR,
+                assertThrows(BaseException.class, () -> UPLOAD.upload(file)).getErrorCode());
+    }
+
+    /**
+     * 応答にはファイル名だけを公開し、囲み・改行・文字コード設定を反映する。
+     *
+     * @throws Exception
+     *     出力に失敗した場合
+     */
+    @Test
+    void writesConfiguredHeaderFooterAndEnclosure() throws Exception {
+        CsvDownloadService<String> download = (writer, config, rows) -> {
+            var format = config.format();
+            if (config.hasHeader()) {
+                writer.println(format.format("項目", "値"));
+            }
+            writer.print(format.format(rows.getFirst(), "70"));
+            if (config.hasFooter()) {
+                writer.println();
+                writer.print(format.format("以上", ""));
             }
         };
-        Row row = new Row();
-        row.setLabel("体重");
-        row.setValue("70");
-
-        StringWriter output = new StringWriter();
-        download.download(new PrintWriter(output), config, List.of(row));
-        assertEquals(String.join(StringUtil.NEW_LINE, "'項目','値'", "'体重','70'", "'以上',''"),
-                output.toString());
-        assertEquals(Charset.UTF_8, config.getCharset());
-        assertEquals("report.csv", config.getFileName());
-    }
-
-    /**
-     * 検証用CSVの列順とヘッダー、フッターを定義するモデル。
-     *
-     * @version 1.0.0
-     */
-    @CsvDownloadModel(headerNames = { "項目", "値" }, footerNames = { "以上", "" })
-    public static class Row implements BaseCsvModel {
-        /** 計測項目名を格納する第1列。 */
-        private String label;
-        /** 計測値を格納する第2列。 */
-        private String value;
-
-        /**
-         * CSVのラベル列の値を取得する。
-         *
-         * @return CSV上の項目名
-         */
-        public String getLabel() {
-            return label;
-        }
-
-        /**
-         * CSVのラベル列に対応する値を設定する。
-         *
-         * @param label
-         *     第1列から取り込む項目名
-         */
-        public void setLabel(String label) {
-            this.label = label;
-        }
-
-        /**
-         * CSVの値列に対応する数値を取得する。
-         *
-         * @return CSV上の計測値
-         */
-        public String getValue() {
-            return value;
-        }
-
-        /**
-         * 入出力するCSVの値列に対応する数値を設定する。
-         *
-         * @param value
-         *     第2列から取り込む計測値
-         */
-        public void setValue(String value) {
-            this.value = value;
-        }
-    }
-
-    /**
-     * CSVのリフレクションによるマッピングを行モデルへ適用する。
-     *
-     * @version 1.0.0
-     */
-    public static class Reader extends CsvReader<Row> {
-    }
-
-    /**
-     * CSV行の書き出しを二列の検証用データへ適用する。
-     *
-     * @version 1.0.0
-     */
-    public static class Writer extends CsvWriter<Row> {
-
-        /**
-         * 検証用の出力先とCSV構成を設定する。
-         *
-         * @param config
-         *     囲み文字や見出しの設定
-         * @param writer
-         *     出力先のライター
-         */
-        public Writer(CsvConfig config, PrintWriter writer) {
-            super(config, writer);
-        }
-
-        @Override
-        protected void writeData(StringJoiner output, Row row) {
-            StringJoiner columns = new StringJoiner(StringUtil.COMMA);
-            write(columns, row.getLabel());
-            write(columns, row.getValue());
-            output.add(columns.toString());
-        }
+        var response = new MockHttpServletResponse();
+        download.download(response, OPTIONS, List.of("体重"));
+        assertEquals(String.join(System.lineSeparator(), "\"項目\",\"値\"", "\"体重\",\"70\"", "\"以上\",\"\""),
+                response.getContentAsString());
+        assertEquals("UTF-8", response.getCharacterEncoding());
+        assertEquals("attachment; filename=report.csv", response.getHeader("Content-Disposition"));
+        var broken = mock(HttpServletResponse.class);
+        when(broken.getWriter()).thenThrow(new IOException());
+        assertEquals(CommonErrorCode.FILE_WRITE_ERROR, assertThrows(BaseException.class,
+                () -> download.download(broken, OPTIONS, List.of())).getErrorCode());
     }
 }

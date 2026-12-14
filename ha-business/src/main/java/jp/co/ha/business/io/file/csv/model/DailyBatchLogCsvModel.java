@@ -1,13 +1,17 @@
 package jp.co.ha.business.io.file.csv.model;
 
-import jp.co.ha.common.io.file.csv.model.BaseCsvModel;
+import org.apache.commons.csv.CSVFormat;
 
 /**
  * 日次バッチ起動ログデータ分析連携CSV Model
  *
  * @version 1.0.0
  */
-public class DailyBatchLogCsvModel implements BaseCsvModel {
+public class DailyBatchLogCsvModel {
+
+    /** バッチで明細より先に出力する列名 */
+    public static final String HEADER = CSVFormat.RFC4180.format(
+            "jobInstanceId", "jobName", "startDate", "endDate");
 
     /** 起動ログの集計対象となるバッチジョブインスタンスの識別子 */
     private long jobInstanceId;
@@ -94,4 +98,13 @@ public class DailyBatchLogCsvModel implements BaseCsvModel {
         this.jobName = jobName;
     }
 
+    /**
+     * バッチが改行を付加するため、レコード区切りを含めずに列順を固定して整形する。
+     *
+     * @return CSVの明細1件
+     */
+    public String toCsvLine() {
+        return CSVFormat.RFC4180.format(
+                jobInstanceId, jobName, startDate, endDate);
+    }
 }

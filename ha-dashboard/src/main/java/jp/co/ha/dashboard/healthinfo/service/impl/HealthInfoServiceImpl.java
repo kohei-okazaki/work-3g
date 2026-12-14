@@ -4,6 +4,7 @@ import static jp.co.ha.business.exception.BusinessErrorCode.HEALTH_INFO_REGIST_A
 import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS_NOSEP;
 
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -23,10 +24,7 @@ import jp.co.ha.business.io.file.csv.model.HealthInfoCsvDownloadModel;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.common.io.file.csv.CsvConfig;
-import jp.co.ha.common.io.file.csv.CsvConfig.CsvConfigBuilder;
-import jp.co.ha.common.io.file.csv.CsvFileChar;
-import jp.co.ha.common.util.BeanUtil;
+import jp.co.ha.common.io.file.csv.CsvDownloadOptions;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.common.util.FileUtil.FileExtension;
 import jp.co.ha.common.web.api.ApiConnectInfo;
@@ -96,7 +94,12 @@ public class HealthInfoServiceImpl implements HealthInfoService {
     public List<HealthInfoCsvDownloadModel> toModelList(List<HealthInfo> healthInfo) {
         return healthInfo.stream().map(e -> {
             HealthInfoCsvDownloadModel model = new HealthInfoCsvDownloadModel();
-            BeanUtil.copy(e, model);
+            model.setSeqUserId(e.getSeqUserId());
+            model.setHeight(e.getHeight());
+            model.setWeight(e.getWeight());
+            model.setBmi(e.getBmi());
+            model.setStandardWeight(e.getStandardWeight());
+            model.setHealthInfoRegDate(e.getHealthInfoRegDate());
             return model;
         }).collect(Collectors.toList());
     }
@@ -145,22 +148,15 @@ public class HealthInfoServiceImpl implements HealthInfoService {
     }
 
     @Override
-    public CsvConfig getCsvConfig(HealthInfoFileSetting entity) throws BaseException {
+    public CsvDownloadOptions getCsvDownloadOptions(HealthInfoFileSetting entity) throws BaseException {
 
         // ファイル名
         String fileName = "healthInfoRegist_" + DateTimeUtil
                 .toString(DateTimeUtil.getSysDate(), YYYYMMDDHHMMSS_NOSEP)
                 + FileExtension.CSV;
-        // ファイル出力先
-        String path = null;
-
-        return new CsvConfigBuilder(fileName, path)
-                .hasHeader(entity.getHeaderFlag())
-                .hasFooter(entity.getFooterFlag())
-                .csvFileChar(CsvFileChar.DOUBLE_QUOTE)
-                .hasEnclosure(entity.getEnclosureCharFlag())
-                .useMask(entity.getMaskFlag())
-                .build();
+        Path file = Path.of(fileName);
+        return new CsvDownloadOptions(file, entity.getHeaderFlag(), entity.getFooterFlag(),
+                entity.getMaskFlag(), entity.getEnclosureCharFlag());
     }
 
     /**

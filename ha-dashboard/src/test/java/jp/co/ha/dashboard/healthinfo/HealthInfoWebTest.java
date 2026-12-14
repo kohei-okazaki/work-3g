@@ -283,6 +283,8 @@ public class HealthInfoWebTest {
         verify(storage).putFile(eq("healthinfo-file-reference/42/" + fileName), saved.capture());
         assertEquals(outputDirectory.resolve("42").resolve(fileName), saved.getValue().toPath());
         assertEquals(rows, Files.readAllLines(saved.getValue().toPath()));
+        assertEquals(String.join(System.lineSeparator(), rows), response.getContentAsString());
+        assertEquals(response.getContentAsString() + System.lineSeparator(), Files.readString(saved.getValue().toPath()));
         assertWorkbook("/healthinforeference/exceldownload", 3, "****");
     }
 
@@ -449,13 +451,15 @@ public class HealthInfoWebTest {
         mvc.perform(multipart(path).with(csrf()))
                 .andExpect(view().name("healthinfofile/input"))
                 .andExpect(model().attributeHasFieldErrors("healthInfoFileForm", "multipartFile"));
-        for (String row : List.of("42,170", "42,bad,65", "43,170,65")) {
+        var invalidCsv = List.of("42,170", "42,170,", "42,170,65,", "\n", "42,170,\"65");
+        for (String row : List.of("42,170", "42,170,", "42,170,65,", "\n", "42,170,\"65",
+                "42,,65", "42,bad,65", "43,170,65")) {
             var file = new MockMultipartFile("multipartFile", "test.csv", "text/csv",
                     ("42,170,65\n" + row).getBytes(StandardCharsets.UTF_8));
             mvc.perform(multipart(path).file(file).with(csrf()))
                     .andExpect(view().name("error/index"))
                     .andExpect(request().attribute("errorMessage",
-                            endsWith(row.equals("42,170") ? "(CW0013)" : "(DW0026)")));
+                            endsWith(invalidCsv.contains(row) ? "(CW0013)" : "(DW0026)")));
         }
         assertNull(session.getAttribute(FILE_KEY));
         verifyNoInteractions(storage, api, logs, mail);

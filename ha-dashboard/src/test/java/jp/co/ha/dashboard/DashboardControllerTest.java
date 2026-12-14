@@ -39,6 +39,7 @@ import jp.co.ha.dashboard.breathingcapacity.controller.BreathingCapacityControll
 import jp.co.ha.dashboard.breathingcapacity.form.BreathingCapacityForm;
 import jp.co.ha.dashboard.calorie.controller.CalorieCalcController;
 import jp.co.ha.dashboard.calorie.form.CalorieCalcForm;
+import jp.co.ha.business.healthInfo.service.impl.HealthInfoCsvUploadServiceImpl;
 import jp.co.ha.dashboard.healthinfo.controller.HealthInfoFileRegistController;
 import jp.co.ha.dashboard.healthinfo.controller.HealthInfoReferenceController;
 import jp.co.ha.dashboard.healthinfo.controller.HeathInfoRefDetailController;
@@ -196,7 +197,7 @@ public class DashboardControllerTest {
             var service = new HealthInfoFileRegistServiceImpl(null, null, null, null,
                     new BeanValidator(factory.getValidator()));
             var controller = createController(HealthInfoFileRegistController.class,
-                    null, service, new SessionComponent(), storage);
+                    new HealthInfoCsvUploadServiceImpl(), service, new SessionComponent(), storage);
             var request = new MockHttpServletRequest();
             var account = new User();
             account.setSeqUserId(42L);
