@@ -15,7 +15,7 @@
   </parent>
 
   <properties>
-    <jacoco.minimum.line.coverage>0.16</jacoco.minimum.line.coverage>
+    <jacoco.minimum.line.coverage>0.164</jacoco.minimum.line.coverage>
     <flyway-maven-plugin-version>13.13.0</flyway-maven-plugin-version>
     <SPRING_DATASOURCE_URL>${env.SPRING_DATASOURCE_URL}</SPRING_DATASOURCE_URL>
     <SPRING_DATASOURCE_USERNAME>${env.SPRING_DATASOURCE_USERNAME}</SPRING_DATASOURCE_USERNAME>

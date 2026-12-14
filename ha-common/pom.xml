@@ -15,7 +15,7 @@
   </parent>
 
   <properties>
-    <jacoco.minimum.line.coverage>0.73</jacoco.minimum.line.coverage>
+    <jacoco.minimum.line.coverage>0.90</jacoco.minimum.line.coverage>
   </properties>
 
   <build>

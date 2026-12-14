@@ -34,6 +34,8 @@ Java・Python・Terraform はモジュール名の代わりに `--all` を渡す
 
 ## 検証範囲と出力先
 
+[Java の行カバレッジ下限と JUnit 拡充前後の比較](java-coverage.md)
+
 | 領域 | 実行内容 | レポート |
 | --- | --- | --- |
 | Java | [親 POM](../ha-pom/pom.xml) の `clean verify`（`local,ci-quality`、`!integration`）でコンパイル、JUnit、JaCoCo、Checkstyle、SpotBugs、既知指摘比較を各1回実行 | 各モジュールの `target/` 以下の `surefire-reports/`、`failsafe-reports/`（生成時）、`checkstyle-result.xml`、`spotbugsXml.xml`、`site/jacoco/index.html` と `jacoco.xml` |

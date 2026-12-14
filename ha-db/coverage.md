@@ -1,6 +1,6 @@
 # ha-db のテストとカバレッジ
 
-Entity、Key、Example とその内部クラスも含め、モジュール全体の行カバレッジに POM の下限 16% を適用する。
+Entity、Key、Example とその内部クラスも含め、モジュール全体の行カバレッジに POM の下限 16.4% を適用する。[下限の算出根拠](../ha-docs/java-coverage.md)
 
 ## 実行方法
 
