@@ -1,6 +1,7 @@
 package jp.co.ha.business.db.crud.read.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -32,6 +33,7 @@ import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
 import jp.co.ha.common.db.SelectOption.SortType;
 import jp.co.ha.business.cache.BmiRangeMtCacheComponent;
+import jp.co.ha.business.component.InquiryComponent.Status;
 import jp.co.ha.business.cache.RootRoleMtCacheComponent;
 import jp.co.ha.business.db.crud.read.ApiLogSearchService;
 import jp.co.ha.business.db.crud.read.BatchJobSearchService;
@@ -68,6 +70,7 @@ import jp.co.ha.db.entity.UserHealthGoal;
 import jp.co.ha.db.entity.UserHealthGoalExample;
 import jp.co.ha.db.entity.UserRecoveryToken;
 import jp.co.ha.db.entity.UserRecoveryTokenExample;
+import jp.co.ha.db.entity.custom.CompositeInquiry;
 import jp.co.ha.db.entity.custom.CustomJobData;
 import jp.co.ha.db.mapper.ApiLogMapper;
 import jp.co.ha.db.mapper.BmiRangeMtMapper;
@@ -81,6 +84,7 @@ import jp.co.ha.db.mapper.RootRoleMtMapper;
 import jp.co.ha.db.mapper.RootUserNoteInfoMapper;
 import jp.co.ha.db.mapper.UserHealthGoalMapper;
 import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
+import jp.co.ha.db.mapper.custom.CompositeInquriyMapper;
 import jp.co.ha.db.mapper.custom.CustomJobMapper;
 
 /**
@@ -89,6 +93,105 @@ import jp.co.ha.db.mapper.custom.CustomJobMapper;
  * @version 1.0.0
  */
 public class AdditionalSearchServicesTest {
+
+    /**
+     * お知らせ件数は未削除分に限定し、ID指定時だけ対象を絞る。
+     */
+    @Test
+    void countsActiveNewsWithAndWithoutId() {
+        var mapper = mock(NewsInfoMapper.class);
+        var service = new NewsInfoSearchServiceImpl(mapper);
+        when(mapper.countByExample(any(NewsInfoExample.class))).thenReturn(7L, 1L);
+
+        assertEquals(7L, service.countBySeqNewsInfoId(null));
+        assertEquals(1L, service.countBySeqNewsInfoId(42L));
+
+        var examples = ArgumentCaptor.forClass(NewsInfoExample.class);
+        verify(mapper, times(2)).countByExample(examples.capture());
+        var all = examples.getAllValues().getFirst().getOredCriteria().getFirst().getAllCriteria();
+        assertEquals(1, all.size());
+        assertEquals("DELETE_FLAG =", all.getFirst().getCondition());
+        assertEquals(false, all.getFirst().getValue());
+        var byId = examples.getValue().getOredCriteria().getFirst().getAllCriteria();
+        assertEquals(List.of("SEQ_NEWS_INFO_ID =", "DELETE_FLAG ="),
+                byId.stream().map(NewsInfoExample.Criterion::getCondition).toList());
+        assertEquals(List.of(42L, false), byId.stream().map(NewsInfoExample.Criterion::getValue).toList());
+    }
+
+    /**
+     * 問い合わせ一覧では指定ページと並び順を結合検索に引き継ぐ。
+     */
+    @Test
+    void pagesInquiriesInRequestedOrder() {
+        var mapper = mock(CompositeInquriyMapper.class);
+        var service = new InquiryManagementSelectServiceImpl(null, mapper);
+        var options = new SelectOptionBuilder().orderBy("SEQ_INQUIRY_MNG_ID", SortType.DESC)
+                .pageable(PageRequest.of(1, 20)).build();
+        var inquiries = List.of(new CompositeInquiry());
+        when(mapper.selectAll(any(InquiryManagementExample.class))).thenReturn(inquiries);
+
+        assertEquals(inquiries, service.findAll(options));
+
+        var example = ArgumentCaptor.forClass(InquiryManagementExample.class);
+        verify(mapper).selectAll(example.capture());
+        assertEquals("SEQ_INQUIRY_MNG_ID DESC", example.getValue().getOrderByClause());
+        assertEquals(options.getPageable(), example.getValue().getPageable());
+    }
+
+    /**
+     * 複数の対応状態を指定した場合も削除済みの問い合わせを集計対象から外す。
+     */
+    @Test
+    void countsActiveInquiriesInRequestedStatuses() {
+        var mapper = mock(InquiryManagementMapper.class);
+        var service = new InquiryManagementSelectServiceImpl(mapper, null);
+        when(mapper.countByExample(any(InquiryManagementExample.class))).thenReturn(3L);
+
+        assertEquals(3L, service.countByStatusList(Status.NOT_STARTED, Status.IN_PROGRESS));
+
+        var example = ArgumentCaptor.forClass(InquiryManagementExample.class);
+        verify(mapper).countByExample(example.capture());
+        var criteria = example.getValue().getOredCriteria().getFirst().getAllCriteria();
+        assertEquals(List.of("INQUIRY_STATUS in", "DELETE_FLAG ="),
+                criteria.stream().map(InquiryManagementExample.Criterion::getCondition).toList());
+        assertEquals(List.of(List.of("00", "01"), false),
+                criteria.stream().map(InquiryManagementExample.Criterion::getValue).toList());
+    }
+
+    /**
+     * 状態配列が未指定の場合は通常の全件集計と同じく未削除条件だけを使う。
+     */
+    @Test
+    void countsAllActiveInquiriesWithoutStatusFilter() {
+        var mapper = mock(InquiryManagementMapper.class);
+        var service = new InquiryManagementSelectServiceImpl(mapper, null);
+        when(mapper.countByExample(any(InquiryManagementExample.class))).thenReturn(5L);
+
+        assertEquals(5L, service.count());
+        assertEquals(5L, service.countByStatusList((Status[]) null));
+
+        var examples = ArgumentCaptor.forClass(InquiryManagementExample.class);
+        verify(mapper, times(2)).countByExample(examples.capture());
+        for (var example : examples.getAllValues()) {
+            var criteria = example.getOredCriteria().getFirst().getAllCriteria();
+            assertEquals(1, criteria.size());
+            assertEquals("DELETE_FLAG =", criteria.getFirst().getCondition());
+            assertEquals(false, criteria.getFirst().getValue());
+        }
+    }
+
+    /**
+     * 未削除の問い合わせがゼロ件なら存在しないと判定する。
+     */
+    @Test
+    void rejectsMissingInquiry() {
+        var mapper = mock(InquiryManagementMapper.class);
+        var service = new InquiryManagementSelectServiceImpl(mapper, null);
+        when(mapper.countByExample(any(InquiryManagementExample.class))).thenReturn(0L);
+
+        assertFalse(service.isExistBySeqInquiryMngId(42L));
+        verify(mapper).countByExample(any(InquiryManagementExample.class));
+    }
 
     /**
      * API通信ログの一覧が有効なデータを指定順で取得することを検証する。

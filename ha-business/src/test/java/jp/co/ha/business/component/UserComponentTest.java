@@ -10,12 +10,14 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -34,7 +36,9 @@ import jp.co.ha.business.dto.UserDto;
 import jp.co.ha.business.exception.BusinessErrorCode;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.common.exception.BaseException;
+import jp.co.ha.common.exception.CommonErrorCode;
 import jp.co.ha.common.io.encodeanddecode.HashEncoder;
+import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
 import jp.co.ha.db.entity.User;
 import jp.co.ha.db.entity.UserHealthGoal;
@@ -45,6 +49,41 @@ import jp.co.ha.db.entity.UserHealthGoal;
  * @version 1.0.0
  */
 public class UserComponentTest {
+
+    /**
+     * 誕生日を迎えた日から満年齢が増え、当日生まれなら0歳になることを検証する。
+     *
+     * @throws BaseException
+     *     利用者の準備または年齢計算に失敗した場合
+     */
+    @Test
+    void calculatesAgeAtBirthdayBoundary() throws BaseException {
+        var component = new RegistrationFixture().component;
+        var today = LocalDate.of(2026, 5, 4);
+        try (var clock = mockStatic(DateTimeUtil.class)) {
+            clock.when(DateTimeUtil::getSysDate).thenReturn(today.atStartOfDay());
+            assertEquals(25, component.getAge(LocalDate.of(2000, 5, 5)));
+            assertEquals(26, component.getAge(LocalDate.of(2000, 5, 4)));
+            assertEquals(0, component.getAge(today));
+        }
+    }
+
+    /**
+     * 翌日以降の生年月日は年齢を返さずデータ不正として扱う。
+     *
+     * @throws BaseException
+     *     利用者の準備に失敗した場合
+     */
+    @Test
+    void rejectsFutureBirthDate() throws BaseException {
+        var component = new RegistrationFixture().component;
+        var today = LocalDate.of(2026, 5, 4);
+        try (var clock = mockStatic(DateTimeUtil.class)) {
+            clock.when(DateTimeUtil::getSysDate).thenReturn(today.atStartOfDay());
+            var error = assertThrows(BusinessException.class, () -> component.getAge(today.plusDays(1)));
+            assertEquals(CommonErrorCode.RUNTIME_ERROR, error.getErrorCode());
+        }
+    }
 
     /**
      * ユーザIDの採番結果を関連データに引き継ぎ、登録をコミットすることを検証する。

@@ -24,8 +24,11 @@ import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
 import jp.co.ha.common.db.SelectOption.SortType;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoExample;
+import jp.co.ha.db.entity.custom.CompositeHealthInfo;
+import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
 import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 import jp.co.ha.db.mapper.HealthInfoMapper;
+import jp.co.ha.db.mapper.custom.CompositeHealthInfoMapper;
 
 /**
  * 健康情報の検索・件数取得が有効な情報に限定されることを、生成SQLとバインド値で確認する。
@@ -36,6 +39,8 @@ public class HealthInfoSearchServiceImplTest {
 
     /** サービスから渡された検索・件数取得条件を捕捉するモック。 */
     private HealthInfoMapper mapper;
+    /** 利用者と健康情報の結合検索を検証するモック。 */
+    private CompositeHealthInfoMapper detailMapper;
     /** 有効な健康情報に絞り込む検索サービスの検証対象。 */
     private HealthInfoSearchServiceImpl service;
 
@@ -45,7 +50,55 @@ public class HealthInfoSearchServiceImplTest {
     @BeforeEach
     void setUp() {
         mapper = mock(HealthInfoMapper.class);
-        service = new HealthInfoSearchServiceImpl(mapper, null);
+        detailMapper = mock(CompositeHealthInfoMapper.class);
+        service = new HealthInfoSearchServiceImpl(mapper, detailMapper);
+    }
+
+    /**
+     * 健康情報の詳細取得では利用者IDも検索キーに含める。
+     */
+    @Test
+    void restrictsHealthInfoDetailToItsOwner() {
+        var detail = new CompositeHealthInfo();
+        when(detailMapper.selectByPrimaryKey(any(CompositeHealthInfoKey.class))).thenReturn(detail);
+
+        assertSame(detail, service.findHealthInfoDetail(100L, 42L));
+
+        var key = ArgumentCaptor.forClass(CompositeHealthInfoKey.class);
+        verify(detailMapper).selectByPrimaryKey(key.capture());
+        assertEquals(100L, key.getValue().getSeqHealthInfoId());
+        assertEquals(42L, key.getValue().getSeqUserId());
+    }
+
+    /**
+     * 健康情報の詳細一覧では指定ページと登録日時の降順を維持する。
+     */
+    @Test
+    void pagesHealthInfoDetailsByRegistrationDate() {
+        var options = new SelectOptionBuilder().orderBy("HEALTH_INFO_REG_DATE", SortType.DESC)
+                .pageable(PageRequest.of(2, 10)).build();
+        var details = List.of(new CompositeHealthInfo());
+        when(detailMapper.selectAll(any(HealthInfoExample.class))).thenReturn(details);
+
+        assertEquals(details, service.findHealthInfoDetailList(options));
+
+        var example = ArgumentCaptor.forClass(HealthInfoExample.class);
+        verify(detailMapper).selectAll(example.capture());
+        assertEquals("HEALTH_INFO_REG_DATE DESC", example.getValue().getOrderByClause());
+        assertEquals(options.getPageable(), example.getValue().getPageable());
+    }
+
+    /**
+     * 前回の健康情報がある場合は降順の先頭を返す。
+     */
+    @Test
+    void returnsMostRecentPreviousHealthInfo() {
+        var previous = new HealthInfo();
+        previous.setSeqHealthInfoId(99L);
+        when(mapper.selectByExample(any(HealthInfoExample.class))).thenReturn(List.of(previous, new HealthInfo()));
+        var options = new SelectOptionBuilder().orderBy("SEQ_HEALTH_INFO_ID", SortType.DESC).limit(2).build();
+
+        assertSame(previous, service.findBySeqUserIdAndLowerSeqHealthInfoId(100L, 42L, options));
     }
 
     /** 月次グラフには指定期間の日別集計をそのまま渡す。 */
