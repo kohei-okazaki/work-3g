@@ -1,6 +1,6 @@
 package jp.co.ha.root.contents.healthinfo.controller;
 
-import static jp.co.ha.common.exception.CommonErrorCode.*;
+import static jp.co.ha.common.exception.CommonErrorCode.DB_NO_DATA;
 
 import java.math.BigDecimal;
 

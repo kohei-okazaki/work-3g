@@ -1,6 +1,6 @@
 package jp.co.ha.common.util;
 
-import static jp.co.ha.common.exception.CommonErrorCode.*;
+import static jp.co.ha.common.exception.CommonErrorCode.FILE_OR_DIR_ERROR;
 
 import java.io.BufferedOutputStream;
 import java.io.File;

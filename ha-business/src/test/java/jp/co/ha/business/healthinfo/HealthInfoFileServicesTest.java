@@ -1,13 +1,12 @@
 package jp.co.ha.business.healthinfo;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.io.Writer;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -39,12 +38,11 @@ import jp.co.ha.business.healthInfo.service.impl.HealthInfoReferCsvDownloadServi
 import jp.co.ha.business.healthInfo.service.impl.HealthInfoReferExcelDownloadServiceImpl;
 import jp.co.ha.business.io.file.csv.model.HealthInfoCsvDownloadModel;
 import jp.co.ha.business.io.file.csv.model.HealthInfoCsvUploadModel;
-import jp.co.ha.business.io.file.csv.model.ReferenceCsvDownloadModel;
 import jp.co.ha.business.io.file.excel.model.HealthInfoExcelComponent;
 import jp.co.ha.business.io.file.excel.model.ReferenceExcelComponent;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.CommonErrorCode;
-import jp.co.ha.common.io.file.csv.CsvConfig.CsvConfigBuilder;
+import jp.co.ha.common.io.file.csv.CsvDownloadOptions;
 import jp.co.ha.common.io.file.csv.service.CsvDownloadService;
 import jp.co.ha.common.io.file.csv.service.CsvUploadService;
 import jp.co.ha.common.io.file.excel.ExcelConfig.ExcelConfigBuilder;
@@ -101,12 +99,12 @@ public class HealthInfoFileServicesTest {
         record.setBmi(new BigDecimal("21.5"));
         record.setStandardWeight(new BigDecimal("64.7"));
         record.setHealthInfoRegDate(REGISTERED_AT);
-        var config = new CsvConfigBuilder("health.csv", directory.toString()).build();
+        var config = new CsvDownloadOptions(directory.resolve("health.csv"), false, false, false, false);
         var result = new StringWriter();
 
         new HealthInfoCsvDownloadServiceImpl().download(new PrintWriter(result), config, List.of(record));
 
-        assertEquals("19,171.5,63.2,21.5,64.7,2026/05/04 03:02:01", result.toString().strip());
+        assertEquals("19,171.5,63.2,21.5,64.7,2026/05/04 03:02:01", result.toString());
     }
 
     /**
@@ -122,22 +120,90 @@ public class HealthInfoFileServicesTest {
     @Test
     void masksReferenceValuesInDownloadAndTemporaryFile(@TempDir Path directory)
             throws BaseException, IOException {
-        var record = new ReferenceCsvDownloadModel();
+        var record = new HealthInfoCsvDownloadModel();
         record.setSeqUserId(19L);
         record.setHeight(new BigDecimal("171.5"));
         record.setWeight(new BigDecimal("63.2"));
         record.setBmi(new BigDecimal("21.5"));
         record.setStandardWeight(new BigDecimal("64.7"));
         record.setHealthInfoRegDate(REGISTERED_AT);
-        var config = new CsvConfigBuilder("reference.csv", directory.toString())
-                .useMask(true).hasEnclosure(true).build();
+        var config = new CsvDownloadOptions(directory.resolve("reference.csv"), false, false, true, true);
         var result = new StringWriter();
 
         new HealthInfoReferCsvDownloadServiceImpl().download(new PrintWriter(result), config, List.of(record));
 
         assertEquals("\"19\",\"****\",\"****\",\"****\",\"****\",\"2026/05/04 03:02:01\"",
-                result.toString().strip());
-        assertEquals(result.toString().strip(), Files.readString(directory.resolve("reference.csv")).strip());
+                result.toString());
+        assertEquals(result + System.lineSeparator(), Files.readString(directory.resolve("reference.csv")));
+    }
+
+    /**
+     * 引用符に囲まれた3列を解釈し、空の末尾項目や余分な列を拒否する。
+     *
+     * @throws BaseException
+     *     正常な入力の読み込みに失敗した場合
+     */
+    @Test
+    void readsQuotedValuesAndChecksAllColumns() throws BaseException {
+        var service = new HealthInfoCsvUploadServiceImpl();
+        var rows = service.read(new ByteArrayInputStream(
+                "\"19\",\"171.50\",\"63.20\"\r\n".getBytes(StandardCharsets.UTF_8)));
+        assertEquals("19", rows.getFirst().getSeqUserId());
+        assertEquals("171.50", rows.getFirst().getHeight());
+        assertEquals("63.20", rows.getFirst().getWeight());
+        for (String text : List.of("19,171,", "19,171,63,", "19,171,\"63")) {
+            var input = new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8));
+            assertEquals(CommonErrorCode.FILE_UPLOAD_ERROR,
+                    assertThrows(BaseException.class, () -> service.read(input)).getErrorCode());
+        }
+    }
+
+    /**
+     * 明細がない場合もヘッダーとフッターを独立して設定でき、保存用だけ末尾改行が付く。
+     *
+     * @param directory
+     *     一時保存先
+     * @throws Exception
+     *     出力または検証用の読み込みに失敗した場合
+     */
+    @Test
+    void writesEmptyReferenceWithIndependentFlags(@TempDir Path directory) throws Exception {
+        var file = directory.resolve("user").resolve("empty.csv");
+        var service = new HealthInfoReferCsvDownloadServiceImpl();
+        String columns = "ユーザID,身長,体重,BMI,標準体重,健康情報作成日時";
+        String newline = System.lineSeparator();
+        for (boolean header : List.of(true, false)) {
+            for (boolean footer : List.of(true, false)) {
+                var options = new CsvDownloadOptions(file, header, footer, false, false);
+                var result = new StringWriter();
+                service.download(new PrintWriter(result), options, List.of());
+                String expected = (header ? columns : "") + (header && footer ? newline : "")
+                        + (footer ? columns : "");
+                assertEquals(expected, result.toString());
+                assertEquals(expected + newline, Files.readString(file));
+            }
+        }
+    }
+
+    /**
+     * 応答の書き込みに失敗した場合は保存用ファイルを作成しない。
+     *
+     * @param directory
+     *     一時保存先
+     * @throws IOException
+     *     テスト用の出力先を閉じられない場合
+     */
+    @Test
+    void stopsBeforeSavingOnResponseFailure(@TempDir Path directory) throws IOException {
+        var file = directory.resolve("broken.csv");
+        var options = new CsvDownloadOptions(file, true, true, false, false);
+        var closed = Writer.nullWriter();
+        closed.close();
+        var service = new HealthInfoReferCsvDownloadServiceImpl();
+        var error = assertThrows(BaseException.class,
+                () -> service.download(new PrintWriter(closed), options, List.of()));
+        assertEquals(CommonErrorCode.FILE_WRITE_ERROR, error.getErrorCode());
+        assertFalse(Files.exists(file));
     }
 
     /**

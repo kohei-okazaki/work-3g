@@ -23,12 +23,6 @@ import jp.co.ha.common.aws.AwsS3Component;
 @StepScope
 public class DailyUserWriter extends BaseDailyAnalysisWriter<DailyUserCsvModel> {
 
-    /** CSV項目名配列 */
-    private static final String[] COLUMN_NAME_ARRAY = new String[] { "seqUserId",
-            "genderType", "birthDate", "deleteFlag", "passwordExpire", "remarks",
-            "goalWeight", "regDate", "updateDate", "headerFlag", "footerFlag", "maskFlag",
-            "enclosureCharFlag" };
-
     /**
      * ユーザ情報の分析項目をCSV列として設定する。
      *
@@ -43,22 +37,8 @@ public class DailyUserWriter extends BaseDailyAnalysisWriter<DailyUserCsvModel> 
      */
     public DailyUserWriter(BatchProperties batchProps, AwsS3Component s3,
             SlackApiComponent slack, @Value("#{jobParameters[d]}") String targetDate) {
-        super(batchProps, s3, slack, targetDate, COLUMN_NAME_ARRAY);
+        super(batchProps.getDailyUserAnalysis().getTempDirPath(),
+                batchProps.getDailyUserAnalysis().getFileName(), s3::putFile, slack,
+                targetDate, DailyUserCsvModel.HEADER, DailyUserCsvModel::toCsvLine);
     }
-
-    @Override
-    public String getTempDirPath(BatchProperties batchProps) {
-        return batchProps.getDailyUserAnalysis().getTempDirPath();
-    }
-
-    @Override
-    public String getFileName(BatchProperties batchProps) {
-        return batchProps.getDailyUserAnalysis().getFileName();
-    }
-
-    @Override
-    public String[] getColumnArray() {
-        return COLUMN_NAME_ARRAY;
-    }
-
 }

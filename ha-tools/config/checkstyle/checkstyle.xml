@@ -5,15 +5,9 @@
   <property name="charset" value="UTF-8" />
   <property name="fileExtensions" value="java" />
 
-  <!-- Mavenの生成ソースと、通常のソースツリーに置かれるMyBatis Generatorの既存出力を解析前に除外する。 -->
+  <!-- Mavenの生成ソースを解析前に除外する。 -->
   <module name="BeforeExecutionExclusionFileFilter">
     <property name="fileNamePattern" value="[/\\]target[/\\]generated-(test-)?sources[/\\]" />
-  </module>
-  <module name="BeforeExecutionExclusionFileFilter">
-    <property name="fileNamePattern" value="[/\\]ha-db[/\\]src[/\\]main[/\\]java[/\\]jp[/\\]co[/\\]ha[/\\]db[/\\]entity[/\\](ApiLog|BmiRangeMt|HealthInfo|HealthInfoFileSetting|InquiryManagement|InquiryStatusMt|InquiryTypeMt|NewsInfo|RootLoginInfo|RootRoleMt|RootUserNoteInfo|RootUserRoleDetailMt|RootUserRoleMngMt|User|UserHealthGoal|UserRecoveryToken)(Example|Key)?\.java$" />
-  </module>
-  <module name="BeforeExecutionExclusionFileFilter">
-    <property name="fileNamePattern" value="[/\\]ha-db[/\\]src[/\\]main[/\\]java[/\\]jp[/\\]co[/\\]ha[/\\]db[/\\]mapper[/\\](ApiLog|BmiRangeMt|HealthInfo|HealthInfoFileSetting|InquiryManagement|InquiryStatusMt|InquiryTypeMt|NewsInfo|RootLoginInfo|RootRoleMt|RootUserNoteInfo|RootUserRoleDetailMt|RootUserRoleMngMt|User|UserHealthGoal|UserRecoveryToken)Mapper\.java$" />
   </module>
   <module name="SuppressionFilter">
     <property name="file" value="${checkstyle.suppressions.file}" />
@@ -96,5 +90,8 @@
 
     <module name="UnusedImports" />
     <module name="RedundantImport" />
+    <module name="AvoidStarImport">
+      <property name="excludes" value="org.junit.jupiter.api.Assertions,org.mockito.Mockito" />
+    </module>
   </module>
 </module>

@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: 管理者用Root API 入出力仕様
   version: 1.0.0
-  description: Excel設計書に収録された管理者用APIと、Actuatorによる稼働監視の入出力仕様。内部処理は同じフォルダのAPI操作ごとのMarkdown設計書を参照する。管理者用APIのresultは文字列0/1。ログイン成功は例外としてAuthorizationヘッダーのみでJSONボディを返さない。認証フィルターの拒否・JWT解析エラーはControllerのerrors形式へ一律に変換しない。
+  description: Excel設計書に収録された管理者用APIと、Actuatorによる稼働監視の入出力仕様。内部処理は同じフォルダのAPI操作ごとのMarkdown設計書を参照する。管理者用APIのresultは文字列0/1。ログイン成功は例外としてAuthorizationヘッダーのみでJSONボディを返さない。ログインの認証失敗は401、保護APIのBearer認証失敗・認可拒否は403で、Controllerのerrors形式は保証しない。
 servers:
   - url: /
     description: ha-root APIの配置先を基準にする。ホスト・ポートは実行環境に従う。
@@ -119,10 +119,12 @@ paths:
                 $ref: '#/components/schemas/RootAppUserListResponse'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
-          description: JWT認証フィルタや共通HTTP処理の応答。コントローラのresult/errors形式および固定の認証エラーステータスは保証しない。
+          description: 共通HTTP処理の応答。コントローラのresult/errors形式は保証しない。
       parameters:
         - name: page
           in: query
@@ -155,10 +157,12 @@ paths:
                 result: '0'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
-          description: JWT認証フィルタや共通HTTP処理の応答。コントローラのresult/errors形式および固定の認証エラーステータスは保証しない。
+          description: 共通HTTP処理の応答。コントローラのresult/errors形式は保証しない。
       parameters:
         - name: seq_user_id
           in: path
@@ -195,10 +199,12 @@ paths:
                 $ref: '#/components/schemas/RootApiLogListResponse'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
-          description: JWT認証フィルタや共通HTTP処理の応答。コントローラのresult/errors形式および固定の認証エラーステータスは保証しない。
+          description: 共通HTTP処理の応答。コントローラのresult/errors形式は保証しない。
       parameters:
         - name: page
           in: query
@@ -229,10 +235,12 @@ paths:
                 $ref: '#/components/schemas/RootHealthInfoListResponse'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
-          description: JWT認証フィルタや共通HTTP処理の応答。コントローラのresult/errors形式および固定の認証エラーステータスは保証しない。
+          description: 共通HTTP処理の応答。コントローラのresult/errors形式は保証しない。
       parameters:
         - name: page
           in: query
@@ -265,10 +273,12 @@ paths:
                 result: '0'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
-          description: JWT認証フィルタや共通HTTP処理の応答。コントローラのresult/errors形式および固定の認証エラーステータスは保証しない。
+          description: 共通HTTP処理の応答。コントローラのresult/errors形式は保証しない。
       parameters:
         - name: seq_health_info_id
           in: path
@@ -306,10 +316,12 @@ paths:
                 $ref: '#/components/schemas/RootNewsListResponse'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
-          description: JWT認証フィルタや共通HTTP処理の応答。コントローラのresult/errors形式および固定の認証エラーステータスは保証しない。
+          description: 共通HTTP処理の応答。コントローラのresult/errors形式は保証しない。
       parameters:
         - name: page
           in: query
@@ -341,10 +353,12 @@ paths:
                 result: '0'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
-          description: JWT認証フィルタや共通HTTP処理の応答。コントローラのresult/errors形式および固定の認証エラーステータスは保証しない。
+          description: 共通HTTP処理の応答。コントローラのresult/errors形式は保証しない。
       requestBody:
         required: true
         content:
@@ -379,10 +393,12 @@ paths:
                 result: '0'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
-          description: JWT認証フィルタや共通HTTP処理の応答。コントローラのresult/errors形式および固定の認証エラーステータスは保証しない。
+          description: 共通HTTP処理の応答。コントローラのresult/errors形式は保証しない。
       parameters:
         - name: seq_news_info_id
           in: path
@@ -424,10 +440,12 @@ paths:
                 result: '0'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
-          description: JWT認証フィルタや共通HTTP処理の応答。コントローラのresult/errors形式および固定の認証エラーステータスは保証しない。
+          description: 共通HTTP処理の応答。コントローラのresult/errors形式は保証しない。
       parameters:
         - name: seq_news_info_id
           in: path
@@ -499,6 +517,8 @@ paths:
                 $ref: '#/components/schemas/RootSuccess'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
@@ -529,6 +549,8 @@ paths:
                 $ref: '#/components/schemas/RootAdminUserGetResponse'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
@@ -569,6 +591,8 @@ paths:
                 $ref: '#/components/schemas/RootNoteListResponse'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
@@ -597,6 +621,8 @@ paths:
                 $ref: '#/components/schemas/RootSuccess'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
@@ -634,6 +660,8 @@ paths:
                 $ref: '#/components/schemas/RootSuccess'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
@@ -664,6 +692,8 @@ paths:
                 $ref: '#/components/schemas/RootSuccess'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
@@ -692,6 +722,8 @@ paths:
                     value: '00'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
@@ -724,6 +756,8 @@ paths:
                     value: '02'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
@@ -755,6 +789,8 @@ paths:
                     date: 2026/11/01
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
@@ -792,6 +828,8 @@ paths:
                     date: 2026/11/01
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
@@ -829,6 +867,8 @@ paths:
                     date: 2026/11/01
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
@@ -861,6 +901,8 @@ paths:
                 $ref: '#/components/schemas/RootInquiryListResponse'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
@@ -897,6 +939,8 @@ paths:
                 result: '0'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
@@ -940,6 +984,8 @@ paths:
                 count: 0
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
         default:
@@ -961,7 +1007,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: POST /api/root/loginのAuthorization応答ヘッダーから取得したJWTをBearer接頭辞付きで送信する。
+      description: POST /api/root/loginのAuthorization応答ヘッダーから取得したJWTをBearer接頭辞付きで送信する。署名、sub（管理者ID）、iat（発行時刻）、exp（8時間後の期限）を検証する。
   schemas:
     ActuatorHealthResponse:
       type: object
@@ -1931,6 +1977,8 @@ components:
           required:
             - count
   responses:
+    RootForbidden:
+      description: JWTの未指定、不正な署名・形式、期限切れ、必須クレーム不備または権限不足。Spring Securityが拒否し、RootError形式は保証しない。
     RootBadRequest:
       description: Controllerの入力検証・型変換・個別の業務チェックによる400。resultは文字列1、errors[].messageは各処理のメッセージ。固有レスポンスDTOの初期値やnullable項目が付く場合がある。
       content:

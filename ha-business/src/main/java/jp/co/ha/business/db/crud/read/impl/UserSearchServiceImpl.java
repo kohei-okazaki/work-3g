@@ -20,7 +20,6 @@ import jp.co.ha.db.entity.UserKey;
 import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 import jp.co.ha.db.entity.custom.CompositeUser;
 import jp.co.ha.db.mapper.UserMapper;
-import jp.co.ha.db.mapper.custom.CompositeMonthlyMapper;
 import jp.co.ha.db.mapper.custom.CompositeUserMapper;
 
 /**
@@ -37,8 +36,6 @@ public class UserSearchServiceImpl implements UserSearchService {
     private final UserMapper mapper;
     /** ユーザ関連テーブル情報の複合Mapper */
     private final CompositeUserMapper compositeUserMapper;
-    /** 月ごとの健康情報Mapper */
-    private final CompositeMonthlyMapper compositeMonthlyMapper;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -49,16 +46,12 @@ public class UserSearchServiceImpl implements UserSearchService {
      *     ユーザ情報Mapper
      * @param compositeUserMapper
      *     ユーザ関連テーブル情報の複合Mapper
-     * @param compositeMonthlyMapper
-     *     月ごとの健康情報Mapper
      */
     UserSearchServiceImpl(@Qualifier("aesCrypter") Crypter crypter, UserMapper mapper,
-            CompositeUserMapper compositeUserMapper,
-            CompositeMonthlyMapper compositeMonthlyMapper) {
+            CompositeUserMapper compositeUserMapper) {
         this.crypter = crypter;
         this.mapper = mapper;
         this.compositeUserMapper = compositeUserMapper;
-        this.compositeMonthlyMapper = compositeMonthlyMapper;
     }
 
     @Select
@@ -153,7 +146,7 @@ public class UserSearchServiceImpl implements UserSearchService {
     @Transactional(readOnly = true)
     public List<CompositeMonthlyRegData> findMonthly(LocalDateTime from,
             LocalDateTime to) {
-        return compositeMonthlyMapper.selectUserByRegDate(from, to);
+        return mapper.selectUserByRegDate(from, to);
     }
 
     @Select

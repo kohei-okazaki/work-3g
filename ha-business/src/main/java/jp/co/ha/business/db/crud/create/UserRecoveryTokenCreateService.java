@@ -1,6 +1,6 @@
 package jp.co.ha.business.db.crud.create;
 
-import jp.co.ha.db.entity.UserRecoveryToken;;
+import jp.co.ha.db.entity.UserRecoveryToken;
 
 /**
  * ユーザ回復トークン作成サービスインターフェース

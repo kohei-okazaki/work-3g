@@ -1,6 +1,6 @@
 package jp.co.ha.batch.healthInfoMigrate;
 
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDD_NOSEP;
 
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -17,7 +17,7 @@ import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.common.util.StringUtil;
 import jp.co.ha.db.entity.HealthInfo;
-import jp.co.ha.db.mapper.custom.PagingHealthInfoMapper;
+import jp.co.ha.db.mapper.HealthInfoMapper;
 
 /**
  * 連携対象の健康情報をデータベースから読み込む。
@@ -61,7 +61,7 @@ public class HealthInfoMigrateReader extends MyBatisPagingItemReader<HealthInfo>
         setSqlSessionFactory(sqlSessionFactory);
 
         setQueryId(
-                PagingHealthInfoMapper.class.getName() + ".selectByHealthInfoRegDate");
+                HealthInfoMapper.class.getName() + ".selectByHealthInfoRegDate");
 
         Map<String, Object> params = Map.of(
                 "from", from, "to", to);

@@ -20,39 +20,14 @@
                 <details>
                   <summary>DB側対応</summary>
                   <ol>
+                    <li>ha-docs/db/DB.xlsx と ha-docs/store/db.js の定義を更新する。</li>
                     <li>
-                      <p>ha-docs/store/db.jsに新しいテーブル定義を追加</p>
+                      ha-db/src/main/resources/db/migration に新しいバージョンの
+                      CREATE TABLE 文を追加する。適用済みの SQL は変更しない。
                     </li>
                     <li>
-                      <p>
-                        ha-tool/src/main/resources/tool.properties に以下を追加
-                      </p>
-                      <kbd>tool.target.tables=追加したいテーブル名(物理名)</kbd>
-                    </li>
-                    <li>
-                      <p>ha-docs/db/DB.xlsx にテーブル定義を追加</p>
-                    </li>
-                    <li>
-                      <p>
-                        ha-tool/src/main/java/jp/co/ha/tool/ToolInvoker.javaを
-                        GenerateType.DDL 指定で起動
-                      </p>
-                    </li>
-                    <li>
-                      <p>
-                        ha-docs/db/ddl配下にsqlが作成されていることを確認
-                      </p>
-                    </li>
-                    <li>
-                      <p>
-                        ha-db/src/main/resources/db/migrationに新しいバージョンのsqlファイルを作成
-                      </p>
-                    </li>
-                    <li>
-                      <p>
-                        WSL2上でローカルMySQLにマイグレーションを適用する。
-                        <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/ha-build/README.md#flywayの手動実行">Flywayの手動実行</a>
-                      </p>
+                      <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/ha-build/README.md#flywayの手動実行">Flywayの手動実行</a>
+                      を参照し、ローカル MySQL に反映する。
                     </li>
                   </ol>
                 </details>
@@ -60,33 +35,10 @@
                 <details>
                   <summary>Java側対応</summary>
                   <ol>
-                    <li>
-                      <p>
-                        ha-db/src/main/resources/generatorConfig.xmlを開き、以下を追加
-                      </p>
-                      <kbd>&lt;table schema="work3g"
-                        tableName="追加するテーブル名" modelType="hierarchical"
-                        /&gt;</kbd>
-                    </li>
-                    <li>
-                      <p>
-                        ha-db/src/main/resources/generatorConfig.xml上で右クリック
-                      </p>
-                    </li>
-                    <li>
-                      <p>実行 押下</p>
-                    </li>
-                    <li>
-                      <p>「Run MyBatis Generator」 押下</p>
-                    </li>
-                    <li>
-                      <p>
-                        作成されたMapper.xml内の物理テーブル名を大文字に置換すること
-                      </p>
-                      <div class="alert alert-danger" role="alert">
-                        dev環境のDBは大文字と小文字を区別するため
-                      </div>
-                    </li>
+                    <li>Flyway の DDL を正として、Codex で ha-db を編集する。追加するテーブルの Entity、Key、Example、Mapper と同名の Mapper XML を用意する。</li>
+                    <li>物理テーブル名の大文字・小文字、列の型、主キー、ResultMap を DDL と照合する。</li>
+                    <li>単一テーブルの検索と更新はテーブル別 Mapper にまとめ、類似クラスを増やさない。</li>
+                    <li>ha-db/coverage.md に従い、Mapper の契約と専用 MySQL での実行結果を確認する。</li>
                   </ol>
                 </details>
               </v-expansion-panel-content>
@@ -98,44 +50,14 @@
                 <details>
                   <summary>DB側対応</summary>
                   <ol>
+                    <li>ha-docs/db/DB.xlsx と ha-docs/store/db.js の定義を更新する。</li>
                     <li>
-                      <p>ha-docs/store/db.jsに新しいテーブル定義を追加</p>
+                      ha-db/src/main/resources/db/migration に新しいバージョンの
+                      ALTER TABLE 文を追加する。適用済みの SQL は変更しない。
                     </li>
                     <li>
-                      <p>
-                        ha-tool/src/main/resources/tool.properties に以下を追加
-                      </p>
-                      <kbd>tool.target.tables=カラム追加したいテーブル名(物理名)</kbd>
-                    </li>
-                    <li>
-                      <p>ha-docs/db/DB.xlsx にテーブル定義を追加</p>
-                    </li>
-                    <li>
-                      <p>
-                        ha-tool/src/main/java/jp/co/ha/tool/ToolInvoker.javaを
-                        GenerateType.DDL 指定で起動
-                      </p>
-                    </li>
-                    <li>
-                      <p>
-                        ha-docs/db/ddl配下にsqlが作成されていることを確認
-                      </p>
-                    </li>
-                    <li>
-                      <p>
-                        ha-db/src/main/resources/db/migrationに新しいバージョンのsqlファイルを作成
-                      </p>
-                      <p>
-                        ただし、ファイル内容はddl配下にsqlから自作でALTER ADD
-                        ~~を追加する
-                      </p>
-                      <p>カラム追加ページに基本の構文がある</p>
-                    </li>
-                    <li>
-                      <p>
-                        WSL2上でローカルMySQLにマイグレーションを適用する。
-                        <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/ha-build/README.md#flywayの手動実行">Flywayの手動実行</a>
-                      </p>
+                      <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/ha-build/README.md#flywayの手動実行">Flywayの手動実行</a>
+                      を参照し、ローカル MySQL に反映する。
                     </li>
                   </ol>
                 </details>
@@ -143,33 +65,10 @@
                 <details>
                   <summary>Java側対応</summary>
                   <ol>
-                    <li>
-                      <p>
-                        ha-db/src/main/resources/generatorConfig.xmlを開き、以下を追加
-                      </p>
-                      <kbd>&lt;table schema="work3g"
-                        tableName="カラム追加するテーブル名"
-                        modelType="hierarchical" /&gt;</kbd>
-                    </li>
-                    <li>
-                      <p>
-                        ha-db/src/main/resources/generatorConfig.xml上で右クリック
-                      </p>
-                    </li>
-                    <li>
-                      <p>実行 押下</p>
-                    </li>
-                    <li>
-                      <p>「Run MyBatis Generator」 押下</p>
-                    </li>
-                    <li>
-                      <p>
-                        作成されたMapper.xml内の物理テーブル名を大文字になっていることを確認すること。
-                      </p>
-                      <div class="alert alert-danger" role="alert">
-                        dev環境のDBは大文字と小文字を区別するため
-                      </div>
-                    </li>
+                    <li>Flyway の DDL を正として、Codex で ha-db を編集する。既存の Entity、Example、Mapper XML を直接修正し、必要に応じて Key と Mapper も更新する。</li>
+                    <li>物理テーブル名の大文字・小文字、列の型、主キー、ResultMap を DDL と照合する。</li>
+                    <li>単一テーブルの検索と更新はテーブル別 Mapper にまとめ、類似クラスを増やさない。</li>
+                    <li>ha-db/coverage.md に従い、Mapper の契約と専用 MySQL での実行結果を確認する。</li>
                   </ol>
                 </details>
               </v-expansion-panel-content>
@@ -192,8 +91,7 @@
                     </li>
                     <li>
                       <p>
-                        ha-tool/src/main/java/jp/co/ha/tool/ToolInvoker.javaを
-                        GenerateType.DML 指定でスタンドアローンで起動
+                        ha-tools/README.md の手順で ha-tools/db/main.py を実行し、ha-docs/db/dml の出力を確認する。
                       </p>
                     </li>
                     <li>

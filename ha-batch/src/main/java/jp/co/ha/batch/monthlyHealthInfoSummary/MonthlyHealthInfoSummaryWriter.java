@@ -1,9 +1,11 @@
 package jp.co.ha.batch.monthlyHealthInfoSummary;
 
-import static jp.co.ha.business.api.slack.SlackApiComponent.ContentType.*;
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
-import static jp.co.ha.common.util.FileUtil.FileExtension.*;
-import static jp.co.ha.common.util.StringUtil.*;
+import static jp.co.ha.business.api.slack.SlackApiComponent.ContentType.BATCH;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMM_NOSEP;
+import static jp.co.ha.common.util.FileUtil.FileExtension.CSV;
+import static jp.co.ha.common.util.FileUtil.FileExtension.GZ;
+import static jp.co.ha.common.util.StringUtil.THRASH;
+import static jp.co.ha.common.util.StringUtil.isEmpty;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -19,8 +21,6 @@ import org.springframework.batch.core.step.StepExecution;
 import org.springframework.batch.infrastructure.item.ExecutionContext;
 import org.springframework.batch.infrastructure.item.ItemStreamException;
 import org.springframework.batch.infrastructure.item.file.FlatFileItemWriter;
-import org.springframework.batch.infrastructure.item.file.transform.BeanWrapperFieldExtractor;
-import org.springframework.batch.infrastructure.item.file.transform.DelimitedLineAggregator;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.stereotype.Component;
@@ -55,12 +55,6 @@ public class MonthlyHealthInfoSummaryWriter
     /** 月次集計ファイルの出力と連携結果を記録するロガー */
     private static final Logger LOG = LoggerFactory
             .getLogger(MonthlyHealthInfoSummaryWriter.class);
-    /** CSV項目名配列 */
-    private static final String[] COLUMN_NAME_ARRAY = new String[] {
-            "seqUserId", "height", "weight", "bmi", "standardWeight",
-            "healthInfoRegDate", "seqBmiRangeMtId", "regDate", "updateDate"
-    };
-
     /** バッチプロパティファイル */
     private BatchProperties prop;
     /** 圧縮した月次集計ファイルをS3に保存するコンポーネント */
@@ -92,7 +86,7 @@ public class MonthlyHealthInfoSummaryWriter
             SlackApiComponent slack,
             @Value("#{jobParameters[m]}") String targetDate) {
 
-        super(createLineAggregator());
+        super(MonthlyHealthInfoSummaryModel::toCsvLine);
 
         this.prop = prop;
         this.s3 = s3;
@@ -182,35 +176,6 @@ public class MonthlyHealthInfoSummaryWriter
         setShouldDeleteIfEmpty(false);
         setSaveState(true);
 
-        // BeanWrapperFieldExtractor<MonthlyHealthInfoSummaryModel> extractor =
-        // new BeanWrapperFieldExtractor<>();
-        // extractor.setNames(COLUMN_NAME_ARRAY);
-        //
-        // DelimitedLineAggregator<MonthlyHealthInfoSummaryModel> aggregator =
-        // new DelimitedLineAggregator<>();
-        // aggregator.setDelimiter(COMMA);
-        // aggregator.setFieldExtractor(extractor);
-        //
-        // setLineAggregator(aggregator);
-
-        setHeaderCallback(writer -> writer.write(String.join(COMMA, COLUMN_NAME_ARRAY)));
+        setHeaderCallback(writer -> writer.write(MonthlyHealthInfoSummaryModel.HEADER));
     }
-
-    /**
-     * 指定した項目順で月次集計モデルをCSVの行にする集約器を作成する。
-     *
-     * @return 月次集計モデルをカンマ区切りの行に変換する集約器
-     */
-    private static DelimitedLineAggregator<MonthlyHealthInfoSummaryModel> createLineAggregator() {
-
-        BeanWrapperFieldExtractor<MonthlyHealthInfoSummaryModel> extractor = new BeanWrapperFieldExtractor<>();
-        extractor.setNames(COLUMN_NAME_ARRAY);
-
-        DelimitedLineAggregator<MonthlyHealthInfoSummaryModel> aggregator = new DelimitedLineAggregator<>();
-        aggregator.setDelimiter(COMMA);
-        aggregator.setFieldExtractor(extractor);
-
-        return aggregator;
-    }
-
 }

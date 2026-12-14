@@ -1,6 +1,7 @@
 package jp.co.ha.common.crypt;
 
-import static jp.co.ha.common.aws.AwsSystemsManagerComponent.*;
+import static jp.co.ha.common.aws.AwsSystemsManagerComponent.KEY_CRYPT_KEY;
+import static jp.co.ha.common.aws.AwsSystemsManagerComponent.KEY_CRYPT_MODE;
 
 import java.io.UnsupportedEncodingException;
 import java.security.InvalidKeyException;

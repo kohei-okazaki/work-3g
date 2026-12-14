@@ -2,6 +2,7 @@ package jp.co.ha.common.config;
 
 import jakarta.validation.Validator;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
@@ -9,6 +10,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import jp.co.ha.common.aws.AwsProperties;
 import jp.co.ha.common.system.SystemProperties;
 import jp.co.ha.common.validator.BeanValidator;
@@ -29,11 +31,24 @@ import jp.co.ha.common.web.interceptor.RequestInterceptor;
         "jp.co.ha.common.system",
         "jp.co.ha.common.web.api.aspect"
 })
-public class CommonConfig implements WebMvcConfigurer {
+public class CommonConfig {
 
-    @Override
-    public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(new RequestInterceptor()).addPathPatterns("/**");
+    /**
+     * WebアプリケーションのリクエストログにActuatorのレジストリーを渡す。
+     *
+     * @param meterRegistry
+     *     Spring Bootが構成した計測レジストリー
+     * @return 全パスにリクエストログを適用するMVC設定
+     */
+    @Bean
+    @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+    WebMvcConfigurer requestLogging(MeterRegistry meterRegistry) {
+        return new WebMvcConfigurer() {
+            @Override
+            public void addInterceptors(InterceptorRegistry registry) {
+                registry.addInterceptor(new RequestInterceptor(meterRegistry)).addPathPatterns("/**");
+            }
+        };
     }
 
     /**

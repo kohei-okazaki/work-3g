@@ -1,9 +1,12 @@
 package jp.co.ha.batch.healthcheck;
 
-import static jp.co.ha.batch.base.BatchConfigConst.*;
-import static jp.co.ha.batch.healthcheck.BaseHealthCheckApiTasklet.*;
+import static jp.co.ha.batch.base.BatchConfigConst.HEALTH_CHECK_APP_API_STEP_NAME;
+import static jp.co.ha.batch.base.BatchConfigConst.HEALTH_CHECK_NOTIFY_STEP_NAME;
+import static jp.co.ha.batch.base.BatchConfigConst.HEALTH_CHECK_RESULT_STEP_NAME;
+import static jp.co.ha.batch.base.BatchConfigConst.HEALTH_CHECK_ROOT_API_STEP_NAME;
+import static jp.co.ha.batch.healthcheck.BaseHealthCheckApiTasklet.KEY_APP_API_FAILED;
+import static jp.co.ha.batch.healthcheck.BaseHealthCheckApiTasklet.KEY_ROOT_API_FAILED;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.util.Properties;

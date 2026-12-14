@@ -6,6 +6,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.annotation.AliasFor;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -33,4 +34,12 @@ import jp.co.ha.business.api.slack.SlackApiComponent;
 @MockitoBean(types = TaskScheduler.class)
 @MockitoBean(types = SlackApiComponent.class, enforceOverride = true)
 public @interface DashboardMySqlTest {
+
+    /**
+     * サーブレットの処理を直接検証するときだけ組み込みサーバーを起動する。
+     *
+     * @return テストで使用するWeb環境
+     */
+    @AliasFor(annotation = SpringBootTest.class, attribute = "webEnvironment")
+    SpringBootTest.WebEnvironment webEnvironment() default SpringBootTest.WebEnvironment.MOCK;
 }

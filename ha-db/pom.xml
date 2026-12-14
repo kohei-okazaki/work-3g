@@ -16,9 +16,7 @@
 
   <properties>
     <jacoco.minimum.line.coverage>0.16</jacoco.minimum.line.coverage>
-    <mybatis-generator-version>2.0.0</mybatis-generator-version>
     <flyway-maven-plugin-version>13.13.0</flyway-maven-plugin-version>
-    <!-- MyBatis Generator は環境変数を直接参照せず、Maven のプロジェクトプロパティを参照する。 -->
     <SPRING_DATASOURCE_URL>${env.SPRING_DATASOURCE_URL}</SPRING_DATASOURCE_URL>
     <SPRING_DATASOURCE_USERNAME>${env.SPRING_DATASOURCE_USERNAME}</SPRING_DATASOURCE_USERNAME>
     <SPRING_DATASOURCE_PASSWORD>${env.SPRING_DATASOURCE_PASSWORD}</SPRING_DATASOURCE_PASSWORD>
@@ -29,11 +27,6 @@
       <groupId>jp.co.ha</groupId>
       <artifactId>ha-common</artifactId>
       <version>${project.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.mybatis.generator</groupId>
-      <artifactId>mybatis-generator-core</artifactId>
-      <version>${mybatis-generator-version}</version>
     </dependency>
     <dependency>
       <groupId>org.flywaydb</groupId>
@@ -65,11 +58,6 @@
     </testResources>
 
     <plugins>
-      <plugin>
-        <groupId>org.mybatis.generator</groupId>
-        <artifactId>mybatis-generator-maven-plugin</artifactId>
-        <version>${mybatis-generator-version}</version>
-      </plugin>
       <plugin>
         <groupId>org.flywaydb</groupId>
         <artifactId>flyway-maven-plugin</artifactId>

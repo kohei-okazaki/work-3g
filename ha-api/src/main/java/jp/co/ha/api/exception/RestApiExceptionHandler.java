@@ -1,6 +1,8 @@
 package jp.co.ha.api.exception;
 
-import static jp.co.ha.common.exception.CommonErrorCode.*;
+import static jp.co.ha.common.exception.CommonErrorCode.JSON_FORMAT_ERROR;
+import static jp.co.ha.common.exception.CommonErrorCode.JSON_PARSE_ERROR;
+import static jp.co.ha.common.exception.CommonErrorCode.VALIDATE_ERROR;
 
 import org.springframework.context.MessageSource;
 import org.springframework.http.HttpStatus;

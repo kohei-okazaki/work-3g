@@ -9,10 +9,12 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -22,11 +24,18 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.client.RestClient;
 
 import jp.co.ha.business.api.healthinfoapp.HealthInfoRegistApi;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
+import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
+import jp.co.ha.business.api.node.HealthCheckApi;
+import jp.co.ha.business.api.node.request.HealthCheckApiRequest;
 import jp.co.ha.business.api.slack.SlackApiComponent;
+import jp.co.ha.business.api.track.HealthInfoMigrateApi;
+import jp.co.ha.business.api.track.request.HealthInfoMigrateApiRequest;
 import jp.co.ha.business.db.crud.create.ApiLogCreateService;
 import jp.co.ha.business.db.crud.create.InquiryManagementCreateService;
 import jp.co.ha.business.db.crud.read.NewsInfoSearchService;
@@ -50,6 +59,117 @@ import tools.jackson.databind.json.JsonMapper;
  * @version 1.0.0
  */
 public class BusinessComponentsTest {
+
+    /**
+     * 死活確認では本文を記録せず、応答が得られない場合だけ異常の詳細を残す。
+     *
+     * @param up
+     *     死活確認の成功有無
+     * @param detail
+     *     期待する失敗理由
+     * @throws BaseException
+     *     通信ログを作成できない場合
+     */
+    @ParameterizedTest
+    @CsvSource({"true,", "false,死活確認に失敗しました。"})
+    void recordsHealthCheckOutcome(boolean up, String detail) throws BaseException {
+        var reader = mock(JsonReader.class);
+        var logs = new ApiLogComponent(reader, null, null, null);
+        var connection = new ApiConnectInfo().withUrlSupplier(() -> "https://api.example.test/health");
+        if (up) {
+            connection.setHttpStatus(HttpStatus.OK);
+        }
+        String transaction = logs.transactionId();
+        var event = logs.getPayload4HealthCheck(connection, transaction, "health", up);
+        assertEquals(transaction, event.transactionId());
+        assertEquals("GET", event.httpMethod());
+        assertEquals("https://api.example.test/health", event.url());
+        assertEquals(up ? 200 : null, event.httpStatus());
+        assertEquals(detail, event.detail());
+        assertNull(event.body());
+        verifyNoInteractions(reader);
+    }
+
+    /**
+     * 計算APIの異常応答でも相関ID、ステータス、詳細を保持し、GET本文は作らない。
+     *
+     * @throws BaseException
+     *     通信ログを作成できない場合
+     */
+    @Test
+    void recordsCalculationFailureWithoutBody() throws BaseException {
+        var api = new HealthCheckApi(RestClient.builder());
+        var connection = new ApiConnectInfo().withUrlSupplier(() -> "https://calc.example.test/health");
+        connection.setHttpStatus(HttpStatus.BAD_GATEWAY);
+        var response = api.getResponse();
+        response.setDetail("upstream error");
+        var logs = new ApiLogComponent(null, null, null, null);
+        var event = logs.getPayload4NodeApi(api, connection, new HealthCheckApiRequest(), response, "tx-20");
+        assertEquals("tx-20", event.transactionId());
+        assertEquals(api.getApiName(), event.apiName());
+        assertEquals(502, event.httpStatus());
+        assertEquals("upstream error", event.detail());
+        assertNull(event.body());
+    }
+
+    /**
+     * 連携APIのPOST本文で移行フラグと対象レコードの識別子・日時を維持する。
+     *
+     * @throws BaseException
+     *     通信ログを作成できない場合
+     */
+    @Test
+    void preservesTrackMigrationBody() throws BaseException {
+        var api = new HealthInfoMigrateApi(RestClient.builder());
+        var request = new HealthInfoMigrateApiRequest();
+        var item = new HealthInfoMigrateApiRequest.HealthInfo();
+        item.setSeqHealthInfoId(25L);
+        item.setCreatedAt(LocalDateTime.of(2026, 5, 4, 3, 2, 1));
+        request.setHealthInfoList(List.of(item));
+        request.setMigrateFlg(true);
+        var connection = new ApiConnectInfo().withUrlSupplier(() -> "https://track.example.test/");
+        var json = JsonMapper.builder().build();
+        var logs = new ApiLogComponent(new JsonReader(json), null, null, null);
+
+        var event = logs.getPayload4TrackApi(api, connection, request, api.getResponse(), "tx-21");
+        var body = json.readTree(event.body());
+        assertEquals("POST", event.httpMethod());
+        assertTrue(body.path("migrate_flg").asBoolean());
+        assertEquals(25L, body.at("/health_infos/0/seq_health_info_id").asLong());
+        assertEquals("2026/05/04 03:02:01", body.at("/health_infos/0/created_at").asString());
+        assertNull(event.detail());
+    }
+
+    /**
+     * PUTの異常応答では本文と詳細を記録し、ヘッダー用のAPIキーは本文に含めない。
+     *
+     * @throws BaseException
+     *     通信ログを作成できない場合
+     */
+    @Test
+    void omitsApiKeyFromWriteFailureLog() throws BaseException {
+        var json = JsonMapper.builder().build();
+        var logs = new ApiLogComponent(new JsonReader(json), null, null, null);
+        var api = mock(HealthInfoRegistApi.class);
+        var request = new HealthInfoRegistApiRequest();
+        request.setApiKey("synthetic-key");
+        request.setTransactionId("tx-22");
+        var connection = new ApiConnectInfo();
+        connection.setHttpStatus(HttpStatus.BAD_REQUEST);
+        when(api.getHttpMethod()).thenReturn(HttpMethod.PUT);
+        when(api.getUri(connection, request)).thenReturn(URI.create("https://api.example.test/"));
+        var response = new HealthInfoRegistApiResponse();
+        var error = new HealthInfoRegistApiResponse.ErrorInfo();
+        error.setDetail("invalid input");
+        response.setErrorInfo(error);
+
+        var event = logs.getPayload4AppApi(api, connection, request, response, "tx-22");
+        assertEquals("PUT", event.httpMethod());
+        assertEquals(400, event.httpStatus());
+        assertEquals("invalid input", event.detail());
+        assertEquals("tx-22", json.readTree(event.body()).path("transaction_id").asString());
+        assertFalse(json.writeValueAsString(event).contains(request.getApiKey()));
+    }
 
     /**
      * APIログは書き込みリクエストに限りリクエスト本文を記録することを検証する。

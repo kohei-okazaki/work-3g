@@ -1,6 +1,6 @@
 package jp.co.ha.dashboard.news.controller;
 
-import static jp.co.ha.dashboard.view.DashboardView.*;
+import static jp.co.ha.dashboard.view.DashboardView.NEWS_LIST;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Controller;

@@ -1,6 +1,6 @@
 package jp.co.ha.root.contents.top.controller;
 
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDD_NOSEP_STRICT;
 
 import java.time.DateTimeException;
 import java.time.LocalDate;

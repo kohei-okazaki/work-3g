@@ -1,6 +1,6 @@
 package jp.co.ha.batch.healthInfoFileRegist;
 
-import static jp.co.ha.common.exception.CommonErrorCode.*;
+import static jp.co.ha.common.exception.CommonErrorCode.VALIDATE_ERROR;
 
 import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.infrastructure.item.ItemProcessor;

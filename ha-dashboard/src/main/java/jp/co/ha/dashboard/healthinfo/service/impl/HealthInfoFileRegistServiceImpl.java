@@ -1,6 +1,6 @@
 package jp.co.ha.dashboard.healthinfo.service.impl;
 
-import static jp.co.ha.business.exception.DashboardErrorCode.*;
+import static jp.co.ha.business.exception.DashboardErrorCode.ILLEGAL_ACCESS_ERROR;
 
 import java.math.BigDecimal;
 import java.util.List;

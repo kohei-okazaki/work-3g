@@ -1,6 +1,9 @@
 package jp.co.ha.dashboard.login.auth;
 
-import static jp.co.ha.business.exception.DashboardErrorCode.*;
+import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_DELETE;
+import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_EXIST;
+import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_EXPIRED;
+import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_INVALID_PASSWORD;
 
 import java.util.Optional;
 

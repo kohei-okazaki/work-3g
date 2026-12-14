@@ -1,6 +1,12 @@
 package jp.co.ha.batch.healthcheck;
 
-import static jp.co.ha.batch.base.BatchConfigConst.*;
+import static jp.co.ha.batch.base.BatchConfigConst.HEALTH_CHECK_APP_API_FLOW_NAME;
+import static jp.co.ha.batch.base.BatchConfigConst.HEALTH_CHECK_APP_API_STEP_NAME;
+import static jp.co.ha.batch.base.BatchConfigConst.HEALTH_CHECK_BACTH_JOB_NAME;
+import static jp.co.ha.batch.base.BatchConfigConst.HEALTH_CHECK_NOTIFY_STEP_NAME;
+import static jp.co.ha.batch.base.BatchConfigConst.HEALTH_CHECK_RESULT_STEP_NAME;
+import static jp.co.ha.batch.base.BatchConfigConst.HEALTH_CHECK_ROOT_API_FLOW_NAME;
+import static jp.co.ha.batch.base.BatchConfigConst.HEALTH_CHECK_ROOT_API_STEP_NAME;
 
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.builder.FlowBuilder;

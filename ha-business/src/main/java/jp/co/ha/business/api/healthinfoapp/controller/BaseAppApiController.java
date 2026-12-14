@@ -1,6 +1,6 @@
 package jp.co.ha.business.api.healthinfoapp.controller;
 
-import static jp.co.ha.common.exception.CommonErrorCode.*;
+import static jp.co.ha.common.exception.CommonErrorCode.VALIDATE_ERROR;
 
 import org.springframework.web.bind.annotation.RequestMapping;
 

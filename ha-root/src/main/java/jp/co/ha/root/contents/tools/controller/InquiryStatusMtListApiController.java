@@ -1,6 +1,6 @@
 package jp.co.ha.root.contents.tools.controller;
 
-import static jp.co.ha.common.db.SelectOption.SortType.*;
+import static jp.co.ha.common.db.SelectOption.SortType.ASC;
 
 import java.util.List;
 import java.util.stream.Collectors;

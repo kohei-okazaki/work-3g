@@ -1,6 +1,6 @@
 package jp.co.ha.root.contents.note.controller;
 
-import static jp.co.ha.common.db.SelectOption.SortType.*;
+import static jp.co.ha.common.db.SelectOption.SortType.DESC;
 
 import java.io.BufferedReader;
 import java.io.IOException;

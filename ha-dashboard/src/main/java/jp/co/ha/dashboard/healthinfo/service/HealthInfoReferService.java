@@ -5,9 +5,9 @@ import java.util.List;
 import org.springframework.data.domain.Pageable;
 
 import jp.co.ha.business.dto.HealthInfoReferenceDto;
-import jp.co.ha.business.io.file.csv.model.ReferenceCsvDownloadModel;
+import jp.co.ha.business.io.file.csv.model.HealthInfoCsvDownloadModel;
 import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.common.io.file.csv.CsvConfig;
+import jp.co.ha.common.io.file.csv.CsvDownloadOptions;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
 
 /**
@@ -56,7 +56,7 @@ public interface HealthInfoReferService {
      *     健康情報照会レスポンスリスト
      * @return 検索結果を利用者別の CSV に出力するための行データのリスト
      */
-    List<ReferenceCsvDownloadModel> toModelList(Long seqUserId,
+    List<HealthInfoCsvDownloadModel> toModelList(Long seqUserId,
             List<HealthInfoReferenceDto> resultList);
 
     /**
@@ -68,6 +68,6 @@ public interface HealthInfoReferService {
      * @throws BaseException
      *     照会結果の CSV 出力設定を構築できない場合
      */
-    CsvConfig getCsvConfig(HealthInfoFileSetting entity) throws BaseException;
+    CsvDownloadOptions getCsvDownloadOptions(HealthInfoFileSetting entity) throws BaseException;
 
 }

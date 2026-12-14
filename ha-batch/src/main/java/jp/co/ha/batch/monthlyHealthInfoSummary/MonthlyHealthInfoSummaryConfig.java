@@ -1,7 +1,8 @@
 package jp.co.ha.batch.monthlyHealthInfoSummary;
 
-import static jp.co.ha.batch.base.BatchConfigConst.*;
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
+import static jp.co.ha.batch.base.BatchConfigConst.MONTHLY_HEALTH_INFO_SUMMARY_BACTH_STEP_NAME;
+import static jp.co.ha.batch.base.BatchConfigConst.MONTHLY_HEALTH_INFO_SUMMARY_BATCH_JOB_NAME;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMM_NOSEP;
 
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.builder.JobBuilder;

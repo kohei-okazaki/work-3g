@@ -1,6 +1,7 @@
 package jp.co.ha.dashboard.healthinfo.service.impl;
 
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDD_NOSEP;
 
 import java.util.HashMap;
 import java.util.Map;

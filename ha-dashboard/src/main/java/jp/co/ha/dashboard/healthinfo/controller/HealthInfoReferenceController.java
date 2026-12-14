@@ -1,11 +1,9 @@
 package jp.co.ha.dashboard.healthinfo.controller;
 
-import static jp.co.ha.business.exception.DashboardErrorCode.*;
-import static jp.co.ha.common.exception.CommonErrorCode.*;
-import static jp.co.ha.dashboard.view.DashboardView.*;
+import static jp.co.ha.business.exception.DashboardErrorCode.ILLEGAL_ACCESS_ERROR;
+import static jp.co.ha.dashboard.view.DashboardView.HEALTH_INFO_REFERNCE;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.Comparator;
 import java.util.List;
 import java.util.StringJoiner;
@@ -17,7 +15,6 @@ import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.util.MimeTypeUtils;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,13 +30,13 @@ import jp.co.ha.business.healthInfo.HealthInfoGraphModel;
 import jp.co.ha.business.healthInfo.service.HealthInfoGraphService;
 import jp.co.ha.business.healthInfo.service.annotation.ReferenceDownloadCsv;
 import jp.co.ha.business.healthInfo.service.annotation.ReferenceDownloadExcel;
-import jp.co.ha.business.io.file.csv.model.ReferenceCsvDownloadModel;
+import jp.co.ha.business.io.file.csv.model.HealthInfoCsvDownloadModel;
 import jp.co.ha.business.io.file.excel.model.ReferenceExcelComponent;
 import jp.co.ha.common.aws.AwsS3Component.AwsS3Key;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.SystemException;
-import jp.co.ha.common.io.file.csv.CsvConfig;
+import jp.co.ha.common.io.file.csv.CsvDownloadOptions;
 import jp.co.ha.common.io.file.csv.service.CsvDownloadService;
 import jp.co.ha.common.io.file.excel.ExcelConfig.ExcelConfigBuilder;
 import jp.co.ha.common.io.file.excel.ExcelConfig;
@@ -48,8 +45,6 @@ import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.common.system.SystemProperties;
 import jp.co.ha.common.type.CommonFlag;
 import jp.co.ha.common.util.CollectionUtil;
-import jp.co.ha.common.util.FileUtil.FileSeparator;
-import jp.co.ha.common.util.FileUtil;
 import jp.co.ha.common.util.PagingViewFactory;
 import jp.co.ha.common.util.StringUtil;
 import jp.co.ha.common.web.controller.BaseWebController;
@@ -73,7 +68,7 @@ public class HealthInfoReferenceController implements BaseWebController {
     /** 照会結果を Excel ダウンロード用のビューに変換するサービス */
     private final ExcelDownloadService<ReferenceExcelComponent> excelDownloadService;
     /** 照会結果を利用者の設定に従って CSV に書き出すサービス */
-    private final CsvDownloadService<ReferenceCsvDownloadModel> csvDownloadService;
+    private final CsvDownloadService<HealthInfoCsvDownloadModel> csvDownloadService;
     /** 利用者 ID を取得し、照会結果のダウンロードに再利用する検索条件を保存するコンポーネント */
     private final SessionComponent sessionComponent;
     /** 照会結果のダウンロードに適用する利用者のファイル設定を取得するサービス */
@@ -107,7 +102,7 @@ public class HealthInfoReferenceController implements BaseWebController {
      */
     HealthInfoReferenceController(HealthInfoReferService service,
             @ReferenceDownloadExcel ExcelDownloadService<ReferenceExcelComponent> excelDownloadService,
-            @ReferenceDownloadCsv CsvDownloadService<ReferenceCsvDownloadModel> csvDownloadService,
+            @ReferenceDownloadCsv CsvDownloadService<HealthInfoCsvDownloadModel> csvDownloadService,
             SessionComponent sessionComponent,
             HealthInfoFileSettingSearchService healthInfoFileSettingSearchService,
             SystemProperties systemConfig, HealthInfoGraphService healthInfoGraphService,
@@ -305,25 +300,14 @@ public class HealthInfoReferenceController implements BaseWebController {
         HealthInfoFileSetting fileSetting = healthInfoFileSettingSearchService
                 .findById(seqUserId).get();
         // CSV設定情報取得
-        CsvConfig conf = service.getCsvConfig(fileSetting);
+        CsvDownloadOptions conf = service.getCsvDownloadOptions(fileSetting);
 
-        response.setContentType(MimeTypeUtils.APPLICATION_OCTET_STREAM_VALUE + ";charset="
-                + conf.getCharset().getValue());
-        response.setHeader("Content-Disposition",
-                "attachment; filename=" + conf.getFileName());
-
-        try {
-            // ResponseにCSV情報を書き出す
-            csvDownloadService.download(response.getWriter(), conf,
-                    service.toModelList(seqUserId, resultList));
-        } catch (IOException e) {
-            throw new SystemException(FILE_WRITE_ERROR, "ファイルの出力処理に失敗しました", e);
-        }
+        csvDownloadService.download(response, conf,
+                service.toModelList(seqUserId, resultList));
 
         // S3にCSVファイルをアップロードする
         // 一時ダウンロードファイル
-        File file = FileUtil.getFile(conf.getOutputPath()
-                + FileSeparator.SYSTEM.getValue() + conf.getFileName());
+        File file = conf.file().toFile();
         String s3Key = new StringJoiner(StringUtil.THRASH)
                 .add(AwsS3Key.HEALTHINFO_FILE_REFERENCE.getValue())
                 .add(seqUserId.toString())

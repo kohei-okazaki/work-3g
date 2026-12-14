@@ -1,6 +1,6 @@
 package jp.co.ha.common.io.file.json.reader;
 
-import static jp.co.ha.common.exception.CommonErrorCode.*;
+import static jp.co.ha.common.exception.CommonErrorCode.JSON_MAPPING_ERROR;
 
 import java.io.File;
 import java.io.InputStream;

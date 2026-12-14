@@ -3,8 +3,6 @@ package jp.co.ha.business.io.file.csv.model;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-import jp.co.ha.common.io.file.csv.annotation.CsvDownloadModel;
-import jp.co.ha.common.io.file.csv.model.BaseCsvModel;
 import jp.co.ha.common.log.annotation.Mask;
 
 /**
@@ -13,9 +11,7 @@ import jp.co.ha.common.log.annotation.Mask;
  *
  * @version 1.0.0
  */
-@CsvDownloadModel(headerNames = { "ユーザID", "身長", "体重", "BMI", "標準体重",
-        "健康情報作成日時" }, footerNames = { "ユーザID", "身長", "体重", "BMI", "標準体重", "健康情報作成日時" })
-public class HealthInfoCsvDownloadModel implements BaseCsvModel {
+public class HealthInfoCsvDownloadModel {
 
     /** ユーザID */
     private Long seqUserId;

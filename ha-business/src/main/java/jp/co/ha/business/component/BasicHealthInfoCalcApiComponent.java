@@ -1,6 +1,6 @@
 package jp.co.ha.business.component;
 
-import static jp.co.ha.business.exception.BusinessErrorCode.*;
+import static jp.co.ha.business.exception.BusinessErrorCode.BASIC_API_CONNECT_ERROR;
 
 import org.springframework.stereotype.Component;
 

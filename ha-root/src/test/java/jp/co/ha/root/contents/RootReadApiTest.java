@@ -2,12 +2,10 @@ package jp.co.ha.root.contents;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.DateTimeException;
 import java.time.LocalDate;
@@ -15,16 +13,23 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.json.JsonCompareMode;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
+import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
 import jp.co.ha.business.db.crud.read.InquiryStatusMtSearchService;
 import jp.co.ha.business.db.crud.read.RootRoleMtSearchService;
 import jp.co.ha.business.db.crud.read.UserSearchService;
 import jp.co.ha.common.db.SelectOption;
+import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 import jp.co.ha.db.entity.InquiryStatusMt;
 import jp.co.ha.db.entity.RootRoleMt;
@@ -42,6 +47,87 @@ import jp.co.ha.root.type.RootApiResult;
  * @version 1.0.0
  */
 public class RootReadApiTest {
+
+    /**
+     * うるう日の件数を健康情報だけのグラフとして返す。
+     *
+     * @throws Exception
+     *             HTTP要求の実行に失敗した場合
+     */
+    @Test
+    void returnsOnlyHealthCountsThroughLeapDay() throws Exception {
+        var users = mock(UserSearchService.class);
+        var health = mock(HealthInfoSearchService.class);
+        when(health.findMonthly(LocalDateTime.of(2024, 2, 1, 0, 0),
+                LocalDateTime.of(2024, 2, 29, 23, 59, 59))).thenReturn(List.of(dayCount(29, 7)));
+        var mvc = MockMvcBuilders.standaloneSetup(new TopApiController(null, null, users, health)).build();
+
+        mvc.perform(get("/api/root/top/healthinfo").param("date", "202402"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"result":"0","health_info_reg_graph_list":[{"date":"2024/02/29","count":7}]}
+                        """, JsonCompareMode.STRICT));
+        verifyNoInteractions(users);
+    }
+
+    /**
+     * 月を指定しない場合の検索期間と空のグラフを確認する。
+     *
+     * @param date
+     *             省略または空の年月
+     * @throws Exception
+     *             HTTP要求の実行に失敗した場合
+     */
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = "   ")
+    void defaultsToCurrentMonth(String date) throws Exception {
+        var users = mock(UserSearchService.class);
+        var health = mock(HealthInfoSearchService.class);
+        var mvc = MockMvcBuilders.standaloneSetup(new TopApiController(null, null, users, health)).build();
+        var request = get("/api/root/top");
+        if (date != null) {
+            request.param("date", date);
+        }
+        try (var clock = mockStatic(DateTimeUtil.class, CALLS_REAL_METHODS)) {
+            clock.when(DateTimeUtil::getSysDate).thenReturn(LocalDateTime.of(2025, 12, 31, 12, 0));
+            mvc.perform(request).andExpect(status().isOk())
+                    .andExpect(content().json("""
+                            {"result":"0","account_reg_graph_list":[],"health_info_reg_graph_list":[]}
+                            """, JsonCompareMode.STRICT));
+        }
+        var from = LocalDateTime.of(2025, 12, 1, 0, 0);
+        var to = LocalDateTime.of(2025, 12, 31, 23, 59, 59);
+        verify(users).findMonthly(from, to);
+        verify(health).findMonthly(from, to);
+    }
+
+    /**
+     * 不正な年月は集計前に拒否する。
+     *
+     * @param path
+     *             集計対象のパス
+     * @param date
+     *             範囲外または桁不足の年月
+     * @throws Exception
+     *             HTTP要求の実行に失敗した場合
+     */
+    @ParameterizedTest
+    @CsvSource({ "top,202400", "top/account,202413", "top/healthinfo,20241" })
+    void rejectsInvalidMonth(String path, String date) throws Exception {
+        var users = mock(UserSearchService.class);
+        var health = mock(HealthInfoSearchService.class);
+        var slack = mock(SlackApiComponent.class);
+        var mvc = MockMvcBuilders.standaloneSetup(new TopApiController(null, slack, users, health)).build();
+
+        mvc.perform(get("/api/root/" + path).param("date", date))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().json("""
+                        {"result":"1","errors":[{"message":"date format error. date is yyyymm"}]}
+                        """, JsonCompareMode.STRICT));
+        verifyNoInteractions(users, health);
+        verify(slack).sendError(eq(ContentType.ROOT), any(DateTimeException.class));
+    }
 
     /**
      * うるう年2月の全日を検索し、登録数を対応するグラフへ割り当てる。
