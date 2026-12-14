@@ -1,13 +1,18 @@
 package jp.co.ha.business.io.file.csv.model;
 
-import jp.co.ha.common.io.file.csv.model.BaseCsvModel;
+import org.apache.commons.csv.CSVFormat;
 
 /**
  * 日次API通信ログデータ分析連携CSV Model
  *
  * @version 1.0.0
  */
-public class DailyApiLogCsvModel implements BaseCsvModel {
+public class DailyApiLogCsvModel {
+
+    /** バッチで明細より先に出力する列名 */
+    public static final String HEADER = CSVFormat.RFC4180.format(
+            "transactionId", "httpMethod", "url", "body", "requestDate", "httpStatus",
+            "responseDate");
 
     /** API通信ログID */
     private Long seqApiLogId;
@@ -178,4 +183,13 @@ public class DailyApiLogCsvModel implements BaseCsvModel {
         this.responseDate = responseDate;
     }
 
+    /**
+     * バッチが改行を付加するため、レコード区切りを含めずに列順を固定して整形する。
+     *
+     * @return CSVの明細1件
+     */
+    public String toCsvLine() {
+        return CSVFormat.RFC4180.format(
+                transactionId, httpMethod, url, body, requestDate, httpStatus, responseDate);
+    }
 }

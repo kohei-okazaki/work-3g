@@ -48,7 +48,7 @@ flowchart LR
 | [`ha-calc-api`](ha-calc-api/) | 基礎健康指標、カロリー、肺活量を計算する Lambda と API Gateway、独立した CloudFormation と配布手順。 |
 | [`ha_track`](ha_track/) | 健康情報連携 API と DynamoDB への蓄積。Docker・AWS でのサービス名は `ha-track`。 |
 | [`ha-business`](ha-business/) | Java アプリが共有する業務処理、DB 操作用サービス、HTTP クライアント、AWS や Slack への連携、業務 DTO。 |
-| [`ha-db`](ha-db/) | MyBatis のエンティティ、Mapper、SQL マッピング、DB 設定、キャッシュ、生成設定、Flyway マイグレーション。 |
+| [`ha-db`](ha-db/) | MyBatis の Entity、Key、Example、Mapper、SQL マッピング、DB 設定、キャッシュ、Flyway マイグレーション。 |
 | [`ha-common`](ha-common/) | 例外、入力検証、変換、ファイル入出力などの Java 共通処理。 |
 | [`ha-pom`](ha-pom/pom.xml) | Java モジュールの Maven 親 POM 兼集約 POM。共通の依存宣言・バージョン、環境プロファイルと品質チェックを管理。 |
 | [`ha-build`](ha-build/) とルートの `Dockerfile.*` | ローカル開発の Compose、起動スクリプト、コンテナのビルド定義。 |
@@ -60,7 +60,7 @@ flowchart LR
 
 | 領域 | リポジトリ上の宣言 |
 | --- | --- |
-| Java | Java 25、Spring Boot 4.2.0、Spring MVC / Security、Spring Batch 6.1.0、Thymeleaf、MyBatis 3.6.0、AWS SDK for Java v2。Flyway は実行時ライブラリ 12.11.0 と手動操作用 Maven プラグイン 13.13.0 を使う。[親 POM](ha-pom/pom.xml) · [DB POM](ha-db/pom.xml) |
+| Java | Java 25、Spring Boot 4.2.0、Spring MVC / Security、Spring Batch 6.1.0、Thymeleaf、MyBatis 3.6.0、Apache Commons CSV 1.14.1、AWS SDK for Java v2。Flyway は実行時ライブラリ 12.11.0 と手動操作用 Maven プラグイン 13.13.0 を使う。[親 POM](ha-pom/pom.xml) · [DB POM](ha-db/pom.xml) |
 | 管理者 UI | Node.js 24（Docker・CI）、Nuxt 4.6.4、Vue 3.5.44、Vuetify 4.3.0、Axios。[Dockerfile](Dockerfile.ha-root-front) · [package.json](ha-root/front/package.json) |
 | Python | Track は Python 3.14.8、Django 5.2.18、Django REST Framework 3.18.3、Gunicorn、boto3。計算 API は CloudFormation の既定で Python 3.14。[Track Dockerfile](Dockerfile.ha-track) · [Track 依存宣言](ha_track/requirements.txt) · [計算 API テンプレート](ha-calc-api/template.yaml) |
 | データ | MySQL 9.7.4（ローカルイメージと dev の変数例）、DynamoDB、S3。[Compose](ha-build/docker/docker-compose.yml) · [dev 変数例](ha-infra/terraform/01_applications/environments/dev/terraform.tfvars.example) |
@@ -107,6 +107,8 @@ Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を
 
 ## データベースとマイグレーション
 
+[Flyway の DDL](ha-db/src/main/resources/db/migration/) を DB 構造の正とする。単一テーブルの操作はバッチのページングや日別集計も含めてテーブル別 Mapper に置き、Java と XML を直接保守する。結合・横断処理、ジョブ管理、アカウント回復は独立した Mapper に分ける。[Mapper の配置と呼び出し](ha-db/README.md#mybatis)
+
 - **MySQL** は Java の四つのアプリが共有する。健康情報、利用者・管理者、マスタ、問い合わせ、API ログ、Spring Batch メタデータを保持する。業務 SQL は MyBatis、バッチのジョブ管理は Spring Batch JDBC を使用する。[DB モジュール](ha-db/) · [バッチ設定](ha-batch/src/main/resources/application.yml)
 - **DashboardのテストDB** は[共通テスト設定](ha-dashboard/src/test/java/jp/co/ha/dashboard/DashboardMySqlTest.java)からTestcontainersで開発用Composeと同じバージョンのMySQLを起動し、`ha-db` のマイグレーションを適用する。開発DBのデータは共有しない。
 - **スキーマ反映**は `ha-db` の Flyway SQL で行う。起動時の Flyway はローカル Compose では四つの Java サービスに、dev の ECS 定義では Dashboard に設定される。DB 資料側には定義書と生成された DDL/DML を置く。[マイグレーション](ha-db/src/main/resources/db/migration/) · [Compose](ha-build/docker/docker-compose.yml) · [ECS 環境設定](ha-infra/terraform/01_applications/modules/locals.tf) · [DB 資料](ha-docs/db/)
@@ -133,7 +135,7 @@ Dashboard と管理 API は `ha-business` の [PasswordConfig](ha-business/src/m
 | --- | --- |
 | Dashboard | Spring Security のフォームログインとセッションを使い、公開画面を含む全POSTでCSRFを検証する。保護画面の操作対象は[認証Principal](ha-dashboard/src/main/java/jp/co/ha/dashboard/login/auth/DashboardAuthInfo.java)から取得し、セッションの表示用IDとの不一致はログインへ戻す。ログアウトはPOSTのみ。アカウント回復には専用チェーンを使う。通常画面の確認・確定時の多重送信制御はインターセプターで行う。[Dashboard 設定](ha-dashboard/src/main/java/jp/co/ha/dashboard/config/DashboardConfig.java) |
 | 健康情報 API | `Api-Key` ヘッダーとパスの利用者 ID を受け取り、業務サービスが対象アカウントの状態と API キーを確認する。[API 共通サービス](ha-business/src/main/java/jp/co/ha/business/api/healthinfoapp/service/CommonService.java) |
-| 管理 API と UI | ログイン時に Bearer JWT を発行し、保護対象の API が署名などを検証する。許可するブラウザーのオリジンは管理 API の CORS 設定で指定する。フロントはトークンをローカルストレージに保持し、画面の表示制御にも管理者権限を使う。操作単位の保護に関する実装状況は要件書を参照する。[API セキュリティ設定](ha-root/src/main/java/jp/co/ha/root/config/WebSecurityConfig.java) · [管理機能の要件](ha-docs/content/01_requirements/05_root/要件定義書.md) |
+| 管理 API と UI | ログイン時に JwtEncoder で Bearer JWT を発行し、保護 API では Spring Security OAuth2 Resource Server の JwtDecoder が署名、管理者 ID、発行時刻と期限を検証する。許可するブラウザーのオリジンは管理 API の CORS 設定で指定する。フロントはトークンをローカルストレージに保持し、画面の表示制御にも管理者権限を使う。操作単位の保護に関する実装状況は要件書を参照する。[API セキュリティ設定](ha-root/src/main/java/jp/co/ha/root/config/WebSecurityConfig.java) · [管理機能の要件](ha-docs/content/01_requirements/05_root/要件定義書.md) |
 | Track と計算 API | Track は Terraform のネットワーク設定と Django の許可ホスト設定を使う。計算 API の CloudFormation は HTTP ルートを Lambda に統合する。現行の両 API の入口にアプリ独自のリクエスト認証は定義されていない。[Track 設定](ha_track/ha_track/settings.py) · [Track API ソース](ha_track/api/) · [計算 API テンプレート](ha-calc-api/template.yaml) |
 | AWS リソース | ECS タスクと Lambda には IAM ロールを設定する。ECS では Systems Manager Parameter Store の値を設定・シークレットとして利用する。RDS の非公開設定、S3 の公開ブロックなどはリソース定義で管理する。[ECS 定義](ha-infra/terraform/01_applications/modules/ecs.tf) · [IAM](ha-infra/terraform/01_applications/modules/iam.tf) · [RDS](ha-infra/terraform/01_applications/modules/rds.tf) · [S3](ha-infra/terraform/01_applications/modules/s3.tf) |
 

@@ -1,8 +1,10 @@
 package jp.co.ha.common.log;
 
-import static jp.co.ha.common.util.BeanUtil.AccessorType.*;
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
-import static jp.co.ha.common.util.StringUtil.*;
+import static jp.co.ha.common.util.BeanUtil.AccessorType.GETTER;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDD;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS;
+import static jp.co.ha.common.util.StringUtil.COMMA;
+import static jp.co.ha.common.util.StringUtil.EQUAL;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;

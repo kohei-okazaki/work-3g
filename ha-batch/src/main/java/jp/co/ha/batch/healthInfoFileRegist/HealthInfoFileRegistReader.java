@@ -1,6 +1,6 @@
 package jp.co.ha.batch.healthInfoFileRegist;
 
-import static jp.co.ha.common.exception.CommonErrorCode.*;
+import static jp.co.ha.common.exception.CommonErrorCode.RUNTIME_ERROR;
 
 import java.io.File;
 import java.util.ArrayDeque;

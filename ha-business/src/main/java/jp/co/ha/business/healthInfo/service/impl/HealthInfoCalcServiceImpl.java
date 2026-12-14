@@ -1,6 +1,8 @@
 package jp.co.ha.business.healthInfo.service.impl;
 
-import static jp.co.ha.business.healthInfo.type.HealthInfoStatus.*;
+import static jp.co.ha.business.healthInfo.type.HealthInfoStatus.DOWN;
+import static jp.co.ha.business.healthInfo.type.HealthInfoStatus.EVEN;
+import static jp.co.ha.business.healthInfo.type.HealthInfoStatus.INCREASE;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;

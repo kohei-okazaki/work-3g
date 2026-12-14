@@ -7,7 +7,7 @@ import jp.co.ha.common.db.annotation.Entity;
 import jp.co.ha.common.log.annotation.Ignore;
 
 /**
- * 月ごとの健康情報登録件数情報
+ * 月次グラフに表示する健康情報またはユーザの日別登録件数を保持する。
  *
  * @version 1.0.0
  */
@@ -26,7 +26,7 @@ public class CompositeMonthlyRegData implements Serializable {
     /**
      * 登録件数を返す
      *
-     * @return 集計対象月に登録されたレコードの件数
+     * @return 集計対象日に登録されたレコードの件数
      */
     public Integer getCount() {
         return count;
@@ -45,7 +45,7 @@ public class CompositeMonthlyRegData implements Serializable {
     /**
      * 登録日を返す
      *
-     * @return 登録件数を集計した月を表す日付
+     * @return 登録件数を集計した日付
      */
     public LocalDate getDate() {
         return date;

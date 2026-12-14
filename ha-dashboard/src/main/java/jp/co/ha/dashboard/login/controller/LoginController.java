@@ -1,9 +1,12 @@
 package jp.co.ha.dashboard.login.controller;
 
-import static jp.co.ha.business.healthInfo.type.HealthInfoStatus.*;
-import static jp.co.ha.common.db.SelectOption.SortType.*;
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
-import static jp.co.ha.dashboard.view.DashboardView.*;
+import static jp.co.ha.business.healthInfo.type.HealthInfoStatus.DOWN;
+import static jp.co.ha.business.healthInfo.type.HealthInfoStatus.EVEN;
+import static jp.co.ha.business.healthInfo.type.HealthInfoStatus.INCREASE;
+import static jp.co.ha.common.db.SelectOption.SortType.DESC;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS;
+import static jp.co.ha.dashboard.view.DashboardView.LOGIN;
+import static jp.co.ha.dashboard.view.DashboardView.TOP;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

@@ -2,7 +2,6 @@ package jp.co.ha.business.io.file.csv.model;
 
 import jakarta.validation.constraints.NotBlank;
 
-import jp.co.ha.common.io.file.csv.model.BaseCsvModel;
 import jp.co.ha.common.log.annotation.Mask;
 import jp.co.ha.common.type.RegexType;
 import jp.co.ha.common.validator.annotation.Pattern;
@@ -12,7 +11,7 @@ import jp.co.ha.common.validator.annotation.Pattern;
  *
  * @version 1.0.0
  */
-public class HealthInfoCsvUploadModel implements BaseCsvModel {
+public class HealthInfoCsvUploadModel {
 
     /** ユーザID */
     @NotBlank(message = "ユーザIDが未指定です")

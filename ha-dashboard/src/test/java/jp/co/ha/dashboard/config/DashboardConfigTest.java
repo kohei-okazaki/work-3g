@@ -122,6 +122,7 @@ public class DashboardConfigTest {
                     assertNull(context.getStartupFailure());
                     var mvc = MockMvcBuilders.webAppContextSetup(context).build();
                     mvc.perform(get("/actuator/health")).andExpect(status().isNotFound());
+                    mvc.perform(get("/actuator/metrics")).andExpect(status().isNotFound());
                     mvc.perform(get("/actuator")).andExpect(status().isNotFound());
                 });
     }

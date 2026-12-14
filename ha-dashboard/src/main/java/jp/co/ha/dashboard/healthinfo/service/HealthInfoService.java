@@ -8,7 +8,7 @@ import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.dto.HealthInfoDto;
 import jp.co.ha.business.io.file.csv.model.HealthInfoCsvDownloadModel;
 import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.common.io.file.csv.CsvConfig;
+import jp.co.ha.common.io.file.csv.CsvDownloadOptions;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
 
@@ -73,6 +73,6 @@ public interface HealthInfoService {
      * @throws BaseException
      *     登録結果の CSV 出力設定を構築できない場合
      */
-    CsvConfig getCsvConfig(HealthInfoFileSetting entity) throws BaseException;
+    CsvDownloadOptions getCsvDownloadOptions(HealthInfoFileSetting entity) throws BaseException;
 
 }

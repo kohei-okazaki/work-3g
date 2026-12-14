@@ -24,11 +24,6 @@ import jp.co.ha.common.aws.AwsS3Component;
 public class DailyHealthInfoWriter
         extends BaseDailyAnalysisWriter<DailyHealthInfoCsvModel> {
 
-    /** CSV項目名配列 */
-    private static final String[] COLUMN_NAME_ARRAY = new String[] { "seqHealthInfoId",
-            "seqUserId", "height", "weight", "bmi", "standardWeight",
-            "healthInfoRegDate" };
-
     /**
      * 健康情報の分析項目をCSV列として設定する。
      *
@@ -43,23 +38,8 @@ public class DailyHealthInfoWriter
      */
     public DailyHealthInfoWriter(BatchProperties batchProps, AwsS3Component s3,
             SlackApiComponent slack, @Value("#{jobParameters[d]}") String targetDate) {
-        super(batchProps, s3, slack, targetDate, COLUMN_NAME_ARRAY);
+        super(batchProps.getDailyHealthInfoAnalysis().getTempDirPath(),
+                batchProps.getDailyHealthInfoAnalysis().getFileName(), s3::putFile, slack,
+                targetDate, DailyHealthInfoCsvModel.HEADER, DailyHealthInfoCsvModel::toCsvLine);
     }
-
-    @Override
-    public String getTempDirPath(BatchProperties batchProps) {
-        return batchProps.getDailyHealthInfoAnalysis()
-                .getTempDirPath();
-    }
-
-    @Override
-    public String getFileName(BatchProperties batchProps) {
-        return batchProps.getDailyHealthInfoAnalysis().getFileName();
-    }
-
-    @Override
-    public String[] getColumnArray() {
-        return COLUMN_NAME_ARRAY;
-    }
-
 }

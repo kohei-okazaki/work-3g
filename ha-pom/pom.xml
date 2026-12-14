@@ -15,11 +15,13 @@
 
     <springboot-version>4.2.0</springboot-version>
     <aws-version>2.59.13</aws-version>
+    <commons-csv-version>1.14.1</commons-csv-version>
     <poi-version>6.0.0</poi-version>
     <mybatis-version>3.6.0</mybatis-version>
     <mybatis-spring-version>4.1.0</mybatis-spring-version>
     <mybatis-spring-boot-starter-version>4.1.0</mybatis-spring-boot-starter-version>
     <okhttp-version>5.5.1</okhttp-version>
+    <json-schema-validator-version>2.0.0</json-schema-validator-version>
 
     <maven-compiler-version>3.11.0</maven-compiler-version>
     <maven-resources-version>3.3.1</maven-resources-version>
@@ -148,6 +150,10 @@
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-freemarker</artifactId>
     </dependency>
     <dependency>
@@ -165,8 +171,24 @@
       <scope>test</scope>
     </dependency>
     <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>testcontainers-mysql</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-webmvc-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.networknt</groupId>
+      <artifactId>json-schema-validator</artifactId>
+      <version>${json-schema-validator-version}</version>
       <scope>test</scope>
     </dependency>
     <!-- SpringBatch -->
@@ -244,6 +266,14 @@
       <artifactId>poi-ooxml</artifactId>
       <version>${poi-version}</version>
     </dependency>
+
+    <dependencies>
+      <dependency>
+        <groupId>org.apache.commons</groupId>
+        <artifactId>commons-csv</artifactId>
+        <version>${commons-csv-version}</version>
+      </dependency>
+    </dependencies>
 
     <dependency>
       <groupId>org.apache.commons</groupId>

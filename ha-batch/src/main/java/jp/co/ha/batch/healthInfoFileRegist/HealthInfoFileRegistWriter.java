@@ -1,6 +1,6 @@
 package jp.co.ha.batch.healthInfoFileRegist;
 
-import static jp.co.ha.common.exception.CommonErrorCode.*;
+import static jp.co.ha.common.exception.CommonErrorCode.DB_NO_DATA;
 
 import java.util.ArrayList;
 import java.util.List;

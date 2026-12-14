@@ -2,14 +2,20 @@ package jp.co.ha.business.io.file.csv.model;
 
 import java.math.BigDecimal;
 
-import jp.co.ha.common.io.file.csv.model.BaseCsvModel;
+import org.apache.commons.csv.CSVFormat;
 
 /**
  * 日次ユーザ情報データ分析連携CSV Model
  *
  * @version 1.0.0
  */
-public class DailyUserCsvModel implements BaseCsvModel {
+public class DailyUserCsvModel {
+
+    /** バッチで明細より先に出力する列名 */
+    public static final String HEADER = CSVFormat.RFC4180.format(
+            "seqUserId", "genderType", "birthDate", "deleteFlag", "passwordExpire",
+            "remarks", "goalWeight", "regDate", "updateDate",
+            "headerFlag", "footerFlag", "maskFlag", "enclosureCharFlag");
 
     /** ユーザID */
     private Long seqUserId;
@@ -285,4 +291,15 @@ public class DailyUserCsvModel implements BaseCsvModel {
         this.enclosureCharFlag = enclosureCharFlag;
     }
 
+    /**
+     * バッチが改行を付加するため、レコード区切りを含めずに列順を固定して整形する。
+     *
+     * @return CSVの明細1件
+     */
+    public String toCsvLine() {
+        return CSVFormat.RFC4180.format(
+                seqUserId, genderType, birthDate, deleteFlag, passwordExpire, remarks,
+                goalWeight, regDate, updateDate, headerFlag, footerFlag,
+                maskFlag, enclosureCharFlag);
+    }
 }

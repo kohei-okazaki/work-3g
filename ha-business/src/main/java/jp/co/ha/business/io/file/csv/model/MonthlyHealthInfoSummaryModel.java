@@ -2,7 +2,8 @@ package jp.co.ha.business.io.file.csv.model;
 
 import java.math.BigDecimal;
 
-import jp.co.ha.common.io.file.csv.model.BaseCsvModel;
+import org.apache.commons.csv.CSVFormat;
+
 import jp.co.ha.common.log.annotation.Mask;
 
 /**
@@ -10,7 +11,13 @@ import jp.co.ha.common.log.annotation.Mask;
  *
  * @version 1.0.0
  */
-public class MonthlyHealthInfoSummaryModel implements BaseCsvModel {
+public class MonthlyHealthInfoSummaryModel {
+
+    /** バッチで明細より先に出力する列名 */
+    public static final String HEADER = CSVFormat.RFC4180.format(
+            "seqUserId", "height", "weight", "bmi", "standardWeight",
+            "healthInfoRegDate", "seqBmiRangeMtId", "regDate",
+            "updateDate");
 
     /** ユーザID */
     private Long seqUserId;
@@ -206,4 +213,14 @@ public class MonthlyHealthInfoSummaryModel implements BaseCsvModel {
         this.regDate = regDate;
     }
 
+    /**
+     * バッチが改行を付加するため、レコード区切りを含めずに列順を固定して整形する。
+     *
+     * @return CSVの明細1件
+     */
+    public String toCsvLine() {
+        return CSVFormat.RFC4180.format(
+                seqUserId, height, weight, bmi, standardWeight, healthInfoRegDate,
+                seqBmiRangeMtId, regDate, updateDate);
+    }
 }

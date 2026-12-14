@@ -1,7 +1,7 @@
 package jp.co.ha.common.crypt;
 
-import static jp.co.ha.common.aws.AwsSystemsManagerComponent.*;
-import static jp.co.ha.common.exception.CommonErrorCode.*;
+import static jp.co.ha.common.aws.AwsSystemsManagerComponent.KEY_CRYPT_SHIFT;
+import static jp.co.ha.common.exception.CommonErrorCode.AWS_SSM_GET_ERROR;
 
 import java.util.regex.Pattern;
 

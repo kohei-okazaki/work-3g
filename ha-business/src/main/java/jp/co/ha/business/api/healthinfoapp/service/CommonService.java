@@ -1,7 +1,7 @@
 package jp.co.ha.business.api.healthinfoapp.service;
 
-import static jp.co.ha.business.exception.ApiErrorCode.*;
-import static jp.co.ha.business.exception.DashboardErrorCode.*;
+import static jp.co.ha.business.exception.ApiErrorCode.API_EXEC_ERROR;
+import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_ILLEGAL;
 
 
 import jp.co.ha.business.api.healthinfoapp.request.BaseAppApiRequest;

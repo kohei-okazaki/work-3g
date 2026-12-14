@@ -1,6 +1,6 @@
 package jp.co.ha.batch.monthlyHealthInfoSummary;
 
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMM_NOSEP;
 
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -17,7 +17,7 @@ import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.common.util.StringUtil;
 import jp.co.ha.db.entity.HealthInfo;
-import jp.co.ha.db.mapper.custom.PagingHealthInfoMapper;
+import jp.co.ha.db.mapper.HealthInfoMapper;
 
 /**
  * 集計対象期間の健康情報を読み込む。
@@ -62,7 +62,7 @@ public class MonthlyHealthInfoSummaryReader extends MyBatisPagingItemReader<Heal
         // SqlSessionFactory設定
         setSqlSessionFactory(sqlSessionFactory);
         // 検索SQL指定
-        setQueryId(PagingHealthInfoMapper.class.getName() + ".selectByHealthInfoRegDate");
+        setQueryId(HealthInfoMapper.class.getName() + ".selectByHealthInfoRegDate");
         // 検索パラメータ指定
         setParameterValues(Map.of("from", from, "to", to));
         // 1ページの取得件数

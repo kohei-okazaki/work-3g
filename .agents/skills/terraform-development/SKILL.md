@@ -12,30 +12,11 @@ description: Terraformを使用したAWSリソースの実装、修正、レビ�
 - Terraform本体とProviderのバージョンを確認する。
 - 既存のリソース間の依存関係を確認する。
 
-## MCPサーバーの利用
+## 実装と検証
 
-- Terraformのリソース仕様はTerraform MCPで確認する。
-- AWSサービスの仕様はAWS Documentation MCPで確認する。
-- 使用中のProviderバージョンに対応する仕様を参照する。
-- 同じ情報を複数のMCPで重複して調査しない。
-
-## 実装ルール
-
-- 既存の設計や命名規則に従う。
-- 既存の変数、モジュール、localsを再利用する。
-- 作業対象外のリファクタリングは行わない。
-- リソースの再作成や削除の可能性を確認する。
-
-## 検証
-
+- [MCP 利用条件](../../guidelines/mcp.md) に従って Terraform と AWS の仕様を確認する。
+- [Terraform 規約](../../guidelines/terraform.md) と [AWS 規約](../../guidelines/aws.md) に従い、リソースの再作成や削除の可能性を確認する。
 - [code-change-verification](../code-change-verification/SKILL.md) に従って検証する。
-
-## 禁止事項
-
-- 許可なくterraform applyを実行しない。
-- 許可なくterraform destroyを実行しない。
-- 許可なくStateを変更しない。
-- 機密情報を出力しない。
 
 ## 完了報告
 

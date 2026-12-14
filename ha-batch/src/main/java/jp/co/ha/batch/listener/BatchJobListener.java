@@ -1,6 +1,6 @@
 package jp.co.ha.batch.listener;
 
-import static jp.co.ha.common.exception.CommonErrorCode.*;
+import static jp.co.ha.common.exception.CommonErrorCode.UNEXPECTED_ERROR;
 
 import java.util.StringJoiner;
 

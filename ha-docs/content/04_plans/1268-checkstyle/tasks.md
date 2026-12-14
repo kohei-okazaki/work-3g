@@ -1,5 +1,7 @@
 # Checkstyle導入タスク
 
+> 導入当時の記録。DB モデルと Mapper の除外は [Issue #1289](../1289/spec.md) で廃止し、現在は通常の Java ソースと同じ基準で解析する。
+
 - [x] Mavenの親子構成、Java 25、コード規約、CodeBuild・Dockerの既存コマンドを確認した。
 - [x] 通常のソースツリーに置かれたMyBatis Generator出力64件を識別し、同パッケージ付近の手動実装を確認した。
 - [x] 共通設定を作成し、親POM、buildspec、AGENTS.mdから利用できるようにした（AC-01、AC-04、AC-05）。

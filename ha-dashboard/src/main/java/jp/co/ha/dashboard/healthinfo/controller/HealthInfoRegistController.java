@@ -1,10 +1,10 @@
 package jp.co.ha.dashboard.healthinfo.controller;
 
-import static jp.co.ha.business.exception.DashboardErrorCode.*;
-import static jp.co.ha.common.exception.CommonErrorCode.*;
-import static jp.co.ha.dashboard.view.DashboardView.*;
+import static jp.co.ha.business.exception.DashboardErrorCode.ILLEGAL_ACCESS_ERROR;
+import static jp.co.ha.dashboard.view.DashboardView.HEALTH_INFO_COMPLETE;
+import static jp.co.ha.dashboard.view.DashboardView.HEALTH_INFO_CONFIRM;
+import static jp.co.ha.dashboard.view.DashboardView.HEALTH_INFO_INPUT;
 
-import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
@@ -14,7 +14,6 @@ import jakarta.validation.Valid;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.util.MimeTypeUtils;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,7 +36,7 @@ import jp.co.ha.business.io.file.csv.model.HealthInfoCsvDownloadModel;
 import jp.co.ha.business.io.file.excel.model.HealthInfoExcelComponent;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.SystemException;
-import jp.co.ha.common.io.file.csv.CsvConfig;
+import jp.co.ha.common.io.file.csv.CsvDownloadOptions;
 import jp.co.ha.common.io.file.csv.service.CsvDownloadService;
 import jp.co.ha.common.io.file.excel.ExcelConfig.ExcelConfigBuilder;
 import jp.co.ha.common.io.file.excel.ExcelConfig;
@@ -260,20 +259,10 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
         HealthInfoFileSetting fileSetting = healthInfoFileSettingSearchService
                 .findById(seqUserId).get();
         // CSV設定情報取得
-        CsvConfig conf = healthInfoService.getCsvConfig(fileSetting);
+        CsvDownloadOptions conf = healthInfoService.getCsvDownloadOptions(fileSetting);
 
-        response.setContentType(
-                MimeTypeUtils.APPLICATION_OCTET_STREAM_VALUE + ";charset="
-                        + conf.getCharset().getValue());
-        response.setHeader("Content-Disposition",
-                "attachment; filename=" + conf.getFileName());
-
-        try {
-            csvDownloadService.download(response.getWriter(), conf,
-                    healthInfoService.toModelList(healthInfoList));
-        } catch (IOException e) {
-            throw new SystemException(FILE_WRITE_ERROR, "ファイルの出力処理に失敗しました", e);
-        }
+        csvDownloadService.download(response, conf,
+                healthInfoService.toModelList(healthInfoList));
     }
 
     /**

@@ -1,11 +1,11 @@
 package jp.co.ha.dashboard.healthinfo.controller;
 
-import static jp.co.ha.business.exception.DashboardErrorCode.*;
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
-import static jp.co.ha.dashboard.view.DashboardView.*;
+import static jp.co.ha.business.exception.DashboardErrorCode.ILLEGAL_ACCESS_ERROR;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS_NOSEP;
+import static jp.co.ha.dashboard.view.DashboardView.HEALTH_INFO_FILE_COMPLETE;
+import static jp.co.ha.dashboard.view.DashboardView.HEALTH_INFO_FILE_CONFIRM;
+import static jp.co.ha.dashboard.view.DashboardView.HEALTH_INFO_FILE_INPUT;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.List;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,14 +26,12 @@ import jp.co.ha.business.component.annotation.MultiSubmitToken;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.healthInfo.service.annotation.HealthInfoUploadCsv;
 import jp.co.ha.business.io.file.csv.model.HealthInfoCsvUploadModel;
-import jp.co.ha.business.io.file.csv.reader.HealthInfoCsvReader;
 import jp.co.ha.common.aws.AwsS3Component.AwsS3Key;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.SystemException;
 import jp.co.ha.common.io.file.csv.service.CsvUploadService;
 import jp.co.ha.common.system.SessionComponent;
-import jp.co.ha.common.type.Charset;
 import jp.co.ha.common.util.CollectionUtil;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.common.util.FileUtil.FileExtension;
@@ -129,8 +127,8 @@ public class HealthInfoFileRegistController
         Long seqUserId = DashboardAuthInfo.requireUserId(request);
 
         // Formの健康情報CSVからmodelリストを読み取る
-        List<HealthInfoCsvUploadModel> modelList = new HealthInfoCsvReader()
-                .readMultipartFile(form.getMultipartFile(), Charset.UTF_8);
+        List<HealthInfoCsvUploadModel> modelList = csvUploadService
+                .upload(form.getMultipartFile());
 
         fileService.formatCheck(modelList, seqUserId);
         String fileName = DateTimeUtil.toString(DateTimeUtil.getSysDate(),
@@ -164,7 +162,8 @@ public class HealthInfoFileRegistController
                                 + FILE_NAME_PREFIX + seqUserId + "が存在しない"));
 
         String s3Key = FILE_NAME_PREFIX + seqUserId + "/" + fileName;
-        List<HealthInfoCsvUploadModel> modelList = getModelList(s3Key);
+        List<HealthInfoCsvUploadModel> modelList = csvUploadService
+                .read(s3.getS3ObjectByKey(s3Key));
 
         if (CollectionUtil.isEmpty(modelList)) {
             throw new SystemException(ILLEGAL_ACCESS_ERROR,
@@ -182,25 +181,4 @@ public class HealthInfoFileRegistController
 
         return getView(model, HEALTH_INFO_FILE_COMPLETE);
     }
-
-    /**
-     * 健康情報CSVモデルリストを返す
-     *
-     * @param s3Key
-     *     本人の確認済みCSVの保存キー
-     * @return 健康情報CSVモデルリスト
-     * @throws BaseException
-     *     一時保存された健康情報 CSV を取得できない場合
-     * @throws SystemException
-     *     S3 から取得した CSV の読み込みに失敗した場合
-     */
-    private List<HealthInfoCsvUploadModel> getModelList(String s3Key)
-            throws BaseException {
-        try (InputStream is = s3.getS3ObjectByKey(s3Key)) {
-            return new HealthInfoCsvReader().readInputStream(is, Charset.UTF_8);
-        } catch (IOException e) {
-            throw new SystemException(e);
-        }
-    }
-
 }

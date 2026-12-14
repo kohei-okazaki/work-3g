@@ -9,10 +9,10 @@ description: Java・Spring BootのAPI、画面、バッチ、業務ロジック�
 
 ## 作業手順
 
-1. 対象Mavenモジュールと変更範囲を特定する。対象の `pom.xml`、親POM、関連する既存実装・テストから実際の依存関係とバージョンを確認する。
-2. Spring固有の仕様は `springdocs` または `context7` で確認する。他ライブラリのAPI、AWS、Dockerが実質的に関係する場合は `AGENTS.md` のMCP利用ルールに従う。同じ確認を繰り返さない。
-3. 既存のController、Service、Mapper/Repository、DTO等の責務・命名・例外処理を踏襲する。共通モジュールを変更する場合は呼び出し元への影響を確認する。不要な依存追加・バージョン更新・リファクタリングを避ける。
-4. APIの変更では入力検証、認証・認可、HTTPステータス、レスポンス互換性を確認する。DB変更ではトランザクション、MyBatisのSQL・マッピング、Flywayの既存マイグレーションへの影響を確認する。適用済みのマイグレーションは原則変更しない。
+1. 対象 Maven モジュールと変更範囲を特定し、関連する既存実装・テストを確認する。
+2. [MCP 利用条件](../../guidelines/mcp.md) の Java・Spring 向け確認項目に沿って依存関係とバージョンを調べ、対象技術の仕様を確認する。
+3. [Java 規約](../../guidelines/java.md) に沿い、Spring・DI・Service には [Spring 規約](../../guidelines/spring.md) も適用する。共通モジュール変更時は呼び出し元への影響を確認し、不要なリファクタリングを避ける。
+4. APIの変更では入力検証、認証・認可、HTTPステータス、レスポンス互換性を確認する。DB変更時は [DB 規約](../../guidelines/database.md) に従い、トランザクション、MyBatisのSQL・マッピング、Flywayの既存マイグレーションへの影響を確認する。
 5. 正常系と関連する異常系・境界値のテストを追加または更新する。[code-change-verification](../code-change-verification/SKILL.md) に従って検証する。
 6. 差分を確認し、依頼外の変更や秘密情報の混入がないことを確認する。
 

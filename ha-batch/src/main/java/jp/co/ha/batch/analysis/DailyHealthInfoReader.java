@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 import jp.co.ha.batch.base.BatchProperties;
 import jp.co.ha.db.entity.HealthInfo;
-import jp.co.ha.db.mapper.custom.PagingHealthInfoMapper;
+import jp.co.ha.db.mapper.HealthInfoMapper;
 
 /**
  * 対象期間に登録された健康情報を読み込む。
@@ -36,7 +36,7 @@ public class DailyHealthInfoReader extends BaseDailyAnalysisMySQLReader<HealthIn
 
     @Override
     public String getQueryId() {
-        return PagingHealthInfoMapper.class.getName() + ".selectByHealthInfoRegDate";
+        return HealthInfoMapper.class.getName() + ".selectByHealthInfoRegDate";
     }
 
     @Override

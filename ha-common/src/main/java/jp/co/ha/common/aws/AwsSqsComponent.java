@@ -1,6 +1,9 @@
 package jp.co.ha.common.aws;
 
-import static jp.co.ha.common.exception.CommonErrorCode.*;
+import static jp.co.ha.common.exception.CommonErrorCode.AWS_CLIENT_CONNECT_ERROR;
+import static jp.co.ha.common.exception.CommonErrorCode.AWS_SQS_ACK_ERROR;
+import static jp.co.ha.common.exception.CommonErrorCode.AWS_SQS_ENQUEUE_ERROR;
+import static jp.co.ha.common.exception.CommonErrorCode.AWS_SQS_POLL_ERROR;
 
 import java.time.Duration;
 import java.util.ArrayList;

@@ -1,6 +1,7 @@
 package jp.co.ha.batch.datapurge;
 
-import static jp.co.ha.batch.base.BatchConfigConst.*;
+import static jp.co.ha.batch.base.BatchConfigConst.DATA_PURGE_BACTH_JOB_NAME;
+import static jp.co.ha.batch.base.BatchConfigConst.DATA_PURGE_BACTH_STEP_NAME;
 
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.builder.JobBuilder;

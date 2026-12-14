@@ -1,6 +1,6 @@
 package jp.co.ha.business.exception;
 
-import static jp.co.ha.common.log.Logger.LogLevel.*;
+import static jp.co.ha.common.log.Logger.LogLevel.ERROR;
 
 import jp.co.ha.common.exception.BaseErrorCode;
 import jp.co.ha.common.log.Logger.LogLevel;

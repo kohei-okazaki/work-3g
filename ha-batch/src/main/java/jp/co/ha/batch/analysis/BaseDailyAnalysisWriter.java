@@ -1,9 +1,10 @@
 package jp.co.ha.batch.analysis;
 
-import static jp.co.ha.business.api.slack.SlackApiComponent.ContentType.*;
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
-import static jp.co.ha.common.util.FileUtil.FileExtension.*;
-import static jp.co.ha.common.util.StringUtil.*;
+import static jp.co.ha.business.api.slack.SlackApiComponent.ContentType.BATCH;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDD_NOSEP;
+import static jp.co.ha.common.util.FileUtil.FileExtension.CSV;
+import static jp.co.ha.common.util.FileUtil.FileExtension.GZ;
+import static jp.co.ha.common.util.StringUtil.THRASH;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -19,23 +20,19 @@ import org.springframework.batch.core.step.StepExecution;
 import org.springframework.batch.infrastructure.item.ExecutionContext;
 import org.springframework.batch.infrastructure.item.ItemStreamException;
 import org.springframework.batch.infrastructure.item.file.FlatFileItemWriter;
-import org.springframework.batch.infrastructure.item.file.transform.BeanWrapperFieldExtractor;
-import org.springframework.batch.infrastructure.item.file.transform.DelimitedLineAggregator;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.batch.infrastructure.item.file.transform.LineAggregator;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.stereotype.Component;
 
-import jp.co.ha.batch.base.BatchProperties;
 import jp.co.ha.business.api.slack.SlackApiComponent;
-import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.aws.AwsS3Component.AwsS3Key;
 import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.common.io.file.csv.model.BaseCsvModel;
 import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.common.util.FileUtil;
 import jp.co.ha.common.util.StringUtil;
+import jp.co.ha.common.util.ThrowableBiConsumer;
 
 /**
  * 日次分析データをCSVに出力し、ステップ正常終了時に圧縮ファイルをS3とSlackへ連携する。<br>
@@ -46,18 +43,20 @@ import jp.co.ha.common.util.StringUtil;
  */
 @Component
 @StepScope
-public abstract class BaseDailyAnalysisWriter<T extends BaseCsvModel>
+public abstract class BaseDailyAnalysisWriter<T>
         extends FlatFileItemWriter<T> implements StepExecutionListener {
 
     /** 日次分析ファイルの出力と連携結果を記録するロガー */
     protected final Logger LOG = LoggerFactory.getLogger(this.getClass());
 
-    /** 一時ディレクトリと出力ファイル名の設定 */
-    private BatchProperties batchProps;
-    /** 圧縮した日次分析ファイルをS3に保存するコンポーネント */
-    private AwsS3Component s3;
+    /** 圧縮前のCSVを保存するディレクトリ */
+    private final String tempDirPath;
+    /** 拡張子を除くCSVファイル名 */
+    private final String fileName;
+    /** S3キーと圧縮ファイルを受け取るアップロード処理 */
+    private final ThrowableBiConsumer<String, File> upload;
     /** 圧縮ファイルとアップロード先を通知するコンポーネント */
-    private SlackApiComponent slack;
+    private final SlackApiComponent slack;
     /** 出力先のS3キーに使用する処理対象日（YYYYMMDD） */
     private String targetDate;
     /** 圧縮前のCSVを出力するローカルパス */
@@ -68,29 +67,35 @@ public abstract class BaseDailyAnalysisWriter<T extends BaseCsvModel>
     /**
      * 処理対象日とCSV列の設定を受け取り、日次分析ファイルのライターを初期化する。
      *
-     * @param batchProps
-     *     バッチプロパティファイル
-     * @param s3
-     *     圧縮した出力ファイルをS3に保存するコンポーネント
+     * @param tempDirPath
+     *     一時ディレクトリ
+     * @param fileName
+     *     拡張子を除くCSVファイル名
+     * @param upload
+     *     圧縮した出力ファイルをS3に保存する処理
      * @param slack
      *     出力ファイルの連携結果をSlackへ通知するコンポーネント
      * @param targetDate
      *     処理対象日
-     * @param columnArray
-     *     CSV行から値を取り出す項目名の配列
+     * @param header
+     *     CSVの先頭行
+     * @param aggregator
+     *     明細を列順に整形する処理
      */
-    public BaseDailyAnalysisWriter(BatchProperties batchProps, AwsS3Component s3,
-            SlackApiComponent slack, @Value("#{jobParameters[d]}") String targetDate,
-            String[] columnArray) {
+    public BaseDailyAnalysisWriter(String tempDirPath, String fileName,
+            ThrowableBiConsumer<String, File> upload, SlackApiComponent slack,
+            String targetDate, String header, LineAggregator<T> aggregator) {
 
-        super(createLineAggregator(columnArray));
+        super(aggregator);
 
-        this.batchProps = batchProps;
-        this.s3 = s3;
+        this.tempDirPath = tempDirPath;
+        this.fileName = fileName;
+        this.upload = upload;
         this.slack = slack;
         this.targetDate = targetDate;
 
         init();
+        setHeaderCallback(writer -> writer.write(header));
     }
 
     @Override
@@ -102,11 +107,10 @@ public abstract class BaseDailyAnalysisWriter<T extends BaseCsvModel>
     public void open(ExecutionContext executionContext) throws ItemStreamException {
 
         try {
-            String baseDir = getTempDirPath(batchProps);
-            FileUtil.mkdir(baseDir);
+            FileUtil.mkdir(tempDirPath);
 
             // 「テーブル名.csv」 を取得
-            targetPath = Paths.get(baseDir, getFileName(batchProps) + CSV);
+            targetPath = Paths.get(tempDirPath, fileName + CSV);
             LOG.debug("targetPath=%s".formatted(targetPath));
 
             setResource(new FileSystemResource(targetPath));
@@ -141,7 +145,7 @@ public abstract class BaseDailyAnalysisWriter<T extends BaseCsvModel>
             // analysis/YYYYMMDD/${table_name}.csv.gz
             String s3key = getS3Key(gzFile);
 
-            s3.putFile(s3key, gzFile);
+            upload.accept(s3key, gzFile);
 
             // Slack通知
             slack.sendFile(BATCH, gzFile, "S3ファイルアップロード完了. key=" + s3key);
@@ -162,53 +166,6 @@ public abstract class BaseDailyAnalysisWriter<T extends BaseCsvModel>
     }
 
     /**
-     * 一時ディレクトリパスを返す
-     *
-     * @param batchProps
-     *     バッチプロパティファイル
-     * @return 一時ディレクトリパス
-     */
-    protected abstract String getTempDirPath(BatchProperties batchProps);
-
-    /**
-     * ファイル名を返す
-     *
-     * @param batchProps
-     *     バッチプロパティファイル
-     * @return ファイル名
-     */
-    protected abstract String getFileName(BatchProperties batchProps);
-
-    /**
-     * CSVのヘッダーに出力する列名を返す。
-     *
-     * @return ヘッダーに出力する順に並べた列名
-     */
-    protected abstract String[] getColumnArray();
-
-    /**
-     * 指定順にモデルの項目を抽出し、カンマで区切る集約器を作成する。
-     *
-     * @param <T>
-     *     CSVモデル型
-     * @param columnArray
-     *     CSV行から値を取り出す項目名の配列
-     * @return 日次分析モデルをCSVの1行に変換する集約器
-     */
-    private static <T extends BaseCsvModel> DelimitedLineAggregator<T> createLineAggregator(
-            String[] columnArray) {
-
-        BeanWrapperFieldExtractor<T> extractor = new BeanWrapperFieldExtractor<>();
-        extractor.setNames(columnArray);
-
-        DelimitedLineAggregator<T> aggregator = new DelimitedLineAggregator<>();
-        aggregator.setDelimiter(COMMA);
-        aggregator.setFieldExtractor(extractor);
-
-        return aggregator;
-    }
-
-    /**
      * 処理対象日を補完し、CSVの出力設定を初期化する。
      */
     private void init() {
@@ -222,8 +179,6 @@ public abstract class BaseDailyAnalysisWriter<T extends BaseCsvModel>
         setAppendAllowed(false);
         setShouldDeleteIfExists(true);
         setSaveState(true);
-
-        setHeaderCallback(writer -> writer.write(String.join(COMMA, getColumnArray())));
     }
 
     /**

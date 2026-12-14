@@ -1,6 +1,6 @@
 package jp.co.ha.business.healthInfo.service.impl;
 
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS_STRICT;
 
 import java.util.List;
 import java.util.stream.Collectors;

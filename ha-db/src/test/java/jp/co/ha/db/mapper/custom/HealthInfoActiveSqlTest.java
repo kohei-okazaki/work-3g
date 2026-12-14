@@ -15,9 +15,10 @@ import org.springframework.data.domain.PageRequest;
 
 import jp.co.ha.db.entity.HealthInfoExample;
 import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
+import jp.co.ha.db.mapper.HealthInfoMapper;
 
 /**
- * カスタム検索SQLが削除済み健康情報を除外し、所有者・期間・ページング条件を維持することを確認する。
+ * 検索SQLが削除済み健康情報を除外し、所有者・期間・ページング条件を維持することを確認する。
  *
  * @version 1.0.0
  */
@@ -74,8 +75,8 @@ public class HealthInfoActiveSqlTest {
     @Test
     void monthlyGraphFiltersBothTheCountAndTheOuterDateSelection() {
         LocalDateTime from = LocalDateTime.of(2026, 1, 1, 0, 0);
-        BoundSql boundSql = boundSql(CompositeMonthlyMapper.class,
-                "selectByHealthInfoRegDate", Map.of("from", from, "to", from.plusMonths(1)));
+        BoundSql boundSql = boundSql(HealthInfoMapper.class,
+                "selectDailyHealthInfoCounts", Map.of("from", from, "to", from.plusMonths(1)));
         String sql = normalizedSql(boundSql);
         assertAll(
                 () -> assertTrue(sql.contains("FROM HEALTH_INFO WHERE DELETE_FLAG = FALSE GROUP BY"), sql),
@@ -89,7 +90,7 @@ public class HealthInfoActiveSqlTest {
     @Test
     void batchReaderFiltersActiveRecordsWithinThePeriodBeforePaging() {
         LocalDateTime from = LocalDateTime.of(2026, 1, 1, 0, 0);
-        BoundSql boundSql = boundSql(PagingHealthInfoMapper.class,
+        BoundSql boundSql = boundSql(HealthInfoMapper.class,
                 "selectByHealthInfoRegDate", Map.of("from", from, "to", from.plusDays(1),
                         "_skiprows", 100, "_pagesize", 50));
         String sql = normalizedSql(boundSql);

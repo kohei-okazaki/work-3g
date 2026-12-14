@@ -1,6 +1,6 @@
 package jp.co.ha.business.component;
 
-import static jp.co.ha.business.exception.DashboardErrorCode.*;
+import static jp.co.ha.business.exception.DashboardErrorCode.MULTI_SUBMIT_ERROR;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;

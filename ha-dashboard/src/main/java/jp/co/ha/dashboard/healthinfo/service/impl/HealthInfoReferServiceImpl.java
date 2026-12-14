@@ -1,8 +1,11 @@
 package jp.co.ha.dashboard.healthinfo.service.impl;
 
-import static jp.co.ha.common.db.SelectOption.SortType.*;
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
+import static jp.co.ha.common.db.SelectOption.SortType.DESC;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS_NOSEP_STRICT;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS_STRICT;
 
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -13,19 +16,16 @@ import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
 import jp.co.ha.business.dto.HealthInfoReferenceDto;
-import jp.co.ha.business.io.file.csv.model.ReferenceCsvDownloadModel;
+import jp.co.ha.business.io.file.csv.model.HealthInfoCsvDownloadModel;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
 import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.common.io.file.csv.CsvConfig;
-import jp.co.ha.common.io.file.csv.CsvConfig.CsvConfigBuilder;
-import jp.co.ha.common.io.file.csv.CsvFileChar;
+import jp.co.ha.common.io.file.csv.CsvDownloadOptions;
 import jp.co.ha.common.type.CommonFlag;
 import jp.co.ha.common.util.BeanUtil;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.common.util.FileUtil.FileExtension;
-import jp.co.ha.common.util.FileUtil.FileSeparator;
 import jp.co.ha.common.util.StringUtil;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoReferService;
 import jp.co.ha.db.entity.HealthInfo;
@@ -135,41 +135,31 @@ public class HealthInfoReferServiceImpl implements HealthInfoReferService {
     }
 
     @Override
-    public List<ReferenceCsvDownloadModel> toModelList(Long seqUserId,
+    public List<HealthInfoCsvDownloadModel> toModelList(Long seqUserId,
             List<HealthInfoReferenceDto> resultList) {
         return resultList.stream().map(e -> {
-            ReferenceCsvDownloadModel model = new ReferenceCsvDownloadModel();
-            BeanUtil.copy(e, model, (src, dest) -> {
-                HealthInfoReferenceDto srcDto = (HealthInfoReferenceDto) src;
-                ReferenceCsvDownloadModel destModel = (ReferenceCsvDownloadModel) dest;
-
-                destModel.setHealthInfoRegDate(DateTimeUtil.toLocalDateTime(
-                        srcDto.getHealthInfoRegDate(), YYYYMMDDHHMMSS_STRICT));
-
-            });
+            HealthInfoCsvDownloadModel model = new HealthInfoCsvDownloadModel();
             model.setSeqUserId(seqUserId);
+            model.setHeight(e.getHeight());
+            model.setWeight(e.getWeight());
+            model.setBmi(e.getBmi());
+            model.setStandardWeight(e.getStandardWeight());
+            model.setHealthInfoRegDate(DateTimeUtil.toLocalDateTime(
+                    e.getHealthInfoRegDate(), YYYYMMDDHHMMSS_STRICT));
 
             return model;
         }).collect(Collectors.toList());
     }
 
     @Override
-    public CsvConfig getCsvConfig(HealthInfoFileSetting entity) throws BaseException {
+    public CsvDownloadOptions getCsvDownloadOptions(HealthInfoFileSetting entity) throws BaseException {
 
         // ファイル名
         String fileName = DateTimeUtil.toString(DateTimeUtil.getSysDate(),
                 YYYYMMDDHHMMSS_NOSEP_STRICT) + FileExtension.CSV;
-        // ファイル出力先
-        String path = prop.referenceFilePath() + FileSeparator.SYSTEM.getValue()
-                + entity.getSeqUserId();
-
-        return new CsvConfigBuilder(fileName, path)
-                .hasHeader(entity.getHeaderFlag())
-                .hasFooter(entity.getFooterFlag())
-                .csvFileChar(CsvFileChar.DOUBLE_QUOTE)
-                .hasEnclosure(entity.getEnclosureCharFlag())
-                .useMask(entity.getMaskFlag())
-                .build();
+        Path file = Path.of(prop.referenceFilePath(), entity.getSeqUserId().toString(), fileName);
+        return new CsvDownloadOptions(file, entity.getHeaderFlag(), entity.getFooterFlag(),
+                entity.getMaskFlag(), entity.getEnclosureCharFlag());
     }
 
     /**

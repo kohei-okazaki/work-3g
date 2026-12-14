@@ -15,7 +15,7 @@
   </parent>
 
   <properties>
-    <jacoco.minimum.line.coverage>0.88</jacoco.minimum.line.coverage>
+    <jacoco.minimum.line.coverage>0.90</jacoco.minimum.line.coverage>
   </properties>
 
   <dependencies>
@@ -33,12 +33,6 @@
       <groupId>jp.co.ha</groupId>
       <artifactId>ha-business</artifactId>
       <version>${project.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>com.networknt</groupId>
-      <artifactId>json-schema-validator</artifactId>
-      <version>2.0.0</version>
-      <scope>test</scope>
     </dependency>
   </dependencies>
 

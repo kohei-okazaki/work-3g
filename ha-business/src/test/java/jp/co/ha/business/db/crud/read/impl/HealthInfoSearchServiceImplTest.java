@@ -24,6 +24,7 @@ import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
 import jp.co.ha.common.db.SelectOption.SortType;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoExample;
+import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 import jp.co.ha.db.mapper.HealthInfoMapper;
 
 /**
@@ -44,7 +45,17 @@ public class HealthInfoSearchServiceImplTest {
     @BeforeEach
     void setUp() {
         mapper = mock(HealthInfoMapper.class);
-        service = new HealthInfoSearchServiceImpl(mapper, null, null);
+        service = new HealthInfoSearchServiceImpl(mapper, null);
+    }
+
+    /** 月次グラフには指定期間の日別集計をそのまま渡す。 */
+    @Test
+    void returnsDailyCountsForMonthlyGraph() {
+        var from = LocalDateTime.of(2026, 1, 1, 0, 0);
+        var to = from.plusMonths(1).minusSeconds(1);
+        var counts = List.of(new CompositeMonthlyRegData());
+        when(mapper.selectDailyHealthInfoCounts(from, to)).thenReturn(counts);
+        assertEquals(counts, service.findMonthly(from, to));
     }
 
     /**

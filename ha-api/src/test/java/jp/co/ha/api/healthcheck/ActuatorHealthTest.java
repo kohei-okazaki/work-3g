@@ -1,5 +1,6 @@
 package jp.co.ha.api.healthcheck;
 
+import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -20,6 +21,8 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.security.config.BeanIds;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.binder.jvm.JvmGcMetrics;
 import jp.co.ha.api.config.ApiConfigTest.SecurityFixture;
 
 /**
@@ -30,7 +33,7 @@ import jp.co.ha.api.config.ApiConfigTest.SecurityFixture;
 public class ActuatorHealthTest {
 
     /**
-     * APIキーなしで集約結果を取得でき、公開範囲がヘルスチェックに限られることを確認する。
+     * JVMとCPUの計測が有効でも、APIキーなしの公開範囲がヘルスチェックに限られることを確認する。
      */
     @Test
     void exposesOnlyHealthWithoutAnApiKey() {
@@ -49,7 +52,21 @@ public class ActuatorHealthTest {
                     .andExpect(jsonPath("$.details").doesNotExist());
             mvc.perform(get("/actuator/health/db")).andExpect(status().isNotFound());
             mvc.perform(get("/actuator/env")).andExpect(status().isNotFound());
+            mvc.perform(get("/actuator/metrics")).andExpect(status().isNotFound());
+            mvc.perform(get("/actuator/metrics/jvm.memory.used")).andExpect(status().isNotFound());
             mvc.perform(get("/actuator")).andExpect(status().isNotFound());
+
+            var registry = context.getBean(MeterRegistry.class);
+            var heap = registry.get("jvm.memory.used").tag("area", "heap").gauges();
+            assertFalse(heap.isEmpty());
+            assertTrue(heap.stream().allMatch(gauge -> gauge.value() >= 0));
+            assertFalse(registry.get("jvm.memory.committed").tag("area", "heap").gauges().isEmpty());
+            assertFalse(registry.get("jvm.memory.max").tag("area", "heap").gauges().isEmpty());
+            assertTrue(registry.get("jvm.threads.live").gauge().value() > 0);
+            assertNotNull(registry.get("process.cpu.usage").gauge());
+            assertNotNull(registry.get("system.cpu.usage").gauge());
+            // GC停止時間は最初のイベントまでタイマーが存在しないため、バインダーの登録を確認する。
+            assertNotNull(context.getBean(JvmGcMetrics.class));
         });
     }
 

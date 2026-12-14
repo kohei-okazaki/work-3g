@@ -16,7 +16,7 @@
 - [x] **SEC-01 / AC-01** MySQL 9.7.4の移行・競合・ロールバックを含む関連テスト25件、Edgeでの画面遷移とTomcatアクセスログ、全Javaモジュールの品質チェックを確認する。SES送信はモックで検証済み。
 - [ ] **SEC-01 / AC-01** 稼働環境で旧回復ルートを停止してからDBを移行し、公開経路のHTTPS、タスクへの直接アクセス制限、Cookie属性、送信元の取得、ログ設定、SES送信を確認して再開する。
 - [ ] **SEC-02 / AC-02** 公開の管理者登録を制限し、既存管理者の権限を確認する。操作と権限の表を作成し、`WebSecurityConfig`、認証済み主体の権限の取得処理、管理画面、管理 API OpenAPIを更新する。権限不足時は対象モジュールの書き込み・通知が行われないことを確認する。
-- [ ] **SEC-08 / AC-08** SEC-02と同時に、`JWTAuthenticationFilter` と `JWTAuthorizationFilter` にアカウントの最新状態と発行済みJWTの失効を反映する。無効なBearer認証のHTTP応答を既存クライアントと照合する。
+- [ ] **SEC-08 / AC-08** SEC-02と同時に、`JWTAuthenticationFilter` と `JwtConfig` にアカウントの最新状態と発行済みJWTの失効を反映する。無効なBearer認証のHTTP応答を既存クライアントと照合する。
 - [ ] **SEC-09 / AC-09** 稼働環境のTomcat、HTTP/2、WebSocketとOWBの使用状況を確認する。影響条件に該当する場合は先行対応する。
 
 ## P1対応と横断検証

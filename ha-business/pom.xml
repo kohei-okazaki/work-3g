@@ -15,7 +15,7 @@
   </parent>
 
   <properties>
-    <jacoco.minimum.line.coverage>0.79</jacoco.minimum.line.coverage>
+    <jacoco.minimum.line.coverage>0.80</jacoco.minimum.line.coverage>
   </properties>
 
   <dependencies>
@@ -28,11 +28,6 @@
       <groupId>jp.co.ha</groupId>
       <artifactId>ha-db</artifactId>
       <version>${project.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.testcontainers</groupId>
-      <artifactId>testcontainers-mysql</artifactId>
-      <scope>test</scope>
     </dependency>
   </dependencies>
   

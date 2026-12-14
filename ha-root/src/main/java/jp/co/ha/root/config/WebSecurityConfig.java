@@ -1,18 +1,23 @@
 package jp.co.ha.root.config;
 
-import org.springframework.beans.factory.annotation.Qualifier;
+import java.util.List;
+
 import org.springframework.boot.health.actuate.endpoint.HealthEndpoint;
 import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.authentication.Http403ForbiddenEntryPoint;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -25,6 +30,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  */
 @Configuration
 @EnableMethodSecurity
+@Import(JwtConfig.class)
 public class WebSecurityConfig {
 
     /** ログインと管理者登録のために認証前でも利用できる API パス */
@@ -33,33 +39,15 @@ public class WebSecurityConfig {
 
     /** CORS で許可する管理画面の URL を提供する設定 */
     private final ApplicationProperties applicationProperties;
-    /** JWT の発行と検証に使用する署名鍵のプロバイダー */
-    private final JwtSigningKeyProvider provider;
 
     /**
-     * 管理 API のセキュリティ設定を初期化し、ログイン認証を構成する。
+     * 管理画面との通信に使用する設定を受け取る。
      *
-     * @param userDetailsService
-     *     管理者 ID からログインに必要な利用者情報を取得する認証サービス
-     * @param passwordEncoder
-     *     ログイン時に入力されたパスワードを保存値と照合するエンコーダー
      * @param applicationProperties
      *     CORS で許可する管理画面の URL を提供する設定
-     * @param provider
-     *     JWT の発行と検証に使用する署名鍵のプロバイダー
-     * @param auth
-     *     管理者のログイン認証に使用するビルダー
-     * @throws Exception
-     *     ログイン認証の構成に失敗した場合
      */
-    WebSecurityConfig(@Qualifier("authService") UserDetailsService userDetailsService,
-            PasswordEncoder passwordEncoder,
-            ApplicationProperties applicationProperties, JwtSigningKeyProvider provider,
-            AuthenticationManagerBuilder auth) throws Exception {
+    public WebSecurityConfig(ApplicationProperties applicationProperties) {
         this.applicationProperties = applicationProperties;
-        this.provider = provider;
-        auth.userDetailsService(userDetailsService)
-                .passwordEncoder(passwordEncoder);
     }
 
     /**
@@ -68,19 +56,24 @@ public class WebSecurityConfig {
      *
      * @param http
      *     HTTP リクエストのセキュリティ設定を組み立てるビルダー
+     * @param authentication
+     *     管理者のログインに使用する認証マネージャーの取得元
+     * @param encoder
+     *     ログインに成功した管理者の JWT 発行処理
+     * @param decoder
+     *     保護 API に渡された JWT の検証処理
      * @return 管理 API 用のセキュリティフィルターチェーン
      * @throws Exception
      *     認証マネージャーまたはフィルターチェーンの構築に失敗した場合
      */
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http,
+            AuthenticationConfiguration authentication, @Lazy JwtEncoder encoder,
+            @Lazy JwtDecoder decoder) throws Exception {
 
-        AuthenticationManagerBuilder builder = http
-                .getSharedObject(AuthenticationManagerBuilder.class);
-        AuthenticationManager manager = builder.build();
-
+        var forbidden = new Http403ForbiddenEntryPoint();
+        var denied = new AccessDeniedHandlerImpl();
         http
-                .authenticationManager(manager)
                 // CORS 設定
                 .cors(cors -> cors.configurationSource(this.corsConfigurationSource()))
                 // 認証不要URL 許可
@@ -90,10 +83,16 @@ public class WebSecurityConfig {
                         .anyRequest().authenticated())
                 // CSRF 無効化
                 .csrf(csrf -> csrf.disable())
-                // 認証フィルター 追加
-                .addFilter(new JWTAuthenticationFilter(manager, provider))
-                // 認可フィルター 追加
-                .addFilter(new JWTAuthorizationFilter(manager, provider))
+                .addFilter(new JWTAuthenticationFilter(authentication.getAuthenticationManager(), encoder))
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(forbidden)
+                        .accessDeniedHandler(denied))
+                .oauth2ResourceServer(server -> server
+                        .authenticationEntryPoint(forbidden)
+                        .accessDeniedHandler(denied)
+                        .jwt(jwt -> jwt.decoder(decoder)
+                                // 既存の文字列の主体を維持し、scope などから業務権限を付与しない。
+                                .jwtAuthenticationConverter(token -> UsernamePasswordAuthenticationToken
+                                        .authenticated(token.getSubject(), null, List.of()))))
                 // セッション 設定
                 .sessionManagement(
                         sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS));

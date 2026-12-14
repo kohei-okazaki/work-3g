@@ -1,6 +1,7 @@
 package jp.co.ha.batch.healthInfoFileRegist;
 
-import static jp.co.ha.batch.base.BatchConfigConst.*;
+import static jp.co.ha.batch.base.BatchConfigConst.HEALTH_INFO_FILE_REGIST_BATCH_JOB_NAME;
+import static jp.co.ha.batch.base.BatchConfigConst.HEALTH_INFO_FILE_REGIST_BATCH_STEP_NAME;
 
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.builder.JobBuilder;

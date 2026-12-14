@@ -1,6 +1,6 @@
 package jp.co.ha.dashboard.healthinfo.validate;
 
-import static jp.co.ha.common.exception.ValidateErrorCode.*;
+import static jp.co.ha.common.exception.ValidateErrorCode.DATE_OVER;
 
 import java.time.LocalDate;
 

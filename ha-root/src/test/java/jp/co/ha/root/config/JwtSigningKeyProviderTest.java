@@ -9,7 +9,6 @@ import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import javax.crypto.SecretKey;
 
 import org.junit.jupiter.api.Test;
 
@@ -37,9 +36,9 @@ public class JwtSigningKeyProviderTest {
         when(ssm.getValue("root_jwt_secret", true)).thenReturn(secret);
         JwtSigningKeyProvider provider = new JwtSigningKeyProvider(ssm);
 
-        SecretKey key = provider.get();
+        var key = provider.get();
 
-        assertArrayEquals(secret.getBytes(StandardCharsets.UTF_8), key.getEncoded());
+        assertArrayEquals(secret.getBytes(StandardCharsets.UTF_8), key.key().getEncoded());
         assertSame(key, provider.get());
         verify(ssm).getValue("root_jwt_secret", true);
     }

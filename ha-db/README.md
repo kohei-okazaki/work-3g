@@ -27,8 +27,12 @@
 - RDB
     - MySQL
 
-- Version
-    - 8.4.0
+- 開発・結合テスト用 MySQL
+    - 9.7.4（[Compose](../ha-build/docker/docker-compose.yml) と同じイメージ）
+
+## Mapper のテスト
+
+[JUnit の実行方法とカバレッジの計測方針](coverage.md) に単体テストと専用 MySQL を使う結合テストの手順を記載する。
 
 ## 依存関係
 以下のJavaプロジェクトからの呼び出しを許容
@@ -39,6 +43,16 @@
 - ha-root
 
 ## MyBatis
+
+DB 構造の正は [Flyway の DDL](src/main/resources/db/migration/) とする。Codex で変更する際は [既存の Entity、Key、Example](src/main/java/jp/co/ha/db/entity/)、[Mapper](src/main/java/jp/co/ha/db/mapper/)、[同名の XML](src/main/resources/jp/co/ha/db/mapper/) を直接編集する。類似クラスの重複を避け、新しい custom Mapper が必要な場合は理由を明記する。[配置基準](../.agents/guidelines/database.md)
+
+| 処理 | 担当する Mapper |
+| --- | --- |
+| 単一テーブルの CRUD・検索 | 各テーブルの Mapper。Example の条件は `createCriteria()` や `or()` で追加する。条件一覧は読み取り専用。 |
+| バッチ明細 | `ApiLogMapper.selectByRegDate` と `HealthInfoMapper.selectByHealthInfoRegDate`。Reader が `from`、`to`、`_skiprows`、`_pagesize` を渡す。 |
+| 月次グラフの日別件数 | `HealthInfoMapper.selectDailyHealthInfoCounts` と `UserMapper.selectUserByRegDate`。登録日順に `CompositeMonthlyRegData` を返す。 |
+| 複数テーブルの結合 | `CompositeHealthInfoMapper`、`CompositeInquriyMapper`、`CompositeRootUserInfoMapper`、`CompositeUserMapper` |
+| 運用・回復 | Spring Batch の管理テーブルは `CustomJobMapper`、複数テーブルの削除は `DataPurgeMapper`、回復権限と送信キューの排他制御はそれぞれ `AccountRecoveryMapper` と `RecoveryMailMapper`。 |
 
 MyBatis Spring Boot Starter が、Spring Boot の JDBC トランザクション管理と同じ `DataSource` を使って `SqlSessionFactory` と `SqlSessionTemplate` を自動構成する。バッチの Reader もこの `SqlSessionFactory` を使用する。
 
@@ -60,5 +74,5 @@ Spring Boot の `TransactionAutoConfiguration` が JDBC トランザクション
 - ツール
     - Flyway
 
-- Version
-    - 11.18.0
+- Flyway 実行時ライブラリ
+    - 12.11.0（手動操作用の Maven プラグインは [pom.xml](pom.xml) で別途指定）

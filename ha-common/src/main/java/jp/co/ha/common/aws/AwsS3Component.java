@@ -1,6 +1,9 @@
 package jp.co.ha.common.aws;
 
-import static jp.co.ha.common.exception.CommonErrorCode.*;
+import static jp.co.ha.common.exception.CommonErrorCode.AWS_CLIENT_CONNECT_ERROR;
+import static jp.co.ha.common.exception.CommonErrorCode.AWS_S3_DELETE_ERROR;
+import static jp.co.ha.common.exception.CommonErrorCode.AWS_S3_DOWNLOAD_ERROR;
+import static jp.co.ha.common.exception.CommonErrorCode.AWS_S3_UPLOAD_ERROR;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;

@@ -1,6 +1,7 @@
 package jp.co.ha.common.io.encodeanddecode;
 
-import static jp.co.ha.common.exception.CommonErrorCode.*;
+import static jp.co.ha.common.exception.CommonErrorCode.ALGORITH_ERROR;
+import static jp.co.ha.common.exception.CommonErrorCode.UNEXPECTED_ERROR;
 
 import java.io.UnsupportedEncodingException;
 import java.security.MessageDigest;

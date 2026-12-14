@@ -102,3 +102,37 @@ DB定義からのDDL/DML生成、API自動テスト、ローカル開発用の�
 
 ### ha-docs  
 API設計書・DB定義・AWSローカル検証資料とドキュメントサイトを管理。
+
+## 04_AI 開発ルールの管理
+
+[ルート AGENTS.md](AGENTS.md) の対応表から、作業に関係する規約だけを選ぶ。
+たとえば管理画面だけなら [画面の指示](ha-root/front/AGENTS.md) と Vue 規約、DB 定義なら [DB の指示](ha-db/AGENTS.md) と DB 規約を使う。
+設計書の文言修正は [設計書管理](ha-docs/AGENTS.md) を参照する。複数領域では参照先を合わせる。
+
+### 読み込み範囲
+
+Codex は開始時に個人設定を確認し、プロジェクトルートから作業ディレクトリまでの指示を順に組み合わせる。
+同じ階層では空でない `AGENTS.override.md`、`AGENTS.md`、設定した代替名の順に最初の1件を使う。
+プロジェクト指示の合計上限は既定で 32 KiB（`project_doc_max_bytes`）。
+VS Code のエディターで開いたファイルと、Codex の作業ディレクトリは区別する。
+たとえばルート開始で `ha-root/front/` を編集する場合、ルートの指示に従って `ha-root/`、`ha-root/front/` の順で指示の有無を確認し、Vue 規約を明示的に読む。
+`.agents/guidelines/` のファイルやリンク先の自動読み込みは前提にしない。
+
+変更後は新しいセッションで作業ディレクトリと参照した指示の一覧を確認する。
+ルートと対象ディレクトリの両方から同じ作業を指定し、必要な規約が揃うか、設計書の文言修正に実装規約が混ざらないかを確認する。
+
+### 追加・変更する場所
+
+| 内容 | 管理先 |
+| --- | --- |
+| 全体の制約、安全、品質、報告 | ルート AGENTS.md |
+| モジュール固有の制約 | 対象の AGENTS.md。新規モジュールでは固有の制約や参照先がある場合のみ追加する |
+| 技術共通の規約 | [.agents/guidelines/](.agents/guidelines/) の該当ファイル。新設時はルートの対応表に追加する |
+| MCP | [プロジェクト設定](.codex/config.toml) と有効な個人設定、実行可能なツールを [利用条件](.agents/guidelines/mcp.md) と照合し、対象・版・利用不可時の扱い・報告を更新する |
+| 作業・検証手順 | [Skills](.agents/skills/) の SKILL.md。名前と説明で選択できるようにし、詳細は利用時に読む |
+| 責務・依存関係 | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| 機械的な品質判定 | ha-tools/config 配下の Checkstyle・SpotBugs 設定や各 Python モジュールの ruff.toml 等 |
+| サンドボックス外のコマンド実行制御 | [.codex/rules/](.codex/rules/) |
+
+同じ規約の本文は一か所で管理し、他の場所からは参照する。変更時はリンク先と対象外の作業に規約が混入しないことを確認する。
+公式資料は [AGENTS.md](https://developers.openai.com/codex/guides/agents-md/)、[IDE 拡張](https://developers.openai.com/codex/ide/features/)、[Skills](https://developers.openai.com/codex/skills/)、[Rules](https://developers.openai.com/codex/rules/) を参照。

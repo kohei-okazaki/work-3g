@@ -1,7 +1,9 @@
 package jp.co.ha.dashboard.user.controller;
 
-import static jp.co.ha.business.exception.DashboardErrorCode.*;
-import static jp.co.ha.dashboard.view.DashboardView.*;
+import static jp.co.ha.business.exception.DashboardErrorCode.ILLEGAL_ACCESS_ERROR;
+import static jp.co.ha.dashboard.view.DashboardView.ACCOUNT_REGIST_COMPLETE;
+import static jp.co.ha.dashboard.view.DashboardView.ACCOUNT_REGIST_CONFIRM;
+import static jp.co.ha.dashboard.view.DashboardView.ACCOUNT_REGIST_INPUT;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;

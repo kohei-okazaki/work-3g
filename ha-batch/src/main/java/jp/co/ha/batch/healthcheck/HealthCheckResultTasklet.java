@@ -1,7 +1,8 @@
 package jp.co.ha.batch.healthcheck;
 
-import static jp.co.ha.batch.healthcheck.BaseHealthCheckApiTasklet.*;
-import static jp.co.ha.business.exception.BusinessErrorCode.*;
+import static jp.co.ha.batch.healthcheck.BaseHealthCheckApiTasklet.KEY_APP_API_FAILED;
+import static jp.co.ha.batch.healthcheck.BaseHealthCheckApiTasklet.KEY_ROOT_API_FAILED;
+import static jp.co.ha.business.exception.BusinessErrorCode.HEALTH_CHECK_ERROR;
 
 import java.util.StringJoiner;
 

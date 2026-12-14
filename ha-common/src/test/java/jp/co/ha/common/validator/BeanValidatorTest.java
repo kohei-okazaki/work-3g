@@ -1,6 +1,9 @@
 package jp.co.ha.common.validator;
 
-import static jp.co.ha.common.validator.LengthMode.*;
+import static jp.co.ha.common.validator.LengthMode.GREATER_EQUAL;
+import static jp.co.ha.common.validator.LengthMode.GREATER_THAN;
+import static jp.co.ha.common.validator.LengthMode.LESS_EQUAL;
+import static jp.co.ha.common.validator.LengthMode.LESS_THAN;
 import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.validation.Validation;

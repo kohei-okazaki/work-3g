@@ -1,6 +1,6 @@
 package jp.co.ha.business.io.file.excel.builder;
 
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS;
 
 import java.util.List;
 

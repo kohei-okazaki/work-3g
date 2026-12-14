@@ -1,8 +1,8 @@
 package jp.co.ha.root.config;
 
 import java.io.IOException;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
+import java.time.Duration;
+import java.time.Instant;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -15,12 +15,13 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
-import io.jsonwebtoken.Jwts;
 import jp.co.ha.business.config.PasswordConfig;
-import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.root.contents.auth.AuthInfo;
 import jp.co.ha.root.contents.auth.request.LoginApiRequest;
 import tools.jackson.core.JacksonException;
@@ -46,24 +47,23 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     /** 管理者のパスワードを受け取るリクエスト項目名 */
     private static final String REQ_PARAM_PASSWORD = "password";
 
-    /** ログインリクエストの管理者 ID とパスワードを認証するマネージャー */
-    private final AuthenticationManager authenticationManager;
-    /** ログイン成功時に発行する JWT の署名鍵のプロバイダー */
-    private final JwtSigningKeyProvider provider;
+    /** ログイン成功時に発行する JWT の有効期間 */
+    private static final Duration TOKEN_LIFETIME = Duration.ofHours(8);
+    /** ログイン成功時に管理者 ID と有効期間を署名するエンコーダー */
+    private final JwtEncoder encoder;
 
     /**
      * 管理者のログインリクエストを受け付けるパス、HTTP メソッド、認証項目を設定する。
      *
      * @param authenticationManager
      *     管理者 ID とパスワードの照合を委ねる認証マネージャー
-     * @param provider
-     *     JWT の署名鍵を取得するプロバイダー
+     * @param encoder
+     *     ログイン成功時の JWT 発行に使用するエンコーダー
      */
     public JWTAuthenticationFilter(AuthenticationManager authenticationManager,
-            JwtSigningKeyProvider provider) {
-
-        this.authenticationManager = authenticationManager;
-        this.provider = provider;
+            JwtEncoder encoder) {
+        super(authenticationManager);
+        this.encoder = encoder;
 
         // ログインAPIのpathを変更
         setRequiresAuthenticationRequestMatcher(PathPatternRequestMatcher
@@ -87,11 +87,8 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
             if (apiRequest == null || !PasswordConfig.isValidInput(apiRequest.getPassword())) {
                 throw new BadCredentialsException("管理者の認証情報を確認できません");
             }
-            UsernamePasswordAuthenticationToken token = new UsernamePasswordAuthenticationToken(
-                    apiRequest.getSeqLoginId(), apiRequest.getPassword(),
-                    new ArrayList<>());
-
-            return authenticationManager.authenticate(token);
+            return getAuthenticationManager().authenticate(UsernamePasswordAuthenticationToken
+                    .unauthenticated(apiRequest.getSeqLoginId(), apiRequest.getPassword()));
 
         } catch (IOException | JacksonException _) {
             throw new BadCredentialsException("管理者の認証情報を確認できません");
@@ -107,17 +104,13 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
                     new BadCredentialsException("管理者の認証情報を確認できません"));
             return;
         }
-        // システム日付
-        LocalDateTime sysdate = DateTimeUtil.getSysDate();
-        // 有効期限
-        LocalDateTime expire = sysdate.plusHours(8l);
-
-        String token = Jwts.builder()
+        Instant issuedAt = Instant.now();
+        var claims = JwtClaimsSet.builder()
                 .subject(authInfo.getUsername())
-                .issuedAt(DateTimeUtil.toDate(sysdate))
-                .expiration(DateTimeUtil.toDate(expire))
-                .signWith(provider.get())
-                .compact();
+                .issuedAt(issuedAt)
+                .expiresAt(issuedAt.plus(TOKEN_LIFETIME))
+                .build();
+        String token = encoder.encode(JwtEncoderParameters.from(claims)).getTokenValue();
 
         res.addHeader(HEADER_AUTHORIZATION, TOKEN_PREFIX + token);
     }

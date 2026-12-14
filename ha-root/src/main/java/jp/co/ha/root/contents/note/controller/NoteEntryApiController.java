@@ -1,6 +1,6 @@
 package jp.co.ha.root.contents.note.controller;
 
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS_NOSEP;
 
 import java.util.StringJoiner;
 
