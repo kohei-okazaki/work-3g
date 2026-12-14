@@ -20,6 +20,7 @@
     <mybatis-spring-version>4.1.0</mybatis-spring-version>
     <mybatis-spring-boot-starter-version>4.1.0</mybatis-spring-boot-starter-version>
     <okhttp-version>5.5.1</okhttp-version>
+    <json-schema-validator-version>2.0.0</json-schema-validator-version>
 
     <maven-compiler-version>3.11.0</maven-compiler-version>
     <maven-resources-version>3.3.1</maven-resources-version>
@@ -181,6 +182,12 @@
     <dependency>
       <groupId>org.springframework.security</groupId>
       <artifactId>spring-security-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.networknt</groupId>
+      <artifactId>json-schema-validator</artifactId>
+      <version>${json-schema-validator-version}</version>
       <scope>test</scope>
     </dependency>
     <!-- SpringBatch -->
