@@ -12,7 +12,7 @@
 - `mapper.custom` には複数テーブルの結合や横断処理、フレームワーク管理テーブルの操作、認証・回復処理など独立した責務を置く。新設時はテーブル別 Mapper から分ける理由をクラスの Javadoc に記載する。
 
 ## Mapper の呼び出し
-DBアクセスするMyBatisのMapperはControllerから直接利用を禁止とし、専用のパッケージからの利用のみとする。
+DBアクセスするMyBatisのMapperはControllerから直接利用を禁止とし、ha-businessモジュールの専用のパッケージからの利用のみとする。
  - 作成系の処理は「jp.co.ha.business.db.crud.create」
  - 検索系の処理は「jp.co.ha.business.db.crud.read」
  - 更新系の処理は「jp.co.ha.business.db.crud.update」

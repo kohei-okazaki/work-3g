@@ -3,11 +3,12 @@
 ### import文のルール
 
 - 原則としてワイルドカード（`*`）を使用したimportは禁止する。
-- ただし、JUnitのテストクラスでは以下のstatic importを
-  ワイルドカードでまとめることを原則とする。
-  - `import static org.junit.jupiter.api.Assertions.*;`
-  - `import static org.mockito.Mockito.*;`
-- 上記以外のimportは個別に記述する。
+- ただし、JUnitのテストクラスでは、すべてのstatic importを宣言元のクラス単位でワイルドカード（`*`）にまとめることを原則とする。
+- static importの対象は、特定のライブラリやクラスに限定しない。
+- static importの対象が1つの場合もワイルドカードを使用する。
+- 名前の衝突や参照先の曖昧さが発生する場合に限り、個別のstatic importやクラス名による明示的な参照を許可する。
+- テストクラスであっても、static import以外のimportは個別に記述する。
+- プロダクションコードでは、static importを含め、ワイルドカードを使用したimportは禁止する。
 - 未使用のimport文は削除する。
 
 ### アクセス修飾子
@@ -36,6 +37,7 @@
 - 処理概要とブロックタグの間には空行を1行設ける。
 - 各ブロックタグの間には空行を設けない。
 - 新規作成・修正するJavadocに対して本記述形式を適用する。
+- 改行する際は<br>タグを記載する。
 
 ### フィールド・定数
 
