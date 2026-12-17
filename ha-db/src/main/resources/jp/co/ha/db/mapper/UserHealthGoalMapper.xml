@@ -56,16 +56,6 @@
       order by ${@jp.co.ha.db.entity.ExampleSql@USER_HEALTH_GOAL.orderBy(orderByClause)}
     </if>
   </select>
-  <select id="selectByPrimaryKey" parameterType="jp.co.ha.db.entity.UserHealthGoalKey" resultMap="BaseResultMap">
-    select 
-    <include refid="Base_Column_List" />
-    from USER_HEALTH_GOAL
-    where SEQ_HEALTH_GOAL_ID = #{seqHealthGoalId,jdbcType=BIGINT}
-  </select>
-  <delete id="deleteByPrimaryKey" parameterType="jp.co.ha.db.entity.UserHealthGoalKey">
-    delete from USER_HEALTH_GOAL
-    where SEQ_HEALTH_GOAL_ID = #{seqHealthGoalId,jdbcType=BIGINT}
-  </delete>
   <insert id="insert" parameterType="jp.co.ha.db.entity.UserHealthGoal">
     insert into USER_HEALTH_GOAL (SEQ_HEALTH_GOAL_ID, SEQ_USER_ID, WEIGHT, 
       DELETE_FLAG, REG_DATE, UPDATE_DATE
@@ -74,76 +64,6 @@
       #{deleteFlag,jdbcType=BIT}, #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP}
       )
   </insert>
-  <insert id="insertSelective" parameterType="jp.co.ha.db.entity.UserHealthGoal">
-    insert into USER_HEALTH_GOAL
-    <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="seqHealthGoalId != null">
-        SEQ_HEALTH_GOAL_ID,
-      </if>
-      <if test="seqUserId != null">
-        SEQ_USER_ID,
-      </if>
-      <if test="weight != null">
-        WEIGHT,
-      </if>
-      <if test="deleteFlag != null">
-        DELETE_FLAG,
-      </if>
-      <if test="regDate != null">
-        REG_DATE,
-      </if>
-      <if test="updateDate != null">
-        UPDATE_DATE,
-      </if>
-    </trim>
-    <trim prefix="values (" suffix=")" suffixOverrides=",">
-      <if test="seqHealthGoalId != null">
-        #{seqHealthGoalId,jdbcType=BIGINT},
-      </if>
-      <if test="seqUserId != null">
-        #{seqUserId,jdbcType=BIGINT},
-      </if>
-      <if test="weight != null">
-        #{weight,jdbcType=DECIMAL},
-      </if>
-      <if test="deleteFlag != null">
-        #{deleteFlag,jdbcType=BIT},
-      </if>
-      <if test="regDate != null">
-        #{regDate,jdbcType=TIMESTAMP},
-      </if>
-      <if test="updateDate != null">
-        #{updateDate,jdbcType=TIMESTAMP},
-      </if>
-    </trim>
-  </insert>
-  <select id="countByExample" parameterType="jp.co.ha.db.entity.UserHealthGoalExample" resultType="java.lang.Long">
-    select count(*) from USER_HEALTH_GOAL
-    <if test="_parameter != null">
-      <include refid="Example_Where_Clause" />
-    </if>
-  </select>
-  <update id="updateByPrimaryKeySelective" parameterType="jp.co.ha.db.entity.UserHealthGoal">
-    update USER_HEALTH_GOAL
-    <set>
-      <if test="seqUserId != null">
-        SEQ_USER_ID = #{seqUserId,jdbcType=BIGINT},
-      </if>
-      <if test="weight != null">
-        WEIGHT = #{weight,jdbcType=DECIMAL},
-      </if>
-      <if test="deleteFlag != null">
-        DELETE_FLAG = #{deleteFlag,jdbcType=BIT},
-      </if>
-      <if test="regDate != null">
-        REG_DATE = #{regDate,jdbcType=TIMESTAMP},
-      </if>
-      <if test="updateDate != null">
-        UPDATE_DATE = #{updateDate,jdbcType=TIMESTAMP},
-      </if>
-    </set>
-    where SEQ_HEALTH_GOAL_ID = #{seqHealthGoalId,jdbcType=BIGINT}
-  </update>
   <update id="updateByPrimaryKey" parameterType="jp.co.ha.db.entity.UserHealthGoal">
     update USER_HEALTH_GOAL
     set SEQ_USER_ID = #{seqUserId,jdbcType=BIGINT},
@@ -153,18 +73,4 @@
       UPDATE_DATE = #{updateDate,jdbcType=TIMESTAMP}
     where SEQ_HEALTH_GOAL_ID = #{seqHealthGoalId,jdbcType=BIGINT}
   </update>
-  <select id="selectByExampleWithRowbounds" parameterType="jp.co.ha.db.entity.UserHealthGoalExample" resultMap="BaseResultMap">
-    select
-    <if test="distinct">
-      distinct
-    </if>
-    <include refid="Base_Column_List" />
-    from USER_HEALTH_GOAL
-    <if test="_parameter != null">
-      <include refid="Example_Where_Clause" />
-    </if>
-    <if test="orderByClause != null and !orderByClause.isEmpty()">
-      order by ${@jp.co.ha.db.entity.ExampleSql@USER_HEALTH_GOAL.orderBy(orderByClause)}
-    </if>
-  </select>
 </mapper>

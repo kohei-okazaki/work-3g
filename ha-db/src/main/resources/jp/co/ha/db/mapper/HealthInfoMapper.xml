@@ -74,16 +74,6 @@
       </when>
     </choose>
   </select>
-  <select id="selectByPrimaryKey" parameterType="jp.co.ha.db.entity.HealthInfoKey" resultMap="BaseResultMap">
-    select
-    <include refid="Base_Column_List" />
-    from HEALTH_INFO
-    where SEQ_HEALTH_INFO_ID = #{seqHealthInfoId,jdbcType=BIGINT}
-  </select>
-  <delete id="deleteByPrimaryKey" parameterType="jp.co.ha.db.entity.HealthInfoKey">
-    delete from HEALTH_INFO
-    where SEQ_HEALTH_INFO_ID = #{seqHealthInfoId,jdbcType=BIGINT}
-  </delete>
   <insert id="insert" parameterType="jp.co.ha.db.entity.HealthInfo" useGeneratedKeys="true" keyProperty="seqHealthInfoId">
     insert into HEALTH_INFO (SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT,
       WEIGHT, BMI, STANDARD_WEIGHT,
@@ -93,79 +83,6 @@
       #{weight,jdbcType=DECIMAL}, #{bmi,jdbcType=DECIMAL}, #{standardWeight,jdbcType=DECIMAL},
       #{healthInfoRegDate,jdbcType=TIMESTAMP}, #{seqBmiRangeMtId,jdbcType=BIGINT}, #{deleteFlag,jdbcType=BIT},
       #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP})
-  </insert>
-  <insert id="insertSelective" parameterType="jp.co.ha.db.entity.HealthInfo">
-    insert into HEALTH_INFO
-    <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="seqHealthInfoId != null">
-        SEQ_HEALTH_INFO_ID,
-      </if>
-      <if test="seqUserId != null">
-        SEQ_USER_ID,
-      </if>
-      <if test="height != null">
-        HEIGHT,
-      </if>
-      <if test="weight != null">
-        WEIGHT,
-      </if>
-      <if test="bmi != null">
-        BMI,
-      </if>
-      <if test="standardWeight != null">
-        STANDARD_WEIGHT,
-      </if>
-      <if test="healthInfoRegDate != null">
-        HEALTH_INFO_REG_DATE,
-      </if>
-      <if test="seqBmiRangeMtId != null">
-        SEQ_BMI_RANGE_MT_ID,
-      </if>
-      <if test="deleteFlag != null">
-        DELETE_FLAG,
-      </if>
-      <if test="regDate != null">
-        REG_DATE,
-      </if>
-      <if test="updateDate != null">
-        UPDATE_DATE,
-      </if>
-    </trim>
-    <trim prefix="values (" suffix=")" suffixOverrides=",">
-      <if test="seqHealthInfoId != null">
-        #{seqHealthInfoId,jdbcType=BIGINT},
-      </if>
-      <if test="seqUserId != null">
-        #{seqUserId,jdbcType=BIGINT},
-      </if>
-      <if test="height != null">
-        #{height,jdbcType=DECIMAL},
-      </if>
-      <if test="weight != null">
-        #{weight,jdbcType=DECIMAL},
-      </if>
-      <if test="bmi != null">
-        #{bmi,jdbcType=DECIMAL},
-      </if>
-      <if test="standardWeight != null">
-        #{standardWeight,jdbcType=DECIMAL},
-      </if>
-      <if test="healthInfoRegDate != null">
-        #{healthInfoRegDate,jdbcType=TIMESTAMP},
-      </if>
-      <if test="seqBmiRangeMtId != null">
-        #{seqBmiRangeMtId,jdbcType=BIGINT},
-      </if>
-      <if test="deleteFlag != null">
-        #{deleteFlag,jdbcType=BIT},
-      </if>
-      <if test="regDate != null">
-        #{regDate,jdbcType=TIMESTAMP},
-      </if>
-      <if test="updateDate != null">
-        #{updateDate,jdbcType=TIMESTAMP},
-      </if>
-    </trim>
   </insert>
   <select id="countByExample" parameterType="jp.co.ha.db.entity.HealthInfoExample" resultType="java.lang.Long">
     select count(*) from HEALTH_INFO
@@ -211,34 +128,6 @@
     </set>
     where SEQ_HEALTH_INFO_ID = #{seqHealthInfoId,jdbcType=BIGINT}
   </update>
-  <update id="updateByPrimaryKey" parameterType="jp.co.ha.db.entity.HealthInfo">
-    update HEALTH_INFO
-    set SEQ_USER_ID = #{seqUserId,jdbcType=BIGINT},
-      HEIGHT = #{height,jdbcType=DECIMAL},
-      WEIGHT = #{weight,jdbcType=DECIMAL},
-      BMI = #{bmi,jdbcType=DECIMAL},
-      STANDARD_WEIGHT = #{standardWeight,jdbcType=DECIMAL},
-      HEALTH_INFO_REG_DATE = #{healthInfoRegDate,jdbcType=TIMESTAMP},
-      SEQ_BMI_RANGE_MT_ID = #{seqBmiRangeMtId,jdbcType=BIGINT},
-      DELETE_FLAG = #{deleteFlag,jdbcType=BIT},
-      REG_DATE = #{regDate,jdbcType=TIMESTAMP},
-      UPDATE_DATE = #{updateDate,jdbcType=TIMESTAMP}
-    where SEQ_HEALTH_INFO_ID = #{seqHealthInfoId,jdbcType=BIGINT}
-  </update>
-  <select id="selectByExampleWithRowbounds" parameterType="jp.co.ha.db.entity.HealthInfoExample" resultMap="BaseResultMap">
-    select
-    <if test="distinct">
-      distinct
-    </if>
-    <include refid="Base_Column_List" />
-    from HEALTH_INFO
-    <if test="_parameter != null">
-      <include refid="Example_Where_Clause" />
-    </if>
-    <if test="orderByClause != null and !orderByClause.isEmpty()">
-      order by ${@jp.co.ha.db.entity.ExampleSql@HEALTH_INFO.orderBy(orderByClause)}
-    </if>
-  </select>
 
 
   <select id="selectByHealthInfoRegDate" parameterType="map" resultMap="BaseResultMap">

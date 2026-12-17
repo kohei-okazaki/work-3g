@@ -4,15 +4,13 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.session.RowBounds;
 
 import jp.co.ha.db.entity.User;
 import jp.co.ha.db.entity.UserExample;
-import jp.co.ha.db.entity.UserKey;
 import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 
 /**
- * ユーザ情報の検索と更新を行う。
+ * ユーザ情報の検索・件数取得・登録・更新を行う。
  *
  * @version 1.0.0
  */
@@ -28,15 +26,6 @@ public interface UserMapper {
     long countByExample(UserExample example);
 
     /**
-     * 主キーで指定した行を物理削除する。
-     *
-     * @param key
-     *     対象行の主キー
-     * @return 削除件数
-     */
-    int deleteByPrimaryKey(UserKey key);
-
-    /**
      * 全列を指定して登録する。
      *
      * @param row
@@ -46,26 +35,6 @@ public interface UserMapper {
     int insert(User row);
 
     /**
-     * 値が設定された列だけを指定して登録する。
-     *
-     * @param row
-     *     登録する行
-     * @return 登録件数
-     */
-    int insertSelective(User row);
-
-    /**
-     * 条件に合う行を指定範囲で取得する。
-     *
-     * @param example
-     *     対象行の条件
-     * @param rowBounds
-     *     開始位置と取得件数
-     * @return 指定範囲の検索結果
-     */
-    List<User> selectByExampleWithRowbounds(UserExample example, RowBounds rowBounds);
-
-    /**
      * 条件に合う行を取得する。
      *
      * @param example
@@ -73,15 +42,6 @@ public interface UserMapper {
      * @return 検索結果
      */
     List<User> selectByExample(UserExample example);
-
-    /**
-     * 主キーで一件取得する。
-     *
-     * @param key
-     *     対象行の主キー
-     * @return 該当する行。存在しない場合はnull
-     */
-    User selectByPrimaryKey(UserKey key);
 
     /**
      * 主キーで指定した行のうち値が設定された列だけを更新する。

@@ -66,16 +66,6 @@
       </when>
     </choose>
   </select>
-  <select id="selectByPrimaryKey" parameterType="jp.co.ha.db.entity.RootUserNoteInfoKey" resultMap="BaseResultMap">
-    select 
-    <include refid="Base_Column_List" />
-    from ROOT_USER_NOTE_INFO
-    where SEQ_ROOT_USER_NOTE_INFO_ID = #{seqRootUserNoteInfoId,jdbcType=BIGINT}
-  </select>
-  <delete id="deleteByPrimaryKey" parameterType="jp.co.ha.db.entity.RootUserNoteInfoKey">
-    delete from ROOT_USER_NOTE_INFO
-    where SEQ_ROOT_USER_NOTE_INFO_ID = #{seqRootUserNoteInfoId,jdbcType=BIGINT}
-  </delete>
   <insert id="insert" parameterType="jp.co.ha.db.entity.RootUserNoteInfo">
     insert into ROOT_USER_NOTE_INFO (SEQ_ROOT_USER_NOTE_INFO_ID, SEQ_ROOT_LOGIN_INFO_ID, 
       TITLE, S3_KEY, DELETE_FLAG, 
@@ -83,55 +73,6 @@
     values (#{seqRootUserNoteInfoId,jdbcType=BIGINT}, #{seqRootLoginInfoId,jdbcType=BIGINT}, 
       #{title,jdbcType=VARCHAR}, #{s3Key,jdbcType=VARCHAR}, #{deleteFlag,jdbcType=BIT}, 
       #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP})
-  </insert>
-  <insert id="insertSelective" parameterType="jp.co.ha.db.entity.RootUserNoteInfo">
-    insert into ROOT_USER_NOTE_INFO
-    <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="seqRootUserNoteInfoId != null">
-        SEQ_ROOT_USER_NOTE_INFO_ID,
-      </if>
-      <if test="seqRootLoginInfoId != null">
-        SEQ_ROOT_LOGIN_INFO_ID,
-      </if>
-      <if test="title != null">
-        TITLE,
-      </if>
-      <if test="s3Key != null">
-        S3_KEY,
-      </if>
-      <if test="deleteFlag != null">
-        DELETE_FLAG,
-      </if>
-      <if test="regDate != null">
-        REG_DATE,
-      </if>
-      <if test="updateDate != null">
-        UPDATE_DATE,
-      </if>
-    </trim>
-    <trim prefix="values (" suffix=")" suffixOverrides=",">
-      <if test="seqRootUserNoteInfoId != null">
-        #{seqRootUserNoteInfoId,jdbcType=BIGINT},
-      </if>
-      <if test="seqRootLoginInfoId != null">
-        #{seqRootLoginInfoId,jdbcType=BIGINT},
-      </if>
-      <if test="title != null">
-        #{title,jdbcType=VARCHAR},
-      </if>
-      <if test="s3Key != null">
-        #{s3Key,jdbcType=VARCHAR},
-      </if>
-      <if test="deleteFlag != null">
-        #{deleteFlag,jdbcType=BIT},
-      </if>
-      <if test="regDate != null">
-        #{regDate,jdbcType=TIMESTAMP},
-      </if>
-      <if test="updateDate != null">
-        #{updateDate,jdbcType=TIMESTAMP},
-      </if>
-    </trim>
   </insert>
   <select id="countByExample" parameterType="jp.co.ha.db.entity.RootUserNoteInfoExample" resultType="java.lang.Long">
     select count(*) from ROOT_USER_NOTE_INFO
@@ -163,28 +104,4 @@
     </set>
     where SEQ_ROOT_USER_NOTE_INFO_ID = #{seqRootUserNoteInfoId,jdbcType=BIGINT}
   </update>
-  <update id="updateByPrimaryKey" parameterType="jp.co.ha.db.entity.RootUserNoteInfo">
-    update ROOT_USER_NOTE_INFO
-    set SEQ_ROOT_LOGIN_INFO_ID = #{seqRootLoginInfoId,jdbcType=BIGINT},
-      TITLE = #{title,jdbcType=VARCHAR},
-      S3_KEY = #{s3Key,jdbcType=VARCHAR},
-      DELETE_FLAG = #{deleteFlag,jdbcType=BIT},
-      REG_DATE = #{regDate,jdbcType=TIMESTAMP},
-      UPDATE_DATE = #{updateDate,jdbcType=TIMESTAMP}
-    where SEQ_ROOT_USER_NOTE_INFO_ID = #{seqRootUserNoteInfoId,jdbcType=BIGINT}
-  </update>
-  <select id="selectByExampleWithRowbounds" parameterType="jp.co.ha.db.entity.RootUserNoteInfoExample" resultMap="BaseResultMap">
-    select
-    <if test="distinct">
-      distinct
-    </if>
-    <include refid="Base_Column_List" />
-    from ROOT_USER_NOTE_INFO
-    <if test="_parameter != null">
-      <include refid="Example_Where_Clause" />
-    </if>
-    <if test="orderByClause != null and !orderByClause.isEmpty()">
-      order by ${@jp.co.ha.db.entity.ExampleSql@ROOT_USER_NOTE_INFO.orderBy(orderByClause)}
-    </if>
-  </select>
 </mapper>

@@ -31,16 +31,15 @@ import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoExample;
 import jp.co.ha.db.entity.InquiryManagement;
 import jp.co.ha.db.entity.InquiryManagementExample;
-import jp.co.ha.db.entity.InquiryTypeMt;
 import jp.co.ha.db.entity.NewsInfo;
 import jp.co.ha.db.entity.NewsInfoExample;
 import jp.co.ha.db.entity.RootUserRoleDetailMt;
 import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.UserExample;
 import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 import jp.co.ha.db.mapper.ApiLogMapper;
 import jp.co.ha.db.mapper.HealthInfoMapper;
 import jp.co.ha.db.mapper.InquiryManagementMapper;
-import jp.co.ha.db.mapper.InquiryTypeMtMapper;
 import jp.co.ha.db.mapper.NewsInfoMapper;
 import jp.co.ha.db.mapper.RootUserRoleDetailMtMapper;
 import jp.co.ha.db.mapper.UserMapper;
@@ -77,7 +76,7 @@ public class MapperMySqlTest {
         configuration.addMapper(RootUserRoleDetailMtMapper.class);
         configuration.addMapper(UserMapper.class);
         configuration.addMapper(InquiryManagementMapper.class);
-        configuration.addMapper(InquiryTypeMtMapper.class);
+        configuration.addMapper(DataPurgeMapper.class);
         configuration.addMapper(CompositeInquriyMapper.class);
         configuration.addMapper(RecoveryMailMapper.class);
         factory = new SqlSessionFactoryBuilder().build(configuration);
@@ -136,20 +135,29 @@ public class MapperMySqlTest {
         assertEquals(0, mapper.updateByPrimaryKeySelective(patch));
         assertEquals(0, mapper.deleteByPrimaryKey(null));
         patch.setSeqNewsInfoId(91001L);
-        assertFalse(mapper.selectByPrimaryKey(patch).getDeleteFlag());
+        var target = new NewsInfoExample();
+        target.createCriteria().andSeqNewsInfoIdEqualTo(91001L);
+        assertFalse(mapper.selectByExample(target).getFirst().getDeleteFlag());
         assertEquals(1, mapper.updateByPrimaryKeySelective(patch));
-        assertTrue(mapper.selectByPrimaryKey(patch).getDeleteFlag());
-        assertEquals("test-91001", mapper.selectByPrimaryKey(patch).getS3Key());
+        assertTrue(mapper.selectByExample(target).getFirst().getDeleteFlag());
+        assertEquals("test-91001", mapper.selectByExample(target).getFirst().getS3Key());
         var other = new NewsInfo();
         other.setSeqNewsInfoId(91002L);
         mapper.updateByPrimaryKeySelective(other);
-        assertFalse(mapper.selectByPrimaryKey(other).getDeleteFlag());
-        assertEquals("test-91002", mapper.selectByPrimaryKey(other).getS3Key());
+        var unaffected = new NewsInfoExample();
+        unaffected.createCriteria().andSeqNewsInfoIdEqualTo(91002L);
+        assertFalse(mapper.selectByExample(unaffected).getFirst().getDeleteFlag());
+        assertEquals("test-91002", mapper.selectByExample(unaffected).getFirst().getS3Key());
     }
 
-    /** 同じ管理IDの権限明細はまとめて削除し、別の管理IDの明細を残す。 */
+    /**
+     * 同じ管理IDの権限明細はまとめて削除し、別の管理IDの明細を残す。
+     *
+     * @throws SQLException
+     *     削除後の権限明細を確認できない場合
+     */
     @Test
-    void deletesOnlyDetailsForTheSpecifiedRoleManagementId() {
+    void deletesOnlyDetailsForTheSpecifiedRoleManagementId() throws SQLException {
         var mapper = session.getMapper(RootUserRoleDetailMtMapper.class);
         var time = LocalDateTime.of(2026, 2, 1, 0, 0);
         var row = new RootUserRoleDetailMt();
@@ -163,7 +171,17 @@ public class MapperMySqlTest {
         }
         assertEquals(0, mapper.deleteByRoleManagementId(92003L));
         assertEquals(2, mapper.deleteByRoleManagementId(92001L));
-        assertEquals(92002L, mapper.selectByPrimaryKey(row).getSeqRootUserRoleMngMtId());
+        try (var statement = session.getConnection().createStatement();
+                var remaining = statement.executeQuery("""
+                        SELECT SEQ_ROOT_USER_ROLE_DETAIL_MT_ID, SEQ_ROOT_USER_ROLE_MNG_MT_ID
+                        FROM ROOT_USER_ROLE_DETAIL_MT
+                        WHERE SEQ_ROOT_USER_ROLE_DETAIL_MT_ID BETWEEN 91001 AND 91003
+                        """)) {
+            assertTrue(remaining.next());
+            assertEquals(91003L, remaining.getLong(1));
+            assertEquals(92002L, remaining.getLong(2));
+            assertFalse(remaining.next());
+        }
         assertEquals(0, mapper.deleteByRoleManagementId(92001L));
     }
 
@@ -188,7 +206,9 @@ public class MapperMySqlTest {
             row.setDeleteFlag(time.equals(from.plusHours(1)));
             assertEquals(1, mapper.insert(row));
             assertNotNull(row.getSeqHealthInfoId());
-            assertEquals(time, mapper.selectByPrimaryKey(row).getHealthInfoRegDate());
+            var inserted = new HealthInfoExample();
+            inserted.createCriteria().andSeqHealthInfoIdEqualTo(row.getSeqHealthInfoId());
+            assertEquals(time, mapper.selectByExample(inserted).getFirst().getHealthInfoRegDate());
         }
         var example = new HealthInfoExample();
         example.createCriteria().andSeqUserIdEqualTo(1L).andDeleteFlagEqualTo(false);
@@ -240,8 +260,11 @@ public class MapperMySqlTest {
         user.setDeleteFlag(true);
         assertEquals(1, mapper.updateByPrimaryKeySelective(user));
         assertEquals(1, mapper.selectUserByRegDate(from, to).getFirst().getCount());
-        assertEquals(1, mapper.deleteByPrimaryKey(user));
-        assertNull(mapper.selectByPrimaryKey(user));
+        var target = new UserExample();
+        target.createCriteria().andSeqUserIdEqualTo(user.getSeqUserId());
+        assertTrue(mapper.selectByExample(target).getFirst().getDeleteFlag());
+        assertEquals(1, session.getMapper(DataPurgeMapper.class).deleteExpired("user", to));
+        assertTrue(mapper.selectByExample(target).isEmpty());
     }
 
     /** 通信ログの期間とページ指定をMapperから直接バインドできる。 */
@@ -267,19 +290,23 @@ public class MapperMySqlTest {
         assertTrue(mapper.selectByRegDate(from, to, 2, 1).isEmpty());
     }
 
-    /** 削除済みの問い合わせを除き、無効な種別の問い合わせも一覧に残す。 */
+    /**
+     * 削除済みの問い合わせを除き、無効な種別の問い合わせも一覧に残す。
+     *
+     * @throws SQLException
+     *     テスト用の種別マスタを更新できない場合
+     */
     @Test
-    void pagesActiveInquiriesWithOptionalMasterNames() {
+    void pagesActiveInquiriesWithOptionalMasterNames() throws SQLException {
         var mapper = session.getMapper(CompositeInquriyMapper.class);
         assertTrue(mapper.selectAll(null).isEmpty());
         insertInquiry("first", "00", false);
         insertInquiry("hidden", "00", true);
         insertInquiry("last", "01", false);
-        var type = new InquiryTypeMt();
-        type.setInquiryType("01");
-        type.setDeleteFlag(true);
-        assertEquals(1, session.getMapper(InquiryTypeMtMapper.class)
-                .updateByPrimaryKeySelective(type));
+        try (var statement = session.getConnection().createStatement()) {
+            assertEquals(1, statement.executeUpdate(
+                    "UPDATE INQUIRY_TYPE_MT SET DELETE_FLAG = TRUE WHERE INQUIRY_TYPE = '01'"));
+        }
 
         var example = new InquiryManagementExample();
         assertEquals(2, mapper.selectAll(example).size());
@@ -356,7 +383,6 @@ public class MapperMySqlTest {
         row.setDeleteFlag(deleted);
         row.setRegDate(LocalDateTime.of(2026, 1, 1, 0, 0));
         row.setUpdateDate(row.getRegDate());
-        assertEquals(1,
-                session.getMapper(InquiryManagementMapper.class).insertSelective(row));
+        assertEquals(1, session.getMapper(InquiryManagementMapper.class).insert(row));
     }
 }

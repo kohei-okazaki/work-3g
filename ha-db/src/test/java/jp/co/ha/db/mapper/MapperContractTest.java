@@ -4,10 +4,13 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.apache.ibatis.builder.BuilderException;
@@ -25,52 +28,34 @@ import org.springframework.data.domain.PageRequest;
 import jp.co.ha.db.entity.BaseExample;
 import jp.co.ha.db.entity.ApiLog;
 import jp.co.ha.db.entity.ApiLogExample;
-import jp.co.ha.db.entity.ApiLogKey;
 import jp.co.ha.db.entity.BmiRangeMt;
 import jp.co.ha.db.entity.BmiRangeMtExample;
-import jp.co.ha.db.entity.BmiRangeMtKey;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoExample;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
-import jp.co.ha.db.entity.HealthInfoFileSettingExample;
 import jp.co.ha.db.entity.HealthInfoFileSettingKey;
-import jp.co.ha.db.entity.HealthInfoKey;
 import jp.co.ha.db.entity.InquiryManagement;
 import jp.co.ha.db.entity.InquiryManagementExample;
-import jp.co.ha.db.entity.InquiryManagementKey;
 import jp.co.ha.db.entity.InquiryStatusMt;
 import jp.co.ha.db.entity.InquiryStatusMtExample;
-import jp.co.ha.db.entity.InquiryStatusMtKey;
 import jp.co.ha.db.entity.InquiryTypeMt;
 import jp.co.ha.db.entity.InquiryTypeMtExample;
-import jp.co.ha.db.entity.InquiryTypeMtKey;
 import jp.co.ha.db.entity.NewsInfo;
 import jp.co.ha.db.entity.NewsInfoExample;
-import jp.co.ha.db.entity.NewsInfoKey;
 import jp.co.ha.db.entity.RootLoginInfo;
 import jp.co.ha.db.entity.RootLoginInfoExample;
-import jp.co.ha.db.entity.RootLoginInfoKey;
 import jp.co.ha.db.entity.RootRoleMt;
 import jp.co.ha.db.entity.RootRoleMtExample;
-import jp.co.ha.db.entity.RootRoleMtKey;
 import jp.co.ha.db.entity.RootUserNoteInfo;
 import jp.co.ha.db.entity.RootUserNoteInfoExample;
-import jp.co.ha.db.entity.RootUserNoteInfoKey;
 import jp.co.ha.db.entity.RootUserRoleDetailMt;
-import jp.co.ha.db.entity.RootUserRoleDetailMtExample;
-import jp.co.ha.db.entity.RootUserRoleDetailMtKey;
 import jp.co.ha.db.entity.RootUserRoleMngMt;
-import jp.co.ha.db.entity.RootUserRoleMngMtExample;
-import jp.co.ha.db.entity.RootUserRoleMngMtKey;
 import jp.co.ha.db.entity.User;
 import jp.co.ha.db.entity.UserExample;
 import jp.co.ha.db.entity.UserHealthGoal;
 import jp.co.ha.db.entity.UserHealthGoalExample;
-import jp.co.ha.db.entity.UserHealthGoalKey;
-import jp.co.ha.db.entity.UserKey;
 import jp.co.ha.db.entity.UserRecoveryToken;
 import jp.co.ha.db.entity.UserRecoveryTokenExample;
-import jp.co.ha.db.entity.UserRecoveryTokenKey;
 
 /**
  * テーブル別Mapperとエンティティ間の主キー、検索条件、戻り値の対応を検証する。
@@ -166,22 +151,20 @@ public class MapperContractTest {
         assertEquals(3, limited.getParameterMappings().getFirst().getValue());
     }
 
-    /** 通常検索とRowBounds検索の両方で、許可した列と方向だけを順序どおり使用する。 */
+    /** 通常検索で、許可した列と方向だけを順序どおり使用する。 */
     @Test
     void validatesEverySortKeyBeforeRendering() {
         var configuration = new Configuration();
         configuration.addMapper(ApiLogMapper.class);
         var example = new ApiLogExample();
-        for (String method : List.of("selectByExample", "selectByExampleWithRowbounds")) {
-            var select = configuration.getMappedStatement(ApiLogMapper.class.getName() + "." + method);
-            example.setOrderByClause("REG_DATE DESC,SEQ_API_LOG_ID ASC");
-            assertTrue(normalize(select.getBoundSql(example).getSql())
-                    .endsWith("ORDER BY REG_DATE DESC, SEQ_API_LOG_ID ASC"));
-            for (String invalid : List.of("UNKNOWN ASC", "SEQ_USER_ID ASC", "REG_DATE SIDEWAYS",
-                    "REG_DATE DESC,UNKNOWN ASC", "REG_DATE ASC EXTRA", "REG_DATE ASC,")) {
-                example.setOrderByClause(invalid);
-                assertThrows(BuilderException.class, () -> select.getBoundSql(example));
-            }
+        var select = configuration.getMappedStatement(ApiLogMapper.class.getName() + ".selectByExample");
+        example.setOrderByClause("REG_DATE DESC,SEQ_API_LOG_ID ASC");
+        assertTrue(normalize(select.getBoundSql(example).getSql())
+                .endsWith("ORDER BY REG_DATE DESC, SEQ_API_LOG_ID ASC"));
+        for (String invalid : List.of("UNKNOWN ASC", "SEQ_USER_ID ASC", "REG_DATE SIDEWAYS",
+                "REG_DATE DESC,UNKNOWN ASC", "REG_DATE ASC EXTRA", "REG_DATE ASC,")) {
+            example.setOrderByClause(invalid);
+            assertThrows(BuilderException.class, () -> select.getBoundSql(example));
         }
     }
 
@@ -200,68 +183,133 @@ public class MapperContractTest {
     }
 
     /**
-     * Mapperが主キーをプレースホルダーに束縛し、Entityへ結果を設定できることを確認する。
+     * テーブルごとに業務で必要なメソッドとSQLの組だけを公開し、更新・削除条件を固定する。
      *
      * @param mapper
-     *     検証対象のMapper
+     *     対象Mapper
      * @param entity
-     *     検索結果の型
-     * @param key
-     *     主キー検索に渡す値保持オブジェクト
-     * @param example
-     *     主キー検索とは独立した条件検索用Example
-     * @param property
-     *     主キープロパティ
+     *     テーブルのEntity
      * @param column
      *     主キー列
-     * @param value
-     *     主キーのサンプル値
+     * @param property
+     *     主キープロパティ
+     * @param expected
+     *     業務とBatchが使用するSQL ID
      * @throws ReflectiveOperationException
      *     Entityの生成に失敗した場合
      */
     @ParameterizedTest(name = "{0}")
     @MethodSource("mapperContracts")
-    void mapsPrimaryKeyAndGeneratedCriteria(Class<?> mapper, Class<?> entity, Object key,
-            BaseExample example, String property, String column, Object value)
-            throws ReflectiveOperationException {
-        Configuration configuration = new Configuration();
+    void exposesRequiredStatements(Class<?> mapper, Class<?> entity, String column,
+            String property, Set<String> expected) throws ReflectiveOperationException {
+        var configuration = new Configuration();
         configuration.addMapper(mapper);
         String namespace = mapper.getName() + ".";
+        assertEquals(expected, Arrays.stream(mapper.getDeclaredMethods())
+                .map(method -> method.getName()).collect(Collectors.toSet()));
+        assertEquals(expected, configuration.getMappedStatementNames().stream()
+                .filter(id -> id.startsWith(namespace) && !id.endsWith(SelectKeyGenerator.SELECT_KEY_SUFFIX))
+                .map(id -> id.substring(namespace.length())).collect(Collectors.toSet()));
 
-        // 空の条件群で WHERE が消える汎用書き込みは、XML から直接実行する経路も残さない。
-        for (String method : List.of("deleteByExample", "updateByExample", "updateByExampleSelective")) {
-            assertFalse(configuration.hasStatement(namespace + method), namespace + method);
-        }
-        for (String method : List.of("deleteByPrimaryKey", "updateByPrimaryKey", "updateByPrimaryKeySelective")) {
+        for (String method : expected) {
             var statement = configuration.getMappedStatement(namespace + method);
-            var bound = statement.getBoundSql(entity.getConstructor().newInstance());
-            assertTrue(normalize(bound.getSql()).endsWith("WHERE " + column + " = ?"), bound.getSql());
-            assertEquals(property, bound.getParameterMappings().getLast().getProperty());
+            if (method.contains("ByPrimaryKey")) {
+                var bound = statement.getBoundSql(entity.getConstructor().newInstance());
+                assertTrue(normalize(bound.getSql()).endsWith("WHERE " + column + " = ?"), bound.getSql());
+                assertEquals(property, bound.getParameterMappings().getLast().getProperty());
+            }
+            if (method.equals("selectByExample") || method.equals("selectByPrimaryKey")) {
+                var resultMap = statement.getResultMaps().getFirst();
+                assertEquals(entity, resultMap.getType());
+                var id = resultMap.getIdResultMappings().getFirst();
+                assertEquals(property, id.getProperty());
+                assertEquals(column, id.getColumn());
+                var result = SystemMetaObject.forObject(entity.getConstructor().newInstance());
+                Object value = result.getSetterType(property) == String.class ? "10" : 42L;
+                result.setValue(property, value);
+                assertEquals(value, result.getValue(property));
+            }
         }
+    }
 
-        var keyBean = SystemMetaObject.forObject(key);
-        keyBean.setValue(property, value);
-        var primaryKey = configuration.getMappedStatement(namespace + "selectByPrimaryKey");
-        var byKeySql = primaryKey.getBoundSql(key);
-        assertTrue(normalize(byKeySql.getSql()).endsWith("WHERE " + column + " = ?"));
-        assertEquals(List.of(property), byKeySql.getParameterMappings().stream()
+    /** 全列登録・更新では未指定の備考もNULLとして渡し、部分更新では更新対象から外す。 */
+    @Test
+    void preservesNullHandlingForUserWrites() {
+        var configuration = new Configuration();
+        configuration.addMapper(UserMapper.class);
+        String namespace = UserMapper.class.getName() + ".";
+        var user = new User();
+        user.setSeqUserId(42L);
+        user.setDeleteFlag(false);
+        var now = LocalDateTime.of(2026, 1, 1, 0, 0);
+        user.setUpdateDate(now);
+        var row = SystemMetaObject.forObject(user);
+        for (String method : List.of("insert", "updateByPrimaryKey")) {
+            var bound = configuration.getMappedStatement(namespace + method).getBoundSql(user);
+            var properties = bound.getParameterMappings().stream().map(ParameterMapping::getProperty).toList();
+            var values = properties.stream().map(row::getValue).toList();
+            assertNull(values.get(properties.indexOf("remarks")));
+            assertEquals(false, values.get(properties.indexOf("deleteFlag")));
+            assertEquals(now, values.get(properties.indexOf("updateDate")));
+            assertEquals(42L, method.equals("insert") ? values.getFirst() : values.getLast());
+        }
+        var patch = configuration.getMappedStatement(namespace + "updateByPrimaryKeySelective").getBoundSql(user);
+        assertEquals("UPDATE USER SET DELETE_FLAG = ?, UPDATE_DATE = ? WHERE SEQ_USER_ID = ?",
+                normalize(patch.getSql()));
+        assertEquals(List.of(false, now, 42L), patch.getParameterMappings().stream()
+                .map(ParameterMapping::getValue).toList());
+    }
+
+    /** 権限管理の登録では未採番の主キーと更新・登録日時をSQLの列順で渡す。 */
+    @Test
+    void bindsRoleManagementInsertInColumnOrder() {
+        var configuration = new Configuration();
+        configuration.addMapper(RootUserRoleMngMtMapper.class);
+        var role = new RootUserRoleMngMt();
+        var created = LocalDateTime.of(2026, 1, 1, 0, 0);
+        role.setRegDate(created);
+        role.setUpdateDate(created.plusHours(1));
+        var insert = configuration.getMappedStatement(RootUserRoleMngMtMapper.class.getName() + ".insert");
+        var values = SystemMetaObject.forObject(role);
+        assertEquals(Arrays.asList(null, created.plusHours(1), created), insert.getBoundSql(role)
+                .getParameterMappings().stream().map(binding -> values.getValue(binding.getProperty())).toList());
+    }
+
+    /** ファイル設定の主キー検索がユーザIDだけをバインドすることを確認する。 */
+    @Test
+    void bindsFileSettingUserId() {
+        var configuration = new Configuration();
+        configuration.addMapper(HealthInfoFileSettingMapper.class);
+        var key = new HealthInfoFileSettingKey();
+        key.setSeqUserId(42L);
+        var bound = configuration.getMappedStatement(
+                HealthInfoFileSettingMapper.class.getName() + ".selectByPrimaryKey").getBoundSql(key);
+        assertEquals(List.of("seqUserId"), bound.getParameterMappings().stream()
                 .map(ParameterMapping::getProperty).toList());
-        assertEquals(value, keyBean.getValue(property));
+        assertEquals(42L, key.getSeqUserId());
+    }
 
-        var resultMap = primaryKey.getResultMaps().getFirst();
-        assertEquals(entity, resultMap.getType());
-        var id = resultMap.getIdResultMappings().getFirst();
-        assertEquals(property, id.getProperty());
-        assertEquals(column, id.getColumn());
-        var resultBean = SystemMetaObject.forObject(entity.getConstructor().newInstance());
-        resultBean.setValue(id.getProperty(), value);
-        assertEquals(value, resultBean.getValue(property));
-
-        var byExample = configuration.getMappedStatement(namespace + "selectByExample");
-        var byExampleSql = byExample.getBoundSql(example);
-        assertTrue(normalize(byExampleSql.getSql()).matches(
-                ".* WHERE \\( ?" + column + " = \\? ?\\).*"), byExampleSql.getSql());
-        var criterion = byExampleSql.getParameterMappings().getFirst();
+    /**
+     * 条件検索または件数取得で主キーの比較値がバインドされることを検証する。
+     *
+     * @param mapper
+     *     対象Mapper
+     * @param example
+     *     主キーの等値条件
+     * @param column
+     *     主キー列
+     * @param value
+     *     比較値
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("exampleContracts")
+    void bindsExampleCriteria(Class<?> mapper, BaseExample example, String column, Object value) {
+        var configuration = new Configuration();
+        configuration.addMapper(mapper);
+        String method = mapper == InquiryManagementMapper.class ? "countByExample" : "selectByExample";
+        var bound = configuration.getMappedStatement(mapper.getName() + "." + method).getBoundSql(example);
+        assertTrue(normalize(bound.getSql()).matches(".* WHERE \\( ?" + column + " = \\? ?\\).*"), bound.getSql());
+        var criterion = bound.getParameterMappings().getFirst();
         assertTrue(criterion.hasValue());
         assertEquals(value, criterion.getValue());
     }
@@ -293,104 +341,116 @@ public class MapperContractTest {
     /**
      * 全テーブル別Mapperの主キーと条件式の対応を明示する。
      *
-     * @return Mapper、Entity、Key、Exampleおよび主キー列の組
+     * @return Mapper、Entity、主キー情報および必要なSQL ID
      */
     private static Stream<Arguments> mapperContracts() {
         return Stream.of(
-                contract(ApiLogMapper.class, ApiLog.class, new ApiLogKey(), new ApiLogExample(),
-                        "seqApiLogId", "SEQ_API_LOG_ID",
-                        42L, (ApiLogExample example) ->
-                                example.createCriteria().andSeqApiLogIdEqualTo(42L)),
-                contract(BmiRangeMtMapper.class, BmiRangeMt.class, new BmiRangeMtKey(), new BmiRangeMtExample(),
-                        "seqBmiRangeMtId", "SEQ_BMI_RANGE_MT_ID",
-                        42L, (BmiRangeMtExample example) ->
-                                example.createCriteria().andSeqBmiRangeMtIdEqualTo(42L)),
-                contract(HealthInfoFileSettingMapper.class, HealthInfoFileSetting.class, new HealthInfoFileSettingKey(), new HealthInfoFileSettingExample(),
-                        "seqUserId", "SEQ_USER_ID",
-                        42L, (HealthInfoFileSettingExample example) ->
-                                example.createCriteria().andSeqUserIdEqualTo(42L)),
-                contract(HealthInfoMapper.class, HealthInfo.class, new HealthInfoKey(), new HealthInfoExample(),
-                        "seqHealthInfoId", "SEQ_HEALTH_INFO_ID",
-                        42L, (HealthInfoExample example) ->
-                                example.createCriteria().andSeqHealthInfoIdEqualTo(42L)),
-                contract(InquiryManagementMapper.class, InquiryManagement.class, new InquiryManagementKey(), new InquiryManagementExample(),
-                        "seqInquiryMngId", "SEQ_INQUIRY_MNG_ID",
-                        42L, (InquiryManagementExample example) ->
-                                example.createCriteria().andSeqInquiryMngIdEqualTo(42L)),
-                contract(InquiryStatusMtMapper.class, InquiryStatusMt.class, new InquiryStatusMtKey(), new InquiryStatusMtExample(),
-                        "inquiryStatus", "INQUIRY_STATUS",
-                        "10", (InquiryStatusMtExample example) ->
-                                example.createCriteria().andInquiryStatusEqualTo("10")),
-                contract(InquiryTypeMtMapper.class, InquiryTypeMt.class, new InquiryTypeMtKey(), new InquiryTypeMtExample(),
-                        "inquiryType", "INQUIRY_TYPE",
-                        "10", (InquiryTypeMtExample example) ->
-                                example.createCriteria().andInquiryTypeEqualTo("10")),
-                contract(NewsInfoMapper.class, NewsInfo.class, new NewsInfoKey(), new NewsInfoExample(),
-                        "seqNewsInfoId", "SEQ_NEWS_INFO_ID",
-                        42L, (NewsInfoExample example) ->
-                                example.createCriteria().andSeqNewsInfoIdEqualTo(42L)),
-                contract(RootLoginInfoMapper.class, RootLoginInfo.class, new RootLoginInfoKey(), new RootLoginInfoExample(),
-                        "seqRootLoginInfoId", "SEQ_ROOT_LOGIN_INFO_ID",
-                        42L, (RootLoginInfoExample example) ->
-                                example.createCriteria().andSeqRootLoginInfoIdEqualTo(42L)),
-                contract(RootRoleMtMapper.class, RootRoleMt.class, new RootRoleMtKey(), new RootRoleMtExample(),
-                        "seqRootRoleMtId", "SEQ_ROOT_ROLE_MT_ID",
-                        42L, (RootRoleMtExample example) ->
-                                example.createCriteria().andSeqRootRoleMtIdEqualTo(42L)),
-                contract(RootUserNoteInfoMapper.class, RootUserNoteInfo.class, new RootUserNoteInfoKey(), new RootUserNoteInfoExample(),
-                        "seqRootUserNoteInfoId", "SEQ_ROOT_USER_NOTE_INFO_ID",
-                        42L, (RootUserNoteInfoExample example) ->
-                                example.createCriteria().andSeqRootUserNoteInfoIdEqualTo(42L)),
-                contract(RootUserRoleDetailMtMapper.class, RootUserRoleDetailMt.class, new RootUserRoleDetailMtKey(), new RootUserRoleDetailMtExample(),
-                        "seqRootUserRoleDetailMtId", "SEQ_ROOT_USER_ROLE_DETAIL_MT_ID",
-                        42L, (RootUserRoleDetailMtExample example) ->
-                                example.createCriteria().andSeqRootUserRoleDetailMtIdEqualTo(42L)),
-                contract(RootUserRoleMngMtMapper.class, RootUserRoleMngMt.class, new RootUserRoleMngMtKey(), new RootUserRoleMngMtExample(),
-                        "seqRootUserRoleMngMtId", "SEQ_ROOT_USER_ROLE_MNG_MT_ID",
-                        42L, (RootUserRoleMngMtExample example) ->
-                                example.createCriteria().andSeqRootUserRoleMngMtIdEqualTo(42L)),
-                contract(UserHealthGoalMapper.class, UserHealthGoal.class, new UserHealthGoalKey(), new UserHealthGoalExample(),
-                        "seqHealthGoalId", "SEQ_HEALTH_GOAL_ID",
-                        42L, (UserHealthGoalExample example) ->
-                                example.createCriteria().andSeqHealthGoalIdEqualTo(42L)),
-                contract(UserMapper.class, User.class, new UserKey(), new UserExample(),
-                        "seqUserId", "SEQ_USER_ID",
-                        42L, (UserExample example) ->
-                                example.createCriteria().andSeqUserIdEqualTo(42L)),
-                contract(UserRecoveryTokenMapper.class, UserRecoveryToken.class, new UserRecoveryTokenKey(), new UserRecoveryTokenExample(),
-                        "seqUserRecoveryTokenId", "SEQ_USER_RECOVERY_TOKEN_ID",
-                        42L, (UserRecoveryTokenExample example) ->
-                                example.createCriteria().andSeqUserRecoveryTokenIdEqualTo(42L)));
+                arguments(ApiLogMapper.class, ApiLog.class,
+                        "SEQ_API_LOG_ID", "seqApiLogId",
+                        Set.of("countByExample", "insert", "selectByExample", "selectByRegDate")),
+                arguments(BmiRangeMtMapper.class, BmiRangeMt.class,
+                        "SEQ_BMI_RANGE_MT_ID", "seqBmiRangeMtId",
+                        Set.of("selectByExample")),
+                arguments(HealthInfoFileSettingMapper.class, HealthInfoFileSetting.class,
+                        "SEQ_USER_ID", "seqUserId",
+                        Set.of("insert", "selectByPrimaryKey", "updateByPrimaryKey")),
+                arguments(HealthInfoMapper.class, HealthInfo.class,
+                        "SEQ_HEALTH_INFO_ID", "seqHealthInfoId",
+                        Set.of("countByExample", "insert", "selectByExample", "updateByPrimaryKeySelective", "selectByHealthInfoRegDate", "selectDailyHealthInfoCounts")),
+                arguments(InquiryManagementMapper.class, InquiryManagement.class,
+                        "SEQ_INQUIRY_MNG_ID", "seqInquiryMngId",
+                        Set.of("countByExample", "insert", "updateByPrimaryKeySelective")),
+                arguments(InquiryStatusMtMapper.class, InquiryStatusMt.class,
+                        "INQUIRY_STATUS", "inquiryStatus",
+                        Set.of("selectByExample")),
+                arguments(InquiryTypeMtMapper.class, InquiryTypeMt.class,
+                        "INQUIRY_TYPE", "inquiryType",
+                        Set.of("selectByExample")),
+                arguments(NewsInfoMapper.class, NewsInfo.class,
+                        "SEQ_NEWS_INFO_ID", "seqNewsInfoId",
+                        Set.of("countByExample", "deleteByPrimaryKey", "insert", "selectByExample", "updateByPrimaryKeySelective")),
+                arguments(RootLoginInfoMapper.class, RootLoginInfo.class,
+                        "SEQ_ROOT_LOGIN_INFO_ID", "seqRootLoginInfoId",
+                        Set.of("insert", "selectByExample", "updateByPrimaryKeySelective")),
+                arguments(RootRoleMtMapper.class, RootRoleMt.class,
+                        "SEQ_ROOT_ROLE_MT_ID", "seqRootRoleMtId",
+                        Set.of("selectByExample")),
+                arguments(RootUserNoteInfoMapper.class, RootUserNoteInfo.class,
+                        "SEQ_ROOT_USER_NOTE_INFO_ID", "seqRootUserNoteInfoId",
+                        Set.of("countByExample", "insert", "selectByExample", "updateByPrimaryKeySelective")),
+                arguments(RootUserRoleDetailMtMapper.class, RootUserRoleDetailMt.class,
+                        "SEQ_ROOT_USER_ROLE_DETAIL_MT_ID", "seqRootUserRoleDetailMtId",
+                        Set.of("deleteByRoleManagementId", "insert")),
+                arguments(RootUserRoleMngMtMapper.class, RootUserRoleMngMt.class,
+                        "SEQ_ROOT_USER_ROLE_MNG_MT_ID", "seqRootUserRoleMngMtId",
+                        Set.of("insert")),
+                arguments(UserHealthGoalMapper.class, UserHealthGoal.class,
+                        "SEQ_HEALTH_GOAL_ID", "seqHealthGoalId",
+                        Set.of("insert", "selectByExample", "updateByPrimaryKey")),
+                arguments(UserMapper.class, User.class,
+                        "SEQ_USER_ID", "seqUserId",
+                        Set.of("countByExample", "insert", "selectByExample", "updateByPrimaryKeySelective", "updateByPrimaryKey", "selectUserByRegDate")),
+                arguments(UserRecoveryTokenMapper.class, UserRecoveryToken.class,
+                        "SEQ_USER_RECOVERY_TOKEN_ID", "seqUserRecoveryTokenId",
+                        Set.of("insert", "selectByExample")));
     }
 
     /**
-     * 型ごとの条件メソッドで主キー条件を組み立て、共通テストに渡す。
+     * Exampleを使用するテーブルの主キー条件を用意する。
+     *
+     * @return Mapper、条件、列名と比較値
+     */
+    private static Stream<Arguments> exampleContracts() {
+        return Stream.of(
+                example(ApiLogMapper.class, new ApiLogExample(), "SEQ_API_LOG_ID", 42L,
+                        e -> e.createCriteria().andSeqApiLogIdEqualTo(42L)),
+                example(BmiRangeMtMapper.class, new BmiRangeMtExample(), "SEQ_BMI_RANGE_MT_ID", 42L,
+                        e -> e.createCriteria().andSeqBmiRangeMtIdEqualTo(42L)),
+                example(HealthInfoMapper.class, new HealthInfoExample(), "SEQ_HEALTH_INFO_ID", 42L,
+                        e -> e.createCriteria().andSeqHealthInfoIdEqualTo(42L)),
+                example(InquiryManagementMapper.class, new InquiryManagementExample(), "SEQ_INQUIRY_MNG_ID", 42L,
+                        e -> e.createCriteria().andSeqInquiryMngIdEqualTo(42L)),
+                example(InquiryStatusMtMapper.class, new InquiryStatusMtExample(), "INQUIRY_STATUS", "10",
+                        e -> e.createCriteria().andInquiryStatusEqualTo("10")),
+                example(InquiryTypeMtMapper.class, new InquiryTypeMtExample(), "INQUIRY_TYPE", "10",
+                        e -> e.createCriteria().andInquiryTypeEqualTo("10")),
+                example(NewsInfoMapper.class, new NewsInfoExample(), "SEQ_NEWS_INFO_ID", 42L,
+                        e -> e.createCriteria().andSeqNewsInfoIdEqualTo(42L)),
+                example(RootLoginInfoMapper.class, new RootLoginInfoExample(), "SEQ_ROOT_LOGIN_INFO_ID", 42L,
+                        e -> e.createCriteria().andSeqRootLoginInfoIdEqualTo(42L)),
+                example(RootRoleMtMapper.class, new RootRoleMtExample(), "SEQ_ROOT_ROLE_MT_ID", 42L,
+                        e -> e.createCriteria().andSeqRootRoleMtIdEqualTo(42L)),
+                example(RootUserNoteInfoMapper.class, new RootUserNoteInfoExample(), "SEQ_ROOT_USER_NOTE_INFO_ID", 42L,
+                        e -> e.createCriteria().andSeqRootUserNoteInfoIdEqualTo(42L)),
+                example(UserHealthGoalMapper.class, new UserHealthGoalExample(), "SEQ_HEALTH_GOAL_ID", 42L,
+                        e -> e.createCriteria().andSeqHealthGoalIdEqualTo(42L)),
+                example(UserMapper.class, new UserExample(), "SEQ_USER_ID", 42L,
+                        e -> e.createCriteria().andSeqUserIdEqualTo(42L)),
+                example(UserRecoveryTokenMapper.class, new UserRecoveryTokenExample(), "SEQ_USER_RECOVERY_TOKEN_ID", 42L,
+                        e -> e.createCriteria().andSeqUserRecoveryTokenIdEqualTo(42L)));
+    }
+
+    /**
+     * 対応する型の条件メソッドで主キー条件を設定する。
      *
      * @param <E>
      *     Exampleの型
      * @param mapper
-     *     検証対象のMapper
-     * @param entity
-     *     Mapperの検索結果型
-     * @param key
-     *     主キー検索に利用するKey
+     *     対象Mapper
      * @param example
-     *     条件検索用のExample
-     * @param property
-     *     主キープロパティ
+     *     条件の設定先
      * @param column
      *     主キー列
      * @param value
-     *     主キーのサンプル値
-     * @param applyCriterion
-     *     主キーの検索条件を設定する操作
-     * @return Mapperの検証に必要な引数
+     *     比較値
+     * @param apply
+     *     条件設定処理
+     * @return 条件検索の検証引数
      */
-    private static <E extends BaseExample> Arguments contract(Class<?> mapper, Class<?> entity,
-            Object key, E example, String property, String column, Object value,
-            Consumer<E> applyCriterion) {
-        applyCriterion.accept(example);
-        return arguments(mapper, entity, key, example, property, column, value);
+    private static <E extends BaseExample> Arguments example(Class<?> mapper, E example,
+            String column, Object value, Consumer<E> apply) {
+        apply.accept(example);
+        return arguments(mapper, example, column, value);
     }
 
     /**

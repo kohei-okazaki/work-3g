@@ -4,15 +4,13 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.session.RowBounds;
 
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoExample;
-import jp.co.ha.db.entity.HealthInfoKey;
 import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 
 /**
- * 健康情報の検索と更新を行う。
+ * 健康情報の検索・件数取得・登録・更新を行う。
  *
  * @version 1.0.0
  */
@@ -28,15 +26,6 @@ public interface HealthInfoMapper {
     long countByExample(HealthInfoExample example);
 
     /**
-     * 主キーで指定した行を物理削除する。
-     *
-     * @param key
-     *     対象行の主キー
-     * @return 削除件数
-     */
-    int deleteByPrimaryKey(HealthInfoKey key);
-
-    /**
      * 全列を指定して登録する。
      *
      * @param row
@@ -44,27 +33,6 @@ public interface HealthInfoMapper {
      * @return 登録件数
      */
     int insert(HealthInfo row);
-
-    /**
-     * 値が設定された列だけを指定して登録する。
-     *
-     * @param row
-     *     登録する行
-     * @return 登録件数
-     */
-    int insertSelective(HealthInfo row);
-
-    /**
-     * 条件に合う行を指定範囲で取得する。
-     *
-     * @param example
-     *     対象行の条件
-     * @param rowBounds
-     *     開始位置と取得件数
-     * @return 指定範囲の検索結果
-     */
-    List<HealthInfo> selectByExampleWithRowbounds(HealthInfoExample example,
-            RowBounds rowBounds);
 
     /**
      * 条件に合う行を取得する。
@@ -76,15 +44,6 @@ public interface HealthInfoMapper {
     List<HealthInfo> selectByExample(HealthInfoExample example);
 
     /**
-     * 主キーで一件取得する。
-     *
-     * @param key
-     *     対象行の主キー
-     * @return 該当する行。存在しない場合はnull
-     */
-    HealthInfo selectByPrimaryKey(HealthInfoKey key);
-
-    /**
      * 主キーで指定した行のうち値が設定された列だけを更新する。
      *
      * @param row
@@ -92,15 +51,6 @@ public interface HealthInfoMapper {
      * @return 更新件数
      */
     int updateByPrimaryKeySelective(HealthInfo row);
-
-    /**
-     * 主キーで指定した行の主キー以外の列を更新する。
-     *
-     * @param row
-     *     更新後の値
-     * @return 更新件数
-     */
-    int updateByPrimaryKey(HealthInfo row);
 
     /**
      * 期間内の未削除の健康情報を健康情報IDの昇順でバッチ用に抽出する。

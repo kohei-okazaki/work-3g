@@ -47,11 +47,11 @@
 
 [Flyway DDL](src/main/resources/db/migration/)、[既存の型](src/main/java/jp/co/ha/db/entity/)、[Mapper](src/main/java/jp/co/ha/db/mapper/) と [XML](src/main/resources/jp/co/ha/db/mapper/) を照合する。配置・SQL の判断は [DB 規約](../.agents/guidelines/database.md) に従う。
 
-以下は移行前の構成。`custom` の移行先と SQL の参照関係は [#1345 の調査結果](baseline-1345.md) を参照する。
+テーブルごとに利用中の操作だけを公開する。[#1335 の利用一覧](../ha-docs/content/04_plans/1335/plan.md) に各メソッドと呼び出し元を記載した。`custom` の移行候補は [#1345 の調査結果](baseline-1345.md) を参照する。
 
 | 処理 | 担当する Mapper |
 | --- | --- |
-| 単一テーブルの CRUD・検索 | 各テーブルの Mapper。Example の条件は `createCriteria()` や `or()` で追加する。条件一覧は読み取り専用。 |
+| 単一テーブルの CRUD・検索 | 各テーブルの Mapper。全列登録と全列更新は NULL も渡し、部分更新は設定された列を対象とする。Example による検索・件数取得では `createCriteria()` や `or()` で条件を追加する。 |
 | バッチ明細 | `ApiLogMapper.selectByRegDate` と `HealthInfoMapper.selectByHealthInfoRegDate`。Reader が `from`、`to`、`_skiprows`、`_pagesize` を渡す。 |
 | 月次グラフの日別件数 | `HealthInfoMapper.selectDailyHealthInfoCounts` と `UserMapper.selectUserByRegDate`。登録日順に `CompositeMonthlyRegData` を返す。 |
 | 複数テーブルの結合 | `CompositeHealthInfoMapper`、`CompositeInquriyMapper`、`CompositeRootUserInfoMapper`、`CompositeUserMapper` |

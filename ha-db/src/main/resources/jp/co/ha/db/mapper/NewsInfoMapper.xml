@@ -63,12 +63,6 @@
       </when>
     </choose>
   </select>
-  <select id="selectByPrimaryKey" parameterType="jp.co.ha.db.entity.NewsInfoKey" resultMap="BaseResultMap">
-    select 
-    <include refid="Base_Column_List" />
-    from NEWS_INFO
-    where SEQ_NEWS_INFO_ID = #{seqNewsInfoId,jdbcType=BIGINT}
-  </select>
   <delete id="deleteByPrimaryKey" parameterType="jp.co.ha.db.entity.NewsInfoKey">
     delete from NEWS_INFO
     where SEQ_NEWS_INFO_ID = #{seqNewsInfoId,jdbcType=BIGINT}
@@ -78,43 +72,6 @@
       REG_DATE, UPDATE_DATE)
     values (#{seqNewsInfoId,jdbcType=BIGINT}, #{s3Key,jdbcType=VARCHAR}, #{deleteFlag,jdbcType=BIT}, 
       #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP})
-  </insert>
-  <insert id="insertSelective" parameterType="jp.co.ha.db.entity.NewsInfo">
-    insert into NEWS_INFO
-    <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="seqNewsInfoId != null">
-        SEQ_NEWS_INFO_ID,
-      </if>
-      <if test="s3Key != null">
-        S3_KEY,
-      </if>
-      <if test="deleteFlag != null">
-        DELETE_FLAG,
-      </if>
-      <if test="regDate != null">
-        REG_DATE,
-      </if>
-      <if test="updateDate != null">
-        UPDATE_DATE,
-      </if>
-    </trim>
-    <trim prefix="values (" suffix=")" suffixOverrides=",">
-      <if test="seqNewsInfoId != null">
-        #{seqNewsInfoId,jdbcType=BIGINT},
-      </if>
-      <if test="s3Key != null">
-        #{s3Key,jdbcType=VARCHAR},
-      </if>
-      <if test="deleteFlag != null">
-        #{deleteFlag,jdbcType=BIT},
-      </if>
-      <if test="regDate != null">
-        #{regDate,jdbcType=TIMESTAMP},
-      </if>
-      <if test="updateDate != null">
-        #{updateDate,jdbcType=TIMESTAMP},
-      </if>
-    </trim>
   </insert>
   <select id="countByExample" parameterType="jp.co.ha.db.entity.NewsInfoExample" resultType="java.lang.Long">
     select count(*) from NEWS_INFO
@@ -142,26 +99,4 @@
     </set>
     where SEQ_NEWS_INFO_ID = #{seqNewsInfoId,jdbcType=BIGINT}
   </update>
-  <update id="updateByPrimaryKey" parameterType="jp.co.ha.db.entity.NewsInfo">
-    update NEWS_INFO
-    set S3_KEY = #{s3Key,jdbcType=VARCHAR},
-      DELETE_FLAG = #{deleteFlag,jdbcType=BIT},
-      REG_DATE = #{regDate,jdbcType=TIMESTAMP},
-      UPDATE_DATE = #{updateDate,jdbcType=TIMESTAMP}
-    where SEQ_NEWS_INFO_ID = #{seqNewsInfoId,jdbcType=BIGINT}
-  </update>
-  <select id="selectByExampleWithRowbounds" parameterType="jp.co.ha.db.entity.NewsInfoExample" resultMap="BaseResultMap">
-    select
-    <if test="distinct">
-      distinct
-    </if>
-    <include refid="Base_Column_List" />
-    from NEWS_INFO
-    <if test="_parameter != null">
-      <include refid="Example_Where_Clause" />
-    </if>
-    <if test="orderByClause != null and !orderByClause.isEmpty()">
-      order by ${@jp.co.ha.db.entity.ExampleSql@NEWS_INFO.orderBy(orderByClause)}
-    </if>
-  </select>
 </mapper>

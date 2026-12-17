@@ -59,16 +59,6 @@
       order by ${@jp.co.ha.db.entity.ExampleSql@ROOT_LOGIN_INFO.orderBy(orderByClause)}
     </if>
   </select>
-  <select id="selectByPrimaryKey" parameterType="jp.co.ha.db.entity.RootLoginInfoKey" resultMap="BaseResultMap">
-    select 
-    <include refid="Base_Column_List" />
-    from ROOT_LOGIN_INFO
-    where SEQ_ROOT_LOGIN_INFO_ID = #{seqRootLoginInfoId,jdbcType=BIGINT}
-  </select>
-  <delete id="deleteByPrimaryKey" parameterType="jp.co.ha.db.entity.RootLoginInfoKey">
-    delete from ROOT_LOGIN_INFO
-    where SEQ_ROOT_LOGIN_INFO_ID = #{seqRootLoginInfoId,jdbcType=BIGINT}
-  </delete>
   <insert id="insert" parameterType="jp.co.ha.db.entity.RootLoginInfo" useGeneratedKeys="true" keyProperty="seqRootLoginInfoId">
     insert into ROOT_LOGIN_INFO (SEQ_ROOT_LOGIN_INFO_ID, PASSWORD, PASSWORD_EXPIRE, 
       SEQ_ROOT_USER_ROLE_MNG_MT_ID, REMARKS, DELETE_FLAG, 
@@ -80,67 +70,6 @@
         select @@IDENTITY
       </selectKey>
   </insert>
-  <insert id="insertSelective" parameterType="jp.co.ha.db.entity.RootLoginInfo">
-    insert into ROOT_LOGIN_INFO
-    <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="seqRootLoginInfoId != null">
-        SEQ_ROOT_LOGIN_INFO_ID,
-      </if>
-      <if test="password != null">
-        PASSWORD,
-      </if>
-      <if test="passwordExpire != null">
-        PASSWORD_EXPIRE,
-      </if>
-      <if test="seqRootUserRoleMngMtId != null">
-        SEQ_ROOT_USER_ROLE_MNG_MT_ID,
-      </if>
-      <if test="remarks != null">
-        REMARKS,
-      </if>
-      <if test="deleteFlag != null">
-        DELETE_FLAG,
-      </if>
-      <if test="regDate != null">
-        REG_DATE,
-      </if>
-      <if test="updateDate != null">
-        UPDATE_DATE,
-      </if>
-    </trim>
-    <trim prefix="values (" suffix=")" suffixOverrides=",">
-      <if test="seqRootLoginInfoId != null">
-        #{seqRootLoginInfoId,jdbcType=BIGINT},
-      </if>
-      <if test="password != null">
-        #{password,jdbcType=VARCHAR},
-      </if>
-      <if test="passwordExpire != null">
-        #{passwordExpire,jdbcType=DATE},
-      </if>
-      <if test="seqRootUserRoleMngMtId != null">
-        #{seqRootUserRoleMngMtId,jdbcType=BIGINT},
-      </if>
-      <if test="remarks != null">
-        #{remarks,jdbcType=VARCHAR},
-      </if>
-      <if test="deleteFlag != null">
-        #{deleteFlag,jdbcType=BIT},
-      </if>
-      <if test="regDate != null">
-        #{regDate,jdbcType=TIMESTAMP},
-      </if>
-      <if test="updateDate != null">
-        #{updateDate,jdbcType=TIMESTAMP},
-      </if>
-    </trim>
-  </insert>
-  <select id="countByExample" parameterType="jp.co.ha.db.entity.RootLoginInfoExample" resultType="java.lang.Long">
-    select count(*) from ROOT_LOGIN_INFO
-    <if test="_parameter != null">
-      <include refid="Example_Where_Clause" />
-    </if>
-  </select>
   <update id="updateByPrimaryKeySelective" parameterType="jp.co.ha.db.entity.RootLoginInfo">
     update ROOT_LOGIN_INFO
     <set>
@@ -170,29 +99,4 @@
     </set>
     where SEQ_ROOT_LOGIN_INFO_ID = #{seqRootLoginInfoId,jdbcType=BIGINT}
   </update>
-  <update id="updateByPrimaryKey" parameterType="jp.co.ha.db.entity.RootLoginInfo">
-    update ROOT_LOGIN_INFO
-    set PASSWORD = #{password,jdbcType=VARCHAR},
-      PASSWORD_EXPIRE = #{passwordExpire,jdbcType=DATE},
-      SEQ_ROOT_USER_ROLE_MNG_MT_ID = #{seqRootUserRoleMngMtId,jdbcType=BIGINT},
-      REMARKS = #{remarks,jdbcType=VARCHAR},
-      DELETE_FLAG = #{deleteFlag,jdbcType=BIT},
-      REG_DATE = #{regDate,jdbcType=TIMESTAMP},
-      UPDATE_DATE = #{updateDate,jdbcType=TIMESTAMP}
-    where SEQ_ROOT_LOGIN_INFO_ID = #{seqRootLoginInfoId,jdbcType=BIGINT}
-  </update>
-  <select id="selectByExampleWithRowbounds" parameterType="jp.co.ha.db.entity.RootLoginInfoExample" resultMap="BaseResultMap">
-    select
-    <if test="distinct">
-      distinct
-    </if>
-    <include refid="Base_Column_List" />
-    from ROOT_LOGIN_INFO
-    <if test="_parameter != null">
-      <include refid="Example_Where_Clause" />
-    </if>
-    <if test="orderByClause != null and !orderByClause.isEmpty()">
-      order by ${@jp.co.ha.db.entity.ExampleSql@ROOT_LOGIN_INFO.orderBy(orderByClause)}
-    </if>
-  </select>
 </mapper>

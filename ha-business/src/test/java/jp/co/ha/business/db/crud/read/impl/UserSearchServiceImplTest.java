@@ -164,7 +164,7 @@ public class UserSearchServiceImplTest {
 
         ArgumentCaptor<UserExample> captor = ArgumentCaptor.forClass(UserExample.class);
         verify(mapper).selectByExample(captor.capture());
-        verify(mapper, never()).selectByPrimaryKey(any());
+        verifyNoMoreInteractions(mapper);
 
         Configuration configuration = new Configuration();
         configuration.addMapper(UserMapper.class);

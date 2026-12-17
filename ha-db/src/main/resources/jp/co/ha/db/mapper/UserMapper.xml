@@ -66,16 +66,6 @@
       order by ${@jp.co.ha.db.entity.ExampleSql@USER.orderBy(orderByClause)}
     </if>
   </select>
-  <select id="selectByPrimaryKey" parameterType="jp.co.ha.db.entity.UserKey" resultMap="BaseResultMap">
-    select 
-    <include refid="Base_Column_List" />
-    from USER
-    where SEQ_USER_ID = #{seqUserId,jdbcType=BIGINT}
-  </select>
-  <delete id="deleteByPrimaryKey" parameterType="jp.co.ha.db.entity.UserKey">
-    delete from USER
-    where SEQ_USER_ID = #{seqUserId,jdbcType=BIGINT}
-  </delete>
   <insert id="insert" parameterType="jp.co.ha.db.entity.User" useGeneratedKeys="true" keyProperty="seqUserId">
     insert into USER (SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, 
       DELETE_FLAG, PASSWORD_EXPIRE, REMARKS, 
@@ -85,79 +75,6 @@
       #{deleteFlag,jdbcType=BIT}, #{passwordExpire,jdbcType=DATE}, #{remarks,jdbcType=VARCHAR}, 
       #{apiKey,jdbcType=VARCHAR}, #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP}, 
       #{genderType,jdbcType=INTEGER}, #{birthDate,jdbcType=DATE})
-  </insert>
-  <insert id="insertSelective" parameterType="jp.co.ha.db.entity.User">
-    insert into USER
-    <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="seqUserId != null">
-        SEQ_USER_ID,
-      </if>
-      <if test="password != null">
-        PASSWORD,
-      </if>
-      <if test="mailAddress != null">
-        MAIL_ADDRESS,
-      </if>
-      <if test="deleteFlag != null">
-        DELETE_FLAG,
-      </if>
-      <if test="passwordExpire != null">
-        PASSWORD_EXPIRE,
-      </if>
-      <if test="remarks != null">
-        REMARKS,
-      </if>
-      <if test="apiKey != null">
-        API_KEY,
-      </if>
-      <if test="regDate != null">
-        REG_DATE,
-      </if>
-      <if test="updateDate != null">
-        UPDATE_DATE,
-      </if>
-      <if test="genderType != null">
-        GENDER_TYPE,
-      </if>
-      <if test="birthDate != null">
-        BIRTH_DATE,
-      </if>
-    </trim>
-    <trim prefix="values (" suffix=")" suffixOverrides=",">
-      <if test="seqUserId != null">
-        #{seqUserId,jdbcType=BIGINT},
-      </if>
-      <if test="password != null">
-        #{password,jdbcType=VARCHAR},
-      </if>
-      <if test="mailAddress != null">
-        #{mailAddress,jdbcType=VARCHAR},
-      </if>
-      <if test="deleteFlag != null">
-        #{deleteFlag,jdbcType=BIT},
-      </if>
-      <if test="passwordExpire != null">
-        #{passwordExpire,jdbcType=DATE},
-      </if>
-      <if test="remarks != null">
-        #{remarks,jdbcType=VARCHAR},
-      </if>
-      <if test="apiKey != null">
-        #{apiKey,jdbcType=VARCHAR},
-      </if>
-      <if test="regDate != null">
-        #{regDate,jdbcType=TIMESTAMP},
-      </if>
-      <if test="updateDate != null">
-        #{updateDate,jdbcType=TIMESTAMP},
-      </if>
-      <if test="genderType != null">
-        #{genderType,jdbcType=INTEGER},
-      </if>
-      <if test="birthDate != null">
-        #{birthDate,jdbcType=DATE},
-      </if>
-    </trim>
   </insert>
   <select id="countByExample" parameterType="jp.co.ha.db.entity.UserExample" resultType="java.lang.Long">
     select count(*) from USER
@@ -215,20 +132,6 @@
       BIRTH_DATE = #{birthDate,jdbcType=DATE}
     where SEQ_USER_ID = #{seqUserId,jdbcType=BIGINT}
   </update>
-  <select id="selectByExampleWithRowbounds" parameterType="jp.co.ha.db.entity.UserExample" resultMap="BaseResultMap">
-    select
-    <if test="distinct">
-      distinct
-    </if>
-    <include refid="Base_Column_List" />
-    from USER
-    <if test="_parameter != null">
-      <include refid="Example_Where_Clause" />
-    </if>
-    <if test="orderByClause != null and !orderByClause.isEmpty()">
-      order by ${@jp.co.ha.db.entity.ExampleSql@USER.orderBy(orderByClause)}
-    </if>
-  </select>
 
   <select id="selectUserByRegDate" resultMap="DailyCountResultMap">
     SELECT

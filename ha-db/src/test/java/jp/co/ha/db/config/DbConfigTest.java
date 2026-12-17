@@ -111,7 +111,7 @@ public class DbConfigTest {
                     assertEquals(Long.class, myBatis.getTypeAliasRegistry().resolveAlias("BIGINT"));
                     assertNotNull(context.getBean(UserMapper.class));
                     assertNotNull(context.getBean(AccountRecoveryMapper.class));
-                    assertTrue(myBatis.hasStatement(UserMapper.class.getName() + ".selectByPrimaryKey"));
+                    assertTrue(myBatis.hasStatement(UserMapper.class.getName() + ".selectByExample"));
                     assertTrue(myBatis.hasStatement(AccountRecoveryMapper.class.getName() + ".findByAddress"));
 
                     assertFalse(context.containsBean("transactionDefinition"));
