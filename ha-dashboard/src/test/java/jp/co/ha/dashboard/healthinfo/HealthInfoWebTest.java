@@ -1,30 +1,16 @@
 package jp.co.ha.dashboard.healthinfo;
 
+import static org.hamcrest.Matchers.*;
 import static org.hamcrest.Matchers.endsWith;
-import static org.hamcrest.Matchers.hasSize;
-import static org.hamcrest.Matchers.matchesPattern;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.same;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -150,7 +136,8 @@ public class HealthInfoWebTest {
         session = new MockHttpSession(context.getServletContext());
         session.setAttribute("seqUserId", 42L);
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity())
-                .defaultRequest(get("/").session(session).with(user(new DashboardAuthInfo(owner, 3L))))
+                .defaultRequest(get("/").session(session)
+                        .with(user(new DashboardAuthInfo(owner, 3L))))
                 .build();
     }
 
@@ -167,21 +154,27 @@ public class HealthInfoWebTest {
                 .andExpect(view().name("healthinforeference/index"))
                 .andExpect(model().attribute("isRefered", false));
         for (String flag : List.of("0", "1")) {
-            var result = mvc.perform(get("/healthinforeference/refer").param("seqUserId", "43")
+            var result = mvc
+                    .perform(get("/healthinforeference/refer").param("seqUserId", "43")
                             .param("healthInfoRegDateSelectFlag", flag)
                             .param("fromHealthInfoRegDate", "2024-02-29")
-                            .param("toHealthInfoRegDate", flag.equals("0") ? "2024-02-29" : "2024-03-01"))
+                            .param("toHealthInfoRegDate",
+                                    flag.equals("0") ? "2024-02-29" : "2024-03-01"))
                     .andExpect(view().name("healthinforeference/index"))
                     .andExpect(model().attribute("isRefered", true))
                     .andExpect(model().attribute("hasResult", true))
-                    .andExpect(model().attribute("label", List.of("2024/02/29 00:00:00", "2024/02/29 23:59:59")))
-                    .andExpect(model().attribute("weight", List.of(new BigDecimal("61.000"), new BigDecimal("62.000"))))
+                    .andExpect(model().attribute("label",
+                            List.of("2024/02/29 00:00:00", "2024/02/29 23:59:59")))
+                    .andExpect(model().attribute("weight",
+                            List.of(new BigDecimal("61.000"), new BigDecimal("62.000"))))
                     .andReturn().getModelAndView().getModel();
             var rows = (List<?>) result.get("resultList");
-            assertEquals(List.of(82003L, 82002L), rows.stream().map(HealthInfoReferenceDto.class::cast)
-                    .map(HealthInfoReferenceDto::getSeqHealthInfoId).toList());
+            assertEquals(List.of(82003L, 82002L),
+                    rows.stream().map(HealthInfoReferenceDto.class::cast)
+                            .map(HealthInfoReferenceDto::getSeqHealthInfoId).toList());
             assertEquals(2L, ((PagingView) result.get("paging")).getTotalRecordNum());
-            assertSame(result.get("form"), session.getAttribute("healthInfoReferenceDto"));
+            assertSame(result.get("form"),
+                    session.getAttribute("healthInfoReferenceDto"));
         }
     }
 
@@ -196,16 +189,22 @@ public class HealthInfoWebTest {
     void givesPriorityToTheIdWithoutExposingOtherOwners() throws Exception {
         for (String id : List.of("82002", "82005", "82006", "99999999")) {
             boolean own = "82002".equals(id);
-            var result = mvc.perform(get("/healthinforeference/refer").param("seqHealthInfoId", id)
-                            .param("seqUserId", "43").param("fromHealthInfoRegDate", "2020-01-01"))
+            var result = mvc
+                    .perform(
+                            get("/healthinforeference/refer").param("seqHealthInfoId", id)
+                                    .param("seqUserId", "43")
+                                    .param("fromHealthInfoRegDate", "2020-01-01"))
                     .andExpect(model().hasNoErrors())
                     .andExpect(model().attribute("hasResult", own))
                     .andExpect(model().attribute("resultList", hasSize(own ? 1 : 0)))
                     .andReturn();
             var model = result.getModelAndView().getModel();
-            assertEquals(own ? 1 : 0, ((PagingView) model.get("paging")).getTotalRecordNum());
-            assertEquals(Long.valueOf(id), ((HealthInfoReferenceDto) session.getAttribute("healthInfoReferenceDto"))
-                    .getSeqHealthInfoId());
+            assertEquals(own ? 1 : 0,
+                    ((PagingView) model.get("paging")).getTotalRecordNum());
+            assertEquals(Long.valueOf(id),
+                    ((HealthInfoReferenceDto) session
+                            .getAttribute("healthInfoReferenceDto"))
+                                    .getSeqHealthInfoId());
             if (!own) {
                 assertTrue(result.getResponse().getContentAsString(StandardCharsets.UTF_8)
                         .contains("健康情報の登録がありません"));
@@ -240,15 +239,17 @@ public class HealthInfoWebTest {
             "abc, 1, 2024-02-29, '', seqHealthInfoId",
             "'', 2, 2024-02-29, 2024-03-01, healthInfoRegDateSelectFlag"
     })
-    void preservesLastSearchOnInvalidInput(String id, String flag, String from, String to, String field)
+    void preservesLastSearchOnInvalidInput(String id, String flag, String from, String to,
+            String field)
             throws Exception {
         var previous = new HealthInfoReferenceDto();
         session.setAttribute("healthInfoReferenceDto", previous);
         mvc.perform(get("/healthinforeference/refer").param("seqHealthInfoId", id)
-                        .param("healthInfoRegDateSelectFlag", flag)
-                        .param("fromHealthInfoRegDate", from).param("toHealthInfoRegDate", to))
+                .param("healthInfoRegDateSelectFlag", flag)
+                .param("fromHealthInfoRegDate", from).param("toHealthInfoRegDate", to))
                 .andExpect(view().name("healthinforeference/index"))
-                .andExpect(model().attributeHasFieldErrors("healthInfoReferenceForm", field))
+                .andExpect(
+                        model().attributeHasFieldErrors("healthInfoReferenceForm", field))
                 .andExpect(model().attributeDoesNotExist("resultList", "paging"));
         assertSame(previous, session.getAttribute("healthInfoReferenceDto"));
     }
@@ -263,28 +264,37 @@ public class HealthInfoWebTest {
     @Sql("/fixtures/dashboard-reference.sql")
     void downloadsEveryMatchingPageUsingTheSavedSearch() throws Exception {
         var page = mvc.perform(get("/healthinforeference/refer").param("page", "1")
-                        .param("fromHealthInfoRegDate", "2024-02-28").param("toHealthInfoRegDate", "2024-02-29"))
+                .param("fromHealthInfoRegDate", "2024-02-28")
+                .param("toHealthInfoRegDate", "2024-02-29"))
                 .andExpect(model().attribute("label", List.of("2024/02/28 23:59:59")))
                 .andReturn().getModelAndView().getModel();
         var paging = (PagingView) page.get("paging");
         assertEquals(3, paging.getTotalRecordNum());
         assertEquals(2, paging.getTotalPage());
-        var response = mvc.perform(get("/healthinforeference/csvdownload").param("seqUserId", "43"))
+        var response = mvc
+                .perform(get("/healthinforeference/csvdownload").param("seqUserId", "43"))
                 .andExpect(status().isOk())
-                .andExpect(content().contentTypeCompatibleWith("application/octet-stream"))
-                .andExpect(header().string("Content-Disposition", matchesPattern("attachment; filename=[0-9]{14}\\.csv")))
+                .andExpect(
+                        content().contentTypeCompatibleWith("application/octet-stream"))
+                .andExpect(header().string("Content-Disposition",
+                        matchesPattern("attachment; filename=[0-9]{14}\\.csv")))
                 .andReturn().getResponse();
         var rows = response.getContentAsString().lines().toList();
         assertEquals(List.of("42,****,****,****,****,2024/02/29 23:59:59",
                 "42,****,****,****,****,2024/02/29 00:00:00",
                 "42,****,****,****,****,2024/02/28 23:59:59"), rows);
         var saved = ArgumentCaptor.forClass(File.class);
-        String fileName = response.getHeader("Content-Disposition").substring("attachment; filename=".length());
-        verify(storage).putFile(eq("healthinfo-file-reference/42/" + fileName), saved.capture());
-        assertEquals(outputDirectory.resolve("42").resolve(fileName), saved.getValue().toPath());
+        String fileName = response.getHeader("Content-Disposition")
+                .substring("attachment; filename=".length());
+        verify(storage).putFile(eq("healthinfo-file-reference/42/" + fileName),
+                saved.capture());
+        assertEquals(outputDirectory.resolve("42").resolve(fileName),
+                saved.getValue().toPath());
         assertEquals(rows, Files.readAllLines(saved.getValue().toPath()));
-        assertEquals(String.join(System.lineSeparator(), rows), response.getContentAsString());
-        assertEquals(response.getContentAsString() + System.lineSeparator(), Files.readString(saved.getValue().toPath()));
+        assertEquals(String.join(System.lineSeparator(), rows),
+                response.getContentAsString());
+        assertEquals(response.getContentAsString() + System.lineSeparator(),
+                Files.readString(saved.getValue().toPath()));
         assertWorkbook("/healthinforeference/exceldownload", 3, "****");
     }
 
@@ -302,8 +312,10 @@ public class HealthInfoWebTest {
         session.setAttribute("healthInfoForm", form);
         mvc.perform(get("/healthinfo/csvdownload").param("seqHealthInfoId", "82005"))
                 .andExpect(header().string("Content-Disposition",
-                        matchesPattern("attachment; filename=healthInfoRegist_[0-9]{14}\\.csv")))
-                .andExpect(content().string("42,****,****,****,****,2024/02/29 00:00:00"));
+                        matchesPattern(
+                                "attachment; filename=healthInfoRegist_[0-9]{14}\\.csv")))
+                .andExpect(
+                        content().string("42,****,****,****,****,2024/02/29 00:00:00"));
         // 単票Excelは設計1.1の通りヘッダー指定に連動してマスクする。
         assertWorkbook("/healthinfo/exceldownload", 1, "170.000");
         verifyNoInteractions(storage);
@@ -323,9 +335,11 @@ public class HealthInfoWebTest {
      */
     private void assertWorkbook(String path, int count, String height) throws Exception {
         var response = mvc.perform(get(path).param("seqUserId", "43"))
-                .andExpect(header().string("Content-Disposition", "attachment; filename=sample.xlsx"))
+                .andExpect(header().string("Content-Disposition",
+                        "attachment; filename=sample.xlsx"))
                 .andReturn().getResponse();
-        try (var workbook = new XSSFWorkbook(new ByteArrayInputStream(response.getContentAsByteArray()))) {
+        try (var workbook = new XSSFWorkbook(
+                new ByteArrayInputStream(response.getContentAsByteArray()))) {
             var sheet = workbook.getSheetAt(0);
             assertEquals(count, sheet.getPhysicalNumberOfRows());
             assertEquals(height, sheet.getRow(0).getCell(0).getStringCellValue());
@@ -375,7 +389,8 @@ public class HealthInfoWebTest {
      *     ローカルサーバーとの通信に失敗した場合
      */
     @Test
-    void enforcesMultipartLimitBeforeStorage(@LocalServerPort int port, @Autowired MultipartConfigElement limits,
+    void enforcesMultipartLimitBeforeStorage(@LocalServerPort int port,
+            @Autowired MultipartConfigElement limits,
             @Autowired PasswordEncoder encoder) throws Exception {
         assertEquals(1024 * 1024, limits.getMaxFileSize());
         assertEquals(10 * 1024 * 1024, limits.getMaxRequestSize());
@@ -385,27 +400,36 @@ public class HealthInfoWebTest {
         account.setPassword(encoder.encode("Example123"));
         account.setPasswordExpire(LocalDate.of(2099, 1, 1));
         account.setDeleteFlag(false);
-        when(users.findByMailAddress(account.getMailAddress())).thenReturn(Optional.of(account));
+        when(users.findByMailAddress(account.getMailAddress()))
+                .thenReturn(Optional.of(account));
         when(accounts.findLoginVersion(42L, account.getPassword())).thenReturn(3L);
 
         var base = URI.create("http://127.0.0.1:" + port);
-        try (var client = HttpClient.newBuilder().cookieHandler(new CookieManager()).build()) {
+        try (var client = HttpClient.newBuilder().cookieHandler(new CookieManager())
+                .build()) {
             String csrf = readToken(client, base.resolve("/login"));
-            var login = HttpRequest.newBuilder(base.resolve("/login")).timeout(Duration.ofSeconds(10))
-                    .header("Content-Type", "application/x-www-form-urlencoded").header("X-CSRF-TOKEN", csrf)
-                    .POST(HttpRequest.BodyPublishers.ofString("mailAddress=member%40example.test&password=Example123"))
+            var login = HttpRequest.newBuilder(base.resolve("/login"))
+                    .timeout(Duration.ofSeconds(10))
+                    .header("Content-Type", "application/x-www-form-urlencoded")
+                    .header("X-CSRF-TOKEN", csrf)
+                    .POST(HttpRequest.BodyPublishers.ofString(
+                            "mailAddress=member%40example.test&password=Example123"))
                     .build();
             var loggedIn = client.send(login, HttpResponse.BodyHandlers.discarding());
             assertEquals(302, loggedIn.statusCode());
-            assertTrue(loggedIn.headers().firstValue("Location").orElseThrow().endsWith("/top"));
+            assertTrue(loggedIn.headers().firstValue("Location").orElseThrow()
+                    .endsWith("/top"));
             String uploadToken = readToken(client, base.resolve("/healthinfofile/input"));
             // 列数違いの1行を上限ちょうどまで埋める。上限内のときだけCSVの形式検証まで到達する。
             String data = "1".repeat(Math.toIntExact(limits.getMaxFileSize()));
             for (int extra = 0; extra <= 1; extra++) {
                 String body = "--limit\r\nContent-Disposition: form-data; name=\"multipartFile\"; filename=\"test.csv\""
-                        + "\r\nContent-Type: text/csv\r\n\r\n" + data + "1".repeat(extra) + "\r\n--limit--\r\n";
-                var upload = HttpRequest.newBuilder(base.resolve("/healthinfofile/confirm"))
-                        .timeout(Duration.ofSeconds(10)).header("X-CSRF-TOKEN", uploadToken)
+                        + "\r\nContent-Type: text/csv\r\n\r\n" + data + "1".repeat(extra)
+                        + "\r\n--limit--\r\n";
+                var upload = HttpRequest
+                        .newBuilder(base.resolve("/healthinfofile/confirm"))
+                        .timeout(Duration.ofSeconds(10))
+                        .header("X-CSRF-TOKEN", uploadToken)
                         .header("Content-Type", "multipart/form-data; boundary=limit")
                         .POST(HttpRequest.BodyPublishers.ofString(body)).build();
                 var result = client.send(upload, HttpResponse.BodyHandlers.ofString());
@@ -434,7 +458,8 @@ public class HealthInfoWebTest {
         var request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(10)).build();
         var response = client.send(request, HttpResponse.BodyHandlers.ofString());
         assertEquals(200, response.statusCode());
-        var input = Pattern.compile("name=\"_csrf\" value=\"([^\"]+)\"").matcher(response.body());
+        var input = Pattern.compile("name=\"_csrf\" value=\"([^\"]+)\"")
+                .matcher(response.body());
         assertTrue(input.find());
         return input.group(1);
     }
@@ -450,7 +475,8 @@ public class HealthInfoWebTest {
         String path = "/healthinfofile/confirm";
         mvc.perform(multipart(path).with(csrf()))
                 .andExpect(view().name("healthinfofile/input"))
-                .andExpect(model().attributeHasFieldErrors("healthInfoFileForm", "multipartFile"));
+                .andExpect(model().attributeHasFieldErrors("healthInfoFileForm",
+                        "multipartFile"));
         var invalidCsv = List.of("42,170", "42,170,", "42,170,65,", "\n", "42,170,\"65");
         for (String row : List.of("42,170", "42,170,", "42,170,65,", "\n", "42,170,\"65",
                 "42,,65", "42,bad,65", "43,170,65")) {
@@ -459,7 +485,8 @@ public class HealthInfoWebTest {
             mvc.perform(multipart(path).file(file).with(csrf()))
                     .andExpect(view().name("error/index"))
                     .andExpect(request().attribute("errorMessage",
-                            endsWith(invalidCsv.contains(row) ? "(CW0013)" : "(DW0026)")));
+                            endsWith(
+                                    invalidCsv.contains(row) ? "(CW0013)" : "(DW0026)")));
         }
         assertNull(session.getAttribute(FILE_KEY));
         verifyNoInteractions(storage, api, logs, mail);
@@ -545,7 +572,8 @@ public class HealthInfoWebTest {
                 .andExpect(model().attribute("modelList", hasSize(1)));
         String key = FILE_KEY + "/" + session.getAttribute(FILE_KEY);
         verify(storage).putFile(key, file);
-        when(storage.getS3ObjectByKey(key)).thenReturn(new ByteArrayInputStream(data.getBytes(StandardCharsets.UTF_8)));
+        when(storage.getS3ObjectByKey(key)).thenReturn(
+                new ByteArrayInputStream(data.getBytes(StandardCharsets.UTF_8)));
         return key;
     }
 }

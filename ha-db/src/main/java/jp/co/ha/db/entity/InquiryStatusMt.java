@@ -12,8 +12,10 @@ import jp.co.ha.common.log.annotation.Ignore;
  * @version 1.0.0
  */
 @Entity
-public class InquiryStatusMt extends InquiryStatusMtKey implements Serializable {
+public class InquiryStatusMt implements Serializable {
 
+    /** 問い合わせステータス。 */
+    private String inquiryStatus;
     /** 名前。 */
     private String name;
     /** 論理削除フラグ。 */
@@ -25,6 +27,25 @@ public class InquiryStatusMt extends InquiryStatusMtKey implements Serializable 
     /** 直列化形式の互換性を判定する識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
+
+    /**
+     * 問い合わせステータスを返す。
+     *
+     * @return 問い合わせステータス
+     */
+    public String getInquiryStatus() {
+        return inquiryStatus;
+    }
+
+    /**
+     * 問い合わせステータスを設定する。
+     *
+     * @param inquiryStatus
+     *     問い合わせステータス
+     */
+    public void setInquiryStatus(String inquiryStatus) {
+        this.inquiryStatus = inquiryStatus;
+    }
 
     /**
      * 名前を返す。

@@ -2,8 +2,9 @@ package jp.co.ha.db.mapper.custom;
 
 import java.util.List;
 
+import org.apache.ibatis.annotations.Param;
+
 import jp.co.ha.db.entity.UserExample;
-import jp.co.ha.db.entity.UserKey;
 import jp.co.ha.db.entity.custom.CompositeUser;
 
 /**
@@ -21,11 +22,11 @@ public interface CompositeUserMapper {
     /**
      * ユーザ情報と健康情報ファイル設定の複合Entityを返す
      *
-     * @param key
+     * @param seqUserId
      *     ユーザID
      * @return ユーザ情報と健康情報ファイル設定の複合Entity
      */
-    CompositeUser selectByPrimaryKey(UserKey key);
+    CompositeUser selectByPrimaryKey(@Param("seqUserId") Long seqUserId);
 
     /**
      * ユーザ情報と健康情報ファイル設定の複合Entityのリストを返す

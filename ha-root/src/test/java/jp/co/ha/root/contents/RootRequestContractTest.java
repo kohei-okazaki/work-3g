@@ -1,13 +1,7 @@
 package jp.co.ha.root.contents;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
-import jakarta.validation.ConstraintViolation;
-import jakarta.validation.Validation;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -15,10 +9,12 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validation;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import tools.jackson.databind.json.JsonMapper;
 
 import jp.co.ha.business.component.InquiryComponent.Status;
 import jp.co.ha.root.contents.healthinfo.request.HealthInfoEditApiRequest;
@@ -30,6 +26,7 @@ import jp.co.ha.root.contents.note.request.NoteEntryApiRequest;
 import jp.co.ha.root.contents.user.request.UserEditApiRequest;
 import jp.co.ha.root.type.RootApiResult;
 import jp.co.ha.root.type.RootRoleType;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 管理者APIのJSON入力名、ロールコード、主要な制約を検証する。
@@ -62,7 +59,8 @@ public class RootRequestContractTest {
     /** ロールの空リストを拒否し、未送信の削除フラグは既存どおりfalseとする。 */
     @Test
     void rejectsEmptyRolesWhileAllowingOmittedDeleteFlag() {
-        String expiry = LocalDate.now().plusDays(1).format(DateTimeFormatter.ofPattern("yyyy/MM/dd"));
+        String expiry = LocalDate.now().plusDays(1)
+                .format(DateTimeFormatter.ofPattern("yyyy/MM/dd"));
         UserEditApiRequest request = MAPPER.readValue("""
                 {"roles":[],"password_expire":"%s"}
                 """.formatted(expiry),

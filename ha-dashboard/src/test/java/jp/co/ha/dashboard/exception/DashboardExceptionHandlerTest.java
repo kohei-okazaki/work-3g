@@ -1,6 +1,6 @@
 package jp.co.ha.dashboard.exception;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.util.Locale;
@@ -36,7 +36,8 @@ public class DashboardExceptionHandlerTest {
         var request = new MockHttpServletRequest();
         var error = new SystemException(DashboardErrorCode.ILLEGAL_ACCESS_ERROR, "内部の詳細");
 
-        var result = handler.resolveException(request, new MockHttpServletResponse(), null, error);
+        var result = handler.resolveException(request, new MockHttpServletResponse(),
+                null, error);
 
         assertEquals(DashboardView.ERROR.getName(), result.getViewName());
         assertEquals("入力を確認してください(" + code + ")", request.getAttribute("errorMessage"));

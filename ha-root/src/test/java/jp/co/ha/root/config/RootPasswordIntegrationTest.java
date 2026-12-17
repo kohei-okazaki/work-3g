@@ -1,12 +1,9 @@
 package jp.co.ha.root.config;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import jakarta.servlet.Filter;
 
@@ -63,23 +60,31 @@ public class RootPasswordIntegrationTest {
      */
     @Test
     void registersEditsAndAuthenticates(@Autowired WebApplicationContext context,
-            @Autowired JdbcTemplate jdbc, @Autowired PasswordEncoder encoder) throws Exception {
+            @Autowired JdbcTemplate jdbc, @Autowired PasswordEncoder encoder)
+            throws Exception {
         when(keys.get()).thenReturn(JwtConfigTest.newSigningKey());
         var mvc = MockMvcBuilders.webAppContextSetup(context)
-                .addFilters(context.getBean(BeanIds.SPRING_SECURITY_FILTER_CHAIN, Filter.class)).build();
+                .addFilters(context.getBean(BeanIds.SPRING_SECURITY_FILTER_CHAIN,
+                        Filter.class))
+                .build();
         String password = "あ".repeat(24);
         String registration = """
                 {"password":"%s","conf_password":"%s"}
                 """;
         String tooLong = password + "x";
         mvc.perform(post("/api/root/user").contentType(MediaType.APPLICATION_JSON)
-                .content(registration.formatted(tooLong, tooLong))).andExpect(status().isBadRequest());
-        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM ROOT_USER_ROLE_MNG_MT", Integer.class));
-        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM ROOT_LOGIN_INFO", Integer.class));
+                .content(registration.formatted(tooLong, tooLong)))
+                .andExpect(status().isBadRequest());
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM ROOT_USER_ROLE_MNG_MT",
+                Integer.class));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM ROOT_LOGIN_INFO",
+                Integer.class));
 
         mvc.perform(post("/api/root/user").contentType(MediaType.APPLICATION_JSON)
-                .content(registration.formatted(password, password))).andExpect(status().isOk());
-        long id = jdbc.queryForObject("SELECT SEQ_ROOT_LOGIN_INFO_ID FROM ROOT_LOGIN_INFO", Long.class);
+                .content(registration.formatted(password, password)))
+                .andExpect(status().isOk());
+        long id = jdbc.queryForObject(
+                "SELECT SEQ_ROOT_LOGIN_INFO_ID FROM ROOT_LOGIN_INFO", Long.class);
         String query = "SELECT PASSWORD FROM ROOT_LOGIN_INFO WHERE SEQ_ROOT_LOGIN_INFO_ID = ?";
         String original = jdbc.queryForObject(query, String.class, id);
         assertTrue(original.startsWith("{bcrypt}"));
@@ -94,12 +99,16 @@ public class RootPasswordIntegrationTest {
         String edit = """
                 {"roles":["00"],"password":"%s","password_expire":"2099/12/31"}
                 """;
-        mvc.perform(put("/api/root/user/{id}", id).header(HttpHeaders.AUTHORIZATION, "Bearer malformed")
-                .contentType(MediaType.APPLICATION_JSON).content(edit.formatted("Changed12")))
+        mvc.perform(put("/api/root/user/{id}", id)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer malformed")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(edit.formatted("Changed12")))
                 .andExpect(status().isForbidden());
         for (String invalid : new String[] { tooLong, " ".repeat(73) }) {
-            mvc.perform(put("/api/root/user/{id}", id).header(HttpHeaders.AUTHORIZATION, jwt)
-                    .contentType(MediaType.APPLICATION_JSON).content(edit.formatted(invalid)))
+            mvc.perform(
+                    put("/api/root/user/{id}", id).header(HttpHeaders.AUTHORIZATION, jwt)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(edit.formatted(invalid)))
                     .andExpect(status().isBadRequest());
         }
         assertTrue(original.equals(jdbc.queryForObject(query, String.class, id)));
@@ -109,16 +118,20 @@ public class RootPasswordIntegrationTest {
                 """, String.class));
 
         mvc.perform(put("/api/root/user/{id}", id).header(HttpHeaders.AUTHORIZATION, jwt)
-                .contentType(MediaType.APPLICATION_JSON).content(edit.formatted("Changed12")))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(edit.formatted("Changed12")))
                 .andExpect(status().isOk());
-        assertTrue(encoder.matches("Changed12", jdbc.queryForObject(query, String.class, id)));
+        assertTrue(encoder.matches("Changed12",
+                jdbc.queryForObject(query, String.class, id)));
         assertNull(login(mvc, id, password, 401));
         assertNotNull(login(mvc, id, "Changed12", 200));
 
         String legacy = new Sha256HashEncoder().encode("Changed12", "");
         for (String invalid : new String[] { legacy, "{noop}Changed12", "{unknown}value",
                 "{bcrypt}broken", "{bcrypt}$2a$99$" + "a".repeat(53) }) {
-            jdbc.update("UPDATE ROOT_LOGIN_INFO SET PASSWORD = ? WHERE SEQ_ROOT_LOGIN_INFO_ID = ?", invalid, id);
+            jdbc.update(
+                    "UPDATE ROOT_LOGIN_INFO SET PASSWORD = ? WHERE SEQ_ROOT_LOGIN_INFO_ID = ?",
+                    invalid, id);
             assertNull(login(mvc, id, "Changed12", 401));
             assertTrue(invalid.equals(jdbc.queryForObject(query, String.class, id)));
         }
@@ -139,11 +152,13 @@ public class RootPasswordIntegrationTest {
      * @throws Exception
      *     APIの呼び出しに失敗した場合
      */
-    private String login(MockMvc mvc, long id, String password, int expected) throws Exception {
+    private String login(MockMvc mvc, long id, String password, int expected)
+            throws Exception {
         return mvc.perform(post("/api/root/login").contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"seq_login_id":%d,"password":"%s"}
                         """.formatted(id, password)))
-                .andExpect(status().is(expected)).andReturn().getResponse().getHeader(HttpHeaders.AUTHORIZATION);
+                .andExpect(status().is(expected)).andReturn().getResponse()
+                .getHeader(HttpHeaders.AUTHORIZATION);
     }
 }

@@ -63,7 +63,7 @@
       </when>
     </choose>
   </select>
-  <delete id="deleteByPrimaryKey" parameterType="jp.co.ha.db.entity.NewsInfoKey">
+  <delete id="deleteByPrimaryKey">
     delete from NEWS_INFO
     where SEQ_NEWS_INFO_ID = #{seqNewsInfoId,jdbcType=BIGINT}
   </delete>

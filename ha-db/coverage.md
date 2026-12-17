@@ -25,6 +25,8 @@ mvn -f ha-pom/pom.xml -pl :ha-db -am clean test jacoco:report -P local
 
 ## 現在の検証範囲
 
+- [#1336 の検証](../ha-docs/content/04_plans/1336/tasks.md) では16テーブルの主キープロパティと直列化対象のフィールドを確認する。専用 MySQL では採番後の複合ユーザ検索、ファイル設定の検索・全列更新、お知らせの物理削除、健康情報の所有者条件も確認する。
+
 - [MapperContractTest](src/test/java/jp/co/ha/db/mapper/MapperContractTest.java) は16テーブルの公開メソッドと SQL ID を [利用一覧](../ha-docs/content/04_plans/1335/plan.md) に合わせて検証する。登録時の採番と NULL、全列更新と部分更新、主キー条件、検索条件、ページ指定、条件一覧の読み取り専用ビューも確認する。
 - [SQL 契約テスト](src/test/java/jp/co/ha/db/mapper/custom/) は結合・集計・明細の結果型、論理削除、ロック、バインド順を検証する。MapperMySqlTest は API ログと健康情報のページ境界、健康情報・ユーザの日別件数、問い合わせの結合、回復メールとロールバックを専用 MySQL で確認する。
 - [#1333 の検証](../ha-docs/content/04_plans/1333/tasks.md) では、専用 MySQL で空条件からの書き込み防止、お知らせの部分更新、権限管理ID単位の明細削除を確認する。

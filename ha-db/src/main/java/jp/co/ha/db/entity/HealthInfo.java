@@ -14,8 +14,10 @@ import jp.co.ha.common.log.annotation.Ignore;
  * @version 1.0.0
  */
 @Entity
-public class HealthInfo extends HealthInfoKey implements Serializable {
+public class HealthInfo implements Serializable {
 
+    /** 健康情報ID。 */
+    private Long seqHealthInfoId;
     /** ユーザID。 */
     private Long seqUserId;
     /** 身長。 */
@@ -43,6 +45,25 @@ public class HealthInfo extends HealthInfoKey implements Serializable {
     /** 直列化形式の互換性を判定する識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
+
+    /**
+     * 健康情報IDを返す。
+     *
+     * @return 健康情報ID
+     */
+    public Long getSeqHealthInfoId() {
+        return seqHealthInfoId;
+    }
+
+    /**
+     * 健康情報IDを設定する。
+     *
+     * @param seqHealthInfoId
+     *     健康情報ID
+     */
+    public void setSeqHealthInfoId(Long seqHealthInfoId) {
+        this.seqHealthInfoId = seqHealthInfoId;
+    }
 
     /**
      * ユーザIDを返す。

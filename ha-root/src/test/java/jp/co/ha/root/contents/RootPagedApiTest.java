@@ -1,15 +1,11 @@
 package jp.co.ha.root.contents;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
-import static org.springframework.beans.BeanUtils.getResolvableConstructor;
-import static org.springframework.beans.BeanUtils.instantiateClass;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.beans.BeanUtils.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -35,11 +31,11 @@ import jp.co.ha.business.dto.NewsDto;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.entity.ApiLog;
+import jp.co.ha.db.entity.NewsInfo;
 import jp.co.ha.db.entity.custom.CompositeHealthInfo;
 import jp.co.ha.db.entity.custom.CompositeInquiry;
 import jp.co.ha.db.entity.custom.CompositeUser;
 import jp.co.ha.db.entity.custom.CustomJobData;
-import jp.co.ha.db.entity.NewsInfo;
 import jp.co.ha.root.base.BaseRootApiResponse;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.api.controller.ApiLogListApiController;
@@ -79,7 +75,7 @@ public class RootPagedApiTest {
      * 通信ログの日時とステータスを変換し、内部の管理項目を公開しない。
      *
      * @throws Exception
-     *             HTTP要求の実行に失敗した場合
+     *     HTTP要求の実行に失敗した場合
      */
     @Test
     void serializesCompletedApiLogOnDefaultPage() throws Exception {
@@ -101,13 +97,14 @@ public class RootPagedApiTest {
 
         apiLogMvc(search).perform(get("/api/root/apidata"))
                 .andExpect(status().isOk())
-                .andExpect(content().json("""
-                        {"result":"0","api_log_list":[{"seq_api_log_id":17,"transaction_id":"tx-17",
-                        "api_name":"sample","http_method":"POST","url":"/sample","body":"{}",
-                        "http_status":201,"detail":"created","request_date":"2024/12/31 23:59:59",
-                        "response_date":"2025/01/01 00:00:00"}],
-                        "paging":{"current_page_num":0,"total_record_num":1}}
-                        """))
+                .andExpect(content()
+                        .json("""
+                                {"result":"0","api_log_list":[{"seq_api_log_id":17,"transaction_id":"tx-17",
+                                "api_name":"sample","http_method":"POST","url":"/sample","body":"{}",
+                                "http_status":201,"detail":"created","request_date":"2024/12/31 23:59:59",
+                                "response_date":"2025/01/01 00:00:00"}],
+                                "paging":{"current_page_num":0,"total_record_num":1}}
+                                """))
                 .andExpect(jsonPath("$.api_log_list[0].seq_user_id").doesNotExist())
                 .andExpect(jsonPath("$.api_log_list[0].delete_flag").doesNotExist());
     }
@@ -116,15 +113,16 @@ public class RootPagedApiTest {
      * ページ番号の両端を受け付け、該当なしの場合も配列を返す。
      *
      * @param page
-     *             検索ページ
+     *     検索ページ
      * @throws Exception
-     *             HTTP要求の実行に失敗した場合
+     *     HTTP要求の実行に失敗した場合
      */
     @ParameterizedTest
     @ValueSource(ints = { 0, 999999999 })
     void preservesEmptyApiLogPage(int page) throws Exception {
         var search = mock(ApiLogSearchService.class);
-        apiLogMvc(search).perform(get("/api/root/apidata").param("page", Integer.toString(page)))
+        apiLogMvc(search)
+                .perform(get("/api/root/apidata").param("page", Integer.toString(page)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.api_log_list").isArray())
                 .andExpect(jsonPath("$.api_log_list").isEmpty())
@@ -139,9 +137,9 @@ public class RootPagedApiTest {
      * ページ番号の範囲外では検索を実行しない。
      *
      * @param page
-     *             範囲外のページ番号
+     *     範囲外のページ番号
      * @throws Exception
-     *             HTTP要求の実行に失敗した場合
+     *     HTTP要求の実行に失敗した場合
      */
     @ParameterizedTest
     @ValueSource(strings = { "-1", "1000000000" })
@@ -159,7 +157,7 @@ public class RootPagedApiTest {
      * 未定義のHTTPステータスを含む通信ログの内容をエラー応答に含めない。
      *
      * @throws Exception
-     *             HTTP要求の実行に失敗した場合
+     *     HTTP要求の実行に失敗した場合
      */
     @Test
     void hidesApiLogOnConversionFailure() throws Exception {
@@ -180,7 +178,7 @@ public class RootPagedApiTest {
      * 通信ログの変換処理を含む一覧APIのテスト環境を作成する。
      *
      * @param search
-     *             通信ログ検索サービス
+     *     通信ログ検索サービス
      * @return 一覧APIに要求を送るMockMvc
      */
     private MockMvc apiLogMvc(ApiLogSearchService search) {
@@ -201,17 +199,20 @@ public class RootPagedApiTest {
         log.setHttpStatus(404);
         ApiLog pendingLog = new ApiLog();
         pendingLog.setSeqApiLogId(16L);
-        when(search.findAll(any(SelectOption.class))).thenReturn(List.of(log, pendingLog));
+        when(search.findAll(any(SelectOption.class)))
+                .thenReturn(List.of(log, pendingLog));
         when(search.countBySeqApiLogId(null)).thenReturn(12L);
         ApiLogService service = new ApiLogServiceImpl(search);
         var properties = mock(ApplicationProperties.class);
         when(properties.apiPage()).thenReturn(5);
         var controller = new ApiLogListApiController(properties, null, service);
 
-        var body = assertSecondPage(controller.list(new ApiLogListApiRequest(), 1), "apidata");
+        var body = assertSecondPage(controller.list(new ApiLogListApiRequest(), 1),
+                "apidata");
 
         assertEquals(17L, body.getApiLogList().getFirst().getSeqApiLogId());
-        assertEquals(HttpStatus.NOT_FOUND, body.getApiLogList().getFirst().getHttpStatus());
+        assertEquals(HttpStatus.NOT_FOUND,
+                body.getApiLogList().getFirst().getHttpStatus());
         assertNull(body.getApiLogList().get(1).getHttpStatus());
         var selection = ArgumentCaptor.forClass(SelectOption.class);
         verify(search).findAll(selection.capture());
@@ -238,7 +239,8 @@ public class RootPagedApiTest {
         when(properties.accountPage()).thenReturn(5);
         var controller = new AppUserListApiController(properties, null, service);
 
-        var body = assertSecondPage(controller.list(new AppUserListApiRequest(), 1), "account");
+        var body = assertSecondPage(controller.list(new AppUserListApiRequest(), 1),
+                "account");
 
         var item = body.getAccountResponseList().getFirst();
         assertEquals(42L, item.getSeqUserId());
@@ -301,7 +303,8 @@ public class RootPagedApiTest {
         inquiry.setInquiryStatusName("対応中");
         inquiry.setInquiryType("02");
         inquiry.setInquiryTypeName("質問");
-        when(component.getInquiryList(any(SelectOption.class))).thenReturn(List.of(inquiry));
+        when(component.getInquiryList(any(SelectOption.class)))
+                .thenReturn(List.of(inquiry));
         when(component.getInquiryBody(inquiry)).thenReturn("本文");
         when(component.count()).thenReturn(12L);
         InquiryService service = new InquiryServiceImpl(component);
@@ -309,7 +312,8 @@ public class RootPagedApiTest {
         when(properties.inquiryPage()).thenReturn(5);
         var controller = new InquiryListApiController(properties, null, service);
 
-        var body = assertSecondPage(controller.list(new InquiryListApiRequest(), 1), "inquiry");
+        var body = assertSecondPage(controller.list(new InquiryListApiRequest(), 1),
+                "inquiry");
 
         var item = body.getInquiryList().getFirst();
         assertEquals(31L, item.getSeqInquiryMngId());
@@ -384,14 +388,17 @@ public class RootPagedApiTest {
         when(component.findAll(any(SelectOption.class))).thenReturn(List.of(entity));
         when(component.getNewsDto("news/sample")).thenReturn(dto);
         when(component.count()).thenReturn(12L);
-        NewsService service = instantiateClass(getResolvableConstructor(NewsServiceImpl.class),
+        NewsService service = instantiateClass(
+                getResolvableConstructor(NewsServiceImpl.class),
                 component, null);
         var properties = mock(ApplicationProperties.class);
         when(properties.newsPage()).thenReturn(5);
-        var controller = instantiateClass(getResolvableConstructor(NewsListApiController.class),
+        var controller = instantiateClass(
+                getResolvableConstructor(NewsListApiController.class),
                 properties, null, service);
 
-        var body = assertSecondPage(controller.index(new NewsListApiRequest(), 1), "news");
+        var body = assertSecondPage(controller.index(new NewsListApiRequest(), 1),
+                "news");
 
         var item = body.getNewsList().getFirst();
         assertEquals(22L, item.getSeqNewsInfoId());

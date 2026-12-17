@@ -1,20 +1,10 @@
 package jp.co.ha.root.contents.note.controller;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.util.Optional;
 
@@ -63,7 +53,8 @@ public class NoteMutationApiTest {
             entity.setSeqRootUserNoteInfoId(54L);
             return null;
         }).when(create).create(any(RootUserNoteInfo.class));
-        NoteEntryApiController controller = new NoteEntryApiController(null, slack, create, s3);
+        NoteEntryApiController controller = new NoteEntryApiController(null, slack,
+                create, s3);
         NoteEntryApiRequest request = new NoteEntryApiRequest();
         request.setSeqRootLoginInfoId(42L);
         request.setTitle("引き継ぎ");
@@ -84,7 +75,8 @@ public class NoteMutationApiTest {
         assertEquals(42L, persisted.getValue().getSeqRootLoginInfoId());
         assertEquals("引き継ぎ", persisted.getValue().getTitle());
         assertFalse(persisted.getValue().getDeleteFlag());
-        actions.verify(slack).sendFile(eq(ContentType.ROOT), any(byte[].class), eq(key.getValue()),
+        actions.verify(slack).sendFile(eq(ContentType.ROOT), any(byte[].class),
+                eq(key.getValue()),
                 eq("メモ登録"), eq("メモ情報ID=54, S3キー=" + key.getValue() + "を登録."));
     }
 
@@ -118,7 +110,8 @@ public class NoteMutationApiTest {
 
         if (expectedStatus == 400) {
             response.andExpect(jsonPath("$.result").value("1"))
-                    .andExpect(jsonPath("$.errors[0].message").value("title must be at most 30 UTF-8 bytes"));
+                    .andExpect(jsonPath("$.errors[0].message")
+                            .value("title must be at most 30 UTF-8 bytes"));
             verifyNoInteractions(s3, create);
         } else {
             response.andExpect(jsonPath("$.result").value("0"));
@@ -140,7 +133,8 @@ public class NoteMutationApiTest {
         var search = mock(RootUserNoteInfoSearchService.class);
         var update = mock(RootUserNoteInfoUpdateService.class);
         var s3 = mock(AwsS3Component.class);
-        var controller = new NoteEditApiController(null, mock(SlackApiComponent.class), search, update, s3);
+        var controller = new NoteEditApiController(null, mock(SlackApiComponent.class),
+                search, update, s3);
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
         mvc.perform(put("/api/root/note/54")
@@ -150,7 +144,8 @@ public class NoteMutationApiTest {
                         """.formatted("😀".repeat(8))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.result").value("1"))
-                .andExpect(jsonPath("$.errors[0].message").value("title must be at most 30 UTF-8 bytes"));
+                .andExpect(jsonPath("$.errors[0].message")
+                        .value("title must be at most 30 UTF-8 bytes"));
 
         verifyNoInteractions(search, s3, update);
     }
@@ -169,7 +164,8 @@ public class NoteMutationApiTest {
         RootUserNoteInfo existing = new RootUserNoteInfo();
         existing.setS3Key("notes/existing.txt");
         when(search.findById(54L)).thenReturn(Optional.of(existing));
-        NoteEditApiController controller = new NoteEditApiController(null, mock(SlackApiComponent.class),
+        NoteEditApiController controller = new NoteEditApiController(null,
+                mock(SlackApiComponent.class),
                 search, update, s3);
         NoteEditApiRequest request = new NoteEditApiRequest();
         request.setTitle("新タイトル");
@@ -198,7 +194,8 @@ public class NoteMutationApiTest {
         when(search.findById(54L)).thenReturn(Optional.empty());
         RootUserNoteInfoUpdateService update = mock(RootUserNoteInfoUpdateService.class);
         AwsS3Component s3 = mock(AwsS3Component.class);
-        NoteEditApiController controller = new NoteEditApiController(null, null, search, update, s3);
+        NoteEditApiController controller = new NoteEditApiController(null, null, search,
+                update, s3);
 
         var response = controller.edit(54L, new NoteEditApiRequest());
 
@@ -221,7 +218,8 @@ public class NoteMutationApiTest {
         existing.setS3Key("notes/existing.txt");
         existing.setDeleteFlag(false);
         when(search.findById(54L)).thenReturn(Optional.of(existing));
-        NoteDeleteApiController controller = new NoteDeleteApiController(null, slack, search, update);
+        NoteDeleteApiController controller = new NoteDeleteApiController(null, slack,
+                search, update);
 
         var response = controller.delete(new NewsDeleteApiRequest(), 54L);
 

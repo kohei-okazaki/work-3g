@@ -1,6 +1,6 @@
 package jp.co.ha.root.config;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,9 +37,12 @@ public class ApplicationPropertiesStartupTest {
      */
     @Test
     void startsWithBoundFrontSettings(@Autowired NewsListApiController controller,
-            @Autowired ApplicationProperties properties, @Autowired Environment environment) {
+            @Autowired ApplicationProperties properties,
+            @Autowired Environment environment) {
         assertThat(controller).isNotNull();
-        assertThat(properties.frontUrl()).isEqualTo(environment.getRequiredProperty("front.url"));
-        assertThat(properties.newsPage()).isEqualTo(environment.getRequiredProperty("front.news.page", Integer.class));
+        assertThat(properties.frontUrl())
+                .isEqualTo(environment.getRequiredProperty("front.url"));
+        assertThat(properties.newsPage()).isEqualTo(
+                environment.getRequiredProperty("front.news.page", Integer.class));
     }
 }

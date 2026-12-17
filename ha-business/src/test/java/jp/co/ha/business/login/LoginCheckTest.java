@@ -1,9 +1,6 @@
 package jp.co.ha.business.login;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.LocalDate;
 import java.util.Optional;
@@ -58,7 +55,8 @@ public class LoginCheckTest {
     void acceptsValidAccountWithMatchingPassword() {
         User account = account(false, LocalDate.of(2999, 1, 1));
 
-        LoginCheckResult result = loginCheck.check(Optional.of(account), "example-password");
+        LoginCheckResult result = loginCheck.check(Optional.of(account),
+                "example-password");
 
         assertFalse(result.hasError());
         assertNull(result.getErrorCode());
@@ -78,11 +76,12 @@ public class LoginCheckTest {
      */
     @ParameterizedTest
     @CsvSource({
-        "incorrect, true, 2000, ACCOUNT_INVALID_PASSWORD",
-        "example-password, true, 2000, ACCOUNT_DELETE",
-        "example-password, false, 2000, ACCOUNT_EXPIRED"
+            "incorrect, true, 2000, ACCOUNT_INVALID_PASSWORD",
+            "example-password, true, 2000, ACCOUNT_DELETE",
+            "example-password, false, 2000, ACCOUNT_EXPIRED"
     })
-    void reportsTheFirstApplicableRejection(String password, boolean deleted, int expiryYear,
+    void reportsTheFirstApplicableRejection(String password, boolean deleted,
+            int expiryYear,
             DashboardErrorCode expected) {
         User account = account(deleted, LocalDate.of(expiryYear, 1, 1));
 
@@ -101,7 +100,8 @@ public class LoginCheckTest {
     @Test
     void rejectsLegacyPassword() throws BaseException {
         var user = account(false, LocalDate.MAX);
-        user.setPassword(new Sha256HashEncoder().encode("example-password", user.getMailAddress()));
+        user.setPassword(new Sha256HashEncoder().encode("example-password",
+                user.getMailAddress()));
         var result = loginCheck.check(Optional.of(user), "example-password");
         assertEquals(DashboardErrorCode.ACCOUNT_INVALID_PASSWORD, result.getErrorCode());
     }
@@ -128,7 +128,8 @@ public class LoginCheckTest {
                 "{bcrypt}$2a$99$" + "a".repeat(53), "{unknown}value" }) {
             account.setPassword(encoded);
             var result = loginCheck.check(Optional.of(account), "example");
-            assertEquals(DashboardErrorCode.ACCOUNT_INVALID_PASSWORD, result.getErrorCode());
+            assertEquals(DashboardErrorCode.ACCOUNT_INVALID_PASSWORD,
+                    result.getErrorCode());
         }
     }
 

@@ -1,10 +1,8 @@
 package jp.co.ha.root.contents.user;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -71,24 +69,33 @@ public class RootUserTransactionTest {
     @Test
     void rollsBackNewRoleRowsAfterCheckedException() {
         withDatabase((context, jdbc) -> {
-            var failure = new SystemException(CommonErrorCode.UNEXPECTED_ERROR, "test encoding failure");
+            var failure = new SystemException(CommonErrorCode.UNEXPECTED_ERROR,
+                    "test encoding failure");
             when(context.getBean(PasswordEncoder.class).encode("registration-example"))
                     .thenAnswer(invocation -> {
                         assertEquals(1, jdbc.queryForObject(
-                                "SELECT COUNT(*) FROM ROOT_USER_ROLE_MNG_MT", Integer.class));
+                                "SELECT COUNT(*) FROM ROOT_USER_ROLE_MNG_MT",
+                                Integer.class));
                         assertEquals(1, jdbc.queryForObject(
-                                "SELECT COUNT(*) FROM ROOT_USER_ROLE_DETAIL_MT", Integer.class));
+                                "SELECT COUNT(*) FROM ROOT_USER_ROLE_DETAIL_MT",
+                                Integer.class));
                         throw failure;
                     });
 
-            var response = context.getBean(UserEntryApiController.class).entry(entryRequest());
+            var response = context.getBean(UserEntryApiController.class)
+                    .entry(entryRequest());
 
             assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
-            assertEquals("data regist error", response.getBody().getErrorList().getFirst().getMessage());
-            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM ROOT_USER_ROLE_MNG_MT", Integer.class));
-            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM ROOT_USER_ROLE_DETAIL_MT", Integer.class));
-            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM ROOT_LOGIN_INFO", Integer.class));
-            verify(context.getBean(SlackApiComponent.class)).sendError(ContentType.ROOT, failure);
+            assertEquals("data regist error",
+                    response.getBody().getErrorList().getFirst().getMessage());
+            assertEquals(0, jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM ROOT_USER_ROLE_MNG_MT", Integer.class));
+            assertEquals(0, jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM ROOT_USER_ROLE_DETAIL_MT", Integer.class));
+            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM ROOT_LOGIN_INFO",
+                    Integer.class));
+            verify(context.getBean(SlackApiComponent.class)).sendError(ContentType.ROOT,
+                    failure);
         });
     }
 
@@ -100,7 +107,8 @@ public class RootUserTransactionTest {
         withDatabase((context, jdbc) -> {
             var encoder = context.getBean(PasswordEncoder.class);
             when(encoder.encode("registration-example")).thenReturn("original-hash");
-            var registered = context.getBean(UserEntryApiController.class).entry(entryRequest());
+            var registered = context.getBean(UserEntryApiController.class)
+                    .entry(entryRequest());
             assertEquals(HttpStatus.OK, registered.getStatusCode());
             long id = registered.getBody().getSeqLoginId();
             assertEquals(List.of("01"), roles(jdbc, id));
@@ -110,7 +118,8 @@ public class RootUserTransactionTest {
             request.setPassword("updated-example");
             request.setPasswordExpire(LocalDate.now().plusMonths(6));
             request.setRemarks("updated");
-            var failure = new SystemException(CommonErrorCode.UNEXPECTED_ERROR, "test encoding failure");
+            var failure = new SystemException(CommonErrorCode.UNEXPECTED_ERROR,
+                    "test encoding failure");
             when(encoder.encode("updated-example")).thenAnswer(invocation -> {
                 assertEquals(List.of("00"), roles(jdbc, id));
                 throw failure;
@@ -120,16 +129,20 @@ public class RootUserTransactionTest {
             var rejected = editor.edit(id, request);
 
             assertEquals(HttpStatus.BAD_REQUEST, rejected.getStatusCode());
-            assertEquals("data update error", rejected.getBody().getErrorList().getFirst().getMessage());
+            assertEquals("data update error",
+                    rejected.getBody().getErrorList().getFirst().getMessage());
             assertEquals(List.of("01"), roles(jdbc, id));
             assertNull(jdbc.queryForObject(
-                    "SELECT REMARKS FROM ROOT_LOGIN_INFO WHERE SEQ_ROOT_LOGIN_INFO_ID = ?", String.class, id));
-            verify(context.getBean(SlackApiComponent.class)).sendError(ContentType.ROOT, failure);
+                    "SELECT REMARKS FROM ROOT_LOGIN_INFO WHERE SEQ_ROOT_LOGIN_INFO_ID = ?",
+                    String.class, id));
+            verify(context.getBean(SlackApiComponent.class)).sendError(ContentType.ROOT,
+                    failure);
 
             assertEquals(HttpStatus.OK, editor.edit(id, request).getStatusCode());
             assertEquals(List.of("00"), roles(jdbc, id));
             assertEquals("updated", jdbc.queryForObject(
-                    "SELECT REMARKS FROM ROOT_LOGIN_INFO WHERE SEQ_ROOT_LOGIN_INFO_ID = ?", String.class, id));
+                    "SELECT REMARKS FROM ROOT_LOGIN_INFO WHERE SEQ_ROOT_LOGIN_INFO_ID = ?",
+                    String.class, id));
         });
     }
 
@@ -173,22 +186,29 @@ public class RootUserTransactionTest {
     private void withDatabase(DatabaseAssertions assertions) {
         var encoder = mock(PasswordEncoder.class);
         new ApplicationContextRunner()
-                .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class,
-                        DataSourceTransactionManagerAutoConfiguration.class, TransactionAutoConfiguration.class,
+                .withConfiguration(AutoConfigurations.of(
+                        DataSourceAutoConfiguration.class,
+                        DataSourceTransactionManagerAutoConfiguration.class,
+                        TransactionAutoConfiguration.class,
                         MybatisAutoConfiguration.class, CacheAutoConfiguration.class))
                 .withUserConfiguration(DatabaseConfiguration.class)
                 .withBean(PasswordEncoder.class, () -> encoder)
                 .withBean(EntityCrypter.class, () -> mock(EntityCrypter.class))
                 .withBean(SlackApiComponent.class, () -> mock(SlackApiComponent.class))
-                .withPropertyValues("spring.datasource.url=jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=MySQL",
-                        "front.url=https://example.test", "front.news.page=10", "front.note.page=10",
-                        "front.account.page=10", "front.api.page=10", "front.healthinfo.page=10",
+                .withPropertyValues(
+                        "spring.datasource.url=jdbc:h2:mem:" + UUID.randomUUID()
+                                + ";MODE=MySQL",
+                        "front.url=https://example.test", "front.news.page=10",
+                        "front.note.page=10",
+                        "front.account.page=10", "front.api.page=10",
+                        "front.healthinfo.page=10",
                         "front.inquiry.page=10", "front.job.page=10")
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     var dataSource = context.getBean(DataSource.class);
-                    new ResourceDatabasePopulator(new ClassPathResource("root-user-transaction-schema.sql"))
-                            .execute(dataSource);
+                    new ResourceDatabasePopulator(
+                            new ClassPathResource("root-user-transaction-schema.sql"))
+                                    .execute(dataSource);
                     assertions.verify(context, new JdbcTemplate(dataSource));
                 });
     }
@@ -224,8 +244,10 @@ public class RootUserTransactionTest {
     @EnableConfigurationProperties(ApplicationProperties.class)
     @Import({ DbConfig.class, UserWriteTransaction.class, UserEntryApiController.class,
             UserEditApiController.class,
-            RootUserRoleDetailMtCreateServiceImpl.class, RootUserRoleMngMtCreateServiceImpl.class,
-            RootUserRoleDetailMtDeleteServiceImpl.class, RootLoginInfoSearchServiceImpl.class,
+            RootUserRoleDetailMtCreateServiceImpl.class,
+            RootUserRoleMngMtCreateServiceImpl.class,
+            RootUserRoleDetailMtDeleteServiceImpl.class,
+            RootLoginInfoSearchServiceImpl.class,
             RootRoleMtSearchServiceImpl.class, RootLoginInfoUpdateServiceImpl.class,
             RootRoleMtCacheComponent.class })
     public static class DatabaseConfiguration {
@@ -240,13 +262,15 @@ public class RootUserTransactionTest {
         @Bean
         RootLoginInfoCreateService rootLoginInfoCreateService(DataSource dataSource) {
             var insert = new SimpleJdbcInsert(dataSource).withTableName("ROOT_LOGIN_INFO")
-                    .usingColumns("SEQ_ROOT_USER_ROLE_MNG_MT_ID", "PASSWORD", "PASSWORD_EXPIRE",
+                    .usingColumns("SEQ_ROOT_USER_ROLE_MNG_MT_ID", "PASSWORD",
+                            "PASSWORD_EXPIRE",
                             "DELETE_FLAG", "REG_DATE", "UPDATE_DATE")
                     .usingGeneratedKeyColumns("SEQ_ROOT_LOGIN_INFO_ID");
             return entity -> {
                 var now = DateTimeUtil.getSysDate();
                 var key = insert.executeAndReturnKey(Map.of(
-                        "SEQ_ROOT_USER_ROLE_MNG_MT_ID", entity.getSeqRootUserRoleMngMtId(),
+                        "SEQ_ROOT_USER_ROLE_MNG_MT_ID",
+                        entity.getSeqRootUserRoleMngMtId(),
                         "PASSWORD", entity.getPassword(),
                         "PASSWORD_EXPIRE", entity.getPasswordExpire(),
                         "DELETE_FLAG", entity.getDeleteFlag(),

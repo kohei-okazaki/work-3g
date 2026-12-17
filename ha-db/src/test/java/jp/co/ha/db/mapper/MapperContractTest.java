@@ -1,8 +1,9 @@
 package jp.co.ha.db.mapper;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.junit.jupiter.params.provider.Arguments.arguments;
+import static org.junit.jupiter.params.provider.Arguments.*;
 
+import java.io.ObjectStreamClass;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
@@ -33,7 +34,6 @@ import jp.co.ha.db.entity.BmiRangeMtExample;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoExample;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
-import jp.co.ha.db.entity.HealthInfoFileSettingKey;
 import jp.co.ha.db.entity.InquiryManagement;
 import jp.co.ha.db.entity.InquiryManagementExample;
 import jp.co.ha.db.entity.InquiryStatusMt;
@@ -202,6 +202,14 @@ public class MapperContractTest {
     @MethodSource("mapperContracts")
     void exposesRequiredStatements(Class<?> mapper, Class<?> entity, String column,
             String property, Set<String> expected) throws ReflectiveOperationException {
+        assertEquals(Object.class, entity.getSuperclass());
+        var field = entity.getDeclaredField(property);
+        assertEquals(field.getType(), ObjectStreamClass.lookup(entity).getField(property).getType());
+        var result = SystemMetaObject.forObject(entity.getConstructor().newInstance());
+        Object value = result.getSetterType(property) == String.class ? "10" : 42L;
+        result.setValue(property, value);
+        assertEquals(value, result.getValue(property));
+
         var configuration = new Configuration();
         configuration.addMapper(mapper);
         String namespace = mapper.getName() + ".";
@@ -214,7 +222,8 @@ public class MapperContractTest {
         for (String method : expected) {
             var statement = configuration.getMappedStatement(namespace + method);
             if (method.contains("ByPrimaryKey")) {
-                var bound = statement.getBoundSql(entity.getConstructor().newInstance());
+                Object parameter = method.startsWith("update") ? result.getOriginalObject() : Map.of(property, value);
+                var bound = statement.getBoundSql(parameter);
                 assertTrue(normalize(bound.getSql()).endsWith("WHERE " + column + " = ?"), bound.getSql());
                 assertEquals(property, bound.getParameterMappings().getLast().getProperty());
             }
@@ -224,10 +233,6 @@ public class MapperContractTest {
                 var id = resultMap.getIdResultMappings().getFirst();
                 assertEquals(property, id.getProperty());
                 assertEquals(column, id.getColumn());
-                var result = SystemMetaObject.forObject(entity.getConstructor().newInstance());
-                Object value = result.getSetterType(property) == String.class ? "10" : 42L;
-                result.setValue(property, value);
-                assertEquals(value, result.getValue(property));
             }
         }
     }
@@ -280,13 +285,12 @@ public class MapperContractTest {
     void bindsFileSettingUserId() {
         var configuration = new Configuration();
         configuration.addMapper(HealthInfoFileSettingMapper.class);
-        var key = new HealthInfoFileSettingKey();
-        key.setSeqUserId(42L);
+        var key = Map.of("seqUserId", 42L);
         var bound = configuration.getMappedStatement(
                 HealthInfoFileSettingMapper.class.getName() + ".selectByPrimaryKey").getBoundSql(key);
         assertEquals(List.of("seqUserId"), bound.getParameterMappings().stream()
                 .map(ParameterMapping::getProperty).toList());
-        assertEquals(42L, key.getSeqUserId());
+        assertEquals(42L, SystemMetaObject.forObject(bound.getParameterObject()).getValue("seqUserId"));
     }
 
     /**

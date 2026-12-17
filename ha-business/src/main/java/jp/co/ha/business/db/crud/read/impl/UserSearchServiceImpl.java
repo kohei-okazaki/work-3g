@@ -16,7 +16,6 @@ import jp.co.ha.common.util.CollectionUtil;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.User;
 import jp.co.ha.db.entity.UserExample;
-import jp.co.ha.db.entity.UserKey;
 import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 import jp.co.ha.db.entity.custom.CompositeUser;
 import jp.co.ha.db.mapper.UserMapper;
@@ -88,9 +87,7 @@ public class UserSearchServiceImpl implements UserSearchService {
     @Override
     @Transactional(readOnly = true)
     public Optional<CompositeUser> findCompositUserById(Long seqUserId) {
-        UserKey key = new UserKey();
-        key.setSeqUserId(seqUserId);
-        return Optional.ofNullable(compositeUserMapper.selectByPrimaryKey(key));
+        return Optional.ofNullable(compositeUserMapper.selectByPrimaryKey(seqUserId));
     }
 
     @Select

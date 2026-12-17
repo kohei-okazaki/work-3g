@@ -1,9 +1,9 @@
 package jp.co.ha.business.api.healthinfoapp.service;
 
-import static jp.co.ha.business.exception.ApiErrorCode.API_EXEC_ERROR;
-import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_ILLEGAL;
+import static jp.co.ha.business.exception.ApiErrorCode.*;
+import static jp.co.ha.business.exception.DashboardErrorCode.*;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.util.Optional;
@@ -66,7 +66,8 @@ public class CommonServiceTest {
     void acceptsMatchingApiKeyForEligibleUser(ApiType apiType) {
         UserSearchService search = searchWithEligibleUser();
 
-        assertDoesNotThrow(() -> checkRequest(apiType, service(apiType, search), API_KEY));
+        assertDoesNotThrow(
+                () -> checkRequest(apiType, service(apiType, search), API_KEY));
 
         verify(search).findApiUsableById(1L);
         verify(search, never()).findById(any());
@@ -113,7 +114,8 @@ public class CommonServiceTest {
      * @return 指定したAPI種別のサービス
      */
     private CommonService service(ApiType apiType, UserSearchService search) {
-        UserComponent component = new UserComponent(null, null, null, search, null, null, null,
+        UserComponent component = new UserComponent(null, null, null, search, null, null,
+                null,
                 null, null, null, null, null);
         return apiType == ApiType.REGIST
                 ? new HealthInfoRegistServiceImpl(component, null, null, null, null)
@@ -135,7 +137,8 @@ public class CommonServiceTest {
     private void checkRequest(ApiType apiType, CommonService service, String apiKey)
             throws BaseException {
         BaseAppApiRequest request = apiType == ApiType.REGIST
-                ? new HealthInfoRegistApiRequest() : new HealthInfoReferenceApiRequest();
+                ? new HealthInfoRegistApiRequest()
+                : new HealthInfoReferenceApiRequest();
         request.setSeqUserId(1L);
         request.setApiKey(apiKey);
         if (apiType == ApiType.REGIST) {

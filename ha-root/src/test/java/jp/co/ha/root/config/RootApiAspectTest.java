@@ -1,12 +1,7 @@
 package jp.co.ha.root.config;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.junit.jupiter.api.Test;
@@ -87,7 +82,8 @@ public class RootApiAspectTest {
     void preservesControllerResponse() throws Throwable {
         ProceedingJoinPoint invocation = mock(ProceedingJoinPoint.class);
         NoteListApiResponse response = new NoteListApiResponse();
-        when(invocation.getArgs()).thenReturn(new Object[] { new NoteListApiRequest(), 1 });
+        when(invocation.getArgs())
+                .thenReturn(new Object[] { new NoteListApiRequest(), 1 });
         when(invocation.proceed()).thenReturn(response);
 
         assertSame(response, new RootApiAspect().outApiLog(invocation));

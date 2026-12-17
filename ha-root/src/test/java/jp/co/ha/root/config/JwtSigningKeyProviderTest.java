@@ -1,11 +1,7 @@
 package jp.co.ha.root.config;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -38,7 +34,8 @@ public class JwtSigningKeyProviderTest {
 
         var key = provider.get();
 
-        assertArrayEquals(secret.getBytes(StandardCharsets.UTF_8), key.key().getEncoded());
+        assertArrayEquals(secret.getBytes(StandardCharsets.UTF_8),
+                key.key().getEncoded());
         assertSame(key, provider.get());
         verify(ssm).getValue("root_jwt_secret", true);
     }
@@ -51,12 +48,14 @@ public class JwtSigningKeyProviderTest {
      */
     @Test
     void preservesParameterLookupFailure() throws BaseException {
-        SystemException failure = new SystemException(new IOException("parameter lookup"));
+        SystemException failure = new SystemException(
+                new IOException("parameter lookup"));
         AwsSystemsManagerComponent ssm = mock(AwsSystemsManagerComponent.class);
         when(ssm.getValue("root_jwt_secret", true)).thenThrow(failure);
         JwtSigningKeyProvider provider = new JwtSigningKeyProvider(ssm);
 
-        IllegalStateException thrown = assertThrows(IllegalStateException.class, provider::get);
+        IllegalStateException thrown = assertThrows(IllegalStateException.class,
+                provider::get);
 
         assertSame(failure, thrown.getCause());
     }

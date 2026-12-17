@@ -1,7 +1,8 @@
 package jp.co.ha.db.mapper;
 
+import org.apache.ibatis.annotations.Param;
+
 import jp.co.ha.db.entity.HealthInfoFileSetting;
-import jp.co.ha.db.entity.HealthInfoFileSettingKey;
 
 /**
  * 健康情報ファイル設定の検索・登録・更新を行う。
@@ -22,11 +23,11 @@ public interface HealthInfoFileSettingMapper {
     /**
      * 主キーで一件取得する。
      *
-     * @param key
+     * @param seqUserId
      *     対象行の主キー
      * @return 該当する行。存在しない場合はnull
      */
-    HealthInfoFileSetting selectByPrimaryKey(HealthInfoFileSettingKey key);
+    HealthInfoFileSetting selectByPrimaryKey(@Param("seqUserId") Long seqUserId);
 
     /**
      * 主キーで指定した行の主キー以外の列を更新する。

@@ -1,7 +1,7 @@
 package jp.co.ha.business.db.crud.read.impl;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.time.LocalDateTime;
@@ -60,7 +60,8 @@ public class HealthInfoSearchServiceImplTest {
     @Test
     void restrictsHealthInfoDetailToItsOwner() {
         var detail = new CompositeHealthInfo();
-        when(detailMapper.selectByPrimaryKey(any(CompositeHealthInfoKey.class))).thenReturn(detail);
+        when(detailMapper.selectByPrimaryKey(any(CompositeHealthInfoKey.class)))
+                .thenReturn(detail);
 
         assertSame(detail, service.findHealthInfoDetail(100L, 42L));
 
@@ -75,7 +76,8 @@ public class HealthInfoSearchServiceImplTest {
      */
     @Test
     void pagesHealthInfoDetailsByRegistrationDate() {
-        var options = new SelectOptionBuilder().orderBy("HEALTH_INFO_REG_DATE", SortType.DESC)
+        var options = new SelectOptionBuilder()
+                .orderBy("HEALTH_INFO_REG_DATE", SortType.DESC)
                 .pageable(PageRequest.of(2, 10)).build();
         var details = List.of(new CompositeHealthInfo());
         when(detailMapper.selectAll(any(HealthInfoExample.class))).thenReturn(details);
@@ -95,10 +97,13 @@ public class HealthInfoSearchServiceImplTest {
     void returnsMostRecentPreviousHealthInfo() {
         var previous = new HealthInfo();
         previous.setSeqHealthInfoId(99L);
-        when(mapper.selectByExample(any(HealthInfoExample.class))).thenReturn(List.of(previous, new HealthInfo()));
-        var options = new SelectOptionBuilder().orderBy("SEQ_HEALTH_INFO_ID", SortType.DESC).limit(2).build();
+        when(mapper.selectByExample(any(HealthInfoExample.class)))
+                .thenReturn(List.of(previous, new HealthInfo()));
+        var options = new SelectOptionBuilder()
+                .orderBy("SEQ_HEALTH_INFO_ID", SortType.DESC).limit(2).build();
 
-        assertSame(previous, service.findBySeqUserIdAndLowerSeqHealthInfoId(100L, 42L, options));
+        assertSame(previous,
+                service.findBySeqUserIdAndLowerSeqHealthInfoId(100L, 42L, options));
     }
 
     /** 月次グラフには指定期間の日別集計をそのまま渡す。 */
@@ -128,7 +133,9 @@ public class HealthInfoSearchServiceImplTest {
         BoundSql boundSql = selectedBoundSql();
         String sql = normalizedSql(boundSql);
         assertAll(
-                () -> assertTrue(sql.endsWith("WHERE ( SEQ_USER_ID = ? AND DELETE_FLAG = ? ) ORDER BY SEQ_HEALTH_INFO_ID DESC LIMIT ?"), sql),
+                () -> assertTrue(sql.endsWith(
+                        "WHERE ( SEQ_USER_ID = ? AND DELETE_FLAG = ? ) ORDER BY SEQ_HEALTH_INFO_ID DESC LIMIT ?"),
+                        sql),
                 () -> assertEquals(List.of(42L, false, 1), boundValues(boundSql)));
     }
 
@@ -162,7 +169,9 @@ public class HealthInfoSearchServiceImplTest {
         BoundSql boundSql = selectedBoundSql();
         String sql = normalizedSql(boundSql);
         assertAll(
-                () -> assertTrue(sql.endsWith("WHERE ( SEQ_USER_ID = ? AND DELETE_FLAG = ? ) ORDER BY SEQ_HEALTH_INFO_ID DESC LIMIT ?"), sql),
+                () -> assertTrue(sql.endsWith(
+                        "WHERE ( SEQ_USER_ID = ? AND DELETE_FLAG = ? ) ORDER BY SEQ_HEALTH_INFO_ID DESC LIMIT ?"),
+                        sql),
                 () -> assertEquals(List.of(42L, false, 2), boundValues(boundSql)));
     }
 
@@ -182,9 +191,14 @@ public class HealthInfoSearchServiceImplTest {
         BoundSql boundSql = selectedBoundSql();
         String sql = normalizedSql(boundSql);
         assertAll(
-                () -> assertTrue(sql.contains("WHERE ( SEQ_USER_ID = ? AND HEALTH_INFO_REG_DATE BETWEEN ? AND ? AND DELETE_FLAG = ? )"), sql),
-                () -> assertTrue(sql.endsWith("ORDER BY HEALTH_INFO_REG_DATE DESC LIMIT ?, ?"), sql),
-                () -> assertEquals(List.of(42L, from, to, false, 20L, 10), boundValues(boundSql)));
+                () -> assertTrue(sql.contains(
+                        "WHERE ( SEQ_USER_ID = ? AND HEALTH_INFO_REG_DATE BETWEEN ? AND ? AND DELETE_FLAG = ? )"),
+                        sql),
+                () -> assertTrue(
+                        sql.endsWith("ORDER BY HEALTH_INFO_REG_DATE DESC LIMIT ?, ?"),
+                        sql),
+                () -> assertEquals(List.of(42L, from, to, false, 20L, 10),
+                        boundValues(boundSql)));
     }
 
     /**
@@ -202,7 +216,9 @@ public class HealthInfoSearchServiceImplTest {
         BoundSql boundSql = selectedBoundSql();
         String sql = normalizedSql(boundSql);
         assertAll(
-                () -> assertTrue(sql.contains("WHERE ( HEALTH_INFO_REG_DATE BETWEEN ? AND ? AND DELETE_FLAG = ? )"), sql),
+                () -> assertTrue(sql.contains(
+                        "WHERE ( HEALTH_INFO_REG_DATE BETWEEN ? AND ? AND DELETE_FLAG = ? )"),
+                        sql),
                 () -> assertFalse(sql.contains("SEQ_USER_ID = ?"), sql),
                 () -> assertEquals(List.of(from, to, false), boundValues(boundSql)));
     }
@@ -220,8 +236,11 @@ public class HealthInfoSearchServiceImplTest {
         BoundSql boundSql = countedBoundSql();
         String sql = normalizedSql(boundSql);
         assertAll(
-                () -> assertTrue(sql.startsWith("SELECT COUNT(*) FROM HEALTH_INFO WHERE"), sql),
-                () -> assertTrue(sql.contains("SEQ_USER_ID = ? AND HEALTH_INFO_REG_DATE BETWEEN ? AND ? AND DELETE_FLAG = ?"), sql),
+                () -> assertTrue(sql.startsWith("SELECT COUNT(*) FROM HEALTH_INFO WHERE"),
+                        sql),
+                () -> assertTrue(sql.contains(
+                        "SEQ_USER_ID = ? AND HEALTH_INFO_REG_DATE BETWEEN ? AND ? AND DELETE_FLAG = ?"),
+                        sql),
                 () -> assertEquals(List.of(42L, from, to, false), boundValues(boundSql)));
     }
 
@@ -235,7 +254,9 @@ public class HealthInfoSearchServiceImplTest {
         BoundSql boundSql = selectedBoundSql();
         String sql = normalizedSql(boundSql);
         assertAll(
-                () -> assertTrue(sql.contains("WHERE ( SEQ_HEALTH_INFO_ID = ? AND SEQ_USER_ID = ? AND DELETE_FLAG = ? )"), sql),
+                () -> assertTrue(sql.contains(
+                        "WHERE ( SEQ_HEALTH_INFO_ID = ? AND SEQ_USER_ID = ? AND DELETE_FLAG = ? )"),
+                        sql),
                 () -> assertEquals(List.of(100L, 42L, false), boundValues(boundSql)));
     }
 
@@ -248,7 +269,8 @@ public class HealthInfoSearchServiceImplTest {
      *     件数取得に使うユーザID。省略時は {@code null}
      */
     @ParameterizedTest
-    @CsvSource(value = { "100,42", "100,null", "null,42", "null,null" }, nullValues = "null")
+    @CsvSource(value = { "100,42", "100,null", "null,42",
+            "null,null" }, nullValues = "null")
     void idCountOnlyCountsActiveInformationEvenWhenIdsAreOmitted(Long healthInfoId,
             Long userId) {
         service.countByHealthInfoIdAndSeqUserId(healthInfoId, userId);
@@ -264,9 +286,11 @@ public class HealthInfoSearchServiceImplTest {
         }
         expectedValues.add(false);
         assertAll(
-                () -> assertTrue(sql.startsWith("SELECT COUNT(*) FROM HEALTH_INFO WHERE"), sql),
+                () -> assertTrue(sql.startsWith("SELECT COUNT(*) FROM HEALTH_INFO WHERE"),
+                        sql),
                 () -> assertTrue(sql.contains("DELETE_FLAG = ?"), sql),
-                () -> assertEquals(healthInfoId != null, sql.contains("SEQ_HEALTH_INFO_ID = ?")),
+                () -> assertEquals(healthInfoId != null,
+                        sql.contains("SEQ_HEALTH_INFO_ID = ?")),
                 () -> assertEquals(userId != null, sql.contains("SEQ_USER_ID = ?")),
                 () -> assertEquals(expectedValues, boundValues(boundSql)));
     }
@@ -286,8 +310,11 @@ public class HealthInfoSearchServiceImplTest {
         BoundSql boundSql = selectedBoundSql();
         String sql = normalizedSql(boundSql);
         assertAll(
-                () -> assertTrue(sql.contains("WHERE ( SEQ_HEALTH_INFO_ID < ? AND SEQ_USER_ID = ? AND DELETE_FLAG = ? )"), sql),
-                () -> assertTrue(sql.endsWith("ORDER BY SEQ_HEALTH_INFO_ID DESC LIMIT ?"), sql),
+                () -> assertTrue(sql.contains(
+                        "WHERE ( SEQ_HEALTH_INFO_ID < ? AND SEQ_USER_ID = ? AND DELETE_FLAG = ? )"),
+                        sql),
+                () -> assertTrue(sql.endsWith("ORDER BY SEQ_HEALTH_INFO_ID DESC LIMIT ?"),
+                        sql),
                 () -> assertEquals(List.of(100L, 42L, false, 1), boundValues(boundSql)));
     }
 

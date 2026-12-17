@@ -1,14 +1,8 @@
 package jp.co.ha.business.component;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -38,12 +32,15 @@ public class DashboardAuthInterceptorTest {
      */
     @Test
     void rejectsEmptySessionToken() throws Exception {
-        var interceptor = new DashboardAuthInterceptor(new SessionComponent(), mock(HashEncoder.class));
+        var interceptor = new DashboardAuthInterceptor(new SessionComponent(),
+                mock(HashEncoder.class));
         var request = new MockHttpServletRequest();
         request.getSession().setAttribute(MultiSubmitToken.TOKEN_NAME, "");
-        var submit = new HandlerMethod(new TokenHandlers(), TokenHandlers.class.getMethod("submit"));
+        var submit = new HandlerMethod(new TokenHandlers(),
+                TokenHandlers.class.getMethod("submit"));
         var error = assertThrows(SystemException.class,
-                () -> interceptor.preHandle(request, new MockHttpServletResponse(), submit));
+                () -> interceptor.preHandle(request, new MockHttpServletResponse(),
+                        submit));
         assertEquals(DashboardErrorCode.MULTI_SUBMIT_ERROR, error.getErrorCode());
     }
 
@@ -55,15 +52,18 @@ public class DashboardAuthInterceptorTest {
      */
     @Test
     void preservesPendingTokenForUnrelatedRequests() throws Exception {
-        var interceptor = new DashboardAuthInterceptor(new SessionComponent(), mock(HashEncoder.class));
+        var interceptor = new DashboardAuthInterceptor(new SessionComponent(),
+                mock(HashEncoder.class));
         var request = new MockHttpServletRequest();
         var response = new MockHttpServletResponse();
         request.getSession().setAttribute(MultiSubmitToken.TOKEN_NAME, "pending");
-        var page = new HandlerMethod(new TokenHandlers(), TokenHandlers.class.getMethod("browse"));
-        for (Object handler : new Object[] {new ResourceHttpRequestHandler(), page}) {
+        var page = new HandlerMethod(new TokenHandlers(),
+                TokenHandlers.class.getMethod("browse"));
+        for (Object handler : new Object[] { new ResourceHttpRequestHandler(), page }) {
             assertTrue(interceptor.preHandle(request, response, handler));
             interceptor.postHandle(request, response, handler, null);
-            assertEquals("pending", request.getSession().getAttribute(MultiSubmitToken.TOKEN_NAME));
+            assertEquals("pending",
+                    request.getSession().getAttribute(MultiSubmitToken.TOKEN_NAME));
         }
     }
 
@@ -81,13 +81,16 @@ public class DashboardAuthInterceptorTest {
         var request = new MockHttpServletRequest();
         var response = new MockHttpServletResponse();
         var controller = new TokenHandlers();
-        var init = new HandlerMethod(controller, TokenHandlers.class.getMethod("display"));
-        var submit = new HandlerMethod(controller, TokenHandlers.class.getMethod("submit"));
+        var init = new HandlerMethod(controller,
+                TokenHandlers.class.getMethod("display"));
+        var submit = new HandlerMethod(controller,
+                TokenHandlers.class.getMethod("submit"));
 
         assertNotNull(init.getMethodAnnotation(NonAuth.class));
         assertTrue(interceptor.preHandle(request, response, init));
         interceptor.postHandle(request, response, init, null);
-        assertEquals("test-token", request.getSession().getAttribute(MultiSubmitToken.TOKEN_NAME));
+        assertEquals("test-token",
+                request.getSession().getAttribute(MultiSubmitToken.TOKEN_NAME));
         assertTrue(interceptor.preHandle(request, response, submit));
         interceptor.postHandle(request, response, submit, null);
         assertNull(request.getSession().getAttribute(MultiSubmitToken.TOKEN_NAME));

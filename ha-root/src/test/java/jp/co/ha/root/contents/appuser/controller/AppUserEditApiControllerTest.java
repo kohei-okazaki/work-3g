@@ -1,10 +1,7 @@
 package jp.co.ha.root.contents.appuser.controller;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 import java.time.LocalDate;
 import java.util.Optional;
@@ -36,7 +33,8 @@ public class AppUserEditApiControllerTest {
     void updatesExistingUserWithRequestData() throws BaseException {
         UserComponent users = mock(UserComponent.class);
         when(users.findById(42L)).thenReturn(Optional.of(new User()));
-        AppUserEditApiController controller = new AppUserEditApiController(null, null, users);
+        AppUserEditApiController controller = new AppUserEditApiController(null, null,
+                users);
         AppUserEditApiRequest request = new AppUserEditApiRequest();
         request.setMailAddress("fixture@example.test");
         request.setPasswordExpire(LocalDate.of(2027, 1, 1));
@@ -62,7 +60,8 @@ public class AppUserEditApiControllerTest {
     void rejectsUnregisteredUser() throws BaseException {
         UserComponent users = mock(UserComponent.class);
         when(users.findById(42L)).thenReturn(Optional.empty());
-        AppUserEditApiController controller = new AppUserEditApiController(null, null, users);
+        AppUserEditApiController controller = new AppUserEditApiController(null, null,
+                users);
 
         var response = controller.edit(42L, new AppUserEditApiRequest());
 

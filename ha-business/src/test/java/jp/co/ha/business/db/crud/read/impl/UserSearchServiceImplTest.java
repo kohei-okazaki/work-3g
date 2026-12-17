@@ -1,7 +1,7 @@
 package jp.co.ha.business.db.crud.read.impl;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.time.LocalDateTime;
@@ -23,7 +23,6 @@ import jp.co.ha.common.db.SelectOption.SortType;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.User;
 import jp.co.ha.db.entity.UserExample;
-import jp.co.ha.db.entity.UserKey;
 import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 import jp.co.ha.db.entity.custom.CompositeUser;
 import jp.co.ha.db.mapper.UserMapper;
@@ -57,7 +56,7 @@ public class UserSearchServiceImplTest {
      *     有効な登録の有無
      */
     @ParameterizedTest
-    @ValueSource(booleans = {true, false})
+    @ValueSource(booleans = { true, false })
     void looksUpActiveUsersByEncryptedAddress(boolean exists) {
         var mapper = mock(UserMapper.class);
         var crypter = mock(Crypter.class);
@@ -65,7 +64,8 @@ public class UserSearchServiceImplTest {
         String address = "search@example.test";
         var user = new User();
         when(crypter.encrypt(address)).thenReturn("encrypted");
-        when(mapper.selectByExample(any())).thenReturn(exists ? List.of(user) : List.of());
+        when(mapper.selectByExample(any()))
+                .thenReturn(exists ? List.of(user) : List.of());
         when(mapper.countByExample(any())).thenReturn(exists ? 1L : 0L);
 
         assertSame(exists ? user : null, service.findByMailAddress(address).orElse(null));
@@ -97,8 +97,10 @@ public class UserSearchServiceImplTest {
         var examples = ArgumentCaptor.forClass(UserExample.class);
         verify(mapper, times(2)).countByExample(examples.capture());
         var conditions = examples.getAllValues().stream()
-                .map(example -> example.getOredCriteria().getFirst().getAllCriteria().stream()
-                        .map(UserExample.Criterion::getValue).toList()).toList();
+                .map(example -> example.getOredCriteria().getFirst().getAllCriteria()
+                        .stream()
+                        .map(UserExample.Criterion::getValue).toList())
+                .toList();
         assertEquals(List.of(List.of(false), List.of(12L, false)), conditions);
     }
 
@@ -111,7 +113,8 @@ public class UserSearchServiceImplTest {
         var service = new UserSearchServiceImpl(null, null, mapper);
         var user = new CompositeUser();
         var page = PageRequest.of(2, 5);
-        var options = new SelectOptionBuilder().orderBy("SEQ_USER_ID", SortType.DESC).pageable(page).build();
+        var options = new SelectOptionBuilder().orderBy("SEQ_USER_ID", SortType.DESC)
+                .pageable(page).build();
         when(mapper.selectAll(any())).thenReturn(List.of(user));
         when(mapper.selectByPrimaryKey(any())).thenReturn(user);
 
@@ -122,9 +125,7 @@ public class UserSearchServiceImplTest {
         verify(mapper).selectAll(example.capture());
         assertEquals(page, example.getValue().getPageable());
         assertEquals("SEQ_USER_ID DESC", example.getValue().getOrderByClause());
-        var key = ArgumentCaptor.forClass(UserKey.class);
-        verify(mapper).selectByPrimaryKey(key.capture());
-        assertEquals(12L, key.getValue().getSeqUserId());
+        verify(mapper).selectByPrimaryKey(12L);
     }
 
     /**
@@ -177,7 +178,9 @@ public class UserSearchServiceImplTest {
                 .toList();
 
         assertAll(
-                () -> assertTrue(sql.endsWith("WHERE ( SEQ_USER_ID = ? and DELETE_FLAG = ? and PASSWORD_EXPIRE >= ? )"), sql),
+                () -> assertTrue(sql.endsWith(
+                        "WHERE ( SEQ_USER_ID = ? and DELETE_FLAG = ? and PASSWORD_EXPIRE >= ? )"),
+                        sql),
                 () -> assertEquals(List.of(1L, false, now.toLocalDate()), values));
     }
 }

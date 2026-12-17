@@ -12,8 +12,10 @@ import jp.co.ha.common.log.annotation.Ignore;
  * @version 1.0.0
  */
 @Entity
-public class NewsInfo extends NewsInfoKey implements Serializable {
+public class NewsInfo implements Serializable {
 
+    /** お知らせ情報ID。 */
+    private Long seqNewsInfoId;
     /** S3キー。 */
     private String s3Key;
     /** 論理削除フラグ。 */
@@ -25,6 +27,25 @@ public class NewsInfo extends NewsInfoKey implements Serializable {
     /** 直列化形式の互換性を判定する識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
+
+    /**
+     * お知らせ情報IDを返す。
+     *
+     * @return お知らせ情報ID
+     */
+    public Long getSeqNewsInfoId() {
+        return seqNewsInfoId;
+    }
+
+    /**
+     * お知らせ情報IDを設定する。
+     *
+     * @param seqNewsInfoId
+     *     お知らせ情報ID
+     */
+    public void setSeqNewsInfoId(Long seqNewsInfoId) {
+        this.seqNewsInfoId = seqNewsInfoId;
+    }
 
     /**
      * S3キーを返す。

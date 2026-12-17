@@ -1,12 +1,12 @@
 package jp.co.ha.db.entity.custom;
 
+import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import jp.co.ha.common.db.annotation.Entity;
 import jp.co.ha.common.log.annotation.Ignore;
 import jp.co.ha.common.log.annotation.Mask;
-import jp.co.ha.db.entity.RootLoginInfoKey;
 
 /**
  * 以下のテーブルの複合Entity
@@ -20,8 +20,10 @@ import jp.co.ha.db.entity.RootLoginInfoKey;
  * @version 1.0.0
  */
 @Entity
-public class CompositeRootUserInfo extends RootLoginInfoKey {
+public class CompositeRootUserInfo implements Serializable {
 
+    /** 管理者サイトユーザログイン情報ID。 */
+    private Long seqRootLoginInfoId;
     /** Javaの直列化形式の互換性を判定するためのバージョン識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
@@ -47,6 +49,25 @@ public class CompositeRootUserInfo extends RootLoginInfoKey {
     private LocalDateTime regDate;
     /** 更新日時 */
     private LocalDateTime updateDate;
+
+    /**
+     * 管理者サイトユーザログイン情報IDを返す。
+     *
+     * @return 管理者サイトユーザログイン情報ID
+     */
+    public Long getSeqRootLoginInfoId() {
+        return seqRootLoginInfoId;
+    }
+
+    /**
+     * 管理者サイトユーザログイン情報IDを設定する。
+     *
+     * @param seqRootLoginInfoId
+     *     管理者サイトユーザログイン情報ID
+     */
+    public void setSeqRootLoginInfoId(Long seqRootLoginInfoId) {
+        this.seqRootLoginInfoId = seqRootLoginInfoId;
+    }
 
     /**
      * 管理者サイトユーザ権限管理マスタIDを返す

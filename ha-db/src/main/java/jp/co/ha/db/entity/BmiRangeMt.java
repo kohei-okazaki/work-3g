@@ -12,8 +12,10 @@ import jp.co.ha.common.log.annotation.Ignore;
  * @version 1.0.0
  */
 @Entity
-public class BmiRangeMt extends BmiRangeMtKey implements Serializable {
+public class BmiRangeMt implements Serializable {
 
+    /** BMI範囲マスタID。 */
+    private Long seqBmiRangeMtId;
     /** 範囲下限。 */
     private Integer rangeMin;
     /** 範囲上限。 */
@@ -29,6 +31,25 @@ public class BmiRangeMt extends BmiRangeMtKey implements Serializable {
     /** 直列化形式の互換性を判定する識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
+
+    /**
+     * BMI範囲マスタIDを返す。
+     *
+     * @return BMI範囲マスタID
+     */
+    public Long getSeqBmiRangeMtId() {
+        return seqBmiRangeMtId;
+    }
+
+    /**
+     * BMI範囲マスタIDを設定する。
+     *
+     * @param seqBmiRangeMtId
+     *     BMI範囲マスタID
+     */
+    public void setSeqBmiRangeMtId(Long seqBmiRangeMtId) {
+        this.seqBmiRangeMtId = seqBmiRangeMtId;
+    }
 
     /**
      * 範囲下限を返す。

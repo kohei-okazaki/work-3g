@@ -1,6 +1,7 @@
 package jp.co.ha.batch.monthlyHealthInfoSummary;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.io.File;
@@ -14,12 +15,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.ExitStatus;
+import org.springframework.batch.core.step.StepExecution;
 import org.springframework.batch.infrastructure.item.Chunk;
+import org.springframework.batch.infrastructure.item.ExecutionContext;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.batch.core.step.StepExecution;
-import org.springframework.batch.infrastructure.item.ExecutionContext;
 
 import jp.co.ha.batch.base.BatchProperties;
 import jp.co.ha.business.api.slack.SlackApiComponent;
@@ -93,8 +94,7 @@ public class MonthlyHealthInfoSummaryWriterTest {
     }
 
     /**
-     * ロールバックした明細を再送してもCSVには確定した一件だけが残り、
-     * S3障害時は通知せず再確認用のファイルを残す。
+     * ロールバックした明細を再送してもCSVには確定した一件だけが残り、 S3障害時は通知せず再確認用のファイルを残す。
      *
      * @throws Exception
      *     ファイルの作成または読み取りに失敗した場合
@@ -107,15 +107,18 @@ public class MonthlyHealthInfoSummaryWriterTest {
         properties.setMonthlyHealthInfoSummary(summary);
         AwsS3Component s3 = mock();
         SlackApiComponent slack = mock();
-        doThrow(new IllegalStateException("S3")).when(s3).putFile(eq(EXPECTED_S3_KEY), any(File.class));
+        doThrow(new IllegalStateException("S3")).when(s3).putFile(eq(EXPECTED_S3_KEY),
+                any(File.class));
         StepExecution step = mock();
         when(step.getStatus()).thenReturn(BatchStatus.COMPLETED);
-        var writer = new MonthlyHealthInfoSummaryWriter(properties, s3, slack, TARGET_DATE);
+        var writer = new MonthlyHealthInfoSummaryWriter(properties, s3, slack,
+                TARGET_DATE);
         writer.beforeStep(step);
         writer.open(new ExecutionContext());
         var row = new MonthlyHealthInfoSummaryModel();
         row.setSeqUserId(17L);
-        var manager = new JdbcTransactionManager(new DriverManagerDataSource("jdbc:h2:mem:", "sa", ""));
+        var manager = new JdbcTransactionManager(
+                new DriverManagerDataSource("jdbc:h2:mem:", "sa", ""));
         var transaction = new TransactionTemplate(manager);
         try {
             for (boolean rollback : new boolean[] { true, false }) {
@@ -157,7 +160,8 @@ public class MonthlyHealthInfoSummaryWriterTest {
         SlackApiComponent slack = mock();
         StepExecution step = mock();
         when(step.getStatus()).thenReturn(BatchStatus.FAILED);
-        var writer = new MonthlyHealthInfoSummaryWriter(properties, s3, slack, TARGET_DATE);
+        var writer = new MonthlyHealthInfoSummaryWriter(properties, s3, slack,
+                TARGET_DATE);
         writer.beforeStep(step);
         writer.open(new ExecutionContext());
         writer.close();

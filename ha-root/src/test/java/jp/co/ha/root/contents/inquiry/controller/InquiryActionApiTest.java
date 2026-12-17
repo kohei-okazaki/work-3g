@@ -1,10 +1,7 @@
 package jp.co.ha.root.contents.inquiry.controller;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -61,7 +58,8 @@ public class InquiryActionApiTest {
     void dispatchesStatusUpdateForTheMatchedInquiry() throws BaseException {
         InquiryComponent component = mock(InquiryComponent.class);
         when(component.isExistBySeqInquiryMngId(31L)).thenReturn(true);
-        InquiryEditApiController controller = new InquiryEditApiController(null, null, service(component));
+        InquiryEditApiController controller = new InquiryEditApiController(null, null,
+                service(component));
         InquiryEditApiRequest request = new InquiryEditApiRequest();
         request.setStatus(Status.COMPLETED);
         request.setSeqRootLoginInfoId(42L);
@@ -82,7 +80,8 @@ public class InquiryActionApiTest {
     @Test
     void rejectsUpdateForMissingInquiry() throws BaseException {
         InquiryComponent component = mock(InquiryComponent.class);
-        InquiryEditApiController controller = new InquiryEditApiController(null, null, service(component));
+        InquiryEditApiController controller = new InquiryEditApiController(null, null,
+                service(component));
 
         var response = controller.edit(31L, new InquiryEditApiRequest());
 

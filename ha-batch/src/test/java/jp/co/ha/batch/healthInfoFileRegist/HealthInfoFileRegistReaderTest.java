@@ -1,9 +1,7 @@
 package jp.co.ha.batch.healthInfoFileRegist;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
 import java.nio.file.Files;
@@ -34,7 +32,8 @@ public class HealthInfoFileRegistReaderTest {
      *     テスト用ファイルの作成またはバッチの読み込みに失敗した場合
      */
     @Test
-    void readsExistingHealthInfoFileWithUnknownFields(@TempDir Path directory) throws Exception {
+    void readsExistingHealthInfoFileWithUnknownFields(@TempDir Path directory)
+            throws Exception {
         Files.writeString(directory.resolve("health.json"), """
                 {"seq_user_id":19,"health_info_request_data_list":[
                     {"height":170.5,"weight":60.1},

@@ -14,7 +14,7 @@
     SEQ_USER_ID, HEADER_FLAG, FOOTER_FLAG, MASK_FLAG, ENCLOSURE_CHAR_FLAG, REG_DATE, 
     UPDATE_DATE
   </sql>
-  <select id="selectByPrimaryKey" parameterType="jp.co.ha.db.entity.HealthInfoFileSettingKey" resultMap="BaseResultMap">
+  <select id="selectByPrimaryKey" resultMap="BaseResultMap">
     select 
     <include refid="Base_Column_List" />
     from HEALTH_INFO_FILE_SETTING

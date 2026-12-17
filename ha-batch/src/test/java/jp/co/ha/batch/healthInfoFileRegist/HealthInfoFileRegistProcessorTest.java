@@ -1,8 +1,6 @@
 package jp.co.ha.batch.healthInfoFileRegist;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigDecimal;
 
@@ -36,7 +34,8 @@ public class HealthInfoFileRegistProcessorTest {
         item.setWeight(new BigDecimal("63.5"));
 
         try (var factory = Validation.buildDefaultValidatorFactory()) {
-            var processor = new HealthInfoFileRegistProcessor(new BeanValidator(factory.getValidator()));
+            var processor = new HealthInfoFileRegistProcessor(
+                    new BeanValidator(factory.getValidator()));
             assertSame(item, processor.process(item));
         }
     }
@@ -48,8 +47,10 @@ public class HealthInfoFileRegistProcessorTest {
         item.setHeight(new BigDecimal("-1"));
 
         try (var factory = Validation.buildDefaultValidatorFactory()) {
-            var processor = new HealthInfoFileRegistProcessor(new BeanValidator(factory.getValidator()));
-            var error = assertThrows(BusinessException.class, () -> processor.process(item));
+            var processor = new HealthInfoFileRegistProcessor(
+                    new BeanValidator(factory.getValidator()));
+            var error = assertThrows(BusinessException.class,
+                    () -> processor.process(item));
             assertEquals(CommonErrorCode.VALIDATE_ERROR, error.getErrorCode());
             assertEquals("heightが数値でありません, height=-1", error.getDetail());
         }

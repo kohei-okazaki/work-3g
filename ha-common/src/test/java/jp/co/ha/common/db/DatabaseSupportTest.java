@@ -1,10 +1,7 @@
 package jp.co.ha.common.db;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
@@ -25,7 +22,8 @@ public class DatabaseSupportTest {
     /** 複数の並び順とページの位置がMyBatis用の検索条件に引き継がれることを確認する。 */
     @Test
     void buildsOrderingAndPagination() {
-        Builder<SelectOption> builder = new SelectOptionBuilder().orderBy("date", SortType.DESC)
+        Builder<SelectOption> builder = new SelectOptionBuilder()
+                .orderBy("date", SortType.DESC)
                 .orderBy("seq", SortType.ASC).limit(40).pageable(PageRequest.of(2, 15));
         SelectOption option = builder.build();
 

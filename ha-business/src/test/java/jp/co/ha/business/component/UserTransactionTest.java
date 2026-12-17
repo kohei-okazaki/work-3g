@@ -1,9 +1,8 @@
 package jp.co.ha.business.component;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -72,14 +71,18 @@ public class UserTransactionTest {
     @Test
     void commitsUserAndBothRelatedRows() {
         withDatabase((context, jdbc) -> {
-            assertDoesNotThrow(() -> context.getBean(UserComponent.class).executeRegistUser(user()));
+            assertDoesNotThrow(
+                    () -> context.getBean(UserComponent.class).executeRegistUser(user()));
 
-            assertEquals(1, jdbc.queryForObject("""
-                    SELECT COUNT(*) FROM USER U
-                    JOIN HEALTH_INFO_FILE_SETTING F ON F.SEQ_USER_ID = U.SEQ_USER_ID
-                    JOIN USER_HEALTH_GOAL G ON G.SEQ_USER_ID = U.SEQ_USER_ID
-                    WHERE U.MAIL_ADDRESS = ? AND F.HEADER_FLAG = FALSE AND G.WEIGHT = 62.500
-                    """, Integer.class, "registration@example.test"));
+            assertEquals(1,
+                    jdbc.queryForObject(
+                            """
+                                    SELECT COUNT(*) FROM USER U
+                                    JOIN HEALTH_INFO_FILE_SETTING F ON F.SEQ_USER_ID = U.SEQ_USER_ID
+                                    JOIN USER_HEALTH_GOAL G ON G.SEQ_USER_ID = U.SEQ_USER_ID
+                                    WHERE U.MAIL_ADDRESS = ? AND F.HEADER_FLAG = FALSE AND G.WEIGHT = 62.500
+                                    """,
+                            Integer.class, "registration@example.test"));
         });
     }
 
@@ -101,9 +104,12 @@ public class UserTransactionTest {
 
             assertEquals(BusinessErrorCode.USER_REGIST_ERROR, error.getErrorCode());
             assertCheckConstraintViolation(error);
-            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM USER", Integer.class));
-            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM HEALTH_INFO_FILE_SETTING", Integer.class));
-            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM USER_HEALTH_GOAL", Integer.class));
+            assertEquals(0,
+                    jdbc.queryForObject("SELECT COUNT(*) FROM USER", Integer.class));
+            assertEquals(0, jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM HEALTH_INFO_FILE_SETTING", Integer.class));
+            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM USER_HEALTH_GOAL",
+                    Integer.class));
         });
     }
 
@@ -117,40 +123,52 @@ public class UserTransactionTest {
             var registration = user();
             var encoder = context.getBean(PasswordEncoder.class);
             assertDoesNotThrow(() -> component.executeRegistUser(registration));
-            String stored = jdbc.queryForObject("SELECT PASSWORD FROM USER", String.class);
+            String stored = jdbc.queryForObject("SELECT PASSWORD FROM USER",
+                    String.class);
             assertTrue(stored.startsWith("{bcrypt}"));
             assertTrue(encoder.matches(registration.getPassword(), stored));
             long id = jdbc.queryForObject("SELECT SEQ_USER_ID FROM USER", Long.class);
-            jdbc.execute("ALTER TABLE USER_HEALTH_GOAL ADD CONSTRAINT WEIGHT_LIMIT CHECK (WEIGHT <= 70)");
+            jdbc.execute(
+                    "ALTER TABLE USER_HEALTH_GOAL ADD CONSTRAINT WEIGHT_LIMIT CHECK (WEIGHT <= 70)");
             var update = user();
             update.setSeqUserId(id);
-            var original = jdbc.queryForMap("SELECT API_KEY, PASSWORD_EXPIRE FROM USER WHERE SEQ_USER_ID = ?", id);
+            var original = jdbc.queryForMap(
+                    "SELECT API_KEY, PASSWORD_EXPIRE FROM USER WHERE SEQ_USER_ID = ?",
+                    id);
             update.setApiKey("unexpected");
             update.setPasswordExpire(LocalDate.of(2099, 1, 1));
             update.setRemarks("updated");
             update.setHeaderFlag(true);
             update.setGoalWeight(new BigDecimal("75.000"));
 
-            var error = assertThrows(BusinessException.class, () -> component.executeUpdateUser(update));
+            var error = assertThrows(BusinessException.class,
+                    () -> component.executeUpdateUser(update));
             assertEquals(BusinessErrorCode.USER_UPDATE_ERROR, error.getErrorCode());
             assertCheckConstraintViolation(error);
-            assertTrue(stored.equals(jdbc.queryForObject("SELECT PASSWORD FROM USER", String.class)));
-            assertNull(jdbc.queryForObject("SELECT REMARKS FROM USER WHERE SEQ_USER_ID = ?", String.class, id));
+            assertTrue(stored.equals(
+                    jdbc.queryForObject("SELECT PASSWORD FROM USER", String.class)));
+            assertNull(jdbc.queryForObject(
+                    "SELECT REMARKS FROM USER WHERE SEQ_USER_ID = ?", String.class, id));
             assertEquals(Boolean.FALSE, jdbc.queryForObject(
-                    "SELECT HEADER_FLAG FROM HEALTH_INFO_FILE_SETTING WHERE SEQ_USER_ID = ?", Boolean.class, id));
+                    "SELECT HEADER_FLAG FROM HEALTH_INFO_FILE_SETTING WHERE SEQ_USER_ID = ?",
+                    Boolean.class, id));
             assertEquals(new BigDecimal("62.500"), activeGoalWeight(jdbc, id));
 
             update.setGoalWeight(new BigDecimal("65.000"));
             assertDoesNotThrow(() -> component.executeUpdateUser(update));
-            String changed = jdbc.queryForObject("SELECT PASSWORD FROM USER", String.class);
+            String changed = jdbc.queryForObject("SELECT PASSWORD FROM USER",
+                    String.class);
             assertTrue(encoder.matches(update.getPassword(), changed));
             assertFalse(encoder.matches(registration.getPassword(), changed));
             assertTrue(original.equals(jdbc.queryForMap(
-                    "SELECT API_KEY, PASSWORD_EXPIRE FROM USER WHERE SEQ_USER_ID = ?", id)));
-            assertEquals("updated", jdbc.queryForObject("SELECT REMARKS FROM USER WHERE SEQ_USER_ID = ?",
-                    String.class, id));
+                    "SELECT API_KEY, PASSWORD_EXPIRE FROM USER WHERE SEQ_USER_ID = ?",
+                    id)));
+            assertEquals("updated",
+                    jdbc.queryForObject("SELECT REMARKS FROM USER WHERE SEQ_USER_ID = ?",
+                            String.class, id));
             assertEquals(Boolean.TRUE, jdbc.queryForObject(
-                    "SELECT HEADER_FLAG FROM HEALTH_INFO_FILE_SETTING WHERE SEQ_USER_ID = ?", Boolean.class, id));
+                    "SELECT HEADER_FLAG FROM HEALTH_INFO_FILE_SETTING WHERE SEQ_USER_ID = ?",
+                    Boolean.class, id));
             assertEquals(new BigDecimal("65.000"), activeGoalWeight(jdbc, id));
         });
     }
@@ -166,7 +184,8 @@ public class UserTransactionTest {
             var transaction = context.getBean(UserWriteTransaction.class);
 
             Integer transactionIsolation = transaction.execute(() -> {
-                assertFalse(TransactionSynchronizationManager.isCurrentTransactionReadOnly());
+                assertFalse(
+                        TransactionSynchronizationManager.isCurrentTransactionReadOnly());
                 return jdbc.execute(isolation);
             });
             assertEquals(Connection.TRANSACTION_READ_COMMITTED, transactionIsolation);
@@ -184,13 +203,17 @@ public class UserTransactionTest {
             var component = context.getBean(UserComponent.class);
             transaction.executeWithoutResult(status -> {
                 assertDoesNotThrow(() -> component.executeRegistUser(user()));
-                assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM USER", Integer.class));
+                assertEquals(1,
+                        jdbc.queryForObject("SELECT COUNT(*) FROM USER", Integer.class));
                 status.setRollbackOnly();
             });
 
-            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM USER", Integer.class));
-            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM HEALTH_INFO_FILE_SETTING", Integer.class));
-            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM USER_HEALTH_GOAL", Integer.class));
+            assertEquals(0,
+                    jdbc.queryForObject("SELECT COUNT(*) FROM USER", Integer.class));
+            assertEquals(0, jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM HEALTH_INFO_FILE_SETTING", Integer.class));
+            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM USER_HEALTH_GOAL",
+                    Integer.class));
         });
     }
 
@@ -217,11 +240,15 @@ public class UserTransactionTest {
      */
     static ApplicationContextRunner userTransactionRunner() {
         var crypter = mock(Crypter.class);
-        when(crypter.encrypt(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
-        when(crypter.decrypt(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(crypter.encrypt(anyString()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(crypter.decrypt(anyString()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
         return new ApplicationContextRunner()
-                .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class,
-                        DataSourceTransactionManagerAutoConfiguration.class, TransactionAutoConfiguration.class,
+                .withConfiguration(AutoConfigurations.of(
+                        DataSourceAutoConfiguration.class,
+                        DataSourceTransactionManagerAutoConfiguration.class,
+                        TransactionAutoConfiguration.class,
                         MybatisAutoConfiguration.class, CacheAutoConfiguration.class))
                 .withUserConfiguration(UserTransactionConfiguration.class)
                 .withBean("aesCrypter", Crypter.class, () -> crypter);
@@ -233,16 +260,19 @@ public class UserTransactionTest {
      * @param assertions
      *     DB初期化後に行う操作と検証
      */
-    private void withDatabase(BiConsumer<AssertableApplicationContext, JdbcTemplate> assertions) {
+    private void withDatabase(
+            BiConsumer<AssertableApplicationContext, JdbcTemplate> assertions) {
         userTransactionRunner()
-                .withPropertyValues("spring.datasource.url=jdbc:h2:mem:" + UUID.randomUUID()
-                        + ";MODE=MySQL;NON_KEYWORDS=USER",
+                .withPropertyValues(
+                        "spring.datasource.url=jdbc:h2:mem:" + UUID.randomUUID()
+                                + ";MODE=MySQL;NON_KEYWORDS=USER",
                         "spring.datasource.hikari.transaction-isolation=TRANSACTION_REPEATABLE_READ")
                 .run(context -> {
                     assertNull(context.getStartupFailure());
                     var dataSource = context.getBean(DataSource.class);
-                    new ResourceDatabasePopulator(new ClassPathResource("user-transaction-schema.sql"))
-                            .execute(dataSource);
+                    new ResourceDatabasePopulator(
+                            new ClassPathResource("user-transaction-schema.sql"))
+                                    .execute(dataSource);
                     assertions.accept(context, new JdbcTemplate(dataSource));
                 });
     }
@@ -254,7 +284,8 @@ public class UserTransactionTest {
      *     業務処理から返された例外
      */
     private void assertCheckConstraintViolation(BusinessException error) {
-        var violation = assertInstanceOf(DataIntegrityViolationException.class, error.getCause());
+        var violation = assertInstanceOf(DataIntegrityViolationException.class,
+                error.getCause());
         var sql = assertInstanceOf(SQLException.class, violation.getMostSpecificCause());
         assertEquals("23513", sql.getSQLState());
     }
@@ -269,9 +300,11 @@ public class UserTransactionTest {
      * @return 有効な目標体重
      */
     private BigDecimal activeGoalWeight(JdbcTemplate jdbc, long id) {
-        return jdbc.queryForObject("""
-                SELECT WEIGHT FROM USER_HEALTH_GOAL WHERE SEQ_USER_ID = ? AND DELETE_FLAG = FALSE
-                """, BigDecimal.class, id);
+        return jdbc.queryForObject(
+                """
+                        SELECT WEIGHT FROM USER_HEALTH_GOAL WHERE SEQ_USER_ID = ? AND DELETE_FLAG = FALSE
+                        """,
+                BigDecimal.class, id);
     }
 
     /**
@@ -301,12 +334,16 @@ public class UserTransactionTest {
      */
     @Configuration(proxyBeanMethods = false)
     @EnableAspectJAutoProxy(proxyTargetClass = true)
-    @Import({ DbConfig.class, PasswordConfig.class, UserComponent.class, UserWriteTransaction.class,
+    @Import({ DbConfig.class, PasswordConfig.class, UserComponent.class,
+            UserWriteTransaction.class,
             UserCreateServiceImpl.class,
-            UserSearchServiceImpl.class, UserUpdateServiceImpl.class, HealthInfoFileSettingCreateServiceImpl.class,
-            HealthInfoFileSettingSearchServiceImpl.class, HealthInfoFileSettingUpdateServiceImpl.class,
+            UserSearchServiceImpl.class, UserUpdateServiceImpl.class,
+            HealthInfoFileSettingCreateServiceImpl.class,
+            HealthInfoFileSettingSearchServiceImpl.class,
+            HealthInfoFileSettingUpdateServiceImpl.class,
             UserHealthGoalCreateServiceImpl.class, UserHealthGoalSelectServiceImpl.class,
-            UserHealthGoalUpdateServiceImpl.class, EntityCrypterImpl.class, Sha256HashEncoder.class,
+            UserHealthGoalUpdateServiceImpl.class, EntityCrypterImpl.class,
+            Sha256HashEncoder.class,
             TransactionalWriter.class })
     public static class UserTransactionConfiguration {
     }

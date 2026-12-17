@@ -12,8 +12,10 @@ import jp.co.ha.common.log.annotation.Ignore;
  * @version 1.0.0
  */
 @Entity
-public class InquiryManagement extends InquiryManagementKey implements Serializable {
+public class InquiryManagement implements Serializable {
 
+    /** 問い合わせID。 */
+    private Long seqInquiryMngId;
     /** ユーザID。 */
     private Long seqUserId;
     /** S3キー。 */
@@ -35,6 +37,25 @@ public class InquiryManagement extends InquiryManagementKey implements Serializa
     /** 直列化形式の互換性を判定する識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
+
+    /**
+     * 問い合わせIDを返す。
+     *
+     * @return 問い合わせID
+     */
+    public Long getSeqInquiryMngId() {
+        return seqInquiryMngId;
+    }
+
+    /**
+     * 問い合わせIDを設定する。
+     *
+     * @param seqInquiryMngId
+     *     問い合わせID
+     */
+    public void setSeqInquiryMngId(Long seqInquiryMngId) {
+        this.seqInquiryMngId = seqInquiryMngId;
+    }
 
     /**
      * ユーザIDを返す。

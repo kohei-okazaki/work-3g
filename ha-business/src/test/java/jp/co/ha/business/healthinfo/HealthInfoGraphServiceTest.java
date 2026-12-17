@@ -1,6 +1,6 @@
 package jp.co.ha.business.healthinfo;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -28,7 +28,8 @@ public class HealthInfoGraphServiceTest {
     @Test
     void publishesAllGraphSeriesInInputOrder() {
         var graph = new HealthInfoGraphModel();
-        graph.addHealthInfoRegDate(LocalDateTime.of(2026, 5, 4, 3, 2), DateFormatType.YYYYMMDD);
+        graph.addHealthInfoRegDate(LocalDateTime.of(2026, 5, 4, 3, 2),
+                DateFormatType.YYYYMMDD);
         graph.addHealthInfoRegDate("2026/05/05");
         graph.addWeight(new BigDecimal("63.2"));
         graph.addWeight(new BigDecimal("63.1"));
@@ -45,7 +46,8 @@ public class HealthInfoGraphServiceTest {
                 "label", List.of("2026/05/04", "2026/05/05"),
                 "weight", List.of(new BigDecimal("63.2"), new BigDecimal("63.1")),
                 "bmi", List.of(new BigDecimal("21.5"), new BigDecimal("21.4")),
-                "standardWeight", List.of(new BigDecimal("64.7"), new BigDecimal("64.7"))),
+                "standardWeight",
+                List.of(new BigDecimal("64.7"), new BigDecimal("64.7"))),
                 model.asMap());
     }
 }

@@ -1,9 +1,7 @@
 package jp.co.ha.root.config;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -62,7 +60,8 @@ public class JwtConfigTest {
                 + "." + base64.encodeToString(claims.getBytes(StandardCharsets.UTF_8));
         Mac mac = Mac.getInstance(key.key().getAlgorithm());
         mac.init(key.key());
-        return input + "." + base64.encodeToString(mac.doFinal(input.getBytes(StandardCharsets.US_ASCII)));
+        return input + "." + base64
+                .encodeToString(mac.doFinal(input.getBytes(StandardCharsets.US_ASCII)));
     }
 
     /**
@@ -87,15 +86,20 @@ public class JwtConfigTest {
         Instant now = Instant.now();
         String claims = """
                 {"sub":"42","iat":%d,"exp":%d}
-                """.formatted(now.getEpochSecond(), now.plusSeconds(3600).getEpochSecond());
+                """.formatted(now.getEpochSecond(),
+                now.plusSeconds(3600).getEpochSecond());
         assertEquals(expected, provider.get().algorithm());
         assertEquals("42", decoder.decode(sign(provider.get(), claims)).getSubject());
-        var issued = config.jwtEncoder(provider).encode(JwtEncoderParameters.from(JwtClaimsSet.builder()
-                .subject("42").issuedAt(now).expiresAt(now.plusSeconds(3600)).build()));
-        assertEquals(expected.getName(), decoder.decode(issued.getTokenValue()).getHeaders().get("alg"));
+        var issued = config.jwtEncoder(provider)
+                .encode(JwtEncoderParameters.from(JwtClaimsSet.builder()
+                        .subject("42").issuedAt(now).expiresAt(now.plusSeconds(3600))
+                        .build()));
+        assertEquals(expected.getName(),
+                decoder.decode(issued.getTokenValue()).getHeaders().get("alg"));
 
         if (expected != MacAlgorithm.HS256) {
-            var weaker = new SigningKey(new SecretKeySpec(provider.get().key().getEncoded(), "HmacSHA256"),
+            var weaker = new SigningKey(
+                    new SecretKeySpec(provider.get().key().getEncoded(), "HmacSHA256"),
                     MacAlgorithm.HS256);
             String token = sign(weaker, claims);
             assertThrows(BadJwtException.class, () -> decoder.decode(token));
@@ -133,7 +137,8 @@ public class JwtConfigTest {
                 {"sub":"42","iat":%d,"exp":%d}
                 """;
 
-        assertEquals("42", decoder.decode(sign(key, claims.formatted(issuedAt, limit))).getSubject());
+        assertEquals("42", decoder.decode(sign(key, claims.formatted(issuedAt, limit)))
+                .getSubject());
         String overLimit = sign(key, claims.formatted(issuedAt, limit + 1));
         assertThrows(BadJwtException.class, () -> decoder.decode(overLimit));
     }
@@ -157,7 +162,8 @@ public class JwtConfigTest {
                 "{\"sub\":\" \",\"iat\":%d,\"exp\":%d}".formatted(now, now + 60),
                 "{\"sub\":\"abc\",\"iat\":%d,\"exp\":%d}".formatted(now, now + 60),
                 "{\"sub\":\"42\",\"iat\":%d,\"exp\":%d}".formatted(now + 30, now + 60),
-                "{\"sub\":\"42\",\"iat\":%d,\"exp\":%d,\"nbf\":%d}".formatted(now, now + 60, now + 30)
+                "{\"sub\":\"42\",\"iat\":%d,\"exp\":%d,\"nbf\":%d}".formatted(now,
+                        now + 60, now + 30)
         }) {
             String token = sign(key, claims);
             assertThrows(BadJwtException.class, () -> decoder.decode(token));

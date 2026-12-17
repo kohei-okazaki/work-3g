@@ -12,8 +12,10 @@ import jp.co.ha.common.log.annotation.Ignore;
  * @version 1.0.0
  */
 @Entity
-public class InquiryTypeMt extends InquiryTypeMtKey implements Serializable {
+public class InquiryTypeMt implements Serializable {
 
+    /** 問い合わせ種別。 */
+    private String inquiryType;
     /** 名前。 */
     private String name;
     /** 補足説明。 */
@@ -31,6 +33,25 @@ public class InquiryTypeMt extends InquiryTypeMtKey implements Serializable {
     /** 直列化形式の互換性を判定する識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
+
+    /**
+     * 問い合わせ種別を返す。
+     *
+     * @return 問い合わせ種別
+     */
+    public String getInquiryType() {
+        return inquiryType;
+    }
+
+    /**
+     * 問い合わせ種別を設定する。
+     *
+     * @param inquiryType
+     *     問い合わせ種別
+     */
+    public void setInquiryType(String inquiryType) {
+        this.inquiryType = inquiryType;
+    }
 
     /**
      * 名前を返す。

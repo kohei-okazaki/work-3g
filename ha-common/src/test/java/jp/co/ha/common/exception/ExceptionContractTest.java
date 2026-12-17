@@ -1,8 +1,6 @@
 package jp.co.ha.common.exception;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Locale;
 
@@ -22,8 +20,10 @@ public class ExceptionContractTest {
     @Test
     void preservesErrorDetailsOfCheckedAndUncheckedExceptions() {
         Exception cause = new IllegalArgumentException("bad input");
-        BaseException api = new ApiException(CommonErrorCode.API_400_CONNECT_ERROR, "通信エラー", cause);
-        BaseRuntimeException runtime = new SystemRuntimeException(CommonErrorCode.RUNTIME_ERROR, "実行エラー", cause);
+        BaseException api = new ApiException(CommonErrorCode.API_400_CONNECT_ERROR,
+                "通信エラー", cause);
+        BaseRuntimeException runtime = new SystemRuntimeException(
+                CommonErrorCode.RUNTIME_ERROR, "実行エラー", cause);
         SystemException system = new SystemException(cause);
 
         assertSame(cause, api.getCause());

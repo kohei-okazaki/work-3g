@@ -1,11 +1,10 @@
 package jp.co.ha.api.healthinfo.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -70,7 +69,8 @@ public class HealthInfoRegistApiControllerTest {
     @Test
     void acceptsHeightAndWeightWithoutTestMode() throws Exception {
         HealthInfoRegistService service = mock(HealthInfoRegistService.class);
-        HealthInfoRegistApiController controller = new HealthInfoRegistApiController(new BeanValidator(validatorFactory.getValidator()),
+        HealthInfoRegistApiController controller = new HealthInfoRegistApiController(
+                new BeanValidator(validatorFactory.getValidator()),
                 service);
 
         MockMvc mvc = MockMvcBuilders.standaloneSetup(controller)
@@ -119,9 +119,12 @@ public class HealthInfoRegistApiControllerTest {
         var eligibleUser = new User();
         eligibleUser.setApiKey(API_KEY);
         when(users.findApiUsableById(1L)).thenReturn(Optional.of(eligibleUser));
-        var service = new HealthInfoRegistServiceImpl(users, create, null, log, calculator);
-        var controller = new HealthInfoRegistApiController(new BeanValidator(validatorFactory.getValidator()), service);
-        var handler = new RestApiExceptionHandler(new StaticMessageSource(), mock(SlackApiComponent.class));
+        var service = new HealthInfoRegistServiceImpl(users, create, null, log,
+                calculator);
+        var controller = new HealthInfoRegistApiController(
+                new BeanValidator(validatorFactory.getValidator()), service);
+        var handler = new RestApiExceptionHandler(new StaticMessageSource(),
+                mock(SlackApiComponent.class));
 
         MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(handler)
@@ -135,7 +138,8 @@ public class HealthInfoRegistApiControllerTest {
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.result").value("1"))
-                .andExpect(jsonPath("$.error.code").value(ApiErrorCode.API_EXEC_ERROR.getOuterErrorCode()));
+                .andExpect(jsonPath("$.error.code")
+                        .value(ApiErrorCode.API_EXEC_ERROR.getOuterErrorCode()));
 
         verify(users).findApiUsableById(1L);
         verifyNoInteractions(log, calculator, create);
@@ -152,7 +156,8 @@ public class HealthInfoRegistApiControllerTest {
         var service = mock(HealthInfoRegistService.class);
         var validator = new BeanValidator(validatorFactory.getValidator());
         var controller = new HealthInfoRegistApiController(validator, service);
-        var handler = new RestApiExceptionHandler(new StaticMessageSource(), mock(SlackApiComponent.class));
+        var handler = new RestApiExceptionHandler(new StaticMessageSource(),
+                mock(SlackApiComponent.class));
 
         MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(handler)

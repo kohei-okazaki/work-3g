@@ -1,6 +1,6 @@
 package jp.co.ha.root.config;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.*;
 
 import java.util.Map;
 import java.util.Properties;
@@ -36,7 +36,8 @@ public class ApplicationPropertiesTest {
 
         contextRunner(yaml, Map.of()).run(context -> {
             assertThat(context).hasSingleBean(ApplicationProperties.class);
-            ApplicationProperties properties = context.getBean(ApplicationProperties.class);
+            ApplicationProperties properties = context
+                    .getBean(ApplicationProperties.class);
             assertThat(properties.frontUrl()).isEqualTo(yaml.getProperty("front.url"));
             assertThat(properties.newsPage()).isEqualTo(page(yaml, "news"));
             assertThat(properties.notePage()).isEqualTo(page(yaml, "note"));
@@ -59,8 +60,10 @@ public class ApplicationPropertiesTest {
                 "FRONT_NOTE_PAGE", "0",
                 "FRONT_JOB_PAGE", Integer.toString(Integer.MAX_VALUE))).run(context -> {
                     assertThat(context).hasSingleBean(ApplicationProperties.class);
-                    ApplicationProperties properties = context.getBean(ApplicationProperties.class);
-                    assertThat(properties.frontUrl()).isEqualTo("https://dashboard.example.test");
+                    ApplicationProperties properties = context
+                            .getBean(ApplicationProperties.class);
+                    assertThat(properties.frontUrl())
+                            .isEqualTo("https://dashboard.example.test");
                     assertThat(properties.newsPage()).isEqualTo(Integer.MIN_VALUE);
                     assertThat(properties.notePage()).isZero();
                     assertThat(properties.jobPage()).isEqualTo(Integer.MAX_VALUE);
@@ -81,7 +84,8 @@ public class ApplicationPropertiesTest {
 
         contextRunner(yaml, Map.of()).run(context -> {
             assertThat(context).hasFailed();
-            assertThat(context.getStartupFailure()).hasRootCauseInstanceOf(BindValidationException.class);
+            assertThat(context.getStartupFailure())
+                    .hasRootCauseInstanceOf(BindValidationException.class);
         });
     }
 
@@ -90,10 +94,12 @@ public class ApplicationPropertiesTest {
      */
     @Test
     void rejectsInvalidPageSize() {
-        contextRunner(loadProfileProperties("local"), Map.of("FRONT_NEWS_PAGE", "2147483648")).run(context -> {
-            assertThat(context).hasFailed();
-            assertThat(context.getStartupFailure()).hasStackTraceContaining("front.news.page");
-        });
+        contextRunner(loadProfileProperties("local"),
+                Map.of("FRONT_NEWS_PAGE", "2147483648")).run(context -> {
+                    assertThat(context).hasFailed();
+                    assertThat(context.getStartupFailure())
+                            .hasStackTraceContaining("front.news.page");
+                });
     }
 
     /**
@@ -105,13 +111,15 @@ public class ApplicationPropertiesTest {
      *     YAML を上書きする環境変数
      * @return 管理画面設定のテスト用コンテキストランナー
      */
-    private ApplicationContextRunner contextRunner(Properties yaml, Map<String, Object> environment) {
+    private ApplicationContextRunner contextRunner(Properties yaml,
+            Map<String, Object> environment) {
         return new ApplicationContextRunner()
                 .withUserConfiguration(FrontBinding.class)
                 .withInitializer(context -> {
                     var propertySources = context.getEnvironment().getPropertySources();
                     propertySources.replace("systemEnvironment",
-                            new SystemEnvironmentPropertySource("systemEnvironment", environment));
+                            new SystemEnvironmentPropertySource("systemEnvironment",
+                                    environment));
                     propertySources.addAfter("systemEnvironment",
                             new PropertiesPropertySource("frontProfile", yaml));
                 });

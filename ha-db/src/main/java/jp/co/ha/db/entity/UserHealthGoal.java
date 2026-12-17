@@ -13,8 +13,10 @@ import jp.co.ha.common.log.annotation.Ignore;
  * @version 1.0.0
  */
 @Entity
-public class UserHealthGoal extends UserHealthGoalKey implements Serializable {
+public class UserHealthGoal implements Serializable {
 
+    /** 目標ID。 */
+    private Long seqHealthGoalId;
     /** ユーザID。 */
     private Long seqUserId;
     /** 体重。 */
@@ -28,6 +30,25 @@ public class UserHealthGoal extends UserHealthGoalKey implements Serializable {
     /** 直列化形式の互換性を判定する識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
+
+    /**
+     * 目標IDを返す。
+     *
+     * @return 目標ID
+     */
+    public Long getSeqHealthGoalId() {
+        return seqHealthGoalId;
+    }
+
+    /**
+     * 目標IDを設定する。
+     *
+     * @param seqHealthGoalId
+     *     目標ID
+     */
+    public void setSeqHealthGoalId(Long seqHealthGoalId) {
+        this.seqHealthGoalId = seqHealthGoalId;
+    }
 
     /**
      * ユーザIDを返す。

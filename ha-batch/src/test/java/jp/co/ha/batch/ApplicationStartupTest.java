@@ -1,7 +1,7 @@
 package jp.co.ha.batch;
 
-import static jp.co.ha.batch.base.BatchConfigConst.HEALTH_CHECK_BACTH_JOB_NAME;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static jp.co.ha.batch.base.BatchConfigConst.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.batch.core.job.Job;
@@ -34,7 +34,8 @@ public class ApplicationStartupTest {
      *     Springが組み立てたヘルスチェックジョブ
      */
     @Test
-    void startsWithHealthCheckJob(@Autowired @Qualifier(HEALTH_CHECK_BACTH_JOB_NAME) Job job) {
+    void startsWithHealthCheckJob(
+            @Autowired @Qualifier(HEALTH_CHECK_BACTH_JOB_NAME) Job job) {
         assertEquals(HEALTH_CHECK_BACTH_JOB_NAME, job.getName());
     }
 }

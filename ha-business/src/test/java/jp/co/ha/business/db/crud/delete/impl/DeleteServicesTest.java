@@ -4,11 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 import jp.co.ha.business.db.crud.delete.NewsInfoDeleteService;
 import jp.co.ha.business.db.crud.delete.RootUserRoleDetailMtDeleteService;
-import jp.co.ha.db.entity.NewsInfoKey;
 import jp.co.ha.db.mapper.NewsInfoMapper;
 import jp.co.ha.db.mapper.RootUserRoleDetailMtMapper;
 
@@ -29,9 +27,7 @@ public class DeleteServicesTest {
 
         service.delete(31L);
 
-        ArgumentCaptor<NewsInfoKey> key = ArgumentCaptor.forClass(NewsInfoKey.class);
-        verify(mapper).deleteByPrimaryKey(key.capture());
-        assertEquals(31L, key.getValue().getSeqNewsInfoId());
+        verify(mapper).deleteByPrimaryKey(31L);
     }
 
     /**

@@ -1,5 +1,6 @@
 package jp.co.ha.db.entity.custom;
 
+import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -8,7 +9,6 @@ import jp.co.ha.common.db.annotation.Crypt;
 import jp.co.ha.common.db.annotation.Entity;
 import jp.co.ha.common.log.annotation.Ignore;
 import jp.co.ha.common.log.annotation.Mask;
-import jp.co.ha.db.entity.UserKey;
 
 /**
  * ユーザ情報と健康情報ファイル設定の複合Entity
@@ -16,8 +16,10 @@ import jp.co.ha.db.entity.UserKey;
  * @version 1.0.0
  */
 @Entity
-public class CompositeUser extends UserKey {
+public class CompositeUser implements Serializable {
 
+    /** ユーザID。 */
+    private Long seqUserId;
     /** Javaの直列化形式の互換性を判定するためのバージョン識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
@@ -55,6 +57,25 @@ public class CompositeUser extends UserKey {
     private Boolean maskFlag;
     /** 囲み文字利用有無フラグ */
     private Boolean enclosureCharFlag;
+
+    /**
+     * ユーザIDを返す。
+     *
+     * @return ユーザID
+     */
+    public Long getSeqUserId() {
+        return seqUserId;
+    }
+
+    /**
+     * ユーザIDを設定する。
+     *
+     * @param seqUserId
+     *     ユーザID
+     */
+    public void setSeqUserId(Long seqUserId) {
+        this.seqUserId = seqUserId;
+    }
 
     /**
      * パスワードを返す

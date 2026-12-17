@@ -1,15 +1,9 @@
 package jp.co.ha.root.contents.news.controller;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
-import static org.mockito.Mockito.when;
-import static org.springframework.beans.BeanUtils.getResolvableConstructor;
-import static org.springframework.beans.BeanUtils.instantiateClass;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.beans.BeanUtils.*;
 
 import java.util.Optional;
 
@@ -161,7 +155,8 @@ public class NewsMutationApiTest {
      * @return コントローラーに設定するお知らせサービス
      */
     private NewsService service(NewsComponent component, SlackApiComponent slack) {
-        NewsService service = instantiateClass(getResolvableConstructor(NewsServiceImpl.class),
+        NewsService service = instantiateClass(
+                getResolvableConstructor(NewsServiceImpl.class),
                 component, slack);
         return service;
     }

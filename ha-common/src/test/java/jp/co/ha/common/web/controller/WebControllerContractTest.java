@@ -1,8 +1,6 @@
 package jp.co.ha.common.web.controller;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
 
@@ -71,7 +69,8 @@ public class WebControllerContractTest {
         DirectFieldBindingResult errors = new DirectFieldBindingResult(form, "form");
         validator.validate(form, errors);
         assertEquals(1, errors.getErrorCount());
-        assertEquals(ValidateErrorCode.REQUIRE.getOuterErrorCode(), errors.getFieldError("weight").getCode());
+        assertEquals(ValidateErrorCode.REQUIRE.getOuterErrorCode(),
+                errors.getFieldError("weight").getCode());
 
         validator.validate(form, errors);
         assertEquals(1, errors.getErrorCount());

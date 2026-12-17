@@ -1,10 +1,7 @@
 package jp.co.ha.business.api.slack;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 import org.junit.jupiter.api.Test;
 
@@ -27,10 +24,12 @@ public class SlackApiComponentTest {
      */
     @Test
     void mapsSlackChannelSettingsAndLowercaseContentType() {
-        var settings = JsonMapper.builder().build().readValue("""
-                {"token":"test-token","connections":[{"content_type":"batch",
-                "channel_name":"batch-logs","channel_id":"test-channel","future_field":"ignored"}]}
-                """, SlackConnectionData.class);
+        var settings = JsonMapper.builder().build().readValue(
+                """
+                        {"token":"test-token","connections":[{"content_type":"batch",
+                        "channel_name":"batch-logs","channel_id":"test-channel","future_field":"ignored"}]}
+                        """,
+                SlackConnectionData.class);
 
         assertEquals("test-token", settings.getToken());
         var channel = settings.getConnectionList().getFirst();
@@ -54,7 +53,8 @@ public class SlackApiComponentTest {
                         """);
         var slack = new SlackApiComponent(ssm);
 
-        var error = assertThrows(SystemRuntimeException.class, () -> slack.send(ContentType.API, "hello"));
+        var error = assertThrows(SystemRuntimeException.class,
+                () -> slack.send(ContentType.API, "hello"));
 
         verify(ssm).getValue(AwsSystemsManagerComponent.KEY_SLACK_TOKEN);
         assertEquals(CommonErrorCode.AWS_S3_DOWNLOAD_ERROR, error.getErrorCode());

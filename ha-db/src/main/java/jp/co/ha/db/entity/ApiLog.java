@@ -12,8 +12,10 @@ import jp.co.ha.common.log.annotation.Ignore;
  * @version 1.0.0
  */
 @Entity
-public class ApiLog extends ApiLogKey implements Serializable {
+public class ApiLog implements Serializable {
 
+    /** API通信ログID。 */
+    private Long seqApiLogId;
     /** トランザクションID。 */
     private String transactionId;
     /** API名。 */
@@ -41,6 +43,25 @@ public class ApiLog extends ApiLogKey implements Serializable {
     /** 直列化形式の互換性を判定する識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
+
+    /**
+     * API通信ログIDを返す。
+     *
+     * @return API通信ログID
+     */
+    public Long getSeqApiLogId() {
+        return seqApiLogId;
+    }
+
+    /**
+     * API通信ログIDを設定する。
+     *
+     * @param seqApiLogId
+     *     API通信ログID
+     */
+    public void setSeqApiLogId(Long seqApiLogId) {
+        this.seqApiLogId = seqApiLogId;
+    }
 
     /**
      * トランザクションIDを返す。

@@ -12,8 +12,10 @@ import jp.co.ha.common.log.annotation.Ignore;
  * @version 1.0.0
  */
 @Entity
-public class RootRoleMt extends RootRoleMtKey implements Serializable {
+public class RootRoleMt implements Serializable {
 
+    /** 管理者サイト権限マスタID。 */
+    private Long seqRootRoleMtId;
     /** ユーザ権限。 */
     private String role;
     /** ユーザ権限名。 */
@@ -27,6 +29,25 @@ public class RootRoleMt extends RootRoleMtKey implements Serializable {
     /** 直列化形式の互換性を判定する識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
+
+    /**
+     * 管理者サイト権限マスタIDを返す。
+     *
+     * @return 管理者サイト権限マスタID
+     */
+    public Long getSeqRootRoleMtId() {
+        return seqRootRoleMtId;
+    }
+
+    /**
+     * 管理者サイト権限マスタIDを設定する。
+     *
+     * @param seqRootRoleMtId
+     *     管理者サイト権限マスタID
+     */
+    public void setSeqRootRoleMtId(Long seqRootRoleMtId) {
+        this.seqRootRoleMtId = seqRootRoleMtId;
+    }
 
     /**
      * ユーザ権限を返す。

@@ -1,22 +1,12 @@
 package jp.co.ha.root.config;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
-import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.*;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -25,16 +15,16 @@ import java.util.List;
 import jakarta.servlet.Filter;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.autoconfigure.condition.ConditionEvaluationReport;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionEvaluationReport;
 import org.springframework.boot.availability.AvailabilityChangeEvent;
 import org.springframework.boot.availability.LivenessState;
 import org.springframework.boot.availability.ReadinessState;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
-import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -68,14 +58,18 @@ public class WebSecurityConfigTest {
         var provider = mock(JwtSigningKeyProvider.class);
         when(provider.get()).thenReturn(key);
         contextRunner(provider).run(context -> {
-            var mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+            var mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity())
+                    .build();
             long now = Instant.now().getEpochSecond();
             String expired = JwtConfigTest.sign(key, """
                     {"sub":"42","iat":%d,"exp":%d}
                     """.formatted(now - 7200, now - 3600));
-            for (String path : List.of("/api/root/top", "/api/root/note", "/api/root/apidata")) {
-                for (var request : List.of(get(path), get(path).header(HttpHeaders.AUTHORIZATION, "Bearer invalid"),
-                        get(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + expired))) {
+            for (String path : List.of("/api/root/top", "/api/root/note",
+                    "/api/root/apidata")) {
+                for (var request : List.of(get(path),
+                        get(path).header(HttpHeaders.AUTHORIZATION, "Bearer invalid"),
+                        get(path).header(HttpHeaders.AUTHORIZATION,
+                                "Bearer " + expired))) {
                     mvc.perform(request)
                             .andExpect(status().isForbidden())
                             .andExpect(content().string(""))
@@ -93,7 +87,8 @@ public class WebSecurityConfigTest {
     @Test
     void distinguishesAuthenticatedUsersByMethodAuthority() {
         contextRunner(mock(JwtSigningKeyProvider.class)).run(context -> {
-            var mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+            var mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity())
+                    .build();
             mvc.perform(get("/api/root/privileged").with(user("reader").roles("USER")))
                     .andExpect(status().isForbidden())
                     .andExpect(content().string(""))
@@ -140,28 +135,38 @@ public class WebSecurityConfigTest {
                 .run(context -> {
                     assertNull(context.getStartupFailure());
                     AvailabilityChangeEvent.publish(context, LivenessState.CORRECT);
-                    AvailabilityChangeEvent.publish(context, ReadinessState.ACCEPTING_TRAFFIC);
-                    var conditions = ConditionEvaluationReport.get(context.getBeanFactory())
+                    AvailabilityChangeEvent.publish(context,
+                            ReadinessState.ACCEPTING_TRAFFIC);
+                    var conditions = ConditionEvaluationReport
+                            .get(context.getBeanFactory())
                             .getConditionAndOutcomesBySource();
-                    assertTrue(conditions.get(ServletWebSecurityAutoConfiguration.class.getName()
-                            + "$EnableWebSecurityConfiguration").isFullMatch());
+                    assertTrue(conditions
+                            .get(ServletWebSecurityAutoConfiguration.class.getName()
+                                    + "$EnableWebSecurityConfiguration")
+                            .isFullMatch());
                     var mvc = MockMvcBuilders.webAppContextSetup(context)
-                            .addFilters(context.getBean(BeanIds.SPRING_SECURITY_FILTER_CHAIN, Filter.class))
+                            .addFilters(context.getBean(
+                                    BeanIds.SPRING_SECURITY_FILTER_CHAIN, Filter.class))
                             .build();
 
-                    mvc.perform(get("/api/root/healthcheck")).andExpect(status().isForbidden());
-                    mvc.perform(get("/actuator/health").accept(MediaType.APPLICATION_JSON))
+                    mvc.perform(get("/api/root/healthcheck"))
+                            .andExpect(status().isForbidden());
+                    mvc.perform(
+                            get("/actuator/health").accept(MediaType.APPLICATION_JSON))
                             .andExpect(status().isOk())
                             .andExpect(jsonPath("$.status").value("UP"))
                             .andExpect(jsonPath("$.components").doesNotExist())
                             .andExpect(jsonPath("$.details").doesNotExist());
-                    mvc.perform(get("/actuator/health/liveness").accept(MediaType.APPLICATION_JSON))
+                    mvc.perform(get("/actuator/health/liveness")
+                            .accept(MediaType.APPLICATION_JSON))
                             .andExpect(status().isOk())
                             .andExpect(jsonPath("$.status").value("UP"));
                     mvc.perform(get("/actuator/env")).andExpect(status().isForbidden());
-                    mvc.perform(get("/actuator/metrics")).andExpect(status().isForbidden());
+                    mvc.perform(get("/actuator/metrics"))
+                            .andExpect(status().isForbidden());
                     mvc.perform(get("/api/root/roles")).andExpect(status().isForbidden());
-                    mvc.perform(get("/api/root/roles").header(HttpHeaders.AUTHORIZATION, "Basic test"))
+                    mvc.perform(get("/api/root/roles").header(HttpHeaders.AUTHORIZATION,
+                            "Basic test"))
                             .andExpect(status().isForbidden());
                     verifyNoInteractions(keyProvider);
 
@@ -176,7 +181,8 @@ public class WebSecurityConfigTest {
                     mvc.perform(post("/api/root/login")
                             .contentType(MediaType.APPLICATION_JSON).content("{"))
                             .andExpect(status().isUnauthorized())
-                            .andExpect(result -> assertNull(result.getResponse().getHeader(HttpHeaders.AUTHORIZATION)));
+                            .andExpect(result -> assertNull(result.getResponse()
+                                    .getHeader(HttpHeaders.AUTHORIZATION)));
                     for (String invalid : List.of("incorrect", "あ".repeat(24) + "x")) {
                         var rejected = mvc.perform(post("/api/root/login")
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -184,7 +190,8 @@ public class WebSecurityConfigTest {
                                         {"seq_login_id":42,"password":"%s"}
                                         """.formatted(invalid)))
                                 .andExpect(status().isUnauthorized()).andReturn();
-                        assertNull(rejected.getResponse().getHeader(HttpHeaders.AUTHORIZATION));
+                        assertNull(rejected.getResponse()
+                                .getHeader(HttpHeaders.AUTHORIZATION));
                         assertEquals("", rejected.getResponse().getContentAsString());
                     }
 
@@ -196,27 +203,36 @@ public class WebSecurityConfigTest {
                                     """))
                             .andExpect(status().isOk())
                             .andExpect(result -> {
-                                assertEquals("", result.getResponse().getContentAsString());
+                                assertEquals("",
+                                        result.getResponse().getContentAsString());
                                 assertEquals("Authorization", result.getResponse()
-                                        .getHeader(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS));
+                                        .getHeader(
+                                                HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS));
                                 assertNull(result.getRequest().getSession(false));
-                            }).andReturn().getResponse().getHeader(HttpHeaders.AUTHORIZATION);
+                            }).andReturn().getResponse()
+                            .getHeader(HttpHeaders.AUTHORIZATION);
                     assertNotNull(authorization);
-                    mvc.perform(get("/api/root/roles").header(HttpHeaders.AUTHORIZATION, authorization))
+                    mvc.perform(get("/api/root/roles").header(HttpHeaders.AUTHORIZATION,
+                            authorization))
                             .andExpect(status().isOk())
-                            .andExpect(result -> assertEquals("42", result.getResponse().getContentAsString()));
+                            .andExpect(result -> assertEquals("42",
+                                    result.getResponse().getContentAsString()));
                     mvc.perform(get("/api/root/roles")).andExpect(status().isForbidden());
-                    mvc.perform(get("/api/root/privileged").header(HttpHeaders.AUTHORIZATION, authorization))
+                    mvc.perform(get("/api/root/privileged")
+                            .header(HttpHeaders.AUTHORIZATION, authorization))
                             .andExpect(status().isForbidden());
-                    mvc.perform(get("/actuator/env").header(HttpHeaders.AUTHORIZATION, authorization))
+                    mvc.perform(get("/actuator/env").header(HttpHeaders.AUTHORIZATION,
+                            authorization))
                             .andExpect(status().isNotFound())
-                            .andExpect(result -> assertInstanceOf(NoHandlerFoundException.class,
+                            .andExpect(result -> assertInstanceOf(
+                                    NoHandlerFoundException.class,
                                     result.getResolvedException()));
                     mvc.perform(get("/actuator/metrics/jvm.memory.used")
                             .header(HttpHeaders.AUTHORIZATION, authorization))
                             .andExpect(status().isNotFound());
 
-                    mvc.perform(get("/api/root/healthcheck").header(HttpHeaders.AUTHORIZATION, authorization))
+                    mvc.perform(get("/api/root/healthcheck")
+                            .header(HttpHeaders.AUTHORIZATION, authorization))
                             .andExpect(status().isNotFound());
                 });
     }
@@ -233,16 +249,20 @@ public class WebSecurityConfigTest {
                 .run(context -> {
                     assertNull(context.getStartupFailure());
                     var mvc = MockMvcBuilders.webAppContextSetup(context)
-                            .addFilters(context.getBean(BeanIds.SPRING_SECURITY_FILTER_CHAIN, Filter.class))
+                            .addFilters(context.getBean(
+                                    BeanIds.SPRING_SECURITY_FILTER_CHAIN, Filter.class))
                             .build();
                     long now = Instant.now().getEpochSecond();
                     String valid = """
                             {"sub":"42","iat":%d,"exp":%d,"scope":"admin","roles":["ADMIN"]}
-                            """.formatted(now, now + 3600);
+                            """
+                            .formatted(now, now + 3600);
                     String scoped = JwtConfigTest.sign(signingKey, valid);
-                    mvc.perform(get("/api/root/roles").header(HttpHeaders.AUTHORIZATION, "Bearer " + scoped))
+                    mvc.perform(get("/api/root/roles").header(HttpHeaders.AUTHORIZATION,
+                            "Bearer " + scoped))
                             .andExpect(status().isOk());
-                    mvc.perform(get("/api/root/privileged").header(HttpHeaders.AUTHORIZATION, "Bearer " + scoped))
+                    mvc.perform(get("/api/root/privileged")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + scoped))
                             .andExpect(status().isForbidden());
                     for (String token : List.of("malformed", "invalid token",
                             JwtConfigTest.sign(JwtConfigTest.newSigningKey(), valid),
@@ -255,11 +275,14 @@ public class WebSecurityConfigTest {
                             JwtConfigTest.sign(signingKey, """
                                     {"sub":"42","iat":%d,"exp":%d}
                                     """.formatted(now - 3600, now - 1)))) {
-                        mvc.perform(get("/api/root/roles").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                        mvc.perform(get("/api/root/roles")
+                                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                                 .andExpect(status().isForbidden())
                                 .andExpect(result -> assertNull(result.getHandler()))
-                                .andExpect(header().doesNotExist(HttpHeaders.AUTHORIZATION))
-                                .andExpect(result -> assertEquals("", result.getResponse().getContentAsString()));
+                                .andExpect(
+                                        header().doesNotExist(HttpHeaders.AUTHORIZATION))
+                                .andExpect(result -> assertEquals("",
+                                        result.getResponse().getContentAsString()));
                     }
                 });
     }
@@ -274,16 +297,22 @@ public class WebSecurityConfigTest {
     private WebApplicationContextRunner contextRunner(JwtSigningKeyProvider keyProvider) {
         return new WebApplicationContextRunner()
                 .withInitializer(new ConfigDataApplicationContextInitializer())
-                .withUserConfiguration(AutoConfigurationFixture.class, WebSecurityConfig.class, SecurityEndpoint.class)
-                .withPropertyValues("spring.flyway.enabled=false", "spring.sql.init.mode=never")
+                .withUserConfiguration(AutoConfigurationFixture.class,
+                        WebSecurityConfig.class, SecurityEndpoint.class)
+                .withPropertyValues("spring.flyway.enabled=false",
+                        "spring.sql.init.mode=never")
                 .withPropertyValues("front.url=https://front.example.test",
-                        "front.news.page=10", "front.note.page=10", "front.account.page=10",
-                        "front.api.page=10", "front.healthinfo.page=10", "front.inquiry.page=10", "front.job.page=10")
-                .withBean("authService", UserDetailsService.class, () -> mock(UserDetailsService.class))
+                        "front.news.page=10", "front.note.page=10",
+                        "front.account.page=10",
+                        "front.api.page=10", "front.healthinfo.page=10",
+                        "front.inquiry.page=10", "front.job.page=10")
+                .withBean("authService", UserDetailsService.class,
+                        () -> mock(UserDetailsService.class))
                 .withUserConfiguration(PasswordConfig.class)
                 .withInitializer(context -> {
                     context.getEnvironment().addActiveProfile(FIXTURE_PROFILE);
-                    context.getBeanFactory().registerSingleton("jwtSigningKeyProvider", keyProvider);
+                    context.getBeanFactory().registerSingleton("jwtSigningKeyProvider",
+                            keyProvider);
                 });
     }
 

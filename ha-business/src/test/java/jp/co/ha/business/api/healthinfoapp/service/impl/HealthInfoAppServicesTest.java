@@ -1,16 +1,8 @@
 package jp.co.ha.business.api.healthinfoapp.service.impl;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -56,7 +48,8 @@ public class HealthInfoAppServicesTest {
     @Test
     void returnsTheSingleHealthRecordForTheAccount() throws BaseException {
         HealthInfoSearchService search = mock(HealthInfoSearchService.class);
-        HealthInfoReferenceService service = new HealthInfoReferenceServiceImpl(null, search);
+        HealthInfoReferenceService service = new HealthInfoReferenceServiceImpl(null,
+                search);
         var request = new HealthInfoReferenceApiRequest();
         request.setSeqHealthInfoId(38L);
         request.setSeqUserId(21L);
@@ -82,10 +75,11 @@ public class HealthInfoAppServicesTest {
      *     件数に対応するエラーコード
      */
     @ParameterizedTest
-    @CsvSource({"0, DB_NO_DATA", "2, MULTIPLE_DATA"})
+    @CsvSource({ "0, DB_NO_DATA", "2, MULTIPLE_DATA" })
     void rejectsNonUniqueHealthRecord(int resultSize, CommonErrorCode expectedCode) {
         HealthInfoSearchService search = mock(HealthInfoSearchService.class);
-        HealthInfoReferenceService service = new HealthInfoReferenceServiceImpl(null, search);
+        HealthInfoReferenceService service = new HealthInfoReferenceServiceImpl(null,
+                search);
         var request = new HealthInfoReferenceApiRequest();
         request.setSeqHealthInfoId(38L);
         request.setSeqUserId(21L);
@@ -110,8 +104,8 @@ public class HealthInfoAppServicesTest {
         var ranges = mock(BmiRangeMtSearchService.class);
         var create = mock(HealthInfoCreateService.class);
         var logs = mock(ApiLogComponent.class);
-        BaseAppApiService<HealthInfoRegistApiRequest, HealthInfoRegistApiResponse> service =
-                new HealthInfoRegistServiceImpl(null, create, ranges, logs, calc);
+        BaseAppApiService<HealthInfoRegistApiRequest, HealthInfoRegistApiResponse> service = new HealthInfoRegistServiceImpl(
+                null, create, ranges, logs, calc);
 
         var request = new HealthInfoRegistApiRequest();
         request.setSeqUserId(21L);
@@ -120,13 +114,15 @@ public class HealthInfoAppServicesTest {
         request.setTransactionId("existing-transaction");
         when(calc.callBasicHealthInfoCalcApi(any(), eq("existing-transaction")))
                 .thenReturn(calculatedHealthInfo());
-        when(ranges.findAll()).thenReturn(List.of(bmiRange(1L, 18, 25), bmiRange(2L, 25, 30)));
+        when(ranges.findAll())
+                .thenReturn(List.of(bmiRange(1L, 18, 25), bmiRange(2L, 25, 30)));
         var response = new HealthInfoRegistApiResponse();
 
         service.execute(request, response);
 
         var calculation = ArgumentCaptor.forClass(BasicHealthInfoCalcApiRequest.class);
-        verify(calc).callBasicHealthInfoCalcApi(calculation.capture(), eq("existing-transaction"));
+        verify(calc).callBasicHealthInfoCalcApi(calculation.capture(),
+                eq("existing-transaction"));
         assertEquals(new BigDecimal("170.0"), calculation.getValue().getHeight());
         assertEquals(new BigDecimal("72.3"), calculation.getValue().getWeight());
         var saved = ArgumentCaptor.forClass(HealthInfo.class);
@@ -147,12 +143,14 @@ public class HealthInfoAppServicesTest {
      *     計算APIのモック設定に失敗した場合
      */
     @Test
-    void createsTransactionIdAndRefusesToSaveWithoutMatchingBmiRange() throws BaseException {
+    void createsTransactionIdAndRefusesToSaveWithoutMatchingBmiRange()
+            throws BaseException {
         var calc = mock(BasicHealthInfoCalcApiComponent.class);
         var ranges = mock(BmiRangeMtSearchService.class);
         var create = mock(HealthInfoCreateService.class);
         var logs = mock(ApiLogComponent.class);
-        HealthInfoRegistService service = new HealthInfoRegistServiceImpl(null, create, ranges, logs, calc);
+        HealthInfoRegistService service = new HealthInfoRegistServiceImpl(null, create,
+                ranges, logs, calc);
         when(logs.transactionId()).thenReturn("new-transaction");
         when(calc.callBasicHealthInfoCalcApi(any(), eq("new-transaction")))
                 .thenReturn(calculatedHealthInfo());

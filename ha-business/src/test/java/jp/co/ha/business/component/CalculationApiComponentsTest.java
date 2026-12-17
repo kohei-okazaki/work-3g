@@ -1,13 +1,8 @@
 package jp.co.ha.business.component;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.same;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
 
@@ -60,8 +55,9 @@ public class CalculationApiComponentsTest {
         reply.setDetail("upstream unavailable");
         var payload = mock(ApiLogQueuePayload.class);
         when(api.callApi(same(input), any(ApiConnectInfo.class))).thenReturn(reply);
-        when(logs.getPayload4NodeApi(same(api), any(ApiConnectInfo.class), same(input), same(reply), eq("tx-21")))
-                .thenReturn(payload);
+        when(logs.getPayload4NodeApi(same(api), any(ApiConnectInfo.class), same(input),
+                same(reply), eq("tx-21")))
+                        .thenReturn(payload);
 
         ApiException error = assertThrows(ApiException.class,
                 () -> component.callBasicHealthInfoCalcApi(input, "tx-21"));
@@ -71,7 +67,8 @@ public class CalculationApiComponentsTest {
         verify(logs).registQueue(payload);
         var connection = ArgumentCaptor.forClass(ApiConnectInfo.class);
         verify(api).callApi(same(input), connection.capture());
-        assertEquals("https://node.example.test/basic", connection.getValue().getUrlSupplier().get());
+        assertEquals("https://node.example.test/basic",
+                connection.getValue().getUrlSupplier().get());
     }
 
     /**
@@ -83,7 +80,8 @@ public class CalculationApiComponentsTest {
     @Test
     void mapsBreathingCapacityInputAndResult() throws BaseException {
         var api = mock(BreathingCapacityCalcApi.class);
-        var component = new BreathingCapacityApiComponent(mock(ApiLogComponent.class), api, properties());
+        var component = new BreathingCapacityApiComponent(mock(ApiLogComponent.class),
+                api, properties());
         var reply = new BreathingCapacityCalcApiResponse();
         reply.setResult(Result.SUCCESS);
         var value = new BreathingCapacityCalcApiResponse.BreathingCapacityCalcResult();
@@ -91,11 +89,13 @@ public class CalculationApiComponentsTest {
         value.setBreathingCapacityPercentage(new BigDecimal("87.2"));
         reply.setBreathingCapacityCalcResult(value);
         when(api.callApi(any(), any())).thenReturn(reply);
-        var input = new BreathingCapacityParam(42, GenderType.FEMALE, new BigDecimal("171.5"));
+        var input = new BreathingCapacityParam(42, GenderType.FEMALE,
+                new BigDecimal("171.5"));
 
         BreathingCapacityResult result = component.calc(input);
 
-        assertEquals(new BreathingCapacityResult(42, GenderType.FEMALE, new BigDecimal("171.5"),
+        assertEquals(new BreathingCapacityResult(42, GenderType.FEMALE,
+                new BigDecimal("171.5"),
                 new BigDecimal("3201.25"), new BigDecimal("87.2")), result);
         var request = ArgumentCaptor.forClass(BreathingCapacityCalcApiRequest.class);
         var connection = ArgumentCaptor.forClass(ApiConnectInfo.class);
@@ -103,7 +103,8 @@ public class CalculationApiComponentsTest {
         assertEquals(42, request.getValue().getAge());
         assertEquals(GenderType.FEMALE, request.getValue().getGenderType());
         assertEquals(new BigDecimal("171.5"), request.getValue().getHeight());
-        assertEquals("https://node.example.test/breathing_capacity", connection.getValue().getUrlSupplier().get());
+        assertEquals("https://node.example.test/breathing_capacity",
+                connection.getValue().getUrlSupplier().get());
     }
 
     /**
@@ -115,7 +116,8 @@ public class CalculationApiComponentsTest {
     @Test
     void retainsCalorieInputAndCalculationInResult() throws BaseException {
         var api = mock(CalorieCalcApi.class);
-        var component = new CalorieApiComponent(mock(ApiLogComponent.class), api, properties());
+        var component = new CalorieApiComponent(mock(ApiLogComponent.class), api,
+                properties());
         var reply = new CalorieCalcApiResponse();
         reply.setResult(Result.SUCCESS);
         var value = new CalorieCalcApiResponse.CalorieCalcResult();
@@ -135,7 +137,8 @@ public class CalculationApiComponentsTest {
         var connection = ArgumentCaptor.forClass(ApiConnectInfo.class);
         verify(api).callApi(request.capture(), connection.capture());
         assertEquals(new BigDecimal("1.7"), request.getValue().getLifeWorkMetabolism());
-        assertEquals("https://node.example.test/calorie", connection.getValue().getUrlSupplier().get());
+        assertEquals("https://node.example.test/calorie",
+                connection.getValue().getUrlSupplier().get());
     }
 
     /**

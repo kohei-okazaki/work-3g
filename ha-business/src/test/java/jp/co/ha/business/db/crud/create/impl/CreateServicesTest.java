@@ -1,9 +1,6 @@
 package jp.co.ha.business.db.crud.create.impl;
 
-import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.*;
 
 import java.util.List;
 
@@ -35,16 +32,16 @@ import jp.co.ha.db.entity.User;
 import jp.co.ha.db.entity.UserHealthGoal;
 import jp.co.ha.db.entity.UserRecoveryToken;
 import jp.co.ha.db.mapper.ApiLogMapper;
-import jp.co.ha.db.mapper.HealthInfoMapper;
 import jp.co.ha.db.mapper.HealthInfoFileSettingMapper;
+import jp.co.ha.db.mapper.HealthInfoMapper;
 import jp.co.ha.db.mapper.InquiryManagementMapper;
 import jp.co.ha.db.mapper.NewsInfoMapper;
 import jp.co.ha.db.mapper.RootLoginInfoMapper;
 import jp.co.ha.db.mapper.RootUserNoteInfoMapper;
 import jp.co.ha.db.mapper.RootUserRoleDetailMtMapper;
 import jp.co.ha.db.mapper.RootUserRoleMngMtMapper;
-import jp.co.ha.db.mapper.UserMapper;
 import jp.co.ha.db.mapper.UserHealthGoalMapper;
+import jp.co.ha.db.mapper.UserMapper;
 import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
 
 /**
@@ -90,7 +87,8 @@ public class CreateServicesTest {
     @Test
     void createsHealthInfoFileSetting() {
         HealthInfoFileSettingMapper mapper = mock(HealthInfoFileSettingMapper.class);
-        HealthInfoFileSettingCreateService service = new HealthInfoFileSettingCreateServiceImpl(mapper);
+        HealthInfoFileSettingCreateService service = new HealthInfoFileSettingCreateServiceImpl(
+                mapper);
         HealthInfoFileSetting entity = new HealthInfoFileSetting();
         entity.setSeqUserId(17L);
 
@@ -105,7 +103,8 @@ public class CreateServicesTest {
     @Test
     void createsInquiryManagement() {
         InquiryManagementMapper mapper = mock(InquiryManagementMapper.class);
-        InquiryManagementCreateService service = new InquiryManagementCreateServiceImpl(mapper);
+        InquiryManagementCreateService service = new InquiryManagementCreateServiceImpl(
+                mapper);
         InquiryManagement entity = new InquiryManagement();
         entity.setSeqInquiryMngId(17L);
 
@@ -150,7 +149,8 @@ public class CreateServicesTest {
     @Test
     void createsRootUserNoteInfo() {
         RootUserNoteInfoMapper mapper = mock(RootUserNoteInfoMapper.class);
-        RootUserNoteInfoCreateService service = new RootUserNoteInfoCreateServiceImpl(mapper);
+        RootUserNoteInfoCreateService service = new RootUserNoteInfoCreateServiceImpl(
+                mapper);
         RootUserNoteInfo entity = new RootUserNoteInfo();
         entity.setSeqRootUserNoteInfoId(17L);
 
@@ -165,7 +165,8 @@ public class CreateServicesTest {
     @Test
     void createsRootUserRoleDetailMt() {
         RootUserRoleDetailMtMapper mapper = mock(RootUserRoleDetailMtMapper.class);
-        RootUserRoleDetailMtCreateService service = new RootUserRoleDetailMtCreateServiceImpl(mapper);
+        RootUserRoleDetailMtCreateService service = new RootUserRoleDetailMtCreateServiceImpl(
+                mapper);
         RootUserRoleDetailMt entity = new RootUserRoleDetailMt();
         entity.setSeqRootUserRoleDetailMtId(17L);
 
@@ -180,7 +181,8 @@ public class CreateServicesTest {
     @Test
     void createsRootUserRoleMngMt() {
         RootUserRoleMngMtMapper mapper = mock(RootUserRoleMngMtMapper.class);
-        RootUserRoleMngMtCreateService service = new RootUserRoleMngMtCreateServiceImpl(mapper);
+        RootUserRoleMngMtCreateService service = new RootUserRoleMngMtCreateServiceImpl(
+                mapper);
         RootUserRoleMngMt entity = new RootUserRoleMngMt();
         entity.setSeqRootUserRoleMngMtId(17L);
 
@@ -225,7 +227,8 @@ public class CreateServicesTest {
     @Test
     void createsUserRecoveryToken() {
         UserRecoveryTokenMapper mapper = mock(UserRecoveryTokenMapper.class);
-        UserRecoveryTokenCreateService service = new UserRecoveryTokenCreateServiceImpl(mapper);
+        UserRecoveryTokenCreateService service = new UserRecoveryTokenCreateServiceImpl(
+                mapper);
         UserRecoveryToken entity = new UserRecoveryToken();
         entity.setSeqUserId(17L);
 

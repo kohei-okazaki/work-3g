@@ -2,9 +2,10 @@ package jp.co.ha.db.mapper;
 
 import java.util.List;
 
+import org.apache.ibatis.annotations.Param;
+
 import jp.co.ha.db.entity.NewsInfo;
 import jp.co.ha.db.entity.NewsInfoExample;
-import jp.co.ha.db.entity.NewsInfoKey;
 
 /**
  * お知らせの検索・件数取得・登録・更新・削除を行う。
@@ -25,11 +26,11 @@ public interface NewsInfoMapper {
     /**
      * 主キーで指定した行を物理削除する。
      *
-     * @param key
+     * @param seqNewsInfoId
      *     対象行の主キー
      * @return 削除件数
      */
-    int deleteByPrimaryKey(NewsInfoKey key);
+    int deleteByPrimaryKey(@Param("seqNewsInfoId") Long seqNewsInfoId);
 
     /**
      * 全列を指定して登録する。

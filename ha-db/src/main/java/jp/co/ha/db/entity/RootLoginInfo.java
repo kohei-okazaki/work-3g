@@ -13,8 +13,10 @@ import jp.co.ha.common.log.annotation.Ignore;
  * @version 1.0.0
  */
 @Entity
-public class RootLoginInfo extends RootLoginInfoKey implements Serializable {
+public class RootLoginInfo implements Serializable {
 
+    /** 管理者サイトユーザログイン情報ID。 */
+    private Long seqRootLoginInfoId;
     /** パスワードハッシュ。 */
     private String password;
     /** パスワード有効期限。 */
@@ -32,6 +34,25 @@ public class RootLoginInfo extends RootLoginInfoKey implements Serializable {
     /** 直列化形式の互換性を判定する識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
+
+    /**
+     * 管理者サイトユーザログイン情報IDを返す。
+     *
+     * @return 管理者サイトユーザログイン情報ID
+     */
+    public Long getSeqRootLoginInfoId() {
+        return seqRootLoginInfoId;
+    }
+
+    /**
+     * 管理者サイトユーザログイン情報IDを設定する。
+     *
+     * @param seqRootLoginInfoId
+     *     管理者サイトユーザログイン情報ID
+     */
+    public void setSeqRootLoginInfoId(Long seqRootLoginInfoId) {
+        this.seqRootLoginInfoId = seqRootLoginInfoId;
+    }
 
     /**
      * パスワードハッシュを返す。

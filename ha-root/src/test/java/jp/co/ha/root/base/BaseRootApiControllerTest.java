@@ -1,13 +1,11 @@
 package jp.co.ha.root.base;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
-import static org.springframework.beans.BeanUtils.getResolvableConstructor;
-import static org.springframework.beans.BeanUtils.instantiateClass;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.beans.BeanUtils.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.math.BigDecimal;
 import java.time.format.DateTimeParseException;
@@ -16,23 +14,22 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpInputMessage;
 import org.springframework.http.MediaType;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 
-import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.business.api.slack.SlackApiComponent;
+import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.business.component.UserComponent;
 import jp.co.ha.business.db.crud.read.RootUserNoteInfoSearchService;
 import jp.co.ha.root.contents.appuser.controller.AppUserEditApiController;
 import jp.co.ha.root.contents.note.controller.NoteListApiController;
 import jp.co.ha.root.type.RootApiResult;
-
 import tools.jackson.databind.exc.InvalidFormatException;
 
 /**
@@ -46,7 +43,7 @@ public class BaseRootApiControllerTest {
      * 数値項目の変換失敗を型にかかわらず同じ入力エラーとして返す。
      *
      * @param type
-     *             変換先の数値型
+     *     変換先の数値型
      */
     @ParameterizedTest
     @ValueSource(classes = { BigDecimal.class, Integer.class, Long.class, Double.class })
@@ -55,13 +52,15 @@ public class BaseRootApiControllerTest {
         var controller = new AppUserEditApiController(null, slack, null);
         var cause = mock(InvalidFormatException.class);
         doReturn(type).when(cause).getTargetType();
-        var failure = new HttpMessageNotReadableException("invalid", cause, mock(HttpInputMessage.class));
+        var failure = new HttpMessageNotReadableException("invalid", cause,
+                mock(HttpInputMessage.class));
 
         var response = controller.handleHttpMessageNotReadable(failure);
         assertEquals(400, response.getStatusCode().value());
         var body = assertInstanceOf(BaseRootApiResponse.class, response.getBody());
         assertEquals(RootApiResult.FAILURE, body.getRootApiResult());
-        assertEquals("number format error. Please use numeric value.", body.getErrorList().getFirst().getMessage());
+        assertEquals("number format error. Please use numeric value.",
+                body.getErrorList().getFirst().getMessage());
         verify(slack).sendError(ContentType.ROOT, failure);
     }
 
@@ -74,7 +73,8 @@ public class BaseRootApiControllerTest {
         var controller = new AppUserEditApiController(null, slack, null);
         var cause = mock(InvalidFormatException.class);
         doReturn(Boolean.class).when(cause).getTargetType();
-        var failure = new HttpMessageNotReadableException("internal", cause, mock(HttpInputMessage.class));
+        var failure = new HttpMessageNotReadableException("internal", cause,
+                mock(HttpInputMessage.class));
 
         var response = controller.handleHttpMessageNotReadable(failure);
         assertEquals(500, response.getStatusCode().value());
@@ -88,29 +88,35 @@ public class BaseRootApiControllerTest {
      * 日付の変換エラーと読み取れないJSONを区別し、内部情報を返さない。
      *
      * @param payload
-     *             不正な要求本文
+     *     不正な要求本文
      * @param code
-     *             HTTPステータス
+     *     HTTPステータス
      * @param message
-     *             公開するエラー文言
+     *     公開するエラー文言
      * @throws Exception
-     *             HTTP要求の実行に失敗した場合
+     *     HTTP要求の実行に失敗した場合
      */
     @ParameterizedTest
-    @CsvSource({ "'{\"password_expire\":\"invalid\"}',400,date format error. Please use yyyy/MM/dd.",
+    @CsvSource({
+            "'{\"password_expire\":\"invalid\"}',400,date format error. Please use yyyy/MM/dd.",
             "'{',500,unexpected error." })
-    void distinguishesMalformedDateFromBrokenJson(String payload, int code, String message) throws Exception {
+    void distinguishesMalformedDateFromBrokenJson(String payload, int code,
+            String message) throws Exception {
         var users = mock(UserComponent.class);
         var slack = mock(SlackApiComponent.class);
-        var mvc = MockMvcBuilders.standaloneSetup(new AppUserEditApiController(null, slack, users)).build();
+        var mvc = MockMvcBuilders
+                .standaloneSetup(new AppUserEditApiController(null, slack, users))
+                .build();
 
-        mvc.perform(put("/api/root/account/42").contentType(MediaType.APPLICATION_JSON).content(payload))
+        mvc.perform(put("/api/root/account/42").contentType(MediaType.APPLICATION_JSON)
+                .content(payload))
                 .andExpect(status().is(code))
                 .andExpect(content().json("""
                         {"result":"1","errors":[{"message":"%s"}]}
                         """.formatted(message), JsonCompareMode.STRICT));
         verifyNoInteractions(users);
-        verify(slack).sendError(eq(ContentType.ROOT), any(HttpMessageNotReadableException.class));
+        verify(slack).sendError(eq(ContentType.ROOT),
+                any(HttpMessageNotReadableException.class));
     }
 
     /**
@@ -126,9 +132,11 @@ public class BaseRootApiControllerTest {
         var invalidDate = controller.handleDateTimeParseException(date);
         var invalidRoute = controller.handleNoHandlerFoundException(route);
         assertEquals(400, invalidDate.getStatusCode().value());
-        assertEquals("date format error", invalidDate.getBody().getErrorList().getFirst().getMessage());
+        assertEquals("date format error",
+                invalidDate.getBody().getErrorList().getFirst().getMessage());
         assertEquals(400, invalidRoute.getStatusCode().value());
-        assertEquals("url is illegal", invalidRoute.getBody().getErrorList().getFirst().getMessage());
+        assertEquals("url is illegal",
+                invalidRoute.getBody().getErrorList().getFirst().getMessage());
         verify(slack).sendError(ContentType.ROOT, date);
         verify(slack).sendError(ContentType.ROOT, route);
     }
@@ -143,7 +151,8 @@ public class BaseRootApiControllerTest {
     void returnsFieldErrorsBeforeCallingUserComponent() throws Exception {
         UserComponent users = mock(UserComponent.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
-        AppUserEditApiController controller = new AppUserEditApiController(null, slack, users);
+        AppUserEditApiController controller = new AppUserEditApiController(null, slack,
+                users);
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
         mvc.perform(put("/api/root/account/42")
@@ -171,7 +180,8 @@ public class BaseRootApiControllerTest {
     void describesInvalidPathParameterInFailureEnvelope() throws Exception {
         UserComponent users = mock(UserComponent.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
-        AppUserEditApiController controller = new AppUserEditApiController(null, slack, users);
+        AppUserEditApiController controller = new AppUserEditApiController(null, slack,
+                users);
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
         mvc.perform(put("/api/root/account/unknown")
@@ -199,7 +209,8 @@ public class BaseRootApiControllerTest {
     void reportsMissingQueryParameterBeforeCallingSearchService() throws Exception {
         RootUserNoteInfoSearchService search = mock(RootUserNoteInfoSearchService.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
-        NoteListApiController controller = instantiateClass(getResolvableConstructor(NoteListApiController.class),
+        NoteListApiController controller = instantiateClass(
+                getResolvableConstructor(NoteListApiController.class),
                 null, slack, search, null);
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
@@ -210,14 +221,16 @@ public class BaseRootApiControllerTest {
                         """));
 
         verifyNoInteractions(search);
-        verify(slack).sendError(eq(ContentType.ROOT), any(MissingServletRequestParameterException.class));
+        verify(slack).sendError(eq(ContentType.ROOT),
+                any(MissingServletRequestParameterException.class));
     }
 
     /** 例外の詳細引数が未設定でも、パラメーター名を使った 400 応答を返すことを確認する。 */
     @Test
     void reportsMissingParameterWithoutDetailArguments() {
         SlackApiComponent slack = mock(SlackApiComponent.class);
-        NoteListApiController controller = instantiateClass(getResolvableConstructor(NoteListApiController.class),
+        NoteListApiController controller = instantiateClass(
+                getResolvableConstructor(NoteListApiController.class),
                 null, slack, null, null);
         var failure = mock(MissingServletRequestParameterException.class);
         when(failure.getParameterName()).thenReturn("seq_login_id");
@@ -228,7 +241,8 @@ public class BaseRootApiControllerTest {
         var body = response.getBody();
         assertNotNull(body);
         assertEquals(1, body.getErrorList().size());
-        assertEquals("seq_login_id is required", body.getErrorList().getFirst().getMessage());
+        assertEquals("seq_login_id is required",
+                body.getErrorList().getFirst().getMessage());
         verify(slack).sendError(ContentType.ROOT, failure);
     }
 }

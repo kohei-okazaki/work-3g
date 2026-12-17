@@ -1,7 +1,7 @@
 package jp.co.ha.dashboard;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.*;
 
 import java.util.List;
 
@@ -24,7 +24,7 @@ public class DashboardEntryPointTest {
      */
     @Test
     void startsDashboardWithTheSuppliedArguments() {
-        String[] args = {"--spring.profiles.active=test"};
+        String[] args = { "--spring.profiles.active=test" };
         try (var spring = mockStatic(SpringApplication.class)) {
             Application.main(args);
             spring.verify(() -> SpringApplication.run(Application.class, args));
@@ -41,10 +41,13 @@ public class DashboardEntryPointTest {
 
         assertEquals("healthinforeference/detail", detail.getName());
         assertEquals("/healthinforeference/detail", detail.getRedirectPath());
-        assertEquals(List.of("/top", "/healthinforeference/index", "/healthinforeference/detail"),
+        assertEquals(
+                List.of("/top", "/healthinforeference/index",
+                        "/healthinforeference/detail"),
                 breadcrumbs.stream().map(Breadcrumb::getUrl).toList());
         assertEquals(List.of(false, false, true),
                 breadcrumbs.stream().map(Breadcrumb::isCurrent).toList());
-        assertTrue(DashboardBreadcrumbViewFactory.getDefault().getBreadcrumbList().isEmpty());
+        assertTrue(DashboardBreadcrumbViewFactory.getDefault().getBreadcrumbList()
+                .isEmpty());
     }
 }

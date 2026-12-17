@@ -1,10 +1,10 @@
 package jp.co.ha.db.entity.custom;
 
+import java.io.Serializable;
 import java.time.LocalDateTime;
 
 import jp.co.ha.common.db.annotation.Entity;
 import jp.co.ha.common.log.annotation.Ignore;
-import jp.co.ha.db.entity.InquiryManagementKey;
 
 /**
  * 以下のテーブルの複合Entity
@@ -17,8 +17,10 @@ import jp.co.ha.db.entity.InquiryManagementKey;
  * @version 1.0.0
  */
 @Entity
-public class CompositeInquiry extends InquiryManagementKey {
+public class CompositeInquiry implements Serializable {
 
+    /** 問い合わせID。 */
+    private Long seqInquiryMngId;
     /** Javaの直列化形式の互換性を判定するためのバージョン識別子。 */
     @Ignore
     private static final long serialVersionUID = 6656616182654307665L;
@@ -42,6 +44,25 @@ public class CompositeInquiry extends InquiryManagementKey {
     private LocalDateTime regDate;
     /** 更新日時 */
     private LocalDateTime updateDate;
+
+    /**
+     * 問い合わせIDを返す。
+     *
+     * @return 問い合わせID
+     */
+    public Long getSeqInquiryMngId() {
+        return seqInquiryMngId;
+    }
+
+    /**
+     * 問い合わせIDを設定する。
+     *
+     * @param seqInquiryMngId
+     *     問い合わせID
+     */
+    public void setSeqInquiryMngId(Long seqInquiryMngId) {
+        this.seqInquiryMngId = seqInquiryMngId;
+    }
 
     /**
      * ユーザIDを返す

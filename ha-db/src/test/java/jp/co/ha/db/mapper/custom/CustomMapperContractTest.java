@@ -1,7 +1,7 @@
 package jp.co.ha.db.mapper.custom;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.junit.jupiter.params.provider.Arguments.arguments;
+import static org.junit.jupiter.params.provider.Arguments.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -21,7 +21,6 @@ import org.springframework.data.domain.PageRequest;
 import jp.co.ha.db.entity.ApiLog;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.InquiryManagementExample;
-import jp.co.ha.db.entity.UserKey;
 import jp.co.ha.db.entity.custom.CompositeHealthInfo;
 import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
 import jp.co.ha.db.entity.custom.CompositeInquiry;
@@ -69,7 +68,8 @@ public class CustomMapperContractTest {
         assertEquals(result.getClass(), resultMap.getType());
 
         var mapping = resultMap.getResultMappings().stream()
-                .filter(candidate -> property.equals(candidate.getProperty())).findFirst().orElseThrow();
+                .filter(candidate -> property.equals(candidate.getProperty())).findFirst()
+                .orElseThrow();
         assertEquals(column, mapping.getColumn());
         var bean = SystemMetaObject.forObject(result);
         bean.setValue(mapping.getProperty(), value);
@@ -96,7 +96,8 @@ public class CustomMapperContractTest {
                 .map(ParameterMapping::getProperty).toList();
         assertEquals(List.of("seqUserId", "seqHealthInfoId"), properties);
         var keyBean = SystemMetaObject.forObject(key);
-        assertEquals(List.of(4L, 17L), properties.stream().map(keyBean::getValue).toList());
+        assertEquals(List.of(4L, 17L),
+                properties.stream().map(keyBean::getValue).toList());
     }
 
     /**
@@ -106,23 +107,31 @@ public class CustomMapperContractTest {
      */
     private static Stream<Arguments> resultMappings() {
         LocalDateTime from = LocalDateTime.of(2026, 1, 1, 0, 0);
-        var period = Map.of("from", from, "to", from.plusDays(1), "_skiprows", 0, "_pagesize", 10);
+        var period = Map.of("from", from, "to", from.plusDays(1), "_skiprows", 0,
+                "_pagesize", 10);
         return Stream.of(
-                arguments(CompositeHealthInfoMapper.class, "selectByPrimaryKey", new CompositeHealthInfoKey(), new CompositeHealthInfo(),
+                arguments(CompositeHealthInfoMapper.class, "selectByPrimaryKey",
+                        new CompositeHealthInfoKey(), new CompositeHealthInfo(),
                         "weight", "WEIGHT", new BigDecimal("65.0")),
-                arguments(CompositeInquriyMapper.class, "selectAll", new InquiryManagementExample(), new CompositeInquiry(),
+                arguments(CompositeInquriyMapper.class, "selectAll",
+                        new InquiryManagementExample(), new CompositeInquiry(),
                         "inquiryStatusName", "INQUIRY_STATUS_NAME", "受付済み"),
-                arguments(UserMapper.class, "selectUserByRegDate", period, new CompositeMonthlyRegData(),
+                arguments(UserMapper.class, "selectUserByRegDate", period,
+                        new CompositeMonthlyRegData(),
                         "count", "COUNT", 3),
-                arguments(CompositeRootUserInfoMapper.class, "selectBySeqRootLoginInfoId", 42L, new CompositeRootUserInfo(),
+                arguments(CompositeRootUserInfoMapper.class, "selectBySeqRootLoginInfoId",
+                        42L, new CompositeRootUserInfo(),
                         "role", "ROLE", "ADMIN"),
-                arguments(CompositeUserMapper.class, "selectByPrimaryKey", new UserKey(), new CompositeUser(),
+                arguments(CompositeUserMapper.class, "selectByPrimaryKey", 42L,
+                        new CompositeUser(),
                         "goalWeight", "WEIGHT", new BigDecimal("60.0")),
-                arguments(CustomJobMapper.class, "selectPageable", PageRequest.of(1, 10), new CustomJobData(),
+                arguments(CustomJobMapper.class, "selectPageable", PageRequest.of(1, 10),
+                        new CustomJobData(),
                         "jobInstanceId", "JOB_INSTANCE_ID", 42L),
                 arguments(ApiLogMapper.class, "selectByRegDate", period, new ApiLog(),
                         "seqApiLogId", "SEQ_API_LOG_ID", 42L),
-                arguments(HealthInfoMapper.class, "selectByHealthInfoRegDate", period, new HealthInfo(),
+                arguments(HealthInfoMapper.class, "selectByHealthInfoRegDate", period,
+                        new HealthInfo(),
                         "seqHealthInfoId", "SEQ_HEALTH_INFO_ID", 42L));
     }
 }

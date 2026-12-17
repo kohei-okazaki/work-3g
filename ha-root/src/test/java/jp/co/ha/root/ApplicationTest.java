@@ -1,15 +1,14 @@
 package jp.co.ha.root;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.mockito.Mockito.mockStatic;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Import;
 
 import jp.co.ha.business.config.BusinessConfig;
@@ -32,10 +31,12 @@ public class ApplicationTest {
         assertNotNull(Application.class.getAnnotation(SpringBootApplication.class));
         String[] arguments = { "--spring.profiles.active=test" };
 
-        try (MockedStatic<SpringApplication> springApplication = mockStatic(SpringApplication.class)) {
+        try (MockedStatic<SpringApplication> springApplication = mockStatic(
+                SpringApplication.class)) {
             Application.main(arguments);
 
-            springApplication.verify(() -> SpringApplication.run(Application.class, arguments));
+            springApplication
+                    .verify(() -> SpringApplication.run(Application.class, arguments));
         }
     }
 

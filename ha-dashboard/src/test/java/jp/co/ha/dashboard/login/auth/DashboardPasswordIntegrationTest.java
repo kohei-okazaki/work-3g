@@ -1,7 +1,7 @@
 package jp.co.ha.dashboard.login.auth;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -50,16 +50,21 @@ public class DashboardPasswordIntegrationTest {
      *     テスト用アカウントの登録・更新または回復確認に失敗した場合
      */
     @Test
-    void authenticatesAfterEachWrite(@Autowired UserComponent users, @Autowired DashboardAuthenticationProvider provider,
-            @Autowired RecoveryMailQueueService queue, @Autowired AccountRecoveryService recovery,
+    void authenticatesAfterEachWrite(@Autowired UserComponent users,
+            @Autowired DashboardAuthenticationProvider provider,
+            @Autowired RecoveryMailQueueService queue,
+            @Autowired AccountRecoveryService recovery,
             @Autowired JdbcTemplate jdbc) throws BaseException {
-        assertEquals(2, jdbc.queryForObject("""
-                SELECT COUNT(*) FROM information_schema.columns
-                WHERE table_schema = DATABASE() AND table_name IN ('USER', 'ROOT_LOGIN_INFO')
-                  AND column_name = 'PASSWORD' AND data_type = 'varchar'
-                  AND character_maximum_length = 255 AND is_nullable = 'NO'
-                  AND column_comment = 'パスワード'
-                """, Integer.class));
+        assertEquals(2,
+                jdbc.queryForObject(
+                        """
+                                SELECT COUNT(*) FROM information_schema.columns
+                                WHERE table_schema = DATABASE() AND table_name IN ('USER', 'ROOT_LOGIN_INFO')
+                                  AND column_name = 'PASSWORD' AND data_type = 'varchar'
+                                  AND character_maximum_length = 255 AND is_nullable = 'NO'
+                                  AND column_comment = 'パスワード'
+                                """,
+                        Integer.class));
         String address = "password@example.test";
         when(crypter.encrypt(address)).thenReturn("test-cipher");
         when(crypter.decrypt("test-cipher")).thenReturn(address);
@@ -75,14 +80,16 @@ public class DashboardPasswordIntegrationTest {
         user.setEnclosureCharFlag(false);
         user.setGoalWeight(new BigDecimal("62.500"));
         users.executeRegistUser(user);
-        var first = UsernamePasswordAuthenticationToken.unauthenticated(address, user.getPassword());
+        var first = UsernamePasswordAuthenticationToken.unauthenticated(address,
+                user.getPassword());
         var principal = (DashboardAuthInfo) provider.authenticate(first).getPrincipal();
         user.setSeqUserId(principal.getSeqUserId());
 
         user.setPassword("Changed12");
         users.executeUpdateUser(user);
         assertThrows(BadCredentialsException.class, () -> provider.authenticate(first));
-        var changed = UsernamePasswordAuthenticationToken.unauthenticated(address, user.getPassword());
+        var changed = UsernamePasswordAuthenticationToken.unauthenticated(address,
+                user.getPassword());
         assertTrue(provider.authenticate(changed).isAuthenticated());
 
         queue.requestMail(address, "test-source");
@@ -91,9 +98,11 @@ public class DashboardPasswordIntegrationTest {
         var confirmation = recovery.preparePassword(grant, "Recovered12");
         recovery.resetPassword(grant, confirmation.passwordHash());
         assertThrows(BadCredentialsException.class, () -> provider.authenticate(changed));
-        var reset = UsernamePasswordAuthenticationToken.unauthenticated(address, "Recovered12");
+        var reset = UsernamePasswordAuthenticationToken.unauthenticated(address,
+                "Recovered12");
         assertTrue(provider.authenticate(reset).isAuthenticated());
         assertTrue(confirmation.passwordHash().equals(jdbc.queryForObject(
-                "SELECT PASSWORD FROM USER WHERE SEQ_USER_ID = ?", String.class, user.getSeqUserId())));
+                "SELECT PASSWORD FROM USER WHERE SEQ_USER_ID = ?", String.class,
+                user.getSeqUserId())));
     }
 }

@@ -29,6 +29,7 @@ import org.testcontainers.mysql.MySQLContainer;
 import jp.co.ha.db.entity.ApiLog;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoExample;
+import jp.co.ha.db.entity.HealthInfoFileSetting;
 import jp.co.ha.db.entity.InquiryManagement;
 import jp.co.ha.db.entity.InquiryManagementExample;
 import jp.co.ha.db.entity.NewsInfo;
@@ -36,8 +37,10 @@ import jp.co.ha.db.entity.NewsInfoExample;
 import jp.co.ha.db.entity.RootUserRoleDetailMt;
 import jp.co.ha.db.entity.User;
 import jp.co.ha.db.entity.UserExample;
+import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
 import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 import jp.co.ha.db.mapper.ApiLogMapper;
+import jp.co.ha.db.mapper.HealthInfoFileSettingMapper;
 import jp.co.ha.db.mapper.HealthInfoMapper;
 import jp.co.ha.db.mapper.InquiryManagementMapper;
 import jp.co.ha.db.mapper.NewsInfoMapper;
@@ -72,6 +75,9 @@ public class MapperMySqlTest {
                 new Environment("test", new JdbcTransactionFactory(), source));
         configuration.addMapper(ApiLogMapper.class);
         configuration.addMapper(HealthInfoMapper.class);
+        configuration.addMapper(HealthInfoFileSettingMapper.class);
+        configuration.addMapper(CompositeUserMapper.class);
+        configuration.addMapper(CompositeHealthInfoMapper.class);
         configuration.addMapper(NewsInfoMapper.class);
         configuration.addMapper(RootUserRoleDetailMtMapper.class);
         configuration.addMapper(UserMapper.class);
@@ -148,6 +154,33 @@ public class MapperMySqlTest {
         unaffected.createCriteria().andSeqNewsInfoIdEqualTo(91002L);
         assertFalse(mapper.selectByExample(unaffected).getFirst().getDeleteFlag());
         assertEquals("test-91002", mapper.selectByExample(unaffected).getFirst().getS3Key());
+        assertEquals(1, mapper.deleteByPrimaryKey(91001L));
+        assertTrue(mapper.selectByExample(target).isEmpty());
+        assertEquals(1, mapper.selectByExample(unaffected).size());
+    }
+
+    /** ファイル設定の主キー検索と全列更新が指定したユーザだけに適用される。 */
+    @Test
+    void findsAndUpdatesSettingsByUserId() {
+        var mapper = session.getMapper(HealthInfoFileSettingMapper.class);
+        var row = new HealthInfoFileSetting();
+        row.setHeaderFlag(false);
+        row.setFooterFlag(false);
+        row.setMaskFlag(false);
+        row.setEnclosureCharFlag(false);
+        row.setRegDate(LocalDateTime.of(2026, 2, 1, 0, 0));
+        row.setUpdateDate(row.getRegDate());
+        for (long id : List.of(91001L, 91002L)) {
+            row.setSeqUserId(id);
+            assertEquals(1, mapper.insert(row));
+        }
+        var setting = mapper.selectByPrimaryKey(91001L);
+        assertEquals(91001L, setting.getSeqUserId());
+        setting.setHeaderFlag(true);
+        assertEquals(1, mapper.updateByPrimaryKey(setting));
+        assertTrue(mapper.selectByPrimaryKey(91001L).getHeaderFlag());
+        assertFalse(mapper.selectByPrimaryKey(91002L).getHeaderFlag());
+        assertNull(mapper.selectByPrimaryKey(null));
     }
 
     /**
@@ -210,6 +243,13 @@ public class MapperMySqlTest {
             inserted.createCriteria().andSeqHealthInfoIdEqualTo(row.getSeqHealthInfoId());
             assertEquals(time, mapper.selectByExample(inserted).getFirst().getHealthInfoRegDate());
         }
+        var details = session.getMapper(CompositeHealthInfoMapper.class);
+        var key = new CompositeHealthInfoKey();
+        key.setSeqHealthInfoId(row.getSeqHealthInfoId());
+        key.setSeqUserId(row.getSeqUserId());
+        assertEquals(row.getSeqHealthInfoId(), details.selectByPrimaryKey(key).getSeqHealthInfoId());
+        key.setSeqUserId(2L);
+        assertNull(details.selectByPrimaryKey(key));
         var example = new HealthInfoExample();
         example.createCriteria().andSeqUserIdEqualTo(1L).andDeleteFlagEqualTo(false);
         example.setOrderByClause("HEALTH_INFO_REG_DATE ASC,SEQ_HEALTH_INFO_ID DESC");
@@ -253,12 +293,15 @@ public class MapperMySqlTest {
             assertEquals(1, mapper.insert(user));
             assertNotNull(user.getSeqUserId());
         }
+        var users = session.getMapper(CompositeUserMapper.class);
+        assertEquals(user.getSeqUserId(), users.selectByPrimaryKey(user.getSeqUserId()).getSeqUserId());
         var counts = mapper.selectUserByRegDate(from, to);
         assertEquals(List.of(from.toLocalDate(), to.toLocalDate()),
                 counts.stream().map(CompositeMonthlyRegData::getDate).toList());
         assertEquals(List.of(2, 1), counts.stream().map(CompositeMonthlyRegData::getCount).toList());
         user.setDeleteFlag(true);
         assertEquals(1, mapper.updateByPrimaryKeySelective(user));
+        assertNull(users.selectByPrimaryKey(user.getSeqUserId()));
         assertEquals(1, mapper.selectUserByRegDate(from, to).getFirst().getCount());
         var target = new UserExample();
         target.createCriteria().andSeqUserIdEqualTo(user.getSeqUserId());

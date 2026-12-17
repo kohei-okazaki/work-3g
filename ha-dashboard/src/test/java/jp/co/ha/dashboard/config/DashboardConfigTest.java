@@ -1,10 +1,9 @@
 package jp.co.ha.dashboard.config;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.mock;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -60,7 +59,8 @@ public class DashboardConfigTest {
             assertEquals(MultipartAutoConfiguration.class,
                     context.getType(definition.getFactoryBeanName()));
 
-            var resolver = context.getBean(beanName, StandardServletMultipartResolver.class);
+            var resolver = context.getBean(beanName,
+                    StandardServletMultipartResolver.class);
             byte[] csv = "1,170,65\n".getBytes(StandardCharsets.UTF_8);
             var request = new MockHttpServletRequest("POST", "/healthinfofile/confirm");
             request.setContentType("multipart/form-data; boundary=csv");
@@ -79,7 +79,8 @@ public class DashboardConfigTest {
     void proxiesApiWithBootAutoConfiguration() {
         dashboardContext().run(context -> {
             assertNull(context.getStartupFailure());
-            assertEquals(1, context.getBeanNamesForType(AbstractAutoProxyCreator.class).length);
+            assertEquals(1,
+                    context.getBeanNamesForType(AbstractAutoProxyCreator.class).length);
             assertTrue(AopUtils.isCglibProxy(context.getBean(HealthInfoRegistApi.class)));
         });
     }
@@ -95,13 +96,18 @@ public class DashboardConfigTest {
                 .withUserConfiguration(SecurityFixture.class)
                 .run(context -> {
                     assertNull(context.getStartupFailure());
-                    var mappings = context.getBean("resourceHandlerMapping", SimpleUrlHandlerMapping.class)
+                    var mappings = context
+                            .getBean("resourceHandlerMapping",
+                                    SimpleUrlHandlerMapping.class)
                             .getHandlerMap();
-                    assertTrue(mappings.containsKey("/static/**"), "静的リソース用の /static/** が登録されていません。");
+                    assertTrue(mappings.containsKey("/static/**"),
+                            "静的リソース用の /static/** が登録されていません。");
                     var mvc = MockMvcBuilders.webAppContextSetup(context)
-                            .addFilters(context.getBean("springSecurityFilterChain", FilterChainProxy.class))
+                            .addFilters(context.getBean("springSecurityFilterChain",
+                                    FilterChainProxy.class))
                             .build();
-                    byte[] css = new ClassPathResource("static/css/mobile.css").getContentAsByteArray();
+                    byte[] css = new ClassPathResource("static/css/mobile.css")
+                            .getContentAsByteArray();
                     mvc.perform(get("/static/css/mobile.css"))
                             .andExpect(status().isOk())
                             .andExpect(content().contentTypeCompatibleWith("text/css"))
@@ -115,14 +121,16 @@ public class DashboardConfigTest {
     @Test
     void disablesManagementHttpEndpoints() {
         new WebApplicationContextRunner()
-                .withPropertyValues("spring.config.location=classpath:/application.yml", "spring.flyway.enabled=false")
+                .withPropertyValues("spring.config.location=classpath:/application.yml",
+                        "spring.flyway.enabled=false")
                 .withInitializer(new ConfigDataApplicationContextInitializer())
                 .withUserConfiguration(BootConfiguration.class)
                 .run(context -> {
                     assertNull(context.getStartupFailure());
                     var mvc = MockMvcBuilders.webAppContextSetup(context).build();
                     mvc.perform(get("/actuator/health")).andExpect(status().isNotFound());
-                    mvc.perform(get("/actuator/metrics")).andExpect(status().isNotFound());
+                    mvc.perform(get("/actuator/metrics"))
+                            .andExpect(status().isNotFound());
                     mvc.perform(get("/actuator")).andExpect(status().isNotFound());
                 });
     }
@@ -137,7 +145,8 @@ public class DashboardConfigTest {
             assertTrue(conditions.get(ServletWebSecurityAutoConfiguration.class.getName()
                     + "$EnableWebSecurityConfiguration").isFullMatch());
             assertTrue(context.containsBean(BeanIds.SPRING_SECURITY_FILTER_CHAIN));
-            assertEquals(2, context.getBeanNamesForType(SecurityFilterChain.class, false, false).length);
+            assertEquals(2, context.getBeanNamesForType(SecurityFilterChain.class, false,
+                    false).length);
         });
     }
 
@@ -150,8 +159,8 @@ public class DashboardConfigTest {
         return new WebApplicationContextRunner()
                 .withUserConfiguration(DashboardConfig.class, BootConfiguration.class)
                 .withPropertyValues("spring.flyway.enabled=false")
-                .withInitializer(context -> context.addBeanFactoryPostProcessor(factory ->
-                        Arrays.stream(factory.getBeanDefinitionNames())
+                .withInitializer(context -> context.addBeanFactoryPostProcessor(
+                        factory -> Arrays.stream(factory.getBeanDefinitionNames())
                                 .map(factory::getBeanDefinition)
                                 .forEach(definition -> definition.setLazyInit(true))));
     }
@@ -162,17 +171,21 @@ public class DashboardConfigTest {
     @Test
     void requiresAuthenticationForTheHealthInfoForm() {
         new WebApplicationContextRunner()
-                .withConfiguration(AutoConfigurations.of(ServletWebSecurityAutoConfiguration.class))
+                .withConfiguration(
+                        AutoConfigurations.of(ServletWebSecurityAutoConfiguration.class))
                 .withUserConfiguration(SecurityFixture.class)
                 .run(context -> {
                     assertNull(context.getStartupFailure());
-                    var filters = context.getBean("springSecurityFilterChain", FilterChainProxy.class);
+                    var filters = context.getBean("springSecurityFilterChain",
+                            FilterChainProxy.class);
                     var chain = new MockFilterChain();
-                    filters.doFilter(request("/login"), new MockHttpServletResponse(), chain);
+                    filters.doFilter(request("/login"), new MockHttpServletResponse(),
+                            chain);
                     assertNotNull(chain.getRequest());
 
                     var response = new MockHttpServletResponse();
-                    filters.doFilter(request("/healthinfo/input"), response, new MockFilterChain());
+                    filters.doFilter(request("/healthinfo/input"), response,
+                            new MockFilterChain());
                     assertEquals(302, response.getStatus());
                     assertTrue(response.getRedirectedUrl().endsWith("/login"));
                 });

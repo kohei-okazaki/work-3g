@@ -15,8 +15,10 @@ import jp.co.ha.common.log.annotation.Ignore;
  * @version 1.0.0
  */
 @Entity
-public class User extends UserKey implements Serializable {
+public class User implements Serializable {
 
+    /** ユーザID。 */
+    private Long seqUserId;
     /** パスワードハッシュ。 */
     @Mask
     private String password;
@@ -43,6 +45,25 @@ public class User extends UserKey implements Serializable {
     /** 直列化形式の互換性を判定する識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
+
+    /**
+     * ユーザIDを返す。
+     *
+     * @return ユーザID
+     */
+    public Long getSeqUserId() {
+        return seqUserId;
+    }
+
+    /**
+     * ユーザIDを設定する。
+     *
+     * @param seqUserId
+     *     ユーザID
+     */
+    public void setSeqUserId(Long seqUserId) {
+        this.seqUserId = seqUserId;
+    }
 
     /**
      * パスワードハッシュを返す。

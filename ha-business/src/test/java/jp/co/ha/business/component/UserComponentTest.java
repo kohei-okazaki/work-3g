@@ -1,20 +1,8 @@
 package jp.co.ha.business.component;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -80,7 +68,8 @@ public class UserComponentTest {
         var today = LocalDate.of(2026, 5, 4);
         try (var clock = mockStatic(DateTimeUtil.class)) {
             clock.when(DateTimeUtil::getSysDate).thenReturn(today.atStartOfDay());
-            var error = assertThrows(BusinessException.class, () -> component.getAge(today.plusDays(1)));
+            var error = assertThrows(BusinessException.class,
+                    () -> component.getAge(today.plusDays(1)));
             assertEquals(CommonErrorCode.RUNTIME_ERROR, error.getErrorCode());
         }
     }
@@ -95,7 +84,7 @@ public class UserComponentTest {
     void commitsUserRegistrationWithDefaultSettingsAndGoal() throws BaseException {
         var fixture = new RegistrationFixture();
         doAnswer(invocation -> {
-            invocation.<User>getArgument(0).setSeqUserId(21L);
+            invocation.<User> getArgument(0).setSeqUserId(21L);
             return null;
         }).when(fixture.USERS).create(any(User.class));
 
@@ -213,11 +202,14 @@ public class UserComponentTest {
         /** ユーザの新規レコードを受け取るサービス。 */
         private final UserCreateService USERS = mock(UserCreateService.class);
         /** ファイル設定を受け取るサービス。 */
-        private final HealthInfoFileSettingCreateService SETTINGS = mock(HealthInfoFileSettingCreateService.class);
+        private final HealthInfoFileSettingCreateService SETTINGS = mock(
+                HealthInfoFileSettingCreateService.class);
         /** 健康目標を受け取るサービス。 */
-        private final UserHealthGoalCreateService GOALS = mock(UserHealthGoalCreateService.class);
+        private final UserHealthGoalCreateService GOALS = mock(
+                UserHealthGoalCreateService.class);
         /** 全件の保存を囲むトランザクションを管理するモック。 */
-        private final PlatformTransactionManager TRANSACTION_MANAGER = mock(PlatformTransactionManager.class);
+        private final PlatformTransactionManager TRANSACTION_MANAGER = mock(
+                PlatformTransactionManager.class);
         /** コミットまたはロールバック対象となるトランザクション。 */
         private final TransactionStatus TRANSACTION = mock(TransactionStatus.class);
 
@@ -229,11 +221,14 @@ public class UserComponentTest {
          */
         public RegistrationFixture() throws BaseException {
             var encoder = mock(HashEncoder.class);
-            component = new UserComponent(encoder, new PasswordConfig().passwordEncoder(), USERS, null, null, SETTINGS, null,
-                    null, GOALS, null, null, new UserWriteTransaction(new TransactionTemplate(TRANSACTION_MANAGER)));
+            component = new UserComponent(encoder, new PasswordConfig().passwordEncoder(),
+                    USERS, null, null, SETTINGS, null,
+                    null, GOALS, null, null, new UserWriteTransaction(
+                            new TransactionTemplate(TRANSACTION_MANAGER)));
             when(TRANSACTION_MANAGER.getTransaction(any())).thenReturn(TRANSACTION);
             when(encoder.encode(eq("example-password"), any(String.class)))
-                    .thenAnswer(invocation -> "hash:" + invocation.<String>getArgument(1));
+                    .thenAnswer(
+                            invocation -> "hash:" + invocation.<String> getArgument(1));
         }
     }
 }

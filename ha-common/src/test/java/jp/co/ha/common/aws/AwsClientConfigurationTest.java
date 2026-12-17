@@ -1,16 +1,8 @@
 package jp.co.ha.common.aws;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 import java.lang.reflect.UndeclaredThrowableException;
 import java.time.Duration;
@@ -45,7 +37,8 @@ import tools.jackson.databind.json.JsonMapper;
 public class AwsClientConfigurationTest {
 
     /** サービス間や接続・ソケット間の取り違えを検出するため、別々のタイムアウトを設定する。 */
-    private static final AwsProperties SETTINGS = new AwsProperties(Region.AP_NORTHEAST_1, "unit-bucket",
+    private static final AwsProperties SETTINGS = new AwsProperties(Region.AP_NORTHEAST_1,
+            "unit-bucket",
             1100, 1200, 2100, 2200, false, "unit.fifo", 3100, 3200, 4100, 4200);
 
     /**
@@ -67,10 +60,13 @@ public class AwsClientConfigurationTest {
             httpClients.when(Apache5HttpClient::builder).thenReturn(httpBuilder);
             try (AwsClient client = assertInstanceOf(factory.clientType(),
                     ReflectionTestUtils.invokeMethod(component, factory.methodName()))) {
-                assertEquals(SETTINGS.region(), client.serviceClientConfiguration().region());
+                assertEquals(SETTINGS.region(),
+                        client.serviceClientConfiguration().region());
                 verify(auth).getProvider();
-                verify(httpBuilder).connectionTimeout(Duration.ofMillis(factory.connectionTimeout()));
-                verify(httpBuilder).socketTimeout(Duration.ofMillis(factory.socketTimeout()));
+                verify(httpBuilder).connectionTimeout(
+                        Duration.ofMillis(factory.connectionTimeout()));
+                verify(httpBuilder)
+                        .socketTimeout(Duration.ofMillis(factory.socketTimeout()));
                 verify(httpBuilder).buildWithDefaults(any());
             }
         }
@@ -109,7 +105,9 @@ public class AwsClientConfigurationTest {
                 new ClientFactory(auth -> new AwsSesComponent(SETTINGS, auth, null,
                         new Configuration(Configuration.getVersion())),
                         "getSesClient", SesClient.class, 2100, 2200),
-                new ClientFactory(auth -> new AwsSqsComponent(JsonMapper.builder().build(), SETTINGS, auth),
+                new ClientFactory(
+                        auth -> new AwsSqsComponent(JsonMapper.builder().build(),
+                                SETTINGS, auth),
                         "getSqsClient", SqsClient.class, 3100, 3200),
                 new ClientFactory(auth -> new AwsSystemsManagerComponent(SETTINGS, auth,
                         new SystemProperties("20", Environment.DEV)),

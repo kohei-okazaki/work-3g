@@ -1,21 +1,12 @@
 package jp.co.ha.dashboard.config;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
-import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
@@ -74,7 +65,8 @@ import jp.co.ha.db.entity.custom.CompositeUser;
 public class DashboardCsrfWebTest {
 
     /** Thymeleafが各POSTフォームに追加するトークンの抽出条件 */
-    private static final Pattern CSRF_INPUT = Pattern.compile("name=\"_csrf\" value=\"([^\"]+)\"");
+    private static final Pattern CSRF_INPUT = Pattern
+            .compile("name=\"_csrf\" value=\"([^\"]+)\"");
 
     /** 本番と共通のログイン用パスワード保存処理 */
     @Autowired
@@ -118,7 +110,8 @@ public class DashboardCsrfWebTest {
                 "Slack通知のモックが未設定です");
         session = new MockHttpSession(context.getServletContext());
         mvc = MockMvcBuilders.webAppContextSetup(context)
-                .addFilters(context.getBean("springSecurityFilterChain", FilterChainProxy.class))
+                .addFilters(context.getBean("springSecurityFilterChain",
+                        FilterChainProxy.class))
                 .build();
     }
 
@@ -137,7 +130,8 @@ public class DashboardCsrfWebTest {
     @Test
     void rejectsUnverifiedPublicPosts() throws Exception {
         mvc.perform(get("/login").session(session)).andExpect(status().isOk());
-        for (String path : new String[] { "/login", "/accountregist/confirm", "/accountregist/complete" }) {
+        for (String path : new String[] { "/login", "/accountregist/confirm",
+                "/accountregist/complete" }) {
             rejectPosts(path);
         }
         verifyNoInteractions(users, accounts);
@@ -151,7 +145,8 @@ public class DashboardCsrfWebTest {
      */
     @Test
     void keepsRecoveryDenialAndReferrerPolicy() throws Exception {
-        mvc.perform(post("/accountrecovery/sendMail").session(session).param("_csrf", "invalid"))
+        mvc.perform(post("/accountrecovery/sendMail").session(session).param("_csrf",
+                "invalid"))
                 .andExpect(status().isForbidden())
                 .andExpect(header().string("Referrer-Policy", "no-referrer"))
                 .andExpect(forwardedUrl("/accountrecovery/denied"));
@@ -168,16 +163,17 @@ public class DashboardCsrfWebTest {
     @Test
     @ExtendWith(OutputCaptureExtension.class)
     void acceptsRegistrationForms(CapturedOutput output) throws Exception {
-        var input = mvc.perform(get("/accountregist/input").session(session)).andExpect(status().isOk()).andReturn();
+        var input = mvc.perform(get("/accountregist/input").session(session))
+                .andExpect(status().isOk()).andReturn();
         String csrf = token(input, "/accountregist/confirm");
         var confirm = mvc.perform(post("/accountregist/confirm").session(session)
-                        .param("_csrf", csrf)
-                        .param("mailAddress", "new@example.test").param("password", "Example123")
-                        .param("confirmPassword", "Example123").param("birthDate", "2000-01-01")
-                        .param("genderType", "0").param("goalWeight", "60"))
+                .param("_csrf", csrf)
+                .param("mailAddress", "new@example.test").param("password", "Example123")
+                .param("confirmPassword", "Example123").param("birthDate", "2000-01-01")
+                .param("genderType", "0").param("goalWeight", "60"))
                 .andExpect(view().name("accountregist/confirm")).andReturn();
         mvc.perform(post("/accountregist/complete").session(session)
-                        .param("_csrf", token(confirm, "/accountregist/complete")))
+                .param("_csrf", token(confirm, "/accountregist/complete")))
                 .andExpect(view().name("accountregist/complete"));
         verify(users).executeRegistUser(any());
         assertFalse(output.getAll().contains(csrf));
@@ -192,8 +188,10 @@ public class DashboardCsrfWebTest {
     @Test
     void rejectsUnverifiedProtectedPosts() throws Exception {
         login();
-        for (String path : new String[] { "/accountsetting/confirm", "/accountsetting/complete",
-                "/healthinfo/confirm", "/healthinfo/complete", "/inquiry/confirm", "/inquiry/complete",
+        for (String path : new String[] { "/accountsetting/confirm",
+                "/accountsetting/complete",
+                "/healthinfo/confirm", "/healthinfo/complete", "/inquiry/confirm",
+                "/inquiry/complete",
                 "/caloriecalc/index", "/breathingcapacity/index" }) {
             rejectPosts(path);
         }
@@ -226,19 +224,25 @@ public class DashboardCsrfWebTest {
         settings.setMaskFlag(false);
         settings.setEnclosureCharFlag(false);
         when(users.getUserBySeqUserId(42L)).thenReturn(Optional.of(settings));
-        var input = mvc.perform(get("/accountsetting/input").session(session)).andExpect(status().isOk()).andReturn();
+        var input = mvc.perform(get("/accountsetting/input").session(session))
+                .andExpect(status().isOk()).andReturn();
         var confirm = mvc.perform(post("/accountsetting/confirm").session(session)
-                        .param("_csrf", token(input, "/accountsetting/confirm")).param("password", "Example123")
-                        .param("deleteFlag", delete ? "1" : "0")
-                        .param("seqUserId", "43").param("apiKey", "unexpected")
-                        .param("passwordExpire", "2098-01-01"))
+                .param("_csrf", token(input, "/accountsetting/confirm"))
+                .param("password", "Example123")
+                .param("deleteFlag", delete ? "1" : "0")
+                .param("seqUserId", "43").param("apiKey", "unexpected")
+                .param("passwordExpire", "2098-01-01"))
                 .andExpect(view().name("accountsetting/confirm")).andReturn();
         mvc.perform(post("/accountsetting/complete").session(session)
-                        .param("_csrf", token(confirm, "/accountsetting/complete")).param("seqUserId", "43"))
-                .andExpect(view().name(delete ? "redirect:/login" : "accountsetting/complete"));
+                .param("_csrf", token(confirm, "/accountsetting/complete"))
+                .param("seqUserId", "43"))
+                .andExpect(view()
+                        .name(delete ? "redirect:/login" : "accountsetting/complete"));
         assertEquals(delete, session.isInvalid());
-        verify(users).executeUpdateUser(argThat(dto -> Long.valueOf(42L).equals(dto.getSeqUserId())
-                && dto.getDeleteFlag() == delete && dto.getApiKey() == null && dto.getPasswordExpire() == null));
+        verify(users).executeUpdateUser(
+                argThat(dto -> Long.valueOf(42L).equals(dto.getSeqUserId())
+                        && dto.getDeleteFlag() == delete && dto.getApiKey() == null
+                        && dto.getPasswordExpire() == null));
     }
 
     /**
@@ -257,16 +261,19 @@ public class DashboardCsrfWebTest {
         response.setAccount(owner);
         response.setHealthInfo(new HealthInfoRegistApiResponse.HealthInfo());
         when(health.regist(any(), eq(42L))).thenReturn(response);
-        var input = mvc.perform(get("/healthinfo/input").session(session)).andExpect(status().isOk()).andReturn();
+        var input = mvc.perform(get("/healthinfo/input").session(session))
+                .andExpect(status().isOk()).andReturn();
         var confirm = mvc.perform(post("/healthinfo/confirm").session(session)
-                        .param("_csrf", token(input, "/healthinfo/confirm")).param("height", "170").param("weight", "65")
-                        .param("seqUserId", "43").param("seqHealthInfoId", "777").param("bmi", "90"))
+                .param("_csrf", token(input, "/healthinfo/confirm"))
+                .param("height", "170").param("weight", "65")
+                .param("seqUserId", "43").param("seqHealthInfoId", "777")
+                .param("bmi", "90"))
                 .andExpect(view().name("healthinfo/confirm")).andReturn();
         var saved = (HealthInfoForm) session.getAttribute("healthInfoForm");
         assertNull(saved.getSeqHealthInfoId());
         assertNull(saved.getBmi());
         mvc.perform(post("/healthinfo/complete").session(session)
-                        .param("_csrf", token(confirm, "/healthinfo/complete")))
+                .param("_csrf", token(confirm, "/healthinfo/complete")))
                 .andExpect(view().name("healthinfo/complete"));
         verify(health).sendHealthInfoMail(response);
     }
@@ -283,8 +290,8 @@ public class DashboardCsrfWebTest {
         var input = mvc.perform(get("/healthinfo/input").session(session)).andReturn();
         session.setAttribute("seqUserId", 43L);
         mvc.perform(post("/healthinfo/confirm").session(session)
-                        .param("_csrf", token(input, "/healthinfo/confirm"))
-                        .param("height", "170").param("weight", "65"))
+                .param("_csrf", token(input, "/healthinfo/confirm"))
+                .param("height", "170").param("weight", "65"))
                 .andExpect(redirectedUrl("/login"));
         assertTrue(session.isInvalid());
         verifyNoInteractions(health, files, storage);
@@ -307,9 +314,11 @@ public class DashboardCsrfWebTest {
                 .andExpect(model().attributeExists("detail"))
                 .andExpect(model().attributeDoesNotExist("errorMessage"));
         for (String id : new String[] { "81002", "81003" }) {
-            mvc.perform(get(path).session(session).param("seqHealthInfoId", id).param("seqUserId", "43"))
+            mvc.perform(get(path).session(session).param("seqHealthInfoId", id)
+                    .param("seqUserId", "43"))
                     .andExpect(model().attributeDoesNotExist("detail"))
-                    .andExpect(model().attribute("errorMessage", "健康情報IDの指定が不正なため、健康情報がありません。"));
+                    .andExpect(model().attribute("errorMessage",
+                            "健康情報IDの指定が不正なため、健康情報がありません。"));
         }
     }
 
@@ -326,16 +335,24 @@ public class DashboardCsrfWebTest {
         user.setGenderType(0);
         user.setBirthDate(LocalDate.of(2000, 1, 1));
         when(users.findById(42L)).thenReturn(Optional.of(user));
-        for (String path : new String[] { "/caloriecalc/index", "/breathingcapacity/index" }) {
-            var input = mvc.perform(get(path).session(session)).andExpect(status().isOk()).andReturn();
-            var error = mvc.perform(post(path).session(session).param("_csrf", token(input, path))
-                            .param("gender", "1"))
-                    .andExpect(status().isOk()).andExpect(model().hasErrors()).andReturn();
+        for (String path : new String[] { "/caloriecalc/index",
+                "/breathingcapacity/index" }) {
+            var input = mvc.perform(get(path).session(session)).andExpect(status().isOk())
+                    .andReturn();
+            var error = mvc
+                    .perform(
+                            post(path).session(session).param("_csrf", token(input, path))
+                                    .param("gender", "1"))
+                    .andExpect(status().isOk()).andExpect(model().hasErrors())
+                    .andReturn();
             var model = error.getModelAndView().getModel();
             if (path.startsWith("/caloriecalc")) {
-                assertEquals("0", ((CalorieCalcForm) model.get("calorieCalcForm")).getGender());
+                assertEquals("0",
+                        ((CalorieCalcForm) model.get("calorieCalcForm")).getGender());
             } else {
-                assertEquals("0", ((BreathingCapacityForm) model.get("breathingCapacityForm")).getGender());
+                assertEquals("0",
+                        ((BreathingCapacityForm) model.get("breathingCapacityForm"))
+                                .getGender());
             }
             token(error, path);
         }
@@ -350,10 +367,11 @@ public class DashboardCsrfWebTest {
     @Test
     void verifiesCsrfBeforeConsumingMultiSubmitToken() throws Exception {
         login();
-        var input = mvc.perform(get("/inquiry/input").session(session)).andExpect(status().isOk()).andReturn();
+        var input = mvc.perform(get("/inquiry/input").session(session))
+                .andExpect(status().isOk()).andReturn();
         var confirm = mvc.perform(post("/inquiry/confirm").session(session)
-                        .param("_csrf", token(input, "/inquiry/confirm"))
-                        .param("title", "test").param("type", "1").param("body", "test"))
+                .param("_csrf", token(input, "/inquiry/confirm"))
+                .param("title", "test").param("type", "1").param("body", "test"))
                 .andExpect(view().name("inquiry/confirm")).andReturn();
         var pending = session.getAttribute(MultiSubmitToken.TOKEN_NAME);
         assertNotNull(pending);
@@ -362,7 +380,7 @@ public class DashboardCsrfWebTest {
         verify(inquiries, never()).regist(any());
         verify(inquiries, never()).sendMail();
         mvc.perform(post("/inquiry/complete").session(session)
-                        .param("_csrf", token(confirm, "/inquiry/complete")))
+                .param("_csrf", token(confirm, "/inquiry/complete")))
                 .andExpect(view().name("inquiry/complete"));
         verify(inquiries).regist(any());
         verify(inquiries).sendMail();
@@ -378,28 +396,38 @@ public class DashboardCsrfWebTest {
     @Test
     void verifiesMultipartBeforeStorageAndRegistration() throws Exception {
         login();
-        var input = mvc.perform(get("/healthinfofile/input").session(session)).andExpect(status().isOk()).andReturn();
+        var input = mvc.perform(get("/healthinfofile/input").session(session))
+                .andExpect(status().isOk()).andReturn();
         byte[] csv = "42,170,65\n".getBytes(StandardCharsets.UTF_8);
         var file = new MockMultipartFile("multipartFile", "test.csv", "text/csv", csv);
         String upload = "/healthinfofile/confirm";
-        mvc.perform(multipart(upload).file(file).session(session)).andExpect(status().isForbidden());
-        mvc.perform(multipart(upload).file(file).session(session).param("_csrf", "invalid"))
+        mvc.perform(multipart(upload).file(file).session(session))
+                .andExpect(status().isForbidden());
+        mvc.perform(
+                multipart(upload).file(file).session(session).param("_csrf", "invalid"))
                 .andExpect(status().isForbidden());
         verifyNoInteractions(storage, files);
-        var confirm = mvc.perform(multipart(upload).file(file).session(session).param("_csrf", token(input, upload)))
+        var confirm = mvc
+                .perform(multipart(upload).file(file).session(session).param("_csrf",
+                        token(input, upload)))
                 .andExpect(view().name("healthinfofile/confirm")).andReturn();
-        String key = "healthinfo-file-regist/42/" + session.getAttribute("healthinfo-file-regist/42");
+        String key = "healthinfo-file-regist/42/"
+                + session.getAttribute("healthinfo-file-regist/42");
         var order = inOrder(files, storage);
         order.verify(files).formatCheck(anyList(), eq(42L));
         order.verify(storage).putFile(eq(key), same(file));
         String complete = "/healthinfofile/complete";
-        mvc.perform(multipart(complete).session(session)).andExpect(status().isForbidden());
-        mvc.perform(multipart(complete).session(session).param("_csrf", "invalid")).andExpect(status().isForbidden());
+        mvc.perform(multipart(complete).session(session))
+                .andExpect(status().isForbidden());
+        mvc.perform(multipart(complete).session(session).param("_csrf", "invalid"))
+                .andExpect(status().isForbidden());
         verify(storage, never()).getS3ObjectByKey(anyString());
         verify(files, never()).regist(anyList(), anyLong());
-        when(storage.getS3ObjectByKey(anyString())).thenReturn(new ByteArrayInputStream(csv));
+        when(storage.getS3ObjectByKey(anyString()))
+                .thenReturn(new ByteArrayInputStream(csv));
         when(files.regist(anyList(), eq(42L))).thenReturn(ResultType.SUCCESS);
-        mvc.perform(multipart(complete).session(session).param("_csrf", token(confirm, complete)))
+        mvc.perform(multipart(complete).session(session).param("_csrf",
+                token(confirm, complete)))
                 .andExpect(view().name("healthinfofile/complete"));
         order.verify(storage).getS3ObjectByKey(key);
         order.verify(files).formatCheck(anyList(), eq(42L));
@@ -428,10 +456,12 @@ public class DashboardCsrfWebTest {
         assertFalse(session.isInvalid());
         rejectPosts("/logout");
         var other = mvc.perform(get("/login")).andExpect(status().isOk()).andReturn();
-        mvc.perform(post("/logout").session(session).param("_csrf", token(other, "/login")))
+        mvc.perform(
+                post("/logout").session(session).param("_csrf", token(other, "/login")))
                 .andExpect(status().isForbidden());
         mvc.perform(get("/healthinfo/input").session(session)).andExpect(status().isOk());
-        mvc.perform(post("/logout").session(session).param("_csrf", token(page, "/logout")))
+        mvc.perform(
+                post("/logout").session(session).param("_csrf", token(page, "/logout")))
                 .andExpect(redirectedUrl("/login?isLogout=true"))
                 .andExpect(cookie().maxAge("JSESSIONID", 0));
         assertTrue(session.isInvalid());
@@ -463,20 +493,22 @@ public class DashboardCsrfWebTest {
         account.setMailAddress("member@example.test");
         account.setPassword(passwordEncoder.encode("Example123"));
         account.setDeleteFlag(reason.equals("deleted"));
-        account.setPasswordExpire(LocalDate.of(reason.equals("expired") ? 2000 : 2099, 1, 1));
+        account.setPasswordExpire(
+                LocalDate.of(reason.equals("expired") ? 2000 : 2099, 1, 1));
         if (reason.equals("unavailable")) {
             when(users.findByMailAddress(account.getMailAddress()))
                     .thenThrow(new DataAccessResourceFailureException("offline"));
         } else if (!reason.equals("missing")) {
-            when(users.findByMailAddress(account.getMailAddress())).thenReturn(Optional.of(account));
+            when(users.findByMailAddress(account.getMailAddress()))
+                    .thenReturn(Optional.of(account));
         }
         // 認証の途中でパスワードが変更された場合は、照合するバージョンが取得できない。
         if (reason.equals("changed")) {
             when(accounts.findLoginVersion(42L, account.getPassword())).thenReturn(null);
         }
         mvc.perform(post("/login").session(session).with(csrf())
-                        .param("mailAddress", account.getMailAddress())
-                        .param("password", reason.equals("password") ? "Wrong123" : "Example123"))
+                .param("mailAddress", account.getMailAddress())
+                .param("password", reason.equals("password") ? "Wrong123" : "Example123"))
                 .andExpect(unauthenticated())
                 .andExpect(redirectedUrl("/login?error=true"));
         if (reason.equals("changed")) {
@@ -486,9 +518,12 @@ public class DashboardCsrfWebTest {
             verifyNoInteractions(accounts);
         }
         assertNull(session.getAttribute("seqUserId"));
-        mvc.perform(get("/login").session(session)).andExpect(model().attribute("errorMessage", message));
-        mvc.perform(get("/login").session(session)).andExpect(model().attributeDoesNotExist("errorMessage"));
-        mvc.perform(get("/healthinforeference/index").session(session)).andExpect(redirectedUrl("/login"));
+        mvc.perform(get("/login").session(session))
+                .andExpect(model().attribute("errorMessage", message));
+        mvc.perform(get("/login").session(session))
+                .andExpect(model().attributeDoesNotExist("errorMessage"));
+        mvc.perform(get("/healthinforeference/index").session(session))
+                .andExpect(redirectedUrl("/login"));
     }
 
     /**
@@ -499,13 +534,17 @@ public class DashboardCsrfWebTest {
      */
     @Test
     void rejectsRequestsWithoutDashboardIdentity() throws Exception {
-        for (String path : new String[] { "/healthinfo/input", "/healthinforeference/refer",
-                "/healthinforeference/csvdownload", "/healthinfo/exceldownload", "/healthinfofile/input" }) {
+        for (String path : new String[] { "/healthinfo/input",
+                "/healthinforeference/refer",
+                "/healthinforeference/csvdownload", "/healthinfo/exceldownload",
+                "/healthinfofile/input" }) {
             mvc.perform(get(path)).andExpect(redirectedUrl("/login"));
         }
-        mvc.perform(post("/healthinfo/confirm").with(csrf())).andExpect(redirectedUrl("/login"));
+        mvc.perform(post("/healthinfo/confirm").with(csrf()))
+                .andExpect(redirectedUrl("/login"));
         session.setAttribute("seqUserId", 42L);
-        mvc.perform(get("/healthinforeference/index").session(session).with(user("guest").roles("GUEST")))
+        mvc.perform(get("/healthinforeference/index").session(session)
+                .with(user("guest").roles("GUEST")))
                 .andExpect(redirectedUrl("/login"));
         assertTrue(session.isInvalid());
         verifyNoInteractions(health, files, accounts, storage);
@@ -521,10 +560,12 @@ public class DashboardCsrfWebTest {
     void preventsAccessDuringVersionLookupFailureAndAfterRecovery() throws Exception {
         login();
         when(accounts.findCurrentVersion(42L))
-                .thenThrow(new DataAccessResourceFailureException("offline")).thenReturn(4L);
+                .thenThrow(new DataAccessResourceFailureException("offline"))
+                .thenReturn(4L);
         mvc.perform(get("/healthinforeference/index").session(session))
                 .andExpect(status().isServiceUnavailable());
-        mvc.perform(get("/healthinfofile/input").session(session)).andExpect(redirectedUrl("/login"));
+        mvc.perform(get("/healthinfofile/input").session(session))
+                .andExpect(redirectedUrl("/login"));
         assertTrue(session.isInvalid());
         verifyNoInteractions(health, files, storage);
     }
@@ -541,18 +582,21 @@ public class DashboardCsrfWebTest {
      */
     @ParameterizedTest
     @CsvSource({ "1, 300", "300, 1" })
-    void acceptsLimitsAndRejectsUnverifiedCompletion(String height, String weight) throws Exception {
+    void acceptsLimitsAndRejectsUnverifiedCompletion(String height, String weight)
+            throws Exception {
         login();
         mvc.perform(post("/healthinfo/confirm").session(session).with(csrf())
-                        .param("height", height).param("weight", weight))
+                .param("height", height).param("weight", weight))
                 .andExpect(view().name("healthinfo/confirm"));
         var saved = (HealthInfoForm) session.getAttribute("healthInfoForm");
         assertEquals(new BigDecimal(height), saved.getHeight());
         assertEquals(new BigDecimal(weight), saved.getWeight());
         var pending = session.getAttribute(MultiSubmitToken.TOKEN_NAME);
         assertNotNull(pending);
-        mvc.perform(post("/healthinfo/complete").session(session)).andExpect(status().isForbidden());
-        mvc.perform(post("/healthinfo/complete").session(session).with(csrf().useInvalidToken()))
+        mvc.perform(post("/healthinfo/complete").session(session))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/healthinfo/complete").session(session)
+                .with(csrf().useInvalidToken()))
                 .andExpect(status().isForbidden());
         assertEquals(pending, session.getAttribute(MultiSubmitToken.TOKEN_NAME));
         verifyNoInteractions(health);
@@ -581,13 +625,16 @@ public class DashboardCsrfWebTest {
             "170, 0.999, weight, 体重が不正な値です",
             "170, 300.001, weight, 体重が不正な値です"
     })
-    void redisplaysInvalidMeasurements(String height, String weight, String field, String message) throws Exception {
+    void redisplaysInvalidMeasurements(String height, String weight, String field,
+            String message) throws Exception {
         login();
         var result = mvc.perform(post("/healthinfo/confirm").session(session).with(csrf())
-                        .param("height", height).param("weight", weight))
+                .param("height", height).param("weight", weight))
                 .andExpect(view().name("healthinfo/input"))
-                .andExpect(model().attributeHasFieldErrors("healthInfoForm", field)).andReturn();
-        assertTrue(result.getResponse().getContentAsString(StandardCharsets.UTF_8).contains(message));
+                .andExpect(model().attributeHasFieldErrors("healthInfoForm", field))
+                .andReturn();
+        assertTrue(result.getResponse().getContentAsString(StandardCharsets.UTF_8)
+                .contains(message));
         assertNull(session.getAttribute("healthInfoForm"));
         verifyNoInteractions(health);
     }
@@ -605,12 +652,15 @@ public class DashboardCsrfWebTest {
         user.setPassword(passwordEncoder.encode("Example123"));
         user.setDeleteFlag(false);
         user.setPasswordExpire(LocalDate.of(2099, 1, 1));
-        when(users.findByMailAddress(user.getMailAddress())).thenReturn(Optional.of(user));
+        when(users.findByMailAddress(user.getMailAddress()))
+                .thenReturn(Optional.of(user));
         when(accounts.findLoginVersion(42L, user.getPassword())).thenReturn(3L);
         when(accounts.findCurrentVersion(42L)).thenReturn(3L);
-        var input = mvc.perform(get("/login").session(session)).andExpect(status().isOk()).andReturn();
+        var input = mvc.perform(get("/login").session(session)).andExpect(status().isOk())
+                .andReturn();
         mvc.perform(post("/login").session(session).param("_csrf", token(input, "/login"))
-                        .param("mailAddress", user.getMailAddress()).param("password", "Example123"))
+                .param("mailAddress", user.getMailAddress())
+                .param("password", "Example123"))
                 .andExpect(redirectedUrl("/top"))
                 .andExpect(authenticated().withUsername(user.getMailAddress()));
         assertEquals(42L, session.getAttribute("seqUserId"));
@@ -626,7 +676,8 @@ public class DashboardCsrfWebTest {
      */
     private void rejectPosts(String path) throws Exception {
         mvc.perform(post(path).session(session)).andExpect(status().isForbidden());
-        mvc.perform(post(path).session(session).param("_csrf", "invalid")).andExpect(status().isForbidden());
+        mvc.perform(post(path).session(session).param("_csrf", "invalid"))
+                .andExpect(status().isForbidden());
     }
 
     /**
@@ -639,7 +690,8 @@ public class DashboardCsrfWebTest {
      * @return 画面から送信するCSRFトークン
      */
     private String token(MvcResult result, String action) {
-        String html = new String(result.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
+        String html = new String(result.getResponse().getContentAsByteArray(),
+                StandardCharsets.UTF_8);
         var form = Pattern.compile("<form\\b[^>]*action=\"" + Pattern.quote(action)
                 + "\"[^>]*>.*?</form>", Pattern.DOTALL).matcher(html);
         assertTrue(form.find(), action);

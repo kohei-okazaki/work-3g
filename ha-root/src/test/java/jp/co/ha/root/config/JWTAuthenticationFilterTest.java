@@ -1,23 +1,16 @@
 package jp.co.ha.root.config;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
-import jakarta.servlet.ServletException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Set;
+
+import jakarta.servlet.ServletException;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -52,7 +45,8 @@ public class JWTAuthenticationFilterTest {
         when(manager.authenticate(any())).thenReturn(authenticated);
         JWTAuthenticationFilter filter = new JWTAuthenticationFilter(manager,
                 mock(JwtEncoder.class));
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/root/login");
+        MockHttpServletRequest request = new MockHttpServletRequest("POST",
+                "/api/root/login");
         request.setContent("""
                 {"seq_login_id":42,"password":"example"}
                 """.getBytes(StandardCharsets.UTF_8));
@@ -60,7 +54,8 @@ public class JWTAuthenticationFilterTest {
         assertSame(authenticated, filter.attemptAuthentication(request,
                 new MockHttpServletResponse()));
 
-        ArgumentCaptor<Authentication> credentials = ArgumentCaptor.forClass(Authentication.class);
+        ArgumentCaptor<Authentication> credentials = ArgumentCaptor
+                .forClass(Authentication.class);
         verify(manager).authenticate(credentials.capture());
         assertEquals(42L, credentials.getValue().getPrincipal());
         assertEquals("example", credentials.getValue().getCredentials());
@@ -78,7 +73,8 @@ public class JWTAuthenticationFilterTest {
         request.setContent("{".getBytes(StandardCharsets.UTF_8));
 
         var failure = assertThrows(BadCredentialsException.class,
-                () -> filter.attemptAuthentication(request, new MockHttpServletResponse()));
+                () -> filter.attemptAuthentication(request,
+                        new MockHttpServletResponse()));
         assertNull(failure.getCause());
         verifyNoInteractions(manager);
     }
@@ -140,7 +136,8 @@ public class JWTAuthenticationFilterTest {
         String authorization = response.getHeader("Authorization");
         assertNotNull(authorization);
         assertTrue(authorization.startsWith("Bearer "));
-        var claims = config.jwtDecoder(provider).decode(authorization.substring("Bearer ".length()));
+        var claims = config.jwtDecoder(provider)
+                .decode(authorization.substring("Bearer ".length()));
         assertEquals(Set.of("sub", "iat", "exp"), claims.getClaims().keySet());
         assertEquals("42", claims.getSubject());
         assertEquals(Duration.ofHours(8),

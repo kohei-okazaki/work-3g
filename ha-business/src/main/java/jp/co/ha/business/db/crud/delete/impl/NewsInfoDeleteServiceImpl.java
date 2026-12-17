@@ -5,7 +5,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import jp.co.ha.business.db.crud.delete.NewsInfoDeleteService;
 import jp.co.ha.common.db.annotation.Delete;
-import jp.co.ha.db.entity.NewsInfoKey;
 import jp.co.ha.db.mapper.NewsInfoMapper;
 
 /**
@@ -34,9 +33,7 @@ public class NewsInfoDeleteServiceImpl implements NewsInfoDeleteService {
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long seqNewsInfoId) {
 
-        NewsInfoKey key = new NewsInfoKey();
-        key.setSeqNewsInfoId(seqNewsInfoId);
-        mapper.deleteByPrimaryKey(key);
+        mapper.deleteByPrimaryKey(seqNewsInfoId);
     }
 
 }

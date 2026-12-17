@@ -1,8 +1,6 @@
 package jp.co.ha.business.api.healthinfoapp.controller;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
@@ -54,7 +52,8 @@ public class BaseAppApiControllerTest {
         request.setSeqUserId(19L);
         request.setApiKey("a".repeat(64));
 
-        ApiException error = assertThrows(ApiException.class, () -> controller().validate(request));
+        ApiException error = assertThrows(ApiException.class,
+                () -> controller().validate(request));
 
         assertEquals(CommonErrorCode.VALIDATE_ERROR, error.getErrorCode());
     }
@@ -65,7 +64,8 @@ public class BaseAppApiControllerTest {
      * @return アプリの標準バリデータを設定したコントローラ
      */
     private BaseAppApiController<HealthInfoReferenceApiRequest, HealthInfoReferenceApiResponse> controller() {
-        return new ReferenceController(new BeanValidator(validatorFactory.getValidator()));
+        return new ReferenceController(
+                new BeanValidator(validatorFactory.getValidator()));
     }
 
     /**
@@ -74,7 +74,8 @@ public class BaseAppApiControllerTest {
      * @version 1.0.0
      */
     public static class ReferenceController
-            extends BaseAppApiController<HealthInfoReferenceApiRequest, HealthInfoReferenceApiResponse> {
+            extends
+            BaseAppApiController<HealthInfoReferenceApiRequest, HealthInfoReferenceApiResponse> {
 
         /**
          * テスト対象の基底クラスに入力バリデーターを渡す。
@@ -87,7 +88,8 @@ public class BaseAppApiControllerTest {
         }
 
         @Override
-        public void accept(HealthInfoReferenceApiRequest request, HealthInfoReferenceApiResponse response) {
+        public void accept(HealthInfoReferenceApiRequest request,
+                HealthInfoReferenceApiResponse response) {
         }
     }
 }

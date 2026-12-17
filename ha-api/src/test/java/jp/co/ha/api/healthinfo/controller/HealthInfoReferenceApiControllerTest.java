@@ -1,11 +1,10 @@
 package jp.co.ha.api.healthinfo.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.math.BigDecimal;
 
@@ -100,7 +99,8 @@ public class HealthInfoReferenceApiControllerTest {
      * @return 健康情報照会のリクエストを実行する環境
      */
     private MockMvc mvc(HealthInfoReferenceService service) {
-        HealthInfoReferenceApiController controller = new HealthInfoReferenceApiController(new BeanValidator(validatorFactory.getValidator()),
+        HealthInfoReferenceApiController controller = new HealthInfoReferenceApiController(
+                new BeanValidator(validatorFactory.getValidator()),
                 service);
         return MockMvcBuilders.standaloneSetup(controller).build();
     }

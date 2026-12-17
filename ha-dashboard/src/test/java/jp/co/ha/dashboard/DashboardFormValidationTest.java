@@ -1,7 +1,7 @@
 package jp.co.ha.dashboard;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.junit.jupiter.params.provider.Arguments.arguments;
+import static org.junit.jupiter.params.provider.Arguments.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -65,7 +65,8 @@ public class DashboardFormValidationTest {
     @Test
     void keepsRequiredMessageForWhitespaceOnlyInput() {
         try (var factory = Validation.buildDefaultValidatorFactory()) {
-            var violations = factory.getValidator().validateValue(LoginForm.class, "mailAddress", " ".repeat(65));
+            var violations = factory.getValidator().validateValue(LoginForm.class,
+                    "mailAddress", " ".repeat(65));
             assertEquals(1, violations.size());
             assertEquals("メールアドレスが未入力です", violations.iterator().next().getMessage());
         }
@@ -119,14 +120,18 @@ public class DashboardFormValidationTest {
                 arguments(BreathingCapacityForm.class, "age", 150, 151),
                 arguments(CalorieCalcForm.class, "lifeWorkMetabolism",
                         BigDecimal.ONE, BigDecimal.ZERO),
-                arguments(HealthInfoForm.class, "height", new BigDecimal("300"), new BigDecimal("301")),
+                arguments(HealthInfoForm.class, "height", new BigDecimal("300"),
+                        new BigDecimal("301")),
                 arguments(HealthInfoReferenceForm.class, "seqHealthInfoId", "42", "abc"),
                 arguments(InquiryForm.class, "type", "10", ""),
-                arguments(LoginForm.class, "mailAddress", "member@example.test", "invalid"),
+                arguments(LoginForm.class, "mailAddress", "member@example.test",
+                        "invalid"),
                 arguments(UserRecoveryMailAddressInputForm.class, "mailAddress",
                         "member@example.test", "invalid"),
-                arguments(UserRecoveryForm.class, "confirmPassword", "Example123", "例".repeat(8)),
-                arguments(UserRegistForm.class, "goalWeight", new BigDecimal("65"), BigDecimal.ZERO),
+                arguments(UserRecoveryForm.class, "confirmPassword", "Example123",
+                        "例".repeat(8)),
+                arguments(UserRegistForm.class, "goalWeight", new BigDecimal("65"),
+                        BigDecimal.ZERO),
                 arguments(UserSettingForm.class, "deleteFlag", "0", "not-a-flag"));
     }
 }

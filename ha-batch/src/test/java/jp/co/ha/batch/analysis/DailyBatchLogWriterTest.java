@@ -1,6 +1,7 @@
 package jp.co.ha.batch.analysis;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.io.File;
@@ -36,9 +37,8 @@ public class DailyBatchLogWriterTest {
     /** 正常終了時のアップロード先 */
     private static final String S3_KEY = "analysis/20260115/batch_log.csv.gz";
     /** ヘッダーの列順と、終了日時が未設定のデータ行を含むCSVの期待値 */
-    private static final String EXPECTED_CSV = (
-            "jobInstanceId,jobName,startDate,endDate%n"
-                    + "42,日次集計,2026-01-15 01:02:03,%n").formatted();
+    private static final String EXPECTED_CSV = ("jobInstanceId,jobName,startDate,endDate%n"
+            + "42,日次集計,2026-01-15 01:02:03,%n").formatted();
 
     /** CSVとgzipを出力する一時ディレクトリ */
     @TempDir
@@ -84,7 +84,8 @@ public class DailyBatchLogWriterTest {
         doAnswer(invocation -> {
             File uploadedFile = invocation.getArgument(1);
             assertThat(uploadedFile.toPath()).isEqualTo(gzipPath);
-            try (GZIPInputStream input = new GZIPInputStream(Files.newInputStream(gzipPath))) {
+            try (GZIPInputStream input = new GZIPInputStream(
+                    Files.newInputStream(gzipPath))) {
                 assertThat(new String(input.readAllBytes(), StandardCharsets.UTF_8))
                         .isEqualTo(EXPECTED_CSV);
             }
@@ -110,7 +111,8 @@ public class DailyBatchLogWriterTest {
     public void retainsCsvOnFailure() throws Exception {
         writeCsv(BatchStatus.FAILED);
 
-        assertThat(Files.readString(tempDir.resolve(FILE_NAME + ".csv"))).isEqualTo(EXPECTED_CSV);
+        assertThat(Files.readString(tempDir.resolve(FILE_NAME + ".csv")))
+                .isEqualTo(EXPECTED_CSV);
         assertThat(tempDir.resolve(FILE_NAME + ".csv.gz")).doesNotExist();
         verifyNoInteractions(S3, SLACK);
     }
@@ -129,7 +131,8 @@ public class DailyBatchLogWriterTest {
             File file = invocation.getArgument(1);
             try (var input = new GZIPInputStream(Files.newInputStream(file.toPath()))) {
                 assertThat(new String(input.readAllBytes(), StandardCharsets.UTF_8))
-                        .isEqualTo("jobInstanceId,jobName,startDate,endDate" + System.lineSeparator());
+                        .isEqualTo("jobInstanceId,jobName,startDate,endDate"
+                                + System.lineSeparator());
             }
             return null;
         }).when(S3).putFile(eq(S3_KEY), any(File.class));

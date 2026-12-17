@@ -1,11 +1,10 @@
 package jp.co.ha.api.exception;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.util.stream.Stream;
 
@@ -68,7 +67,8 @@ public class RestApiExceptionHandlerTest {
      */
     @Test
     void preservesKnownErrorCodeAndNotifiesSlack() {
-        ApiException failure = new ApiException(CommonErrorCode.VALIDATE_ERROR, "入力値が不正です");
+        ApiException failure = new ApiException(CommonErrorCode.VALIDATE_ERROR,
+                "入力値が不正です");
         var result = handler().handleException(failure);
 
         String code = CommonErrorCode.VALIDATE_ERROR.getOuterErrorCode();
@@ -153,7 +153,8 @@ public class RestApiExceptionHandlerTest {
      *     MVCリクエストの実行に失敗した場合
      */
     @ParameterizedTest
-    @ValueSource(strings = { "{\"height\":170,\"weight\":null}", "{\"height\":170,\"weight\":\"\"}" })
+    @ValueSource(strings = { "{\"height\":170,\"weight\":null}",
+            "{\"height\":170,\"weight\":\"\"}" })
     void rejectsMissingWeight(String body) throws Exception {
         assertError(register(body), "CW0017", "weightが未設定です weight=");
         verifyNoInteractions(registration);
@@ -167,7 +168,8 @@ public class RestApiExceptionHandlerTest {
      */
     @Test
     void handlesMissingHeader() throws Exception {
-        assertError(mvc().perform(get("/api/4/healthinfo/17")), "CE0002", "予期せぬエラーが発生しました");
+        assertError(mvc().perform(get("/api/4/healthinfo/17")), "CE0002",
+                "予期せぬエラーが発生しました");
         verifyNoInteractions(reference);
     }
 
@@ -179,9 +181,12 @@ public class RestApiExceptionHandlerTest {
      */
     @Test
     void hidesUnexpectedFailureDetails() throws Exception {
-        var failure = new IllegalStateException("internal-only", new RuntimeException("private-cause"));
+        var failure = new IllegalStateException("internal-only",
+                new RuntimeException("private-cause"));
         doThrow(failure).when(reference).execute(any(), any());
-        assertError(mvc().perform(get("/api/4/healthinfo/17").header("Api-Key", "a".repeat(64))),
+        assertError(
+                mvc().perform(
+                        get("/api/4/healthinfo/17").header("Api-Key", "a".repeat(64))),
                 "CE0002", "予期せぬエラーが発生しました");
         verify(slack).sendError(ContentType.API, failure);
     }
@@ -212,9 +217,11 @@ public class RestApiExceptionHandlerTest {
      * @throws Exception
      *     応答を検証できない場合
      */
-    private void assertError(ResultActions result, String code, String detail) throws Exception {
+    private void assertError(ResultActions result, String code, String detail)
+            throws Exception {
         result.andExpect(status().isBadRequest())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(
+                        content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(content().json("""
                         {"result":"1","error":{"code":"%s","detail":"%s"}}
                         """.formatted(code, detail), JsonCompareMode.STRICT));

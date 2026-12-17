@@ -48,7 +48,7 @@ flowchart LR
 | [`ha-calc-api`](ha-calc-api/) | 基礎健康指標、カロリー、肺活量を計算する Lambda と API Gateway、独立した CloudFormation と配布手順。 |
 | [`ha_track`](ha_track/) | 健康情報連携 API と DynamoDB への蓄積。Docker・AWS でのサービス名は `ha-track`。 |
 | [`ha-business`](ha-business/) | Java アプリが共有する業務処理、DB 操作用サービス、HTTP クライアント、AWS や Slack への連携、業務 DTO。 |
-| [`ha-db`](ha-db/) | MyBatis の Entity、Key、Example、Mapper、SQL マッピング、DB 設定、キャッシュ、Flyway マイグレーション。 |
+| [`ha-db`](ha-db/) | 主キーを直接保持するテーブル別 Entity、所有者確認用の CompositeHealthInfoKey、Example、Mapper、SQL マッピング、DB 設定、キャッシュ、Flyway マイグレーション。 |
 | [`ha-common`](ha-common/) | 例外、入力検証、変換、ファイル入出力などの Java 共通処理。 |
 | [`ha-pom`](ha-pom/pom.xml) | Java モジュールの Maven 親 POM 兼集約 POM。共通の依存宣言・バージョン、環境プロファイルと品質チェックを管理。 |
 | [`ha-build`](ha-build/) とルートの `Dockerfile.*` | ローカル開発の Compose、起動スクリプト、コンテナのビルド定義。 |

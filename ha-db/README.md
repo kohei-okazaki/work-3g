@@ -49,6 +49,8 @@
 
 テーブルごとに利用中の操作だけを公開する。[#1335 の利用一覧](../ha-docs/content/04_plans/1335/plan.md) に各メソッドと呼び出し元を記載した。`custom` の移行候補は [#1345 の調査結果](baseline-1345.md) を参照する。
 
+単一主キーは Entity に直接保持する。ファイル設定と複合ユーザの検索にはユーザ ID、お知らせの物理削除にはお知らせ ID を渡す。健康情報の詳細検索には [CompositeHealthInfoKey](src/main/java/jp/co/ha/db/entity/custom/CompositeHealthInfoKey.java) で健康情報 ID と所有者のユーザ ID を両方渡す。[主キーと利用箇所の一覧](../ha-docs/content/04_plans/1336/plan.md)
+
 | 処理 | 担当する Mapper |
 | --- | --- |
 | 単一テーブルの CRUD・検索 | 各テーブルの Mapper。全列登録と全列更新は NULL も渡し、部分更新は設定された列を対象とする。Example による検索・件数取得では `createCriteria()` や `or()` で条件を追加する。 |
