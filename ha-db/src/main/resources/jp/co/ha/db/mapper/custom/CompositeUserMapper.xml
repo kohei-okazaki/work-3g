@@ -77,8 +77,8 @@
         ON U.SEQ_USER_ID = HF.SEQ_USER_ID
     WHERE
       U.DELETE_FLAG = FALSE
-    <if test="orderByClause != null">
-      order by ${orderByClause}
+    <if test="orderByClause != null and !orderByClause.isEmpty()">
+      order by ${@jp.co.ha.db.entity.ExampleSql@USER.joinedOrderBy(orderByClause)}
     </if>
     <if test="pageable != null">
       LIMIT #{pageable.offset}, #{pageable.pageSize}

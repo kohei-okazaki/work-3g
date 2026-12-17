@@ -28,6 +28,7 @@ import org.testcontainers.mysql.MySQLContainer;
 
 import jp.co.ha.db.entity.ApiLog;
 import jp.co.ha.db.entity.HealthInfo;
+import jp.co.ha.db.entity.HealthInfoExample;
 import jp.co.ha.db.entity.InquiryManagement;
 import jp.co.ha.db.entity.InquiryManagementExample;
 import jp.co.ha.db.entity.InquiryTypeMt;
@@ -189,6 +190,17 @@ public class MapperMySqlTest {
             assertNotNull(row.getSeqHealthInfoId());
             assertEquals(time, mapper.selectByPrimaryKey(row).getHealthInfoRegDate());
         }
+        var example = new HealthInfoExample();
+        example.createCriteria().andSeqUserIdEqualTo(1L).andDeleteFlagEqualTo(false);
+        example.setOrderByClause("HEALTH_INFO_REG_DATE ASC,SEQ_HEALTH_INFO_ID DESC");
+        example.setLimit(0);
+        assertTrue(mapper.selectByExample(example).isEmpty());
+        example.setLimit(2);
+        assertEquals(List.of(from, from.plusHours(2)), mapper.selectByExample(example)
+                .stream().map(HealthInfo::getHealthInfoRegDate).toList());
+        example.setPageable(PageRequest.of(1, 1));
+        assertEquals(List.of(from.plusHours(2)), mapper.selectByExample(example)
+                .stream().map(HealthInfo::getHealthInfoRegDate).toList());
         assertEquals(List.of(to, from), mapper.selectByHealthInfoRegDate(from, to, 0, 2)
                 .stream().map(HealthInfo::getHealthInfoRegDate).toList());
         assertEquals(from.plusHours(2), mapper.selectByHealthInfoRegDate(from, to, 2, 2)

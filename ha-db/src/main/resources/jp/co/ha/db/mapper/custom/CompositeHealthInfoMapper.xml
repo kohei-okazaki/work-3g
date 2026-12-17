@@ -63,8 +63,8 @@
         AND BRM.DELETE_FLAG = false
     WHERE
       HI.DELETE_FLAG = false
-    <if test="orderByClause != null">
-      order by ${orderByClause}
+    <if test="orderByClause != null and !orderByClause.isEmpty()">
+      order by ${@jp.co.ha.db.entity.ExampleSql@HEALTH_INFO.joinedOrderBy(orderByClause)}
     </if>
     <if test="pageable != null">
       LIMIT #{pageable.offset}, #{pageable.pageSize}

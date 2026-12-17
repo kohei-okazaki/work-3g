@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.apache.ibatis.builder.BuilderException;
 import org.apache.ibatis.mapping.BoundSql;
 import org.apache.ibatis.mapping.ParameterMapping;
 import org.apache.ibatis.session.Configuration;
@@ -44,6 +45,11 @@ public class ActiveRecordMapperSqlTest {
         example.setOrderByClause("U.SEQ_USER_ID DESC");
         assertEquals(base + " ORDER BY U.SEQ_USER_ID DESC",
                 normalized(sql(CompositeUserMapper.class, "selectAll", example)));
+        example.setOrderByClause("SEQ_USER_ID DESC");
+        assertEquals(base + " ORDER BY U.SEQ_USER_ID DESC",
+                normalized(sql(CompositeUserMapper.class, "selectAll", example)));
+        example.setOrderByClause("HF.SEQ_USER_ID DESC");
+        assertThrows(BuilderException.class, () -> sql(CompositeUserMapper.class, "selectAll", example));
     }
 
     /** 回復対象のアカウント検索では更新用の検索にだけ行ロックを付ける。 */

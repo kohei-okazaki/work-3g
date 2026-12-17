@@ -128,8 +128,8 @@ public class HealthInfoSearchServiceImplTest {
         BoundSql boundSql = selectedBoundSql();
         String sql = normalizedSql(boundSql);
         assertAll(
-                () -> assertTrue(sql.endsWith("WHERE ( SEQ_USER_ID = ? AND DELETE_FLAG = ? ) ORDER BY SEQ_HEALTH_INFO_ID DESC LIMIT 1"), sql),
-                () -> assertEquals(List.of(42L, false), boundValues(boundSql)));
+                () -> assertTrue(sql.endsWith("WHERE ( SEQ_USER_ID = ? AND DELETE_FLAG = ? ) ORDER BY SEQ_HEALTH_INFO_ID DESC LIMIT ?"), sql),
+                () -> assertEquals(List.of(42L, false, 1), boundValues(boundSql)));
     }
 
     /**
@@ -162,8 +162,8 @@ public class HealthInfoSearchServiceImplTest {
         BoundSql boundSql = selectedBoundSql();
         String sql = normalizedSql(boundSql);
         assertAll(
-                () -> assertTrue(sql.endsWith("WHERE ( SEQ_USER_ID = ? AND DELETE_FLAG = ? ) ORDER BY SEQ_HEALTH_INFO_ID DESC LIMIT 2"), sql),
-                () -> assertEquals(List.of(42L, false), boundValues(boundSql)));
+                () -> assertTrue(sql.endsWith("WHERE ( SEQ_USER_ID = ? AND DELETE_FLAG = ? ) ORDER BY SEQ_HEALTH_INFO_ID DESC LIMIT ?"), sql),
+                () -> assertEquals(List.of(42L, false, 2), boundValues(boundSql)));
     }
 
     /**
@@ -287,8 +287,8 @@ public class HealthInfoSearchServiceImplTest {
         String sql = normalizedSql(boundSql);
         assertAll(
                 () -> assertTrue(sql.contains("WHERE ( SEQ_HEALTH_INFO_ID < ? AND SEQ_USER_ID = ? AND DELETE_FLAG = ? )"), sql),
-                () -> assertTrue(sql.endsWith("ORDER BY SEQ_HEALTH_INFO_ID DESC LIMIT 1"), sql),
-                () -> assertEquals(List.of(100L, 42L, false), boundValues(boundSql)));
+                () -> assertTrue(sql.endsWith("ORDER BY SEQ_HEALTH_INFO_ID DESC LIMIT ?"), sql),
+                () -> assertEquals(List.of(100L, 42L, false, 1), boundValues(boundSql)));
     }
 
     /**

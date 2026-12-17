@@ -6,9 +6,11 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
+import org.apache.ibatis.builder.BuilderException;
 import org.apache.ibatis.executor.keygen.Jdbc3KeyGenerator;
 import org.apache.ibatis.executor.keygen.SelectKeyGenerator;
 import org.apache.ibatis.mapping.ParameterMapping;
@@ -159,7 +161,42 @@ public class MapperContractTest {
 
         example.clear();
         example.setPageable(null);
-        assertTrue(normalize(select.getBoundSql(example).getSql()).endsWith("FROM API_LOG LIMIT 3"));
+        var limited = select.getBoundSql(example);
+        assertTrue(normalize(limited.getSql()).endsWith("FROM API_LOG LIMIT ?"));
+        assertEquals(3, limited.getParameterMappings().getFirst().getValue());
+    }
+
+    /** 通常検索とRowBounds検索の両方で、許可した列と方向だけを順序どおり使用する。 */
+    @Test
+    void validatesEverySortKeyBeforeRendering() {
+        var configuration = new Configuration();
+        configuration.addMapper(ApiLogMapper.class);
+        var example = new ApiLogExample();
+        for (String method : List.of("selectByExample", "selectByExampleWithRowbounds")) {
+            var select = configuration.getMappedStatement(ApiLogMapper.class.getName() + "." + method);
+            example.setOrderByClause("REG_DATE DESC,SEQ_API_LOG_ID ASC");
+            assertTrue(normalize(select.getBoundSql(example).getSql())
+                    .endsWith("ORDER BY REG_DATE DESC, SEQ_API_LOG_ID ASC"));
+            for (String invalid : List.of("UNKNOWN ASC", "SEQ_USER_ID ASC", "REG_DATE SIDEWAYS",
+                    "REG_DATE DESC,UNKNOWN ASC", "REG_DATE ASC EXTRA", "REG_DATE ASC,")) {
+                example.setOrderByClause(invalid);
+                assertThrows(BuilderException.class, () -> select.getBoundSql(example));
+            }
+        }
+    }
+
+    /** Mapperを直接呼ぶ場合も、Exampleの定義にない列・演算子はSQLに展開しない。 */
+    @Test
+    void rejectsUnrecognizedCriteriaAtTheSqlBoundary() {
+        var configuration = new Configuration();
+        configuration.addMapper(ApiLogMapper.class);
+        var count = configuration.getMappedStatement(ApiLogMapper.class.getName() + ".countByExample");
+        for (String invalid : List.of("SEQ_USER_ID =", "REG_DATE invalid", "API_NAME = EXTRA")) {
+            var criterion = Map.of("condition", invalid, "singleValue", true, "value", "test");
+            var group = Map.of("valid", true, "criteria", List.of(criterion));
+            var parameters = Map.of("oredCriteria", List.of(group));
+            assertThrows(BuilderException.class, () -> count.getBoundSql(parameters));
+        }
     }
 
     /**
@@ -238,10 +275,13 @@ public class MapperContractTest {
         configuration.addMapper(HealthInfoMapper.class);
         var select = configuration.getMappedStatement(HealthInfoMapper.class.getName() + ".selectByExample");
         BaseExample example = new HealthInfoExample();
+        assertThrows(IllegalArgumentException.class, () -> example.setLimit(-1));
         assertFalse(normalize(select.getBoundSql(example).getSql()).contains(" LIMIT "));
 
         example.setLimit(5);
-        assertTrue(normalize(select.getBoundSql(example).getSql()).endsWith("LIMIT 5"));
+        var limited = select.getBoundSql(example);
+        assertTrue(normalize(limited.getSql()).endsWith("LIMIT ?"));
+        assertEquals(5, limited.getParameterMappings().getFirst().getValue());
 
         example.setPageable(PageRequest.of(2, 10));
         var paged = select.getBoundSql(example);

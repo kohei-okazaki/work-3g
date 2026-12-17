@@ -32,8 +32,13 @@ public abstract class BaseExample {
      *
      * @param limit
      *     検索上限数
+     * @throws IllegalArgumentException
+     *     検索上限数が負の場合
      */
     public void setLimit(Integer limit) {
+        if (limit != null && limit < 0) {
+            throw new IllegalArgumentException("検索上限数は0以上で指定してください");
+        }
         this.limit = limit;
     }
 
