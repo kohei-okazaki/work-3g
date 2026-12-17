@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import jp.co.ha.common.crypt.Crypter;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
@@ -29,9 +30,24 @@ public class DatabaseSupportTest {
 
         assertEquals("date DESC,seq ASC", option.getOrderBy());
         assertEquals(40, option.getLimit());
-        assertEquals(30, option.toRowBounds().getOffset());
-        assertEquals(15, option.toRowBounds().getLimit());
+        assertEquals(30, option.getPageable().getOffset());
+        assertEquals(15, option.getPageable().getPageSize());
         assertEquals(10000, new SelectOptionBuilder().build().getLimit());
+    }
+
+    /** 大きい開始位置を保持し、無効なページ条件での検索を拒否する。 */
+    @Test
+    void validatesPageRangeWithoutNarrowingOffset() {
+        var option = new SelectOptionBuilder().pageable(PageRequest.of(Integer.MAX_VALUE, 2)).build();
+        assertEquals(4294967294L, option.getPageable().getOffset());
+        assertThrows(IllegalArgumentException.class, () -> new SelectOptionBuilder().limit(-1).build());
+        assertThrows(IllegalArgumentException.class, () -> new SelectOptionBuilder().pageable(Pageable.unpaged()).build());
+        var invalid = mock(Pageable.class);
+        when(invalid.getPageSize()).thenReturn(0);
+        assertThrows(IllegalArgumentException.class, () -> new SelectOptionBuilder().pageable(invalid).build());
+        when(invalid.getPageSize()).thenReturn(10);
+        when(invalid.getOffset()).thenReturn(-1L);
+        assertThrows(IllegalArgumentException.class, () -> new SelectOptionBuilder().pageable(invalid).build());
     }
 
     /** 暗号化対象の項目だけを変換し、未設定値と公開項目を保持することを確認する。 */

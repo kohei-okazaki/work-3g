@@ -51,8 +51,8 @@
     <if test="_parameter != null">
       <include refid="Example_Where_Clause" />
     </if>
-    <if test="orderByClause != null and !orderByClause.isEmpty()">
-      order by ${@jp.co.ha.db.entity.ExampleSql@NEWS_INFO.orderBy(orderByClause)}
+    <if test="pageable != null or (orderByClause != null and !orderByClause.isEmpty())">
+      order by ${@jp.co.ha.db.entity.ExampleSql@NEWS_INFO.orderBy(orderByClause, pageable != null)}
     </if>
     <choose>
       <when test="pageable != null">

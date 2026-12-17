@@ -195,7 +195,7 @@ public class HealthInfoSearchServiceImplTest {
                         "WHERE ( SEQ_USER_ID = ? AND HEALTH_INFO_REG_DATE BETWEEN ? AND ? AND DELETE_FLAG = ? )"),
                         sql),
                 () -> assertTrue(
-                        sql.endsWith("ORDER BY HEALTH_INFO_REG_DATE DESC LIMIT ?, ?"),
+                        sql.endsWith("ORDER BY HEALTH_INFO_REG_DATE DESC, SEQ_HEALTH_INFO_ID DESC LIMIT ?, ?"),
                         sql),
                 () -> assertEquals(List.of(42L, from, to, false, 20L, 10),
                         boundValues(boundSql)));

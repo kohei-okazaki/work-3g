@@ -36,8 +36,8 @@
         ON (IM.INQUIRY_TYPE = TM.INQUIRY_TYPE AND TM.DELETE_FLAG = FALSE)
     WHERE
       IM.DELETE_FLAG = false
-    <if test="orderByClause != null and !orderByClause.isEmpty()">
-      ORDER BY ${@jp.co.ha.db.entity.ExampleSql@INQUIRY_MANAGEMENT.joinedOrderBy(orderByClause)}
+    <if test="pageable != null or (orderByClause != null and !orderByClause.isEmpty())">
+      ORDER BY ${@jp.co.ha.db.entity.ExampleSql@INQUIRY_MANAGEMENT.joinedOrderBy(orderByClause, pageable != null)}
     </if>
     <if test="pageable != null">
       LIMIT #{pageable.offset}, #{pageable.pageSize}

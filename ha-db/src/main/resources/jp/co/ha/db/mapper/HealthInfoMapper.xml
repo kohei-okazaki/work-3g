@@ -62,8 +62,8 @@
     <if test="_parameter != null">
       <include refid="Example_Where_Clause" />
     </if>
-    <if test="orderByClause != null and !orderByClause.isEmpty()">
-      order by ${@jp.co.ha.db.entity.ExampleSql@HEALTH_INFO.orderBy(orderByClause)}
+    <if test="pageable != null or (orderByClause != null and !orderByClause.isEmpty())">
+      order by ${@jp.co.ha.db.entity.ExampleSql@HEALTH_INFO.orderBy(orderByClause, pageable != null)}
     </if>
     <choose>
       <when test="pageable != null">
@@ -131,6 +131,7 @@
 
 
   <select id="selectByHealthInfoRegDate" parameterType="map" resultMap="BaseResultMap">
+    <bind name="_skiprows" value="@jp.co.ha.db.BatchPaging@offset(_parameter)" />
     SELECT
       SEQ_HEALTH_INFO_ID
       , SEQ_USER_ID

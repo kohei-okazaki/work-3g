@@ -4,7 +4,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.StringJoiner;
 
-import org.apache.ibatis.session.RowBounds;
 import org.springframework.data.domain.Pageable;
 
 import jp.co.ha.common.util.Builder;
@@ -40,8 +39,21 @@ public class SelectOption {
         /** 検索結果の取得開始位置と取得件数を指定するページ条件。 */
         private Pageable pageable;
 
+        /**
+         * 上限数とページ条件を検証して検索オプションを生成する。
+         *
+         * @return 検索オプション
+         * @throws IllegalArgumentException
+         *     検索上限数またはページ指定が不正な場合
+         */
         @Override
         public SelectOption build() {
+            if (limit < 0) {
+                throw new IllegalArgumentException("検索上限数は0以上で指定してください");
+            }
+            if (pageable != null) {
+                requirePage(pageable);
+            }
             return new SelectOption(this);
         }
 
@@ -113,13 +125,19 @@ public class SelectOption {
     }
 
     /**
-     * {@linkplain RowBounds}に変換する
+     * ページ指定がある場合に、DBで取得できる範囲かを確認する。
      *
-     * @return MyBatisへ渡す検索開始位置と最大件数
+     * @param page
+     *     ページ指定
+     * @return 検証済みのページ指定
+     * @throws IllegalArgumentException
+     *     ページ未指定、負の開始位置または正でない取得件数の場合
      */
-    public RowBounds toRowBounds() {
-        return new RowBounds((int) getPageable().getOffset(),
-                getPageable().getPageSize());
+    public static Pageable requirePage(Pageable page) {
+        if (page == null || page.isUnpaged() || page.getOffset() < 0 || page.getPageSize() <= 0) {
+            throw new IllegalArgumentException("開始位置は0以上、ページ件数は1以上で指定してください");
+        }
+        return page;
     }
 
     /**

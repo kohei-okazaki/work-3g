@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.ibatis.datasource.unpooled.UnpooledDataSource;
 import org.apache.ibatis.exceptions.PersistenceException;
@@ -38,7 +39,9 @@ import jp.co.ha.db.entity.RootUserRoleDetailMt;
 import jp.co.ha.db.entity.User;
 import jp.co.ha.db.entity.UserExample;
 import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
+import jp.co.ha.db.entity.custom.CompositeInquiry;
 import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
+import jp.co.ha.db.entity.custom.CustomJobData;
 import jp.co.ha.db.mapper.ApiLogMapper;
 import jp.co.ha.db.mapper.HealthInfoFileSettingMapper;
 import jp.co.ha.db.mapper.HealthInfoMapper;
@@ -85,6 +88,7 @@ public class MapperMySqlTest {
         configuration.addMapper(DataPurgeMapper.class);
         configuration.addMapper(CompositeInquriyMapper.class);
         configuration.addMapper(RecoveryMailMapper.class);
+        configuration.addMapper(CustomJobMapper.class);
         factory = new SqlSessionFactoryBuilder().build(configuration);
     }
 
@@ -366,6 +370,74 @@ public class MapperMySqlTest {
         assertEquals("不具合", next.getInquiryTypeName());
         example.setPageable(PageRequest.of(2, 1));
         assertTrue(mapper.selectAll(example).isEmpty());
+    }
+
+    /** 登録日時が同じ問い合わせを主キー順で一度ずつ取得し、件数にはページ指定を適用しない。 */
+    @Test
+    void pagesTiedInquiriesWithoutSkippingRows() {
+        var mapper = session.getMapper(CompositeInquriyMapper.class);
+        var example = new InquiryManagementExample();
+        example.setOrderByClause("REG_DATE ASC");
+        example.setPageable(PageRequest.of(0, 2));
+        assertTrue(mapper.selectAll(example).isEmpty());
+        for (String title : List.of("one", "two", "hidden", "three", "four", "five")) {
+            insertInquiry(title, "00", title.equals("hidden"));
+        }
+        var expected = List.of(List.of("one", "two"), List.of("three", "four"), List.of("five"), List.of());
+        for (int page = 0; page < expected.size(); page++) {
+            example.setPageable(PageRequest.of(page, 2));
+            assertEquals(expected.get(page), mapper.selectAll(example).stream().map(CompositeInquiry::getTitle).toList());
+        }
+        example.createCriteria().andDeleteFlagEqualTo(false);
+        assertEquals(5L, session.getMapper(InquiryManagementMapper.class).countByExample(example));
+    }
+
+    /**
+     * 実行履歴を先に区切り、同じ実行の引数をページ境界で分割しない。
+     *
+     * @throws SQLException
+     *     実行履歴の準備に失敗した場合
+     */
+    @Test
+    void pagesExecutionsBeforeJoiningParameters() throws SQLException {
+        var mapper = session.getMapper(CustomJobMapper.class);
+        assertEquals(0L, mapper.count());
+        assertTrue(mapper.selectPageable(PageRequest.of(0, 1)).isEmpty());
+        try (var statement = session.getConnection().createStatement()) {
+            statement.executeUpdate("INSERT INTO BATCH_JOB_INSTANCE (JOB_INSTANCE_ID, JOB_NAME) VALUES (1,'a'), (2,'b')");
+            statement.executeUpdate("""
+                    INSERT INTO BATCH_JOB_EXECUTION
+                      (JOB_EXECUTION_ID, JOB_INSTANCE_ID, CREATE_TIME, START_TIME, END_TIME, STATUS)
+                    VALUES (11,1,'2026-02-01','2026-02-01','2026-02-01','FAILED'),
+                           (12,1,'2026-02-01','2026-02-01','2026-02-01','COMPLETED'),
+                           (13,2,'2026-02-01','2026-02-01','2026-02-01','STOPPED')
+                    """);
+            statement.executeUpdate("""
+                    INSERT INTO BATCH_JOB_EXECUTION_PARAMS
+                      (JOB_EXECUTION_ID, PARAMETER_NAME, PARAMETER_TYPE, PARAMETER_VALUE, IDENTIFYING)
+                    VALUES (11,'run.id','Long','1','Y'), (12,'day','String','01','Y'), (12,'area','String','A','Y')
+                    """);
+        }
+        // JDBCによる準備はMyBatisのセッションキャッシュを無効化しない。
+        session.clearCache();
+        assertEquals(3L, mapper.count());
+        var first = mapper.selectPageable(PageRequest.of(0, 1));
+        assertEquals(1, first.size());
+        assertNull(first.getFirst().getParameterName());
+        assertEquals("FAILED", first.getFirst().getStatus());
+        var middle = mapper.selectPageable(PageRequest.of(1, 1));
+        assertEquals(List.of("area", "day"), middle.stream().map(CustomJobData::getParameterName).toList());
+        assertEquals(List.of("STOPPED"), mapper.selectPageable(PageRequest.of(2, 1)).stream()
+                .map(CustomJobData::getStatus).toList());
+        assertTrue(mapper.selectPageable(PageRequest.of(3, 1)).isEmpty());
+
+        var from = LocalDateTime.of(2026, 1, 30, 0, 0);
+        var expected = List.of("FAILED", "COMPLETED", "STOPPED");
+        for (int page = 0; page < expected.size(); page++) {
+            List<CustomJobData> rows = session.selectList(CustomJobMapper.class.getName() + ".selectByCreateTime",
+                    Map.of("from", from, "to", from.plusDays(5), "_page", page, "_skiprows", page, "_pagesize", 1));
+            assertEquals(List.of(expected.get(page)), rows.stream().map(CustomJobData::getStatus).toList());
+        }
     }
 
     /** 送信の二重開始と期限を超える再試行を拒否し、再取得時に試行回数を引き継ぐ。 */

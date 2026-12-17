@@ -84,7 +84,7 @@ public class HealthInfoReaderTest {
     }
 
     /**
-     * 日次APIログをIDと異なる登録日時順で読み、削除行と翌日の行を除く。
+     * 日次APIログを登録日時・IDの順で1件ずつ読み、削除行と翌日の行を除く。
      *
      * @throws Exception
      *     ページの読み込みに失敗した場合
@@ -102,12 +102,14 @@ public class HealthInfoReaderTest {
         jdbc.update("""
                 INSERT INTO API_LOG (SEQ_API_LOG_ID, REG_DATE, DELETE_FLAG) VALUES
                 (1, '2024-02-29 23:59:59', false), (2, '2024-02-29 00:00:00', false),
-                (3, '2024-02-29 12:00:00', true), (4, '2024-03-01 00:00:00', false)
+                (3, '2024-02-29 12:00:00', true), (4, '2024-03-01 00:00:00', false),
+                (5, '2024-02-29 00:00:00', false)
                 """);
         var reader = new DailyApiLogReader(factory, "20240229", properties);
         try {
             reader.open(new ExecutionContext());
             assertEquals(2L, reader.read().getSeqApiLogId());
+            assertEquals(5L, reader.read().getSeqApiLogId());
             assertEquals(1L, reader.read().getSeqApiLogId());
             assertNull(reader.read());
         } finally {

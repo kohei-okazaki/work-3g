@@ -2,6 +2,8 @@ package jp.co.ha.db.entity;
 
 import org.springframework.data.domain.Pageable;
 
+import jp.co.ha.common.db.SelectOption;
+
 /**
  * MyBatisの検索条件クラスに共通のオプションを保持する。
  * 各オプションは対応するSQLをマッパーのXMLに定義して利用する。
@@ -74,10 +76,12 @@ public abstract class BaseExample {
      * マッパーの検索結果をページ分割する条件を設定する。
      *
      * @param pageable
-     *     ページ位置と取得件数を指定する条件
+     *     ページ位置と取得件数を指定する条件。ページ指定なしの場合はnull
+     * @throws IllegalArgumentException
+     *     開始位置・件数が不正、またはunpagedを指定した場合
      */
     public void setPageable(Pageable pageable) {
-        this.pageable = pageable;
+        this.pageable = pageable == null ? null : SelectOption.requirePage(pageable);
     }
 
 }

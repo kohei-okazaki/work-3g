@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.json.JsonCompareMode;
@@ -329,7 +330,7 @@ public class RootPagedApiTest {
     }
 
     /**
-     * 同じジョブ実行IDのパラメータ行を1件にまとめ、パラメータなしのジョブも残す。
+     * 同じジョブインスタンスIDのパラメータ行を1件にまとめ、パラメータなしのジョブも残す。
      */
     @Test
     void groupsJobParametersByInstanceInQueryOrder() {
@@ -363,6 +364,19 @@ public class RootPagedApiTest {
         var selection = ArgumentCaptor.forClass(SelectOption.class);
         verify(search).findAll(selection.capture());
         assertEquals(5L, selection.getValue().getPageable().getOffset());
+    }
+
+    /** 同じインスタンスの先頭の実行に引数がない場合も、後続実行の引数を表示する。 */
+    @Test
+    void collectsParametersFromLaterExecutions() {
+        var search = mock(BatchJobSearchService.class);
+        var first = jobRow(32L, null, null);
+        first.setStatus("FAILED");
+        when(search.findAll(any(SelectOption.class))).thenReturn(List.of(first, jobRow(32L, "format", "csv")));
+        var jobs = new JobServiceImpl(search).getJobList(PageRequest.of(0, 2));
+        assertEquals(1, jobs.size());
+        assertEquals("FAILED", jobs.getFirst().getStatus());
+        assertEquals("csv", jobs.getFirst().getParameterList().getFirst().getValue());
     }
 
     /**

@@ -50,40 +50,24 @@ public class JobServiceImpl implements JobService {
 
         for (CustomJobData jobEntity : searchService.findAll(selectOption)) {
 
-            if (jobMap.containsKey(Long.valueOf(jobEntity.getJobInstanceId()))) {
-                // 既知のjobInstanceIdの場合
-
-                if (hasParam(jobEntity)) {
-                    // 引数が指定されている場合
-                    JobParameter jobParam = new JobParameter();
-                    jobParam.setName(jobEntity.getParameterName());
-                    jobParam.setValue(jobEntity.getParameterValue());
-                    jobMap.get(Long.valueOf(jobEntity.getJobInstanceId()))
-                            .getParameterList()
-                            .add(jobParam);
-                }
-
-                continue;
-            }
-
-            Job job = new Job();
-            job.setJobInstanceId(jobEntity.getJobInstanceId());
-            job.setStartTime(jobEntity.getStartTime());
-            job.setEndTime(jobEntity.getEndTime());
-            job.setStatus(jobEntity.getStatus());
-            job.setJobName(jobEntity.getJobName());
-
+            Job job = jobMap.computeIfAbsent(jobEntity.getJobInstanceId(), id -> {
+                Job first = new Job();
+                first.setJobInstanceId(id);
+                first.setStartTime(jobEntity.getStartTime());
+                first.setEndTime(jobEntity.getEndTime());
+                first.setStatus(jobEntity.getStatus());
+                first.setJobName(jobEntity.getJobName());
+                return first;
+            });
             if (hasParam(jobEntity)) {
-                // バッチ引数が指定されている場合
-                List<JobParameter> jobParamList = new ArrayList<>();
-                JobParameter jobParam = new JobParameter();
-                jobParam.setName(jobEntity.getParameterName());
-                jobParam.setValue(jobEntity.getParameterValue());
-                jobParamList.add(jobParam);
-                job.setParameterList(jobParamList);
+                if (job.getParameterList() == null) {
+                    job.setParameterList(new ArrayList<>());
+                }
+                JobParameter parameter = new JobParameter();
+                parameter.setName(jobEntity.getParameterName());
+                parameter.setValue(jobEntity.getParameterValue());
+                job.getParameterList().add(parameter);
             }
-
-            jobMap.put(Long.valueOf(jobEntity.getJobInstanceId()), job);
         }
         return jobMap.values().stream().toList();
     }

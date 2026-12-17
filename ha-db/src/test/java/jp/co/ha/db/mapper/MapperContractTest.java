@@ -141,7 +141,7 @@ public class MapperContractTest {
         String query = normalize(bound.getSql()).replace(" ", "");
         assertTrue(query.startsWith("SELECTDISTINCT"), query);
         assertTrue(query.endsWith("WHERE(API_NAMEIN(?,?)ANDREG_DATEBETWEEN?AND?)"
-                + "OR(DETAILISNULLANDDELETE_FLAG=?)ORDERBYREG_DATEDESCLIMIT?,?"), query);
+                + "OR(DETAILISNULLANDDELETE_FLAG=?)ORDERBYREG_DATEDESC,SEQ_API_LOG_IDDESCLIMIT?,?"), query);
         assertEquals(7, bound.getParameterMappings().size());
 
         example.clear();

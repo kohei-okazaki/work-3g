@@ -30,6 +30,20 @@ import jp.co.ha.db.mapper.UserMapper;
  */
 public class ActiveRecordMapperSqlTest {
 
+    /** Readerの不正な範囲や整数の乗算で折り返した開始位置をSQL実行前に拒否する。 */
+    @Test
+    void rejectsInvalidBatchPages() {
+        for (var invalid : List.of(Map.of("_skiprows", -1, "_pagesize", 10),
+                Map.of("_skiprows", 0, "_pagesize", 0),
+                Map.of("_page", 1073741824, "_skiprows", 0, "_pagesize", 4))) {
+            assertThrows(BuilderException.class, () -> sql(CompositeUserMapper.class, "selectAnalysisTarget", invalid));
+        }
+        var batch = sql(CompositeUserMapper.class, "selectAnalysisTarget",
+                Map.of("_page", 1, "_skiprows", 5, "_pagesize", 5));
+        assertTrue(normalized(batch).endsWith("ORDER BY U.SEQ_USER_ID ASC, HG.SEQ_HEALTH_GOAL_ID ASC LIMIT ?, ?"));
+        assertEquals(List.of("_skiprows", "_pagesize"), parameters(batch));
+    }
+
     /** ユーザ一覧の条件省略時にも削除済みユーザを除外し、並び順とページを独立に指定できる。 */
     @Test
     void appliesUserOrderingAndPagingIndependently() {
@@ -39,7 +53,7 @@ public class ActiveRecordMapperSqlTest {
         assertEquals(base, normalized(sql(CompositeUserMapper.class, "selectAll", example)));
         example.setPageable(PageRequest.of(2, 5));
         var page = sql(CompositeUserMapper.class, "selectAll", example);
-        assertEquals(base + " LIMIT ?, ?", normalized(page));
+        assertEquals(base + " ORDER BY U.SEQ_USER_ID ASC LIMIT ?, ?", normalized(page));
         assertEquals(List.of("pageable.offset", "pageable.pageSize"), parameters(page));
         example.setPageable(null);
         example.setOrderByClause("U.SEQ_USER_ID DESC");
@@ -132,7 +146,7 @@ public class ActiveRecordMapperSqlTest {
         String sql = normalized(boundSql);
 
         assertAll(
-                () -> assertTrue(sql.endsWith("WHERE REG_DATE BETWEEN ? AND ? AND DELETE_FLAG = FALSE ORDER BY REG_DATE ASC LIMIT ?, ?"), sql),
+                () -> assertTrue(sql.endsWith("WHERE REG_DATE BETWEEN ? AND ? AND DELETE_FLAG = FALSE ORDER BY REG_DATE ASC, SEQ_API_LOG_ID ASC LIMIT ?, ?"), sql),
                 () -> assertEquals(List.of("from", "to", "_skiprows", "_pagesize"), parameters(boundSql)));
     }
 

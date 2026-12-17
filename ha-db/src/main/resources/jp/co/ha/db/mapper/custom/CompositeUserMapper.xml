@@ -77,8 +77,8 @@
         ON U.SEQ_USER_ID = HF.SEQ_USER_ID
     WHERE
       U.DELETE_FLAG = FALSE
-    <if test="orderByClause != null and !orderByClause.isEmpty()">
-      order by ${@jp.co.ha.db.entity.ExampleSql@USER.joinedOrderBy(orderByClause)}
+    <if test="pageable != null or (orderByClause != null and !orderByClause.isEmpty())">
+      order by ${@jp.co.ha.db.entity.ExampleSql@USER.joinedOrderBy(orderByClause, pageable != null)}
     </if>
     <if test="pageable != null">
       LIMIT #{pageable.offset}, #{pageable.pageSize}
@@ -86,6 +86,7 @@
   </select>
 
   <select id="selectAnalysisTarget" parameterType="map" resultMap="BaseResultMap">
+    <bind name="_skiprows" value="@jp.co.ha.db.BatchPaging@offset(_parameter)" />
     SELECT
       <!-- USER -->
         U.SEQ_USER_ID
@@ -115,7 +116,7 @@
     WHERE
       U.DELETE_FLAG = FALSE
     ORDER BY 
-      SEQ_USER_ID ASC
+      U.SEQ_USER_ID ASC, HG.SEQ_HEALTH_GOAL_ID ASC
     LIMIT 
       #{_skiprows},
       #{_pagesize}
