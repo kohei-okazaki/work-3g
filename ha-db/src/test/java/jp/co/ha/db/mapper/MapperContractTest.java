@@ -191,6 +191,17 @@ public class MapperContractTest {
         configuration.addMapper(mapper);
         String namespace = mapper.getName() + ".";
 
+        // 空の条件群で WHERE が消える汎用書き込みは、XML から直接実行する経路も残さない。
+        for (String method : List.of("deleteByExample", "updateByExample", "updateByExampleSelective")) {
+            assertFalse(configuration.hasStatement(namespace + method), namespace + method);
+        }
+        for (String method : List.of("deleteByPrimaryKey", "updateByPrimaryKey", "updateByPrimaryKeySelective")) {
+            var statement = configuration.getMappedStatement(namespace + method);
+            var bound = statement.getBoundSql(entity.getConstructor().newInstance());
+            assertTrue(normalize(bound.getSql()).endsWith("WHERE " + column + " = ?"), bound.getSql());
+            assertEquals(property, bound.getParameterMappings().getLast().getProperty());
+        }
+
         var keyBean = SystemMetaObject.forObject(key);
         keyBean.setValue(property, value);
         var primaryKey = configuration.getMappedStatement(namespace + "selectByPrimaryKey");

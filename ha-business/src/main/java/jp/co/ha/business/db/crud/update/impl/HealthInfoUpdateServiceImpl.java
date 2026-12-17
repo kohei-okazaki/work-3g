@@ -6,7 +6,6 @@ import org.springframework.transaction.annotation.Transactional;
 import jp.co.ha.business.db.crud.update.HealthInfoUpdateService;
 import jp.co.ha.common.db.annotation.Update;
 import jp.co.ha.db.entity.HealthInfo;
-import jp.co.ha.db.entity.HealthInfoExample;
 import jp.co.ha.db.mapper.HealthInfoMapper;
 
 /**
@@ -34,13 +33,10 @@ public class HealthInfoUpdateServiceImpl implements HealthInfoUpdateService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(HealthInfo entity) {
-        HealthInfoExample example = new HealthInfoExample();
-        HealthInfoExample.Criteria criteria = example.createCriteria();
-
-        // 健康情報ID
-        criteria.andSeqHealthInfoIdEqualTo(entity.getSeqHealthInfoId());
-
-        mapper.updateByExampleSelective(entity, example);
+        if (entity == null || entity.getSeqHealthInfoId() == null) {
+            throw new IllegalArgumentException("更新対象の主キーは必須です");
+        }
+        mapper.updateByPrimaryKeySelective(entity);
     }
 
 }

@@ -47,35 +47,6 @@
       </foreach>
     </where>
   </sql>
-  <sql id="Update_By_Example_Where_Clause">
-    <where>
-      <foreach collection="example.oredCriteria" item="criteria" separator="or">
-        <if test="criteria.valid">
-          <trim prefix="(" prefixOverrides="and" suffix=")">
-            <foreach collection="criteria.criteria" item="criterion">
-              <choose>
-                <when test="criterion.noValue">
-                  and ${criterion.condition}
-                </when>
-                <when test="criterion.singleValue">
-                  and ${criterion.condition} #{criterion.value}
-                </when>
-                <when test="criterion.betweenValue">
-                  and ${criterion.condition} #{criterion.value} and #{criterion.secondValue}
-                </when>
-                <when test="criterion.listValue">
-                  and ${criterion.condition}
-                  <foreach close=")" collection="criterion.value" item="listItem" open="(" separator=",">
-                    #{listItem}
-                  </foreach>
-                </when>
-              </choose>
-            </foreach>
-          </trim>
-        </if>
-      </foreach>
-    </where>
-  </sql>
   <sql id="Base_Column_List">
     SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, DELETE_FLAG, PASSWORD_EXPIRE, REMARKS, API_KEY, 
     REG_DATE, UPDATE_DATE, GENDER_TYPE, BIRTH_DATE
@@ -103,12 +74,6 @@
   <delete id="deleteByPrimaryKey" parameterType="jp.co.ha.db.entity.UserKey">
     delete from USER
     where SEQ_USER_ID = #{seqUserId,jdbcType=BIGINT}
-  </delete>
-  <delete id="deleteByExample" parameterType="jp.co.ha.db.entity.UserExample">
-    delete from USER
-    <if test="_parameter != null">
-      <include refid="Example_Where_Clause" />
-    </if>
   </delete>
   <insert id="insert" parameterType="jp.co.ha.db.entity.User" useGeneratedKeys="true" keyProperty="seqUserId">
     insert into USER (SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, 
@@ -199,64 +164,6 @@
       <include refid="Example_Where_Clause" />
     </if>
   </select>
-  <update id="updateByExampleSelective" parameterType="map">
-    update USER
-    <set>
-      <if test="row.seqUserId != null">
-        SEQ_USER_ID = #{row.seqUserId,jdbcType=BIGINT},
-      </if>
-      <if test="row.password != null">
-        PASSWORD = #{row.password,jdbcType=VARCHAR},
-      </if>
-      <if test="row.mailAddress != null">
-        MAIL_ADDRESS = #{row.mailAddress,jdbcType=VARCHAR},
-      </if>
-      <if test="row.deleteFlag != null">
-        DELETE_FLAG = #{row.deleteFlag,jdbcType=BIT},
-      </if>
-      <if test="row.passwordExpire != null">
-        PASSWORD_EXPIRE = #{row.passwordExpire,jdbcType=DATE},
-      </if>
-      <if test="row.remarks != null">
-        REMARKS = #{row.remarks,jdbcType=VARCHAR},
-      </if>
-      <if test="row.apiKey != null">
-        API_KEY = #{row.apiKey,jdbcType=VARCHAR},
-      </if>
-      <if test="row.regDate != null">
-        REG_DATE = #{row.regDate,jdbcType=TIMESTAMP},
-      </if>
-      <if test="row.updateDate != null">
-        UPDATE_DATE = #{row.updateDate,jdbcType=TIMESTAMP},
-      </if>
-      <if test="row.genderType != null">
-        GENDER_TYPE = #{row.genderType,jdbcType=INTEGER},
-      </if>
-      <if test="row.birthDate != null">
-        BIRTH_DATE = #{row.birthDate,jdbcType=DATE},
-      </if>
-    </set>
-    <if test="example != null">
-      <include refid="Update_By_Example_Where_Clause" />
-    </if>
-  </update>
-  <update id="updateByExample" parameterType="map">
-    update USER
-    set SEQ_USER_ID = #{row.seqUserId,jdbcType=BIGINT},
-      PASSWORD = #{row.password,jdbcType=VARCHAR},
-      MAIL_ADDRESS = #{row.mailAddress,jdbcType=VARCHAR},
-      DELETE_FLAG = #{row.deleteFlag,jdbcType=BIT},
-      PASSWORD_EXPIRE = #{row.passwordExpire,jdbcType=DATE},
-      REMARKS = #{row.remarks,jdbcType=VARCHAR},
-      API_KEY = #{row.apiKey,jdbcType=VARCHAR},
-      REG_DATE = #{row.regDate,jdbcType=TIMESTAMP},
-      UPDATE_DATE = #{row.updateDate,jdbcType=TIMESTAMP},
-      GENDER_TYPE = #{row.genderType,jdbcType=INTEGER},
-      BIRTH_DATE = #{row.birthDate,jdbcType=DATE}
-    <if test="example != null">
-      <include refid="Update_By_Example_Where_Clause" />
-    </if>
-  </update>
   <update id="updateByPrimaryKeySelective" parameterType="jp.co.ha.db.entity.User">
     update USER
     <set>

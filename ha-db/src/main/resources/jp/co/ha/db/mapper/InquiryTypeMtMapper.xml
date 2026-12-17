@@ -40,35 +40,6 @@
       </foreach>
     </where>
   </sql>
-  <sql id="Update_By_Example_Where_Clause">
-    <where>
-      <foreach collection="example.oredCriteria" item="criteria" separator="or">
-        <if test="criteria.valid">
-          <trim prefix="(" prefixOverrides="and" suffix=")">
-            <foreach collection="criteria.criteria" item="criterion">
-              <choose>
-                <when test="criterion.noValue">
-                  and ${criterion.condition}
-                </when>
-                <when test="criterion.singleValue">
-                  and ${criterion.condition} #{criterion.value}
-                </when>
-                <when test="criterion.betweenValue">
-                  and ${criterion.condition} #{criterion.value} and #{criterion.secondValue}
-                </when>
-                <when test="criterion.listValue">
-                  and ${criterion.condition}
-                  <foreach close=")" collection="criterion.value" item="listItem" open="(" separator=",">
-                    #{listItem}
-                  </foreach>
-                </when>
-              </choose>
-            </foreach>
-          </trim>
-        </if>
-      </foreach>
-    </where>
-  </sql>
   <sql id="Base_Column_List">
     INQUIRY_TYPE, NAME, DESCRIPTION, DISP_FLAG, DISP_ORDER, DELETE_FLAG, REG_DATE, UPDATE_DATE
   </sql>
@@ -95,12 +66,6 @@
   <delete id="deleteByPrimaryKey" parameterType="jp.co.ha.db.entity.InquiryTypeMtKey">
     delete from INQUIRY_TYPE_MT
     where INQUIRY_TYPE = #{inquiryType,jdbcType=VARCHAR}
-  </delete>
-  <delete id="deleteByExample" parameterType="jp.co.ha.db.entity.InquiryTypeMtExample">
-    delete from INQUIRY_TYPE_MT
-    <if test="_parameter != null">
-      <include refid="Example_Where_Clause" />
-    </if>
   </delete>
   <insert id="insert" parameterType="jp.co.ha.db.entity.InquiryTypeMt">
     insert into INQUIRY_TYPE_MT (INQUIRY_TYPE, NAME, DESCRIPTION, 
@@ -171,52 +136,6 @@
       <include refid="Example_Where_Clause" />
     </if>
   </select>
-  <update id="updateByExampleSelective" parameterType="map">
-    update INQUIRY_TYPE_MT
-    <set>
-      <if test="row.inquiryType != null">
-        INQUIRY_TYPE = #{row.inquiryType,jdbcType=VARCHAR},
-      </if>
-      <if test="row.name != null">
-        NAME = #{row.name,jdbcType=VARCHAR},
-      </if>
-      <if test="row.description != null">
-        DESCRIPTION = #{row.description,jdbcType=VARCHAR},
-      </if>
-      <if test="row.dispFlag != null">
-        DISP_FLAG = #{row.dispFlag,jdbcType=BIT},
-      </if>
-      <if test="row.dispOrder != null">
-        DISP_ORDER = #{row.dispOrder,jdbcType=INTEGER},
-      </if>
-      <if test="row.deleteFlag != null">
-        DELETE_FLAG = #{row.deleteFlag,jdbcType=BIT},
-      </if>
-      <if test="row.regDate != null">
-        REG_DATE = #{row.regDate,jdbcType=TIMESTAMP},
-      </if>
-      <if test="row.updateDate != null">
-        UPDATE_DATE = #{row.updateDate,jdbcType=TIMESTAMP},
-      </if>
-    </set>
-    <if test="example != null">
-      <include refid="Update_By_Example_Where_Clause" />
-    </if>
-  </update>
-  <update id="updateByExample" parameterType="map">
-    update INQUIRY_TYPE_MT
-    set INQUIRY_TYPE = #{row.inquiryType,jdbcType=VARCHAR},
-      NAME = #{row.name,jdbcType=VARCHAR},
-      DESCRIPTION = #{row.description,jdbcType=VARCHAR},
-      DISP_FLAG = #{row.dispFlag,jdbcType=BIT},
-      DISP_ORDER = #{row.dispOrder,jdbcType=INTEGER},
-      DELETE_FLAG = #{row.deleteFlag,jdbcType=BIT},
-      REG_DATE = #{row.regDate,jdbcType=TIMESTAMP},
-      UPDATE_DATE = #{row.updateDate,jdbcType=TIMESTAMP}
-    <if test="example != null">
-      <include refid="Update_By_Example_Where_Clause" />
-    </if>
-  </update>
   <update id="updateByPrimaryKeySelective" parameterType="jp.co.ha.db.entity.InquiryTypeMt">
     update INQUIRY_TYPE_MT
     <set>

@@ -26,13 +26,13 @@ public interface RootUserRoleDetailMtMapper {
     long countByExample(RootUserRoleDetailMtExample example);
 
     /**
-     * 条件に合う行を物理削除する。
+     * 指定した権限管理IDに属する明細を一括削除する。
      *
-     * @param example
-     *     対象行の条件
+     * @param seqRootUserRoleMngMtId
+     *     管理者サイトユーザ権限管理マスタID
      * @return 削除件数
      */
-    int deleteByExample(RootUserRoleDetailMtExample example);
+    int deleteByRoleManagementId(@Param("seqRootUserRoleMngMtId") long seqRootUserRoleMngMtId);
 
     /**
      * 主キーで指定した行を物理削除する。
@@ -90,30 +90,6 @@ public interface RootUserRoleDetailMtMapper {
      * @return 該当する行。存在しない場合はnull
      */
     RootUserRoleDetailMt selectByPrimaryKey(RootUserRoleDetailMtKey key);
-
-    /**
-     * 条件に合う行のうち指定された列だけを更新する。
-     *
-     * @param row
-     *     更新後の値
-     * @param example
-     *     対象行の条件
-     * @return 更新件数
-     */
-    int updateByExampleSelective(@Param("row") RootUserRoleDetailMt row,
-            @Param("example") RootUserRoleDetailMtExample example);
-
-    /**
-     * 条件に合う行を全列更新する。
-     *
-     * @param row
-     *     更新後の値
-     * @param example
-     *     対象行の条件
-     * @return 更新件数
-     */
-    int updateByExample(@Param("row") RootUserRoleDetailMt row,
-            @Param("example") RootUserRoleDetailMtExample example);
 
     /**
      * 主キーで指定した行のうち値が設定された列だけを更新する。

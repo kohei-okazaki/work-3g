@@ -1,13 +1,9 @@
 package jp.co.ha.business.db.crud.update.impl;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.same;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 import jp.co.ha.business.db.crud.update.HealthInfoUpdateService;
 import jp.co.ha.business.db.crud.update.HealthInfoFileSettingUpdateService;
@@ -18,13 +14,10 @@ import jp.co.ha.business.db.crud.update.RootUserNoteInfoUpdateService;
 import jp.co.ha.business.db.crud.update.UserUpdateService;
 import jp.co.ha.business.db.crud.update.UserHealthGoalUpdateService;
 import jp.co.ha.db.entity.HealthInfo;
-import jp.co.ha.db.entity.HealthInfoExample;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
 import jp.co.ha.db.entity.InquiryManagement;
 import jp.co.ha.db.entity.NewsInfo;
-import jp.co.ha.db.entity.NewsInfoExample;
 import jp.co.ha.db.entity.RootLoginInfo;
-import jp.co.ha.db.entity.RootLoginInfoExample;
 import jp.co.ha.db.entity.RootUserNoteInfo;
 import jp.co.ha.db.entity.User;
 import jp.co.ha.db.entity.UserHealthGoal;
@@ -56,13 +49,19 @@ public class UpdateServicesTest {
 
         service.update(entity);
 
-        ArgumentCaptor<HealthInfoExample> example = ArgumentCaptor.forClass(HealthInfoExample.class);
-        verify(mapper).updateByExampleSelective(same(entity), example.capture());
-        assertEquals(1, example.getValue().getOredCriteria().size());
-        var criteria = example.getValue().getOredCriteria().getFirst().getAllCriteria();
-        assertEquals(1, criteria.size());
-        assertEquals("SEQ_HEALTH_INFO_ID =", criteria.getFirst().getCondition());
-        assertEquals(31L, criteria.getFirst().getValue());
+        verify(mapper).updateByPrimaryKeySelective(same(entity));
+        assertEquals(31L, entity.getSeqHealthInfoId());
+    }
+
+    /** 主キー未指定の更新をDBアクセス前に拒否する。 */
+    @Test
+    void rejectsMissingHealthInfoId() {
+        var mapper = mock(HealthInfoMapper.class);
+        var service = new HealthInfoUpdateServiceImpl(mapper);
+
+        assertThrows(IllegalArgumentException.class, () -> service.update(null));
+        assertThrows(IllegalArgumentException.class, () -> service.update(new HealthInfo()));
+        verifyNoInteractions(mapper);
     }
 
     /**
@@ -107,13 +106,19 @@ public class UpdateServicesTest {
 
         service.update(entity);
 
-        ArgumentCaptor<NewsInfoExample> example = ArgumentCaptor.forClass(NewsInfoExample.class);
-        verify(mapper).updateByExampleSelective(same(entity), example.capture());
-        assertEquals(1, example.getValue().getOredCriteria().size());
-        var criteria = example.getValue().getOredCriteria().getFirst().getAllCriteria();
-        assertEquals(1, criteria.size());
-        assertEquals("SEQ_NEWS_INFO_ID =", criteria.getFirst().getCondition());
-        assertEquals(31L, criteria.getFirst().getValue());
+        verify(mapper).updateByPrimaryKeySelective(same(entity));
+        assertEquals(31L, entity.getSeqNewsInfoId());
+    }
+
+    /** 主キー未指定の更新をDBアクセス前に拒否する。 */
+    @Test
+    void rejectsMissingNewsInfoId() {
+        var mapper = mock(NewsInfoMapper.class);
+        var service = new NewsInfoUpdateServiceImpl(mapper);
+
+        assertThrows(IllegalArgumentException.class, () -> service.update(null));
+        assertThrows(IllegalArgumentException.class, () -> service.update(new NewsInfo()));
+        verifyNoInteractions(mapper);
     }
 
     /**
@@ -128,13 +133,19 @@ public class UpdateServicesTest {
 
         service.update(entity);
 
-        ArgumentCaptor<RootLoginInfoExample> example = ArgumentCaptor.forClass(RootLoginInfoExample.class);
-        verify(mapper).updateByExampleSelective(same(entity), example.capture());
-        assertEquals(1, example.getValue().getOredCriteria().size());
-        var criteria = example.getValue().getOredCriteria().getFirst().getAllCriteria();
-        assertEquals(1, criteria.size());
-        assertEquals("SEQ_ROOT_LOGIN_INFO_ID =", criteria.getFirst().getCondition());
-        assertEquals(31L, criteria.getFirst().getValue());
+        verify(mapper).updateByPrimaryKeySelective(same(entity));
+        assertEquals(31L, entity.getSeqRootLoginInfoId());
+    }
+
+    /** 主キー未指定の更新をDBアクセス前に拒否する。 */
+    @Test
+    void rejectsMissingRootLoginInfoId() {
+        var mapper = mock(RootLoginInfoMapper.class);
+        var service = new RootLoginInfoUpdateServiceImpl(mapper);
+
+        assertThrows(IllegalArgumentException.class, () -> service.update(null));
+        assertThrows(IllegalArgumentException.class, () -> service.update(new RootLoginInfo()));
+        verifyNoInteractions(mapper);
     }
 
     /**

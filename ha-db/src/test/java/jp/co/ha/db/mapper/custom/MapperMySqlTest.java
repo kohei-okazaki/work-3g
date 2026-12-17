@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 
 import org.apache.ibatis.datasource.unpooled.UnpooledDataSource;
@@ -30,12 +31,17 @@ import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.InquiryManagement;
 import jp.co.ha.db.entity.InquiryManagementExample;
 import jp.co.ha.db.entity.InquiryTypeMt;
+import jp.co.ha.db.entity.NewsInfo;
+import jp.co.ha.db.entity.NewsInfoExample;
+import jp.co.ha.db.entity.RootUserRoleDetailMt;
 import jp.co.ha.db.entity.User;
 import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 import jp.co.ha.db.mapper.ApiLogMapper;
 import jp.co.ha.db.mapper.HealthInfoMapper;
 import jp.co.ha.db.mapper.InquiryManagementMapper;
 import jp.co.ha.db.mapper.InquiryTypeMtMapper;
+import jp.co.ha.db.mapper.NewsInfoMapper;
+import jp.co.ha.db.mapper.RootUserRoleDetailMtMapper;
 import jp.co.ha.db.mapper.UserMapper;
 
 /**
@@ -66,6 +72,8 @@ public class MapperMySqlTest {
                 new Environment("test", new JdbcTransactionFactory(), source));
         configuration.addMapper(ApiLogMapper.class);
         configuration.addMapper(HealthInfoMapper.class);
+        configuration.addMapper(NewsInfoMapper.class);
+        configuration.addMapper(RootUserRoleDetailMtMapper.class);
         configuration.addMapper(UserMapper.class);
         configuration.addMapper(InquiryManagementMapper.class);
         configuration.addMapper(InquiryTypeMtMapper.class);
@@ -92,6 +100,70 @@ public class MapperMySqlTest {
         try (var current = session) {
             current.rollback();
         }
+    }
+
+    /** 旧SQL IDに空条件を渡しても書き込めず、主キーを指定した部分更新だけが反映される。 */
+    @Test
+    void limitsNewsWritesToOnePrimaryKey() {
+        var mapper = session.getMapper(NewsInfoMapper.class);
+        var time = LocalDateTime.of(2026, 2, 1, 0, 0);
+        for (long id : List.of(91001L, 91002L)) {
+            var row = new NewsInfo();
+            row.setSeqNewsInfoId(id);
+            row.setS3Key("test-" + id);
+            row.setDeleteFlag(false);
+            row.setRegDate(time);
+            row.setUpdateDate(time);
+            assertEquals(1, mapper.insert(row));
+        }
+
+        var patch = new NewsInfo();
+        patch.setDeleteFlag(true);
+        var emptyGroup = new NewsInfoExample();
+        emptyGroup.createCriteria();
+        var emptyList = new NewsInfoExample();
+        emptyList.createCriteria().andSeqNewsInfoIdIn(List.of());
+        String namespace = NewsInfoMapper.class.getName() + ".";
+        for (var example : new NewsInfoExample[] { null, new NewsInfoExample(), emptyGroup, emptyList }) {
+            assertThrows(PersistenceException.class, () -> session.delete(namespace + "deleteByExample", example));
+            var params = new HashMap<String, Object>();
+            params.put("row", patch);
+            params.put("example", example);
+            assertThrows(PersistenceException.class,
+                    () -> session.update(namespace + "updateByExampleSelective", params));
+        }
+        assertEquals(0, mapper.updateByPrimaryKeySelective(patch));
+        assertEquals(0, mapper.deleteByPrimaryKey(null));
+        patch.setSeqNewsInfoId(91001L);
+        assertFalse(mapper.selectByPrimaryKey(patch).getDeleteFlag());
+        assertEquals(1, mapper.updateByPrimaryKeySelective(patch));
+        assertTrue(mapper.selectByPrimaryKey(patch).getDeleteFlag());
+        assertEquals("test-91001", mapper.selectByPrimaryKey(patch).getS3Key());
+        var other = new NewsInfo();
+        other.setSeqNewsInfoId(91002L);
+        mapper.updateByPrimaryKeySelective(other);
+        assertFalse(mapper.selectByPrimaryKey(other).getDeleteFlag());
+        assertEquals("test-91002", mapper.selectByPrimaryKey(other).getS3Key());
+    }
+
+    /** 同じ管理IDの権限明細はまとめて削除し、別の管理IDの明細を残す。 */
+    @Test
+    void deletesOnlyDetailsForTheSpecifiedRoleManagementId() {
+        var mapper = session.getMapper(RootUserRoleDetailMtMapper.class);
+        var time = LocalDateTime.of(2026, 2, 1, 0, 0);
+        var row = new RootUserRoleDetailMt();
+        row.setRegDate(time);
+        row.setUpdateDate(time);
+        for (long id : List.of(91001L, 91002L, 91003L)) {
+            row.setSeqRootUserRoleDetailMtId(id);
+            row.setSeqRootUserRoleMngMtId(id == 91003L ? 92002L : 92001L);
+            row.setSeqRootRoleMtId(id);
+            assertEquals(1, mapper.insert(row));
+        }
+        assertEquals(0, mapper.deleteByRoleManagementId(92003L));
+        assertEquals(2, mapper.deleteByRoleManagementId(92001L));
+        assertEquals(92002L, mapper.selectByPrimaryKey(row).getSeqRootUserRoleMngMtId());
+        assertEquals(0, mapper.deleteByRoleManagementId(92001L));
     }
 
     /** 健康情報の明細はID順、日別件数は日付順で、両方とも削除行と範囲外を除く。 */

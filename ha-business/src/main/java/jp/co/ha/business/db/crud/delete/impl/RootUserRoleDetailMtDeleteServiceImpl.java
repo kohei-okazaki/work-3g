@@ -5,7 +5,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import jp.co.ha.business.db.crud.delete.RootUserRoleDetailMtDeleteService;
 import jp.co.ha.common.db.annotation.Delete;
-import jp.co.ha.db.entity.RootUserRoleDetailMtExample;
 import jp.co.ha.db.mapper.RootUserRoleDetailMtMapper;
 
 /**
@@ -34,14 +33,10 @@ public class RootUserRoleDetailMtDeleteServiceImpl
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteByUser(Long seqRootUserRoleMngMtId) {
-
-        RootUserRoleDetailMtExample example = new RootUserRoleDetailMtExample();
-        RootUserRoleDetailMtExample.Criteria criteria = example.createCriteria();
-
-        // 管理者サイトユーザ権限管理マスタID
-        criteria.andSeqRootUserRoleMngMtIdEqualTo(seqRootUserRoleMngMtId);
-
-        mapper.deleteByExample(example);
+        if (seqRootUserRoleMngMtId == null) {
+            throw new IllegalArgumentException("権限管理IDは必須です");
+        }
+        mapper.deleteByRoleManagementId(seqRootUserRoleMngMtId);
     }
 
 }

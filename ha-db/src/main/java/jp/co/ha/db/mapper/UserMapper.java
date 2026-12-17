@@ -28,15 +28,6 @@ public interface UserMapper {
     long countByExample(UserExample example);
 
     /**
-     * 条件に合う行を物理削除する。
-     *
-     * @param example
-     *     対象行の条件
-     * @return 削除件数
-     */
-    int deleteByExample(UserExample example);
-
-    /**
      * 主キーで指定した行を物理削除する。
      *
      * @param key
@@ -91,29 +82,6 @@ public interface UserMapper {
      * @return 該当する行。存在しない場合はnull
      */
     User selectByPrimaryKey(UserKey key);
-
-    /**
-     * 条件に合う行のうち指定された列だけを更新する。
-     *
-     * @param row
-     *     更新後の値
-     * @param example
-     *     対象行の条件
-     * @return 更新件数
-     */
-    int updateByExampleSelective(@Param("row") User row,
-            @Param("example") UserExample example);
-
-    /**
-     * 条件に合う行を全列更新する。
-     *
-     * @param row
-     *     更新後の値
-     * @param example
-     *     対象行の条件
-     * @return 更新件数
-     */
-    int updateByExample(@Param("row") User row, @Param("example") UserExample example);
 
     /**
      * 主キーで指定した行のうち値が設定された列だけを更新する。

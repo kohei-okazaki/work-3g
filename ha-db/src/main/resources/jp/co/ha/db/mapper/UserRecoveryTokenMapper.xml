@@ -39,35 +39,6 @@
       </foreach>
     </where>
   </sql>
-  <sql id="Update_By_Example_Where_Clause">
-    <where>
-      <foreach collection="example.oredCriteria" item="criteria" separator="or">
-        <if test="criteria.valid">
-          <trim prefix="(" prefixOverrides="and" suffix=")">
-            <foreach collection="criteria.criteria" item="criterion">
-              <choose>
-                <when test="criterion.noValue">
-                  and ${criterion.condition}
-                </when>
-                <when test="criterion.singleValue">
-                  and ${criterion.condition} #{criterion.value}
-                </when>
-                <when test="criterion.betweenValue">
-                  and ${criterion.condition} #{criterion.value} and #{criterion.secondValue}
-                </when>
-                <when test="criterion.listValue">
-                  and ${criterion.condition}
-                  <foreach close=")" collection="criterion.value" item="listItem" open="(" separator=",">
-                    #{listItem}
-                  </foreach>
-                </when>
-              </choose>
-            </foreach>
-          </trim>
-        </if>
-      </foreach>
-    </where>
-  </sql>
   <sql id="Base_Column_List">
     SEQ_USER_RECOVERY_TOKEN_ID, SEQ_USER_ID, TOKEN, TOKEN_CREATE_DATE, DELETE_FLAG, REG_DATE, 
     UPDATE_DATE
@@ -95,12 +66,6 @@
   <delete id="deleteByPrimaryKey" parameterType="jp.co.ha.db.entity.UserRecoveryTokenKey">
     delete from USER_RECOVERY_TOKEN
     where SEQ_USER_RECOVERY_TOKEN_ID = #{seqUserRecoveryTokenId,jdbcType=BIGINT}
-  </delete>
-  <delete id="deleteByExample" parameterType="jp.co.ha.db.entity.UserRecoveryTokenExample">
-    delete from USER_RECOVERY_TOKEN
-    <if test="_parameter != null">
-      <include refid="Example_Where_Clause" />
-    </if>
   </delete>
   <insert id="insert" parameterType="jp.co.ha.db.entity.UserRecoveryToken">
     insert into USER_RECOVERY_TOKEN (SEQ_USER_RECOVERY_TOKEN_ID, SEQ_USER_ID, 
@@ -165,48 +130,6 @@
       <include refid="Example_Where_Clause" />
     </if>
   </select>
-  <update id="updateByExampleSelective" parameterType="map">
-    update USER_RECOVERY_TOKEN
-    <set>
-      <if test="row.seqUserRecoveryTokenId != null">
-        SEQ_USER_RECOVERY_TOKEN_ID = #{row.seqUserRecoveryTokenId,jdbcType=BIGINT},
-      </if>
-      <if test="row.seqUserId != null">
-        SEQ_USER_ID = #{row.seqUserId,jdbcType=BIGINT},
-      </if>
-      <if test="row.token != null">
-        TOKEN = #{row.token,jdbcType=VARCHAR},
-      </if>
-      <if test="row.tokenCreateDate != null">
-        TOKEN_CREATE_DATE = #{row.tokenCreateDate,jdbcType=TIMESTAMP},
-      </if>
-      <if test="row.deleteFlag != null">
-        DELETE_FLAG = #{row.deleteFlag,jdbcType=BIT},
-      </if>
-      <if test="row.regDate != null">
-        REG_DATE = #{row.regDate,jdbcType=TIMESTAMP},
-      </if>
-      <if test="row.updateDate != null">
-        UPDATE_DATE = #{row.updateDate,jdbcType=TIMESTAMP},
-      </if>
-    </set>
-    <if test="example != null">
-      <include refid="Update_By_Example_Where_Clause" />
-    </if>
-  </update>
-  <update id="updateByExample" parameterType="map">
-    update USER_RECOVERY_TOKEN
-    set SEQ_USER_RECOVERY_TOKEN_ID = #{row.seqUserRecoveryTokenId,jdbcType=BIGINT},
-      SEQ_USER_ID = #{row.seqUserId,jdbcType=BIGINT},
-      TOKEN = #{row.token,jdbcType=VARCHAR},
-      TOKEN_CREATE_DATE = #{row.tokenCreateDate,jdbcType=TIMESTAMP},
-      DELETE_FLAG = #{row.deleteFlag,jdbcType=BIT},
-      REG_DATE = #{row.regDate,jdbcType=TIMESTAMP},
-      UPDATE_DATE = #{row.updateDate,jdbcType=TIMESTAMP}
-    <if test="example != null">
-      <include refid="Update_By_Example_Where_Clause" />
-    </if>
-  </update>
   <update id="updateByPrimaryKeySelective" parameterType="jp.co.ha.db.entity.UserRecoveryToken">
     update USER_RECOVERY_TOKEN
     <set>

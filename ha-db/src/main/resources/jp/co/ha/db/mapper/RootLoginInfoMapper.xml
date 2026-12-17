@@ -40,35 +40,6 @@
       </foreach>
     </where>
   </sql>
-  <sql id="Update_By_Example_Where_Clause">
-    <where>
-      <foreach collection="example.oredCriteria" item="criteria" separator="or">
-        <if test="criteria.valid">
-          <trim prefix="(" prefixOverrides="and" suffix=")">
-            <foreach collection="criteria.criteria" item="criterion">
-              <choose>
-                <when test="criterion.noValue">
-                  and ${criterion.condition}
-                </when>
-                <when test="criterion.singleValue">
-                  and ${criterion.condition} #{criterion.value}
-                </when>
-                <when test="criterion.betweenValue">
-                  and ${criterion.condition} #{criterion.value} and #{criterion.secondValue}
-                </when>
-                <when test="criterion.listValue">
-                  and ${criterion.condition}
-                  <foreach close=")" collection="criterion.value" item="listItem" open="(" separator=",">
-                    #{listItem}
-                  </foreach>
-                </when>
-              </choose>
-            </foreach>
-          </trim>
-        </if>
-      </foreach>
-    </where>
-  </sql>
   <sql id="Base_Column_List">
     SEQ_ROOT_LOGIN_INFO_ID, PASSWORD, PASSWORD_EXPIRE, SEQ_ROOT_USER_ROLE_MNG_MT_ID, 
     REMARKS, DELETE_FLAG, REG_DATE, UPDATE_DATE
@@ -96,12 +67,6 @@
   <delete id="deleteByPrimaryKey" parameterType="jp.co.ha.db.entity.RootLoginInfoKey">
     delete from ROOT_LOGIN_INFO
     where SEQ_ROOT_LOGIN_INFO_ID = #{seqRootLoginInfoId,jdbcType=BIGINT}
-  </delete>
-  <delete id="deleteByExample" parameterType="jp.co.ha.db.entity.RootLoginInfoExample">
-    delete from ROOT_LOGIN_INFO
-    <if test="_parameter != null">
-      <include refid="Example_Where_Clause" />
-    </if>
   </delete>
   <insert id="insert" parameterType="jp.co.ha.db.entity.RootLoginInfo" useGeneratedKeys="true" keyProperty="seqRootLoginInfoId">
     insert into ROOT_LOGIN_INFO (SEQ_ROOT_LOGIN_INFO_ID, PASSWORD, PASSWORD_EXPIRE, 
@@ -175,55 +140,11 @@
       <include refid="Example_Where_Clause" />
     </if>
   </select>
-  <update id="updateByExampleSelective" parameterType="map">
-    update ROOT_LOGIN_INFO
-    <set>
-      <if test="row.seqRootLoginInfoId != null">
-        SEQ_ROOT_LOGIN_INFO_ID = #{row.seqRootLoginInfoId,jdbcType=BIGINT},
-      </if>
-      <if test="row.password != null">
-        PASSWORD = #{row.password,jdbcType=VARCHAR},
-      </if>
-      <if test="row.passwordExpire != null">
-        PASSWORD_EXPIRE = #{row.passwordExpire,jdbcType=DATE},
-      </if>
-      <if test="row.seqRootUserRoleMngMtId != null">
-        SEQ_ROOT_USER_ROLE_MNG_MT_ID = #{row.seqRootUserRoleMngMtId,jdbcType=BIGINT},
-      </if>
-      <if test="row.remarks != null">
-        REMARKS = #{row.remarks,jdbcType=VARCHAR},
-      </if>
-      <if test="row.deleteFlag != null">
-        DELETE_FLAG = #{row.deleteFlag,jdbcType=BIT},
-      </if>
-      <if test="row.regDate != null">
-        REG_DATE = #{row.regDate,jdbcType=TIMESTAMP},
-      </if>
-      <if test="row.updateDate != null">
-        UPDATE_DATE = #{row.updateDate,jdbcType=TIMESTAMP},
-      </if>
-    </set>
-    <if test="example != null">
-      <include refid="Update_By_Example_Where_Clause" />
-    </if>
-  </update>
-  <update id="updateByExample" parameterType="map">
-    update ROOT_LOGIN_INFO
-    set SEQ_ROOT_LOGIN_INFO_ID = #{row.seqRootLoginInfoId,jdbcType=BIGINT},
-      PASSWORD = #{row.password,jdbcType=VARCHAR},
-      PASSWORD_EXPIRE = #{row.passwordExpire,jdbcType=DATE},
-      SEQ_ROOT_USER_ROLE_MNG_MT_ID = #{row.seqRootUserRoleMngMtId,jdbcType=BIGINT},
-      REMARKS = #{row.remarks,jdbcType=VARCHAR},
-      DELETE_FLAG = #{row.deleteFlag,jdbcType=BIT},
-      REG_DATE = #{row.regDate,jdbcType=TIMESTAMP},
-      UPDATE_DATE = #{row.updateDate,jdbcType=TIMESTAMP}
-    <if test="example != null">
-      <include refid="Update_By_Example_Where_Clause" />
-    </if>
-  </update>
   <update id="updateByPrimaryKeySelective" parameterType="jp.co.ha.db.entity.RootLoginInfo">
     update ROOT_LOGIN_INFO
     <set>
+      <!-- 主キーだけが渡された場合も従来どおり対象行の値を維持する。 -->
+      SEQ_ROOT_LOGIN_INFO_ID = SEQ_ROOT_LOGIN_INFO_ID,
       <if test="password != null">
         PASSWORD = #{password,jdbcType=VARCHAR},
       </if>

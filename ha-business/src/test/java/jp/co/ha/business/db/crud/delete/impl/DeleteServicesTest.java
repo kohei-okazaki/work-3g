@@ -1,8 +1,7 @@
 package jp.co.ha.business.db.crud.delete.impl;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -10,7 +9,6 @@ import org.mockito.ArgumentCaptor;
 import jp.co.ha.business.db.crud.delete.NewsInfoDeleteService;
 import jp.co.ha.business.db.crud.delete.RootUserRoleDetailMtDeleteService;
 import jp.co.ha.db.entity.NewsInfoKey;
-import jp.co.ha.db.entity.RootUserRoleDetailMtExample;
 import jp.co.ha.db.mapper.NewsInfoMapper;
 import jp.co.ha.db.mapper.RootUserRoleDetailMtMapper;
 
@@ -46,13 +44,16 @@ public class DeleteServicesTest {
 
         service.deleteByUser(31L);
 
-        ArgumentCaptor<RootUserRoleDetailMtExample> example = ArgumentCaptor
-                .forClass(RootUserRoleDetailMtExample.class);
-        verify(mapper).deleteByExample(example.capture());
-        assertEquals(1, example.getValue().getOredCriteria().size());
-        var criteria = example.getValue().getOredCriteria().getFirst().getAllCriteria();
-        assertEquals(1, criteria.size());
-        assertEquals("SEQ_ROOT_USER_ROLE_MNG_MT_ID =", criteria.getFirst().getCondition());
-        assertEquals(31L, criteria.getFirst().getValue());
+        verify(mapper).deleteByRoleManagementId(31L);
+    }
+
+    /** 権限管理IDがない場合は削除を実行しない。 */
+    @Test
+    void rejectsMissingRoleManagementId() {
+        var mapper = mock(RootUserRoleDetailMtMapper.class);
+        var service = new RootUserRoleDetailMtDeleteServiceImpl(mapper);
+
+        assertThrows(IllegalArgumentException.class, () -> service.deleteByUser(null));
+        verifyNoInteractions(mapper);
     }
 }

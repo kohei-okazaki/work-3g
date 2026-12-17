@@ -4,7 +4,6 @@ import java.util.List;
 import jp.co.ha.db.entity.InquiryStatusMt;
 import jp.co.ha.db.entity.InquiryStatusMtExample;
 import jp.co.ha.db.entity.InquiryStatusMtKey;
-import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.session.RowBounds;
 
 /**
@@ -22,15 +21,6 @@ public interface InquiryStatusMtMapper {
      * @return 該当件数
      */
     long countByExample(InquiryStatusMtExample example);
-
-    /**
-     * 条件に合う行を物理削除する。
-     *
-     * @param example
-     *     対象行の条件
-     * @return 削除件数
-     */
-    int deleteByExample(InquiryStatusMtExample example);
 
     /**
      * 主キーで指定した行を物理削除する。
@@ -88,30 +78,6 @@ public interface InquiryStatusMtMapper {
      * @return 該当する行。存在しない場合はnull
      */
     InquiryStatusMt selectByPrimaryKey(InquiryStatusMtKey key);
-
-    /**
-     * 条件に合う行のうち指定された列だけを更新する。
-     *
-     * @param row
-     *     更新後の値
-     * @param example
-     *     対象行の条件
-     * @return 更新件数
-     */
-    int updateByExampleSelective(@Param("row") InquiryStatusMt row,
-            @Param("example") InquiryStatusMtExample example);
-
-    /**
-     * 条件に合う行を全列更新する。
-     *
-     * @param row
-     *     更新後の値
-     * @param example
-     *     対象行の条件
-     * @return 更新件数
-     */
-    int updateByExample(@Param("row") InquiryStatusMt row,
-            @Param("example") InquiryStatusMtExample example);
 
     /**
      * 主キーで指定した行のうち値が設定された列だけを更新する。

@@ -25,8 +25,9 @@ mvn -f ha-pom/pom.xml -pl :ha-db -am clean test jacoco:report -P local
 
 ## 現在の検証範囲
 
-- [MapperContractTest](src/test/java/jp/co/ha/db/mapper/MapperContractTest.java) は16テーブルの主キーと検索条件、採番値の受け渡し、ページ指定と条件一覧の読み取り専用ビューを検証する。
+- [MapperContractTest](src/test/java/jp/co/ha/db/mapper/MapperContractTest.java) は16テーブルの主キーと検索条件、採番値の受け渡し、ページ指定と条件一覧の読み取り専用ビューを検証する。更新・削除は主キー条件が常に残り、旧 Example 書き込み SQL が登録されないことも確認する。
 - [SQL 契約テスト](src/test/java/jp/co/ha/db/mapper/custom/) は結合・集計・明細の結果型、論理削除、ロック、バインド順を検証する。MapperMySqlTest は API ログと健康情報のページ境界、健康情報・ユーザの日別件数、問い合わせの結合、回復メールとロールバックを専用 MySQL で確認する。
+- [#1333 の検証](../ha-docs/content/04_plans/1333/tasks.md) では、専用 MySQL で空条件からの書き込み防止、お知らせの部分更新、権限管理ID単位の明細削除を確認する。
 - XML と抽象メソッドは JaCoCo の実行行に含まれない。SQL は BoundSql と実行結果、Spring のトランザクション境界は [業務層の結合テスト](../ha-business/src/test/java/jp/co/ha/business/) で確認する。
 
 ## [Issue #1289](../ha-docs/content/04_plans/1289/tasks.md) の変更前後

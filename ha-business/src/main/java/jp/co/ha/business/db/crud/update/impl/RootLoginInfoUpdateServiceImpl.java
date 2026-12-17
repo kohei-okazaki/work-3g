@@ -6,7 +6,6 @@ import org.springframework.transaction.annotation.Transactional;
 import jp.co.ha.business.db.crud.update.RootLoginInfoUpdateService;
 import jp.co.ha.common.db.annotation.Update;
 import jp.co.ha.db.entity.RootLoginInfo;
-import jp.co.ha.db.entity.RootLoginInfoExample;
 import jp.co.ha.db.mapper.RootLoginInfoMapper;
 
 /**
@@ -34,13 +33,10 @@ public class RootLoginInfoUpdateServiceImpl implements RootLoginInfoUpdateServic
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(RootLoginInfo entity) {
-        RootLoginInfoExample example = new RootLoginInfoExample();
-        RootLoginInfoExample.Criteria criteria = example.createCriteria();
-
-        // 管理者サイトログインID
-        criteria.andSeqRootLoginInfoIdEqualTo(entity.getSeqRootLoginInfoId());
-
-        mapper.updateByExampleSelective(entity, example);
+        if (entity == null || entity.getSeqRootLoginInfoId() == null) {
+            throw new IllegalArgumentException("更新対象の主キーは必須です");
+        }
+        mapper.updateByPrimaryKeySelective(entity);
     }
 
 }

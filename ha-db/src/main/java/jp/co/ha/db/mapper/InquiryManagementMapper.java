@@ -4,7 +4,6 @@ import java.util.List;
 import jp.co.ha.db.entity.InquiryManagement;
 import jp.co.ha.db.entity.InquiryManagementExample;
 import jp.co.ha.db.entity.InquiryManagementKey;
-import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.session.RowBounds;
 
 /**
@@ -22,15 +21,6 @@ public interface InquiryManagementMapper {
      * @return 該当件数
      */
     long countByExample(InquiryManagementExample example);
-
-    /**
-     * 条件に合う行を物理削除する。
-     *
-     * @param example
-     *     対象行の条件
-     * @return 削除件数
-     */
-    int deleteByExample(InquiryManagementExample example);
 
     /**
      * 主キーで指定した行を物理削除する。
@@ -88,30 +78,6 @@ public interface InquiryManagementMapper {
      * @return 該当する行。存在しない場合はnull
      */
     InquiryManagement selectByPrimaryKey(InquiryManagementKey key);
-
-    /**
-     * 条件に合う行のうち指定された列だけを更新する。
-     *
-     * @param row
-     *     更新後の値
-     * @param example
-     *     対象行の条件
-     * @return 更新件数
-     */
-    int updateByExampleSelective(@Param("row") InquiryManagement row,
-            @Param("example") InquiryManagementExample example);
-
-    /**
-     * 条件に合う行を全列更新する。
-     *
-     * @param row
-     *     更新後の値
-     * @param example
-     *     対象行の条件
-     * @return 更新件数
-     */
-    int updateByExample(@Param("row") InquiryManagement row,
-            @Param("example") InquiryManagementExample example);
 
     /**
      * 主キーで指定した行のうち値が設定された列だけを更新する。

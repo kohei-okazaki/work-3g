@@ -6,7 +6,6 @@ import org.springframework.transaction.annotation.Transactional;
 import jp.co.ha.business.db.crud.update.NewsInfoUpdateService;
 import jp.co.ha.common.db.annotation.Update;
 import jp.co.ha.db.entity.NewsInfo;
-import jp.co.ha.db.entity.NewsInfoExample;
 import jp.co.ha.db.mapper.NewsInfoMapper;
 
 /**
@@ -34,12 +33,10 @@ public class NewsInfoUpdateServiceImpl implements NewsInfoUpdateService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(NewsInfo entity) {
-
-        NewsInfoExample example = new NewsInfoExample();
-        example.createCriteria()
-                .andSeqNewsInfoIdEqualTo(entity.getSeqNewsInfoId());
-
-        mapper.updateByExampleSelective(entity, example);
+        if (entity == null || entity.getSeqNewsInfoId() == null) {
+            throw new IllegalArgumentException("更新対象の主キーは必須です");
+        }
+        mapper.updateByPrimaryKeySelective(entity);
     }
 
 }
