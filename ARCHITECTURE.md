@@ -107,7 +107,7 @@ Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を
 
 ## データベースとマイグレーション
 
-[Flyway の DDL](ha-db/src/main/resources/db/migration/) を DB 構造の正とする。単一テーブルの操作はバッチのページングや日別集計も含めてテーブル別 Mapper に置き、Java と XML を直接保守する。結合・横断処理、ジョブ管理、アカウント回復は独立した Mapper に分ける。[Mapper の配置と呼び出し](ha-db/README.md#mybatis)
+[Flyway の DDL](ha-db/src/main/resources/db/migration/) を DB 構造の正とする。現行の [Mapper 構成](ha-db/README.md#mybatis) には回復処理などの機能別 Mapper が残る。新規・移行時のテーブル別 Mapper と横断処理の判断は [DB 規約](.agents/guidelines/database.md) に従う。
 
 - **MySQL** は Java の四つのアプリが共有する。健康情報、利用者・管理者、マスタ、問い合わせ、API ログ、Spring Batch メタデータを保持する。業務 SQL は MyBatis、バッチのジョブ管理は Spring Batch JDBC を使用する。[DB モジュール](ha-db/) · [バッチ設定](ha-batch/src/main/resources/application.yml)
 - **DashboardのテストDB** は[共通テスト設定](ha-dashboard/src/test/java/jp/co/ha/dashboard/DashboardMySqlTest.java)からTestcontainersで開発用Composeと同じバージョンのMySQLを起動し、`ha-db` のマイグレーションを適用する。開発DBのデータは共有しない。
@@ -141,7 +141,7 @@ Dashboard と管理 API は `ha-business` の [PasswordConfig](ha-business/src/m
 
 ## アーキテクチャを変更するとき
 
-- Java では Controller から MyBatis Mapper を直接呼び出さず、DB 操作の専用パッケージを利用する。Service のインターフェースと `impl` の配置は既存の開発ルールに従う。[AGENTS.md](AGENTS.md)
+- Maven の依存方向と業務処理の呼び出し順序を区別する。Controller、各 Service、Mapper の責務とトランザクション境界は [Spring 規約](.agents/guidelines/spring.md) に従う。
 - API 契約を変更する際は該当の設計と OpenAPI を更新する。DB スキーマ変更は Flyway で管理する。AWS リソースの構成変更は原則 Terraform を用い、AWS への反映には明示的な許可を得る。[AGENTS.md](AGENTS.md) · [API・画面・バッチの機能一覧](ha-docs/content/03_design/機能一覧.md)
 - 仕様や現行構成を確認する際は、次の入口から対象の文書とコードを確認する。モジュールの責務、依存関係、実行構成が変わる場合は、この文書を実装と併せて更新する。
 

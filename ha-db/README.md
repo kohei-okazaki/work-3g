@@ -3,7 +3,7 @@
 ## 概要
 健康管理アプリのDBアクセスやEntityを管理するプロジェクト
 
-## テーブル一覧
+## テーブル別 Mapper があるテーブル一覧
 詳細は [ha-docs/db/DB.xlsx](../ha-docs/db/DB.xlsx) を参照
 
 - API_LOG
@@ -35,7 +35,8 @@
 [JUnit の実行方法とカバレッジの計測方針](coverage.md) に単体テストと専用 MySQL を使う結合テストの手順を記載する。
 
 ## 依存関係
-以下のJavaプロジェクトからの呼び出しを許容
+以下の Java モジュールが ha-db に依存する。業務処理の呼び出し順序は [Spring 規約](../.agents/guidelines/spring.md#クラスの呼び出し順序) を参照する。
+
 - ha-api
 - ha-batch
 - ha-business
@@ -44,7 +45,9 @@
 
 ## MyBatis
 
-DB 構造の正は [Flyway の DDL](src/main/resources/db/migration/) とする。Codex で変更する際は [既存の Entity、Key、Example](src/main/java/jp/co/ha/db/entity/)、[Mapper](src/main/java/jp/co/ha/db/mapper/)、[同名の XML](src/main/resources/jp/co/ha/db/mapper/) を直接編集する。類似クラスの重複を避け、新しい custom Mapper が必要な場合は理由を明記する。[配置基準](../.agents/guidelines/database.md)
+[Flyway DDL](src/main/resources/db/migration/)、[既存の型](src/main/java/jp/co/ha/db/entity/)、[Mapper](src/main/java/jp/co/ha/db/mapper/) と [XML](src/main/resources/jp/co/ha/db/mapper/) を照合する。配置・SQL の判断は [DB 規約](../.agents/guidelines/database.md) に従う。
+
+以下は移行前の構成。`custom` の移行先と SQL の参照関係は [#1345 の調査結果](baseline-1345.md) を参照する。
 
 | 処理 | 担当する Mapper |
 | --- | --- |
@@ -52,7 +55,7 @@ DB 構造の正は [Flyway の DDL](src/main/resources/db/migration/) とする�
 | バッチ明細 | `ApiLogMapper.selectByRegDate` と `HealthInfoMapper.selectByHealthInfoRegDate`。Reader が `from`、`to`、`_skiprows`、`_pagesize` を渡す。 |
 | 月次グラフの日別件数 | `HealthInfoMapper.selectDailyHealthInfoCounts` と `UserMapper.selectUserByRegDate`。登録日順に `CompositeMonthlyRegData` を返す。 |
 | 複数テーブルの結合 | `CompositeHealthInfoMapper`、`CompositeInquriyMapper`、`CompositeRootUserInfoMapper`、`CompositeUserMapper` |
-| 運用・回復 | Spring Batch の管理テーブルは `CustomJobMapper`、複数テーブルの削除は `DataPurgeMapper`、回復権限と送信キューの排他制御はそれぞれ `AccountRecoveryMapper` と `RecoveryMailMapper`。 |
+| 運用・回復 | Spring Batch の管理テーブルは `CustomJobMapper`、削除先を USER と API_LOG から選ぶ処理は `DataPurgeMapper`（XML なしの `@DeleteProvider`）、回復権限と送信キューの排他制御はそれぞれ `AccountRecoveryMapper` と `RecoveryMailMapper`。 |
 
 MyBatis Spring Boot Starter が、Spring Boot の JDBC トランザクション管理と同じ `DataSource` を使って `SqlSessionFactory` と `SqlSessionTemplate` を自動構成する。バッチの Reader もこの `SqlSessionFactory` を使用する。
 

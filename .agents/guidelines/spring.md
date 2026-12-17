@@ -30,6 +30,7 @@
 | ha-root | モジュール固有Service | `jp.co.ha.root.contents.${機能名}.service` |
 | ha-business | 機能用Service | `jp.co.ha.business.${機能名}.service` |
 | ha-business | CRUD用Service | `jp.co.ha.business.db.crud` |
+| ha-db | Config | `jp.co.ha.db.config` |
 | ha-db | Mapper | `jp.co.ha.db.mapper` |
 | ha-db | Entity | `jp.co.ha.db.entity` |
 | ha-db | DTO | `jp.co.ha.db.dto` |
@@ -90,14 +91,12 @@ Controller（ha-api / ha-dashboard / ha-root）
 - 複数の機能用Serviceから再利用される共通データ操作を管理する。
 - `ha-db` のMapperを利用してDB操作を行う。
 - 共通化する必要がない場合は新規作成しない。
+- create、read、update、delete別のサブパッケージを新設しない。
 - 機能用Serviceや各アプリケーションモジュールへの逆方向の依存を禁止する。
 
 ## DBアクセス（ha-db）
 
-- MapperはSQLの実行および検索結果のマッピングを担当する。
-- EntityはDBのテーブル構造に対応するデータを保持する。
-- DTOは集計、結合、部分取得など、Entityでは適切に表現できないSQLの検索結果を保持する。
-- ConditionはSQLの検索条件を保持する。
+- MapperによるSQLの実行とマッピングを担当する。テーブルごとの配置、Entity・DTO・Conditionの使い分けとSQLの実装は[DB規約](database.md)に従う。
 - ビジネスロジックを実装しない。
 - `ha-business` や各アプリケーションモジュールに依存しない。
 

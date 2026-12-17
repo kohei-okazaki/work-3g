@@ -2,9 +2,11 @@
 
 Entity、Key、Example とその内部クラスも含め、モジュール全体の行カバレッジに POM の下限 16.4% を適用する。[下限の算出根拠](../ha-docs/java-coverage.md)
 
+[#1345 の最適化前の計測結果](baseline-1345.md) に全 Java モジュールの比較基準と専用 MySQL の結果を記録する。
+
 ## 実行方法
 
-リポジトリルートで JDK 25、Maven、UTF-8 を使う。全利用先を含む標準検証は `bash ha-tools/scripts/verification/java.sh ha-db`。ha-db に絞った再計測では、同じソースの ha-common を使うため `-am` を指定する。
+リポジトリルートで JDK 25、Maven、UTF-8 を使う。全利用先を含む標準検証は `bash ha-tools/scripts/verification/java.sh --all`。ha-db に絞った再計測では、同じソースの ha-common を使うため `-am` を指定する。
 
 ```bash
 # 単体のみ。CI と同じタグ条件
