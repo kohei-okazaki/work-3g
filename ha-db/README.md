@@ -3,6 +3,8 @@
 ## 概要
 健康管理アプリの DB アクセスと Flyway マイグレーションを管理する。開発時の参照先は [ha-db の作業手順](AGENTS.md) にまとめている。
 
+[#1332 の最適化結果](../ha-docs/content/04_plans/1332/report.md) と [全 Mapper の SQL・呼び出し元一覧](../ha-docs/content/04_plans/1332/usage.tsv) は #1344 反映時点の記録。
+
 ## テーブル別 Mapper があるテーブル一覧
 詳細は [ha-docs/db/DB.xlsx](../ha-docs/db/DB.xlsx) を参照
 

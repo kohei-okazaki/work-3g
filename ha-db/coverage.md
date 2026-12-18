@@ -2,7 +2,7 @@
 
 Entity・検索条件・取得専用 DTO も含め、モジュール全体の行カバレッジに [POM](pom.xml) の下限 16.4% を適用する。[下限の算出根拠](../ha-docs/java-coverage.md)
 
-[#1345 の最適化前の計測結果](baseline-1345.md) に全 Java モジュールの比較基準と専用 MySQL の結果を記録する。
+[#1345 の比較基準](baseline-1345.md) と [#1332 の最終検証](../ha-docs/content/04_plans/1332/report.md#品質検証) で全 Java モジュールの品質指標と専用 MySQL の結果を比較できる。
 
 ## 実行方法
 
