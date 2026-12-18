@@ -5,9 +5,14 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import org.apache.ibatis.datasource.unpooled.UnpooledDataSource;
 import org.apache.ibatis.exceptions.PersistenceException;
@@ -40,11 +45,14 @@ import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
 import jp.co.ha.db.entity.InquiryManagement;
 import jp.co.ha.db.entity.NewsInfo;
+import jp.co.ha.db.entity.RootLoginInfo;
+import jp.co.ha.db.entity.RootUserNoteInfo;
 import jp.co.ha.db.entity.RootUserRoleDetailMt;
+import jp.co.ha.db.entity.RootUserRoleMngMt;
 import jp.co.ha.db.entity.User;
 
 /**
- * Flywayで構築した専用MySQLで明細、集計、問い合わせ一覧と回復メールのSQLを検証する。
+ * Flywayで構築した専用MySQLで採番、明細、集計、問い合わせ一覧と回復メールのSQLを検証する。
  *
  * @version 1.0.0
  */
@@ -74,7 +82,9 @@ public class MapperMySqlTest {
         configuration.addMapper(HealthInfoFileSettingMapper.class);
         configuration.addMapper(NewsInfoMapper.class);
         configuration.addMapper(RootLoginInfoMapper.class);
+        configuration.addMapper(RootUserNoteInfoMapper.class);
         configuration.addMapper(RootUserRoleDetailMtMapper.class);
+        configuration.addMapper(RootUserRoleMngMtMapper.class);
         configuration.addMapper(UserMapper.class);
         configuration.addMapper(InquiryManagementMapper.class);
         configuration.addMapper(UserRecoveryMailRequestMapper.class);
@@ -102,7 +112,113 @@ public class MapperMySqlTest {
         }
     }
 
-    /** 旧SQL IDに空条件を渡しても書き込めず、主キーを指定した部分更新だけが反映される。 */
+    /** S3保存と通知に渡す採番値が、それぞれ登録した行を指すことを確認する。 */
+    @Test
+    void returnsGeneratedNewsAndNoteIds() {
+        var time = LocalDateTime.of(2026, 2, 1, 0, 0);
+        var newsMapper = session.getMapper(NewsInfoMapper.class);
+        var news = new NewsInfo();
+        news.setS3Key("generated-news");
+        news.setDeleteFlag(false);
+        news.setRegDate(time);
+        news.setUpdateDate(time);
+        assertEquals(1, newsMapper.insert(news));
+        assertNotNull(news.getSeqNewsInfoId());
+        assertEquals(news.getS3Key(), newsMapper.findActiveById(news.getSeqNewsInfoId()).getS3Key());
+
+        var noteMapper = session.getMapper(RootUserNoteInfoMapper.class);
+        var note = new RootUserNoteInfo();
+        note.setSeqRootLoginInfoId(1L);
+        note.setTitle("test");
+        note.setS3Key("generated-note");
+        note.setDeleteFlag(false);
+        note.setRegDate(time);
+        note.setUpdateDate(time);
+        assertEquals(1, noteMapper.insert(note));
+        assertNotNull(note.getSeqRootUserNoteInfoId());
+        assertEquals(note.getS3Key(),
+                noteMapper.findActiveById(note.getSeqRootUserNoteInfoId()).getS3Key());
+    }
+
+    /**
+     * 並行する2接続で連続登録しても採番値が混在せず、取り消し後は参照できない。
+     *
+     * @throws Exception
+     *     並行登録に失敗した場合
+     */
+    @Test
+    void isolatesGeneratedIdsAcrossTransactions() throws Exception {
+        var barrier = new CyclicBarrier(2);
+        var ids = new HashSet<Long>();
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var first = executor.submit(() -> insertAdministrators("first", barrier));
+            var second = executor.submit(() -> insertAdministrators("second", barrier));
+            ids.addAll(first.get(30, TimeUnit.SECONDS));
+            ids.addAll(second.get(30, TimeUnit.SECONDS));
+        }
+        assertEquals(4, ids.size());
+        var mapper = session.getMapper(RootLoginInfoMapper.class);
+        for (var id : ids) {
+            assertNull(mapper.findActiveById(id));
+        }
+    }
+
+    /**
+     * 同一トランザクションで権限管理とログイン情報を2組登録し、採番値で登録内容を照合する。
+     *
+     * @param marker
+     *     接続を区別する文字列
+     * @param barrier
+     *     ログイン情報の登録直前に両接続を同期するバリア
+     * @return 採番されたログインID
+     * @throws Exception
+     *     同期または登録に失敗した場合
+     */
+    private List<Long> insertAdministrators(String marker, CyclicBarrier barrier) throws Exception {
+        var ids = new ArrayList<Long>();
+        var time = LocalDateTime.of(2026, 2, 1, 0, 0);
+        try (var sql = factory.openSession(false)) {
+            var roles = sql.getMapper(RootUserRoleMngMtMapper.class);
+            var logins = sql.getMapper(RootLoginInfoMapper.class);
+            try {
+                for (int i = 0; i < 2; i++) {
+                    var role = new RootUserRoleMngMt();
+                    role.setRegDate(time);
+                    role.setUpdateDate(time);
+                    assertEquals(1, roles.insert(role));
+                    assertNotNull(role.getSeqRootUserRoleMngMtId());
+
+                    var login = new RootLoginInfo();
+                    login.setSeqRootUserRoleMngMtId(role.getSeqRootUserRoleMngMtId());
+                    login.setPassword("fixture");
+                    login.setPasswordExpire(time.toLocalDate().plusMonths(1));
+                    login.setRemarks(marker + i);
+                    login.setDeleteFlag(false);
+                    login.setRegDate(time);
+                    login.setUpdateDate(time);
+                    barrier.await(10, TimeUnit.SECONDS);
+                    assertEquals(1, logins.insert(login));
+                    var id = login.getSeqRootLoginInfoId();
+                    assertNotNull(id);
+                    var saved = logins.findActiveById(id);
+                    assertNotNull(saved);
+                    assertEquals(marker + i, saved.getRemarks());
+                    assertEquals(role.getSeqRootUserRoleMngMtId(), saved.getSeqRootUserRoleMngMtId());
+                    ids.add(id);
+                }
+            } finally {
+                sql.rollback();
+            }
+        }
+        return ids;
+    }
+
+    /**
+     * 旧SQL IDに空条件を渡しても書き込めず、主キーを指定した部分更新だけが反映される。
+     *
+     * @throws SQLException
+     *     更新後のお知らせをDBで確認できなかった場合
+     */
     @Test
     void limitsNewsWritesToOnePrimaryKey() throws SQLException {
         var mapper = session.getMapper(NewsInfoMapper.class);
@@ -115,6 +231,7 @@ public class MapperMySqlTest {
             row.setRegDate(time);
             row.setUpdateDate(time);
             assertEquals(1, mapper.insert(row));
+            assertEquals(id, row.getSeqNewsInfoId());
         }
 
         var patch = new NewsInfo();

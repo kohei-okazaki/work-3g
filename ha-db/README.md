@@ -73,6 +73,8 @@ MyBatis Spring Boot Starter が、Spring Boot の JDBC トランザクション�
 
 `DbConfig` の `@MapperScan` が `jp.co.ha.db.mapper` 以下の Mapper を登録する。`mybatis.config-location` は [mybatis.properties](src/main/resources/mybatis.properties) で指定し、[mybatis-config.xml](src/main/resources/mybatis-config.xml) の `BIGINT` 型エイリアスを読み込む。
 
+登録後に主キーを使う6つの Mapper は、insert に `useGeneratedKeys="true"` と `keyProperty` を指定し、JDBC 生成キーを引数の Entity に書き戻す。戻り値は登録件数を表す。[主キーと採番値の利用一覧](../ha-docs/content/04_plans/1341/plan.md)
+
 ## トランザクション管理
 
 Spring Boot の `TransactionAutoConfiguration` が JDBC トランザクションマネージャーを使って `@Transactional` を有効にする。利用者と管理者の登録・更新には、同じマネージャーを使う `DbConfig` の `userWriteTransactionTemplate` を使用する。既存トランザクションがあれば `REQUIRED` で参加し、新規開始時の分離レベルは `READ_COMMITTED` とする。

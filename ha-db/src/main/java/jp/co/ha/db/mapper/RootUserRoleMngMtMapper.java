@@ -10,7 +10,7 @@ import jp.co.ha.db.entity.RootUserRoleMngMt;
 public interface RootUserRoleMngMtMapper {
 
     /**
-     * 全列を指定して登録する。
+     * 全列を指定して登録し、DBが採番した主キーをrowのseqRootUserRoleMngMtIdに書き戻す。
      *
      * @param row
      *     登録する行

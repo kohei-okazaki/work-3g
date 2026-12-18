@@ -6,7 +6,6 @@ import static org.mockito.Mockito.*;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import javax.sql.DataSource;
@@ -22,13 +21,11 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.transaction.autoconfigure.TransactionAutoConfiguration;
 import org.springframework.context.ApplicationContext;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -36,7 +33,7 @@ import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.business.cache.RootRoleMtCacheComponent;
 import jp.co.ha.business.component.UserWriteTransaction;
-import jp.co.ha.business.db.crud.create.RootLoginInfoCreateService;
+import jp.co.ha.business.db.crud.create.impl.RootLoginInfoCreateServiceImpl;
 import jp.co.ha.business.db.crud.create.impl.RootUserRoleDetailMtCreateServiceImpl;
 import jp.co.ha.business.db.crud.create.impl.RootUserRoleMngMtCreateServiceImpl;
 import jp.co.ha.business.db.crud.delete.impl.RootUserRoleDetailMtDeleteServiceImpl;
@@ -47,7 +44,6 @@ import jp.co.ha.common.db.EntityCrypter;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.CommonErrorCode;
 import jp.co.ha.common.exception.SystemException;
-import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.config.DbConfig;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.user.controller.UserEditApiController;
@@ -243,7 +239,7 @@ public class RootUserTransactionTest {
     @EnableAspectJAutoProxy(proxyTargetClass = true)
     @EnableConfigurationProperties(ApplicationProperties.class)
     @Import({ DbConfig.class, UserWriteTransaction.class, UserEntryApiController.class,
-            UserEditApiController.class,
+            UserEditApiController.class, RootLoginInfoCreateServiceImpl.class,
             RootUserRoleDetailMtCreateServiceImpl.class,
             RootUserRoleMngMtCreateServiceImpl.class,
             RootUserRoleDetailMtDeleteServiceImpl.class,
@@ -251,33 +247,5 @@ public class RootUserTransactionTest {
             RootRoleMtSearchServiceImpl.class, RootLoginInfoUpdateServiceImpl.class,
             RootRoleMtCacheComponent.class })
     public static class DatabaseConfiguration {
-
-        /**
-         * H2で未対応の採番SQL（@@IDENTITY）を使うログイン情報の登録を、JDBCの生成キー取得で代替する。
-         *
-         * @param dataSource
-         *     MyBatisのサービスと同じトランザクションに参加するデータソース
-         * @return ログイン情報を登録し、採番したログインIDを設定するサービス
-         */
-        @Bean
-        RootLoginInfoCreateService rootLoginInfoCreateService(DataSource dataSource) {
-            var insert = new SimpleJdbcInsert(dataSource).withTableName("ROOT_LOGIN_INFO")
-                    .usingColumns("SEQ_ROOT_USER_ROLE_MNG_MT_ID", "PASSWORD",
-                            "PASSWORD_EXPIRE",
-                            "DELETE_FLAG", "REG_DATE", "UPDATE_DATE")
-                    .usingGeneratedKeyColumns("SEQ_ROOT_LOGIN_INFO_ID");
-            return entity -> {
-                var now = DateTimeUtil.getSysDate();
-                var key = insert.executeAndReturnKey(Map.of(
-                        "SEQ_ROOT_USER_ROLE_MNG_MT_ID",
-                        entity.getSeqRootUserRoleMngMtId(),
-                        "PASSWORD", entity.getPassword(),
-                        "PASSWORD_EXPIRE", entity.getPasswordExpire(),
-                        "DELETE_FLAG", entity.getDeleteFlag(),
-                        "REG_DATE", now,
-                        "UPDATE_DATE", now));
-                entity.setSeqRootLoginInfoId(key.longValue());
-            };
-        }
     }
 }

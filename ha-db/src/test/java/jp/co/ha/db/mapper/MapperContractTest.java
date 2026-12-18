@@ -15,7 +15,6 @@ import java.util.stream.Stream;
 
 import org.apache.ibatis.builder.BuilderException;
 import org.apache.ibatis.executor.keygen.Jdbc3KeyGenerator;
-import org.apache.ibatis.executor.keygen.SelectKeyGenerator;
 import org.apache.ibatis.mapping.ParameterMapping;
 import org.apache.ibatis.reflection.SystemMetaObject;
 import org.apache.ibatis.session.Configuration;
@@ -67,15 +66,7 @@ public class MapperContractTest {
         var configuration = new Configuration();
         configuration.addMapper(mapper);
         var insert = configuration.getMappedStatement(mapper.getName() + ".insert");
-        if (mapper == RootLoginInfoMapper.class) {
-            // 管理者登録は明示的なselectKeyがJDBCの採番値取得より優先される。
-            assertInstanceOf(SelectKeyGenerator.class, insert.getKeyGenerator());
-            var key = configuration.getMappedStatement(insert.getId() + SelectKeyGenerator.SELECT_KEY_SUFFIX);
-            assertEquals("SELECT @@IDENTITY", normalize(key.getBoundSql(null).getSql()));
-            assertArrayEquals(new String[] { property }, key.getKeyProperties());
-        } else {
-            assertInstanceOf(Jdbc3KeyGenerator.class, insert.getKeyGenerator());
-        }
+        assertInstanceOf(Jdbc3KeyGenerator.class, insert.getKeyGenerator());
         assertArrayEquals(new String[] { property }, insert.getKeyProperties());
     }
 
@@ -88,7 +79,9 @@ public class MapperContractTest {
         return Stream.of(
                 arguments(UserMapper.class, "seqUserId"),
                 arguments(HealthInfoMapper.class, "seqHealthInfoId"),
+                arguments(NewsInfoMapper.class, "seqNewsInfoId"),
                 arguments(RootLoginInfoMapper.class, "seqRootLoginInfoId"),
+                arguments(RootUserNoteInfoMapper.class, "seqRootUserNoteInfoId"),
                 arguments(RootUserRoleMngMtMapper.class, "seqRootUserRoleMngMtId"));
     }
 
@@ -142,7 +135,7 @@ public class MapperContractTest {
         assertEquals(expected, Arrays.stream(mapper.getDeclaredMethods())
                 .map(method -> method.getName()).collect(Collectors.toSet()));
         assertEquals(expected, configuration.getMappedStatementNames().stream()
-                .filter(id -> id.startsWith(namespace) && !id.endsWith(SelectKeyGenerator.SELECT_KEY_SUFFIX))
+                .filter(id -> id.startsWith(namespace))
                 .map(id -> id.substring(namespace.length())).collect(Collectors.toSet()));
         return configuration;
     }

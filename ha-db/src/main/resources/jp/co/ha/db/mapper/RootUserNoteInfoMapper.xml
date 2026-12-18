@@ -11,7 +11,7 @@
     <result column="UPDATE_DATE" jdbcType="TIMESTAMP" property="updateDate" />
   </resultMap>
 
-  <insert id="insert" parameterType="jp.co.ha.db.entity.RootUserNoteInfo">
+  <insert id="insert" parameterType="jp.co.ha.db.entity.RootUserNoteInfo" useGeneratedKeys="true" keyProperty="seqRootUserNoteInfoId">
     insert into ROOT_USER_NOTE_INFO (SEQ_ROOT_USER_NOTE_INFO_ID, SEQ_ROOT_LOGIN_INFO_ID,
       TITLE, S3_KEY, DELETE_FLAG,
       REG_DATE, UPDATE_DATE)

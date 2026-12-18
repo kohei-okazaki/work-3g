@@ -17,17 +17,21 @@ import jp.co.ha.db.mapper.UserMapper;
 
 /**
  * 保存期限とパージ対象の振り分けを検証する。
+ *
+ * @version 1.0.0
  */
-class DataPurgeTaskletTest {
-
-    private final UserMapper users = mock(UserMapper.class);
-    private final ApiLogMapper logs = mock(ApiLogMapper.class);
+public class DataPurgeTaskletTest {
 
     /**
      * 設定した年数に応じた基準日を対象テーブルのMapperに渡す。
+     *
+     * @throws Exception
+     *     データパージ処理の実行に失敗した場合
      */
     @Test
     void routesEachCutoffToItsTable() throws Exception {
+        var users = mock(UserMapper.class);
+        var logs = mock(ApiLogMapper.class);
         var properties = new BatchProperties();
         properties.setDataPurgeList(List.of(rule("user", 2), rule("api_log", 1)));
         var task = new DataPurgeTasklet(properties, users, logs);
@@ -44,11 +48,14 @@ class DataPurgeTaskletTest {
     /**
      * 未定義のテーブル名ではSQLを実行しない。
      *
-     * @param key 未定義の論理キー
+     * @param key
+     *     未定義の論理キー
      */
     @ParameterizedTest
     @ValueSource(strings = { "", "USER", "health_info", "user where 1=1" })
     void rejectsUnknownTable(String key) {
+        var users = mock(UserMapper.class);
+        var logs = mock(ApiLogMapper.class);
         var properties = new BatchProperties();
         properties.setDataPurgeList(List.of(rule(key, 2)));
         var task = new DataPurgeTasklet(properties, users, logs);
@@ -56,6 +63,15 @@ class DataPurgeTaskletTest {
         verifyNoInteractions(users, logs);
     }
 
+    /**
+     * テスト用に削除対象と保存期間を設定する。
+     *
+     * @param table
+     *     削除対象のテーブルキー
+     * @param years
+     *     保存年数
+     * @return データパージの設定
+     */
     private BatchProperties.DataPurge rule(String table, int years) {
         var rule = new BatchProperties.DataPurge();
         rule.setTableName(table);

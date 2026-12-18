@@ -15,7 +15,7 @@ import jp.co.ha.db.entity.RootUserNoteInfo;
 public interface RootUserNoteInfoMapper {
 
     /**
-     * 全列を指定して登録する。
+     * 全列を指定して登録し、DBが採番した主キーをrowのseqRootUserNoteInfoIdに書き戻す。
      *
      * @param row
      *     登録する行

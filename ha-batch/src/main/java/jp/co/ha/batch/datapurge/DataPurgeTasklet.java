@@ -44,7 +44,7 @@ public class DataPurgeTasklet implements Tasklet {
      * @param apiLogMapper
      *     期限切れの通信ログを削除するマッパー
      */
-    public DataPurgeTasklet(BatchProperties batchProperties,
+    DataPurgeTasklet(BatchProperties batchProperties,
             UserMapper userMapper, ApiLogMapper apiLogMapper) {
         this.batchProperties = batchProperties;
         this.userMapper = userMapper;

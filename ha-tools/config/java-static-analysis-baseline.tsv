@@ -86,7 +86,6 @@ spotbugs	ha-root	jp.co.ha.root.contents.user.request.UserEditApiRequest	EI_EXPOS
 spotbugs	ha-root	jp.co.ha.root.contents.user.request.UserEditApiRequest	EI_EXPOSE_REP2	d126f03b6fc3528dbfe70585c0a4f17e
 spotbugs	ha-root	jp.co.ha.root.contents.user.response.UserRetrieveApiResponse	EI_EXPOSE_REP	bac1fbe85674cfe338a6625f902a115b
 spotbugs	ha-root	jp.co.ha.root.contents.user.response.UserRetrieveApiResponse	EI_EXPOSE_REP2	f7686e0b29bfc2bc6cb7d03f1a8e8691
-spotbugs	ha-dashboard	jp.co.ha.dashboard.user.controller.UserRecoveryController	DLS_DEAD_LOCAL_STORE	27d5e60b2f3453dfb986e6147903699c
 spotbugs	ha-dashboard	jp.co.ha.dashboard.view.DashboardView	EI_EXPOSE_REP	3a4f5939a933c3cf785a1599703c0452
 spotbugs	ha-batch	jp.co.ha.batch.analysis.BaseDailyAnalysisMySQLReader	CT_CONSTRUCTOR_THROW	d7e36360e574db5d025129864db036e6
 spotbugs	ha-batch	jp.co.ha.batch.analysis.BaseDailyAnalysisWriter	EI_EXPOSE_REP2	9abe5e6a365831c9bee4fbfec0ab2ce4
@@ -106,8 +105,6 @@ spotbugs	ha-batch	jp.co.ha.batch.base.BatchProperties	EI_EXPOSE_REP2	9330d9cf13a
 spotbugs	ha-batch	jp.co.ha.batch.base.BatchProperties	EI_EXPOSE_REP2	bbc03977ec959a2ec3594cdd97d2ef74
 spotbugs	ha-batch	jp.co.ha.batch.base.BatchProperties	EI_EXPOSE_REP2	d3cba00e3fef6043424fbd63a42fbdb6
 spotbugs	ha-batch	jp.co.ha.batch.base.BatchProperties	EI_EXPOSE_REP2	dcebba50341069a24e956ea6bad8a976
-spotbugs	ha-batch	jp.co.ha.batch.datapurge.DataPurgeTasklet	EI_EXPOSE_REP2	20b6ad508f6a4c9da1e88ebbb18d3969
-spotbugs	ha-batch	jp.co.ha.batch.datapurge.DataPurgeTasklet	EI_EXPOSE_REP2	6d01af45bb8174ee7f5472648f3fdc0f
 spotbugs	ha-batch	jp.co.ha.batch.healthInfoFileRegist.HealthInfoFileRegistDto	EI_EXPOSE_REP	3d3608d7773bb73c7f147545ba267e66
 spotbugs	ha-batch	jp.co.ha.batch.healthInfoFileRegist.HealthInfoFileRegistDto	EI_EXPOSE_REP2	2bcfb3a2c1cf5a77b826deca8ffe7c10
 spotbugs	ha-batch	jp.co.ha.batch.healthInfoMigrate.HealthInfoMigrateReader	CT_CONSTRUCTOR_THROW	806214eba835b91f53f90d223e3b4cc8

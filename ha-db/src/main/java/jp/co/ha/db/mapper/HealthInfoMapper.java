@@ -21,7 +21,7 @@ import jp.co.ha.db.entity.HealthInfo;
 public interface HealthInfoMapper {
 
     /**
-     * 全列を指定して登録する。
+     * 全列を指定して登録し、DBが採番した主キーをrowのseqHealthInfoIdに書き戻す。
      *
      * @param row
      *     登録する行

@@ -13,7 +13,7 @@
     delete from NEWS_INFO
     where SEQ_NEWS_INFO_ID = #{seqNewsInfoId,jdbcType=BIGINT}
   </delete>
-  <insert id="insert" parameterType="jp.co.ha.db.entity.NewsInfo">
+  <insert id="insert" parameterType="jp.co.ha.db.entity.NewsInfo" useGeneratedKeys="true" keyProperty="seqNewsInfoId">
     insert into NEWS_INFO (SEQ_NEWS_INFO_ID, S3_KEY, DELETE_FLAG,
       REG_DATE, UPDATE_DATE)
     values (#{seqNewsInfoId,jdbcType=BIGINT}, #{s3Key,jdbcType=VARCHAR}, #{deleteFlag,jdbcType=BIT},

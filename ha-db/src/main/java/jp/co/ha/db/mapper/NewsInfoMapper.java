@@ -24,7 +24,7 @@ public interface NewsInfoMapper {
     int deleteByPrimaryKey(@Param("seqNewsInfoId") Long seqNewsInfoId);
 
     /**
-     * 全列を指定して登録する。
+     * 全列を指定して登録し、DBが採番した主キーをrowのseqNewsInfoIdに書き戻す。
      *
      * @param row
      *     登録する行

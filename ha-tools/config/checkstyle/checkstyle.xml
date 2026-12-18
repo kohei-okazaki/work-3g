@@ -90,8 +90,12 @@
 
     <module name="UnusedImports" />
     <module name="RedundantImport" />
-    <module name="AvoidStarImport">
-      <property name="excludes" value="org.junit.jupiter.api.Assertions,org.mockito.Mockito" />
+    <module name="AvoidStarImport" />
+    <!-- テストでは宣言元を問わず static import のワイルドカードを許可する。 -->
+    <module name="SuppressionXpathSingleFilter">
+      <property name="checks" value="AvoidStarImportCheck$" />
+      <property name="files" value="(^|[/\\])src[/\\]test[/\\]java[/\\]" />
+      <property name="query" value="/COMPILATION_UNIT/STATIC_IMPORT/DOT[STAR]" />
     </module>
   </module>
 </module>

@@ -15,7 +15,7 @@ import jp.co.ha.db.entity.RootLoginInfo;
 public interface RootLoginInfoMapper {
 
     /**
-     * 全列を指定して登録する。
+     * 全列を指定して登録し、DBが採番した主キーをrowのseqRootLoginInfoIdに書き戻す。
      *
      * @param row
      *     登録する行

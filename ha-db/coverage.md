@@ -25,6 +25,7 @@ mvn -f ha-pom/pom.xml -pl :ha-db -am clean test jacoco:report -P local
 
 ## 現在の検証範囲
 
+- [#1341 の検証](../ha-docs/content/04_plans/1341/tasks.md) では JDBC 生成キーの書き戻し先6件を確認する。専用 MySQL で管理者の並行登録・ロールバック、明示した主キーの維持、お知らせとメモの採番値による再取得を検証する。
 - [#1336 の検証](../ha-docs/content/04_plans/1336/tasks.md) では16テーブルの主キープロパティと直列化対象のフィールドを確認する。専用 MySQL では採番後の複合ユーザ検索、ファイル設定の検索・全列更新、お知らせの物理削除、健康情報の所有者条件も確認する。
 
 - [MapperContractTest](src/test/java/jp/co/ha/db/mapper/MapperContractTest.java) は19個の Mapper の公開メソッドと SQL ID を [利用一覧](../ha-docs/content/04_plans/1338/plan.md) に合わせて検証する。登録時の採番と NULL、全列更新と部分更新、主キー条件、検索条件、ページ指定、ソート列の許可リストも確認する。

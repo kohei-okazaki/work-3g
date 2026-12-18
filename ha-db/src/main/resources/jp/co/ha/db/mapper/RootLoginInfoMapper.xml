@@ -19,9 +19,6 @@
     values (#{seqRootLoginInfoId,jdbcType=BIGINT}, #{password,jdbcType=VARCHAR}, #{passwordExpire,jdbcType=DATE},
       #{seqRootUserRoleMngMtId,jdbcType=BIGINT}, #{remarks,jdbcType=VARCHAR}, #{deleteFlag,jdbcType=BIT},
       #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP})
-      <selectKey resultType="LONG" keyProperty="seqRootLoginInfoId" order="AFTER">
-        select @@IDENTITY
-      </selectKey>
   </insert>
   <update id="updateByPrimaryKeySelective" parameterType="jp.co.ha.db.entity.RootLoginInfo">
     update ROOT_LOGIN_INFO

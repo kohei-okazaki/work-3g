@@ -12,18 +12,24 @@ import org.apache.ibatis.session.Configuration;
 
 /**
  * サービスが呼び出したMapperのメソッドと実引数から検証用のSQLを取得する。
+ *
+ * @version 1.0.0
  */
-final class MapperSql {
+public final class MapperSql {
 
+    /** 検証用の静的メソッドだけを提供するため、インスタンス化を防ぐ。 */
     private MapperSql() {
     }
 
     /**
      * Mapperの呼び出しが1回であることを確認し、実際のXMLに引数を適用する。
      *
-     * @param type Mapperの型
-     * @param mapper 呼び出しを記録したモック
-     * @param <M> Mapperの型
+     * @param type
+     *     Mapperの型
+     * @param mapper
+     *     呼び出しを記録したモック
+     * @param <M>
+     *     Mapperの型
      * @return 検索条件を反映したSQL
      */
     static <M> BoundSql capture(Class<M> type, M mapper) {
@@ -40,7 +46,8 @@ final class MapperSql {
     /**
      * 固定SQLと動的SQLのバインド値をプレースホルダ順に返す。
      *
-     * @param sql 検証対象のSQL
+     * @param sql
+     *     検証対象のSQL
      * @return バインド値
      */
     static List<Object> values(BoundSql sql) {
