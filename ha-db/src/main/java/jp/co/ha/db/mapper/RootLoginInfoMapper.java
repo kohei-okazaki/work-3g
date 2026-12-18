@@ -2,8 +2,10 @@ package jp.co.ha.db.mapper;
 
 import java.util.List;
 
+import org.apache.ibatis.annotations.Param;
+
 import jp.co.ha.db.entity.RootLoginInfo;
-import jp.co.ha.db.entity.RootLoginInfoExample;
+import jp.co.ha.db.entity.custom.CompositeRootUserInfo;
 
 /**
  * 管理者ログイン情報の検索・登録・更新を行う。
@@ -22,15 +24,6 @@ public interface RootLoginInfoMapper {
     int insert(RootLoginInfo row);
 
     /**
-     * 条件に合う行を取得する。
-     *
-     * @param example
-     *     対象行の条件
-     * @return 検索結果
-     */
-    List<RootLoginInfo> selectByExample(RootLoginInfoExample example);
-
-    /**
      * 主キーで指定した行のうち値が設定された列だけを更新する。
      *
      * @param row
@@ -38,4 +31,22 @@ public interface RootLoginInfoMapper {
      * @return 更新件数
      */
     int updateByPrimaryKeySelective(RootLoginInfo row);
+
+    /**
+     * IDで未削除の管理者を取得する。
+     *
+     * @param seqRootLoginInfoId
+     *     管理者ログインID
+     * @return 検索結果。該当しない場合はnull
+     */
+    RootLoginInfo findActiveById(@Param("seqRootLoginInfoId") Long seqRootLoginInfoId);
+
+    /**
+     * ログインIDに紐づく管理者サイト複合ユーザ情報の一覧を検索する
+     *
+     * @param seqRootLoginInfoId
+     *     ログインID
+     * @return 管理者サイト複合ユーザ情報
+     */
+    List<CompositeRootUserInfo> findActiveWithRoles(Long seqRootLoginInfoId);
 }

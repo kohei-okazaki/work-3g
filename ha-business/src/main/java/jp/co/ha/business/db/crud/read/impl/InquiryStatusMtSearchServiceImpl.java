@@ -9,7 +9,6 @@ import jp.co.ha.business.db.crud.read.InquiryStatusMtSearchService;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.annotation.Select;
 import jp.co.ha.db.entity.InquiryStatusMt;
-import jp.co.ha.db.entity.InquiryStatusMtExample;
 import jp.co.ha.db.mapper.InquiryStatusMtMapper;
 
 /**
@@ -37,12 +36,7 @@ public class InquiryStatusMtSearchServiceImpl implements InquiryStatusMtSearchSe
     @Override
     @Transactional(readOnly = true)
     public List<InquiryStatusMt> findAll(SelectOption selectOption) {
-
-        InquiryStatusMtExample example = new InquiryStatusMtExample();
-        example.createCriteria().andDeleteFlagEqualTo(false);
-        example.setOrderByClause(selectOption.getOrderBy());
-
-        return inquiryStatusMtMapper.selectByExample(example);
+        return inquiryStatusMtMapper.findActive(selectOption);
     }
 
 }

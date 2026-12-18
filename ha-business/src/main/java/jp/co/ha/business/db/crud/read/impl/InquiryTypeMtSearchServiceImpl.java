@@ -9,7 +9,6 @@ import jp.co.ha.business.db.crud.read.InquiryTypeMtSearchService;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.annotation.Select;
 import jp.co.ha.db.entity.InquiryTypeMt;
-import jp.co.ha.db.entity.InquiryTypeMtExample;
 import jp.co.ha.db.mapper.InquiryTypeMtMapper;
 
 /**
@@ -37,11 +36,6 @@ public class InquiryTypeMtSearchServiceImpl implements InquiryTypeMtSearchServic
     @Override
     @Transactional(readOnly = true)
     public List<InquiryTypeMt> findAll(SelectOption selectOption) {
-
-        InquiryTypeMtExample example = new InquiryTypeMtExample();
-        example.createCriteria().andDeleteFlagEqualTo(false);
-        example.setOrderByClause(selectOption.getOrderBy());
-
-        return inquiryTypeMtMapper.selectByExample(example);
+        return inquiryTypeMtMapper.findActive(selectOption);
     }
 }

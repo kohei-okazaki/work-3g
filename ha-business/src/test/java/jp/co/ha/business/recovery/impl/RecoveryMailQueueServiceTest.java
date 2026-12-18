@@ -29,8 +29,10 @@ import jp.co.ha.common.aws.AwsSesComponent.RecoveryDeliveryResult;
 import jp.co.ha.common.crypt.AesCrypter;
 import jp.co.ha.db.entity.custom.RecoveryAccount;
 import jp.co.ha.db.entity.custom.RecoveryMailRequest;
-import jp.co.ha.db.mapper.custom.AccountRecoveryMapper;
-import jp.co.ha.db.mapper.custom.RecoveryMailMapper;
+import jp.co.ha.db.mapper.UserMapper;
+import jp.co.ha.db.mapper.UserRecoveryThrottleMapper;
+import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
+import jp.co.ha.db.mapper.UserRecoveryMailRequestMapper;
 
 /**
  * 回復メールの受付制限、送信権の取得、送信結果に応じたトークンと依頼の処理を検証する。
@@ -44,12 +46,18 @@ public class RecoveryMailQueueServiceTest {
     private static final String ADDRESS = "recipient@example.test";
     /** 登録宛先と発行バージョン */
     private static final RecoveryAccount ACCOUNT = new RecoveryAccount(12L, "cipher", 2L);
-    /** トークンの永続化境界 */
+    /** アカウントの永続化境界 */
     @Mock
-    private AccountRecoveryMapper accounts;
+    private UserMapper accounts;
+    /** 回復トークンの永続化境界 */
+    @Mock
+    private UserRecoveryTokenMapper tokens;
     /** 受付制限とメール依頼の永続化境界 */
     @Mock
-    private RecoveryMailMapper mail;
+    private UserRecoveryMailRequestMapper mail;
+    /** 回数制限の永続化境界 */
+    @Mock
+    private UserRecoveryThrottleMapper throttle;
     /** 送信先の暗号化・復号 */
     @Mock
     private AesCrypter crypter;
@@ -82,9 +90,9 @@ public class RecoveryMailQueueServiceTest {
      */
     @Test
     void stopsBeforeEncryptionWhenSourceLimitIsExceeded() {
-        when(mail.getAttempts(eq("MAIL_SOURCE"), eq(RecoverySecrets.digest("source")), any())).thenReturn(21);
+        when(throttle.getAttempts(eq("MAIL_SOURCE"), eq(RecoverySecrets.digest("source")), any())).thenReturn(21);
         queue.requestMail(ADDRESS, "source");
-        verifyNoInteractions(crypter, accounts);
+        verifyNoInteractions(crypter, accounts, tokens);
         verify(mail, never()).enqueue(anyString(), anyLong());
     }
 
@@ -95,15 +103,15 @@ public class RecoveryMailQueueServiceTest {
     void limitsRequestsByDigestOfEncryptedAddress() {
         when(crypter.encrypt(ADDRESS)).thenReturn("cipher");
         byte[] key = RecoverySecrets.digest("cipher");
-        when(mail.getAttempts(eq("MAIL_SOURCE"), any(byte[].class), any())).thenReturn(20);
-        when(mail.getAttempts(eq("ADDRESS"), eq(key), any())).thenReturn(3, 4);
+        when(throttle.getAttempts(eq("MAIL_SOURCE"), any(byte[].class), any())).thenReturn(20);
+        when(throttle.getAttempts(eq("ADDRESS"), eq(key), any())).thenReturn(3, 4);
 
         queue.requestMail(ADDRESS, "first");
         queue.requestMail(ADDRESS, "second");
 
         verify(mail).enqueue("cipher", 600);
-        verify(mail, times(2)).countAttempt(eq("ADDRESS"), eq(key), any(), any(), eq(4));
-        verifyNoInteractions(accounts);
+        verify(throttle, times(2)).countAttempt(eq("ADDRESS"), eq(key), any(), any(), eq(4));
+        verifyNoInteractions(accounts, tokens);
     }
 
     /**
@@ -112,15 +120,15 @@ public class RecoveryMailQueueServiceTest {
     @Test
     void checksTheIncrementedLinkCountWithinTheConfiguredWindow() {
         byte[] key = RecoverySecrets.digest("source");
-        when(mail.getAttempts(eq("LINK_SOURCE"), eq(key), any())).thenReturn(45, 46);
+        when(throttle.getAttempts(eq("LINK_SOURCE"), eq(key), any())).thenReturn(45, 46);
         assertTrue(queue.allowLinkCheck("source"));
         assertFalse(queue.allowLinkCheck("source"));
 
         var start = ArgumentCaptor.forClass(LocalDateTime.class);
         var end = ArgumentCaptor.forClass(LocalDateTime.class);
-        var calls = inOrder(mail);
-        calls.verify(mail).countAttempt(eq("LINK_SOURCE"), eq(key), start.capture(), end.capture(), eq(46));
-        calls.verify(mail).getAttempts("LINK_SOURCE", key, start.getValue());
+        var calls = inOrder(throttle);
+        calls.verify(throttle).countAttempt(eq("LINK_SOURCE"), eq(key), start.capture(), end.capture(), eq(46));
+        calls.verify(throttle).getAttempts("LINK_SOURCE", key, start.getValue());
         assertEquals(start.getValue().plusMinutes(15), end.getValue());
     }
 
@@ -148,7 +156,7 @@ public class RecoveryMailQueueServiceTest {
         assertTrue(queue.prepareNext().isEmpty());
         verify(mail).lockNextRequest();
         verifyNoMoreInteractions(mail);
-        verifyNoInteractions(accounts, crypter);
+        verifyNoInteractions(accounts, crypter, tokens);
     }
 
     /**
@@ -196,7 +204,7 @@ public class RecoveryMailQueueServiceTest {
         verify(mail).markSending(23L);
         verify(mail, never()).deleteRequest(anyLong());
         verify(accounts).findByAddress("cipher");
-        verifyNoMoreInteractions(accounts);
+        verifyNoMoreInteractions(accounts, tokens);
     }
 
     /**
@@ -207,7 +215,7 @@ public class RecoveryMailQueueServiceTest {
         pendingRequest(ADDRESS);
         when(mail.markSending(23L)).thenReturn(1);
         assertThrows(IllegalStateException.class, queue::prepareNext);
-        verify(accounts).insertToken(eq(12L), any(byte[].class), eq(2L),
+        verify(tokens).insertToken(eq(12L), any(byte[].class), eq(2L),
                 eq(RecoverySecrets.addressFingerprint("cipher")), any());
     }
 
@@ -218,14 +226,14 @@ public class RecoveryMailQueueServiceTest {
     void keepsTokenAndAddressOutOfDeliveryDescription() {
         pendingRequest(ADDRESS);
         when(mail.markSending(23L)).thenReturn(1);
-        when(accounts.insertToken(eq(12L), any(byte[].class), eq(2L), anyString(), any())).thenReturn(1);
+        when(tokens.insertToken(eq(12L), any(byte[].class), eq(2L), anyString(), any())).thenReturn(1);
 
         var delivery = queue.prepareNext().orElseThrow();
 
         assertEquals(2, delivery.attempts());
         assertFalse(delivery.toString().contains(ADDRESS));
         assertFalse(delivery.toString().contains(delivery.token()));
-        verify(accounts).insertToken(12L, RecoverySecrets.digest(delivery.token()), 2L,
+        verify(tokens).insertToken(12L, RecoverySecrets.digest(delivery.token()), 2L,
                 RecoverySecrets.addressFingerprint("cipher"), delivery.issuedAt());
     }
 
@@ -257,10 +265,10 @@ public class RecoveryMailQueueServiceTest {
 
         queue.finish(delivery, result);
 
-        verify(accounts, times(revoked)).revokeUnsentToken(RecoverySecrets.digest(delivery.token()));
+        verify(tokens, times(revoked)).revokeUnsentToken(RecoverySecrets.digest(delivery.token()));
         verify(mail, times(retry)).retry(23L, 60);
         verify(mail, times(1 - reserved)).deleteRequest(23L);
-        verifyNoMoreInteractions(accounts, mail);
+        verifyNoMoreInteractions(accounts, mail, tokens, throttle);
     }
 
     /**
@@ -271,8 +279,8 @@ public class RecoveryMailQueueServiceTest {
         when(mail.deleteExpiredSending()).thenReturn(3);
         assertEquals(3, queue.cleanExpired());
         verify(mail).deleteExpiredPending();
-        verify(mail).deleteExpiredThrottle();
-        verify(accounts).deleteExpiredTokens();
+        verify(throttle).deleteExpiredThrottle();
+        verify(tokens).deleteExpiredTokens();
         verify(mail, never()).deleteRequest(anyLong());
     }
 

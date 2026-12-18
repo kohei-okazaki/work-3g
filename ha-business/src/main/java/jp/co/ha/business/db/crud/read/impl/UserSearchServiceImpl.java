@@ -12,14 +12,11 @@ import jp.co.ha.business.db.crud.read.UserSearchService;
 import jp.co.ha.common.crypt.Crypter;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.annotation.Select;
-import jp.co.ha.common.util.CollectionUtil;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.User;
-import jp.co.ha.db.entity.UserExample;
 import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 import jp.co.ha.db.entity.custom.CompositeUser;
 import jp.co.ha.db.mapper.UserMapper;
-import jp.co.ha.db.mapper.custom.CompositeUserMapper;
 
 /**
  * ユーザ情報検索サービス実装クラス
@@ -33,8 +30,6 @@ public class UserSearchServiceImpl implements UserSearchService {
     private final Crypter crypter;
     /** ユーザ情報Mapper */
     private final UserMapper mapper;
-    /** ユーザ関連テーブル情報の複合Mapper */
-    private final CompositeUserMapper compositeUserMapper;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -43,14 +38,10 @@ public class UserSearchServiceImpl implements UserSearchService {
      *     メールアドレスを検索条件に設定する際に使うAES暗号化処理
      * @param mapper
      *     ユーザ情報Mapper
-     * @param compositeUserMapper
-     *     ユーザ関連テーブル情報の複合Mapper
      */
-    UserSearchServiceImpl(@Qualifier("aesCrypter") Crypter crypter, UserMapper mapper,
-            CompositeUserMapper compositeUserMapper) {
+    UserSearchServiceImpl(@Qualifier("aesCrypter") Crypter crypter, UserMapper mapper) {
         this.crypter = crypter;
         this.mapper = mapper;
-        this.compositeUserMapper = compositeUserMapper;
     }
 
     @Select
@@ -60,82 +51,42 @@ public class UserSearchServiceImpl implements UserSearchService {
         if (seqUserId == null) {
             return Optional.empty();
         }
-        UserExample example = new UserExample();
-        example.createCriteria()
-                .andSeqUserIdEqualTo(seqUserId)
-                .andDeleteFlagEqualTo(false);
-        return mapper.selectByExample(example).stream().findFirst();
+        return Optional.ofNullable(mapper.findActiveById(seqUserId));
     }
 
     @Select
     @Override
     @Transactional(readOnly = true)
     public Optional<User> findApiUsableById(Long seqUserId) {
-
-        UserExample example = new UserExample();
-        UserExample.Criteria criteria = example.createCriteria();
-        criteria.andSeqUserIdEqualTo(seqUserId);
-        criteria.andDeleteFlagEqualTo(false);
-        criteria.andPasswordExpireGreaterThanOrEqualTo(
-                DateTimeUtil.getSysDate().toLocalDate());
-
-        List<User> list = mapper.selectByExample(example);
-        return Optional.ofNullable(CollectionUtil.isEmpty(list) ? null : list.getFirst());
+        return Optional.ofNullable(mapper.findApiUsableById(seqUserId, DateTimeUtil.getSysDate().toLocalDate()));
     }
 
     @Select
     @Override
     @Transactional(readOnly = true)
     public Optional<CompositeUser> findCompositUserById(Long seqUserId) {
-        return Optional.ofNullable(compositeUserMapper.selectByPrimaryKey(seqUserId));
+        return Optional.ofNullable(mapper.findActiveDetail(seqUserId));
     }
 
     @Select
     @Override
     @Transactional(readOnly = true)
     public Optional<User> findByMailAddress(String mailAddress) {
-
-        UserExample example = new UserExample();
-        UserExample.Criteria criteria = example.createCriteria();
-
-        // メールアドレス
-        criteria.andMailAddressEqualTo(crypter.encrypt(mailAddress));
-        // 削除フラグ
-        criteria.andDeleteFlagEqualTo(false);
-
-        List<User> list = mapper.selectByExample(example);
-
-        // ユーザ情報.メールアドレスは複数レコード存在する想定はないため、先頭1件を使用
-        return Optional.ofNullable(CollectionUtil.isEmpty(list) ? null : list.getFirst());
+        return Optional.ofNullable(mapper.findActiveByMailAddress(crypter.encrypt(mailAddress)));
     }
 
     @Select
     @Override
     @Transactional(readOnly = true)
     public boolean isExistByMailAddress(String mailAddress) {
-
-        UserExample example = new UserExample();
-        UserExample.Criteria criteria = example.createCriteria();
-
-        // メールアドレス
-        criteria.andMailAddressEqualTo(crypter.encrypt(mailAddress));
-        // 削除フラグ
-        criteria.andDeleteFlagEqualTo(false);
-
-        long count = mapper.countByExample(example);
-        return count > 0;
+        return mapper.countActiveByMailAddress(crypter.encrypt(mailAddress)) > 0;
     }
 
     @Select
     @Override
     @Transactional(readOnly = true)
     public List<CompositeUser> findAll(SelectOption selectOption) {
-
-        UserExample example = new UserExample();
-        example.setOrderByClause(selectOption.getOrderBy());
-        example.setPageable(selectOption.getPageable());
-
-        return compositeUserMapper.selectAll(example);
+        return mapper.findActiveDetails(selectOption);
     }
 
     @Select
@@ -150,15 +101,7 @@ public class UserSearchServiceImpl implements UserSearchService {
     @Override
     @Transactional(readOnly = true)
     public long countBySeqUserId(Long seqUserId) {
-
-        UserExample example = new UserExample();
-        UserExample.Criteria criteria = example.createCriteria();
-        if (seqUserId != null) {
-            // ユーザID
-            criteria.andSeqUserIdEqualTo(seqUserId);
-        }
-        criteria.andDeleteFlagEqualTo(false);
-        return mapper.countByExample(example);
+        return mapper.countActive(seqUserId);
     }
 
 }

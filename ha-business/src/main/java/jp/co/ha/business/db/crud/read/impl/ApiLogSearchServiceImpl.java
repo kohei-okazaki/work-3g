@@ -9,7 +9,6 @@ import jp.co.ha.business.db.crud.read.ApiLogSearchService;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.annotation.Select;
 import jp.co.ha.db.entity.ApiLog;
-import jp.co.ha.db.entity.ApiLogExample;
 import jp.co.ha.db.mapper.ApiLogMapper;
 
 /**
@@ -37,28 +36,14 @@ public class ApiLogSearchServiceImpl implements ApiLogSearchService {
     @Override
     @Transactional(readOnly = true)
     public List<ApiLog> findAll(SelectOption selectOption) {
-
-        ApiLogExample example = new ApiLogExample();
-        example.createCriteria().andDeleteFlagEqualTo(false);
-        example.setOrderByClause(selectOption.getOrderBy());
-        example.setPageable(selectOption.getPageable());
-
-        return mapper.selectByExample(example);
+        return mapper.findActive(selectOption);
     }
 
     @Select
     @Override
     @Transactional(readOnly = true)
     public long countBySeqApiLogId(Long seqApiLogId) {
-
-        ApiLogExample example = new ApiLogExample();
-        ApiLogExample.Criteria criteria = example.createCriteria();
-        if (seqApiLogId != null) {
-            // API通信ログID
-            criteria.andSeqApiLogIdEqualTo(seqApiLogId);
-        }
-        criteria.andDeleteFlagEqualTo(false);
-        return mapper.countByExample(example);
+        return mapper.countActive(seqApiLogId);
     }
 
 }

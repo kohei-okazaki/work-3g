@@ -8,12 +8,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.apache.ibatis.mapping.BoundSql;
-import org.apache.ibatis.mapping.ParameterMapping;
-import org.apache.ibatis.session.Configuration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.springframework.data.domain.PageRequest;
 
@@ -22,11 +19,9 @@ import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
 import jp.co.ha.common.db.SelectOption.SortType;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.User;
-import jp.co.ha.db.entity.UserExample;
 import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 import jp.co.ha.db.entity.custom.CompositeUser;
 import jp.co.ha.db.mapper.UserMapper;
-import jp.co.ha.db.mapper.custom.CompositeUserMapper;
 
 /**
  * 利用者の検索条件と管理一覧のページ指定、API利用判定のSQLとバインド値を検証する。
@@ -41,11 +36,11 @@ public class UserSearchServiceImplTest {
     @Test
     void returnsEmptyWithoutFallingBackToUnrestrictedLookup() {
         var mapper = mock(UserMapper.class);
-        var service = new UserSearchServiceImpl(null, mapper, null);
+        var service = new UserSearchServiceImpl(null, mapper);
         assertTrue(service.findById(null).isEmpty());
         verifyNoInteractions(mapper);
         assertTrue(service.findApiUsableById(12L).isEmpty());
-        verify(mapper).selectByExample(any());
+        verify(mapper).findApiUsableById(eq(12L), any());
         verifyNoMoreInteractions(mapper);
     }
 
@@ -60,28 +55,19 @@ public class UserSearchServiceImplTest {
     void looksUpActiveUsersByEncryptedAddress(boolean exists) {
         var mapper = mock(UserMapper.class);
         var crypter = mock(Crypter.class);
-        var service = new UserSearchServiceImpl(crypter, mapper, null);
+        var service = new UserSearchServiceImpl(crypter, mapper);
         String address = "search@example.test";
         var user = new User();
         when(crypter.encrypt(address)).thenReturn("encrypted");
-        when(mapper.selectByExample(any()))
-                .thenReturn(exists ? List.of(user) : List.of());
-        when(mapper.countByExample(any())).thenReturn(exists ? 1L : 0L);
+        when(mapper.findActiveByMailAddress("encrypted"))
+                .thenReturn(exists ? user : null);
+        when(mapper.countActiveByMailAddress("encrypted")).thenReturn(exists ? 1L : 0L);
 
         assertSame(exists ? user : null, service.findByMailAddress(address).orElse(null));
         assertEquals(exists, service.isExistByMailAddress(address));
 
-        var examples = ArgumentCaptor.forClass(UserExample.class);
-        verify(mapper).selectByExample(examples.capture());
-        verify(mapper).countByExample(examples.capture());
-        for (var example : examples.getAllValues()) {
-            assertEquals(1, example.getOredCriteria().size());
-            var criteria = example.getOredCriteria().getFirst().getAllCriteria();
-            assertEquals(List.of("MAIL_ADDRESS =", "DELETE_FLAG ="),
-                    criteria.stream().map(UserExample.Criterion::getCondition).toList());
-            assertEquals(List.of("encrypted", false),
-                    criteria.stream().map(UserExample.Criterion::getValue).toList());
-        }
+        verify(mapper).findActiveByMailAddress("encrypted");
+        verify(mapper).countActiveByMailAddress("encrypted");
     }
 
     /**
@@ -90,18 +76,12 @@ public class UserSearchServiceImplTest {
     @Test
     void countsAllOrOneActiveUser() {
         var mapper = mock(UserMapper.class);
-        var service = new UserSearchServiceImpl(null, mapper, null);
-        when(mapper.countByExample(any())).thenReturn(5L, 1L);
+        var service = new UserSearchServiceImpl(null, mapper);
+        when(mapper.countActive(any())).thenReturn(5L, 1L);
         assertEquals(5L, service.countBySeqUserId(null));
         assertEquals(1L, service.countBySeqUserId(12L));
-        var examples = ArgumentCaptor.forClass(UserExample.class);
-        verify(mapper, times(2)).countByExample(examples.capture());
-        var conditions = examples.getAllValues().stream()
-                .map(example -> example.getOredCriteria().getFirst().getAllCriteria()
-                        .stream()
-                        .map(UserExample.Criterion::getValue).toList())
-                .toList();
-        assertEquals(List.of(List.of(false), List.of(12L, false)), conditions);
+        verify(mapper).countActive(null);
+        verify(mapper).countActive(12L);
     }
 
     /**
@@ -109,23 +89,20 @@ public class UserSearchServiceImplTest {
      */
     @Test
     void searchesUserDetailsAndOrderedPage() {
-        var mapper = mock(CompositeUserMapper.class);
-        var service = new UserSearchServiceImpl(null, null, mapper);
+        var mapper = mock(UserMapper.class);
+        var service = new UserSearchServiceImpl(null, mapper);
         var user = new CompositeUser();
         var page = PageRequest.of(2, 5);
         var options = new SelectOptionBuilder().orderBy("SEQ_USER_ID", SortType.DESC)
                 .pageable(page).build();
-        when(mapper.selectAll(any())).thenReturn(List.of(user));
-        when(mapper.selectByPrimaryKey(any())).thenReturn(user);
+        when(mapper.findActiveDetails(options)).thenReturn(List.of(user));
+        when(mapper.findActiveDetail(12L)).thenReturn(user);
 
         assertEquals(List.of(user), service.findAll(options));
         assertSame(user, service.findCompositUserById(12L).orElseThrow());
 
-        var example = ArgumentCaptor.forClass(UserExample.class);
-        verify(mapper).selectAll(example.capture());
-        assertEquals(page, example.getValue().getPageable());
-        assertEquals("SEQ_USER_ID DESC", example.getValue().getOrderByClause());
-        verify(mapper).selectByPrimaryKey(12L);
+        verify(mapper).findActiveDetails(options);
+        verify(mapper).findActiveDetail(12L);
     }
 
     /**
@@ -134,7 +111,7 @@ public class UserSearchServiceImplTest {
     @Test
     void preservesMonthlyRegistrationRange() {
         var mapper = mock(UserMapper.class);
-        var service = new UserSearchServiceImpl(null, mapper, null);
+        var service = new UserSearchServiceImpl(null, mapper);
         var from = LocalDateTime.of(2025, 12, 1, 0, 0);
         var to = from.plusMonths(2);
         var month = new CompositeMonthlyRegData();
@@ -152,10 +129,10 @@ public class UserSearchServiceImplTest {
     @ValueSource(strings = { "2030-01-02T00:00:00", "2030-01-02T23:59:59" })
     void onlySearchesUndeletedUsersWhosePasswordIsValidToday(String systemDateTime) {
         UserMapper mapper = mock(UserMapper.class);
-        UserSearchServiceImpl service = new UserSearchServiceImpl(null, mapper, null);
+        UserSearchServiceImpl service = new UserSearchServiceImpl(null, mapper);
         User user = new User();
         user.setSeqUserId(1L);
-        when(mapper.selectByExample(any(UserExample.class))).thenReturn(List.of(user));
+        when(mapper.findApiUsableById(eq(1L), any())).thenReturn(user);
 
         LocalDateTime now = LocalDateTime.parse(systemDateTime);
         try (MockedStatic<DateTimeUtil> dateTime = mockStatic(DateTimeUtil.class)) {
@@ -163,24 +140,15 @@ public class UserSearchServiceImplTest {
             assertSame(user, service.findApiUsableById(1L).orElseThrow());
         }
 
-        ArgumentCaptor<UserExample> captor = ArgumentCaptor.forClass(UserExample.class);
-        verify(mapper).selectByExample(captor.capture());
+        verify(mapper).findApiUsableById(1L, now.toLocalDate());
         verifyNoMoreInteractions(mapper);
-
-        Configuration configuration = new Configuration();
-        configuration.addMapper(UserMapper.class);
-        BoundSql boundSql = configuration
-                .getMappedStatement(UserMapper.class.getName() + ".selectByExample")
-                .getBoundSql(captor.getValue());
+        BoundSql boundSql = MapperSql.capture(UserMapper.class, mapper);
         String sql = boundSql.getSql().replaceAll("\\s+", " ").trim();
-        List<Object> values = boundSql.getParameterMappings().stream()
-                .map(ParameterMapping::getValue)
-                .toList();
-
+        List<Object> values = MapperSql.values(boundSql);
         assertAll(
                 () -> assertTrue(sql.endsWith(
-                        "WHERE ( SEQ_USER_ID = ? and DELETE_FLAG = ? and PASSWORD_EXPIRE >= ? )"),
+                        "WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = ? AND PASSWORD_EXPIRE >= ?"),
                         sql),
-                () -> assertEquals(List.of(1L, false, now.toLocalDate()), values));
+                () -> assertEquals(List.of(1L, now.toLocalDate()), values));
     }
 }

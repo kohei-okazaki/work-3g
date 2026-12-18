@@ -1,4 +1,4 @@
-package jp.co.ha.db.mapper.custom;
+package jp.co.ha.db.mapper;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -13,9 +13,11 @@ import org.apache.ibatis.session.Configuration;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
 
-import jp.co.ha.db.entity.HealthInfoExample;
 import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
-import jp.co.ha.db.mapper.HealthInfoMapper;
+
+import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
+
+import jp.co.ha.common.db.SelectOption.SortType;
 
 /**
  * 検索SQLが削除済み健康情報を除外し、所有者・期間・ページング条件を維持することを確認する。
@@ -33,8 +35,8 @@ public class HealthInfoActiveSqlTest {
         key.setSeqUserId(42L);
         key.setSeqHealthInfoId(100L);
 
-        BoundSql boundSql = boundSql(CompositeHealthInfoMapper.class,
-                "selectByPrimaryKey", key);
+        BoundSql boundSql = boundSql(HealthInfoMapper.class,
+                "findActiveDetail", key);
         String sql = normalizedSql(boundSql);
         assertAll(
                 () -> assertTrue(sql.contains("LEFT OUTER JOIN BMI_RANGE_MT"), sql),
@@ -47,15 +49,13 @@ public class HealthInfoActiveSqlTest {
      */
     @Test
     void administratorListFiltersActiveRecordsBeforePaging() {
-        HealthInfoExample example = new HealthInfoExample();
-        example.setOrderByClause("HI.SEQ_HEALTH_INFO_ID DESC");
-        example.setPageable(PageRequest.of(2, 10));
-
-        BoundSql boundSql = boundSql(CompositeHealthInfoMapper.class, "selectAll", example);
+        var option = new SelectOptionBuilder().orderBy("HI.SEQ_HEALTH_INFO_ID", SortType.DESC)
+                .pageable(PageRequest.of(2, 10)).build();
+        BoundSql boundSql = boundSql(HealthInfoMapper.class, "findActiveDetails", Map.of("option", option));
         String sql = normalizedSql(boundSql);
         assertAll(
                 () -> assertTrue(sql.endsWith("WHERE HI.DELETE_FLAG = FALSE ORDER BY HI.SEQ_HEALTH_INFO_ID DESC LIMIT ?, ?"), sql),
-                () -> assertEquals(List.of("pageable.offset", "pageable.pageSize"), parameters(boundSql)));
+                () -> assertEquals(List.of("option.pageable.offset", "option.pageable.pageSize"), parameters(boundSql)));
     }
 
     /**
@@ -63,8 +63,8 @@ public class HealthInfoActiveSqlTest {
      */
     @Test
     void administratorListWithoutPagingAlsoExcludesDeletedRecords() {
-        BoundSql boundSql = boundSql(CompositeHealthInfoMapper.class, "selectAll",
-                new HealthInfoExample());
+        BoundSql boundSql = boundSql(HealthInfoMapper.class, "findActiveDetails",
+                Map.of("option", new SelectOptionBuilder().build()));
 
         assertTrue(normalizedSql(boundSql).endsWith("WHERE HI.DELETE_FLAG = FALSE"));
     }

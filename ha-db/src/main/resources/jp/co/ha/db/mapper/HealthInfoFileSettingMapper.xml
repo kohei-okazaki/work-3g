@@ -10,13 +10,10 @@
     <result column="REG_DATE" jdbcType="TIMESTAMP" property="regDate" />
     <result column="UPDATE_DATE" jdbcType="TIMESTAMP" property="updateDate" />
   </resultMap>
-  <sql id="Base_Column_List">
-    SEQ_USER_ID, HEADER_FLAG, FOOTER_FLAG, MASK_FLAG, ENCLOSURE_CHAR_FLAG, REG_DATE, 
-    UPDATE_DATE
-  </sql>
   <select id="selectByPrimaryKey" resultMap="BaseResultMap">
     select 
-    <include refid="Base_Column_List" />
+    SEQ_USER_ID, HEADER_FLAG, FOOTER_FLAG, MASK_FLAG, ENCLOSURE_CHAR_FLAG, REG_DATE, 
+    UPDATE_DATE
     from HEALTH_INFO_FILE_SETTING
     where SEQ_USER_ID = #{seqUserId,jdbcType=BIGINT}
   </select>

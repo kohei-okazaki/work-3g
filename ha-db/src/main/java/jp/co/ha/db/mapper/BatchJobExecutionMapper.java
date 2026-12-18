@@ -1,4 +1,4 @@
-package jp.co.ha.db.mapper.custom;
+package jp.co.ha.db.mapper;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -8,17 +8,11 @@ import org.springframework.data.domain.Pageable;
 import jp.co.ha.db.entity.custom.CustomJobData;
 
 /**
- * Batch起動履歴テーブル<br>
- * 以下のテーブルを結合して取得
- * <ul>
- * <li>BATCH_JOB_INSTANCE</li>
- * <li>BATCH_JOB_EXECUTION</li>
- * <li>BATCH_JOB_EXECUTION_PARAMS</li>
- * </ul>
- * 
+ * 標準のジョブ照会では取得できない実行単位のページと起動引数、日次分析対象を取得する。
+ *
  * @version 1.0.0
  */
-public interface CustomJobMapper {
+public interface BatchJobExecutionMapper {
 
     /**
      * Batch起動履歴リストを検索する
@@ -46,5 +40,4 @@ public interface CustomJobMapper {
      * @return Batch起動履歴リスト
      */
     List<CustomJobData> selectByCreateTime(LocalDateTime from, LocalDateTime to);
-
 }

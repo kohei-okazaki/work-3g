@@ -1,4 +1,4 @@
-package jp.co.ha.db.mapper.custom;
+package jp.co.ha.db.mapper;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -16,12 +16,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.data.domain.PageRequest;
 
-import jp.co.ha.db.entity.HealthInfoExample;
-import jp.co.ha.db.entity.InquiryManagementExample;
-import jp.co.ha.db.entity.UserExample;
 import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
-import jp.co.ha.db.mapper.ApiLogMapper;
-import jp.co.ha.db.mapper.UserMapper;
+
+import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
+
+import jp.co.ha.common.db.SelectOption.SortType;
 
 /**
  * 結合・集計・バッチ抽出のSQLに有効条件が適用されることを確認する。
@@ -36,9 +35,9 @@ public class ActiveRecordMapperSqlTest {
         for (var invalid : List.of(Map.of("_skiprows", -1, "_pagesize", 10),
                 Map.of("_skiprows", 0, "_pagesize", 0),
                 Map.of("_page", 1073741824, "_skiprows", 0, "_pagesize", 4))) {
-            assertThrows(BuilderException.class, () -> sql(CompositeUserMapper.class, "selectAnalysisTarget", invalid));
+            assertThrows(BuilderException.class, () -> sql(UserMapper.class, "selectAnalysisTarget", invalid));
         }
-        var batch = sql(CompositeUserMapper.class, "selectAnalysisTarget",
+        var batch = sql(UserMapper.class, "selectAnalysisTarget",
                 Map.of("_page", 1, "_skiprows", 5, "_pagesize", 5));
         assertTrue(normalized(batch).endsWith("ORDER BY U.SEQ_USER_ID ASC, HG.SEQ_HEALTH_GOAL_ID ASC LIMIT ?, ?"));
         assertEquals(List.of("_skiprows", "_pagesize"), parameters(batch));
@@ -47,30 +46,27 @@ public class ActiveRecordMapperSqlTest {
     /** ユーザ一覧の条件省略時にも削除済みユーザを除外し、並び順とページを独立に指定できる。 */
     @Test
     void appliesUserOrderingAndPagingIndependently() {
-        var example = new UserExample();
-        String base = normalized(sql(CompositeUserMapper.class, "selectAll", null));
+        var builder = new SelectOptionBuilder();
+        String base = normalized(sql(UserMapper.class, "findActiveDetails", null));
         assertTrue(base.endsWith("WHERE U.DELETE_FLAG = FALSE"), base);
-        assertEquals(base, normalized(sql(CompositeUserMapper.class, "selectAll", example)));
-        example.setPageable(PageRequest.of(2, 5));
-        var page = sql(CompositeUserMapper.class, "selectAll", example);
+        assertEquals(base, normalized(sql(UserMapper.class, "findActiveDetails", Map.of("option", builder.build()))));
+        var page = sql(UserMapper.class, "findActiveDetails", Map.of("option", builder.pageable(PageRequest.of(2, 5)).build()));
         assertEquals(base + " ORDER BY U.SEQ_USER_ID ASC LIMIT ?, ?", normalized(page));
-        assertEquals(List.of("pageable.offset", "pageable.pageSize"), parameters(page));
-        example.setPageable(null);
-        example.setOrderByClause("U.SEQ_USER_ID DESC");
-        assertEquals(base + " ORDER BY U.SEQ_USER_ID DESC",
-                normalized(sql(CompositeUserMapper.class, "selectAll", example)));
-        example.setOrderByClause("SEQ_USER_ID DESC");
-        assertEquals(base + " ORDER BY U.SEQ_USER_ID DESC",
-                normalized(sql(CompositeUserMapper.class, "selectAll", example)));
-        example.setOrderByClause("HF.SEQ_USER_ID DESC");
-        assertThrows(BuilderException.class, () -> sql(CompositeUserMapper.class, "selectAll", example));
+        assertEquals(List.of("option.pageable.offset", "option.pageable.pageSize"), parameters(page));
+        for (String column : List.of("U.SEQ_USER_ID", "SEQ_USER_ID")) {
+            var option = new SelectOptionBuilder().orderBy(column, SortType.DESC).build();
+            assertEquals(base + " ORDER BY U.SEQ_USER_ID DESC",
+                    normalized(sql(UserMapper.class, "findActiveDetails", Map.of("option", option))));
+        }
+        var invalid = new SelectOptionBuilder().orderBy("HF.SEQ_USER_ID", SortType.DESC).build();
+        assertThrows(BuilderException.class, () -> sql(UserMapper.class, "findActiveDetails", Map.of("option", invalid)));
     }
 
     /** 回復対象のアカウント検索では更新用の検索にだけ行ロックを付ける。 */
     @Test
     void locksOnlyWhenUpdatingAnActiveAccount() {
-        var read = sql(AccountRecoveryMapper.class, "findActiveAccount", 1L);
-        var locked = sql(AccountRecoveryMapper.class, "lockActiveAccount", 1L);
+        var read = sql(UserMapper.class, "findActiveAccount", 1L);
+        var locked = sql(UserMapper.class, "lockActiveAccount", 1L);
         assertTrue(normalized(read).endsWith("WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = ?"));
         assertEquals(normalized(read) + " FOR UPDATE", normalized(locked));
         assertEquals(List.of("userId"), parameters(locked));
@@ -97,8 +93,8 @@ public class ActiveRecordMapperSqlTest {
      */
     @Test
     void administratorDetailsRequireBothAnActiveUserAndActiveRoles() {
-        BoundSql boundSql = sql(CompositeRootUserInfoMapper.class,
-                "selectBySeqRootLoginInfoId", 42L);
+        BoundSql boundSql = sql(RootLoginInfoMapper.class,
+                "findActiveWithRoles", 42L);
         String sql = normalized(boundSql);
 
         assertAll(
@@ -117,12 +113,11 @@ public class ActiveRecordMapperSqlTest {
     @ParameterizedTest
     @ValueSource(booleans = { false, true })
     void inquiryListFiltersTheMainRowAndBothMastersBeforePaging(boolean paged) {
-        InquiryManagementExample example = new InquiryManagementExample();
+        var builder = new SelectOptionBuilder();
         if (paged) {
-            example.setOrderByClause("IM.SEQ_INQUIRY_MNG_ID DESC");
-            example.setPageable(PageRequest.of(2, 10));
+            builder.orderBy("IM.SEQ_INQUIRY_MNG_ID", SortType.DESC).pageable(PageRequest.of(2, 10));
         }
-        BoundSql boundSql = sql(CompositeInquriyMapper.class, "selectAll", example);
+        BoundSql boundSql = sql(InquiryManagementMapper.class, "findActiveDetails", Map.of("option", builder.build()));
         String sql = normalized(boundSql);
 
         assertAll(
@@ -131,7 +126,7 @@ public class ActiveRecordMapperSqlTest {
                 () -> assertTrue(sql.contains("WHERE IM.DELETE_FLAG = FALSE"), sql),
                 () -> assertEquals(paged,
                         sql.endsWith("ORDER BY IM.SEQ_INQUIRY_MNG_ID DESC LIMIT ?, ?")),
-                () -> assertEquals(paged ? List.of("pageable.offset", "pageable.pageSize") : List.of(),
+                () -> assertEquals(paged ? List.of("option.pageable.offset", "option.pageable.pageSize") : List.of(),
                         parameters(boundSql)));
     }
 
@@ -161,15 +156,15 @@ public class ActiveRecordMapperSqlTest {
     void inactiveBmiMasterIsExcludedInTheJoinWithoutDroppingTheHealthRecord(boolean list) {
         Object parameter;
         if (list) {
-            parameter = new HealthInfoExample();
+            parameter = Map.of("option", new SelectOptionBuilder().build());
         } else {
             CompositeHealthInfoKey key = new CompositeHealthInfoKey();
             key.setSeqHealthInfoId(100L);
             key.setSeqUserId(42L);
             parameter = key;
         }
-        String sql = normalized(sql(CompositeHealthInfoMapper.class,
-                list ? "selectAll" : "selectByPrimaryKey", parameter));
+        String sql = normalized(sql(HealthInfoMapper.class,
+                list ? "findActiveDetails" : "findActiveDetail", parameter));
         String where = sql.substring(sql.indexOf(" WHERE "));
 
         assertAll(

@@ -42,30 +42,19 @@ import jp.co.ha.common.db.SelectOption.SortType;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.config.DbCacheConfig;
 import jp.co.ha.db.entity.ApiLog;
-import jp.co.ha.db.entity.ApiLogExample;
 import jp.co.ha.db.entity.BmiRangeMt;
-import jp.co.ha.db.entity.BmiRangeMtExample;
-import jp.co.ha.db.entity.InquiryManagementExample;
 import jp.co.ha.db.entity.InquiryStatusMt;
-import jp.co.ha.db.entity.InquiryStatusMtExample;
 import jp.co.ha.db.entity.InquiryTypeMt;
-import jp.co.ha.db.entity.InquiryTypeMtExample;
 import jp.co.ha.db.entity.NewsInfo;
-import jp.co.ha.db.entity.NewsInfoExample;
 import jp.co.ha.db.entity.RootRoleMt;
-import jp.co.ha.db.entity.RootRoleMtExample;
 import jp.co.ha.db.entity.RootUserNoteInfo;
-import jp.co.ha.db.entity.RootUserNoteInfoExample;
 import jp.co.ha.db.entity.UserHealthGoal;
-import jp.co.ha.db.entity.UserHealthGoalExample;
 import jp.co.ha.db.entity.UserRecoveryToken;
-import jp.co.ha.db.entity.UserRecoveryTokenExample;
 import jp.co.ha.db.entity.custom.CompositeInquiry;
 import jp.co.ha.db.entity.custom.CustomJobData;
 import jp.co.ha.db.mapper.ApiLogMapper;
 import jp.co.ha.db.mapper.BmiRangeMtMapper;
 import jp.co.ha.db.mapper.HealthInfoFileSettingMapper;
-import jp.co.ha.db.mapper.InquiryManagementMapper;
 import jp.co.ha.db.mapper.InquiryStatusMtMapper;
 import jp.co.ha.db.mapper.InquiryTypeMtMapper;
 import jp.co.ha.db.mapper.NewsInfoMapper;
@@ -74,8 +63,8 @@ import jp.co.ha.db.mapper.RootRoleMtMapper;
 import jp.co.ha.db.mapper.RootUserNoteInfoMapper;
 import jp.co.ha.db.mapper.UserHealthGoalMapper;
 import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
-import jp.co.ha.db.mapper.custom.CompositeInquriyMapper;
-import jp.co.ha.db.mapper.custom.CustomJobMapper;
+import jp.co.ha.db.mapper.InquiryManagementMapper;
+import jp.co.ha.db.mapper.BatchJobExecutionMapper;
 
 /**
  * 検索サービスが検索条件を組み立て、マッパーの結果を返すことを検証する。
@@ -91,23 +80,13 @@ public class AdditionalSearchServicesTest {
     void countsActiveNewsWithAndWithoutId() {
         var mapper = mock(NewsInfoMapper.class);
         var service = new NewsInfoSearchServiceImpl(mapper);
-        when(mapper.countByExample(any(NewsInfoExample.class))).thenReturn(7L, 1L);
+        when(mapper.countActive(any())).thenReturn(7L, 1L);
 
         assertEquals(7L, service.countBySeqNewsInfoId(null));
         assertEquals(1L, service.countBySeqNewsInfoId(42L));
 
-        var examples = ArgumentCaptor.forClass(NewsInfoExample.class);
-        verify(mapper, times(2)).countByExample(examples.capture());
-        var all = examples.getAllValues().getFirst().getOredCriteria().getFirst()
-                .getAllCriteria();
-        assertEquals(1, all.size());
-        assertEquals("DELETE_FLAG =", all.getFirst().getCondition());
-        assertEquals(false, all.getFirst().getValue());
-        var byId = examples.getValue().getOredCriteria().getFirst().getAllCriteria();
-        assertEquals(List.of("SEQ_NEWS_INFO_ID =", "DELETE_FLAG ="),
-                byId.stream().map(NewsInfoExample.Criterion::getCondition).toList());
-        assertEquals(List.of(42L, false),
-                byId.stream().map(NewsInfoExample.Criterion::getValue).toList());
+        verify(mapper).countActive(null);
+        verify(mapper).countActive(42L);
     }
 
     /**
@@ -115,20 +94,17 @@ public class AdditionalSearchServicesTest {
      */
     @Test
     void pagesInquiriesInRequestedOrder() {
-        var mapper = mock(CompositeInquriyMapper.class);
-        var service = new InquiryManagementSelectServiceImpl(null, mapper);
+        var mapper = mock(InquiryManagementMapper.class);
+        var service = new InquiryManagementSelectServiceImpl(mapper);
         var options = new SelectOptionBuilder()
                 .orderBy("SEQ_INQUIRY_MNG_ID", SortType.DESC)
                 .pageable(PageRequest.of(1, 20)).build();
         var inquiries = List.of(new CompositeInquiry());
-        when(mapper.selectAll(any(InquiryManagementExample.class))).thenReturn(inquiries);
+        when(mapper.findActiveDetails(options)).thenReturn(inquiries);
 
         assertEquals(inquiries, service.findAll(options));
 
-        var example = ArgumentCaptor.forClass(InquiryManagementExample.class);
-        verify(mapper).selectAll(example.capture());
-        assertEquals("SEQ_INQUIRY_MNG_ID DESC", example.getValue().getOrderByClause());
-        assertEquals(options.getPageable(), example.getValue().getPageable());
+        verify(mapper).findActiveDetails(options);
     }
 
     /**
@@ -137,21 +113,13 @@ public class AdditionalSearchServicesTest {
     @Test
     void countsActiveInquiriesInRequestedStatuses() {
         var mapper = mock(InquiryManagementMapper.class);
-        var service = new InquiryManagementSelectServiceImpl(mapper, null);
-        when(mapper.countByExample(any(InquiryManagementExample.class))).thenReturn(3L);
+        var service = new InquiryManagementSelectServiceImpl(mapper);
+        when(mapper.countActiveByStatuses(List.of("00", "01"))).thenReturn(3L);
 
         assertEquals(3L,
                 service.countByStatusList(Status.NOT_STARTED, Status.IN_PROGRESS));
 
-        var example = ArgumentCaptor.forClass(InquiryManagementExample.class);
-        verify(mapper).countByExample(example.capture());
-        var criteria = example.getValue().getOredCriteria().getFirst().getAllCriteria();
-        assertEquals(List.of("INQUIRY_STATUS in", "DELETE_FLAG ="),
-                criteria.stream().map(InquiryManagementExample.Criterion::getCondition)
-                        .toList());
-        assertEquals(List.of(List.of("00", "01"), false),
-                criteria.stream().map(InquiryManagementExample.Criterion::getValue)
-                        .toList());
+        verify(mapper).countActiveByStatuses(List.of("00", "01"));
     }
 
     /**
@@ -160,20 +128,13 @@ public class AdditionalSearchServicesTest {
     @Test
     void countsAllActiveInquiriesWithoutStatusFilter() {
         var mapper = mock(InquiryManagementMapper.class);
-        var service = new InquiryManagementSelectServiceImpl(mapper, null);
-        when(mapper.countByExample(any(InquiryManagementExample.class))).thenReturn(5L);
+        var service = new InquiryManagementSelectServiceImpl(mapper);
+        when(mapper.countActive(null)).thenReturn(5L);
 
         assertEquals(5L, service.count());
         assertEquals(5L, service.countByStatusList((Status[]) null));
 
-        var examples = ArgumentCaptor.forClass(InquiryManagementExample.class);
-        verify(mapper, times(2)).countByExample(examples.capture());
-        for (var example : examples.getAllValues()) {
-            var criteria = example.getOredCriteria().getFirst().getAllCriteria();
-            assertEquals(1, criteria.size());
-            assertEquals("DELETE_FLAG =", criteria.getFirst().getCondition());
-            assertEquals(false, criteria.getFirst().getValue());
-        }
+        verify(mapper, times(2)).countActive(null);
     }
 
     /**
@@ -182,11 +143,11 @@ public class AdditionalSearchServicesTest {
     @Test
     void rejectsMissingInquiry() {
         var mapper = mock(InquiryManagementMapper.class);
-        var service = new InquiryManagementSelectServiceImpl(mapper, null);
-        when(mapper.countByExample(any(InquiryManagementExample.class))).thenReturn(0L);
+        var service = new InquiryManagementSelectServiceImpl(mapper);
+        when(mapper.countActive(42L)).thenReturn(0L);
 
         assertFalse(service.isExistBySeqInquiryMngId(42L));
-        verify(mapper).countByExample(any(InquiryManagementExample.class));
+        verify(mapper).countActive(42L);
     }
 
     /**
@@ -197,7 +158,7 @@ public class AdditionalSearchServicesTest {
         ApiLogMapper mapper = mock(ApiLogMapper.class);
         ApiLogSearchService service = new ApiLogSearchServiceImpl(mapper);
         ApiLog entity = new ApiLog();
-        when(mapper.selectByExample(any(ApiLogExample.class)))
+        when(mapper.findActive(any()))
                 .thenReturn(List.of(entity));
         SelectOption options = new SelectOptionBuilder()
                 .orderBy("SEQ_API_LOG_ID", SortType.DESC)
@@ -205,16 +166,7 @@ public class AdditionalSearchServicesTest {
 
         assertEquals(List.of(entity), service.findAll(options));
 
-        ArgumentCaptor<ApiLogExample> example = ArgumentCaptor
-                .forClass(ApiLogExample.class);
-        verify(mapper).selectByExample(example.capture());
-        assertEquals("SEQ_API_LOG_ID DESC", example.getValue().getOrderByClause());
-        assertEquals(options.getPageable(), example.getValue().getPageable());
-        var criteria = example.getValue().getOredCriteria().getFirst().getAllCriteria();
-        assertEquals(List.of("DELETE_FLAG ="), criteria.stream()
-                .map(ApiLogExample.Criterion::getCondition).toList());
-        assertEquals(List.of(false), criteria.stream()
-                .map(ApiLogExample.Criterion::getValue).toList());
+        verify(mapper).findActive(options);
     }
 
     /**
@@ -225,7 +177,7 @@ public class AdditionalSearchServicesTest {
         NewsInfoMapper mapper = mock(NewsInfoMapper.class);
         NewsInfoSearchService service = new NewsInfoSearchServiceImpl(mapper);
         NewsInfo entity = new NewsInfo();
-        when(mapper.selectByExample(any(NewsInfoExample.class)))
+        when(mapper.findActive(any()))
                 .thenReturn(List.of(entity));
         SelectOption options = new SelectOptionBuilder()
                 .orderBy("SEQ_NEWS_INFO_ID", SortType.DESC)
@@ -233,16 +185,7 @@ public class AdditionalSearchServicesTest {
 
         assertEquals(List.of(entity), service.findAll(options));
 
-        ArgumentCaptor<NewsInfoExample> example = ArgumentCaptor
-                .forClass(NewsInfoExample.class);
-        verify(mapper).selectByExample(example.capture());
-        assertEquals("SEQ_NEWS_INFO_ID DESC", example.getValue().getOrderByClause());
-        assertEquals(options.getPageable(), example.getValue().getPageable());
-        var criteria = example.getValue().getOredCriteria().getFirst().getAllCriteria();
-        assertEquals(List.of("DELETE_FLAG ="), criteria.stream()
-                .map(NewsInfoExample.Criterion::getCondition).toList());
-        assertEquals(List.of(false), criteria.stream()
-                .map(NewsInfoExample.Criterion::getValue).toList());
+        verify(mapper).findActive(options);
     }
 
     /**
@@ -254,7 +197,7 @@ public class AdditionalSearchServicesTest {
         InquiryStatusMtSearchService service = new InquiryStatusMtSearchServiceImpl(
                 mapper);
         InquiryStatusMt entity = new InquiryStatusMt();
-        when(mapper.selectByExample(any(InquiryStatusMtExample.class)))
+        when(mapper.findActive(any()))
                 .thenReturn(List.of(entity));
         SelectOption options = new SelectOptionBuilder()
                 .orderBy("SEQ_INQUIRY_STATUS_MT_ID", SortType.DESC)
@@ -262,16 +205,7 @@ public class AdditionalSearchServicesTest {
 
         assertEquals(List.of(entity), service.findAll(options));
 
-        ArgumentCaptor<InquiryStatusMtExample> example = ArgumentCaptor
-                .forClass(InquiryStatusMtExample.class);
-        verify(mapper).selectByExample(example.capture());
-        assertEquals("SEQ_INQUIRY_STATUS_MT_ID DESC",
-                example.getValue().getOrderByClause());
-        var criteria = example.getValue().getOredCriteria().getFirst().getAllCriteria();
-        assertEquals(List.of("DELETE_FLAG ="), criteria.stream()
-                .map(InquiryStatusMtExample.Criterion::getCondition).toList());
-        assertEquals(List.of(false), criteria.stream()
-                .map(InquiryStatusMtExample.Criterion::getValue).toList());
+        verify(mapper).findActive(options);
     }
 
     /**
@@ -282,7 +216,7 @@ public class AdditionalSearchServicesTest {
         InquiryTypeMtMapper mapper = mock(InquiryTypeMtMapper.class);
         InquiryTypeMtSearchService service = new InquiryTypeMtSearchServiceImpl(mapper);
         InquiryTypeMt entity = new InquiryTypeMt();
-        when(mapper.selectByExample(any(InquiryTypeMtExample.class)))
+        when(mapper.findActive(any()))
                 .thenReturn(List.of(entity));
         SelectOption options = new SelectOptionBuilder()
                 .orderBy("SEQ_INQUIRY_TYPE_MT_ID", SortType.DESC)
@@ -290,16 +224,7 @@ public class AdditionalSearchServicesTest {
 
         assertEquals(List.of(entity), service.findAll(options));
 
-        ArgumentCaptor<InquiryTypeMtExample> example = ArgumentCaptor
-                .forClass(InquiryTypeMtExample.class);
-        verify(mapper).selectByExample(example.capture());
-        assertEquals("SEQ_INQUIRY_TYPE_MT_ID DESC",
-                example.getValue().getOrderByClause());
-        var criteria = example.getValue().getOredCriteria().getFirst().getAllCriteria();
-        assertEquals(List.of("DELETE_FLAG ="), criteria.stream()
-                .map(InquiryTypeMtExample.Criterion::getCondition).toList());
-        assertEquals(List.of(false), criteria.stream()
-                .map(InquiryTypeMtExample.Criterion::getValue).toList());
+        verify(mapper).findActive(options);
     }
 
     /**
@@ -311,7 +236,7 @@ public class AdditionalSearchServicesTest {
         RootUserNoteInfoSearchService service = new RootUserNoteInfoSearchServiceImpl(
                 mapper);
         RootUserNoteInfo entity = new RootUserNoteInfo();
-        when(mapper.selectByExample(any(RootUserNoteInfoExample.class)))
+        when(mapper.findActiveByLoginId(eq(12L), any()))
                 .thenReturn(List.of(entity));
         SelectOption options = new SelectOptionBuilder()
                 .orderBy("SEQ_ROOT_USER_NOTE_INFO_ID", SortType.DESC)
@@ -319,18 +244,7 @@ public class AdditionalSearchServicesTest {
 
         assertEquals(List.of(entity), service.findBySeqLoginId(12L, options));
 
-        ArgumentCaptor<RootUserNoteInfoExample> example = ArgumentCaptor
-                .forClass(RootUserNoteInfoExample.class);
-        verify(mapper).selectByExample(example.capture());
-        assertEquals("SEQ_ROOT_USER_NOTE_INFO_ID DESC",
-                example.getValue().getOrderByClause());
-        assertEquals(options.getPageable(), example.getValue().getPageable());
-        var criteria = example.getValue().getOredCriteria().getFirst().getAllCriteria();
-        assertEquals(List.of("SEQ_ROOT_LOGIN_INFO_ID =", "DELETE_FLAG ="),
-                criteria.stream()
-                        .map(RootUserNoteInfoExample.Criterion::getCondition).toList());
-        assertEquals(List.of(12L, false), criteria.stream()
-                .map(RootUserNoteInfoExample.Criterion::getValue).toList());
+        verify(mapper).findActiveByLoginId(12L, options);
     }
 
     /**
@@ -338,7 +252,7 @@ public class AdditionalSearchServicesTest {
      */
     @Test
     void readsJobPageAndCount() {
-        CustomJobMapper mapper = mock(CustomJobMapper.class);
+        BatchJobExecutionMapper mapper = mock(BatchJobExecutionMapper.class);
         BatchJobSearchService service = new BatchJobSearchServiceImpl(mapper);
         PageRequest page = PageRequest.of(2, 10);
         CustomJobData execution = new CustomJobData();
@@ -358,7 +272,7 @@ public class AdditionalSearchServicesTest {
         BmiRangeMtMapper mapper = mock(BmiRangeMtMapper.class);
         BmiRangeMt range = new BmiRangeMt();
         range.setSeqBmiRangeMtId(7L);
-        when(mapper.selectByExample(any(BmiRangeMtExample.class)))
+        when(mapper.findActive())
                 .thenReturn(List.of(range));
 
         masterCacheContext().withBean(BmiRangeMtMapper.class, () -> mapper)
@@ -369,19 +283,14 @@ public class AdditionalSearchServicesTest {
                     assertEquals(Optional.of(range), service.findById(7L));
                     assertTrue(service.findById(8L).isEmpty());
                     assertEquals(List.of(range), service.findAll());
-                    verify(mapper).selectByExample(any(BmiRangeMtExample.class));
+                    verify(mapper).findActive();
 
                     var cache = context.getBean(CacheManager.class)
                             .getCache("bmiRangeMt");
                     assertNotNull(cache);
                     cache.clear();
                     assertEquals(List.of(range), service.findAll());
-                    ArgumentCaptor<BmiRangeMtExample> example = ArgumentCaptor
-                            .forClass(BmiRangeMtExample.class);
-                    verify(mapper, times(2)).selectByExample(example.capture());
-                    assertEquals(false,
-                            example.getValue().getOredCriteria().getFirst()
-                                    .getAllCriteria().getFirst().getValue());
+                    verify(mapper, times(2)).findActive();
                 });
     }
 
@@ -395,7 +304,7 @@ public class AdditionalSearchServicesTest {
         admin.setRole("ADMIN");
         RootRoleMt viewer = new RootRoleMt();
         viewer.setRole("VIEWER");
-        when(mapper.selectByExample(any(RootRoleMtExample.class)))
+        when(mapper.findActive())
                 .thenReturn(List.of(admin, viewer));
 
         masterCacheContext().withBean(RootRoleMtMapper.class, () -> mapper)
@@ -407,12 +316,7 @@ public class AdditionalSearchServicesTest {
                     assertEquals(List.of(admin), service.findByRoles(List.of("ADMIN")));
                     assertEquals(List.of(admin, viewer), service.findAll());
 
-                    ArgumentCaptor<RootRoleMtExample> example = ArgumentCaptor
-                            .forClass(RootRoleMtExample.class);
-                    verify(mapper).selectByExample(example.capture());
-                    assertEquals(false,
-                            example.getValue().getOredCriteria().getFirst()
-                                    .getAllCriteria().getFirst().getValue());
+                    verify(mapper).findActive();
                 });
     }
 
@@ -423,7 +327,7 @@ public class AdditionalSearchServicesTest {
     void retriesRoleLookupAfterFailureAndCachesEmptyList() {
         RootRoleMtMapper mapper = mock(RootRoleMtMapper.class);
         var failure = new IllegalStateException("test load failure");
-        when(mapper.selectByExample(any(RootRoleMtExample.class))).thenThrow(failure)
+        when(mapper.findActive()).thenThrow(failure)
                 .thenReturn(List.of());
 
         masterCacheContext().withBean(RootRoleMtMapper.class, () -> mapper)
@@ -436,7 +340,7 @@ public class AdditionalSearchServicesTest {
                     assertEquals(List.of(), service.findByRoles(List.of("ADMIN")));
                     assertEquals(List.of(), service.findAll());
                     verify(mapper, times(2))
-                            .selectByExample(any(RootRoleMtExample.class));
+                            .findActive();
                 });
     }
 
@@ -451,7 +355,7 @@ public class AdditionalSearchServicesTest {
         initialRange.setSeqBmiRangeMtId(7L);
         var updatedRange = new BmiRangeMt();
         updatedRange.setSeqBmiRangeMtId(8L);
-        when(mapper.selectByExample(any(BmiRangeMtExample.class)))
+        when(mapper.findActive())
                 .thenReturn(List.of(initialRange))
                 .thenReturn(List.of(updatedRange));
 
@@ -460,7 +364,7 @@ public class AdditionalSearchServicesTest {
         initialRole.setRole("VIEWER");
         var updatedRole = new RootRoleMt();
         updatedRole.setRole("ADMIN");
-        when(roleMapper.selectByExample(any(RootRoleMtExample.class)))
+        when(roleMapper.findActive())
                 .thenReturn(List.of(initialRole))
                 .thenReturn(List.of(updatedRole));
 
@@ -481,7 +385,7 @@ public class AdditionalSearchServicesTest {
                     assertEquals(Optional.of(updatedRange), service.findById(8L));
                     assertEquals(List.of(initialRole), roleService.findAll());
                     verify(mapper, times(2))
-                            .selectByExample(any(BmiRangeMtExample.class));
+                            .findActive();
 
                     elapsedNanos.set(Duration.ofMinutes(90).toNanos() - 1);
                     assertEquals(List.of(initialRole),
@@ -490,7 +394,7 @@ public class AdditionalSearchServicesTest {
                     assertEquals(List.of(updatedRole),
                             roleService.findByRoles(List.of("ADMIN")));
                     verify(roleMapper, times(2))
-                            .selectByExample(any(RootRoleMtExample.class));
+                            .findActive();
                 });
     }
 
@@ -525,8 +429,7 @@ public class AdditionalSearchServicesTest {
     @Test
     void skipsRootLoginLookupWithoutId() {
         RootLoginInfoMapper mapper = mock(RootLoginInfoMapper.class);
-        RootLoginInfoSearchService service = new RootLoginInfoSearchServiceImpl(mapper,
-                null);
+        RootLoginInfoSearchService service = new RootLoginInfoSearchServiceImpl(mapper);
 
         assertTrue(service.findById(null).isEmpty());
 
@@ -541,21 +444,12 @@ public class AdditionalSearchServicesTest {
         UserHealthGoalMapper mapper = mock(UserHealthGoalMapper.class);
         UserHealthGoalSelectService service = new UserHealthGoalSelectServiceImpl(mapper);
         UserHealthGoal goal = new UserHealthGoal();
-        when(mapper.selectByExample(any(UserHealthGoalExample.class)))
-                .thenReturn(List.of(goal));
+        when(mapper.findActiveByUserId(42L))
+                .thenReturn(goal);
 
         assertEquals(Optional.of(goal), service.findEnableById(42L));
 
-        ArgumentCaptor<UserHealthGoalExample> example = ArgumentCaptor
-                .forClass(UserHealthGoalExample.class);
-        verify(mapper).selectByExample(example.capture());
-        var criteria = example.getValue().getOredCriteria().getFirst().getAllCriteria();
-        assertEquals(List.of("SEQ_USER_ID =", "DELETE_FLAG ="),
-                criteria.stream().map(UserHealthGoalExample.Criterion::getCondition)
-                        .toList());
-        assertEquals(List.of(42L, false),
-                criteria.stream().map(UserHealthGoalExample.Criterion::getValue)
-                        .toList());
+        verify(mapper).findActiveByUserId(42L);
     }
 
     /**
@@ -567,28 +461,19 @@ public class AdditionalSearchServicesTest {
         UserRecoveryTokenSearchService service = new UserRecoveryTokenSearchServiceImpl(
                 mapper);
         UserRecoveryToken token = new UserRecoveryToken();
-        when(mapper.selectByExample(any(UserRecoveryTokenExample.class)))
-                .thenReturn(List.of(token));
+        when(mapper.findActiveByUserAndToken(eq(42L), eq("test-token"), any()))
+                .thenReturn(token);
         LocalDateTime before = DateTimeUtil.getSysDate().minusHours(1);
 
         assertEquals(Optional.of(token), service
                 .findBySeqUserIdAndTokenAndValidTokenCreateDate(42L, "test-token"));
 
         LocalDateTime after = DateTimeUtil.getSysDate().minusHours(1);
-        ArgumentCaptor<UserRecoveryTokenExample> example = ArgumentCaptor
-                .forClass(UserRecoveryTokenExample.class);
-        verify(mapper).selectByExample(example.capture());
-        var criteria = example.getValue().getOredCriteria().getFirst().getAllCriteria();
-        assertEquals(
-                List.of("SEQ_USER_ID =", "TOKEN =", "TOKEN_CREATE_DATE >",
-                        "DELETE_FLAG ="),
-                criteria.stream().map(UserRecoveryTokenExample.Criterion::getCondition)
-                        .toList());
-        assertEquals(42L, criteria.get(0).getValue());
-        assertEquals("test-token", criteria.get(1).getValue());
-        LocalDateTime cutoff = (LocalDateTime) criteria.get(2).getValue();
+
+        var issuedAfter = ArgumentCaptor.forClass(LocalDateTime.class);
+        verify(mapper).findActiveByUserAndToken(eq(42L), eq("test-token"), issuedAfter.capture());
+        LocalDateTime cutoff = issuedAfter.getValue();
         assertTrue(cutoff.compareTo(before) >= 0 && cutoff.compareTo(after) <= 0);
-        assertEquals(false, criteria.get(3).getValue());
     }
 
     /**
@@ -597,21 +482,11 @@ public class AdditionalSearchServicesTest {
     @Test
     void readsInquiryExistenceFromActiveRecordCount() {
         InquiryManagementMapper mapper = mock(InquiryManagementMapper.class);
-        InquiryManagementSelectService service = new InquiryManagementSelectServiceImpl(
-                mapper, null);
-        when(mapper.countByExample(any(InquiryManagementExample.class))).thenReturn(1L);
+        InquiryManagementSelectService service = new InquiryManagementSelectServiceImpl(mapper);
+        when(mapper.countActive(42L)).thenReturn(1L);
 
         assertTrue(service.isExistBySeqInquiryMngId(42L));
 
-        ArgumentCaptor<InquiryManagementExample> example = ArgumentCaptor
-                .forClass(InquiryManagementExample.class);
-        verify(mapper).countByExample(example.capture());
-        var criteria = example.getValue().getOredCriteria().getFirst().getAllCriteria();
-        assertEquals(List.of("SEQ_INQUIRY_MNG_ID =", "DELETE_FLAG ="),
-                criteria.stream().map(InquiryManagementExample.Criterion::getCondition)
-                        .toList());
-        assertEquals(List.of(42L, false),
-                criteria.stream().map(InquiryManagementExample.Criterion::getValue)
-                        .toList());
+        verify(mapper).countActive(42L);
     }
 }

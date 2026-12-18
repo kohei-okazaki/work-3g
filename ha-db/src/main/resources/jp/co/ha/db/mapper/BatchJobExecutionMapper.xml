@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="jp.co.ha.db.mapper.custom.CustomJobMapper">
+<mapper namespace="jp.co.ha.db.mapper.BatchJobExecutionMapper">
+
   <resultMap id="BaseResultMap" type="jp.co.ha.db.entity.custom.CustomJobData">
     <result property="jobInstanceId" jdbcType="BIGINT" column="JOB_INSTANCE_ID" />
     <result property="startTime" jdbcType="TIMESTAMP" column="START_TIME" />
@@ -34,7 +35,7 @@
         AND BJEP.PARAMETER_NAME <![CDATA[<>]]> 'run.id'
     ORDER BY BJE.START_TIME DESC, BJE.JOB_INSTANCE_ID, BJE.JOB_EXECUTION_ID, BJEP.PARAMETER_NAME
   </select>
-  
+
   <select id="count">
     SELECT COUNT(*) FROM BATCH_JOB_EXECUTION
   </select>
@@ -58,9 +59,8 @@
       AND BJE.END_TIME IS NOT NULL
     ORDER BY
       BJE.JOB_INSTANCE_ID, BJE.JOB_EXECUTION_ID
-    LIMIT 
+    LIMIT
       #{_skiprows},
       #{_pagesize}
   </select>
-
 </mapper>

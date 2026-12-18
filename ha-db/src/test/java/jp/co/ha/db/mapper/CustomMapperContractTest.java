@@ -1,4 +1,4 @@
-package jp.co.ha.db.mapper.custom;
+package jp.co.ha.db.mapper;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.params.provider.Arguments.*;
@@ -20,7 +20,6 @@ import org.springframework.data.domain.PageRequest;
 
 import jp.co.ha.db.entity.ApiLog;
 import jp.co.ha.db.entity.HealthInfo;
-import jp.co.ha.db.entity.InquiryManagementExample;
 import jp.co.ha.db.entity.custom.CompositeHealthInfo;
 import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
 import jp.co.ha.db.entity.custom.CompositeInquiry;
@@ -28,9 +27,8 @@ import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 import jp.co.ha.db.entity.custom.CompositeRootUserInfo;
 import jp.co.ha.db.entity.custom.CompositeUser;
 import jp.co.ha.db.entity.custom.CustomJobData;
-import jp.co.ha.db.mapper.ApiLogMapper;
-import jp.co.ha.db.mapper.HealthInfoMapper;
-import jp.co.ha.db.mapper.UserMapper;
+
+import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
 
 /**
  * 結合・集計・バッチ抽出のステートメントと結果モデルの組を検証する。
@@ -89,9 +87,9 @@ public class CustomMapperContractTest {
         key.setSeqHealthInfoId(17L);
 
         Configuration configuration = new Configuration();
-        configuration.addMapper(CompositeHealthInfoMapper.class);
+        configuration.addMapper(HealthInfoMapper.class);
         var detail = configuration.getMappedStatement(
-                CompositeHealthInfoMapper.class.getName() + ".selectByPrimaryKey");
+                HealthInfoMapper.class.getName() + ".findActiveDetail");
         var properties = detail.getBoundSql(key).getParameterMappings().stream()
                 .map(ParameterMapping::getProperty).toList();
         assertEquals(List.of("seqUserId", "seqHealthInfoId"), properties);
@@ -110,22 +108,22 @@ public class CustomMapperContractTest {
         var period = Map.of("from", from, "to", from.plusDays(1), "_skiprows", 0,
                 "_pagesize", 10);
         return Stream.of(
-                arguments(CompositeHealthInfoMapper.class, "selectByPrimaryKey",
+                arguments(HealthInfoMapper.class, "findActiveDetail",
                         new CompositeHealthInfoKey(), new CompositeHealthInfo(),
                         "weight", "WEIGHT", new BigDecimal("65.0")),
-                arguments(CompositeInquriyMapper.class, "selectAll",
-                        new InquiryManagementExample(), new CompositeInquiry(),
+                arguments(InquiryManagementMapper.class, "findActiveDetails",
+                        Map.of("option", new SelectOptionBuilder().build()), new CompositeInquiry(),
                         "inquiryStatusName", "INQUIRY_STATUS_NAME", "受付済み"),
                 arguments(UserMapper.class, "selectUserByRegDate", period,
                         new CompositeMonthlyRegData(),
                         "count", "COUNT", 3),
-                arguments(CompositeRootUserInfoMapper.class, "selectBySeqRootLoginInfoId",
+                arguments(RootLoginInfoMapper.class, "findActiveWithRoles",
                         42L, new CompositeRootUserInfo(),
                         "role", "ROLE", "ADMIN"),
-                arguments(CompositeUserMapper.class, "selectByPrimaryKey", 42L,
+                arguments(UserMapper.class, "findActiveDetail", 42L,
                         new CompositeUser(),
                         "goalWeight", "WEIGHT", new BigDecimal("60.0")),
-                arguments(CustomJobMapper.class, "selectPageable", PageRequest.of(1, 10),
+                arguments(BatchJobExecutionMapper.class, "selectPageable", PageRequest.of(1, 10),
                         new CustomJobData(),
                         "jobInstanceId", "JOB_INSTANCE_ID", 42L),
                 arguments(ApiLogMapper.class, "selectByRegDate", period, new ApiLog(),

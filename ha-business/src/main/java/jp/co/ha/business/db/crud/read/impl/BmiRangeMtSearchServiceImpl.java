@@ -10,7 +10,6 @@ import jp.co.ha.business.cache.BmiRangeMtCacheComponent;
 import jp.co.ha.business.db.crud.read.BmiRangeMtSearchService;
 import jp.co.ha.common.db.annotation.Select;
 import jp.co.ha.db.entity.BmiRangeMt;
-import jp.co.ha.db.entity.BmiRangeMtExample;
 import jp.co.ha.db.mapper.BmiRangeMtMapper;
 
 /**
@@ -53,11 +52,7 @@ public class BmiRangeMtSearchServiceImpl implements BmiRangeMtSearchService {
     @Override
     @Transactional(readOnly = true)
     public List<BmiRangeMt> findAll() {
-        return cacheComponent.get(() -> {
-            BmiRangeMtExample example = new BmiRangeMtExample();
-            example.createCriteria().andDeleteFlagEqualTo(false);
-            return mapper.selectByExample(example);
-        });
+        return cacheComponent.get(mapper::findActive);
     }
 
 }

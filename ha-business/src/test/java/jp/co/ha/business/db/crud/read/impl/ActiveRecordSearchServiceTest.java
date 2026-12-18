@@ -7,13 +7,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
 import org.apache.ibatis.mapping.BoundSql;
-import org.apache.ibatis.mapping.ParameterMapping;
-import org.apache.ibatis.session.Configuration;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
@@ -58,8 +55,6 @@ public class ActiveRecordSearchServiceTest {
      *     指定したMapperを使ってサービスを組み立てる関数
      * @param <M>
      *     検索に使うMapperの型
-     * @param statement
-     *     呼び出すMapperのステートメント名
      * @param search
      *     サービスで実行する検索処理
      * @param values
@@ -69,7 +64,7 @@ public class ActiveRecordSearchServiceTest {
      * @version 1.0.0
      */
     private record SearchCase<M>(String name, Class<M> mapper, Function<M, ?> createService,
-            String statement, Function<Object, Object> search,
+            Function<Object, Object> search,
             List<Object> values, String sqlFragment) {
         @Override
         public String toString() {
@@ -88,14 +83,7 @@ public class ActiveRecordSearchServiceTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("searches")
     <M> void everySearchUsesActiveRecordsAndPreservesItsOtherConditions(SearchCase<M> test) {
-        AtomicReference<Object> parameter = new AtomicReference<>();
-        M mapper = mock(test.mapper(), invocation -> {
-            if (invocation.getMethod().getName().equals(test.statement())) {
-                parameter.set(invocation.getArgument(0));
-                return test.statement().equals("countByExample") ? 0L : List.of();
-            }
-            return RETURNS_DEFAULTS.answer(invocation);
-        });
+        M mapper = mock(test.mapper());
         Object service = test.createService().apply(mapper);
 
         try (MockedStatic<DateTimeUtil> clock = mockStatic(DateTimeUtil.class)) {
@@ -106,19 +94,13 @@ public class ActiveRecordSearchServiceTest {
             }
         }
 
-        assertNotNull(parameter.get(), "The expected mapper search must be called");
-        Configuration configuration = new Configuration();
-        configuration.addMapper(test.mapper());
-        BoundSql boundSql = configuration
-                .getMappedStatement(test.mapper().getName() + "." + test.statement())
-                .getBoundSql(parameter.get());
+        BoundSql boundSql = MapperSql.capture(test.mapper(), mapper);
         String sql = boundSql.getSql().replaceAll("\\s+", " ").trim()
                 .toUpperCase(Locale.ROOT);
-        List<Object> values = boundSql.getParameterMappings().stream()
-                .map(ParameterMapping::getValue).toList();
+        List<Object> values = MapperSql.values(boundSql);
         assertAll(
                 () -> assertTrue(sql.contains(test.sqlFragment()), sql),
-                () -> assertTrue(sql.contains("DELETE_FLAG = ?"), sql),
+                () -> assertTrue(sql.contains("DELETE_FLAG = FALSE"), sql),
                 () -> assertEquals(test.values(), values));
     }
 
@@ -130,75 +112,75 @@ public class ActiveRecordSearchServiceTest {
     static Stream<SearchCase<?>> searches() {
         return Stream.of(
                 query("user by ID", UserMapper.class,
-                        mapper -> new UserSearchServiceImpl(null, mapper, null),
+                        mapper -> new UserSearchServiceImpl(null, mapper),
                         s -> ((UserSearchServiceImpl) s).findById(42L),
-                        List.of(42L, false), "WHERE ( SEQ_USER_ID = ? AND DELETE_FLAG = ? )"),
-                count("user count by ID", UserMapper.class,
-                        mapper -> new UserSearchServiceImpl(null, mapper, null),
+                        List.of(42L), "WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = ?"),
+                query("user count by ID", UserMapper.class,
+                        mapper -> new UserSearchServiceImpl(null, mapper),
                         s -> ((UserSearchServiceImpl) s).countBySeqUserId(42L),
-                        List.of(42L, false), "WHERE ( SEQ_USER_ID = ? AND DELETE_FLAG = ? )"),
-                count("user total", UserMapper.class,
-                        mapper -> new UserSearchServiceImpl(null, mapper, null),
+                        List.of(42L), "WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = ?"),
+                query("user total", UserMapper.class,
+                        mapper -> new UserSearchServiceImpl(null, mapper),
                         s -> ((UserSearchServiceImpl) s).countBySeqUserId(null),
-                        List.of(false), "WHERE ( DELETE_FLAG = ? )"),
+                        List.of(), "WHERE DELETE_FLAG = FALSE"),
                 query("administrator login", RootLoginInfoMapper.class,
-                        mapper -> new RootLoginInfoSearchServiceImpl(mapper, null),
+                        mapper -> new RootLoginInfoSearchServiceImpl(mapper),
                         s -> ((RootLoginInfoSearchServiceImpl) s).findById(42L),
-                        List.of(42L, false), "WHERE ( SEQ_ROOT_LOGIN_INFO_ID = ? AND DELETE_FLAG = ? )"),
+                        List.of(42L), "WHERE DELETE_FLAG = FALSE AND SEQ_ROOT_LOGIN_INFO_ID = ?"),
                 query("note by ID", RootUserNoteInfoMapper.class,
                         RootUserNoteInfoSearchServiceImpl::new,
                         s -> ((RootUserNoteInfoSearchServiceImpl) s).findById(42L),
-                        List.of(42L, false), "WHERE ( SEQ_ROOT_USER_NOTE_INFO_ID = ? AND DELETE_FLAG = ? )"),
-                count("note owner count", RootUserNoteInfoMapper.class,
+                        List.of(42L), "WHERE DELETE_FLAG = FALSE AND SEQ_ROOT_USER_NOTE_INFO_ID = ?"),
+                query("note owner count", RootUserNoteInfoMapper.class,
                         RootUserNoteInfoSearchServiceImpl::new,
                         s -> ((RootUserNoteInfoSearchServiceImpl) s).countBySeqLoginId(42L),
-                        List.of(42L, false), "WHERE ( SEQ_ROOT_LOGIN_INFO_ID = ? AND DELETE_FLAG = ? )"),
-                count("note total", RootUserNoteInfoMapper.class,
+                        List.of(42L), "WHERE DELETE_FLAG = FALSE AND SEQ_ROOT_LOGIN_INFO_ID = ?"),
+                query("note total", RootUserNoteInfoMapper.class,
                         RootUserNoteInfoSearchServiceImpl::new,
                         s -> ((RootUserNoteInfoSearchServiceImpl) s).countBySeqLoginId(null),
-                        List.of(false), "WHERE ( DELETE_FLAG = ? )"),
+                        List.of(), "WHERE DELETE_FLAG = FALSE"),
                 query("news by ID", NewsInfoMapper.class,
                         NewsInfoSearchServiceImpl::new,
                         s -> ((NewsInfoSearchServiceImpl) s).findById(42L),
-                        List.of(42L, false), "WHERE ( SEQ_NEWS_INFO_ID = ? AND DELETE_FLAG = ? )"),
+                        List.of(42L), "WHERE DELETE_FLAG = FALSE AND SEQ_NEWS_INFO_ID = ?"),
                 query("inquiry type order", InquiryTypeMtMapper.class,
                         InquiryTypeMtSearchServiceImpl::new,
                         s -> ((InquiryTypeMtSearchServiceImpl) s).findAll(option("DISP_ORDER", false)),
-                        List.of(false), "WHERE ( DELETE_FLAG = ? ) ORDER BY DISP_ORDER DESC"),
+                        List.of(), "WHERE DELETE_FLAG = FALSE ORDER BY DISP_ORDER DESC"),
                 query("inquiry status order", InquiryStatusMtMapper.class,
                         InquiryStatusMtSearchServiceImpl::new,
                         s -> ((InquiryStatusMtSearchServiceImpl) s).findAll(option("INQUIRY_STATUS", false)),
-                        List.of(false), "WHERE ( DELETE_FLAG = ? ) ORDER BY INQUIRY_STATUS DESC"),
+                        List.of(), "WHERE DELETE_FLAG = FALSE ORDER BY INQUIRY_STATUS DESC"),
                 query("API log page", ApiLogMapper.class,
                         ApiLogSearchServiceImpl::new,
                         s -> ((ApiLogSearchServiceImpl) s).findAll(option("SEQ_API_LOG_ID", true)),
-                        List.of(false, 10L, 5), "WHERE ( DELETE_FLAG = ? ) ORDER BY SEQ_API_LOG_ID DESC LIMIT ?, ?"),
-                count("API log ID count", ApiLogMapper.class,
+                        List.of(10L, 5), "WHERE DELETE_FLAG = FALSE ORDER BY SEQ_API_LOG_ID DESC LIMIT ?, ?"),
+                query("API log ID count", ApiLogMapper.class,
                         ApiLogSearchServiceImpl::new,
                         s -> ((ApiLogSearchServiceImpl) s).countBySeqApiLogId(42L),
-                        List.of(42L, false), "WHERE ( SEQ_API_LOG_ID = ? AND DELETE_FLAG = ? )"),
-                count("API log total", ApiLogMapper.class,
+                        List.of(42L), "WHERE DELETE_FLAG = FALSE AND SEQ_API_LOG_ID = ?"),
+                query("API log total", ApiLogMapper.class,
                         ApiLogSearchServiceImpl::new,
                         s -> ((ApiLogSearchServiceImpl) s).countBySeqApiLogId(null),
-                        List.of(false), "WHERE ( DELETE_FLAG = ? )"),
+                        List.of(), "WHERE DELETE_FLAG = FALSE"),
                 query("BMI range cache", BmiRangeMtMapper.class,
                         mapper -> new BmiRangeMtSearchServiceImpl(mapper, new BmiRangeMtCacheComponent()),
                         s -> ((BmiRangeMtSearchServiceImpl) s).findAll(),
-                        List.of(false), "WHERE ( DELETE_FLAG = ? )"),
+                        List.of(), "WHERE DELETE_FLAG = FALSE"),
                 query("role cache", RootRoleMtMapper.class,
                         mapper -> new RootRoleMtSearchServiceImpl(mapper, new RootRoleMtCacheComponent()),
                         s -> ((RootRoleMtSearchServiceImpl) s).findAll(),
-                        List.of(false), "WHERE ( DELETE_FLAG = ? )"),
+                        List.of(), "WHERE DELETE_FLAG = FALSE"),
                 query("requested roles", RootRoleMtMapper.class,
                         mapper -> new RootRoleMtSearchServiceImpl(mapper, new RootRoleMtCacheComponent()),
                         s -> ((RootRoleMtSearchServiceImpl) s).findByRoles(List.of("00")),
-                        List.of(false), "WHERE ( DELETE_FLAG = ? )"),
+                        List.of(), "WHERE DELETE_FLAG = FALSE"),
                 query("recovery token validity", UserRecoveryTokenMapper.class,
                         UserRecoveryTokenSearchServiceImpl::new,
                         s -> ((UserRecoveryTokenSearchServiceImpl) s)
                                 .findBySeqUserIdAndTokenAndValidTokenCreateDate(42L, "token"),
-                        List.of(42L, "token", NOW.minusHours(1), false),
-                        "WHERE ( SEQ_USER_ID = ? AND TOKEN = ? AND TOKEN_CREATE_DATE > ? AND DELETE_FLAG = ? )"));
+                        List.of(42L, "token", NOW.minusHours(1)),
+                        "WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = ? AND TOKEN = ? AND TOKEN_CREATE_DATE > ?"));
     }
 
     /**
@@ -252,31 +234,7 @@ public class ActiveRecordSearchServiceTest {
      */
     private static <M> SearchCase<M> query(String name, Class<M> mapper, Function<M, ?> createService,
             Function<Object, Object> search, List<Object> values, String sql) {
-        return new SearchCase<>(name, mapper, createService, "selectByExample", search, values, sql);
-    }
-
-    /**
-     * 件数取得時に発行するSQLを検証するケースを作る。
-     *
-     * @param name
-     *     テストの表示名
-     * @param mapper
-     *     呼び出しを捕捉するMapper型
-     * @param createService
-     *     指定したMapperを使ってサービスを組み立てる関数
-     * @param <M>
-     *     検索に使うMapperの型
-     * @param search
-     *     検証対象のサービスに対して実行する件数取得
-     * @param values
-     *     バインド値の期待値
-     * @param sql
-     *     SQLに含まれるべき検索条件
-     * @return 件数取得用の検証ケース
-     */
-    private static <M> SearchCase<M> count(String name, Class<M> mapper, Function<M, ?> createService,
-            Function<Object, Object> search, List<Object> values, String sql) {
-        return new SearchCase<>(name, mapper, createService, "countByExample", search, values, sql);
+        return new SearchCase<>(name, mapper, createService, search, values, sql);
     }
 
     /**

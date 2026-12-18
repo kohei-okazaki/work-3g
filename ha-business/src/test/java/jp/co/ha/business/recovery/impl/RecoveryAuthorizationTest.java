@@ -25,7 +25,8 @@ import jp.co.ha.business.recovery.RecoverySecrets;
 import jp.co.ha.common.crypt.AesCrypter;
 import jp.co.ha.db.entity.custom.RecoveryAccount;
 import jp.co.ha.db.entity.custom.RecoveryToken;
-import jp.co.ha.db.mapper.custom.AccountRecoveryMapper;
+import jp.co.ha.db.mapper.UserMapper;
+import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
 
 /**
  * リンク照合から確定までの各段階で、回復権限が無効になった場合の更新防止を検証する。
@@ -46,9 +47,12 @@ public class RecoveryAuthorizationTest {
             RecoverySecrets.addressFingerprint("cipher"), EXPIRES);
     /** 確認時に保持した権限 */
     private static final RecoveryGrant GRANT = new RecoveryGrant(12L, 34L, 2L, EXPIRES);
-    /** トークンとアカウントの永続化境界 */
+    /** アカウントの永続化境界 */
     @Mock
-    private AccountRecoveryMapper accounts;
+    private UserMapper accounts;
+    /** 回復トークンの永続化境界 */
+    @Mock
+    private UserRecoveryTokenMapper tokens;
     /** 登録先の復号処理 */
     @Mock
     private AesCrypter crypter;
@@ -79,7 +83,7 @@ public class RecoveryAuthorizationTest {
     @ValueSource(strings = {"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="})
     void rejectsMalformedLinksBeforeLookup(String value) {
         assertThrows(RecoveryDeniedException.class, () -> recovery().openLink(12L, value));
-        verifyNoInteractions(accounts, crypter);
+        verifyNoInteractions(accounts, crypter, tokens);
     }
 
     /**
@@ -92,7 +96,7 @@ public class RecoveryAuthorizationTest {
 
         var error = assertThrows(RecoveryDeniedException.class, () -> recovery().openLink(12L, value));
 
-        verify(accounts).findValidTokenByDigest(12L, RecoverySecrets.digest(value));
+        verify(tokens).findValidTokenByDigest(12L, RecoverySecrets.digest(value));
         assertFalse(error.toString().contains(value));
         verifyNoInteractions(crypter);
     }
@@ -110,7 +114,7 @@ public class RecoveryAuthorizationTest {
     void refusesChangedAccountsBeforeDecryption(Long userId, long version) {
         when(accounts.findActiveAccount(12L)).thenReturn(
                 userId == null ? null : new RecoveryAccount(userId, "cipher", version));
-        when(accounts.findValidToken(34L)).thenReturn(TOKEN);
+        when(tokens.findValidToken(34L)).thenReturn(TOKEN);
 
         assertThrows(RecoveryDeniedException.class, () -> recovery().preparePassword(GRANT, "TestPass12"));
         verifyNoInteractions(crypter);
@@ -132,12 +136,12 @@ public class RecoveryAuthorizationTest {
     void deniesMismatchedGrantAfterLocking(long userId, long version, long seconds) {
         var grant = new RecoveryGrant(userId, 34L, version, EXPIRES.plusSeconds(seconds));
         when(accounts.lockActiveAccount(userId)).thenReturn(ACCOUNT);
-        when(accounts.lockToken(34L)).thenReturn(TOKEN);
+        when(tokens.lockToken(34L)).thenReturn(TOKEN);
 
         assertThrows(RecoveryDeniedException.class, () -> recovery().resetPassword(grant, HASH));
         verify(accounts).lockActiveAccount(userId);
-        verify(accounts).lockToken(34L);
-        verifyNoMoreInteractions(accounts);
+        verify(tokens).lockToken(34L);
+        verifyNoMoreInteractions(accounts, tokens);
     }
 
     /**
@@ -148,8 +152,8 @@ public class RecoveryAuthorizationTest {
         when(accounts.lockActiveAccount(12L)).thenReturn(ACCOUNT);
         assertThrows(RecoveryDeniedException.class, () -> recovery().resetPassword(GRANT, HASH));
         verify(accounts).lockActiveAccount(12L);
-        verify(accounts).lockToken(34L);
-        verifyNoMoreInteractions(accounts);
+        verify(tokens).lockToken(34L);
+        verifyNoMoreInteractions(accounts, tokens);
     }
 
     /**
@@ -163,7 +167,7 @@ public class RecoveryAuthorizationTest {
     @ValueSource(strings = " ")
     void failsClosedWhenAddressCannotBeRestored(String address) {
         when(accounts.findActiveAccount(12L)).thenReturn(ACCOUNT);
-        when(accounts.findValidToken(34L)).thenReturn(TOKEN);
+        when(tokens.findValidToken(34L)).thenReturn(TOKEN);
         when(crypter.decrypt("cipher")).thenReturn(address);
         assertThrows(IllegalStateException.class, () -> recovery().preparePassword(GRANT, "TestPass12"));
     }
@@ -178,13 +182,13 @@ public class RecoveryAuthorizationTest {
     @ValueSource(ints = {0, 1})
     void requiresBothWritesToSucceed(int updated) {
         when(accounts.lockActiveAccount(12L)).thenReturn(ACCOUNT);
-        when(accounts.lockToken(34L)).thenReturn(TOKEN);
+        when(tokens.lockToken(34L)).thenReturn(TOKEN);
         when(accounts.resetPassword(12L, 2L, HASH)).thenReturn(updated);
 
         assertThrows(RecoveryDeniedException.class, () -> recovery().resetPassword(GRANT, HASH));
 
         verify(accounts).resetPassword(12L, 2L, HASH);
-        verify(accounts, times(updated)).consumeToken(34L, 12L);
+        verify(tokens, times(updated)).consumeToken(34L, 12L);
     }
 
     /**
@@ -197,6 +201,6 @@ public class RecoveryAuthorizationTest {
         assertSame(failure, assertThrows(DataAccessResourceFailureException.class,
                 () -> recovery().resetPassword(GRANT, HASH)));
         verify(accounts).lockActiveAccount(12L);
-        verifyNoMoreInteractions(accounts);
+        verifyNoMoreInteractions(accounts, tokens);
     }
 }

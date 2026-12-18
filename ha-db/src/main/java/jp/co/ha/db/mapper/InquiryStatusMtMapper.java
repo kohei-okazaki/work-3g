@@ -1,8 +1,11 @@
 package jp.co.ha.db.mapper;
 
 import java.util.List;
+
+import org.apache.ibatis.annotations.Param;
+
+import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.db.entity.InquiryStatusMt;
-import jp.co.ha.db.entity.InquiryStatusMtExample;
 
 /**
  * 問い合わせステータスマスタの検索を行う。
@@ -12,11 +15,11 @@ import jp.co.ha.db.entity.InquiryStatusMtExample;
 public interface InquiryStatusMtMapper {
 
     /**
-     * 条件に合う行を取得する。
+     * 未削除の問い合わせ状態を取得する。
      *
-     * @param example
-     *     対象行の条件
-     * @return 検索結果
+     * @param option
+     *     検索時の並び順と取得範囲
+     * @return 検索結果の一覧
      */
-    List<InquiryStatusMt> selectByExample(InquiryStatusMtExample example);
+    List<InquiryStatusMt> findActive(@Param("option") SelectOption option);
 }

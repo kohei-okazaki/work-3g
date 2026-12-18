@@ -9,8 +9,10 @@ import jp.co.ha.business.db.crud.read.AccountRecoverySearchService;
 import jp.co.ha.db.entity.custom.RecoveryAccount;
 import jp.co.ha.db.entity.custom.RecoveryMailRequest;
 import jp.co.ha.db.entity.custom.RecoveryToken;
-import jp.co.ha.db.mapper.custom.AccountRecoveryMapper;
-import jp.co.ha.db.mapper.custom.RecoveryMailMapper;
+import jp.co.ha.db.mapper.UserMapper;
+import jp.co.ha.db.mapper.UserRecoveryMailRequestMapper;
+import jp.co.ha.db.mapper.UserRecoveryThrottleMapper;
+import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
 
 /**
  * 回復処理で使用するユーザ情報、トークンと送信依頼を取得する。
@@ -21,64 +23,75 @@ import jp.co.ha.db.mapper.custom.RecoveryMailMapper;
 @Service
 public class AccountRecoverySearchServiceImpl implements AccountRecoverySearchService {
 
-    /** 回復対象とトークンを操作するマッパー */
-    private final AccountRecoveryMapper accountMapper;
-
-    /** 送信依頼と発行制限を操作するマッパー */
-    private final RecoveryMailMapper mailMapper;
+    /** 回復対象ユーザを操作する。 */
+    private final UserMapper userMapper;
+    /** 回復トークンを操作する。 */
+    private final UserRecoveryTokenMapper tokenMapper;
+    /** 回復メール送信依頼を操作する。 */
+    private final UserRecoveryMailRequestMapper mailMapper;
+    /** 回復操作の試行制限を操作する。 */
+    private final UserRecoveryThrottleMapper throttleMapper;
 
     /**
-     * 処理に必要な依存関係を初期化する。
+     * 回復処理に使用するMapperを設定する。
      *
-     * @param accountMapper
-     *     回復対象とトークンを操作するマッパー
+     * @param userMapper
+     *     回復対象ユーザのMapper
+     * @param tokenMapper
+     *     回復トークンのMapper
      * @param mailMapper
-     *     送信依頼と発行制限を操作するマッパー
+     *     回復メール送信依頼のMapper
+     * @param throttleMapper
+     *     回復操作の試行制限のMapper
      */
-    AccountRecoverySearchServiceImpl(AccountRecoveryMapper accountMapper,
-            RecoveryMailMapper mailMapper) {
-        this.accountMapper = accountMapper;
+    AccountRecoverySearchServiceImpl(UserMapper userMapper,
+            UserRecoveryTokenMapper tokenMapper,
+            UserRecoveryMailRequestMapper mailMapper,
+            UserRecoveryThrottleMapper throttleMapper) {
+        this.userMapper = userMapper;
+        this.tokenMapper = tokenMapper;
         this.mailMapper = mailMapper;
+        this.throttleMapper = throttleMapper;
     }
 
     @Override
     public List<RecoveryAccount> findByAddress(String address) {
-        return accountMapper.findByAddress(address);
+        return userMapper.findByAddress(address);
     }
 
     @Override
     public RecoveryAccount findActiveAccount(long userId) {
-        return accountMapper.findActiveAccount(userId);
+        return userMapper.findActiveAccount(userId);
     }
 
     @Override
     public RecoveryAccount lockActiveAccount(long userId) {
-        return accountMapper.lockActiveAccount(userId);
+        return userMapper.lockActiveAccount(userId);
     }
 
     @Override
     public Long findLoginVersion(long userId, String passwordHash) {
-        return accountMapper.findLoginVersion(userId, passwordHash);
+        return userMapper.findLoginVersion(userId, passwordHash);
     }
 
     @Override
     public Long findCurrentVersion(long userId) {
-        return accountMapper.findCurrentVersion(userId);
+        return userMapper.findCurrentVersion(userId);
     }
 
     @Override
     public RecoveryToken findValidTokenByDigest(long userId, byte[] digest) {
-        return accountMapper.findValidTokenByDigest(userId, digest);
+        return tokenMapper.findValidTokenByDigest(userId, digest);
     }
 
     @Override
     public RecoveryToken findValidToken(long tokenId) {
-        return accountMapper.findValidToken(tokenId);
+        return tokenMapper.findValidToken(tokenId);
     }
 
     @Override
     public RecoveryToken lockToken(long tokenId) {
-        return accountMapper.lockToken(tokenId);
+        return tokenMapper.lockToken(tokenId);
     }
 
     @Override
@@ -88,6 +101,6 @@ public class AccountRecoverySearchServiceImpl implements AccountRecoverySearchSe
 
     @Override
     public int getAttempts(String action, byte[] key, LocalDateTime window) {
-        return mailMapper.getAttempts(action, key, window);
+        return throttleMapper.getAttempts(action, key, window);
     }
 }

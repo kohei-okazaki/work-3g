@@ -25,7 +25,7 @@
 
 ## 条件と境界
 
-- [ExampleSql](../../../../ha-db/src/main/java/jp/co/ha/db/entity/ExampleSql.java) で列名と方向を検証する。ページ指定時に主キーがなければ最後のソート方向で主キーを追加する。順序指定がなければ主キー昇順。同じ主キーを重ねない。Pageable と単独の limit が両方ある場合は Pageable を優先する。
+- 当時の `ExampleSql`（[#1338](../1338/plan.md) で並び順の検証を SortColumns に移行） で列名と方向を検証する。ページ指定時に主キーがなければ最後のソート方向で主キーを追加する。順序指定がなければ主キー昇順。同じ主キーを重ねない。Pageable と単独の limit が両方ある場合は Pageable を優先する。
 - [MyBatis-Spring の Reader](https://mybatis.org/spring/batch.html) はページ番号・件数・開始位置を渡す。4.1.0 では int の積を使うため、[BatchPaging](../../../../ha-db/src/main/java/jp/co/ha/db/BatchPaging.java) で開始位置と件数を検証し、ページ番号がある場合は long で積を照合する。Mapper を直接呼ぶ場合はページ番号を要求しない。
 - 管理 API 5.11 は結合行への LIMIT で同一実行の引数が分断されていた。BATCH_JOB_EXECUTION の総件数を維持し、実行履歴のページを決めてから引数を取得する。別実行が同じインスタンスに属する場合、別ページにも同じインスタンス ID が現れ得る。
 - 切り戻し時は共通オプション、SQL 生成処理、XML、集約処理を同時に戻す。DB 移行は不要。

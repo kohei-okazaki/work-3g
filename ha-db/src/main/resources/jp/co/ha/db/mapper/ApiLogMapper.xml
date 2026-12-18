@@ -16,80 +16,19 @@
     <result column="REG_DATE" jdbcType="TIMESTAMP" property="regDate" />
     <result column="UPDATE_DATE" jdbcType="TIMESTAMP" property="updateDate" />
   </resultMap>
-  <sql id="Example_Where_Clause">
-    <where>
-      <foreach collection="oredCriteria" item="criteria" separator="or">
-        <if test="criteria.valid">
-          <trim prefix="(" prefixOverrides="and" suffix=")">
-            <foreach collection="criteria.criteria" item="criterion">
-              <bind name="conditionSql" value="@jp.co.ha.db.entity.ExampleSql@API_LOG.condition(criterion.condition)"/>
-              <choose>
-                <when test="criterion.noValue">
-                  and ${conditionSql}
-                </when>
-                <when test="criterion.singleValue">
-                  and ${conditionSql} #{criterion.value}
-                </when>
-                <when test="criterion.betweenValue">
-                  and ${conditionSql} #{criterion.value} and #{criterion.secondValue}
-                </when>
-                <when test="criterion.listValue">
-                  and ${conditionSql}
-                  <foreach close=")" collection="criterion.value" item="listItem" open="(" separator=",">
-                    #{listItem}
-                  </foreach>
-                </when>
-              </choose>
-            </foreach>
-          </trim>
-        </if>
-      </foreach>
-    </where>
-  </sql>
-  <sql id="Base_Column_List">
-    SEQ_API_LOG_ID, TRANSACTION_ID, API_NAME, HTTP_METHOD, URL, BODY, HTTP_STATUS, DETAIL, 
-    REQUEST_DATE, RESPONSE_DATE, DELETE_FLAG, REG_DATE, UPDATE_DATE
-  </sql>
-  <select id="selectByExample" parameterType="jp.co.ha.db.entity.ApiLogExample" resultMap="BaseResultMap">
-    select
-    <if test="distinct">
-      distinct
-    </if>
-    <include refid="Base_Column_List" />
-    from API_LOG
-    <if test="_parameter != null">
-      <include refid="Example_Where_Clause" />
-    </if>
-    <if test="pageable != null or (orderByClause != null and !orderByClause.isEmpty())">
-      order by ${@jp.co.ha.db.entity.ExampleSql@API_LOG.orderBy(orderByClause, pageable != null)}
-    </if>
-    <choose>
-      <when test="pageable != null">
-        limit #{pageable.offset}, #{pageable.pageSize}
-      </when>
-      <when test="limit != null">
-        limit #{limit}
-      </when>
-    </choose>
-  </select>
+
   <insert id="insert" parameterType="jp.co.ha.db.entity.ApiLog">
-    insert into API_LOG (SEQ_API_LOG_ID, TRANSACTION_ID, API_NAME, 
-      HTTP_METHOD, URL, BODY, 
-      HTTP_STATUS, DETAIL, REQUEST_DATE, 
-      RESPONSE_DATE, DELETE_FLAG, REG_DATE, 
+    insert into API_LOG (SEQ_API_LOG_ID, TRANSACTION_ID, API_NAME,
+      HTTP_METHOD, URL, BODY,
+      HTTP_STATUS, DETAIL, REQUEST_DATE,
+      RESPONSE_DATE, DELETE_FLAG, REG_DATE,
       UPDATE_DATE)
-    values (#{seqApiLogId,jdbcType=BIGINT}, #{transactionId,jdbcType=VARCHAR}, #{apiName,jdbcType=VARCHAR}, 
-      #{httpMethod,jdbcType=VARCHAR}, #{url,jdbcType=VARCHAR}, #{body,jdbcType=VARCHAR}, 
-      #{httpStatus,jdbcType=INTEGER}, #{detail,jdbcType=VARCHAR}, #{requestDate,jdbcType=TIMESTAMP}, 
-      #{responseDate,jdbcType=TIMESTAMP}, #{deleteFlag,jdbcType=BIT}, #{regDate,jdbcType=TIMESTAMP}, 
+    values (#{seqApiLogId,jdbcType=BIGINT}, #{transactionId,jdbcType=VARCHAR}, #{apiName,jdbcType=VARCHAR},
+      #{httpMethod,jdbcType=VARCHAR}, #{url,jdbcType=VARCHAR}, #{body,jdbcType=VARCHAR},
+      #{httpStatus,jdbcType=INTEGER}, #{detail,jdbcType=VARCHAR}, #{requestDate,jdbcType=TIMESTAMP},
+      #{responseDate,jdbcType=TIMESTAMP}, #{deleteFlag,jdbcType=BIT}, #{regDate,jdbcType=TIMESTAMP},
       #{updateDate,jdbcType=TIMESTAMP})
   </insert>
-  <select id="countByExample" parameterType="jp.co.ha.db.entity.ApiLogExample" resultType="java.lang.Long">
-    select count(*) from API_LOG
-    <if test="_parameter != null">
-      <include refid="Example_Where_Clause" />
-    </if>
-  </select>
 
   <select id="selectByRegDate" parameterType="map" resultMap="BaseResultMap">
     <bind name="_skiprows" value="@jp.co.ha.db.BatchPaging@offset(_parameter)" />
@@ -113,4 +52,29 @@
       #{_skiprows},
       #{_pagesize}
   </select>
+
+  <select id="countActive" resultType="long">
+    SELECT COUNT(*)
+    FROM API_LOG
+    WHERE DELETE_FLAG = FALSE
+    <if test="seqApiLogId != null">AND SEQ_API_LOG_ID = #{seqApiLogId}</if>
+  </select>
+
+  <select id="findActive" resultMap="BaseResultMap">
+    SELECT SEQ_API_LOG_ID, TRANSACTION_ID, API_NAME, HTTP_METHOD, URL, BODY, HTTP_STATUS, DETAIL,
+    REQUEST_DATE, RESPONSE_DATE, DELETE_FLAG, REG_DATE, UPDATE_DATE
+    FROM API_LOG
+    WHERE DELETE_FLAG = FALSE
+    <if test="option != null and (option.pageable != null or !option.orderBy.isEmpty())">
+      ORDER BY ${@jp.co.ha.db.entity.SortColumns@API_LOG.orderBy(option.orderBy, option.pageable != null)}
+    </if>
+    <if test="option != null and option.pageable != null">
+      LIMIT #{option.pageable.offset}, #{option.pageable.pageSize}
+    </if>
+  </select>
+
+  <delete id="deleteExpired">
+    DELETE FROM API_LOG
+    WHERE DELETE_FLAG = TRUE AND UPDATE_DATE &lt;= #{updateDate}
+  </delete>
 </mapper>

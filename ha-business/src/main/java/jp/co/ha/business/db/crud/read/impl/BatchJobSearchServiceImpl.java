@@ -9,7 +9,7 @@ import jp.co.ha.business.db.crud.read.BatchJobSearchService;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.annotation.Select;
 import jp.co.ha.db.entity.custom.CustomJobData;
-import jp.co.ha.db.mapper.custom.CustomJobMapper;
+import jp.co.ha.db.mapper.BatchJobExecutionMapper;
 
 /**
  * Batch起動履歴検索サービス実装クラス
@@ -20,7 +20,7 @@ import jp.co.ha.db.mapper.custom.CustomJobMapper;
 public class BatchJobSearchServiceImpl implements BatchJobSearchService {
 
     /** Batch起動履歴Mapper */
-    private final CustomJobMapper mapper;
+    private final BatchJobExecutionMapper mapper;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -28,7 +28,7 @@ public class BatchJobSearchServiceImpl implements BatchJobSearchService {
      * @param mapper
      *     Batch起動履歴Mapper
      */
-    public BatchJobSearchServiceImpl(CustomJobMapper mapper) {
+    public BatchJobSearchServiceImpl(BatchJobExecutionMapper mapper) {
         this.mapper = mapper;
     }
 

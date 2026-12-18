@@ -1,17 +1,15 @@
-package jp.co.ha.db.mapper.custom;
-
-import java.time.LocalDateTime;
+package jp.co.ha.db.mapper;
 
 import org.apache.ibatis.annotations.Param;
 
 import jp.co.ha.db.entity.custom.RecoveryMailRequest;
 
 /**
- * ダッシュボードのタスク間で共有する回復メールの送信依頼と発行制限を管理する。
+ * 回復メール送信依頼の登録・排他取得と状態遷移を行う。
  *
  * @version 1.0.0
  */
-public interface RecoveryMailMapper {
+public interface UserRecoveryMailRequestMapper {
 
     /**
      * 有効期限付きの回復メール送信依頼を登録する。
@@ -69,41 +67,4 @@ public interface RecoveryMailMapper {
      * 受付後に期限を過ぎた未送信依頼を少量ずつ削除する。
      */
     void deleteExpiredPending();
-
-    /**
-     * 時間窓の試行回数を原子的に加算し、上限を超えたことが分かる値で打ち止めにする。
-     *
-     * @param action
-     *     制限する操作
-     * @param key
-     *     対象の識別値
-     * @param window
-     *     集計開始時刻
-     * @param expires
-     *     集計期限
-     * @param ceiling
-     *     保存する試行回数の上限
-     */
-    void countAttempt(@Param("action") String action, @Param("key") byte[] key,
-            @Param("window") LocalDateTime window, @Param("expires") LocalDateTime expires,
-            @Param("ceiling") int ceiling);
-
-    /**
-     * 加算と同じトランザクションで現在の試行回数を取得する。
-     *
-     * @param action
-     *     制限する操作
-     * @param key
-     *     対象の識別値
-     * @param window
-     *     集計開始時刻
-     * @return 現在の試行回数
-     */
-    int getAttempts(@Param("action") String action, @Param("key") byte[] key,
-            @Param("window") LocalDateTime window);
-
-    /**
-     * 集計時間窓が終わった制限データを少量ずつ削除する。
-     */
-    void deleteExpiredThrottle();
 }

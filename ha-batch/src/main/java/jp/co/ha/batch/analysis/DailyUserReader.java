@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 import jp.co.ha.batch.base.BatchProperties;
 import jp.co.ha.db.entity.custom.CompositeUser;
-import jp.co.ha.db.mapper.custom.CompositeUserMapper;
+import jp.co.ha.db.mapper.UserMapper;
 
 /**
  * 論理削除されていないユーザを、登録日の範囲を限定せずに読み込む。
@@ -36,7 +36,7 @@ public class DailyUserReader extends BaseDailyAnalysisMySQLReader<CompositeUser>
 
     @Override
     public String getQueryId() {
-        return CompositeUserMapper.class.getName() + ".selectAnalysisTarget";
+        return UserMapper.class.getName() + ".selectAnalysisTarget";
     }
 
     @Override

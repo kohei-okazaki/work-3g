@@ -10,8 +10,6 @@ import java.util.List;
 import java.util.Locale;
 
 import org.apache.ibatis.mapping.BoundSql;
-import org.apache.ibatis.mapping.ParameterMapping;
-import org.apache.ibatis.session.Configuration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -23,12 +21,10 @@ import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
 import jp.co.ha.common.db.SelectOption.SortType;
 import jp.co.ha.db.entity.HealthInfo;
-import jp.co.ha.db.entity.HealthInfoExample;
 import jp.co.ha.db.entity.custom.CompositeHealthInfo;
 import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
 import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 import jp.co.ha.db.mapper.HealthInfoMapper;
-import jp.co.ha.db.mapper.custom.CompositeHealthInfoMapper;
 
 /**
  * 健康情報の検索・件数取得が有効な情報に限定されることを、生成SQLとバインド値で確認する。
@@ -39,8 +35,6 @@ public class HealthInfoSearchServiceImplTest {
 
     /** サービスから渡された検索・件数取得条件を捕捉するモック。 */
     private HealthInfoMapper mapper;
-    /** 利用者と健康情報の結合検索を検証するモック。 */
-    private CompositeHealthInfoMapper detailMapper;
     /** 有効な健康情報に絞り込む検索サービスの検証対象。 */
     private HealthInfoSearchServiceImpl service;
 
@@ -50,8 +44,7 @@ public class HealthInfoSearchServiceImplTest {
     @BeforeEach
     void setUp() {
         mapper = mock(HealthInfoMapper.class);
-        detailMapper = mock(CompositeHealthInfoMapper.class);
-        service = new HealthInfoSearchServiceImpl(mapper, detailMapper);
+        service = new HealthInfoSearchServiceImpl(mapper);
     }
 
     /**
@@ -60,13 +53,13 @@ public class HealthInfoSearchServiceImplTest {
     @Test
     void restrictsHealthInfoDetailToItsOwner() {
         var detail = new CompositeHealthInfo();
-        when(detailMapper.selectByPrimaryKey(any(CompositeHealthInfoKey.class)))
+        when(mapper.findActiveDetail(any(CompositeHealthInfoKey.class)))
                 .thenReturn(detail);
 
         assertSame(detail, service.findHealthInfoDetail(100L, 42L));
 
         var key = ArgumentCaptor.forClass(CompositeHealthInfoKey.class);
-        verify(detailMapper).selectByPrimaryKey(key.capture());
+        verify(mapper).findActiveDetail(key.capture());
         assertEquals(100L, key.getValue().getSeqHealthInfoId());
         assertEquals(42L, key.getValue().getSeqUserId());
     }
@@ -80,14 +73,11 @@ public class HealthInfoSearchServiceImplTest {
                 .orderBy("HEALTH_INFO_REG_DATE", SortType.DESC)
                 .pageable(PageRequest.of(2, 10)).build();
         var details = List.of(new CompositeHealthInfo());
-        when(detailMapper.selectAll(any(HealthInfoExample.class))).thenReturn(details);
+        when(mapper.findActiveDetails(options)).thenReturn(details);
 
         assertEquals(details, service.findHealthInfoDetailList(options));
 
-        var example = ArgumentCaptor.forClass(HealthInfoExample.class);
-        verify(detailMapper).selectAll(example.capture());
-        assertEquals("HEALTH_INFO_REG_DATE DESC", example.getValue().getOrderByClause());
-        assertEquals(options.getPageable(), example.getValue().getPageable());
+        verify(mapper).findActiveDetails(options);
     }
 
     /**
@@ -97,7 +87,7 @@ public class HealthInfoSearchServiceImplTest {
     void returnsMostRecentPreviousHealthInfo() {
         var previous = new HealthInfo();
         previous.setSeqHealthInfoId(99L);
-        when(mapper.selectByExample(any(HealthInfoExample.class)))
+        when(mapper.findPreviousActiveByUserId(eq(100L), eq(42L), any()))
                 .thenReturn(List.of(previous, new HealthInfo()));
         var options = new SelectOptionBuilder()
                 .orderBy("SEQ_HEALTH_INFO_ID", SortType.DESC).limit(2).build();
@@ -125,18 +115,18 @@ public class HealthInfoSearchServiceImplTest {
         healthInfo.setSeqHealthInfoId(100L);
         healthInfo.setSeqUserId(42L);
         healthInfo.setDeleteFlag(false);
-        when(mapper.selectByExample(any(HealthInfoExample.class)))
-                .thenReturn(List.of(healthInfo));
+        when(mapper.findLatestActiveByUserId(42L))
+                .thenReturn(healthInfo);
 
         assertSame(healthInfo, service.findLatestBySeqUserId(42L).orElseThrow());
 
-        BoundSql boundSql = selectedBoundSql();
+        BoundSql boundSql = MapperSql.capture(HealthInfoMapper.class, mapper);
         String sql = normalizedSql(boundSql);
         assertAll(
                 () -> assertTrue(sql.endsWith(
-                        "WHERE ( SEQ_USER_ID = ? AND DELETE_FLAG = ? ) ORDER BY SEQ_HEALTH_INFO_ID DESC LIMIT ?"),
+                        "WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = ? ORDER BY SEQ_HEALTH_INFO_ID DESC LIMIT 1"),
                         sql),
-                () -> assertEquals(List.of(42L, false, 1), boundValues(boundSql)));
+                () -> assertEquals(List.of(42L), MapperSql.values(boundSql)));
     }
 
     /**
@@ -144,11 +134,11 @@ public class HealthInfoSearchServiceImplTest {
      */
     @Test
     void returnsEmptyWhenUserHasNoUndeletedHealthInfo() {
-        when(mapper.selectByExample(any(HealthInfoExample.class)))
-                .thenReturn(List.of());
+        when(mapper.findLatestActiveByUserId(42L))
+                .thenReturn(null);
 
         assertTrue(service.findLatestBySeqUserId(42L).isEmpty());
-        verify(mapper).selectByExample(any(HealthInfoExample.class));
+        verify(mapper).findLatestActiveByUserId(42L);
     }
 
     /**
@@ -159,20 +149,20 @@ public class HealthInfoSearchServiceImplTest {
         HealthInfo healthInfo = new HealthInfo();
         healthInfo.setDeleteFlag(false);
         List<HealthInfo> healthInfos = List.of(healthInfo);
-        when(mapper.selectByExample(any(HealthInfoExample.class)))
+        when(mapper.findActiveByUserId(eq(42L), any()))
                 .thenReturn(healthInfos);
         SelectOption option = new SelectOptionBuilder()
                 .orderBy("SEQ_HEALTH_INFO_ID", SortType.DESC).limit(2).build();
 
         assertSame(healthInfos, service.findBySeqUserId(42L, option));
 
-        BoundSql boundSql = selectedBoundSql();
+        BoundSql boundSql = MapperSql.capture(HealthInfoMapper.class, mapper);
         String sql = normalizedSql(boundSql);
         assertAll(
                 () -> assertTrue(sql.endsWith(
-                        "WHERE ( SEQ_USER_ID = ? AND DELETE_FLAG = ? ) ORDER BY SEQ_HEALTH_INFO_ID DESC LIMIT ?"),
+                        "WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = ? ORDER BY SEQ_HEALTH_INFO_ID DESC LIMIT ?"),
                         sql),
-                () -> assertEquals(List.of(42L, false, 2), boundValues(boundSql)));
+                () -> assertEquals(List.of(42L, 2), MapperSql.values(boundSql)));
     }
 
     /**
@@ -188,17 +178,17 @@ public class HealthInfoSearchServiceImplTest {
 
         service.findBySeqUserIdBetweenHealthInfoRegDate(42L, from, to, option);
 
-        BoundSql boundSql = selectedBoundSql();
+        BoundSql boundSql = MapperSql.capture(HealthInfoMapper.class, mapper);
         String sql = normalizedSql(boundSql);
         assertAll(
                 () -> assertTrue(sql.contains(
-                        "WHERE ( SEQ_USER_ID = ? AND HEALTH_INFO_REG_DATE BETWEEN ? AND ? AND DELETE_FLAG = ? )"),
+                        "WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = ? AND HEALTH_INFO_REG_DATE BETWEEN ? AND ?"),
                         sql),
                 () -> assertTrue(
                         sql.endsWith("ORDER BY HEALTH_INFO_REG_DATE DESC, SEQ_HEALTH_INFO_ID DESC LIMIT ?, ?"),
                         sql),
-                () -> assertEquals(List.of(42L, from, to, false, 20L, 10),
-                        boundValues(boundSql)));
+                () -> assertEquals(List.of(42L, from, to, 20L, 10),
+                        MapperSql.values(boundSql)));
     }
 
     /**
@@ -213,14 +203,14 @@ public class HealthInfoSearchServiceImplTest {
 
         service.findBySeqUserIdBetweenHealthInfoRegDate(null, from, to, option);
 
-        BoundSql boundSql = selectedBoundSql();
+        BoundSql boundSql = MapperSql.capture(HealthInfoMapper.class, mapper);
         String sql = normalizedSql(boundSql);
         assertAll(
                 () -> assertTrue(sql.contains(
-                        "WHERE ( HEALTH_INFO_REG_DATE BETWEEN ? AND ? AND DELETE_FLAG = ? )"),
+                        "WHERE DELETE_FLAG = FALSE AND HEALTH_INFO_REG_DATE BETWEEN ? AND ?"),
                         sql),
                 () -> assertFalse(sql.contains("SEQ_USER_ID = ?"), sql),
-                () -> assertEquals(List.of(from, to, false), boundValues(boundSql)));
+                () -> assertEquals(List.of(from, to), MapperSql.values(boundSql)));
     }
 
     /**
@@ -233,15 +223,15 @@ public class HealthInfoSearchServiceImplTest {
 
         service.countBySeqUserIdBetweenHealthInfoRegDate(42L, from, to);
 
-        BoundSql boundSql = countedBoundSql();
+        BoundSql boundSql = MapperSql.capture(HealthInfoMapper.class, mapper);
         String sql = normalizedSql(boundSql);
         assertAll(
                 () -> assertTrue(sql.startsWith("SELECT COUNT(*) FROM HEALTH_INFO WHERE"),
                         sql),
                 () -> assertTrue(sql.contains(
-                        "SEQ_USER_ID = ? AND HEALTH_INFO_REG_DATE BETWEEN ? AND ? AND DELETE_FLAG = ?"),
+                        "DELETE_FLAG = FALSE AND SEQ_USER_ID = ? AND HEALTH_INFO_REG_DATE BETWEEN ? AND ?"),
                         sql),
-                () -> assertEquals(List.of(42L, from, to, false), boundValues(boundSql)));
+                () -> assertEquals(List.of(42L, from, to), MapperSql.values(boundSql)));
     }
 
     /**
@@ -251,13 +241,13 @@ public class HealthInfoSearchServiceImplTest {
     void idSearchOnlyReturnsActiveInformationOwnedByTheUser() {
         service.findByHealthInfoIdAndSeqUserId(100L, 42L);
 
-        BoundSql boundSql = selectedBoundSql();
+        BoundSql boundSql = MapperSql.capture(HealthInfoMapper.class, mapper);
         String sql = normalizedSql(boundSql);
         assertAll(
                 () -> assertTrue(sql.contains(
-                        "WHERE ( SEQ_HEALTH_INFO_ID = ? AND SEQ_USER_ID = ? AND DELETE_FLAG = ? )"),
+                        "WHERE DELETE_FLAG = FALSE AND SEQ_HEALTH_INFO_ID = ? AND SEQ_USER_ID = ?"),
                         sql),
-                () -> assertEquals(List.of(100L, 42L, false), boundValues(boundSql)));
+                () -> assertEquals(List.of(100L, 42L), MapperSql.values(boundSql)));
     }
 
     /**
@@ -275,7 +265,7 @@ public class HealthInfoSearchServiceImplTest {
             Long userId) {
         service.countByHealthInfoIdAndSeqUserId(healthInfoId, userId);
 
-        BoundSql boundSql = countedBoundSql();
+        BoundSql boundSql = MapperSql.capture(HealthInfoMapper.class, mapper);
         String sql = normalizedSql(boundSql);
         List<Object> expectedValues = new ArrayList<>();
         if (healthInfoId != null) {
@@ -284,15 +274,14 @@ public class HealthInfoSearchServiceImplTest {
         if (userId != null) {
             expectedValues.add(userId);
         }
-        expectedValues.add(false);
         assertAll(
                 () -> assertTrue(sql.startsWith("SELECT COUNT(*) FROM HEALTH_INFO WHERE"),
                         sql),
-                () -> assertTrue(sql.contains("DELETE_FLAG = ?"), sql),
+                () -> assertTrue(sql.contains("DELETE_FLAG = FALSE"), sql),
                 () -> assertEquals(healthInfoId != null,
                         sql.contains("SEQ_HEALTH_INFO_ID = ?")),
                 () -> assertEquals(userId != null, sql.contains("SEQ_USER_ID = ?")),
-                () -> assertEquals(expectedValues, boundValues(boundSql)));
+                () -> assertEquals(expectedValues, MapperSql.values(boundSql)));
     }
 
     /**
@@ -300,63 +289,22 @@ public class HealthInfoSearchServiceImplTest {
      */
     @Test
     void previousIdSearchOnlyUsesActiveInformationAndKeepsSelectionRules() {
-        when(mapper.selectByExample(any(HealthInfoExample.class)))
+        when(mapper.findPreviousActiveByUserId(eq(100L), eq(42L), any()))
                 .thenReturn(List.of());
         SelectOption option = new SelectOptionBuilder()
                 .orderBy("SEQ_HEALTH_INFO_ID", SortType.DESC).limit(1).build();
 
         assertNull(service.findBySeqUserIdAndLowerSeqHealthInfoId(100L, 42L, option));
 
-        BoundSql boundSql = selectedBoundSql();
+        BoundSql boundSql = MapperSql.capture(HealthInfoMapper.class, mapper);
         String sql = normalizedSql(boundSql);
         assertAll(
                 () -> assertTrue(sql.contains(
-                        "WHERE ( SEQ_HEALTH_INFO_ID < ? AND SEQ_USER_ID = ? AND DELETE_FLAG = ? )"),
+                        "WHERE DELETE_FLAG = FALSE AND SEQ_HEALTH_INFO_ID < ? AND SEQ_USER_ID = ?"),
                         sql),
                 () -> assertTrue(sql.endsWith("ORDER BY SEQ_HEALTH_INFO_ID DESC LIMIT ?"),
                         sql),
-                () -> assertEquals(List.of(100L, 42L, false, 1), boundValues(boundSql)));
-    }
-
-    /**
-     * レコード取得時の条件をMapperから捕捉し、SQLに展開する。
-     *
-     * @return レコード取得用のSQLとバインド情報
-     */
-    private BoundSql selectedBoundSql() {
-        ArgumentCaptor<HealthInfoExample> captor = ArgumentCaptor
-                .forClass(HealthInfoExample.class);
-        verify(mapper).selectByExample(captor.capture());
-        return boundSql("selectByExample", captor.getValue());
-    }
-
-    /**
-     * 件数取得時の条件をMapperから捕捉し、SQLに展開する。
-     *
-     * @return 件数取得用のSQLとバインド情報
-     */
-    private BoundSql countedBoundSql() {
-        ArgumentCaptor<HealthInfoExample> captor = ArgumentCaptor
-                .forClass(HealthInfoExample.class);
-        verify(mapper).countByExample(captor.capture());
-        return boundSql("countByExample", captor.getValue());
-    }
-
-    /**
-     * 捕捉した検索条件を、実際のMapper定義を使ってSQLに展開する。
-     *
-     * @param statement
-     *     Mapper内のステートメント名
-     * @param example
-     *     サービスが組み立てた検索条件
-     * @return 展開済みのSQLとバインド情報
-     */
-    private BoundSql boundSql(String statement, HealthInfoExample example) {
-        Configuration configuration = new Configuration();
-        configuration.addMapper(HealthInfoMapper.class);
-        return configuration
-                .getMappedStatement(HealthInfoMapper.class.getName() + "." + statement)
-                .getBoundSql(example);
+                () -> assertEquals(List.of(100L, 42L, 1), MapperSql.values(boundSql)));
     }
 
     /**
@@ -370,18 +318,4 @@ public class HealthInfoSearchServiceImplTest {
         return boundSql.getSql().replaceAll("\\s+", " ").trim()
                 .toUpperCase(Locale.ROOT);
     }
-
-    /**
-     * SQLのプレースホルダーに渡る値を出現順に取り出す。
-     *
-     * @param boundSql
-     *     Mapperで展開されたSQLとバインド情報
-     * @return SQLへのバインド値のリスト
-     */
-    private List<Object> boundValues(BoundSql boundSql) {
-        return boundSql.getParameterMappings().stream()
-                .map(ParameterMapping::getValue)
-                .toList();
-    }
-
 }

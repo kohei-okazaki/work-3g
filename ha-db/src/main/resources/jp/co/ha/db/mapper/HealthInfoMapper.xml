@@ -18,62 +18,7 @@
     <result column="COUNT" jdbcType="INTEGER" property="count" />
     <result column="DATE" jdbcType="TIMESTAMP" property="date" />
   </resultMap>
-  <sql id="Example_Where_Clause">
-    <where>
-      <foreach collection="oredCriteria" item="criteria" separator="or">
-        <if test="criteria.valid">
-          <trim prefix="(" prefixOverrides="and" suffix=")">
-            <foreach collection="criteria.criteria" item="criterion">
-              <bind name="conditionSql" value="@jp.co.ha.db.entity.ExampleSql@HEALTH_INFO.condition(criterion.condition)"/>
-              <choose>
-                <when test="criterion.noValue">
-                  and ${conditionSql}
-                </when>
-                <when test="criterion.singleValue">
-                  and ${conditionSql} #{criterion.value}
-                </when>
-                <when test="criterion.betweenValue">
-                  and ${conditionSql} #{criterion.value} and #{criterion.secondValue}
-                </when>
-                <when test="criterion.listValue">
-                  and ${conditionSql}
-                  <foreach close=")" collection="criterion.value" item="listItem" open="(" separator=",">
-                    #{listItem}
-                  </foreach>
-                </when>
-              </choose>
-            </foreach>
-          </trim>
-        </if>
-      </foreach>
-    </where>
-  </sql>
-  <sql id="Base_Column_List">
-    SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT, HEALTH_INFO_REG_DATE,
-    SEQ_BMI_RANGE_MT_ID, DELETE_FLAG, REG_DATE, UPDATE_DATE
-  </sql>
-  <select id="selectByExample" parameterType="jp.co.ha.db.entity.HealthInfoExample" resultMap="BaseResultMap">
-    select
-    <if test="distinct">
-      distinct
-    </if>
-    <include refid="Base_Column_List" />
-    from HEALTH_INFO
-    <if test="_parameter != null">
-      <include refid="Example_Where_Clause" />
-    </if>
-    <if test="pageable != null or (orderByClause != null and !orderByClause.isEmpty())">
-      order by ${@jp.co.ha.db.entity.ExampleSql@HEALTH_INFO.orderBy(orderByClause, pageable != null)}
-    </if>
-    <choose>
-      <when test="pageable != null">
-        limit #{pageable.offset}, #{pageable.pageSize}
-      </when>
-      <when test="limit != null">
-        limit #{limit}
-      </when>
-    </choose>
-  </select>
+
   <insert id="insert" parameterType="jp.co.ha.db.entity.HealthInfo" useGeneratedKeys="true" keyProperty="seqHealthInfoId">
     insert into HEALTH_INFO (SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT,
       WEIGHT, BMI, STANDARD_WEIGHT,
@@ -84,12 +29,7 @@
       #{healthInfoRegDate,jdbcType=TIMESTAMP}, #{seqBmiRangeMtId,jdbcType=BIGINT}, #{deleteFlag,jdbcType=BIT},
       #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP})
   </insert>
-  <select id="countByExample" parameterType="jp.co.ha.db.entity.HealthInfoExample" resultType="java.lang.Long">
-    select count(*) from HEALTH_INFO
-    <if test="_parameter != null">
-      <include refid="Example_Where_Clause" />
-    </if>
-  </select>
+
   <update id="updateByPrimaryKeySelective" parameterType="jp.co.ha.db.entity.HealthInfo">
     update HEALTH_INFO
     <set>
@@ -128,7 +68,6 @@
     </set>
     where SEQ_HEALTH_INFO_ID = #{seqHealthInfoId,jdbcType=BIGINT}
   </update>
-
 
   <select id="selectByHealthInfoRegDate" parameterType="map" resultMap="BaseResultMap">
     <bind name="_skiprows" value="@jp.co.ha.db.BatchPaging@offset(_parameter)" />
@@ -178,5 +117,149 @@
       AND DATE_FORMAT(CNT.REG_DATE, '%Y%m%d') = DATE_FORMAT(HI.HEALTH_INFO_REG_DATE, '%Y%m%d')
     ORDER BY
       DATE_FORMAT(HI.HEALTH_INFO_REG_DATE, '%Y-%m-%d');
+  </select>
+
+  <resultMap id="DetailResultMap" type="jp.co.ha.db.entity.custom.CompositeHealthInfo">
+    <id column="SEQ_HEALTH_INFO_ID" jdbcType="BIGINT" property="seqHealthInfoId" />
+    <id column="SEQ_USER_ID" jdbcType="BIGINT" property="seqUserId" />
+    <result column="HEIGHT" jdbcType="DECIMAL" property="height" />
+    <result column="WEIGHT" jdbcType="DECIMAL" property="weight" />
+    <result column="BMI" jdbcType="DECIMAL" property="bmi" />
+    <result column="STANDARD_WEIGHT" jdbcType="DECIMAL" property="standardWeight" />
+    <result column="HEALTH_INFO_REG_DATE" jdbcType="TIMESTAMP" property="healthInfoRegDate" />
+    <result column="SEQ_BMI_RANGE_MT_ID" jdbcType="BIGINT" property="seqBmiRangeMtId" />
+    <result column="RANGE_MIN" jdbcType="INTEGER" property="rangeMin" />
+    <result column="RANGE_MAX" jdbcType="INTEGER" property="rangeMax" />
+    <result column="OVER_WEIGHT_STATUS" jdbcType="VARCHAR" property="overWeightStatus" />
+  </resultMap>
+
+  <select id="findActiveInPeriod" resultMap="BaseResultMap">
+    SELECT SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT, HEALTH_INFO_REG_DATE,
+    SEQ_BMI_RANGE_MT_ID, DELETE_FLAG, REG_DATE, UPDATE_DATE
+    FROM HEALTH_INFO
+    WHERE DELETE_FLAG = FALSE
+    <if test="seqUserId != null">AND SEQ_USER_ID = #{seqUserId}</if>
+    AND HEALTH_INFO_REG_DATE BETWEEN #{from} AND #{to}
+    <if test="option != null and (option.pageable != null or !option.orderBy.isEmpty())">
+      ORDER BY ${@jp.co.ha.db.entity.SortColumns@HEALTH_INFO.orderBy(option.orderBy, option.pageable != null)}
+    </if>
+    <if test="option != null and option.pageable != null">
+      LIMIT #{option.pageable.offset}, #{option.pageable.pageSize}
+    </if>
+  </select>
+
+  <select id="countActiveInPeriod" resultType="long">
+    SELECT COUNT(*)
+    FROM HEALTH_INFO
+    WHERE DELETE_FLAG = FALSE
+    AND SEQ_USER_ID = #{seqUserId}
+    AND HEALTH_INFO_REG_DATE BETWEEN #{from} AND #{to}
+  </select>
+
+  <select id="findActiveByIdAndUser" resultMap="BaseResultMap">
+    SELECT SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT, HEALTH_INFO_REG_DATE,
+    SEQ_BMI_RANGE_MT_ID, DELETE_FLAG, REG_DATE, UPDATE_DATE
+    FROM HEALTH_INFO
+    WHERE DELETE_FLAG = FALSE
+    AND SEQ_HEALTH_INFO_ID = #{seqHealthInfoId}
+    AND SEQ_USER_ID = #{seqUserId}
+  </select>
+
+  <select id="countActive" resultType="long">
+    SELECT COUNT(*)
+    FROM HEALTH_INFO
+    WHERE DELETE_FLAG = FALSE
+    <if test="seqHealthInfoId != null">AND SEQ_HEALTH_INFO_ID = #{seqHealthInfoId}</if>
+    <if test="seqUserId != null">AND SEQ_USER_ID = #{seqUserId}</if>
+  </select>
+
+  <select id="findActiveByUserId" resultMap="BaseResultMap">
+    SELECT SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT, HEALTH_INFO_REG_DATE,
+    SEQ_BMI_RANGE_MT_ID, DELETE_FLAG, REG_DATE, UPDATE_DATE
+    FROM HEALTH_INFO
+    WHERE DELETE_FLAG = FALSE
+    AND SEQ_USER_ID = #{seqUserId}
+    <if test="option != null and (!option.orderBy.isEmpty())">
+      ORDER BY ${@jp.co.ha.db.entity.SortColumns@HEALTH_INFO.orderBy(option.orderBy, false)}
+    </if>
+    LIMIT #{option.limit}
+  </select>
+
+  <select id="findLatestActiveByUserId" resultMap="BaseResultMap">
+    SELECT SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT, HEALTH_INFO_REG_DATE,
+    SEQ_BMI_RANGE_MT_ID, DELETE_FLAG, REG_DATE, UPDATE_DATE
+    FROM HEALTH_INFO
+    WHERE DELETE_FLAG = FALSE
+    AND SEQ_USER_ID = #{seqUserId}
+    ORDER BY SEQ_HEALTH_INFO_ID DESC LIMIT 1
+  </select>
+
+  <select id="findPreviousActiveByUserId" resultMap="BaseResultMap">
+    SELECT SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT, HEALTH_INFO_REG_DATE,
+    SEQ_BMI_RANGE_MT_ID, DELETE_FLAG, REG_DATE, UPDATE_DATE
+    FROM HEALTH_INFO
+    WHERE DELETE_FLAG = FALSE
+    AND SEQ_HEALTH_INFO_ID &lt; #{seqHealthInfoId}
+    AND SEQ_USER_ID = #{seqUserId}
+    <if test="option != null and (!option.orderBy.isEmpty())">
+      ORDER BY ${@jp.co.ha.db.entity.SortColumns@HEALTH_INFO.orderBy(option.orderBy, false)}
+    </if>
+    LIMIT #{option.limit}
+  </select>
+
+  <select id="findActiveDetail" parameterType="jp.co.ha.db.entity.custom.CompositeHealthInfoKey" resultMap="DetailResultMap">
+    SELECT
+      <!-- HEALTH_INFO -->
+      HI.SEQ_HEALTH_INFO_ID
+      , HI.SEQ_USER_ID
+      , HI.HEIGHT
+      , HI.WEIGHT
+      , HI.BMI
+      , HI.STANDARD_WEIGHT
+      , HI.HEALTH_INFO_REG_DATE
+      , HI.SEQ_BMI_RANGE_MT_ID
+      <!-- BMI_RANGE_MT -->
+      , BRM.RANGE_MIN
+      , BRM.RANGE_MAX
+      , BRM.OVER_WEIGHT_STATUS
+    FROM
+      HEALTH_INFO HI
+      LEFT OUTER JOIN BMI_RANGE_MT BRM
+        ON HI.SEQ_BMI_RANGE_MT_ID = BRM.SEQ_BMI_RANGE_MT_ID
+        AND BRM.DELETE_FLAG = false
+    WHERE
+      HI.SEQ_USER_ID = #{seqUserId,jdbcType=BIGINT}
+      AND HI.SEQ_HEALTH_INFO_ID = #{seqHealthInfoId,jdbcType=BIGINT}
+      AND HI.DELETE_FLAG = false
+  </select>
+
+  <select id="findActiveDetails" resultMap="DetailResultMap">
+    SELECT
+      <!-- HEALTH_INFO -->
+      HI.SEQ_HEALTH_INFO_ID
+      , HI.SEQ_USER_ID
+      , HI.HEIGHT
+      , HI.WEIGHT
+      , HI.BMI
+      , HI.STANDARD_WEIGHT
+      , HI.HEALTH_INFO_REG_DATE
+      , HI.SEQ_BMI_RANGE_MT_ID
+      <!-- BMI_RANGE_MT -->
+      , BRM.RANGE_MIN
+      , BRM.RANGE_MAX
+      , BRM.OVER_WEIGHT_STATUS
+    FROM
+      HEALTH_INFO HI
+      LEFT OUTER JOIN BMI_RANGE_MT BRM
+        ON HI.SEQ_BMI_RANGE_MT_ID = BRM.SEQ_BMI_RANGE_MT_ID
+        AND BRM.DELETE_FLAG = false
+    WHERE
+      HI.DELETE_FLAG = false
+    <if test="option != null and (option.pageable != null or !option.orderBy.isEmpty())">
+      order by ${@jp.co.ha.db.entity.SortColumns@HEALTH_INFO.joinedOrderBy(option.orderBy, option.pageable != null)}
+    </if>
+    <if test="option != null and option.pageable != null">
+      LIMIT #{option.pageable.offset}, #{option.pageable.pageSize}
+    </if>
   </select>
 </mapper>

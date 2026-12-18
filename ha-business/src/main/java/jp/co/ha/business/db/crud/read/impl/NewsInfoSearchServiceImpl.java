@@ -10,7 +10,6 @@ import jp.co.ha.business.db.crud.read.NewsInfoSearchService;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.annotation.Select;
 import jp.co.ha.db.entity.NewsInfo;
-import jp.co.ha.db.entity.NewsInfoExample;
 import jp.co.ha.db.mapper.NewsInfoMapper;
 
 /**
@@ -38,30 +37,14 @@ public class NewsInfoSearchServiceImpl implements NewsInfoSearchService {
     @Override
     @Transactional(readOnly = true)
     public List<NewsInfo> findAll(SelectOption selectOption) {
-
-        NewsInfoExample example = new NewsInfoExample();
-        NewsInfoExample.Criteria criteria = example.createCriteria();
-        criteria.andDeleteFlagEqualTo(false);
-        example.setOrderByClause(selectOption.getOrderBy());
-        example.setPageable(selectOption.getPageable());
-
-        return mapper.selectByExample(example);
+        return mapper.findActive(selectOption);
     }
 
     @Select
     @Override
     @Transactional(readOnly = true)
     public long countBySeqNewsInfoId(Long seqNewsInfoId) {
-
-        NewsInfoExample example = new NewsInfoExample();
-        NewsInfoExample.Criteria criteria = example.createCriteria();
-        if (seqNewsInfoId != null) {
-            // お知らせ情報ID
-            criteria.andSeqNewsInfoIdEqualTo(seqNewsInfoId);
-        }
-        criteria.andDeleteFlagEqualTo(false);
-
-        return mapper.countByExample(example);
+        return mapper.countActive(seqNewsInfoId);
     }
 
     @Select
@@ -71,11 +54,7 @@ public class NewsInfoSearchServiceImpl implements NewsInfoSearchService {
         if (seqNewsInfoId == null) {
             return Optional.empty();
         }
-        NewsInfoExample example = new NewsInfoExample();
-        example.createCriteria()
-                .andSeqNewsInfoIdEqualTo(seqNewsInfoId)
-                .andDeleteFlagEqualTo(false);
-        return mapper.selectByExample(example).stream().findFirst();
+        return Optional.ofNullable(mapper.findActiveById(seqNewsInfoId));
     }
 
 }

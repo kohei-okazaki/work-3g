@@ -2,8 +2,10 @@ package jp.co.ha.db.mapper;
 
 import java.util.List;
 
+import org.apache.ibatis.annotations.Param;
+
+import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.db.entity.RootUserNoteInfo;
-import jp.co.ha.db.entity.RootUserNoteInfoExample;
 
 /**
  * 管理者メモの検索・件数取得・登録・更新を行う。
@@ -11,15 +13,6 @@ import jp.co.ha.db.entity.RootUserNoteInfoExample;
  * @version 1.0.0
  */
 public interface RootUserNoteInfoMapper {
-
-    /**
-     * 条件に合う行を数える。
-     *
-     * @param example
-     *     対象行の条件
-     * @return 該当件数
-     */
-    long countByExample(RootUserNoteInfoExample example);
 
     /**
      * 全列を指定して登録する。
@@ -31,15 +24,6 @@ public interface RootUserNoteInfoMapper {
     int insert(RootUserNoteInfo row);
 
     /**
-     * 条件に合う行を取得する。
-     *
-     * @param example
-     *     対象行の条件
-     * @return 検索結果
-     */
-    List<RootUserNoteInfo> selectByExample(RootUserNoteInfoExample example);
-
-    /**
      * 主キーで指定した行のうち値が設定された列だけを更新する。
      *
      * @param row
@@ -47,4 +31,35 @@ public interface RootUserNoteInfoMapper {
      * @return 更新件数
      */
     int updateByPrimaryKeySelective(RootUserNoteInfo row);
+
+    /**
+     * 未削除のメモを数える。IDがnullなら全件を対象とする。
+     *
+     * @param seqRootLoginInfoId
+     *     管理者ログインID
+     * @return 該当件数
+     */
+    long countActive(@Param("seqRootLoginInfoId") Long seqRootLoginInfoId);
+
+    /**
+     * IDで未削除のメモを取得する。
+     *
+     * @param seqRootUserNoteInfoId
+     *     メモID
+     * @return 検索結果。該当しない場合はnull
+     */
+    RootUserNoteInfo findActiveById(@Param("seqRootUserNoteInfoId") Long seqRootUserNoteInfoId);
+
+    /**
+     * 指定した管理者の未削除メモを取得する。
+     *
+     * @param seqRootLoginInfoId
+     *     管理者ログインID
+     * @param option
+     *     検索時の並び順と取得範囲
+     * @return 検索結果の一覧
+     */
+    List<RootUserNoteInfo> findActiveByLoginId(
+            @Param("seqRootLoginInfoId") Long seqRootLoginInfoId,
+            @Param("option") SelectOption option);
 }

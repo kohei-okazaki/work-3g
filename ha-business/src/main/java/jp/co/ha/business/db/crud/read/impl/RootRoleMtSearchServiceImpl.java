@@ -10,7 +10,6 @@ import jp.co.ha.business.cache.RootRoleMtCacheComponent;
 import jp.co.ha.business.db.crud.read.RootRoleMtSearchService;
 import jp.co.ha.common.db.annotation.Select;
 import jp.co.ha.db.entity.RootRoleMt;
-import jp.co.ha.db.entity.RootRoleMtExample;
 import jp.co.ha.db.mapper.RootRoleMtMapper;
 
 /**
@@ -53,11 +52,7 @@ public class RootRoleMtSearchServiceImpl implements RootRoleMtSearchService {
     @Override
     @Transactional(readOnly = true)
     public List<RootRoleMt> findAll() {
-        return cacheComponent.get(() -> {
-            RootRoleMtExample example = new RootRoleMtExample();
-            example.createCriteria().andDeleteFlagEqualTo(false);
-            return mapper.selectByExample(example);
-        });
+        return cacheComponent.get(mapper::findActive);
     }
 
 }

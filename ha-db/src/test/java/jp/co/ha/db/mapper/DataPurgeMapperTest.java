@@ -1,4 +1,4 @@
-package jp.co.ha.db.mapper.custom;
+package jp.co.ha.db.mapper;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -8,7 +8,6 @@ import java.util.Map;
 
 import org.apache.ibatis.mapping.ParameterMapping;
 import org.apache.ibatis.session.Configuration;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -31,25 +30,15 @@ public class DataPurgeMapperTest {
     @CsvSource({ "user, USER", "api_log, API_LOG" })
     void deletesOnlyInactiveRowsAtOrBeforeTheCutoff(String tableKey, String tableName) {
         Configuration configuration = new Configuration();
-        configuration.addMapper(DataPurgeMapper.class);
-        var statement = configuration.getMappedStatement(DataPurgeMapper.class.getName()
-                + ".deleteExpired");
-        var sql = statement.getBoundSql(Map.of("tableKey", tableKey,
-                "updateDate", LocalDateTime.of(2026, 1, 1, 0, 0)));
+        Class<?> mapper = tableKey.equals("user") ? UserMapper.class : ApiLogMapper.class;
+        configuration.addMapper(mapper);
+        var statement = configuration.getMappedStatement(mapper.getName() + ".deleteExpired");
+        var sql = statement.getBoundSql(Map.of("updateDate", LocalDateTime.of(2026, 1, 1, 0, 0)));
 
-        assertEquals("DELETE FROM " + tableName + " WHERE DELETE_FLAG = 1 AND UPDATE_DATE <= ?",
-                sql.getSql());
+        assertEquals("DELETE FROM " + tableName + " WHERE DELETE_FLAG = TRUE AND UPDATE_DATE <= ?",
+                sql.getSql().replaceAll("\\s+", " ").trim());
         assertEquals(List.of("updateDate"), sql.getParameterMappings().stream()
                 .map(ParameterMapping::getProperty).toList());
     }
 
-    /**
-     * 登録されていないテーブルキーで削除SQLを生成できないことを確認する。
-     */
-    @Test
-    void rejectsAnUnknownTableKey() {
-        var provider = new DataPurgeMapper.SqlProvider();
-        assertThrows(IllegalArgumentException.class,
-                () -> provider.deleteByUpdateDate(Map.of("tableKey", "health_info")));
-    }
 }

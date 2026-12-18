@@ -3,8 +3,9 @@ package jp.co.ha.business.db.crud.delete.impl;
 import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.db.crud.delete.AccountRecoveryDeleteService;
-import jp.co.ha.db.mapper.custom.AccountRecoveryMapper;
-import jp.co.ha.db.mapper.custom.RecoveryMailMapper;
+import jp.co.ha.db.mapper.UserRecoveryMailRequestMapper;
+import jp.co.ha.db.mapper.UserRecoveryThrottleMapper;
+import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
 
 /**
  * 処理済みの回復メール依頼と、期限切れになった回復用データを削除する。
@@ -14,24 +15,29 @@ import jp.co.ha.db.mapper.custom.RecoveryMailMapper;
 @Service
 public class AccountRecoveryDeleteServiceImpl implements AccountRecoveryDeleteService {
 
-    /** 回復対象とトークンを操作するマッパー */
-    private final AccountRecoveryMapper accountMapper;
-
-    /** 送信依頼と発行制限を操作するマッパー */
-    private final RecoveryMailMapper mailMapper;
+    /** 回復トークンを操作する。 */
+    private final UserRecoveryTokenMapper tokenMapper;
+    /** 回復メール送信依頼を操作する。 */
+    private final UserRecoveryMailRequestMapper mailMapper;
+    /** 回復操作の試行制限を操作する。 */
+    private final UserRecoveryThrottleMapper throttleMapper;
 
     /**
-     * 処理に必要な依存関係を初期化する。
+     * 回復処理に使用するMapperを設定する。
      *
-     * @param accountMapper
-     *     回復対象とトークンを操作するマッパー
+     * @param tokenMapper
+     *     回復トークンのMapper
      * @param mailMapper
-     *     送信依頼と発行制限を操作するマッパー
+     *     回復メール送信依頼のMapper
+     * @param throttleMapper
+     *     回復操作の試行制限のMapper
      */
-    AccountRecoveryDeleteServiceImpl(AccountRecoveryMapper accountMapper,
-            RecoveryMailMapper mailMapper) {
-        this.accountMapper = accountMapper;
+    AccountRecoveryDeleteServiceImpl(UserRecoveryTokenMapper tokenMapper,
+            UserRecoveryMailRequestMapper mailMapper,
+            UserRecoveryThrottleMapper throttleMapper) {
+        this.tokenMapper = tokenMapper;
         this.mailMapper = mailMapper;
+        this.throttleMapper = throttleMapper;
     }
 
     @Override
@@ -51,11 +57,11 @@ public class AccountRecoveryDeleteServiceImpl implements AccountRecoveryDeleteSe
 
     @Override
     public void deleteExpiredThrottle() {
-        mailMapper.deleteExpiredThrottle();
+        throttleMapper.deleteExpiredThrottle();
     }
 
     @Override
     public void deleteExpiredTokens() {
-        accountMapper.deleteExpiredTokens();
+        tokenMapper.deleteExpiredTokens();
     }
 }

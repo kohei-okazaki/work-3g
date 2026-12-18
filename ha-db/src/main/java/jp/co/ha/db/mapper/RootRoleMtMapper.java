@@ -3,7 +3,6 @@ package jp.co.ha.db.mapper;
 import java.util.List;
 
 import jp.co.ha.db.entity.RootRoleMt;
-import jp.co.ha.db.entity.RootRoleMtExample;
 
 /**
  * 管理者権限マスタの検索を行う。
@@ -13,11 +12,9 @@ import jp.co.ha.db.entity.RootRoleMtExample;
 public interface RootRoleMtMapper {
 
     /**
-     * 条件に合う行を取得する。
+     * 未削除の権限を取得する。
      *
-     * @param example
-     *     対象行の条件
-     * @return 検索結果
+     * @return 検索結果の一覧
      */
-    List<RootRoleMt> selectByExample(RootRoleMtExample example);
+    List<RootRoleMt> findActive();
 }

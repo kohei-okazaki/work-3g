@@ -34,7 +34,7 @@ import com.zaxxer.hikari.HikariDataSource;
 
 import jp.co.ha.common.db.EntityCrypter;
 import jp.co.ha.db.mapper.UserMapper;
-import jp.co.ha.db.mapper.custom.AccountRecoveryMapper;
+import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
 
 /**
  * 環境別設定を使うJDBC自動構成と、MyBatis、明示的トランザクション、キャッシュの構成を検証する。
@@ -121,11 +121,11 @@ public class DbConfigTest {
                     assertEquals(Long.class,
                             myBatis.getTypeAliasRegistry().resolveAlias("BIGINT"));
                     assertNotNull(context.getBean(UserMapper.class));
-                    assertNotNull(context.getBean(AccountRecoveryMapper.class));
+                    assertNotNull(context.getBean(UserRecoveryTokenMapper.class));
                     assertTrue(myBatis.hasStatement(
-                            UserMapper.class.getName() + ".selectByExample"));
+                            UserMapper.class.getName() + ".findActiveById"));
                     assertTrue(myBatis.hasStatement(
-                            AccountRecoveryMapper.class.getName() + ".findByAddress"));
+                            UserMapper.class.getName() + ".findByAddress"));
 
                     assertFalse(context.containsBean("transactionDefinition"));
                     var template = context.getBean("userWriteTransactionTemplate",

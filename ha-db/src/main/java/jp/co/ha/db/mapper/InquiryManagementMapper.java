@@ -1,7 +1,12 @@
 package jp.co.ha.db.mapper;
 
+import java.util.List;
+
+import org.apache.ibatis.annotations.Param;
+
+import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.db.entity.InquiryManagement;
-import jp.co.ha.db.entity.InquiryManagementExample;
+import jp.co.ha.db.entity.custom.CompositeInquiry;
 
 /**
  * 問い合わせの件数取得・登録・更新を行う。
@@ -9,15 +14,6 @@ import jp.co.ha.db.entity.InquiryManagementExample;
  * @version 1.0.0
  */
 public interface InquiryManagementMapper {
-
-    /**
-     * 条件に合う行を数える。
-     *
-     * @param example
-     *     対象行の条件
-     * @return 該当件数
-     */
-    long countByExample(InquiryManagementExample example);
 
     /**
      * 全列を指定して登録する。
@@ -36,4 +32,31 @@ public interface InquiryManagementMapper {
      * @return 更新件数
      */
     int updateByPrimaryKeySelective(InquiryManagement row);
+
+    /**
+     * 未削除の問い合わせを数える。IDがnullなら全件を対象とする。
+     *
+     * @param seqInquiryMngId
+     *     問い合わせID
+     * @return 該当件数
+     */
+    long countActive(@Param("seqInquiryMngId") Long seqInquiryMngId);
+
+    /**
+     * 指定した状態の未削除の問い合わせを数える。
+     *
+     * @param statuses
+     *     対象ステータス
+     * @return 該当件数
+     */
+    long countActiveByStatuses(@Param("statuses") List<String> statuses);
+
+    /**
+     * 未削除の一覧を関連情報とともに取得する。
+     *
+     * @param option
+     *     検索時の並び順と取得範囲
+     * @return 検索結果の一覧
+     */
+    List<CompositeInquiry> findActiveDetails(@Param("option") SelectOption option);
 }

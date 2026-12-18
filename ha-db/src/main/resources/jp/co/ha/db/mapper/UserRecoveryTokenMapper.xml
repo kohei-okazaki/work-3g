@@ -10,60 +10,77 @@
     <result column="REG_DATE" jdbcType="TIMESTAMP" property="regDate" />
     <result column="UPDATE_DATE" jdbcType="TIMESTAMP" property="updateDate" />
   </resultMap>
-  <sql id="Example_Where_Clause">
-    <where>
-      <foreach collection="oredCriteria" item="criteria" separator="or">
-        <if test="criteria.valid">
-          <trim prefix="(" prefixOverrides="and" suffix=")">
-            <foreach collection="criteria.criteria" item="criterion">
-              <bind name="conditionSql" value="@jp.co.ha.db.entity.ExampleSql@USER_RECOVERY_TOKEN.condition(criterion.condition)"/>
-              <choose>
-                <when test="criterion.noValue">
-                  and ${conditionSql}
-                </when>
-                <when test="criterion.singleValue">
-                  and ${conditionSql} #{criterion.value}
-                </when>
-                <when test="criterion.betweenValue">
-                  and ${conditionSql} #{criterion.value} and #{criterion.secondValue}
-                </when>
-                <when test="criterion.listValue">
-                  and ${conditionSql}
-                  <foreach close=")" collection="criterion.value" item="listItem" open="(" separator=",">
-                    #{listItem}
-                  </foreach>
-                </when>
-              </choose>
-            </foreach>
-          </trim>
-        </if>
-      </foreach>
-    </where>
-  </sql>
-  <sql id="Base_Column_List">
-    SEQ_USER_RECOVERY_TOKEN_ID, SEQ_USER_ID, TOKEN, TOKEN_CREATE_DATE, DELETE_FLAG, REG_DATE, 
-    UPDATE_DATE
-  </sql>
-  <select id="selectByExample" parameterType="jp.co.ha.db.entity.UserRecoveryTokenExample" resultMap="BaseResultMap">
-    select
-    <if test="distinct">
-      distinct
-    </if>
-    <include refid="Base_Column_List" />
-    from USER_RECOVERY_TOKEN
-    <if test="_parameter != null">
-      <include refid="Example_Where_Clause" />
-    </if>
-    <if test="orderByClause != null and !orderByClause.isEmpty()">
-      order by ${@jp.co.ha.db.entity.ExampleSql@USER_RECOVERY_TOKEN.orderBy(orderByClause)}
-    </if>
-  </select>
+
   <insert id="insert" parameterType="jp.co.ha.db.entity.UserRecoveryToken">
-    insert into USER_RECOVERY_TOKEN (SEQ_USER_RECOVERY_TOKEN_ID, SEQ_USER_ID, 
-      TOKEN, TOKEN_CREATE_DATE, DELETE_FLAG, 
+    insert into USER_RECOVERY_TOKEN (SEQ_USER_RECOVERY_TOKEN_ID, SEQ_USER_ID,
+      TOKEN, TOKEN_CREATE_DATE, DELETE_FLAG,
       REG_DATE, UPDATE_DATE)
-    values (#{seqUserRecoveryTokenId,jdbcType=BIGINT}, #{seqUserId,jdbcType=BIGINT}, 
-      #{token,jdbcType=VARCHAR}, #{tokenCreateDate,jdbcType=TIMESTAMP}, #{deleteFlag,jdbcType=BIT}, 
+    values (#{seqUserRecoveryTokenId,jdbcType=BIGINT}, #{seqUserId,jdbcType=BIGINT},
+      #{token,jdbcType=VARCHAR}, #{tokenCreateDate,jdbcType=TIMESTAMP}, #{deleteFlag,jdbcType=BIT},
       #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP})
   </insert>
+
+  <resultMap id="token" type="jp.co.ha.db.entity.custom.RecoveryToken">
+    <constructor>
+      <idArg column="SEQ_USER_RECOVERY_TOKEN_ID" javaType="_long"/>
+      <arg column="SEQ_USER_ID" javaType="_long"/>
+      <arg column="ISSUED_RECOVERY_VERSION" javaType="_long"/>
+      <arg column="ISSUED_MAIL_FINGERPRINT" javaType="String"/>
+      <arg column="EXPIRES_AT" javaType="java.time.LocalDateTime"/>
+    </constructor>
+  </resultMap>
+
+  <select id="findActiveByUserAndToken" resultMap="BaseResultMap">
+    SELECT SEQ_USER_RECOVERY_TOKEN_ID, SEQ_USER_ID, TOKEN, TOKEN_CREATE_DATE, DELETE_FLAG, REG_DATE,
+    UPDATE_DATE
+    FROM USER_RECOVERY_TOKEN
+    WHERE DELETE_FLAG = FALSE
+    AND SEQ_USER_ID = #{seqUserId} AND TOKEN = #{token}
+    AND TOKEN_CREATE_DATE &gt; #{issuedAfter}
+    LIMIT 1
+  </select>
+
+  <insert id="insertToken">
+    INSERT INTO USER_RECOVERY_TOKEN
+      (SEQ_USER_ID, TOKEN_DIGEST, TOKEN_CREATE_DATE, EXPIRES_AT, ISSUED_RECOVERY_VERSION,
+       ISSUED_MAIL_FINGERPRINT, REG_DATE, UPDATE_DATE)
+    VALUES (#{userId}, #{digest}, #{issuedAt}, TIMESTAMPADD(HOUR, 1, UTC_TIMESTAMP(6)),
+            #{version}, #{addressFingerprint}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+  </insert>
+
+  <select id="findValidTokenByDigest" resultMap="token">
+    SELECT SEQ_USER_RECOVERY_TOKEN_ID, SEQ_USER_ID, ISSUED_RECOVERY_VERSION,
+           ISSUED_MAIL_FINGERPRINT, EXPIRES_AT
+    FROM USER_RECOVERY_TOKEN WHERE TOKEN_DIGEST IS NOT NULL AND CONSUMED_AT IS NULL AND DELETE_FLAG = FALSE
+    AND TOKEN_DIGEST = #{digest} AND SEQ_USER_ID = #{userId} AND EXPIRES_AT &gt; UTC_TIMESTAMP(6)
+  </select>
+
+  <select id="findValidToken" resultMap="token">
+    SELECT SEQ_USER_RECOVERY_TOKEN_ID, SEQ_USER_ID, ISSUED_RECOVERY_VERSION,
+           ISSUED_MAIL_FINGERPRINT, EXPIRES_AT
+    FROM USER_RECOVERY_TOKEN WHERE TOKEN_DIGEST IS NOT NULL AND CONSUMED_AT IS NULL AND DELETE_FLAG = FALSE
+    AND SEQ_USER_RECOVERY_TOKEN_ID = #{tokenId} AND EXPIRES_AT &gt; UTC_TIMESTAMP(6)
+  </select>
+
+  <select id="lockToken" resultMap="token">
+    SELECT SEQ_USER_RECOVERY_TOKEN_ID, SEQ_USER_ID, ISSUED_RECOVERY_VERSION,
+           ISSUED_MAIL_FINGERPRINT, EXPIRES_AT
+    FROM USER_RECOVERY_TOKEN WHERE TOKEN_DIGEST IS NOT NULL AND CONSUMED_AT IS NULL AND DELETE_FLAG = FALSE
+    AND SEQ_USER_RECOVERY_TOKEN_ID = #{tokenId} FOR UPDATE
+  </select>
+
+  <update id="consumeToken">
+    UPDATE USER_RECOVERY_TOKEN SET CONSUMED_AT = UTC_TIMESTAMP(6), UPDATE_DATE = CURRENT_TIMESTAMP
+    WHERE SEQ_USER_RECOVERY_TOKEN_ID = #{tokenId} AND SEQ_USER_ID = #{userId}
+      AND TOKEN_DIGEST IS NOT NULL AND CONSUMED_AT IS NULL AND DELETE_FLAG = FALSE AND EXPIRES_AT &gt; UTC_TIMESTAMP(6)
+  </update>
+
+  <update id="revokeUnsentToken">
+    UPDATE USER_RECOVERY_TOKEN SET DELETE_FLAG = TRUE, UPDATE_DATE = CURRENT_TIMESTAMP
+    WHERE TOKEN_DIGEST = #{digest} AND CONSUMED_AT IS NULL
+  </update>
+
+  <delete id="deleteExpiredTokens">
+    DELETE FROM USER_RECOVERY_TOKEN WHERE EXPIRES_AT &lt;= UTC_TIMESTAMP(6) LIMIT 100
+  </delete>
 </mapper>

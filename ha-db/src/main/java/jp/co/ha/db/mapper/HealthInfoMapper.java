@@ -5,8 +5,10 @@ import java.util.List;
 
 import org.apache.ibatis.annotations.Param;
 
+import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.db.entity.HealthInfo;
-import jp.co.ha.db.entity.HealthInfoExample;
+import jp.co.ha.db.entity.custom.CompositeHealthInfo;
+import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
 import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 
 /**
@@ -17,15 +19,6 @@ import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 public interface HealthInfoMapper {
 
     /**
-     * 条件に合う行を数える。
-     *
-     * @param example
-     *     対象行の条件
-     * @return 該当件数
-     */
-    long countByExample(HealthInfoExample example);
-
-    /**
      * 全列を指定して登録する。
      *
      * @param row
@@ -33,15 +26,6 @@ public interface HealthInfoMapper {
      * @return 登録件数
      */
     int insert(HealthInfo row);
-
-    /**
-     * 条件に合う行を取得する。
-     *
-     * @param example
-     *     対象行の条件
-     * @return 検索結果
-     */
-    List<HealthInfo> selectByExample(HealthInfoExample example);
 
     /**
      * 主キーで指定した行のうち値が設定された列だけを更新する。
@@ -80,4 +64,119 @@ public interface HealthInfoMapper {
      */
     List<CompositeMonthlyRegData> selectDailyHealthInfoCounts(
             @Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
+
+    /**
+     * 期間内の有効な健康情報を取得する。ユーザIDがnullなら全利用者を対象とする。
+     *
+     * @param seqUserId
+     *     ユーザID
+     * @param from
+     *     開始日時（含む）
+     * @param to
+     *     終了日時（含む）
+     * @param option
+     *     検索時の並び順と取得範囲
+     * @return 検索結果の一覧
+     */
+    List<HealthInfo> findActiveInPeriod(
+            @Param("seqUserId") Long seqUserId,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to,
+            @Param("option") SelectOption option);
+
+    /**
+     * ユーザの期間内の有効な健康情報を数える。
+     *
+     * @param seqUserId
+     *     ユーザID
+     * @param from
+     *     開始日時（含む）
+     * @param to
+     *     終了日時（含む）
+     * @return 該当件数
+     */
+    long countActiveInPeriod(
+            @Param("seqUserId") Long seqUserId,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to);
+
+    /**
+     * 本人の有効な健康情報をIDで取得する。
+     *
+     * @param seqHealthInfoId
+     *     健康情報ID
+     * @param seqUserId
+     *     ユーザID
+     * @return 検索結果の一覧
+     */
+    List<HealthInfo> findActiveByIdAndUser(
+            @Param("seqHealthInfoId") Long seqHealthInfoId,
+            @Param("seqUserId") Long seqUserId);
+
+    /**
+     * 指定されたIDで絞り込んで有効な健康情報を数える。
+     *
+     * @param seqHealthInfoId
+     *     健康情報ID
+     * @param seqUserId
+     *     ユーザID
+     * @return 該当件数
+     */
+    long countActive(@Param("seqHealthInfoId") Long seqHealthInfoId, @Param("seqUserId") Long seqUserId);
+
+    /**
+     * 本人の有効な健康情報を上限件数まで取得する。
+     *
+     * @param seqUserId
+     *     ユーザID
+     * @param option
+     *     検索時の並び順と取得範囲
+     * @return 検索結果の一覧
+     */
+    List<HealthInfo> findActiveByUserId(
+            @Param("seqUserId") Long seqUserId,
+            @Param("option") SelectOption option);
+
+    /**
+     * 本人の有効な健康情報のうち最大IDの行を取得する。
+     *
+     * @param seqUserId
+     *     ユーザID
+     * @return 検索結果。該当しない場合はnull
+     */
+    HealthInfo findLatestActiveByUserId(@Param("seqUserId") Long seqUserId);
+
+    /**
+     * 指定IDより前の本人の有効な健康情報を取得する。
+     *
+     * @param seqHealthInfoId
+     *     健康情報ID
+     * @param seqUserId
+     *     ユーザID
+     * @param option
+     *     検索時の並び順と取得範囲
+     * @return 検索結果の一覧
+     */
+    List<HealthInfo> findPreviousActiveByUserId(
+            @Param("seqHealthInfoId") Long seqHealthInfoId,
+            @Param("seqUserId") Long seqUserId,
+            @Param("option") SelectOption option);
+
+    /**
+     * 健康情報とBMI範囲マスタの複合Entityを検索する
+     *
+     * @param key
+     *     健康情報とBMI範囲マスタの複合Entityキー
+     * @return 健康情報とBMI範囲マスタの複合Entity
+     */
+    CompositeHealthInfo findActiveDetail(CompositeHealthInfoKey key);
+
+    /**
+     * 未削除の一覧を関連情報とともに取得する。
+     *
+     * @param option
+     *     検索時の並び順と取得範囲
+     * @return 検索結果の一覧
+     */
+    List<CompositeHealthInfo> findActiveDetails(@Param("option") SelectOption option);
 }

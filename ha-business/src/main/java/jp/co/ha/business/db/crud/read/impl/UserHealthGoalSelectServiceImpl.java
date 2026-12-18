@@ -1,6 +1,5 @@
 package jp.co.ha.business.db.crud.read.impl;
 
-import java.util.List;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
@@ -8,9 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import jp.co.ha.business.db.crud.read.UserHealthGoalSelectService;
 import jp.co.ha.common.db.annotation.Select;
-import jp.co.ha.common.util.CollectionUtil;
 import jp.co.ha.db.entity.UserHealthGoal;
-import jp.co.ha.db.entity.UserHealthGoalExample;
 import jp.co.ha.db.mapper.UserHealthGoalMapper;
 
 /**
@@ -38,19 +35,7 @@ public class UserHealthGoalSelectServiceImpl implements UserHealthGoalSelectServ
     @Override
     @Transactional(readOnly = true)
     public Optional<UserHealthGoal> findEnableById(Long seqUserId) {
-
-        UserHealthGoalExample example = new UserHealthGoalExample();
-        UserHealthGoalExample.Criteria criteria = example.createCriteria();
-        criteria.andSeqUserIdEqualTo(seqUserId);
-        criteria.andDeleteFlagEqualTo(false);
-
-        List<UserHealthGoal> entityList = mapper.selectByExample(example);
-        if (CollectionUtil.isEmpty(entityList)) {
-            return Optional.empty();
-        } else {
-            // 必ず複数レコード存在しないため、1件目を取得
-            return Optional.ofNullable(entityList.getFirst());
-        }
+        return Optional.ofNullable(mapper.findActiveByUserId(seqUserId));
     }
 
 }

@@ -1,7 +1,6 @@
 package jp.co.ha.business.db.crud.read.impl;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
@@ -9,10 +8,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import jp.co.ha.business.db.crud.read.UserRecoveryTokenSearchService;
 import jp.co.ha.common.db.annotation.Select;
-import jp.co.ha.common.util.CollectionUtil;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.UserRecoveryToken;
-import jp.co.ha.db.entity.UserRecoveryTokenExample;
 import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
 
 /**
@@ -42,23 +39,7 @@ public class UserRecoveryTokenSearchServiceImpl
     @Transactional(readOnly = true)
     public Optional<UserRecoveryToken> findBySeqUserIdAndTokenAndValidTokenCreateDate(
             Long seqUserId, String token) {
-
-        UserRecoveryTokenExample example = new UserRecoveryTokenExample();
-        UserRecoveryTokenExample.Criteria creteria = example.createCriteria();
-
-        // ユーザID
-        creteria.andSeqUserIdEqualTo(seqUserId);
-        // トークン
-        creteria.andTokenEqualTo(token);
-        // トークン作成日時
-        creteria.andTokenCreateDateGreaterThan(getTargetTokenDate());
-        // 有効なトークンのみ
-        creteria.andDeleteFlagEqualTo(false);
-
-        List<UserRecoveryToken> list = mapper.selectByExample(example);
-
-        // 同一トークンは複数レコード存在しない想定のため、先頭1件を使用
-        return Optional.ofNullable(CollectionUtil.isEmpty(list) ? null : list.getFirst());
+        return Optional.ofNullable(mapper.findActiveByUserAndToken(seqUserId, token, getTargetTokenDate()));
     }
 
     /**

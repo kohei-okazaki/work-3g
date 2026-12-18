@@ -9,10 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 import jp.co.ha.business.db.crud.read.RootLoginInfoSearchService;
 import jp.co.ha.common.db.annotation.Select;
 import jp.co.ha.db.entity.RootLoginInfo;
-import jp.co.ha.db.entity.RootLoginInfoExample;
 import jp.co.ha.db.entity.custom.CompositeRootUserInfo;
 import jp.co.ha.db.mapper.RootLoginInfoMapper;
-import jp.co.ha.db.mapper.custom.CompositeRootUserInfoMapper;
 
 /**
  * 管理者サイトユーザログイン情報検索サービス実装クラス
@@ -24,21 +22,15 @@ public class RootLoginInfoSearchServiceImpl implements RootLoginInfoSearchServic
 
     /** 管理者サイトユーザログイン情報Mapper */
     private final RootLoginInfoMapper mapper;
-    /** 管理者サイトユーザテーブルの複合Mapper */
-    private final CompositeRootUserInfoMapper compositeMapper;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
      * @param mapper
      *     管理者サイトユーザログイン情報Mapper
-     * @param compositeMapper
-     *     管理者サイトユーザテーブルの複合Mapper
      */
-    RootLoginInfoSearchServiceImpl(RootLoginInfoMapper mapper,
-            CompositeRootUserInfoMapper compositeMapper) {
+    RootLoginInfoSearchServiceImpl(RootLoginInfoMapper mapper) {
         this.mapper = mapper;
-        this.compositeMapper = compositeMapper;
     }
 
     @Select
@@ -49,18 +41,14 @@ public class RootLoginInfoSearchServiceImpl implements RootLoginInfoSearchServic
         if (seqLoginId == null) {
             return Optional.empty();
         }
-        RootLoginInfoExample example = new RootLoginInfoExample();
-        example.createCriteria()
-                .andSeqRootLoginInfoIdEqualTo(seqLoginId)
-                .andDeleteFlagEqualTo(false);
-        return mapper.selectByExample(example).stream().findFirst();
+        return Optional.ofNullable(mapper.findActiveById(seqLoginId));
     }
 
     @Select
     @Override
     @Transactional(readOnly = true)
     public List<CompositeRootUserInfo> findCompositeUserById(Long seqLoginId) {
-        return compositeMapper.selectBySeqRootLoginInfoId(seqLoginId);
+        return mapper.findActiveWithRoles(seqLoginId);
     }
 
 }

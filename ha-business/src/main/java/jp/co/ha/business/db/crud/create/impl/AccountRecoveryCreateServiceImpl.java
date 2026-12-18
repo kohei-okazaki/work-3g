@@ -5,8 +5,9 @@ import java.time.LocalDateTime;
 import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.db.crud.create.AccountRecoveryCreateService;
-import jp.co.ha.db.mapper.custom.AccountRecoveryMapper;
-import jp.co.ha.db.mapper.custom.RecoveryMailMapper;
+import jp.co.ha.db.mapper.UserRecoveryMailRequestMapper;
+import jp.co.ha.db.mapper.UserRecoveryThrottleMapper;
+import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
 
 /**
  * 回復トークンと送信依頼を登録し、回復受付の試行を記録する。
@@ -16,30 +17,35 @@ import jp.co.ha.db.mapper.custom.RecoveryMailMapper;
 @Service
 public class AccountRecoveryCreateServiceImpl implements AccountRecoveryCreateService {
 
-    /** 回復対象とトークンを操作するマッパー */
-    private final AccountRecoveryMapper accountMapper;
-
-    /** 送信依頼と発行制限を操作するマッパー */
-    private final RecoveryMailMapper mailMapper;
+    /** 回復トークンを操作する。 */
+    private final UserRecoveryTokenMapper tokenMapper;
+    /** 回復メール送信依頼を操作する。 */
+    private final UserRecoveryMailRequestMapper mailMapper;
+    /** 回復操作の試行制限を操作する。 */
+    private final UserRecoveryThrottleMapper throttleMapper;
 
     /**
-     * 処理に必要な依存関係を初期化する。
+     * 回復処理に使用するMapperを設定する。
      *
-     * @param accountMapper
-     *     回復対象とトークンを操作するマッパー
+     * @param tokenMapper
+     *     回復トークンのMapper
      * @param mailMapper
-     *     送信依頼と発行制限を操作するマッパー
+     *     回復メール送信依頼のMapper
+     * @param throttleMapper
+     *     回復操作の試行制限のMapper
      */
-    AccountRecoveryCreateServiceImpl(AccountRecoveryMapper accountMapper,
-            RecoveryMailMapper mailMapper) {
-        this.accountMapper = accountMapper;
+    AccountRecoveryCreateServiceImpl(UserRecoveryTokenMapper tokenMapper,
+            UserRecoveryMailRequestMapper mailMapper,
+            UserRecoveryThrottleMapper throttleMapper) {
+        this.tokenMapper = tokenMapper;
         this.mailMapper = mailMapper;
+        this.throttleMapper = throttleMapper;
     }
 
     @Override
     public int insertToken(long userId,
             byte[] digest, long version, String addressFingerprint, LocalDateTime issuedAt) {
-        return accountMapper.insertToken(userId, digest, version, addressFingerprint, issuedAt);
+        return tokenMapper.insertToken(userId, digest, version, addressFingerprint, issuedAt);
     }
 
     @Override
@@ -50,6 +56,6 @@ public class AccountRecoveryCreateServiceImpl implements AccountRecoveryCreateSe
     @Override
     public void countAttempt(String action,
             byte[] key, LocalDateTime window, LocalDateTime expires, int ceiling) {
-        mailMapper.countAttempt(action, key, window, expires, ceiling);
+        throttleMapper.countAttempt(action, key, window, expires, ceiling);
     }
 }

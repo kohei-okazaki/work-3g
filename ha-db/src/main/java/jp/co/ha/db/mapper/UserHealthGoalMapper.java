@@ -1,9 +1,8 @@
 package jp.co.ha.db.mapper;
 
-import java.util.List;
+import org.apache.ibatis.annotations.Param;
 
 import jp.co.ha.db.entity.UserHealthGoal;
-import jp.co.ha.db.entity.UserHealthGoalExample;
 
 /**
  * ユーザ健康目標の検索・登録・更新を行う。
@@ -22,15 +21,6 @@ public interface UserHealthGoalMapper {
     int insert(UserHealthGoal row);
 
     /**
-     * 条件に合う行を取得する。
-     *
-     * @param example
-     *     対象行の条件
-     * @return 検索結果
-     */
-    List<UserHealthGoal> selectByExample(UserHealthGoalExample example);
-
-    /**
      * 主キーで指定した行の主キー以外の列を更新する。
      *
      * @param row
@@ -38,4 +28,13 @@ public interface UserHealthGoalMapper {
      * @return 更新件数
      */
     int updateByPrimaryKey(UserHealthGoal row);
+
+    /**
+     * ユーザの有効な健康目標を取得する。
+     *
+     * @param seqUserId
+     *     ユーザID
+     * @return 検索結果。該当しない場合はnull
+     */
+    UserHealthGoal findActiveByUserId(@Param("seqUserId") Long seqUserId);
 }

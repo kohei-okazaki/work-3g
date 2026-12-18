@@ -10,7 +10,6 @@ import jp.co.ha.business.db.crud.read.RootUserNoteInfoSearchService;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.annotation.Select;
 import jp.co.ha.db.entity.RootUserNoteInfo;
-import jp.co.ha.db.entity.RootUserNoteInfoExample;
 import jp.co.ha.db.mapper.RootUserNoteInfoMapper;
 
 /**
@@ -39,18 +38,7 @@ public class RootUserNoteInfoSearchServiceImpl implements RootUserNoteInfoSearch
     @Transactional(readOnly = true)
     public List<RootUserNoteInfo> findBySeqLoginId(Long seqLoginId,
             SelectOption selectOption) {
-
-        RootUserNoteInfoExample example = new RootUserNoteInfoExample();
-        example.setOrderByClause(selectOption.getOrderBy());
-        example.setPageable(selectOption.getPageable());
-        RootUserNoteInfoExample.Criteria criteria = example.createCriteria();
-
-        // 管理者サイトログインID
-        criteria.andSeqRootLoginInfoIdEqualTo(seqLoginId);
-        // 削除フラグ
-        criteria.andDeleteFlagEqualTo(false);
-
-        return mapper.selectByExample(example);
+        return mapper.findActiveByLoginId(seqLoginId, selectOption);
     }
 
     @Select
@@ -61,26 +49,14 @@ public class RootUserNoteInfoSearchServiceImpl implements RootUserNoteInfoSearch
         if (seqRootUserNoteInfoId == null) {
             return Optional.empty();
         }
-        RootUserNoteInfoExample example = new RootUserNoteInfoExample();
-        example.createCriteria()
-                .andSeqRootUserNoteInfoIdEqualTo(seqRootUserNoteInfoId)
-                .andDeleteFlagEqualTo(false);
-        return mapper.selectByExample(example).stream().findFirst();
+        return Optional.ofNullable(mapper.findActiveById(seqRootUserNoteInfoId));
     }
 
     @Select
     @Override
     @Transactional(readOnly = true)
     public long countBySeqLoginId(Long seqLoginId) {
-
-        RootUserNoteInfoExample example = new RootUserNoteInfoExample();
-        RootUserNoteInfoExample.Criteria criteria = example.createCriteria();
-        if (seqLoginId != null) {
-            // 管理者サイトログインID
-            criteria.andSeqRootLoginInfoIdEqualTo(seqLoginId);
-        }
-        criteria.andDeleteFlagEqualTo(false);
-        return mapper.countByExample(example);
+        return mapper.countActive(seqLoginId);
     }
 
 }

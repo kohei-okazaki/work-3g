@@ -1,52 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="jp.co.ha.db.mapper.InquiryManagementMapper">
-  <sql id="Example_Where_Clause">
-    <where>
-      <foreach collection="oredCriteria" item="criteria" separator="or">
-        <if test="criteria.valid">
-          <trim prefix="(" prefixOverrides="and" suffix=")">
-            <foreach collection="criteria.criteria" item="criterion">
-              <bind name="conditionSql" value="@jp.co.ha.db.entity.ExampleSql@INQUIRY_MANAGEMENT.condition(criterion.condition)"/>
-              <choose>
-                <when test="criterion.noValue">
-                  and ${conditionSql}
-                </when>
-                <when test="criterion.singleValue">
-                  and ${conditionSql} #{criterion.value}
-                </when>
-                <when test="criterion.betweenValue">
-                  and ${conditionSql} #{criterion.value} and #{criterion.secondValue}
-                </when>
-                <when test="criterion.listValue">
-                  and ${conditionSql}
-                  <foreach close=")" collection="criterion.value" item="listItem" open="(" separator=",">
-                    #{listItem}
-                  </foreach>
-                </when>
-              </choose>
-            </foreach>
-          </trim>
-        </if>
-      </foreach>
-    </where>
-  </sql>
+
   <insert id="insert" parameterType="jp.co.ha.db.entity.InquiryManagement">
-    insert into INQUIRY_MANAGEMENT (SEQ_INQUIRY_MNG_ID, SEQ_USER_ID, S3_KEY, 
-      INQUIRY_STATUS, INQUIRY_TYPE, TITLE, 
-      DELETE_FLAG, REG_DATE, UPDATE_DATE, 
+    insert into INQUIRY_MANAGEMENT (SEQ_INQUIRY_MNG_ID, SEQ_USER_ID, S3_KEY,
+      INQUIRY_STATUS, INQUIRY_TYPE, TITLE,
+      DELETE_FLAG, REG_DATE, UPDATE_DATE,
       RESPONDER_LOGIN_ID)
-    values (#{seqInquiryMngId,jdbcType=BIGINT}, #{seqUserId,jdbcType=BIGINT}, #{s3Key,jdbcType=VARCHAR}, 
-      #{inquiryStatus,jdbcType=VARCHAR}, #{inquiryType,jdbcType=VARCHAR}, #{title,jdbcType=VARCHAR}, 
-      #{deleteFlag,jdbcType=BIT}, #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP}, 
+    values (#{seqInquiryMngId,jdbcType=BIGINT}, #{seqUserId,jdbcType=BIGINT}, #{s3Key,jdbcType=VARCHAR},
+      #{inquiryStatus,jdbcType=VARCHAR}, #{inquiryType,jdbcType=VARCHAR}, #{title,jdbcType=VARCHAR},
+      #{deleteFlag,jdbcType=BIT}, #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP},
       #{responderLoginId,jdbcType=BIGINT})
   </insert>
-  <select id="countByExample" parameterType="jp.co.ha.db.entity.InquiryManagementExample" resultType="java.lang.Long">
-    select count(*) from INQUIRY_MANAGEMENT
-    <if test="_parameter != null">
-      <include refid="Example_Where_Clause" />
-    </if>
-  </select>
+
   <update id="updateByPrimaryKeySelective" parameterType="jp.co.ha.db.entity.InquiryManagement">
     update INQUIRY_MANAGEMENT
     <set>
@@ -80,4 +46,67 @@
     </set>
     where SEQ_INQUIRY_MNG_ID = #{seqInquiryMngId,jdbcType=BIGINT}
   </update>
+
+  <resultMap id="DetailResultMap" type="jp.co.ha.db.entity.custom.CompositeInquiry">
+    <id column="SEQ_INQUIRY_MNG_ID" jdbcType="BIGINT" property="seqInquiryMngId" />
+    <result column="SEQ_USER_ID" jdbcType="BIGINT" property="seqUserId" />
+    <result column="RESPONDER_LOGIN_ID" jdbcType="BIGINT" property="responderLoginId" />
+    <result column="INQUIRY_STATUS" jdbcType="VARCHAR" property="inquiryStatus" />
+    <result column="INQUIRY_STATUS_NAME" jdbcType="VARCHAR" property="inquiryStatusName" />
+    <result column="INQUIRY_TYPE" jdbcType="VARCHAR" property="inquiryType" />
+    <result column="INQUIRY_TYPE_NAME" jdbcType="VARCHAR" property="inquiryTypeName" />
+    <result column="TITLE" jdbcType="VARCHAR" property="title" />
+    <result column="S3_KEY" jdbcType="VARCHAR" property="s3Key" />
+    <result column="REG_DATE" jdbcType="TIMESTAMP" property="regDate" />
+    <result column="UPDATE_DATE" jdbcType="TIMESTAMP" property="updateDate" />
+  </resultMap>
+
+  <select id="countActive" resultType="long">
+    SELECT COUNT(*)
+    FROM INQUIRY_MANAGEMENT
+    WHERE DELETE_FLAG = FALSE
+    <if test="seqInquiryMngId != null">AND SEQ_INQUIRY_MNG_ID = #{seqInquiryMngId}</if>
+  </select>
+
+  <select id="countActiveByStatuses" resultType="long">
+    SELECT COUNT(*)
+    FROM INQUIRY_MANAGEMENT
+    WHERE DELETE_FLAG = FALSE
+    <choose>
+      <when test="statuses != null and !statuses.isEmpty()">
+        AND INQUIRY_STATUS IN
+        <foreach item="status" collection="statuses" open="(" separator="," close=")">#{status}</foreach>
+      </when>
+      <otherwise>AND 1 = 0</otherwise>
+    </choose>
+  </select>
+
+  <select id="findActiveDetails" resultMap="DetailResultMap">
+    SELECT
+      IM.SEQ_INQUIRY_MNG_ID
+      , IM.SEQ_USER_ID
+      , IM.RESPONDER_LOGIN_ID
+      , IM.INQUIRY_STATUS AS INQUIRY_STATUS
+      , SM.NAME AS INQUIRY_STATUS_NAME
+      , IM.INQUIRY_TYPE AS INQUIRY_TYPE
+      , TM.NAME AS INQUIRY_TYPE_NAME
+      , IM.TITLE
+      , IM.S3_KEY
+      , IM.REG_DATE
+      , IM.UPDATE_DATE
+    FROM
+      INQUIRY_MANAGEMENT IM
+      LEFT OUTER JOIN INQUIRY_STATUS_MT SM
+        ON (IM.INQUIRY_STATUS = SM.INQUIRY_STATUS AND SM.DELETE_FLAG = FALSE)
+      LEFT OUTER JOIN INQUIRY_TYPE_MT TM
+        ON (IM.INQUIRY_TYPE = TM.INQUIRY_TYPE AND TM.DELETE_FLAG = FALSE)
+    WHERE
+      IM.DELETE_FLAG = false
+    <if test="option != null and (option.pageable != null or !option.orderBy.isEmpty())">
+      ORDER BY ${@jp.co.ha.db.entity.SortColumns@INQUIRY_MANAGEMENT.joinedOrderBy(option.orderBy, option.pageable != null)}
+    </if>
+    <if test="option != null and option.pageable != null">
+      LIMIT #{option.pageable.offset}, #{option.pageable.pageSize}
+    </if>
+  </select>
 </mapper>
