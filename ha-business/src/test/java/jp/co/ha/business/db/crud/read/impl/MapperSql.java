@@ -38,7 +38,7 @@ public final class MapperSql {
         var call = calls.iterator().next();
         var config = new Configuration();
         config.addMapper(type);
-        var resolver = new ParamNameResolver(config, call.getMethod(), type);
+        var resolver = new ParamNameResolver(config, call.getMethod());
         return config.getMappedStatement(type.getName() + "." + call.getMethod().getName())
                 .getBoundSql(resolver.getNamedParams(call.getArguments()));
     }
@@ -53,8 +53,9 @@ public final class MapperSql {
     static List<Object> values(BoundSql sql) {
         var parameters = SystemMetaObject.forObject(sql.getParameterObject());
         return sql.getParameterMappings().stream()
-                .map(mapping -> mapping.hasValue() ? mapping.getValue()
-                        : parameters.getValue(mapping.getProperty()))
+                .map(mapping -> mapping.getProperty())
+                .map(property -> sql.hasAdditionalParameter(property)
+                        ? sql.getAdditionalParameter(property) : parameters.getValue(property))
                 .toList();
     }
 }

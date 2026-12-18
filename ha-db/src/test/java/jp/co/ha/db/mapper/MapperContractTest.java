@@ -213,7 +213,7 @@ public class MapperContractTest {
         assertEquals("UPDATE USER SET DELETE_FLAG = ?, UPDATE_DATE = ? WHERE SEQ_USER_ID = ?",
                 normalize(patch.getSql()));
         assertEquals(List.of(false, now, 42L), patch.getParameterMappings().stream()
-                .map(ParameterMapping::getValue).toList());
+                .map(ParameterMapping::getProperty).map(row::getValue).toList());
     }
 
     /** 権限管理の登録では未採番の主キーと更新・登録日時をSQLの列順で渡す。 */

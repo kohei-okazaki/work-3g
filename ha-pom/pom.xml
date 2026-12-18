@@ -17,8 +17,6 @@
     <aws-version>2.59.13</aws-version>
     <commons-csv-version>1.14.1</commons-csv-version>
     <poi-version>6.0.0</poi-version>
-    <mybatis-version>3.6.0</mybatis-version>
-    <mybatis-spring-version>4.1.0</mybatis-spring-version>
     <mybatis-spring-boot-starter-version>4.1.0</mybatis-spring-boot-starter-version>
     <okhttp-version>5.5.1</okhttp-version>
     <json-schema-validator-version>2.0.0</json-schema-validator-version>
@@ -239,16 +237,7 @@
       <groupId>com.mysql</groupId>
       <artifactId>mysql-connector-j</artifactId>
     </dependency>
-    <dependency>
-      <groupId>org.mybatis</groupId>
-      <artifactId>mybatis</artifactId>
-      <version>${mybatis-version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.mybatis</groupId>
-      <artifactId>mybatis-spring</artifactId>
-      <version>${mybatis-spring-version}</version>
-    </dependency>
+    <!-- Spring Boot BOM の管理外のため Starter のみ指定し、MyBatis 本体と MyBatis-Spring は Starter に従う。 -->
     <dependency>
       <groupId>org.mybatis.spring.boot</groupId>
       <artifactId>mybatis-spring-boot-starter</artifactId>
