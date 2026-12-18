@@ -273,7 +273,7 @@ public class MapperMySqlTest {
         assertEquals(1L, mapper.countActive(91002L));
     }
 
-    /** ファイル設定の主キー検索と全列更新が指定したユーザだけに適用される。 */
+    /** BIGINTの最大値を含む主キーを正しく取得し、指定したユーザのファイル設定だけを更新する。 */
     @Test
     void findsAndUpdatesSettingsByUserId() {
         var mapper = session.getMapper(HealthInfoFileSettingMapper.class);
@@ -284,10 +284,11 @@ public class MapperMySqlTest {
         row.setEnclosureCharFlag(false);
         row.setRegDate(LocalDateTime.of(2026, 2, 1, 0, 0));
         row.setUpdateDate(row.getRegDate());
-        for (long id : List.of(91001L, 91002L)) {
+        for (long id : List.of(91001L, 91002L, Long.MAX_VALUE)) {
             row.setSeqUserId(id);
             assertEquals(1, mapper.insert(row));
         }
+        assertEquals(Long.MAX_VALUE, mapper.selectByPrimaryKey(Long.MAX_VALUE).getSeqUserId());
         var setting = mapper.selectByPrimaryKey(91001L);
         assertEquals(91001L, setting.getSeqUserId());
         setting.setHeaderFlag(true);

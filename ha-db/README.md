@@ -71,7 +71,9 @@
 
 MyBatis Spring Boot Starter が、Spring Boot の JDBC トランザクション管理と同じ `DataSource` を使って `SqlSessionFactory` と `SqlSessionTemplate` を自動構成する。バッチの Reader もこの `SqlSessionFactory` を使用する。
 
-`DbConfig` の `@MapperScan` が `jp.co.ha.db.mapper` 以下の Mapper を登録する。`mybatis.config-location` は [mybatis.properties](src/main/resources/mybatis.properties) で指定し、[mybatis-config.xml](src/main/resources/mybatis-config.xml) の `BIGINT` 型エイリアスを読み込む。
+`DbConfig` の `@MapperScan` が `jp.co.ha.db.mapper` 以下の Mapper を登録する。インターフェースと同じクラスパス上に同名の [Mapper XML](src/main/resources/jp/co/ha/db/mapper/) を配置するため、`mapper-locations` の明示指定は不要。列とプロパティの対応には既存の resultMap を使い、`map-underscore-to-camel-case` は既定の無効のままにする。
+
+`jdbcType=BIGINT` と Java の `Long` の変換には標準の `LongTypeHandler` を使う。現在は MyBatis の既定値を上書きする項目がない。共通の上書きが必要になった場合は [common.yml](../ha-common/src/main/resources/common.yml) に集約する。[設定の調査と判断](../ha-docs/content/04_plans/1342/plan.md)
 
 登録後に主キーを使う6つの Mapper は、insert に `useGeneratedKeys="true"` と `keyProperty` を指定し、JDBC 生成キーを引数の Entity に書き戻す。戻り値は登録件数を表す。[主キーと採番値の利用一覧](../ha-docs/content/04_plans/1341/plan.md)
 

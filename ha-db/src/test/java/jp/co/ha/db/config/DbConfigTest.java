@@ -3,6 +3,7 @@ package jp.co.ha.db.config;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.io.IOException;
 import java.sql.Connection;
 import java.time.Duration;
 import java.util.Map;
@@ -11,6 +12,8 @@ import java.util.Set;
 import javax.sql.DataSource;
 
 import org.apache.ibatis.session.SqlSessionFactory;
+import org.apache.ibatis.type.JdbcType;
+import org.apache.ibatis.type.LongTypeHandler;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mybatis.spring.SqlSessionTemplate;
@@ -20,6 +23,7 @@ import org.springframework.boot.cache.autoconfigure.CacheAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
+import org.springframework.boot.test.context.assertj.AssertableApplicationContext;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.caffeine.CaffeineCache;
@@ -106,26 +110,7 @@ public class DbConfigTest {
                     var manager = assertInstanceOf(JdbcTransactionManager.class,
                             context.getBean(PlatformTransactionManager.class));
                     assertSame(dataSource, manager.getDataSource());
-                    var sessionFactory = context.getBean(SqlSessionFactory.class);
-                    var sessionTemplate = context.getBean(SqlSessionTemplate.class);
-                    assertSame(sessionFactory, sessionTemplate.getSqlSessionFactory());
-                    var factoryBeanName = context.getBeanFactory()
-                            .getBeanDefinition("sqlSessionFactory")
-                            .getFactoryBeanName();
-                    assertNotNull(factoryBeanName);
-                    assertInstanceOf(MybatisAutoConfiguration.class,
-                            context.getBean(factoryBeanName));
-
-                    var myBatis = sessionFactory.getConfiguration();
-                    assertSame(dataSource, myBatis.getEnvironment().getDataSource());
-                    assertEquals(Long.class,
-                            myBatis.getTypeAliasRegistry().resolveAlias("BIGINT"));
-                    assertNotNull(context.getBean(UserMapper.class));
-                    assertNotNull(context.getBean(UserRecoveryTokenMapper.class));
-                    assertTrue(myBatis.hasStatement(
-                            UserMapper.class.getName() + ".findActiveById"));
-                    assertTrue(myBatis.hasStatement(
-                            UserMapper.class.getName() + ".findByAddress"));
+                    assertMyBatisConfiguration(context, dataSource);
 
                     assertFalse(context.containsBean("transactionDefinition"));
                     var template = context.getBean("userWriteTransactionTemplate",
@@ -141,5 +126,48 @@ public class DbConfigTest {
                                 connection.getTransactionIsolation());
                     }
                 });
+    }
+
+    /**
+     * 標準の型変換と自動構成を使い、各MapperのSQLが登録されることを確認する。
+     *
+     * @param context
+     *     プロファイル別のテストコンテキスト
+     * @param dataSource
+     *     トランザクションマネージャーと共有するデータソース
+     * @throws IOException
+     *     Mapper XMLを列挙できない場合
+     */
+    private void assertMyBatisConfiguration(AssertableApplicationContext context,
+            DataSource dataSource) throws IOException {
+        var factory = context.getBean(SqlSessionFactory.class);
+        var template = context.getBean(SqlSessionTemplate.class);
+        assertSame(factory, template.getSqlSessionFactory());
+        for (String name : Set.of("sqlSessionFactory", "sqlSessionTemplate")) {
+            var source = context.getBeanFactory().getBeanDefinition(name).getFactoryBeanName();
+            assertNotNull(source);
+            assertInstanceOf(MybatisAutoConfiguration.class, context.getBean(source));
+        }
+
+        var configuration = factory.getConfiguration();
+        assertSame(dataSource, configuration.getEnvironment().getDataSource());
+        assertNull(context.getEnvironment().getProperty("mybatis.config-location"));
+        assertFalse(configuration.isMapUnderscoreToCamelCase());
+        assertEquals(Long.class, configuration.getTypeAliasRegistry().resolveAlias("long"));
+        assertInstanceOf(LongTypeHandler.class, configuration.getTypeHandlerRegistry()
+                .getTypeHandler(Long.class, JdbcType.BIGINT));
+
+        var mappers = configuration.getMapperRegistry().getMappers();
+        assertNotNull(context.getBean(UserMapper.class));
+        assertNotNull(context.getBean(UserRecoveryTokenMapper.class));
+        assertEquals(context.getResources("classpath*:jp/co/ha/db/mapper/*Mapper.xml").length,
+                mappers.size());
+        for (var mapper : mappers) {
+            assertNotNull(context.getBean(mapper));
+            for (var method : mapper.getDeclaredMethods()) {
+                String id = mapper.getName() + "." + method.getName();
+                assertTrue(configuration.hasStatement(id), id);
+            }
+        }
     }
 }
