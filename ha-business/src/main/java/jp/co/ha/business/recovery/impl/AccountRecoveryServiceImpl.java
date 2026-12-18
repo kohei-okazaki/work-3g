@@ -14,8 +14,8 @@ import jp.co.ha.business.recovery.RecoveryDeniedException;
 import jp.co.ha.business.recovery.RecoveryGrant;
 import jp.co.ha.business.recovery.RecoverySecrets;
 import jp.co.ha.common.crypt.AesCrypter;
-import jp.co.ha.db.entity.custom.RecoveryAccount;
-import jp.co.ha.db.entity.custom.RecoveryToken;
+import jp.co.ha.db.dto.RecoveryAccount;
+import jp.co.ha.db.dto.RecoveryToken;
 
 /**
  * メールの本人確認を更新まで維持し、パスワード更新と回復トークン消費を一体で確定する。

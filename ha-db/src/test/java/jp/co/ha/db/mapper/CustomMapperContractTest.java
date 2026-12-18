@@ -18,17 +18,17 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.data.domain.PageRequest;
 
+import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
+import jp.co.ha.db.condition.CompositeHealthInfoKey;
+import jp.co.ha.db.condition.HealthInfoPeriodCondition;
+import jp.co.ha.db.dto.CompositeHealthInfo;
+import jp.co.ha.db.dto.CompositeInquiry;
+import jp.co.ha.db.dto.CompositeMonthlyRegData;
+import jp.co.ha.db.dto.CompositeRootUserInfo;
+import jp.co.ha.db.dto.CompositeUser;
+import jp.co.ha.db.dto.CustomJobData;
 import jp.co.ha.db.entity.ApiLog;
 import jp.co.ha.db.entity.HealthInfo;
-import jp.co.ha.db.entity.custom.CompositeHealthInfo;
-import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
-import jp.co.ha.db.entity.custom.CompositeInquiry;
-import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
-import jp.co.ha.db.entity.custom.CompositeRootUserInfo;
-import jp.co.ha.db.entity.custom.CompositeUser;
-import jp.co.ha.db.entity.custom.CustomJobData;
-
-import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
 
 /**
  * 結合・集計・バッチ抽出のステートメントと結果モデルの組を検証する。
@@ -70,11 +70,27 @@ public class CustomMapperContractTest {
                 .orElseThrow();
         assertEquals(column, mapping.getColumn());
         var bean = SystemMetaObject.forObject(result);
-        bean.setValue(mapping.getProperty(), value);
+        if (result.getClass().isRecord()) {
+            assertTrue(resultMap.getConstructorResultMappings().contains(mapping));
+            assertEquals(result.getClass().getRecordComponents().length,
+                    resultMap.getConstructorResultMappings().size());
+        } else {
+            bean.setValue(mapping.getProperty(), value);
+        }
         assertEquals(value, bean.getValue(property));
 
         var sql = select.getBoundSql(input);
         assertTrue(sql.getSql().contains(column), sql.getSql());
+    }
+
+    /** 所有者と対象ID、および期間の端点を省略した不完全な条件は受け付けない。 */
+    @Test
+    void rejectsIncompleteKeysAndPeriods() {
+        assertThrows(NullPointerException.class, () -> new CompositeHealthInfoKey(null, 1L));
+        assertThrows(NullPointerException.class, () -> new CompositeHealthInfoKey(1L, null));
+        var time = LocalDateTime.of(2026, 1, 1, 0, 0);
+        assertThrows(NullPointerException.class, () -> new HealthInfoPeriodCondition(null, null, time));
+        assertThrows(NullPointerException.class, () -> new HealthInfoPeriodCondition(null, time, null));
     }
 
     /**
@@ -82,9 +98,7 @@ public class CustomMapperContractTest {
      */
     @Test
     void bindsBothPartsOfCompositeHealthInfoKey() {
-        CompositeHealthInfoKey key = new CompositeHealthInfoKey();
-        key.setSeqUserId(4L);
-        key.setSeqHealthInfoId(17L);
+        var key = new CompositeHealthInfoKey(17L, 4L);
 
         Configuration configuration = new Configuration();
         configuration.addMapper(HealthInfoMapper.class);
@@ -109,22 +123,26 @@ public class CustomMapperContractTest {
                 "_pagesize", 10);
         return Stream.of(
                 arguments(HealthInfoMapper.class, "findActiveDetail",
-                        new CompositeHealthInfoKey(), new CompositeHealthInfo(),
+                        new CompositeHealthInfoKey(17L, 4L),
+                        new CompositeHealthInfo(17L, 4L, null, new BigDecimal("65.0"),
+                                null, null, null, null, null, null, null),
                         "weight", "WEIGHT", new BigDecimal("65.0")),
                 arguments(InquiryManagementMapper.class, "findActiveDetails",
-                        Map.of("option", new SelectOptionBuilder().build()), new CompositeInquiry(),
+                        Map.of("option", new SelectOptionBuilder().build()),
+                        new CompositeInquiry(1L, 2L, null, null, "受付済み", null, null, null, null, null, null),
                         "inquiryStatusName", "INQUIRY_STATUS_NAME", "受付済み"),
                 arguments(UserMapper.class, "selectUserByRegDate", period,
-                        new CompositeMonthlyRegData(),
+                        new CompositeMonthlyRegData(3, from.toLocalDate()),
                         "count", "COUNT", 3),
                 arguments(RootLoginInfoMapper.class, "findActiveWithRoles",
-                        42L, new CompositeRootUserInfo(),
+                        42L, new CompositeRootUserInfo(42L, null, null, false, null, null,
+                                null, "ADMIN", null, null, null),
                         "role", "ROLE", "ADMIN"),
                 arguments(UserMapper.class, "findActiveDetail", 42L,
                         new CompositeUser(),
                         "goalWeight", "WEIGHT", new BigDecimal("60.0")),
                 arguments(BatchJobExecutionMapper.class, "selectPageable", PageRequest.of(1, 10),
-                        new CustomJobData(),
+                        new CustomJobData(42L, from, null, null, null, null, null),
                         "jobInstanceId", "JOB_INSTANCE_ID", 42L),
                 arguments(ApiLogMapper.class, "selectByRegDate", period, new ApiLog(),
                         "seqApiLogId", "SEQ_API_LOG_ID", 42L),

@@ -16,11 +16,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.data.domain.PageRequest;
 
-import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
-
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
-
 import jp.co.ha.common.db.SelectOption.SortType;
+import jp.co.ha.db.condition.CompositeHealthInfoKey;
 
 /**
  * 結合・集計・バッチ抽出のSQLに有効条件が適用されることを確認する。
@@ -158,9 +156,7 @@ public class ActiveRecordMapperSqlTest {
         if (list) {
             parameter = Map.of("option", new SelectOptionBuilder().build());
         } else {
-            CompositeHealthInfoKey key = new CompositeHealthInfoKey();
-            key.setSeqHealthInfoId(100L);
-            key.setSeqUserId(42L);
+            var key = new CompositeHealthInfoKey(100L, 42L);
             parameter = key;
         }
         String sql = normalized(sql(HealthInfoMapper.class,

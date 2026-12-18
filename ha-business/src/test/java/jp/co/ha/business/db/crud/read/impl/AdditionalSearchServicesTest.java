@@ -36,11 +36,13 @@ import jp.co.ha.business.db.crud.read.RootRoleMtSearchService;
 import jp.co.ha.business.db.crud.read.RootUserNoteInfoSearchService;
 import jp.co.ha.business.db.crud.read.UserHealthGoalSelectService;
 import jp.co.ha.business.db.crud.read.UserRecoveryTokenSearchService;
-import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
 import jp.co.ha.common.db.SelectOption.SortType;
+import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.config.DbCacheConfig;
+import jp.co.ha.db.dto.CompositeInquiry;
+import jp.co.ha.db.dto.CustomJobData;
 import jp.co.ha.db.entity.ApiLog;
 import jp.co.ha.db.entity.BmiRangeMt;
 import jp.co.ha.db.entity.InquiryStatusMt;
@@ -50,11 +52,11 @@ import jp.co.ha.db.entity.RootRoleMt;
 import jp.co.ha.db.entity.RootUserNoteInfo;
 import jp.co.ha.db.entity.UserHealthGoal;
 import jp.co.ha.db.entity.UserRecoveryToken;
-import jp.co.ha.db.entity.custom.CompositeInquiry;
-import jp.co.ha.db.entity.custom.CustomJobData;
 import jp.co.ha.db.mapper.ApiLogMapper;
+import jp.co.ha.db.mapper.BatchJobExecutionMapper;
 import jp.co.ha.db.mapper.BmiRangeMtMapper;
 import jp.co.ha.db.mapper.HealthInfoFileSettingMapper;
+import jp.co.ha.db.mapper.InquiryManagementMapper;
 import jp.co.ha.db.mapper.InquiryStatusMtMapper;
 import jp.co.ha.db.mapper.InquiryTypeMtMapper;
 import jp.co.ha.db.mapper.NewsInfoMapper;
@@ -63,8 +65,6 @@ import jp.co.ha.db.mapper.RootRoleMtMapper;
 import jp.co.ha.db.mapper.RootUserNoteInfoMapper;
 import jp.co.ha.db.mapper.UserHealthGoalMapper;
 import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
-import jp.co.ha.db.mapper.InquiryManagementMapper;
-import jp.co.ha.db.mapper.BatchJobExecutionMapper;
 
 /**
  * 検索サービスが検索条件を組み立て、マッパーの結果を返すことを検証する。
@@ -99,7 +99,7 @@ public class AdditionalSearchServicesTest {
         var options = new SelectOptionBuilder()
                 .orderBy("SEQ_INQUIRY_MNG_ID", SortType.DESC)
                 .pageable(PageRequest.of(1, 20)).build();
-        var inquiries = List.of(new CompositeInquiry());
+        var inquiries = List.of(new CompositeInquiry(null, null, null, null, null, null, null, null, null, null, null));
         when(mapper.findActiveDetails(options)).thenReturn(inquiries);
 
         assertEquals(inquiries, service.findAll(options));
@@ -255,7 +255,7 @@ public class AdditionalSearchServicesTest {
         BatchJobExecutionMapper mapper = mock(BatchJobExecutionMapper.class);
         BatchJobSearchService service = new BatchJobSearchServiceImpl(mapper);
         PageRequest page = PageRequest.of(2, 10);
-        CustomJobData execution = new CustomJobData();
+        CustomJobData execution = new CustomJobData(0L, null, null, null, null, null, null);
         when(mapper.selectPageable(page)).thenReturn(List.of(execution));
         when(mapper.count()).thenReturn(23L);
 

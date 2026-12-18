@@ -7,10 +7,10 @@ import java.util.List;
 import org.apache.ibatis.annotations.Param;
 
 import jp.co.ha.common.db.SelectOption;
+import jp.co.ha.db.dto.CompositeMonthlyRegData;
+import jp.co.ha.db.dto.CompositeUser;
+import jp.co.ha.db.dto.RecoveryAccount;
 import jp.co.ha.db.entity.User;
-import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
-import jp.co.ha.db.entity.custom.CompositeUser;
-import jp.co.ha.db.entity.custom.RecoveryAccount;
 
 /**
  * ユーザ情報の検索・件数取得・登録・更新を行う。

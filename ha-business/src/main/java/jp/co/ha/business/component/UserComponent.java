@@ -30,10 +30,10 @@ import jp.co.ha.common.io.encodeanddecode.HashEncoder;
 import jp.co.ha.common.io.encodeanddecode.annotation.Sha256;
 import jp.co.ha.common.type.CommonFlag;
 import jp.co.ha.common.util.DateTimeUtil;
+import jp.co.ha.db.dto.CompositeUser;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
 import jp.co.ha.db.entity.User;
 import jp.co.ha.db.entity.UserHealthGoal;
-import jp.co.ha.db.entity.custom.CompositeUser;
 
 /**
  * ユーザ情報の検索と認証に使う処理を提供し、登録・更新時にファイル設定と健康目標を合わせて管理する。

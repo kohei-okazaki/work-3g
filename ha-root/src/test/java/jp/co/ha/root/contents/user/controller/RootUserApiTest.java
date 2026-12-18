@@ -21,8 +21,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
+import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.component.UserWriteTransaction;
 import jp.co.ha.business.db.crud.create.RootLoginInfoCreateService;
 import jp.co.ha.business.db.crud.create.RootUserRoleDetailMtCreateService;
@@ -31,11 +31,11 @@ import jp.co.ha.business.db.crud.delete.RootUserRoleDetailMtDeleteService;
 import jp.co.ha.business.db.crud.read.RootLoginInfoSearchService;
 import jp.co.ha.business.db.crud.read.RootRoleMtSearchService;
 import jp.co.ha.business.db.crud.update.RootLoginInfoUpdateService;
+import jp.co.ha.db.dto.CompositeRootUserInfo;
 import jp.co.ha.db.entity.RootLoginInfo;
 import jp.co.ha.db.entity.RootRoleMt;
 import jp.co.ha.db.entity.RootUserRoleDetailMt;
 import jp.co.ha.db.entity.RootUserRoleMngMt;
-import jp.co.ha.db.entity.custom.CompositeRootUserInfo;
 import jp.co.ha.root.contents.user.request.UserEditApiRequest;
 import jp.co.ha.root.contents.user.request.UserEntryApiRequest;
 import jp.co.ha.root.contents.user.request.UserRetrieveApiRequest;
@@ -55,14 +55,10 @@ public class RootUserApiTest {
     @Test
     void retrievesUserWithAllRoles() {
         RootLoginInfoSearchService search = mock(RootLoginInfoSearchService.class);
-        CompositeRootUserInfo firstRole = new CompositeRootUserInfo();
-        firstRole.setDeleteFlag(false);
-        firstRole.setRole("01");
-        firstRole.setRoleName("閲覧");
-        firstRole.setRemarks("fixture");
-        CompositeRootUserInfo secondRole = new CompositeRootUserInfo();
-        secondRole.setRole("02");
-        secondRole.setRoleName("登録");
+        CompositeRootUserInfo firstRole = new CompositeRootUserInfo(null, null, null, false, null, null,
+                "fixture", "01", "閲覧", null, null);
+        CompositeRootUserInfo secondRole = new CompositeRootUserInfo(null, null, null, null, null, null,
+                null, "02", "登録", null, null);
         when(search.findCompositeUserById(42L))
                 .thenReturn(List.of(firstRole, secondRole));
         UserRetrieveController controller = new UserRetrieveController(null, null,
@@ -203,9 +199,8 @@ public class RootUserApiTest {
     @Test
     void updatesRolesAndKeepsOmittedPassword() {
         RootLoginInfoSearchService search = mock(RootLoginInfoSearchService.class);
-        CompositeRootUserInfo current = new CompositeRootUserInfo();
-        current.setSeqRootLoginInfoId(42L);
-        current.setSeqRootUserRoleMngMtId(72L);
+        CompositeRootUserInfo current = new CompositeRootUserInfo(42L, 72L, null, null, null, null, null,
+                null, null, null, null);
         when(search.findCompositeUserById(42L)).thenReturn(List.of(current));
         RootUserRoleDetailMtDeleteService remove = mock(
                 RootUserRoleDetailMtDeleteService.class);
@@ -255,8 +250,8 @@ public class RootUserApiTest {
     @Test
     void rollsBackAfterRoleUpdateFailure() {
         RootLoginInfoSearchService search = mock(RootLoginInfoSearchService.class);
-        CompositeRootUserInfo current = new CompositeRootUserInfo();
-        current.setSeqRootUserRoleMngMtId(72L);
+        CompositeRootUserInfo current = new CompositeRootUserInfo(null, 72L, null, null, null, null, null,
+                null, null, null, null);
         when(search.findCompositeUserById(42L)).thenReturn(List.of(current));
         RootUserRoleDetailMtDeleteService remove = mock(
                 RootUserRoleDetailMtDeleteService.class);

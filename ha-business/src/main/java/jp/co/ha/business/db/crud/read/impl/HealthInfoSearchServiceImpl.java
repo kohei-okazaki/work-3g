@@ -10,12 +10,12 @@ import org.springframework.transaction.annotation.Transactional;
 import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.annotation.Select;
+import jp.co.ha.db.condition.CompositeHealthInfoKey;
 import jp.co.ha.db.condition.HealthInfoCountCondition;
 import jp.co.ha.db.condition.HealthInfoPeriodCondition;
+import jp.co.ha.db.dto.CompositeHealthInfo;
+import jp.co.ha.db.dto.CompositeMonthlyRegData;
 import jp.co.ha.db.entity.HealthInfo;
-import jp.co.ha.db.entity.custom.CompositeHealthInfo;
-import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
-import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 import jp.co.ha.db.mapper.HealthInfoMapper;
 
 /**
@@ -45,6 +45,9 @@ public class HealthInfoSearchServiceImpl implements HealthInfoSearchService {
     public List<HealthInfo> findBySeqUserIdBetweenHealthInfoRegDate(Long seqUserId,
             LocalDateTime fromHealthInfoRegDate, LocalDateTime toHealthInfoRegDate,
             SelectOption selectOption) {
+        if (fromHealthInfoRegDate == null || toHealthInfoRegDate == null) {
+            return List.of();
+        }
         var period = new HealthInfoPeriodCondition(seqUserId, fromHealthInfoRegDate, toHealthInfoRegDate);
         return mapper.findActiveInPeriod(period, selectOption);
     }
@@ -54,6 +57,9 @@ public class HealthInfoSearchServiceImpl implements HealthInfoSearchService {
     @Transactional(readOnly = true)
     public long countBySeqUserIdBetweenHealthInfoRegDate(Long seqUserId,
             LocalDateTime fromHealthInfoRegDate, LocalDateTime toHealthInfoRegDate) {
+        if (fromHealthInfoRegDate == null || toHealthInfoRegDate == null) {
+            return 0L;
+        }
         return mapper.countActiveInPeriod(
                 new HealthInfoPeriodCondition(seqUserId, fromHealthInfoRegDate, toHealthInfoRegDate));
     }
@@ -95,11 +101,10 @@ public class HealthInfoSearchServiceImpl implements HealthInfoSearchService {
     public CompositeHealthInfo findHealthInfoDetail(Long seqHealthInfoId,
             Long seqUserId) {
 
-        CompositeHealthInfoKey key = new CompositeHealthInfoKey();
-        key.setSeqHealthInfoId(seqHealthInfoId);
-        key.setSeqUserId(seqUserId);
-
-        return mapper.findActiveDetail(key);
+        if (seqHealthInfoId == null || seqUserId == null) {
+            return null;
+        }
+        return mapper.findActiveDetail(new CompositeHealthInfoKey(seqHealthInfoId, seqUserId));
     }
 
     @Select

@@ -21,17 +21,17 @@ import org.springframework.http.HttpStatus;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
+import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
 import jp.co.ha.business.db.crud.read.InquiryStatusMtSearchService;
 import jp.co.ha.business.db.crud.read.RootRoleMtSearchService;
 import jp.co.ha.business.db.crud.read.UserSearchService;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.util.DateTimeUtil;
+import jp.co.ha.db.dto.CompositeMonthlyRegData;
 import jp.co.ha.db.entity.InquiryStatusMt;
 import jp.co.ha.db.entity.RootRoleMt;
-import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 import jp.co.ha.root.contents.tools.controller.InquiryStatusMtListApiController;
 import jp.co.ha.root.contents.tools.controller.RoleMtListApiController;
 import jp.co.ha.root.contents.tools.request.InquiryStatusMtListApiRequest;
@@ -264,9 +264,7 @@ public class RootReadApiTest {
      * @return 検索結果の集計行
      */
     private CompositeMonthlyRegData dayCount(int day, int count) {
-        CompositeMonthlyRegData result = new CompositeMonthlyRegData();
-        result.setDate(LocalDate.of(2024, 2, day));
-        result.setCount(count);
+        CompositeMonthlyRegData result = new CompositeMonthlyRegData(count, LocalDate.of(2024, 2, day));
         return result;
     }
 }

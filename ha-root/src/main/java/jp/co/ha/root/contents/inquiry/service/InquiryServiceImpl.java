@@ -8,17 +8,17 @@ import java.util.List;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import jp.co.ha.business.component.InquiryComponent;
 import jp.co.ha.business.component.InquiryComponent.Status;
-import jp.co.ha.common.db.SelectOption;
+import jp.co.ha.business.component.InquiryComponent;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
+import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.util.PagingView;
 import jp.co.ha.common.util.PagingViewFactory;
-import jp.co.ha.db.entity.custom.CompositeInquiry;
+import jp.co.ha.db.dto.CompositeInquiry;
 import jp.co.ha.root.contents.inquiry.request.InquiryEditApiRequest;
-import jp.co.ha.root.contents.inquiry.response.InquiryListApiResponse;
 import jp.co.ha.root.contents.inquiry.response.InquiryListApiResponse.Inquiry;
+import jp.co.ha.root.contents.inquiry.response.InquiryListApiResponse;
 
 /**
  * 問い合わせサービス実装クラス
@@ -55,24 +55,24 @@ public class InquiryServiceImpl implements InquiryService {
             InquiryListApiResponse.Inquiry inquiryResponse = new InquiryListApiResponse.Inquiry();
 
             // inquiryオブジェクト設定
-            inquiryResponse.setSeqInquiryMngId(entity.getSeqInquiryMngId());
-            inquiryResponse.setSeqUserId(entity.getSeqUserId());
-            inquiryResponse.setSeqLoginId(entity.getResponderLoginId());
-            inquiryResponse.setTitle(entity.getTitle());
+            inquiryResponse.setSeqInquiryMngId(entity.seqInquiryMngId());
+            inquiryResponse.setSeqUserId(entity.seqUserId());
+            inquiryResponse.setSeqLoginId(entity.responderLoginId());
+            inquiryResponse.setTitle(entity.title());
             inquiryResponse.setBody(component.getInquiryBody(entity));
-            inquiryResponse.setRegDate(entity.getRegDate());
-            inquiryResponse.setUpdateDate(entity.getUpdateDate());
+            inquiryResponse.setRegDate(entity.regDate());
+            inquiryResponse.setUpdateDate(entity.updateDate());
 
             // statusオブジェクト設定
             InquiryListApiResponse.Status status = new InquiryListApiResponse.Status();
-            status.setLabel(entity.getInquiryStatusName());
-            status.setValue(entity.getInquiryStatus());
+            status.setLabel(entity.inquiryStatusName());
+            status.setValue(entity.inquiryStatus());
             inquiryResponse.setStatus(status);
 
             // typeオブジェクト設定
             InquiryListApiResponse.Type type = new InquiryListApiResponse.Type();
-            type.setLabel(entity.getInquiryTypeName());
-            type.setValue(entity.getInquiryType());
+            type.setLabel(entity.inquiryTypeName());
+            type.setValue(entity.inquiryType());
             inquiryResponse.setType(type);
 
             list.add(inquiryResponse);

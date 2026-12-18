@@ -3,6 +3,7 @@ package jp.co.ha.db.aspect;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -11,8 +12,18 @@ import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.junit.jupiter.api.Test;
 
+import jp.co.ha.common.crypt.Crypter;
 import jp.co.ha.common.db.EntityCrypter;
+import jp.co.ha.common.db.EntityCrypterImpl;
 import jp.co.ha.common.exception.BaseException;
+import jp.co.ha.common.log.LogMessageFactory;
+import jp.co.ha.db.dto.CompositeHealthInfo;
+import jp.co.ha.db.dto.CompositeRootUserInfo;
+import jp.co.ha.db.dto.CompositeUser;
+import jp.co.ha.db.dto.CustomJobData;
+import jp.co.ha.db.dto.RecoveryAccount;
+import jp.co.ha.db.dto.RecoveryMailRequest;
+import jp.co.ha.db.dto.RecoveryToken;
 import jp.co.ha.db.entity.User;
 
 /**
@@ -77,6 +88,53 @@ public class DataBaseCommonAspectTest {
         verify(crypter).decrypt(optionalUser);
         verify(crypter).decrypt(singleUser);
         verifyNoMoreInteractions(crypter);
+    }
+
+    /**
+     * 復号したアドレスの書き戻しと健康情報のマスクを検証する。
+     *
+     * @throws Throwable 検索処理に失敗した場合
+     */
+    @Test
+    void decryptsOnlyMutableAddressAndMasksHealthRecord() throws Throwable {
+        var cipher = mock(Crypter.class);
+        when(cipher.decrypt("ciphertext")).thenReturn("test@example.invalid");
+        var aspect = new DataBaseCommonAspect(new EntityCrypterImpl(cipher));
+        var call = mock(ProceedingJoinPoint.class);
+        var account = new CompositeUser();
+        account.setMailAddress("ciphertext");
+        var health = new CompositeHealthInfo(11L, 22L, null, new BigDecimal("63.42"),
+                null, null, null, null, null, null, null);
+        var selected = Optional.of(account);
+        var rows = List.of(health);
+        when(call.proceed()).thenReturn(selected, rows);
+
+        assertSame(selected, aspect.select(call));
+        assertEquals("test@example.invalid", account.getMailAddress());
+        assertSame(rows, aspect.select(call));
+        verify(cipher).decrypt("ciphertext");
+        verifyNoMoreInteractions(cipher);
+        assertEquals(new BigDecimal("63.42"), health.weight());
+        assertTrue(LogMessageFactory.toString(account).contains("mailAddress=****"));
+        assertTrue(LogMessageFactory.toString(health).contains("weight=****"));
+        assertFalse(health.toString().contains("63.42"));
+    }
+
+    /** 認証情報、回復情報、起動パラメータをrecordの文字列表現にも出力しない。 */
+    @Test
+    void masksSensitiveRecordComponents() {
+        String value = "sensitive-fixture";
+        for (var row : List.of(
+                new CompositeRootUserInfo(1L, 2L, 3L, false, value, null, null, "01", null, null, null),
+                new CustomJobData(1L, null, null, "COMPLETED", "job", "arg", value),
+                new RecoveryAccount(1L, value, 1L),
+                new RecoveryMailRequest(1L, value, 2),
+                new RecoveryToken(1L, 2L, 3L, value, null))) {
+            assertFalse(row.toString().contains(value));
+            String message = LogMessageFactory.toString(row);
+            assertFalse(message.contains(value));
+            assertTrue(message.contains("****"));
+        }
     }
 
     /**

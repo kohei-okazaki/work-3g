@@ -1,6 +1,8 @@
-package jp.co.ha.db.entity.custom;
+package jp.co.ha.db.dto;
 
 import java.time.LocalDateTime;
+
+import jp.co.ha.common.log.annotation.Mask;
 
 /**
  * 有効性の照合に必要な回復トークン行の情報を保持する。
@@ -19,5 +21,11 @@ import java.time.LocalDateTime;
  * @version 1.0.0
  */
 public record RecoveryToken(long tokenId, long userId, long issuedVersion,
-        String addressFingerprint, LocalDateTime expiresAt) {
+        @Mask String addressFingerprint, LocalDateTime expiresAt) {
+
+    /** ログに項目の値が展開されるのを防ぐ。 */
+    @Override
+    public String toString() {
+        return "RecoveryToken[****]";
+    }
 }

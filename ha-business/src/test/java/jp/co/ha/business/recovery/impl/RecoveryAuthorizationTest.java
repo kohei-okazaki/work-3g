@@ -23,8 +23,8 @@ import jp.co.ha.business.recovery.RecoveryDeniedException;
 import jp.co.ha.business.recovery.RecoveryGrant;
 import jp.co.ha.business.recovery.RecoverySecrets;
 import jp.co.ha.common.crypt.AesCrypter;
-import jp.co.ha.db.entity.custom.RecoveryAccount;
-import jp.co.ha.db.entity.custom.RecoveryToken;
+import jp.co.ha.db.dto.RecoveryAccount;
+import jp.co.ha.db.dto.RecoveryToken;
 import jp.co.ha.db.mapper.UserMapper;
 import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
 

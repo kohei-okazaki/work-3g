@@ -31,12 +31,12 @@ import jp.co.ha.business.db.crud.read.UserSearchService;
 import jp.co.ha.business.dto.NewsDto;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.exception.BaseException;
+import jp.co.ha.db.dto.CompositeHealthInfo;
+import jp.co.ha.db.dto.CompositeInquiry;
+import jp.co.ha.db.dto.CompositeUser;
+import jp.co.ha.db.dto.CustomJobData;
 import jp.co.ha.db.entity.ApiLog;
 import jp.co.ha.db.entity.NewsInfo;
-import jp.co.ha.db.entity.custom.CompositeHealthInfo;
-import jp.co.ha.db.entity.custom.CompositeInquiry;
-import jp.co.ha.db.entity.custom.CompositeUser;
-import jp.co.ha.db.entity.custom.CustomJobData;
 import jp.co.ha.root.base.BaseRootApiResponse;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.api.controller.ApiLogListApiController;
@@ -261,11 +261,10 @@ public class RootPagedApiTest {
     @Test
     void listsHealthInfoWithBmiClassification() {
         HealthInfoSearchService search = mock(HealthInfoSearchService.class);
-        CompositeHealthInfo healthy = new CompositeHealthInfo();
-        healthy.setSeqHealthInfoId(21L);
-        healthy.setOverWeightStatus("11");
-        CompositeHealthInfo unknown = new CompositeHealthInfo();
-        unknown.setOverWeightStatus("99");
+        CompositeHealthInfo healthy = new CompositeHealthInfo(21L, null, null, null, null, null, null, null,
+                null, null, "11");
+        CompositeHealthInfo unknown = new CompositeHealthInfo(null, null, null, null, null, null, null, null,
+                null, null, "99");
         when(search.findHealthInfoDetailList(any(SelectOption.class)))
                 .thenReturn(List.of(healthy, unknown));
         when(search.countByHealthInfoIdAndSeqUserId(null, null)).thenReturn(12L);
@@ -296,14 +295,8 @@ public class RootPagedApiTest {
     @Test
     void listsInquiriesWithBodyAndLabels() throws BaseException {
         InquiryComponent component = mock(InquiryComponent.class);
-        CompositeInquiry inquiry = new CompositeInquiry();
-        inquiry.setSeqInquiryMngId(31L);
-        inquiry.setSeqUserId(4L);
-        inquiry.setResponderLoginId(7L);
-        inquiry.setInquiryStatus("01");
-        inquiry.setInquiryStatusName("対応中");
-        inquiry.setInquiryType("02");
-        inquiry.setInquiryTypeName("質問");
+        CompositeInquiry inquiry = new CompositeInquiry(31L, 4L, 7L, "01", "対応中", "02", "質問", null, null,
+                null, null);
         when(component.getInquiryList(any(SelectOption.class)))
                 .thenReturn(List.of(inquiry));
         when(component.getInquiryBody(inquiry)).thenReturn("本文");
@@ -336,10 +329,7 @@ public class RootPagedApiTest {
     void groupsJobParametersByInstanceInQueryOrder() {
         BatchJobSearchService search = mock(BatchJobSearchService.class);
         LocalDateTime start = LocalDateTime.of(2026, 1, 2, 3, 4);
-        CustomJobData first = jobRow(32L, "date", "2026-01-02");
-        first.setJobName("report");
-        first.setStartTime(start);
-        first.setStatus("COMPLETED");
+        var first = new CustomJobData(32L, start, null, "COMPLETED", "report", "date", "2026-01-02");
         when(search.findAll(any(SelectOption.class))).thenReturn(List.of(
                 first, jobRow(32L, "format", "csv"), jobRow(20L, null, null)));
         when(search.count()).thenReturn(12L);
@@ -370,8 +360,7 @@ public class RootPagedApiTest {
     @Test
     void collectsParametersFromLaterExecutions() {
         var search = mock(BatchJobSearchService.class);
-        var first = jobRow(32L, null, null);
-        first.setStatus("FAILED");
+        var first = new CustomJobData(32L, null, null, "FAILED", null, null, null);
         when(search.findAll(any(SelectOption.class))).thenReturn(List.of(first, jobRow(32L, "format", "csv")));
         var jobs = new JobServiceImpl(search).getJobList(PageRequest.of(0, 2));
         assertEquals(1, jobs.size());
@@ -438,10 +427,7 @@ public class RootPagedApiTest {
      * @return 検索結果の1行
      */
     private CustomJobData jobRow(long jobId, String name, String value) {
-        CustomJobData row = new CustomJobData();
-        row.setJobInstanceId(jobId);
-        row.setParameterName(name);
-        row.setParameterValue(value);
+        CustomJobData row = new CustomJobData(jobId, null, null, null, null, name, value);
         return row;
     }
 

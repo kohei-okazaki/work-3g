@@ -5,8 +5,8 @@ import java.util.List;
 import org.apache.ibatis.annotations.Param;
 
 import jp.co.ha.common.db.SelectOption;
+import jp.co.ha.db.dto.CompositeInquiry;
 import jp.co.ha.db.entity.InquiryManagement;
-import jp.co.ha.db.entity.custom.CompositeInquiry;
 
 /**
  * 問い合わせの件数取得・登録・更新を行う。

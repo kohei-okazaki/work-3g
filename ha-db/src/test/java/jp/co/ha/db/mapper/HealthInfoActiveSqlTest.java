@@ -13,11 +13,9 @@ import org.apache.ibatis.session.Configuration;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
 
-import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
-
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
-
 import jp.co.ha.common.db.SelectOption.SortType;
+import jp.co.ha.db.condition.CompositeHealthInfoKey;
 
 /**
  * 検索SQLが削除済み健康情報を除外し、所有者・期間・ページング条件を維持することを確認する。
@@ -31,9 +29,7 @@ public class HealthInfoActiveSqlTest {
      */
     @Test
     void detailSearchRequiresAnActiveRecordAndBothIds() {
-        CompositeHealthInfoKey key = new CompositeHealthInfoKey();
-        key.setSeqUserId(42L);
-        key.setSeqHealthInfoId(100L);
+        var key = new CompositeHealthInfoKey(100L, 42L);
 
         BoundSql boundSql = boundSql(HealthInfoMapper.class,
                 "findActiveDetail", key);

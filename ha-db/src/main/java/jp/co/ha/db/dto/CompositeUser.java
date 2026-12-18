@@ -1,4 +1,4 @@
-package jp.co.ha.db.entity.custom;
+package jp.co.ha.db.dto;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -11,7 +11,7 @@ import jp.co.ha.common.log.annotation.Ignore;
 import jp.co.ha.common.log.annotation.Mask;
 
 /**
- * ユーザ情報と健康情報ファイル設定の複合Entity
+ * ユーザ情報と健康情報ファイル設定の結合結果。検索後に暗号化メールを復号して書き戻すため、setterを保持する。
  *
  * @version 1.0.0
  */
@@ -19,6 +19,7 @@ import jp.co.ha.common.log.annotation.Mask;
 public class CompositeUser implements Serializable {
 
     /** ユーザID。 */
+    @Mask
     private Long seqUserId;
     /** Javaの直列化形式の互換性を判定するためのバージョン識別子。 */
     @Ignore
@@ -29,6 +30,7 @@ public class CompositeUser implements Serializable {
     /** 削除フラグ */
     private Boolean deleteFlag;
     /** 備考 */
+    @Mask
     private String remarks;
     /** メールアドレス */
     @Mask
@@ -40,10 +42,13 @@ public class CompositeUser implements Serializable {
     /** パスワード有効期限 */
     private LocalDate passwordExpire;
     /** 性別 */
+    @Mask
     private int genderType;
     /** 誕生日 */
+    @Mask
     private LocalDate birthDate;
     /** 目標体重 */
+    @Mask
     private BigDecimal goalWeight;
     /** 登録日時 */
     private LocalDateTime regDate;

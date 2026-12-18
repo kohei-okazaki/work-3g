@@ -6,9 +6,9 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.db.crud.read.AccountRecoverySearchService;
-import jp.co.ha.db.entity.custom.RecoveryAccount;
-import jp.co.ha.db.entity.custom.RecoveryMailRequest;
-import jp.co.ha.db.entity.custom.RecoveryToken;
+import jp.co.ha.db.dto.RecoveryAccount;
+import jp.co.ha.db.dto.RecoveryMailRequest;
+import jp.co.ha.db.dto.RecoveryToken;
 import jp.co.ha.db.mapper.UserMapper;
 import jp.co.ha.db.mapper.UserRecoveryMailRequestMapper;
 import jp.co.ha.db.mapper.UserRecoveryThrottleMapper;

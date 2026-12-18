@@ -2,7 +2,7 @@ package jp.co.ha.db.mapper;
 
 import org.apache.ibatis.annotations.Param;
 
-import jp.co.ha.db.entity.custom.RecoveryMailRequest;
+import jp.co.ha.db.dto.RecoveryMailRequest;
 
 /**
  * 回復メール送信依頼の登録・排他取得と状態遷移を行う。

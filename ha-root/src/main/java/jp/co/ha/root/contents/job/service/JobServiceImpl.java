@@ -9,12 +9,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.db.crud.read.BatchJobSearchService;
-import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
+import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.util.BeanUtil;
 import jp.co.ha.common.util.PagingView;
 import jp.co.ha.common.util.PagingViewFactory;
-import jp.co.ha.db.entity.custom.CustomJobData;
+import jp.co.ha.db.dto.CustomJobData;
 import jp.co.ha.root.contents.job.response.JobListApiResponse.Job;
 import jp.co.ha.root.contents.job.response.JobListApiResponse.JobParameter;
 
@@ -50,13 +50,13 @@ public class JobServiceImpl implements JobService {
 
         for (CustomJobData jobEntity : searchService.findAll(selectOption)) {
 
-            Job job = jobMap.computeIfAbsent(jobEntity.getJobInstanceId(), id -> {
+            Job job = jobMap.computeIfAbsent(jobEntity.jobInstanceId(), id -> {
                 Job first = new Job();
                 first.setJobInstanceId(id);
-                first.setStartTime(jobEntity.getStartTime());
-                first.setEndTime(jobEntity.getEndTime());
-                first.setStatus(jobEntity.getStatus());
-                first.setJobName(jobEntity.getJobName());
+                first.setStartTime(jobEntity.startTime());
+                first.setEndTime(jobEntity.endTime());
+                first.setStatus(jobEntity.status());
+                first.setJobName(jobEntity.jobName());
                 return first;
             });
             if (hasParam(jobEntity)) {
@@ -64,8 +64,8 @@ public class JobServiceImpl implements JobService {
                     job.setParameterList(new ArrayList<>());
                 }
                 JobParameter parameter = new JobParameter();
-                parameter.setName(jobEntity.getParameterName());
-                parameter.setValue(jobEntity.getParameterValue());
+                parameter.setName(jobEntity.parameterName());
+                parameter.setValue(jobEntity.parameterValue());
                 job.getParameterList().add(parameter);
             }
         }
@@ -85,8 +85,8 @@ public class JobServiceImpl implements JobService {
      * @return 引数指定ありの場合True。それ以外の場合False
      */
     private boolean hasParam(CustomJobData jobEntity) {
-        return BeanUtil.notNull(jobEntity.getParameterName())
-                || BeanUtil.notNull(jobEntity.getParameterValue());
+        return BeanUtil.notNull(jobEntity.parameterName())
+                || BeanUtil.notNull(jobEntity.parameterValue());
     }
 
 }

@@ -3,7 +3,7 @@ package jp.co.ha.business.db.crud.read;
 import java.util.List;
 
 import jp.co.ha.common.db.SelectOption;
-import jp.co.ha.db.entity.custom.CustomJobData;
+import jp.co.ha.db.dto.CustomJobData;
 
 /**
  * Batch起動履歴検索サービスインターフェース

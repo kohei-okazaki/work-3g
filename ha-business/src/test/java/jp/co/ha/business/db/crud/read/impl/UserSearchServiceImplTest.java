@@ -18,9 +18,9 @@ import jp.co.ha.common.crypt.Crypter;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
 import jp.co.ha.common.db.SelectOption.SortType;
 import jp.co.ha.common.util.DateTimeUtil;
+import jp.co.ha.db.dto.CompositeMonthlyRegData;
+import jp.co.ha.db.dto.CompositeUser;
 import jp.co.ha.db.entity.User;
-import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
-import jp.co.ha.db.entity.custom.CompositeUser;
 import jp.co.ha.db.mapper.UserMapper;
 
 /**
@@ -114,7 +114,7 @@ public class UserSearchServiceImplTest {
         var service = new UserSearchServiceImpl(null, mapper);
         var from = LocalDateTime.of(2025, 12, 1, 0, 0);
         var to = from.plusMonths(2);
-        var month = new CompositeMonthlyRegData();
+        var month = new CompositeMonthlyRegData(null, null);
         when(mapper.selectUserByRegDate(from, to)).thenReturn(List.of(month));
         assertEquals(List.of(month), service.findMonthly(from, to));
     }

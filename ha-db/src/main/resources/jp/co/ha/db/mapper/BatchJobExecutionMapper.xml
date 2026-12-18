@@ -2,14 +2,27 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="jp.co.ha.db.mapper.BatchJobExecutionMapper">
 
-  <resultMap id="BaseResultMap" type="jp.co.ha.db.entity.custom.CustomJobData">
-    <result property="jobInstanceId" jdbcType="BIGINT" column="JOB_INSTANCE_ID" />
-    <result property="startTime" jdbcType="TIMESTAMP" column="START_TIME" />
-    <result property="endTime" jdbcType="TIMESTAMP" column="END_TIME" />
-    <result property="status" jdbcType="VARCHAR" column="STATUS" />
-    <result property="jobName" jdbcType="VARCHAR" column="JOB_NAME" />
-    <result property="parameterName" jdbcType="VARCHAR" column="PARAMETER_NAME" />
-    <result property="parameterValue" jdbcType="VARCHAR" column="PARAMETER_VALUE" />
+  <resultMap id="BaseResultMap" type="jp.co.ha.db.dto.CustomJobData">
+    <constructor>
+      <arg name="jobInstanceId" column="JOB_INSTANCE_ID" javaType="_long" jdbcType="BIGINT" />
+      <arg name="startTime" column="START_TIME" javaType="java.time.LocalDateTime" jdbcType="TIMESTAMP" />
+      <arg name="endTime" column="END_TIME" javaType="java.time.LocalDateTime" jdbcType="TIMESTAMP" />
+      <arg name="status" column="STATUS" javaType="java.lang.String" jdbcType="VARCHAR" />
+      <arg name="jobName" column="JOB_NAME" javaType="java.lang.String" jdbcType="VARCHAR" />
+      <arg name="parameterName" column="PARAMETER_NAME" javaType="java.lang.String" jdbcType="VARCHAR" />
+      <arg name="parameterValue" column="PARAMETER_VALUE" javaType="java.lang.String" jdbcType="VARCHAR" />
+    </constructor>
+  </resultMap>
+
+  <!-- 日次分析用の5引数コンストラクタは型と引数順で指定する。 -->
+  <resultMap id="DailyResultMap" type="jp.co.ha.db.dto.CustomJobData">
+    <constructor>
+      <arg column="JOB_INSTANCE_ID" javaType="_long" jdbcType="BIGINT" />
+      <arg column="START_TIME" javaType="java.time.LocalDateTime" jdbcType="TIMESTAMP" />
+      <arg column="END_TIME" javaType="java.time.LocalDateTime" jdbcType="TIMESTAMP" />
+      <arg column="STATUS" javaType="java.lang.String" jdbcType="VARCHAR" />
+      <arg column="JOB_NAME" javaType="java.lang.String" jdbcType="VARCHAR" />
+    </constructor>
   </resultMap>
 
   <select id="selectPageable" parameterType="org.springframework.data.domain.Pageable" resultMap="BaseResultMap">
@@ -40,7 +53,7 @@
     SELECT COUNT(*) FROM BATCH_JOB_EXECUTION
   </select>
 
-  <select id="selectByCreateTime" parameterType="map" resultMap="BaseResultMap">
+  <select id="selectByCreateTime" parameterType="map" resultMap="DailyResultMap">
     <bind name="_skiprows" value="@jp.co.ha.db.BatchPaging@offset(_parameter)" />
     SELECT
       <!-- BATCH_JOB_EXECUTION -->

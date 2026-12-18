@@ -13,10 +13,10 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
-import jp.co.ha.business.component.UserWriteTransaction;
+import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.component.UserWriteTransaction.WriteFailure;
+import jp.co.ha.business.component.UserWriteTransaction;
 import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.db.crud.create.RootUserRoleDetailMtCreateService;
 import jp.co.ha.business.db.crud.delete.RootUserRoleDetailMtDeleteService;
@@ -28,10 +28,10 @@ import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.type.CommonFlag;
 import jp.co.ha.common.util.CollectionUtil;
 import jp.co.ha.common.util.StringUtil;
+import jp.co.ha.db.dto.CompositeRootUserInfo;
 import jp.co.ha.db.entity.RootLoginInfo;
 import jp.co.ha.db.entity.RootRoleMt;
 import jp.co.ha.db.entity.RootUserRoleDetailMt;
-import jp.co.ha.db.entity.custom.CompositeRootUserInfo;
 import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.user.request.UserEditApiRequest;
@@ -135,7 +135,7 @@ public class UserEditApiController
         try {
             userWriteTransaction.execute(() -> {
                 CompositeRootUserInfo userRole = userRoleList.getFirst();
-                replaceRoles(userRole.getSeqRootUserRoleMngMtId(), request);
+                replaceRoles(userRole.seqRootUserRoleMngMtId(), request);
                 updateRootLoginInfo(userRole, request);
                 return null;
             });
@@ -188,8 +188,8 @@ public class UserEditApiController
             UserEditApiRequest request) {
 
         RootLoginInfo entity = new RootLoginInfo();
-        entity.setSeqRootLoginInfoId(beforeData.getSeqRootLoginInfoId());
-        entity.setSeqRootUserRoleMngMtId(beforeData.getSeqRootUserRoleMngMtId());
+        entity.setSeqRootLoginInfoId(beforeData.seqRootLoginInfoId());
+        entity.setSeqRootUserRoleMngMtId(beforeData.seqRootUserRoleMngMtId());
         entity.setPasswordExpire(request.getPasswordExpire());
         entity.setRemarks(request.getRemarks());
         entity.setDeleteFlag(request.isDeleteFlag() ? CommonFlag.TRUE.get()

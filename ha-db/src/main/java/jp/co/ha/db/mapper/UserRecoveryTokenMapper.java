@@ -4,8 +4,8 @@ import java.time.LocalDateTime;
 
 import org.apache.ibatis.annotations.Param;
 
+import jp.co.ha.db.dto.RecoveryToken;
 import jp.co.ha.db.entity.UserRecoveryToken;
-import jp.co.ha.db.entity.custom.RecoveryToken;
 
 /**
  * ユーザ回復トークンの検索・登録を行う。

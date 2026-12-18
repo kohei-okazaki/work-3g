@@ -6,12 +6,12 @@ import java.util.List;
 import org.apache.ibatis.annotations.Param;
 
 import jp.co.ha.common.db.SelectOption;
+import jp.co.ha.db.condition.CompositeHealthInfoKey;
 import jp.co.ha.db.condition.HealthInfoCountCondition;
 import jp.co.ha.db.condition.HealthInfoPeriodCondition;
+import jp.co.ha.db.dto.CompositeHealthInfo;
+import jp.co.ha.db.dto.CompositeMonthlyRegData;
 import jp.co.ha.db.entity.HealthInfo;
-import jp.co.ha.db.entity.custom.CompositeHealthInfo;
-import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
-import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 
 /**
  * 健康情報の検索・件数取得・登録・更新を行う。

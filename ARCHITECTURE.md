@@ -48,7 +48,7 @@ flowchart LR
 | [`ha-calc-api`](ha-calc-api/) | 基礎健康指標、カロリー、肺活量を計算する Lambda と API Gateway、独立した CloudFormation と配布手順。 |
 | [`ha_track`](ha_track/) | 健康情報連携 API と DynamoDB への蓄積。Docker・AWS でのサービス名は `ha-track`。 |
 | [`ha-business`](ha-business/) | Java アプリが共有する業務処理、DB 操作用サービス、HTTP クライアント、AWS や Slack への連携、業務 DTO。 |
-| [`ha-db`](ha-db/) | 主キーを直接保持するテーブル別 Entity、所有者確認用の CompositeHealthInfoKey、用途別の操作を持つテーブル別 Mapper、SQL マッピング、DB 設定、キャッシュ、Flyway マイグレーション。 |
+| [`ha-db`](ha-db/) | 主キーを直接保持するテーブル別 Entity、検索条件と所有者確認用の CompositeHealthInfoKey、取得専用 DTO、用途別の操作を持つテーブル別 Mapper、SQL マッピング、DB 設定、キャッシュ、Flyway マイグレーション。 |
 | [`ha-common`](ha-common/) | 例外、入力検証、変換、ファイル入出力などの Java 共通処理。 |
 | [`ha-pom`](ha-pom/pom.xml) | Java モジュールの Maven 親 POM 兼集約 POM。共通の依存宣言・バージョン、環境プロファイルと品質チェックを管理。 |
 | [`ha-build`](ha-build/) とルートの `Dockerfile.*` | ローカル開発の Compose、起動スクリプト、コンテナのビルド定義。 |
@@ -85,7 +85,7 @@ flowchart LR
 | 健康情報 API | `jp.co.ha.api` の `healthinfo.controller` → `ha-business` の `api.healthinfoapp.service`。`base` と `config` が API 共通処理と設定を担う。[API](ha-api/src/main/java/jp/co/ha/api/) · [共通業務層](ha-business/src/main/java/jp/co/ha/business/api/healthinfoapp/) |
 | 管理 API | `jp.co.ha.root` の `contents` 配下の機能別 Controller → 機能別サービスや共通業務層。`config` に認証・CORS を置く。[管理 API](ha-root/src/main/java/jp/co/ha/root/) |
 | バッチ | `jp.co.ha.batch` の機能別ジョブ設定 → Reader / Processor / Writer または Tasklet。`base` は起動・ジョブ共通処理を扱う。[バッチ](ha-batch/src/main/java/jp/co/ha/batch/) |
-| Java 共通層 | `jp.co.ha.business` の `component`、`api`、`db.crud` が業務の入出力を担う。`jp.co.ha.db` に `entity`、検索条件の `condition`、`mapper`、`jp.co.ha.common` に共通の `util`、`io`、`exception` などを置く。[業務](ha-business/src/main/java/jp/co/ha/business/) · [DB](ha-db/src/main/java/jp/co/ha/db/) · [共通](ha-common/src/main/java/jp/co/ha/common/) |
+| Java 共通層 | `jp.co.ha.business` の `component`、`api`、`db.crud` が業務の入出力を担う。`jp.co.ha.db` に `entity`、検索条件の `condition`、取得専用の `dto`、`mapper`、`jp.co.ha.common` に共通の `util`、`io`、`exception` などを置く。[業務](ha-business/src/main/java/jp/co/ha/business/) · [DB](ha-db/src/main/java/jp/co/ha/db/) · [共通](ha-common/src/main/java/jp/co/ha/common/) |
 | 管理者 UI | `pages` に画面、`components` と `layouts` に共通 UI、`middleware` と `plugins` に遷移制御、状態管理、HTTP クライアントなどを置く。[UI ソース](ha-root/front/) · [Nuxt 設定](ha-root/front/nuxt.config.js) |
 | Track | Django の `ha_track.urls` → `api.views`（DRF）→ `api.serializers` と `api.util`（boto3 で DynamoDB に書き込み）。[URL 定義](ha_track/ha_track/urls.py) · [API ソース](ha_track/api/) |
 | 計算 API | API Gateway の HTTP API → Lambda プロキシ統合 → `lambda/` の計算ハンドラー。リクエスト内の入力で計算を完結する。[テンプレート](ha-calc-api/template.yaml) · [ハンドラー](ha-calc-api/lambda/) |

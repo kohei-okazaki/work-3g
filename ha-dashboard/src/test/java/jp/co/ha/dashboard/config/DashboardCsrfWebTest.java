@@ -53,8 +53,8 @@ import jp.co.ha.dashboard.calorie.form.CalorieCalcForm;
 import jp.co.ha.dashboard.healthinfo.form.HealthInfoForm;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoFileRegistService;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoService;
+import jp.co.ha.db.dto.CompositeUser;
 import jp.co.ha.db.entity.User;
-import jp.co.ha.db.entity.custom.CompositeUser;
 
 /**
  * 実際の画面とセキュリティチェーンで、CSRF検証と業務処理の境界を確認する。

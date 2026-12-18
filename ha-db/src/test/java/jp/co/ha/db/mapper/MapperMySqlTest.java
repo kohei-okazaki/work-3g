@@ -29,8 +29,12 @@ import org.testcontainers.mysql.MySQLContainer;
 
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
 import jp.co.ha.common.db.SelectOption.SortType;
+import jp.co.ha.db.condition.CompositeHealthInfoKey;
 import jp.co.ha.db.condition.HealthInfoCountCondition;
 import jp.co.ha.db.condition.HealthInfoPeriodCondition;
+import jp.co.ha.db.dto.CompositeInquiry;
+import jp.co.ha.db.dto.CompositeMonthlyRegData;
+import jp.co.ha.db.dto.CustomJobData;
 import jp.co.ha.db.entity.ApiLog;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
@@ -38,10 +42,6 @@ import jp.co.ha.db.entity.InquiryManagement;
 import jp.co.ha.db.entity.NewsInfo;
 import jp.co.ha.db.entity.RootUserRoleDetailMt;
 import jp.co.ha.db.entity.User;
-import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
-import jp.co.ha.db.entity.custom.CompositeInquiry;
-import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
-import jp.co.ha.db.entity.custom.CustomJobData;
 
 /**
  * Flywayで構築した専用MySQLで明細、集計、問い合わせ一覧と回復メールのSQLを検証する。
@@ -73,6 +73,7 @@ public class MapperMySqlTest {
         configuration.addMapper(HealthInfoMapper.class);
         configuration.addMapper(HealthInfoFileSettingMapper.class);
         configuration.addMapper(NewsInfoMapper.class);
+        configuration.addMapper(RootLoginInfoMapper.class);
         configuration.addMapper(RootUserRoleDetailMtMapper.class);
         configuration.addMapper(UserMapper.class);
         configuration.addMapper(InquiryManagementMapper.class);
@@ -306,12 +307,9 @@ public class MapperMySqlTest {
             assertTrue(mapper.findActiveByIdAndUser(row.getSeqHealthInfoId(), null).isEmpty());
             assertTrue(mapper.findActiveByIdAndUser(null, 1L).isEmpty());
         }
-        var key = new CompositeHealthInfoKey();
-        key.setSeqHealthInfoId(row.getSeqHealthInfoId());
-        key.setSeqUserId(row.getSeqUserId());
-        assertEquals(row.getSeqHealthInfoId(), mapper.findActiveDetail(key).getSeqHealthInfoId());
-        key.setSeqUserId(2L);
-        assertNull(mapper.findActiveDetail(key));
+        var key = new CompositeHealthInfoKey(row.getSeqHealthInfoId(), row.getSeqUserId());
+        assertEquals(row.getSeqHealthInfoId(), mapper.findActiveDetail(key).seqHealthInfoId());
+        assertNull(mapper.findActiveDetail(new CompositeHealthInfoKey(row.getSeqHealthInfoId(), 2L)));
         var options = new SelectOptionBuilder().orderBy("HEALTH_INFO_REG_DATE", SortType.ASC)
                 .orderBy("SEQ_HEALTH_INFO_ID", SortType.DESC);
         assertTrue(mapper.findActiveByUserId(1L, options.limit(0).build()).isEmpty());
@@ -328,8 +326,8 @@ public class MapperMySqlTest {
         assertTrue(mapper.selectByHealthInfoRegDate(from, to, 3, 2).isEmpty());
         var counts = mapper.selectDailyHealthInfoCounts(from, to);
         assertEquals(List.of(from.toLocalDate(), to.toLocalDate()),
-                counts.stream().map(CompositeMonthlyRegData::getDate).toList());
-        assertEquals(List.of(2, 1), counts.stream().map(CompositeMonthlyRegData::getCount).toList());
+                counts.stream().map(CompositeMonthlyRegData::date).toList());
+        assertEquals(List.of(2, 1), counts.stream().map(CompositeMonthlyRegData::count).toList());
     }
 
     /** ユーザの採番と論理削除前後の日別集計を、同じトランザクションで確認する。 */
@@ -356,12 +354,12 @@ public class MapperMySqlTest {
         assertEquals(user.getSeqUserId(), mapper.findActiveDetail(user.getSeqUserId()).getSeqUserId());
         var counts = mapper.selectUserByRegDate(from, to);
         assertEquals(List.of(from.toLocalDate(), to.toLocalDate()),
-                counts.stream().map(CompositeMonthlyRegData::getDate).toList());
-        assertEquals(List.of(2, 1), counts.stream().map(CompositeMonthlyRegData::getCount).toList());
+                counts.stream().map(CompositeMonthlyRegData::date).toList());
+        assertEquals(List.of(2, 1), counts.stream().map(CompositeMonthlyRegData::count).toList());
         user.setDeleteFlag(true);
         assertEquals(1, mapper.updateByPrimaryKeySelective(user));
         assertNull(mapper.findActiveDetail(user.getSeqUserId()));
-        assertEquals(1, mapper.selectUserByRegDate(from, to).getFirst().getCount());
+        assertEquals(1, mapper.selectUserByRegDate(from, to).getFirst().count());
         assertNull(mapper.findActiveById(user.getSeqUserId()));
         assertEquals(1, mapper.deleteExpired(to));
         assertEquals(0, mapper.deleteExpired(to));
@@ -415,13 +413,13 @@ public class MapperMySqlTest {
         options.pageable(PageRequest.of(0, 1));
         var page = mapper.findActiveDetails(options.build());
         assertEquals(1, page.size());
-        assertEquals("last", page.getFirst().getTitle());
-        assertNull(page.getFirst().getInquiryTypeName());
-        assertEquals("未対応", page.getFirst().getInquiryStatusName());
+        assertEquals("last", page.getFirst().title());
+        assertNull(page.getFirst().inquiryTypeName());
+        assertEquals("未対応", page.getFirst().inquiryStatusName());
         options.pageable(PageRequest.of(1, 1));
         var next = mapper.findActiveDetails(options.build()).getFirst();
-        assertEquals("first", next.getTitle());
-        assertEquals("不具合", next.getInquiryTypeName());
+        assertEquals("first", next.title());
+        assertEquals("不具合", next.inquiryTypeName());
         options.pageable(PageRequest.of(2, 1));
         assertTrue(mapper.findActiveDetails(options.build()).isEmpty());
     }
@@ -440,7 +438,7 @@ public class MapperMySqlTest {
         var expected = List.of(List.of("one", "two"), List.of("three", "four"), List.of("five"), List.of());
         for (int page = 0; page < expected.size(); page++) {
             options.pageable(PageRequest.of(page, 2));
-            assertEquals(expected.get(page), mapper.findActiveDetails(options.build()).stream().map(CompositeInquiry::getTitle).toList());
+            assertEquals(expected.get(page), mapper.findActiveDetails(options.build()).stream().map(CompositeInquiry::title).toList());
         }
         assertEquals(5L, mapper.countActive(null));
         assertEquals(5L, mapper.countActiveByStatuses(List.of("00")));
@@ -481,12 +479,12 @@ public class MapperMySqlTest {
         assertEquals(3L, mapper.count());
         var first = mapper.selectPageable(PageRequest.of(0, 1));
         assertEquals(1, first.size());
-        assertNull(first.getFirst().getParameterName());
-        assertEquals("FAILED", first.getFirst().getStatus());
+        assertNull(first.getFirst().parameterName());
+        assertEquals("FAILED", first.getFirst().status());
         var middle = mapper.selectPageable(PageRequest.of(1, 1));
-        assertEquals(List.of("area", "day"), middle.stream().map(CustomJobData::getParameterName).toList());
+        assertEquals(List.of("area", "day"), middle.stream().map(CustomJobData::parameterName).toList());
         assertEquals(List.of("STOPPED"), mapper.selectPageable(PageRequest.of(2, 1)).stream()
-                .map(CustomJobData::getStatus).toList());
+                .map(CustomJobData::status).toList());
         assertTrue(mapper.selectPageable(PageRequest.of(3, 1)).isEmpty());
 
         var from = LocalDateTime.of(2026, 1, 30, 0, 0);
@@ -494,8 +492,54 @@ public class MapperMySqlTest {
         for (int page = 0; page < expected.size(); page++) {
             List<CustomJobData> rows = session.selectList(BatchJobExecutionMapper.class.getName() + ".selectByCreateTime",
                     Map.of("from", from, "to", from.plusDays(5), "_page", page, "_skiprows", page, "_pagesize", 1));
-            assertEquals(List.of(expected.get(page)), rows.stream().map(CustomJobData::getStatus).toList());
+            assertEquals(List.of(expected.get(page)), rows.stream().map(CustomJobData::status).toList());
+            assertNull(rows.getFirst().parameterName());
+            assertNull(rows.getFirst().parameterValue());
         }
+    }
+
+    /**
+     * 管理者の結合結果で同じ型のID、権限名、権限コード、日時が正しい引数に対応することを確認する。
+     *
+     * @throws SQLException テスト行を登録できない場合
+     */
+    @Test
+    void mapsAdministratorAndRoleColumnsToRecordComponents() throws SQLException {
+        try (var statement = session.getConnection().createStatement()) {
+            statement.executeUpdate("""
+                    INSERT INTO ROOT_USER_ROLE_MNG_MT (SEQ_ROOT_USER_ROLE_MNG_MT_ID, REG_DATE, UPDATE_DATE)
+                    VALUES (81002, NOW(), NOW())
+                    """);
+            statement.executeUpdate("""
+                    INSERT INTO ROOT_ROLE_MT (SEQ_ROOT_ROLE_MT_ID, ROLE, ROLE_NAME, REG_DATE, UPDATE_DATE)
+                    VALUES (81004, '98', 'fixture', NOW(), NOW())
+                    """);
+            statement.executeUpdate("""
+                    INSERT INTO ROOT_USER_ROLE_DETAIL_MT
+                        (SEQ_ROOT_USER_ROLE_DETAIL_MT_ID, SEQ_ROOT_USER_ROLE_MNG_MT_ID,
+                         SEQ_ROOT_ROLE_MT_ID, REG_DATE, UPDATE_DATE)
+                    VALUES (81003, 81002, 81004, NOW(), NOW())
+                    """);
+            statement.executeUpdate("""
+                    INSERT INTO ROOT_LOGIN_INFO
+                        (SEQ_ROOT_LOGIN_INFO_ID, SEQ_ROOT_USER_ROLE_MNG_MT_ID, PASSWORD,
+                         PASSWORD_EXPIRE, REG_DATE, UPDATE_DATE)
+                    VALUES (81001, 81002, 'fixture', '2030-01-01', '2026-02-01', '2026-02-02')
+                    """);
+        }
+        var rows = session.getMapper(RootLoginInfoMapper.class).findActiveWithRoles(81001L);
+        assertEquals(1, rows.size());
+        var user = rows.getFirst();
+        assertEquals(81001L, user.seqRootLoginInfoId());
+        assertEquals(81002L, user.seqRootUserRoleMngMtId());
+        assertEquals(81003L, user.seqRootUserRoleDetailMtId());
+        assertFalse(user.deleteFlag());
+        assertNull(user.remarks());
+        assertEquals("98", user.role());
+        assertEquals("fixture", user.roleName());
+        assertEquals(LocalDateTime.of(2026, 2, 1, 0, 0), user.regDate());
+        assertEquals(user.regDate().plusDays(1), user.updateDate());
+        assertEquals(2030, user.passwordExpire().getYear());
     }
 
     /** 送信の二重開始と期限を超える再試行を拒否し、再取得時に試行回数を引き継ぐ。 */

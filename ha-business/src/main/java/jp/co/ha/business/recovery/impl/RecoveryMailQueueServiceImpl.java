@@ -22,8 +22,8 @@ import jp.co.ha.common.crypt.AesCrypter;
 import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.util.DateTimeUtil;
-import jp.co.ha.db.entity.custom.RecoveryAccount;
-import jp.co.ha.db.entity.custom.RecoveryMailRequest;
+import jp.co.ha.db.dto.RecoveryAccount;
+import jp.co.ha.db.dto.RecoveryMailRequest;
 
 /**
  * 送信申請の制限、依頼の排他取得、送信前のトークン発行と結果の反映を担当する。

@@ -10,7 +10,7 @@ import jp.co.ha.business.component.InquiryComponent.Status;
 import jp.co.ha.business.db.crud.read.InquiryManagementSelectService;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.annotation.Select;
-import jp.co.ha.db.entity.custom.CompositeInquiry;
+import jp.co.ha.db.dto.CompositeInquiry;
 import jp.co.ha.db.mapper.InquiryManagementMapper;
 
 /**

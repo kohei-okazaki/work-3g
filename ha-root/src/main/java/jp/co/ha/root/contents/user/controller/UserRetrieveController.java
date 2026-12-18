@@ -13,7 +13,7 @@ import jp.co.ha.business.db.crud.read.RootLoginInfoSearchService;
 import jp.co.ha.common.type.CommonFlag;
 import jp.co.ha.common.util.BeanUtil;
 import jp.co.ha.common.util.CollectionUtil;
-import jp.co.ha.db.entity.custom.CompositeRootUserInfo;
+import jp.co.ha.db.dto.CompositeRootUserInfo;
 import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.tools.response.RoleMtListApiResponse.Role;
@@ -76,11 +76,11 @@ public class UserRetrieveController
         response.setSeqLoginId(seqLoginId);
         response.setRoles(entityList.stream().map(e -> {
             Role role = new Role();
-            role.setValue(e.getRole());
-            role.setLabel(e.getRoleName());
+            role.setValue(e.role());
+            role.setLabel(e.roleName());
             return role;
         }).collect(Collectors.toList()));
-        response.setDeleteFlag(entity.getDeleteFlag() ? CommonFlag.TRUE.getValue()
+        response.setDeleteFlag(entity.deleteFlag() ? CommonFlag.TRUE.getValue()
                 : CommonFlag.FALSE.getValue());
         BeanUtil.copy(entity, response);
 

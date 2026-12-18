@@ -3,8 +3,8 @@ package jp.co.ha.business.db.crud.read;
 import java.util.List;
 import java.util.Optional;
 
+import jp.co.ha.db.dto.CompositeRootUserInfo;
 import jp.co.ha.db.entity.RootLoginInfo;
-import jp.co.ha.db.entity.custom.CompositeRootUserInfo;
 
 /**
  * 管理者サイトユーザログイン情報検索サービスインターフェース

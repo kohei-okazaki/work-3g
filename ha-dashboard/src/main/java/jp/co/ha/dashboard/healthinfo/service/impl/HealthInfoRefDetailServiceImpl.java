@@ -11,7 +11,7 @@ import jp.co.ha.business.dto.HealthInfoRefDetailDto;
 import jp.co.ha.common.util.BeanUtil;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoRefDetailService;
-import jp.co.ha.db.entity.custom.CompositeHealthInfo;
+import jp.co.ha.db.dto.CompositeHealthInfo;
 
 /**
  * 健康情報詳細サービス実装クラス
@@ -52,7 +52,7 @@ public class HealthInfoRefDetailServiceImpl implements HealthInfoRefDetailServic
 
             // 健康情報作成日時
             destDto.setHealthInfoRegDate(DateTimeUtil.toString(
-                    srcEntity.getHealthInfoRegDate(), YYYYMMDDHHMMSS));
+                    srcEntity.healthInfoRegDate(), YYYYMMDDHHMMSS));
         });
         return Optional.ofNullable(detailDto);
     }

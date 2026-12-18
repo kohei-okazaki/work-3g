@@ -27,12 +27,12 @@ import jp.co.ha.business.recovery.RecoverySecrets;
 import jp.co.ha.business.recovery.RecoverySettings;
 import jp.co.ha.common.aws.AwsSesComponent.RecoveryDeliveryResult;
 import jp.co.ha.common.crypt.AesCrypter;
-import jp.co.ha.db.entity.custom.RecoveryAccount;
-import jp.co.ha.db.entity.custom.RecoveryMailRequest;
+import jp.co.ha.db.dto.RecoveryAccount;
+import jp.co.ha.db.dto.RecoveryMailRequest;
 import jp.co.ha.db.mapper.UserMapper;
+import jp.co.ha.db.mapper.UserRecoveryMailRequestMapper;
 import jp.co.ha.db.mapper.UserRecoveryThrottleMapper;
 import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
-import jp.co.ha.db.mapper.UserRecoveryMailRequestMapper;
 
 /**
  * 回復メールの受付制限、送信権の取得、送信結果に応じたトークンと依頼の処理を検証する。

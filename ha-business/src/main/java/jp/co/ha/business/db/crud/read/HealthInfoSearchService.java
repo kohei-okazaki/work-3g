@@ -5,9 +5,9 @@ import java.util.List;
 import java.util.Optional;
 
 import jp.co.ha.common.db.SelectOption;
+import jp.co.ha.db.dto.CompositeHealthInfo;
+import jp.co.ha.db.dto.CompositeMonthlyRegData;
 import jp.co.ha.db.entity.HealthInfo;
-import jp.co.ha.db.entity.custom.CompositeHealthInfo;
-import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 
 /**
  * 健康情報検索サービスインターフェース

@@ -22,16 +22,16 @@ import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.aws.AwsSesComponent;
 import jp.co.ha.common.aws.AwsSystemsManagerComponent;
-import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
 import jp.co.ha.common.db.SelectOption.SortType;
+import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.type.BaseEnum;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.common.util.StringUtil;
+import jp.co.ha.db.dto.CompositeInquiry;
 import jp.co.ha.db.entity.InquiryManagement;
 import jp.co.ha.db.entity.InquiryTypeMt;
-import jp.co.ha.db.entity.custom.CompositeInquiry;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.JsonParser;
 import tools.jackson.databind.DeserializationContext;
@@ -226,7 +226,7 @@ public class InquiryComponent {
      */
     public String getInquiryBody(CompositeInquiry entity) throws BaseException {
 
-        try (InputStream is = s3.getS3ObjectByKey(entity.getS3Key());
+        try (InputStream is = s3.getS3ObjectByKey(entity.s3Key());
                 Reader r = new InputStreamReader(is);
                 BufferedReader br = new BufferedReader(r)) {
             StringBuilder sb = new StringBuilder();

@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="jp.co.ha.db.mapper.UserRecoveryMailRequestMapper">
 
-  <resultMap id="mailRequest" type="jp.co.ha.db.entity.custom.RecoveryMailRequest">
+  <resultMap id="mailRequest" type="jp.co.ha.db.dto.RecoveryMailRequest">
     <constructor>
       <idArg column="REQUEST_ID" javaType="_long"/>
       <arg column="MAIL_ADDRESS" javaType="String"/>

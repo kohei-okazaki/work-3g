@@ -14,9 +14,11 @@
     <result column="REG_DATE" jdbcType="TIMESTAMP" property="regDate" />
     <result column="UPDATE_DATE" jdbcType="TIMESTAMP" property="updateDate" />
   </resultMap>
-  <resultMap id="DailyCountResultMap" type="jp.co.ha.db.entity.custom.CompositeMonthlyRegData">
-    <result column="COUNT" jdbcType="INTEGER" property="count" />
-    <result column="DATE" jdbcType="TIMESTAMP" property="date" />
+  <resultMap id="DailyCountResultMap" type="jp.co.ha.db.dto.CompositeMonthlyRegData">
+    <constructor>
+      <arg name="count" column="COUNT" javaType="java.lang.Integer" jdbcType="INTEGER" />
+      <arg name="date" column="DATE" javaType="java.time.LocalDate" jdbcType="TIMESTAMP" />
+    </constructor>
   </resultMap>
 
   <insert id="insert" parameterType="jp.co.ha.db.entity.HealthInfo" useGeneratedKeys="true" keyProperty="seqHealthInfoId">
@@ -119,18 +121,20 @@
       DATE_FORMAT(HI.HEALTH_INFO_REG_DATE, '%Y-%m-%d');
   </select>
 
-  <resultMap id="DetailResultMap" type="jp.co.ha.db.entity.custom.CompositeHealthInfo">
-    <id column="SEQ_HEALTH_INFO_ID" jdbcType="BIGINT" property="seqHealthInfoId" />
-    <id column="SEQ_USER_ID" jdbcType="BIGINT" property="seqUserId" />
-    <result column="HEIGHT" jdbcType="DECIMAL" property="height" />
-    <result column="WEIGHT" jdbcType="DECIMAL" property="weight" />
-    <result column="BMI" jdbcType="DECIMAL" property="bmi" />
-    <result column="STANDARD_WEIGHT" jdbcType="DECIMAL" property="standardWeight" />
-    <result column="HEALTH_INFO_REG_DATE" jdbcType="TIMESTAMP" property="healthInfoRegDate" />
-    <result column="SEQ_BMI_RANGE_MT_ID" jdbcType="BIGINT" property="seqBmiRangeMtId" />
-    <result column="RANGE_MIN" jdbcType="INTEGER" property="rangeMin" />
-    <result column="RANGE_MAX" jdbcType="INTEGER" property="rangeMax" />
-    <result column="OVER_WEIGHT_STATUS" jdbcType="VARCHAR" property="overWeightStatus" />
+  <resultMap id="DetailResultMap" type="jp.co.ha.db.dto.CompositeHealthInfo">
+    <constructor>
+      <idArg name="seqHealthInfoId" column="SEQ_HEALTH_INFO_ID" javaType="java.lang.Long" jdbcType="BIGINT" />
+      <idArg name="seqUserId" column="SEQ_USER_ID" javaType="java.lang.Long" jdbcType="BIGINT" />
+      <arg name="height" column="HEIGHT" javaType="java.math.BigDecimal" jdbcType="DECIMAL" />
+      <arg name="weight" column="WEIGHT" javaType="java.math.BigDecimal" jdbcType="DECIMAL" />
+      <arg name="bmi" column="BMI" javaType="java.math.BigDecimal" jdbcType="DECIMAL" />
+      <arg name="standardWeight" column="STANDARD_WEIGHT" javaType="java.math.BigDecimal" jdbcType="DECIMAL" />
+      <arg name="healthInfoRegDate" column="HEALTH_INFO_REG_DATE" javaType="java.time.LocalDateTime" jdbcType="TIMESTAMP" />
+      <arg name="seqBmiRangeMtId" column="SEQ_BMI_RANGE_MT_ID" javaType="java.lang.Long" jdbcType="BIGINT" />
+      <arg name="rangeMin" column="RANGE_MIN" javaType="java.lang.Integer" jdbcType="INTEGER" />
+      <arg name="rangeMax" column="RANGE_MAX" javaType="java.lang.Integer" jdbcType="INTEGER" />
+      <arg name="overWeightStatus" column="OVER_WEIGHT_STATUS" javaType="java.lang.String" jdbcType="VARCHAR" />
+    </constructor>
   </resultMap>
 
   <select id="findActiveInPeriod" resultMap="BaseResultMap">
@@ -207,7 +211,7 @@
     LIMIT #{option.limit}
   </select>
 
-  <select id="findActiveDetail" parameterType="jp.co.ha.db.entity.custom.CompositeHealthInfoKey" resultMap="DetailResultMap">
+  <select id="findActiveDetail" parameterType="jp.co.ha.db.condition.CompositeHealthInfoKey" resultMap="DetailResultMap">
     SELECT
       <!-- HEALTH_INFO -->
       HI.SEQ_HEALTH_INFO_ID

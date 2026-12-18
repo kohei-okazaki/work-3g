@@ -17,13 +17,13 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageRequest;
 
-import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
 import jp.co.ha.common.db.SelectOption.SortType;
+import jp.co.ha.common.db.SelectOption;
+import jp.co.ha.db.condition.CompositeHealthInfoKey;
+import jp.co.ha.db.dto.CompositeHealthInfo;
+import jp.co.ha.db.dto.CompositeMonthlyRegData;
 import jp.co.ha.db.entity.HealthInfo;
-import jp.co.ha.db.entity.custom.CompositeHealthInfo;
-import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
-import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 import jp.co.ha.db.mapper.HealthInfoMapper;
 
 /**
@@ -47,12 +47,33 @@ public class HealthInfoSearchServiceImplTest {
         service = new HealthInfoSearchServiceImpl(mapper);
     }
 
+    /** 期間の片端が欠けている場合は対象なしとし、範囲を広げない。 */
+    @Test
+    void skipsIncompletePeriod() {
+        var date = LocalDateTime.of(2026, 1, 1, 0, 0);
+        var option = new SelectOptionBuilder().build();
+        assertTrue(service.findBySeqUserIdBetweenHealthInfoRegDate(42L, null, date, option).isEmpty());
+        assertTrue(service.findBySeqUserIdBetweenHealthInfoRegDate(42L, date, null, option).isEmpty());
+        assertEquals(0L, service.countBySeqUserIdBetweenHealthInfoRegDate(42L, null, date));
+        assertEquals(0L, service.countBySeqUserIdBetweenHealthInfoRegDate(42L, date, null));
+        verifyNoInteractions(mapper);
+    }
+
+    /** 健康情報IDと所有者IDのどちらかが欠けていれば明細を検索しない。 */
+    @Test
+    void skipsIncompleteDetailKey() {
+        assertNull(service.findHealthInfoDetail(100L, null));
+        assertNull(service.findHealthInfoDetail(null, 42L));
+        verifyNoInteractions(mapper);
+    }
+
     /**
      * 健康情報の詳細取得では利用者IDも検索キーに含める。
      */
     @Test
     void restrictsHealthInfoDetailToItsOwner() {
-        var detail = new CompositeHealthInfo();
+        var detail = new CompositeHealthInfo(null, null, null, null, null, null, null, null, null, null,
+                null);
         when(mapper.findActiveDetail(any(CompositeHealthInfoKey.class)))
                 .thenReturn(detail);
 
@@ -60,8 +81,8 @@ public class HealthInfoSearchServiceImplTest {
 
         var key = ArgumentCaptor.forClass(CompositeHealthInfoKey.class);
         verify(mapper).findActiveDetail(key.capture());
-        assertEquals(100L, key.getValue().getSeqHealthInfoId());
-        assertEquals(42L, key.getValue().getSeqUserId());
+        assertEquals(100L, key.getValue().seqHealthInfoId());
+        assertEquals(42L, key.getValue().seqUserId());
     }
 
     /**
@@ -72,7 +93,7 @@ public class HealthInfoSearchServiceImplTest {
         var options = new SelectOptionBuilder()
                 .orderBy("HEALTH_INFO_REG_DATE", SortType.DESC)
                 .pageable(PageRequest.of(2, 10)).build();
-        var details = List.of(new CompositeHealthInfo());
+        var details = List.of(new CompositeHealthInfo(null, null, null, null, null, null, null, null, null, null, null));
         when(mapper.findActiveDetails(options)).thenReturn(details);
 
         assertEquals(details, service.findHealthInfoDetailList(options));
@@ -101,7 +122,7 @@ public class HealthInfoSearchServiceImplTest {
     void returnsDailyCountsForMonthlyGraph() {
         var from = LocalDateTime.of(2026, 1, 1, 0, 0);
         var to = from.plusMonths(1).minusSeconds(1);
-        var counts = List.of(new CompositeMonthlyRegData());
+        var counts = List.of(new CompositeMonthlyRegData(null, null));
         when(mapper.selectDailyHealthInfoCounts(from, to)).thenReturn(counts);
         assertEquals(counts, service.findMonthly(from, to));
     }

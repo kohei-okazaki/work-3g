@@ -18,7 +18,7 @@ import jp.co.ha.batch.base.BatchConfig;
 import jp.co.ha.batch.base.DateFormatParameterValidator;
 import jp.co.ha.batch.listener.BatchJobListener;
 import jp.co.ha.business.io.file.csv.model.DailyUserCsvModel;
-import jp.co.ha.db.entity.custom.CompositeUser;
+import jp.co.ha.db.dto.CompositeUser;
 
 /**
  * ユーザ情報を日次の分析用CSVとして連携するジョブとステップを構成する。<br>

@@ -13,9 +13,9 @@ import jp.co.ha.common.crypt.Crypter;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.annotation.Select;
 import jp.co.ha.common.util.DateTimeUtil;
+import jp.co.ha.db.dto.CompositeMonthlyRegData;
+import jp.co.ha.db.dto.CompositeUser;
 import jp.co.ha.db.entity.User;
-import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
-import jp.co.ha.db.entity.custom.CompositeUser;
 import jp.co.ha.db.mapper.UserMapper;
 
 /**

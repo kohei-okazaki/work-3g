@@ -27,9 +27,9 @@ import jp.co.ha.common.aws.AwsSystemsManagerComponent;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.SystemException;
+import jp.co.ha.db.dto.CompositeInquiry;
 import jp.co.ha.db.entity.InquiryManagement;
 import jp.co.ha.db.entity.InquiryTypeMt;
-import jp.co.ha.db.entity.custom.CompositeInquiry;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -93,8 +93,8 @@ public class InquiryComponentTest {
     void readsEntireBodyOrEmptyFile() throws BaseException {
         var storage = mock(AwsS3Component.class);
         var inquiries = new InquiryComponent(null, null, null, null, null, storage, null, null);
-        var record = new CompositeInquiry();
-        record.setS3Key("inquiry/test");
+        var record = new CompositeInquiry(null, null, null, null, null, null, null, null, "inquiry/test",
+                null, null);
         when(storage.getS3ObjectByKey("inquiry/test")).thenReturn(
                 new ByteArrayInputStream("確認\r\n依頼".getBytes(StandardCharsets.UTF_8)), InputStream.nullInputStream());
 
@@ -112,8 +112,8 @@ public class InquiryComponentTest {
     void reportsUnreadableBodyAsBusinessFailure() throws Exception {
         var storage = mock(AwsS3Component.class);
         var inquiries = new InquiryComponent(null, null, null, null, null, storage, null, null);
-        var record = new CompositeInquiry();
-        record.setS3Key("inquiry/test");
+        var record = new CompositeInquiry(null, null, null, null, null, null, null, null, "inquiry/test",
+                null, null);
         var input = mock(InputStream.class);
         var failure = new IOException("read failed");
         when(storage.getS3ObjectByKey("inquiry/test")).thenReturn(input);

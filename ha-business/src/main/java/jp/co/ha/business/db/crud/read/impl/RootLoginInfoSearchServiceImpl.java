@@ -8,8 +8,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import jp.co.ha.business.db.crud.read.RootLoginInfoSearchService;
 import jp.co.ha.common.db.annotation.Select;
+import jp.co.ha.db.dto.CompositeRootUserInfo;
 import jp.co.ha.db.entity.RootLoginInfo;
-import jp.co.ha.db.entity.custom.CompositeRootUserInfo;
 import jp.co.ha.db.mapper.RootLoginInfoMapper;
 
 /**

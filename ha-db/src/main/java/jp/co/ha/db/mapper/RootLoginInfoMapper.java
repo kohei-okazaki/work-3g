@@ -4,8 +4,8 @@ import java.util.List;
 
 import org.apache.ibatis.annotations.Param;
 
+import jp.co.ha.db.dto.CompositeRootUserInfo;
 import jp.co.ha.db.entity.RootLoginInfo;
-import jp.co.ha.db.entity.custom.CompositeRootUserInfo;
 
 /**
  * 管理者ログイン情報の検索・登録・更新を行う。

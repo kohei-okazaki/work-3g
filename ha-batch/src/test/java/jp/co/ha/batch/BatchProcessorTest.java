@@ -13,8 +13,8 @@ import jp.co.ha.batch.analysis.DailyUserProcessor;
 import jp.co.ha.batch.healthInfoMigrate.HealthInfoMigrateProcessor;
 import jp.co.ha.batch.monthlyHealthInfoSummary.MonthlyHealthInfoSummaryProcessor;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
+import jp.co.ha.db.dto.CompositeUser;
 import jp.co.ha.db.entity.HealthInfo;
-import jp.co.ha.db.entity.custom.CompositeUser;
 
 /**
  * 移行APIと月次・日次CSVに出力する値の対応と日付形式を検証する。

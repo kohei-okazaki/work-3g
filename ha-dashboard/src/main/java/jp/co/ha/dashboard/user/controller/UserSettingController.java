@@ -32,7 +32,7 @@ import jp.co.ha.common.type.CommonFlag;
 import jp.co.ha.common.web.controller.BaseWizardController;
 import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
 import jp.co.ha.dashboard.user.form.UserSettingForm;
-import jp.co.ha.db.entity.custom.CompositeUser;
+import jp.co.ha.db.dto.CompositeUser;
 
 /**
  * 健康管理_ユーザ設定コントローラ

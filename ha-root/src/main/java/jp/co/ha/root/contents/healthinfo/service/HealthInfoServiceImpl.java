@@ -9,13 +9,13 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
-import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
+import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.util.BeanUtil;
 import jp.co.ha.common.util.PagingView;
 import jp.co.ha.common.util.PagingViewFactory;
-import jp.co.ha.root.contents.healthinfo.response.HealthInfoListApiResponse;
 import jp.co.ha.root.contents.healthinfo.response.HealthInfoListApiResponse.HealthInfoResponse;
+import jp.co.ha.root.contents.healthinfo.response.HealthInfoListApiResponse;
 
 /**
  * 健康情報サービス実装クラス
@@ -50,7 +50,7 @@ public class HealthInfoServiceImpl implements HealthInfoService {
                 .findHealthInfoDetailList(selectOption).stream().map(e -> {
                     HealthInfoListApiResponse.HealthInfoResponse response = new HealthInfoListApiResponse.HealthInfoResponse();
                     BeanUtil.copy(e, response);
-                    response.setBmiStatus(getBmiStatus(e.getOverWeightStatus()));
+                    response.setBmiStatus(getBmiStatus(e.overWeightStatus()));
                     return response;
                 }).collect(Collectors.toList());
 

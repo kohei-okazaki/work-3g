@@ -20,9 +20,9 @@ import jp.co.ha.business.recovery.RecoverySecrets;
 import jp.co.ha.business.recovery.RecoverySettings;
 import jp.co.ha.common.aws.AwsSesComponent.RecoveryDeliveryResult;
 import jp.co.ha.common.crypt.AesCrypter;
-import jp.co.ha.db.entity.custom.RecoveryAccount;
-import jp.co.ha.db.entity.custom.RecoveryMailRequest;
-import jp.co.ha.db.entity.custom.RecoveryToken;
+import jp.co.ha.db.dto.RecoveryAccount;
+import jp.co.ha.db.dto.RecoveryMailRequest;
+import jp.co.ha.db.dto.RecoveryToken;
 
 /**
  * 回復の照合、更新の対象制限、送信依頼の処理境界を検証する。

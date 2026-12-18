@@ -54,7 +54,9 @@
 
 複数の条件を組み合わせる健康情報の検索では [condition](src/main/java/jp/co/ha/db/condition/) の `HealthInfoPeriodCondition` と `HealthInfoCountCondition` を使う。単一の値や固定条件には専用の引数と SQL を使う。並び順は同パッケージの `SortColumns` で検証する。[全16テーブルの検索条件と削減量](../ha-docs/content/04_plans/1337/plan.md)
 
-単一主キーは Entity に直接保持する。ファイル設定と複合ユーザの検索にはユーザ ID、お知らせの物理削除にはお知らせ ID を渡す。健康情報の詳細検索には [CompositeHealthInfoKey](src/main/java/jp/co/ha/db/entity/custom/CompositeHealthInfoKey.java) で健康情報 ID と所有者のユーザ ID を両方渡す。[主キーと利用箇所の一覧](../ha-docs/content/04_plans/1336/plan.md)
+単一主キーは Entity に直接保持する。ファイル設定と複合ユーザの検索にはユーザ ID、お知らせの物理削除にはお知らせ ID を渡す。健康情報の詳細検索には [CompositeHealthInfoKey](src/main/java/jp/co/ha/db/condition/CompositeHealthInfoKey.java) で健康情報 ID と所有者のユーザ ID を両方渡す。[主キーと利用箇所の一覧](../ha-docs/content/04_plans/1336/plan.md)
+
+結合・集計・部分取得の結果は [dto](src/main/java/jp/co/ha/db/dto/) に配置する。変更しない結果は record とし、MyBatis の constructor で列と引数を対応付ける。CompositeUser は検索後に EntityCrypter がメールアドレスを復号して書き戻すため setter を持つ。[型ごとの判断とコード量](../ha-docs/content/04_plans/1340/plan.md)
 
 一覧は [ページング対象の12件](../ha-docs/content/04_plans/1339/plan.md) で MySQL の `LIMIT` に開始位置と件数をバインドする。画面・API は `Pageable`、Batch は Reader の `_skiprows` と `_pagesize` を使う。同順位の行は主キーで順序を確定する。実行履歴は実行単位でページを切ってから引数を結合する。
 

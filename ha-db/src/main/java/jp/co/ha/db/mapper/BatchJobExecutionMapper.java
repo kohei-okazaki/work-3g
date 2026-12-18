@@ -5,7 +5,7 @@ import java.util.List;
 
 import org.springframework.data.domain.Pageable;
 
-import jp.co.ha.db.entity.custom.CustomJobData;
+import jp.co.ha.db.dto.CustomJobData;
 
 /**
  * 標準のジョブ照会では取得できない実行単位のページと起動引数、日次分析対象を取得する。

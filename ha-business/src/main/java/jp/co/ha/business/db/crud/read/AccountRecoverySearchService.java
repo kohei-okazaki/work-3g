@@ -3,9 +3,9 @@ package jp.co.ha.business.db.crud.read;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import jp.co.ha.db.entity.custom.RecoveryAccount;
-import jp.co.ha.db.entity.custom.RecoveryMailRequest;
-import jp.co.ha.db.entity.custom.RecoveryToken;
+import jp.co.ha.db.dto.RecoveryAccount;
+import jp.co.ha.db.dto.RecoveryMailRequest;
+import jp.co.ha.db.dto.RecoveryToken;
 
 /**
  * 回復処理で使用するユーザ情報、トークンと送信依頼を取得する。

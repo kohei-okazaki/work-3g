@@ -6,7 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import jp.co.ha.batch.base.BatchProperties;
-import jp.co.ha.db.entity.custom.CompositeUser;
+import jp.co.ha.db.dto.CompositeUser;
 import jp.co.ha.db.mapper.UserMapper;
 
 /**

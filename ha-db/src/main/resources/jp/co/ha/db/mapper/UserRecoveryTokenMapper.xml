@@ -20,7 +20,7 @@
       #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP})
   </insert>
 
-  <resultMap id="token" type="jp.co.ha.db.entity.custom.RecoveryToken">
+  <resultMap id="token" type="jp.co.ha.db.dto.RecoveryToken">
     <constructor>
       <idArg column="SEQ_USER_RECOVERY_TOKEN_ID" javaType="_long"/>
       <arg column="SEQ_USER_ID" javaType="_long"/>
