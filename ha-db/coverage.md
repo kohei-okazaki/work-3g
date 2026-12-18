@@ -1,25 +1,33 @@
 # ha-db のテストとカバレッジ
 
-Entity や結合検索の結果型も含め、モジュール全体の行カバレッジに POM の下限 16.4% を適用する。[下限の算出根拠](../ha-docs/java-coverage.md)
+Entity・検索条件・取得専用 DTO も含め、モジュール全体の行カバレッジに [POM](pom.xml) の下限 16.4% を適用する。[下限の算出根拠](../ha-docs/java-coverage.md)
 
 [#1345 の最適化前の計測結果](baseline-1345.md) に全 Java モジュールの比較基準と専用 MySQL の結果を記録する。
 
 ## 実行方法
 
-リポジトリルートで JDK 25、Maven、UTF-8 を使う。全利用先を含む標準検証は `bash ha-tools/scripts/verification/java.sh --all`。ha-db に絞った再計測では、同じソースの ha-common を使うため `-am` を指定する。
+リポジトリルートで JDK 25、Maven、UTF-8 を使う。[DB 規約の検証項目](../.agents/guidelines/database.md#テスト品質検証) に沿って JUnit を更新したら、次の順で確認する。
+
+1. `bash ha-tools/scripts/verification/java.sh --all` で全利用先の JUnit、JaCoCo、Checkstyle、SpotBugs と既知指摘の比較を実行する。標準検証は `integration` タグを除外する。
+2. 下記の結合テストで SQL の実行結果を確認する。業務層の永続化・トランザクションにも影響する場合は、ha-db を含めて `mvn -f ha-pom/pom.xml -pl :ha-business -am test -P local -Dgroups=integration -Dha.mysql.integration=true` を実行する。API 契約も対象なら `:ha-business` を `:ha-api` に替える。
+3. 各回の [レポート](../ha-docs/verification.md) で対象テストの実行件数・失敗・スキップと品質判定を確認する。SQL と XML の検証は行カバレッジだけでは判定できない。
+
+### ha-db の個別実行
+
+同じソースの ha-common を使うため、`-am` を指定する。
 
 ```bash
 # 単体のみ。CI と同じタグ条件
 mvn -f ha-pom/pom.xml -pl :ha-db -am clean test jacoco:report -P local '-Dgroups=!integration'
 
-# 結合のみ
-mvn -f ha-pom/pom.xml -pl :ha-db -am clean test -P local -Dgroups=integration
+# 結合のみ。標準検証のレポートを消さずに実行する
+mvn -f ha-pom/pom.xml -pl :ha-db -am test -P local -Dgroups=integration
 
 # 単体と結合を同時に計測
 mvn -f ha-pom/pom.xml -pl :ha-db -am clean test jacoco:report -P local
 ```
 
-各回の `clean` で前回の結果が消えるため、比較時は ha-db/target/site/jacoco の CSV と XML、ha-db/target/surefire-reports を先に退避する。結合を含む値は同時実行の結果を使い、別々に取得した実行行数を加算しない。
+`clean` で前回の結果が消えるため、比較時は `ha-db/target/site/jacoco` の CSV と XML、`ha-db/target/surefire-reports` を先に退避する。`clean` なしで結合テストを追加すると以前のレポートも残るので、今回の実行件数は Maven の集計で確認する。結合を含むカバレッジは同時実行の結果を使い、別々に取得した実行行数を加算しない。
 
 [MapperMySqlTest](src/test/java/jp/co/ha/db/mapper/MapperMySqlTest.java) には Docker と `mysql:9.7.4` を取得・実行できる環境が必要。Testcontainers 2.0.5 が起動した専用 MySQL に Flyway 12.11.0 で [マイグレーション](src/main/resources/db/migration/) を適用する。各テストで自動コミットを切った SqlSession を開き、終了時にロールバックして閉じる。クラス終了時にコンテナを停止する。開発 DB や AWS の設定は不要。
 
@@ -35,7 +43,7 @@ mvn -f ha-pom/pom.xml -pl :ha-db -am clean test jacoco:report -P local
 
 ## Issue #1335 の計測履歴
 
-[変更前後の指標と検証記録](../ha-docs/content/04_plans/1338/tasks.md)。未使用の検索を廃止したため、残した型のうち未実行のコードが増えた。単体の行カバレッジは 981/4,887（20.07%）から 811/4,887（16.60%）に変化した。XML と抽象メソッドの削除では計測対象行は減らない。
+[変更前後の指標と検証記録](../ha-docs/content/04_plans/1335/tasks.md)。未使用の検索を廃止したため、残した型のうち未実行のコードが増えた。単体の行カバレッジは 981/4,887（20.07%）から 811/4,887（16.60%）に変化した。XML と抽象メソッドの削除では計測対象行は減らない。
 
 ## [Issue #1289](../ha-docs/content/04_plans/1289/tasks.md) の変更前後
 

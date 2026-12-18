@@ -48,7 +48,7 @@ flowchart LR
 | [`ha-calc-api`](ha-calc-api/) | 基礎健康指標、カロリー、肺活量を計算する Lambda と API Gateway、独立した CloudFormation と配布手順。 |
 | [`ha_track`](ha_track/) | 健康情報連携 API と DynamoDB への蓄積。Docker・AWS でのサービス名は `ha-track`。 |
 | [`ha-business`](ha-business/) | Java アプリが共有する業務処理、DB 操作用サービス、HTTP クライアント、AWS や Slack への連携、業務 DTO。 |
-| [`ha-db`](ha-db/) | 主キーを直接保持するテーブル別 Entity、検索条件と所有者確認用の CompositeHealthInfoKey、取得専用 DTO、用途別の操作を持つテーブル別 Mapper、SQL マッピング、DB 設定、キャッシュ、Flyway マイグレーション。 |
+| [`ha-db`](ha-db/) | テーブル別 Entity、検索条件、取得専用 DTO、用途別の操作を持つ Mapper と同名 XML、DB 設定、キャッシュ、Flyway マイグレーション。 |
 | [`ha-common`](ha-common/) | 例外、入力検証、変換、ファイル入出力などの Java 共通処理。 |
 | [`ha-pom`](ha-pom/pom.xml) | Java モジュールの Maven 親 POM 兼集約 POM。共通の依存宣言・バージョン、環境プロファイルと品質チェックを管理。 |
 | [`ha-build`](ha-build/) とルートの `Dockerfile.*` | ローカル開発の Compose、起動スクリプト、コンテナのビルド定義。 |
@@ -107,7 +107,7 @@ Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を
 
 ## データベースとマイグレーション
 
-[Flyway の DDL](ha-db/src/main/resources/db/migration/) を DB 構造の正とする。[Mapper](ha-db/README.md#mybatis) は主テーブルごとにまとめ、論理削除、所有者、期限などの条件を用途別の SQL に明示する。新規・移行時のテーブル別 Mapper と横断処理の判断は [DB 規約](.agents/guidelines/database.md) に従う。
+[Flyway の DDL](ha-db/src/main/resources/db/migration/) を DB 構造の正とする。業務 SQL は [テーブル別 Mapper と XML](ha-db/README.md#mybatis) で管理する。型と Mapper の選択は [DB 規約](.agents/guidelines/database.md)、有効データの範囲と並び順は [共通データ検索仕様](ha-docs/content/03_design/共通データ検索仕様.md)、検証方法は [ha-db のテスト手順](ha-db/coverage.md) を参照する。
 
 - **MySQL** は Java の四つのアプリが共有する。健康情報、利用者・管理者、マスタ、問い合わせ、API ログ、Spring Batch メタデータを保持する。業務 SQL は MyBatis、バッチのジョブ管理は Spring Batch JDBC を使用する。[DB モジュール](ha-db/) · [バッチ設定](ha-batch/src/main/resources/application.yml)
 - **MyBatis** は [親 POM](ha-pom/pom.xml) で全 Java モジュールに Starter を共通宣言し、本体と MyBatis-Spring のバージョンは Starter に従う。[DbConfig](ha-db/src/main/java/jp/co/ha/db/config/DbConfig.java) の `@MapperScan` で Mapper を登録し、同じクラスパス位置の同名 XML を読み込む。共通の設定変更が必要な場合は [common.yml](ha-common/src/main/resources/common.yml) に集約する。

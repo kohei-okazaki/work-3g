@@ -1,7 +1,7 @@
 # ha-db
 
 ## 概要
-健康管理アプリのDBアクセスやEntityを管理するプロジェクト
+健康管理アプリの DB アクセスと Flyway マイグレーションを管理する。開発時の参照先は [ha-db の作業手順](AGENTS.md) にまとめている。
 
 ## テーブル別 Mapper があるテーブル一覧
 詳細は [ha-docs/db/DB.xlsx](../ha-docs/db/DB.xlsx) を参照
@@ -48,9 +48,9 @@
 
 ## MyBatis
 
-[Flyway DDL](src/main/resources/db/migration/)、[既存の型](src/main/java/jp/co/ha/db/entity/)、[Mapper](src/main/java/jp/co/ha/db/mapper/) と [XML](src/main/resources/jp/co/ha/db/mapper/) を照合する。配置・SQL の判断は [DB 規約](../.agents/guidelines/database.md) に従う。
+[Flyway DDL](src/main/resources/db/migration/) に対応する [Entity](src/main/java/jp/co/ha/db/entity/)、[Mapper](src/main/java/jp/co/ha/db/mapper/) と [XML](src/main/resources/jp/co/ha/db/mapper/) を管理する。型・SQL・テストの判断基準は [DB 規約](../.agents/guidelines/database.md) を参照する。
 
-テーブルごとに利用中の操作だけを公開する。[#1338 の対応表](../ha-docs/content/04_plans/1338/plan.md) に用途、呼び出し元、統合先を記載した。
+健康情報の期間検索を追う場合は、[HealthInfoMapper](src/main/java/jp/co/ha/db/mapper/HealthInfoMapper.java) の `findActiveInPeriod` と `countActiveInPeriod` を [同名 XML](src/main/resources/jp/co/ha/db/mapper/HealthInfoMapper.xml) で照合する。どちらも期間と未削除条件を使う。ユーザ ID を省略すると、一覧は全利用者が対象になり、利用者別の件数は 0 件になる。[他の用途と呼び出し元](../ha-docs/content/04_plans/1338/plan.md)
 
 複数の条件を組み合わせる健康情報の検索では [condition](src/main/java/jp/co/ha/db/condition/) の `HealthInfoPeriodCondition` と `HealthInfoCountCondition` を使う。単一の値や固定条件には専用の引数と SQL を使う。並び順は同パッケージの `SortColumns` で検証する。[全16テーブルの検索条件と削減量](../ha-docs/content/04_plans/1337/plan.md)
 

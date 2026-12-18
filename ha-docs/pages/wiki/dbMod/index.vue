@@ -13,6 +13,13 @@
     <v-row align="center">
       <v-col sm="12">
         <div class="text-left">
+          <p>
+            Java 側の変更は
+            <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/.agents/guidelines/database.md">DB 開発規約</a>
+            に従い、変更した SQL とマッピングを
+            <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/ha-db/coverage.md">JUnit と専用 MySQL</a>
+            で検証する。
+          </p>
           <v-expansion-panels multiple>
             <v-expansion-panel>
               <v-expansion-panel-header class="text-subtitle-1">テーブル追加</v-expansion-panel-header>
@@ -35,10 +42,8 @@
                 <details>
                   <summary>Java側対応</summary>
                   <ol>
-                    <li>Flyway の DDL を正として、Codex で ha-db を編集する。追加するテーブルの Entity、Key、Example、Mapper と同名の Mapper XML を用意する。</li>
-                    <li>物理テーブル名の大文字・小文字、列の型、主キー、ResultMap を DDL と照合する。</li>
-                    <li>単一テーブルの検索と更新はテーブル別 Mapper にまとめ、類似クラスを増やさない。</li>
-                    <li>ha-db/coverage.md に従い、Mapper の契約と専用 MySQL での実行結果を確認する。</li>
+                    <li>追加したテーブルを使う業務と、読み書きする列を確認する。</li>
+                    <li>Flyway の DDL でテーブル名・主キー・列の型を確認し、必要な型とテーブル別 Mapper、同名の XML に業務で使う操作を実装する。</li>
                   </ol>
                 </details>
               </v-expansion-panel-content>
@@ -65,10 +70,8 @@
                 <details>
                   <summary>Java側対応</summary>
                   <ol>
-                    <li>Flyway の DDL を正として、Codex で ha-db を編集する。既存の Entity、Example、Mapper XML を直接修正し、必要に応じて Key と Mapper も更新する。</li>
-                    <li>物理テーブル名の大文字・小文字、列の型、主キー、ResultMap を DDL と照合する。</li>
-                    <li>単一テーブルの検索と更新はテーブル別 Mapper にまとめ、類似クラスを増やさない。</li>
-                    <li>ha-db/coverage.md に従い、Mapper の契約と専用 MySQL での実行結果を確認する。</li>
+                    <li>追加列の型、NULL の可否、既定値を Flyway の DDL で確認する。</li>
+                    <li>対象列を扱う Entity、検索条件、取得専用 DTO と既存 Mapper の SQL・結果マッピングを見直す。</li>
                   </ol>
                 </details>
               </v-expansion-panel-content>
@@ -98,7 +101,7 @@
                       <p>
                         ha-db/src/main/resources/db/migrationに新しいバージョンのsqlファイルを作成
                       </p>
-                      <p>ファイル内容はJavaで作成したDMLを追記</p>
+                      <p>作成した SQL ファイルに、確認済みの DML を記載する。</p>
                     </li>
                     <li>
                       <p>以下のコマンドをwsl上で実行</p>

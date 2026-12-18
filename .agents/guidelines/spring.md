@@ -16,7 +16,7 @@
 - `${機能名}` は `user`、`healthinfo` などの機能を表すパッケージ名とする。
 - `ha-root` の各機能は `contents` 配下に配置する。
 - CRUD用Serviceは機能単位で分割せず、`jp.co.ha.business.db.crud` に集約する。
-- `ha-db` は機能単位ではなく、DBアクセスに関する責務単位でパッケージを分割する。
+- `ha-db` の責務別パッケージは [DB 規約](database.md) を参照する。
 - モジュール全体に関係する設定、セキュリティ、共通例外処理などは、各モジュールのルートパッケージ配下に責務単位で配置する。
 - 使用するクラスが存在しないパッケージは作成しない。
 
@@ -30,11 +30,6 @@
 | ha-root | モジュール固有Service | `jp.co.ha.root.contents.${機能名}.service` |
 | ha-business | 機能用Service | `jp.co.ha.business.${機能名}.service` |
 | ha-business | CRUD用Service | `jp.co.ha.business.db.crud` |
-| ha-db | Config | `jp.co.ha.db.config` |
-| ha-db | Mapper | `jp.co.ha.db.mapper` |
-| ha-db | Entity | `jp.co.ha.db.entity` |
-| ha-db | DTO | `jp.co.ha.db.dto` |
-| ha-db | Condition | `jp.co.ha.db.condition` |
 
 - 各機能のDTO、Validator、Calculatorなどは、必要に応じて当該機能の配下に `dto`、`validator`、`calculator` などの責務別パッケージを設ける。
 - `src/test/java` 配下のパッケージ構成は、対応する `src/main/java` 配下のパッケージ構成と一致させる。
@@ -80,7 +75,7 @@ Controller（ha-api / ha-dashboard / ha-root）
 ### 機能用Service（ha-business）
 
 - 機能単位のビジネスロジック、業務処理の実行順序、業務上の入力値チェック、認可およびデータ整合性を管理する。
-- 業務処理のトランザクション境界を管理する。
+- 複数の Mapper を使う場合も、業務処理の実行順序とトランザクション境界を管理する。
 - 必要に応じてCRUD用Service、Mapper、Calculator、Validatorなどを呼び出す。
 - 特定のアプリケーションモジュールやHTTP、JSON、画面表示形式に依存しない。
 - 日付や数値は適切なデータ型で扱い、表示目的の文字列変換は行わない。
@@ -96,7 +91,7 @@ Controller（ha-api / ha-dashboard / ha-root）
 
 ## DBアクセス（ha-db）
 
-- MapperによるSQLの実行とマッピングを担当する。テーブルごとの配置、Entity・DTO・Conditionの使い分けとSQLの実装は[DB規約](database.md)に従う。
+- Mapper による SQL の実行とマッピングを担当する。
 - ビジネスロジックを実装しない。
 - `ha-business` や各アプリケーションモジュールに依存しない。
 
