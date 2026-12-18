@@ -14,7 +14,7 @@
     FROM INQUIRY_STATUS_MT
     WHERE DELETE_FLAG = FALSE
     <if test="option != null and (!option.orderBy.isEmpty())">
-      ORDER BY ${@jp.co.ha.db.entity.SortColumns@INQUIRY_STATUS_MT.orderBy(option.orderBy, false)}
+      ORDER BY ${@jp.co.ha.db.condition.SortColumns@INQUIRY_STATUS_MT.orderBy(option.orderBy, false)}
     </if>
   </select>
 </mapper>

@@ -60,7 +60,7 @@
     FROM NEWS_INFO
     WHERE DELETE_FLAG = FALSE
     <if test="option != null and (option.pageable != null or !option.orderBy.isEmpty())">
-      ORDER BY ${@jp.co.ha.db.entity.SortColumns@NEWS_INFO.orderBy(option.orderBy, option.pageable != null)}
+      ORDER BY ${@jp.co.ha.db.condition.SortColumns@NEWS_INFO.orderBy(option.orderBy, option.pageable != null)}
     </if>
     <if test="option != null and option.pageable != null">
       LIMIT #{option.pageable.offset}, #{option.pageable.pageSize}

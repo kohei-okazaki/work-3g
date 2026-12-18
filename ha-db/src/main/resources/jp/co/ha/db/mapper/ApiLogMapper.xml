@@ -66,7 +66,7 @@
     FROM API_LOG
     WHERE DELETE_FLAG = FALSE
     <if test="option != null and (option.pageable != null or !option.orderBy.isEmpty())">
-      ORDER BY ${@jp.co.ha.db.entity.SortColumns@API_LOG.orderBy(option.orderBy, option.pageable != null)}
+      ORDER BY ${@jp.co.ha.db.condition.SortColumns@API_LOG.orderBy(option.orderBy, option.pageable != null)}
     </if>
     <if test="option != null and option.pageable != null">
       LIMIT #{option.pageable.offset}, #{option.pageable.pageSize}

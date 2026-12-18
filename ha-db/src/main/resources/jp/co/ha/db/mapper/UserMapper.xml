@@ -235,7 +235,7 @@
     WHERE
       U.DELETE_FLAG = FALSE
     <if test="option != null and (option.pageable != null or !option.orderBy.isEmpty())">
-      order by ${@jp.co.ha.db.entity.SortColumns@USER.joinedOrderBy(option.orderBy, option.pageable != null)}
+      order by ${@jp.co.ha.db.condition.SortColumns@USER.joinedOrderBy(option.orderBy, option.pageable != null)}
     </if>
     <if test="option != null and option.pageable != null">
       LIMIT #{option.pageable.offset}, #{option.pageable.pageSize}

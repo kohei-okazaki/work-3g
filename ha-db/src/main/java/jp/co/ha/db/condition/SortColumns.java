@@ -1,4 +1,4 @@
-package jp.co.ha.db.entity;
+package jp.co.ha.db.condition;
 
 import java.util.Locale;
 import java.util.Set;

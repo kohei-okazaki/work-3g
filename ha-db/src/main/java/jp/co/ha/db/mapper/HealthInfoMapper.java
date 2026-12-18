@@ -6,6 +6,8 @@ import java.util.List;
 import org.apache.ibatis.annotations.Param;
 
 import jp.co.ha.common.db.SelectOption;
+import jp.co.ha.db.condition.HealthInfoCountCondition;
+import jp.co.ha.db.condition.HealthInfoPeriodCondition;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.custom.CompositeHealthInfo;
 import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
@@ -68,37 +70,23 @@ public interface HealthInfoMapper {
     /**
      * 期間内の有効な健康情報を取得する。ユーザIDがnullなら全利用者を対象とする。
      *
-     * @param seqUserId
-     *     ユーザID
-     * @param from
-     *     開始日時（含む）
-     * @param to
-     *     終了日時（含む）
+     * @param period
+     *     ユーザIDと登録日時の範囲
      * @param option
      *     検索時の並び順と取得範囲
      * @return 検索結果の一覧
      */
-    List<HealthInfo> findActiveInPeriod(
-            @Param("seqUserId") Long seqUserId,
-            @Param("from") LocalDateTime from,
-            @Param("to") LocalDateTime to,
+    List<HealthInfo> findActiveInPeriod(@Param("period") HealthInfoPeriodCondition period,
             @Param("option") SelectOption option);
 
     /**
-     * ユーザの期間内の有効な健康情報を数える。
+     * 期間内の有効な健康情報をユーザ指定で数える。
      *
-     * @param seqUserId
-     *     ユーザID
-     * @param from
-     *     開始日時（含む）
-     * @param to
-     *     終了日時（含む）
-     * @return 該当件数
+     * @param period
+     *     ユーザIDと登録日時の範囲
+     * @return 該当件数。ユーザIDが未指定の場合は0件
      */
-    long countActiveInPeriod(
-            @Param("seqUserId") Long seqUserId,
-            @Param("from") LocalDateTime from,
-            @Param("to") LocalDateTime to);
+    long countActiveInPeriod(HealthInfoPeriodCondition period);
 
     /**
      * 本人の有効な健康情報をIDで取得する。
@@ -116,13 +104,11 @@ public interface HealthInfoMapper {
     /**
      * 指定されたIDで絞り込んで有効な健康情報を数える。
      *
-     * @param seqHealthInfoId
-     *     健康情報ID
-     * @param seqUserId
-     *     ユーザID
+     * @param condition
+     *     件数取得に用いる任意のID
      * @return 該当件数
      */
-    long countActive(@Param("seqHealthInfoId") Long seqHealthInfoId, @Param("seqUserId") Long seqUserId);
+    long countActive(HealthInfoCountCondition condition);
 
     /**
      * 本人の有効な健康情報を上限件数まで取得する。

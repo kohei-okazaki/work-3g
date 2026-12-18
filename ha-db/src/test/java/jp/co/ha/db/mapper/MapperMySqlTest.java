@@ -27,6 +27,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
 import org.testcontainers.mysql.MySQLContainer;
 
+import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
+import jp.co.ha.common.db.SelectOption.SortType;
+import jp.co.ha.db.condition.HealthInfoCountCondition;
+import jp.co.ha.db.condition.HealthInfoPeriodCondition;
 import jp.co.ha.db.entity.ApiLog;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
@@ -38,10 +42,6 @@ import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
 import jp.co.ha.db.entity.custom.CompositeInquiry;
 import jp.co.ha.db.entity.custom.CompositeMonthlyRegData;
 import jp.co.ha.db.entity.custom.CustomJobData;
-
-import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
-
-import jp.co.ha.common.db.SelectOption.SortType;
 
 /**
  * Flywayで構築した専用MySQLで明細、集計、問い合わせ一覧と回復メールのSQLを検証する。
@@ -214,21 +214,82 @@ public class MapperMySqlTest {
         assertEquals(0, mapper.deleteByRoleManagementId(92001L));
     }
 
+    /**
+     * 複数の利用者で期間の両端とID指定の組み合わせを確認する。
+     * 期間一覧でのみ利用者の省略を許し、件数検索と前回検索では本人の範囲を維持する。
+     */
+    @Test
+    void distinguishesOptionalFiltersFromRequiredOwnership() {
+        var mapper = session.getMapper(HealthInfoMapper.class);
+        var from = LocalDateTime.of(2026, 3, 1, 0, 0);
+        var to = from.plusDays(1);
+        var first = insertMeasurement(mapper, 1L, from, false);
+        var other = insertMeasurement(mapper, 2L, from.plusSeconds(1), false);
+        insertMeasurement(mapper, 1L, to.minusSeconds(1), true);
+        var last = insertMeasurement(mapper, 1L, to, false);
+        var order = new SelectOptionBuilder().orderBy("SEQ_HEALTH_INFO_ID", SortType.ASC).build();
+        var all = new HealthInfoPeriodCondition(null, from, to);
+        assertEquals(List.of(first, other, last), mapper.findActiveInPeriod(all, order).stream()
+                .map(HealthInfo::getSeqHealthInfoId).toList());
+        assertEquals(0L, mapper.countActiveInPeriod(all));
+        assertEquals(2L, mapper.countActiveInPeriod(new HealthInfoPeriodCondition(1L, from, to)));
+        assertEquals(1L, mapper.countActiveInPeriod(new HealthInfoPeriodCondition(1L, to, to)));
+        assertEquals(0L, mapper.countActiveInPeriod(new HealthInfoPeriodCondition(1L, to, from)));
+        assertEquals(3L, mapper.countActive(new HealthInfoCountCondition(null, null)));
+        assertEquals(2L, mapper.countActive(new HealthInfoCountCondition(null, 1L)));
+        assertEquals(1L, mapper.countActive(new HealthInfoCountCondition(other, null)));
+        assertEquals(0L, mapper.countActive(new HealthInfoCountCondition(other, 1L)));
+        assertEquals(1L, mapper.countActive(new HealthInfoCountCondition(other, 2L)));
+        assertEquals(List.of(first), mapper.findPreviousActiveByUserId(last, 1L, order).stream()
+                .map(HealthInfo::getSeqHealthInfoId).toList());
+        assertTrue(mapper.findPreviousActiveByUserId(first, 1L, order).isEmpty());
+    }
+
+    /**
+     * 検索境界の検証用に健康情報を登録する。
+     *
+     * @param mapper 登録用Mapper
+     * @param userId ユーザID
+     * @param time 健康情報登録日時
+     * @param deleted 論理削除の有無
+     * @return 採番された健康情報ID
+     */
+    private Long insertMeasurement(HealthInfoMapper mapper, long userId, LocalDateTime time, boolean deleted) {
+        var row = measurement(userId, time);
+        row.setHealthInfoRegDate(time);
+        row.setDeleteFlag(deleted);
+        assertEquals(1, mapper.insert(row));
+        assertNotNull(row.getSeqHealthInfoId());
+        return row.getSeqHealthInfoId();
+    }
+
+    /**
+     * テスト用の健康情報に共通項目を設定する。
+     *
+     * @param userId ユーザID
+     * @param time 登録・更新日時
+     * @return 採番前の健康情報
+     */
+    private HealthInfo measurement(long userId, LocalDateTime time) {
+        var row = new HealthInfo();
+        row.setSeqUserId(userId);
+        row.setHeight(BigDecimal.valueOf(170));
+        row.setWeight(BigDecimal.valueOf(60));
+        row.setBmi(BigDecimal.valueOf(21));
+        row.setStandardWeight(BigDecimal.valueOf(64));
+        row.setSeqBmiRangeMtId(1L);
+        row.setRegDate(time);
+        row.setUpdateDate(time);
+        return row;
+    }
+
     /** 健康情報の明細はID順、日別件数は日付順で、両方とも削除行と範囲外を除く。 */
     @Test
     void pagesHealthInfoAndCountsActiveRegistrations() {
         var mapper = session.getMapper(HealthInfoMapper.class);
         var from = LocalDateTime.of(2026, 2, 1, 0, 0);
         var to = from.plusDays(2).minusSeconds(1);
-        var row = new HealthInfo();
-        row.setSeqUserId(1L);
-        row.setHeight(BigDecimal.valueOf(170));
-        row.setWeight(BigDecimal.valueOf(60));
-        row.setBmi(BigDecimal.valueOf(21));
-        row.setStandardWeight(BigDecimal.valueOf(64));
-        row.setSeqBmiRangeMtId(1L);
-        row.setRegDate(from);
-        row.setUpdateDate(from);
+        var row = measurement(1L, from);
         for (var time : List.of(to, from.plusHours(1), from, from.plusHours(2), to.plusSeconds(1))) {
             row.setSeqHealthInfoId(null);
             row.setHealthInfoRegDate(time);
@@ -256,8 +317,9 @@ public class MapperMySqlTest {
         assertTrue(mapper.findActiveByUserId(1L, options.limit(0).build()).isEmpty());
         assertEquals(List.of(from, from.plusHours(2)), mapper.findActiveByUserId(1L, options.limit(2).build())
                 .stream().map(HealthInfo::getHealthInfoRegDate).toList());
-        assertEquals(3L, mapper.countActiveInPeriod(1L, from, to));
-        assertEquals(List.of(from.plusHours(2)), mapper.findActiveInPeriod(1L, from, to,
+        var period = new HealthInfoPeriodCondition(1L, from, to);
+        assertEquals(3L, mapper.countActiveInPeriod(period));
+        assertEquals(List.of(from.plusHours(2)), mapper.findActiveInPeriod(period,
                 options.pageable(PageRequest.of(1, 1)).build()).stream().map(HealthInfo::getHealthInfoRegDate).toList());
         assertEquals(List.of(to, from), mapper.selectByHealthInfoRegDate(from, to, 0, 2)
                 .stream().map(HealthInfo::getHealthInfoRegDate).toList());
@@ -382,7 +444,10 @@ public class MapperMySqlTest {
         }
         assertEquals(5L, mapper.countActive(null));
         assertEquals(5L, mapper.countActiveByStatuses(List.of("00")));
+        assertEquals(5L, mapper.countActiveByStatuses(List.of("01", "00")));
+        assertEquals(0L, mapper.countActiveByStatuses(List.of("01", "02")));
         assertEquals(0L, mapper.countActiveByStatuses(List.of()));
+        assertEquals(0L, mapper.countActiveByStatuses(null));
     }
 
     /**

@@ -67,7 +67,7 @@
     WHERE DELETE_FLAG = FALSE
     AND SEQ_ROOT_LOGIN_INFO_ID = #{seqRootLoginInfoId}
     <if test="option != null and (option.pageable != null or !option.orderBy.isEmpty())">
-      ORDER BY ${@jp.co.ha.db.entity.SortColumns@ROOT_USER_NOTE_INFO.orderBy(option.orderBy, option.pageable != null)}
+      ORDER BY ${@jp.co.ha.db.condition.SortColumns@ROOT_USER_NOTE_INFO.orderBy(option.orderBy, option.pageable != null)}
     </if>
     <if test="option != null and option.pageable != null">
       LIMIT #{option.pageable.offset}, #{option.pageable.pageSize}

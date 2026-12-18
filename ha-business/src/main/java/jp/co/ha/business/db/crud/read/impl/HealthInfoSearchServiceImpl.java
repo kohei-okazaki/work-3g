@@ -10,6 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.annotation.Select;
+import jp.co.ha.db.condition.HealthInfoCountCondition;
+import jp.co.ha.db.condition.HealthInfoPeriodCondition;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.custom.CompositeHealthInfo;
 import jp.co.ha.db.entity.custom.CompositeHealthInfoKey;
@@ -43,7 +45,8 @@ public class HealthInfoSearchServiceImpl implements HealthInfoSearchService {
     public List<HealthInfo> findBySeqUserIdBetweenHealthInfoRegDate(Long seqUserId,
             LocalDateTime fromHealthInfoRegDate, LocalDateTime toHealthInfoRegDate,
             SelectOption selectOption) {
-        return mapper.findActiveInPeriod(seqUserId, fromHealthInfoRegDate, toHealthInfoRegDate, selectOption);
+        var period = new HealthInfoPeriodCondition(seqUserId, fromHealthInfoRegDate, toHealthInfoRegDate);
+        return mapper.findActiveInPeriod(period, selectOption);
     }
 
     @Select
@@ -51,7 +54,8 @@ public class HealthInfoSearchServiceImpl implements HealthInfoSearchService {
     @Transactional(readOnly = true)
     public long countBySeqUserIdBetweenHealthInfoRegDate(Long seqUserId,
             LocalDateTime fromHealthInfoRegDate, LocalDateTime toHealthInfoRegDate) {
-        return mapper.countActiveInPeriod(seqUserId, fromHealthInfoRegDate, toHealthInfoRegDate);
+        return mapper.countActiveInPeriod(
+                new HealthInfoPeriodCondition(seqUserId, fromHealthInfoRegDate, toHealthInfoRegDate));
     }
 
     @Select
@@ -67,7 +71,7 @@ public class HealthInfoSearchServiceImpl implements HealthInfoSearchService {
     @Transactional(readOnly = true)
     public long countByHealthInfoIdAndSeqUserId(Long seqHealthInfoId,
             Long seqUserId) {
-        return mapper.countActive(seqHealthInfoId, seqUserId);
+        return mapper.countActive(new HealthInfoCountCondition(seqHealthInfoId, seqUserId));
     }
 
     @Select

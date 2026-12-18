@@ -138,10 +138,10 @@
     SEQ_BMI_RANGE_MT_ID, DELETE_FLAG, REG_DATE, UPDATE_DATE
     FROM HEALTH_INFO
     WHERE DELETE_FLAG = FALSE
-    <if test="seqUserId != null">AND SEQ_USER_ID = #{seqUserId}</if>
-    AND HEALTH_INFO_REG_DATE BETWEEN #{from} AND #{to}
+    <if test="period.seqUserId != null">AND SEQ_USER_ID = #{period.seqUserId}</if>
+    AND HEALTH_INFO_REG_DATE BETWEEN #{period.from} AND #{period.to}
     <if test="option != null and (option.pageable != null or !option.orderBy.isEmpty())">
-      ORDER BY ${@jp.co.ha.db.entity.SortColumns@HEALTH_INFO.orderBy(option.orderBy, option.pageable != null)}
+      ORDER BY ${@jp.co.ha.db.condition.SortColumns@HEALTH_INFO.orderBy(option.orderBy, option.pageable != null)}
     </if>
     <if test="option != null and option.pageable != null">
       LIMIT #{option.pageable.offset}, #{option.pageable.pageSize}
@@ -180,7 +180,7 @@
     WHERE DELETE_FLAG = FALSE
     AND SEQ_USER_ID = #{seqUserId}
     <if test="option != null and (!option.orderBy.isEmpty())">
-      ORDER BY ${@jp.co.ha.db.entity.SortColumns@HEALTH_INFO.orderBy(option.orderBy, false)}
+      ORDER BY ${@jp.co.ha.db.condition.SortColumns@HEALTH_INFO.orderBy(option.orderBy, false)}
     </if>
     LIMIT #{option.limit}
   </select>
@@ -202,7 +202,7 @@
     AND SEQ_HEALTH_INFO_ID &lt; #{seqHealthInfoId}
     AND SEQ_USER_ID = #{seqUserId}
     <if test="option != null and (!option.orderBy.isEmpty())">
-      ORDER BY ${@jp.co.ha.db.entity.SortColumns@HEALTH_INFO.orderBy(option.orderBy, false)}
+      ORDER BY ${@jp.co.ha.db.condition.SortColumns@HEALTH_INFO.orderBy(option.orderBy, false)}
     </if>
     LIMIT #{option.limit}
   </select>
@@ -256,7 +256,7 @@
     WHERE
       HI.DELETE_FLAG = false
     <if test="option != null and (option.pageable != null or !option.orderBy.isEmpty())">
-      order by ${@jp.co.ha.db.entity.SortColumns@HEALTH_INFO.joinedOrderBy(option.orderBy, option.pageable != null)}
+      order by ${@jp.co.ha.db.condition.SortColumns@HEALTH_INFO.joinedOrderBy(option.orderBy, option.pageable != null)}
     </if>
     <if test="option != null and option.pageable != null">
       LIMIT #{option.pageable.offset}, #{option.pageable.pageSize}
