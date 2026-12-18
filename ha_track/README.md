@@ -13,7 +13,7 @@
 - 文字コード：UTF-8
 
 ## 必要
-- Python 3.14.8（Docker）、Python 3.14 系（CI）
+- Python 3.14.11（Docker）、Python 3.14 系（CI）
 - Django 5.2 LTS（2028年4月までサポート）
 
 Python は Django 5.2 LTS が公式に対応する最新の 3.14 系を使用する。

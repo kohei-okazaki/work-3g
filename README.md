@@ -91,7 +91,7 @@ DB定義からのDDL/DML生成、API自動テスト、ローカル開発用の�
 
 ### ha_track
 健康情報蓄積用プロジェクト（サービス名：ha-track）。
-  - Python3.14.8
+  - Python3.14.11
   - Django rest framework
 
 ### ha-build  
