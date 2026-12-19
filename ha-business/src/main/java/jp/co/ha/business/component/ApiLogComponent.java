@@ -165,8 +165,8 @@ public class ApiLogComponent {
 
         URI uri = api.getUri(connectInfo, request);
 
-        return this.getPayload(connectInfo, request, transactionId, apiName, method, uri,
-                null);
+        // 健康情報と利用者IDをSQS・API_LOGへ転送しない。
+        return this.getPayload(connectInfo, null, transactionId, apiName, method, uri, null);
     }
 
     /**
@@ -258,8 +258,7 @@ public class ApiLogComponent {
             HttpMethod method, URI url, String detail) throws BaseException {
 
         String body = null;
-        if (HttpMethod.POST == method
-                || HttpMethod.PUT == method) {
+        if (request != null && (HttpMethod.POST == method || HttpMethod.PUT == method)) {
             body = jsonReader.read(request);
         }
 

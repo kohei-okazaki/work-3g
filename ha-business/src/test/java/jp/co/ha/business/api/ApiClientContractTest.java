@@ -106,7 +106,7 @@ public class ApiClientContractTest {
      */
     @Test
     void trackHealthMigrationUsesPost() {
-        assertEndpoint(new HealthInfoMigrateApi(RestClient.builder()), HttpMethod.POST,
+        assertEndpoint(new HealthInfoMigrateApi(RestClient.builder(), ""), HttpMethod.POST,
                 ApiNameType.TRACK_API_MIGRATE_HEALTH_INFO);
     }
 

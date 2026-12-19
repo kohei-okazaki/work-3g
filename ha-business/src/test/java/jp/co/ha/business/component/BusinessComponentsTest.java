@@ -108,14 +108,14 @@ public class BusinessComponentsTest {
     }
 
     /**
-     * 連携APIのPOST本文で移行フラグと対象レコードの識別子・日時を維持する。
+     * 連携APIの通信記録には利用者や健康情報を含む本文を残さない。
      *
      * @throws BaseException
      *     通信ログを作成できない場合
      */
     @Test
-    void preservesTrackMigrationBody() throws BaseException {
-        var api = new HealthInfoMigrateApi(RestClient.builder());
+    void omitsTrackMigrationBody() throws BaseException {
+        var api = new HealthInfoMigrateApi(RestClient.builder(), "");
         var request = new HealthInfoMigrateApiRequest();
         var item = new HealthInfoMigrateApiRequest.HealthInfo();
         item.setSeqHealthInfoId(25L);
@@ -129,12 +129,10 @@ public class BusinessComponentsTest {
 
         var event = logs.getPayload4TrackApi(api, connection, request, api.getResponse(),
                 "tx-21");
-        var body = json.readTree(event.body());
         assertEquals("POST", event.httpMethod());
-        assertTrue(body.path("migrate_flg").asBoolean());
-        assertEquals(25L, body.at("/health_infos/0/seq_health_info_id").asLong());
-        assertEquals("2026/05/04 03:02:01",
-                body.at("/health_infos/0/created_at").asString());
+        assertNull(event.body());
+        assertEquals("tx-21", event.transactionId());
+        assertEquals(api.getApiName(), event.apiName());
         assertNull(event.detail());
     }
 

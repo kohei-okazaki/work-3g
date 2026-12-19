@@ -15,4 +15,4 @@ COPY ha_track/ /app/
 
 EXPOSE 8086
 
-CMD ["gunicorn","--bind","0.0.0.0:8086","--access-logfile","-","--error-logfile","-","ha_track.wsgi:application"]
+CMD ["gunicorn","--bind","0.0.0.0:8086","--access-logfile","-","--access-logformat","%(m)s %(s)s %(L)s","--error-logfile","-","ha_track.wsgi:application"]

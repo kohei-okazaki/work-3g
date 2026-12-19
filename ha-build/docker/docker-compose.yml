@@ -153,6 +153,7 @@ services:
     environment:
       TZ: Asia/Tokyo
       DJANGO_ALLOWED_HOSTS: "ha-track,localhost,127.0.0.1"
+      TRACK_SIGNING_KEY: "${TRACK_SIGNING_KEY:-}"
       AWS_PROFILE: default
     volumes:
       - ./ha_track:/app
@@ -181,6 +182,7 @@ services:
       HEALTHINFO_API_URL: "http://ha-api:8081/api/"
       ROOT_API_URL: "http://ha-root-api:8082/api/root/"
       HEALTHINFO_TRACK_API_URL: "http://ha-track:8086/api/"
+      TRACK_SIGNING_KEY: "${TRACK_SIGNING_KEY:-}"
     volumes:
       - ./ha-pom:/work/ha-pom
       - ./ha-tools/config:/work/ha-tools/config:ro

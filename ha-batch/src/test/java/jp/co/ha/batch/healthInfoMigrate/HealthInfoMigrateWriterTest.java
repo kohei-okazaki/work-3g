@@ -9,6 +9,7 @@ import org.springframework.batch.infrastructure.item.Chunk;
 
 import jp.co.ha.business.api.track.HealthInfoMigrateApi;
 import jp.co.ha.business.api.track.request.HealthInfoMigrateApiRequest;
+import jp.co.ha.business.api.track.response.BaseTrackApiResponse.TrackApiResult;
 import jp.co.ha.business.api.track.response.HealthInfoMigrateApiResponse;
 import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.dto.ApiLogQueuePayload;
@@ -51,6 +52,7 @@ public class HealthInfoMigrateWriterTest {
         var first = new HealthInfoMigrateApiRequest();
         var second = new HealthInfoMigrateApiRequest();
         HealthInfoMigrateApiResponse response = mock();
+        when(response.getResult()).thenReturn(TrackApiResult.SUCCESS);
         ApiLogQueuePayload payload = mock();
         when(properties.trackApiUrl()).thenReturn("https://example.invalid/");
         when(logs.transactionId()).thenReturn("tx");
@@ -67,6 +69,19 @@ public class HealthInfoMigrateWriterTest {
         for (var info : target.getAllValues()) {
             assertEquals("https://example.invalid/healthinfo/", info.getUrlSupplier().get());
         }
+    }
+
+    /** 連携先で拒否された場合は通信記録を送り、後続処理を中止する。 */
+    @Test
+    void stopsAfterRejectedRequest() {
+        var first = new HealthInfoMigrateApiRequest();
+        var response = new HealthInfoMigrateApiResponse();
+        response.setResult(TrackApiResult.FAILURE);
+        when(api.callApi(any(), any())).thenReturn(response);
+        var chunk = Chunk.of(first, new HealthInfoMigrateApiRequest());
+        assertThrows(IllegalStateException.class, () -> writer.write(chunk));
+        verify(api).callApi(same(first), any());
+        verifyNoMoreInteractions(api);
     }
 
     /**

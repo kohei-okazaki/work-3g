@@ -65,6 +65,8 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
     private static final Logger LOG = LoggerFactory.getLogger(BaseApi.class);
     /** JSON変換と通信ログ出力を共通化した外部APIクライアント。 */
     private final RestClient restClient;
+    /** 本文や例外詳細を通信ログに含めるか。 */
+    private final boolean logPayload;
 
     /**
      * Spring Bootが設定したJSON変換を利用し、外部API用の通信方式とログ出力を設定する。
@@ -73,11 +75,24 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
      *     Spring Bootが自動構成したビルダー
      */
     protected BaseApi(RestClient.Builder restClient) {
-        this.restClient = restClient
-                // 本文がないリクエストのヘッダーなど、従来のJDKのHTTP通信仕様を維持する。
-                .requestFactory(new SimpleClientHttpRequestFactory())
-                .requestInterceptor(new LoggingInterceptor())
-                .build();
+        this(restClient, true);
+    }
+
+    /**
+     * 機密情報を扱うクライアントは通信概要だけを記録する。
+     *
+     * @param builder
+     *     HTTPクライアントのビルダー
+     * @param logPayload
+     *     本文・ヘッダー・例外詳細を記録する場合はtrue
+     */
+    protected BaseApi(RestClient.Builder builder, boolean logPayload) {
+        this.logPayload = logPayload;
+        builder.requestFactory(new SimpleClientHttpRequestFactory());
+        if (logPayload) {
+            builder.requestInterceptor(new LoggingInterceptor());
+        }
+        this.restClient = builder.build();
     }
 
     /**
@@ -99,7 +114,9 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
             URI uri = getUri(connectInfo, request);
             LOG.info("====> API名=" + getApiName() + ",HttpMethod=" + getHttpMethod()
                     + ",URL=" + uri.toString());
-            LOG.infoBean(request);
+            if (logPayload) {
+                LOG.infoBean(request);
+            }
 
             HttpMethod method = getHttpMethod();
             RequestBodySpec requestSpec = restClient.method(method)
@@ -134,11 +151,17 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
 
             String errorMessage = "通信エラーです.";
             bindErrorInfo(response, errorMessage);
-            LOG.error(errorMessage, e);
+            if (logPayload) {
+                LOG.error(errorMessage, e);
+            } else {
+                LOG.error(errorMessage + e.getClass().getSimpleName());
+            }
 
         } finally {
 
-            LOG.infoBean(response);
+            if (logPayload) {
+                LOG.infoBean(response);
+            }
             LOG.info("<==== API名=" + getApiName() + ", HttpStatusCode=" + code);
             if (code != null) {
                 connectInfo.setHttpStatus(HttpStatus.valueOf(code.value()));
