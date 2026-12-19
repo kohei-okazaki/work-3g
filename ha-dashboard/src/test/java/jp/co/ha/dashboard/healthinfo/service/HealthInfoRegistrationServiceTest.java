@@ -145,7 +145,10 @@ public class HealthInfoRegistrationServiceTest {
         when(logs.getPayload4AppApi(same(api), any(), any(), same(response), eq("tx1"))).thenReturn(firstLog);
         when(logs.getPayload4AppApi(same(api), any(), any(), same(success), eq("tx2"))).thenReturn(secondLog);
 
-        assertEquals(firstResult, batch.regist(List.of(first, second), 42L));
+        var result = batch.regist(List.of(first, second), 42L);
+        assertEquals(firstResult == ResultType.SUCCESS, result.allSucceeded());
+        assertEquals(firstResult == ResultType.SUCCESS ? 2 : 1, result.successCount());
+        assertEquals(firstResult == ResultType.SUCCESS ? 0 : 1, result.failureCount());
 
         verify(users).findById(42L);
         var request = ArgumentCaptor.forClass(HealthInfoRegistApiRequest.class);

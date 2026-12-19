@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import jp.co.ha.business.db.crud.read.HealthInfoFileSettingSearchService;
 import jp.co.ha.business.dto.HealthInfoReferenceDto;
@@ -118,22 +119,28 @@ public class HealthInfoReferenceController implements BaseWebController {
     }
 
     /**
-     * Validateを設定
+     * 単日検索では終了日を日付変換の対象から外し、検索条件の検証を設定する。
      *
      * @param binder
      *     入力フォームに専用のバリデーターを登録するデータバインダー
+     * @param request
+     *     登録日の指定方法を取得する HTTP リクエスト
      */
     @InitBinder("healthInfoReferenceForm")
-    public void initBinder(WebDataBinder binder) {
-        binder.setAllowedFields("seqHealthInfoId", "healthInfoRegDateSelectFlag", "fromHealthInfoRegDate",
-                "toHealthInfoRegDate");
+    public void initBinder(WebDataBinder binder, HttpServletRequest request) {
+        if (CommonFlag.TRUE.is(request.getParameter("healthInfoRegDateSelectFlag"))) {
+            binder.setAllowedFields("seqHealthInfoId", "healthInfoRegDateSelectFlag", "fromHealthInfoRegDate");
+        } else {
+            binder.setAllowedFields("seqHealthInfoId", "healthInfoRegDateSelectFlag", "fromHealthInfoRegDate",
+                    "toHealthInfoRegDate");
+        }
         binder.addValidators(new HealthInfoReferenceValidator());
     }
 
     /**
      * Formを返す
      *
-     * @return 日付範囲指定を無効にした健康情報検索フォーム
+     * @return 期間検索を選択した健康情報検索フォーム
      */
     @ModelAttribute("healthInfoReferenceForm")
     public HealthInfoReferenceForm setUpForm() {
@@ -207,13 +214,7 @@ public class HealthInfoReferenceController implements BaseWebController {
         // ログイン中ユーザの健康情報リストを設定
         model.addAttribute("resultList", resultList);
         // ページング情報を設定
-        model.addAttribute("paging", PagingViewFactory.getPageView(pageable,
-                "/healthinforeference/refer?seqHealthInfoId=" + form.getSeqHealthInfoId()
-                        + "&healthInfoRegDateSelectFlag="
-                        + form.getHealthInfoRegDateSelectFlag()
-                        + "&fromHealthInfoRegDate=" + form.getFromHealthInfoRegDate()
-                        + "&toHealthInfoRegDate=" + form.getToHealthInfoRegDate()
-                        + "&page",
+        model.addAttribute("paging", PagingViewFactory.getPageView(pageable, pagingPath(form),
                 service.getCount(dto, seqUserId)));
 
         healthInfoGraphService.putGraph(model, () -> {
@@ -236,6 +237,26 @@ public class HealthInfoReferenceController implements BaseWebController {
         sessionComponent.setValue(request.getSession(), "healthInfoReferenceDto", dto);
 
         return getView(model, HEALTH_INFO_REFERNCE);
+    }
+
+    /**
+     * 指定された検索条件だけを引き継ぐページ移動用のパスを作成する。
+     *
+     * @param form
+     *     検証済みの検索条件
+     * @return ページ番号を付加する前のパス
+     */
+    private static String pagingPath(HealthInfoReferenceForm form) {
+        var path = UriComponentsBuilder.fromPath("/healthinforeference/refer")
+                .queryParam("healthInfoRegDateSelectFlag", form.getHealthInfoRegDateSelectFlag())
+                .queryParam("fromHealthInfoRegDate", form.getFromHealthInfoRegDate());
+        if (StringUtil.hasValue(form.getSeqHealthInfoId())) {
+            path.queryParam("seqHealthInfoId", form.getSeqHealthInfoId());
+        }
+        if (form.getToHealthInfoRegDate() != null) {
+            path.queryParam("toHealthInfoRegDate", form.getToHealthInfoRegDate());
+        }
+        return path.queryParam("page").build().encode().toUriString();
     }
 
     /**

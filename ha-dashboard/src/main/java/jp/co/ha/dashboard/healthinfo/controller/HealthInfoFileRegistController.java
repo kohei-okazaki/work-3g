@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
 import jp.co.ha.business.component.annotation.MultiSubmitToken;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.healthInfo.service.annotation.HealthInfoUploadCsv;
@@ -171,14 +170,15 @@ public class HealthInfoFileRegistController
         }
 
         fileService.formatCheck(modelList, seqUserId);
-        ResultType result = fileService.regist(modelList, seqUserId);
+        var result = fileService.regist(modelList, seqUserId);
 
-        if (ResultType.SUCCESS == result) {
+        if (result.allSucceeded()) {
             sessionComponent.removeValue(request.getSession(),
                     FILE_NAME_PREFIX + seqUserId);
             s3.removeS3ObjectByKeys(s3Key);
         }
 
+        model.addAttribute("registrationResult", result);
         return getView(model, HEALTH_INFO_FILE_COMPLETE);
     }
 }

@@ -171,6 +171,7 @@ public class HealthInfoWebTest {
                     .andReturn();
             var document = Jsoup.parse(rendered.getResponse().getContentAsString(StandardCharsets.UTF_8));
             assertEquals(flag.equals("1"), document.select("#toDateWrapper[hidden]").size() == 1);
+            assertEquals(flag.equals("1"), document.select("#toHealthInfoRegDate").hasAttr("disabled"));
             assertEquals("chart-data", document.select("canvas#chart[role=img]").attr("aria-details"));
             var points = document.select("#chart-data tbody tr[data-label]");
             assertEquals(List.of("2024/02/29 00:00:00", "2024/02/29 23:59:59"), points.eachAttr("data-label"));
@@ -186,6 +187,55 @@ public class HealthInfoWebTest {
             assertSame(result.get("form"),
                     session.getAttribute("healthInfoReferenceDto"));
         }
+    }
+
+    /**
+     * 単日検索で未指定の条件をURLに含めず、画面のリンクで次ページと前ページを往復できる。
+     *
+     * @throws Exception
+     *     照会に失敗した場合
+     */
+    @Test
+    @Sql("/fixtures/dashboard-reference.sql")
+    @Sql(statements = "UPDATE HEALTH_INFO SET HEALTH_INFO_REG_DATE = '2024-02-29 12:00:00' "
+            + "WHERE SEQ_HEALTH_INFO_ID = 82001")
+    void pagesThroughOneDayWithoutAnEndDate() throws Exception {
+        var first = mvc.perform(get("/healthinforeference/refer")
+                .param("healthInfoRegDateSelectFlag", "1")
+                .param("fromHealthInfoRegDate", "2024-02-29"))
+                .andExpect(model().hasNoErrors()).andReturn();
+        var document = Jsoup.parse(first.getResponse().getContentAsString(StandardCharsets.UTF_8));
+        String next = document.select("a[aria-label=次のページ]").attr("href");
+        assertFalse(next.contains("toHealthInfoRegDate"));
+        assertFalse(next.contains("null"));
+        var second = mvc.perform(get(URI.create(next)))
+                .andExpect(model().hasNoErrors())
+                .andExpect(model().attribute("label", List.of("2024/02/29 00:00:00")))
+                .andReturn();
+        var secondPage = Jsoup.parse(second.getResponse().getContentAsString(StandardCharsets.UTF_8));
+        assertWorkbook("/healthinforeference/exceldownload", 3, "****");
+        String previous = secondPage.select("a[aria-label=前のページ]").attr("href");
+        mvc.perform(get(URI.create(previous)))
+                .andExpect(model().hasNoErrors())
+                .andExpect(model().attribute("label",
+                        List.of("2024/02/29 12:00:00", "2024/02/29 23:59:59")));
+    }
+
+    /**
+     * 旧ページリンクに残った終了日は単日検索の日付変換の対象にしない。
+     *
+     * @throws Exception
+     *     照会に失敗した場合
+     */
+    @Test
+    @Sql("/fixtures/dashboard-reference.sql")
+    void ignoresAnObsoleteEndDateOnSingleDayLinks() throws Exception {
+        mvc.perform(get("/healthinforeference/refer")
+                .param("healthInfoRegDateSelectFlag", "1")
+                .param("fromHealthInfoRegDate", "2024-02-29")
+                .param("toHealthInfoRegDate", "null"))
+                .andExpect(model().hasNoErrors())
+                .andExpect(model().attribute("resultList", hasSize(2)));
     }
 
     /**
@@ -243,6 +293,7 @@ public class HealthInfoWebTest {
             "'', 0, '', '', fromHealthInfoRegDate",
             "'', 1, '', '', fromHealthInfoRegDate",
             "'', 0, 2024-02-29, '', toHealthInfoRegDate",
+            "'', 0, 2024-02-29, null, toHealthInfoRegDate",
             "'', 0, 2024-03-01, 2024-02-29, toHealthInfoRegDate",
             "'', 1, 2023-02-29, '', fromHealthInfoRegDate",
             "123456789, 1, 2024-02-29, '', seqHealthInfoId",
@@ -281,6 +332,8 @@ public class HealthInfoWebTest {
         var paging = (PagingView) page.get("paging");
         assertEquals(3, paging.getTotalRecordNum());
         assertEquals(2, paging.getTotalPage());
+        assertTrue(paging.getPreviousHref().contains("toHealthInfoRegDate=2024-02-29"));
+        assertFalse(paging.getPreviousHref().contains("null"));
         var response = mvc
                 .perform(get("/healthinforeference/csvdownload").param("seqUserId", "43"))
                 .andExpect(status().isOk())
@@ -516,7 +569,7 @@ public class HealthInfoWebTest {
     @ParameterizedTest
     @ValueSource(strings = { "", "43,170,65" })
     void validatesStoredRowsAgainBeforeCallingApi(String data) throws Exception {
-        String key = confirmUpload(data);
+        String key = confirmUpload("42,170,65", data);
         mvc.perform(post("/healthinfofile/complete").with(csrf()))
                 .andExpect(view().name("error/index"))
                 .andExpect(request().attribute("errorMessage", endsWith("(DW0026)")));
@@ -526,22 +579,56 @@ public class HealthInfoWebTest {
     }
 
     /**
-     * 一括登録の失敗応答では設計1.3の通り完了画面へ進み、再調査用のファイルを残す。
+     * 一括登録の全件失敗時は成功を表示せず、再調査用のファイルを残す。
      *
      * @throws Exception
      *     画面要求に失敗した場合
      */
     @Test
     void retainsTheUploadWhenRegistrationFails() throws Exception {
-        String key = confirmUpload("42,170,65");
+        String key = confirmUpload("42,170,65", "42,170,65");
         when(users.findById(42L)).thenReturn(Optional.of(new User()));
         var failure = new HealthInfoRegistApiResponse();
         failure.setResultType(ResultType.FAILURE);
         when(api.callApi(any(), any())).thenReturn(failure);
-        mvc.perform(post("/healthinfofile/complete").with(csrf()))
-                .andExpect(view().name("healthinfofile/complete"));
+        var result = mvc.perform(post("/healthinfofile/complete").with(csrf()))
+                .andExpect(view().name("healthinfofile/complete")).andReturn();
+        var document = Jsoup.parse(result.getResponse().getContentAsString(StandardCharsets.UTF_8));
+        assertEquals("健康情報一括登録結果", document.title());
+        assertTrue(document.select("[role=alert]").text().contains("全件の登録に失敗しました。"));
+        assertTrue(document.text().contains("登録成功 0 件 / 登録失敗 1 件"));
+        assertFalse(document.text().contains("健康情報を一括登録しました。"));
         verify(api).callApi(any(), any());
         verify(storage).getS3ObjectByKey(key);
+        assertEquals(key, FILE_KEY + "/" + session.getAttribute(FILE_KEY));
+        verify(storage, never()).removeS3ObjectByKeys(any(String[].class));
+        verifyNoInteractions(mail);
+    }
+
+    /**
+     * 成否が混在する場合は件数と再登録前の確認先を表示し、ファイルを残す。
+     *
+     * @throws Exception
+     *     画面要求に失敗した場合
+     */
+    @Test
+    void reportsPartialRegistrationAndOffersToCheckTheResults() throws Exception {
+        String csv = "42,170,65\n42,171,64";
+        String key = confirmUpload(csv, csv);
+        when(users.findById(42L)).thenReturn(Optional.of(new User()));
+        var failure = new HealthInfoRegistApiResponse();
+        failure.setResultType(ResultType.FAILURE);
+        when(api.callApi(any(), any())).thenReturn(new HealthInfoRegistApiResponse(), failure);
+        var result = mvc.perform(post("/healthinfofile/complete").with(csrf()))
+                .andExpect(view().name("healthinfofile/complete")).andReturn();
+        var document = Jsoup.parse(result.getResponse().getContentAsString(StandardCharsets.UTF_8));
+        assertEquals("健康情報一括登録結果", document.select("h1").text());
+        assertTrue(document.select("[role=alert]").text().contains("一部の行で登録に失敗しました。"));
+        assertTrue(document.text().contains("登録成功 1 件 / 登録失敗 1 件"));
+        assertFalse(document.text().contains("健康情報を一括登録しました。"));
+        assertTrue(document.text().contains("再登録の前に"));
+        assertTrue(document.select("main a[href$=/healthinforeference/index]").hasText());
+        verify(api, times(2)).callApi(any(), any());
         assertEquals(key, FILE_KEY + "/" + session.getAttribute(FILE_KEY));
         verify(storage, never()).removeS3ObjectByKeys(any(String[].class));
         verifyNoInteractions(mail);
@@ -570,19 +657,22 @@ public class HealthInfoWebTest {
     /**
      * 正常なCSVを確認し、確定時に読み直すデータを指定する。
      *
+     * @param upload
+     *     確認時に送信するCSV
      * @param data
      *     保存先から返すCSV
      * @return 本人のファイル保存キー
      * @throws Exception
      *     確認に失敗した場合
      */
-    private String confirmUpload(String data) throws Exception {
+    private String confirmUpload(String upload, String data) throws Exception {
         var file = new MockMultipartFile("multipartFile", "test.csv", "text/csv",
-                "42,170,65".getBytes(StandardCharsets.UTF_8));
+                upload.getBytes(StandardCharsets.UTF_8));
+        int count = Math.toIntExact(upload.lines().count());
         mvc.perform(multipart("/healthinfofile/confirm").file(file).with(csrf()))
                 .andExpect(view().name("healthinfofile/confirm"))
-                .andExpect(model().attribute("count", 1))
-                .andExpect(model().attribute("modelList", hasSize(1)));
+                .andExpect(model().attribute("count", count))
+                .andExpect(model().attribute("modelList", hasSize(count)));
         String key = FILE_KEY + "/" + session.getAttribute(FILE_KEY);
         verify(storage).putFile(key, file);
         when(storage.getS3ObjectByKey(key)).thenReturn(

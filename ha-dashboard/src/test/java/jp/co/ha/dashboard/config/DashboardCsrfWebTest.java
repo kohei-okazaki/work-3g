@@ -540,10 +540,11 @@ public class DashboardCsrfWebTest {
         verify(files, never()).regist(anyList(), anyLong());
         when(storage.getS3ObjectByKey(anyString()))
                 .thenReturn(new ByteArrayInputStream(csv));
-        when(files.regist(anyList(), eq(42L))).thenReturn(ResultType.SUCCESS);
+        when(files.regist(anyList(), eq(42L))).thenReturn(new HealthInfoFileRegistService.RegistrationResult(1, 0));
         mvc.perform(multipart(complete).session(session).param("_csrf",
                 token(confirm, complete)))
-                .andExpect(view().name("healthinfofile/complete"));
+                .andExpect(view().name("healthinfofile/complete"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("健康情報を一括登録しました。")));
         order.verify(storage).getS3ObjectByKey(key);
         order.verify(files).formatCheck(anyList(), eq(42L));
         order.verify(files).regist(anyList(), eq(42L));

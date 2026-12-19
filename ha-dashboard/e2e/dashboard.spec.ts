@@ -145,9 +145,11 @@ async function search(page: Page) {
   await end.fill('2099-12-31')
   await page.getByLabel('1日を指定', { exact: true }).check()
   await expect(end).toBeHidden()
+  await expect(end).toBeDisabled()
   await expect(end).toHaveValue('2099-12-31')
   await button(page, 'リセット').click()
   await expect(end).toBeVisible()
+  await expect(end).toBeEnabled()
   await page.locator('#fromHealthInfoRegDate').fill('2000-01-01')
   await page.locator('#toHealthInfoRegDate').fill('2099-12-31')
   await button(page, '検 索').click()
@@ -506,6 +508,26 @@ test('キーボードでログインし、入力エラーを修正して登録�
   await expect(page.getByLabel('終了日')).toBeHidden()
   await page.keyboard.press('Tab')
   await expect(page.getByLabel('開始日または指定日')).toBeFocused()
+})
+
+test('入力途中の終了日を残して単日検索し、期間指定に戻すと終了日を入力できる', async ({ page }) => {
+  await login(page)
+  await page.goto('/healthinforeference/index')
+  await page.locator('#fromHealthInfoRegDate').fill('2024-02-29')
+  const end = page.locator('#toHealthInfoRegDate')
+  await end.press('2')
+  await page.getByLabel('1日を指定', { exact: true }).check()
+  await expect(end).toBeHidden()
+  await expect(end).toBeDisabled()
+  await button(page, '検 索').click()
+  await expect(page).toHaveURL(url => url.pathname === '/healthinforeference/refer'
+    && url.searchParams.get('healthInfoRegDateSelectFlag') === '1'
+    && url.searchParams.get('fromHealthInfoRegDate') === '2024-02-29'
+    && !url.searchParams.has('toHealthInfoRegDate'))
+  await expect(page.getByRole('status')).toContainText('健康情報の登録がありません')
+  await expect(end).toBeDisabled()
+  await page.getByLabel('期間で検索').check()
+  await expect(end).toBeEditable()
 })
 
 test('入力エラー・確認から戻る・登録・グラフ・照会と本人限定の詳細・出力', async ({ page, viewport }) => {

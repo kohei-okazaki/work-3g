@@ -35,6 +35,7 @@
           <div th:replace="~{layout/ui/components :: field('toHealthInfoRegDate', '終了日', ~{::#toHealthInfoRegDate-control/content()})}">
             <div id="toHealthInfoRegDate-control">
               <input class="ui-input" th:field="*{toHealthInfoRegDate}" type="date"
+                     th:disabled="*{healthInfoRegDateSelectFlag == '1'}" x-bind:disabled="single"
                      data-field th:aria-invalid="${invalid}" aria-describedby="toHealthInfoRegDate-error">
             </div>
           </div>

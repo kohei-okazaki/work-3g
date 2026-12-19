@@ -2,7 +2,6 @@ package jp.co.ha.dashboard.healthinfo.service;
 
 import java.util.List;
 
-import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
 import jp.co.ha.business.io.file.csv.model.HealthInfoCsvUploadModel;
 import jp.co.ha.common.exception.BaseException;
 
@@ -12,6 +11,27 @@ import jp.co.ha.common.exception.BaseException;
  * @version 1.0.0
  */
 public interface HealthInfoFileRegistService {
+
+    /**
+     * 健康情報登録APIの行ごとの応答を集計した一括登録結果。
+     *
+     * @param successCount
+     *     登録に成功した行数
+     * @param failureCount
+     *     登録に失敗した行数
+     * @version 1.0.0
+     */
+    record RegistrationResult(int successCount, int failureCount) {
+
+        /**
+         * 全件の登録に成功したか判定する。
+         *
+         * @return 失敗した行がない場合はtrue
+         */
+        public boolean allSucceeded() {
+            return failureCount == 0;
+        }
+    }
 
     /**
      * 健康情報CSVアップロードモデルリストに不正なデータが含まれていないかチェックを行う
@@ -33,11 +53,11 @@ public interface HealthInfoFileRegistService {
      *     健康情報CSVアップロードモデルリスト
      * @param seqUserId
      *     ユーザID
-     * @return 処理結果
+     * @return 登録に成功した行数と失敗した行数
      * @throws BaseException
      *     健康情報登録 API の呼び出しまたは通信ログの処理に失敗した場合
      */
-    ResultType regist(List<HealthInfoCsvUploadModel> modelList, Long seqUserId)
+    RegistrationResult regist(List<HealthInfoCsvUploadModel> modelList, Long seqUserId)
             throws BaseException;
 
 }

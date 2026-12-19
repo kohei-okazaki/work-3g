@@ -90,7 +90,7 @@ public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistServ
     }
 
     @Override
-    public ResultType regist(List<HealthInfoCsvUploadModel> modelList, Long seqUserId)
+    public RegistrationResult regist(List<HealthInfoCsvUploadModel> modelList, Long seqUserId)
             throws BaseException {
 
         // ユーザ情報.APIキーを設定
@@ -101,7 +101,7 @@ public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistServ
                 .withUrlSupplier(
                         () -> prop.healthInfoApiUrl() + seqUserId + "/healthinfo");
 
-        ResultType result = ResultType.SUCCESS;
+        int successCount = 0;
         for (HealthInfoRegistApiRequest request : toRequestList(modelList)) {
 
             // トランザクションIDを採番
@@ -117,12 +117,12 @@ public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistServ
                             transactionId);
             apiLogComponent.registQueue(payload);
 
-            if (ResultType.FAILURE == response.getResultType()) {
-                result = response.getResultType();
+            if (ResultType.SUCCESS == response.getResultType()) {
+                successCount++;
             }
         }
 
-        return result;
+        return new RegistrationResult(successCount, modelList.size() - successCount);
     }
 
     /**

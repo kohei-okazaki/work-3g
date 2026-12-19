@@ -1,12 +1,22 @@
 <!DOCTYPE html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
-<head><title>健康情報一括登録完了</title></head>
+<head><title th:text="${registrationResult.allSucceeded()} ? '健康情報一括登録完了' : '健康情報一括登録結果'"></title></head>
 <body>
   <main>
     <section class="ui-panel ui-form">
-      <div th:replace="~{layout/ui/components :: heading('健康情報一括登録完了', 3)}"></div>
-      <div th:replace="~{layout/ui/components :: completed('健康情報を一括登録しました。')}"></div>
+      <th:block th:if="${registrationResult.allSucceeded()}">
+        <div th:replace="~{layout/ui/components :: heading('健康情報一括登録完了', 3)}"></div>
+        <div th:replace="~{layout/ui/components :: completed('健康情報を一括登録しました。')}"></div>
+      </th:block>
+      <th:block th:unless="${registrationResult.allSucceeded()}"
+                th:with="message=${registrationResult.successCount() == 0} ? '全件の登録に失敗しました。' : '一部の行で登録に失敗しました。'">
+        <h1 class="ui-title">健康情報一括登録結果</h1>
+        <div th:replace="~{layout/ui/components :: alert(${message}, true)}"></div>
+        <p th:text="|登録成功 ${registrationResult.successCount()} 件 / 登録失敗 ${registrationResult.failureCount()} 件|"></p>
+        <p>重複登録を防ぐため、再登録の前に健康情報照会で登録状況を確認してください。</p>
+        <a class="ui-button ui-primary" th:href="@{/healthinforeference/index}">健康情報照会で確認する</a>
+      </th:block>
       <a th:replace="~{layout/ui/components :: home}"></a>
     </section>
   </main>
