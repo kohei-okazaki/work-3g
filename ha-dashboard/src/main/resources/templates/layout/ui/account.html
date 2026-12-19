@@ -7,7 +7,6 @@
       <button type="button" id="suggest" class="ui-link min-h-11 text-left" hidden></button>
     </div>
   </div>
-  <script th:src="@{/static/js/lib/mailcheck.min.js}"></script>
 </th:block>
 
 <div th:fragment="password(name, label, recovery)" th:with="invalid=${!recovery and #fields.hasErrors(name)}">

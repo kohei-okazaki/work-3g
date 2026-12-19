@@ -45,6 +45,7 @@ import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationFailureHandler;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationProvider;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationSuccessHandler;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * ダッシュボードの認証境界と Spring Boot による構成を検証する。
@@ -89,7 +90,7 @@ public class DashboardConfigTest {
         });
     }
 
-    /** 未ログインのブラウザーに、設定ファイルで指定した URL から共通 CSS を配信できることを確認する。 */
+    /** 未ログインでも Vite が生成した共通 CSS を取得でき、削除した CSS は配信されないことを確認する。 */
     @Test
     void servesStaticResourcesWithBootAutoConfiguration() {
         new WebApplicationContextRunner()
@@ -110,12 +111,16 @@ public class DashboardConfigTest {
                             .addFilters(context.getBean("springSecurityFilterChain",
                                     FilterChainProxy.class))
                             .build();
-                    byte[] css = new ClassPathResource("static/css/mobile.css")
-                            .getContentAsByteArray();
-                    mvc.perform(get("/static/css/mobile.css"))
+                    var manifest = new ClassPathResource("META-INF/dashboard/manifest.json");
+                    String style = JsonMapper.builder().build().readTree(manifest.getContentAsByteArray())
+                            .required("frontend/entries/ui.ts").required("css").required(0).asString();
+                    byte[] css = new ClassPathResource(style).getContentAsByteArray();
+                    mvc.perform(get("/" + style))
                             .andExpect(status().isOk())
                             .andExpect(content().contentTypeCompatibleWith("text/css"))
                             .andExpect(content().bytes(css));
+                    mvc.perform(get("/static/css/mobile.css"))
+                            .andExpect(status().isNotFound());
                     mvc.perform(get("/static/css/missing.css"))
                             .andExpect(status().isNotFound());
                 });
@@ -223,7 +228,7 @@ public class DashboardConfigTest {
                         String header = "Content-Security-Policy";
                         String preview = header + "-Report-Only";
                         assertEquals("default-src 'none'; script-src 'self'; style-src 'self'; "
-                                + "img-src 'self' data:; connect-src 'self'; object-src 'none'; "
+                                + "img-src 'self'; connect-src 'self'; object-src 'none'; "
                                 + "base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
                                 response.getHeader(reportOnly ? preview : header));
                         assertNull(response.getHeader(reportOnly ? header : preview));

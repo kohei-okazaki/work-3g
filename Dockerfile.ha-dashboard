@@ -8,7 +8,6 @@ COPY ha-dashboard/vite.config.ts ha-dashboard/tsconfig.json ha-dashboard/eslint.
 COPY ha-dashboard/frontend/ frontend/
 COPY ha-dashboard/playwright.config.ts ./
 COPY ha-dashboard/e2e/ e2e/
-COPY ha-dashboard/src/main/resources/static/ src/main/resources/static/
 COPY ha-dashboard/src/main/resources/templates/ src/main/resources/templates/
 RUN npm run build
 

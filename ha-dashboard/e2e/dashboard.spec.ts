@@ -2,6 +2,11 @@ import { randomBytes } from 'node:crypto'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 test.beforeEach(async ({ context, baseURL, page }) => {
+  context.on('response', response => {
+    if (new URL(response.url()).pathname.startsWith('/static/')) {
+      expect.soft(response.status(), '静的資材の取得').toBeLessThan(400)
+    }
+  })
   await page.addInitScript(() => {
     document.addEventListener('securitypolicyviolation', () => {
       document.documentElement.dataset.cspViolation = 'true'

@@ -30,11 +30,11 @@ public class DashboardTemplatePolicyTest {
             String location = resource.getURL().getPath();
             var html = Jsoup.parse(resource.getContentAsString(StandardCharsets.UTF_8));
             for (var script : html.select("script")) {
-                assertTrue(script.attr("th:src").startsWith("@{/static/"), location);
+                assertTrue(script.attr("th:src").startsWith("@{/static/assets/"), location);
                 assertTrue(script.data().isBlank(), location);
             }
             for (var link : html.select("link[rel=stylesheet]")) {
-                assertTrue(link.attr("th:href").startsWith("@{/static/"), location);
+                assertTrue(link.attr("th:href").startsWith("@{/static/assets/"), location);
             }
             assertTrue(html.select("style, [style]").isEmpty(), location);
             assertTrue(html.select("[data-bs-toggle], [data-toggle], .btn, .form-control, .modal-body, "

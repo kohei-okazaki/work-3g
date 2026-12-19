@@ -1,3 +1,5 @@
+import Mailcheck from 'mailcheck'
+
 export function initMailSuggestion() {
   const address = document.getElementById('mailAddress')
   const suggestion = document.getElementById('suggest')

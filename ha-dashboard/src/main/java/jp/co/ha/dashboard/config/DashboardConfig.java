@@ -59,9 +59,9 @@ import jp.co.ha.db.config.DbConfig;
 })
 public class DashboardConfig implements WebMvcConfigurer {
 
-    /** 同一オリジンから配信する画面資材と Bootstrap の埋め込み画像だけを許可する。 */
+    /** 画像を含む画面資材の取得元を同一オリジンに限定する。 */
     private static final String CONTENT_SECURITY_POLICY = "default-src 'none'; script-src 'self'; "
-            + "style-src 'self'; img-src 'self' data:; connect-src 'self'; "
+            + "style-src 'self'; img-src 'self'; connect-src 'self'; "
             + "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
 
     /** 段階導入時に同じポリシーの違反をブラウザーで事前確認する設定 */

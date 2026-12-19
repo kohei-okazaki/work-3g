@@ -47,7 +47,9 @@ java -jar ha-dashboard/target/dashbaord-1.0.0.jar
 - 全画面で [共通レイアウト](src/main/resources/templates/layout/ui/page.html) を使用します。[ui.ts](frontend/entries/ui.ts) が [Tailwind CSS](frontend/styles/ui.css) と [操作の共通処理](frontend/components/) を読み込みます。テンプレートの追加方法は[共通 UI](UI.md)を参照してください。
 - [Alpine.js の CSP 対応版](https://alpinejs.dev/advanced/csp) を Vite で同梱し、共通入口でコンポーネントの登録後に一度だけ起動します。メニュー、モーダル、照会日付、お知らせの状態は画面内で管理します。テンプレートの式に利用者の値を埋め込まず、`unsafe-eval` や CDN は使いません。
 - [グラフ](frontend/components/health-chart.ts)は TOP と健康情報照会にデータがあるときだけ Chart.js 4.6.3 を読み込みます。サーバーから渡された日時、体重、BMI、標準体重の順序を維持します。アイコンは Lucide 1.94.0 の使用分を同梱します。
-- [入力補助](frontend/components/inputs.ts)は HTML 標準の日付入力、入力制約、進捗表示を使用します。エラー欄はサーバーの検証結果と共用し、Bean Validation と独自検証はサーバーで実行します。Mailcheck は候補のある画面だけで単独 API を使用します。
+- [入力補助](frontend/components/inputs.ts)は HTML 標準の日付入力、入力制約、進捗表示を使用します。エラー欄はサーバーの検証結果と共用し、Bean Validation と独自検証はサーバーで実行します。
+- [メール候補](frontend/components/mail.ts)は Mailcheck 1.1.2 の単独 API を使います。npm レジストリに同版がないため、従来のソースと一致する[公式コミット](https://github.com/mailcheck/mailcheck/tree/cbc33a6f1af79c70f8d4a0dfc0b0140b7cd5f9cf)を npm の依存に指定しています。キャッシュのない環境での `npm ci` には `codeload.github.com` への接続も必要です。
+- JS・CSS は Vite から配信します。[static/image](src/main/resources/static/image/) にはファビコンとログインのイラストを置きます。旧版から切り替える際は `clean package` で以前の `target/classes` に残った資材を取り除いてください。[削除一覧と理由](../ha-docs/content/04_plans/1351/tasks.md#1357-旧資産の削除)
 - 画面専用の処理は `frontend/entries/<画面名>.ts` に置き、[vite.config.ts](vite.config.ts) の `entries` に追加します。対象画面から `th:replace="~{layout/assets :: 画面名}"` で対応するフラグメントを読み込みます。
 - Vite は `META-INF/dashboard/manifest.json` の入口と静的 import から、ハッシュ付き JS・CSS を参照する `templates/layout/assets.html` を生成します。共通レイアウトが読み込む `ui` フラグメントは Thymeleaf の URL 式でコンテキストパスを補い、同一オリジンの `/static/assets/` を参照します。
 - `npm --prefix ha-dashboard run build` は `typecheck`、`lint`、`test`、本番用の最小化ビルドを順に実行します。依存の監査は `npm --prefix ha-dashboard run audit`、Java を含む検証は [品質検証手順](../ha-docs/verification.md) を参照してください。
