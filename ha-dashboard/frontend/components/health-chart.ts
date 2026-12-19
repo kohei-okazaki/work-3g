@@ -1,8 +1,8 @@
 import {
-  CategoryScale, Chart, Legend, LinearScale, LineController, LineElement, PointElement, Tooltip,
+  CategoryScale, Chart, LinearScale, LineController, LineElement, PointElement, Tooltip,
 } from 'chart.js'
 
-Chart.register(LineController, LineElement, PointElement, CategoryScale, LinearScale, Legend, Tooltip)
+Chart.register(LineController, LineElement, PointElement, CategoryScale, LinearScale, Tooltip)
 
 const series = [
   { field: 'weight', label: '体重', color: '#00776c', pointStyle: 'circle' },
@@ -22,10 +22,10 @@ export function chartData(points: DOMStringMap[]) {
 
 export function drawHealthChart(canvas: HTMLCanvasElement) {
   Chart.getChart(canvas)?.destroy()
-  const points = Array.from(canvas.querySelectorAll<HTMLElement>('[data-label]'), row => row.dataset)
+  const points = Array.from(document.querySelectorAll<HTMLElement>('#chart-data tr[data-label]'), row => row.dataset)
   if (!points.length) return
 
-  new Chart(canvas, {
+  const chart = new Chart(canvas, {
     type: 'line',
     data: chartData(points),
     options: {
@@ -37,16 +37,16 @@ export function drawHealthChart(canvas: HTMLCanvasElement) {
         x: {
           grid: { display: false },
           ticks: {
+            color: '#49656b', font: { size: 14 },
             maxRotation: 0, autoSkipPadding: 12, maxTicksLimit: 6,
             callback(value) {
               return chartTick(this.getLabelForValue(Number(value)))
             },
           },
         },
-        y: { ticks: { maxTicksLimit: 7 } },
+        y: { ticks: { maxTicksLimit: 7, color: '#49656b', font: { size: 14 } } },
       },
       plugins: {
-        legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 10, color: '#163c41' } },
         tooltip: {
           callbacks: {
             label: ({ dataset, raw }) => dataset.label + '：' + raw + (dataset.label === 'BMI' ? '' : ' kg'),
@@ -55,6 +55,19 @@ export function drawHealthChart(canvas: HTMLCanvasElement) {
       },
     },
   })
+
+  // 凡例はキーボードでも切り替えられる HTML ボタンにする。
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-series]')) {
+    const index = series.findIndex(item => item.field === button.dataset.series)
+    if (index < 0) continue
+    button.disabled = false
+    button.onclick = () => {
+      const visible = !chart.isDatasetVisible(index)
+      chart.setDatasetVisibility(index, visible)
+      chart.update()
+      button.setAttribute('aria-pressed', String(visible))
+    }
+  }
 }
 
 // 軸だけを短縮し、ツールチップと代替テキストには元の日時を残す。

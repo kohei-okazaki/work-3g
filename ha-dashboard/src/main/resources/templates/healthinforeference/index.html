@@ -5,7 +5,7 @@
 <body>
   <main>
     <h1 class="ui-title">健康情報照会</h1>
-    <a th:if="${hasResult}" href="#resultList" class="ui-link flex min-h-11 w-fit items-center gap-1 text-sm">
+    <a th:if="${hasResult}" href="#resultList" tabindex="0" class="ui-link flex min-h-11 w-fit items-center gap-1 text-sm">
       検索結果へ移動<span data-lucide="chevron-down"></span>
     </a>
     <form x-data="referenceDates" x-on:change="sync" x-on:reset="reset" x-on:pageshow.window="sync"
@@ -31,7 +31,7 @@
                    data-field th:aria-invalid="${invalid}" aria-describedby="fromHealthInfoRegDate-error">
           </div>
         </div>
-        <div id="toDateWrapper" x-bind:hidden="single">
+        <div id="toDateWrapper" th:hidden="*{healthInfoRegDateSelectFlag == '1'}" x-bind:hidden="single">
           <div th:replace="~{layout/ui/components :: field('toHealthInfoRegDate', '終了日', ~{::#toHealthInfoRegDate-control/content()})}">
             <div id="toHealthInfoRegDate-control">
               <input class="ui-input" th:field="*{toHealthInfoRegDate}" type="date"

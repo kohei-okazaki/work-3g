@@ -11,7 +11,7 @@ export function initMailSuggestion() {
   }
   address.form?.addEventListener('reset', clear)
   // 送信ボタンを押す瞬間に候補が現れてボタンが移動しないよう、入力時に更新する。
-  address.addEventListener('input', () => {
+  const update = () => {
     clear()
     if (!address.value || !address.validity.valid) return
     Mailcheck.run({
@@ -23,7 +23,10 @@ export function initMailSuggestion() {
         suggestion.hidden = false
       },
     })
-  })
+  }
+  address.addEventListener('input', update)
+  // 分割したスクリプトの取得中に入力済みの場合も候補を反映する。
+  if (address.value) update()
   suggestion.addEventListener('click', () => {
     address.value = suggestion.textContent
     address.dispatchEvent(new Event('input', { bubbles: true }))

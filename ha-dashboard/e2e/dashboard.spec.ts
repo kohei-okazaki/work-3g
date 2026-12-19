@@ -119,7 +119,9 @@ async function search(page: Page) {
 async function expectChart(page: Page, count: number) {
   const chart = page.locator('canvas#chart')
   await expect(chart).toBeVisible()
-  await expect(chart.locator('[data-weight]')).toHaveCount(count)
+  await expect(chart).toHaveAccessibleName('体重・BMI・標準体重の推移')
+  await expect(page.locator('#chart-data [data-weight]')).toHaveCount(count)
+  await chart.scrollIntoViewIfNeeded()
   await expect(page.locator('script[src*="/js/lib/chart"], link[href*="/css/lib/chart"]')).toHaveCount(0)
   await expect.poll(() => chart.evaluate((canvas: HTMLCanvasElement) => {
     const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
@@ -150,6 +152,11 @@ async function download(page: Page, control: Locator, type: 'csv' | 'xlsx') {
 }
 
 test('ログインの表示・キーボード操作・登録と回復への遷移', async ({ page }) => {
+  const optionalScripts: string[] = []
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname
+    if (/\/assets\/(mail|health-chart)-/.test(path)) optionalScripts.push(path)
+  })
   const response = await page.goto('/login')
   const policy = process.env.DASHBOARD_CSP_REPORT_ONLY === 'true'
     ? 'content-security-policy-report-only' : 'content-security-policy'
@@ -159,10 +166,15 @@ test('ログインの表示・キーボード操作・登録と回復への遷�
   await expect(page.locator('body')).toHaveCSS('--color-brand', '#00776c')
   await expect(page.locator('script[src*=jquery]')).toHaveCount(0)
   await expectFits(page)
+  await page.keyboard.press('Tab')
+  await expect(link(page, '本文へ移動')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('main')).toBeFocused()
   const help = button(page, 'ヘルプ')
   await help.focus()
   await page.keyboard.press('Enter')
   const modal = page.getByRole('dialog', { name: 'ログインのヘルプ' })
+  await expect(modal.getByRole('button', { name: '閉じる' })).toBeFocused()
   await expect(modal.getByRole('table')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(modal).toBeHidden()
@@ -171,6 +183,7 @@ test('ログインの表示・キーボード操作・登録と回復への遷�
   const mail = page.getByLabel('メールアドレス')
   await expect(mail).toBeFocused()
   await expect(mail).toHaveCSS('outline-width', '3px')
+  expect(optionalScripts).toEqual([])
   await expect(page.locator('html[data-csp-violation]')).toHaveCount(0)
   for (const [name, path] of [['ユーザ作成', '/accountregist/input'],
     ['パスワードを忘れた場合', '/accountrecovery/index']] as const) {
@@ -183,6 +196,7 @@ test('ログインの表示・キーボード操作・登録と回復への遷�
 })
 
 test('ログインの入力進捗・パスワード表示と不正入力の送信抑止', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   let posts = 0
   page.on('request', request => {
     if (request.method() === 'POST') posts++
@@ -195,6 +209,7 @@ test('ログインの入力進捗・パスワード表示と不正入力の送�
   await expect(progress).toHaveJSProperty('value', 0)
   await submit.click()
   await expect(mail).toHaveAttribute('aria-invalid', 'true')
+  await expect(mail).toHaveAccessibleDescription(/入力してください/)
   await expect(page.locator('#mailAddress-error')).toContainText('入力してください')
   await mail.fill('invalid@example')
   await expect(progress).toHaveJSProperty('value', 1)
@@ -216,6 +231,7 @@ test('ログインの入力進捗・パスワード表示と不正入力の送�
   })
   await expect(submit).toBeDisabled()
   await expect(page.locator('[data-loading]')).toBeVisible()
+  await expect(page.locator('[data-loading] .block')).toHaveCSS('animation-name', 'none')
   await page.evaluate(() => window.dispatchEvent(new Event('pageshow')))
   await expect(page.locator('[data-loading]')).toBeHidden()
   await password.clear()
@@ -275,6 +291,7 @@ test('未認証の保護画面とログイン失敗', async ({ page }) => {
   }
   await login(page, true)
   await expect(page.getByRole('alert')).toContainText('パスワードが一致しません')
+  await expect(page.getByRole('alert')).toBeFocused()
   await page.goto('/top')
   await expect(page).toHaveURL(/\/login(?:\?.*)?$/)
 })
@@ -408,6 +425,49 @@ test('お知らせと計算の説明を画面内で開閉する', async ({ page 
   await expectLayout(page)
 })
 
+test('キーボードでログインし、入力エラーを修正して登録・照会に進む', async ({ page }) => {
+  const { email, password } = await createAccount(page)
+  const tabTo = async (target: Locator) => {
+    await expect(target).toBeVisible()
+    for (let i = 0; i < 15; i++) {
+      await page.keyboard.press('Tab')
+      if (await target.evaluate(element => element === document.activeElement)) return
+    }
+    await expect(target).toBeFocused()
+  }
+  await page.goto('/login')
+  await tabTo(page.getByLabel('メールアドレス'))
+  await page.keyboard.type(email)
+  await page.keyboard.press('Tab')
+  await page.keyboard.type(password)
+  await page.keyboard.press('Enter')
+  await tabTo(link(page, '健康情報を登録'))
+  await page.keyboard.press('Enter')
+  const height = page.getByLabel('身長', { exact: true })
+  await tabTo(height)
+  await page.keyboard.type('301')
+  await page.keyboard.press('Tab')
+  await page.keyboard.type('65')
+  await page.keyboard.press('Enter')
+  await expect(height).toHaveAccessibleDescription(/身長が不正な値です/)
+  await expect(height).toBeFocused()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type('170')
+  await expect(height).toHaveAttribute('aria-invalid', 'false')
+  await page.keyboard.press('Enter')
+  await tabTo(button(page, '確 定'))
+  await page.keyboard.press('Enter')
+  await tabTo(link(page, 'トップへ戻る'))
+  await page.keyboard.press('Enter')
+  await tabTo(link(page, '過去の記録を見る'))
+  await page.keyboard.press('Enter')
+  await tabTo(page.getByLabel('期間で検索'))
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByLabel('終了日')).toBeHidden()
+  await page.keyboard.press('Tab')
+  await expect(page.getByLabel('開始日または指定日')).toBeFocused()
+})
+
 test('入力エラー・確認から戻る・登録・グラフ・照会と本人限定の詳細・出力', async ({ page, viewport }) => {
   await login(page)
   await page.getByRole('alert').getByRole('link').click()
@@ -427,6 +487,8 @@ test('入力エラー・確認から戻る・登録・グラフ・照会と本�
   await weight.fill('64')
   await button(page, '確 認').click()
   await expect(page.getByText('身長が不正な値です')).toBeVisible()
+  await expect(height).toBeFocused()
+  await expect(height).toHaveAccessibleDescription(/cm.*身長が不正な値です/)
   await expect(progress).toHaveJSProperty('value', 2)
   await expect(height).toHaveValue('301')
   await expect(weight).toHaveValue('64')
@@ -457,15 +519,25 @@ test('入力エラー・確認から戻る・登録・グラフ・照会と本�
     await download(page, control, type)
   }
   await link(page, 'トップへ戻る').click()
-  await expect(page.getByText('65.000', { exact: true })).toBeVisible()
+  await expect(page.locator('.ui-metric').getByText('65.000', { exact: true })).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
   await expect(page.getByText('本日登録済み')).toBeVisible()
   await expect(page.getByText('-5.000 kg', { exact: true })).toBeVisible()
   await expectChart(page, 1)
-  const point = page.locator('#chart [data-label]')
+  const point = page.locator('#chart-data [data-label]')
   await expect(point).toHaveAttribute('data-weight', '65.000')
   await expect(point).toHaveAttribute('data-bmi', '22.491')
   await expect(point).toHaveAttribute('data-standard-weight', '63.580')
+  const legend = button(page, '体重')
+  await legend.press('Space')
+  await expect(legend).toHaveAttribute('aria-pressed', 'false')
+  await legend.press('Enter')
+  await expect(legend).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('#chart-data summary').press('Enter')
+  const table = page.getByRole('table', { name: 'グラフの記録' })
+  await expect(table.getByRole('cell')).toHaveText(['65.000', '22.491', '63.580'])
+  await page.locator('#chart-data summary').press('Space')
+  await expect(table).toBeHidden()
   // resize 前の描画内容を成功と判定しないよう、canvas の実寸が変わるまで待つ。
   const chartWidth = () => page.locator('#chart').evaluate(canvas => canvas.clientWidth)
   const initialWidth = await chartWidth()
@@ -479,6 +551,12 @@ test('入力エラー・確認から戻る・登録・グラフ・照会と本�
   await expectFits(page)
   await search(page)
   await expect(link(page, '詳細')).toHaveCount(1)
+  if (mobile) {
+    const chart = page.locator('#chart')
+    await expect(chart).not.toBeInViewport()
+    expect(await page.evaluate(() => performance.getEntriesByType('resource')
+      .some(entry => entry.name.includes('/assets/health-chart-')))).toBe(false)
+  }
   await expectChart(page, 1)
   await expectLayout(page)
   await download(page, page.locator('#csv-download'), 'csv')

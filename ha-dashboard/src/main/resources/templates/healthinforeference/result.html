@@ -29,7 +29,7 @@
           <tbody>
             <tr th:each="result : ${resultList}">
               <td class="py-0">
-                <a class="ui-link inline-flex min-h-11 min-w-11 items-center" th:href="@{/healthinforeference/detail(seqHealthInfoId=${result.seqHealthInfoId})}">詳細</a>
+                <a class="ui-link inline-flex min-h-11 min-w-11 items-center" tabindex="0" th:href="@{/healthinforeference/detail(seqHealthInfoId=${result.seqHealthInfoId})}">詳細</a>
               </td>
               <td class="font-bold" th:text="${result.weight}"></td>
               <td th:text="${result.bmi}"></td>

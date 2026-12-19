@@ -20,12 +20,12 @@
     outline-offset: 3px;
   }
   html:has(dialog[open]) { overflow: clip; }
-  dialog { overscroll-behavior: contain; }
+  dialog { overscroll-behavior: contain; scroll-padding-top: 5rem; }
   body {
     padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
     padding-bottom: env(safe-area-inset-bottom);
   }
-  svg.lucide { flex-shrink: 0; }
+  [data-lucide], svg.lucide { @apply inline-block size-5 shrink-0; }
   input[type="radio"], input[type="checkbox"] { @apply size-5 shrink-0 accent-brand; }
   button:enabled { cursor: pointer; }
   :disabled { @apply cursor-not-allowed bg-slate-200 text-slate-600; }
@@ -33,7 +33,7 @@
 
 @layer components {
   .ui-link {
-    @apply font-semibold text-brand underline-offset-4 hover:text-deep hover:underline;
+    @apply font-semibold text-brand underline underline-offset-4 hover:text-deep;
   }
   .ui-button {
     @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-5 py-3 font-bold;
@@ -48,7 +48,7 @@
     @apply border-transparent bg-slate-200 text-slate-600;
   }
   .ui-input {
-    @apply min-h-12 min-w-0 w-full rounded-xl bg-white border border-[#819c9b] px-4 py-3 text-base
+    @apply min-h-12 min-w-0 w-full rounded-xl bg-white border border-[#677f7e] px-4 py-3 text-base
       placeholder:text-slate-500 focus:border-brand aria-invalid:border-danger;
   }
   .ui-panel {
@@ -64,13 +64,16 @@
   .ui-actions { @apply mt-1 grid gap-3 sm:grid-cols-2; }
   .ui-option {
     @apply flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border
-      border-line p-2 text-sm font-semibold has-checked:border-brand has-checked:bg-mist has-checked:text-deep;
+      border-[#677f7e] p-2 text-sm font-semibold has-checked:border-brand has-checked:bg-mist has-checked:text-deep;
   }
   .ui-nav {
     @apply flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold
       text-deep hover:bg-mist;
   }
   .ui-metric { @apply flex flex-wrap items-baseline gap-x-1 text-3xl font-bold tabular-nums sm:text-4xl; }
+  .ui-series {
+    @apply min-h-11 rounded-xl px-2 text-sm font-semibold hover:bg-mist aria-[pressed=false]:line-through;
+  }
   .ui-unit { @apply text-base font-medium text-muted; }
   .ui-table {
     @apply w-full text-left text-sm leading-relaxed;

@@ -11,7 +11,6 @@ import '../components/dialogs'
 import '../components/reference'
 import { guardSubmissions, initPasswords } from '../components/forms'
 import { initInputs } from '../components/inputs'
-import { initMailSuggestion } from '../components/mail'
 import { initPageTop } from '../components/navigation'
 
 Alpine.data('newsItem', () => ({
@@ -33,13 +32,20 @@ createIcons({
 
 const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-chart]')
 if (canvas) {
-  void import('../components/health-chart').then(({ drawHealthChart }) => drawHealthChart(canvas))
+  const observer = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return
+    observer.disconnect()
+    void import('../components/health-chart').then(({ drawHealthChart }) => drawHealthChart(canvas))
+  }, { rootMargin: '120px' })
+  observer.observe(canvas)
 }
 
 initInputs()
 guardSubmissions()
 initPasswords()
-initMailSuggestion()
+if (document.getElementById('suggest')) {
+  void import('../components/mail').then(({ initMailSuggestion }) => initMailSuggestion())
+}
 initPageTop()
 for (const button of document.querySelectorAll('[data-history-back]')) {
   button.addEventListener('click', () => history.back())

@@ -17,7 +17,7 @@
         <span th:unless="${needNotice == 'Y'}" class="flex items-center gap-2 text-sm font-bold text-deep">
           <span data-lucide="calendar-check"></span>本日登録済み
         </span>
-        <a class="ui-button ui-primary w-full sm:w-auto" th:href="@{/healthinfo/input}">
+        <a class="ui-button ui-primary w-full sm:w-auto" tabindex="0" th:href="@{/healthinfo/input}">
           <span data-lucide="plus"></span>健康情報を登録
         </a>
       </div>
@@ -40,7 +40,7 @@
         <section class="ui-panel grid content-start gap-2 p-4 sm:gap-4 sm:p-8">
           <h2 class="ui-heading"><span data-lucide="heart-pulse" class="text-brand"></span>BMI</h2>
           <p class="ui-metric text-2xl sm:text-4xl" th:text="${latest.bmi}"></p>
-          <p class="text-xs text-muted sm:text-sm" th:if="${latest.standardWeight != null}" th:text="|標準体重 ${latest.standardWeight} kg|"></p>
+          <p class="text-sm text-muted" th:if="${latest.standardWeight != null}" th:text="|標準体重 ${latest.standardWeight} kg|"></p>
         </section>
       </div>
       <section class="ui-panel grid content-start gap-2 sm:gap-4">
@@ -63,7 +63,7 @@
       <div th:replace="~{layout/health-chart :: graph('top')}"></div>
     </section>
     <div class="mt-4 flex flex-wrap justify-center gap-x-6">
-      <a class="ui-nav" th:href="@{/healthinforeference/index}"><span data-lucide="clipboard-list"></span>過去の記録を見る</a>
+      <a class="ui-nav" tabindex="0" th:href="@{/healthinforeference/index}"><span data-lucide="clipboard-list"></span>過去の記録を見る</a>
       <a class="ui-nav" th:href="@{/healthinfofile/input}"><span data-lucide="upload"></span>CSV で一括登録</a>
     </div>
   </main>

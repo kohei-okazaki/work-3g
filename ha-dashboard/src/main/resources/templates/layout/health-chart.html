@@ -1,7 +1,40 @@
-<div th:fragment="graph(screen)" class="relative h-64 min-w-0 sm:h-80">
-  <canvas id="chart" th:attr="data-chart=${screen}" aria-label="体重・BMI・標準体重の推移">
-    <span th:each="date, row : ${label}"
-          th:attr="data-label=${date},data-weight=${weight[row.index]},data-bmi=${bmi[row.index]},data-standard-weight=${standardWeight[row.index]}"
-          th:text="|${date} 体重 ${weight[row.index]} kg、BMI ${bmi[row.index]}、標準体重 ${standardWeight[row.index]} kg|"></span>
-  </canvas>
+<div th:fragment="graph(screen)" class="min-w-0">
+  <div class="relative h-64 sm:h-80">
+    <canvas id="chart" th:attr="data-chart=${screen}" role="img" aria-label="体重・BMI・標準体重の推移"
+            aria-details="chart-data"></canvas>
+  </div>
+  <div role="group" aria-label="グラフの系列を表示・非表示" class="flex flex-wrap justify-center gap-1">
+    <button type="button" class="ui-series" disabled data-series="weight" aria-pressed="true" aria-controls="chart">
+      <span aria-hidden="true" class="text-brand">●</span> 体重
+    </button>
+    <button type="button" class="ui-series" disabled data-series="bmi" aria-pressed="true" aria-controls="chart">
+      <span aria-hidden="true" class="text-[#6948b8]">▲</span> BMI
+    </button>
+    <button type="button" class="ui-series" disabled data-series="standardWeight" aria-pressed="true" aria-controls="chart">
+      <span aria-hidden="true" class="text-[#c04a0b]">■</span> 標準体重
+    </button>
+  </div>
+  <details id="chart-data">
+    <summary class="ui-link min-h-11 cursor-pointer py-3 text-sm">グラフの数値を表で確認</summary>
+    <div tabindex="0" role="region" aria-label="グラフの数値" class="overflow-x-auto">
+      <table class="ui-table whitespace-nowrap">
+        <caption class="sr-only">グラフの記録</caption>
+        <thead>
+          <tr>
+            <th scope="col">登録日時</th><th scope="col">体重 (kg)</th>
+            <th scope="col">BMI</th><th scope="col">標準体重 (kg)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="date, row : ${label}"
+              th:attr="data-label=${date},data-weight=${weight[row.index]},data-bmi=${bmi[row.index]},data-standard-weight=${standardWeight[row.index]}">
+            <th scope="row" th:text="${date}"></th>
+            <td th:text="${weight[row.index] ?: '記録なし'}"></td>
+            <td th:text="${bmi[row.index] ?: '記録なし'}"></td>
+            <td th:text="${standardWeight[row.index] ?: '記録なし'}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
 </div>

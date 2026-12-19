@@ -143,7 +143,7 @@ public class HealthInfoWebTest {
     }
 
     /**
-     * 日付境界と所有者を一覧・件数で照合し、グラフは表示ページ内で古い順に並べる。
+     * 日付境界と所有者を照合し、グラフと代替表の記録が表示ページ内で古い順に並ぶことを検証する。
      *
      * @throws Exception
      *     照会に失敗した場合
@@ -169,10 +169,14 @@ public class HealthInfoWebTest {
                     .andExpect(model().attribute("weight",
                             List.of(new BigDecimal("61.000"), new BigDecimal("62.000"))))
                     .andReturn();
-            var points = Jsoup.parse(rendered.getResponse().getContentAsString(StandardCharsets.UTF_8))
-                    .select("canvas#chart [data-label]");
+            var document = Jsoup.parse(rendered.getResponse().getContentAsString(StandardCharsets.UTF_8));
+            assertEquals(flag.equals("1"), document.select("#toDateWrapper[hidden]").size() == 1);
+            assertEquals("chart-data", document.select("canvas#chart[role=img]").attr("aria-details"));
+            var points = document.select("#chart-data tbody tr[data-label]");
             assertEquals(List.of("2024/02/29 00:00:00", "2024/02/29 23:59:59"), points.eachAttr("data-label"));
             assertEquals(List.of("61.000", "62.000"), points.eachAttr("data-weight"));
+            assertEquals(points.eachAttr("data-label"), points.select("th[scope=row]").eachText());
+            assertEquals(points.eachAttr("data-weight"), points.select("td:nth-child(2)").eachText());
             var result = rendered.getModelAndView().getModel();
             var rows = (List<?>) result.get("resultList");
             assertEquals(List.of(82003L, 82002L),

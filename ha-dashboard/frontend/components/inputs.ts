@@ -6,11 +6,13 @@ export function initInputs() {
     const names = form.dataset.progressFields!.split(' ')
     progress.max = names.length
     const update = () => {
-      progress.value = names.filter(name => {
+      const completed = names.filter(name => {
         const field = form.elements.namedItem(name)
         return field && 'value' in field && field.value !== ''
       }).length
-      if (count) count.textContent = `${progress.value} / ${progress.max}`
+      if (progress.value !== completed) progress.value = completed
+      const label = `${completed} / ${progress.max}`
+      if (count && count.textContent !== label) count.textContent = label
     }
     update()
     form.addEventListener('input', update)
@@ -24,6 +26,7 @@ export function initInputs() {
     if (!error) continue
     const initialMessage = error.hidden ? '' : error.textContent
     const show = (message: string) => {
+      if (error.hidden === !message && error.textContent === message) return
       field.setAttribute('aria-invalid', String(!!message))
       error.hidden = !message
       error.textContent = message
@@ -39,4 +42,9 @@ export function initInputs() {
     })
     field.form?.addEventListener('reset', () => window.setTimeout(() => show(initialMessage)))
   }
+
+  // サーバーで検証したエラーも、再表示直後に説明とともに確認できるようにする。
+  const invalid = document.querySelector<HTMLElement>('[data-field][aria-invalid="true"]:not([hidden] *)')
+  const target = invalid ?? document.querySelector<HTMLElement>('[role="alert"][tabindex="-1"]')
+  target?.focus()
 }

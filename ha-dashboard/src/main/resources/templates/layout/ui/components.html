@@ -2,7 +2,7 @@
   <th:block th:replace="${content}"></th:block>
 </section>
 
-<div th:fragment="alert(message, error)" role="alert" th:text="${message}"
+<div th:fragment="alert(message, error)" role="alert" th:tabindex="${error} ? '-1'" th:text="${message}"
      class="rounded-xl border p-4 text-sm leading-relaxed"
      th:classappend="${error} ? 'border-rose-300 bg-rose-50 text-danger' : 'border-line bg-mist text-deep'"></div>
 
@@ -40,7 +40,7 @@
         class="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white text-ink shadow-panel backdrop:bg-ink/50">
   <form method="dialog" class="sticky top-0 flex items-center justify-between gap-3 border-b border-line bg-white px-5 py-3">
     <h2 th:id="|${id}-title|" th:text="${title}" class="text-xl font-bold"></h2>
-    <button type="submit" class="ui-nav shrink-0 bg-mist" aria-label="閉じる"><span data-lucide="x"></span></button>
+    <button type="submit" class="ui-nav shrink-0 bg-mist" aria-label="閉じる" autofocus><span data-lucide="x"></span></button>
   </form>
   <div class="p-5 leading-relaxed" data-dialog-content>
     <th:block th:replace="${content}"></th:block>
@@ -61,7 +61,7 @@
 <div th:fragment="progress" class="ui-note flex items-center gap-3">
   <span>入力済み</span>
   <progress class="ui-progress flex-1" aria-label="入力済みの項目数" value="0"></progress>
-  <span data-progress-count class="tabular-nums" aria-hidden="true"></span>
+  <span data-progress-count class="min-w-12 text-right tabular-nums" aria-hidden="true"></span>
 </div>
 
 <th:block th:fragment="errors">
@@ -83,7 +83,7 @@
   <button type="button" data-history-back class="ui-button ui-secondary">戻 る</button>
 </div>
 
-<a th:fragment="home" th:href="@{/top}" class="ui-button ui-primary">
+<a th:fragment="home" th:href="@{/top}" tabindex="0" class="ui-button ui-primary">
   <span data-lucide="house"></span>トップへ戻る
 </a>
 

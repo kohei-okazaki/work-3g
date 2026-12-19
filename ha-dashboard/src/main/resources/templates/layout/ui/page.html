@@ -8,8 +8,9 @@
   <th:block th:replace="~{layout/assets :: ui}"></th:block>
 </head>
 <body x-data="dialogs" class="flex min-h-dvh flex-col bg-mist text-ink wrap-anywhere" th:with="userId=${session['seqUserId']}">
+  <a href="#main" tabindex="0" class="ui-link sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-10 focus:bg-white focus:p-3">本文へ移動</a>
   <header th:replace="~{layout/ui/page :: siteHeader(${actions})}"></header>
-  <main class="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-5 sm:px-8 sm:py-8">
+  <main id="main" tabindex="-1" class="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-5 sm:px-8 sm:py-8 focus:outline-offset-[-3px]">
     <nav th:replace="~{layout/ui/page :: breadcrumbs}"></nav>
     <th:block th:replace="${body}"></th:block>
   </main>

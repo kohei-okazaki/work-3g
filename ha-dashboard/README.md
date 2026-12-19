@@ -46,7 +46,7 @@ java -jar ha-dashboard/target/dashbaord-1.0.0.jar
 
 - 全画面で [共通レイアウト](src/main/resources/templates/layout/ui/page.html) を使用します。[ui.ts](frontend/entries/ui.ts) が [Tailwind CSS](frontend/styles/ui.css) と [操作の共通処理](frontend/components/) を読み込みます。テンプレートの追加方法は[共通 UI](UI.md)を参照してください。
 - [Alpine.js の CSP 対応版](https://alpinejs.dev/advanced/csp) を Vite で同梱し、共通入口でコンポーネントの登録後に一度だけ起動します。メニュー、モーダル、照会日付、お知らせの状態は画面内で管理します。テンプレートの式に利用者の値を埋め込まず、`unsafe-eval` や CDN は使いません。
-- [グラフ](frontend/components/health-chart.ts)は TOP と健康情報照会にデータがあるときだけ Chart.js 4.6.3 を読み込みます。サーバーから渡された日時、体重、BMI、標準体重の順序を維持します。アイコンは Lucide 1.94.0 の使用分を同梱します。
+- [グラフ](frontend/components/health-chart.ts)は TOP と健康情報照会で記録があり、描画領域が画面から120 px 以内に入ったときに Chart.js 4.6.3 を読み込みます。[代替表](src/main/resources/templates/layout/health-chart.html)の行を描画にも使います。メール候補のスクリプトは候補ボタンのある画面でだけ読み込みます。アイコンは Lucide 1.94.0 の使用分を同梱します。
 - [入力補助](frontend/components/inputs.ts)は HTML 標準の日付入力、入力制約、進捗表示を使用します。エラー欄はサーバーの検証結果と共用し、Bean Validation と独自検証はサーバーで実行します。
 - [メール候補](frontend/components/mail.ts)は Mailcheck 1.1.2 の単独 API を使います。npm レジストリに同版がないため、従来のソースと一致する[公式コミット](https://github.com/mailcheck/mailcheck/tree/cbc33a6f1af79c70f8d4a0dfc0b0140b7cd5f9cf)を npm の依存に指定しています。キャッシュのない環境での `npm ci` には `codeload.github.com` への接続も必要です。
 - JS・CSS は Vite から配信します。[static/image](src/main/resources/static/image/) にはファビコンとログインのイラストを置きます。旧版から切り替える際は `clean package` で以前の `target/classes` に残った資材を取り除いてください。[削除一覧と理由](../ha-docs/content/04_plans/1351/tasks.md#1357-旧資産の削除)
@@ -55,6 +55,8 @@ java -jar ha-dashboard/target/dashbaord-1.0.0.jar
 - `npm --prefix ha-dashboard run build` は `typecheck`、`lint`、`test`、本番用の最小化ビルドを順に実行します。依存の監査は `npm --prefix ha-dashboard run audit`、Java を含む検証は [品質検証手順](../ha-docs/verification.md) を参照してください。
 
 ## ブラウザー回帰テスト
+
+主要4画面の [性能測定とアクセシビリティの確認結果](../ha-docs/content/04_plans/1358/results.md) に、Lighthouse の条件と変更前後の画像、実機で確認する項目をまとめています。
 
 JDK 25、Maven 3.9、上記の Node.js と npm、Docker デーモンを同じ環境で利用できるようにします。Testcontainers の MySQL 9.7.4 と Playwright のブラウザーを取得できる環境で、リポジトリルートから実行します。開発 DB、アプリの事前起動、AWS の認証情報は不要です。
 
