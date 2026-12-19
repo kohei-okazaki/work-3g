@@ -18,7 +18,7 @@
       </div>
 
       <div class="card-body">
-        <form th:action="@{/accountsetting/confirm}" method="post" th:object="${userSettingForm}" id="userSettingForm">
+        <form data-validation-position="topLeft:0" th:action="@{/accountsetting/confirm}" method="post" th:object="${userSettingForm}" id="userSettingForm">
           <!-- 全体エラー表示 -->
           <div th:if="${#fields.hasErrors()}" class="alert alert-danger">
             入力に誤りがあります。各項目を確認してください。
@@ -51,7 +51,7 @@
             <label for="password" class="font-weight-bold" th:text="#{password}"></label> <span class="badge badge-danger">必須</span>
             <input type="password" class="form-control" th:field="*{password}" maxlength="16" required placeholder="adminpass" />
             <div class="form-check mt-2">
-              <input type="checkbox" class="form-check-input" id="password-check" onclick="togglePassword('password')" />
+              <input type="checkbox" class="form-check-input" id="password-check" />
               <label class="form-check-label" for="password-check">パスワードを表示</label>
             </div>
             <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
@@ -176,55 +176,5 @@
 
   <script th:src="@{/static/js/common/password.min.js}"></script>
   <script th:src="@{/static/js/lib/mailcheck.min.js}"></script>
-  <script>
-    $(function() {
-
-      jQuery("#userSettingForm").validationEngine({
-        promptPosition : "topLeft:0"
-      });
-
-<!--      $("#passwordExpire").datepicker({-->
-<!--        firstDay: 0,-->
-<!--        showButtonPanel: true,-->
-<!--        changeYear: true,-->
-<!--        changeMonth: true,-->
-<!--        yearRange: "2025:2030"-->
-<!--      });-->
-
-<!--      $("#birthDate").datepicker({-->
-<!--        firstDay: 0,-->
-<!--        showButtonPanel: true,-->
-<!--        changeYear: true,-->
-<!--        changeMonth: true,-->
-<!--        yearRange: "1900:2025"-->
-<!--      });-->
-
-      const domains = [
-        "gmail.com",
-        "yahoo.co.jp",
-        "ezweb.ne.jp",
-        "au.com",
-        "docomo.ne.jp",
-        "i.softbank.jp",
-        "softbank.ne.jp",
-        "outlook.com",
-        "outlook.jp"
-      ];
-
-      $("#mailAddress").on("blur", function() {
-        $(this).mailcheck({
-          domains: domains,
-          suggested: function(element, suggestion) {
-            $("#suggest").text(suggestion.full);
-            $("#suggest").on("click", function() {
-              $("#mailAddress").val(suggestion.full);
-              $(this).hide();
-            });
-          }
-        });
-      });
-
-    });
-  </script>
 </body>
 </html>

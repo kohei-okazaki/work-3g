@@ -4,15 +4,15 @@
     <tbody>
       <tr>
         <th class="bg-light" scope="row" th:text="#{baseMetabolism}"></th>
-        <td th:utext="${calcResult.baseMetabolism()} + '&ensp;kcal'"></td>
+        <td><span th:text="${calcResult.baseMetabolism()}"></span>&ensp;kcal</td>
       </tr>
       <tr>
         <th class="bg-light" scope="row" th:text="#{lifeWorkMetabolism}"></th>
-        <td th:utext="${calcResult.lifeWorkMetabolism()} + '&ensp;kcal'"></td>
+        <td><span th:text="${calcResult.lifeWorkMetabolism()}"></span>&ensp;kcal</td>
       </tr>
       <tr>
         <th class="bg-light" scope="row" th:text="#{lostCaloriePerDay}"></th>
-        <td th:utext="${calcResult.lostCaloriePerDay()} + '&ensp;kcal'"></td>
+        <td><span th:text="${calcResult.lostCaloriePerDay()}"></span>&ensp;kcal</td>
       </tr>
     </tbody>
   </table><!-- /.table table-striped -->

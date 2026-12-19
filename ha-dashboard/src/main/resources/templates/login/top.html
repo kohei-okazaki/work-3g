@@ -34,17 +34,17 @@
               <!-- 最新体重 -->
               <div class="col-6 d-flex flex-column align-items-center pt-4 pb-4">
                 <div class="position-relative">
-                  <div class="text-muted" style="position: absolute; top: -1.5rem; left: 0;" th:text="#{weight}"></div>
+                  <div class="text-muted metric-label" th:text="#{weight}"></div>
                   <div class="d-flex align-items-baseline">
-                    <span class="font-weight-bold" style="font-size: 2.5rem;" th:text="*{latest.weight}"></span>
-                    <span class="ml-1" style="font-size: 1rem;">kg</span>
+                    <span class="font-weight-bold metric-value" th:text="*{latest.weight}"></span>
+                    <span class="ml-1 metric-unit">kg</span>
                   </div><!-- /.d-flex -->
                   <div class="d-flex align-items-baseline" th:if="*{status} != null and *{status} != ''">
                     <span>前回より　</span>
-                    <span class="font-weight-bold" style="font-size: 1.2rem;" th:if="*{status} == '30'">+</span>
-                    <span class="font-weight-bold" style="font-size: 1.2rem;" th:if="*{status} == '10'">-</span>
-                    <span class="font-weight-bold" style="font-size: 1.2rem;" th:text="*{diff}"></span>
-                    <span class="ml-1" style="font-size: 1rem;">kg</span>
+                    <span class="font-weight-bold metric-change" th:if="*{status} == '30'">+</span>
+                    <span class="font-weight-bold metric-change" th:if="*{status} == '10'">-</span>
+                    <span class="font-weight-bold metric-change" th:text="*{diff}"></span>
+                    <span class="ml-1 metric-unit">kg</span>
                   </div><!-- /.d-flex -->
                 </div><!-- /.position-relative -->
               </div><!-- /.col-6 -->
@@ -52,9 +52,9 @@
               <!-- 最新BMI -->
               <div class="col-6 d-flex flex-column align-items-center pt-4 pb-4">
                 <div class="position-relative">
-                  <div class="text-muted" style="position: absolute; top: -1.5rem; left: 0;" th:text="#{bmi}"></div>
+                  <div class="text-muted metric-label" th:text="#{bmi}"></div>
                   <div class="d-flex align-items-baseline">
-                    <span class="font-weight-bold" style="font-size: 2.5rem;" th:text="*{latest.bmi}"></span>
+                    <span class="font-weight-bold metric-value" th:text="*{latest.bmi}"></span>
                   </div><!-- /.d-flex align-items-baseline -->
                 </div><!-- /.position-relative -->
               </div><!-- /.col-6 -->
@@ -79,12 +79,12 @@
             <div class="row" th:if="${latest != null}">
               <div class="col-12 d-flex flex-column align-items-center pt-4 pb-4">
                 <div class="position-relative w-100 text-center">
-                  <div class="text-muted  mb-2" style="word-break: break-word;">目標</div>
+                  <div class="text-muted  mb-2 metric-wrap">目標</div>
                   <div class="d-flex align-items-baseline justify-content-center flex-wrap">
-                    <span class="font-weight-bold" style="font-size: 2.5rem; word-break: break-word;" th:text="*{goalWeight}"></span>
-                    <span class="ml-1 mr-2" style="font-size: 1rem;">kgまで </span>
-                    <span class="font-weight-bold" style="font-size: 2.5rem;" th:text="*{goalDiff}"></span>
-                    <span class="ml-1" style="font-size: 1rem;">kg </span>
+                    <span class="font-weight-bold metric-value metric-wrap" th:text="*{goalWeight}"></span>
+                    <span class="ml-1 mr-2 metric-unit">kgまで </span>
+                    <span class="font-weight-bold metric-value" th:text="*{goalDiff}"></span>
+                    <span class="ml-1 metric-unit">kg </span>
                   </div><!-- /.d-flex -->
                 </div><!-- /.position-relative -->
               </div><!-- /.col-12 -->
@@ -95,9 +95,9 @@
             <div class="row" th:if="${latest == null}">
               <div class="col-12 d-flex flex-column align-items-center pt-4 pb-4">
                 <div class="position-relative w-100 text-center">
-                  <div class="text-muted  mb-2" style="word-break: break-word;">目標</div>
+                  <div class="text-muted  mb-2 metric-wrap">目標</div>
                   <div class="d-flex align-items-baseline justify-content-center flex-wrap">
-                    <span class="font-weight-bold" style="font-size: 2.5rem; word-break: break-word;" th:text="*{goalWeight}"></span>
+                    <span class="font-weight-bold metric-value metric-wrap" th:text="*{goalWeight}"></span>
                   </div><!-- /.d-flex -->
                 </div><!-- /.position-relative -->
               </div><!-- /.col-12 -->
@@ -121,7 +121,9 @@
           <!-- Chart canvasを中央に寄せる -->
           <div class="card-body d-flex justify-content-center">
             <div class="w-100" >
-              <canvas id="chart" class="chart" style="width: 85%; height: 400px;"></canvas>
+              <canvas id="chart" class="chart dashboard-chart">
+                <span th:each="date, row : ${label}" th:attr="data-label=${date},data-weight=${weight[row.index]},data-bmi=${bmi[row.index]},data-standard-weight=${standardWeight[row.index]}"></span>
+              </canvas>
             </div><!-- /.w-100 -->
           </div><!-- /.card-body -->
         </div><!-- /.border shadow p-4 card -->
@@ -129,77 +131,7 @@
     </div><!-- /.row mt-4 -->
   </div><!-- /.px-4 -->
 
-  <script th:inline="javascript">
-    $(function() {
-
-      /*<![CDATA[*/
-      var ctx = document.getElementById("chart");
-      var mobileChartQuery = window.matchMedia("(max-width: 767.98px)");
-      var showXAxisDateTime = !mobileChartQuery.matches;
-      var chart = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels: /*[[ ${label} ]]*/,
-          datasets: [
-            {
-              label: "体重",
-              borderColor: "rgb(142, 0, 204)",
-              lineTension: 0,
-              fill: false,
-              pointHoverBackgroundColor: "rgb(255, 0, 0)",
-              data: /*[[ ${weight} ]]*/,
-              borderWidth: 4,
-            },
-            {
-              label: "BMI",
-              borderColor: "rgb(239, 117, 188)",
-              lineTension: 0,
-              fill: false,
-              pointHoverBackgroundColor: "rgb(255, 0, 0)",
-              data: /*[[ ${bmi} ]]*/,
-              borderWidth: 4,
-            },
-            {
-              label: "標準体重",
-              borderColor: "rgb(255, 94, 25)",
-              lineTension: 0,
-              fill: false,
-              pointHoverBackgroundColor: "rgb(255, 0, 0)",
-              data: /*[[ ${standardWeight} ]]*/,
-              borderWidth: 4,
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          scales: {
-            xAxes: [
-              {
-                ticks: {
-                  display: showXAxisDateTime
-                },
-                gridLines: {
-                  drawTicks: showXAxisDateTime
-                }
-              }
-            ]
-          }
-        }
-       });
-
-       function updateXAxisDateTimeVisibility() {
-         chart.options.scales.xAxes[0].ticks.display = !mobileChartQuery.matches;
-         chart.options.scales.xAxes[0].gridLines.drawTicks = !mobileChartQuery.matches;
-         chart.update();
-       }
-
-       if (mobileChartQuery.addEventListener) {
-         mobileChartQuery.addEventListener("change", updateXAxisDateTimeVisibility);
-       } else {
-         mobileChartQuery.addListener(updateXAxisDateTimeVisibility);
-       }
-       /*]]>*/
-    });
-  </script>
+  <script th:src="@{/static/js/lib/chart.min.js}"></script>
+  <script th:src="@{/static/js/health-chart.js}"></script>
 </body>
 </html>

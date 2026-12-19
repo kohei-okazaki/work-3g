@@ -23,7 +23,7 @@
             <div th:each="errField : ${#fields.errors()}" class="alert alert-danger" th:text="${errField}"></div>
 
             <!-- 入力フォーム -->
-            <form id="inquiryForm" th:action="@{/inquiry/confirm}" method="post" th:object="${inquiryForm}">
+            <form data-validation-position="topLeft:0" id="inquiryForm" th:action="@{/inquiry/confirm}" method="post" th:object="${inquiryForm}">
 
               <!-- title入力 -->
               <div class="form-group">
@@ -64,15 +64,5 @@
     </div>
   </div>
 
-  <script>
-    $(function() {
-
-      jQuery("#inquiryForm").validationEngine({
-        promptPosition : "topLeft:0"
-      });
-
-    });
-
-  </script>
 </body>
 </html>

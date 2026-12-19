@@ -32,6 +32,7 @@ import java.util.regex.Pattern;
 import jakarta.servlet.MultipartConfigElement;
 
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.jsoup.Jsoup;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -154,7 +155,7 @@ public class HealthInfoWebTest {
                 .andExpect(view().name("healthinforeference/index"))
                 .andExpect(model().attribute("isRefered", false));
         for (String flag : List.of("0", "1")) {
-            var result = mvc
+            var rendered = mvc
                     .perform(get("/healthinforeference/refer").param("seqUserId", "43")
                             .param("healthInfoRegDateSelectFlag", flag)
                             .param("fromHealthInfoRegDate", "2024-02-29")
@@ -167,7 +168,12 @@ public class HealthInfoWebTest {
                             List.of("2024/02/29 00:00:00", "2024/02/29 23:59:59")))
                     .andExpect(model().attribute("weight",
                             List.of(new BigDecimal("61.000"), new BigDecimal("62.000"))))
-                    .andReturn().getModelAndView().getModel();
+                    .andReturn();
+            var points = Jsoup.parse(rendered.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                    .select("canvas#chart [data-label]");
+            assertEquals(List.of("2024/02/29 00:00:00", "2024/02/29 23:59:59"), points.eachAttr("data-label"));
+            assertEquals(List.of("61.000", "62.000"), points.eachAttr("data-weight"));
+            var result = rendered.getModelAndView().getModel();
             var rows = (List<?>) result.get("resultList");
             assertEquals(List.of(82003L, 82002L),
                     rows.stream().map(HealthInfoReferenceDto.class::cast)
@@ -276,6 +282,7 @@ public class HealthInfoWebTest {
                 .andExpect(status().isOk())
                 .andExpect(
                         content().contentTypeCompatibleWith("application/octet-stream"))
+                .andExpect(header().string("Cache-Control", containsString("no-store")))
                 .andExpect(header().string("Content-Disposition",
                         matchesPattern("attachment; filename=[0-9]{14}\\.csv")))
                 .andReturn().getResponse();
@@ -311,6 +318,7 @@ public class HealthInfoWebTest {
         form.setSeqHealthInfoId(82002L);
         session.setAttribute("healthInfoForm", form);
         mvc.perform(get("/healthinfo/csvdownload").param("seqHealthInfoId", "82005"))
+                .andExpect(header().string("Cache-Control", containsString("no-store")))
                 .andExpect(header().string("Content-Disposition",
                         matchesPattern(
                                 "attachment; filename=healthInfoRegist_[0-9]{14}\\.csv")))
@@ -335,6 +343,7 @@ public class HealthInfoWebTest {
      */
     private void assertWorkbook(String path, int count, String height) throws Exception {
         var response = mvc.perform(get(path).param("seqUserId", "43"))
+                .andExpect(header().string("Cache-Control", containsString("no-store")))
                 .andExpect(header().string("Content-Disposition",
                         "attachment; filename=sample.xlsx"))
                 .andReturn().getResponse();

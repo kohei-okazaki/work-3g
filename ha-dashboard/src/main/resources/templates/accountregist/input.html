@@ -11,12 +11,12 @@
 <body>
 
   <div class="container d-flex justify-content-center my-5">
-    <div class="card shadow w-100" style="max-width: 700px;">
+    <div class="card shadow w-100 registration-card">
       <div class="card-header bg-primary text-white">
         <h4 class="mb-0">📝 ユーザ登録</h4>
       </div>
       <div class="card-body">
-        <form id="userRegistForm" th:action="@{/accountregist/confirm}" method="post" th:object="${userRegistForm}">
+        <form data-validation-position="bottomLeft:80" data-progress-fields="mailAddress password confirmPassword genderType birthDate" id="userRegistForm" th:action="@{/accountregist/confirm}" method="post" th:object="${userRegistForm}">
 
           <!-- エラーメッセージまとめ表示 -->
           <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
@@ -104,164 +104,5 @@
 
   <script th:src="@{/static/js/common/password.min.js}"></script>
   <script th:src="@{/static/js/lib/mailcheck.min.js}"></script>
-  <script>
-    $(function() {
-
-      // validate処理
-      jQuery("#userRegistForm").validationEngine({
-        promptPosition : "bottomLeft:80"
-      });
-
-<!--      $("#birthDate").datepicker({-->
-<!--        firstDay: 0,-->
-<!--        showButtonPanel: true,-->
-<!--        changeYear: true,-->
-<!--        changeMonth: true,-->
-<!--        yearRange: "1960:2025"-->
-<!--      });-->
-
-      // アカウント登録画面⇒TOP画面には遷移できないようにする
-      $(".appTitle").removeAttr("onclick");
-
-      $("input.reset").on("click", function() {
-        $("#mailAddress").val("");
-        $("#password").val("");
-        $("#confirmPassword").val("");
-      });
-
-      var mprogress = new Mprogress();
-      $("#mailAddress").on("change", function() {
-        var value = 0;
-        if ($('#mailAddress').val() !== '') {
-          value += 1;
-        }
-        if ($('#password').val() !== '') {
-          value += 1;
-        }
-        if ($('#confirmPassword').val() !== '') {
-          value += 1;
-        }
-        if ($('#genderType').val() !== '') {
-            value += 1;
-        }
-        if ($('#birthDate').val() !== '') {
-            value += 1;
-        }
-        var progressValue = value / 5;
-        mprogress.set(progressValue);
-      });
-
-      $("#password").on("change", function() {
-        var value = 0;
-        if ($('#mailAddress').val() !== '') {
-          value += 1;
-        }
-        if ($('#password').val() !== '') {
-          value += 1;
-        }
-        if ($('#confirmPassword').val() !== '') {
-          value += 1;
-        }
-        if ($('#genderType').val() !== '') {
-            value += 1;
-        }
-        if ($('#birthDate').val() !== '') {
-            value += 1;
-        }
-        var progressValue = value / 5;
-        mprogress.set(progressValue);
-      });
-
-      $("#confirmPassword").on("change", function() {
-        var value = 0;
-        if ($('#mailAddress').val() !== '') {
-          value += 1;
-        }
-        if ($('#password').val() !== '') {
-          value += 1;
-        }
-        if ($('#confirmPassword').val() !== '') {
-          value += 1;
-        }
-        if ($('#genderType').val() !== '') {
-            value += 1;
-        }
-        if ($('#birthDate').val() !== '') {
-            value += 1;
-        }
-        var progressValue = value / 5;
-        mprogress.set(progressValue);
-      });
-
-      $("#genderType").on("change", function() {
-          var value = 0;
-          if ($('#mailAddress').val() !== '') {
-            value += 1;
-          }
-          if ($('#password').val() !== '') {
-            value += 1;
-          }
-          if ($('#confirmPassword').val() !== '') {
-            value += 1;
-          }
-          if ($('#genderType').val() !== '') {
-              value += 1;
-          }
-          if ($('#birthDate').val() !== '') {
-              value += 1;
-          }
-          var progressValue = value / 5;
-          mprogress.set(progressValue);
-        });
-
-      $("#birthDate").on("change", function() {
-          var value = 0;
-          if ($('#mailAddress').val() !== '') {
-            value += 1;
-          }
-          if ($('#password').val() !== '') {
-            value += 1;
-          }
-          if ($('#confirmPassword').val() !== '') {
-            value += 1;
-          }
-          if ($('#genderType').val() !== '') {
-              value += 1;
-          }
-          if ($('#birthDate').val() !== '') {
-              value += 1;
-          }
-          var progressValue = value / 5;
-          mprogress.set(progressValue);
-        });
-
-      const domains = [
-          "gmail.com",
-          "yahoo.co.jp",
-          "ezweb.ne.jp",
-          "au.com",
-          "docomo.ne.jp",
-          "i.softbank.jp",
-          "softbank.ne.jp",
-          "outlook.com",
-          "outlook.jp"
-        ];
-
-        $("#mailAddress").on("blur", function() {
-          $(this).mailcheck({
-            domains: domains,
-            suggested: function(element, suggestion) {
-              $("#suggest").text(suggestion.full);
-              $("#suggest").on("click", function() {
-                $("#mailAddress").val(suggestion.full);
-                $(this).hide();
-              });
-            }
-          });
-        });
-
-    });
-
-  </script>
 </body>
 </html>

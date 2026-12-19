@@ -20,7 +20,7 @@
 
           <div class="card-body bg-white">
 
-            <form id="healthInfoFileForm"
+            <form data-validation-position="topLeft:80" id="healthInfoFileForm"
                   th:action="@{/healthinfofile/confirm}"
                   method="post"
                   enctype="multipart/form-data"
@@ -59,12 +59,5 @@
     </div><!-- /.row -->
   </div><!-- /.container -->
 
-  <script>
-    $(function() {
-      jQuery("#healthInfoFileForm").validationEngine({
-        promptPosition : "topLeft:80"
-      });
-    });
-  </script>
 </body>
 </html>

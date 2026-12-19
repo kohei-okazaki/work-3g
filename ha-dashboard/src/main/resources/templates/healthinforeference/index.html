@@ -19,7 +19,7 @@
           </div>
 
           <div class="card-body bg-white">
-            <form id="healthInfoReferenceForm" th:action="@{/healthinforeference/refer}" method="get" th:object="${healthInfoReferenceForm}">
+            <form data-validation-position="bottomLeft:80" id="healthInfoReferenceForm" th:action="@{/healthinforeference/refer}" method="get" th:object="${healthInfoReferenceForm}">
 
               <!-- アラート類 -->
               <div th:if="${isRefered != null && isRefered && hasResult != null && !hasResult}" class="alert alert-danger">
@@ -84,74 +84,7 @@
   </div>
 
   <script th:src="@{/static/js/reference.min.js}"></script>
-  <script th:inline="javascript">
-    $(function() {
-
-      // Validate処理
-      jQuery("#healthInfoReferenceForm").validationEngine({
-        promptPosition : "bottomLeft:80"
-      });
-<!--      $("#fromHealthInfoRegDate").datepicker({-->
-<!--        firstDay: 0,-->
-<!--        showButtonPanel: true,-->
-<!--        changeYear: true,-->
-<!--        changeMonth: true-->
-<!--      });-->
-<!--      $("#toHealthInfoRegDate").datepicker({-->
-<!--        firstDay: 0,-->
-<!--        showButtonPanel: true,-->
-<!--        changeYear: true,-->
-<!--        changeMonth: true-->
-<!--      });-->
-
-    });
-
-    // Chart処理
-    /*<![CDATA[*/
-    var hasResult = /*[[ ${hasResult} ]]*/
-    if (hasResult != null && hasResult) {
-      // 検索結果が存在する場合
-
-      var ctx = document.getElementById("chart").getContext('2d');
-      var chart = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels: /*[[ ${label} ]]*/,
-          datasets: [
-            {
-              label: "体重",
-              borderColor: "rgb(142, 0, 204)",
-              lineTension: 0,
-              fill: false,
-              pointHoverBackgroundColor: "rgb(255, 0, 0)",
-              data: /*[[ ${weight} ]]*/,
-            },
-            {
-              label: "BMI",
-              borderColor: "rgb(239, 117, 188)",
-              lineTension: 0,
-              fill: false,
-              pointHoverBackgroundColor: "rgb(255, 0, 0)",
-              data: /*[[ ${bmi} ]]*/,
-            },
-            {
-              label: "標準体重",
-              borderColor: "rgb(255, 94, 25)",
-              lineTension: 0,
-              fill: false,
-              pointHoverBackgroundColor: "rgb(255, 0, 0)",
-              data: /*[[ ${standardWeight} ]]*/,
-            }
-          ]
-        },
-        option: {
-          responsive: true,
-        }
-      });
-
-    }
-    /*]]>*/
-
-  </script>
+  <script th:src="@{/static/js/lib/chart.min.js}"></script>
+  <script th:src="@{/static/js/health-chart.js}"></script>
 </body>
 </html>

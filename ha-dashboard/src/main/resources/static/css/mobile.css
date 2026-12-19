@@ -1831,3 +1831,14 @@ textarea:focus {
     display: none !important;
   }
 }
+
+/* Dashboard の画面固有の寸法 */
+.recovery-card { max-width: 600px; }
+.registration-card { max-width: 700px; }
+.recovery-label { width: 40%; }
+.metric-label { position: absolute; top: -1.5rem; left: 0; }
+.metric-value { font-size: 2.5rem; }
+.metric-unit { font-size: 1rem; }
+.metric-change { font-size: 1.2rem; }
+.metric-wrap { word-break: break-word; }
+.dashboard-chart { width: 85%; height: 400px; }

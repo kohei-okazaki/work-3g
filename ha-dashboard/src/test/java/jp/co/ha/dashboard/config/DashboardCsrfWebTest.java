@@ -153,6 +153,24 @@ public class DashboardCsrfWebTest {
     }
 
     /**
+     * 非同期送信でも実際のフォームから取得したCSRFトークンをヘッダーで照合する。
+     *
+     * @throws Exception
+     *     登録画面の表示・送信に失敗した場合
+     */
+    @Test
+    void validatesCsrfHeaderForAsyncRequests() throws Exception {
+        var input = mvc.perform(get("/accountregist/input").session(session)).andReturn();
+        String path = "/accountregist/confirm";
+        mvc.perform(post(path).session(session).header("X-CSRF-TOKEN", "invalid"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(path).session(session).header("X-CSRF-TOKEN", token(input, path)))
+                .andExpect(status().isOk()).andExpect(model().hasErrors())
+                .andExpect(view().name("accountregist/input"));
+        verify(users, never()).executeRegistUser(any());
+    }
+
+    /**
      * 未ログインの登録フォームでもトークンをログに残さず確認・確定できる。
      *
      * @param output

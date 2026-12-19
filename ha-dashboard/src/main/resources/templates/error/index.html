@@ -21,7 +21,7 @@
           <div class="card-body bg-white">
 
             <!-- エラーメッセージ -->
-            <div class="alert alert-danger" role="alert" th:text="${errorMessage}">
+            <div class="alert alert-danger" role="alert" th:text="${errorMessage} ?: _">
               予期しないエラーが発生しました。しばらくしてから再度お試しください。
             </div>
 

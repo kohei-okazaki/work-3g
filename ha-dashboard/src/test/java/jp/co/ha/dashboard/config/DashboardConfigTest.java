@@ -9,6 +9,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.annotation.Order;
 import org.springframework.aop.framework.autoproxy.AbstractAutoProxyCreator;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -186,8 +190,54 @@ public class DashboardConfigTest {
                     var response = new MockHttpServletResponse();
                     filters.doFilter(request("/healthinfo/input"), response,
                             new MockFilterChain());
+                    assertEquals("no-referrer", response.getHeader("Referrer-Policy"));
+                    assertEquals("camera=(), microphone=(), geolocation=()",
+                            response.getHeader("Permissions-Policy"));
                     assertEquals(302, response.getStatus());
                     assertTrue(response.getRedirectedUrl().endsWith("/login"));
+                });
+    }
+
+    /**
+     * 両チェーンの公開・認証要求・CSRF拒否でCSPの切替と共通ヘッダーを確認する。
+     *
+     * @param reportOnly
+     *     CSP違反を事前確認する場合はtrue
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void writesHeadersForBothChains(boolean reportOnly) {
+        new WebApplicationContextRunner()
+                .withPropertyValues("dashboard.csp.report-only=" + reportOnly)
+                .withConfiguration(AutoConfigurations.of(ServletWebSecurityAutoConfiguration.class))
+                .withUserConfiguration(SecurityFixture.class)
+                .run(context -> {
+                    var filters = context.getBean("springSecurityFilterChain", FilterChainProxy.class);
+                    for (String path : new String[] { "/login", "/healthinfo/input", "/accountrecovery/index" }) {
+                        var request = request(path);
+                        request.setSecure(true);
+                        request.setMethod("POST");
+                        var response = new MockHttpServletResponse();
+                        filters.doFilter(request, response, new MockFilterChain());
+                        assertEquals(403, response.getStatus());
+                        String header = "Content-Security-Policy";
+                        String preview = header + "-Report-Only";
+                        assertEquals("default-src 'none'; script-src 'self'; style-src 'self'; "
+                                + "img-src 'self' data:; connect-src 'self'; object-src 'none'; "
+                                + "base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+                                response.getHeader(reportOnly ? preview : header));
+                        assertNull(response.getHeader(reportOnly ? header : preview));
+                        assertEquals("no-referrer", response.getHeader("Referrer-Policy"));
+                        assertEquals("camera=(), microphone=(), geolocation=()",
+                                response.getHeader("Permissions-Policy"));
+                        assertEquals("DENY", response.getHeader("X-Frame-Options"));
+                        assertEquals("nosniff", response.getHeader("X-Content-Type-Options"));
+                        assertTrue(response.getHeader("Strict-Transport-Security").contains("max-age="));
+                        assertTrue(response.getHeader("Cache-Control").contains("no-store"));
+                    }
+                    var plain = new MockHttpServletResponse();
+                    filters.doFilter(request("/login"), plain, new MockFilterChain());
+                    assertNull(plain.getHeader("Strict-Transport-Security"));
                 });
     }
 
@@ -222,20 +272,41 @@ public class DashboardConfigTest {
     public static class SecurityFixture {
 
         /**
+         * 回復画面のヘッダーを通常チェーンと同じ構成で検証する。
+         *
+         * @param http
+         *     回復チェーンの設定
+         * @param reportOnly
+         *     CSPの事前検証設定
+         * @return 回復専用チェーン
+         * @throws Exception
+         *     チェーンの構築に失敗した場合
+         */
+        @Bean
+        @Order(1)
+        SecurityFilterChain recoveryFilters(HttpSecurity http,
+                @Value("${dashboard.csp.report-only:false}") boolean reportOnly) throws Exception {
+            return new DashboardConfig(null, null, reportOnly).recoverySecurityFilterChain(http);
+        }
+
+        /**
          * 実際のダッシュボード構成メソッドにテスト用の認証依存を渡す。
          *
          * @param http
          *     Spring Securityの構成ビルダー
          * @param successHandler
          *     セッションに認証済みの利用者を保存するハンドラー
+         * @param reportOnly
+         *     CSPの事前検証設定
          * @return 認証と公開URLの規則を持つフィルターチェーン
          * @throws Exception
          *     フィルターチェーンの構築に失敗した場合
          */
         @Bean
         SecurityFilterChain securityFilterChain(HttpSecurity http,
-                DashboardAuthenticationSuccessHandler successHandler) throws Exception {
-            return new DashboardConfig(null, null).securityFilterChain(http,
+                DashboardAuthenticationSuccessHandler successHandler,
+                @Value("${dashboard.csp.report-only:false}") boolean reportOnly) throws Exception {
+            return new DashboardConfig(null, null, reportOnly).securityFilterChain(http,
                     mock(DashboardAuthenticationProvider.class),
                     successHandler,
                     new DashboardAuthenticationFailureHandler(null));

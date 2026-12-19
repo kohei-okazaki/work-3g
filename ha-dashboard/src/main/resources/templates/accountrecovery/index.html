@@ -11,7 +11,7 @@
 <body>
 
   <div class="container d-flex justify-content-center mt-5">
-    <div class="card shadow w-100" style="max-width: 600px;">
+    <div class="card shadow w-100 recovery-card">
       <div class="card-body">
 
         <!-- アカウント回復メール送信前 -->
@@ -51,32 +51,5 @@
   </div><!-- /.container -->
 
   <script th:src="@{/static/js/lib/mailcheck.min.js}"></script>
-  <script>
-    $(function() {
-        const domains = [
-            "gmail.com",
-            "yahoo.co.jp",
-            "ezweb.ne.jp",
-            "au.com",
-            "docomo.ne.jp",
-            "i.softbank.jp",
-            "softbank.ne.jp",
-            "outlook.com",
-            "outlook.jp"
-          ];
-        $("#mailAddress").on("blur", function() {
-            $(this).mailcheck({
-              domains: domains,
-              suggested: function(element, suggestion) {
-                $("#suggest").text(suggestion.full);
-                $("#suggest").on("click", function() {
-                  $("#mailAddress").val(suggestion.full);
-                  $(this).hide();
-                });
-              }
-            });
-          });
-    });
-    </script>
 </body>
 </html>

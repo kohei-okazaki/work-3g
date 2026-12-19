@@ -20,7 +20,7 @@
 
           <div class="card-body bg-white">
 
-            <form id="calorieCalcForm" th:action="@{/caloriecalc/index}" method="post" th:object="${calorieCalcForm}">
+            <form data-validation-position="topLeft:0" data-progress-fields="age height weight lifeWorkMetabolism" id="calorieCalcForm" th:action="@{/caloriecalc/index}" method="post" th:object="${calorieCalcForm}">
               <!-- エラーメッセージ -->
               <div th:each="errField : ${#fields.errors()}" class="alert alert-danger" th:text="${errField}"></div>
 
@@ -101,88 +101,5 @@
     </div><!-- /.row -->
   </div><!-- /.container -->
 
-  <script>
-    $(function() {
-
-      jQuery("#calorieCalcForm").validationEngine({
-        promptPosition : "topLeft:0"
-      });
-
-      var mprogress = new Mprogress();
-      $("#age").on("change", function() {
-        var value = 0;
-        if ($('#age').val() !== '') {
-          value += 1;
-        }
-        if ($('#height').val() !== '') {
-          value += 1;
-        }
-        if ($('#weight').val() !== '') {
-          value += 1;
-        }
-        if ($('#lifeWorkMetabolism').val() !== '') {
-          value += 1;
-        }
-        var progressValue = value / 4;
-        mprogress.set(progressValue);
-      });
-
-      $("#height").on("change", function() {
-        var value = 0;
-        if ($('#age').val() !== '') {
-          value += 1;
-        }
-        if ($('#height').val() !== '') {
-          value += 1;
-        }
-        if ($('#weight').val() !== '') {
-          value += 1;
-        }
-        if ($('#lifeWorkMetabolism').val() !== '') {
-          value += 1;
-        }
-        var progressValue = value / 4;
-        mprogress.set(progressValue);
-      });
-
-      $("#weight").on("change", function() {
-        var value = 0;
-        if ($('#age').val() !== '') {
-          value += 1;
-        }
-        if ($('#height').val() !== '') {
-          value += 1;
-        }
-        if ($('#weight').val() !== '') {
-          value += 1;
-        }
-        if ($('#lifeWorkMetabolism').val() !== '') {
-          value += 1;
-        }
-        var progressValue = value / 4;
-        mprogress.set(progressValue);
-      });
-
-      $("#lifeWorkMetabolism").on("change", function() {
-        var value = 0;
-        if ($('#age').val() !== '') {
-          value += 1;
-        }
-        if ($('#height').val() !== '') {
-          value += 1;
-        }
-        if ($('#weight').val() !== '') {
-          value += 1;
-        }
-        if ($('#lifeWorkMetabolism').val() !== '') {
-          value += 1;
-        }
-        var progressValue = value / 4;
-        mprogress.set(progressValue);
-      });
-
-    });
-
-  </script>
 </body>
 </html>

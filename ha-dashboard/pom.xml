@@ -19,6 +19,12 @@
   </properties>
 
   <dependencies>
+    <!-- お知らせ本文を表示用の許可リストで解析・無害化する -->
+    <dependency>
+      <groupId>org.jsoup</groupId>
+      <artifactId>jsoup</artifactId>
+      <version>1.23.2</version>
+    </dependency>
     <dependency>
       <groupId>jp.co.ha</groupId>
       <artifactId>ha-common</artifactId>

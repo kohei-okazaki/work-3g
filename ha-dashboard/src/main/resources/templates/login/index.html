@@ -12,7 +12,7 @@
 
   <div class="px-4">
     <div class="container border col-7 shadow">
-      <form id="loginForm" th:action="@{/login}" method="post" th:object="${loginForm}">
+      <form data-validation-position="topLeft:0" data-progress-fields="mailAddress password" id="loginForm" th:action="@{/login}" method="post" th:object="${loginForm}">
         <br>
         <div class="alert alert-danger" role="alert" th:if="${errorMessage} != null" th:text="${errorMessage}"></div>
         <div class="alert alert-danger" role="alert" th:if="${#fields.hasErrors('mailAddress')}" th:errors="*{mailAddress}"></div>
@@ -30,7 +30,7 @@
 
         <br>
         <input id="submit" class="btn btn-success w-25" type="submit" value="ログイン" />
-        <input id="account-regist" class="btn btn-info w-25" type="button" value="ユーザ作成" />
+        <a id="account-regist" class="btn btn-info w-25" th:href="@{/accountregist/input}">ユーザ作成</a>
         <br><br>
       </form><!-- /#loginForm -->
     </div><!-- /.container border col-7 shadow -->
@@ -40,50 +40,5 @@
     </div><!-- /.container col-7 -->
   </div><!-- /.px-4 -->
 
-  <script>
-    $(function() {
-      // validate処理
-      jQuery("#loginForm").validationEngine({
-        promptPosition : "topLeft:0"
-      });
-
-      // 進捗バーの処理
-      var mprogress = new Mprogress();
-      $("#mailAddress").on("change", function() {
-        var value = 0;
-        if ($("#mailAddress").val() !== "") {
-          value += 1;
-        }
-        if ($("#password").val() !== "") {
-          value += 1;
-        }
-        var progressValue = value / 2;
-        mprogress.set(progressValue);
-      });
-      $("#password").on("change", function() {
-        var value = 0;
-        if ($("#mailAddress").val() !== "") {
-          value += 1;
-        }
-        if ($("#password").val() !== "") {
-          value += 1;
-        }
-        var progressValue = value / 2;
-        mprogress.set(progressValue);
-      });
-
-      $("#account-regist").on("click", function() {
-        // アカウント登録処理
-        var form = $("<form></form>", {
-          method: "get",
-          action: "../accountregist/input"
-        });
-        form.appendTo(document.body);
-        form.submit();
-      });
-
-    });
-
-  </script>
 </body>
 </html>

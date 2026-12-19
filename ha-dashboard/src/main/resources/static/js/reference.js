@@ -21,21 +21,7 @@ $(function() {
 
   function updateDateVisibility() {
     const isDirect = $("#healthInfoRegDateSelectFlagTrue").is(":checked");
-
-    console.log("called updateDateVisibility");
-
-    if (isDirect) {
-      console.log("→ hide");
-
-      // 「直接指定する」 → to欄と〜を非表示
-      $("#toDateWrapper").hide();
-
-    } else {
-      // 「直接指定しない」 → 両方表示
-      console.log("→ show");
-      $("#toDateWrapper").show();
-	  
-    }
+    $("#toDateWrapper").toggle(!isDirect);
   }
 
   // 初期状態の反映

@@ -39,6 +39,8 @@ ha-dashboard/
 
 TypeScript はフォーム補助、DOM イベントとデータの受け渡しを担当する。Alpine.js はメニューやモーダル等の状態に限り、#1302 と合わせて厳格な CSP で動く初期化方式を選ぶ。画面固有の振る舞いを共通入口に詰め込まない。
 
+各画面を切り替える前に、同一オリジンの Vite 本番生成物で CSP を検証する。Tailwind CSS と採用時の daisyUI は外部 CSS にビルドし、Alpine.js は CSP 対応ビルドで初期化する。Lucide は使用するアイコンをバンドルする。htmx 採用時は評価式・スクリプト付き断片を使わず、同一オリジンの更新にセッションの CSRF ヘッダーを送る。Motion 採用時はインライン style 要素を挿入する機能を事前検証する。各移行の受入は Report-Only と強制の両方で行い、グラフ、モーダル、フォーム、ログアウトを操作する。違反はブラウザー内で確認し、回復URLや健康情報を含むレポートを収集しない。[Alpine.js の CSP 対応ビルド](https://alpinejs.dev/advanced/csp)・[Vite のバックエンド連携](https://vite.dev/guide/backend-integration)
+
 | 任意ライブラリ | #1351 の採否方針と判断理由 |
 | --- | --- |
 | daisyUI | 初期案は見送り。カード・入力・アラートの再利用は Thymeleaf Fragment と Tailwind で賄える。追加するとテーマやコンポーネントクラスの更新・既存 CSS との共存確認が増える。#1353 のログイン試作で共通部品の重複、テーマ上書き量、フォーカス表示を比較し、保守量が減る場合に採用を確定する。[公式導入手順](https://daisyui.com/docs/install/) |

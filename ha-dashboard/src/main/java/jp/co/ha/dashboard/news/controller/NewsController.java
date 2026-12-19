@@ -14,6 +14,7 @@ import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SystemProperties;
 import jp.co.ha.common.util.PagingViewFactory;
 import jp.co.ha.common.web.controller.BaseWebController;
+import jp.co.ha.dashboard.news.NewsArticleView;
 
 /**
  * お知らせ情報画面コントローラ
@@ -61,7 +62,8 @@ public class NewsController implements BaseWebController {
         // ページング情報を取得(1ページあたりの表示件数は設定ファイルより取得)
         Pageable pageable = PagingViewFactory.getPageable(page, systemConfig.paging());
 
-        model.addAttribute("newsList", component.getNewsList(pageable));
+        model.addAttribute("newsList", component.getNewsList(pageable).stream()
+                .map(NewsArticleView::from).toList());
         // ページング情報を設定
         model.addAttribute("paging", PagingViewFactory.getPageView(pageable,
                 "/news/list?page", component.count()));

@@ -43,7 +43,9 @@
   </div><!-- /.container col-4 -->
   <br>
   <div class="border shadow">
-    <canvas id="chart" width="250" height="150"></canvas>
+    <canvas id="chart" width="250" height="150">
+                <span th:each="date, row : ${label}" th:attr="data-label=${date},data-weight=${weight[row.index]},data-bmi=${bmi[row.index]},data-standard-weight=${standardWeight[row.index]}"></span>
+              </canvas>
   </div><!-- /.border shadow -->
   <br>
 </div><!-- /#resultList -->

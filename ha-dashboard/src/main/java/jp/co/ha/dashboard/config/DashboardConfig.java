@@ -1,14 +1,17 @@
 package jp.co.ha.dashboard.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpHeaders;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
@@ -56,6 +59,14 @@ import jp.co.ha.db.config.DbConfig;
 })
 public class DashboardConfig implements WebMvcConfigurer {
 
+    /** 同一オリジンから配信する画面資材と Bootstrap の埋め込み画像だけを許可する。 */
+    private static final String CONTENT_SECURITY_POLICY = "default-src 'none'; script-src 'self'; "
+            + "style-src 'self'; img-src 'self' data:; connect-src 'self'; "
+            + "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+
+    /** 段階導入時に同じポリシーの違反をブラウザーで事前確認する設定 */
+    private final boolean reportOnly;
+
     /** 未認証の利用者にもアクセスを許可する URL パターン */
     private static final String[] AUTH_IGNORE_URL = new String[] {
             "/login",
@@ -74,12 +85,16 @@ public class DashboardConfig implements WebMvcConfigurer {
      * 処理に必要な依存関係を初期化する。
      *
      * @param authInterceptor
-     *     ", "/error", "/static/**" };  /** ダッシュボードのリクエストに適用する認証インターセプター
+     *     ダッシュボードのリクエストに適用する認証インターセプター
      * @param recoveryVersionInterceptor
      *     保護対象の画面を実行する前に回復前のログインセッションを無効にする検証処理
+     * @param reportOnly
+     *     CSPを検証モードで返す場合はtrue
      */
     public DashboardConfig(DashboardAuthInterceptor authInterceptor,
-            RecoveryVersionInterceptor recoveryVersionInterceptor) {
+            RecoveryVersionInterceptor recoveryVersionInterceptor,
+            @Value("${dashboard.csp.report-only:false}") boolean reportOnly) {
+        this.reportOnly = reportOnly;
         this.authInterceptor = authInterceptor;
         this.recoveryVersionInterceptor = recoveryVersionInterceptor;
     }
@@ -104,8 +119,7 @@ public class DashboardConfig implements WebMvcConfigurer {
                 .csrf(Customizer.withDefaults())
                 .exceptionHandling(exceptions -> exceptions.accessDeniedHandler(deniedHandler))
                 .requestCache(cache -> cache.disable())
-                .headers(headers -> headers.cacheControl(Customizer.withDefaults())
-                        .referrerPolicy(policy -> policy.policy(ReferrerPolicy.NO_REFERRER)))
+                .headers(this::configureHeaders)
                 .build();
     }
 
@@ -142,6 +156,7 @@ public class DashboardConfig implements WebMvcConfigurer {
             throws Exception {
 
         http
+                .headers(this::configureHeaders)
                 .authenticationProvider(authenticationProvider)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(AUTH_IGNORE_URL).permitAll()
@@ -165,9 +180,33 @@ public class DashboardConfig implements WebMvcConfigurer {
         return http.build();
     }
 
+    /**
+     * 通常画面と回復画面に共通のレスポンスヘッダーを設定する。
+     *
+     * @param headers
+     *     Spring Securityの既定ヘッダーを含む設定
+     */
+    private void configureHeaders(HeadersConfigurer<HttpSecurity> headers) {
+        headers.addHeaderWriter((request, response) -> {
+            // Excelビューが設定するキャッシュ方針も、添付ファイルの送信直前に上書きする。
+            if (response.containsHeader(HttpHeaders.CONTENT_DISPOSITION)) {
+                response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+                response.setHeader(HttpHeaders.PRAGMA, "no-cache");
+                response.setDateHeader(HttpHeaders.EXPIRES, 0);
+            }
+        }).referrerPolicy(policy -> policy.policy(ReferrerPolicy.NO_REFERRER))
+                .permissionsPolicyHeader(policy -> policy.policy("camera=(), microphone=(), geolocation=()"))
+                .contentSecurityPolicy(policy -> {
+                    policy.policyDirectives(CONTENT_SECURITY_POLICY);
+                    if (reportOnly) {
+                        policy.reportOnly();
+                    }
+                });
+    }
+
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
-        registry.addViewController("/error").setViewName("index.html");
+        registry.addViewController("/error").setViewName("error/index");
     }
 
     @Override

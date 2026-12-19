@@ -20,7 +20,7 @@
 
           <div class="card-body bg-white">
 
-            <form id="breathingCapacityForm" th:action="@{/breathingcapacity/index}" method="post" th:object="${breathingCapacityForm}">
+            <form data-validation-position="topLeft:0" data-progress-fields="age height" id="breathingCapacityForm" th:action="@{/breathingcapacity/index}" method="post" th:object="${breathingCapacityForm}">
               <!-- エラーメッセージ -->
               <div th:each="errField : ${#fields.errors()}" class="alert alert-danger" th:text="${errField}"></div>
 
@@ -74,40 +74,5 @@
     </div><!-- /.row -->
   </div><!-- /.container -->
 
-  <script>
-    $(function() {
-
-      jQuery("#breathingCapacityForm").validationEngine({
-        promptPosition : "topLeft:0"
-      });
-
-      var mprogress = new Mprogress();
-      $("#age").on("change", function() {
-        var value = 0;
-        if ($('#age').val() !== '') {
-          value += 1;
-        }
-        if ($('#height').val() !== '') {
-          value += 1;
-        }
-        var progressValue = value / 2;
-        mprogress.set(progressValue);
-      });
-
-      $("#height").on("change", function() {
-        var value = 0;
-        if ($('#age').val() !== '') {
-          value += 1;
-        }
-        if ($('#height').val() !== '') {
-          value += 1;
-        }
-        var progressValue = value / 2;
-        mprogress.set(progressValue);
-      });
-
-    });
-
-  </script>
 </body>
 </html>

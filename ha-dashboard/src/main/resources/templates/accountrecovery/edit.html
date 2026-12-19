@@ -11,7 +11,7 @@
 <body>
 
   <div class="container d-flex justify-content-center mt-5">
-    <div class="card shadow w-100" style="max-width: 600px;">
+    <div class="card shadow w-100 recovery-card">
       <div class="card-body">
         <form method="post" id="userRecoveryForm" th:action="@{/accountrecovery/confirm/{id}(id=${recoveryUserId})}">
 

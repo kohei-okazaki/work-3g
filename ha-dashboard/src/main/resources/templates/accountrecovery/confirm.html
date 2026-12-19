@@ -11,7 +11,7 @@
 <body>
 
   <div class="container d-flex justify-content-center mt-5">
-    <div class="card shadow w-100" style="max-width: 600px;">
+    <div class="card shadow w-100 recovery-card">
       <div class="card-body">
         <form th:action="@{/accountrecovery/complete/{id}(id=${recoveryUserId})}" method="post">
 
@@ -22,7 +22,7 @@
           <table class="table table-bordered table-sm">
             <tbody>
               <tr>
-                <th scope="row" style="width: 40%;" th:text="#{mailAddress}">メールアドレス</th>
+                <th class="recovery-label" scope="row" th:text="#{mailAddress}">メールアドレス</th>
                 <td th:text="${recoveryMailAddress}"></td>
               </tr>
               <tr>
