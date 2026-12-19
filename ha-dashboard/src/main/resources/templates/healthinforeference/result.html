@@ -33,10 +33,14 @@
     <table>
       <tr>
         <td>
-          <input id="excel-download" class="menuicon" type="image" th:src="@{/static/image/icon_xlsx.png}" />
+          <a id="excel-download" th:href="@{/healthinforeference/exceldownload}">
+            <img class="menuicon" th:src="@{/static/image/icon_xlsx.png}" alt="Excelダウンロード">
+          </a>
         </td>
         <td>
-          <input id="csv-download" class="menuicon" type="image" th:src="@{/static/image/icon_csv.png}" />
+          <a id="csv-download" th:href="@{/healthinforeference/csvdownload}">
+            <img class="menuicon" th:src="@{/static/image/icon_csv.png}" alt="CSVダウンロード">
+          </a>
         </td>
       </tr>
     </table>

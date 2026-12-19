@@ -22,7 +22,7 @@
             <table class="table table-striped">
               <tbody class="list">
                 <tr th:each="news : ${newsList}">
-                  <td class="card card-body bg-light">
+                  <td class="card card-body bg-light" x-data="newsItem">
                     <div>
                       <!-- リリース情報 -->
                       <span class="badge badge-primary" th:if="${news.tagColor == 'blue'}" th:text="${news.tagName}"></span>
@@ -31,10 +31,10 @@
                       <!-- 警告情報 -->
                       <span class="badge badge-warning" th:if="${news.tagColor == 'yellow'}" th:text="${news.tagName}"></span>
                     </div>
-                    <a data-toggle="collapse" th:href="${'#newsId' + news.seqNewsInfoId}" role="button" aria-expanded="false" th:aria-controls="${'newsId' + news.seqNewsInfoId}" th:text="${news.date + '　' + news.title}"></a>
-                    <div class="collapse" th:id="${'newsId' + news.seqNewsInfoId}">
+                    <a x-on:click.prevent="toggle" x-on:keydown.space.prevent="toggle" x-bind:aria-expanded="expanded" th:href="${'#newsId' + news.seqNewsInfoId}" role="button" aria-expanded="false" th:aria-controls="${'newsId' + news.seqNewsInfoId}" th:text="${news.date + '　' + news.title}"></a>
+                    <div hidden x-bind:hidden="!expanded" th:id="${'newsId' + news.seqNewsInfoId}">
                       <div class="card card-body">
-                        <div th:utext="${news.safeDetail}"></div>
+                        <div x-ignore th:utext="${news.safeDetail}"></div>
                       </div><!-- /.card card-body -->
                     </div><!-- /.collapse /#newsId[i] -->
                   </td><!-- /.card card-body bg-light -->

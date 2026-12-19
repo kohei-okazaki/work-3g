@@ -6,7 +6,7 @@
   th:replace="~{layout/template :: layout(~{::title},~{::body/content()},~{::link})}">
 <head>
 <title>肺活量計算画面</title>
-<link>
+<link rel="stylesheet" th:href="@{/static/css/lib/validationEngine.jquery.min.css}">
 </head>
 <body>
 
@@ -74,5 +74,7 @@
     </div><!-- /.row -->
   </div><!-- /.container -->
 
+  <th:block th:replace="~{layout/validation :: scripts}"></th:block>
+  <script th:src="@{/static/js/lib/mprogress.min.js}"></script>
 </body>
 </html>

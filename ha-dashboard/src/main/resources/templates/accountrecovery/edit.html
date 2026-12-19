@@ -26,7 +26,7 @@
             <span class="badge badge-danger ml-2">必須</span>
             <input type="password" id="password" name="password" class="form-control" minlength="2" maxlength="16" required autocomplete="new-password" />
             <div class="form-check mt-2">
-              <input type="checkbox" id="password-check" class="form-check-input">
+              <input type="checkbox" id="password-check" data-password="password" class="form-check-input">
               <label class="form-check-label" for="password-check">パスワードを表示</label>
             </div><!-- /.form-check mt-2 -->
           </div><!-- /.form-group -->
@@ -37,7 +37,7 @@
             <span class="badge badge-danger ml-2">必須</span>
             <input type="password" id="confirmPassword" name="confirmPassword" class="form-control" minlength="2" maxlength="16" required autocomplete="new-password" />
             <div class="form-check mt-2">
-              <input type="checkbox" id="confirmPassword-check" class="form-check-input">
+              <input type="checkbox" id="confirmPassword-check" data-password="confirmPassword" class="form-check-input">
               <label class="form-check-label" for="confirmPassword-check">パスワードを表示</label>
             </div><!-- /.form-check mt-2 -->
           </div><!-- /.form-group -->
@@ -53,6 +53,5 @@
     </div><!-- /.card shadow w-100 -->
   </div><!-- /.container d-flex justify-content-center mt-5 -->
 
-  <script th:src="@{/static/js/common/password.min.js}"></script>
 </body>
 </html>

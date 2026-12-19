@@ -1,7 +1,12 @@
 import { randomBytes } from 'node:crypto'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
-test.beforeEach(async ({ context, baseURL }) => {
+test.beforeEach(async ({ context, baseURL, page }) => {
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', () => {
+      document.documentElement.dataset.cspViolation = 'true'
+    })
+  })
   await context.route('**/*', route => new URL(route.request().url()).origin === baseURL
     ? route.continue() : route.abort())
 })
@@ -72,6 +77,16 @@ async function openMenu(page: Page, name: string) {
 async function search(page: Page) {
   await openMenu(page, 'MENU')
   await link(page, '照会').click()
+  await expect(page.locator('script[src*=jquery]')).toHaveCount(0)
+  const end = page.locator('#toHealthInfoRegDate')
+  await expect(end).toBeVisible()
+  await end.fill('2099-12-31')
+  await page.getByLabel('直接指定する', { exact: true }).check()
+  await expect(end).toBeHidden()
+  await expect(end).toHaveValue('2099-12-31')
+  await button(page, 'リセット').click()
+  await expect(end).toBeVisible()
+  await expect(page.locator('html[data-csp-violation]')).toHaveCount(0)
   await page.locator('#fromHealthInfoRegDate').fill('2000-01-01')
   await page.locator('#toHealthInfoRegDate').fill('2099-12-31')
   await button(page, '検 索').click()
@@ -109,11 +124,6 @@ async function download(page: Page, control: Locator, type: 'csv' | 'xlsx') {
 }
 
 test('ログインの表示・キーボード操作・登録と回復への遷移', async ({ page }) => {
-  await page.addInitScript(() => {
-    document.addEventListener('securitypolicyviolation', () => {
-      document.documentElement.dataset.cspViolation = 'true'
-    })
-  })
   const response = await page.goto('/login')
   const policy = process.env.DASHBOARD_CSP_REPORT_ONLY === 'true'
     ? 'content-security-policy-report-only' : 'content-security-policy'
@@ -189,6 +199,48 @@ test('ログインの入力進捗・パスワード表示と不正入力の送�
   expect(posts).toBe(0)
 })
 
+test('メール候補・パスワード表示・二重送信防止と再送信', async ({ page }) => {
+  await page.goto('/accountregist/input')
+  await expect(page.locator('script[src*=jquery], script[src*=bootstrap]')).toHaveCount(0)
+  const mail = page.locator('#mailAddress')
+  const suggestion = page.locator('#suggest')
+  await mail.fill('demo@gmial.com')
+  await mail.blur()
+  await expect(suggestion).toHaveText('demo@gmail.com')
+  await suggestion.click()
+  await expect(mail).toHaveValue('demo@gmail.com')
+  await expect(suggestion).toBeHidden()
+  await page.locator('#password-check').check()
+  await expect(page.locator('#password')).toHaveAttribute('type', 'text')
+  await expect(page.locator('#confirmPassword')).toHaveAttribute('type', 'password')
+  await button(page, 'リセット').click()
+  await expect(page.locator('#password')).toHaveAttribute('type', 'password')
+  await expect(page.locator('html[data-csp-violation]')).toHaveCount(0)
+
+  // 送信処理の後で通信だけを止め、連続 submit と履歴復帰時の再送を確認する。
+  const form = page.locator('#userRegistForm')
+  const attempt = () => form.evaluate((element: HTMLFormElement) => {
+    let blocked = false
+    element.addEventListener('submit', event => {
+      blocked = event.defaultPrevented
+      event.preventDefault()
+    }, { once: true })
+    element.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }))
+    return blocked
+  })
+  expect(await attempt()).toBe(false)
+  await expect(button(page, '確 認')).toBeDisabled()
+  expect(await attempt()).toBe(true)
+  await page.evaluate(() => window.dispatchEvent(new Event('pageshow')))
+  expect(await attempt()).toBe(false)
+  await expect(button(page, '確 認')).toBeEnabled({ timeout: 15_000 })
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 540 })
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await button(page, 'ページ先頭へ戻る').click()
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  await expect(page.locator('#appTitle')).toBeFocused()
+})
+
 test('未認証の保護画面とログイン失敗', async ({ page }) => {
   for (const path of ['/top', '/healthinfo/input', '/healthinforeference/index']) {
     await page.goto(path)
@@ -215,14 +267,28 @@ test('未登録のTOP・メニューとモーダル・CSRF・ログアウト', a
   await page.keyboard.press('Escape')
   await link(page, 'ホーム').click()
   await expectLegacyLayout(page)
+  await expect(page.locator('script[src*=jquery], script[src*=bootstrap]')).toHaveCount(0)
+  if (viewport!.width >= 768) {
+    const menu = link(page, 'MENU')
+    await menu.hover()
+    await expect(menu).toHaveAttribute('aria-expanded', 'true')
+    await expect(link(page, '健康情報')).toBeVisible()
+    await menu.click()
+    await menu.click()
+    await expect(menu).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.locator('#features-health')).toBeHidden()
+  }
   await openMenu(page, 'その他')
   await link(page, 'BMI').click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('heading', { name: 'BMIについて' })).toBeVisible()
-  // 表示アニメーションの途中は Bootstrap が閉じる操作を受け付けない。
   await expect(dialog).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
+  await expect(link(page, 'BMI')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(link(page, 'その他')).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('html[data-csp-violation]')).toHaveCount(0)
   await openMenu(page, 'MENU')
   await expect(link(page, '入力')).toBeInViewport()
   await expect(link(page, '一括')).toBeVisible({ visible: viewport!.width >= 768 })
@@ -234,6 +300,36 @@ test('未登録のTOP・メニューとモーダル・CSRF・ログアウト', a
   await expect(page.getByRole('alert')).toContainText('ログアウトしました')
   await page.goto('/top')
   await expect(page).toHaveURL(/\/login(?:\?.*)?$/)
+})
+
+test('お知らせと計算の説明を画面内で開閉する', async ({ page }) => {
+  await login(page)
+  await page.goto('/news/list')
+  const title = page.getByRole('button', { name: /テスト用のお知らせ/ })
+  const detail = page.locator('strong').filter({ hasText: '詳細本文' })
+  await expect(title).toHaveAttribute('aria-expanded', 'false')
+  await title.click()
+  await expect(title).toHaveAttribute('aria-expanded', 'true')
+  await expect(detail).toBeVisible()
+  await title.press('Space')
+  await expect(detail).toBeHidden()
+  await expect(page.locator('html[data-csp-violation]')).toHaveCount(0)
+  await page.goto('/caloriecalc/index')
+  const trigger = link(page, '生活活動代謝について')
+  await trigger.click()
+  const dialog = page.getByRole('dialog', { name: '生活活動代謝について' })
+  await expect(dialog).toBeVisible()
+  await dialog.locator('.modal-footer button').click()
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toBeFocused()
+  await expect(page.locator('html[data-csp-violation]')).toHaveCount(0)
+  await page.goto('/breathingcapacity/index')
+  await expect(page.locator('script[src$="/jquery.min.js"]')).toHaveCount(1)
+  await page.locator('#height').fill('abc')
+  const calculate = button(page, '計 算')
+  await calculate.click()
+  await expect(page.locator('.formError')).toBeVisible()
+  await expect(calculate).toBeEnabled()
 })
 
 test('入力エラー・確認から戻る・登録・グラフ・照会と本人限定の詳細・出力', async ({ page, viewport }) => {

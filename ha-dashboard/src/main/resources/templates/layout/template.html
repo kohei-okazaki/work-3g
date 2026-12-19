@@ -14,23 +14,14 @@
 <link rel="stylesheet" th:href="@{/static/css/lib/bootstrap-grid.min.css}">
 <link rel="stylesheet" th:href="@{/static/css/layout.min.css}">
 <link rel="stylesheet" th:href="@{/static/css/navigation.min.css}">
-<link rel="stylesheet" th:href="@{/static/css/lib/validationEngine.jquery.min.css}">
 <link rel="stylesheet" th:href="@{/static/css/lib/chart.min.css}">
 <link rel="stylesheet" th:href="@{/static/css/sort.min.css}">
 <link rel="stylesheet" th:href="@{/static/css/lib/mprogress.min.css}">
 <!-- 個別CSS -->
 <link th:replace="${css}" />
 <th:block th:replace="~{layout/assets :: common}"></th:block>
-<!-- 共通JavaScript -->
-<script th:src="@{/static/js/lib/jquery.min.js}"></script>
-<script th:src="@{/static/js/lib/jquery.validationEngine-ja.min.js}"></script>
-<script th:src="@{/static/js/lib/jquery.validationEngine.min.js}"></script>
-<script th:src="@{/static/js/lib/bootstrap.bundle.min.js}"></script>
-<script th:src="@{/static/js/lib/mprogress.min.js}"></script>
-<script th:src="@{/static/js/common/common.min.js}"></script>
-<script th:src="@{/static/js/common/mobile-menu.js}"></script>
 </head>
-<body>
+<body x-data="dialogs">
   <div class="wrap" th:classappend="${session[seqUserId] != null} ? login-wrap">
     <div th:replace="~{layout/header.html}"></div>
     <main class="dashboard-main">
@@ -51,6 +42,7 @@
     <div class="push"></div>
   </div><!-- /.wrap -->
 
+  <button type="button" id="page_top" aria-label="ページ先頭へ戻る" hidden>↑</button>
   <div th:replace="~{layout/footer.html}"></div>
 
 </body>

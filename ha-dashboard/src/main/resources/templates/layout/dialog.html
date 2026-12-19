@@ -1,0 +1,15 @@
+<dialog th:fragment="modal(id, title, content)" th:id="${id}" th:aria-labelledby="|${id}-title|"
+        class="dashboard-dialog" x-on:click.self="closeDialog">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h5 class="modal-title" th:id="|${id}-title|" th:text="${title}"></h5>
+      <button type="button" class="close" x-on:click="closeDialog" aria-label="閉じる">
+        <span aria-hidden="true">&times;</span>
+      </button>
+    </div>
+    <th:block th:replace="${content}"></th:block>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" x-on:click="closeDialog">閉じる</button>
+    </div>
+  </div>
+</dialog>

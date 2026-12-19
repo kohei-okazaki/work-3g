@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.junit.jupiter.api.Tag;
@@ -29,6 +30,8 @@ import jp.co.ha.business.api.healthinfoapp.service.HealthInfoRegistService;
 import jp.co.ha.business.api.node.response.BasicHealthInfoCalcApiResponse;
 import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.component.BasicHealthInfoCalcApiComponent;
+import jp.co.ha.business.component.NewsComponent;
+import jp.co.ha.business.dto.NewsDto;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.aws.AwsSesComponent;
 import jp.co.ha.common.crypt.AesCrypter;
@@ -60,6 +63,9 @@ public class DashboardPlaywrightIT {
     /** 外部の基礎健康情報計算APIの代替 */
     @MockitoBean
     private BasicHealthInfoCalcApiComponent calculator;
+    /** お知らせの取得元を固定し、表示時の無害化と開閉は実際の画面で検証する。 */
+    @MockitoBean
+    private NewsComponent news;
 
     /**
      * ブラウザーの接続先とファイル出力をローカルに限定する。
@@ -75,7 +81,7 @@ public class DashboardPlaywrightIT {
     }
 
     /**
-     * 外部通信だけを置き換え、ブラウザーの終了コードを検証する。
+     * 外部通信とお知らせの取得を置き換え、ブラウザーの終了コードを検証する。
      *
      * @param port
      *     組み込みサーバーのポート
@@ -98,6 +104,13 @@ public class DashboardPlaywrightIT {
         when(storage.getS3ObjectByKey(anyString())).thenAnswer(
                 call -> new ByteArrayInputStream(uploads.remove(call.getArgument(0))));
         configureRegistration(service);
+        var article = new NewsDto();
+        article.setSeqNewsInfoId(1L);
+        article.setDate("2026-01-01");
+        article.setTitle("テスト用のお知らせ");
+        article.setDetail("<p><strong>詳細本文</strong></p>");
+        when(news.getNewsList(any())).thenReturn(List.of(article));
+        when(news.count()).thenReturn(1L);
 
         var command = new ProcessBuilder("node", "node_modules/@playwright/test/cli.js", "test");
         command.environment().put("DASHBOARD_PORT", Integer.toString(port));

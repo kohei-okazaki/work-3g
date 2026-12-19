@@ -45,10 +45,10 @@
 | --- | --- |
 | `card(content)` | 見出しやフォームを含むフラグメントを渡す。 |
 | `field(name, label, control)`・`error(name, invalid)` | `th:object` の中で使用。名前はテンプレートに固定したフォームのプロパティ名、ラベルは表示名、入力欄は `th:field` 付きのフラグメント。入力欄に `class="ui-input"`、`data-field`、`th:aria-invalid="${invalid}"`、`aria-describedby="項目名-error"` を指定する。項目エラーは内部で `th:errors` から描画する。 |
-| `submit(id, label)`・`loading` | ID とボタン名を渡す。単一送信ボタンのフォームに `data-ui-form` を付けると送信時に無効化し、内蔵の送信表示を出す。履歴復帰、または10秒後に解除する。サーバー側の多重送信防止は維持する。画面遷移には `a.ui-button.ui-secondary` を使う。 |
+| `submit(id, label)`・`loading` | ID とボタン名を渡す。`method="dialog"` を除くフォームで、検証を通過した送信時に送信ボタンを無効化し、内蔵の送信表示があれば表示する。`data-ui-form` は進捗と入力エラーの表示に使う。履歴復帰、または10秒後に解除する。サーバー側の多重送信防止は維持する。画面遷移には `a.ui-button.ui-secondary` を使う。 |
 | `alert(message, error)` | 文字列とエラーかどうかの真偽値を渡す。本文は `th:text` でエスケープする。条件付き表示には外側の `th:block` に `th:if` を書く。 |
 | `dataTable(caption, rows)` | 表題と `thead`・`tbody` 等の中身を渡す。見出しには `scope` を付ける。幅が足りないときは表内を横スクロールできる。 |
-| `modal(id, title, content)` | ページ内で一意の ID、見出し、本文を渡す。フォームの外に配置し、開くボタンに `type="button" data-dialog="対象ID" aria-haspopup="dialog"` を付ける。閉じるボタンまたは Escape で元の操作に戻る。 |
+| `modal(id, title, content)` | ページ内で一意の ID、見出し、本文を渡す。フォームの外に配置し、開くボタンに `type="button" data-dialog="対象ID" x-on:click="openDialog" aria-haspopup="dialog"` を付ける。閉じるボタンまたは Escape で元の操作に戻る。 |
 
 ## daisyUI の採否
 

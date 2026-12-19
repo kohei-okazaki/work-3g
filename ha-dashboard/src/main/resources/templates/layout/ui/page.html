@@ -7,7 +7,7 @@
   <link rel="icon" th:href="@{/static/image/favicon.png}">
   <th:block th:replace="~{layout/assets :: ui}"></th:block>
 </head>
-<body class="flex min-h-dvh flex-col bg-mist text-ink wrap-anywhere" th:with="userId=${session['seqUserId']}">
+<body x-data="dialogs" class="flex min-h-dvh flex-col bg-mist text-ink wrap-anywhere" th:with="userId=${session['seqUserId']}">
   <header th:replace="~{layout/ui/page :: siteHeader(${actions})}"></header>
   <main class="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-8">
     <nav th:replace="~{layout/ui/page :: breadcrumbs}"></nav>
@@ -34,7 +34,7 @@
 
 <nav th:fragment="navigation" th:if="${userId != null}" aria-label="メイン" class="flex flex-wrap items-center gap-4">
   <a class="ui-link" th:href="@{/accountsetting/input}" th:text="|ユーザID ${userId}|"></a>
-  <button type="button" class="ui-link py-3" data-dialog="menu" aria-haspopup="dialog">メニュー</button>
+  <button type="button" class="ui-link py-3" x-on:click="openDialog" data-dialog="menu" aria-haspopup="dialog">メニュー</button>
   <dialog th:replace="~{layout/ui/components :: modal('menu', 'メニュー', ~{layout/ui/page :: #menu-links})}">
     <div id="menu-links" class="grid gap-4 sm:grid-cols-2">
       <a class="ui-link" th:href="@{/healthinfo/input}">健康情報入力</a>
@@ -43,9 +43,9 @@
       <a class="ui-link" th:href="@{/accountsetting/input}">設定変更</a>
       <a class="ui-link" th:href="@{/caloriecalc/index}">カロリー計算</a>
       <a class="ui-link" th:href="@{/breathingcapacity/index}">肺活量計算</a>
-      <button type="button" class="ui-link text-left" data-dialog="bmi" aria-haspopup="dialog">BMI</button>
-      <button type="button" class="ui-link text-left" data-dialog="standardWeight" aria-haspopup="dialog">標準体重</button>
-      <button type="button" class="ui-link text-left" data-dialog="baseMetabolism" aria-haspopup="dialog">基礎代謝量</button>
+      <button type="button" class="ui-link text-left" x-on:click="openDialog" data-dialog="bmi" aria-haspopup="dialog">BMI</button>
+      <button type="button" class="ui-link text-left" x-on:click="openDialog" data-dialog="standardWeight" aria-haspopup="dialog">標準体重</button>
+      <button type="button" class="ui-link text-left" x-on:click="openDialog" data-dialog="baseMetabolism" aria-haspopup="dialog">基礎代謝量</button>
     </div>
   </dialog>
   <dialog th:replace="~{layout/ui/components :: modal('bmi', 'BMIについて', ~{layout/bmi-modal :: .modal-body})}"></dialog>

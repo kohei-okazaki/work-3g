@@ -20,7 +20,7 @@
 
           <div class="card-body bg-white">
 
-            <form data-validation-position="topLeft:0" data-progress-fields="age height weight lifeWorkMetabolism" id="calorieCalcForm" th:action="@{/caloriecalc/index}" method="post" th:object="${calorieCalcForm}">
+            <form data-progress-fields="age height weight lifeWorkMetabolism" id="calorieCalcForm" th:action="@{/caloriecalc/index}" method="post" th:object="${calorieCalcForm}">
               <!-- エラーメッセージ -->
               <div th:each="errField : ${#fields.errors()}" class="alert alert-danger" th:text="${errField}"></div>
 
@@ -71,7 +71,7 @@
               <div class="form-group mb-3">
                 <label for="lifeWorkMetabolism" th:text="#{lifeWorkMetabolism}" class="control-label font-weight-bold"></label>
                 <span class="badge badge-danger">必須</span>
-                <a href="#lifeWorkMetabolismModal" data-toggle="modal" class="ml-2">生活活動代謝について</a>
+                <a href="#lifeWorkMetabolismModal" aria-haspopup="dialog" x-on:click.prevent="openDialog" class="ml-2">生活活動代謝について</a>
                 <div class="input-group mt-1">
                   <input type="text" class="form-control" size="12" th:field="*{lifeWorkMetabolism}" placeholder="消費カロリー" aria-describedby="metabolism-addon" />
                   <div class="input-group-append">
@@ -88,7 +88,7 @@
             </form>
 
             <!-- モーダル -->
-            <div th:replace="~{./caloriecalc/lifework-metabolism-model.html}"></div>
+            <dialog th:replace="~{layout/dialog :: modal('lifeWorkMetabolismModal', '生活活動代謝について', ~{caloriecalc/lifework-metabolism-model :: .modal-body})}"></dialog>
 
             <!-- 結果 -->
             <div th:if="${calcResult} != null" class="mt-4">
@@ -101,5 +101,6 @@
     </div><!-- /.row -->
   </div><!-- /.container -->
 
+  <script th:src="@{/static/js/lib/mprogress.min.js}"></script>
 </body>
 </html>

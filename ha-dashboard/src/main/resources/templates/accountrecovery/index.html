@@ -27,7 +27,7 @@
             <label for="mailAddress" class="font-weight-bold" th:text="#{mailAddress}">メールアドレス</label>
             <span class="badge badge-danger ml-2">必須</span>
             <input type="email" id="mailAddress"  class="validate[required,custom[email]] form-control" th:field="*{mailAddress}" maxlength="64" required placeholder="test@example.com" />
-            <div id="suggest" class="mt-1 text-info small cursor-pointer"></div>
+            <button type="button" id="suggest" class="btn btn-link text-info small p-0 mt-1" hidden></button>
           </div>
 		  <!--/* メールアドレスここまで */-->
 

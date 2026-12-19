@@ -18,7 +18,7 @@
       </div>
 
       <div class="card-body">
-        <form data-validation-position="topLeft:0" th:action="@{/accountsetting/confirm}" method="post" th:object="${userSettingForm}" id="userSettingForm">
+        <form th:action="@{/accountsetting/confirm}" method="post" th:object="${userSettingForm}" id="userSettingForm">
           <!-- 全体エラー表示 -->
           <div th:if="${#fields.hasErrors()}" class="alert alert-danger">
             入力に誤りがあります。各項目を確認してください。
@@ -51,7 +51,7 @@
             <label for="password" class="font-weight-bold" th:text="#{password}"></label> <span class="badge badge-danger">必須</span>
             <input type="password" class="form-control" th:field="*{password}" maxlength="16" required placeholder="adminpass" />
             <div class="form-check mt-2">
-              <input type="checkbox" class="form-check-input" id="password-check" />
+              <input type="checkbox" class="form-check-input" id="password-check" data-password="password" />
               <label class="form-check-label" for="password-check">パスワードを表示</label>
             </div>
             <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
@@ -61,6 +61,7 @@
           <div class="form-group">
             <label for="mailAddress" class="font-weight-bold" th:text="#{mailAddress}"></label> <span class="badge badge-danger">必須</span>
             <input type="email" class="form-control" th:field="*{mailAddress}" maxlength="64" required placeholder="test@gmail.com" />
+            <button type="button" id="suggest" class="btn btn-link text-info small p-0 mt-1" hidden></button>
             <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('mailAddress')}" th:errors="*{mailAddress}"></div>
           </div>
 
@@ -174,7 +175,6 @@
     </div><!-- /.card -->
   </div><!-- /.container -->
 
-  <script th:src="@{/static/js/common/password.min.js}"></script>
   <script th:src="@{/static/js/lib/mailcheck.min.js}"></script>
 </body>
 </html>

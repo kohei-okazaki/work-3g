@@ -1,7 +1,9 @@
 <div class="header">
   <!-- ヘッダ部 -->
   <nav class="navbar navbar-expand-sm navbar-dark bg-dark">
-    <h1 id="appTitle" class="appTitle col-sm-3 text-nowrap text-muted" th:text="#{healthInfoAppName}"></h1>
+    <h1 class="appTitle col-sm-3 text-nowrap text-muted">
+      <a id="appTitle" class="text-reset" th:href="@{/top}" th:text="#{healthInfoAppName}"></a>
+    </h1>
     <a class="collapse navbar-collapse justify-content-end" th:href="@{/accountsetting/input}">
       <img th:src="@{/static/image/icon_people.png}" th:if="${session[seqUserId]} != null" alt="hitogata"  title="hitogata">
       <ul class="navbar-nav">
@@ -11,40 +13,56 @@
   </nav><!-- /.navbar navbar-expand-sm navbar-dark bg-dark -->
 
   <!-- ナビゲーションバー部 -->
-  <ul id="dropmenu" th:if="${session[seqUserId]} != null">
-    <li><a class="menu-action" href="#">MENU</a>
+  <ul id="dropmenu" x-data="navigation" x-on:click.outside="close" x-on:keydown.escape.window="escape"
+      x-on:pointerover="preview" x-on:pointerleave="endPreview"
+      x-on:resize.window="resize" th:if="${session[seqUserId]} != null">
+    <li x-bind:class="branch('features')">
+      <a class="menu-action" id="features" href="#" aria-expanded="false" x-bind:aria-expanded="expanded('features')"
+         x-on:click.prevent="toggle('features')">MENU</a>
       <ul>
-        <li><a href="#">健康情報</a>
+        <li x-bind:class="branch('features-health')">
+          <a id="features-health" href="#" aria-expanded="false" x-bind:aria-expanded="expanded('features-health')"
+             x-on:click.prevent="toggle('features-health')">健康情報</a>
           <ul>
             <li><a th:href="@{/healthinfo/input}">入力</a></li>
             <li class="mobile-menu-hidden"><a th:href="@{/healthinfofile/input}">一括</a></li>
             <li><a th:href="@{/healthinforeference/index}">照会</a></li>
           </ul>
         </li>
-        <li><a href="#">ユーザ</a>
+        <li x-bind:class="branch('features-user')">
+          <a id="features-user" href="#" aria-expanded="false" x-bind:aria-expanded="expanded('features-user')"
+             x-on:click.prevent="toggle('features-user')">ユーザ</a>
           <ul>
             <li><a th:href="@{/accountsetting/input}">設定変更</a></li>
           </ul>
         </li>
-        <li><a href="#">カロリー</a>
+        <li x-bind:class="branch('features-calorie')">
+          <a id="features-calorie" href="#" aria-expanded="false" x-bind:aria-expanded="expanded('features-calorie')"
+             x-on:click.prevent="toggle('features-calorie')">カロリー</a>
           <ul>
             <li><a th:href="@{/caloriecalc/index}">計算</a></li>
           </ul>
         </li>
-        <li><a href="#">肺活量</a>
+        <li x-bind:class="branch('features-breathing')">
+          <a id="features-breathing" href="#" aria-expanded="false" x-bind:aria-expanded="expanded('features-breathing')"
+             x-on:click.prevent="toggle('features-breathing')">肺活量</a>
           <ul>
             <li><a th:href="@{/breathingcapacity/index}">計算</a></li>
           </ul>
         </li>
       </ul>
     </li>
-    <li><a class="menu-action" href="#">その他</a>
+    <li x-bind:class="branch('others')">
+      <a class="menu-action" id="others" href="#" aria-expanded="false" x-bind:aria-expanded="expanded('others')"
+         x-on:click.prevent="toggle('others')">その他</a>
       <ul>
-        <li><a href="#">健康情報</a>
+        <li x-bind:class="branch('others-health')">
+          <a id="others-health" href="#" aria-expanded="false" x-bind:aria-expanded="expanded('others-health')"
+             x-on:click.prevent="toggle('others-health')">健康情報</a>
           <ul>
-            <li><a data-toggle="modal" href="#bmiModal">BMI</a></li>
-            <li><a data-toggle="modal" href="#standardWeightModal">標準体重</a></li>
-            <li><a data-toggle="modal" href="#baseMetabolismModal">基礎代謝量</a></li>
+            <li><a aria-haspopup="dialog" x-on:click.prevent="openDialog" href="#bmiModal">BMI</a></li>
+            <li><a aria-haspopup="dialog" x-on:click.prevent="openDialog" href="#standardWeightModal">標準体重</a></li>
+            <li><a aria-haspopup="dialog" x-on:click.prevent="openDialog" href="#baseMetabolismModal">基礎代謝量</a></li>
           </ul>
         </li>
       </ul>
@@ -58,9 +76,9 @@
 </div><!-- /.header -->
 
 <!-- BMIモーダル -->
-<div th:replace="~{./layout/bmi-modal.html}"></div>
+<dialog th:replace="~{layout/dialog :: modal('bmiModal', 'BMIについて', ~{layout/bmi-modal :: .modal-body})}"></dialog>
 <!-- 標準体重モーダル -->
-<div th:replace="~{./layout/standardweight-modal.html}"></div>
+<dialog th:replace="~{layout/dialog :: modal('standardWeightModal', '標準体重について', ~{layout/standardweight-modal :: .modal-body})}"></dialog>
 <!-- 基礎代謝量モーダル -->
-<div th:replace="~{./layout/basemetabolism-modal.html}"></div>
+<dialog th:replace="~{layout/dialog :: modal('baseMetabolismModal', '基礎代謝量について', ~{layout/basemetabolism-modal :: .modal-body})}"></dialog>
 

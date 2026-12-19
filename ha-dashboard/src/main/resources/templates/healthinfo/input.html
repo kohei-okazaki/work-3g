@@ -22,7 +22,7 @@
             <div th:if="${errorMessage != null}" class="alert alert-danger" th:text="${errorMessage}"></div>
 
             <!-- 入力フォーム -->
-            <form data-validation-position="topLeft:0" data-progress-fields="height weight" id="healthInfoForm" th:action="@{/healthinfo/confirm}" method="post" th:object="${healthInfoForm}">
+            <form data-progress-fields="height weight" id="healthInfoForm" th:action="@{/healthinfo/confirm}" method="post" th:object="${healthInfoForm}">
 
               <!-- 身長入力 -->
               <div class="form-group">
@@ -66,5 +66,6 @@
     </div>
   </div>
 
+  <script th:src="@{/static/js/lib/mprogress.min.js}"></script>
 </body>
 </html>

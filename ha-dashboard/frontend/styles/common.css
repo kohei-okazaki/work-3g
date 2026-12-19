@@ -1,2 +1,43 @@
 /* 現行レイアウトでは画面固有 CSS の後に読み込む。 */
 @import "../../src/main/resources/static/css/mobile.css";
+
+/* ホバーとフォーカスを含め、表示を Alpine の開閉状態と一致させる。 */
+#dropmenu li:not(.is-open) > ul {
+  display: none;
+}
+
+.dashboard-dialog {
+  width: min(32rem, calc(100% - 2rem));
+  max-height: 90dvh;
+  margin: auto;
+  padding: 0;
+  border: none;
+  border-radius: var(--ig-radius);
+}
+
+.dashboard-dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+body:has(.dashboard-dialog[open]) {
+  overflow: hidden;
+}
+
+#page_top {
+  position: fixed;
+  right: 1rem;
+  bottom: 50px;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  color: white;
+  background: var(--ig-text);
+  font-size: 1.5rem;
+}
+
+@media (max-width: 767.98px) {
+  #page_top {
+    bottom: calc(var(--mobile-nav-height) + 1rem + env(safe-area-inset-bottom));
+  }
+}

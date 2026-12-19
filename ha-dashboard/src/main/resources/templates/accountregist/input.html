@@ -16,7 +16,7 @@
         <h4 class="mb-0">📝 ユーザ登録</h4>
       </div>
       <div class="card-body">
-        <form data-validation-position="bottomLeft:80" data-progress-fields="mailAddress password confirmPassword genderType birthDate" id="userRegistForm" th:action="@{/accountregist/confirm}" method="post" th:object="${userRegistForm}">
+        <form data-progress-fields="mailAddress password confirmPassword genderType birthDate" id="userRegistForm" th:action="@{/accountregist/confirm}" method="post" th:object="${userRegistForm}">
 
           <!-- エラーメッセージまとめ表示 -->
           <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
@@ -27,7 +27,7 @@
             <label for="mailAddress" class="font-weight-bold" th:text="#{mailAddress}">メールアドレス</label>
             <span class="badge badge-danger ml-2">必須</span>
             <input type="email" class="form-control" th:field="*{mailAddress}" maxlength="64"  placeholder="test@example.com">
-            <div id="suggest" class="mt-1 text-info small cursor-pointer"></div>
+            <button type="button" id="suggest" class="btn btn-link text-info small p-0 mt-1" hidden></button>
           </div>
 
           <!-- パスワード -->
@@ -36,7 +36,7 @@
             <span class="badge badge-danger ml-2">必須</span>
             <input type="password" class="form-control" th:field="*{password}" maxlength="16"  placeholder="adminpass">
             <div class="form-check mt-2">
-              <input type="checkbox" id="password-check" class="form-check-input">
+              <input type="checkbox" id="password-check" data-password="password" class="form-check-input">
               <label class="form-check-label" for="password-check">パスワードを表示</label>
             </div>
           </div>
@@ -47,7 +47,7 @@
             <span class="badge badge-danger ml-2">必須</span>
             <input type="password" class="form-control" th:field="*{confirmPassword}" maxlength="16"  placeholder="adminpass">
             <div class="form-check mt-2">
-              <input type="checkbox" id="confirmPassword-check" class="form-check-input">
+              <input type="checkbox" id="confirmPassword-check" data-password="confirmPassword" class="form-check-input">
               <label class="form-check-label" for="confirmPassword-check">パスワードを表示</label>
             </div>
           </div>
@@ -102,7 +102,7 @@
     </div>
   </div>
 
-  <script th:src="@{/static/js/common/password.min.js}"></script>
   <script th:src="@{/static/js/lib/mailcheck.min.js}"></script>
+  <script th:src="@{/static/js/lib/mprogress.min.js}"></script>
 </body>
 </html>
