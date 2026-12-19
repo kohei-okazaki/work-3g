@@ -1,4 +1,5 @@
 **/target
+ha-dashboard/node_modules/
 **/.classpath
 **/.project
 **/.settings

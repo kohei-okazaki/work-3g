@@ -16,6 +16,8 @@
 
   <properties>
     <jacoco.minimum.line.coverage>0.96</jacoco.minimum.line.coverage>
+    <dashboard.assets.prebuilt>false</dashboard.assets.prebuilt>
+    <dashboard.assets.directory>${project.build.directory}/generated-resources/dashboard</dashboard.assets.directory>
   </properties>
 
   <dependencies>
@@ -45,12 +47,73 @@
   <build>
     <finalName>dashbaord-${project.version}</finalName>
     <plugins>
+      <!-- Docker の Node ステージや watch が用意した資材は再生成しない。 -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>dashboard-npm-ci</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>exec</goal>
+            </goals>
+            <configuration>
+              <skip>${dashboard.assets.prebuilt}</skip>
+              <executable>npm</executable>
+              <arguments>
+                <argument>ci</argument>
+              </arguments>
+            </configuration>
+          </execution>
+          <execution>
+            <id>dashboard-vite-build</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>exec</goal>
+            </goals>
+            <configuration>
+              <skip>${dashboard.assets.prebuilt}</skip>
+              <executable>npm</executable>
+              <arguments>
+                <argument>run</argument>
+                <argument>build</argument>
+              </arguments>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>dashboard-assets</id>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.outputDirectory}</outputDirectory>
+              <resources>
+                <resource>
+                  <directory>${dashboard.assets.directory}</directory>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
         <version>${springboot-version}</version>
         <configuration>
           <mainClass>jp.co.ha.dashboard.Application</mainClass>
+          <!-- spring-boot:run は target/classes のコピーより watch の出力を優先する。 -->
+          <additionalClasspathElements>
+            <additionalClasspathElement>${dashboard.assets.directory}</additionalClasspathElement>
+          </additionalClasspathElements>
         </configuration>
         <executions>
           <execution>

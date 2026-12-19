@@ -4,9 +4,10 @@
 
 ## 準備
 
-Windows 11 では WSL2 の Bash を使う。リポジトリルートで実行し、ツール・仮想環境・node_modules を実行側の OS に揃える。検証スクリプトはアプリの依存関係をインストールしない。
+Windows 11 では WSL2 の Bash を使う。リポジトリルートで実行し、ツール・仮想環境・node_modules を実行側の OS に揃える。Dashboard の npm 依存は Maven が導入する。Python と管理 UI の依存は事前に導入する。
 
 - **Java** は JDK 25、Maven、UTF-8 ロケールを用意する。Dashboard と管理 API の認証テストは通常の CI 対象にも含まれる。Docker デーモンと Testcontainers から利用できる MySQL イメージが必要。
+- **Dashboard を含む Java 検証** は Node.js 24.15.0、npm 11.12.1 と npm レジストリへの接続を用意する。実行前に [資材の変更監視](../ha-dashboard/README.md#フロントエンドの開発) を終了する。`clean verify` が出力先と依存ディレクトリを作り直す。
 - **Python** は 3.14 の仮想環境で次の依存を導入する。Track は `APP_ENV=local` で実行する。既定のログ先に書けない場合は `DJANGO_LOG_DIR` に書き込み可能な絶対パスを指定する。
 - **管理 UI** は Node.js 24 を使う。依存を初回導入またはロックファイルと同期するときは下記の `npm ci` を実行する。
 - **Terraform** は各 dev の `versions.tf` 指定版を使う。現在は CLI 1.17.3 と AWS Provider 6.75.0。初期化にはプロバイダーの取得元へのアクセスが必要。既存の CI に Terraform ジョブはない。
@@ -39,6 +40,7 @@ Java・Python・Terraform はモジュール名の代わりに `--all` を渡す
 | 領域 | 実行内容 | レポート |
 | --- | --- | --- |
 | Java | [親 POM](../ha-pom/pom.xml) の `clean verify`（`local,ci-quality`、`!integration`）でコンパイル、JUnit、JaCoCo、Checkstyle、SpotBugs、既知指摘比較を各1回実行 | 各モジュールの `target/` 以下の `surefire-reports/`、`failsafe-reports/`（生成時）、`checkstyle-result.xml`、`spotbugsXml.xml`、`site/jacoco/index.html` と `jacoco.xml` |
+| Dashboard の画面資材 | `java.sh` が `npm audit` を実行し、high 以上で失敗する。[Dashboard POM](../ha-dashboard/pom.xml) が `npm ci` と [本番ビルド](../ha-dashboard/package.json)（strict 型検査、ESLint、Node テスト、Vite）を実行 | `ha-dashboard/target/generated-resources/dashboard/` と実行 JAR。MockMvc でログイン画面の参照先と配信内容、テンプレート検査で CSP の規約を確認 |
 | Python | Ruff check・format check の後、Track は Django のシステムチェックと単体テスト、計算 API は unittest。いずれも Coverage で実行 | サービスごとの `coverage.xml` とログの合計。下限は各 `.coveragerc` |
 | 管理 UI | [npm scripts](../ha-root/front/package.json) の lint、typecheck、test:coverage。Vitest は1回 | `ha-root/front/reports/junit.xml`、`ha-root/front/coverage/` の HTML・Cobertura。下限は [vitest.config.mjs](../ha-root/front/vitest.config.mjs) |
 | Terraform | dev と子モジュールの .tf を一時コピーし、[既存の検証処理](../.agents/skills/terraform-development/scripts/validate.sh)で再帰的 fmt チェック、`init -backend=false -input=false`、validate、dev に設定があれば TFLint | 終了コードと診断ログ。ローカルの tfvars・state・ロックはコピーしない。AWS リソースへの反映、実環境や drift の確認は行わない |
@@ -46,6 +48,8 @@ Java・Python・Terraform はモジュール名の代わりに `--all` を渡す
 Java のアプリ指定では Maven の `-pl` と `-am` で依存先を含める。ローカルで ha-common、ha-db、ha-business、ha-pom を指定すると利用側を含む全リアクターに広げる。CodeBuild は既存のジョブ分割を維持するため `--ci "$TARGET_MODULE"` で指定モジュールと依存先に限定する。共通変更は全利用側のジョブまたはローカルの全件で確認する。
 
 CodeBuild のランタイム・依存導入・キャッシュ・レポートグループは各 buildspec で管理する。Java は JUnit XML、Track は Cobertura、管理 UI は JUnit XML と Cobertura を収集する。計算 API は XML を生成し、下限判定と数値をビルドログで確認する。
+
+Dashboard 単体の確認は `bash ha-tools/scripts/verification/java.sh ha-dashboard` を使う。配布用イメージは [CD と同じ Dockerfile](../ha-infra/cd/buildspec-ha-dashboard-cd-dev.yml) で `docker build --platform linux/amd64 -f Dockerfile.ha-dashboard -t ha-dashboard:verify .` を実行する。Node ステージでビルドした資材を Maven に渡し、JRE ステージには実行 JAR をコピーする。JAR 内の `META-INF/dashboard/manifest.json` を取り出し、共通入口の `file` と `css` が `BOOT-INF/classes/` 配下にあること、起動後の `/login` が同じファイルを参照して HTTP 200 で取得できることを確認する。
 
 [DashboardMySqlTest](../ha-dashboard/src/test/java/jp/co/ha/dashboard/DashboardMySqlTest.java) と [RootPasswordIntegrationTest](../ha-root/src/test/java/jp/co/ha/root/config/RootPasswordIntegrationTest.java) は専用の MySQL に ha-db の Flyway SQL を適用する。イメージ変更時は Compose とテストを揃える。TOP 表示の[架空データ](../ha-dashboard/src/test/resources/fixtures/dashboard-top.sql)は MockMvc テスト後にロールバックする。
 

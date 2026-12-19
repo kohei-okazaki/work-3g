@@ -24,10 +24,19 @@
 | [#1358 性能・アクセシビリティ](https://github.com/kohei-okazaki/work-3g/issues/1358) | #1357 後に同条件で最終比較し、差分の原因を画面ごとに確認。 | 4画面の CSS / JS 転送量、リクエスト、LCP・CLS、Lighthouse 2スコア。キーボード、読み上げ、コントラスト、縮小モーションを手動確認。 |
 | [#1359 Playwright・最終回帰](https://github.com/kohei-okazaki/work-3g/issues/1359) | #1352 後に架空データと共通シナリオの準備を開始し、各切替で拡張する。全移行後に CI の最終ゲートを実行。 | Chromium / Firefox / WebKit の主要導線、PC・モバイル・タブレット。JUnit、Checkstyle、SpotBugs、JaCoCo、TS、ESLint、Vite、Maven、Docker。 |
 
+## #1352 ビルドと配信の確認
+
+- [x] Node.js 24.15.0 と npm 11.12.1 で `npm ci`、監査（脆弱性0件）、strict 型検査、ESLint、Node テスト2件、開発・本番ビルドを確認した。検証用コピーで型エラーと未使用変数の検出、CSS と TypeScript の個別変更に伴うハッシュと参照の更新も確認した。
+- [x] [標準検証](../../../verification.md) で依存先を含む JUnit 673件が成功し、スキップ0件。Dashboard の行カバレッジは97.48%。Checkstyle と SpotBugs の新規指摘は0件。
+- [x] Maven の実行 JAR と CD 用 linux/amd64 イメージでログイン・ユーザ登録・パスワード再設定の入口を Chromium で確認した。幅1366 px と390 px、JAR はコンテキストパス `/dashboard` で CSP Report-Only、Docker はルートパスで CSP 強制。ハッシュ付き JS・CSS は HTTP 200 で、CSP 違反、ページ例外、外部資材要求は0件。
+- [x] 生成した manifest、Thymeleaf フラグメント、JS、CSS の4件は Maven と配布イメージの両 JAR で同一だった。配布用 JRE には Node.js と npm が含まれないことを確認した。
+- [x] Compose の開発ステージで同じ3画面を確認した。`spring-boot:run` のクラスパスで Vite の出力を先頭に置き、ホスト側の変更を監視して、再読み込みで DOM と CSS の変更が反映されることを確認した。
+- [x] CI と CD の buildspec の構文、`java.sh` の監査対象と失敗時の停止、CD の Docker ビルドをローカルで検証した。AWS 上の CodeBuild 実行と ECR・ECS への配布確認は運用環境で行う。
+
 ## 引き継ぐ未確認事項
 
 - #1351 でブラウザー計測したのは代表4画面の指定状態。残りのビュー・部品は静的照合であり、全経路の操作や全幅での表示は #1354・#1359 で確認する。回復、CSV 一括、メール、計算 API、出力の結合試験は今回の測定に含めていない。
-- #1352 で npm 依存の正確な版・Node との互換性を固定する。#1353 の試作で daisyUI の採否を確定し、#1355・#1302 で Alpine.js と実際の CSP を照合する。旧資産の削除は #1357 で最終的な利用元を確認して判断する。
+- #1353 の試作で daisyUI の採否を確定し、#1355・#1302 で Alpine.js と実際の CSP を照合する。旧資産の削除は #1357 で最終的な利用元を確認して判断する。
 - #1302 のお知らせ表示には[許可書式](../../03_design/01_dashboard/設計書_1.6.お知らせ一覧機能.md#本文の許可書式)を適用する。[台帳の仕様差](inventory.md)については既存の動作をテストで特定し、業務仕様の変更が必要なら別途判断する。
 - 実機の見え方、支援技術での操作、本番の通信条件とキャッシュ、ECR / ECS の稼働・復旧は未検証。AWS のビルド・配布経路はリポジトリの定義を確認した。
 

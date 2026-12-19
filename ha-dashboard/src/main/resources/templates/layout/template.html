@@ -20,7 +20,7 @@
 <link rel="stylesheet" th:href="@{/static/css/lib/mprogress.min.css}">
 <!-- 個別CSS -->
 <link th:replace="${css}" />
-<link rel="stylesheet" th:href="@{/static/css/mobile.css}">
+<th:block th:replace="~{layout/assets :: common}"></th:block>
 <!-- 共通JavaScript -->
 <script th:src="@{/static/js/lib/jquery.min.js}"></script>
 <script th:src="@{/static/js/lib/jquery.validationEngine-ja.min.js}"></script>
@@ -28,7 +28,6 @@
 <script th:src="@{/static/js/lib/bootstrap.bundle.min.js}"></script>
 <script th:src="@{/static/js/lib/mprogress.min.js}"></script>
 <script th:src="@{/static/js/common/common.min.js}"></script>
-<script defer th:src="@{/static/js/common/forms.js}"></script>
 <script th:src="@{/static/js/common/mobile-menu.js}"></script>
 </head>
 <body>

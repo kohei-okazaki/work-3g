@@ -15,6 +15,7 @@ import java.time.LocalDate;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
+import org.jsoup.Jsoup;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
@@ -55,6 +57,7 @@ import jp.co.ha.dashboard.healthinfo.service.HealthInfoFileRegistService;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoService;
 import jp.co.ha.db.dto.CompositeUser;
 import jp.co.ha.db.entity.User;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 実際の画面とセキュリティチェーンで、CSRF検証と業務処理の境界を確認する。
@@ -119,6 +122,36 @@ public class DashboardCsrfWebTest {
     @AfterEach
     void verifiesNoSlackNotification() {
         verifyNoInteractions(slack);
+    }
+
+    /**
+     * ログイン前でもコンテキストパス配下で共通入口の JS と CSS を取得できることを確認する。
+     *
+     * @throws Exception
+     *     画面の取得または生成資材の読み込みに失敗した場合
+     */
+    @Test
+    void servesBundledLoginAssets() throws Exception {
+        String prefix = "/dashboard";
+        var response = mvc.perform(get(prefix + "/login").contextPath(prefix))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        var html = Jsoup.parse(response.getContentAsString(StandardCharsets.UTF_8));
+        var manifest = new ClassPathResource("META-INF/dashboard/manifest.json");
+        var entry = JsonMapper.builder().build().readTree(manifest.getContentAsByteArray())
+                .required("frontend/entries/common.ts");
+        String script = entry.required("file").asString();
+        String style = entry.required("css").required(0).asString();
+        assertEquals(prefix + "/" + script, html.select("script[type=module]").attr("src"));
+        assertEquals(prefix + "/" + style, html.select("link[href^=/dashboard/static/assets/]").attr("href"));
+        assertTrue(html.select("[src$=/common/forms.js], [href$=/css/mobile.css]").isEmpty());
+        for (String file : new String[] { script, style }) {
+            assertTrue(file.matches("static/assets/common-[\\w-]+\\.(js|css)"));
+            mvc.perform(get(prefix + "/" + file).contextPath(prefix))
+                    .andExpect(status().isOk())
+                    .andExpect(content().bytes(new ClassPathResource(file).getContentAsByteArray()));
+        }
+        mvc.perform(get(prefix + "/static/META-INF/dashboard/manifest.json").contextPath(prefix))
+                .andExpect(status().isNotFound());
     }
 
     /**

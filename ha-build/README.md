@@ -28,7 +28,7 @@ bash ha-build/docker/docker.sh check
 bash ha-build/docker/docker.sh stop
 ```
 
-Javaサービスのイメージにはビルド済みJARが含まれます。Javaの変更を反映するときはイメージを再ビルドします。
+ダッシュボード（<http://localhost:8080/login>）は Compose の開発ステージでソースをマウントし、Maven から起動します。ホストでの資材の変更監視は [ha-dashboard の開発手順](../ha-dashboard/README.md#compose-で起動する) を参照してください。他の Java サービスはイメージ内のビルド済み JAR を使うため、Java の変更時にイメージを再ビルドします。
 
 管理者画面フロント（<http://localhost:8083>）はCompose起動時に `npm ci` と `npm run dev` を実行します。依存関係を追加・更新するときは、状況に応じて `ha-root/front` で `npm install` または `npm update` を実行します。
 
@@ -36,7 +36,7 @@ Javaサービスのイメージにはビルド済みJARが含まれます。Java
 
 Composeで使うJavaイメージは既存のDockerfileからビルドします。[WSL2での起動](#wsl2での起動)
 
-JDK 25とMaven 3.9を用意したWSL2環境では、Mavenを直接実行できます。`-Plocal` はローカル用のMavenプロファイルです。開発環境向けにパッケージを作る場合は `-Pdev` を指定します。
+JDK 25とMaven 3.9を用意したWSL2環境では、Mavenを直接実行できます。ha-dashboard を含むビルドには [Node.js と npm](../ha-dashboard/README.md#フロントエンドの開発) も必要です。`-Plocal` はローカル用のMavenプロファイルです。開発環境向けにパッケージを作る場合は `-Pdev` を指定します。
 
 ```bash
 # 親POMと共通モジュール（ha-common、ha-db、ha-business）をローカルリポジトリへインストール

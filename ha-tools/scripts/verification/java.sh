@@ -11,11 +11,13 @@ if [[ $1 == --ci ]]; then
 fi
 projects=
 all=false
+dashboard=false
 for module in "$@"; do
   case $module in
     --all|ha-pom) all=true ;;
     ha-common|ha-db|ha-business) if ! $ci; then all=true; fi ;;
-    ha-api|ha-dashboard|ha-root|ha-batch) ;;
+    ha-dashboard) dashboard=true ;;
+    ha-api|ha-root|ha-batch) ;;
     *) usage 'MODULE [MODULE ...] | --all' ;;
   esac
   projects+="${projects:+,}:$module"
@@ -31,4 +33,7 @@ else
 fi
 [[ $(locale charmap) == UTF-8 ]] || { echo "UTF-8 locale required" >&2; exit 1; }
 
+if $all || $dashboard; then
+  run dashboard-audit npm --prefix ha-dashboard run audit
+fi
 run java mvn -B -ntp -f ha-pom/pom.xml "${selection[@]}" clean verify -P local,ci-quality '-Dgroups=!integration'

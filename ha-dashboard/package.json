@@ -1,0 +1,27 @@
+{
+  "name": "ha-dashboard",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.15.0",
+    "npm": "11.12.1"
+  },
+  "packageManager": "npm@11.12.1",
+  "scripts": {
+    "dev": "vite build --mode development",
+    "watch": "npm run dev -- --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint frontend vite.config.ts eslint.config.js --max-warnings=0",
+    "test": "node --test frontend/build/*.test.ts",
+    "build": "npm run typecheck && npm run lint && npm test && vite build",
+    "audit": "npm audit --audit-level=high"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.5",
+    "eslint": "10.17.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vite": "8.4.4"
+  }
+}

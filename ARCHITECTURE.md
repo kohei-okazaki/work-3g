@@ -61,6 +61,7 @@ flowchart LR
 | 領域 | リポジトリ上の宣言 |
 | --- | --- |
 | Java | Java 25、Spring Boot 4.2.0、Spring MVC / Security、Spring Batch 6.1.0、Thymeleaf、MyBatis 3.5.19、Apache Commons CSV 1.14.1、AWS SDK for Java v2。Flyway は実行時ライブラリ 12.11.0 と手動操作用 Maven プラグイン 13.13.0 を使う。[親 POM](ha-pom/pom.xml) · [DB POM](ha-db/pom.xml) |
+| 利用者 UI | Thymeleaf、Node.js 24.15.0、npm 11.12.1、Vite 8.4.4、TypeScript 6.0.3。配布用イメージは JRE 25 で実行する。[ビルド手順](ha-dashboard/README.md) · [package.json](ha-dashboard/package.json) · [Dockerfile](Dockerfile.ha-dashboard) |
 | 管理者 UI | Node.js 24（Docker・CI）、Nuxt 4.6.4、Vue 3.5.44、Vuetify 4.3.0、Axios。[Dockerfile](Dockerfile.ha-root-front) · [package.json](ha-root/front/package.json) |
 | Python | Track は Python 3.14.11、Django 5.2.20、Django REST Framework 3.18.3、Gunicorn、boto3。計算 API は CloudFormation の既定で Python 3.14。[Track Dockerfile](Dockerfile.ha-track) · [Track 依存宣言](ha_track/requirements.txt) · [計算 API テンプレート](ha-calc-api/template.yaml) |
 | データ | MySQL 9.7.4（ローカルイメージと dev の変数例）、DynamoDB、S3。[Compose](ha-build/docker/docker-compose.yml) · [dev 変数例](ha-infra/terraform/01_applications/environments/dev/terraform.tfvars.example) |
@@ -81,7 +82,7 @@ flowchart LR
 
 | 領域 | コードを読む順序 |
 | --- | --- |
-| 利用者向け Web | `jp.co.ha.dashboard` の機能別 `controller`、`form`、`validate` → `service` / `service.impl` や共通 `component`。HTML と静的資材は `src/main/resources/templates` と `static`。[Java](ha-dashboard/src/main/java/jp/co/ha/dashboard/) · [リソース](ha-dashboard/src/main/resources/) |
+| 利用者向け Web | `jp.co.ha.dashboard` の機能別 `controller`、`form`、`validate` → `service` / `service.impl` や共通 `component`。HTML と既存資材は `src/main/resources/templates` と `static`。Vite は `frontend/entries` からハッシュ付き資材と参照用の Thymeleaf フラグメントを生成する。Maven で JAR に収録し、Spring Boot が同一オリジンの `/static/assets/` から配信する。[Java](ha-dashboard/src/main/java/jp/co/ha/dashboard/) · [リソース](ha-dashboard/src/main/resources/) · [Vite 設定](ha-dashboard/vite.config.ts) |
 | 健康情報 API | `jp.co.ha.api` の `healthinfo.controller` → `ha-business` の `api.healthinfoapp.service`。`base` と `config` が API 共通処理と設定を担う。[API](ha-api/src/main/java/jp/co/ha/api/) · [共通業務層](ha-business/src/main/java/jp/co/ha/business/api/healthinfoapp/) |
 | 管理 API | `jp.co.ha.root` の `contents` 配下の機能別 Controller → 機能別サービスや共通業務層。`config` に認証・CORS を置く。[管理 API](ha-root/src/main/java/jp/co/ha/root/) |
 | バッチ | `jp.co.ha.batch` の機能別ジョブ設定 → Reader / Processor / Writer または Tasklet。`base` は起動・ジョブ共通処理を扱う。[バッチ](ha-batch/src/main/java/jp/co/ha/batch/) |
@@ -125,7 +126,7 @@ Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を
 | AWS 分析基盤 `02_analytics` | 別の `dev` ルートで、アプリ基盤の S3 に関する出力などを入力とする。EventBridge、Step Functions、Athena、Glue Data Catalog、SNS、Slack 連携、配信失敗用 SQS キューを定義する。[分析基盤](ha-infra/terraform/02_analytics/) · [入力の引き渡し手順](ha-infra/terraform/README.md) |
 | AWS の HTTP 入口 | アプリ基盤は Dashboard のタスクへの HTTP を許可し、API・管理 API・Track には指定 CIDR からの受信を設定できる。内部の名前解決には Cloud Map のプライベート名前空間を使う。管理 SPA の S3 配布、公開 URL と TLS 終端は運用資料と実環境の確認対象。[受信ルール](ha-infra/terraform/01_applications/modules/security_groups.tf) · [運用資料](ha-infra/terraform/REFERENCE.md) |
 | ローカル | WSL2 と Docker Compose。Dashboard、API、管理 API、管理 UI、Track、Batch、MySQL が共通ネットワークを使う。起動スクリプトは Batch のイメージをビルドし、ジョブは必要に応じて実行する。[ローカル手順](ha-build/README.md) · [Compose](ha-build/docker/docker-compose.yml) |
-| CI | CodeBuild 用のビルド仕様で、Java の Maven テスト・静的解析、Python の Ruff・テスト、管理 UI の lint・型チェック・Vitest とカバレッジを扱う。[CI 定義](ha-infra/ci/) · [共通の品質検証手順](ha-docs/verification.md) |
+| CI | CodeBuild 用のビルド仕様で、Java の Maven テスト・静的解析、Python の Ruff・テスト、管理 UI の lint・型チェック・Vitest とカバレッジを扱う。Dashboard を含む Java 検証では npm 監査、型チェック、ESLint、Node テスト、Vite ビルドも実行する。[CI 定義](ha-infra/ci/) · [共通の品質検証手順](ha-docs/verification.md) |
 | CD | CodeBuild が Java と Track のイメージを ECR に配布する。常駐サービスは CodePipeline の Commands 用スクリプトが ECS の再デプロイと安定化の待機を行い、Batch の配布はイメージまでを定義する。管理 UI は静的成果物を生成して S3 配布アクションに渡す運用。計算 API は別の CodeBuild 定義で CloudFormation のパッケージ化・デプロイを行う。[CD 定義](ha-infra/cd/) · [計算 API の配布手順](ha-calc-api/README.md) · [CI/CD の外部設定](ha-docs/content/04_plans/ha-infra-migration/plan.md) |
 
 ## 認証・認可とデータ保護

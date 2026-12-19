@@ -4,10 +4,13 @@ phases:
   install:
     runtime-versions:
       java: corretto25
+      nodejs: 24.15.0
     commands:
       - |
         java -version
         mvn -v
+        node --version
+        npm --version
 
   build:
     commands:
@@ -23,3 +26,4 @@ reports:
 cache:
   paths:
     - '/root/.m2/**/*'
+    - '/root/.npm/**/*'

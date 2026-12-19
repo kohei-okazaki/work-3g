@@ -45,6 +45,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.ha-dashboard
+      target: development
     working_dir: /work
     ports:
       - "8080:8080"
@@ -69,9 +70,12 @@ services:
       - ./ha-db:/work/ha-db
       - ./ha-business:/work/ha-business
       - ./ha-dashboard:/work/ha-dashboard
+      - ha_dashboard_node_modules:/work/ha-dashboard/node_modules
       - m2-cache:/root/.m2
       - ~/.aws:/root/.aws:ro
-    command: bash -lc "mvn -f ha-pom/pom.xml -Dmaven.test.skip=true -pl :ha-dashboard -am install && mvn -f ha-dashboard/pom.xml -Dmaven.test.skip=true org.springframework.boot:spring-boot-maven-plugin:run"
+    command: >-
+      bash -lc "mvn -B -ntp -f ha-pom/pom.xml -Dmaven.test.skip=true -pl :ha-business -am install &&
+      mvn -B -ntp -f ha-dashboard/pom.xml -Dmaven.test.skip=true spring-boot:run"
     depends_on:
       mysql:
         condition: service_healthy
@@ -226,6 +230,7 @@ services:
 volumes:
   mysql-data:
   m2-cache:
+  ha_dashboard_node_modules:
   ha_root_front_node_modules:
 
 # ネットワーク設定

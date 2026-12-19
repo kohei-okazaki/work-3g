@@ -1,0 +1,2 @@
+/* 現行レイアウトでは画面固有 CSS の後に読み込む。 */
+@import "../../src/main/resources/static/css/mobile.css";
