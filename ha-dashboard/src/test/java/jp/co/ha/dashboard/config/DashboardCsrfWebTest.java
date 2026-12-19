@@ -15,6 +15,8 @@ import java.time.LocalDate;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
+import jakarta.servlet.RequestDispatcher;
+
 import org.jsoup.Jsoup;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +30,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -159,6 +162,42 @@ public class DashboardCsrfWebTest {
         }
         mvc.perform(get(prefix + "/static/META-INF/dashboard/manifest.json").contextPath(prefix))
                 .andExpect(status().isNotFound());
+    }
+
+    /**
+     * サーブレットのエラー応答にも例外の詳細や元のURLを出力しない。
+     *
+     * @param format
+     *     ブラウザーが要求する応答形式
+     * @param context
+     *     アプリケーションと同じセキュリティチェーンを取得するコンテキスト
+     * @throws Exception
+     *     エラー応答の取得に失敗した場合
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { MediaType.TEXT_HTML_VALUE, MediaType.APPLICATION_JSON_VALUE })
+    void hidesServletErrorDetails(String format, @Autowired WebApplicationContext context) throws Exception {
+        // コンテナと同じく初回のヘッダーフィルターを通過した後でエラー属性を設定する。
+        var client = MockMvcBuilders.webAppContextSetup(context)
+                .addFilters(context.getBean("springSecurityFilterChain", FilterChainProxy.class),
+                        (request, response, chain) -> {
+                            request.setAttribute(RequestDispatcher.ERROR_STATUS_CODE, 500);
+                            request.setAttribute(RequestDispatcher.ERROR_REQUEST_URI, "/internal-path");
+                            request.setAttribute(RequestDispatcher.ERROR_MESSAGE, "internal-detail");
+                            request.setAttribute(RequestDispatcher.ERROR_EXCEPTION,
+                                    new IllegalStateException("internal-detail"));
+                            chain.doFilter(request, response);
+                        })
+                .build();
+        var response = client.perform(get("/error").accept(format))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentTypeCompatibleWith(format))
+                .andReturn().getResponse();
+        assertTrue(response.getHeader("Cache-Control").contains("no-store"));
+        String body = response.getContentAsString(StandardCharsets.UTF_8);
+        assertFalse(body.contains("internal-detail"));
+        assertFalse(body.contains("internal-path"));
+        assertFalse(body.contains("IllegalStateException"));
     }
 
     /**
@@ -639,6 +678,7 @@ public class DashboardCsrfWebTest {
                 .thenThrow(new DataAccessResourceFailureException("offline"))
                 .thenReturn(4L);
         mvc.perform(get("/healthinforeference/index").session(session))
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")))
                 .andExpect(status().isServiceUnavailable());
         mvc.perform(get("/healthinfofile/input").session(session))
                 .andExpect(redirectedUrl("/login"));

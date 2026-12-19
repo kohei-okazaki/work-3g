@@ -73,6 +73,17 @@ Linux で OS 依存も導入する場合は、対応する Ubuntu などでイ�
 - メールアドレス暗号化用の外部鍵、登録 API の HTTP 通信、外部計算結果、お知らせ、問い合わせの分類・保存・通知、回復メールの受付・リンク照合・パスワード更新、メール送信、ログ送信と S3 をテスト内で代替します。計算値は固定です。一括登録ファイルはメモリーで受け渡し、ダウンロードは検査後に破棄します。照会 CSV とブラウザーの一時出力は JUnit の一時ディレクトリで管理し、専用 DB は Testcontainers が終了時に破棄します。
 - [Java CI](../ha-infra/ci/buildspec-java-ci.yml) は `TARGET_MODULE=ha-dashboard` のとき、標準検証後にブラウザーを導入し、ビルド済み資材で `npm --prefix ha-dashboard run test:e2e:prebuilt` を実行します。ブラウザーの失敗は JUnit、Maven、npm 経由でビルド失敗になります。
 
+### CSP の事前検証
+
+架空データを使う隔離環境で、同じビルドを Report-Only、強制の順で検証します。標準検証直後に Bash で次のコマンドを実行します。
+
+```bash
+DASHBOARD_CSP_REPORT_ONLY=true npm --prefix ha-dashboard run test:e2e:prebuilt
+DASHBOARD_CSP_REPORT_ONLY=false npm --prefix ha-dashboard run test:e2e:prebuilt
+```
+
+通常は設定を省略して強制します。違反レポートに回復 URL などが含まれる可能性があるため、収集先は設けていません。Playwright は `securitypolicyviolation` の件数を画面遷移後も保持し、違反・ページ例外・外部通信の試行があると失敗します。画面応答のヘッダーはローカル HTTP で確認し、HTTPS 時の HSTS は [セキュリティ設定のテスト](src/test/java/jp/co/ha/dashboard/config/DashboardConfigTest.java) で検証します。
+
 ### 失敗時の調査
 
 `ha-dashboard/target/playwright.xml` とログの `[E2E]` でブラウザー、幅、ケース、失敗位置を確認し、該当する操作とテンプレートを照合して再実行します。XML がない場合はブラウザーの導入、Docker、Maven のコンパイルとサーバー起動を順に確認します。CI では同じ XML を JUnit レポートに収集します。入力値やセッションを残さないため、例外本文・DOM・画像・動画・トレースは収集しません。

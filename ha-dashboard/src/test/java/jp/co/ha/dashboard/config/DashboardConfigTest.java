@@ -218,6 +218,11 @@ public class DashboardConfigTest {
                 .withUserConfiguration(SecurityFixture.class)
                 .run(context -> {
                     var filters = context.getBean("springSecurityFilterChain", FilterChainProxy.class);
+                    var redirect = new MockHttpServletResponse();
+                    filters.doFilter(request("/healthinfo/input"), redirect, new MockFilterChain());
+                    assertEquals(302, redirect.getStatus());
+                    assertSecurityHeaders(redirect, reportOnly);
+                    assertNull(redirect.getHeader("Strict-Transport-Security"));
                     for (String path : new String[] { "/login", "/healthinfo/input", "/accountrecovery/index" }) {
                         var request = request(path);
                         request.setSecure(true);
@@ -225,25 +230,38 @@ public class DashboardConfigTest {
                         var response = new MockHttpServletResponse();
                         filters.doFilter(request, response, new MockFilterChain());
                         assertEquals(403, response.getStatus());
-                        String header = "Content-Security-Policy";
-                        String preview = header + "-Report-Only";
-                        assertEquals("default-src 'none'; script-src 'self'; style-src 'self'; "
-                                + "img-src 'self'; connect-src 'self'; object-src 'none'; "
-                                + "base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
-                                response.getHeader(reportOnly ? preview : header));
-                        assertNull(response.getHeader(reportOnly ? header : preview));
-                        assertEquals("no-referrer", response.getHeader("Referrer-Policy"));
-                        assertEquals("camera=(), microphone=(), geolocation=()",
-                                response.getHeader("Permissions-Policy"));
-                        assertEquals("DENY", response.getHeader("X-Frame-Options"));
-                        assertEquals("nosniff", response.getHeader("X-Content-Type-Options"));
-                        assertTrue(response.getHeader("Strict-Transport-Security").contains("max-age="));
-                        assertTrue(response.getHeader("Cache-Control").contains("no-store"));
+                        assertSecurityHeaders(response, reportOnly);
+                        assertEquals("max-age=31536000 ; includeSubDomains",
+                                response.getHeader("Strict-Transport-Security"));
                     }
                     var plain = new MockHttpServletResponse();
                     filters.doFilter(request("/login"), plain, new MockFilterChain());
+                    assertSecurityHeaders(plain, reportOnly);
                     assertNull(plain.getHeader("Strict-Transport-Security"));
                 });
+    }
+
+    /**
+     * 成功、リダイレクト、拒否のいずれでも共通の保護が有効なことを確認する。
+     *
+     * @param response
+     *     セキュリティチェーンを通過した応答
+     * @param reportOnly
+     *     CSPの事前検証時はtrue
+     */
+    private void assertSecurityHeaders(MockHttpServletResponse response, boolean reportOnly) {
+        String header = "Content-Security-Policy";
+        String preview = header + "-Report-Only";
+        assertEquals("default-src 'none'; script-src 'self'; style-src 'self'; "
+                + "img-src 'self'; connect-src 'self'; object-src 'none'; "
+                + "base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+                response.getHeader(reportOnly ? preview : header));
+        assertNull(response.getHeader(reportOnly ? header : preview));
+        assertEquals("no-referrer", response.getHeader("Referrer-Policy"));
+        assertEquals("camera=(), microphone=(), geolocation=()", response.getHeader("Permissions-Policy"));
+        assertEquals("DENY", response.getHeader("X-Frame-Options"));
+        assertEquals("nosniff", response.getHeader("X-Content-Type-Options"));
+        assertTrue(response.getHeader("Cache-Control").contains("no-store"));
     }
 
     /**

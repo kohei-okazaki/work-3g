@@ -32,6 +32,14 @@ public class NewsArticleViewTest {
         assertEquals(5, body.select("a").size());
     }
 
+    /** 直接生成した表示データでも本文にAlpine.jsの指示や任意の属性を残さない。 */
+    @Test
+    void sanitizesDetailAtConstruction() {
+        var view = new NewsArticleView(1L, null, "見出し", null, null,
+                "<p x-data='newsItem'><strong class='note'>案内</strong></p>");
+        assertEquals("<p><strong>案内</strong></p>", view.safeDetail());
+    }
+
     /** 本文未設定の既存データは空欄にする。 */
     @Test
     void rendersMissingDetailAsEmpty() {

@@ -36,24 +36,30 @@ public record NewsArticleView(Long seqNewsInfoId, String date, String title, Str
             .addAttributes("a", "href").addProtocols("a", "href", "https"));
 
     /**
-     * 保存済みの本文を変更せず、表示用のHTMLを生成する。
-     *
-     * @param article
-     *     公開対象のお知らせ
-     * @return ダッシュボードの表示用データ
+     * 生成経路にかかわらず、非エスケープ出力に渡す本文を許可書式に限定する。
      */
-    public static NewsArticleView from(NewsDto article) {
-        String detail = article.getDetail();
-        var document = CLEANER.clean(Jsoup.parseBodyFragment(detail == null ? "" : detail));
+    public NewsArticleView {
+        var document = CLEANER.clean(Jsoup.parseBodyFragment(safeDetail == null ? "" : safeDetail));
         for (Element link : document.select("a[href]")) {
             if (!isHttpsUrl(link.attr("href"))) {
                 link.removeAttr("href");
             }
         }
         document.outputSettings().prettyPrint(false);
+        safeDetail = document.body().html();
+    }
+
+    /**
+     * 保存済みの本文を変更せず、表示用データに変換する。
+     *
+     * @param article
+     *     公開対象のお知らせ
+     * @return ダッシュボードの表示用データ
+     */
+    public static NewsArticleView from(NewsDto article) {
         var tag = article.getTag();
         return new NewsArticleView(article.getSeqNewsInfoId(), article.getDate(), article.getTitle(),
-                tag == null ? null : tag.getName(), tag == null ? null : tag.getColor(), document.body().html());
+                tag == null ? null : tag.getName(), tag == null ? null : tag.getColor(), article.getDetail());
     }
 
     /**

@@ -28,7 +28,10 @@ public class DashboardTemplatePolicyTest {
         assertTrue(templates.length > 0);
         for (var resource : templates) {
             String location = resource.getURL().getPath();
-            var html = Jsoup.parse(resource.getContentAsString(StandardCharsets.UTF_8));
+            String template = resource.getContentAsString(StandardCharsets.UTF_8);
+            // Thymeleafの非エスケープインライン式は属性検査では検出できない。
+            assertFalse(template.contains("[("), location);
+            var html = Jsoup.parse(template);
             for (var script : html.select("script")) {
                 assertTrue(script.attr("th:src").startsWith("@{/static/assets/"), location);
                 assertTrue(script.data().isBlank(), location);
@@ -45,10 +48,14 @@ public class DashboardTemplatePolicyTest {
             for (var element : html.getAllElements()) {
                 for (var attribute : element.attributes()) {
                     String key = attribute.getKey();
-                    assertFalse(key.startsWith("on") || key.startsWith("th:on"), location);
+                    assertFalse(key.startsWith("on") || key.startsWith("th:on") || key.startsWith("data-th-on"),
+                            location);
+                    assertFalse(key.equals("th:style") || key.equals("data-th-style") || key.equals("x-html")
+                            || key.equals("data-th-utext"), location);
                     if (key.equals("th:utext")) {
-                        assertTrue(location.contains("news/list.html"), location);
+                        assertTrue(location.endsWith("/news/list.html"), location);
                         assertEquals("${news.safeDetail}", attribute.getValue());
+                        assertTrue(element.hasAttr("x-ignore"), location);
                     }
                 }
             }

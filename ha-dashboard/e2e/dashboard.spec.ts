@@ -1,19 +1,60 @@
 import { randomBytes } from 'node:crypto'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test as base, type Locator, type Page } from '@playwright/test'
 
-test.beforeEach(async ({ context, baseURL, page }) => {
-  context.on('response', response => {
-    if (new URL(response.url()).pathname.startsWith('/static/')) {
-      expect.soft(response.status(), '静的資材の取得').toBeLessThan(400)
-    }
-  })
-  await page.addInitScript(() => {
-    document.addEventListener('securitypolicyviolation', () => {
-      document.documentElement.dataset.cspViolation = 'true'
+declare function recordCspViolation(): Promise<void>
+
+const reportOnly = process.env.DASHBOARD_CSP_REPORT_ONLY === 'true'
+const enforced = 'content-security-policy'
+const preview = 'content-security-policy-report-only'
+
+function checkHeaders(headers: Record<string, string>) {
+  expect.soft(headers[reportOnly ? preview : enforced]).toContain("style-src 'self'")
+  expect.soft(headers[reportOnly ? enforced : preview]).toBeUndefined()
+  expect.soft(headers['cache-control']).toContain('no-store')
+  expect.soft(headers['referrer-policy']).toBe('no-referrer')
+  expect.soft(headers['permissions-policy']).toBe('camera=(), microphone=(), geolocation=()')
+  expect.soft(headers['x-frame-options']).toBe('DENY')
+  expect.soft(headers['x-content-type-options']).toBe('nosniff')
+  expect.soft(headers['strict-transport-security']).toBeUndefined()
+}
+
+const test = base.extend({
+  page: async ({ context, baseURL, browserName, page }, use) => {
+    // 遷移前の違反も検知する。URL、例外本文、入力値はブラウザーから収集しない。
+    let violations = 0
+    let errors = 0
+    let externalRequests = 0
+    await page.exposeFunction('recordCspViolation', () => { violations++ })
+    await page.addInitScript(() => {
+      document.addEventListener('securitypolicyviolation', () => {
+        void recordCspViolation()
+      })
     })
-  })
-  await context.route('**/*', route => new URL(route.request().url()).origin === baseURL
-    ? route.continue() : route.abort())
+    page.on('pageerror', () => { errors++ })
+    context.on('response', response => {
+      if (response.request().resourceType() === 'document') {
+        // WebKit のリダイレクトで公開されないヘッダーは、追従しない直接要求で確認する。
+        if (browserName === 'webkit' && [302, 303].includes(response.status())) {
+          expect.soft(response.headers()['cache-control']).toContain('no-store')
+          expect.soft(response.headers()['referrer-policy']).toBe('no-referrer')
+        } else {
+          checkHeaders(response.headers())
+        }
+      }
+      if (new URL(response.url()).pathname.startsWith('/static/')) {
+        expect.soft(response.status(), '静的資材の取得').toBeLessThan(400)
+      }
+    })
+    await context.route('**/*', route => {
+      if (new URL(route.request().url()).origin === baseURL) return route.continue()
+      externalRequests++
+      return route.abort()
+    })
+    await use(page)
+    expect(violations, 'CSP 違反').toBe(0)
+    expect(errors, 'ページ例外').toBe(0)
+    expect(externalRequests, '外部への通信').toBe(0)
+  },
 })
 
 function button(page: Page, name: string) {
@@ -77,7 +118,6 @@ async function expectFits(page: Page) {
     await expect.poll(() => page.evaluate(() =>
       document.documentElement.scrollWidth <= window.innerWidth), { message: `横幅 ${width}px` }).toBe(true)
   }
-  await expect(page.locator('html[data-csp-violation]')).toHaveCount(0)
 }
 
 async function openMenu(page: Page) {
@@ -108,7 +148,6 @@ async function search(page: Page) {
   await expect(end).toHaveValue('2099-12-31')
   await button(page, 'リセット').click()
   await expect(end).toBeVisible()
-  await expect(page.locator('html[data-csp-violation]')).toHaveCount(0)
   await page.locator('#fromHealthInfoRegDate').fill('2000-01-01')
   await page.locator('#toHealthInfoRegDate').fill('2099-12-31')
   await button(page, '検 索').click()
@@ -127,7 +166,6 @@ async function expectChart(page: Page, count: number) {
     const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
     return pixels.data.some((value, index) => index % 4 === 3 && value > 0)
   })).toBe(true)
-  await expect(page.locator('html[data-csp-violation]')).toHaveCount(0)
 }
 
 async function download(page: Page, control: Locator, type: 'csv' | 'xlsx') {
@@ -157,10 +195,7 @@ test('ログインの表示・キーボード操作・登録と回復への遷�
     const path = new URL(request.url()).pathname
     if (/\/assets\/(mail|health-chart)-/.test(path)) optionalScripts.push(path)
   })
-  const response = await page.goto('/login')
-  const policy = process.env.DASHBOARD_CSP_REPORT_ONLY === 'true'
-    ? 'content-security-policy-report-only' : 'content-security-policy'
-  expect(response?.headers()[policy]).toContain("style-src 'self'")
+  await page.goto('/login')
   await expect(page.locator('link[rel=stylesheet]')).toHaveCount(1)
   await expect(page.locator('link[href*="/assets/ui-"]')).toHaveCount(1)
   await expect(page.locator('body')).toHaveCSS('--color-brand', '#00776c')
@@ -184,7 +219,6 @@ test('ログインの表示・キーボード操作・登録と回復への遷�
   await expect(mail).toBeFocused()
   await expect(mail).toHaveCSS('outline-width', '3px')
   expect(optionalScripts).toEqual([])
-  await expect(page.locator('html[data-csp-violation]')).toHaveCount(0)
   for (const [name, path] of [['ユーザ作成', '/accountregist/input'],
     ['パスワードを忘れた場合', '/accountrecovery/index']] as const) {
     await link(page, name).click()
@@ -257,7 +291,6 @@ test('メール候補・パスワード表示・二重送信防止と再送信',
   await expect(page.locator('#confirmPassword')).toHaveAttribute('type', 'password')
   await button(page, 'リセット').click()
   await expect(page.locator('#password')).toHaveAttribute('type', 'password')
-  await expect(page.locator('html[data-csp-violation]')).toHaveCount(0)
 
   // 送信処理の後で通信だけを止め、連続 submit と履歴復帰時の再送を確認する。
   const form = page.locator('#userRegistForm')
@@ -284,6 +317,9 @@ test('メール候補・パスワード表示・二重送信防止と再送信',
 })
 
 test('未認証の保護画面とログイン失敗', async ({ page }) => {
+  const redirect = await page.request.get('/top', { maxRedirects: 0 })
+  expect(redirect.status()).toBe(302)
+  checkHeaders(redirect.headers())
   for (const path of ['/top', '/healthinfo/input', '/healthinforeference/index']) {
     await page.goto(path)
     await expect(page).toHaveURL(/\/login(?:\?.*)?$/)
@@ -342,11 +378,12 @@ test('未登録のTOP・メニューとモーダル・CSRF・ログアウト', a
   }
   await page.setViewportSize(viewport!)
   await expect(menu.getByRole('link', { name: '一括登録' })).toBeVisible()
-  await expect(page.locator('html[data-csp-violation]')).toHaveCount(0)
   await menu.getByRole('link', { name: '健康情報入力' }).click()
   await expect(page).toHaveURL(/\/healthinfo\/input$/)
   await expectLayout(page)
-  expect((await page.request.post('/logout', { maxRedirects: 0 })).status()).toBe(403)
+  const rejected = await page.request.post('/logout', { maxRedirects: 0 })
+  expect(rejected.status()).toBe(403)
+  checkHeaders(rejected.headers())
   await page.goto('/top')
   await logout(page)
   await expect(page.getByRole('alert')).toContainText('ログアウトしました')
@@ -364,9 +401,13 @@ test('お知らせと計算の説明を画面内で開閉する', async ({ page 
   await title.click()
   await expect(title).toHaveAttribute('aria-expanded', 'true')
   await expect(detail).toBeVisible()
+  await expect(title).toContainText('<em>テスト用のお知らせ</em>')
+  await expect(title.locator('em')).toHaveCount(0)
+  await expect(detail).not.toHaveAttribute('x-data')
+  await expect(page.locator('article a[href]')).toHaveCount(1)
+  await expect(page.locator('article a[href]')).toHaveAttribute('href', 'https://example.test/info')
   await title.press('Space')
   await expect(detail).toBeHidden()
-  await expect(page.locator('html[data-csp-violation]')).toHaveCount(0)
   await page.goto('/caloriecalc/index')
   await expect(page.getByRole('progressbar')).toHaveJSProperty('max', 4)
   await expectLayout(page)
@@ -377,7 +418,6 @@ test('お知らせと計算の説明を画面内で開閉する', async ({ page 
   await dialog.getByRole('button', { name: '閉じる' }).click()
   await expect(dialog).toBeHidden()
   await expect(trigger).toBeFocused()
-  await expect(page.locator('html[data-csp-violation]')).toHaveCount(0)
   await page.locator('#height').fill('170')
   await page.locator('#weight').fill('65')
   await page.locator('#lifeWorkMetabolism').fill('500')
@@ -639,10 +679,14 @@ test('設定変更と問い合わせのエラー修正・確認・完了', async
   await expect(page.locator('#body-error')).toContainText('250文字以内')
   await expectLayout(page)
   await expect(page.locator('#type')).toHaveValue('1')
-  await page.locator('#title').fill('操作の質問')
-  await page.getByLabel('問い合わせ内容').fill('b'.repeat(250))
+  const subject = '<b>操作の質問</b> & "確認"'
+  const body = '<em>詳細</em> & 説明'.padEnd(250, 'b')
+  await page.locator('#title').fill(subject)
+  await page.getByLabel('問い合わせ内容').fill(body)
   await button(page, '確 認').click()
-  await expect(page.getByRole('cell', { name: '操作の質問' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: subject })).toBeVisible()
+  await expect(page.getByRole('cell', { name: body })).toBeVisible()
+  await expect(page.locator('td b, td em')).toHaveCount(0)
   await expect(page.getByRole('cell', { name: '操作方法' })).toBeVisible()
   await expectLayout(page)
   await button(page, '確 定').click()
@@ -650,7 +694,7 @@ test('設定変更と問い合わせのエラー修正・確認・完了', async
   await expectLayout(page)
 })
 
-test('回復の再申請・受付・パスワード不一致・確認・完了', async ({ page }) => {
+test('回復の再申請・受付・パスワード不一致・確認・完了', async ({ page, request }) => {
   const denied = await page.goto('/accountrecovery/edit/12')
   expect(denied?.status()).toBe(403)
   await expect(page.getByRole('alert')).toContainText('再設定を続けられません')
@@ -661,7 +705,12 @@ test('回復の再申請・受付・パスワード不一致・確認・完了',
   await expect(page.getByRole('heading', { name: 'アカウント回復の受付' })).toBeVisible()
   await expectLayout(page)
 
-  await page.goto('/accountrecovery/edit/12?token=example-link')
+  const recoveryLink = '/accountrecovery/edit/12?token=example-link'
+  // ブラウザーとセッションを共有しないテスト用クライアントで、回復リンクの応答自体を確認する。
+  const redirect = await request.get(recoveryLink, { maxRedirects: 0 })
+  expect(redirect.status()).toBe(303)
+  checkHeaders(redirect.headers())
+  await page.goto(recoveryLink)
   await expect(page).toHaveURL('/accountrecovery/edit/12')
   await expectLayout(page)
   const password = randomBytes(8).toString('hex')

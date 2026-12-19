@@ -150,8 +150,9 @@ public class DashboardPlaywrightIT {
         var article = new NewsDto();
         article.setSeqNewsInfoId(1L);
         article.setDate("2026-01-01");
-        article.setTitle("テスト用のお知らせ");
-        article.setDetail("<p><strong>詳細本文</strong></p>");
+        article.setTitle("<em>テスト用のお知らせ</em>");
+        article.setDetail("<p><strong x-data='newsItem'>詳細本文</strong></p>"
+                + "<a href='https://example.test/info'>案内</a><a href='/info'>相対</a>");
         when(news.getNewsList(any())).thenReturn(List.of(article));
         when(news.count()).thenReturn(1L);
 
