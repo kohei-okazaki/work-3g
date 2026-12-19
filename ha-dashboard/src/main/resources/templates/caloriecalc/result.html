@@ -1,28 +1,28 @@
-<div>
-  <!-- table部ここから -->
-  <table class="table table-bordered">
-    <tbody>
-      <tr>
-        <th class="bg-light" scope="row" th:text="#{baseMetabolism}"></th>
-        <td><span th:text="${calcResult.baseMetabolism()}"></span>&ensp;kcal</td>
-      </tr>
-      <tr>
-        <th class="bg-light" scope="row" th:text="#{lifeWorkMetabolism}"></th>
-        <td><span th:text="${calcResult.lifeWorkMetabolism()}"></span>&ensp;kcal</td>
-      </tr>
-      <tr>
-        <th class="bg-light" scope="row" th:text="#{lostCaloriePerDay}"></th>
-        <td><span th:text="${calcResult.lostCaloriePerDay()}"></span>&ensp;kcal</td>
-      </tr>
-    </tbody>
-  </table><!-- /.table table-striped -->
-  <!-- table部ここまで -->
-
-  <!-- モーダル起動リンク -->
-  <div class="mt-3">
-    <a href="#calorieCalcMethonModal" aria-haspopup="dialog" x-on:click.prevent="openDialog">1日のカロリーの計算方法</a>
-  </div><!-- .mt-3 -->
-
-  <!-- モーダル本体 -->
-  <dialog th:replace="~{layout/dialog :: modal('calorieCalcMethonModal', '1日のカロリーの計算方法', ~{caloriecalc/caloriecalcmethod-modal :: .modal-body})}"></dialog>
-</div>
+<section th:fragment="result" class="ui-panel ui-form mt-5">
+  <h2 class="ui-heading"><span data-lucide="activity" class="text-brand"></span>計算結果</h2>
+  <dl class="grid gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-mist p-4">
+      <dt class="text-sm font-bold" th:text="#{baseMetabolism}"></dt>
+      <dd class="text-2xl font-bold tabular-nums text-deep">
+        <span th:text="${calcResult.baseMetabolism()}"></span> <span class="ui-unit">kcal</span>
+      </dd>
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-mist p-4">
+      <dt class="text-sm font-bold" th:text="#{lifeWorkMetabolism}"></dt>
+      <dd class="text-2xl font-bold tabular-nums text-deep">
+        <span th:text="${calcResult.lifeWorkMetabolism()}"></span> <span class="ui-unit">kcal</span>
+      </dd>
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-mist p-4">
+      <dt class="text-sm font-bold" th:text="#{lostCaloriePerDay}"></dt>
+      <dd class="text-2xl font-bold tabular-nums text-deep">
+        <span th:text="${calcResult.lostCaloriePerDay()}"></span> <span class="ui-unit">kcal</span>
+      </dd>
+    </div>
+  </dl>
+  <button type="button" class="ui-link flex min-h-11 items-center gap-2 text-sm" x-on:click="openDialog"
+          data-dialog="calorieCalcMethodModal" aria-haspopup="dialog">
+    <span data-lucide="circle-question-mark"></span>1日のカロリーの計算方法
+  </button>
+  <dialog th:replace="~{layout/ui/components :: modal('calorieCalcMethodModal', '1日のカロリーの計算方法', ~{caloriecalc/caloriecalcmethod-modal :: explanation})}"></dialog>
+</section>

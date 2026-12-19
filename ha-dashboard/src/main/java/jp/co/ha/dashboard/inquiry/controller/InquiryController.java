@@ -27,6 +27,7 @@ import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.common.web.controller.BaseWizardController;
 import jp.co.ha.dashboard.inquiry.form.InquiryForm;
 import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
+import jp.co.ha.db.entity.InquiryTypeMt;
 
 /**
  * 健康管理_問い合わせ画面コントローラ
@@ -82,6 +83,10 @@ public class InquiryController implements BaseWizardController<InquiryForm> {
         return getView(model, INQUIRY_INPUT);
     }
 
+    /**
+     * {@inheritDoc}<br>
+     * 検証エラー時は選択肢を再取得し、入力したカテゴリーを保ったまま再表示する。
+     */
     @Override
     @MultiSubmitToken(factory = true)
     @PostMapping("/confirm")
@@ -89,11 +94,15 @@ public class InquiryController implements BaseWizardController<InquiryForm> {
             HttpServletRequest request) throws BaseException {
 
         if (result.hasErrors()) {
-            // バリエーションエラーの場合
-            return getView(model, INQUIRY_INPUT);
+            return input(model, request);
         }
 
-        // sessionに問い合わせForm情報を保持
+        // 入力時のカテゴリー名を表示し、登録用のコードはフォームに残す。
+        String typeName = inquiryComponent.getInquiryTypeMtList().stream()
+                .filter(item -> form.getType().equals(item.getInquiryType()))
+                .map(InquiryTypeMt::getName)
+                .findFirst().orElse(form.getType());
+        model.addAttribute("typeName", typeName);
         sessionComponent.setValue(request.getSession(), SESSION_KEY_FORM, form);
 
         return getView(model, INQUIRY_CONFIRM);

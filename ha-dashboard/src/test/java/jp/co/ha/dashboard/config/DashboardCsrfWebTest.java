@@ -125,18 +125,17 @@ public class DashboardCsrfWebTest {
     }
 
     /**
-     * 公開画面から新旧それぞれの入口だけを参照し、コンテキストパス配下で取得できることを確認する。
+     * 全公開画面から共通UIの入口だけを参照し、コンテキストパス配下で取得できることを確認する。
      *
      * @param path
      *     公開画面のパス
-     * @param name
-     *     画面のレイアウトに対応する Vite 入口
      * @throws Exception
      *     画面の取得または生成資材の読み込みに失敗した場合
      */
     @ParameterizedTest
-    @CsvSource({ "/login, ui", "/accountregist/input, common", "/accountrecovery/index, common" })
-    void servesBundledAssets(String path, String name) throws Exception {
+    @ValueSource(strings = { "/login", "/accountregist/input", "/accountrecovery/index" })
+    void servesBundledAssets(String path) throws Exception {
+        String name = "ui";
         String prefix = "/dashboard";
         var response = mvc.perform(get(prefix + path).contextPath(prefix))
                 .andExpect(status().isOk()).andReturn().getResponse();
@@ -148,7 +147,7 @@ public class DashboardCsrfWebTest {
         String style = entry.required("css").required(0).asString();
         assertEquals(1, html.select("script[type=module]").size());
         assertEquals(1, html.select("link[href^=/dashboard/static/assets/]").size());
-        assertEquals("ui".equals(name), html.select("link[href*=bootstrap]").isEmpty());
+        assertTrue(html.select("link[href*=bootstrap], [href*=/assets/common-]").isEmpty());
         assertEquals(prefix + "/" + script, html.select("script[type=module]").attr("src"));
         assertEquals(prefix + "/" + style, html.select("link[href^=/dashboard/static/assets/]").attr("href"));
         assertTrue(html.select("[src$=/common/forms.js], [href$=/css/mobile.css]").isEmpty());
@@ -175,7 +174,7 @@ public class DashboardCsrfWebTest {
                 .andExpect(status().isOk()).andReturn().getResponse();
         var html = Jsoup.parse(response.getContentAsString(StandardCharsets.UTF_8));
         assertEquals(1, html.select("form[action=/logout][method=post] input[name=_csrf]").size());
-        assertEquals(3, html.select("dialog .modal-body").size());
+        assertEquals(3, html.select("dialog#bmi, dialog#standardWeight, dialog#baseMetabolism").size());
         assertEquals(1, html.select("#menu a[href=/healthinforeference/index]").size());
         assertTrue(html.select("link[href*=bootstrap], script[src*=jquery]").isEmpty());
     }

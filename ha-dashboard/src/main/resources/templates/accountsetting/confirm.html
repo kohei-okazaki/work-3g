@@ -1,104 +1,36 @@
 <!DOCTYPE html>
-<html lang="ja"
-  xmlns="http://www.w3.org/1999/xhtml"
-  xmlns:th="http://www.thymeleaf.org"
-  xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-  th:replace="~{layout/template :: layout(~{::title},~{::body/content()},~{::link})}">
-<head>
-<title>ユーザ設定変更確認</title>
-<link>
-</head>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>ユーザ設定変更確認</title></head>
 <body>
-
-  <div class="container my-4">
-    <div class="card shadow">
-
-      <div class="card-header bg-primary text-white">
-        <h4 class="mb-0">📝 ユーザ設定変更確認</h4>
-      </div>
-
-      <div class="card-body">
-        <form th:action="@{/accountsetting/complete}" method="post" th:object="${userSettingForm}">
-          <table class="table table-bordered table-hover">
-            <tbody>
-              <tr>
-                <th scope="row" th:text="#{delete}"></th>
-                <td th:switch="*{deleteFlag}">
-                  <span th:case="1">する</span>
-                  <span th:case="0">しない</span>
-                </td>
-              </tr>
-              <tr>
-                <th scope="row" th:text="#{seqUserId}"></th>
-                <td th:text="${session.seqUserId}"></td>
-              </tr>
-              <tr>
-                <th scope="row" th:text="#{password}"></th>
-                <td>****</td>
-              </tr>
-              <tr>
-                <th scope="row" th:text="#{passwordExpire}"></th>
-                <td th:text="${#temporals.format(passwordExpire, 'yyyy/MM/dd')}"></td>
-              </tr>
-              <tr>
-                <th scope="row" th:text="#{genderType}"></th>
-                <td th:switch="*{genderType}">
-                  <span th:case="0">男性</span>
-                  <span th:case="1">女性</span>
-                </td>
-              </tr>
-              <tr>
-                <th scope="row" th:text="#{birthDate}"></th>
-                <td th:text="${#temporals.format(userSettingForm.birthDate, 'yyyy/MM/dd')}"></td>
-              </tr>
-              <tr>
-                <th scope="row" th:text="#{goalWeight}">目標体重</th>
-                <td th:text="*{goalWeight} + ' kg'"></td>
-              </tr>
-              <tr>
-                <th scope="row" th:text="#{headerUse}"></th>
-                <td th:switch="*{headerFlag}">
-                  <span th:case="1">する</span>
-                  <span th:case="0">しない</span>
-                </td>
-              </tr>
-              <tr>
-                <th scope="row" th:text="#{footerUse}"></th>
-                <td th:switch="*{footerFlag}">
-                  <span th:case="1">する</span>
-                  <span th:case="0">しない</span>
-                </td>
-              </tr>
-              <tr>
-                <th scope="row" th:text="#{maskUse}"></th>
-                <td th:switch="*{maskFlag}">
-                  <span th:case="1">する</span>
-                  <span th:case="0">しない</span>
-                </td>
-              </tr>
-              <tr>
-                <th scope="row" th:text="#{enclosureCharUse}"></th>
-                <td th:switch="*{enclosureCharFlag}">
-                  <span th:case="1">する</span>
-                  <span th:case="0">しない</span>
-                </td>
-              </tr>
-              <tr>
-                <th scope="row" th:text="#{remarks}"></th>
-                <td th:text="*{remarks}"></td>
-              </tr>
-            </tbody>
-          </table>
-
-          <!-- ボタン部 -->
-          <div class="text-center mt-4">
-            <button type="submit" class="btn btn-success mx-2 w-25">確 定</button>
-            <button type="button" class="btn btn-secondary mx-2 w-25" data-history-back>戻 る</button>
-          </div>
-        </form>
-      </div><!-- /.card-body -->
-    </div><!-- /.card -->
-  </div><!-- /.container -->
-
+  <main>
+    <section class="ui-panel ui-form">
+      <div th:replace="~{layout/ui/components :: heading('ユーザ設定変更確認', 2)}"></div>
+      <p class="ui-note">内容を確認し、よろしければ「確定」を押してください。</p>
+      <form th:action="@{/accountsetting/complete}" method="post" th:object="${userSettingForm}" class="grid min-w-0 gap-5">
+        <th:block th:if="*{deleteFlag == '1'}">
+          <div th:replace="~{layout/ui/components :: alert('アカウントの削除が選択されています。', true)}"></div>
+        </th:block>
+        <table class="ui-table">
+          <tbody>
+            <tr><th scope="row" th:text="#{delete}"></th><td th:text="*{deleteFlag == '1'} ? 'する' : 'しない'"></td></tr>
+            <tr><th scope="row" th:text="#{seqUserId}"></th><td th:text="${session.seqUserId}"></td></tr>
+            <tr><th scope="row" th:text="#{mailAddress}"></th><td th:text="*{mailAddress}"></td></tr>
+            <tr><th scope="row" th:text="#{password}"></th><td>****</td></tr>
+            <tr><th scope="row" th:text="#{passwordExpire}"></th><td th:text="${#temporals.format(passwordExpire, 'yyyy/MM/dd')}"></td></tr>
+            <tr><th scope="row" th:text="#{genderType}"></th><td th:text="*{genderType == '0'} ? '男性' : '女性'"></td></tr>
+            <tr><th scope="row" th:text="#{birthDate}"></th><td th:text="${#temporals.format(userSettingForm.birthDate, 'yyyy/MM/dd')}"></td></tr>
+            <tr><th scope="row" th:text="#{goalWeight}"></th><td th:text="*{goalWeight} + ' kg'"></td></tr>
+            <tr><th scope="row" th:text="#{headerUse}"></th><td th:text="*{headerFlag == '1'} ? 'する' : 'しない'"></td></tr>
+            <tr><th scope="row" th:text="#{footerUse}"></th><td th:text="*{footerFlag == '1'} ? 'する' : 'しない'"></td></tr>
+            <tr><th scope="row" th:text="#{maskUse}"></th><td th:text="*{maskFlag == '1'} ? 'する' : 'しない'"></td></tr>
+            <tr><th scope="row" th:text="#{enclosureCharUse}"></th><td th:text="*{enclosureCharFlag == '1'} ? 'する' : 'しない'"></td></tr>
+            <tr><th scope="row" th:text="#{remarks}"></th><td class="whitespace-pre-wrap" th:text="*{remarks}"></td></tr>
+          </tbody>
+        </table>
+        <div th:replace="~{layout/ui/components :: confirm}"></div>
+      </form>
+    </section>
+  </main>
 </body>
 </html>

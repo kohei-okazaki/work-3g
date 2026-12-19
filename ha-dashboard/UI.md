@@ -1,17 +1,17 @@
 # Dashboard 共通 UI
 
-[ログイン画面](src/main/resources/templates/login/index.html) が最初の利用例。既存の URL、フォーム名、メッセージ、セッションの表示条件を引き継ぐ。[段階移行設計](../ha-docs/content/04_plans/1351/plan.md)の順に画面単位で切り替える。
+全画面で同じレイアウトと操作部品を使う。公開・認証済みの両状態を扱う[ログイン画面](src/main/resources/templates/login/index.html)と、3段階の[健康情報登録](src/main/resources/templates/healthinfo/input.html)が実装例。
 
 ## アイコン
 
-各入口で使用する Lucide アイコンを名前付きで import し、`data-lucide` にアイコン名を指定する。サイズは 20 px、色は親要素に合わせる。SVG は装飾として読み上げ対象から外し、操作名はボタンやリンクのテキストまたは `aria-label` で指定する。
+共通入口で使用する Lucide アイコンを名前付きで import し、`data-lucide` にアイコン名を指定する。サイズは 20 px、色は親要素に合わせる。SVG は装飾として読み上げ対象から外し、操作名はボタンやリンクのテキストまたは `aria-label` で指定する。
 
-## 画面を移す手順
+## 画面を追加する手順
 
-1. [ui.css](frontend/styles/ui.css) の `@source` に移行するテンプレートを追加する。パスはこの CSS からの相対指定。共通部品は `templates/layout/ui/` 配下に置く。ビルド時に検出できるよう `th:classappend` の分岐には完全なクラス名を書く。
+1. [ui.css](frontend/styles/ui.css) の `@source` が `templates/` 全体を走査する。共通部品は `templates/layout/ui/` に置き、条件分岐には完全なクラス名を書く。
 2. [page.html](src/main/resources/templates/layout/ui/page.html) の `layout(title, body, actions)` に、タイトル・本文・ヘッダーの追加操作を渡す。追加操作がない場合は空フラグメント `~{}` を渡す。画面の本文にヘッダー・フッターや別の `main` を入れない。
-3. 新レイアウトが `layout/assets :: ui` から CSS と [ui.ts](frontend/entries/ui.ts) を読む。Bootstrap CSS を必要とする画面は依存する操作を移し終えるまで `layout/template` と `common` のままにする。両入口を同じ画面に指定しない。
-4. [ビルドとブラウザー回帰テスト](README.md)で、ログイン前後、入力エラー、戻る操作、キーボード操作を確認する。本番用ビルドでも CSS が当たり、未移行画面に Tailwind のベーススタイルが届かないことを確認する。
+3. レイアウトが `layout/assets :: ui` から CSS と [ui.ts](frontend/entries/ui.ts) を読む。個別の CSS、Bootstrap、画面幅別の HTML は追加しない。
+4. [ビルドとブラウザー回帰テスト](README.md)で、入力エラー、履歴復帰、キーボードとタップ操作、画面幅変更、ページ全体の横スクロールの有無を確認する。
 
 ```html
 <html lang="ja" xmlns:th="http://www.thymeleaf.org"
@@ -33,20 +33,32 @@
 | --- | --- |
 | 色 | 背景は mist `#f0faf7`、カードは白、本文は ink `#163c41`、補足は muted `#49656b`。主要操作は brand `#00776c`、ホバー時は deep `#005c55`。 |
 | 文字 | 日本語のシステムフォントを使用。本文・入力は16 px、ラベル・補足は14 px、画面見出しは24〜30 px。入力欄には常にラベルを付ける。 |
-| 余白と幅 | 4 px 単位。左右余白は16 px、640 px 以上で32 px。フォームは最大448 px、項目間20 px。ログインは1024 px から説明とフォームの2列。 |
+| 余白と幅 | 4 px 単位。左右余白は16 px、640 px 以上で32 px。通常のフォームは最大576 px、ログインは最大448 px、項目間20 px。ログインは1024 px から説明とフォームの2列。 |
 | 角丸と影 | 入力・ボタン・通知は12 px、モーダルは16 px、カードは24 px。浮き上がる面にだけ `shadow-panel` を使う。 |
 | 操作 | 主ボタンと入力欄は高さ48 px 以上。キーボードフォーカスは青 `#1064ce` の3 px 外枠と3 px の間隔で示す。 |
 | エラー | フォーム全体の通知は上部に表示。項目エラーは danger `#ad253a` の枠と直下の説明で示し、`aria-invalid` と `aria-describedby` で関連付ける。 |
 | 無効・送信中 | ネイティブの `disabled` と灰色の背景・文字を使う。送信中は状態を読み上げ、動きを減らす設定なら回転を止める。 |
 
+## 画面幅と操作
+
+- 320 px から1列を基本とする。375 px で一部の数値と選択肢、640 px で操作ボタンとメニューを2列にする。768 px で照会条件を横に並べ、1024 px でログインや TOP の表示を広げる。端末種別による分岐は行わない。
+- 入力は16 px 以上。ボタン・リンクは主要操作で44 px 以上を確保する。ヘッダーとフッターは通常の文書の流れに置き、端末の安全領域に余白を設ける。
+- メニューは全幅でボタンから開く。`aria-expanded` はダイアログの開閉と同期する。説明の表示中は背面の操作を抑止し、閉じるボタンはスクロール中も上端に残す。Escape は手前のダイアログを閉じ、起点へフォーカスを戻す。
+- グラフは親領域に合わせて再描画し、横軸に月日と時分を表示する。凡例は下、ツールチップには日時と3系列を表示する。狭い画面では一覧表の領域内だけ横スクロールできる。
+
 ## 部品の使い方
 
-[共通レイアウト](src/main/resources/templates/layout/ui/page.html) は `siteHeader`、`navigation`、`breadcrumbs`、`siteFooter` を組み込む。セッションの `seqUserId` がある場合に機能メニュー、設定、POST ログアウト、ホーム・お知らせへのリンクを表示する。BMI・標準体重・基礎代謝量は旧モーダルの本文だけを再利用する。`breadcrumbList` は `viewName`・`url`・`current` を持つ要素を順番に渡す。現在位置はリンクにせず `aria-current="page"` を付ける。
+[共通レイアウト](src/main/resources/templates/layout/ui/page.html) は `siteHeader`、`navigation`、`breadcrumbs`、`siteFooter` を組み込む。セッションの `seqUserId` がある場合に機能メニュー、設定、POST ログアウト、ホーム・お知らせへのリンクを表示する。メニュー内には一括登録と問い合わせを含む全機能を配置し、BMI・標準体重・基礎代謝量の説明を別のダイアログで開く。`breadcrumbList` は `viewName`・`url`・`current` を持つ要素を順番に渡す。現在位置はリンクにせず `aria-current="page"` を付ける。
 
 [components.html](src/main/resources/templates/layout/ui/components.html) の部品は `th:replace="~{layout/ui/components :: 部品名(引数)}"` で呼び出す。
 
 | 部品 | 渡すもの・使い方 |
 | --- | --- |
+| `heading(title, step)`・`completed(message)` | 登録、設定、問い合わせの見出しと入力・確認・完了の現在位置を示す。完了時は通知に続けて次の操作を置く。 |
+| `actions(label)`・`confirm` | 送信とリセット、または確定と履歴で戻るボタンを並べる。回復確認の戻り先は専用の編集 URL を使う。 |
+| `number(name, label, unit, example, validate)`・`errors` | 数値の単位、入力例、項目エラーをまとめる。最後の真偽値は肺活量計算の半角数字制約。全体エラーはフォーム上部に表示する。 |
+| [アカウント部品](src/main/resources/templates/layout/ui/account.html) | メール候補、パスワード表示、プロフィール、出力フラグの入力欄。部品のプロパティ名はテンプレートで固定する。 |
+| `paging` | お知らせと健康情報照会で共用。移動できない項目にはリンク先を設定しない。 |
 | `card(content)` | 見出しやフォームを含むフラグメントを渡す。 |
 | `field(name, label, control)`・`error(name, invalid)` | `th:object` の中で使用。名前はテンプレートに固定したフォームのプロパティ名、ラベルは表示名、入力欄は `th:field` 付きのフラグメント。入力欄に `class="ui-input"`、`data-field`、`th:aria-invalid="${invalid}"`、`aria-describedby="項目名-error"` を指定する。項目エラーは内部で `th:errors` から描画する。 |
 | `submit(id, label)`・`loading` | ID とボタン名を渡す。`method="dialog"` を除くフォームで、検証を通過した送信時に送信ボタンを無効化し、内蔵の送信表示があれば表示する。進捗はフォームの `data-progress-fields` に対象の name を空白区切りで指定し、`progress` に表示する。入力エラーは `data-field` と `error` で表示する。履歴復帰、または10秒後に解除する。サーバー側の多重送信防止は維持する。画面遷移には `a.ui-button.ui-secondary` を使う。 |

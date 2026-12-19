@@ -7,10 +7,11 @@ export function initMailSuggestion() {
     suggestion.hidden = true
     suggestion.textContent = ''
   }
-  address.addEventListener('input', clear)
   address.form?.addEventListener('reset', clear)
-  address.addEventListener('blur', () => {
+  // 送信ボタンを押す瞬間に候補が現れてボタンが移動しないよう、入力時に更新する。
+  address.addEventListener('input', () => {
     clear()
+    if (!address.value || !address.validity.valid) return
     Mailcheck.run({
       email: address.value,
       domains: ['gmail.com', 'yahoo.co.jp', 'ezweb.ne.jp', 'au.com', 'docomo.ne.jp',

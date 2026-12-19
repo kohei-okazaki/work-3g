@@ -15,14 +15,14 @@ public class InquiryForm implements BaseForm {
 
     /** 問い合わせ件名 */
     @NotBlank(message = "件名が未入力です")
-    @Length(length = 25, mode = LengthMode.LESS_EQUAL, message = "件名は50文字以内で入力してください")
+    @Length(length = 25, mode = LengthMode.LESS_EQUAL, message = "件名は25文字以内で入力してください")
     private String title;
     /** 問い合わせタイプ */
     @NotBlank(message = "問い合わせカテゴリーが未指定です")
     private String type;
     /** 問い合わせ詳細内容 */
     @NotBlank(message = "問い合わせ内容が未入力です")
-    @Length(length = 250, mode = LengthMode.LESS_EQUAL, message = "問い合わせ内容は500文字以内で入力してください")
+    @Length(length = 250, mode = LengthMode.LESS_EQUAL, message = "問い合わせ内容は250文字以内で入力してください")
     private String body;
 
     /**

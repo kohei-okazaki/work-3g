@@ -1,57 +1,25 @@
 <!DOCTYPE html>
-<html lang="ja"
-  xmlns="http://www.w3.org/1999/xhtml"
-  xmlns:th="http://www.thymeleaf.org"
-  xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-  th:replace="~{layout/template :: layout(~{::title},~{::body/content()},~{::link})}">
-<head>
-<title>アカウント回復用メールアドレス入力画面</title>
-<link>
-</head>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>アカウント回復</title></head>
 <body>
-
-  <div class="container d-flex justify-content-center mt-5">
-    <div class="card shadow w-100 recovery-card">
-      <div class="card-body">
-
-        <!-- アカウント回復メール送信前 -->
-        <form id="userRecoveryMailAddressInputForm" th:action="@{/accountrecovery/sendMail}" method="post" th:object="${userRecoveryMailAddressInputForm}" th:if="${isInputMailAddress}">
-          <h2 class="card-title text-center mb-4">🔐 アカウント回復</h2>
-          <div class="alert alert-info" role="alert">
-            パスワードを再設定するため、登録済みのメールアドレスを入力してください。
-          </div>
-
-          <!--/* メールアドレスここから */-->
-          <div class="form-group">
-            <label for="mailAddress" class="font-weight-bold" th:text="#{mailAddress}">メールアドレス</label>
-            <span class="badge badge-danger ml-2">必須</span>
-            <input type="email" id="mailAddress" class="form-control" th:field="*{mailAddress}" maxlength="64" required placeholder="test@example.com"
-                   data-field data-format-error="メールアドレス形式ではありません" aria-describedby="mailAddress-error"
-                   th:aria-invalid="${#fields.hasErrors('mailAddress')}" />
-            <p th:replace="~{layout/ui/components :: error('mailAddress', ${#fields.hasErrors('mailAddress')})}"></p>
-            <button type="button" id="suggest" class="btn btn-link text-info small p-0 mt-1" hidden></button>
-          </div>
-		  <!--/* メールアドレスここまで */-->
-
-          <!-- ボタン -->
-          <div class="text-center mt-4">
-            <input type="submit" class="btn btn-success btn-block" value="メール送信" />
-          </div>
-        </form>
-
-        <!-- アカウント回復の受付後 -->
-        <div th:if="${isSendMailAddress}">
-          <h2 class="card-title text-center mb-4">アカウント回復の受付</h2>
-          <div class="alert alert-info">
-            <p>入力したメールアドレスが登録されている場合は、パスワード再設定の案内をお送りします。</p>
-            <p class="mb-0">メール内のURLをクリックし、画面の指示に従ってください。</p>
-          </div>
-        </div>
-
-      </div><!-- /.card-body -->
-    </div><!-- /.card -->
-  </div><!-- /.container -->
-
-  <script th:src="@{/static/js/lib/mailcheck.min.js}"></script>
+  <main>
+    <section class="ui-panel ui-form">
+      <form id="userRecoveryMailAddressInputForm" th:if="${isInputMailAddress}" th:object="${userRecoveryMailAddressInputForm}"
+            th:action="@{/accountrecovery/sendMail}" method="post" class="grid gap-5">
+        <h1 class="ui-title">アカウント回復</h1>
+        <p>パスワードを再設定するため、登録済みのメールアドレスを入力してください。</p>
+        <th:block th:replace="~{layout/ui/components :: errors}"></th:block>
+        <th:block th:replace="~{layout/ui/account :: email}"></th:block>
+        <button th:replace="~{layout/ui/components :: submit('submit', 'メール送信')}"></button>
+      </form>
+      <div th:if="${isSendMailAddress}" class="grid gap-4">
+        <h1 class="ui-title">アカウント回復の受付</h1>
+        <p>入力したメールアドレスが登録されている場合は、パスワード再設定の案内をお送りします。</p>
+        <p>メール内のURLをクリックし、画面の指示に従ってください。</p>
+      </div>
+      <a class="ui-button ui-secondary" th:href="@{/login}">ログイン画面</a>
+    </section>
+  </main>
 </body>
 </html>

@@ -2,6 +2,7 @@ export function initInputs() {
   for (const form of document.querySelectorAll<HTMLFormElement>('form[data-progress-fields]')) {
     const progress = form.querySelector('progress')
     if (!progress) continue
+    const count = form.querySelector<HTMLElement>('[data-progress-count]')
     const names = form.dataset.progressFields!.split(' ')
     progress.max = names.length
     const update = () => {
@@ -9,6 +10,7 @@ export function initInputs() {
         const field = form.elements.namedItem(name)
         return field && 'value' in field && field.value !== ''
       }).length
+      if (count) count.textContent = `${progress.value} / ${progress.max}`
     }
     update()
     form.addEventListener('input', update)
@@ -17,7 +19,7 @@ export function initInputs() {
     window.addEventListener('pageshow', update)
   }
 
-  for (const field of document.querySelectorAll<HTMLInputElement>('input[data-field]')) {
+  for (const field of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('[data-field]')) {
     const error = document.getElementById(field.id + '-error')
     if (!error) continue
     const initialMessage = error.hidden ? '' : error.textContent

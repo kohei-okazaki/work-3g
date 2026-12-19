@@ -44,13 +44,12 @@ java -jar ha-dashboard/target/dashbaord-1.0.0.jar
 
 ### 編集元と配信
 
-- ログイン画面は [ui.ts](frontend/entries/ui.ts) と [Tailwind CSS](frontend/styles/ui.css) を使います。新しい画面を移行する際は[共通 UI の使い方](UI.md)に従ってテンプレートを検出対象に追加します。
-- 未移行画面は [common.ts](frontend/entries/common.ts) と [common.css](frontend/styles/common.css) 経由の `mobile.css` を使います。フォームの送信制御、パスワード表示、ダイアログは両入口で [TypeScript の共通処理](frontend/components/) を共有します。
-- [Alpine.js の CSP 対応版](https://alpinejs.dev/advanced/csp) を Vite で同梱し、各入口でコンポーネントの登録後に一度だけ起動します。メニュー、モーダル、照会日付、お知らせの状態は画面内で管理します。テンプレートの式に利用者の値を埋め込まず、`unsafe-eval` や CDN は使いません。
+- 全画面で [共通レイアウト](src/main/resources/templates/layout/ui/page.html) を使用します。[ui.ts](frontend/entries/ui.ts) が [Tailwind CSS](frontend/styles/ui.css) と [操作の共通処理](frontend/components/) を読み込みます。テンプレートの追加方法は[共通 UI](UI.md)を参照してください。
+- [Alpine.js の CSP 対応版](https://alpinejs.dev/advanced/csp) を Vite で同梱し、共通入口でコンポーネントの登録後に一度だけ起動します。メニュー、モーダル、照会日付、お知らせの状態は画面内で管理します。テンプレートの式に利用者の値を埋め込まず、`unsafe-eval` や CDN は使いません。
 - [グラフ](frontend/components/health-chart.ts)は TOP と健康情報照会にデータがあるときだけ Chart.js 4.6.3 を読み込みます。サーバーから渡された日時、体重、BMI、標準体重の順序を維持します。アイコンは Lucide 1.94.0 の使用分を同梱します。
 - [入力補助](frontend/components/inputs.ts)は HTML 標準の日付入力、入力制約、進捗表示を使用します。エラー欄はサーバーの検証結果と共用し、Bean Validation と独自検証はサーバーで実行します。Mailcheck は候補のある画面だけで単独 API を使用します。
 - 画面専用の処理は `frontend/entries/<画面名>.ts` に置き、[vite.config.ts](vite.config.ts) の `entries` に追加します。対象画面から `th:replace="~{layout/assets :: 画面名}"` で対応するフラグメントを読み込みます。
-- Vite は `META-INF/dashboard/manifest.json` の入口と静的 import から、ハッシュ付き JS・CSS を参照する `templates/layout/assets.html` を生成します。[共通レイアウト](src/main/resources/templates/layout/template.html) の `common` フラグメントは Thymeleaf の URL 式でコンテキストパスを補い、同一オリジンの `/static/assets/` を参照します。
+- Vite は `META-INF/dashboard/manifest.json` の入口と静的 import から、ハッシュ付き JS・CSS を参照する `templates/layout/assets.html` を生成します。共通レイアウトが読み込む `ui` フラグメントは Thymeleaf の URL 式でコンテキストパスを補い、同一オリジンの `/static/assets/` を参照します。
 - `npm --prefix ha-dashboard run build` は `typecheck`、`lint`、`test`、本番用の最小化ビルドを順に実行します。依存の監査は `npm --prefix ha-dashboard run audit`、Java を含む検証は [品質検証手順](../ha-docs/verification.md) を参照してください。
 
 ## ブラウザー回帰テスト
@@ -65,9 +64,9 @@ npm --prefix ha-dashboard run test:e2e
 
 Linux で OS 依存も導入する場合は、対応する Ubuntu などでインストール行を `npm --prefix ha-dashboard run e2e:install -- --with-deps` にします。ブラウザーは初回と Playwright の更新時に導入します。Maven や IDE が同じ `target/` を同時に書き換えないようにしてください。
 
-- [実行設定](playwright.config.ts) は Chromium・Firefox・WebKit の各エンジンで PC（1440×900）、タブレット（820×1180）、スマートフォン（390×844）を検証します。後者2つはタッチを有効にした画面幅のエミュレーションです。実機の Safari、仮想キーボードや端末固有の表示は別途確認します。
-- [テスト用サーバー](src/test/java/jp/co/ha/dashboard/DashboardPlaywrightIT.java) は Spring Boot を `127.0.0.1` の空きポートで起動します。Flyway 適用済みの専用 MySQL を使い、[各シナリオ](e2e/dashboard.spec.ts) は新しいブラウザーコンテキストで架空のアカウントを作成します。認証、CSRF、所有者判定、登録サービス、DB への保存と再照会は実際の処理を通します。
-- メールアドレス暗号化用の外部鍵、登録 API の HTTP 通信、外部計算結果、通知、ログ送信と S3 をテスト内で代替します。計算値は固定です。一括登録ファイルはメモリーで受け渡し、ダウンロードは検査後に破棄します。照会 CSV とブラウザーの一時出力は JUnit の一時ディレクトリで管理し、専用 DB は Testcontainers が終了時に破棄します。
+- [実行設定](playwright.config.ts) は Chromium・Firefox・WebKit の各エンジンで PC（1440×900）、タブレット（820×1180）、スマートフォン（390×844）を検証します。Chromium の PC プロジェクトでは [#1354 の比較と検証](../ha-docs/content/04_plans/1354/tasks.md)に示す各幅でページ全体の横溢れも検査します。後者2つはタッチを有効にした画面幅のエミュレーションです。実機の Safari、仮想キーボードや端末固有の表示は別途確認します。
+- [テスト用サーバー](src/test/java/jp/co/ha/dashboard/DashboardPlaywrightIT.java) は Spring Boot を `127.0.0.1` の空きポートで起動します。Flyway 適用済みの専用 MySQL を使い、[各シナリオ](e2e/dashboard.spec.ts) は新しいブラウザーコンテキストで実行し、ログインが必要な場合は架空のアカウントを作成します。認証、CSRF、所有者判定、登録サービス、DB への保存と再照会は実際の処理を通します。
+- メールアドレス暗号化用の外部鍵、登録 API の HTTP 通信、外部計算結果、お知らせ、問い合わせの分類・保存・通知、回復メールの受付・リンク照合・パスワード更新、メール送信、ログ送信と S3 をテスト内で代替します。計算値は固定です。一括登録ファイルはメモリーで受け渡し、ダウンロードは検査後に破棄します。照会 CSV とブラウザーの一時出力は JUnit の一時ディレクトリで管理し、専用 DB は Testcontainers が終了時に破棄します。
 - [Java CI](../ha-infra/ci/buildspec-java-ci.yml) は `TARGET_MODULE=ha-dashboard` のとき、標準検証後にブラウザーを導入し、ビルド済み資材で `npm --prefix ha-dashboard run test:e2e:prebuilt` を実行します。ブラウザーの失敗は JUnit、Maven、npm 経由でビルド失敗になります。
 
 ### 失敗時の調査
@@ -78,7 +77,7 @@ IDE の自動ビルド後に JUnit が `ClassNotFoundException` でテストを�
 
 ## 画面一覧
 
-- ログイン画面
+- ログイン画面・TOP
 - アカウント作成画面
 - アカウント設定変更画面
 - パスワード再設定画面
@@ -88,7 +87,7 @@ IDE の自動ビルド後に JUnit が `ClassNotFoundException` でテストを�
 - 健康情報詳細画面
 - 肺活量計算画面
 - カロリー計算画面
-- お知らせ画面
+- お知らせ画面・問い合わせ・エラー画面
 
 ## ログ
 - 文字コード：UTF-8

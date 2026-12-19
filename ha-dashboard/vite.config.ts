@@ -3,7 +3,6 @@ import { defineConfig, type Manifest } from 'vite'
 import { renderAssets } from './frontend/build/assets.ts'
 
 const entries = {
-  common: 'frontend/entries/common.ts',
   ui: 'frontend/entries/ui.ts',
 }
 const manifestFile = 'META-INF/dashboard/manifest.json'

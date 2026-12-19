@@ -1,10 +1,5 @@
-<div class="modal-body">
-  <p>以下の計算式で標準体重を計算しています。</p>
-  <div align="center">
-      <label>身長(m) × 身長(m) × 22</label>
-  </div>
-  <label>165cmの人の場合</label>
-  <div align="center">
-    <label>1.65(m) × 1.65(m) × 22 = 59.895</label>
-  </div>
-</div><!-- /.modal-body -->
+<div th:fragment="explanation" class="grid gap-4">
+  <p class="rounded-xl bg-mist p-4 font-bold">身長 (m) × 身長 (m) × 22</p>
+  <p>身長が165 cm の場合</p>
+  <p>1.65 × 1.65 × 22 = 59.895 kg</p>
+</div>

@@ -1,60 +1,29 @@
 <!DOCTYPE html>
-<html lang="ja"
-  xmlns="http://www.w3.org/1999/xhtml"
-  xmlns:th="http://www.thymeleaf.org"
-  xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-  th:replace="~{layout/template :: layout(~{::title},~{::body/content()},~{::link})}">
-<head>
-<title>健康情報一括登録画面</title>
-<link>
-</head>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>健康情報一括登録</title></head>
 <body>
-
-  <div class="container my-5">
-    <div class="row justify-content-center">
-      <div class="col-md-10 col-lg-8">
-        <div class="card shadow border-0 rounded">
-          <div class="card-header bg-primary text-white">
-            <h4 class="mb-0">📝 健康情報入力</h4>
-          </div>
-
-          <div class="card-body bg-white">
-
-            <form id="healthInfoFileForm"
-                  th:action="@{/healthinfofile/confirm}"
-                  method="post"
-                  enctype="multipart/form-data"
-                  th:object="${healthInfoFileForm}">
-
-              <!-- ファイル入力 -->
-              <div class="form-group">
-                <label for="multipartFile" class="d-block mb-1" th:text="#{healthInfoFile}"></label>
-                <span class="badge badge-danger mb-2">必須</span>
-
-                <div class="custom-file">
-                  <input type="file"
-                    class="custom-file-input"
-                    data-field th:aria-invalid="${#fields.hasErrors('multipartFile')}" aria-describedby="multipartFile-error"
-                    id="multipartFile"
-                    th:field="*{multipartFile}"
-                    required />
-                  <label class="custom-file-label" for="multipartFile">ファイルを選択</label>
-                </div>
-
-                <!-- エラーメッセージ -->
-                <p th:replace="~{layout/ui/components :: error('multipartFile', ${#fields.hasErrors('multipartFile')})}"></p>
-              </div>
-
-              <!-- ボタンエリア -->
-              <div class="d-flex justify-content-between mt-4">
-                <input type="submit" class="btn btn-success" value="アップロード" />
-              </div>
-
-            </form>
+  <main>
+    <section class="ui-panel ui-form">
+      <form id="healthInfoFileForm" th:action="@{/healthinfofile/confirm}" method="post" th:object="${healthInfoFileForm}"
+            class="grid min-w-0 gap-5" enctype="multipart/form-data">
+        <div th:replace="~{layout/ui/components :: heading('健康情報一括登録', 1)}"></div>
+        <th:block th:replace="~{layout/ui/components :: errors}"></th:block>
+        <div class="rounded-xl bg-mist p-4">
+          <h2 class="ui-heading"><span data-lucide="file-spreadsheet"></span>CSV の形式</h2>
+          <p class="mt-2 text-sm leading-relaxed">ユーザID、身長（cm）、体重（kg）の順に、1行に1件ずつカンマで区切ってください。見出しは不要です。</p>
+          <p class="ui-note mt-2" th:text="|あなたのユーザID : ${session.seqUserId}|"></p>
+        </div>
+        <div th:replace="~{layout/ui/components :: field('multipartFile', 'ファイルを選択', ~{::#file/content()})}">
+          <div id="file">
+            <input type="file" class="ui-input p-2 file:mr-2 file:rounded-lg file:bg-mist file:p-2 file:text-deep"
+                   th:field="*{multipartFile}" required accept=".csv,text/csv" data-field
+                   th:aria-invalid="${invalid}" aria-describedby="multipartFile-error">
           </div>
         </div>
-      </div><!-- /.col-md-8 -->
-    </div><!-- /.row -->
-  </div><!-- /.container -->
+        <button th:replace="~{layout/ui/components :: submit('submit', 'アップロード')}"></button>
+      </form>
+    </section>
+  </main>
 </body>
 </html>

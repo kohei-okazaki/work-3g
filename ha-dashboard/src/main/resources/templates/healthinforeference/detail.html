@@ -1,73 +1,29 @@
 <!DOCTYPE html>
-<html lang="ja"
-  xmlns="http://www.w3.org/1999/xhtml"
-  xmlns:th="http://www.thymeleaf.org"
-  xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-  th:replace="~{layout/template :: layout(~{::title},~{::body/content()},~{::link})}">
-<head>
-<title>健康情報詳細画面</title>
-<link>
-</head>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>健康情報詳細</title></head>
 <body>
-
-  <div class="container my-5">
-    <div class="row justify-content-center">
-      <div class="col-md-10 col-lg-8">
-        <div class="card shadow border-0 rounded">
-          <div class="card-header bg-primary text-white">
-            <h4 class="mb-0">📋 健康情報詳細</h4>
-          </div><!-- /.card-header -->
-
-          <div class="card-body bg-white">
-            <!-- エラーメッセージ -->
-            <div th:if="${errorMessage} != null" class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
-
-            <!-- 詳細テーブル -->
-            <table class="table table-bordered" th:if="${detail != null}">
-              <tbody>
-                <tr>
-                  <th class="w-25 bg-light" th:text="#{seqHealthInfoId}"></th>
-                  <td th:text="${detail.seqHealthInfoId}"></td>
-                </tr>
-                <tr>
-                  <th class="bg-light" th:text="#{seqUserId}"></th>
-                  <td th:text="${detail.seqUserId}"></td>
-                </tr>
-                <tr>
-                  <th class="bg-light" th:text="#{height}"></th>
-                  <td th:text="${detail.height}"></td>
-                </tr>
-                <tr>
-                  <th class="bg-light" th:text="#{weight}"></th>
-                  <td th:text="${detail.weight}"></td>
-                </tr>
-                <tr>
-                  <th class="bg-light" th:text="#{bmi}"></th>
-                  <td th:text="${detail.bmi}"></td>
-                </tr>
-                <tr>
-                  <th class="bg-light" th:text="#{standardWeight}"></th>
-                  <td th:text="${detail.standardWeight}"></td>
-                </tr>
-                <tr>
-                  <th class="bg-light" th:text="#{healthInfoRegDate}"></th>
-                  <td th:text="${detail.healthInfoRegDate}"></td>
-                </tr>
-                <tr>
-                  <th class="bg-light" th:text="#{seqBmiRangeMtId}"></th>
-                  <td th:text="${detail.seqBmiRangeMtId}"></td>
-                </tr>
-                <tr>
-                  <th class="bg-light" th:text="#{overWeightStatus}"></th>
-                  <td th:text="#{'overWeightStatusMessage.' + ${detail.overWeightStatus}}"></td>
-                </tr>
-              </tbody>
-            </table><!-- /.table -->
-          </div><!-- /.card-body -->
-        </div><!-- /.card -->
-      </div><!-- /.col-md-10 -->
-    </div><!-- /.row -->
-  </div><!-- /.container -->
-
+  <main>
+    <section class="ui-panel ui-form">
+      <h1 class="ui-title">健康情報詳細</h1>
+      <th:block th:if="${errorMessage != null}">
+        <div th:replace="~{layout/ui/components :: alert(${errorMessage}, true)}"></div>
+      </th:block>
+      <table class="ui-table" th:if="${detail != null}">
+        <tbody>
+          <tr><th scope="row" th:text="#{seqHealthInfoId}"></th><td th:text="${detail.seqHealthInfoId}"></td></tr>
+          <tr><th scope="row" th:text="#{seqUserId}"></th><td th:text="${detail.seqUserId}"></td></tr>
+          <tr><th scope="row" th:text="#{height}"></th><td th:text="${detail.height}"></td></tr>
+          <tr><th scope="row" th:text="#{weight}"></th><td th:text="${detail.weight}"></td></tr>
+          <tr><th scope="row" th:text="#{bmi}"></th><td th:text="${detail.bmi}"></td></tr>
+          <tr><th scope="row" th:text="#{standardWeight}"></th><td th:text="${detail.standardWeight}"></td></tr>
+          <tr><th scope="row" th:text="#{healthInfoRegDate}"></th><td th:text="${detail.healthInfoRegDate}"></td></tr>
+          <tr><th scope="row" th:text="#{seqBmiRangeMtId}"></th><td th:text="${detail.seqBmiRangeMtId}"></td></tr>
+          <tr><th scope="row" th:text="#{overWeightStatus}"></th><td th:text="#{'overWeightStatusMessage.' + ${detail.overWeightStatus}}"></td></tr>
+        </tbody>
+      </table>
+      <a class="ui-button ui-secondary" th:href="@{/healthinforeference/index}">健康情報照会へ</a>
+    </section>
+  </main>
 </body>
 </html>

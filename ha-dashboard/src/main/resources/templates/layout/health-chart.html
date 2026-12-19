@@ -1,4 +1,4 @@
-<div th:fragment="graph(screen)" class="health-chart">
+<div th:fragment="graph(screen)" class="relative h-64 min-w-0 sm:h-80">
   <canvas id="chart" th:attr="data-chart=${screen}" aria-label="体重・BMI・標準体重の推移">
     <span th:each="date, row : ${label}"
           th:attr="data-label=${date},data-weight=${weight[row.index]},data-bmi=${bmi[row.index]},data-standard-weight=${standardWeight[row.index]}"

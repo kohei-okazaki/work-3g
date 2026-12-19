@@ -11,12 +11,12 @@
     ヘルプ
   </button>
   <main>
-    <div class="my-auto grid items-center gap-10 lg:grid-cols-[1fr_28rem] xl:gap-20">
-      <div class="hidden lg:block">
-        <p class="pl-6 text-4xl leading-relaxed font-bold tracking-wide xl:text-[2.6rem]">
+    <div class="my-auto grid items-center gap-5 lg:grid-cols-[1fr_28rem] lg:gap-10 xl:gap-20">
+      <div class="flex items-center justify-center gap-2 lg:block">
+        <p class="text-lg leading-relaxed font-bold tracking-wide sm:text-2xl lg:pl-6 lg:text-4xl xl:text-[2.6rem]">
           毎日の記録で、<br><span class="text-brand">健康をもっと身近に。</span>
         </p>
-        <img th:src="@{/static/image/morning.svg}" alt="" width="600" height="350" class="mt-3 w-full">
+        <img th:src="@{/static/image/morning.svg}" alt="" width="600" height="350" class="w-1/3 max-w-44 lg:mt-3 lg:w-full lg:max-w-none">
       </div>
 
       <div class="mx-auto w-full max-w-md">
@@ -58,12 +58,12 @@
               <button th:replace="~{layout/ui/components :: submit('submit', 'ログイン')}"></button>
             </form>
 
-            <div class="mt-3 text-center">
+            <div class="mt-2 text-center">
               <a class="ui-link inline-block py-3 text-sm" th:href="@{/accountrecovery/index}">パスワードを忘れた場合</a>
             </div>
             <div class="mt-4 border-t border-line pt-5 text-center">
               <p class="mb-3 text-sm text-muted">初めてご利用の方</p>
-              <a id="account-regist" class="ui-button ui-secondary w-full" th:href="@{/accountregist/input}">ユーザ作成</a>
+              <a id="account-regist" class="ui-button ui-secondary w-full" th:href="@{/accountregist/input}">ユーザ作成 <span data-lucide="chevron-right"></span></a>
             </div>
           </div>
         </section>

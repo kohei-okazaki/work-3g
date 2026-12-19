@@ -1,40 +1,15 @@
 <!DOCTYPE html>
-<html lang="ja"
-  xmlns="http://www.w3.org/1999/xhtml"
-  xmlns:th="http://www.thymeleaf.org"
-  xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-  th:replace="~{layout/template :: layout(~{::title},~{::body/content()},~{::link})}">
-<head>
-<title>ユーザ登録確認画面</title>
-<link>
-</head>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>ユーザ登録完了</title></head>
 <body>
-
-  <div class="container my-5">
-    <div class="row justify-content-center">
-      <div class="col-md-8 col-lg-7">
-        <div class="card shadow border-0 rounded">
-          <div class="card-header bg-primary text-white">
-            <h4 class="mb-0">📝 ユーザ登録完了</h4>
-          </div><!-- /.card-header -->
-
-          <div class="card-body bg-white">
-            <div class="alert alert-primary py-4 text-center" role="alert">
-              アカウント作成が完了しました。
-            </div>
-
-            <p class="mb-4 text-center">
-              「ログイン画面」から今登録したメールアドレスとパスワードでログインしてください。
-            </p>
-
-            <form th:action="@{/login}" method="get" class="text-center">
-              <button type="submit" class="btn btn-success px-4">ログイン画面</button>
-            </form>
-          </div><!-- /.card-body -->
-        </div><!-- /.card -->
-      </div><!-- /.col-md-8 -->
-    </div><!-- /.row -->
-  </div><!-- /.container -->
-
+  <main>
+    <section class="ui-panel ui-form">
+      <div th:replace="~{layout/ui/components :: heading('ユーザ登録完了', 3)}"></div>
+      <div th:replace="~{layout/ui/components :: completed('アカウント作成が完了しました。')}"></div>
+      <p>登録したメールアドレスとパスワードでログインしてください。</p>
+      <a class="ui-button ui-secondary" th:href="@{/login}">ログイン画面</a>
+    </section>
+  </main>
 </body>
 </html>

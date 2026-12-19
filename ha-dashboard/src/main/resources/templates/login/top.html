@@ -1,129 +1,71 @@
 <!DOCTYPE html>
-<html lang="ja"
-  xmlns="http://www.w3.org/1999/xhtml"
-  xmlns:th="http://www.thymeleaf.org"
-  xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-  th:replace="~{layout/template :: layout(~{::title},~{::body/content()},~{::link})}">
-<head>
-<title>TOP画面</title>
-<link>
-</head>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>ダッシュボード</title></head>
 <body>
+  <main>
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="ui-title">最新の健康情報</h1>
+        <p th:if="${latest != null}" class="ui-note mt-1"
+           th:text="|最終登録　${#temporals.format(latest.healthInfoRegDate, 'yyyy/MM/dd HH:mm')}|"></p>
+      </div>
+      <div class="flex w-full flex-wrap items-center gap-3 sm:w-auto" th:attr="role=${needNotice == 'Y'} ? 'alert'">
+        <span th:if="${needNotice == 'Y'}" class="flex items-center gap-2 text-sm font-bold text-amber-900">
+          <span data-lucide="circle-alert"></span>本日の健康情報が未登録です。
+        </span>
+        <span th:unless="${needNotice == 'Y'}" class="flex items-center gap-2 text-sm font-bold text-deep">
+          <span data-lucide="calendar-check"></span>本日登録済み
+        </span>
+        <a class="ui-button ui-primary w-full sm:w-auto" th:href="@{/healthinfo/input}">
+          <span data-lucide="plus"></span>健康情報を登録
+        </a>
+      </div>
+    </div>
 
-  <div class="px-4" th:if="${needNotice == 'Y'}">
-    <div class="alert alert-warning" role="alert">
-      本日の健康情報が未登録です。登録は<a th:href="@{/healthinfo/input}" class="alert-link">こちら</a>
-    </div><!-- /.alert alert-warning -->
-  </div><!-- /.px-4 -->
+    <div class="grid gap-4 lg:grid-cols-[1.8fr_1fr]">
+      <section th:if="${latest == null}" class="ui-panel grid content-center gap-2">
+        <h2 class="ui-heading" th:text="${latestHealthInfoNotExistMessage}"></h2>
+        <p class="ui-note">身長と体重を登録すると、ここに体重や BMI の推移が表示されます。</p>
+      </section>
+      <div th:if="${latest != null}" class="grid gap-3 min-[375px]:grid-cols-2 sm:gap-4">
+        <section class="ui-panel grid content-start gap-2 border-transparent p-4 sm:gap-4 sm:p-8 bg-deep text-white">
+          <h2 class="ui-heading"><span data-lucide="scale" class="text-teal-200"></span>体重</h2>
+          <p class="ui-metric text-2xl sm:text-4xl"><span th:text="${latest.weight}"></span> <span class="ui-unit text-white">kg</span></p>
+          <p class="text-sm text-teal-50" th:if="${status != null and status != ''}">
+            前回より <strong th:text="|${status == '30' ? '+' : (status == '10' ? '-' : '')}${diff} kg|"></strong>
+          </p>
+          <p th:unless="${status != null and status != ''}" class="text-sm text-teal-50">初回の記録</p>
+        </section>
+        <section class="ui-panel grid content-start gap-2 p-4 sm:gap-4 sm:p-8">
+          <h2 class="ui-heading"><span data-lucide="heart-pulse" class="text-brand"></span>BMI</h2>
+          <p class="ui-metric text-2xl sm:text-4xl" th:text="${latest.bmi}"></p>
+          <p class="text-xs text-muted sm:text-sm" th:if="${latest.standardWeight != null}" th:text="|標準体重 ${latest.standardWeight} kg|"></p>
+        </section>
+      </div>
+      <section class="ui-panel grid content-start gap-2 sm:gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-x-2">
+          <h2 class="ui-heading"><span data-lucide="target" class="text-amber-700"></span>目標体重</h2>
+          <a class="ui-link -my-3 inline-flex min-h-11 items-center gap-1 text-sm" th:href="@{/accountsetting/input}">目標を変更<span data-lucide="chevron-right"></span></a>
+        </div>
+        <p class="ui-metric"><span th:text="${goalWeight}"></span> <span class="ui-unit">kg</span></p>
+        <p th:if="${goalDiff != null}" class="ui-note">目標まで
+          <strong class="ml-1 rounded-lg bg-mist px-2 py-1 text-deep" th:text="|${goalDiff > 0 ? '+' : ''}${goalDiff} kg|"></strong>
+        </p>
+      </section>
+    </div>
 
-  <div class="px-4" th:if="${needNotice == ''}">
-    <br>
-  </div><!-- /.px-4 -->
-
-  <div class="px-4 pb-3">
-    <!-- 健康情報カード -->
-    <div class="row align-items-stretch">
-      <div class="col-md-6 pr-md-3 pt-1 pb-1 mb-3">
-        <div class="card border shadow h-100">
-          <div class="card-header d-flex justify-content-between align-items-center">
-            <h1 class="h5 mb-0">最新の健康情報</h1>
-          </div>
-          <!-- 健康情報が登録されている場合 -->
-          <div class="card-body text-center" th:if="${latest != null}">
-            <div class="row">
-              <!-- 最新体重 -->
-              <div class="col-6 d-flex flex-column align-items-center pt-4 pb-4">
-                <div class="position-relative">
-                  <div class="text-muted metric-label" th:text="#{weight}"></div>
-                  <div class="d-flex align-items-baseline">
-                    <span class="font-weight-bold metric-value" th:text="*{latest.weight}"></span>
-                    <span class="ml-1 metric-unit">kg</span>
-                  </div><!-- /.d-flex -->
-                  <div class="d-flex align-items-baseline" th:if="*{status} != null and *{status} != ''">
-                    <span>前回より　</span>
-                    <span class="font-weight-bold metric-change" th:if="*{status} == '30'">+</span>
-                    <span class="font-weight-bold metric-change" th:if="*{status} == '10'">-</span>
-                    <span class="font-weight-bold metric-change" th:text="*{diff}"></span>
-                    <span class="ml-1 metric-unit">kg</span>
-                  </div><!-- /.d-flex -->
-                </div><!-- /.position-relative -->
-              </div><!-- /.col-6 -->
-
-              <!-- 最新BMI -->
-              <div class="col-6 d-flex flex-column align-items-center pt-4 pb-4">
-                <div class="position-relative">
-                  <div class="text-muted metric-label" th:text="#{bmi}"></div>
-                  <div class="d-flex align-items-baseline">
-                    <span class="font-weight-bold metric-value" th:text="*{latest.bmi}"></span>
-                  </div><!-- /.d-flex align-items-baseline -->
-                </div><!-- /.position-relative -->
-              </div><!-- /.col-6 -->
-            </div><!-- /.row -->
-          </div><!-- /.card-body -->
-          <div class="card-body text-center" th:if="${latest == null}">
-            <p class="text-muted" th:text="${latestHealthInfoNotExistMessage}"></p>
-            <p class="text-muted">最初の健康データを登録すると、体重やBMI等がグラフで表示されます。</p>
-            <a th:href="@{/healthinfo/input}" class="btn btn-primary">健康情報 登録</a>
-          </div><!-- /.card-body -->
-        </div><!-- /.card -->
-      </div><!-- /.col-md-6 -->
-
-      <div class="col-md-6 pl-md-3 pt-1 pb-1 mb-3">
-        <div class="card border shadow h-100">
-          <div class="card-header d-flex justify-content-between align-items-center">
-            <h1 class="h5 mb-0">目標 体重</h1>
-          </div><!-- /.card-header -->
-          <div class="card-body text-center" >
-            <!-- 目標体重 -->
-            <div class="row" th:if="${latest != null}">
-              <div class="col-12 d-flex flex-column align-items-center pt-4 pb-4">
-                <div class="position-relative w-100 text-center">
-                  <div class="text-muted  mb-2 metric-wrap">目標</div>
-                  <div class="d-flex align-items-baseline justify-content-center flex-wrap">
-                    <span class="font-weight-bold metric-value metric-wrap" th:text="*{goalWeight}"></span>
-                    <span class="ml-1 mr-2 metric-unit">kgまで </span>
-                    <span class="font-weight-bold metric-value" th:text="*{goalDiff}"></span>
-                    <span class="ml-1 metric-unit">kg </span>
-                  </div><!-- /.d-flex -->
-                </div><!-- /.position-relative -->
-              </div><!-- /.col-12 -->
-              <div class="col-12 d-flex flex-column align-items-center pt-4 pb-4">
-                目標の変更は<a th:href="@{/accountsetting/input}">こちら</a>
-              </div><!-- /.col-12 -->
-            </div><!-- /.row -->
-            <div class="row" th:if="${latest == null}">
-              <div class="col-12 d-flex flex-column align-items-center pt-4 pb-4">
-                <div class="position-relative w-100 text-center">
-                  <div class="text-muted  mb-2 metric-wrap">目標</div>
-                  <div class="d-flex align-items-baseline justify-content-center flex-wrap">
-                    <span class="font-weight-bold metric-value metric-wrap" th:text="*{goalWeight}"></span>
-                  </div><!-- /.d-flex -->
-                </div><!-- /.position-relative -->
-              </div><!-- /.col-12 -->
-              <div class="col-12 d-flex flex-column align-items-center pt-4 pb-4">
-                目標の変更は<a th:href="@{/accountsetting/input}">こちら</a>
-              </div><!-- /.col-12 -->
-            </div><!-- /.row -->
-          </div><!-- /.card-body -->
-        </div><!-- /.card -->
-      </div><!-- /.col-md-6 -->
-    </div><!-- /.row -->
-
-    <!-- 最近登録した10件 -->
-    <div class="row align-items-stretch" th:unless="${#lists.isEmpty(label)}">
-      <div class="col-md-12">
-        <div class="card border shadow h-100">
-          <div class="card-header d-flex justify-content-between align-items-center">
-            <h1 class="h5 mb-0">最近登録した10件</h1>
-          </div>
-
-          <div class="card-body">
-            <div th:replace="~{layout/health-chart :: graph('top')}"></div>
-          </div><!-- /.card-body -->
-        </div><!-- /.border shadow p-4 card -->
-      </div><!-- /.col-12 -->
-    </div><!-- /.row mt-4 -->
-  </div><!-- /.px-4 -->
-
+    <section class="ui-panel mt-5" th:unless="${#lists.isEmpty(label)}">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="ui-heading"><span data-lucide="chart-no-axes-combined" class="text-brand"></span>健康情報の推移</h2>
+        <p class="ui-note" th:text="|直近の${#lists.size(label)}件|"></p>
+      </div>
+      <div th:replace="~{layout/health-chart :: graph('top')}"></div>
+    </section>
+    <div class="mt-4 flex flex-wrap justify-center gap-x-6">
+      <a class="ui-nav" th:href="@{/healthinforeference/index}"><span data-lucide="clipboard-list"></span>過去の記録を見る</a>
+      <a class="ui-nav" th:href="@{/healthinfofile/input}"><span data-lucide="upload"></span>CSV で一括登録</a>
+    </div>
+  </main>
 </body>
 </html>

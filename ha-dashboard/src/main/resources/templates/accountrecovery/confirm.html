@@ -1,49 +1,25 @@
 <!DOCTYPE html>
-<html lang="ja"
-  xmlns="http://www.w3.org/1999/xhtml"
-  xmlns:th="http://www.thymeleaf.org"
-  xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-  th:replace="~{layout/template :: layout(~{::title},~{::body/content()},~{::link})}">
-<head>
-<title>パスワード再設定画面</title>
-<link>
-</head>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>パスワード再設定内容の確認</title></head>
 <body>
-
-  <div class="container d-flex justify-content-center mt-5">
-    <div class="card shadow w-100 recovery-card">
-      <div class="card-body">
-        <form th:action="@{/accountrecovery/complete/{id}(id=${recoveryUserId})}" method="post">
-
-          <input type="hidden" name="confirmationId" th:value="${confirmationId}" />
-
-          <h2 class="card-title text-center mb-4">✅ パスワード再設定内容の確認</h2>
-
-          <table class="table table-bordered table-sm">
-            <tbody>
-              <tr>
-                <th class="recovery-label" scope="row" th:text="#{mailAddress}">メールアドレス</th>
-                <td th:text="${recoveryMailAddress}"></td>
-              </tr>
-              <tr>
-                <th scope="row" th:text="#{password}">パスワード</th>
-                <td>
-                  ●●●●●●
-                  <small class="text-muted ml-2" title="入力されたパスワードを非表示にしています">(非表示)</small>
-                </td>
-              </tr>
-            </tbody>
-          </table><!-- /.table table-bordered table-sm -->
-
-          <div class="text-center mt-4">
-            <input type="submit" class="btn btn-success mr-2 w-25" value="確 定" />
-            <a class="btn btn-secondary w-25" th:href="@{/accountrecovery/edit/{id}(id=${recoveryUserId})}">戻 る</a>
-          </div>
-
-        </form>
-      </div><!-- /.card-body -->
-    </div><!-- /.card shadow w-100 -->
-  </div><!-- /.container d-flex justify-content-center mt-5 -->
-
+  <main>
+    <section class="ui-panel ui-form">
+      <h1 class="ui-title">パスワード再設定内容の確認</h1>
+      <form th:action="@{/accountrecovery/complete/{id}(id=${recoveryUserId})}" method="post" class="grid gap-5">
+        <input type="hidden" name="confirmationId" th:value="${confirmationId}">
+        <table class="ui-table">
+          <tbody>
+            <tr><th scope="row" th:text="#{mailAddress}"></th><td th:text="${recoveryMailAddress}"></td></tr>
+            <tr><th scope="row" th:text="#{password}"></th><td>●●●●●●（非表示）</td></tr>
+          </tbody>
+        </table>
+        <div class="ui-actions">
+          <button th:replace="~{layout/ui/components :: submit('submit', '確 定')}"></button>
+          <a class="ui-button ui-secondary" th:href="@{/accountrecovery/edit/{id}(id=${recoveryUserId})}">戻 る</a>
+        </div>
+      </form>
+    </section>
+  </main>
 </body>
 </html>

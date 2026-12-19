@@ -37,6 +37,11 @@ public class DashboardTemplatePolicyTest {
                 assertTrue(link.attr("th:href").startsWith("@{/static/"), location);
             }
             assertTrue(html.select("style, [style]").isEmpty(), location);
+            assertTrue(html.select("[data-bs-toggle], [data-toggle], .btn, .form-control, .modal-body, "
+                    + ".row, .mobile-menu-hidden, [th:href*=bootstrap], [th:src*=bootstrap]").isEmpty(), location);
+            if (html.selectFirst("title") != null && !location.contains("/layout/")) {
+                assertTrue(html.select("html").attr("th:replace").startsWith("~{layout/ui/page ::"), location);
+            }
             for (var element : html.getAllElements()) {
                 for (var attribute : element.attributes()) {
                     String key = attribute.getKey();

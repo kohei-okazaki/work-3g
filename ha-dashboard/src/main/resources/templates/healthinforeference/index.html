@@ -1,88 +1,67 @@
 <!DOCTYPE html>
-<html lang="ja"
-  xmlns="http://www.w3.org/1999/xhtml"
-  xmlns:th="http://www.thymeleaf.org"
-  xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-  th:replace="~{layout/template :: layout(~{::title},~{::body/content()},~{::link})}">
-<head>
-<title>健康情報照会画面</title>
-<link>
-</head>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>健康情報照会</title></head>
 <body>
-
-  <div class="container my-5">
-    <div class="row justify-content-center">
-      <div class="col-md-10 col-lg-9">
-        <div class="card shadow border-0 rounded">
-          <div class="card-header bg-primary text-white">
-            <h4 class="mb-0">🩺 健康情報照会</h4>
+  <main>
+    <h1 class="ui-title">健康情報照会</h1>
+    <a th:if="${hasResult}" href="#resultList" class="ui-link flex min-h-11 w-fit items-center gap-1 text-sm">
+      検索結果へ移動<span data-lucide="chevron-down"></span>
+    </a>
+    <form x-data="referenceDates" x-on:change="sync" x-on:reset="reset" x-on:pageshow.window="sync"
+          id="healthInfoReferenceForm" th:action="@{/healthinforeference/refer}" method="get"
+          th:object="${healthInfoReferenceForm}" class="ui-panel mt-3 grid gap-4">
+      <th:block th:replace="~{layout/ui/components :: errors}"></th:block>
+      <fieldset class="flex flex-wrap items-center gap-x-4 gap-y-2" aria-describedby="healthInfoRegDateSelectFlag-error">
+        <legend class="float-left py-3 font-bold">登録日</legend>
+        <div class="grid w-full gap-2 min-[375px]:grid-cols-2 sm:w-auto">
+          <label class="ui-option">
+            <input type="radio" th:field="*{healthInfoRegDateSelectFlag}" id="healthInfoRegDateSelectFlagFalse" value="0">期間で検索
+          </label>
+          <label class="ui-option">
+            <input type="radio" th:field="*{healthInfoRegDateSelectFlag}" id="healthInfoRegDateSelectFlagTrue" value="1">1日を指定
+          </label>
+        </div>
+        <p th:replace="~{layout/ui/components :: error('healthInfoRegDateSelectFlag', ${#fields.hasErrors('healthInfoRegDateSelectFlag')})}"></p>
+      </fieldset>
+      <div class="grid gap-4 md:grid-cols-3">
+        <div th:replace="~{layout/ui/components :: field('fromHealthInfoRegDate', '開始日または指定日', ~{::#fromHealthInfoRegDate-control/content()})}">
+          <div id="fromHealthInfoRegDate-control">
+            <input class="ui-input" th:field="*{fromHealthInfoRegDate}" type="date" required
+                   data-field th:aria-invalid="${invalid}" aria-describedby="fromHealthInfoRegDate-error">
           </div>
-
-          <div class="card-body bg-white">
-            <form x-data="referenceDates" x-on:change="sync" x-on:reset="reset" x-on:pageshow.window="sync"
-                   id="healthInfoReferenceForm" th:action="@{/healthinforeference/refer}" method="get" th:object="${healthInfoReferenceForm}">
-
-              <!-- アラート類 -->
-              <div th:if="${isRefered != null && isRefered && hasResult != null && !hasResult}" class="alert alert-danger">
-                健康情報の登録がありません
-              </div>
-              <div th:each="errField : ${#fields.errors()}" class="alert alert-danger" th:text="${errField}"></div>
-
-              <h5 class="mt-4 mb-3">🔍 検索条件</h5>
-
-              <!-- 健康情報ID -->
-              <div class="form-group">
-                <label class="font-weight-bold" th:text="#{seqHealthInfoId}">健康情報ID</label>
-                <input type="text" class="form-control" th:field="*{seqHealthInfoId}" placeholder="1000">
-              </div>
-
-              <!-- 登録日入力部 -->
-              <div class="form-group">
-                <label class="font-weight-bold d-block mb-2" th:text="#{healthInfoRegDate}">登録日</label>
-
-                <!-- ラジオボタン -->
-                <div class="form-check form-check-inline">
-                  <input type="radio" class="form-check-input" th:field="*{healthInfoRegDateSelectFlag}" id="healthInfoRegDateSelectFlagFalse" value="0" checked>
-                  <label for="healthInfoRegDateSelectFlagFalse" class="form-check-label" >直接指定しない</label>
-                </div>
-
-                <div class="form-check form-check-inline">
-                  <input type="radio" class="form-check-input" th:field="*{healthInfoRegDateSelectFlag}" id="healthInfoRegDateSelectFlagTrue" value="1">
-                  <label for="healthInfoRegDateSelectFlagTrue" class="form-check-label" >直接指定する</label>
-                </div>
-
-                <!-- 入力欄 -->
-                <div class="form-row mt-3">
-                  <div class="col">
-                    <input type="date" id="fromHealthInfoRegDate" aria-label="登録日（開始日または指定日）" class="form-control" th:field="*{fromHealthInfoRegDate}">
-                  </div>
-
-                  <!-- 横並び用のラッパーごとID指定して制御 -->
-                  <div class="col" id="toDateWrapper" x-bind:hidden="single">
-                    <div class="d-flex align-items-center">
-                      <span class="mr-2">～</span>
-                      <input type="date" id="toHealthInfoRegDate" aria-label="登録日（終了日）" class="form-control" th:field="*{toHealthInfoRegDate}">
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- ボタン -->
-              <div class="d-flex justify-content-between mt-4">
-                <button type="submit" class="btn btn-success">検 索</button>
-                <button type="reset" class="btn btn-secondary">リセット</button>
-              </div>
-            </form>
-
-            <!-- 検索結果 -->
-            <div class="mt-5" th:if="${hasResult}">
-              <div th:replace="~{./healthinforeference/result.html}"></div>
+        </div>
+        <div id="toDateWrapper" x-bind:hidden="single">
+          <div th:replace="~{layout/ui/components :: field('toHealthInfoRegDate', '終了日', ~{::#toHealthInfoRegDate-control/content()})}">
+            <div id="toHealthInfoRegDate-control">
+              <input class="ui-input" th:field="*{toHealthInfoRegDate}" type="date"
+                     data-field th:aria-invalid="${invalid}" aria-describedby="toHealthInfoRegDate-error">
             </div>
           </div>
         </div>
+        <div th:replace="~{layout/ui/components :: field('seqHealthInfoId', '健康情報ID（任意）', ~{::#seqHealthInfoId-control/content()})}">
+          <div id="seqHealthInfoId-control">
+            <input class="ui-input" th:field="*{seqHealthInfoId}" type="text" inputmode="numeric" placeholder="1000"
+                   data-field th:aria-invalid="${invalid}" aria-describedby="seqHealthInfoId-error">
+          </div>
+        </div>
       </div>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="ui-note">ID を指定すると、日付よりも ID を優先します。</p>
+        <div class="ui-actions w-full min-[375px]:grid-cols-2 sm:w-auto">
+          <button th:replace="~{layout/ui/components :: submit('submit', '検 索')}"></button>
+          <button type="reset" class="ui-button ui-secondary">リセット</button>
+        </div>
+      </div>
+    </form>
+    <div th:if="${isRefered == true and hasResult == false}" class="ui-panel mt-5 text-center" role="status">
+      <h2 class="text-lg font-bold">健康情報の登録がありません</h2>
+      <p class="ui-note my-3">検索条件を変更するか、新しい記録を登録してください。</p>
+      <a th:href="@{/healthinfo/input}" class="ui-button ui-primary">健康情報を登録</a>
     </div>
-  </div>
-
+    <th:block th:if="${hasResult}">
+      <div th:replace="~{healthinforeference/result :: results}"></div>
+    </th:block>
+  </main>
 </body>
 </html>

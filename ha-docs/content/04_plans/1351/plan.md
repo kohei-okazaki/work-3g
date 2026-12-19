@@ -24,7 +24,7 @@ ha-dashboard/
 ```
 
 - npm ci と Vite ビルドを Maven の資産コピーより先に実行し、生成リソースのルートを JAR に含める。manifest の論理入口から JS と依存 CSS を引く共通の仕組みをレイアウトで使い、context path を考慮して /static/assets/ に解決する。入口の欠落はビルド検証で検知する。開発時は watch で同じ生成先に出し、Maven 実行・Compose の bind mount からも読み込めることを確認する。[Vite のバックエンド連携](https://vite.dev/guide/backend-integration)
-- #1352 では [共通入口](../../../../ha-dashboard/frontend/entries/common.ts) が現行の forms.js と mobile.css をまとめる。[Vite 設定](../../../../ha-dashboard/vite.config.ts) でビルド中に manifest を読み、入口と静的 import の CSS を重複なく列挙してから入口の module script を出力する。生成したフラグメントも既存の CSP 規約テストで検査する。
+- #1352 では 当時の共通入口 `frontend/entries/common.ts` が forms.js と mobile.css をまとめた。[#1354](../1354/plan.md) で全画面を `ui` 入口に統一した。[Vite 設定](../../../../ha-dashboard/vite.config.ts) でビルド中に manifest を読み、入口と静的 import の CSS を重複なく列挙してから入口の module script を出力する。生成したフラグメントも既存の CSP 規約テストで検査する。
 - 配布用 Docker は Node ステージでビルドし、生成物を Maven ステージへ渡す。Compose は開発ステージで Maven から npm を実行する。ローカル・CI・Docker は同じ npm scripts と lockfile を使い、同一ビルド内の二重生成を避ける。クリーンな Maven package、Compose 起動、最終 JRE イメージの3入口で、manifest・参照先と HTTP 200 を照合する。
 - 移行中は現行 layout と新 layout の入口を分ける。各ビューが使う layout を切り替え、未移行画面には従来の Bootstrap、移行済み画面には Tailwind を配信する。Tailwind のベーススタイルを旧画面に流さない。新画面でまだ必要なプラグインのみ明示し、DOM ひとつに対するイベント登録元をひとつにする。ログイン先行時も認証済み共通ヘッダーを使う旧画面を検証する。
 

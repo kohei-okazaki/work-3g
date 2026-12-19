@@ -8,6 +8,8 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -30,13 +32,24 @@ import jp.co.ha.business.api.healthinfoapp.service.HealthInfoRegistService;
 import jp.co.ha.business.api.node.response.BasicHealthInfoCalcApiResponse;
 import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.component.BasicHealthInfoCalcApiComponent;
+import jp.co.ha.business.component.BreathingCapacityApiComponent;
+import jp.co.ha.business.component.CalorieApiComponent;
+import jp.co.ha.business.component.InquiryComponent;
 import jp.co.ha.business.component.NewsComponent;
+import jp.co.ha.business.dto.BreathingCapacityResult;
+import jp.co.ha.business.dto.CalorieCalcResult;
 import jp.co.ha.business.dto.NewsDto;
+import jp.co.ha.business.healthInfo.type.GenderType;
+import jp.co.ha.business.recovery.AccountRecoveryService;
+import jp.co.ha.business.recovery.AccountRecoveryService.ConfirmedPassword;
+import jp.co.ha.business.recovery.RecoveryGrant;
+import jp.co.ha.business.recovery.RecoveryMailQueueService;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.aws.AwsSesComponent;
 import jp.co.ha.common.crypt.AesCrypter;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.api.ApiConnectInfo;
+import jp.co.ha.db.entity.InquiryTypeMt;
 
 /**
  * 専用MySQLと実際の認証チェーンを使うDashboardをPlaywrightの実行中だけ公開する。
@@ -66,6 +79,21 @@ public class DashboardPlaywrightIT {
     /** お知らせの取得元を固定し、表示時の無害化と開閉は実際の画面で検証する。 */
     @MockitoBean
     private NewsComponent news;
+    /** カロリー計算の外部通信を置き換える。 */
+    @MockitoBean
+    private CalorieApiComponent calories;
+    /** 肺活量計算の外部通信を置き換える。 */
+    @MockitoBean
+    private BreathingCapacityApiComponent breathing;
+    /** 問い合わせの選択肢を固定し、保存・通知をテスト環境内に限定する。 */
+    @MockitoBean
+    private InquiryComponent inquiry;
+    /** 回復用メールを実際には配信しない。 */
+    @MockitoBean
+    private RecoveryMailQueueService recoveryMail;
+    /** 架空の回復リンクと確認画面に必要な情報を用意する。 */
+    @MockitoBean
+    private AccountRecoveryService recovery;
 
     /**
      * ブラウザーの接続先とファイル出力をローカルに限定する。
@@ -104,6 +132,21 @@ public class DashboardPlaywrightIT {
         when(storage.getS3ObjectByKey(anyString())).thenAnswer(
                 call -> new ByteArrayInputStream(uploads.remove(call.getArgument(0))));
         configureRegistration(service);
+        when(calories.calc(any())).thenReturn(new CalorieCalcResult(30, GenderType.MALE,
+                new BigDecimal("170"), new BigDecimal("65"), new BigDecimal("500"),
+                new BigDecimal("1200"), new BigDecimal("1700")));
+        when(breathing.calc(any())).thenReturn(new BreathingCapacityResult(30, GenderType.MALE,
+                new BigDecimal("170"), new BigDecimal("3000"), new BigDecimal("90")));
+        var category = new InquiryTypeMt();
+        category.setInquiryType("1");
+        category.setName("操作方法");
+        when(inquiry.getInquiryTypeMtList()).thenReturn(List.of(category));
+        var grant = new RecoveryGrant(12L, 34L, 0L,
+                LocalDateTime.now(ZoneOffset.UTC).plusMinutes(15));
+        when(recoveryMail.allowLinkCheck(anyString())).thenReturn(true);
+        when(recovery.openLink(12L, "example-link")).thenReturn(grant);
+        when(recovery.preparePassword(eq(grant), anyString()))
+                .thenReturn(new ConfirmedPassword("recovery@example.test", "test-only"));
         var article = new NewsDto();
         article.setSeqNewsInfoId(1L);
         article.setDate("2026-01-01");

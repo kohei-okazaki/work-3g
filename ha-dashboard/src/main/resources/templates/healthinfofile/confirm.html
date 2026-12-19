@@ -1,62 +1,32 @@
 <!DOCTYPE html>
-<html lang="ja"
-  xmlns="http://www.w3.org/1999/xhtml"
-  xmlns:th="http://www.thymeleaf.org"
-  xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-  th:replace="~{layout/template :: layout(~{::title},~{::body/content()},~{::link})}">
-<head>
-<title>健康情報一括登録確認画面</title>
-<link>
-</head>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>健康情報一括登録確認</title></head>
 <body>
-
-  <div class="container my-5">
-    <div class="row justify-content-center">
-      <div class="col-md-10 col-lg-8">
-        <div class="card shadow border-0 rounded">
-
-          <div class="card-header bg-primary text-white">
-            <h4 class="mb-0">📝 健康情報一括登録確認画面</h4>
-          </div>
-          <div class="card-body bg-white">
-            <form th:action="@{/healthinfofile/complete}" method="post" enctype="multipart/form-data" th:object="${healthInfoFileForm}">
-              <!-- エラーメッセージ -->
-              <div th:if="${errorMessage} != null" class="container mt-4">
-                <div class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
-              </div>
-
-              <!-- 登録件数表示 -->
-              <div class="mb-3 font-weight-bold" th:text="'登録件数 ' + ${count}"></div>
-
-              <!-- 健康情報テーブル -->
-              <table class="table table-striped">
-                <thead>
-                  <tr>
-                    <th>行数</th>
-                    <th th:text="#{height}"></th>
-                    <th th:text="#{weight}"></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr th:each="model, status : ${modelList}">
-                    <td th:text="${status.count}"></td>
-                    <td th:text="${model.height}"></td>
-                    <td th:text="${model.weight}"></td>
-                  </tr>
-                </tbody>
-              </table>
-
-              <!-- ボタンエリア -->
-              <div class="mt-4 d-flex flex-column flex-sm-row gap-2">
-                <input type="submit" class="btn btn-success w-100 w-sm-auto" value="確 定" />
-                <input type="button" class="btn btn-secondary w-100 w-sm-auto" value="戻 る" data-history-back />
-              </div>
-            </form>
-          </div><!-- /.card-body -->
-        </div><!-- /.card -->
-      </div><!-- /.col-md-10 -->
-    </div><!-- /.row -->
-  </div><!-- /.container -->
-
+  <main>
+    <section class="ui-panel ui-form">
+      <div th:replace="~{layout/ui/components :: heading('健康情報一括登録確認', 2)}"></div>
+      <form th:action="@{/healthinfofile/complete}" method="post" enctype="multipart/form-data"
+            th:object="${healthInfoFileForm}" class="grid min-w-0 gap-5">
+        <th:block th:replace="~{layout/ui/components :: errors}"></th:block>
+        <p class="font-bold" th:text="|登録件数 ${count}|"></p>
+        <div th:replace="~{layout/ui/components :: dataTable('登録する健康情報', ~{::#records/content()})}">
+          <table id="records">
+            <thead>
+              <tr><th scope="col">行数</th><th scope="col">身長 (cm)</th><th scope="col">体重 (kg)</th></tr>
+            </thead>
+            <tbody>
+              <tr th:each="model, status : ${modelList}">
+                <td th:text="${status.count}"></td>
+                <td th:text="${model.height}"></td>
+                <td th:text="${model.weight}"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div th:replace="~{layout/ui/components :: confirm}"></div>
+      </form>
+    </section>
+  </main>
 </body>
 </html>

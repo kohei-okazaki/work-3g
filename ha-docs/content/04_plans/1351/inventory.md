@@ -34,7 +34,7 @@
 
 ## 配布資産と依存
 
-[共通テンプレート](../../../../ha-dashboard/src/main/resources/templates/layout/template.html) は全画面の head でローカル CSS 10本（298,245 bytes）、JS 11本（468,244 bytes）、外部 CSS 1本を参照する。ローカルの値はリポジトリ上の非圧縮転送前のファイル長。画面固有資産、HTML、CDN、画像は含まない。版は [static](../../../../ha-dashboard/src/main/resources/static/) 内のヘッダー・実装定数または CDN URL を根拠とする。
+移行前の共通テンプレート `layout/template.html` は全画面の head でローカル CSS 10本（298,245 bytes）、JS 11本（468,244 bytes）、外部 CSS 1本を参照する。ローカルの値はリポジトリ上の非圧縮転送前のファイル長。画面固有資産、HTML、CDN、画像は含まない。版は [static](../../../../ha-dashboard/src/main/resources/static/) 内のヘッダー・実装定数または CDN URL を根拠とする。
 
 | 依存・配布版 | 現在の読込・用途 | 移行の担当 |
 | --- | --- | --- |

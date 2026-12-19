@@ -21,6 +21,7 @@ import org.springframework.validation.BeanPropertyBindingResult;
 
 import jp.co.ha.business.component.BreathingCapacityApiComponent;
 import jp.co.ha.business.component.CalorieApiComponent;
+import jp.co.ha.business.component.InquiryComponent;
 import jp.co.ha.business.component.NewsComponent;
 import jp.co.ha.business.component.UserComponent;
 import jp.co.ha.business.dto.BreathingCapacityParam;
@@ -52,6 +53,7 @@ import jp.co.ha.dashboard.news.controller.NewsController;
 import jp.co.ha.dashboard.user.controller.UserRegistController;
 import jp.co.ha.dashboard.user.controller.UserSettingController;
 import jp.co.ha.dashboard.user.form.UserSettingForm;
+import jp.co.ha.db.entity.InquiryTypeMt;
 import jp.co.ha.db.entity.User;
 
 /**
@@ -266,17 +268,27 @@ public class DashboardControllerTest {
     @Test
     void retainsInquiryAndSettingsFormsForConfirmation() throws BaseException {
         var session = new SessionComponent();
-        var inquiryController = createController(InquiryController.class, session, null);
+        var inquiries = mock(InquiryComponent.class);
+        var category = new InquiryTypeMt();
+        category.setInquiryType("00");
+        category.setName("不具合");
+        when(inquiries.getInquiryTypeMtList()).thenReturn(List.of(category));
+        var inquiryController = createController(InquiryController.class, session,
+                inquiries);
         var settingController = createController(UserSettingController.class, null,
                 session);
         var request = new MockHttpServletRequest();
         var inquiry = inquiryController.setUpForm(request);
         inquiry.setTitle("お問い合わせ");
+        inquiry.setType("00");
+        var model = new ExtendedModelMap();
         var setting = new UserSettingForm();
 
         assertEquals("inquiry/confirm",
-                inquiryController.confirm(new ExtendedModelMap(), inquiry,
+                inquiryController.confirm(model, inquiry,
                         new BeanPropertyBindingResult(inquiry, "inquiryForm"), request));
+        assertEquals("不具合", model.getAttribute("typeName"));
+        assertEquals("00", inquiry.getType());
         assertEquals("accountsetting/confirm",
                 settingController.confirm(new ExtendedModelMap(),
                         setting,
