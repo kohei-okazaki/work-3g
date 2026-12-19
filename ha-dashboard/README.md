@@ -68,7 +68,8 @@ npm --prefix ha-dashboard run test:e2e
 
 Linux で OS 依存も導入する場合は、対応する Ubuntu などでインストール行を `npm --prefix ha-dashboard run e2e:install -- --with-deps` にします。ブラウザーは初回と Playwright の更新時に導入します。Maven や IDE が同じ `target/` を同時に書き換えないようにしてください。
 
-- [実行設定](playwright.config.ts) は Chromium・Firefox・WebKit の各エンジンで PC（1440×900）、タブレット（820×1180）、スマートフォン（390×844）を検証します。Chromium の PC プロジェクトでは [#1354 の比較と検証](../ha-docs/content/04_plans/1354/tasks.md)に示す各幅でページ全体の横溢れも検査します。後者2つはタッチを有効にした画面幅のエミュレーションです。実機の Safari、仮想キーボードや端末固有の表示は別途確認します。
+- [実行設定](playwright.config.ts) は Chromium・Firefox・WebKit の各エンジンで PC（1440×900）、タブレット（820×1180）、スマートフォン（390×844）を検証します。タブレットとスマートフォンはタッチを有効にした画面幅のエミュレーションです。実機の Safari、仮想キーボードや端末固有の表示は別途確認します。Chromium の PC プロジェクトでは [#1354 の比較と検証](../ha-docs/content/04_plans/1354/tasks.md)に示す各幅でページ全体の横溢れも検査します。
+- [#1359 の最終回帰](../ha-docs/content/04_plans/1359/tasks.md)では各組み合わせで12シナリオ、計108件を実行します。CSV 一括登録では、別の架空アカウントの行が混じると先頭の本人分も登録されないことを確認します。本人分だけの登録後は、健康情報 ID で絞り込んだ一覧・グラフ・CSV を照合します。
 - [テスト用サーバー](src/test/java/jp/co/ha/dashboard/DashboardPlaywrightIT.java) は Spring Boot を `127.0.0.1` の空きポートで起動します。Flyway 適用済みの専用 MySQL を使い、[各シナリオ](e2e/dashboard.spec.ts) は新しいブラウザーコンテキストで実行し、ログインが必要な場合は架空のアカウントを作成します。認証、CSRF、所有者判定、登録サービス、DB への保存と再照会は実際の処理を通します。
 - メールアドレス暗号化用の外部鍵、登録 API の HTTP 通信、外部計算結果、お知らせ、問い合わせの分類・保存・通知、回復メールの受付・リンク照合・パスワード更新、メール送信、ログ送信と S3 をテスト内で代替します。計算値は固定です。一括登録ファイルはメモリーで受け渡し、ダウンロードは検査後に破棄します。照会 CSV とブラウザーの一時出力は JUnit の一時ディレクトリで管理し、専用 DB は Testcontainers が終了時に破棄します。
 - [Java CI](../ha-infra/ci/buildspec-java-ci.yml) は `TARGET_MODULE=ha-dashboard` のとき、標準検証後にブラウザーを導入し、ビルド済み資材で `npm --prefix ha-dashboard run test:e2e:prebuilt` を実行します。ブラウザーの失敗は JUnit、Maven、npm 経由でビルド失敗になります。
@@ -82,7 +83,7 @@ DASHBOARD_CSP_REPORT_ONLY=true npm --prefix ha-dashboard run test:e2e:prebuilt
 DASHBOARD_CSP_REPORT_ONLY=false npm --prefix ha-dashboard run test:e2e:prebuilt
 ```
 
-通常は設定を省略して強制します。違反レポートに回復 URL などが含まれる可能性があるため、収集先は設けていません。Playwright は `securitypolicyviolation` の件数を画面遷移後も保持し、違反・ページ例外・外部通信の試行があると失敗します。画面応答のヘッダーはローカル HTTP で確認し、HTTPS 時の HSTS は [セキュリティ設定のテスト](src/test/java/jp/co/ha/dashboard/config/DashboardConfigTest.java) で検証します。
+通常は設定を省略して強制します。`target/playwright.xml` は実行ごとに作り直すので、次のモードを開始する前に件数と失敗の有無を確認してください。違反レポートに回復 URL などが含まれる可能性があるため、収集先は設けていません。Playwright は `securitypolicyviolation` の件数を画面遷移後も保持し、違反・ページ例外・外部通信の試行があると失敗します。画面応答のヘッダーはローカル HTTP で確認し、HTTPS 時の HSTS は [セキュリティ設定のテスト](src/test/java/jp/co/ha/dashboard/config/DashboardConfigTest.java) で検証します。
 
 ### 失敗時の調査
 

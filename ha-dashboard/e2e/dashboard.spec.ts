@@ -614,23 +614,50 @@ test('入力エラー・確認から戻る・登録・グラフ・照会と本�
   await expectLayout(page)
 })
 
-test('本人のCSVを一括登録して照会', async ({ page }) => {
+async function openBatchRegistration(page: Page) {
   await login(page)
   const menu = await openMenu(page)
   const user = await menu.getByText(/ユーザID\s*:/).textContent()
   const id = user!.match(/\d+/)![0]
   await menu.getByRole('link', { name: '一括登録' }).click()
   await expectLayout(page)
+  return id
+}
+
+async function uploadBatch(page: Page, firstId: string, secondId: string) {
+  await page.getByLabel('ファイルを選択').setInputFiles({
+    name: 'batch.csv', mimeType: 'text/csv',
+    buffer: Buffer.from(`${firstId},170,64\r\n${secondId},170,65`),
+  })
+  await expect(page.locator('#multipartFile-error')).toBeHidden()
+  await button(page, 'アップロード').click()
+}
+
+test('CSVの2行目が別ユーザーなら確認に進まず、本人の1行目も登録しない', async ({ page }) => {
+  const otherId = await openBatchRegistration(page)
+  await logout(page)
+  await expect(page.getByRole('alert')).toContainText('ログアウトしました')
+  const id = await openBatchRegistration(page)
+  expect(id).not.toBe(otherId)
+  await uploadBatch(page, id, otherId)
+  await expect(page.getByRole('heading', { name: 'エラーが発生しました' })).toBeVisible()
+  await expect(page.getByRole('alert')).toContainText('(DW0026)')
+  await expect(button(page, '確 定')).toHaveCount(0)
+  await expectLayout(page)
+  await link(page, 'トップへ戻る').click()
+  await expect(page.getByText('健康情報が未登録です。', { exact: true })).toBeVisible()
+  await search(page)
+  await expect(page.getByRole('status')).toContainText('健康情報の登録がありません')
+  await expect(link(page, '詳細')).toHaveCount(0)
+})
+
+test('本人のCSVを一括登録し、IDで絞り込んだ結果を照会・出力', async ({ page }) => {
+  const id = await openBatchRegistration(page)
   await expect(page.locator('script[src*=jquery]')).toHaveCount(0)
   await button(page, 'アップロード').click()
   await expect(page.locator('#multipartFile-error')).toContainText('ファイルを選択してください')
   await expect(button(page, 'アップロード')).toBeEnabled()
-  await page.getByLabel('ファイルを選択').setInputFiles({
-    name: 'batch.csv', mimeType: 'text/csv',
-    buffer: Buffer.from(`${id},170,64\r\n${id},170,65`),
-  })
-  await expect(page.locator('#multipartFile-error')).toBeHidden()
-  await button(page, 'アップロード').click()
+  await uploadBatch(page, id, id)
   await expect(page.getByText('登録件数 2')).toBeVisible()
   await expectLayout(page)
   await button(page, '確 定').click()
@@ -652,6 +679,20 @@ test('本人のCSVを一括登録して照会', async ({ page }) => {
   for (const value of ['64.000', '65.000']) {
     await expect(page.getByRole('cell', { name: value })).toBeVisible()
   }
+
+  // 登録日を含まない期間を指定し、IDが優先されることを確認する。
+  const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: '65.000', exact: true }) })
+  const detail = row.getByRole('link', { name: '詳細' })
+  const href = await detail.getAttribute('href')
+  const recordId = new URL(href!, page.url()).searchParams.get('seqHealthInfoId')
+  await page.getByLabel('健康情報ID（任意）').fill(recordId!)
+  await page.locator('#toHealthInfoRegDate').fill('2000-01-01')
+  await button(page, '検 索').click()
+  await expect(link(page, '詳細')).toHaveCount(1)
+  await expect(detail).toHaveAttribute('href', href!)
+  await expectChart(page, 1)
+  await expect(page.locator('#chart-data [data-weight]')).toHaveAttribute('data-weight', '65.000')
+  await download(page, link(page, 'CSVダウンロード'), 'csv')
 })
 
 test('設定変更と問い合わせのエラー修正・確認・完了', async ({ page }) => {
