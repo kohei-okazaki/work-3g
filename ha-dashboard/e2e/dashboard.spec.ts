@@ -33,13 +33,21 @@ async function createAccount(page: Page) {
 async function login(page: Page, fail = false) {
   const { email, password } = await createAccount(page)
   await page.goto('/login')
-  await page.getByPlaceholder('メールアドレス').fill(email)
-  await page.getByPlaceholder('パスワード').fill(fail ? 'wrong' : password)
+  await page.getByLabel('メールアドレス').fill(email)
+  await page.getByLabel('パスワード', { exact: true }).fill(fail ? 'wrong' : password)
   await button(page, 'ログイン').click()
   if (!fail) {
     await expect(page).toHaveURL(/\/top$/)
+    await expectLegacyLayout(page)
     await expect(page.getByRole('heading', { name: '最新の健康情報' })).toBeVisible()
   }
+}
+
+async function expectLegacyLayout(page: Page) {
+  await expect(page.locator('link[href$="/bootstrap.min.css"]')).toHaveCount(1)
+  await expect(page.locator('link[href*="/assets/common-"]')).toHaveCount(1)
+  await expect(page.locator('link[href*="/assets/ui-"]')).toHaveCount(0)
+  await expect(page.locator('body')).toHaveCSS('--color-brand', '')
 }
 
 async function expectFits(page: Page) {
@@ -100,6 +108,87 @@ async function download(page: Page, control: Locator, type: 'csv' | 'xlsx') {
   }
 }
 
+test('ログインの表示・キーボード操作・登録と回復への遷移', async ({ page }) => {
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', () => {
+      document.documentElement.dataset.cspViolation = 'true'
+    })
+  })
+  const response = await page.goto('/login')
+  const policy = process.env.DASHBOARD_CSP_REPORT_ONLY === 'true'
+    ? 'content-security-policy-report-only' : 'content-security-policy'
+  expect(response?.headers()[policy]).toContain("style-src 'self'")
+  await expect(page.locator('link[rel=stylesheet]')).toHaveCount(1)
+  await expect(page.locator('link[href*="/assets/ui-"]')).toHaveCount(1)
+  await expect(page.locator('body')).toHaveCSS('--color-brand', '#00776c')
+  await expect(page.locator('script[src*=jquery]')).toHaveCount(0)
+  await expectFits(page)
+  const help = button(page, 'ヘルプ')
+  await help.focus()
+  await page.keyboard.press('Enter')
+  const modal = page.getByRole('dialog', { name: 'ログインのヘルプ' })
+  await expect(modal.getByRole('table')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(modal).toBeHidden()
+  await expect(help).toBeFocused()
+  await page.keyboard.press('Tab')
+  const mail = page.getByLabel('メールアドレス')
+  await expect(mail).toBeFocused()
+  await expect(mail).toHaveCSS('outline-width', '3px')
+  await expect(page.locator('html[data-csp-violation]')).toHaveCount(0)
+  for (const [name, path] of [['ユーザ作成', '/accountregist/input'],
+    ['パスワードを忘れた場合', '/accountrecovery/index']] as const) {
+    await link(page, name).click()
+    await expect(page).toHaveURL(path)
+    await expectLegacyLayout(page)
+    await expectFits(page)
+    await page.goBack()
+    await expect(button(page, 'ログイン')).toBeEnabled()
+  }
+})
+
+test('ログインの入力進捗・パスワード表示と不正入力の送信抑止', async ({ page }) => {
+  let posts = 0
+  page.on('request', request => {
+    if (request.method() === 'POST') posts++
+  })
+  await page.goto('/login')
+  const progress = page.getByRole('progressbar')
+  const submit = button(page, 'ログイン')
+  const mail = page.getByLabel('メールアドレス')
+  const password = page.getByLabel('パスワード', { exact: true })
+  await expect(progress).toHaveJSProperty('value', 0)
+  await submit.click()
+  await expect(mail).toHaveAttribute('aria-invalid', 'true')
+  await expect(page.locator('#mailAddress-error')).toContainText('入力してください')
+  await mail.fill('invalid@example')
+  await expect(progress).toHaveJSProperty('value', 1)
+  await password.fill('test')
+  await expect(progress).toHaveJSProperty('value', 2)
+  const toggle = button(page, 'パスワードを表示')
+  await toggle.click()
+  await expect(password).toHaveAttribute('type', 'text')
+  await toggle.click()
+  await expect(password).toHaveAttribute('type', 'password')
+  await submit.click()
+  await expect(page.locator('#mailAddress-error')).toContainText('メールアドレスが正しくありません')
+  await mail.fill('valid@example.test')
+  await expect(page.locator('#mailAddress-error')).toBeHidden()
+  // 実際の送信直前で止め、履歴復帰までの状態を確認する。
+  await page.locator('#loginForm').evaluate((form: HTMLFormElement) => {
+    form.addEventListener('submit', event => event.preventDefault(), { once: true })
+    form.requestSubmit()
+  })
+  await expect(submit).toBeDisabled()
+  await expect(page.locator('[data-loading]')).toBeVisible()
+  await page.evaluate(() => window.dispatchEvent(new Event('pageshow')))
+  await expect(page.locator('[data-loading]')).toBeHidden()
+  await password.clear()
+  await expect(progress).toHaveJSProperty('value', 1)
+  await expect(submit).toBeEnabled()
+  expect(posts).toBe(0)
+})
+
 test('未認証の保護画面とログイン失敗', async ({ page }) => {
   for (const path of ['/top', '/healthinfo/input', '/healthinforeference/index']) {
     await page.goto(path)
@@ -117,6 +206,15 @@ test('未登録のTOP・メニューとモーダル・CSRF・ログアウト', a
   await expect(page.getByRole('alert')).toContainText('本日の健康情報が未登録です')
   await expect(page.locator('canvas [data-weight]')).toHaveCount(0)
   await expectFits(page)
+  await page.goto('/login')
+  await button(page, 'メニュー').click()
+  await button(page, 'BMI').click()
+  await expect(page.getByRole('dialog', { name: 'BMIについて' }).getByRole('table')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(button(page, 'BMI')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await link(page, 'ホーム').click()
+  await expectLegacyLayout(page)
   await openMenu(page, 'その他')
   await link(page, 'BMI').click()
   const dialog = page.getByRole('dialog')

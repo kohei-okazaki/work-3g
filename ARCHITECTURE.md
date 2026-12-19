@@ -61,7 +61,7 @@ flowchart LR
 | 領域 | リポジトリ上の宣言 |
 | --- | --- |
 | Java | Java 25、Spring Boot 4.2.0、Spring MVC / Security、Spring Batch 6.1.0、Thymeleaf、MyBatis 3.5.19、Apache Commons CSV 1.14.1、AWS SDK for Java v2。Flyway は実行時ライブラリ 12.11.0 と手動操作用 Maven プラグイン 13.13.0 を使う。[親 POM](ha-pom/pom.xml) · [DB POM](ha-db/pom.xml) |
-| 利用者 UI | Thymeleaf、Node.js 24.15.0、npm 11.12.1、Vite 8.4.4、TypeScript 6.0.3。配布用イメージは JRE 25 で実行する。[ビルド手順](ha-dashboard/README.md) · [package.json](ha-dashboard/package.json) · [Dockerfile](Dockerfile.ha-dashboard) |
+| 利用者 UI | Thymeleaf、Node.js 24.15.0、npm 11.12.1、Vite 8.4.4、TypeScript 6.0.3。ログイン画面は Tailwind CSS 4.3.5 の `ui` 入口、未移行画面は Bootstrap と `common` 入口を使う。配布用イメージは JRE 25 で実行する。[ビルド手順](ha-dashboard/README.md) · [共通 UI](ha-dashboard/UI.md) · [Dockerfile](Dockerfile.ha-dashboard) |
 | 管理者 UI | Node.js 24（Docker・CI）、Nuxt 4.6.4、Vue 3.5.44、Vuetify 4.3.0、Axios。[Dockerfile](Dockerfile.ha-root-front) · [package.json](ha-root/front/package.json) |
 | Python | Track は Python 3.14.11、Django 5.2.20、Django REST Framework 3.18.3、Gunicorn、boto3。計算 API は CloudFormation の既定で Python 3.14。[Track Dockerfile](Dockerfile.ha-track) · [Track 依存宣言](ha_track/requirements.txt) · [計算 API テンプレート](ha-calc-api/template.yaml) |
 | データ | MySQL 9.7.4（ローカルイメージと dev の変数例）、DynamoDB、S3。[Compose](ha-build/docker/docker-compose.yml) · [dev 変数例](ha-infra/terraform/01_applications/environments/dev/terraform.tfvars.example) |

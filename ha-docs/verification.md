@@ -52,7 +52,7 @@ Java のアプリ指定では Maven の `-pl` と `-am` で依存先を含める
 
 CodeBuild のランタイム・依存導入・キャッシュ・レポートグループは各 buildspec で管理する。Java は JUnit XML、Track は Cobertura、管理 UI は JUnit XML と Cobertura を収集する。計算 API は XML を生成し、下限判定と数値をビルドログで確認する。
 
-Dashboard 単体の確認は `bash ha-tools/scripts/verification/java.sh ha-dashboard` を使う。配布用イメージは [CD と同じ Dockerfile](../ha-infra/cd/buildspec-ha-dashboard-cd-dev.yml) で `docker build --platform linux/amd64 -f Dockerfile.ha-dashboard -t ha-dashboard:verify .` を実行する。Node ステージでビルドした資材を Maven に渡し、JRE ステージには実行 JAR をコピーする。JAR 内の `META-INF/dashboard/manifest.json` を取り出し、共通入口の `file` と `css` が `BOOT-INF/classes/` 配下にあること、起動後の `/login` が同じファイルを参照して HTTP 200 で取得できることを確認する。
+Dashboard 単体の確認は `bash ha-tools/scripts/verification/java.sh ha-dashboard` を使う。配布用イメージは [CD と同じ Dockerfile](../ha-infra/cd/buildspec-ha-dashboard-cd-dev.yml) で `docker build --platform linux/amd64 -f Dockerfile.ha-dashboard -t ha-dashboard:verify .` を実行する。Node ステージでテンプレートから Tailwind CSS を生成し、ビルド済み資材を Maven に渡す。JRE ステージには実行 JAR をコピーする。JAR 内の `META-INF/dashboard/manifest.json` を取り出し、各入口と静的 import の `file` と `css` が `BOOT-INF/classes/` 配下にあることを確認する。`/login` は `ui`、`/accountregist/input` と `/accountrecovery/index` は `common` の資材を HTTP 200 で取得し、両方の CSS を混在させない。
 
 [DashboardMySqlTest](../ha-dashboard/src/test/java/jp/co/ha/dashboard/DashboardMySqlTest.java) と [RootPasswordIntegrationTest](../ha-root/src/test/java/jp/co/ha/root/config/RootPasswordIntegrationTest.java) は専用の MySQL に ha-db の Flyway SQL を適用する。イメージ変更時は Compose とテストを揃える。TOP 表示の[架空データ](../ha-dashboard/src/test/resources/fixtures/dashboard-top.sql)は MockMvc テスト後にロールバックする。
 

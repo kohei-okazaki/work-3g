@@ -1,0 +1,58 @@
+@import "tailwindcss" source(none);
+@source "../../src/main/resources/templates/layout/ui";
+@source "../../src/main/resources/templates/login/index.html";
+
+@theme {
+  --font-sans: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+  --color-ink: #163c41;
+  --color-muted: #49656b;
+  --color-brand: #00776c;
+  --color-deep: #005c55;
+  --color-mist: #f0faf7;
+  --color-line: #d4e7e2;
+  --color-danger: #ad253a;
+  --color-focus: #1064ce;
+  --shadow-panel: 0 16px 48px #114d4512, 0 3px 8px #114d4508;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+  button:enabled { cursor: pointer; }
+  :disabled { @apply cursor-not-allowed bg-slate-200 text-slate-600; }
+}
+
+@layer components {
+  .ui-link {
+    @apply font-semibold text-brand underline-offset-4 hover:text-deep hover:underline;
+  }
+  .ui-button {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-5 py-3 font-bold;
+  }
+  .ui-primary {
+    @apply border-transparent bg-brand text-white enabled:hover:bg-deep;
+  }
+  .ui-secondary {
+    @apply border-brand bg-white text-brand hover:bg-mist;
+  }
+  .ui-button:disabled {
+    @apply border-transparent bg-slate-200 text-slate-600;
+  }
+  .ui-input {
+    @apply min-h-12 w-full rounded-xl border border-[#819c9b] px-4 py-3 text-base
+      placeholder:text-slate-500 focus:border-brand aria-invalid:border-danger;
+  }
+  .ui-table, .modal-body table {
+    @apply w-full text-left text-sm leading-relaxed;
+    & th, & td { @apply border-b border-line p-3 align-top; }
+    & th { @apply bg-mist font-semibold; }
+  }
+  .ui-progress {
+    @apply h-1.5 w-16 appearance-none overflow-hidden rounded-full bg-line text-brand;
+    &::-webkit-progress-bar { background: var(--color-line); }
+    &::-webkit-progress-value { background: var(--color-brand); }
+    &::-moz-progress-bar { background: var(--color-brand); }
+  }
+}

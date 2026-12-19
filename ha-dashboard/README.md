@@ -44,7 +44,8 @@ java -jar ha-dashboard/target/dashbaord-1.0.0.jar
 
 ### 編集元と配信
 
-- [frontend/entries/common.ts](frontend/entries/common.ts) が現行レイアウトの共通入口です。既存の `forms.js` と [frontend/styles/common.css](frontend/styles/common.css) 経由の `mobile.css` を束ねます。再利用する DOM 処理は `frontend/components/` に置きます。
+- ログイン画面は [ui.ts](frontend/entries/ui.ts) と [Tailwind CSS](frontend/styles/ui.css) を使います。新しい画面を移行する際は[共通 UI の使い方](UI.md)に従ってテンプレートを検出対象に追加します。
+- 未移行画面は [common.ts](frontend/entries/common.ts) で既存の `forms.js` と [common.css](frontend/styles/common.css) 経由の `mobile.css` を束ねます。再利用する DOM 処理は `frontend/components/` に置きます。
 - 画面専用の処理は `frontend/entries/<画面名>.ts` に置き、[vite.config.ts](vite.config.ts) の `entries` に追加します。対象画面から `th:replace="~{layout/assets :: 画面名}"` で対応するフラグメントを読み込みます。
 - Vite は `META-INF/dashboard/manifest.json` の入口と静的 import から、ハッシュ付き JS・CSS を参照する `templates/layout/assets.html` を生成します。[共通レイアウト](src/main/resources/templates/layout/template.html) の `common` フラグメントは Thymeleaf の URL 式でコンテキストパスを補い、同一オリジンの `/static/assets/` を参照します。
 - `npm --prefix ha-dashboard run build` は `typecheck`、`lint`、`test`、本番用の最小化ビルドを順に実行します。依存の監査は `npm --prefix ha-dashboard run audit`、Java を含む検証は [品質検証手順](../ha-docs/verification.md) を参照してください。

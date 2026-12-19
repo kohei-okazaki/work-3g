@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:fragment="layout(title, body, actions)">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:replace="${title}"></title>
+  <link rel="icon" th:href="@{/static/image/favicon.png}">
+  <th:block th:replace="~{layout/assets :: ui}"></th:block>
+</head>
+<body class="flex min-h-dvh flex-col bg-mist text-ink wrap-anywhere" th:with="userId=${session['seqUserId']}">
+  <header th:replace="~{layout/ui/page :: siteHeader(${actions})}"></header>
+  <main class="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-8">
+    <nav th:replace="~{layout/ui/page :: breadcrumbs}"></nav>
+    <th:block th:replace="${body}"></th:block>
+  </main>
+  <footer th:replace="~{layout/ui/page :: siteFooter}"></footer>
+</body>
+</html>
+
+<header th:fragment="siteHeader(actions)" class="border-b border-line bg-white">
+  <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-8 sm:py-4">
+    <a id="appTitle" th:href="${userId == null} ? @{/login} : @{/top}"
+       class="flex items-center gap-2 font-bold tracking-wide sm:text-xl">
+      <svg aria-hidden="true" class="size-9 text-brand sm:size-10" viewBox="0 0 40 40" fill="currentColor">
+        <path d="M20 37C16 34 1 24 1 14A10.5 10.5 0 0 1 20 8a10.5 10.5 0 0 1 19 6c0 10-15 20-19 23Z"/>
+        <path d="M6 20h8l4-9 5 16 3-7h8" fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round"/>
+      </svg>
+      <span th:text="#{healthInfoAppName}"></span>
+    </a>
+    <th:block th:replace="${actions}"></th:block>
+    <nav th:replace="~{layout/ui/page :: navigation}"></nav>
+  </div>
+</header>
+
+<nav th:fragment="navigation" th:if="${userId != null}" aria-label="メイン" class="flex flex-wrap items-center gap-4">
+  <a class="ui-link" th:href="@{/accountsetting/input}" th:text="|ユーザID ${userId}|"></a>
+  <button type="button" class="ui-link py-3" data-dialog="menu" aria-haspopup="dialog">メニュー</button>
+  <dialog th:replace="~{layout/ui/components :: modal('menu', 'メニュー', ~{layout/ui/page :: #menu-links})}">
+    <div id="menu-links" class="grid gap-4 sm:grid-cols-2">
+      <a class="ui-link" th:href="@{/healthinfo/input}">健康情報入力</a>
+      <a class="ui-link hidden md:block" th:href="@{/healthinfofile/input}">一括登録</a>
+      <a class="ui-link" th:href="@{/healthinforeference/index}">健康情報照会</a>
+      <a class="ui-link" th:href="@{/accountsetting/input}">設定変更</a>
+      <a class="ui-link" th:href="@{/caloriecalc/index}">カロリー計算</a>
+      <a class="ui-link" th:href="@{/breathingcapacity/index}">肺活量計算</a>
+      <button type="button" class="ui-link text-left" data-dialog="bmi" aria-haspopup="dialog">BMI</button>
+      <button type="button" class="ui-link text-left" data-dialog="standardWeight" aria-haspopup="dialog">標準体重</button>
+      <button type="button" class="ui-link text-left" data-dialog="baseMetabolism" aria-haspopup="dialog">基礎代謝量</button>
+    </div>
+  </dialog>
+  <dialog th:replace="~{layout/ui/components :: modal('bmi', 'BMIについて', ~{layout/bmi-modal :: .modal-body})}"></dialog>
+  <dialog th:replace="~{layout/ui/components :: modal('standardWeight', '標準体重について', ~{layout/standardweight-modal :: .modal-body})}"></dialog>
+  <dialog th:replace="~{layout/ui/components :: modal('baseMetabolism', '基礎代謝量について', ~{layout/basemetabolism-modal :: .modal-body})}"></dialog>
+  <form th:action="@{/logout}" method="post">
+    <button class="ui-link py-3" type="submit">ログアウト</button>
+  </form>
+</nav>
+
+<nav th:fragment="breadcrumbs" th:if="${!#lists.isEmpty(breadcrumbList)}" aria-label="パンくずリスト">
+  <ol class="mb-6 flex flex-wrap gap-2 text-sm">
+    <li th:each="item, status : ${breadcrumbList}">
+      <span th:unless="${status.first}" class="mr-2" aria-hidden="true">/</span>
+      <a th:unless="${item.current}" class="ui-link" th:href="@{${item.url}}" th:text="${item.viewName}"></a>
+      <span th:if="${item.current}" aria-current="page" th:text="${item.viewName}"></span>
+    </li>
+  </ol>
+</nav>
+
+<footer th:fragment="siteFooter" class="border-t border-line bg-white py-5 text-sm text-muted">
+  <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 sm:px-8">
+    <span th:text="|© ${#dates.format(#dates.createNow(), 'yyyy')} HealthInfo App|"></span>
+    <nav th:if="${userId != null}" aria-label="フッター" class="flex gap-4">
+      <a class="ui-link" th:href="@{/top}">ホーム</a>
+      <a class="ui-link" th:href="@{/news/list}">お知らせ</a>
+    </nav>
+    <span th:text="|version #{appVersion}|"></span>
+  </div>
+</footer>

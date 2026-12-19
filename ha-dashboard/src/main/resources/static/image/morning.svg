@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 350" fill="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#cdeeea"/><stop offset="1" stop-color="#fffbdc"/>
+    </linearGradient>
+    <linearGradient id="grass" x2="0" y2="1">
+      <stop stop-color="#93d89b"/><stop offset="1" stop-color="#50b8a0"/>
+    </linearGradient>
+    <clipPath id="park">
+      <path d="M30 222C11 153 77 71 166 70c78-1 92-57 188-57 108 0 144 81 169 120 26 41 75 58 55 113-25 69-168 91-294 91C138 337 48 290 30 222Z"/>
+    </clipPath>
+    <g id="tree">
+      <path d="M0 0C-38 0-34-45-16-85c9-21 20-20 30 1C35-40 39 0 0 0" fill="currentColor"/>
+      <path d="M0 18v-87m0 45 15-18m-15 4-12-15" stroke="#195c57" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <path id="cloud" d="M0 0Q2-16 19-13C22-43 64-40 66-16Q86-20 91 0Z" fill="white"/>
+  </defs>
+  <g clip-path="url(#park)">
+    <path fill="url(#sky)" d="M0 0h600v220H0z"/>
+    <circle cx="393" cy="102" r="54" fill="#fff7cd"/>
+    <circle cx="393" cy="102" r="40" fill="#ffd170"/>
+    <use href="#cloud" x="101" y="125"/>
+    <use href="#cloud" x="423" y="101"/>
+    <use href="#cloud" transform="translate(270 95) scale(.55)"/>
+    <path d="M0 190Q101 102 204 165T398 137Q479 75 600 161V230H0" fill="#9bd5c4"/>
+    <path d="M0 136Q115 115 248 181Q304 207 433 159T600 157V260H0" fill="#65bda8"/>
+    <path d="M0 193Q152 145 299 200T600 182V350H0" fill="url(#grass)"/>
+    <path d="M0 250Q184 224 273 271T600 196V350H0" fill="#36a292"/>
+    <path d="M340 211C420 224 471 246 330 256 188 266 173 304 195 350H401C263 294 326 280 403 263 514 239 404 216 340 211Z" fill="#fff1cd"/>
+    <use href="#tree" transform="translate(148 204) scale(.65)" color="#329b82"/>
+    <use href="#tree" transform="translate(475 190) scale(.55)" color="#258a7b"/>
+    <use href="#tree" transform="translate(520 216) scale(1.12)" color="#007d72"/>
+    <use href="#tree" transform="translate(559 238) scale(.75)" color="#54b686"/>
+    <ellipse cx="318" cy="279" rx="73" ry="6" fill="#bfa678" opacity=".3"/>
+    <path d="M0 261q26-32 60-15 46-39 75 20 36-7 44 36l-9 54H0m600-111q-54-32-75 30-55-8-56 29-51-5-55 43h186" fill="#00796d"/>
+    <path d="M76 299q15-33 38-9-1-41 28-34 0 22-13 33 26-23 40-9-14 22-41 24m329 20q-16-16-6-32 17 4 21 19 0-38 34-44-1 28-24 42 28-15 40-2" fill="#79cca0"/>
+    <g fill="#ffdf88">
+      <circle cx="97" cy="263" r="4"/><circle cx="114" cy="251" r="3"/><circle cx="520" cy="283" r="4"/><circle cx="536" cy="274" r="3"/>
+    </g>
+  </g>
+  <use href="#tree" transform="translate(87 221) scale(1.48)" color="#0e8e7f"/>
+  <use href="#tree" transform="translate(42 232) scale(.82)" color="#66bf8f"/>
+  <path d="M192 58q9-1 14 7 2-9 13-11m4 24q6-1 10 4 3-6 9-7m-78 4q6-1 10 4 3-6 9-7" stroke="#26736f" stroke-width="3" stroke-linecap="round"/>
+  <!-- 園路を走る人 -->
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="m290 199 55 19-12 49m-51-65-28 42-47-14" stroke="#153e51" stroke-width="20"/>
+    <path d="m324 269 18 2 13 8h-33zm-120-50-4 18 2 14q-11 1-10-9l3-25Z" fill="#ed7257"/>
+    <path d="m323 280 33 1m-155-29q-11 0-10-12l3-22" stroke="white" stroke-width="4"/>
+    <path d="m302 127-11 19m-1 6-35 6-13 25m71-29 18 21 28-23" stroke="#c97350" stroke-width="13"/>
+    <path d="M298 138q-19-1-37 10l6 19 12-4-14 34q18 14 43 12l10-39 7 7 15-16-23-20-13 4Z" fill="#ff865e"/>
+    <path d="m278 165 3-11-18 10m18 12 25 24h-39" fill="#eb634d"/>
+    <path d="M294 110q-6-21-26-7t-34-2q3 34 36 20t24-11" fill="#143e4c"/>
+    <path d="M290 111q2-19 24-12 13 4 13 19l3 6-5 2q-1 17-21 7Z" fill="#df8960"/>
+    <path d="M324 106q-7 1-16 10-10-8-8 5l-7 6q-15-11-4-27 7-13 25-7 12 3 10 13" fill="#153e51"/>
+    <path d="m288 103-3 10" stroke="#ffb960" stroke-width="4"/>
+  </g>
+</svg>

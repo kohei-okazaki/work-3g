@@ -9,7 +9,7 @@ ha-dashboard/
   package.json, package-lock.json, vite.config.ts, tsconfig.json
   frontend/
     build/                 # manifest から資材の参照を組み立てる処理とテスト
-    styles/                # 現行の共通 CSS。新レイアウトのスタイルは #1353 で追加
+    styles/                # 未移行画面の common.css と Tailwind 用の ui.css
     entries/               # 共通入口と画面別入口（login, top, reference 等）
     components/            # メニュー、モーダル、進捗、グラフの初期化
   src/main/resources/
@@ -46,7 +46,7 @@ TypeScript はフォーム補助、DOM イベントとデータの受け渡し�
 
 | 任意ライブラリ | #1351 の採否方針と判断理由 |
 | --- | --- |
-| daisyUI | 初期案は見送り。カード・入力・アラートの再利用は Thymeleaf Fragment と Tailwind で賄える。追加するとテーマやコンポーネントクラスの更新・既存 CSS との共存確認が増える。#1353 のログイン試作で共通部品の重複、テーマ上書き量、フォーカス表示を比較し、保守量が減る場合に採用を確定する。[公式導入手順](https://daisyui.com/docs/install/) |
+| daisyUI | #1353 で不採用を確定。ログインに必要な外観は Tailwind のテーマと共通部品で一元化できた。フォーム連携やダイアログ制御は引き続き必要で、追加テーマの維持に見合う重複がなかった。[比較と判断](../../../../ha-dashboard/UI.md#daisyui-の採否) |
 | htmx | 現行は結果を含む HTML 全体への遷移とファイル取得で完結するため見送り。部分 HTML の契約、履歴、セッション失効、エラー時の差し替えテストが増える。将来、再読み込みを避ける明確な画面要件ができた時点で再評価する。[公式ドキュメント](https://htmx.org/docs/) |
 | Motion | 見送り。現在のスクロール・開閉・進捗は CSS と標準 DOM で足りる。追加ライブラリの転送とアニメーションのライフサイクル管理を避け、prefers-reduced-motion に対応する。複数要素の同期など具体的な要件が出れば再評価する。[公式ドキュメント](https://motion.dev/docs/quick-start) |
 

@@ -1,0 +1,46 @@
+<section th:fragment="card(content)" class="rounded-3xl border border-line bg-white p-6 shadow-panel sm:p-10">
+  <th:block th:replace="${content}"></th:block>
+</section>
+
+<div th:fragment="alert(message, error)" role="alert" th:text="${message}"
+     class="rounded-xl border p-4 text-sm leading-relaxed"
+     th:classappend="${error} ? 'border-rose-300 bg-rose-50 text-danger' : 'border-line bg-mist text-deep'"></div>
+
+<div th:fragment="field(name, label, control)" th:with="invalid=${#fields.hasErrors(name)}">
+  <label class="mb-2 block text-sm font-bold" th:for="${name}" th:text="${label}"></label>
+  <div class="relative">
+    <th:block th:replace="${control}"></th:block>
+  </div>
+  <p th:replace="~{layout/ui/components :: error(${name}, ${invalid})}"></p>
+</div>
+
+<p th:fragment="error(name, invalid)" th:id="|${name}-error|" th:hidden="${!invalid}"
+   role="alert" class="mt-2 text-sm font-semibold text-danger">
+  <span th:if="${invalid}" th:errors="*{__${name}__}"></span>
+</p>
+
+<button th:fragment="submit(id, label)" th:id="${id}" type="submit" class="ui-button ui-primary w-full">
+  <span th:text="${label}"></span>
+  <span th:replace="~{layout/ui/components :: loading}"></span>
+</button>
+
+<span th:fragment="loading" hidden data-loading role="status">
+  <span class="sr-only">送信中</span>
+  <span class="block size-5 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin"></span>
+</span>
+
+<div th:fragment="dataTable(caption, rows)" tabindex="0" role="region" th:aria-label="${caption}" class="overflow-x-auto">
+  <table class="ui-table">
+    <caption class="sr-only" th:text="${caption}"></caption>
+    <th:block th:replace="${rows}"></th:block>
+  </table>
+</div>
+
+<dialog th:fragment="modal(id, title, content)" th:id="${id}" th:aria-labelledby="|${id}-title|"
+        class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-6 text-ink shadow-panel backdrop:bg-ink/50">
+  <h2 th:id="|${id}-title|" th:text="${title}" class="mb-4 text-xl font-bold"></h2>
+  <th:block th:replace="${content}"></th:block>
+  <form method="dialog" class="mt-6 text-right">
+    <button type="submit" class="ui-button ui-secondary">閉じる</button>
+  </form>
+</dialog>

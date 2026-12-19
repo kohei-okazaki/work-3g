@@ -1,7 +1,11 @@
+import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, type Manifest } from 'vite'
 import { renderAssets } from './frontend/build/assets.ts'
 
-const entries = { common: 'frontend/entries/common.ts' }
+const entries = {
+  common: 'frontend/entries/common.ts',
+  ui: 'frontend/entries/ui.ts',
+}
 const manifestFile = 'META-INF/dashboard/manifest.json'
 
 export default defineConfig(({ mode }) => ({
@@ -14,7 +18,7 @@ export default defineConfig(({ mode }) => ({
     minify: mode === 'production',
     rolldownOptions: { input: entries },
   },
-  plugins: [{
+  plugins: [tailwindcss(), {
     name: 'dashboard-thymeleaf-assets',
     generateBundle: {
       order: 'post',

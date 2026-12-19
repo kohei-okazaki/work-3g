@@ -125,33 +125,59 @@ public class DashboardCsrfWebTest {
     }
 
     /**
-     * ログイン前でもコンテキストパス配下で共通入口の JS と CSS を取得できることを確認する。
+     * 公開画面から新旧それぞれの入口だけを参照し、コンテキストパス配下で取得できることを確認する。
      *
+     * @param path
+     *     公開画面のパス
+     * @param name
+     *     画面のレイアウトに対応する Vite 入口
      * @throws Exception
      *     画面の取得または生成資材の読み込みに失敗した場合
      */
-    @Test
-    void servesBundledLoginAssets() throws Exception {
+    @ParameterizedTest
+    @CsvSource({ "/login, ui", "/accountregist/input, common", "/accountrecovery/index, common" })
+    void servesBundledAssets(String path, String name) throws Exception {
         String prefix = "/dashboard";
-        var response = mvc.perform(get(prefix + "/login").contextPath(prefix))
+        var response = mvc.perform(get(prefix + path).contextPath(prefix))
                 .andExpect(status().isOk()).andReturn().getResponse();
         var html = Jsoup.parse(response.getContentAsString(StandardCharsets.UTF_8));
         var manifest = new ClassPathResource("META-INF/dashboard/manifest.json");
         var entry = JsonMapper.builder().build().readTree(manifest.getContentAsByteArray())
-                .required("frontend/entries/common.ts");
+                .required("frontend/entries/" + name + ".ts");
         String script = entry.required("file").asString();
         String style = entry.required("css").required(0).asString();
+        assertEquals(1, html.select("script[type=module]").size());
+        assertEquals(1, html.select("link[href^=/dashboard/static/assets/]").size());
+        assertEquals("ui".equals(name), html.select("link[href*=bootstrap]").isEmpty());
         assertEquals(prefix + "/" + script, html.select("script[type=module]").attr("src"));
         assertEquals(prefix + "/" + style, html.select("link[href^=/dashboard/static/assets/]").attr("href"));
         assertTrue(html.select("[src$=/common/forms.js], [href$=/css/mobile.css]").isEmpty());
         for (String file : new String[] { script, style }) {
-            assertTrue(file.matches("static/assets/common-[\\w-]+\\.(js|css)"));
+            assertTrue(file.matches("static/assets/" + name + "-[\\w-]+\\.(js|css)"));
             mvc.perform(get(prefix + "/" + file).contextPath(prefix))
                     .andExpect(status().isOk())
                     .andExpect(content().bytes(new ClassPathResource(file).getContentAsByteArray()));
         }
         mvc.perform(get(prefix + "/static/META-INF/dashboard/manifest.json").contextPath(prefix))
                 .andExpect(status().isNotFound());
+    }
+
+    /**
+     * ログイン済みで公開画面を開いたときも、説明本文とトークン付きログアウトを利用できる。
+     *
+     * @throws Exception
+     *     ログインまたは画面要求に失敗した場合
+     */
+    @Test
+    void rendersSignedInNavigation() throws Exception {
+        login();
+        var response = mvc.perform(get("/login").session(session))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        var html = Jsoup.parse(response.getContentAsString(StandardCharsets.UTF_8));
+        assertEquals(1, html.select("form[action=/logout][method=post] input[name=_csrf]").size());
+        assertEquals(3, html.select("dialog .modal-body").size());
+        assertEquals(1, html.select("#menu a[href=/healthinforeference/index]").size());
+        assertTrue(html.select("link[href*=bootstrap], script[src*=jquery]").isEmpty());
     }
 
     /**
