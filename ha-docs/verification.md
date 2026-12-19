@@ -33,6 +33,8 @@ Java・Python・Terraform はモジュール名の代わりに `--all` を渡す
 
 **結合・E2E は別途実行する。** Java の integration タグ（OpenAPI、専用 MySQL）、DynamoDB Local、Playwright は専用環境や明示的な有効化が必要。[結合テスト手順](content/04_plans/1275-phase2/plan.md)で影響するものを追加する。認証・認可、回帰テストも影響範囲から外さない。
 
+Dashboard の画面・セキュリティ・出力機能は、[Playwright の準備と失敗時の調査](../ha-dashboard/README.md#ブラウザー回帰テスト)に従う。`java.sh ha-dashboard` が成功した直後は、ブラウザーを導入して `npm --prefix ha-dashboard run test:e2e:prebuilt` を実行する。資材の編集後や単独実行では `npm --prefix ha-dashboard run test:e2e` でビルドし直す。Java CodeBuild は Dashboard ジョブだけでこの結合テストを追加実行する。Docker デーモンに加え、Playwright の OS 依存を導入できる Linux イメージとダウンロード先への接続が必要。
+
 ## 検証範囲と出力先
 
 [Java の行カバレッジ下限と JUnit 拡充前後の比較](java-coverage.md)
@@ -41,6 +43,7 @@ Java・Python・Terraform はモジュール名の代わりに `--all` を渡す
 | --- | --- | --- |
 | Java | [親 POM](../ha-pom/pom.xml) の `clean verify`（`local,ci-quality`、`!integration`）でコンパイル、JUnit、JaCoCo、Checkstyle、SpotBugs、既知指摘比較を各1回実行 | 各モジュールの `target/` 以下の `surefire-reports/`、`failsafe-reports/`（生成時）、`checkstyle-result.xml`、`spotbugsXml.xml`、`site/jacoco/index.html` と `jacoco.xml` |
 | Dashboard の画面資材 | `java.sh` が `npm audit` を実行し、high 以上で失敗する。[Dashboard POM](../ha-dashboard/pom.xml) が `npm ci` と [本番ビルド](../ha-dashboard/package.json)（strict 型検査、ESLint、Node テスト、Vite）を実行 | `ha-dashboard/target/generated-resources/dashboard/` と実行 JAR。MockMvc でログイン画面の参照先と配信内容、テンプレート検査で CSP の規約を確認 |
+| Dashboard の E2E | [3ブラウザー×3画面幅](../ha-dashboard/playwright.config.ts) で認証、TOP、単票・一括登録、照会、ファイル受信、共通 UI を検証 | `ha-dashboard/target/playwright.xml` を Java CI の JUnit レポートに収集。ケース名・結果・所要時間と失敗位置を記録し、画面内容と通信本文は保存しない |
 | Python | Ruff check・format check の後、Track は Django のシステムチェックと単体テスト、計算 API は unittest。いずれも Coverage で実行 | サービスごとの `coverage.xml` とログの合計。下限は各 `.coveragerc` |
 | 管理 UI | [npm scripts](../ha-root/front/package.json) の lint、typecheck、test:coverage。Vitest は1回 | `ha-root/front/reports/junit.xml`、`ha-root/front/coverage/` の HTML・Cobertura。下限は [vitest.config.mjs](../ha-root/front/vitest.config.mjs) |
 | Terraform | dev と子モジュールの .tf を一時コピーし、[既存の検証処理](../.agents/skills/terraform-development/scripts/validate.sh)で再帰的 fmt チェック、`init -backend=false -input=false`、validate、dev に設定があれば TFLint | 終了コードと診断ログ。ローカルの tfvars・state・ロックはコピーしない。AWS リソースへの反映、実環境や drift の確認は行わない |

@@ -509,6 +509,8 @@ input[type="radio"] {
 
   .header {
     position: sticky;
+    /* 固定メニューの配置基準をビューポートに保つ。 */
+    backdrop-filter: none;
     top: 0;
     z-index: 1030;
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.16);

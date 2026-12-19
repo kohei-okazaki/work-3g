@@ -11,13 +11,17 @@
     "dev": "vite build --mode development",
     "watch": "npm run dev -- --watch",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint frontend vite.config.ts eslint.config.js --max-warnings=0",
+    "lint": "eslint frontend e2e playwright.config.ts vite.config.ts eslint.config.js --max-warnings=0",
+    "e2e:install": "playwright install chromium firefox webkit",
+    "test:e2e": "npm run build && npm run test:e2e:prebuilt",
+    "test:e2e:prebuilt": "mvn -B -ntp -f ../ha-pom/pom.xml -pl :ha-dashboard -am -P local -Ddashboard.assets.prebuilt=true -Dtest=DashboardPlaywrightIT -Dsurefire.failIfNoSpecifiedTests=false test",
     "test": "node --test frontend/build/*.test.ts",
     "build": "npm run typecheck && npm run lint && npm test && vite build",
     "audit": "npm audit --audit-level=high"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
     "@types/node": "24.19.5",
     "eslint": "10.17.0",
     "typescript": "6.0.3",

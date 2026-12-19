@@ -6,6 +6,8 @@ COPY ha-dashboard/package*.json ./
 RUN npm ci
 COPY ha-dashboard/vite.config.ts ha-dashboard/tsconfig.json ha-dashboard/eslint.config.js ./
 COPY ha-dashboard/frontend/ frontend/
+COPY ha-dashboard/playwright.config.ts ./
+COPY ha-dashboard/e2e/ e2e/
 COPY ha-dashboard/src/main/resources/static/ src/main/resources/static/
 RUN npm run build
 

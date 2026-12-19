@@ -11,5 +11,5 @@
     "erasableSyntaxOnly": true,
     "noUncheckedIndexedAccess": true
   },
-  "include": ["frontend/**/*.ts", "vite.config.ts"]
+  "include": ["frontend/**/*.ts", "vite.config.ts", "playwright.config.ts", "e2e/**/*.ts"]
 }

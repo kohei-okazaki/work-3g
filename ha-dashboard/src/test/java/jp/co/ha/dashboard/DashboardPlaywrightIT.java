@@ -1,0 +1,146 @@
+package jp.co.ha.dashboard;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import java.io.ByteArrayInputStream;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.ConcurrentHashMap;
+
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.web.multipart.MultipartFile;
+
+import jp.co.ha.business.api.healthinfoapp.HealthInfoRegistApi;
+import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
+import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
+import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
+import jp.co.ha.business.api.healthinfoapp.service.HealthInfoRegistService;
+import jp.co.ha.business.api.node.response.BasicHealthInfoCalcApiResponse;
+import jp.co.ha.business.component.ApiLogComponent;
+import jp.co.ha.business.component.BasicHealthInfoCalcApiComponent;
+import jp.co.ha.common.aws.AwsS3Component;
+import jp.co.ha.common.aws.AwsSesComponent;
+import jp.co.ha.common.crypt.AesCrypter;
+import jp.co.ha.common.exception.BaseException;
+import jp.co.ha.common.web.api.ApiConnectInfo;
+
+/**
+ * 専用MySQLと実際の認証チェーンを使うDashboardをPlaywrightの実行中だけ公開する。
+ *
+ * @version 1.0.0
+ */
+@Tag("integration")
+@DashboardMySqlTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+@MockitoBean(types = { ApiLogComponent.class, AwsSesComponent.class })
+public class DashboardPlaywrightIT {
+
+    /** 照会CSVとブラウザーの一時出力をテスト終了時に破棄する。 */
+    @TempDir
+    static Path temporaryDirectory;
+    /** メールアドレス用の外部鍵を参照しないための代替 */
+    @MockitoBean
+    private AesCrypter crypter;
+    /** 一括登録ファイルの保存先 */
+    @MockitoBean
+    private AwsS3Component storage;
+    /** 登録APIへのHTTP通信の代替 */
+    @MockitoBean
+    private HealthInfoRegistApi api;
+    /** 外部の基礎健康情報計算APIの代替 */
+    @MockitoBean
+    private BasicHealthInfoCalcApiComponent calculator;
+
+    /**
+     * ブラウザーの接続先とファイル出力をローカルに限定する。
+     *
+     * @param registry
+     *     テスト用設定
+     */
+    @DynamicPropertySource
+    static void configure(DynamicPropertyRegistry registry) {
+        registry.add("server.address", () -> "127.0.0.1");
+        registry.add("reference.file.path", () -> temporaryDirectory.toString());
+        registry.add("logging.level.jp.co.ha", () -> "OFF");
+    }
+
+    /**
+     * 外部通信だけを置き換え、ブラウザーの終了コードを検証する。
+     *
+     * @param port
+     *     組み込みサーバーのポート
+     * @param service
+     *     登録APIの利用判定と保存処理
+     * @throws Exception
+     *     テストデータの準備またはプロセスの実行に失敗した場合
+     */
+    @Test
+    void runsBrowsers(@LocalServerPort int port,
+            @Autowired HealthInfoRegistService service) throws Exception {
+        when(crypter.encrypt(anyString())).thenAnswer(call -> call.getArgument(0));
+        when(crypter.decrypt(anyString())).thenAnswer(call -> call.getArgument(0));
+        var uploads = new ConcurrentHashMap<String, byte[]>();
+        doAnswer(call -> {
+            MultipartFile file = call.getArgument(1);
+            uploads.put(call.getArgument(0), file.getBytes());
+            return null;
+        }).when(storage).putFile(anyString(), any(MultipartFile.class));
+        when(storage.getS3ObjectByKey(anyString())).thenAnswer(
+                call -> new ByteArrayInputStream(uploads.remove(call.getArgument(0))));
+        configureRegistration(service);
+
+        var command = new ProcessBuilder("node", "node_modules/@playwright/test/cli.js", "test");
+        command.environment().put("DASHBOARD_PORT", Integer.toString(port));
+        command.environment().put("DASHBOARD_OUTPUT", temporaryDirectory.resolve("browser").toString());
+        var report = Path.of("target", "playwright.xml");
+        Files.deleteIfExists(report);
+        Process process = command.redirectErrorStream(true).start();
+        try (var output = process.inputReader(StandardCharsets.UTF_8)) {
+            output.lines().filter(line -> line.startsWith("[E2E]")).forEach(System.out::println);
+            assertEquals(0, process.waitFor(), "Playwright失敗。target/playwright.xmlを確認してください");
+            assertTrue(Files.size(report) > 0);
+            assertTrue(uploads.isEmpty());
+        } finally {
+            process.destroyForcibly();
+        }
+    }
+
+    /**
+     * HTTPのパスとヘッダーから所有者とAPIキーを渡し、実際の登録サービスで保存する。
+     *
+     * @param service
+     *     登録APIの業務処理
+     * @throws BaseException
+     *     APIの代替処理の準備に失敗した場合
+     */
+    private void configureRegistration(HealthInfoRegistService service) throws BaseException {
+        var calculation = new BasicHealthInfoCalcApiResponse();
+        var values = new BasicHealthInfoCalcApiResponse.BasicHealthInfo();
+        values.setBmi(new BigDecimal("22.491"));
+        values.setStandardWeight(new BigDecimal("63.580"));
+        calculation.setBasicHealthInfo(values);
+        when(calculator.callBasicHealthInfoCalcApi(any(), any())).thenReturn(calculation);
+        when(api.callApi(any(), any())).thenAnswer(call -> {
+            HealthInfoRegistApiRequest request = call.getArgument(0);
+            ApiConnectInfo connection = call.getArgument(1);
+            String[] path = connection.getUrlSupplier().get().split("/");
+            request.setSeqUserId(Long.valueOf(path[path.length - 2]));
+            request.setApiKey(connection.getHeaderMap().get(ApiConnectInfo.X_API_KEY));
+            service.checkRequest(request);
+            var response = new HealthInfoRegistApiResponse();
+            service.execute(request, response);
+            response.setResultType(ResultType.SUCCESS);
+            return response;
+        });
+    }
+}

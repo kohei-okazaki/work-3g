@@ -49,6 +49,29 @@ java -jar ha-dashboard/target/dashbaord-1.0.0.jar
 - Vite は `META-INF/dashboard/manifest.json` の入口と静的 import から、ハッシュ付き JS・CSS を参照する `templates/layout/assets.html` を生成します。[共通レイアウト](src/main/resources/templates/layout/template.html) の `common` フラグメントは Thymeleaf の URL 式でコンテキストパスを補い、同一オリジンの `/static/assets/` を参照します。
 - `npm --prefix ha-dashboard run build` は `typecheck`、`lint`、`test`、本番用の最小化ビルドを順に実行します。依存の監査は `npm --prefix ha-dashboard run audit`、Java を含む検証は [品質検証手順](../ha-docs/verification.md) を参照してください。
 
+## ブラウザー回帰テスト
+
+JDK 25、Maven 3.9、上記の Node.js と npm、Docker デーモンを同じ環境で利用できるようにします。Testcontainers の MySQL 9.7.4 と Playwright のブラウザーを取得できる環境で、リポジトリルートから実行します。開発 DB、アプリの事前起動、AWS の認証情報は不要です。
+
+```bash
+npm --prefix ha-dashboard ci
+npm --prefix ha-dashboard run e2e:install
+npm --prefix ha-dashboard run test:e2e
+```
+
+Linux で OS 依存も導入する場合は、対応する Ubuntu などでインストール行を `npm --prefix ha-dashboard run e2e:install -- --with-deps` にします。ブラウザーは初回と Playwright の更新時に導入します。Maven や IDE が同じ `target/` を同時に書き換えないようにしてください。
+
+- [実行設定](playwright.config.ts) は Chromium・Firefox・WebKit の各エンジンで PC（1440×900）、タブレット（820×1180）、スマートフォン（390×844）を検証します。後者2つはタッチを有効にした画面幅のエミュレーションです。実機の Safari、仮想キーボードや端末固有の表示は別途確認します。
+- [テスト用サーバー](src/test/java/jp/co/ha/dashboard/DashboardPlaywrightIT.java) は Spring Boot を `127.0.0.1` の空きポートで起動します。Flyway 適用済みの専用 MySQL を使い、[各シナリオ](e2e/dashboard.spec.ts) は新しいブラウザーコンテキストで架空のアカウントを作成します。認証、CSRF、所有者判定、登録サービス、DB への保存と再照会は実際の処理を通します。
+- メールアドレス暗号化用の外部鍵、登録 API の HTTP 通信、外部計算結果、通知、ログ送信と S3 をテスト内で代替します。計算値は固定です。一括登録ファイルはメモリーで受け渡し、ダウンロードは検査後に破棄します。照会 CSV とブラウザーの一時出力は JUnit の一時ディレクトリで管理し、専用 DB は Testcontainers が終了時に破棄します。
+- [Java CI](../ha-infra/ci/buildspec-java-ci.yml) は `TARGET_MODULE=ha-dashboard` のとき、標準検証後にブラウザーを導入し、ビルド済み資材で `npm --prefix ha-dashboard run test:e2e:prebuilt` を実行します。ブラウザーの失敗は JUnit、Maven、npm 経由でビルド失敗になります。
+
+### 失敗時の調査
+
+`ha-dashboard/target/playwright.xml` とログの `[E2E]` でブラウザー、幅、ケース、失敗位置を確認し、該当する操作とテンプレートを照合して再実行します。XML がない場合はブラウザーの導入、Docker、Maven のコンパイルとサーバー起動を順に確認します。CI では同じ XML を JUnit レポートに収集します。入力値やセッションを残さないため、例外本文・DOM・画像・動画・トレースは収集しません。
+
+IDE の自動ビルド後に JUnit が `ClassNotFoundException` でテストを検出できず、`target/test-classes` に未解決のクラスがある場合は、IDE のビルドが終わってから `mvn -f ha-dashboard/pom.xml clean`、`npm --prefix ha-dashboard run test:e2e` の順で資材とクラスを再生成します。
+
 ## 画面一覧
 
 - ログイン画面
