@@ -23,6 +23,7 @@
 
             <!-- 入力フォーム -->
             <form data-progress-fields="height weight" id="healthInfoForm" th:action="@{/healthinfo/confirm}" method="post" th:object="${healthInfoForm}">
+              <progress class="input-progress" aria-label="入力済みの項目数" value="0"></progress>
 
               <!-- 身長入力 -->
               <div class="form-group">
@@ -30,13 +31,14 @@
                 <span class="badge badge-danger ml-2">必須</span>
 
                 <div class="input-group">
-                  <input type="text" class="form-control" th:field="*{height}" required placeholder="170.00" aria-describedby="height-unit">
+                  <input type="text" class="form-control" th:field="*{height}" required placeholder="170.00" inputmode="decimal"
+                         data-field th:aria-invalid="${#fields.hasErrors('height')}" aria-describedby="height-unit height-error">
                   <div class="input-group-append">
                     <span class="input-group-text" id="height-unit">cm</span>
                   </div>
                 </div>
 
-                <div class="text-danger mt-1" th:if="${#fields.hasErrors('height')}" th:errors="*{height}"></div>
+                <p th:replace="~{layout/ui/components :: error('height', ${#fields.hasErrors('height')})}"></p>
               </div>
 
               <!-- 体重入力 -->
@@ -45,13 +47,14 @@
                 <span class="badge badge-danger ml-2">必須</span>
 
                 <div class="input-group">
-                  <input type="text" class="form-control" th:field="*{weight}" required placeholder="50.00" aria-describedby="weight-unit">
+                  <input type="text" class="form-control" th:field="*{weight}" required placeholder="50.00" inputmode="decimal"
+                         data-field th:aria-invalid="${#fields.hasErrors('weight')}" aria-describedby="weight-unit weight-error">
                   <div class="input-group-append">
                     <span class="input-group-text" id="weight-unit">kg</span>
                   </div>
                 </div>
 
-                <div class="text-danger mt-1" th:if="${#fields.hasErrors('weight')}" th:errors="*{weight}"></div>
+                <p th:replace="~{layout/ui/components :: error('weight', ${#fields.hasErrors('weight')})}"></p>
               </div>
 
               <!-- ボタンエリア -->
@@ -65,7 +68,5 @@
       </div>
     </div>
   </div>
-
-  <script th:src="@{/static/js/lib/mprogress.min.js}"></script>
 </body>
 </html>

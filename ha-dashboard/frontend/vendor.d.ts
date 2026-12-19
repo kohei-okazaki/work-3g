@@ -14,11 +14,3 @@ declare const Mailcheck: {
     suggested: (result: { full: string }) => void
   }): void
 }
-
-declare class Mprogress {
-  set(fraction: number): void
-}
-
-declare function jQuery(form: HTMLFormElement): {
-  validationEngine(options: { promptPosition: string }): void
-}

@@ -29,27 +29,25 @@
   </div>
 
   <br>
-  <div class="container col-4 download-menu">
+  <div class="d-flex justify-content-center download-menu">
     <table>
       <tr>
         <td>
-          <a id="excel-download" th:href="@{/healthinforeference/exceldownload}">
-            <img class="menuicon" th:src="@{/static/image/icon_xlsx.png}" alt="Excelダウンロード">
+          <a id="excel-download" class="btn btn-outline-secondary" aria-label="Excelダウンロード" th:href="@{/healthinforeference/exceldownload}">
+            <span data-lucide="file-spreadsheet"></span> Excel
           </a>
         </td>
         <td>
-          <a id="csv-download" th:href="@{/healthinforeference/csvdownload}">
-            <img class="menuicon" th:src="@{/static/image/icon_csv.png}" alt="CSVダウンロード">
+          <a id="csv-download" class="btn btn-outline-secondary" aria-label="CSVダウンロード" th:href="@{/healthinforeference/csvdownload}">
+            <span data-lucide="file-text"></span> CSV
           </a>
         </td>
       </tr>
     </table>
-  </div><!-- /.container col-4 -->
+  </div><!-- /.download-menu -->
   <br>
   <div class="border shadow">
-    <canvas id="chart" width="250" height="150">
-                <span th:each="date, row : ${label}" th:attr="data-label=${date},data-weight=${weight[row.index]},data-bmi=${bmi[row.index]},data-standard-weight=${standardWeight[row.index]}"></span>
-              </canvas>
+    <div th:replace="~{layout/health-chart :: graph('reference')}"></div>
   </div><!-- /.border shadow -->
   <br>
 </div><!-- /#resultList -->

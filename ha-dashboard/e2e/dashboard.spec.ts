@@ -28,8 +28,10 @@ async function createAccount(page: Page) {
   await page.getByLabel('確認用パスワード', { exact: true }).fill(password)
   await page.getByText('男性', { exact: true }).click()
   await page.getByLabel('誕生日').fill('1990-01-01')
+  await expect(page.getByRole('progressbar')).toHaveJSProperty('value', 5)
   await page.getByLabel('目標体重').fill('60')
   await button(page, '確 認').click()
+  await expect(page.getByRole('cell', { name: '1990/01/01' })).toBeVisible()
   await button(page, '確 定').click()
   await expect(page.getByRole('alert')).toContainText('アカウント作成が完了しました')
   return { email, password }
@@ -90,16 +92,20 @@ async function search(page: Page) {
   await page.locator('#fromHealthInfoRegDate').fill('2000-01-01')
   await page.locator('#toHealthInfoRegDate').fill('2099-12-31')
   await button(page, '検 索').click()
+  await expect(page).toHaveURL(url => url.searchParams.get('fromHealthInfoRegDate') === '2000-01-01'
+    && url.searchParams.get('toHealthInfoRegDate') === '2099-12-31')
 }
 
 async function expectChart(page: Page, count: number) {
   const chart = page.locator('canvas#chart')
   await expect(chart).toBeVisible()
   await expect(chart.locator('[data-weight]')).toHaveCount(count)
+  await expect(page.locator('script[src*="/js/lib/chart"], link[href*="/css/lib/chart"]')).toHaveCount(0)
   await expect.poll(() => chart.evaluate((canvas: HTMLCanvasElement) => {
     const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
     return pixels.data.some((value, index) => index % 4 === 3 && value > 0)
   })).toBe(true)
+  await expect(page.locator('html[data-csp-violation]')).toHaveCount(0)
 }
 
 async function download(page: Page, control: Locator, type: 'csv' | 'xlsx') {
@@ -256,8 +262,18 @@ test('未認証の保護画面とログイン失敗', async ({ page }) => {
 test('未登録のTOP・メニューとモーダル・CSRF・ログアウト', async ({ page, viewport }) => {
   await login(page)
   await expect(page.getByRole('alert')).toContainText('本日の健康情報が未登録です')
-  await expect(page.locator('canvas [data-weight]')).toHaveCount(0)
+  await expect(page.locator('canvas#chart')).toHaveCount(0)
+  await expect(page.getByText('健康情報が未登録です。', { exact: true })).toBeVisible()
+  await expect(link(page, '健康情報 登録')).toHaveAttribute('href', '/healthinfo/input')
+  await expect(link(page, 'ホーム').locator('svg.lucide-house')).toHaveAttribute('aria-hidden', 'true')
+  await expect(link(page, 'お知らせ').locator('svg.lucide-bell')).toBeVisible()
   await expectFits(page)
+  await page.goto('/accountsetting/input')
+  await expect(page.locator('#birthDate')).toHaveAttribute('type', 'date')
+  await expect(page.locator('#birthDate')).toHaveValue('1990-01-01')
+  await search(page)
+  await expect(page.getByText('健康情報の登録がありません', { exact: true })).toBeVisible()
+  await expect(page.locator('canvas#chart')).toHaveCount(0)
   await page.goto('/login')
   await button(page, 'メニュー').click()
   await button(page, 'BMI').click()
@@ -315,6 +331,7 @@ test('お知らせと計算の説明を画面内で開閉する', async ({ page 
   await expect(detail).toBeHidden()
   await expect(page.locator('html[data-csp-violation]')).toHaveCount(0)
   await page.goto('/caloriecalc/index')
+  await expect(page.getByRole('progressbar')).toHaveJSProperty('max', 4)
   const trigger = link(page, '生活活動代謝について')
   await trigger.click()
   const dialog = page.getByRole('dialog', { name: '生活活動代謝について' })
@@ -324,12 +341,35 @@ test('お知らせと計算の説明を画面内で開閉する', async ({ page 
   await expect(trigger).toBeFocused()
   await expect(page.locator('html[data-csp-violation]')).toHaveCount(0)
   await page.goto('/breathingcapacity/index')
-  await expect(page.locator('script[src$="/jquery.min.js"]')).toHaveCount(1)
-  await page.locator('#height').fill('abc')
+  await expect(page.locator('script[src*=jquery], script[src*=mprogress]')).toHaveCount(0)
+  const progress = page.getByRole('progressbar')
+  await expect(progress).toHaveJSProperty('value', 1)
+  const height = page.locator('#height')
+  await height.fill('abc')
   const calculate = button(page, '計 算')
+  let posts = 0
+  page.on('request', request => {
+    if (request.method() === 'POST') posts++
+  })
   await calculate.click()
-  await expect(page.locator('.formError')).toBeVisible()
+  await expect(height).toHaveAttribute('aria-invalid', 'true')
+  await expect(page.locator('#height-error')).toContainText('半角数字')
   await expect(calculate).toBeEnabled()
+  await height.fill('170.50')
+  await expect(page.locator('#height-error')).toBeHidden()
+  await expect(progress).toHaveJSProperty('value', 2)
+  await page.locator('#age').clear()
+  await calculate.click()
+  await expect(page.locator('#age-error')).toContainText('入力してください')
+  expect(posts).toBe(0)
+  await button(page, 'リセット').click()
+  await expect(progress).toHaveJSProperty('value', 1)
+  await expect(page.locator('#age-error')).toBeHidden()
+  // 数値の範囲はサーバーで検証する。
+  await height.fill('300.01')
+  await calculate.click()
+  await expect(page.locator('#height-error')).toContainText('身長は0~300で入力してください')
+  expect(posts).toBe(1)
 })
 
 test('入力エラー・確認から戻る・登録・グラフ・照会と本人限定の詳細・出力', async ({ page, viewport }) => {
@@ -337,10 +377,21 @@ test('入力エラー・確認から戻る・登録・グラフ・照会と本�
   await page.getByRole('alert').getByRole('link').click()
   const height = page.getByLabel('身長', { exact: true })
   const weight = page.getByLabel('体重', { exact: true })
+  const progress = page.getByRole('progressbar')
+  await expect(progress).toHaveJSProperty('value', 0)
+  await height.fill('301')
+  await expect(progress).toHaveJSProperty('value', 1)
+  await weight.fill('64')
+  await expect(progress).toHaveJSProperty('value', 2)
+  await height.clear()
+  await expect(progress).toHaveJSProperty('value', 1)
+  await weight.clear()
+  await expect(progress).toHaveJSProperty('value', 0)
   await height.fill('301')
   await weight.fill('64')
   await button(page, '確 認').click()
   await expect(page.getByText('身長が不正な値です')).toBeVisible()
+  await expect(progress).toHaveJSProperty('value', 2)
   await expect(height).toHaveValue('301')
   await expect(weight).toHaveValue('64')
   // エラー応答は POST。履歴の再送信に依存せず、通常の入力画面から戻る操作を検証する。
@@ -349,6 +400,8 @@ test('入力エラー・確認から戻る・登録・グラフ・照会と本�
   await weight.fill('64')
   await button(page, '確 認').click()
   await expect(page.getByRole('cell', { name: '64 kg' })).toBeVisible()
+  // 戻るボタンのイベントを登録する module スクリプトの実行完了を待つ。
+  await page.waitForLoadState('domcontentloaded')
   await button(page, '戻 る').click()
   await expect(page).toHaveURL(/\/healthinfo\/input$/)
   await expect(height).toBeEditable()
@@ -360,13 +413,28 @@ test('入力エラー・確認から戻る・登録・グラフ・照会と本�
   await expect(page.getByRole('heading', { name: '健康情報入力完了' })).toBeVisible()
   const mobile = viewport!.width < 768
   for (const type of ['csv', 'xlsx'] as const) {
-    const control = page.locator(`form[action="/healthinfo/${type === 'csv' ? 'csv' : 'excel'}download"] input[type=image]`)
+    const control = page.locator(`form[action="/healthinfo/${type === 'csv' ? 'csv' : 'excel'}download"] button[type=submit]`)
+    await expect(control.locator('svg.lucide')).toHaveCount(1)
     if (mobile) await expect(control).toBeHidden()
     else await download(page, control, type)
   }
   await link(page, 'トップへ戻る').click()
   await expect(page.getByText('65.000', { exact: true })).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
+  await expectChart(page, 1)
+  const point = page.locator('#chart [data-label]')
+  await expect(point).toHaveAttribute('data-weight', '65.000')
+  await expect(point).toHaveAttribute('data-bmi', '22.491')
+  await expect(point).toHaveAttribute('data-standard-weight', '63.580')
+  // resize 前の描画内容を成功と判定しないよう、canvas の実寸が変わるまで待つ。
+  const chartWidth = () => page.locator('#chart').evaluate(canvas => canvas.clientWidth)
+  const initialWidth = await chartWidth()
+  await page.setViewportSize({ width: mobile ? 1024 : 390, height: 844 })
+  if (mobile) await expect.poll(chartWidth).toBeGreaterThan(initialWidth)
+  else await expect.poll(chartWidth).toBeLessThan(initialWidth)
+  await expectChart(page, 1)
+  await page.setViewportSize(viewport!)
+  await expect.poll(chartWidth).toBe(initialWidth)
   await expectChart(page, 1)
   await expectFits(page)
   await search(page)
@@ -401,16 +469,22 @@ test('本人のCSVを一括登録して照会', async ({ page, viewport }) => {
     await openMenu(page, 'MENU')
     await link(page, '一括').click()
   }
+  await expect(page.locator('script[src*=jquery]')).toHaveCount(0)
+  await button(page, 'アップロード').click()
+  await expect(page.locator('#multipartFile-error')).toContainText('ファイルを選択してください')
+  await expect(button(page, 'アップロード')).toBeEnabled()
   await page.getByLabel('ファイルを選択').setInputFiles({
     name: 'batch.csv', mimeType: 'text/csv',
     buffer: Buffer.from(`${id},170,64\r\n${id},170,65`),
   })
+  await expect(page.locator('#multipartFile-error')).toBeHidden()
   await button(page, 'アップロード').click()
   await expect(page.getByText('登録件数 2')).toBeVisible()
   await button(page, '確 定').click()
   await expect(page.getByRole('heading', { name: '健康情報一括登録完了' })).toBeVisible()
   await search(page)
   await expect(link(page, '詳細')).toHaveCount(2)
+  await expectChart(page, 2)
   for (const value of ['64.000', '65.000']) {
     await expect(page.getByRole('cell', { name: value })).toBeVisible()
   }

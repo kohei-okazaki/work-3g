@@ -6,7 +6,7 @@
   th:replace="~{layout/template :: layout(~{::title},~{::body/content()},~{::link})}">
 <head>
 <title>健康情報一括登録画面</title>
-<link rel="stylesheet" th:href="@{/static/css/lib/validationEngine.jquery.min.css}">
+<link>
 </head>
 <body>
 
@@ -20,7 +20,7 @@
 
           <div class="card-body bg-white">
 
-            <form data-validation-position="topLeft:80" id="healthInfoFileForm"
+            <form id="healthInfoFileForm"
                   th:action="@{/healthinfofile/confirm}"
                   method="post"
                   enctype="multipart/form-data"
@@ -33,7 +33,8 @@
 
                 <div class="custom-file">
                   <input type="file"
-                    class="custom-file-input validate[required]"
+                    class="custom-file-input"
+                    data-field th:aria-invalid="${#fields.hasErrors('multipartFile')}" aria-describedby="multipartFile-error"
                     id="multipartFile"
                     th:field="*{multipartFile}"
                     required />
@@ -41,10 +42,7 @@
                 </div>
 
                 <!-- エラーメッセージ -->
-                <div class="alert alert-danger mt-2"
-                  role="alert"
-                  th:if="${#fields.hasErrors('multipartFile')}"
-                  th:errors="*{multipartFile}"></div>
+                <p th:replace="~{layout/ui/components :: error('multipartFile', ${#fields.hasErrors('multipartFile')})}"></p>
               </div>
 
               <!-- ボタンエリア -->
@@ -58,7 +56,5 @@
       </div><!-- /.col-md-8 -->
     </div><!-- /.row -->
   </div><!-- /.container -->
-
-  <th:block th:replace="~{layout/validation :: scripts}"></th:block>
 </body>
 </html>

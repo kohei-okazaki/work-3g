@@ -21,6 +21,7 @@
           <div class="card-body bg-white">
 
             <form data-progress-fields="age height weight lifeWorkMetabolism" id="calorieCalcForm" th:action="@{/caloriecalc/index}" method="post" th:object="${calorieCalcForm}">
+              <progress class="input-progress" aria-label="入力済みの項目数" value="0"></progress>
               <!-- エラーメッセージ -->
               <div th:each="errField : ${#fields.errors()}" class="alert alert-danger" th:text="${errField}"></div>
 
@@ -100,7 +101,5 @@
       </div><!-- /.col-md-10 -->
     </div><!-- /.row -->
   </div><!-- /.container -->
-
-  <script th:src="@{/static/js/lib/mprogress.min.js}"></script>
 </body>
 </html>

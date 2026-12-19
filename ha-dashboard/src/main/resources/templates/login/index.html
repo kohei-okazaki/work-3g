@@ -7,10 +7,7 @@
 <body>
   <button id="help-button" type="button" x-on:click="openDialog" data-dialog="login-help" aria-haspopup="dialog"
           class="ui-link flex min-h-11 items-center gap-2 text-sm">
-    <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-      <circle cx="12" cy="12" r="10"/>
-      <path d="M9 9a3 3 0 1 1 5 2.2c-1.1.9-2 1.3-2 2.8m0 2v2"/>
-    </svg>
+    <span data-lucide="circle-question-mark"></span>
     ヘルプ
   </button>
   <main>
@@ -25,7 +22,7 @@
       <div class="mx-auto w-full max-w-md">
         <section th:replace="~{layout/ui/components :: card(~{::#login-card/content()})}">
           <div id="login-card">
-            <form id="loginForm" data-ui-form th:action="@{/login}" method="post" th:object="${loginForm}" class="grid gap-5">
+            <form id="loginForm" data-progress-fields="mailAddress password" th:action="@{/login}" method="post" th:object="${loginForm}" class="grid gap-5">
               <div class="mb-1 flex items-center justify-between">
                 <h1 class="text-2xl font-bold tracking-wide sm:text-3xl">ログイン</h1>
                 <progress class="ui-progress" aria-label="入力済みの項目数" max="2" value="0"></progress>
@@ -53,10 +50,8 @@
                          autocomplete="current-password" placeholder="パスワード" th:aria-invalid="${invalid}" aria-describedby="password-error">
                   <button type="button" data-password="password" aria-label="パスワードを表示" aria-pressed="false"
                           class="group absolute inset-y-0 right-0 grid w-12 place-items-center rounded-xl text-muted hover:text-brand">
-                    <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                      <path d="M2 12q10-16 20 0-10 16-20 0Z"/><circle cx="12" cy="12" r="3"/>
-                      <path d="m3 3 18 18" class="hidden group-aria-pressed:block"/>
-                    </svg>
+                    <span data-lucide="eye" class="group-aria-pressed:hidden"></span>
+                    <span data-lucide="eye-off" class="hidden group-aria-pressed:block"></span>
                   </button>
                 </div>
               </div>

@@ -2,11 +2,15 @@
 
 [ログイン画面](src/main/resources/templates/login/index.html) が最初の利用例。既存の URL、フォーム名、メッセージ、セッションの表示条件を引き継ぐ。[段階移行設計](../ha-docs/content/04_plans/1351/plan.md)の順に画面単位で切り替える。
 
+## アイコン
+
+各入口で使用する Lucide アイコンを名前付きで import し、`data-lucide` にアイコン名を指定する。サイズは 20 px、色は親要素に合わせる。SVG は装飾として読み上げ対象から外し、操作名はボタンやリンクのテキストまたは `aria-label` で指定する。
+
 ## 画面を移す手順
 
 1. [ui.css](frontend/styles/ui.css) の `@source` に移行するテンプレートを追加する。パスはこの CSS からの相対指定。共通部品は `templates/layout/ui/` 配下に置く。ビルド時に検出できるよう `th:classappend` の分岐には完全なクラス名を書く。
 2. [page.html](src/main/resources/templates/layout/ui/page.html) の `layout(title, body, actions)` に、タイトル・本文・ヘッダーの追加操作を渡す。追加操作がない場合は空フラグメント `~{}` を渡す。画面の本文にヘッダー・フッターや別の `main` を入れない。
-3. 新レイアウトが `layout/assets :: ui` から CSS と [ui.ts](frontend/entries/ui.ts) を読む。Bootstrap や jQuery を必要とする画面は依存する操作を移し終えるまで `layout/template` と `common` のままにする。両入口を同じ画面に指定しない。
+3. 新レイアウトが `layout/assets :: ui` から CSS と [ui.ts](frontend/entries/ui.ts) を読む。Bootstrap CSS を必要とする画面は依存する操作を移し終えるまで `layout/template` と `common` のままにする。両入口を同じ画面に指定しない。
 4. [ビルドとブラウザー回帰テスト](README.md)で、ログイン前後、入力エラー、戻る操作、キーボード操作を確認する。本番用ビルドでも CSS が当たり、未移行画面に Tailwind のベーススタイルが届かないことを確認する。
 
 ```html
@@ -45,7 +49,7 @@
 | --- | --- |
 | `card(content)` | 見出しやフォームを含むフラグメントを渡す。 |
 | `field(name, label, control)`・`error(name, invalid)` | `th:object` の中で使用。名前はテンプレートに固定したフォームのプロパティ名、ラベルは表示名、入力欄は `th:field` 付きのフラグメント。入力欄に `class="ui-input"`、`data-field`、`th:aria-invalid="${invalid}"`、`aria-describedby="項目名-error"` を指定する。項目エラーは内部で `th:errors` から描画する。 |
-| `submit(id, label)`・`loading` | ID とボタン名を渡す。`method="dialog"` を除くフォームで、検証を通過した送信時に送信ボタンを無効化し、内蔵の送信表示があれば表示する。`data-ui-form` は進捗と入力エラーの表示に使う。履歴復帰、または10秒後に解除する。サーバー側の多重送信防止は維持する。画面遷移には `a.ui-button.ui-secondary` を使う。 |
+| `submit(id, label)`・`loading` | ID とボタン名を渡す。`method="dialog"` を除くフォームで、検証を通過した送信時に送信ボタンを無効化し、内蔵の送信表示があれば表示する。進捗はフォームの `data-progress-fields` に対象の name を空白区切りで指定し、`progress` に表示する。入力エラーは `data-field` と `error` で表示する。履歴復帰、または10秒後に解除する。サーバー側の多重送信防止は維持する。画面遷移には `a.ui-button.ui-secondary` を使う。 |
 | `alert(message, error)` | 文字列とエラーかどうかの真偽値を渡す。本文は `th:text` でエスケープする。条件付き表示には外側の `th:block` に `th:if` を書く。 |
 | `dataTable(caption, rows)` | 表題と `thead`・`tbody` 等の中身を渡す。見出しには `scope` を付ける。幅が足りないときは表内を横スクロールできる。 |
 | `modal(id, title, content)` | ページ内で一意の ID、見出し、本文を渡す。フォームの外に配置し、開くボタンに `type="button" data-dialog="対象ID" x-on:click="openDialog" aria-haspopup="dialog"` を付ける。閉じるボタンまたは Escape で元の操作に戻る。 |

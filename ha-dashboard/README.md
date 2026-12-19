@@ -47,7 +47,8 @@ java -jar ha-dashboard/target/dashbaord-1.0.0.jar
 - ログイン画面は [ui.ts](frontend/entries/ui.ts) と [Tailwind CSS](frontend/styles/ui.css) を使います。新しい画面を移行する際は[共通 UI の使い方](UI.md)に従ってテンプレートを検出対象に追加します。
 - 未移行画面は [common.ts](frontend/entries/common.ts) と [common.css](frontend/styles/common.css) 経由の `mobile.css` を使います。フォームの送信制御、パスワード表示、ダイアログは両入口で [TypeScript の共通処理](frontend/components/) を共有します。
 - [Alpine.js の CSP 対応版](https://alpinejs.dev/advanced/csp) を Vite で同梱し、各入口でコンポーネントの登録後に一度だけ起動します。メニュー、モーダル、照会日付、お知らせの状態は画面内で管理します。テンプレートの式に利用者の値を埋め込まず、`unsafe-eval` や CDN は使いません。
-- Mailcheck は候補のある画面だけで単独 API を使用します。jQuery と ValidationEngine は [検証用フラグメント](src/main/resources/templates/layout/validation.html) を使う一括登録と肺活量計算に限定します。入力補助とグラフは #1356 で移行します。
+- [グラフ](frontend/components/health-chart.ts)は TOP と健康情報照会にデータがあるときだけ Chart.js 4.6.3 を読み込みます。サーバーから渡された日時、体重、BMI、標準体重の順序を維持します。アイコンは Lucide 1.94.0 の使用分を同梱します。
+- [入力補助](frontend/components/inputs.ts)は HTML 標準の日付入力、入力制約、進捗表示を使用します。エラー欄はサーバーの検証結果と共用し、Bean Validation と独自検証はサーバーで実行します。Mailcheck は候補のある画面だけで単独 API を使用します。
 - 画面専用の処理は `frontend/entries/<画面名>.ts` に置き、[vite.config.ts](vite.config.ts) の `entries` に追加します。対象画面から `th:replace="~{layout/assets :: 画面名}"` で対応するフラグメントを読み込みます。
 - Vite は `META-INF/dashboard/manifest.json` の入口と静的 import から、ハッシュ付き JS・CSS を参照する `templates/layout/assets.html` を生成します。[共通レイアウト](src/main/resources/templates/layout/template.html) の `common` フラグメントは Thymeleaf の URL 式でコンテキストパスを補い、同一オリジンの `/static/assets/` を参照します。
 - `npm --prefix ha-dashboard run build` は `typecheck`、`lint`、`test`、本番用の最小化ビルドを順に実行します。依存の監査は `npm --prefix ha-dashboard run audit`、Java を含む検証は [品質検証手順](../ha-docs/verification.md) を参照してください。

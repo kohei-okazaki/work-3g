@@ -54,14 +54,14 @@
                 <!-- 入力欄 -->
                 <div class="form-row mt-3">
                   <div class="col">
-                    <input type="date" id="fromHealthInfoRegDate" class="form-control" th:field="*{fromHealthInfoRegDate}">
+                    <input type="date" id="fromHealthInfoRegDate" aria-label="登録日（開始日または指定日）" class="form-control" th:field="*{fromHealthInfoRegDate}">
                   </div>
 
                   <!-- 横並び用のラッパーごとID指定して制御 -->
                   <div class="col" id="toDateWrapper" x-bind:hidden="single">
                     <div class="d-flex align-items-center">
                       <span class="mr-2">～</span>
-                      <input type="date" id="toHealthInfoRegDate" class="form-control" th:field="*{toHealthInfoRegDate}">
+                      <input type="date" id="toHealthInfoRegDate" aria-label="登録日（終了日）" class="form-control" th:field="*{toHealthInfoRegDate}">
                     </div>
                   </div>
                 </div>
@@ -84,7 +84,5 @@
     </div>
   </div>
 
-  <script th:src="@{/static/js/lib/chart.min.js}"></script>
-  <script th:src="@{/static/js/health-chart.js}"></script>
 </body>
 </html>

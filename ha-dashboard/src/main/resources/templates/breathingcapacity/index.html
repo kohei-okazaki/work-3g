@@ -6,7 +6,7 @@
   th:replace="~{layout/template :: layout(~{::title},~{::body/content()},~{::link})}">
 <head>
 <title>肺活量計算画面</title>
-<link rel="stylesheet" th:href="@{/static/css/lib/validationEngine.jquery.min.css}">
+<link>
 </head>
 <body>
 
@@ -20,20 +20,24 @@
 
           <div class="card-body bg-white">
 
-            <form data-validation-position="topLeft:0" data-progress-fields="age height" id="breathingCapacityForm" th:action="@{/breathingcapacity/index}" method="post" th:object="${breathingCapacityForm}">
+            <form data-progress-fields="age height" id="breathingCapacityForm" th:action="@{/breathingcapacity/index}" method="post" th:object="${breathingCapacityForm}">
+              <progress class="input-progress" aria-label="入力済みの項目数" value="0"></progress>
               <!-- エラーメッセージ -->
-              <div th:each="errField : ${#fields.errors()}" class="alert alert-danger" th:text="${errField}"></div>
+              <div th:each="errField : ${#fields.globalErrors()}" class="alert alert-danger" th:text="${errField}"></div>
 
               <!-- 年齢 -->
               <div class="form-group">
                 <label class="control-label font-weight-bold" for="age" th:text="#{age}"></label>
                 <span class="badge badge-danger">必須</span>
                 <div class="input-group">
-                  <input type="text" class="form-control" size="3" th:field="*{age}" placeholder="20" aria-describedby="age-addon" />
+                  <input type="text" class="form-control" size="3" th:field="*{age}" required inputmode="numeric" pattern="[0-9]+" placeholder="20"
+                         data-format-error="年齢は半角数字で入力して下さい"
+                         data-field th:aria-invalid="${#fields.hasErrors('age')}" aria-describedby="age-addon age-error" />
                   <div class="input-group-append">
                     <span class="input-group-text" id="age-addon">歳</span>
                   </div><!-- /.input-group-append -->
                 </div><!-- /.input-group -->
+                <p th:replace="~{layout/ui/components :: error('age', ${#fields.hasErrors('age')})}"></p>
               </div><!-- /.form-group -->
 
               <!-- 性別 -->
@@ -48,12 +52,15 @@
                 <label class="control-label font-weight-bold" for="height" th:text="#{height}"></label>
                 <span class="badge badge-danger">必須</span>
                 <div class="input-group">
-                  <input type="text" class="validate[required,custom[number]] form-control" size="12"
-                    th:field="*{height}" required placeholder="170.00" aria-describedby="height-addon" />
+                  <input type="text" class="form-control" size="12"
+                    th:field="*{height}" required inputmode="decimal" pattern="[0-9]+(?:\.[0-9]+)?" placeholder="170.00"
+                    data-format-error="身長は半角数字で入力してください。"
+                    data-field th:aria-invalid="${#fields.hasErrors('height')}" aria-describedby="height-addon height-error" />
                   <div class="input-group-append">
                     <span class="input-group-text" id="height-addon">cm</span>
                   </div><!-- /.input-group-append -->
                 </div><!-- /.input-group -->
+                <p th:replace="~{layout/ui/components :: error('height', ${#fields.hasErrors('height')})}"></p>
               </div><!-- /.form-group -->
 
               <!-- ボタンエリア -->
@@ -73,8 +80,5 @@
       </div><!-- /.col-md-10-->
     </div><!-- /.row -->
   </div><!-- /.container -->
-
-  <th:block th:replace="~{layout/validation :: scripts}"></th:block>
-  <script th:src="@{/static/js/lib/mprogress.min.js}"></script>
 </body>
 </html>

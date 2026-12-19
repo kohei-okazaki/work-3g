@@ -7,6 +7,14 @@ Alpine.data('navigation', () => ({
   section: '',
   hovered: '',
   narrow: mobile.matches,
+  // resize 発火時点では、ブラウザーによっては変更前の matches が返る。
+  init() {
+    this.resize = this.resize.bind(this)
+    mobile.addEventListener('change', this.resize)
+  },
+  destroy() {
+    mobile.removeEventListener('change', this.resize)
+  },
   preview(event: PointerEvent) {
     if (this.narrow || event.pointerType !== 'mouse') return
     if (event.target instanceof HTMLAnchorElement && event.target.hasAttribute('aria-expanded')) {
@@ -47,9 +55,8 @@ Alpine.data('navigation', () => ({
     document.getElementById(group)?.focus()
     this.close()
   },
-  resize() {
-    if (this.narrow === mobile.matches) return
-    this.narrow = mobile.matches
+  resize(event: MediaQueryListEvent) {
+    this.narrow = event.matches
     this.close()
   },
 }))

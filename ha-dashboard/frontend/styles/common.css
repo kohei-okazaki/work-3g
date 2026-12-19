@@ -1,6 +1,34 @@
 /* 現行レイアウトでは画面固有 CSS の後に読み込む。 */
 @import "../../src/main/resources/static/css/mobile.css";
 
+.health-chart {
+  position: relative;
+  min-width: 0;
+  height: clamp(16rem, 40vw, 25rem);
+}
+
+.input-progress {
+  display: block;
+  width: 100%;
+  height: 0.5rem;
+  margin-bottom: 1.25rem;
+  accent-color: #087966;
+}
+
+input[data-field][aria-invalid="true"],
+.custom-file-input[aria-invalid="true"] + .custom-file-label {
+  border-color: #ad253a;
+}
+
+.download-menu .btn {
+  white-space: nowrap;
+}
+
+.lucide {
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
 /* ホバーとフォーカスを含め、表示を Alpine の開閉状態と一致させる。 */
 #dropmenu li:not(.is-open) > ul {
   display: none;

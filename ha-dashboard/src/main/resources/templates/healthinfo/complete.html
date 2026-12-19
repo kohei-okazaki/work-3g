@@ -45,14 +45,14 @@
               </tr>
             </table><!-- /.table -->
 
-            <div class="container col-4 my-5 download-menu">
+            <div class="d-flex justify-content-center my-5 download-menu">
               <table>
                 <tr>
                   <td>
                     <form th:action="@{/healthinfo/exceldownload}" method="get" th:object="${healthInfoForm}">
                       <input type="hidden" th:field="*{seqHealthInfoId}" />
                       <div>
-                        <input class="menuicon" type="image" th:src="@{/static/image/icon_xlsx.png}" />
+                        <button class="btn btn-outline-secondary" type="submit" aria-label="Excelダウンロード"><span data-lucide="file-spreadsheet"></span> Excel</button>
                       </div>
                     </form>
                   </td>
@@ -61,7 +61,7 @@
                     <form th:action="@{/healthinfo/csvdownload}" method="get" th:object="${healthInfoForm}">
                       <input type="hidden" th:field="*{seqHealthInfoId}" />
                       <div>
-                        <input class="menuicon" type="image" th:src="@{/static/image/icon_csv.png}" />
+                        <button class="btn btn-outline-secondary" type="submit" aria-label="CSVダウンロード"><span data-lucide="file-text"></span> CSV</button>
                       </div>
                     </form>
                   </td>

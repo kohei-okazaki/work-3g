@@ -17,7 +17,6 @@
         <!-- アカウント回復メール送信前 -->
         <form id="userRecoveryMailAddressInputForm" th:action="@{/accountrecovery/sendMail}" method="post" th:object="${userRecoveryMailAddressInputForm}" th:if="${isInputMailAddress}">
           <h2 class="card-title text-center mb-4">🔐 アカウント回復</h2>
-          <div th:if="${#fields.hasErrors('mailAddress')}" class="alert alert-danger" th:errors="*{mailAddress}"></div>
           <div class="alert alert-info" role="alert">
             パスワードを再設定するため、登録済みのメールアドレスを入力してください。
           </div>
@@ -26,7 +25,10 @@
           <div class="form-group">
             <label for="mailAddress" class="font-weight-bold" th:text="#{mailAddress}">メールアドレス</label>
             <span class="badge badge-danger ml-2">必須</span>
-            <input type="email" id="mailAddress"  class="validate[required,custom[email]] form-control" th:field="*{mailAddress}" maxlength="64" required placeholder="test@example.com" />
+            <input type="email" id="mailAddress" class="form-control" th:field="*{mailAddress}" maxlength="64" required placeholder="test@example.com"
+                   data-field data-format-error="メールアドレス形式ではありません" aria-describedby="mailAddress-error"
+                   th:aria-invalid="${#fields.hasErrors('mailAddress')}" />
+            <p th:replace="~{layout/ui/components :: error('mailAddress', ${#fields.hasErrors('mailAddress')})}"></p>
             <button type="button" id="suggest" class="btn btn-link text-info small p-0 mt-1" hidden></button>
           </div>
 		  <!--/* メールアドレスここまで */-->
