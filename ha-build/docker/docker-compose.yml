@@ -130,7 +130,7 @@ services:
       pull: true
     working_dir: /app
     ports:
-      - "8083:8083"
+      - "127.0.0.1:8083:8083"
     environment:
       TZ: Asia/Tokyo
       HOST: "0.0.0.0"

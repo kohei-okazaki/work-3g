@@ -15,7 +15,7 @@ module.exports = defineNuxtConfig({
   ssr: false,
 
   devServer: {
-    host: process.env.HOST || "0.0.0.0",
+    host: process.env.HOST || "127.0.0.1",
     port: process.env.PORT ? Number(process.env.PORT) : 8083,
   },
 
@@ -68,7 +68,6 @@ module.exports = defineNuxtConfig({
   vite: {
     optimizeDeps: {
       include: [
-        "@vue/devtools-core",
         "@vue/devtools-kit",
         "axios",
         "vuetify",
