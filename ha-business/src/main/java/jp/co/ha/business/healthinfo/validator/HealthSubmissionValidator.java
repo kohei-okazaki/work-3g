@@ -44,13 +44,46 @@ public final class HealthSubmissionValidator {
      * @param id
      *     認証済みのユーザー ID
      * @param line
-     *     行番号
-     * @throws BaseException
-     *     業務処理に失敗した場合
+     *     1から始まるデータ行番号
+     * @throws RowOwnerMismatchException
+     *     行のユーザIDが認証済みのユーザIDと一致しない場合
      */
-    public static void verifyRow(String owner, Long id, int line) throws BaseException {
+    public static void verifyRow(String owner, Long id, int line) throws RowOwnerMismatchException {
         if (!String.valueOf(id).equals(owner)) {
-            throw new BusinessException(ILLEGAL_ACCESS_ERROR, line + "行目のユーザIDが不正です");
+            throw new RowOwnerMismatchException(line);
+        }
+    }
+
+    /**
+     * 一括登録で本人と異なるユーザIDを検出した行番号を、入力値を含めずに伝える。
+     *
+     * @version 1.0.0
+     */
+    public static final class RowOwnerMismatchException extends BusinessException {
+
+        /** シリアルバージョンUID */
+        private static final long serialVersionUID = 1L;
+        /** 1から始まるデータ行番号 */
+        private final int line;
+
+        /**
+         * 本人と一致しなかった行を記録する。
+         *
+         * @param line
+         *     1から始まるデータ行番号
+         */
+        private RowOwnerMismatchException(int line) {
+            super(ILLEGAL_ACCESS_ERROR, line + "行目のユーザIDが不正です");
+            this.line = line;
+        }
+
+        /**
+         * 本人と一致しなかった行番号を返す。
+         *
+         * @return 1から始まるデータ行番号
+         */
+        public int getLine() {
+            return line;
         }
     }
 }

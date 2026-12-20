@@ -61,7 +61,9 @@ public class HealthRecordServiceTest {
         response.setAccount(owner);
         HealthSubmissionValidator.verifyOwner(response, 4L);
         assertThrows(BusinessException.class, () -> HealthSubmissionValidator.verifyOwner(response, 5L));
-        assertThrows(BusinessException.class, () -> HealthSubmissionValidator.verifyRow("5", 4L, 2));
+        var mismatch = assertThrows(HealthSubmissionValidator.RowOwnerMismatchException.class,
+                () -> HealthSubmissionValidator.verifyRow("5", 4L, 2));
+        assertEquals(2, mismatch.getLine());
         HealthSubmissionValidator.verifyRow("4", 4L, 2);
     }
 

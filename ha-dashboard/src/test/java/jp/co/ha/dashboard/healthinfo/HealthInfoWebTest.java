@@ -531,7 +531,7 @@ public class HealthInfoWebTest {
     }
 
     /**
-     * CSVの未選択、列数違い、数値不正、別ユーザ混入を保存前に拒否する。
+     * CSVの未選択、列数違い、数値不正を保存前に拒否する。
      *
      * @throws Exception
      *     ファイル送信に失敗した場合
@@ -545,7 +545,7 @@ public class HealthInfoWebTest {
                         "multipartFile"));
         var invalidCsv = List.of("42,170", "42,170,", "42,170,65,", "\n", "42,170,\"65");
         for (String row : List.of("42,170", "42,170,", "42,170,65,", "\n", "42,170,\"65",
-                "42,,65", "42,bad,65", "43,170,65")) {
+                "42,,65", "42,bad,65")) {
             var file = new MockMultipartFile("multipartFile", "test.csv", "text/csv",
                     ("42,170,65\n" + row).getBytes(StandardCharsets.UTF_8));
             mvc.perform(multipart(path).file(file).with(csrf()))
@@ -556,6 +556,47 @@ public class HealthInfoWebTest {
         }
         assertNull(session.getAttribute(FILE_KEY));
         verifyNoInteractions(storage, api, logs, mail);
+    }
+
+    /**
+     * 別ユーザの最初の行だけを入力欄に示し、同じセッションで修正後のCSVを登録できる。
+     *
+     * @throws Exception
+     *     ファイル送信または登録に失敗した場合
+     */
+    @Test
+    void showsFirstInvalidOwnerAndAcceptsCorrectedUpload() throws Exception {
+        session.setAttribute(FILE_KEY, "previous.csv");
+        var file = new MockMultipartFile("multipartFile", "test.csv", "text/csv",
+                "42,170,65\r\n987654321,171,64\r\n876543210,172,63".getBytes(StandardCharsets.UTF_8));
+        var result = mvc.perform(multipart("/healthinfofile/confirm").file(file).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("healthinfofile/input"))
+                .andExpect(model().attributeHasFieldErrors("healthInfoFileForm", "multipartFile"))
+                .andExpect(model().attributeDoesNotExist("modelList", "count"))
+                .andReturn();
+        var document = Jsoup.parse(result.getResponse().getContentAsString(StandardCharsets.UTF_8));
+        assertEquals("2行目のユーザIDが不正です。", document.select("#multipartFile-error:not([hidden])").text());
+        assertFalse(document.text().contains("987654321"));
+        assertFalse(document.text().contains("876543210"));
+        assertEquals(1, document.select("form[action$=/healthinfofile/confirm] input[type=file]").size());
+        assertNull(session.getAttribute(FILE_KEY));
+        mvc.perform(post("/healthinfofile/complete").with(csrf()))
+                .andExpect(view().name("error/index"))
+                .andExpect(request().attribute("errorMessage", endsWith("(DW0026)")));
+        verifyNoInteractions(storage, api, logs, mail);
+
+        String csv = "42,170,65\r\n42,171,64\r\n42,172,63";
+        String key = confirmUpload(csv, csv);
+        when(users.findById(42L)).thenReturn(Optional.of(new User()));
+        when(api.callApi(any(), any())).thenReturn(new HealthInfoRegistApiResponse());
+        mvc.perform(post("/healthinfofile/complete").with(csrf()))
+                .andExpect(view().name("healthinfofile/complete"))
+                .andExpect(content().string(containsString("健康情報を一括登録しました。")));
+        verify(storage).getS3ObjectByKey(key);
+        verify(api, times(3)).callApi(any(), any());
+        verify(storage).removeS3ObjectByKeys(key);
+        assertNull(session.getAttribute(FILE_KEY));
     }
 
     /**

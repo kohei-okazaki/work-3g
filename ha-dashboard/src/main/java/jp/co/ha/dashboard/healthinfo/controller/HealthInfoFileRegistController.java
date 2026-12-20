@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import jp.co.ha.business.exception.BusinessException;
+import jp.co.ha.business.healthinfo.validator.HealthSubmissionValidator.RowOwnerMismatchException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.SystemException;
 import jp.co.ha.common.io.file.csv.service.CsvUploadService;
@@ -123,7 +124,18 @@ public class HealthInfoFileRegistController
         List<HealthInfoCsvUploadModel> modelList = csvUploadService
                 .upload(form.getMultipartFile());
 
-        fileService.formatCheck(modelList, seqUserId);
+        try {
+            fileService.formatCheck(modelList, seqUserId);
+        } catch (RowOwnerMismatchException e) {
+            // 入力画面を再表示しても多重送信トークンが発行されるため、以前の確認分を確定対象から外す。
+            var session = request.getSession(false);
+            if (session != null) {
+                sessionComponent.removeValue(session, storage.sessionKey(seqUserId));
+            }
+            result.rejectValue("multipartFile", "validate.message.CsvUserIdMismatch",
+                    new Object[] { e.getLine() }, null);
+            return getView(model, HEALTH_INFO_FILE_INPUT);
+        }
         String fileName = storage.stage(seqUserId, form.getMultipartFile());
 
         // アップロードファイル名を設定

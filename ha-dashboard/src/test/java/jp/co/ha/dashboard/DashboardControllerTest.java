@@ -214,9 +214,12 @@ public class DashboardControllerTest {
 
     /**
      * 本人と他人の行が混在するCSVは一時保存も登録もしない。
+     *
+     * @throws BaseException
+     *     CSVの読込に失敗した場合
      */
     @Test
-    void rejectsMixedOwnersBeforeStorage() {
+    void rejectsMixedOwnersBeforeStorage() throws BaseException {
         try (var factory = Validation.buildDefaultValidatorFactory()) {
             var storage = mock(AwsS3Component.class);
             var service =
@@ -236,12 +239,13 @@ public class DashboardControllerTest {
             form.setMultipartFile(
                     new MockMultipartFile("multipartFile", "test.csv", "text/csv",
                             "42,170,65\n43,170,65\n".getBytes(StandardCharsets.UTF_8)));
-            var error = assertThrows(BaseException.class,
-                    () -> controller.confirm(new ExtendedModelMap(), form,
-                            new BeanPropertyBindingResult(form, "healthInfoFileForm"),
-                            request));
-            assertEquals(DashboardErrorCode.ILLEGAL_ACCESS_ERROR, error.getErrorCode());
-            assertEquals("2行目のユーザIDが不正です", error.getDetail());
+            var errors = new BeanPropertyBindingResult(form, "healthInfoFileForm");
+            assertEquals("healthinfofile/input",
+                    controller.confirm(new ExtendedModelMap(), form, errors, request));
+            var error = errors.getFieldError("multipartFile");
+            assertNotNull(error);
+            assertEquals("validate.message.CsvUserIdMismatch", error.getCode());
+            assertArrayEquals(new Object[] { 2 }, error.getArguments());
             verifyNoInteractions(storage);
             assertNull(request.getSession(false));
         }

@@ -16,6 +16,8 @@ import jakarta.validation.ValidatorFactory;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.ui.ExtendedModelMap;
 
@@ -144,22 +146,42 @@ public class HealthInfoDashboardServiceTest {
     }
 
     /**
-     * ログイン中のユーザと異なるCSV行は登録前に利用者向けエラーにすることを確認する。
+     * 本人の行はすべて受け入れ、異なるユーザIDがあれば最初の行番号を返す。
+     *
+     * @param first
+     *     先頭行のユーザID
+     * @param second
+     *     中間行のユーザID
+     * @param third
+     *     最終行のユーザID
+     * @param invalidLine
+     *     最初の不正行番号。全行が本人なら0
+     * @throws BaseException
+     *     本人の行の検証に失敗した場合
      */
-    @Test
-    void rejectsCsvRowsForAnotherUser() {
+    @ParameterizedTest
+    @CsvSource({ "4,4,4,0", "9,4,4,1", "4,9,4,2", "4,4,9,3", "4,9,8,2" })
+    void checksCsvOwnersInOrder(String first, String second, String third, int invalidLine)
+            throws BaseException {
         HealthInfoFileRegistService service =
                 new HealthInfoFileRegistServiceImpl(new HealthSubmissionServiceImpl(null, null, null, null),
                         new BeanValidator(validatorFactory.getValidator()));
-        var input = new HealthInfoCsvUploadModel();
-        input.setSeqUserId("9");
-        input.setHeight("170.0");
-        input.setWeight("65.0");
+        var rows = List.of(first, second, third).stream().map(id -> {
+            var input = new HealthInfoCsvUploadModel();
+            input.setSeqUserId(id);
+            input.setHeight("170.0");
+            input.setWeight("65.0");
+            return input;
+        }).toList();
 
+        if (invalidLine == 0) {
+            service.formatCheck(rows, 4L);
+            return;
+        }
         var error = assertThrows(BusinessException.class,
-                () -> service.formatCheck(List.of(input), 4L));
+                () -> service.formatCheck(rows, 4L));
         assertEquals(DashboardErrorCode.ILLEGAL_ACCESS_ERROR, error.getErrorCode());
-        assertEquals("1行目のユーザIDが不正です", error.getDetail());
+        assertEquals(invalidLine + "行目のユーザIDが不正です", error.getDetail());
     }
 
     /**
