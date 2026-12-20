@@ -3,6 +3,8 @@ package jp.co.ha.business.user.dto;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import jp.co.ha.common.log.annotation.Mask;
+
 /**
  * ユーザDTO
  *
@@ -12,19 +14,18 @@ public class UserDto {
 
     /** ユーザID */
     private Long seqUserId;
-    /** パスワード */
-    private String password;
-    /** 確認用パスワード */
-    private String confirmPassword;
+    /** 確認済みのパスワード情報 */
+    @Mask
+    private UserPassword password;
     /** 備考 */
     private String remarks;
     /** 削除フラグ */
     private Boolean deleteFlag;
     /** メールアドレス */
+    @Mask
     private String mailAddress;
-    /** メールパスワード */
-    private String mailPassword;
     /** APIキー */
+    @Mask
     private String apiKey;
     /** パスワード有効期限 */
     private LocalDate passwordExpire;
@@ -67,7 +68,7 @@ public class UserDto {
      *
      * @return ユーザが指定したアカウント用パスワード
      */
-    public String getPassword() {
+    public UserPassword getPassword() {
         return password;
     }
 
@@ -77,27 +78,8 @@ public class UserDto {
      * @param password
      *     パスワード
      */
-    public void setPassword(String password) {
+    public void setPassword(UserPassword password) {
         this.password = password;
-    }
-
-    /**
-     * 確認用パスワードを返す
-     *
-     * @return パスワードとの一致を確認するための再入力値
-     */
-    public String getConfirmPassword() {
-        return confirmPassword;
-    }
-
-    /**
-     * 確認用パスワードを設定する
-     *
-     * @param confirmPassword
-     *     確認用パスワード
-     */
-    public void setConfirmPassword(String confirmPassword) {
-        this.confirmPassword = confirmPassword;
     }
 
     /**
@@ -155,25 +137,6 @@ public class UserDto {
      */
     public void setMailAddress(String mailAddress) {
         this.mailAddress = mailAddress;
-    }
-
-    /**
-     * メールパスワードを返す
-     *
-     * @return ユーザのメール用パスワード
-     */
-    public String getMailPassword() {
-        return mailPassword;
-    }
-
-    /**
-     * メールパスワードを設定する
-     *
-     * @param mailPassword
-     *     メールパスワード
-     */
-    public void setMailPassword(String mailPassword) {
-        this.mailPassword = mailPassword;
     }
 
     /**

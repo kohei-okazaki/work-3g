@@ -40,17 +40,22 @@ test("ユーザ編集ではパスワードをマスクし、更新成功後に�
   await wrapper.setData({ editUserForm: { passwordExpire: "2028-02-29" } });
   const input = inputByLabel(wrapper, "更新後パスワード");
   expect(input.attributes("type")).toBe("password");
-  await input.setValue("test-password");
+  await input.setValue("test-password-01");
+  const current = inputByLabel(wrapper, "現在のパスワード");
+  expect((await wrapper.vm.$refs.editForm.validate()).valid).toBe(false);
+  await current.setValue("old");
 
   await wrapper.vm.updateUser();
   await flushPromises();
 
   const request = apiRequest.mock.calls.find(([config]) => config.method === "put")?.[0];
-  expect(JSON.parse(request.data).password).toBe("test-password");
+  expect(JSON.parse(request.data).password).toBe("test-password-01");
+  expect(JSON.parse(request.data).current_password).toBe("old");
+  expect(current.element.value).toBe("");
   expect(input.element.value).toBe("");
 });
 
-test("編集時はパスワード未指定を許可し、72バイトを超えたら更新を送信しない", async ({ apiRequest }) => {
+test("編集時はパスワード未指定を許可し、72文字を超えたら更新を送信しない", async ({ apiRequest }) => {
   const roles = [{ value: "01", label: "照会" }];
   authorize().commit("auth/setUserData", { roles });
   apiRequest.mockResolvedValueOnce({ data: { result: "0", roles } });
@@ -61,10 +66,10 @@ test("編集時はパスワード未指定を許可し、72バイトを超えた
   await wrapper.setData({ editUserForm: { passwordExpire: "2028-02-29" } });
   const field = inputByLabel(wrapper, "更新後パスワード");
   expect((await wrapper.vm.$refs.editForm.validate()).valid).toBe(true);
-  await field.setValue("あ".repeat(24) + "a");
+  await field.setValue("🌸".repeat(71) + "末" + "a");
   await clickButton(wrapper, "更新");
 
-  expect(field.element.closest(".v-input").textContent).toContain("72バイト以内");
+  expect(field.element.closest(".v-input").textContent).toContain("72文字以内");
   expect(apiRequest.mock.calls.map(([config]) => config.method)).toEqual(["get"]);
 });
 

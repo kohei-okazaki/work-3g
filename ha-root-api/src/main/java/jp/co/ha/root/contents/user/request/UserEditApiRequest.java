@@ -35,6 +35,10 @@ public class UserEditApiRequest extends BaseRootApiRequest implements BaseApiReq
     @Mask
     @JsonProperty("password")
     private String password;
+    /** パスワード変更時の本人確認用 */
+    @Mask
+    @JsonProperty("current_password")
+    private String currentPassword;
     /** パスワード有効期限 */
     @JsonProperty("password_expire")
     @NotNull(message = "password_expire is required")
@@ -82,6 +86,25 @@ public class UserEditApiRequest extends BaseRootApiRequest implements BaseApiReq
      */
     public void setDeleteFlag(boolean deleteFlag) {
         this.deleteFlag = deleteFlag;
+    }
+
+    /**
+     * 本人確認用の入力を取得する。
+     *
+     * @return 現在のパスワード
+     */
+    public String getCurrentPassword() {
+        return currentPassword;
+    }
+
+    /**
+     * 本人確認用の入力を設定する。
+     *
+     * @param currentPassword
+     *     現在のパスワード
+     */
+    public void setCurrentPassword(String currentPassword) {
+        this.currentPassword = currentPassword;
     }
 
     /**

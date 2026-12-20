@@ -9,7 +9,7 @@ import { test } from "./apiRequest.mjs";
 import { dialogStub } from "./dialogStub.mjs";
 import { clickButton, inputByLabel } from "./form.mjs";
 
-const password = "test-password";
+const password = "test-password-01";
 
 async function mountEntry() {
   return mountSuspended(UserEntry, {
@@ -46,22 +46,35 @@ test.for(["パスワード", "確認用パスワード"])("作成時に%sが空�
   expect(apiRequest).not.toHaveBeenCalled();
 });
 
-test.for(["パスワード", "確認用パスワード"])("作成時に%sが73バイトなら送信前にエラーを表示する", async (label, { apiRequest }) => {
+test.for(["パスワード", "確認用パスワード"])("作成時に%sが73文字なら送信前にエラーを表示する", async (label, { apiRequest }) => {
   const wrapper = await mountEntry();
   await fillForm(wrapper);
   const field = inputByLabel(wrapper, label);
   await field.setValue("a".repeat(73));
   await clickButton(wrapper, "作成");
 
-  expect(field.element.closest(".v-input").textContent).toContain("72バイト以内");
+  expect(field.element.closest(".v-input").textContent).toContain("72文字以内");
   expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
   expect(apiRequest).not.toHaveBeenCalled();
 });
 
-test("作成時にUTF-8で72バイトの入力を変更せず送信する", async ({ apiRequest }) => {
+test("新規パスワードは補助文字を含む14文字を拒否し、15文字から受け付ける", async ({ apiRequest }) => {
+  const wrapper = await mountEntry();
+  await fillForm(wrapper);
+  const input = inputByLabel(wrapper, "パスワード");
+  await input.setValue("🌸".repeat(13) + "末");
+  await clickButton(wrapper, "作成");
+  expect(input.element.closest(".v-input").textContent).toContain("15〜72文字");
+  expect(apiRequest).not.toHaveBeenCalled();
+  await input.setValue("🌸".repeat(14) + "末");
+  await clickButton(wrapper, "作成");
+  expect(wrapper.find('[role="dialog"]').exists()).toBe(true);
+});
+
+test("作成時に72文字の入力を変更せず送信する", async ({ apiRequest }) => {
   apiRequest.mockResolvedValueOnce({ data: { result: "0", seq_login_id: 123 } });
   const wrapper = await mountEntry();
-  const value = "あ".repeat(24);
+  const value = "🌸".repeat(71) + "末";
   await inputByLabel(wrapper, "パスワード").setValue(value);
   await inputByLabel(wrapper, "確認用パスワード").setValue(value);
   await submit(wrapper);
@@ -104,6 +117,8 @@ test("作成を再送信すると前回のエラーを消し、応答後に採�
   await fillForm(wrapper);
   await submit(wrapper);
   expectFailure(wrapper, "先行リクエストのエラー");
+  expect(wrapper.vm.password).toBe("");
+  await fillForm(wrapper);
 
   await submit(wrapper);
   expect(wrapper.getComponent(AppLoading).props("loading")).toBe(true);

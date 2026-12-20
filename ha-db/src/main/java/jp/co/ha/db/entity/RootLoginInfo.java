@@ -7,6 +7,8 @@ import java.time.LocalDateTime;
 import jp.co.ha.common.db.annotation.Entity;
 import jp.co.ha.common.log.annotation.Ignore;
 
+import jp.co.ha.common.log.annotation.Mask;
+
 /**
  * 管理者ログイン情報の一行を表す。
  *
@@ -18,6 +20,7 @@ public class RootLoginInfo implements Serializable {
     /** 管理者サイトユーザログイン情報ID。 */
     private Long seqRootLoginInfoId;
     /** パスワード（ハッシュ値）。 */
+    @Mask
     private String password;
     /** パスワード有効期限。 */
     private LocalDate passwordExpire;

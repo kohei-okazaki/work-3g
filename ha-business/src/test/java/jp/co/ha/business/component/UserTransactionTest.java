@@ -46,6 +46,7 @@ import jp.co.ha.business.db.crud.impl.UserSearchServiceImpl;
 import jp.co.ha.business.db.crud.impl.UserWriteServiceImpl;
 import jp.co.ha.business.exception.BusinessErrorCode;
 import jp.co.ha.business.exception.BusinessException;
+import jp.co.ha.business.user.dto.UserPassword;
 import jp.co.ha.business.user.dto.UserDto;
 import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.business.user.service.impl.UserAccountServiceImpl;
@@ -124,13 +125,16 @@ public class UserTransactionTest {
             assertDoesNotThrow(() -> component.executeRegistUser(registration));
             String stored = jdbc.queryForObject("SELECT PASSWORD FROM DASHBOARD_USER_INFO",
                     String.class);
-            assertTrue(stored.startsWith("{bcrypt}"));
-            assertTrue(encoder.matches(registration.getPassword(), stored));
+            assertTrue(stored.startsWith("{pbkdf2-sha256}"));
+            assertTrue(encoder.matches("Registration-fixture", stored));
             long seqUserId = jdbc.queryForObject("SELECT SEQ_USER_ID FROM DASHBOARD_USER_INFO", Long.class);
             jdbc.execute(
                     "ALTER TABLE USER_HEALTH_GOAL ADD CONSTRAINT WEIGHT_LIMIT CHECK (WEIGHT <= 70)");
             var update = user();
             update.setSeqUserId(seqUserId);
+            assertTrue(component.prepareChange(seqUserId, "wrong", "Updated-fixture").isEmpty());
+            update.setPassword(component.prepareChange(seqUserId, "Registration-fixture", "Updated-fixture")
+                    .orElseThrow());
             var original = jdbc.queryForMap(
                     "SELECT API_KEY, PASSWORD_EXPIRE FROM DASHBOARD_USER_INFO WHERE SEQ_USER_ID = ?",
                     seqUserId);
@@ -157,8 +161,8 @@ public class UserTransactionTest {
             assertDoesNotThrow(() -> component.executeUpdateUser(update));
             String changed = jdbc.queryForObject("SELECT PASSWORD FROM DASHBOARD_USER_INFO",
                     String.class);
-            assertTrue(encoder.matches(update.getPassword(), changed));
-            assertFalse(encoder.matches(registration.getPassword(), changed));
+            assertTrue(encoder.matches("Updated-fixture", changed));
+            assertFalse(encoder.matches("Registration-fixture", changed));
             assertTrue(original.equals(jdbc.queryForMap(
                     "SELECT API_KEY, PASSWORD_EXPIRE FROM DASHBOARD_USER_INFO WHERE SEQ_USER_ID = ?",
                     seqUserId)));
@@ -314,7 +318,7 @@ public class UserTransactionTest {
     private UserDto user() {
         var dto = new UserDto();
         dto.setMailAddress("registration@example.test");
-        dto.setPassword(UUID.randomUUID().toString());
+        dto.setPassword(UserPassword.registration("Registration-fixture", new PasswordConfig().passwordEncoder()));
         dto.setBirthDate(LocalDate.of(1990, 1, 1));
         dto.setGenderType("1");
         dto.setDeleteFlag(false);

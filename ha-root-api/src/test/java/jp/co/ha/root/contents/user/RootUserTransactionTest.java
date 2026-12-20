@@ -114,6 +114,8 @@ public class RootUserTransactionTest {
             var request = new UserEditApiRequest();
             request.setRoles(List.of(RootRoleType.ADMIN));
             request.setPassword("updated-example");
+            request.setCurrentPassword("registration-example");
+            when(encoder.matches("registration-example", "original-hash")).thenReturn(true);
             request.setPasswordExpire(LocalDate.now().plusMonths(6));
             request.setRemarks("updated");
             var failure = new SystemException(CommonErrorCode.UNEXPECTED_ERROR,
@@ -124,7 +126,7 @@ public class RootUserTransactionTest {
             }).thenReturn("updated-hash");
             var editor = context.getBean(UserEditApiController.class);
 
-            var rejected = editor.edit(seqLoginId, request);
+            var rejected = editor.edit(seqLoginId, request, () -> Long.toString(seqLoginId));
 
             assertEquals(HttpStatus.BAD_REQUEST, rejected.getStatusCode());
             assertEquals("data update error",
@@ -136,7 +138,7 @@ public class RootUserTransactionTest {
             verify(context.getBean(SlackApiComponent.class)).sendError(ContentType.ROOT,
                     failure);
 
-            assertEquals(HttpStatus.OK, editor.edit(seqLoginId, request).getStatusCode());
+            assertEquals(HttpStatus.OK, editor.edit(seqLoginId, request, () -> Long.toString(seqLoginId)).getStatusCode());
             assertEquals(List.of("00"), roles(jdbc, seqLoginId));
             assertEquals("updated", jdbc.queryForObject(
                     "SELECT REMARKS FROM ROOT_LOGIN_INFO WHERE SEQ_ROOT_LOGIN_INFO_ID = ?",

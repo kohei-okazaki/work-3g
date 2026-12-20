@@ -51,6 +51,8 @@ import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.db.crud.AccountRecoverySearchService;
 import jp.co.ha.business.healthinfo.service.HealthSubmissionService;
 import jp.co.ha.business.inquiry.service.InquiryManagementService;
+import jp.co.ha.business.user.dto.UserDto;
+import jp.co.ha.business.user.dto.UserPassword;
 import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.dashboard.DashboardMySqlTest;
@@ -287,8 +289,8 @@ public class DashboardCsrfWebTest {
         var input = mvc.perform(get("/accountregist/input").session(session)).andReturn();
         String path = "/accountregist/confirm";
         var result = mvc.perform(post(path).session(session).param("_csrf", token(input, path))
-                .param("mailAddress", "new@example.test").param("password", "Example123")
-                .param("confirmPassword", "example123").param("birthDate", "2000-01-01")
+                .param("mailAddress", "new@example.test").param("password", "Example123-テスト用入力")
+                .param("confirmPassword", "example123-テスト用入力").param("birthDate", "2000-01-01")
                 .param("genderType", "0").param("goalWeight", "60"))
                 .andExpect(view().name("accountregist/input"))
                 .andExpect(model().attributeHasFieldErrors("userRegistForm", "confirmPassword"))
@@ -299,7 +301,7 @@ public class DashboardCsrfWebTest {
         assertEquals("パスワードと確認用パスワードが一致しません。",
                 page.select("#confirmPassword-error").text());
         assertEquals("new@example.test", page.select("#mailAddress").val());
-        for (String value : new String[] { "Example123", "example123" }) {
+        for (String value : new String[] { "Example123-テスト用入力", "example123-テスト用入力" }) {
             assertFalse(html.contains(value));
             assertFalse(output.getAll().contains(value));
         }
@@ -318,22 +320,26 @@ public class DashboardCsrfWebTest {
     @Test
     @ExtendWith(OutputCaptureExtension.class)
     void acceptsRegistrationForms(CapturedOutput output) throws Exception {
+        var prepared = UserPassword.registration("Example123-テスト用入力", passwordEncoder);
+        when(userAccountService.prepareRegistration("Example123-テスト用入力")).thenReturn(prepared);
         var input = mvc.perform(get("/accountregist/input").session(session))
                 .andExpect(status().isOk()).andReturn();
         String csrf = token(input, "/accountregist/confirm");
         var confirm = mvc.perform(post("/accountregist/confirm").session(session)
                 .param("_csrf", csrf)
-                .param("mailAddress", "new@example.test").param("password", "Example123")
-                .param("confirmPassword", "Example123").param("birthDate", "2000-01-01")
+                .param("mailAddress", "new@example.test").param("password", "Example123-テスト用入力")
+                .param("confirmPassword", "Example123-テスト用入力").param("birthDate", "2000-01-01")
                 .param("genderType", "0").param("goalWeight", "60"))
                 .andExpect(view().name("accountregist/confirm")).andReturn();
+        assertFalse(confirm.getResponse().getContentAsString().contains("Example123-テスト用入力"));
+        assertInstanceOf(UserDto.class, session.getAttribute("userRegistForm"));
         mvc.perform(post("/accountregist/complete").session(session)
                 .param("password", "Changed123").param("confirmPassword", "Different123")
                 .param("_csrf", token(confirm, "/accountregist/complete")))
                 .andExpect(view().name("accountregist/complete"));
-        verify(userAccountService).executeRegistUser(argThat(dto -> "Example123".equals(dto.getPassword())));
+        verify(userAccountService).executeRegistUser(argThat(dto -> dto.getPassword() == prepared));
         assertFalse(output.getAll().contains(csrf));
-        assertFalse(output.getAll().contains("Example123"));
+        assertFalse(output.getAll().contains("Example123-テスト用入力"));
     }
 
     /**
@@ -381,11 +387,27 @@ public class DashboardCsrfWebTest {
         settings.setMaskFlag(false);
         settings.setEnclosureCharFlag(false);
         when(userAccountService.getUserBySeqUserId(42L)).thenReturn(Optional.of(settings));
+        when(userAccountService.prepareChange(42L, "old", "Example123-テスト用入力"))
+                .thenReturn(UserPassword.change(42L, passwordEncoder.encode("old"), "old",
+                        "Example123-テスト用入力", passwordEncoder));
         var input = mvc.perform(get("/accountsetting/input").session(session))
                 .andExpect(status().isOk()).andReturn();
+        session.setAttribute("userSettingForm", new UserDto());
+        var rejected = mvc.perform(post("/accountsetting/confirm").session(session)
+                .param("_csrf", token(input, "/accountsetting/confirm"))
+                .param("currentPassword", "wrong-current-value")
+                .param("password", "Example123-テスト用入力"))
+                .andExpect(view().name("accountsetting/input"))
+                .andExpect(model().attributeHasFieldErrors("userSettingForm", "currentPassword")).andReturn();
+        assertNull(session.getAttribute("userSettingForm"));
+        String html = rejected.getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertFalse(html.contains("wrong-current-value"));
+        assertFalse(html.contains("Example123-テスト用入力"));
+        verify(userAccountService, never()).executeUpdateUser(any());
         var confirm = mvc.perform(post("/accountsetting/confirm").session(session)
                 .param("_csrf", token(input, "/accountsetting/confirm"))
-                .param("password", "Example123")
+                .param("password", "Example123-テスト用入力")
+                .param("currentPassword", "old")
                 .param("deleteFlag", delete ? "1" : "0")
                 .param("seqUserId", "43").param("apiKey", "unexpected")
                 .param("passwordExpire", "2098-01-01"))
@@ -650,7 +672,7 @@ public class DashboardCsrfWebTest {
         var account = new DashboardUserInfo();
         account.setSeqUserId(42L);
         account.setMailAddress("member@example.test");
-        account.setPassword(passwordEncoder.encode("Example123"));
+        account.setPassword(passwordEncoder.encode("Example123-テスト用入力"));
         account.setDeleteFlag(reason.equals("deleted"));
         account.setPasswordExpire(
                 LocalDate.of(reason.equals("expired") ? 2000 : 2099, 1, 1));
@@ -667,7 +689,7 @@ public class DashboardCsrfWebTest {
         }
         mvc.perform(post("/login").session(session).with(csrf())
                 .param("mailAddress", account.getMailAddress())
-                .param("password", reason.equals("password") ? "Wrong123" : "Example123"))
+                .param("password", reason.equals("password") ? "Wrong123" : "Example123-テスト用入力"))
                 .andExpect(unauthenticated())
                 .andExpect(redirectedUrl("/login?error=true"));
         if (reason.equals("changed")) {
@@ -811,7 +833,7 @@ public class DashboardCsrfWebTest {
         var user = new DashboardUserInfo();
         user.setSeqUserId(42L);
         user.setMailAddress("member@example.test");
-        user.setPassword(passwordEncoder.encode("Example123"));
+        user.setPassword(passwordEncoder.encode("Example123-テスト用入力"));
         user.setDeleteFlag(false);
         user.setPasswordExpire(LocalDate.of(2099, 1, 1));
         when(userAccountService.findByMailAddress(user.getMailAddress()))
@@ -822,7 +844,7 @@ public class DashboardCsrfWebTest {
                 .andReturn();
         mvc.perform(post("/login").session(session).param("_csrf", token(input, "/login"))
                 .param("mailAddress", user.getMailAddress())
-                .param("password", "Example123"))
+                .param("password", "Example123-テスト用入力"))
                 .andExpect(redirectedUrl("/top"))
                 .andExpect(authenticated().withUsername(user.getMailAddress()));
         assertEquals(42L, session.getAttribute("seqUserId"));

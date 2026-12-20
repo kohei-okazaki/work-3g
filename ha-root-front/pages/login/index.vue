@@ -132,7 +132,6 @@ export default {
               seq_login_id: this.seqLoginId,
               token: authorization,
             });
-            this.password = "";
 
             // ログイン成功時、storeにユーザ情報を保存
             Promise.resolve(
@@ -152,10 +151,11 @@ export default {
           (error) => {
             this.loading = false;
             this.error.hasError = true;
-            this.error.message = error;
-            return error;
+            this.error.message = error?.message || "ログインできませんでした。";
           },
-        );
+        ).finally(() => {
+          this.password = "";
+        });
     },
   },
 };

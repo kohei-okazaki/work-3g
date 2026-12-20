@@ -31,14 +31,14 @@ test.for(["ログインID", "パスワード"])("ログイン時に%sが空な�
   expect(apiRequest).not.toHaveBeenCalled();
 });
 
-test("ログイン時にUTF-8で73バイトの入力を送信しない", async ({ apiRequest }) => {
+test("ログイン時に73文字の入力を送信しない", async ({ apiRequest }) => {
   const wrapper = await mountLogin();
   await fillCredentials(wrapper);
   const field = inputByLabel(wrapper, "パスワード");
-  await field.setValue("あ".repeat(24) + "a");
+  await field.setValue("🌸".repeat(71) + "末" + "a");
   await clickButton(wrapper, "ログイン");
 
-  expect(field.element.closest(".v-input").textContent).toContain("72バイト以内");
+  expect(field.element.closest(".v-input").textContent).toContain("72文字以内");
   expect(apiRequest).not.toHaveBeenCalled();
 });
 
@@ -83,12 +83,16 @@ test("Authorizationヘッダーがない場合はエラーを表示し、権限�
 });
 
 test("認証失敗を表示してログイン操作を再度行えるようにする", async ({ apiRequest }) => {
-  apiRequest.mockRejectedValueOnce(new Error("HTTP 401"));
+  apiRequest.mockRejectedValueOnce(Object.assign(new Error("HTTP 401"), {
+    config: { data: { password: "test-password" } },
+  }));
   const wrapper = await mountLogin();
   await fillCredentials(wrapper);
   await clickButton(wrapper, "ログイン");
 
   expect(wrapper.get('[role="alert"]').text()).toContain("HTTP 401");
+  expect(wrapper.vm.error.message).toBe("HTTP 401");
+  expect(inputByLabel(wrapper, "パスワード").element.value).toBe("");
   expect(apiRequest).toHaveBeenCalledTimes(1);
   expect(buttonByText(wrapper, "ログイン").element.disabled).toBe(false);
 });

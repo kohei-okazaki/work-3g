@@ -79,19 +79,17 @@ public class DashboardFormValidationTest {
      */
     @ParameterizedTest(name = "登録パスワードの検証 {index}")
     @CsvSource({
-            "abc123, abc123, ,",
-            "abc123, abc456, , validate.message.PasswordMismatch",
-            "abc123, ABC123, , validate.message.PasswordMismatch",
-            "abc123, '', , NotBlank",
-            "'', abc123, NotBlank,",
+            "Example-テスト用入力01, Example-テスト用入力01, ,",
+            "Example-テスト用入力01, Example-テスト用入力02, , validate.message.PasswordMismatch",
+            "Example-テスト用入力01, example-テスト用入力01, , validate.message.PasswordMismatch",
+            "Example-テスト用入力01, '', , NotBlank",
+            "'', Example-テスト用入力01, NotBlank,",
             "'', '', NotBlank, NotBlank",
             ", , NotBlank, NotBlank",
-            "'abc123 ', abc123, Pattern,",
-            "abc123, 全角, , Pattern",
-            "a, abc123, Length,",
-            "abc123, 12345678901234567, , Length",
-            "a1, a1, ,",
-            "1234567890123456, 1234567890123456, ,"
+            "'Example-テスト用入力01 ', Example-テスト用入力01, , validate.message.PasswordMismatch",
+            "Example-テスト用入力01, 全角, , Password",
+            "a, Example-テスト用入力01, Password,",
+            "1234567890123456, 1234567890123456, Password, Password"
     })
     void checksRegistrationPasswords(String password, String confirmation,
             String passwordError, String confirmationError) {
@@ -187,7 +185,7 @@ public class DashboardFormValidationTest {
                         "invalid"),
                 arguments(UserRecoveryMailAddressInputForm.class, "mailAddress",
                         "member@example.test", "invalid"),
-                arguments(UserRecoveryForm.class, "confirmPassword", "Example123",
+                arguments(UserRecoveryForm.class, "confirmPassword", "Example-テスト用入力01",
                         "例".repeat(8)),
                 arguments(UserRegistForm.class, "goalWeight", new BigDecimal("65"),
                         BigDecimal.ZERO),

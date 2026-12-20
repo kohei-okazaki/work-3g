@@ -14,7 +14,7 @@ import jp.co.ha.business.db.crud.RootUserRoleMngMtCreateService;
 import jp.co.ha.business.user.exception.InvalidAdministratorInput;
 import jp.co.ha.business.user.service.AdministratorRegistrationService;
 import jp.co.ha.business.user.type.RootRoleType;
-import jp.co.ha.common.util.DateTimeUtil;
+import jp.co.ha.common.validator.PasswordPolicy;
 import jp.co.ha.db.entity.RootLoginInfo;
 import jp.co.ha.db.entity.RootRoleMt;
 import jp.co.ha.db.entity.RootUserRoleDetailMt;
@@ -73,8 +73,8 @@ public class AdministratorRegistrationServiceImpl implements AdministratorRegist
 
     @Override
     public Long register(String password, String confirmation) {
-        if (!PasswordConfig.isValidInput(password)) {
-            throw new InvalidAdministratorInput("password must be at most 72 bytes in UTF-8");
+        if (!PasswordPolicy.accepts(password)) {
+            throw new InvalidAdministratorInput("password does not meet policy");
         }
         if (!password.equals(confirmation)) {
             throw new InvalidAdministratorInput("password and conf_password is not match");
@@ -104,8 +104,7 @@ public class AdministratorRegistrationServiceImpl implements AdministratorRegist
         RootLoginInfo entity = new RootLoginInfo();
         entity.setSeqRootUserRoleMngMtId(mngMt.getSeqRootUserRoleMngMtId());
         entity.setPassword(passwordEncoder.encode(password));
-        entity.setPasswordExpire(
-                DateTimeUtil.addMonth(DateTimeUtil.getSysDate().toLocalDate(), 6));
+        entity.setPasswordExpire(PasswordConfig.NO_EXPIRY);
         entity.setDeleteFlag(false);
         rootLoginInfoWriteService.create(entity);
         return entity.getSeqRootLoginInfoId();

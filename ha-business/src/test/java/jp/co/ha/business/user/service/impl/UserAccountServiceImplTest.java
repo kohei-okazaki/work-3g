@@ -23,6 +23,7 @@ import jp.co.ha.business.db.crud.UserHealthGoalWriteService;
 import jp.co.ha.business.db.crud.UserWriteService;
 import jp.co.ha.business.exception.BusinessErrorCode;
 import jp.co.ha.business.exception.BusinessException;
+import jp.co.ha.business.user.dto.UserPassword;
 import jp.co.ha.business.user.dto.UserDto;
 import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.exception.BaseException;
@@ -97,6 +98,7 @@ public class UserAccountServiceImplTest {
         assertTrue(new PasswordConfig().passwordEncoder()
                 .matches("example-password", savedUser.getValue().getPassword()));
         assertTrue(savedUser.getValue().getApiKey().startsWith("hash:"));
+        assertEquals(PasswordConfig.NO_EXPIRY, savedUser.getValue().getPasswordExpire());
         assertEquals(1, savedUser.getValue().getGenderType());
         assertFalse(savedUser.getValue().getDeleteFlag());
         var settings = ArgumentCaptor.forClass(HealthInfoFileSetting.class);
@@ -186,7 +188,7 @@ public class UserAccountServiceImplTest {
      */
     private UserDto user() {
         var user = new UserDto();
-        user.setPassword("example-password");
+        user.setPassword(UserPassword.registration("example-password", new PasswordConfig().passwordEncoder()));
         user.setMailAddress("person@example.test");
         user.setGenderType("1");
         user.setGoalWeight(new BigDecimal("62.5"));
@@ -229,7 +231,7 @@ public class UserAccountServiceImplTest {
                     healthInfoFileSettingWriteService, null, userHealthGoalWriteService, null,
                     new UserWriteTransaction(new TransactionTemplate(TRANSACTION_MANAGER)));
             when(TRANSACTION_MANAGER.getTransaction(any())).thenReturn(TRANSACTION);
-            when(encoder.encode(eq("example-password"), any(String.class)))
+            when(encoder.encode(any(String.class), any(String.class)))
                     .thenAnswer(
                             invocation -> "hash:" + invocation.<String> getArgument(1));
         }

@@ -11,9 +11,12 @@
 
 <div th:fragment="password(name, label, recovery)" th:with="invalid=${!recovery and #fields.hasErrors(name)}">
   <label class="mb-2 block text-sm font-bold" th:for="${name}" th:text="${label}"></label>
-  <input type="password" class="ui-input" th:id="${name}" th:name="${name}" autocomplete="new-password"
-         minlength="2" maxlength="16" required data-field th:aria-invalid="${invalid}"
-         th:aria-describedby="|${name}-error|" placeholder="半角英数字 2～16文字">
+  <input type="password" class="ui-input" th:id="${name}" th:name="${name}" th:autocomplete="${name == 'currentPassword' ? 'current-password' : 'new-password'}"
+         th:pattern="${name == 'currentPassword' ? '.{1,72}' : '.{15,72}'}"
+         th:data-format-error="${name == 'currentPassword' ? '72文字以内で入力してください。' : '15〜72文字で入力してください。'}"
+         required data-field th:aria-invalid="${invalid}"
+         th:aria-describedby="|${name}-error|" th:placeholder="${label}">
+  <p class="ui-note" th:if="${name == 'password'}">15〜72文字で入力してください。日本語、記号、空白も使えます。連番や繰り返し、漏えいしたパスワードは避けてください。</p>
   <p th:replace="~{layout/ui/components :: error(${name}, ${invalid})}"></p>
   <label class="ui-note flex min-h-11 w-fit cursor-pointer items-center gap-2">
     <input type="checkbox" th:id="|${name}-check|" th:data-password="${name}">パスワードを表示

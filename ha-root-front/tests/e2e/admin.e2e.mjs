@@ -114,16 +114,16 @@ test("未認証時はログインに誘導し、ログイン後は画面から�
   expect(received).toContainEqual(expect.objectContaining({ method: "POST", path: "login", body: credentials }));
 });
 
-test("ログイン時に72バイトを超えたら送信せず、上限まで直すと送信する", async ({ page, baseURL }) => {
+test("ログイン時に72文字を超えたら送信せず、上限まで直すと送信する", async ({ page, baseURL }) => {
   const received = await mockAdminApi(page, new URL(baseURL).origin, { rejectLogin: true });
   await page.goto("/login");
   await page.getByLabel("ログインID").fill(credentials.seq_login_id);
   const password = page.getByLabel("パスワード", { exact: true });
   const submit = page.getByRole("button", { name: "ログイン", exact: true });
-  const boundary = "あ".repeat(24);
+  const boundary = "🌸".repeat(71) + "末";
   await password.fill(boundary + "a");
   await submit.click();
-  await expect(page.getByText("パスワードはUTF-8で72バイト以内にしてください")).toBeVisible();
+  await expect(page.getByText("パスワードは72文字以内にしてください")).toBeVisible();
   expect(received).toHaveLength(0);
 
   await password.fill(boundary);

@@ -21,6 +21,9 @@ public interface AdministratorUpdateService {
      *     変更内容
      * @param roles
      *     編集後の権限
+     * @param currentPassword
+     *     変更時の本人確認用パスワード
      */
-    void update(Long seqLoginId, RootLoginInfo changes, List<RootRoleType> roles);
+    void update(Long seqLoginId, RootLoginInfo changes, List<RootRoleType> roles,
+            String currentPassword);
 }

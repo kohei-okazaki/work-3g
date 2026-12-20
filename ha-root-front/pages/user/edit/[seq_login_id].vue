@@ -26,11 +26,21 @@
             <v-card-title>パスワード</v-card-title>
             <v-card-text>
               <v-text-field
+                v-model="editUserForm.currentPassword"
+                label="現在のパスワード"
+                type="password"
+                autocomplete="current-password"
+                :rules="editUserForm.password ? [required, passwordLength] : []"
+                clearable
+              />
+              <v-text-field
                 v-model="editUserForm.password"
                 label="更新後パスワード"
                 type="password"
                 autocomplete="new-password"
-                :rules="[passwordLength]"
+                hint="変更する場合は現在のパスワードと、15〜72文字の新しいパスワードを入力してください"
+                persistent-hint
+                :rules="[newPassword]"
                 clearable
               />
             </v-card-text>
@@ -100,7 +110,7 @@
 
 <script>
 import axios from "axios";
-import { passwordLength } from "../../../utils/password.mjs";
+import { newPassword, passwordLength } from "../../../utils/password.mjs";
 
 let url = process.env.api_base_url + "user/";
 let rolesUrl = process.env.api_base_url + "roles";
@@ -129,6 +139,7 @@ export default {
       editUserForm: {
         seqLoginId: null,
         deleteFlag: false,
+        currentPassword: null,
         password: null,
         passwordExpire: null,
         remarks: null,
@@ -139,6 +150,7 @@ export default {
     };
   },
   methods: {
+    newPassword,
     passwordLength,
     /**
      * ユーザ更新確認モーダル表示
@@ -197,11 +209,11 @@ export default {
           delete_flag: this.editUserForm.deleteFlag,
           remarks: this.editUserForm.remarks,
           password: this.editUserForm.password,
+          current_password: this.editUserForm.password ? this.editUserForm.currentPassword : undefined,
           password_expire: this.editUserForm.passwordExpire.replaceAll("-", "/"),
         };
         const result = await axios.put(reqUrl, reqBody, { headers });
         if (result?.data?.result == "0") {
-          this.editUserForm.password = null;
           this.apiResult.isSuccess = true;
           this.apiResult.message = "更新完了";
           this.saveUpdateData();
@@ -219,6 +231,8 @@ export default {
           error?.message || "ユーザ情報の更新に失敗しました。",
         );
       } finally {
+        this.editUserForm.password = null;
+        this.editUserForm.currentPassword = null;
         this.loading = false;
       }
     },

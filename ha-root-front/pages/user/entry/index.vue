@@ -12,12 +12,14 @@
               <v-text-field
                 v-model="password"
                 label="パスワード"
+                hint="15〜72文字。日本語、記号、空白も使えます。連番や漏えいした値は避けてください"
+                persistent-hint
                 autocomplete="new-password"
                 prepend-icon="mdi-lock"
                 :append-icon="passwordToggle.passwordIcon"
                 :type="passwordToggle.passwordType"
                 @click:append="passwordShow = !passwordShow"
-                :rules="[required, passwordLength]"
+                :rules="[required, newPassword]"
               ></v-text-field>
               <v-text-field
                 v-model="confPassword"
@@ -27,7 +29,7 @@
                 :append-icon="confPasswordToggle.confPasswordIcon"
                 :type="confPasswordToggle.confPasswordType"
                 @click:append="confPasswordShow = !confPasswordShow"
-                :rules="[required, passwordLength]"
+                :rules="[required, newPassword]"
               ></v-text-field>
             </v-form>
             <v-card-text v-if="api_data.api_result === '0'">
@@ -71,7 +73,7 @@ definePageMeta({
 
 <script>
 import axios from "axios";
-import { passwordLength } from "../../../utils/password.mjs";
+import { newPassword } from "../../../utils/password.mjs";
 
 let url = process.env.api_base_url + "user";
 
@@ -127,7 +129,7 @@ export default {
     },
   },
   methods: {
-    passwordLength,
+    newPassword,
     reset: function () {
       this.$refs.entryForm.reset();
     },
@@ -164,8 +166,6 @@ export default {
           // ユーザ作成APIが正常終了した場合
           this.api_data.api_result = result.data.result;
           this.api_data.seq_login_id = result.data.seq_login_id;
-          this.password = "";
-          this.confPassword = "";
         } else {
           this.error.hasError = true;
           this.error.message = getErrorMessage(
@@ -180,6 +180,8 @@ export default {
           error?.message || "ユーザ作成に失敗しました。",
         );
       } finally {
+        this.password = "";
+        this.confPassword = "";
         this.loading = false;
       }
     },

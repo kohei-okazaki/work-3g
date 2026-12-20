@@ -94,7 +94,7 @@ public class RootUserApiTest {
                                 getResolvableConstructor(AdministratorRegistrationServiceImpl.class),
                                 null, null, null, null, null, new UserWriteTransaction(new TransactionTemplate(transactions)))));
         UserEntryApiRequest request = new UserEntryApiRequest();
-        request.setPassword("example");
+        request.setPassword("example-fixture-pass");
         request.setConfPassword("different");
 
         var response = controller.entry(request);
@@ -172,7 +172,7 @@ public class RootUserApiTest {
             return null;
         }).when(create).create(any(RootLoginInfo.class));
         PasswordEncoder encoder = mock(PasswordEncoder.class);
-        when(encoder.encode("example")).thenReturn("password-hash");
+        when(encoder.encode("example-fixture-pass")).thenReturn("password-hash");
         PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
         TransactionStatus tx = mock(TransactionStatus.class);
         when(transactions.getTransaction(any())).thenReturn(tx);
@@ -183,8 +183,8 @@ public class RootUserApiTest {
                                         getResolvableConstructor(AdministratorRegistrationServiceImpl.class),
                                 roles, roleGroup, roleAssignment, create, encoder, new UserWriteTransaction(new TransactionTemplate(transactions)))));
         UserEntryApiRequest request = new UserEntryApiRequest();
-        request.setPassword("example");
-        request.setConfPassword("example");
+        request.setPassword("example-fixture-pass");
+        request.setConfPassword("example-fixture-pass");
 
         var response = controller.entry(request);
 
@@ -236,7 +236,7 @@ public class RootUserApiTest {
         request.setPasswordExpire(LocalDate.of(2027, 1, 1));
         request.setRemarks("更新");
 
-        var response = controller.edit(42L, request);
+        var response = controller.edit(42L, request, () -> "42");
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(RootApiResult.SUCCESS, response.getBody().getRootApiResult());
@@ -278,7 +278,7 @@ public class RootUserApiTest {
                         instantiateClass(getResolvableConstructor(AdministratorUpdateServiceImpl.class),
                                 search, null, remove, null, null, new UserWriteTransaction(new TransactionTemplate(transactions)))));
 
-        var response = controller.edit(42L, new UserEditApiRequest());
+        var response = controller.edit(42L, new UserEditApiRequest(), () -> "42");
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         assertEquals("data update error",

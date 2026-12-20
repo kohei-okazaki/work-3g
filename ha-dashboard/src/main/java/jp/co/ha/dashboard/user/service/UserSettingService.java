@@ -1,7 +1,10 @@
 package jp.co.ha.dashboard.user.service;
 
+import java.util.Optional;
+
 import org.springframework.ui.Model;
 
+import jp.co.ha.business.user.dto.UserDto;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.dashboard.user.form.UserSettingForm;
 
@@ -13,17 +16,30 @@ import jp.co.ha.dashboard.user.form.UserSettingForm;
 public interface UserSettingService {
 
     /**
+     * 本人確認を行い、設定の確定に必要な情報を作成する。
+     *
+     * @param seqUserId
+     *     認証本人のID
+     * @param userSettingForm
+     *     変更内容
+     * @return 本人確認に成功した場合の更新情報
+     */
+    Optional<UserDto> prepare(Long seqUserId, UserSettingForm userSettingForm);
+
+    /**
      * 設定フォームの入力値を更新する。
      *
      * @param seqUserId
      *     ユーザID
-     * @param userSettingForm
-     *     確認済みの設定フォーム
+     * @param dto
+     *     確認済みの設定情報
      * @return 退会した場合は true
+     * @throws org.springframework.security.access.AccessDeniedException
+     *     確認した本人と異なる場合
      * @throws BaseException
      *     業務処理に失敗した場合
      */
-    boolean update(Long seqUserId, UserSettingForm userSettingForm) throws BaseException;
+    boolean update(Long seqUserId, UserDto dto) throws BaseException;
 
     /**
      * 設定画面の初期値を取得する。

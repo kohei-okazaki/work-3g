@@ -134,7 +134,7 @@ Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を
 
 ## 認証・認可とデータ保護
 
-Dashboard と管理 API は `ha-business` の [PasswordConfig](ha-business/src/main/java/jp/co/ha/business/config/PasswordConfig.java) を共有する。一般ユーザと管理者のパスワードは Spring Security の `{bcrypt}` 形式で保存し、旧 SHA-256 形式では認証しない。[保存と認証の基本設計](ha-docs/content/02_basic-design/パスワードの保存と認証.md)
+Dashboard と管理 API は `ha-business` の [PasswordConfig](ha-business/src/main/java/jp/co/ha/business/config/PasswordConfig.java) を共有する。一般ユーザと管理者のパスワードは 共通ポリシーで検証し、Spring Security の `{pbkdf2-sha256}` 形式で保存する。既存の `{bcrypt}` は照合専用とし、旧 SHA-256 形式では認証しない。[保存と認証の基本設計](ha-docs/content/02_basic-design/パスワードの保存と認証.md)
 
 | 境界 | 実装・構成 |
 | --- | --- |

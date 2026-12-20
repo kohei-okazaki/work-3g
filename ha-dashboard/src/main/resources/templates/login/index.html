@@ -46,7 +46,7 @@
               </div>
               <div th:replace="~{layout/ui/components :: field('password', 'パスワード', ~{::#password-control/content()})}">
                 <div id="password-control">
-                  <input type="password" class="ui-input pr-12" th:field="*{password}" data-field required maxlength="16"
+                  <input type="password" class="ui-input pr-12" id="password" name="password" data-field required pattern=".{1,72}" data-format-error="72文字以内で入力してください。"
                          autocomplete="current-password" placeholder="パスワード" th:aria-invalid="${invalid}" aria-describedby="password-error">
                   <button type="button" data-password="password" aria-label="パスワードを表示" aria-pressed="false"
                           class="group absolute inset-y-0 right-0 grid w-12 place-items-center rounded-xl text-muted hover:text-brand">

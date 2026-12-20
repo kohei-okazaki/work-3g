@@ -1,5 +1,7 @@
 package jp.co.ha.dashboard.user.service.impl;
 
+import java.util.Optional;
+
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.ui.Model;
@@ -35,10 +37,15 @@ public class UserSettingServiceImpl implements UserSettingService {
     }
 
     @Override
-    public boolean update(Long seqUserId, UserSettingForm userSettingForm) throws BaseException {
+    public Optional<UserDto> prepare(Long seqUserId, UserSettingForm userSettingForm) {
+        var password = userAccountService.prepareChange(seqUserId, userSettingForm.getCurrentPassword(),
+                userSettingForm.getPassword());
+        if (password.isEmpty()) {
+            return Optional.empty();
+        }
         UserDto dto = new UserDto();
         dto.setSeqUserId(seqUserId);
-        dto.setPassword(userSettingForm.getPassword());
+        dto.setPassword(password.get());
         dto.setRemarks(userSettingForm.getRemarks());
         dto.setMailAddress(userSettingForm.getMailAddress());
         dto.setGenderType(userSettingForm.getGenderType());
@@ -51,10 +58,16 @@ public class UserSettingServiceImpl implements UserSettingService {
         dto.setEnclosureCharFlag(
                 CommonFlag.of(userSettingForm.getEnclosureCharFlag()).get());
 
-        // form情報から更新処理を行う
-        userAccountService.executeUpdateUser(dto);
+        return Optional.of(dto);
+    }
 
-        return CommonFlag.of(userSettingForm.getDeleteFlag()).get();
+    @Override
+    public boolean update(Long seqUserId, UserDto dto) throws BaseException {
+        if (!seqUserId.equals(dto.getSeqUserId())) {
+            throw new AccessDeniedException("確認したアカウントと一致しません");
+        }
+        userAccountService.executeUpdateUser(dto);
+        return dto.getDeleteFlag();
     }
 
     @Override

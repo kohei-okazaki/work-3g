@@ -58,9 +58,11 @@ public class AccountRecoveryServiceTest {
         var grant = service.openLink(12L, value);
         assertEquals(new RecoveryGrant(12L, 34L, 2L, EXPIRES), grant);
         service.checkGrant(grant);
-        var confirmation = service.preparePassword(grant, "NewPassword12");
+        assertThrows(RecoveryDeniedException.class, () -> service.preparePassword(grant, "short"));
+        verifyNoInteractions(update);
+        var confirmation = service.preparePassword(grant, "NewPassword12-テスト用入力");
         assertEquals("registered@example.test", confirmation.address());
-        assertTrue(encoder.matches("NewPassword12", confirmation.passwordHash()));
+        assertTrue(encoder.matches("NewPassword12-テスト用入力", confirmation.passwordHash()));
         when(update.resetPassword(12L, 2L, confirmation.passwordHash())).thenReturn(1);
         service.resetPassword(grant, confirmation.passwordHash());
 

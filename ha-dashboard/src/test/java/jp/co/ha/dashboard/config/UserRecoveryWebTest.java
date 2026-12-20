@@ -63,7 +63,7 @@ public class UserRecoveryWebTest {
         var grant = new RecoveryGrant(12L, 34L, 0L,
                 LocalDateTime.now(ZoneOffset.UTC).plusMinutes(5));
         String testToken = "test-mail-token";
-        String testPassword = "TestPassword12";
+        String testPassword = "TestPassword12-テスト用入力";
         when(queue.allowLinkCheck(anyString())).thenReturn(true);
         when(service.openLink(12L, testToken)).thenReturn(grant);
         when(service.preparePassword(grant, testPassword))
@@ -96,7 +96,7 @@ public class UserRecoveryWebTest {
                     .perform(post(RECOVERY + "/confirm/12").contextPath("/dashboard")
                             .session(session).param("_csrf", field(CSRF_INPUT, editHtml))
                             .param("password", testPassword)
-                            .param("confirmPassword", "Different12"))
+                            .param("confirmPassword", "Different12-テスト用入力"))
                     .andExpect(status().isBadRequest()).andReturn());
             assertTrue(mismatch.contains("パスワードと確認用パスワードが一致しません"));
             assertFalse(mismatch.contains(testPassword));

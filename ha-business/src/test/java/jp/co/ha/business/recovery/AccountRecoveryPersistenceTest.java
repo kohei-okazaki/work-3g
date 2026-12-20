@@ -112,7 +112,7 @@ public class AccountRecoveryPersistenceTest {
 
             assertThrows(RecoveryDeniedException.class, () -> recovery.openLink(other, delivery.token()));
             var grant = recovery.openLink(owner, delivery.token());
-            var hash = recovery.preparePassword(grant, "NewPassword12").passwordHash();
+            var hash = recovery.preparePassword(grant, "NewPassword12-テスト用入力").passwordHash();
             recovery.resetPassword(grant, hash);
 
             assertThrows(RecoveryDeniedException.class, () -> recovery.openLink(owner, delivery.token()));
@@ -184,7 +184,7 @@ public class AccountRecoveryPersistenceTest {
             long seqUserId = createAccount(jdbc, "rollback@example.test", "before-hash");
             var grant = grant(queue, recovery, "rollback@example.test", seqUserId);
 
-            var hash = recovery.preparePassword(grant, "NewPassword12").passwordHash();
+            var hash = recovery.preparePassword(grant, "NewPassword12-テスト用入力").passwordHash();
             jdbc.execute("ALTER TABLE USER_RECOVERY_TOKEN ADD CONSTRAINT test_recovery_unconsumed "
                     + "CHECK (CONSUMED_AT IS NULL OR SEQ_USER_ID <> " + seqUserId + ")");
             try {
@@ -210,11 +210,11 @@ public class AccountRecoveryPersistenceTest {
             var recovery = context.getBean(AccountRecoveryService.class);
             long seqUserId = createAccount(jdbc, "bound@example.test", "before-hash");
             var expiring = grant(queue, recovery, "bound@example.test", seqUserId);
-            var hash = recovery.preparePassword(expiring, "NewPassword12").passwordHash();
+            var hash = recovery.preparePassword(expiring, "NewPassword12-テスト用入力").passwordHash();
             jdbc.update("UPDATE USER_RECOVERY_TOKEN SET EXPIRES_AT = UTC_TIMESTAMP(6) "
                     + "WHERE SEQ_USER_RECOVERY_TOKEN_ID = ?", expiring.tokenId());
             assertThrows(RecoveryDeniedException.class, () -> recovery.checkGrant(expiring));
-            assertThrows(RecoveryDeniedException.class, () -> recovery.preparePassword(expiring, "NewPassword12"));
+            assertThrows(RecoveryDeniedException.class, () -> recovery.preparePassword(expiring, "NewPassword12-テスト用入力"));
             assertThrows(RecoveryDeniedException.class, () -> recovery.resetPassword(expiring, hash));
 
             var changed = grant(queue, recovery, "bound@example.test", seqUserId);
@@ -390,8 +390,8 @@ public class AccountRecoveryPersistenceTest {
             RecoveryGrant first, RecoveryGrant second) throws Exception {
         var gate = new CountDownLatch(1);
         try (var threads = Executors.newVirtualThreadPerTaskExecutor()) {
-            var hashA = recovery.preparePassword(first, "WorkerA12").passwordHash();
-            var hashB = recovery.preparePassword(second, "WorkerB12").passwordHash();
+            var hashA = recovery.preparePassword(first, "WorkerA12-テスト用入力").passwordHash();
+            var hashB = recovery.preparePassword(second, "WorkerB12-テスト用入力").passwordHash();
             var resultA = threads.submit(completion(recovery, first, hashA, gate));
             var resultB = threads.submit(completion(recovery, second, hashB, gate));
             gate.countDown();
@@ -400,7 +400,7 @@ public class AccountRecoveryPersistenceTest {
             String stored = password(jdbc, first.userId());
             assertTrue((results.getFirst() ? hashA : hashB).equals(stored));
             assertTrue(new PasswordConfig().passwordEncoder()
-                    .matches(results.getFirst() ? "WorkerA12" : "WorkerB12", stored));
+                    .matches(results.getFirst() ? "WorkerA12-テスト用入力" : "WorkerB12-テスト用入力", stored));
         }
     }
 

@@ -72,7 +72,7 @@ public class DashboardPasswordIntegrationTest {
         when(crypter.decrypt("test-cipher")).thenReturn(address);
         var user = new UserDto();
         user.setMailAddress(address);
-        user.setPassword("Initial12");
+        user.setPassword(users.prepareRegistration("Initial-12-日本語テスト"));
         user.setBirthDate(LocalDate.of(1990, 1, 1));
         user.setGenderType("1");
         user.setDeleteFlag(false);
@@ -83,25 +83,27 @@ public class DashboardPasswordIntegrationTest {
         user.setGoalWeight(new BigDecimal("62.500"));
         users.executeRegistUser(user);
         var first = UsernamePasswordAuthenticationToken.unauthenticated(address,
-                user.getPassword());
+                "Initial-12-日本語テスト");
         var principal = (DashboardAuthInfo) provider.authenticate(first).getPrincipal();
         user.setSeqUserId(principal.getSeqUserId());
 
-        user.setPassword("Changed12");
+        assertTrue(users.prepareChange(user.getSeqUserId(), "wrong", "Changed12-日本語テスト").isEmpty());
+        user.setPassword(users.prepareChange(user.getSeqUserId(), "Initial-12-日本語テスト",
+                "Changed12-日本語テスト").orElseThrow());
         users.executeUpdateUser(user);
         assertThrows(BadCredentialsException.class, () -> provider.authenticate(first));
         var changed = UsernamePasswordAuthenticationToken.unauthenticated(address,
-                user.getPassword());
+                "Changed12-日本語テスト");
         assertTrue(provider.authenticate(changed).isAuthenticated());
 
         queue.requestMail(address, "test-source");
         var mail = queue.prepareNext().orElseThrow();
         var grant = recovery.openLink(user.getSeqUserId(), mail.token());
-        var confirmation = recovery.preparePassword(grant, "Recovered12");
+        var confirmation = recovery.preparePassword(grant, "Recovered12-日本語テスト");
         recovery.resetPassword(grant, confirmation.passwordHash());
         assertThrows(BadCredentialsException.class, () -> provider.authenticate(changed));
         var reset = UsernamePasswordAuthenticationToken.unauthenticated(address,
-                "Recovered12");
+                "Recovered12-日本語テスト");
         assertTrue(provider.authenticate(reset).isAuthenticated());
         assertTrue(confirmation.passwordHash().equals(jdbc.queryForObject(
                 "SELECT PASSWORD FROM DASHBOARD_USER_INFO WHERE SEQ_USER_ID = ?", String.class,

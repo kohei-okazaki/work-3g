@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import jp.co.ha.business.exception.BusinessException;
+import jp.co.ha.business.user.dto.UserDto;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.common.web.controller.BaseWizardController;
@@ -73,6 +74,9 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
     @NonAuth
     @GetMapping("/input")
     public String input(Model model, HttpServletRequest request) throws BaseException {
+        if (request.getSession(false) != null) {
+            sessionComponent.removeValue(request.getSession(false), SESSION_KEY_FORM);
+        }
         return getView(model, ACCOUNT_REGIST_INPUT);
     }
 
@@ -98,8 +102,10 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
             return getView(model, ACCOUNT_REGIST_INPUT);
         }
 
-        // sessionにユーザ登録Form情報を保持
-        sessionComponent.setValue(request.getSession(), SESSION_KEY_FORM, form);
+        var prepared = userRegistService.prepare(form);
+        form.setPassword(null);
+        form.setConfirmPassword(null);
+        sessionComponent.setValue(request.getSession(), SESSION_KEY_FORM, prepared);
 
         return getView(model, ACCOUNT_REGIST_CONFIRM);
     }
@@ -111,14 +117,13 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
     public String complete(Model model, UserRegistForm form,
             HttpServletRequest request) throws BaseException {
 
-        // sessionよりユーザ登録Form情報を取得
-        UserRegistForm regForm = sessionComponent
-                .getValue(request.getSession(), SESSION_KEY_FORM, UserRegistForm.class)
+        UserDto prepared = sessionComponent
+                .getValue(request.getSession(), SESSION_KEY_FORM, UserDto.class)
                 .orElseThrow(() -> new BusinessException(ILLEGAL_ACCESS_ERROR,
                         "不正リクエストエラーです"));
 
-        userRegistService.register(regForm);
         sessionComponent.removeValue(request.getSession(), SESSION_KEY_FORM);
+        userRegistService.register(prepared);
 
         return getView(model, ACCOUNT_REGIST_COMPLETE);
     }

@@ -2,6 +2,7 @@ package jp.co.ha.root.contents.auth.request;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import jp.co.ha.common.log.annotation.Mask;
 import jp.co.ha.common.web.form.BaseApiRequest;
 import jp.co.ha.root.base.BaseRootApiRequest;
 
@@ -17,6 +18,7 @@ public class LoginApiRequest extends BaseRootApiRequest implements BaseApiReques
     private Long seqLoginId;
     /** パスワード */
     @JsonProperty("password")
+    @Mask
     private String password;
 
     /**

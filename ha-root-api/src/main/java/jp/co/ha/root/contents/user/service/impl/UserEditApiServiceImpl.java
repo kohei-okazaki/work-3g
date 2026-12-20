@@ -35,6 +35,6 @@ public class UserEditApiServiceImpl implements UserEditApiService {
         changes.setPasswordExpire(request.getPasswordExpire());
         changes.setRemarks(request.getRemarks());
         changes.setDeleteFlag(request.isDeleteFlag());
-        administratorUpdateService.update(seqLoginId, changes, request.getRoles());
+        administratorUpdateService.update(seqLoginId, changes, request.getRoles(), request.getCurrentPassword());
     }
 }

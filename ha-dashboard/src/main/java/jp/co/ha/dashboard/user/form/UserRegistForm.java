@@ -15,6 +15,7 @@ import jp.co.ha.common.validator.annotation.Decimal;
 import jp.co.ha.common.validator.annotation.Length;
 import jp.co.ha.common.validator.annotation.MailAddress;
 import jp.co.ha.common.validator.annotation.Past;
+import jp.co.ha.common.validator.annotation.Password;
 import jp.co.ha.common.validator.annotation.Pattern;
 import jp.co.ha.common.web.form.BaseForm;
 
@@ -33,16 +34,12 @@ public class UserRegistForm implements BaseForm {
     /** パスワード */
     @Mask
     @NotBlank(message = "パスワードが未入力です")
-    @Pattern(regixPattern = RegexType.HALF_CHAR, message = "パスワードが半角英数で入力してください")
-    @Length(length = 2, mode = LengthMode.GREATER_EQUAL, message = "パスワードは2桁以上で入力してください")
-    @Length(length = 16, mode = LengthMode.LESS_EQUAL, message = "パスワードは16桁以下で入力してください")
+    @Password
     private String password;
     /** 確認用パスワード */
     @Mask
     @NotBlank(message = "確認用パスワードが未入力です")
-    @Pattern(regixPattern = RegexType.HALF_CHAR, message = "確認用パスワードが半角英数で入力してください")
-    @Length(length = 2, mode = LengthMode.GREATER_EQUAL, message = "確認用パスワードは2桁以上で入力してください")
-    @Length(length = 16, mode = LengthMode.LESS_EQUAL, message = "確認用パスワードは16桁以下で入力してください")
+    @Password
     private String confirmPassword;
     /** 性別 */
     @NotBlank(message = "性別が未入力です")

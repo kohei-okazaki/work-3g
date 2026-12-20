@@ -1,5 +1,7 @@
 package jp.co.ha.root.contents.user.controller;
 
+import java.security.Principal;
+
 import jakarta.validation.Valid;
 
 import org.springframework.http.MediaType;
@@ -61,13 +63,19 @@ public class UserEditApiController
      *     管理者サイトユーザログイン情報ID
      * @param request
      *     ユーザ編集APIリクエスト
+     * @param principal
+     *     JWTで認証した操作主体
      * @return ユーザ編集APIレスポンス
      */
     @PutMapping(value = "user/{seq_login_id}", produces = {
             MediaType.APPLICATION_JSON_VALUE })
     public ResponseEntity<UserEditApiResponse> edit(
             @PathVariable(name = "seq_login_id", required = true) Long seqLoginId,
-            @Valid @RequestBody UserEditApiRequest request) {
+            @Valid @RequestBody UserEditApiRequest request, Principal principal) {
+        if (request.getPassword() != null && !request.getPassword().isEmpty()
+                && (principal == null || !seqLoginId.toString().equals(principal.getName()))) {
+            return ResponseEntity.badRequest().body(getErrorResponse("password change requires own account"));
+        }
         try {
             userEditApiService.edit(seqLoginId, request);
         } catch (InvalidAdministratorInput e) {

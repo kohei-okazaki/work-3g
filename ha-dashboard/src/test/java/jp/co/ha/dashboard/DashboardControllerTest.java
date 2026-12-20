@@ -31,6 +31,9 @@ import jp.co.ha.business.inquiry.service.InquiryManagementService;
 import jp.co.ha.business.inquiry.service.impl.InquiryWorkflowServiceImpl;
 import jp.co.ha.business.news.service.NewsPublicationService;
 import jp.co.ha.business.type.GenderType;
+import jp.co.ha.business.config.PasswordConfig;
+import jp.co.ha.business.user.dto.UserDto;
+import jp.co.ha.business.user.dto.UserPassword;
 import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.exception.BaseException;
@@ -288,14 +291,30 @@ public class DashboardControllerTest {
         when(inquiries.getInquiryTypeMtList()).thenReturn(List.of(category));
         var inquiryController = createBean(InquiryController.class, session,
                 new InquiryServiceImpl(inquiries, new InquiryWorkflowServiceImpl(inquiries)));
+        var accounts = mock(UserAccountService.class);
+        var encoder = new PasswordConfig().passwordEncoder();
+        when(accounts.prepareChange(42L, "old", "Example123-テスト用入力"))
+                .thenReturn(UserPassword.change(42L, encoder.encode("old"), "old", "Example123-テスト用入力", encoder));
         var settingController = createBean(UserSettingController.class,
-                new UserSettingServiceImpl(null), session);
+                new UserSettingServiceImpl(accounts), session);
         var request = new MockHttpServletRequest();
         var inquiry = inquiryController.setUpForm(request);
         inquiry.setTitle("お問い合わせ");
         inquiry.setType("00");
         var model = new ExtendedModelMap();
+        var account = new DashboardUserInfo();
+        account.setSeqUserId(42L);
+        var principal = new DashboardAuthInfo(account, 1L);
+        request.setUserPrincipal(UsernamePasswordAuthenticationToken.authenticated(
+                principal, null, principal.getAuthorities()));
         var setting = new UserSettingForm();
+        setting.setPassword("Example123-テスト用入力");
+        setting.setCurrentPassword("old");
+        setting.setDeleteFlag("0");
+        setting.setHeaderFlag("0");
+        setting.setFooterFlag("0");
+        setting.setMaskFlag("0");
+        setting.setEnclosureCharFlag("0");
 
         assertEquals("inquiry/confirm",
                 inquiryController.confirm(model, inquiry,
@@ -308,7 +327,9 @@ public class DashboardControllerTest {
                         new BeanPropertyBindingResult(setting, "userSettingForm"),
                         request));
         assertSame(inquiry, request.getSession().getAttribute("inquiryForm"));
-        assertSame(setting, request.getSession().getAttribute("userSettingForm"));
+        assertInstanceOf(UserDto.class, request.getSession().getAttribute("userSettingForm"));
+        assertNull(setting.getPassword());
+        assertNull(setting.getCurrentPassword());
     }
 
     /**

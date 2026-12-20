@@ -16,7 +16,7 @@ import jp.co.ha.business.user.exception.InvalidAdministratorInput;
 import jp.co.ha.business.user.service.AdministratorUpdateService;
 import jp.co.ha.business.user.type.RootRoleType;
 import jp.co.ha.common.util.CollectionUtil;
-import jp.co.ha.common.util.StringUtil;
+import jp.co.ha.common.validator.PasswordPolicy;
 import jp.co.ha.db.dto.CompositeRootUserInfo;
 import jp.co.ha.db.entity.RootLoginInfo;
 import jp.co.ha.db.entity.RootRoleMt;
@@ -74,19 +74,25 @@ public class AdministratorUpdateServiceImpl implements AdministratorUpdateServic
     }
 
     @Override
-    public void update(Long seqLoginId, RootLoginInfo changes, List<RootRoleType> roles) {
+    public void update(Long seqLoginId, RootLoginInfo changes, List<RootRoleType> roles,
+            String currentPassword) {
         String password = changes.getPassword();
-        if (password != null && !password.isEmpty() && !PasswordConfig.isValidInput(password)) {
-            throw new InvalidAdministratorInput("password must be at most 72 bytes in UTF-8");
+        boolean changing = password != null && !password.isEmpty();
+        if (changing && !PasswordPolicy.accepts(password)) {
+            throw new InvalidAdministratorInput("password does not meet policy");
         }
         List<CompositeRootUserInfo> current = rootLoginInfoSearchService.findCompositeUserById(seqLoginId);
         if (CollectionUtil.isEmpty(current)) {
             throw new InvalidAdministratorInput("data illegal error");
         }
+        if (changing && (!PasswordConfig.isValidInput(currentPassword)
+                || !passwordEncoder.matches(currentPassword, current.getFirst().password()))) {
+            throw new InvalidAdministratorInput("current_password is invalid");
+        }
         userWriteTransaction.execute(() -> {
             CompositeRootUserInfo user = current.getFirst();
             replaceRoles(user.seqRootUserRoleMngMtId(), roles);
-            updateRootLoginInfo(user, changes);
+            updateRootLoginInfo(user, changes, changing);
             return null;
         });
     }
@@ -121,9 +127,11 @@ public class AdministratorUpdateServiceImpl implements AdministratorUpdateServic
      *     編集前の管理者
      * @param request
      *     変更内容
+     * @param changing
+     *     パスワード変更の本人確認が完了した場合はtrue
      */
     private void updateRootLoginInfo(CompositeRootUserInfo beforeData,
-            RootLoginInfo request) {
+            RootLoginInfo request, boolean changing) {
 
         RootLoginInfo entity = new RootLoginInfo();
         entity.setSeqRootLoginInfoId(beforeData.seqRootLoginInfoId());
@@ -132,7 +140,7 @@ public class AdministratorUpdateServiceImpl implements AdministratorUpdateServic
         entity.setRemarks(request.getRemarks());
         entity.setDeleteFlag(request.getDeleteFlag());
 
-        if (StringUtil.hasValue(request.getPassword())) {
+        if (changing) {
             entity.setPassword(passwordEncoder.encode(request.getPassword()));
         }
         rootLoginInfoWriteService.update(entity);

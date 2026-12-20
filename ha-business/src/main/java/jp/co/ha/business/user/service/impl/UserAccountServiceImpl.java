@@ -13,6 +13,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.component.UserWriteTransaction;
+import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.component.UserWriteTransaction.WriteFailure;
 import jp.co.ha.business.db.crud.HealthInfoFileSettingSearchService;
 import jp.co.ha.business.db.crud.HealthInfoFileSettingWriteService;
@@ -23,6 +24,7 @@ import jp.co.ha.business.db.crud.UserWriteService;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.type.GenderType;
 import jp.co.ha.business.user.dto.UserDto;
+import jp.co.ha.business.user.dto.UserPassword;
 import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.io.encodeanddecode.HashEncoder;
@@ -143,6 +145,19 @@ public class UserAccountServiceImpl implements UserAccountService {
     }
 
     @Override
+    public UserPassword prepareRegistration(String password) {
+        return UserPassword.registration(password, passwordEncoder);
+    }
+
+    @Override
+    public Optional<UserPassword> prepareChange(Long seqUserId, String current, String password) {
+        return userSearchService.findById(seqUserId)
+                .filter(user -> !user.getDeleteFlag())
+                .flatMap(user -> UserPassword.change(seqUserId, user.getPassword(), current, password,
+                        passwordEncoder));
+    }
+
+    @Override
     public void executeRegistUser(UserDto dto) throws BaseException {
 
         try {
@@ -196,11 +211,10 @@ public class UserAccountServiceImpl implements UserAccountService {
         user.setBirthDate(dto.getBirthDate());
         user.setRemarks(dto.getRemarks());
 
-        user.setPassword(passwordEncoder.encode(dto.getPassword()));
+        user.setPassword(dto.getPassword().forAccount(null, null));
         user.setDeleteFlag(CommonFlag.FALSE.get());
-        user.setPasswordExpire(DateTimeUtil
-                .addMonth(DateTimeUtil.toLocalDate(DateTimeUtil.getSysDate()), 6));
-        user.setApiKey(apiKeyEncoder.encode(dto.getPassword(),
+        user.setPasswordExpire(PasswordConfig.NO_EXPIRY);
+        user.setApiKey(apiKeyEncoder.encode(user.getPassword(),
                 DateTimeUtil.toString(DateTimeUtil.getSysDate(), YYYYMMDDHHMMSS_NOSEP)));
         user.setGenderType(GenderType.of(dto.getGenderType()).getIntValue());
 
@@ -257,7 +271,7 @@ public class UserAccountServiceImpl implements UserAccountService {
         currentUser.setDeleteFlag(dto.getDeleteFlag());
         currentUser.setRemarks(dto.getRemarks());
         currentUser.setGenderType(GenderType.of(dto.getGenderType()).getIntValue());
-        currentUser.setPassword(passwordEncoder.encode(dto.getPassword()));
+        currentUser.setPassword(dto.getPassword().forAccount(dto.getSeqUserId(), currentUser.getPassword()));
 
         // APIキーと有効期限を維持し、本人が編集できる属性を更新する。
         userWriteService.update(currentUser);

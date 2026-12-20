@@ -61,6 +61,7 @@ public class RootApiAspectTest {
     void masksPasswordInUserEditLog(CapturedOutput output) throws Throwable {
         String password = "test-edit-password";
         UserEditApiRequest request = new UserEditApiRequest();
+        request.setCurrentPassword("test-current-secret");
         request.setPassword(password);
         ProceedingJoinPoint invocation = mock(ProceedingJoinPoint.class);
         when(invocation.getArgs()).thenReturn(new Object[] { 1L, request });
@@ -68,6 +69,8 @@ public class RootApiAspectTest {
         new RootApiAspect().outApiLog(invocation);
 
         String log = output.getAll();
+        assertFalse(log.contains("test-current-secret"));
+        assertTrue(log.contains("currentPassword=****"));
         assertFalse(log.contains(password), "編集時のパスワードがログに含まれています");
         assertTrue(log.contains("password=****"));
     }

@@ -57,7 +57,7 @@ public class AdministratorWriteTest {
         role.setSeqRootRoleMtId(5L);
         when(roles.findByRoles(List.of("01"))).thenReturn(List.of(role));
         when(manager.getTransaction(any())).thenReturn(status);
-        when(encoder.encode("fixture")).thenReturn("encoded");
+        when(encoder.encode("administrator-fixture")).thenReturn("encoded");
         doAnswer(call -> {
             call.getArgument(0, RootUserRoleMngMt.class).setSeqRootUserRoleMngMtId(7L);
             return null;
@@ -66,7 +66,7 @@ public class AdministratorWriteTest {
             call.getArgument(0, RootLoginInfo.class).setSeqRootLoginInfoId(8L);
             return null;
         }).when(accounts).create(any());
-        assertEquals(8L, service.register("fixture", "fixture"));
+        assertEquals(8L, service.register("administrator-fixture", "administrator-fixture"));
         var order = inOrder(groups, details, accounts, manager);
         order.verify(groups).create(any());
         order.verify(details).create(argThat(row -> row.getSeqRootRoleMtId() == 5L
@@ -96,27 +96,52 @@ public class AdministratorWriteTest {
                         new UserWriteTransaction(new TransactionTemplate(manager)));
         var changes = new RootLoginInfo();
         changes.setPassword("a".repeat(73));
-        assertThrows(InvalidAdministratorInput.class, () -> service.update(1L, changes, List.of()));
+        assertThrows(InvalidAdministratorInput.class, () -> service.update(1L, changes, List.of(), "old"));
         verifyNoInteractions(search, manager);
-        changes.setPassword("fixture");
-        assertThrows(InvalidAdministratorInput.class, () -> service.update(1L, changes, List.of()));
+        changes.setPassword("administrator-fixture");
+        assertThrows(InvalidAdministratorInput.class, () -> service.update(1L, changes, List.of(), "old"));
         verifyNoInteractions(manager);
         when(search.findCompositeUserById(1L)).thenReturn(List.of(new CompositeRootUserInfo(
-                1L, 2L, 3L, false, null, null, null, "01", "照会", null, null)));
+                1L, 2L, 3L, false, "stored", null, null, "01", "照会", null, null)));
+        assertThrows(InvalidAdministratorInput.class, () -> service.update(1L, changes, List.of(), "wrong"));
+        assertThrows(InvalidAdministratorInput.class, () -> service.update(1L, changes, List.of(), null));
+        verifyNoInteractions(manager, remove, update);
+        when(encoder.matches("old", "stored")).thenReturn(true);
         var role = new RootRoleMt();
         role.setSeqRootRoleMtId(7L);
         when(roles.findByRoles(List.of("02"))).thenReturn(List.of(role));
         when(manager.getTransaction(any())).thenReturn(status);
-        when(encoder.encode("fixture")).thenReturn("encoded");
+        when(encoder.encode("administrator-fixture")).thenReturn("encoded");
         doThrow(new IllegalStateException()).when(update).update(any());
         assertThrows(UserWriteTransaction.WriteFailure.class,
-                () -> service.update(1L, changes, List.of(RootRoleType.ENTRY)));
+                () -> service.update(1L, changes, List.of(RootRoleType.ENTRY), "old"));
         var order = inOrder(remove, update, manager);
         order.verify(remove).deleteByUser(2L);
         order.verify(remove).create(argThat(row -> row.getSeqRootRoleMtId() == 7L));
         order.verify(update).update(argThat(row -> "encoded".equals(row.getPassword())));
         order.verify(manager).rollback(status);
         verify(manager, never()).commit(any());
+    }
+
+    /** パスワード未指定の権限変更では現パスワードの照合・保存を行わない。 */
+    @Test
+    void preservesPasswordWhenOmitted() {
+        var search = mock(RootLoginInfoSearchService.class);
+        var update = mock(RootLoginInfoWriteService.class);
+        var encoder = mock(PasswordEncoder.class);
+        var manager = mock(PlatformTransactionManager.class);
+        when(manager.getTransaction(any())).thenReturn(mock(TransactionStatus.class));
+        when(search.findCompositeUserById(1L)).thenReturn(List.of(new CompositeRootUserInfo(
+                1L, 2L, 3L, false, "stored", null, null, "01", "照会", null, null)));
+        var service = new AdministratorUpdateServiceImpl(search, update, mock(RootUserRoleDetailMtWriteService.class),
+                mock(RootRoleMtSearchService.class), encoder, new UserWriteTransaction(new TransactionTemplate(manager)));
+        for (String value : new String[] { null, "" }) {
+            var changes = new RootLoginInfo();
+            changes.setPassword(value);
+            service.update(1L, changes, List.of(RootRoleType.ENTRY), null);
+        }
+        verify(update, times(2)).update(argThat(row -> row.getPassword() == null));
+        verifyNoInteractions(encoder);
     }
 
     /**

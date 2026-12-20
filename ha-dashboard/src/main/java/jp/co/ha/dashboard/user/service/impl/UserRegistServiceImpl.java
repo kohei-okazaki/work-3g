@@ -35,16 +35,20 @@ public class UserRegistServiceImpl implements UserRegistService {
     }
 
     @Override
-    public void register(UserRegistForm regForm) throws BaseException {
+    public UserDto prepare(UserRegistForm regForm) {
         UserDto dto = new UserDto();
         dto.setMailAddress(regForm.getMailAddress());
-        dto.setPassword(regForm.getPassword());
+        dto.setPassword(userAccountService.prepareRegistration(regForm.getPassword()));
         dto.setRemarks(regForm.getRemarks());
         dto.setGenderType(regForm.getGenderType());
         dto.setBirthDate(regForm.getBirthDate());
         dto.setGoalWeight(regForm.getGoalWeight());
 
-        // 登録処理を行う
+        return dto;
+    }
+
+    @Override
+    public void register(UserDto dto) throws BaseException {
         userAccountService.executeRegistUser(dto);
     }
 }

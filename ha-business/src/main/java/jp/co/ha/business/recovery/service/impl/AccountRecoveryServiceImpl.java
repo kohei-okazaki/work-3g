@@ -15,6 +15,7 @@ import jp.co.ha.business.recovery.RecoverySecrets;
 import jp.co.ha.business.recovery.dto.ConfirmedPassword;
 import jp.co.ha.business.recovery.service.AccountRecoveryService;
 import jp.co.ha.common.crypt.AesCrypter;
+import jp.co.ha.common.validator.PasswordPolicy;
 import jp.co.ha.db.dto.RecoveryAccount;
 import jp.co.ha.db.dto.RecoveryToken;
 
@@ -83,13 +84,16 @@ public class AccountRecoveryServiceImpl implements AccountRecoveryService {
         if (address == null || address.isBlank()) {
             throw new IllegalStateException("登録アドレスを復号できません");
         }
+        if (!PasswordPolicy.accepts(password)) {
+            throw new RecoveryDeniedException();
+        }
         return new ConfirmedPassword(address, passwordEncoder.encode(password));
     }
 
     @Override
     @Transactional
     public void resetPassword(RecoveryGrant grant, String passwordHash) {
-        if (!PasswordConfig.isSupportedHash(passwordHash)) {
+        if (!PasswordConfig.isCurrentHash(passwordHash)) {
             throw new RecoveryDeniedException();
         }
         RecoveryAccount account = accountRecoverySearchService.lockActiveAccount(grant.userId());

@@ -16,6 +16,7 @@ import jp.co.ha.common.validator.annotation.Flag;
 import jp.co.ha.common.validator.annotation.Length;
 import jp.co.ha.common.validator.annotation.MailAddress;
 import jp.co.ha.common.validator.annotation.Past;
+import jp.co.ha.common.validator.annotation.Password;
 import jp.co.ha.common.validator.annotation.Pattern;
 import jp.co.ha.common.web.form.BaseForm;
 
@@ -26,12 +27,15 @@ import jp.co.ha.common.web.form.BaseForm;
  */
 public class UserSettingForm implements BaseForm {
 
+    /** 変更時に本人を確認するための現パスワード */
+    @Mask
+    @NotBlank(message = "現在のパスワードが未入力です")
+    @Password(current = true, message = "現在のパスワードを確認してください")
+    private String currentPassword;
     /** パスワード */
     @Mask
     @NotBlank(message = "パスワードが未入力です")
-    @Pattern(regixPattern = RegexType.HALF_CHAR, message = "パスワードが半角英数でありません")
-    @Length(length = 2, mode = LengthMode.GREATER_EQUAL, message = "パスワードは2桁以上で入力してください")
-    @Length(length = 16, mode = LengthMode.LESS_EQUAL, message = "パスワードは16桁以下で入力してください")
+    @Password
     private String password;
     /** 削除フラグ */
     @NotBlank(message = "削除フラグが未入力です")
@@ -75,6 +79,25 @@ public class UserSettingForm implements BaseForm {
     @NotBlank(message = "囲み文字利用有無フラグが未入力です")
     @Flag(message = "囲み文字利用有無フラグの値が不正です")
     private String enclosureCharFlag;
+
+    /**
+     * 変更前の本人確認に使う入力を取得する。
+     *
+     * @return 現在のパスワード
+     */
+    public String getCurrentPassword() {
+        return currentPassword;
+    }
+
+    /**
+     * 本人確認用の入力を設定する。
+     *
+     * @param currentPassword
+     *     現在のパスワード
+     */
+    public void setCurrentPassword(String currentPassword) {
+        this.currentPassword = currentPassword;
+    }
 
     /**
      * パスワードを返す

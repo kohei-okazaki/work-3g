@@ -67,7 +67,7 @@ function link(page: Page, name: string) {
 
 async function createAccount(page: Page) {
   const email = `e2e${randomBytes(10).toString('hex')}@example.test`
-  const password = randomBytes(8).toString('hex')
+  const password = randomBytes(8).toString('hex') + '🌸'.repeat(56)
   await page.goto('/accountregist/input')
   await page.getByLabel('メールアドレス').fill(email)
   await page.getByLabel('パスワード', { exact: true }).fill(password)
@@ -318,8 +318,8 @@ test('メール候補・パスワード表示と一致確認・二重送信防�
   await expect(page.locator('#appTitle')).toBeFocused()
 
   await mail.fill('new@example.test')
-  await page.locator('#password').fill('Example123')
-  await page.locator('#confirmPassword').fill('example123')
+  await page.locator('#password').fill('Example123-テスト用入力')
+  await page.locator('#confirmPassword').fill('example123-テスト用入力')
   await page.getByText('男性', { exact: true }).click()
   await page.getByLabel('誕生日').fill('1990-01-01')
   await page.getByLabel('目標体重').fill('60')
@@ -740,7 +740,8 @@ test('設定変更と問い合わせのエラー修正・確認・完了', async
   await expect(page.locator('#birthDate')).toHaveAttribute('type', 'date')
   await expect(page.locator('#birthDate')).toHaveValue('1990-01-01')
   await expectLayout(page)
-  await page.locator('#password').fill(password)
+  await page.locator('#currentPassword').fill(password)
+  await page.locator('#password').fill(password.slice(0, 16) + '🍁'.repeat(56))
   await page.locator('#goalWeight').fill('61')
   await button(page, '確 認').click()
   await expect(page.getByRole('heading', { name: 'ユーザ設定変更確認' })).toBeVisible()
@@ -795,7 +796,7 @@ test('回復の再申請・受付・パスワード不一致・確認・完了',
   await expectLayout(page)
   const password = randomBytes(8).toString('hex')
   await page.locator('#password').fill(password)
-  await page.locator('#confirmPassword').fill('different')
+  await page.locator('#confirmPassword').fill('different-input-01')
   await button(page, '確 認').click()
   await expect(page.getByRole('alert')).toContainText('一致しません')
   await expect(page.locator('#password')).toHaveValue('')

@@ -11,6 +11,7 @@
         <th:block th:replace="~{layout/ui/components :: errors}"></th:block>
         <p class="ui-note" th:text="|ユーザID : ${session.seqUserId}|"></p>
         <th:block th:replace="~{layout/ui/account :: email}"></th:block>
+        <th:block th:replace="~{layout/ui/account :: password('currentPassword', '現在のパスワード', false)}"></th:block>
         <th:block th:replace="~{layout/ui/account :: password('password', '変更後のパスワード', false)}"></th:block>
         <th:block th:replace="~{layout/ui/account :: profile}"></th:block>
         <th:block th:replace="~{layout/ui/account :: remarks}"></th:block>

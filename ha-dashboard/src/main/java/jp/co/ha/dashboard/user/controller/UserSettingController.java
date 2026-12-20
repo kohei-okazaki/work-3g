@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import jp.co.ha.business.exception.BusinessException;
+import jp.co.ha.business.user.dto.UserDto;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.common.web.controller.BaseWizardController;
@@ -80,6 +81,9 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
     @Override
     @GetMapping("/input")
     public String input(Model model, HttpServletRequest request) throws BaseException {
+        if (request.getSession(false) != null) {
+            sessionComponent.removeValue(request.getSession(false), SESSION_KEY_FORM);
+        }
         return getView(model, ACCOUNT_SETTING_INPUT);
     }
 
@@ -89,12 +93,19 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
     public String confirm(Model model, @Valid UserSettingForm form,
             BindingResult result, HttpServletRequest request) throws BaseException {
 
+        sessionComponent.removeValue(request.getSession(), SESSION_KEY_FORM);
         if (result.hasErrors()) {
             return getView(model, ACCOUNT_SETTING_INPUT);
         }
 
-        // sessionにユーザ設定form情報を保持
-        sessionComponent.setValue(request.getSession(), SESSION_KEY_FORM, form);
+        var prepared = userSettingService.prepare(DashboardAuthInfo.requireUserId(request), form);
+        form.setCurrentPassword(null);
+        form.setPassword(null);
+        if (prepared.isEmpty()) {
+            result.rejectValue("currentPassword", "invalid", "現在のパスワードを確認してください");
+            return getView(model, ACCOUNT_SETTING_INPUT);
+        }
+        sessionComponent.setValue(request.getSession(), SESSION_KEY_FORM, prepared.get());
 
         return getView(model, ACCOUNT_SETTING_CONFIRM);
     }
@@ -105,14 +116,13 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
     public String complete(Model model, UserSettingForm form,
             HttpServletRequest request) throws BaseException {
 
-        // sessionよりユーザ設定form情報を取得
-        UserSettingForm userSettingForm = sessionComponent
-                .getValue(request.getSession(), SESSION_KEY_FORM, UserSettingForm.class)
+        UserDto prepared = sessionComponent
+                .getValue(request.getSession(), SESSION_KEY_FORM, UserDto.class)
                 .orElseThrow(() -> new BusinessException(ILLEGAL_ACCESS_ERROR,
                         "不正リクエストエラーです"));
 
-        boolean withdrawn = userSettingService.update(DashboardAuthInfo.requireUserId(request), userSettingForm);
         sessionComponent.removeValue(request.getSession(), SESSION_KEY_FORM);
+        boolean withdrawn = userSettingService.update(DashboardAuthInfo.requireUserId(request), prepared);
 
         if (withdrawn) {
             // ユーザ削除時はセッションを削除してログイン画面へ遷移
@@ -132,7 +142,7 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
      */
     @InitBinder("userSettingForm")
     public void initBinder(WebDataBinder binder) {
-        binder.setAllowedFields("password", "deleteFlag", "remarks",
+        binder.setAllowedFields("currentPassword", "password", "deleteFlag", "remarks",
                 "mailAddress", "genderType", "birthDate",
                 "goalWeight", "headerFlag", "footerFlag",
                 "maskFlag", "enclosureCharFlag");

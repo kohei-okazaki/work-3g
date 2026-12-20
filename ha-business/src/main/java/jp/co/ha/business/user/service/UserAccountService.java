@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.user.dto.UserDto;
+import jp.co.ha.business.user.dto.UserPassword;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.dto.CompositeUser;
 import jp.co.ha.db.entity.DashboardUserInfo;
@@ -78,6 +79,28 @@ public interface UserAccountService {
      * @return APIを利用可能なユーザ情報
      */
     Optional<DashboardUserInfo> findApiUsableById(Long seqUserId);
+
+    /**
+     * 新規登録のパスワードを検証して保存用に変換する。
+     *
+     * @param password
+     *     新規パスワード
+     * @return 登録確認結果
+     */
+    UserPassword prepareRegistration(String password);
+
+    /**
+     * 現パスワードを照合し、設定変更の準備を行う。
+     *
+     * @param seqUserId
+     *     認証本人のID
+     * @param current
+     *     現在のパスワード
+     * @param password
+     *     新しいパスワード
+     * @return 本人確認と検証に成功した場合は変更確認結果
+     */
+    Optional<UserPassword> prepareChange(Long seqUserId, String current, String password);
 
     /**
      * ユーザ情報、初期ファイル設定、健康目標を同じトランザクションで登録する。

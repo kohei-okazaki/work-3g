@@ -33,6 +33,8 @@ import org.testcontainers.mysql.MySQLContainer;
 
 import jp.co.ha.business.exception.BusinessErrorCode;
 import jp.co.ha.business.exception.BusinessException;
+import jp.co.ha.business.config.PasswordConfig;
+import jp.co.ha.business.user.dto.UserPassword;
 import jp.co.ha.business.user.dto.UserDto;
 import jp.co.ha.business.user.service.UserAccountService;
 
@@ -240,7 +242,7 @@ public class MySqlPersistenceIntegrationTest {
     private UserDto user(String mailAddress, String goalWeight) {
         var dto = new UserDto();
         dto.setMailAddress(mailAddress);
-        dto.setPassword("fixture-password");
+        dto.setPassword(UserPassword.registration("fixture-password", new PasswordConfig().passwordEncoder()));
         dto.setBirthDate(LocalDate.of(1990, 1, 1));
         dto.setGenderType("1");
         dto.setDeleteFlag(false);

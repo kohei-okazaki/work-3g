@@ -97,6 +97,7 @@ test("管理者ユーザを更新し、権限を再取得して保存する", as
   await inputByLabel(wrapper, "備考").setValue("更新後");
   const password = inputByLabel(wrapper, "更新後パスワード");
   await password.setValue("test-new-password");
+  await inputByLabel(wrapper, "現在のパスワード").setValue("test-old-password");
 
   await confirmEdit(wrapper);
 
@@ -105,7 +106,7 @@ test("管理者ユーザを更新し、権限を再取得して保存する", as
   expect(update).toMatchObject({ method: "put", url: userUrl });
   expect(update.headers.get("Authorization")).toBe(token);
   expect(JSON.parse(update.data)).toEqual({
-    roles: ["02"], delete_flag: false, remarks: "更新後", password: "test-new-password", password_expire: "2028/02/29",
+    roles: ["02"], delete_flag: false, remarks: "更新後", password: "test-new-password", current_password: "test-old-password", password_expire: "2028/02/29",
   });
   expect(reload).toMatchObject({ method: "get", url: userUrl });
   expect(reload.headers.get("Authorization")).toBe(token);
