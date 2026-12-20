@@ -18,8 +18,6 @@ import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -43,6 +41,7 @@ import jp.co.ha.business.recovery.RecoverySecrets;
 import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.web.controller.BaseWebController;
+import jp.co.ha.dashboard.security.DashboardSession;
 import jp.co.ha.dashboard.user.form.UserRecoveryForm;
 import jp.co.ha.dashboard.user.form.UserRecoveryMailAddressInputForm;
 import jp.co.ha.dashboard.user.service.UserRecoveryService;
@@ -59,9 +58,6 @@ public class UserRecoveryController implements BaseWebController {
     /** 回復経路の基盤障害をリクエスト情報なしで記録するロガー */
     private static final Logger LOG = LoggerFactory
             .getLogger(UserRecoveryController.class);
-    /** 対象に限定された回復状態を格納するセッション属性名 */
-    private static final String RECOVERY_SESSION = UserRecoveryController.class.getName()
-            + ".recovery";
     /** 受付フォームの画面モデル名 */
     private static final String MAIL_FORM = "userRecoveryMailAddressInputForm";
     /** 入力した秘密値を保持するフォームの一時バインド名 */
@@ -149,7 +145,7 @@ public class UserRecoveryController implements BaseWebController {
             HttpSession session = request.getSession();
             synchronized (WebUtils.getSessionMutex(session)) {
                 request.changeSessionId();
-                session.setAttribute(RECOVERY_SESSION,
+                session.setAttribute(DashboardSession.RECOVERY_SESSION,
                         new RecoverySession(grant, null, null));
             }
             return new ModelAndView(
@@ -160,7 +156,7 @@ public class UserRecoveryController implements BaseWebController {
         synchronized (WebUtils.getSessionMutex(session)) {
             RecoveryGrant grant = requireState(session, seqUserId).grant();
             userRecoveryService.checkGrant(grant);
-            session.setAttribute(RECOVERY_SESSION,
+            session.setAttribute(DashboardSession.RECOVERY_SESSION,
                     new RecoverySession(grant, null, null));
         }
         model.addAttribute("recoveryUserId", seqUserId);
@@ -195,7 +191,7 @@ public class UserRecoveryController implements BaseWebController {
         HttpSession session = requireSession(request);
         synchronized (WebUtils.getSessionMutex(session)) {
             RecoveryGrant grant = requireState(session, seqUserId).grant();
-            session.setAttribute(RECOVERY_SESSION,
+            session.setAttribute(DashboardSession.RECOVERY_SESSION,
                     new RecoverySession(grant, null, null));
             model.addAttribute("recoveryUserId", seqUserId);
             if (binding.hasErrors()
@@ -212,7 +208,7 @@ public class UserRecoveryController implements BaseWebController {
 
             var confirmation = userRecoveryService.preparePassword(grant, form.getPassword());
             String confirmationId = RecoverySecrets.newToken();
-            session.setAttribute(RECOVERY_SESSION,
+            session.setAttribute(DashboardSession.RECOVERY_SESSION,
                     new RecoverySession(grant, confirmationId,
                             confirmation.passwordHash()));
             model.addAttribute("confirmationId", confirmationId);
@@ -252,9 +248,7 @@ public class UserRecoveryController implements BaseWebController {
                 throw new RecoveryDeniedException();
             }
             userRecoveryService.resetPassword(state.grant(), state.passwordHash());
-            new SecurityContextLogoutHandler().logout(
-                    request, response,
-                    SecurityContextHolder.getContext().getAuthentication());
+            DashboardSession.logout(request, response);
         }
 
         redirectAttributes.addFlashAttribute("isPasswordReset", true);
@@ -345,9 +339,9 @@ public class UserRecoveryController implements BaseWebController {
      *     回復状態が欠落または期限切れの場合
      */
     private RecoverySession requireState(HttpSession session, long seqUserId) {
-        if (session.getAttribute(RECOVERY_SESSION) instanceof RecoverySession state) {
+        if (session.getAttribute(DashboardSession.RECOVERY_SESSION) instanceof RecoverySession state) {
             if (!state.grant().expiresAt().isAfter(LocalDateTime.now(ZoneOffset.UTC))) {
-                session.removeAttribute(RECOVERY_SESSION);
+                session.removeAttribute(DashboardSession.RECOVERY_SESSION);
             } else if (state.grant().userId() == seqUserId) {
                 return state;
             }

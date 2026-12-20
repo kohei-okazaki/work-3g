@@ -5,6 +5,7 @@ import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_EXIST;
 import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_EXPIRED;
 import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_INVALID_PASSWORD;
 
+import java.time.Instant;
 import java.util.Optional;
 
 import org.springframework.dao.DataAccessException;
@@ -41,7 +42,7 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
     /** パスワードとアカウント状態の判定 */
     private final LoginCheck loginCheck;
 
-    /** 認証中にパスワードが更新されていない場合に回復バージョンを取得するサービス */
+    /** パスワードとメールアドレスを再照合し認証世代を取得するサービス */
     private final LoginVersionService loginVersionService;
 
     /**
@@ -52,7 +53,7 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
      * @param loginCheck
      *     パスワードとアカウント状態の判定
      * @param loginVersionService
-     *     認証中にパスワードが更新されていない場合に回復バージョンを取得するサービス
+     *     パスワードとメールアドレスを再照合し認証世代を取得するサービス
      */
     public DashboardAuthenticationProvider(UserAccountService userAccountService, LoginCheck loginCheck,
             LoginVersionService loginVersionService) {
@@ -78,12 +79,12 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
 
             DashboardUserInfo authenticated = user.get();
             Long recoveryVersion = loginVersionService.findLoginVersion(
-                    authenticated.getSeqUserId(), authenticated.getPassword());
+                    authenticated.getSeqUserId(), authenticated.getPassword(), mailAddress);
             if (recoveryVersion == null) {
                 throw toAuthenticationException(ACCOUNT_INVALID_PASSWORD);
             }
-            DashboardAuthInfo principal = new DashboardAuthInfo(authenticated,
-                    recoveryVersion);
+            DashboardAuthInfo principal = new DashboardAuthInfo(authenticated.getSeqUserId(),
+                    recoveryVersion, Instant.now());
             return new UsernamePasswordAuthenticationToken(principal, null,
                     principal.getAuthorities());
         } catch (@SuppressWarnings("unused") DataAccessException e) {

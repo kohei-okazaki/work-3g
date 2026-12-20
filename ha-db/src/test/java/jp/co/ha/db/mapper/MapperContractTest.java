@@ -173,10 +173,14 @@ public class MapperContractTest {
             assertEquals(now, values.get(properties.indexOf("updateDate")));
             assertEquals(42L, method.equals("insert") ? values.getFirst() : values.getLast());
         }
+        var login = configuration.getMappedStatement(namespace + "findLoginVersion").getBoundSql(null);
+        assertEquals(List.of("userId", "passwordHash", "encryptedAddress"),
+                login.getParameterMappings().stream().map(ParameterMapping::getProperty).toList());
         var patch = configuration.getMappedStatement(namespace + "updateByPrimaryKeySelective").getBoundSql(user);
-        assertEquals("UPDATE DASHBOARD_USER_INFO SET DELETE_FLAG = ?, UPDATE_DATE = ? WHERE SEQ_USER_ID = ?",
+        assertEquals("UPDATE DASHBOARD_USER_INFO SET RECOVERY_VERSION = RECOVERY_VERSION + CASE WHEN "
+                + "DELETE_FLAG != ? THEN 1 ELSE 0 END, DELETE_FLAG = ?, UPDATE_DATE = ? WHERE SEQ_USER_ID = ?",
                 normalize(patch.getSql()));
-        assertEquals(List.of(false, now, 42L), patch.getParameterMappings().stream()
+        assertEquals(List.of(false, false, now, 42L), patch.getParameterMappings().stream()
                 .map(ParameterMapping::getProperty).map(row::getValue).toList());
     }
 

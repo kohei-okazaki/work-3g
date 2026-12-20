@@ -1,15 +1,14 @@
 package jp.co.ha.dashboard.user.controller;
 
 import static jp.co.ha.business.exception.DashboardErrorCode.ILLEGAL_ACCESS_ERROR;
-import static jp.co.ha.dashboard.view.DashboardView.ACCOUNT_SETTING_COMPLETE;
 import static jp.co.ha.dashboard.view.DashboardView.ACCOUNT_SETTING_CONFIRM;
 import static jp.co.ha.dashboard.view.DashboardView.ACCOUNT_SETTING_INPUT;
 import static jp.co.ha.dashboard.view.DashboardView.LOGIN;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -26,6 +25,7 @@ import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.common.web.controller.BaseWizardController;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
+import jp.co.ha.dashboard.security.DashboardSession;
 import jp.co.ha.dashboard.security.MultiSubmitToken;
 import jp.co.ha.dashboard.user.form.UserSettingForm;
 import jp.co.ha.dashboard.user.service.UserSettingService;
@@ -46,6 +46,8 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
     private final UserSettingService userSettingService;
     /** 確定前の入力を保持するセッション */
     private final SessionComponent sessionComponent;
+    /** ログアウト時にCookieを破棄するリクエスト単位のレスポンス */
+    private final HttpServletResponse response;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -54,9 +56,12 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
      *     利用者の登録・設定
      * @param sessionComponent
      *     確定前の入力を保持するセッション
+     * @param response
+     *     処理中のレスポンス
      */
     UserSettingController(UserSettingService userSettingService,
-            SessionComponent sessionComponent) {
+            SessionComponent sessionComponent, HttpServletResponse response) {
+        this.response = response;
         this.userSettingService = userSettingService;
         this.sessionComponent = sessionComponent;
     }
@@ -124,14 +129,8 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
         sessionComponent.removeValue(request.getSession(), SESSION_KEY_FORM);
         boolean withdrawn = userSettingService.update(DashboardAuthInfo.requireUserId(request), prepared);
 
-        if (withdrawn) {
-            // ユーザ削除時はセッションを削除してログイン画面へ遷移
-            SecurityContextHolder.clearContext();
-            request.getSession().invalidate();
-            return redirectView(LOGIN);
-        }
-
-        return getView(model, ACCOUNT_SETTING_COMPLETE);
+        DashboardSession.logout(request, response);
+        return redirectView(LOGIN) + (withdrawn ? "" : "?updated=true");
     }
 
     /**

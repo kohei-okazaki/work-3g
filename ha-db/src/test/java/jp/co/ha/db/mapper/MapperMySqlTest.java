@@ -402,8 +402,23 @@ public class MapperMySqlTest {
         assertEquals(List.of(from.toLocalDate(), to.toLocalDate()),
                 counts.stream().map(CompositeMonthlyRegData::date).toList());
         assertEquals(List.of(2, 1), counts.stream().map(CompositeMonthlyRegData::count).toList());
+        long userId = user.getSeqUserId();
+        assertEquals(0L, mapper.findCurrentVersion(userId));
+        var patch = new DashboardUserInfo();
+        patch.setSeqUserId(userId);
+        patch.setMailAddress(user.getMailAddress());
+        mapper.updateByPrimaryKeySelective(patch);
+        assertEquals(0L, mapper.findCurrentVersion(userId));
+        patch.setMailAddress("changed@example.invalid");
+        assertEquals(1, mapper.updateByPrimaryKeySelective(patch));
+        assertEquals(1L, mapper.findCurrentVersion(userId));
+        user.setMailAddress(patch.getMailAddress());
+        user.setPassword("replacement");
+        assertEquals(1, mapper.updateByPrimaryKey(user));
+        assertEquals(2L, mapper.findCurrentVersion(userId));
         user.setDeleteFlag(true);
         assertEquals(1, mapper.updateByPrimaryKeySelective(user));
+        assertNull(mapper.findCurrentVersion(userId));
         assertNull(mapper.findActiveDetail(user.getSeqUserId()));
         assertEquals(1, mapper.selectUserByRegDate(from, to).getFirst().count());
         assertNull(mapper.findActiveById(user.getSeqUserId()));

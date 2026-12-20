@@ -138,7 +138,7 @@ Dashboard と管理 API は `ha-business` の [PasswordConfig](ha-business/src/m
 
 | 境界 | 実装・構成 |
 | --- | --- |
-| Dashboard | Spring Security のフォームログインとセッションを使い、公開画面を含む全POSTでCSRFを検証する。保護画面の操作対象は[認証Principal](ha-dashboard/src/main/java/jp/co/ha/dashboard/security/DashboardAuthInfo.java)から取得し、セッションの表示用IDとの不一致はログインへ戻す。ログアウトはPOSTのみ。アカウント回復には専用チェーンを使う。通常画面の確認・確定時の多重送信制御はインターセプターで行う。[Dashboard 設定](ha-dashboard/src/main/java/jp/co/ha/dashboard/config/DashboardConfig.java) |
+| Dashboard | Spring Security のフォームログインとセッションを使い、公開画面を含む全POSTでCSRFを検証する。保護画面の操作対象は[認証Principal](ha-dashboard/src/main/java/jp/co/ha/dashboard/security/DashboardAuthInfo.java)から取得し、セッションの表示用ID・DBの認証世代との不一致や絶対期限超過時はログインへ戻す。[期限・同時ログインとECS運用](ha-docs/content/03_design/01_dashboard/設計書_1.0.ログイン機能.md)。ログアウトはPOSTのみ。アカウント回復には専用チェーンを使う。通常画面の確認・確定時の多重送信制御はインターセプターで行う。[Dashboard 設定](ha-dashboard/src/main/java/jp/co/ha/dashboard/config/DashboardConfig.java) |
 | 健康情報 API | `Api-Key` ヘッダーとパスの利用者 ID を受け取り、業務サービスが対象アカウントの状態と API キーを確認する。[API 利用判定](ha-business/src/main/java/jp/co/ha/business/healthinfo/service/impl/HealthApiAccessServiceImpl.java) |
 | 管理 API と UI | ログイン時に JwtEncoder で Bearer JWT を発行し、保護 API では Spring Security OAuth2 Resource Server の JwtDecoder が署名、管理者 ID、発行時刻と期限を検証する。許可するブラウザーのオリジンは管理 API の CORS 設定で指定する。フロントはトークンをローカルストレージに保持し、画面の表示制御にも管理者権限を使う。操作単位の保護に関する実装状況は要件書を参照する。[API セキュリティ設定](ha-root-api/src/main/java/jp/co/ha/root/config/WebSecurityConfig.java) · [管理機能の要件](ha-docs/content/01_requirements/05_root/要件定義書.md) |
 | Track | Batch は抽出行の利用者 ID と明細を含む要求に HMAC-SHA256 で署名する。Track は許可ホスト、署名、時刻、Batch の登録権限を確認する。ECS では両タスクの実行ロールが環境別の専用鍵を Parameter Store から取得する。[署名](ha-business/src/main/java/jp/co/ha/business/api/track/HealthInfoMigrateApi.java) · [認証](ha_track/api/authentication.py) |

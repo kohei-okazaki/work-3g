@@ -6,7 +6,7 @@ import jp.co.ha.business.db.crud.AccountRecoverySearchService;
 import jp.co.ha.business.login.service.LoginVersionService;
 
 /**
- * パスワード再設定後のセッション検証の実装。
+ * ログイン時と保護画面の要求時に利用者の認証世代を照合する。
  *
  * @version 1.0.0
  */
@@ -27,8 +27,8 @@ public class LoginVersionServiceImpl implements LoginVersionService {
     }
 
     @Override
-    public Long findLoginVersion(long seqUserId, String hash) {
-        return accountRecoverySearchService.findLoginVersion(seqUserId, hash);
+    public Long findLoginVersion(long seqUserId, String hash, String mailAddress) {
+        return accountRecoverySearchService.findLoginVersion(seqUserId, hash, mailAddress);
     }
 
     @Override

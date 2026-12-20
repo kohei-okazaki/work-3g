@@ -32,9 +32,29 @@
       #{genderType,jdbcType=INTEGER}, #{birthDate,jdbcType=DATE})
   </insert>
 
+  <!-- MySQL は単一テーブルの代入を左から評価する。更新前の値で世代を一度だけ進める。 -->
+  <sql id="advanceAuthenticationVersion">
+    <if test="password != null or mailAddress != null or deleteFlag != null">
+      RECOVERY_VERSION = RECOVERY_VERSION + CASE WHEN
+      <trim prefixOverrides="OR ">
+        <if test="password != null">
+          OR CAST(PASSWORD AS BINARY(255)) != CAST(#{password,jdbcType=VARCHAR} AS BINARY(255))
+        </if>
+        <if test="mailAddress != null">
+          OR CAST(MAIL_ADDRESS AS BINARY(512)) != CAST(#{mailAddress,jdbcType=VARCHAR} AS BINARY(512))
+        </if>
+        <if test="deleteFlag != null">
+          OR DELETE_FLAG != #{deleteFlag,jdbcType=BIT}
+        </if>
+      </trim>
+      THEN 1 ELSE 0 END,
+    </if>
+  </sql>
+
   <update id="updateByPrimaryKeySelective" parameterType="jp.co.ha.db.entity.DashboardUserInfo">
     UPDATE DASHBOARD_USER_INFO
     <set>
+      <include refid="advanceAuthenticationVersion"/>
       <if test="password != null">
         PASSWORD = #{password,jdbcType=VARCHAR},
       </if>
@@ -70,7 +90,8 @@
   </update>
   <update id="updateByPrimaryKey" parameterType="jp.co.ha.db.entity.DashboardUserInfo">
     UPDATE DASHBOARD_USER_INFO
-    set PASSWORD = #{password,jdbcType=VARCHAR},
+    SET <include refid="advanceAuthenticationVersion"/>
+      PASSWORD = #{password,jdbcType=VARCHAR},
       MAIL_ADDRESS = #{mailAddress,jdbcType=VARCHAR},
       DELETE_FLAG = #{deleteFlag,jdbcType=BIT},
       PASSWORD_EXPIRE = #{passwordExpire,jdbcType=DATE},
@@ -297,7 +318,9 @@
 
   <select id="findLoginVersion" resultType="long">
     SELECT RECOVERY_VERSION FROM DASHBOARD_USER_INFO
-    WHERE SEQ_USER_ID = #{userId} AND DELETE_FLAG = FALSE AND PASSWORD = #{passwordHash}
+    WHERE SEQ_USER_ID = #{userId} AND DELETE_FLAG = FALSE
+      AND CAST(PASSWORD AS BINARY(255)) = CAST(#{passwordHash} AS BINARY(255))
+      AND CAST(MAIL_ADDRESS AS BINARY(512)) = CAST(#{encryptedAddress} AS BINARY(512))
   </select>
 
   <select id="findCurrentVersion" resultType="long">

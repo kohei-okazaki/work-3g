@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.beans.BeanUtils.*;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -33,7 +34,6 @@ import jp.co.ha.dashboard.healthinfo.service.HealthInfoMailService;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoRegistService;
 import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoRegistServiceImpl;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
-import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.db.entity.HealthInfo;
 
 /**
@@ -84,9 +84,7 @@ public class HealthInfoRegistControllerTest {
         sessionForm = new HealthInfoForm();
         sessionForm.setHeight(INPUT.height());
         sessionForm.setWeight(INPUT.weight());
-        var account = new DashboardUserInfo();
-        account.setSeqUserId(USER_ID);
-        var principal = new DashboardAuthInfo(account, 1L);
+        var principal = new DashboardAuthInfo(USER_ID, 1L, Instant.now());
         request.setUserPrincipal(UsernamePasswordAuthenticationToken.authenticated(
                 principal, null, principal.getAuthorities()));
         request.getSession().setAttribute("healthInfoForm", sessionForm);

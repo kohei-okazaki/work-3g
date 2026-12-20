@@ -30,6 +30,9 @@
               <th:block th:if="${errorMessage != null}">
                 <div th:replace="~{layout/ui/components :: alert(${errorMessage}, true)}"></div>
               </th:block>
+              <th:block th:if="${accountUpdated}">
+                <div th:replace="~{layout/ui/components :: alert('ユーザの更新が正常に完了しました。新しいパスワードでログインしてください。', false)}"></div>
+              </th:block>
               <th:block th:if="${isLogout}">
                 <div th:replace="~{layout/ui/components :: alert('ログアウトしました', false)}"></div>
               </th:block>

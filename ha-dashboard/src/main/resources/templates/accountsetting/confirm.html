@@ -6,7 +6,7 @@
   <main>
     <section class="ui-panel ui-form">
       <div th:replace="~{layout/ui/components :: heading('ユーザ設定変更確認', 2)}"></div>
-      <p class="ui-note">内容を確認し、よろしければ「確定」を押してください。</p>
+      <p class="ui-note">内容を確認し、よろしければ「確定」を押してください。確定後はすべての端末でログアウトします。</p>
       <form th:action="@{/accountsetting/complete}" method="post" th:object="${userSettingForm}" class="grid min-w-0 gap-5">
         <th:block th:if="*{deleteFlag == '1'}">
           <div th:replace="~{layout/ui/components :: alert('アカウントの削除が選択されています。', true)}"></div>

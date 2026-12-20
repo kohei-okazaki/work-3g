@@ -3,9 +3,11 @@ package jp.co.ha.business.db.crud.impl;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.db.crud.AccountRecoverySearchService;
+import jp.co.ha.common.crypt.Crypter;
 import jp.co.ha.db.dto.RecoveryAccount;
 import jp.co.ha.db.dto.RecoveryMailRequest;
 import jp.co.ha.db.dto.RecoveryToken;
@@ -23,6 +25,8 @@ import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
 @Service
 public class AccountRecoverySearchServiceImpl implements AccountRecoverySearchService {
 
+    /** メールアドレスの照合に使用する暗号処理 */
+    private final Crypter crypter;
     /** 回復対象ユーザを操作する。 */
     private final DashboardUserInfoMapper dashboardUserInfoMapper;
     /** 回復トークンを操作する。 */
@@ -35,6 +39,8 @@ public class AccountRecoverySearchServiceImpl implements AccountRecoverySearchSe
     /**
      * 回復処理に使用するMapperを設定する。
      *
+     * @param crypter
+     *     ログイン名を保存形式に変換する暗号処理
      * @param dashboardUserInfoMapper
      *     回復対象ユーザのMapper
      * @param tokenMapper
@@ -44,10 +50,12 @@ public class AccountRecoverySearchServiceImpl implements AccountRecoverySearchSe
      * @param throttleMapper
      *     回復操作の試行制限のMapper
      */
-    AccountRecoverySearchServiceImpl(DashboardUserInfoMapper dashboardUserInfoMapper,
+    AccountRecoverySearchServiceImpl(@Qualifier("aesCrypter") Crypter crypter,
+            DashboardUserInfoMapper dashboardUserInfoMapper,
             UserRecoveryTokenMapper tokenMapper,
             UserRecoveryMailRequestMapper mailMapper,
             UserRecoveryThrottleMapper throttleMapper) {
+        this.crypter = crypter;
         this.dashboardUserInfoMapper = dashboardUserInfoMapper;
         this.tokenMapper = tokenMapper;
         this.mailMapper = mailMapper;
@@ -70,8 +78,8 @@ public class AccountRecoverySearchServiceImpl implements AccountRecoverySearchSe
     }
 
     @Override
-    public Long findLoginVersion(long seqUserId, String passwordHash) {
-        return dashboardUserInfoMapper.findLoginVersion(seqUserId, passwordHash);
+    public Long findLoginVersion(long seqUserId, String passwordHash, String mailAddress) {
+        return dashboardUserInfoMapper.findLoginVersion(seqUserId, passwordHash, crypter.encrypt(mailAddress));
     }
 
     @Override

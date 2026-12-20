@@ -37,6 +37,15 @@ server:
   servlet:
     session:
       tracking-modes: cookie
+      timeout: 30m
+      cookie:
+        http-only: true
+        secure: true
+        same-site: lax
+
+dashboard:
+  session:
+    absolute-timeout: 8h
 
 management:
   server:

@@ -62,6 +62,7 @@ public class LoginController implements BaseWebController {
     @GetMapping("login")
     public String index(Model model, HttpServletRequest request) {
 
+        model.addAttribute("accountUpdated", "true".equals(request.getParameter("updated")));
         model.addAttribute("isLogout", request.getParameter("isLogout"));
         HttpSession session = request.getSession(false);
         if (session != null) {

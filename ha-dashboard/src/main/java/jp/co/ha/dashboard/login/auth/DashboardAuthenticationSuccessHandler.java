@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 import jp.co.ha.common.aws.AwsS3Component.AwsS3Key;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
+import jp.co.ha.dashboard.security.DashboardSession;
 import jp.co.ha.dashboard.security.MultiSubmitToken;
 
 /**
@@ -51,6 +52,8 @@ public class DashboardAuthenticationSuccessHandler
             // 同じブラウザで再ログインしても前の利用者の確認内容を引き継がない。
             var session = request.getSession();
             session.removeAttribute(MultiSubmitToken.TOKEN_NAME);
+            session.removeAttribute(DashboardSession.RECOVERY_SESSION);
+            session.removeAttribute(DashboardAuthenticationFailureHandler.LOGIN_ERROR_MESSAGE_KEY);
             if (session.getAttribute(SESSION_KEY_SEQ_USER_ID) instanceof Long previousId) {
                 session.removeAttribute(AwsS3Key.HEALTHINFO_FILE_REGIST.getValue() + "/" + previousId);
             }

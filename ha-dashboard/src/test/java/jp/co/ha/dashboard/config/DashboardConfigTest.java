@@ -18,6 +18,7 @@ import org.springframework.aop.support.AopUtils;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionEvaluationReport;
+import org.springframework.boot.convert.ApplicationConversionService;
 import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
 import org.springframework.boot.servlet.autoconfigure.MultipartAutoConfiguration;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
@@ -53,6 +54,32 @@ import tools.jackson.databind.json.JsonMapper;
  * @version 1.0.0
  */
 public class DashboardConfigTest {
+
+    /**
+     * 各環境のセッション期限、Cookie属性と追跡方法を設定ファイルから確認する。
+     *
+     * @param profile
+     *     起動時のプロファイル
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "default", "local", "dev" })
+    void configuresSessionPolicy(String profile) {
+        new WebApplicationContextRunner()
+                .withPropertyValues("spring.config.location=classpath:/application.yml",
+                        "spring.profiles.active=" + profile)
+                .withInitializer(new ConfigDataApplicationContextInitializer())
+                .run(context -> {
+                    assertNull(context.getStartupFailure());
+                    var env = context.getEnvironment();
+                    assertEquals("30m", env.getRequiredProperty("server.servlet.session.timeout"));
+                    assertEquals("8h", env.getRequiredProperty("dashboard.session.absolute-timeout"));
+                    assertEquals("cookie", env.getRequiredProperty("server.servlet.session.tracking-modes"));
+                    String cookie = "server.servlet.session.cookie.";
+                    assertTrue(env.getRequiredProperty(cookie + "http-only", Boolean.class));
+                    assertEquals("lax", env.getRequiredProperty(cookie + "same-site"));
+                    assertEquals(!profile.equals("local"), env.getRequiredProperty(cookie + "secure", Boolean.class));
+                });
+    }
 
     /** Spring Boot が構成したリゾルバーで CSV フォームのファイルを取得できることを確認する。 */
     @Test
@@ -234,7 +261,10 @@ public class DashboardConfigTest {
     private WebApplicationContextRunner dashboardContext() {
         return new WebApplicationContextRunner()
                 .withUserConfiguration(DashboardConfig.class, BootConfiguration.class)
-                .withPropertyValues("spring.flyway.enabled=false")
+                .withPropertyValues("spring.flyway.enabled=false", "spring.profiles.active=local")
+                .withInitializer(new ConfigDataApplicationContextInitializer())
+                .withInitializer(context -> context.getBeanFactory()
+                        .setConversionService(new ApplicationConversionService()))
                 .withInitializer(context -> context.addBeanFactoryPostProcessor(
                         factory -> Arrays.stream(factory.getBeanDefinitionNames())
                                 .map(factory::getBeanDefinition)

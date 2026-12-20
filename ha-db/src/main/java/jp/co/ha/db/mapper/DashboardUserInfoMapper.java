@@ -173,10 +173,13 @@ public interface DashboardUserInfoMapper {
      *     認証したユーザID
      * @param passwordHash
      *     認証時に照合したパスワード（保存用ハッシュ値）
+     * @param encryptedAddress
+     *     認証時のメールアドレス（暗号化済み）
      * @return ログインに記録する回復バージョン。一致しない場合はnull
      */
     Long findLoginVersion(@Param("userId") long userId,
-            @Param("passwordHash") String passwordHash);
+            @Param("passwordHash") String passwordHash,
+            @Param("encryptedAddress") String encryptedAddress);
 
     /**
      * セッションの有効性判定に必要な現在の回復バージョンだけを取得する。

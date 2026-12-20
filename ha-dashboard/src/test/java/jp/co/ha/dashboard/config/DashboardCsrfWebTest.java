@@ -363,7 +363,7 @@ public class DashboardCsrfWebTest {
     }
 
     /**
-     * 設定の変更と削除は本人に限定し、削除時はログアウトする。
+     * 設定の変更と削除は本人に限定し、確定後はどちらもログアウトする。
      *
      * @param delete
      *     本人が削除を選択した場合はtrue
@@ -415,9 +415,10 @@ public class DashboardCsrfWebTest {
         mvc.perform(post("/accountsetting/complete").session(session)
                 .param("_csrf", token(confirm, "/accountsetting/complete"))
                 .param("seqUserId", "43"))
-                .andExpect(view()
-                        .name(delete ? "redirect:/login" : "accountsetting/complete"));
-        assertEquals(delete, session.isInvalid());
+                .andExpect(redirectedUrl(delete ? "/login" : "/login?updated=true"))
+                .andExpect(unauthenticated())
+                .andExpect(result -> assertNull(result.getRequest().getSession(false)));
+        assertTrue(session.isInvalid());
         verify(userAccountService).executeUpdateUser(
                 argThat(dto -> Long.valueOf(42L).equals(dto.getSeqUserId())
                         && dto.getDeleteFlag() == delete && dto.getApiKey() == null
@@ -685,7 +686,7 @@ public class DashboardCsrfWebTest {
         }
         // 認証の途中でパスワードが変更された場合は、照合するバージョンが取得できない。
         if (reason.equals("changed")) {
-            when(accountRecoverySearchService.findLoginVersion(42L, account.getPassword())).thenReturn(null);
+            when(accountRecoverySearchService.findLoginVersion(42L, account.getPassword(), account.getMailAddress())).thenReturn(null);
         }
         mvc.perform(post("/login").session(session).with(csrf())
                 .param("mailAddress", account.getMailAddress())
@@ -693,7 +694,7 @@ public class DashboardCsrfWebTest {
                 .andExpect(unauthenticated())
                 .andExpect(redirectedUrl("/login?error=true"));
         if (reason.equals("changed")) {
-            verify(accountRecoverySearchService, atLeastOnce()).findLoginVersion(42L, account.getPassword());
+            verify(accountRecoverySearchService, atLeastOnce()).findLoginVersion(42L, account.getPassword(), account.getMailAddress());
             verify(accountRecoverySearchService, never()).findCurrentVersion(anyLong());
         } else {
             verifyNoInteractions(accountRecoverySearchService);
@@ -838,15 +839,21 @@ public class DashboardCsrfWebTest {
         user.setPasswordExpire(LocalDate.of(2099, 1, 1));
         when(userAccountService.findByMailAddress(user.getMailAddress()))
                 .thenReturn(Optional.of(user));
-        when(accountRecoverySearchService.findLoginVersion(42L, user.getPassword())).thenReturn(3L);
+        when(accountRecoverySearchService.findLoginVersion(42L, user.getPassword(), user.getMailAddress())).thenReturn(3L);
         when(accountRecoverySearchService.findCurrentVersion(42L)).thenReturn(3L);
         var input = mvc.perform(get("/login").session(session)).andExpect(status().isOk())
                 .andReturn();
-        mvc.perform(post("/login").session(session).param("_csrf", token(input, "/login"))
+        String anonymousId = session.getId();
+        mvc.perform(post("/login").session(session).with(request -> {
+            request.setRequestedSessionId(anonymousId);
+            request.setRequestedSessionIdValid(true);
+            return request;
+        }).param("_csrf", token(input, "/login"))
                 .param("mailAddress", user.getMailAddress())
                 .param("password", "Example123-テスト用入力"))
                 .andExpect(redirectedUrl("/top"))
-                .andExpect(authenticated().withUsername(user.getMailAddress()));
+                .andExpect(authenticated().withUsername("42"));
+        assertNotEquals(anonymousId, session.getId());
         assertEquals(42L, session.getAttribute("seqUserId"));
     }
 

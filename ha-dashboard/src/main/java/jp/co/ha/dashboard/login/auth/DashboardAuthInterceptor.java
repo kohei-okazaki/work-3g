@@ -79,8 +79,10 @@ public class DashboardAuthInterceptor extends BaseWebInterceptor {
 
         if (isMultiSubmitTokenCheck(handler)) {
             // 多重送信トークンチェック後、トークンを削除する
-            sessionComponent.removeValue(request.getSession(),
-                    MultiSubmitToken.TOKEN_NAME);
+            var session = request.getSession(false);
+            if (session != null) {
+                sessionComponent.removeValue(session, MultiSubmitToken.TOKEN_NAME);
+            }
         }
 
         if (isMultiSubmitTokenFactory(handler)) {

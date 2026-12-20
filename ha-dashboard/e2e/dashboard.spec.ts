@@ -86,7 +86,12 @@ async function createAccount(page: Page) {
 }
 
 async function login(page: Page, fail = false) {
-  const { email, password } = await createAccount(page)
+  const account = await createAccount(page)
+  await signIn(page, account.email, account.password, fail)
+  return account
+}
+
+async function signIn(page: Page, email: string, password: string, fail = false) {
   await page.goto('/login')
   await page.getByLabel('メールアドレス').fill(email)
   await page.getByLabel('パスワード', { exact: true }).fill(fail ? 'wrong' : password)
@@ -96,7 +101,6 @@ async function login(page: Page, fail = false) {
     await expectLayout(page)
     await expect(page.getByRole('heading', { name: '最新の健康情報' })).toBeVisible()
   }
-  return password
 }
 
 async function expectLayout(page: Page) {
@@ -734,21 +738,29 @@ test('本人のCSVを一括登録し、IDで絞り込んだ結果を照会・出
   await download(page, link(page, 'CSVダウンロード'), 'csv')
 })
 
-test('設定変更と問い合わせのエラー修正・確認・完了', async ({ page }) => {
-  const password = await login(page)
+test('設定変更と問い合わせのエラー修正・確認・完了', async ({ page, browser, baseURL }) => {
+  const { email, password } = await login(page)
+  const other = await browser.newPage({ baseURL })
+  await signIn(other, email, password)
   await page.goto('/accountsetting/input')
   await expect(page.locator('#birthDate')).toHaveAttribute('type', 'date')
   await expect(page.locator('#birthDate')).toHaveValue('1990-01-01')
   await expectLayout(page)
   await page.locator('#currentPassword').fill(password)
-  await page.locator('#password').fill(password.slice(0, 16) + '🍁'.repeat(56))
+  const changed = password.slice(0, 16) + '🍁'.repeat(56)
+  await page.locator('#password').fill(changed)
   await page.locator('#goalWeight').fill('61')
   await button(page, '確 認').click()
   await expect(page.getByRole('heading', { name: 'ユーザ設定変更確認' })).toBeVisible()
   await expect(page.getByRole('cell', { name: /@example\.test$/ })).toBeVisible()
   await expectLayout(page)
   await button(page, '確 定').click()
+  await expect(page).toHaveURL(/\/login\?updated=true$/)
   await expect(page.getByRole('alert')).toContainText('ユーザの更新が正常に完了しました')
+  await other.goto('/top')
+  await expect(other).toHaveURL(/\/login$/)
+  await other.close()
+  await signIn(page, email, changed)
   await expectLayout(page)
   await page.goto('/inquiry/input')
   await expectLayout(page)

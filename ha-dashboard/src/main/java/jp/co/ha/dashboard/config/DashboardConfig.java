@@ -172,6 +172,8 @@ public class DashboardConfig implements WebMvcConfigurer {
         http
                 .headers(this::configureHeaders)
                 .authenticationProvider(authenticationProvider)
+                .sessionManagement(session -> session.sessionFixation(fixation -> fixation.changeSessionId()))
+                .requestCache(cache -> cache.disable())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(AUTH_IGNORE_URL).permitAll()
                         .anyRequest().authenticated())

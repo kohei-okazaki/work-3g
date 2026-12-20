@@ -24,6 +24,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -130,15 +131,12 @@ public class HealthInfoWebTest {
      */
     @BeforeEach
     void setUp(@Autowired WebApplicationContext context) {
-        var owner = new DashboardUserInfo();
-        owner.setSeqUserId(42L);
-        owner.setMailAddress("member@example.test");
         when(accountRecoverySearchService.findCurrentVersion(42L)).thenReturn(3L);
         session = new MockHttpSession(context.getServletContext());
         session.setAttribute("seqUserId", 42L);
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity())
                 .defaultRequest(get("/").session(session)
-                        .with(user(new DashboardAuthInfo(owner, 3L))))
+                        .with(user(new DashboardAuthInfo(42L, 3L, Instant.now()))))
                 .build();
     }
 
@@ -419,6 +417,8 @@ public class HealthInfoWebTest {
      *
      * @param port
      *     ループバック上の一時ポート
+     * @param context
+     *     セッション設定の適用先
      * @param limits
      *     アプリケーションに適用されるサイズ上限
      * @param encoder
@@ -428,8 +428,10 @@ public class HealthInfoWebTest {
      */
     @Test
     void enforcesMultipartLimitBeforeStorage(@LocalServerPort int port,
+            @Autowired WebApplicationContext context,
             @Autowired MultipartConfigElement limits,
             @Autowired PasswordEncoder encoder) throws Exception {
+        assertEquals(30, context.getServletContext().getSessionTimeout());
         assertEquals(1024 * 1024, limits.getMaxFileSize());
         assertEquals(10 * 1024 * 1024, limits.getMaxRequestSize());
         var account = new DashboardUserInfo();
@@ -440,12 +442,14 @@ public class HealthInfoWebTest {
         account.setDeleteFlag(false);
         when(userAccountService.findByMailAddress(account.getMailAddress()))
                 .thenReturn(Optional.of(account));
-        when(accountRecoverySearchService.findLoginVersion(42L, account.getPassword())).thenReturn(3L);
+        when(accountRecoverySearchService.findLoginVersion(42L, account.getPassword(), account.getMailAddress())).thenReturn(3L);
 
         var base = URI.create("http://127.0.0.1:" + port);
-        try (var client = HttpClient.newBuilder().cookieHandler(new CookieManager())
+        var cookies = new CookieManager();
+        try (var client = HttpClient.newBuilder().cookieHandler(cookies)
                 .build()) {
             String csrf = readToken(client, base.resolve("/login"));
+            String anonymousId = cookies.getCookieStore().getCookies().getFirst().getValue();
             var login = HttpRequest.newBuilder(base.resolve("/login"))
                     .timeout(Duration.ofSeconds(10))
                     .header("Content-Type", "application/x-www-form-urlencoded")
@@ -455,6 +459,12 @@ public class HealthInfoWebTest {
                     .build();
             var loggedIn = client.send(login, HttpResponse.BodyHandlers.discarding());
             assertEquals(302, loggedIn.statusCode());
+            String cookie = loggedIn.headers().firstValue("Set-Cookie").orElseThrow();
+            assertTrue(cookie.startsWith("JSESSIONID="));
+            assertFalse(cookie.contains(anonymousId));
+            assertTrue(cookie.contains("HttpOnly"));
+            assertTrue(cookie.contains("SameSite=Lax"));
+            assertFalse(cookie.contains("Secure"));
             assertTrue(loggedIn.headers().firstValue("Location").orElseThrow()
                     .endsWith("/top"));
             String uploadToken = readToken(client, base.resolve("/healthinfofile/input"));

@@ -3,7 +3,12 @@ package jp.co.ha.dashboard.login.auth;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.io.ObjectStreamClass;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -26,6 +31,7 @@ import jp.co.ha.business.login.service.impl.LoginVersionServiceImpl;
 import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
+import jp.co.ha.dashboard.security.DashboardSession;
 import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
@@ -54,7 +60,7 @@ public class DashboardAuthenticationTest {
         UserAccountService users = mock(UserAccountService.class);
         when(users.findByMailAddress(user.getMailAddress())).thenReturn(Optional.of(user));
         var accounts = mock(AccountRecoverySearchService.class);
-        when(accounts.findLoginVersion(42L, user.getPassword())).thenReturn(3L);
+        when(accounts.findLoginVersion(42L, user.getPassword(), user.getMailAddress())).thenReturn(3L);
         DashboardAuthenticationProvider provider =
                 new DashboardAuthenticationProvider(users, new LoginCheck(encoder),
                         new LoginVersionServiceImpl(accounts));
@@ -63,7 +69,7 @@ public class DashboardAuthenticationTest {
                 user.getMailAddress(), "Example123");
         var authentication = provider.authenticate(input);
         var principal = assertInstanceOf(DashboardAuthInfo.class, authentication.getPrincipal());
-        assertEquals(user.getMailAddress(), principal.getUsername());
+        assertEquals("42", principal.getUsername());
         assertEquals(3L, principal.getRecoveryVersion());
         assertTrue(principal.isEnabled());
         assertTrue(principal.isCredentialsNonExpired());
@@ -75,6 +81,7 @@ public class DashboardAuthenticationTest {
         var response = new MockHttpServletResponse();
         var session = request.getSession();
         session.setAttribute("seqUserId", 43L);
+        session.setAttribute(DashboardSession.RECOVERY_SESSION, "previous");
         session.setAttribute("userSettingForm", "previous");
         session.setAttribute("healthInfoForm", "previous");
         session.setAttribute("healthinfo-file-regist/43", "previous.csv");
@@ -82,6 +89,7 @@ public class DashboardAuthenticationTest {
         success.onAuthenticationSuccess(request, response, authentication);
 
         assertNull(principal.getPassword());
+        assertNull(session.getAttribute(DashboardSession.RECOVERY_SESSION));
         assertNull(session.getAttribute("userSettingForm"));
         assertNull(session.getAttribute("healthInfoForm"));
         assertNull(session.getAttribute("healthinfo-file-regist/43"));
@@ -99,11 +107,13 @@ public class DashboardAuthenticationTest {
                 user.getMailAddress(), null);
         assertThrows(BadCredentialsException.class, () -> provider.authenticate(missingPassword));
 
-        when(accounts.findLoginVersion(42L, user.getPassword())).thenReturn(null);
+        when(accounts.findLoginVersion(42L, user.getPassword(), user.getMailAddress())).thenReturn(null);
         assertThrows(BadCredentialsException.class, () -> provider.authenticate(input));
 
+        assertEquals(List.of("authenticatedAt", "recoveryVersion", "seqUserId"),
+                Arrays.stream(ObjectStreamClass.lookup(DashboardAuthInfo.class).getFields())
+                        .map(field -> field.getName()).sorted().toList());
         user.setDeleteFlag(true);
-        assertFalse(new DashboardAuthInfo(user, 3L).isEnabled());
         assertThrows(DisabledException.class, () -> provider.authenticate(input));
     }
 
@@ -115,13 +125,12 @@ public class DashboardAuthenticationTest {
      */
     @Test
     void invalidatesAuthenticatedSessionAfterPasswordRecovery() throws Exception {
-        DashboardUserInfo user = new DashboardUserInfo();
-        user.setSeqUserId(42L);
-        var principal = new DashboardAuthInfo(user, 2L);
+        var principal = new DashboardAuthInfo(42L, 2L, Instant.now());
         var authentication = UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities());
         var accounts = mock(AccountRecoverySearchService.class);
         when(accounts.findCurrentVersion(42L)).thenReturn(2L, 3L);
-        var interceptor = new RecoveryVersionInterceptor(new LoginVersionServiceImpl(accounts));
+        var interceptor = new RecoveryVersionInterceptor(new LoginVersionServiceImpl(accounts),
+                Duration.ofHours(8));
         var request = new MockHttpServletRequest();
         request.setContextPath("/dashboard");
         var session = (MockHttpSession) request.getSession();
@@ -162,5 +171,38 @@ public class DashboardAuthenticationTest {
         assertEquals("認証情報を確認してください", request.getSession()
                 .getAttribute(DashboardAuthenticationFailureHandler.LOGIN_ERROR_MESSAGE_KEY));
         assertEquals("/dashboard/login?error=true", response.getRedirectedUrl());
+    }
+    /**
+     * 操作継続中も絶対期限に達した時点でセッションを破棄し、旧形式も拒否する。
+     *
+     * @throws Exception
+     *     セッションを検査できない場合
+     */
+    @Test
+    void expiresActiveSessionsAtTheAbsoluteDeadline() throws Exception {
+        var lifetime = Duration.ofHours(8);
+        var start = Instant.now().minus(lifetime);
+        var principal = new DashboardAuthInfo(42L, 2L, start);
+        assertTrue(principal.isWithinLifetime(start.plus(lifetime).minusNanos(1), lifetime));
+        assertFalse(principal.isWithinLifetime(start.plus(lifetime), lifetime));
+        assertFalse(new DashboardAuthInfo(42L, 2L, null).isWithinLifetime(start, lifetime));
+        var accounts = mock(AccountRecoverySearchService.class);
+        var interceptor = new RecoveryVersionInterceptor(new LoginVersionServiceImpl(accounts), lifetime);
+        var request = new MockHttpServletRequest();
+        var session = (MockHttpSession) request.getSession();
+        session.setAttribute("seqUserId", 42L);
+        var response = new MockHttpServletResponse();
+        SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken
+                .authenticated(principal, null, principal.getAuthorities()));
+        try {
+            assertFalse(interceptor.preHandle(request, response, new Object()));
+            assertEquals("/login", response.getRedirectedUrl());
+            assertTrue(session.isInvalid());
+            assertNull(SecurityContextHolder.getContext().getAuthentication());
+            assertEquals(0, response.getCookie("JSESSIONID").getMaxAge());
+            verifyNoInteractions(accounts);
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 }

@@ -6,6 +6,7 @@ import static org.springframework.beans.BeanUtils.*;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -14,6 +15,7 @@ import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.ui.ExtendedModelMap;
@@ -127,9 +129,7 @@ public class DashboardControllerTest {
     @Test
     void submitsMeasurementsWithTheRegisteredGender() throws BaseException {
         var request = new MockHttpServletRequest();
-        var account = new DashboardUserInfo();
-        account.setSeqUserId(42L);
-        var principal = new DashboardAuthInfo(account, 1L);
+        var principal = new DashboardAuthInfo(42L, 1L, Instant.now());
         request.setUserPrincipal(UsernamePasswordAuthenticationToken.authenticated(
                 principal, null, principal.getAuthorities()));
         var users = mock(UserAccountService.class);
@@ -231,9 +231,7 @@ public class DashboardControllerTest {
             var controller = createBean(HealthInfoFileRegistController.class,
                     healthInfoFileRegistService, new SessionComponent());
             var request = new MockHttpServletRequest();
-            var account = new DashboardUserInfo();
-            account.setSeqUserId(42L);
-            var principal = new DashboardAuthInfo(account, 1L);
+            var principal = new DashboardAuthInfo(42L, 1L, Instant.now());
             request.setUserPrincipal(UsernamePasswordAuthenticationToken.authenticated(
                     principal, null, principal.getAuthorities()));
             var form = controller.setUpForm();
@@ -296,15 +294,13 @@ public class DashboardControllerTest {
         when(accounts.prepareChange(42L, "old", "Example123-テスト用入力"))
                 .thenReturn(UserPassword.change(42L, encoder.encode("old"), "old", "Example123-テスト用入力", encoder));
         var settingController = createBean(UserSettingController.class,
-                new UserSettingServiceImpl(accounts), session);
+                new UserSettingServiceImpl(accounts), session, new MockHttpServletResponse());
         var request = new MockHttpServletRequest();
         var inquiry = inquiryController.setUpForm(request);
         inquiry.setTitle("お問い合わせ");
         inquiry.setType("00");
         var model = new ExtendedModelMap();
-        var account = new DashboardUserInfo();
-        account.setSeqUserId(42L);
-        var principal = new DashboardAuthInfo(account, 1L);
+        var principal = new DashboardAuthInfo(42L, 1L, Instant.now());
         request.setUserPrincipal(UsernamePasswordAuthenticationToken.authenticated(
                 principal, null, principal.getAuthorities()));
         var setting = new UserSettingForm();

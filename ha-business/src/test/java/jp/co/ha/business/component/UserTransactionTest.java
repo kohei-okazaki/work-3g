@@ -148,6 +148,8 @@ public class UserTransactionTest {
                     () -> component.executeUpdateUser(update));
             assertEquals(BusinessErrorCode.USER_UPDATE_ERROR, error.getErrorCode());
             assertCheckConstraintViolation(error);
+            String versionSql = "SELECT RECOVERY_VERSION FROM DASHBOARD_USER_INFO WHERE SEQ_USER_ID = ?";
+            assertEquals(0L, jdbc.queryForObject(versionSql, Long.class, seqUserId));
             assertTrue(stored.equals(
                     jdbc.queryForObject("SELECT PASSWORD FROM DASHBOARD_USER_INFO", String.class)));
             assertNull(jdbc.queryForObject(
@@ -159,6 +161,7 @@ public class UserTransactionTest {
 
             update.setGoalWeight(new BigDecimal("65.000"));
             assertDoesNotThrow(() -> component.executeUpdateUser(update));
+            assertEquals(1L, jdbc.queryForObject(versionSql, Long.class, seqUserId));
             String changed = jdbc.queryForObject("SELECT PASSWORD FROM DASHBOARD_USER_INFO",
                     String.class);
             assertTrue(encoder.matches("Updated-fixture", changed));

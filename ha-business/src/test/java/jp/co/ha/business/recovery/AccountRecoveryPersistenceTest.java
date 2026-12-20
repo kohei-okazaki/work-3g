@@ -119,8 +119,9 @@ public class AccountRecoveryPersistenceTest {
             assertThrows(RecoveryDeniedException.class, () -> recovery.checkGrant(grant));
             assertThrows(RecoveryDeniedException.class, () -> recovery.resetPassword(grant, hash));
             assertEquals(1L, consumed(jdbc, owner));
-            assertNull(accounts.findLoginVersion(owner, "original"));
-            assertEquals(1L, accounts.findLoginVersion(owner, hash));
+            assertNull(accounts.findLoginVersion(owner, "original", address));
+            assertNull(accounts.findLoginVersion(owner, hash, "other@example.test"));
+            assertEquals(1L, accounts.findLoginVersion(owner, hash, address));
             assertEquals("unchanged", password(jdbc, other));
         }
     }

@@ -44,10 +44,10 @@ public class LoginOverviewServiceTest {
                 new BigDecimal("60.00"), new BigDecimal("60.02")));
         assertEquals(HealthInfoStatus.EVEN, overview.status(BigDecimal.ONE, BigDecimal.ONE));
         var accounts = mock(AccountRecoverySearchService.class);
-        when(accounts.findLoginVersion(7L, "test")).thenReturn(2L);
+        when(accounts.findLoginVersion(7L, "test", "member@example.test")).thenReturn(2L);
         when(accounts.findCurrentVersion(7L)).thenReturn(3L);
         var versions = new LoginVersionServiceImpl(accounts);
-        assertNotEquals(versions.findLoginVersion(7L, "test"), versions.findCurrentVersion(7L));
+        assertNotEquals(versions.findLoginVersion(7L, "test", "member@example.test"), versions.findCurrentVersion(7L));
     }
 
 }

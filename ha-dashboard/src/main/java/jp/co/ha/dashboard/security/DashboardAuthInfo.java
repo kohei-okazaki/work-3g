@@ -1,6 +1,7 @@
 package jp.co.ha.dashboard.security;
 
-import java.time.LocalDate;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Collections;
 
@@ -11,70 +12,56 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-import jp.co.ha.common.util.DateTimeUtil;
-import jp.co.ha.db.entity.DashboardUserInfo;
-
 /**
  * 健康管理ダッシュボード認証情報
  *
  * @version 1.0.0
  */
-public class DashboardAuthInfo implements UserDetails {
+public final class DashboardAuthInfo implements UserDetails {
 
     /** ダッシュボードの認証情報を直列化するときの互換性を識別する値 */
     private static final long serialVersionUID = 8612280150408665188L;
 
     /** 認証時に確定したユーザID */
     private final Long seqUserId;
-    /** ログイン名 */
-    private final String username;
-    /** パスワード有効期限 */
-    private final LocalDate passwordExpire;
-    /** ログイン時のアカウント有効状態 */
-    private final boolean enabled;
-    /** 認証時のパスワード再設定の世代。旧セッションの直列化データからの復元時はnull */
+    /** パスワードやメールアドレスの変更で進む認証世代 */
     private final Long recoveryVersion;
+    /** 絶対期限の起点。切替前のセッションでは未設定 */
+    private final Instant authenticatedAt;
 
     /**
-     * パスワードやAPIキーを保持せず、認証に必要な情報を固定する。
-     *
-     * @param user
-     *     認証情報に転記する登録済み利用者データ
-     * @param recoveryVersion
-     *     パスワード照合時点で有効なパスワード再設定の世代
-     */
-    public DashboardAuthInfo(DashboardUserInfo user, long recoveryVersion) {
-        this(user.getSeqUserId(), user.getMailAddress(), user.getPasswordExpire(),
-                !Boolean.TRUE.equals(user.getDeleteFlag()), recoveryVersion);
-    }
-
-    /**
-     * 認証後のセッションに保持する属性を確定する。
+     * 照合済みの本人と認証時点を固定する。
      *
      * @param seqUserId
-     *     認証済みのユーザID
-     * @param username
-     *     ログイン名
-     * @param passwordExpire
-     *     パスワード有効期限
-     * @param enabled
-     *     アカウントが有効な場合はtrue
+     *     ユーザID
      * @param recoveryVersion
-     *     ログイン時のパスワード再設定の世代
+     *     DBで照合した認証世代
+     * @param authenticatedAt
+     *     認証時刻
      */
-    private DashboardAuthInfo(Long seqUserId, String username, LocalDate passwordExpire,
-            boolean enabled, long recoveryVersion) {
+    public DashboardAuthInfo(long seqUserId, long recoveryVersion, Instant authenticatedAt) {
         this.seqUserId = seqUserId;
-        this.username = username;
-        this.passwordExpire = passwordExpire;
-        this.enabled = enabled;
         this.recoveryVersion = recoveryVersion;
+        this.authenticatedAt = authenticatedAt;
     }
 
     /**
-     * 認証時に確認したパスワード再設定の世代を返す。
+     * 認証時刻を確認できない旧セッションと絶対期限に達したセッションを拒否する。
      *
-     * @return DBと照合するパスワード再設定の世代。切替前のセッションではnull
+     * @param now
+     *     判定時刻
+     * @param lifetime
+     *     ログインからの有効期間
+     * @return 期限内であればtrue
+     */
+    public boolean isWithinLifetime(Instant now, Duration lifetime) {
+        return authenticatedAt != null && now.isBefore(authenticatedAt.plus(lifetime));
+    }
+
+    /**
+     * 認証時に確認した世代を返す。
+     *
+     * @return DBと照合する認証世代
      */
     public Long getRecoveryVersion() {
         return recoveryVersion;
@@ -120,31 +107,6 @@ public class DashboardAuthInfo implements UserDetails {
 
     @Override
     public String getUsername() {
-        return username;
+        return seqUserId.toString();
     }
-
-    @Override
-    public boolean isAccountNonExpired() {
-        return true;
-    }
-
-    @Override
-    public boolean isAccountNonLocked() {
-        return true;
-    }
-
-    @Override
-    public boolean isCredentialsNonExpired() {
-        if (passwordExpire == null) {
-            return false;
-        }
-        return DateTimeUtil.isAfter(passwordExpire,
-                DateTimeUtil.toLocalDate(DateTimeUtil.getSysDate()), true);
-    }
-
-    @Override
-    public boolean isEnabled() {
-        return enabled;
-    }
-
 }
