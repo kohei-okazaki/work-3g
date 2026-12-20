@@ -10,7 +10,7 @@
 
 ## コード量と構造
 
-リポジトリの [ha-db/src](src/) のみ。main と test を分け、拡張子ごとに再帰列挙し、各ファイルの空行・コメント・末尾改行のない最終行を含む物理行を合算した。POM、target、設定用 properties と移行 SQL（6 ファイル、496 行）は合計外。XML は mybatis-config.xml を含む。
+リポジトリの [ha-db/src](https://github.com/kohei-okazaki/work-3g/tree/b871d3bad313ffc6db08d1b3171222642d85e055/ha-db/src) のみ。main と test を分け、拡張子ごとに再帰列挙し、各ファイルの空行・コメント・末尾改行のない最終行を含む物理行を合算した。POM、target、設定用 properties と移行 SQL（6 ファイル、496 行）は合計外。XML は mybatis-config.xml を含む。
 
 | 範囲 | ファイル | 行 |
 | --- | ---: | ---: |
@@ -40,7 +40,7 @@
 
 ## Mapper の移行候補
 
-[Java](src/main/java/jp/co/ha/db/mapper/) と [XML](src/main/resources/jp/co/ha/db/mapper/) の対応単位で記載。移行時は同名・同目的メソッドと呼び出し元を再確認する。結合 SQL は一体で維持し、同名の主キー検索とは結果型と取得目的を区別する。
+[Java](https://github.com/kohei-okazaki/work-3g/tree/b871d3bad313ffc6db08d1b3171222642d85e055/ha-db/src/main/java/jp/co/ha/db/mapper) と [XML](https://github.com/kohei-okazaki/work-3g/tree/b871d3bad313ffc6db08d1b3171222642d85e055/ha-db/src/main/resources/jp/co/ha/db/mapper) の対応単位で記載。移行時は同名・同目的メソッドと呼び出し元を再確認する。結合 SQL は一体で維持し、同名の主キー検索とは結果型と取得目的を区別する。
 
 | 対象クラス・ファイル | 問題点 | 対応方針 | 担当 Issue |
 | --- | --- | --- | --- |
@@ -72,7 +72,7 @@ entity.custom にテーブル全体を表す型や検索条件専用型は見当
 
 ## SQL フラグメントの参照関係
 
-XML の各 sql を namespace と id で識別し、全 include の refid を同一 namespace または完全修飾名で解決。参照元は直近のステートメントまたは sql。動的分岐内も記述1か所を1件とし、展開後の重複は数えない。下表の最初の3行は [README の16表](README.md) の全 Mapper XML に共通。残りは [AccountRecoveryMapper.xml](src/main/resources/jp/co/ha/db/mapper/custom/AccountRecoveryMapper.xml) の独自定義。
+XML の各 sql を namespace と id で識別し、全 include の refid を同一 namespace または完全修飾名で解決。参照元は直近のステートメントまたは sql。動的分岐内も記述1か所を1件とし、展開後の重複は数えない。下表の最初の3行は [README の16表](https://github.com/kohei-okazaki/work-3g/blob/b871d3bad313ffc6db08d1b3171222642d85e055/ha-db/README.md) の全 Mapper XML に共通。残りは [AccountRecoveryMapper.xml](https://github.com/kohei-okazaki/work-3g/blob/b871d3bad313ffc6db08d1b3171222642d85e055/ha-db/src/main/resources/jp/co/ha/db/mapper/custom/AccountRecoveryMapper.xml) の独自定義。
 
 | 廃止候補 | 定義 | 直接参照 | 参照元 ID | 担当 Issue |
 | --- | ---: | ---: | --- | --- |

@@ -2,7 +2,7 @@
 
 ## 汎用検索の移行
 
-[検索サービス](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/read/impl/) の呼び出しと [Mapper XML](../../../../ha-db/src/main/resources/jp/co/ha/db/mapper/) を照合した。13テーブルの `selectByExample` 12件、`countByExample` 6件と、結合一覧の `selectAll` 3件が Example を受け取っていた。各検索の未削除条件を SQL に定義する。
+[検索サービス](https://github.com/kohei-okazaki/work-3g/tree/0e116764e0edda1c89d3aa03cecc93a64b523f17/ha-business/src/main/java/jp/co/ha/business/db/crud/read/impl) の呼び出しと [Mapper XML](https://github.com/kohei-okazaki/work-3g/tree/0e116764e0edda1c89d3aa03cecc93a64b523f17/ha-db/src/main/resources/jp/co/ha/db/mapper) を照合した。13テーブルの `selectByExample` 12件、`countByExample` 6件と、結合一覧の `selectAll` 3件が Example を受け取っていた。各検索の未削除条件を SQL に定義する。
 
 | 呼び出し元 | Mapper | 用途別メソッドと条件 |
 | --- | --- | --- |

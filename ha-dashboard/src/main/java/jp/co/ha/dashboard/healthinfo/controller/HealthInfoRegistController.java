@@ -74,7 +74,7 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
     }
 
     @Override
-    @MultiSubmitToken(factory = true)
+    @MultiSubmitToken(HEALTH_INFO_CONFIRM)
     @PostMapping("/confirm")
     public String confirm(Model model, @Valid HealthInfoForm form, BindingResult result,
             HttpServletRequest request) throws BaseException {
@@ -91,7 +91,7 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
     }
 
     @Override
-    @MultiSubmitToken(check = true)
+    @MultiSubmitToken(value = HEALTH_INFO_CONFIRM, check = true)
     @PostMapping("/complete")
     public String complete(Model model, HealthInfoForm form, HttpServletRequest request)
             throws BaseException {

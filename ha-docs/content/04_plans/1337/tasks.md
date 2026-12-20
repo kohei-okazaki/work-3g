@@ -4,7 +4,7 @@
 
 - [x] AC-01 移行前の検索条件メソッド1,484件のうち31件が本番コードで使用されていた。16個の Example と BaseExample、48個の内部クラスはいずれも残存0件。クラスと行数は #1345、#1338 の前後、#1337 の4時点で比較した。
 - [x] AC-02 本体の19件の Mapper XML に sql・include は残っていない。期間と任意の ID を [用途別の条件](../../../../ha-db/src/main/java/jp/co/ha/db/condition/) にまとめ、並び順の参照を8ファイルで更新した。旧 SQL ID へのテストからの呼び出しは全件更新・削除の拒否を確認するため維持した。
-- [x] AC-03 [MapperMySqlTest](../../../../ha-db/src/test/java/jp/co/ha/db/mapper/MapperMySqlTest.java) で2ユーザの登録期間、同日時、逆転期間、ID の省略、論理削除、前回 ID の厳密な上限、複数・空・null の IN 条件を検証した。[HealthInfoSearchServiceImplTest](../../../../ha-business/src/test/java/jp/co/ha/business/db/crud/read/impl/HealthInfoSearchServiceImplTest.java) でサービスの呼び出しから生成 SQL とバインド値までの16件が成功した。
+- [x] AC-03 [MapperMySqlTest](../../../../ha-db/src/test/java/jp/co/ha/db/mapper/MapperMySqlTest.java) で2ユーザの登録期間、同日時、逆転期間、ID の省略、論理削除、前回 ID の厳密な上限、複数・空・null の IN 条件を検証した。[HealthInfoSearchServiceImplTest](https://github.com/kohei-okazaki/work-3g/blob/e1af65376d2e6d336bafb9e15d6585d68dbddfe8/ha-business/src/test/java/jp/co/ha/business/db/crud/read/impl/HealthInfoSearchServiceImplTest.java) でサービスの呼び出しから生成 SQL とバインド値までの16件が成功した。
 - [x] AC-04 MapperContractTest、ActiveRecordMapperSqlTest、MapperMySqlTest で並び順とページ境界、取得上限0、行ロックを確認した。AccountRecoveryPersistenceTest で同時実行時のパスワード変更と失敗時のロールバックを確認した。
 - [x] AC-05 Java 全7モジュールの JUnit 921件が成功した。専用 MySQL を使う MapperMySqlTest 12件を含む。
 

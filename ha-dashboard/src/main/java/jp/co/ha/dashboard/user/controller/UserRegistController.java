@@ -82,7 +82,7 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
 
     @Override
     @NonAuth
-    @MultiSubmitToken(factory = true)
+    @MultiSubmitToken(ACCOUNT_REGIST_CONFIRM)
     @PostMapping("/confirm")
     public String confirm(Model model, @Valid UserRegistForm form,
             BindingResult result, HttpServletRequest request) throws BaseException {
@@ -112,7 +112,7 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
 
     @Override
     @NonAuth
-    @MultiSubmitToken(check = true)
+    @MultiSubmitToken(value = ACCOUNT_REGIST_CONFIRM, check = true)
     @PostMapping("/complete")
     public String complete(Model model, UserRegistForm form,
             HttpServletRequest request) throws BaseException {

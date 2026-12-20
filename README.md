@@ -3,7 +3,7 @@
 
 ## 01_構成図
 
-[システム全体図](ARCHITECTURE.md#システム全体) と [Maven の依存関係](ARCHITECTURE.md#Maven-モジュールの依存方向) を参照してください。
+[システム全体図](ARCHITECTURE.md#システム全体) と [Maven の依存関係](ARCHITECTURE.md#maven-モジュールの依存方向) を参照してください。
 
 ### 健康情報登録フロー（分割前の構成）
 ![healthinfo_flow](ha-tools/other_tools/png/healthinfo_flow.png)

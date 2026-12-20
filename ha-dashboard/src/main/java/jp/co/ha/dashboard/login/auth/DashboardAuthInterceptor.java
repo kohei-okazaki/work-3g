@@ -1,6 +1,9 @@
 package jp.co.ha.dashboard.login.auth;
 
 import static jp.co.ha.business.exception.DashboardErrorCode.MULTI_SUBMIT_ERROR;
+import static jp.co.ha.dashboard.security.MultiSubmitToken.TOKEN_NAME;
+
+import java.util.UUID;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -8,121 +11,113 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.util.WebUtils;
 
 import jp.co.ha.common.exception.SystemException;
-import jp.co.ha.common.io.encodeanddecode.HashEncoder;
-import jp.co.ha.common.io.encodeanddecode.annotation.Sha256;
-import jp.co.ha.common.system.SessionComponent;
-import jp.co.ha.common.util.BeanUtil;
-import jp.co.ha.common.util.StringUtil;
 import jp.co.ha.common.web.interceptor.BaseWebInterceptor;
 import jp.co.ha.dashboard.security.MultiSubmitToken;
 
 /**
- * ダッシュボードの多重送信を防ぐため、セッション上のトークンを検証・更新する。
+ * 同じセッションの確認画面ごとに、確認内容の上書きと確定の多重実行を防ぐ。
  *
  * @version 1.0.0
  */
 @Component
 public class DashboardAuthInterceptor extends BaseWebInterceptor {
 
-    /** 多重送信トークンをHTTPセッションで読み書きするコンポーネント */
-    private final SessionComponent sessionComponent;
-    /** 多重送信トークンを生成する際に使用するSHA-256ハッシュ処理 */
-    private final HashEncoder encoder;
-
-    /**
-     * 処理に必要な依存関係を初期化する。
-     *
-     * @param sessionComponent
-     *     多重送信トークンをHTTPセッションで読み書きするコンポーネント
-     * @param encoder
-     *     多重送信トークンを生成する際に使用するSHA-256ハッシュ処理
-     */
-    DashboardAuthInterceptor(SessionComponent sessionComponent,
-            @Sha256 HashEncoder encoder) {
-        this.sessionComponent = sessionComponent;
-        this.encoder = encoder;
-    }
-
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response,
             Object handler) throws Exception {
-
-        if (isStaticResource(handler)) {
-            // 静的リソースの場合は認証不要
+        if (!(handler instanceof HandlerMethod method)) {
+            return true;
+        }
+        var operation = method.getMethodAnnotation(MultiSubmitToken.class);
+        if (operation == null) {
             return true;
         }
 
-        if (isMultiSubmitTokenCheck(handler)) {
-            // 多重送信トークンチェックを行う
-            String multiSubmitToken = sessionComponent
-                    .getValue(request.getSession(), MultiSubmitToken.TOKEN_NAME,
-                            String.class)
-                    .orElseThrow(() -> new SystemException(MULTI_SUBMIT_ERROR,
-                            "不正リクエストエラーです"));
-            if (StringUtil.isEmpty(multiSubmitToken)) {
+        var session = request.getSession(!operation.check());
+        if (session == null) {
+            throw new SystemException(MULTI_SUBMIT_ERROR, "不正リクエストエラーです");
+        }
+        String key = TOKEN_NAME + "." + operation.value().name();
+        synchronized (WebUtils.getSessionMutex(session)) {
+            Object pending = session.getAttribute(key);
+            if (pending instanceof UUID || (operation.check() && !matches(request, pending))) {
                 throw new SystemException(MULTI_SUBMIT_ERROR, "不正リクエストエラーです");
             }
+            // 業務処理中も同じ画面の再確認によるフォームの差し替えを防ぐ。
+            // セッション全体のロックは外部通信やDB更新の前に解放する。
+            UUID owner = UUID.randomUUID();
+            session.setAttribute(key, owner);
+            request.setAttribute(key, owner);
         }
         return true;
     }
 
     @Override
     public void postHandle(HttpServletRequest request, HttpServletResponse response,
-            Object handler, ModelAndView modelAndView) throws Exception {
-
-        if (isStaticResource(handler)) {
-            // 静的リソースの場合は認証不要
+            Object handler, ModelAndView modelAndView) {
+        if (!(handler instanceof HandlerMethod method) || modelAndView == null) {
             return;
         }
+        var operation = method.getMethodAnnotation(MultiSubmitToken.class);
+        if (operation == null || operation.check()
+                || !operation.value().getName().equals(modelAndView.getViewName())) {
+            return;
+        }
+        String token = UUID.randomUUID().toString();
+        modelAndView.addObject(TOKEN_NAME, token);
+        finish(request, operation, token);
+    }
 
-        if (isMultiSubmitTokenCheck(handler)) {
-            // 多重送信トークンチェック後、トークンを削除する
-            var session = request.getSession(false);
-            if (session != null) {
-                sessionComponent.removeValue(session, MultiSubmitToken.TOKEN_NAME);
+    @Override
+    public void afterCompletion(HttpServletRequest request, HttpServletResponse response,
+            Object handler, Exception ex) {
+        if (handler instanceof HandlerMethod method) {
+            var operation = method.getMethodAnnotation(MultiSubmitToken.class);
+            if (operation != null) {
+                // 入力エラー・確定・例外時は未消費の状態に戻さない。
+                finish(request, operation, null);
             }
         }
-
-        if (isMultiSubmitTokenFactory(handler)) {
-            // 多重送信トークンを作成する
-            String multiSubmitToken = encoder.encode(StringUtil.getRandamStr(10), "");
-            sessionComponent.setValue(request.getSession(), MultiSubmitToken.TOKEN_NAME,
-                    multiSubmitToken);
-        }
     }
 
     /**
-     * 多重送信チェックを行うかどうかを返す
+     * 画面から送信されたトークンが一つで、確認時の値と一致するかを検証する。
      *
-     * @param handler
-     *     ハンドラー
-     * @return 判定結果
+     * @param request
+     *     確定要求
+     * @param pending
+     *     同じ画面の確認状態
+     * @return 未使用のトークンと一致した場合はtrue
      */
-    private boolean isMultiSubmitTokenCheck(Object handler) {
-        MultiSubmitToken multiSubmitToken = ((HandlerMethod) handler).getMethod()
-                .getAnnotation(MultiSubmitToken.class);
-        if (BeanUtil.isNull(multiSubmitToken)) {
-            return false;
-        }
-        return multiSubmitToken.check();
+    private boolean matches(HttpServletRequest request, Object pending) {
+        String[] values = request.getParameterValues(TOKEN_NAME);
+        return pending instanceof String token && !token.isBlank()
+                && values != null && values.length == 1 && token.equals(values[0]);
     }
 
     /**
-     * 多重送信トークンを作成するかどうかを返す
+     * 自分が処理中の状態だけを置き換え、再ログインや後続の確認で変更された状態を保護する。
      *
-     * @param handler
-     *     ハンドラー
-     * @return 判定結果
+     * @param request
+     *     処理中の要求
+     * @param operation
+     *     対象画面の多重送信制御
+     * @param token
+     *     確認に成功した場合は次の確定に使う値、状態を破棄する場合はnull
      */
-    private boolean isMultiSubmitTokenFactory(Object handler) {
-        MultiSubmitToken multiSubmitToken = ((HandlerMethod) handler).getMethod()
-                .getAnnotation(MultiSubmitToken.class);
-        if (BeanUtil.isNull(multiSubmitToken)) {
-            return false;
+    private void finish(HttpServletRequest request, MultiSubmitToken operation, String token) {
+        var session = request.getSession(false);
+        if (session == null) {
+            return;
         }
-        return multiSubmitToken.factory();
+        String key = TOKEN_NAME + "." + operation.value().name();
+        synchronized (WebUtils.getSessionMutex(session)) {
+            if (request.getAttribute(key) instanceof UUID owner && owner.equals(session.getAttribute(key))) {
+                session.setAttribute(key, token);
+            }
+        }
     }
-
 }

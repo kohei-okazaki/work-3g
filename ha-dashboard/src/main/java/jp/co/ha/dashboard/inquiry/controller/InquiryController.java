@@ -87,7 +87,7 @@ public class InquiryController implements BaseWizardController<InquiryForm> {
      * 検証エラー時は選択肢を再取得し、入力したカテゴリーを保ったまま再表示する。
      */
     @Override
-    @MultiSubmitToken(factory = true)
+    @MultiSubmitToken(INQUIRY_CONFIRM)
     @PostMapping("/confirm")
     public String confirm(Model model, @Valid InquiryForm form, BindingResult result,
             HttpServletRequest request) throws BaseException {
@@ -105,7 +105,7 @@ public class InquiryController implements BaseWizardController<InquiryForm> {
     }
 
     @Override
-    @MultiSubmitToken(check = true)
+    @MultiSubmitToken(value = INQUIRY_CONFIRM, check = true)
     @PostMapping("/complete")
     public String complete(Model model, InquiryForm form, HttpServletRequest request)
             throws BaseException {

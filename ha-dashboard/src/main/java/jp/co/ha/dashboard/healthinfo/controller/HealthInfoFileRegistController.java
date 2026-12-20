@@ -87,7 +87,7 @@ public class HealthInfoFileRegistController
     }
 
     @Override
-    @MultiSubmitToken(factory = true)
+    @MultiSubmitToken(HEALTH_INFO_FILE_CONFIRM)
     @PostMapping("/confirm")
     public String confirm(Model model, @Valid HealthInfoFileForm form,
             BindingResult result, HttpServletRequest request) throws BaseException {
@@ -121,7 +121,7 @@ public class HealthInfoFileRegistController
     }
 
     @Override
-    @MultiSubmitToken(check = true)
+    @MultiSubmitToken(value = HEALTH_INFO_FILE_CONFIRM, check = true)
     @PostMapping("/complete")
     public String complete(Model model, HealthInfoFileForm form,
             HttpServletRequest request) throws BaseException {

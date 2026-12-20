@@ -85,7 +85,8 @@ public class DashboardAuthenticationTest {
         session.setAttribute("userSettingForm", "previous");
         session.setAttribute("healthInfoForm", "previous");
         session.setAttribute("healthinfo-file-regist/43", "previous.csv");
-        session.setAttribute("multiSubmitToken", "previous");
+        session.setAttribute("multiSubmitToken.HEALTH_INFO_CONFIRM", "previous");
+        session.setAttribute("multiSubmitToken.ACCOUNT_SETTING_CONFIRM", "previous");
         success.onAuthenticationSuccess(request, response, authentication);
 
         assertNull(principal.getPassword());
@@ -93,7 +94,8 @@ public class DashboardAuthenticationTest {
         assertNull(session.getAttribute("userSettingForm"));
         assertNull(session.getAttribute("healthInfoForm"));
         assertNull(session.getAttribute("healthinfo-file-regist/43"));
-        assertNull(session.getAttribute("multiSubmitToken"));
+        assertNull(session.getAttribute("multiSubmitToken.HEALTH_INFO_CONFIRM"));
+        assertNull(session.getAttribute("multiSubmitToken.ACCOUNT_SETTING_CONFIRM"));
 
         assertEquals(42L, request.getSession().getAttribute("seqUserId"));
         assertEquals("/top", response.getRedirectedUrl());

@@ -93,7 +93,7 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
     }
 
     @Override
-    @MultiSubmitToken(factory = true)
+    @MultiSubmitToken(ACCOUNT_SETTING_CONFIRM)
     @PostMapping("/confirm")
     public String confirm(Model model, @Valid UserSettingForm form,
             BindingResult result, HttpServletRequest request) throws BaseException {
@@ -116,7 +116,7 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
     }
 
     @Override
-    @MultiSubmitToken(check = true)
+    @MultiSubmitToken(value = ACCOUNT_SETTING_CONFIRM, check = true)
     @PostMapping("/complete")
     public String complete(Model model, UserSettingForm form,
             HttpServletRequest request) throws BaseException {

@@ -1,131 +1,246 @@
 package jp.co.ha.dashboard.login.auth;
 
+import static jp.co.ha.dashboard.security.MultiSubmitToken.*;
+import static jp.co.ha.dashboard.view.DashboardView.*;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.resource.ResourceHttpRequestHandler;
 
 import jp.co.ha.business.exception.DashboardErrorCode;
 import jp.co.ha.common.exception.SystemException;
-import jp.co.ha.common.io.encodeanddecode.HashEncoder;
-import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.dashboard.security.MultiSubmitToken;
 import jp.co.ha.dashboard.security.NonAuth;
+import jp.co.ha.dashboard.view.DashboardView;
 
 /**
- * ダッシュボードで多重送信を防止するためのセッショントークンの発行と消費を検証する。
+ * ダッシュボードの確認画面ごとのトークン発行・消費と例外時の状態を検証する。
  *
  * @version 1.0.0
  */
 public class DashboardAuthInterceptorTest {
 
-    /**
-     * セッションに空文字のトークンが残っていても確定処理は実行させない。
-     *
-     * @throws Exception
-     *     ハンドラーの準備に失敗した場合
-     */
-    @Test
-    void rejectsEmptySessionToken() throws Exception {
-        var interceptor = new DashboardAuthInterceptor(new SessionComponent(),
-                mock(HashEncoder.class));
-        var request = new MockHttpServletRequest();
-        request.getSession().setAttribute(MultiSubmitToken.TOKEN_NAME, "");
-        var submit = new HandlerMethod(new TokenHandlers(),
-                TokenHandlers.class.getMethod("submit"));
-        var error = assertThrows(SystemException.class,
-                () -> interceptor.preHandle(request, new MockHttpServletResponse(),
-                        submit));
-        assertEquals(DashboardErrorCode.MULTI_SUBMIT_ERROR, error.getErrorCode());
+    /** 多重送信制御の検証対象 */
+    private DashboardAuthInterceptor interceptor;
+    /** 同じブラウザーのタブで共有するセッション */
+    private MockHttpSession session;
+    /** インターセプターに渡す応答 */
+    private MockHttpServletResponse response;
+
+    /** テストごとに独立したセッションと画面処理を用意する。 */
+    @BeforeEach
+    void setUp() {
+        interceptor = new DashboardAuthInterceptor();
+        session = new MockHttpSession();
+        response = new MockHttpServletResponse();
     }
 
     /**
-     * 静的ファイルと制御対象外の画面を開いても、確認中のトークンが変化しないことを検証する。
+     * 空のセッション値や、欠落・空・重複・不一致の要求値では確定できない。
      *
      * @throws Exception
-     *     リクエスト処理に失敗した場合
+     *     画面の準備に失敗した場合
      */
     @Test
-    void preservesPendingTokenForUnrelatedRequests() throws Exception {
-        var interceptor = new DashboardAuthInterceptor(new SessionComponent(),
-                mock(HashEncoder.class));
-        var request = new MockHttpServletRequest();
-        var response = new MockHttpServletResponse();
-        request.getSession().setAttribute(MultiSubmitToken.TOKEN_NAME, "pending");
-        var page = new HandlerMethod(new TokenHandlers(),
-                TokenHandlers.class.getMethod("browse"));
-        for (Object handler : new Object[] { new ResourceHttpRequestHandler(), page }) {
-            assertTrue(interceptor.preHandle(request, response, handler));
-            interceptor.postHandle(request, response, handler, null);
-            assertEquals("pending",
-                    request.getSession().getAttribute(MultiSubmitToken.TOKEN_NAME));
+    void rejectsInvalidTokensWithoutConsumingValidConfirmation() throws Exception {
+        var submit = handler("submit");
+        reject(new MockHttpServletRequest(), submit);
+        session.setAttribute(TOKEN_NAME + "." + ACCOUNT_REGIST_CONFIRM.name(), "");
+        reject(request(""), submit);
+        String token = confirm("display", ACCOUNT_REGIST_CONFIRM);
+        reject(request(), submit);
+        reject(request(""), submit);
+        reject(request("wrong"), submit);
+        reject(request(token, token), submit);
+        var other = request(token);
+        other.setSession(new MockHttpSession());
+        reject(other, submit);
+        assertTrue(interceptor.preHandle(request(token), response, submit));
+    }
+
+    /**
+     * 別の操作のトークンでは確定できず、閲覧や他の操作でも確認状態は失われない。
+     *
+     * @throws Exception
+     *     画面処理に失敗した場合
+     */
+    @Test
+    void isolatesOperationsAndPreservesUnrelatedRequests() throws Exception {
+        assertNotNull(handler("display").getMethodAnnotation(NonAuth.class));
+        String token = confirm("display", ACCOUNT_REGIST_CONFIRM);
+        String inquiry = confirm("inquiry", INQUIRY_CONFIRM);
+        for (Object page : new Object[] { new ResourceHttpRequestHandler(), handler("browse") }) {
+            var request = request();
+            assertTrue(interceptor.preHandle(request, response, page));
+            interceptor.postHandle(request, response, page, null);
+            interceptor.afterCompletion(request, response, page, null);
+        }
+        reject(request(inquiry), handler("submit"));
+        reject(request(token), handler("send"));
+        assertTrue(interceptor.preHandle(request(token), response, handler("submit")));
+        assertTrue(interceptor.preHandle(request(inquiry), response, handler("send")));
+    }
+
+    /**
+     * 再確認で古いタブを無効化し、入力エラーでは新たな確定を許可しない。
+     *
+     * @throws Exception
+     *     画面処理に失敗した場合
+     */
+    @Test
+    void rejectsStaleConfirmationAndFailedValidation() throws Exception {
+        String old = confirm("display", ACCOUNT_REGIST_CONFIRM);
+        String current = confirm("display", ACCOUNT_REGIST_CONFIRM);
+        assertNotEquals(old, current);
+        reject(request(old), handler("submit"));
+        assertNull(confirm("display", ACCOUNT_REGIST_INPUT));
+        reject(request(current), handler("submit"));
+    }
+
+    /**
+     * 再ログインで確認状態を破棄した後、処理中だった古い確認が新しいトークンを上書きしない。
+     *
+     * @throws Exception
+     *     確認処理に失敗した場合
+     */
+    @Test
+    void ignoresCompletionOfClearedOperation() throws Exception {
+        var previous = request();
+        var display = handler("display");
+        assertTrue(interceptor.preHandle(previous, response, display));
+        reject(request(), display);
+        session.removeAttribute(TOKEN_NAME + "." + ACCOUNT_REGIST_CONFIRM.name());
+        String current = confirm("display", ACCOUNT_REGIST_CONFIRM);
+        var stale = new ModelAndView(ACCOUNT_REGIST_CONFIRM.getName());
+        interceptor.postHandle(previous, response, display, stale);
+        interceptor.afterCompletion(previous, response, display, null);
+        assertTrue(interceptor.preHandle(request(current), response, handler("submit")));
+    }
+
+    /**
+     * 確定中の再送・再確認と、正常終了後および例外終了後の再送を拒否する。
+     *
+     * @throws Exception
+     *     画面処理に失敗した場合
+     */
+    @Test
+    void consumesBeforeHandlingEvenOnFailure() throws Exception {
+        var submit = handler("submit");
+        for (Exception failure : new Exception[] { null, new IllegalStateException() }) {
+            String token = confirm("display", ACCOUNT_REGIST_CONFIRM);
+            var first = request(token);
+            assertTrue(interceptor.preHandle(first, response, submit));
+            reject(request(token), submit);
+            reject(request(), handler("display"));
+            if (failure == null) {
+                interceptor.postHandle(first, response, submit, new ModelAndView("accountregist/complete"));
+            }
+            interceptor.afterCompletion(first, response, submit, failure);
+            reject(request(token), submit);
         }
     }
 
     /**
-     * トークン発行、送信、消費の順に進み、再度送信を試みると拒否することを検証する。
+     * 確認操作で指定した画面を返し、描画用のトークンを取り出す。
      *
+     * @param name
+     *     確認メソッド名
+     * @param view
+     *     入力検証後の画面
+     * @return 確認画面のトークン、入力画面ではnull
      * @throws Exception
-     *     ハンドラの取得またはインターセプターの実行に失敗した場合
+     *     確認処理に失敗した場合
      */
-    @Test
-    void consumesTokenAfterUseAndRejectsResubmission() throws Exception {
-        var encoder = mock(HashEncoder.class);
-        when(encoder.encode(anyString(), eq(""))).thenReturn("test-token");
-        var interceptor = new DashboardAuthInterceptor(new SessionComponent(), encoder);
-        var request = new MockHttpServletRequest();
-        var response = new MockHttpServletResponse();
-        var controller = new TokenHandlers();
-        var init = new HandlerMethod(controller,
-                TokenHandlers.class.getMethod("display"));
-        var submit = new HandlerMethod(controller,
-                TokenHandlers.class.getMethod("submit"));
+    private String confirm(String name, DashboardView view) throws Exception {
+        var request = request();
+        var method = handler(name);
+        var result = new ModelAndView(view.getName());
+        assertTrue(interceptor.preHandle(request, response, method));
+        interceptor.postHandle(request, response, method, result);
+        interceptor.afterCompletion(request, response, method, null);
+        return (String) result.getModel().get(TOKEN_NAME);
+    }
 
-        assertNotNull(init.getMethodAnnotation(NonAuth.class));
-        assertTrue(interceptor.preHandle(request, response, init));
-        interceptor.postHandle(request, response, init, null);
-        assertEquals("test-token",
-                request.getSession().getAttribute(MultiSubmitToken.TOKEN_NAME));
-        assertTrue(interceptor.preHandle(request, response, submit));
-        interceptor.postHandle(request, response, submit, null);
-        assertNull(request.getSession().getAttribute(MultiSubmitToken.TOKEN_NAME));
-
+    /**
+     * 多重送信エラーで要求を拒否することを検証する。
+     *
+     * @param request
+     *     検証する要求
+     * @param method
+     *     対象の処理
+     */
+    private void reject(MockHttpServletRequest request, HandlerMethod method) {
         var error = assertThrows(SystemException.class,
-                () -> interceptor.preHandle(request, response, submit));
+                () -> interceptor.preHandle(request, response, method));
         assertEquals(DashboardErrorCode.MULTI_SUBMIT_ERROR, error.getErrorCode());
     }
 
     /**
-     * 多重送信トークンを生成する画面と消費する画面を再現する。
+     * 共有セッションに対する新しい要求を作成する。
+     *
+     * @param values
+     *     送信するトークン
+     * @return 画面要求
+     */
+    private MockHttpServletRequest request(String... values) {
+        var request = new MockHttpServletRequest();
+        request.setSession(session);
+        if (values.length > 0) {
+            request.addParameter(TOKEN_NAME, values);
+        }
+        return request;
+    }
+
+    /**
+     * テスト用の画面処理を取得する。
+     *
+     * @param name
+     *     メソッド名
+     * @return 対象ハンドラー
+     * @throws NoSuchMethodException
+     *     メソッドが見つからない場合
+     */
+    private HandlerMethod handler(String name) throws NoSuchMethodException {
+        return new HandlerMethod(new TokenHandlers(), TokenHandlers.class.getMethod(name));
+    }
+
+    /**
+     * 公開の登録とログイン後の問い合わせの確認・確定を再現する。
      *
      * @version 1.0.0
      */
     public static class TokenHandlers {
 
-        /**
-         * 多重送信制御を行わない閲覧画面を表す。
-         */
+        /** 制御対象外の画面を表示する。 */
         public void browse() {
         }
 
-        /**
-         * 入力画面の表示時にトークンを発行する。
-         */
+        /** 新規登録内容を確認する。 */
         @NonAuth
-        @MultiSubmitToken(factory = true)
+        @MultiSubmitToken(ACCOUNT_REGIST_CONFIRM)
         public void display() {
         }
 
-        /**
-         * 送信時にトークンをチェックする。
-         */
-        @MultiSubmitToken(check = true)
+        /** 新規登録を確定する。 */
+        @NonAuth
+        @MultiSubmitToken(value = ACCOUNT_REGIST_CONFIRM, check = true)
         public void submit() {
+        }
+
+        /** 問い合わせ内容を確認する。 */
+        @MultiSubmitToken(INQUIRY_CONFIRM)
+        public void inquiry() {
+        }
+
+        /** 問い合わせを確定する。 */
+        @MultiSubmitToken(value = INQUIRY_CONFIRM, check = true)
+        public void send() {
         }
     }
 }

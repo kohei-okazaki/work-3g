@@ -79,6 +79,7 @@
 </div>
 
 <div th:fragment="confirm" class="ui-actions">
+  <input type="hidden" name="multiSubmitToken" th:value="${multiSubmitToken}">
   <button th:replace="~{layout/ui/components :: submit('submit', '確 定')}"></button>
   <button type="button" data-history-back class="ui-button ui-secondary">戻 る</button>
 </div>

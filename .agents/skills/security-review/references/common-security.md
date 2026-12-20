@@ -15,5 +15,5 @@
 
 - Web アプリ全体のリスク分類には [OWASP Top 10:2025](https://owasp.org/Top10/2025/) を使う。
 - オブジェクト・プロパティ・機能レベル認可など API 固有の分類には [OWASP API Security Top 10 2023](https://owasp.org/API-Security/editions/2023/en/0x11-t10/) を使う。
-- 検証可能な要求の参照には [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/releases/tag/v5.0.0) を使う。要件 ID は版付きで記載し、レビューで確認した要求の範囲を明示する。
+- 検証可能な要求の参照には [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/releases/tag/v5.0.0_release) を使う。要件 ID は版付きで記載し、レビューで確認した要求の範囲を明示する。
 - 対策や設計の選択肢は [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/) を参照する。原因に対応する弱点分類は [MITRE CWE](https://cwe.mitre.org/) で確認する。

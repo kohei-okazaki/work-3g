@@ -334,6 +334,7 @@ public class DashboardCsrfWebTest {
         assertFalse(confirm.getResponse().getContentAsString().contains("Example123-テスト用入力"));
         assertInstanceOf(UserDto.class, session.getAttribute("userRegistForm"));
         mvc.perform(post("/accountregist/complete").session(session)
+                .param(MultiSubmitToken.TOKEN_NAME, submissionToken(confirm))
                 .param("password", "Changed123").param("confirmPassword", "Different123")
                 .param("_csrf", token(confirm, "/accountregist/complete")))
                 .andExpect(view().name("accountregist/complete"));
@@ -413,6 +414,7 @@ public class DashboardCsrfWebTest {
                 .param("passwordExpire", "2098-01-01"))
                 .andExpect(view().name("accountsetting/confirm")).andReturn();
         mvc.perform(post("/accountsetting/complete").session(session)
+                .param(MultiSubmitToken.TOKEN_NAME, submissionToken(confirm))
                 .param("_csrf", token(confirm, "/accountsetting/complete"))
                 .param("seqUserId", "43"))
                 .andExpect(redirectedUrl(delete ? "/login" : "/login?updated=true"))
@@ -453,6 +455,7 @@ public class DashboardCsrfWebTest {
         assertNull(saved.getSeqHealthInfoId());
         assertNull(saved.getBmi());
         mvc.perform(post("/healthinfo/complete").session(session)
+                .param(MultiSubmitToken.TOKEN_NAME, submissionToken(confirm))
                 .param("_csrf", token(confirm, "/healthinfo/complete")))
                 .andExpect(view().name("healthinfo/complete"));
         verify(healthInfoMailService).sendHealthInfoMail(response);
@@ -554,18 +557,23 @@ public class DashboardCsrfWebTest {
                 .param("_csrf", token(input, "/inquiry/confirm"))
                 .param("title", "test").param("type", "1").param("body", "test"))
                 .andExpect(view().name("inquiry/confirm")).andReturn();
-        var pending = session.getAttribute(MultiSubmitToken.TOKEN_NAME);
-        assertNotNull(pending);
-        rejectPosts("/inquiry/complete");
-        assertEquals(pending, session.getAttribute(MultiSubmitToken.TOKEN_NAME));
+        String pending = submissionToken(confirm);
+        String key = MultiSubmitToken.TOKEN_NAME + ".INQUIRY_CONFIRM";
+        assertEquals(pending, session.getAttribute(key));
+        mvc.perform(post("/inquiry/complete").session(session).param(MultiSubmitToken.TOKEN_NAME, pending))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/inquiry/complete").session(session).param(MultiSubmitToken.TOKEN_NAME, pending)
+                .param("_csrf", "invalid")).andExpect(status().isForbidden());
+        assertEquals(pending, session.getAttribute(key));
         verify(inquiryManagementService, never()).regist(any());
         verify(inquiryManagementService, never()).sendMail();
         mvc.perform(post("/inquiry/complete").session(session)
+                .param(MultiSubmitToken.TOKEN_NAME, pending)
                 .param("_csrf", token(confirm, "/inquiry/complete")))
                 .andExpect(view().name("inquiry/complete"));
         verify(inquiryManagementService).regist(any());
         verify(inquiryManagementService).sendMail();
-        assertNull(session.getAttribute(MultiSubmitToken.TOKEN_NAME));
+        assertNull(session.getAttribute(key));
     }
 
     /**
@@ -607,8 +615,8 @@ public class DashboardCsrfWebTest {
         when(s3.getS3ObjectByKey(anyString()))
                 .thenReturn(new ByteArrayInputStream(csv));
         when(healthSubmissionService.submitAll(any(), eq(42L))).thenReturn(1);
-        mvc.perform(multipart(complete).session(session).param("_csrf",
-                token(confirm, complete)))
+        mvc.perform(multipart(complete).session(session).param("_csrf", token(confirm, complete))
+                .param(MultiSubmitToken.TOKEN_NAME, submissionToken(confirm)))
                 .andExpect(view().name("healthinfofile/complete"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("健康情報を一括登録しました。")));
         order.verify(s3).getS3ObjectByKey(key);
@@ -776,14 +784,15 @@ public class DashboardCsrfWebTest {
         var saved = (HealthInfoForm) session.getAttribute("healthInfoForm");
         assertEquals(new BigDecimal(height), saved.getHeight());
         assertEquals(new BigDecimal(weight), saved.getWeight());
-        var pending = session.getAttribute(MultiSubmitToken.TOKEN_NAME);
+        String key = MultiSubmitToken.TOKEN_NAME + ".HEALTH_INFO_CONFIRM";
+        var pending = session.getAttribute(key);
         assertNotNull(pending);
         mvc.perform(post("/healthinfo/complete").session(session))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/healthinfo/complete").session(session)
                 .with(csrf().useInvalidToken()))
                 .andExpect(status().isForbidden());
-        assertEquals(pending, session.getAttribute(MultiSubmitToken.TOKEN_NAME));
+        assertEquals(pending, session.getAttribute(key));
         verifyNoInteractions(healthSubmissionService, healthInfoMailService);
     }
 
@@ -869,6 +878,21 @@ public class DashboardCsrfWebTest {
         mvc.perform(post(path).session(session)).andExpect(status().isForbidden());
         mvc.perform(post(path).session(session).param("_csrf", "invalid"))
                 .andExpect(status().isForbidden());
+    }
+
+    /**
+     * 確認画面の確定フォームにだけ多重送信トークンが一つあることを確認する。
+     *
+     * @param result
+     *     確認画面の描画結果
+     * @return 送信する多重送信トークン
+     */
+    private String submissionToken(MvcResult result) {
+        var page = Jsoup.parse(new String(result.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8));
+        var fields = page.select("form[action$=/complete] input[type=hidden][name=multiSubmitToken]");
+        assertEquals(1, fields.size());
+        assertFalse(fields.val().isBlank());
+        return fields.val();
     }
 
     /**

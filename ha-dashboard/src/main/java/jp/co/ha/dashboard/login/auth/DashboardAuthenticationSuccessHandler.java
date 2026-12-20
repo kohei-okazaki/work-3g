@@ -1,6 +1,7 @@
 package jp.co.ha.dashboard.login.auth;
 
 import java.io.IOException;
+import java.util.Collections;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -9,6 +10,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
+import org.springframework.web.util.WebUtils;
 
 import jp.co.ha.common.aws.AwsS3Component.AwsS3Key;
 import jp.co.ha.common.system.SessionComponent;
@@ -51,7 +53,11 @@ public class DashboardAuthenticationSuccessHandler
         if (authentication.getPrincipal() instanceof DashboardAuthInfo authInfo) {
             // 同じブラウザで再ログインしても前の利用者の確認内容を引き継がない。
             var session = request.getSession();
-            session.removeAttribute(MultiSubmitToken.TOKEN_NAME);
+            synchronized (WebUtils.getSessionMutex(session)) {
+                Collections.list(session.getAttributeNames()).stream()
+                        .filter(key -> key.startsWith(MultiSubmitToken.TOKEN_NAME + "."))
+                        .forEach(session::removeAttribute);
+            }
             session.removeAttribute(DashboardSession.RECOVERY_SESSION);
             session.removeAttribute(DashboardAuthenticationFailureHandler.LOGIN_ERROR_MESSAGE_KEY);
             if (session.getAttribute(SESSION_KEY_SEQ_USER_ID) instanceof Long previousId) {
