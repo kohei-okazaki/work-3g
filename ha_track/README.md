@@ -22,7 +22,7 @@
 - 文字コード：UTF-8。正常時は件数、保存失敗時は明細位置と例外の型だけを記録する。
 
 ## 必要
-- Python 3.14.11（Docker）、Python 3.14 系（CI）
+- Python 3.14.11（Docker、Alpine Linux 3.25）、Python 3.14 系（CI）
 - Django 5.2 LTS（2028年4月までサポート）
 
 Python は Django 5.2 LTS が公式に対応する最新の 3.14 系を使用する。
@@ -39,9 +39,13 @@ Python、Django REST framework、boto3、Gunicorn、Ruff には LTS の区分が
 - [Ruff](https://pypi.org/project/ruff/)
 
 ## package install
+ローカル開発では Python 3.14 系の仮想環境で以下を実行する。
+
 ```sh
 pip install -r requirements.txt
 ```
+
+Docker では [Dockerfile](../Dockerfile.ha-track) で依存を導入して整合性を確認し、実行イメージから pip と ensurepip を取り除く。依存の変更時はイメージを再ビルドし、[脆弱性検査](../ha-docs/verification.md#脆弱性検査)を実行する。Alpine は musl を使うため、ネイティブライブラリの追加時はコンテナでも動作を確認する。コンテナ内のシェルには `sh` を使う。
 
 ## ローカルでの静的解析・テスト
 

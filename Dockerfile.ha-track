@@ -1,15 +1,20 @@
 # Dockerfile.ha-track
-FROM python:3.14.11
+FROM python:3.14.11-alpine3.25
 WORKDIR /app
 
-# create log dir
-RUN mkdir -p /var/app/log
+# BusyBox 系と SQLite の修正版を取得し、Django の Asia/Tokyo を利用可能にする。
+RUN apk add --no-cache --upgrade busybox busybox-binsh ssl_client sqlite-libs tzdata \
+    && mkdir -p /var/app/log
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
 COPY ha_track/requirements.txt /app/requirements.txt
-RUN pip install --no-cache-dir -r /app/requirements.txt
+# pip 同梱の setuptools と、pip を再導入するためのバンドルは実行時に不要。
+RUN python -m pip install --no-cache-dir -r /app/requirements.txt \
+    && python -m pip check \
+    && python -m pip uninstall --yes pip \
+    && rm -r /usr/local/lib/python3.14/ensurepip
 
 COPY ha_track/ /app/
 

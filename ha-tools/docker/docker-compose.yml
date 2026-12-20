@@ -162,7 +162,7 @@ services:
     volumes:
       - ./ha_track:/app
       - ~/.aws:/root/.aws:ro
-    command: bash -lc "python manage.py runserver 0.0.0.0:8086"
+    command: ["python", "manage.py", "runserver", "0.0.0.0:8086"]
     networks:
       - work-3g-network
 

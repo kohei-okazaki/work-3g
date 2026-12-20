@@ -25,9 +25,11 @@
 
 ## 2026-12-21 ベースイメージ更新後の再検査
 
-CodeBuild のイメージ配布 5 ジョブ、GitHub Actions の週次・手動検査、ローカルの `docker.sh build` に `--pull` を追加した。Dockerfile のタグは維持し、ビルドごとにレジストリで更新を確認する。Compose のビルド計画で 6 サービスの `pull=true` を確認した。
+CodeBuild のイメージ配布 5 ジョブ、GitHub Actions の週次・手動検査、ローカルの `docker.sh build` に `--pull` を追加した。ビルドごとに指定タグの更新をレジストリで確認する。Compose のビルド計画で 6 サービスの `pull=true` を確認した。
 
 ローカルで `docker build --pull --platform linux/amd64` を使って検証用タグにビルドし、Trivy 0.77.0 で検査した。Dashboard は初回と同じ開発用ステージと配布用の最終ステージを分けた。配布用は初回の検査で JSON を取得できず、同じイメージを単独で再検査した。
+
+ha-track は `--pull` だけでは初回から件数が変わらなかったため、Python 3.14.11 を維持して [Alpine 3.25 ベースのイメージ](../../../../Dockerfile.ha-track)に切り替えた。表には追加対応後の最終結果を示す。終了コードは配布時と同じ `security.py image` で判定し、検査の除外・例外は追加していない。
 
 | 対象 | Critical | High | Medium | Low | 不明 | 終了コード |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -37,6 +39,13 @@ CodeBuild のイメージ配布 5 ジョブ、GitHub Actions の週次・手動�
 | ha-dashboard（配布用） | 0 | 12 | 149 | 5 | 0 | 1 |
 | ha-root-api | 0 | 12 | 149 | 5 | 0 | 1 |
 | ha-root-front | 20 | 574 | 1479 | 1405 | 159 | 1 |
-| ha-track | 4 | 355 | 1110 | 1383 | 169 | 1 |
+| ha-track | 0 | 0 | 0 | 0 | 0 | 0 |
 
-全対象で High が残った。ha-api と ha-root-api は OS 関連の High 6 件を含め、初回と検出 ID・パッケージ・版・重要度が一致した。指定タグの更新確認だけでは解消できない指摘があるため、配布判定は失敗のままとする。
+ha-track のみ合格した。ほかのイメージは High が残り、ha-api と ha-root-api は OS 関連の High 6 件を含め、初回と検出 ID・パッケージ・版・重要度が一致した。
+
+- ha-track の初回の Critical は libxml2、libxml2-dev、linux-libc-dev、openssh-client で、いずれも修正版の記載がなかった。Debian slim 版では High 52 件と不明 11 件が残った。Alpine 3.25 版ではこれらの Critical の対象を含まず、残った High 5 件に個別に対応できた。
+- BusyBox 系 3 パッケージを 1.38.0-r13、sqlite-libs を 3.54.1-r1 に更新した。pip 同梱の setuptools 70.3.0 は、インストールと依存整合性の確認後に pip と再導入用の ensurepip を取り除くことで解消した。実行用 Python 依存 12 件の版は変えていない。
+- 変更後は OS 30 件と Python 12 件の検査を確認した。Trivy のサポート期限一覧に Alpine 3.25 が未登録との警告が出るため、期限は [Alpine 公式のリリース一覧](https://alpinelinux.org/releases/)で確認した。3.25 系のサポート期限は 2028-11-01。
+- 日本時間の処理に必要な tzdata を導入し、Compose は Python を直接起動する。ネットワークを遮断したイメージ内で Django の 31 テスト、SQLite、Asia/Tokyo、CA 証明書を確認した。Gunicorn と Compose の両起動コマンドで `/healthz` の GET 200・POST 405、連携 API の許可外ホスト 400・署名なし 401 を確認した。
+
+ECR への登録や稼働環境の更新は行っていない。他のイメージと IaC の指摘は継続対応とする。
