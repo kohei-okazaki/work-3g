@@ -310,6 +310,29 @@ public class DashboardControllerTest {
     }
 
     /**
+     * 再確認の失敗後は確定を直接要求しても、以前の確認内容も今回の入力も登録できない。
+     *
+     * @throws BaseException
+     *     登録情報の確認に失敗した場合
+     */
+    @Test
+    void rejectsCompletionAfterFailedRegistrationConfirmation() throws BaseException {
+        var users = mock(UserAccountService.class);
+        var controller = createBean(UserRegistController.class, new UserFormServiceImpl(users),
+                new SessionComponent());
+        var request = new MockHttpServletRequest();
+        request.getSession().setAttribute("userRegistForm", controller.setUpForm());
+        var form = controller.setUpForm();
+        var model = new ExtendedModelMap();
+
+        assertEquals("accountregist/input", controller.confirm(model, form,
+                invalid(form, "userRegistForm"), request));
+        var ex = assertThrows(BaseException.class, () -> controller.complete(model, form, request));
+        assertEquals(DashboardErrorCode.ILLEGAL_ACCESS_ERROR, ex.getErrorCode());
+        verifyNoInteractions(users);
+    }
+
+    /**
      * 登録済みアドレスは確認画面へ遷移させず、重複エラーを示すことを確認する。
      *
      * @throws BaseException

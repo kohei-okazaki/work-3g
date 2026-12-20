@@ -26,6 +26,7 @@ import jp.co.ha.dashboard.security.MultiSubmitToken;
 import jp.co.ha.dashboard.security.NonAuth;
 import jp.co.ha.dashboard.user.form.UserRegistForm;
 import jp.co.ha.dashboard.user.service.UserFormService;
+import jp.co.ha.dashboard.user.validate.UserRegistValidator;
 
 /**
  * 健康管理_ユーザ登録画面コントローラ
@@ -82,6 +83,12 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
     public String confirm(Model model, @Valid UserRegistForm form,
             BindingResult result, HttpServletRequest request) throws BaseException {
 
+        // 再確認に失敗した後、前回の登録内容を確定できないようにする。
+        var session = request.getSession(false);
+        if (session != null) {
+            sessionComponent.removeValue(session, SESSION_KEY_FORM);
+        }
+
         if (result.hasErrors()) {
             return getView(model, ACCOUNT_REGIST_INPUT);
         }
@@ -117,7 +124,7 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
     }
 
     /**
-     * 画面で入力する項目だけをバインド対象にする。
+     * 画面の入力項目にバインドを限定し、単項目チェック後にパスワードを照合する。
      *
      * @param binder
      *     入力フォームのバインダー
@@ -127,5 +134,6 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
         binder.setAllowedFields("mailAddress", "password", "confirmPassword",
                 "genderType", "birthDate", "goalWeight",
                 "remarks");
+        binder.addValidators(new UserRegistValidator());
     }
 }

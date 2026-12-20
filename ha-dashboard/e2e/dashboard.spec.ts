@@ -276,7 +276,7 @@ test('ログインの入力進捗・パスワード表示と不正入力の送�
   expect(posts).toBe(0)
 })
 
-test('メール候補・パスワード表示・二重送信防止と再送信', async ({ page }) => {
+test('メール候補・パスワード表示と一致確認・二重送信防止と再送信', async ({ page }) => {
   await page.goto('/accountregist/input')
   await expect(page.locator('script[src*=jquery], script[src*=bootstrap]')).toHaveCount(0)
   const mail = page.locator('#mailAddress')
@@ -316,6 +316,19 @@ test('メール候補・パスワード表示・二重送信防止と再送信',
   await button(page, 'ページ先頭へ戻る').click()
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
   await expect(page.locator('#appTitle')).toBeFocused()
+
+  await mail.fill('new@example.test')
+  await page.locator('#password').fill('Example123')
+  await page.locator('#confirmPassword').fill('example123')
+  await page.getByText('男性', { exact: true }).click()
+  await page.getByLabel('誕生日').fill('1990-01-01')
+  await page.getByLabel('目標体重').fill('60')
+  await button(page, '確 認').click()
+  await expect(page.locator('#confirmPassword-error')).toHaveText('パスワードと確認用パスワードが一致しません。')
+  await expect(page.locator('#confirmPassword')).toBeFocused()
+  await expect(page.locator('#password')).toHaveValue('')
+  await expect(page.locator('#confirmPassword')).toHaveValue('')
+  await expect(mail).toHaveValue('new@example.test')
 })
 
 test('未認証の保護画面とログイン失敗', async ({ page }) => {

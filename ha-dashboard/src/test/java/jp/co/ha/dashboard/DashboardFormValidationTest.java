@@ -12,9 +12,12 @@ import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.validation.BeanPropertyBindingResult;
+import org.springframework.validation.beanvalidation.SpringValidatorAdapter;
+import org.springframework.web.bind.WebDataBinder;
 
 import jp.co.ha.common.exception.ValidateErrorCode;
 import jp.co.ha.dashboard.breathingcapacity.form.BreathingCapacityForm;
@@ -30,6 +33,7 @@ import jp.co.ha.dashboard.user.form.UserRecoveryForm;
 import jp.co.ha.dashboard.user.form.UserRecoveryMailAddressInputForm;
 import jp.co.ha.dashboard.user.form.UserRegistForm;
 import jp.co.ha.dashboard.user.form.UserSettingForm;
+import jp.co.ha.dashboard.user.validate.UserRegistValidator;
 
 /**
  * ダッシュボードの各フォームに適用される入力値と相関条件を検証する。
@@ -58,6 +62,61 @@ public class DashboardFormValidationTest {
             var validator = factory.getValidator();
             assertTrue(validator.validateValue(type, property, valid).isEmpty());
             assertFalse(validator.validateValue(type, property, invalid).isEmpty());
+        }
+    }
+
+    /**
+     * 新規登録では単項目の制約を優先し、有効なパスワード同士だけを完全一致で照合する。
+     *
+     * @param password
+     *     登録するパスワード
+     * @param confirmation
+     *     確認用の入力
+     * @param passwordError
+     *     パスワードの期待エラーコード（正常時はnull）
+     * @param confirmationError
+     *     確認用の期待エラーコード（正常時はnull）
+     */
+    @ParameterizedTest(name = "登録パスワードの検証 {index}")
+    @CsvSource({
+            "abc123, abc123, ,",
+            "abc123, abc456, , validate.message.PasswordMismatch",
+            "abc123, ABC123, , validate.message.PasswordMismatch",
+            "abc123, '', , NotBlank",
+            "'', abc123, NotBlank,",
+            "'', '', NotBlank, NotBlank",
+            ", , NotBlank, NotBlank",
+            "'abc123 ', abc123, Pattern,",
+            "abc123, 全角, , Pattern",
+            "a, abc123, Length,",
+            "abc123, 12345678901234567, , Length",
+            "a1, a1, ,",
+            "1234567890123456, 1234567890123456, ,"
+    })
+    void checksRegistrationPasswords(String password, String confirmation,
+            String passwordError, String confirmationError) {
+        var form = new UserRegistForm();
+        form.setMailAddress("new@example.test");
+        form.setPassword(password);
+        form.setConfirmPassword(confirmation);
+        form.setGenderType("0");
+        form.setBirthDate(LocalDate.of(2000, 1, 1));
+        form.setGoalWeight(BigDecimal.TEN);
+
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            var binder = new WebDataBinder(form, "userRegistForm");
+            binder.addValidators(new SpringValidatorAdapter(factory.getValidator()),
+                    new UserRegistValidator());
+            binder.validate();
+            var result = binder.getBindingResult();
+            assertEquals((passwordError == null ? 0 : 1) + (confirmationError == null ? 0 : 1),
+                    result.getErrorCount());
+            if (passwordError != null) {
+                assertEquals(passwordError, result.getFieldError("password").getCode());
+            }
+            if (confirmationError != null) {
+                assertEquals(confirmationError, result.getFieldError("confirmPassword").getCode());
+            }
         }
     }
 

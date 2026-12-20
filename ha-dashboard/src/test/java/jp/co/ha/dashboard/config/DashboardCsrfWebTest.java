@@ -269,6 +269,40 @@ public class DashboardCsrfWebTest {
     }
 
     /**
+     * パスワードが異なる場合は確認用の欄にだけエラーを表示し、登録情報を保存しない。
+     *
+     * @param output
+     *     確認処理中のコンソール出力
+     * @throws Exception
+     *     登録画面の操作に失敗した場合
+     */
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void rejectsMismatchedRegistrationPasswords(CapturedOutput output) throws Exception {
+        var input = mvc.perform(get("/accountregist/input").session(session)).andReturn();
+        String path = "/accountregist/confirm";
+        var result = mvc.perform(post(path).session(session).param("_csrf", token(input, path))
+                .param("mailAddress", "new@example.test").param("password", "Example123")
+                .param("confirmPassword", "example123").param("birthDate", "2000-01-01")
+                .param("genderType", "0").param("goalWeight", "60"))
+                .andExpect(view().name("accountregist/input"))
+                .andExpect(model().attributeHasFieldErrors("userRegistForm", "confirmPassword"))
+                .andExpect(model().errorCount(1)).andReturn();
+
+        String html = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
+        var page = Jsoup.parse(html);
+        assertEquals("パスワードと確認用パスワードが一致しません。",
+                page.select("#confirmPassword-error").text());
+        assertEquals("new@example.test", page.select("#mailAddress").val());
+        for (String value : new String[] { "Example123", "example123" }) {
+            assertFalse(html.contains(value));
+            assertFalse(output.getAll().contains(value));
+        }
+        assertNull(session.getAttribute("userRegistForm"));
+        verifyNoInteractions(users);
+    }
+
+    /**
      * 未ログインの登録フォームでもトークンをログに残さず確認・確定できる。
      *
      * @param output
@@ -289,10 +323,12 @@ public class DashboardCsrfWebTest {
                 .param("genderType", "0").param("goalWeight", "60"))
                 .andExpect(view().name("accountregist/confirm")).andReturn();
         mvc.perform(post("/accountregist/complete").session(session)
+                .param("password", "Changed123").param("confirmPassword", "Different123")
                 .param("_csrf", token(confirm, "/accountregist/complete")))
                 .andExpect(view().name("accountregist/complete"));
-        verify(users).executeRegistUser(any());
+        verify(users).executeRegistUser(argThat(dto -> "Example123".equals(dto.getPassword())));
         assertFalse(output.getAll().contains(csrf));
+        assertFalse(output.getAll().contains("Example123"));
     }
 
     /**
