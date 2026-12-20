@@ -16,6 +16,8 @@ import org.springframework.data.domain.PageRequest;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
 import jp.co.ha.common.db.SelectOption.SortType;
 import jp.co.ha.db.condition.CompositeHealthInfoKey;
+import jp.co.ha.db.condition.HealthInfoCountCondition;
+import jp.co.ha.db.condition.HealthInfoPeriodCondition;
 
 /**
  * 検索SQLが削除済み健康情報を除外し、所有者・期間・ページング条件を維持することを確認する。
@@ -23,6 +25,45 @@ import jp.co.ha.db.condition.CompositeHealthInfoKey;
  * @version 1.0.0
  */
 public class HealthInfoActiveSqlTest {
+
+    /** 管理画面の総件数と、各IDを単独または両方指定した件数の絞り込みを区別する。 */
+    @Test
+    void appliesOnlySpecifiedCountFilters() {
+        String base = "SELECT COUNT(*) FROM HEALTH_INFO WHERE DELETE_FLAG = FALSE";
+        var all = boundSql(HealthInfoMapper.class, "countActive", new HealthInfoCountCondition(null, null));
+        var byId = boundSql(HealthInfoMapper.class, "countActive", new HealthInfoCountCondition(17L, null));
+        var byUser = boundSql(HealthInfoMapper.class, "countActive", new HealthInfoCountCondition(null, 4L));
+        var both = boundSql(HealthInfoMapper.class, "countActive", new HealthInfoCountCondition(17L, 4L));
+
+        assertEquals(base, normalizedSql(all));
+        assertTrue(parameters(all).isEmpty());
+        assertEquals(base + " AND SEQ_HEALTH_INFO_ID = ?", normalizedSql(byId));
+        assertEquals(List.of("seqHealthInfoId"), parameters(byId));
+        assertEquals(base + " AND SEQ_USER_ID = ?", normalizedSql(byUser));
+        assertEquals(List.of("seqUserId"), parameters(byUser));
+        assertEquals(base + " AND SEQ_HEALTH_INFO_ID = ? AND SEQ_USER_ID = ?", normalizedSql(both));
+        assertEquals(List.of("seqHealthInfoId", "seqUserId"), parameters(both));
+    }
+
+    /** 利用者を省略できる期間一覧と、利用者条件を常に必要とする期間件数の違いを検証する。 */
+    @Test
+    void retainsOwnerFilterForPeriodCountEvenWithoutUserId() {
+        var time = LocalDateTime.of(2026, 1, 1, 0, 0);
+        var period = new HealthInfoPeriodCondition(null, time, time);
+        var all = boundSql(HealthInfoMapper.class, "findActiveInPeriod", Map.of("period", period));
+        var count = boundSql(HealthInfoMapper.class, "countActiveInPeriod", period);
+        var owned = boundSql(HealthInfoMapper.class, "findActiveInPeriod",
+                Map.of("period", new HealthInfoPeriodCondition(4L, time, time.plusDays(1))));
+
+        String range = " AND HEALTH_INFO_REG_DATE BETWEEN ? AND ?";
+        String owner = "WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = ?";
+        assertTrue(normalizedSql(all).endsWith("WHERE DELETE_FLAG = FALSE" + range));
+        assertEquals(List.of("period.from", "period.to"), parameters(all));
+        assertTrue(normalizedSql(count).endsWith(owner + range));
+        assertEquals(List.of("seqUserId", "from", "to"), parameters(count));
+        assertTrue(normalizedSql(owned).endsWith(owner + range));
+        assertEquals(List.of("period.seqUserId", "period.from", "period.to"), parameters(owned));
+    }
 
     /**
      * 健康情報の詳細検索で、ユーザIDと健康情報IDの一致および有効なレコードであることが条件になることを検証する。

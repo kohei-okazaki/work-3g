@@ -37,6 +37,22 @@ import jp.co.ha.db.entity.HealthInfo;
  */
 public class CustomMapperContractTest {
 
+    /** 日次分析の実行履歴はジョブ名と状態を区別し、取得しない起動引数は未設定とする。 */
+    @Test
+    void mapsDailyJobWithoutLaunchParameters() {
+        var configuration = new Configuration();
+        configuration.addMapper(BatchJobExecutionMapper.class);
+        var statement = configuration.getMappedStatement(BatchJobExecutionMapper.class.getName() + ".selectByCreateTime");
+        var result = statement.getResultMaps().getFirst();
+        var start = LocalDateTime.of(2026, 1, 1, 0, 0);
+        var daily = new CustomJobData(17L, start, start.plusMinutes(1), "COMPLETED", "daily");
+
+        assertEquals(CustomJobData.class, result.getType());
+        assertEquals(List.of("JOB_INSTANCE_ID", "START_TIME", "END_TIME", "STATUS", "JOB_NAME"),
+                result.getConstructorResultMappings().stream().map(mapping -> mapping.getColumn()).toList());
+        assertEquals(new CustomJobData(17L, start, start.plusMinutes(1), "COMPLETED", "daily", null, null), daily);
+    }
+
     /**
      * 結合結果の列が意図した型とプロパティに設定されることを確認する。
      *

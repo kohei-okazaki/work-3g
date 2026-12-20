@@ -19,6 +19,7 @@ import org.springframework.data.domain.PageRequest;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
 import jp.co.ha.common.db.SelectOption.SortType;
 import jp.co.ha.db.condition.CompositeHealthInfoKey;
+import jp.co.ha.db.condition.SortColumns;
 
 /**
  * 結合・集計・バッチ抽出のSQLに有効条件が適用されることを確認する。
@@ -30,7 +31,9 @@ public class ActiveRecordMapperSqlTest {
     /** Readerの不正な範囲や整数の乗算で折り返した開始位置をSQL実行前に拒否する。 */
     @Test
     void rejectsInvalidBatchPages() {
-        for (var invalid : List.of(Map.of("_skiprows", -1, "_pagesize", 10),
+        for (var invalid : List.of(Map.of("_pagesize", 10), Map.of("_skiprows", 0),
+                Map.of("_page", "0", "_skiprows", 0, "_pagesize", 10),
+                Map.of("_skiprows", -1, "_pagesize", 10),
                 Map.of("_skiprows", 0, "_pagesize", 0),
                 Map.of("_page", 1073741824, "_skiprows", 0, "_pagesize", 4))) {
             assertThrows(BuilderException.class, () -> sql(UserMapper.class, "selectAnalysisTarget", invalid));
@@ -39,6 +42,21 @@ public class ActiveRecordMapperSqlTest {
                 Map.of("_page", 1, "_skiprows", 5, "_pagesize", 5));
         assertTrue(normalized(batch).endsWith("ORDER BY U.SEQ_USER_ID ASC, HG.SEQ_HEALTH_GOAL_ID ASC LIMIT ?, ?"));
         assertEquals(List.of("_skiprows", "_pagesize"), parameters(batch));
+    }
+
+    /** 結合検索の同順位を最後の指定方向と同じ主キー順で確定し、指定済みの主キーは重複させない。 */
+    @Test
+    void stabilizesJoinedPagesWithTheLastSortDirection() {
+        var columns = SortColumns.HEALTH_INFO;
+        String order = "weight asc, hi.reg_date desc";
+        assertEquals("HI.SEQ_HEALTH_INFO_ID ASC", columns.joinedOrderBy(null, true));
+        assertEquals("HI.WEIGHT ASC, HI.REG_DATE DESC", columns.joinedOrderBy(order, false));
+        assertEquals("HI.WEIGHT ASC, HI.REG_DATE DESC, HI.SEQ_HEALTH_INFO_ID DESC",
+                columns.joinedOrderBy(order, true));
+        assertEquals("HI.SEQ_HEALTH_INFO_ID ASC, HI.WEIGHT DESC",
+                columns.joinedOrderBy("SEQ_HEALTH_INFO_ID ASC, WEIGHT DESC", true));
+        assertThrows(IllegalArgumentException.class, () -> columns.joinedOrderBy("WEIGHT SIDEWAYS", true));
+        assertThrows(IllegalStateException.class, () -> SortColumns.API_LOG.joinedOrderBy("REG_DATE ASC", true));
     }
 
     /** ユーザ一覧の条件省略時にも削除済みユーザを除外し、並び順とページを独立に指定できる。 */

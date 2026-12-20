@@ -1,6 +1,6 @@
 # ha-db のテストとカバレッジ
 
-Entity・検索条件・取得専用 DTO も含め、モジュール全体に [POM](pom.xml) の下限（行 16.4%、分岐 86%）を適用する。[下限の算出根拠](../ha-docs/java-coverage.md)
+Entity・検索条件・取得専用 DTO も含め、モジュール全体に [POM](pom.xml) の下限（行 99%、分岐 86%）を適用する。[下限の算出根拠](../ha-docs/java-coverage.md)
 
 [#1345 の比較基準](baseline-1345.md) と [#1332 の最終検証](../ha-docs/content/04_plans/1332/report.md#品質検証) で全 Java モジュールの品質指標と専用 MySQL の結果を比較できる。
 
@@ -32,6 +32,9 @@ mvn -f ha-pom/pom.xml -pl :ha-db -am clean test jacoco:report -P local
 [MapperMySqlTest](src/test/java/jp/co/ha/db/mapper/MapperMySqlTest.java) には Docker と `mysql:9.7.4` を取得・実行できる環境が必要。Testcontainers 2.0.5 が起動した専用 MySQL に Flyway 12.11.0 で [マイグレーション](src/main/resources/db/migration/) を適用する。各テストで自動コミットを切った SqlSession を開き、終了時にロールバックして閉じる。クラス終了時にコンテナを停止する。開発 DB や AWS の設定は不要。
 
 ## 現在の検証範囲
+
+- [MapperRowContractTest](src/test/java/jp/co/ha/db/mapper/MapperRowContractTest.java) は Mapper XML から読み込んだ 14 種類の検索結果の列名・プロパティ・値の対応と、問い合わせ・権限明細の登録列とバインド値の順序を検証する。
+- [HealthInfoActiveSqlTest](src/test/java/jp/co/ha/db/mapper/HealthInfoActiveSqlTest.java) は健康情報 ID と利用者 ID の指定有無、期間一覧と期間内件数で異なる利用者条件を検証する。[DataBaseCommonAspectTest](src/test/java/jp/co/ha/db/aspect/DataBaseCommonAspectTest.java) は日時設定失敗時の処理中断、復号対象、ログのマスクも確認する。
 
 - [#1341 の検証](../ha-docs/content/04_plans/1341/tasks.md) では JDBC 生成キーの書き戻し先6件を確認する。専用 MySQL で管理者の並行登録・ロールバック、明示した主キーの維持、お知らせとメモの採番値による再取得を検証する。
 - [#1336 の検証](../ha-docs/content/04_plans/1336/tasks.md) では16テーブルの主キープロパティと直列化対象のフィールドを確認する。専用 MySQL では採番後の複合ユーザ検索、ファイル設定の検索・全列更新、お知らせの物理削除、健康情報の所有者条件も確認する。
