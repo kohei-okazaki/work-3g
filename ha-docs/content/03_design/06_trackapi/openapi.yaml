@@ -1,12 +1,12 @@
 openapi: 3.1.0
 info:
   title: 健康情報蓄積API 入出力仕様
-  version: 2.0.0
+  version: 2.1.0
   description: |
-    健康情報連携APIの標準JSON要求と応答を定義する。
-    内部処理は同じフォルダの「設計書_6.0.健康情報連携API.md」を参照する。
+    健康情報連携のJSON入出力と疎通確認のテキスト応答を定義する。
+    内部処理は詳細設計6.0と6.1を参照する。
     接続先のホスト・ポートは実行環境に従う。
-    resultは数値の0または1。文字列の"0"、"1"ではない。
+    健康情報連携のresultは数値の0または1。文字列の"0"、"1"ではない。
     アプリ固有の200/400/500応答と、Django REST frameworkなどの共通エラー応答を区別する。
 servers:
   - url: /
@@ -14,7 +14,25 @@ servers:
 tags:
   - name: HealthInfo
     description: 健康情報の連携・蓄積
+  - name: HealthCheck
+    description: HTTP の疎通確認
 paths:
+  /healthz:
+    get:
+      tags: [HealthCheck]
+      operationId: checkTrackHealth
+      summary: Track の疎通を確認する
+      description: |
+        許可ホスト一覧にないターゲット宛てでも固定テキストを返す。DynamoDB には接続しない。
+        GET 以外は 405 を返し、Allow ヘッダーに GET を設定する。
+      security: []
+      responses:
+        '200':
+          description: HTTP 応答が可能
+          content:
+            text/plain:
+              schema: { type: string, const: 'ok' }
+              example: 'ok'
   /api/healthinfo/:
     post:
       tags: [HealthInfo]

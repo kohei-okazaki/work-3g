@@ -8,6 +8,9 @@
     - 概要：ユーザの健康情報を登録するAPI
     - URL：/api/healthinfo/
     - Method：POST
+- [疎通確認](../ha-docs/content/03_design/06_trackapi/設計書_6.1.疎通確認.md)
+    - `GET /healthz` は許可ホスト一覧にないターゲット宛てでも署名不要で HTTP 200 と `ok` を返す。GET 以外は 405。
+    - DynamoDB の状態は確認しない。健康情報連携のホスト検証と署名検証は従来どおり行う。
 
 健康情報連携には Batch と Track の両方で同じ `TRACK_SIGNING_KEY` が必要。
 環境ごとに専用のランダムな値（32バイト以上）を用意し、Composeではルートの
