@@ -1,6 +1,6 @@
 package jp.co.ha.common.web.interceptor;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -52,30 +52,38 @@ public class RequestInterceptorBoundaryTest {
     @Test
     void logsCurrentHeapWithoutRequestValues(CapturedOutput output) throws Exception {
         var request = new MockHttpServletRequest("POST", "/unit/private-path");
-        request.setAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE, "/unit/{id}");
+        request.setAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE,
+                "/unit/{id}");
         request.addParameter("sort", "private-first", "private-second");
         request.addParameter("filter", "");
         request.addHeader("X-Unit", "private-one");
         request.addHeader("X-Unit", "private-two");
         request.addHeader("Authorization", "private-header");
         var response = new MockHttpServletResponse();
-        var handler = new HandlerMethod(this, getClass().getDeclaredMethod("clearRequestId"));
+        var handler = new HandlerMethod(this,
+                getClass().getDeclaredMethod("clearRequestId"));
         var registry = new SimpleMeterRegistry();
         try {
             var interceptor = new RequestInterceptor(registry);
             var young = new AtomicLong(512);
-            Gauge.builder("jvm.memory.used", young::get).tags("area", "heap", "id", "young").register(registry);
+            Gauge.builder("jvm.memory.used", young::get)
+                    .tags("area", "heap", "id", "young").register(registry);
             Gauge.builder("jvm.memory.used", () -> 1024 * 1024 + 512)
                     .tags("area", "heap", "id", "old").register(registry);
-            Gauge.builder("jvm.memory.used", () -> 8192).tag("area", "nonheap").register(registry);
+            Gauge.builder("jvm.memory.used", () -> 8192).tag("area", "nonheap")
+                    .register(registry);
             assertTrue(interceptor.preHandle(request, response, handler));
             String id = MDC.get("id");
             assertEquals(20, id.length());
             young.set(0);
-            interceptor.afterCompletion(request, response, handler, new IllegalStateException("test"));
+            interceptor.afterCompletion(request, response, handler,
+                    new IllegalStateException("test"));
             assertEquals(id, MDC.get("id"));
-            assertThat(output.getAll()).contains("START ", "#clearRequestId[URI=/unit/{id},METHOD=POST],Memory=1,025KB",
-                    "END ", "#clearRequestId,Memory=1,024KB").doesNotContain("private-");
+            assertThat(output.getAll())
+                    .contains("START ",
+                            "#clearRequestId[URI=/unit/{id},METHOD=POST],Memory=1,025KB",
+                            "END ", "#clearRequestId,Memory=1,024KB")
+                    .doesNotContain("private-");
         } finally {
             registry.close();
         }
@@ -90,20 +98,24 @@ public class RequestInterceptorBoundaryTest {
      *     リクエスト処理失敗時
      */
     @Test
-    void handlesMissingMetersAndUnavailableHeaders(CapturedOutput output) throws Exception {
+    void handlesMissingMetersAndUnavailableHeaders(CapturedOutput output)
+            throws Exception {
         var request = spy(new MockHttpServletRequest("GET", "/unit"));
-        doThrow(new IllegalStateException("headers unavailable")).when(request).getHeaderNames();
+        doThrow(new IllegalStateException("headers unavailable")).when(request)
+                .getHeaderNames();
         var response = new MockHttpServletResponse();
         var handler = new Object();
         var registry = new SimpleMeterRegistry();
         try {
-            Gauge.builder("jvm.memory.used", () -> 0).tag("area", "nonheap").register(registry);
+            Gauge.builder("jvm.memory.used", () -> 0).tag("area", "nonheap")
+                    .register(registry);
             var interceptor = new RequestInterceptor(registry);
             assertTrue(interceptor.preHandle(request, response, handler));
             assertEquals(20, MDC.get("id").length());
             interceptor.afterCompletion(request, response, handler, null);
             verify(request, never()).getHeaderNames();
-            assertThat(output.getAll()).contains("METHOD=GET],Memory=N/A", "END Memory=N/A");
+            assertThat(output.getAll()).contains("METHOD=GET],Memory=N/A",
+                    "END Memory=N/A");
         } finally {
             registry.close();
         }
@@ -121,11 +133,13 @@ public class RequestInterceptorBoundaryTest {
      */
     @ParameterizedTest
     @ValueSource(doubles = { -1, Double.NaN, Double.POSITIVE_INFINITY })
-    void distinguishesInvalidReadingFromZero(double invalid, CapturedOutput output) throws Exception {
+    void distinguishesInvalidReadingFromZero(double invalid, CapturedOutput output)
+            throws Exception {
         var registry = new SimpleMeterRegistry();
         try {
             var first = new AtomicLong(1024);
-            Gauge.builder("jvm.memory.used", first::get).tags("area", "heap", "id", "first").register(registry);
+            Gauge.builder("jvm.memory.used", first::get)
+                    .tags("area", "heap", "id", "first").register(registry);
             Gauge.builder("jvm.memory.used", () -> first.get() > 0 ? invalid : 0)
                     .tags("area", "heap", "id", "second").register(registry);
             var interceptor = new RequestInterceptor(registry);
@@ -135,7 +149,8 @@ public class RequestInterceptorBoundaryTest {
             assertTrue(interceptor.preHandle(request, response, handler));
             first.set(0);
             interceptor.afterCompletion(request, response, handler, null);
-            assertThat(output.getAll()).contains("METHOD=GET],Memory=N/A", "END Memory=0KB");
+            assertThat(output.getAll()).contains("METHOD=GET],Memory=N/A",
+                    "END Memory=0KB");
         } finally {
             registry.close();
         }

@@ -1,6 +1,6 @@
 # セキュリティテストの確認と提案
 
-対象の保護条件を既存テストのアサーションに対応付ける。たとえば `ha-root/src/test` の `WebSecurityConfigTest` と JWT フィルターのテスト、Dashboard の認証・回復のテスト、`ha_track/api/tests.py`、`ha-calc-api/tests/`、`ha-root/front/tests/nuxt/` を対象に応じて確認する。依存のモックで省略されたフィルターや実 SQL、ブラウザー・配信設定の境界は、カバー済みの範囲を明示する。
+対象の保護条件を既存テストのアサーションに対応付ける。たとえば `ha-root-api/src/test` の `WebSecurityConfigTest` と JWT フィルターのテスト、Dashboard の認証・回復のテスト、`ha_track/api/tests.py`、`ha-calc-api/tests/`、`ha-root-front/tests/nuxt/` を対象に応じて確認する。依存のモックで省略されたフィルターや実 SQL、ブラウザー・配信設定の境界は、カバー済みの範囲を明示する。
 
 | 契約 | 確認すべき期待結果 |
 | --- | --- |

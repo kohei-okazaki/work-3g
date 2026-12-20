@@ -55,7 +55,7 @@ public class AwsS3ComponentTest {
     private MockedStatic<S3Client> clients;
 
     /** オブジェクト操作の検証対象。 */
-    private AwsS3Component component;
+    private AwsS3Component s3;
 
     /** SDKの生成をテストごとに差し替える。 */
     @BeforeEach
@@ -64,7 +64,7 @@ public class AwsS3ComponentTest {
         builder = mock(S3ClientBuilder.class, RETURNS_SELF);
         var settings = new AwsProperties(Region.AP_NORTHEAST_1, "unit-bucket",
                 1000, 1000, 1000, 1000, false, "unit", 1000, 1000, 1000, 1000);
-        component = new AwsS3Component(settings, mock(AwsAuthComponent.class));
+        s3 = new AwsS3Component(settings, mock(AwsAuthComponent.class));
         clients = mockStatic(S3Client.class);
         clients.when(S3Client::builder).thenReturn(builder);
         when(builder.build()).thenReturn(client);
@@ -97,9 +97,9 @@ public class AwsS3ComponentTest {
             assertArrayEquals(bytes, body.contentStreamProvider().newStream().readAllBytes());
             return PutObjectResponse.builder().eTag("unit").build();
         });
-        component.putFile(AwsS3Key.NEWS_JSON, file.toFile());
+        s3.putFile(AwsS3Key.NEWS_JSON, file.toFile());
         var input = spy(new ByteArrayInputStream(bytes));
-        component.putFile(AwsS3Key.NEWS_JSON, bytes.length, input);
+        s3.putFile(AwsS3Key.NEWS_JSON, bytes.length, input);
         verify(input, never()).close();
         verify(client, times(2)).putObject(any(PutObjectRequest.class), any(RequestBody.class));
     }
@@ -117,12 +117,12 @@ public class AwsS3ComponentTest {
         var failure = SdkClientException.create("offline");
         when(file.getInputStream()).thenReturn(input).thenThrow(new IOException("unreadable"));
         when(client.putObject(any(PutObjectRequest.class), any(RequestBody.class))).thenThrow(failure);
-        var error = assertThrows(BaseException.class, () -> component.putFile("empty", file));
+        var error = assertThrows(BaseException.class, () -> s3.putFile("empty", file));
         assertEquals(CommonErrorCode.AWS_S3_UPLOAD_ERROR, error.getErrorCode());
         assertSame(failure, error.getCause());
         verify(input).close();
         assertInstanceOf(IOException.class, assertThrows(BaseException.class,
-                () -> component.putFile("empty", file)).getCause());
+                () -> s3.putFile("empty", file)).getCause());
     }
 
     /**
@@ -134,7 +134,7 @@ public class AwsS3ComponentTest {
     @Test
     void rejectsMissingFile(@TempDir Path directory) {
         assertInstanceOf(FileNotFoundException.class, assertThrows(BaseException.class,
-                () -> component.putFile("missing", directory.resolve("missing").toFile())).getCause());
+                () -> s3.putFile("missing", directory.resolve("missing").toFile())).getCause());
         verifyNoInteractions(client);
     }
 
@@ -149,7 +149,7 @@ public class AwsS3ComponentTest {
         var input = spy(new ByteArrayInputStream(new byte[] { 42 }));
         when(client.getObject(GetObjectRequest.builder().bucket("unit-bucket").key("news").build()))
                 .thenReturn(new ResponseInputStream<>(GetObjectResponse.builder().build(), input));
-        try (var stream = component.getS3ObjectByKey(AwsS3Key.NEWS_JSON)) {
+        try (var stream = s3.getS3ObjectByKey(AwsS3Key.NEWS_JSON)) {
             verify(input, never()).close();
             assertEquals(42, stream.read());
             assertEquals(-1, stream.read());
@@ -168,9 +168,9 @@ public class AwsS3ComponentTest {
         var object = S3Object.builder().key("keep").build();
         when(client.listObjectsV2(ListObjectsV2Request.builder().bucket("unit-bucket").build()))
                 .thenReturn(ListObjectsV2Response.builder().build(), ListObjectsV2Response.builder().contents(object).build());
-        assertTrue(component.getS3ObjectList().isEmpty());
-        assertEquals(List.of(object), component.getS3ObjectList());
-        component.removeS3ObjectByKeys("one", "two");
+        assertTrue(s3.getS3ObjectList().isEmpty());
+        assertEquals(List.of(object), s3.getS3ObjectList());
+        s3.removeS3ObjectByKeys("one", "two");
         var request = ArgumentCaptor.forClass(DeleteObjectsRequest.class);
         verify(client).deleteObjects(request.capture());
         assertEquals("unit-bucket", request.getValue().bucket());
@@ -186,14 +186,14 @@ public class AwsS3ComponentTest {
         when(client.listObjectsV2(any(ListObjectsV2Request.class))).thenThrow(failure);
         when(client.deleteObjects(any(DeleteObjectsRequest.class))).thenThrow(failure);
         assertEquals(CommonErrorCode.AWS_S3_DOWNLOAD_ERROR,
-                assertThrows(BaseException.class, () -> component.getS3ObjectByKey("one")).getErrorCode());
+                assertThrows(BaseException.class, () -> s3.getS3ObjectByKey("one")).getErrorCode());
         assertEquals(CommonErrorCode.AWS_S3_DOWNLOAD_ERROR,
-                assertThrows(BaseException.class, component::getS3ObjectList).getErrorCode());
-        var error = assertThrows(SystemRuntimeException.class, () -> component.removeS3ObjectByKeys("one"));
+                assertThrows(BaseException.class, s3::getS3ObjectList).getErrorCode());
+        var error = assertThrows(SystemRuntimeException.class, () -> s3.removeS3ObjectByKeys("one"));
         assertEquals(CommonErrorCode.AWS_S3_DELETE_ERROR, error.getErrorCode());
         assertSame(failure, error.getCause());
         when(builder.build()).thenThrow(SdkClientException.create("offline"));
         assertEquals(CommonErrorCode.AWS_CLIENT_CONNECT_ERROR,
-                assertThrows(BaseException.class, component::getS3ObjectList).getErrorCode());
+                assertThrows(BaseException.class, s3::getS3ObjectList).getErrorCode());
     }
 }

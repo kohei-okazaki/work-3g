@@ -7,7 +7,7 @@
 #
 # 引数：YYYYMMDD
 # 
-# input: MySQL.USER
+# input: MySQL.DASHBOARD_USER_INFO
 # 
 # output: S3.analysis/YYYYMMDD/user.csv.gz
 # ----------------------------------------------------------------------------------------

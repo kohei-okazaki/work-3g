@@ -12,8 +12,10 @@ import jp.co.ha.common.log.annotation.Ignore;
  * @version 1.0.0
  */
 @Entity
-public class RootUserRoleMngMt extends RootUserRoleMngMtKey implements Serializable {
+public class RootUserRoleMngMt implements Serializable {
 
+    /** 管理者サイトユーザ権限管理マスタID。 */
+    private Long seqRootUserRoleMngMtId;
     /** 更新日時。 */
     private LocalDateTime updateDate;
     /** 登録日時。 */
@@ -21,6 +23,25 @@ public class RootUserRoleMngMt extends RootUserRoleMngMtKey implements Serializa
     /** 直列化形式の互換性を判定する識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
+
+    /**
+     * 管理者サイトユーザ権限管理マスタIDを返す。
+     *
+     * @return 管理者サイトユーザ権限管理マスタID
+     */
+    public Long getSeqRootUserRoleMngMtId() {
+        return seqRootUserRoleMngMtId;
+    }
+
+    /**
+     * 管理者サイトユーザ権限管理マスタIDを設定する。
+     *
+     * @param seqRootUserRoleMngMtId
+     *     管理者サイトユーザ権限管理マスタID
+     */
+    public void setSeqRootUserRoleMngMtId(Long seqRootUserRoleMngMtId) {
+        this.seqRootUserRoleMngMtId = seqRootUserRoleMngMtId;
+    }
 
     /**
      * 更新日時を返す。

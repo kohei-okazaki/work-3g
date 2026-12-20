@@ -1,5 +1,6 @@
 import json
 import os
+import time
 from datetime import UTC, datetime
 from decimal import Decimal
 from unittest.mock import Mock, patch
@@ -9,9 +10,10 @@ from django.test import SimpleTestCase, override_settings
 from django.urls import resolve, reverse
 from django.utils import timezone
 from rest_framework import status
-from rest_framework.test import APIRequestFactory
+from rest_framework.test import APIRequestFactory, force_authenticate
 
 from api.serializers import HealthInfoPayloadSerializer
+from api.test_support import TEST_KEY, signed_post
 from api.util.dynamo_util import get_dynamodb_resource, put_dynamo_db
 from api.views import HealthInfoAPIView
 from ha_track import settings
@@ -86,7 +88,7 @@ class HealthInfoPayloadSerializerTest(SimpleTestCase):
         }
 
 
-@override_settings(TIME_ZONE="Asia/Tokyo", USE_TZ=True)
+@override_settings(TIME_ZONE="Asia/Tokyo", USE_TZ=True, TRACK_SIGNING_KEY=TEST_KEY)
 class HealthInfoAPIViewTest(SimpleTestCase):
     def setUp(self):
         self.factory = APIRequestFactory()
@@ -177,20 +179,163 @@ class HealthInfoAPIViewTest(SimpleTestCase):
         self.assertEqual({"result": 0, "synced_at": "2025/01/02 12:04:05"}, response.data)
         mock_put_dynamo_db.assert_not_called()
 
-    @patch("api.views.put_dynamo_db", side_effect=RuntimeError("DynamoDB is unavailable"))
-    def test_post_returns_bad_request_when_dynamodb_write_fails(self, mock_put_dynamo_db):
-        response = self._post(self._payload())
+    @patch("api.views.put_dynamo_db")
+    def test_storage_failure_is_redacted_and_processing_continues(self, mock_put_dynamo_db):
+        payload = self._payload()
+        payload["health_infos"] *= 3
+        mock_put_dynamo_db.side_effect = [None, RuntimeError("DynamoDB is unavailable"), None]
+        with self.assertLogs("api", level="DEBUG") as logs:
+            response = self._post(payload)
 
-        self.assertEqual(status.HTTP_400_BAD_REQUEST, response.status_code)
+        self.assertEqual(status.HTTP_500_INTERNAL_SERVER_ERROR, response.status_code)
         self.assertEqual(1, response.data["result"])
         self.assertEqual(
-            [{"index": 0, "error": "unexpected", "detail": "DynamoDB is unavailable"}],
+            [{"index": 1, "error": "storage_failed"}],
             response.data["error_message"],
         )
-        mock_put_dynamo_db.assert_called_once()
+        self.assertEqual(3, mock_put_dynamo_db.call_count)
+        self.assertIn("RuntimeError", str(logs.output))
+        for sensitive in (
+            "DynamoDB is unavailable",
+            "170.5",
+            "seq_user_id",
+            TEST_KEY,
+            "Track-HMAC",
+        ):
+            self.assertNotIn(sensitive, str(logs.output))
+
+    @patch("api.views.put_dynamo_db")
+    def test_missing_invalid_and_expired_signatures_never_write(self, put):
+        path = reverse("healthinfo")
+        payload = self._payload()
+        unsigned = self.client.post(path, payload, content_type="application/json")
+        self.assertEqual(401, unsigned.status_code)
+        for options in (
+            {"key": TEST_KEY[::-1]},
+            {"timestamp": 0},
+            {"timestamp": int(time.time()) + 90},
+        ):
+            self.assertEqual(401, signed_post(self.client, payload, **options).status_code)
+        with override_settings(TRACK_SIGNING_KEY=""):
+            self.assertEqual(401, signed_post(self.client, payload).status_code)
+        put.assert_not_called()
+
+    @patch("api.views.put_dynamo_db")
+    def test_authenticated_non_batch_user_cannot_sync(self, put):
+        request = self.factory.post(reverse("healthinfo"), self._payload(), format="json")
+        force_authenticate(request, user=Mock(is_authenticated=True))
+        self.assertEqual(403, self.view(request).status_code)
+        put.assert_not_called()
+
+    @patch("api.views.put_dynamo_db")
+    @patch("api.authentication.BatchRateThrottle.rate", "1/min", create=True)
+    @patch("api.authentication.BatchRateThrottle.scope", "test_batch")
+    def test_rate_limit_prevents_additional_writes(self, put):
+        self.assertEqual(200, self._post(self._payload()).status_code)
+        self.assertEqual(429, self._post(self._payload()).status_code)
+        put.assert_called_once()
+
+    @patch("api.views.put_dynamo_db")
+    def test_success_log_only_reports_count(self, put):
+        with self.assertLogs("api", level="DEBUG") as logs:
+            self.assertEqual(200, self._post(self._payload()).status_code)
+        self.assertEqual(["INFO:api.views:Health sync complete count=1"], logs.output)
+        put.assert_called_once()
+
+    @patch("api.views.put_dynamo_db")
+    @patch("api.views.HealthInfoPayloadSerializer", side_effect=RuntimeError("private detail"))
+    def test_unexpected_error_is_redacted(self, serializer, put):
+        with self.assertLogs("api", level="ERROR") as logs:
+            response = self._post(self._payload())
+        self.assertEqual(500, response.status_code)
+        self.assertEqual({"result": 1, "error_message": "internal_error"}, response.data)
+        self.assertNotIn("private detail", str(logs.output))
+        serializer.assert_called_once()
+        put.assert_not_called()
+
+    @patch("api.views.put_dynamo_db")
+    def test_signature_binds_user_and_records(self, put):
+        for field in ("seq_user_id", "seq_health_info_id", "weight"):
+            request = signed_post(self.factory, self._payload())
+            original = request.body
+            payload = self._payload()
+            target = payload if field == "seq_user_id" else payload["health_infos"][0]
+            target[field] += 1
+            changed = json.dumps(payload).encode()
+            self.assertNotEqual(original, changed)
+            response = self.client.post(
+                reverse("healthinfo"),
+                changed,
+                content_type="application/json",
+                HTTP_X_TRACK_TIMESTAMP=request.headers["X-Track-Timestamp"],
+                HTTP_AUTHORIZATION=request.headers["Authorization"],
+            )
+            self.assertEqual(401, response.status_code)
+        put.assert_not_called()
+
+    @patch("api.views.put_dynamo_db")
+    def test_strict_payload_and_limits(self, put):
+        payload = self._payload()
+        payload["migrate_flg"] = True
+        payload["health_infos"] *= 100
+        self.assertEqual(200, self._post(payload).status_code)
+        self.assertEqual(100, put.call_count)
+        put.reset_mock()
+        payload["health_infos"].append(payload["health_infos"][0])
+        self.assertEqual(400, self._post(payload).status_code)
+        body = json.dumps(self._payload()).encode().ljust(65536)
+        self.assertEqual(413, signed_post(self.client, body + b" ").status_code)
+        self.assertEqual(415, signed_post(self.client, body, content_type="text/plain").status_code)
+        for invalid in (
+            b"{",
+            b"[]",
+            b'{"seq_user_id":1,"seq_user_id":2,"health_infos":[]}',
+            b'{"seq_user_id":NaN}',
+            b'{"seq_user_id":1e999}',
+            b"[" * 2000,
+        ):
+            self.assertEqual(400, signed_post(self.client, invalid).status_code)
+        put.assert_not_called()
+        self.assertEqual(200, signed_post(self.client, body).status_code)
+        put.assert_called_once()
+
+    @patch("api.views.put_dynamo_db")
+    def test_rejects_out_of_range_and_wrong_json_types(self, put):
+        for field in (
+            "seq_user_id",
+            "seq_health_info_id",
+            "height",
+            "weight",
+            "bmi",
+            "standard_weight",
+        ):
+            is_id = field.endswith("_id")
+            invalid = [0, -1, True, "1", None, 2**63]
+            invalid.extend([1.5] if is_id else [0.0001, 1000, 1.0001])
+            for value in invalid:
+                payload = self._payload()
+                target = payload if field == "seq_user_id" else payload["health_infos"][0]
+                target[field] = value
+                with self.subTest(field=field, value=value):
+                    self.assertEqual(400, self._post(payload).status_code)
+        for extra in ({"unknown": 1}, {"migrate_flg": "true"}):
+            self.assertEqual(400, self._post({**self._payload(), **extra}).status_code)
+        payload = self._payload()
+        payload["health_infos"][0]["seq_user_id"] = 101
+        self.assertEqual(400, self._post(payload).status_code)
+        put.assert_not_called()
+        for number, identifier in ((0.001, 1), (999.999, 2**63 - 1)):
+            payload = self._payload()
+            payload["seq_user_id"] = identifier
+            item = payload["health_infos"][0]
+            item["seq_health_info_id"] = identifier
+            for field in ("height", "weight", "bmi", "standard_weight"):
+                item[field] = number
+            self.assertEqual(200, self._post(payload).status_code)
+        self.assertEqual(2, put.call_count)
 
     def _post(self, payload):
-        request = self.factory.post(reverse("healthinfo"), data=payload, format="json")
+        request = signed_post(self.factory, payload)
         return self.view(request)
 
     def _payload(self, created_at="2024/12/01 12:34:56"):

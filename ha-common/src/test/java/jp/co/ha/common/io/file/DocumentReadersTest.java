@@ -1,8 +1,6 @@
 package jp.co.ha.common.io.file;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -35,16 +33,21 @@ public class DocumentReadersTest {
      *     テストファイルを書き込めない場合
      */
     @Test
-    void readsJsonFromFileAndStreamAndHandlesMalformedInput(@TempDir Path directory) throws IOException {
+    void readsJsonFromFileAndStreamAndHandlesMalformedInput(@TempDir Path directory)
+            throws IOException {
         JsonReader reader = new JsonReader(JsonMapper.builder().build());
         Document expected = new Document("日本語", 2);
         String json = reader.read(expected);
         Path source = Files.writeString(directory.resolve("test.json"), json);
 
         assertEquals(expected, reader.read(source.toFile(), Document.class));
-        assertEquals(expected, reader.read(new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8)),
+        assertEquals(expected,
+                reader.read(
+                        new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8)),
+                        Document.class));
+        assertNull(reader.read(
+                new ByteArrayInputStream("{".getBytes(StandardCharsets.UTF_8)),
                 Document.class));
-        assertNull(reader.read(new ByteArrayInputStream("{".getBytes(StandardCharsets.UTF_8)), Document.class));
         Path invalidCount = Files.writeString(directory.resolve("invalid.json"), """
                 {"label":"日本語","count":"無効"}
                 """);
@@ -60,7 +63,8 @@ public class DocumentReadersTest {
                 .enable(SerializationFeature.FAIL_ON_EMPTY_BEANS)
                 .build());
 
-        var exception = assertThrows(SystemRuntimeException.class, () -> reader.read(new Object()));
+        var exception = assertThrows(SystemRuntimeException.class,
+                () -> reader.read(new Object()));
         assertEquals(CommonErrorCode.JSON_MAPPING_ERROR, exception.getErrorCode());
     }
 

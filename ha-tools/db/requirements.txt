@@ -1,3 +1,4 @@
+defusedxml==0.7.1
 et_xmlfile==2.0.0
 Jinja2==3.1.6
 MarkupSafe==3.0.4

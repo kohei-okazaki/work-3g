@@ -1,8 +1,6 @@
 package jp.co.ha.common.validator;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -22,6 +20,7 @@ import org.junit.jupiter.api.Test;
 
 import jp.co.ha.common.type.RegexType;
 import jp.co.ha.common.util.DateTimeUtil.DateFormatType;
+import jp.co.ha.common.validator.ValidateErrorResult.ValidateError;
 import jp.co.ha.common.validator.annotation.Date;
 import jp.co.ha.common.validator.annotation.Decimal;
 import jp.co.ha.common.validator.annotation.Flag;
@@ -32,7 +31,6 @@ import jp.co.ha.common.validator.annotation.Past;
 import jp.co.ha.common.validator.annotation.Pattern;
 import jp.co.ha.common.validator.annotation.Url;
 import jp.co.ha.common.validator.annotation.ValidateIgnore;
-import jp.co.ha.common.validator.ValidateErrorResult.ValidateError;
 
 /**
  * Bean Validationが各制約のバリデーターを呼び出し、違反箇所を通知することを検証する。
@@ -85,7 +83,8 @@ public class ValidationConstraintsTest {
             BeanValidator validator = new BeanValidator(factory.getValidator());
             ValidateErrorResult result = validator.validate(inputs);
             assertTrue(result.hasError());
-            assertEquals(List.of(new ValidateError("selectable", "入力必須", "")), result.getErrorList());
+            assertEquals(List.of(new ValidateError("selectable", "入力必須", "")),
+                    result.getErrorList());
             assertEquals("selectable", result.getFirst().name());
             assertFalse(validator.validate(inputs, "selectable").hasError());
         }

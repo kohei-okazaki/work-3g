@@ -13,13 +13,15 @@ import jp.co.ha.common.log.annotation.Ignore;
  * @version 1.0.0
  */
 @Entity
-public class UserHealthGoal extends UserHealthGoalKey implements Serializable {
+public class UserHealthGoal implements Serializable {
 
+    /** 目標ID。 */
+    private Long seqHealthGoalId;
     /** ユーザID。 */
     private Long seqUserId;
     /** 体重。 */
     private BigDecimal weight;
-    /** 論理削除フラグ。 */
+    /** 削除フラグ。 */
     private Boolean deleteFlag;
     /** 登録日時。 */
     private LocalDateTime regDate;
@@ -28,6 +30,25 @@ public class UserHealthGoal extends UserHealthGoalKey implements Serializable {
     /** 直列化形式の互換性を判定する識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
+
+    /**
+     * 目標IDを返す。
+     *
+     * @return 目標ID
+     */
+    public Long getSeqHealthGoalId() {
+        return seqHealthGoalId;
+    }
+
+    /**
+     * 目標IDを設定する。
+     *
+     * @param seqHealthGoalId
+     *     目標ID
+     */
+    public void setSeqHealthGoalId(Long seqHealthGoalId) {
+        this.seqHealthGoalId = seqHealthGoalId;
+    }
 
     /**
      * ユーザIDを返す。
@@ -68,19 +89,19 @@ public class UserHealthGoal extends UserHealthGoalKey implements Serializable {
     }
 
     /**
-     * 論理削除フラグを返す。
+     * 削除フラグを返す。
      *
-     * @return 論理削除フラグ
+     * @return 削除フラグ
      */
     public Boolean getDeleteFlag() {
         return deleteFlag;
     }
 
     /**
-     * 論理削除フラグを設定する。
+     * 削除フラグを設定する。
      *
      * @param deleteFlag
-     *     論理削除フラグ
+     *     削除フラグ
      */
     public void setDeleteFlag(Boolean deleteFlag) {
         this.deleteFlag = deleteFlag;

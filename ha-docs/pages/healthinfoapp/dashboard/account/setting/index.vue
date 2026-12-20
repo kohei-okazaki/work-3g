@@ -70,7 +70,7 @@ export default {
         },
         {
           id: "a3",
-          text: "初期表示・確認・確定の共通取得<br/>ログイン済み: USER検索・関連設定を取得<br/>USER.SEQ_USER_ID = セッション.ユーザID<br/>USER.DELETE_FLAG = false<br/>LEFT JOIN HEALTH_INFO_FILE_SETTING<br/>ON USER.SEQ_USER_ID =<br/>HEALTH_INFO_FILE_SETTING.SEQ_USER_ID<br/>LEFT JOIN USER_HEALTH_GOAL<br/>ON USER_HEALTH_GOAL.SEQ_USER_ID =<br/>USER.SEQ_USER_ID<br/>AND USER_HEALTH_GOAL.DELETE_FLAG = false",
+          text: "初期表示・確認・確定の共通取得<br/>ログイン済み: DASHBOARD_USER_INFO検索・関連設定を取得<br/>DASHBOARD_USER_INFO.SEQ_USER_ID = セッション.ユーザID<br/>DASHBOARD_USER_INFO.DELETE_FLAG = false<br/>LEFT JOIN HEALTH_INFO_FILE_SETTING<br/>ON DASHBOARD_USER_INFO.SEQ_USER_ID =<br/>HEALTH_INFO_FILE_SETTING.SEQ_USER_ID<br/>LEFT JOIN USER_HEALTH_GOAL<br/>ON USER_HEALTH_GOAL.SEQ_USER_ID =<br/>DASHBOARD_USER_INFO.SEQ_USER_ID<br/>AND USER_HEALTH_GOAL.DELETE_FLAG = false",
           edgeType: "round",
           next: ["a4", "a5"],
         },
@@ -136,7 +136,7 @@ export default {
         },
         {
           id: "c4",
-          text: "保持あり: USER検索後にハッシュ化して更新<br/>USER.SEQ_USER_ID = セッション.変更内容.ユーザID<br/>HEALTH_INFO_FILE_SETTING検索・更新<br/>HEALTH_INFO_FILE_SETTING.SEQ_USER_ID =<br/>セッション.変更内容.ユーザID",
+          text: "保持あり: DASHBOARD_USER_INFO検索後にハッシュ化して更新<br/>DASHBOARD_USER_INFO.SEQ_USER_ID = セッション.変更内容.ユーザID<br/>HEALTH_INFO_FILE_SETTING検索・更新<br/>HEALTH_INFO_FILE_SETTING.SEQ_USER_ID =<br/>セッション.変更内容.ユーザID",
           edgeType: "round",
           next: ["c5"],
         },

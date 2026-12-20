@@ -13,8 +13,8 @@ import jp.co.ha.batch.analysis.DailyUserProcessor;
 import jp.co.ha.batch.healthInfoMigrate.HealthInfoMigrateProcessor;
 import jp.co.ha.batch.monthlyHealthInfoSummary.MonthlyHealthInfoSummaryProcessor;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
+import jp.co.ha.db.dto.CompositeUser;
 import jp.co.ha.db.entity.HealthInfo;
-import jp.co.ha.db.entity.custom.CompositeUser;
 
 /**
  * 移行APIと月次・日次CSVに出力する値の対応と日付形式を検証する。
@@ -22,26 +22,6 @@ import jp.co.ha.db.entity.custom.CompositeUser;
  * @version 1.0.0
  */
 public class BatchProcessorTest {
-
-    /**
-     * 測定日時と登録・更新日時が異なる明細を作成する。
-     *
-     * @return 変換元の健康情報
-     */
-    private HealthInfo measurement() {
-        var item = new HealthInfo();
-        item.setSeqUserId(11L);
-        item.setSeqHealthInfoId(22L);
-        item.setHeight(new BigDecimal("170.0"));
-        item.setWeight(new BigDecimal("60.1"));
-        item.setBmi(new BigDecimal("20.8"));
-        item.setStandardWeight(new BigDecimal("63.6"));
-        item.setSeqBmiRangeMtId(3L);
-        item.setHealthInfoRegDate(LocalDateTime.of(2024, 2, 29, 9, 5, 1));
-        item.setRegDate(item.getHealthInfoRegDate().plusDays(1));
-        item.setUpdateDate(item.getRegDate().plusHours(1));
-        return item;
-    }
 
     /**
      * 移行設定を反映し、測定ごとに一明細だけを送信対象にする。
@@ -125,5 +105,25 @@ public class BatchProcessorTest {
         assertFalse(row.getFooterFlag());
         assertTrue(row.getMaskFlag());
         assertNull(row.getEnclosureCharFlag());
+    }
+
+    /**
+     * 測定日時と登録・更新日時が異なる明細を作成する。
+     *
+     * @return 変換元の健康情報
+     */
+    private HealthInfo measurement() {
+        var item = new HealthInfo();
+        item.setSeqUserId(11L);
+        item.setSeqHealthInfoId(22L);
+        item.setHeight(new BigDecimal("170.0"));
+        item.setWeight(new BigDecimal("60.1"));
+        item.setBmi(new BigDecimal("20.8"));
+        item.setStandardWeight(new BigDecimal("63.6"));
+        item.setSeqBmiRangeMtId(3L);
+        item.setHealthInfoRegDate(LocalDateTime.of(2024, 2, 29, 9, 5, 1));
+        item.setRegDate(item.getHealthInfoRegDate().plusDays(1));
+        item.setUpdateDate(item.getRegDate().plusHours(1));
+        return item;
     }
 }

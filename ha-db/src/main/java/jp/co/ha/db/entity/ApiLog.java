@@ -12,8 +12,10 @@ import jp.co.ha.common.log.annotation.Ignore;
  * @version 1.0.0
  */
 @Entity
-public class ApiLog extends ApiLogKey implements Serializable {
+public class ApiLog implements Serializable {
 
+    /** API通信ログID。 */
+    private Long seqApiLogId;
     /** トランザクションID。 */
     private String transactionId;
     /** API名。 */
@@ -22,7 +24,7 @@ public class ApiLog extends ApiLogKey implements Serializable {
     private String httpMethod;
     /** URL。 */
     private String url;
-    /** リクエスト本文。 */
+    /** リクエストBody。 */
     private String body;
     /** HTTPステータス。 */
     private Integer httpStatus;
@@ -32,7 +34,7 @@ public class ApiLog extends ApiLogKey implements Serializable {
     private LocalDateTime requestDate;
     /** レスポンス受信日時。 */
     private LocalDateTime responseDate;
-    /** 論理削除フラグ。 */
+    /** 削除フラグ。 */
     private Boolean deleteFlag;
     /** 登録日時。 */
     private LocalDateTime regDate;
@@ -41,6 +43,25 @@ public class ApiLog extends ApiLogKey implements Serializable {
     /** 直列化形式の互換性を判定する識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
+
+    /**
+     * API通信ログIDを返す。
+     *
+     * @return API通信ログID
+     */
+    public Long getSeqApiLogId() {
+        return seqApiLogId;
+    }
+
+    /**
+     * API通信ログIDを設定する。
+     *
+     * @param seqApiLogId
+     *     API通信ログID
+     */
+    public void setSeqApiLogId(Long seqApiLogId) {
+        this.seqApiLogId = seqApiLogId;
+    }
 
     /**
      * トランザクションIDを返す。
@@ -119,19 +140,19 @@ public class ApiLog extends ApiLogKey implements Serializable {
     }
 
     /**
-     * リクエスト本文を返す。
+     * リクエストBodyを返す。
      *
-     * @return リクエスト本文
+     * @return リクエストBody
      */
     public String getBody() {
         return body;
     }
 
     /**
-     * リクエスト本文を設定する。
+     * リクエストBodyを設定する。
      *
      * @param body
-     *     リクエスト本文
+     *     リクエストBody
      */
     public void setBody(String body) {
         this.body = body;
@@ -214,19 +235,19 @@ public class ApiLog extends ApiLogKey implements Serializable {
     }
 
     /**
-     * 論理削除フラグを返す。
+     * 削除フラグを返す。
      *
-     * @return 論理削除フラグ
+     * @return 削除フラグ
      */
     public Boolean getDeleteFlag() {
         return deleteFlag;
     }
 
     /**
-     * 論理削除フラグを設定する。
+     * 削除フラグを設定する。
      *
      * @param deleteFlag
-     *     論理削除フラグ
+     *     削除フラグ
      */
     public void setDeleteFlag(Boolean deleteFlag) {
         this.deleteFlag = deleteFlag;

@@ -6,12 +6,12 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
-import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
-import jp.co.ha.business.dto.HealthInfoRefDetailDto;
+import jp.co.ha.business.healthinfo.dto.HealthInfoRefDetailDto;
+import jp.co.ha.business.healthinfo.service.HealthHistoryService;
 import jp.co.ha.common.util.BeanUtil;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoRefDetailService;
-import jp.co.ha.db.entity.custom.CompositeHealthInfo;
+import jp.co.ha.db.dto.CompositeHealthInfo;
 
 /**
  * 健康情報詳細サービス実装クラス
@@ -21,17 +21,17 @@ import jp.co.ha.db.entity.custom.CompositeHealthInfo;
 @Service
 public class HealthInfoRefDetailServiceImpl implements HealthInfoRefDetailService {
 
-    /** 健康情報 ID と利用者 ID を条件に健康情報の詳細を取得するサービス */
-    private final HealthInfoSearchService healthInfoSearchService;
+    /** 健康情報IDとユーザIDを条件に健康情報の詳細を取得するサービス */
+    private final HealthHistoryService healthHistoryService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param healthInfoSearchService
-     *     健康情報 ID と利用者 ID を条件に健康情報の詳細を取得するサービス
+     * @param healthHistoryService
+     *     健康情報IDとユーザIDを条件に健康情報の詳細を取得するサービス
      */
-    public HealthInfoRefDetailServiceImpl(HealthInfoSearchService healthInfoSearchService) {
-        this.healthInfoSearchService = healthInfoSearchService;
+    HealthInfoRefDetailServiceImpl(HealthHistoryService healthHistoryService) {
+        this.healthHistoryService = healthHistoryService;
     }
 
     @Override
@@ -39,8 +39,8 @@ public class HealthInfoRefDetailServiceImpl implements HealthInfoRefDetailServic
             HealthInfoRefDetailDto dto) {
 
         // 健康情報を検索
-        CompositeHealthInfo healthInfo = healthInfoSearchService
-                .findHealthInfoDetail(dto.getSeqHealthInfoId(), dto.getSeqUserId());
+        CompositeHealthInfo healthInfo = healthHistoryService
+                .detail(dto.getSeqHealthInfoId(), dto.getSeqUserId());
         if (healthInfo == null) {
             return Optional.empty();
         }
@@ -52,7 +52,7 @@ public class HealthInfoRefDetailServiceImpl implements HealthInfoRefDetailServic
 
             // 健康情報作成日時
             destDto.setHealthInfoRegDate(DateTimeUtil.toString(
-                    srcEntity.getHealthInfoRegDate(), YYYYMMDDHHMMSS));
+                    srcEntity.healthInfoRegDate(), YYYYMMDDHHMMSS));
         });
         return Optional.ofNullable(detailDto);
     }

@@ -1,19 +1,84 @@
 # データベース
 
-- DB構造の正は `ha-db/src/main/resources/db/migration/` のFlyway DDLとする。スキーマ変更は新しいマイグレーションで管理する。
-- 適用済みのマイグレーションファイルを原則として変更しないこと。
-- テストは本番環境と分離されたDBで実施すること。
-- MySQLを利用する機能のテスト用DBには`ha-db`のFlywayマイグレーションを適用し、開発用Docker ComposeのMySQLとテーブル構成を揃えること。必要なデータはテスト用に作成し、テーブル不足を理由に検証対象のDBアクセスをモックに置き換えないこと。
+## DB構造・マイグレーション
 
-## Mapper の配置基準
+- DB 構造の正は [Flyway DDL](../../ha-db/src/main/resources/db/migration/) とする。対象機能から関連テーブルを特定し、適用順に列の型・NULL・既定値・主キー・制約を確認する。
+- スキーマ変更には新しいマイグレーションを追加する。適用済みのファイルは原則変更しない。
 
-- Codex で作成・変更する前に、対象テーブルの Entity、Key、Example、Mapper と同名の Mapper XML を確認する。既存の型と SQL を直接修正し、同じ責務を持つ類似クラスを新設しない。
-- 単一テーブルの CRUD、検索、ページング、集計は `jp.co.ha.db.mapper` のテーブル別 Mapper に置く。XML の namespace はインターフェースの完全修飾名、SQL ID はメソッド名と一致させる。Batch の queryId とテストも確認する。
-- `mapper.custom` には複数テーブルの結合や横断処理、フレームワーク管理テーブルの操作、認証・回復処理など独立した責務を置く。新設時はテーブル別 Mapper から分ける理由をクラスの Javadoc に記載する。
+## MyBatisの基本方針
 
-## Mapper の呼び出し
-DBアクセスするMyBatisのMapperはControllerから直接利用を禁止とし、専用のパッケージからの利用のみとする。
- - 作成系の処理は「jp.co.ha.business.db.crud.create」
- - 検索系の処理は「jp.co.ha.business.db.crud.read」
- - 更新系の処理は「jp.co.ha.business.db.crud.update」
- - 削除系の処理は「jp.co.ha.business.db.crud.delete」
+- MyBatis Generator を再導入しない。呼び出し元から既存の型、Mapper、同名 XML、テストを追い、業務仕様に必要な操作だけを実装する。同一責務の Mapper やメソッドを重複させず、全テーブル一律の CRUD や将来用の汎用検索基盤を作らない。
+- [親 POM](../../ha-pom/pom.xml) の MyBatis Spring Boot Starter と Spring Boot の自動構成を優先する。[DbConfig](../../ha-db/src/main/java/jp/co/ha/db/config/DbConfig.java) の `@MapperScan` を使い、セッションファクトリーやテンプレートを重複定義しない。共通の上書きが必要な場合だけ [common.yml](../../ha-common/src/main/resources/common.yml) に集約する。
+- [Spring の呼び出し順序](spring.md#クラスの呼び出し順序) と [Service の責務](spring.md#サービスクラス) に従う。Mapper は SQL の実行とマッピングを担い、業務の実行順序やトランザクション境界を管理しない。Spring Batch の `queryId`、フレームワーク固有のアクセス、DB テストでの直接利用を通常の業務処理の迂回に使わない。
+
+## Entity・DTO・Condition
+
+[ha-db の Java パッケージ](../../ha-db/src/main/java/jp/co/ha/db/) は責務別に分ける。型を選ぶ前に、取得後の変更と書き戻しの有無を確認する。
+
+| 用途 | 配置・判断 |
+| --- | --- |
+| テーブルの行 | `entity`。主キーは Entity に直接持たせ、単一主キーだけの Key クラスは原則作らない。不要な継承やテーブルにない検索結果項目を追加しない。登録・更新用は通常の class を優先する。 |
+| 検索条件 | 固定条件は用途別 Mapper メソッドの引数と SQL で表す。複数の値をまとめる必要があるときだけ `condition` に専用型を置く。Example・GeneratedCriteria・Criteria を再作成しない。 |
+| 取得専用の結果 | JOIN・集計・部分取得には必要に応じて `dto` を使う。単一の値で足りる場合は型を増やさない。API や画面表示専用の DTO は ha-db に置かない。 |
+
+- 複合主キーや所有者確認に必要な識別子を省略しない。[CompositeHealthInfoKey](../../ha-db/src/main/java/jp/co/ha/db/condition/CompositeHealthInfoKey.java) は健康情報 ID とユーザ ID を組にする検索条件である。
+- 不変の検索条件・取得専用 DTO には必要に応じて record を使う。結果を `<constructor>` で対応付ける際は引数の順序・型・外部結合時の NULL を確認する。
+- [DataBaseCommonAspect](../../ha-db/src/main/java/jp/co/ha/db/aspect/DataBaseCommonAspect.java) の処理対象、暗号化・復号とログのマスキングを維持する。採番や `CompositeUser` の復号のように値を書き戻す型には必要な setter を残す。
+
+## Entity・Mapperの命名規則
+
+- テーブルの行を表す Entity は原則 1 テーブルに 1 クラスとする。物理名をパスカルケースに変換し、原則として `Entity` 接尾辞を付けない。同じ責務の Entity や Mapper を重複して作らない。
+- テーブル別 Mapper は Entity 名に `Mapper` を付け、DI フィールドは原則その先頭を小文字にしたローワーキャメルケースとする。Mapper XML はインターフェースと同じクラスパス位置・同じ名前（拡張子を除く）とし、`namespace` にインターフェースの完全修飾名を指定する。
+- 複数テーブルにまたがる処理は[配置基準](#mapperの責務配置基準)で責務を決める。Service、DTO、Condition、Controller、Form 等は業務上の責務や用途で命名し、物理名の変更だけを理由に改名しない。
+
+| テーブル物理名 | Entity | Mapper | Mapper XML |
+| --- | --- | --- | --- |
+| `HEALTH_INFO` | HealthInfo | HealthInfoMapper | HealthInfoMapper.xml |
+| `ROOT_LOGIN_INFO` | RootLoginInfo | RootLoginInfoMapper | RootLoginInfoMapper.xml |
+| `USER_HEALTH_GOAL` | UserHealthGoal | UserHealthGoalMapper | UserHealthGoalMapper.xml |
+| `DASHBOARD_USER_INFO` | DashboardUserInfo | DashboardUserInfoMapper | DashboardUserInfoMapper.xml |
+
+物理名を変更するときは、適用済みの Flyway ファイルを変更せず、新規マイグレーションを追加する。対応する Entity・Mapper・XML も改名し、[影響調査](#既存機能の維持影響調査)を全モジュールで行う。テスト・テストデータ・設計書を更新し、既存データと外部インターフェースの維持、旧名の残存箇所と理由を確認する。
+
+## Mapperの責務・配置基準
+
+- [Mapper](../../ha-db/src/main/java/jp/co/ha/db/mapper/) は専用のものも `jp.co.ha.db.mapper` 直下に置く。[Mapper XML](../../ha-db/src/main/resources/jp/co/ha/db/mapper/) の SQL ID はメソッド名と一致させる。
+- `custom`、`composite`、`join`、`union` 等で型や Mapper のサブパッケージを作らない。設定は `config`、Aspect や TypeHandler 等は実行基盤の責務に応じて配置する。
+- SQL ごとに次の順で判断する。配置の都合で SQL を分割したり、JOIN・UNION・サブクエリ・CTE の有無だけで専用 Mapper を作ったりしない。
+
+| 操作対象 | 配置先 |
+| --- | --- |
+| 単一テーブル | 検索・更新・削除・登録・集計・ページングをそのテーブルの Mapper にまとめる。複数表を扱う業務でも、各 SQL が単一表ならこの基準を使う。 |
+| 複数テーブルで主テーブルが明確 | 取得目的と操作対象から主テーブルを決め、その Mapper に置く。例として健康情報と BMI 区分の結合は `HealthInfoMapper` が扱う。 |
+| 特定の表に責務を置けない横断処理 | 既存の実装を確認し、独立した Mapper が必要な場合だけ理由をクラスの Javadoc に記載して作成する。フレームワーク管理表は標準機能を優先する。 |
+
+## SQLの実装方針
+
+- 原則として Mapper XML のステートメント内に必要な句を明記する。必要な列に絞って列名を明示し、`resultMap` は共有してよい。動的条件には MyBatis 標準の `<if>`、`<choose>`、`<where>`、`<set>`、`<foreach>` 等を使う。
+- 可読性と追跡性のため、列や条件の重複は許容する。SQL 全体が同じなら既存メソッドを再利用できるか確認する。
+- 列一覧や WHERE 句等を `<sql>` と `<include>` で共通化することは Mapper 間の参照も含め原則禁止する。例外は理由を明記して事前承認を得る。`<include>` の入れ子は禁止する。
+- SQLにおける予約語（SELECTやWHERE、など）は大文字で実装する。
+- Mapper.xmlに実装するSQLはすべて整形する。
+
+## SQLの安全性・ページング
+
+- 値は原則 `#{...}` でバインドし、外部入力を `${...}` で直接展開しない。識別子や方向は固定 SQL か許可リストで決める。動的な ORDER BY は [SortColumns](../../ha-db/src/main/java/jp/co/ha/db/condition/SortColumns.java) でテーブル別の列名と方向を検証し、検証済みの式だけを使う。
+- UPDATE・DELETE では対象を限定する条件を必須にする。null・空条件・空の IN リストで条件が消える場合は実行を拒否するか、対象が必ず 0 件になる SQL にする。業務上正当な全件操作は専用メソッドに分離する。
+- 論理削除・所有者・認証認可・期限・排他の条件を維持する。結合先の条件を移すときは、対応行がない場合にも主データを残すか確認する。
+- ページングは DB 側で行い、RowBounds を使わない。件数とオフセットはバインドし、同順位でも順序を一意にする。件数 SQL と一覧の単位を揃え、履歴単位の一覧ではページ内の履歴を確定してから複数の明細を結合する。
+- DB の採番方式を維持する。登録後に採番値を使い、JDBC で取得できる場合は `useGeneratedKeys="true"` と `keyProperty` を優先する。登録件数と Entity に書き戻す主キーを区別する。
+
+## 既存機能の維持・影響調査
+
+- Mapperの移動、統合、廃止、SQLフラグメントの展開に伴い、正常な業務仕様、API仕様およびSQLの実行結果・副作用を維持する。明示されたセキュリティ対策による不正操作の拒否はこの限りではない。
+- NULL、DBのデフォルト値、論理削除、所有者確認、検索条件、UNIONとUNION ALLの重複行の扱い、ソート順およびページング仕様を維持する。
+- トランザクション境界、行ロック、原子性、排他制御、キャッシュ、暗号化・復号、ログマスキングおよびパフォーマンスへの影響を確認する。
+- 削除・移動前には全利用モジュールのimport等の直接参照に加え、Mapper XMLのnamespace、SQL ID、resultMap、parameterType、resultType、TypeAlias、MapperScan、ComponentScan、AOPのポイントカット、Spring BatchのqueryId、OGNL、リフレクション、設定ファイルおよび関連テストを確認する。
+- Javaソース上の直接参照がないという理由だけでクラス、メソッド、SQL、getter・setter、アノテーション等を削除しない。
+
+## テスト・品質検証
+
+- Mapper・XML・マッピング変更時は対応する JUnit を追加・修正する。正常系・異常系・境界値について、実際の XML から組み立てた BoundSql の条件、バインド順と値、結果型・列対応を検証する。
+- 空条件で更新・削除されないこと、別の所有者や論理削除済みの行を対象にしないことを確認する。変更に応じて期限、ロック、採番値、同順位とページ境界、結合による重複・欠落も検証する。
+- SQL の実行結果・副作用や DB 固有の挙動は Testcontainers の専用 MySQL に Flyway を適用し、架空のテストデータで検証する。本番・開発 DB とは分離し、開発用 Compose と MySQL の版とテーブル構成を揃える。テーブル不足を理由に DB 検証をモックへ置き換えない。Service 単体の依存先はモックでよい。
+- [共通の品質基準](../../AGENTS.md#設計と品質) と JaCoCo の下限を維持する。実行範囲は [code-change-verification](../skills/code-change-verification/SKILL.md)、追加の結合テストと計測方法は [ha-db の検証手順](../../ha-db/coverage.md) に従う。

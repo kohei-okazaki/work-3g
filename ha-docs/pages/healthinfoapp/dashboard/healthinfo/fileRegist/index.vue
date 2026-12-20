@@ -128,7 +128,7 @@ export default {
         },
         {
           id: "b3",
-          text: "USER検索・APIキー取得<br/>USER.SEQ_USER_ID = セッション.ユーザID",
+          text: "DASHBOARD_USER_INFO検索・APIキー取得<br/>DASHBOARD_USER_INFO.SEQ_USER_ID = セッション.ユーザID",
           edgeType: "round",
           next: ["b4"],
         },

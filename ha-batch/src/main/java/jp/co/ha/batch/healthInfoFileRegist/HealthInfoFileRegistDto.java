@@ -23,7 +23,7 @@ public class HealthInfoFileRegistDto {
     /**
      * ユーザIDを返す
      *
-     * @return 健康情報を登録するユーザのID
+     * @return 登録者のユーザID
      */
     public Long getSeqUserId() {
         return seqUserId;

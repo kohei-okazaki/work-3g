@@ -35,7 +35,7 @@ public class ApiLogSqsImportTasklet implements Tasklet {
     /** API通信ログのメッセージを受信し、取込完了後に削除するコンポーネント */
     private final AwsSqsComponent sqs;
     /** 取り込んだAPI通信ログをデータベースに保存するコンポーネント */
-    private final ApiLogComponent component;
+    private final ApiLogComponent apiLogComponent;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -44,14 +44,14 @@ public class ApiLogSqsImportTasklet implements Tasklet {
      *     取り込み元のAPI通信ログキュー名を保持する設定
      * @param sqs
      *     API通信ログのメッセージを受信し、取込完了後に削除するコンポーネント
-     * @param component
+     * @param apiLogComponent
      *     取り込んだAPI通信ログをデータベースに保存するコンポーネント
      */
     ApiLogSqsImportTasklet(AwsProperties awsProps, AwsSqsComponent sqs,
-            ApiLogComponent component) {
+            ApiLogComponent apiLogComponent) {
         this.awsProps = awsProps;
         this.sqs = sqs;
-        this.component = component;
+        this.apiLogComponent = apiLogComponent;
     }
 
     @Override
@@ -75,7 +75,7 @@ public class ApiLogSqsImportTasklet implements Tasklet {
 
             for (DequeueResult<ApiLogQueuePayload> queueResult : queueList) {
                 // API_LOG登録
-                component.create(queueResult.payload());
+                apiLogComponent.create(queueResult.payload());
                 // キュー削除
                 sqs.ackOne(queueName, queueResult.receiptHandle());
             }

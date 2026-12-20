@@ -78,7 +78,7 @@ public class HealthInfoRegistApiRequest extends BaseAppApiRequest
     /**
      * トランザクションIDを返す
      *
-     * @return 一連の処理をAPI通信ログと対応付ける識別子
+     * @return トランザクションID
      */
     public String getTransactionId() {
         return transactionId;

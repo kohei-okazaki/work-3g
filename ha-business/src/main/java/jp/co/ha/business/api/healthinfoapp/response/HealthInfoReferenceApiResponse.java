@@ -76,7 +76,7 @@ public class HealthInfoReferenceApiResponse extends BaseAppApiResponse
         /**
          * 健康情報IDを返す
          *
-         * @return 対象の健康情報レコードを特定するID
+         * @return 健康情報ID
          */
         public Long getSeqHealthInfoId() {
             return seqHealthInfoId;
@@ -171,7 +171,7 @@ public class HealthInfoReferenceApiResponse extends BaseAppApiResponse
         /**
          * 健康情報作成日時を返す
          *
-         * @return 健康情報を登録した日時
+         * @return 健康情報作成日時
          */
         public LocalDateTime getHealthInfoRegDate() {
             return healthInfoRegDate;

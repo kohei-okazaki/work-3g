@@ -1,11 +1,7 @@
 package jp.co.ha.common.web.api;
 
-import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static java.nio.charset.StandardCharsets.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -100,7 +96,8 @@ public class BaseApiTest {
                 .withCharset(StandardCharsets.UTF_16)
                 .withHeader("X-Test", "custom-value");
 
-        TestResponse response = new TestApi(restClientBuilder, HttpMethod.GET).callApi(REQUEST, info);
+        TestResponse response = new TestApi(restClientBuilder, HttpMethod.GET)
+                .callApi(REQUEST, info);
 
         assertEquals("ok", response.message);
         assertEquals(HttpStatus.OK, info.getHttpStatus());
@@ -121,6 +118,26 @@ public class BaseApiTest {
     }
 
     /**
+     * 通信概要のみを記録する場合もGETのクエリは送信し、ログ用URIからだけ除外する。
+     *
+     * @throws IOException
+     *     テスト用HTTPサーバーの起動に失敗した場合
+     */
+    @Test
+    void omitsSensitiveQueryOnlyFromLogUri() throws IOException {
+        var info = startServer(HttpStatus.OK, RESPONSE_JSON);
+        var api = new TestApi(restClientBuilder, HttpMethod.GET, false);
+
+        assertEquals("ok", api.callApi(REQUEST, info).message);
+
+        URI sent = RECEIVED_REQUEST.get().uri();
+        assertEquals("date=2026-01-02", sent.getRawQuery());
+        URI logged = api.getLogUri(api.getUri(info, REQUEST));
+        assertEquals(info.getUrlSupplier().get(), logged.toString());
+        assertEquals(logged, api.getLogUri(logged));
+    }
+
+    /**
      * GETで既存のクエリにDTOの値を追加し、日本語や記号を含む値を一つのパラメータとして送信する。
      *
      * @throws IOException
@@ -136,13 +153,15 @@ public class BaseApiTest {
         request.setEmpty("");
         request.setStatus(QueryStatus.ACTIVE);
 
-        TestResponse response = new TestApi(restClientBuilder, HttpMethod.GET).callApi(request, info);
+        TestResponse response = new TestApi(restClientBuilder, HttpMethod.GET)
+                .callApi(request, info);
 
         assertEquals("ok", response.message);
         URI receivedUri = RECEIVED_REQUEST.get().uri();
         assertEquals("/api%20test", receivedUri.getRawPath());
         assertEquals("fixed=x%2By&fixed=z&search_text=%E6%97%A5%E6%9C%AC%20%E8%AA%9E"
-                + "%2B%26%3D%23%252F%2F%3F%7B%7D&empty=&status=a%2Bb", receivedUri.getRawQuery());
+                + "%2B%26%3D%23%252F%2F%3F%7B%7D&empty=&status=a%2Bb",
+                receivedUri.getRawQuery());
     }
 
     /**
@@ -154,7 +173,8 @@ public class BaseApiTest {
         ApiConnectInfo info = new ApiConnectInfo();
         info.setUrlSupplier(() -> baseUrl);
 
-        URI uri = new TestApi(restClientBuilder, HttpMethod.GET).getUri(info, new QueryRequest());
+        URI uri = new TestApi(restClientBuilder, HttpMethod.GET).getUri(info,
+                new QueryRequest());
 
         assertEquals(baseUrl, uri.toString());
     }
@@ -169,7 +189,8 @@ public class BaseApiTest {
 
         URI uri = new TestApi(restClientBuilder, HttpMethod.GET).getUri(info, REQUEST);
 
-        assertEquals("https://example.test/api?fixed=1&date=2026-01-02#section%20one", uri.toString());
+        assertEquals("https://example.test/api?fixed=1&date=2026-01-02#section%20one",
+                uri.toString());
     }
 
     /**
@@ -197,7 +218,8 @@ public class BaseApiTest {
     void sendsJsonBodyWithDateAsText(String method) throws IOException {
         ApiConnectInfo info = startServer(HttpStatus.OK, RESPONSE_JSON);
 
-        TestResponse response = new TestApi(restClientBuilder, HttpMethod.valueOf(method)).callApi(REQUEST, info);
+        TestResponse response = new TestApi(restClientBuilder, HttpMethod.valueOf(method))
+                .callApi(REQUEST, info);
 
         assertEquals("ok", response.message);
         ReceivedRequest received = RECEIVED_REQUEST.get();
@@ -231,7 +253,8 @@ public class BaseApiTest {
         String expectedContentType = HttpMethod.DELETE.equals(httpMethod)
                 ? MediaType.APPLICATION_FORM_URLENCODED_VALUE
                 : MediaType.APPLICATION_JSON_VALUE;
-        assertEquals(expectedContentType, received.headers().getFirst(HttpHeaders.CONTENT_TYPE));
+        assertEquals(expectedContentType,
+                received.headers().getFirst(HttpHeaders.CONTENT_TYPE));
     }
 
     /**
@@ -243,12 +266,14 @@ public class BaseApiTest {
      *     テスト用HTTPサーバーの起動に失敗した場合
      */
     @ParameterizedTest
-    @EnumSource(value = HttpStatus.class, names = { "BAD_REQUEST", "INTERNAL_SERVER_ERROR" })
+    @EnumSource(value = HttpStatus.class, names = { "BAD_REQUEST",
+            "INTERNAL_SERVER_ERROR" })
     void bindsCommunicationErrorWithoutSuccessfulResponseMetadata(HttpStatus errorStatus)
             throws IOException {
         ApiConnectInfo info = startServer(errorStatus, RESPONSE_JSON);
 
-        TestResponse response = new TestApi(restClientBuilder, HttpMethod.GET).callApi(REQUEST, info);
+        TestResponse response = new TestApi(restClientBuilder, HttpMethod.GET)
+                .callApi(REQUEST, info);
 
         assertEquals("通信エラーです.", response.message);
         assertNotNull(info.getRequestDate());
@@ -267,7 +292,8 @@ public class BaseApiTest {
      * @throws IOException
      *     テスト用HTTPサーバーの起動に失敗した場合
      */
-    private ApiConnectInfo startServer(HttpStatus status, String responseBody) throws IOException {
+    private ApiConnectInfo startServer(HttpStatus status, String responseBody)
+            throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", exchange -> {
             try (exchange) {
@@ -287,7 +313,8 @@ public class BaseApiTest {
         });
         server.start();
         int port = server.getAddress().getPort();
-        return new ApiConnectInfo().withUrlSupplier(() -> "http://127.0.0.1:" + port + "/api%20test");
+        return new ApiConnectInfo()
+                .withUrlSupplier(() -> "http://127.0.0.1:" + port + "/api%20test");
     }
 
     /**
@@ -517,7 +544,21 @@ public class BaseApiTest {
          *     検証するHTTPメソッド
          */
         TestApi(RestClient.Builder restClientBuilder, HttpMethod method) {
-            super(restClientBuilder);
+            this(restClientBuilder, method, true);
+        }
+
+        /**
+         * 通信ログへの入力値の出力有無を指定してクライアントを構築する。
+         *
+         * @param restClientBuilder
+         *     HTTPメッセージ変換と検証用ヘッダーが設定されたビルダー
+         * @param method
+         *     検証するHTTPメソッド
+         * @param logPayload
+         *     入力値を記録する場合はtrue
+         */
+        TestApi(RestClient.Builder restClientBuilder, HttpMethod method, boolean logPayload) {
+            super(restClientBuilder, logPayload);
             this.method = method;
         }
 
@@ -549,7 +590,8 @@ public class BaseApiTest {
      */
     @Configuration(proxyBeanMethods = false)
     @ImportAutoConfiguration({ JacksonAutoConfiguration.class,
-            HttpMessageConvertersAutoConfiguration.class, RestClientAutoConfiguration.class })
+            HttpMessageConvertersAutoConfiguration.class,
+            RestClientAutoConfiguration.class })
     public static class ClientConfiguration {
 
         /**

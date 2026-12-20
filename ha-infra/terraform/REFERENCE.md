@@ -13,15 +13,15 @@
   - ECS Cluster
   - `ha-dashboard` ECS Fargate service / task definition
   - `ha-api` ECS Fargate service / task definition
-  - `ha-root` API ECS Fargate service / task definition
+  - `ha-root-api` ECS Fargate service / task definition
   - `ha-track` ECS Fargate service / task definition
   - `ha-batch` 単発実行用ECS Fargate task definition
   - 各ECSタスク用CloudWatch Logs log group
 - サービスディスカバリ
   - Cloud Map private DNS namespace
-  - `ha-api` / `ha-root` API / `ha-track` 用Cloud Map service
+  - `ha-api` / `ha-root-api` / `ha-track` 用Cloud Map service（管理 API のサービス検出名は `ha-root` を維持）
 - コンテナイメージ
-  - `ha-dashboard` / `ha-api` / `ha-root` API / `ha-track` / `ha-batch` 用ECR repository
+  - `ha-dashboard` / `ha-api` / `ha-root-api` / `ha-track` / `ha-batch` 用ECR repository
   - 各ECR repositoryの未タグイメージをpushから1日後に削除するLifecycle Policy
 - データストア・キュー
   - RDS MySQL（`db_engine_version` の既定値は `9.7.4` LTS）とDB subnet group
@@ -44,7 +44,7 @@ ECS execution roleは各タスクのECRリポジトリとCloudWatch Logsのロ�
 Parameter Storeはexecution roleが `ssm:GetParameters`、アプリのtask roleが `ssm:GetParameter` を使用し、
 SQSのURL取得・送信はAPI通信ログ用キューに限定する。
 `ha-batch` のS3権限は `analysis/` と `monthly/healthinfo/` へのアップロードだけとし、
-`ha-batch` / `ha-root` APIのSES権限は実際に呼び出す `ses:SendEmail` だけを許可する。
+`ha-batch` / `ha-root-api`のSES権限は実際に呼び出す `ses:SendEmail` だけを許可する。
 S3の `s3:PutObjectAcl` は、現在の `AwsS3Component` がアップロード時に
 `bucket-owner-full-control` ACLを指定するため保持する。
 既存SecureStringがカスタマー管理KMSキーを使用する可能性があるため、SSM経由に限定した復号権限も保持する。
@@ -55,10 +55,10 @@ RDS用Security GroupはMySQLの接続元だけを許可し、送信ルールは�
 Step Functionsの `.sync` 連携で使うAthenaの監視・停止権限、Glueカタログ参照、
 S3のmultipart操作権限、CloudWatch Logsのログ配信権限は、サービス内部の処理に必要なため保持する。
 
-`ha-dashboard` / `ha-api` / `ha-root` API / `ha-batch` は、同じRDS databaseを同じアプリ用DBユーザで参照する。
+`ha-dashboard` / `ha-api` / `ha-root-api` / `ha-batch` は、同じRDS databaseを同じアプリ用DBユーザで参照する。
 `ha-track` はRDSを使用せず、環境ごとのDynamoDB tableを使用する。
 
-RDSのパスワードなどを保持するSSM Parameterと `ha-root/front` のS3 static websiteは既存リソースを参照し、このTerraformでは作成しない。
+RDSのパスワードなどを保持するSSM Parameterと `ha-root-front` のS3 static websiteは既存リソースを参照し、このTerraformでは作成しない。
 devのJava 4サービスには、ECSタスク定義の `secrets` が既存の `db_app_password_parameter_name` のSecureStringを `SPRING_DATASOURCE_PASSWORD` として渡す。接続先とユーザー名はタスク定義の `environment` で `SPRING_DATASOURCE_URL` と `SPRING_DATASOURCE_USERNAME` に設定する。
 アプリデータ用S3 bucketは `healthinfo-app-<app_env>` という名前でこのTerraformが作成する。
 

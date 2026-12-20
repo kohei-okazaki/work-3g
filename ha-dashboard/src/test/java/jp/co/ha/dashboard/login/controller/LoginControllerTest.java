@@ -2,8 +2,10 @@ package jp.co.ha.dashboard.login.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.beans.BeanUtils.*;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -16,13 +18,15 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.ui.ExtendedModelMap;
 
-import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
-import jp.co.ha.business.db.crud.read.UserHealthGoalSelectService;
-import jp.co.ha.business.healthInfo.service.impl.HealthInfoGraphServiceImpl;
+import jp.co.ha.business.db.crud.HealthInfoSearchService;
+import jp.co.ha.business.db.crud.UserHealthGoalSelectService;
+import jp.co.ha.business.healthinfo.service.impl.HealthInfoCalcServiceImpl;
+import jp.co.ha.business.login.service.impl.LoginOverviewServiceImpl;
 import jp.co.ha.common.db.SelectOption;
-import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
+import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoGraphServiceImpl;
+import jp.co.ha.dashboard.login.service.impl.LoginServiceImpl;
+import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.db.entity.HealthInfo;
-import jp.co.ha.db.entity.User;
 import jp.co.ha.db.entity.UserHealthGoal;
 
 /**
@@ -33,7 +37,7 @@ import jp.co.ha.db.entity.UserHealthGoal;
 public class LoginControllerTest {
 
     /** 本人の健康情報と当日の登録件数を返す検索先 */
-    private HealthInfoSearchService search;
+    private HealthInfoSearchService healthInfoSearchService;
     /** TOP画面を表示する検証対象 */
     private LoginController controller;
     /** 認証済み利用者の画面要求 */
@@ -42,9 +46,7 @@ public class LoginControllerTest {
     /** 目標体重を設定済みの本人の要求を用意する。 */
     @BeforeEach
     void setUp() {
-        var owner = new User();
-        owner.setSeqUserId(42L);
-        var principal = new DashboardAuthInfo(owner, 3L);
+        var principal = new DashboardAuthInfo(42L, 3L, Instant.now());
         request = new MockHttpServletRequest();
         request.setUserPrincipal(UsernamePasswordAuthenticationToken.authenticated(
                 principal, null, principal.getAuthorities()));
@@ -52,8 +54,12 @@ public class LoginControllerTest {
         var goal = new UserHealthGoal();
         goal.setWeight(new BigDecimal("60"));
         when(goals.findEnableById(42L)).thenReturn(Optional.of(goal));
-        search = mock(HealthInfoSearchService.class);
-        controller = new LoginController(search, goals, new HealthInfoGraphServiceImpl());
+        healthInfoSearchService = mock(HealthInfoSearchService.class);
+        controller =
+                new LoginController(
+                        instantiateClass(getResolvableConstructor(LoginServiceImpl.class),
+                                new LoginOverviewServiceImpl(healthInfoSearchService, goals,
+                        new HealthInfoCalcServiceImpl()), new HealthInfoGraphServiceImpl()));
     }
 
     /** 有効な登録がないときは未登録案内だけを表示し、目標との差分を計算しない。 */
@@ -91,8 +97,9 @@ public class LoginControllerTest {
         latest.setSeqHealthInfoId(2L);
         latest.setWeight(new BigDecimal("65"));
         latest.setHealthInfoRegDate(LocalDateTime.of(2024, 2, 29, 0, 0));
-        when(search.findBySeqUserId(eq(42L), any(SelectOption.class))).thenReturn(List.of(latest, previous));
-        when(search.countBySeqUserIdBetweenHealthInfoRegDate(eq(42L), any(), any())).thenReturn(1L);
+        when(healthInfoSearchService.findBySeqUserId(eq(42L), any(SelectOption.class)))
+                .thenReturn(List.of(latest, previous));
+        when(healthInfoSearchService.countBySeqUserIdBetweenHealthInfoRegDate(eq(42L), any(), any())).thenReturn(1L);
 
         var model = new ExtendedModelMap();
         assertEquals("login/top", controller.top(model, request));

@@ -183,6 +183,7 @@ resource "aws_ecs_task_definition" "track" {
         "gunicorn",
         "--bind", "0.0.0.0:${local.track_container_port}",
         "--access-logfile", "-",
+        "--access-logformat", "%(m)s %(s)s %(L)s",
         "--error-logfile", "-",
         "ha_track.wsgi:application",
       ]
@@ -200,6 +201,10 @@ resource "aws_ecs_task_definition" "track" {
         {
           name      = "DJANGO_SECRET_KEY"
           valueFrom = local.track_django_secret_key_parameter_arn
+        },
+        {
+          name      = "TRACK_SIGNING_KEY"
+          valueFrom = local.track_signing_key_parameter_arn
         }
       ]
 
@@ -345,6 +350,10 @@ resource "aws_ecs_task_definition" "batch" {
       environment = local.batch_environment
 
       secrets = [
+        {
+          name      = "TRACK_SIGNING_KEY"
+          valueFrom = local.track_signing_key_parameter_arn
+        },
         {
           name      = "SPRING_DATASOURCE_PASSWORD"
           valueFrom = local.db_app_password_parameter_arn

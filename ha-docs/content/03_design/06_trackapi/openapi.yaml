@@ -1,13 +1,13 @@
 openapi: 3.1.0
 info:
   title: 健康情報蓄積API 入出力仕様
-  version: 1.0.0
+  version: 2.0.0
   description: |
     健康情報連携APIの標準JSON要求と応答を定義する。
     内部処理は同じフォルダの「設計書_6.0.健康情報連携API.md」を参照する。
     接続先のホスト・ポートは実行環境に従う。
     resultは数値の0または1。文字列の"0"、"1"ではない。
-    アプリ固有の200/400応答と、Django REST frameworkなどの共通エラー応答を区別する。
+    アプリ固有の200/400/500応答と、Django REST frameworkなどの共通エラー応答を区別する。
 servers:
   - url: /
     description: ha-trackの配置先を基準とする相対URL
@@ -24,13 +24,18 @@ paths:
         ユーザIDと健康情報の配列を受け取り、DynamoDBに保存する。
         全体の入力検証に失敗した場合は書き込みを開始しない。
         入力検証後は配列順に処理し、各要素の例外を記録して後続要素の処理を続ける。
-        1件でも処理に失敗すると400を返すが、保存済みの要素は取り消さない。
-        空配列は許容し、書き込みをせず200を返す。
-        IDの正数制約、健康情報の値域、実在ユーザとの照合、BMIなどの再計算は行わない。
-        独自のAPIキー・トークン項目は定義していない。
-        DRFの認証・認可設定をこのビューでは上書きしておらず、未設定時の権限はAllowAnyとなる。
-        解析・認証・Content negotiationなどでビューの処理前に発生するエラーは、
-        resultとerror_messageによるアプリ固有の応答形式を保証しない。
+        保存失敗は500。保存済みの要素は取り消さない。空配列は200。
+        UTF-8 JSONのみ、最大65536バイト。重複キー、非有限数、未定義項目、クエリは拒否する。
+        署名対象は POST、/api/healthinfo/、X-Track-Timestamp、本文の生バイト列を
+        LFで連結したもの。末尾へのLF追加は行わない。
+      security:
+        - TrackHmac: []
+      parameters:
+        - in: header
+          name: X-Track-Timestamp
+          required: true
+          description: Unix秒。サーバー時刻との差は前後60秒まで。
+          schema: { type: string, pattern: '^[0-9]{10}$' }
       requestBody:
         required: true
         content:
@@ -68,17 +73,12 @@ paths:
                 synced_at: '2025/01/02 12:04:05'
         '400':
           description: |
-            入力検証の失敗、または各要素の変換・保存処理の失敗。
-            入力検証に失敗するとerror_messageは項目名に対応するエラーオブジェクトとなる。
-            各要素の処理に失敗するとerror_messageは失敗要素の配列となる。
-            エラー時はsynced_atを返さない。
-            不正JSONなどDRF共通処理の400は別形式となり、detailなどを返す場合がある。
+            入力検証失敗時は項目エラー、不正JSON等では共通エラーを返す。保存前に終了する。
           content:
             application/json:
               schema:
                 oneOf:
                   - $ref: '#/components/schemas/HealthInfoValidationErrorResponse'
-                  - $ref: '#/components/schemas/HealthInfoItemErrorResponse'
                   - $ref: '#/components/schemas/FrameworkErrorResponse'
               examples:
                 missingUserId:
@@ -105,88 +105,92 @@ paths:
                       health_infos:
                         non_field_errors:
                           - 'Expected a list of items but got type "str".'
-                writeFailure:
-                  summary: 0番目の要素の保存に失敗した
-                  value:
-                    result: 1
-                    error_message:
-                      - index: 0
-                        error: unexpected
-                        detail: DynamoDB is unavailable
+        '401':
+          description: 署名の欠落・不一致・期限外、または使用できる鍵がない
+        '403':
+          description: 連携権限がない
+        '406':
+          description: JSONで応答できないAccept指定
+        '413':
+          description: 本文が65536バイトを超えた
+        '415':
+          description: application/json以外
+        '429':
+          description: Batchの毎分600要求の制限を超えた
+        '500':
+          description: 要素別の保存失敗または内部エラー
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/HealthInfoItemErrorResponse'
+                  - type: object
+                    required: [result, error_message]
+                    additionalProperties: false
+                    properties:
+                      result: { type: integer, const: 1 }
+                      error_message: { type: string, const: internal_error }
+              example:
+                result: 1
+                error_message: [{ index: 0, error: storage_failed }]
         default:
-          description: |
-            Django/DRFや実行環境で発生する、上記以外の共通エラー応答。
-            未対応メソッド、認証、Content negotiation、未対応Content-Typeなどの失敗は、
-            アプリ固有のresult/error_message形式とは別に扱う。
-            内容やメディアタイプは各共通処理と設定に従う。
+          description: Django/DRFなどの共通エラー応答
 components:
+  securitySchemes:
+    TrackHmac:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Track-HMAC と半角空白に続けて、HMAC-SHA256の小文字16進64桁を指定する。
   schemas:
+    Identifier:
+      type: integer
+      format: int64
+      minimum: 1
+      maximum: 9223372036854775807
+      description: JSONの整数表記に限定する。
+    Measurement:
+      type: number
+      minimum: 0.001
+      maximum: 999.999
+      multipleOf: 0.001
+      description: 小数点以下は末尾のゼロを含めて3桁まで。
     HealthInfoSyncRequest:
       type: object
       required: [seq_user_id, health_infos]
-      additionalProperties: true
-      description: |
-        両項目とも必須で、nullは許容しない。
-        未定義のJSON項目は無視する。
-        既存Javaクライアントが送信するmigrate_flgも未定義項目であり、保存先の切り替えに使わない。
-        ここでは標準の送信型を示す。DRFのIntegerField/FloatFieldが変換できる
-        数値文字列なども受理するが、変換できない値は400となる。
+      additionalProperties: false
       properties:
         seq_user_id:
-          type: integer
-          description: |
-            ユーザID。DRFのIntegerFieldで整数に変換する。
-            正数限定や64ビット整数への範囲制限をアプリでは設けない。
-            0・負数も入力検証を通過する。ユーザの実在確認は行わない。
+          $ref: '#/components/schemas/Identifier'
+        migrate_flg:
+          type: boolean
+          description: 既存の連携フラグ。保存先の切り替えには使用しない。
         health_infos:
           type: array
           minItems: 0
-          description: |
-            健康情報の配列。必須で、nullは許容しない。
-            空配列を許容し、要素数の上限をアプリでは設けない。
-            各要素はnullでないオブジェクトであること。
+          maxItems: 100
           items:
             $ref: '#/components/schemas/HealthInfoSyncItem'
     HealthInfoSyncItem:
       type: object
       required: [seq_health_info_id, height, weight, bmi, standard_weight, created_at]
-      additionalProperties: true
-      description: |
-        全6項目が必須で、nullは許容しない。未定義項目は無視する。
-        各数値はDRFのIntegerField/FloatFieldによる型変換を行う。
-        身長・体重・BMI・標準体重の正数制約、最小値・最大値、相互の整合性は検証しない。
-        小数値はFloatFieldでPythonのfloatに変換した後、Decimal(str(値))として保存するため、
-        入力の小数桁を任意精度で保持することは保証しない。
+      additionalProperties: false
       properties:
         seq_health_info_id:
-          type: integer
-          description: |
-            健康情報ID。DRFのIntegerFieldで整数に変換する。
-            正数限定や64ビット整数への範囲制限をアプリでは設けない。
+          $ref: '#/components/schemas/Identifier'
         height:
-          type: number
-          description: 身長。DRFのFloatFieldで数値に変換する。
+          $ref: '#/components/schemas/Measurement'
         weight:
-          type: number
-          description: 体重。DRFのFloatFieldで数値に変換する。
+          $ref: '#/components/schemas/Measurement'
         bmi:
-          type: number
-          description: BMI。DRFのFloatFieldで数値に変換する。再計算は行わない。
+          $ref: '#/components/schemas/Measurement'
         standard_weight:
-          type: number
-          description: 標準体重。DRFのFloatFieldで数値に変換する。再計算は行わない。
+          $ref: '#/components/schemas/Measurement'
         created_at:
           type: string
-          minLength: 1
-          description: |
-            作成日時。基準形式はYYYY/MM/DD HH:MM:SS（例は日本時間）。
-            CharFieldが前後の空白を除去した後、Pythonのdatetime.strptimeの
-            %Y/%m/%d %H:%M:%Sで解析する。ゼロ埋めなどの許容範囲はstrptimeに従う。
-            RFC 3339/ISO 8601形式の日時文字列やタイムゾーンオフセットは指定しない。
-            省略・null・空文字・空白のみは400となり、現在日時への補完は行われない。
-            解析した日時は現在のタイムゾーン（既定設定はAsia/Tokyo）として解釈し、UTCに変換する。
-          examples:
-            - '2024/12/01 12:34:56'
+          pattern: '^[0-9]{4}/[0-9]{2}/[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$'
+          description: 実在する日本時間。UTCに変換して保存する。
+          example: '2024/12/01 12:34:56'
     HealthInfoSyncSuccessResponse:
       type: object
       required: [result, synced_at]
@@ -275,7 +279,7 @@ components:
           minItems: 1
           items:
             type: object
-            required: [index, error, detail]
+            required: [index, error]
             additionalProperties: false
             properties:
               index:
@@ -284,11 +288,7 @@ components:
                 description: 入力health_infos内の0始まりの位置。
               error:
                 type: string
-                const: unexpected
-                description: 捕捉した例外の固定識別子。
-              detail:
-                type: string
-                description: 捕捉した例外をstr(e)で文字列化した内容。
+                const: storage_failed
     FrameworkErrorResponse:
       type: object
       required: [detail]

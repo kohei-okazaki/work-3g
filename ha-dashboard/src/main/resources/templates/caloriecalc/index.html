@@ -1,188 +1,33 @@
 <!DOCTYPE html>
-<html lang="ja"
-  xmlns="http://www.w3.org/1999/xhtml"
-  xmlns:th="http://www.thymeleaf.org"
-  xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-  th:replace="~{layout/template :: layout(~{::title},~{::body/content()},~{::link})}">
-<head>
-<title>カロリー計算画面</title>
-<link>
-</head>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>カロリー計算</title></head>
 <body>
-
-  <div class="container my-5">
-    <div class="row justify-content-center">
-      <div class="col-md-10 col-lg-8">
-        <div class="card shadow border-0 rounded">
-          <div class="card-header bg-primary text-white">
-            <h4 class="mb-0">📝 カロリー計算</h4>
-          </div><!-- /.card-header -->
-
-          <div class="card-body bg-white">
-
-            <form id="calorieCalcForm" th:action="@{/caloriecalc/index}" method="post" th:object="${calorieCalcForm}">
-              <!-- エラーメッセージ -->
-              <div th:each="errField : ${#fields.errors()}" class="alert alert-danger" th:text="${errField}"></div>
-
-              <!-- 年齢 -->
-              <div class="form-group">
-                <label for="age" th:text="#{age}" class="control-label font-weight-bold"></label>
-                <span class="badge badge-danger ml-2">必須</span>
-                <div class="input-group">
-                  <input type="text" class="form-control" size="3" th:field="*{age}" placeholder="20" aria-describedby="age-addon" />
-                  <div class="input-group-append">
-                    <span class="input-group-text" id="age-addon">歳</span>
-                  </div><!-- /.input-group-append -->
-                </div><!-- /.input-group -->
-              </div><!-- /.form-group -->
-
-              <!-- 性別 -->
-              <div class="form-group">
-                <label class="control-label font-weight-bold" th:text="#{gender}"></label>
-                <div th:if="*{gender} == 0">男性</div>
-                <div th:if="*{gender} == 1">女性</div>
-              </div><!-- /.form-group -->
-
-              <!-- 身長 -->
-              <div class="form-group ">
-                <label class="control-label font-weight-bold" for="height" th:text="#{height}"></label>
-                <span class="badge badge-danger">必須</span>
-                <div class="input-group">
-                  <input type="text" class="form-control" size="12" th:field="*{height}" required placeholder="170.00" aria-describedby="height-addon" />
-                  <div class="input-group-append">
-                    <span class="input-group-text" id="height-addon">cm</span>
-                  </div><!-- /.input-group-append -->
-                </div><!-- /.input-group -->
-              </div><!-- /.form-group -->
-
-              <!-- 体重 -->
-              <div class="form-group ">
-                <label for="weight" th:text="#{weight}" class="control-label font-weight-bold"></label>
-                <span class="badge badge-danger">必須</span>
-                <div class="input-group">
-                  <input type="text" class="form-control" size="12" th:field="*{weight}" required placeholder="50.00" aria-describedby="weight-addon" />
-                  <div class="input-group-append">
-                    <span class="input-group-text" id="weight-addon">kg</span>
-                  </div><!-- /.input-group-append -->
-                </div><!-- /.input-group -->
-              </div><!-- /.form-group -->
-
-              <!-- 生活活動代謝 -->
-              <div class="form-group mb-3">
-                <label for="lifeWorkMetabolism" th:text="#{lifeWorkMetabolism}" class="control-label font-weight-bold"></label>
-                <span class="badge badge-danger">必須</span>
-                <a href="#lifeWorkMetabolismModal" data-toggle="modal" class="ml-2">生活活動代謝について</a>
-                <div class="input-group mt-1">
-                  <input type="text" class="form-control" size="12" th:field="*{lifeWorkMetabolism}" placeholder="消費カロリー" aria-describedby="metabolism-addon" />
-                  <div class="input-group-append">
-                    <span class="input-group-text" id="metabolism-addon">kcal</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- ボタンエリア -->
-              <div class="d-flex justify-content-between mt-4">
-                <input type="submit" class="btn btn-success w-45" value="計 算" />
-                <input type="reset" class="btn btn-secondary w-45" value="リセット" />
-              </div>
-            </form>
-
-            <!-- モーダル -->
-            <div th:replace="~{./caloriecalc/lifework-metabolism-model.html}"></div>
-
-            <!-- 結果 -->
-            <div th:if="${calcResult} != null" class="mt-4">
-              <div th:replace="~{./caloriecalc/result.html}"></div>
-            </div>
-
-          </div><!-- /.card-body -->
-        </div><!--/.card  -->
-      </div><!-- /.col-md-10 -->
-    </div><!-- /.row -->
-  </div><!-- /.container -->
-
-  <script>
-    $(function() {
-
-      jQuery("#calorieCalcForm").validationEngine({
-        promptPosition : "topLeft:0"
-      });
-
-      var mprogress = new Mprogress();
-      $("#age").on("change", function() {
-        var value = 0;
-        if ($('#age').val() !== '') {
-          value += 1;
-        }
-        if ($('#height').val() !== '') {
-          value += 1;
-        }
-        if ($('#weight').val() !== '') {
-          value += 1;
-        }
-        if ($('#lifeWorkMetabolism').val() !== '') {
-          value += 1;
-        }
-        var progressValue = value / 4;
-        mprogress.set(progressValue);
-      });
-
-      $("#height").on("change", function() {
-        var value = 0;
-        if ($('#age').val() !== '') {
-          value += 1;
-        }
-        if ($('#height').val() !== '') {
-          value += 1;
-        }
-        if ($('#weight').val() !== '') {
-          value += 1;
-        }
-        if ($('#lifeWorkMetabolism').val() !== '') {
-          value += 1;
-        }
-        var progressValue = value / 4;
-        mprogress.set(progressValue);
-      });
-
-      $("#weight").on("change", function() {
-        var value = 0;
-        if ($('#age').val() !== '') {
-          value += 1;
-        }
-        if ($('#height').val() !== '') {
-          value += 1;
-        }
-        if ($('#weight').val() !== '') {
-          value += 1;
-        }
-        if ($('#lifeWorkMetabolism').val() !== '') {
-          value += 1;
-        }
-        var progressValue = value / 4;
-        mprogress.set(progressValue);
-      });
-
-      $("#lifeWorkMetabolism").on("change", function() {
-        var value = 0;
-        if ($('#age').val() !== '') {
-          value += 1;
-        }
-        if ($('#height').val() !== '') {
-          value += 1;
-        }
-        if ($('#weight').val() !== '') {
-          value += 1;
-        }
-        if ($('#lifeWorkMetabolism').val() !== '') {
-          value += 1;
-        }
-        var progressValue = value / 4;
-        mprogress.set(progressValue);
-      });
-
-    });
-
-  </script>
+  <main>
+    <section class="ui-panel ui-form">
+      <form id="calorieCalcForm" th:action="@{/caloriecalc/index}" method="post" th:object="${calorieCalcForm}"
+            class="grid min-w-0 gap-5" data-progress-fields="age height weight lifeWorkMetabolism">
+        <h1 class="ui-title">カロリー計算</h1>
+        <progress th:replace="~{layout/ui/components :: progress}"></progress>
+        <th:block th:replace="~{layout/ui/components :: errors}"></th:block>
+        <p class="ui-note" th:if="*{gender != null}">登録されている性別
+          <strong class="ml-2 text-ink" th:text="*{gender == '0'} ? '男性' : '女性'"></strong>
+        </p>
+        <div th:replace="~{layout/ui/components :: number('age', #{age}, '歳', '20', false)}"></div>
+        <div th:replace="~{layout/ui/components :: number('height', #{height}, 'cm', '170.00', false)}"></div>
+        <div th:replace="~{layout/ui/components :: number('weight', #{weight}, 'kg', '50.00', false)}"></div>
+        <div th:replace="~{layout/ui/components :: number('lifeWorkMetabolism', #{lifeWorkMetabolism}, 'kcal', '消費カロリー', false)}"></div>
+        <button type="button" class="ui-link flex min-h-11 items-center gap-2 text-sm" x-on:click="openDialog"
+                data-dialog="lifeWorkMetabolismModal" aria-haspopup="dialog">
+          <span data-lucide="circle-question-mark"></span>生活活動代謝について
+        </button>
+        <div th:replace="~{layout/ui/components :: actions('計 算')}"></div>
+      </form>
+    </section>
+    <th:block th:if="${calcResult != null}">
+      <section th:replace="~{caloriecalc/result :: result}"></section>
+    </th:block>
+    <dialog th:replace="~{layout/ui/components :: modal('lifeWorkMetabolismModal', '生活活動代謝について', ~{caloriecalc/lifework-metabolism-model :: explanation})}"></dialog>
+  </main>
 </body>
 </html>

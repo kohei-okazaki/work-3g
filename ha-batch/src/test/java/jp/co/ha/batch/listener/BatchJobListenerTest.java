@@ -1,9 +1,9 @@
 package jp.co.ha.batch.listener;
 
-import static jp.co.ha.business.api.slack.SlackApiComponent.ContentType.BATCH;
-import static jp.co.ha.common.exception.CommonErrorCode.DB_NO_DATA;
-import static jp.co.ha.common.exception.CommonErrorCode.UNEXPECTED_ERROR;
+import static jp.co.ha.business.api.slack.SlackApiComponent.ContentType.*;
+import static jp.co.ha.common.exception.CommonErrorCode.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import org.junit.jupiter.api.Test;
@@ -75,12 +75,16 @@ public class BatchJobListenerTest {
         job.addFailureException(business);
         job.addFailureException(unexpected);
         var locale = LocaleContextHolder.getLocale();
-        when(messages.getMessage(DB_NO_DATA.getOuterErrorCode(), null, locale)).thenReturn("未登録");
-        when(messages.getMessage(UNEXPECTED_ERROR.getOuterErrorCode(), null, locale)).thenReturn("異常");
+        when(messages.getMessage(DB_NO_DATA.getOuterErrorCode(), null, locale))
+                .thenReturn("未登録");
+        when(messages.getMessage(UNEXPECTED_ERROR.getOuterErrorCode(), null, locale))
+                .thenReturn("異常");
         listener.afterJob(job);
         verify(slack).sendError(BATCH, business);
         verify(slack).sendError(BATCH, unexpected);
-        verify(slack, atLeastOnce()).send(eq(BATCH), contains("未登録(" + DB_NO_DATA.getOuterErrorCode() + ")"));
-        verify(slack, atLeastOnce()).send(eq(BATCH), contains("異常(" + UNEXPECTED_ERROR.getOuterErrorCode() + ")"));
+        verify(slack, atLeastOnce()).send(eq(BATCH),
+                contains("未登録(" + DB_NO_DATA.getOuterErrorCode() + ")"));
+        verify(slack, atLeastOnce()).send(eq(BATCH),
+                contains("異常(" + UNEXPECTED_ERROR.getOuterErrorCode() + ")"));
     }
 }

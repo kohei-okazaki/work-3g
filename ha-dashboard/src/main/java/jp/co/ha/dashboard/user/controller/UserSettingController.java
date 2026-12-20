@@ -1,16 +1,14 @@
 package jp.co.ha.dashboard.user.controller;
 
 import static jp.co.ha.business.exception.DashboardErrorCode.ILLEGAL_ACCESS_ERROR;
-import static jp.co.ha.dashboard.view.DashboardView.ACCOUNT_SETTING_COMPLETE;
 import static jp.co.ha.dashboard.view.DashboardView.ACCOUNT_SETTING_CONFIRM;
 import static jp.co.ha.dashboard.view.DashboardView.ACCOUNT_SETTING_INPUT;
 import static jp.co.ha.dashboard.view.DashboardView.LOGIN;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -21,18 +19,16 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-import jp.co.ha.business.component.UserComponent;
-import jp.co.ha.business.component.annotation.MultiSubmitToken;
-import jp.co.ha.business.dto.UserDto;
 import jp.co.ha.business.exception.BusinessException;
-import jp.co.ha.business.healthInfo.type.GenderType;
+import jp.co.ha.business.user.dto.UserDto;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
-import jp.co.ha.common.type.CommonFlag;
 import jp.co.ha.common.web.controller.BaseWizardController;
-import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
+import jp.co.ha.dashboard.security.DashboardAuthInfo;
+import jp.co.ha.dashboard.security.DashboardSession;
+import jp.co.ha.dashboard.security.MultiSubmitToken;
 import jp.co.ha.dashboard.user.form.UserSettingForm;
-import jp.co.ha.db.entity.custom.CompositeUser;
+import jp.co.ha.dashboard.user.service.UserSettingService;
 
 /**
  * 健康管理_ユーザ設定コントローラ
@@ -46,22 +42,27 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
     /** セッションキー：フォーム */
     private static final String SESSION_KEY_FORM = "userSettingForm";
 
-    /** ログイン中の利用者の設定を取得し、変更を保存するコンポーネント */
-    private final UserComponent userComponent;
-    /** 確認済みの設定フォームをセッションで管理するコンポーネント */
+    /** 利用者の登録・設定 */
+    private final UserSettingService userSettingService;
+    /** 確定前の入力を保持するセッション */
     private final SessionComponent sessionComponent;
+    /** ログアウト時にCookieを破棄するリクエスト単位のレスポンス */
+    private final HttpServletResponse response;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param userComponent
-     *     ログイン中の利用者の設定を取得し、変更を保存するコンポーネント
+     * @param userSettingService
+     *     利用者の登録・設定
      * @param sessionComponent
-     *     確認済みの設定フォームをセッションで管理するコンポーネント
+     *     確定前の入力を保持するセッション
+     * @param response
+     *     処理中のレスポンス
      */
-    UserSettingController(UserComponent userComponent,
-            SessionComponent sessionComponent) {
-        this.userComponent = userComponent;
+    UserSettingController(UserSettingService userSettingService,
+            SessionComponent sessionComponent, HttpServletResponse response) {
+        this.response = response;
+        this.userSettingService = userSettingService;
         this.sessionComponent = sessionComponent;
     }
 
@@ -79,15 +80,15 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
 
         Long seqUserId = DashboardAuthInfo.requireUserId(request);
 
-        CompositeUser user = userComponent.getUserBySeqUserId(seqUserId)
-                .orElseThrow(() -> new AccessDeniedException("設定を取得できません"));
-        model.addAttribute("passwordExpire", user.getPasswordExpire());
-        return getForm(user);
+        return userSettingService.load(seqUserId, model);
     }
 
     @Override
     @GetMapping("/input")
     public String input(Model model, HttpServletRequest request) throws BaseException {
+        if (request.getSession(false) != null) {
+            sessionComponent.removeValue(request.getSession(false), SESSION_KEY_FORM);
+        }
         return getView(model, ACCOUNT_SETTING_INPUT);
     }
 
@@ -97,12 +98,19 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
     public String confirm(Model model, @Valid UserSettingForm form,
             BindingResult result, HttpServletRequest request) throws BaseException {
 
+        sessionComponent.removeValue(request.getSession(), SESSION_KEY_FORM);
         if (result.hasErrors()) {
             return getView(model, ACCOUNT_SETTING_INPUT);
         }
 
-        // sessionにユーザ設定form情報を保持
-        sessionComponent.setValue(request.getSession(), SESSION_KEY_FORM, form);
+        var prepared = userSettingService.prepare(DashboardAuthInfo.requireUserId(request), form);
+        form.setCurrentPassword(null);
+        form.setPassword(null);
+        if (prepared.isEmpty()) {
+            result.rejectValue("currentPassword", "invalid", "現在のパスワードを確認してください");
+            return getView(model, ACCOUNT_SETTING_INPUT);
+        }
+        sessionComponent.setValue(request.getSession(), SESSION_KEY_FORM, prepared.get());
 
         return getView(model, ACCOUNT_SETTING_CONFIRM);
     }
@@ -113,72 +121,16 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
     public String complete(Model model, UserSettingForm form,
             HttpServletRequest request) throws BaseException {
 
-        // sessionよりユーザ設定form情報を取得
-        UserSettingForm userSettingForm = sessionComponent
-                .getValue(request.getSession(), SESSION_KEY_FORM, UserSettingForm.class)
+        UserDto prepared = sessionComponent
+                .getValue(request.getSession(), SESSION_KEY_FORM, UserDto.class)
                 .orElseThrow(() -> new BusinessException(ILLEGAL_ACCESS_ERROR,
                         "不正リクエストエラーです"));
 
-        UserDto dto = new UserDto();
-        dto.setSeqUserId(DashboardAuthInfo.requireUserId(request));
-        dto.setPassword(userSettingForm.getPassword());
-        dto.setRemarks(userSettingForm.getRemarks());
-        dto.setMailAddress(userSettingForm.getMailAddress());
-        dto.setGenderType(userSettingForm.getGenderType());
-        dto.setBirthDate(userSettingForm.getBirthDate());
-        dto.setGoalWeight(userSettingForm.getGoalWeight());
-        dto.setDeleteFlag(CommonFlag.of(userSettingForm.getDeleteFlag()).get());
-        dto.setHeaderFlag(CommonFlag.of(userSettingForm.getHeaderFlag()).get());
-        dto.setFooterFlag(CommonFlag.of(userSettingForm.getFooterFlag()).get());
-        dto.setMaskFlag(CommonFlag.of(userSettingForm.getMaskFlag()).get());
-        dto.setEnclosureCharFlag(
-                CommonFlag.of(userSettingForm.getEnclosureCharFlag()).get());
-
-        // form情報から更新処理を行う
-        userComponent.executeUpdateUser(dto);
-
         sessionComponent.removeValue(request.getSession(), SESSION_KEY_FORM);
+        boolean withdrawn = userSettingService.update(DashboardAuthInfo.requireUserId(request), prepared);
 
-        if (CommonFlag.of(userSettingForm.getDeleteFlag()).get()) {
-            // ユーザ削除時はセッションを削除してログイン画面へ遷移
-            SecurityContextHolder.clearContext();
-            request.getSession().invalidate();
-            return redirectView(LOGIN);
-        }
-
-        return getView(model, ACCOUNT_SETTING_COMPLETE);
-    }
-
-    /**
-     * 設定画面で編集できる項目だけを初期化する。
-     *
-     * @param user
-     *     本人の現在の設定
-     * @return パスワード未入力の設定フォーム
-     */
-    private UserSettingForm getForm(CompositeUser user) {
-        UserSettingForm form = new UserSettingForm();
-        form.setRemarks(user.getRemarks());
-        form.setMailAddress(user.getMailAddress());
-        form.setBirthDate(user.getBirthDate());
-        form.setGoalWeight(user.getGoalWeight());
-        form.setGenderType(GenderType.of(user.getGenderType()).getValue());
-        form.setDeleteFlag(user.isDeleteFlag()
-                ? CommonFlag.TRUE.getValue()
-                : CommonFlag.FALSE.getValue());
-        form.setHeaderFlag(user.isHeaderFlag()
-                ? CommonFlag.TRUE.getValue()
-                : CommonFlag.FALSE.getValue());
-        form.setFooterFlag(user.isFooterFlag()
-                ? CommonFlag.TRUE.getValue()
-                : CommonFlag.FALSE.getValue());
-        form.setMaskFlag(user.isMaskFlag()
-                ? CommonFlag.TRUE.getValue()
-                : CommonFlag.FALSE.getValue());
-        form.setEnclosureCharFlag(user.isEnclosureCharFlag()
-                ? CommonFlag.TRUE.getValue()
-                : CommonFlag.FALSE.getValue());
-        return form;
+        DashboardSession.logout(request, response);
+        return redirectView(LOGIN) + (withdrawn ? "" : "?updated=true");
     }
 
     /**
@@ -189,7 +141,7 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
      */
     @InitBinder("userSettingForm")
     public void initBinder(WebDataBinder binder) {
-        binder.setAllowedFields("password", "deleteFlag", "remarks",
+        binder.setAllowedFields("currentPassword", "password", "deleteFlag", "remarks",
                 "mailAddress", "genderType", "birthDate",
                 "goalWeight", "headerFlag", "footerFlag",
                 "maskFlag", "enclosureCharFlag");

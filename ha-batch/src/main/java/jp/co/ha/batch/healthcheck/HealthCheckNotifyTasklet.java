@@ -50,7 +50,8 @@ public class HealthCheckNotifyTasklet implements Tasklet {
      * @param slack
      *     ヘルスチェックの成否をSlackへ通知するコンポーネント
      */
-    public HealthCheckNotifyTasklet(AwsSystemsManagerComponent ssm, AwsSesComponent ses,
+    public HealthCheckNotifyTasklet(AwsSystemsManagerComponent ssm,
+            AwsSesComponent ses,
             SlackApiComponent slack) {
         this.ssm = ssm;
         this.ses = ses;
@@ -77,7 +78,8 @@ public class HealthCheckNotifyTasklet implements Tasklet {
             // 成功以外の場合
             LOG.error("%s  server down"
                     .formatted(executionContext.getString(KEY_API_NAME)));
-            ses.sendMail(ssm.getValue(AwsSystemsManagerComponent.KEY_SYSTEM_MAILADDRESS),
+            ses.sendMail(
+                    ssm.getValue(AwsSystemsManagerComponent.KEY_SYSTEM_MAILADDRESS),
                     executionContext.getString(KEY_TITLE_TEXT), TEMPLATE_ID);
             slack.send(ContentType.BATCH,
                     "%s server down".formatted(executionContext.getString(KEY_API_NAME)));

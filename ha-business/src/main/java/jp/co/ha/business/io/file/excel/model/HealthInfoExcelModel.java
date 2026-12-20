@@ -105,7 +105,7 @@ public class HealthInfoExcelModel implements BaseExcelModel {
     /**
      * 健康情報作成日時を返す
      *
-     * @return 健康情報を登録した日時
+     * @return 健康情報作成日時
      */
     public LocalDateTime getHealthInfoRegDate() {
         return healthInfoRegDate;

@@ -1,11 +1,7 @@
 package jp.co.ha.common.web.api;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 import java.io.IOException;
 import java.net.URI;
@@ -53,7 +49,8 @@ public class ApiLoggingTest {
         when(response.getHeaders()).thenReturn(HttpHeaders.EMPTY);
         when(execution.execute(request, body)).thenReturn(response);
 
-        assertSame(response, new LoggingInterceptor().intercept(request, body, execution));
+        assertSame(response,
+                new LoggingInterceptor().intercept(request, body, execution));
         verify(execution).execute(request, body);
     }
 
@@ -66,7 +63,8 @@ public class ApiLoggingTest {
     @Test
     void aspectPreservesReturnValuesAndExceptions() throws Throwable {
         ProceedingJoinPoint joinPoint = mock(ProceedingJoinPoint.class);
-        when(joinPoint.getArgs()).thenReturn(new Object[] { new ApiMessage(), new ApiConnectInfo() });
+        when(joinPoint.getArgs())
+                .thenReturn(new Object[] { new ApiMessage(), new ApiConnectInfo() });
         BaseApiResponse response = new ApiMessage();
         when(joinPoint.proceed()).thenReturn(response);
         assertSame(response, new ApiConnectAspect().outApiLog(joinPoint));
@@ -82,7 +80,8 @@ public class ApiLoggingTest {
     @Test
     void rendersAnEntityAsJson() {
         String json = new ApiMessage().toString();
-        assertEquals("ok", JsonMapper.builder().build().readTree(json).get("message").asString());
+        assertEquals("ok",
+                JsonMapper.builder().build().readTree(json).get("message").asString());
     }
 
     /**
@@ -90,7 +89,8 @@ public class ApiLoggingTest {
      *
      * @version 1.0.0
      */
-    public static class ApiMessage extends JsonEntity implements BaseApiRequest, BaseApiResponse {
+    public static class ApiMessage extends JsonEntity
+            implements BaseApiRequest, BaseApiResponse {
 
         /**
          * ログに出力するかを検証するメッセージ本文を取得する。

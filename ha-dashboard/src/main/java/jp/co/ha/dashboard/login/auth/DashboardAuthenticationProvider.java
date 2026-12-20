@@ -5,6 +5,7 @@ import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_EXIST;
 import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_EXPIRED;
 import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_INVALID_PASSWORD;
 
+import java.time.Instant;
 import java.util.Optional;
 
 import org.springframework.dao.DataAccessException;
@@ -19,13 +20,14 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 
-import jp.co.ha.business.component.UserComponent;
-import jp.co.ha.business.db.crud.read.AccountRecoverySearchService;
 import jp.co.ha.business.exception.DashboardErrorCode;
 import jp.co.ha.business.login.LoginCheck;
 import jp.co.ha.business.login.LoginCheckResult;
+import jp.co.ha.business.login.service.LoginVersionService;
+import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.dashboard.security.DashboardAuthInfo;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * 健康管理ダッシュボード認証Provider
@@ -36,28 +38,28 @@ import jp.co.ha.db.entity.User;
 public class DashboardAuthenticationProvider implements AuthenticationProvider {
 
     /** メールアドレスによる利用者の検索とログイン状態の検証を行うコンポーネント */
-    private final UserComponent userComponent;
+    private final UserAccountService userAccountService;
     /** パスワードとアカウント状態の判定 */
     private final LoginCheck loginCheck;
 
-    /** 認証中にパスワードが更新されていない場合に回復バージョンを取得するサービス */
-    private final AccountRecoverySearchService accountRecoverySearchService;
+    /** パスワードとメールアドレスを再照合し認証世代を取得するサービス */
+    private final LoginVersionService loginVersionService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param userComponent
+     * @param userAccountService
      *     メールアドレスによる利用者の検索とログイン状態の検証を行うコンポーネント
      * @param loginCheck
      *     パスワードとアカウント状態の判定
-     * @param accountRecoverySearchService
-     *     認証中にパスワードが更新されていない場合に回復バージョンを取得するサービス
+     * @param loginVersionService
+     *     パスワードとメールアドレスを再照合し認証世代を取得するサービス
      */
-    public DashboardAuthenticationProvider(UserComponent userComponent, LoginCheck loginCheck,
-            AccountRecoverySearchService accountRecoverySearchService) {
-        this.userComponent = userComponent;
+    public DashboardAuthenticationProvider(UserAccountService userAccountService, LoginCheck loginCheck,
+            LoginVersionService loginVersionService) {
+        this.userAccountService = userAccountService;
         this.loginCheck = loginCheck;
-        this.accountRecoverySearchService = accountRecoverySearchService;
+        this.loginVersionService = loginVersionService;
     }
 
     @Override
@@ -69,20 +71,20 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
         String password = credentials == null ? "" : credentials.toString();
 
         try {
-            Optional<User> user = userComponent.findByMailAddress(mailAddress);
+            Optional<DashboardUserInfo> user = userAccountService.findByMailAddress(mailAddress);
             LoginCheckResult checkResult = loginCheck.check(user, password);
             if (checkResult.hasError()) {
                 throw toAuthenticationException(checkResult.getErrorCode());
             }
 
-            User authenticated = user.get();
-            Long recoveryVersion = accountRecoverySearchService.findLoginVersion(
-                    authenticated.getSeqUserId(), authenticated.getPassword());
+            DashboardUserInfo authenticated = user.get();
+            Long recoveryVersion = loginVersionService.findLoginVersion(
+                    authenticated.getSeqUserId(), authenticated.getPassword(), mailAddress);
             if (recoveryVersion == null) {
                 throw toAuthenticationException(ACCOUNT_INVALID_PASSWORD);
             }
-            DashboardAuthInfo principal = new DashboardAuthInfo(authenticated,
-                    recoveryVersion);
+            DashboardAuthInfo principal = new DashboardAuthInfo(authenticated.getSeqUserId(),
+                    recoveryVersion, Instant.now());
             return new UsernamePasswordAuthenticationToken(principal, null,
                     principal.getAuthorities());
         } catch (@SuppressWarnings("unused") DataAccessException e) {

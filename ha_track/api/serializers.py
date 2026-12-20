@@ -1,30 +1,101 @@
-from datetime import datetime
+import json
+from datetime import UTC, datetime
+from decimal import Decimal, InvalidOperation
 
 from django.utils import timezone
 from rest_framework import serializers
+from rest_framework.exceptions import ParseError
+from rest_framework.parsers import JSONParser
 
 
-class HealthInfoItemSerializer(serializers.Serializer):
-    seq_health_info_id = serializers.IntegerField(label="health info ID", required=True)
-    height = serializers.FloatField(label="height", required=True)
-    weight = serializers.FloatField(label="weight", required=True)
-    bmi = serializers.FloatField(label="BMI", required=True)
-    standard_weight = serializers.FloatField(label="standard weight", required=True)
-    created_at = serializers.CharField(label="created at", required=True)
+def unique_object(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Duplicate field")
+    return result
+
+
+def reject_constant(value):
+    raise ValueError("Non-finite number")
+
+
+class HealthInfoParser(JSONParser):
+    def parse(self, stream, media_type=None, parser_context=None):
+        try:
+            return json.loads(
+                stream.read().decode("utf-8"),
+                object_pairs_hook=unique_object,
+                parse_float=Decimal,
+                parse_constant=reject_constant,
+            )
+        except (ValueError, InvalidOperation, RecursionError) as exc:
+            raise ParseError() from exc
+
+
+class StrictSerializer(serializers.Serializer):
+    def to_internal_value(self, data):
+        if isinstance(data, dict) and data.keys() - self.fields.keys():
+            raise serializers.ValidationError({"non_field_errors": ["Unknown field."]})
+        return super().to_internal_value(data)
+
+
+class IdentifierField(serializers.IntegerField):
+    def to_internal_value(self, data):
+        if not isinstance(data, int) or isinstance(data, bool) or not 1 <= data <= 2**63 - 1:
+            self.fail("invalid")
+        return data
+
+
+class MeasurementField(serializers.Field):
+    default_error_messages = {"invalid": "Expected a positive DECIMAL(6,3)."}
+
+    def to_internal_value(self, data):
+        if not isinstance(data, int | float | Decimal) or isinstance(data, bool):
+            self.fail("invalid")
+        value = Decimal(str(data))
+        if (
+            not value.is_finite()
+            or not Decimal("0.001") <= value <= Decimal("999.999")
+            or value.as_tuple().exponent < -3
+        ):
+            self.fail("invalid")
+        return value
+
+
+class HealthInfoItemSerializer(StrictSerializer):
+    seq_health_info_id = IdentifierField()
+    height = MeasurementField()
+    weight = MeasurementField()
+    bmi = MeasurementField()
+    standard_weight = MeasurementField()
+    created_at = serializers.CharField(trim_whitespace=False)
 
     def validate_created_at(self, value: str):
-        if not value:
-            return None
-
+        if not value.strip():
+            raise serializers.ValidationError("Blank timestamp.", code="blank")
         try:
             dt = datetime.strptime(value, "%Y/%m/%d %H:%M:%S")
-            return timezone.make_aware(dt, timezone.get_current_timezone())
-        except Exception as exc:
+            if dt.strftime("%Y/%m/%d %H:%M:%S") != value:
+                raise ValueError
+            aware = timezone.make_aware(dt, timezone.get_current_timezone())
+            aware.astimezone(UTC)
+            return aware
+        except (ValueError, OverflowError) as exc:
             raise serializers.ValidationError(
                 "created_at must be specified in 'YYYY/MM/DD HH:MM:SS' format"
             ) from exc
 
 
-class HealthInfoPayloadSerializer(serializers.Serializer):
-    seq_user_id = serializers.IntegerField(label="user ID", required=True)
-    health_infos = HealthInfoItemSerializer(label="health info list", many=True)
+class HealthInfoPayloadSerializer(StrictSerializer):
+    seq_user_id = IdentifierField()
+    health_infos = HealthInfoItemSerializer(many=True, max_length=100)
+    migrate_flg = serializers.BooleanField(required=False)
+
+    def to_internal_value(self, data):
+        if (
+            isinstance(data, dict)
+            and "migrate_flg" in data
+            and not isinstance(data["migrate_flg"], bool)
+        ):
+            raise serializers.ValidationError({"migrate_flg": ["Expected a boolean."]})
+        return super().to_internal_value(data)

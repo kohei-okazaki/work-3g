@@ -3,12 +3,14 @@
 
 ## 01_構成図
 
-### 健康情報登録フロー
+[システム全体図](ARCHITECTURE.md#システム全体) と [Maven の依存関係](ARCHITECTURE.md#Maven-モジュールの依存方向) を参照してください。
+
+### 健康情報登録フロー（分割前の構成）
 ![healthinfo_flow](ha-tools/other_tools/png/healthinfo_flow.png)
 
 ## 02_環境構築手順
 
-ローカル開発にはWSL2とDocker Composeを使用します。WSL2のシェルを開き、リポジトリのルートからビルドと起動を行います。初期設定、Mavenビルド、Flywayの手動操作、バッチの入力ファイル配置は [ローカル開発手順](ha-build/README.md) を参照してください。
+ローカル開発にはWSL2とDocker Composeを使用します。WSL2のシェルを開き、リポジトリのルートからビルドと起動を行います。初期設定、Mavenビルド、Flywayの手動操作、バッチの入力ファイル配置は [ローカル開発手順](ha-tools/docker/README.md) を参照してください。
 
 ドキュメントサイトの起動・静的ファイル生成にはWSL2上のNode.jsとnpmを使用します。[ha-docsの手順](ha-docs/README.md#build-setup)
 
@@ -35,11 +37,11 @@
   - Java25
   - SpringBatch
 
-### ha-root  
-健康管理アプリの管理者用サイト。   
-  - Java25
-  - SpringBoot
-  - Vue.js
+### ha-root-api
+[管理者用 API](ha-root-api/README.md) は Java 25 と Spring Boot で構築し、Maven で検証します。
+
+### ha-root-front
+[管理者用画面](ha-root-front/README.md) は Nuxt と Vue.js を使用します。npm で個別にビルドし、ブラウザーから管理 API を呼び出します。
 
 ### ha-business  
 以下のプロジェクトで共通的に使うbusinessロジックを定義。  
@@ -48,7 +50,7 @@
 | ha-api |
 | ha-batch |
 | ha-dashboard |
-| ha-root |
+| ha-root-api |
 
 ### ha-db  
 以下のMavenプロジェクトで共通的に使うTableに対応したEntityとMapperのみを定義。  
@@ -61,7 +63,7 @@ V1.0.5 から一般ユーザと管理者のパスワードを BCrypt に統一�
 | ha-batch |
 | ha-business |
 | ha-dashboard |
-| ha-root |
+| ha-root-api |
 
 ### ha-common  
 以下のMavenプロジェクトで共通的に使う共通処理を定義。  
@@ -72,10 +74,10 @@ V1.0.5 から一般ユーザと管理者のパスワードを BCrypt に統一�
 | ha-business |
 | ha-dashboard |
 | ha-db |
-| ha-root |
+| ha-root-api |
 
 ### ha-tools  
-DB定義からのDDL/DML生成、API自動テスト、ローカル開発用の補助ツールを管理。
+[ローカル開発環境](ha-tools/docker/README.md)、DB定義からのDDL/DML生成、API自動テスト、ローカル開発用の補助ツールを管理。
 
 ### ha-pom  
 以下のプロジェクトで共通的に使う外部ライブラリを定義したpomプロジェクト。
@@ -87,15 +89,12 @@ DB定義からのDDL/DML生成、API自動テスト、ローカル開発用の�
 | ha-common |
 | ha-dashboard |
 | ha-db |
-| ha-root |
+| ha-root-api |
 
 ### ha_track
 健康情報蓄積用プロジェクト（サービス名：ha-track）。
-  - Python3.14.8
+  - Python3.14.11
   - Django rest framework
-
-### ha-build  
-[ha-build](ha-build/README.md) でWSL2上のローカル開発用Docker Compose設定と起動スクリプトを管理。
 
 ### ha-infra
 [ha-infra](ha-infra/README.md) でAWSのTerraform定義とCI/CDのビルド仕様・デプロイスクリプトを管理。
@@ -106,7 +105,7 @@ API設計書・DB定義・AWSローカル検証資料とドキュメントサイ
 ## 04_AI 開発ルールの管理
 
 [ルート AGENTS.md](AGENTS.md) の対応表から、作業に関係する規約だけを選ぶ。
-たとえば管理画面だけなら [画面の指示](ha-root/front/AGENTS.md) と Vue 規約、DB 定義なら [DB の指示](ha-db/AGENTS.md) と DB 規約を使う。
+たとえば管理画面だけなら [画面の指示](ha-root-front/AGENTS.md) と Vue 規約、DB 定義なら [DB の指示](ha-db/AGENTS.md) と DB 規約を使う。
 設計書の文言修正は [設計書管理](ha-docs/AGENTS.md) を参照する。複数領域では参照先を合わせる。
 
 ### 読み込み範囲
@@ -115,7 +114,7 @@ Codex は開始時に個人設定を確認し、プロジェクトルートか�
 同じ階層では空でない `AGENTS.override.md`、`AGENTS.md`、設定した代替名の順に最初の1件を使う。
 プロジェクト指示の合計上限は既定で 32 KiB（`project_doc_max_bytes`）。
 VS Code のエディターで開いたファイルと、Codex の作業ディレクトリは区別する。
-たとえばルート開始で `ha-root/front/` を編集する場合、ルートの指示に従って `ha-root/`、`ha-root/front/` の順で指示の有無を確認し、Vue 規約を明示的に読む。
+たとえばルート開始で `ha-root-front/` を編集する場合、ルートの指示に従って `ha-root-front/` で指示の有無を確認し、Vue 規約を明示的に読む。
 `.agents/guidelines/` のファイルやリンク先の自動読み込みは前提にしない。
 
 変更後は新しいセッションで作業ディレクトリと参照した指示の一覧を確認する。

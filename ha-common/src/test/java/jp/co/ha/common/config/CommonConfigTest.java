@@ -1,6 +1,6 @@
 package jp.co.ha.common.config;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -19,9 +19,9 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.validation.autoconfigure.ValidationAutoConfiguration;
 import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.web.util.ServletRequestPathUtils;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.handler.MappedInterceptor;
+import org.springframework.web.util.ServletRequestPathUtils;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import jp.co.ha.common.system.SystemProperties;
@@ -41,11 +41,14 @@ public class CommonConfigTest {
     @Test
     void createsCommonBeanValidator() {
         new ApplicationContextRunner()
-                .withConfiguration(AutoConfigurations.of(ValidationAutoConfiguration.class))
+                .withConfiguration(
+                        AutoConfigurations.of(ValidationAutoConfiguration.class))
                 .run(context -> {
                     assertThat(context).hasSingleBean(Validator.class);
-                    var validator = new CommonConfig().beanValidator(context.getBean(Validator.class));
-                    assertTrue(validator.validate(new SystemProperties(null, null)).hasError());
+                    var validator = new CommonConfig()
+                            .beanValidator(context.getBean(Validator.class));
+                    assertTrue(validator.validate(new SystemProperties(null, null))
+                            .hasError());
                 });
     }
 
@@ -64,7 +67,8 @@ public class CommonConfigTest {
                 .withPropertyValues("system.paging=20", "system.env=" + value)
                 .run(context -> {
                     assertThat(context).hasSingleBean(SystemProperties.class);
-                    assertEquals(new SystemProperties("20", environment), context.getBean(SystemProperties.class));
+                    assertEquals(new SystemProperties("20", environment),
+                            context.getBean(SystemProperties.class));
                 });
     }
 
@@ -81,7 +85,8 @@ public class CommonConfigTest {
                 .withPropertyValues(property)
                 .run(context -> {
                     assertThat(context).hasFailed();
-                    assertThat(context.getStartupFailure()).hasRootCauseInstanceOf(BindValidationException.class);
+                    assertThat(context.getStartupFailure())
+                            .hasRootCauseInstanceOf(BindValidationException.class);
                 });
     }
 
@@ -94,7 +99,8 @@ public class CommonConfigTest {
                 .withPropertyValues("system.paging=20", "system.env=unknown")
                 .run(context -> {
                     assertThat(context).hasFailed();
-                    assertThat(context.getStartupFailure()).hasStackTraceContaining("system.env");
+                    assertThat(context.getStartupFailure())
+                            .hasStackTraceContaining("system.env");
                 });
     }
 
@@ -102,12 +108,14 @@ public class CommonConfigTest {
     @Test
     void registersRequestInterceptorForAllPaths() {
         VisibleRegistry registry = new VisibleRegistry();
-        new CommonConfig().requestLogging(mock(MeterRegistry.class)).addInterceptors(registry);
+        new CommonConfig().requestLogging(mock(MeterRegistry.class))
+                .addInterceptors(registry);
         assertEquals(1, registry.entries().size());
         MappedInterceptor interceptor = assertInstanceOf(MappedInterceptor.class,
                 registry.entries().getFirst());
         assertInstanceOf(RequestInterceptor.class, interceptor.getInterceptor());
-        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/health/info");
+        MockHttpServletRequest request = new MockHttpServletRequest("GET",
+                "/health/info");
         ServletRequestPathUtils.parseAndCache(request);
         assertTrue(interceptor.matches(request));
     }

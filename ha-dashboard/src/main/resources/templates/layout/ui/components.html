@@ -1,0 +1,122 @@
+<section th:fragment="card(content)" class="ui-panel sm:p-10">
+  <th:block th:replace="${content}"></th:block>
+</section>
+
+<div th:fragment="alert(message, error)" role="alert" th:tabindex="${error} ? '-1'" th:text="${message}"
+     class="rounded-xl border p-4 text-sm leading-relaxed"
+     th:classappend="${error} ? 'border-rose-300 bg-rose-50 text-danger' : 'border-line bg-mist text-deep'"></div>
+
+<div th:fragment="field(name, label, control)" th:with="invalid=${#fields.hasErrors(name)}">
+  <label class="mb-2 block text-sm font-bold" th:for="${name}" th:text="${label}"></label>
+  <div class="relative">
+    <th:block th:replace="${control}"></th:block>
+  </div>
+  <p th:replace="~{layout/ui/components :: error(${name}, ${invalid})}"></p>
+</div>
+
+<p th:fragment="error(name, invalid)" th:id="|${name}-error|" th:hidden="${!invalid}"
+   role="alert" class="mt-2 text-sm font-semibold text-danger">
+  <span th:if="${invalid}" th:errors="*{__${name}__}"></span>
+</p>
+
+<button th:fragment="submit(id, label)" th:id="${id}" type="submit" class="ui-button ui-primary w-full">
+  <span th:text="${label}"></span>
+  <span th:replace="~{layout/ui/components :: loading}"></span>
+</button>
+
+<span th:fragment="loading" hidden data-loading role="status">
+  <span class="sr-only">送信中</span>
+  <span class="block size-5 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin"></span>
+</span>
+
+<div th:fragment="dataTable(caption, rows)" tabindex="0" role="region" th:aria-label="${caption}" class="min-w-0 overflow-x-auto">
+  <table class="ui-table">
+    <caption class="sr-only" th:text="${caption}"></caption>
+    <th:block th:replace="${rows}"></th:block>
+  </table>
+</div>
+
+<dialog th:fragment="modal(id, title, content)" th:id="${id}" th:aria-labelledby="|${id}-title|"
+        class="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white text-ink shadow-panel backdrop:bg-ink/50">
+  <form method="dialog" class="sticky top-0 flex items-center justify-between gap-3 border-b border-line bg-white px-5 py-3">
+    <h2 th:id="|${id}-title|" th:text="${title}" class="text-xl font-bold"></h2>
+    <button type="submit" class="ui-nav shrink-0 bg-mist" aria-label="閉じる" autofocus><span data-lucide="x"></span></button>
+  </form>
+  <div class="p-5 leading-relaxed" data-dialog-content>
+    <th:block th:replace="${content}"></th:block>
+  </div>
+</dialog>
+
+<div th:fragment="heading(title, step)" class="grid gap-4">
+  <h1 class="ui-title" th:text="${title}"></h1>
+  <ol class="flex gap-1 text-center text-sm font-bold text-muted" aria-label="手続きの進み具合">
+    <li th:each="stage, index : ${ {'入力', '確認', '完了'} }" class="flex-1 border-b-4 pb-2"
+        th:classappend="${step >= index.count} ? 'border-brand text-deep' : 'border-line'"
+        th:attr="aria-current=${step == index.count} ? 'step'">
+      <span th:text="|${index.count}. ${stage}|"></span>
+    </li>
+  </ol>
+</div>
+
+<div th:fragment="progress" class="ui-note flex items-center gap-3">
+  <span>入力済み</span>
+  <progress class="ui-progress flex-1" aria-label="入力済みの項目数" value="0"></progress>
+  <span data-progress-count class="min-w-12 text-right tabular-nums" aria-hidden="true"></span>
+</div>
+
+<th:block th:fragment="errors">
+  <th:block th:if="${errorMessage != null}">
+    <div th:replace="~{layout/ui/components :: alert(${errorMessage}, true)}"></div>
+  </th:block>
+  <th:block th:each="message : ${#fields.globalErrors()}">
+    <div th:replace="~{layout/ui/components :: alert(${message}, true)}"></div>
+  </th:block>
+</th:block>
+
+<div th:fragment="actions(label)" class="ui-actions">
+  <button th:replace="~{layout/ui/components :: submit('submit', ${label})}"></button>
+  <button type="reset" class="ui-button ui-secondary">リセット</button>
+</div>
+
+<div th:fragment="confirm" class="ui-actions">
+  <button th:replace="~{layout/ui/components :: submit('submit', '確 定')}"></button>
+  <button type="button" data-history-back class="ui-button ui-secondary">戻 る</button>
+</div>
+
+<a th:fragment="home" th:href="@{/top}" tabindex="0" class="ui-button ui-primary">
+  <span data-lucide="house"></span>トップへ戻る
+</a>
+
+<div th:fragment="completed(message)" class="grid justify-items-center gap-3 py-3 text-center" role="alert">
+  <span class="grid size-16 place-items-center rounded-full bg-mist text-brand">
+    <span data-lucide="circle-check" class="size-9"></span>
+  </span>
+  <p class="font-bold" th:text="${message}"></p>
+</div>
+
+<div th:fragment="paging" class="flex flex-wrap items-center justify-between gap-3 pt-4">
+  <p class="ui-note" th:text="|${paging.totalRecordNum}件中 ${paging.fromRecordNum}～${paging.toRecordNum}件表示|"></p>
+  <nav aria-label="ページ移動" class="flex gap-2">
+    <a class="ui-button ui-secondary min-w-11 px-2 py-1 text-xl aria-disabled:border-line aria-disabled:text-muted" aria-label="最初のページ"
+       th:href="${paging.canGoFirst} ? ${paging.firstHref}" th:attr="aria-disabled=${!paging.canGoFirst}">«</a>
+    <a class="ui-button ui-secondary min-w-11 px-2 py-1 text-xl aria-disabled:border-line aria-disabled:text-muted" aria-label="前のページ"
+       th:href="${paging.canGoPrevious} ? ${paging.previousHref}" th:attr="aria-disabled=${!paging.canGoPrevious}">‹</a>
+    <a class="ui-button ui-secondary min-w-11 px-2 py-1 text-xl aria-disabled:border-line aria-disabled:text-muted" aria-label="次のページ"
+       th:href="${paging.canGoNext} ? ${paging.nextHref}" th:attr="aria-disabled=${!paging.canGoNext}">›</a>
+    <a class="ui-button ui-secondary min-w-11 px-2 py-1 text-xl aria-disabled:border-line aria-disabled:text-muted" aria-label="最後のページ"
+       th:href="${paging.canGoLast} ? ${paging.lastHref}" th:attr="aria-disabled=${!paging.canGoLast}">»</a>
+  </nav>
+</div>
+
+<div th:fragment="number(name, label, unit, example, validate)" th:with="invalid=${#fields.hasErrors(name)}">
+  <label class="mb-2 block text-sm font-bold" th:for="${name}" th:text="${label}"></label>
+  <div class="relative">
+    <input type="text" class="ui-input pr-16 tabular-nums" th:field="*{__${name}__}" required
+           th:inputmode="${name == 'age'} ? 'numeric' : 'decimal'" th:placeholder="${example}"
+           th:pattern="${validate} ? (${name == 'age'} ? '[0-9]+' : '[0-9]+(?:[.][0-9]+)?')"
+           data-field th:data-format-error="${name == 'age'} ? '年齢は半角数字で入力して下さい' : |${label}は半角数字で入力してください。|"
+           th:aria-invalid="${invalid}" th:aria-describedby="|${name}-unit ${name}-error|">
+    <span th:id="|${name}-unit|" class="absolute inset-y-0 right-4 flex items-center text-muted" th:text="${unit}"></span>
+  </div>
+  <p th:replace="~{layout/ui/components :: error(${name}, ${invalid})}"></p>
+</div>

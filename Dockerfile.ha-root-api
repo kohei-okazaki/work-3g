@@ -5,8 +5,8 @@ WORKDIR /work
 # copy build source
 COPY . .
 
-# ha-root build
-RUN cd ha-pom && mvn -Dmaven.test.skip=true -pl ../ha-root -am package
+# ha-root-api build
+RUN cd ha-pom && mvn -Dmaven.test.skip=true -pl :ha-root-api -am package
 
 # ---- run stage ----
 FROM eclipse-temurin:25-jre
@@ -16,6 +16,6 @@ WORKDIR /app
 RUN mkdir -p /var/app/log
 
 # copy jar
-COPY --from=build /work/ha-root/target/*.jar /app/root-1.0.0.jar
+COPY --from=build /work/ha-root-api/target/ha-root-api-*.jar /app/ha-root-api.jar
 
-ENTRYPOINT ["java","-jar","/app/root-1.0.0.jar"]
+ENTRYPOINT ["java","-jar","/app/ha-root-api.jar"]

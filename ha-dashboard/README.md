@@ -3,9 +3,105 @@
 ## 概要
 健康管理アプリのダッシュボードを管理するプロジェクト
 
+## 実装とテストの入口
+
+[画面の機能別パッケージ](src/main/java/jp/co/ha/dashboard/) でフォーム、Controller、画面用 Service を確認する。認証主体は `security`、ログイン処理は `login.auth`、健康情報の入出力は `healthinfo.service` にある。
+
+利用者登録と設定変更では [UserRegistServiceImpl](src/main/java/jp/co/ha/dashboard/user/service/impl/UserRegistServiceImpl.java) と [UserSettingServiceImpl](src/main/java/jp/co/ha/dashboard/user/service/impl/UserSettingServiceImpl.java) がそれぞれフォームを変換し、共通の `UserAccountService` を呼ぶ。
+
+配置と依存の検査は [DashboardArchitectureTest](src/test/java/jp/co/ha/dashboard/DashboardArchitectureTest.java) で行う。[Java の検証手順](../ha-docs/verification.md) を参照する。
+
+## フロントエンドの開発
+
+Node.js 24.15.0（[.nvmrc](.nvmrc)）と npm 11.12.1 を使います。以下のコマンドはリポジトリルートで実行します。依存関係は [package-lock.json](package-lock.json) で固定します。
+
+```bash
+npm --prefix ha-dashboard ci
+npm --prefix ha-dashboard run dev
+npm --prefix ha-dashboard run watch
+```
+
+`dev` は開発用に1回ビルドします。`watch` は初回ビルド後も変更を監視します。どちらも `target/generated-resources/dashboard/` に出力します。ビルドが終わったら Spring Boot の [ログイン画面](http://localhost:8080/login) を再読み込みします。
+
+### Compose で起動する
+
+[ローカル環境の準備](../ha-tools/docker/README.md#wsl2での起動) に従って `.env` を設定します。初回と Dockerfile 変更時は開発用イメージをビルドします。
+
+```bash
+docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build ha-dashboard
+docker compose --project-directory . -f ha-tools/docker/docker-compose.yml up -d ha-dashboard
+```
+
+起動時にコンテナの Maven が資材を生成します。起動後にホストで `npm --prefix ha-dashboard ci` と `npm --prefix ha-dashboard run watch` を実行すると、bind mount を通じて変更が反映されます。コンテナの `node_modules` は専用ボリュームに配置します。
+
+### Maven から起動する
+
+JDK 25、Maven 3.9 と [ローカル接続設定](../ha-tools/docker/README.md#mavenでのビルド) を用意します。ホスト側の `watch` の初回ビルド後、別の端末で次を実行します。
+
+```bash
+mvn -f ha-pom/pom.xml -pl :ha-business -am -Dmaven.test.skip=true install
+mvn -f ha-dashboard/pom.xml -Ddashboard.assets.prebuilt=true spring-boot:run
+```
+
+`dashboard.assets.prebuilt=true` は作成済みの資材を使う指定です。`spring-boot:run` は監視中の生成先をクラスパスの先頭に追加します。`clean` は生成先を削除するため、通常のパッケージ作成では監視を終了し、次のコマンドで依存の導入から実行します。
+
+```bash
+mvn -f ha-pom/pom.xml -pl :ha-dashboard -am clean package
+java -jar ha-dashboard/target/dashbaord-1.0.0.jar
+```
+
+### 編集元と配信
+
+- 全画面で [共通レイアウト](src/main/resources/templates/layout/ui/page.html) を使用します。[ui.ts](frontend/entries/ui.ts) が [Tailwind CSS](frontend/styles/ui.css) と [操作の共通処理](frontend/components/) を読み込みます。テンプレートの追加方法は[共通 UI](UI.md)を参照してください。
+- [Alpine.js の CSP 対応版](https://alpinejs.dev/advanced/csp) を Vite で同梱し、共通入口でコンポーネントの登録後に一度だけ起動します。メニュー、モーダル、照会日付、お知らせの状態は画面内で管理します。テンプレートの式に利用者の値を埋め込まず、`unsafe-eval` や CDN は使いません。
+- [グラフ](frontend/components/health-chart.ts)は TOP と健康情報照会で記録があり、描画領域が画面から120 px 以内に入ったときに Chart.js 4.6.3 を読み込みます。[代替表](src/main/resources/templates/layout/health-chart.html)の行を描画にも使います。メール候補のスクリプトは候補ボタンのある画面でだけ読み込みます。アイコンは Lucide 1.94.0 の使用分を同梱します。
+- [入力補助](frontend/components/inputs.ts)は HTML 標準の日付入力、入力制約、進捗表示を使用します。エラー欄はサーバーの検証結果と共用し、Bean Validation と独自検証はサーバーで実行します。
+- [メール候補](frontend/components/mail.ts)は Mailcheck 1.1.2 の単独 API を使います。npm レジストリに同版がないため、従来のソースと一致する[公式コミット](https://github.com/mailcheck/mailcheck/tree/cbc33a6f1af79c70f8d4a0dfc0b0140b7cd5f9cf)を npm の依存に指定しています。キャッシュのない環境での `npm ci` には `codeload.github.com` への接続も必要です。
+- JS・CSS は Vite から配信します。[static/image](src/main/resources/static/image/) にはファビコンとログインのイラストを置きます。旧版から切り替える際は `clean package` で以前の `target/classes` に残った資材を取り除いてください。[削除一覧と理由](../ha-docs/content/04_plans/1351/tasks.md#1357-旧資産の削除)
+- 画面専用の処理は `frontend/entries/<画面名>.ts` に置き、[vite.config.ts](vite.config.ts) の `entries` に追加します。対象画面から `th:replace="~{layout/assets :: 画面名}"` で対応するフラグメントを読み込みます。
+- Vite は `META-INF/dashboard/manifest.json` の入口と静的 import から、ハッシュ付き JS・CSS を参照する `templates/layout/assets.html` を生成します。共通レイアウトが読み込む `ui` フラグメントは Thymeleaf の URL 式でコンテキストパスを補い、同一オリジンの `/static/assets/` を参照します。
+- `npm --prefix ha-dashboard run build` は `typecheck`、`lint`、`test`、本番用の最小化ビルドを順に実行します。依存の監査は `npm --prefix ha-dashboard run audit`、Java を含む検証は [品質検証手順](../ha-docs/verification.md) を参照してください。
+
+## ブラウザー回帰テスト
+
+主要4画面の [性能測定とアクセシビリティの確認結果](../ha-docs/content/04_plans/1358/results.md) に、Lighthouse の条件と変更前後の画像、実機で確認する項目をまとめています。
+
+JDK 25、Maven 3.9、上記の Node.js と npm、Docker デーモンを同じ環境で利用できるようにします。Testcontainers の MySQL 9.7.4 と Playwright のブラウザーを取得できる環境で、リポジトリルートから実行します。開発 DB、アプリの事前起動、AWS の認証情報は不要です。
+
+```bash
+npm --prefix ha-dashboard ci
+npm --prefix ha-dashboard run e2e:install
+npm --prefix ha-dashboard run test:e2e
+```
+
+Linux で OS 依存も導入する場合は、対応する Ubuntu などでインストール行を `npm --prefix ha-dashboard run e2e:install -- --with-deps` にします。ブラウザーは初回と Playwright の更新時に導入します。Maven や IDE が同じ `target/` を同時に書き換えないようにしてください。
+
+- [実行設定](playwright.config.ts) は Chromium・Firefox・WebKit の各エンジンで PC（1440×900）、タブレット（820×1180）、スマートフォン（390×844）を検証します。タブレットとスマートフォンはタッチを有効にした画面幅のエミュレーションです。実機の Safari、仮想キーボードや端末固有の表示は別途確認します。Chromium の PC プロジェクトでは [#1354 の比較と検証](../ha-docs/content/04_plans/1354/tasks.md)に示す各幅でページ全体の横溢れも検査します。
+- [#1359 の最終回帰](../ha-docs/content/04_plans/1359/tasks.md)に単日検索の操作を追加し、各組み合わせで13シナリオ、計117件を実行します。終了日の入力途中で「1日を指定」に切り替えて検索し、期間検索に戻すと再び終了日を入力できることを確認します。CSV 一括登録では、別の架空アカウントの行が混じると先頭の本人分も登録されないことを確認します。本人分だけの登録後は、健康情報 ID で絞り込んだ一覧・グラフ・CSV を照合します。
+- [テスト用サーバー](src/test/java/jp/co/ha/dashboard/DashboardPlaywrightIT.java) は Spring Boot を `127.0.0.1` の空きポートで起動します。Flyway 適用済みの専用 MySQL を使い、[各シナリオ](e2e/dashboard.spec.ts) は新しいブラウザーコンテキストで実行し、ログインが必要な場合は架空のアカウントを作成します。認証、CSRF、所有者判定、登録サービス、DB への保存と再照会は実際の処理を通します。
+- メールアドレス暗号化用の外部鍵、登録 API の HTTP 通信、外部計算結果、お知らせ、問い合わせの分類・保存・通知、回復メールの受付・リンク照合・パスワード更新、メール送信、ログ送信と S3 をテスト内で代替します。計算値は固定です。一括登録ファイルはメモリーで受け渡し、ダウンロードは検査後に破棄します。照会 CSV とブラウザーの一時出力は JUnit の一時ディレクトリで管理し、専用 DB は Testcontainers が終了時に破棄します。
+- [Java CI](../ha-infra/ci/buildspec-java-ci.yml) は `TARGET_MODULE=ha-dashboard` のとき、標準検証後にブラウザーを導入し、ビルド済み資材で `npm --prefix ha-dashboard run test:e2e:prebuilt` を実行します。ブラウザーの失敗は JUnit、Maven、npm 経由でビルド失敗になります。
+
+### CSP の事前検証
+
+架空データを使う隔離環境で、同じビルドを Report-Only、強制の順で検証します。標準検証直後に Bash で次のコマンドを実行します。
+
+```bash
+DASHBOARD_CSP_REPORT_ONLY=true npm --prefix ha-dashboard run test:e2e:prebuilt
+DASHBOARD_CSP_REPORT_ONLY=false npm --prefix ha-dashboard run test:e2e:prebuilt
+```
+
+通常は設定を省略して強制します。`target/playwright.xml` は実行ごとに作り直すので、次のモードを開始する前に件数と失敗の有無を確認してください。違反レポートに回復 URL などが含まれる可能性があるため、収集先は設けていません。Playwright は `securitypolicyviolation` の件数を画面遷移後も保持し、違反・ページ例外・外部通信の試行があると失敗します。画面応答のヘッダーはローカル HTTP で確認し、HTTPS 時の HSTS は [セキュリティ設定のテスト](src/test/java/jp/co/ha/dashboard/config/DashboardConfigTest.java) で検証します。
+
+### 失敗時の調査
+
+`ha-dashboard/target/playwright.xml` とログの `[E2E]` でブラウザー、幅、ケース、失敗位置を確認し、該当する操作とテンプレートを照合して再実行します。XML がない場合はブラウザーの導入、Docker、Maven のコンパイルとサーバー起動を順に確認します。CI では同じ XML を JUnit レポートに収集します。入力値やセッションを残さないため、例外本文・DOM・画像・動画・トレースは収集しません。
+
+IDE の自動ビルド後に JUnit が `ClassNotFoundException` でテストを検出できず、`target/test-classes` に未解決のクラスがある場合は、IDE のビルドが終わってから `mvn -f ha-dashboard/pom.xml clean`、`npm --prefix ha-dashboard run test:e2e` の順で資材とクラスを再生成します。
+
 ## 画面一覧
 
-- ログイン画面
+- ログイン画面・TOP
 - アカウント作成画面
 - アカウント設定変更画面
 - パスワード再設定画面
@@ -15,7 +111,7 @@
 - 健康情報詳細画面
 - 肺活量計算画面
 - カロリー計算画面
-- お知らせ画面
+- お知らせ画面・問い合わせ・エラー画面
 
 ## ログ
 - 文字コード：UTF-8

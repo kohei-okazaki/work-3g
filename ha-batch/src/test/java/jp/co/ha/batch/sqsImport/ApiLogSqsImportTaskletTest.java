@@ -26,7 +26,7 @@ public class ApiLogSqsImportTaskletTest {
     /** 受信と削除の呼び出しを記録する。 */
     private AwsSqsComponent sqs;
     /** 保存結果を制御する。 */
-    private ApiLogComponent logs;
+    private ApiLogComponent apiLogComponent;
     /** 実際のキューに接続しない取込処理。 */
     private ApiLogSqsImportTasklet tasklet;
     /** 先頭の受信データ。 */
@@ -44,8 +44,8 @@ public class ApiLogSqsImportTaskletTest {
     void prepareQueue() throws Exception {
         properties = mock();
         sqs = mock();
-        logs = mock();
-        tasklet = new ApiLogSqsImportTasklet(properties, sqs, logs);
+        apiLogComponent = mock();
+        tasklet = new ApiLogSqsImportTasklet(properties, sqs, apiLogComponent);
         first = mock();
         second = mock();
         when(properties.apiLogQueueName()).thenReturn("test");
@@ -66,7 +66,7 @@ public class ApiLogSqsImportTaskletTest {
         when(sqs.pollQueueBatchWithHandle("test", ApiLogQueuePayload.class, 3, 60, 10))
                 .thenReturn(List.of());
         assertEquals(RepeatStatus.FINISHED, tasklet.execute(null, null));
-        verifyNoInteractions(logs);
+        verifyNoInteractions(apiLogComponent);
         verify(sqs, never()).ackOne(any(), any());
     }
 
@@ -79,13 +79,13 @@ public class ApiLogSqsImportTaskletTest {
     @Test
     void storesBeforeAcknowledgingEachMessage() throws Exception {
         assertEquals(RepeatStatus.FINISHED, tasklet.execute(null, null));
-        var order = inOrder(logs, sqs);
-        order.verify(logs).create(first);
+        var order = inOrder(apiLogComponent, sqs);
+        order.verify(apiLogComponent).create(first);
         order.verify(sqs).ackOne("test", "h1");
-        order.verify(logs).create(second);
+        order.verify(apiLogComponent).create(second);
         order.verify(sqs).ackOne("test", "h2");
         order.verify(sqs).pollQueueBatchWithHandle("test", ApiLogQueuePayload.class, 3, 60, 10);
-        verifyNoMoreInteractions(logs);
+        verifyNoMoreInteractions(apiLogComponent);
     }
 
     /**
@@ -97,7 +97,7 @@ public class ApiLogSqsImportTaskletTest {
     @Test
     void leavesFailedMessage() throws Exception {
         var failure = new IllegalStateException("insert");
-        doThrow(failure).when(logs).create(second);
+        doThrow(failure).when(apiLogComponent).create(second);
         assertSame(failure, assertThrows(IllegalStateException.class, () -> tasklet.execute(null, null)));
         verify(sqs).ackOne("test", "h1");
         verify(sqs, never()).ackOne("test", "h2");
@@ -114,7 +114,7 @@ public class ApiLogSqsImportTaskletTest {
         var failure = new IllegalStateException("ack");
         doThrow(failure).when(sqs).ackOne("test", "h1");
         assertSame(failure, assertThrows(IllegalStateException.class, () -> tasklet.execute(null, null)));
-        verify(logs).create(first);
-        verifyNoMoreInteractions(logs);
+        verify(apiLogComponent).create(first);
+        verifyNoMoreInteractions(apiLogComponent);
     }
 }

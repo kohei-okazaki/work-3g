@@ -50,7 +50,7 @@ public class SlackApiDeliveryTest {
     /** HTTP送信直前のリクエスト */
     private List<Request> requests;
     /** 通知設定の取得先 */
-    private AwsSystemsManagerComponent settings;
+    private AwsSystemsManagerComponent ssm;
     /** 通知処理の検証対象 */
     private SlackApiComponent slack;
 
@@ -63,9 +63,9 @@ public class SlackApiDeliveryTest {
     @BeforeEach
     void configureChannels() throws BaseException {
         requests = new ArrayList<>();
-        settings = mock(AwsSystemsManagerComponent.class);
-        slack = new SlackApiComponent(settings);
-        when(settings.getValue(AwsSystemsManagerComponent.KEY_SLACK_TOKEN)).thenReturn("""
+        ssm = mock(AwsSystemsManagerComponent.class);
+        slack = new SlackApiComponent(ssm);
+        when(ssm.getValue(AwsSystemsManagerComponent.KEY_SLACK_TOKEN)).thenReturn("""
                 {"token":"test-token","connections":[
                 {"content_type":"batch","channel_id":"batch-channel"},
                 {"content_type":"api","channel_id":"api-channel"}]}
@@ -219,8 +219,9 @@ public class SlackApiDeliveryTest {
     void rejectsMissingFileBeforeAccessingSettings(@TempDir Path directory) {
         var file = directory.resolve("missing").toFile();
         assertThrows(SystemRuntimeException.class, () -> slack.sendFile(ContentType.API, file, "test"));
-        assertThrows(SystemRuntimeException.class, () -> slack.sendFile(ContentType.API, file, "test", "comment"));
-        verifyNoInteractions(settings);
+        assertThrows(SystemRuntimeException.class,
+                () -> slack.sendFile(ContentType.API, file, "test", "comment"));
+        verifyNoInteractions(ssm);
     }
 
     /**
@@ -231,7 +232,7 @@ public class SlackApiDeliveryTest {
      */
     @Test
     void rejectsMalformedSettingsBeforeHttp() throws BaseException {
-        when(settings.getValue(AwsSystemsManagerComponent.KEY_SLACK_TOKEN)).thenReturn("{");
+        when(ssm.getValue(AwsSystemsManagerComponent.KEY_SLACK_TOKEN)).thenReturn("{");
         try (var clients = mockConstruction(OkHttpClient.class)) {
             assertThrows(SystemRuntimeException.class, () -> slack.send(ContentType.API, "test"));
             assertTrue(clients.constructed().isEmpty());

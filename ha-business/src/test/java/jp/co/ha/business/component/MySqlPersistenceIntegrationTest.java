@@ -31,9 +31,12 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.mysql.MySQLContainer;
 
-import jp.co.ha.business.dto.UserDto;
 import jp.co.ha.business.exception.BusinessErrorCode;
 import jp.co.ha.business.exception.BusinessException;
+import jp.co.ha.business.config.PasswordConfig;
+import jp.co.ha.business.user.dto.UserPassword;
+import jp.co.ha.business.user.dto.UserDto;
+import jp.co.ha.business.user.service.UserAccountService;
 
 /**
  * 本番のFlywayマイグレーションを適用したMySQLで、業務書き込みとバッチ実行履歴を検証する。
@@ -98,25 +101,25 @@ public class MySqlPersistenceIntegrationTest {
      * 実サービスで登録した利用者がMyBatisのAPI利用条件を満たし、期限切れと削除済みの場合は除外されることを確認する。
      */
     @Test
-    void activeUserMapperExcludesExpiredAndDeletedRows() {
+    void dashboardUserInfoMapperExcludesExpiredAndDeletedRows() {
         withUserComponent(component -> {
             var jdbc = new JdbcTemplate(dataSource);
             var user = user("eligibility@example.test", "62.500");
             assertDoesNotThrow(() -> component.executeRegistUser(user));
-            var id = jdbc.queryForObject("SELECT SEQ_USER_ID FROM USER WHERE MAIL_ADDRESS = ?",
+            var seqUserId = jdbc.queryForObject("SELECT SEQ_USER_ID FROM DASHBOARD_USER_INFO WHERE MAIL_ADDRESS = ?",
                     Long.class, user.getMailAddress());
 
-            assertEquals(user.getMailAddress(), component.findApiUsableById(id).orElseThrow().getMailAddress());
+            assertEquals(user.getMailAddress(), component.findApiUsableById(seqUserId).orElseThrow().getMailAddress());
             assertEquals(1, jdbc.update("""
-                    UPDATE USER SET PASSWORD_EXPIRE = CURRENT_DATE - INTERVAL 1 DAY
+                    UPDATE DASHBOARD_USER_INFO SET PASSWORD_EXPIRE = CURRENT_DATE - INTERVAL 1 DAY
                     WHERE SEQ_USER_ID = ?
-                    """, id));
-            assertTrue(component.findApiUsableById(id).isEmpty());
+                    """, seqUserId));
+            assertTrue(component.findApiUsableById(seqUserId).isEmpty());
             assertEquals(1, jdbc.update("""
-                    UPDATE USER SET PASSWORD_EXPIRE = CURRENT_DATE + INTERVAL 1 DAY, DELETE_FLAG = TRUE
+                    UPDATE DASHBOARD_USER_INFO SET PASSWORD_EXPIRE = CURRENT_DATE + INTERVAL 1 DAY, DELETE_FLAG = TRUE
                     WHERE SEQ_USER_ID = ?
-                    """, id));
-            assertTrue(component.findApiUsableById(id).isEmpty());
+                    """, seqUserId));
+            assertTrue(component.findApiUsableById(seqUserId).isEmpty());
         });
     }
 
@@ -129,7 +132,7 @@ public class MySqlPersistenceIntegrationTest {
             var jdbc = new JdbcTemplate(dataSource);
             jdbc.execute("ALTER TABLE USER_HEALTH_GOAL ADD CONSTRAINT TEST_WEIGHT_LIMIT CHECK (WEIGHT <= 70)");
             try {
-                int usersBefore = jdbc.queryForObject("SELECT COUNT(*) FROM USER", Integer.class);
+                int usersBefore = jdbc.queryForObject("SELECT COUNT(*) FROM DASHBOARD_USER_INFO", Integer.class);
                 int settingsBefore = jdbc.queryForObject("SELECT COUNT(*) FROM HEALTH_INFO_FILE_SETTING",
                         Integer.class);
                 int goalsBefore = jdbc.queryForObject("SELECT COUNT(*) FROM USER_HEALTH_GOAL", Integer.class);
@@ -140,7 +143,8 @@ public class MySqlPersistenceIntegrationTest {
                 var violation = assertInstanceOf(DataAccessException.class, failure.getCause());
                 var sql = assertInstanceOf(SQLException.class, violation.getMostSpecificCause());
                 assertEquals(3819, sql.getErrorCode());
-                assertEquals(usersBefore, jdbc.queryForObject("SELECT COUNT(*) FROM USER", Integer.class));
+                assertEquals(usersBefore, jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM DASHBOARD_USER_INFO", Integer.class));
                 assertEquals(settingsBefore, jdbc.queryForObject(
                         "SELECT COUNT(*) FROM HEALTH_INFO_FILE_SETTING", Integer.class));
                 assertEquals(goalsBefore, jdbc.queryForObject("SELECT COUNT(*) FROM USER_HEALTH_GOAL", Integer.class));
@@ -148,7 +152,7 @@ public class MySqlPersistenceIntegrationTest {
                 user.setGoalWeight(new BigDecimal("65.000"));
                 assertDoesNotThrow(() -> component.executeRegistUser(user));
                 assertEquals(1, jdbc.queryForObject("""
-                        SELECT COUNT(*) FROM USER U
+                        SELECT COUNT(*) FROM DASHBOARD_USER_INFO U
                         JOIN HEALTH_INFO_FILE_SETTING F ON F.SEQ_USER_ID = U.SEQ_USER_ID
                         JOIN USER_HEALTH_GOAL G ON G.SEQ_USER_ID = U.SEQ_USER_ID
                         WHERE U.MAIL_ADDRESS = ? AND F.HEADER_FLAG = FALSE AND G.WEIGHT = 65.000
@@ -215,14 +219,14 @@ public class MySqlPersistenceIntegrationTest {
      * @param assertions
      *     業務サービスを使った操作とアサーション
      */
-    private void withUserComponent(Consumer<UserComponent> assertions) {
+    private void withUserComponent(Consumer<UserAccountService> assertions) {
         UserTransactionTest.userTransactionRunner()
                 .withPropertyValues("spring.datasource.url=" + MYSQL.getJdbcUrl(),
                         "spring.datasource.username=" + MYSQL.getUsername(),
                         "spring.datasource.password=" + MYSQL.getPassword())
                 .run(context -> {
                     assertNull(context.getStartupFailure());
-                    assertions.accept(context.getBean(UserComponent.class));
+                    assertions.accept(context.getBean(UserAccountService.class));
                 });
     }
 
@@ -238,7 +242,7 @@ public class MySqlPersistenceIntegrationTest {
     private UserDto user(String mailAddress, String goalWeight) {
         var dto = new UserDto();
         dto.setMailAddress(mailAddress);
-        dto.setPassword("fixture-password");
+        dto.setPassword(UserPassword.registration("fixture-password", new PasswordConfig().passwordEncoder()));
         dto.setBirthDate(LocalDate.of(1990, 1, 1));
         dto.setGenderType("1");
         dto.setDeleteFlag(false);

@@ -1,6 +1,6 @@
 package jp.co.ha.api;
 
-import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.*;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.SpringApplication;

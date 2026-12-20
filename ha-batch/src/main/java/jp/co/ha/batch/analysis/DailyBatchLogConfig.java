@@ -18,7 +18,7 @@ import jp.co.ha.batch.base.BatchConfig;
 import jp.co.ha.batch.base.DateFormatParameterValidator;
 import jp.co.ha.batch.listener.BatchJobListener;
 import jp.co.ha.business.io.file.csv.model.DailyBatchLogCsvModel;
-import jp.co.ha.db.entity.custom.CustomJobData;
+import jp.co.ha.db.dto.CustomJobData;
 
 /**
  * バッチ実行ログを日次の分析用CSVとして連携するジョブとステップを構成する。<br>

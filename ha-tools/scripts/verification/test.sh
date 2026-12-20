@@ -57,7 +57,9 @@ check() {
 check 0 all
 [[ $(grep -c '^mvn ' "$TRACE") == 1 && $(grep -c 'coverage run' "$TRACE") == 2 ]]
 [[ $(grep -c ' tests=4 passed=3 failed=0 skipped=1' "$tmp/out") == 4 ]]
-[[ $(grep -c '^npm ' "$TRACE") == 3 && $(grep -c 'outputFile=reports/junit.xml' "$TRACE") == 1 ]]
+[[ $(grep -c '^npm ' "$TRACE") == 4 && $(grep -c 'outputFile=reports/junit.xml' "$TRACE") == 1 ]]
+[[ $(grep -c '^npm --prefix ha-root-front ' "$TRACE") == 3 ]]
+[[ $(grep -c '^npm --prefix ha-dashboard run audit$' "$TRACE") == 1 ]]
 [[ $(grep -c '^terraform validate -no-color' "$TRACE") == 2 ]]
 [[ $(grep -c '^terraform fmt -check -recursive' "$TRACE") == 2 ]]
 if grep -Eq 'apply|destroy|checkstyle:check|spotbugs:check' "$TRACE"; then exit 1; fi
@@ -71,11 +73,22 @@ for result in \
   [[ $counts == 'summary tests=5 passed=2 failed=2 skipped=1' ]]
 done
 
+# ハイフンを含むモジュール名も実行箇所と品質判定の要約に残す。
+analysis='ha-root-api: no new static analysis findings (3 known)'
+phase='[INFO] --- jacoco:0.8.14:check (jacoco-check) @ ha-root-api ---'
+[[ $(awk -f "$v/diagnostics.awk" <<< "$analysis") == "summary $analysis" ]]
+[[ $(awk -f "$v/diagnostics.awk" <<< "$phase") == 'ha-root-api jacoco:0.8.14:check' ]]
+
 check 0 java ha-api ha-dashboard
+grep -q '^npm --prefix ha-dashboard run audit$' "$TRACE"
 grep -q -- '-pl :ha-api,:ha-dashboard -am clean verify -P local,ci-quality -Dgroups=!integration' "$TRACE"
 check 0 java ha-db
 if grep -q -- '-pl' "$TRACE"; then exit 1; fi
+check 0 java --ci ha-root-api
+grep -q -- '-pl :ha-root-api -am clean verify' "$TRACE"
+check 2 java --ci ha-root-front
 check 0 java --ci ha-db
+if grep -q '^npm ' "$TRACE"; then exit 1; fi
 grep -q -- '-pl :ha-db -am' "$TRACE"
 check 2 java --ci ''
 [[ ! -s $TRACE ]]
@@ -89,6 +102,8 @@ for script in java python frontend terraform all; do
   [[ ! -s $TRACE ]]
 done
 FAIL_AT=verify check 37 java ha-api
+FAIL_AT=audit check 37 java --ci ha-dashboard
+if grep -q '^mvn ' "$TRACE"; then exit 1; fi
 FAIL_AT=manage.py check 37 python --verbose ha_track
 FAIL_AT=typecheck check 37 frontend
 FAIL_AT=validate check 37 terraform 01_applications

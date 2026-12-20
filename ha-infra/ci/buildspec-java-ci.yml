@@ -4,22 +4,34 @@ phases:
   install:
     runtime-versions:
       java: corretto25
+      nodejs: 24.15.0
     commands:
       - |
         java -version
         mvn -v
+        node --version
+        npm --version
 
   build:
     commands:
       - bash ha-tools/scripts/verification/java.sh --ci "$TARGET_MODULE"
+      - |
+        if [ "$TARGET_MODULE" = ha-dashboard ]; then
+          set -e
+          npm --prefix ha-dashboard run e2e:install -- --with-deps
+          npm --prefix ha-dashboard run test:e2e:prebuilt
+          test -s ha-dashboard/target/playwright.xml
+        fi
 
 reports:
   junit_reports:
     files:
       - '**/target/surefire-reports/*.xml'
       - '**/target/failsafe-reports/*.xml'
+      - 'ha-dashboard/target/playwright.xml'
     file-format: JUNITXML
 
 cache:
   paths:
     - '/root/.m2/**/*'
+    - '/root/.npm/**/*'

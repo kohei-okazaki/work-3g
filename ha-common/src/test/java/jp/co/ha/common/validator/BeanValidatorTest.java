@@ -1,9 +1,6 @@
 package jp.co.ha.common.validator;
 
-import static jp.co.ha.common.validator.LengthMode.GREATER_EQUAL;
-import static jp.co.ha.common.validator.LengthMode.GREATER_THAN;
-import static jp.co.ha.common.validator.LengthMode.LESS_EQUAL;
-import static jp.co.ha.common.validator.LengthMode.LESS_THAN;
+import static jp.co.ha.common.validator.LengthMode.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.validation.Validation;
@@ -27,20 +24,13 @@ import jp.co.ha.common.validator.annotation.Pattern;
  */
 public class BeanValidatorTest extends BaseCommonTest {
 
-    /** このテストの検証に使うファクトリー。 */
-    private ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
-
-    /** 共通エラー変換まで確認する入力検証処理。 */
-    private BeanValidator validator = new BeanValidator(validatorFactory.getValidator());
-
-    /** テスト実行後にバリデーションのリソースを解放する。 */
-    @AfterEach
-    void closeValidatorFactory() {
-        validatorFactory.close();
-    }
-
     /** 入力検証のテストケースを識別するためのロガー。 */
     private final static Logger LOG = LoggerFactory.getLogger(BeanValidatorTest.class);
+
+    /** このテストの検証に使うファクトリー。 */
+    private ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
+    /** 共通エラー変換まで確認する入力検証処理。 */
+    private BeanValidator validator = new BeanValidator(validatorFactory.getValidator());
 
     /**
      * 必須入力の有無に応じた検証結果を確認する。
@@ -259,6 +249,12 @@ public class BeanValidatorTest extends BaseCommonTest {
             }
         }
 
+    }
+
+    /** テスト実行後にバリデーションのリソースを解放する。 */
+    @AfterEach
+    void closeValidatorFactory() {
+        validatorFactory.close();
     }
 
     /**

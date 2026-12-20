@@ -16,10 +16,10 @@
         <p>以下のコマンドはWSL2のシェルで、リポジトリルートから実行します。</p>
 
         <h2 class="text-h6 mt-4">バッチイメージのビルド</h2>
-        <pre><code>docker compose --project-directory . -f ha-build/docker/docker-compose.yml build ha-batch</code></pre>
+        <pre><code>docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build ha-batch</code></pre>
         <p>
           共通モジュールや単体のJARを作成する場合は
-          <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/ha-build/README.md#mavenでのビルド">Mavenでのビルド</a>
+          <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/ha-tools/docker/README.md#mavenでのビルド">Mavenでのビルド</a>
           を参照してください。
         </p>
 

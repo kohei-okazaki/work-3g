@@ -1,6 +1,7 @@
 package jp.co.ha.business.config;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -9,6 +10,10 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
+import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder.SecretKeyFactoryAlgorithm;
+
+import jp.co.ha.common.validator.PasswordPolicy;
 
 /**
  * 一般ユーザと管理者に共通のパスワード保存方式と、照合前の入力・保存形式の制約を定義する。
@@ -18,48 +23,75 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @Configuration(proxyBeanMethods = false)
 public class PasswordConfig {
 
-    /** 保存値の先頭に付けるSpring Securityの方式識別子 */
-    private static final String BCRYPT_ID = "bcrypt";
-    /** 照合コストと同時ログイン時のCPU負荷を考慮した強度 */
-    private static final int STRENGTH = 12;
-    /** BCryptで切り捨てずに処理できるUTF-8の最大バイト数 */
-    private static final int MAX_BYTES = 72;
-    /** 未対応の識別子や異常な計算コストを照合に渡さず、この構成で発行する形式だけを受け付ける。 */
-    private static final Pattern STORED_PASSWORD = Pattern.compile(
-            "\\{" + BCRYPT_ID + "}\\$2a\\$" + STRENGTH + "\\$[./A-Za-z0-9]{53}");
+    /** 期限を明示しない新規登録で使用するMySQL DATEの最大値 */
+    public static final LocalDate NO_EXPIRY = LocalDate.of(9999, 12, 31);
+    /** 反復回数とソルト長を含む保存仕様の識別子 */
+    private static final String ID = "pbkdf2-sha256";
+    /** 16バイトのソルトと32バイトの導出鍵を16進形式で保存する。 */
+    private static final Pattern CURRENT = Pattern.compile("\\{" + ID + "}[0-9a-f]{96}");
+    /** 従来発行したBCryptの版と強度だけを許可する。 */
+    private static final Pattern LEGACY = Pattern.compile("\\{bcrypt}\\$2a\\$12\\$[./A-Za-z0-9]{53}");
 
     /**
-     * 登録・更新と認証の両方に使用するエンコーダーを構成する。
+     * 新規保存にはPBKDF2を使い、従来のBCryptは照合だけに使用する。
      *
-     * @return BCryptだけを扱い、ソルトの生成をSpring Securityに委ねるエンコーダー
+     * @return 保存方式を識別して照合するエンコーダー
      */
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new DelegatingPasswordEncoder(BCRYPT_ID,
-                Map.of(BCRYPT_ID, new BCryptPasswordEncoder(STRENGTH)));
+        var pbkdf2 = new Pbkdf2PasswordEncoder("", 16, 600_000,
+                SecretKeyFactoryAlgorithm.PBKDF2WithHmacSHA256);
+        return new DelegatingPasswordEncoder(ID, Map.of(ID, pbkdf2, "bcrypt", new BCryptPasswordEncoder(12))) {
+            @Override
+            protected String encodeNonNullPassword(String rawPassword) {
+                if (!isValidInput(rawPassword)) {
+                    throw new IllegalArgumentException("パスワードの入力形式が不正です");
+                }
+                return super.encodeNonNullPassword(rawPassword);
+            }
+
+            @Override
+            protected boolean matchesNonNull(String rawPassword, String encodedPassword) {
+                if (!isValidInput(rawPassword) || !isSupportedHash(encodedPassword)
+                        || (encodedPassword.startsWith("{bcrypt}")
+                                && rawPassword.getBytes(StandardCharsets.UTF_8).length > 72)) {
+                    return false;
+                }
+                return super.matchesNonNull(rawPassword, encodedPassword);
+            }
+        };
     }
 
     /**
-     * 入力がUTF-8で欠落や置換なしにBCryptへ渡せる範囲か確認する。
+     * 既存の短い認証情報も照合できるよう入力上限と文字表現を確認する。
      *
      * @param password
-     *     入力されたパスワード
-     * @return 空でなくUTF-8で72バイト以内の場合はtrue
+     *     入力値
+     * @return 照合できる入力の場合はtrue
      */
     public static boolean isValidInput(String password) {
-        return password != null && !password.isEmpty() && password.length() <= MAX_BYTES
-                && StandardCharsets.UTF_8.newEncoder().canEncode(password)
-                && password.getBytes(StandardCharsets.UTF_8).length <= MAX_BYTES;
+        return PasswordPolicy.canVerify(password);
     }
 
     /**
-     * 旧形式や破損した保存値を認証および回復確定の前に除外する。
+     * 照合対象を発行済みの保存仕様に限定する。
      *
      * @param encoded
-     *     DBまたは確認済みの回復セッションに保持した値
-     * @return 現行の保存形式であればtrue
+     *     DBの保存値
+     * @return 対応する保存形式であればtrue
      */
     public static boolean isSupportedHash(String encoded) {
-        return encoded != null && STORED_PASSWORD.matcher(encoded).matches();
+        return isCurrentHash(encoded) || encoded != null && LEGACY.matcher(encoded).matches();
+    }
+
+    /**
+     * 確認画面からの確定に使用できる保存形式か判定する。
+     *
+     * @param encoded
+     *     確認済みの保存値
+     * @return 新規発行形式であればtrue
+     */
+    public static boolean isCurrentHash(String encoded) {
+        return encoded != null && CURRENT.matcher(encoded).matches();
     }
 }

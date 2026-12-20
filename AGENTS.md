@@ -18,7 +18,8 @@
 | Vue.js・Nuxt 実装 | [Vue](.agents/guidelines/vue.md) |
 | Terraform | [Terraform](.agents/guidelines/terraform.md)。AWS 対象時は [AWS](.agents/guidelines/aws.md) も併用 |
 | AWS の構築・変更・運用 | [AWS](.agents/guidelines/aws.md) |
-| DB・MyBatis・Flyway・DB テスト | [データベース](.agents/guidelines/database.md) と該当する実装規約 |
+| DB・MyBatis・Flyway・DB テスト | [DB 規約](.agents/guidelines/database.md) と該当する実装規約。ha-db の入口は [ha-db/AGENTS.md](ha-db/AGENTS.md) |
+| 管理画面・管理 API | [管理画面](ha-root-front/AGENTS.md)・[管理 API](ha-root-api/AGENTS.md) のうち変更対象を参照 |
 | Docker・Compose | [Docker](.agents/guidelines/docker.md) |
 | 機能追加・仕様変更、設計書・仕様書の確認や変更 | [設計書管理](ha-docs/AGENTS.md) |
 | MCP 対象の質問・調査・レビュー・変更等 | [MCP](.agents/guidelines/mcp.md) の該当領域と共通事項 |
@@ -26,6 +27,7 @@
 
 ## 調査とツール
 
+- Java の機能変更では [Spring の探索方針](.agents/guidelines/spring.md#ソースコード探索方針) と対象モジュールの README から実装・テストをたどる。
 - 対象モジュールと関連依存先を優先し、全文を読む前に必要箇所を検索する。既存の設計書・実装例を活用し、不要な再読を避ける。
 - ログ・出力は必要な範囲に絞り、生成物・ビルド成果物・キャッシュは必要時だけ調べる。
 - 調査、設計確認、公式資料、テスト、静的解析、安全確認をコンテキスト節約のために省略しない。
@@ -37,7 +39,6 @@
 
 - 機能の仕様は関連する要件・詳細設計で確認する。機能追加・仕様変更時は関連する設計書とテストを更新し、設計と実装の不整合は常に報告する。
 - 依頼のない依存追加・バージョン変更は避け、既存の依存関係と版を維持する。
-- DB 構造の正は `ha-db` の Flyway DDL とする。Entity、Key、Example、Mapper、Mapper XML は通常のソースとして既存ファイルを直接修正し、[Mapper の配置基準](.agents/guidelines/database.md)に従う。
 - ソースコード、テスト、ビルド設定、CI、Terraform、テストが参照する API 契約の変更時は [code-change-verification](.agents/skills/code-change-verification/SKILL.md) を利用し、変更と影響範囲に応じて検証する。
 - 可能な範囲で関連するコンパイル・ビルド・テスト・静的解析を行う。失敗は再現し、仕様と照合して原因を直し、関連範囲を再検証する。
 - 例外の握りつぶし、無条件の成功、失敗テストの無効化・除外、不適切な期待値の変更やアサーションの削除を禁止する。

@@ -1,47 +1,18 @@
 package jp.co.ha.db.mapper;
 
-import java.util.List;
+import java.time.LocalDateTime;
 
 import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.session.RowBounds;
 
+import jp.co.ha.db.dto.RecoveryToken;
 import jp.co.ha.db.entity.UserRecoveryToken;
-import jp.co.ha.db.entity.UserRecoveryTokenExample;
-import jp.co.ha.db.entity.UserRecoveryTokenKey;
 
 /**
- * ユーザ回復トークンの検索と更新を行う。
+ * ユーザ回復トークンの検索・登録を行う。
  *
  * @version 1.0.0
  */
 public interface UserRecoveryTokenMapper {
-
-    /**
-     * 条件に合う行を数える。
-     *
-     * @param example
-     *     対象行の条件
-     * @return 該当件数
-     */
-    long countByExample(UserRecoveryTokenExample example);
-
-    /**
-     * 条件に合う行を物理削除する。
-     *
-     * @param example
-     *     対象行の条件
-     * @return 削除件数
-     */
-    int deleteByExample(UserRecoveryTokenExample example);
-
-    /**
-     * 主キーで指定した行を物理削除する。
-     *
-     * @param key
-     *     対象行の主キー
-     * @return 削除件数
-     */
-    int deleteByPrimaryKey(UserRecoveryTokenKey key);
 
     /**
      * 全列を指定して登録する。
@@ -53,83 +24,91 @@ public interface UserRecoveryTokenMapper {
     int insert(UserRecoveryToken row);
 
     /**
-     * 値が設定された列だけを指定して登録する。
+     * トークン作成日時の下限より新しい有効な回復トークンを取得する。
      *
-     * @param row
-     *     登録する行
-     * @return 登録件数
+     * @param seqUserId
+     *     ユーザID
+     * @param token
+     *     旧方式のトークン
+     * @param issuedAfter
+     *     トークン作成日時の下限（含まない）
+     * @return 検索結果。該当しない場合はnull
      */
-    int insertSelective(UserRecoveryToken row);
+    UserRecoveryToken findActiveByUserAndToken(
+            @Param("seqUserId") Long seqUserId,
+            @Param("token") String token,
+            @Param("issuedAfter") LocalDateTime issuedAfter);
 
     /**
-     * 条件に合う行を指定範囲で取得する。
+     * 平文のリンク情報を含めずに回復トークンを登録する。
      *
-     * @param example
-     *     対象行の条件
-     * @param rowBounds
-     *     開始位置と取得件数
-     * @return 指定範囲の検索結果
+     * @param userId
+     *     トークンの対象ユーザID
+     * @param digest
+     *     新方式のトークンダイジェスト（URLトークンのSHA-256）
+     * @param version
+     *     発行時の回復バージョン
+     * @param addressFingerprint
+     *     発行時の登録アドレスの識別値
+     * @param issuedAt
+     *     トークン作成日時。日付をメール件名にも使用する
+     * @return 挿入した行数
      */
-    List<UserRecoveryToken> selectByExampleWithRowbounds(UserRecoveryTokenExample example,
-            RowBounds rowBounds);
+    int insertToken(@Param("userId") long userId, @Param("digest") byte[] digest,
+            @Param("version") long version,
+            @Param("addressFingerprint") String addressFingerprint,
+            @Param("issuedAt") LocalDateTime issuedAt);
 
     /**
-     * 条件に合う行を取得する。
+     * メールリンクの照合用に対象とダイジェストの両方が一致する回復トークンを取得する。
      *
-     * @param example
-     *     対象行の条件
-     * @return 検索結果
+     * @param userId
+     *     リンクの対象ユーザID
+     * @param digest
+     *     メールリンクの照合に使う新方式のトークンダイジェスト
+     * @return 現在有効な未消費のトークン。該当なしの場合はnull
      */
-    List<UserRecoveryToken> selectByExample(UserRecoveryTokenExample example);
+    RecoveryToken findValidTokenByDigest(@Param("userId") long userId, @Param("digest") byte[] digest);
 
     /**
-     * 主キーで一件取得する。
+     * 回復セッションで使用中のトークンが現在も有効か確認する。
      *
-     * @param key
-     *     対象行の主キー
-     * @return 該当する行。存在しない場合はnull
+     * @param tokenId
+     *     セッションに保持したアカウント回復トークン情報ID
+     * @return 現在有効な未消費のトークン。該当なしの場合はnull
      */
-    UserRecoveryToken selectByPrimaryKey(UserRecoveryTokenKey key);
+    RecoveryToken findValidToken(@Param("tokenId") long tokenId);
 
     /**
-     * 条件に合う行のうち指定された列だけを更新する。
+     * ユーザ行に続いて回復トークン行をロックする。
      *
-     * @param row
-     *     更新後の値
-     * @param example
-     *     対象行の条件
-     * @return 更新件数
+     * @param tokenId
+     *     セッションに保持したアカウント回復トークン情報ID
+     * @return ロックした未消費の新方式トークン。該当なしの場合はnull
      */
-    int updateByExampleSelective(@Param("row") UserRecoveryToken row,
-            @Param("example") UserRecoveryTokenExample example);
+    RecoveryToken lockToken(@Param("tokenId") long tokenId);
 
     /**
-     * 条件に合う行を全列更新する。
+     * 対象が一致する有効な未消費トークンに消費日時を設定する。
      *
-     * @param row
-     *     更新後の値
-     * @param example
-     *     対象行の条件
-     * @return 更新件数
+     * @param tokenId
+     *     更新対象のアカウント回復トークン情報ID
+     * @param userId
+     *     更新対象のユーザID
+     * @return 更新した行数
      */
-    int updateByExample(@Param("row") UserRecoveryToken row,
-            @Param("example") UserRecoveryTokenExample example);
+    int consumeToken(@Param("tokenId") long tokenId, @Param("userId") long userId);
 
     /**
-     * 主キーで指定した行のうち値が設定された列だけを更新する。
+     * 送信が明示的に拒否されたメールのトークンを失効させる。
      *
-     * @param row
-     *     更新後の値
-     * @return 更新件数
+     * @param digest
+     *     送信依頼で発行した新方式のトークンダイジェスト
      */
-    int updateByPrimaryKeySelective(UserRecoveryToken row);
+    void revokeUnsentToken(@Param("digest") byte[] digest);
 
     /**
-     * 主キーで指定した行の主キー以外の列を更新する。
-     *
-     * @param row
-     *     更新後の値
-     * @return 更新件数
+     * 有効期限を過ぎた新方式トークンを少量ずつ削除する。
      */
-    int updateByPrimaryKey(UserRecoveryToken row);
+    void deleteExpiredTokens();
 }

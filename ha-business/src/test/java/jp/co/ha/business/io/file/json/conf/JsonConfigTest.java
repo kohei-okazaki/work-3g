@@ -1,7 +1,7 @@
 package jp.co.ha.business.io.file.json.conf;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -31,7 +31,8 @@ public class JsonConfigTest {
                 .run(context -> {
                     assertThat(context).hasSingleBean(JsonMapper.class);
                     var json = context.getBean(JsonMapper.class);
-                    assertThat(json.isEnabled(SerializationFeature.INDENT_OUTPUT)).isTrue();
+                    assertThat(json.isEnabled(SerializationFeature.INDENT_OUTPUT))
+                            .isTrue();
                     assertEquals("\"0\"", json.writeValueAsString(ResultType.SUCCESS));
                     assertEquals("\"1\"", json.writeValueAsString(ResultType.FAILURE));
                 });

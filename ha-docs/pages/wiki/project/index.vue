@@ -46,9 +46,9 @@
     <v-row align="center">
       <v-col sm="12">
         <v-card>
-          <v-card-title class="text-subtitle-1">プロジェクト依存関係図</v-card-title>
+          <v-card-title class="text-subtitle-1">Maven の直接依存と管理画面からの通信</v-card-title>
           <v-card-text align="center">
-            <v-img src="/wiki/project.png" width="75%" />
+            <Mermaid :code="dependencyDiagram" />
           </v-card-text>
         </v-card>
       </v-col>
@@ -59,7 +59,7 @@
         <v-card>
           <v-card-title class="text-subtitle-1">ローカル環境構成図</v-card-title>
           <v-card-text align="center">
-            <v-img src="/wiki/project-config-local.png" width="70%" />
+            <Mermaid :code="localDiagram" />
           </v-card-text>
         </v-card>
       </v-col>
@@ -68,9 +68,9 @@
     <v-row align="center">
       <v-col sm="12">
         <v-card>
-          <v-card-title class="text-subtitle-1">dev環境構成図</v-card-title>
+          <v-card-title class="text-subtitle-1">dev 環境構成図（設定上の構成）</v-card-title>
           <v-card-text align="center">
-            <v-img src="/wiki/project-config-ec2.png" width="70%" />
+            <Mermaid :code="devDiagram" />
           </v-card-text>
         </v-card>
       </v-col>
@@ -123,6 +123,7 @@
   </div>
 </template>
 <script>
+import Mermaid from "~/components/Mermaid.vue";
 import AppBreadCrumbs from "~/components/AppBreadCrumbs.vue";
 import AppContentsTitle from "~/components/AppContentsTitle.vue";
 
@@ -130,6 +131,7 @@ export default {
   // Wikiのレイアウトを適用
   layout: "wikiLayout",
   components: {
+    Mermaid,
     AppBreadCrumbs,
     AppContentsTitle,
   },
@@ -152,6 +154,26 @@ export default {
           href: "/wiki/project",
         },
       ],
+      dependencyDiagram: `graph TB
+        front[ha-root-front] -. HTTP .-> root[ha-root-api]
+        root & api[ha-api] & dashboard[ha-dashboard] & batch[ha-batch] --> business[ha-business] & db[ha-db] & common[ha-common]
+        business --> db & common
+        db --> common`,
+      localDiagram: `graph LR
+        browser[ブラウザー] --> front[ha-root-front :8083]
+        browser -->|管理画面から HTTP| root[ha-root-api :8082]
+        browser --> dashboard[ha-dashboard :8080]
+        dashboard --> api[ha-api :8081]
+        batch[ha-batch] --> api & root & track[ha-track :8086]
+        root & api & dashboard & batch --> db[(MySQL)]`,
+      devDiagram: `graph LR
+        browser[ブラウザー] --> front[S3 / ha-root-front]
+        browser -->|管理画面から HTTP| root[ECS / ha-root-api]
+        browser --> dashboard[ECS / ha-dashboard]
+        dashboard --> api[ECS / ha-api]
+        batch[ECS / ha-batch] --> api & root & track[ECS / ha-track]
+        track --> dynamo[(DynamoDB)]
+        root & api & dashboard & batch --> db[(RDS MySQL)]`,
       projects: [
         {
           name: "ha-api",
@@ -160,10 +182,6 @@ export default {
         {
           name: "ha-batch",
           description: "アプリが提供するバッチ機能を管理するmavenプロジェクト",
-        },
-        {
-          name: "ha-build",
-          description: "ローカル開発・ビルド用のバッチとDockerスクリプトを管理するプロジェクト",
         },
         {
           name: "ha-infra",
@@ -199,8 +217,12 @@ export default {
           description: "アプリのmavenプロジェクトで共通で読み込む親pomプロジェクト",
         },
         {
-          name: "ha-root",
-          description: "健康管理アプリの管理サイト(管理者向けシステム)",
+          name: "ha-root-api",
+          description: "管理者用の Spring Boot API",
+        },
+        {
+          name: "ha-root-front",
+          description: "管理者用の Nuxt フロントエンド",
         },
         {
           name: "ha_track",
@@ -208,7 +230,7 @@ export default {
         },
         {
           name: "ha-tools",
-          description: "DB定義からのSQL生成・API自動テスト・開発補助ツールを管理するプロジェクト",
+          description: "ローカルDocker環境・DB定義からのSQL生成・API自動テスト・開発補助ツールを管理するプロジェクト",
         },
       ],
       languages: [

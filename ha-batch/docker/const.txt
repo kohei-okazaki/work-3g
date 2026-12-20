@@ -9,4 +9,4 @@ BASE_DIR="/mnt/c/app/git/work-3g"
 LOCK_DIR="/var/lock"
 
 # Docker Dir
-DOCKER_DIR=ha-build/docker
+DOCKER_DIR=ha-tools/docker

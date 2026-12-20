@@ -3,7 +3,7 @@ FROM node:24 AS build
 WORKDIR /app
 
 # copy build source
-COPY ha-root/front/ ./
+COPY ha-root-front/ ./
 
 EXPOSE 8083
 

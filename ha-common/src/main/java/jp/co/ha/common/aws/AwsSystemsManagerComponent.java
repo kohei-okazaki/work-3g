@@ -42,7 +42,7 @@ public class AwsSystemsManagerComponent {
     /** AWS設定ファイル情報 */
     private final AwsProperties awsProps;
     /** AWS認証情報Component */
-    private final AwsAuthComponent auth;
+    private final AwsAuthComponent awsAuthComponent;
     /** システム設定ファイル情報 */
     private final SystemProperties systemProps;
 
@@ -51,15 +51,15 @@ public class AwsSystemsManagerComponent {
      *
      * @param awsProps
      *     AWS設定ファイル情報
-     * @param auth
+     * @param awsAuthComponent
      *     AWS認証情報Component
      * @param systemProps
      *     システム設定ファイル情報
      */
-    public AwsSystemsManagerComponent(AwsProperties awsProps, AwsAuthComponent auth,
+    public AwsSystemsManagerComponent(AwsProperties awsProps, AwsAuthComponent awsAuthComponent,
             SystemProperties systemProps) {
         this.awsProps = awsProps;
-        this.auth = auth;
+        this.awsAuthComponent = awsAuthComponent;
         this.systemProps = systemProps;
     }
 
@@ -121,7 +121,7 @@ public class AwsSystemsManagerComponent {
 
             return SsmClient.builder()
                     .region(awsProps.region())
-                    .credentialsProvider(auth.getProvider())
+                    .credentialsProvider(awsAuthComponent.getProvider())
                     .httpClientBuilder(httpClientBuilder)
                     .build();
 

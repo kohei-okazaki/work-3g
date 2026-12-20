@@ -4,6 +4,12 @@ spring:
   mvc:
     static-path-pattern: "/static/**"
   web:
+    error:
+      include-path: never
+      include-message: never
+      include-stacktrace: never
+      include-binding-errors: never
+      include-exception: false
     resources:
       static-locations: "classpath:/static/"
   thymeleaf:
@@ -31,6 +37,15 @@ server:
   servlet:
     session:
       tracking-modes: cookie
+      timeout: 30m
+      cookie:
+        http-only: true
+        secure: true
+        same-site: lax
+
+dashboard:
+  session:
+    absolute-timeout: 8h
 
 management:
   server:

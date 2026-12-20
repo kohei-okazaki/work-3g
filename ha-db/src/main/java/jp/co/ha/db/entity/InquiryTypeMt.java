@@ -12,8 +12,10 @@ import jp.co.ha.common.log.annotation.Ignore;
  * @version 1.0.0
  */
 @Entity
-public class InquiryTypeMt extends InquiryTypeMtKey implements Serializable {
+public class InquiryTypeMt implements Serializable {
 
+    /** 問い合わせ種別。 */
+    private String inquiryType;
     /** 名前。 */
     private String name;
     /** 補足説明。 */
@@ -22,7 +24,7 @@ public class InquiryTypeMt extends InquiryTypeMtKey implements Serializable {
     private Boolean dispFlag;
     /** 表示順。 */
     private Integer dispOrder;
-    /** 論理削除フラグ。 */
+    /** 削除フラグ。 */
     private Boolean deleteFlag;
     /** 登録日時。 */
     private LocalDateTime regDate;
@@ -31,6 +33,25 @@ public class InquiryTypeMt extends InquiryTypeMtKey implements Serializable {
     /** 直列化形式の互換性を判定する識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
+
+    /**
+     * 問い合わせ種別を返す。
+     *
+     * @return 問い合わせ種別
+     */
+    public String getInquiryType() {
+        return inquiryType;
+    }
+
+    /**
+     * 問い合わせ種別を設定する。
+     *
+     * @param inquiryType
+     *     問い合わせ種別
+     */
+    public void setInquiryType(String inquiryType) {
+        this.inquiryType = inquiryType;
+    }
 
     /**
      * 名前を返す。
@@ -109,19 +130,19 @@ public class InquiryTypeMt extends InquiryTypeMtKey implements Serializable {
     }
 
     /**
-     * 論理削除フラグを返す。
+     * 削除フラグを返す。
      *
-     * @return 論理削除フラグ
+     * @return 削除フラグ
      */
     public Boolean getDeleteFlag() {
         return deleteFlag;
     }
 
     /**
-     * 論理削除フラグを設定する。
+     * 削除フラグを設定する。
      *
      * @param deleteFlag
-     *     論理削除フラグ
+     *     削除フラグ
      */
     public void setDeleteFlag(Boolean deleteFlag) {
         this.deleteFlag = deleteFlag;

@@ -32,7 +32,7 @@ description: work-3g の Git 差分、指定モジュール、またはリポジ
 | [共通セキュリティ](references/common-security.md) | 対象の権限境界・データ保護・依存リスクを整理するとき。分類の出典もここで確認する。 |
 | [Java](references/java-security.md) | Spring、Java の API・画面・バッチ・共通処理。 |
 | [Python](references/python-security.md) | `ha_track`、`ha-calc-api`、Python の補助ツール。 |
-| [フロントエンド](references/frontend-security.md) | `ha-root/front` の Vue/Nuxt、管理 API とのブラウザー境界、UI 配布。 |
+| [フロントエンド](references/frontend-security.md) | `ha-root-front` の Vue/Nuxt、管理 API とのブラウザー境界、UI 配布。 |
 | [データベース](references/database-security.md) | MySQL、MyBatis、Flyway、DB 操作サービス、所有者条件。 |
 | [AWS・Terraform](references/aws-security.md) | AWS の設定・SDK 連携、Terraform、CloudFormation、クラウド境界。 |
 | [Docker](references/docker-security.md) | Dockerfile、Compose、イメージ、コンテナ実行設定。 |

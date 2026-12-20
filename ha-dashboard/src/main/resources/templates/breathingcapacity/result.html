@@ -1,15 +1,17 @@
-<div>
-  <!--/* table部ここから */-->
-  <table class="table table-bordered">
-    <tbody>
-      <tr>
-        <th class="bg-light" th:text="#{predictBreathingCapacity}" />
-        <td th:text="${calcResult.predictBreathingCapacity()} + '&ensp;cc'" />
-      </tr>
-      <tr>
-        <th class="bg-light" th:text="#{breathingCapacityPercentage}" />
-        <td th:text="${calcResult.breathingCapacityPercentage()} + '&ensp;%'" />
-      </tr>
-    </tbody>
-  </table><!-- /.table table-striped -->
-</div>
+<section th:fragment="result" class="ui-panel ui-form mt-5">
+  <h2 class="ui-heading"><span data-lucide="activity" class="text-brand"></span>計算結果</h2>
+  <dl class="grid gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-mist p-4">
+      <dt class="text-sm font-bold" th:text="#{predictBreathingCapacity}"></dt>
+      <dd class="text-2xl font-bold tabular-nums text-deep">
+        <span th:text="${calcResult.predictBreathingCapacity()}"></span> <span class="ui-unit">cc</span>
+      </dd>
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-mist p-4">
+      <dt class="text-sm font-bold" th:text="#{breathingCapacityPercentage}"></dt>
+      <dd class="text-2xl font-bold tabular-nums text-deep">
+        <span th:text="${calcResult.breathingCapacityPercentage()}"></span> <span class="ui-unit">%</span>
+      </dd>
+    </div>
+  </dl>
+</section>

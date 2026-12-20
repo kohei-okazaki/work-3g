@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>jp.co.ha</groupId>
+  <artifactId>ha-root-api</artifactId>
+  <name>ha-root-api</name>
+  <description>health app for root api</description>
+
+  <properties>
+    <jacoco.minimum.line.coverage>0.96</jacoco.minimum.line.coverage>
+    <jacoco.minimum.branch.coverage>0.83</jacoco.minimum.branch.coverage>
+  </properties>
+
+  <parent>
+    <groupId>jp.co.ha</groupId>
+    <artifactId>ha-pom</artifactId>
+    <version>1.0.0</version>
+    <relativePath>../ha-pom</relativePath>
+  </parent>
+
+  <dependencies>
+    <dependency>
+      <groupId>jp.co.ha</groupId>
+      <artifactId>ha-common</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>jp.co.ha</groupId>
+      <artifactId>ha-db</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>jp.co.ha</groupId>
+      <artifactId>ha-business</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+        <version>${springboot-version}</version>
+        <configuration>
+          <mainClass>jp.co.ha.root.Application</mainClass>
+        </configuration>
+        <executions>
+          <execution>
+            <goals>
+              <goal>repackage</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+
+</project>

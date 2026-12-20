@@ -9,11 +9,17 @@
     - URL：/api/healthinfo/
     - Method：POST
 
+健康情報連携には Batch と Track の両方で同じ `TRACK_SIGNING_KEY` が必要。
+環境ごとに専用のランダムな値（32バイト以上）を用意し、Composeではルートの
+`.env`、ECSでは [Parameter Store](../ha-infra/terraform/README.md) から渡す。
+未設定時はlocalで認証失敗、dev/prdで起動失敗になる。
+署名の組み立て、サイズ、時刻、エラー応答は[連携API設計](../ha-docs/content/03_design/06_trackapi/設計書_6.0.健康情報連携API.md)を参照する。
+
 ## ログ
-- 文字コード：UTF-8
+- 文字コード：UTF-8。正常時は件数、保存失敗時は明細位置と例外の型だけを記録する。
 
 ## 必要
-- Python 3.14.8（Docker）、Python 3.14 系（CI）
+- Python 3.14.11（Docker）、Python 3.14 系（CI）
 - Django 5.2 LTS（2028年4月までサポート）
 
 Python は Django 5.2 LTS が公式に対応する最新の 3.14 系を使用する。

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.UserRecoveryThrottleMapper">
+
+  <insert id="countAttempt">
+    INSERT INTO USER_RECOVERY_THROTTLE (ACTION_NAME, KEY_DIGEST, WINDOW_START, EXPIRES_AT, ATTEMPTS)
+    VALUES (#{action}, #{key}, #{window}, #{expires}, 1)
+    ON DUPLICATE KEY UPDATE ATTEMPTS = LEAST(ATTEMPTS + 1, #{ceiling})
+  </insert>
+
+  <select id="getAttempts" resultType="int">
+    SELECT ATTEMPTS FROM USER_RECOVERY_THROTTLE
+    WHERE ACTION_NAME = #{action} AND KEY_DIGEST = #{key} AND WINDOW_START = #{window}
+  </select>
+
+  <delete id="deleteExpiredThrottle">
+    DELETE FROM USER_RECOVERY_THROTTLE WHERE EXPIRES_AT &lt;= UTC_TIMESTAMP(6) LIMIT 100
+  </delete>
+</mapper>

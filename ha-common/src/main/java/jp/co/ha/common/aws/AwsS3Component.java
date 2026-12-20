@@ -54,19 +54,19 @@ public class AwsS3Component {
     /** 対象バケット名、リージョン、S3クライアントのタイムアウトを提供するAWS設定。 */
     private final AwsProperties awsProps;
     /** 実行環境に対応するS3クライアントの認証情報を取得するコンポーネント。 */
-    private final AwsAuthComponent auth;
+    private final AwsAuthComponent awsAuthComponent;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
      * @param awsProps
      *     対象バケット名、リージョン、S3クライアントのタイムアウトを提供するAWS設定。
-     * @param auth
+     * @param awsAuthComponent
      *     実行環境に対応するS3クライアントの認証情報を取得するコンポーネント。
      */
-    public AwsS3Component(AwsProperties awsProps, AwsAuthComponent auth) {
+    public AwsS3Component(AwsProperties awsProps, AwsAuthComponent awsAuthComponent) {
         this.awsProps = awsProps;
-        this.auth = auth;
+        this.awsAuthComponent = awsAuthComponent;
     }
 
     /**
@@ -308,7 +308,7 @@ public class AwsS3Component {
 
             return S3Client.builder()
                     .region(awsProps.region())
-                    .credentialsProvider(auth.getProvider())
+                    .credentialsProvider(awsAuthComponent.getProvider())
                     .httpClientBuilder(httpClientBuilder)
                     .build();
 

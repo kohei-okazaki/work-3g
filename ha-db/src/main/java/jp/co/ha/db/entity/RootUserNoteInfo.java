@@ -12,15 +12,17 @@ import jp.co.ha.common.log.annotation.Ignore;
  * @version 1.0.0
  */
 @Entity
-public class RootUserNoteInfo extends RootUserNoteInfoKey implements Serializable {
+public class RootUserNoteInfo implements Serializable {
 
+    /** メモユーザ情報ID。 */
+    private Long seqRootUserNoteInfoId;
     /** 管理者サイトユーザログイン情報ID。 */
     private Long seqRootLoginInfoId;
     /** 件名。 */
     private String title;
     /** S3キー。 */
     private String s3Key;
-    /** 論理削除フラグ。 */
+    /** 削除フラグ。 */
     private Boolean deleteFlag;
     /** 登録日時。 */
     private LocalDateTime regDate;
@@ -29,6 +31,25 @@ public class RootUserNoteInfo extends RootUserNoteInfoKey implements Serializabl
     /** 直列化形式の互換性を判定する識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
+
+    /**
+     * メモユーザ情報IDを返す。
+     *
+     * @return メモユーザ情報ID
+     */
+    public Long getSeqRootUserNoteInfoId() {
+        return seqRootUserNoteInfoId;
+    }
+
+    /**
+     * メモユーザ情報IDを設定する。
+     *
+     * @param seqRootUserNoteInfoId
+     *     メモユーザ情報ID
+     */
+    public void setSeqRootUserNoteInfoId(Long seqRootUserNoteInfoId) {
+        this.seqRootUserNoteInfoId = seqRootUserNoteInfoId;
+    }
 
     /**
      * 管理者サイトユーザログイン情報IDを返す。
@@ -88,19 +109,19 @@ public class RootUserNoteInfo extends RootUserNoteInfoKey implements Serializabl
     }
 
     /**
-     * 論理削除フラグを返す。
+     * 削除フラグを返す。
      *
-     * @return 論理削除フラグ
+     * @return 削除フラグ
      */
     public Boolean getDeleteFlag() {
         return deleteFlag;
     }
 
     /**
-     * 論理削除フラグを設定する。
+     * 削除フラグを設定する。
      *
      * @param deleteFlag
-     *     論理削除フラグ
+     *     削除フラグ
      */
     public void setDeleteFlag(Boolean deleteFlag) {
         this.deleteFlag = deleteFlag;

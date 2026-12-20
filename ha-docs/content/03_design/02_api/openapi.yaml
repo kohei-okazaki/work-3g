@@ -159,7 +159,7 @@ components:
       in: header
       name: Api-Key
       description: |
-        必須。URLのseq_user_idで取得したUSER.API_KEYとの完全一致を検査する。
+        必須。URLのseq_user_idで取得したDASHBOARD_USER_INFO.API_KEYとの完全一致を検査する。
         ユーザはDELETE_FLAGがfalse、PASSWORD_EXPIREが日本時間のシステム日付以上であること。
         有効期限当日を含めて利用できる。対象ユーザが存在しない、削除済み、または期限切れの場合はDW0021を返す。
         長さは64文字とし、UTF-16コード単位で数える。

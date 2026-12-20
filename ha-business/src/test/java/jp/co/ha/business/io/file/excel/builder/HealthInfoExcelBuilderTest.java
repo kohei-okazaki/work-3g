@@ -1,6 +1,6 @@
 package jp.co.ha.business.io.file.excel.builder;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.*;
 
 import java.io.ByteArrayInputStream;
 import java.time.LocalDateTime;
@@ -109,7 +109,8 @@ public class HealthInfoExcelBuilderTest {
                 new MockHttpServletRequest(), response);
 
         assertThat(response.getContentType())
-                .isEqualTo("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+                .isEqualTo(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         assertThat(response.getHeader(HttpHeaders.CONTENT_DISPOSITION))
                 .isEqualTo("attachment; filename=sample.xlsx");
         assertThat(response.getHeader(HttpHeaders.CACHE_CONTROL))

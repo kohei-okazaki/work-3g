@@ -5,6 +5,12 @@
 
 共通設定を読み込む Spring Boot アプリケーションでは、親 POM の `spring-boot-starter-aspectj` を使い、`AopAutoConfiguration` がクラスベースの AOP プロキシを構成する。
 
+## 実装とテストの入口
+
+[汎用処理](src/main/java/jp/co/ha/common/) を提供する。業務機能ごとの判定は [ha-business](../ha-business/README.md) に置く。
+
+配置と依存の検査は [CommonArchitectureTest](src/test/java/jp/co/ha/common/CommonArchitectureTest.java) で行う。[Java の検証手順](../ha-docs/verification.md) を参照する。
+
 ## 外部 API のクエリ生成
 
 `BaseApi` は GET のリクエストクラスが宣言するフィールドを対象に、`@JsonProperty` の値をクエリ名とし、getter で読み取った値を送信する。`BaseEnum` は `getValue()` のコード値を使用し、その他の値は `toString()` で文字列化する。値が `null` の項目は省略し、空文字は `name=` として送信する。
@@ -18,4 +24,4 @@ DTO にはエンコード前の値を設定する。クエリ名と値を UTF-8 
 - ha-business
 - ha-dashboard
 - ha-db
-- ha-root
+- ha-root-api

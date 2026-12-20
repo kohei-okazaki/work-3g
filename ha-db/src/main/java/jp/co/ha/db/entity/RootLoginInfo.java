@@ -7,15 +7,20 @@ import java.time.LocalDateTime;
 import jp.co.ha.common.db.annotation.Entity;
 import jp.co.ha.common.log.annotation.Ignore;
 
+import jp.co.ha.common.log.annotation.Mask;
+
 /**
  * 管理者ログイン情報の一行を表す。
  *
  * @version 1.0.0
  */
 @Entity
-public class RootLoginInfo extends RootLoginInfoKey implements Serializable {
+public class RootLoginInfo implements Serializable {
 
-    /** パスワードハッシュ。 */
+    /** 管理者サイトユーザログイン情報ID。 */
+    private Long seqRootLoginInfoId;
+    /** パスワード（ハッシュ値）。 */
+    @Mask
     private String password;
     /** パスワード有効期限。 */
     private LocalDate passwordExpire;
@@ -23,7 +28,7 @@ public class RootLoginInfo extends RootLoginInfoKey implements Serializable {
     private Long seqRootUserRoleMngMtId;
     /** 備考。 */
     private String remarks;
-    /** 論理削除フラグ。 */
+    /** 削除フラグ。 */
     private Boolean deleteFlag;
     /** 登録日時。 */
     private LocalDateTime regDate;
@@ -34,19 +39,38 @@ public class RootLoginInfo extends RootLoginInfoKey implements Serializable {
     private static final long serialVersionUID = 1L;
 
     /**
-     * パスワードハッシュを返す。
+     * 管理者サイトユーザログイン情報IDを返す。
      *
-     * @return パスワードハッシュ
+     * @return 管理者サイトユーザログイン情報ID
+     */
+    public Long getSeqRootLoginInfoId() {
+        return seqRootLoginInfoId;
+    }
+
+    /**
+     * 管理者サイトユーザログイン情報IDを設定する。
+     *
+     * @param seqRootLoginInfoId
+     *     管理者サイトユーザログイン情報ID
+     */
+    public void setSeqRootLoginInfoId(Long seqRootLoginInfoId) {
+        this.seqRootLoginInfoId = seqRootLoginInfoId;
+    }
+
+    /**
+     * パスワード（ハッシュ値）を返す。
+     *
+     * @return パスワード（ハッシュ値）
      */
     public String getPassword() {
         return password;
     }
 
     /**
-     * パスワードハッシュを設定する。
+     * パスワード（ハッシュ値）を設定する。
      *
      * @param password
-     *     パスワードハッシュ
+     *     パスワード（ハッシュ値）
      */
     public void setPassword(String password) {
         this.password = password;
@@ -110,19 +134,19 @@ public class RootLoginInfo extends RootLoginInfoKey implements Serializable {
     }
 
     /**
-     * 論理削除フラグを返す。
+     * 削除フラグを返す。
      *
-     * @return 論理削除フラグ
+     * @return 削除フラグ
      */
     public Boolean getDeleteFlag() {
         return deleteFlag;
     }
 
     /**
-     * 論理削除フラグを設定する。
+     * 削除フラグを設定する。
      *
      * @param deleteFlag
-     *     論理削除フラグ
+     *     削除フラグ
      */
     public void setDeleteFlag(Boolean deleteFlag) {
         this.deleteFlag = deleteFlag;

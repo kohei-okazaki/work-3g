@@ -1,0 +1,62 @@
+package jp.co.ha.business.db.crud.impl;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import jp.co.ha.business.db.crud.RootUserNoteInfoSearchService;
+import jp.co.ha.common.db.SelectOption;
+import jp.co.ha.common.db.annotation.Select;
+import jp.co.ha.db.entity.RootUserNoteInfo;
+import jp.co.ha.db.mapper.RootUserNoteInfoMapper;
+
+/**
+ * 管理者サイトユーザメモ情報検索サービス実装クラス
+ *
+ * @version 1.0.0
+ */
+@Service
+public class RootUserNoteInfoSearchServiceImpl implements RootUserNoteInfoSearchService {
+
+    /** 管理者サイトユーザメモ情報Mapper */
+    private final RootUserNoteInfoMapper mapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     管理者サイトユーザメモ情報Mapper
+     */
+    RootUserNoteInfoSearchServiceImpl(RootUserNoteInfoMapper mapper) {
+        this.mapper = mapper;
+    }
+
+    @Select
+    @Override
+    @Transactional(readOnly = true)
+    public List<RootUserNoteInfo> findBySeqLoginId(Long seqLoginId,
+            SelectOption selectOption) {
+        return mapper.findActiveByLoginId(seqLoginId, selectOption);
+    }
+
+    @Select
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<RootUserNoteInfo> findById(Long seqRootUserNoteInfoId) {
+
+        if (seqRootUserNoteInfoId == null) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(mapper.findActiveById(seqRootUserNoteInfoId));
+    }
+
+    @Select
+    @Override
+    @Transactional(readOnly = true)
+    public long countBySeqLoginId(Long seqLoginId) {
+        return mapper.countActive(seqLoginId);
+    }
+
+}

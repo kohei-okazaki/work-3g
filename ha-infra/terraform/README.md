@@ -26,6 +26,7 @@ IAMはそれぞれの `modules/iam.tf` に定義する。共用リソースは�
 | `/healthinfo-app-dev/db/master/password` | SecureString：RDSマスターパスワード。tfvarsの `db_master_password_parameter_version` と登録バージョンを合わせる |
 | `/healthinfo-app-dev/db/app/password` | SecureString：アプリ用DBユーザのパスワード |
 | `/healthinfo-app-dev/ha-track/django-secret-key` | SecureString：Djangoの秘密鍵 |
+| `/healthinfo-app-dev/ha-track/signing-key` | SecureString。Batch と Track の署名専用に環境ごとに生成した32バイト以上の乱数を16進表記で登録。両タスクの起動前に用意し、更新時は両者を新しい鍵で起動する。 |
 | `/dev/root_jwt_secret` | SecureString：JWT署名用の値 |
 | `/dev/crypt_key`、`/dev/crypt_mode`、`/dev/crypt_shift`、`/dev/slack_token`、`/dev/system_mailaddress` | String：各アプリ設定値 |
 

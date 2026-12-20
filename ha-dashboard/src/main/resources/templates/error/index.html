@@ -1,48 +1,21 @@
 <!DOCTYPE html>
-<html lang="ja"
-  xmlns="http://www.w3.org/1999/xhtml"
-  xmlns:th="http://www.thymeleaf.org"
-  xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-  th:replace="~{layout/template :: layout(~{::title},~{::body/content()},~{::link})}">
-<head>
-<title>エラー</title>
-<link>
-</head>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>エラー</title></head>
 <body>
-
-  <div class="container my-5">
-    <div class="row justify-content-center">
-      <div class="col-md-10 col-lg-8">
-        <div class="card shadow border-0 rounded">
-          <div class="card-header bg-danger text-white">
-            <h4 class="mb-0">🚫 エラーが発生しました</h4>
-          </div>
-
-          <div class="card-body bg-white">
-
-            <!-- エラーメッセージ -->
-            <div class="alert alert-danger" role="alert" th:text="${errorMessage}">
-              予期しないエラーが発生しました。しばらくしてから再度お試しください。
-            </div>
-
-              <div class="mt-5 text-center text-muted small">
-                <p>
-                  ご不明な点がある場合は、<br>
-                  <a href="mailto:support@example.com">support@example.com</a> までご連絡ください。<br>
-                  または<a th:href="@{/inquiry/input}" class="btn btn-link btn-sm">お問い合わせフォーム</a>をご利用ください。
-                </p>
-              </div>
-
-
-            <div class="text-center mt-4">
-              <a th:if="${recoveryError}" th:href="@{/accountrecovery/index}" class="btn btn-primary">パスワード再設定を申し込む</a>
-              <a href="/" class="btn btn-secondary">トップへ戻る</a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
+  <main>
+    <section class="ui-panel ui-form">
+      <span class="grid size-14 place-items-center rounded-2xl bg-rose-50 text-danger">
+        <span data-lucide="circle-alert" class="size-8"></span>
+      </span>
+      <h1 class="ui-title">エラーが発生しました</h1>
+      <div th:replace="~{layout/ui/components :: alert(${errorMessage} ?: '予期しないエラーが発生しました。しばらくしてから再度お試しください。', true)}"></div>
+      <a th:if="${recoveryError}" class="ui-button ui-primary" th:href="@{/accountrecovery/index}">パスワード再設定を申し込む</a>
+      <a class="ui-button ui-secondary" th:href="${userId == null} ? @{/login} : @{/top}"
+         th:text="${userId == null} ? 'ログイン画面へ' : 'トップへ戻る'"></a>
+      <p class="ui-note">解決しない場合は、<a class="ui-link" th:href="@{/inquiry/input}">お問い合わせフォーム</a>または
+        <a class="ui-link" href="mailto:support@example.com">support@example.com</a> までご連絡ください。</p>
+    </section>
+  </main>
 </body>
 </html>

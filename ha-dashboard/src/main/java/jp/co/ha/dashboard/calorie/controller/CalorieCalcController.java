@@ -2,8 +2,6 @@ package jp.co.ha.dashboard.calorie.controller;
 
 import static jp.co.ha.dashboard.view.DashboardView.CALORIE_CALC;
 
-import java.util.Optional;
-
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
@@ -17,17 +15,12 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-import jp.co.ha.business.component.CalorieApiComponent;
-import jp.co.ha.business.component.UserComponent;
-import jp.co.ha.business.dto.CalorieCalcParam;
-import jp.co.ha.business.dto.CalorieCalcResult;
 import jp.co.ha.business.exception.BusinessException;
-import jp.co.ha.business.healthInfo.type.GenderType;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.controller.BaseWebController;
 import jp.co.ha.dashboard.calorie.form.CalorieCalcForm;
-import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.dashboard.calorie.service.CalorieCalcService;
+import jp.co.ha.dashboard.security.DashboardAuthInfo;
 
 /**
  * 健康管理_カロリー計算画面コントローラ
@@ -38,22 +31,17 @@ import jp.co.ha.db.entity.User;
 @RequestMapping("caloriecalc")
 public class CalorieCalcController implements BaseWebController {
 
-    /** 測定値や活動量の入力をカロリー計算 API に渡すコンポーネント */
-    private final CalorieApiComponent calorieCalcComponent;
-    /** 利用者の性別を取得し、生年月日から年齢を算出するコンポーネント */
-    private final UserComponent userComponent;
+    /** カロリー計算フォームの処理 */
+    private final CalorieCalcService calorieCalcService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param calorieCalcComponent
-     *     測定値や活動量の入力をカロリー計算 API に渡すコンポーネント
-     * @param userComponent
-     *     利用者の性別を取得し、生年月日から年齢を算出するコンポーネント
+     * @param calorieCalcService
+     *     カロリー計算フォームの処理
      */
-    CalorieCalcController(CalorieApiComponent calorieCalcComponent, UserComponent userComponent) {
-        this.calorieCalcComponent = calorieCalcComponent;
-        this.userComponent = userComponent;
+    public CalorieCalcController(CalorieCalcService calorieCalcService) {
+        this.calorieCalcService = calorieCalcService;
     }
 
     /**
@@ -68,16 +56,7 @@ public class CalorieCalcController implements BaseWebController {
     @ModelAttribute("calorieCalcForm")
     public CalorieCalcForm setUpForm(HttpServletRequest request)
             throws BusinessException {
-
-        CalorieCalcForm form = new CalorieCalcForm();
-
-        Long seqUserId = DashboardAuthInfo.requireUserId(request);
-        Optional<User> user = userComponent.findById(seqUserId);
-
-        form.setAge(userComponent.getAge(user.get().getBirthDate()));
-        form.setGender(user.get().getGenderType().toString());
-
-        return form;
+        return calorieCalcService.initial(DashboardAuthInfo.requireUserId(request));
     }
 
     /**
@@ -117,16 +96,7 @@ public class CalorieCalcController implements BaseWebController {
 
         Long seqUserId = DashboardAuthInfo.requireUserId(request);
 
-        Optional<User> user = userComponent.findById(seqUserId);
-
-        CalorieCalcParam param = new CalorieCalcParam(form.getAge(),
-                GenderType.of(user.get().getGenderType().intValue()), form.getHeight(),
-                form.getWeight(), form.getLifeWorkMetabolism());
-
-        CalorieCalcResult calcResult = calorieCalcComponent.calc(param);
-
-        model.addAttribute("calcResult", calcResult);
-
+        model.addAttribute("calcResult", calorieCalcService.calculate(seqUserId, form));
         return getView(model, CALORIE_CALC);
     }
 

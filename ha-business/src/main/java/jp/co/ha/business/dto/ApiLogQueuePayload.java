@@ -17,15 +17,15 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * @param url
  *     記録対象のAPIリクエストの送信先URL
  * @param body
- *     リクエストボディ
+ *     リクエストBody
  * @param requestDate
- *     要求日時
+ *     リクエスト送信日時
  * @param httpStatus
  *     HTTPステータス
  * @param detail
- *     詳細
+ *     エラー詳細
  * @param responseDate
- *     応答日時
+ *     レスポンス受信日時
  * @version 1.0.0
  */
 public record ApiLogQueuePayload(

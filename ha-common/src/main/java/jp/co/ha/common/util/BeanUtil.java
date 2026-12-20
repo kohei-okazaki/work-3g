@@ -6,6 +6,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -218,10 +219,19 @@ public class BeanUtil {
      *     クラス
      * @param type
      *     読み取り用または書き込み用を表すアクセサの種別
-     * @return アクセサメソッド
+     * @return アクセサメソッド。recordの書き込み要求や該当する項目がない場合はnull
      */
     public static Method getAccessor(String fieldName, Class<?> clazz,
             AccessorType type) {
+        if (clazz.isRecord()) {
+            if (type == AccessorType.SETTER) {
+                return null;
+            }
+            return Arrays.stream(clazz.getRecordComponents())
+                    .filter(component -> component.getName().equals(fieldName))
+                    .map(RecordComponent::getAccessor)
+                    .findFirst().orElse(null);
+        }
         Method accessor = null;
         try {
             PropertyDescriptor pd = new PropertyDescriptor(fieldName, clazz);
