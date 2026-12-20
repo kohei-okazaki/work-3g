@@ -10,6 +10,17 @@ work-3gのAWSインフラとCI/CDの設定を管理する。
 
 CodeBuildとCodePipelineで設定する参照先は、[移行計画のAWS側確認項目](../ha-docs/content/04_plans/ha-infra-migration/plan.md#aws側外部運用で確認する設定)を参照する。
 
+## 脆弱性検査の導入
+
+[判定基準・例外手順](../ha-docs/verification.md#脆弱性検査)に従う。以下のプロジェクト設定・通知設定はリポジトリ外で確認する。
+
+1. 管理 UI の CodeBuild は `ha-root-front` と `ha-docs`、Python CI は `ha_track`、`ha-calc-api`、`ha-tools/db`、`ha-tools/ha-api-test` の変更を起動対象にする。共通検証と各 buildspec も対象に含め、対象コミットの CI 成功をマージ・配布の条件にする。Python CI は 3.14 で 4 件を検査する。補助ツールの実行版 3.15 は週次・手動検査で確認する。
+2. 既存のテストレポートに加え、両 CI の `<プロジェクト名>-security` に [JUnit レポートの権限](https://docs.aws.amazon.com/codebuild/latest/userguide/test-permissions.html)を設定する。JSON 保存用の非公開成果物出力を設定し、失敗時にもレポートと成果物を確認する。管理 UI の静的配布物には混ぜない。
+3. ECR 配布 5 ジョブは Linux x86_64、Python 3.11 以上、curl、sha256sum、tar、Docker を用意する。GitHub Releases と Trivy DB への通信を許可する。CodeBuild と週次・手動検査は `docker build --pull` で指定タグのベースイメージを毎回確認する。ビルド直後のローカルイメージを検査し、失敗時は post_build の成功状態チェックで push を止める。判定は `target/security/image.json` に残す。配布先での確認には失敗時のログも使用する。
+4. [GitHub Actions](../.github/workflows/security.yml) は IaC・検証処理の PR で IaC を検査する。既定ブランチで毎週月曜 06:17 JST と手動実行時には全 npm・Python・IaC と Dockerfile 6 件を検査し、結果を 30 日間保存する。イメージの公開や AWS への認証は行わない。
+5. 担当者は GitHub の Actions 失敗通知と Dependabot のセキュリティ通知を購読し、警告は実行画面の注釈と成果物で確認する。CodeBuild の失敗・タイムアウトはプロジェクトの通知ルールから運用担当の SNS 宛てに配信し、導入時にテスト失敗で到達を確認する。機密や生の検査ログは通知に添付しない。
+6. [Dependabot](../.github/dependabot.yml) の週次更新 PR と Alerts・Security Updates は別設定。リポジトリ設定の Code security で有効化状況を確認する。修正 PR の自動作成を推奨し、通常の CI とレビューを適用する。自動マージは設定しない。
+
 ## 管理サイトの CI/CD
 
 [Java CI](ci/buildspec-java-ci.yml) の管理 API 用ジョブは `TARGET_MODULE=ha-root-api` を指定する。[画面 CI](ci/buildspec-ha-root-front-ci.yml) は `ha-root-front/reports` と `ha-root-front/coverage` を収集する。[画面 CD](cd/buildspec-ha-root-front-cd-dev.yml) では CodeBuild に `API_BASE_URL` を設定し、`ha-root-front/.output/public` の内容を S3 配布アクションに渡す。外部の起動条件と上書き設定は [移行手順](../ha-docs/content/04_plans/1270/plan.md) を参照する。

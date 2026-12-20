@@ -7,6 +7,7 @@ mkdir -p target/verification
 tmp=$(mktemp -d "$PWD/target/verification/test.XXXXXXXX")
 trap '[[ $tmp == "$PWD"/target/verification/test.???????? ]] && rm -rf -- "$tmp"' EXIT
 v=ha-tools/scripts/verification
+python3 -B "$v/test_security.py"
 helper=.agents/skills/terraform-development/scripts
 mkdir -p "$tmp"/{bin,ha_track,ha-calc-api,"$v","$helper"}
 cp "$v"/*.sh "$v/diagnostics.awk" "$tmp/$v/"

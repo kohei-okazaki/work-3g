@@ -7,13 +7,18 @@ phases:
     commands:
       - node --version
       - npm --version
-      - npm --prefix ha-root-front ci
+      - npm --prefix ha-root-front ci --no-audit
 
   build:
     commands:
+      - python3 ha-tools/scripts/verification/security.py npm
       - bash ha-tools/scripts/verification/frontend.sh
 
 reports:
+  security:
+    files:
+      - 'target/security/*.xml'
+    file-format: JUNITXML
   vitest:
     base-directory: ha-root-front/reports
     files:
@@ -24,6 +29,10 @@ reports:
     files:
       - cobertura-coverage.xml
     file-format: COBERTURAXML
+
+artifacts:
+  files:
+    - 'target/security/*.json'
 
 cache:
   paths:

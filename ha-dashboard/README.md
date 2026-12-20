@@ -28,7 +28,7 @@ npm --prefix ha-dashboard run watch
 [ローカル環境の準備](../ha-tools/docker/README.md#wsl2での起動) に従って `.env` を設定します。初回と Dockerfile 変更時は開発用イメージをビルドします。
 
 ```bash
-docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build ha-dashboard
+docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build --pull ha-dashboard
 docker compose --project-directory . -f ha-tools/docker/docker-compose.yml up -d ha-dashboard
 ```
 

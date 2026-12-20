@@ -19,8 +19,10 @@ phases:
     commands:
       - |
         set -euo pipefail
-        docker build --platform linux/amd64 -f Dockerfile.ha-root-api \
+        docker build --pull --platform linux/amd64 -f Dockerfile.ha-root-api \
           -t "${ECR_REPOSITORY_URI}:dev" .
+        scanner=$(bash ha-tools/scripts/verification/install-trivy.sh)
+        PATH="$scanner:$PATH" python3 ha-tools/scripts/verification/security.py image "${ECR_REPOSITORY_URI}:dev"
 
   post_build:
     commands:
@@ -36,4 +38,5 @@ phases:
 artifacts:
   files:
     - image-uri.txt
+    - target/security/image.json
     - ha-infra/cd/deploy-ha-root-api-dev.sh

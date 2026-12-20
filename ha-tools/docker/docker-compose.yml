@@ -39,7 +39,7 @@ services:
     networks:
       - work-3g-network
 
-  # 健康情報ダッシュボード Container
+  # 健康管理ダッシュボード Container
   ha-dashboard:
     image: work3g/ha-dashboard:local
     build:

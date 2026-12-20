@@ -23,6 +23,8 @@ description: work-3g のソース、テスト、ビルド設定、CI、Terraform
 
 ## 追加検証と判定
 
+- 依存宣言・ロック、Dockerfile、IaC の変更時は[脆弱性検査](../../../ha-docs/verification.md#脆弱性検査)を追加する。Vue は `security.py npm`、Python は `audit-python.sh python` または `tools`、イメージはビルド後の `security.py image`、IaC は `security.py iac`。Dashboard は既存 Java 検証の npm 監査と重ねない。
+- 検査基盤の変更時は `test.sh` と実検査で対象、終了コード、レポートと配布停止を確認する。未実行・通信障害と検出 0 件を区別し、重要度別件数・対応・再検査結果を報告する。影響判断・例外の妥当性は [security-review](../security-review/SKILL.md) と連携する。
 - Java の依存・配置を変更した場合は、標準検証の Surefire レポートで対象モジュールの `*ArchitectureTest` が実行されたことを確認する。
 - 不具合は再現入力・前提・期待結果を回帰テストに残し、修正前の失敗と修正後の成功を確認する。Nuxt ソース変更時は関連単体テストを追加・更新する。API・画面契約は正常、境界、異常、エラー時に書き込み・送信がないことも検証する。
 - 標準検証に含まれない結合・E2E・セキュリティテストも影響に応じて実行する。[結合テスト手順](../../../ha-docs/content/04_plans/1275-phase2/plan.md)を参照し、DB やブラウザーでの再現に必要なテストを省略しない。対象外のツールやサービスも固有の検証を補う。

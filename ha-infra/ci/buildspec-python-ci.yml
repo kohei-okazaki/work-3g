@@ -17,14 +17,23 @@ phases:
 
   build:
     commands:
+      - bash ha-tools/scripts/verification/audit-python.sh --all
       - bash ha-tools/scripts/verification/python.sh --all
 
 reports:
+  security:
+    files:
+      - 'target/security/*.xml'
+    file-format: JUNITXML
   ha-track-coverage:
     base-directory: ha_track
     files:
       - coverage.xml
     file-format: COBERTURAXML
+
+artifacts:
+  files:
+    - 'target/security/*.json'
 
 cache:
   paths:

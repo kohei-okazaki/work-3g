@@ -1,0 +1,33 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories:
+      - /ha-root-front
+      - /ha-docs
+      - /ha-dashboard
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: pip
+    directories:
+      - /ha_track
+      - /ha-calc-api
+      - /ha-tools/db
+      - /ha-tools/ha-api-test
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker-compose
+    directory: /ha-tools/docker
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

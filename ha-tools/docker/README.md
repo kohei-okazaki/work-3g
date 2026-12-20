@@ -28,7 +28,7 @@ bash ha-tools/docker/docker.sh check
 bash ha-tools/docker/docker.sh stop
 ```
 
-`build` はビルド後にサービスも起動します。`stop` は MySQL を含めて停止します。起動済みの MySQL を残してアプリだけを停止する場合は、今回起動したサービス名を指定してください。
+`build` は `--pull` で各 Dockerfile の指定タグに新しいベースイメージがあるか確認し、ビルド後にサービスも起動します。レジストリへの接続が必要です。`stop` は MySQL を含めて停止します。起動済みの MySQL を残してアプリだけを停止する場合は、今回起動したサービス名を指定してください。
 
 ```bash
 docker compose --project-directory . -f ha-tools/docker/docker-compose.yml stop ha-api ha-dashboard ha-root-api ha-root-front ha-track
@@ -84,7 +84,7 @@ docker compose --project-directory . -f ha-tools/docker/docker-compose.yml \
 
 ```bash
 # WSL2で実行。ha-batchのビルドとローカルMySQLの起動
-docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build ha-batch
+docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build --pull ha-batch
 docker compose --project-directory . -f ha-tools/docker/docker-compose.yml up -d --wait mysql
 docker compose --project-directory . -f ha-tools/docker/docker-compose.yml \
   run --rm --no-deps --entrypoint bash ha-batch
