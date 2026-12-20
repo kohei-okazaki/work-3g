@@ -2,6 +2,7 @@ package jp.co.ha.root.contents.note.controller;
 
 import jakarta.validation.Valid;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -54,6 +55,7 @@ public class NoteEntryApiController
      * @throws BaseException
      *     メモ登録に失敗した場合
      */
+    @PreAuthorize("#p0.seqRootLoginInfoId.toString() == authentication.name")
     @PostMapping(value = "note", produces = { MediaType.APPLICATION_JSON_VALUE })
     public ResponseEntity<NoteEntryApiResponse> entry(
             @Valid @RequestBody NoteEntryApiRequest request) throws BaseException {

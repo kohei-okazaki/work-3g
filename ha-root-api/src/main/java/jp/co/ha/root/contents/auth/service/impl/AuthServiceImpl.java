@@ -5,8 +5,6 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.user.service.AdministratorQueryService;
-import jp.co.ha.common.log.Logger;
-import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.type.RegexType;
 import jp.co.ha.common.util.BeanUtil;
 import jp.co.ha.common.util.StringUtil;
@@ -22,8 +20,6 @@ import jp.co.ha.root.contents.auth.AuthInfo;
 @Service("authService")
 public class AuthServiceImpl implements UserDetailsService {
 
-    /** 管理者サイトユーザログイン情報IDの検証結果を記録するロガー */
-    private static final Logger LOG = LoggerFactory.getLogger(AuthServiceImpl.class);
     /** 管理者サイトユーザログイン情報IDから管理者の認証情報を検索するサービス */
     private final AdministratorQueryService administratorQueryService;
 
@@ -64,15 +60,9 @@ public class AuthServiceImpl implements UserDetailsService {
      */
     private void validate(String seqLoginId) throws UsernameNotFoundException {
 
-        if (StringUtil.isEmpty(seqLoginId)) {
-            LOG.warn("ログインIDが未指定です. ログインID:" + seqLoginId);
-            throw new UsernameNotFoundException("ログインIDが未指定です. ログインID:" + seqLoginId);
-        } else if (!RegexType.HALF_NUMBER.is(seqLoginId)) {
-            // 管理者サイトユーザログイン情報IDが半角数字でない場合
-            LOG.warn("ログインIDが半角数字ではありません. ログインID:" + seqLoginId);
-            throw new UsernameNotFoundException("ログインIDが半角数字ではありません. ログインID:" + seqLoginId);
+        if (StringUtil.isEmpty(seqLoginId) || !RegexType.HALF_NUMBER.is(seqLoginId)) {
+            throw new UsernameNotFoundException("管理者の認証情報を確認できません");
         }
-
     }
 
 }

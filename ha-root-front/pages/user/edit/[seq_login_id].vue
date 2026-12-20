@@ -79,6 +79,7 @@
             <v-card-text>
               <v-checkbox
                 v-model="userRoles"
+                :disabled="!$store.state.auth.roles.some((item) => item.value === '00')"
                 v-for="(role, i) in roles"
                 :key="i"
                 :label="role.label"
@@ -109,11 +110,10 @@
 </template>
 
 <script>
-import axios from "axios";
 import { newPassword, passwordLength } from "../../../utils/password.mjs";
 
-let url = process.env.api_base_url + "user/";
-let rolesUrl = process.env.api_base_url + "roles";
+const url = "user/";
+const rolesUrl = "roles";
 
 function getErrorMessage(data, fallback) {
   const messages = Array.isArray(data?.errors)
@@ -199,9 +199,6 @@ export default {
       this.apiResult.isSuccess = false;
       this.apiResult.message = "";
       try {
-        let headers = {
-          Authorization: this.$store.state.auth.token,
-        };
         // ユーザ情報編集API
         let reqUrl = url + this.editUserForm.seqLoginId;
         let reqBody = {
@@ -212,7 +209,7 @@ export default {
           current_password: this.editUserForm.password ? this.editUserForm.currentPassword : undefined,
           password_expire: this.editUserForm.passwordExpire.replaceAll("-", "/"),
         };
-        const result = await axios.put(reqUrl, reqBody, { headers });
+        const result = await this.$axios.put(reqUrl, reqBody);
         if (result?.data?.result == "0") {
           this.apiResult.isSuccess = true;
           this.apiResult.message = "更新完了";
@@ -244,10 +241,7 @@ export default {
       this.error.hasError = false;
       this.error.message = null;
       try {
-        let headers = {
-          Authorization: this.$store.state.auth.token,
-        };
-        const result = await axios.get(rolesUrl, { headers });
+        const result = await this.$axios.get(rolesUrl);
         if (result?.data?.result === "0") {
           this.roles = result.data.roles;
         } else {
@@ -263,7 +257,6 @@ export default {
           error?.response?.data,
           error?.message || "権限一覧の取得に失敗しました。",
         );
-        console.log("roles [error]=" + error);
       } finally {
         this.loading = false;
       }

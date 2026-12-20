@@ -90,10 +90,11 @@ public class NoteManagementServiceImpl implements NoteManagementService {
     }
 
     @Override
-    public boolean edit(Long seqRootUserNoteInfoId, String title, String detail) throws BaseException {
+    public boolean edit(Long ownerId, Long seqRootUserNoteInfoId, String title, String detail) throws BaseException {
 
         Optional<RootUserNoteInfo> optional = rootUserNoteInfoSearchService
-                .findById(seqRootUserNoteInfoId);
+                .findById(seqRootUserNoteInfoId)
+                .filter(note -> ownerId.equals(note.getSeqRootLoginInfoId()));
         if (!optional.isPresent()) {
             return false;
         }
@@ -116,11 +117,12 @@ public class NoteManagementServiceImpl implements NoteManagementService {
     }
 
     @Override
-    public boolean delete(Long seqRootUserNoteInfoId) {
+    public boolean delete(Long ownerId, Long seqRootUserNoteInfoId) {
 
         // 管理者サイトユーザメモ情報を検索
         Optional<RootUserNoteInfo> optional = rootUserNoteInfoSearchService
-                .findById(seqRootUserNoteInfoId);
+                .findById(seqRootUserNoteInfoId)
+                .filter(note -> ownerId.equals(note.getSeqRootLoginInfoId()));
         if (!optional.isPresent()) {
             return false;
         }

@@ -2,15 +2,16 @@ import { expect, test } from "@playwright/test";
 import localEnvironment from "../../env.local.js";
 
 const apiBase = new URL(localEnvironment.api_base_url);
-const token = "Bearer e2e-test-token";
+const anonymousCsrf = "e2e-before-login";
+const signedInCsrf = "e2e-after-login";
 const credentials = { seq_login_id: "42", password: "e2e-fixture-password" };
 
 async function mockAdminApi(page, appOrigin, { rejectLogin = false } = {}) {
   const cors = {
     "access-control-allow-origin": appOrigin,
-    "access-control-allow-methods": "GET, POST, PUT, OPTIONS",
-    "access-control-allow-headers": "Authorization, Content-Type",
-    "access-control-expose-headers": "Authorization",
+    "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
+    "access-control-allow-headers": "X-CSRF-TOKEN, Content-Type",
+    "access-control-allow-credentials": "true",
   };
   const account = {
     seq_user_id: 21,
@@ -18,6 +19,9 @@ async function mockAdminApi(page, appOrigin, { rejectLogin = false } = {}) {
     password_expire: "2028/01/02",
   };
   const received = [];
+  const sessionCookie = (id) => ({
+    "set-cookie": `ROOTSESSION=${id}; HttpOnly; SameSite=Lax; Path=/api/root${id ? "" : "; Max-Age=0"}`,
+  });
 
   await page.route("**/*", async (route) => {
     const request = route.request();
@@ -36,20 +40,42 @@ async function mockAdminApi(page, appOrigin, { rejectLogin = false } = {}) {
       return route.fulfill({ status: 204, headers: cors });
     }
 
+    const headers = await request.allHeaders();
+    const loggedIn = headers.cookie?.includes("ROOTSESSION=signed-in");
+    expect(headers.authorization).toBeUndefined();
+    if (method === "GET") {
+      expect(headers["x-csrf-token"]).toBeUndefined();
+    } else {
+      expect(headers["x-csrf-token"]).toBe(loggedIn ? signedInCsrf : anonymousCsrf);
+    }
+    if (path === "session") {
+      return loggedIn
+        ? reply({ seq_login_id: "42", csrf_token: signedInCsrf, roles: [
+            { value: "01", label: "照会" }, { value: "02", label: "登録" },
+          ] })
+        : reply({ csrf_token: anonymousCsrf, roles: [] }, 200, sessionCookie("anonymous"));
+    }
+    if (method === "POST" && (path === "login" || path === "user")) {
+      expect(headers.cookie).toContain("ROOTSESSION=anonymous");
+    } else if (!loggedIn) {
+      return reply({}, 401);
+    }
     received.push({
       method,
       path,
       query: url.search,
-      authorization: request.headers().authorization,
+      authenticated: Boolean(loggedIn),
       body: request.postDataJSON(),
     });
     switch (`${method} ${path}`) {
+      case "POST user":
+        return reply({ result: "0", seq_login_id: 42 });
       case "POST login":
         return rejectLogin
           ? reply({ result: "1" }, 401)
-          : reply({ result: "0" }, 200, { authorization: token });
-      case "GET user/42":
-        return reply({ result: "0", roles: [{ value: "01", label: "照会" }, { value: "02", label: "登録" }] });
+          : route.fulfill({ status: 200, headers: { ...cors, ...sessionCookie("signed-in") } });
+      case "POST logout":
+        return route.fulfill({ status: 204, headers: { ...cors, ...sessionCookie("") } });
       case "GET top":
         return reply({ result: "0", health_info_reg_graph_list: [], account_reg_graph_list: [] });
       case "GET inquiry/notice":
@@ -72,6 +98,29 @@ async function mockAdminApi(page, appOrigin, { rejectLogin = false } = {}) {
           job_list: jobs,
           paging: { current_page_num: currentPage, total_record_num: 31, total_page: 2, record_per_page: 30 },
         });
+      }
+      case "GET inquiry/status":
+        return reply({ result: "0", statuses: [] });
+      case "GET roles":
+        return reply({ result: "0", roles: [{ value: "01", label: "照会" }] });
+      case "GET user/42":
+        return reply({ result: "0", seq_login_id: 42, password_expire: "2028/01/02", delete_flag: "0" });
+      case "GET news":
+        return reply({
+          result: "0",
+          paging: { current_page_num: 0, total_page: 1 },
+          news_list: [{
+            seq_news_info_id: 23, title: "お知らせ", date: "2028/01/02",
+            tag: { color: "red", name: "注意" },
+            detail: '<strong style="display:none" onclick="return false">掲載内容</strong><input name="dummy">',
+          }],
+        });
+      case "GET apidata":
+      case "GET healthinfo":
+      case "GET note":
+      case "GET inquiry": {
+        const lists = { apidata: "api_log", healthinfo: "health_info" };
+        return reply({ result: "0", paging: { current_page_num: 0, total_page: 1 }, [`${lists[path] ?? path}_list`]: [] });
       }
       case "GET account":
         return reply({ result: "0", paging: { current_page_num: 0, total_page: 1 }, account_list: [account] });
@@ -110,8 +159,8 @@ test("バッチ実行ログで30件目の起動引数を確認し最終ページ
   await expect(rows.first()).toContainText("日次集計31");
   await expect(rows.first()).toContainText("COMPLETED");
   expect(received.filter(({ path }) => path === "job")).toMatchObject([
-    { method: "GET", query: "?page=0", authorization: token },
-    { method: "GET", query: "?page=1", authorization: token },
+    { method: "GET", query: "?page=0", authenticated: true },
+    { method: "GET", query: "?page=1", authenticated: true },
   ]);
 });
 
@@ -124,7 +173,7 @@ test("未認証時はログインに誘導し、ログイン後は画面から�
   await signIn(page);
   await expect(page).toHaveURL("/");
   expect(received[0]).toMatchObject({ method: "POST", path: "login", body: credentials });
-  expect(received[1]).toMatchObject({ method: "GET", path: "user/42", authorization: token });
+  expect(await page.evaluate(() => localStorage.getItem("vuex"))).toBeNull();
   await page.getByRole("link", { name: "アカウント情報一覧" }).click();
   await expect(page).toHaveURL("/account");
   const row = page.getByRole("row", { name: /before@example\.invalid/ });
@@ -143,15 +192,15 @@ test("未認証時はログインに誘導し、ログイン後は画面から�
   await expect(page.getByRole("row", { name: /after@example\.invalid/ })).toBeVisible();
   await expect(row).toHaveCount(0);
   expect(received.filter(({ path }) => path.startsWith("account"))).toEqual([
-    { method: "GET", path: "account", query: "?page=0", authorization: token, body: null },
+    { method: "GET", path: "account", query: "?page=0", authenticated: true, body: null },
     {
       method: "PUT",
       path: "account/21",
       query: "",
-      authorization: token,
+      authenticated: true,
       body: { mail_address: "after@example.invalid", password_expire: "2028/01/02" },
     },
-    { method: "GET", path: "account", query: "?page=0", authorization: token, body: null },
+    { method: "GET", path: "account", query: "?page=0", authenticated: true, body: null },
   ]);
   expect(received).toContainEqual(expect.objectContaining({ method: "POST", path: "login", body: credentials }));
 });
@@ -185,4 +234,67 @@ test("認証を拒否されたときはログイン画面にエラーを表示�
   await expect(page).toHaveURL("/login");
   await expect(page.getByRole("button", { name: "ログイン", exact: true })).toBeEnabled();
   expect(received.map(({ method, path }) => [method, path])).toEqual([["POST", "login"]]);
+});
+
+test("再読み込みでセッションを復元し、ログアウト後は旧保存値でも保護画面に入れない", async ({ page, baseURL }) => {
+  const received = await mockAdminApi(page, new URL(baseURL).origin);
+  await page.goto("/login");
+  await signIn(page);
+  await expect(page).toHaveURL("/");
+  const cookie = (await page.context().cookies(apiBase.href)).find((item) => item.name === "ROOTSESSION");
+  expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/api/root" });
+  await page.reload();
+  await expect(page.getByRole("button", { name: "ログアウト" })).toBeVisible();
+  await page.getByRole("button", { name: "ログアウト" }).click();
+  await expect(page).toHaveURL("/login");
+  expect(received.at(-1)).toMatchObject({ method: "POST", path: "logout", authenticated: true });
+  await page.evaluate(() => localStorage.setItem("vuex", JSON.stringify({ auth: { token: "obsolete" } })));
+  await page.goto("/account");
+  await expect(page).toHaveURL("/login");
+  expect(await page.evaluate(() => localStorage.getItem("vuex"))).toBeNull();
+  expect(received.some(({ path }) => path === "account")).toBe(false);
+});
+
+test("各管理画面への直接アクセスで本人のセッションを復元して照会する", async ({ page, baseURL }) => {
+  const received = await mockAdminApi(page, new URL(baseURL).origin);
+  await page.goto("/login");
+  await signIn(page);
+  await expect(page).toHaveURL("/");
+  for (const [path, title, requests] of [
+    ["/apidata", "API通信ログ一覧", ["apidata"]],
+    ["/healthinfo", "健康情報一覧", ["healthinfo"]],
+    ["/news", "お知らせ一覧", ["news"]],
+    ["/note", "メモ一覧", ["note"]],
+    ["/inquiry", "問い合わせ一覧", ["inquiry", "inquiry/status"]],
+    ["/user/edit/42", "ユーザ編集", ["user/42", "roles"]],
+  ]) {
+    await page.goto(path);
+    await expect(page.locator("main")).toContainText(title);
+    if (path === "/news") {
+      const article = page.locator("tbody strong").filter({ hasText: "掲載内容" });
+      await expect(article).toBeVisible();
+      await expect(article).not.toHaveAttribute("style");
+      await expect(article).not.toHaveAttribute("onclick");
+      await expect(page.locator('tbody input[name="dummy"]')).toHaveCount(0);
+    }
+    for (const request of requests) {
+      await expect.poll(() => received).toContainEqual(
+        expect.objectContaining({ method: "GET", path: request, authenticated: true }),
+      );
+    }
+  }
+  expect(received.find(({ path }) => path === "note").query).toBe("?seq_login_id=42&page=0");
+});
+
+test("ログイン前の登録にも匿名セッションと CSRF トークンを使用する", async ({ page, baseURL }) => {
+  const received = await mockAdminApi(page, new URL(baseURL).origin);
+  await page.goto("/user/entry");
+  await page.getByLabel("パスワード", { exact: true }).fill(credentials.password);
+  await page.getByLabel("確認用パスワード", { exact: true }).fill(credentials.password);
+  await page.getByRole("button", { name: "作成", exact: true }).click();
+  await page.getByRole("button", { name: "確認", exact: true }).click();
+  await expect(page.getByText("ログインID = 42")).toBeVisible();
+  expect(received).toMatchObject([{ method: "POST", path: "user", authenticated: false }]);
+  await page.goto("/account");
+  await expect(page).toHaveURL("/login");
 });

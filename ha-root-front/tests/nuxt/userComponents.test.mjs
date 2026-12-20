@@ -5,16 +5,15 @@ import { expect } from "vitest";
 import UserDataSave from "../../components/user/UserDataSave.vue";
 import UserRetrieve from "../../components/user/UserRetrieve.vue";
 import UserEdit from "../../pages/user/edit/[seq_login_id].vue";
-import { test } from "./apiRequest.mjs";
+import { expectSessionRequest, test } from "./apiRequest.mjs";
 import { clickButton, inputByLabel } from "./form.mjs";
 
-const token = "Bearer unit-test-token";
-const url = "https://example.invalid/api/root/user/42";
+const url = "user/42";
 const event = "setRetrieveApiResult";
 
 function authorize() {
   const { $store } = useNuxtApp();
-  $store.commit("auth/setToken", { seq_login_id: "42", token });
+  $store.commit("auth/setSession", { seq_login_id: "42" });
   return $store;
 }
 
@@ -22,7 +21,7 @@ function expectUserRequest(apiRequest) {
   expect(apiRequest).toHaveBeenCalledTimes(1);
   const [request] = apiRequest.mock.lastCall;
   expect(request).toMatchObject({ method: "get", url });
-  expect(request.headers.get("Authorization")).toBe(token);
+  expectSessionRequest(request);
 }
 
 test("ユーザ編集ではパスワードをマスクし、更新成功後に入力欄を消去する", async ({ apiRequest }) => {
@@ -114,6 +113,7 @@ test("ユーザ取得の応答で親への出力を更新し、IDと日付を入
   const response = Promise.withResolvers();
   apiRequest.mockReturnValueOnce(response.promise);
   const wrapper = await mountSuspended(UserRetrieve, { route: false, props: { seqLoginId: "42" } });
+  await flushPromises();
   expectUserRequest(apiRequest);
   const [[output]] = wrapper.emitted(event);
   expect(output).toMatchObject({ result: false, seqLoginId: null, passwordExpire: null });

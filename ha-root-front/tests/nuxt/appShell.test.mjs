@@ -31,7 +31,7 @@ test("フッターの案内ボタンで注意事項を開き、アプリの説�
 
 test("ログイン情報メニューは保存済みのIDと権限を表示し、変更ボタンで本人の編集画面を開く", async () => {
   const { $store } = useNuxtApp();
-  $store.commit("auth/setToken", { seq_login_id: "42", token: "Bearer unit-test-token" });
+  $store.commit("auth/setSession", { seq_login_id: "42" });
   $store.commit("auth/setUserData", { roles: [{ label: "照会" }, { label: "登録" }] });
   const push = vi.spyOn(useRouter(), "push").mockResolvedValue(undefined);
   const wrapper = await mountSuspended(AppLoginUserMenu, {

@@ -6,7 +6,7 @@ import { test } from "./apiRequest.mjs";
 
 test("Nuxtのルート変更に合わせてタイトルを更新し、末尾スラッシュと未知のルートを処理する", async ({ apiRequest }) => {
   const { $store } = useNuxtApp();
-  $store.commit("auth/setToken", { seq_login_id: "42", token: "Bearer unit-test-token" });
+  $store.commit("auth/setSession", { seq_login_id: "42" });
   const router = useRouter();
   const initialPath = router.currentRoute.value.fullPath;
   const removeRoute = router.addRoute({ path: "/unit-test-unknown", component: { render: () => null } });

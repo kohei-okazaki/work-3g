@@ -11,8 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
-
-import jakarta.servlet.Filter;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
@@ -28,19 +27,26 @@ import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.config.BeanIds;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.servlet.NoHandlerFoundException;
 
 import jp.co.ha.business.config.PasswordConfig;
-import jp.co.ha.root.contents.auth.AuthInfo;
+import jp.co.ha.business.user.service.AdministratorQueryService;
+import jp.co.ha.db.dto.CompositeRootUserInfo;
+import jp.co.ha.db.entity.RootLoginInfo;
+import jp.co.ha.root.contents.auth.RootSession;
+import jp.co.ha.root.contents.auth.controller.SessionApiController;
+import jp.co.ha.root.contents.auth.service.impl.AuthServiceImpl;
+import jp.co.ha.root.contents.auth.service.impl.SessionApiServiceImpl;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * 管理者APIの認証要件とフロントエンドに返すCORS設定を検証する。
@@ -52,268 +58,220 @@ public class WebSecurityConfigTest {
     /** アプリケーション起動テストからテスト用構成を隔離するプロファイル。 */
     private static final String FIXTURE_PROFILE = "root-security-test";
 
+    /** 管理画面のテスト用オリジン */
+    private static final String FRONT = "https://front.example.test";
+    /** テスト用のログイン要求 */
+    private static final String LOGIN = """
+            {"seq_login_id":42,"password":"test-password"}
+            """;
+
     /**
-     * 保護された一覧と集計への認証失敗時に本文や認証情報を返さない。
+     * ログイン前の CSRF 保護と、ログイン中も必要な更新権限を検証する。
      */
     @Test
-    void rejectsUnauthenticatedAndExpiredRequestsBeforeDispatch() {
-        var key = JwtConfigTest.newSigningKey();
-        var provider = mock(JwtSigningKeyProvider.class);
-        when(provider.get()).thenReturn(key);
-        contextRunner(provider).run(context -> {
-            var mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity())
-                    .build();
-            long now = Instant.now().getEpochSecond();
-            String expired = JwtConfigTest.sign(key, """
-                    {"sub":"42","iat":%d,"exp":%d}
-                    """.formatted(now - 7200, now - 3600));
-            for (String path : List.of("/api/root/top", "/api/root/note",
-                    "/api/root/apidata")) {
-                for (var request : List.of(get(path),
-                        get(path).header(HttpHeaders.AUTHORIZATION, "Bearer invalid"),
-                        get(path).header(HttpHeaders.AUTHORIZATION,
-                                "Bearer " + expired))) {
-                    mvc.perform(request)
-                            .andExpect(status().isForbidden())
-                            .andExpect(content().string(""))
-                            .andExpect(header().doesNotExist(HttpHeaders.AUTHORIZATION))
-                            .andExpect(result -> assertNull(result.getHandler()))
-                            .andExpect(unauthenticated());
-                }
+    void requiresCsrfEvenBeforeLogin() {
+        contextRunner().run(context -> {
+            var mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+            for (String path : List.of("/api/root/login", "/api/root/user", "/api/root/logout")) {
+                mvc.perform(post(path)).andExpect(status().isForbidden())
+                        .andExpect(result -> assertNull(result.getHandler()));
+            }
+            mvc.perform(get("/api/root/session")).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.csrf_token").isNotEmpty())
+                    .andExpect(jsonPath("$.seq_login_id").doesNotExist())
+                    .andExpect(jsonPath("$.roles").isEmpty())
+                    .andExpect(header().string(HttpHeaders.CACHE_CONTROL,
+                            org.hamcrest.Matchers.containsString("no-store")));
+            var reader = user("42").authorities(new SimpleGrantedAuthority("01"));
+            var writer = user("42").authorities(new SimpleGrantedAuthority("02"));
+            mvc.perform(get("/api/root/top").with(reader)).andExpect(status().isOk());
+            mvc.perform(get("/api/root/top").with(writer)).andExpect(status().isForbidden());
+            for (var operation : List.of(post("/api/root/news"), put("/api/root/account/1"),
+                    delete("/api/root/note/2"))) {
+                mvc.perform(operation.with(writer)).andExpect(status().isForbidden());
+                mvc.perform(operation.with(reader).with(csrf())).andExpect(status().isForbidden());
+                mvc.perform(operation.with(writer).with(csrf())).andExpect(status().isOk());
+            }
+            mvc.perform(get("/api/root/unknown").with(reader)).andExpect(status().isForbidden());
+            mvc.perform(get("/api/root/logout").with(reader)).andExpect(status().isForbidden());
+            mvc.perform(get("/actuator/env").with(reader)).andExpect(status().isForbidden());
+        });
+    }
+
+    /**
+     * プリフライトは許可したオリジン・メソッド・ヘッダーだけを通す。
+     */
+    @Test
+    void limitsCredentialedCors() {
+        contextRunner().run(context -> {
+            var mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+            mvc.perform(options("/api/root/news/1").header(HttpHeaders.ORIGIN, FRONT)
+                    .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "PUT")
+                    .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "Content-Type,X-CSRF-TOKEN"))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FRONT))
+                    .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true"))
+                    .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS));
+            mvc.perform(get("/api/root/session").header(HttpHeaders.ORIGIN, "https://other.example.test"))
+                    .andExpect(status().isForbidden())
+                    .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
+            for (String method : List.of("POST", "PATCH")) {
+                mvc.perform(options("/api/root/login").header(HttpHeaders.ORIGIN, FRONT)
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, method)
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS,
+                                method.equals("POST") ? "Authorization" : "Content-Type"))
+                        .andExpect(status().isForbidden());
             }
         });
     }
 
     /**
-     * 管理者権限を要求するメソッドでは一般ユーザを拒否し、管理者のみ許可する。
+     * ヘルスチェックは公開し、旧 Bearer ヘッダー単独では認証しない。
      */
     @Test
-    void distinguishesAuthenticatedUsersByMethodAuthority() {
-        contextRunner(mock(JwtSigningKeyProvider.class)).run(context -> {
-            var mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity())
-                    .build();
-            mvc.perform(get("/api/root/privileged").with(user("reader").roles("USER")))
-                    .andExpect(status().isForbidden())
-                    .andExpect(content().string(""))
-                    .andExpect(header().doesNotExist(HttpHeaders.AUTHORIZATION));
-            mvc.perform(get("/api/root/privileged").with(user("operator").roles("ADMIN")))
-                    .andExpect(status().isOk())
-                    .andExpect(content().string("privileged"));
-        });
-    }
-
-    /**
-     * CORSで設定済みフロントのオリジンと認証レスポンスヘッダーを許可する。
-     */
-    @Test
-    void permitsConfiguredFrontEndAndExposesAuthorizationHeader() {
-        contextRunner(mock(JwtSigningKeyProvider.class)).run(context -> {
+    void exposesHealthButRejectsBearerAndMissingSessions() {
+        contextRunner().run(context -> {
             assertNull(context.getStartupFailure());
-            var configuration = context.getBean(WebSecurityConfig.class);
-            var cors = configuration.corsConfigurationSource().getCorsConfiguration(
-                    new MockHttpServletRequest("OPTIONS", "/actuator/health/liveness"));
-
-            assertNotNull(cors);
-            assertEquals(List.of("https://front.example.test"), cors.getAllowedOrigins());
-            assertEquals(List.of("*"), cors.getAllowedHeaders());
-            assertEquals(List.of("*"), cors.getAllowedMethods());
-            assertEquals(List.of(HttpHeaders.AUTHORIZATION), cors.getExposedHeaders());
-            assertTrue(cors.getAllowCredentials());
+            AvailabilityChangeEvent.publish(context, LivenessState.CORRECT);
+            AvailabilityChangeEvent.publish(context, ReadinessState.ACCEPTING_TRAFFIC);
+            var conditions = ConditionEvaluationReport.get(context.getBeanFactory())
+                    .getConditionAndOutcomesBySource();
+            assertTrue(conditions.get(ServletWebSecurityAutoConfiguration.class.getName()
+                    + "$EnableWebSecurityConfiguration").isFullMatch());
+            var mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+            for (String path : List.of("/actuator/health", "/actuator/health/liveness")) {
+                mvc.perform(get(path).accept(MediaType.APPLICATION_JSON))
+                        .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"))
+                        .andExpect(jsonPath("$.components").doesNotExist())
+                        .andExpect(jsonPath("$.details").doesNotExist());
+            }
+            for (String path : List.of("/api/root/top", "/api/root/note", "/api/root/apidata",
+                    "/actuator/env", "/actuator/metrics", "/api/root/user/42", "/api/root/roles")) {
+                for (var request : List.of(get(path), get(path).header(HttpHeaders.AUTHORIZATION, "Bearer old"),
+                        get(path).header(HttpHeaders.AUTHORIZATION, "Basic test"))) {
+                    mvc.perform(request).andExpect(status().isUnauthorized())
+                            .andExpect(content().string("")).andExpect(unauthenticated())
+                            .andExpect(header().doesNotExist(HttpHeaders.AUTHORIZATION))
+                            .andExpect(result -> assertNull(result.getHandler()));
+                }
+            }
+            verifyNoInteractions(context.getBean(AdministratorQueryService.class));
         });
     }
 
     /**
-     * 自動構成された認証チェーンでログイン、ヘルスチェック、保護対象のアクセス条件を検証する。
+     * 認証時のセッションID変更、CSRFの再発行、権限の再照合とログアウトを実際のチェーンで検証する。
      */
     @Test
-    void allowsHealthCheckAndRequiresAuthenticationForProtectedEndpoint() {
-        var signingKey = JwtConfigTest.newSigningKey();
-        var keyProvider = mock(JwtSigningKeyProvider.class);
-        when(keyProvider.get()).thenReturn(signingKey);
+    void rotatesSessionAndCsrfAndInvalidatesOnLogout() {
+        contextRunner().run(context -> {
+            var mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+            var accounts = context.getBean(AdministratorQueryService.class);
+            var account = new RootLoginInfo();
+            account.setSeqRootLoginInfoId(42L);
+            account.setPassword(context.getBean(PasswordEncoder.class).encode("test-password"));
+            account.setPasswordExpire(LocalDate.MAX);
+            account.setDeleteFlag(false);
+            when(accounts.findById(42L)).thenReturn(Optional.of(account));
+            var role = new CompositeRootUserInfo(42L, 1L, 2L, false, account.getPassword(),
+                    LocalDate.MAX, null, "01", "照会", null, null);
+            when(accounts.findCompositeUserById(42L)).thenReturn(List.of(role));
 
-        contextRunner(keyProvider)
-                .run(context -> {
-                    assertNull(context.getStartupFailure());
-                    AvailabilityChangeEvent.publish(context, LivenessState.CORRECT);
-                    AvailabilityChangeEvent.publish(context,
-                            ReadinessState.ACCEPTING_TRAFFIC);
-                    var conditions = ConditionEvaluationReport
-                            .get(context.getBeanFactory())
-                            .getConditionAndOutcomesBySource();
-                    assertTrue(conditions
-                            .get(ServletWebSecurityAutoConfiguration.class.getName()
-                                    + "$EnableWebSecurityConfiguration")
-                            .isFullMatch());
-                    var mvc = MockMvcBuilders.webAppContextSetup(context)
-                            .addFilters(context.getBean(
-                                    BeanIds.SPRING_SECURITY_FILTER_CHAIN, Filter.class))
-                            .build();
-
-                    mvc.perform(get("/api/root/healthcheck"))
-                            .andExpect(status().isForbidden());
-                    mvc.perform(
-                            get("/actuator/health").accept(MediaType.APPLICATION_JSON))
-                            .andExpect(status().isOk())
-                            .andExpect(jsonPath("$.status").value("UP"))
-                            .andExpect(jsonPath("$.components").doesNotExist())
-                            .andExpect(jsonPath("$.details").doesNotExist());
-                    mvc.perform(get("/actuator/health/liveness")
-                            .accept(MediaType.APPLICATION_JSON))
-                            .andExpect(status().isOk())
-                            .andExpect(jsonPath("$.status").value("UP"));
-                    mvc.perform(get("/actuator/env")).andExpect(status().isForbidden());
-                    mvc.perform(get("/actuator/metrics"))
-                            .andExpect(status().isForbidden());
-                    mvc.perform(get("/api/root/roles")).andExpect(status().isForbidden());
-                    mvc.perform(get("/api/root/roles").header(HttpHeaders.AUTHORIZATION,
-                            "Basic test"))
-                            .andExpect(status().isForbidden());
-                    verifyNoInteractions(keyProvider);
-
-                    var account = new AuthInfo();
-                    account.setSeqRootLoginInfoId(42L);
-                    var encoder = context.getBean(PasswordEncoder.class);
-                    account.setPassword(encoder.encode("test-password"));
-                    account.setPasswordExpire(LocalDate.MAX);
-                    account.setDeleteFlag(false);
-                    var users = context.getBean("authService", UserDetailsService.class);
-                    when(users.loadUserByUsername("42")).thenReturn(account);
-                    mvc.perform(post("/api/root/login")
-                            .contentType(MediaType.APPLICATION_JSON).content("{"))
-                            .andExpect(status().isUnauthorized())
-                            .andExpect(result -> assertNull(result.getResponse()
-                                    .getHeader(HttpHeaders.AUTHORIZATION)));
-                    for (String invalid : List.of("incorrect", "あ".repeat(24) + "x")) {
-                        var rejected = mvc.perform(post("/api/root/login")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content("""
-                                        {"seq_login_id":42,"password":"%s"}
-                                        """.formatted(invalid)))
-                                .andExpect(status().isUnauthorized()).andReturn();
-                        assertNull(rejected.getResponse()
-                                .getHeader(HttpHeaders.AUTHORIZATION));
-                        assertEquals("", rejected.getResponse().getContentAsString());
-                    }
-
-                    String authorization = mvc.perform(post("/api/root/login")
-                            .header(HttpHeaders.ORIGIN, "https://front.example.test")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"seq_login_id":42,"password":"test-password"}
-                                    """))
-                            .andExpect(status().isOk())
-                            .andExpect(result -> {
-                                assertEquals("",
-                                        result.getResponse().getContentAsString());
-                                assertEquals("Authorization", result.getResponse()
-                                        .getHeader(
-                                                HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS));
-                                assertNull(result.getRequest().getSession(false));
-                            }).andReturn().getResponse()
-                            .getHeader(HttpHeaders.AUTHORIZATION);
-                    assertNotNull(authorization);
-                    mvc.perform(get("/api/root/roles").header(HttpHeaders.AUTHORIZATION,
-                            authorization))
-                            .andExpect(status().isOk())
-                            .andExpect(result -> assertEquals("42",
-                                    result.getResponse().getContentAsString()));
-                    mvc.perform(get("/api/root/roles")).andExpect(status().isForbidden());
-                    mvc.perform(get("/api/root/privileged")
-                            .header(HttpHeaders.AUTHORIZATION, authorization))
-                            .andExpect(status().isForbidden());
-                    mvc.perform(get("/actuator/env").header(HttpHeaders.AUTHORIZATION,
-                            authorization))
-                            .andExpect(status().isNotFound())
-                            .andExpect(result -> assertInstanceOf(
-                                    NoHandlerFoundException.class,
-                                    result.getResolvedException()));
-                    mvc.perform(get("/actuator/metrics/jvm.memory.used")
-                            .header(HttpHeaders.AUTHORIZATION, authorization))
-                            .andExpect(status().isNotFound());
-
-                    mvc.perform(get("/api/root/healthcheck")
-                            .header(HttpHeaders.AUTHORIZATION, authorization))
-                            .andExpect(status().isNotFound());
-                });
+            var session = new MockHttpSession();
+            String before = session.getId();
+            String token = csrfToken(mvc, session);
+            for (String invalid : List.of("{", LOGIN.replace("test-password", "wrong"))) {
+                mvc.perform(post("/api/root/login").session(session).header("X-CSRF-TOKEN", token)
+                        .contentType(MediaType.APPLICATION_JSON).content(invalid))
+                        .andExpect(status().isUnauthorized()).andExpect(unauthenticated())
+                        .andExpect(header().doesNotExist(HttpHeaders.AUTHORIZATION))
+                        .andExpect(content().string(""));
+            }
+            mvc.perform(post("/api/root/login").session(session).header("X-CSRF-TOKEN", token)
+                    .with(request -> {
+                        request.setRequestedSessionId(before);
+                        request.setRequestedSessionIdValid(true);
+                        return request;
+                    })
+                    .header(HttpHeaders.ORIGIN, FRONT).contentType(MediaType.APPLICATION_JSON).content(LOGIN))
+                    .andExpect(status().isOk()).andExpect(content().string(""))
+                    .andExpect(header().doesNotExist(HttpHeaders.AUTHORIZATION))
+                    .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS));
+            assertNotEquals(before, session.getId());
+            mvc.perform(get("/api/root/session").session(session))
+                    .andExpect(jsonPath("$.seq_login_id").value("42"))
+                    .andExpect(jsonPath("$.roles[0].value").value("01"))
+                    .andExpect(jsonPath("$.roles[0].label").value("照会"))
+                    .andExpect(jsonPath("$.password").doesNotExist());
+            mvc.perform(get("/api/root/top").session(session))
+                    .andExpect(status().isOk()).andExpect(content().string("42"));
+            mvc.perform(post("/api/root/logout").session(session).header("X-CSRF-TOKEN", token))
+                    .andExpect(status().isForbidden());
+            assertFalse(session.isInvalid());
+            String current = csrfToken(mvc, session);
+            mvc.perform(post("/api/root/logout").session(session).header("X-CSRF-TOKEN", current))
+                    .andExpect(status().isNoContent())
+                    .andExpect(cookie().maxAge("ROOTSESSION", 0))
+                    .andExpect(cookie().path("ROOTSESSION", "/api/root"));
+            assertTrue(session.isInvalid());
+            mvc.perform(get("/api/root/top")).andExpect(status().isUnauthorized());
+        });
     }
 
     /**
-     * 追加クレームからの権限付与を防ぎ、不正な JWT はコントローラの処理前に拒否する。
+     * 絶対期限と削除後の再認証を検証する。
      */
     @Test
-    void rejectsInvalidTokensAndDoesNotGrantClaimAuthorities() {
-        var signingKey = JwtConfigTest.newSigningKey();
-        var keyProvider = mock(JwtSigningKeyProvider.class);
-        when(keyProvider.get()).thenReturn(signingKey);
-        contextRunner(keyProvider)
-                .run(context -> {
-                    assertNull(context.getStartupFailure());
-                    var mvc = MockMvcBuilders.webAppContextSetup(context)
-                            .addFilters(context.getBean(
-                                    BeanIds.SPRING_SECURITY_FILTER_CHAIN, Filter.class))
-                            .build();
-                    long now = Instant.now().getEpochSecond();
-                    String valid = """
-                            {"sub":"42","iat":%d,"exp":%d,"scope":"admin","roles":["ADMIN"]}
-                            """
-                            .formatted(now, now + 3600);
-                    String scoped = JwtConfigTest.sign(signingKey, valid);
-                    mvc.perform(get("/api/root/roles").header(HttpHeaders.AUTHORIZATION,
-                            "Bearer " + scoped))
-                            .andExpect(status().isOk());
-                    mvc.perform(get("/api/root/privileged")
-                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + scoped))
-                            .andExpect(status().isForbidden());
-                    for (String token : List.of("malformed", "invalid token",
-                            JwtConfigTest.sign(JwtConfigTest.newSigningKey(), valid),
-                            JwtConfigTest.sign(signingKey, """
-                                    {"iat":%d,"exp":%d}
-                                    """.formatted(now, now + 3600)),
-                            JwtConfigTest.sign(signingKey, """
-                                    {"sub":"42","iat":%d,"exp":%d}
-                                    """.formatted(now - 8 * 3600, now + 60)),
-                            JwtConfigTest.sign(signingKey, """
-                                    {"sub":"42","iat":%d,"exp":%d}
-                                    """.formatted(now - 3600, now - 1)))) {
-                        mvc.perform(get("/api/root/roles")
-                                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
-                                .andExpect(status().isForbidden())
-                                .andExpect(result -> assertNull(result.getHandler()))
-                                .andExpect(
-                                        header().doesNotExist(HttpHeaders.AUTHORIZATION))
-                                .andExpect(result -> assertEquals("",
-                                        result.getResponse().getContentAsString()));
-                    }
-                });
+    void expiresSessionsBeforeDispatch() {
+        contextRunner().run(context -> {
+            var mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+            var accounts = context.getBean(AdministratorQueryService.class);
+            for (Instant expiresAt : List.of(Instant.now(), Instant.MAX)) {
+                var principal = new RootSession(42L, expiresAt, "outdated");
+                var auth = UsernamePasswordAuthenticationToken
+                        .authenticated(principal, null, List.of(new SimpleGrantedAuthority("01")));
+                mvc.perform(get("/api/root/top").with(authentication(auth)))
+                        .andExpect(status().isUnauthorized()).andExpect(unauthenticated());
+            }
+            verify(accounts).findCompositeUserById(42L);
+        });
     }
 
     /**
-     * 管理者APIの設定ファイルを読み込み、テスト用の依存関係で認証とActuatorを構成する。
+     * 画面が受け取るマスク済みトークンを取り出す。
      *
-     * @param keyProvider
-     *     テスト用の署名鍵プロバイダー
-     * @return Web コンテキストの起動設定
+     * @param mvc
+     *     管理 API クライアント
+     * @param session
+     *     使用中のセッション
+     * @return 送信用 CSRF トークン
+     * @throws Exception
+     *     セッション情報の取得に失敗した場合
      */
-    private WebApplicationContextRunner contextRunner(JwtSigningKeyProvider keyProvider) {
+    private String csrfToken(MockMvc mvc, MockHttpSession session) throws Exception {
+        var result = mvc.perform(get("/api/root/session").session(session)).andExpect(status().isOk())
+                .andReturn();
+        return new ObjectMapper().readTree(result.getResponse().getContentAsByteArray())
+                .get("csrf_token").asString();
+    }
+
+    /**
+     * DB 検索部分を置き換えた管理 API を起動する。
+     *
+     * @return セキュリティ検証用のコンテキスト
+     */
+    private WebApplicationContextRunner contextRunner() {
         return new WebApplicationContextRunner()
                 .withInitializer(new ConfigDataApplicationContextInitializer())
-                .withUserConfiguration(AutoConfigurationFixture.class,
-                        WebSecurityConfig.class, SecurityEndpoint.class)
-                .withPropertyValues("spring.flyway.enabled=false",
-                        "spring.sql.init.mode=never")
-                .withPropertyValues("front.url=https://front.example.test",
-                        "front.news.page=10", "front.note.page=10",
-                        "front.account.page=10",
-                        "front.api.page=10", "front.healthinfo.page=10",
+                .withUserConfiguration(AutoConfigurationFixture.class, PasswordConfig.class,
+                        WebSecurityConfig.class, SecurityEndpoint.class, SessionApiController.class,
+                        SessionApiServiceImpl.class, AuthServiceImpl.class)
+                .withPropertyValues("spring.flyway.enabled=false", "spring.sql.init.mode=never",
+                        "front.url=" + FRONT, "front.news.page=10", "front.note.page=10",
+                        "front.account.page=10", "front.api.page=10", "front.healthinfo.page=10",
                         "front.inquiry.page=10", "front.job.page=10")
-                .withBean("authService", UserDetailsService.class,
-                        () -> mock(UserDetailsService.class))
-                .withUserConfiguration(PasswordConfig.class)
-                .withInitializer(context -> {
-                    context.getEnvironment().addActiveProfile(FIXTURE_PROFILE);
-                    context.getBeanFactory().registerSingleton("jwtSigningKeyProvider",
-                            keyProvider);
-                });
+                .withBean(AdministratorQueryService.class, () -> mock(AdministratorQueryService.class))
+                .withInitializer(context -> context.getEnvironment().addActiveProfile(FIXTURE_PROFILE));
     }
 
     /**
@@ -344,21 +302,20 @@ public class WebSecurityConfigTest {
          *     検証済みの認証情報
          * @return 認証された管理者サイトユーザログイン情報ID
          */
-        @GetMapping("/api/root/roles")
+        @GetMapping("/api/root/top")
         public String respond(Authentication authentication) {
-            assertTrue(authentication.getAuthorities().isEmpty());
-            return (String) authentication.getPrincipal();
+            return authentication.getName();
         }
 
         /**
-         * テスト専用の権限制約により認可失敗時の応答を検証する。
+         * 更新操作が認証・認可を通過したことを示す。
          *
-         * @return 権限を持つ場合のレスポンス本文
+         * @return 成功レスポンス
          */
-        @PreAuthorize("hasAuthority('SCOPE_admin') or hasRole('ADMIN')")
-        @GetMapping("/api/root/privileged")
-        public String privileged() {
-            return "privileged";
+        @RequestMapping({
+                "/api/root/news", "/api/root/account/1", "/api/root/note/2" })
+        public String change() {
+            return "ok";
         }
     }
 }

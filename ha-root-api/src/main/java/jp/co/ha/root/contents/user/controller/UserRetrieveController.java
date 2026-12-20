@@ -1,5 +1,6 @@
 package jp.co.ha.root.contents.user.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -50,6 +51,7 @@ public class UserRetrieveController
      *     管理者サイトユーザログイン情報ID
      * @return ユーザ情報取得APIレスポンス
      */
+    @PreAuthorize("#p1.toString() == authentication.name")
     @GetMapping(value = "user/{seq_login_id}")
     public ResponseEntity<UserRetrieveApiResponse> retrieve(
             UserRetrieveApiRequest request,

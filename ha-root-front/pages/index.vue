@@ -2,13 +2,14 @@
   <div>
     <AppMessageError v-if="error.hasError" :data="error" />
     <br />
-    <v-alert type="info" border="start" elevation="2" v-if="hasInquiryNotice">
+    <v-alert type="info" border="start" elevation="2" v-if="canRead && hasInquiryNotice">
       <nuxt-link to="/inquiry" class="inquiry-link"
         >問い合わせ通知があります</nuxt-link
       >
     </v-alert>
     <br />
-    <v-row justify="center" align="center">
+    <v-alert v-if="!canRead" type="info">照会権限がありません。</v-alert>
+    <v-row v-else justify="center" align="center">
       <v-col cols="6" xs="12" sm="12" md="6">
         <TopMonthlyGraph
           :error="error"
@@ -36,9 +37,8 @@
 </template>
 
 <script>
-import axios from "axios";
-let url = process.env.api_base_url + "top";
-let inquiryNoticeUrl = process.env.api_base_url + "inquiry/notice";
+const url = "top";
+const inquiryNoticeUrl = "inquiry/notice";
 
 export default {
   data: function () {
@@ -55,6 +55,11 @@ export default {
       hasInquiryNotice: false,
     };
   },
+  computed: {
+    canRead() {
+      return this.$store.state.auth.roles.some((role) => role.value === "01");
+    },
+  },
   methods: {
     /**
      * グラフを取得する
@@ -62,11 +67,8 @@ export default {
      */
     getGraph: function (d) {
       let param = d == null ? "" : "?date=" + d;
-      let headers = {
-        Authorization: this.$store.state.auth.token,
-      };
       // Top情報取得API
-      axios.get(url + param, { headers }).then(
+      this.$axios.get(url + param).then(
         (response) => {
           if (response.data.result == 0) {
             this.healthInfoLabels =
@@ -82,15 +84,14 @@ export default {
               (item) => item.count,
             );
           } else {
-            console.log(response.data.error.message);
             this.error.hasError = true;
             this.error.message = response.data.error.message;
           }
         },
         (error) => {
           this.error.hasError = true;
-          this.error.message = error;
-          console.log("[error]=" + error);
+          this.error.message = error.message;
+
           return error;
         },
       );
@@ -101,11 +102,8 @@ export default {
      */
     getHealthInfoGraph: function (d) {
       let param = d == null ? "" : "?date=" + d;
-      let headers = {
-        Authorization: this.$store.state.auth.token,
-      };
       // Top情報(健康情報)取得API
-      axios.get(url + "/healthinfo" + param, { headers }).then(
+      this.$axios.get(url + "/healthinfo" + param).then(
         (response) => {
           if (response.data.result == 0) {
             this.healthInfoLabels =
@@ -115,15 +113,14 @@ export default {
                 (item) => item.count,
               );
           } else {
-            console.log(response.data.error.message);
             this.error.hasError = true;
             this.error.message = response.data.error.message;
           }
         },
         (error) => {
           this.error.hasError = true;
-          this.error.message = error;
-          console.log("[error]=" + error);
+          this.error.message = error.message;
+
           return error;
         },
       );
@@ -133,12 +130,9 @@ export default {
      * @param d 日付(YYYYMM)
      */
     getAccountGraph: function (d) {
-      let headers = {
-        Authorization: this.$store.state.auth.token,
-      };
       let param = d == null ? "" : "?date=" + d;
       // Top情報(アカウント情報)取得API
-      axios.get(url + "/account" + param, { headers }).then(
+      this.$axios.get(url + "/account" + param).then(
         (response) => {
           if (response.data.result == 0) {
             this.accountLabels = response.data.account_reg_graph_list.map(
@@ -148,15 +142,14 @@ export default {
               (item) => item.count,
             );
           } else {
-            console.log(response.data.error.message);
             this.error.hasError = true;
             this.error.message = response.data.error.message;
           }
         },
         (error) => {
           this.error.hasError = true;
-          this.error.message = error;
-          console.log("[error]=" + error);
+          this.error.message = error.message;
+
           return error;
         },
       );
@@ -165,29 +158,26 @@ export default {
      * 問い合わせ通知を取得する
      */
     getInquiryNotice: function () {
-      let headers = {
-        Authorization: this.$store.state.auth.token,
-      };
-      axios.get(inquiryNoticeUrl, { headers }).then(
+      this.$axios.get(inquiryNoticeUrl).then(
         (response) => {
           if (response.data.result == 0) {
             this.hasInquiryNotice = response.data.count > 0;
           } else {
-            console.log(response.data.error.message);
             this.error.hasError = true;
             this.error.message = response.data.error.message;
           }
         },
         (error) => {
           this.error.hasError = true;
-          this.error.message = error;
-          console.log("[error]=" + error);
+          this.error.message = error.message;
+
           return error;
         },
       );
     },
   },
   mounted: function () {
+    if (!this.canRead) return;
     this.getGraph();
     this.getInquiryNotice();
   },

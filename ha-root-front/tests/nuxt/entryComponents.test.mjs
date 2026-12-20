@@ -8,11 +8,10 @@ import AppMessageError from "../../components/AppMessageError.vue";
 import NewsEntry from "../../components/news/NewsEntry.vue";
 import NewsTagPullDown from "../../components/news/NewsTagPullDown.vue";
 import NoteEntry from "../../components/note/NoteEntry.vue";
-import { test } from "./apiRequest.mjs";
+import { expectSessionRequest, test } from "./apiRequest.mjs";
 import { dialogStub } from "./dialogStub.mjs";
 import { clickButton, inputByLabel } from "./form.mjs";
 
-const token = "Bearer unit-test-token";
 const title = "登録テスト";
 const detail = "<p>登録する本文</p>";
 const detailLabel = "詳細(htmlタグの入力も可能です)";
@@ -39,7 +38,7 @@ const forms = [
 ];
 
 function mountForm(component) {
-  useNuxtApp().$store.commit("auth/setToken", { seq_login_id: 42, token });
+  useNuxtApp().$store.commit("auth/setSession", { seq_login_id: 42 });
   return mountSuspended(component, {
     route: false,
     global: { stubs: { VDialog: dialogStub, VDatePicker: true } },
@@ -97,8 +96,8 @@ test.for(forms)("$labelは認証付きで入力値を送信し、成功後に完
   expect(wrapper.emitted(form.refreshEvent)).toBeUndefined();
   expect(apiRequest).toHaveBeenCalledTimes(1);
   const [request] = apiRequest.mock.lastCall;
-  expect(request).toMatchObject({ method: "post", url: `https://example.invalid/api/root/${form.endpoint}` });
-  expect(request.headers.get("Authorization")).toBe(token);
+  expect(request).toMatchObject({ method: "post", url: form.endpoint });
+  expectSessionRequest(request);
   expect(JSON.parse(request.data)).toEqual(form.payload);
 
   response.resolve({ data: { result: "0" } });

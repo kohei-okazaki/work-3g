@@ -1,5 +1,6 @@
 import { useNuxtApp, useRouter, useState } from "#imports";
-import { expect, test, vi } from "vitest";
+import { expect, vi } from "vitest";
+import { test } from "./apiRequest.mjs";
 import authMiddleware from "../../middleware/auth.global.js";
 
 function runMiddleware(path, meta = {}) {
@@ -13,42 +14,44 @@ test.each([
   ["ログイン", "/login", {}],
   ["管理ユーザ作成", "/user/entry", {}],
   ["認証不要のルート", "/note", { auth: false }],
-])("未ログインでも%sへの遷移を許可する", (_name, path, meta) => {
+])("未ログインでも%sへの遷移を許可する", async (_name, path, meta) => {
   const { result, push } = runMiddleware(path, meta);
-  expect(result).toBeUndefined();
+  expect(await result).toBeUndefined();
   expect(push).not.toHaveBeenCalled();
 });
 
-test.each([
-  ["トークンがない", null],
-  ["保存データが不正なJSON", "{"],
-])("%s場合は保護画面からログイン画面へ誘導する", async (_name, persisted) => {
-  if (persisted !== null) localStorage.setItem("vuex", persisted);
+test.for([
+  ["保存値なし", null],
+  ["不正なJSON", "{"],
+  ["旧形式", JSON.stringify({ seq_login_id: "42", token: "obsolete" })],
+  ["旧ストア形式", JSON.stringify({ auth: { seq_login_id: "42", token: "obsolete" } })],
+])("%sでセッションがなければログインへ移動する", async ([_label, persisted], { apiRequest, sessionRequest }) => {
+  if (persisted) localStorage.setItem("vuex", persisted);
   const { result, push } = runMiddleware("/inquiry");
   await result;
+  expect(sessionRequest).toHaveBeenCalledTimes(1);
+  expect(apiRequest).not.toHaveBeenCalled();
   expect(push).toHaveBeenCalledExactlyOnceWith("/login");
+  expect(useState("auth").value.seq_login_id).toBe("");
 });
 
-test.each([
-  ["現在の保存形式", { auth: { seq_login_id: "42", token: "Bearer saved-token" } }],
-  ["従来の保存形式", { seq_login_id: "42", token: "Bearer saved-token" }],
-])("%sから認証状態を復元して保護画面への遷移を許可する", (_name, persisted) => {
-  localStorage.setItem("vuex", JSON.stringify(persisted));
+test("再読込で API が確認した本人と権限だけを復元する", async ({ apiRequest, sessionRequest }) => {
+  const session = { seq_login_id: "42", roles: [{ value: "01", label: "照会" }] };
+  sessionRequest.mockResolvedValueOnce({ data: { ...session, csrf_token: "masked-csrf" } });
   const { result, push } = runMiddleware("/inquiry");
-
-  expect(result).toBeUndefined();
+  await result;
+  expect(sessionRequest.mock.lastCall[0].withCredentials).toBe(true);
+  expect(apiRequest).not.toHaveBeenCalled();
+  expect(useState("auth").value).toEqual(session);
   expect(push).not.toHaveBeenCalled();
-  expect(useState("auth").value).toEqual({ seq_login_id: "42", token: "Bearer saved-token", roles: [] });
+  await runMiddleware("/account").result;
+  expect(sessionRequest).toHaveBeenCalledTimes(1);
 });
 
-test("アプリ内に有効なトークンがあれば、異なる保存値で認証状態を上書きしない", () => {
-  const { $store } = useNuxtApp();
-  $store.commit("auth/setToken", { seq_login_id: "42", token: "Bearer active-token" });
-  localStorage.setItem("vuex", JSON.stringify({ auth: { seq_login_id: "99", token: "Bearer old-token" } }));
-
+test("セッション確認の通信失敗で保護画面を表示しない", async ({ apiRequest, sessionRequest }) => {
+  sessionRequest.mockRejectedValueOnce(new Error("offline"));
   const { result, push } = runMiddleware("/inquiry");
-
-  expect(result).toBeUndefined();
-  expect(push).not.toHaveBeenCalled();
-  expect(useState("auth").value).toMatchObject({ seq_login_id: "42", token: "Bearer active-token" });
+  await result;
+  expect(apiRequest).not.toHaveBeenCalled();
+  expect(push).toHaveBeenCalledExactlyOnceWith("/login");
 });

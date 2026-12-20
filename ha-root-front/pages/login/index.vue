@@ -42,7 +42,6 @@
             </v-btn>
           </v-card-actions>
         </v-card>
-        <UserDataSave ref="userDataSave" />
         <AppLoading :loading="loading" />
       </v-col>
     </v-row>
@@ -86,10 +85,6 @@ export default {
       };
     },
   },
-  created: function () {
-    // vuex情報を削除
-    this.$store.commit("auth/clearToken");
-  },
   methods: {
     passwordLength,
     /**
@@ -102,60 +97,24 @@ export default {
         this.loading = false;
         return;
       }
-      this.loading = true;
-      this.$auth
-        .loginWith("local", {
-          data: {
-            seq_login_id: this.seqLoginId,
-            password: this.password,
-          },
-        })
-        .then(
-          (response) => {
-            // JWTをレスポンスヘッダから取得
-            let authorization =
-              response.headers["authorization"] ||
-              response.headers["Authorization"] ||
-              response.headers.get?.("authorization");
-
-            if (!authorization) {
-              this.loading = false;
-              this.error.hasError = true;
-              this.error.message =
-                "ログイントークンを取得できませんでした。APIのAuthorizationヘッダーを確認してください。";
-              console.log("login [error]=Authorization header is missing.");
-              return response;
-            }
-
-            // storeにログイン情報を保存
-            this.$store.commit("auth/setToken", {
-              seq_login_id: this.seqLoginId,
-              token: authorization,
-            });
-
-            // ログイン成功時、storeにユーザ情報を保存
-            Promise.resolve(
-              this.$refs.userDataSave.save(this.seqLoginId),
-            ).finally(async () => {
-              this.loading = false;
-              try {
-                await this.$router.replace("/");
-              } finally {
-                if (window.location.pathname === "/login") {
-                  window.location.replace("/");
-                }
-              }
-            });
-            return response;
-          },
-          (error) => {
-            this.loading = false;
-            this.error.hasError = true;
-            this.error.message = error?.message || "ログインできませんでした。";
-          },
-        ).finally(() => {
+      try {
+        try {
+          await this.$auth.loginWith("local", {
+            data: { seq_login_id: this.seqLoginId, password: this.password },
+          });
+        } finally {
           this.password = "";
-        });
+        }
+        if (!(await this.$auth.refresh())) {
+          throw new Error("ログイン状態を確認できませんでした。");
+        }
+        await this.$router.replace("/");
+      } catch (error) {
+        this.error.hasError = true;
+        this.error.message = error?.message || "ログインできませんでした。";
+      } finally {
+        this.loading = false;
+      }
     },
   },
 };

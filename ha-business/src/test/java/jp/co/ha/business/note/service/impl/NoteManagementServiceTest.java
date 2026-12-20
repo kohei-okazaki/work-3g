@@ -67,19 +67,23 @@ public class NoteManagementServiceTest {
         var storage = mock(AwsS3Component.class);
         var slack = mock(SlackApiComponent.class);
         var notes = new NoteManagementServiceImpl(update, search, storage, slack);
-        assertFalse(notes.edit(3L, "変更", "本文"));
-        assertFalse(notes.delete(3L));
+        assertFalse(notes.edit(42L, 3L, "変更", "本文"));
+        assertFalse(notes.delete(42L, 3L));
         verifyNoInteractions(update, storage, slack);
         var note = new RootUserNoteInfo();
         note.setS3Key("notes/sample");
         when(search.findById(3L)).thenReturn(Optional.of(note));
-        assertTrue(notes.edit(3L, "変更", "本文"));
+        note.setSeqRootLoginInfoId(42L);
+        assertFalse(notes.edit(99L, 3L, "変更", "本文"));
+        assertFalse(notes.delete(99L, 3L));
+        verifyNoInteractions(update, storage, slack);
+        assertTrue(notes.edit(42L, 3L, "変更", "本文"));
         var order = inOrder(update, storage, slack);
         order.verify(update).updateById(argThat(row -> "変更".equals(row.getTitle())));
         order.verify(storage).putFile("notes/sample", "本文");
         order.verify(slack).sendFile(any(), any(byte[].class), eq("notes/sample"),
                 eq("メモ編集"), contains("3"));
-        assertTrue(notes.delete(3L));
+        assertTrue(notes.delete(42L, 3L));
         order.verify(update).updateById(note);
         assertTrue(note.getDeleteFlag());
         order.verify(slack).send(any(), contains("削除"));

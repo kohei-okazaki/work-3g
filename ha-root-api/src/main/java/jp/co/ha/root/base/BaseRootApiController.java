@@ -5,6 +5,7 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -247,6 +248,16 @@ public abstract class BaseRootApiController<T1 extends BaseRootApiRequest, T2 ex
         slack.sendError(ContentType.ROOT, e);
 
         return ResponseEntity.badRequest().body(response);
+    }
+
+    /**
+     * メソッド認可の拒否は業務例外と区別し、外部通知を行わない。
+     *
+     * @return 本文のない権限エラー
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Void> handleAccessDenied() {
+        return ResponseEntity.status(403).build();
     }
 
     /**

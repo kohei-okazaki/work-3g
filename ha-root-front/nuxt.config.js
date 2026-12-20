@@ -76,9 +76,6 @@ module.exports = defineNuxtConfig({
         "vuetify/iconsets/mdi",
       ],
     },
-    define: {
-      "process.env.api_base_url": JSON.stringify(apiBaseURL),
-    },
     ssr: {
       noExternal: ["vuetify"],
     },

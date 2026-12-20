@@ -1,5 +1,6 @@
 package jp.co.ha.root.contents.note.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -57,6 +58,7 @@ public class NoteListApiController
      * @throws BaseException
      *     レスポンスの生成に失敗した場合
      */
+    @PreAuthorize("#p1.toString() == authentication.name")
     @GetMapping(value = "note")
     public ResponseEntity<NoteListApiResponse> index(NoteListApiRequest request,
             @RequestParam(name = "seq_login_id", required = true) Long seqLoginId,

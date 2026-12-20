@@ -30,26 +30,30 @@ public interface NoteManagementService {
     /**
      * 登録済みのノートのタイトルと本文を変更する。
      *
+     * @param ownerId
+     *     セッションで認証した管理者ログインID
      * @param seqRootUserNoteInfoId
      *     メモユーザ情報ID
      * @param title
      *     タイトル
      * @param detail
      *     本文
-     * @return 対象があれば true
+     * @return 本人のメモがあれば true
      * @throws BaseException
      *     業務処理に失敗した場合
      */
-    boolean edit(Long seqRootUserNoteInfoId, String title, String detail) throws BaseException;
+    boolean edit(Long ownerId, Long seqRootUserNoteInfoId, String title, String detail) throws BaseException;
 
     /**
      * ノートを論理削除する。
      *
+     * @param ownerId
+     *     セッションで認証した管理者ログインID
      * @param seqRootUserNoteInfoId
      *     メモユーザ情報ID
-     * @return 対象があれば true
+     * @return 本人のメモがあれば true
      */
-    boolean delete(Long seqRootUserNoteInfoId);
+    boolean delete(Long ownerId, Long seqRootUserNoteInfoId);
 
     /**
      * 管理者のノートを検索する。

@@ -129,9 +129,8 @@
 </template>
 
 <script>
-import axios from "axios";
 import DOMPurify from "dompurify";
-let url = process.env.api_base_url + "news";
+const url = "news";
 
 export default {
   data: function () {
@@ -226,14 +225,10 @@ export default {
     getNews: function (page) {
       this.loading = true;
 
-      // 保存済のAPIトークンを取得
-      let headers = {
-        Authorization: this.$store.state.auth.token,
-      };
       // お知らせ情報一覧取得API
       // APIは0~、frontは1~なのでAPIに合わせfrontのページ数に-1
       let reqUrl = url + "?page=" + (page == null ? 0 : page - 1);
-      axios.get(reqUrl, { headers }).then(
+      this.$axios.get(reqUrl).then(
         (response) => {
           if (response.data.result === "0") {
             this.news_list = response.data.news_list;
@@ -248,9 +243,9 @@ export default {
         },
         (error) => {
           this.error.hasError = true;
-          this.error.message = error;
+          this.error.message = error.message;
           this.loading = false;
-          console.log("[error]=" + error);
+
           return error;
         },
       );
@@ -299,11 +294,7 @@ export default {
         },
       };
 
-      let headers = {
-        Authorization: this.$store.state.auth.token,
-      };
-
-      axios.put(reqUrl, reqBody, { headers }).then(
+      this.$axios.put(reqUrl, reqBody).then(
         (result) => {
           if (result.data.result == 0) {
             // 処理完了モーダルを表示
@@ -320,9 +311,9 @@ export default {
         },
         (error) => {
           this.error.hasError = true;
-          this.error.message = error;
+          this.error.message = error.message;
           this.loading = false;
-          console.log("[error]=" + error);
+
           return error;
         },
       );
@@ -369,13 +360,8 @@ export default {
       this.loading = true;
       // お知らせ情報削除API
       let deleteUrl = url + "/" + seq_news_info_id;
-      let headers = {
-        Authorization: this.$store.state.auth.token,
-      };
-      axios
-        .delete(deleteUrl, {
-          headers,
-        })
+      this.$axios
+        .delete(deleteUrl)
         .then(
           (response) => {
             if (response.data.result == "0") {
@@ -393,7 +379,6 @@ export default {
             }
           },
           (error) => {
-            console.log("[error]=" + error);
             return error;
           },
         );

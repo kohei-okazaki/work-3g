@@ -29,7 +29,7 @@ public class NoteEditApiServiceImpl implements NoteEditApiService {
     }
 
     @Override
-    public boolean edit(Long seqRootUserNoteInfoId, NoteEditApiRequest request) throws BaseException {
-        return noteManagementService.edit(seqRootUserNoteInfoId, request.getTitle(), request.getDetail());
+    public boolean edit(Long ownerId, Long seqRootUserNoteInfoId, NoteEditApiRequest request) throws BaseException {
+        return noteManagementService.edit(ownerId, seqRootUserNoteInfoId, request.getTitle(), request.getDetail());
     }
 }

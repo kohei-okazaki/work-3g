@@ -62,8 +62,7 @@
 </template>
 
 <script>
-import axios from "axios";
-let url = process.env.api_base_url + "apidata";
+const url = "apidata";
 
 export default {
   data: function () {
@@ -193,13 +192,9 @@ export default {
      */
     getApiLogList: function (page) {
       this.loading = true;
-      // 保存済のAPIトークンを取得
-      let headers = {
-        Authorization: this.$store.state.auth.token,
-      };
       // APIは0~、frontは1~なのでAPIに合わせfrontのページ数に-1
       let reqUrl = url + "?page=" + (page == null ? 0 : page - 1);
-      axios.get(reqUrl, { headers }).then(
+      this.$axios.get(reqUrl).then(
         (response) => {
           if (response.data.result == 0) {
             this.apiLogList = response.data.api_log_list;
@@ -214,9 +209,9 @@ export default {
         },
         (error) => {
           this.error.hasError = true;
-          this.error.message = error;
+          this.error.message = error.message;
           this.loading = false;
-          console.log("apidata [error]=" + error);
+
           return error;
         },
       );

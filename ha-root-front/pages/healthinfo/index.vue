@@ -76,8 +76,7 @@
 </template>
 
 <script>
-import axios from "axios";
-let url = process.env.api_base_url + "healthinfo";
+const url = "healthinfo";
 
 export default {
   data: function () {
@@ -186,14 +185,10 @@ export default {
      */
     getHealthInfoList: function (page) {
       this.loading = true;
-      // 保存済のAPIトークンを取得
-      let headers = {
-        Authorization: this.$store.state.auth.token,
-      };
       // 健康情報一覧取得API
       // APIは0~、frontは1~なのでAPIに合わせfrontのページ数に-1
       let reqUrl = url + "?page=" + (page == null ? 0 : page - 1);
-      axios.get(reqUrl, { headers }).then(
+      this.$axios.get(reqUrl).then(
         (response) => {
           if (response.data.result == 0) {
             this.healthInfoList = response.data.health_info_list;
@@ -208,9 +203,9 @@ export default {
         },
         (error) => {
           this.error.hasError = true;
-          this.error.message = error;
+          this.error.message = error.message;
           this.loading = false;
-          console.log("healthinfo list [error]=" + error);
+
           return error;
         },
       );
@@ -244,9 +239,6 @@ export default {
         return;
       }
       this.loading = true;
-      let headers = {
-        Authorization: this.$store.state.auth.token,
-      };
       // 健康情報編集API
       let reqUrl = url + "/" + this.healthInfoEditModal.seqHealthInfoId;
       let reqBody = {
@@ -255,7 +247,7 @@ export default {
         weight: this.healthInfoEditModal.weight,
       };
 
-      axios.put(reqUrl, reqBody, { headers }).then(
+      this.$axios.put(reqUrl, reqBody).then(
         (result) => {
           if (result.data.result != "0") {
             this.error.hasError = true;
@@ -268,8 +260,8 @@ export default {
         },
         (error) => {
           this.error.hasError = true;
-          this.error.message = error;
-          console.log("healthinfo edit [error]=" + error);
+          this.error.message = error.message;
+
           return error;
         },
       );

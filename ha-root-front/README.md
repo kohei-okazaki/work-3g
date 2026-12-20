@@ -1,6 +1,12 @@
 # ha-root-front
 
-[管理 API](../ha-root-api/README.md) を呼び出す Nuxt SPA です。このディレクトリで `npm ci` を実行してから、以下のコマンドを使用します。ローカル設定は [env.local.js](env.local.js) から読み込みます。dev のビルド・静的生成では [env.dev.js](env.dev.js) が読む `API_BASE_URL` に末尾が `/api/root/` の接続先を設定してください。配布対象は `.output/public/` です。
+[管理 API](../ha-root-api/README.md) を呼び出す Nuxt SPA です。このディレクトリで `npm ci` を実行してから、以下のコマンドを使用します。ローカル設定は [env.local.js](env.local.js) から読み込みます。dev のビルド・静的生成では [env.dev.js](env.dev.js) が読む `API_BASE_URL` に`https://<API ホスト>/api/root/` 形式の接続先を設定してください。配布対象は `.output/public/` です。
+
+## 認証と配布条件
+
+[管理 API](../ha-root-api/README.md) と同一サイトの HTTPS 配下で配信し、管理 API の `FRONT_URL` をブラウザーが開く画面のオリジンに合わせます。ローカルでは画面と API の両方を `localhost` で開きます。静的配信では保護画面の直リンクも SPA を返す設定にします。
+
+[共通クライアント](plugins/01.compat.client.js) が Cookie 付きで通信し、更新時に CSRF ヘッダーを設定します。画面の再読み込み時はサーバーでセッションを確認します。旧版の `vuex` 保存値は削除されるため、[切替時](../ha-docs/content/04_plans/1329/plan.md)には画面と API を同時に更新して再ログインしてください。ログイン後も画面に戻る場合は、同一サイト・HTTPS・CORS の設定と Cookie の送信可否を確認してください。Cookie やトークンの値は記録しないでください。
 
 ## Build Setup
 

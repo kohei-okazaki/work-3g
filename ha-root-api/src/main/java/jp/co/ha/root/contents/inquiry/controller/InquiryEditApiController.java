@@ -2,6 +2,7 @@ package jp.co.ha.root.contents.inquiry.controller;
 
 import jakarta.validation.Valid;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -56,6 +57,7 @@ public class InquiryEditApiController
      * @throws BaseException
      *     API呼び出しに失敗した場合
      */
+    @PreAuthorize("#p1.seqRootLoginInfoId.toString() == authentication.name")
     @PutMapping(value = "inquiry/{seq_inquriy_mng_id}", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<InquiryEditApiResponse> edit(
             @PathVariable(name = "seq_inquriy_mng_id", required = true) Long seqInquiryMngId,

@@ -1,77 +1,41 @@
 import axios from "axios";
-import { reactive, watch } from "vue";
+import { reactive } from "vue";
 
-const storageKey = "vuex";
-
-const defaultAuth = () => ({
-  seq_login_id: "",
-  token: "",
-  roles: [],
-});
-
-const loadAuth = () => {
-  try {
-    const persisted = JSON.parse(localStorage.getItem(storageKey) || "{}");
-    return {
-      ...defaultAuth(),
-      ...(persisted.auth || persisted),
-    };
-  } catch {
-    return defaultAuth();
-  }
-};
+const defaultAuth = () => ({ seq_login_id: "", roles: [] });
 
 export default defineNuxtPlugin((nuxtApp) => {
+  // 旧版が保存した JWT は読み込まず、テーマ設定を残して削除する。
+  localStorage.removeItem("vuex");
   const config = useRuntimeConfig();
-  const authState = useState("auth", () => loadAuth());
-  const state = reactive({
-    auth: authState.value,
-  });
+  const router = nuxtApp.$router;
+  const base = new URL(config.public.apiBaseURL, window.location.origin);
+  const authState = useState("auth", defaultAuth);
+  let csrfToken = "";
+  let pendingSession;
+  let generation = 0;
 
-  const persist = () => {
-    localStorage.setItem(storageKey, JSON.stringify({ auth: state.auth }));
+  const clear = () => {
+    generation++;
+    pendingSession = undefined;
+    csrfToken = "";
+    authState.value = defaultAuth();
   };
-
-  const setAuth = (nextAuth) => {
-    state.auth = {
-      ...defaultAuth(),
-      ...nextAuth,
-    };
-    authState.value = state.auth;
-    persist();
-  };
-
-  watch(
-    authState,
-    (value) => {
-      state.auth = {
-        ...defaultAuth(),
-        ...value,
-      };
-      persist();
-    },
-    { deep: true },
-  );
 
   const store = {
-    state,
+    state: reactive({ auth: authState }),
     commit(type, payload = {}) {
       switch (type) {
-        case "auth/clearToken":
-          setAuth(defaultAuth());
+        case "auth/clear":
+          clear();
           break;
-        case "auth/setToken":
-          setAuth({
-            ...state.auth,
+        case "auth/setSession":
+          authState.value = {
             seq_login_id: payload.seq_login_id || "",
-            token: payload.token || "",
-          });
+            roles: payload.roles || [],
+          };
           break;
         case "auth/setUserData":
-          setAuth({
-            ...state.auth,
-            roles: payload.roles || [],
-          });
+          authState.value.roles = payload.roles || [];
           break;
         default:
           throw new Error(`Unknown mutation: ${type}`);
@@ -83,21 +47,69 @@ export default defineNuxtPlugin((nuxtApp) => {
   };
 
   const apiClient = axios.create({
-    baseURL: config.public.apiBaseURL,
+    baseURL: base.href,
+    withCredentials: true,
+  });
+
+  // 並行リクエストで匿名セッションを複数作らず、ログアウト後の古い応答も破棄する。
+  const refresh = () => {
+    if (pendingSession) return pendingSession;
+    const started = generation;
+    pendingSession = apiClient.get("session").then(({ data }) => {
+      if (started !== generation) return false;
+      if (!data?.csrf_token) throw new Error("セッションを確認できませんでした。");
+      csrfToken = data.csrf_token;
+      store.commit("auth/setSession", data);
+      return Boolean(authState.value.seq_login_id);
+    }).finally(() => {
+      if (started === generation) pendingSession = undefined;
+    });
+    return pendingSession;
+  };
+
+  apiClient.interceptors.request.use(async (request) => {
+    const target = new URL(apiClient.getUri(request), base);
+    if (target.origin !== base.origin || !target.pathname.startsWith(base.pathname)) {
+      throw new Error("管理 API 以外には送信できません。");
+    }
+    if (!["get", "head", "options"].includes(request.method)) {
+      if (!csrfToken) await refresh();
+      if (!csrfToken) throw new Error("セッションを確認できませんでした。");
+      request.headers.set("X-CSRF-TOKEN", csrfToken);
+    }
+    return request;
+  });
+
+  const endSession = () => {
+    clear();
+    return router.replace("/login");
+  };
+
+  apiClient.interceptors.response.use(undefined, async (error) => {
+    const status = error.response?.status;
+    if (status === 401 && error.config?.url !== "login") {
+      await endSession();
+    } else if (status === 403 && error.config?.url !== "session") {
+      // CSRF の期限切れと権限不足を区別する。失敗した更新は自動再送しない。
+      const wasLoggedIn = Boolean(authState.value.seq_login_id);
+      csrfToken = "";
+      if (!(await refresh()) && wasLoggedIn) await endSession();
+    }
+    throw error;
   });
 
   const auth = {
-    loginWith(strategy, options = {}) {
+    refresh,
+    async loginWith(strategy, options = {}) {
       if (strategy !== "local") {
-        return Promise.reject(
-          new Error(`Unsupported auth strategy: ${strategy}`),
-        );
+        throw new Error(`Unsupported auth strategy: ${strategy}`);
       }
-      return apiClient.post("login", options.data || {});
+      await apiClient.post("login", options.data || {});
+      clear();
     },
-    logout() {
-      store.commit("auth/clearToken");
-      return navigateTo("/login");
+    async logout() {
+      await apiClient.post("logout");
+      await endSession();
     },
   };
 

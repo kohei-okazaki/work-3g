@@ -9,6 +9,12 @@ mvn -f ha-pom/pom.xml -pl :ha-root-api -am clean verify
 
 [ローカル起動](../ha-tools/docker/README.md) ではポート 8082 を使用します。監視との互換性のため `spring.application.name` は `ha-root` を維持します。
 
+## セッションと画面の接続設定
+
+- 配布時は管理画面と API を同一サイトの HTTPS 配下に配置し、`FRONT_URL` には管理画面のオリジンだけを設定します。ローカルでは画面が `http://localhost:8083`、API が `http://localhost:8082` です。
+- まず `GET /api/root/session` を呼び、ブラウザーが保持する `ROOTSESSION` と組み合わせて `csrf_token` を更新要求の `X-CSRF-TOKEN` に指定します。ログイン後は再取得します。ログインと公開登録にも CSRF 検証を適用します。
+- セッションは API の単一プロセスで管理します。無操作30分、ログインから8時間、再起動、ログアウトのいずれかで再ログインが必要です。権限とパスワード変更を毎回確認します。詳細は [認可表](../ha-docs/content/02_basic-design/05_root/管理API.md) と [OpenAPI](../ha-docs/content/03_design/05_rootapi/openapi.yaml) を参照してください。
+
 ## 実装とテストの入口
 
 管理操作は [contents](src/main/java/jp/co/ha/root/contents/) の対象機能からたどる。`user` は管理者、`appuser` は一般利用者の管理を担当する。認証は `contents.auth` と `config` を確認する。
@@ -22,6 +28,11 @@ mvn -f ha-pom/pom.xml -pl :ha-root-api -am clean verify
     - 概要：管理者用APIサーバの起動状態を確認するAPI
     - URL：/actuator/health/liveness
     - Method：GET
+
+- セッション確認 API
+    - `GET /api/root/session` で認証状態・有効な権限・CSRF トークンを取得します。
+- ログアウト API
+    - `POST /api/root/logout` で現在のセッションと Cookie を無効化します。成功時は 204 を返します。
 
 - ログインAPI：
     - 概要：管理サイトへのログインを行うAPI

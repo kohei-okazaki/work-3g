@@ -39,8 +39,7 @@
 </template>
 
 <script>
-import axios from "axios";
-const url = process.env.api_base_url + "job";
+const url = "job";
 
 export default {
   data: function () {
@@ -131,9 +130,7 @@ export default {
       this.error.hasError = false;
       try {
         // APIは0始まり。取得できたページだけを一覧とページ番号に反映する。
-        const { data } = await axios.get(`${url}?page=${page - 1}`, {
-          headers: { Authorization: this.$store.state.auth.token },
-        });
+        const { data } = await this.$axios.get(`${url}?page=${page - 1}`);
         if (data.result !== "0") {
           this.showError(data);
           return;

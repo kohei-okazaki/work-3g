@@ -1,10 +1,7 @@
 package jp.co.ha.root.config;
 
 import java.io.IOException;
-import java.time.Instant;
 
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -14,29 +11,23 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.oauth2.jwt.JwtClaimsSet;
-import org.springframework.security.oauth2.jwt.JwtEncoder;
-import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.root.contents.auth.AuthInfo;
+import jp.co.ha.root.contents.auth.RootSession;
 import jp.co.ha.root.contents.auth.request.LoginApiRequest;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * 管理者のログインリクエストを認証し、成功時に応答ヘッダーへ署名済み JWT を付与する。
+ * 管理者のログインリクエストを認証し、セッションへ渡す情報を最小限に絞る。
  *
  * @version 1.0.0
  */
-public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilter {
+public class RootLoginFilter extends UsernamePasswordAuthenticationFilter {
 
-    /** JWT の送受信に使用する HTTP ヘッダー名 */
-    static final String HEADER_AUTHORIZATION = "Authorization";
-    /** JWT を Bearer トークンと識別する認証ヘッダーの接頭辞 */
-    static final String TOKEN_PREFIX = "Bearer ";
     /** ログインAPIのパス */
     private static final String LOGIN_API_PATH = "/api/root/login";
     /** ログインAPIのHTTPメソッド */
@@ -46,21 +37,18 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     /** 管理者のパスワードを受け取るリクエスト項目名 */
     private static final String REQ_PARAM_PASSWORD = "password";
 
-    /** ログイン成功時に管理者サイトユーザログイン情報IDと有効期間を署名するエンコーダー */
-    private final JwtEncoder encoder;
-
     /**
      * 管理者のログインリクエストを受け付けるパス、HTTP メソッド、認証項目を設定する。
      *
      * @param authenticationManager
      *     管理者サイトユーザログイン情報IDとパスワードの照合を委ねる認証マネージャー
-     * @param encoder
-     *     ログイン成功時の JWT 発行に使用するエンコーダー
      */
-    public JWTAuthenticationFilter(AuthenticationManager authenticationManager,
-            JwtEncoder encoder) {
+    public RootLoginFilter(AuthenticationManager authenticationManager) {
         super(authenticationManager);
-        this.encoder = encoder;
+        setAuthenticationSuccessHandler((request, response, authentication) ->
+                response.setStatus(HttpServletResponse.SC_OK));
+        setAuthenticationFailureHandler((request, response, failure) ->
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED));
 
         // ログインAPIのpathを変更
         setRequiresAuthenticationRequestMatcher(PathPatternRequestMatcher
@@ -84,32 +72,15 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
             if (apiRequest == null || !PasswordConfig.isValidInput(apiRequest.getPassword())) {
                 throw new BadCredentialsException("管理者の認証情報を確認できません");
             }
-            return getAuthenticationManager().authenticate(UsernamePasswordAuthenticationToken
+            var authentication = getAuthenticationManager().authenticate(UsernamePasswordAuthenticationToken
                     .unauthenticated(apiRequest.getSeqLoginId(), apiRequest.getPassword()));
-
+            if (!(authentication.getPrincipal() instanceof AuthInfo account)) {
+                throw new BadCredentialsException("管理者の認証情報を確認できません");
+            }
+            return UsernamePasswordAuthenticationToken.authenticated(
+                    RootSession.start(account), null, account.getAuthorities());
         } catch (IOException | JacksonException _) {
             throw new BadCredentialsException("管理者の認証情報を確認できません");
         }
     }
-
-    @Override
-    public void successfulAuthentication(HttpServletRequest req, HttpServletResponse res,
-            FilterChain chain, Authentication auth) throws IOException, ServletException {
-
-        if (!(auth.getPrincipal() instanceof AuthInfo authInfo)) {
-            unsuccessfulAuthentication(req, res,
-                    new BadCredentialsException("管理者の認証情報を確認できません"));
-            return;
-        }
-        Instant issuedAt = Instant.now();
-        var claims = JwtClaimsSet.builder()
-                .subject(authInfo.getUsername())
-                .issuedAt(issuedAt)
-                .expiresAt(issuedAt.plus(JwtConfig.TOKEN_LIFETIME))
-                .build();
-        String token = encoder.encode(JwtEncoderParameters.from(claims)).getTokenValue();
-
-        res.addHeader(HEADER_AUTHORIZATION, TOKEN_PREFIX + token);
-    }
-
 }

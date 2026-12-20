@@ -4,6 +4,7 @@ import java.security.Principal;
 
 import jakarta.validation.Valid;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -64,9 +65,10 @@ public class UserEditApiController
      * @param request
      *     ユーザ編集APIリクエスト
      * @param principal
-     *     JWTで認証した操作主体
+     *     セッションで認証した操作主体
      * @return ユーザ編集APIレスポンス
      */
+    @PreAuthorize("#p0.toString() == authentication.name and @rootAccess.canSetRoles(authentication, #p1.roles)")
     @PutMapping(value = "user/{seq_login_id}", produces = {
             MediaType.APPLICATION_JSON_VALUE })
     public ResponseEntity<UserEditApiResponse> edit(

@@ -140,7 +140,7 @@ public class NoteMutationApiTest {
                         new NoteServiceTestFactory(update, search, s3, mock(SlackApiComponent.class)).edit());
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
-        mvc.perform(put("/api/root/note/54")
+        mvc.perform(put("/api/root/note/54").principal(() -> "42")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"title":"%s","detail":"fixture note"}
@@ -165,6 +165,7 @@ public class NoteMutationApiTest {
         RootUserNoteInfoWriteService update = mock(RootUserNoteInfoWriteService.class);
         AwsS3Component s3 = mock(AwsS3Component.class);
         RootUserNoteInfo existing = new RootUserNoteInfo();
+        existing.setSeqRootLoginInfoId(42L);
         existing.setS3Key("notes/existing.txt");
         when(search.findById(54L)).thenReturn(Optional.of(existing));
         NoteEditApiController controller =
@@ -174,7 +175,7 @@ public class NoteMutationApiTest {
         request.setTitle("新タイトル");
         request.setDetail("new detail");
 
-        var response = controller.edit(54L, request);
+        var response = controller.edit(54L, request, () -> "42");
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(RootApiResult.SUCCESS, response.getBody().getRootApiResult());
@@ -201,7 +202,7 @@ public class NoteMutationApiTest {
                 new NoteEditApiController(null, null,
                         new NoteServiceTestFactory(update, search, s3, null).edit());
 
-        var response = controller.edit(54L, new NoteEditApiRequest());
+        var response = controller.edit(54L, new NoteEditApiRequest(), () -> "42");
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         assertEquals("note_info is not found",
@@ -218,6 +219,7 @@ public class NoteMutationApiTest {
         RootUserNoteInfoWriteService update = mock(RootUserNoteInfoWriteService.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
         RootUserNoteInfo existing = new RootUserNoteInfo();
+        existing.setSeqRootLoginInfoId(42L);
         existing.setSeqRootUserNoteInfoId(54L);
         existing.setS3Key("notes/existing.txt");
         existing.setDeleteFlag(false);
@@ -226,7 +228,7 @@ public class NoteMutationApiTest {
                 new NoteDeleteApiController(null, slack,
                         new NoteServiceTestFactory(update, search, null, slack).delete());
 
-        var response = controller.delete(new NoteDeleteApiRequest(), 54L);
+        var response = controller.delete(new NoteDeleteApiRequest(), 54L, () -> "42");
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(RootApiResult.SUCCESS, response.getBody().getRootApiResult());

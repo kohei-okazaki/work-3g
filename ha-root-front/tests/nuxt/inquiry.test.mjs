@@ -4,12 +4,11 @@ import { flushPromises } from "@vue/test-utils";
 import { expect } from "vitest";
 import { VSelect } from "vuetify/components";
 import Inquiry from "../../pages/inquiry/index.vue";
-import { test } from "./apiRequest.mjs";
+import { expectSessionRequest, test } from "./apiRequest.mjs";
 import { dialogStub } from "./dialogStub.mjs";
 import { clickButton } from "./form.mjs";
 
-const url = "https://example.invalid/api/root/inquiry";
-const token = "Bearer unit-test-token";
+const url = "inquiry";
 
 function statusResponse() {
   return {
@@ -40,7 +39,7 @@ function pageResponse(page, title) {
 
 async function mountInquiry(permissions) {
   const { $store } = useNuxtApp();
-  $store.commit("auth/setToken", { seq_login_id: "42", token });
+  $store.commit("auth/setSession", { seq_login_id: "42" });
   $store.commit("auth/setUserData", { roles: permissions.map((value) => ({ value })) });
   const wrapper = await mountSuspended(Inquiry, {
     route: false,
@@ -50,13 +49,11 @@ async function mountInquiry(permissions) {
   return wrapper;
 }
 
-test("照会権限がない場合は一覧を取得せず、テーブルを表示しない", async ({ apiRequest }) => {
-  apiRequest.mockResolvedValueOnce(statusResponse());
+test("照会権限がない場合は一覧とステータスを取得せず、テーブルを表示しない", async ({ apiRequest }) => {
   const wrapper = await mountInquiry([]);
 
   expect(wrapper.find("table").exists()).toBe(false);
-  expect(apiRequest).toHaveBeenCalledTimes(1);
-  expect(apiRequest.mock.lastCall[0]).toMatchObject({ method: "get", url: `${url}/status` });
+  expect(apiRequest).not.toHaveBeenCalled();
 });
 
 test("照会権限だけの場合は一覧を表示し、ステータス変更欄を表示しない", async ({ apiRequest }) => {
@@ -68,7 +65,7 @@ test("照会権限だけの場合は一覧を表示し、ステータス変更�
   expect(wrapper.findComponent(VSelect).exists()).toBe(false);
   const [request] = apiRequest.mock.calls[0];
   expect(request).toMatchObject({ method: "get", url: `${url}?page=0` });
-  expect(request.headers.get("Authorization")).toBe(token);
+  expectSessionRequest(request);
 });
 
 test("問い合わせが0件のときは一覧に空表示を出し、更新操作を表示しない", async ({ apiRequest }) => {
@@ -116,7 +113,7 @@ test("画面の2ページ目を選ぶとAPIのページ番号1を送り、一覧
 
   const [request] = apiRequest.mock.lastCall;
   expect(request).toMatchObject({ method: "get", url: `${url}?page=1` });
-  expect(request.headers.get("Authorization")).toBe(token);
+  expectSessionRequest(request);
   expect(wrapper.get("tbody").text()).toContain("次の問い合わせ");
   expect(wrapper.get("tbody").text()).not.toContain("最初の問い合わせ");
 });
@@ -136,7 +133,7 @@ test("ステータス変更が失敗するとエラーを表示し、一覧を�
 
   const [request] = apiRequest.mock.calls[2];
   expect(request).toMatchObject({ method: "put", url: `${url}/123` });
-  expect(request.headers.get("Authorization")).toBe(token);
+  expectSessionRequest(request);
   expect(JSON.parse(request.data)).toEqual({ status: "02", seq_login_id: "42" });
   expect(apiRequest).toHaveBeenCalledTimes(4);
   expect(apiRequest.mock.lastCall[0]).toMatchObject({ method: "get", url: `${url}?page=0` });
@@ -191,7 +188,7 @@ test("ステータス変更が成功すると、再取得したステータス�
   expect(apiRequest).toHaveBeenCalledTimes(4);
   const [, , [update], [refresh]] = apiRequest.mock.calls;
   expect(update).toMatchObject({ method: "put", url: `${url}/123` });
-  expect(update.headers.get("Authorization")).toBe(token);
+  expectSessionRequest(update);
   expect(JSON.parse(update.data)).toEqual({ status: "02", seq_login_id: "42" });
   expect(refresh).toMatchObject({ method: "get", url: `${url}?page=0` });
 });

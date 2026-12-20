@@ -5,7 +5,7 @@ import { VBtn } from "vuetify/components";
 import AppLoading from "../../components/AppLoading.vue";
 import AppMessageError from "../../components/AppMessageError.vue";
 import UserEntry from "../../pages/user/entry/index.vue";
-import { test } from "./apiRequest.mjs";
+import { expectSessionRequest, test } from "./apiRequest.mjs";
 import { dialogStub } from "./dialogStub.mjs";
 import { clickButton, inputByLabel } from "./form.mjs";
 
@@ -126,7 +126,8 @@ test("作成を再送信すると前回のエラーを消し、応答後に採�
   expect(wrapper.find("a").exists()).toBe(false);
   expect(apiRequest).toHaveBeenCalledTimes(2);
   const [config] = apiRequest.mock.lastCall;
-  expect(config).toMatchObject({ method: "post", url: "https://example.invalid/api/root/user" });
+  expect(config).toMatchObject({ method: "post", url: "user" });
+  expectSessionRequest(config);
   expect(JSON.parse(config.data)).toEqual({ password, conf_password: password });
 
   request.resolve({ data: { result: "0", seq_login_id: 123 } });

@@ -60,9 +60,8 @@
 </template>
 
 <script>
-import axios from "axios";
 import { formatDateInput } from "~/utils/dateInput.mjs";
-let url = process.env.api_base_url + "news";
+const url = "news";
 
 export default {
   data: function () {
@@ -110,10 +109,7 @@ export default {
         },
       };
 
-      let headers = {
-        Authorization: this.$store.state.auth.token,
-      };
-      axios.post(url, reqBody, { headers }).then(
+      this.$axios.post(url, reqBody).then(
         (result) => {
           if (result.data.result == 0) {
             // 処理完了モーダルを表示
@@ -131,8 +127,8 @@ export default {
         },
         (error) => {
           this.error.hasError = true;
-          this.error.message = error;
-          console.log("[error]=" + error);
+          this.error.message = error.message;
+
           this.loading = false;
           return error;
         },

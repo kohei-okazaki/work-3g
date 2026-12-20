@@ -4,7 +4,10 @@ import { afterEach, expect, test, vi } from "vitest";
 
 const require = createRequire(import.meta.url);
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  delete require.cache[require.resolve("../../env.dev.js")];
+  vi.unstubAllEnvs();
+});
 
 test("開発サーバーは既定でループバックに限定し、起動スクリプトでホストを上書きしない", async () => {
   vi.stubEnv("HOST", undefined);
@@ -20,4 +23,21 @@ test("Vite の事前バンドル対象をすべて解決できる", async () => 
   for (const name of vite.optimizeDeps.include) {
     expect(() => require.resolve(name), name).not.toThrow();
   }
+});
+
+test.each([
+  undefined,
+  "http://api.example.invalid/api/root/",
+  "https://api.example.invalid/",
+  "https://api.example.invalid/api/root/?query",
+  "https://username@api.example.invalid/api/root/",
+])("dev 用の配布先に不正な管理 API 設定を使わない（%s）", (url) => {
+  vi.stubEnv("API_BASE_URL", url);
+  expect(() => require("../../env.dev.js")).toThrow("API_BASE_URL");
+});
+
+test("dev 用の管理 API は HTTPS と Cookie のパスに合わせる", () => {
+  const url = "https://api.example.invalid/api/root/";
+  vi.stubEnv("API_BASE_URL", url);
+  expect(require("../../env.dev.js").api_base_url).toBe(url);
 });

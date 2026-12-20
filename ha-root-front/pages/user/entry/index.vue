@@ -72,10 +72,9 @@ definePageMeta({
 </script>
 
 <script>
-import axios from "axios";
 import { newPassword } from "../../../utils/password.mjs";
 
-let url = process.env.api_base_url + "user";
+const url = "user";
 
 function getErrorMessage(data, fallback) {
   const messages = Array.isArray(data?.errors)
@@ -161,7 +160,7 @@ export default {
         conf_password: this.confPassword,
       };
       try {
-        const result = await axios.post(url, reqBody);
+        const result = await this.$axios.post(url, reqBody);
         if (result?.data?.result === "0") {
           // ユーザ作成APIが正常終了した場合
           this.api_data.api_result = result.data.result;

@@ -8,12 +8,10 @@ import Account from "../../pages/account/index.vue";
 import HealthInfo from "../../pages/healthinfo/index.vue";
 import News from "../../pages/news/index.vue";
 import Note from "../../pages/note/index.vue";
-import { test } from "./apiRequest.mjs";
+import { expectSessionRequest, test } from "./apiRequest.mjs";
 import { dialogStub } from "./dialogStub.mjs";
 import { clickButton, inputByLabel } from "./form.mjs";
 
-const apiBase = "https://example.invalid/api/root/";
-const token = "Bearer unit-test-token";
 const detailLabel = "詳細(htmlタグの入力も可能です)";
 const editIcon = "tbody .mdi-pencil";
 const deleteIcon = "tbody .mdi-delete";
@@ -72,7 +70,7 @@ function listResponse(editor, rows = [structuredClone(editor.row)], paging = { c
 
 async function mountPage(editor, permissions) {
   const { $store } = useNuxtApp();
-  $store.commit("auth/setToken", { seq_login_id: "42", token });
+  $store.commit("auth/setSession", { seq_login_id: "42" });
   $store.commit("auth/setUserData", { roles: permissions.map((value) => ({ value })) });
   const wrapper = await mountSuspended(editor.page, {
     route: false,
@@ -121,12 +119,12 @@ test.for(editors)("$labelは選択行に認証付きPUTを送り、成功後に�
 
   expect(apiRequest).toHaveBeenCalledTimes(3);
   const [[initial], [update], [refresh]] = apiRequest.mock.calls;
-  expect(initial).toMatchObject({ method: "get", url: apiBase + editor.listUrl });
-  expect(update).toMatchObject({ method: "put", url: `${apiBase}${editor.resource}/${editor.id}` });
-  expect(update.headers.get("Authorization")).toBe(token);
+  expect(initial).toMatchObject({ method: "get", url: editor.listUrl });
+  expect(update).toMatchObject({ method: "put", url: `${editor.resource}/${editor.id}` });
+  expectSessionRequest(update);
   expect(JSON.parse(update.data)).toEqual(editor.request);
-  expect(refresh).toMatchObject({ method: "get", url: apiBase + editor.listUrl });
-  expect(refresh.headers.get("Authorization")).toBe(token);
+  expect(refresh).toMatchObject({ method: "get", url: editor.listUrl });
+  expectSessionRequest(refresh);
   expect(wrapper.find(editIcon).exists()).toBe(false);
   expect(wrapper.findComponent(AppMessageError).exists()).toBe(false);
 });
@@ -139,8 +137,8 @@ test.for(editors)("$labelは照会権限だけの場合に一覧を表示し、�
   expect(wrapper.find(editIcon).exists()).toBe(false);
   expect(apiRequest).toHaveBeenCalledTimes(1);
   const [request] = apiRequest.mock.lastCall;
-  expect(request).toMatchObject({ method: "get", url: apiBase + editor.listUrl });
-  expect(request.headers.get("Authorization")).toBe(token);
+  expect(request).toMatchObject({ method: "get", url: editor.listUrl });
+  expectSessionRequest(request);
 });
 
 test.for(editors)("$labelは照会権限がない場合に一覧を表示せず、APIを呼び出さない", async (editor, { apiRequest }) => {
@@ -178,9 +176,9 @@ test.for(deletable)("$labelの行削除を確認すると対象IDにDELETEを送
 
   expect(apiRequest).toHaveBeenCalledTimes(3);
   const [, [deletion], [refresh]] = apiRequest.mock.calls;
-  expect(deletion).toMatchObject({ method: "delete", url: `${apiBase}${editor.resource}/${editor.id}` });
-  expect(deletion.headers.get("Authorization")).toBe(token);
-  expect(refresh).toMatchObject({ method: "get", url: apiBase + editor.listUrl });
+  expect(deletion).toMatchObject({ method: "delete", url: `${editor.resource}/${editor.id}` });
+  expectSessionRequest(deletion);
+  expect(refresh).toMatchObject({ method: "get", url: editor.listUrl });
   expect(wrapper.get(dialogSelector).text()).toContain("削除");
   expect(wrapper.find(deleteIcon).exists()).toBe(false);
 });
@@ -208,8 +206,8 @@ test("アカウント一覧の2ページ目で選んだ行のメールアドレ�
   expect(wrapper.find(dialogSelector).exists()).toBe(false);
   expect(apiRequest).toHaveBeenCalledTimes(2);
   const [request] = apiRequest.mock.lastCall;
-  expect(request).toMatchObject({ method: "get", url: `${apiBase}account?page=1` });
-  expect(request.headers.get("Authorization")).toBe(token);
+  expect(request).toMatchObject({ method: "get", url: "account?page=1" });
+  expectSessionRequest(request);
 });
 
 test("健康情報の更新が拒否されるとエラーを表示し、再取得した保存済みの値を一覧に表示する", async ({ apiRequest }) => {
@@ -232,9 +230,9 @@ test("健康情報の更新が拒否されるとエラーを表示し、再取�
   expect(cells).toContain("172.3");
   expect(cells).not.toContain("173.5");
   expect(apiRequest.mock.calls.map(([request]) => [request.method, request.url])).toEqual([
-    ["get", `${apiBase}healthinfo?page=0`],
-    ["put", `${apiBase}healthinfo/${editor.id}`],
-    ["get", `${apiBase}healthinfo?page=0`],
+    ["get", "healthinfo?page=0"],
+    ["put", `healthinfo/${editor.id}`],
+    ["get", "healthinfo?page=0"],
   ]);
   expect(JSON.parse(apiRequest.mock.calls[1][0].data)).toMatchObject({ height: "173.5" });
 });
@@ -256,8 +254,8 @@ test("メモの削除に失敗すると完了画面を開かず、一覧に元�
   expect(wrapper.getComponent(AppLoading).props("loading")).toBe(false);
   expect(apiRequest).toHaveBeenCalledTimes(2);
   const [request] = apiRequest.mock.lastCall;
-  expect(request).toMatchObject({ method: "delete", url: `${apiBase}note/${editor.id}` });
-  expect(request.headers.get("Authorization")).toBe(token);
+  expect(request).toMatchObject({ method: "delete", url: `note/${editor.id}` });
+  expectSessionRequest(request);
 });
 
 test("メモ一覧の本文は15文字まではそのまま表示し、16文字目から省略する", async ({ apiRequest }) => {

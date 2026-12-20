@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-const baseURL = "http://127.0.0.1:4183";
+const baseURL = "http://localhost:4183";
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -11,7 +11,7 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: {
-    command: "nuxt dev --host 127.0.0.1 --port 4183",
+    command: "nuxt dev --host localhost --port 4183",
     url: baseURL,
     timeout: 120_000,
     reuseExistingServer: false,

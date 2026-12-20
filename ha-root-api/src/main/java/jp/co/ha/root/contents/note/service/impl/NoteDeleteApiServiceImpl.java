@@ -27,7 +27,7 @@ public class NoteDeleteApiServiceImpl implements NoteDeleteApiService {
     }
 
     @Override
-    public boolean delete(Long seqRootUserNoteInfoId) {
-        return noteManagementService.delete(seqRootUserNoteInfoId);
+    public boolean delete(Long ownerId, Long seqRootUserNoteInfoId) {
+        return noteManagementService.delete(ownerId, seqRootUserNoteInfoId);
     }
 }

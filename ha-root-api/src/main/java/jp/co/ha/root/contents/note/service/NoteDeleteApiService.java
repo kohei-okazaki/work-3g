@@ -10,9 +10,11 @@ public interface NoteDeleteApiService {
     /**
      * ノートを削除する。
      *
+     * @param ownerId
+     *     セッションで認証した管理者ログインID
      * @param seqRootUserNoteInfoId
      *     メモユーザ情報ID
-     * @return 対象があれば true
+     * @return 本人のメモがあれば true
      */
-    boolean delete(Long seqRootUserNoteInfoId);
+    boolean delete(Long ownerId, Long seqRootUserNoteInfoId);
 }

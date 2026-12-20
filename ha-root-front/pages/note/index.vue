@@ -93,8 +93,7 @@
 </template>
 
 <script>
-import axios from "axios";
-let url = process.env.api_base_url + "note";
+const url = "note";
 
 export default {
   data: function () {
@@ -190,15 +189,11 @@ export default {
      */
     getNotes: function (page) {
       this.loading = true;
-      // 保存済のAPIトークンを取得
-      let headers = {
-        Authorization: this.$store.state.auth.token,
-      };
       // メモ情報一覧取得API
       let reqUrl = url + "?seq_login_id=" + this.$store.state.auth.seq_login_id;
       // APIは0~、frontは1~なのでAPIに合わせfrontのページ数に-1
       reqUrl += "&page=" + (page == null ? 0 : page - 1);
-      axios.get(reqUrl, { headers }).then(
+      this.$axios.get(reqUrl).then(
         (response) => {
           if (response.data.result === "0") {
             this.note_list = response.data.note_list;
@@ -213,9 +208,9 @@ export default {
         },
         (error) => {
           this.error.hasError = true;
-          this.error.message = error;
+          this.error.message = error.message;
           this.loading = false;
-          console.log("[error]=" + error);
+
           return error;
         },
       );
@@ -258,16 +253,13 @@ export default {
       }
 
       this.loading = true;
-      let headers = {
-        Authorization: this.$store.state.auth.token,
-      };
       let reqUrl = url + "/" + this.noteEditModal.seq_root_user_note_info_id;
       let reqBody = {
         title: this.noteEditModal.title,
         detail: this.noteEditModal.detail,
       };
 
-      axios.put(reqUrl, reqBody, { headers }).then(
+      this.$axios.put(reqUrl, reqBody).then(
         (response) => {
           if (response.data.result == 0) {
             // 処理完了モーダルを表示
@@ -286,9 +278,9 @@ export default {
         },
         (error) => {
           this.error.hasError = true;
-          this.error.message = error;
+          this.error.message = error.message;
           this.loading = false;
-          console.log("[error]=" + error);
+
           return error;
         },
       );
@@ -328,13 +320,8 @@ export default {
     async deleteNote(seq_root_user_note_info_id) {
       this.loading = true;
       let deleteUrl = url + "/" + seq_root_user_note_info_id;
-      let headers = {
-        Authorization: this.$store.state.auth.token,
-      };
-      axios
-        .delete(deleteUrl, {
-          headers,
-        })
+      this.$axios
+        .delete(deleteUrl)
         .then(
           (response) => {
             if (response.data.result == "0") {
@@ -353,9 +340,9 @@ export default {
           },
           (error) => {
             this.error.hasError = true;
-            this.error.message = error;
+            this.error.message = error.message;
             this.loading = false;
-            console.log("[error]=" + error);
+
             return error;
           },
         );

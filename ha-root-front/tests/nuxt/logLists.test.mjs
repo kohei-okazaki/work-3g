@@ -6,11 +6,9 @@ import { VChip } from "vuetify/components";
 import AppLoading from "../../components/AppLoading.vue";
 import ApiData from "../../pages/apidata/index.vue";
 import Job from "../../pages/job/index.vue";
-import { test } from "./apiRequest.mjs";
+import { expectSessionRequest, test } from "./apiRequest.mjs";
 import { clickButton } from "./form.mjs";
 
-const apiBase = "https://example.invalid/api/root/";
-const token = "Bearer unit-test-token";
 
 const apiLogs = {
   label: "API通信ログ",
@@ -52,7 +50,7 @@ function listResponse(log, rows, page = 0, totalPages = 1) {
 
 async function mountLogList(log, permissions = ["01"]) {
   const { $store } = useNuxtApp();
-  $store.commit("auth/setToken", { seq_login_id: "42", token });
+  $store.commit("auth/setSession", { seq_login_id: "42" });
   $store.commit("auth/setUserData", { roles: permissions.map((value) => ({ value })) });
   const wrapper = await mountSuspended(log.page, { route: false });
   await flushPromises();
@@ -73,8 +71,8 @@ test.for([apiLogs, jobLogs])("$labelの2ページ目を認証付きで取得し�
     .mockReturnValueOnce(pageTwo.promise);
   const wrapper = await mountLogList(log);
   const initial = apiRequest.mock.calls[0][0];
-  expect(initial).toMatchObject({ method: "get", url: `${apiBase}${log.resource}?page=0` });
-  expect(initial.headers.get("Authorization")).toBe(token);
+  expect(initial).toMatchObject({ method: "get", url: `${log.resource}?page=0` });
+  expectSessionRequest(initial);
   expect(wrapper.get("tbody").text()).toContain("最初の記録");
   expect(wrapper.getComponent(AppLoading).props("loading")).toBe(false);
 
@@ -82,8 +80,8 @@ test.for([apiLogs, jobLogs])("$labelの2ページ目を認証付きで取得し�
 
   expect(apiRequest).toHaveBeenCalledTimes(2);
   const [request] = apiRequest.mock.lastCall;
-  expect(request).toMatchObject({ method: "get", url: `${apiBase}${log.resource}?page=1` });
-  expect(request.headers.get("Authorization")).toBe(token);
+  expect(request).toMatchObject({ method: "get", url: `${log.resource}?page=1` });
+  expectSessionRequest(request);
   expect(wrapper.getComponent(AppLoading).props("loading")).toBe(true);
   expect(wrapper.get("tbody").text()).toContain("最初の記録");
   pageTwo.resolve(listResponse(log, [log.row(2, "次の記録", null)], 1, 2));
@@ -167,7 +165,7 @@ test("バッチ実行ログは先頭ページの30件と最終ページの残り
 
   await clickButton(wrapper, "2");
   await flushPromises();
-  expect(apiRequest.mock.lastCall[0].url).toBe(`${apiBase}job?page=1`);
+  expect(apiRequest.mock.lastCall[0].url).toBe("job?page=1");
   expect(wrapper.get("tbody").findAll("tr")).toHaveLength(1);
   expect(wrapper.get("tbody").text()).toContain("最終ジョブ");
 });

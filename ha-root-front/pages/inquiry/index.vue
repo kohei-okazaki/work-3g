@@ -73,8 +73,7 @@
 </template>
 
 <script>
-import axios from "axios";
-let url = process.env.api_base_url + "inquiry";
+const url = "inquiry";
 
 export default {
   data: function () {
@@ -154,8 +153,8 @@ export default {
     if (this.isRefShow) {
       // 照会権限がある場合、問い合わせ情報取得
       this.getInquiryList();
+      this.getInquiryStatusMtList();
     }
-    this.getInquiryStatusMtList();
   },
   methods: {
     /**
@@ -191,13 +190,9 @@ export default {
      */
     getInquiryStatusMtList: function () {
       this.loading = true;
-      // 保存済のAPIトークンを取得
-      let headers = {
-        Authorization: this.$store.state.auth.token,
-      };
       // 問い合わせステータスマスタ一覧取得API
       let reqUrl = url + "/status";
-      axios.get(reqUrl, { headers }).then(
+      this.$axios.get(reqUrl).then(
         (response) => {
           if (response.data.result == 0) {
             this.inquiryStatusMtList = response.data.statuses;
@@ -209,9 +204,9 @@ export default {
         },
         (error) => {
           this.error.hasError = true;
-          this.error.message = error;
+          this.error.message = error.message;
           this.loading = false;
-          console.log("inquiry [error]=" + error);
+
           return error;
         },
       );
@@ -222,14 +217,10 @@ export default {
      */
     getInquiryList: function (page) {
       this.loading = true;
-      // 保存済のAPIトークンを取得
-      let headers = {
-        Authorization: this.$store.state.auth.token,
-      };
       // 問い合わせ情報一覧取得API
       // APIは0~、frontは1~なのでAPIに合わせfrontのページ数に-1
       let reqUrl = url + "?page=" + (page == null ? 0 : page - 1);
-      axios.get(reqUrl, { headers }).then(
+      this.$axios.get(reqUrl).then(
         (response) => {
           if (response.data.result == 0) {
             this.inquiryList = response.data.inquiry_list;
@@ -244,9 +235,9 @@ export default {
         },
         (error) => {
           this.error.hasError = true;
-          this.error.message = error;
+          this.error.message = error.message;
           this.loading = false;
-          console.log("inquiry [error]=" + error);
+
           return error;
         },
       );
@@ -304,10 +295,6 @@ export default {
      */
     async updateInquiryStatus(seqInquiryMngId, statusValue) {
       this.loading = true;
-      // 保存済のAPIトークンを取得
-      let headers = {
-        Authorization: this.$store.state.auth.token,
-      };
       // 問い合わせ情報編集API
       let reqUrl = url + "/" + seqInquiryMngId;
       let reqBody = {
@@ -316,7 +303,7 @@ export default {
       };
 
       try {
-        let response = await axios.put(reqUrl, reqBody, { headers });
+        let response = await this.$axios.put(reqUrl, reqBody);
         if (response.data?.result != 0) {
           // APIがエラー時の返しを持っている想定
           let msg = response.data?.error?.message || "更新に失敗しました";

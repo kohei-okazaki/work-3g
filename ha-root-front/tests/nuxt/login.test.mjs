@@ -4,10 +4,9 @@ import { flushPromises } from "@vue/test-utils";
 import { expect, vi } from "vitest";
 import AppLogout from "../../components/AppLogout.vue";
 import Login from "../../pages/login/index.vue";
-import { test } from "./apiRequest.mjs";
+import { expectSessionRequest, test } from "./apiRequest.mjs";
 import { buttonByText, clickButton, inputByLabel } from "./form.mjs";
 
-const token = "Bearer unit-test-token";
 const roles = [{ value: "01", label: "照会" }];
 
 async function mountLogin() {
@@ -42,42 +41,45 @@ test("ログイン時に73文字の入力を送信しない", async ({ apiReques
   expect(apiRequest).not.toHaveBeenCalled();
 });
 
-test("認証後はトークンを付けて権限を取得し、保存後にトップ画面へ遷移する", async ({ apiRequest }) => {
+test("ログイン後のセッションを再確認してから Top に移り、認証情報を保存しない", async ({ apiRequest, sessionRequest }) => {
   const replace = vi.spyOn(useRouter(), "replace").mockResolvedValue(undefined);
   const userResponse = Promise.withResolvers();
-  apiRequest
-    .mockResolvedValueOnce({ headers: { Authorization: token } })
+  apiRequest.mockResolvedValueOnce({ status: 200, data: "" });
+  sessionRequest.mockResolvedValueOnce({ data: { csrf_token: "masked-csrf" } })
     .mockReturnValueOnce(userResponse.promise);
   const wrapper = await mountLogin();
   await fillCredentials(wrapper);
   await clickButton(wrapper, "ログイン");
 
-  expect(apiRequest).toHaveBeenCalledTimes(2);
-  const [[login], [user]] = apiRequest.mock.calls;
+  expect(apiRequest).toHaveBeenCalledTimes(1);
+  const [[login]] = apiRequest.mock.calls;
   expect(login).toMatchObject({ method: "post", baseURL: "https://example.invalid/api/root/", url: "login" });
   expect(JSON.parse(login.data)).toEqual({ seq_login_id: "42", password: "test-password" });
-  expect(user).toMatchObject({ method: "get", url: "https://example.invalid/api/root/user/42" });
-  expect(user.headers.get("Authorization")).toBe(token);
+  expectSessionRequest(login);
+  expect(sessionRequest).toHaveBeenCalledTimes(2);
   expect(inputByLabel(wrapper, "パスワード").element.value).toBe("");
   expect(buttonByText(wrapper, "ログイン").element.disabled).toBe(true);
   expect(replace).not.toHaveBeenCalled();
 
-  userResponse.resolve({ data: { result: "0", roles } });
+  userResponse.resolve({ data: { seq_login_id: "42", roles, csrf_token: "next-csrf" } });
   await flushPromises();
 
-  expect(JSON.parse(localStorage.getItem("vuex")).auth).toEqual({ seq_login_id: "42", token, roles });
+  expect(useNuxtApp().$store.state.auth).toEqual({ seq_login_id: "42", roles });
+  expect(localStorage.getItem("vuex")).toBeNull();
   expect(replace).toHaveBeenCalledExactlyOnceWith("/");
   expect(buttonByText(wrapper, "ログイン").element.disabled).toBe(false);
 });
 
-test("Authorizationヘッダーがない場合はエラーを表示し、権限を取得しない", async ({ apiRequest }) => {
-  apiRequest.mockResolvedValueOnce({ headers: {} });
+test("Cookie が使えずログイン後のセッションを確認できなければ遷移しない", async ({ apiRequest }) => {
+  const replace = vi.spyOn(useRouter(), "replace").mockResolvedValue(undefined);
+  apiRequest.mockResolvedValueOnce({ status: 200 });
   const wrapper = await mountLogin();
   await fillCredentials(wrapper);
   await clickButton(wrapper, "ログイン");
 
-  expect(wrapper.get('[role="alert"]').text()).toContain("ログイントークンを取得できませんでした");
-  expect(JSON.parse(localStorage.getItem("vuex")).auth.token).toBe("");
+  expect(wrapper.get('[role="alert"]').text()).toContain("ログイン状態を確認できませんでした");
+  expect(localStorage.getItem("vuex")).toBeNull();
+  expect(replace).not.toHaveBeenCalled();
   expect(apiRequest).toHaveBeenCalledTimes(1);
   expect(buttonByText(wrapper, "ログイン").element.disabled).toBe(false);
 });
@@ -117,22 +119,35 @@ test("認証の応答を待つ間はログインを二重送信しない", async
 
   expect(wrapper.get('[role="alert"]').text()).toContain("Network Error");
   expect(button.element.disabled).toBe(false);
-  expect(JSON.parse(localStorage.getItem("vuex")).auth.token).toBe("");
+  expect(localStorage.getItem("vuex")).toBeNull();
   expect(apiRequest).toHaveBeenCalledTimes(1);
   expect(replace).not.toHaveBeenCalled();
 });
 
-test("ログアウト操作で保存済みトークンを消去し、ログイン画面に戻る", async ({ apiRequest }) => {
+test("ログアウトの完了後に画面の認証状態を破棄する", async ({ apiRequest }) => {
   const { $store } = useNuxtApp();
-  const push = vi.spyOn(useRouter(), "push").mockResolvedValue(undefined);
-  $store.commit("auth/setToken", { seq_login_id: "42", token });
-  $store.commit("auth/setUserData", { roles });
+  const replace = vi.spyOn(useRouter(), "replace").mockResolvedValue(undefined);
+  $store.commit("auth/setSession", { seq_login_id: "42", roles });
   const wrapper = await mountSuspended(AppLogout, { route: false });
-  expect(JSON.parse(localStorage.getItem("vuex")).auth.token).toBe(token);
-
+  apiRequest.mockResolvedValueOnce({ status: 204 });
   await clickButton(wrapper, "ログアウト");
+  expect(apiRequest).toHaveBeenCalledTimes(1);
+  const [request] = apiRequest.mock.lastCall;
+  expect(request).toMatchObject({ method: "post", url: "logout" });
+  expectSessionRequest(request);
+  expect($store.state.auth).toEqual({ seq_login_id: "", roles: [] });
+  expect(replace).toHaveBeenCalledExactlyOnceWith("/login");
+});
 
-  expect(JSON.parse(localStorage.getItem("vuex")).auth).toEqual({ seq_login_id: "", token: "", roles: [] });
-  expect(push).toHaveBeenCalledExactlyOnceWith("/login");
-  expect(apiRequest).not.toHaveBeenCalled();
+test("ログアウトの通信失敗を成功扱いせず、再操作できる", async ({ apiRequest }) => {
+  const { $store } = useNuxtApp();
+  const replace = vi.spyOn(useRouter(), "replace").mockResolvedValue(undefined);
+  $store.commit("auth/setSession", { seq_login_id: "42", roles });
+  const wrapper = await mountSuspended(AppLogout, { route: false });
+  apiRequest.mockRejectedValueOnce(new Error("offline"));
+  await clickButton(wrapper, "ログアウト");
+  expect(wrapper.vm.failed).toBe(true);
+  expect(wrapper.vm.loading).toBe(false);
+  expect($store.state.auth.seq_login_id).toBe("42");
+  expect(replace).not.toHaveBeenCalled();
 });
