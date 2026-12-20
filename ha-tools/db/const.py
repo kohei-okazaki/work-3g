@@ -9,6 +9,9 @@ BASE_PATH = Path(__file__).resolve().parents[2] / "ha-docs" / "db"
 
 # DB定義書パス
 EXCEL_PATH = str(BASE_PATH / "DB.xlsx")
+# DB定義書のファイルサイズと ZIP 展開後の合計サイズの上限
+MAX_EXCEL_BYTES = 1024 * 1024
+MAX_EXCEL_UNCOMPRESSED_BYTES = 10 * 1024 * 1024
 
 # DDL出力パス
 DDL_OUTPUT_PATH = str(BASE_PATH / "ddl")

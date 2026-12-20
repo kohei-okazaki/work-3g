@@ -54,7 +54,7 @@ flowchart LR
 | [`ha-build`](ha-build/) とルートの `Dockerfile.*` | ローカル開発の Compose、起動スクリプト、コンテナのビルド定義。 |
 | [`ha-infra`](ha-infra/) | AWS の Terraform 構成、CodeBuild 用 CI/CD 定義、開発環境のデプロイスクリプト。 |
 | [`ha-docs`](ha-docs/) | 要件・設計・開発計画・DB 資料、Nuxt のドキュメントサイト。 |
-| [`ha-tools`](ha-tools/) | SQL 生成、API テストなどの開発補助ツール。 |
+| [`ha-tools`](ha-tools/) | SQL 生成、API テストなどの開発補助ツール。[SQL 生成ツール](ha-tools/README.md#自動生成)は DB 定義書の XML を defusedxml で検査し、openpyxl で読み込む。 |
 
 ## 技術スタック
 

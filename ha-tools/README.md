@@ -20,6 +20,7 @@ venv は作成元の Python を利用するため、Python 3.15 のインスト�
 | ライブラリ | バージョン | 用途 |
 |---|---|---|
 | openpyxl | 3.1.5 | Excelファイルの読み込み |
+| defusedxml | 0.7.1 | Excel 内の XML の検査と実体展開の防止 |
 | Jinja2 | 3.1.6 | SQLテンプレートの処理 |
 | et_xmlfile | 2.0.0 | openpyxlの依存ライブラリ |
 | MarkupSafe | 3.0.4 | Jinja2の依存ライブラリ |
@@ -61,9 +62,23 @@ py -3.15 -m venv .venv
 ### 自動生成
 入力定義書は [ha-docs/db/DB.xlsx](../ha-docs/db/DB.xlsx) とし、生成したSQLは同じ [ha-docs/db](../ha-docs/db/) 配下の`ddl`・`dml`・`others`へ出力する。
 
+既存の仮想環境でも、初回は「DBツール」の手順で `requirements.txt` をインストールしてください。
+
 ```bash
 cd C:\app\git\work-3g\ha-tools\db
 .\.venv\Scripts\python.exe main.py
+```
+
+#### DB 定義書の読み込み条件
+
+- 通常の `.xlsx` ブックを指定してください。拡張子とブックの種類を検査し、マクロ有効ブック、テンプレート、暗号化ファイルを拒否します。
+- [サイズ上限](db/const.py)はファイル本体が 1 MiB、ZIP 内の全ファイルの展開後の合計が 10 MiB です。上限と同じサイズは読み込めます。
+- [openpyxl の推奨](https://pypi.org/project/openpyxl/3.1.5/#security)に従い、`defusedxml` が無効な場合は処理を中止します。SQL の出力前に各シートを含む XML を検査し、DTD（文書型宣言）や不正な XML を拒否します。
+
+DB ツールのテストは `ha-tools/db` で実行します。生成先には一時ディレクトリを使います。
+
+```bash
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
 ### API自動テスト
