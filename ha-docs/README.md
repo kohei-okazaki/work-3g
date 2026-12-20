@@ -1,5 +1,7 @@
 # ha-docs
 
+[要件定義](content/01_requirements/README.md) · [基本設計](content/02_basic-design/README.md) · [詳細設計](content/03_design/機能一覧.md) · [要件トレーサビリティ](content/01_requirements/要件トレーサビリティ.md)
+
 JavaアプリケーションのBean構成は [Springの依存性注入](./content/03_design/Springの依存性注入.md) を参照してください。
 
 [品質検証の実行方法とレポート](verification.md)
@@ -22,8 +24,8 @@ Flywayが適用するマイグレーションSQLは [ha-db/src/main/resources/db
 
 | 配置先 | 内容 |
 | --- | --- |
-| [aws/local/step-functions](./aws/local/step-functions/) | 健康情報分析ワークフローの参考JSON。 |
-| [aws/local/athena](./aws/local/athena/) | Athenaテーブルの作成・確認用の参考SQL。 |
+| [aws/local/step-functions](./content/aws/local/step-functions/) | 健康情報分析ワークフローの参考JSON。 |
+| [aws/local/athena](./content/aws/local/athena/) | Athenaテーブルの作成・確認用の参考SQL。 |
 
 これらはローカル検証・手動設定時の参考資料で、自動デプロイには使用しない。
 現行環境のインフラ定義は [ha-infra/terraform](../ha-infra/terraform/) で管理しており、参考資料とは定義内容が異なる。
