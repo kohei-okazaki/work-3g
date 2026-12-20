@@ -1,17 +1,23 @@
-# ---- build stage ----
-FROM maven:3.9-eclipse-temurin-25 AS build
+FROM maven:3.10-eclipse-temurin-25-alpine AS reactor
+RUN apk upgrade --no-cache
 WORKDIR /work
 
-# copy build source
+FROM reactor AS build
 COPY . .
+RUN mvn -B -ntp -f ha-pom/pom.xml -Dmaven.test.skip=true -pl :ha-batch -am package
 
-# 依存解決（キャッシュ用）
-RUN cd ha-pom && mvn -Dmaven.test.skip=true -pl ../ha-batch -am package
-
-# create log dir
+# Compose の手動 Flyway 用。マウントしないモジュールも Maven が POM を読む。
+FROM reactor AS development
+COPY ha-api/pom.xml ha-api/
+COPY ha-dashboard/pom.xml ha-dashboard/
+COPY ha-root-api/pom.xml ha-root-api/
+COPY --from=build /work/ha-batch/target/batch-*.jar /work/batch-1.0.0.jar
 RUN mkdir -p /var/app/log
+ENTRYPOINT ["java", "-jar", "/work/batch-1.0.0.jar"]
 
-# jar を作って固定名へ（compose run で java -jar もできるように）
-RUN mvn -f ha-pom/pom.xml -Dmaven.test.skip=true -pl :ha-batch -am package && cp /work/ha-batch/target/batch-*.jar /work/batch-1.0.0.jar
-
+FROM eclipse-temurin:25-jre-alpine-3.24
+RUN apk upgrade --no-cache
+WORKDIR /work
+RUN mkdir -p /var/app/log
+COPY --from=build /work/ha-batch/target/batch-*.jar /work/batch-1.0.0.jar
 ENTRYPOINT ["java", "-jar", "/work/batch-1.0.0.jar"]

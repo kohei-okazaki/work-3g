@@ -80,7 +80,7 @@ Dashboard 単体の確認は `bash ha-tools/scripts/verification/java.sh ha-dash
 | Track・計算 API | `bash "$v/audit-python.sh" python` | Python 3.14。Track は本番用と開発用を一緒に解決。計算 API は開発用のみ |
 | DB ツール・API テスト | `bash "$v/audit-python.sh" tools` | Python 3.15。各ディレクトリの requirements を個別に解決 |
 | Terraform・計算 API テンプレート | `python3 "$v/security.py" iac` | Trivy config で 2 基盤の .tf と CloudFormation を検査。ローカルの tfvars・state は渡さない |
-| Dockerfile とイメージ内の依存 | `python3 "$v/security.py" image "$IMAGE"` | 変更した Dockerfile を CD と同じ `docker build --pull --platform linux/amd64` でビルドし、そのローカルタグを IMAGE に設定。[Trivy image](https://trivy.dev/docs/latest/target/container_image/) で OS と言語パッケージを検査 |
+| Dockerfile とイメージ内の依存 | `python3 "$v/security.py" image "$IMAGE"` | 変更した Dockerfile を CD と同じ `docker build --pull --platform linux/amd64` でビルドし、そのローカルタグを IMAGE に設定。Batch と Dashboard は Compose 用の `--target development` も別タグでビルドし、両方を [Trivy image](https://trivy.dev/docs/latest/target/container_image/) で検査 |
 
 [pip-audit](https://github.com/pypa/pip-audit) は一時 venv からモジュールごとに別プロセスで実行する。間接依存を解決し、検査をスキップしたパッケージがあれば失敗する。検出した GHSA または CVE の ID を [GitHub Advisory Database](https://docs.github.com/en/rest/security-advisories/global-advisories) と照合する。公開情報に該当なし、照合可能な ID なし、判定不能は不明とする。パッケージ名・版を公開レジストリへ送信するため、非公開依存を追加する際は送信先を見直す。
 

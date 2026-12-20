@@ -25,14 +25,14 @@ npm --prefix ha-dashboard run watch
 
 ### Compose で起動する
 
-[ローカル環境の準備](../ha-tools/docker/README.md#wsl2での起動) に従って `.env` を設定します。初回と Dockerfile 変更時は開発用イメージをビルドします。
+[ローカル環境の準備](../ha-tools/docker/README.md#wsl2での起動) に従って `.env` を設定します。初回と Dockerfile、`package.json`、`package-lock.json` の変更時は開発用イメージをビルドします。
 
 ```bash
 docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build --pull ha-dashboard
 docker compose --project-directory . -f ha-tools/docker/docker-compose.yml up -d ha-dashboard
 ```
 
-起動時にコンテナの Maven が資材を生成します。起動後にホストで `npm --prefix ha-dashboard ci` と `npm --prefix ha-dashboard run watch` を実行すると、bind mount を通じて変更が反映されます。コンテナの `node_modules` は専用ボリュームに配置します。
+イメージのビルド時に `npm ci` と `npm run build` を実行します。Compose 起動時は `/work/node_modules` の依存を使い、`node --run dev` で資材を生成してから Maven で Spring Boot を起動します。起動後にホストで `npm --prefix ha-dashboard ci` と `npm --prefix ha-dashboard run watch` を実行すると、bind mount を通じて変更が反映されます。
 
 ### Maven から起動する
 

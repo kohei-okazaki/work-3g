@@ -36,7 +36,14 @@ docker compose --project-directory . -f ha-tools/docker/docker-compose.yml stop 
 
 ダッシュボード（<http://localhost:8080/login>）は Compose の開発ステージでソースをマウントし、Maven から起動します。ホストでの資材の変更監視は [ha-dashboard の開発手順](../../ha-dashboard/README.md#compose-で起動する) を参照してください。起動中の Maven は共通モジュールの `target` をホストと共有するため、同じ作業ツリーでの `mvn clean verify` と並行して起動しないでください。他の Java サービスはイメージ内のビルド済み JAR を使うため、Java の変更時にイメージを再ビルドします。
 
-管理者画面フロント（<http://localhost:8083>）はCompose起動時に `npm ci` と `npm run dev` を実行します。依存関係を追加・更新するときは、状況に応じて `ha-root-front` で `npm install` または `npm update` を実行します。
+管理者画面フロント（<http://localhost:8083>）はビルド時に `npm ci` を実行し、起動時に `node --run dev` で Nuxt を起動します。ソースの変更はマウントを通じて反映されます。
+
+管理者画面とダッシュボードは Linux 用の依存をイメージに収録し、ホストの `node_modules` は空の tmpfs で隠します。依存を更新するときはホストで npm を使ってください。`package.json` または `package-lock.json` を変更したら、対象のサービスを再ビルドして起動します。
+
+```bash
+docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build --pull ha-root-front
+docker compose --project-directory . -f ha-tools/docker/docker-compose.yml up -d ha-root-front
+```
 
 ## Mavenでのビルド
 
@@ -80,7 +87,7 @@ docker compose --project-directory . -f ha-tools/docker/docker-compose.yml \
 
 ## Flywayの手動実行
 
-通常はJavaサービスの起動時にFlywayがローカルMySQLへマイグレーションを適用します。適用状況の確認や手動実行には `ha-db` のMavenプラグインを使います。Composeの `ha-batch` イメージにはJDK 25とMaven 3.9があり、接続情報は同サービスの設定を利用できます。
+通常はJavaサービスの起動時にFlywayがローカルMySQLへマイグレーションを適用します。適用状況の確認や手動実行には `ha-db` のMavenプラグインを使います。Compose の `ha-batch` は JDK 25 と Maven 3.10 を含む `development` ステージを使い、接続情報は同サービスの設定を利用できます。配布用の最終ステージには JRE 25 と実行用 JAR を配置します。
 
 ```bash
 # WSL2で実行。ha-batchのビルドとローカルMySQLの起動

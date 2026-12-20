@@ -32,7 +32,6 @@ services:
       - ./ha-api:/work/ha-api
       - m2-cache:/root/.m2
       - ~/.aws:/root/.aws:ro
-    command: bash -lc "mvn -f ha-pom/pom.xml -Dmaven.test.skip=true -pl :ha-api -am install && mvn -f ha-api/pom.xml -Dmaven.test.skip=true org.springframework.boot:spring-boot-maven-plugin:run"
     depends_on:
       mysql:
         condition: service_healthy
@@ -70,12 +69,14 @@ services:
       - ./ha-db:/work/ha-db
       - ./ha-business:/work/ha-business
       - ./ha-dashboard:/work/ha-dashboard
-      - ha_dashboard_node_modules:/work/ha-dashboard/node_modules
       - m2-cache:/root/.m2
       - ~/.aws:/root/.aws:ro
+    tmpfs:
+      - /work/ha-dashboard/node_modules
     command: >-
-      bash -lc "mvn -B -ntp -f ha-pom/pom.xml -Dmaven.test.skip=true -pl :ha-business -am install &&
-      mvn -B -ntp -f ha-dashboard/pom.xml -Dmaven.test.skip=true spring-boot:run"
+      sh -c "cd ha-dashboard && node --run dev &&
+      mvn -B -ntp -f ../ha-pom/pom.xml -Dmaven.test.skip=true -pl :ha-business -am install &&
+      mvn -B -ntp -Dmaven.test.skip=true -Ddashboard.assets.prebuilt=true spring-boot:run"
     depends_on:
       mysql:
         condition: service_healthy
@@ -114,7 +115,6 @@ services:
       - ./ha-root-api:/work/ha-root-api
       - m2-cache:/root/.m2
       - ~/.aws:/root/.aws:ro
-    command: bash -lc "mvn -f ha-pom/pom.xml -Dmaven.test.skip=true -pl :ha-root-api -am install && mvn -f ha-root-api/pom.xml -Dmaven.test.skip=true org.springframework.boot:spring-boot-maven-plugin:run"
     depends_on:
       mysql:
         condition: service_healthy
@@ -137,8 +137,8 @@ services:
       PORT: "8083"
     volumes:
       - ./ha-root-front:/app
-      - ha_root_front_node_modules:/app/node_modules
-    command: sh -c "npm ci && npm run dev --"
+    tmpfs:
+      - /app/node_modules
     depends_on:
       - ha-root-api
     networks:
@@ -172,6 +172,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.ha-batch
+      target: development
     working_dir: /work
     environment:
       TZ: Asia/Tokyo
@@ -230,8 +231,6 @@ services:
 volumes:
   mysql-data:
   m2-cache:
-  ha_dashboard_node_modules:
-  ha_root_front_node_modules:
 
 # ネットワーク設定
 networks:
