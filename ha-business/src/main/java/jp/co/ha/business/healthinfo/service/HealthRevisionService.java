@@ -14,10 +14,10 @@ public interface HealthRevisionService {
     /**
      * 所有者と健康情報の組を確認してから更新する。
      *
-     * @param id
-     *     健康情報 ID
-     * @param userId
-     *     利用者 ID
+     * @param seqHealthInfoId
+     *     健康情報ID
+     * @param seqUserId
+     *     ユーザID
      * @param height
      *     身長
      * @param weight
@@ -26,6 +26,6 @@ public interface HealthRevisionService {
      * @throws BaseException
      *     業務処理に失敗した場合
      */
-    boolean revise(Long id, Long userId, BigDecimal height, BigDecimal weight)
+    boolean revise(Long seqHealthInfoId, Long seqUserId, BigDecimal height, BigDecimal weight)
             throws BaseException;
 }

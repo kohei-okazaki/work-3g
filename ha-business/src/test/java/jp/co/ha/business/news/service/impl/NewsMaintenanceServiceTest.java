@@ -21,7 +21,7 @@ import jp.co.ha.db.entity.NewsInfo;
 public class NewsMaintenanceServiceTest {
 
     /**
-     * 既存のタグと ID を保持して同じキーに保存する。
+     * 既存のタグとお知らせ情報IDを保持して同じキーに保存する。
      *
      * @throws Exception
      *     業務処理に失敗した場合

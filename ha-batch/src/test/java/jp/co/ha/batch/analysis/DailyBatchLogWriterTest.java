@@ -45,9 +45,9 @@ public class DailyBatchLogWriterTest {
     private Path tempDir;
 
     /** アップロード対象のファイルを確認するためのS3モック */
-    private final AwsS3Component S3 = mock(AwsS3Component.class);
+    private AwsS3Component s3 = mock(AwsS3Component.class);
     /** ファイルの送信と通知内容を確認するためのSlackモック */
-    private final SlackApiComponent SLACK = mock(SlackApiComponent.class);
+    private SlackApiComponent slack = mock(SlackApiComponent.class);
     /** 具象Writerのファイル出力を検証するためのインスタンス */
     private DailyBatchLogWriter writer;
 
@@ -65,7 +65,7 @@ public class DailyBatchLogWriterTest {
         BatchProperties properties = new BatchProperties();
         properties.setDailyBatchLogAnalysis(analysis);
 
-        writer = new DailyBatchLogWriter(properties, S3, SLACK, TARGET_DATE);
+        writer = new DailyBatchLogWriter(properties, s3, slack, TARGET_DATE);
         writer.afterPropertiesSet();
     }
 
@@ -90,12 +90,12 @@ public class DailyBatchLogWriterTest {
                         .isEqualTo(EXPECTED_CSV);
             }
             return null;
-        }).when(S3).putFile(eq(S3_KEY), any(File.class));
+        }).when(s3).putFile(eq(S3_KEY), any(File.class));
 
         writeCsv(BatchStatus.COMPLETED);
 
-        verify(S3).putFile(S3_KEY, gzipPath.toFile());
-        verify(SLACK).sendFile(SlackApiComponent.ContentType.BATCH, gzipPath.toFile(),
+        verify(s3).putFile(S3_KEY, gzipPath.toFile());
+        verify(slack).sendFile(SlackApiComponent.ContentType.BATCH, gzipPath.toFile(),
                 "S3ファイルアップロード完了. key=" + S3_KEY);
         assertThat(csvPath).doesNotExist();
         assertThat(gzipPath).doesNotExist();
@@ -114,7 +114,7 @@ public class DailyBatchLogWriterTest {
         assertThat(Files.readString(tempDir.resolve(FILE_NAME + ".csv")))
                 .isEqualTo(EXPECTED_CSV);
         assertThat(tempDir.resolve(FILE_NAME + ".csv.gz")).doesNotExist();
-        verifyNoInteractions(S3, SLACK);
+        verifyNoInteractions(s3, slack);
     }
 
     /**
@@ -135,11 +135,11 @@ public class DailyBatchLogWriterTest {
                                 + System.lineSeparator());
             }
             return null;
-        }).when(S3).putFile(eq(S3_KEY), any(File.class));
+        }).when(s3).putFile(eq(S3_KEY), any(File.class));
         writer.beforeStep(step);
         writer.open(new ExecutionContext());
         writer.close();
-        verify(S3).putFile(eq(S3_KEY), any(File.class));
+        verify(s3).putFile(eq(S3_KEY), any(File.class));
         assertThat(tempDir.resolve(FILE_NAME + ".csv.gz")).doesNotExist();
     }
 

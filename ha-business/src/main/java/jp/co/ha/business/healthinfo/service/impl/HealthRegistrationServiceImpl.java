@@ -21,43 +21,43 @@ import jp.co.ha.db.entity.HealthInfo;
 public class HealthRegistrationServiceImpl implements HealthRegistrationService {
 
     /** 通信ログの採番 */
-    private final ApiLogComponent logs;
+    private final ApiLogComponent apiLogComponent;
     /** 基礎指標の計算 */
     private final HealthMeasurementCalculator calculator;
     /** 採番を伴う登録 */
-    private final HealthInfoWriteService records;
+    private final HealthInfoWriteService healthInfoWriteService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param logs
+     * @param apiLogComponent
      *     通信ログの採番
      * @param calculator
      *     基礎指標の計算
-     * @param records
+     * @param healthInfoWriteService
      *     採番を伴う登録
      */
-    public HealthRegistrationServiceImpl(ApiLogComponent logs,
+    public HealthRegistrationServiceImpl(ApiLogComponent apiLogComponent,
             HealthMeasurementCalculator calculator,
-            HealthInfoWriteService records) {
-        this.logs = logs;
+            HealthInfoWriteService healthInfoWriteService) {
+        this.apiLogComponent = apiLogComponent;
         this.calculator = calculator;
-        this.records = records;
+        this.healthInfoWriteService = healthInfoWriteService;
     }
 
     @Override
     public String transactionId() {
-        return logs.transactionId();
+        return apiLogComponent.transactionId();
     }
 
     @Override
-    public HealthInfo register(Long userId, BigDecimal height, BigDecimal weight,
+    public HealthInfo register(Long seqUserId, BigDecimal height, BigDecimal weight,
             String transactionId) throws BaseException {
         HealthInfo entity = calculator.calculate(height, weight, transactionId, true);
-        entity.setSeqUserId(userId);
+        entity.setSeqUserId(seqUserId);
         entity.setHealthInfoRegDate(DateTimeUtil.getSysDate());
         entity.setDeleteFlag(false);
-        records.create(entity);
+        healthInfoWriteService.create(entity);
         return entity;
     }
 }

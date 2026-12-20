@@ -14,7 +14,7 @@ import jp.co.ha.common.log.annotation.Mask;
  * @param seqUserId
  *     ユーザID
  * @param responderLoginId
- *     対応者ログインID
+ *     対応者ログイン情報ID
  * @param inquiryStatus
  *     問い合わせステータス
  * @param inquiryStatusName

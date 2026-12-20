@@ -15,24 +15,24 @@ import jp.co.ha.db.entity.User;
 public class AppUserMaintenanceServiceImpl implements AppUserMaintenanceService {
 
     /** 編集対象の利用者を確認し、変更内容を保存するコンポーネント */
-    private final UserAccountService userComponent;
+    private final UserAccountService userAccountService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param userComponent
+     * @param userAccountService
      *     編集対象の利用者を確認し、変更内容を保存するコンポーネント
      */
-    public AppUserMaintenanceServiceImpl(UserAccountService userComponent) {
-        this.userComponent = userComponent;
+    public AppUserMaintenanceServiceImpl(UserAccountService userAccountService) {
+        this.userAccountService = userAccountService;
     }
 
     @Override
     public boolean edit(User user) {
-        if (userComponent.findById(user.getSeqUserId()).isEmpty()) {
+        if (userAccountService.findById(user.getSeqUserId()).isEmpty()) {
             return false;
         }
-        userComponent.updateUserById(user);
+        userAccountService.updateUserById(user);
         return true;
     }
 }

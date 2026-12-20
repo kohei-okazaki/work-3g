@@ -26,17 +26,17 @@ public class RecoveryVersionInterceptor implements HandlerInterceptor {
             .getLogger(RecoveryVersionInterceptor.class);
 
     /** DB上の最新の回復バージョンをキャッシュを介さず取得するサービス */
-    private final LoginVersionService accountRecoverySearchService;
+    private final LoginVersionService loginVersionService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param accountRecoverySearchService
+     * @param loginVersionService
      *     DB上の最新の回復バージョンをキャッシュを介さず取得するサービス
      */
     public RecoveryVersionInterceptor(
-            LoginVersionService accountRecoverySearchService) {
-        this.accountRecoverySearchService = accountRecoverySearchService;
+            LoginVersionService loginVersionService) {
+        this.loginVersionService = loginVersionService;
     }
 
     @Override
@@ -56,7 +56,7 @@ public class RecoveryVersionInterceptor implements HandlerInterceptor {
                                     DashboardAuthenticationSuccessHandler.SESSION_KEY_SEQ_USER_ID))
                     && principal.getRecoveryVersion() != null
                     && principal.getRecoveryVersion().equals(
-                            accountRecoverySearchService
+                            loginVersionService
                                     .findCurrentVersion(principal.getSeqUserId()))) {
                 return true;
             }

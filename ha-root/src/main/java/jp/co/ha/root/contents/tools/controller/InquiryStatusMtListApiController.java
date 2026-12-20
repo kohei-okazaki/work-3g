@@ -9,7 +9,7 @@ import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.tools.request.InquiryStatusMtListApiRequest;
 import jp.co.ha.root.contents.tools.response.InquiryStatusMtListApiResponse;
-import jp.co.ha.root.contents.tools.service.MasterService;
+import jp.co.ha.root.contents.tools.service.InquiryStatusMtListApiService;
 
 /**
  * 問い合わせステータスマスタリスト取得APIコントローラ
@@ -21,7 +21,7 @@ public class InquiryStatusMtListApiController extends
         BaseRootApiController<InquiryStatusMtListApiRequest, InquiryStatusMtListApiResponse> {
 
     /** 選択肢の取得 */
-    private final MasterService service;
+    private final InquiryStatusMtListApiService inquiryStatusMtListApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -30,14 +30,14 @@ public class InquiryStatusMtListApiController extends
      *     管理 API の設定
      * @param slack
      *     共通エラー通知
-     * @param service
+     * @param inquiryStatusMtListApiService
      *     選択肢の取得
      */
     public InquiryStatusMtListApiController(ApplicationProperties applicationProperties,
             SlackApiComponent slack,
-            MasterService service) {
+            InquiryStatusMtListApiService inquiryStatusMtListApiService) {
         super(applicationProperties, slack);
-        this.service = service;
+        this.inquiryStatusMtListApiService = inquiryStatusMtListApiService;
     }
 
     /**
@@ -51,7 +51,7 @@ public class InquiryStatusMtListApiController extends
     public ResponseEntity<InquiryStatusMtListApiResponse> get(
             InquiryStatusMtListApiRequest request) {
         InquiryStatusMtListApiResponse response = getSuccessResponse();
-        service.statuses(response);
+        inquiryStatusMtListApiService.statuses(response);
         return ResponseEntity.ok(response);
     }
 

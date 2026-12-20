@@ -37,13 +37,13 @@ public class RecoveryMailQueueServiceImpl implements RecoveryMailQueueService {
     private static final Logger LOG = LoggerFactory.getLogger(RecoveryMailQueueServiceImpl.class);
 
     /** 発行制限の集計、送信依頼と新規トークンの登録を実行するサービス */
-    private final AccountRecoveryCreateService createService;
+    private final AccountRecoveryCreateService accountRecoveryCreateService;
     /** 送信依頼と対象ユーザを取得するサービス */
-    private final AccountRecoverySearchService searchService;
+    private final AccountRecoverySearchService accountRecoverySearchService;
     /** 送信状態の更新と未送信トークンの失効を実行するサービス */
-    private final AccountRecoveryUpdateService updateService;
+    private final AccountRecoveryUpdateService accountRecoveryUpdateService;
     /** 不要な送信依頼と期限切れの回復用データを削除するサービス */
-    private final AccountRecoveryDeleteService deleteService;
+    private final AccountRecoveryDeleteService accountRecoveryDeleteService;
     /** 登録アドレスと同じ暗号化方式で検索値を扱う処理 */
     private final AesCrypter crypter;
     /** 受付時と非同期処理時に適用する制限値 */
@@ -56,23 +56,24 @@ public class RecoveryMailQueueServiceImpl implements RecoveryMailQueueService {
      *     メールアドレスの暗号化・復号処理
      * @param settings
      *     送信と再試行の制限
-     * @param createService
+     * @param accountRecoveryCreateService
      *     発行制限の集計、送信依頼と新規トークンの登録を実行するサービス
-     * @param searchService
+     * @param accountRecoverySearchService
      *     送信依頼と対象ユーザを取得するサービス
-     * @param updateService
+     * @param accountRecoveryUpdateService
      *     送信状態の更新と未送信トークンの失効を実行するサービス
-     * @param deleteService
+     * @param accountRecoveryDeleteService
      *     不要な送信依頼と期限切れの回復用データを削除するサービス
      */
     RecoveryMailQueueServiceImpl(AesCrypter crypter, RecoverySettings settings,
-            AccountRecoveryCreateService createService, AccountRecoverySearchService searchService,
-            AccountRecoveryUpdateService updateService,
-            AccountRecoveryDeleteService deleteService) {
-        this.createService = createService;
-        this.searchService = searchService;
-        this.updateService = updateService;
-        this.deleteService = deleteService;
+            AccountRecoveryCreateService accountRecoveryCreateService,
+            AccountRecoverySearchService accountRecoverySearchService,
+            AccountRecoveryUpdateService accountRecoveryUpdateService,
+            AccountRecoveryDeleteService accountRecoveryDeleteService) {
+        this.accountRecoveryCreateService = accountRecoveryCreateService;
+        this.accountRecoverySearchService = accountRecoverySearchService;
+        this.accountRecoveryUpdateService = accountRecoveryUpdateService;
+        this.accountRecoveryDeleteService = accountRecoveryDeleteService;
         this.crypter = crypter;
         this.settings = settings;
     }
@@ -88,7 +89,7 @@ public class RecoveryMailQueueServiceImpl implements RecoveryMailQueueService {
             throw new IllegalStateException("回復メールの宛先を保存できません");
         }
         if (withinLimit("ADDRESS", encrypted, settings.requestsPerAddress())) {
-            createService.enqueue(encrypted, settings.mailLifetimeSeconds());
+            accountRecoveryCreateService.enqueue(encrypted, settings.mailLifetimeSeconds());
         }
     }
 
@@ -96,6 +97,64 @@ public class RecoveryMailQueueServiceImpl implements RecoveryMailQueueService {
     @Transactional
     public boolean allowLinkCheck(String source) {
         return withinLimit("LINK_SOURCE", source, settings.linksPerSource());
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public Optional<Delivery> prepareNext() {
+        RecoveryMailRequest request = accountRecoverySearchService.lockNextRequest();
+        if (request == null) {
+            return Optional.empty();
+        }
+
+        List<RecoveryAccount> accounts = accountRecoverySearchService.findByAddress(request.encryptedAddress());
+        if (accounts.size() != 1) {
+            accountRecoveryDeleteService.deleteRequest(request.requestId());
+            return Optional.empty();
+        }
+
+        RecoveryAccount account = accounts.getFirst();
+        String address = crypter.decrypt(account.encryptedAddress());
+        if (address == null || address.isBlank()) {
+            LOG.warn("回復メールの登録宛先を復号できません");
+            accountRecoveryDeleteService.deleteRequest(request.requestId());
+            return Optional.empty();
+        }
+        if (accountRecoveryUpdateService.markSending(request.requestId()) != 1) {
+            return Optional.empty();
+        }
+
+        String token = RecoverySecrets.newToken();
+        LocalDateTime issuedAt = DateTimeUtil.getSysDate();
+        if (accountRecoveryCreateService.insertToken(account.userId(), RecoverySecrets.digest(token), account.version(),
+                RecoverySecrets.addressFingerprint(account.encryptedAddress()), issuedAt) != 1) {
+            throw new IllegalStateException("回復トークンを登録できません");
+        }
+        return Optional.of(new Delivery(
+                request.requestId(), account.userId(), address, token, request.attempts() + 1, issuedAt));
+    }
+
+    @Override
+    @Transactional
+    public void finish(Delivery delivery, RecoveryDeliveryResult result) {
+        if (result == RecoveryDeliveryResult.REJECTED || result == RecoveryDeliveryResult.RETRYABLE_REJECTION) {
+            accountRecoveryUpdateService.revokeUnsentToken(RecoverySecrets.digest(delivery.token()));
+            if (result == RecoveryDeliveryResult.RETRYABLE_REJECTION
+                    && delivery.attempts() < settings.maxSendAttempts()
+                    && accountRecoveryUpdateService.retry(delivery.requestId(), settings.retryDelaySeconds()) == 1) {
+                return;
+            }
+        }
+        accountRecoveryDeleteService.deleteRequest(delivery.requestId());
+    }
+
+    @Override
+    public int cleanExpired() {
+        int uncertain = accountRecoveryDeleteService.deleteExpiredSending();
+        accountRecoveryDeleteService.deleteExpiredPending();
+        accountRecoveryDeleteService.deleteExpiredThrottle();
+        accountRecoveryDeleteService.deleteExpiredTokens();
+        return uncertain;
     }
 
     /**
@@ -115,65 +174,7 @@ public class RecoveryMailQueueServiceImpl implements RecoveryMailQueueService {
         LocalDateTime window = LocalDateTime.ofEpochSecond(
                 Math.floorDiv(now, seconds) * seconds, 0, ZoneOffset.UTC);
         byte[] key = RecoverySecrets.digest(identifier);
-        createService.countAttempt(action, key, window, window.plusSeconds(seconds), limit + 1);
-        return searchService.getAttempts(action, key, window) <= limit;
-    }
-
-    @Override
-    @Transactional(isolation = Isolation.READ_COMMITTED)
-    public Optional<Delivery> prepareNext() {
-        RecoveryMailRequest request = searchService.lockNextRequest();
-        if (request == null) {
-            return Optional.empty();
-        }
-
-        List<RecoveryAccount> accounts = searchService.findByAddress(request.encryptedAddress());
-        if (accounts.size() != 1) {
-            deleteService.deleteRequest(request.requestId());
-            return Optional.empty();
-        }
-
-        RecoveryAccount account = accounts.getFirst();
-        String address = crypter.decrypt(account.encryptedAddress());
-        if (address == null || address.isBlank()) {
-            LOG.warn("回復メールの登録宛先を復号できません");
-            deleteService.deleteRequest(request.requestId());
-            return Optional.empty();
-        }
-        if (updateService.markSending(request.requestId()) != 1) {
-            return Optional.empty();
-        }
-
-        String token = RecoverySecrets.newToken();
-        LocalDateTime issuedAt = DateTimeUtil.getSysDate();
-        if (createService.insertToken(account.userId(), RecoverySecrets.digest(token), account.version(),
-                RecoverySecrets.addressFingerprint(account.encryptedAddress()), issuedAt) != 1) {
-            throw new IllegalStateException("回復トークンを登録できません");
-        }
-        return Optional.of(new Delivery(
-                request.requestId(), account.userId(), address, token, request.attempts() + 1, issuedAt));
-    }
-
-    @Override
-    @Transactional
-    public void finish(Delivery delivery, RecoveryDeliveryResult result) {
-        if (result == RecoveryDeliveryResult.REJECTED || result == RecoveryDeliveryResult.RETRYABLE_REJECTION) {
-            updateService.revokeUnsentToken(RecoverySecrets.digest(delivery.token()));
-            if (result == RecoveryDeliveryResult.RETRYABLE_REJECTION
-                    && delivery.attempts() < settings.maxSendAttempts()
-                    && updateService.retry(delivery.requestId(), settings.retryDelaySeconds()) == 1) {
-                return;
-            }
-        }
-        deleteService.deleteRequest(delivery.requestId());
-    }
-
-    @Override
-    public int cleanExpired() {
-        int uncertain = deleteService.deleteExpiredSending();
-        deleteService.deleteExpiredPending();
-        deleteService.deleteExpiredThrottle();
-        deleteService.deleteExpiredTokens();
-        return uncertain;
+        accountRecoveryCreateService.countAttempt(action, key, window, window.plusSeconds(seconds), limit + 1);
+        return accountRecoverySearchService.getAttempts(action, key, window) <= limit;
     }
 }

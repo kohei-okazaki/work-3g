@@ -2,6 +2,7 @@ package jp.co.ha.dashboard.healthinfo.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.beans.BeanUtils.*;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -34,7 +35,7 @@ import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.api.ApiConnectInfo;
 import jp.co.ha.dashboard.healthinfo.dto.HealthInfoCsvUploadModel;
 import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoFileRegistServiceImpl;
-import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoServiceImpl;
+import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoRegistServiceImpl;
 import jp.co.ha.db.entity.User;
 
 /**
@@ -47,37 +48,39 @@ public class HealthInfoRegistrationServiceTest {
 
     /** 登録先の利用者検索 */
     @Mock
-    private UserAccountService users;
+    private UserAccountService userAccountService;
     /** 健康情報登録API */
     @Mock
     private HealthInfoRegistApi api;
     /** 通信ログの組み立てと送信先 */
     @Mock
-    private ApiLogComponent logs;
+    private ApiLogComponent apiLogComponent;
     /** 登録完了通知の送信先 */
     @Mock
-    private HealthInfoMailService mail;
+    private HealthInfoMailService healthInfoMailService;
     /** 登録APIの接続先設定 */
     @Mock
     private HealthInfoProperties properties;
     /** 単票登録の検証対象 */
-    private HealthInfoService single;
+    private HealthInfoRegistService healthInfoRegistService;
     /** CSV登録の検証対象 */
-    private HealthInfoFileRegistService batch;
+    private HealthInfoFileRegistService healthInfoFileRegistService;
 
     /** 単票とCSVの登録サービスで外部連携先を共有する。 */
     @BeforeEach
     void setUp() {
-        single =
-                new HealthInfoServiceImpl(mail, null,
-                        new HealthSubmissionServiceImpl(users, logs, api, properties));
-        batch =
-                new HealthInfoFileRegistServiceImpl(
-                        new HealthSubmissionServiceImpl(users, logs, api, properties), null);
+        var healthSubmissionService = new HealthSubmissionServiceImpl(
+                userAccountService, apiLogComponent, api, properties);
+        healthInfoRegistService = instantiateClass(
+                getResolvableConstructor(HealthInfoRegistServiceImpl.class),
+                healthInfoMailService, null, healthSubmissionService, null, null, null);
+        healthInfoFileRegistService = instantiateClass(
+                getResolvableConstructor(HealthInfoFileRegistServiceImpl.class),
+                healthSubmissionService, null, null, null);
     }
 
     /**
-     * 本人の接続情報と取引IDで登録し、成功・失敗の両方で同じ取引のログを送る。
+     * 本人の接続情報とトランザクションIDで登録し、成功・失敗の両方で同じ取引のログを送る。
      *
      * @param result
      *     API登録結果
@@ -92,34 +95,35 @@ public class HealthInfoRegistrationServiceTest {
         var response = new HealthInfoRegistApiResponse();
         response.setResultType(result);
         var payload = mock(ApiLogQueuePayload.class);
-        when(logs.transactionId()).thenReturn("tx1");
+        when(apiLogComponent.transactionId()).thenReturn("tx1");
         when(api.callApi(any(), any())).thenReturn(response);
-        when(logs.getPayload4AppApi(same(api), any(), any(), same(response), eq("tx1"))).thenReturn(payload);
+        when(apiLogComponent.getPayload4AppApi(same(api), any(), any(), same(response), eq("tx1"))).thenReturn(payload);
 
         if (result == ResultType.SUCCESS) {
-            assertSame(response, single.regist(input, 42L));
-            single.sendHealthInfoMail(response);
-            verify(mail).sendHealthInfoMail(response);
+            assertSame(response, healthInfoRegistService.regist(input, 42L));
+            healthInfoRegistService.sendHealthInfoMail(response);
+            verify(healthInfoMailService).sendHealthInfoMail(response);
         } else {
             var error = new ErrorInfo();
             error.setDetail("登録失敗");
             response.setErrorInfo(error);
-            var failure = assertThrows(ApiException.class, () -> single.regist(input, 42L));
+            var failure = assertThrows(ApiException.class, () -> healthInfoRegistService.regist(input, 42L));
             assertEquals(BusinessErrorCode.HEALTH_INFO_REGIST_API_CONNECT_ERROR, failure.getErrorCode());
             assertEquals("登録失敗", failure.getDetail());
-            verifyNoInteractions(mail);
+            verifyNoInteractions(healthInfoMailService);
         }
 
         var request = ArgumentCaptor.forClass(HealthInfoRegistApiRequest.class);
         var connection = ArgumentCaptor.forClass(ApiConnectInfo.class);
-        var order = inOrder(api, logs);
+        var order = inOrder(api, apiLogComponent);
         order.verify(api).callApi(request.capture(), connection.capture());
         assertEquals(input.height(), request.getValue().getHeight());
         assertEquals(input.weight(), request.getValue().getWeight());
         assertEquals("tx1", request.getValue().getTransactionId());
         assertOwner(connection.getValue());
-        order.verify(logs).getPayload4AppApi(api, connection.getValue(), request.getValue(), response, "tx1");
-        order.verify(logs).registQueue(payload);
+        order.verify(apiLogComponent).getPayload4AppApi(api, connection.getValue(),
+                request.getValue(), response, "tx1");
+        order.verify(apiLogComponent).registQueue(payload);
     }
 
     /**
@@ -144,18 +148,20 @@ public class HealthInfoRegistrationServiceTest {
         response.setResultType(firstResult);
         var success = new HealthInfoRegistApiResponse();
         when(api.callApi(any(), any())).thenReturn(response, success);
-        when(logs.transactionId()).thenReturn("tx1", "tx2");
+        when(apiLogComponent.transactionId()).thenReturn("tx1", "tx2");
         var firstLog = mock(ApiLogQueuePayload.class);
         var secondLog = mock(ApiLogQueuePayload.class);
-        when(logs.getPayload4AppApi(same(api), any(), any(), same(response), eq("tx1"))).thenReturn(firstLog);
-        when(logs.getPayload4AppApi(same(api), any(), any(), same(success), eq("tx2"))).thenReturn(secondLog);
+        when(apiLogComponent.getPayload4AppApi(same(api), any(), any(), same(response), eq("tx1")))
+                .thenReturn(firstLog);
+        when(apiLogComponent.getPayload4AppApi(same(api), any(), any(), same(success), eq("tx2")))
+                .thenReturn(secondLog);
 
-        var result = batch.regist(List.of(first, second), 42L);
+        var result = healthInfoFileRegistService.regist(List.of(first, second), 42L);
         assertEquals(firstResult == ResultType.SUCCESS, result.allSucceeded());
         assertEquals(firstResult == ResultType.SUCCESS ? 2 : 1, result.successCount());
         assertEquals(firstResult == ResultType.SUCCESS ? 0 : 1, result.failureCount());
 
-        verify(users).findById(42L);
+        verify(userAccountService).findById(42L);
         var request = ArgumentCaptor.forClass(HealthInfoRegistApiRequest.class);
         var connection = ArgumentCaptor.forClass(ApiConnectInfo.class);
         verify(api, times(2)).callApi(request.capture(), connection.capture());
@@ -166,9 +172,9 @@ public class HealthInfoRegistrationServiceTest {
         assertEquals(new BigDecimal("65"), requests.getFirst().getWeight());
         assertEquals(new BigDecimal("171"), requests.getLast().getHeight());
         assertEquals(new BigDecimal("64.5"), requests.getLast().getWeight());
-        var order = inOrder(logs);
-        order.verify(logs).registQueue(firstLog);
-        order.verify(logs).registQueue(secondLog);
+        var order = inOrder(apiLogComponent);
+        order.verify(apiLogComponent).registQueue(firstLog);
+        order.verify(apiLogComponent).registQueue(secondLog);
     }
 
     /**
@@ -180,12 +186,13 @@ public class HealthInfoRegistrationServiceTest {
     @Test
     void stopsBeforeCallingApiOnDatabaseFailure() throws BaseException {
         var failure = new DataAccessResourceFailureException("offline");
-        when(users.findById(42L)).thenThrow(failure);
+        when(userAccountService.findById(42L)).thenThrow(failure);
         var input = new HealthInfoDto(BigDecimal.TEN, BigDecimal.ONE);
-        assertSame(failure, assertThrows(DataAccessResourceFailureException.class, () -> single.regist(input, 42L)));
         assertSame(failure, assertThrows(DataAccessResourceFailureException.class,
-                () -> batch.regist(List.of(new HealthInfoCsvUploadModel()), 42L)));
-        verifyNoInteractions(api, logs, mail);
+                () -> healthInfoRegistService.regist(input, 42L)));
+        assertSame(failure, assertThrows(DataAccessResourceFailureException.class,
+                () -> healthInfoFileRegistService.regist(List.of(new HealthInfoCsvUploadModel()), 42L)));
+        verifyNoInteractions(api, apiLogComponent, healthInfoMailService);
     }
 
     /**
@@ -197,7 +204,7 @@ public class HealthInfoRegistrationServiceTest {
     private void prepareOwner() throws BaseException {
         var owner = new User();
         owner.setApiKey("test-only");
-        when(users.findById(42L)).thenReturn(Optional.of(owner));
+        when(userAccountService.findById(42L)).thenReturn(Optional.of(owner));
         when(properties.healthInfoApiUrl()).thenReturn("https://example.test/");
     }
 

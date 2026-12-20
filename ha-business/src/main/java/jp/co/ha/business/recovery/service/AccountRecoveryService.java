@@ -13,7 +13,7 @@ public interface AccountRecoveryService {
     /**
      * 登録アドレスとバージョンが一致する有効なメールリンクを回復権限に交換する。
      *
-     * @param userId
+     * @param seqUserId
      *     リンクが指定する対象ユーザID
      * @param tokenValue
      *     メールリンクから受け取ったトークン
@@ -21,7 +21,7 @@ public interface AccountRecoveryService {
      * @throws RecoveryDeniedException
      *     対象またはトークンの照合に失敗した場合
      */
-    RecoveryGrant openLink(long userId, String tokenValue);
+    RecoveryGrant openLink(long seqUserId, String tokenValue);
 
     /**
      * 入力や確認画面の表示前に現在の対象情報を照合する。

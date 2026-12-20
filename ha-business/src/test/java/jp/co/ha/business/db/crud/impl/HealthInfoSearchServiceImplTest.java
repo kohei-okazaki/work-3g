@@ -36,7 +36,7 @@ public class HealthInfoSearchServiceImplTest {
     /** サービスから渡された検索・件数取得条件を捕捉するモック。 */
     private HealthInfoMapper mapper;
     /** 有効な健康情報に絞り込む検索サービスの検証対象。 */
-    private HealthInfoSearchServiceImpl service;
+    private HealthInfoSearchServiceImpl healthInfoSearchService;
 
     /**
      * 各テストで検索条件を捕捉できるようにMapperのモックを注入する。
@@ -44,7 +44,7 @@ public class HealthInfoSearchServiceImplTest {
     @BeforeEach
     void setUp() {
         mapper = mock(HealthInfoMapper.class);
-        service = new HealthInfoSearchServiceImpl(mapper);
+        healthInfoSearchService = new HealthInfoSearchServiceImpl(mapper);
     }
 
     /** 期間の片端が欠けている場合は対象なしとし、範囲を広げない。 */
@@ -52,23 +52,23 @@ public class HealthInfoSearchServiceImplTest {
     void skipsIncompletePeriod() {
         var date = LocalDateTime.of(2026, 1, 1, 0, 0);
         var option = new SelectOptionBuilder().build();
-        assertTrue(service.findBySeqUserIdBetweenHealthInfoRegDate(42L, null, date, option).isEmpty());
-        assertTrue(service.findBySeqUserIdBetweenHealthInfoRegDate(42L, date, null, option).isEmpty());
-        assertEquals(0L, service.countBySeqUserIdBetweenHealthInfoRegDate(42L, null, date));
-        assertEquals(0L, service.countBySeqUserIdBetweenHealthInfoRegDate(42L, date, null));
+        assertTrue(healthInfoSearchService.findBySeqUserIdBetweenHealthInfoRegDate(42L, null, date, option).isEmpty());
+        assertTrue(healthInfoSearchService.findBySeqUserIdBetweenHealthInfoRegDate(42L, date, null, option).isEmpty());
+        assertEquals(0L, healthInfoSearchService.countBySeqUserIdBetweenHealthInfoRegDate(42L, null, date));
+        assertEquals(0L, healthInfoSearchService.countBySeqUserIdBetweenHealthInfoRegDate(42L, date, null));
         verifyNoInteractions(mapper);
     }
 
-    /** 健康情報IDと所有者IDのどちらかが欠けていれば明細を検索しない。 */
+    /** 健康情報IDと所有者のユーザIDのどちらかが欠けていれば明細を検索しない。 */
     @Test
     void skipsIncompleteDetailKey() {
-        assertNull(service.findHealthInfoDetail(100L, null));
-        assertNull(service.findHealthInfoDetail(null, 42L));
+        assertNull(healthInfoSearchService.findHealthInfoDetail(100L, null));
+        assertNull(healthInfoSearchService.findHealthInfoDetail(null, 42L));
         verifyNoInteractions(mapper);
     }
 
     /**
-     * 健康情報の詳細取得では利用者IDも検索キーに含める。
+     * 健康情報の詳細取得ではユーザIDも検索キーに含める。
      */
     @Test
     void restrictsHealthInfoDetailToItsOwner() {
@@ -77,7 +77,7 @@ public class HealthInfoSearchServiceImplTest {
         when(mapper.findActiveDetail(any(CompositeHealthInfoKey.class)))
                 .thenReturn(detail);
 
-        assertSame(detail, service.findHealthInfoDetail(100L, 42L));
+        assertSame(detail, healthInfoSearchService.findHealthInfoDetail(100L, 42L));
 
         var key = ArgumentCaptor.forClass(CompositeHealthInfoKey.class);
         verify(mapper).findActiveDetail(key.capture());
@@ -96,7 +96,7 @@ public class HealthInfoSearchServiceImplTest {
         var details = List.of(new CompositeHealthInfo(null, null, null, null, null, null, null, null, null, null, null));
         when(mapper.findActiveDetails(options)).thenReturn(details);
 
-        assertEquals(details, service.findHealthInfoDetailList(options));
+        assertEquals(details, healthInfoSearchService.findHealthInfoDetailList(options));
 
         verify(mapper).findActiveDetails(options);
     }
@@ -114,7 +114,7 @@ public class HealthInfoSearchServiceImplTest {
                 .orderBy("SEQ_HEALTH_INFO_ID", SortType.DESC).limit(2).build();
 
         assertSame(previous,
-                service.findBySeqUserIdAndLowerSeqHealthInfoId(100L, 42L, options));
+                healthInfoSearchService.findBySeqUserIdAndLowerSeqHealthInfoId(100L, 42L, options));
     }
 
     /** 月次グラフには指定期間の日別集計をそのまま渡す。 */
@@ -124,7 +124,7 @@ public class HealthInfoSearchServiceImplTest {
         var to = from.plusMonths(1).minusSeconds(1);
         var counts = List.of(new CompositeMonthlyRegData(null, null));
         when(mapper.selectDailyHealthInfoCounts(from, to)).thenReturn(counts);
-        assertEquals(counts, service.findMonthly(from, to));
+        assertEquals(counts, healthInfoSearchService.findMonthly(from, to));
     }
 
     /**
@@ -139,7 +139,7 @@ public class HealthInfoSearchServiceImplTest {
         when(mapper.findLatestActiveByUserId(42L))
                 .thenReturn(healthInfo);
 
-        assertSame(healthInfo, service.findLatestBySeqUserId(42L).orElseThrow());
+        assertSame(healthInfo, healthInfoSearchService.findLatestBySeqUserId(42L).orElseThrow());
 
         BoundSql boundSql = MapperSql.capture(HealthInfoMapper.class, mapper);
         String sql = normalizedSql(boundSql);
@@ -158,7 +158,7 @@ public class HealthInfoSearchServiceImplTest {
         when(mapper.findLatestActiveByUserId(42L))
                 .thenReturn(null);
 
-        assertTrue(service.findLatestBySeqUserId(42L).isEmpty());
+        assertTrue(healthInfoSearchService.findLatestBySeqUserId(42L).isEmpty());
         verify(mapper).findLatestActiveByUserId(42L);
     }
 
@@ -175,7 +175,7 @@ public class HealthInfoSearchServiceImplTest {
         SelectOption option = new SelectOptionBuilder()
                 .orderBy("SEQ_HEALTH_INFO_ID", SortType.DESC).limit(2).build();
 
-        assertSame(healthInfos, service.findBySeqUserId(42L, option));
+        assertSame(healthInfos, healthInfoSearchService.findBySeqUserId(42L, option));
 
         BoundSql boundSql = MapperSql.capture(HealthInfoMapper.class, mapper);
         String sql = normalizedSql(boundSql);
@@ -197,7 +197,7 @@ public class HealthInfoSearchServiceImplTest {
                 .orderBy("HEALTH_INFO_REG_DATE", SortType.DESC)
                 .pageable(PageRequest.of(2, 10)).build();
 
-        service.findBySeqUserIdBetweenHealthInfoRegDate(42L, from, to, option);
+        healthInfoSearchService.findBySeqUserIdBetweenHealthInfoRegDate(42L, from, to, option);
 
         BoundSql boundSql = MapperSql.capture(HealthInfoMapper.class, mapper);
         String sql = normalizedSql(boundSql);
@@ -222,7 +222,7 @@ public class HealthInfoSearchServiceImplTest {
         SelectOption option = new SelectOptionBuilder()
                 .orderBy("HEALTH_INFO_REG_DATE", SortType.ASC).build();
 
-        service.findBySeqUserIdBetweenHealthInfoRegDate(null, from, to, option);
+        healthInfoSearchService.findBySeqUserIdBetweenHealthInfoRegDate(null, from, to, option);
 
         BoundSql boundSql = MapperSql.capture(HealthInfoMapper.class, mapper);
         String sql = normalizedSql(boundSql);
@@ -242,7 +242,7 @@ public class HealthInfoSearchServiceImplTest {
         LocalDateTime from = LocalDateTime.of(2026, 1, 1, 0, 0);
         LocalDateTime to = from.plusDays(1);
 
-        service.countBySeqUserIdBetweenHealthInfoRegDate(42L, from, to);
+        healthInfoSearchService.countBySeqUserIdBetweenHealthInfoRegDate(42L, from, to);
 
         BoundSql boundSql = MapperSql.capture(HealthInfoMapper.class, mapper);
         String sql = normalizedSql(boundSql);
@@ -260,7 +260,7 @@ public class HealthInfoSearchServiceImplTest {
      */
     @Test
     void idSearchOnlyReturnsActiveInformationOwnedByTheUser() {
-        service.findByHealthInfoIdAndSeqUserId(100L, 42L);
+        healthInfoSearchService.findByHealthInfoIdAndSeqUserId(100L, 42L);
 
         BoundSql boundSql = MapperSql.capture(HealthInfoMapper.class, mapper);
         String sql = normalizedSql(boundSql);
@@ -274,34 +274,34 @@ public class HealthInfoSearchServiceImplTest {
     /**
      * 健康情報IDやユーザIDを省略しても、未削除の条件で件数を取得することを確認する。
      *
-     * @param healthInfoId
+     * @param seqHealthInfoId
      *     件数取得に使う健康情報ID。省略時は {@code null}
-     * @param userId
+     * @param seqUserId
      *     件数取得に使うユーザID。省略時は {@code null}
      */
     @ParameterizedTest
     @CsvSource(value = { "100,42", "100,null", "null,42",
             "null,null" }, nullValues = "null")
-    void idCountOnlyCountsActiveInformationEvenWhenIdsAreOmitted(Long healthInfoId,
-            Long userId) {
-        service.countByHealthInfoIdAndSeqUserId(healthInfoId, userId);
+    void idCountOnlyCountsActiveInformationEvenWhenIdsAreOmitted(Long seqHealthInfoId,
+            Long seqUserId) {
+        healthInfoSearchService.countByHealthInfoIdAndSeqUserId(seqHealthInfoId, seqUserId);
 
         BoundSql boundSql = MapperSql.capture(HealthInfoMapper.class, mapper);
         String sql = normalizedSql(boundSql);
         List<Object> expectedValues = new ArrayList<>();
-        if (healthInfoId != null) {
-            expectedValues.add(healthInfoId);
+        if (seqHealthInfoId != null) {
+            expectedValues.add(seqHealthInfoId);
         }
-        if (userId != null) {
-            expectedValues.add(userId);
+        if (seqUserId != null) {
+            expectedValues.add(seqUserId);
         }
         assertAll(
                 () -> assertTrue(sql.startsWith("SELECT COUNT(*) FROM HEALTH_INFO WHERE"),
                         sql),
                 () -> assertTrue(sql.contains("DELETE_FLAG = FALSE"), sql),
-                () -> assertEquals(healthInfoId != null,
+                () -> assertEquals(seqHealthInfoId != null,
                         sql.contains("SEQ_HEALTH_INFO_ID = ?")),
-                () -> assertEquals(userId != null, sql.contains("SEQ_USER_ID = ?")),
+                () -> assertEquals(seqUserId != null, sql.contains("SEQ_USER_ID = ?")),
                 () -> assertEquals(expectedValues, MapperSql.values(boundSql)));
     }
 
@@ -315,7 +315,7 @@ public class HealthInfoSearchServiceImplTest {
         SelectOption option = new SelectOptionBuilder()
                 .orderBy("SEQ_HEALTH_INFO_ID", SortType.DESC).limit(1).build();
 
-        assertNull(service.findBySeqUserIdAndLowerSeqHealthInfoId(100L, 42L, option));
+        assertNull(healthInfoSearchService.findBySeqUserIdAndLowerSeqHealthInfoId(100L, 42L, option));
 
         BoundSql boundSql = MapperSql.capture(HealthInfoMapper.class, mapper);
         String sql = normalizedSql(boundSql);

@@ -25,22 +25,22 @@ import jp.co.ha.db.entity.HealthInfo;
 public class HealthMeasurementCalculator {
 
     /** BMI 区分マスタ */
-    private final BmiRangeMtSearchService ranges;
+    private final BmiRangeMtSearchService bmiRangeMtSearchService;
     /** 基礎指標の計算 API */
-    private final BasicHealthInfoCalcApiComponent client;
+    private final BasicHealthInfoCalcApiComponent basicHealthInfoCalcApiComponent;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param ranges
+     * @param bmiRangeMtSearchService
      *     BMI 区分マスタ
-     * @param client
+     * @param basicHealthInfoCalcApiComponent
      *     基礎指標の計算 API
      */
-    public HealthMeasurementCalculator(BmiRangeMtSearchService ranges,
-            BasicHealthInfoCalcApiComponent client) {
-        this.ranges = ranges;
-        this.client = client;
+    public HealthMeasurementCalculator(BmiRangeMtSearchService bmiRangeMtSearchService,
+            BasicHealthInfoCalcApiComponent basicHealthInfoCalcApiComponent) {
+        this.bmiRangeMtSearchService = bmiRangeMtSearchService;
+        this.basicHealthInfoCalcApiComponent = basicHealthInfoCalcApiComponent;
     }
 
     /**
@@ -51,7 +51,7 @@ public class HealthMeasurementCalculator {
      * @param weight
      *     体重
      * @param transactionId
-     *     通信ログの識別子
+     *     トランザクションID
      * @param registration
      *     登録時は true
      * @return 指標と区分を設定した健康情報
@@ -63,10 +63,10 @@ public class HealthMeasurementCalculator {
         BasicHealthInfoCalcApiRequest input = new BasicHealthInfoCalcApiRequest();
         input.setHeight(height);
         input.setWeight(weight);
-        BasicHealthInfo result = client.callBasicHealthInfoCalcApi(input, transactionId)
+        BasicHealthInfo result = basicHealthInfoCalcApiComponent.callBasicHealthInfoCalcApi(input, transactionId)
                 .getBasicHealthInfo();
         BigDecimal bmi = result.getBmi();
-        BmiRangeMt range = ranges.findAll().stream()
+        BmiRangeMt range = bmiRangeMtSearchService.findAll().stream()
                 .filter(e -> registration
                         ? e.getRangeMin().intValue() <= bmi.intValue()
                                 && bmi.intValue() < e.getRangeMax().intValue()

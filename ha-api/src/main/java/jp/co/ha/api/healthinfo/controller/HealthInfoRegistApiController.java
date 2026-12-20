@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import jp.co.ha.api.healthinfo.service.HealthInfoRegistService;
+import jp.co.ha.api.healthinfo.service.HealthInfoRegistApiService;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.common.exception.BaseException;
@@ -28,27 +28,27 @@ public class HealthInfoRegistApiController extends
         BaseAppApiController<HealthInfoRegistApiRequest, HealthInfoRegistApiResponse> {
 
     /** APIキーを照合して健康情報を登録するサービス */
-    private final HealthInfoRegistService service;
+    private final HealthInfoRegistApiService healthInfoRegistApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
      * @param validator
      *     個別APIへ処理を渡す前にリクエストの検証制約を評価する処理
-     * @param service
+     * @param healthInfoRegistApiService
      *     APIキーを照合して健康情報を登録するサービス
      */
     public HealthInfoRegistApiController(BeanValidator validator,
-            HealthInfoRegistService service) {
+            HealthInfoRegistApiService healthInfoRegistApiService) {
         super(validator);
-        this.service = service;
+        this.healthInfoRegistApiService = healthInfoRegistApiService;
     }
 
     /**
      * パスと認証ヘッダーの値を登録要求に補い、検証して健康情報を登録する。
      *
      * @param seqUserId
-     *     健康情報を登録するユーザのID
+     *     登録者のユーザID
      * @param apiKey
      *     要求ヘッダーに指定されたユーザのAPIキー
      * @param request
@@ -79,9 +79,9 @@ public class HealthInfoRegistApiController extends
     public void accept(HealthInfoRegistApiRequest request,
             HealthInfoRegistApiResponse response) throws BaseException {
 
-        service.checkRequest(request);
+        healthInfoRegistApiService.checkRequest(request);
 
-        service.execute(request, response);
+        healthInfoRegistApiService.execute(request, response);
 
     }
 

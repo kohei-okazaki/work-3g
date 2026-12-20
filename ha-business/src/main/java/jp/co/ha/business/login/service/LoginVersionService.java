@@ -10,20 +10,20 @@ public interface LoginVersionService {
     /**
      * ログイン時の有効な回復バージョンを取得する。
      *
-     * @param id
-     *     利用者 ID
+     * @param seqUserId
+     *     ユーザID
      * @param hash
      *     照合済みのパスワードハッシュ
      * @return 有効なバージョン
      */
-    Long findLoginVersion(long id, String hash);
+    Long findLoginVersion(long seqUserId, String hash);
 
     /**
      * 現在のセッションの有効性を確認する。
      *
-     * @param id
-     *     利用者 ID
+     * @param seqUserId
+     *     ユーザID
      * @return 現在のバージョン
      */
-    Long findCurrentVersion(long id);
+    Long findCurrentVersion(long seqUserId);
 }

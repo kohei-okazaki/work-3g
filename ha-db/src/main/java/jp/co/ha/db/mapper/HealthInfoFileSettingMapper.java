@@ -24,7 +24,7 @@ public interface HealthInfoFileSettingMapper {
      * 主キーで一件取得する。
      *
      * @param seqUserId
-     *     対象行の主キー
+     *     ユーザID
      * @return 該当する行。存在しない場合はnull
      */
     HealthInfoFileSetting selectByPrimaryKey(@Param("seqUserId") Long seqUserId);

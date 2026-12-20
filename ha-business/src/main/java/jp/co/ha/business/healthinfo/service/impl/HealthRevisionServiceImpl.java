@@ -21,45 +21,45 @@ import jp.co.ha.db.entity.HealthInfo;
 public class HealthRevisionServiceImpl implements HealthRevisionService {
 
     /** 通信ログの採番 */
-    private final ApiLogComponent logs;
+    private final ApiLogComponent apiLogComponent;
     /** 基礎指標の計算 */
     private final HealthMeasurementCalculator calculator;
     /** 所有者の確認 */
-    private final HealthInfoSearchService search;
+    private final HealthInfoSearchService healthInfoSearchService;
     /** 計算済みの健康情報の更新 */
-    private final HealthInfoWriteService updates;
+    private final HealthInfoWriteService healthInfoWriteService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param logs
+     * @param apiLogComponent
      *     通信ログの採番
      * @param calculator
      *     基礎指標の計算
-     * @param search
+     * @param healthInfoSearchService
      *     所有者の確認
-     * @param updates
+     * @param healthInfoWriteService
      *     計算済みの健康情報の更新
      */
-    public HealthRevisionServiceImpl(ApiLogComponent logs,
+    public HealthRevisionServiceImpl(ApiLogComponent apiLogComponent,
             HealthMeasurementCalculator calculator,
-            HealthInfoSearchService search,
-            HealthInfoWriteService updates) {
-        this.logs = logs;
+            HealthInfoSearchService healthInfoSearchService,
+            HealthInfoWriteService healthInfoWriteService) {
+        this.apiLogComponent = apiLogComponent;
         this.calculator = calculator;
-        this.search = search;
-        this.updates = updates;
+        this.healthInfoSearchService = healthInfoSearchService;
+        this.healthInfoWriteService = healthInfoWriteService;
     }
 
     @Override
-    public boolean revise(Long id, Long userId, BigDecimal height, BigDecimal weight)
+    public boolean revise(Long seqHealthInfoId, Long seqUserId, BigDecimal height, BigDecimal weight)
             throws BaseException {
-        if (search.countByHealthInfoIdAndSeqUserId(id, userId) == 0L) {
+        if (healthInfoSearchService.countByHealthInfoIdAndSeqUserId(seqHealthInfoId, seqUserId) == 0L) {
             return false;
         }
-        HealthInfo entity = calculator.calculate(height, weight, logs.transactionId(), false);
-        entity.setSeqHealthInfoId(id);
-        updates.update(entity);
+        HealthInfo entity = calculator.calculate(height, weight, apiLogComponent.transactionId(), false);
+        entity.setSeqHealthInfoId(seqHealthInfoId);
+        healthInfoWriteService.update(entity);
         return true;
     }
 }

@@ -17,7 +17,7 @@ public class RootLoginInfo implements Serializable {
 
     /** 管理者サイトユーザログイン情報ID。 */
     private Long seqRootLoginInfoId;
-    /** パスワードハッシュ。 */
+    /** パスワード（ハッシュ値）。 */
     private String password;
     /** パスワード有効期限。 */
     private LocalDate passwordExpire;
@@ -25,7 +25,7 @@ public class RootLoginInfo implements Serializable {
     private Long seqRootUserRoleMngMtId;
     /** 備考。 */
     private String remarks;
-    /** 論理削除フラグ。 */
+    /** 削除フラグ。 */
     private Boolean deleteFlag;
     /** 登録日時。 */
     private LocalDateTime regDate;
@@ -55,19 +55,19 @@ public class RootLoginInfo implements Serializable {
     }
 
     /**
-     * パスワードハッシュを返す。
+     * パスワード（ハッシュ値）を返す。
      *
-     * @return パスワードハッシュ
+     * @return パスワード（ハッシュ値）
      */
     public String getPassword() {
         return password;
     }
 
     /**
-     * パスワードハッシュを設定する。
+     * パスワード（ハッシュ値）を設定する。
      *
      * @param password
-     *     パスワードハッシュ
+     *     パスワード（ハッシュ値）
      */
     public void setPassword(String password) {
         this.password = password;
@@ -131,19 +131,19 @@ public class RootLoginInfo implements Serializable {
     }
 
     /**
-     * 論理削除フラグを返す。
+     * 削除フラグを返す。
      *
-     * @return 論理削除フラグ
+     * @return 削除フラグ
      */
     public Boolean getDeleteFlag() {
         return deleteFlag;
     }
 
     /**
-     * 論理削除フラグを設定する。
+     * 削除フラグを設定する。
      *
      * @param deleteFlag
-     *     論理削除フラグ
+     *     削除フラグ
      */
     public void setDeleteFlag(Boolean deleteFlag) {
         this.deleteFlag = deleteFlag;

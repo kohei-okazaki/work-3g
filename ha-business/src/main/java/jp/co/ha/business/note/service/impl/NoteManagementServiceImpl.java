@@ -37,9 +37,9 @@ import jp.co.ha.db.entity.RootUserNoteInfo;
 public class NoteManagementServiceImpl implements NoteManagementService {
 
     /** 管理情報の書き込み */
-    private final RootUserNoteInfoWriteService writes;
-    /** 編集対象のメモを ID で取得するサービス */
-    private final RootUserNoteInfoSearchService searchService;
+    private final RootUserNoteInfoWriteService rootUserNoteInfoWriteService;
+    /** 編集対象のメモをメモユーザ情報IDで取得するサービス */
+    private final RootUserNoteInfoSearchService rootUserNoteInfoSearchService;
     /** 編集後のメモ本文で S3 の既存ファイルを更新するコンポーネント */
     private final AwsS3Component s3;
     /** ノートの変更通知 */
@@ -48,40 +48,40 @@ public class NoteManagementServiceImpl implements NoteManagementService {
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param writes
+     * @param rootUserNoteInfoWriteService
      *     管理情報の書き込み
-     * @param searchService
-     *     編集対象のメモを ID で取得するサービス
+     * @param rootUserNoteInfoSearchService
+     *     編集対象のメモをメモユーザ情報IDで取得するサービス
      * @param s3
      *     編集後のメモ本文で S3 の既存ファイルを更新するコンポーネント
      * @param slack
      *     ノートの変更通知
      */
-    NoteManagementServiceImpl(RootUserNoteInfoWriteService writes,
-            RootUserNoteInfoSearchService searchService,
+    NoteManagementServiceImpl(RootUserNoteInfoWriteService rootUserNoteInfoWriteService,
+            RootUserNoteInfoSearchService rootUserNoteInfoSearchService,
             AwsS3Component s3,
             SlackApiComponent slack) {
-        this.writes = writes;
-        this.searchService = searchService;
+        this.rootUserNoteInfoWriteService = rootUserNoteInfoWriteService;
+        this.rootUserNoteInfoSearchService = rootUserNoteInfoSearchService;
         this.s3 = s3;
         this.slack = slack;
     }
 
     @Override
-    public void create(Long loginId, String title, String detail) throws BaseException {
+    public void create(Long seqRootLoginInfoId, String title, String detail) throws BaseException {
 
         // S3キーを取得
-        String s3Key = getS3Key(loginId);
+        String s3Key = getS3Key(seqRootLoginInfoId);
         s3.putFile(s3Key, detail);
 
         RootUserNoteInfo entity = new RootUserNoteInfo();
         entity.setS3Key(s3Key);
         entity.setDeleteFlag(false);
-        entity.setSeqRootLoginInfoId(loginId);
+        entity.setSeqRootLoginInfoId(seqRootLoginInfoId);
         entity.setTitle(title);
 
         // 管理者サイトユーザメモ情報を登録
-        writes.create(entity);
+        rootUserNoteInfoWriteService.create(entity);
         // Slack通知
         slack.sendFile(ContentType.ROOT, detail.getBytes(), s3Key,
                 "メモ登録", "メモ情報ID=" + entity.getSeqRootUserNoteInfoId() + ", S3キー=" + s3Key
@@ -90,19 +90,19 @@ public class NoteManagementServiceImpl implements NoteManagementService {
     }
 
     @Override
-    public boolean edit(Long id, String title, String detail) throws BaseException {
+    public boolean edit(Long seqRootUserNoteInfoId, String title, String detail) throws BaseException {
 
-        Optional<RootUserNoteInfo> optional = searchService
-                .findById(id);
+        Optional<RootUserNoteInfo> optional = rootUserNoteInfoSearchService
+                .findById(seqRootUserNoteInfoId);
         if (!optional.isPresent()) {
             return false;
         }
 
         // 管理者サイトユーザメモ情報更新
         RootUserNoteInfo entity = new RootUserNoteInfo();
-        entity.setSeqRootUserNoteInfoId(id);
+        entity.setSeqRootUserNoteInfoId(seqRootUserNoteInfoId);
         entity.setTitle(title);
-        writes.updateById(entity);
+        rootUserNoteInfoWriteService.updateById(entity);
 
         String s3Key = optional.get().getS3Key();
         // メモファイルの更新
@@ -110,17 +110,17 @@ public class NoteManagementServiceImpl implements NoteManagementService {
 
         // Slack通知
         slack.sendFile(ContentType.ROOT, detail.getBytes(), s3Key,
-                "メモ編集", "メモ情報ID=" + id + ", S3キー=" + s3Key + "を編集.");
+                "メモ編集", "メモ情報ID=" + seqRootUserNoteInfoId + ", S3キー=" + s3Key + "を編集.");
 
         return true;
     }
 
     @Override
-    public boolean delete(Long id) {
+    public boolean delete(Long seqRootUserNoteInfoId) {
 
         // 管理者サイトユーザメモ情報を検索
-        Optional<RootUserNoteInfo> optional = searchService
-                .findById(id);
+        Optional<RootUserNoteInfo> optional = rootUserNoteInfoSearchService
+                .findById(seqRootUserNoteInfoId);
         if (!optional.isPresent()) {
             return false;
         }
@@ -128,24 +128,24 @@ public class NoteManagementServiceImpl implements NoteManagementService {
         // メモ情報を論理削除
         RootUserNoteInfo entity = optional.get();
         entity.setDeleteFlag(true);
-        writes.updateById(entity);
+        rootUserNoteInfoWriteService.updateById(entity);
 
         // Slack通知
         slack.send(ContentType.ROOT,
-                "メモ情報ID=" + id + ", S3キー=" + entity.getS3Key()
+                "メモ情報ID=" + seqRootUserNoteInfoId + ", S3キー=" + entity.getS3Key()
                         + "を削除.");
 
         return true;
     }
 
     @Override
-    public List<RootUserNoteInfo> find(Long id, SelectOption option) {
-        return searchService.findBySeqLoginId(id, option);
+    public List<RootUserNoteInfo> find(Long seqLoginId, SelectOption option) {
+        return rootUserNoteInfoSearchService.findBySeqLoginId(seqLoginId, option);
     }
 
     @Override
-    public long count(Long id) {
-        return searchService.countBySeqLoginId(id);
+    public long count(Long seqLoginId) {
+        return rootUserNoteInfoSearchService.countBySeqLoginId(seqLoginId);
     }
 
     @Override
@@ -154,10 +154,10 @@ public class NoteManagementServiceImpl implements NoteManagementService {
     }
 
     /**
-     * 指定した管理者サイトログイン情報IDからS3キーを返す
+     * 指定した管理者サイトユーザログイン情報IDからS3キーを返す
      *
      * @param seqRootLoginInfoId
-     *     管理者サイトログイン情報ID
+     *     管理者サイトユーザログイン情報ID
      * @return S3キー
      */
     private String getS3Key(Long seqRootLoginInfoId) {

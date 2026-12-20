@@ -17,38 +17,38 @@ public interface LoginOverviewService {
     /**
      * 直近二回の登録を取得する。
      *
-     * @param id
-     *     利用者 ID
+     * @param seqUserId
+     *     ユーザID
      * @return 新しい順の健康情報
      */
-    List<HealthInfo> latest(Long id);
+    List<HealthInfo> latest(Long seqUserId);
 
     /**
      * グラフ対象の直近十件を取得する。
      *
-     * @param id
-     *     利用者 ID
+     * @param seqUserId
+     *     ユーザID
      * @return グラフの対象
      */
-    List<HealthInfo> graph(Long id);
+    List<HealthInfo> graph(Long seqUserId);
 
     /**
      * 有効な目標を取得する。
      *
-     * @param id
-     *     利用者 ID
+     * @param seqUserId
+     *     ユーザID
      * @return 利用者の目標
      */
-    UserHealthGoal goal(Long id);
+    UserHealthGoal goal(Long seqUserId);
 
     /**
      * 本日の登録状況を判定する。
      *
-     * @param id
-     *     利用者 ID
+     * @param seqUserId
+     *     ユーザID
      * @return 未登録の場合は true
      */
-    boolean needsNotice(Long id);
+    boolean needsNotice(Long seqUserId);
 
     /**
      * 登録時と同じ体重増減区分を判定する。

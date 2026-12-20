@@ -14,7 +14,7 @@ import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.note.request.NoteEntryApiRequest;
 import jp.co.ha.root.contents.note.response.NoteEntryApiResponse;
-import jp.co.ha.root.contents.note.service.NoteService;
+import jp.co.ha.root.contents.note.service.NoteEntryApiService;
 
 /**
  * メモ登録APIコントローラ
@@ -26,7 +26,7 @@ public class NoteEntryApiController
         extends BaseRootApiController<NoteEntryApiRequest, NoteEntryApiResponse> {
 
     /** ノートの入出力 */
-    private final NoteService service;
+    private final NoteEntryApiService noteEntryApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -35,14 +35,14 @@ public class NoteEntryApiController
      *     管理 API の設定
      * @param slack
      *     共通エラー通知
-     * @param service
+     * @param noteEntryApiService
      *     ノートの入出力
      */
     NoteEntryApiController(ApplicationProperties applicationProperties,
             SlackApiComponent slack,
-            NoteService service) {
+            NoteEntryApiService noteEntryApiService) {
         super(applicationProperties, slack);
-        this.service = service;
+        this.noteEntryApiService = noteEntryApiService;
     }
 
     /**
@@ -57,7 +57,7 @@ public class NoteEntryApiController
     @PostMapping(value = "note", produces = { MediaType.APPLICATION_JSON_VALUE })
     public ResponseEntity<NoteEntryApiResponse> entry(
             @Valid @RequestBody NoteEntryApiRequest request) throws BaseException {
-        service.entry(request);
+        noteEntryApiService.entry(request);
         return ResponseEntity.ok(getSuccessResponse());
     }
 

@@ -23,14 +23,14 @@ public interface UserRecoveryTokenService {
      * 以下の検索条件より、ユーザ回復トークンを検索する<br>
      * <ul>
      * <li>ユーザ回復トークン.ユーザID = 指定したユーザID</li>
-     * <li>ユーザ回復トークン.トークン = 指定したトークン</li>
+     * <li>ユーザ回復トークン.旧方式のトークン = 指定したトークン</li>
      * <li>ユーザ回復トークン.トークン作成日時 > システム日時 - 1時間</li>
      * </ul>
      *
      * @param seqUserId
      *     ユーザID
      * @param token
-     *     トークン
+     *     旧方式のトークン
      * @return ユーザ回復トークン
      */
     Optional<UserRecoveryToken> findBySeqUserIdAndTokenAndValidTokenCreateDate(

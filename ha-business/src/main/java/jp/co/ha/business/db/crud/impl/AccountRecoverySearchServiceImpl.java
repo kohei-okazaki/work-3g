@@ -60,28 +60,28 @@ public class AccountRecoverySearchServiceImpl implements AccountRecoverySearchSe
     }
 
     @Override
-    public RecoveryAccount findActiveAccount(long userId) {
-        return userMapper.findActiveAccount(userId);
+    public RecoveryAccount findActiveAccount(long seqUserId) {
+        return userMapper.findActiveAccount(seqUserId);
     }
 
     @Override
-    public RecoveryAccount lockActiveAccount(long userId) {
-        return userMapper.lockActiveAccount(userId);
+    public RecoveryAccount lockActiveAccount(long seqUserId) {
+        return userMapper.lockActiveAccount(seqUserId);
     }
 
     @Override
-    public Long findLoginVersion(long userId, String passwordHash) {
-        return userMapper.findLoginVersion(userId, passwordHash);
+    public Long findLoginVersion(long seqUserId, String passwordHash) {
+        return userMapper.findLoginVersion(seqUserId, passwordHash);
     }
 
     @Override
-    public Long findCurrentVersion(long userId) {
-        return userMapper.findCurrentVersion(userId);
+    public Long findCurrentVersion(long seqUserId) {
+        return userMapper.findCurrentVersion(seqUserId);
     }
 
     @Override
-    public RecoveryToken findValidTokenByDigest(long userId, byte[] digest) {
-        return tokenMapper.findValidTokenByDigest(userId, digest);
+    public RecoveryToken findValidTokenByDigest(long seqUserId, byte[] digest) {
+        return tokenMapper.findValidTokenByDigest(seqUserId, digest);
     }
 
     @Override

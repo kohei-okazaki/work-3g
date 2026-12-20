@@ -44,8 +44,8 @@ import jp.co.ha.dashboard.healthinfo.dto.HealthInfoCsvUploadModel;
 import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoFileRegistServiceImpl;
 import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoMailServiceImpl;
 import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoRefDetailServiceImpl;
-import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoReferServiceImpl;
-import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoServiceImpl;
+import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoReferenceServiceImpl;
+import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoRegistServiceImpl;
 import jp.co.ha.db.dto.CompositeHealthInfo;
 import jp.co.ha.db.entity.User;
 
@@ -70,9 +70,10 @@ public class HealthInfoDashboardServiceTest {
      */
     @Test
     void addsWeightChangeToTheRegistrationModel() {
-        HealthInfoService service =
-                new HealthInfoServiceImpl(null, new HealthInfoCalcServiceImpl(),
-                        new HealthSubmissionServiceImpl(null, null, null, null));
+        HealthInfoRegistService service =
+                instantiateClass(getResolvableConstructor(HealthInfoRegistServiceImpl.class),
+                        null, new HealthInfoCalcServiceImpl(),
+                        new HealthSubmissionServiceImpl(null, null, null, null), null, null, null);
         var previous = new jp.co.ha.db.entity.HealthInfo();
         previous.setWeight(new BigDecimal("70.0"));
         var current = new HealthInfoDto(new BigDecimal("170"), new BigDecimal("68.5"));
@@ -88,7 +89,7 @@ public class HealthInfoDashboardServiceTest {
     }
 
     /**
-     * 詳細検索が両方のIDを使い、取得した日時を画面向けに変換することを確認する。
+     * 詳細検索が健康情報IDとユーザIDを使い、取得した日時を画面向けに変換することを確認する。
      */
     @Test
     void returnsFormattedDetailOrEmptyWhenMissing() {
@@ -119,9 +120,10 @@ public class HealthInfoDashboardServiceTest {
     @Test
     void usesTheSameWholeDayForCountAndPagedSearch() throws BaseException {
         var search = mock(HealthInfoSearchService.class);
-        HealthInfoReferService service =
-                instantiateClass(getResolvableConstructor(HealthInfoReferServiceImpl.class),
-                        new HealthHistoryServiceImpl(search, null), null);
+        HealthInfoReferenceService service =
+                instantiateClass(getResolvableConstructor(HealthInfoReferenceServiceImpl.class),
+                        new HealthHistoryServiceImpl(search, null),
+                        null, null, null, null, null, null);
         var query = new HealthInfoReferenceDto();
         query.setHealthInfoRegDateSelectFlag("1");
         LocalDate date = LocalDate.of(2026, 1, 2);
@@ -164,8 +166,9 @@ public class HealthInfoDashboardServiceTest {
     void checksCsvOwnersInOrder(String first, String second, String third, int invalidLine)
             throws BaseException {
         HealthInfoFileRegistService service =
-                new HealthInfoFileRegistServiceImpl(new HealthSubmissionServiceImpl(null, null, null, null),
-                        new BeanValidator(validatorFactory.getValidator()));
+                instantiateClass(getResolvableConstructor(HealthInfoFileRegistServiceImpl.class),
+                        new HealthSubmissionServiceImpl(null, null, null, null),
+                        new BeanValidator(validatorFactory.getValidator()), null, null);
         var rows = List.of(first, second, third).stream().map(id -> {
             var input = new HealthInfoCsvUploadModel();
             input.setSeqUserId(id);

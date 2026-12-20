@@ -53,9 +53,9 @@ public class InquiryManagementServiceImpl implements InquiryManagementService {
     /** 問い合わせフォームに表示する種別の選択肢を取得するサービス */
     private final InquiryTypeMtSearchService inquiryTypeMtSearchService;
     /** 管理情報の書き込み */
-    private final InquiryManagementWriteService writes;
+    private final InquiryManagementWriteService inquiryManagementWriteService;
     /** 管理画面の問い合わせ一覧、件数、存在確認に使う検索サービス */
-    private final InquiryManagementSelectService selectService;
+    private final InquiryManagementSelectService inquiryManagementSelectService;
     /** 問い合わせ完了メールの送信先をParameter Storeから取得するコンポーネント */
     private final AwsSystemsManagerComponent ssm;
     /** 問い合わせ本文をS3に保存し、詳細表示時に読み出すコンポーネント */
@@ -70,9 +70,9 @@ public class InquiryManagementServiceImpl implements InquiryManagementService {
      *
      * @param inquiryTypeMtSearchService
      *     問い合わせフォームに表示する種別の選択肢を取得するサービス
-     * @param writes
+     * @param inquiryManagementWriteService
      *     管理情報の書き込み
-     * @param selectService
+     * @param inquiryManagementSelectService
      *     管理画面の問い合わせ一覧、件数、存在確認に使う検索サービス
      * @param ssm
      *     問い合わせ完了メールの送信先をParameter Storeから取得するコンポーネント
@@ -84,15 +84,15 @@ public class InquiryManagementServiceImpl implements InquiryManagementService {
      *     問い合わせ登録時に本文をSlackへ通知するコンポーネント
      */
     InquiryManagementServiceImpl(InquiryTypeMtSearchService inquiryTypeMtSearchService,
-            InquiryManagementWriteService writes,
-            InquiryManagementSelectService selectService,
+            InquiryManagementWriteService inquiryManagementWriteService,
+            InquiryManagementSelectService inquiryManagementSelectService,
             AwsSystemsManagerComponent ssm,
             AwsS3Component s3,
             AwsSesComponent ses,
             SlackApiComponent slack) {
         this.inquiryTypeMtSearchService = inquiryTypeMtSearchService;
-        this.writes = writes;
-        this.selectService = selectService;
+        this.inquiryManagementWriteService = inquiryManagementWriteService;
+        this.inquiryManagementSelectService = inquiryManagementSelectService;
         this.ssm = ssm;
         this.s3 = s3;
         this.ses = ses;
@@ -124,7 +124,7 @@ public class InquiryManagementServiceImpl implements InquiryManagementService {
         entity.setInquiryType(dto.type());
         entity.setTitle(dto.title());
         entity.setDeleteFlag(false);
-        writes.create(entity);
+        inquiryManagementWriteService.create(entity);
 
         // Slack通知
         slack.sendFile(SlackApiComponent.ContentType.DASHBOARD, dto.body().getBytes(),
@@ -141,27 +141,27 @@ public class InquiryManagementServiceImpl implements InquiryManagementService {
 
     @Override
     public List<CompositeInquiry> getInquiryList(SelectOption selectOption) {
-        return selectService.findAll(selectOption);
+        return inquiryManagementSelectService.findAll(selectOption);
     }
 
     @Override
     public long count() {
-        return selectService.count();
+        return inquiryManagementSelectService.count();
     }
 
     @Override
     public boolean isExistBySeqInquiryMngId(Long seqInquiryMngId) {
-        return selectService.isExistBySeqInquiryMngId(seqInquiryMngId);
+        return inquiryManagementSelectService.isExistBySeqInquiryMngId(seqInquiryMngId);
     }
 
     @Override
-    public void updateStatusById(Long seqInquriyMngId, Status status,
+    public void updateStatusById(Long seqInquiryMngId, Status status,
             Long seqRootLoginInfoId) {
         InquiryManagement entity = new InquiryManagement();
-        entity.setSeqInquiryMngId(seqInquriyMngId);
+        entity.setSeqInquiryMngId(seqInquiryMngId);
         entity.setInquiryStatus(status.getValue());
         entity.setResponderLoginId(seqRootLoginInfoId);
-        writes.updateStatusById(entity);
+        inquiryManagementWriteService.updateStatusById(entity);
     }
 
     @Override
@@ -186,7 +186,7 @@ public class InquiryManagementServiceImpl implements InquiryManagementService {
 
     @Override
     public long countByStatus(Status... statuses) {
-        return selectService.countByStatusList(statuses == null ? null
+        return inquiryManagementSelectService.countByStatusList(statuses == null ? null
                 : Arrays.stream(statuses).map(Status::getValue).toArray(String[]::new));
     }
 }

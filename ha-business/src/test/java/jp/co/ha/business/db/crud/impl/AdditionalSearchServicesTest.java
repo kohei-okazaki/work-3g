@@ -404,17 +404,6 @@ public class AdditionalSearchServicesTest {
     }
 
     /**
-     * DB接続を用意せず、本番のキャッシュ設定で業務サービスの呼び出しを検証する。
-     *
-     * @return キャッシュ自動構成を読み込むテストコンテキストの実行器
-     */
-    private ApplicationContextRunner masterCacheContext() {
-        return new ApplicationContextRunner()
-                .withConfiguration(AutoConfigurations.of(CacheAutoConfiguration.class))
-                .withUserConfiguration(DbCacheConfig.class);
-    }
-
-    /**
      * ファイル設定が存在しない場合に空の結果を返し、検索にユーザIDを使うことを検証する。
      */
     @Test
@@ -429,7 +418,7 @@ public class AdditionalSearchServicesTest {
     }
 
     /**
-     * ログインIDが指定されていないときの検索ではDBアクセスが不要であることを検証する。
+     * 管理者サイトユーザログイン情報IDが指定されていないときの検索ではDBアクセスが不要であることを検証する。
      */
     @Test
     void skipsRootLoginLookupWithoutId() {
@@ -482,7 +471,7 @@ public class AdditionalSearchServicesTest {
     }
 
     /**
-     * 問い合わせの存在確認が指定IDの有効なデータ件数に基づくことを検証する。
+     * 問い合わせの存在確認が指定した問い合わせIDの有効なデータ件数に基づくことを検証する。
      */
     @Test
     void readsInquiryExistenceFromActiveRecordCount() {
@@ -493,5 +482,16 @@ public class AdditionalSearchServicesTest {
         assertTrue(service.isExistBySeqInquiryMngId(42L));
 
         verify(mapper).countActive(42L);
+    }
+
+    /**
+     * DB接続を用意せず、本番のキャッシュ設定で業務サービスの呼び出しを検証する。
+     *
+     * @return キャッシュ自動構成を読み込むテストコンテキストの実行器
+     */
+    private ApplicationContextRunner masterCacheContext() {
+        return new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(CacheAutoConfiguration.class))
+                .withUserConfiguration(DbCacheConfig.class);
     }
 }

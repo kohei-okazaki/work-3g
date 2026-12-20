@@ -50,13 +50,13 @@ public class InquiryListApiResponse extends BaseRootApiResponse
      */
     public static class Inquiry extends JsonEntity {
 
-        /** 問い合わせ管理情報ID */
+        /** 問い合わせID */
         @JsonProperty("seq_inquiry_mng_id")
         private long seqInquiryMngId;
         /** ユーザID */
         @JsonProperty("seq_user_id")
         private long seqUserId;
-        /** 対応者ログインID */
+        /** 対応者ログイン情報ID */
         @JsonProperty("responder_login_id")
         private Long seqLoginId;
         /** 問い合わせステータス */
@@ -65,7 +65,7 @@ public class InquiryListApiResponse extends BaseRootApiResponse
         /** 問い合わせ種別 */
         @JsonProperty("type")
         private Type type;
-        /** 問い合わせ件名 */
+        /** 問い合わせのタイトル */
         @JsonProperty("title")
         private String title;
         /** 問い合わせ内容 */
@@ -81,19 +81,19 @@ public class InquiryListApiResponse extends BaseRootApiResponse
         private LocalDateTime updateDate;
 
         /**
-         * 問い合わせ管理情報IDを返す
+         * 問い合わせIDを返す
          *
-         * @return 問い合わせ管理情報ID
+         * @return 問い合わせID
          */
         public long getSeqInquiryMngId() {
             return seqInquiryMngId;
         }
 
         /**
-         * 問い合わせ管理情報IDを設定する
+         * 問い合わせIDを設定する
          *
          * @param seqInquiryMngId
-         *     問い合わせ管理情報ID
+         *     問い合わせID
          */
         public void setSeqInquiryMngId(long seqInquiryMngId) {
             this.seqInquiryMngId = seqInquiryMngId;
@@ -119,19 +119,19 @@ public class InquiryListApiResponse extends BaseRootApiResponse
         }
 
         /**
-         * 対応者ログインIDを返す
+         * 対応者ログイン情報IDを返す
          *
-         * @return 対応者ログインID
+         * @return 対応者ログイン情報ID
          */
         public Long getSeqLoginId() {
             return seqLoginId;
         }
 
         /**
-         * 対応者ログインIDを設定する
+         * 対応者ログイン情報IDを設定する
          *
          * @param seqLoginId
-         *     対応者ログインID
+         *     対応者ログイン情報ID
          */
         public void setSeqLoginId(Long seqLoginId) {
             this.seqLoginId = seqLoginId;
@@ -176,19 +176,19 @@ public class InquiryListApiResponse extends BaseRootApiResponse
         }
 
         /**
-         * 問い合わせ内容を返す
+         * 問い合わせのタイトルを返す
          *
-         * @return 問い合わせの件名
+         * @return 問い合わせのタイトル
          */
         public String getTitle() {
             return title;
         }
 
         /**
-         * 問い合わせ内容を設定する
+         * 問い合わせのタイトルを設定する
          *
          * @param title
-         *     問い合わせ内容
+         *     問い合わせのタイトル
          */
         public void setTitle(String title) {
             this.title = title;

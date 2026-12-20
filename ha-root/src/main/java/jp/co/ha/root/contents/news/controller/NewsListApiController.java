@@ -14,7 +14,7 @@ import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.news.request.NewsListApiRequest;
 import jp.co.ha.root.contents.news.response.NewsListApiResponse;
-import jp.co.ha.root.contents.news.service.NewsService;
+import jp.co.ha.root.contents.news.service.NewsListApiService;
 
 /**
  * お知らせ情報一覧取得APIコントローラ
@@ -26,7 +26,7 @@ public class NewsListApiController
         extends BaseRootApiController<NewsListApiRequest, NewsListApiResponse> {
 
     /** 管理画面に返すお知らせの一覧とページ情報を用意するサービス */
-    private final NewsService service;
+    private final NewsListApiService newsListApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -35,13 +35,13 @@ public class NewsListApiController
      *     一覧 API ごとの 1 ページあたりの表示件数を供給する設定
      * @param slack
      *     管理 API で発生した異常を Slack に通知するためのコンポーネント
-     * @param service
+     * @param newsListApiService
      *     管理画面に返すお知らせの一覧とページ情報を用意するサービス
      */
     NewsListApiController(ApplicationProperties applicationProperties,
-            SlackApiComponent slack, NewsService service) {
+            SlackApiComponent slack, NewsListApiService newsListApiService) {
         super(applicationProperties, slack);
-        this.service = service;
+        this.newsListApiService = newsListApiService;
     }
 
     /**
@@ -65,8 +65,8 @@ public class NewsListApiController
                 applicationProperties.newsPage());
 
         NewsListApiResponse response = getSuccessResponse();
-        response.setNewsList(service.getNewsList(pageable));
-        response.setPaging(service.getPagingView(pageable));
+        response.setNewsList(newsListApiService.getNewsList(pageable));
+        response.setPaging(newsListApiService.getPagingView(pageable));
 
         return ResponseEntity.ok(response);
     }

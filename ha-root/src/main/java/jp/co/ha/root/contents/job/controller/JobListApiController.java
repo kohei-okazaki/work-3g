@@ -13,7 +13,7 @@ import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.job.request.JobListApiRequest;
 import jp.co.ha.root.contents.job.response.JobListApiResponse;
-import jp.co.ha.root.contents.job.service.JobService;
+import jp.co.ha.root.contents.job.service.JobListApiService;
 
 /**
  * Job履歴情報一覧取得APIコントローラ
@@ -25,7 +25,7 @@ public class JobListApiController
         extends BaseRootApiController<JobListApiRequest, JobListApiResponse> {
 
     /** バッチジョブの実行履歴とページ情報を用意するサービス */
-    private final JobService jobService;
+    private final JobListApiService jobListApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -34,13 +34,13 @@ public class JobListApiController
      *     一覧 API ごとの 1 ページあたりの表示件数を供給する設定
      * @param slack
      *     管理 API で発生した異常を Slack に通知するためのコンポーネント
-     * @param jobService
+     * @param jobListApiService
      *     バッチジョブの実行履歴とページ情報を用意するサービス
      */
     public JobListApiController(ApplicationProperties applicationProperties,
-            SlackApiComponent slack, JobService jobService) {
+            SlackApiComponent slack, JobListApiService jobListApiService) {
         super(applicationProperties, slack);
-        this.jobService = jobService;
+        this.jobListApiService = jobListApiService;
     }
 
     /**
@@ -61,8 +61,8 @@ public class JobListApiController
                 applicationProperties.jobPage());
 
         JobListApiResponse response = getSuccessResponse();
-        response.setJobList(jobService.getJobList(pageable));
-        response.setPaging(jobService.getPagingView(pageable));
+        response.setJobList(jobListApiService.getJobList(pageable));
+        response.setPaging(jobListApiService.getPagingView(pageable));
 
         return ResponseEntity.ok(response);
     }

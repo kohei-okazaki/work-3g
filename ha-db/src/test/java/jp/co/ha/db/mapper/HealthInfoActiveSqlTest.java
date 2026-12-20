@@ -26,7 +26,7 @@ import jp.co.ha.db.condition.HealthInfoPeriodCondition;
  */
 public class HealthInfoActiveSqlTest {
 
-    /** 管理画面の総件数と、各IDを単独または両方指定した件数の絞り込みを区別する。 */
+    /** 管理画面の総件数と、ユーザIDと健康情報IDを単独または両方指定した件数の絞り込みを区別する。 */
     @Test
     void appliesOnlySpecifiedCountFilters() {
         String base = "SELECT COUNT(*) FROM HEALTH_INFO WHERE DELETE_FLAG = FALSE";

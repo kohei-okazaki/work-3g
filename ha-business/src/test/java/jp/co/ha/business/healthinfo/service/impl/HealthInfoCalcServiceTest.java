@@ -18,7 +18,7 @@ import jp.co.ha.business.healthinfo.type.HealthInfoStatus;
 public class HealthInfoCalcServiceTest extends BaseBusinessTest {
 
     /** 健康情報計算サービス */
-    private HealthInfoCalcService service = new HealthInfoCalcServiceImpl();
+    private HealthInfoCalcService healthInfoCalcService = new HealthInfoCalcServiceImpl();
 
     /**
      * 入力体重と前回の体重の関係に応じ、横ばい・減少・増加の各区分が返ることを確認する。
@@ -33,7 +33,7 @@ public class HealthInfoCalcServiceTest extends BaseBusinessTest {
             // 10
             BigDecimal beforeWeight = BigDecimal.TEN;
             assertEquals(HealthInfoStatus.EVEN,
-                    service.getHealthInfoStatus(inputWeight, beforeWeight));
+                    healthInfoCalcService.getHealthInfoStatus(inputWeight, beforeWeight));
         }
         {
             // 9
@@ -41,7 +41,7 @@ public class HealthInfoCalcServiceTest extends BaseBusinessTest {
             // 10
             BigDecimal beforeWeight = BigDecimal.TEN;
             assertEquals(HealthInfoStatus.DOWN,
-                    service.getHealthInfoStatus(inputWeight, beforeWeight));
+                    healthInfoCalcService.getHealthInfoStatus(inputWeight, beforeWeight));
         }
         {
             // 10
@@ -49,7 +49,7 @@ public class HealthInfoCalcServiceTest extends BaseBusinessTest {
             // 9
             BigDecimal beforeWeight = BigDecimal.TEN.subtract(BigDecimal.ONE);
             assertEquals(HealthInfoStatus.INCREASE,
-                    service.getHealthInfoStatus(inputWeight, beforeWeight));
+                    healthInfoCalcService.getHealthInfoStatus(inputWeight, beforeWeight));
         }
     }
 

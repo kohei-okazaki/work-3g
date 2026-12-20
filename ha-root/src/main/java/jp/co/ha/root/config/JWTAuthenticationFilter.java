@@ -41,19 +41,19 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     private static final String LOGIN_API_PATH = "/api/root/login";
     /** ログインAPIのHTTPメソッド */
     private static final HttpMethod LOGIN_API_METHOD = HttpMethod.POST;
-    /** 管理者のログイン ID を受け取るリクエスト項目名 */
+    /** 管理者サイトユーザログイン情報IDを受け取るリクエスト項目名 */
     private static final String REQ_PARAM_SEQ_LOGIN_ID = "seq_login_id";
     /** 管理者のパスワードを受け取るリクエスト項目名 */
     private static final String REQ_PARAM_PASSWORD = "password";
 
-    /** ログイン成功時に管理者 ID と有効期間を署名するエンコーダー */
+    /** ログイン成功時に管理者サイトユーザログイン情報IDと有効期間を署名するエンコーダー */
     private final JwtEncoder encoder;
 
     /**
      * 管理者のログインリクエストを受け付けるパス、HTTP メソッド、認証項目を設定する。
      *
      * @param authenticationManager
-     *     管理者 ID とパスワードの照合を委ねる認証マネージャー
+     *     管理者サイトユーザログイン情報IDとパスワードの照合を委ねる認証マネージャー
      * @param encoder
      *     ログイン成功時の JWT 発行に使用するエンコーダー
      */

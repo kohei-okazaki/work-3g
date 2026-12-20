@@ -14,9 +14,9 @@ public interface HealthRecordService {
      * 本人の健康情報を一件取得する。
      *
      * @param seqHealthInfoId
-     *     健康情報 ID
+     *     健康情報ID
      * @param seqUserId
-     *     利用者 ID
+     *     ユーザID
      * @return 照会対象
      * @throws BaseException
      *     業務処理に失敗した場合

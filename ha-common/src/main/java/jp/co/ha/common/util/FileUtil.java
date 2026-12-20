@@ -216,49 +216,6 @@ public class FileUtil {
     }
 
     /**
-     * 解凍先の外を指すエントリを拒否し、エントリの書き込み先を返す。
-     *
-     * @param destination
-     *     解凍先の絶対パス
-     * @param entryName
-     *     ZIP内のエントリ名
-     * @return 解凍先を基準としたエントリの絶対パス
-     * @throws IOException
-     *     エントリ名が無効、または解凍先の外を指す場合
-     */
-    private static Path resolveZipEntryPath(Path destination, String entryName) throws IOException {
-        Path entryPath;
-        try {
-            entryPath = Path.of(entryName);
-        } catch (InvalidPathException e) {
-            throw new IOException("ZIP内のパスが無効です: " + entryName, e);
-        }
-        Path outputPath = destination.resolve(entryPath).normalize();
-        if (entryPath.getRoot() != null || !outputPath.startsWith(destination)) {
-            throw new IOException("解凍先を基準とした相対パスではありません: " + entryName);
-        }
-        return outputPath;
-    }
-
-    /**
-     * 今回の解凍で作成したディレクトリと内容を削除し、後処理の失敗も原因に残す。
-     *
-     * @param destination
-     *     今回の解凍で作成したディレクトリ
-     * @param failure
-     *     解凍に失敗した原因
-     */
-    private static void deleteIncompleteZipExtraction(Path destination, IOException failure) {
-        try (var paths = Files.walk(destination)) {
-            for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(path);
-            }
-        } catch (IOException | UncheckedIOException e) {
-            failure.addSuppressed(e);
-        }
-    }
-
-    /**
      * ファイルのコピーを行う
      *
      * @param srcFile
@@ -411,6 +368,49 @@ public class FileUtil {
         } catch (IOException e) {
             throw new SystemException(FILE_OR_DIR_ERROR,
                     "ディレクトリの作成に失敗しました. path=" + path, e);
+        }
+    }
+
+    /**
+     * 解凍先の外を指すエントリを拒否し、エントリの書き込み先を返す。
+     *
+     * @param destination
+     *     解凍先の絶対パス
+     * @param entryName
+     *     ZIP内のエントリ名
+     * @return 解凍先を基準としたエントリの絶対パス
+     * @throws IOException
+     *     エントリ名が無効、または解凍先の外を指す場合
+     */
+    private static Path resolveZipEntryPath(Path destination, String entryName) throws IOException {
+        Path entryPath;
+        try {
+            entryPath = Path.of(entryName);
+        } catch (InvalidPathException e) {
+            throw new IOException("ZIP内のパスが無効です: " + entryName, e);
+        }
+        Path outputPath = destination.resolve(entryPath).normalize();
+        if (entryPath.getRoot() != null || !outputPath.startsWith(destination)) {
+            throw new IOException("解凍先を基準とした相対パスではありません: " + entryName);
+        }
+        return outputPath;
+    }
+
+    /**
+     * 今回の解凍で作成したディレクトリと内容を削除し、後処理の失敗も原因に残す。
+     *
+     * @param destination
+     *     今回の解凍で作成したディレクトリ
+     * @param failure
+     *     解凍に失敗した原因
+     */
+    private static void deleteIncompleteZipExtraction(Path destination, IOException failure) {
+        try (var paths = Files.walk(destination)) {
+            for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
+                Files.deleteIfExists(path);
+            }
+        } catch (IOException | UncheckedIOException e) {
+            failure.addSuppressed(e);
         }
     }
 

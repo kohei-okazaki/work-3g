@@ -8,9 +8,9 @@ import jp.co.ha.common.log.annotation.Mask;
  * @param userId
  *     ユーザID
  * @param encryptedAddress
- *     暗号化された登録アドレス
+ *     暗号化済みの登録メールアドレス
  * @param version
- *     現在の回復バージョン
+ *     パスワード再設定の世代
  *
  * @version 1.0.0
  */

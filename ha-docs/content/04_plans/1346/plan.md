@@ -13,3 +13,7 @@
 | ha-pom・ha-tools | 既存の JUnit 実行経路に設計検査を追加する。テストの対象は各 CI ジョブでビルドするモジュールに合わせる。 |
 
 変更前後で `bash ha-tools/scripts/verification/java.sh --all` の結果を比較し、専用 MySQL と API 契約、画面回帰を追加確認する。永続データの移行は不要。切り戻す場合は同一版のアプリと共通ライブラリを一緒に戻す。
+
+## レビュー対応
+
+`2a2de195c` を基準に、各 Web アプリで Controller と Service の対応を検査し、複数の画面や操作を兼ねている Service を分割する。共通の業務処理は既存の ha-business の Service を再利用する。7 モジュールの本体・テストで ID とフィールドの名前、メソッドの順序をそろえ、ArchUnit と Checkstyle で再発を検出する。

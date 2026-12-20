@@ -131,23 +131,6 @@ public class FileUtilTest {
     }
 
     /**
-     * 実行環境のファイルシステムで表現できる場合に、テスト用の相対パスを返す。
-     *
-     * @param name
-     *     テストで使用するファイルまたはディレクトリの相対名
-     * @return テスト用の相対パス
-     * @throws TestAbortedException
-     *     実行環境が相対名をパスに変換できない場合
-     */
-    private static Path supportedRelativePath(String name) {
-        try {
-            return Path.of(name);
-        } catch (@SuppressWarnings("unused") InvalidPathException e) {
-            return abort("実行環境のファイルシステムで「" + name + "」をパスに変換できません。");
-        }
-    }
-
-    /**
      * 展開先の外を指すエントリを拒否し、途中で展開したファイルを削除することを確認する。
      *
      * @param directory
@@ -213,6 +196,23 @@ public class FileUtilTest {
 
         try (var content = new GZIPInputStream(Files.newInputStream(compressed))) {
             assertArrayEquals(expected, content.readAllBytes());
+        }
+    }
+
+    /**
+     * 実行環境のファイルシステムで表現できる場合に、テスト用の相対パスを返す。
+     *
+     * @param name
+     *     テストで使用するファイルまたはディレクトリの相対名
+     * @return テスト用の相対パス
+     * @throws TestAbortedException
+     *     実行環境が相対名をパスに変換できない場合
+     */
+    private static Path supportedRelativePath(String name) {
+        try {
+            return Path.of(name);
+        } catch (@SuppressWarnings("unused") InvalidPathException e) {
+            return abort("実行環境のファイルシステムで「" + name + "」をパスに変換できません。");
         }
     }
 }

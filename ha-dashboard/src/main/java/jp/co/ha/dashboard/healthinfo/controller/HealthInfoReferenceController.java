@@ -3,14 +3,10 @@ package jp.co.ha.dashboard.healthinfo.controller;
 import static jp.co.ha.business.exception.DashboardErrorCode.ILLEGAL_ACCESS_ERROR;
 import static jp.co.ha.dashboard.view.DashboardView.HEALTH_INFO_REFERNCE;
 
-import java.util.Comparator;
-import java.util.List;
-
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -21,36 +17,17 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
-import org.springframework.web.util.UriComponentsBuilder;
 
 import jp.co.ha.business.dto.HealthInfoReferenceDto;
-import jp.co.ha.business.io.file.excel.model.ReferenceExcelComponent;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.SystemException;
-import jp.co.ha.common.io.file.csv.CsvDownloadOptions;
-import jp.co.ha.common.io.file.csv.service.CsvDownloadService;
-import jp.co.ha.common.io.file.excel.ExcelConfig;
-import jp.co.ha.common.io.file.excel.ExcelConfig.ExcelConfigBuilder;
-import jp.co.ha.common.io.file.excel.service.ExcelDownloadService;
 import jp.co.ha.common.system.SessionComponent;
-import jp.co.ha.common.system.SystemProperties;
 import jp.co.ha.common.type.CommonFlag;
-import jp.co.ha.common.util.CollectionUtil;
-import jp.co.ha.common.util.PagingViewFactory;
-import jp.co.ha.common.util.StringUtil;
 import jp.co.ha.common.web.controller.BaseWebController;
-import jp.co.ha.dashboard.healthinfo.dto.HealthInfoCsvDownloadModel;
-import jp.co.ha.dashboard.healthinfo.dto.HealthInfoGraphModel;
 import jp.co.ha.dashboard.healthinfo.form.HealthInfoReferenceForm;
-import jp.co.ha.dashboard.healthinfo.service.HealthFileStorageService;
-import jp.co.ha.dashboard.healthinfo.service.HealthHistoryViewService;
-import jp.co.ha.dashboard.healthinfo.service.HealthInfoGraphService;
-import jp.co.ha.dashboard.healthinfo.service.HealthInfoReferService;
-import jp.co.ha.dashboard.healthinfo.service.annotation.ReferenceDownloadCsv;
-import jp.co.ha.dashboard.healthinfo.service.annotation.ReferenceDownloadExcel;
+import jp.co.ha.dashboard.healthinfo.service.HealthInfoReferenceService;
 import jp.co.ha.dashboard.healthinfo.validate.HealthInfoReferenceValidator;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
-import jp.co.ha.db.entity.HealthInfoFileSetting;
 
 /**
  * 健康管理_健康情報照会画面コントローラ
@@ -61,58 +38,23 @@ import jp.co.ha.db.entity.HealthInfoFileSetting;
 @RequestMapping("healthinforeference")
 public class HealthInfoReferenceController implements BaseWebController {
 
-    /** 利用者の健康情報を検索し、一覧表示と CSV 出力に必要なデータを整えるサービス */
-    private final HealthInfoReferService service;
-    /** 照会結果を Excel ダウンロード用のビューに変換するサービス */
-    private final ExcelDownloadService<ReferenceExcelComponent> excelDownloadService;
-    /** 照会結果を利用者の設定に従って CSV に書き出すサービス */
-    private final CsvDownloadService<HealthInfoCsvDownloadModel> csvDownloadService;
-    /** 利用者 ID を取得し、照会結果のダウンロードに再利用する検索条件を保存するコンポーネント */
+    /** 健康情報の照会と検索結果の出力 */
+    private final HealthInfoReferenceService healthInfoReferenceService;
+    /** 確認済みの入力情報を保持するセッション */
     private final SessionComponent sessionComponent;
-    /** 本人の登録履歴と出力設定 */
-    private final HealthHistoryViewService history;
-    /** システム情報設定 */
-    private final SystemProperties systemConfig;
-    /** 照会結果の体重や BMI の推移をグラフに表示するためのサービス */
-    private final HealthInfoGraphService healthInfoGraphService;
-    /** ダウンロードした健康情報の CSV を S3 に保存するコンポーネント */
-    private final HealthFileStorageService storage;
 
     /**
-     * 処理に必要な依存関係を初期化する。
+     * 画面処理に必要な依存関係を受け取る。
      *
-     * @param service
-     *     利用者の健康情報を検索し、一覧表示と CSV 出力に必要なデータを整えるサービス
-     * @param excelDownloadService
-     *     照会結果を Excel ダウンロード用のビューに変換するサービス
-     * @param csvDownloadService
-     *     照会結果を利用者の設定に従って CSV に書き出すサービス
+     * @param healthInfoReferenceService
+     *     健康情報の照会と検索結果の出力
      * @param sessionComponent
-     *     利用者 ID を取得し、照会結果のダウンロードに再利用する検索条件を保存するコンポーネント
-     * @param history
-     *     照会結果のダウンロードに適用する利用者のファイル設定を取得するサービス
-     * @param systemConfig
-     *     システム情報設定
-     * @param healthInfoGraphService
-     *     照会結果の体重や BMI の推移をグラフに表示するためのサービス
-     * @param storage
-     *     ダウンロードした健康情報の CSV を S3 に保存するコンポーネント
+     *     確認済みの入力情報を保持するセッション
      */
-    HealthInfoReferenceController(HealthInfoReferService service,
-            @ReferenceDownloadExcel ExcelDownloadService<ReferenceExcelComponent> excelDownloadService,
-            @ReferenceDownloadCsv CsvDownloadService<HealthInfoCsvDownloadModel> csvDownloadService,
-            SessionComponent sessionComponent,
-            HealthHistoryViewService history,
-            SystemProperties systemConfig, HealthInfoGraphService healthInfoGraphService,
-            HealthFileStorageService storage) {
-        this.service = service;
-        this.excelDownloadService = excelDownloadService;
-        this.csvDownloadService = csvDownloadService;
+    HealthInfoReferenceController(HealthInfoReferenceService healthInfoReferenceService,
+            SessionComponent sessionComponent) {
+        this.healthInfoReferenceService = healthInfoReferenceService;
         this.sessionComponent = sessionComponent;
-        this.history = history;
-        this.systemConfig = systemConfig;
-        this.healthInfoGraphService = healthInfoGraphService;
-        this.storage = storage;
     }
 
     /**
@@ -167,7 +109,7 @@ public class HealthInfoReferenceController implements BaseWebController {
      * @param model
      *     画面の表示に必要な属性を設定するモデル
      * @param form
-     *     健康情報 ID または登録日範囲を指定する検索フォーム
+     *     健康情報IDまたは健康情報作成日時の範囲を指定する検索フォーム
      * @param result
      *     入力フォームの検証結果
      * @param page
@@ -186,74 +128,11 @@ public class HealthInfoReferenceController implements BaseWebController {
             return getView(model, HEALTH_INFO_REFERNCE);
         }
 
-        // ページング情報を取得(1ページあたりの表示件数は設定ファイルより取得)
-        Pageable pageable = PagingViewFactory.getPageable(page, systemConfig.paging());
-
-        Long seqUserId = DashboardAuthInfo.requireUserId(request);
-
-        HealthInfoReferenceDto dto = new HealthInfoReferenceDto();
-        if (StringUtil.hasValue(form.getSeqHealthInfoId())) {
-            dto.setSeqHealthInfoId(Long.valueOf(form.getSeqHealthInfoId()));
-        }
-        dto.setHealthInfoRegDateSelectFlag(form.getHealthInfoRegDateSelectFlag());
-        dto.setFromHealthInfoRegDate(form.getFromHealthInfoRegDate());
-        dto.setToHealthInfoRegDate(form.getToHealthInfoRegDate());
-
-        List<HealthInfoReferenceDto> resultList = service.getHealthInfoResponseList(dto,
-                seqUserId, pageable);
-
-        // 検索処理実行フラグを設定
-        model.addAttribute("isRefered", true);
-        // 検索情報を設定
-        model.addAttribute("form", dto);
-        // 検索結果有無を設定
-        model.addAttribute("hasResult", !CollectionUtil.isEmpty(resultList));
-        // ログイン中ユーザの健康情報リストを設定
-        model.addAttribute("resultList", resultList);
-        // ページング情報を設定
-        model.addAttribute("paging", PagingViewFactory.getPageView(pageable, pagingPath(form),
-                service.getCount(dto, seqUserId)));
-
-        healthInfoGraphService.putGraph(model, () -> {
-
-            HealthInfoGraphModel graphModel = new HealthInfoGraphModel();
-            resultList.stream()
-                    .sorted(Comparator.comparing(
-                            HealthInfoReferenceDto::getHealthInfoRegDate))
-                    .forEach(e -> {
-                        graphModel.addHealthInfoRegDate(e.getHealthInfoRegDate());
-                        graphModel.addWeight(e.getWeight());
-                        graphModel.addBmi(e.getBmi());
-                        graphModel.addStandardWeight(e.getStandardWeight());
-                    });
-
-            return graphModel;
-        });
-
-        // sessionに検索条件を設定
+        HealthInfoReferenceDto dto = healthInfoReferenceService.refer(form,
+                DashboardAuthInfo.requireUserId(request), page, model);
         sessionComponent.setValue(request.getSession(), "healthInfoReferenceDto", dto);
 
         return getView(model, HEALTH_INFO_REFERNCE);
-    }
-
-    /**
-     * 指定された検索条件だけを引き継ぐページ移動用のパスを作成する。
-     *
-     * @param form
-     *     検証済みの検索条件
-     * @return ページ番号を付加する前のパス
-     */
-    private static String pagingPath(HealthInfoReferenceForm form) {
-        var path = UriComponentsBuilder.fromPath("/healthinforeference/refer")
-                .queryParam("healthInfoRegDateSelectFlag", form.getHealthInfoRegDateSelectFlag())
-                .queryParam("fromHealthInfoRegDate", form.getFromHealthInfoRegDate());
-        if (StringUtil.hasValue(form.getSeqHealthInfoId())) {
-            path.queryParam("seqHealthInfoId", form.getSeqHealthInfoId());
-        }
-        if (form.getToHealthInfoRegDate() != null) {
-            path.queryParam("toHealthInfoRegDate", form.getToHealthInfoRegDate());
-        }
-        return path.queryParam("page").build().encode().toUriString();
     }
 
     /**
@@ -278,14 +157,7 @@ public class HealthInfoReferenceController implements BaseWebController {
                         HealthInfoReferenceDto.class)
                 .orElseThrow(() -> new SystemException(ILLEGAL_ACCESS_ERROR,
                         "session情報が不正です"));
-        List<HealthInfoReferenceDto> resultList = service
-                .getHealthInfoResponseList(referDto, seqUserId, null);
-
-        ReferenceExcelComponent component = new ReferenceExcelComponent();
-        component.setResultList(resultList);
-
-        return new ModelAndView(
-                excelDownloadService.download(component, getExcelConfig(seqUserId)));
+        return new ModelAndView(healthInfoReferenceService.excelDownload(referDto, seqUserId));
     }
 
     /**
@@ -311,39 +183,6 @@ public class HealthInfoReferenceController implements BaseWebController {
                         HealthInfoReferenceDto.class)
                 .orElseThrow(() -> new SystemException(ILLEGAL_ACCESS_ERROR,
                         "session情報が不正です"));
-        List<HealthInfoReferenceDto> resultList = service
-                .getHealthInfoResponseList(referDto, seqUserId, null);
-
-        // 健康情報ファイル設定情報 取得
-        HealthInfoFileSetting fileSetting = history.settings(seqUserId);
-        // CSV設定情報取得
-        CsvDownloadOptions conf = service.getCsvDownloadOptions(fileSetting);
-
-        csvDownloadService.download(response, conf,
-                service.toModelList(seqUserId, resultList));
-
-        storage.archive(seqUserId, conf.file().toFile());
+        healthInfoReferenceService.csvDownload(referDto, seqUserId, response);
     }
-
-    /**
-     * Excel設定情報を取得
-     *
-     * @param seqUserId
-     *     ユーザID
-     * @return Excel設定情報
-     * @throws BaseException
-     *     照会結果の Excel 出力設定を取得できない場合
-     */
-    private ExcelConfig getExcelConfig(Long seqUserId) throws BaseException {
-
-        // 健康情報ファイル設定情報 取得
-        HealthInfoFileSetting fileSetting = history.settings(seqUserId);
-
-        return new ExcelConfigBuilder(null)
-                .hasHeader(fileSetting.getHeaderFlag())
-                .hasFooter(fileSetting.getFooterFlag())
-                .useMask(fileSetting.getMaskFlag())
-                .build();
-    }
-
 }

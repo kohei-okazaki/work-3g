@@ -29,7 +29,7 @@ import jp.co.ha.db.entity.ApiLog;
 public class ApiLogComponent {
 
     /** API通信ログをデータベースに登録するサービス */
-    private final ApiLogCreateService createService;
+    private final ApiLogCreateService apiLogCreateService;
     /** API通信ログをSQSの取り込みキューに登録するコンポーネント */
     private final AwsSqsComponent sqs;
     /** API通信ログの送信先キュー名を参照するための設定 */
@@ -42,16 +42,16 @@ public class ApiLogComponent {
      *
      * @param jsonReader
      *     リクエスト本文をJSONに変換するリーダー
-     * @param createService
+     * @param apiLogCreateService
      *     API通信ログをデータベースに登録するサービス
      * @param sqs
      *     API通信ログをSQSの取り込みキューに登録するコンポーネント
      * @param awsProps
      *     API通信ログの送信先キュー名を参照するための設定
      */
-    ApiLogComponent(JsonReader jsonReader, ApiLogCreateService createService,
+    ApiLogComponent(JsonReader jsonReader, ApiLogCreateService apiLogCreateService,
             AwsSqsComponent sqs, AwsProperties awsProps) {
-        this.createService = createService;
+        this.apiLogCreateService = apiLogCreateService;
         this.sqs = sqs;
         this.awsProps = awsProps;
         this.jsonReader = jsonReader;
@@ -164,7 +164,7 @@ public class ApiLogComponent {
 
         URI uri = api.getUri(connectInfo, request);
 
-        // 健康情報と利用者IDをSQS・API_LOGへ転送しない。
+        // 健康情報とユーザIDをSQS・API_LOGへ転送しない。
         return this.getPayload(connectInfo, null, transactionId, apiName, method, uri, null);
     }
 
@@ -228,7 +228,7 @@ public class ApiLogComponent {
         entity.setDeleteFlag(false);
 
         // DB登録
-        createService.create(entity);
+        apiLogCreateService.create(entity);
     }
 
     /**

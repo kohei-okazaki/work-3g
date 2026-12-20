@@ -14,19 +14,19 @@ import jp.co.ha.db.entity.RootLoginInfo;
 public interface RootLoginInfoSearchService {
 
     /**
-     * 指定したログインIDから管理者サイトユーザログイン情報を検索する
+     * 指定した管理者サイトユーザログイン情報IDから管理者サイトユーザログイン情報を検索する
      *
      * @param seqLoginId
-     *     ログインID
+     *     管理者サイトユーザログイン情報ID
      * @return 未削除の管理者ログイン情報。一致する情報がなければ空
      */
     Optional<RootLoginInfo> findById(Long seqLoginId);
 
     /**
-     * 指定したログインIDから管理者サイト複合ユーザ情報の一覧を検索する
+     * 指定した管理者サイトユーザログイン情報IDから管理者サイト複合ユーザ情報の一覧を検索する
      *
      * @param seqLoginId
-     *     ログインID
+     *     管理者サイトユーザログイン情報ID
      * @return 管理者サイト複合ユーザ情報の一覧
      */
     List<CompositeRootUserInfo> findCompositeUserById(Long seqLoginId);

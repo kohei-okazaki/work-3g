@@ -26,48 +26,48 @@ import jp.co.ha.dashboard.healthinfo.service.HealthFileStorageService;
 public class HealthFileStorageServiceImpl implements HealthFileStorageService {
 
     /** 健康情報ファイルの保存先 */
-    private final AwsS3Component storage;
+    private final AwsS3Component s3;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param storage
+     * @param s3
      *     健康情報ファイルの保存先
      */
-    HealthFileStorageServiceImpl(AwsS3Component storage) {
-        this.storage = storage;
+    HealthFileStorageServiceImpl(AwsS3Component s3) {
+        this.s3 = s3;
     }
 
     @Override
-    public String sessionKey(Long userId) {
-        return AwsS3Key.HEALTHINFO_FILE_REGIST.getValue() + "/" + userId;
+    public String sessionKey(Long seqUserId) {
+        return AwsS3Key.HEALTHINFO_FILE_REGIST.getValue() + "/" + seqUserId;
     }
 
     @Override
-    public String stage(Long userId, MultipartFile file) throws BaseException {
+    public String stage(Long seqUserId, MultipartFile file) throws BaseException {
         String fileName = DateTimeUtil.toString(DateTimeUtil.getSysDate(),
                 YYYYMMDDHHMMSS_NOSEP) + FileExtension.CSV;
-        storage.putFile(sessionKey(userId) + "/" + fileName, file);
+        s3.putFile(sessionKey(seqUserId) + "/" + fileName, file);
         return fileName;
     }
 
     @Override
-    public InputStream open(Long userId, String fileName) throws BaseException {
-        return storage.getS3ObjectByKey(sessionKey(userId) + "/" + fileName);
+    public InputStream open(Long seqUserId, String fileName) throws BaseException {
+        return s3.getS3ObjectByKey(sessionKey(seqUserId) + "/" + fileName);
     }
 
     @Override
-    public void remove(Long userId, String fileName) throws BaseException {
-        storage.removeS3ObjectByKeys(sessionKey(userId) + "/" + fileName);
+    public void remove(Long seqUserId, String fileName) throws BaseException {
+        s3.removeS3ObjectByKeys(sessionKey(seqUserId) + "/" + fileName);
     }
 
     @Override
-    public void archive(Long userId, File file) throws BaseException {
+    public void archive(Long seqUserId, File file) throws BaseException {
         String key = new StringJoiner(StringUtil.THRASH)
                 .add(AwsS3Key.HEALTHINFO_FILE_REFERENCE.getValue())
-                .add(userId.toString())
+                .add(seqUserId.toString())
                 .add(file.getName())
                 .toString();
-        storage.putFile(key, file);
+        s3.putFile(key, file);
     }
 }

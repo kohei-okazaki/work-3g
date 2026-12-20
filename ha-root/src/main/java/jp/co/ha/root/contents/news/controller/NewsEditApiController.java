@@ -15,7 +15,7 @@ import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.news.request.NewsEditApiRequest;
 import jp.co.ha.root.contents.news.response.NewsEditApiResponse;
-import jp.co.ha.root.contents.news.service.NewsService;
+import jp.co.ha.root.contents.news.service.NewsEditApiService;
 
 /**
  * お知らせ情報編集APIコントローラ
@@ -27,7 +27,7 @@ public class NewsEditApiController
         extends BaseRootApiController<NewsEditApiRequest, NewsEditApiResponse> {
 
     /** 編集対象のお知らせを確認し、変更を反映するサービス */
-    private final NewsService service;
+    private final NewsEditApiService newsEditApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -36,13 +36,13 @@ public class NewsEditApiController
      *     一覧 API ごとの 1 ページあたりの表示件数を供給する設定
      * @param slack
      *     管理 API で発生した異常を Slack に通知するためのコンポーネント
-     * @param service
+     * @param newsEditApiService
      *     編集対象のお知らせを確認し、変更を反映するサービス
      */
     NewsEditApiController(ApplicationProperties applicationProperties,
-            SlackApiComponent slack, NewsService service) {
+            SlackApiComponent slack, NewsEditApiService newsEditApiService) {
         super(applicationProperties, slack);
-        this.service = service;
+        this.newsEditApiService = newsEditApiService;
     }
 
     /**
@@ -61,7 +61,7 @@ public class NewsEditApiController
             @PathVariable(name = "seq_news_info_id", required = true) Long seqNewsInfoId,
             @Valid @RequestBody NewsEditApiRequest request) throws BaseException {
 
-        if (!service.updateNews(seqNewsInfoId, request)) {
+        if (!newsEditApiService.updateNews(seqNewsInfoId, request)) {
             return ResponseEntity.badRequest()
                     .body(getErrorResponse("news_info is not found"));
         }

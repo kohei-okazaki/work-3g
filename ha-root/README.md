@@ -7,6 +7,8 @@
 
 管理操作は [contents](src/main/java/jp/co/ha/root/contents/) の対象機能からたどる。`user` は管理者、`appuser` は一般利用者の管理を担当する。認証は `contents.auth` と `config` を確認する。
 
+たとえば [お知らせ](src/main/java/jp/co/ha/root/contents/news/) では一覧・登録・編集・削除の API ごとに Service があり、一覧と登録を `NewsPublicationService`、編集と削除を `NewsMaintenanceService` に依頼する。
+
 配置と依存の検査は [RootArchitectureTest](src/test/java/jp/co/ha/root/RootArchitectureTest.java) で行う。[Java の検証手順](../ha-docs/verification.md) を参照する。
 
 ## API一覧

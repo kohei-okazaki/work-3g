@@ -46,7 +46,8 @@ public class JwtSigningKeyProvider {
     public synchronized SigningKey get() {
         if (signingKey == null) {
             try {
-                signingKey = signingKey(ssm.getValue(KEY, true).getBytes(StandardCharsets.UTF_8));
+                signingKey = signingKey(
+                            ssm.getValue(KEY, true).getBytes(StandardCharsets.UTF_8));
             } catch (BaseException e) {
                 throw new IllegalStateException("Failed to load JWT secret from SSM", e);
             }

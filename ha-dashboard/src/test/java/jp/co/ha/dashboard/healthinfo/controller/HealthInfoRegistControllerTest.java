@@ -23,12 +23,15 @@ import jp.co.ha.business.db.crud.HealthInfoSearchService;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.exception.DashboardErrorCode;
 import jp.co.ha.business.healthinfo.dto.HealthInfoDto;
+import jp.co.ha.business.healthinfo.service.HealthSubmissionService;
 import jp.co.ha.business.healthinfo.service.impl.HealthHistoryServiceImpl;
+import jp.co.ha.business.healthinfo.service.impl.HealthInfoCalcServiceImpl;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.dashboard.healthinfo.form.HealthInfoForm;
-import jp.co.ha.dashboard.healthinfo.service.HealthInfoService;
-import jp.co.ha.dashboard.healthinfo.service.impl.HealthHistoryViewServiceImpl;
+import jp.co.ha.dashboard.healthinfo.service.HealthInfoMailService;
+import jp.co.ha.dashboard.healthinfo.service.HealthInfoRegistService;
+import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoRegistServiceImpl;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.User;
@@ -40,7 +43,7 @@ import jp.co.ha.db.entity.User;
  */
 public class HealthInfoRegistControllerTest {
 
-    /** 登録リクエストのセッションで使用する利用者 ID */
+    /** 登録リクエストのセッションで使用するユーザID */
     private static final Long USER_ID = 1L;
     /** 登録処理と体重比較の両方に渡す今回の計測値 */
     private static final HealthInfoDto INPUT = new HealthInfoDto(
@@ -49,10 +52,10 @@ public class HealthInfoRegistControllerTest {
     /** 登録完了画面の表示を担当する検証対象のコントローラー */
     private HealthInfoRegistController controller;
     /** 前回の未削除データの有無を制御する検索サービスのモック */
-    private HealthInfoSearchService searchService;
-    /** 計測値の登録、体重比較、通知の呼び出しを確認するサービスのモック */
-    private HealthInfoService healthInfoService;
-    /** 利用者 ID と入力フォームをセッションに保持するリクエスト */
+    private HealthInfoSearchService healthInfoSearchService;
+    /** 計測値の登録、体重比較、通知の呼び出し順を確認する画面サービス */
+    private HealthInfoRegistService healthInfoRegistService;
+    /** ユーザIDと入力フォームをセッションに保持するリクエスト */
     private MockHttpServletRequest request;
     /** 登録完了画面に渡された属性を検証するモデル */
     private ExtendedModelMap model;
@@ -69,13 +72,13 @@ public class HealthInfoRegistControllerTest {
      */
     @BeforeEach
     void setUp() throws BaseException {
-        searchService = mock(HealthInfoSearchService.class);
-        healthInfoService = mock(HealthInfoService.class);
-        controller =
-                new HealthInfoRegistController(healthInfoService, null, null, new SessionComponent(),
-                        instantiateClass(getResolvableConstructor(HealthHistoryViewServiceImpl.class),
-                                new HealthHistoryServiceImpl(searchService, null), healthInfoService));
-
+        healthInfoSearchService = mock(HealthInfoSearchService.class);
+        var healthSubmissionService = mock(HealthSubmissionService.class);
+        healthInfoRegistService = spy(instantiateClass(
+                getResolvableConstructor(HealthInfoRegistServiceImpl.class),
+                mock(HealthInfoMailService.class), new HealthInfoCalcServiceImpl(), healthSubmissionService,
+                new HealthHistoryServiceImpl(healthInfoSearchService, null), null, null));
+        controller = new HealthInfoRegistController(healthInfoRegistService, new SessionComponent());
         request = new MockHttpServletRequest();
         model = new ExtendedModelMap();
         sessionForm = new HealthInfoForm();
@@ -99,7 +102,7 @@ public class HealthInfoRegistControllerTest {
         owner.setSeqUserId(USER_ID);
         response.setAccount(owner);
         response.setHealthInfo(registered);
-        when(healthInfoService.regist(INPUT, USER_ID)).thenReturn(response);
+        when(healthSubmissionService.submit(INPUT, USER_ID)).thenReturn(response);
     }
 
     /**
@@ -112,7 +115,7 @@ public class HealthInfoRegistControllerTest {
     void completesWithoutComparisonWhenThereIsNoUndeletedPreviousHealthInfo()
             throws BaseException {
         // 削除済みの健康情報しかない場合も、未削除の前回情報は取得されない。
-        when(searchService.findLatestBySeqUserId(USER_ID)).thenReturn(Optional.empty());
+        when(healthInfoSearchService.findLatestBySeqUserId(USER_ID)).thenReturn(Optional.empty());
 
         String view = controller.complete(model, new HealthInfoForm(), request);
 
@@ -123,11 +126,11 @@ public class HealthInfoRegistControllerTest {
                 () -> assertEquals(101L, sessionForm.getSeqHealthInfoId()),
                 () -> assertEquals(new BigDecimal("22.5"), sessionForm.getBmi()),
                 () -> assertSame(sessionForm, request.getSession().getAttribute("healthInfoForm")));
-        verify(searchService).findLatestBySeqUserId(USER_ID);
-        verifyNoMoreInteractions(searchService);
-        verify(healthInfoService, never()).addModel(any(), any(), any());
-        verify(healthInfoService).regist(INPUT, USER_ID);
-        verify(healthInfoService).sendHealthInfoMail(response);
+        verify(healthInfoSearchService).findLatestBySeqUserId(USER_ID);
+        verifyNoMoreInteractions(healthInfoSearchService);
+        verify(healthInfoRegistService, never()).addModel(any(), any(), any());
+        verify(healthInfoRegistService).regist(INPUT, USER_ID);
+        verify(healthInfoRegistService).sendHealthInfoMail(response);
     }
 
     /**
@@ -143,7 +146,7 @@ public class HealthInfoRegistControllerTest {
         previous.setSeqUserId(USER_ID);
         previous.setWeight(new BigDecimal("67.0"));
         previous.setDeleteFlag(false);
-        when(searchService.findLatestBySeqUserId(USER_ID)).thenReturn(Optional.of(previous));
+        when(healthInfoSearchService.findLatestBySeqUserId(USER_ID)).thenReturn(Optional.of(previous));
 
         String view = controller.complete(model, new HealthInfoForm(), request);
 
@@ -152,12 +155,12 @@ public class HealthInfoRegistControllerTest {
                 () -> assertEquals(false, model.get("isFirstReg")),
                 () -> assertSame(sessionForm, model.get("healthInfo")),
                 () -> assertEquals(101L, sessionForm.getSeqHealthInfoId()));
-        InOrder order = inOrder(searchService, healthInfoService);
-        order.verify(searchService).findLatestBySeqUserId(USER_ID);
-        order.verify(healthInfoService).addModel(same(model), eq(INPUT), same(previous));
-        order.verify(healthInfoService).regist(INPUT, USER_ID);
-        order.verify(healthInfoService).sendHealthInfoMail(response);
-        verifyNoMoreInteractions(searchService);
+        InOrder order = inOrder(healthInfoSearchService, healthInfoRegistService);
+        order.verify(healthInfoSearchService).findLatestBySeqUserId(USER_ID);
+        order.verify(healthInfoRegistService).addModel(same(model), eq(INPUT), same(previous));
+        order.verify(healthInfoRegistService).regist(INPUT, USER_ID);
+        order.verify(healthInfoRegistService).sendHealthInfoMail(response);
+        verifyNoMoreInteractions(healthInfoSearchService);
     }
 
     /**
@@ -171,7 +174,7 @@ public class HealthInfoRegistControllerTest {
         response.getAccount().setSeqUserId(USER_ID + 1);
         var model = new ExtendedModelMap();
         assertThrows(BaseException.class, () -> controller.complete(model, new HealthInfoForm(), request));
-        verify(healthInfoService, never()).sendHealthInfoMail(any());
+        verify(healthInfoRegistService, never()).sendHealthInfoMail(any());
         assertNull(sessionForm.getSeqHealthInfoId());
         assertFalse(model.containsAttribute("healthInfo"));
     }
@@ -183,7 +186,7 @@ public class HealthInfoRegistControllerTest {
         var error = assertThrows(BusinessException.class,
                 () -> controller.complete(model, sessionForm, request));
         assertEquals(DashboardErrorCode.ILLEGAL_ACCESS_ERROR, error.getErrorCode());
-        verifyNoInteractions(searchService, healthInfoService);
+        verifyNoInteractions(healthInfoSearchService, healthInfoRegistService);
     }
 
     /**
@@ -205,7 +208,7 @@ public class HealthInfoRegistControllerTest {
         var error = assertThrows(BusinessException.class,
                 () -> controller.complete(model, new HealthInfoForm(), request));
         assertEquals(DashboardErrorCode.ILLEGAL_ACCESS_ERROR, error.getErrorCode());
-        verify(healthInfoService, never()).sendHealthInfoMail(any());
+        verify(healthInfoRegistService, never()).sendHealthInfoMail(any());
         assertNull(sessionForm.getSeqHealthInfoId());
         assertFalse(model.containsAttribute("healthInfo"));
     }

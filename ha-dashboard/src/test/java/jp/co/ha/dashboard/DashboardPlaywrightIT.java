@@ -71,31 +71,31 @@ public class DashboardPlaywrightIT {
     private AesCrypter crypter;
     /** 一括登録ファイルの保存先 */
     @MockitoBean
-    private AwsS3Component storage;
+    private AwsS3Component s3;
     /** 登録APIへのHTTP通信の代替 */
     @MockitoBean
     private HealthInfoRegistApi api;
     /** 外部の基礎健康情報計算APIの代替 */
     @MockitoBean
-    private BasicHealthInfoCalcApiComponent calculator;
+    private BasicHealthInfoCalcApiComponent basicHealthInfoCalcApiComponent;
     /** お知らせの取得元を固定し、表示時の無害化と開閉は実際の画面で検証する。 */
     @MockitoBean
-    private NewsPublicationService news;
+    private NewsPublicationService newsPublicationService;
     /** カロリー計算の外部通信を置き換える。 */
     @MockitoBean
-    private CalorieCalculationService calories;
+    private CalorieCalculationService calorieCalculationService;
     /** 肺活量計算の外部通信を置き換える。 */
     @MockitoBean
-    private BreathingCapacityCalculationService breathing;
+    private BreathingCapacityCalculationService breathingCapacityCalculationService;
     /** 問い合わせの選択肢を固定し、保存・通知をテスト環境内に限定する。 */
     @MockitoBean
-    private InquiryManagementService inquiry;
+    private InquiryManagementService inquiryManagementService;
     /** 回復用メールを実際には配信しない。 */
     @MockitoBean
-    private RecoveryMailQueueService recoveryMail;
+    private RecoveryMailQueueService recoveryMailQueueService;
     /** 架空の回復リンクと確認画面に必要な情報を用意する。 */
     @MockitoBean
-    private AccountRecoveryService recovery;
+    private AccountRecoveryService accountRecoveryService;
 
     /**
      * ブラウザーの接続先とファイル出力をローカルに限定する。
@@ -132,24 +132,25 @@ public class DashboardPlaywrightIT {
             MultipartFile file = call.getArgument(1);
             uploads.put(call.getArgument(0), file.getBytes());
             return null;
-        }).when(storage).putFile(anyString(), any(MultipartFile.class));
-        when(storage.getS3ObjectByKey(anyString())).thenAnswer(
+        }).when(s3).putFile(anyString(), any(MultipartFile.class));
+        when(s3.getS3ObjectByKey(anyString())).thenAnswer(
                 call -> new ByteArrayInputStream(uploads.remove(call.getArgument(0))));
         configureRegistration(service, access);
-        when(calories.calc(any())).thenReturn(new CalorieCalcResult(30, GenderType.MALE,
+        when(calorieCalculationService.calc(any())).thenReturn(new CalorieCalcResult(30, GenderType.MALE,
                 new BigDecimal("170"), new BigDecimal("65"), new BigDecimal("500"),
                 new BigDecimal("1200"), new BigDecimal("1700")));
-        when(breathing.calc(any())).thenReturn(new BreathingCapacityResult(30, GenderType.MALE,
+        when(breathingCapacityCalculationService.calc(any()))
+                .thenReturn(new BreathingCapacityResult(30, GenderType.MALE,
                 new BigDecimal("170"), new BigDecimal("3000"), new BigDecimal("90")));
         var category = new InquiryTypeMt();
         category.setInquiryType("1");
         category.setName("操作方法");
-        when(inquiry.getInquiryTypeMtList()).thenReturn(List.of(category));
+        when(inquiryManagementService.getInquiryTypeMtList()).thenReturn(List.of(category));
         var grant = new RecoveryGrant(12L, 34L, 0L,
                 LocalDateTime.now(ZoneOffset.UTC).plusMinutes(15));
-        when(recoveryMail.allowLinkCheck(anyString())).thenReturn(true);
-        when(recovery.openLink(12L, "example-link")).thenReturn(grant);
-        when(recovery.preparePassword(eq(grant), anyString()))
+        when(recoveryMailQueueService.allowLinkCheck(anyString())).thenReturn(true);
+        when(accountRecoveryService.openLink(12L, "example-link")).thenReturn(grant);
+        when(accountRecoveryService.preparePassword(eq(grant), anyString()))
                 .thenReturn(new ConfirmedPassword("recovery@example.test", "test-only"));
         var article = new NewsDto();
         article.setSeqNewsInfoId(1L);
@@ -157,8 +158,8 @@ public class DashboardPlaywrightIT {
         article.setTitle("<em>テスト用のお知らせ</em>");
         article.setDetail("<p><strong x-data='newsItem'>詳細本文</strong></p>"
                 + "<a href='https://example.test/info'>案内</a><a href='/info'>相対</a>");
-        when(news.getNewsList(any())).thenReturn(List.of(article));
-        when(news.count()).thenReturn(1L);
+        when(newsPublicationService.getNewsList(any())).thenReturn(List.of(article));
+        when(newsPublicationService.count()).thenReturn(1L);
 
         var command = new ProcessBuilder("node", "node_modules/@playwright/test/cli.js", "test");
         command.environment().put("DASHBOARD_PORT", Integer.toString(port));
@@ -186,13 +187,14 @@ public class DashboardPlaywrightIT {
      * @throws BaseException
      *     APIの代替処理の準備に失敗した場合
      */
-    private void configureRegistration(HealthRegistrationService service, HealthApiAccessService access) throws BaseException {
+    private void configureRegistration(HealthRegistrationService service,
+            HealthApiAccessService access) throws BaseException {
         var calculation = new BasicHealthInfoCalcApiResponse();
         var values = new BasicHealthInfoCalcApiResponse.BasicHealthInfo();
         values.setBmi(new BigDecimal("22.491"));
         values.setStandardWeight(new BigDecimal("63.580"));
         calculation.setBasicHealthInfo(values);
-        when(calculator.callBasicHealthInfoCalcApi(any(), any())).thenReturn(calculation);
+        when(basicHealthInfoCalcApiComponent.callBasicHealthInfoCalcApi(any(), any())).thenReturn(calculation);
         when(api.callApi(any(), any())).thenAnswer(call -> {
             HealthInfoRegistApiRequest request = call.getArgument(0);
             ApiConnectInfo connection = call.getArgument(1);

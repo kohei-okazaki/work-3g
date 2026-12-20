@@ -46,17 +46,6 @@ public enum SortColumns {
     }
 
     /**
-     * 主キーとその他の許可列を照合する。
-     *
-     * @param column
-     *     検査する列名
-     * @return 対象テーブルに定義した列の場合はtrue
-     */
-    private boolean isColumn(String column) {
-        return primaryKey.equals(column) || columns.contains(column);
-    }
-
-    /**
      * ページ検索では同順位の行を主キーで並べる。
      *
      * @param clause
@@ -88,6 +77,17 @@ public enum SortColumns {
         default -> throw new IllegalStateException("結合検索の別名が未定義です");
         };
         return renderOrderBy(clause, prefix, paged);
+    }
+
+    /**
+     * 主キーとその他の許可列を照合する。
+     *
+     * @param column
+     *     検査する列名
+     * @return 対象テーブルに定義した列の場合はtrue
+     */
+    private boolean isColumn(String column) {
+        return primaryKey.equals(column) || columns.contains(column);
     }
 
     /**

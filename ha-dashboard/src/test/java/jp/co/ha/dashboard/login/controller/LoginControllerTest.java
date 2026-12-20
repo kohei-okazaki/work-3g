@@ -23,7 +23,7 @@ import jp.co.ha.business.healthinfo.service.impl.HealthInfoCalcServiceImpl;
 import jp.co.ha.business.login.service.impl.LoginOverviewServiceImpl;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoGraphServiceImpl;
-import jp.co.ha.dashboard.login.service.impl.LoginViewServiceImpl;
+import jp.co.ha.dashboard.login.service.impl.LoginServiceImpl;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.User;
@@ -37,7 +37,7 @@ import jp.co.ha.db.entity.UserHealthGoal;
 public class LoginControllerTest {
 
     /** 本人の健康情報と当日の登録件数を返す検索先 */
-    private HealthInfoSearchService search;
+    private HealthInfoSearchService healthInfoSearchService;
     /** TOP画面を表示する検証対象 */
     private LoginController controller;
     /** 認証済み利用者の画面要求 */
@@ -56,11 +56,11 @@ public class LoginControllerTest {
         var goal = new UserHealthGoal();
         goal.setWeight(new BigDecimal("60"));
         when(goals.findEnableById(42L)).thenReturn(Optional.of(goal));
-        search = mock(HealthInfoSearchService.class);
+        healthInfoSearchService = mock(HealthInfoSearchService.class);
         controller =
                 new LoginController(
-                        instantiateClass(getResolvableConstructor(LoginViewServiceImpl.class),
-                                new LoginOverviewServiceImpl(search, goals,
+                        instantiateClass(getResolvableConstructor(LoginServiceImpl.class),
+                                new LoginOverviewServiceImpl(healthInfoSearchService, goals,
                         new HealthInfoCalcServiceImpl()), new HealthInfoGraphServiceImpl()));
     }
 
@@ -99,8 +99,9 @@ public class LoginControllerTest {
         latest.setSeqHealthInfoId(2L);
         latest.setWeight(new BigDecimal("65"));
         latest.setHealthInfoRegDate(LocalDateTime.of(2024, 2, 29, 0, 0));
-        when(search.findBySeqUserId(eq(42L), any(SelectOption.class))).thenReturn(List.of(latest, previous));
-        when(search.countBySeqUserIdBetweenHealthInfoRegDate(eq(42L), any(), any())).thenReturn(1L);
+        when(healthInfoSearchService.findBySeqUserId(eq(42L), any(SelectOption.class)))
+                .thenReturn(List.of(latest, previous));
+        when(healthInfoSearchService.countBySeqUserIdBetweenHealthInfoRegDate(eq(42L), any(), any())).thenReturn(1L);
 
         var model = new ExtendedModelMap();
         assertEquals("login/top", controller.top(model, request));

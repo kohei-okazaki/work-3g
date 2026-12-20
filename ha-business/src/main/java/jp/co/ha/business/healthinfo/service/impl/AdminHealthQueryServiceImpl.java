@@ -18,25 +18,25 @@ import jp.co.ha.db.dto.CompositeHealthInfo;
 public class AdminHealthQueryServiceImpl implements AdminHealthQueryService {
 
     /** 健康情報検索 */
-    private final HealthInfoSearchService search;
+    private final HealthInfoSearchService healthInfoSearchService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param search
+     * @param healthInfoSearchService
      *     健康情報検索
      */
-    public AdminHealthQueryServiceImpl(HealthInfoSearchService search) {
-        this.search = search;
+    public AdminHealthQueryServiceImpl(HealthInfoSearchService healthInfoSearchService) {
+        this.healthInfoSearchService = healthInfoSearchService;
     }
 
     @Override
     public List<CompositeHealthInfo> findHealthInfoDetailList(SelectOption option) {
-        return search.findHealthInfoDetailList(option);
+        return healthInfoSearchService.findHealthInfoDetailList(option);
     }
 
     @Override
     public long count() {
-        return search.countByHealthInfoIdAndSeqUserId(null, null);
+        return healthInfoSearchService.countByHealthInfoIdAndSeqUserId(null, null);
     }
 }

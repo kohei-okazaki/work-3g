@@ -13,25 +13,25 @@ import jp.co.ha.root.base.BaseRootApiResponse;
  */
 public class UserEntryApiResponse extends BaseRootApiResponse implements BaseApiResponse {
 
-    /** ログインID */
+    /** 管理者サイトユーザログイン情報ID */
     @JsonProperty("seq_login_id")
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private Long seqLoginId;
 
     /**
-     * ログインIDを返す
+     * 管理者サイトユーザログイン情報IDを返す
      *
-     * @return ログインID
+     * @return 管理者サイトユーザログイン情報ID
      */
     public Long getSeqLoginId() {
         return seqLoginId;
     }
 
     /**
-     * ログインIDを設定する
+     * 管理者サイトユーザログイン情報IDを設定する
      *
      * @param seqLoginId
-     *     ログインID
+     *     管理者サイトユーザログイン情報ID
      */
     public void setSeqLoginId(Long seqLoginId) {
         this.seqLoginId = seqLoginId;

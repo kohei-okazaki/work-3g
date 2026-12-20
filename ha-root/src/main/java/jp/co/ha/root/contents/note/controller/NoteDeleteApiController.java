@@ -10,7 +10,7 @@ import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.note.request.NoteDeleteApiRequest;
 import jp.co.ha.root.contents.note.response.NoteDeleteApiResponse;
-import jp.co.ha.root.contents.note.service.NoteService;
+import jp.co.ha.root.contents.note.service.NoteDeleteApiService;
 
 /**
  * メモ削除APIコントローラ
@@ -22,7 +22,7 @@ public class NoteDeleteApiController
         extends BaseRootApiController<NoteDeleteApiRequest, NoteDeleteApiResponse> {
 
     /** ノートの入出力 */
-    private final NoteService service;
+    private final NoteDeleteApiService noteDeleteApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -31,14 +31,14 @@ public class NoteDeleteApiController
      *     管理 API の設定
      * @param slack
      *     共通エラー通知
-     * @param service
+     * @param noteDeleteApiService
      *     ノートの入出力
      */
     NoteDeleteApiController(ApplicationProperties applicationProperties,
             SlackApiComponent slack,
-            NoteService service) {
+            NoteDeleteApiService noteDeleteApiService) {
         super(applicationProperties, slack);
-        this.service = service;
+        this.noteDeleteApiService = noteDeleteApiService;
     }
 
     /**
@@ -47,13 +47,13 @@ public class NoteDeleteApiController
      * @param request
      *     メモ情報削除APIリクエスト
      * @param seqRootUserNoteInfoId
-     *     管理者サイトユーザメモ情報ID
+     *     メモユーザ情報ID
      * @return メモ情報削除APIレスポンス
      */
     @DeleteMapping(value = "note/{seq_root_user_note_info_id}")
     public ResponseEntity<NoteDeleteApiResponse> delete(NoteDeleteApiRequest request,
             @PathVariable(name = "seq_root_user_note_info_id", required = true) Long seqRootUserNoteInfoId) {
-        if (!service.delete(seqRootUserNoteInfoId)) {
+        if (!noteDeleteApiService.delete(seqRootUserNoteInfoId)) {
             return ResponseEntity.badRequest().body(getErrorResponse("note_info is not found"));
         }
         return ResponseEntity.ok(getSuccessResponse());

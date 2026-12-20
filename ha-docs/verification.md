@@ -41,7 +41,7 @@ Dashboard の画面・セキュリティ・出力機能は、[Playwright の準�
 
 | 領域 | 実行内容 | レポート |
 | --- | --- | --- |
-| Java の依存と配置 | 各モジュールの `*ArchitectureTest` を標準の JUnit で実行する。Web は Controller と Service、業務層は機能と CRUD、DB は Mapper を検査する。各テストで検査対象の読み込みと依存方向を確認する | `target/surefire-reports/TEST-*ArchitectureTest.xml`。CI は対象と依存先を検査する。共通層を変更したときは `java.sh --all` で全利用先を検査する |
+| Java の依存と配置 | 各モジュールの `*ArchitectureTest` を標準の JUnit で実行する。Web は業務 Controller ごとに同じ機能の同名 Service が 1 件注入され、その実装が登録対象であることを検査する。業務層は機能と CRUD、DB は Mapper を検査する。各テストで検査対象の読み込みと依存方向を確認する | `target/surefire-reports/TEST-*ArchitectureTest.xml`。CI は対象と依存先を検査する。共通層を変更したときは `java.sh --all` で全利用先を検査する |
 | Java | [親 POM](../ha-pom/pom.xml) の `clean verify`（`local,ci-quality`、`!integration`）でコンパイル、JUnit、JaCoCo、Checkstyle、SpotBugs、既知指摘比較を各1回実行 | 各モジュールの `target/` 以下の `surefire-reports/`、`failsafe-reports/`（生成時）、`checkstyle-result.xml`、`spotbugsXml.xml`、`site/jacoco/index.html` と `jacoco.xml` |
 | Dashboard の画面資材 | `java.sh` が `npm audit` を実行し、high 以上で失敗する。[Dashboard POM](../ha-dashboard/pom.xml) が `npm ci` と [本番ビルド](../ha-dashboard/package.json)（strict 型検査、ESLint、Node テスト、Vite）を実行 | `ha-dashboard/target/generated-resources/dashboard/` と実行 JAR。MockMvc でログイン画面の参照先と配信内容、テンプレート検査で CSP の規約を確認 |
 | Dashboard の E2E | [3ブラウザー×3画面幅](../ha-dashboard/playwright.config.ts) で認証、TOP、単票・一括登録、照会、ファイル受信、計算、設定、パスワード再設定、問い合わせ、共通 UI を検証。Chromium で [#1354 の各幅](content/04_plans/1354/tasks.md)も確認 | `ha-dashboard/target/playwright.xml` を Java CI の JUnit レポートに収集。ケース名・結果・所要時間と失敗位置を記録し、画面内容と通信本文は保存しない |
@@ -56,6 +56,16 @@ CodeBuild のランタイム・依存導入・キャッシュ・レポートグ�
 Dashboard 単体の確認は `bash ha-tools/scripts/verification/java.sh ha-dashboard` を使う。配布用イメージは [CD と同じ Dockerfile](../ha-infra/cd/buildspec-ha-dashboard-cd-dev.yml) で `docker build --platform linux/amd64 -f Dockerfile.ha-dashboard -t ha-dashboard:verify .` を実行する。Node ステージでテンプレートから Tailwind CSS を生成し、ビルド済み資材を Maven に渡す。JRE ステージには実行 JAR をコピーする。JAR 内の `META-INF/dashboard/manifest.json` を取り出し、各入口と静的 import の `file` と `css` が `BOOT-INF/classes/` 配下にあることを確認する。`/login`、`/accountregist/input`、`/accountrecovery/index` の各画面で `ui` の JS・CSS を HTTP 200 で取得し、旧 CSS や `common` 入口への参照がないことを確認する。
 
 [DashboardMySqlTest](../ha-dashboard/src/test/java/jp/co/ha/dashboard/DashboardMySqlTest.java) と [RootPasswordIntegrationTest](../ha-root/src/test/java/jp/co/ha/root/config/RootPasswordIntegrationTest.java) は専用の MySQL に ha-db の Flyway SQL を適用する。イメージ変更時は Compose とテストを揃える。TOP 表示の[架空データ](../ha-dashboard/src/test/resources/fixtures/dashboard-top.sql)は MockMvc テスト後にロールバックする。
+
+[Java の Checkstyle 設定](../ha-tools/config/checkstyle/checkstyle.xml) は、Service・Component 型のインスタンスフィールド名がそれぞれ `Service`・`Component` で終わることと、クラス内のメソッドが public、protected、アクセス修飾子なし、private の順であることを検査する。次の5型には専用のフィールド名を使用する。
+
+| 型 | フィールド名 |
+| --- | --- |
+| `SlackApiComponent` | `slack` |
+| `AwsS3Component` | `s3` |
+| `AwsSesComponent` | `ses` |
+| `AwsSqsComponent` | `sqs` |
+| `AwsSystemsManagerComponent` | `ssm` |
 
 ## 失敗時の確認
 

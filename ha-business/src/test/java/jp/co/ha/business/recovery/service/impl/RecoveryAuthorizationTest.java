@@ -58,19 +58,10 @@ public class RecoveryAuthorizationTest {
     private AesCrypter crypter;
     /** 通常検索とロック検索の振り分け */
     @InjectMocks
-    private AccountRecoverySearchServiceImpl search;
+    private AccountRecoverySearchServiceImpl accountRecoverySearchService;
     /** パスワード更新とトークン消費 */
     @InjectMocks
-    private AccountRecoveryUpdateServiceImpl update;
-
-    /**
-     * 実際の検索・更新サービスを使用する回復処理を作る。
-     *
-     * @return 検証対象の回復処理
-     */
-    private AccountRecoveryServiceImpl recovery() {
-        return new AccountRecoveryServiceImpl(new PasswordConfig().passwordEncoder(), crypter, search, update);
-    }
+    private AccountRecoveryUpdateServiceImpl accountRecoveryUpdateService;
 
     /**
      * 不正なリンクをDB照合前に拒否する。
@@ -104,16 +95,16 @@ public class RecoveryAuthorizationTest {
     /**
      * アカウントの削除や発行後の利用者・バージョンの不一致時に確認情報を作らない。
      *
-     * @param userId
-     *     検索結果の利用者ID。未指定時は削除済み
+     * @param seqUserId
+     *     検索結果のユーザID。未指定時は削除済み
      * @param version
      *     現在の回復バージョン
      */
     @ParameterizedTest
     @CsvSource({",2", "13,2", "12,3"})
-    void refusesChangedAccountsBeforeDecryption(Long userId, long version) {
+    void refusesChangedAccountsBeforeDecryption(Long seqUserId, long version) {
         when(accounts.findActiveAccount(12L)).thenReturn(
-                userId == null ? null : new RecoveryAccount(userId, "cipher", version));
+                seqUserId == null ? null : new RecoveryAccount(seqUserId, "cipher", version));
         when(tokens.findValidToken(34L)).thenReturn(TOKEN);
 
         assertThrows(RecoveryDeniedException.class, () -> recovery().preparePassword(GRANT, "TestPass12"));
@@ -124,8 +115,8 @@ public class RecoveryAuthorizationTest {
     /**
      * セッションの利用者・バージョン・期限のいずれかが発行情報と異なる場合は更新しない。
      *
-     * @param userId
-     *     セッションにある利用者ID
+     * @param seqUserId
+     *     セッションにあるユーザID
      * @param version
      *     セッションにある回復バージョン
      * @param seconds
@@ -133,13 +124,13 @@ public class RecoveryAuthorizationTest {
      */
     @ParameterizedTest
     @CsvSource({"12,1,0", "13,2,0", "12,2,1"})
-    void deniesMismatchedGrantAfterLocking(long userId, long version, long seconds) {
-        var grant = new RecoveryGrant(userId, 34L, version, EXPIRES.plusSeconds(seconds));
-        when(accounts.lockActiveAccount(userId)).thenReturn(ACCOUNT);
+    void deniesMismatchedGrantAfterLocking(long seqUserId, long version, long seconds) {
+        var grant = new RecoveryGrant(seqUserId, 34L, version, EXPIRES.plusSeconds(seconds));
+        when(accounts.lockActiveAccount(seqUserId)).thenReturn(ACCOUNT);
         when(tokens.lockToken(34L)).thenReturn(TOKEN);
 
         assertThrows(RecoveryDeniedException.class, () -> recovery().resetPassword(grant, HASH));
-        verify(accounts).lockActiveAccount(userId);
+        verify(accounts).lockActiveAccount(seqUserId);
         verify(tokens).lockToken(34L);
         verifyNoMoreInteractions(accounts, tokens);
     }
@@ -202,5 +193,15 @@ public class RecoveryAuthorizationTest {
                 () -> recovery().resetPassword(GRANT, HASH)));
         verify(accounts).lockActiveAccount(12L);
         verifyNoMoreInteractions(accounts, tokens);
+    }
+
+    /**
+     * 実際の検索・更新サービスを使用する回復処理を作る。
+     *
+     * @return 検証対象の回復処理
+     */
+    private AccountRecoveryServiceImpl recovery() {
+        return new AccountRecoveryServiceImpl(new PasswordConfig().passwordEncoder(), crypter,
+                accountRecoverySearchService, accountRecoveryUpdateService);
     }
 }

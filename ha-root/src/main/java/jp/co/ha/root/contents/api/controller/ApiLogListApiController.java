@@ -13,7 +13,7 @@ import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.api.request.ApiLogListApiRequest;
 import jp.co.ha.root.contents.api.response.ApiLogListApiResponse;
-import jp.co.ha.root.contents.api.service.ApiLogService;
+import jp.co.ha.root.contents.api.service.ApiLogListApiService;
 
 /**
  * API通信ログ一覧取得APIコントローラ
@@ -25,7 +25,7 @@ public class ApiLogListApiController
         extends BaseRootApiController<ApiLogListApiRequest, ApiLogListApiResponse> {
 
     /** 管理画面に返す API 通信ログとページ情報を取得するサービス */
-    private final ApiLogService apiLogService;
+    private final ApiLogListApiService apiLogListApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -34,13 +34,13 @@ public class ApiLogListApiController
      *     一覧 API ごとの 1 ページあたりの表示件数を供給する設定
      * @param slack
      *     管理 API で発生した異常を Slack に通知するためのコンポーネント
-     * @param apiLogService
+     * @param apiLogListApiService
      *     管理画面に返す API 通信ログとページ情報を取得するサービス
      */
     public ApiLogListApiController(ApplicationProperties applicationProperties,
-            SlackApiComponent slack, ApiLogService apiLogService) {
+            SlackApiComponent slack, ApiLogListApiService apiLogListApiService) {
         super(applicationProperties, slack);
-        this.apiLogService = apiLogService;
+        this.apiLogListApiService = apiLogListApiService;
     }
 
     /**
@@ -61,8 +61,8 @@ public class ApiLogListApiController
                 applicationProperties.apiPage());
 
         ApiLogListApiResponse response = getSuccessResponse();
-        response.setApiLogList(apiLogService.getApiLogList(pageable));
-        response.setPaging(apiLogService.getPagingView(pageable));
+        response.setApiLogList(apiLogListApiService.getApiLogList(pageable));
+        response.setPaging(apiLogListApiService.getPagingView(pageable));
 
         return ResponseEntity.ok(response);
     }

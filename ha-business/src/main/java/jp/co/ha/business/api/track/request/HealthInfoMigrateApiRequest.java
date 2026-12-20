@@ -30,7 +30,7 @@ public class HealthInfoMigrateApiRequest extends BaseTrackApiRequest
     /**
      * ユーザIDを返す
      *
-     * @return 対象のユーザを特定するID
+     * @return ユーザID
      */
     public Long getSeqUserId() {
         return seqUserId;
@@ -106,7 +106,7 @@ public class HealthInfoMigrateApiRequest extends BaseTrackApiRequest
         /** 標準体重 */
         @JsonProperty("standard_weight")
         private BigDecimal standardWeight;
-        /** 作成日時 */
+        /** 健康情報作成日時 */
         @JsonProperty("created_at")
         @JsonFormat(pattern = "yyyy/MM/dd HH:mm:ss", timezone = "Asia/Tokyo")
         private LocalDateTime createdAt;
@@ -114,7 +114,7 @@ public class HealthInfoMigrateApiRequest extends BaseTrackApiRequest
         /**
          * 健康情報IDを返す
          *
-         * @return 対象の健康情報レコードを特定するID
+         * @return 健康情報ID
          */
         public Long getSeqHealthInfoId() {
             return seqHealthInfoId;
@@ -207,19 +207,19 @@ public class HealthInfoMigrateApiRequest extends BaseTrackApiRequest
         }
 
         /**
-         * 作成日時を返す
+         * 健康情報作成日時を返す
          *
-         * @return 連携元で健康情報を作成した日時
+         * @return 連携元の健康情報作成日時
          */
         public LocalDateTime getCreatedAt() {
             return createdAt;
         }
 
         /**
-         * 作成日時を設定する
+         * 健康情報作成日時を設定する
          *
          * @param createdAt
-         *     作成日時
+         *     健康情報作成日時
          */
         public void setCreatedAt(LocalDateTime createdAt) {
             this.createdAt = createdAt;

@@ -20,26 +20,26 @@ import jp.co.ha.db.entity.RootLoginInfo;
 public class AdministratorQueryServiceImpl implements AdministratorQueryService {
 
     /** 有効な管理者の検索 */
-    private final RootLoginInfoSearchService search;
+    private final RootLoginInfoSearchService rootLoginInfoSearchService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param search
+     * @param rootLoginInfoSearchService
      *     有効な管理者の検索
      */
-    public AdministratorQueryServiceImpl(RootLoginInfoSearchService search) {
-        this.search = search;
+    public AdministratorQueryServiceImpl(RootLoginInfoSearchService rootLoginInfoSearchService) {
+        this.rootLoginInfoSearchService = rootLoginInfoSearchService;
     }
 
     @Override
-    public Optional<RootLoginInfo> findById(Long id) {
-        return search.findById(id)
+    public Optional<RootLoginInfo> findById(Long seqLoginId) {
+        return rootLoginInfoSearchService.findById(seqLoginId)
                 .filter(account -> PasswordConfig.isSupportedHash(account.getPassword()));
     }
 
     @Override
-    public List<CompositeRootUserInfo> findCompositeUserById(Long id) {
-        return search.findCompositeUserById(id);
+    public List<CompositeRootUserInfo> findCompositeUserById(Long seqLoginId) {
+        return rootLoginInfoSearchService.findCompositeUserById(seqLoginId);
     }
 }

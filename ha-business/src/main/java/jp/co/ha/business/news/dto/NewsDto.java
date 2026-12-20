@@ -30,7 +30,7 @@ public class NewsDto {
     /**
      * お知らせ情報IDを返す
      *
-     * @return 対象のお知らせレコードを特定するID
+     * @return お知らせ情報ID
      */
     public Long getSeqNewsInfoId() {
         return seqNewsInfoId;

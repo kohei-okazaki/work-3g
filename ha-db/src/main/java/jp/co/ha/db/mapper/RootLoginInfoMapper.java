@@ -36,16 +36,16 @@ public interface RootLoginInfoMapper {
      * IDで未削除の管理者を取得する。
      *
      * @param seqRootLoginInfoId
-     *     管理者ログインID
+     *     管理者サイトユーザログイン情報ID
      * @return 検索結果。該当しない場合はnull
      */
     RootLoginInfo findActiveById(@Param("seqRootLoginInfoId") Long seqRootLoginInfoId);
 
     /**
-     * ログインIDに紐づく管理者サイト複合ユーザ情報の一覧を検索する
+     * 管理者サイトユーザログイン情報IDに紐づく管理者サイト複合ユーザ情報の一覧を検索する
      *
      * @param seqRootLoginInfoId
-     *     ログインID
+     *     管理者サイトユーザログイン情報ID
      * @return 管理者サイト複合ユーザ情報
      */
     List<CompositeRootUserInfo> findActiveWithRoles(Long seqRootLoginInfoId);

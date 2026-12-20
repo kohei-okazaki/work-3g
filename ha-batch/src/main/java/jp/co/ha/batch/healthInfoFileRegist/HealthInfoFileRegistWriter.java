@@ -42,12 +42,12 @@ public class HealthInfoFileRegistWriter
     /** 健康情報を登録するAPIクライアント */
     private HealthInfoRegistApi api;
     /** 登録要求に必要なユーザのAPIキーを参照するコンポーネント */
-    private UserAccountService userComponent;
+    private UserAccountService userAccountService;
     /** 健康情報登録APIの接続先を取得するための設定 */
     private HealthInfoProperties prop;
     /** 登録APIの通信ログを組み立ててキューへ登録するコンポーネント */
     private ApiLogComponent apiLogComponent;
-    /** 登録できた健康情報のIDをステップ終了時に通知するコンポーネント */
+    /** 登録できた健康情報IDをステップ終了時に通知するコンポーネント */
     private SlackApiComponent slack;
     /** ステップ終了時に通知する登録済みの健康情報ID */
     private List<Long> seqHealthInfoIdList = new ArrayList<>();
@@ -57,23 +57,23 @@ public class HealthInfoFileRegistWriter
      *
      * @param api
      *     健康情報登録API
-     * @param userComponent
+     * @param userAccountService
      *     登録要求に必要なユーザのAPIキーを参照するコンポーネント
      * @param prop
      *     健康情報登録APIの接続先を取得するための設定
-     * @param apiCommunicationDataComponent
+     * @param apiLogComponent
      *     登録APIの通信ログを組み立ててキューへ登録するコンポーネント
      * @param slack
-     *     登録できた健康情報のIDをステップ終了時に通知するコンポーネント
+     *     登録できた健康情報IDをステップ終了時に通知するコンポーネント
      */
     public HealthInfoFileRegistWriter(HealthInfoRegistApi api,
-            UserAccountService userComponent, HealthInfoProperties prop,
-            ApiLogComponent apiCommunicationDataComponent,
+            UserAccountService userAccountService, HealthInfoProperties prop,
+            ApiLogComponent apiLogComponent,
             SlackApiComponent slack) {
         this.api = api;
-        this.userComponent = userComponent;
+        this.userAccountService = userAccountService;
         this.prop = prop;
-        this.apiLogComponent = apiCommunicationDataComponent;
+        this.apiLogComponent = apiLogComponent;
         this.slack = slack;
     }
 
@@ -84,7 +84,7 @@ public class HealthInfoFileRegistWriter
         for (HealthInfoRegistApiRequest request : chunk.getItems()) {
 
             // ユーザ情報.APIキーを取得
-            User user = userComponent.findById(request.getSeqUserId())
+            User user = userAccountService.findById(request.getSeqUserId())
                     .orElseThrow(() -> new BusinessException(DB_NO_DATA,
                             "ユーザ情報が存在しません. seq_user_id=" + request.getSeqUserId()));
 

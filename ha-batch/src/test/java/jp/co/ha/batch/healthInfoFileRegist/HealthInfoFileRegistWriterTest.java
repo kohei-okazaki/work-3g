@@ -34,11 +34,11 @@ public class HealthInfoFileRegistWriterTest {
     /** 登録APIへの送信を記録する。 */
     private HealthInfoRegistApi api;
     /** ユーザ照会結果を制御する。 */
-    private UserAccountService users;
+    private UserAccountService userAccountService;
     /** 登録先の設定。 */
     private HealthInfoProperties properties;
     /** 通信ログの送信先。 */
-    private ApiLogComponent logs;
+    private ApiLogComponent apiLogComponent;
     /** 登録結果の通知先。 */
     private SlackApiComponent slack;
     /** 外部通信を分離した登録処理。 */
@@ -48,26 +48,12 @@ public class HealthInfoFileRegistWriterTest {
     @org.junit.jupiter.api.BeforeEach
     void setUp() {
         api = mock();
-        users = mock();
+        userAccountService = mock();
         properties = mock();
-        logs = mock();
+        apiLogComponent = mock();
         slack = mock();
-        writer = new HealthInfoFileRegistWriter(api, users, properties, logs, slack);
-    }
-
-    /**
-     * 登録されたIDを含む応答を用意する。
-     *
-     * @param id
-     *     健康情報ID
-     * @return 登録APIの応答
-     */
-    private HealthInfoRegistApiResponse response(long id) {
-        var response = new HealthInfoRegistApiResponse();
-        var detail = new HealthInfoRegistApiResponse.HealthInfo();
-        detail.setSeqHealthInfoId(id);
-        response.setHealthInfo(detail);
-        return response;
+        writer = new HealthInfoFileRegistWriter(api, userAccountService,
+                properties, apiLogComponent, slack);
     }
 
     /**
@@ -81,18 +67,18 @@ public class HealthInfoFileRegistWriterTest {
         var request = new HealthInfoRegistApiRequest();
         request.setSeqUserId(7L);
         request.setTransactionId("tx");
-        when(users.findById(7L)).thenReturn(Optional.of(new User()));
+        when(userAccountService.findById(7L)).thenReturn(Optional.of(new User()));
         when(properties.healthInfoApiUrl()).thenReturn("https://example.invalid/");
         when(api.callApi(eq(request), any())).thenReturn(response(31), null,
                 new HealthInfoRegistApiResponse(), response(42));
         ApiLogQueuePayload payload = mock();
-        when(logs.getPayload4AppApi(eq(api), any(), eq(request), any(), eq("tx"))).thenReturn(payload);
+        when(apiLogComponent.getPayload4AppApi(eq(api), any(), eq(request), any(), eq("tx"))).thenReturn(payload);
         writer.write(Chunk.of(request, request));
         writer.write(Chunk.of(request, request));
         var connection = ArgumentCaptor.forClass(ApiConnectInfo.class);
         verify(api, times(4)).callApi(eq(request), connection.capture());
         assertEquals("https://example.invalid/7/healthinfo", connection.getValue().getUrlSupplier().get());
-        verify(logs, times(4)).registQueue(payload);
+        verify(apiLogComponent, times(4)).registQueue(payload);
         verifyNoInteractions(slack);
         StepExecution step = mock();
         when(step.getExitStatus()).thenReturn(ExitStatus.COMPLETED);
@@ -113,7 +99,7 @@ public class HealthInfoFileRegistWriterTest {
         StepExecution step = mock();
         when(step.getExitStatus()).thenReturn(ExitStatus.COMPLETED);
         assertSame(ExitStatus.COMPLETED, writer.afterStep(step));
-        verifyNoInteractions(users, api, logs, slack);
+        verifyNoInteractions(userAccountService, api, apiLogComponent, slack);
     }
 
     /**
@@ -126,10 +112,25 @@ public class HealthInfoFileRegistWriterTest {
     void missingUser() throws Exception {
         var request = new HealthInfoRegistApiRequest();
         request.setSeqUserId(9L);
-        when(users.findById(9L)).thenReturn(Optional.empty());
+        when(userAccountService.findById(9L)).thenReturn(Optional.empty());
         var chunk = Chunk.of(request);
         var error = assertThrows(BusinessException.class, () -> writer.write(chunk));
         assertEquals(jp.co.ha.common.exception.CommonErrorCode.DB_NO_DATA, error.getErrorCode());
-        verifyNoInteractions(api, logs, slack);
+        verifyNoInteractions(api, apiLogComponent, slack);
+    }
+
+    /**
+     * 登録された健康情報IDを含む応答を用意する。
+     *
+     * @param seqHealthInfoId
+     *     健康情報ID
+     * @return 登録APIの応答
+     */
+    private HealthInfoRegistApiResponse response(long seqHealthInfoId) {
+        var response = new HealthInfoRegistApiResponse();
+        var detail = new HealthInfoRegistApiResponse.HealthInfo();
+        detail.setSeqHealthInfoId(seqHealthInfoId);
+        response.setHealthInfo(detail);
+        return response;
     }
 }

@@ -42,9 +42,9 @@ import jp.co.ha.db.entity.RootUserRoleMngMt;
 import jp.co.ha.root.contents.user.request.UserEditApiRequest;
 import jp.co.ha.root.contents.user.request.UserEntryApiRequest;
 import jp.co.ha.root.contents.user.request.UserRetrieveApiRequest;
-import jp.co.ha.root.contents.user.service.impl.AdministratorRegistrationApiServiceImpl;
-import jp.co.ha.root.contents.user.service.impl.AdministratorUpdateApiServiceImpl;
-import jp.co.ha.root.contents.user.service.impl.AdministratorViewServiceImpl;
+import jp.co.ha.root.contents.user.service.impl.UserEntryApiServiceImpl;
+import jp.co.ha.root.contents.user.service.impl.UserEditApiServiceImpl;
+import jp.co.ha.root.contents.user.service.impl.UserRetrieveServiceImpl;
 import jp.co.ha.root.type.RootApiResult;
 
 /**
@@ -67,7 +67,7 @@ public class RootUserApiTest {
         when(search.findCompositeUserById(42L))
                 .thenReturn(List.of(firstRole, secondRole));
         UserRetrieveController controller =
-                new UserRetrieveController(null, null, new AdministratorViewServiceImpl(
+                new UserRetrieveController(null, null, new UserRetrieveServiceImpl(
                         new AdministratorQueryServiceImpl(search)));
 
         var response = controller.retrieve(new UserRetrieveApiRequest(), 42L);
@@ -89,7 +89,7 @@ public class RootUserApiTest {
     void rejectsPasswordMismatchBeforeOpeningTransaction() {
         PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
         UserEntryApiController controller =
-                new UserEntryApiController(null, null, new AdministratorRegistrationApiServiceImpl(
+                new UserEntryApiController(null, null, new UserEntryApiServiceImpl(
                         instantiateClass(
                                 getResolvableConstructor(AdministratorRegistrationServiceImpl.class),
                                 null, null, null, null, null, new UserWriteTransaction(new TransactionTemplate(transactions)))));
@@ -129,7 +129,7 @@ public class RootUserApiTest {
         var update = mock(RootLoginInfoWriteService.class);
         var controller =
                 new UserEditApiController(null, mock(SlackApiComponent.class),
-                        new AdministratorUpdateApiServiceImpl(
+                        new UserEditApiServiceImpl(
                                 instantiateClass(
                                         getResolvableConstructor(AdministratorUpdateServiceImpl.class),
                                 search, update, null, null, null, new UserWriteTransaction(new TransactionTemplate(transactions)))));
@@ -178,7 +178,7 @@ public class RootUserApiTest {
         when(transactions.getTransaction(any())).thenReturn(tx);
         UserEntryApiController controller =
                 new UserEntryApiController(null, mock(SlackApiComponent.class),
-                        new AdministratorRegistrationApiServiceImpl(
+                        new UserEntryApiServiceImpl(
                                 instantiateClass(
                                         getResolvableConstructor(AdministratorRegistrationServiceImpl.class),
                                 roles, roleGroup, roleAssignment, create, encoder, new UserWriteTransaction(new TransactionTemplate(transactions)))));
@@ -227,7 +227,7 @@ public class RootUserApiTest {
         when(transactions.getTransaction(any())).thenReturn(tx);
         UserEditApiController controller =
                 new UserEditApiController(null, mock(SlackApiComponent.class),
-                        new AdministratorUpdateApiServiceImpl(
+                        new UserEditApiServiceImpl(
                                 instantiateClass(
                                         getResolvableConstructor(AdministratorUpdateServiceImpl.class),
                                 search, update, remove, roles, encoder, new UserWriteTransaction(new TransactionTemplate(transactions)))));
@@ -274,7 +274,7 @@ public class RootUserApiTest {
         when(transactions.getTransaction(any())).thenReturn(tx);
         SlackApiComponent slack = mock(SlackApiComponent.class);
         UserEditApiController controller =
-                new UserEditApiController(null, slack, new AdministratorUpdateApiServiceImpl(
+                new UserEditApiController(null, slack, new UserEditApiServiceImpl(
                         instantiateClass(getResolvableConstructor(AdministratorUpdateServiceImpl.class),
                                 search, null, remove, null, null, new UserWriteTransaction(new TransactionTemplate(transactions)))));
 

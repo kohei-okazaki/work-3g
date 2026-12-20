@@ -29,7 +29,7 @@ import jp.co.ha.business.appuser.service.impl.AppUserMaintenanceServiceImpl;
 import jp.co.ha.business.db.crud.RootUserNoteInfoSearchService;
 import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.root.contents.appuser.controller.AppUserEditApiController;
-import jp.co.ha.root.contents.appuser.service.impl.AppUserEditServiceImpl;
+import jp.co.ha.root.contents.appuser.service.impl.AppUserEditApiServiceImpl;
 import jp.co.ha.root.contents.note.controller.NoteListApiController;
 import jp.co.ha.root.contents.note.service.impl.NoteServiceTestFactory;
 import jp.co.ha.root.type.RootApiResult;
@@ -54,7 +54,7 @@ public class BaseRootApiControllerTest {
     void reportsMalformedNumber(Class<?> type) {
         var slack = mock(SlackApiComponent.class);
         var controller =
-                new AppUserEditApiController(null, slack, new AppUserEditServiceImpl(
+                new AppUserEditApiController(null, slack, new AppUserEditApiServiceImpl(
                         new AppUserMaintenanceServiceImpl(null)));
         var cause = mock(InvalidFormatException.class);
         doReturn(type).when(cause).getTargetType();
@@ -77,7 +77,7 @@ public class BaseRootApiControllerTest {
     void hidesUnsupportedFormatDetails() {
         var slack = mock(SlackApiComponent.class);
         var controller =
-                new AppUserEditApiController(null, slack, new AppUserEditServiceImpl(
+                new AppUserEditApiController(null, slack, new AppUserEditApiServiceImpl(
                         new AppUserMaintenanceServiceImpl(null)));
         var cause = mock(InvalidFormatException.class);
         doReturn(Boolean.class).when(cause).getTargetType();
@@ -113,7 +113,7 @@ public class BaseRootApiControllerTest {
         var users = mock(UserAccountService.class);
         var slack = mock(SlackApiComponent.class);
         var mvc = MockMvcBuilders
-                .standaloneSetup(new AppUserEditApiController(null, slack, new AppUserEditServiceImpl(
+                .standaloneSetup(new AppUserEditApiController(null, slack, new AppUserEditApiServiceImpl(
                         new AppUserMaintenanceServiceImpl(users))))
                 .build();
 
@@ -135,7 +135,7 @@ public class BaseRootApiControllerTest {
     void mapsDateAndRoutingExceptionsToBadRequests() {
         var slack = mock(SlackApiComponent.class);
         var controller =
-                new AppUserEditApiController(null, slack, new AppUserEditServiceImpl(
+                new AppUserEditApiController(null, slack, new AppUserEditApiServiceImpl(
                         new AppUserMaintenanceServiceImpl(null)));
         var date = new DateTimeParseException("invalid", "sample", 0);
         var route = new NoHandlerFoundException("GET", "/unknown", new HttpHeaders());
@@ -163,7 +163,7 @@ public class BaseRootApiControllerTest {
         UserAccountService users = mock(UserAccountService.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
         AppUserEditApiController controller =
-                new AppUserEditApiController(null, slack, new AppUserEditServiceImpl(
+                new AppUserEditApiController(null, slack, new AppUserEditApiServiceImpl(
                         new AppUserMaintenanceServiceImpl(users)));
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
@@ -193,7 +193,7 @@ public class BaseRootApiControllerTest {
         UserAccountService users = mock(UserAccountService.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
         AppUserEditApiController controller =
-                new AppUserEditApiController(null, slack, new AppUserEditServiceImpl(
+                new AppUserEditApiController(null, slack, new AppUserEditApiServiceImpl(
                         new AppUserMaintenanceServiceImpl(users)));
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
@@ -224,7 +224,8 @@ public class BaseRootApiControllerTest {
         SlackApiComponent slack = mock(SlackApiComponent.class);
         NoteListApiController controller = instantiateClass(
                 getResolvableConstructor(NoteListApiController.class),
-                        null, slack, NoteServiceTestFactory.create(null, search, null, slack));
+                        null, slack,
+                        new NoteServiceTestFactory(null, search, null, slack).list());
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
         mvc.perform(get("/api/root/note"))

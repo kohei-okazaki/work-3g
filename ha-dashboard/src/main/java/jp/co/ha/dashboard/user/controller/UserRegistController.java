@@ -25,7 +25,7 @@ import jp.co.ha.common.web.controller.BaseWizardController;
 import jp.co.ha.dashboard.security.MultiSubmitToken;
 import jp.co.ha.dashboard.security.NonAuth;
 import jp.co.ha.dashboard.user.form.UserRegistForm;
-import jp.co.ha.dashboard.user.service.UserFormService;
+import jp.co.ha.dashboard.user.service.UserRegistService;
 import jp.co.ha.dashboard.user.validate.UserRegistValidator;
 
 /**
@@ -41,21 +41,21 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
     private static final String SESSION_KEY_FORM = "userRegistForm";
 
     /** 利用者の登録・設定 */
-    private final UserFormService service;
+    private final UserRegistService userRegistService;
     /** 確定前の入力を保持するセッション */
     private final SessionComponent sessionComponent;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param service
+     * @param userRegistService
      *     利用者の登録・設定
      * @param sessionComponent
      *     確定前の入力を保持するセッション
      */
-    UserRegistController(UserFormService service,
+    UserRegistController(UserRegistService userRegistService,
             SessionComponent sessionComponent) {
-        this.service = service;
+        this.userRegistService = userRegistService;
         this.sessionComponent = sessionComponent;
     }
 
@@ -93,7 +93,7 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
             return getView(model, ACCOUNT_REGIST_INPUT);
         }
 
-        if (service.isExistByMailAddress(form.getMailAddress())) {
+        if (userRegistService.isExistByMailAddress(form.getMailAddress())) {
             model.addAttribute("errorMessage", "指定されたメールアドレスは既に登録されています");
             return getView(model, ACCOUNT_REGIST_INPUT);
         }
@@ -117,7 +117,7 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
                 .orElseThrow(() -> new BusinessException(ILLEGAL_ACCESS_ERROR,
                         "不正リクエストエラーです"));
 
-        service.register(regForm);
+        userRegistService.register(regForm);
         sessionComponent.removeValue(request.getSession(), SESSION_KEY_FORM);
 
         return getView(model, ACCOUNT_REGIST_COMPLETE);

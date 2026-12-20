@@ -12,19 +12,19 @@ public interface NewsMaintenanceService {
     /**
      * 管理情報と本文を順に削除してから通知する。
      *
-     * @param id
-     *     お知らせ情報 ID
+     * @param seqNewsInfoId
+     *     お知らせ情報ID
      * @return 対象が存在して削除した場合は true
      * @throws BaseException
      *     業務処理に失敗した場合
      */
-    boolean delete(Long id) throws BaseException;
+    boolean delete(Long seqNewsInfoId) throws BaseException;
 
     /**
      * 公開中のお知らせのキー、ID、タグを維持して本文を差し替える。
      *
-     * @param id
-     *     お知らせ情報 ID
+     * @param seqNewsInfoId
+     *     お知らせ情報ID
      * @param title
      *     題名
      * @param date
@@ -35,5 +35,5 @@ public interface NewsMaintenanceService {
      * @throws BaseException
      *     業務処理に失敗した場合
      */
-    boolean edit(Long id, String title, String date, String detail) throws BaseException;
+    boolean edit(Long seqNewsInfoId, String title, String date, String detail) throws BaseException;
 }

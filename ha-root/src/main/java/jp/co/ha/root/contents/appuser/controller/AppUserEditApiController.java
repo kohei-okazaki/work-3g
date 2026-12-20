@@ -15,7 +15,7 @@ import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.appuser.request.AppUserEditApiRequest;
 import jp.co.ha.root.contents.appuser.response.AppUserEditApiResponse;
-import jp.co.ha.root.contents.appuser.service.AppUserEditService;
+import jp.co.ha.root.contents.appuser.service.AppUserEditApiService;
 
 /**
  * ユーザ情報編集APIコントローラ
@@ -27,7 +27,7 @@ public class AppUserEditApiController
         extends BaseRootApiController<AppUserEditApiRequest, AppUserEditApiResponse> {
 
     /** 利用者編集 */
-    private final AppUserEditService service;
+    private final AppUserEditApiService appUserEditApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -36,14 +36,14 @@ public class AppUserEditApiController
      *     管理 API の設定
      * @param slack
      *     共通エラー通知
-     * @param service
+     * @param appUserEditApiService
      *     利用者編集
      */
     public AppUserEditApiController(ApplicationProperties applicationProperties,
             SlackApiComponent slack,
-            AppUserEditService service) {
+            AppUserEditApiService appUserEditApiService) {
         super(applicationProperties, slack);
-        this.service = service;
+        this.appUserEditApiService = appUserEditApiService;
     }
 
     /**
@@ -61,7 +61,7 @@ public class AppUserEditApiController
     public ResponseEntity<AppUserEditApiResponse> edit(
             @PathVariable(name = "seq_user_id", required = true) Long seqUserId,
             @Valid @RequestBody AppUserEditApiRequest request) throws BaseException {
-        if (!service.edit(seqUserId, request)) {
+        if (!appUserEditApiService.edit(seqUserId, request)) {
             return ResponseEntity.badRequest().body(getErrorResponse("user is not found"));
         }
         return ResponseEntity.ok(getSuccessResponse());

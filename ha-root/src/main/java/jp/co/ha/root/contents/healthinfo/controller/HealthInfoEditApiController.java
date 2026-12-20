@@ -15,7 +15,7 @@ import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.healthinfo.request.HealthInfoEditApiRequest;
 import jp.co.ha.root.contents.healthinfo.response.HealthInfoEditApiResponse;
-import jp.co.ha.root.contents.healthinfo.service.HealthEditService;
+import jp.co.ha.root.contents.healthinfo.service.HealthInfoEditApiService;
 
 /**
  * 健康情報編集APIコントローラ
@@ -27,7 +27,7 @@ public class HealthInfoEditApiController extends
         BaseRootApiController<HealthInfoEditApiRequest, HealthInfoEditApiResponse> {
 
     /** 健康情報の編集 */
-    private final HealthEditService service;
+    private final HealthInfoEditApiService healthInfoEditApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -36,14 +36,14 @@ public class HealthInfoEditApiController extends
      *     管理 API の設定
      * @param slack
      *     共通エラー通知
-     * @param service
+     * @param healthInfoEditApiService
      *     健康情報の編集
      */
     public HealthInfoEditApiController(ApplicationProperties applicationProperties,
             SlackApiComponent slack,
-            HealthEditService service) {
+            HealthInfoEditApiService healthInfoEditApiService) {
         super(applicationProperties, slack);
-        this.service = service;
+        this.healthInfoEditApiService = healthInfoEditApiService;
     }
 
     /**
@@ -61,7 +61,7 @@ public class HealthInfoEditApiController extends
     public ResponseEntity<HealthInfoEditApiResponse> edit(
             @PathVariable(name = "seq_health_info_id", required = true) Long seqHealthInfoId,
             @Valid @RequestBody HealthInfoEditApiRequest request) throws BaseException {
-        if (!service.edit(seqHealthInfoId, request)) {
+        if (!healthInfoEditApiService.edit(seqHealthInfoId, request)) {
             return ResponseEntity.badRequest()
                     .body(getErrorResponse("health_info is not found"));
         }

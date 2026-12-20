@@ -55,7 +55,7 @@ public class AwsSesComponentTest {
     /** 架空の送信元。 */
     private static final String FROM = "system@example.test";
     /** メール操作の検証対象。 */
-    private AwsSesComponent component;
+    private AwsSesComponent ses;
 
     /**
      * 外部設定に依存しない送信元と本文を用意する。
@@ -71,7 +71,7 @@ public class AwsSesComponentTest {
                 1000, 1000, 1000, 1000, false, "unit", 1000, 1000, 1000, 1000);
         var ssm = mock(AwsSystemsManagerComponent.class);
         var templates = new Configuration(Configuration.getVersion());
-        component = new AwsSesComponent(settings, mock(AwsAuthComponent.class),
+        ses = new AwsSesComponent(settings, mock(AwsAuthComponent.class),
                 ssm, templates);
         clients = mockStatic(SesClient.class);
         clients.when(SesClient::builder).thenReturn(builder);
@@ -100,8 +100,8 @@ public class AwsSesComponentTest {
         when(response.responseMetadata().requestId()).thenReturn("", "request-id");
         when(client.verifyEmailIdentity(VerifyEmailIdentityRequest.builder().emailAddress(TO).build()))
                 .thenReturn(response);
-        assertEquals(VerifyResultType.of("1"), component.verifyEmailAddress(TO));
-        assertEquals(VerifyResultType.of("0"), component.verifyEmailAddress(TO));
+        assertEquals(VerifyResultType.of("1"), ses.verifyEmailAddress(TO));
+        assertEquals(VerifyResultType.of("0"), ses.verifyEmailAddress(TO));
     }
 
     /**
@@ -113,7 +113,7 @@ public class AwsSesComponentTest {
     @Test
     void sendsHtmlNotification() throws BaseException {
         when(client.sendEmail(any(SendEmailRequest.class))).thenReturn(SendEmailResponse.builder().build());
-        assertEquals(EmailSendResultType.SUCCESS, component.sendMail(TO, "通知",
+        assertEquals(EmailSendResultType.SUCCESS, ses.sendMail(TO, "通知",
                 MailTemplateKey.ACCOUNT_RECOVERY_TEMPLATE, Map.of("name", "テスト")));
         var request = ArgumentCaptor.forClass(SendEmailRequest.class);
         verify(client).sendEmail(request.capture());
@@ -134,7 +134,7 @@ public class AwsSesComponentTest {
     @ParameterizedTest
     @NullAndEmptySource
     void rejectsMissingTemplate(String id) {
-        var error = assertThrows(BaseException.class, () -> component.sendMail(TO, "通知", id, Map.of()));
+        var error = assertThrows(BaseException.class, () -> ses.sendMail(TO, "通知", id, Map.of()));
         assertEquals(CommonErrorCode.MAIL_TEMPLATE_REQUIED_ERROR, error.getErrorCode());
         verify(client, never()).sendEmail(any(SendEmailRequest.class));
         verify(client).close();
@@ -145,7 +145,7 @@ public class AwsSesComponentTest {
     void translatesUnverifiedDomain() {
         var failure = MailFromDomainNotVerifiedException.builder().message("unverified").build();
         when(client.sendEmail(any(SendEmailRequest.class))).thenThrow(failure);
-        var error = assertThrows(BaseException.class, () -> component.sendMail(TO, "通知",
+        var error = assertThrows(BaseException.class, () -> ses.sendMail(TO, "通知",
                 MailTemplateKey.ACCOUNT_RECOVERY_TEMPLATE, Map.of("name", "test")));
         assertEquals(CommonErrorCode.AWS_SES_MAIL_ADDRESS_VERRIFIED_ERROR, error.getErrorCode());
         assertSame(failure, error.getCause());
@@ -171,7 +171,7 @@ public class AwsSesComponentTest {
             failure.awsErrorDetails(AwsErrorDetails.builder().errorCode(code).build());
         }
         when(client.sendEmail(any(SendEmailRequest.class))).thenThrow(failure.build());
-        assertEquals(expected, component.sendAccountRecoveryMail(TO, "通知", Map.of("name", "test")));
+        assertEquals(expected, ses.sendAccountRecoveryMail(TO, "通知", Map.of("name", "test")));
         verify(client).close();
     }
 
@@ -191,11 +191,11 @@ public class AwsSesComponentTest {
     /** テンプレート展開または接続準備の失敗は送信前に確定する。 */
     @Test
     void rejectsBeforeDelivery() {
-        assertEquals(RecoveryDeliveryResult.REJECTED, component.sendAccountRecoveryMail(TO, "通知", Map.of()));
+        assertEquals(RecoveryDeliveryResult.REJECTED, ses.sendAccountRecoveryMail(TO, "通知", Map.of()));
         verify(builder, never()).build();
         when(builder.build()).thenThrow(new IllegalStateException("invalid configuration"));
         assertEquals(RecoveryDeliveryResult.REJECTED,
-                component.sendAccountRecoveryMail(TO, "通知", Map.of("name", "test")));
+                ses.sendAccountRecoveryMail(TO, "通知", Map.of("name", "test")));
         verifyNoInteractions(client);
     }
 }

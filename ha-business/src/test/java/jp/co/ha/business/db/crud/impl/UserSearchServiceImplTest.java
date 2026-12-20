@@ -71,7 +71,7 @@ public class UserSearchServiceImplTest {
     }
 
     /**
-     * 件数検索では利用者IDの指定にかかわらず削除済みを除外する。
+     * 件数検索ではユーザIDの指定にかかわらず削除済みを除外する。
      */
     @Test
     void countsAllOrOneActiveUser() {
@@ -85,7 +85,7 @@ public class UserSearchServiceImplTest {
     }
 
     /**
-     * 管理一覧のページと並び順、詳細の利用者IDをそれぞれの検索に引き継ぐ。
+     * 管理一覧のページと並び順、詳細のユーザIDをそれぞれの検索に引き継ぐ。
      */
     @Test
     void searchesUserDetailsAndOrderedPage() {

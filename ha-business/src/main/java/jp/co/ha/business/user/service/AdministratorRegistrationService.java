@@ -14,7 +14,7 @@ public interface AdministratorRegistrationService {
      *     入力パスワード
      * @param confirmation
      *     確認用パスワード
-     * @return 登録した管理者 ID
+     * @return 登録した管理者サイトユーザログイン情報ID
      */
     Long register(String password, String confirmation);
 }

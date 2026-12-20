@@ -18,7 +18,7 @@ import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.user.request.UserEntryApiRequest;
 import jp.co.ha.root.contents.user.response.UserEntryApiResponse;
-import jp.co.ha.root.contents.user.service.AdministratorRegistrationApiService;
+import jp.co.ha.root.contents.user.service.UserEntryApiService;
 
 /**
  * ユーザ登録APIコントローラ
@@ -34,7 +34,7 @@ public class UserEntryApiController
             .getLogger(UserEntryApiController.class);
 
     /** 管理者の登録・更新 */
-    private final AdministratorRegistrationApiService service;
+    private final UserEntryApiService userEntryApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -43,18 +43,17 @@ public class UserEntryApiController
      *     管理 API の設定
      * @param slack
      *     共通エラー通知
-     * @param service
+     * @param userEntryApiService
      *     管理者の登録・更新
      */
     public UserEntryApiController(ApplicationProperties applicationProperties,
-            SlackApiComponent slack,
-            AdministratorRegistrationApiService service) {
+            SlackApiComponent slack, UserEntryApiService userEntryApiService) {
         super(applicationProperties, slack);
-        this.service = service;
+        this.userEntryApiService = userEntryApiService;
     }
 
     /**
-     * 管理者を登録し、書き込みの確定後に採番したログインIDを返す。
+     * 管理者を登録し、書き込みの確定後に採番した管理者サイトユーザログイン情報IDを返す。
      *
      * @param request
      *     ユーザ登録APIリクエスト
@@ -65,7 +64,7 @@ public class UserEntryApiController
             @Valid @RequestBody UserEntryApiRequest request) {
         Long seqLoginId;
         try {
-            seqLoginId = service.entry(request);
+            seqLoginId = userEntryApiService.entry(request);
         } catch (InvalidAdministratorInput e) {
             return ResponseEntity.badRequest().body(getErrorResponse(e.getMessage()));
         } catch (WriteFailure e) {

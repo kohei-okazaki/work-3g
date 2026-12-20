@@ -5,8 +5,6 @@ import static jp.co.ha.dashboard.view.DashboardView.HEALTH_INFO_COMPLETE;
 import static jp.co.ha.dashboard.view.DashboardView.HEALTH_INFO_CONFIRM;
 import static jp.co.ha.dashboard.view.DashboardView.HEALTH_INFO_INPUT;
 
-import java.util.List;
-
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -23,25 +21,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 
 import jp.co.ha.business.exception.BusinessException;
-import jp.co.ha.business.io.file.excel.model.HealthInfoExcelComponent;
 import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.common.io.file.csv.CsvDownloadOptions;
-import jp.co.ha.common.io.file.csv.service.CsvDownloadService;
-import jp.co.ha.common.io.file.excel.ExcelConfig;
-import jp.co.ha.common.io.file.excel.ExcelConfig.ExcelConfigBuilder;
-import jp.co.ha.common.io.file.excel.service.ExcelDownloadService;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.common.web.controller.BaseWizardController;
-import jp.co.ha.dashboard.healthinfo.dto.HealthInfoCsvDownloadModel;
 import jp.co.ha.dashboard.healthinfo.form.HealthInfoForm;
-import jp.co.ha.dashboard.healthinfo.service.HealthHistoryViewService;
-import jp.co.ha.dashboard.healthinfo.service.HealthInfoService;
-import jp.co.ha.dashboard.healthinfo.service.annotation.HealthInfoDownloadCsv;
-import jp.co.ha.dashboard.healthinfo.service.annotation.HealthInfoDownloadExcel;
+import jp.co.ha.dashboard.healthinfo.service.HealthInfoRegistService;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.dashboard.security.MultiSubmitToken;
-import jp.co.ha.db.entity.HealthInfo;
-import jp.co.ha.db.entity.HealthInfoFileSetting;
 
 /**
  * 健康管理_健康情報登録画面コントローラ
@@ -52,41 +38,23 @@ import jp.co.ha.db.entity.HealthInfoFileSetting;
 @RequestMapping("healthinfo")
 public class HealthInfoRegistController implements BaseWizardController<HealthInfoForm> {
 
-    /** 入力された健康情報の登録、確認メールの依頼、ファイル出力用データの準備を行うサービス */
-    private final HealthInfoService healthInfoService;
-    /** 登録済みの健康情報を Excel ダウンロード用のビューに変換するサービス */
-    private final ExcelDownloadService<HealthInfoExcelComponent> excelDownloadService;
-    /** 登録済みの健康情報を利用者の出力設定に従って CSV に書き出すサービス */
-    private final CsvDownloadService<HealthInfoCsvDownloadModel> csvDownloadService;
-    /** 入力確認から登録完了まで利用者 ID と健康情報フォームを保持するコンポーネント */
+    /** 健康情報の登録と登録結果の出力 */
+    private final HealthInfoRegistService healthInfoRegistService;
+    /** 確認済みの入力情報を保持するセッション */
     private final SessionComponent sessionComponent;
-    /** 本人の登録履歴と出力設定 */
-    private final HealthHistoryViewService history;
 
     /**
-     * 処理に必要な依存関係を初期化する。
+     * 画面処理に必要な依存関係を受け取る。
      *
-     * @param healthInfoService
-     *     入力された健康情報の登録、確認メールの依頼、ファイル出力用データの準備を行うサービス
-     * @param excelDownloadService
-     *     登録済みの健康情報を Excel ダウンロード用のビューに変換するサービス
-     * @param csvDownloadService
-     *     登録済みの健康情報を利用者の出力設定に従って CSV に書き出すサービス
+     * @param healthInfoRegistService
+     *     健康情報の登録と登録結果の出力
      * @param sessionComponent
-     *     入力確認から登録完了まで利用者 ID と健康情報フォームを保持するコンポーネント
-     * @param history
-     *     健康情報ファイル設定
+     *     確認済みの入力情報を保持するセッション
      */
-    HealthInfoRegistController(HealthInfoService healthInfoService,
-            @HealthInfoDownloadExcel ExcelDownloadService<HealthInfoExcelComponent> excelDownloadService,
-            @HealthInfoDownloadCsv CsvDownloadService<HealthInfoCsvDownloadModel> csvDownloadService,
-            SessionComponent sessionComponent,
-            HealthHistoryViewService history) {
-        this.healthInfoService = healthInfoService;
-        this.excelDownloadService = excelDownloadService;
-        this.csvDownloadService = csvDownloadService;
+    HealthInfoRegistController(HealthInfoRegistService healthInfoRegistService,
+            SessionComponent sessionComponent) {
+        this.healthInfoRegistService = healthInfoRegistService;
         this.sessionComponent = sessionComponent;
-        this.history = history;
     }
 
     /**
@@ -134,7 +102,7 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
                 .orElseThrow(() -> new BusinessException(ILLEGAL_ACCESS_ERROR,
                         "不正リクエストエラーです"));
 
-        history.complete(healthInfoForm, DashboardAuthInfo.requireUserId(request), model);
+        healthInfoRegistService.complete(healthInfoForm, DashboardAuthInfo.requireUserId(request), model);
 
         // CSVダウンロード時の健康情報IDの取得のため改めてsessionに設定
         sessionComponent.setValue(request.getSession(), "healthInfoForm",
@@ -164,14 +132,8 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
                 .orElseThrow(() -> new BusinessException(ILLEGAL_ACCESS_ERROR,
                         "不正リクエストエラーです"));
 
-        List<HealthInfo> healthInfoList = history.forDownload(
-                healthInfoForm.getSeqHealthInfoId(), seqUserId);
-        HealthInfo entity = healthInfoList.getFirst();
-        HealthInfoExcelComponent component = new HealthInfoExcelComponent();
-        component.setHealthInfo(entity);
-
-        return new ModelAndView(
-                excelDownloadService.download(component, getExcelConfig(seqUserId)));
+        return new ModelAndView(healthInfoRegistService.excelDownload(
+                healthInfoForm.getSeqHealthInfoId(), seqUserId));
     }
 
     /**
@@ -199,37 +161,7 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
                 .orElseThrow(() -> new BusinessException(ILLEGAL_ACCESS_ERROR,
                         "不正リクエストエラーです"));
 
-        List<HealthInfo> healthInfoList = history.forDownload(
-                healthInfoForm.getSeqHealthInfoId(), seqUserId);
-
-        // 健康情報ファイル設定情報 取得
-        HealthInfoFileSetting fileSetting = history.settings(seqUserId);
-        // CSV設定情報取得
-        CsvDownloadOptions conf = healthInfoService.getCsvDownloadOptions(fileSetting);
-
-        csvDownloadService.download(response, conf,
-                healthInfoService.toModelList(healthInfoList));
-    }
-
-    /**
-     * Excel設定情報を取得
-     *
-     * @param seqUserId
-     *     ユーザID
-     * @return Excel設定情報
-     * @throws BaseException
-     *     健康情報の Excel 出力設定を取得できない場合
-     */
-    private ExcelConfig getExcelConfig(Long seqUserId) throws BaseException {
-
-        // 健康情報ファイル設定情報 取得
-        HealthInfoFileSetting fileSetting = history.settings(seqUserId);
-
-        return new ExcelConfigBuilder(null)
-                .hasHeader(fileSetting.getHeaderFlag())
-                .hasFooter(fileSetting.getHeaderFlag())
-                .useMask(fileSetting.getHeaderFlag())
-                .build();
+        healthInfoRegistService.csvDownload(healthInfoForm.getSeqHealthInfoId(), seqUserId, response);
     }
 
     /**

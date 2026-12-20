@@ -21,7 +21,7 @@ import jp.co.ha.common.log.annotation.Mask;
  * @param password
  *     パスワード
  * @param passwordExpire
- *     パスワードが有効な期限日。
+ *     パスワード有効期限。
  * @param remarks
  *     備考
  * @param role

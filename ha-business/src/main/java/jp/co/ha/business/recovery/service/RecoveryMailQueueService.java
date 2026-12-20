@@ -63,7 +63,7 @@ public interface RecoveryMailQueueService {
      * DBの確定後に外部へ一度だけ送信する内容を渡す。
      *
      * @param requestId
-     *     確定済みの送信依頼ID
+     *     確定済みの回復メール送信依頼ID
      * @param userId
      *     対象ユーザID
      * @param address

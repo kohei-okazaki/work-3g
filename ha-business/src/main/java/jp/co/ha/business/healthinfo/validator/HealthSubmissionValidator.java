@@ -23,15 +23,15 @@ public final class HealthSubmissionValidator {
      *
      * @param response
      *     登録結果
-     * @param id
-     *     利用者 ID
+     * @param seqUserId
+     *     ユーザID
      * @throws BaseException
      *     業務処理に失敗した場合
      */
-    public static void verifyOwner(HealthInfoRegistApiResponse response, Long id) throws BaseException {
+    public static void verifyOwner(HealthInfoRegistApiResponse response, Long seqUserId) throws BaseException {
         if (ResultType.SUCCESS != response.getResultType()
                 || response.getAccount() == null
-                || !id.equals(response.getAccount().getSeqUserId())) {
+                || !seqUserId.equals(response.getAccount().getSeqUserId())) {
             throw new BusinessException(ILLEGAL_ACCESS_ERROR, "登録結果の所有者を確認できません");
         }
     }
@@ -39,17 +39,17 @@ public final class HealthSubmissionValidator {
     /**
      * 一括登録の各行の所有者を検証する。
      *
-     * @param owner
-     *     ファイルのユーザー ID
-     * @param id
-     *     認証済みのユーザー ID
+     * @param csvSeqUserId
+     *     ファイルのユーザID
+     * @param seqUserId
+     *     認証済みのユーザID
      * @param line
      *     1から始まるデータ行番号
      * @throws RowOwnerMismatchException
      *     行のユーザIDが認証済みのユーザIDと一致しない場合
      */
-    public static void verifyRow(String owner, Long id, int line) throws RowOwnerMismatchException {
-        if (!String.valueOf(id).equals(owner)) {
+    public static void verifyRow(String csvSeqUserId, Long seqUserId, int line) throws RowOwnerMismatchException {
+        if (!String.valueOf(seqUserId).equals(csvSeqUserId)) {
             throw new RowOwnerMismatchException(line);
         }
     }

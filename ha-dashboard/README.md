@@ -7,6 +7,8 @@
 
 [画面の機能別パッケージ](src/main/java/jp/co/ha/dashboard/) でフォーム、Controller、画面用 Service を確認する。認証主体は `security`、ログイン処理は `login.auth`、健康情報の入出力は `healthinfo.service` にある。
 
+利用者登録と設定変更では [UserRegistServiceImpl](src/main/java/jp/co/ha/dashboard/user/service/impl/UserRegistServiceImpl.java) と [UserSettingServiceImpl](src/main/java/jp/co/ha/dashboard/user/service/impl/UserSettingServiceImpl.java) がそれぞれフォームを変換し、共通の `UserAccountService` を呼ぶ。
+
 配置と依存の検査は [DashboardArchitectureTest](src/test/java/jp/co/ha/dashboard/DashboardArchitectureTest.java) で行う。[Java の検証手順](../ha-docs/verification.md) を参照する。
 
 ## フロントエンドの開発

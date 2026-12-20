@@ -11,7 +11,7 @@ public interface AccountRecoveryDeleteService {
      * 処理が終わった依頼を削除する。
      *
      * @param requestId
-     *     削除する送信依頼ID
+     *     削除する回復メール送信依頼ID
      */
     void deleteRequest(long requestId);
 

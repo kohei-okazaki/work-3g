@@ -49,6 +49,9 @@ import jp.co.ha.root.contents.auth.AuthInfo;
  */
 public class WebSecurityConfigTest {
 
+    /** アプリケーション起動テストからテスト用構成を隔離するプロファイル。 */
+    private static final String FIXTURE_PROFILE = "root-security-test";
+
     /**
      * 保護された一覧と集計への認証失敗時に本文や認証情報を返さない。
      */
@@ -98,9 +101,6 @@ public class WebSecurityConfigTest {
                     .andExpect(content().string("privileged"));
         });
     }
-
-    /** アプリケーション起動テストからテスト用構成を隔離するプロファイル。 */
-    private static final String FIXTURE_PROFILE = "root-security-test";
 
     /**
      * CORSで設定済みフロントのオリジンと認証レスポンスヘッダーを許可する。
@@ -342,7 +342,7 @@ public class WebSecurityConfigTest {
          *
          * @param authentication
          *     検証済みの認証情報
-         * @return 認証された管理者 ID
+         * @return 認証された管理者サイトユーザログイン情報ID
          */
         @GetMapping("/api/root/roles")
         public String respond(Authentication authentication) {

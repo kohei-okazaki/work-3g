@@ -36,7 +36,7 @@ import jp.co.ha.root.contents.auth.AuthInfo;
 public class JWTAuthenticationFilterTest {
 
     /**
-     * JSONのログインIDとパスワードを認証マネージャーへ引き渡すことを確認する。
+     * JSONの管理者サイトユーザログイン情報IDとパスワードを認証マネージャーへ引き渡すことを確認する。
      */
     @Test
     void passesLoginCredentialsToAuthenticationManager() {
@@ -110,7 +110,7 @@ public class JWTAuthenticationFilterTest {
     }
 
     /**
-     * 認証成功時に、ログインIDと有効期間8時間を持つJWTが発行されることを確認する。
+     * 認証成功時に、管理者サイトユーザログイン情報IDと有効期間8時間を持つJWTが発行されることを確認する。
      *
      * @throws IOException
      *     レスポンス処理に失敗した場合

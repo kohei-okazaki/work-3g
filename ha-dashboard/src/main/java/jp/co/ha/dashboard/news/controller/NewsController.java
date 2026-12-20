@@ -13,7 +13,7 @@ import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SystemProperties;
 import jp.co.ha.common.util.PagingViewFactory;
 import jp.co.ha.common.web.controller.BaseWebController;
-import jp.co.ha.dashboard.news.service.NewsListService;
+import jp.co.ha.dashboard.news.service.NewsService;
 
 /**
  * お知らせ情報画面コントローラ
@@ -25,21 +25,21 @@ import jp.co.ha.dashboard.news.service.NewsListService;
 public class NewsController implements BaseWebController {
 
     /** お知らせ一覧 */
-    private final NewsListService service;
+    private final NewsService newsService;
     /** ページの表示設定 */
     private final SystemProperties systemConfig;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param service
+     * @param newsService
      *     お知らせ一覧
      * @param systemConfig
      *     ページの表示設定
      */
-    NewsController(NewsListService service,
+    NewsController(NewsService newsService,
             SystemProperties systemConfig) {
-        this.service = service;
+        this.newsService = newsService;
         this.systemConfig = systemConfig;
     }
 
@@ -62,7 +62,7 @@ public class NewsController implements BaseWebController {
         // ページング情報を取得(1ページあたりの表示件数は設定ファイルより取得)
         Pageable pageable = PagingViewFactory.getPageable(page, systemConfig.paging());
 
-        service.populate(model, pageable);
+        newsService.populate(model, pageable);
         return getView(model, NEWS_LIST);
     }
 

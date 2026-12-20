@@ -14,8 +14,8 @@ import jp.co.ha.business.inquiry.service.impl.InquiryWorkflowServiceImpl;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.root.contents.inquiry.request.InquiryEditApiRequest;
 import jp.co.ha.root.contents.inquiry.request.InquiryNoticeApiRequest;
-import jp.co.ha.root.contents.inquiry.service.InquiryService;
-import jp.co.ha.root.contents.inquiry.service.impl.InquiryServiceImpl;
+import jp.co.ha.root.contents.inquiry.service.impl.InquiryEditApiServiceImpl;
+import jp.co.ha.root.contents.inquiry.service.impl.InquiryNoticeApiServiceImpl;
 import jp.co.ha.root.type.RootApiResult;
 
 /**
@@ -39,7 +39,7 @@ public class InquiryActionApiTest {
         InquiryManagementService component = mock(InquiryManagementService.class);
         when(component.countByStatus(status)).thenReturn(6L);
         InquiryNoticeApiController controller = new InquiryNoticeApiController(null, null,
-                service(component));
+                new InquiryNoticeApiServiceImpl(new InquiryWorkflowServiceImpl(component)));
 
         var response = controller.notice(new InquiryNoticeApiRequest(), code);
 
@@ -60,7 +60,7 @@ public class InquiryActionApiTest {
         InquiryManagementService component = mock(InquiryManagementService.class);
         when(component.isExistBySeqInquiryMngId(31L)).thenReturn(true);
         InquiryEditApiController controller = new InquiryEditApiController(null, null,
-                service(component));
+                new InquiryEditApiServiceImpl(new InquiryWorkflowServiceImpl(component)));
         InquiryEditApiRequest request = new InquiryEditApiRequest();
         request.setStatus(Status.COMPLETED);
         request.setSeqRootLoginInfoId(42L);
@@ -82,7 +82,7 @@ public class InquiryActionApiTest {
     void rejectsUpdateForMissingInquiry() throws BaseException {
         InquiryManagementService component = mock(InquiryManagementService.class);
         InquiryEditApiController controller = new InquiryEditApiController(null, null,
-                service(component));
+                new InquiryEditApiServiceImpl(new InquiryWorkflowServiceImpl(component)));
 
         var response = controller.edit(31L, new InquiryEditApiRequest());
 
@@ -92,18 +92,5 @@ public class InquiryActionApiTest {
                 response.getBody().getErrorList().getFirst().getMessage());
         verify(component).isExistBySeqInquiryMngId(31L);
         verifyNoMoreInteractions(component);
-    }
-
-    /**
-     * 永続化と本文の取得を外部へ接続せずに実サービスを使う。
-     *
-     * @param component
-     *     問い合わせの永続化モック
-     * @return コントローラーに接続する問い合わせサービス
-     */
-    private InquiryService service(InquiryManagementService component) {
-        InquiryService service = new InquiryServiceImpl(component,
-                new InquiryWorkflowServiceImpl(component));
-        return service;
     }
 }

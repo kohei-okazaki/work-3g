@@ -49,7 +49,7 @@ public class NoteListApiResponse extends BaseRootApiResponse implements BaseApiR
      */
     public static class Note extends JsonEntity {
 
-        /** 管理者サイトユーザメモ情報ID */
+        /** メモユーザ情報ID */
         @JsonProperty("seq_root_user_note_info_id")
         private Long seqRootUserNoteInfoId;
         /** 件名 */
@@ -68,19 +68,19 @@ public class NoteListApiResponse extends BaseRootApiResponse implements BaseApiR
         private LocalDateTime updateDate;
 
         /**
-         * 管理者サイトユーザメモ情報IDを返す
+         * メモユーザ情報IDを返す
          *
-         * @return 管理者サイトユーザメモ情報ID
+         * @return メモユーザ情報ID
          */
         public Long getSeqRootUserNoteInfoId() {
             return seqRootUserNoteInfoId;
         }
 
         /**
-         * 管理者サイトユーザメモ情報IDを設定する
+         * メモユーザ情報IDを設定する
          *
          * @param seqRootUserNoteInfoId
-         *     管理者サイトユーザメモ情報ID
+         *     メモユーザ情報ID
          */
         public void setSeqRootUserNoteInfoId(Long seqRootUserNoteInfoId) {
             this.seqRootUserNoteInfoId = seqRootUserNoteInfoId;

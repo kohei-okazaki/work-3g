@@ -24,15 +24,15 @@ public class DashboardAuthInfo implements UserDetails {
     /** ダッシュボードの認証情報を直列化するときの互換性を識別する値 */
     private static final long serialVersionUID = 8612280150408665188L;
 
-    /** 認証時に確定した操作対象 */
+    /** 認証時に確定したユーザID */
     private final Long seqUserId;
     /** ログイン名 */
     private final String username;
-    /** 認証情報の有効期限 */
+    /** パスワード有効期限 */
     private final LocalDate passwordExpire;
     /** ログイン時のアカウント有効状態 */
     private final boolean enabled;
-    /** 認証時の回復バージョン。旧セッションの直列化データからの復元時はnull */
+    /** 認証時のパスワード再設定の世代。旧セッションの直列化データからの復元時はnull */
     private final Long recoveryVersion;
 
     /**
@@ -41,7 +41,7 @@ public class DashboardAuthInfo implements UserDetails {
      * @param user
      *     認証情報に転記する登録済み利用者データ
      * @param recoveryVersion
-     *     パスワード照合時点で有効な回復バージョン
+     *     パスワード照合時点で有効なパスワード再設定の世代
      */
     public DashboardAuthInfo(User user, long recoveryVersion) {
         this(user.getSeqUserId(), user.getMailAddress(), user.getPasswordExpire(),
@@ -52,15 +52,15 @@ public class DashboardAuthInfo implements UserDetails {
      * 認証後のセッションに保持する属性を確定する。
      *
      * @param seqUserId
-     *     認証本人のID
+     *     認証済みのユーザID
      * @param username
      *     ログイン名
      * @param passwordExpire
-     *     パスワードの有効期限
+     *     パスワード有効期限
      * @param enabled
      *     アカウントが有効な場合はtrue
      * @param recoveryVersion
-     *     ログイン時の回復バージョン
+     *     ログイン時のパスワード再設定の世代
      */
     private DashboardAuthInfo(Long seqUserId, String username, LocalDate passwordExpire,
             boolean enabled, long recoveryVersion) {
@@ -72,18 +72,18 @@ public class DashboardAuthInfo implements UserDetails {
     }
 
     /**
-     * 認証時に確認した回復バージョンを返す。
+     * 認証時に確認したパスワード再設定の世代を返す。
      *
-     * @return DBと照合する回復バージョン。切替前のセッションではnull
+     * @return DBと照合するパスワード再設定の世代。切替前のセッションではnull
      */
     public Long getRecoveryVersion() {
         return recoveryVersion;
     }
 
     /**
-     * 認証済みの利用者IDを返す。
+     * 認証済みのユーザIDを返す。
      *
-     * @return 利用者ID
+     * @return ユーザID
      */
     public Long getSeqUserId() {
         return seqUserId;
@@ -94,7 +94,7 @@ public class DashboardAuthInfo implements UserDetails {
      *
      * @param request
      *     認証済みのリクエスト
-     * @return 本人の利用者ID
+     * @return 本人のユーザID
      * @throws AccessDeniedException
      *     本人を特定できない場合
      */

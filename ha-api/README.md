@@ -7,6 +7,8 @@
 
 [healthinfo](src/main/java/jp/co/ha/api/healthinfo/) の `controller` から `service` をたどる。API キーと対象利用者の照合は [HealthApiAccessService](../ha-business/src/main/java/jp/co/ha/business/healthinfo/service/HealthApiAccessService.java) にある。
 
+登録は [HealthInfoRegistApiServiceImpl](src/main/java/jp/co/ha/api/healthinfo/service/impl/HealthInfoRegistApiServiceImpl.java)、照会は [HealthInfoReferenceApiServiceImpl](src/main/java/jp/co/ha/api/healthinfo/service/impl/HealthInfoReferenceApiServiceImpl.java) から業務処理をたどる。
+
 配置と依存の検査は [ApiArchitectureTest](src/test/java/jp/co/ha/api/ApiArchitectureTest.java) で行う。[Java の検証手順](../ha-docs/verification.md) を参照する。
 
 ## API一覧

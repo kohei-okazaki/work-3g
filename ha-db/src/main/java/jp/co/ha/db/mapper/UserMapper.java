@@ -143,7 +143,7 @@ public interface UserMapper {
      * 送信対象が1件に確定できるよう、該当する有効なユーザを最大2件取得する。
      *
      * @param address
-     *     暗号化された検索用アドレス
+     *     検索用の暗号化済みメールアドレス
      * @return 完全一致したユーザの一覧
      */
     List<RecoveryAccount> findByAddress(@Param("address") String address);
@@ -172,7 +172,7 @@ public interface UserMapper {
      * @param userId
      *     認証したユーザID
      * @param passwordHash
-     *     認証時に照合した保存用ハッシュ
+     *     認証時に照合したパスワード（保存用ハッシュ値）
      * @return ログインに記録する回復バージョン。一致しない場合はnull
      */
     Long findLoginVersion(@Param("userId") long userId,
@@ -193,9 +193,9 @@ public interface UserMapper {
      * @param userId
      *     対象ユーザID
      * @param version
-     *     更新直前の回復バージョン
+     *     更新直前のパスワード再設定の世代
      * @param passwordHash
-     *     確認済みの保存用ハッシュ
+     *     確認済みのパスワード（保存用ハッシュ値）
      * @return 更新した行数
      */
     int resetPassword(@Param("userId") long userId, @Param("version") long version,

@@ -13,7 +13,7 @@ import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.appuser.request.AppUserListApiRequest;
 import jp.co.ha.root.contents.appuser.response.AppUserListApiResponse;
-import jp.co.ha.root.contents.appuser.service.AppUserService;
+import jp.co.ha.root.contents.appuser.service.AppUserListApiService;
 
 /**
  * ユーザ情報一覧取得APIコントローラ
@@ -25,7 +25,7 @@ public class AppUserListApiController
         extends BaseRootApiController<AppUserListApiRequest, AppUserListApiResponse> {
 
     /** 管理画面に表示するアプリ利用者の一覧とページ情報を供給するサービス */
-    private final AppUserService service;
+    private final AppUserListApiService appUserListApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -34,13 +34,13 @@ public class AppUserListApiController
      *     一覧 API ごとの 1 ページあたりの表示件数を供給する設定
      * @param slack
      *     管理 API で発生した異常を Slack に通知するためのコンポーネント
-     * @param service
+     * @param appUserListApiService
      *     管理画面に表示するアプリ利用者の一覧とページ情報を供給するサービス
      */
     public AppUserListApiController(ApplicationProperties applicationProperties,
-            SlackApiComponent slack, AppUserService service) {
+            SlackApiComponent slack, AppUserListApiService appUserListApiService) {
         super(applicationProperties, slack);
-        this.service = service;
+        this.appUserListApiService = appUserListApiService;
     }
 
     /**
@@ -61,8 +61,8 @@ public class AppUserListApiController
                 applicationProperties.accountPage());
 
         AppUserListApiResponse response = getSuccessResponse();
-        response.setAccountResponseList(service.getUserList(pageable));
-        response.setPaging(service.getPagingView(pageable));
+        response.setAccountResponseList(appUserListApiService.getUserList(pageable));
+        response.setPaging(appUserListApiService.getPagingView(pageable));
 
         return ResponseEntity.ok(response);
     }

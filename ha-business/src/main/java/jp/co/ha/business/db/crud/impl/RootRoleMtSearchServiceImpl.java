@@ -23,20 +23,20 @@ public class RootRoleMtSearchServiceImpl implements RootRoleMtSearchService {
     /** 管理者サイト権限マスタMapper */
     private final RootRoleMtMapper mapper;
     /** 管理者サイト権限マスタのキャッシュComponent */
-    private final RootRoleMtCacheComponent cacheComponent;
+    private final RootRoleMtCacheComponent rootRoleMtCacheComponent;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
      * @param mapper
      *     管理者サイト権限マスタMapper
-     * @param cacheComponent
+     * @param rootRoleMtCacheComponent
      *     管理者サイト権限マスタのキャッシュComponent
      */
     RootRoleMtSearchServiceImpl(RootRoleMtMapper mapper,
-            RootRoleMtCacheComponent cacheComponent) {
+            RootRoleMtCacheComponent rootRoleMtCacheComponent) {
         this.mapper = mapper;
-        this.cacheComponent = cacheComponent;
+        this.rootRoleMtCacheComponent = rootRoleMtCacheComponent;
     }
 
     @Select
@@ -52,7 +52,7 @@ public class RootRoleMtSearchServiceImpl implements RootRoleMtSearchService {
     @Override
     @Transactional(readOnly = true)
     public List<RootRoleMt> findAll() {
-        return cacheComponent.get(mapper::findActive);
+        return rootRoleMtCacheComponent.get(mapper::findActive);
     }
 
 }

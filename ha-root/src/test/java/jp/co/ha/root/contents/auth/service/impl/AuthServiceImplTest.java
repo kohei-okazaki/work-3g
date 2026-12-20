@@ -26,7 +26,7 @@ import jp.co.ha.root.contents.auth.AuthInfo;
 public class AuthServiceImplTest {
 
     /**
-     * ログインIDから検索した管理者情報で有効期限と削除状態を判定する。
+     * 管理者サイトユーザログイン情報IDから検索した管理者情報で有効期限と削除状態を判定する。
      */
     @Test
     void loadsAccountStateFromStoredLogin() {
@@ -56,10 +56,10 @@ public class AuthServiceImplTest {
     }
 
     /**
-     * 空欄と半角数字以外のログインIDは検索前に拒否することを確認する。
+     * 空欄と半角数字以外の管理者サイトユーザログイン情報IDは検索前に拒否することを確認する。
      *
      * @param loginId
-     *     不正なログインID
+     *     不正な管理者サイトユーザログイン情報ID
      */
     @ParameterizedTest
     @NullAndEmptySource
@@ -73,7 +73,7 @@ public class AuthServiceImplTest {
     }
 
     /**
-     * 数字のログインIDに対応する情報がない場合に認証用の例外を返すことを確認する。
+     * 数字の管理者サイトユーザログイン情報IDに対応する情報がない場合に認証用の例外を返すことを確認する。
      */
     @Test
     void rejectsUnregisteredId() {

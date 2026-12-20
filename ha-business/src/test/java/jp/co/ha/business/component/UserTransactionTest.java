@@ -65,7 +65,7 @@ import javax.sql.DataSource;
 public class UserTransactionTest {
 
     /**
-     * ユーザ登録で採番されたIDを共有する3行が、同じトランザクションで確定することを確認する。
+     * ユーザ登録で採番されたユーザIDを共有する3行が、同じトランザクションで確定することを確認する。
      */
     @Test
     void commitsUserAndBothRelatedRows() {
@@ -126,14 +126,14 @@ public class UserTransactionTest {
                     String.class);
             assertTrue(stored.startsWith("{bcrypt}"));
             assertTrue(encoder.matches(registration.getPassword(), stored));
-            long id = jdbc.queryForObject("SELECT SEQ_USER_ID FROM USER", Long.class);
+            long seqUserId = jdbc.queryForObject("SELECT SEQ_USER_ID FROM USER", Long.class);
             jdbc.execute(
                     "ALTER TABLE USER_HEALTH_GOAL ADD CONSTRAINT WEIGHT_LIMIT CHECK (WEIGHT <= 70)");
             var update = user();
-            update.setSeqUserId(id);
+            update.setSeqUserId(seqUserId);
             var original = jdbc.queryForMap(
                     "SELECT API_KEY, PASSWORD_EXPIRE FROM USER WHERE SEQ_USER_ID = ?",
-                    id);
+                    seqUserId);
             update.setApiKey("unexpected");
             update.setPasswordExpire(LocalDate.of(2099, 1, 1));
             update.setRemarks("updated");
@@ -147,11 +147,11 @@ public class UserTransactionTest {
             assertTrue(stored.equals(
                     jdbc.queryForObject("SELECT PASSWORD FROM USER", String.class)));
             assertNull(jdbc.queryForObject(
-                    "SELECT REMARKS FROM USER WHERE SEQ_USER_ID = ?", String.class, id));
+                    "SELECT REMARKS FROM USER WHERE SEQ_USER_ID = ?", String.class, seqUserId));
             assertEquals(Boolean.FALSE, jdbc.queryForObject(
                     "SELECT HEADER_FLAG FROM HEALTH_INFO_FILE_SETTING WHERE SEQ_USER_ID = ?",
-                    Boolean.class, id));
-            assertEquals(new BigDecimal("62.500"), activeGoalWeight(jdbc, id));
+                    Boolean.class, seqUserId));
+            assertEquals(new BigDecimal("62.500"), activeGoalWeight(jdbc, seqUserId));
 
             update.setGoalWeight(new BigDecimal("65.000"));
             assertDoesNotThrow(() -> component.executeUpdateUser(update));
@@ -161,14 +161,14 @@ public class UserTransactionTest {
             assertFalse(encoder.matches(registration.getPassword(), changed));
             assertTrue(original.equals(jdbc.queryForMap(
                     "SELECT API_KEY, PASSWORD_EXPIRE FROM USER WHERE SEQ_USER_ID = ?",
-                    id)));
+                    seqUserId)));
             assertEquals("updated",
                     jdbc.queryForObject("SELECT REMARKS FROM USER WHERE SEQ_USER_ID = ?",
-                            String.class, id));
+                            String.class, seqUserId));
             assertEquals(Boolean.TRUE, jdbc.queryForObject(
                     "SELECT HEADER_FLAG FROM HEALTH_INFO_FILE_SETTING WHERE SEQ_USER_ID = ?",
-                    Boolean.class, id));
-            assertEquals(new BigDecimal("65.000"), activeGoalWeight(jdbc, id));
+                    Boolean.class, seqUserId));
+            assertEquals(new BigDecimal("65.000"), activeGoalWeight(jdbc, seqUserId));
         });
     }
 
@@ -294,16 +294,16 @@ public class UserTransactionTest {
      *
      * @param jdbc
      *     トランザクションの完了後に照会するJDBCテンプレート
-     * @param id
+     * @param seqUserId
      *     対象のユーザID
      * @return 有効な目標体重
      */
-    private BigDecimal activeGoalWeight(JdbcTemplate jdbc, long id) {
+    private BigDecimal activeGoalWeight(JdbcTemplate jdbc, long seqUserId) {
         return jdbc.queryForObject(
                 """
                         SELECT WEIGHT FROM USER_HEALTH_GOAL WHERE SEQ_USER_ID = ? AND DELETE_FLAG = FALSE
                         """,
-                BigDecimal.class, id);
+                BigDecimal.class, seqUserId);
     }
 
     /**
@@ -353,22 +353,22 @@ public class UserTransactionTest {
     public static class TransactionalWriter {
 
         /** MyBatis経由でファイル設定を登録する業務サービス。 */
-        private final HealthInfoFileSettingWriteService SETTINGS;
+        private final HealthInfoFileSettingWriteService healthInfoFileSettingWriteService;
 
         /**
          * テスト対象の書き込みサービスを受け取る。
          *
-         * @param settings
+         * @param healthInfoFileSettingWriteService
          *     ファイル設定を保存するサービス
          */
-        public TransactionalWriter(HealthInfoFileSettingWriteService settings) {
-            this.SETTINGS = settings;
+        public TransactionalWriter(HealthInfoFileSettingWriteService healthInfoFileSettingWriteService) {
+            this.healthInfoFileSettingWriteService = healthInfoFileSettingWriteService;
         }
 
         /**
          * ファイル設定を書き込み、失敗ケースでは登録後に例外を送出する。
          *
-         * @param userId
+         * @param seqUserId
          *     書き込む設定のユーザID
          * @param fail
          *     登録後に例外を送出するかどうか
@@ -376,14 +376,14 @@ public class UserTransactionTest {
          *     失敗ケースでロールバックさせる場合
          */
         @Transactional
-        public void write(long userId, boolean fail) {
+        public void write(long seqUserId, boolean fail) {
             var setting = new HealthInfoFileSetting();
-            setting.setSeqUserId(userId);
+            setting.setSeqUserId(seqUserId);
             setting.setHeaderFlag(false);
             setting.setFooterFlag(false);
             setting.setMaskFlag(false);
             setting.setEnclosureCharFlag(false);
-            SETTINGS.create(setting);
+            healthInfoFileSettingWriteService.create(setting);
             if (fail) {
                 throw new IllegalStateException("rollback requested after insert");
             }

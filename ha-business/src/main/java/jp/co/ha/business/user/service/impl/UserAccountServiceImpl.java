@@ -47,15 +47,15 @@ public class UserAccountServiceImpl implements UserAccountService {
     /** 一般ユーザと管理者で共通のパスワード保存処理 */
     private final PasswordEncoder passwordEncoder;
     /** 利用者の登録と更新 */
-    private final UserWriteService users;
+    private final UserWriteService userWriteService;
     /** ログイン情報の照合や更新前のアカウント情報取得に使用するサービス */
     private final UserSearchService userSearchService;
     /** 出力設定の登録と更新 */
-    private final HealthInfoFileSettingWriteService fileSettings;
+    private final HealthInfoFileSettingWriteService healthInfoFileSettingWriteService;
     /** ユーザの健康情報ファイル設定を取得するサービス */
     private final HealthInfoFileSettingSearchService healthInfoFileSettingSearchService;
     /** 目標の登録と更新 */
-    private final UserHealthGoalWriteService goals;
+    private final UserHealthGoalWriteService userHealthGoalWriteService;
     /** 目標変更時に有効な目標体重を取得するサービス */
     private final UserHealthGoalSelectService userHealthGoalSelectService;
     /** アカウントと関連する設定・目標の更新を同じトランザクションで確定する処理 */
@@ -68,15 +68,15 @@ public class UserAccountServiceImpl implements UserAccountService {
      *     登録時のAPIキーを生成するハッシュ処理
      * @param passwordEncoder
      *     一般ユーザと管理者で共通のパスワード保存処理
-     * @param users
+     * @param userWriteService
      *     利用者の登録と更新
      * @param userSearchService
      *     ログイン情報の照合や更新前のアカウント情報取得に使用するサービス
-     * @param fileSettings
+     * @param healthInfoFileSettingWriteService
      *     出力設定の登録と更新
      * @param healthInfoFileSettingSearchService
      *     ユーザの健康情報ファイル設定を取得するサービス
-     * @param goals
+     * @param userHealthGoalWriteService
      *     目標の登録と更新
      * @param userHealthGoalSelectService
      *     目標変更時に有効な目標体重を取得するサービス
@@ -85,20 +85,20 @@ public class UserAccountServiceImpl implements UserAccountService {
      */
     public UserAccountServiceImpl(@Sha256 HashEncoder apiKeyEncoder,
             PasswordEncoder passwordEncoder,
-            UserWriteService users,
+            UserWriteService userWriteService,
             UserSearchService userSearchService,
-            HealthInfoFileSettingWriteService fileSettings,
+            HealthInfoFileSettingWriteService healthInfoFileSettingWriteService,
             HealthInfoFileSettingSearchService healthInfoFileSettingSearchService,
-            UserHealthGoalWriteService goals,
+            UserHealthGoalWriteService userHealthGoalWriteService,
             UserHealthGoalSelectService userHealthGoalSelectService,
             UserWriteTransaction userWriteTransaction) {
         this.apiKeyEncoder = apiKeyEncoder;
         this.passwordEncoder = passwordEncoder;
-        this.users = users;
+        this.userWriteService = userWriteService;
         this.userSearchService = userSearchService;
-        this.fileSettings = fileSettings;
+        this.healthInfoFileSettingWriteService = healthInfoFileSettingWriteService;
         this.healthInfoFileSettingSearchService = healthInfoFileSettingSearchService;
-        this.goals = goals;
+        this.userHealthGoalWriteService = userHealthGoalWriteService;
         this.userHealthGoalSelectService = userHealthGoalSelectService;
         this.userWriteTransaction = userWriteTransaction;
     }
@@ -148,9 +148,9 @@ public class UserAccountServiceImpl implements UserAccountService {
         try {
             userWriteTransaction.execute(() -> {
                 User user = toUser(dto);
-                users.create(user);
-                fileSettings.create(toHealthInfoFileSetting(user));
-                goals.create(toGoal(user, dto));
+                userWriteService.create(user);
+                healthInfoFileSettingWriteService.create(toHealthInfoFileSetting(user));
+                userHealthGoalWriteService.create(toGoal(user, dto));
                 return null;
             });
         } catch (WriteFailure e) {
@@ -176,7 +176,7 @@ public class UserAccountServiceImpl implements UserAccountService {
 
     @Override
     public void updateUserById(User entity) {
-        users.updateById(entity);
+        userWriteService.updateById(entity);
     }
 
     /**
@@ -260,7 +260,7 @@ public class UserAccountServiceImpl implements UserAccountService {
         currentUser.setPassword(passwordEncoder.encode(dto.getPassword()));
 
         // APIキーと有効期限を維持し、本人が編集できる属性を更新する。
-        users.update(currentUser);
+        userWriteService.update(currentUser);
     }
 
     /**
@@ -281,7 +281,7 @@ public class UserAccountServiceImpl implements UserAccountService {
         healthInfoFileSetting.setEnclosureCharFlag(dto.getEnclosureCharFlag());
 
         // 本人の健康情報ファイル設定の出力フラグだけを更新する。
-        fileSettings.update(healthInfoFileSetting);
+        healthInfoFileSettingWriteService.update(healthInfoFileSetting);
     }
 
     /**
@@ -302,7 +302,7 @@ public class UserAccountServiceImpl implements UserAccountService {
                 .get();
 
         // 論理削除
-        goals.updateDeleteFlag(currentGoal);
+        userHealthGoalWriteService.updateDeleteFlag(currentGoal);
 
         if (isDelete) {
             // 削除時は再登録はせず処理終了
@@ -315,7 +315,7 @@ public class UserAccountServiceImpl implements UserAccountService {
         goal.setWeight(dto.getGoalWeight());
         goal.setDeleteFlag(CommonFlag.FALSE.get());
 
-        goals.create(goal);
+        userHealthGoalWriteService.create(goal);
 
     }
 

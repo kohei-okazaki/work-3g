@@ -164,56 +164,6 @@ public class MapperMySqlTest {
     }
 
     /**
-     * 同一トランザクションで権限管理とログイン情報を2組登録し、採番値で登録内容を照合する。
-     *
-     * @param marker
-     *     接続を区別する文字列
-     * @param barrier
-     *     ログイン情報の登録直前に両接続を同期するバリア
-     * @return 採番されたログインID
-     * @throws Exception
-     *     同期または登録に失敗した場合
-     */
-    private List<Long> insertAdministrators(String marker, CyclicBarrier barrier) throws Exception {
-        var ids = new ArrayList<Long>();
-        var time = LocalDateTime.of(2026, 2, 1, 0, 0);
-        try (var sql = factory.openSession(false)) {
-            var roles = sql.getMapper(RootUserRoleMngMtMapper.class);
-            var logins = sql.getMapper(RootLoginInfoMapper.class);
-            try {
-                for (int i = 0; i < 2; i++) {
-                    var role = new RootUserRoleMngMt();
-                    role.setRegDate(time);
-                    role.setUpdateDate(time);
-                    assertEquals(1, roles.insert(role));
-                    assertNotNull(role.getSeqRootUserRoleMngMtId());
-
-                    var login = new RootLoginInfo();
-                    login.setSeqRootUserRoleMngMtId(role.getSeqRootUserRoleMngMtId());
-                    login.setPassword("fixture");
-                    login.setPasswordExpire(time.toLocalDate().plusMonths(1));
-                    login.setRemarks(marker + i);
-                    login.setDeleteFlag(false);
-                    login.setRegDate(time);
-                    login.setUpdateDate(time);
-                    barrier.await(10, TimeUnit.SECONDS);
-                    assertEquals(1, logins.insert(login));
-                    var id = login.getSeqRootLoginInfoId();
-                    assertNotNull(id);
-                    var saved = logins.findActiveById(id);
-                    assertNotNull(saved);
-                    assertEquals(marker + i, saved.getRemarks());
-                    assertEquals(role.getSeqRootUserRoleMngMtId(), saved.getSeqRootUserRoleMngMtId());
-                    ids.add(id);
-                }
-            } finally {
-                sql.rollback();
-            }
-        }
-        return ids;
-    }
-
-    /**
      * 旧SQL IDに空条件を渡しても書き込めず、主キーを指定した部分更新だけが反映される。
      *
      * @throws SQLException
@@ -299,7 +249,7 @@ public class MapperMySqlTest {
     }
 
     /**
-     * 同じ管理IDの権限明細はまとめて削除し、別の管理IDの明細を残す。
+     * 同じ管理者サイトユーザ権限管理マスタIDの権限明細はまとめて削除し、別の管理者サイトユーザ権限管理マスタIDの明細を残す。
      *
      * @throws SQLException
      *     削除後の権限明細を確認できない場合
@@ -362,44 +312,6 @@ public class MapperMySqlTest {
         assertEquals(List.of(first), mapper.findPreviousActiveByUserId(last, 1L, order).stream()
                 .map(HealthInfo::getSeqHealthInfoId).toList());
         assertTrue(mapper.findPreviousActiveByUserId(first, 1L, order).isEmpty());
-    }
-
-    /**
-     * 検索境界の検証用に健康情報を登録する。
-     *
-     * @param mapper 登録用Mapper
-     * @param userId ユーザID
-     * @param time 健康情報登録日時
-     * @param deleted 論理削除の有無
-     * @return 採番された健康情報ID
-     */
-    private Long insertMeasurement(HealthInfoMapper mapper, long userId, LocalDateTime time, boolean deleted) {
-        var row = measurement(userId, time);
-        row.setHealthInfoRegDate(time);
-        row.setDeleteFlag(deleted);
-        assertEquals(1, mapper.insert(row));
-        assertNotNull(row.getSeqHealthInfoId());
-        return row.getSeqHealthInfoId();
-    }
-
-    /**
-     * テスト用の健康情報に共通項目を設定する。
-     *
-     * @param userId ユーザID
-     * @param time 登録・更新日時
-     * @return 採番前の健康情報
-     */
-    private HealthInfo measurement(long userId, LocalDateTime time) {
-        var row = new HealthInfo();
-        row.setSeqUserId(userId);
-        row.setHeight(BigDecimal.valueOf(170));
-        row.setWeight(BigDecimal.valueOf(60));
-        row.setBmi(BigDecimal.valueOf(21));
-        row.setStandardWeight(BigDecimal.valueOf(64));
-        row.setSeqBmiRangeMtId(1L);
-        row.setRegDate(time);
-        row.setUpdateDate(time);
-        return row;
     }
 
     /** 健康情報の明細はID順、日別件数は日付順で、両方とも削除行と範囲外を除く。 */
@@ -696,6 +608,94 @@ public class MapperMySqlTest {
         try (var other = factory.openSession()) {
             assertNull(other.getMapper(UserRecoveryMailRequestMapper.class).lockNextRequest());
         }
+    }
+
+    /**
+     * 同一トランザクションで権限管理とログイン情報を2組登録し、採番値で登録内容を照合する。
+     *
+     * @param marker
+     *     接続を区別する文字列
+     * @param barrier
+     *     ログイン情報の登録直前に両接続を同期するバリア
+     * @return 採番された管理者サイトユーザログイン情報ID
+     * @throws Exception
+     *     同期または登録に失敗した場合
+     */
+    private List<Long> insertAdministrators(String marker, CyclicBarrier barrier) throws Exception {
+        var ids = new ArrayList<Long>();
+        var time = LocalDateTime.of(2026, 2, 1, 0, 0);
+        try (var sql = factory.openSession(false)) {
+            var roles = sql.getMapper(RootUserRoleMngMtMapper.class);
+            var logins = sql.getMapper(RootLoginInfoMapper.class);
+            try {
+                for (int i = 0; i < 2; i++) {
+                    var role = new RootUserRoleMngMt();
+                    role.setRegDate(time);
+                    role.setUpdateDate(time);
+                    assertEquals(1, roles.insert(role));
+                    assertNotNull(role.getSeqRootUserRoleMngMtId());
+
+                    var login = new RootLoginInfo();
+                    login.setSeqRootUserRoleMngMtId(role.getSeqRootUserRoleMngMtId());
+                    login.setPassword("fixture");
+                    login.setPasswordExpire(time.toLocalDate().plusMonths(1));
+                    login.setRemarks(marker + i);
+                    login.setDeleteFlag(false);
+                    login.setRegDate(time);
+                    login.setUpdateDate(time);
+                    barrier.await(10, TimeUnit.SECONDS);
+                    assertEquals(1, logins.insert(login));
+                    var id = login.getSeqRootLoginInfoId();
+                    assertNotNull(id);
+                    var saved = logins.findActiveById(id);
+                    assertNotNull(saved);
+                    assertEquals(marker + i, saved.getRemarks());
+                    assertEquals(role.getSeqRootUserRoleMngMtId(), saved.getSeqRootUserRoleMngMtId());
+                    ids.add(id);
+                }
+            } finally {
+                sql.rollback();
+            }
+        }
+        return ids;
+    }
+
+    /**
+     * 検索境界の検証用に健康情報を登録する。
+     *
+     * @param mapper 登録用Mapper
+     * @param userId ユーザID
+     * @param time 健康情報作成日時
+     * @param deleted 論理削除の有無
+     * @return 採番された健康情報ID
+     */
+    private Long insertMeasurement(HealthInfoMapper mapper, long userId, LocalDateTime time, boolean deleted) {
+        var row = measurement(userId, time);
+        row.setHealthInfoRegDate(time);
+        row.setDeleteFlag(deleted);
+        assertEquals(1, mapper.insert(row));
+        assertNotNull(row.getSeqHealthInfoId());
+        return row.getSeqHealthInfoId();
+    }
+
+    /**
+     * テスト用の健康情報に共通項目を設定する。
+     *
+     * @param userId ユーザID
+     * @param time 登録・更新日時
+     * @return 採番前の健康情報
+     */
+    private HealthInfo measurement(long userId, LocalDateTime time) {
+        var row = new HealthInfo();
+        row.setSeqUserId(userId);
+        row.setHeight(BigDecimal.valueOf(170));
+        row.setWeight(BigDecimal.valueOf(60));
+        row.setBmi(BigDecimal.valueOf(21));
+        row.setStandardWeight(BigDecimal.valueOf(64));
+        row.setSeqBmiRangeMtId(1L);
+        row.setRegDate(time);
+        row.setUpdateDate(time);
+        return row;
     }
 
     /**

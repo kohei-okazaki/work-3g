@@ -30,7 +30,7 @@ public class HealthInfoCsvUploadModel {
     /**
      * ユーザIDを返す
      *
-     * @return 対象のユーザを特定するID
+     * @return ユーザID
      */
     public String getSeqUserId() {
         return seqUserId;

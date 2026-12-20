@@ -19,7 +19,7 @@ import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.controller.BaseWebController;
 import jp.co.ha.dashboard.calorie.form.CalorieCalcForm;
-import jp.co.ha.dashboard.calorie.service.CalorieFormService;
+import jp.co.ha.dashboard.calorie.service.CalorieCalcService;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
 
 /**
@@ -32,16 +32,16 @@ import jp.co.ha.dashboard.security.DashboardAuthInfo;
 public class CalorieCalcController implements BaseWebController {
 
     /** カロリー計算フォームの処理 */
-    private final CalorieFormService service;
+    private final CalorieCalcService calorieCalcService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param service
+     * @param calorieCalcService
      *     カロリー計算フォームの処理
      */
-    public CalorieCalcController(CalorieFormService service) {
-        this.service = service;
+    public CalorieCalcController(CalorieCalcService calorieCalcService) {
+        this.calorieCalcService = calorieCalcService;
     }
 
     /**
@@ -56,7 +56,7 @@ public class CalorieCalcController implements BaseWebController {
     @ModelAttribute("calorieCalcForm")
     public CalorieCalcForm setUpForm(HttpServletRequest request)
             throws BusinessException {
-        return service.initial(DashboardAuthInfo.requireUserId(request));
+        return calorieCalcService.initial(DashboardAuthInfo.requireUserId(request));
     }
 
     /**
@@ -96,7 +96,7 @@ public class CalorieCalcController implements BaseWebController {
 
         Long seqUserId = DashboardAuthInfo.requireUserId(request);
 
-        model.addAttribute("calcResult", service.calculate(seqUserId, form));
+        model.addAttribute("calcResult", calorieCalcService.calculate(seqUserId, form));
         return getView(model, CALORIE_CALC);
     }
 

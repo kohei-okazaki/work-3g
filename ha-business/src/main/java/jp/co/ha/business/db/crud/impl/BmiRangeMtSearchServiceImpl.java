@@ -23,20 +23,20 @@ public class BmiRangeMtSearchServiceImpl implements BmiRangeMtSearchService {
     /** BMI範囲マスタMapper */
     private final BmiRangeMtMapper mapper;
     /** BMI範囲マスタのキャッシュComponent */
-    private final BmiRangeMtCacheComponent cacheComponent;
+    private final BmiRangeMtCacheComponent bmiRangeMtCacheComponent;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
      * @param mapper
      *     BMI範囲マスタMapper
-     * @param cacheComponent
+     * @param bmiRangeMtCacheComponent
      *     BMI範囲マスタのキャッシュComponent
      */
     BmiRangeMtSearchServiceImpl(BmiRangeMtMapper mapper,
-            BmiRangeMtCacheComponent cacheComponent) {
+            BmiRangeMtCacheComponent bmiRangeMtCacheComponent) {
         this.mapper = mapper;
-        this.cacheComponent = cacheComponent;
+        this.bmiRangeMtCacheComponent = bmiRangeMtCacheComponent;
     }
 
     @Select
@@ -52,7 +52,7 @@ public class BmiRangeMtSearchServiceImpl implements BmiRangeMtSearchService {
     @Override
     @Transactional(readOnly = true)
     public List<BmiRangeMt> findAll() {
-        return cacheComponent.get(mapper::findActive);
+        return bmiRangeMtCacheComponent.get(mapper::findActive);
     }
 
 }

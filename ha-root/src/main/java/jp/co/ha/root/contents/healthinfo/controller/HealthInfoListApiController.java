@@ -13,7 +13,7 @@ import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.healthinfo.request.HealthInfoListApiRequest;
 import jp.co.ha.root.contents.healthinfo.response.HealthInfoListApiResponse;
-import jp.co.ha.root.contents.healthinfo.service.HealthInfoService;
+import jp.co.ha.root.contents.healthinfo.service.HealthInfoListApiService;
 
 /**
  * 健康情報一覧取得APIコントローラ
@@ -25,7 +25,7 @@ public class HealthInfoListApiController extends
         BaseRootApiController<HealthInfoListApiRequest, HealthInfoListApiResponse> {
 
     /** 管理画面に返す健康情報とページ情報を用意するサービス */
-    private final HealthInfoService service;
+    private final HealthInfoListApiService healthInfoListApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -34,13 +34,13 @@ public class HealthInfoListApiController extends
      *     一覧 API ごとの 1 ページあたりの表示件数を供給する設定
      * @param slack
      *     管理 API で発生した異常を Slack に通知するためのコンポーネント
-     * @param service
+     * @param healthInfoListApiService
      *     管理画面に返す健康情報とページ情報を用意するサービス
      */
     public HealthInfoListApiController(ApplicationProperties applicationProperties,
-            SlackApiComponent slack, HealthInfoService service) {
+            SlackApiComponent slack, HealthInfoListApiService healthInfoListApiService) {
         super(applicationProperties, slack);
-        this.service = service;
+        this.healthInfoListApiService = healthInfoListApiService;
     }
 
     /**
@@ -62,8 +62,8 @@ public class HealthInfoListApiController extends
                 applicationProperties.healthinfoPage());
 
         HealthInfoListApiResponse response = getSuccessResponse();
-        response.setHealthInfoResponseList(service.getHealthInfoList(pageable));
-        response.setPaging(service.getPagingView(pageable));
+        response.setHealthInfoResponseList(healthInfoListApiService.getHealthInfoList(pageable));
+        response.setPaging(healthInfoListApiService.getPagingView(pageable));
 
         return ResponseEntity.ok(response);
     }

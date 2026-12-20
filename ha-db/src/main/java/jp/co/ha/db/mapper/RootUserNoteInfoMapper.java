@@ -36,7 +36,7 @@ public interface RootUserNoteInfoMapper {
      * 未削除のメモを数える。IDがnullなら全件を対象とする。
      *
      * @param seqRootLoginInfoId
-     *     管理者ログインID
+     *     管理者サイトユーザログイン情報ID
      * @return 該当件数
      */
     long countActive(@Param("seqRootLoginInfoId") Long seqRootLoginInfoId);
@@ -45,7 +45,7 @@ public interface RootUserNoteInfoMapper {
      * IDで未削除のメモを取得する。
      *
      * @param seqRootUserNoteInfoId
-     *     メモID
+     *     メモユーザ情報ID
      * @return 検索結果。該当しない場合はnull
      */
     RootUserNoteInfo findActiveById(@Param("seqRootUserNoteInfoId") Long seqRootUserNoteInfoId);
@@ -54,7 +54,7 @@ public interface RootUserNoteInfoMapper {
      * 指定した管理者の未削除メモを取得する。
      *
      * @param seqRootLoginInfoId
-     *     管理者ログインID
+     *     管理者サイトユーザログイン情報ID
      * @param option
      *     検索時の並び順と取得範囲
      * @return 検索結果の一覧

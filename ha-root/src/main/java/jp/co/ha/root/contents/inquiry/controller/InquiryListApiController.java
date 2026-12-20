@@ -14,7 +14,7 @@ import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.inquiry.request.InquiryListApiRequest;
 import jp.co.ha.root.contents.inquiry.response.InquiryListApiResponse;
-import jp.co.ha.root.contents.inquiry.service.InquiryService;
+import jp.co.ha.root.contents.inquiry.service.InquiryListApiService;
 
 /**
  * 問い合わせ情報一覧取得APIコントローラ
@@ -26,7 +26,7 @@ public class InquiryListApiController
         extends BaseRootApiController<InquiryListApiRequest, InquiryListApiResponse> {
 
     /** 問い合わせ一覧とページ情報を管理画面に提供するサービス */
-    private final InquiryService service;
+    private final InquiryListApiService inquiryListApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -35,13 +35,13 @@ public class InquiryListApiController
      *     一覧 API ごとの 1 ページあたりの表示件数を供給する設定
      * @param slack
      *     管理 API で発生した異常を Slack に通知するためのコンポーネント
-     * @param service
+     * @param inquiryListApiService
      *     問い合わせ一覧とページ情報を管理画面に提供するサービス
      */
     public InquiryListApiController(ApplicationProperties applicationProperties,
-            SlackApiComponent slack, InquiryService service) {
+            SlackApiComponent slack, InquiryListApiService inquiryListApiService) {
         super(applicationProperties, slack);
-        this.service = service;
+        this.inquiryListApiService = inquiryListApiService;
     }
 
     /**
@@ -65,8 +65,8 @@ public class InquiryListApiController
                 applicationProperties.inquiryPage());
 
         InquiryListApiResponse response = getSuccessResponse();
-        response.setInquiryList(service.getInquiryList(pageable));
-        response.setPaging(service.getPagingView(pageable));
+        response.setInquiryList(inquiryListApiService.getInquiryList(pageable));
+        response.setPaging(inquiryListApiService.getPagingView(pageable));
 
         return ResponseEntity.ok(response);
     }

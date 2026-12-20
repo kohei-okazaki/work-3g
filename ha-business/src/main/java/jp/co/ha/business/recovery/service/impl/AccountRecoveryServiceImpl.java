@@ -27,9 +27,9 @@ import jp.co.ha.db.dto.RecoveryToken;
 public class AccountRecoveryServiceImpl implements AccountRecoveryService {
 
     /** 回復対象とトークンの状態を読み取り、確定時に行をロックするサービス */
-    private final AccountRecoverySearchService searchService;
+    private final AccountRecoverySearchService accountRecoverySearchService;
     /** パスワード更新とトークン消費を実行するサービス */
-    private final AccountRecoveryUpdateService updateService;
+    private final AccountRecoveryUpdateService accountRecoveryUpdateService;
     /** 新規登録と同じ方式で保存用ハッシュを生成する処理 */
     private final PasswordEncoder passwordEncoder;
     /** 登録アドレスを既存の保存形式から復号する処理 */
@@ -42,30 +42,31 @@ public class AccountRecoveryServiceImpl implements AccountRecoveryService {
      *     ログインと共通のパスワードハッシュ処理
      * @param crypter
      *     登録アドレスの復号処理
-     * @param searchService
+     * @param accountRecoverySearchService
      *     回復対象とトークンの状態を読み取り、確定時に行をロックするサービス
-     * @param updateService
+     * @param accountRecoveryUpdateService
      *     パスワード更新とトークン消費を実行するサービス
      */
     public AccountRecoveryServiceImpl(PasswordEncoder passwordEncoder, AesCrypter crypter,
-            AccountRecoverySearchService searchService,
-            AccountRecoveryUpdateService updateService) {
-        this.searchService = searchService;
-        this.updateService = updateService;
+            AccountRecoverySearchService accountRecoverySearchService,
+            AccountRecoveryUpdateService accountRecoveryUpdateService) {
+        this.accountRecoverySearchService = accountRecoverySearchService;
+        this.accountRecoveryUpdateService = accountRecoveryUpdateService;
         this.passwordEncoder = passwordEncoder;
         this.crypter = crypter;
     }
 
     @Override
     @Transactional(readOnly = true)
-    public RecoveryGrant openLink(long userId, String tokenValue) {
+    public RecoveryGrant openLink(long seqUserId, String tokenValue) {
         if (!RecoverySecrets.isToken(tokenValue)) {
             throw new RecoveryDeniedException();
         }
-        RecoveryToken token = searchService.findValidTokenByDigest(userId, RecoverySecrets.digest(tokenValue));
-        RecoveryAccount account = searchService.findActiveAccount(userId);
+        RecoveryToken token = accountRecoverySearchService.findValidTokenByDigest(seqUserId,
+                RecoverySecrets.digest(tokenValue));
+        RecoveryAccount account = accountRecoverySearchService.findActiveAccount(seqUserId);
         checkBinding(account, token);
-        return new RecoveryGrant(userId, token.tokenId(), token.issuedVersion(), token.expiresAt());
+        return new RecoveryGrant(seqUserId, token.tokenId(), token.issuedVersion(), token.expiresAt());
     }
 
     @Override
@@ -91,11 +92,11 @@ public class AccountRecoveryServiceImpl implements AccountRecoveryService {
         if (!PasswordConfig.isSupportedHash(passwordHash)) {
             throw new RecoveryDeniedException();
         }
-        RecoveryAccount account = searchService.lockActiveAccount(grant.userId());
-        RecoveryToken token = searchService.lockToken(grant.tokenId());
+        RecoveryAccount account = accountRecoverySearchService.lockActiveAccount(grant.userId());
+        RecoveryToken token = accountRecoverySearchService.lockToken(grant.tokenId());
         checkGrantBinding(grant, account, token);
-        if (updateService.resetPassword(grant.userId(), grant.version(), passwordHash) != 1
-                || updateService.consumeToken(grant.tokenId(), grant.userId()) != 1) {
+        if (accountRecoveryUpdateService.resetPassword(grant.userId(), grant.version(), passwordHash) != 1
+                || accountRecoveryUpdateService.consumeToken(grant.tokenId(), grant.userId()) != 1) {
             throw new RecoveryDeniedException();
         }
     }
@@ -110,8 +111,8 @@ public class AccountRecoveryServiceImpl implements AccountRecoveryService {
      *     回復権限が無効な場合
      */
     private RecoveryAccount requireActiveAccount(RecoveryGrant grant) {
-        RecoveryAccount account = searchService.findActiveAccount(grant.userId());
-        RecoveryToken token = searchService.findValidToken(grant.tokenId());
+        RecoveryAccount account = accountRecoverySearchService.findActiveAccount(grant.userId());
+        RecoveryToken token = accountRecoverySearchService.findValidToken(grant.tokenId());
         checkGrantBinding(grant, account, token);
         return account;
     }

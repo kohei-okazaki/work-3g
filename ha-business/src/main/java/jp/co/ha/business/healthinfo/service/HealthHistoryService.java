@@ -20,66 +20,66 @@ public interface HealthHistoryService {
     /**
      * 前回の登録を取得する。
      *
-     * @param id
-     *     利用者 ID
+     * @param seqUserId
+     *     ユーザID
      * @return 最新の健康情報
      */
-    Optional<HealthInfo> latest(Long id);
+    Optional<HealthInfo> latest(Long seqUserId);
 
     /**
-     * 利用者の出力設定を取得する。
+     * ユーザの健康情報ファイル設定を取得する。
      *
-     * @param id
-     *     利用者 ID
-     * @return 出力設定
+     * @param seqUserId
+     *     ユーザID
+     * @return 健康情報ファイル設定
      */
-    HealthInfoFileSetting settings(Long id);
+    HealthInfoFileSetting settings(Long seqUserId);
 
     /**
-     * 所有者を指定して健康情報を取得する。
+     * 健康情報IDと所有者のユーザIDを指定して健康情報を取得する。
      *
-     * @param recordId
-     *     健康情報 ID
-     * @param id
-     *     利用者 ID
+     * @param seqHealthInfoId
+     *     健康情報ID
+     * @param seqUserId
+     *     ユーザID
      * @return 該当する健康情報
      */
-    CompositeHealthInfo detail(Long recordId, Long id);
+    CompositeHealthInfo detail(Long seqHealthInfoId, Long seqUserId);
 
     /**
      * 本人が登録した出力対象を検証する。
      *
-     * @param recordId
-     *     健康情報 ID
-     * @param id
-     *     利用者 ID
+     * @param seqHealthInfoId
+     *     健康情報ID
+     * @param seqUserId
+     *     ユーザID
      * @return 出力対象
      * @throws BaseException
      *     業務処理に失敗した場合
      */
-    List<HealthInfo> forDownload(Long recordId, Long id) throws BaseException;
+    List<HealthInfo> forDownload(Long seqHealthInfoId, Long seqUserId) throws BaseException;
 
     /**
-     * ID または登録期間で本人の健康情報を検索する。
+     * 健康情報IDまたは健康情報作成日時の範囲で本人の健康情報を検索する。
      *
-     * @param dto
+     * @param searchCriteria
      *     検索条件
-     * @param id
-     *     利用者 ID
-     * @param option
+     * @param seqUserId
+     *     ユーザID
+     * @param selectOption
      *     並び順と取得範囲
      * @return 照会結果
      */
-    List<HealthInfo> find(HealthInfoReferenceDto dto, Long id, SelectOption option);
+    List<HealthInfo> find(HealthInfoReferenceDto searchCriteria, Long seqUserId, SelectOption selectOption);
 
     /**
-     * 一覧と同じ ID・期間条件で集計する。
+     * 一覧と同じ健康情報ID・健康情報作成日時の条件で集計する。
      *
-     * @param dto
+     * @param searchCriteria
      *     検索条件
-     * @param id
-     *     利用者 ID
+     * @param seqUserId
+     *     ユーザID
      * @return 本人の登録件数
      */
-    long count(HealthInfoReferenceDto dto, Long id);
+    long count(HealthInfoReferenceDto searchCriteria, Long seqUserId);
 }

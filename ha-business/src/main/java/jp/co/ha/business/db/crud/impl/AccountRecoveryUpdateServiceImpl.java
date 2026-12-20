@@ -41,13 +41,13 @@ public class AccountRecoveryUpdateServiceImpl implements AccountRecoveryUpdateSe
     }
 
     @Override
-    public int resetPassword(long userId, long version, String passwordHash) {
-        return userMapper.resetPassword(userId, version, passwordHash);
+    public int resetPassword(long seqUserId, long version, String passwordHash) {
+        return userMapper.resetPassword(seqUserId, version, passwordHash);
     }
 
     @Override
-    public int consumeToken(long tokenId, long userId) {
-        return tokenMapper.consumeToken(tokenId, userId);
+    public int consumeToken(long tokenId, long seqUserId) {
+        return tokenMapper.consumeToken(tokenId, seqUserId);
     }
 
     @Override

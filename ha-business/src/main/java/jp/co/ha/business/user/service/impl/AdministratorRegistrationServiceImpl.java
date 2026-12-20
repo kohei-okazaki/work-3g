@@ -33,9 +33,9 @@ public class AdministratorRegistrationServiceImpl implements AdministratorRegist
     /** 新規管理者と複数の権限詳細を関連付ける管理レコードを登録するサービス */
     private final RootUserRoleMngMtCreateService rootUserRoleMngMtCreateService;
     /** 新規管理者に付与する権限の明細を登録するサービス */
-    private final RootUserRoleDetailMtWriteService rootUserRoleDetailMtCreateService;
+    private final RootUserRoleDetailMtWriteService rootUserRoleDetailMtWriteService;
     /** 新規管理者のログイン情報を保存するサービス */
-    private final RootLoginInfoWriteService createService;
+    private final RootLoginInfoWriteService rootLoginInfoWriteService;
     /** ログインと同じ設定のパスワード保存処理 */
     private final PasswordEncoder passwordEncoder;
     /** 管理者のログイン情報と権限を一括で確定する処理 */
@@ -48,9 +48,9 @@ public class AdministratorRegistrationServiceImpl implements AdministratorRegist
      *     登録リクエストで指定された権限コードのマスタ情報を取得するサービス
      * @param rootUserRoleMngMtCreateService
      *     新規管理者と複数の権限詳細を関連付ける管理レコードを登録するサービス
-     * @param rootUserRoleDetailMtCreateService
+     * @param rootUserRoleDetailMtWriteService
      *     新規管理者に付与する権限の明細を登録するサービス
-     * @param createService
+     * @param rootLoginInfoWriteService
      *     新規管理者のログイン情報を保存するサービス
      * @param passwordEncoder
      *     ログインと同じ設定のパスワード保存処理
@@ -59,14 +59,14 @@ public class AdministratorRegistrationServiceImpl implements AdministratorRegist
      */
     AdministratorRegistrationServiceImpl(RootRoleMtSearchService rootRoleMtSearchService,
             RootUserRoleMngMtCreateService rootUserRoleMngMtCreateService,
-            RootUserRoleDetailMtWriteService rootUserRoleDetailMtCreateService,
-            RootLoginInfoWriteService createService,
+            RootUserRoleDetailMtWriteService rootUserRoleDetailMtWriteService,
+            RootLoginInfoWriteService rootLoginInfoWriteService,
             PasswordEncoder passwordEncoder,
             UserWriteTransaction userWriteTransaction) {
         this.rootRoleMtSearchService = rootRoleMtSearchService;
         this.rootUserRoleMngMtCreateService = rootUserRoleMngMtCreateService;
-        this.rootUserRoleDetailMtCreateService = rootUserRoleDetailMtCreateService;
-        this.createService = createService;
+        this.rootUserRoleDetailMtWriteService = rootUserRoleDetailMtWriteService;
+        this.rootLoginInfoWriteService = rootLoginInfoWriteService;
         this.passwordEncoder = passwordEncoder;
         this.userWriteTransaction = userWriteTransaction;
     }
@@ -87,7 +87,7 @@ public class AdministratorRegistrationServiceImpl implements AdministratorRegist
      *
      * @param password
      *     登録パスワード
-     * @return 管理者 ID
+     * @return 管理者サイトユーザログイン情報ID
      */
     private Long createUser(String password) {
         RootRoleMt refRoleMt = rootRoleMtSearchService
@@ -99,7 +99,7 @@ public class AdministratorRegistrationServiceImpl implements AdministratorRegist
         RootUserRoleDetailMt detailMt = new RootUserRoleDetailMt();
         detailMt.setSeqRootUserRoleMngMtId(mngMt.getSeqRootUserRoleMngMtId());
         detailMt.setSeqRootRoleMtId(refRoleMt.getSeqRootRoleMtId());
-        rootUserRoleDetailMtCreateService.create(detailMt);
+        rootUserRoleDetailMtWriteService.create(detailMt);
 
         RootLoginInfo entity = new RootLoginInfo();
         entity.setSeqRootUserRoleMngMtId(mngMt.getSeqRootUserRoleMngMtId());
@@ -107,7 +107,7 @@ public class AdministratorRegistrationServiceImpl implements AdministratorRegist
         entity.setPasswordExpire(
                 DateTimeUtil.addMonth(DateTimeUtil.getSysDate().toLocalDate(), 6));
         entity.setDeleteFlag(false);
-        createService.create(entity);
+        rootLoginInfoWriteService.create(entity);
         return entity.getSeqRootLoginInfoId();
     }
 }

@@ -52,6 +52,27 @@ public class HealthInfoMigrateApi
         }), false);
     }
 
+    @Override
+    public HealthInfoMigrateApiResponse getResponse() {
+        return new HealthInfoMigrateApiResponse();
+    }
+
+    @Override
+    public HttpMethod getHttpMethod() {
+        return HttpMethod.POST;
+    }
+
+    @Override
+    public String getApiName() {
+        return ApiNameType.TRACK_API_MIGRATE_HEALTH_INFO.getValue();
+    }
+
+    @Override
+    public void bindErrorInfo(HealthInfoMigrateApiResponse response,
+            String errorMessage) {
+        response.setResult(TrackApiResult.FAILURE);
+    }
+
     /**
      * 対象利用者と全明細を含む送信バイト列の認証コードを作成する。
      *
@@ -77,27 +98,6 @@ public class HealthInfoMigrateApi
         } catch (GeneralSecurityException e) {
             throw new IOException("Track署名に失敗しました。", e);
         }
-    }
-
-    @Override
-    public HealthInfoMigrateApiResponse getResponse() {
-        return new HealthInfoMigrateApiResponse();
-    }
-
-    @Override
-    public HttpMethod getHttpMethod() {
-        return HttpMethod.POST;
-    }
-
-    @Override
-    public String getApiName() {
-        return ApiNameType.TRACK_API_MIGRATE_HEALTH_INFO.getValue();
-    }
-
-    @Override
-    public void bindErrorInfo(HealthInfoMigrateApiResponse response,
-            String errorMessage) {
-        response.setResult(TrackApiResult.FAILURE);
     }
 
 }

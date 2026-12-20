@@ -37,28 +37,28 @@ import jp.co.ha.db.entity.User;
 public class DashboardAuthenticationProvider implements AuthenticationProvider {
 
     /** メールアドレスによる利用者の検索とログイン状態の検証を行うコンポーネント */
-    private final UserAccountService userComponent;
+    private final UserAccountService userAccountService;
     /** パスワードとアカウント状態の判定 */
     private final LoginCheck loginCheck;
 
     /** 認証中にパスワードが更新されていない場合に回復バージョンを取得するサービス */
-    private final LoginVersionService accountRecoverySearchService;
+    private final LoginVersionService loginVersionService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param userComponent
+     * @param userAccountService
      *     メールアドレスによる利用者の検索とログイン状態の検証を行うコンポーネント
      * @param loginCheck
      *     パスワードとアカウント状態の判定
-     * @param accountRecoverySearchService
+     * @param loginVersionService
      *     認証中にパスワードが更新されていない場合に回復バージョンを取得するサービス
      */
-    public DashboardAuthenticationProvider(UserAccountService userComponent, LoginCheck loginCheck,
-            LoginVersionService accountRecoverySearchService) {
-        this.userComponent = userComponent;
+    public DashboardAuthenticationProvider(UserAccountService userAccountService, LoginCheck loginCheck,
+            LoginVersionService loginVersionService) {
+        this.userAccountService = userAccountService;
         this.loginCheck = loginCheck;
-        this.accountRecoverySearchService = accountRecoverySearchService;
+        this.loginVersionService = loginVersionService;
     }
 
     @Override
@@ -70,14 +70,14 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
         String password = credentials == null ? "" : credentials.toString();
 
         try {
-            Optional<User> user = userComponent.findByMailAddress(mailAddress);
+            Optional<User> user = userAccountService.findByMailAddress(mailAddress);
             LoginCheckResult checkResult = loginCheck.check(user, password);
             if (checkResult.hasError()) {
                 throw toAuthenticationException(checkResult.getErrorCode());
             }
 
             User authenticated = user.get();
-            Long recoveryVersion = accountRecoverySearchService.findLoginVersion(
+            Long recoveryVersion = loginVersionService.findLoginVersion(
                     authenticated.getSeqUserId(), authenticated.getPassword());
             if (recoveryVersion == null) {
                 throw toAuthenticationException(ACCOUNT_INVALID_PASSWORD);

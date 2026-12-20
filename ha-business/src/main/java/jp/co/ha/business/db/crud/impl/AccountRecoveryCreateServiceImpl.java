@@ -43,9 +43,9 @@ public class AccountRecoveryCreateServiceImpl implements AccountRecoveryCreateSe
     }
 
     @Override
-    public int insertToken(long userId,
+    public int insertToken(long seqUserId,
             byte[] digest, long version, String addressFingerprint, LocalDateTime issuedAt) {
-        return tokenMapper.insertToken(userId, digest, version, addressFingerprint, issuedAt);
+        return tokenMapper.insertToken(seqUserId, digest, version, addressFingerprint, issuedAt);
     }
 
     @Override

@@ -19,7 +19,7 @@ import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.user.request.UserEditApiRequest;
 import jp.co.ha.root.contents.user.response.UserEditApiResponse;
-import jp.co.ha.root.contents.user.service.AdministratorUpdateApiService;
+import jp.co.ha.root.contents.user.service.UserEditApiService;
 
 /**
  * ユーザ編集APIコントローラ
@@ -35,7 +35,7 @@ public class UserEditApiController
             .getLogger(UserEditApiController.class);
 
     /** 管理者の登録・更新 */
-    private final AdministratorUpdateApiService service;
+    private final UserEditApiService userEditApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -44,21 +44,21 @@ public class UserEditApiController
      *     管理 API の設定
      * @param slack
      *     共通エラー通知
-     * @param service
+     * @param userEditApiService
      *     管理者の登録・更新
      */
     public UserEditApiController(ApplicationProperties applicationProperties,
             SlackApiComponent slack,
-            AdministratorUpdateApiService service) {
+            UserEditApiService userEditApiService) {
         super(applicationProperties, slack);
-        this.service = service;
+        this.userEditApiService = userEditApiService;
     }
 
     /**
      * 編集対象を検索し、権限とログイン情報の変更を一括で確定する。
      *
      * @param seqLoginId
-     *     ログインID
+     *     管理者サイトユーザログイン情報ID
      * @param request
      *     ユーザ編集APIリクエスト
      * @return ユーザ編集APIレスポンス
@@ -69,7 +69,7 @@ public class UserEditApiController
             @PathVariable(name = "seq_login_id", required = true) Long seqLoginId,
             @Valid @RequestBody UserEditApiRequest request) {
         try {
-            service.edit(seqLoginId, request);
+            userEditApiService.edit(seqLoginId, request);
         } catch (InvalidAdministratorInput e) {
             return ResponseEntity.badRequest().body(getErrorResponse(e.getMessage()));
         } catch (WriteFailure e) {

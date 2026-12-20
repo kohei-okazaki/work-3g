@@ -14,25 +14,25 @@ import jp.co.ha.business.login.service.LoginVersionService;
 public class LoginVersionServiceImpl implements LoginVersionService {
 
     /** アカウントの回復状態 */
-    private final AccountRecoverySearchService accounts;
+    private final AccountRecoverySearchService accountRecoverySearchService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param accounts
+     * @param accountRecoverySearchService
      *     アカウントの回復状態
      */
-    public LoginVersionServiceImpl(AccountRecoverySearchService accounts) {
-        this.accounts = accounts;
+    public LoginVersionServiceImpl(AccountRecoverySearchService accountRecoverySearchService) {
+        this.accountRecoverySearchService = accountRecoverySearchService;
     }
 
     @Override
-    public Long findLoginVersion(long id, String hash) {
-        return accounts.findLoginVersion(id, hash);
+    public Long findLoginVersion(long seqUserId, String hash) {
+        return accountRecoverySearchService.findLoginVersion(seqUserId, hash);
     }
 
     @Override
-    public Long findCurrentVersion(long id) {
-        return accounts.findCurrentVersion(id);
+    public Long findCurrentVersion(long seqUserId) {
+        return accountRecoverySearchService.findCurrentVersion(seqUserId);
     }
 }

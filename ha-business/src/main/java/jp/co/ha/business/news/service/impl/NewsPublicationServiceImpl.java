@@ -47,9 +47,9 @@ public class NewsPublicationServiceImpl implements NewsPublicationService {
     private final JsonReader jsonReader;
 
     /** 管理情報の書き込み */
-    private final NewsInfoWriteService writes;
+    private final NewsInfoWriteService newsInfoWriteService;
     /** お知らせ一覧や詳細用にデータベースの管理情報を参照するサービス */
-    private final NewsInfoSearchService searchService;
+    private final NewsInfoSearchService newsInfoSearchService;
     /** お知らせ本文のS3への保存、読み出し、削除を行うコンポーネント */
     private final AwsS3Component s3;
     /** お知らせの登録・編集内容をSlackへ通知するコンポーネント */
@@ -60,9 +60,9 @@ public class NewsPublicationServiceImpl implements NewsPublicationService {
      *
      * @param jsonReader
      *     保存済みのお知らせ本文を読み込み、更新内容をJSONに変換するリーダー
-     * @param writes
+     * @param newsInfoWriteService
      *     管理情報の書き込み
-     * @param searchService
+     * @param newsInfoSearchService
      *     お知らせ一覧や詳細用にデータベースの管理情報を参照するサービス
      * @param s3
      *     お知らせ本文のS3への保存、読み出し、削除を行うコンポーネント
@@ -70,12 +70,12 @@ public class NewsPublicationServiceImpl implements NewsPublicationService {
      *     お知らせの登録・編集内容をSlackへ通知するコンポーネント
      */
     NewsPublicationServiceImpl(JsonReader jsonReader,
-            NewsInfoWriteService writes,
-            NewsInfoSearchService searchService,
+            NewsInfoWriteService newsInfoWriteService,
+            NewsInfoSearchService newsInfoSearchService,
             AwsS3Component s3,
             SlackApiComponent slack) {
-        this.writes = writes;
-        this.searchService = searchService;
+        this.newsInfoWriteService = newsInfoWriteService;
+        this.newsInfoSearchService = newsInfoSearchService;
         this.s3 = s3;
         this.slack = slack;
         this.jsonReader = jsonReader;
@@ -117,7 +117,7 @@ public class NewsPublicationServiceImpl implements NewsPublicationService {
         news.setDeleteFlag(false);
 
         // おしらせ情報 登録
-        writes.create(news);
+        newsInfoWriteService.create(news);
 
         // お知らせ情報JSON S3アップロード
         dto.setSeqNewsInfoId(news.getSeqNewsInfoId());
@@ -138,23 +138,23 @@ public class NewsPublicationServiceImpl implements NewsPublicationService {
 
     @Override
     public List<NewsInfo> findAll(SelectOption selectOption) {
-        return searchService.findAll(selectOption);
+        return newsInfoSearchService.findAll(selectOption);
     }
 
     @Override
     public long count() {
-        return searchService.countBySeqNewsInfoId(null);
+        return newsInfoSearchService.countBySeqNewsInfoId(null);
     }
 
     @Override
     public Optional<NewsInfo> findById(Long seqNewsInfoId) {
-        return searchService.findById(seqNewsInfoId);
+        return newsInfoSearchService.findById(seqNewsInfoId);
     }
 
     @Override
     public void updateLogicalDelete(NewsInfo news) {
         news.setDeleteFlag(true);
-        writes.update(news);
+        newsInfoWriteService.update(news);
     }
 
     /**

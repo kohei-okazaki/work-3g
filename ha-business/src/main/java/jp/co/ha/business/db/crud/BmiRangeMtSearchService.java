@@ -16,8 +16,8 @@ public interface BmiRangeMtSearchService {
      * BMI範囲マスタIDからBMI範囲マスタを検索する
      *
      * @param seqBmiRangeMtId
-     *     BMI範囲ID
-     * @return 指定IDに対応するBMI範囲の定義。見つからない場合は空
+     *     BMI範囲マスタID
+     * @return 指定したBMI範囲マスタIDに対応するBMI範囲の定義。見つからない場合は空
      */
     Optional<BmiRangeMt> findById(Long seqBmiRangeMtId);
 

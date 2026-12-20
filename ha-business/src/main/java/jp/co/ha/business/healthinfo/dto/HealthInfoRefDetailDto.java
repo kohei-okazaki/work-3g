@@ -21,7 +21,7 @@ public class HealthInfoRefDetailDto {
     private BigDecimal bmi;
     /** 標準体重 */
     private BigDecimal standardWeight;
-    /** 健康情報登録日時 */
+    /** 健康情報作成日時 */
     private String healthInfoRegDate;
     /** BMI範囲マスタID */
     private Long seqBmiRangeMtId;
@@ -31,7 +31,7 @@ public class HealthInfoRefDetailDto {
     /**
      * 健康情報IDを返す
      *
-     * @return 対象の健康情報レコードを特定するID
+     * @return 健康情報ID
      */
     public Long getSeqHealthInfoId() {
         return seqHealthInfoId;
@@ -50,7 +50,7 @@ public class HealthInfoRefDetailDto {
     /**
      * ユーザIDを返す
      *
-     * @return 対象のユーザを特定するID
+     * @return ユーザID
      */
     public Long getSeqUserId() {
         return seqUserId;
@@ -143,19 +143,19 @@ public class HealthInfoRefDetailDto {
     }
 
     /**
-     * 健康情報登録日時を返す
+     * 健康情報作成日時を返す
      *
-     * @return 健康情報を登録した日時
+     * @return 健康情報作成日時
      */
     public String getHealthInfoRegDate() {
         return healthInfoRegDate;
     }
 
     /**
-     * 健康情報登録日時を設定する
+     * 健康情報作成日時を設定する
      *
      * @param healthInfoRegDate
-     *     健康情報登録日時
+     *     健康情報作成日時
      */
     public void setHealthInfoRegDate(String healthInfoRegDate) {
         this.healthInfoRegDate = healthInfoRegDate;
@@ -164,7 +164,7 @@ public class HealthInfoRefDetailDto {
     /**
      * BMI範囲マスタIDを返す
      *
-     * @return 測定値が該当するBMI範囲マスタのID
+     * @return 測定値が該当するBMI範囲マスタID
      */
     public Long getSeqBmiRangeMtId() {
         return seqBmiRangeMtId;
@@ -181,19 +181,19 @@ public class HealthInfoRefDetailDto {
     }
 
     /**
-     * 肥満度メッセージを返す
+     * 肥満度ステータスを返す
      *
-     * @return 前回計測時から見た体重の増減区分
+     * @return BMI範囲マスタの肥満度ステータス
      */
     public String getOverWeightStatus() {
         return overWeightStatus;
     }
 
     /**
-     * 肥満度メッセージを設定する
+     * 肥満度ステータスを設定する
      *
      * @param overWeightStatus
-     *     肥満度メッセージ
+     *     肥満度ステータス
      */
     public void setOverWeightStatus(String overWeightStatus) {
         this.overWeightStatus = overWeightStatus;

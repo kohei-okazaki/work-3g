@@ -22,29 +22,29 @@ import jp.co.ha.root.contents.auth.AuthInfo;
 @Service("authService")
 public class AuthServiceImpl implements UserDetailsService {
 
-    /** 管理者のログイン ID の検証結果を記録するロガー */
+    /** 管理者サイトユーザログイン情報IDの検証結果を記録するロガー */
     private static final Logger LOG = LoggerFactory.getLogger(AuthServiceImpl.class);
-    /** ログイン ID から管理者の認証情報を検索するサービス */
-    private final AdministratorQueryService searchService;
+    /** 管理者サイトユーザログイン情報IDから管理者の認証情報を検索するサービス */
+    private final AdministratorQueryService administratorQueryService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param searchService
-     *     ログイン ID から管理者の認証情報を検索するサービス
+     * @param administratorQueryService
+     *     管理者サイトユーザログイン情報IDから管理者の認証情報を検索するサービス
      */
-    public AuthServiceImpl(AdministratorQueryService searchService) {
-        this.searchService = searchService;
+    public AuthServiceImpl(AdministratorQueryService administratorQueryService) {
+        this.administratorQueryService = administratorQueryService;
     }
 
     @Override
     public AuthInfo loadUserByUsername(String seqLoginId) throws UsernameNotFoundException {
 
-        // ログインIDの妥当性チェック実施
+        // 管理者サイトユーザログイン情報IDの妥当性チェック実施
         validate(seqLoginId);
 
         // 管理者サイトユーザログイン情報を検索
-        RootLoginInfo rootLoginInfo = searchService
+        RootLoginInfo rootLoginInfo = administratorQueryService
                 .findById(Long.valueOf(seqLoginId))
                 .orElseThrow(() -> new UsernameNotFoundException("管理者の認証情報を確認できません"));
 
@@ -55,12 +55,12 @@ public class AuthServiceImpl implements UserDetailsService {
     }
 
     /**
-     * 指定したログインIDの妥当性チェックを行う
+     * 指定した管理者サイトユーザログイン情報IDの妥当性チェックを行う
      *
      * @param seqLoginId
-     *     ログインID
+     *     管理者サイトユーザログイン情報ID
      * @throws UsernameNotFoundException
-     *     ログインIDが不正の場合
+     *     管理者サイトユーザログイン情報IDが不正の場合
      */
     private void validate(String seqLoginId) throws UsernameNotFoundException {
 
@@ -68,7 +68,7 @@ public class AuthServiceImpl implements UserDetailsService {
             LOG.warn("ログインIDが未指定です. ログインID:" + seqLoginId);
             throw new UsernameNotFoundException("ログインIDが未指定です. ログインID:" + seqLoginId);
         } else if (!RegexType.HALF_NUMBER.is(seqLoginId)) {
-            // ログインIDが半角数字でない場合
+            // 管理者サイトユーザログイン情報IDが半角数字でない場合
             LOG.warn("ログインIDが半角数字ではありません. ログインID:" + seqLoginId);
             throw new UsernameNotFoundException("ログインIDが半角数字ではありません. ログインID:" + seqLoginId);
         }

@@ -27,7 +27,7 @@ import jp.co.ha.common.web.controller.BaseWizardController;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.dashboard.security.MultiSubmitToken;
 import jp.co.ha.dashboard.user.form.UserSettingForm;
-import jp.co.ha.dashboard.user.service.UserFormService;
+import jp.co.ha.dashboard.user.service.UserSettingService;
 
 /**
  * 健康管理_ユーザ設定コントローラ
@@ -42,21 +42,21 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
     private static final String SESSION_KEY_FORM = "userSettingForm";
 
     /** 利用者の登録・設定 */
-    private final UserFormService service;
+    private final UserSettingService userSettingService;
     /** 確定前の入力を保持するセッション */
     private final SessionComponent sessionComponent;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param service
+     * @param userSettingService
      *     利用者の登録・設定
      * @param sessionComponent
      *     確定前の入力を保持するセッション
      */
-    UserSettingController(UserFormService service,
+    UserSettingController(UserSettingService userSettingService,
             SessionComponent sessionComponent) {
-        this.service = service;
+        this.userSettingService = userSettingService;
         this.sessionComponent = sessionComponent;
     }
 
@@ -74,7 +74,7 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
 
         Long seqUserId = DashboardAuthInfo.requireUserId(request);
 
-        return service.load(seqUserId, model);
+        return userSettingService.load(seqUserId, model);
     }
 
     @Override
@@ -111,7 +111,7 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
                 .orElseThrow(() -> new BusinessException(ILLEGAL_ACCESS_ERROR,
                         "不正リクエストエラーです"));
 
-        boolean withdrawn = service.update(DashboardAuthInfo.requireUserId(request), userSettingForm);
+        boolean withdrawn = userSettingService.update(DashboardAuthInfo.requireUserId(request), userSettingForm);
         sessionComponent.removeValue(request.getSession(), SESSION_KEY_FORM);
 
         if (withdrawn) {

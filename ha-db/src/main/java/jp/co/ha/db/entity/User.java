@@ -19,14 +19,14 @@ public class User implements Serializable {
 
     /** ユーザID。 */
     private Long seqUserId;
-    /** パスワードハッシュ。 */
+    /** パスワード（ハッシュ値）。 */
     @Mask
     private String password;
-    /** 検索用の暗号化済みメールアドレス。 */
+    /** メールアドレス（検索用に暗号化済み）。 */
     @Mask
     @Crypt
     private String mailAddress;
-    /** 論理削除フラグ。 */
+    /** 削除フラグ。 */
     private Boolean deleteFlag;
     /** パスワード有効期限。 */
     private LocalDate passwordExpire;
@@ -66,57 +66,57 @@ public class User implements Serializable {
     }
 
     /**
-     * パスワードハッシュを返す。
+     * パスワード（ハッシュ値）を返す。
      *
-     * @return パスワードハッシュ
+     * @return パスワード（ハッシュ値）
      */
     public String getPassword() {
         return password;
     }
 
     /**
-     * パスワードハッシュを設定する。
+     * パスワード（ハッシュ値）を設定する。
      *
      * @param password
-     *     パスワードハッシュ
+     *     パスワード（ハッシュ値）
      */
     public void setPassword(String password) {
         this.password = password;
     }
 
     /**
-     * 検索用の暗号化済みメールアドレスを返す。
+     * メールアドレス（検索用に暗号化済み）を返す。
      *
-     * @return 検索用の暗号化済みメールアドレス
+     * @return メールアドレス（検索用に暗号化済み）
      */
     public String getMailAddress() {
         return mailAddress;
     }
 
     /**
-     * 検索用の暗号化済みメールアドレスを設定する。
+     * メールアドレス（検索用に暗号化済み）を設定する。
      *
      * @param mailAddress
-     *     検索用の暗号化済みメールアドレス
+     *     メールアドレス（検索用に暗号化済み）
      */
     public void setMailAddress(String mailAddress) {
         this.mailAddress = mailAddress;
     }
 
     /**
-     * 論理削除フラグを返す。
+     * 削除フラグを返す。
      *
-     * @return 論理削除フラグ
+     * @return 削除フラグ
      */
     public Boolean getDeleteFlag() {
         return deleteFlag;
     }
 
     /**
-     * 論理削除フラグを設定する。
+     * 削除フラグを設定する。
      *
      * @param deleteFlag
-     *     論理削除フラグ
+     *     削除フラグ
      */
     public void setDeleteFlag(Boolean deleteFlag) {
         this.deleteFlag = deleteFlag;

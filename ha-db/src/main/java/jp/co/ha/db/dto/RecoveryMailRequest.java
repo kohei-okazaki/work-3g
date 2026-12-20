@@ -6,11 +6,11 @@ import jp.co.ha.common.log.annotation.Mask;
  * 送信処理がトランザクション内で取得した依頼を表す。
  *
  * @param requestId
- *     送信依頼ID
+ *     回復メール送信依頼ID
  * @param encryptedAddress
- *     暗号化された検索用アドレス
+ *     検索用の暗号化済みメールアドレス
  * @param attempts
- *     すでに開始した送信の回数
+ *     送信を開始した回数
  *
  * @version 1.0.0
  */

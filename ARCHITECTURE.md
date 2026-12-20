@@ -91,13 +91,13 @@ flowchart LR
 | Track | Django の `ha_track.urls` → `api.views`（DRF）→ `api.serializers` と `api.util`（boto3 で DynamoDB に書き込み）。[URL 定義](ha_track/ha_track/urls.py) · [API ソース](ha_track/api/) |
 | 計算 API | API Gateway の HTTP API → Lambda プロキシ統合 → `lambda/` の計算ハンドラー。リクエスト内の入力で計算を完結する。[テンプレート](ha-calc-api/template.yaml) · [ハンドラー](ha-calc-api/lambda/) |
 
-Web の機能は各アプリの同名パッケージからたどる。管理 API は `contents` の下に置く。例えば `healthinfo` の画面・API 入出力は各アプリが担当し、所有者確認や計算を `ha-business/healthinfo` に集める。共有しない検索は機能用 Service から Mapper を呼べる。[DI とトランザクション境界](ha-docs/content/03_design/Springの依存性注入.md) と [ArchUnit の検査範囲](ha-docs/verification.md) を参照する。
+業務を扱う `XXXController` は、同じアプリ・機能の `XXXService` を呼ぶ。画面・API ごとの入出力は `service.impl.XXXServiceImpl` が担当し、業務判断は `ha-business` の機能用 Service に委ねる。管理 API は `contents` の下に置く。例えば `healthinfo` の画面・API 入出力は各アプリが担当し、所有者確認や計算を `ha-business/healthinfo` に集める。共有しない検索は機能用 Service から Mapper を呼べる。[DI とトランザクション境界](ha-docs/content/03_design/Springの依存性注入.md) と [ArchUnit の検査範囲](ha-docs/verification.md) を参照する。
 
 ## 通信と主要データフロー
 
 | 起点と経路 | 通信と保存先 |
 | --- | --- |
-| 健康情報登録 | 外部クライアント、Dashboard の登録処理、Batch のファイル取込が `ha-api` に HTTP/JSON で送る。`ha-api` は計算 API で基礎指標を算出し、MySQL に登録する。Dashboard の照会画面は `HealthHistoryService` を経由する。[健康情報 API](ha-docs/content/03_design/02_api/openapi.yaml) · [登録処理](ha-business/src/main/java/jp/co/ha/business/healthinfo/service/impl/HealthRegistrationServiceImpl.java) |
+| 健康情報登録 | 外部クライアント、Dashboard の登録処理、Batch のファイル取込が `ha-api` に HTTP/JSON で送る。`ha-api` は計算 API で基礎指標を算出し、MySQL に登録する。Dashboard の照会画面は `HealthInfoReferenceService` から業務層の `HealthHistoryService` を呼び出す。[健康情報 API](ha-docs/content/03_design/02_api/openapi.yaml) · [登録処理](ha-business/src/main/java/jp/co/ha/business/healthinfo/service/impl/HealthRegistrationServiceImpl.java) |
 | 管理操作 | 静的 SPA を読み込んだブラウザーが Axios で `ha-root` の REST API を呼び出す。管理 API は MySQL を利用し、健康情報編集時には基礎指標の計算 API を呼ぶ。[管理 API](ha-docs/content/03_design/05_rootapi/openapi.yaml) · [管理 API ソース](ha-root/src/main/java/jp/co/ha/root/contents/) |
 | 計算画面 | Dashboard からカロリー・肺活量の計算 API を呼ぶ。Java 側の計算 API クライアントは共通層の `api.node` にある。[計算 API](ha-docs/content/03_design/04_calcapi/openapi.yaml) · [Java クライアント](ha-business/src/main/java/jp/co/ha/business/api/node/) |
 | 健康情報蓄積 | Batch が対象日の健康情報を MySQL から取得し、Track に HTTP/JSON で送信する。Track が検証し、DynamoDB に書き込む。[バッチ](ha-batch/src/main/java/jp/co/ha/batch/healthInfoMigrate/) · [Track API](ha-docs/content/03_design/06_trackapi/openapi.yaml) |

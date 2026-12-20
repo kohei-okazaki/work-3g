@@ -45,7 +45,7 @@ public interface ApiLogMapper {
      * 未削除の通信ログを数える。IDがnullなら全件を対象とする。
      *
      * @param seqApiLogId
-     *     通信ログID
+     *     API通信ログID
      * @return 該当件数
      */
     long countActive(@Param("seqApiLogId") Long seqApiLogId);

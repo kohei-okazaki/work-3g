@@ -13,7 +13,7 @@ import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.note.request.NoteListApiRequest;
 import jp.co.ha.root.contents.note.response.NoteListApiResponse;
-import jp.co.ha.root.contents.note.service.NoteService;
+import jp.co.ha.root.contents.note.service.NoteListApiService;
 
 /**
  * メモ一覧取得APIコントローラ
@@ -25,7 +25,7 @@ public class NoteListApiController
         extends BaseRootApiController<NoteListApiRequest, NoteListApiResponse> {
 
     /** ノートの入出力 */
-    private final NoteService service;
+    private final NoteListApiService noteListApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -34,14 +34,14 @@ public class NoteListApiController
      *     管理 API の設定
      * @param slack
      *     共通エラー通知
-     * @param service
+     * @param noteListApiService
      *     ノートの入出力
      */
     NoteListApiController(ApplicationProperties applicationProperties,
             SlackApiComponent slack,
-            NoteService service) {
+            NoteListApiService noteListApiService) {
         super(applicationProperties, slack);
-        this.service = service;
+        this.noteListApiService = noteListApiService;
     }
 
     /**
@@ -50,7 +50,7 @@ public class NoteListApiController
      * @param request
      *     メモ一覧取得APIリクエスト
      * @param seqLoginId
-     *     ログインID
+     *     管理者サイトユーザログイン情報ID
      * @param page
      *     ページ
      * @return メモ一覧取得APIレスポンス
@@ -63,7 +63,7 @@ public class NoteListApiController
             @RequestParam(name = "page", required = true, defaultValue = "0") @Decimal(min = "0", message = "page is positive") Integer page)
             throws BaseException {
         NoteListApiResponse response = getSuccessResponse();
-        service.list(seqLoginId, PagingViewFactory.getPageable(page, applicationProperties.notePage()),
+        noteListApiService.list(seqLoginId, PagingViewFactory.getPageable(page, applicationProperties.notePage()),
                 response);
         return ResponseEntity.ok(response);
     }

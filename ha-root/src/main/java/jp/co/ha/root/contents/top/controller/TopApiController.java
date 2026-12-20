@@ -15,7 +15,7 @@ import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.top.request.TopApiRequest;
 import jp.co.ha.root.contents.top.response.TopApiResponse;
-import jp.co.ha.root.contents.top.service.TopService;
+import jp.co.ha.root.contents.top.service.TopApiService;
 
 /**
  * Top情報取得APIコントローラ
@@ -30,7 +30,7 @@ public class TopApiController
     private static final Logger LOG = LoggerFactory.getLogger(TopApiController.class);
 
     /** 集計結果の取得 */
-    private final TopService service;
+    private final TopApiService topApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -39,14 +39,14 @@ public class TopApiController
      *     管理 API の設定
      * @param slack
      *     共通エラー通知
-     * @param service
+     * @param topApiService
      *     集計結果の取得
      */
     TopApiController(ApplicationProperties applicationProperties,
             SlackApiComponent slack,
-            TopService service) {
+            TopApiService topApiService) {
         super(applicationProperties, slack);
-        this.service = service;
+        this.topApiService = topApiService;
     }
 
     /**
@@ -113,7 +113,7 @@ public class TopApiController
     private ResponseEntity<TopApiResponse> graphs(String date, boolean accounts, boolean records) {
         TopApiResponse response = getSuccessResponse();
         try {
-            service.populate(date, accounts, records, response);
+            topApiService.populate(date, accounts, records, response);
             return ResponseEntity.ok(response);
         } catch (DateTimeException e) {
             LOG.warn("date parse error", e);

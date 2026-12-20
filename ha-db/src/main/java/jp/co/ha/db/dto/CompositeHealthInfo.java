@@ -23,7 +23,7 @@ import jp.co.ha.common.log.annotation.Mask;
  * @param standardWeight
  *     標準体重
  * @param healthInfoRegDate
- *     健康情報登録日時
+ *     健康情報作成日時
  * @param seqBmiRangeMtId
  *     BMI範囲マスタID
  * @param rangeMin

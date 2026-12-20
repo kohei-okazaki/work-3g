@@ -64,7 +64,8 @@ public class NoteListApiControllerTest {
         var properties = mock(ApplicationProperties.class);
         when(properties.notePage()).thenReturn(5);
         var mvc = MockMvcBuilders.standaloneSetup(
-                new NoteListApiController(properties, null, NoteServiceTestFactory.create(null, search, storage, null))).build();
+                new NoteListApiController(properties, null,
+                        new NoteServiceTestFactory(null, search, storage, null).list())).build();
 
         mvc.perform(get("/api/root/note").param("seq_login_id", "42").param("page", "1"))
                 .andExpect(status().isOk())
@@ -104,7 +105,8 @@ public class NoteListApiControllerTest {
                 .thenThrow(new IOException(note.getS3Key()));
         when(storage.getS3ObjectByKey(note.getS3Key())).thenReturn(stream);
         var mvc = MockMvcBuilders.standaloneSetup(
-                new NoteListApiController(properties, slack, NoteServiceTestFactory.create(null, search, storage, slack))).build();
+                new NoteListApiController(properties, slack,
+                        new NoteServiceTestFactory(null, search, storage, slack).list())).build();
 
         mvc.perform(get("/api/root/note").param("seq_login_id", "42"))
                 .andExpect(status().isInternalServerError())
@@ -120,7 +122,7 @@ public class NoteListApiControllerTest {
      * 対象ユーザに限定した検索条件と有効件数が、メモ一覧および総ページ数に使われることを確認する。
      *
      * @param loginId
-     *     メモ一覧を取得する管理者ユーザの ID
+     *     メモ一覧を取得する管理者サイトユーザログイン情報ID
      * @param activeCount
      *     対象ユーザの未削除メモの件数
      * @param expectedPages
@@ -142,7 +144,8 @@ public class NoteListApiControllerTest {
         ApplicationProperties properties = mock(ApplicationProperties.class);
         when(properties.notePage()).thenReturn(5);
         NoteListApiController controller =
-                new NoteListApiController(properties, null, NoteServiceTestFactory.create(null, search, null, null));
+                new NoteListApiController(properties, null,
+                        new NoteServiceTestFactory(null, search, null, null).list());
 
         var response = controller.index(new NoteListApiRequest(), loginId, 0);
         var body = response.getBody();

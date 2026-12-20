@@ -76,14 +76,14 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
         @JsonProperty("http_status")
         @JsonSerialize(using = HttpStatusSerializer.class)
         private HttpStatus httpStatus;
-        /** 詳細 */
+        /** エラー詳細 */
         @JsonProperty("detail")
         private String detail;
-        /** APIリクエスト日時 */
+        /** リクエスト送信日時 */
         @JsonProperty("request_date")
         @JsonFormat(pattern = "yyyy/MM/dd HH:mm:ss", timezone = "Asia/Tokyo")
         private LocalDateTime requestDate;
-        /** APIレスポンス日時 */
+        /** レスポンス受信日時 */
         @JsonProperty("response_date")
         @JsonFormat(pattern = "yyyy/MM/dd HH:mm:ss", timezone = "Asia/Tokyo")
         private LocalDateTime responseDate;
@@ -186,7 +186,7 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
         /**
          * リクエストBodyを返す
          *
-         * @return ログに保存されたリクエスト本文
+         * @return リクエストBody
          */
         public String getBody() {
             return body;
@@ -222,57 +222,57 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
         }
 
         /**
-         * 詳細を返す
+         * エラー詳細を返す
          *
-         * @return 通信ログに記録された処理の詳細
+         * @return エラー詳細
          */
         public String getDetail() {
             return detail;
         }
 
         /**
-         * 詳細を設定する
+         * エラー詳細を設定する
          *
          * @param detail
-         *     詳細
+         *     エラー詳細
          */
         public void setDetail(String detail) {
             this.detail = detail;
         }
 
         /**
-         * APIリクエスト日時を返す
+         * リクエスト送信日時を返す
          *
-         * @return APIリクエスト日時
+         * @return リクエスト送信日時
          */
         public LocalDateTime getRequestDate() {
             return requestDate;
         }
 
         /**
-         * APIリクエスト日時を設定する
+         * リクエスト送信日時を設定する
          *
          * @param requestDate
-         *     APIリクエスト日時
+         *     リクエスト送信日時
          */
         public void setRequestDate(LocalDateTime requestDate) {
             this.requestDate = requestDate;
         }
 
         /**
-         * APIリクエスト日時を返す
+         * レスポンス受信日時を返す
          *
-         * @return API の応答日時
+         * @return レスポンス受信日時
          */
         public LocalDateTime getResponseDate() {
             return responseDate;
         }
 
         /**
-         * APIリクエスト日時を設定する
+         * レスポンス受信日時を設定する
          *
          * @param responseDate
-         *     APIリクエスト日時
+         *     レスポンス受信日時
          */
         public void setResponseDate(LocalDateTime responseDate) {
             this.responseDate = responseDate;

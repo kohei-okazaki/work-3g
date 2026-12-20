@@ -21,17 +21,17 @@ import jp.co.ha.db.dto.CompositeHealthInfo;
 @Service
 public class HealthInfoRefDetailServiceImpl implements HealthInfoRefDetailService {
 
-    /** 健康情報 ID と利用者 ID を条件に健康情報の詳細を取得するサービス */
-    private final HealthHistoryService history;
+    /** 健康情報IDとユーザIDを条件に健康情報の詳細を取得するサービス */
+    private final HealthHistoryService healthHistoryService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param history
-     *     健康情報 ID と利用者 ID を条件に健康情報の詳細を取得するサービス
+     * @param healthHistoryService
+     *     健康情報IDとユーザIDを条件に健康情報の詳細を取得するサービス
      */
-    HealthInfoRefDetailServiceImpl(HealthHistoryService history) {
-        this.history = history;
+    HealthInfoRefDetailServiceImpl(HealthHistoryService healthHistoryService) {
+        this.healthHistoryService = healthHistoryService;
     }
 
     @Override
@@ -39,7 +39,7 @@ public class HealthInfoRefDetailServiceImpl implements HealthInfoRefDetailServic
             HealthInfoRefDetailDto dto) {
 
         // 健康情報を検索
-        CompositeHealthInfo healthInfo = history
+        CompositeHealthInfo healthInfo = healthHistoryService
                 .detail(dto.getSeqHealthInfoId(), dto.getSeqUserId());
         if (healthInfo == null) {
             return Optional.empty();

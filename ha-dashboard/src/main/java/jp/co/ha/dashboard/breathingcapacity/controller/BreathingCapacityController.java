@@ -19,7 +19,7 @@ import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.controller.BaseWebController;
 import jp.co.ha.dashboard.breathingcapacity.form.BreathingCapacityForm;
-import jp.co.ha.dashboard.breathingcapacity.service.BreathingCapacityFormService;
+import jp.co.ha.dashboard.breathingcapacity.service.BreathingCapacityService;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
 
 /**
@@ -32,16 +32,16 @@ import jp.co.ha.dashboard.security.DashboardAuthInfo;
 public class BreathingCapacityController implements BaseWebController {
 
     /** 肺活量計算フォームの処理 */
-    private final BreathingCapacityFormService service;
+    private final BreathingCapacityService breathingCapacityService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param service
+     * @param breathingCapacityService
      *     肺活量計算フォームの処理
      */
-    public BreathingCapacityController(BreathingCapacityFormService service) {
-        this.service = service;
+    public BreathingCapacityController(BreathingCapacityService breathingCapacityService) {
+        this.breathingCapacityService = breathingCapacityService;
     }
 
     /**
@@ -56,7 +56,7 @@ public class BreathingCapacityController implements BaseWebController {
     @ModelAttribute("breathingCapacityForm")
     public BreathingCapacityForm setUpForm(HttpServletRequest request)
             throws BusinessException {
-        return service.initial(DashboardAuthInfo.requireUserId(request));
+        return breathingCapacityService.initial(DashboardAuthInfo.requireUserId(request));
     }
 
     /**
@@ -96,7 +96,7 @@ public class BreathingCapacityController implements BaseWebController {
 
         Long seqUserId = DashboardAuthInfo.requireUserId(request);
 
-        model.addAttribute("calcResult", service.calculate(seqUserId, form));
+        model.addAttribute("calcResult", breathingCapacityService.calculate(seqUserId, form));
         return getView(model, BREATHING_CAPACITY_CALC);
     }
 

@@ -167,7 +167,7 @@ public class ApiMessageContractTest {
     }
 
     /**
-     * Track連携では未知フィールドを許容し、健康情報のIDと連携日時を公開形式で扱うことを検証する。
+     * Track連携では未知フィールドを許容し、健康情報IDと連携日時を公開形式で扱うことを検証する。
      */
     @Test
     void readsTrackUploadAndWritesSyncTime() {

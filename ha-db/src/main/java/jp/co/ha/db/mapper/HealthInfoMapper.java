@@ -42,9 +42,9 @@ public interface HealthInfoMapper {
      * 期間内の未削除の健康情報を健康情報IDの昇順でバッチ用に抽出する。
      *
      * @param from
-     *     登録日時の下限（含む）
+     *     健康情報作成日時の下限（含む）
      * @param to
-     *     登録日時の上限（含む）
+     *     健康情報作成日時の上限（含む）
      * @param offset
      *     読み飛ばす件数
      * @param pageSize
@@ -59,9 +59,9 @@ public interface HealthInfoMapper {
      * 月次グラフ用に、期間内に登録のある日ごとに未削除の健康情報を数える。
      *
      * @param from
-     *     登録日時の下限（含む）
+     *     健康情報作成日時の下限（含む）
      * @param to
-     *     登録日時の上限（含む）
+     *     健康情報作成日時の上限（含む）
      * @return 登録日昇順の日別件数
      */
     List<CompositeMonthlyRegData> selectDailyHealthInfoCounts(
@@ -71,7 +71,7 @@ public interface HealthInfoMapper {
      * 期間内の有効な健康情報を取得する。ユーザIDがnullなら全利用者を対象とする。
      *
      * @param period
-     *     ユーザIDと登録日時の範囲
+     *     ユーザIDと健康情報作成日時の範囲
      * @param option
      *     検索時の並び順と取得範囲
      * @return 検索結果の一覧
@@ -83,13 +83,13 @@ public interface HealthInfoMapper {
      * 期間内の有効な健康情報をユーザ指定で数える。
      *
      * @param period
-     *     ユーザIDと登録日時の範囲
+     *     ユーザIDと健康情報作成日時の範囲
      * @return 該当件数。ユーザIDが未指定の場合は0件
      */
     long countActiveInPeriod(HealthInfoPeriodCondition period);
 
     /**
-     * 本人の有効な健康情報をIDで取得する。
+     * 本人の有効な健康情報を健康情報IDで取得する。
      *
      * @param seqHealthInfoId
      *     健康情報ID
@@ -102,10 +102,10 @@ public interface HealthInfoMapper {
             @Param("seqUserId") Long seqUserId);
 
     /**
-     * 指定されたIDで絞り込んで有効な健康情報を数える。
+     * 指定されたユーザIDと健康情報IDで絞り込んで有効な健康情報を数える。
      *
      * @param condition
-     *     件数取得に用いる任意のID
+     *     件数取得に用いるユーザIDと健康情報ID
      * @return 該当件数
      */
     long countActive(HealthInfoCountCondition condition);
@@ -124,7 +124,7 @@ public interface HealthInfoMapper {
             @Param("option") SelectOption option);
 
     /**
-     * 本人の有効な健康情報のうち最大IDの行を取得する。
+     * 本人の有効な健康情報のうち健康情報IDが最大の行を取得する。
      *
      * @param seqUserId
      *     ユーザID
@@ -133,7 +133,7 @@ public interface HealthInfoMapper {
     HealthInfo findLatestActiveByUserId(@Param("seqUserId") Long seqUserId);
 
     /**
-     * 指定IDより前の本人の有効な健康情報を取得する。
+     * 指定した健康情報IDより前の本人の有効な健康情報を取得する。
      *
      * @param seqHealthInfoId
      *     健康情報ID

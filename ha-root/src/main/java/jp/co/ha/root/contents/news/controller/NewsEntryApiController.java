@@ -14,7 +14,7 @@ import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.news.request.NewsEntryApiRequest;
 import jp.co.ha.root.contents.news.response.NewsEntryApiResponse;
-import jp.co.ha.root.contents.news.service.NewsService;
+import jp.co.ha.root.contents.news.service.NewsEntryApiService;
 
 /**
  * お知らせ情報登録APIコントローラ
@@ -26,7 +26,7 @@ public class NewsEntryApiController
         extends BaseRootApiController<NewsEntryApiRequest, NewsEntryApiResponse> {
 
     /** 管理画面で入力されたお知らせを新規登録するサービス */
-    private final NewsService service;
+    private final NewsEntryApiService newsEntryApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -35,13 +35,13 @@ public class NewsEntryApiController
      *     一覧 API ごとの 1 ページあたりの表示件数を供給する設定
      * @param slack
      *     管理 API で発生した異常を Slack に通知するためのコンポーネント
-     * @param service
+     * @param newsEntryApiService
      *     管理画面で入力されたお知らせを新規登録するサービス
      */
     NewsEntryApiController(ApplicationProperties applicationProperties,
-            SlackApiComponent slack, NewsService service) {
+            SlackApiComponent slack, NewsEntryApiService newsEntryApiService) {
         super(applicationProperties, slack);
-        this.service = service;
+        this.newsEntryApiService = newsEntryApiService;
     }
 
     /**
@@ -57,7 +57,7 @@ public class NewsEntryApiController
     public ResponseEntity<NewsEntryApiResponse> entry(
             @Valid @RequestBody NewsEntryApiRequest request) throws BaseException {
 
-        service.createNews(request);
+        newsEntryApiService.createNews(request);
 
         return ResponseEntity.ok(getSuccessResponse());
     }

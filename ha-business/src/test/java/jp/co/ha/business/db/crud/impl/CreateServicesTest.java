@@ -67,7 +67,7 @@ public class CreateServicesTest {
     }
 
     /**
-     * 健康情報を識別子ごと登録することを検証する。
+     * 健康情報を健康情報IDとともに登録することを検証する。
      */
     @Test
     void createsHealthInfo() {

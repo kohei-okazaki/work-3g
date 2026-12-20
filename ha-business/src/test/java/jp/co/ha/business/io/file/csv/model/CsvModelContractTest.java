@@ -93,7 +93,7 @@ public class CsvModelContractTest {
     }
 
     /**
-     * 月次サマリーの末尾にBMI範囲ID、作成日時、更新日時が出力されることを検証する。
+     * 月次サマリーの末尾にBMI範囲マスタID、作成日時、更新日時が出力されることを検証する。
      */
     @Test
     void writesMonthlyColumnsInImportOrder() {

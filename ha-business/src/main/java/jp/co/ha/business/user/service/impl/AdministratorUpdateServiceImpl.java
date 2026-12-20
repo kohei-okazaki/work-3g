@@ -33,9 +33,9 @@ public class AdministratorUpdateServiceImpl implements AdministratorUpdateServic
     /** 編集対象の管理者と現在の権限を取得するサービス */
     private final RootLoginInfoSearchService rootLoginInfoSearchService;
     /** 管理者の基本情報やログイン情報に編集内容を反映するサービス */
-    private final RootLoginInfoWriteService rootLoginInfoUpdateService;
+    private final RootLoginInfoWriteService rootLoginInfoWriteService;
     /** 権限明細の置き換え */
-    private final RootUserRoleDetailMtWriteService roleDetails;
+    private final RootUserRoleDetailMtWriteService rootUserRoleDetailMtWriteService;
     /** リクエストの権限コードを権限マスタのレコードに解決するサービス */
     private final RootRoleMtSearchService rootRoleMtSearchService;
     /** ログインと同じ設定のパスワード保存処理 */
@@ -48,9 +48,9 @@ public class AdministratorUpdateServiceImpl implements AdministratorUpdateServic
      *
      * @param rootLoginInfoSearchService
      *     編集対象の管理者と現在の権限を取得するサービス
-     * @param rootLoginInfoUpdateService
+     * @param rootLoginInfoWriteService
      *     管理者の基本情報やログイン情報に編集内容を反映するサービス
-     * @param roleDetails
+     * @param rootUserRoleDetailMtWriteService
      *     権限明細の置き換え
      * @param rootRoleMtSearchService
      *     リクエストの権限コードを権限マスタのレコードに解決するサービス
@@ -60,26 +60,26 @@ public class AdministratorUpdateServiceImpl implements AdministratorUpdateServic
      *     管理者情報の更新と権限の入れ替えを一括で確定する処理
      */
     AdministratorUpdateServiceImpl(RootLoginInfoSearchService rootLoginInfoSearchService,
-            RootLoginInfoWriteService rootLoginInfoUpdateService,
-            RootUserRoleDetailMtWriteService roleDetails,
+            RootLoginInfoWriteService rootLoginInfoWriteService,
+            RootUserRoleDetailMtWriteService rootUserRoleDetailMtWriteService,
             RootRoleMtSearchService rootRoleMtSearchService,
             PasswordEncoder passwordEncoder,
             UserWriteTransaction userWriteTransaction) {
         this.rootLoginInfoSearchService = rootLoginInfoSearchService;
-        this.rootLoginInfoUpdateService = rootLoginInfoUpdateService;
-        this.roleDetails = roleDetails;
+        this.rootLoginInfoWriteService = rootLoginInfoWriteService;
+        this.rootUserRoleDetailMtWriteService = rootUserRoleDetailMtWriteService;
         this.rootRoleMtSearchService = rootRoleMtSearchService;
         this.passwordEncoder = passwordEncoder;
         this.userWriteTransaction = userWriteTransaction;
     }
 
     @Override
-    public void update(Long id, RootLoginInfo changes, List<RootRoleType> roles) {
+    public void update(Long seqLoginId, RootLoginInfo changes, List<RootRoleType> roles) {
         String password = changes.getPassword();
         if (password != null && !password.isEmpty() && !PasswordConfig.isValidInput(password)) {
             throw new InvalidAdministratorInput("password must be at most 72 bytes in UTF-8");
         }
-        List<CompositeRootUserInfo> current = rootLoginInfoSearchService.findCompositeUserById(id);
+        List<CompositeRootUserInfo> current = rootLoginInfoSearchService.findCompositeUserById(seqLoginId);
         if (CollectionUtil.isEmpty(current)) {
             throw new InvalidAdministratorInput("data illegal error");
         }
@@ -95,12 +95,12 @@ public class AdministratorUpdateServiceImpl implements AdministratorUpdateServic
      * 指定の権限で明細を置き換える。
      *
      * @param seqRootUserRoleMngMtId
-     *     権限管理 ID
+     *     管理者サイトユーザ権限管理マスタID
      * @param roles
      *     編集後の権限
      */
     private void replaceRoles(Long seqRootUserRoleMngMtId, List<RootRoleType> roles) {
-        roleDetails.deleteByUser(seqRootUserRoleMngMtId);
+        rootUserRoleDetailMtWriteService.deleteByUser(seqRootUserRoleMngMtId);
         List<RootRoleMt> mtList = rootRoleMtSearchService
                 .findByRoles(roles
                         .stream()
@@ -110,7 +110,7 @@ public class AdministratorUpdateServiceImpl implements AdministratorUpdateServic
             RootUserRoleDetailMt mt = new RootUserRoleDetailMt();
             mt.setSeqRootUserRoleMngMtId(seqRootUserRoleMngMtId);
             mt.setSeqRootRoleMtId(roleMt.getSeqRootRoleMtId());
-            roleDetails.create(mt);
+            rootUserRoleDetailMtWriteService.create(mt);
         }
     }
 
@@ -135,6 +135,6 @@ public class AdministratorUpdateServiceImpl implements AdministratorUpdateServic
         if (StringUtil.hasValue(request.getPassword())) {
             entity.setPassword(passwordEncoder.encode(request.getPassword()));
         }
-        rootLoginInfoUpdateService.update(entity);
+        rootLoginInfoWriteService.update(entity);
     }
 }

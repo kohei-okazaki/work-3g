@@ -100,6 +100,19 @@ public class DashboardConfig implements WebMvcConfigurer {
         this.recoveryVersionInterceptor = recoveryVersionInterceptor;
     }
 
+    @Override
+    public void addViewControllers(ViewControllerRegistry registry) {
+        registry.addViewController("/error").setViewName("error/index");
+    }
+
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(recoveryVersionInterceptor)
+                .excludePathPatterns(AUTH_IGNORE_URL)
+                .excludePathPatterns("/accountrecovery/**");
+        registry.addInterceptor(authInterceptor).addPathPatterns("/**");
+    }
+
     /**
      * 公開の回復画面にフォームのCSRF保護と遷移元情報の除外を適用する。
      *
@@ -203,19 +216,6 @@ public class DashboardConfig implements WebMvcConfigurer {
                         policy.reportOnly();
                     }
                 });
-    }
-
-    @Override
-    public void addViewControllers(ViewControllerRegistry registry) {
-        registry.addViewController("/error").setViewName("error/index");
-    }
-
-    @Override
-    public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(recoveryVersionInterceptor)
-                .excludePathPatterns(AUTH_IGNORE_URL)
-                .excludePathPatterns("/accountrecovery/**");
-        registry.addInterceptor(authInterceptor).addPathPatterns("/**");
     }
 
 }

@@ -13,27 +13,27 @@ import jp.co.ha.db.entity.HealthInfo;
 public interface HealthRegistrationService {
 
     /**
-     * 未採番時の通信識別子を発行する。
+     * 未採番時のトランザクションIDを発行する。
      *
-     * @return 通信識別子
+     * @return トランザクションID
      */
     String transactionId();
 
     /**
      * 入力値と計算結果を登録する。
      *
-     * @param userId
-     *     利用者 ID
+     * @param seqUserId
+     *     ユーザID
      * @param height
      *     身長
      * @param weight
      *     体重
      * @param transactionId
-     *     通信識別子
+     *     トランザクションID
      * @return 採番済みの登録結果
      * @throws BaseException
      *     業務処理に失敗した場合
      */
-    HealthInfo register(Long userId, BigDecimal height, BigDecimal weight,
+    HealthInfo register(Long seqUserId, BigDecimal height, BigDecimal weight,
             String transactionId) throws BaseException;
 }

@@ -15,7 +15,7 @@ import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.note.request.NoteEditApiRequest;
 import jp.co.ha.root.contents.note.response.NoteEditApiResponse;
-import jp.co.ha.root.contents.note.service.NoteService;
+import jp.co.ha.root.contents.note.service.NoteEditApiService;
 
 /**
  * メモ編集APIコントローラ
@@ -27,7 +27,7 @@ public class NoteEditApiController
         extends BaseRootApiController<NoteEditApiRequest, NoteEditApiResponse> {
 
     /** ノートの入出力 */
-    private final NoteService service;
+    private final NoteEditApiService noteEditApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -36,21 +36,21 @@ public class NoteEditApiController
      *     管理 API の設定
      * @param slack
      *     共通エラー通知
-     * @param service
+     * @param noteEditApiService
      *     ノートの入出力
      */
     NoteEditApiController(ApplicationProperties applicationProperties,
             SlackApiComponent slack,
-            NoteService service) {
+            NoteEditApiService noteEditApiService) {
         super(applicationProperties, slack);
-        this.service = service;
+        this.noteEditApiService = noteEditApiService;
     }
 
     /**
      * メモ情報編集
      *
      * @param seqRootUserNoteInfoId
-     *     管理者サイトユーザメモ情報ID
+     *     メモユーザ情報ID
      * @param request
      *     メモ情報編集APIリクエスト
      * @return メモ情報編集APIレスポンス
@@ -62,7 +62,7 @@ public class NoteEditApiController
     public ResponseEntity<NoteEditApiResponse> edit(
             @PathVariable(name = "seq_root_user_note_info_id", required = true) Long seqRootUserNoteInfoId,
             @Valid @RequestBody NoteEditApiRequest request) throws BaseException {
-        if (!service.edit(seqRootUserNoteInfoId, request)) {
+        if (!noteEditApiService.edit(seqRootUserNoteInfoId, request)) {
             return ResponseEntity.badRequest().body(getErrorResponse("note_info is not found"));
         }
         return ResponseEntity.ok(getSuccessResponse());

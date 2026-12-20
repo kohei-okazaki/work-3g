@@ -17,36 +17,36 @@ import jp.co.ha.common.exception.BaseException;
 public class InquiryWorkflowServiceImpl implements InquiryWorkflowService {
 
     /** 問い合わせの登録、取得、通知 */
-    private final InquiryManagementService inquiries;
+    private final InquiryManagementService inquiryManagementService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param inquiries
+     * @param inquiryManagementService
      *     問い合わせの登録、取得、通知
      */
-    public InquiryWorkflowServiceImpl(InquiryManagementService inquiries) {
-        this.inquiries = inquiries;
+    public InquiryWorkflowServiceImpl(InquiryManagementService inquiryManagementService) {
+        this.inquiryManagementService = inquiryManagementService;
     }
 
     @Override
     public void submit(InquiryDto dto) throws BaseException {
-        inquiries.regist(dto);
-        inquiries.sendMail();
+        inquiryManagementService.regist(dto);
+        inquiryManagementService.sendMail();
     }
 
     @Override
-    public boolean respond(Long id, Status status, Long responder) {
-        if (!inquiries.isExistBySeqInquiryMngId(id)) {
+    public boolean respond(Long seqInquiryMngId, Status status, Long seqRootLoginInfoId) {
+        if (!inquiryManagementService.isExistBySeqInquiryMngId(seqInquiryMngId)) {
             return false;
         }
-        inquiries.updateStatusById(id, status, responder);
+        inquiryManagementService.updateStatusById(seqInquiryMngId, status, seqRootLoginInfoId);
         return true;
     }
 
     @Override
     public long countByStatus(String code) {
         Status status = Status.of(code);
-        return inquiries.countByStatus(status == null ? Status.NOT_STARTED : status);
+        return inquiryManagementService.countByStatus(status == null ? Status.NOT_STARTED : status);
     }
 }

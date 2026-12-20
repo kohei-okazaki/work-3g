@@ -54,13 +54,13 @@ public class CompositeUser implements Serializable {
     private LocalDateTime regDate;
     /** 更新日時 */
     private LocalDateTime updateDate;
-    /** ヘッダ利用有無フラグ */
+    /** ヘッダーフラグ */
     private Boolean headerFlag;
-    /** フッタ利用有無フラグ */
+    /** フッターフラグ */
     private Boolean footerFlag;
-    /** マスク利用有無フラグ */
+    /** マスクフラグ */
     private Boolean maskFlag;
-    /** 囲み文字利用有無フラグ */
+    /** 囲い文字利用フラグ */
     private Boolean enclosureCharFlag;
 
     /**
@@ -161,7 +161,7 @@ public class CompositeUser implements Serializable {
     /**
      * APIキーを返す
      *
-     * @return ユーザのAPI認証に使用するキー
+     * @return ユーザのAPIキー
      */
     public String getApiKey() {
         return apiKey;
@@ -180,7 +180,7 @@ public class CompositeUser implements Serializable {
     /**
      * パスワード有効期限を返す
      *
-     * @return ユーザのパスワードの有効期限日
+     * @return ユーザのパスワード有効期限
      */
     public LocalDate getPasswordExpire() {
         return passwordExpire;
@@ -218,7 +218,7 @@ public class CompositeUser implements Serializable {
     /**
      * 誕生日を返す
      *
-     * @return ユーザに登録された生年月日
+     * @return ユーザの誕生日
      */
     public LocalDate getBirthDate() {
         return birthDate;
@@ -256,7 +256,7 @@ public class CompositeUser implements Serializable {
     /**
      * 登録日時を返す
      *
-     * @return ユーザが登録された日時
+     * @return ユーザの登録日時
      */
     public LocalDateTime getRegDate() {
         return regDate;
@@ -275,7 +275,7 @@ public class CompositeUser implements Serializable {
     /**
      * 更新日時を返す
      *
-     * @return ユーザが最後に更新された日時
+     * @return ユーザの更新日時
      */
     public LocalDateTime getUpdateDate() {
         return updateDate;
@@ -292,76 +292,76 @@ public class CompositeUser implements Serializable {
     }
 
     /**
-     * ヘッダ利用有無フラグを返す
+     * ヘッダーフラグを返す
      *
-     * @return 健康情報ファイルにヘッダを含めるかどうか
+     * @return ヘッダーフラグ。健康情報ファイルにヘッダを含めるかどうか
      */
     public Boolean isHeaderFlag() {
         return headerFlag;
     }
 
     /**
-     * ヘッダ利用有無フラグを設定する
+     * ヘッダーフラグを設定する
      *
      * @param headerFlag
-     *     ヘッダ利用有無フラグ
+     *     ヘッダーフラグ
      */
     public void setHeaderFlag(Boolean headerFlag) {
         this.headerFlag = headerFlag;
     }
 
     /**
-     * フッタ利用有無フラグを返す
+     * フッターフラグを返す
      *
-     * @return 健康情報ファイルにフッタを含めるかどうか
+     * @return フッターフラグ。健康情報ファイルにフッタを含めるかどうか
      */
     public Boolean isFooterFlag() {
         return footerFlag;
     }
 
     /**
-     * フッタ利用有無フラグを設定する
+     * フッターフラグを設定する
      *
      * @param footerFlag
-     *     フッタ利用有無フラグ
+     *     フッターフラグ
      */
     public void setFooterFlag(Boolean footerFlag) {
         this.footerFlag = footerFlag;
     }
 
     /**
-     * マスク利用有無フラグを返す
+     * マスクフラグを返す
      *
-     * @return 健康情報ファイルにマスク処理を適用するかどうか
+     * @return マスクフラグ。健康情報ファイルにマスク処理を適用するかどうか
      */
     public Boolean isMaskFlag() {
         return maskFlag;
     }
 
     /**
-     * マスク利用有無フラグを設定する
+     * マスクフラグを設定する
      *
      * @param maskFlag
-     *     マスク利用有無フラグ
+     *     マスクフラグ
      */
     public void setMaskFlag(Boolean maskFlag) {
         this.maskFlag = maskFlag;
     }
 
     /**
-     * 囲み文字利用有無フラグを返す
+     * 囲い文字利用フラグを返す
      *
-     * @return 健康情報ファイルで項目の囲み文字を使用するかどうか
+     * @return 囲い文字利用フラグ。健康情報ファイルで項目の囲み文字を使用するかどうか
      */
     public Boolean isEnclosureCharFlag() {
         return enclosureCharFlag;
     }
 
     /**
-     * 囲み文字利用有無フラグを設定する
+     * 囲い文字利用フラグを設定する
      *
      * @param enclosureCharFlag
-     *     囲み文字利用有無フラグ
+     *     囲い文字利用フラグ
      */
     public void setEnclosureCharFlag(Boolean enclosureCharFlag) {
         this.enclosureCharFlag = enclosureCharFlag;

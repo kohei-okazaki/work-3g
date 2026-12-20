@@ -70,21 +70,6 @@ public class MapperContractTest {
         assertArrayEquals(new String[] { property }, insert.getKeyProperties());
     }
 
-    /**
-     * 採番値を取得する登録SQLを列挙する。
-     *
-     * @return Mapperと主キーの組
-     */
-    private static Stream<Arguments> generatedKeys() {
-        return Stream.of(
-                arguments(UserMapper.class, "seqUserId"),
-                arguments(HealthInfoMapper.class, "seqHealthInfoId"),
-                arguments(NewsInfoMapper.class, "seqNewsInfoId"),
-                arguments(RootLoginInfoMapper.class, "seqRootLoginInfoId"),
-                arguments(RootUserNoteInfoMapper.class, "seqRootUserNoteInfoId"),
-                arguments(RootUserRoleMngMtMapper.class, "seqRootUserRoleMngMtId"));
-    }
-
     /** 列と方向は許可リストを通し、ページ条件をバインドする。 */
     @Test
     void validatesOrderingAndBindsPage() {
@@ -117,27 +102,6 @@ public class MapperContractTest {
                         "deleteExpiredSending", "deleteExpiredPending"));
         assertStatements(UserRecoveryThrottleMapper.class,
                 Set.of("countAttempt", "getAttempts", "deleteExpiredThrottle"));
-    }
-
-    /**
-     * 公開メソッドとXMLのステートメントが必要な操作と一致することを確認する。
-     *
-     * @param mapper
-     *     対象Mapper
-     * @param expected
-     *     必要な操作
-     * @return XMLを読み込んだ設定
-     */
-    private Configuration assertStatements(Class<?> mapper, Set<String> expected) {
-        var configuration = new Configuration();
-        configuration.addMapper(mapper);
-        String namespace = mapper.getName() + ".";
-        assertEquals(expected, Arrays.stream(mapper.getDeclaredMethods())
-                .map(method -> method.getName()).collect(Collectors.toSet()));
-        assertEquals(expected, configuration.getMappedStatementNames().stream()
-                .filter(id -> id.startsWith(namespace))
-                .map(id -> id.substring(namespace.length())).collect(Collectors.toSet()));
-        return configuration;
     }
 
     /**
@@ -242,6 +206,42 @@ public class MapperContractTest {
         assertEquals(List.of("seqUserId"), bound.getParameterMappings().stream()
                 .map(ParameterMapping::getProperty).toList());
         assertEquals(42L, SystemMetaObject.forObject(bound.getParameterObject()).getValue("seqUserId"));
+    }
+
+    /**
+     * 採番値を取得する登録SQLを列挙する。
+     *
+     * @return Mapperと主キーの組
+     */
+    private static Stream<Arguments> generatedKeys() {
+        return Stream.of(
+                arguments(UserMapper.class, "seqUserId"),
+                arguments(HealthInfoMapper.class, "seqHealthInfoId"),
+                arguments(NewsInfoMapper.class, "seqNewsInfoId"),
+                arguments(RootLoginInfoMapper.class, "seqRootLoginInfoId"),
+                arguments(RootUserNoteInfoMapper.class, "seqRootUserNoteInfoId"),
+                arguments(RootUserRoleMngMtMapper.class, "seqRootUserRoleMngMtId"));
+    }
+
+    /**
+     * 公開メソッドとXMLのステートメントが必要な操作と一致することを確認する。
+     *
+     * @param mapper
+     *     対象Mapper
+     * @param expected
+     *     必要な操作
+     * @return XMLを読み込んだ設定
+     */
+    private Configuration assertStatements(Class<?> mapper, Set<String> expected) {
+        var configuration = new Configuration();
+        configuration.addMapper(mapper);
+        String namespace = mapper.getName() + ".";
+        assertEquals(expected, Arrays.stream(mapper.getDeclaredMethods())
+                .map(method -> method.getName()).collect(Collectors.toSet()));
+        assertEquals(expected, configuration.getMappedStatementNames().stream()
+                .filter(id -> id.startsWith(namespace))
+                .map(id -> id.substring(namespace.length())).collect(Collectors.toSet()));
+        return configuration;
     }
 
     /**

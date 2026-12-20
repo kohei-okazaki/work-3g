@@ -7,17 +7,24 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
+import org.springframework.ui.Model;
+import org.springframework.web.multipart.MultipartFile;
 
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.healthinfo.service.HealthSubmissionService;
 import jp.co.ha.business.healthinfo.validator.HealthSubmissionValidator;
 import jp.co.ha.common.exception.BaseException;
+import jp.co.ha.common.exception.SystemException;
+import jp.co.ha.common.io.file.csv.service.CsvUploadService;
+import jp.co.ha.common.util.CollectionUtil;
 import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.common.validator.ValidateErrorResult;
 import jp.co.ha.common.validator.ValidateErrorResult.ValidateError;
 import jp.co.ha.dashboard.healthinfo.dto.HealthInfoCsvUploadModel;
+import jp.co.ha.dashboard.healthinfo.service.HealthFileStorageService;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoFileRegistService;
+import jp.co.ha.dashboard.healthinfo.service.annotation.HealthInfoUploadCsv;
 
 /**
  * 健康情報ファイル入力画面サービス実装クラス
@@ -28,22 +35,65 @@ import jp.co.ha.dashboard.healthinfo.service.HealthInfoFileRegistService;
 public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistService {
 
     /** 健康情報の登録依頼 */
-    private final HealthSubmissionService submission;
+    private final HealthSubmissionService healthSubmissionService;
     /** CSV の形式検証 */
-    private final BeanValidator validator;
+    private final BeanValidator beanValidator;
+    /** CSV の読み込み */
+    private final CsvUploadService<HealthInfoCsvUploadModel> csvUploadService;
+    /** 確認済み CSV の一時保存 */
+    private final HealthFileStorageService healthFileStorageService;
 
     /**
-     * 処理に必要な依存関係を初期化する。
+     * 業務処理と画面の入出力に必要な依存関係を受け取る。
      *
-     * @param submission
+     * @param healthSubmissionService
      *     健康情報の登録依頼
-     * @param validator
+     * @param beanValidator
      *     CSV の形式検証
+     * @param csvUploadService
+     *     CSV の読み込み
+     * @param healthFileStorageService
+     *     確認済み CSV の一時保存
      */
-    public HealthInfoFileRegistServiceImpl(HealthSubmissionService submission,
-            BeanValidator validator) {
-        this.submission = submission;
-        this.validator = validator;
+    HealthInfoFileRegistServiceImpl(HealthSubmissionService healthSubmissionService,
+            BeanValidator beanValidator,
+            @HealthInfoUploadCsv CsvUploadService<HealthInfoCsvUploadModel> csvUploadService,
+            HealthFileStorageService healthFileStorageService) {
+        this.healthSubmissionService = healthSubmissionService;
+        this.beanValidator = beanValidator;
+        this.csvUploadService = csvUploadService;
+        this.healthFileStorageService = healthFileStorageService;
+    }
+
+    @Override
+    public String confirm(MultipartFile file, Long seqUserId, Model model) throws BaseException {
+        List<HealthInfoCsvUploadModel> modelList = csvUploadService.upload(file);
+        formatCheck(modelList, seqUserId);
+        String fileName = healthFileStorageService.stage(seqUserId, file);
+        model.addAttribute("modelList", modelList);
+        model.addAttribute("count", modelList.size());
+        return fileName;
+    }
+
+    @Override
+    public RegistrationResult complete(Long seqUserId, String fileName) throws BaseException {
+        List<HealthInfoCsvUploadModel> modelList = csvUploadService
+                .read(healthFileStorageService.open(seqUserId, fileName));
+        if (CollectionUtil.isEmpty(modelList)) {
+            throw new SystemException(ILLEGAL_ACCESS_ERROR, "session情報が不正です");
+        }
+        formatCheck(modelList, seqUserId);
+        return regist(modelList, seqUserId);
+    }
+
+    @Override
+    public String sessionKey(Long seqUserId) {
+        return healthFileStorageService.sessionKey(seqUserId);
+    }
+
+    @Override
+    public void remove(Long seqUserId, String fileName) throws BaseException {
+        healthFileStorageService.remove(seqUserId, fileName);
     }
 
     @Override
@@ -52,7 +102,7 @@ public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistServ
 
         for (int i = 0; i < modelList.size(); i++) {
             HealthInfoCsvUploadModel model = modelList.get(i);
-            ValidateErrorResult result = validator.validate(model);
+            ValidateErrorResult result = beanValidator.validate(model);
 
             HealthSubmissionValidator.verifyRow(model.getSeqUserId(), seqUserId, i + 1);
             if (result.hasError()) {
@@ -66,7 +116,7 @@ public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistServ
     @Override
     public RegistrationResult regist(List<HealthInfoCsvUploadModel> modelList, Long seqUserId)
             throws BaseException {
-        int successCount = submission.submitAll(() -> toRequestList(modelList), seqUserId);
+        int successCount = healthSubmissionService.submitAll(() -> toRequestList(modelList), seqUserId);
         return new RegistrationResult(successCount, modelList.size() - successCount);
     }
 
@@ -89,5 +139,4 @@ public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistServ
             return request;
         }).collect(Collectors.toList());
     }
-
 }

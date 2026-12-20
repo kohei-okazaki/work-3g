@@ -16,8 +16,8 @@ public interface NoteManagementService {
     /**
      * ノート本文、管理情報、通知の順に処理する。
      *
-     * @param loginId
-     *     管理者 ID
+     * @param seqRootLoginInfoId
+     *     管理者サイトユーザログイン情報ID
      * @param title
      *     タイトル
      * @param detail
@@ -25,13 +25,13 @@ public interface NoteManagementService {
      * @throws BaseException
      *     業務処理に失敗した場合
      */
-    void create(Long loginId, String title, String detail) throws BaseException;
+    void create(Long seqRootLoginInfoId, String title, String detail) throws BaseException;
 
     /**
      * 登録済みのノートのタイトルと本文を変更する。
      *
-     * @param id
-     *     ノート ID
+     * @param seqRootUserNoteInfoId
+     *     メモユーザ情報ID
      * @param title
      *     タイトル
      * @param detail
@@ -40,36 +40,36 @@ public interface NoteManagementService {
      * @throws BaseException
      *     業務処理に失敗した場合
      */
-    boolean edit(Long id, String title, String detail) throws BaseException;
+    boolean edit(Long seqRootUserNoteInfoId, String title, String detail) throws BaseException;
 
     /**
      * ノートを論理削除する。
      *
-     * @param id
-     *     ノート ID
+     * @param seqRootUserNoteInfoId
+     *     メモユーザ情報ID
      * @return 対象があれば true
      */
-    boolean delete(Long id);
+    boolean delete(Long seqRootUserNoteInfoId);
 
     /**
      * 管理者のノートを検索する。
      *
-     * @param id
-     *     管理者 ID
+     * @param seqLoginId
+     *     管理者サイトユーザログイン情報ID
      * @param option
      *     並び順と取得範囲
      * @return ノート一覧
      */
-    List<RootUserNoteInfo> find(Long id, SelectOption option);
+    List<RootUserNoteInfo> find(Long seqLoginId, SelectOption option);
 
     /**
      * 管理者のノートを集計する。
      *
-     * @param id
-     *     管理者 ID
+     * @param seqLoginId
+     *     管理者サイトユーザログイン情報ID
      * @return 件数
      */
-    long count(Long id);
+    long count(Long seqLoginId);
 
     /**
      * ノートの本文を取得する。

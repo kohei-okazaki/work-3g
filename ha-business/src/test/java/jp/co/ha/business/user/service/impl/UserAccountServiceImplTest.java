@@ -48,7 +48,7 @@ public class UserAccountServiceImplTest {
      */
     @Test
     void calculatesAgeAtBirthdayBoundary() throws BaseException {
-        var component = new RegistrationFixture().component;
+        var component = new RegistrationFixture().userAccountService;
         var today = LocalDate.of(2026, 5, 4);
         try (var clock = mockStatic(DateTimeUtil.class)) {
             clock.when(DateTimeUtil::getSysDate).thenReturn(today.atStartOfDay());
@@ -66,7 +66,7 @@ public class UserAccountServiceImplTest {
      */
     @Test
     void rejectsFutureBirthDate() throws BaseException {
-        var component = new RegistrationFixture().component;
+        var component = new RegistrationFixture().userAccountService;
         var today = LocalDate.of(2026, 5, 4);
         try (var clock = mockStatic(DateTimeUtil.class)) {
             clock.when(DateTimeUtil::getSysDate).thenReturn(today.atStartOfDay());
@@ -88,26 +88,26 @@ public class UserAccountServiceImplTest {
         doAnswer(invocation -> {
             invocation.<User> getArgument(0).setSeqUserId(21L);
             return null;
-        }).when(fixture.USERS).create(any(User.class));
+        }).when(fixture.userWriteService).create(any(User.class));
 
-        fixture.component.executeRegistUser(user());
+        fixture.userAccountService.executeRegistUser(user());
 
         var savedUser = ArgumentCaptor.forClass(User.class);
-        verify(fixture.USERS).create(savedUser.capture());
+        verify(fixture.userWriteService).create(savedUser.capture());
         assertTrue(new PasswordConfig().passwordEncoder()
                 .matches("example-password", savedUser.getValue().getPassword()));
         assertTrue(savedUser.getValue().getApiKey().startsWith("hash:"));
         assertEquals(1, savedUser.getValue().getGenderType());
         assertFalse(savedUser.getValue().getDeleteFlag());
         var settings = ArgumentCaptor.forClass(HealthInfoFileSetting.class);
-        verify(fixture.SETTINGS).create(settings.capture());
+        verify(fixture.healthInfoFileSettingWriteService).create(settings.capture());
         assertEquals(21L, settings.getValue().getSeqUserId());
         assertFalse(settings.getValue().getHeaderFlag());
         assertFalse(settings.getValue().getFooterFlag());
         assertFalse(settings.getValue().getMaskFlag());
         assertFalse(settings.getValue().getEnclosureCharFlag());
         var goal = ArgumentCaptor.forClass(UserHealthGoal.class);
-        verify(fixture.GOALS).create(goal.capture());
+        verify(fixture.userHealthGoalWriteService).create(goal.capture());
         assertEquals(21L, goal.getValue().getSeqUserId());
         assertEquals(new BigDecimal("62.5"), goal.getValue().getWeight());
         assertFalse(goal.getValue().getDeleteFlag());
@@ -125,16 +125,16 @@ public class UserAccountServiceImplTest {
     void rollsBackWhenFileSettingsCannotBeCreated() throws BaseException {
         var fixture = new RegistrationFixture();
         var failure = new IllegalStateException("write failed");
-        doThrow(failure).when(fixture.SETTINGS).create(any(HealthInfoFileSetting.class));
+        doThrow(failure).when(fixture.healthInfoFileSettingWriteService).create(any(HealthInfoFileSetting.class));
 
         var error = assertThrows(BusinessException.class,
-                () -> fixture.component.executeRegistUser(user()));
+                () -> fixture.userAccountService.executeRegistUser(user()));
 
         assertEquals(BusinessErrorCode.USER_REGIST_ERROR, error.getErrorCode());
         assertSame(failure, error.getCause());
         verify(fixture.TRANSACTION_MANAGER).rollback(fixture.TRANSACTION);
         verify(fixture.TRANSACTION_MANAGER, never()).commit(any());
-        verifyNoInteractions(fixture.GOALS);
+        verifyNoInteractions(fixture.userHealthGoalWriteService);
     }
 
     /**
@@ -152,7 +152,7 @@ public class UserAccountServiceImplTest {
                 .when(fixture.TRANSACTION_MANAGER).rollback(fixture.TRANSACTION);
 
         var error = assertThrows(BusinessException.class,
-                () -> fixture.component.executeRegistUser(user()));
+                () -> fixture.userAccountService.executeRegistUser(user()));
 
         assertEquals(BusinessErrorCode.USER_REGIST_ERROR, error.getErrorCode());
         assertSame(failure, error.getCause());
@@ -172,8 +172,9 @@ public class UserAccountServiceImplTest {
         when(fixture.TRANSACTION_MANAGER.getTransaction(any())).thenThrow(failure);
 
         assertSame(failure, assertThrows(CannotCreateTransactionException.class,
-                () -> fixture.component.executeRegistUser(user())));
-        verifyNoInteractions(fixture.USERS, fixture.SETTINGS, fixture.GOALS);
+                () -> fixture.userAccountService.executeRegistUser(user())));
+        verifyNoInteractions(fixture.userWriteService, fixture.healthInfoFileSettingWriteService,
+                fixture.userHealthGoalWriteService);
         verify(fixture.TRANSACTION_MANAGER, never()).commit(any());
         verify(fixture.TRANSACTION_MANAGER, never()).rollback(any());
     }
@@ -200,14 +201,14 @@ public class UserAccountServiceImplTest {
     public static class RegistrationFixture {
 
         /** ユーザ登録処理の検証対象。 */
-        private UserAccountService component;
+        private UserAccountService userAccountService;
         /** ユーザの新規レコードを受け取るサービス。 */
-        private final UserWriteService USERS = mock(UserWriteService.class);
+        private UserWriteService userWriteService = mock(UserWriteService.class);
         /** ファイル設定を受け取るサービス。 */
-        private final HealthInfoFileSettingWriteService SETTINGS = mock(
+        private HealthInfoFileSettingWriteService healthInfoFileSettingWriteService = mock(
                 HealthInfoFileSettingWriteService.class);
         /** 健康目標を受け取るサービス。 */
-        private final UserHealthGoalWriteService GOALS = mock(
+        private UserHealthGoalWriteService userHealthGoalWriteService = mock(
                 UserHealthGoalWriteService.class);
         /** 全件の保存を囲むトランザクションを管理するモック。 */
         private final PlatformTransactionManager TRANSACTION_MANAGER = mock(
@@ -223,11 +224,10 @@ public class UserAccountServiceImplTest {
          */
         public RegistrationFixture() throws BaseException {
             var encoder = mock(HashEncoder.class);
-            component =
-                    new UserAccountServiceImpl(encoder,
-                            new PasswordConfig().passwordEncoder(), USERS, null, SETTINGS, null, GOALS, null,
-                                new UserWriteTransaction(
-                            new TransactionTemplate(TRANSACTION_MANAGER)));
+            userAccountService = new UserAccountServiceImpl(encoder,
+                    new PasswordConfig().passwordEncoder(), userWriteService, null,
+                    healthInfoFileSettingWriteService, null, userHealthGoalWriteService, null,
+                    new UserWriteTransaction(new TransactionTemplate(TRANSACTION_MANAGER)));
             when(TRANSACTION_MANAGER.getTransaction(any())).thenReturn(TRANSACTION);
             when(encoder.encode(eq("example-password"), any(String.class)))
                     .thenAnswer(

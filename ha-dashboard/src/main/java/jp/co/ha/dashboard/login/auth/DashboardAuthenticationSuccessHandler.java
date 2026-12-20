@@ -24,17 +24,17 @@ import jp.co.ha.dashboard.security.MultiSubmitToken;
 public class DashboardAuthenticationSuccessHandler
         extends SavedRequestAwareAuthenticationSuccessHandler {
 
-    /** ログイン済みの利用者 ID を保持するセッション属性名 */
+    /** ログイン済みのユーザIDを保持するセッション属性名 */
     public static final String SESSION_KEY_SEQ_USER_ID = "seqUserId";
 
-    /** 認証済みの利用者 ID をセッションに保存するコンポーネント */
+    /** 認証済みのユーザIDをセッションに保存するコンポーネント */
     private final SessionComponent sessionComponent;
 
     /**
      * ログイン成功時にダッシュボードのトップ画面へ遷移するよう設定する。
      *
      * @param sessionComponent
-     *     認証済みの利用者 ID をセッションに保存するコンポーネント
+     *     認証済みのユーザIDをセッションに保存するコンポーネント
      */
     DashboardAuthenticationSuccessHandler(SessionComponent sessionComponent) {
         this.sessionComponent = sessionComponent;

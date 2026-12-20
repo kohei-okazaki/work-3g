@@ -18,7 +18,7 @@ import jp.co.ha.root.base.BaseRootApiRequest;
  */
 public class NoteEntryApiRequest extends BaseRootApiRequest implements BaseApiRequest {
 
-    /** 管理者サイトログイン情報ID */
+    /** 管理者サイトユーザログイン情報ID */
     @JsonProperty("seq_login_id")
     @NotNull(message = "seq_login_id is required")
     @Min(value = 0, message = "seq_login_id is positive")
@@ -35,19 +35,19 @@ public class NoteEntryApiRequest extends BaseRootApiRequest implements BaseApiRe
     private String detail;
 
     /**
-     * 管理者サイトログイン情報IDを返す
+     * 管理者サイトユーザログイン情報IDを返す
      *
-     * @return 管理者サイトログイン情報ID
+     * @return 管理者サイトユーザログイン情報ID
      */
     public Long getSeqRootLoginInfoId() {
         return seqRootLoginInfoId;
     }
 
     /**
-     * 管理者サイトログイン情報IDを設定する
+     * 管理者サイトユーザログイン情報IDを設定する
      *
      * @param seqRootLoginInfoId
-     *     管理者サイトログイン情報ID
+     *     管理者サイトユーザログイン情報ID
      */
     public void setSeqRootLoginInfoId(Long seqRootLoginInfoId) {
         this.seqRootLoginInfoId = seqRootLoginInfoId;

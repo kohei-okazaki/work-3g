@@ -18,7 +18,7 @@ import jp.co.ha.db.mapper.RootUserRoleDetailMtMapper;
 public class DeleteServicesTest {
 
     /**
-     * お知らせの削除では指定されたお知らせIDを主キーとして渡すことを検証する。
+     * お知らせの削除では指定されたお知らせ情報IDを主キーとして渡すことを検証する。
      */
     @Test
     void deletesNewsByPrimaryKey() {
@@ -31,7 +31,7 @@ public class DeleteServicesTest {
     }
 
     /**
-     * 権限明細の削除では指定されたユーザの権限管理IDを検索条件に使うことを検証する。
+     * 権限明細の削除では指定した管理者サイトユーザ権限管理マスタIDを検索条件に使うことを検証する。
      */
     @Test
     void deletesRoleDetailsByRoleManagementId() {
@@ -43,7 +43,7 @@ public class DeleteServicesTest {
         verify(mapper).deleteByRoleManagementId(31L);
     }
 
-    /** 権限管理IDがない場合は削除を実行しない。 */
+    /** 管理者サイトユーザ権限管理マスタIDがない場合は削除を実行しない。 */
     @Test
     void rejectsMissingRoleManagementId() {
         var mapper = mock(RootUserRoleDetailMtMapper.class);

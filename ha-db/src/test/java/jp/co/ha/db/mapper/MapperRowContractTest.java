@@ -85,6 +85,46 @@ public class MapperRowContractTest {
         expected.forEach((property, value) -> assertEquals(value, bean.getValue(property), property));
     }
 
+    /** 問い合わせ登録時に利用者と対応者、種別と状態、登録日時と更新日時を区別する。 */
+    @Test
+    void bindsInquiryInInsertColumnOrder() {
+        var inquiry = new InquiryManagement();
+        var created = LocalDateTime.of(2026, 1, 1, 0, 0);
+        inquiry.setSeqInquiryMngId(10L);
+        inquiry.setSeqUserId(20L);
+        inquiry.setS3Key("fixture/key");
+        inquiry.setInquiryStatus("01");
+        inquiry.setInquiryType("02");
+        inquiry.setTitle("テスト件名");
+        inquiry.setDeleteFlag(false);
+        inquiry.setRegDate(created);
+        inquiry.setUpdateDate(created.plusMinutes(5));
+        inquiry.setResponderLoginId(30L);
+
+        assertInsert(InquiryManagementMapper.class, inquiry,
+                List.of("SEQ_INQUIRY_MNG_ID", "SEQ_USER_ID", "S3_KEY", "INQUIRY_STATUS", "INQUIRY_TYPE",
+                        "TITLE", "DELETE_FLAG", "REG_DATE", "UPDATE_DATE", "RESPONDER_LOGIN_ID"),
+                List.of(10L, 20L, "fixture/key", "01", "02", "テスト件名", false,
+                        created, created.plusMinutes(5), 30L));
+    }
+
+    /** 管理者サイトユーザ権限詳細マスタID、管理者サイトユーザ権限管理マスタID、管理者サイト権限マスタIDがそれぞれの列に渡ることを検証する。 */
+    @Test
+    void bindsRoleDetailInInsertColumnOrder() {
+        var detail = new RootUserRoleDetailMt();
+        var created = LocalDateTime.of(2026, 1, 1, 0, 0);
+        detail.setSeqRootUserRoleDetailMtId(11L);
+        detail.setSeqRootUserRoleMngMtId(22L);
+        detail.setSeqRootRoleMtId(33L);
+        detail.setRegDate(created);
+        detail.setUpdateDate(created.plusDays(1));
+
+        assertInsert(RootUserRoleDetailMtMapper.class, detail,
+                List.of("SEQ_ROOT_USER_ROLE_DETAIL_MT_ID", "SEQ_ROOT_USER_ROLE_MNG_MT_ID",
+                        "SEQ_ROOT_ROLE_MT_ID", "REG_DATE", "UPDATE_DATE"),
+                List.of(11L, 22L, 33L, created, created.plusDays(1)));
+    }
+
     /**
      * 単表の検索結果と、目標体重・ファイル設定を結合する利用者詳細を列挙する。
      *
@@ -128,46 +168,6 @@ public class MapperRowContractTest {
         case TIMESTAMP -> LocalDateTime.of(2026, 1, 1, 0, 0).plusSeconds(position);
         default -> fail("未対応のJDBC型: " + type);
         };
-    }
-
-    /** 問い合わせ登録時に利用者と対応者、種別と状態、登録日時と更新日時を区別する。 */
-    @Test
-    void bindsInquiryInInsertColumnOrder() {
-        var inquiry = new InquiryManagement();
-        var created = LocalDateTime.of(2026, 1, 1, 0, 0);
-        inquiry.setSeqInquiryMngId(10L);
-        inquiry.setSeqUserId(20L);
-        inquiry.setS3Key("fixture/key");
-        inquiry.setInquiryStatus("01");
-        inquiry.setInquiryType("02");
-        inquiry.setTitle("テスト件名");
-        inquiry.setDeleteFlag(false);
-        inquiry.setRegDate(created);
-        inquiry.setUpdateDate(created.plusMinutes(5));
-        inquiry.setResponderLoginId(30L);
-
-        assertInsert(InquiryManagementMapper.class, inquiry,
-                List.of("SEQ_INQUIRY_MNG_ID", "SEQ_USER_ID", "S3_KEY", "INQUIRY_STATUS", "INQUIRY_TYPE",
-                        "TITLE", "DELETE_FLAG", "REG_DATE", "UPDATE_DATE", "RESPONDER_LOGIN_ID"),
-                List.of(10L, 20L, "fixture/key", "01", "02", "テスト件名", false,
-                        created, created.plusMinutes(5), 30L));
-    }
-
-    /** 権限明細の主キー、権限管理ID、権限IDがそれぞれの列に渡ることを検証する。 */
-    @Test
-    void bindsRoleDetailInInsertColumnOrder() {
-        var detail = new RootUserRoleDetailMt();
-        var created = LocalDateTime.of(2026, 1, 1, 0, 0);
-        detail.setSeqRootUserRoleDetailMtId(11L);
-        detail.setSeqRootUserRoleMngMtId(22L);
-        detail.setSeqRootRoleMtId(33L);
-        detail.setRegDate(created);
-        detail.setUpdateDate(created.plusDays(1));
-
-        assertInsert(RootUserRoleDetailMtMapper.class, detail,
-                List.of("SEQ_ROOT_USER_ROLE_DETAIL_MT_ID", "SEQ_ROOT_USER_ROLE_MNG_MT_ID",
-                        "SEQ_ROOT_ROLE_MT_ID", "REG_DATE", "UPDATE_DATE"),
-                List.of(11L, 22L, 33L, created, created.plusDays(1)));
     }
 
     /**

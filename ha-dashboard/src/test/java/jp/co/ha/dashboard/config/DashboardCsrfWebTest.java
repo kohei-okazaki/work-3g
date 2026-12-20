@@ -36,6 +36,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.FilterChainProxy;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -48,6 +49,7 @@ import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultTyp
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.db.crud.AccountRecoverySearchService;
+import jp.co.ha.business.healthinfo.service.HealthSubmissionService;
 import jp.co.ha.business.inquiry.service.InquiryManagementService;
 import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.aws.AwsS3Component;
@@ -56,7 +58,7 @@ import jp.co.ha.dashboard.breathingcapacity.form.BreathingCapacityForm;
 import jp.co.ha.dashboard.calorie.form.CalorieCalcForm;
 import jp.co.ha.dashboard.healthinfo.form.HealthInfoForm;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoFileRegistService;
-import jp.co.ha.dashboard.healthinfo.service.HealthInfoService;
+import jp.co.ha.dashboard.healthinfo.service.HealthInfoMailService;
 import jp.co.ha.dashboard.security.MultiSubmitToken;
 import jp.co.ha.db.dto.CompositeUser;
 import jp.co.ha.db.entity.User;
@@ -80,25 +82,28 @@ public class DashboardCsrfWebTest {
     private PasswordEncoder passwordEncoder;
     /** 認証とアカウント登録・更新の呼び出し先 */
     @MockitoBean
-    private UserAccountService users;
+    private UserAccountService userAccountService;
     /** ログイン時と保護画面で照合する回復バージョンの取得先 */
     @MockitoBean
-    private AccountRecoverySearchService accounts;
+    private AccountRecoverySearchService accountRecoverySearchService;
     /** 予期しない画面エラーでも外部のチャンネルへ通知しないための代替送信先 */
     @Autowired
     private SlackApiComponent slack;
     /** 問い合わせの保存・メール送信先 */
     @MockitoBean
-    private InquiryManagementService inquiries;
+    private InquiryManagementService inquiryManagementService;
     /** 健康情報の登録先 */
     @MockitoBean
-    private HealthInfoService health;
-    /** 一括登録の検証・登録先 */
+    private HealthSubmissionService healthSubmissionService;
+    /** 登録完了メールの送信先 */
     @MockitoBean
-    private HealthInfoFileRegistService files;
+    private HealthInfoMailService healthInfoMailService;
+    /** 一時保存と一括登録を実行する前の入力検証を確認する。 */
+    @MockitoSpyBean
+    private HealthInfoFileRegistService healthInfoFileRegistService;
     /** CSVの一時保存先 */
     @MockitoBean
-    private AwsS3Component storage;
+    private AwsS3Component s3;
     /** 本番と同じフィルターを経由する画面テスト用クライアント */
     private MockMvc mvc;
     /** 同じブラウザーからの連続操作を再現するセッション */
@@ -232,7 +237,7 @@ public class DashboardCsrfWebTest {
                 "/accountregist/complete" }) {
             rejectPosts(path);
         }
-        verifyNoInteractions(users, accounts);
+        verifyNoInteractions(userAccountService, accountRecoverySearchService);
     }
 
     /**
@@ -265,7 +270,7 @@ public class DashboardCsrfWebTest {
         mvc.perform(post(path).session(session).header("X-CSRF-TOKEN", token(input, path)))
                 .andExpect(status().isOk()).andExpect(model().hasErrors())
                 .andExpect(view().name("accountregist/input"));
-        verify(users, never()).executeRegistUser(any());
+        verify(userAccountService, never()).executeRegistUser(any());
     }
 
     /**
@@ -299,7 +304,7 @@ public class DashboardCsrfWebTest {
             assertFalse(output.getAll().contains(value));
         }
         assertNull(session.getAttribute("userRegistForm"));
-        verifyNoInteractions(users);
+        verifyNoInteractions(userAccountService);
     }
 
     /**
@@ -326,7 +331,7 @@ public class DashboardCsrfWebTest {
                 .param("password", "Changed123").param("confirmPassword", "Different123")
                 .param("_csrf", token(confirm, "/accountregist/complete")))
                 .andExpect(view().name("accountregist/complete"));
-        verify(users).executeRegistUser(argThat(dto -> "Example123".equals(dto.getPassword())));
+        verify(userAccountService).executeRegistUser(argThat(dto -> "Example123".equals(dto.getPassword())));
         assertFalse(output.getAll().contains(csrf));
         assertFalse(output.getAll().contains("Example123"));
     }
@@ -347,8 +352,8 @@ public class DashboardCsrfWebTest {
                 "/caloriecalc/index", "/breathingcapacity/index" }) {
             rejectPosts(path);
         }
-        verifyNoInteractions(health, inquiries);
-        verify(users, never()).executeUpdateUser(any());
+        verifyNoInteractions(healthSubmissionService, healthInfoMailService, inquiryManagementService);
+        verify(userAccountService, never()).executeUpdateUser(any());
     }
 
     /**
@@ -375,7 +380,7 @@ public class DashboardCsrfWebTest {
         settings.setFooterFlag(false);
         settings.setMaskFlag(false);
         settings.setEnclosureCharFlag(false);
-        when(users.getUserBySeqUserId(42L)).thenReturn(Optional.of(settings));
+        when(userAccountService.getUserBySeqUserId(42L)).thenReturn(Optional.of(settings));
         var input = mvc.perform(get("/accountsetting/input").session(session))
                 .andExpect(status().isOk()).andReturn();
         var confirm = mvc.perform(post("/accountsetting/confirm").session(session)
@@ -391,7 +396,7 @@ public class DashboardCsrfWebTest {
                 .andExpect(view()
                         .name(delete ? "redirect:/login" : "accountsetting/complete"));
         assertEquals(delete, session.isInvalid());
-        verify(users).executeUpdateUser(
+        verify(userAccountService).executeUpdateUser(
                 argThat(dto -> Long.valueOf(42L).equals(dto.getSeqUserId())
                         && dto.getDeleteFlag() == delete && dto.getApiKey() == null
                         && dto.getPasswordExpire() == null));
@@ -412,7 +417,7 @@ public class DashboardCsrfWebTest {
         owner.setSeqUserId(42L);
         response.setAccount(owner);
         response.setHealthInfo(new HealthInfoRegistApiResponse.HealthInfo());
-        when(health.regist(any(), eq(42L))).thenReturn(response);
+        when(healthSubmissionService.submit(any(), eq(42L))).thenReturn(response);
         var input = mvc.perform(get("/healthinfo/input").session(session))
                 .andExpect(status().isOk()).andReturn();
         var confirm = mvc.perform(post("/healthinfo/confirm").session(session)
@@ -427,7 +432,7 @@ public class DashboardCsrfWebTest {
         mvc.perform(post("/healthinfo/complete").session(session)
                 .param("_csrf", token(confirm, "/healthinfo/complete")))
                 .andExpect(view().name("healthinfo/complete"));
-        verify(health).sendHealthInfoMail(response);
+        verify(healthInfoMailService).sendHealthInfoMail(response);
     }
 
     /**
@@ -446,8 +451,9 @@ public class DashboardCsrfWebTest {
                 .param("height", "170").param("weight", "65"))
                 .andExpect(redirectedUrl("/login"));
         assertTrue(session.isInvalid());
-        verifyNoInteractions(health, files, storage);
-        verify(users, never()).executeUpdateUser(any());
+        verifyNoInteractions(healthSubmissionService, healthInfoMailService,
+                healthInfoFileRegistService, s3);
+        verify(userAccountService, never()).executeUpdateUser(any());
     }
 
     /**
@@ -465,8 +471,8 @@ public class DashboardCsrfWebTest {
         mvc.perform(get(path).session(session).param("seqHealthInfoId", "81001"))
                 .andExpect(model().attributeExists("detail"))
                 .andExpect(model().attributeDoesNotExist("errorMessage"));
-        for (String id : new String[] { "81002", "81003" }) {
-            mvc.perform(get(path).session(session).param("seqHealthInfoId", id)
+        for (String seqHealthInfoId : new String[] { "81002", "81003" }) {
+            mvc.perform(get(path).session(session).param("seqHealthInfoId", seqHealthInfoId)
                     .param("seqUserId", "43"))
                     .andExpect(model().attributeDoesNotExist("detail"))
                     .andExpect(model().attribute("errorMessage",
@@ -486,7 +492,7 @@ public class DashboardCsrfWebTest {
         var user = new User();
         user.setGenderType(0);
         user.setBirthDate(LocalDate.of(2000, 1, 1));
-        when(users.findById(42L)).thenReturn(Optional.of(user));
+        when(userAccountService.findById(42L)).thenReturn(Optional.of(user));
         for (String path : new String[] { "/caloriecalc/index",
                 "/breathingcapacity/index" }) {
             var input = mvc.perform(get(path).session(session)).andExpect(status().isOk())
@@ -529,13 +535,13 @@ public class DashboardCsrfWebTest {
         assertNotNull(pending);
         rejectPosts("/inquiry/complete");
         assertEquals(pending, session.getAttribute(MultiSubmitToken.TOKEN_NAME));
-        verify(inquiries, never()).regist(any());
-        verify(inquiries, never()).sendMail();
+        verify(inquiryManagementService, never()).regist(any());
+        verify(inquiryManagementService, never()).sendMail();
         mvc.perform(post("/inquiry/complete").session(session)
                 .param("_csrf", token(confirm, "/inquiry/complete")))
                 .andExpect(view().name("inquiry/complete"));
-        verify(inquiries).regist(any());
-        verify(inquiries).sendMail();
+        verify(inquiryManagementService).regist(any());
+        verify(inquiryManagementService).sendMail();
         assertNull(session.getAttribute(MultiSubmitToken.TOKEN_NAME));
     }
 
@@ -558,34 +564,34 @@ public class DashboardCsrfWebTest {
         mvc.perform(
                 multipart(upload).file(file).session(session).param("_csrf", "invalid"))
                 .andExpect(status().isForbidden());
-        verifyNoInteractions(storage, files);
+        verifyNoInteractions(s3, healthInfoFileRegistService);
         var confirm = mvc
                 .perform(multipart(upload).file(file).session(session).param("_csrf",
                         token(input, upload)))
                 .andExpect(view().name("healthinfofile/confirm")).andReturn();
         String key = "healthinfo-file-regist/42/"
                 + session.getAttribute("healthinfo-file-regist/42");
-        var order = inOrder(files, storage);
-        order.verify(files).formatCheck(anyList(), eq(42L));
-        order.verify(storage).putFile(eq(key), same(file));
+        var order = inOrder(healthInfoFileRegistService, s3);
+        order.verify(healthInfoFileRegistService).formatCheck(anyList(), eq(42L));
+        order.verify(s3).putFile(eq(key), same(file));
         String complete = "/healthinfofile/complete";
         mvc.perform(multipart(complete).session(session))
                 .andExpect(status().isForbidden());
         mvc.perform(multipart(complete).session(session).param("_csrf", "invalid"))
                 .andExpect(status().isForbidden());
-        verify(storage, never()).getS3ObjectByKey(anyString());
-        verify(files, never()).regist(anyList(), anyLong());
-        when(storage.getS3ObjectByKey(anyString()))
+        verify(s3, never()).getS3ObjectByKey(anyString());
+        verify(healthInfoFileRegistService, never()).regist(anyList(), anyLong());
+        when(s3.getS3ObjectByKey(anyString()))
                 .thenReturn(new ByteArrayInputStream(csv));
-        when(files.regist(anyList(), eq(42L))).thenReturn(new HealthInfoFileRegistService.RegistrationResult(1, 0));
+        when(healthSubmissionService.submitAll(any(), eq(42L))).thenReturn(1);
         mvc.perform(multipart(complete).session(session).param("_csrf",
                 token(confirm, complete)))
                 .andExpect(view().name("healthinfofile/complete"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("健康情報を一括登録しました。")));
-        order.verify(storage).getS3ObjectByKey(key);
-        order.verify(files).formatCheck(anyList(), eq(42L));
-        order.verify(files).regist(anyList(), eq(42L));
-        order.verify(storage).removeS3ObjectByKeys(key);
+        order.verify(s3).getS3ObjectByKey(key);
+        order.verify(healthInfoFileRegistService).formatCheck(anyList(), eq(42L));
+        order.verify(healthInfoFileRegistService).regist(anyList(), eq(42L));
+        order.verify(s3).removeS3ObjectByKeys(key);
     }
 
     /**
@@ -649,15 +655,15 @@ public class DashboardCsrfWebTest {
         account.setPasswordExpire(
                 LocalDate.of(reason.equals("expired") ? 2000 : 2099, 1, 1));
         if (reason.equals("unavailable")) {
-            when(users.findByMailAddress(account.getMailAddress()))
+            when(userAccountService.findByMailAddress(account.getMailAddress()))
                     .thenThrow(new DataAccessResourceFailureException("offline"));
         } else if (!reason.equals("missing")) {
-            when(users.findByMailAddress(account.getMailAddress()))
+            when(userAccountService.findByMailAddress(account.getMailAddress()))
                     .thenReturn(Optional.of(account));
         }
         // 認証の途中でパスワードが変更された場合は、照合するバージョンが取得できない。
         if (reason.equals("changed")) {
-            when(accounts.findLoginVersion(42L, account.getPassword())).thenReturn(null);
+            when(accountRecoverySearchService.findLoginVersion(42L, account.getPassword())).thenReturn(null);
         }
         mvc.perform(post("/login").session(session).with(csrf())
                 .param("mailAddress", account.getMailAddress())
@@ -665,10 +671,10 @@ public class DashboardCsrfWebTest {
                 .andExpect(unauthenticated())
                 .andExpect(redirectedUrl("/login?error=true"));
         if (reason.equals("changed")) {
-            verify(accounts, atLeastOnce()).findLoginVersion(42L, account.getPassword());
-            verify(accounts, never()).findCurrentVersion(anyLong());
+            verify(accountRecoverySearchService, atLeastOnce()).findLoginVersion(42L, account.getPassword());
+            verify(accountRecoverySearchService, never()).findCurrentVersion(anyLong());
         } else {
-            verifyNoInteractions(accounts);
+            verifyNoInteractions(accountRecoverySearchService);
         }
         assertNull(session.getAttribute("seqUserId"));
         mvc.perform(get("/login").session(session))
@@ -700,7 +706,8 @@ public class DashboardCsrfWebTest {
                 .with(user("guest").roles("GUEST")))
                 .andExpect(redirectedUrl("/login"));
         assertTrue(session.isInvalid());
-        verifyNoInteractions(health, files, accounts, storage);
+        verifyNoInteractions(healthSubmissionService, healthInfoMailService,
+                healthInfoFileRegistService, accountRecoverySearchService, s3);
     }
 
     /**
@@ -712,7 +719,7 @@ public class DashboardCsrfWebTest {
     @Test
     void preventsAccessDuringVersionLookupFailureAndAfterRecovery() throws Exception {
         login();
-        when(accounts.findCurrentVersion(42L))
+        when(accountRecoverySearchService.findCurrentVersion(42L))
                 .thenThrow(new DataAccessResourceFailureException("offline"))
                 .thenReturn(4L);
         mvc.perform(get("/healthinforeference/index").session(session))
@@ -721,7 +728,8 @@ public class DashboardCsrfWebTest {
         mvc.perform(get("/healthinfofile/input").session(session))
                 .andExpect(redirectedUrl("/login"));
         assertTrue(session.isInvalid());
-        verifyNoInteractions(health, files, storage);
+        verifyNoInteractions(healthSubmissionService, healthInfoMailService,
+                healthInfoFileRegistService, s3);
     }
 
     /**
@@ -753,7 +761,7 @@ public class DashboardCsrfWebTest {
                 .with(csrf().useInvalidToken()))
                 .andExpect(status().isForbidden());
         assertEquals(pending, session.getAttribute(MultiSubmitToken.TOKEN_NAME));
-        verifyNoInteractions(health);
+        verifyNoInteractions(healthSubmissionService, healthInfoMailService);
     }
 
     /**
@@ -790,7 +798,7 @@ public class DashboardCsrfWebTest {
         assertTrue(result.getResponse().getContentAsString(StandardCharsets.UTF_8)
                 .contains(message));
         assertNull(session.getAttribute("healthInfoForm"));
-        verifyNoInteractions(health);
+        verifyNoInteractions(healthSubmissionService, healthInfoMailService);
     }
 
     /**
@@ -806,10 +814,10 @@ public class DashboardCsrfWebTest {
         user.setPassword(passwordEncoder.encode("Example123"));
         user.setDeleteFlag(false);
         user.setPasswordExpire(LocalDate.of(2099, 1, 1));
-        when(users.findByMailAddress(user.getMailAddress()))
+        when(userAccountService.findByMailAddress(user.getMailAddress()))
                 .thenReturn(Optional.of(user));
-        when(accounts.findLoginVersion(42L, user.getPassword())).thenReturn(3L);
-        when(accounts.findCurrentVersion(42L)).thenReturn(3L);
+        when(accountRecoverySearchService.findLoginVersion(42L, user.getPassword())).thenReturn(3L);
+        when(accountRecoverySearchService.findCurrentVersion(42L)).thenReturn(3L);
         var input = mvc.perform(get("/login").session(session)).andExpect(status().isOk())
                 .andReturn();
         mvc.perform(post("/login").session(session).param("_csrf", token(input, "/login"))

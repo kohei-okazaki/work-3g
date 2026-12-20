@@ -35,7 +35,7 @@ import jp.co.ha.business.recovery.dto.ConfirmedPassword;
 import jp.co.ha.business.recovery.service.AccountRecoveryService;
 import jp.co.ha.business.recovery.service.RecoveryMailQueueService;
 import jp.co.ha.dashboard.user.controller.UserRecoveryController;
-import jp.co.ha.dashboard.user.service.impl.RecoveryFormServiceImpl;
+import jp.co.ha.dashboard.user.service.impl.UserRecoveryServiceImpl;
 
 /**
  * 回復用のセキュリティチェーン、画面のHTML、セッション限定の回復処理を一緒に検証する。
@@ -255,7 +255,7 @@ public class UserRecoveryWebTest {
                 .withConfiguration(AutoConfigurations.of(ThymeleafAutoConfiguration.class,
                         ServletWebSecurityAutoConfiguration.class))
                 .withUserConfiguration(RecoveryWebConfiguration.class,
-                        UserRecoveryController.class, RecoveryFormServiceImpl.class)
+                        UserRecoveryController.class, UserRecoveryServiceImpl.class)
                 .withInitializer(context -> {
                     context.getBeanFactory().registerSingleton("accountRecoveryService",
                             service);

@@ -78,16 +78,16 @@ public class AppUserListApiResponse extends BaseRootApiResponse
         @JsonProperty("update_date")
         @JsonFormat(pattern = "yyyy/MM/dd HH:mm:ss", timezone = "Asia/Tokyo")
         private LocalDateTime updateDate;
-        /** ヘッダ利用有無フラグ */
+        /** ヘッダーフラグ */
         @JsonProperty("header_flag")
         private String headerFlag;
-        /** フッタ利用有無フラグ */
+        /** フッターフラグ */
         @JsonProperty("footer_flag")
         private String footerFlag;
-        /** マスク利用有無フラグ */
+        /** マスクフラグ */
         @JsonProperty("mask_flag")
         private String maskFlag;
-        /** 囲み文字利用有無フラグ */
+        /** 囲い文字利用フラグ */
         @JsonProperty("enclosure_char_flag")
         private String enclosureCharFlag;
 
@@ -244,76 +244,76 @@ public class AppUserListApiResponse extends BaseRootApiResponse
         }
 
         /**
-         * ヘッダ利用有無フラグを返す
+         * ヘッダーフラグを返す
          *
-         * @return ヘッダ利用有無フラグ
+         * @return ヘッダーフラグ
          */
         public String getHeaderFlag() {
             return headerFlag;
         }
 
         /**
-         * ヘッダ利用有無フラグを設定する
+         * ヘッダーフラグを設定する
          *
          * @param headerFlag
-         *     ヘッダ利用有無フラグ
+         *     ヘッダーフラグ
          */
         public void setHeaderFlag(String headerFlag) {
             this.headerFlag = headerFlag;
         }
 
         /**
-         * フッタ利用有無フラグを返す
+         * フッターフラグを返す
          *
-         * @return フッタ利用有無フラグ
+         * @return フッターフラグ
          */
         public String getFooterFlag() {
             return footerFlag;
         }
 
         /**
-         * フッタ利用有無フラグを設定する
+         * フッターフラグを設定する
          *
          * @param footerFlag
-         *     フッタ利用有無フラグ
+         *     フッターフラグ
          */
         public void setFooterFlag(String footerFlag) {
             this.footerFlag = footerFlag;
         }
 
         /**
-         * マスク利用有無フラグを返す
+         * マスクフラグを返す
          *
-         * @return マスク利用有無フラグ
+         * @return マスクフラグ
          */
         public String getMaskFlag() {
             return maskFlag;
         }
 
         /**
-         * マスク利用有無フラグを設定する
+         * マスクフラグを設定する
          *
          * @param maskFlag
-         *     マスク利用有無フラグ
+         *     マスクフラグ
          */
         public void setMaskFlag(String maskFlag) {
             this.maskFlag = maskFlag;
         }
 
         /**
-         * 囲み文字利用有無フラグを返す
+         * 囲い文字利用フラグを返す
          *
-         * @return 囲み文字利用有無フラグ
+         * @return 囲い文字利用フラグ
          */
         public String getEnclosureCharFlag() {
             return enclosureCharFlag;
         }
 
         /**
-         * 囲み文字利用有無フラグを設定する
+         * 囲い文字利用フラグを設定する
          *
          * @param enclosureCharFlag
-         *     囲み文字利用有無フラグ
+         *     囲い文字利用フラグ
          */
         public void setEnclosureCharFlag(String enclosureCharFlag) {
             this.enclosureCharFlag = enclosureCharFlag;

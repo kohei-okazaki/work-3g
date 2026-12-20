@@ -70,12 +70,12 @@ public class AccountRecoveryPersistenceTest {
         Flyway.configure().dataSource(dataSource).target(MigrationVersion.fromVersion("1.0.3"))
                 .load().migrate();
         var jdbc = new JdbcTemplate(dataSource);
-        long id = createAccount(jdbc, "legacy@example.test", "legacy-hash");
+        long seqUserId = createAccount(jdbc, "legacy@example.test", "legacy-hash");
         jdbc.update("""
                 INSERT INTO USER_RECOVERY_TOKEN
                 (SEQ_USER_ID, TOKEN, TOKEN_CREATE_DATE, REG_DATE, UPDATE_DATE)
                 VALUES (?, 'legacy-token', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-                """, id);
+                """, seqUserId);
         Flyway.configure().dataSource(dataSource).load().migrate();
     }
 
@@ -125,15 +125,15 @@ public class AccountRecoveryPersistenceTest {
     @Test
     void migrationPreservesAccountsAndExcludesLegacyTokens() {
         var jdbc = new JdbcTemplate(dataSource);
-        Long id = jdbc.queryForObject("SELECT SEQ_USER_ID FROM USER WHERE MAIL_ADDRESS = ?", Long.class,
+        Long seqUserId = jdbc.queryForObject("SELECT SEQ_USER_ID FROM USER WHERE MAIL_ADDRESS = ?", Long.class,
                 encrypted("legacy@example.test"));
         try (var context = application()) {
             var accounts = context.getBean(AccountRecoverySearchService.class);
-            assertEquals(0L, accounts.findCurrentVersion(id));
+            assertEquals(0L, accounts.findCurrentVersion(seqUserId));
             assertEquals("legacy-token",
-                    jdbc.queryForObject("SELECT TOKEN FROM USER_RECOVERY_TOKEN WHERE SEQ_USER_ID = ?", String.class, id));
-            assertNull(accounts.findValidTokenByDigest(id, RecoverySecrets.digest("legacy-token")));
-            assertEquals("legacy-hash", password(jdbc, id));
+                    jdbc.queryForObject("SELECT TOKEN FROM USER_RECOVERY_TOKEN WHERE SEQ_USER_ID = ?", String.class, seqUserId));
+            assertNull(accounts.findValidTokenByDigest(seqUserId, RecoverySecrets.digest("legacy-token")));
+            assertEquals("legacy-hash", password(jdbc, seqUserId));
         }
     }
 
@@ -175,20 +175,20 @@ public class AccountRecoveryPersistenceTest {
             var queue = context.getBean(RecoveryMailQueueService.class);
             var recovery = context.getBean(AccountRecoveryService.class);
             var accounts = context.getBean(AccountRecoverySearchService.class);
-            long id = createAccount(jdbc, "rollback@example.test", "before-hash");
-            var grant = grant(queue, recovery, "rollback@example.test", id);
+            long seqUserId = createAccount(jdbc, "rollback@example.test", "before-hash");
+            var grant = grant(queue, recovery, "rollback@example.test", seqUserId);
 
             var hash = recovery.preparePassword(grant, "NewPassword12").passwordHash();
             jdbc.execute("ALTER TABLE USER_RECOVERY_TOKEN ADD CONSTRAINT test_recovery_unconsumed "
-                    + "CHECK (CONSUMED_AT IS NULL OR SEQ_USER_ID <> " + id + ")");
+                    + "CHECK (CONSUMED_AT IS NULL OR SEQ_USER_ID <> " + seqUserId + ")");
             try {
                 assertThrows(DataAccessException.class, () -> recovery.resetPassword(grant, hash));
             } finally {
                 jdbc.execute("ALTER TABLE USER_RECOVERY_TOKEN DROP CHECK test_recovery_unconsumed");
             }
-            assertEquals("before-hash", password(jdbc, id));
-            assertEquals(0L, accounts.findCurrentVersion(id));
-            assertEquals(0L, consumed(jdbc, id));
+            assertEquals("before-hash", password(jdbc, seqUserId));
+            assertEquals(0L, accounts.findCurrentVersion(seqUserId));
+            assertEquals(0L, consumed(jdbc, seqUserId));
             assertDoesNotThrow(() -> recovery.checkGrant(grant));
         }
     }
@@ -202,8 +202,8 @@ public class AccountRecoveryPersistenceTest {
         try (var context = application()) {
             var queue = context.getBean(RecoveryMailQueueService.class);
             var recovery = context.getBean(AccountRecoveryService.class);
-            long id = createAccount(jdbc, "bound@example.test", "before-hash");
-            var expiring = grant(queue, recovery, "bound@example.test", id);
+            long seqUserId = createAccount(jdbc, "bound@example.test", "before-hash");
+            var expiring = grant(queue, recovery, "bound@example.test", seqUserId);
             var hash = recovery.preparePassword(expiring, "NewPassword12").passwordHash();
             jdbc.update("UPDATE USER_RECOVERY_TOKEN SET EXPIRES_AT = UTC_TIMESTAMP(6) "
                     + "WHERE SEQ_USER_RECOVERY_TOKEN_ID = ?", expiring.tokenId());
@@ -211,11 +211,11 @@ public class AccountRecoveryPersistenceTest {
             assertThrows(RecoveryDeniedException.class, () -> recovery.preparePassword(expiring, "NewPassword12"));
             assertThrows(RecoveryDeniedException.class, () -> recovery.resetPassword(expiring, hash));
 
-            var changed = grant(queue, recovery, "bound@example.test", id);
-            jdbc.update("UPDATE USER SET MAIL_ADDRESS = ? WHERE SEQ_USER_ID = ?", encrypted("new@example.test"), id);
+            var changed = grant(queue, recovery, "bound@example.test", seqUserId);
+            jdbc.update("UPDATE USER SET MAIL_ADDRESS = ? WHERE SEQ_USER_ID = ?", encrypted("new@example.test"), seqUserId);
             assertThrows(RecoveryDeniedException.class, () -> recovery.resetPassword(changed, hash));
-            assertEquals("before-hash", password(jdbc, id));
-            assertEquals(0L, consumed(jdbc, id));
+            assertEquals("before-hash", password(jdbc, seqUserId));
+            assertEquals(0L, consumed(jdbc, seqUserId));
         }
     }
 
@@ -229,7 +229,7 @@ public class AccountRecoveryPersistenceTest {
             var queue = context.getBean(RecoveryMailQueueService.class);
             var recovery = context.getBean(AccountRecoveryService.class);
             String address = "mail-retry@example.test";
-            long id = createAccount(jdbc, address, "before-hash");
+            long seqUserId = createAccount(jdbc, address, "before-hash");
             queue.requestMail("not-registered@example.test", "source-for-unknown");
             queue.requestMail(address, "source-for-known");
 
@@ -239,12 +239,12 @@ public class AccountRecoveryPersistenceTest {
             assertEquals(address, first.address());
             assertEquals(1, first.attempts());
             assertNull(jdbc.queryForObject("SELECT TOKEN FROM USER_RECOVERY_TOKEN WHERE SEQ_USER_ID = ?",
-                    String.class, id));
-            assertDoesNotThrow(() -> recovery.openLink(id, first.token()));
+                    String.class, seqUserId));
+            assertDoesNotThrow(() -> recovery.openLink(seqUserId, first.token()));
 
             assertTrue(queue.prepareNext().isEmpty());
             queue.finish(first, RecoveryDeliveryResult.RETRYABLE_REJECTION);
-            assertThrows(RecoveryDeniedException.class, () -> recovery.openLink(id, first.token()));
+            assertThrows(RecoveryDeniedException.class, () -> recovery.openLink(seqUserId, first.token()));
             assertTrue(queue.prepareNext().isEmpty());
             jdbc.update("UPDATE USER_RECOVERY_MAIL_REQUEST SET AVAILABLE_AT = UTC_TIMESTAMP(6) WHERE REQUEST_ID = ?",
                     first.requestId());
@@ -254,7 +254,7 @@ public class AccountRecoveryPersistenceTest {
             assertNotEquals(first.token(), second.token());
             queue.finish(second, RecoveryDeliveryResult.UNKNOWN);
             assertTrue(queue.prepareNext().isEmpty());
-            assertDoesNotThrow(() -> recovery.openLink(id, second.token()));
+            assertDoesNotThrow(() -> recovery.openLink(seqUserId, second.token()));
         }
     }
 
@@ -320,7 +320,7 @@ public class AccountRecoveryPersistenceTest {
      *     テストの登録アドレス
      * @param hash
      *     パスワードのテスト保存値
-     * @return 登録した利用者ID
+     * @return 登録したユーザID
      */
     private static long createAccount(JdbcTemplate jdbc, String address, String hash) {
         jdbc.update("""
@@ -352,16 +352,17 @@ public class AccountRecoveryPersistenceTest {
      *     リンクを照合するサービス
      * @param address
      *     テスト利用者の登録アドレス
-     * @param id
+     * @param seqUserId
      *     対象ユーザID
      * @return 発行済みの回復権限
      */
-    private RecoveryGrant grant(RecoveryMailQueueService queue, AccountRecoveryService recovery, String address, long id) {
+    private RecoveryGrant grant(RecoveryMailQueueService queue,
+            AccountRecoveryService recovery, String address, long seqUserId) {
         queue.requestMail(address, address);
         Delivery delivery = queue.prepareNext().orElseThrow();
-        assertEquals(id, delivery.userId());
+        assertEquals(seqUserId, delivery.userId());
         queue.finish(delivery, RecoveryDeliveryResult.ACCEPTED);
-        return recovery.openLink(id, delivery.token());
+        return recovery.openLink(seqUserId, delivery.token());
     }
 
     /**
@@ -427,12 +428,12 @@ public class AccountRecoveryPersistenceTest {
      *
      * @param jdbc
      *     テスト専用DBの操作
-     * @param userId
+     * @param seqUserId
      *     対象ユーザID
      * @return 保存済みのテスト用ハッシュ
      */
-    private String password(JdbcTemplate jdbc, long userId) {
-        return jdbc.queryForObject("SELECT PASSWORD FROM USER WHERE SEQ_USER_ID = ?", String.class, userId);
+    private String password(JdbcTemplate jdbc, long seqUserId) {
+        return jdbc.queryForObject("SELECT PASSWORD FROM USER WHERE SEQ_USER_ID = ?", String.class, seqUserId);
     }
 
     /**
@@ -440,13 +441,13 @@ public class AccountRecoveryPersistenceTest {
      *
      * @param jdbc
      *     テスト専用DBの操作
-     * @param userId
+     * @param seqUserId
      *     対象ユーザID
      * @return 消費済みトークン数
      */
-    private long consumed(JdbcTemplate jdbc, long userId) {
+    private long consumed(JdbcTemplate jdbc, long seqUserId) {
         return jdbc.queryForObject("""
                 SELECT COUNT(*) FROM USER_RECOVERY_TOKEN WHERE SEQ_USER_ID = ? AND CONSUMED_AT IS NOT NULL
-                """, Long.class, userId);
+                """, Long.class, seqUserId);
     }
 }

@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.business.news.dto.NewsDto;
+import jp.co.ha.business.news.service.NewsMaintenanceService;
 import jp.co.ha.business.news.service.NewsPublicationService;
 import jp.co.ha.business.news.service.impl.NewsMaintenanceServiceImpl;
 import jp.co.ha.common.exception.BaseException;
@@ -21,8 +22,9 @@ import jp.co.ha.db.entity.NewsInfo;
 import jp.co.ha.root.contents.news.request.NewsDeleteApiRequest;
 import jp.co.ha.root.contents.news.request.NewsEditApiRequest;
 import jp.co.ha.root.contents.news.request.NewsEntryApiRequest;
-import jp.co.ha.root.contents.news.service.NewsService;
-import jp.co.ha.root.contents.news.service.impl.NewsServiceImpl;
+import jp.co.ha.root.contents.news.service.impl.NewsDeleteApiServiceImpl;
+import jp.co.ha.root.contents.news.service.impl.NewsEditApiServiceImpl;
+import jp.co.ha.root.contents.news.service.impl.NewsEntryApiServiceImpl;
 import jp.co.ha.root.type.RootApiResult;
 
 /**
@@ -42,7 +44,8 @@ public class NewsMutationApiTest {
     void createsNewsWithMatchingTag() throws BaseException {
         NewsPublicationService component = mock(NewsPublicationService.class);
         NewsEntryApiController controller = new NewsEntryApiController(null, null,
-                service(component, mock(SlackApiComponent.class)));
+                instantiateClass(getResolvableConstructor(NewsEntryApiServiceImpl.class),
+                        component));
         NewsEntryApiRequest request = new NewsEntryApiRequest();
         request.setTitle("定期メンテナンス");
         request.setDate("2026/05/10");
@@ -79,7 +82,8 @@ public class NewsMutationApiTest {
         when(component.findById(42L)).thenReturn(Optional.of(entity));
         when(component.getNewsDto("news/record")).thenReturn(new NewsDto());
         NewsEditApiController controller = new NewsEditApiController(null, null,
-                service(component, mock(SlackApiComponent.class)));
+                instantiateClass(getResolvableConstructor(NewsEditApiServiceImpl.class),
+                        maintenanceService(component, mock(SlackApiComponent.class))));
         NewsEditApiRequest request = new NewsEditApiRequest();
         request.setTitle("変更後の題名");
         request.setDetail("変更後の本文");
@@ -108,7 +112,8 @@ public class NewsMutationApiTest {
         entity.setS3Key("news/record");
         when(component.findById(42L)).thenReturn(Optional.of(entity));
         NewsDeleteApiController controller = new NewsDeleteApiController(null, null,
-                service(component, slack));
+                instantiateClass(getResolvableConstructor(NewsDeleteApiServiceImpl.class),
+                        maintenanceService(component, slack)));
 
         var response = controller.delete(42L, new NewsDeleteApiRequest());
 
@@ -133,7 +138,8 @@ public class NewsMutationApiTest {
         SlackApiComponent slack = mock(SlackApiComponent.class);
         when(component.findById(42L)).thenReturn(Optional.empty());
         NewsDeleteApiController controller = new NewsDeleteApiController(null, null,
-                service(component, slack));
+                instantiateClass(getResolvableConstructor(NewsDeleteApiServiceImpl.class),
+                        maintenanceService(component, slack)));
 
         var response = controller.delete(42L, new NewsDeleteApiRequest());
 
@@ -147,18 +153,17 @@ public class NewsMutationApiTest {
     }
 
     /**
-     * お知らせの永続化と通知をモックへ接続して、実サービスの変換処理を使う。
+     * お知らせの更新処理をテスト用の永続化と通知先に接続する。
      *
-     * @param component
-     *     お知らせの永続化モック
+     * @param newsPublicationService
+     *     お知らせの永続化
      * @param slack
-     *     Slack通知モック
-     * @return コントローラーに設定するお知らせサービス
+     *     通知先
+     * @return 更新・削除の業務サービス
      */
-    private NewsService service(NewsPublicationService component, SlackApiComponent slack) {
-        NewsService service = instantiateClass(getResolvableConstructor(NewsServiceImpl.class),
-                component, instantiateClass(getResolvableConstructor(NewsMaintenanceServiceImpl.class),
-                        component, slack));
-        return service;
+    private NewsMaintenanceService maintenanceService(NewsPublicationService newsPublicationService,
+            SlackApiComponent slack) {
+        return instantiateClass(getResolvableConstructor(NewsMaintenanceServiceImpl.class),
+                newsPublicationService, slack);
     }
 }

@@ -19,49 +19,49 @@ import jp.co.ha.db.entity.NewsInfo;
 public class NewsMaintenanceServiceImpl implements NewsMaintenanceService {
 
     /** 公開中のお知らせ */
-    private final NewsPublicationService publication;
+    private final NewsPublicationService newsPublicationService;
     /** 削除通知 */
     private final SlackApiComponent slack;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param publication
+     * @param newsPublicationService
      *     公開中のお知らせ
      * @param slack
      *     削除通知
      */
-    NewsMaintenanceServiceImpl(NewsPublicationService publication,
+    NewsMaintenanceServiceImpl(NewsPublicationService newsPublicationService,
             SlackApiComponent slack) {
-        this.publication = publication;
+        this.newsPublicationService = newsPublicationService;
         this.slack = slack;
     }
 
     @Override
-    public boolean delete(Long id) throws BaseException {
-        var current = publication.findById(id);
+    public boolean delete(Long seqNewsInfoId) throws BaseException {
+        var current = newsPublicationService.findById(seqNewsInfoId);
         if (current.isEmpty()) {
             return false;
         }
         NewsInfo entity = current.get();
-        publication.updateLogicalDelete(entity);
-        publication.remove(entity.getS3Key());
-        slack.send(ContentType.ROOT, "お知らせ情報ID=" + id + "を削除.");
+        newsPublicationService.updateLogicalDelete(entity);
+        newsPublicationService.remove(entity.getS3Key());
+        slack.send(ContentType.ROOT, "お知らせ情報ID=" + seqNewsInfoId + "を削除.");
         return true;
     }
 
     @Override
-    public boolean edit(Long id, String title, String date, String detail) throws BaseException {
-        var current = publication.findById(id);
+    public boolean edit(Long seqNewsInfoId, String title, String date, String detail) throws BaseException {
+        var current = newsPublicationService.findById(seqNewsInfoId);
         if (current.isEmpty()) {
             return false;
         }
         String key = current.get().getS3Key();
-        NewsDto dto = publication.getNewsDto(key);
+        NewsDto dto = newsPublicationService.getNewsDto(key);
         dto.setTitle(title);
         dto.setDate(date);
         dto.setDetail(detail);
-        publication.updateNews(dto, key);
+        newsPublicationService.updateNews(dto, key);
         return true;
     }
 }

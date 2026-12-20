@@ -14,7 +14,7 @@ import jp.co.ha.business.news.dto.NewsDto;
  * お知らせの書式とリンクを表示時の許可リストに制限する。
  *
  * @param seqNewsInfoId
- *     お知らせの識別子
+ *     お知らせ情報ID
  * @param date
  *     掲載日
  * @param title
@@ -27,7 +27,8 @@ import jp.co.ha.business.news.dto.NewsDto;
  *     本文領域に出力できるHTML
  * @version 1.0.0
  */
-public record NewsArticleView(Long seqNewsInfoId, String date, String title, String tagName,
+public record NewsArticleView(Long seqNewsInfoId, String date, String title,
+        String tagName,
         String tagColor, String safeDetail) {
 
     /** お知らせ本文で保持する書式とリンク属性 */
@@ -39,7 +40,8 @@ public record NewsArticleView(Long seqNewsInfoId, String date, String title, Str
      * 生成経路にかかわらず、非エスケープ出力に渡す本文を許可書式に限定する。
      */
     public NewsArticleView {
-        var document = CLEANER.clean(Jsoup.parseBodyFragment(safeDetail == null ? "" : safeDetail));
+        var document = CLEANER
+                .clean(Jsoup.parseBodyFragment(safeDetail == null ? "" : safeDetail));
         for (Element link : document.select("a[href]")) {
             if (!isHttpsUrl(link.attr("href"))) {
                 link.removeAttr("href");
@@ -58,8 +60,10 @@ public record NewsArticleView(Long seqNewsInfoId, String date, String title, Str
      */
     public static NewsArticleView from(NewsDto article) {
         var tag = article.getTag();
-        return new NewsArticleView(article.getSeqNewsInfoId(), article.getDate(), article.getTitle(),
-                tag == null ? null : tag.getName(), tag == null ? null : tag.getColor(), article.getDetail());
+        return new NewsArticleView(article.getSeqNewsInfoId(), article.getDate(),
+                article.getTitle(),
+                tag == null ? null : tag.getName(), tag == null ? null : tag.getColor(),
+                article.getDetail());
     }
 
     /**
@@ -73,7 +77,7 @@ public record NewsArticleView(Long seqNewsInfoId, String date, String title, Str
         try {
             URI url = new URI(href);
             return "https".equalsIgnoreCase(url.getScheme()) && url.getHost() != null;
-        } catch (URISyntaxException e) {
+        } catch (@SuppressWarnings("unused") URISyntaxException e) {
             return false;
         }
     }

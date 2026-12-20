@@ -13,8 +13,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 
 import jp.co.ha.api.healthinfo.service.BaseAppApiService;
-import jp.co.ha.api.healthinfo.service.HealthInfoReferenceService;
-import jp.co.ha.api.healthinfo.service.HealthInfoRegistService;
+import jp.co.ha.api.healthinfo.service.HealthInfoReferenceApiService;
+import jp.co.ha.api.healthinfo.service.HealthInfoRegistApiService;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoReferenceApiRequest;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoReferenceApiResponse;
@@ -52,8 +52,8 @@ public class HealthInfoAppServicesTest {
     @Test
     void returnsTheSingleHealthRecordForTheAccount() throws BaseException {
         HealthInfoSearchService search = mock(HealthInfoSearchService.class);
-        HealthInfoReferenceService service =
-                new HealthInfoReferenceServiceImpl(new HealthApiAccessServiceImpl(null),
+        HealthInfoReferenceApiService service =
+                new HealthInfoReferenceApiServiceImpl(new HealthApiAccessServiceImpl(null),
                         new HealthRecordServiceImpl(search));
         var request = new HealthInfoReferenceApiRequest();
         request.setSeqHealthInfoId(38L);
@@ -83,8 +83,8 @@ public class HealthInfoAppServicesTest {
     @CsvSource({ "0, DB_NO_DATA", "2, MULTIPLE_DATA" })
     void rejectsNonUniqueHealthRecord(int resultSize, CommonErrorCode expectedCode) {
         HealthInfoSearchService search = mock(HealthInfoSearchService.class);
-        HealthInfoReferenceService service =
-                new HealthInfoReferenceServiceImpl(new HealthApiAccessServiceImpl(null),
+        HealthInfoReferenceApiService service =
+                new HealthInfoReferenceApiServiceImpl(new HealthApiAccessServiceImpl(null),
                         new HealthRecordServiceImpl(search));
         var request = new HealthInfoReferenceApiRequest();
         request.setSeqHealthInfoId(38L);
@@ -111,7 +111,7 @@ public class HealthInfoAppServicesTest {
         var create = mock(HealthInfoWriteService.class);
         var logs = mock(ApiLogComponent.class);
         BaseAppApiService<HealthInfoRegistApiRequest, HealthInfoRegistApiResponse> service =
-                new HealthInfoRegistServiceImpl(new HealthApiAccessServiceImpl(null),
+                new HealthInfoRegistApiServiceImpl(new HealthApiAccessServiceImpl(null),
                         new HealthRegistrationServiceImpl(logs,
                                 new HealthMeasurementCalculator(ranges, calc), create));
 
@@ -157,8 +157,8 @@ public class HealthInfoAppServicesTest {
         var ranges = mock(BmiRangeMtSearchService.class);
         var create = mock(HealthInfoWriteService.class);
         var logs = mock(ApiLogComponent.class);
-        HealthInfoRegistService service =
-                new HealthInfoRegistServiceImpl(new HealthApiAccessServiceImpl(null),
+        HealthInfoRegistApiService service =
+                new HealthInfoRegistApiServiceImpl(new HealthApiAccessServiceImpl(null),
                         new HealthRegistrationServiceImpl(logs,
                                 new HealthMeasurementCalculator(ranges, calc), create));
         when(logs.transactionId()).thenReturn("new-transaction");
@@ -192,17 +192,17 @@ public class HealthInfoAppServicesTest {
     /**
      * BMI区分マスタの範囲を組み立てる。
      *
-     * @param id
-     *     区分ID
+     * @param seqBmiRangeMtId
+     *     BMI範囲マスタID
      * @param minimum
      *     下限BMI
      * @param maximum
      *     上限BMI
      * @return マスタの1行
      */
-    private BmiRangeMt bmiRange(long id, int minimum, int maximum) {
+    private BmiRangeMt bmiRange(long seqBmiRangeMtId, int minimum, int maximum) {
         var range = new BmiRangeMt();
-        range.setSeqBmiRangeMtId(id);
+        range.setSeqBmiRangeMtId(seqBmiRangeMtId);
         range.setRangeMin(minimum);
         range.setRangeMax(maximum);
         return range;

@@ -59,19 +59,19 @@ public class UserSettingForm implements BaseForm {
     @NotNull(message = "目標体重が未入力です")
     @Decimal(min = "1", max = "999", message = "目標体重は1kg～999kgまでの範囲が指定可能です")
     private BigDecimal goalWeight;
-    /** ヘッダ利用有無フラグ */
+    /** ヘッダーフラグ */
     @NotBlank(message = "ヘッダ利用有無フラグが未入力です")
     @Flag(message = "ヘッダ利用有無フラグの値が不正です")
     private String headerFlag;
-    /** フッタ利用有無フラグ */
+    /** フッターフラグ */
     @NotBlank(message = "フッタ利用有無フラグが未入力です")
     @Flag(message = "フッタ利用有無フラグの値が不正です")
     private String footerFlag;
-    /** マスク利用有無フラグ */
+    /** マスクフラグ */
     @NotBlank(message = "マスク利用有無フラグが未入力です")
     @Flag(message = "マスク利用有無フラグの値が不正です")
     private String maskFlag;
-    /** 囲み文字利用有無フラグ */
+    /** 囲い文字利用フラグ */
     @NotBlank(message = "囲み文字利用有無フラグが未入力です")
     @Flag(message = "囲み文字利用有無フラグの値が不正です")
     private String enclosureCharFlag;
@@ -210,57 +210,57 @@ public class UserSettingForm implements BaseForm {
     }
 
     /**
-     * ヘッダー利用フラグを返す
+     * ヘッダーフラグを返す
      *
-     * @return ヘッダー利用フラグ
+     * @return ヘッダーフラグ
      */
     public String getHeaderFlag() {
         return headerFlag;
     }
 
     /**
-     * ヘッダー利用フラグを設定する
+     * ヘッダーフラグを設定する
      *
      * @param headerFlag
-     *     ヘッダー利用フラグ
+     *     ヘッダーフラグ
      */
     public void setHeaderFlag(String headerFlag) {
         this.headerFlag = headerFlag;
     }
 
     /**
-     * フッター利用フラグを返す
+     * フッターフラグを返す
      *
-     * @return フッター利用フラグ
+     * @return フッターフラグ
      */
     public String getFooterFlag() {
         return footerFlag;
     }
 
     /**
-     * フッター利用フラグを設定する
+     * フッターフラグを設定する
      *
      * @param footerFlag
-     *     フッター利用フラグ
+     *     フッターフラグ
      */
     public void setFooterFlag(String footerFlag) {
         this.footerFlag = footerFlag;
     }
 
     /**
-     * マスク利用フラグを返す
+     * マスクフラグを返す
      *
-     * @return マスク利用フラグ
+     * @return マスクフラグ
      */
     public String getMaskFlag() {
         return maskFlag;
     }
 
     /**
-     * マスク利用フラグを設定する
+     * マスクフラグを設定する
      *
      * @param maskFlag
-     *     マスク利用フラグ
+     *     マスクフラグ
      */
     public void setMaskFlag(String maskFlag) {
         this.maskFlag = maskFlag;

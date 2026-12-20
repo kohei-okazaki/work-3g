@@ -18,7 +18,7 @@ public interface NewsInfoMapper {
      * 主キーで指定した行を物理削除する。
      *
      * @param seqNewsInfoId
-     *     対象行の主キー
+     *     お知らせ情報ID
      * @return 削除件数
      */
     int deleteByPrimaryKey(@Param("seqNewsInfoId") Long seqNewsInfoId);
@@ -45,7 +45,7 @@ public interface NewsInfoMapper {
      * 未削除のお知らせを数える。IDがnullなら全件を対象とする。
      *
      * @param seqNewsInfoId
-     *     お知らせID
+     *     お知らせ情報ID
      * @return 該当件数
      */
     long countActive(@Param("seqNewsInfoId") Long seqNewsInfoId);
@@ -54,7 +54,7 @@ public interface NewsInfoMapper {
      * IDで未削除のお知らせを取得する。
      *
      * @param seqNewsInfoId
-     *     お知らせID
+     *     お知らせ情報ID
      * @return 検索結果。該当しない場合はnull
      */
     NewsInfo findActiveById(@Param("seqNewsInfoId") Long seqNewsInfoId);

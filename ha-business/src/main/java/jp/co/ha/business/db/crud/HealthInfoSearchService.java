@@ -120,9 +120,9 @@ public interface HealthInfoSearchService {
      * 月ごとの健康情報リストを検索する
      *
      * @param from
-     *     健康情報登録日時(from)
+     *     健康情報作成日時(from)
      * @param to
-     *     健康情報登録日時(to)
+     *     健康情報作成日時(to)
      * @return 月ごとの健康情報リスト
      */
     List<CompositeMonthlyRegData> findMonthly(LocalDateTime from, LocalDateTime to);

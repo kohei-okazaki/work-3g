@@ -88,22 +88,22 @@ public class HealthInfoWebTest {
     private static final String FILE_KEY = "healthinfo-file-regist/42";
     /** セッション失効判定の照合先 */
     @MockitoBean
-    private AccountRecoverySearchService accounts;
+    private AccountRecoverySearchService accountRecoverySearchService;
     /** 登録API用の利用者情報取得先 */
     @MockitoBean
-    private UserAccountService users;
+    private UserAccountService userAccountService;
     /** 健康情報の外部登録先 */
     @MockitoBean
     private HealthInfoRegistApi api;
     /** 通信ログの送信先 */
     @MockitoBean
-    private ApiLogComponent logs;
+    private ApiLogComponent apiLogComponent;
     /** ファイルの外部保存先 */
     @MockitoBean
-    private AwsS3Component storage;
+    private AwsS3Component s3;
     /** 登録完了通知の送信先 */
     @MockitoBean
-    private AwsSesComponent mail;
+    private AwsSesComponent ses;
     /** 認証した利用者の画面操作 */
     private MockMvc mvc;
     /** 画面間で共有する検索条件と登録情報 */
@@ -133,7 +133,7 @@ public class HealthInfoWebTest {
         var owner = new User();
         owner.setSeqUserId(42L);
         owner.setMailAddress("member@example.test");
-        when(accounts.findCurrentVersion(42L)).thenReturn(3L);
+        when(accountRecoverySearchService.findCurrentVersion(42L)).thenReturn(3L);
         session = new MockHttpSession(context.getServletContext());
         session.setAttribute("seqUserId", 42L);
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity())
@@ -239,7 +239,7 @@ public class HealthInfoWebTest {
     }
 
     /**
-     * ID指定では日付より本人のID検索を優先し、他人・削除済み・未登録を区別しない。
+     * 健康情報IDの指定時は日付より本人の健康情報IDによる検索を優先し、他人・削除済み・未登録を区別しない。
      *
      * @throws Exception
      *     照会に失敗した場合
@@ -247,11 +247,11 @@ public class HealthInfoWebTest {
     @Test
     @Sql("/fixtures/dashboard-reference.sql")
     void givesPriorityToTheIdWithoutExposingOtherOwners() throws Exception {
-        for (String id : List.of("82002", "82005", "82006", "99999999")) {
-            boolean own = "82002".equals(id);
+        for (String seqHealthInfoId : List.of("82002", "82005", "82006", "99999999")) {
+            boolean own = "82002".equals(seqHealthInfoId);
             var result = mvc
                     .perform(
-                            get("/healthinforeference/refer").param("seqHealthInfoId", id)
+                            get("/healthinforeference/refer").param("seqHealthInfoId", seqHealthInfoId)
                                     .param("seqUserId", "43")
                                     .param("fromHealthInfoRegDate", "2020-01-01"))
                     .andExpect(model().hasNoErrors())
@@ -261,7 +261,7 @@ public class HealthInfoWebTest {
             var model = result.getModelAndView().getModel();
             assertEquals(own ? 1 : 0,
                     ((PagingView) model.get("paging")).getTotalRecordNum());
-            assertEquals(Long.valueOf(id),
+            assertEquals(Long.valueOf(seqHealthInfoId),
                     ((HealthInfoReferenceDto) session
                             .getAttribute("healthInfoReferenceDto"))
                                     .getSeqHealthInfoId());
@@ -275,7 +275,7 @@ public class HealthInfoWebTest {
     /**
      * 条件不正時はエラー項目を示し、出力に使う前回の検索条件を上書きしない。
      *
-     * @param id
+     * @param seqHealthInfoId
      *     健康情報ID
      * @param flag
      *     直接指定フラグ
@@ -300,12 +300,12 @@ public class HealthInfoWebTest {
             "abc, 1, 2024-02-29, '', seqHealthInfoId",
             "'', 2, 2024-02-29, 2024-03-01, healthInfoRegDateSelectFlag"
     })
-    void preservesLastSearchOnInvalidInput(String id, String flag, String from, String to,
+    void preservesLastSearchOnInvalidInput(String seqHealthInfoId, String flag, String from, String to,
             String field)
             throws Exception {
         var previous = new HealthInfoReferenceDto();
         session.setAttribute("healthInfoReferenceDto", previous);
-        mvc.perform(get("/healthinforeference/refer").param("seqHealthInfoId", id)
+        mvc.perform(get("/healthinforeference/refer").param("seqHealthInfoId", seqHealthInfoId)
                 .param("healthInfoRegDateSelectFlag", flag)
                 .param("fromHealthInfoRegDate", from).param("toHealthInfoRegDate", to))
                 .andExpect(view().name("healthinforeference/index"))
@@ -350,7 +350,7 @@ public class HealthInfoWebTest {
         var saved = ArgumentCaptor.forClass(File.class);
         String fileName = response.getHeader("Content-Disposition")
                 .substring("attachment; filename=".length());
-        verify(storage).putFile(eq("healthinfo-file-reference/42/" + fileName),
+        verify(s3).putFile(eq("healthinfo-file-reference/42/" + fileName),
                 saved.capture());
         assertEquals(outputDirectory.resolve("42").resolve(fileName),
                 saved.getValue().toPath());
@@ -383,35 +383,7 @@ public class HealthInfoWebTest {
                         content().string("42,****,****,****,****,2024/02/29 00:00:00"));
         // 単票Excelは設計1.1の通りヘッダー指定に連動してマスクする。
         assertWorkbook("/healthinfo/exceldownload", 1, "170.000");
-        verifyNoInteractions(storage);
-    }
-
-    /**
-     * ダウンロードしたExcelを開き、出力件数と先頭行のマスク状態・登録日時を確認する。
-     *
-     * @param path
-     *     ダウンロード先
-     * @param count
-     *     期待する出力件数
-     * @param height
-     *     先頭の身長欄に表示する値
-     * @throws Exception
-     *     Excelの取得または読込に失敗した場合
-     */
-    private void assertWorkbook(String path, int count, String height) throws Exception {
-        var response = mvc.perform(get(path).param("seqUserId", "43"))
-                .andExpect(header().string("Cache-Control", containsString("no-store")))
-                .andExpect(header().string("Content-Disposition",
-                        "attachment; filename=sample.xlsx"))
-                .andReturn().getResponse();
-        try (var workbook = new XSSFWorkbook(
-                new ByteArrayInputStream(response.getContentAsByteArray()))) {
-            var sheet = workbook.getSheetAt(0);
-            assertEquals(count, sheet.getPhysicalNumberOfRows());
-            assertEquals(height, sheet.getRow(0).getCell(0).getStringCellValue());
-            assertEquals(count == 1 ? "2024/02/29 00:00:00" : "2024/02/29 23:59:59",
-                    sheet.getRow(0).getCell(4).getStringCellValue());
-        }
+        verifyNoInteractions(s3);
     }
 
     /**
@@ -439,7 +411,7 @@ public class HealthInfoWebTest {
                 .andExpect(view().name("error/index"))
                 .andExpect(request().attribute("errorMessage", endsWith("(DW0026)")))
                 .andExpect(header().doesNotExist("Content-Disposition"));
-        verifyNoInteractions(storage);
+        verifyNoInteractions(s3);
     }
 
     /**
@@ -466,9 +438,9 @@ public class HealthInfoWebTest {
         account.setPassword(encoder.encode("Example123"));
         account.setPasswordExpire(LocalDate.of(2099, 1, 1));
         account.setDeleteFlag(false);
-        when(users.findByMailAddress(account.getMailAddress()))
+        when(userAccountService.findByMailAddress(account.getMailAddress()))
                 .thenReturn(Optional.of(account));
-        when(accounts.findLoginVersion(42L, account.getPassword())).thenReturn(3L);
+        when(accountRecoverySearchService.findLoginVersion(42L, account.getPassword())).thenReturn(3L);
 
         var base = URI.create("http://127.0.0.1:" + port);
         try (var client = HttpClient.newBuilder().cookieHandler(new CookieManager())
@@ -506,28 +478,7 @@ public class HealthInfoWebTest {
                 }
             }
         }
-        verifyNoInteractions(storage, api, logs, mail);
-    }
-
-    /**
-     * 組み込みサーバーのフォームから同一セッションで送るCSRFトークンを取得する。
-     *
-     * @param client
-     *     セッションを保持するクライアント
-     * @param uri
-     *     フォームの表示先
-     * @return 送信用トークン
-     * @throws Exception
-     *     画面の取得に失敗した場合
-     */
-    private String readToken(HttpClient client, URI uri) throws Exception {
-        var request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(10)).build();
-        var response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        assertEquals(200, response.statusCode());
-        var input = Pattern.compile("name=\"_csrf\" value=\"([^\"]+)\"")
-                .matcher(response.body());
-        assertTrue(input.find());
-        return input.group(1);
+        verifyNoInteractions(s3, api, apiLogComponent, ses);
     }
 
     /**
@@ -555,7 +506,7 @@ public class HealthInfoWebTest {
                                     invalidCsv.contains(row) ? "(CW0013)" : "(DW0026)")));
         }
         assertNull(session.getAttribute(FILE_KEY));
-        verifyNoInteractions(storage, api, logs, mail);
+        verifyNoInteractions(s3, api, apiLogComponent, ses);
     }
 
     /**
@@ -584,18 +535,18 @@ public class HealthInfoWebTest {
         mvc.perform(post("/healthinfofile/complete").with(csrf()))
                 .andExpect(view().name("error/index"))
                 .andExpect(request().attribute("errorMessage", endsWith("(DW0026)")));
-        verifyNoInteractions(storage, api, logs, mail);
+        verifyNoInteractions(s3, api, apiLogComponent, ses);
 
         String csv = "42,170,65\r\n42,171,64\r\n42,172,63";
         String key = confirmUpload(csv, csv);
-        when(users.findById(42L)).thenReturn(Optional.of(new User()));
+        when(userAccountService.findById(42L)).thenReturn(Optional.of(new User()));
         when(api.callApi(any(), any())).thenReturn(new HealthInfoRegistApiResponse());
         mvc.perform(post("/healthinfofile/complete").with(csrf()))
                 .andExpect(view().name("healthinfofile/complete"))
                 .andExpect(content().string(containsString("健康情報を一括登録しました。")));
-        verify(storage).getS3ObjectByKey(key);
+        verify(s3).getS3ObjectByKey(key);
         verify(api, times(3)).callApi(any(), any());
-        verify(storage).removeS3ObjectByKeys(key);
+        verify(s3).removeS3ObjectByKeys(key);
         assertNull(session.getAttribute(FILE_KEY));
     }
 
@@ -614,9 +565,9 @@ public class HealthInfoWebTest {
         mvc.perform(post("/healthinfofile/complete").with(csrf()))
                 .andExpect(view().name("error/index"))
                 .andExpect(request().attribute("errorMessage", endsWith("(DW0026)")));
-        verify(storage).getS3ObjectByKey(key);
-        verify(storage, never()).removeS3ObjectByKeys(any(String[].class));
-        verifyNoInteractions(api, logs, mail);
+        verify(s3).getS3ObjectByKey(key);
+        verify(s3, never()).removeS3ObjectByKeys(any(String[].class));
+        verifyNoInteractions(api, apiLogComponent, ses);
     }
 
     /**
@@ -628,7 +579,7 @@ public class HealthInfoWebTest {
     @Test
     void retainsTheUploadWhenRegistrationFails() throws Exception {
         String key = confirmUpload("42,170,65", "42,170,65");
-        when(users.findById(42L)).thenReturn(Optional.of(new User()));
+        when(userAccountService.findById(42L)).thenReturn(Optional.of(new User()));
         var failure = new HealthInfoRegistApiResponse();
         failure.setResultType(ResultType.FAILURE);
         when(api.callApi(any(), any())).thenReturn(failure);
@@ -640,10 +591,10 @@ public class HealthInfoWebTest {
         assertTrue(document.text().contains("登録成功 0 件 / 登録失敗 1 件"));
         assertFalse(document.text().contains("健康情報を一括登録しました。"));
         verify(api).callApi(any(), any());
-        verify(storage).getS3ObjectByKey(key);
+        verify(s3).getS3ObjectByKey(key);
         assertEquals(key, FILE_KEY + "/" + session.getAttribute(FILE_KEY));
-        verify(storage, never()).removeS3ObjectByKeys(any(String[].class));
-        verifyNoInteractions(mail);
+        verify(s3, never()).removeS3ObjectByKeys(any(String[].class));
+        verifyNoInteractions(ses);
     }
 
     /**
@@ -656,7 +607,7 @@ public class HealthInfoWebTest {
     void reportsPartialRegistrationAndOffersToCheckTheResults() throws Exception {
         String csv = "42,170,65\n42,171,64";
         String key = confirmUpload(csv, csv);
-        when(users.findById(42L)).thenReturn(Optional.of(new User()));
+        when(userAccountService.findById(42L)).thenReturn(Optional.of(new User()));
         var failure = new HealthInfoRegistApiResponse();
         failure.setResultType(ResultType.FAILURE);
         when(api.callApi(any(), any())).thenReturn(new HealthInfoRegistApiResponse(), failure);
@@ -671,8 +622,8 @@ public class HealthInfoWebTest {
         assertTrue(document.select("main a[href$=/healthinforeference/index]").hasText());
         verify(api, times(2)).callApi(any(), any());
         assertEquals(key, FILE_KEY + "/" + session.getAttribute(FILE_KEY));
-        verify(storage, never()).removeS3ObjectByKeys(any(String[].class));
-        verifyNoInteractions(mail);
+        verify(s3, never()).removeS3ObjectByKeys(any(String[].class));
+        verifyNoInteractions(ses);
     }
 
     /**
@@ -686,13 +637,62 @@ public class HealthInfoWebTest {
         var file = new MockMultipartFile("multipartFile", "test.csv", "text/csv",
                 "42,170,65".getBytes(StandardCharsets.UTF_8));
         doThrow(new SystemException(CommonErrorCode.AWS_S3_UPLOAD_ERROR, "offline"))
-                .when(storage).putFile(anyString(), same(file));
+                .when(s3).putFile(anyString(), same(file));
         mvc.perform(multipart("/healthinfofile/confirm").file(file).with(csrf()))
                 .andExpect(view().name("error/index"))
                 .andExpect(request().attribute("errorMessage", endsWith("(CE0028)")))
                 .andExpect(model().attributeDoesNotExist("modelList"));
         assertNull(session.getAttribute(FILE_KEY));
-        verifyNoInteractions(api, logs, mail);
+        verifyNoInteractions(api, apiLogComponent, ses);
+    }
+
+    /**
+     * ダウンロードしたExcelを開き、出力件数と先頭行のマスク状態・登録日時を確認する。
+     *
+     * @param path
+     *     ダウンロード先
+     * @param count
+     *     期待する出力件数
+     * @param height
+     *     先頭の身長欄に表示する値
+     * @throws Exception
+     *     Excelの取得または読込に失敗した場合
+     */
+    private void assertWorkbook(String path, int count, String height) throws Exception {
+        var response = mvc.perform(get(path).param("seqUserId", "43"))
+                .andExpect(header().string("Cache-Control", containsString("no-store")))
+                .andExpect(header().string("Content-Disposition",
+                        "attachment; filename=sample.xlsx"))
+                .andReturn().getResponse();
+        try (var workbook = new XSSFWorkbook(
+                new ByteArrayInputStream(response.getContentAsByteArray()))) {
+            var sheet = workbook.getSheetAt(0);
+            assertEquals(count, sheet.getPhysicalNumberOfRows());
+            assertEquals(height, sheet.getRow(0).getCell(0).getStringCellValue());
+            assertEquals(count == 1 ? "2024/02/29 00:00:00" : "2024/02/29 23:59:59",
+                    sheet.getRow(0).getCell(4).getStringCellValue());
+        }
+    }
+
+    /**
+     * 組み込みサーバーのフォームから同一セッションで送るCSRFトークンを取得する。
+     *
+     * @param client
+     *     セッションを保持するクライアント
+     * @param uri
+     *     フォームの表示先
+     * @return 送信用トークン
+     * @throws Exception
+     *     画面の取得に失敗した場合
+     */
+    private String readToken(HttpClient client, URI uri) throws Exception {
+        var request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(10)).build();
+        var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, response.statusCode());
+        var input = Pattern.compile("name=\"_csrf\" value=\"([^\"]+)\"")
+                .matcher(response.body());
+        assertTrue(input.find());
+        return input.group(1);
     }
 
     /**
@@ -715,8 +715,8 @@ public class HealthInfoWebTest {
                 .andExpect(model().attribute("count", count))
                 .andExpect(model().attribute("modelList", hasSize(count)));
         String key = FILE_KEY + "/" + session.getAttribute(FILE_KEY);
-        verify(storage).putFile(key, file);
-        when(storage.getS3ObjectByKey(key)).thenReturn(
+        verify(s3).putFile(key, file);
+        when(s3.getS3ObjectByKey(key)).thenReturn(
                 new ByteArrayInputStream(data.getBytes(StandardCharsets.UTF_8)));
         return key;
     }

@@ -177,7 +177,7 @@ public class BaseAppApiResponse implements BaseForm {
         /**
          * ユーザIDを返す
          *
-         * @return 対象のユーザを特定するID
+         * @return ユーザID
          */
         public Long getSeqUserId() {
             return seqUserId;

@@ -40,7 +40,7 @@ import jp.co.ha.db.entity.User;
 public class HealthRecordServiceTest {
 
     /**
-     * 無効なアカウント、異なる API キーと異なる所有者を拒否する。
+     * 無効なアカウント、異なる APIキーと異なる所有者を拒否する。
      *
      * @throws Exception
      *     業務処理に失敗した場合
@@ -68,7 +68,7 @@ public class HealthRecordServiceTest {
     }
 
     /**
-     * 利用者と健康情報 ID が一致する一件のみ取得する。
+     * ユーザIDと健康情報IDが一致する一件のみ取得する。
      *
      * @throws Exception
      *     業務処理に失敗した場合
@@ -184,17 +184,17 @@ public class HealthRecordServiceTest {
     /**
      * BMI区分マスタの範囲を組み立てる。
      *
-     * @param id
-     *     区分ID
+     * @param seqBmiRangeMtId
+     *     BMI範囲マスタID
      * @param minimum
      *     下限BMI
      * @param maximum
      *     上限BMI
      * @return マスタの1行
      */
-    private BmiRangeMt bmiRange(long id, int minimum, int maximum) {
+    private BmiRangeMt bmiRange(long seqBmiRangeMtId, int minimum, int maximum) {
         var range = new BmiRangeMt();
-        range.setSeqBmiRangeMtId(id);
+        range.setSeqBmiRangeMtId(seqBmiRangeMtId);
         range.setRangeMin(minimum);
         range.setRangeMax(maximum);
         return range;

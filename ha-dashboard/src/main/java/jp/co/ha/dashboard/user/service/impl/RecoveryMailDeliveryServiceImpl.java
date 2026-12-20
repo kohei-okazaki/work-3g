@@ -31,7 +31,7 @@ public class RecoveryMailDeliveryServiceImpl implements RecoveryMailDeliveryServ
             .getLogger(RecoveryMailDeliveryServiceImpl.class);
 
     /** 送信開始状態をDBで確定するキュー */
-    private final RecoveryMailQueueService queueService;
+    private final RecoveryMailQueueService recoveryMailQueueService;
     /** 回復用テンプレートを登録アドレスだけに届けるSESクライアント */
     private final AwsSesComponent ses;
     /** 回復リンクの固定起点を供給する既存設定 */
@@ -40,16 +40,16 @@ public class RecoveryMailDeliveryServiceImpl implements RecoveryMailDeliveryServ
     /**
      * 回復メールの非同期送信処理を組み立てる。
      *
-     * @param queueService
+     * @param recoveryMailQueueService
      *     回復メールの送信依頼を管理するキュー
      * @param ses
      *     回復メールを送信するコンポーネント
      * @param healthInfoProperties
      *     公開ダッシュボードのURL設定
      */
-    public RecoveryMailDeliveryServiceImpl(RecoveryMailQueueService queueService,
+    public RecoveryMailDeliveryServiceImpl(RecoveryMailQueueService recoveryMailQueueService,
             AwsSesComponent ses, HealthInfoProperties healthInfoProperties) {
-        this.queueService = queueService;
+        this.recoveryMailQueueService = recoveryMailQueueService;
         this.ses = ses;
         this.healthInfoProperties = healthInfoProperties;
     }
@@ -58,7 +58,7 @@ public class RecoveryMailDeliveryServiceImpl implements RecoveryMailDeliveryServ
     @Scheduled(fixedDelayString = "${dashboard.recovery.poll-delay:1s}")
     public void sendNext() {
         try {
-            queueService.prepareNext().ifPresent(this::send);
+            recoveryMailQueueService.prepareNext().ifPresent(this::send);
         } catch (RuntimeException e) {
             LOG.warn("event=account_recovery_mail result=processing_error", e);
         }
@@ -68,7 +68,7 @@ public class RecoveryMailDeliveryServiceImpl implements RecoveryMailDeliveryServ
     @Scheduled(fixedDelayString = "${dashboard.recovery.cleanup-delay:1m}")
     public void cleanExpired() {
         try {
-            int uncertain = queueService.cleanExpired();
+            int uncertain = recoveryMailQueueService.cleanExpired();
             if (uncertain > 0) {
                 LOG.warn("event=account_recovery_mail result=interrupted count="
                         + uncertain);
@@ -97,7 +97,7 @@ public class RecoveryMailDeliveryServiceImpl implements RecoveryMailDeliveryServ
                             "token", delivery.token()));
         }
         LOG.info("event=account_recovery_mail result=" + result.name());
-        queueService.finish(delivery, result);
+        recoveryMailQueueService.finish(delivery, result);
     }
 
     /**

@@ -9,7 +9,7 @@ import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.tools.request.RoleMtListApiRequest;
 import jp.co.ha.root.contents.tools.response.RoleMtListApiResponse;
-import jp.co.ha.root.contents.tools.service.MasterService;
+import jp.co.ha.root.contents.tools.service.RoleMtListApiService;
 
 /**
  * 権限マスタリスト取得APIコントローラ
@@ -21,7 +21,7 @@ public class RoleMtListApiController
         extends BaseRootApiController<RoleMtListApiRequest, RoleMtListApiResponse> {
 
     /** 選択肢の取得 */
-    private final MasterService service;
+    private final RoleMtListApiService roleMtListApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -30,14 +30,14 @@ public class RoleMtListApiController
      *     管理 API の設定
      * @param slack
      *     共通エラー通知
-     * @param service
+     * @param roleMtListApiService
      *     選択肢の取得
      */
     public RoleMtListApiController(ApplicationProperties applicationProperties,
             SlackApiComponent slack,
-            MasterService service) {
+            RoleMtListApiService roleMtListApiService) {
         super(applicationProperties, slack);
-        this.service = service;
+        this.roleMtListApiService = roleMtListApiService;
     }
 
     /**
@@ -50,7 +50,7 @@ public class RoleMtListApiController
     @GetMapping(value = "roles")
     public ResponseEntity<RoleMtListApiResponse> get(RoleMtListApiRequest request) {
         RoleMtListApiResponse response = getSuccessResponse();
-        service.roles(response);
+        roleMtListApiService.roles(response);
         return ResponseEntity.ok(response);
     }
 

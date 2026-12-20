@@ -139,7 +139,7 @@ public class LoginCheckTest {
      * @param deleted
      *     アカウントの削除フラグ
      * @param expiry
-     *     パスワードの有効期限
+     *     パスワード有効期限
      * @return ハッシュ化したパスワードを持つテストアカウント
      */
     private User account(boolean deleted, LocalDate expiry) {

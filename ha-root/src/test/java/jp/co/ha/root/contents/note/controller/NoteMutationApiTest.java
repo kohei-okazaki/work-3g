@@ -54,7 +54,8 @@ public class NoteMutationApiTest {
             return null;
         }).when(create).create(any(RootUserNoteInfo.class));
         NoteEntryApiController controller =
-                new NoteEntryApiController(null, slack, NoteServiceTestFactory.create(create, null, s3, slack));
+                new NoteEntryApiController(null, slack,
+                        new NoteServiceTestFactory(create, null, s3, slack).entry());
         NoteEntryApiRequest request = new NoteEntryApiRequest();
         request.setSeqRootLoginInfoId(42L);
         request.setTitle("引き継ぎ");
@@ -97,7 +98,8 @@ public class NoteMutationApiTest {
         AwsS3Component s3 = mock(AwsS3Component.class);
         RootUserNoteInfoWriteService create = mock(RootUserNoteInfoWriteService.class);
         NoteEntryApiController controller =
-                new NoteEntryApiController(null, mock(SlackApiComponent.class), NoteServiceTestFactory.create(create, null, s3, mock(SlackApiComponent.class)));
+                new NoteEntryApiController(null, mock(SlackApiComponent.class),
+                        new NoteServiceTestFactory(create, null, s3, mock(SlackApiComponent.class)).entry());
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
         String title = "あ".repeat(9) + "a".repeat(count);
 
@@ -134,7 +136,8 @@ public class NoteMutationApiTest {
         var update = mock(RootUserNoteInfoWriteService.class);
         var s3 = mock(AwsS3Component.class);
         var controller =
-                new NoteEditApiController(null, mock(SlackApiComponent.class), NoteServiceTestFactory.create(update, search, s3, mock(SlackApiComponent.class)));
+                new NoteEditApiController(null, mock(SlackApiComponent.class),
+                        new NoteServiceTestFactory(update, search, s3, mock(SlackApiComponent.class)).edit());
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
         mvc.perform(put("/api/root/note/54")
@@ -165,7 +168,8 @@ public class NoteMutationApiTest {
         existing.setS3Key("notes/existing.txt");
         when(search.findById(54L)).thenReturn(Optional.of(existing));
         NoteEditApiController controller =
-                new NoteEditApiController(null, mock(SlackApiComponent.class), NoteServiceTestFactory.create(update, search, s3, mock(SlackApiComponent.class)));
+                new NoteEditApiController(null, mock(SlackApiComponent.class),
+                        new NoteServiceTestFactory(update, search, s3, mock(SlackApiComponent.class)).edit());
         NoteEditApiRequest request = new NoteEditApiRequest();
         request.setTitle("新タイトル");
         request.setDetail("new detail");
@@ -194,7 +198,8 @@ public class NoteMutationApiTest {
         RootUserNoteInfoWriteService update = mock(RootUserNoteInfoWriteService.class);
         AwsS3Component s3 = mock(AwsS3Component.class);
         NoteEditApiController controller =
-                new NoteEditApiController(null, null, NoteServiceTestFactory.create(update, search, s3, null));
+                new NoteEditApiController(null, null,
+                        new NoteServiceTestFactory(update, search, s3, null).edit());
 
         var response = controller.edit(54L, new NoteEditApiRequest());
 
@@ -205,7 +210,7 @@ public class NoteMutationApiTest {
     }
 
     /**
-     * 削除済みフラグを更新し、対象IDをSlackに通知する。
+     * 削除フラグを更新し、メモユーザ情報IDをSlackに通知する。
      */
     @Test
     void marksNoteAsDeletedBeforeNotifying() {
@@ -218,7 +223,8 @@ public class NoteMutationApiTest {
         existing.setDeleteFlag(false);
         when(search.findById(54L)).thenReturn(Optional.of(existing));
         NoteDeleteApiController controller =
-                new NoteDeleteApiController(null, slack, NoteServiceTestFactory.create(update, search, null, slack));
+                new NoteDeleteApiController(null, slack,
+                        new NoteServiceTestFactory(update, search, null, slack).delete());
 
         var response = controller.delete(new NoteDeleteApiRequest(), 54L);
 

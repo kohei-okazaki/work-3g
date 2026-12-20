@@ -104,20 +104,20 @@ public class MySqlPersistenceIntegrationTest {
             var jdbc = new JdbcTemplate(dataSource);
             var user = user("eligibility@example.test", "62.500");
             assertDoesNotThrow(() -> component.executeRegistUser(user));
-            var id = jdbc.queryForObject("SELECT SEQ_USER_ID FROM USER WHERE MAIL_ADDRESS = ?",
+            var seqUserId = jdbc.queryForObject("SELECT SEQ_USER_ID FROM USER WHERE MAIL_ADDRESS = ?",
                     Long.class, user.getMailAddress());
 
-            assertEquals(user.getMailAddress(), component.findApiUsableById(id).orElseThrow().getMailAddress());
+            assertEquals(user.getMailAddress(), component.findApiUsableById(seqUserId).orElseThrow().getMailAddress());
             assertEquals(1, jdbc.update("""
                     UPDATE USER SET PASSWORD_EXPIRE = CURRENT_DATE - INTERVAL 1 DAY
                     WHERE SEQ_USER_ID = ?
-                    """, id));
-            assertTrue(component.findApiUsableById(id).isEmpty());
+                    """, seqUserId));
+            assertTrue(component.findApiUsableById(seqUserId).isEmpty());
             assertEquals(1, jdbc.update("""
                     UPDATE USER SET PASSWORD_EXPIRE = CURRENT_DATE + INTERVAL 1 DAY, DELETE_FLAG = TRUE
                     WHERE SEQ_USER_ID = ?
-                    """, id));
-            assertTrue(component.findApiUsableById(id).isEmpty());
+                    """, seqUserId));
+            assertTrue(component.findApiUsableById(seqUserId).isEmpty());
         });
     }
 

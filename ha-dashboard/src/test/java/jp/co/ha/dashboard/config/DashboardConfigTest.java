@@ -160,21 +160,6 @@ public class DashboardConfigTest {
     }
 
     /**
-     * DBスキーマに依存しない画面構成の検証用に、Flywayを無効化してSpring Bootの自動構成を読み込む。
-     *
-     * @return 外部サービスに依存する Bean の初期化を遅らせたテスト用コンテキスト
-     */
-    private WebApplicationContextRunner dashboardContext() {
-        return new WebApplicationContextRunner()
-                .withUserConfiguration(DashboardConfig.class, BootConfiguration.class)
-                .withPropertyValues("spring.flyway.enabled=false")
-                .withInitializer(context -> context.addBeanFactoryPostProcessor(
-                        factory -> Arrays.stream(factory.getBeanDefinitionNames())
-                                .map(factory::getBeanDefinition)
-                                .forEach(definition -> definition.setLazyInit(true))));
-    }
-
-    /**
      * 未ログイン時にログイン画面へは進め、健康情報登録画面はリダイレクトされることを確認する。
      */
     @Test
@@ -239,6 +224,21 @@ public class DashboardConfigTest {
                     assertSecurityHeaders(plain, reportOnly);
                     assertNull(plain.getHeader("Strict-Transport-Security"));
                 });
+    }
+
+    /**
+     * DBスキーマに依存しない画面構成の検証用に、Flywayを無効化してSpring Bootの自動構成を読み込む。
+     *
+     * @return 外部サービスに依存する Bean の初期化を遅らせたテスト用コンテキスト
+     */
+    private WebApplicationContextRunner dashboardContext() {
+        return new WebApplicationContextRunner()
+                .withUserConfiguration(DashboardConfig.class, BootConfiguration.class)
+                .withPropertyValues("spring.flyway.enabled=false")
+                .withInitializer(context -> context.addBeanFactoryPostProcessor(
+                        factory -> Arrays.stream(factory.getBeanDefinitionNames())
+                                .map(factory::getBeanDefinition)
+                                .forEach(definition -> definition.setLazyInit(true))));
     }
 
     /**

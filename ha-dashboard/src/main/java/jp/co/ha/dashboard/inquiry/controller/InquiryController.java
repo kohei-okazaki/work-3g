@@ -23,7 +23,7 @@ import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.common.web.controller.BaseWizardController;
 import jp.co.ha.dashboard.inquiry.form.InquiryForm;
-import jp.co.ha.dashboard.inquiry.service.InquiryFormService;
+import jp.co.ha.dashboard.inquiry.service.InquiryService;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.dashboard.security.MultiSubmitToken;
 
@@ -42,20 +42,20 @@ public class InquiryController implements BaseWizardController<InquiryForm> {
     /** 確定前の入力を保持するセッション */
     private final SessionComponent sessionComponent;
     /** 問い合わせフォームの処理 */
-    private final InquiryFormService service;
+    private final InquiryService inquiryService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
      * @param sessionComponent
      *     確定前の入力を保持するセッション
-     * @param service
+     * @param inquiryService
      *     問い合わせフォームの処理
      */
     InquiryController(SessionComponent sessionComponent,
-            InquiryFormService service) {
+            InquiryService inquiryService) {
         this.sessionComponent = sessionComponent;
-        this.service = service;
+        this.inquiryService = inquiryService;
     }
 
     /**
@@ -77,7 +77,7 @@ public class InquiryController implements BaseWizardController<InquiryForm> {
 
         // 問い合わせ種別リストを取得
         // TODO キャッシュ化すること
-        model.addAttribute("typeList", service.getInquiryTypeMtList());
+        model.addAttribute("typeList", inquiryService.getInquiryTypeMtList());
 
         return getView(model, INQUIRY_INPUT);
     }
@@ -97,7 +97,7 @@ public class InquiryController implements BaseWizardController<InquiryForm> {
         }
 
         // 入力時のカテゴリー名を表示し、登録用のコードはフォームに残す。
-        String typeName = service.typeName(form);
+        String typeName = inquiryService.typeName(form);
         model.addAttribute("typeName", typeName);
         sessionComponent.setValue(request.getSession(), SESSION_KEY_FORM, form);
 
@@ -119,7 +119,7 @@ public class InquiryController implements BaseWizardController<InquiryForm> {
                         "不正リクエストエラーです"));
 
         // 問い合わせ管理情報を登録する
-        service.register(seqUserId, inquiryForm);
+        inquiryService.register(seqUserId, inquiryForm);
         sessionComponent.removeValue(request.getSession(), SESSION_KEY_FORM);
 
         return getView(model, INQUIRY_COMPLETE);

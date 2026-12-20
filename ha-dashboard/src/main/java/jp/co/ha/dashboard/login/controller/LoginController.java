@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import jp.co.ha.common.web.controller.BaseWebController;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationFailureHandler;
 import jp.co.ha.dashboard.login.form.LoginForm;
-import jp.co.ha.dashboard.login.service.LoginViewService;
+import jp.co.ha.dashboard.login.service.LoginService;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.dashboard.security.NonAuth;
 
@@ -27,16 +27,16 @@ import jp.co.ha.dashboard.security.NonAuth;
 public class LoginController implements BaseWebController {
 
     /** 登録状況とグラフの表示 */
-    private final LoginViewService service;
+    private final LoginService loginService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param service
+     * @param loginService
      *     登録状況とグラフの表示
      */
-    LoginController(LoginViewService service) {
-        this.service = service;
+    LoginController(LoginService loginService) {
+        this.loginService = loginService;
     }
 
     /**
@@ -88,7 +88,7 @@ public class LoginController implements BaseWebController {
      */
     @GetMapping("/top")
     public String top(Model model, HttpServletRequest request) {
-        service.populate(DashboardAuthInfo.requireUserId(request), model);
+        loginService.populate(DashboardAuthInfo.requireUserId(request), model);
         return getView(model, TOP);
     }
 }

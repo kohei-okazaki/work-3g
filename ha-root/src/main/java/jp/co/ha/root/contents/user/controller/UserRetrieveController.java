@@ -10,7 +10,7 @@ import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.user.request.UserRetrieveApiRequest;
 import jp.co.ha.root.contents.user.response.UserRetrieveApiResponse;
-import jp.co.ha.root.contents.user.service.AdministratorViewService;
+import jp.co.ha.root.contents.user.service.UserRetrieveService;
 
 /**
  * ユーザ取得APIコントローラ
@@ -22,7 +22,7 @@ public class UserRetrieveController
         extends BaseRootApiController<UserRetrieveApiRequest, UserRetrieveApiResponse> {
 
     /** 管理者照会 */
-    private final AdministratorViewService service;
+    private final UserRetrieveService userRetrieveService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -31,14 +31,14 @@ public class UserRetrieveController
      *     管理 API の設定
      * @param slack
      *     共通エラー通知
-     * @param service
+     * @param userRetrieveService
      *     管理者照会
      */
     UserRetrieveController(ApplicationProperties applicationProperties,
             SlackApiComponent slack,
-            AdministratorViewService service) {
+            UserRetrieveService userRetrieveService) {
         super(applicationProperties, slack);
-        this.service = service;
+        this.userRetrieveService = userRetrieveService;
     }
 
     /**
@@ -47,7 +47,7 @@ public class UserRetrieveController
      * @param request
      *     ユーザ情報取得APIリクエスト
      * @param seqLoginId
-     *     ログインID
+     *     管理者サイトユーザログイン情報ID
      * @return ユーザ情報取得APIレスポンス
      */
     @GetMapping(value = "user/{seq_login_id}")
@@ -55,7 +55,7 @@ public class UserRetrieveController
             UserRetrieveApiRequest request,
             @PathVariable(name = "seq_login_id", required = true) Long seqLoginId) {
         UserRetrieveApiResponse response = getSuccessResponse();
-        if (!service.populate(seqLoginId, response)) {
+        if (!userRetrieveService.populate(seqLoginId, response)) {
             return ResponseEntity.badRequest().body(getErrorResponse("user data is not found"));
         }
         return ResponseEntity.ok(response);

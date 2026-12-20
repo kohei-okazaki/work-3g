@@ -83,57 +83,57 @@ public class RootPasswordIntegrationTest {
         mvc.perform(post("/api/root/user").contentType(MediaType.APPLICATION_JSON)
                 .content(registration.formatted(password, password)))
                 .andExpect(status().isOk());
-        long id = jdbc.queryForObject(
+        long seqLoginId = jdbc.queryForObject(
                 "SELECT SEQ_ROOT_LOGIN_INFO_ID FROM ROOT_LOGIN_INFO", Long.class);
         String query = "SELECT PASSWORD FROM ROOT_LOGIN_INFO WHERE SEQ_ROOT_LOGIN_INFO_ID = ?";
-        String original = jdbc.queryForObject(query, String.class, id);
+        String original = jdbc.queryForObject(query, String.class, seqLoginId);
         assertTrue(original.startsWith("{bcrypt}"));
         assertTrue(encoder.matches(password, original));
-        String jwt = login(mvc, id, password, 200);
+        String jwt = login(mvc, seqLoginId, password, 200);
         assertNotNull(jwt);
-        mvc.perform(get("/api/root/user/{id}", id).header(HttpHeaders.AUTHORIZATION, jwt))
+        mvc.perform(get("/api/root/user/{id}", seqLoginId).header(HttpHeaders.AUTHORIZATION, jwt))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.roles[0].value").value("01"));
-        assertNull(login(mvc, id, tooLong, 401));
+        assertNull(login(mvc, seqLoginId, tooLong, 401));
 
         String edit = """
                 {"roles":["00"],"password":"%s","password_expire":"2099/12/31"}
                 """;
-        mvc.perform(put("/api/root/user/{id}", id)
+        mvc.perform(put("/api/root/user/{id}", seqLoginId)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer malformed")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(edit.formatted("Changed12")))
                 .andExpect(status().isForbidden());
         for (String invalid : new String[] { tooLong, " ".repeat(73) }) {
             mvc.perform(
-                    put("/api/root/user/{id}", id).header(HttpHeaders.AUTHORIZATION, jwt)
+                    put("/api/root/user/{id}", seqLoginId).header(HttpHeaders.AUTHORIZATION, jwt)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(edit.formatted(invalid)))
                     .andExpect(status().isBadRequest());
         }
-        assertTrue(original.equals(jdbc.queryForObject(query, String.class, id)));
+        assertTrue(original.equals(jdbc.queryForObject(query, String.class, seqLoginId)));
         assertEquals("01", jdbc.queryForObject("""
                 SELECT R.ROLE FROM ROOT_USER_ROLE_DETAIL_MT D JOIN ROOT_ROLE_MT R
                 ON D.SEQ_ROOT_ROLE_MT_ID = R.SEQ_ROOT_ROLE_MT_ID
                 """, String.class));
 
-        mvc.perform(put("/api/root/user/{id}", id).header(HttpHeaders.AUTHORIZATION, jwt)
+        mvc.perform(put("/api/root/user/{id}", seqLoginId).header(HttpHeaders.AUTHORIZATION, jwt)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(edit.formatted("Changed12")))
                 .andExpect(status().isOk());
         assertTrue(encoder.matches("Changed12",
-                jdbc.queryForObject(query, String.class, id)));
-        assertNull(login(mvc, id, password, 401));
-        assertNotNull(login(mvc, id, "Changed12", 200));
+                jdbc.queryForObject(query, String.class, seqLoginId)));
+        assertNull(login(mvc, seqLoginId, password, 401));
+        assertNotNull(login(mvc, seqLoginId, "Changed12", 200));
 
         String legacy = new Sha256HashEncoder().encode("Changed12", "");
         for (String invalid : new String[] { legacy, "{noop}Changed12", "{unknown}value",
                 "{bcrypt}broken", "{bcrypt}$2a$99$" + "a".repeat(53) }) {
             jdbc.update(
                     "UPDATE ROOT_LOGIN_INFO SET PASSWORD = ? WHERE SEQ_ROOT_LOGIN_INFO_ID = ?",
-                    invalid, id);
-            assertNull(login(mvc, id, "Changed12", 401));
-            assertTrue(invalid.equals(jdbc.queryForObject(query, String.class, id)));
+                    invalid, seqLoginId);
+            assertNull(login(mvc, seqLoginId, "Changed12", 401));
+            assertTrue(invalid.equals(jdbc.queryForObject(query, String.class, seqLoginId)));
         }
     }
 
@@ -142,8 +142,8 @@ public class RootPasswordIntegrationTest {
      *
      * @param mvc
      *     認証チェーンを適用したクライアント
-     * @param id
-     *     テスト用管理者ID
+     * @param seqLoginId
+     *     テスト用管理者サイトユーザログイン情報ID
      * @param password
      *     照合するテスト入力
      * @param expected
@@ -152,12 +152,12 @@ public class RootPasswordIntegrationTest {
      * @throws Exception
      *     APIの呼び出しに失敗した場合
      */
-    private String login(MockMvc mvc, long id, String password, int expected)
+    private String login(MockMvc mvc, long seqLoginId, String password, int expected)
             throws Exception {
         return mvc.perform(post("/api/root/login").contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"seq_login_id":%d,"password":"%s"}
-                        """.formatted(id, password)))
+                        """.formatted(seqLoginId, password)))
                 .andExpect(status().is(expected)).andReturn().getResponse()
                 .getHeader(HttpHeaders.AUTHORIZATION);
     }

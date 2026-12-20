@@ -18,25 +18,25 @@ import jp.co.ha.db.dto.CompositeUser;
 public class AdminAccountQueryServiceImpl implements AdminAccountQueryService {
 
     /** 利用者検索 */
-    private final UserSearchService search;
+    private final UserSearchService userSearchService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param search
+     * @param userSearchService
      *     利用者検索
      */
-    public AdminAccountQueryServiceImpl(UserSearchService search) {
-        this.search = search;
+    public AdminAccountQueryServiceImpl(UserSearchService userSearchService) {
+        this.userSearchService = userSearchService;
     }
 
     @Override
     public List<CompositeUser> findAll(SelectOption option) {
-        return search.findAll(option);
+        return userSearchService.findAll(option);
     }
 
     @Override
     public long count() {
-        return search.countBySeqUserId(null);
+        return userSearchService.countBySeqUserId(null);
     }
 }

@@ -15,7 +15,7 @@ public interface UserRecoveryMailRequestMapper {
      * 有効期限付きの回復メール送信依頼を登録する。
      *
      * @param address
-     *     暗号化された検索用アドレス
+     *     検索用の暗号化済みメールアドレス
      * @param lifetimeSeconds
      *     送信依頼を保持する秒数
      */
@@ -32,7 +32,7 @@ public interface UserRecoveryMailRequestMapper {
      * 外部送信の直前に送信開始済みの状態と試行回数を記録する。
      *
      * @param requestId
-     *     送信を開始する依頼ID
+     *     送信を開始する回復メール送信依頼ID
      * @return 更新した行数
      */
     int markSending(@Param("requestId") long requestId);
@@ -41,7 +41,7 @@ public interface UserRecoveryMailRequestMapper {
      * 明示的な拒否後の再試行を、依頼の期限内で予定する。
      *
      * @param requestId
-     *     再試行する依頼ID
+     *     再試行する回復メール送信依頼ID
      * @param delaySeconds
      *     次に処理できるまでの秒数
      * @return 更新した行数
@@ -52,7 +52,7 @@ public interface UserRecoveryMailRequestMapper {
      * 処理が終わった依頼を削除する。
      *
      * @param requestId
-     *     削除する送信依頼ID
+     *     削除する回復メール送信依頼ID
      */
     void deleteRequest(@Param("requestId") long requestId);
 

@@ -269,75 +269,11 @@ public class HealthInfoFileServicesTest {
                 HealthInfoCsvUploadServiceImpl.class, HealthInfoExcelDownloadServiceImpl.class,
                 HealthInfoReferExcelDownloadServiceImpl.class)) {
             QualifiedServices services = context.getBean(QualifiedServices.class);
-            assertInstanceOf(HealthInfoCsvDownloadServiceImpl.class, services.healthCsv);
-            assertInstanceOf(HealthInfoReferCsvDownloadServiceImpl.class, services.referenceCsv);
-            assertInstanceOf(HealthInfoCsvUploadServiceImpl.class, services.upload);
-            assertInstanceOf(HealthInfoExcelDownloadServiceImpl.class, services.healthExcel);
-            assertInstanceOf(HealthInfoReferExcelDownloadServiceImpl.class, services.referenceExcel);
-        }
-    }
-
-    /**
-     * HTTP応答のバイト列から出力したワークブックを開く。
-     *
-     * @param view
-     *     Excelを返すビュー
-     * @return 読み込んだワークブック
-     * @throws Exception
-     *     出力または読み込みに失敗した場合
-     */
-    private Workbook render(View view) throws Exception {
-        var response = new MockHttpServletResponse();
-        view.render(Map.of(), new MockHttpServletRequest(), response);
-        return WorkbookFactory.create(new ByteArrayInputStream(response.getContentAsByteArray()));
-    }
-
-    /**
-     * 登録と照会の画面が使用する依存関係の注入先を再現する。
-     *
-     * @version 1.0.0
-     */
-    public static class QualifiedServices {
-
-        /** 健康情報登録画面のCSV出力。 */
-        private final CsvDownloadService<?> healthCsv;
-
-        /** 健康情報照会画面のCSV出力。 */
-        private final CsvDownloadService<?> referenceCsv;
-
-        /** 健康情報登録画面のCSV入力。 */
-        private final CsvUploadService<?> upload;
-
-        /** 健康情報登録画面のExcel出力。 */
-        private final ExcelDownloadService<?> healthExcel;
-
-        /** 健康情報照会画面のExcel出力。 */
-        private final ExcelDownloadService<?> referenceExcel;
-
-        /**
-         * 検証対象の Bean を、指定した実装で初期化する。
-         *
-         * @param healthCsv
-         *     健康情報登録画面のCSV出力。
-         * @param referenceCsv
-         *     健康情報照会画面のCSV出力。
-         * @param upload
-         *     健康情報登録画面のCSV入力。
-         * @param healthExcel
-         *     健康情報登録画面のExcel出力。
-         * @param referenceExcel
-         *     健康情報照会画面のExcel出力。
-         */
-        public QualifiedServices(@HealthInfoDownloadCsv CsvDownloadService<?> healthCsv,
-                @ReferenceDownloadCsv CsvDownloadService<?> referenceCsv,
-                @HealthInfoUploadCsv CsvUploadService<?> upload,
-                @HealthInfoDownloadExcel ExcelDownloadService<?> healthExcel,
-                @ReferenceDownloadExcel ExcelDownloadService<?> referenceExcel) {
-            this.healthCsv = healthCsv;
-            this.referenceCsv = referenceCsv;
-            this.upload = upload;
-            this.healthExcel = healthExcel;
-            this.referenceExcel = referenceExcel;
+            assertInstanceOf(HealthInfoCsvDownloadServiceImpl.class, services.healthCsvDownloadService);
+            assertInstanceOf(HealthInfoReferCsvDownloadServiceImpl.class, services.referenceCsvDownloadService);
+            assertInstanceOf(HealthInfoCsvUploadServiceImpl.class, services.csvUploadService);
+            assertInstanceOf(HealthInfoExcelDownloadServiceImpl.class, services.healthExcelDownloadService);
+            assertInstanceOf(HealthInfoReferExcelDownloadServiceImpl.class, services.referenceExcelDownloadService);
         }
     }
 
@@ -365,5 +301,69 @@ public class HealthInfoFileServicesTest {
         service.archive(43L, result);
         verify(storage).putFile("healthinfo-file-reference/43/report.csv", result);
         verifyNoMoreInteractions(storage);
+    }
+
+    /**
+     * 登録と照会の画面が使用する依存関係の注入先を再現する。
+     *
+     * @version 1.0.0
+     */
+    public static class QualifiedServices {
+
+        /** 健康情報登録画面のCSV出力。 */
+        private final CsvDownloadService<?> healthCsvDownloadService;
+
+        /** 健康情報照会画面のCSV出力。 */
+        private final CsvDownloadService<?> referenceCsvDownloadService;
+
+        /** 健康情報登録画面のCSV入力。 */
+        private final CsvUploadService<?> csvUploadService;
+
+        /** 健康情報登録画面のExcel出力。 */
+        private final ExcelDownloadService<?> healthExcelDownloadService;
+
+        /** 健康情報照会画面のExcel出力。 */
+        private final ExcelDownloadService<?> referenceExcelDownloadService;
+
+        /**
+         * 検証対象の Bean を、指定した実装で初期化する。
+         *
+         * @param healthCsvDownloadService
+         *     健康情報登録画面のCSV出力。
+         * @param referenceCsvDownloadService
+         *     健康情報照会画面のCSV出力。
+         * @param csvUploadService
+         *     健康情報登録画面のCSV入力。
+         * @param healthExcelDownloadService
+         *     健康情報登録画面のExcel出力。
+         * @param referenceExcelDownloadService
+         *     健康情報照会画面のExcel出力。
+         */
+        public QualifiedServices(@HealthInfoDownloadCsv CsvDownloadService<?> healthCsvDownloadService,
+                @ReferenceDownloadCsv CsvDownloadService<?> referenceCsvDownloadService,
+                @HealthInfoUploadCsv CsvUploadService<?> csvUploadService,
+                @HealthInfoDownloadExcel ExcelDownloadService<?> healthExcelDownloadService,
+                @ReferenceDownloadExcel ExcelDownloadService<?> referenceExcelDownloadService) {
+            this.healthCsvDownloadService = healthCsvDownloadService;
+            this.referenceCsvDownloadService = referenceCsvDownloadService;
+            this.csvUploadService = csvUploadService;
+            this.healthExcelDownloadService = healthExcelDownloadService;
+            this.referenceExcelDownloadService = referenceExcelDownloadService;
+        }
+    }
+
+    /**
+     * HTTP応答のバイト列から出力したワークブックを開く。
+     *
+     * @param view
+     *     Excelを返すビュー
+     * @return 読み込んだワークブック
+     * @throws Exception
+     *     出力または読み込みに失敗した場合
+     */
+    private Workbook render(View view) throws Exception {
+        var response = new MockHttpServletResponse();
+        view.render(Map.of(), new MockHttpServletRequest(), response);
+        return WorkbookFactory.create(new ByteArrayInputStream(response.getContentAsByteArray()));
     }
 }

@@ -32,13 +32,13 @@ public class UserDto {
     private String genderType;
     /** 誕生日 */
     private LocalDate birthDate;
-    /** ヘッダ利用有無フラグ */
+    /** ヘッダーフラグ */
     private Boolean headerFlag;
-    /** フッタ利用有無フラグ */
+    /** フッターフラグ */
     private Boolean footerFlag;
-    /** マスク利用有無フラグ */
+    /** マスクフラグ */
     private Boolean maskFlag;
-    /** 囲み文字利用有無フラグ */
+    /** 囲い文字利用フラグ */
     private Boolean enclosureCharFlag;
     /** 目標体重 */
     private BigDecimal goalWeight;
@@ -46,7 +46,7 @@ public class UserDto {
     /**
      * ユーザIDを返す
      *
-     * @return 対象のユーザを特定するID
+     * @return ユーザID
      */
     public Long getSeqUserId() {
         return seqUserId;
@@ -179,7 +179,7 @@ public class UserDto {
     /**
      * APIキーを返す
      *
-     * @return API利用時に認証に使うキー
+     * @return 認証用のAPIキー
      */
     public String getApiKey() {
         return apiKey;
@@ -198,7 +198,7 @@ public class UserDto {
     /**
      * パスワード有効期限を返す
      *
-     * @return アカウント用パスワードの有効期限
+     * @return アカウント用パスワード有効期限
      */
     public LocalDate getPasswordExpire() {
         return passwordExpire;
@@ -236,7 +236,7 @@ public class UserDto {
     /**
      * 誕生日を返す
      *
-     * @return ユーザの生年月日
+     * @return ユーザの誕生日
      */
     public LocalDate getBirthDate() {
         return birthDate;
@@ -255,7 +255,7 @@ public class UserDto {
     /**
      * ヘッダーフラグを返す
      *
-     * @return 健康情報ファイルの先頭に列名を出力するか
+     * @return ヘッダーフラグ。健康情報ファイルの先頭に列名を出力するか
      */
     public Boolean getHeaderFlag() {
         return headerFlag;
@@ -274,7 +274,7 @@ public class UserDto {
     /**
      * フッターフラグを返す
      *
-     * @return 健康情報ファイルの末尾に列名を出力するか
+     * @return フッターフラグ。健康情報ファイルの末尾に列名を出力するか
      */
     public Boolean getFooterFlag() {
         return footerFlag;
@@ -293,7 +293,7 @@ public class UserDto {
     /**
      * マスクフラグを返す
      *
-     * @return 健康情報ファイルの出力値をマスクするか
+     * @return マスクフラグ。健康情報ファイルの出力値をマスクするか
      */
     public Boolean getMaskFlag() {
         return maskFlag;
@@ -310,19 +310,19 @@ public class UserDto {
     }
 
     /**
-     * 囲み文字利用フラグを返す
+     * 囲い文字利用フラグを返す
      *
-     * @return CSVの各項目に囲み文字を付けるか
+     * @return 囲い文字利用フラグ。CSVの各項目に囲み文字を付けるか
      */
     public Boolean getEnclosureCharFlag() {
         return enclosureCharFlag;
     }
 
     /**
-     * 囲み文字利用フラグを設定する
+     * 囲い文字利用フラグを設定する
      *
      * @param enclosureCharFlag
-     *     囲み文字利用フラグ
+     *     囲い文字利用フラグ
      */
     public void setEnclosureCharFlag(Boolean enclosureCharFlag) {
         this.enclosureCharFlag = enclosureCharFlag;

@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import jp.co.ha.api.healthinfo.service.HealthInfoReferenceService;
+import jp.co.ha.api.healthinfo.service.HealthInfoReferenceApiService;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoReferenceApiRequest;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoReferenceApiResponse;
 import jp.co.ha.common.exception.BaseException;
@@ -27,27 +27,27 @@ public class HealthInfoReferenceApiController extends
         BaseAppApiController<HealthInfoReferenceApiRequest, HealthInfoReferenceApiResponse> {
 
     /** APIキーを照合して対象の健康情報を取得するサービス */
-    private final HealthInfoReferenceService service;
+    private final HealthInfoReferenceApiService healthInfoReferenceApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
      * @param validator
      *     個別APIへ処理を渡す前にリクエストの検証制約を評価する処理
-     * @param service
+     * @param healthInfoReferenceApiService
      *     APIキーを照合して対象の健康情報を取得するサービス
      */
     public HealthInfoReferenceApiController(BeanValidator validator,
-            HealthInfoReferenceService service) {
+            HealthInfoReferenceApiService healthInfoReferenceApiService) {
         super(validator);
-        this.service = service;
+        this.healthInfoReferenceApiService = healthInfoReferenceApiService;
     }
 
     /**
      * パスと認証ヘッダーから照会要求を組み立て、検証して健康情報を取得する。
      *
      * @param seqUserId
-     *     健康情報を所有するユーザのID
+     *     所有者のユーザID
      * @param seqHealthInfoId
      *     取得対象の健康情報ID
      * @param apiKey
@@ -80,9 +80,9 @@ public class HealthInfoReferenceApiController extends
     public void accept(HealthInfoReferenceApiRequest request,
             HealthInfoReferenceApiResponse response) throws BaseException {
 
-        service.checkRequest(request);
+        healthInfoReferenceApiService.checkRequest(request);
 
-        service.execute(request, response);
+        healthInfoReferenceApiService.execute(request, response);
 
     }
 

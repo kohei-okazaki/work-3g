@@ -13,7 +13,7 @@
 
 ## 機能の呼び出しとトランザクション
 
-各 Web アプリでは Controller が同じアプリの Service を呼び、リクエストや画面の型を変換する。業務判断、所有者の照合、複数の書き込み順序は `ha-business` の機能用 Service が担当する。外部サービスへのリクエスト型は通信契約として共有する。
+各 Web アプリの業務 Controller には、同じ機能パッケージで末尾の `Controller` を `Service` に置き換えたインターフェースを注入する。たとえば `HealthInfoRegistController` は画面用の `HealthInfoRegistService` を、`HealthInfoRegistApiController` は API 用の `HealthInfoRegistApiService` を呼ぶ。各実装が画面や API の型を変換する。注入先のフィールド名は [Service・Component の命名規則](../../verification.md) に従う。業務判断、所有者の照合、複数の書き込み順序は `ha-business` の機能用 Service が担当する。外部サービスへのリクエスト型は通信契約として共有する。
 
 - [BusinessConfig](../../../ha-business/src/main/java/jp/co/ha/business/config/BusinessConfig.java) は機能別の `service` と `db.crud`、共通の健康指標計算を検出する。回復機能は専用の設定を必要とするため、[DashboardConfig](../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/config/DashboardConfig.java) で実装を明示的に登録する。
 - 利用者とその設定、管理者と権限明細はそれぞれ機能用 Service から [UserWriteTransaction](../../../ha-business/src/main/java/jp/co/ha/business/component/UserWriteTransaction.java) を使い、途中の失敗で一括してロールバックする。回復処理と通知キューは個別のトランザクション、ロック、分離レベルを維持する。

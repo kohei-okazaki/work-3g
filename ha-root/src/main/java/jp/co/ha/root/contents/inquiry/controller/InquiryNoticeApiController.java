@@ -10,7 +10,7 @@ import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.inquiry.request.InquiryNoticeApiRequest;
 import jp.co.ha.root.contents.inquiry.response.InquiryListNoticeResponse;
-import jp.co.ha.root.contents.inquiry.service.InquiryService;
+import jp.co.ha.root.contents.inquiry.service.InquiryNoticeApiService;
 
 /**
  * 問い合わせ情報通知APIコントローラ
@@ -22,7 +22,7 @@ public class InquiryNoticeApiController extends
         BaseRootApiController<InquiryNoticeApiRequest, InquiryListNoticeResponse> {
 
     /** 指定された対応状況に該当する問い合わせの件数を取得するサービス */
-    private final InquiryService service;
+    private final InquiryNoticeApiService inquiryNoticeApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -31,13 +31,13 @@ public class InquiryNoticeApiController extends
      *     一覧 API ごとの 1 ページあたりの表示件数を供給する設定
      * @param slack
      *     管理 API で発生した異常を Slack に通知するためのコンポーネント
-     * @param service
+     * @param inquiryNoticeApiService
      *     指定された対応状況に該当する問い合わせの件数を取得するサービス
      */
     public InquiryNoticeApiController(ApplicationProperties applicationProperties,
-            SlackApiComponent slack, InquiryService service) {
+            SlackApiComponent slack, InquiryNoticeApiService inquiryNoticeApiService) {
         super(applicationProperties, slack);
-        this.service = service;
+        this.inquiryNoticeApiService = inquiryNoticeApiService;
     }
 
     /**
@@ -55,7 +55,7 @@ public class InquiryNoticeApiController extends
             @RequestParam(name = "status", required = true, defaultValue = "00") String status) {
 
         InquiryListNoticeResponse response = getSuccessResponse();
-        response.setCount(service.countByStatus(status));
+        response.setCount(inquiryNoticeApiService.countByStatus(status));
         return ResponseEntity.ok(response);
     }
 

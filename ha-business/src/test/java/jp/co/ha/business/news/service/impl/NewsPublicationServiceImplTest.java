@@ -40,31 +40,32 @@ public class NewsPublicationServiceImplTest {
 
     /** お知らせの採番元 */
     @Mock
-    private NewsInfoWriteService create;
+    private NewsInfoWriteService newsInfoWriteService;
     /** 有効なお知らせの検索先 */
     @Mock
-    private NewsInfoSearchService search;
+    private NewsInfoSearchService newsInfoSearchService;
     /** 本文の保管先 */
     @Mock
-    private AwsS3Component storage;
+    private AwsS3Component s3;
     /** 管理者向け通知先 */
     @Mock
     private SlackApiComponent slack;
     /** 保管する本文のJSON変換 */
     private static final JsonMapper JSON = JsonMapper.builder().build();
     /** お知らせ管理の検証対象 */
-    private NewsPublicationService news;
+    private NewsPublicationService newsPublicationService;
 
     /**
      * テストごとに独立した永続化先と通知先を使用する。
      */
     @BeforeEach
     void setUp() {
-        news = new NewsPublicationServiceImpl(new JsonReader(JSON), create, search, storage, slack);
+        newsPublicationService = new NewsPublicationServiceImpl(new JsonReader(JSON),
+                newsInfoWriteService, newsInfoSearchService, s3, slack);
     }
 
     /**
-     * 採番されたIDと本文を同じキーで保存・通知し、UTF-8のバイト数を指定する。
+     * 採番されたお知らせ情報IDと本文を同じキーで保存・通知し、UTF-8のバイト数を指定する。
      *
      * @throws BaseException
      *     お知らせの登録に失敗した場合
@@ -80,21 +81,21 @@ public class NewsPublicationServiceImplTest {
             NewsInfo record = invocation.getArgument(0);
             record.setSeqNewsInfoId(51L);
             return null;
-        }).when(create).create(any());
+        }).when(newsInfoWriteService).create(any());
 
-        news.createNews(dto);
+        newsPublicationService.createNews(dto);
 
         var record = ArgumentCaptor.forClass(NewsInfo.class);
         var stream = ArgumentCaptor.forClass(InputStream.class);
         var length = ArgumentCaptor.forClass(Long.class);
-        var calls = inOrder(create, storage, slack);
-        calls.verify(create).create(record.capture());
+        var calls = inOrder(newsInfoWriteService, s3, slack);
+        calls.verify(newsInfoWriteService).create(record.capture());
         String key = record.getValue().getS3Key();
         assertTrue(key.startsWith("news/"));
         assertTrue(key.endsWith(".json"));
         assertFalse(record.getValue().getDeleteFlag());
         assertEquals(51L, dto.getSeqNewsInfoId());
-        calls.verify(storage).putFile(eq(key), length.capture(), stream.capture());
+        calls.verify(s3).putFile(eq(key), length.capture(), stream.capture());
         byte[] content = stream.getValue().readAllBytes();
         assertEquals(content.length, length.getValue());
         var saved = JSON.readTree(content);
@@ -116,11 +117,11 @@ public class NewsPublicationServiceImplTest {
         dto.setSeqNewsInfoId(51L);
         dto.setTitle("変更後");
         String key = "news/existing.json";
-        news.updateNews(dto, key);
+        newsPublicationService.updateNews(dto, key);
         byte[] expected = JSON.writeValueAsBytes(dto);
-        verify(storage).putFile(eq(key), eq((long) expected.length), any(InputStream.class));
+        verify(s3).putFile(eq(key), eq((long) expected.length), any(InputStream.class));
         verify(slack).sendFile(ContentType.ROOT, expected, key, "お知らせ登録/編集");
-        verifyNoInteractions(create);
+        verifyNoInteractions(newsInfoWriteService);
     }
 
     /**
@@ -131,16 +132,16 @@ public class NewsPublicationServiceImplTest {
      */
     @Test
     void skipsStorageWhenNothingIsPublished() throws BaseException {
-        assertTrue(news.getNewsList(PageRequest.of(0, 5)).isEmpty());
-        assertTrue(news.findById(19L).isEmpty());
-        assertEquals(0L, news.count());
-        verify(search).findById(19L);
-        verify(search).countBySeqNewsInfoId(null);
-        verifyNoInteractions(storage, slack);
+        assertTrue(newsPublicationService.getNewsList(PageRequest.of(0, 5)).isEmpty());
+        assertTrue(newsPublicationService.findById(19L).isEmpty());
+        assertEquals(0L, newsPublicationService.count());
+        verify(newsInfoSearchService).findById(19L);
+        verify(newsInfoSearchService).countBySeqNewsInfoId(null);
+        verifyNoInteractions(s3, slack);
     }
 
     /**
-     * 削除対象のキーとIDを保持し、論理削除と本文削除を対象に限定する。
+     * 削除対象のS3キーとお知らせ情報IDを保持し、論理削除と本文削除を対象に限定する。
      *
      * @throws BaseException
      *     本文の削除に失敗した場合
@@ -151,14 +152,14 @@ public class NewsPublicationServiceImplTest {
         record.setSeqNewsInfoId(19L);
         record.setS3Key("news/selected.json");
         record.setDeleteFlag(false);
-        when(search.findById(19L)).thenReturn(Optional.of(record));
-        var selected = news.findById(19L).orElseThrow();
-        news.updateLogicalDelete(selected);
-        news.remove(selected.getS3Key());
+        when(newsInfoSearchService.findById(19L)).thenReturn(Optional.of(record));
+        var selected = newsPublicationService.findById(19L).orElseThrow();
+        newsPublicationService.updateLogicalDelete(selected);
+        newsPublicationService.remove(selected.getS3Key());
         assertTrue(record.getDeleteFlag());
         assertEquals(19L, record.getSeqNewsInfoId());
-        verify(create).update(record);
-        verify(storage).removeS3ObjectByKeys("news/selected.json");
+        verify(newsInfoWriteService).update(record);
+        verify(s3).removeS3ObjectByKeys("news/selected.json");
         verifyNoInteractions(slack);
     }
 
@@ -168,11 +169,12 @@ public class NewsPublicationServiceImplTest {
     @Test
     void stopsOnDatabaseFailure() {
         var failure = new DataAccessResourceFailureException("insert failed");
-        doThrow(failure).when(create).create(any());
+        doThrow(failure).when(newsInfoWriteService).create(any());
         var dto = new NewsDto();
-        assertSame(failure, assertThrows(DataAccessResourceFailureException.class, () -> news.createNews(dto)));
+        assertSame(failure, assertThrows(DataAccessResourceFailureException.class,
+                () -> newsPublicationService.createNews(dto)));
         assertNull(dto.getSeqNewsInfoId());
-        verifyNoInteractions(storage, slack);
+        verifyNoInteractions(s3, slack);
     }
 
     /**
@@ -184,9 +186,9 @@ public class NewsPublicationServiceImplTest {
     @Test
     void stopsBeforeNotificationOnStorageFailure() throws BaseException {
         var failure = new SystemException(new IOException("write failed"));
-        doThrow(failure).when(storage).putFile(eq("news/test.json"), anyLong(), any(InputStream.class));
+        doThrow(failure).when(s3).putFile(eq("news/test.json"), anyLong(), any(InputStream.class));
         assertSame(failure, assertThrows(SystemException.class,
-                () -> news.updateNews(new NewsDto(), "news/test.json")));
+                () -> newsPublicationService.updateNews(new NewsDto(), "news/test.json")));
         verifyNoInteractions(slack);
     }
 }

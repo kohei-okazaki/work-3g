@@ -11,7 +11,7 @@ import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.news.request.NewsDeleteApiRequest;
 import jp.co.ha.root.contents.news.response.NewsDeleteApiResponse;
-import jp.co.ha.root.contents.news.service.NewsService;
+import jp.co.ha.root.contents.news.service.NewsDeleteApiService;
 
 /**
  * お知らせ情報削除APIコントローラ
@@ -23,7 +23,7 @@ public class NewsDeleteApiController
         extends BaseRootApiController<NewsDeleteApiRequest, NewsDeleteApiResponse> {
 
     /** 対象のお知らせを削除し、管理操作を通知するサービス */
-    private final NewsService service;
+    private final NewsDeleteApiService newsDeleteApiService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -32,13 +32,13 @@ public class NewsDeleteApiController
      *     一覧 API ごとの 1 ページあたりの表示件数を供給する設定
      * @param slack
      *     管理 API で発生した異常を Slack に通知するためのコンポーネント
-     * @param service
+     * @param newsDeleteApiService
      *     対象のお知らせを削除し、管理操作を通知するサービス
      */
     NewsDeleteApiController(ApplicationProperties applicationProperties,
-            SlackApiComponent slack, NewsService service) {
+            SlackApiComponent slack, NewsDeleteApiService newsDeleteApiService) {
         super(applicationProperties, slack);
-        this.service = service;
+        this.newsDeleteApiService = newsDeleteApiService;
     }
 
     /**
@@ -57,7 +57,7 @@ public class NewsDeleteApiController
             @PathVariable(name = "seq_news_info_id", required = true) Long seqNewsInfoId,
             NewsDeleteApiRequest request) throws BaseException {
 
-        if (!service.deleteNews(seqNewsInfoId)) {
+        if (!newsDeleteApiService.deleteNews(seqNewsInfoId)) {
             return ResponseEntity.badRequest()
                     .body(getErrorResponse("news_info is not found"));
         }

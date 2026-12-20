@@ -34,7 +34,7 @@ import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
 
 import jp.co.ha.api.exception.RestApiExceptionHandler;
-import jp.co.ha.api.healthinfo.service.impl.HealthInfoRegistServiceImpl;
+import jp.co.ha.api.healthinfo.service.impl.HealthInfoRegistApiServiceImpl;
 import jp.co.ha.business.api.node.response.BasicHealthInfoCalcApiResponse;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.component.ApiLogComponent;
@@ -59,30 +59,29 @@ import jp.co.ha.db.entity.User;
 @Tag("integration")
 public class HealthInfoOpenApiIntegrationTest {
 
+    /** OpenAPIとMVCで使用する登録ルートのテンプレート。 */
+    private static final String HEALTH_INFO_PATH = "/api/{seq_user_id}/healthinfo";
+    /** 利用者のAPIキーを照合するためのテスト用固定値。 */
+    private static final String API_KEY = "0123456789abcdef".repeat(4);
+
     /** このテストの検証に使うファクトリー。 */
     private ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
+    /** OpenAPI 3.1のJSON Schema方言を検証するレジストリー。 */
+    private final SchemaRegistry SCHEMAS = SchemaRegistry
+            .withDefaultDialect(SpecificationVersion.DRAFT_2020_12);
+    /** 登録サービスが最終的に保存処理へ到達したことを確認するモック。 */
+    private HealthInfoWriteService healthInfoWriteService = mock(
+            HealthInfoWriteService.class);
+    /** リポジトリのOpenAPI定義を読み込んだツリー。 */
+    private JsonNode openApi;
+    /** 実コントローラーと例外ハンドラーを呼び出すMVC。 */
+    private MockMvc mvc;
 
     /** テスト実行後にバリデーションのリソースを解放する。 */
     @AfterEach
     void closeValidatorFactory() {
         validatorFactory.close();
     }
-
-    /** OpenAPIとMVCで使用する登録ルートのテンプレート。 */
-    private static final String HEALTH_INFO_PATH = "/api/{seq_user_id}/healthinfo";
-    /** 利用者のAPIキーを照合するためのテスト用固定値。 */
-    private static final String API_KEY = "0123456789abcdef".repeat(4);
-
-    /** OpenAPI 3.1のJSON Schema方言を検証するレジストリー。 */
-    private final SchemaRegistry SCHEMAS = SchemaRegistry
-            .withDefaultDialect(SpecificationVersion.DRAFT_2020_12);
-    /** 登録サービスが最終的に保存処理へ到達したことを確認するモック。 */
-    private final HealthInfoWriteService CREATE_SERVICE = mock(
-            HealthInfoWriteService.class);
-    /** リポジトリのOpenAPI定義を読み込んだツリー。 */
-    private JsonNode openApi;
-    /** 実コントローラーと例外ハンドラーを呼び出すMVC。 */
-    private MockMvc mvc;
 
     /**
      * 定義を読み込み、外部依存を差し替えたMVCを用意する。
@@ -126,7 +125,7 @@ public class HealthInfoOpenApiIntegrationTest {
                 .andExpect(matchesResponse(HEALTH_INFO_PATH, "post"))
                 .andExpect(jsonPath("$.account.seq_user_id").value(1))
                 .andExpect(jsonPath("$.health_info.seq_health_info_id").value(100));
-        verify(CREATE_SERVICE).create(any(HealthInfo.class));
+        verify(healthInfoWriteService).create(any(HealthInfo.class));
     }
 
     /**
@@ -147,7 +146,7 @@ public class HealthInfoOpenApiIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesResponse(HEALTH_INFO_PATH, "post"))
                 .andExpect(jsonPath("$.error.code").value("CW0017"));
-        verifyNoInteractions(CREATE_SERVICE);
+        verifyNoInteractions(healthInfoWriteService);
     }
 
     /**
@@ -157,7 +156,7 @@ public class HealthInfoOpenApiIntegrationTest {
      * @throws BaseException
      *     計算APIのスタブを準備できない場合
      */
-    private HealthInfoRegistServiceImpl registrationService() throws BaseException {
+    private HealthInfoRegistApiServiceImpl registrationService() throws BaseException {
         var users = mock(UserAccountService.class);
         var user = new User();
         user.setApiKey(API_KEY);
@@ -182,11 +181,11 @@ public class HealthInfoOpenApiIntegrationTest {
             HealthInfo info = call.getArgument(0);
             info.setSeqHealthInfoId(100L);
             return null;
-        }).when(CREATE_SERVICE).create(any(HealthInfo.class));
+        }).when(healthInfoWriteService).create(any(HealthInfo.class));
         var service =
-                new HealthInfoRegistServiceImpl(new HealthApiAccessServiceImpl(users),
+                new HealthInfoRegistApiServiceImpl(new HealthApiAccessServiceImpl(users),
                         new HealthRegistrationServiceImpl(log,
-                                new HealthMeasurementCalculator(ranges, calculator), CREATE_SERVICE));
+                                new HealthMeasurementCalculator(ranges, calculator), healthInfoWriteService));
         return service;
     }
 

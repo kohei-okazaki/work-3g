@@ -105,7 +105,7 @@ public class ActiveRecordMapperSqlTest {
     }
 
     /**
-     * 指定した管理者の詳細を検索するSQLで、削除済みのログイン情報と権限を除外し、権限ID順で取得することを検証する。
+     * 指定した管理者の詳細を検索するSQLで、削除済みのログイン情報と権限を除外し、管理者サイト権限マスタID順で取得することを検証する。
      */
     @Test
     void administratorDetailsRequireBothAnActiveUserAndActiveRoles() {

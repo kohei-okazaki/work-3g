@@ -24,15 +24,15 @@ public interface InquiryWorkflowService {
     /**
      * 存在する問い合わせの状態と応答者を更新する。
      *
-     * @param id
-     *     問い合わせ管理 ID
+     * @param seqInquiryMngId
+     *     問い合わせID
      * @param status
      *     対応状態
-     * @param responder
-     *     応答者 ID
+     * @param seqRootLoginInfoId
+     *     対応者ログイン情報IDに設定する管理者サイトユーザログイン情報ID
      * @return 更新した場合は true
      */
-    boolean respond(Long id, Status status, Long responder);
+    boolean respond(Long seqInquiryMngId, Status status, Long seqRootLoginInfoId);
 
     /**
      * 指定した状態の件数を数え、未定義のコードは未対応として扱う。

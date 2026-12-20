@@ -2,6 +2,18 @@
 
 [比較結果](results.md) の補足。基準コミットからパスが変わった本体 138 ファイルとテスト関連 23 ファイルを対象にした。クラス名はトップレベルの型を示し、インターフェース、アノテーション、テスト補助型も含む。パッケージの共通接頭辞 `jp.co.ha.` は省略した。
 
+## レビュー後の対応
+
+下記は `2a2de195c` 以降の変更。各アプリの `controller.XXXController` に対し、同じ機能に `service.XXXService` と `service.impl.XXXServiceImpl` を置く。`ApiController` に対応する契約は `ApiService` となる。業務層への委譲先は [DI 設計](../../03_design/Springの依存性注入.md) を参照する。
+
+| 対象 | 変更内容 |
+| --- | --- |
+| ha-api | 健康情報の登録と照会を `HealthInfoRegistApiService` と `HealthInfoReferenceApiService` に改名した。 |
+| ha-dashboard | `UserFormService` を `UserRegistService` と `UserSettingService` に分けた。`HealthHistoryViewService` の表示処理を登録・照会の各 Service に移し、業務側の `HealthHistoryService` を共有する。詳細画面は `HealthInfoRefDetailController` に綴りを修正した。 |
+| ha-root | お知らせとメモは一覧・登録・編集・削除に、問い合わせは一覧・編集・通知に、マスタは権限・問い合わせステータスの一覧に分けた。各 Service は対応する操作の Controller 名に合わせた。 |
+
+以下の各表は初回移行時点の記録。
+
 ## 統合した CRUD
 
 各行で契約と実装の両方を統合した。旧型を参照する互換用クラスは残していない。Mapper の SQL とメソッド単位の AOP、トランザクション指定を維持した。

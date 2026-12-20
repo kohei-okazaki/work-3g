@@ -24,14 +24,14 @@ public interface UserRecoveryTokenMapper {
     int insert(UserRecoveryToken row);
 
     /**
-     * 発行日時の下限より新しい有効な回復トークンを取得する。
+     * トークン作成日時の下限より新しい有効な回復トークンを取得する。
      *
      * @param seqUserId
      *     ユーザID
      * @param token
-     *     回復トークン
+     *     旧方式のトークン
      * @param issuedAfter
-     *     発行日時の下限（含まない）
+     *     トークン作成日時の下限（含まない）
      * @return 検索結果。該当しない場合はnull
      */
     UserRecoveryToken findActiveByUserAndToken(
@@ -45,13 +45,13 @@ public interface UserRecoveryTokenMapper {
      * @param userId
      *     トークンの対象ユーザID
      * @param digest
-     *     URLトークンのSHA-256ダイジェスト
+     *     新方式のトークンダイジェスト（URLトークンのSHA-256）
      * @param version
      *     発行時の回復バージョン
      * @param addressFingerprint
      *     発行時の登録アドレスの識別値
      * @param issuedAt
-     *     発行日をメール件名と共有するシステム日時
+     *     トークン作成日時。日付をメール件名にも使用する
      * @return 挿入した行数
      */
     int insertToken(@Param("userId") long userId, @Param("digest") byte[] digest,
@@ -65,7 +65,7 @@ public interface UserRecoveryTokenMapper {
      * @param userId
      *     リンクの対象ユーザID
      * @param digest
-     *     メールに含まれるトークンのダイジェスト
+     *     メールリンクの照合に使う新方式のトークンダイジェスト
      * @return 現在有効な未消費のトークン。該当なしの場合はnull
      */
     RecoveryToken findValidTokenByDigest(@Param("userId") long userId, @Param("digest") byte[] digest);
@@ -74,7 +74,7 @@ public interface UserRecoveryTokenMapper {
      * 回復セッションで使用中のトークンが現在も有効か確認する。
      *
      * @param tokenId
-     *     セッションに保持したトークン行ID
+     *     セッションに保持したアカウント回復トークン情報ID
      * @return 現在有効な未消費のトークン。該当なしの場合はnull
      */
     RecoveryToken findValidToken(@Param("tokenId") long tokenId);
@@ -83,7 +83,7 @@ public interface UserRecoveryTokenMapper {
      * ユーザ行に続いて回復トークン行をロックする。
      *
      * @param tokenId
-     *     セッションに保持したトークン行ID
+     *     セッションに保持したアカウント回復トークン情報ID
      * @return ロックした未消費の新方式トークン。該当なしの場合はnull
      */
     RecoveryToken lockToken(@Param("tokenId") long tokenId);
@@ -92,7 +92,7 @@ public interface UserRecoveryTokenMapper {
      * 対象が一致する有効な未消費トークンに消費日時を設定する。
      *
      * @param tokenId
-     *     更新対象のトークン行ID
+     *     更新対象のアカウント回復トークン情報ID
      * @param userId
      *     更新対象のユーザID
      * @return 更新した行数
@@ -103,7 +103,7 @@ public interface UserRecoveryTokenMapper {
      * 送信が明示的に拒否されたメールのトークンを失効させる。
      *
      * @param digest
-     *     送信依頼で発行したトークンのダイジェスト
+     *     送信依頼で発行した新方式のトークンダイジェスト
      */
     void revokeUnsentToken(@Param("digest") byte[] digest);
 

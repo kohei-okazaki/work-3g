@@ -121,10 +121,10 @@ public class CommonServiceTest {
         UserAccountService component =
                 new UserAccountServiceImpl(null, null, null, search, null, null, null, null, null);
         return apiType == ApiType.REGIST
-                ? new HealthInfoRegistServiceImpl(new HealthApiAccessServiceImpl(component),
+                ? new HealthInfoRegistApiServiceImpl(new HealthApiAccessServiceImpl(component),
                         new HealthRegistrationServiceImpl(null,
                                 new HealthMeasurementCalculator(null, null), null))
-                : new HealthInfoReferenceServiceImpl(new HealthApiAccessServiceImpl(component),
+                : new HealthInfoReferenceApiServiceImpl(new HealthApiAccessServiceImpl(component),
                         new HealthRecordServiceImpl(null));
     }
 
@@ -148,10 +148,10 @@ public class CommonServiceTest {
         request.setSeqUserId(1L);
         request.setApiKey(apiKey);
         if (apiType == ApiType.REGIST) {
-            ((HealthInfoRegistServiceImpl) service)
+            ((HealthInfoRegistApiServiceImpl) service)
                     .checkRequest((HealthInfoRegistApiRequest) request);
         } else {
-            ((HealthInfoReferenceServiceImpl) service)
+            ((HealthInfoReferenceApiServiceImpl) service)
                     .checkRequest((HealthInfoReferenceApiRequest) request);
         }
     }

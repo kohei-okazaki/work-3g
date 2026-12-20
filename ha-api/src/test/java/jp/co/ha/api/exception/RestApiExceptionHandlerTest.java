@@ -26,8 +26,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jp.co.ha.api.healthinfo.controller.HealthInfoReferenceApiController;
 import jp.co.ha.api.healthinfo.controller.HealthInfoRegistApiController;
-import jp.co.ha.api.healthinfo.service.HealthInfoReferenceService;
-import jp.co.ha.api.healthinfo.service.HealthInfoRegistService;
+import jp.co.ha.api.healthinfo.service.HealthInfoReferenceApiService;
+import jp.co.ha.api.healthinfo.service.HealthInfoRegistApiService;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
@@ -51,9 +51,9 @@ public class RestApiExceptionHandlerTest {
     /** このテストの検証に使うファクトリー。 */
     private ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
     /** 異常な入力で照会処理に進まないことを確認する。 */
-    private HealthInfoReferenceService reference = mock(HealthInfoReferenceService.class);
+    private HealthInfoReferenceApiService healthInfoReferenceApiService = mock(HealthInfoReferenceApiService.class);
     /** 不正なリクエストによる登録を検出する。 */
-    private HealthInfoRegistService registration = mock(HealthInfoRegistService.class);
+    private HealthInfoRegistApiService healthInfoRegistApiService = mock(HealthInfoRegistApiService.class);
     /** 外部送信を行わずに通知内容を検証する。 */
     private SlackApiComponent slack = mock(SlackApiComponent.class);
 
@@ -91,21 +91,7 @@ public class RestApiExceptionHandlerTest {
         assertError(mvc().perform(get("/api/4/healthinfo/invalid")
                 .header("Api-Key", "a".repeat(64))), "CW0017",
                 "リクエストパラメータが不正です。 パラメータ名:seq_health_info_id, 値=invalid");
-        verifyNoInteractions(reference);
-    }
-
-    /**
-     * 共通処理に直接渡るJSON例外と公開用のエラー情報を組み合わせる。
-     *
-     * @return 例外、公開コード、詳細の組
-     */
-    private static Stream<Arguments> jsonErrors() {
-        InvalidFormatException format = mock(InvalidFormatException.class);
-        when(format.getValue()).thenReturn("abc");
-        return Stream.of(
-                Arguments.of(format, "CW0010", "abcはリクエスト形式エラーです"),
-                Arguments.of(mock(StreamReadException.class), "CW0012", "JSON形式ではありません"),
-                Arguments.of(mock(JacksonException.class), "CW0012", "JSON生成処理が失敗しました"));
+        verifyNoInteractions(healthInfoReferenceApiService);
     }
 
     /**
@@ -124,7 +110,7 @@ public class RestApiExceptionHandlerTest {
     @MethodSource("jsonErrors")
     void mapsDirectJsonExceptions(JacksonException failure, String code, String detail)
             throws Exception {
-        doThrow(failure).when(registration).execute(any(), any());
+        doThrow(failure).when(healthInfoRegistApiService).execute(any(), any());
         assertError(register("{\"height\":170,\"weight\":60}"), code, detail);
         verify(slack).send(ContentType.API, "(" + code + ")" + detail);
         verify(slack).sendError(ContentType.API, failure);
@@ -142,7 +128,7 @@ public class RestApiExceptionHandlerTest {
     @ValueSource(strings = { "", "{", "{\"height\":\"invalid\",\"weight\":60}" })
     void rejectsUnreadableBody(String body) throws Exception {
         assertError(register(body), "CE0002", "予期せぬエラーが発生しました");
-        verifyNoInteractions(registration);
+        verifyNoInteractions(healthInfoRegistApiService);
     }
 
     /**
@@ -158,7 +144,7 @@ public class RestApiExceptionHandlerTest {
             "{\"height\":170,\"weight\":\"\"}" })
     void rejectsMissingWeight(String body) throws Exception {
         assertError(register(body), "CW0017", "weightが未設定です weight=");
-        verifyNoInteractions(registration);
+        verifyNoInteractions(healthInfoRegistApiService);
     }
 
     /**
@@ -171,7 +157,7 @@ public class RestApiExceptionHandlerTest {
     void handlesMissingHeader() throws Exception {
         assertError(mvc().perform(get("/api/4/healthinfo/17")), "CE0002",
                 "予期せぬエラーが発生しました");
-        verifyNoInteractions(reference);
+        verifyNoInteractions(healthInfoReferenceApiService);
     }
 
     /**
@@ -184,7 +170,7 @@ public class RestApiExceptionHandlerTest {
     void hidesUnexpectedFailureDetails() throws Exception {
         var failure = new IllegalStateException("internal-only",
                 new RuntimeException("private-cause"));
-        doThrow(failure).when(reference).execute(any(), any());
+        doThrow(failure).when(healthInfoReferenceApiService).execute(any(), any());
         assertError(
                 mvc().perform(
                         get("/api/4/healthinfo/17").header("Api-Key", "a".repeat(64))),
@@ -204,6 +190,20 @@ public class RestApiExceptionHandlerTest {
         assertEquals(ResultType.FAILURE, result.getResultType());
         assertEquals("TEST01", result.getErrorInfo().getOuterErrorCode());
         assertEquals("テスト用の詳細", result.getErrorInfo().getDetail());
+    }
+
+    /**
+     * 共通処理に直接渡るJSON例外と公開用のエラー情報を組み合わせる。
+     *
+     * @return 例外、公開コード、詳細の組
+     */
+    private static Stream<Arguments> jsonErrors() {
+        InvalidFormatException format = mock(InvalidFormatException.class);
+        when(format.getValue()).thenReturn("abc");
+        return Stream.of(
+                Arguments.of(format, "CW0010", "abcはリクエスト形式エラーです"),
+                Arguments.of(mock(StreamReadException.class), "CW0012", "JSON形式ではありません"),
+                Arguments.of(mock(JacksonException.class), "CW0012", "JSON生成処理が失敗しました"));
     }
 
     /**
@@ -250,8 +250,8 @@ public class RestApiExceptionHandlerTest {
     private MockMvc mvc() {
         var validator = new BeanValidator(validatorFactory.getValidator());
         return MockMvcBuilders.standaloneSetup(
-                new HealthInfoReferenceApiController(validator, reference),
-                new HealthInfoRegistApiController(validator, registration))
+                new HealthInfoReferenceApiController(validator, healthInfoReferenceApiService),
+                new HealthInfoRegistApiController(validator, healthInfoRegistApiService))
                 .setControllerAdvice(handler()).build();
     }
 

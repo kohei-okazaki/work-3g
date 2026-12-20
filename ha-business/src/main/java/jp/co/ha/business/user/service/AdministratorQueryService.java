@@ -16,18 +16,18 @@ public interface AdministratorQueryService {
     /**
      * 認証可能な管理者を取得する。
      *
-     * @param id
-     *     管理者 ID
+     * @param seqLoginId
+     *     管理者サイトユーザログイン情報ID
      * @return 認証対象
      */
-    Optional<RootLoginInfo> findById(Long id);
+    Optional<RootLoginInfo> findById(Long seqLoginId);
 
     /**
      * 権限を含む管理者情報を取得する。
      *
-     * @param id
-     *     管理者 ID
+     * @param seqLoginId
+     *     管理者サイトユーザログイン情報ID
      * @return 権限別の管理者情報
      */
-    List<CompositeRootUserInfo> findCompositeUserById(Long id);
+    List<CompositeRootUserInfo> findCompositeUserById(Long seqLoginId);
 }

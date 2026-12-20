@@ -12,7 +12,7 @@ import jp.co.ha.db.entity.RootUserRoleDetailMt;
 public interface RootUserRoleDetailMtMapper {
 
     /**
-     * 指定した権限管理IDに属する明細を一括削除する。
+     * 指定した管理者サイトユーザ権限管理マスタIDに属する明細を一括削除する。
      *
      * @param seqRootUserRoleMngMtId
      *     管理者サイトユーザ権限管理マスタID

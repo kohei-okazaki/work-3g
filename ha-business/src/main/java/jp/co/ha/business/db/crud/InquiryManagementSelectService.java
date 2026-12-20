@@ -32,16 +32,16 @@ public interface InquiryManagementSelectService {
      * 問い合わせ管理情報の件数を返す
      *
      * @param seqInquiryMngId
-     *     問い合わせ管理ID
+     *     問い合わせID
      * @return 件数
      */
     long count(Long seqInquiryMngId);
 
     /**
-     * 指定した問い合わせ管理IDが存在するか判定する
+     * 指定した問い合わせIDが存在するか判定する
      *
      * @param seqInquiryMngId
-     *     問い合わせ管理ID
+     *     問い合わせID
      * @return 判定結果
      */
     boolean isExistBySeqInquiryMngId(Long seqInquiryMngId);

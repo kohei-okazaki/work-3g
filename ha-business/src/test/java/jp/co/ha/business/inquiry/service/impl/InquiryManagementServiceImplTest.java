@@ -66,7 +66,7 @@ public class InquiryManagementServiceImplTest {
     }
 
     /**
-     * 管理APIの対応状況コードを復元し、対象IDと対応者IDを区別して保存する。
+     * 管理APIの対応状況コードを復元し、問い合わせIDと対応者ログイン情報IDを区別して保存する。
      */
     @Test
     void assignsResponderAndStatusToSelectedInquiry() {
@@ -152,7 +152,8 @@ public class InquiryManagementServiceImplTest {
         var inquiries = new InquiryManagementServiceImpl(null, null, null, settings, null, mail, null);
         when(settings.getValue(AwsSystemsManagerComponent.KEY_SYSTEM_MAILADDRESS)).thenReturn("ops@example.test");
         inquiries.sendMail();
-        verify(mail).sendMail(eq("ops@example.test"), anyString(), eq(AwsSesComponent.MailTemplateKey.INQUIRY_REGIST_TEMPLATE));
+        verify(mail).sendMail(eq("ops@example.test"), anyString(),
+                eq(AwsSesComponent.MailTemplateKey.INQUIRY_REGIST_TEMPLATE));
         verifyNoMoreInteractions(mail);
     }
 

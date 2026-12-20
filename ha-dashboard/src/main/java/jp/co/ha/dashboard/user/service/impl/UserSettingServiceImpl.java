@@ -1,0 +1,99 @@
+package jp.co.ha.dashboard.user.service.impl;
+
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.ui.Model;
+
+import jp.co.ha.business.type.GenderType;
+import jp.co.ha.business.user.dto.UserDto;
+import jp.co.ha.business.user.service.UserAccountService;
+import jp.co.ha.common.exception.BaseException;
+import jp.co.ha.common.type.CommonFlag;
+import jp.co.ha.dashboard.user.form.UserSettingForm;
+import jp.co.ha.dashboard.user.service.UserSettingService;
+import jp.co.ha.db.dto.CompositeUser;
+
+/**
+ * 利用者設定フォームの初期表示と更新内容の変換の実装。
+ *
+ * @version 1.0.0
+ */
+@Service
+public class UserSettingServiceImpl implements UserSettingService {
+
+    /** 利用者の照会と更新 */
+    private final UserAccountService userAccountService;
+
+    /**
+     * 利用者の照会と更新を行う業務サービスを受け取る。
+     *
+     * @param userAccountService
+     *     利用者の照会と更新
+     */
+    public UserSettingServiceImpl(UserAccountService userAccountService) {
+        this.userAccountService = userAccountService;
+    }
+
+    @Override
+    public boolean update(Long seqUserId, UserSettingForm userSettingForm) throws BaseException {
+        UserDto dto = new UserDto();
+        dto.setSeqUserId(seqUserId);
+        dto.setPassword(userSettingForm.getPassword());
+        dto.setRemarks(userSettingForm.getRemarks());
+        dto.setMailAddress(userSettingForm.getMailAddress());
+        dto.setGenderType(userSettingForm.getGenderType());
+        dto.setBirthDate(userSettingForm.getBirthDate());
+        dto.setGoalWeight(userSettingForm.getGoalWeight());
+        dto.setDeleteFlag(CommonFlag.of(userSettingForm.getDeleteFlag()).get());
+        dto.setHeaderFlag(CommonFlag.of(userSettingForm.getHeaderFlag()).get());
+        dto.setFooterFlag(CommonFlag.of(userSettingForm.getFooterFlag()).get());
+        dto.setMaskFlag(CommonFlag.of(userSettingForm.getMaskFlag()).get());
+        dto.setEnclosureCharFlag(
+                CommonFlag.of(userSettingForm.getEnclosureCharFlag()).get());
+
+        // form情報から更新処理を行う
+        userAccountService.executeUpdateUser(dto);
+
+        return CommonFlag.of(userSettingForm.getDeleteFlag()).get();
+    }
+
+    @Override
+    public UserSettingForm load(Long seqUserId, Model model) {
+        CompositeUser user = userAccountService.getUserBySeqUserId(seqUserId)
+                .orElseThrow(() -> new AccessDeniedException("設定を取得できません"));
+        model.addAttribute("passwordExpire", user.getPasswordExpire());
+        return getForm(user);
+    }
+
+    /**
+     * 設定画面で編集できる項目だけを初期化する。
+     *
+     * @param user
+     *     本人の現在の設定
+     * @return パスワード未入力の設定フォーム
+     */
+    private UserSettingForm getForm(CompositeUser user) {
+        UserSettingForm form = new UserSettingForm();
+        form.setRemarks(user.getRemarks());
+        form.setMailAddress(user.getMailAddress());
+        form.setBirthDate(user.getBirthDate());
+        form.setGoalWeight(user.getGoalWeight());
+        form.setGenderType(GenderType.of(user.getGenderType()).getValue());
+        form.setDeleteFlag(user.isDeleteFlag()
+                ? CommonFlag.TRUE.getValue()
+                : CommonFlag.FALSE.getValue());
+        form.setHeaderFlag(user.isHeaderFlag()
+                ? CommonFlag.TRUE.getValue()
+                : CommonFlag.FALSE.getValue());
+        form.setFooterFlag(user.isFooterFlag()
+                ? CommonFlag.TRUE.getValue()
+                : CommonFlag.FALSE.getValue());
+        form.setMaskFlag(user.isMaskFlag()
+                ? CommonFlag.TRUE.getValue()
+                : CommonFlag.FALSE.getValue());
+        form.setEnclosureCharFlag(user.isEnclosureCharFlag()
+                ? CommonFlag.TRUE.getValue()
+                : CommonFlag.FALSE.getValue());
+        return form;
+    }
+}

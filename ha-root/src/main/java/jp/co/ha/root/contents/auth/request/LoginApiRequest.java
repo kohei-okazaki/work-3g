@@ -12,7 +12,7 @@ import jp.co.ha.root.base.BaseRootApiRequest;
  */
 public class LoginApiRequest extends BaseRootApiRequest implements BaseApiRequest {
 
-    /** ログインID */
+    /** 管理者サイトユーザログイン情報ID */
     @JsonProperty("seq_login_id")
     private Long seqLoginId;
     /** パスワード */
@@ -20,19 +20,19 @@ public class LoginApiRequest extends BaseRootApiRequest implements BaseApiReques
     private String password;
 
     /**
-     * ログインIDを返す
+     * 管理者サイトユーザログイン情報IDを返す
      *
-     * @return ログインID
+     * @return 管理者サイトユーザログイン情報ID
      */
     public Long getSeqLoginId() {
         return seqLoginId;
     }
 
     /**
-     * ログインIDを設定する
+     * 管理者サイトユーザログイン情報IDを設定する
      *
      * @param seqLoginId
-     *     ログインID
+     *     管理者サイトユーザログイン情報ID
      */
     public void setSeqLoginId(Long seqLoginId) {
         this.seqLoginId = seqLoginId;

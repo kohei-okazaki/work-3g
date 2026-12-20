@@ -15,7 +15,7 @@ import jp.co.ha.common.util.DateTimeUtil.DateFormatType;
  */
 public class HealthInfoGraphModel {
 
-    /** 健康情報登録日時リスト */
+    /** 健康情報作成日時リスト */
     private List<String> healthInfoRegDateList = new ArrayList<>();
     /** 体重リスト */
     private List<BigDecimal> weightList = new ArrayList<>();
@@ -25,7 +25,7 @@ public class HealthInfoGraphModel {
     private List<BigDecimal> standardWeightList = new ArrayList<>();
 
     /**
-     * 健康情報登録日時リストを返す
+     * 健康情報作成日時リストを返す
      *
      * @return グラフの横軸に表示する健康情報の登録日時の一覧
      */
@@ -61,20 +61,20 @@ public class HealthInfoGraphModel {
     }
 
     /**
-     * 健康情報登録日時を追加する
+     * 健康情報作成日時を追加する
      *
      * @param healthInfoRegDate
-     *     健康情報登録日時リスト
+     *     健康情報作成日時リスト
      */
     public void addHealthInfoRegDate(String healthInfoRegDate) {
         this.healthInfoRegDateList.add(healthInfoRegDate);
     }
 
     /**
-     * 健康情報登録日時を追加する
+     * 健康情報作成日時を追加する
      *
      * @param healthInfoRegDate
-     *     健康情報登録日時リスト
+     *     健康情報作成日時リスト
      * @param type
      *     日付フォーマット
      */

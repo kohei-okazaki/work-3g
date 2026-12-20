@@ -30,9 +30,9 @@ import jp.co.ha.db.entity.User;
 public class HealthSubmissionServiceImpl implements HealthSubmissionService {
 
     /** 登録対象の利用者 */
-    private final UserAccountService users;
+    private final UserAccountService userAccountService;
     /** 通信ログ */
-    private final ApiLogComponent logs;
+    private final ApiLogComponent apiLogComponent;
     /** 登録 API */
     private final HealthInfoRegistApi api;
     /** 接続先 */
@@ -41,28 +41,28 @@ public class HealthSubmissionServiceImpl implements HealthSubmissionService {
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param users
+     * @param userAccountService
      *     登録対象の利用者
-     * @param logs
+     * @param apiLogComponent
      *     通信ログ
      * @param api
      *     登録 API
      * @param properties
      *     接続先
      */
-    public HealthSubmissionServiceImpl(UserAccountService users,
-            ApiLogComponent logs,
+    public HealthSubmissionServiceImpl(UserAccountService userAccountService,
+            ApiLogComponent apiLogComponent,
             HealthInfoRegistApi api,
             HealthInfoProperties properties) {
-        this.users = users;
-        this.logs = logs;
+        this.userAccountService = userAccountService;
+        this.apiLogComponent = apiLogComponent;
         this.api = api;
         this.properties = properties;
     }
 
     @Override
-    public HealthInfoRegistApiResponse submit(HealthInfoDto dto, Long id) throws BaseException {
-        ApiConnectInfo connection = connection(id);
+    public HealthInfoRegistApiResponse submit(HealthInfoDto dto, Long seqUserId) throws BaseException {
+        ApiConnectInfo connection = connection(seqUserId);
         HealthInfoRegistApiRequest request = new HealthInfoRegistApiRequest();
         request.setHeight(dto.height());
         request.setWeight(dto.weight());
@@ -75,9 +75,9 @@ public class HealthSubmissionServiceImpl implements HealthSubmissionService {
     }
 
     @Override
-    public int submitAll(Supplier<List<HealthInfoRegistApiRequest>> requests, Long id)
+    public int submitAll(Supplier<List<HealthInfoRegistApiRequest>> requests, Long seqUserId)
             throws BaseException {
-        ApiConnectInfo connection = connection(id);
+        ApiConnectInfo connection = connection(seqUserId);
         int count = 0;
         for (HealthInfoRegistApiRequest item : requests.get()) {
             if (send(item, connection).getResultType() == ResultType.SUCCESS) {
@@ -90,15 +90,15 @@ public class HealthSubmissionServiceImpl implements HealthSubmissionService {
     /**
      * 一回の申請につき一度だけ所有者と接続情報を取得する。
      *
-     * @param id
-     *     利用者 ID
+     * @param seqUserId
+     *     ユーザID
      * @return 登録先と認証ヘッダー
      */
-    private ApiConnectInfo connection(Long id) {
-        User user = users.findById(id).get();
+    private ApiConnectInfo connection(Long seqUserId) {
+        User user = userAccountService.findById(seqUserId).get();
         return new ApiConnectInfo()
                 .withHeader(ApiConnectInfo.X_API_KEY, user.getApiKey())
-                .withUrlSupplier(() -> properties.healthInfoApiUrl() + id + "/healthinfo");
+                .withUrlSupplier(() -> properties.healthInfoApiUrl() + seqUserId + "/healthinfo");
     }
 
     /**
@@ -114,10 +114,11 @@ public class HealthSubmissionServiceImpl implements HealthSubmissionService {
      */
     private HealthInfoRegistApiResponse send(HealthInfoRegistApiRequest request,
             ApiConnectInfo connection) throws BaseException {
-        String transactionId = logs.transactionId();
+        String transactionId = apiLogComponent.transactionId();
         request.setTransactionId(transactionId);
         HealthInfoRegistApiResponse response = api.callApi(request, connection);
-        logs.registQueue(logs.getPayload4AppApi(api, connection, request, response, transactionId));
+        apiLogComponent.registQueue(apiLogComponent.getPayload4AppApi(
+                api, connection, request, response, transactionId));
         return response;
     }
 }

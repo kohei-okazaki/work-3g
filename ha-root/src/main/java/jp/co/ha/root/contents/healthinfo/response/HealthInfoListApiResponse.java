@@ -73,7 +73,7 @@ public class HealthInfoListApiResponse extends BaseRootApiResponse
         /** BMIステータス */
         @JsonProperty("bmi_status")
         private BmiStatus bmiStatus;
-        /** 健康情報登録日時 */
+        /** 健康情報作成日時 */
         @JsonProperty("health_info_reg_date")
         @JsonFormat(pattern = "yyyy/MM/dd HH:mm:ss", timezone = "Asia/Tokyo")
         private LocalDateTime healthInfoRegDate;
@@ -212,19 +212,19 @@ public class HealthInfoListApiResponse extends BaseRootApiResponse
         }
 
         /**
-         * 健康情報登録日時を返す
+         * 健康情報作成日時を返す
          *
-         * @return 健康情報登録日時
+         * @return 健康情報作成日時
          */
         public LocalDateTime getHealthInfoRegDate() {
             return healthInfoRegDate;
         }
 
         /**
-         * 健康情報登録日時を設定する
+         * 健康情報作成日時を設定する
          *
          * @param healthInfoRegDate
-         *     健康情報登録日時
+         *     健康情報作成日時
          */
         public void setHealthInfoRegDate(LocalDateTime healthInfoRegDate) {
             this.healthInfoRegDate = healthInfoRegDate;

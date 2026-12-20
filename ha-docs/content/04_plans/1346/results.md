@@ -2,7 +2,18 @@
 
 [Issue #1346](https://github.com/kohei-okazaki/work-3g/issues/1346) の [仕様](spec.md)・[計画](plan.md) に沿って、[クラスとパッケージの対応表](classes.md) に移動、統合、廃止、新設を記録した。比較元は `d69de7ca0`。DB 定義、API 契約、画面遷移、既存ライブラリの版は変更していない。
 
-## 変更前後の構成
+## レビュー対応後の構成と検証
+
+`2a2de195c` からの変更を集計した。業務 Controller は ha-api に 2 件、ha-dashboard に 12 件、ha-root に 23 件ある。同じ機能に対応する名前の Service を持つ Controller は 1 件から 37 件に増えた。3 アプリの `ServiceImpl` は認証やファイル処理などの補助サービスを含めて 38 件から 47 件に変わった。業務処理は ha-business の既存の機能用 Service に委ね、DB 定義や公開 API は維持した。
+
+- 健康情報の登録者は `seqUserId`、健康情報は `seqHealthInfoId` で区別する。外部 API と MyBatis のバインド名は契約を維持した。
+- [命名規則](../../../verification.md) で指定した 5 型のフィールドはテストを含めて 52 件。検査用の例では、指定の 5 つの名前が通り、誤った 5 つの名前と通常の Service・Component の命名違反 2 件、メソッド順の違反 3 件を Checkstyle が検出した。
+- `bash ha-tools/scripts/verification/java.sh --all` で全 7 モジュールの JUnit 1,010 件が成功した。ArchUnit 19 件を含み、スキップは 0 件。JaCoCo の行は 93.62%（7,675/8,198）、分岐は 88.54%（1,236/1,396）。Checkstyle は 0 件、SpotBugs は既知の 105 件のみで、新規指摘はなかった。
+- 専用 MySQL の 26 件、OpenAPI の 2 件、Dashboard の Playwright 117 件（3 ブラウザー × 3 画面幅 × 13 ケース）がすべて成功した。標準検証と結合・ブラウザー検証は出力先を分け、同じソース・ビルド設定で順に実行した。AWS や Slack の実サービスには接続していない。
+
+## 初回移行時の構成
+
+以下は初回移行時点の比較と検証記録。
 
 | 項目 | 変更前 | 変更後 |
 | --- | ---: | ---: |

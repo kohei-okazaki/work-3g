@@ -49,8 +49,8 @@ import jp.co.ha.root.contents.user.controller.UserEditApiController;
 import jp.co.ha.root.contents.user.controller.UserEntryApiController;
 import jp.co.ha.root.contents.user.request.UserEditApiRequest;
 import jp.co.ha.root.contents.user.request.UserEntryApiRequest;
-import jp.co.ha.root.contents.user.service.impl.AdministratorRegistrationApiServiceImpl;
-import jp.co.ha.root.contents.user.service.impl.AdministratorUpdateApiServiceImpl;
+import jp.co.ha.root.contents.user.service.impl.UserEntryApiServiceImpl;
+import jp.co.ha.root.contents.user.service.impl.UserEditApiServiceImpl;
 
 import javax.sql.DataSource;
 
@@ -108,8 +108,8 @@ public class RootUserTransactionTest {
             var registered = context.getBean(UserEntryApiController.class)
                     .entry(entryRequest());
             assertEquals(HttpStatus.OK, registered.getStatusCode());
-            long id = registered.getBody().getSeqLoginId();
-            assertEquals(List.of("01"), roles(jdbc, id));
+            long seqLoginId = registered.getBody().getSeqLoginId();
+            assertEquals(List.of("01"), roles(jdbc, seqLoginId));
 
             var request = new UserEditApiRequest();
             request.setRoles(List.of(RootRoleType.ADMIN));
@@ -119,28 +119,28 @@ public class RootUserTransactionTest {
             var failure = new SystemException(CommonErrorCode.UNEXPECTED_ERROR,
                     "test encoding failure");
             when(encoder.encode("updated-example")).thenAnswer(invocation -> {
-                assertEquals(List.of("00"), roles(jdbc, id));
+                assertEquals(List.of("00"), roles(jdbc, seqLoginId));
                 throw failure;
             }).thenReturn("updated-hash");
             var editor = context.getBean(UserEditApiController.class);
 
-            var rejected = editor.edit(id, request);
+            var rejected = editor.edit(seqLoginId, request);
 
             assertEquals(HttpStatus.BAD_REQUEST, rejected.getStatusCode());
             assertEquals("data update error",
                     rejected.getBody().getErrorList().getFirst().getMessage());
-            assertEquals(List.of("01"), roles(jdbc, id));
+            assertEquals(List.of("01"), roles(jdbc, seqLoginId));
             assertNull(jdbc.queryForObject(
                     "SELECT REMARKS FROM ROOT_LOGIN_INFO WHERE SEQ_ROOT_LOGIN_INFO_ID = ?",
-                    String.class, id));
+                    String.class, seqLoginId));
             verify(context.getBean(SlackApiComponent.class)).sendError(ContentType.ROOT,
                     failure);
 
-            assertEquals(HttpStatus.OK, editor.edit(id, request).getStatusCode());
-            assertEquals(List.of("00"), roles(jdbc, id));
+            assertEquals(HttpStatus.OK, editor.edit(seqLoginId, request).getStatusCode());
+            assertEquals(List.of("00"), roles(jdbc, seqLoginId));
             assertEquals("updated", jdbc.queryForObject(
                     "SELECT REMARKS FROM ROOT_LOGIN_INFO WHERE SEQ_ROOT_LOGIN_INFO_ID = ?",
-                    String.class, id));
+                    String.class, seqLoginId));
         });
     }
 
@@ -161,18 +161,18 @@ public class RootUserTransactionTest {
      *
      * @param jdbc
      *     管理者APIと同じデータソースを利用するJDBCテンプレート
-     * @param id
-     *     管理者のログインID
+     * @param seqLoginId
+     *     管理者サイトユーザログイン情報ID
      * @return 関連付け済みの権限コード
      */
-    private List<String> roles(JdbcTemplate jdbc, long id) {
+    private List<String> roles(JdbcTemplate jdbc, long seqLoginId) {
         return jdbc.queryForList("""
                 SELECT R.ROLE FROM ROOT_LOGIN_INFO L
                 JOIN ROOT_USER_ROLE_DETAIL_MT D
                   ON D.SEQ_ROOT_USER_ROLE_MNG_MT_ID = L.SEQ_ROOT_USER_ROLE_MNG_MT_ID
                 JOIN ROOT_ROLE_MT R ON R.SEQ_ROOT_ROLE_MT_ID = D.SEQ_ROOT_ROLE_MT_ID
                 WHERE L.SEQ_ROOT_LOGIN_INFO_ID = ?
-                """, String.class, id);
+                """, String.class, seqLoginId);
     }
 
     /**
@@ -240,8 +240,8 @@ public class RootUserTransactionTest {
     @TestConfiguration(proxyBeanMethods = false)
     @EnableAspectJAutoProxy(proxyTargetClass = true)
     @EnableConfigurationProperties(ApplicationProperties.class)
-    @Import({ DbConfig.class, AdministratorUpdateApiServiceImpl.class,
-            AdministratorUpdateServiceImpl.class, AdministratorRegistrationApiServiceImpl.class,
+    @Import({ DbConfig.class, UserEditApiServiceImpl.class,
+            AdministratorUpdateServiceImpl.class, UserEntryApiServiceImpl.class,
             AdministratorRegistrationServiceImpl.class, UserWriteTransaction.class, UserEntryApiController.class,
             UserEditApiController.class, RootLoginInfoWriteServiceImpl.class,
             RootUserRoleDetailMtWriteServiceImpl.class,

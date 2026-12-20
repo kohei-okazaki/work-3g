@@ -33,7 +33,7 @@ public class HealthInfoCsvDownloadModel {
     /**
      * ユーザIDを返す
      *
-     * @return 対象のユーザを特定するID
+     * @return ユーザID
      */
     public Long getSeqUserId() {
         return seqUserId;
@@ -128,7 +128,7 @@ public class HealthInfoCsvDownloadModel {
     /**
      * 健康情報作成日時を返す
      *
-     * @return 健康情報を登録した日時
+     * @return 健康情報作成日時
      */
     public LocalDateTime getHealthInfoRegDate() {
         return healthInfoRegDate;
