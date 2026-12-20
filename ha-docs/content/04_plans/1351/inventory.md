@@ -68,7 +68,7 @@
 | 入口 | 現状と後続の確認点 |
 | --- | --- |
 | [親 POM](../../../../ha-pom/pom.xml)・[dashboard POM](../../../../ha-dashboard/pom.xml) | Java 25 / Spring Boot 4.2.0。リソースを Maven でコピー、Boot が実行 JAR に再梱包。現行 finalName は `dashbaord-${project.version}`。static の URL は /static/**。dashboard に npm ビルドはない。 |
-| [Dockerfile](../../../../Dockerfile.ha-dashboard)・[Compose](../../../../ha-build/docker/docker-compose.yml) | 配布用は Maven ビルド → JRE 25 に JAR コピー。ローカルは build ステージとソース bind mount、Maven install → spring-boot:run、8080。生成物の見え方を両入口で検証する。 |
+| [Dockerfile](../../../../Dockerfile.ha-dashboard)・[Compose](../../../../ha-tools/docker/docker-compose.yml) | 配布用は Maven ビルド → JRE 25 に JAR コピー。ローカルは build ステージとソース bind mount、Maven install → spring-boot:run、8080。生成物の見え方を両入口で検証する。 |
 | [Java CI](../../../../ha-infra/ci/buildspec-java-ci.yml)・[dashboard CD](../../../../ha-infra/cd/buildspec-ha-dashboard-cd-dev.yml) | CI は java.sh --ci。CD は Docker ビルド、成功時のみ ECR の :dev と image-uri.txt を発行。[配布スクリプト](../../../../ha-infra/cd/deploy-ha-dashboard-dev.sh) はタスク定義のイメージ参照を確認し ECS を再デプロイ、安定化を待つ。[CodeBuild の ECR サンプル](https://docs.aws.amazon.com/codebuild/latest/userguide/sample-docker.html) |
 | [既存テスト](../../../../ha-dashboard/src/test/java/jp/co/ha/dashboard/) | テストクラス17件と共通注釈 DashboardMySqlTest。Controller / フォーム / サービス、起動、認証・パスワード、CSRF、回復、例外表示、HealthInfoWebTest の所有者境界・検索・CSV/Excel・multipart をカバー。MockMvc とテスト専用 MySQL で HTTP / HTML を検証する。dashboard 専用のブラウザー E2E・JS テスト・性能ゲートは未整備。 |
 

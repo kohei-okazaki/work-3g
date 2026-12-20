@@ -34,9 +34,9 @@ python manage.py test api.dynamodb_integration -v 2
 リポジトリルートで実行する。Playwrightが `127.0.0.1:4183` にNuxtを起動する。ブラウザーの管理APIリクエストはテスト内で応答し、他のオリジンへのアクセスを遮断する。
 
 ```powershell
-npm --prefix ha-root/front ci
-npm --prefix ha-root/front exec -- playwright install chromium
-npm --prefix ha-root/front run test:e2e
+npm --prefix ha-root-front ci
+npm --prefix ha-root-front exec -- playwright install chromium
+npm --prefix ha-root-front run test:e2e
 ```
 
 既存の型チェック・Vitest・カバレッジは従来のスクリプトで実行する。

@@ -19,6 +19,7 @@
 | Terraform | [Terraform](.agents/guidelines/terraform.md)。AWS 対象時は [AWS](.agents/guidelines/aws.md) も併用 |
 | AWS の構築・変更・運用 | [AWS](.agents/guidelines/aws.md) |
 | DB・MyBatis・Flyway・DB テスト | [DB 規約](.agents/guidelines/database.md) と該当する実装規約。ha-db の入口は [ha-db/AGENTS.md](ha-db/AGENTS.md) |
+| 管理画面・管理 API | [管理画面](ha-root-front/AGENTS.md)・[管理 API](ha-root-api/AGENTS.md) のうち変更対象を参照 |
 | Docker・Compose | [Docker](.agents/guidelines/docker.md) |
 | 機能追加・仕様変更、設計書・仕様書の確認や変更 | [設計書管理](ha-docs/AGENTS.md) |
 | MCP 対象の質問・調査・レビュー・変更等 | [MCP](.agents/guidelines/mcp.md) の該当領域と共通事項 |

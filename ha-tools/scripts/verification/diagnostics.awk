@@ -17,8 +17,8 @@ function totals(n, failed, skipped) {
     failures += count("Failures: [0-9]+") + count("Errors: [0-9]+")
     skips += count("Skipped: [0-9]+")
 }
-/^ha-[a-z]+: no new static analysis findings \([0-9]+ known\)$/ { print "summary", $0 }
-/^\[INFO\] --- [a-z0-9.-]+:[0-9.]+:[a-zA-Z-]+ .* @ ha-[a-z]+ ---$/ { print $(NF-1), $3 }
+/^ha-[a-z]+(-[a-z]+)*: no new static analysis findings \([0-9]+ known\)$/ { print "summary", $0 }
+/^\[INFO\] --- [a-z0-9.-]+:[0-9.]+:[a-zA-Z-]+ .* @ ha-[a-z]+(-[a-z]+)* ---$/ { print $(NF-1), $3 }
 /^\[ERROR\] jp\.co\.ha\.[a-zA-Z0-9_.]+ / { print "JUnit", $2 }
 /^Ran [0-9]+ tests? in / { tests = $2 }
 /^(OK|FAILED)( |$)/ && tests {

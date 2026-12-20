@@ -5,7 +5,7 @@
 - [x] AC-01 リポジトリを横断検索し、アプリケーション側の RowBounds 参照が0件であることを確認した。
 - [x] AC-02 全12件のページ検索で LIMIT の開始位置・件数をバインドし、件数取得 SQL に LIMIT がないことを確認した。[共通オプション](../../../../ha-common/src/test/java/jp/co/ha/common/db/DatabaseSupportTest.java) で int 上限を超える位置、ページ指定なし、無効な件数・位置を検証した。
 - [x] AC-03 [MapperMySqlTest](../../../../ha-db/src/test/java/jp/co/ha/db/mapper/MapperMySqlTest.java) は専用 MySQL 9.7.4 で11件成功。同日時の有効な問い合わせ5件を2件ずつ取得し、先頭2件・中間2件・最終1件・範囲外0件、空データ、論理削除と総件数を照合した。JDBC による履歴準備後は取得済みの件数を再利用しないようテスト内でセッションキャッシュをクリアした。
-- [x] AC-04 起動引数のない実行、複数引数の実行、同じ開始日時の別インスタンスを1件ずつ取得した。[RootPagedApiTest](../../../../ha-root/src/test/java/jp/co/ha/root/contents/RootPagedApiTest.java) で引数なしの実行に続いて同じインスタンスの引数を追加するときの NullPointerException を修正前に再現した。
+- [x] AC-04 起動引数のない実行、複数引数の実行、同じ開始日時の別インスタンスを1件ずつ取得した。[RootPagedApiTest](../../../../ha-root-api/src/test/java/jp/co/ha/root/contents/RootPagedApiTest.java) で引数なしの実行に続いて同じインスタンスの引数を追加するときの NullPointerException を修正前に再現した。
 - [x] AC-05 [HealthInfoReaderTest](../../../../ha-batch/src/test/java/jp/co/ha/batch/HealthInfoReaderTest.java) で同時刻のログを1件ずつ読み、期間・論理削除・再開位置も確認した。Batch 59件を含む Java 全7モジュールの単体テスト908件が成功した。
 
 ## 2026-12-18 の結果

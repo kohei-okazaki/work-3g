@@ -70,7 +70,7 @@
     <module>../ha-common</module>
     <module>../ha-db</module>
     <module>../ha-business</module>
-    <module>../ha-root</module>
+    <module>../ha-root-api</module>
     <module>../ha-api</module>
     <module>../ha-dashboard</module>
     <module>../ha-batch</module>
@@ -98,7 +98,6 @@
   </dependencyManagement>
 
   <dependencies>
-	<!-- Spring Boot -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter</artifactId>
@@ -197,7 +196,6 @@
       <version>${json-schema-validator-version}</version>
       <scope>test</scope>
     </dependency>
-    <!-- SpringBatch -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-batch-jdbc</artifactId>
@@ -206,7 +204,6 @@
       <groupId>org.springframework.batch</groupId>
       <artifactId>spring-batch-core</artifactId>
     </dependency>
-    <!--　Spring -->
     <dependency>
       <groupId>org.springframework.data</groupId>
       <artifactId>spring-data-commons</artifactId>

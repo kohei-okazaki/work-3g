@@ -5,7 +5,7 @@ info:
   description: Excel設計書に収録された管理者用APIと、Actuatorによる稼働監視の入出力仕様。内部処理は同じフォルダのAPI操作ごとのMarkdown設計書を参照する。管理者用APIのresultは文字列0/1。ログイン成功は例外としてAuthorizationヘッダーのみでJSONボディを返さない。ログインの認証失敗は401、保護APIのBearer認証失敗・認可拒否は403で、Controllerのerrors形式は保証しない。
 servers:
   - url: /
-    description: ha-root APIの配置先を基準にする。ホスト・ポートは実行環境に従う。
+    description: ha-root-apiの配置先を基準にする。ホスト・ポートは実行環境に従う。
 security:
   - RootBearer: []
 paths:

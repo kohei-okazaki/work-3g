@@ -1,7 +1,13 @@
-# ha-root
+# ha-root-api
 
 ## 概要
-健康管理アプリを管理するバックエンドサイト
+[管理画面](../ha-root-front/README.md) から利用する Spring Boot API。リポジトリルートで次を実行すると、依存モジュールとともにテストし、`ha-root-api/target/ha-root-api-1.0.0.jar` を生成します。
+
+```bash
+mvn -f ha-pom/pom.xml -pl :ha-root-api -am clean verify
+```
+
+[ローカル起動](../ha-tools/docker/README.md) ではポート 8082 を使用します。監視との互換性のため `spring.application.name` は `ha-root` を維持します。
 
 ## 実装とテストの入口
 

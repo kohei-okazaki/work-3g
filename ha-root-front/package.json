@@ -1,5 +1,5 @@
 {
-  "name": "front",
+  "name": "ha-root-front",
   "version": "1.0.0",
   "private": true,
   "scripts": {

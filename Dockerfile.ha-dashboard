@@ -16,7 +16,7 @@ WORKDIR /work
 # Maven は -pl で選択しないモジュールの POM も読み込む。
 COPY ha-api/pom.xml ha-api/
 COPY ha-batch/pom.xml ha-batch/
-COPY ha-root/pom.xml ha-root/
+COPY ha-root-api/pom.xml ha-root-api/
 
 # Compose はソースをマウントし、Maven から npm を実行する。
 FROM reactor AS development

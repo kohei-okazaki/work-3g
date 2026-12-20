@@ -48,7 +48,7 @@ Slack通知の`id`は、そのパラメータに紐づく`JOB_EXECUTION_ID`と�
 既存環境では、新しいバッチを実行する前に
 `V1.0.3__spring_batch_6_job_instance_sequence.sql`をFlywayで適用する。
 ローカルのDocker Compose環境ではFlywayが有効なため、WSLでリポジトリのルートから
-`bash ha-build/docker/docker.sh build`を実行すると、イメージの再ビルドとサービス起動に続いて
+`bash ha-tools/docker/docker.sh build`を実行すると、イメージの再ビルドとサービス起動に続いて
 起動時にマイグレーションが適用される。起動ログで成功を確認してから通常のバッチ起動シェルを実行する。
 `docker.sh build`自体はha-batchのジョブを実行しない。
 Docker Compose以外の環境では通常のFlyway手順で適用する。

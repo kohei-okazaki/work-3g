@@ -10,11 +10,11 @@
 
 ## パッケージ構成
 
-- `ha-api`、`ha-dashboard`、`ha-root` および `ha-business` は、原則として機能単位（Package by Feature）でパッケージを分割し、その配下を責務単位で分割する。
+- `ha-api`、`ha-dashboard`、`ha-root-api` および `ha-business` は、原則として機能単位（Package by Feature）でパッケージを分割し、その配下を責務単位で分割する。
 - 同一機能のパッケージ名はモジュール間で統一する。
 - パッケージ名は小文字とする。
 - `${機能名}` は `user`、`healthinfo` などの機能を表すパッケージ名とする。
-- `ha-root` の各機能は `contents` 配下に配置する。
+- `ha-root-api` の各機能は `contents` 配下に配置する。
 - CRUD用Serviceは機能単位で分割せず、`jp.co.ha.business.db.crud` に集約する。
 - `ha-db` の責務別パッケージは [DB 規約](database.md) を参照する。
 - モジュール全体に関係する設定、セキュリティ、共通例外処理などは、各モジュールのルートパッケージ配下に責務単位で配置する。
@@ -26,8 +26,8 @@
 | ha-api | モジュール固有Service | `jp.co.ha.api.${機能名}.service` |
 | ha-dashboard | Controller | `jp.co.ha.dashboard.${機能名}.controller` |
 | ha-dashboard | モジュール固有Service | `jp.co.ha.dashboard.${機能名}.service` |
-| ha-root | Controller | `jp.co.ha.root.contents.${機能名}.controller` |
-| ha-root | モジュール固有Service | `jp.co.ha.root.contents.${機能名}.service` |
+| ha-root-api | Controller | `jp.co.ha.root.contents.${機能名}.controller` |
+| ha-root-api | モジュール固有Service | `jp.co.ha.root.contents.${機能名}.service` |
 | ha-business | 機能用Service | `jp.co.ha.business.${機能名}.service` |
 | ha-business | CRUD用Service | `jp.co.ha.business.db.crud` |
 
@@ -39,7 +39,7 @@
 業務機能の呼び出し順序は、以下を原則とする。
 
 ```text
-Controller（ha-api / ha-dashboard / ha-root）
+Controller（ha-api / ha-dashboard / ha-root-api）
   → モジュール固有Service（Controllerと同一モジュール）
     → 機能用Service（ha-business）
       → CRUD用Service（ha-business、必要な場合のみ）
@@ -64,7 +64,7 @@ Controller（ha-api / ha-dashboard / ha-root）
 - 呼び出し元は原則としてServiceインターフェースに依存する。
 - 既存クラスで責務を満たせる場合は、不要なServiceクラスを新規作成しない。
 
-### モジュール固有Service（ha-api / ha-dashboard / ha-root）
+### モジュール固有Service（ha-api / ha-dashboard / ha-root-api）
 
 - 各モジュール固有の入出力処理を担当する。
 - リクエストデータの変換、レスポンスや画面表示用データの生成、日付・数値などの表示形式の変換を行う。

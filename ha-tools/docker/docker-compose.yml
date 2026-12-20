@@ -111,10 +111,10 @@ services:
       - ./ha-common:/work/ha-common
       - ./ha-db:/work/ha-db
       - ./ha-business:/work/ha-business
-      - ./ha-root:/work/ha-root
+      - ./ha-root-api:/work/ha-root-api
       - m2-cache:/root/.m2
       - ~/.aws:/root/.aws:ro
-    command: bash -lc "mvn -f ha-pom/pom.xml -Dmaven.test.skip=true -pl :ha-root -am install && mvn -f ha-root/pom.xml -Dmaven.test.skip=true org.springframework.boot:spring-boot-maven-plugin:run"
+    command: bash -lc "mvn -f ha-pom/pom.xml -Dmaven.test.skip=true -pl :ha-root-api -am install && mvn -f ha-root-api/pom.xml -Dmaven.test.skip=true org.springframework.boot:spring-boot-maven-plugin:run"
     depends_on:
       mysql:
         condition: service_healthy
@@ -136,7 +136,7 @@ services:
       HOST: "0.0.0.0"
       PORT: "8083"
     volumes:
-      - ./ha-root/front:/app
+      - ./ha-root-front:/app
       - ha_root_front_node_modules:/app/node_modules
     command: sh -c "npm ci && npm run dev --"
     depends_on:

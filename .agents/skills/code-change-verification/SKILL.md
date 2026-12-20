@@ -16,7 +16,7 @@ description: work-3g のソース、テスト、ビルド設定、CI、Terraform
 | Java アプリ | `bash "$v/java.sh" ha-api`。複数は空白区切りで一括指定。依存先も検証する |
 | ha-common、ha-db、ha-business、親 POM、Java 共通設定 | `bash "$v/java.sh" --all` で依存元を含める |
 | Track、計算 API | `bash "$v/python.sh" ha_track` または `ha-calc-api`。共通変更は `--all` |
-| ha-root/front | `bash "$v/frontend.sh"`。管理 API の契約変更では Java と双方を検証する |
+| ha-root-front | `bash "$v/frontend.sh"`。管理 API の契約変更では Java と双方を検証する |
 | Terraform | `bash "$v/terraform.sh" 01_applications` または `02_analytics`。出力の受け渡しや共通変更は `--all` |
 | 共通検証基盤、影響不明、全体確認 | `bash "$v/all.sh"`。スクリプト変更時は `bash "$v/test.sh"` も実行する |
 | 文書のみ | リンク・記述と実装の整合、必要な表示確認に絞る。テストが読む OpenAPI 等は契約変更として扱う |

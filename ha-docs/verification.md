@@ -14,7 +14,7 @@ Windows 11 では WSL2 の Bash を使う。リポジトリルートで実行し
 
 ```bash
 python -m pip install -r ha_track/requirements.txt -r ha_track/requirements-dev.txt -r ha-calc-api/requirements-dev.txt
-npm --prefix ha-root/front ci
+npm --prefix ha-root-front ci
 ```
 
 ## 実行
@@ -46,7 +46,7 @@ Dashboard の画面・セキュリティ・出力機能は、[Playwright の準�
 | Dashboard の画面資材 | `java.sh` が `npm audit` を実行し、high 以上で失敗する。[Dashboard POM](../ha-dashboard/pom.xml) が `npm ci` と [本番ビルド](../ha-dashboard/package.json)（strict 型検査、ESLint、Node テスト、Vite）を実行 | `ha-dashboard/target/generated-resources/dashboard/` と実行 JAR。MockMvc でログイン画面の参照先と配信内容、テンプレート検査で CSP の規約を確認 |
 | Dashboard の E2E | [3ブラウザー×3画面幅](../ha-dashboard/playwright.config.ts) で認証、TOP、単票・一括登録、照会、ファイル受信、計算、設定、パスワード再設定、問い合わせ、共通 UI を検証。Chromium で [#1354 の各幅](content/04_plans/1354/tasks.md)も確認 | `ha-dashboard/target/playwright.xml` を Java CI の JUnit レポートに収集。ケース名・結果・所要時間と失敗位置を記録し、画面内容と通信本文は保存しない |
 | Python | Ruff check・format check の後、Track は Django のシステムチェックと単体テスト、計算 API は unittest。いずれも Coverage で実行 | サービスごとの `coverage.xml` とログの合計。下限は各 `.coveragerc` |
-| 管理 UI | [npm scripts](../ha-root/front/package.json) の lint、typecheck、test:coverage。Vitest は1回 | `ha-root/front/reports/junit.xml`、`ha-root/front/coverage/` の HTML・Cobertura。下限は [vitest.config.mjs](../ha-root/front/vitest.config.mjs) |
+| 管理 UI | [npm scripts](../ha-root-front/package.json) の lint、typecheck、test:coverage。Vitest は1回 | `ha-root-front/reports/junit.xml`、`ha-root-front/coverage/` の HTML・Cobertura。下限は [vitest.config.mjs](../ha-root-front/vitest.config.mjs) |
 | Terraform | dev と子モジュールの .tf を一時コピーし、[既存の検証処理](../.agents/skills/terraform-development/scripts/validate.sh)で再帰的 fmt チェック、`init -backend=false -input=false`、validate、dev に設定があれば TFLint | 終了コードと診断ログ。ローカルの tfvars・state・ロックはコピーしない。AWS リソースへの反映、実環境や drift の確認は行わない |
 
 Java のアプリ指定では Maven の `-pl` と `-am` で依存先を含める。ローカルで ha-common、ha-db、ha-business、ha-pom を指定すると利用側を含む全リアクターに広げる。CodeBuild は既存のジョブ分割を維持するため `--ci "$TARGET_MODULE"` で指定モジュールと依存先に限定する。共通変更は全利用側のジョブまたはローカルの全件で確認する。
@@ -55,7 +55,7 @@ CodeBuild のランタイム・依存導入・キャッシュ・レポートグ�
 
 Dashboard 単体の確認は `bash ha-tools/scripts/verification/java.sh ha-dashboard` を使う。配布用イメージは [CD と同じ Dockerfile](../ha-infra/cd/buildspec-ha-dashboard-cd-dev.yml) で `docker build --platform linux/amd64 -f Dockerfile.ha-dashboard -t ha-dashboard:verify .` を実行する。Node ステージでテンプレートから Tailwind CSS を生成し、ビルド済み資材を Maven に渡す。JRE ステージには実行 JAR をコピーする。JAR 内の `META-INF/dashboard/manifest.json` を取り出し、各入口と静的 import の `file` と `css` が `BOOT-INF/classes/` 配下にあることを確認する。`/login`、`/accountregist/input`、`/accountrecovery/index` の各画面で `ui` の JS・CSS を HTTP 200 で取得し、旧 CSS や `common` 入口への参照がないことを確認する。
 
-[DashboardMySqlTest](../ha-dashboard/src/test/java/jp/co/ha/dashboard/DashboardMySqlTest.java) と [RootPasswordIntegrationTest](../ha-root/src/test/java/jp/co/ha/root/config/RootPasswordIntegrationTest.java) は専用の MySQL に ha-db の Flyway SQL を適用する。イメージ変更時は Compose とテストを揃える。TOP 表示の[架空データ](../ha-dashboard/src/test/resources/fixtures/dashboard-top.sql)は MockMvc テスト後にロールバックする。
+[DashboardMySqlTest](../ha-dashboard/src/test/java/jp/co/ha/dashboard/DashboardMySqlTest.java) と [RootPasswordIntegrationTest](../ha-root-api/src/test/java/jp/co/ha/root/config/RootPasswordIntegrationTest.java) は専用の MySQL に ha-db の Flyway SQL を適用する。イメージ変更時は Compose とテストを揃える。TOP 表示の[架空データ](../ha-dashboard/src/test/resources/fixtures/dashboard-top.sql)は MockMvc テスト後にロールバックする。
 
 [Java の Checkstyle 設定](../ha-tools/config/checkstyle/checkstyle.xml) は、Service・Component 型のインスタンスフィールド名がそれぞれ `Service`・`Component` で終わることと、クラス内のメソッドが public、protected、アクセス修飾子なし、private の順であることを検査する。次の5型には専用のフィールド名を使用する。
 
@@ -72,5 +72,5 @@ Dashboard 単体の確認は `bash ha-tools/scripts/verification/java.sh ha-dash
 1. 非ゼロの終了コードと `FAIL` のステップを確認する。引数不正は 2、検証ツールの失敗はその終了コードを返す。後続ステップは未検証。古いレポートと区別するため更新時刻も確認する。
 2. `target/verification/` の該当ログまたは `bash "$v/java.sh" --verbose ha-api` のように先頭に `--verbose` を付けて、処理段階、エラー種別、ファイル位置、件数を確認する。ログには診断用に抽出した情報だけを残す。例外本文や入力値は転記せず、詳細は該当ツールのレポートで確認する。
 3. テスト総数・成功・失敗（エラーを含む）・スキップと品質ゲートを確認する。Java は行・分岐のいずれかのカバレッジが各モジュールの POM で定めた下限を下回ると失敗する。Checkstyle はテストも、SpotBugs は本番コードを検査する。全 SpotBugs 指摘を失敗にする追加調査では Maven に `-Dspotbugs.maxAllowedViolations=0` を指定する。
-4. 新規指摘は修正し、解消分は[既知指摘一覧](../ha-tools/config/java-static-analysis-baseline.tsv)から削除する。Checkstyle はモジュール・相対パス・ルール・前後空白を除いた行、SpotBugs はモジュール・クラス・ルール・指摘ハッシュで照合する。現状の一覧は例として `java ha-tools/ci/JavaQualityGate.java list ha-common ha-common/target jar` で確認できる。ESLint の解消分は `ha-root/front` で `npm exec -- eslint . --prune-suppressions` を実行し差分を確認する。
+4. 新規指摘は修正し、解消分は[既知指摘一覧](../ha-tools/config/java-static-analysis-baseline.tsv)から削除する。Checkstyle はモジュール・相対パス・ルール・前後空白を除いた行、SpotBugs はモジュール・クラス・ルール・指摘ハッシュで照合する。現状の一覧は例として `java ha-tools/ci/JavaQualityGate.java list ha-common ha-common/target jar` で確認できる。ESLint の解消分は `ha-root-front` で `npm exec -- eslint . --prune-suppressions` を実行し差分を確認する。
 5. 原因修正後に失敗箇所と関連範囲を再検証する。スクリプト変更時は `bash "$v/test.sh"` で選択範囲、呼び出し回数、異常終了とログの扱いを確認し、実ツールでも検証する。

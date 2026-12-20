@@ -24,4 +24,4 @@ DTO にはエンコード前の値を設定する。クエリ名と値を UTF-8 
 - ha-business
 - ha-dashboard
 - ha-db
-- ha-root
+- ha-root-api

@@ -45,6 +45,10 @@ __init__.py
 .output
 **/dist
 **/node_modules
+**/coverage/
+**/test-results/
+**/.nuxtrc
+**/front/reports/
 
 # IaC
 /ha-infra/terraform/.env

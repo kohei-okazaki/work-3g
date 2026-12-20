@@ -1,4 +1,6 @@
-# front
+# ha-root-front
+
+[管理 API](../ha-root-api/README.md) を呼び出す Nuxt SPA です。このディレクトリで `npm ci` を実行してから、以下のコマンドを使用します。ローカル設定は [env.local.js](env.local.js) から読み込みます。dev のビルド・静的生成では [env.dev.js](env.dev.js) が読む `API_BASE_URL` に末尾が `/api/root/` の接続先を設定してください。配布対象は `.output/public/` です。
 
 ## Build Setup
 
@@ -24,17 +26,19 @@ $ npm run generate:local
 $ npm run generate
 $ npm run generate:dev
 
-# 型チェック(CIで実行用)
+# 静的解析・型チェック
+$ npm run lint
 $ npm run typecheck
 
 ```
 
 ## 単体テスト
 
-`ha-root/front` で `npm ci` を実行してから利用する。
+`ha-root-front` で `npm ci` を実行してから利用する。
 
 | コマンド | 実行内容 |
 | --- | --- |
+| `npm run test:e2e` | Playwright とテスト用の API 応答で画面を検証 |
 | `npm test` | 全単体テストを1回実行 |
 | `npm run test:watch` | ファイル変更時に単体テストを再実行 |
 | `npm run test:coverage` | 全単体テストを1回実行し、カバレッジを計測 |

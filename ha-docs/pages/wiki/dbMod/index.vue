@@ -33,7 +33,7 @@
                       CREATE TABLE 文を追加する。適用済みの SQL は変更しない。
                     </li>
                     <li>
-                      <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/ha-build/README.md#flywayの手動実行">Flywayの手動実行</a>
+                      <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/ha-tools/docker/README.md#flywayの手動実行">Flywayの手動実行</a>
                       を参照し、ローカル MySQL に反映する。
                     </li>
                   </ol>
@@ -61,7 +61,7 @@
                       ALTER TABLE 文を追加する。適用済みの SQL は変更しない。
                     </li>
                     <li>
-                      <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/ha-build/README.md#flywayの手動実行">Flywayの手動実行</a>
+                      <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/ha-tools/docker/README.md#flywayの手動実行">Flywayの手動実行</a>
                       を参照し、ローカル MySQL に反映する。
                     </li>
                   </ol>
@@ -106,7 +106,7 @@
                     <li>
                       <p>以下のコマンドをwsl上で実行</p>
                       <ol>
-                        <li><kbd>bash ha-build/docker/docker.sh build</kbd>（リポジトリルートから実行）</li>
+                        <li><kbd>bash ha-tools/docker/docker.sh build</kbd>（リポジトリルートから実行）</li>
                       </ol>
                     </li>
                   </ol>

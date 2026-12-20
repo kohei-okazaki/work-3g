@@ -1,6 +1,6 @@
 # Vue・Nuxt
 
-`ha-root/front/package.json` と `package-lock.json`、Node.js の Docker・CI 宣言を確認する。`nuxt.config.js` → `middleware/auth.global.js`、`store/auth.js`、`plugins/01.compat.client.js` → `pages`・`components` → `ha-root` 側の対応操作をたどる。
+`ha-root-front/package.json` と `package-lock.json`、Node.js の Docker・CI 宣言を確認する。`nuxt.config.js` → `middleware/auth.global.js`、`store/auth.js`、`plugins/01.compat.client.js` → `pages`・`components` → `ha-root-api` 側の対応操作をたどる。
 
 - ユーザー入力、問い合わせ、メモ、API のエラー等が `v-html`、HTML や URL の属性、DOM 挿入、動的テンプレートに流れる経路を追う。HTML 表示が要件の場合は採用サニタイザー、許可属性・URL スキーム、適用位置を確認する。CSP は静的成果物の配信元やプロキシが返すヘッダーの定義まで追う。
 - Bearer JWT の保存・復元、Authorization ヘッダーを付ける宛先、期限切れ、通信エラー、ログアウト時の破棄を確認する。ブラウザー内の永続化や別タブでの取り扱い、同一オリジンのスクリプトからアクセスできる範囲も評価する。

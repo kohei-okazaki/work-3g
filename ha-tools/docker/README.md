@@ -1,16 +1,16 @@
-# ha-build
+# ローカル開発環境
 
 ## 概要
 
-健康管理アプリのローカル開発用Docker Compose設定と起動スクリプトを管理します。AWSインフラとCI/CDの手順は [ha-infra](../ha-infra/README.md) を参照してください。
+健康管理アプリのローカル開発用Docker Compose設定と起動スクリプトを管理します。AWSインフラとCI/CDの手順は [ha-infra](../../ha-infra/README.md) を参照してください。
 
 ## WSL2での起動
 
 Docker DesktopのWSL2バックエンドと対象ディストリビューションのWSL Integrationを有効にします。WSL2で `docker info` と `docker compose version` を実行して接続とComposeの利用可否を確認してください。[Docker DesktopのWSL2設定](https://docs.docker.com/desktop/features/wsl/)
 
-以下のコマンドはWSL2のシェルでリポジトリルートから実行します。`ha-build/docker/const.txt` の `BASE_DIR` は、既定値 `/mnt/c/app/git/work-3g` と実際の配置が異なる場合に `pwd` の出力に合わせます。`ha-batch/docker/` のシェルを使う場合は、そちらの `const.txt` も同様に設定します。
+以下のコマンドはWSL2のシェルでリポジトリルートから実行します。`ha-tools/docker/const.txt` の `BASE_DIR` は、既定値 `/mnt/c/app/git/work-3g` と実際の配置が異なる場合に `pwd` の出力に合わせます。`ha-batch/docker/` のシェルを使う場合は、そちらの `const.txt` も同様に設定します。
 
-[.env.example](../.env.example) をリポジトリルートの `.env` にコピーし、`SPRING_DATASOURCE_USERNAME`、`SPRING_DATASOURCE_PASSWORD`、`MYSQL_ROOT_PASSWORD` を設定します。パスワードに `$` を含む場合は、Composeによる変数展開を防ぐために値をシングルクォートで囲みます。ComposeはJavaサービスにこのユーザー名とパスワードを同名で渡し、MySQLには `MYSQL_USER` と `MYSQL_PASSWORD` として渡します。`SPRING_DATASOURCE_URL` はCompose内のMySQLを指すように設定済みです。
+[.env.example](../../.env.example) をリポジトリルートの `.env` にコピーし、`SPRING_DATASOURCE_USERNAME`、`SPRING_DATASOURCE_PASSWORD`、`MYSQL_ROOT_PASSWORD` を設定します。パスワードに `$` を含む場合は、Composeによる変数展開を防ぐために値をシングルクォートで囲みます。ComposeはJavaサービスにこのユーザー名とパスワードを同名で渡し、MySQLには `MYSQL_USER` と `MYSQL_PASSWORD` として渡します。`SPRING_DATASOURCE_URL` はCompose内のMySQLを指すように設定済みです。
 
 既存のMySQLボリュームを使う場合は、登録済みユーザーの認証情報を指定してください。MySQLイメージはデータディレクトリの初期化時に環境変数からユーザーとパスワードを設定します。
 
@@ -18,25 +18,31 @@ Docker DesktopのWSL2バックエンドと対象ディストリビューショ�
 
 ```bash
 # 初回やDockerイメージの再ビルドが必要なとき
-bash ha-build/docker/docker.sh build
+bash ha-tools/docker/docker.sh build
 
 # ビルド済みイメージで起動
-bash ha-build/docker/docker.sh start
+bash ha-tools/docker/docker.sh start
 
 # 状態確認と停止
-bash ha-build/docker/docker.sh check
-bash ha-build/docker/docker.sh stop
+bash ha-tools/docker/docker.sh check
+bash ha-tools/docker/docker.sh stop
 ```
 
-ダッシュボード（<http://localhost:8080/login>）は Compose の開発ステージでソースをマウントし、Maven から起動します。ホストでの資材の変更監視は [ha-dashboard の開発手順](../ha-dashboard/README.md#compose-で起動する) を参照してください。他の Java サービスはイメージ内のビルド済み JAR を使うため、Java の変更時にイメージを再ビルドします。
+`build` はビルド後にサービスも起動します。`stop` は MySQL を含めて停止します。起動済みの MySQL を残してアプリだけを停止する場合は、今回起動したサービス名を指定してください。
 
-管理者画面フロント（<http://localhost:8083>）はCompose起動時に `npm ci` と `npm run dev` を実行します。依存関係を追加・更新するときは、状況に応じて `ha-root/front` で `npm install` または `npm update` を実行します。
+```bash
+docker compose --project-directory . -f ha-tools/docker/docker-compose.yml stop ha-api ha-dashboard ha-root-api ha-root-front ha-track
+```
+
+ダッシュボード（<http://localhost:8080/login>）は Compose の開発ステージでソースをマウントし、Maven から起動します。ホストでの資材の変更監視は [ha-dashboard の開発手順](../../ha-dashboard/README.md#compose-で起動する) を参照してください。起動中の Maven は共通モジュールの `target` をホストと共有するため、同じ作業ツリーでの `mvn clean verify` と並行して起動しないでください。他の Java サービスはイメージ内のビルド済み JAR を使うため、Java の変更時にイメージを再ビルドします。
+
+管理者画面フロント（<http://localhost:8083>）はCompose起動時に `npm ci` と `npm run dev` を実行します。依存関係を追加・更新するときは、状況に応じて `ha-root-front` で `npm install` または `npm update` を実行します。
 
 ## Mavenでのビルド
 
 Composeで使うJavaイメージは既存のDockerfileからビルドします。[WSL2での起動](#wsl2での起動)
 
-JDK 25とMaven 3.9を用意したWSL2環境では、Mavenを直接実行できます。ha-dashboard を含むビルドには [Node.js と npm](../ha-dashboard/README.md#フロントエンドの開発) も必要です。`-Plocal` はローカル用のMavenプロファイルです。開発環境向けにパッケージを作る場合は `-Pdev` を指定します。
+JDK 25とMaven 3.9を用意したWSL2環境では、Mavenを直接実行できます。ha-dashboard を含むビルドには [Node.js と npm](../../ha-dashboard/README.md#フロントエンドの開発) も必要です。`-Plocal` はローカル用のMavenプロファイルです。開発環境向けにパッケージを作る場合は `-Pdev` を指定します。
 
 ```bash
 # 親POMと共通モジュール（ha-common、ha-db、ha-business）をローカルリポジトリへインストール
@@ -53,7 +59,7 @@ mvn -f ha-pom/pom.xml -pl :ha-business -am -Plocal clean compile
 mvn -f ha-pom/pom.xml -Plocal validate
 ```
 
-API、ダッシュボード、管理者APIを個別にパッケージ化する場合は、`:ha-batch` をそれぞれ `:ha-api`、`:ha-dashboard`、`:ha-root` に置き換えます。
+API、ダッシュボード、管理者APIを個別にパッケージ化する場合は、`:ha-batch` をそれぞれ `:ha-api`、`:ha-dashboard`、`:ha-root-api` に置き換えます。
 
 IDEやMavenからJavaアプリを直接起動する場合は、起動設定で `SPRING_PROFILES_ACTIVE=local` と接続先の `SPRING_DATASOURCE_URL` を指定し、`.env` の `SPRING_DATASOURCE_USERNAME` と `SPRING_DATASOURCE_PASSWORD` を環境変数として渡します。ホストからComposeのMySQLに接続する場合、JDBC URLのホストは `127.0.0.1` です。
 
@@ -67,7 +73,7 @@ IDEやMavenからJavaアプリを直接起動する場合は、起動設定で `
 input_dir="$HOME/work-3g-data/health_info_file_regist"
 mkdir -p "$input_dir"
 # このディレクトリに入力JSONを配置してから実行
-docker compose --project-directory . -f ha-build/docker/docker-compose.yml \
+docker compose --project-directory . -f ha-tools/docker/docker-compose.yml \
   run --rm -v "$input_dir:/home/admin/data/health_info_file_regist:ro" ha-batch \
   --spring.batch.job.name=healthInfoFileRegistBatchJob "run.id=$(date +%Y%m%d%H%M%S%N)-$$"
 ```
@@ -78,9 +84,9 @@ docker compose --project-directory . -f ha-build/docker/docker-compose.yml \
 
 ```bash
 # WSL2で実行。ha-batchのビルドとローカルMySQLの起動
-docker compose --project-directory . -f ha-build/docker/docker-compose.yml build ha-batch
-docker compose --project-directory . -f ha-build/docker/docker-compose.yml up -d --wait mysql
-docker compose --project-directory . -f ha-build/docker/docker-compose.yml \
+docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build ha-batch
+docker compose --project-directory . -f ha-tools/docker/docker-compose.yml up -d --wait mysql
+docker compose --project-directory . -f ha-tools/docker/docker-compose.yml \
   run --rm --no-deps --entrypoint bash ha-batch
 ```
 
@@ -98,7 +104,7 @@ mvn -f ha-db/pom.xml flyway:info
 
 ## ドキュメントサイト
 
-WSL2上でNode.jsとnpmを使い、`ha-docs` で `npm ci`、`npm run dev` の順に実行します。開発サーバーは <http://localhost:8085> です。`npm run generate` で静的ファイルを `ha-docs/.output/public/` に生成します。対応するNode.jsのバージョンは [ha-docsの手順](../ha-docs/README.md#build-setup) を参照してください。
+WSL2上でNode.jsとnpmを使い、`ha-docs` で `npm ci`、`npm run dev` の順に実行します。開発サーバーは <http://localhost:8085> です。`npm run generate` で静的ファイルを `ha-docs/.output/public/` に生成します。対応するNode.jsのバージョンは [ha-docsの手順](../../ha-docs/README.md#build-setup) を参照してください。
 
 ## Docker / MySQL
 
@@ -106,11 +112,11 @@ WSL2上でNode.jsとnpmを使い、`ha-docs` で `npm ci`、`npm run dev` の順
 
 既存の9.7.4用データボリュームはそのまま使用できます。8.4系のデータを使用している場合は、バックアップとアップグレード互換性の確認を先に行ってください。9.7系のデータを8.4系のサーバーで開くことはできません。
 
-RDS MySQL 9.7 は標準でTLS接続を要求するため、Terraformがアプリケーションに渡すJDBC URLでは `sslMode=REQUIRED` を指定します。ローカルDocker内の接続設定はローカル開発用です。RDSの設定やアップグレード時の注意点は [IaC README](../ha-infra/terraform/README.md) を参照してください。
+RDS MySQL 9.7 は標準でTLS接続を要求するため、Terraformがアプリケーションに渡すJDBC URLでは `sslMode=REQUIRED` を指定します。ローカルDocker内の接続設定はローカル開発用です。RDSの設定やアップグレード時の注意点は [IaC README](../../ha-infra/terraform/README.md) を参照してください。
 
 ### Flywayの互換性確認（2026年11月22日）
 
-検証時はSpring Boot `4.1.2`、Flyway本体・MySQLモジュール・Mavenプラグイン `12.4.0`、Connector/J `9.7.0` を使用しました。現行のバージョンは [親POM](../ha-pom/pom.xml) と [ha-dbのPOM](../ha-db/pom.xml) を参照してください。
+検証時はSpring Boot `4.1.2`、Flyway本体・MySQLモジュール・Mavenプラグイン `12.4.0`、Connector/J `9.7.0` を使用しました。現行のバージョンは [親POM](../../ha-pom/pom.xml) と [ha-dbのPOM](../../ha-db/pom.xml) を参照してください。
 
 2026年11月22日、既存DBとは独立したMySQL `9.7.4` コンテナで `require_secure_transport=ON` とし、TLS接続、既存マイグレーション3本の初回適用、`validate`、再実行時の適用0件を確認しました。Mavenプラグインの `info`・`validate`・`migrate` も成功しています。RDS実環境のアップグレードと既存データの移行は別途検証が必要です。
 

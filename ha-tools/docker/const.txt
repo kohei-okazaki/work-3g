@@ -6,4 +6,4 @@
 BASE_DIR="/mnt/c/app/git/work-3g"
 
 # docker-compose.ymlファイルパス
-DOCKER_COMPOSE_FILE_PATH=ha-build/docker/docker-compose.yml
+DOCKER_COMPOSE_FILE_PATH=ha-tools/docker/docker-compose.yml

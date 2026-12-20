@@ -13,7 +13,7 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 
 /**
- * ha-root の本番クラスの配置と依存方向を検証する。
+ * ha-root-api の本番クラスの配置と依存方向を検証する。
  *
  * @version 1.0.0
  */

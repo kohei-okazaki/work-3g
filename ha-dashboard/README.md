@@ -25,18 +25,18 @@ npm --prefix ha-dashboard run watch
 
 ### Compose で起動する
 
-[ローカル環境の準備](../ha-build/README.md#wsl2での起動) に従って `.env` を設定します。初回と Dockerfile 変更時は開発用イメージをビルドします。
+[ローカル環境の準備](../ha-tools/docker/README.md#wsl2での起動) に従って `.env` を設定します。初回と Dockerfile 変更時は開発用イメージをビルドします。
 
 ```bash
-docker compose --project-directory . -f ha-build/docker/docker-compose.yml build ha-dashboard
-docker compose --project-directory . -f ha-build/docker/docker-compose.yml up -d ha-dashboard
+docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build ha-dashboard
+docker compose --project-directory . -f ha-tools/docker/docker-compose.yml up -d ha-dashboard
 ```
 
 起動時にコンテナの Maven が資材を生成します。起動後にホストで `npm --prefix ha-dashboard ci` と `npm --prefix ha-dashboard run watch` を実行すると、bind mount を通じて変更が反映されます。コンテナの `node_modules` は専用ボリュームに配置します。
 
 ### Maven から起動する
 
-JDK 25、Maven 3.9 と [ローカル接続設定](../ha-build/README.md#mavenでのビルド) を用意します。ホスト側の `watch` の初回ビルド後、別の端末で次を実行します。
+JDK 25、Maven 3.9 と [ローカル接続設定](../ha-tools/docker/README.md#mavenでのビルド) を用意します。ホスト側の `watch` の初回ビルド後、別の端末で次を実行します。
 
 ```bash
 mvn -f ha-pom/pom.xml -pl :ha-business -am -Dmaven.test.skip=true install

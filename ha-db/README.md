@@ -39,7 +39,7 @@
     - MySQL
 
 - 開発・結合テスト用 MySQL
-    - 9.7.4（[Compose](../ha-build/docker/docker-compose.yml) と同じイメージ）
+    - 9.7.4（[Compose](../ha-tools/docker/docker-compose.yml) と同じイメージ）
 
 ## Mapper のテスト
 
@@ -52,7 +52,7 @@
 - ha-batch
 - ha-business
 - ha-dashboard
-- ha-root
+- ha-root-api
 
 ## MyBatis
 

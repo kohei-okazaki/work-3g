@@ -3,8 +3,8 @@
 
   <modelVersion>4.0.0</modelVersion>
   <groupId>jp.co.ha</groupId>
-  <artifactId>ha-root</artifactId>
-  <name>ha-root</name>
+  <artifactId>ha-root-api</artifactId>
+  <name>ha-root-api</name>
   <description>health app for root api</description>
 
   <properties>
@@ -38,7 +38,6 @@
   </dependencies>
 
   <build>
-    <finalName>root-${project.version}</finalName>
     <plugins>
       <plugin>
         <groupId>org.springframework.boot</groupId>

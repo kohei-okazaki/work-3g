@@ -17,7 +17,7 @@ for module in "$@"; do
     --all|ha-pom) all=true ;;
     ha-common|ha-db|ha-business) if ! $ci; then all=true; fi ;;
     ha-dashboard) dashboard=true ;;
-    ha-api|ha-root|ha-batch) ;;
+    ha-api|ha-root-api|ha-batch) ;;
     *) usage 'MODULE [MODULE ...] | --all' ;;
   esac
   projects+="${projects:+,}:$module"

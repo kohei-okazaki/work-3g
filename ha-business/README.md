@@ -16,4 +16,4 @@
 - ha-api
 - ha-batch
 - ha-dashboard
-- ha-root
+- ha-root-api

@@ -1,7 +1,8 @@
 # ha-tools
 
 ## 概要
-以下のツールプロジェクト。
+ローカル開発環境と開発・品質管理のためのツールを管理します。
+ - [Docker Compose の起動・停止とローカルビルド](docker/README.md)
  - 健康管理アプリのDDLやDMLを指定のDB定義書から自動生成ツール
  - 健康管理アプリのAPI自動テストツール
  - [品質検証スクリプト](scripts/verification/)（[実行手順](../ha-docs/verification.md)）
