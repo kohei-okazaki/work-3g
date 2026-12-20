@@ -24,13 +24,13 @@ public class BasicHealthInfoCalcApi
         extends BaseApi<BasicHealthInfoCalcApiRequest, BasicHealthInfoCalcApiResponse> {
 
     /**
-     * Spring Bootが構成したビルダーで外部APIクライアントを初期化する。
+     * 入力値や計算結果が通信ログに残らないようにクライアントを初期化する。
      *
      * @param restClientBuilder
      *     HTTPメッセージ変換が設定されたビルダー
      */
     public BasicHealthInfoCalcApi(RestClient.Builder restClientBuilder) {
-        super(restClientBuilder);
+        super(restClientBuilder, false);
     }
 
     @Override
