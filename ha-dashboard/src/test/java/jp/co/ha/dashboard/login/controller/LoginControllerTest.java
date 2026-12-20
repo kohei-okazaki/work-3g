@@ -2,6 +2,7 @@ package jp.co.ha.dashboard.login.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.beans.BeanUtils.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -16,11 +17,14 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.ui.ExtendedModelMap;
 
-import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
-import jp.co.ha.business.db.crud.read.UserHealthGoalSelectService;
-import jp.co.ha.business.healthInfo.service.impl.HealthInfoGraphServiceImpl;
+import jp.co.ha.business.db.crud.HealthInfoSearchService;
+import jp.co.ha.business.db.crud.UserHealthGoalSelectService;
+import jp.co.ha.business.healthinfo.service.impl.HealthInfoCalcServiceImpl;
+import jp.co.ha.business.login.service.impl.LoginOverviewServiceImpl;
 import jp.co.ha.common.db.SelectOption;
-import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
+import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoGraphServiceImpl;
+import jp.co.ha.dashboard.login.service.impl.LoginViewServiceImpl;
+import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.User;
 import jp.co.ha.db.entity.UserHealthGoal;
@@ -53,7 +57,11 @@ public class LoginControllerTest {
         goal.setWeight(new BigDecimal("60"));
         when(goals.findEnableById(42L)).thenReturn(Optional.of(goal));
         search = mock(HealthInfoSearchService.class);
-        controller = new LoginController(search, goals, new HealthInfoGraphServiceImpl());
+        controller =
+                new LoginController(
+                        instantiateClass(getResolvableConstructor(LoginViewServiceImpl.class),
+                                new LoginOverviewServiceImpl(search, goals,
+                        new HealthInfoCalcServiceImpl()), new HealthInfoGraphServiceImpl()));
     }
 
     /** 有効な登録がないときは未登録案内だけを表示し、目標との差分を計算しない。 */

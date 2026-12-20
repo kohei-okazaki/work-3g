@@ -23,18 +23,22 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jp.co.ha.api.exception.RestApiExceptionHandler;
+import jp.co.ha.api.healthinfo.service.HealthInfoRegistService;
+import jp.co.ha.api.healthinfo.service.impl.HealthInfoRegistServiceImpl;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
-import jp.co.ha.business.api.healthinfoapp.service.HealthInfoRegistService;
-import jp.co.ha.business.api.healthinfoapp.service.impl.HealthInfoRegistServiceImpl;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.component.BasicHealthInfoCalcApiComponent;
-import jp.co.ha.business.component.UserComponent;
-import jp.co.ha.business.db.crud.create.HealthInfoCreateService;
+import jp.co.ha.business.db.crud.HealthInfoWriteService;
 import jp.co.ha.business.exception.ApiErrorCode;
+import jp.co.ha.business.healthinfo.calculator.HealthMeasurementCalculator;
+import jp.co.ha.business.healthinfo.service.impl.HealthApiAccessServiceImpl;
+import jp.co.ha.business.healthinfo.service.impl.HealthRegistrationServiceImpl;
+import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.db.entity.User;
+
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -112,15 +116,17 @@ public class HealthInfoRegistApiControllerTest {
      */
     @Test
     void rejectsAnotherApiKeyBeforeCalculationOrRegistration() throws Exception {
-        var users = mock(UserComponent.class);
+        var users = mock(UserAccountService.class);
         var log = mock(ApiLogComponent.class);
         var calculator = mock(BasicHealthInfoCalcApiComponent.class);
-        var create = mock(HealthInfoCreateService.class);
+        var create = mock(HealthInfoWriteService.class);
         var eligibleUser = new User();
         eligibleUser.setApiKey(API_KEY);
         when(users.findApiUsableById(1L)).thenReturn(Optional.of(eligibleUser));
-        var service = new HealthInfoRegistServiceImpl(users, create, null, log,
-                calculator);
+        var service =
+                new HealthInfoRegistServiceImpl(new HealthApiAccessServiceImpl(users),
+                        new HealthRegistrationServiceImpl(log,
+                                new HealthMeasurementCalculator(null, calculator), create));
         var controller = new HealthInfoRegistApiController(
                 new BeanValidator(validatorFactory.getValidator()), service);
         var handler = new RestApiExceptionHandler(new StaticMessageSource(),

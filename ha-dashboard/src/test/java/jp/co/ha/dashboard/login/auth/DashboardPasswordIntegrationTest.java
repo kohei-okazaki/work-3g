@@ -13,13 +13,14 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-import jp.co.ha.business.component.UserComponent;
-import jp.co.ha.business.dto.UserDto;
-import jp.co.ha.business.recovery.AccountRecoveryService;
-import jp.co.ha.business.recovery.RecoveryMailQueueService;
+import jp.co.ha.business.recovery.service.AccountRecoveryService;
+import jp.co.ha.business.recovery.service.RecoveryMailQueueService;
+import jp.co.ha.business.user.dto.UserDto;
+import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.crypt.AesCrypter;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.dashboard.DashboardMySqlTest;
+import jp.co.ha.dashboard.security.DashboardAuthInfo;
 
 /**
  * テスト専用MySQLで一般ユーザの登録・変更・回復後の認証を検証する。
@@ -50,7 +51,7 @@ public class DashboardPasswordIntegrationTest {
      *     テスト用アカウントの登録・更新または回復確認に失敗した場合
      */
     @Test
-    void authenticatesAfterEachWrite(@Autowired UserComponent users,
+    void authenticatesAfterEachWrite(@Autowired UserAccountService users,
             @Autowired DashboardAuthenticationProvider provider,
             @Autowired RecoveryMailQueueService queue,
             @Autowired AccountRecoveryService recovery,

@@ -18,16 +18,14 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-import jp.co.ha.business.component.InquiryComponent;
-import jp.co.ha.business.component.annotation.MultiSubmitToken;
-import jp.co.ha.business.dto.InquiryDto;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.common.web.controller.BaseWizardController;
 import jp.co.ha.dashboard.inquiry.form.InquiryForm;
-import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
-import jp.co.ha.db.entity.InquiryTypeMt;
+import jp.co.ha.dashboard.inquiry.service.InquiryFormService;
+import jp.co.ha.dashboard.security.DashboardAuthInfo;
+import jp.co.ha.dashboard.security.MultiSubmitToken;
 
 /**
  * 健康管理_問い合わせ画面コントローラ
@@ -41,22 +39,23 @@ public class InquiryController implements BaseWizardController<InquiryForm> {
     /** セッションキー：form */
     private static final String SESSION_KEY_FORM = "inquiryForm";
 
-    /** 入力確認から送信完了まで問い合わせフォームを保持するコンポーネント */
+    /** 確定前の入力を保持するセッション */
     private final SessionComponent sessionComponent;
-    /** 問い合わせ種別の選択肢を取得し、問い合わせ内容の登録とメール送信を行うコンポーネント */
-    private final InquiryComponent inquiryComponent;
+    /** 問い合わせフォームの処理 */
+    private final InquiryFormService service;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
      * @param sessionComponent
-     *     入力確認から送信完了まで問い合わせフォームを保持するコンポーネント
-     * @param inquiryComponent
-     *     問い合わせ種別の選択肢を取得し、問い合わせ内容の登録とメール送信を行うコンポーネント
+     *     確定前の入力を保持するセッション
+     * @param service
+     *     問い合わせフォームの処理
      */
-    InquiryController(SessionComponent sessionComponent, InquiryComponent inquiryComponent) {
+    InquiryController(SessionComponent sessionComponent,
+            InquiryFormService service) {
         this.sessionComponent = sessionComponent;
-        this.inquiryComponent = inquiryComponent;
+        this.service = service;
     }
 
     /**
@@ -78,7 +77,7 @@ public class InquiryController implements BaseWizardController<InquiryForm> {
 
         // 問い合わせ種別リストを取得
         // TODO キャッシュ化すること
-        model.addAttribute("typeList", inquiryComponent.getInquiryTypeMtList());
+        model.addAttribute("typeList", service.getInquiryTypeMtList());
 
         return getView(model, INQUIRY_INPUT);
     }
@@ -98,10 +97,7 @@ public class InquiryController implements BaseWizardController<InquiryForm> {
         }
 
         // 入力時のカテゴリー名を表示し、登録用のコードはフォームに残す。
-        String typeName = inquiryComponent.getInquiryTypeMtList().stream()
-                .filter(item -> form.getType().equals(item.getInquiryType()))
-                .map(InquiryTypeMt::getName)
-                .findFirst().orElse(form.getType());
+        String typeName = service.typeName(form);
         model.addAttribute("typeName", typeName);
         sessionComponent.setValue(request.getSession(), SESSION_KEY_FORM, form);
 
@@ -123,14 +119,7 @@ public class InquiryController implements BaseWizardController<InquiryForm> {
                         "不正リクエストエラーです"));
 
         // 問い合わせ管理情報を登録する
-        InquiryDto dto = new InquiryDto(seqUserId, inquiryForm.getTitle(),
-                inquiryForm.getType(), inquiryForm.getBody());
-
-        inquiryComponent.regist(dto);
-
-        // 問い合わせ完了メールを送信する
-        inquiryComponent.sendMail();
-
+        service.register(seqUserId, inquiryForm);
         sessionComponent.removeValue(request.getSession(), SESSION_KEY_FORM);
 
         return getView(model, INQUIRY_COMPLETE);

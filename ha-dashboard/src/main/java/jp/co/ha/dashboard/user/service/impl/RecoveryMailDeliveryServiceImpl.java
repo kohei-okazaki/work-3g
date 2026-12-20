@@ -9,8 +9,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
-import jp.co.ha.business.recovery.RecoveryMailQueueService;
-import jp.co.ha.business.recovery.RecoveryMailQueueService.Delivery;
+import jp.co.ha.business.recovery.service.RecoveryMailQueueService;
+import jp.co.ha.business.recovery.service.RecoveryMailQueueService.Delivery;
 import jp.co.ha.common.aws.AwsSesComponent;
 import jp.co.ha.common.aws.AwsSesComponent.RecoveryDeliveryResult;
 import jp.co.ha.common.log.Logger;

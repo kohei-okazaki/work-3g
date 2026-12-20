@@ -59,9 +59,9 @@ import jp.co.ha.business.api.healthinfoapp.HealthInfoRegistApi;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.component.ApiLogComponent;
-import jp.co.ha.business.component.UserComponent;
-import jp.co.ha.business.db.crud.read.AccountRecoverySearchService;
+import jp.co.ha.business.db.crud.AccountRecoverySearchService;
 import jp.co.ha.business.dto.HealthInfoReferenceDto;
+import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.aws.AwsSesComponent;
 import jp.co.ha.common.exception.CommonErrorCode;
@@ -69,7 +69,7 @@ import jp.co.ha.common.exception.SystemException;
 import jp.co.ha.common.util.PagingView;
 import jp.co.ha.dashboard.DashboardMySqlTest;
 import jp.co.ha.dashboard.healthinfo.form.HealthInfoForm;
-import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
+import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.db.entity.User;
 
 /**
@@ -91,7 +91,7 @@ public class HealthInfoWebTest {
     private AccountRecoverySearchService accounts;
     /** 登録API用の利用者情報取得先 */
     @MockitoBean
-    private UserComponent users;
+    private UserAccountService users;
     /** 健康情報の外部登録先 */
     @MockitoBean
     private HealthInfoRegistApi api;

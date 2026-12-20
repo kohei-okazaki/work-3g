@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotNull;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-import jp.co.ha.business.component.InquiryComponent.Status;
+import jp.co.ha.business.inquiry.service.InquiryManagementService.Status;
 import jp.co.ha.common.web.form.BaseApiRequest;
 import jp.co.ha.root.base.BaseRootApiRequest;
 

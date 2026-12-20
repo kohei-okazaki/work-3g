@@ -3,10 +3,8 @@ package jp.co.ha.dashboard.healthinfo.controller;
 import static jp.co.ha.business.exception.DashboardErrorCode.ILLEGAL_ACCESS_ERROR;
 import static jp.co.ha.dashboard.view.DashboardView.HEALTH_INFO_REFERNCE;
 
-import java.io.File;
 import java.util.Comparator;
 import java.util.List;
-import java.util.StringJoiner;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -25,22 +23,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import jp.co.ha.business.db.crud.read.HealthInfoFileSettingSearchService;
 import jp.co.ha.business.dto.HealthInfoReferenceDto;
-import jp.co.ha.business.healthInfo.HealthInfoGraphModel;
-import jp.co.ha.business.healthInfo.service.HealthInfoGraphService;
-import jp.co.ha.business.healthInfo.service.annotation.ReferenceDownloadCsv;
-import jp.co.ha.business.healthInfo.service.annotation.ReferenceDownloadExcel;
-import jp.co.ha.business.io.file.csv.model.HealthInfoCsvDownloadModel;
 import jp.co.ha.business.io.file.excel.model.ReferenceExcelComponent;
-import jp.co.ha.common.aws.AwsS3Component.AwsS3Key;
-import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.SystemException;
 import jp.co.ha.common.io.file.csv.CsvDownloadOptions;
 import jp.co.ha.common.io.file.csv.service.CsvDownloadService;
-import jp.co.ha.common.io.file.excel.ExcelConfig.ExcelConfigBuilder;
 import jp.co.ha.common.io.file.excel.ExcelConfig;
+import jp.co.ha.common.io.file.excel.ExcelConfig.ExcelConfigBuilder;
 import jp.co.ha.common.io.file.excel.service.ExcelDownloadService;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.common.system.SystemProperties;
@@ -49,10 +39,17 @@ import jp.co.ha.common.util.CollectionUtil;
 import jp.co.ha.common.util.PagingViewFactory;
 import jp.co.ha.common.util.StringUtil;
 import jp.co.ha.common.web.controller.BaseWebController;
+import jp.co.ha.dashboard.healthinfo.dto.HealthInfoCsvDownloadModel;
+import jp.co.ha.dashboard.healthinfo.dto.HealthInfoGraphModel;
 import jp.co.ha.dashboard.healthinfo.form.HealthInfoReferenceForm;
+import jp.co.ha.dashboard.healthinfo.service.HealthFileStorageService;
+import jp.co.ha.dashboard.healthinfo.service.HealthHistoryViewService;
+import jp.co.ha.dashboard.healthinfo.service.HealthInfoGraphService;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoReferService;
+import jp.co.ha.dashboard.healthinfo.service.annotation.ReferenceDownloadCsv;
+import jp.co.ha.dashboard.healthinfo.service.annotation.ReferenceDownloadExcel;
 import jp.co.ha.dashboard.healthinfo.validate.HealthInfoReferenceValidator;
-import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
+import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
 
 /**
@@ -72,14 +69,14 @@ public class HealthInfoReferenceController implements BaseWebController {
     private final CsvDownloadService<HealthInfoCsvDownloadModel> csvDownloadService;
     /** 利用者 ID を取得し、照会結果のダウンロードに再利用する検索条件を保存するコンポーネント */
     private final SessionComponent sessionComponent;
-    /** 照会結果のダウンロードに適用する利用者のファイル設定を取得するサービス */
-    private final HealthInfoFileSettingSearchService healthInfoFileSettingSearchService;
+    /** 本人の登録履歴と出力設定 */
+    private final HealthHistoryViewService history;
     /** システム情報設定 */
     private final SystemProperties systemConfig;
     /** 照会結果の体重や BMI の推移をグラフに表示するためのサービス */
     private final HealthInfoGraphService healthInfoGraphService;
     /** ダウンロードした健康情報の CSV を S3 に保存するコンポーネント */
-    private final AwsS3Component s3;
+    private final HealthFileStorageService storage;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -92,30 +89,30 @@ public class HealthInfoReferenceController implements BaseWebController {
      *     照会結果を利用者の設定に従って CSV に書き出すサービス
      * @param sessionComponent
      *     利用者 ID を取得し、照会結果のダウンロードに再利用する検索条件を保存するコンポーネント
-     * @param healthInfoFileSettingSearchService
+     * @param history
      *     照会結果のダウンロードに適用する利用者のファイル設定を取得するサービス
      * @param systemConfig
      *     システム情報設定
      * @param healthInfoGraphService
      *     照会結果の体重や BMI の推移をグラフに表示するためのサービス
-     * @param s3
+     * @param storage
      *     ダウンロードした健康情報の CSV を S3 に保存するコンポーネント
      */
     HealthInfoReferenceController(HealthInfoReferService service,
             @ReferenceDownloadExcel ExcelDownloadService<ReferenceExcelComponent> excelDownloadService,
             @ReferenceDownloadCsv CsvDownloadService<HealthInfoCsvDownloadModel> csvDownloadService,
             SessionComponent sessionComponent,
-            HealthInfoFileSettingSearchService healthInfoFileSettingSearchService,
+            HealthHistoryViewService history,
             SystemProperties systemConfig, HealthInfoGraphService healthInfoGraphService,
-            AwsS3Component s3) {
+            HealthFileStorageService storage) {
         this.service = service;
         this.excelDownloadService = excelDownloadService;
         this.csvDownloadService = csvDownloadService;
         this.sessionComponent = sessionComponent;
-        this.healthInfoFileSettingSearchService = healthInfoFileSettingSearchService;
+        this.history = history;
         this.systemConfig = systemConfig;
         this.healthInfoGraphService = healthInfoGraphService;
-        this.s3 = s3;
+        this.storage = storage;
     }
 
     /**
@@ -318,23 +315,14 @@ public class HealthInfoReferenceController implements BaseWebController {
                 .getHealthInfoResponseList(referDto, seqUserId, null);
 
         // 健康情報ファイル設定情報 取得
-        HealthInfoFileSetting fileSetting = healthInfoFileSettingSearchService
-                .findById(seqUserId).get();
+        HealthInfoFileSetting fileSetting = history.settings(seqUserId);
         // CSV設定情報取得
         CsvDownloadOptions conf = service.getCsvDownloadOptions(fileSetting);
 
         csvDownloadService.download(response, conf,
                 service.toModelList(seqUserId, resultList));
 
-        // S3にCSVファイルをアップロードする
-        // 一時ダウンロードファイル
-        File file = conf.file().toFile();
-        String s3Key = new StringJoiner(StringUtil.THRASH)
-                .add(AwsS3Key.HEALTHINFO_FILE_REFERENCE.getValue())
-                .add(seqUserId.toString())
-                .add(file.getName())
-                .toString();
-        s3.putFile(s3Key, file);
+        storage.archive(seqUserId, conf.file().toFile());
     }
 
     /**
@@ -349,8 +337,7 @@ public class HealthInfoReferenceController implements BaseWebController {
     private ExcelConfig getExcelConfig(Long seqUserId) throws BaseException {
 
         // 健康情報ファイル設定情報 取得
-        HealthInfoFileSetting fileSetting = healthInfoFileSettingSearchService
-                .findById(seqUserId).get();
+        HealthInfoFileSetting fileSetting = history.settings(seqUserId);
 
         return new ExcelConfigBuilder(null)
                 .hasHeader(fileSetting.getHeaderFlag())

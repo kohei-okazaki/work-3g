@@ -5,10 +5,10 @@ import java.util.List;
 import org.springframework.ui.Model;
 
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
-import jp.co.ha.business.dto.HealthInfoDto;
-import jp.co.ha.business.io.file.csv.model.HealthInfoCsvDownloadModel;
+import jp.co.ha.business.healthinfo.dto.HealthInfoDto;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.io.file.csv.CsvDownloadOptions;
+import jp.co.ha.dashboard.healthinfo.dto.HealthInfoCsvDownloadModel;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
 

@@ -1,7 +1,5 @@
 package jp.co.ha.root.contents.news.controller;
 
-import java.util.Optional;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -9,7 +7,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.db.entity.NewsInfo;
 import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.news.request.NewsDeleteApiRequest;
@@ -60,19 +57,10 @@ public class NewsDeleteApiController
             @PathVariable(name = "seq_news_info_id", required = true) Long seqNewsInfoId,
             NewsDeleteApiRequest request) throws BaseException {
 
-        // お知らせ情報を検索
-        Optional<NewsInfo> optional = service.getNews(seqNewsInfoId);
-        if (!optional.isPresent()) {
+        if (!service.deleteNews(seqNewsInfoId)) {
             return ResponseEntity.badRequest()
                     .body(getErrorResponse("news_info is not found"));
         }
-
-        // お知らせ情報を論理削除
-        service.deleteNews(optional);
-
-        // Slack通知
-        service.noticeSlack(seqNewsInfoId);
-
         return ResponseEntity.ok(getSuccessResponse());
     }
 

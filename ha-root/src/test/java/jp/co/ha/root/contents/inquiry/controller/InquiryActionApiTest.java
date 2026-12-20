@@ -8,13 +8,14 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.HttpStatus;
 
-import jp.co.ha.business.component.InquiryComponent;
-import jp.co.ha.business.component.InquiryComponent.Status;
+import jp.co.ha.business.inquiry.service.InquiryManagementService;
+import jp.co.ha.business.inquiry.service.InquiryManagementService.Status;
+import jp.co.ha.business.inquiry.service.impl.InquiryWorkflowServiceImpl;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.root.contents.inquiry.request.InquiryEditApiRequest;
 import jp.co.ha.root.contents.inquiry.request.InquiryNoticeApiRequest;
 import jp.co.ha.root.contents.inquiry.service.InquiryService;
-import jp.co.ha.root.contents.inquiry.service.InquiryServiceImpl;
+import jp.co.ha.root.contents.inquiry.service.impl.InquiryServiceImpl;
 import jp.co.ha.root.type.RootApiResult;
 
 /**
@@ -35,7 +36,7 @@ public class InquiryActionApiTest {
     @ParameterizedTest
     @CsvSource({ "00,NOT_STARTED", "01,IN_PROGRESS", "02,COMPLETED", "99,NOT_STARTED" })
     void countsRequestedStatusOrFallsBackToNotStarted(String code, Status status) {
-        InquiryComponent component = mock(InquiryComponent.class);
+        InquiryManagementService component = mock(InquiryManagementService.class);
         when(component.countByStatus(status)).thenReturn(6L);
         InquiryNoticeApiController controller = new InquiryNoticeApiController(null, null,
                 service(component));
@@ -56,7 +57,7 @@ public class InquiryActionApiTest {
      */
     @Test
     void dispatchesStatusUpdateForTheMatchedInquiry() throws BaseException {
-        InquiryComponent component = mock(InquiryComponent.class);
+        InquiryManagementService component = mock(InquiryManagementService.class);
         when(component.isExistBySeqInquiryMngId(31L)).thenReturn(true);
         InquiryEditApiController controller = new InquiryEditApiController(null, null,
                 service(component));
@@ -79,7 +80,7 @@ public class InquiryActionApiTest {
      */
     @Test
     void rejectsUpdateForMissingInquiry() throws BaseException {
-        InquiryComponent component = mock(InquiryComponent.class);
+        InquiryManagementService component = mock(InquiryManagementService.class);
         InquiryEditApiController controller = new InquiryEditApiController(null, null,
                 service(component));
 
@@ -100,8 +101,9 @@ public class InquiryActionApiTest {
      *     問い合わせの永続化モック
      * @return コントローラーに接続する問い合わせサービス
      */
-    private InquiryService service(InquiryComponent component) {
-        InquiryService service = new InquiryServiceImpl(component);
+    private InquiryService service(InquiryManagementService component) {
+        InquiryService service = new InquiryServiceImpl(component,
+                new InquiryWorkflowServiceImpl(component));
         return service;
     }
 }

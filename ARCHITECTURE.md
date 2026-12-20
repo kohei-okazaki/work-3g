@@ -82,26 +82,28 @@ flowchart LR
 
 | 領域 | コードを読む順序 |
 | --- | --- |
-| 利用者向け Web | `jp.co.ha.dashboard` の機能別 `controller`、`form`、`validate` → `service` / `service.impl` や共通 `component`。HTML は `src/main/resources/templates`、画像は `src/main/resources/static/image` に置く。外部ライブラリは npm で管理し、Vite が `frontend/entries` からハッシュ付き JS・CSS と参照用の Thymeleaf フラグメントを生成する。Maven で JAR に収録し、Spring Boot が同一オリジンの `/static/assets/` と `/static/image/` から配信する。[Java](ha-dashboard/src/main/java/jp/co/ha/dashboard/) · [リソース](ha-dashboard/src/main/resources/) · [Vite 設定](ha-dashboard/vite.config.ts) |
-| 健康情報 API | `jp.co.ha.api` の `healthinfo.controller` → `ha-business` の `api.healthinfoapp.service`。`base` と `config` が API 共通処理と設定を担う。[API](ha-api/src/main/java/jp/co/ha/api/) · [共通業務層](ha-business/src/main/java/jp/co/ha/business/api/healthinfoapp/) |
-| 管理 API | `jp.co.ha.root` の `contents` 配下の機能別 Controller → 機能別サービスや共通業務層。`config` に認証・CORS を置く。[管理 API](ha-root/src/main/java/jp/co/ha/root/) |
+| 利用者向け Web | `jp.co.ha.dashboard` の機能別 `controller`、`form`、`validate` → 同じ機能の `service` / `service.impl` → `ha-business` の機能用 Service。HTML は `src/main/resources/templates`、画像は `src/main/resources/static/image` に置く。外部ライブラリは npm で管理し、Vite が `frontend/entries` からハッシュ付き JS・CSS と参照用の Thymeleaf フラグメントを生成する。Maven で JAR に収録し、Spring Boot が同一オリジンの `/static/assets/` と `/static/image/` から配信する。[Java](ha-dashboard/src/main/java/jp/co/ha/dashboard/) · [リソース](ha-dashboard/src/main/resources/) · [Vite 設定](ha-dashboard/vite.config.ts) |
+| 健康情報 API | [healthinfo.controller](ha-api/src/main/java/jp/co/ha/api/healthinfo/controller/) → 同じ機能の `service` → [業務の利用判定、登録、照会](ha-business/src/main/java/jp/co/ha/business/healthinfo/service/)。共通の通信契約とクライアントは [api.healthinfoapp](ha-business/src/main/java/jp/co/ha/business/api/healthinfoapp/) に置く。 |
+| 管理 API | `jp.co.ha.root` の `contents` 配下の機能別 Controller → 同一機能の `service` / `service.impl` → `ha-business` の機能用 Service。`config` に認証・CORS を置く。[管理 API](ha-root/src/main/java/jp/co/ha/root/) |
 | バッチ | `jp.co.ha.batch` の機能別ジョブ設定 → Reader / Processor / Writer または Tasklet。`base` は起動・ジョブ共通処理を扱う。[バッチ](ha-batch/src/main/java/jp/co/ha/batch/) |
-| Java 共通層 | `jp.co.ha.business` の `component`、`api`、`db.crud` が業務の入出力を担う。`jp.co.ha.db` に `entity`、検索条件の `condition`、取得専用の `dto`、`mapper`、`jp.co.ha.common` に共通の `util`、`io`、`exception` などを置く。[業務](ha-business/src/main/java/jp/co/ha/business/) · [DB](ha-db/src/main/java/jp/co/ha/db/) · [共通](ha-common/src/main/java/jp/co/ha/common/) |
+| Java 共通層 | `jp.co.ha.business` の機能別 `service` が業務判断と更新順序を管理する。共有する DB 操作は [db.crud](ha-business/src/main/java/jp/co/ha/business/db/crud/)、外部通信は `api` に置く。`jp.co.ha.db` に `entity`、検索条件の `condition`、取得専用の `dto`、`mapper`、`jp.co.ha.common` に共通の `util`、`io`、`exception` などを置く。[業務](ha-business/src/main/java/jp/co/ha/business/) · [DB](ha-db/src/main/java/jp/co/ha/db/) · [共通](ha-common/src/main/java/jp/co/ha/common/) |
 | 管理者 UI | `pages` に画面、`components` と `layouts` に共通 UI、`middleware` と `plugins` に遷移制御、状態管理、HTTP クライアントなどを置く。[UI ソース](ha-root/front/) · [Nuxt 設定](ha-root/front/nuxt.config.js) |
 | Track | Django の `ha_track.urls` → `api.views`（DRF）→ `api.serializers` と `api.util`（boto3 で DynamoDB に書き込み）。[URL 定義](ha_track/ha_track/urls.py) · [API ソース](ha_track/api/) |
 | 計算 API | API Gateway の HTTP API → Lambda プロキシ統合 → `lambda/` の計算ハンドラー。リクエスト内の入力で計算を完結する。[テンプレート](ha-calc-api/template.yaml) · [ハンドラー](ha-calc-api/lambda/) |
+
+Web の機能は各アプリの同名パッケージからたどる。管理 API は `contents` の下に置く。例えば `healthinfo` の画面・API 入出力は各アプリが担当し、所有者確認や計算を `ha-business/healthinfo` に集める。共有しない検索は機能用 Service から Mapper を呼べる。[DI とトランザクション境界](ha-docs/content/03_design/Springの依存性注入.md) と [ArchUnit の検査範囲](ha-docs/verification.md) を参照する。
 
 ## 通信と主要データフロー
 
 | 起点と経路 | 通信と保存先 |
 | --- | --- |
-| 健康情報登録 | 外部クライアント、Dashboard の登録処理、Batch のファイル取込が `ha-api` に HTTP/JSON で送る。`ha-api` は計算 API で基礎指標を算出し、MySQL に登録する。Dashboard の照会画面は共通 DB サービスを使う。[健康情報 API](ha-docs/content/03_design/02_api/openapi.yaml) · [共通登録サービス](ha-business/src/main/java/jp/co/ha/business/api/healthinfoapp/service/impl/HealthInfoRegistServiceImpl.java) |
+| 健康情報登録 | 外部クライアント、Dashboard の登録処理、Batch のファイル取込が `ha-api` に HTTP/JSON で送る。`ha-api` は計算 API で基礎指標を算出し、MySQL に登録する。Dashboard の照会画面は `HealthHistoryService` を経由する。[健康情報 API](ha-docs/content/03_design/02_api/openapi.yaml) · [登録処理](ha-business/src/main/java/jp/co/ha/business/healthinfo/service/impl/HealthRegistrationServiceImpl.java) |
 | 管理操作 | 静的 SPA を読み込んだブラウザーが Axios で `ha-root` の REST API を呼び出す。管理 API は MySQL を利用し、健康情報編集時には基礎指標の計算 API を呼ぶ。[管理 API](ha-docs/content/03_design/05_rootapi/openapi.yaml) · [管理 API ソース](ha-root/src/main/java/jp/co/ha/root/contents/) |
 | 計算画面 | Dashboard からカロリー・肺活量の計算 API を呼ぶ。Java 側の計算 API クライアントは共通層の `api.node` にある。[計算 API](ha-docs/content/03_design/04_calcapi/openapi.yaml) · [Java クライアント](ha-business/src/main/java/jp/co/ha/business/api/node/) |
 | 健康情報蓄積 | Batch が対象日の健康情報を MySQL から取得し、Track に HTTP/JSON で送信する。Track が検証し、DynamoDB に書き込む。[バッチ](ha-batch/src/main/java/jp/co/ha/batch/healthInfoMigrate/) · [Track API](ha-docs/content/03_design/06_trackapi/openapi.yaml) |
 | 運用監視 | Java の連携処理が API 通信ログを SQS に送信し、Batch が取り込んで MySQL の `API_LOG` に保存する。Batch は `ha-api` と `ha-root` の Actuator を HTTP で確認する。[ログ処理](ha-business/src/main/java/jp/co/ha/business/component/ApiLogComponent.java) · [取込ジョブ](ha-batch/src/main/java/jp/co/ha/batch/sqsImport/) · [死活確認ジョブ](ha-batch/src/main/java/jp/co/ha/batch/healthcheck/) |
 | 集計・分析 | Batch は月次集計と日次の分析用データを S3 に出力し、Slack にファイルを送信する。分析基盤では、対象の月次健康情報ファイルを契機に EventBridge が Step Functions を起動する。Athena が Glue カタログを使って集計し、結果の概要を SNS と Amazon Q Developer in chat applications 経由で Slack に通知する構成。[Batch ソース](ha-batch/src/main/java/jp/co/ha/batch/) · [分析モジュール](ha-infra/terraform/02_analytics/modules/) |
-| 業務ファイル | 健康情報の一括登録ファイル、問い合わせ・管理メモの本文などは S3 に保存し、業務レコードは MySQL で管理する。[Dashboard の健康情報処理](ha-dashboard/src/main/java/jp/co/ha/dashboard/healthinfo/) · [問い合わせ処理](ha-business/src/main/java/jp/co/ha/business/component/InquiryComponent.java) · [管理メモ](ha-root/src/main/java/jp/co/ha/root/contents/note/) |
+| 業務ファイル | 健康情報の一括登録ファイル、問い合わせ・管理メモの本文などは S3 に保存し、業務レコードは MySQL で管理する。[Dashboard の健康情報処理](ha-dashboard/src/main/java/jp/co/ha/dashboard/healthinfo/) · [問い合わせ処理](ha-business/src/main/java/jp/co/ha/business/inquiry/service/impl/InquiryManagementServiceImpl.java) · [管理メモ](ha-root/src/main/java/jp/co/ha/root/contents/note/) |
 | メール | Dashboard の健康情報登録・アカウント回復・問い合わせ通知、Batch の死活確認通知などに SES を使う。アカウント回復ではメール送信要求を MySQL に保持し、Dashboard のスケジューラーが配信する。[回復処理](ha-business/src/main/java/jp/co/ha/business/recovery/) · [Dashboard の利用者サービス](ha-dashboard/src/main/java/jp/co/ha/dashboard/user/service/impl/) |
 
 Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を使う。ローカルでは Compose のサービス名、AWS の内部通信では Cloud Map 名を環境設定から解決する。[共通 API クライアント](ha-business/src/main/java/jp/co/ha/business/api/) · [Compose](ha-build/docker/docker-compose.yml) · [ECS 環境設定](ha-infra/terraform/01_applications/modules/locals.tf)
@@ -136,8 +138,8 @@ Dashboard と管理 API は `ha-business` の [PasswordConfig](ha-business/src/m
 
 | 境界 | 実装・構成 |
 | --- | --- |
-| Dashboard | Spring Security のフォームログインとセッションを使い、公開画面を含む全POSTでCSRFを検証する。保護画面の操作対象は[認証Principal](ha-dashboard/src/main/java/jp/co/ha/dashboard/login/auth/DashboardAuthInfo.java)から取得し、セッションの表示用IDとの不一致はログインへ戻す。ログアウトはPOSTのみ。アカウント回復には専用チェーンを使う。通常画面の確認・確定時の多重送信制御はインターセプターで行う。[Dashboard 設定](ha-dashboard/src/main/java/jp/co/ha/dashboard/config/DashboardConfig.java) |
-| 健康情報 API | `Api-Key` ヘッダーとパスの利用者 ID を受け取り、業務サービスが対象アカウントの状態と API キーを確認する。[API 共通サービス](ha-business/src/main/java/jp/co/ha/business/api/healthinfoapp/service/CommonService.java) |
+| Dashboard | Spring Security のフォームログインとセッションを使い、公開画面を含む全POSTでCSRFを検証する。保護画面の操作対象は[認証Principal](ha-dashboard/src/main/java/jp/co/ha/dashboard/security/DashboardAuthInfo.java)から取得し、セッションの表示用IDとの不一致はログインへ戻す。ログアウトはPOSTのみ。アカウント回復には専用チェーンを使う。通常画面の確認・確定時の多重送信制御はインターセプターで行う。[Dashboard 設定](ha-dashboard/src/main/java/jp/co/ha/dashboard/config/DashboardConfig.java) |
+| 健康情報 API | `Api-Key` ヘッダーとパスの利用者 ID を受け取り、業務サービスが対象アカウントの状態と API キーを確認する。[API 利用判定](ha-business/src/main/java/jp/co/ha/business/healthinfo/service/impl/HealthApiAccessServiceImpl.java) |
 | 管理 API と UI | ログイン時に JwtEncoder で Bearer JWT を発行し、保護 API では Spring Security OAuth2 Resource Server の JwtDecoder が署名、管理者 ID、発行時刻と期限を検証する。許可するブラウザーのオリジンは管理 API の CORS 設定で指定する。フロントはトークンをローカルストレージに保持し、画面の表示制御にも管理者権限を使う。操作単位の保護に関する実装状況は要件書を参照する。[API セキュリティ設定](ha-root/src/main/java/jp/co/ha/root/config/WebSecurityConfig.java) · [管理機能の要件](ha-docs/content/01_requirements/05_root/要件定義書.md) |
 | Track | Batch は抽出行の利用者 ID と明細を含む要求に HMAC-SHA256 で署名する。Track は許可ホスト、署名、時刻、Batch の登録権限を確認する。ECS では両タスクの実行ロールが環境別の専用鍵を Parameter Store から取得する。[署名](ha-business/src/main/java/jp/co/ha/business/api/track/HealthInfoMigrateApi.java) · [認証](ha_track/api/authentication.py) |
 | 計算 API | CloudFormation は HTTP ルートを Lambda に統合する。入口にアプリ独自のリクエスト認証は定義されていない。[計算 API テンプレート](ha-calc-api/template.yaml) |

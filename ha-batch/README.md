@@ -3,6 +3,12 @@
 ## 概要
 健康管理アプリのバッチプロジェクト
 
+## 実装とテストの入口
+
+[各ジョブ](src/main/java/jp/co/ha/batch/) の Step 設定、Reader、Processor、Writer をたどる。[健康情報の Writer](src/main/java/jp/co/ha/batch/healthInfoFileRegist/HealthInfoFileRegistWriter.java) は利用者ごとの認証情報を取得し、共有の HTTP クライアントで送信する。チャンクとジョブ管理は Batch が担当する。
+
+配置と依存の検査は [BatchArchitectureTest](src/test/java/jp/co/ha/batch/BatchArchitectureTest.java) で行う。[Java の検証手順](../ha-docs/verification.md) を参照する。
+
 ## バッチ一覧
 - ヘルスチェックAPIバッチ：docker/health_check.sh
     - 概要：APIサーバ起動しているかをチェックするAPIを呼び出すバッチ
@@ -29,7 +35,7 @@
 
 ## 設計書
 
-[バッチ設計書一覧](../ha-docs/design/03_batch/README.md)を参照。
+[バッチ設計書一覧](../ha-docs/content/03_design/03_batch/)を参照。
 
 ## Spring Batchの実行履歴
 

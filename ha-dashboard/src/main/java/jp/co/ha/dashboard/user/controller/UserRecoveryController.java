@@ -37,16 +37,15 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.view.RedirectView;
 import org.springframework.web.util.WebUtils;
 
-import jp.co.ha.business.recovery.AccountRecoveryService;
 import jp.co.ha.business.recovery.RecoveryDeniedException;
 import jp.co.ha.business.recovery.RecoveryGrant;
-import jp.co.ha.business.recovery.RecoveryMailQueueService;
 import jp.co.ha.business.recovery.RecoverySecrets;
 import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.web.controller.BaseWebController;
 import jp.co.ha.dashboard.user.form.UserRecoveryForm;
 import jp.co.ha.dashboard.user.form.UserRecoveryMailAddressInputForm;
+import jp.co.ha.dashboard.user.service.RecoveryFormService;
 
 /**
  * メール受付、回復セッションの確立、確認画面、更新確定までのパスワード再設定画面を扱う。
@@ -68,23 +67,17 @@ public class UserRecoveryController implements BaseWebController {
     /** 入力した秘密値を保持するフォームの一時バインド名 */
     private static final String PASSWORD_FORM = "userRecoveryForm";
 
-    /** 回復対象とトークンをDBで検証し、パスワードを更新するサービス */
-    private final AccountRecoveryService recoveryService;
-    /** メール受付の制限と非同期送信依頼を処理するサービス */
-    private final RecoveryMailQueueService mailQueue;
+    /** 回復申請の受付と再設定 */
+    private final RecoveryFormService recoveryService;
 
     /**
-     * 画面処理に必要な回復手続きとメール受付の依存先を設定する。
+     * 処理に必要な依存関係を初期化する。
      *
      * @param recoveryService
-     *     回復トークンの照合とパスワード更新
-     * @param mailQueue
-     *     受付用の共有キューと発行制限
+     *     回復申請の受付と再設定
      */
-    public UserRecoveryController(AccountRecoveryService recoveryService,
-            RecoveryMailQueueService mailQueue) {
+    public UserRecoveryController(RecoveryFormService recoveryService) {
         this.recoveryService = recoveryService;
-        this.mailQueue = mailQueue;
     }
 
     /**
@@ -125,7 +118,7 @@ public class UserRecoveryController implements BaseWebController {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             model.addAttribute("isInputMailAddress", true);
         } else {
-            mailQueue.requestMail(form.getMailAddress(), request.getRemoteAddr());
+            recoveryService.requestMail(form.getMailAddress(), request.getRemoteAddr());
             model.addAttribute("isSendMailAddress", true);
         }
         return getView(model, ACCOUNT_RECOVERY_INDEX);
@@ -152,10 +145,7 @@ public class UserRecoveryController implements BaseWebController {
             HttpServletRequest request, Model model) {
         long id = parseUserId(userId);
         if (token != null) {
-            if (!mailQueue.allowLinkCheck(request.getRemoteAddr())) {
-                throw new RecoveryDeniedException();
-            }
-            RecoveryGrant grant = recoveryService.openLink(id, token);
+            RecoveryGrant grant = recoveryService.openLink(id, token, request.getRemoteAddr());
             HttpSession session = request.getSession();
             synchronized (WebUtils.getSessionMutex(session)) {
                 request.changeSessionId();

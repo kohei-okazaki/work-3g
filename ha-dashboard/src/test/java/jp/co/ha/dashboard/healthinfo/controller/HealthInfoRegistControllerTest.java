@@ -2,6 +2,7 @@ package jp.co.ha.dashboard.healthinfo.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.beans.BeanUtils.*;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -18,15 +19,17 @@ import org.springframework.ui.ExtendedModelMap;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.Account;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
-import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
-import jp.co.ha.business.dto.HealthInfoDto;
+import jp.co.ha.business.db.crud.HealthInfoSearchService;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.exception.DashboardErrorCode;
+import jp.co.ha.business.healthinfo.dto.HealthInfoDto;
+import jp.co.ha.business.healthinfo.service.impl.HealthHistoryServiceImpl;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.dashboard.healthinfo.form.HealthInfoForm;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoService;
-import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
+import jp.co.ha.dashboard.healthinfo.service.impl.HealthHistoryViewServiceImpl;
+import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.User;
 
@@ -68,8 +71,10 @@ public class HealthInfoRegistControllerTest {
     void setUp() throws BaseException {
         searchService = mock(HealthInfoSearchService.class);
         healthInfoService = mock(HealthInfoService.class);
-        controller = new HealthInfoRegistController(healthInfoService, searchService, null, null,
-                new SessionComponent(), null);
+        controller =
+                new HealthInfoRegistController(healthInfoService, null, null, new SessionComponent(),
+                        instantiateClass(getResolvableConstructor(HealthHistoryViewServiceImpl.class),
+                                new HealthHistoryServiceImpl(searchService, null), healthInfoService));
 
         request = new MockHttpServletRequest();
         model = new ExtendedModelMap();

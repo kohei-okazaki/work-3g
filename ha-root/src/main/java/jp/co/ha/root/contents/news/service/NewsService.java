@@ -1,13 +1,11 @@
 package jp.co.ha.root.contents.news.service;
 
 import java.util.List;
-import java.util.Optional;
 
 import org.springframework.data.domain.Pageable;
 
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.util.PagingView;
-import jp.co.ha.db.entity.NewsInfo;
 import jp.co.ha.root.contents.news.request.NewsEditApiRequest;
 import jp.co.ha.root.contents.news.request.NewsEntryApiRequest;
 import jp.co.ha.root.contents.news.response.NewsListApiResponse.News;
@@ -20,44 +18,28 @@ import jp.co.ha.root.contents.news.response.NewsListApiResponse.News;
 public interface NewsService {
 
     /**
-     * 指定されたお知らせ情報IDと一致するお知らせ情報を返す
+     * お知らせを削除する。
      *
-     * @param seqNewsInfoId
-     *     お知らせ情報ID
-     * @return お知らせ情報
-     */
-    Optional<NewsInfo> getNews(Long seqNewsInfoId);
-
-    /**
-     * お知らせ情報を削除する
-     *
-     * @param newsInfo
-     *     お知らせ情報
+     * @param id
+     *     お知らせ情報 ID
+     * @return 削除した場合は true
      * @throws BaseException
-     *     S3処理に失敗したした場合
+     *     業務処理に失敗した場合
      */
-    void deleteNews(Optional<NewsInfo> newsInfo) throws BaseException;
+    boolean deleteNews(Long id) throws BaseException;
 
     /**
-     * Slack通知を行う
+     * お知らせを編集する。
      *
-     * @param seqNewsInfoId
-     *     お知らせ情報ID
-     */
-    void noticeSlack(Long seqNewsInfoId);
-
-    /**
-     * お知らせ情報を更新する
-     *
-     * @param newsInfo
-     *     お知らせ情報
+     * @param id
+     *     お知らせ情報 ID
      * @param request
-     *     おしらせ情報編集APIリクエスト
+     *     編集内容
+     * @return 更新した場合は true
      * @throws BaseException
-     *     S3処理に失敗した場合
+     *     業務処理に失敗した場合
      */
-    void updateNews(Optional<NewsInfo> newsInfo, NewsEditApiRequest request)
-            throws BaseException;
+    boolean updateNews(Long id, NewsEditApiRequest request) throws BaseException;
 
     /**
      * お知らせ情報を登録する

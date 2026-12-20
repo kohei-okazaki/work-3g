@@ -34,14 +34,17 @@ import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
 
 import jp.co.ha.api.exception.RestApiExceptionHandler;
-import jp.co.ha.business.api.healthinfoapp.service.impl.HealthInfoRegistServiceImpl;
+import jp.co.ha.api.healthinfo.service.impl.HealthInfoRegistServiceImpl;
 import jp.co.ha.business.api.node.response.BasicHealthInfoCalcApiResponse;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.component.BasicHealthInfoCalcApiComponent;
-import jp.co.ha.business.component.UserComponent;
-import jp.co.ha.business.db.crud.create.HealthInfoCreateService;
-import jp.co.ha.business.db.crud.read.BmiRangeMtSearchService;
+import jp.co.ha.business.db.crud.BmiRangeMtSearchService;
+import jp.co.ha.business.db.crud.HealthInfoWriteService;
+import jp.co.ha.business.healthinfo.calculator.HealthMeasurementCalculator;
+import jp.co.ha.business.healthinfo.service.impl.HealthApiAccessServiceImpl;
+import jp.co.ha.business.healthinfo.service.impl.HealthRegistrationServiceImpl;
+import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.db.entity.BmiRangeMt;
@@ -74,8 +77,8 @@ public class HealthInfoOpenApiIntegrationTest {
     private final SchemaRegistry SCHEMAS = SchemaRegistry
             .withDefaultDialect(SpecificationVersion.DRAFT_2020_12);
     /** 登録サービスが最終的に保存処理へ到達したことを確認するモック。 */
-    private final HealthInfoCreateService CREATE_SERVICE = mock(
-            HealthInfoCreateService.class);
+    private final HealthInfoWriteService CREATE_SERVICE = mock(
+            HealthInfoWriteService.class);
     /** リポジトリのOpenAPI定義を読み込んだツリー。 */
     private JsonNode openApi;
     /** 実コントローラーと例外ハンドラーを呼び出すMVC。 */
@@ -155,7 +158,7 @@ public class HealthInfoOpenApiIntegrationTest {
      *     計算APIのスタブを準備できない場合
      */
     private HealthInfoRegistServiceImpl registrationService() throws BaseException {
-        var users = mock(UserComponent.class);
+        var users = mock(UserAccountService.class);
         var user = new User();
         user.setApiKey(API_KEY);
         when(users.findApiUsableById(1L)).thenReturn(Optional.of(user));
@@ -180,8 +183,10 @@ public class HealthInfoOpenApiIntegrationTest {
             info.setSeqHealthInfoId(100L);
             return null;
         }).when(CREATE_SERVICE).create(any(HealthInfo.class));
-        var service = new HealthInfoRegistServiceImpl(users, CREATE_SERVICE, ranges, log,
-                calculator);
+        var service =
+                new HealthInfoRegistServiceImpl(new HealthApiAccessServiceImpl(users),
+                        new HealthRegistrationServiceImpl(log,
+                                new HealthMeasurementCalculator(ranges, calculator), CREATE_SERVICE));
         return service;
     }
 

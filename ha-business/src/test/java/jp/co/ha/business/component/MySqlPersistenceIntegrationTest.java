@@ -31,9 +31,10 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.mysql.MySQLContainer;
 
-import jp.co.ha.business.dto.UserDto;
 import jp.co.ha.business.exception.BusinessErrorCode;
 import jp.co.ha.business.exception.BusinessException;
+import jp.co.ha.business.user.dto.UserDto;
+import jp.co.ha.business.user.service.UserAccountService;
 
 /**
  * 本番のFlywayマイグレーションを適用したMySQLで、業務書き込みとバッチ実行履歴を検証する。
@@ -215,14 +216,14 @@ public class MySqlPersistenceIntegrationTest {
      * @param assertions
      *     業務サービスを使った操作とアサーション
      */
-    private void withUserComponent(Consumer<UserComponent> assertions) {
+    private void withUserComponent(Consumer<UserAccountService> assertions) {
         UserTransactionTest.userTransactionRunner()
                 .withPropertyValues("spring.datasource.url=" + MYSQL.getJdbcUrl(),
                         "spring.datasource.username=" + MYSQL.getUsername(),
                         "spring.datasource.password=" + MYSQL.getPassword())
                 .run(context -> {
                     assertNull(context.getStartupFailure());
-                    assertions.accept(context.getBean(UserComponent.class));
+                    assertions.accept(context.getBean(UserAccountService.class));
                 });
     }
 

@@ -13,8 +13,8 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
-import jp.co.ha.business.recovery.RecoveryMailQueueService;
-import jp.co.ha.business.recovery.RecoveryMailQueueService.Delivery;
+import jp.co.ha.business.recovery.service.RecoveryMailQueueService;
+import jp.co.ha.business.recovery.service.RecoveryMailQueueService.Delivery;
 import jp.co.ha.common.aws.AwsSesComponent;
 import jp.co.ha.common.aws.AwsSesComponent.RecoveryDeliveryResult;
 

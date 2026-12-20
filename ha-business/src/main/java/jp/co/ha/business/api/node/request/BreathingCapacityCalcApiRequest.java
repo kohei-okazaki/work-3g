@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-import jp.co.ha.business.healthInfo.type.GenderType;
+import jp.co.ha.business.type.GenderType;
 import jp.co.ha.common.web.form.BaseApiRequest;
 
 /**

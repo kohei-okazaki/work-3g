@@ -12,21 +12,20 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.WebDataBinder;
-import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-import jp.co.ha.business.component.UserComponent;
-import jp.co.ha.business.component.annotation.MultiSubmitToken;
-import jp.co.ha.business.component.annotation.NonAuth;
-import jp.co.ha.business.dto.UserDto;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.common.web.controller.BaseWizardController;
+import jp.co.ha.dashboard.security.MultiSubmitToken;
+import jp.co.ha.dashboard.security.NonAuth;
 import jp.co.ha.dashboard.user.form.UserRegistForm;
+import jp.co.ha.dashboard.user.service.UserFormService;
 
 /**
  * 健康管理_ユーザ登録画面コントローラ
@@ -40,21 +39,22 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
     /** セッションキー：フォーム */
     private static final String SESSION_KEY_FORM = "userRegistForm";
 
-    /** メールアドレスの重複を確認し、利用者の新規登録を行うコンポーネント */
-    private final UserComponent userComponent;
-    /** 入力確認から登録完了まで利用者の登録フォームを保持するコンポーネント */
+    /** 利用者の登録・設定 */
+    private final UserFormService service;
+    /** 確定前の入力を保持するセッション */
     private final SessionComponent sessionComponent;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param userComponent
-     *     メールアドレスの重複を確認し、利用者の新規登録を行うコンポーネント
+     * @param service
+     *     利用者の登録・設定
      * @param sessionComponent
-     *     入力確認から登録完了まで利用者の登録フォームを保持するコンポーネント
+     *     確定前の入力を保持するセッション
      */
-    UserRegistController(UserComponent userComponent, SessionComponent sessionComponent) {
-        this.userComponent = userComponent;
+    UserRegistController(UserFormService service,
+            SessionComponent sessionComponent) {
+        this.service = service;
         this.sessionComponent = sessionComponent;
     }
 
@@ -86,7 +86,7 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
             return getView(model, ACCOUNT_REGIST_INPUT);
         }
 
-        if (userComponent.isExistByMailAddress(form.getMailAddress())) {
+        if (service.isExistByMailAddress(form.getMailAddress())) {
             model.addAttribute("errorMessage", "指定されたメールアドレスは既に登録されています");
             return getView(model, ACCOUNT_REGIST_INPUT);
         }
@@ -110,17 +110,7 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
                 .orElseThrow(() -> new BusinessException(ILLEGAL_ACCESS_ERROR,
                         "不正リクエストエラーです"));
 
-        UserDto dto = new UserDto();
-        dto.setMailAddress(regForm.getMailAddress());
-        dto.setPassword(regForm.getPassword());
-        dto.setRemarks(regForm.getRemarks());
-        dto.setGenderType(regForm.getGenderType());
-        dto.setBirthDate(regForm.getBirthDate());
-        dto.setGoalWeight(regForm.getGoalWeight());
-
-        // 登録処理を行う
-        userComponent.executeRegistUser(dto);
-
+        service.register(regForm);
         sessionComponent.removeValue(request.getSession(), SESSION_KEY_FORM);
 
         return getView(model, ACCOUNT_REGIST_COMPLETE);

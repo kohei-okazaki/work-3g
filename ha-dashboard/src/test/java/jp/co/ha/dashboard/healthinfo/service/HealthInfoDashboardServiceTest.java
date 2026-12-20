@@ -2,6 +2,7 @@ package jp.co.ha.dashboard.healthinfo.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.beans.BeanUtils.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -19,23 +20,25 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.ui.ExtendedModelMap;
 
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.Account;
-import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse.HealthInfo;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
-import jp.co.ha.business.component.UserComponent;
-import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
-import jp.co.ha.business.dto.HealthInfoDto;
-import jp.co.ha.business.dto.HealthInfoRefDetailDto;
+import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse.HealthInfo;
+import jp.co.ha.business.db.crud.HealthInfoSearchService;
 import jp.co.ha.business.dto.HealthInfoReferenceDto;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.exception.DashboardErrorCode;
-import jp.co.ha.business.healthInfo.service.impl.HealthInfoCalcServiceImpl;
-import jp.co.ha.business.io.file.csv.model.HealthInfoCsvUploadModel;
+import jp.co.ha.business.healthinfo.dto.HealthInfoDto;
+import jp.co.ha.business.healthinfo.dto.HealthInfoRefDetailDto;
+import jp.co.ha.business.healthinfo.service.impl.HealthHistoryServiceImpl;
+import jp.co.ha.business.healthinfo.service.impl.HealthInfoCalcServiceImpl;
+import jp.co.ha.business.healthinfo.service.impl.HealthSubmissionServiceImpl;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
-import jp.co.ha.common.aws.AwsSesComponent.MailTemplateKey;
+import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.aws.AwsSesComponent;
+import jp.co.ha.common.aws.AwsSesComponent.MailTemplateKey;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.validator.BeanValidator;
+import jp.co.ha.dashboard.healthinfo.dto.HealthInfoCsvUploadModel;
 import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoFileRegistServiceImpl;
 import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoMailServiceImpl;
 import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoRefDetailServiceImpl;
@@ -65,8 +68,9 @@ public class HealthInfoDashboardServiceTest {
      */
     @Test
     void addsWeightChangeToTheRegistrationModel() {
-        HealthInfoService service = new HealthInfoServiceImpl(null, new HealthInfoCalcServiceImpl(), null,
-                null, null, null);
+        HealthInfoService service =
+                new HealthInfoServiceImpl(null, new HealthInfoCalcServiceImpl(),
+                        new HealthSubmissionServiceImpl(null, null, null, null));
         var previous = new jp.co.ha.db.entity.HealthInfo();
         previous.setWeight(new BigDecimal("70.0"));
         var current = new HealthInfoDto(new BigDecimal("170"), new BigDecimal("68.5"));
@@ -87,7 +91,9 @@ public class HealthInfoDashboardServiceTest {
     @Test
     void returnsFormattedDetailOrEmptyWhenMissing() {
         var search = mock(HealthInfoSearchService.class);
-        HealthInfoRefDetailService service = new HealthInfoRefDetailServiceImpl(search);
+        HealthInfoRefDetailService service =
+                instantiateClass(getResolvableConstructor(HealthInfoRefDetailServiceImpl.class),
+                        new HealthHistoryServiceImpl(search, null));
         var query = new HealthInfoRefDetailDto();
         query.setSeqUserId(4L);
         query.setSeqHealthInfoId(17L);
@@ -111,7 +117,9 @@ public class HealthInfoDashboardServiceTest {
     @Test
     void usesTheSameWholeDayForCountAndPagedSearch() throws BaseException {
         var search = mock(HealthInfoSearchService.class);
-        HealthInfoReferService service = new HealthInfoReferServiceImpl(search, null);
+        HealthInfoReferService service =
+                instantiateClass(getResolvableConstructor(HealthInfoReferServiceImpl.class),
+                        new HealthHistoryServiceImpl(search, null), null);
         var query = new HealthInfoReferenceDto();
         query.setHealthInfoRegDateSelectFlag("1");
         LocalDate date = LocalDate.of(2026, 1, 2);
@@ -140,8 +148,9 @@ public class HealthInfoDashboardServiceTest {
      */
     @Test
     void rejectsCsvRowsForAnotherUser() {
-        HealthInfoFileRegistService service = new HealthInfoFileRegistServiceImpl(null, null, null, null,
-                new BeanValidator(validatorFactory.getValidator()));
+        HealthInfoFileRegistService service =
+                new HealthInfoFileRegistServiceImpl(new HealthSubmissionServiceImpl(null, null, null, null),
+                        new BeanValidator(validatorFactory.getValidator()));
         var input = new HealthInfoCsvUploadModel();
         input.setSeqUserId("9");
         input.setHeight("170.0");
@@ -161,7 +170,7 @@ public class HealthInfoDashboardServiceTest {
      */
     @Test
     void passesRegistrationValuesToTheEmailTemplate() throws BaseException {
-        var userComponent = mock(UserComponent.class);
+        var userComponent = mock(UserAccountService.class);
         var ses = mock(AwsSesComponent.class);
         var properties = mock(HealthInfoProperties.class);
         HealthInfoMailService service = new HealthInfoMailServiceImpl(userComponent, ses, properties);

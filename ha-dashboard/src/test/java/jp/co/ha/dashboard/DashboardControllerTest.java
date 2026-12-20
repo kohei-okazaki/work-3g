@@ -19,18 +19,19 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.ui.ExtendedModelMap;
 import org.springframework.validation.BeanPropertyBindingResult;
 
-import jp.co.ha.business.component.BreathingCapacityApiComponent;
-import jp.co.ha.business.component.CalorieApiComponent;
-import jp.co.ha.business.component.InquiryComponent;
-import jp.co.ha.business.component.NewsComponent;
-import jp.co.ha.business.component.UserComponent;
-import jp.co.ha.business.dto.BreathingCapacityParam;
-import jp.co.ha.business.dto.BreathingCapacityResult;
-import jp.co.ha.business.dto.CalorieCalcParam;
-import jp.co.ha.business.dto.CalorieCalcResult;
+import jp.co.ha.business.breathingcapacity.dto.BreathingCapacityParam;
+import jp.co.ha.business.breathingcapacity.dto.BreathingCapacityResult;
+import jp.co.ha.business.breathingcapacity.service.BreathingCapacityCalculationService;
+import jp.co.ha.business.calorie.dto.CalorieCalcParam;
+import jp.co.ha.business.calorie.dto.CalorieCalcResult;
+import jp.co.ha.business.calorie.service.CalorieCalculationService;
 import jp.co.ha.business.exception.DashboardErrorCode;
-import jp.co.ha.business.healthInfo.service.impl.HealthInfoCsvUploadServiceImpl;
-import jp.co.ha.business.healthInfo.type.GenderType;
+import jp.co.ha.business.healthinfo.service.impl.HealthSubmissionServiceImpl;
+import jp.co.ha.business.inquiry.service.InquiryManagementService;
+import jp.co.ha.business.inquiry.service.impl.InquiryWorkflowServiceImpl;
+import jp.co.ha.business.news.service.NewsPublicationService;
+import jp.co.ha.business.type.GenderType;
+import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
@@ -38,21 +39,28 @@ import jp.co.ha.common.system.SystemProperties;
 import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.dashboard.breathingcapacity.controller.BreathingCapacityController;
 import jp.co.ha.dashboard.breathingcapacity.form.BreathingCapacityForm;
+import jp.co.ha.dashboard.breathingcapacity.service.impl.BreathingCapacityFormServiceImpl;
 import jp.co.ha.dashboard.calorie.controller.CalorieCalcController;
 import jp.co.ha.dashboard.calorie.form.CalorieCalcForm;
+import jp.co.ha.dashboard.calorie.service.impl.CalorieFormServiceImpl;
 import jp.co.ha.dashboard.healthinfo.controller.HealthInfoFileRegistController;
 import jp.co.ha.dashboard.healthinfo.controller.HealthInfoReferenceController;
 import jp.co.ha.dashboard.healthinfo.controller.HeathInfoRefDetailController;
 import jp.co.ha.dashboard.healthinfo.form.HealthInfoFileForm;
+import jp.co.ha.dashboard.healthinfo.service.impl.HealthFileStorageServiceImpl;
+import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoCsvUploadServiceImpl;
 import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoFileRegistServiceImpl;
 import jp.co.ha.dashboard.inquiry.controller.InquiryController;
-import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
+import jp.co.ha.dashboard.inquiry.service.impl.InquiryFormServiceImpl;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationFailureHandler;
 import jp.co.ha.dashboard.login.controller.LoginController;
 import jp.co.ha.dashboard.news.controller.NewsController;
+import jp.co.ha.dashboard.news.service.impl.NewsListServiceImpl;
+import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.dashboard.user.controller.UserRegistController;
 import jp.co.ha.dashboard.user.controller.UserSettingController;
 import jp.co.ha.dashboard.user.form.UserSettingForm;
+import jp.co.ha.dashboard.user.service.impl.UserFormServiceImpl;
 import jp.co.ha.db.entity.InquiryTypeMt;
 import jp.co.ha.db.entity.User;
 
@@ -75,7 +83,7 @@ public class DashboardControllerTest {
         var model = new ExtendedModelMap();
 
         assertEquals("login/index",
-                createController(LoginController.class, null, null, null).index(model,
+                createBean(LoginController.class, (Object) null).index(model,
                         request));
         assertEquals("true", model.getAttribute("isLogout"));
         assertEquals("ログインに失敗しました", model.getAttribute("errorMessage"));
@@ -94,11 +102,12 @@ public class DashboardControllerTest {
         var calorie = new CalorieCalcForm();
         var breathing = new BreathingCapacityForm();
         assertEquals("caloriecalc/index",
-                createController(CalorieCalcController.class, null, null)
+                createBean(CalorieCalcController.class, new CalorieFormServiceImpl(null, null))
                         .calc(new ExtendedModelMap(),
                                 calorie, invalid(calorie, "calorieCalcForm"), request));
         assertEquals("breathingcapacity/index",
-                createController(BreathingCapacityController.class, null, null).calc(
+                createBean(BreathingCapacityController.class,
+                        new BreathingCapacityFormServiceImpl(null, null)).calc(
                         new ExtendedModelMap(), breathing,
                         invalid(breathing, "breathingCapacityForm"),
                         request));
@@ -119,7 +128,7 @@ public class DashboardControllerTest {
         var principal = new DashboardAuthInfo(account, 1L);
         request.setUserPrincipal(UsernamePasswordAuthenticationToken.authenticated(
                 principal, null, principal.getAuthorities()));
-        var users = mock(UserComponent.class);
+        var users = mock(UserAccountService.class);
         var user = new User();
         user.setGenderType(1);
         when(users.findById(42L)).thenReturn(Optional.of(user));
@@ -133,14 +142,14 @@ public class DashboardControllerTest {
         calorie.setHeight(height);
         calorie.setWeight(weight);
         calorie.setLifeWorkMetabolism(activity);
-        var calorieComponent = mock(CalorieApiComponent.class);
+        var calorieComponent = mock(CalorieCalculationService.class);
         var calorieResult = new CalorieCalcResult(30, GenderType.FEMALE, height, weight,
                 activity, new BigDecimal("1200"), new BigDecimal("1700"));
         when(calorieComponent
                 .calc(new CalorieCalcParam(30, GenderType.FEMALE, height, weight,
                         activity))).thenReturn(calorieResult);
-        var calorieController = createController(CalorieCalcController.class,
-                calorieComponent, users);
+        var calorieController = createBean(CalorieCalcController.class,
+                new CalorieFormServiceImpl(calorieComponent, users));
 
         var calorieModel = new ExtendedModelMap();
         assertEquals("caloriecalc/index", calorieController.calc(calorieModel, calorie,
@@ -151,14 +160,14 @@ public class DashboardControllerTest {
         breathing.setAge(30);
         breathing.setGender("0");
         breathing.setHeight(height);
-        var breathingComponent = mock(BreathingCapacityApiComponent.class);
+        var breathingComponent = mock(BreathingCapacityCalculationService.class);
         var breathingResult = new BreathingCapacityResult(30, GenderType.FEMALE, height,
                 new BigDecimal("3000"), new BigDecimal("90"));
         when(breathingComponent
                 .calc(new BreathingCapacityParam(30, GenderType.FEMALE, height)))
                         .thenReturn(breathingResult);
-        var breathingController = createController(BreathingCapacityController.class,
-                breathingComponent, users);
+        var breathingController = createBean(BreathingCapacityController.class,
+                new BreathingCapacityFormServiceImpl(breathingComponent, users));
 
         var breathingModel = new ExtendedModelMap();
         assertEquals("breathingcapacity/index",
@@ -175,11 +184,11 @@ public class DashboardControllerTest {
     void opensTheSearchWithoutResultsAndRejectsMalformedDetailIds() {
         var model = new ExtendedModelMap();
         assertEquals("healthinforeference/index",
-                createController(HealthInfoReferenceController.class, null,
+                createBean(HealthInfoReferenceController.class, null,
                         null, null, null, null, null, null, null).index(model));
         assertEquals(false, model.getAttribute("isRefered"));
         var ex = assertThrows(BaseException.class,
-                () -> createController(HeathInfoRefDetailController.class, (Object) null)
+                () -> createBean(HeathInfoRefDetailController.class, (Object) null)
                         .detail(model, Optional.of("abc"), new MockHttpServletRequest()));
         assertEquals(DashboardErrorCode.ILLEGAL_ACCESS_ERROR, ex.getErrorCode());
     }
@@ -192,7 +201,7 @@ public class DashboardControllerTest {
      */
     @Test
     void rejectsAnInvalidCsvBeforeReadingTheSession() throws BaseException {
-        var controller = createController(HealthInfoFileRegistController.class, null,
+        var controller = createBean(HealthInfoFileRegistController.class, null,
                 null, null, null);
         var request = new MockHttpServletRequest();
         HealthInfoFileForm form = controller.setUpForm();
@@ -210,11 +219,13 @@ public class DashboardControllerTest {
     void rejectsMixedOwnersBeforeStorage() {
         try (var factory = Validation.buildDefaultValidatorFactory()) {
             var storage = mock(AwsS3Component.class);
-            var service = new HealthInfoFileRegistServiceImpl(null, null, null, null,
-                    new BeanValidator(factory.getValidator()));
-            var controller = createController(HealthInfoFileRegistController.class,
+            var service =
+                    new HealthInfoFileRegistServiceImpl(
+                            new HealthSubmissionServiceImpl(null, null, null, null),
+                                new BeanValidator(factory.getValidator()));
+            var controller = createBean(HealthInfoFileRegistController.class,
                     new HealthInfoCsvUploadServiceImpl(), service, new SessionComponent(),
-                    storage);
+                    createBean(HealthFileStorageServiceImpl.class, storage));
             var request = new MockHttpServletRequest();
             var account = new User();
             account.setSeqUserId(42L);
@@ -244,13 +255,13 @@ public class DashboardControllerTest {
      */
     @Test
     void suppliesNewsAndPaginationForTheRequestedPage() throws BaseException {
-        var news = mock(NewsComponent.class);
+        var news = mock(NewsPublicationService.class);
         var settings = mock(SystemProperties.class);
         when(settings.paging()).thenReturn("10");
         var page = PageRequest.of(2, 10);
         when(news.getNewsList(page)).thenReturn(List.of());
         when(news.count()).thenReturn(35L);
-        var controller = createController(NewsController.class, news, settings);
+        var controller = createBean(NewsController.class, createBean(NewsListServiceImpl.class, news), settings);
         var model = new ExtendedModelMap();
 
         assertEquals("news/list", controller.list(model, "2"));
@@ -268,15 +279,15 @@ public class DashboardControllerTest {
     @Test
     void retainsInquiryAndSettingsFormsForConfirmation() throws BaseException {
         var session = new SessionComponent();
-        var inquiries = mock(InquiryComponent.class);
+        var inquiries = mock(InquiryManagementService.class);
         var category = new InquiryTypeMt();
         category.setInquiryType("00");
         category.setName("不具合");
         when(inquiries.getInquiryTypeMtList()).thenReturn(List.of(category));
-        var inquiryController = createController(InquiryController.class, session,
-                inquiries);
-        var settingController = createController(UserSettingController.class, null,
-                session);
+        var inquiryController = createBean(InquiryController.class, session,
+                new InquiryFormServiceImpl(inquiries, new InquiryWorkflowServiceImpl(inquiries)));
+        var settingController = createBean(UserSettingController.class,
+                new UserFormServiceImpl(null), session);
         var request = new MockHttpServletRequest();
         var inquiry = inquiryController.setUpForm(request);
         inquiry.setTitle("お問い合わせ");
@@ -306,8 +317,8 @@ public class DashboardControllerTest {
      */
     @Test
     void redisplaysRegistrationWhenTheAddressAlreadyExists() throws BaseException {
-        var users = mock(UserComponent.class);
-        var controller = createController(UserRegistController.class, users, null);
+        var users = mock(UserAccountService.class);
+        var controller = createBean(UserRegistController.class, new UserFormServiceImpl(users), null);
         var form = controller.setUpForm();
         form.setMailAddress("member@example.test");
         when(users.isExistByMailAddress(form.getMailAddress())).thenReturn(true);
@@ -337,18 +348,18 @@ public class DashboardControllerTest {
     }
 
     /**
-     * 各コントローラーを、検証で使用する依存関係を渡して生成する。
+     * 画面用の Bean を、検証で使用する依存関係を渡して生成する。
      *
      * @param <T>
-     *     コントローラーの型
-     * @param controllerType
-     *     検証対象のコントローラー
+     *     Beanの型
+     * @param beanType
+     *     検証対象のBean
      * @param dependencies
      *     コンストラクタに渡す依存関係
-     * @return 指定した依存関係で初期化したコントローラー
+     * @return 指定した依存関係で初期化したBean
      */
-    private <T> T createController(Class<T> controllerType, Object... dependencies) {
-        return instantiateClass(getResolvableConstructor(controllerType), dependencies);
+    private <T> T createBean(Class<T> beanType, Object... dependencies) {
+        return instantiateClass(getResolvableConstructor(beanType), dependencies);
     }
 
 }

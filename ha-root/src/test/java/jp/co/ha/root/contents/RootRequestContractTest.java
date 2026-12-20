@@ -16,7 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import jp.co.ha.business.component.InquiryComponent.Status;
+import jp.co.ha.business.inquiry.service.InquiryManagementService.Status;
+import jp.co.ha.business.user.type.RootRoleType;
 import jp.co.ha.root.contents.healthinfo.request.HealthInfoEditApiRequest;
 import jp.co.ha.root.contents.inquiry.request.InquiryEditApiRequest;
 import jp.co.ha.root.contents.news.request.NewsEditApiRequest;
@@ -25,7 +26,7 @@ import jp.co.ha.root.contents.note.request.NoteDeleteApiRequest;
 import jp.co.ha.root.contents.note.request.NoteEntryApiRequest;
 import jp.co.ha.root.contents.user.request.UserEditApiRequest;
 import jp.co.ha.root.type.RootApiResult;
-import jp.co.ha.root.type.RootRoleType;
+
 import tools.jackson.databind.json.JsonMapper;
 
 /**

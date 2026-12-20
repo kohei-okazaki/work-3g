@@ -6,8 +6,8 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
-import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
-import jp.co.ha.business.dto.HealthInfoRefDetailDto;
+import jp.co.ha.business.healthinfo.dto.HealthInfoRefDetailDto;
+import jp.co.ha.business.healthinfo.service.HealthHistoryService;
 import jp.co.ha.common.util.BeanUtil;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoRefDetailService;
@@ -22,16 +22,16 @@ import jp.co.ha.db.dto.CompositeHealthInfo;
 public class HealthInfoRefDetailServiceImpl implements HealthInfoRefDetailService {
 
     /** 健康情報 ID と利用者 ID を条件に健康情報の詳細を取得するサービス */
-    private final HealthInfoSearchService healthInfoSearchService;
+    private final HealthHistoryService history;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param healthInfoSearchService
+     * @param history
      *     健康情報 ID と利用者 ID を条件に健康情報の詳細を取得するサービス
      */
-    public HealthInfoRefDetailServiceImpl(HealthInfoSearchService healthInfoSearchService) {
-        this.healthInfoSearchService = healthInfoSearchService;
+    HealthInfoRefDetailServiceImpl(HealthHistoryService history) {
+        this.history = history;
     }
 
     @Override
@@ -39,8 +39,8 @@ public class HealthInfoRefDetailServiceImpl implements HealthInfoRefDetailServic
             HealthInfoRefDetailDto dto) {
 
         // 健康情報を検索
-        CompositeHealthInfo healthInfo = healthInfoSearchService
-                .findHealthInfoDetail(dto.getSeqHealthInfoId(), dto.getSeqUserId());
+        CompositeHealthInfo healthInfo = history
+                .detail(dto.getSeqHealthInfoId(), dto.getSeqUserId());
         if (healthInfo == null) {
             return Optional.empty();
         }

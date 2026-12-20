@@ -1,0 +1,26 @@
+package jp.co.ha.business.user.service;
+
+import java.util.List;
+
+import jp.co.ha.business.user.type.RootRoleType;
+import jp.co.ha.db.entity.RootLoginInfo;
+
+/**
+ * 管理者情報と権限明細の一括更新。
+ *
+ * @version 1.0.0
+ */
+public interface AdministratorUpdateService {
+
+    /**
+     * 対象管理者の存在を確認し、権限とログイン情報を一括で確定する。
+     *
+     * @param id
+     *     管理者 ID
+     * @param changes
+     *     変更内容
+     * @param roles
+     *     編集後の権限
+     */
+    void update(Long id, RootLoginInfo changes, List<RootRoleType> roles);
+}

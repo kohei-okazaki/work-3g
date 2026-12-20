@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
 
-import jp.co.ha.business.dto.NewsDto;
+import jp.co.ha.business.news.dto.NewsDto;
 
 /**
  * 保存済みのお知らせから許可した書式と絶対HTTPSリンクだけが残ることを検証する。

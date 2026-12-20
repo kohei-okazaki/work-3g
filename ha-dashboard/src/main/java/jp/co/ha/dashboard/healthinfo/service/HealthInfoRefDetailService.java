@@ -2,7 +2,7 @@ package jp.co.ha.dashboard.healthinfo.service;
 
 import java.util.Optional;
 
-import jp.co.ha.business.dto.HealthInfoRefDetailDto;
+import jp.co.ha.business.healthinfo.dto.HealthInfoRefDetailDto;
 
 /**
  * 健康情報詳細サービスインターフェース

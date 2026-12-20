@@ -1,19 +1,15 @@
 package jp.co.ha.root.contents.tools.controller;
 
-import java.util.List;
-import java.util.stream.Collectors;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import jp.co.ha.business.api.slack.SlackApiComponent;
-import jp.co.ha.business.db.crud.read.RootRoleMtSearchService;
-import jp.co.ha.db.entity.RootRoleMt;
 import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.tools.request.RoleMtListApiRequest;
 import jp.co.ha.root.contents.tools.response.RoleMtListApiResponse;
+import jp.co.ha.root.contents.tools.service.MasterService;
 
 /**
  * 権限マスタリスト取得APIコントローラ
@@ -24,23 +20,24 @@ import jp.co.ha.root.contents.tools.response.RoleMtListApiResponse;
 public class RoleMtListApiController
         extends BaseRootApiController<RoleMtListApiRequest, RoleMtListApiResponse> {
 
-    /** 管理者の登録・編集時に選択できる権限区分を取得するサービス */
-    private final RootRoleMtSearchService rootRoleMtSearchService;
+    /** 選択肢の取得 */
+    private final MasterService service;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
      * @param applicationProperties
-     *     一覧 API ごとの 1 ページあたりの表示件数を供給する設定
+     *     管理 API の設定
      * @param slack
-     *     管理 API で発生した異常を Slack に通知するためのコンポーネント
-     * @param rootRoleMtSearchService
-     *     管理者の登録・編集時に選択できる権限区分を取得するサービス
+     *     共通エラー通知
+     * @param service
+     *     選択肢の取得
      */
     public RoleMtListApiController(ApplicationProperties applicationProperties,
-            SlackApiComponent slack, RootRoleMtSearchService rootRoleMtSearchService) {
+            SlackApiComponent slack,
+            MasterService service) {
         super(applicationProperties, slack);
-        this.rootRoleMtSearchService = rootRoleMtSearchService;
+        this.service = service;
     }
 
     /**
@@ -52,16 +49,8 @@ public class RoleMtListApiController
      */
     @GetMapping(value = "roles")
     public ResponseEntity<RoleMtListApiResponse> get(RoleMtListApiRequest request) {
-
-        List<RootRoleMt> roleList = rootRoleMtSearchService.findAll();
         RoleMtListApiResponse response = getSuccessResponse();
-        response.setRoles(roleList.stream().map(e -> {
-            RoleMtListApiResponse.Role role = new RoleMtListApiResponse.Role();
-            role.setValue(e.getRole());
-            role.setLabel(e.getRoleName());
-            return role;
-        }).collect(Collectors.toList()));
-
+        service.roles(response);
         return ResponseEntity.ok(response);
     }
 

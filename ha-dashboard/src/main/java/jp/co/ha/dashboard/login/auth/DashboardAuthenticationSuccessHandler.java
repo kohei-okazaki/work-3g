@@ -10,9 +10,10 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 
-import jp.co.ha.business.component.annotation.MultiSubmitToken;
 import jp.co.ha.common.aws.AwsS3Component.AwsS3Key;
 import jp.co.ha.common.system.SessionComponent;
+import jp.co.ha.dashboard.security.DashboardAuthInfo;
+import jp.co.ha.dashboard.security.MultiSubmitToken;
 
 /**
  * 健康管理ダッシュボード認証成功時のハンドラークラス

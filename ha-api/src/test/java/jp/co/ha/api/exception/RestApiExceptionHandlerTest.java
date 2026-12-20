@@ -26,9 +26,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jp.co.ha.api.healthinfo.controller.HealthInfoReferenceApiController;
 import jp.co.ha.api.healthinfo.controller.HealthInfoRegistApiController;
+import jp.co.ha.api.healthinfo.service.HealthInfoReferenceService;
+import jp.co.ha.api.healthinfo.service.HealthInfoRegistService;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
-import jp.co.ha.business.api.healthinfoapp.service.HealthInfoReferenceService;
-import jp.co.ha.business.api.healthinfoapp.service.HealthInfoRegistService;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.common.exception.ApiException;
@@ -36,6 +36,7 @@ import jp.co.ha.common.exception.BaseErrorCode;
 import jp.co.ha.common.exception.CommonErrorCode;
 import jp.co.ha.common.log.Logger.LogLevel;
 import jp.co.ha.common.validator.BeanValidator;
+
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.exc.StreamReadException;
 import tools.jackson.databind.exc.InvalidFormatException;

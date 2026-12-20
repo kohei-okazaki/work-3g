@@ -1,0 +1,83 @@
+package jp.co.ha.api;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.*;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
+
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
+
+/**
+ * ha-api の本番クラスの配置と依存方向を検証する。
+ *
+ * @version 1.0.0
+ */
+public class ApiArchitectureTest {
+
+    /** テスト用の型を除いた検査対象 */
+    private static final JavaClasses CLASSES = new ClassFileImporter()
+            .withImportOption(new ImportOption.DoNotIncludeTests())
+            .importPackages("jp.co.ha");
+
+    /** 業務機能のパッケージ */
+    private static final String FEATURES = "jp.co.ha.api";
+
+    /**
+     * Controller が同じアプリの Service を経由し、永続化層を直接利用しないことを検証する。
+     */
+    @Test
+    void keepsWebLayerLocal() {
+        classes().that().resideInAPackage("jp.co.ha.api..")
+                .and().areMetaAnnotatedWith(org.springframework.stereotype.Controller.class)
+                .should().resideInAPackage(FEATURES + ".*.controller")
+                .andShould().dependOnClassesThat().resideInAPackage(FEATURES + ".*.service")
+                .check(CLASSES);
+        noClasses().that().resideInAPackage("jp.co.ha.api..controller..")
+                .should().dependOnClassesThat().resideInAPackage("jp.co.ha.business..service..")
+                .check(CLASSES);
+        noClasses().that().resideInAPackage("jp.co.ha.api..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "jp.co.ha.business.db.crud..", "jp.co.ha.db.mapper..")
+                .check(CLASSES);
+    }
+
+    /**
+     * Service の契約と実装を機能別に配置する。
+     */
+    @Test
+    void placesServicesByFeature() {
+        classes().that().resideInAPackage("jp.co.ha.api..")
+                .and().haveSimpleNameEndingWith("Service").and().areInterfaces()
+                .should().resideInAnyPackage(FEATURES + ".*.service")
+                .check(CLASSES);
+        classes().that().resideInAPackage("jp.co.ha.api..")
+                .and().haveSimpleNameEndingWith("ServiceImpl")
+                .should().resideInAnyPackage(FEATURES + ".*.service.impl")
+                .check(CLASSES);
+        classes().that().resideInAPackage("jp.co.ha.api..")
+                .and().areAnnotatedWith(org.springframework.stereotype.Service.class)
+                .should().haveSimpleNameEndingWith("ServiceImpl").check(CLASSES);
+    }
+
+    /**
+     * 検査対象の読み込みとモジュールの依存方向を確認する。
+     */
+    @Test
+    void checksModuleDependencies() {
+        assertTrue(CLASSES.contain(jp.co.ha.api.Application.class));
+        assertTrue(CLASSES.contain(jp.co.ha.business.config.BusinessConfig.class));
+        assertTrue(CLASSES.contain(jp.co.ha.db.config.DbConfig.class));
+        assertTrue(CLASSES.contain(jp.co.ha.common.config.CommonConfig.class));
+        noClasses().that().resideInAPackage("jp.co.ha.api..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "jp.co.ha.root..",
+                        "jp.co.ha.dashboard..",
+                        "jp.co.ha.batch..")
+                .check(CLASSES);
+        slices().matching("jp.co.ha.(*)..").should().beFreeOfCycles().check(CLASSES);
+        slices().matching("jp.co.ha.api.(*)..").should().beFreeOfCycles().check(CLASSES);
+    }
+}

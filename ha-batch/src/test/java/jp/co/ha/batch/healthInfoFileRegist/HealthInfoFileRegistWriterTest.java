@@ -16,10 +16,10 @@ import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.component.ApiLogComponent;
-import jp.co.ha.business.component.UserComponent;
 import jp.co.ha.business.dto.ApiLogQueuePayload;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
+import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.util.StringUtil;
 import jp.co.ha.common.web.api.ApiConnectInfo;
 import jp.co.ha.db.entity.User;
@@ -34,7 +34,7 @@ public class HealthInfoFileRegistWriterTest {
     /** 登録APIへの送信を記録する。 */
     private HealthInfoRegistApi api;
     /** ユーザ照会結果を制御する。 */
-    private UserComponent users;
+    private UserAccountService users;
     /** 登録先の設定。 */
     private HealthInfoProperties properties;
     /** 通信ログの送信先。 */

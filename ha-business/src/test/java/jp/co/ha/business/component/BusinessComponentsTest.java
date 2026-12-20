@@ -3,6 +3,7 @@ package jp.co.ha.business.component;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.beans.BeanUtils.*;
 
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
@@ -28,11 +29,14 @@ import jp.co.ha.business.api.node.request.HealthCheckApiRequest;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.track.HealthInfoMigrateApi;
 import jp.co.ha.business.api.track.request.HealthInfoMigrateApiRequest;
-import jp.co.ha.business.db.crud.create.ApiLogCreateService;
-import jp.co.ha.business.db.crud.create.InquiryManagementCreateService;
-import jp.co.ha.business.db.crud.read.NewsInfoSearchService;
+import jp.co.ha.business.db.crud.ApiLogCreateService;
+import jp.co.ha.business.db.crud.InquiryManagementWriteService;
+import jp.co.ha.business.db.crud.NewsInfoSearchService;
 import jp.co.ha.business.dto.ApiLogQueuePayload;
-import jp.co.ha.business.dto.InquiryDto;
+import jp.co.ha.business.inquiry.dto.InquiryDto;
+import jp.co.ha.business.inquiry.service.InquiryManagementService;
+import jp.co.ha.business.inquiry.service.impl.InquiryManagementServiceImpl;
+import jp.co.ha.business.news.service.impl.NewsPublicationServiceImpl;
 import jp.co.ha.common.aws.AwsProperties;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.aws.AwsSqsComponent;
@@ -43,6 +47,7 @@ import jp.co.ha.common.web.api.ApiConnectInfo;
 import jp.co.ha.db.entity.ApiLog;
 import jp.co.ha.db.entity.InquiryManagement;
 import jp.co.ha.db.entity.NewsInfo;
+
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -258,9 +263,9 @@ public class BusinessComponentsTest {
     void readsNewsContentFromS3InDatabaseOrder() throws BaseException {
         var search = mock(NewsInfoSearchService.class);
         var s3 = mock(AwsS3Component.class);
-        var news = new NewsComponent(new JsonReader(JsonMapper.builder().build()), null,
-                null, search, s3,
-                null);
+        var news =
+                instantiateClass(getResolvableConstructor(NewsPublicationServiceImpl.class),
+                        new JsonReader(JsonMapper.builder().build()), null, search, s3, null);
         var newest = new NewsInfo();
         newest.setS3Key("news/latest.json");
         var older = new NewsInfo();
@@ -297,11 +302,11 @@ public class BusinessComponentsTest {
      */
     @Test
     void storesInquiryBeforeNotifyingSlack() throws BaseException {
-        var create = mock(InquiryManagementCreateService.class);
+        var create = mock(InquiryManagementWriteService.class);
         var s3 = mock(AwsS3Component.class);
         var slack = mock(SlackApiComponent.class);
-        var inquiries = new InquiryComponent(null, create, null, null, null, s3, null,
-                slack);
+        var inquiries = instantiateClass(getResolvableConstructor(InquiryManagementServiceImpl.class),
+                null, create, null, null, s3, null, slack);
 
         inquiries.regist(new InquiryDto(19L, "title", "01", "message"));
 
@@ -318,7 +323,7 @@ public class BusinessComponentsTest {
         assertEquals(19L, entity.getValue().getSeqUserId());
         assertEquals("title", entity.getValue().getTitle());
         assertEquals("01", entity.getValue().getInquiryType());
-        assertEquals(InquiryComponent.Status.NOT_STARTED.getValue(),
+        assertEquals(InquiryManagementService.Status.NOT_STARTED.getValue(),
                 entity.getValue().getInquiryStatus());
         assertFalse(entity.getValue().getDeleteFlag());
     }

@@ -19,14 +19,16 @@ import jp.co.ha.business.api.node.response.BaseNodeApiResponse.Result;
 import jp.co.ha.business.api.node.response.BasicHealthInfoCalcApiResponse;
 import jp.co.ha.business.api.node.response.BreathingCapacityCalcApiResponse;
 import jp.co.ha.business.api.node.response.CalorieCalcApiResponse;
+import jp.co.ha.business.breathingcapacity.dto.BreathingCapacityParam;
+import jp.co.ha.business.breathingcapacity.dto.BreathingCapacityResult;
+import jp.co.ha.business.breathingcapacity.service.impl.BreathingCapacityCalculationServiceImpl;
+import jp.co.ha.business.calorie.dto.CalorieCalcParam;
+import jp.co.ha.business.calorie.dto.CalorieCalcResult;
+import jp.co.ha.business.calorie.service.impl.CalorieCalculationServiceImpl;
 import jp.co.ha.business.dto.ApiLogQueuePayload;
-import jp.co.ha.business.dto.BreathingCapacityParam;
-import jp.co.ha.business.dto.BreathingCapacityResult;
-import jp.co.ha.business.dto.CalorieCalcParam;
-import jp.co.ha.business.dto.CalorieCalcResult;
 import jp.co.ha.business.exception.BusinessErrorCode;
-import jp.co.ha.business.healthInfo.type.GenderType;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
+import jp.co.ha.business.type.GenderType;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.api.ApiConnectInfo;
@@ -80,7 +82,7 @@ public class CalculationApiComponentsTest {
     @Test
     void mapsBreathingCapacityInputAndResult() throws BaseException {
         var api = mock(BreathingCapacityCalcApi.class);
-        var component = new BreathingCapacityApiComponent(mock(ApiLogComponent.class),
+        var component = new BreathingCapacityCalculationServiceImpl(mock(ApiLogComponent.class),
                 api, properties());
         var reply = new BreathingCapacityCalcApiResponse();
         reply.setResult(Result.SUCCESS);
@@ -116,7 +118,7 @@ public class CalculationApiComponentsTest {
     @Test
     void retainsCalorieInputAndCalculationInResult() throws BaseException {
         var api = mock(CalorieCalcApi.class);
-        var component = new CalorieApiComponent(mock(ApiLogComponent.class), api,
+        var component = new CalorieCalculationServiceImpl(mock(ApiLogComponent.class), api,
                 properties());
         var reply = new CalorieCalcApiResponse();
         reply.setResult(Result.SUCCESS);

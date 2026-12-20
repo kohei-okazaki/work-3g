@@ -23,15 +23,16 @@ import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ErrorInfo
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.component.ApiLogComponent;
-import jp.co.ha.business.component.UserComponent;
 import jp.co.ha.business.dto.ApiLogQueuePayload;
-import jp.co.ha.business.dto.HealthInfoDto;
 import jp.co.ha.business.exception.BusinessErrorCode;
-import jp.co.ha.business.io.file.csv.model.HealthInfoCsvUploadModel;
+import jp.co.ha.business.healthinfo.dto.HealthInfoDto;
+import jp.co.ha.business.healthinfo.service.impl.HealthSubmissionServiceImpl;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
+import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.api.ApiConnectInfo;
+import jp.co.ha.dashboard.healthinfo.dto.HealthInfoCsvUploadModel;
 import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoFileRegistServiceImpl;
 import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoServiceImpl;
 import jp.co.ha.db.entity.User;
@@ -46,7 +47,7 @@ public class HealthInfoRegistrationServiceTest {
 
     /** 登録先の利用者検索 */
     @Mock
-    private UserComponent users;
+    private UserAccountService users;
     /** 健康情報登録API */
     @Mock
     private HealthInfoRegistApi api;
@@ -67,8 +68,12 @@ public class HealthInfoRegistrationServiceTest {
     /** 単票とCSVの登録サービスで外部連携先を共有する。 */
     @BeforeEach
     void setUp() {
-        single = new HealthInfoServiceImpl(mail, null, users, logs, api, properties);
-        batch = new HealthInfoFileRegistServiceImpl(logs, users, api, properties, null);
+        single =
+                new HealthInfoServiceImpl(mail, null,
+                        new HealthSubmissionServiceImpl(users, logs, api, properties));
+        batch =
+                new HealthInfoFileRegistServiceImpl(
+                        new HealthSubmissionServiceImpl(users, logs, api, properties), null);
     }
 
     /**

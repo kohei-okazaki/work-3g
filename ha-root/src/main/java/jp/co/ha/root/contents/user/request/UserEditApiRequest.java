@@ -9,13 +9,13 @@ import jakarta.validation.constraints.NotNull;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import jp.co.ha.business.user.type.RootRoleType;
 import jp.co.ha.common.log.annotation.Mask;
 import jp.co.ha.common.validator.LengthMode;
 import jp.co.ha.common.validator.annotation.Future;
 import jp.co.ha.common.validator.annotation.Length;
 import jp.co.ha.common.web.form.BaseApiRequest;
 import jp.co.ha.root.base.BaseRootApiRequest;
-import jp.co.ha.root.type.RootRoleType;
 
 /**
  * ユーザ編集APIリクエストクラス

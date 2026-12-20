@@ -5,9 +5,9 @@ import java.util.List;
 import org.springframework.data.domain.Pageable;
 
 import jp.co.ha.business.dto.HealthInfoReferenceDto;
-import jp.co.ha.business.io.file.csv.model.HealthInfoCsvDownloadModel;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.io.file.csv.CsvDownloadOptions;
+import jp.co.ha.dashboard.healthinfo.dto.HealthInfoCsvDownloadModel;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
 
 /**

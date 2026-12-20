@@ -3,6 +3,12 @@
 ## 概要
 健康管理アプリを管理するバックエンドサイト
 
+## 実装とテストの入口
+
+管理操作は [contents](src/main/java/jp/co/ha/root/contents/) の対象機能からたどる。`user` は管理者、`appuser` は一般利用者の管理を担当する。認証は `contents.auth` と `config` を確認する。
+
+配置と依存の検査は [RootArchitectureTest](src/test/java/jp/co/ha/root/RootArchitectureTest.java) で行う。[Java の検証手順](../ha-docs/verification.md) を参照する。
+
 ## API一覧
 - ヘルスチェックAPI：
     - 概要：管理者用APIサーバの起動状態を確認するAPI
@@ -26,7 +32,7 @@
 
 - Top情報(アカウント情報)取得API：
     - 概要：管理サイトTop画面情報の取得を行うAPI
-    - URL：/api/root/top/acount
+    - URL：/api/root/top/account
     - Method：GET
 
 - 管理ユーザ取得API：

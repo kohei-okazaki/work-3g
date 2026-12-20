@@ -19,12 +19,13 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 
-import jp.co.ha.business.component.UserComponent;
-import jp.co.ha.business.db.crud.read.AccountRecoverySearchService;
 import jp.co.ha.business.exception.DashboardErrorCode;
 import jp.co.ha.business.login.LoginCheck;
 import jp.co.ha.business.login.LoginCheckResult;
+import jp.co.ha.business.login.service.LoginVersionService;
+import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.exception.BaseException;
+import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.db.entity.User;
 
 /**
@@ -36,12 +37,12 @@ import jp.co.ha.db.entity.User;
 public class DashboardAuthenticationProvider implements AuthenticationProvider {
 
     /** メールアドレスによる利用者の検索とログイン状態の検証を行うコンポーネント */
-    private final UserComponent userComponent;
+    private final UserAccountService userComponent;
     /** パスワードとアカウント状態の判定 */
     private final LoginCheck loginCheck;
 
     /** 認証中にパスワードが更新されていない場合に回復バージョンを取得するサービス */
-    private final AccountRecoverySearchService accountRecoverySearchService;
+    private final LoginVersionService accountRecoverySearchService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -53,8 +54,8 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
      * @param accountRecoverySearchService
      *     認証中にパスワードが更新されていない場合に回復バージョンを取得するサービス
      */
-    public DashboardAuthenticationProvider(UserComponent userComponent, LoginCheck loginCheck,
-            AccountRecoverySearchService accountRecoverySearchService) {
+    public DashboardAuthenticationProvider(UserAccountService userComponent, LoginCheck loginCheck,
+            LoginVersionService accountRecoverySearchService) {
         this.userComponent = userComponent;
         this.loginCheck = loginCheck;
         this.accountRecoverySearchService = accountRecoverySearchService;

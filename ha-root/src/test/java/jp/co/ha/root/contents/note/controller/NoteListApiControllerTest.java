@@ -22,13 +22,14 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
-import jp.co.ha.business.db.crud.read.RootUserNoteInfoSearchService;
+import jp.co.ha.business.db.crud.RootUserNoteInfoSearchService;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.db.entity.RootUserNoteInfo;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.note.request.NoteListApiRequest;
+import jp.co.ha.root.contents.note.service.impl.NoteServiceTestFactory;
 
 /**
  * メモ一覧とページングの総件数が、同じ管理者ユーザの有効なメモを対象とすることを確認する。
@@ -63,7 +64,7 @@ public class NoteListApiControllerTest {
         var properties = mock(ApplicationProperties.class);
         when(properties.notePage()).thenReturn(5);
         var mvc = MockMvcBuilders.standaloneSetup(
-                new NoteListApiController(properties, null, search, storage)).build();
+                new NoteListApiController(properties, null, NoteServiceTestFactory.create(null, search, storage, null))).build();
 
         mvc.perform(get("/api/root/note").param("seq_login_id", "42").param("page", "1"))
                 .andExpect(status().isOk())
@@ -103,7 +104,7 @@ public class NoteListApiControllerTest {
                 .thenThrow(new IOException(note.getS3Key()));
         when(storage.getS3ObjectByKey(note.getS3Key())).thenReturn(stream);
         var mvc = MockMvcBuilders.standaloneSetup(
-                new NoteListApiController(properties, slack, search, storage)).build();
+                new NoteListApiController(properties, slack, NoteServiceTestFactory.create(null, search, storage, slack))).build();
 
         mvc.perform(get("/api/root/note").param("seq_login_id", "42"))
                 .andExpect(status().isInternalServerError())
@@ -140,8 +141,8 @@ public class NoteListApiControllerTest {
 
         ApplicationProperties properties = mock(ApplicationProperties.class);
         when(properties.notePage()).thenReturn(5);
-        NoteListApiController controller = new NoteListApiController(properties, null,
-                search, null);
+        NoteListApiController controller =
+                new NoteListApiController(properties, null, NoteServiceTestFactory.create(null, search, null, null));
 
         var response = controller.index(new NoteListApiRequest(), loginId, 0);
         var body = response.getBody();

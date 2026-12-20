@@ -47,10 +47,9 @@ import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.Account;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.api.slack.SlackApiComponent;
-import jp.co.ha.business.component.InquiryComponent;
-import jp.co.ha.business.component.UserComponent;
-import jp.co.ha.business.component.annotation.MultiSubmitToken;
-import jp.co.ha.business.db.crud.read.AccountRecoverySearchService;
+import jp.co.ha.business.db.crud.AccountRecoverySearchService;
+import jp.co.ha.business.inquiry.service.InquiryManagementService;
+import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.dashboard.DashboardMySqlTest;
 import jp.co.ha.dashboard.breathingcapacity.form.BreathingCapacityForm;
@@ -58,8 +57,10 @@ import jp.co.ha.dashboard.calorie.form.CalorieCalcForm;
 import jp.co.ha.dashboard.healthinfo.form.HealthInfoForm;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoFileRegistService;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoService;
+import jp.co.ha.dashboard.security.MultiSubmitToken;
 import jp.co.ha.db.dto.CompositeUser;
 import jp.co.ha.db.entity.User;
+
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -79,7 +80,7 @@ public class DashboardCsrfWebTest {
     private PasswordEncoder passwordEncoder;
     /** 認証とアカウント登録・更新の呼び出し先 */
     @MockitoBean
-    private UserComponent users;
+    private UserAccountService users;
     /** ログイン時と保護画面で照合する回復バージョンの取得先 */
     @MockitoBean
     private AccountRecoverySearchService accounts;
@@ -88,7 +89,7 @@ public class DashboardCsrfWebTest {
     private SlackApiComponent slack;
     /** 問い合わせの保存・メール送信先 */
     @MockitoBean
-    private InquiryComponent inquiries;
+    private InquiryManagementService inquiries;
     /** 健康情報の登録先 */
     @MockitoBean
     private HealthInfoService health;

@@ -13,15 +13,16 @@ import org.springframework.http.HttpStatus;
 
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
-import jp.co.ha.business.component.NewsComponent;
-import jp.co.ha.business.dto.NewsDto;
+import jp.co.ha.business.news.dto.NewsDto;
+import jp.co.ha.business.news.service.NewsPublicationService;
+import jp.co.ha.business.news.service.impl.NewsMaintenanceServiceImpl;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.entity.NewsInfo;
 import jp.co.ha.root.contents.news.request.NewsDeleteApiRequest;
 import jp.co.ha.root.contents.news.request.NewsEditApiRequest;
 import jp.co.ha.root.contents.news.request.NewsEntryApiRequest;
 import jp.co.ha.root.contents.news.service.NewsService;
-import jp.co.ha.root.contents.news.service.NewsServiceImpl;
+import jp.co.ha.root.contents.news.service.impl.NewsServiceImpl;
 import jp.co.ha.root.type.RootApiResult;
 
 /**
@@ -39,7 +40,7 @@ public class NewsMutationApiTest {
      */
     @Test
     void createsNewsWithMatchingTag() throws BaseException {
-        NewsComponent component = mock(NewsComponent.class);
+        NewsPublicationService component = mock(NewsPublicationService.class);
         NewsEntryApiController controller = new NewsEntryApiController(null, null,
                 service(component, mock(SlackApiComponent.class)));
         NewsEntryApiRequest request = new NewsEntryApiRequest();
@@ -72,7 +73,7 @@ public class NewsMutationApiTest {
      */
     @Test
     void updatesExistingNewsAtTheSameKey() throws BaseException {
-        NewsComponent component = mock(NewsComponent.class);
+        NewsPublicationService component = mock(NewsPublicationService.class);
         NewsInfo entity = new NewsInfo();
         entity.setS3Key("news/record");
         when(component.findById(42L)).thenReturn(Optional.of(entity));
@@ -101,7 +102,7 @@ public class NewsMutationApiTest {
      */
     @Test
     void deletesNewsBeforeReportingDeletion() throws BaseException {
-        NewsComponent component = mock(NewsComponent.class);
+        NewsPublicationService component = mock(NewsPublicationService.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
         NewsInfo entity = new NewsInfo();
         entity.setS3Key("news/record");
@@ -115,7 +116,7 @@ public class NewsMutationApiTest {
         assertEquals(RootApiResult.SUCCESS, response.getBody().getRootApiResult());
         var actions = inOrder(component, slack);
         actions.verify(component).findById(42L);
-        actions.verify(component).updateLongicalDelete(entity);
+        actions.verify(component).updateLogicalDelete(entity);
         actions.verify(component).remove("news/record");
         actions.verify(slack).send(ContentType.ROOT, "お知らせ情報ID=42を削除.");
     }
@@ -128,7 +129,7 @@ public class NewsMutationApiTest {
      */
     @Test
     void returnsFailureWhenNewsDoesNotExist() throws BaseException {
-        NewsComponent component = mock(NewsComponent.class);
+        NewsPublicationService component = mock(NewsPublicationService.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
         when(component.findById(42L)).thenReturn(Optional.empty());
         NewsDeleteApiController controller = new NewsDeleteApiController(null, null,
@@ -154,10 +155,10 @@ public class NewsMutationApiTest {
      *     Slack通知モック
      * @return コントローラーに設定するお知らせサービス
      */
-    private NewsService service(NewsComponent component, SlackApiComponent slack) {
-        NewsService service = instantiateClass(
-                getResolvableConstructor(NewsServiceImpl.class),
-                component, slack);
+    private NewsService service(NewsPublicationService component, SlackApiComponent slack) {
+        NewsService service = instantiateClass(getResolvableConstructor(NewsServiceImpl.class),
+                component, instantiateClass(getResolvableConstructor(NewsMaintenanceServiceImpl.class),
+                        component, slack));
         return service;
     }
 }

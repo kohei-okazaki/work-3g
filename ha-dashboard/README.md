@@ -3,6 +3,12 @@
 ## 概要
 健康管理アプリのダッシュボードを管理するプロジェクト
 
+## 実装とテストの入口
+
+[画面の機能別パッケージ](src/main/java/jp/co/ha/dashboard/) でフォーム、Controller、画面用 Service を確認する。認証主体は `security`、ログイン処理は `login.auth`、健康情報の入出力は `healthinfo.service` にある。
+
+配置と依存の検査は [DashboardArchitectureTest](src/test/java/jp/co/ha/dashboard/DashboardArchitectureTest.java) で行う。[Java の検証手順](../ha-docs/verification.md) を参照する。
+
 ## フロントエンドの開発
 
 Node.js 24.15.0（[.nvmrc](.nvmrc)）と npm 11.12.1 を使います。以下のコマンドはリポジトリルートで実行します。依存関係は [package-lock.json](package-lock.json) で固定します。

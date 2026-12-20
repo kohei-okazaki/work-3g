@@ -8,7 +8,7 @@ import org.jsoup.nodes.Element;
 import org.jsoup.safety.Cleaner;
 import org.jsoup.safety.Safelist;
 
-import jp.co.ha.business.dto.NewsDto;
+import jp.co.ha.business.news.dto.NewsDto;
 
 /**
  * お知らせの書式とリンクを表示時の許可リストに制限する。

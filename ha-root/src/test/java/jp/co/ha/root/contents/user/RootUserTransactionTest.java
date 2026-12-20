@@ -8,8 +8,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-import javax.sql.DataSource;
-
 import org.junit.jupiter.api.Test;
 import org.mybatis.spring.boot.autoconfigure.MybatisAutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -33,13 +31,14 @@ import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.business.cache.RootRoleMtCacheComponent;
 import jp.co.ha.business.component.UserWriteTransaction;
-import jp.co.ha.business.db.crud.create.impl.RootLoginInfoCreateServiceImpl;
-import jp.co.ha.business.db.crud.create.impl.RootUserRoleDetailMtCreateServiceImpl;
-import jp.co.ha.business.db.crud.create.impl.RootUserRoleMngMtCreateServiceImpl;
-import jp.co.ha.business.db.crud.delete.impl.RootUserRoleDetailMtDeleteServiceImpl;
-import jp.co.ha.business.db.crud.read.impl.RootLoginInfoSearchServiceImpl;
-import jp.co.ha.business.db.crud.read.impl.RootRoleMtSearchServiceImpl;
-import jp.co.ha.business.db.crud.update.impl.RootLoginInfoUpdateServiceImpl;
+import jp.co.ha.business.db.crud.impl.RootLoginInfoSearchServiceImpl;
+import jp.co.ha.business.db.crud.impl.RootLoginInfoWriteServiceImpl;
+import jp.co.ha.business.db.crud.impl.RootRoleMtSearchServiceImpl;
+import jp.co.ha.business.db.crud.impl.RootUserRoleDetailMtWriteServiceImpl;
+import jp.co.ha.business.db.crud.impl.RootUserRoleMngMtCreateServiceImpl;
+import jp.co.ha.business.user.service.impl.AdministratorRegistrationServiceImpl;
+import jp.co.ha.business.user.service.impl.AdministratorUpdateServiceImpl;
+import jp.co.ha.business.user.type.RootRoleType;
 import jp.co.ha.common.db.EntityCrypter;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.CommonErrorCode;
@@ -50,7 +49,10 @@ import jp.co.ha.root.contents.user.controller.UserEditApiController;
 import jp.co.ha.root.contents.user.controller.UserEntryApiController;
 import jp.co.ha.root.contents.user.request.UserEditApiRequest;
 import jp.co.ha.root.contents.user.request.UserEntryApiRequest;
-import jp.co.ha.root.type.RootRoleType;
+import jp.co.ha.root.contents.user.service.impl.AdministratorRegistrationApiServiceImpl;
+import jp.co.ha.root.contents.user.service.impl.AdministratorUpdateApiServiceImpl;
+
+import javax.sql.DataSource;
 
 /**
  * 管理者API、MyBatis、JDBCを通して、ログイン情報と権限の一括確定およびチェック例外時のロールバックを検証する。
@@ -238,14 +240,14 @@ public class RootUserTransactionTest {
     @TestConfiguration(proxyBeanMethods = false)
     @EnableAspectJAutoProxy(proxyTargetClass = true)
     @EnableConfigurationProperties(ApplicationProperties.class)
-    @Import({ DbConfig.class, UserWriteTransaction.class, UserEntryApiController.class,
-            UserEditApiController.class, RootLoginInfoCreateServiceImpl.class,
-            RootUserRoleDetailMtCreateServiceImpl.class,
+    @Import({ DbConfig.class, AdministratorUpdateApiServiceImpl.class,
+            AdministratorUpdateServiceImpl.class, AdministratorRegistrationApiServiceImpl.class,
+            AdministratorRegistrationServiceImpl.class, UserWriteTransaction.class, UserEntryApiController.class,
+            UserEditApiController.class, RootLoginInfoWriteServiceImpl.class,
+            RootUserRoleDetailMtWriteServiceImpl.class,
             RootUserRoleMngMtCreateServiceImpl.class,
-            RootUserRoleDetailMtDeleteServiceImpl.class,
             RootLoginInfoSearchServiceImpl.class,
-            RootRoleMtSearchServiceImpl.class, RootLoginInfoUpdateServiceImpl.class,
-            RootRoleMtCacheComponent.class })
+            RootRoleMtSearchServiceImpl.class, RootRoleMtCacheComponent.class })
     public static class DatabaseConfiguration {
     }
 }

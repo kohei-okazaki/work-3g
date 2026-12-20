@@ -9,9 +9,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-import jp.co.ha.business.db.crud.read.AccountRecoverySearchService;
+import jp.co.ha.business.login.service.LoginVersionService;
 import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
+import jp.co.ha.dashboard.security.DashboardAuthInfo;
 
 /**
  * 保護された画面を実行する前に認証本人と表示用IDの一致、およびDBの回復バージョンを確認する。
@@ -25,7 +26,7 @@ public class RecoveryVersionInterceptor implements HandlerInterceptor {
             .getLogger(RecoveryVersionInterceptor.class);
 
     /** DB上の最新の回復バージョンをキャッシュを介さず取得するサービス */
-    private final AccountRecoverySearchService accountRecoverySearchService;
+    private final LoginVersionService accountRecoverySearchService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -34,7 +35,7 @@ public class RecoveryVersionInterceptor implements HandlerInterceptor {
      *     DB上の最新の回復バージョンをキャッシュを介さず取得するサービス
      */
     public RecoveryVersionInterceptor(
-            AccountRecoverySearchService accountRecoverySearchService) {
+            LoginVersionService accountRecoverySearchService) {
         this.accountRecoverySearchService = accountRecoverySearchService;
     }
 

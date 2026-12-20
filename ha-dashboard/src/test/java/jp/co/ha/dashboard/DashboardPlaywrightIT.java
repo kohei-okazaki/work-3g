@@ -28,26 +28,28 @@ import jp.co.ha.business.api.healthinfoapp.HealthInfoRegistApi;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
-import jp.co.ha.business.api.healthinfoapp.service.HealthInfoRegistService;
 import jp.co.ha.business.api.node.response.BasicHealthInfoCalcApiResponse;
+import jp.co.ha.business.breathingcapacity.dto.BreathingCapacityResult;
+import jp.co.ha.business.breathingcapacity.service.BreathingCapacityCalculationService;
+import jp.co.ha.business.calorie.dto.CalorieCalcResult;
+import jp.co.ha.business.calorie.service.CalorieCalculationService;
 import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.component.BasicHealthInfoCalcApiComponent;
-import jp.co.ha.business.component.BreathingCapacityApiComponent;
-import jp.co.ha.business.component.CalorieApiComponent;
-import jp.co.ha.business.component.InquiryComponent;
-import jp.co.ha.business.component.NewsComponent;
-import jp.co.ha.business.dto.BreathingCapacityResult;
-import jp.co.ha.business.dto.CalorieCalcResult;
-import jp.co.ha.business.dto.NewsDto;
-import jp.co.ha.business.healthInfo.type.GenderType;
-import jp.co.ha.business.recovery.AccountRecoveryService;
-import jp.co.ha.business.recovery.AccountRecoveryService.ConfirmedPassword;
+import jp.co.ha.business.healthinfo.service.HealthApiAccessService;
+import jp.co.ha.business.healthinfo.service.HealthRegistrationService;
+import jp.co.ha.business.inquiry.service.InquiryManagementService;
+import jp.co.ha.business.news.dto.NewsDto;
+import jp.co.ha.business.news.service.NewsPublicationService;
 import jp.co.ha.business.recovery.RecoveryGrant;
-import jp.co.ha.business.recovery.RecoveryMailQueueService;
+import jp.co.ha.business.recovery.dto.ConfirmedPassword;
+import jp.co.ha.business.recovery.service.AccountRecoveryService;
+import jp.co.ha.business.recovery.service.RecoveryMailQueueService;
+import jp.co.ha.business.type.GenderType;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.aws.AwsSesComponent;
 import jp.co.ha.common.crypt.AesCrypter;
 import jp.co.ha.common.exception.BaseException;
+import jp.co.ha.common.util.BeanUtil;
 import jp.co.ha.common.web.api.ApiConnectInfo;
 import jp.co.ha.db.entity.InquiryTypeMt;
 
@@ -78,16 +80,16 @@ public class DashboardPlaywrightIT {
     private BasicHealthInfoCalcApiComponent calculator;
     /** お知らせの取得元を固定し、表示時の無害化と開閉は実際の画面で検証する。 */
     @MockitoBean
-    private NewsComponent news;
+    private NewsPublicationService news;
     /** カロリー計算の外部通信を置き換える。 */
     @MockitoBean
-    private CalorieApiComponent calories;
+    private CalorieCalculationService calories;
     /** 肺活量計算の外部通信を置き換える。 */
     @MockitoBean
-    private BreathingCapacityApiComponent breathing;
+    private BreathingCapacityCalculationService breathing;
     /** 問い合わせの選択肢を固定し、保存・通知をテスト環境内に限定する。 */
     @MockitoBean
-    private InquiryComponent inquiry;
+    private InquiryManagementService inquiry;
     /** 回復用メールを実際には配信しない。 */
     @MockitoBean
     private RecoveryMailQueueService recoveryMail;
@@ -113,6 +115,8 @@ public class DashboardPlaywrightIT {
      *
      * @param port
      *     組み込みサーバーのポート
+     * @param access
+     *     API 利用判定
      * @param service
      *     登録APIの利用判定と保存処理
      * @throws Exception
@@ -120,7 +124,7 @@ public class DashboardPlaywrightIT {
      */
     @Test
     void runsBrowsers(@LocalServerPort int port,
-            @Autowired HealthInfoRegistService service) throws Exception {
+            @Autowired HealthRegistrationService service, @Autowired HealthApiAccessService access) throws Exception {
         when(crypter.encrypt(anyString())).thenAnswer(call -> call.getArgument(0));
         when(crypter.decrypt(anyString())).thenAnswer(call -> call.getArgument(0));
         var uploads = new ConcurrentHashMap<String, byte[]>();
@@ -131,7 +135,7 @@ public class DashboardPlaywrightIT {
         }).when(storage).putFile(anyString(), any(MultipartFile.class));
         when(storage.getS3ObjectByKey(anyString())).thenAnswer(
                 call -> new ByteArrayInputStream(uploads.remove(call.getArgument(0))));
-        configureRegistration(service);
+        configureRegistration(service, access);
         when(calories.calc(any())).thenReturn(new CalorieCalcResult(30, GenderType.MALE,
                 new BigDecimal("170"), new BigDecimal("65"), new BigDecimal("500"),
                 new BigDecimal("1200"), new BigDecimal("1700")));
@@ -175,12 +179,14 @@ public class DashboardPlaywrightIT {
     /**
      * HTTPのパスとヘッダーから所有者とAPIキーを渡し、実際の登録サービスで保存する。
      *
+     * @param access
+     *     API 利用判定
      * @param service
      *     登録APIの業務処理
      * @throws BaseException
      *     APIの代替処理の準備に失敗した場合
      */
-    private void configureRegistration(HealthInfoRegistService service) throws BaseException {
+    private void configureRegistration(HealthRegistrationService service, HealthApiAccessService access) throws BaseException {
         var calculation = new BasicHealthInfoCalcApiResponse();
         var values = new BasicHealthInfoCalcApiResponse.BasicHealthInfo();
         values.setBmi(new BigDecimal("22.491"));
@@ -193,9 +199,16 @@ public class DashboardPlaywrightIT {
             String[] path = connection.getUrlSupplier().get().split("/");
             request.setSeqUserId(Long.valueOf(path[path.length - 2]));
             request.setApiKey(connection.getHeaderMap().get(ApiConnectInfo.X_API_KEY));
-            service.checkRequest(request);
+            access.checkApiUse(request.getSeqUserId(), request.getApiKey());
             var response = new HealthInfoRegistApiResponse();
-            service.execute(request, response);
+            var saved = service.register(request.getSeqUserId(), request.getHeight(),
+                    request.getWeight(), request.getTransactionId());
+            var result = new HealthInfoRegistApiResponse.HealthInfo();
+            BeanUtil.copy(saved, result);
+            response.setHealthInfo(result);
+            var account = new HealthInfoRegistApiResponse.Account();
+            account.setSeqUserId(request.getSeqUserId());
+            response.setAccount(account);
             response.setResultType(ResultType.SUCCESS);
             return response;
         });

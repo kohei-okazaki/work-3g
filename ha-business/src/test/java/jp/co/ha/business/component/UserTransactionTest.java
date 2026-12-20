@@ -12,8 +12,6 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 
-import javax.sql.DataSource;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -39,24 +37,25 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate;
 
 import jp.co.ha.business.config.PasswordConfig;
-import jp.co.ha.business.db.crud.create.HealthInfoFileSettingCreateService;
-import jp.co.ha.business.db.crud.create.impl.HealthInfoFileSettingCreateServiceImpl;
-import jp.co.ha.business.db.crud.create.impl.UserCreateServiceImpl;
-import jp.co.ha.business.db.crud.create.impl.UserHealthGoalCreateServiceImpl;
-import jp.co.ha.business.db.crud.read.impl.HealthInfoFileSettingSearchServiceImpl;
-import jp.co.ha.business.db.crud.read.impl.UserHealthGoalSelectServiceImpl;
-import jp.co.ha.business.db.crud.read.impl.UserSearchServiceImpl;
-import jp.co.ha.business.db.crud.update.impl.HealthInfoFileSettingUpdateServiceImpl;
-import jp.co.ha.business.db.crud.update.impl.UserHealthGoalUpdateServiceImpl;
-import jp.co.ha.business.db.crud.update.impl.UserUpdateServiceImpl;
-import jp.co.ha.business.dto.UserDto;
+import jp.co.ha.business.db.crud.HealthInfoFileSettingWriteService;
+import jp.co.ha.business.db.crud.impl.HealthInfoFileSettingSearchServiceImpl;
+import jp.co.ha.business.db.crud.impl.HealthInfoFileSettingWriteServiceImpl;
+import jp.co.ha.business.db.crud.impl.UserHealthGoalSelectServiceImpl;
+import jp.co.ha.business.db.crud.impl.UserHealthGoalWriteServiceImpl;
+import jp.co.ha.business.db.crud.impl.UserSearchServiceImpl;
+import jp.co.ha.business.db.crud.impl.UserWriteServiceImpl;
 import jp.co.ha.business.exception.BusinessErrorCode;
 import jp.co.ha.business.exception.BusinessException;
+import jp.co.ha.business.user.dto.UserDto;
+import jp.co.ha.business.user.service.UserAccountService;
+import jp.co.ha.business.user.service.impl.UserAccountServiceImpl;
 import jp.co.ha.common.crypt.Crypter;
 import jp.co.ha.common.db.EntityCrypterImpl;
 import jp.co.ha.common.io.encodeanddecode.Sha256HashEncoder;
 import jp.co.ha.db.config.DbConfig;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
+
+import javax.sql.DataSource;
 
 /**
  * 自動構成されたトランザクションマネージャーを使い、MyBatisとDB共通AOPを通る書き込みを検証する。
@@ -72,7 +71,7 @@ public class UserTransactionTest {
     void commitsUserAndBothRelatedRows() {
         withDatabase((context, jdbc) -> {
             assertDoesNotThrow(
-                    () -> context.getBean(UserComponent.class).executeRegistUser(user()));
+                    () -> context.getBean(UserAccountService.class).executeRegistUser(user()));
 
             assertEquals(1,
                     jdbc.queryForObject(
@@ -100,7 +99,7 @@ public class UserTransactionTest {
                     + " ADD CONSTRAINT REJECT_REGISTRATION CHECK (SEQ_USER_ID < 0)");
 
             var error = assertThrows(BusinessException.class,
-                    () -> context.getBean(UserComponent.class).executeRegistUser(user()));
+                    () -> context.getBean(UserAccountService.class).executeRegistUser(user()));
 
             assertEquals(BusinessErrorCode.USER_REGIST_ERROR, error.getErrorCode());
             assertCheckConstraintViolation(error);
@@ -119,7 +118,7 @@ public class UserTransactionTest {
     @Test
     void rollsBackUserUpdateAndCommitsRetry() {
         withDatabase((context, jdbc) -> {
-            var component = context.getBean(UserComponent.class);
+            var component = context.getBean(UserAccountService.class);
             var registration = user();
             var encoder = context.getBean(PasswordEncoder.class);
             assertDoesNotThrow(() -> component.executeRegistUser(registration));
@@ -200,7 +199,7 @@ public class UserTransactionTest {
     void joinsExistingTransaction() {
         withDatabase((context, jdbc) -> {
             var transaction = context.getBean(TransactionTemplate.class);
-            var component = context.getBean(UserComponent.class);
+            var component = context.getBean(UserAccountService.class);
             transaction.executeWithoutResult(status -> {
                 assertDoesNotThrow(() -> component.executeRegistUser(user()));
                 assertEquals(1,
@@ -334,15 +333,13 @@ public class UserTransactionTest {
      */
     @Configuration(proxyBeanMethods = false)
     @EnableAspectJAutoProxy(proxyTargetClass = true)
-    @Import({ DbConfig.class, PasswordConfig.class, UserComponent.class,
+    @Import({ DbConfig.class, PasswordConfig.class, UserAccountServiceImpl.class,
             UserWriteTransaction.class,
-            UserCreateServiceImpl.class,
-            UserSearchServiceImpl.class, UserUpdateServiceImpl.class,
-            HealthInfoFileSettingCreateServiceImpl.class,
+            UserWriteServiceImpl.class,
+            UserSearchServiceImpl.class, HealthInfoFileSettingWriteServiceImpl.class,
             HealthInfoFileSettingSearchServiceImpl.class,
-            HealthInfoFileSettingUpdateServiceImpl.class,
-            UserHealthGoalCreateServiceImpl.class, UserHealthGoalSelectServiceImpl.class,
-            UserHealthGoalUpdateServiceImpl.class, EntityCrypterImpl.class,
+            UserHealthGoalWriteServiceImpl.class, UserHealthGoalSelectServiceImpl.class,
+            EntityCrypterImpl.class,
             Sha256HashEncoder.class,
             TransactionalWriter.class })
     public static class UserTransactionConfiguration {
@@ -356,7 +353,7 @@ public class UserTransactionTest {
     public static class TransactionalWriter {
 
         /** MyBatis経由でファイル設定を登録する業務サービス。 */
-        private final HealthInfoFileSettingCreateService SETTINGS;
+        private final HealthInfoFileSettingWriteService SETTINGS;
 
         /**
          * テスト対象の書き込みサービスを受け取る。
@@ -364,7 +361,7 @@ public class UserTransactionTest {
          * @param settings
          *     ファイル設定を保存するサービス
          */
-        public TransactionalWriter(HealthInfoFileSettingCreateService settings) {
+        public TransactionalWriter(HealthInfoFileSettingWriteService settings) {
             this.SETTINGS = settings;
         }
 

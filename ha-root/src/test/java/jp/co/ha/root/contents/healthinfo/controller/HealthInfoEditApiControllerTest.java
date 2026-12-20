@@ -25,15 +25,18 @@ import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.component.BasicHealthInfoCalcApiComponent;
-import jp.co.ha.business.db.crud.read.BmiRangeMtSearchService;
-import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
-import jp.co.ha.business.db.crud.update.HealthInfoUpdateService;
+import jp.co.ha.business.db.crud.BmiRangeMtSearchService;
+import jp.co.ha.business.db.crud.HealthInfoSearchService;
+import jp.co.ha.business.db.crud.HealthInfoWriteService;
 import jp.co.ha.business.exception.BusinessErrorCode;
+import jp.co.ha.business.healthinfo.calculator.HealthMeasurementCalculator;
+import jp.co.ha.business.healthinfo.service.impl.HealthRevisionServiceImpl;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.entity.BmiRangeMt;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.root.contents.healthinfo.request.HealthInfoEditApiRequest;
+import jp.co.ha.root.contents.healthinfo.service.impl.HealthEditServiceImpl;
 import jp.co.ha.root.type.RootApiResult;
 
 /**
@@ -46,7 +49,7 @@ public class HealthInfoEditApiControllerTest {
     /** 編集対象の利用者と健康情報の組み合わせを照合するモック */
     private final HealthInfoSearchService SEARCH = mock(HealthInfoSearchService.class);
     /** 計算結果の保存と、入力エラー時の書き込み抑止を確認するモック */
-    private final HealthInfoUpdateService UPDATE = mock(HealthInfoUpdateService.class);
+    private final HealthInfoWriteService UPDATE = mock(HealthInfoWriteService.class);
     /** 計算API呼び出しに対応するトランザクションIDを返すモック */
     private final ApiLogComponent LOG = mock(ApiLogComponent.class);
     /** 計算結果に対応するBMI区分を供給するモック */
@@ -58,8 +61,10 @@ public class HealthInfoEditApiControllerTest {
     /** エラーハンドラーによる管理者向け通知を受けるモック */
     private final SlackApiComponent SLACK = mock(SlackApiComponent.class);
     /** 直接呼び出しとMVCの両方で使用する対象コントローラー */
-    private HealthInfoEditApiController controller = new HealthInfoEditApiController(null,
-            SLACK, LOG, CALCULATOR, BMI_RANGES, SEARCH, UPDATE);
+    private HealthInfoEditApiController controller =
+            new HealthInfoEditApiController(null, SLACK, new HealthEditServiceImpl(
+                    new HealthRevisionServiceImpl(LOG,
+                            new HealthMeasurementCalculator(BMI_RANGES, CALCULATOR), SEARCH, UPDATE)));
     /** JSONの変換を含む編集APIの入口 */
     private MockMvc mvc;
 

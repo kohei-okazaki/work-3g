@@ -3,6 +3,10 @@
 ## 概要
 健康管理アプリで共通で利用する外部ライブラリを管理するpomプロジェクト
 
+## アーキテクチャの検証
+
+ArchUnit は親 POM のテスト用依存で、各モジュールの `*ArchitectureTest` を既存の JUnit と同じ Maven フェーズで実行する。[全件検証と結果の確認](../ha-docs/verification.md) を参照する。
+
 ## サーバサイド言語
 Java 25
 

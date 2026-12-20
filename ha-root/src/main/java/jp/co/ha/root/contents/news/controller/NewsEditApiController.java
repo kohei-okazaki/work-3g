@@ -1,7 +1,5 @@
 package jp.co.ha.root.contents.news.controller;
 
-import java.util.Optional;
-
 import jakarta.validation.Valid;
 
 import org.springframework.http.MediaType;
@@ -13,7 +11,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.db.entity.NewsInfo;
 import jp.co.ha.root.base.BaseRootApiController;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.news.request.NewsEditApiRequest;
@@ -64,16 +61,10 @@ public class NewsEditApiController
             @PathVariable(name = "seq_news_info_id", required = true) Long seqNewsInfoId,
             @Valid @RequestBody NewsEditApiRequest request) throws BaseException {
 
-        // お知らせ情報を検索
-        Optional<NewsInfo> optional = service.getNews(seqNewsInfoId);
-        if (!optional.isPresent()) {
+        if (!service.updateNews(seqNewsInfoId, request)) {
             return ResponseEntity.badRequest()
                     .body(getErrorResponse("news_info is not found"));
         }
-
-        // お知らせ情報を更新する
-        service.updateNews(optional, request);
-
         return ResponseEntity.ok(getSuccessResponse());
     }
 

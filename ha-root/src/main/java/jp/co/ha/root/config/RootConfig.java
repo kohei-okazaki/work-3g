@@ -20,7 +20,7 @@ import jp.co.ha.db.config.DbConfig;
         "jp.co.ha.root.config",
         "jp.co.ha.root.base.*",
         "jp.co.ha.root.contents.*.controller",
-        "jp.co.ha.root.contents.*.component" })
+        "jp.co.ha.root.contents.*.service" })
 // commonプロジェクトなどのbean定義を読込
 @Import({
         CommonConfig.class,

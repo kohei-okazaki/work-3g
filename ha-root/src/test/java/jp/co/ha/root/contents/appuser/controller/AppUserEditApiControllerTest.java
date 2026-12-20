@@ -10,10 +10,12 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 
-import jp.co.ha.business.component.UserComponent;
+import jp.co.ha.business.appuser.service.impl.AppUserMaintenanceServiceImpl;
+import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.entity.User;
 import jp.co.ha.root.contents.appuser.request.AppUserEditApiRequest;
+import jp.co.ha.root.contents.appuser.service.impl.AppUserEditServiceImpl;
 import jp.co.ha.root.type.RootApiResult;
 
 /**
@@ -31,10 +33,11 @@ public class AppUserEditApiControllerTest {
      */
     @Test
     void updatesExistingUserWithRequestData() throws BaseException {
-        UserComponent users = mock(UserComponent.class);
+        UserAccountService users = mock(UserAccountService.class);
         when(users.findById(42L)).thenReturn(Optional.of(new User()));
-        AppUserEditApiController controller = new AppUserEditApiController(null, null,
-                users);
+        AppUserEditApiController controller =
+                new AppUserEditApiController(null, null, new AppUserEditServiceImpl(
+                        new AppUserMaintenanceServiceImpl(users)));
         AppUserEditApiRequest request = new AppUserEditApiRequest();
         request.setMailAddress("fixture@example.test");
         request.setPasswordExpire(LocalDate.of(2027, 1, 1));
@@ -58,10 +61,11 @@ public class AppUserEditApiControllerTest {
      */
     @Test
     void rejectsUnregisteredUser() throws BaseException {
-        UserComponent users = mock(UserComponent.class);
+        UserAccountService users = mock(UserAccountService.class);
         when(users.findById(42L)).thenReturn(Optional.empty());
-        AppUserEditApiController controller = new AppUserEditApiController(null, null,
-                users);
+        AppUserEditApiController controller =
+                new AppUserEditApiController(null, null, new AppUserEditServiceImpl(
+                        new AppUserMaintenanceServiceImpl(users)));
 
         var response = controller.edit(42L, new AppUserEditApiRequest());
 

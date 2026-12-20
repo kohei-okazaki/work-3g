@@ -18,16 +18,16 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
-import jp.co.ha.business.db.crud.create.RootUserNoteInfoCreateService;
-import jp.co.ha.business.db.crud.read.RootUserNoteInfoSearchService;
-import jp.co.ha.business.db.crud.update.RootUserNoteInfoUpdateService;
+import jp.co.ha.business.db.crud.RootUserNoteInfoSearchService;
+import jp.co.ha.business.db.crud.RootUserNoteInfoWriteService;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.aws.AwsS3Component.AwsS3Key;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.entity.RootUserNoteInfo;
-import jp.co.ha.root.contents.news.request.NewsDeleteApiRequest;
+import jp.co.ha.root.contents.note.request.NoteDeleteApiRequest;
 import jp.co.ha.root.contents.note.request.NoteEditApiRequest;
 import jp.co.ha.root.contents.note.request.NoteEntryApiRequest;
+import jp.co.ha.root.contents.note.service.impl.NoteServiceTestFactory;
 import jp.co.ha.root.type.RootApiResult;
 
 /**
@@ -47,14 +47,14 @@ public class NoteMutationApiTest {
     void storesNoteBodyAndPersistsTheSameKey() throws BaseException {
         AwsS3Component s3 = mock(AwsS3Component.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
-        RootUserNoteInfoCreateService create = mock(RootUserNoteInfoCreateService.class);
+        RootUserNoteInfoWriteService create = mock(RootUserNoteInfoWriteService.class);
         doAnswer(invocation -> {
             RootUserNoteInfo entity = invocation.getArgument(0);
             entity.setSeqRootUserNoteInfoId(54L);
             return null;
         }).when(create).create(any(RootUserNoteInfo.class));
-        NoteEntryApiController controller = new NoteEntryApiController(null, slack,
-                create, s3);
+        NoteEntryApiController controller =
+                new NoteEntryApiController(null, slack, NoteServiceTestFactory.create(create, null, s3, slack));
         NoteEntryApiRequest request = new NoteEntryApiRequest();
         request.setSeqRootLoginInfoId(42L);
         request.setTitle("引き継ぎ");
@@ -95,9 +95,9 @@ public class NoteMutationApiTest {
     void appliesNoteTitleUtf8LimitBeforeStoringBody(int count, int expectedStatus)
             throws Exception {
         AwsS3Component s3 = mock(AwsS3Component.class);
-        RootUserNoteInfoCreateService create = mock(RootUserNoteInfoCreateService.class);
-        NoteEntryApiController controller = new NoteEntryApiController(null,
-                mock(SlackApiComponent.class), create, s3);
+        RootUserNoteInfoWriteService create = mock(RootUserNoteInfoWriteService.class);
+        NoteEntryApiController controller =
+                new NoteEntryApiController(null, mock(SlackApiComponent.class), NoteServiceTestFactory.create(create, null, s3, mock(SlackApiComponent.class)));
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
         String title = "あ".repeat(9) + "a".repeat(count);
 
@@ -131,10 +131,10 @@ public class NoteMutationApiTest {
     @Test
     void rejectsOversizedUtf8TitleBeforeEditingNote() throws Exception {
         var search = mock(RootUserNoteInfoSearchService.class);
-        var update = mock(RootUserNoteInfoUpdateService.class);
+        var update = mock(RootUserNoteInfoWriteService.class);
         var s3 = mock(AwsS3Component.class);
-        var controller = new NoteEditApiController(null, mock(SlackApiComponent.class),
-                search, update, s3);
+        var controller =
+                new NoteEditApiController(null, mock(SlackApiComponent.class), NoteServiceTestFactory.create(update, search, s3, mock(SlackApiComponent.class)));
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
         mvc.perform(put("/api/root/note/54")
@@ -159,14 +159,13 @@ public class NoteMutationApiTest {
     @Test
     void editsNoteWithoutChangingItsKey() throws BaseException {
         RootUserNoteInfoSearchService search = mock(RootUserNoteInfoSearchService.class);
-        RootUserNoteInfoUpdateService update = mock(RootUserNoteInfoUpdateService.class);
+        RootUserNoteInfoWriteService update = mock(RootUserNoteInfoWriteService.class);
         AwsS3Component s3 = mock(AwsS3Component.class);
         RootUserNoteInfo existing = new RootUserNoteInfo();
         existing.setS3Key("notes/existing.txt");
         when(search.findById(54L)).thenReturn(Optional.of(existing));
-        NoteEditApiController controller = new NoteEditApiController(null,
-                mock(SlackApiComponent.class),
-                search, update, s3);
+        NoteEditApiController controller =
+                new NoteEditApiController(null, mock(SlackApiComponent.class), NoteServiceTestFactory.create(update, search, s3, mock(SlackApiComponent.class)));
         NoteEditApiRequest request = new NoteEditApiRequest();
         request.setTitle("新タイトル");
         request.setDetail("new detail");
@@ -192,10 +191,10 @@ public class NoteMutationApiTest {
     void rejectsMissingNoteBeforeEditing() throws BaseException {
         RootUserNoteInfoSearchService search = mock(RootUserNoteInfoSearchService.class);
         when(search.findById(54L)).thenReturn(Optional.empty());
-        RootUserNoteInfoUpdateService update = mock(RootUserNoteInfoUpdateService.class);
+        RootUserNoteInfoWriteService update = mock(RootUserNoteInfoWriteService.class);
         AwsS3Component s3 = mock(AwsS3Component.class);
-        NoteEditApiController controller = new NoteEditApiController(null, null, search,
-                update, s3);
+        NoteEditApiController controller =
+                new NoteEditApiController(null, null, NoteServiceTestFactory.create(update, search, s3, null));
 
         var response = controller.edit(54L, new NoteEditApiRequest());
 
@@ -211,17 +210,17 @@ public class NoteMutationApiTest {
     @Test
     void marksNoteAsDeletedBeforeNotifying() {
         RootUserNoteInfoSearchService search = mock(RootUserNoteInfoSearchService.class);
-        RootUserNoteInfoUpdateService update = mock(RootUserNoteInfoUpdateService.class);
+        RootUserNoteInfoWriteService update = mock(RootUserNoteInfoWriteService.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
         RootUserNoteInfo existing = new RootUserNoteInfo();
         existing.setSeqRootUserNoteInfoId(54L);
         existing.setS3Key("notes/existing.txt");
         existing.setDeleteFlag(false);
         when(search.findById(54L)).thenReturn(Optional.of(existing));
-        NoteDeleteApiController controller = new NoteDeleteApiController(null, slack,
-                search, update);
+        NoteDeleteApiController controller =
+                new NoteDeleteApiController(null, slack, NoteServiceTestFactory.create(update, search, null, slack));
 
-        var response = controller.delete(new NewsDeleteApiRequest(), 54L);
+        var response = controller.delete(new NoteDeleteApiRequest(), 54L);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(RootApiResult.SUCCESS, response.getBody().getRootApiResult());

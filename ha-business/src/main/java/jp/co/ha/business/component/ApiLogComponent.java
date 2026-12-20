@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse;
 import jp.co.ha.business.api.node.response.BaseNodeApiResponse;
 import jp.co.ha.business.api.track.response.BaseTrackApiResponse;
-import jp.co.ha.business.db.crud.create.ApiLogCreateService;
+import jp.co.ha.business.db.crud.ApiLogCreateService;
 import jp.co.ha.business.dto.ApiLogQueuePayload;
 import jp.co.ha.common.aws.AwsProperties;
 import jp.co.ha.common.aws.AwsSqsComponent;
@@ -35,7 +35,7 @@ public class ApiLogComponent {
     /** API通信ログの送信先キュー名を参照するための設定 */
     private final AwsProperties awsProps;
     /** 書き込みリクエストの本文をJSONへ変換するリーダー */
-    private JsonReader jsonReader;
+    private final JsonReader jsonReader;
 
     /**
      * API通信ログの本文をJSONに変換するリーダーを設定する。

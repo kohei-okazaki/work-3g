@@ -24,7 +24,8 @@ import jp.co.ha.business.api.track.request.BaseTrackApiRequest;
 import jp.co.ha.business.api.track.request.HealthInfoMigrateApiRequest;
 import jp.co.ha.business.api.track.response.BaseTrackApiResponse;
 import jp.co.ha.business.api.track.response.HealthInfoMigrateApiResponse;
-import jp.co.ha.business.healthInfo.type.GenderType;
+import jp.co.ha.business.type.GenderType;
+
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 

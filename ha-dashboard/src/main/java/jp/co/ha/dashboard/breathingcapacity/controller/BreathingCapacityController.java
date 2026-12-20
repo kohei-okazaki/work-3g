@@ -2,8 +2,6 @@ package jp.co.ha.dashboard.breathingcapacity.controller;
 
 import static jp.co.ha.dashboard.view.DashboardView.BREATHING_CAPACITY_CALC;
 
-import java.util.Optional;
-
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
@@ -17,17 +15,12 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-import jp.co.ha.business.component.BreathingCapacityApiComponent;
-import jp.co.ha.business.component.UserComponent;
-import jp.co.ha.business.dto.BreathingCapacityParam;
-import jp.co.ha.business.dto.BreathingCapacityResult;
 import jp.co.ha.business.exception.BusinessException;
-import jp.co.ha.business.healthInfo.type.GenderType;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.controller.BaseWebController;
 import jp.co.ha.dashboard.breathingcapacity.form.BreathingCapacityForm;
-import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.dashboard.breathingcapacity.service.BreathingCapacityFormService;
+import jp.co.ha.dashboard.security.DashboardAuthInfo;
 
 /**
  * 健康管理_肺活量計算画面コントローラ
@@ -38,22 +31,17 @@ import jp.co.ha.db.entity.User;
 @RequestMapping("breathingcapacity")
 public class BreathingCapacityController implements BaseWebController {
 
-    /** 年齢、性別、身長をもとに肺活量を計算するコンポーネント */
-    private final BreathingCapacityApiComponent component;
-    /** 利用者の性別を取得し、生年月日から年齢を算出するコンポーネント */
-    private final UserComponent userComponent;
+    /** 肺活量計算フォームの処理 */
+    private final BreathingCapacityFormService service;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param component
-     *     年齢、性別、身長をもとに肺活量を計算するコンポーネント
-     * @param userComponent
-     *     利用者の性別を取得し、生年月日から年齢を算出するコンポーネント
+     * @param service
+     *     肺活量計算フォームの処理
      */
-    BreathingCapacityController(BreathingCapacityApiComponent component, UserComponent userComponent) {
-        this.component = component;
-        this.userComponent = userComponent;
+    public BreathingCapacityController(BreathingCapacityFormService service) {
+        this.service = service;
     }
 
     /**
@@ -68,15 +56,7 @@ public class BreathingCapacityController implements BaseWebController {
     @ModelAttribute("breathingCapacityForm")
     public BreathingCapacityForm setUpForm(HttpServletRequest request)
             throws BusinessException {
-        BreathingCapacityForm form = new BreathingCapacityForm();
-
-        Long seqUserId = DashboardAuthInfo.requireUserId(request);
-        Optional<User> user = userComponent.findById(seqUserId);
-
-        form.setAge(userComponent.getAge(user.get().getBirthDate()));
-        form.setGender(user.get().getGenderType().toString());
-
-        return form;
+        return service.initial(DashboardAuthInfo.requireUserId(request));
     }
 
     /**
@@ -116,15 +96,7 @@ public class BreathingCapacityController implements BaseWebController {
 
         Long seqUserId = DashboardAuthInfo.requireUserId(request);
 
-        Optional<User> user = userComponent.findById(seqUserId);
-
-        BreathingCapacityParam param = new BreathingCapacityParam(form.getAge(),
-                GenderType.of(user.get().getGenderType().intValue()), form.getHeight());
-
-        BreathingCapacityResult calcResult = component.calc(param);
-
-        model.addAttribute("calcResult", calcResult);
-
+        model.addAttribute("calcResult", service.calculate(seqUserId, form));
         return getView(model, BREATHING_CAPACITY_CALC);
     }
 

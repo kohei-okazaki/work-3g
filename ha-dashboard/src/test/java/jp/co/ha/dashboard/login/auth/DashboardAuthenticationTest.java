@@ -18,12 +18,14 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import jp.co.ha.business.component.UserComponent;
 import jp.co.ha.business.config.PasswordConfig;
-import jp.co.ha.business.db.crud.read.AccountRecoverySearchService;
+import jp.co.ha.business.db.crud.AccountRecoverySearchService;
 import jp.co.ha.business.exception.DashboardErrorCode;
 import jp.co.ha.business.login.LoginCheck;
+import jp.co.ha.business.login.service.impl.LoginVersionServiceImpl;
+import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.system.SessionComponent;
+import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.db.entity.User;
 
 /**
@@ -49,12 +51,13 @@ public class DashboardAuthenticationTest {
         user.setDeleteFlag(false);
         user.setPasswordExpire(LocalDate.of(2099, 1, 1));
 
-        UserComponent users = mock(UserComponent.class);
+        UserAccountService users = mock(UserAccountService.class);
         when(users.findByMailAddress(user.getMailAddress())).thenReturn(Optional.of(user));
         var accounts = mock(AccountRecoverySearchService.class);
         when(accounts.findLoginVersion(42L, user.getPassword())).thenReturn(3L);
-        DashboardAuthenticationProvider provider = new DashboardAuthenticationProvider(users,
-                new LoginCheck(encoder), accounts);
+        DashboardAuthenticationProvider provider =
+                new DashboardAuthenticationProvider(users, new LoginCheck(encoder),
+                        new LoginVersionServiceImpl(accounts));
 
         var input = UsernamePasswordAuthenticationToken.unauthenticated(
                 user.getMailAddress(), "Example123");
@@ -118,7 +121,7 @@ public class DashboardAuthenticationTest {
         var authentication = UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities());
         var accounts = mock(AccountRecoverySearchService.class);
         when(accounts.findCurrentVersion(42L)).thenReturn(2L, 3L);
-        var interceptor = new RecoveryVersionInterceptor(accounts);
+        var interceptor = new RecoveryVersionInterceptor(new LoginVersionServiceImpl(accounts));
         var request = new MockHttpServletRequest();
         request.setContextPath("/dashboard");
         var session = (MockHttpSession) request.getSession();

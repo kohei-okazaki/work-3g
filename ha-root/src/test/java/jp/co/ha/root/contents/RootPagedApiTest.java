@@ -21,14 +21,18 @@ import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import jp.co.ha.business.api.service.ApiLogSearchService;
 import jp.co.ha.business.api.slack.SlackApiComponent;
-import jp.co.ha.business.component.InquiryComponent;
-import jp.co.ha.business.component.NewsComponent;
-import jp.co.ha.business.db.crud.read.ApiLogSearchService;
-import jp.co.ha.business.db.crud.read.BatchJobSearchService;
-import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
-import jp.co.ha.business.db.crud.read.UserSearchService;
-import jp.co.ha.business.dto.NewsDto;
+import jp.co.ha.business.appuser.service.impl.AdminAccountQueryServiceImpl;
+import jp.co.ha.business.db.crud.HealthInfoSearchService;
+import jp.co.ha.business.db.crud.UserSearchService;
+import jp.co.ha.business.healthinfo.service.impl.AdminHealthQueryServiceImpl;
+import jp.co.ha.business.inquiry.service.InquiryManagementService;
+import jp.co.ha.business.inquiry.service.impl.InquiryWorkflowServiceImpl;
+import jp.co.ha.business.job.service.BatchJobSearchService;
+import jp.co.ha.business.news.dto.NewsDto;
+import jp.co.ha.business.news.service.NewsPublicationService;
+import jp.co.ha.business.news.service.impl.NewsMaintenanceServiceImpl;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.dto.CompositeHealthInfo;
@@ -42,27 +46,27 @@ import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.api.controller.ApiLogListApiController;
 import jp.co.ha.root.contents.api.request.ApiLogListApiRequest;
 import jp.co.ha.root.contents.api.service.ApiLogService;
-import jp.co.ha.root.contents.api.service.ApiLogServiceImpl;
+import jp.co.ha.root.contents.api.service.impl.ApiLogServiceImpl;
 import jp.co.ha.root.contents.appuser.controller.AppUserListApiController;
 import jp.co.ha.root.contents.appuser.request.AppUserListApiRequest;
 import jp.co.ha.root.contents.appuser.service.AppUserService;
-import jp.co.ha.root.contents.appuser.service.AppUserServiceImpl;
+import jp.co.ha.root.contents.appuser.service.impl.AppUserServiceImpl;
 import jp.co.ha.root.contents.healthinfo.controller.HealthInfoListApiController;
 import jp.co.ha.root.contents.healthinfo.request.HealthInfoListApiRequest;
 import jp.co.ha.root.contents.healthinfo.service.HealthInfoService;
-import jp.co.ha.root.contents.healthinfo.service.HealthInfoServiceImpl;
+import jp.co.ha.root.contents.healthinfo.service.impl.HealthInfoServiceImpl;
 import jp.co.ha.root.contents.inquiry.controller.InquiryListApiController;
 import jp.co.ha.root.contents.inquiry.request.InquiryListApiRequest;
 import jp.co.ha.root.contents.inquiry.service.InquiryService;
-import jp.co.ha.root.contents.inquiry.service.InquiryServiceImpl;
+import jp.co.ha.root.contents.inquiry.service.impl.InquiryServiceImpl;
 import jp.co.ha.root.contents.job.controller.JobListApiController;
 import jp.co.ha.root.contents.job.request.JobListApiRequest;
 import jp.co.ha.root.contents.job.service.JobService;
-import jp.co.ha.root.contents.job.service.JobServiceImpl;
+import jp.co.ha.root.contents.job.service.impl.JobServiceImpl;
 import jp.co.ha.root.contents.news.controller.NewsListApiController;
 import jp.co.ha.root.contents.news.request.NewsListApiRequest;
 import jp.co.ha.root.contents.news.service.NewsService;
-import jp.co.ha.root.contents.news.service.NewsServiceImpl;
+import jp.co.ha.root.contents.news.service.impl.NewsServiceImpl;
 import jp.co.ha.root.type.RootApiResult;
 
 /**
@@ -235,7 +239,7 @@ public class RootPagedApiTest {
         user.setEnclosureCharFlag(false);
         when(search.findAll(any(SelectOption.class))).thenReturn(List.of(user));
         when(search.countBySeqUserId(null)).thenReturn(12L);
-        AppUserService service = new AppUserServiceImpl(search);
+        AppUserService service = new AppUserServiceImpl(new AdminAccountQueryServiceImpl(search));
         var properties = mock(ApplicationProperties.class);
         when(properties.accountPage()).thenReturn(5);
         var controller = new AppUserListApiController(properties, null, service);
@@ -268,7 +272,7 @@ public class RootPagedApiTest {
         when(search.findHealthInfoDetailList(any(SelectOption.class)))
                 .thenReturn(List.of(healthy, unknown));
         when(search.countByHealthInfoIdAndSeqUserId(null, null)).thenReturn(12L);
-        HealthInfoService service = new HealthInfoServiceImpl(search);
+        HealthInfoService service = new HealthInfoServiceImpl(new AdminHealthQueryServiceImpl(search));
         var properties = mock(ApplicationProperties.class);
         when(properties.healthinfoPage()).thenReturn(5);
         var controller = new HealthInfoListApiController(properties, null, service);
@@ -294,14 +298,15 @@ public class RootPagedApiTest {
      */
     @Test
     void listsInquiriesWithBodyAndLabels() throws BaseException {
-        InquiryComponent component = mock(InquiryComponent.class);
+        InquiryManagementService component = mock(InquiryManagementService.class);
         CompositeInquiry inquiry = new CompositeInquiry(31L, 4L, 7L, "01", "対応中", "02", "質問", null, null,
                 null, null);
         when(component.getInquiryList(any(SelectOption.class)))
                 .thenReturn(List.of(inquiry));
         when(component.getInquiryBody(inquiry)).thenReturn("本文");
         when(component.count()).thenReturn(12L);
-        InquiryService service = new InquiryServiceImpl(component);
+        InquiryService service = new InquiryServiceImpl(component,
+                new InquiryWorkflowServiceImpl(component));
         var properties = mock(ApplicationProperties.class);
         when(properties.inquiryPage()).thenReturn(5);
         var controller = new InquiryListApiController(properties, null, service);
@@ -376,7 +381,7 @@ public class RootPagedApiTest {
      */
     @Test
     void listsNewsWithStoredBodyAndTag() throws BaseException {
-        NewsComponent component = mock(NewsComponent.class);
+        NewsPublicationService component = mock(NewsPublicationService.class);
         NewsInfo entity = new NewsInfo();
         entity.setSeqNewsInfoId(22L);
         entity.setS3Key("news/sample");
@@ -391,14 +396,14 @@ public class RootPagedApiTest {
         when(component.findAll(any(SelectOption.class))).thenReturn(List.of(entity));
         when(component.getNewsDto("news/sample")).thenReturn(dto);
         when(component.count()).thenReturn(12L);
-        NewsService service = instantiateClass(
-                getResolvableConstructor(NewsServiceImpl.class),
-                component, null);
+        NewsService service = instantiateClass(getResolvableConstructor(NewsServiceImpl.class),
+                component, instantiateClass(getResolvableConstructor(NewsMaintenanceServiceImpl.class),
+                        component, null));
         var properties = mock(ApplicationProperties.class);
         when(properties.newsPage()).thenReturn(5);
         var controller = instantiateClass(
                 getResolvableConstructor(NewsListApiController.class),
-                properties, null, service);
+                        properties, null, service);
 
         var body = assertSecondPage(controller.index(new NewsListApiRequest(), 1),
                 "news");

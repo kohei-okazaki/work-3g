@@ -19,6 +19,7 @@
     <poi-version>6.0.0</poi-version>
     <mybatis-spring-boot-starter-version>4.1.0</mybatis-spring-boot-starter-version>
     <okhttp-version>5.5.1</okhttp-version>
+    <archunit-version>1.5.1</archunit-version>
     <json-schema-validator-version>2.0.0</json-schema-validator-version>
 
     <maven-compiler-version>3.11.0</maven-compiler-version>
@@ -161,6 +162,12 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.tngtech.archunit</groupId>
+      <artifactId>archunit</artifactId>
+      <version>${archunit-version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>

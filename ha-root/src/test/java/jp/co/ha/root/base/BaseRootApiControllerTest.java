@@ -25,11 +25,15 @@ import org.springframework.web.servlet.NoHandlerFoundException;
 
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
-import jp.co.ha.business.component.UserComponent;
-import jp.co.ha.business.db.crud.read.RootUserNoteInfoSearchService;
+import jp.co.ha.business.appuser.service.impl.AppUserMaintenanceServiceImpl;
+import jp.co.ha.business.db.crud.RootUserNoteInfoSearchService;
+import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.root.contents.appuser.controller.AppUserEditApiController;
+import jp.co.ha.root.contents.appuser.service.impl.AppUserEditServiceImpl;
 import jp.co.ha.root.contents.note.controller.NoteListApiController;
+import jp.co.ha.root.contents.note.service.impl.NoteServiceTestFactory;
 import jp.co.ha.root.type.RootApiResult;
+
 import tools.jackson.databind.exc.InvalidFormatException;
 
 /**
@@ -49,7 +53,9 @@ public class BaseRootApiControllerTest {
     @ValueSource(classes = { BigDecimal.class, Integer.class, Long.class, Double.class })
     void reportsMalformedNumber(Class<?> type) {
         var slack = mock(SlackApiComponent.class);
-        var controller = new AppUserEditApiController(null, slack, null);
+        var controller =
+                new AppUserEditApiController(null, slack, new AppUserEditServiceImpl(
+                        new AppUserMaintenanceServiceImpl(null)));
         var cause = mock(InvalidFormatException.class);
         doReturn(type).when(cause).getTargetType();
         var failure = new HttpMessageNotReadableException("invalid", cause,
@@ -70,7 +76,9 @@ public class BaseRootApiControllerTest {
     @Test
     void hidesUnsupportedFormatDetails() {
         var slack = mock(SlackApiComponent.class);
-        var controller = new AppUserEditApiController(null, slack, null);
+        var controller =
+                new AppUserEditApiController(null, slack, new AppUserEditServiceImpl(
+                        new AppUserMaintenanceServiceImpl(null)));
         var cause = mock(InvalidFormatException.class);
         doReturn(Boolean.class).when(cause).getTargetType();
         var failure = new HttpMessageNotReadableException("internal", cause,
@@ -102,10 +110,11 @@ public class BaseRootApiControllerTest {
             "'{',500,unexpected error." })
     void distinguishesMalformedDateFromBrokenJson(String payload, int code,
             String message) throws Exception {
-        var users = mock(UserComponent.class);
+        var users = mock(UserAccountService.class);
         var slack = mock(SlackApiComponent.class);
         var mvc = MockMvcBuilders
-                .standaloneSetup(new AppUserEditApiController(null, slack, users))
+                .standaloneSetup(new AppUserEditApiController(null, slack, new AppUserEditServiceImpl(
+                        new AppUserMaintenanceServiceImpl(users))))
                 .build();
 
         mvc.perform(put("/api/root/account/42").contentType(MediaType.APPLICATION_JSON)
@@ -125,7 +134,9 @@ public class BaseRootApiControllerTest {
     @Test
     void mapsDateAndRoutingExceptionsToBadRequests() {
         var slack = mock(SlackApiComponent.class);
-        var controller = new AppUserEditApiController(null, slack, null);
+        var controller =
+                new AppUserEditApiController(null, slack, new AppUserEditServiceImpl(
+                        new AppUserMaintenanceServiceImpl(null)));
         var date = new DateTimeParseException("invalid", "sample", 0);
         var route = new NoHandlerFoundException("GET", "/unknown", new HttpHeaders());
 
@@ -149,10 +160,11 @@ public class BaseRootApiControllerTest {
      */
     @Test
     void returnsFieldErrorsBeforeCallingUserComponent() throws Exception {
-        UserComponent users = mock(UserComponent.class);
+        UserAccountService users = mock(UserAccountService.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
-        AppUserEditApiController controller = new AppUserEditApiController(null, slack,
-                users);
+        AppUserEditApiController controller =
+                new AppUserEditApiController(null, slack, new AppUserEditServiceImpl(
+                        new AppUserMaintenanceServiceImpl(users)));
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
         mvc.perform(put("/api/root/account/42")
@@ -178,10 +190,11 @@ public class BaseRootApiControllerTest {
      */
     @Test
     void describesInvalidPathParameterInFailureEnvelope() throws Exception {
-        UserComponent users = mock(UserComponent.class);
+        UserAccountService users = mock(UserAccountService.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
-        AppUserEditApiController controller = new AppUserEditApiController(null, slack,
-                users);
+        AppUserEditApiController controller =
+                new AppUserEditApiController(null, slack, new AppUserEditServiceImpl(
+                        new AppUserMaintenanceServiceImpl(users)));
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
         mvc.perform(put("/api/root/account/unknown")
@@ -211,7 +224,7 @@ public class BaseRootApiControllerTest {
         SlackApiComponent slack = mock(SlackApiComponent.class);
         NoteListApiController controller = instantiateClass(
                 getResolvableConstructor(NoteListApiController.class),
-                null, slack, search, null);
+                        null, slack, NoteServiceTestFactory.create(null, search, null, slack));
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
         mvc.perform(get("/api/root/note"))
@@ -231,7 +244,7 @@ public class BaseRootApiControllerTest {
         SlackApiComponent slack = mock(SlackApiComponent.class);
         NoteListApiController controller = instantiateClass(
                 getResolvableConstructor(NoteListApiController.class),
-                null, slack, null, null);
+                        null, slack, null);
         var failure = mock(MissingServletRequestParameterException.class);
         when(failure.getParameterName()).thenReturn("seq_login_id");
 

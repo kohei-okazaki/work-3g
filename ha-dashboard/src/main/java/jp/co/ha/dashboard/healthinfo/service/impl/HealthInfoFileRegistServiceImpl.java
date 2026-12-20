@@ -8,23 +8,16 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
-import jp.co.ha.business.api.healthinfoapp.HealthInfoRegistApi;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
-import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
-import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
-import jp.co.ha.business.component.ApiLogComponent;
-import jp.co.ha.business.component.UserComponent;
-import jp.co.ha.business.dto.ApiLogQueuePayload;
 import jp.co.ha.business.exception.BusinessException;
-import jp.co.ha.business.io.file.csv.model.HealthInfoCsvUploadModel;
-import jp.co.ha.business.io.file.properties.HealthInfoProperties;
+import jp.co.ha.business.healthinfo.service.HealthSubmissionService;
+import jp.co.ha.business.healthinfo.validator.HealthSubmissionValidator;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.common.validator.ValidateErrorResult;
 import jp.co.ha.common.validator.ValidateErrorResult.ValidateError;
-import jp.co.ha.common.web.api.ApiConnectInfo;
+import jp.co.ha.dashboard.healthinfo.dto.HealthInfoCsvUploadModel;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoFileRegistService;
-import jp.co.ha.db.entity.User;
 
 /**
  * 健康情報ファイル入力画面サービス実装クラス
@@ -34,38 +27,22 @@ import jp.co.ha.db.entity.User;
 @Service
 public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistService {
 
-    /** CSV の行ごとの登録に通信ログ用 ID を割り当て、送受信内容をキューに登録するコンポーネント */
-    private final ApiLogComponent apiLogComponent;
-    /** 健康情報登録 API の認証に使用する利用者の API キーを取得するコンポーネント */
-    private final UserComponent userComponent;
-    /** 健康情報登録API */
-    private final HealthInfoRegistApi registApi;
-    /** 健康情報登録 API の接続先 URL を供給する設定 */
-    private final HealthInfoProperties prop;
-    /** アップロードする CSV の各値が入力制約を満たすか検証するバリデーター */
+    /** 健康情報の登録依頼 */
+    private final HealthSubmissionService submission;
+    /** CSV の形式検証 */
     private final BeanValidator validator;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param apiLogComponent
-     *     CSV の行ごとの登録に通信ログ用 ID を割り当て、送受信内容をキューに登録するコンポーネント
-     * @param userComponent
-     *     健康情報登録 API の認証に使用する利用者の API キーを取得するコンポーネント
-     * @param registApi
-     *     健康情報登録API
-     * @param prop
-     *     健康情報登録 API の接続先 URL を供給する設定
+     * @param submission
+     *     健康情報の登録依頼
      * @param validator
-     *     アップロードする CSV の各値が入力制約を満たすか検証するバリデーター
+     *     CSV の形式検証
      */
-    public HealthInfoFileRegistServiceImpl(ApiLogComponent apiLogComponent,
-            UserComponent userComponent, HealthInfoRegistApi registApi, HealthInfoProperties prop,
+    public HealthInfoFileRegistServiceImpl(HealthSubmissionService submission,
             BeanValidator validator) {
-        this.apiLogComponent = apiLogComponent;
-        this.userComponent = userComponent;
-        this.registApi = registApi;
-        this.prop = prop;
+        this.submission = submission;
         this.validator = validator;
     }
 
@@ -77,10 +54,7 @@ public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistServ
             HealthInfoCsvUploadModel model = modelList.get(i);
             ValidateErrorResult result = validator.validate(model);
 
-            // 相関チェック
-            if (!String.valueOf(seqUserId).equals(model.getSeqUserId())) {
-                throw new BusinessException(ILLEGAL_ACCESS_ERROR, ++i + "行目のユーザIDが不正です");
-            }
+            HealthSubmissionValidator.verifyRow(model.getSeqUserId(), seqUserId, i + 1);
             if (result.hasError()) {
                 ValidateError error = result.getFirst();
                 throw new BusinessException(ILLEGAL_ACCESS_ERROR,
@@ -92,36 +66,7 @@ public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistServ
     @Override
     public RegistrationResult regist(List<HealthInfoCsvUploadModel> modelList, Long seqUserId)
             throws BaseException {
-
-        // ユーザ情報.APIキーを設定
-        User user = userComponent.findById(seqUserId).get();
-
-        ApiConnectInfo connectInfo = new ApiConnectInfo()
-                .withHeader(ApiConnectInfo.X_API_KEY, user.getApiKey())
-                .withUrlSupplier(
-                        () -> prop.healthInfoApiUrl() + seqUserId + "/healthinfo");
-
-        int successCount = 0;
-        for (HealthInfoRegistApiRequest request : toRequestList(modelList)) {
-
-            // トランザクションIDを採番
-            String transactionId = apiLogComponent.transactionId();
-
-            request.setTransactionId(transactionId);
-
-            HealthInfoRegistApiResponse response = registApi.callApi(request,
-                    connectInfo);
-
-            ApiLogQueuePayload payload = apiLogComponent
-                    .getPayload4AppApi(registApi, connectInfo, request, response,
-                            transactionId);
-            apiLogComponent.registQueue(payload);
-
-            if (ResultType.SUCCESS == response.getResultType()) {
-                successCount++;
-            }
-        }
-
+        int successCount = submission.submitAll(() -> toRequestList(modelList), seqUserId);
         return new RegistrationResult(successCount, modelList.size() - successCount);
     }
 

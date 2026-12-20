@@ -20,10 +20,10 @@ import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.business.component.ApiLogComponent;
-import jp.co.ha.business.component.UserComponent;
 import jp.co.ha.business.dto.ApiLogQueuePayload;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
+import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.util.CollectionUtil;
 import jp.co.ha.common.util.StringUtil;
 import jp.co.ha.common.web.api.ApiConnectInfo;
@@ -42,7 +42,7 @@ public class HealthInfoFileRegistWriter
     /** 健康情報を登録するAPIクライアント */
     private HealthInfoRegistApi api;
     /** 登録要求に必要なユーザのAPIキーを参照するコンポーネント */
-    private UserComponent userComponent;
+    private UserAccountService userComponent;
     /** 健康情報登録APIの接続先を取得するための設定 */
     private HealthInfoProperties prop;
     /** 登録APIの通信ログを組み立ててキューへ登録するコンポーネント */
@@ -67,7 +67,7 @@ public class HealthInfoFileRegistWriter
      *     登録できた健康情報のIDをステップ終了時に通知するコンポーネント
      */
     public HealthInfoFileRegistWriter(HealthInfoRegistApi api,
-            UserComponent userComponent, HealthInfoProperties prop,
+            UserAccountService userComponent, HealthInfoProperties prop,
             ApiLogComponent apiCommunicationDataComponent,
             SlackApiComponent slack) {
         this.api = api;

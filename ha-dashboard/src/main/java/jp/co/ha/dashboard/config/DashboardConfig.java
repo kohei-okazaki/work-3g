@@ -21,13 +21,13 @@ import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.util.HttpSessionMutexListener;
 
-import jp.co.ha.business.component.DashboardAuthInterceptor;
 import jp.co.ha.business.config.BusinessConfig;
 import jp.co.ha.business.login.LoginCheck;
-import jp.co.ha.business.recovery.impl.AccountRecoveryServiceImpl;
-import jp.co.ha.business.recovery.impl.RecoveryMailQueueServiceImpl;
 import jp.co.ha.business.recovery.RecoverySettings;
+import jp.co.ha.business.recovery.service.impl.AccountRecoveryServiceImpl;
+import jp.co.ha.business.recovery.service.impl.RecoveryMailQueueServiceImpl;
 import jp.co.ha.common.config.CommonConfig;
+import jp.co.ha.dashboard.login.auth.DashboardAuthInterceptor;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationFailureHandler;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationProvider;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationSuccessHandler;
@@ -53,6 +53,7 @@ import jp.co.ha.db.config.DbConfig;
         DbConfig.class,
         BusinessConfig.class,
         LoginCheck.class,
+        DashboardAuthInterceptor.class,
         AccountRecoveryServiceImpl.class,
         RecoveryMailQueueServiceImpl.class,
         RecoveryVersionInterceptor.class

@@ -30,12 +30,6 @@ spotbugs	ha-business	jp.co.ha.business.api.slack.SlackConnectionData	EI_EXPOSE_R
 spotbugs	ha-business	jp.co.ha.business.api.slack.SlackConnectionData	EI_EXPOSE_REP2	3d0578adb4d4a26aa80b3f324bb421c1
 spotbugs	ha-business	jp.co.ha.business.api.track.request.HealthInfoMigrateApiRequest	EI_EXPOSE_REP	382652f6f639b8faf641e0b33eea36e4
 spotbugs	ha-business	jp.co.ha.business.api.track.request.HealthInfoMigrateApiRequest	EI_EXPOSE_REP2	d701171cc888ccd464c278abdb17c84d
-spotbugs	ha-business	jp.co.ha.business.dto.NewsDto	EI_EXPOSE_REP	d19c8be21fd19de526a2b8be4a69bf2c
-spotbugs	ha-business	jp.co.ha.business.dto.NewsDto	EI_EXPOSE_REP2	ca390718f13ed45fa084bfd9e9ae7770
-spotbugs	ha-business	jp.co.ha.business.healthInfo.HealthInfoGraphModel	EI_EXPOSE_REP	448a08da92a51c9c3723d7c4e60a5fc3
-spotbugs	ha-business	jp.co.ha.business.healthInfo.HealthInfoGraphModel	EI_EXPOSE_REP	aa952224c6bfd9cd04cfb50d202afac7
-spotbugs	ha-business	jp.co.ha.business.healthInfo.HealthInfoGraphModel	EI_EXPOSE_REP	b97810cf4734247ba7549afa2cdf2d01
-spotbugs	ha-business	jp.co.ha.business.healthInfo.HealthInfoGraphModel	EI_EXPOSE_REP	ff0b01b7f533ff0d34a491f192623fc6
 spotbugs	ha-business	jp.co.ha.business.io.file.excel.model.HealthInfoExcelComponent	EI_EXPOSE_REP	a779b76d54a67d1e44576132d642af65
 spotbugs	ha-business	jp.co.ha.business.io.file.excel.model.HealthInfoExcelComponent	EI_EXPOSE_REP2	1de506f0607e653d95d8052ad0374dcb
 spotbugs	ha-business	jp.co.ha.business.io.file.excel.model.ReferenceExcelComponent	EI_EXPOSE_REP	e4248f5c8a6818c5ba2fc6a5c8b262bc
@@ -70,8 +64,6 @@ spotbugs	ha-root	jp.co.ha.root.contents.news.response.NewsListApiResponse	EI_EXP
 spotbugs	ha-root	jp.co.ha.root.contents.news.response.NewsListApiResponse	EI_EXPOSE_REP2	e8e4e57e95c95dee370a22f4b7928d2e
 spotbugs	ha-root	jp.co.ha.root.contents.news.response.NewsListApiResponse$News	EI_EXPOSE_REP	9b25ef19eaa5309da6f261fae0015be0
 spotbugs	ha-root	jp.co.ha.root.contents.news.response.NewsListApiResponse$News	EI_EXPOSE_REP2	16a734416ac642bc4ed82d9e0b1e2bfe
-spotbugs	ha-root	jp.co.ha.root.contents.note.controller.NoteDeleteApiController	BX_UNBOXING_IMMEDIATELY_REBOXED	e7d78d6c6959e3b3d523afc758547305
-spotbugs	ha-root	jp.co.ha.root.contents.note.controller.NoteEditApiController	BX_UNBOXING_IMMEDIATELY_REBOXED	3e6e97e31bcba88785e84a5449c89490
 spotbugs	ha-root	jp.co.ha.root.contents.note.response.NoteListApiResponse	EI_EXPOSE_REP	6cfd6ce4f0d6c33f90ea79d0a995f0aa
 spotbugs	ha-root	jp.co.ha.root.contents.note.response.NoteListApiResponse	EI_EXPOSE_REP2	a8c130c1e15ae18302f8224c7ac31eae
 spotbugs	ha-root	jp.co.ha.root.contents.tools.response.InquiryStatusMtListApiResponse	EI_EXPOSE_REP	7e3a16d7f7bcba1b841ccd9a6c64154d

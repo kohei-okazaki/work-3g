@@ -38,23 +38,15 @@ public interface InquiryService {
     PagingView getPagingView(Pageable pageable);
 
     /**
-     * 指定された問い合わせ管理IDの問い合わせ情報が存在チェックを行う
-     *
-     * @param seqInquriyMngId
-     *     問い合わせ管理ID
-     * @return 存在する場合true、それ以外の場合false
-     */
-    boolean existInquiryManagement(Long seqInquriyMngId);
-
-    /**
      * 指定された問い合わせ管理IDの問い合わせ情報を更新する
      *
      * @param seqInquriyMngId
      *     問い合わせ管理ID
      * @param request
      *     リクエスト情報
+     * @return 更新した場合は true
      */
-    void updateStatusById(Long seqInquriyMngId, InquiryEditApiRequest request);
+    boolean updateStatusById(Long seqInquriyMngId, InquiryEditApiRequest request);
 
     /**
      * 指定された問い合わせステータスの問い合わせ情報の件数を返す

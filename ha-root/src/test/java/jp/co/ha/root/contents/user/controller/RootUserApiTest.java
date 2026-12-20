@@ -3,6 +3,7 @@ package jp.co.ha.root.contents.user.controller;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.beans.BeanUtils.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -21,16 +22,18 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.business.api.slack.SlackApiComponent;
+import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.business.component.UserWriteTransaction;
-import jp.co.ha.business.db.crud.create.RootLoginInfoCreateService;
-import jp.co.ha.business.db.crud.create.RootUserRoleDetailMtCreateService;
-import jp.co.ha.business.db.crud.create.RootUserRoleMngMtCreateService;
-import jp.co.ha.business.db.crud.delete.RootUserRoleDetailMtDeleteService;
-import jp.co.ha.business.db.crud.read.RootLoginInfoSearchService;
-import jp.co.ha.business.db.crud.read.RootRoleMtSearchService;
-import jp.co.ha.business.db.crud.update.RootLoginInfoUpdateService;
+import jp.co.ha.business.db.crud.RootLoginInfoSearchService;
+import jp.co.ha.business.db.crud.RootLoginInfoWriteService;
+import jp.co.ha.business.db.crud.RootRoleMtSearchService;
+import jp.co.ha.business.db.crud.RootUserRoleDetailMtWriteService;
+import jp.co.ha.business.db.crud.RootUserRoleMngMtCreateService;
+import jp.co.ha.business.user.service.impl.AdministratorQueryServiceImpl;
+import jp.co.ha.business.user.service.impl.AdministratorRegistrationServiceImpl;
+import jp.co.ha.business.user.service.impl.AdministratorUpdateServiceImpl;
+import jp.co.ha.business.user.type.RootRoleType;
 import jp.co.ha.db.dto.CompositeRootUserInfo;
 import jp.co.ha.db.entity.RootLoginInfo;
 import jp.co.ha.db.entity.RootRoleMt;
@@ -39,8 +42,10 @@ import jp.co.ha.db.entity.RootUserRoleMngMt;
 import jp.co.ha.root.contents.user.request.UserEditApiRequest;
 import jp.co.ha.root.contents.user.request.UserEntryApiRequest;
 import jp.co.ha.root.contents.user.request.UserRetrieveApiRequest;
+import jp.co.ha.root.contents.user.service.impl.AdministratorRegistrationApiServiceImpl;
+import jp.co.ha.root.contents.user.service.impl.AdministratorUpdateApiServiceImpl;
+import jp.co.ha.root.contents.user.service.impl.AdministratorViewServiceImpl;
 import jp.co.ha.root.type.RootApiResult;
-import jp.co.ha.root.type.RootRoleType;
 
 /**
  * 管理者アカウントの取得、登録、編集とトランザクション境界を検証する。
@@ -61,8 +66,9 @@ public class RootUserApiTest {
                 null, "02", "登録", null, null);
         when(search.findCompositeUserById(42L))
                 .thenReturn(List.of(firstRole, secondRole));
-        UserRetrieveController controller = new UserRetrieveController(null, null,
-                search);
+        UserRetrieveController controller =
+                new UserRetrieveController(null, null, new AdministratorViewServiceImpl(
+                        new AdministratorQueryServiceImpl(search)));
 
         var response = controller.retrieve(new UserRetrieveApiRequest(), 42L);
 
@@ -82,9 +88,11 @@ public class RootUserApiTest {
     @Test
     void rejectsPasswordMismatchBeforeOpeningTransaction() {
         PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
-        UserEntryApiController controller = new UserEntryApiController(null, null, null,
-                null, null, null,
-                null, new UserWriteTransaction(new TransactionTemplate(transactions)));
+        UserEntryApiController controller =
+                new UserEntryApiController(null, null, new AdministratorRegistrationApiServiceImpl(
+                        instantiateClass(
+                                getResolvableConstructor(AdministratorRegistrationServiceImpl.class),
+                                null, null, null, null, null, new UserWriteTransaction(new TransactionTemplate(transactions)))));
         UserEntryApiRequest request = new UserEntryApiRequest();
         request.setPassword("example");
         request.setConfPassword("different");
@@ -118,11 +126,13 @@ public class RootUserApiTest {
             throws Exception {
         var transactions = mock(PlatformTransactionManager.class);
         var search = mock(RootLoginInfoSearchService.class);
-        var update = mock(RootLoginInfoUpdateService.class);
-        var controller = new UserEditApiController(null, mock(SlackApiComponent.class),
-                search, update,
-                null, null, null, null,
-                new UserWriteTransaction(new TransactionTemplate(transactions)));
+        var update = mock(RootLoginInfoWriteService.class);
+        var controller =
+                new UserEditApiController(null, mock(SlackApiComponent.class),
+                        new AdministratorUpdateApiServiceImpl(
+                                instantiateClass(
+                                        getResolvableConstructor(AdministratorUpdateServiceImpl.class),
+                                search, update, null, null, null, new UserWriteTransaction(new TransactionTemplate(transactions)))));
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
         mvc.perform(put("/api/root/user/42")
@@ -153,9 +163,9 @@ public class RootUserApiTest {
             entity.setSeqRootUserRoleMngMtId(72L);
             return null;
         }).when(roleGroup).create(any(RootUserRoleMngMt.class));
-        RootUserRoleDetailMtCreateService roleAssignment = mock(
-                RootUserRoleDetailMtCreateService.class);
-        RootLoginInfoCreateService create = mock(RootLoginInfoCreateService.class);
+        RootUserRoleDetailMtWriteService roleAssignment = mock(
+                RootUserRoleDetailMtWriteService.class);
+        RootLoginInfoWriteService create = mock(RootLoginInfoWriteService.class);
         doAnswer(invocation -> {
             RootLoginInfo entity = invocation.getArgument(0);
             entity.setSeqRootLoginInfoId(42L);
@@ -166,10 +176,12 @@ public class RootUserApiTest {
         PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
         TransactionStatus tx = mock(TransactionStatus.class);
         when(transactions.getTransaction(any())).thenReturn(tx);
-        UserEntryApiController controller = new UserEntryApiController(null,
-                mock(SlackApiComponent.class), roles, roleGroup, roleAssignment, create,
-                encoder,
-                new UserWriteTransaction(new TransactionTemplate(transactions)));
+        UserEntryApiController controller =
+                new UserEntryApiController(null, mock(SlackApiComponent.class),
+                        new AdministratorRegistrationApiServiceImpl(
+                                instantiateClass(
+                                        getResolvableConstructor(AdministratorRegistrationServiceImpl.class),
+                                roles, roleGroup, roleAssignment, create, encoder, new UserWriteTransaction(new TransactionTemplate(transactions)))));
         UserEntryApiRequest request = new UserEntryApiRequest();
         request.setPassword("example");
         request.setConfPassword("example");
@@ -202,23 +214,23 @@ public class RootUserApiTest {
         CompositeRootUserInfo current = new CompositeRootUserInfo(42L, 72L, null, null, null, null, null,
                 null, null, null, null);
         when(search.findCompositeUserById(42L)).thenReturn(List.of(current));
-        RootUserRoleDetailMtDeleteService remove = mock(
-                RootUserRoleDetailMtDeleteService.class);
-        RootUserRoleDetailMtCreateService assign = mock(
-                RootUserRoleDetailMtCreateService.class);
+        RootUserRoleDetailMtWriteService remove = mock(
+                RootUserRoleDetailMtWriteService.class);
         RootRoleMtSearchService roles = mock(RootRoleMtSearchService.class);
         RootRoleMt role = new RootRoleMt();
         role.setSeqRootRoleMtId(5L);
         when(roles.findByRoles(List.of("01"))).thenReturn(List.of(role));
-        RootLoginInfoUpdateService update = mock(RootLoginInfoUpdateService.class);
+        RootLoginInfoWriteService update = mock(RootLoginInfoWriteService.class);
         PasswordEncoder encoder = mock(PasswordEncoder.class);
         PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
         TransactionStatus tx = mock(TransactionStatus.class);
         when(transactions.getTransaction(any())).thenReturn(tx);
-        UserEditApiController controller = new UserEditApiController(null,
-                mock(SlackApiComponent.class),
-                search, update, remove, assign, roles, encoder,
-                new UserWriteTransaction(new TransactionTemplate(transactions)));
+        UserEditApiController controller =
+                new UserEditApiController(null, mock(SlackApiComponent.class),
+                        new AdministratorUpdateApiServiceImpl(
+                                instantiateClass(
+                                        getResolvableConstructor(AdministratorUpdateServiceImpl.class),
+                                search, update, remove, roles, encoder, new UserWriteTransaction(new TransactionTemplate(transactions)))));
         UserEditApiRequest request = new UserEditApiRequest();
         request.setRoles(List.of(RootRoleType.REF));
         request.setPasswordExpire(LocalDate.of(2027, 1, 1));
@@ -230,9 +242,9 @@ public class RootUserApiTest {
         assertEquals(RootApiResult.SUCCESS, response.getBody().getRootApiResult());
         var replacement = ArgumentCaptor.forClass(RootUserRoleDetailMt.class);
         var persisted = ArgumentCaptor.forClass(RootLoginInfo.class);
-        var actions = inOrder(remove, assign, update, transactions);
+        var actions = inOrder(remove, update, transactions);
         actions.verify(remove).deleteByUser(72L);
-        actions.verify(assign).create(replacement.capture());
+        actions.verify(remove).create(replacement.capture());
         actions.verify(update).update(persisted.capture());
         actions.verify(transactions).commit(tx);
         assertEquals(72L, replacement.getValue().getSeqRootUserRoleMngMtId());
@@ -253,18 +265,18 @@ public class RootUserApiTest {
         CompositeRootUserInfo current = new CompositeRootUserInfo(null, 72L, null, null, null, null, null,
                 null, null, null, null);
         when(search.findCompositeUserById(42L)).thenReturn(List.of(current));
-        RootUserRoleDetailMtDeleteService remove = mock(
-                RootUserRoleDetailMtDeleteService.class);
+        RootUserRoleDetailMtWriteService remove = mock(
+                RootUserRoleDetailMtWriteService.class);
         IllegalStateException failure = new IllegalStateException("role update failed");
         doThrow(failure).when(remove).deleteByUser(72L);
         PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
         TransactionStatus tx = mock(TransactionStatus.class);
         when(transactions.getTransaction(any())).thenReturn(tx);
         SlackApiComponent slack = mock(SlackApiComponent.class);
-        UserEditApiController controller = new UserEditApiController(null, slack, search,
-                null, remove,
-                null, null, null,
-                new UserWriteTransaction(new TransactionTemplate(transactions)));
+        UserEditApiController controller =
+                new UserEditApiController(null, slack, new AdministratorUpdateApiServiceImpl(
+                        instantiateClass(getResolvableConstructor(AdministratorUpdateServiceImpl.class),
+                                search, null, remove, null, null, new UserWriteTransaction(new TransactionTemplate(transactions)))));
 
         var response = controller.edit(42L, new UserEditApiRequest());
 

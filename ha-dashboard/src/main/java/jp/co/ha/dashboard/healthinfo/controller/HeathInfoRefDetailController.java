@@ -13,13 +13,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import jp.co.ha.business.dto.HealthInfoRefDetailDto;
+import jp.co.ha.business.healthinfo.dto.HealthInfoRefDetailDto;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.SystemException;
 import jp.co.ha.common.type.RegexType;
 import jp.co.ha.common.web.controller.BaseWebController;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoRefDetailService;
-import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
+import jp.co.ha.dashboard.security.DashboardAuthInfo;
 
 /**
  * 健康管理_健康情報照会詳細画面コントローラ

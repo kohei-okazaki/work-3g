@@ -1,0 +1,322 @@
+package jp.co.ha.business.user.service.impl;
+
+import static jp.co.ha.business.exception.BusinessErrorCode.USER_REGIST_ERROR;
+import static jp.co.ha.business.exception.BusinessErrorCode.USER_UPDATE_ERROR;
+import static jp.co.ha.common.exception.CommonErrorCode.RUNTIME_ERROR;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS_NOSEP;
+
+import java.time.LocalDate;
+import java.time.Period;
+import java.util.Optional;
+
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import jp.co.ha.business.component.UserWriteTransaction;
+import jp.co.ha.business.component.UserWriteTransaction.WriteFailure;
+import jp.co.ha.business.db.crud.HealthInfoFileSettingSearchService;
+import jp.co.ha.business.db.crud.HealthInfoFileSettingWriteService;
+import jp.co.ha.business.db.crud.UserHealthGoalSelectService;
+import jp.co.ha.business.db.crud.UserHealthGoalWriteService;
+import jp.co.ha.business.db.crud.UserSearchService;
+import jp.co.ha.business.db.crud.UserWriteService;
+import jp.co.ha.business.exception.BusinessException;
+import jp.co.ha.business.type.GenderType;
+import jp.co.ha.business.user.dto.UserDto;
+import jp.co.ha.business.user.service.UserAccountService;
+import jp.co.ha.common.exception.BaseException;
+import jp.co.ha.common.io.encodeanddecode.HashEncoder;
+import jp.co.ha.common.io.encodeanddecode.annotation.Sha256;
+import jp.co.ha.common.type.CommonFlag;
+import jp.co.ha.common.util.DateTimeUtil;
+import jp.co.ha.db.dto.CompositeUser;
+import jp.co.ha.db.entity.HealthInfoFileSetting;
+import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.UserHealthGoal;
+
+/**
+ * 一般利用者の検索、登録と設定変更を担当する業務サービス。
+ *
+ * @version 1.0.0
+ */
+@Service
+public class UserAccountServiceImpl implements UserAccountService {
+
+    /** 登録時のAPIキーを生成するハッシュ処理 */
+    private final HashEncoder apiKeyEncoder;
+    /** 一般ユーザと管理者で共通のパスワード保存処理 */
+    private final PasswordEncoder passwordEncoder;
+    /** 利用者の登録と更新 */
+    private final UserWriteService users;
+    /** ログイン情報の照合や更新前のアカウント情報取得に使用するサービス */
+    private final UserSearchService userSearchService;
+    /** 出力設定の登録と更新 */
+    private final HealthInfoFileSettingWriteService fileSettings;
+    /** ユーザの健康情報ファイル設定を取得するサービス */
+    private final HealthInfoFileSettingSearchService healthInfoFileSettingSearchService;
+    /** 目標の登録と更新 */
+    private final UserHealthGoalWriteService goals;
+    /** 目標変更時に有効な目標体重を取得するサービス */
+    private final UserHealthGoalSelectService userHealthGoalSelectService;
+    /** アカウントと関連する設定・目標の更新を同じトランザクションで確定する処理 */
+    private final UserWriteTransaction userWriteTransaction;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param apiKeyEncoder
+     *     登録時のAPIキーを生成するハッシュ処理
+     * @param passwordEncoder
+     *     一般ユーザと管理者で共通のパスワード保存処理
+     * @param users
+     *     利用者の登録と更新
+     * @param userSearchService
+     *     ログイン情報の照合や更新前のアカウント情報取得に使用するサービス
+     * @param fileSettings
+     *     出力設定の登録と更新
+     * @param healthInfoFileSettingSearchService
+     *     ユーザの健康情報ファイル設定を取得するサービス
+     * @param goals
+     *     目標の登録と更新
+     * @param userHealthGoalSelectService
+     *     目標変更時に有効な目標体重を取得するサービス
+     * @param userWriteTransaction
+     *     アカウントと関連する設定・目標の更新を同じトランザクションで確定する処理
+     */
+    public UserAccountServiceImpl(@Sha256 HashEncoder apiKeyEncoder,
+            PasswordEncoder passwordEncoder,
+            UserWriteService users,
+            UserSearchService userSearchService,
+            HealthInfoFileSettingWriteService fileSettings,
+            HealthInfoFileSettingSearchService healthInfoFileSettingSearchService,
+            UserHealthGoalWriteService goals,
+            UserHealthGoalSelectService userHealthGoalSelectService,
+            UserWriteTransaction userWriteTransaction) {
+        this.apiKeyEncoder = apiKeyEncoder;
+        this.passwordEncoder = passwordEncoder;
+        this.users = users;
+        this.userSearchService = userSearchService;
+        this.fileSettings = fileSettings;
+        this.healthInfoFileSettingSearchService = healthInfoFileSettingSearchService;
+        this.goals = goals;
+        this.userHealthGoalSelectService = userHealthGoalSelectService;
+        this.userWriteTransaction = userWriteTransaction;
+    }
+
+    @Override
+    public Optional<CompositeUser> getUserBySeqUserId(Long seqUserId) {
+        return userSearchService.findCompositUserById(seqUserId);
+    }
+
+    @Override
+    public int getAge(LocalDate birthDate) throws BusinessException {
+
+        LocalDate sysDate = DateTimeUtil.getSysDate().toLocalDate();
+
+        if (birthDate.isAfter(sysDate)) {
+            // 誕生日 > sydateの場合
+            throw new BusinessException(RUNTIME_ERROR,
+                    "birthDate > システム日付のため、データ不正. birthDate=" + birthDate + ", sysDate="
+                            + sysDate);
+        }
+        return Period.between(birthDate, sysDate).getYears();
+    }
+
+    @Override
+    public boolean isExistByMailAddress(String mailAddress) {
+        return userSearchService.isExistByMailAddress(mailAddress);
+    }
+
+    @Override
+    public Optional<User> findByMailAddress(String mailAddress) throws BaseException {
+        return userSearchService.findByMailAddress(mailAddress);
+    }
+
+    @Override
+    public Optional<User> findById(Long seqUserId) {
+        return userSearchService.findById(seqUserId);
+    }
+
+    @Override
+    public Optional<User> findApiUsableById(Long seqUserId) {
+        return userSearchService.findApiUsableById(seqUserId);
+    }
+
+    @Override
+    public void executeRegistUser(UserDto dto) throws BaseException {
+
+        try {
+            userWriteTransaction.execute(() -> {
+                User user = toUser(dto);
+                users.create(user);
+                fileSettings.create(toHealthInfoFileSetting(user));
+                goals.create(toGoal(user, dto));
+                return null;
+            });
+        } catch (WriteFailure e) {
+            throw new BusinessException(USER_REGIST_ERROR, e.getCause());
+        }
+    }
+
+    @Override
+    public void executeUpdateUser(UserDto dto) throws BaseException {
+
+        try {
+            userWriteTransaction.execute(() -> {
+                boolean isDelete = dto.getDeleteFlag();
+                updateUser(dto);
+                updateHealthInfoFileSetting(dto);
+                updateUserHealthGoal(dto, isDelete);
+                return null;
+            });
+        } catch (WriteFailure e) {
+            throw new BusinessException(USER_UPDATE_ERROR, e.getCause());
+        }
+    }
+
+    @Override
+    public void updateUserById(User entity) {
+        users.updateById(entity);
+    }
+
+    /**
+     * 登録可能な属性を転記し、認証情報と初期状態をサーバ側で設定する。
+     *
+     * @param dto
+     *     ユーザ登録DTO
+     * @return ユーザ情報Entity
+     * @throws BaseException
+     *     APIキーの生成に失敗した場合
+     */
+    private User toUser(UserDto dto) throws BaseException {
+
+        User user = new User();
+
+        user.setMailAddress(dto.getMailAddress());
+        user.setBirthDate(dto.getBirthDate());
+        user.setRemarks(dto.getRemarks());
+
+        user.setPassword(passwordEncoder.encode(dto.getPassword()));
+        user.setDeleteFlag(CommonFlag.FALSE.get());
+        user.setPasswordExpire(DateTimeUtil
+                .addMonth(DateTimeUtil.toLocalDate(DateTimeUtil.getSysDate()), 6));
+        user.setApiKey(apiKeyEncoder.encode(dto.getPassword(),
+                DateTimeUtil.toString(DateTimeUtil.getSysDate(), YYYYMMDDHHMMSS_NOSEP)));
+        user.setGenderType(GenderType.of(dto.getGenderType()).getIntValue());
+
+        return user;
+    }
+
+    /**
+     * 健康情報ファイル設定Entityに変換する
+     *
+     * @param user
+     *     ユーザ情報
+     * @return 健康情報ファイル設定
+     */
+    private HealthInfoFileSetting toHealthInfoFileSetting(User user) {
+        HealthInfoFileSetting entity = new HealthInfoFileSetting();
+        entity.setSeqUserId(user.getSeqUserId());
+        entity.setEnclosureCharFlag(CommonFlag.FALSE.get());
+        entity.setHeaderFlag(CommonFlag.FALSE.get());
+        entity.setFooterFlag(CommonFlag.FALSE.get());
+        entity.setMaskFlag(CommonFlag.FALSE.get());
+        return entity;
+    }
+
+    /**
+     * ユーザ健康目標情報Entityに変換する
+     *
+     * @param user
+     *     ユーザ情報
+     * @param dto
+     *     ユーザ情報DTO
+     * @return ユーザ健康目標情報
+     */
+    private UserHealthGoal toGoal(User user, UserDto dto) {
+        UserHealthGoal entity = new UserHealthGoal();
+        entity.setSeqUserId(user.getSeqUserId());
+        entity.setWeight(dto.getGoalWeight());
+        entity.setDeleteFlag(CommonFlag.FALSE.get());
+        return entity;
+    }
+
+    /**
+     * APIキーと有効期限を維持し、本人が編集できる属性を更新する。
+     *
+     * @param dto
+     *     ユーザ情報DTO
+     */
+    private void updateUser(UserDto dto) {
+
+        // ユーザ情報を検索
+        User currentUser = userSearchService.findById(dto.getSeqUserId()).get();
+
+        currentUser.setMailAddress(dto.getMailAddress());
+        currentUser.setBirthDate(dto.getBirthDate());
+        currentUser.setDeleteFlag(dto.getDeleteFlag());
+        currentUser.setRemarks(dto.getRemarks());
+        currentUser.setGenderType(GenderType.of(dto.getGenderType()).getIntValue());
+        currentUser.setPassword(passwordEncoder.encode(dto.getPassword()));
+
+        // APIキーと有効期限を維持し、本人が編集できる属性を更新する。
+        users.update(currentUser);
+    }
+
+    /**
+     * 本人の健康情報ファイル設定の出力フラグだけを更新する。
+     *
+     * @param dto
+     *     ユーザ情報DTO
+     */
+    private void updateHealthInfoFileSetting(UserDto dto) {
+
+        // 健康情報ファイル設定情報を検索
+        HealthInfoFileSetting healthInfoFileSetting = healthInfoFileSettingSearchService
+                .findById(dto.getSeqUserId()).get();
+
+        healthInfoFileSetting.setHeaderFlag(dto.getHeaderFlag());
+        healthInfoFileSetting.setFooterFlag(dto.getFooterFlag());
+        healthInfoFileSetting.setMaskFlag(dto.getMaskFlag());
+        healthInfoFileSetting.setEnclosureCharFlag(dto.getEnclosureCharFlag());
+
+        // 本人の健康情報ファイル設定の出力フラグだけを更新する。
+        fileSettings.update(healthInfoFileSetting);
+    }
+
+    /**
+     * ユーザ健康目標情報を更新する<br>
+     * PキーがユーザIDでないため、検索しPキー取得後論理削除する<br>
+     * その後新規登録を行う
+     *
+     * @param dto
+     *     ユーザ情報DTO
+     * @param isDelete
+     *     削除フラグ
+     */
+    private void updateUserHealthGoal(UserDto dto, boolean isDelete) {
+
+        // Pキー取得のため、検索
+        UserHealthGoal currentGoal = userHealthGoalSelectService
+                .findEnableById(dto.getSeqUserId())
+                .get();
+
+        // 論理削除
+        goals.updateDeleteFlag(currentGoal);
+
+        if (isDelete) {
+            // 削除時は再登録はせず処理終了
+            return;
+        }
+
+        // 登録
+        UserHealthGoal goal = new UserHealthGoal();
+        goal.setSeqUserId(dto.getSeqUserId());
+        goal.setWeight(dto.getGoalWeight());
+        goal.setDeleteFlag(CommonFlag.FALSE.get());
+
+        goals.create(goal);
+
+    }
+
+}

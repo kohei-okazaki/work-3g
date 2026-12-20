@@ -5,6 +5,12 @@
 
 [#1332 の最適化結果](../ha-docs/content/04_plans/1332/report.md) と [全 Mapper の SQL・呼び出し元一覧](../ha-docs/content/04_plans/1332/usage.tsv) は #1344 反映時点の記録。
 
+## 実装とテストの入口
+
+[Mapper](src/main/java/jp/co/ha/db/mapper/) と同名 XML から SQL を確認する。現在の呼び出し元は [機能用 Service と共通 CRUD](../ha-business/README.md) または Batch の `queryId` を検索する。
+
+配置と依存の検査は [DbArchitectureTest](src/test/java/jp/co/ha/db/DbArchitectureTest.java) で行う。[Java の検証手順](../ha-docs/verification.md) を参照する。
+
 ## テーブル別 Mapper があるテーブル一覧
 詳細は [ha-docs/db/DB.xlsx](../ha-docs/db/DB.xlsx) を参照
 

@@ -61,16 +61,13 @@ public class InquiryEditApiController
             @PathVariable(name = "seq_inquriy_mng_id", required = true) Long seqInquriyMngId,
             @Valid @RequestBody InquiryEditApiRequest request) throws BaseException {
 
-        if (!service.existInquiryManagement(seqInquriyMngId)) {
+        if (!service.updateStatusById(seqInquriyMngId, request)) {
             // 問い合わせ情報管理IDがDBに存在しない場合
             return ResponseEntity.badRequest()
                     .body(getErrorResponse(
                             "inquriy_management is not found. seq_inquriy_mng_id="
                                     + seqInquriyMngId));
         }
-
-        // 問い合わせ管理情報更新
-        service.updateStatusById(seqInquriyMngId, request);
 
         return ResponseEntity.ok(getSuccessResponse());
     }
