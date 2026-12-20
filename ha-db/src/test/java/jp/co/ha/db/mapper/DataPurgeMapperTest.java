@@ -27,10 +27,10 @@ public class DataPurgeMapperTest {
      *     SQLに現れるテーブル名
      */
     @ParameterizedTest
-    @CsvSource({ "user, USER", "api_log, API_LOG" })
+    @CsvSource({ "user, DASHBOARD_USER_INFO", "api_log, API_LOG" })
     void deletesOnlyInactiveRowsAtOrBeforeTheCutoff(String tableKey, String tableName) {
         Configuration configuration = new Configuration();
-        Class<?> mapper = tableKey.equals("user") ? UserMapper.class : ApiLogMapper.class;
+        Class<?> mapper = tableKey.equals("user") ? DashboardUserInfoMapper.class : ApiLogMapper.class;
         configuration.addMapper(mapper);
         var statement = configuration.getMappedStatement(mapper.getName() + ".deleteExpired");
         var sql = statement.getBoundSql(Map.of("updateDate", LocalDateTime.of(2026, 1, 1, 0, 0)));

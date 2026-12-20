@@ -48,8 +48,8 @@ import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.db.entity.BmiRangeMt;
+import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.db.entity.HealthInfo;
-import jp.co.ha.db.entity.User;
 
 /**
  * 実際のMVCのJSON応答と、詳細設計にある健康管理APIのOpenAPI定義を照合する。
@@ -158,7 +158,7 @@ public class HealthInfoOpenApiIntegrationTest {
      */
     private HealthInfoRegistApiServiceImpl registrationService() throws BaseException {
         var users = mock(UserAccountService.class);
-        var user = new User();
+        var user = new DashboardUserInfo();
         user.setApiKey(API_KEY);
         when(users.findApiUsableById(1L)).thenReturn(Optional.of(user));
         var log = mock(ApiLogComponent.class);

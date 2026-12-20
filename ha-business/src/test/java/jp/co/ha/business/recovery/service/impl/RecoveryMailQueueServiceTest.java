@@ -29,7 +29,7 @@ import jp.co.ha.common.aws.AwsSesComponent.RecoveryDeliveryResult;
 import jp.co.ha.common.crypt.AesCrypter;
 import jp.co.ha.db.dto.RecoveryAccount;
 import jp.co.ha.db.dto.RecoveryMailRequest;
-import jp.co.ha.db.mapper.UserMapper;
+import jp.co.ha.db.mapper.DashboardUserInfoMapper;
 import jp.co.ha.db.mapper.UserRecoveryMailRequestMapper;
 import jp.co.ha.db.mapper.UserRecoveryThrottleMapper;
 import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
@@ -48,7 +48,7 @@ public class RecoveryMailQueueServiceTest {
     private static final RecoveryAccount ACCOUNT = new RecoveryAccount(12L, "cipher", 2L);
     /** アカウントの永続化境界 */
     @Mock
-    private UserMapper accounts;
+    private DashboardUserInfoMapper dashboardUserInfoMapper;
     /** 回復トークンの永続化境界 */
     @Mock
     private UserRecoveryTokenMapper tokens;
@@ -94,7 +94,7 @@ public class RecoveryMailQueueServiceTest {
     void stopsBeforeEncryptionWhenSourceLimitIsExceeded() {
         when(throttle.getAttempts(eq("MAIL_SOURCE"), eq(RecoverySecrets.digest("source")), any())).thenReturn(21);
         recoveryMailQueueService.requestMail(ADDRESS, "source");
-        verifyNoInteractions(crypter, accounts, tokens);
+        verifyNoInteractions(crypter, dashboardUserInfoMapper, tokens);
         verify(mail, never()).enqueue(anyString(), anyLong());
     }
 
@@ -113,7 +113,7 @@ public class RecoveryMailQueueServiceTest {
 
         verify(mail).enqueue("cipher", 600);
         verify(throttle, times(2)).countAttempt(eq("ADDRESS"), eq(key), any(), any(), eq(4));
-        verifyNoInteractions(accounts, tokens);
+        verifyNoInteractions(dashboardUserInfoMapper, tokens);
     }
 
     /**
@@ -159,7 +159,7 @@ public class RecoveryMailQueueServiceTest {
         assertTrue(recoveryMailQueueService.prepareNext().isEmpty());
         verify(mail).lockNextRequest();
         verifyNoMoreInteractions(mail);
-        verifyNoInteractions(accounts, crypter, tokens);
+        verifyNoInteractions(dashboardUserInfoMapper, crypter, tokens);
     }
 
     /**
@@ -172,7 +172,7 @@ public class RecoveryMailQueueServiceTest {
     @ValueSource(booleans = {false, true})
     void discardsRequestsWithoutUniqueRecipient(boolean duplicate) {
         when(mail.lockNextRequest()).thenReturn(new RecoveryMailRequest(23L, "cipher", 0));
-        when(accounts.findByAddress("cipher")).thenReturn(duplicate
+        when(dashboardUserInfoMapper.findByAddress("cipher")).thenReturn(duplicate
                 ? List.of(ACCOUNT, new RecoveryAccount(13L, "cipher", 1L)) : List.of());
 
         assertTrue(recoveryMailQueueService.prepareNext().isEmpty());
@@ -206,8 +206,8 @@ public class RecoveryMailQueueServiceTest {
         assertTrue(recoveryMailQueueService.prepareNext().isEmpty());
         verify(mail).markSending(23L);
         verify(mail, never()).deleteRequest(anyLong());
-        verify(accounts).findByAddress("cipher");
-        verifyNoMoreInteractions(accounts, tokens);
+        verify(dashboardUserInfoMapper).findByAddress("cipher");
+        verifyNoMoreInteractions(dashboardUserInfoMapper, tokens);
     }
 
     /**
@@ -271,7 +271,7 @@ public class RecoveryMailQueueServiceTest {
         verify(tokens, times(revoked)).revokeUnsentToken(RecoverySecrets.digest(delivery.token()));
         verify(mail, times(retry)).retry(23L, 60);
         verify(mail, times(1 - reserved)).deleteRequest(23L);
-        verifyNoMoreInteractions(accounts, mail, tokens, throttle);
+        verifyNoMoreInteractions(dashboardUserInfoMapper, mail, tokens, throttle);
     }
 
     /**
@@ -295,7 +295,7 @@ public class RecoveryMailQueueServiceTest {
      */
     private void pendingRequest(String address) {
         when(mail.lockNextRequest()).thenReturn(new RecoveryMailRequest(23L, "cipher", 1));
-        when(accounts.findByAddress("cipher")).thenReturn(List.of(ACCOUNT));
+        when(dashboardUserInfoMapper.findByAddress("cipher")).thenReturn(List.of(ACCOUNT));
         when(crypter.decrypt("cipher")).thenReturn(address);
     }
 }

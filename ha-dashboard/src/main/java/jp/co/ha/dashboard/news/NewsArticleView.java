@@ -14,7 +14,7 @@ import jp.co.ha.business.news.dto.NewsDto;
  * お知らせの書式とリンクを表示時の許可リストに制限する。
  *
  * @param seqNewsInfoId
- *     お知らせ情報ID
+ *     お知らせの識別子
  * @param date
  *     掲載日
  * @param title
@@ -28,8 +28,7 @@ import jp.co.ha.business.news.dto.NewsDto;
  * @version 1.0.0
  */
 public record NewsArticleView(Long seqNewsInfoId, String date, String title,
-        String tagName,
-        String tagColor, String safeDetail) {
+        String tagName, String tagColor, String safeDetail) {
 
     /** お知らせ本文で保持する書式とリンク属性 */
     private static final Cleaner CLEANER = new Cleaner(Safelist.none()

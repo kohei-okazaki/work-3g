@@ -25,7 +25,7 @@ import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.business.user.service.impl.UserAccountServiceImpl;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * 登録・照会の双方がAPI利用可能ユーザの検索結果を使って利用判定することを確認する。
@@ -101,7 +101,7 @@ public class CommonServiceTest {
      */
     private UserSearchService searchWithEligibleUser() {
         UserSearchService search = mock(UserSearchService.class);
-        User user = new User();
+        DashboardUserInfo user = new DashboardUserInfo();
         user.setSeqUserId(1L);
         user.setApiKey(API_KEY);
         when(search.findApiUsableById(1L)).thenReturn(Optional.of(user));

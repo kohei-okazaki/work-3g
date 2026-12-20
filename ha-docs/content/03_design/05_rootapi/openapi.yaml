@@ -109,7 +109,7 @@ paths:
         - AppUser
       operationId: rootListAppUsers
       summary: アカウント情報一覧取得API
-      description: 削除されていない健康管理アプリのユーザと、健康情報ファイル設定をページ単位で取得する。管理者サイト用のログインユーザを扱うAPIとは別である。 内部処理は「設計書_5.3.1.アカウント情報一覧取得API.md」を参照する。 一覧はU.DELETE_FLAG=falseで絞り込むが、paging用の件数はUSER全件を数えるため検索条件が一致しない。
+      description: 削除されていない健康管理アプリのユーザと、健康情報ファイル設定をページ単位で取得する。管理者サイト用のログインユーザを扱うAPIとは別である。内部処理は「設計書_5.3.1.アカウント情報一覧取得API.md」を参照する。一覧とpaging用の件数はともにDASHBOARD_USER_INFO.DELETE_FLAG=falseのユーザを対象とする。
       responses:
         '200':
           description: 一覧取得に成功した。

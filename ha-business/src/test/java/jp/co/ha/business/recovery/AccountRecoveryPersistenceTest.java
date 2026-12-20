@@ -70,7 +70,13 @@ public class AccountRecoveryPersistenceTest {
         Flyway.configure().dataSource(dataSource).target(MigrationVersion.fromVersion("1.0.3"))
                 .load().migrate();
         var jdbc = new JdbcTemplate(dataSource);
-        long seqUserId = createAccount(jdbc, "legacy@example.test", "legacy-hash");
+        // V1.0.3 時点では利用者のテーブル名はまだ USER。
+        long seqUserId = 1L;
+        jdbc.update("""
+                INSERT INTO `USER`
+                (SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, PASSWORD_EXPIRE, API_KEY, REG_DATE, UPDATE_DATE, GENDER_TYPE)
+                VALUES (?, 'legacy-hash', ?, '2099-01-01', 'test-key', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 1)
+                """, seqUserId, encrypted("legacy@example.test"));
         jdbc.update("""
                 INSERT INTO USER_RECOVERY_TOKEN
                 (SEQ_USER_ID, TOKEN, TOKEN_CREATE_DATE, REG_DATE, UPDATE_DATE)
@@ -125,8 +131,8 @@ public class AccountRecoveryPersistenceTest {
     @Test
     void migrationPreservesAccountsAndExcludesLegacyTokens() {
         var jdbc = new JdbcTemplate(dataSource);
-        Long seqUserId = jdbc.queryForObject("SELECT SEQ_USER_ID FROM USER WHERE MAIL_ADDRESS = ?", Long.class,
-                encrypted("legacy@example.test"));
+        Long seqUserId = jdbc.queryForObject("SELECT SEQ_USER_ID FROM DASHBOARD_USER_INFO WHERE MAIL_ADDRESS = ?",
+                Long.class, encrypted("legacy@example.test"));
         try (var context = application()) {
             var accounts = context.getBean(AccountRecoverySearchService.class);
             assertEquals(0L, accounts.findCurrentVersion(seqUserId));
@@ -212,7 +218,8 @@ public class AccountRecoveryPersistenceTest {
             assertThrows(RecoveryDeniedException.class, () -> recovery.resetPassword(expiring, hash));
 
             var changed = grant(queue, recovery, "bound@example.test", seqUserId);
-            jdbc.update("UPDATE USER SET MAIL_ADDRESS = ? WHERE SEQ_USER_ID = ?", encrypted("new@example.test"), seqUserId);
+            jdbc.update("UPDATE DASHBOARD_USER_INFO SET MAIL_ADDRESS = ? WHERE SEQ_USER_ID = ?",
+                    encrypted("new@example.test"), seqUserId);
             assertThrows(RecoveryDeniedException.class, () -> recovery.resetPassword(changed, hash));
             assertEquals("before-hash", password(jdbc, seqUserId));
             assertEquals(0L, consumed(jdbc, seqUserId));
@@ -324,11 +331,11 @@ public class AccountRecoveryPersistenceTest {
      */
     private static long createAccount(JdbcTemplate jdbc, String address, String hash) {
         jdbc.update("""
-                INSERT INTO USER
+                INSERT INTO DASHBOARD_USER_INFO
                 (PASSWORD, MAIL_ADDRESS, PASSWORD_EXPIRE, API_KEY, REG_DATE, UPDATE_DATE, GENDER_TYPE)
                 VALUES (?, ?, '2099-01-01', 'test-key', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 1)
                 """, hash, encrypted(address));
-        return jdbc.queryForObject("SELECT SEQ_USER_ID FROM USER WHERE MAIL_ADDRESS = ?",
+        return jdbc.queryForObject("SELECT SEQ_USER_ID FROM DASHBOARD_USER_INFO WHERE MAIL_ADDRESS = ?",
                 Long.class, encrypted(address));
     }
 
@@ -433,7 +440,8 @@ public class AccountRecoveryPersistenceTest {
      * @return 保存済みのテスト用ハッシュ
      */
     private String password(JdbcTemplate jdbc, long seqUserId) {
-        return jdbc.queryForObject("SELECT PASSWORD FROM USER WHERE SEQ_USER_ID = ?", String.class, seqUserId);
+        return jdbc.queryForObject("SELECT PASSWORD FROM DASHBOARD_USER_INFO WHERE SEQ_USER_ID = ?",
+                String.class, seqUserId);
     }
 
     /**

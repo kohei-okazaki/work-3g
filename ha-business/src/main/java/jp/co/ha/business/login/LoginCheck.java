@@ -12,7 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.common.util.DateTimeUtil;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * ログイン情報チェッククラス
@@ -49,7 +49,7 @@ public class LoginCheck {
      *     入力されたパスワード
      * @return ログイン情報チェック結果
      */
-    public LoginCheckResult check(Optional<User> user, String inputPassword) {
+    public LoginCheckResult check(Optional<DashboardUserInfo> user, String inputPassword) {
 
         LoginCheckResult result = new LoginCheckResult();
         checkExistUser(result, user);
@@ -83,7 +83,7 @@ public class LoginCheck {
      * @param user
      *     ユーザ情報
      */
-    private void checkExistUser(LoginCheckResult result, Optional<User> user) {
+    private void checkExistUser(LoginCheckResult result, Optional<DashboardUserInfo> user) {
         if (!user.isPresent()) {
             result.addError();
             result.setErrorCode(ACCOUNT_EXIST);
@@ -101,7 +101,7 @@ public class LoginCheck {
      *     ユーザ情報
      */
     private void checkInvalidPassword(LoginCheckResult result, String inputPassword,
-            User user) {
+            DashboardUserInfo user) {
 
         if (!PasswordConfig.isValidInput(inputPassword)
                 || !PasswordConfig.isSupportedHash(user.getPassword())
@@ -120,7 +120,7 @@ public class LoginCheck {
      * @param user
      *     ユーザ情報
      */
-    private void checkDeleteUser(LoginCheckResult result, User user) {
+    private void checkDeleteUser(LoginCheckResult result, DashboardUserInfo user) {
         if (user.getDeleteFlag()) {
             result.addError();
             result.setErrorCode(ACCOUNT_DELETE);
@@ -136,7 +136,7 @@ public class LoginCheck {
      * @param user
      *     ユーザ情報
      */
-    private void checkUserExpired(LoginCheckResult result, User user) {
+    private void checkUserExpired(LoginCheckResult result, DashboardUserInfo user) {
         LocalDateTime sysdate = DateTimeUtil.getSysDate();
         if (DateTimeUtil.isBefore(user.getPasswordExpire(),
                 DateTimeUtil.toLocalDate(sysdate), false)) {

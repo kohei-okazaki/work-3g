@@ -47,7 +47,7 @@ import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoRefDetailServiceImpl
 import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoReferenceServiceImpl;
 import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoRegistServiceImpl;
 import jp.co.ha.db.dto.CompositeHealthInfo;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * 健康情報の画面、CSV、検索と通知用のサービス契約を検証する。
@@ -199,7 +199,7 @@ public class HealthInfoDashboardServiceTest {
         var ses = mock(AwsSesComponent.class);
         var properties = mock(HealthInfoProperties.class);
         HealthInfoMailService service = new HealthInfoMailServiceImpl(userComponent, ses, properties);
-        var user = new User();
+        var user = new DashboardUserInfo();
         user.setMailAddress("member@example.test");
         when(userComponent.findById(4L)).thenReturn(Optional.of(user));
         when(properties.healthInfoDashboardUrl())

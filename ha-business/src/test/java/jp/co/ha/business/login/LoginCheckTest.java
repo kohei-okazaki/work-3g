@@ -15,7 +15,7 @@ import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.exception.DashboardErrorCode;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.io.encodeanddecode.Sha256HashEncoder;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * ログイン時の認証判定とアカウント状態ごとのエラーコードを検証する。
@@ -53,7 +53,7 @@ public class LoginCheckTest {
      */
     @Test
     void acceptsValidAccountWithMatchingPassword() {
-        User account = account(false, LocalDate.of(2999, 1, 1));
+        DashboardUserInfo account = account(false, LocalDate.of(2999, 1, 1));
 
         LoginCheckResult result = loginCheck.check(Optional.of(account),
                 "example-password");
@@ -83,7 +83,7 @@ public class LoginCheckTest {
     void reportsTheFirstApplicableRejection(String password, boolean deleted,
             int expiryYear,
             DashboardErrorCode expected) {
-        User account = account(deleted, LocalDate.of(expiryYear, 1, 1));
+        DashboardUserInfo account = account(deleted, LocalDate.of(expiryYear, 1, 1));
 
         LoginCheckResult result = loginCheck.check(Optional.of(account), password);
 
@@ -111,7 +111,7 @@ public class LoginCheckTest {
      */
     @Test
     void rejectsAnOverlongInputWithAMatchingPrefix() {
-        var account = new User();
+        var account = new DashboardUserInfo();
         String prefix = "あ".repeat(24);
         account.setPassword(encoder.encode(prefix));
         var result = loginCheck.check(Optional.of(account), prefix + "x");
@@ -123,7 +123,7 @@ public class LoginCheckTest {
      */
     @Test
     void rejectsUnsupportedValues() {
-        var account = new User();
+        var account = new DashboardUserInfo();
         for (String encoded : new String[] { null, "", "{noop}example", "{bcrypt}broken",
                 "{bcrypt}$2a$99$" + "a".repeat(53), "{unknown}value" }) {
             account.setPassword(encoded);
@@ -142,8 +142,8 @@ public class LoginCheckTest {
      *     パスワード有効期限
      * @return ハッシュ化したパスワードを持つテストアカウント
      */
-    private User account(boolean deleted, LocalDate expiry) {
-        User account = new User();
+    private DashboardUserInfo account(boolean deleted, LocalDate expiry) {
+        DashboardUserInfo account = new DashboardUserInfo();
         account.setMailAddress("person@example.test");
         account.setPassword(encoder.encode("example-password"));
         account.setDeleteFlag(deleted);

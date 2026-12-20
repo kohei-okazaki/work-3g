@@ -10,12 +10,12 @@ import jp.co.ha.common.log.annotation.Mask;
 import jp.co.ha.common.log.annotation.Ignore;
 
 /**
- * ユーザ情報の一行を表す。
+ * DASHBOARD_USER_INFO の一行として一般利用者の情報を保持する。
  *
  * @version 1.0.0
  */
 @Entity
-public class User implements Serializable {
+public class DashboardUserInfo implements Serializable {
 
     /** ユーザID。 */
     private Long seqUserId;

@@ -28,13 +28,13 @@ import jp.co.ha.common.db.SelectOption.SortType;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.mapper.ApiLogMapper;
 import jp.co.ha.db.mapper.BmiRangeMtMapper;
+import jp.co.ha.db.mapper.DashboardUserInfoMapper;
 import jp.co.ha.db.mapper.InquiryStatusMtMapper;
 import jp.co.ha.db.mapper.InquiryTypeMtMapper;
 import jp.co.ha.db.mapper.NewsInfoMapper;
 import jp.co.ha.db.mapper.RootLoginInfoMapper;
 import jp.co.ha.db.mapper.RootRoleMtMapper;
 import jp.co.ha.db.mapper.RootUserNoteInfoMapper;
-import jp.co.ha.db.mapper.UserMapper;
 import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
 
 /**
@@ -114,15 +114,15 @@ public class ActiveRecordSearchServiceTest {
      */
     static Stream<SearchCase<?>> searches() {
         return Stream.of(
-                query("user by ID", UserMapper.class,
+                query("user by ID", DashboardUserInfoMapper.class,
                         mapper -> new UserSearchServiceImpl(null, mapper),
                         s -> ((UserSearchServiceImpl) s).findById(42L),
                         List.of(42L), "WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = ?"),
-                query("user count by ID", UserMapper.class,
+                query("user count by ID", DashboardUserInfoMapper.class,
                         mapper -> new UserSearchServiceImpl(null, mapper),
                         s -> ((UserSearchServiceImpl) s).countBySeqUserId(42L),
                         List.of(42L), "WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = ?"),
-                query("user total", UserMapper.class,
+                query("user total", DashboardUserInfoMapper.class,
                         mapper -> new UserSearchServiceImpl(null, mapper),
                         s -> ((UserSearchServiceImpl) s).countBySeqUserId(null),
                         List.of(), "WHERE DELETE_FLAG = FALSE"),

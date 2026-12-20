@@ -21,7 +21,7 @@ import jp.co.ha.business.io.file.properties.HealthInfoProperties;
 import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.web.api.ApiConnectInfo;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * 単票・一括登録と通信ログの回帰テスト。
@@ -43,7 +43,7 @@ public class HealthSubmissionServiceTest {
         var users = mock(UserAccountService.class);
         var properties = mock(HealthInfoProperties.class);
         var service = new HealthSubmissionServiceImpl(users, logs, client, properties);
-        var owner = new User();
+        var owner = new DashboardUserInfo();
         owner.setApiKey("test");
         when(users.findById(4L)).thenReturn(Optional.of(owner));
         when(properties.healthInfoApiUrl()).thenReturn("https://example.test/");

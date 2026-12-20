@@ -33,8 +33,8 @@ import jp.co.ha.dashboard.healthinfo.service.HealthInfoMailService;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoRegistService;
 import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoRegistServiceImpl;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
+import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.db.entity.HealthInfo;
-import jp.co.ha.db.entity.User;
 
 /**
  * 健康情報の登録完了画面で、前回情報の有無に応じた体重比較と登録後の通知を検証する。
@@ -84,7 +84,7 @@ public class HealthInfoRegistControllerTest {
         sessionForm = new HealthInfoForm();
         sessionForm.setHeight(INPUT.height());
         sessionForm.setWeight(INPUT.weight());
-        var account = new User();
+        var account = new DashboardUserInfo();
         account.setSeqUserId(USER_ID);
         var principal = new DashboardAuthInfo(account, 1L);
         request.setUserPrincipal(UsernamePasswordAuthenticationToken.authenticated(

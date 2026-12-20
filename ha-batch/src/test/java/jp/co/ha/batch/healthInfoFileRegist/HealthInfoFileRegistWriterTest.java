@@ -22,7 +22,7 @@ import jp.co.ha.business.io.file.properties.HealthInfoProperties;
 import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.util.StringUtil;
 import jp.co.ha.common.web.api.ApiConnectInfo;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * ファイル登録時のユーザ照合、API呼び出し、登録結果の通知を検証する。
@@ -67,7 +67,7 @@ public class HealthInfoFileRegistWriterTest {
         var request = new HealthInfoRegistApiRequest();
         request.setSeqUserId(7L);
         request.setTransactionId("tx");
-        when(userAccountService.findById(7L)).thenReturn(Optional.of(new User()));
+        when(userAccountService.findById(7L)).thenReturn(Optional.of(new DashboardUserInfo()));
         when(properties.healthInfoApiUrl()).thenReturn("https://example.invalid/");
         when(api.callApi(eq(request), any())).thenReturn(response(31), null,
                 new HealthInfoRegistApiResponse(), response(42));

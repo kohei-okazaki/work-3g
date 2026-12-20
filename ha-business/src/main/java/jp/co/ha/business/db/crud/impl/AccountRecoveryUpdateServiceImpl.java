@@ -3,7 +3,7 @@ package jp.co.ha.business.db.crud.impl;
 import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.db.crud.AccountRecoveryUpdateService;
-import jp.co.ha.db.mapper.UserMapper;
+import jp.co.ha.db.mapper.DashboardUserInfoMapper;
 import jp.co.ha.db.mapper.UserRecoveryMailRequestMapper;
 import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
 
@@ -16,7 +16,7 @@ import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
 public class AccountRecoveryUpdateServiceImpl implements AccountRecoveryUpdateService {
 
     /** 回復対象ユーザを操作する。 */
-    private final UserMapper userMapper;
+    private final DashboardUserInfoMapper dashboardUserInfoMapper;
     /** 回復トークンを操作する。 */
     private final UserRecoveryTokenMapper tokenMapper;
     /** 回復メール送信依頼を操作する。 */
@@ -25,24 +25,24 @@ public class AccountRecoveryUpdateServiceImpl implements AccountRecoveryUpdateSe
     /**
      * 回復処理に使用するMapperを設定する。
      *
-     * @param userMapper
+     * @param dashboardUserInfoMapper
      *     回復対象ユーザのMapper
      * @param tokenMapper
      *     回復トークンのMapper
      * @param mailMapper
      *     回復メール送信依頼のMapper
      */
-    AccountRecoveryUpdateServiceImpl(UserMapper userMapper,
+    AccountRecoveryUpdateServiceImpl(DashboardUserInfoMapper dashboardUserInfoMapper,
             UserRecoveryTokenMapper tokenMapper,
             UserRecoveryMailRequestMapper mailMapper) {
-        this.userMapper = userMapper;
+        this.dashboardUserInfoMapper = dashboardUserInfoMapper;
         this.tokenMapper = tokenMapper;
         this.mailMapper = mailMapper;
     }
 
     @Override
     public int resetPassword(long seqUserId, long version, String passwordHash) {
-        return userMapper.resetPassword(seqUserId, version, passwordHash);
+        return dashboardUserInfoMapper.resetPassword(seqUserId, version, passwordHash);
     }
 
     @Override

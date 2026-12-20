@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="jp.co.ha.db.mapper.UserMapper">
-  <resultMap id="BaseResultMap" type="jp.co.ha.db.entity.User">
+<mapper namespace="jp.co.ha.db.mapper.DashboardUserInfoMapper">
+  <resultMap id="BaseResultMap" type="jp.co.ha.db.entity.DashboardUserInfo">
     <id column="SEQ_USER_ID" jdbcType="BIGINT" property="seqUserId" />
     <result column="PASSWORD" jdbcType="VARCHAR" property="password" />
     <result column="MAIL_ADDRESS" jdbcType="VARCHAR" property="mailAddress" />
@@ -21,8 +21,8 @@
     </constructor>
   </resultMap>
 
-  <insert id="insert" parameterType="jp.co.ha.db.entity.User" useGeneratedKeys="true" keyProperty="seqUserId">
-    insert into USER (SEQ_USER_ID, PASSWORD, MAIL_ADDRESS,
+  <insert id="insert" parameterType="jp.co.ha.db.entity.DashboardUserInfo" useGeneratedKeys="true" keyProperty="seqUserId">
+    INSERT INTO DASHBOARD_USER_INFO (SEQ_USER_ID, PASSWORD, MAIL_ADDRESS,
       DELETE_FLAG, PASSWORD_EXPIRE, REMARKS,
       API_KEY, REG_DATE, UPDATE_DATE,
       GENDER_TYPE, BIRTH_DATE)
@@ -32,8 +32,8 @@
       #{genderType,jdbcType=INTEGER}, #{birthDate,jdbcType=DATE})
   </insert>
 
-  <update id="updateByPrimaryKeySelective" parameterType="jp.co.ha.db.entity.User">
-    update USER
+  <update id="updateByPrimaryKeySelective" parameterType="jp.co.ha.db.entity.DashboardUserInfo">
+    UPDATE DASHBOARD_USER_INFO
     <set>
       <if test="password != null">
         PASSWORD = #{password,jdbcType=VARCHAR},
@@ -68,8 +68,8 @@
     </set>
     where SEQ_USER_ID = #{seqUserId,jdbcType=BIGINT}
   </update>
-  <update id="updateByPrimaryKey" parameterType="jp.co.ha.db.entity.User">
-    update USER
+  <update id="updateByPrimaryKey" parameterType="jp.co.ha.db.entity.DashboardUserInfo">
+    UPDATE DASHBOARD_USER_INFO
     set PASSWORD = #{password,jdbcType=VARCHAR},
       MAIL_ADDRESS = #{mailAddress,jdbcType=VARCHAR},
       DELETE_FLAG = #{deleteFlag,jdbcType=BIT},
@@ -88,13 +88,13 @@
       DISTINCT DATE_FORMAT(U.REG_DATE, '%Y-%m-%d') AS DATE,
       CNT.COUNT AS COUNT
     FROM
-      USER U,
+      DASHBOARD_USER_INFO U,
       (
         SELECT
           COUNT(REG_DATE) AS COUNT,
           DATE_FORMAT(REG_DATE, '%Y%m%d') AS REG_DATE
         FROM
-          USER
+          DASHBOARD_USER_INFO
         WHERE
           DELETE_FLAG = false
         GROUP BY
@@ -137,7 +137,7 @@
 
   <select id="countActive" resultType="long">
     SELECT COUNT(*)
-    FROM USER
+    FROM DASHBOARD_USER_INFO
     WHERE DELETE_FLAG = FALSE
     <if test="seqUserId != null">AND SEQ_USER_ID = #{seqUserId}</if>
   </select>
@@ -145,7 +145,7 @@
   <select id="findActiveById" resultMap="BaseResultMap">
     SELECT SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, DELETE_FLAG, PASSWORD_EXPIRE, REMARKS, API_KEY,
     REG_DATE, UPDATE_DATE, GENDER_TYPE, BIRTH_DATE
-    FROM USER
+    FROM DASHBOARD_USER_INFO
     WHERE DELETE_FLAG = FALSE
     AND SEQ_USER_ID = #{seqUserId}
   </select>
@@ -153,7 +153,7 @@
   <select id="findApiUsableById" resultMap="BaseResultMap">
     SELECT SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, DELETE_FLAG, PASSWORD_EXPIRE, REMARKS, API_KEY,
     REG_DATE, UPDATE_DATE, GENDER_TYPE, BIRTH_DATE
-    FROM USER
+    FROM DASHBOARD_USER_INFO
     WHERE DELETE_FLAG = FALSE
     AND SEQ_USER_ID = #{seqUserId} AND PASSWORD_EXPIRE &gt;= #{today}
   </select>
@@ -161,7 +161,7 @@
   <select id="findActiveByMailAddress" resultMap="BaseResultMap">
     SELECT SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, DELETE_FLAG, PASSWORD_EXPIRE, REMARKS, API_KEY,
     REG_DATE, UPDATE_DATE, GENDER_TYPE, BIRTH_DATE
-    FROM USER
+    FROM DASHBOARD_USER_INFO
     WHERE DELETE_FLAG = FALSE
     AND MAIL_ADDRESS = #{address}
     LIMIT 1
@@ -169,19 +169,19 @@
 
   <select id="countActiveByMailAddress" resultType="long">
     SELECT COUNT(*)
-    FROM USER
+    FROM DASHBOARD_USER_INFO
     WHERE DELETE_FLAG = FALSE
     AND MAIL_ADDRESS = #{address}
   </select>
 
   <delete id="deleteExpired">
-    DELETE FROM USER
+    DELETE FROM DASHBOARD_USER_INFO
     WHERE DELETE_FLAG = TRUE AND UPDATE_DATE &lt;= #{updateDate}
   </delete>
 
   <select id="findActiveDetail" resultMap="DetailResultMap">
     SELECT
-      <!-- USER-->
+      <!-- DASHBOARD_USER_INFO -->
         U.SEQ_USER_ID
       , U.PASSWORD
       , U.DELETE_FLAG
@@ -201,7 +201,7 @@
       <!-- USER_HEALTH_GOAL -->
       , HG.WEIGHT
     FROM
-      USER U
+      DASHBOARD_USER_INFO U
       LEFT OUTER JOIN HEALTH_INFO_FILE_SETTING HF
         ON U.SEQ_USER_ID = HF.SEQ_USER_ID
       LEFT OUTER JOIN USER_HEALTH_GOAL HG
@@ -213,7 +213,7 @@
 
   <select id="findActiveDetails" resultMap="DetailResultMap">
     SELECT
-      <!-- USER -->
+      <!-- DASHBOARD_USER_INFO -->
         U.SEQ_USER_ID
       , U.PASSWORD
       , U.DELETE_FLAG
@@ -231,13 +231,13 @@
       , HF.MASK_FLAG
       , HF.ENCLOSURE_CHAR_FLAG
     FROM
-      USER U
+      DASHBOARD_USER_INFO U
       LEFT OUTER JOIN HEALTH_INFO_FILE_SETTING HF
         ON U.SEQ_USER_ID = HF.SEQ_USER_ID
     WHERE
       U.DELETE_FLAG = FALSE
     <if test="option != null and (option.pageable != null or !option.orderBy.isEmpty())">
-      order by ${@jp.co.ha.db.condition.SortColumns@USER.joinedOrderBy(option.orderBy, option.pageable != null)}
+      order by ${@jp.co.ha.db.condition.SortColumns@DASHBOARD_USER_INFO.joinedOrderBy(option.orderBy, option.pageable != null)}
     </if>
     <if test="option != null and option.pageable != null">
       LIMIT #{option.pageable.offset}, #{option.pageable.pageSize}
@@ -247,7 +247,7 @@
   <select id="selectAnalysisTarget" parameterType="map" resultMap="DetailResultMap">
     <bind name="_skiprows" value="@jp.co.ha.db.BatchPaging@offset(_parameter)" />
     SELECT
-      <!-- USER -->
+      <!-- DASHBOARD_USER_INFO -->
         U.SEQ_USER_ID
       , U.PASSWORD
       , U.DELETE_FLAG
@@ -267,7 +267,7 @@
       <!-- USER_HEALTH_GOAL -->
       , HG.WEIGHT
     FROM
-      USER U
+      DASHBOARD_USER_INFO U
       LEFT OUTER JOIN HEALTH_INFO_FILE_SETTING HF
         ON U.SEQ_USER_ID = HF.SEQ_USER_ID
       LEFT OUTER JOIN USER_HEALTH_GOAL HG
@@ -282,30 +282,30 @@
   </select>
 
   <select id="findByAddress" resultMap="account">
-    SELECT SEQ_USER_ID, MAIL_ADDRESS, RECOVERY_VERSION FROM USER WHERE DELETE_FLAG = FALSE
+    SELECT SEQ_USER_ID, MAIL_ADDRESS, RECOVERY_VERSION FROM DASHBOARD_USER_INFO WHERE DELETE_FLAG = FALSE
     AND MAIL_ADDRESS = #{address} AND CAST(MAIL_ADDRESS AS BINARY) = CAST(#{address} AS BINARY)
     LIMIT 2
   </select>
 
   <select id="findActiveAccount" resultMap="account">
-    SELECT SEQ_USER_ID, MAIL_ADDRESS, RECOVERY_VERSION FROM USER WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = #{userId}
+    SELECT SEQ_USER_ID, MAIL_ADDRESS, RECOVERY_VERSION FROM DASHBOARD_USER_INFO WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = #{userId}
   </select>
 
   <select id="lockActiveAccount" resultMap="account">
-    SELECT SEQ_USER_ID, MAIL_ADDRESS, RECOVERY_VERSION FROM USER WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = #{userId} FOR UPDATE
+    SELECT SEQ_USER_ID, MAIL_ADDRESS, RECOVERY_VERSION FROM DASHBOARD_USER_INFO WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = #{userId} FOR UPDATE
   </select>
 
   <select id="findLoginVersion" resultType="long">
-    SELECT RECOVERY_VERSION FROM USER
+    SELECT RECOVERY_VERSION FROM DASHBOARD_USER_INFO
     WHERE SEQ_USER_ID = #{userId} AND DELETE_FLAG = FALSE AND PASSWORD = #{passwordHash}
   </select>
 
   <select id="findCurrentVersion" resultType="long">
-    SELECT RECOVERY_VERSION FROM USER WHERE SEQ_USER_ID = #{userId} AND DELETE_FLAG = FALSE
+    SELECT RECOVERY_VERSION FROM DASHBOARD_USER_INFO WHERE SEQ_USER_ID = #{userId} AND DELETE_FLAG = FALSE
   </select>
 
   <update id="resetPassword">
-    UPDATE USER
+    UPDATE DASHBOARD_USER_INFO
     SET PASSWORD = #{passwordHash}, RECOVERY_VERSION = RECOVERY_VERSION + 1, UPDATE_DATE = CURRENT_TIMESTAMP
     WHERE SEQ_USER_ID = #{userId} AND RECOVERY_VERSION = #{version} AND DELETE_FLAG = FALSE
   </update>

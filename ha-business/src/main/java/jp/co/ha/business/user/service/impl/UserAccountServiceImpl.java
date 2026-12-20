@@ -30,8 +30,8 @@ import jp.co.ha.common.io.encodeanddecode.annotation.Sha256;
 import jp.co.ha.common.type.CommonFlag;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.dto.CompositeUser;
+import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
-import jp.co.ha.db.entity.User;
 import jp.co.ha.db.entity.UserHealthGoal;
 
 /**
@@ -128,17 +128,17 @@ public class UserAccountServiceImpl implements UserAccountService {
     }
 
     @Override
-    public Optional<User> findByMailAddress(String mailAddress) throws BaseException {
+    public Optional<DashboardUserInfo> findByMailAddress(String mailAddress) throws BaseException {
         return userSearchService.findByMailAddress(mailAddress);
     }
 
     @Override
-    public Optional<User> findById(Long seqUserId) {
+    public Optional<DashboardUserInfo> findById(Long seqUserId) {
         return userSearchService.findById(seqUserId);
     }
 
     @Override
-    public Optional<User> findApiUsableById(Long seqUserId) {
+    public Optional<DashboardUserInfo> findApiUsableById(Long seqUserId) {
         return userSearchService.findApiUsableById(seqUserId);
     }
 
@@ -147,7 +147,7 @@ public class UserAccountServiceImpl implements UserAccountService {
 
         try {
             userWriteTransaction.execute(() -> {
-                User user = toUser(dto);
+                DashboardUserInfo user = toUser(dto);
                 userWriteService.create(user);
                 healthInfoFileSettingWriteService.create(toHealthInfoFileSetting(user));
                 userHealthGoalWriteService.create(toGoal(user, dto));
@@ -175,7 +175,7 @@ public class UserAccountServiceImpl implements UserAccountService {
     }
 
     @Override
-    public void updateUserById(User entity) {
+    public void updateUserById(DashboardUserInfo entity) {
         userWriteService.updateById(entity);
     }
 
@@ -188,9 +188,9 @@ public class UserAccountServiceImpl implements UserAccountService {
      * @throws BaseException
      *     APIキーの生成に失敗した場合
      */
-    private User toUser(UserDto dto) throws BaseException {
+    private DashboardUserInfo toUser(UserDto dto) throws BaseException {
 
-        User user = new User();
+        DashboardUserInfo user = new DashboardUserInfo();
 
         user.setMailAddress(dto.getMailAddress());
         user.setBirthDate(dto.getBirthDate());
@@ -214,7 +214,7 @@ public class UserAccountServiceImpl implements UserAccountService {
      *     ユーザ情報
      * @return 健康情報ファイル設定
      */
-    private HealthInfoFileSetting toHealthInfoFileSetting(User user) {
+    private HealthInfoFileSetting toHealthInfoFileSetting(DashboardUserInfo user) {
         HealthInfoFileSetting entity = new HealthInfoFileSetting();
         entity.setSeqUserId(user.getSeqUserId());
         entity.setEnclosureCharFlag(CommonFlag.FALSE.get());
@@ -233,7 +233,7 @@ public class UserAccountServiceImpl implements UserAccountService {
      *     ユーザ情報DTO
      * @return ユーザ健康目標情報
      */
-    private UserHealthGoal toGoal(User user, UserDto dto) {
+    private UserHealthGoal toGoal(DashboardUserInfo user, UserDto dto) {
         UserHealthGoal entity = new UserHealthGoal();
         entity.setSeqUserId(user.getSeqUserId());
         entity.setWeight(dto.getGoalWeight());
@@ -250,7 +250,7 @@ public class UserAccountServiceImpl implements UserAccountService {
     private void updateUser(UserDto dto) {
 
         // ユーザ情報を検索
-        User currentUser = userSearchService.findById(dto.getSeqUserId()).get();
+        DashboardUserInfo currentUser = userSearchService.findById(dto.getSeqUserId()).get();
 
         currentUser.setMailAddress(dto.getMailAddress());
         currentUser.setBirthDate(dto.getBirthDate());

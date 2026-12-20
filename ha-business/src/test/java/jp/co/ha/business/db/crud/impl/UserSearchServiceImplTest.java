@@ -20,8 +20,8 @@ import jp.co.ha.common.db.SelectOption.SortType;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.dto.CompositeMonthlyRegData;
 import jp.co.ha.db.dto.CompositeUser;
-import jp.co.ha.db.entity.User;
-import jp.co.ha.db.mapper.UserMapper;
+import jp.co.ha.db.entity.DashboardUserInfo;
+import jp.co.ha.db.mapper.DashboardUserInfoMapper;
 
 /**
  * 利用者の検索条件と管理一覧のページ指定、API利用判定のSQLとバインド値を検証する。
@@ -35,7 +35,7 @@ public class UserSearchServiceImplTest {
      */
     @Test
     void returnsEmptyWithoutFallingBackToUnrestrictedLookup() {
-        var mapper = mock(UserMapper.class);
+        var mapper = mock(DashboardUserInfoMapper.class);
         var service = new UserSearchServiceImpl(null, mapper);
         assertTrue(service.findById(null).isEmpty());
         verifyNoInteractions(mapper);
@@ -53,11 +53,11 @@ public class UserSearchServiceImplTest {
     @ParameterizedTest
     @ValueSource(booleans = { true, false })
     void looksUpActiveUsersByEncryptedAddress(boolean exists) {
-        var mapper = mock(UserMapper.class);
+        var mapper = mock(DashboardUserInfoMapper.class);
         var crypter = mock(Crypter.class);
         var service = new UserSearchServiceImpl(crypter, mapper);
         String address = "search@example.test";
-        var user = new User();
+        var user = new DashboardUserInfo();
         when(crypter.encrypt(address)).thenReturn("encrypted");
         when(mapper.findActiveByMailAddress("encrypted"))
                 .thenReturn(exists ? user : null);
@@ -75,7 +75,7 @@ public class UserSearchServiceImplTest {
      */
     @Test
     void countsAllOrOneActiveUser() {
-        var mapper = mock(UserMapper.class);
+        var mapper = mock(DashboardUserInfoMapper.class);
         var service = new UserSearchServiceImpl(null, mapper);
         when(mapper.countActive(any())).thenReturn(5L, 1L);
         assertEquals(5L, service.countBySeqUserId(null));
@@ -89,7 +89,7 @@ public class UserSearchServiceImplTest {
      */
     @Test
     void searchesUserDetailsAndOrderedPage() {
-        var mapper = mock(UserMapper.class);
+        var mapper = mock(DashboardUserInfoMapper.class);
         var service = new UserSearchServiceImpl(null, mapper);
         var user = new CompositeUser();
         var page = PageRequest.of(2, 5);
@@ -110,7 +110,7 @@ public class UserSearchServiceImplTest {
      */
     @Test
     void preservesMonthlyRegistrationRange() {
-        var mapper = mock(UserMapper.class);
+        var mapper = mock(DashboardUserInfoMapper.class);
         var service = new UserSearchServiceImpl(null, mapper);
         var from = LocalDateTime.of(2025, 12, 1, 0, 0);
         var to = from.plusMonths(2);
@@ -128,9 +128,9 @@ public class UserSearchServiceImplTest {
     @ParameterizedTest
     @ValueSource(strings = { "2030-01-02T00:00:00", "2030-01-02T23:59:59" })
     void onlySearchesUndeletedUsersWhosePasswordIsValidToday(String systemDateTime) {
-        UserMapper mapper = mock(UserMapper.class);
+        DashboardUserInfoMapper mapper = mock(DashboardUserInfoMapper.class);
         UserSearchServiceImpl service = new UserSearchServiceImpl(null, mapper);
-        User user = new User();
+        DashboardUserInfo user = new DashboardUserInfo();
         user.setSeqUserId(1L);
         when(mapper.findApiUsableById(eq(1L), any())).thenReturn(user);
 
@@ -142,7 +142,7 @@ public class UserSearchServiceImplTest {
 
         verify(mapper).findApiUsableById(1L, now.toLocalDate());
         verifyNoMoreInteractions(mapper);
-        BoundSql boundSql = MapperSql.capture(UserMapper.class, mapper);
+        BoundSql boundSql = MapperSql.capture(DashboardUserInfoMapper.class, mapper);
         String sql = boundSql.getSql().replaceAll("\\s+", " ").trim();
         List<Object> values = MapperSql.values(boundSql);
         assertAll(

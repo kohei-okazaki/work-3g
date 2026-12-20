@@ -29,8 +29,8 @@ import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.CommonErrorCode;
 import jp.co.ha.common.io.encodeanddecode.HashEncoder;
 import jp.co.ha.common.util.DateTimeUtil;
+import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
-import jp.co.ha.db.entity.User;
 import jp.co.ha.db.entity.UserHealthGoal;
 
 /**
@@ -86,13 +86,13 @@ public class UserAccountServiceImplTest {
     void commitsUserRegistrationWithDefaultSettingsAndGoal() throws BaseException {
         var fixture = new RegistrationFixture();
         doAnswer(invocation -> {
-            invocation.<User> getArgument(0).setSeqUserId(21L);
+            invocation.<DashboardUserInfo> getArgument(0).setSeqUserId(21L);
             return null;
-        }).when(fixture.userWriteService).create(any(User.class));
+        }).when(fixture.userWriteService).create(any(DashboardUserInfo.class));
 
         fixture.userAccountService.executeRegistUser(user());
 
-        var savedUser = ArgumentCaptor.forClass(User.class);
+        var savedUser = ArgumentCaptor.forClass(DashboardUserInfo.class);
         verify(fixture.userWriteService).create(savedUser.capture());
         assertTrue(new PasswordConfig().passwordEncoder()
                 .matches("example-password", savedUser.getValue().getPassword()));

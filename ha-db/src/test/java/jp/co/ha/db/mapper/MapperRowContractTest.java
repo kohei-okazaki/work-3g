@@ -26,6 +26,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import jp.co.ha.db.dto.CompositeUser;
 import jp.co.ha.db.entity.ApiLog;
 import jp.co.ha.db.entity.BmiRangeMt;
+import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
 import jp.co.ha.db.entity.InquiryManagement;
@@ -36,7 +37,6 @@ import jp.co.ha.db.entity.RootLoginInfo;
 import jp.co.ha.db.entity.RootRoleMt;
 import jp.co.ha.db.entity.RootUserNoteInfo;
 import jp.co.ha.db.entity.RootUserRoleDetailMt;
-import jp.co.ha.db.entity.User;
 import jp.co.ha.db.entity.UserHealthGoal;
 import jp.co.ha.db.entity.UserRecoveryToken;
 
@@ -142,8 +142,8 @@ public class MapperRowContractTest {
                 arguments(RootLoginInfoMapper.class, "findActiveById", new RootLoginInfo()),
                 arguments(RootRoleMtMapper.class, "findActive", new RootRoleMt()),
                 arguments(RootUserNoteInfoMapper.class, "findActiveById", new RootUserNoteInfo()),
-                arguments(UserMapper.class, "findActiveById", new User()),
-                arguments(UserMapper.class, "findActiveDetail", new CompositeUser()),
+                arguments(DashboardUserInfoMapper.class, "findActiveById", new DashboardUserInfo()),
+                arguments(DashboardUserInfoMapper.class, "findActiveDetail", new CompositeUser()),
                 arguments(UserHealthGoalMapper.class, "findActiveByUserId", new UserHealthGoal()),
                 arguments(UserRecoveryTokenMapper.class, "findActiveByUserAndToken", new UserRecoveryToken()));
     }

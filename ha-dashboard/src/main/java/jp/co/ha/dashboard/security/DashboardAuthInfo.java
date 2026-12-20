@@ -12,7 +12,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import jp.co.ha.common.util.DateTimeUtil;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * 健康管理ダッシュボード認証情報
@@ -43,7 +43,7 @@ public class DashboardAuthInfo implements UserDetails {
      * @param recoveryVersion
      *     パスワード照合時点で有効なパスワード再設定の世代
      */
-    public DashboardAuthInfo(User user, long recoveryVersion) {
+    public DashboardAuthInfo(DashboardUserInfo user, long recoveryVersion) {
         this(user.getSeqUserId(), user.getMailAddress(), user.getPasswordExpire(),
                 !Boolean.TRUE.equals(user.getDeleteFlag()), recoveryVersion);
     }

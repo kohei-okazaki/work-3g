@@ -88,7 +88,7 @@ export default {
         },
         {
           id: "b4",
-          text: "入力正常: USER検索<br/>USER.MAIL_ADDRESS =<br/>AES暗号化した画面入力.メールアドレス<br/>USER.DELETE_FLAG = false",
+          text: "入力正常: DASHBOARD_USER_INFO検索<br/>DASHBOARD_USER_INFO.MAIL_ADDRESS =<br/>AES暗号化した画面入力.メールアドレス<br/>DASHBOARD_USER_INFO.DELETE_FLAG = false",
           edgeType: "round",
           next: ["b5"],
         },

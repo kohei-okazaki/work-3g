@@ -7,7 +7,7 @@ import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.user.dto.UserDto;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.dto.CompositeUser;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * 一般利用者の検索、登録と設定変更。
@@ -58,7 +58,7 @@ public interface UserAccountService {
      * @throws BaseException
      *     指定したメールアドレスが未登録の場合
      */
-    Optional<User> findByMailAddress(String mailAddress) throws BaseException;
+    Optional<DashboardUserInfo> findByMailAddress(String mailAddress) throws BaseException;
 
     /**
      * 指定したユーザIDからユーザ情報を検索する
@@ -67,7 +67,7 @@ public interface UserAccountService {
      *     ユーザID
      * @return ユーザ情報
      */
-    Optional<User> findById(Long seqUserId);
+    Optional<DashboardUserInfo> findById(Long seqUserId);
 
     /**
      * 指定したユーザIDからAPIを利用可能なユーザ情報を検索する<br>
@@ -77,7 +77,7 @@ public interface UserAccountService {
      *     ユーザID
      * @return APIを利用可能なユーザ情報
      */
-    Optional<User> findApiUsableById(Long seqUserId);
+    Optional<DashboardUserInfo> findApiUsableById(Long seqUserId);
 
     /**
      * ユーザ情報、初期ファイル設定、健康目標を同じトランザクションで登録する。
@@ -105,6 +105,6 @@ public interface UserAccountService {
      * @param entity
      *     ユーザ情報
      */
-    void updateUserById(User entity);
+    void updateUserById(DashboardUserInfo entity);
 
 }

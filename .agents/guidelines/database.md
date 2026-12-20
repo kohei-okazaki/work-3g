@@ -25,9 +25,24 @@
 - 不変の検索条件・取得専用 DTO には必要に応じて record を使う。結果を `<constructor>` で対応付ける際は引数の順序・型・外部結合時の NULL を確認する。
 - [DataBaseCommonAspect](../../ha-db/src/main/java/jp/co/ha/db/aspect/DataBaseCommonAspect.java) の処理対象、暗号化・復号とログのマスキングを維持する。採番や `CompositeUser` の復号のように値を書き戻す型には必要な setter を残す。
 
+## Entity・Mapperの命名規則
+
+- テーブルの行を表す Entity は原則 1 テーブルに 1 クラスとする。物理名をパスカルケースに変換し、原則として `Entity` 接尾辞を付けない。同じ責務の Entity や Mapper を重複して作らない。
+- テーブル別 Mapper は Entity 名に `Mapper` を付け、DI フィールドは原則その先頭を小文字にしたローワーキャメルケースとする。Mapper XML はインターフェースと同じクラスパス位置・同じ名前（拡張子を除く）とし、`namespace` にインターフェースの完全修飾名を指定する。
+- 複数テーブルにまたがる処理は[配置基準](#mapperの責務配置基準)で責務を決める。Service、DTO、Condition、Controller、Form 等は業務上の責務や用途で命名し、物理名の変更だけを理由に改名しない。
+
+| テーブル物理名 | Entity | Mapper | Mapper XML |
+| --- | --- | --- | --- |
+| `HEALTH_INFO` | HealthInfo | HealthInfoMapper | HealthInfoMapper.xml |
+| `ROOT_LOGIN_INFO` | RootLoginInfo | RootLoginInfoMapper | RootLoginInfoMapper.xml |
+| `USER_HEALTH_GOAL` | UserHealthGoal | UserHealthGoalMapper | UserHealthGoalMapper.xml |
+| `DASHBOARD_USER_INFO` | DashboardUserInfo | DashboardUserInfoMapper | DashboardUserInfoMapper.xml |
+
+物理名を変更するときは、適用済みの Flyway ファイルを変更せず、新規マイグレーションを追加する。対応する Entity・Mapper・XML も改名し、[影響調査](#既存機能の維持影響調査)を全モジュールで行う。テスト・テストデータ・設計書を更新し、既存データと外部インターフェースの維持、旧名の残存箇所と理由を確認する。
+
 ## Mapperの責務・配置基準
 
-- [Mapper](../../ha-db/src/main/java/jp/co/ha/db/mapper/) は専用のものも `jp.co.ha.db.mapper` 直下に置く。[Mapper XML](../../ha-db/src/main/resources/jp/co/ha/db/mapper/) は同じクラスパス位置に同名で置く。`namespace` はインターフェースの完全修飾名、SQL ID はメソッド名と一致させる。
+- [Mapper](../../ha-db/src/main/java/jp/co/ha/db/mapper/) は専用のものも `jp.co.ha.db.mapper` 直下に置く。[Mapper XML](../../ha-db/src/main/resources/jp/co/ha/db/mapper/) の SQL ID はメソッド名と一致させる。
 - `custom`、`composite`、`join`、`union` 等で型や Mapper のサブパッケージを作らない。設定は `config`、Aspect や TypeHandler 等は実行基盤の責務に応じて配置する。
 - SQL ごとに次の順で判断する。配置の都合で SQL を分割したり、JOIN・UNION・サブクエリ・CTE の有無だけで専用 Mapper を作ったりしない。
 

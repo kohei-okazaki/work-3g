@@ -17,6 +17,7 @@
 - API_LOG
 - BATCH_JOB_EXECUTION
 - BMI_RANGE_MT
+- DASHBOARD_USER_INFO
 - HEALTH_INFO
 - HEALTH_INFO_FILE_SETTING
 - INQUIRY_MANAGEMENT
@@ -28,7 +29,6 @@
 - ROOT_USER_NOTE_INFO
 - ROOT_USER_ROLE_DETAIL_MT
 - ROOT_USER_ROLE_MNG_MT
-- USER
 - USER_HEALTH_GOAL
 - USER_RECOVERY_MAIL_REQUEST
 - USER_RECOVERY_THROTTLE
@@ -72,10 +72,10 @@
 | --- | --- |
 | 単一テーブルの CRUD・検索 | 各テーブルの Mapper。全列登録と全列更新は NULL も渡し、部分更新は設定された列を対象とする。検索と件数取得では用途別のメソッドに必要な引数を渡す。論理削除条件は SQL に固定し、並び順は SortColumns で検証する。 |
 | バッチ明細 | `ApiLogMapper.selectByRegDate` と `HealthInfoMapper.selectByHealthInfoRegDate`。Reader が `from`、`to`、`_skiprows`、`_pagesize` を渡す。 |
-| 月次グラフの日別件数 | `HealthInfoMapper.selectDailyHealthInfoCounts` と `UserMapper.selectUserByRegDate`。登録日順に `CompositeMonthlyRegData` を返す。 |
-| 複数テーブルの結合 | 主テーブルに応じて `HealthInfoMapper`、`InquiryManagementMapper`、`RootLoginInfoMapper`、`UserMapper` に配置する。 |
-| 運用 | 実行履歴は `BatchJobExecutionMapper` で検索する。パージ対象は Tasklet が選び、`UserMapper` と `ApiLogMapper` の `deleteExpired` で削除する。 |
-| アカウント回復 | `UserMapper`、`UserRecoveryTokenMapper`、`UserRecoveryMailRequestMapper`、`UserRecoveryThrottleMapper` がアカウント、トークン、送信要求、試行回数をそれぞれ扱う。 |
+| 月次グラフの日別件数 | `HealthInfoMapper.selectDailyHealthInfoCounts` と `DashboardUserInfoMapper.selectUserByRegDate`。登録日順に `CompositeMonthlyRegData` を返す。 |
+| 複数テーブルの結合 | 主テーブルに応じて `HealthInfoMapper`、`InquiryManagementMapper`、`RootLoginInfoMapper`、`DashboardUserInfoMapper` に配置する。 |
+| 運用 | 実行履歴は `BatchJobExecutionMapper` で検索する。パージ対象は Tasklet が選び、`DashboardUserInfoMapper` と `ApiLogMapper` の `deleteExpired` で削除する。 |
+| アカウント回復 | `DashboardUserInfoMapper`、`UserRecoveryTokenMapper`、`UserRecoveryMailRequestMapper`、`UserRecoveryThrottleMapper` がアカウント、トークン、送信要求、試行回数をそれぞれ扱う。 |
 
 MyBatis Spring Boot Starter が、Spring Boot の JDBC トランザクション管理と同じ `DataSource` を使って `SqlSessionFactory` と `SqlSessionTemplate` を自動構成する。バッチの Reader もこの `SqlSessionFactory` を使用する。
 
@@ -90,6 +90,8 @@ MyBatis Spring Boot Starter が、Spring Boot の JDBC トランザクション�
 Spring Boot の `TransactionAutoConfiguration` が JDBC トランザクションマネージャーを使って `@Transactional` を有効にする。利用者と管理者の登録・更新には、同じマネージャーを使う `DbConfig` の `userWriteTransactionTemplate` を使用する。既存トランザクションがあれば `REQUIRED` で参加し、新規開始時の分離レベルは `READ_COMMITTED` とする。
 
 ## マイグレーション
+
+[V1.0.6](./src/main/resources/db/migration/V1.0.6__rename_user_to_dashboard_user_info.sql) は一般利用者の `USER` を `DASHBOARD_USER_INFO` に改名する。旧版と新版を混在させないため、[停止・移行・切り戻し手順](../ha-docs/content/04_plans/1363/plan.md) を参照する。
 
 [V1.0.5](./src/main/resources/db/migration/V1.0.5__expand_password_columns.sql) は USER と ROOT_LOGIN_INFO の PASSWORD を VARCHAR(255) NOT NULL に拡張する。既存行の削除・変換は行わない。旧形式のパスワードは認証できないため、[リリース手順](../ha-docs/content/04_plans/1279/plan.md) を参照する。
 

@@ -62,8 +62,8 @@ import jp.co.ha.dashboard.user.controller.UserSettingController;
 import jp.co.ha.dashboard.user.form.UserSettingForm;
 import jp.co.ha.dashboard.user.service.impl.UserRegistServiceImpl;
 import jp.co.ha.dashboard.user.service.impl.UserSettingServiceImpl;
+import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.db.entity.InquiryTypeMt;
-import jp.co.ha.db.entity.User;
 
 /**
  * ダッシュボード画面のフォーム処理、セッション保持と表示モデルを検証する。
@@ -124,13 +124,13 @@ public class DashboardControllerTest {
     @Test
     void submitsMeasurementsWithTheRegisteredGender() throws BaseException {
         var request = new MockHttpServletRequest();
-        var account = new User();
+        var account = new DashboardUserInfo();
         account.setSeqUserId(42L);
         var principal = new DashboardAuthInfo(account, 1L);
         request.setUserPrincipal(UsernamePasswordAuthenticationToken.authenticated(
                 principal, null, principal.getAuthorities()));
         var users = mock(UserAccountService.class);
-        var user = new User();
+        var user = new DashboardUserInfo();
         user.setGenderType(1);
         when(users.findById(42L)).thenReturn(Optional.of(user));
 
@@ -228,7 +228,7 @@ public class DashboardControllerTest {
             var controller = createBean(HealthInfoFileRegistController.class,
                     healthInfoFileRegistService, new SessionComponent());
             var request = new MockHttpServletRequest();
-            var account = new User();
+            var account = new DashboardUserInfo();
             account.setSeqUserId(42L);
             var principal = new DashboardAuthInfo(account, 1L);
             request.setUserPrincipal(UsernamePasswordAuthenticationToken.authenticated(

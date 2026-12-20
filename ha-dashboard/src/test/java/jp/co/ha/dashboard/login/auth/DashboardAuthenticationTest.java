@@ -26,7 +26,7 @@ import jp.co.ha.business.login.service.impl.LoginVersionServiceImpl;
 import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * ログイン認証の成功・失敗とセッションに記録される値を検証する。
@@ -43,7 +43,7 @@ public class DashboardAuthenticationTest {
      */
     @Test
     void storesAuthenticatedUserIdAndRedirectsToTop() throws Exception {
-        User user = new User();
+        DashboardUserInfo user = new DashboardUserInfo();
         user.setSeqUserId(42L);
         user.setMailAddress("member@example.test");
         var encoder = new PasswordConfig().passwordEncoder();
@@ -115,7 +115,7 @@ public class DashboardAuthenticationTest {
      */
     @Test
     void invalidatesAuthenticatedSessionAfterPasswordRecovery() throws Exception {
-        User user = new User();
+        DashboardUserInfo user = new DashboardUserInfo();
         user.setSeqUserId(42L);
         var principal = new DashboardAuthInfo(user, 2L);
         var authentication = UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities());

@@ -10,14 +10,14 @@ import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.db.dto.CompositeMonthlyRegData;
 import jp.co.ha.db.dto.CompositeUser;
 import jp.co.ha.db.dto.RecoveryAccount;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
- * ユーザ情報の検索・件数取得・登録・更新を行う。
+ * DASHBOARD_USER_INFO の検索・集計・登録・更新・削除を行う。
  *
  * @version 1.0.0
  */
-public interface UserMapper {
+public interface DashboardUserInfoMapper {
 
     /**
      * 全列を指定して登録し、DBが採番した主キーをrowのseqUserIdに書き戻す。
@@ -26,7 +26,7 @@ public interface UserMapper {
      *     登録する行
      * @return 登録件数
      */
-    int insert(User row);
+    int insert(DashboardUserInfo row);
 
     /**
      * 主キーで指定した行のうち値が設定された列だけを更新する。
@@ -35,7 +35,7 @@ public interface UserMapper {
      *     更新後の値
      * @return 更新件数
      */
-    int updateByPrimaryKeySelective(User row);
+    int updateByPrimaryKeySelective(DashboardUserInfo row);
 
     /**
      * 主キーで指定した行の主キー以外の列を更新する。
@@ -44,7 +44,7 @@ public interface UserMapper {
      *     更新後の値
      * @return 更新件数
      */
-    int updateByPrimaryKey(User row);
+    int updateByPrimaryKey(DashboardUserInfo row);
 
     /**
      * 月次グラフ用に、期間内に登録のある日ごとに未削除のユーザを数える。
@@ -74,7 +74,7 @@ public interface UserMapper {
      *     ユーザID
      * @return 検索結果。該当しない場合はnull
      */
-    User findActiveById(@Param("seqUserId") Long seqUserId);
+    DashboardUserInfo findActiveById(@Param("seqUserId") Long seqUserId);
 
     /**
      * パスワード期限内の有効なAPI利用者を取得する。
@@ -85,7 +85,7 @@ public interface UserMapper {
      *     判定日
      * @return 検索結果。該当しない場合はnull
      */
-    User findApiUsableById(@Param("seqUserId") Long seqUserId, @Param("today") LocalDate today);
+    DashboardUserInfo findApiUsableById(@Param("seqUserId") Long seqUserId, @Param("today") LocalDate today);
 
     /**
      * 暗号化済みメールアドレスに一致する有効なユーザを取得する。
@@ -94,7 +94,7 @@ public interface UserMapper {
      *     暗号化済みメールアドレス
      * @return 検索結果。該当しない場合はnull
      */
-    User findActiveByMailAddress(@Param("address") String address);
+    DashboardUserInfo findActiveByMailAddress(@Param("address") String address);
 
     /**
      * 暗号化済みメールアドレスに一致する有効なユーザを数える。

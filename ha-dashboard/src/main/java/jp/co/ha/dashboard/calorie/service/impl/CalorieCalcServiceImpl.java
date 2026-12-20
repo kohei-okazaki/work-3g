@@ -13,7 +13,7 @@ import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.dashboard.calorie.form.CalorieCalcForm;
 import jp.co.ha.dashboard.calorie.service.CalorieCalcService;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * カロリー計算の入力・結果変換の実装。
@@ -46,7 +46,7 @@ public class CalorieCalcServiceImpl implements CalorieCalcService {
     public CalorieCalcForm initial(Long seqUserId) throws BusinessException {
         CalorieCalcForm form = new CalorieCalcForm();
 
-        Optional<User> user = userAccountService.findById(seqUserId);
+        Optional<DashboardUserInfo> user = userAccountService.findById(seqUserId);
 
         form.setAge(userAccountService.getAge(user.get().getBirthDate()));
         form.setGender(user.get().getGenderType().toString());
@@ -56,7 +56,7 @@ public class CalorieCalcServiceImpl implements CalorieCalcService {
 
     @Override
     public CalorieCalcResult calculate(Long seqUserId, CalorieCalcForm form) throws BaseException {
-        Optional<User> user = userAccountService.findById(seqUserId);
+        Optional<DashboardUserInfo> user = userAccountService.findById(seqUserId);
 
         CalorieCalcParam param = new CalorieCalcParam(form.getAge(),
                 GenderType.of(user.get().getGenderType().intValue()), form.getHeight(),

@@ -26,7 +26,7 @@ import jp.co.ha.business.login.service.LoginVersionService;
 import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * 健康管理ダッシュボード認証Provider
@@ -70,13 +70,13 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
         String password = credentials == null ? "" : credentials.toString();
 
         try {
-            Optional<User> user = userAccountService.findByMailAddress(mailAddress);
+            Optional<DashboardUserInfo> user = userAccountService.findByMailAddress(mailAddress);
             LoginCheckResult checkResult = loginCheck.check(user, password);
             if (checkResult.hasError()) {
                 throw toAuthenticationException(checkResult.getErrorCode());
             }
 
-            User authenticated = user.get();
+            DashboardUserInfo authenticated = user.get();
             Long recoveryVersion = loginVersionService.findLoginVersion(
                     authenticated.getSeqUserId(), authenticated.getPassword());
             if (recoveryVersion == null) {

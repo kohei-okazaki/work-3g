@@ -99,22 +99,22 @@ public class MySqlPersistenceIntegrationTest {
      * 実サービスで登録した利用者がMyBatisのAPI利用条件を満たし、期限切れと削除済みの場合は除外されることを確認する。
      */
     @Test
-    void activeUserMapperExcludesExpiredAndDeletedRows() {
+    void dashboardUserInfoMapperExcludesExpiredAndDeletedRows() {
         withUserComponent(component -> {
             var jdbc = new JdbcTemplate(dataSource);
             var user = user("eligibility@example.test", "62.500");
             assertDoesNotThrow(() -> component.executeRegistUser(user));
-            var seqUserId = jdbc.queryForObject("SELECT SEQ_USER_ID FROM USER WHERE MAIL_ADDRESS = ?",
+            var seqUserId = jdbc.queryForObject("SELECT SEQ_USER_ID FROM DASHBOARD_USER_INFO WHERE MAIL_ADDRESS = ?",
                     Long.class, user.getMailAddress());
 
             assertEquals(user.getMailAddress(), component.findApiUsableById(seqUserId).orElseThrow().getMailAddress());
             assertEquals(1, jdbc.update("""
-                    UPDATE USER SET PASSWORD_EXPIRE = CURRENT_DATE - INTERVAL 1 DAY
+                    UPDATE DASHBOARD_USER_INFO SET PASSWORD_EXPIRE = CURRENT_DATE - INTERVAL 1 DAY
                     WHERE SEQ_USER_ID = ?
                     """, seqUserId));
             assertTrue(component.findApiUsableById(seqUserId).isEmpty());
             assertEquals(1, jdbc.update("""
-                    UPDATE USER SET PASSWORD_EXPIRE = CURRENT_DATE + INTERVAL 1 DAY, DELETE_FLAG = TRUE
+                    UPDATE DASHBOARD_USER_INFO SET PASSWORD_EXPIRE = CURRENT_DATE + INTERVAL 1 DAY, DELETE_FLAG = TRUE
                     WHERE SEQ_USER_ID = ?
                     """, seqUserId));
             assertTrue(component.findApiUsableById(seqUserId).isEmpty());
@@ -130,7 +130,7 @@ public class MySqlPersistenceIntegrationTest {
             var jdbc = new JdbcTemplate(dataSource);
             jdbc.execute("ALTER TABLE USER_HEALTH_GOAL ADD CONSTRAINT TEST_WEIGHT_LIMIT CHECK (WEIGHT <= 70)");
             try {
-                int usersBefore = jdbc.queryForObject("SELECT COUNT(*) FROM USER", Integer.class);
+                int usersBefore = jdbc.queryForObject("SELECT COUNT(*) FROM DASHBOARD_USER_INFO", Integer.class);
                 int settingsBefore = jdbc.queryForObject("SELECT COUNT(*) FROM HEALTH_INFO_FILE_SETTING",
                         Integer.class);
                 int goalsBefore = jdbc.queryForObject("SELECT COUNT(*) FROM USER_HEALTH_GOAL", Integer.class);
@@ -141,7 +141,8 @@ public class MySqlPersistenceIntegrationTest {
                 var violation = assertInstanceOf(DataAccessException.class, failure.getCause());
                 var sql = assertInstanceOf(SQLException.class, violation.getMostSpecificCause());
                 assertEquals(3819, sql.getErrorCode());
-                assertEquals(usersBefore, jdbc.queryForObject("SELECT COUNT(*) FROM USER", Integer.class));
+                assertEquals(usersBefore, jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM DASHBOARD_USER_INFO", Integer.class));
                 assertEquals(settingsBefore, jdbc.queryForObject(
                         "SELECT COUNT(*) FROM HEALTH_INFO_FILE_SETTING", Integer.class));
                 assertEquals(goalsBefore, jdbc.queryForObject("SELECT COUNT(*) FROM USER_HEALTH_GOAL", Integer.class));
@@ -149,7 +150,7 @@ public class MySqlPersistenceIntegrationTest {
                 user.setGoalWeight(new BigDecimal("65.000"));
                 assertDoesNotThrow(() -> component.executeRegistUser(user));
                 assertEquals(1, jdbc.queryForObject("""
-                        SELECT COUNT(*) FROM USER U
+                        SELECT COUNT(*) FROM DASHBOARD_USER_INFO U
                         JOIN HEALTH_INFO_FILE_SETTING F ON F.SEQ_USER_ID = U.SEQ_USER_ID
                         JOIN USER_HEALTH_GOAL G ON G.SEQ_USER_ID = U.SEQ_USER_ID
                         WHERE U.MAIL_ADDRESS = ? AND F.HEADER_FLAG = FALSE AND G.WEIGHT = 65.000

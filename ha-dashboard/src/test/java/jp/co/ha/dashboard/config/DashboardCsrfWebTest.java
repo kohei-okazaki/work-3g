@@ -61,7 +61,7 @@ import jp.co.ha.dashboard.healthinfo.service.HealthInfoFileRegistService;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoMailService;
 import jp.co.ha.dashboard.security.MultiSubmitToken;
 import jp.co.ha.db.dto.CompositeUser;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -489,7 +489,7 @@ public class DashboardCsrfWebTest {
     @Test
     void rendersTokensOnCalculationForms() throws Exception {
         login();
-        var user = new User();
+        var user = new DashboardUserInfo();
         user.setGenderType(0);
         user.setBirthDate(LocalDate.of(2000, 1, 1));
         when(userAccountService.findById(42L)).thenReturn(Optional.of(user));
@@ -647,7 +647,7 @@ public class DashboardCsrfWebTest {
             "unavailable, 指定したアカウントは不正です"
     })
     void showsLoginFailureOnlyOnce(String reason, String message) throws Exception {
-        var account = new User();
+        var account = new DashboardUserInfo();
         account.setSeqUserId(42L);
         account.setMailAddress("member@example.test");
         account.setPassword(passwordEncoder.encode("Example123"));
@@ -808,7 +808,7 @@ public class DashboardCsrfWebTest {
      *     認証または画面の描画に失敗した場合
      */
     private void login() throws Exception {
-        var user = new User();
+        var user = new DashboardUserInfo();
         user.setSeqUserId(42L);
         user.setMailAddress("member@example.test");
         user.setPassword(passwordEncoder.encode("Example123"));

@@ -1,6 +1,6 @@
 package jp.co.ha.business.db.crud;
 
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * 利用者の書き込みを定義する。
@@ -15,7 +15,7 @@ public interface UserWriteService {
      * @param entity
      *     ユーザ情報
      */
-    void create(User entity);
+    void create(DashboardUserInfo entity);
 
     /**
      * 指定したユーザ情報を更新する
@@ -23,7 +23,7 @@ public interface UserWriteService {
      * @param entity
      *     ユーザ情報
      */
-    void update(User entity);
+    void update(DashboardUserInfo entity);
 
     /**
      * 指定したユーザ情報を更新する<br>
@@ -32,5 +32,5 @@ public interface UserWriteService {
      * @param entity
      *     ユーザ情報
      */
-    void updateById(User entity);
+    void updateById(DashboardUserInfo entity);
 }

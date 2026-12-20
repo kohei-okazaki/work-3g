@@ -60,7 +60,8 @@ public class DashboardPasswordIntegrationTest {
                 jdbc.queryForObject(
                         """
                                 SELECT COUNT(*) FROM information_schema.columns
-                                WHERE table_schema = DATABASE() AND table_name IN ('USER', 'ROOT_LOGIN_INFO')
+                                WHERE table_schema = DATABASE()
+                                AND table_name IN ('DASHBOARD_USER_INFO', 'ROOT_LOGIN_INFO')
                                   AND column_name = 'PASSWORD' AND data_type = 'varchar'
                                   AND character_maximum_length = 255 AND is_nullable = 'NO'
                                   AND column_comment = 'パスワード'
@@ -103,7 +104,7 @@ public class DashboardPasswordIntegrationTest {
                 "Recovered12");
         assertTrue(provider.authenticate(reset).isAuthenticated());
         assertTrue(confirmation.passwordHash().equals(jdbc.queryForObject(
-                "SELECT PASSWORD FROM USER WHERE SEQ_USER_ID = ?", String.class,
+                "SELECT PASSWORD FROM DASHBOARD_USER_INFO WHERE SEQ_USER_ID = ?", String.class,
                 user.getSeqUserId())));
     }
 }

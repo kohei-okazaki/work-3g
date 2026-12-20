@@ -26,6 +26,7 @@ import org.springframework.data.domain.PageRequest;
 
 import jp.co.ha.db.entity.ApiLog;
 import jp.co.ha.db.entity.BmiRangeMt;
+import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
 import jp.co.ha.db.entity.InquiryManagement;
@@ -37,7 +38,6 @@ import jp.co.ha.db.entity.RootRoleMt;
 import jp.co.ha.db.entity.RootUserNoteInfo;
 import jp.co.ha.db.entity.RootUserRoleDetailMt;
 import jp.co.ha.db.entity.RootUserRoleMngMt;
-import jp.co.ha.db.entity.User;
 import jp.co.ha.db.entity.UserHealthGoal;
 import jp.co.ha.db.entity.UserRecoveryToken;
 
@@ -156,9 +156,9 @@ public class MapperContractTest {
     @Test
     void preservesNullHandlingForUserWrites() {
         var configuration = new Configuration();
-        configuration.addMapper(UserMapper.class);
-        String namespace = UserMapper.class.getName() + ".";
-        var user = new User();
+        configuration.addMapper(DashboardUserInfoMapper.class);
+        String namespace = DashboardUserInfoMapper.class.getName() + ".";
+        var user = new DashboardUserInfo();
         user.setSeqUserId(42L);
         user.setDeleteFlag(false);
         var now = LocalDateTime.of(2026, 1, 1, 0, 0);
@@ -174,7 +174,7 @@ public class MapperContractTest {
             assertEquals(42L, method.equals("insert") ? values.getFirst() : values.getLast());
         }
         var patch = configuration.getMappedStatement(namespace + "updateByPrimaryKeySelective").getBoundSql(user);
-        assertEquals("UPDATE USER SET DELETE_FLAG = ?, UPDATE_DATE = ? WHERE SEQ_USER_ID = ?",
+        assertEquals("UPDATE DASHBOARD_USER_INFO SET DELETE_FLAG = ?, UPDATE_DATE = ? WHERE SEQ_USER_ID = ?",
                 normalize(patch.getSql()));
         assertEquals(List.of(false, now, 42L), patch.getParameterMappings().stream()
                 .map(ParameterMapping::getProperty).map(row::getValue).toList());
@@ -215,7 +215,7 @@ public class MapperContractTest {
      */
     private static Stream<Arguments> generatedKeys() {
         return Stream.of(
-                arguments(UserMapper.class, "seqUserId"),
+                arguments(DashboardUserInfoMapper.class, "seqUserId"),
                 arguments(HealthInfoMapper.class, "seqHealthInfoId"),
                 arguments(NewsInfoMapper.class, "seqNewsInfoId"),
                 arguments(RootLoginInfoMapper.class, "seqRootLoginInfoId"),
@@ -302,7 +302,7 @@ public class MapperContractTest {
                 arguments(UserHealthGoalMapper.class, UserHealthGoal.class,
                         "SEQ_HEALTH_GOAL_ID", "seqHealthGoalId",
                         Set.of("insert", "updateByPrimaryKey", "findActiveByUserId")),
-                arguments(UserMapper.class, User.class,
+                arguments(DashboardUserInfoMapper.class, DashboardUserInfo.class,
                         "SEQ_USER_ID", "seqUserId",
                         Set.of("insert", "updateByPrimaryKeySelective", "updateByPrimaryKey",
                                 "selectUserByRegDate", "countActive", "findActiveById",

@@ -24,7 +24,7 @@ public enum SortColumns {
     NEWS_INFO("SEQ_NEWS_INFO_ID", "S3_KEY", "DELETE_FLAG", "REG_DATE", "UPDATE_DATE"),
     ROOT_USER_NOTE_INFO("SEQ_ROOT_USER_NOTE_INFO_ID", "SEQ_ROOT_LOGIN_INFO_ID", "TITLE", "S3_KEY",
             "DELETE_FLAG", "REG_DATE", "UPDATE_DATE"),
-    USER("SEQ_USER_ID", "PASSWORD", "MAIL_ADDRESS", "DELETE_FLAG", "PASSWORD_EXPIRE", "REMARKS",
+    DASHBOARD_USER_INFO("SEQ_USER_ID", "PASSWORD", "MAIL_ADDRESS", "DELETE_FLAG", "PASSWORD_EXPIRE", "REMARKS",
             "API_KEY", "REG_DATE", "UPDATE_DATE", "GENDER_TYPE", "BIRTH_DATE");
 
     /** ページ内の同順位を解消する主キー列。 */
@@ -72,7 +72,7 @@ public enum SortColumns {
     public String joinedOrderBy(String clause, boolean paged) {
         String prefix = switch (this) {
         case HEALTH_INFO -> "HI.";
-        case USER -> "U.";
+        case DASHBOARD_USER_INFO -> "U.";
         case INQUIRY_MANAGEMENT -> "IM.";
         default -> throw new IllegalStateException("結合検索の別名が未定義です");
         };

@@ -4,7 +4,7 @@ import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.appuser.service.AppUserMaintenanceService;
 import jp.co.ha.common.util.BeanUtil;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.root.contents.appuser.request.AppUserEditApiRequest;
 import jp.co.ha.root.contents.appuser.service.AppUserEditApiService;
 
@@ -31,7 +31,7 @@ public class AppUserEditApiServiceImpl implements AppUserEditApiService {
 
     @Override
     public boolean edit(Long seqUserId, AppUserEditApiRequest request) {
-        User entity = new User();
+        DashboardUserInfo entity = new DashboardUserInfo();
         BeanUtil.copy(request, entity);
         entity.setSeqUserId(seqUserId);
         return appUserMaintenanceService.edit(entity);

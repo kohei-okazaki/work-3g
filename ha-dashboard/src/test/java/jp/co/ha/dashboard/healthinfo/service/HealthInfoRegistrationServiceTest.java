@@ -36,7 +36,7 @@ import jp.co.ha.common.web.api.ApiConnectInfo;
 import jp.co.ha.dashboard.healthinfo.dto.HealthInfoCsvUploadModel;
 import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoFileRegistServiceImpl;
 import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoRegistServiceImpl;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * 単票と一括の登録要求、通信ログ、失敗応答の扱いを外部通信なしで検証する。
@@ -202,7 +202,7 @@ public class HealthInfoRegistrationServiceTest {
      *     検索の準備に失敗した場合
      */
     private void prepareOwner() throws BaseException {
-        var owner = new User();
+        var owner = new DashboardUserInfo();
         owner.setApiKey("test-only");
         when(userAccountService.findById(42L)).thenReturn(Optional.of(owner));
         when(properties.healthInfoApiUrl()).thenReturn("https://example.test/");

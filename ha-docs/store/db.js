@@ -128,7 +128,7 @@ export const state = () => ({
       ],
     },
     {
-      physicalName: "USER",
+      physicalName: "DASHBOARD_USER_INFO",
       logicalName: "ユーザ情報",
       columns: [
         {
@@ -146,7 +146,7 @@ export const state = () => ({
           logicalName: "パスワード",
           physicalName: "PASSWORD",
           type: "VARCHAR",
-          size: "64",
+          size: "255",
           primaryKey: false,
           sequence: false,
           crypt: false,
@@ -155,7 +155,7 @@ export const state = () => ({
         },
         {
           logicalName: "メールアドレス",
-          physicalName: "MAILADDRESS",
+          physicalName: "MAIL_ADDRESS",
           type: "VARCHAR",
           size: "512",
           primaryKey: false,
@@ -205,7 +205,7 @@ export const state = () => ({
           primaryKey: false,
           sequence: false,
           crypt: false,
-          notNull: false,
+          notNull: true,
           default: null,
         },
         {
@@ -251,6 +251,17 @@ export const state = () => ({
           crypt: false,
           notNull: true,
           default: "2000/01/01",
+        },
+        {
+          logicalName: "パスワード再設定の世代",
+          physicalName: "RECOVERY_VERSION",
+          type: "BIGINT",
+          size: "",
+          primaryKey: false,
+          sequence: false,
+          crypt: false,
+          notNull: true,
+          default: 0,
         },
       ],
     },

@@ -7,7 +7,7 @@ import java.util.Optional;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.db.dto.CompositeMonthlyRegData;
 import jp.co.ha.db.dto.CompositeUser;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * ユーザ情報検索サービスインターフェース
@@ -23,7 +23,7 @@ public interface UserSearchService {
      *     ユーザID
      * @return ユーザ情報
      */
-    Optional<User> findById(Long seqUserId);
+    Optional<DashboardUserInfo> findById(Long seqUserId);
 
     /**
      * 指定したユーザIDからAPIを利用可能なユーザ情報を検索する<br>
@@ -33,7 +33,7 @@ public interface UserSearchService {
      *     ユーザID
      * @return APIを利用可能なユーザ情報
      */
-    Optional<User> findApiUsableById(Long seqUserId);
+    Optional<DashboardUserInfo> findApiUsableById(Long seqUserId);
 
     /**
      * ユーザIDからユーザ情報と健康情報ファイル設定の複合Entityをを検索する
@@ -51,7 +51,7 @@ public interface UserSearchService {
      *     メールアドレス
      * @return ユーザ情報
      */
-    Optional<User> findByMailAddress(String mailAddress);
+    Optional<DashboardUserInfo> findByMailAddress(String mailAddress);
 
     /**
      * 指定したメールアドレスが未削除ユーザとして存在するかどうか判定する<br>

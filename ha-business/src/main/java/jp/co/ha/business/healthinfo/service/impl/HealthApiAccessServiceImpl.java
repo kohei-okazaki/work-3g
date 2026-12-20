@@ -10,7 +10,7 @@ import jp.co.ha.business.healthinfo.service.HealthApiAccessService;
 import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * 利用者の状態と APIキーによる利用判定の実装。
@@ -37,7 +37,7 @@ public class HealthApiAccessServiceImpl implements HealthApiAccessService {
     public void checkApiUse(Long seqUserId, String apiKey) throws BaseException {
 
         // 未削除かつパスワード有効期限内のユーザ情報取得
-        User user = userAccountService.findApiUsableById(seqUserId)
+        DashboardUserInfo user = userAccountService.findApiUsableById(seqUserId)
                 .orElseThrow(() -> new BusinessException(ACCOUNT_ILLEGAL,
                         "ユーザ情報が存在しません seqUserId:%s".formatted(seqUserId)));
 

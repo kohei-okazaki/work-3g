@@ -13,7 +13,7 @@ import org.springframework.http.HttpStatus;
 import jp.co.ha.business.appuser.service.impl.AppUserMaintenanceServiceImpl;
 import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.root.contents.appuser.request.AppUserEditApiRequest;
 import jp.co.ha.root.contents.appuser.service.impl.AppUserEditApiServiceImpl;
 import jp.co.ha.root.type.RootApiResult;
@@ -34,7 +34,7 @@ public class AppUserEditApiControllerTest {
     @Test
     void updatesExistingUserWithRequestData() throws BaseException {
         UserAccountService users = mock(UserAccountService.class);
-        when(users.findById(42L)).thenReturn(Optional.of(new User()));
+        when(users.findById(42L)).thenReturn(Optional.of(new DashboardUserInfo()));
         AppUserEditApiController controller =
                 new AppUserEditApiController(null, null, new AppUserEditApiServiceImpl(
                         new AppUserMaintenanceServiceImpl(users)));
@@ -46,7 +46,7 @@ public class AppUserEditApiControllerTest {
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(RootApiResult.SUCCESS, response.getBody().getRootApiResult());
-        var updated = ArgumentCaptor.forClass(User.class);
+        var updated = ArgumentCaptor.forClass(DashboardUserInfo.class);
         verify(users).updateUserById(updated.capture());
         assertEquals(42L, updated.getValue().getSeqUserId());
         assertEquals("fixture@example.test", updated.getValue().getMailAddress());

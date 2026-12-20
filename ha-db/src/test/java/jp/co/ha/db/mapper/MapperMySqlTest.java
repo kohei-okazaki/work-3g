@@ -30,6 +30,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.testcontainers.mysql.MySQLContainer;
 
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
@@ -41,6 +42,7 @@ import jp.co.ha.db.dto.CompositeInquiry;
 import jp.co.ha.db.dto.CompositeMonthlyRegData;
 import jp.co.ha.db.dto.CustomJobData;
 import jp.co.ha.db.entity.ApiLog;
+import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
 import jp.co.ha.db.entity.InquiryManagement;
@@ -49,7 +51,6 @@ import jp.co.ha.db.entity.RootLoginInfo;
 import jp.co.ha.db.entity.RootUserNoteInfo;
 import jp.co.ha.db.entity.RootUserRoleDetailMt;
 import jp.co.ha.db.entity.RootUserRoleMngMt;
-import jp.co.ha.db.entity.User;
 
 /**
  * Flywayで構築した専用MySQLで採番、明細、集計、問い合わせ一覧と回復メールのSQLを検証する。
@@ -85,7 +86,7 @@ public class MapperMySqlTest {
         configuration.addMapper(RootUserNoteInfoMapper.class);
         configuration.addMapper(RootUserRoleDetailMtMapper.class);
         configuration.addMapper(RootUserRoleMngMtMapper.class);
-        configuration.addMapper(UserMapper.class);
+        configuration.addMapper(DashboardUserInfoMapper.class);
         configuration.addMapper(InquiryManagementMapper.class);
         configuration.addMapper(UserRecoveryMailRequestMapper.class);
         configuration.addMapper(BatchJobExecutionMapper.class);
@@ -360,13 +361,28 @@ public class MapperMySqlTest {
         assertEquals(List.of(2, 1), counts.stream().map(CompositeMonthlyRegData::count).toList());
     }
 
+    /** 空のDBからの構築で旧表が残らず、関連表と適用履歴が揃うことを確認する。 */
+    @Test
+    void createsDashboardUserInfoAndRelatedTables() {
+        var source = factory.getConfiguration().getEnvironment().getDataSource();
+        Flyway.configure().dataSource(source).load().validate();
+        var tables = new JdbcTemplate(source).queryForList("""
+                SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()
+                """, String.class);
+        assertFalse(tables.contains("USER"));
+        assertTrue(tables.containsAll(List.of("DASHBOARD_USER_INFO", "HEALTH_INFO",
+                "HEALTH_INFO_FILE_SETTING", "USER_HEALTH_GOAL", "USER_RECOVERY_TOKEN",
+                "USER_RECOVERY_MAIL_REQUEST", "USER_RECOVERY_THROTTLE", "ROOT_LOGIN_INFO",
+                "ROOT_USER_NOTE_INFO", "ROOT_USER_ROLE_DETAIL_MT", "ROOT_USER_ROLE_MNG_MT")));
+    }
+
     /** ユーザの採番と論理削除前後の日別集計を、同じトランザクションで確認する。 */
     @Test
     void countsUsersByRegistrationDay() {
-        var mapper = session.getMapper(UserMapper.class);
+        var mapper = session.getMapper(DashboardUserInfoMapper.class);
         var from = LocalDateTime.of(2026, 2, 1, 0, 0);
         var to = from.plusDays(1);
-        var user = new User();
+        var user = new DashboardUserInfo();
         user.setPassword("fixture");
         user.setPasswordExpire(to.toLocalDate());
         user.setGenderType(0);

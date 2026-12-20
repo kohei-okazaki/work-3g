@@ -8,7 +8,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import jp.co.ha.business.user.service.UserAccountService;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * 管理者による一般利用者の更新の回帰テスト。
@@ -27,7 +27,7 @@ public class AppUserMaintenanceServiceTest {
     void requiresExistingUser() throws Exception {
         var users = mock(UserAccountService.class);
         var service = new AppUserMaintenanceServiceImpl(users);
-        var row = new User();
+        var row = new DashboardUserInfo();
         row.setSeqUserId(4L);
         assertFalse(service.edit(row));
         verify(users, never()).updateUserById(any());

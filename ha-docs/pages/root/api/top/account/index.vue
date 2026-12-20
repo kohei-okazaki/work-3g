@@ -71,7 +71,7 @@ export default {
         },
         {
           id: "aggregate",
-          text: "USER検索／USER.REG_DATEの日別件数を集計<br/>集計元はUSER全体<br/>GROUP BY USER.REG_DATEの日付部分<br/>USER.REG_DATE BETWEEN 対象年月の月初00:00:00<br/>AND 月末23:59:59<br/>同日のUSER.REG_DATE集計結果と結合<br/>ORDER BY USER.REG_DATEの日付部分 ASC<br/>USER.DELETE_FLAG条件なし",
+          text: "DASHBOARD_USER_INFO検索／DASHBOARD_USER_INFO.REG_DATEの日別件数を集計<br/>集計元は未削除の利用者<br/>GROUP BY DASHBOARD_USER_INFO.REG_DATEの日付部分<br/>DASHBOARD_USER_INFO.REG_DATE BETWEEN 対象年月の月初00:00:00<br/>AND 月末23:59:59<br/>同日のDASHBOARD_USER_INFO.REG_DATE集計結果と結合<br/>ORDER BY DASHBOARD_USER_INFO.REG_DATEの日付部分 ASC<br/>DASHBOARD_USER_INFO.DELETE_FLAG = false",
           edgeType: "round",
           next: ["response", "server_error"],
         },

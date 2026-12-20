@@ -27,7 +27,7 @@ import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.util.CollectionUtil;
 import jp.co.ha.common.util.StringUtil;
 import jp.co.ha.common.web.api.ApiConnectInfo;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * ユーザのAPIキーを補って健康情報を登録し、通信ログをキューへ送る。
@@ -84,7 +84,7 @@ public class HealthInfoFileRegistWriter
         for (HealthInfoRegistApiRequest request : chunk.getItems()) {
 
             // ユーザ情報.APIキーを取得
-            User user = userAccountService.findById(request.getSeqUserId())
+            DashboardUserInfo user = userAccountService.findById(request.getSeqUserId())
                     .orElseThrow(() -> new BusinessException(DB_NO_DATA,
                             "ユーザ情報が存在しません. seq_user_id=" + request.getSeqUserId()));
 

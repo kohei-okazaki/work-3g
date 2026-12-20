@@ -28,7 +28,7 @@ import jp.co.ha.db.dto.CustomJobData;
 import jp.co.ha.db.dto.RecoveryAccount;
 import jp.co.ha.db.dto.RecoveryMailRequest;
 import jp.co.ha.db.dto.RecoveryToken;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * DB共通処理が登録日時と暗号化対象を正しく扱うことを検証する。
@@ -43,7 +43,7 @@ public class DataBaseCommonAspectTest {
         var crypter = mock(EntityCrypter.class);
         var aspect = aspect(crypter);
         var call = mock(JoinPoint.class);
-        var user = mock(User.class);
+        var user = mock(DashboardUserInfo.class);
         var failure = new IllegalStateException("日時設定失敗");
         doThrow(failure).when(user).setUpdateDate(any(LocalDateTime.class));
         when(call.getArgs()).thenReturn(new Object[] { user });
@@ -62,7 +62,7 @@ public class DataBaseCommonAspectTest {
     void leavesDeleteArgumentsUnchanged() {
         var crypter = mock(EntityCrypter.class);
         var call = mock(JoinPoint.class);
-        var user = new User();
+        var user = new DashboardUserInfo();
         user.setSeqUserId(42L);
         when(call.getArgs()).thenReturn(new Object[] { 42L, user });
 
@@ -102,7 +102,7 @@ public class DataBaseCommonAspectTest {
         var crypter = mock(EntityCrypter.class);
         var aspect = aspect(crypter);
         JoinPoint joinPoint = mock(JoinPoint.class);
-        User user = new User();
+        DashboardUserInfo user = new DashboardUserInfo();
         when(joinPoint.getArgs()).thenReturn(new Object[] { 42L, user });
         aspect.insert(joinPoint);
 
@@ -130,11 +130,11 @@ public class DataBaseCommonAspectTest {
         var crypter = mock(EntityCrypter.class);
         var aspect = aspect(crypter);
         ProceedingJoinPoint joinPoint = mock(ProceedingJoinPoint.class);
-        User listUser = new User();
-        User optionalUser = new User();
-        User singleUser = new User();
+        DashboardUserInfo listUser = new DashboardUserInfo();
+        DashboardUserInfo optionalUser = new DashboardUserInfo();
+        DashboardUserInfo singleUser = new DashboardUserInfo();
         List<?> rows = List.of(listUser, "scalar");
-        Optional<User> optional = Optional.of(optionalUser);
+        Optional<DashboardUserInfo> optional = Optional.of(optionalUser);
         when(joinPoint.proceed()).thenReturn(rows, optional, singleUser, null);
 
         assertSame(rows, aspect.select(joinPoint));

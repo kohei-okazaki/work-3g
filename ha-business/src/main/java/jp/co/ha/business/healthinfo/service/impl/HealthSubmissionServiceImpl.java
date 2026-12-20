@@ -19,7 +19,7 @@ import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.api.ApiConnectInfo;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * 健康情報の登録依頼と通信ログの記録の実装。
@@ -95,7 +95,7 @@ public class HealthSubmissionServiceImpl implements HealthSubmissionService {
      * @return 登録先と認証ヘッダー
      */
     private ApiConnectInfo connection(Long seqUserId) {
-        User user = userAccountService.findById(seqUserId).get();
+        DashboardUserInfo user = userAccountService.findById(seqUserId).get();
         return new ApiConnectInfo()
                 .withHeader(ApiConnectInfo.X_API_KEY, user.getApiKey())
                 .withUrlSupplier(() -> properties.healthInfoApiUrl() + seqUserId + "/healthinfo");

@@ -76,7 +76,7 @@ public class UserTransactionTest {
             assertEquals(1,
                     jdbc.queryForObject(
                             """
-                                    SELECT COUNT(*) FROM USER U
+                                    SELECT COUNT(*) FROM DASHBOARD_USER_INFO U
                                     JOIN HEALTH_INFO_FILE_SETTING F ON F.SEQ_USER_ID = U.SEQ_USER_ID
                                     JOIN USER_HEALTH_GOAL G ON G.SEQ_USER_ID = U.SEQ_USER_ID
                                     WHERE U.MAIL_ADDRESS = ? AND F.HEADER_FLAG = FALSE AND G.WEIGHT = 62.500
@@ -104,7 +104,7 @@ public class UserTransactionTest {
             assertEquals(BusinessErrorCode.USER_REGIST_ERROR, error.getErrorCode());
             assertCheckConstraintViolation(error);
             assertEquals(0,
-                    jdbc.queryForObject("SELECT COUNT(*) FROM USER", Integer.class));
+                    jdbc.queryForObject("SELECT COUNT(*) FROM DASHBOARD_USER_INFO", Integer.class));
             assertEquals(0, jdbc.queryForObject(
                     "SELECT COUNT(*) FROM HEALTH_INFO_FILE_SETTING", Integer.class));
             assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM USER_HEALTH_GOAL",
@@ -122,17 +122,17 @@ public class UserTransactionTest {
             var registration = user();
             var encoder = context.getBean(PasswordEncoder.class);
             assertDoesNotThrow(() -> component.executeRegistUser(registration));
-            String stored = jdbc.queryForObject("SELECT PASSWORD FROM USER",
+            String stored = jdbc.queryForObject("SELECT PASSWORD FROM DASHBOARD_USER_INFO",
                     String.class);
             assertTrue(stored.startsWith("{bcrypt}"));
             assertTrue(encoder.matches(registration.getPassword(), stored));
-            long seqUserId = jdbc.queryForObject("SELECT SEQ_USER_ID FROM USER", Long.class);
+            long seqUserId = jdbc.queryForObject("SELECT SEQ_USER_ID FROM DASHBOARD_USER_INFO", Long.class);
             jdbc.execute(
                     "ALTER TABLE USER_HEALTH_GOAL ADD CONSTRAINT WEIGHT_LIMIT CHECK (WEIGHT <= 70)");
             var update = user();
             update.setSeqUserId(seqUserId);
             var original = jdbc.queryForMap(
-                    "SELECT API_KEY, PASSWORD_EXPIRE FROM USER WHERE SEQ_USER_ID = ?",
+                    "SELECT API_KEY, PASSWORD_EXPIRE FROM DASHBOARD_USER_INFO WHERE SEQ_USER_ID = ?",
                     seqUserId);
             update.setApiKey("unexpected");
             update.setPasswordExpire(LocalDate.of(2099, 1, 1));
@@ -145,9 +145,9 @@ public class UserTransactionTest {
             assertEquals(BusinessErrorCode.USER_UPDATE_ERROR, error.getErrorCode());
             assertCheckConstraintViolation(error);
             assertTrue(stored.equals(
-                    jdbc.queryForObject("SELECT PASSWORD FROM USER", String.class)));
+                    jdbc.queryForObject("SELECT PASSWORD FROM DASHBOARD_USER_INFO", String.class)));
             assertNull(jdbc.queryForObject(
-                    "SELECT REMARKS FROM USER WHERE SEQ_USER_ID = ?", String.class, seqUserId));
+                    "SELECT REMARKS FROM DASHBOARD_USER_INFO WHERE SEQ_USER_ID = ?", String.class, seqUserId));
             assertEquals(Boolean.FALSE, jdbc.queryForObject(
                     "SELECT HEADER_FLAG FROM HEALTH_INFO_FILE_SETTING WHERE SEQ_USER_ID = ?",
                     Boolean.class, seqUserId));
@@ -155,15 +155,15 @@ public class UserTransactionTest {
 
             update.setGoalWeight(new BigDecimal("65.000"));
             assertDoesNotThrow(() -> component.executeUpdateUser(update));
-            String changed = jdbc.queryForObject("SELECT PASSWORD FROM USER",
+            String changed = jdbc.queryForObject("SELECT PASSWORD FROM DASHBOARD_USER_INFO",
                     String.class);
             assertTrue(encoder.matches(update.getPassword(), changed));
             assertFalse(encoder.matches(registration.getPassword(), changed));
             assertTrue(original.equals(jdbc.queryForMap(
-                    "SELECT API_KEY, PASSWORD_EXPIRE FROM USER WHERE SEQ_USER_ID = ?",
+                    "SELECT API_KEY, PASSWORD_EXPIRE FROM DASHBOARD_USER_INFO WHERE SEQ_USER_ID = ?",
                     seqUserId)));
             assertEquals("updated",
-                    jdbc.queryForObject("SELECT REMARKS FROM USER WHERE SEQ_USER_ID = ?",
+                    jdbc.queryForObject("SELECT REMARKS FROM DASHBOARD_USER_INFO WHERE SEQ_USER_ID = ?",
                             String.class, seqUserId));
             assertEquals(Boolean.TRUE, jdbc.queryForObject(
                     "SELECT HEADER_FLAG FROM HEALTH_INFO_FILE_SETTING WHERE SEQ_USER_ID = ?",
@@ -203,12 +203,12 @@ public class UserTransactionTest {
             transaction.executeWithoutResult(status -> {
                 assertDoesNotThrow(() -> component.executeRegistUser(user()));
                 assertEquals(1,
-                        jdbc.queryForObject("SELECT COUNT(*) FROM USER", Integer.class));
+                        jdbc.queryForObject("SELECT COUNT(*) FROM DASHBOARD_USER_INFO", Integer.class));
                 status.setRollbackOnly();
             });
 
             assertEquals(0,
-                    jdbc.queryForObject("SELECT COUNT(*) FROM USER", Integer.class));
+                    jdbc.queryForObject("SELECT COUNT(*) FROM DASHBOARD_USER_INFO", Integer.class));
             assertEquals(0, jdbc.queryForObject(
                     "SELECT COUNT(*) FROM HEALTH_INFO_FILE_SETTING", Integer.class));
             assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM USER_HEALTH_GOAL",
@@ -264,7 +264,7 @@ public class UserTransactionTest {
         userTransactionRunner()
                 .withPropertyValues(
                         "spring.datasource.url=jdbc:h2:mem:" + UUID.randomUUID()
-                                + ";MODE=MySQL;NON_KEYWORDS=USER",
+                                + ";MODE=MySQL",
                         "spring.datasource.hikari.transaction-isolation=TRANSACTION_REPEATABLE_READ")
                 .run(context -> {
                     assertNull(context.getStartupFailure());

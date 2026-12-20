@@ -19,6 +19,7 @@ import jp.co.ha.batch.base.BatchProperties;
 import jp.co.ha.batch.healthInfoMigrate.HealthInfoMigrateReader;
 import jp.co.ha.batch.monthlyHealthInfoSummary.MonthlyHealthInfoSummaryReader;
 import jp.co.ha.db.mapper.ApiLogMapper;
+import jp.co.ha.db.mapper.DashboardUserInfoMapper;
 import jp.co.ha.db.mapper.HealthInfoMapper;
 
 /**
@@ -111,6 +112,43 @@ public class HealthInfoReaderTest {
             assertEquals(2L, reader.read().getSeqApiLogId());
             assertEquals(5L, reader.read().getSeqApiLogId());
             assertEquals(1L, reader.read().getSeqApiLogId());
+            assertNull(reader.read());
+        } finally {
+            reader.close();
+        }
+    }
+
+    /**
+     * 日次ユーザ抽出のクエリIDで改名後の表を読み、削除行を除いてページをまたぐ。
+     *
+     * @throws Exception
+     *     ページの読み込みに失敗した場合
+     */
+    @Test
+    void dailyUsersReadActiveAccountsAcrossPages() throws Exception {
+        factory.getConfiguration().addMapper(DashboardUserInfoMapper.class);
+        jdbc.execute("""
+                CREATE TABLE DASHBOARD_USER_INFO (SEQ_USER_ID BIGINT PRIMARY KEY, PASSWORD VARCHAR,
+                    DELETE_FLAG BOOLEAN, PASSWORD_EXPIRE DATE, REMARKS VARCHAR, API_KEY VARCHAR,
+                    MAIL_ADDRESS VARCHAR, REG_DATE TIMESTAMP, UPDATE_DATE TIMESTAMP,
+                    GENDER_TYPE INT, BIRTH_DATE DATE)
+                """);
+        jdbc.execute("""
+                CREATE TABLE HEALTH_INFO_FILE_SETTING (SEQ_USER_ID BIGINT PRIMARY KEY, HEADER_FLAG BOOLEAN,
+                    FOOTER_FLAG BOOLEAN, MASK_FLAG BOOLEAN, ENCLOSURE_CHAR_FLAG BOOLEAN)
+                """);
+        jdbc.execute("""
+                CREATE TABLE USER_HEALTH_GOAL (SEQ_HEALTH_GOAL_ID BIGINT PRIMARY KEY, SEQ_USER_ID BIGINT,
+                    WEIGHT DECIMAL, DELETE_FLAG BOOLEAN)
+                """);
+        jdbc.update("""
+                INSERT INTO DASHBOARD_USER_INFO (SEQ_USER_ID, DELETE_FLAG) VALUES (3, FALSE), (2, TRUE), (1, FALSE)
+                """);
+        var reader = new DailyUserReader(factory, "20240229", properties);
+        try {
+            reader.open(new ExecutionContext());
+            assertEquals(1L, reader.read().getSeqUserId());
+            assertEquals(3L, reader.read().getSeqUserId());
             assertNull(reader.read());
         } finally {
             reader.close();

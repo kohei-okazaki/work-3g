@@ -13,7 +13,7 @@ import org.springframework.batch.infrastructure.repeat.RepeatStatus;
 
 import jp.co.ha.batch.base.BatchProperties;
 import jp.co.ha.db.mapper.ApiLogMapper;
-import jp.co.ha.db.mapper.UserMapper;
+import jp.co.ha.db.mapper.DashboardUserInfoMapper;
 
 /**
  * 保存期限とパージ対象の振り分けを検証する。
@@ -30,7 +30,7 @@ public class DataPurgeTaskletTest {
      */
     @Test
     void routesEachCutoffToItsTable() throws Exception {
-        var users = mock(UserMapper.class);
+        var users = mock(DashboardUserInfoMapper.class);
         var logs = mock(ApiLogMapper.class);
         var properties = new BatchProperties();
         properties.setDataPurgeList(List.of(rule("user", 2), rule("api_log", 1)));
@@ -54,7 +54,7 @@ public class DataPurgeTaskletTest {
     @ParameterizedTest
     @ValueSource(strings = { "", "USER", "health_info", "user where 1=1" })
     void rejectsUnknownTable(String key) {
-        var users = mock(UserMapper.class);
+        var users = mock(DashboardUserInfoMapper.class);
         var logs = mock(ApiLogMapper.class);
         var properties = new BatchProperties();
         properties.setDataPurgeList(List.of(rule(key, 2)));

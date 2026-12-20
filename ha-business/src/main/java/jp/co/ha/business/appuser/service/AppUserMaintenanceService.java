@@ -1,6 +1,6 @@
 package jp.co.ha.business.appuser.service;
 
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * 管理者による一般利用者の編集。
@@ -16,5 +16,5 @@ public interface AppUserMaintenanceService {
      *     更新内容
      * @return 利用者が存在した場合は true
      */
-    boolean edit(User user);
+    boolean edit(DashboardUserInfo user);
 }

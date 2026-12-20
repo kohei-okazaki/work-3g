@@ -70,7 +70,7 @@ import jp.co.ha.common.util.PagingView;
 import jp.co.ha.dashboard.DashboardMySqlTest;
 import jp.co.ha.dashboard.healthinfo.form.HealthInfoForm;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * 認証済み画面から専用MySQLの健康情報を照会し、本人限定のファイル入出力を検証する。
@@ -130,7 +130,7 @@ public class HealthInfoWebTest {
      */
     @BeforeEach
     void setUp(@Autowired WebApplicationContext context) {
-        var owner = new User();
+        var owner = new DashboardUserInfo();
         owner.setSeqUserId(42L);
         owner.setMailAddress("member@example.test");
         when(accountRecoverySearchService.findCurrentVersion(42L)).thenReturn(3L);
@@ -432,7 +432,7 @@ public class HealthInfoWebTest {
             @Autowired PasswordEncoder encoder) throws Exception {
         assertEquals(1024 * 1024, limits.getMaxFileSize());
         assertEquals(10 * 1024 * 1024, limits.getMaxRequestSize());
-        var account = new User();
+        var account = new DashboardUserInfo();
         account.setSeqUserId(42L);
         account.setMailAddress("member@example.test");
         account.setPassword(encoder.encode("Example123"));
@@ -539,7 +539,7 @@ public class HealthInfoWebTest {
 
         String csv = "42,170,65\r\n42,171,64\r\n42,172,63";
         String key = confirmUpload(csv, csv);
-        when(userAccountService.findById(42L)).thenReturn(Optional.of(new User()));
+        when(userAccountService.findById(42L)).thenReturn(Optional.of(new DashboardUserInfo()));
         when(api.callApi(any(), any())).thenReturn(new HealthInfoRegistApiResponse());
         mvc.perform(post("/healthinfofile/complete").with(csrf()))
                 .andExpect(view().name("healthinfofile/complete"))
@@ -579,7 +579,7 @@ public class HealthInfoWebTest {
     @Test
     void retainsTheUploadWhenRegistrationFails() throws Exception {
         String key = confirmUpload("42,170,65", "42,170,65");
-        when(userAccountService.findById(42L)).thenReturn(Optional.of(new User()));
+        when(userAccountService.findById(42L)).thenReturn(Optional.of(new DashboardUserInfo()));
         var failure = new HealthInfoRegistApiResponse();
         failure.setResultType(ResultType.FAILURE);
         when(api.callApi(any(), any())).thenReturn(failure);
@@ -607,7 +607,7 @@ public class HealthInfoWebTest {
     void reportsPartialRegistrationAndOffersToCheckTheResults() throws Exception {
         String csv = "42,170,65\n42,171,64";
         String key = confirmUpload(csv, csv);
-        when(userAccountService.findById(42L)).thenReturn(Optional.of(new User()));
+        when(userAccountService.findById(42L)).thenReturn(Optional.of(new DashboardUserInfo()));
         var failure = new HealthInfoRegistApiResponse();
         failure.setResultType(ResultType.FAILURE);
         when(api.callApi(any(), any())).thenReturn(new HealthInfoRegistApiResponse(), failure);

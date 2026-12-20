@@ -25,8 +25,8 @@ import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoGraphServiceImpl;
 import jp.co.ha.dashboard.login.service.impl.LoginServiceImpl;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
+import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.db.entity.HealthInfo;
-import jp.co.ha.db.entity.User;
 import jp.co.ha.db.entity.UserHealthGoal;
 
 /**
@@ -46,7 +46,7 @@ public class LoginControllerTest {
     /** 目標体重を設定済みの本人の要求を用意する。 */
     @BeforeEach
     void setUp() {
-        var owner = new User();
+        var owner = new DashboardUserInfo();
         owner.setSeqUserId(42L);
         var principal = new DashboardAuthInfo(owner, 3L);
         request = new MockHttpServletRequest();

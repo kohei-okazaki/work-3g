@@ -37,7 +37,7 @@ import jp.co.ha.business.healthinfo.service.impl.HealthApiAccessServiceImpl;
 import jp.co.ha.business.healthinfo.service.impl.HealthRegistrationServiceImpl;
 import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.validator.BeanValidator;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -119,7 +119,7 @@ public class HealthInfoRegistApiControllerTest {
         var log = mock(ApiLogComponent.class);
         var calculator = mock(BasicHealthInfoCalcApiComponent.class);
         var create = mock(HealthInfoWriteService.class);
-        var eligibleUser = new User();
+        var eligibleUser = new DashboardUserInfo();
         eligibleUser.setApiKey(API_KEY);
         when(users.findApiUsableById(1L)).thenReturn(Optional.of(eligibleUser));
         var service =

@@ -25,7 +25,7 @@ import jp.co.ha.business.recovery.RecoverySecrets;
 import jp.co.ha.common.crypt.AesCrypter;
 import jp.co.ha.db.dto.RecoveryAccount;
 import jp.co.ha.db.dto.RecoveryToken;
-import jp.co.ha.db.mapper.UserMapper;
+import jp.co.ha.db.mapper.DashboardUserInfoMapper;
 import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
 
 /**
@@ -49,7 +49,7 @@ public class RecoveryAuthorizationTest {
     private static final RecoveryGrant GRANT = new RecoveryGrant(12L, 34L, 2L, EXPIRES);
     /** アカウントの永続化境界 */
     @Mock
-    private UserMapper accounts;
+    private DashboardUserInfoMapper dashboardUserInfoMapper;
     /** 回復トークンの永続化境界 */
     @Mock
     private UserRecoveryTokenMapper tokens;
@@ -74,7 +74,7 @@ public class RecoveryAuthorizationTest {
     @ValueSource(strings = {"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="})
     void rejectsMalformedLinksBeforeLookup(String value) {
         assertThrows(RecoveryDeniedException.class, () -> recovery().openLink(12L, value));
-        verifyNoInteractions(accounts, crypter, tokens);
+        verifyNoInteractions(dashboardUserInfoMapper, crypter, tokens);
     }
 
     /**
@@ -83,7 +83,7 @@ public class RecoveryAuthorizationTest {
     @Test
     void rejectsUnknownDigestForAnActiveAccount() {
         String value = RecoverySecrets.newToken();
-        when(accounts.findActiveAccount(12L)).thenReturn(ACCOUNT);
+        when(dashboardUserInfoMapper.findActiveAccount(12L)).thenReturn(ACCOUNT);
 
         var error = assertThrows(RecoveryDeniedException.class, () -> recovery().openLink(12L, value));
 
@@ -103,13 +103,13 @@ public class RecoveryAuthorizationTest {
     @ParameterizedTest
     @CsvSource({",2", "13,2", "12,3"})
     void refusesChangedAccountsBeforeDecryption(Long seqUserId, long version) {
-        when(accounts.findActiveAccount(12L)).thenReturn(
+        when(dashboardUserInfoMapper.findActiveAccount(12L)).thenReturn(
                 seqUserId == null ? null : new RecoveryAccount(seqUserId, "cipher", version));
         when(tokens.findValidToken(34L)).thenReturn(TOKEN);
 
         assertThrows(RecoveryDeniedException.class, () -> recovery().preparePassword(GRANT, "TestPass12"));
         verifyNoInteractions(crypter);
-        verify(accounts, never()).resetPassword(anyLong(), anyLong(), anyString());
+        verify(dashboardUserInfoMapper, never()).resetPassword(anyLong(), anyLong(), anyString());
     }
 
     /**
@@ -126,13 +126,13 @@ public class RecoveryAuthorizationTest {
     @CsvSource({"12,1,0", "13,2,0", "12,2,1"})
     void deniesMismatchedGrantAfterLocking(long seqUserId, long version, long seconds) {
         var grant = new RecoveryGrant(seqUserId, 34L, version, EXPIRES.plusSeconds(seconds));
-        when(accounts.lockActiveAccount(seqUserId)).thenReturn(ACCOUNT);
+        when(dashboardUserInfoMapper.lockActiveAccount(seqUserId)).thenReturn(ACCOUNT);
         when(tokens.lockToken(34L)).thenReturn(TOKEN);
 
         assertThrows(RecoveryDeniedException.class, () -> recovery().resetPassword(grant, HASH));
-        verify(accounts).lockActiveAccount(seqUserId);
+        verify(dashboardUserInfoMapper).lockActiveAccount(seqUserId);
         verify(tokens).lockToken(34L);
-        verifyNoMoreInteractions(accounts, tokens);
+        verifyNoMoreInteractions(dashboardUserInfoMapper, tokens);
     }
 
     /**
@@ -140,11 +140,11 @@ public class RecoveryAuthorizationTest {
      */
     @Test
     void refusesUnavailableTokenAtCommit() {
-        when(accounts.lockActiveAccount(12L)).thenReturn(ACCOUNT);
+        when(dashboardUserInfoMapper.lockActiveAccount(12L)).thenReturn(ACCOUNT);
         assertThrows(RecoveryDeniedException.class, () -> recovery().resetPassword(GRANT, HASH));
-        verify(accounts).lockActiveAccount(12L);
+        verify(dashboardUserInfoMapper).lockActiveAccount(12L);
         verify(tokens).lockToken(34L);
-        verifyNoMoreInteractions(accounts, tokens);
+        verifyNoMoreInteractions(dashboardUserInfoMapper, tokens);
     }
 
     /**
@@ -157,7 +157,7 @@ public class RecoveryAuthorizationTest {
     @NullAndEmptySource
     @ValueSource(strings = " ")
     void failsClosedWhenAddressCannotBeRestored(String address) {
-        when(accounts.findActiveAccount(12L)).thenReturn(ACCOUNT);
+        when(dashboardUserInfoMapper.findActiveAccount(12L)).thenReturn(ACCOUNT);
         when(tokens.findValidToken(34L)).thenReturn(TOKEN);
         when(crypter.decrypt("cipher")).thenReturn(address);
         assertThrows(IllegalStateException.class, () -> recovery().preparePassword(GRANT, "TestPass12"));
@@ -172,13 +172,13 @@ public class RecoveryAuthorizationTest {
     @ParameterizedTest
     @ValueSource(ints = {0, 1})
     void requiresBothWritesToSucceed(int updated) {
-        when(accounts.lockActiveAccount(12L)).thenReturn(ACCOUNT);
+        when(dashboardUserInfoMapper.lockActiveAccount(12L)).thenReturn(ACCOUNT);
         when(tokens.lockToken(34L)).thenReturn(TOKEN);
-        when(accounts.resetPassword(12L, 2L, HASH)).thenReturn(updated);
+        when(dashboardUserInfoMapper.resetPassword(12L, 2L, HASH)).thenReturn(updated);
 
         assertThrows(RecoveryDeniedException.class, () -> recovery().resetPassword(GRANT, HASH));
 
-        verify(accounts).resetPassword(12L, 2L, HASH);
+        verify(dashboardUserInfoMapper).resetPassword(12L, 2L, HASH);
         verify(tokens, times(updated)).consumeToken(34L, 12L);
     }
 
@@ -188,11 +188,11 @@ public class RecoveryAuthorizationTest {
     @Test
     void propagatesDatabaseFailureWithoutConsumingToken() {
         var failure = new DataAccessResourceFailureException("lock failed");
-        when(accounts.lockActiveAccount(12L)).thenThrow(failure);
+        when(dashboardUserInfoMapper.lockActiveAccount(12L)).thenThrow(failure);
         assertSame(failure, assertThrows(DataAccessResourceFailureException.class,
                 () -> recovery().resetPassword(GRANT, HASH)));
-        verify(accounts).lockActiveAccount(12L);
-        verifyNoMoreInteractions(accounts, tokens);
+        verify(dashboardUserInfoMapper).lockActiveAccount(12L);
+        verifyNoMoreInteractions(dashboardUserInfoMapper, tokens);
     }
 
     /**

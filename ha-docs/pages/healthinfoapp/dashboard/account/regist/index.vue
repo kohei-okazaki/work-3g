@@ -76,7 +76,7 @@ export default {
         },
         {
           id: "a4",
-          text: "入力正常: USER件数取得で重複確認<br/>USER.MAIL_ADDRESS =<br/>AES暗号化した画面入力.メールアドレス<br/>USER.DELETE_FLAG = false",
+          text: "入力正常: DASHBOARD_USER_INFO件数取得で重複確認<br/>DASHBOARD_USER_INFO.MAIL_ADDRESS =<br/>AES暗号化した画面入力.メールアドレス<br/>DASHBOARD_USER_INFO.DELETE_FLAG = false",
           edgeType: "diamond",
           next: ["a5", "a6"],
         },
@@ -126,7 +126,7 @@ export default {
         },
         {
           id: "b5",
-          text: "USER・HEALTH_INFO_FILE_SETTING・<br/>USER_HEALTH_GOALを同じトランザクションで登録",
+          text: "DASHBOARD_USER_INFO・HEALTH_INFO_FILE_SETTING・<br/>USER_HEALTH_GOALを同じトランザクションで登録",
           edgeType: "round",
           next: ["b6"],
         },

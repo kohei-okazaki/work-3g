@@ -36,9 +36,10 @@ public class ActiveRecordMapperSqlTest {
                 Map.of("_skiprows", -1, "_pagesize", 10),
                 Map.of("_skiprows", 0, "_pagesize", 0),
                 Map.of("_page", 1073741824, "_skiprows", 0, "_pagesize", 4))) {
-            assertThrows(BuilderException.class, () -> sql(UserMapper.class, "selectAnalysisTarget", invalid));
+            assertThrows(BuilderException.class,
+                    () -> sql(DashboardUserInfoMapper.class, "selectAnalysisTarget", invalid));
         }
-        var batch = sql(UserMapper.class, "selectAnalysisTarget",
+        var batch = sql(DashboardUserInfoMapper.class, "selectAnalysisTarget",
                 Map.of("_page", 1, "_skiprows", 5, "_pagesize", 5));
         assertTrue(normalized(batch).endsWith("ORDER BY U.SEQ_USER_ID ASC, HG.SEQ_HEALTH_GOAL_ID ASC LIMIT ?, ?"));
         assertEquals(List.of("_skiprows", "_pagesize"), parameters(batch));
@@ -63,26 +64,29 @@ public class ActiveRecordMapperSqlTest {
     @Test
     void appliesUserOrderingAndPagingIndependently() {
         var builder = new SelectOptionBuilder();
-        String base = normalized(sql(UserMapper.class, "findActiveDetails", null));
+        String base = normalized(sql(DashboardUserInfoMapper.class, "findActiveDetails", null));
         assertTrue(base.endsWith("WHERE U.DELETE_FLAG = FALSE"), base);
-        assertEquals(base, normalized(sql(UserMapper.class, "findActiveDetails", Map.of("option", builder.build()))));
-        var page = sql(UserMapper.class, "findActiveDetails", Map.of("option", builder.pageable(PageRequest.of(2, 5)).build()));
+        assertEquals(base, normalized(sql(DashboardUserInfoMapper.class, "findActiveDetails",
+                Map.of("option", builder.build()))));
+        var page = sql(DashboardUserInfoMapper.class, "findActiveDetails",
+                Map.of("option", builder.pageable(PageRequest.of(2, 5)).build()));
         assertEquals(base + " ORDER BY U.SEQ_USER_ID ASC LIMIT ?, ?", normalized(page));
         assertEquals(List.of("option.pageable.offset", "option.pageable.pageSize"), parameters(page));
         for (String column : List.of("U.SEQ_USER_ID", "SEQ_USER_ID")) {
             var option = new SelectOptionBuilder().orderBy(column, SortType.DESC).build();
             assertEquals(base + " ORDER BY U.SEQ_USER_ID DESC",
-                    normalized(sql(UserMapper.class, "findActiveDetails", Map.of("option", option))));
+                    normalized(sql(DashboardUserInfoMapper.class, "findActiveDetails", Map.of("option", option))));
         }
         var invalid = new SelectOptionBuilder().orderBy("HF.SEQ_USER_ID", SortType.DESC).build();
-        assertThrows(BuilderException.class, () -> sql(UserMapper.class, "findActiveDetails", Map.of("option", invalid)));
+        assertThrows(BuilderException.class,
+                () -> sql(DashboardUserInfoMapper.class, "findActiveDetails", Map.of("option", invalid)));
     }
 
     /** 回復対象のアカウント検索では更新用の検索にだけ行ロックを付ける。 */
     @Test
     void locksOnlyWhenUpdatingAnActiveAccount() {
-        var read = sql(UserMapper.class, "findActiveAccount", 1L);
-        var locked = sql(UserMapper.class, "lockActiveAccount", 1L);
+        var read = sql(DashboardUserInfoMapper.class, "findActiveAccount", 1L);
+        var locked = sql(DashboardUserInfoMapper.class, "lockActiveAccount", 1L);
         assertTrue(normalized(read).endsWith("WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = ?"));
         assertEquals(normalized(read) + " FOR UPDATE", normalized(locked));
         assertEquals(List.of("userId"), parameters(locked));
@@ -94,12 +98,12 @@ public class ActiveRecordMapperSqlTest {
     @Test
     void userGraphFiltersTheCountAndTheOuterDates() {
         LocalDateTime from = LocalDateTime.of(2026, 1, 1, 0, 0);
-        BoundSql boundSql = sql(UserMapper.class, "selectUserByRegDate",
+        BoundSql boundSql = sql(DashboardUserInfoMapper.class, "selectUserByRegDate",
                 Map.of("from", from, "to", from.plusMonths(1)));
         String sql = normalized(boundSql);
 
         assertAll(
-                () -> assertTrue(sql.contains("FROM USER WHERE DELETE_FLAG = FALSE GROUP BY"), sql),
+                () -> assertTrue(sql.contains("FROM DASHBOARD_USER_INFO WHERE DELETE_FLAG = FALSE GROUP BY"), sql),
                 () -> assertTrue(sql.contains("WHERE U.REG_DATE BETWEEN ? AND ? AND U.DELETE_FLAG = FALSE AND"), sql),
                 () -> assertEquals(List.of("from", "to"), parameters(boundSql)));
     }

@@ -20,6 +20,7 @@ import jp.co.ha.business.db.crud.UserHealthGoalWriteService;
 import jp.co.ha.business.db.crud.UserRecoveryTokenService;
 import jp.co.ha.business.db.crud.UserWriteService;
 import jp.co.ha.db.entity.ApiLog;
+import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
 import jp.co.ha.db.entity.InquiryManagement;
@@ -28,10 +29,10 @@ import jp.co.ha.db.entity.RootLoginInfo;
 import jp.co.ha.db.entity.RootUserNoteInfo;
 import jp.co.ha.db.entity.RootUserRoleDetailMt;
 import jp.co.ha.db.entity.RootUserRoleMngMt;
-import jp.co.ha.db.entity.User;
 import jp.co.ha.db.entity.UserHealthGoal;
 import jp.co.ha.db.entity.UserRecoveryToken;
 import jp.co.ha.db.mapper.ApiLogMapper;
+import jp.co.ha.db.mapper.DashboardUserInfoMapper;
 import jp.co.ha.db.mapper.HealthInfoFileSettingMapper;
 import jp.co.ha.db.mapper.HealthInfoMapper;
 import jp.co.ha.db.mapper.InquiryManagementMapper;
@@ -41,7 +42,6 @@ import jp.co.ha.db.mapper.RootUserNoteInfoMapper;
 import jp.co.ha.db.mapper.RootUserRoleDetailMtMapper;
 import jp.co.ha.db.mapper.RootUserRoleMngMtMapper;
 import jp.co.ha.db.mapper.UserHealthGoalMapper;
-import jp.co.ha.db.mapper.UserMapper;
 import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
 
 /**
@@ -196,9 +196,9 @@ public class CreateServicesTest {
      */
     @Test
     void createsUser() {
-        UserMapper mapper = mock(UserMapper.class);
+        DashboardUserInfoMapper mapper = mock(DashboardUserInfoMapper.class);
         UserWriteService service = new UserWriteServiceImpl(mapper);
-        User entity = new User();
+        DashboardUserInfo entity = new DashboardUserInfo();
         entity.setSeqUserId(17L);
 
         service.create(entity);

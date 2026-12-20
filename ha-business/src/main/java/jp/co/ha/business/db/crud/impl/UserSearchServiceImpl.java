@@ -15,8 +15,8 @@ import jp.co.ha.common.db.annotation.Select;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.dto.CompositeMonthlyRegData;
 import jp.co.ha.db.dto.CompositeUser;
-import jp.co.ha.db.entity.User;
-import jp.co.ha.db.mapper.UserMapper;
+import jp.co.ha.db.entity.DashboardUserInfo;
+import jp.co.ha.db.mapper.DashboardUserInfoMapper;
 
 /**
  * ユーザ情報検索サービス実装クラス
@@ -29,64 +29,66 @@ public class UserSearchServiceImpl implements UserSearchService {
     /** メールアドレスを検索条件に設定する際に使うAES暗号化処理 */
     private final Crypter crypter;
     /** ユーザ情報Mapper */
-    private final UserMapper mapper;
+    private final DashboardUserInfoMapper dashboardUserInfoMapper;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
      * @param crypter
      *     メールアドレスを検索条件に設定する際に使うAES暗号化処理
-     * @param mapper
+     * @param dashboardUserInfoMapper
      *     ユーザ情報Mapper
      */
-    UserSearchServiceImpl(@Qualifier("aesCrypter") Crypter crypter, UserMapper mapper) {
+    UserSearchServiceImpl(@Qualifier("aesCrypter") Crypter crypter,
+            DashboardUserInfoMapper dashboardUserInfoMapper) {
         this.crypter = crypter;
-        this.mapper = mapper;
+        this.dashboardUserInfoMapper = dashboardUserInfoMapper;
     }
 
     @Select
     @Override
     @Transactional(readOnly = true)
-    public Optional<User> findById(Long seqUserId) {
+    public Optional<DashboardUserInfo> findById(Long seqUserId) {
         if (seqUserId == null) {
             return Optional.empty();
         }
-        return Optional.ofNullable(mapper.findActiveById(seqUserId));
+        return Optional.ofNullable(dashboardUserInfoMapper.findActiveById(seqUserId));
     }
 
     @Select
     @Override
     @Transactional(readOnly = true)
-    public Optional<User> findApiUsableById(Long seqUserId) {
-        return Optional.ofNullable(mapper.findApiUsableById(seqUserId, DateTimeUtil.getSysDate().toLocalDate()));
+    public Optional<DashboardUserInfo> findApiUsableById(Long seqUserId) {
+        return Optional.ofNullable(dashboardUserInfoMapper.findApiUsableById(seqUserId,
+                DateTimeUtil.getSysDate().toLocalDate()));
     }
 
     @Select
     @Override
     @Transactional(readOnly = true)
     public Optional<CompositeUser> findCompositUserById(Long seqUserId) {
-        return Optional.ofNullable(mapper.findActiveDetail(seqUserId));
+        return Optional.ofNullable(dashboardUserInfoMapper.findActiveDetail(seqUserId));
     }
 
     @Select
     @Override
     @Transactional(readOnly = true)
-    public Optional<User> findByMailAddress(String mailAddress) {
-        return Optional.ofNullable(mapper.findActiveByMailAddress(crypter.encrypt(mailAddress)));
+    public Optional<DashboardUserInfo> findByMailAddress(String mailAddress) {
+        return Optional.ofNullable(dashboardUserInfoMapper.findActiveByMailAddress(crypter.encrypt(mailAddress)));
     }
 
     @Select
     @Override
     @Transactional(readOnly = true)
     public boolean isExistByMailAddress(String mailAddress) {
-        return mapper.countActiveByMailAddress(crypter.encrypt(mailAddress)) > 0;
+        return dashboardUserInfoMapper.countActiveByMailAddress(crypter.encrypt(mailAddress)) > 0;
     }
 
     @Select
     @Override
     @Transactional(readOnly = true)
     public List<CompositeUser> findAll(SelectOption selectOption) {
-        return mapper.findActiveDetails(selectOption);
+        return dashboardUserInfoMapper.findActiveDetails(selectOption);
     }
 
     @Select
@@ -94,14 +96,14 @@ public class UserSearchServiceImpl implements UserSearchService {
     @Transactional(readOnly = true)
     public List<CompositeMonthlyRegData> findMonthly(LocalDateTime from,
             LocalDateTime to) {
-        return mapper.selectUserByRegDate(from, to);
+        return dashboardUserInfoMapper.selectUserByRegDate(from, to);
     }
 
     @Select
     @Override
     @Transactional(readOnly = true)
     public long countBySeqUserId(Long seqUserId) {
-        return mapper.countActive(seqUserId);
+        return dashboardUserInfoMapper.countActive(seqUserId);
     }
 
 }

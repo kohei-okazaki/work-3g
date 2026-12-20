@@ -14,7 +14,7 @@ import jp.co.ha.batch.base.BatchProperties.DataPurge;
 import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.db.mapper.ApiLogMapper;
-import jp.co.ha.db.mapper.UserMapper;
+import jp.co.ha.db.mapper.DashboardUserInfoMapper;
 
 /**
  * テーブルごとの保存年数から基準日を求め、更新日時が基準日以前の論理削除済みデータを削除する。
@@ -30,7 +30,7 @@ public class DataPurgeTasklet implements Tasklet {
     /** 削除対象テーブルとテーブルごとの保存年数の設定 */
     private final BatchProperties batchProperties;
     /** 期限切れのユーザ情報を削除するマッパー */
-    private final UserMapper userMapper;
+    private final DashboardUserInfoMapper dashboardUserInfoMapper;
     /** 保存期限切れの通信ログを削除する。 */
     private final ApiLogMapper apiLogMapper;
 
@@ -39,15 +39,15 @@ public class DataPurgeTasklet implements Tasklet {
      *
      * @param batchProperties
      *     削除対象テーブルとテーブルごとの保存年数の設定
-     * @param userMapper
+     * @param dashboardUserInfoMapper
      *     期限切れのユーザ情報を削除するマッパー
      * @param apiLogMapper
      *     期限切れの通信ログを削除するマッパー
      */
     DataPurgeTasklet(BatchProperties batchProperties,
-            UserMapper userMapper, ApiLogMapper apiLogMapper) {
+            DashboardUserInfoMapper dashboardUserInfoMapper, ApiLogMapper apiLogMapper) {
         this.batchProperties = batchProperties;
-        this.userMapper = userMapper;
+        this.dashboardUserInfoMapper = dashboardUserInfoMapper;
         this.apiLogMapper = apiLogMapper;
     }
 
@@ -64,7 +64,7 @@ public class DataPurgeTasklet implements Tasklet {
                     .minusYears(data.getExpired());
 
             switch (tableKey) {
-            case "user" -> userMapper.deleteExpired(threshold);
+            case "user" -> dashboardUserInfoMapper.deleteExpired(threshold);
             case "api_log" -> apiLogMapper.deleteExpired(threshold);
             default -> throw new IllegalArgumentException("削除対象テーブルの指定が不正です");
             }

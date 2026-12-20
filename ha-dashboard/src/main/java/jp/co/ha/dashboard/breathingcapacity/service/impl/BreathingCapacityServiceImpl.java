@@ -13,7 +13,7 @@ import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.dashboard.breathingcapacity.form.BreathingCapacityForm;
 import jp.co.ha.dashboard.breathingcapacity.service.BreathingCapacityService;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * 肺活量計算の入力・結果変換の実装。
@@ -46,7 +46,7 @@ public class BreathingCapacityServiceImpl implements BreathingCapacityService {
     public BreathingCapacityForm initial(Long seqUserId) throws BusinessException {
         BreathingCapacityForm form = new BreathingCapacityForm();
 
-        Optional<User> user = userAccountService.findById(seqUserId);
+        Optional<DashboardUserInfo> user = userAccountService.findById(seqUserId);
 
         form.setAge(userAccountService.getAge(user.get().getBirthDate()));
         form.setGender(user.get().getGenderType().toString());
@@ -56,7 +56,7 @@ public class BreathingCapacityServiceImpl implements BreathingCapacityService {
 
     @Override
     public BreathingCapacityResult calculate(Long seqUserId, BreathingCapacityForm form) throws BaseException {
-        Optional<User> user = userAccountService.findById(seqUserId);
+        Optional<DashboardUserInfo> user = userAccountService.findById(seqUserId);
 
         BreathingCapacityParam param = new BreathingCapacityParam(form.getAge(),
                 GenderType.of(user.get().getGenderType().intValue()), form.getHeight());

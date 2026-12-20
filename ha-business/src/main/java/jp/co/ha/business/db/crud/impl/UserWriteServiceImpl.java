@@ -6,8 +6,8 @@ import org.springframework.transaction.annotation.Transactional;
 import jp.co.ha.business.db.crud.UserWriteService;
 import jp.co.ha.common.db.annotation.Insert;
 import jp.co.ha.common.db.annotation.Update;
-import jp.co.ha.db.entity.User;
-import jp.co.ha.db.mapper.UserMapper;
+import jp.co.ha.db.entity.DashboardUserInfo;
+import jp.co.ha.db.mapper.DashboardUserInfoMapper;
 
 /**
  * 利用者の書き込みを担当する。
@@ -18,36 +18,36 @@ import jp.co.ha.db.mapper.UserMapper;
 public class UserWriteServiceImpl implements UserWriteService {
 
     /** ユーザ情報Mapper */
-    private final UserMapper mapper;
+    private final DashboardUserInfoMapper dashboardUserInfoMapper;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param mapper
+     * @param dashboardUserInfoMapper
      *     ユーザ情報Mapper
      */
-    UserWriteServiceImpl(UserMapper mapper) {
-        this.mapper = mapper;
+    UserWriteServiceImpl(DashboardUserInfoMapper dashboardUserInfoMapper) {
+        this.dashboardUserInfoMapper = dashboardUserInfoMapper;
     }
 
     @Insert
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void create(User entity) {
-        mapper.insert(entity);
+    public void create(DashboardUserInfo entity) {
+        dashboardUserInfoMapper.insert(entity);
     }
 
     @Update
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void update(User entity) {
-        mapper.updateByPrimaryKey(entity);
+    public void update(DashboardUserInfo entity) {
+        dashboardUserInfoMapper.updateByPrimaryKey(entity);
     }
 
     @Update
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void updateById(User entity) {
-        mapper.updateByPrimaryKeySelective(entity);
+    public void updateById(DashboardUserInfo entity) {
+        dashboardUserInfoMapper.updateByPrimaryKeySelective(entity);
     }
 }

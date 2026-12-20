@@ -4,7 +4,7 @@ import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.appuser.service.AppUserMaintenanceService;
 import jp.co.ha.business.user.service.UserAccountService;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * 管理者による一般利用者の編集の実装。
@@ -28,7 +28,7 @@ public class AppUserMaintenanceServiceImpl implements AppUserMaintenanceService 
     }
 
     @Override
-    public boolean edit(User user) {
+    public boolean edit(DashboardUserInfo user) {
         if (userAccountService.findById(user.getSeqUserId()).isEmpty()) {
             return false;
         }

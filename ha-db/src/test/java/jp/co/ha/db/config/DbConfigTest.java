@@ -37,7 +37,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.zaxxer.hikari.HikariDataSource;
 
 import jp.co.ha.common.db.EntityCrypter;
-import jp.co.ha.db.mapper.UserMapper;
+import jp.co.ha.db.mapper.DashboardUserInfoMapper;
 import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
 
 /**
@@ -158,7 +158,7 @@ public class DbConfigTest {
                 .getTypeHandler(Long.class, JdbcType.BIGINT));
 
         var mappers = configuration.getMapperRegistry().getMappers();
-        assertNotNull(context.getBean(UserMapper.class));
+        assertSame(context.getBean(DashboardUserInfoMapper.class), context.getBean("dashboardUserInfoMapper"));
         assertNotNull(context.getBean(UserRecoveryTokenMapper.class));
         assertEquals(context.getResources("classpath*:jp/co/ha/db/mapper/*Mapper.xml").length,
                 mappers.size());

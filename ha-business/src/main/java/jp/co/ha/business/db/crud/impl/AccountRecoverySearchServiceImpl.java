@@ -9,7 +9,7 @@ import jp.co.ha.business.db.crud.AccountRecoverySearchService;
 import jp.co.ha.db.dto.RecoveryAccount;
 import jp.co.ha.db.dto.RecoveryMailRequest;
 import jp.co.ha.db.dto.RecoveryToken;
-import jp.co.ha.db.mapper.UserMapper;
+import jp.co.ha.db.mapper.DashboardUserInfoMapper;
 import jp.co.ha.db.mapper.UserRecoveryMailRequestMapper;
 import jp.co.ha.db.mapper.UserRecoveryThrottleMapper;
 import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
@@ -24,7 +24,7 @@ import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
 public class AccountRecoverySearchServiceImpl implements AccountRecoverySearchService {
 
     /** 回復対象ユーザを操作する。 */
-    private final UserMapper userMapper;
+    private final DashboardUserInfoMapper dashboardUserInfoMapper;
     /** 回復トークンを操作する。 */
     private final UserRecoveryTokenMapper tokenMapper;
     /** 回復メール送信依頼を操作する。 */
@@ -35,7 +35,7 @@ public class AccountRecoverySearchServiceImpl implements AccountRecoverySearchSe
     /**
      * 回復処理に使用するMapperを設定する。
      *
-     * @param userMapper
+     * @param dashboardUserInfoMapper
      *     回復対象ユーザのMapper
      * @param tokenMapper
      *     回復トークンのMapper
@@ -44,11 +44,11 @@ public class AccountRecoverySearchServiceImpl implements AccountRecoverySearchSe
      * @param throttleMapper
      *     回復操作の試行制限のMapper
      */
-    AccountRecoverySearchServiceImpl(UserMapper userMapper,
+    AccountRecoverySearchServiceImpl(DashboardUserInfoMapper dashboardUserInfoMapper,
             UserRecoveryTokenMapper tokenMapper,
             UserRecoveryMailRequestMapper mailMapper,
             UserRecoveryThrottleMapper throttleMapper) {
-        this.userMapper = userMapper;
+        this.dashboardUserInfoMapper = dashboardUserInfoMapper;
         this.tokenMapper = tokenMapper;
         this.mailMapper = mailMapper;
         this.throttleMapper = throttleMapper;
@@ -56,27 +56,27 @@ public class AccountRecoverySearchServiceImpl implements AccountRecoverySearchSe
 
     @Override
     public List<RecoveryAccount> findByAddress(String address) {
-        return userMapper.findByAddress(address);
+        return dashboardUserInfoMapper.findByAddress(address);
     }
 
     @Override
     public RecoveryAccount findActiveAccount(long seqUserId) {
-        return userMapper.findActiveAccount(seqUserId);
+        return dashboardUserInfoMapper.findActiveAccount(seqUserId);
     }
 
     @Override
     public RecoveryAccount lockActiveAccount(long seqUserId) {
-        return userMapper.lockActiveAccount(seqUserId);
+        return dashboardUserInfoMapper.lockActiveAccount(seqUserId);
     }
 
     @Override
     public Long findLoginVersion(long seqUserId, String passwordHash) {
-        return userMapper.findLoginVersion(seqUserId, passwordHash);
+        return dashboardUserInfoMapper.findLoginVersion(seqUserId, passwordHash);
     }
 
     @Override
     public Long findCurrentVersion(long seqUserId) {
-        return userMapper.findCurrentVersion(seqUserId);
+        return dashboardUserInfoMapper.findCurrentVersion(seqUserId);
     }
 
     @Override

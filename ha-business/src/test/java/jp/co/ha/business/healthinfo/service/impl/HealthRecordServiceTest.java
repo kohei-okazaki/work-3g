@@ -28,9 +28,9 @@ import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.BmiRangeMt;
+import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
-import jp.co.ha.db.entity.User;
 
 /**
  * 所有者と登録時の計算条件の回帰テスト。
@@ -50,7 +50,7 @@ public class HealthRecordServiceTest {
         var users = mock(UserAccountService.class);
         var access = new HealthApiAccessServiceImpl(users);
         assertThrows(BusinessException.class, () -> access.checkApiUse(4L, "test"));
-        var user = new User();
+        var user = new DashboardUserInfo();
         user.setApiKey("test");
         when(users.findApiUsableById(4L)).thenReturn(Optional.of(user));
         assertThrows(ApiException.class, () -> access.checkApiUse(4L, "invalid"));
