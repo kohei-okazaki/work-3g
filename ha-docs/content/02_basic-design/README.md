@@ -30,7 +30,7 @@
 
 - **認証と公開経路**　[共通非機能要件](../01_requirements/00_system/非機能要件.md)の SYS-NFR-006 は連携APIの独自認証なしとするが、[Track要件](../01_requirements/06_trackapi/要件定義書.md)と[認証処理](../../../ha_track/api/authentication.py)は署名必須。[疎通確認](../03_design/06_trackapi/設計書_6.1.疎通確認.md)は署名不要。ALB・CloudFrontと実際の定義の差は[実行環境と運用](./09_infrastructure/実行環境と運用.md)を参照する。
 - **応答とジョブ**　[一般API要件第16節](../01_requirements/02_api/要件定義書.md)の死活応答200・400と、[現行契約](../03_design/02_api/openapi.yaml)の200・503は異なる。[バッチ要件第16節](../01_requirements/03_batch/要件定義書.md)の入力先、日次利用者の対象、採番表の改名に注意。[3.1 ヘルスチェックバッチ](./../03_design/03_batch/設計書_3.1.ヘルスチェックバッチ.md)のSQS例外時の記述に対し、[実装](../../../ha-batch/src/main/java/jp/co/ha/batch/healthcheck/AppApiHealthCheckTasklet.java)は通知情報を先に保持する。
-- **入力と保存**　計算画面のゼロ値、登録・編集間のBMI区分比較は[健康指標の計算](./04_calc_api/健康指標の計算.md)と[共通業務](./07_common/共通業務.md)を参照する。管理側のお知らせタグ、権限と所有者の照合、履歴APIの契約差は[管理要件第16節](../01_requirements/05_root/要件定義書.md)と[管理API](./05_root/管理API.md)を参照する。
+- **入力と保存**　計算画面のゼロ値、登録・編集間のBMI区分比較は[健康指標の計算](./04_calc_api/健康指標の計算.md)と[共通業務](./07_common/共通業務.md)を参照する。管理側のお知らせタグ、権限と所有者の照合範囲は[管理要件第16節](../01_requirements/05_root/要件定義書.md)と[管理API](./05_root/管理API.md)を参照する。
 
 ## 文書の形式
 

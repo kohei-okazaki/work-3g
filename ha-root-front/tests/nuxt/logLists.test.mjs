@@ -126,6 +126,68 @@ test("API通信ログはHTTPステータスを色で区別し、結果なしの�
   expect(rows[3].findComponent(VChip).exists()).toBe(false);
 });
 
+test("バッチ実行ログは管理APIの入力エラーを表示して読み込みを解除する", async ({ apiRequest }) => {
+  apiRequest.mockRejectedValueOnce({
+    response: { status: 400, data: { result: "1", errors: [{ message: "page is positive" }] } },
+  });
+  const wrapper = await mountLogList(jobLogs);
+
+  expect(wrapper.get('[role="alert"]').text()).toBe("page is positive");
+  expect(wrapper.getComponent(AppLoading).props("loading")).toBe(false);
+});
+
+test("バッチ実行ログの次ページ取得に失敗しても同じページを再試行できる", async ({ apiRequest }) => {
+  apiRequest
+    .mockResolvedValueOnce(listResponse(jobLogs, [jobLogs.row(1, "最初の記録", "FAILED")], 0, 2))
+    .mockRejectedValueOnce(new Error("network error"))
+    .mockResolvedValueOnce(listResponse(jobLogs, [jobLogs.row(2, "次の記録", "COMPLETED")], 1, 2));
+  const wrapper = await mountLogList(jobLogs);
+  await clickButton(wrapper, "2");
+  await flushPromises();
+  expect(wrapper.get('[role="alert"]').text()).toBe("バッチ実行ログを取得できませんでした");
+  expect(wrapper.get("tbody").text()).toContain("最初の記録");
+  await clickButton(wrapper, "2");
+  await flushPromises();
+  expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+  expect(wrapper.get("tbody").text()).toContain("次の記録");
+});
+
+test("バッチ実行ログは先頭ページの30件と最終ページの残りを漏れなく表示する", async ({ apiRequest }) => {
+  const firstPage = Array.from({ length: 30 }, (_, index) =>
+    jobLogs.row(index + 1, `集計ジョブ${index + 1}`, "COMPLETED"),
+  );
+  apiRequest
+    .mockResolvedValueOnce(listResponse(jobLogs, firstPage, 0, 2))
+    .mockResolvedValueOnce(listResponse(jobLogs, [jobLogs.row(31, "最終ジョブ", "FAILED")], 1, 2));
+
+  const wrapper = await mountLogList(jobLogs);
+  const rows = wrapper.get("tbody").findAll("tr");
+  expect(rows).toHaveLength(30);
+  expect(rows[29].text()).toContain("集計ジョブ30");
+
+  await clickButton(wrapper, "2");
+  await flushPromises();
+  expect(apiRequest.mock.lastCall[0].url).toBe(`${apiBase}job?page=1`);
+  expect(wrapper.get("tbody").findAll("tr")).toHaveLength(1);
+  expect(wrapper.get("tbody").text()).toContain("最終ジョブ");
+});
+
+test("バッチ実行ログは同一履歴の起動引数を名前と値の組で表示する", async ({ apiRequest }) => {
+  apiRequest.mockResolvedValueOnce(listResponse(jobLogs, [
+    {
+      ...jobLogs.row(1, "日次集計", "COMPLETED"),
+      parameter_list: [{ name: "day", value: "01" }, { name: "area", value: "A" }],
+    },
+    jobLogs.row(2, "引数なし", "FAILED"),
+  ]));
+
+  const wrapper = await mountLogList(jobLogs);
+  const rows = wrapper.get("tbody").findAll("tr");
+  expect(rows[0].text()).toContain("day=01");
+  expect(rows[0].text()).toContain("area=A");
+  expect(rows[1].findAll("td").at(-1).text()).toBe("");
+});
+
 test("バッチ実行ログは成功・失敗・実行中の状態と実行時刻を表示する", async ({ apiRequest }) => {
   apiRequest.mockResolvedValueOnce(listResponse(jobLogs, [
     jobLogs.row(1, "日次集計", "COMPLETED"),

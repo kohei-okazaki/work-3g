@@ -54,6 +54,25 @@ async function mockAdminApi(page, appOrigin, { rejectLogin = false } = {}) {
         return reply({ result: "0", health_info_reg_graph_list: [], account_reg_graph_list: [] });
       case "GET inquiry/notice":
         return reply({ result: "0", count: 0 });
+      case "GET job": {
+        const currentPage = Number(url.searchParams.get("page"));
+        const jobs = Array.from({ length: currentPage === 0 ? 30 : 1 }, (_, index) => {
+          const id = currentPage * 30 + index + 1;
+          return {
+            job_instance_id: id,
+            job_name: `日次集計${id}`,
+            start_time: "2028/02/29 01:00:00",
+            end_time: "2028/02/29 01:00:10",
+            status: id === 30 ? "FAILED" : "COMPLETED",
+            ...(id === 30 && { parameter_list: [{ name: "day", value: "01" }, { name: "area", value: "A" }] }),
+          };
+        });
+        return reply({
+          result: "0",
+          job_list: jobs,
+          paging: { current_page_num: currentPage, total_record_num: 31, total_page: 2, record_per_page: 30 },
+        });
+      }
       case "GET account":
         return reply({ result: "0", paging: { current_page_num: 0, total_page: 1 }, account_list: [account] });
       case "PUT account/21":
@@ -72,6 +91,29 @@ async function signIn(page) {
   await page.getByLabel("パスワード", { exact: true }).fill(credentials.password);
   await page.getByRole("button", { name: "ログイン", exact: true }).click();
 }
+
+test("バッチ実行ログで30件目の起動引数を確認し最終ページへ移動できる", async ({ page, baseURL }) => {
+  const received = await mockAdminApi(page, new URL(baseURL).origin);
+  await page.goto("/login");
+  await signIn(page);
+  await expect(page).toHaveURL("/");
+  await page.getByRole("link", { name: "バッチ実行ログ一覧" }).click();
+
+  const rows = page.locator("tbody tr");
+  await expect(rows).toHaveCount(30);
+  await expect(rows.last()).toContainText("日次集計30");
+  await expect(rows.last()).toContainText("FAILED");
+  await expect(rows.last()).toContainText("day=01");
+  await expect(rows.last()).toContainText("area=A");
+  await page.locator(".v-pagination button").filter({ hasText: /^2$/ }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("日次集計31");
+  await expect(rows.first()).toContainText("COMPLETED");
+  expect(received.filter(({ path }) => path === "job")).toMatchObject([
+    { method: "GET", query: "?page=0", authorization: token },
+    { method: "GET", query: "?page=1", authorization: token },
+  ]);
+});
 
 test("未認証時はログインに誘導し、ログイン後は画面からアカウントを更新できる", async ({ page, baseURL }) => {
   const received = await mockAdminApi(page, new URL(baseURL).origin);

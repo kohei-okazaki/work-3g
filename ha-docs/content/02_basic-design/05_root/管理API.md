@@ -26,7 +26,7 @@ ha-root-api は[管理画面](../05_root/管理画面.md)から管理者、業�
 | [5.8.1 権限](../../03_design/05_rootapi/設計書_5.8.1.権限マスタ一覧取得API.md)・[問い合わせ状態](../../03_design/05_rootapi/設計書_5.8.2.問い合わせステータスマスタ一覧取得API.md) | GET `/roles`、GET `/inquiry/status` | コードと名称を選択肢として返す |
 | [5.9.1 Top](../../03_design/05_rootapi/設計書_5.9.1.Top情報取得API.md)・[健康情報](../../03_design/05_rootapi/設計書_5.9.2.Top情報健康情報取得API.md)・[アカウント](../../03_design/05_rootapi/設計書_5.9.3.Top情報アカウント情報取得API.md) | GET `/top`、GET `/top/healthinfo`、GET `/top/account` | 年月（省略時は当月）から有効行の日別登録件数を一括または個別取得。解釈できない月は400 |
 | [5.10.1 問い合わせ一覧](../../03_design/05_rootapi/設計書_5.10.1.問い合わせ情報一覧取得API.md)・[更新](../../03_design/05_rootapi/設計書_5.10.2.問い合わせ情報編集API.md)・[通知](../../03_design/05_rootapi/設計書_5.10.3.問い合わせ情報通知API.md) | GET `/inquiry`、PUT `/inquiry/{seq_inquriy_mng_id}`、GET `/inquiry/notice` | 管理情報とS3本文を取得。有効な対象の状態と対応者を更新。状態は未対応・対応中・完了。通知の状態省略・不正時は未対応を集計 |
-| [5.11 バッチ実行履歴一覧取得API](../../03_design/05_rootapi/設計書_5.11.バッチ実行履歴一覧取得API.md) | GET `/job` | 実行履歴をページ分割して引数を結合し、ページ内のジョブインスタンス単位で集約。総件数は実行単位。OpenAPI未収録 |
+| [5.11 バッチ実行履歴一覧取得API](../../03_design/05_rootapi/設計書_5.11.バッチ実行履歴一覧取得API.md) | GET `/job` | 実行履歴をページ分割して引数を結合し、ページ内のジョブインスタンス単位で集約。総件数は実行単位。[OpenAPI](../../03_design/05_rootapi/openapi.yaml) の `rootGetJobs` を参照 |
 
 ## 本文の更新順と未確定事項
 

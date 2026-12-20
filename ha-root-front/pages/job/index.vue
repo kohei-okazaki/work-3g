@@ -7,6 +7,8 @@
         <v-data-table
           :headers="headers"
           :items="jobLogList"
+          :items-per-page="-1"
+          item-value="job_instance_id"
           hide-default-footer
         >
           <!-- v-slotの書き方は以下でないとESLintでエラーになる -->
@@ -18,15 +20,18 @@
               {{ item.status }}
             </v-chip>
           </template>
-          <template v-slot:[`item.parameterList`]="{ item }">
-            {{ JSON.stringify(item.parameter_list) }}
+          <template v-slot:[`item.parameter_list`]="{ item }">
+            <div v-for="(parameter, index) in item.parameter_list" :key="index">
+              {{ parameter.name }}={{ parameter.value }}
+            </div>
           </template>
         </v-data-table>
         <AppLoading :loading="loading" />
         <v-pagination
-          v-model="paging.page"
+          :model-value="paging.page"
           :length="paging.totalPage"
-          @update:model-value="pageChange()"
+          :disabled="loading"
+          @update:model-value="getJobLogList"
         />
       </v-col>
     </v-row>
@@ -35,7 +40,7 @@
 
 <script>
 import axios from "axios";
-let url = process.env.api_base_url + "job";
+const url = process.env.api_base_url + "job";
 
 export default {
   data: function () {
@@ -49,14 +54,7 @@ export default {
       jobLogList: [],
       headers: [
         {
-          // 詳細画面へのリンクのための空ヘッダー
-          title: "",
-          value: "detail",
-          sortable: false,
-          width: "80px",
-        },
-        {
-          title: "jobInstanceId",
+          title: "ジョブインスタンスID",
           value: "job_instance_id",
         },
         {
@@ -78,11 +76,12 @@ export default {
         {
           title: "パラメータ",
           value: "parameter_list",
+          sortable: false,
         },
       ],
       paging: {
         // 現在のページ数
-        page: 0,
+        page: 1,
         // 総ページ数
         totalPage: 0,
       },
@@ -127,41 +126,33 @@ export default {
      * 指定したページ数のバッチ実行ログリストを取得
      * @param page ページ数
      */
-    getJobLogList: function (page) {
+    async getJobLogList(page = 1) {
       this.loading = true;
-      // 保存済のAPIトークンを取得
-      let headers = {
-        Authorization: this.$store.state.auth.token,
-      };
-      // APIは0~、frontは1~なのでAPIに合わせfrontのページ数に-1
-      let reqUrl = url + "?page=" + (page == null ? 0 : page - 1);
-      axios.get(reqUrl, { headers }).then(
-        (response) => {
-          if (response.data.result == 0) {
-            this.jobLogList = response.data.job_list;
-            // APIは0~、frontは1~なのでfrontに合わせAPIの戻り値に+1
-            this.paging.page = response.data.paging.current_page_num + 1;
-            this.paging.totalPage = response.data.paging.total_page;
-          } else {
-            this.error.hasError = true;
-            this.error.message = response.data.error.message;
-          }
-          this.loading = false;
-        },
-        (error) => {
-          this.error.hasError = true;
-          this.error.message = error;
-          this.loading = false;
-          console.log("joblist [error]=" + error);
-          return error;
-        },
-      );
+      this.error.hasError = false;
+      try {
+        // APIは0始まり。取得できたページだけを一覧とページ番号に反映する。
+        const { data } = await axios.get(`${url}?page=${page - 1}`, {
+          headers: { Authorization: this.$store.state.auth.token },
+        });
+        if (data.result !== "0") {
+          this.showError(data);
+          return;
+        }
+        this.jobLogList = data.job_list;
+        this.paging.page = data.paging.current_page_num + 1;
+        this.paging.totalPage = data.paging.total_page;
+      } catch (error) {
+        this.showError(error.response?.data);
+      } finally {
+        this.loading = false;
+      }
     },
-    /**
-     * ページ切り替え処理
-     */
-    pageChange: function () {
-      this.getJobLogList(this.paging.page);
+    showError(data) {
+      this.error.hasError = true;
+      this.error.message =
+        data?.errors?.[0]?.message ||
+        data?.error?.message ||
+        "バッチ実行ログを取得できませんでした";
     },
   },
 };

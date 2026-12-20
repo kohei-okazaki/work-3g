@@ -1001,6 +1001,47 @@ paths:
       externalDocs:
         description: 内部処理のMarkdown設計書
         url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.10.3.%E5%95%8F%E3%81%84%E5%90%88%E3%82%8F%E3%81%9B%E6%83%85%E5%A0%B1%E9%80%9A%E7%9F%A5API.md
+  /api/root/job:
+    get:
+      operationId: rootGetJobs
+      summary: バッチ実行履歴一覧取得
+      tags:
+        - RootJob
+      description: |
+        開始日時の降順、ジョブインスタンスID・実行IDの昇順で実行履歴をページ分割し、
+        そのページの実行に起動引数を結合する。内部引数 run.id は除外する。
+        同じページの同一インスタンスは先頭の実行の状態と日時を採用し、引数をまとめる。
+        paging の件数は集約前の実行数であり、job_list の要素数とは異なる場合がある。
+        該当なし・範囲外のページは空配列を返す。
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: 0始まり。未指定・空文字は0。ページ件数は front.job.page で指定する。
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
+            maximum: 999999999
+            default: 0
+      responses:
+        '200':
+          description: バッチ実行履歴と実行件数に基づくページ情報。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RootJobListResponse'
+        '400':
+          $ref: '#/components/responses/RootBadRequest'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
+        '500':
+          $ref: '#/components/responses/RootInternalServerError'
+        default:
+          description: 認証フィルターなどの共通処理による応答。RootError形式を保証しない。
+      externalDocs:
+        description: 5.11 バッチ実行履歴一覧取得API
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.11.%E3%83%90%E3%83%83%E3%83%81%E5%AE%9F%E8%A1%8C%E5%B1%A5%E6%AD%B4%E4%B8%80%E8%A6%A7%E5%8F%96%E5%BE%97API.md
 components:
   securitySchemes:
     RootBearer:
@@ -1999,6 +2040,67 @@ components:
               description: 未削除で指定ステータスの件数。
           required:
             - count
+    RootJobListResponse:
+      allOf:
+        - $ref: '#/components/schemas/RootSuccess'
+        - type: object
+          required:
+            - job_list
+            - paging
+          properties:
+            job_list:
+              type: array
+              items:
+                $ref: '#/components/schemas/RootJobItem'
+            paging:
+              $ref: '#/components/schemas/RootPaging'
+    RootJobItem:
+      type: object
+      required:
+        - job_instance_id
+        - start_time
+        - end_time
+        - status
+        - job_name
+      properties:
+        job_instance_id:
+          type: integer
+          format: int64
+        start_time:
+          type: [string, 'null']
+          description: 開始日時（yyyy/MM/dd HH:mm:ss）。未設定ならnull。
+          example: '2026/11/21 01:00:00'
+        end_time:
+          type: [string, 'null']
+          description: 終了日時（yyyy/MM/dd HH:mm:ss）。実行中など未設定ならnull。
+          example: '2026/11/21 01:00:10'
+        status:
+          type: [string, 'null']
+          example: COMPLETED
+        job_name:
+          type: [string, 'null']
+          example: dailyHealthInfoJob
+        parameter_list:
+          type: array
+          minItems: 1
+          description: run.id を除く起動引数。対象がなければ項目を省略する。
+          items:
+            $ref: '#/components/schemas/RootJobParameter'
+    RootJobParameter:
+      type: object
+      required:
+        - name
+        - value
+      properties:
+        name:
+          type: [string, 'null']
+          not:
+            const: run.id
+          example: d
+        value:
+          type: [string, 'null']
+          description: 数値や日付も文字列で返す。
+          example: '20261120'
   responses:
     RootForbidden:
       description: JWTの未指定、不正な署名・形式、期限切れ、必須クレーム不備または権限不足。Spring Securityが拒否し、RootError形式は保証しない。

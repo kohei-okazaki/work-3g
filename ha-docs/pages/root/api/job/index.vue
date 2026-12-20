@@ -87,13 +87,13 @@ export default {
         },
         {
           id: "search",
-          text: "BATCH_JOB_EXECUTION検索<br/>LEFT JOIN BATCH_JOB_INSTANCE<br/>BATCH_JOB_EXECUTION.JOB_INSTANCE_ID =<br/>BATCH_JOB_INSTANCE.JOB_INSTANCE_ID<br/>LEFT JOIN BATCH_JOB_EXECUTION_PARAMS<br/>BATCH_JOB_EXECUTION.JOB_EXECUTION_ID =<br/>BATCH_JOB_EXECUTION_PARAMS.JOB_EXECUTION_ID<br/>AND BATCH_JOB_EXECUTION_PARAMS.PARAMETER_NAME<br/>#lt;#gt; #quot;run.id#quot;<br/>ORDER BY BATCH_JOB_EXECUTION.START_TIME DESC,<br/>BATCH_JOB_EXECUTION.JOB_INSTANCE_ID ASC<br/>結合行を指定ページの開始位置・設定件数で取得",
+          text: "BATCH_JOB_EXECUTION を開始日時降順、<br/>インスタンスID・実行ID昇順でページ分割<br/>対象の実行にジョブ名と起動引数を外部結合<br/>run.id は除外し、引数のない実行も取得",
           edgeType: "round",
           next: ["convert", "exception"],
         },
         {
           id: "convert",
-          text: "BATCH_JOB_EXECUTION.JOB_INSTANCE_IDごとに<br/>取得済みの行をまとめて起動引数を一覧化",
+          text: "ページ内のインスタンスIDごとに集約<br/>最初の実行の状態・日時と全起動引数を設定",
           edgeType: "round",
           next: ["count"],
         },
