@@ -65,7 +65,7 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
     private static final Logger LOG = LoggerFactory.getLogger(BaseApi.class);
     /** JSON変換と通信ログ出力を共通化した外部APIクライアント。 */
     private final RestClient restClient;
-    /** 本文や例外詳細を通信ログに含めるか。 */
+    /** クエリ、本文や例外詳細を通信ログに含めるか。 */
     private final boolean logPayload;
 
     /**
@@ -84,7 +84,7 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
      * @param builder
      *     HTTPクライアントのビルダー
      * @param logPayload
-     *     本文・ヘッダー・例外詳細を記録する場合はtrue
+     *     クエリ・本文・ヘッダー・例外詳細を記録する場合はtrue
      */
     protected BaseApi(RestClient.Builder builder, boolean logPayload) {
         this.logPayload = logPayload;
@@ -113,7 +113,7 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
 
             URI uri = getUri(connectInfo, request);
             LOG.info("====> API名=" + getApiName() + ",HttpMethod=" + getHttpMethod()
-                    + ",URL=" + uri.toString());
+                    + ",URL=" + getLogUri(uri));
             if (logPayload) {
                 LOG.infoBean(request);
             }
@@ -202,6 +202,20 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
         } catch (URISyntaxException | IllegalArgumentException e) {
             throw new SystemRuntimeException(e);
         }
+    }
+
+    /**
+     * 機密情報を扱うクライアントでは送信先のクエリを通信ログから除く。
+     *
+     * @param uri
+     *     実際の送信先
+     * @return ログに記録するURI
+     */
+    public URI getLogUri(URI uri) {
+        if (logPayload || uri.getRawQuery() == null) {
+            return uri;
+        }
+        return UriComponentsBuilder.fromUri(uri).replaceQuery(null).build(true).toUri();
     }
 
     /**

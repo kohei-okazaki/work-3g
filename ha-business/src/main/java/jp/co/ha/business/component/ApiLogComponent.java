@@ -104,8 +104,7 @@ public class ApiLogComponent {
     }
 
     /**
-     * API通信ログPayloadを返す<br>
-     * Node API用
+     * Node APIのログ出力設定に従って通信ログPayloadを作成する。
      *
      * @param api
      *     APIクラス
@@ -129,7 +128,7 @@ public class ApiLogComponent {
 
         HttpMethod method = api.getHttpMethod();
 
-        URI uri = api.getUri(connectInfo, request);
+        URI uri = api.getLogUri(api.getUri(connectInfo, request));
 
         String detail = response.getDetail();
 

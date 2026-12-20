@@ -118,6 +118,26 @@ public class BaseApiTest {
     }
 
     /**
+     * 通信概要のみを記録する場合もGETのクエリは送信し、ログ用URIからだけ除外する。
+     *
+     * @throws IOException
+     *     テスト用HTTPサーバーの起動に失敗した場合
+     */
+    @Test
+    void omitsSensitiveQueryOnlyFromLogUri() throws IOException {
+        var info = startServer(HttpStatus.OK, RESPONSE_JSON);
+        var api = new TestApi(restClientBuilder, HttpMethod.GET, false);
+
+        assertEquals("ok", api.callApi(REQUEST, info).message);
+
+        URI sent = RECEIVED_REQUEST.get().uri();
+        assertEquals("date=2026-01-02", sent.getRawQuery());
+        URI logged = api.getLogUri(api.getUri(info, REQUEST));
+        assertEquals(info.getUrlSupplier().get(), logged.toString());
+        assertEquals(logged, api.getLogUri(logged));
+    }
+
+    /**
      * GETで既存のクエリにDTOの値を追加し、日本語や記号を含む値を一つのパラメータとして送信する。
      *
      * @throws IOException
@@ -524,7 +544,21 @@ public class BaseApiTest {
          *     検証するHTTPメソッド
          */
         TestApi(RestClient.Builder restClientBuilder, HttpMethod method) {
-            super(restClientBuilder);
+            this(restClientBuilder, method, true);
+        }
+
+        /**
+         * 通信ログへの入力値の出力有無を指定してクライアントを構築する。
+         *
+         * @param restClientBuilder
+         *     HTTPメッセージ変換と検証用ヘッダーが設定されたビルダー
+         * @param method
+         *     検証するHTTPメソッド
+         * @param logPayload
+         *     入力値を記録する場合はtrue
+         */
+        TestApi(RestClient.Builder restClientBuilder, HttpMethod method, boolean logPayload) {
+            super(restClientBuilder, logPayload);
             this.method = method;
         }
 

@@ -90,7 +90,7 @@ public class CalorieCalculationServiceImpl implements CalorieCalculationService 
         request.setAge(param.age());
         request.setGenderType(param.gender());
         request.setHeight(param.height());
-        request.setWeight(param.height());
+        request.setWeight(param.weight());
         request.setLifeWorkMetabolism(param.lifeWorkMetabolism());
 
         ApiConnectInfo connectInfo = new ApiConnectInfo()
