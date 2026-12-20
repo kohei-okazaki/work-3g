@@ -1,8 +1,46 @@
-# JaCoCo 行カバレッジ下限の再設定（2026-12-14）
+# Java の JaCoCo カバレッジ下限
+
+[親 POM](../ha-pom/pom.xml) の `ci-quality` プロファイルを有効にすると、`verify` フェーズでモジュール全体（`BUNDLE`）の行と分岐の実行率（`COVEREDRATIO`）を判定する。子 POM に定めた行の下限（`jacoco.minimum.line.coverage`）と分岐の下限（`jacoco.minimum.branch.coverage`）のどちらかを下回るとビルドが失敗する。
+
+## 分岐カバレッジ下限の導入（2026-12-20）
+
+[Issue #1321](https://github.com/kohei-okazaki/work-3g/issues/1321) では、[Java 全件検証](verification.md) の `target/site/jacoco/jacoco.xml` 直下のカウンターを使い、分岐実測率（%）の整数部分から 1 ポイント引いて下限を決めた。ha-db も [モジュール全体](../ha-db/coverage.md) を対象とし、行の下限と除外設定は全モジュールで維持した。
+
+| モジュール | 行下限 | 行実測 | 分岐下限 | 分岐実測（実行数/総数） | 分岐の余裕（ポイント） | JUnit 成功 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ha-api | 99% | 100.00% | 99% | 100.00%（15/15） | 1.00 | 44 |
+| ha-root | 96% | 97.14% | 83% | 84.13%（106/126） | 1.13 | 149 |
+| ha-business | 89% | 90.33% | 93% | 94.06%（269/286） | 1.06 | 266 |
+| ha-common | 90% | 90.89% | 83% | 84.72%（449/530） | 1.72 | 210 |
+| ha-dashboard | 96% | 97.27% | 85% | 86.69%（215/248） | 1.69 | 161 |
+| ha-batch | 88% | 91.02% | 86% | 87.38%（90/103） | 1.38 | 66 |
+| ha-db | 16.4% | 46.13% | 86% | 87.18%（68/78） | 1.18 | 62 |
+
+JDK 25.0.2、Maven 3.9.11、JaCoCo 0.8.14 で `bash ha-tools/scripts/verification/java.sh --verbose --all` を実行した（`local,ci-quality`、`!integration`）。全7モジュールのビルドが成功し、JUnit は 958 件全件成功、スキップ 0 件、Checkstyle・SpotBugs の新規指摘は 0 件だった。
+
+### 判定の再確認
+
+全件検証後、リポジトリルートで次のコマンドを実行すると、ha-common の計測データを使って判定だけを再実行できる。
+
+```bash
+mvn -f ha-common/pom.xml -P local,ci-quality jacoco:check@jacoco-check
+```
+
+標準の下限では成功した。`-Djacoco.minimum.line.coverage=1.00` と `-Djacoco.minimum.branch.coverage=1.00` を片方ずつ、または両方付けると、指定した指標の未達でそれぞれ失敗した。
+
+[CodeBuild](../ha-infra/ci/buildspec-java-ci.yml) と同じ入口でも、分岐下限だけを一時的に 100% にすると、JUnit 210 件が成功した後に `jacoco:check` で失敗し、スクリプトが終了コード 1 を返した。
+
+```bash
+MAVEN_ARGS='-Djacoco.minimum.branch.coverage=1.00' bash ha-tools/scripts/verification/java.sh --ci ha-common
+```
+
+JaCoCo 0.8.14 では分岐が 0 件のとき、分岐下限の違反は発生しない。分岐のない `JsonEntity` だけを一時ディレクトリで計測し、4/6 行を実行したデータで確認した。分岐下限 100% で行下限を 66% にすると成功し、100% にすると行だけが未達になった。
+
+## 行カバレッジ下限の再設定（2026-12-14）
 
 [Issue #1320](https://github.com/kohei-okazaki/work-3g/issues/1320) で全7モジュールの下限を引き上げた。中期目標が設定された6モジュールはすべて達成した。ha-db は生成ツール廃止前に提案された 18% を下回った。
 
-## JUnit 拡充前後の比較
+### JUnit 拡充前後の比較
 
 下限と実測は行カバレッジ。改善幅と余裕（拡充後の実測 − 新下限）の単位はポイント。原則として実測の整数部分から 1 ポイント引いた値を採用した。ha-db は整数では旧下限と同じになるため、小数第1位まで使った。
 
@@ -20,11 +58,11 @@
 
 計測条件は同じでも、拡充前（`6d6f436e0`）から今回（`bce639601`）までに ha-api 以外では本番処理にも変更があった。CSV 処理や認証処理の変更なども含むため、改善幅にはテスト拡充以外の影響も含まれる。
 
-## 下限変更前後の検証
+### 下限変更前後の検証
 
 変更前後とも全7モジュールでビルドと下限判定に成功し、JUnit は 873 件全件成功、スキップ 0 件、Checkstyle・SpotBugs の新規指摘は 0 件だった。両方の全件成功時に以下のカウンターとテスト件数が一致した。
 
-リポジトリルートで `bash ha-tools/scripts/verification/java.sh --all` を実行。JDK 25.0.2、Maven 3.9.11、JaCoCo 0.8.14、プロファイル `local,ci-quality`、タグ条件 `!integration`。各モジュールの `target/site/jacoco/jacoco.xml` 直下のカウンターと `target/surefire-reports/TEST-*.xml` を集計した。判定はモジュール全体の `LINE / COVEREDRATIO` のみ。分岐の下限は #1321 で扱う。
+リポジトリルートで `bash ha-tools/scripts/verification/java.sh --all` を実行。JDK 25.0.2、Maven 3.9.11、JaCoCo 0.8.14、プロファイル `local,ci-quality`、タグ条件 `!integration`。各モジュールの `target/site/jacoco/jacoco.xml` 直下のカウンターと `target/surefire-reports/TEST-*.xml` を集計した。当時の判定はモジュール全体の `LINE / COVEREDRATIO` のみ。
 
 | モジュール | 行 | 分岐 | 命令 | メソッド | クラス | 実行行 | 未実行行 | JUnit 総数 | 成功 | 失敗・エラー | スキップ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -36,7 +74,7 @@
 | ha-batch | 89.17% | 85.42% | 88.53% | 86.11% | 86.21% | 749 | 91 | 59 | 59 | 0 | 0 |
 | ha-db | 17.41% | 39.46% | 15.44% | 17.68% | 97.30% | 843 | 4000 | 53 | 53 | 0 | 0 |
 
-## ha-db の計測範囲と移行後の比較
+### ha-db の計測範囲と移行後の比較
 
 上表は #1320 当時の計測値。生成ツールの廃止前後もモジュール全体を判定対象とした。[ha-db の計測履歴](../ha-db/coverage.md)
 

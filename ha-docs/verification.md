@@ -37,7 +37,7 @@ Dashboard の画面・セキュリティ・出力機能は、[Playwright の準�
 
 ## 検証範囲と出力先
 
-[Java の行カバレッジ下限と JUnit 拡充前後の比較](java-coverage.md)
+[Java の行・分岐カバレッジ下限と実測値](java-coverage.md)
 
 | 領域 | 実行内容 | レポート |
 | --- | --- | --- |
@@ -61,6 +61,6 @@ Dashboard 単体の確認は `bash ha-tools/scripts/verification/java.sh ha-dash
 
 1. 非ゼロの終了コードと `FAIL` のステップを確認する。引数不正は 2、検証ツールの失敗はその終了コードを返す。後続ステップは未検証。古いレポートと区別するため更新時刻も確認する。
 2. `target/verification/` の該当ログまたは `bash "$v/java.sh" --verbose ha-api` のように先頭に `--verbose` を付けて、処理段階、エラー種別、ファイル位置、件数を確認する。ログには診断用に抽出した情報だけを残す。例外本文や入力値は転記せず、詳細は該当ツールのレポートで確認する。
-3. テスト総数・成功・失敗（エラーを含む）・スキップと品質ゲートを確認する。Java の行カバレッジ下限は各 POM にある。Checkstyle はテストも、SpotBugs は本番コードを検査する。全 SpotBugs 指摘を失敗にする追加調査では Maven に `-Dspotbugs.maxAllowedViolations=0` を指定する。
+3. テスト総数・成功・失敗（エラーを含む）・スキップと品質ゲートを確認する。Java は行・分岐のいずれかのカバレッジが各モジュールの POM で定めた下限を下回ると失敗する。Checkstyle はテストも、SpotBugs は本番コードを検査する。全 SpotBugs 指摘を失敗にする追加調査では Maven に `-Dspotbugs.maxAllowedViolations=0` を指定する。
 4. 新規指摘は修正し、解消分は[既知指摘一覧](../ha-tools/config/java-static-analysis-baseline.tsv)から削除する。Checkstyle はモジュール・相対パス・ルール・前後空白を除いた行、SpotBugs はモジュール・クラス・ルール・指摘ハッシュで照合する。現状の一覧は例として `java ha-tools/ci/JavaQualityGate.java list ha-common ha-common/target jar` で確認できる。ESLint の解消分は `ha-root/front` で `npm exec -- eslint . --prune-suppressions` を実行し差分を確認する。
 5. 原因修正後に失敗箇所と関連範囲を再検証する。スクリプト変更時は `bash "$v/test.sh"` で選択範囲、呼び出し回数、異常終了とログの扱いを確認し、実ツールでも検証する。

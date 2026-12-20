@@ -35,6 +35,7 @@
     <exec-maven-version>3.5.0</exec-maven-version>
     <java.quality.skip>true</java.quality.skip>
     <jacoco.minimum.line.coverage>0.01</jacoco.minimum.line.coverage>
+    <jacoco.minimum.branch.coverage>0.01</jacoco.minimum.branch.coverage>
     <!-- 初回は全検出を計測する。検出をビルド失敗にする場合は0を指定する。 -->
     <spotbugs.maxAllowedViolations>2147483647</spotbugs.maxAllowedViolations>
   </properties>
@@ -363,6 +364,11 @@
                       <counter>LINE</counter>
                       <value>COVEREDRATIO</value>
                       <minimum>${jacoco.minimum.line.coverage}</minimum>
+                    </limit>
+                    <limit>
+                      <counter>BRANCH</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>${jacoco.minimum.branch.coverage}</minimum>
                     </limit>
                   </limits>
                 </rule>

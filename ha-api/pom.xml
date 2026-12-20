@@ -16,6 +16,7 @@
 
   <properties>
     <jacoco.minimum.line.coverage>0.99</jacoco.minimum.line.coverage>
+    <jacoco.minimum.branch.coverage>0.99</jacoco.minimum.branch.coverage>
   </properties>
 
   <dependencies>

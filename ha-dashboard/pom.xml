@@ -16,6 +16,7 @@
 
   <properties>
     <jacoco.minimum.line.coverage>0.96</jacoco.minimum.line.coverage>
+    <jacoco.minimum.branch.coverage>0.85</jacoco.minimum.branch.coverage>
     <dashboard.assets.prebuilt>false</dashboard.assets.prebuilt>
     <dashboard.assets.directory>${project.build.directory}/generated-resources/dashboard</dashboard.assets.directory>
   </properties>
