@@ -1,9 +1,9 @@
 package jp.co.ha.api;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -56,13 +56,15 @@ public class ApplicationStartupTest {
      */
     @Test
     @ExtendWith(OutputCaptureExtension.class)
-    void logsJvmHeapForApiRequest(@Autowired WebApplicationContext context, CapturedOutput output) throws Exception {
+    void logsJvmHeapForApiRequest(@Autowired WebApplicationContext context,
+            CapturedOutput output) throws Exception {
         try {
             MockMvcBuilders.webAppContextSetup(context).build()
                     .perform(get("/api/4/healthinfo/17"))
                     .andExpect(status().isBadRequest());
             assertThat(output.getAll())
-                    .containsPattern("START .*#doGet\\[URI=/api/\\{seq_user_id}/healthinfo/\\{seq_health_info_id},METHOD=GET],Memory=[0-9,]+KB")
+                    .containsPattern(
+                            "START .*#doGet\\[URI=/api/\\{seq_user_id}/healthinfo/\\{seq_health_info_id},METHOD=GET],Memory=[0-9,]+KB")
                     .containsPattern("END .*#doGet,Memory=[0-9,]+KB");
         } finally {
             MDC.remove("id");

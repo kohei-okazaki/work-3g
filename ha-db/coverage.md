@@ -1,31 +1,52 @@
 # ha-db のテストとカバレッジ
 
-Entity、Key、Example とその内部クラスも含め、モジュール全体の行カバレッジに POM の下限 16% を適用する。
+Entity・検索条件・取得専用 DTO も含め、モジュール全体に [POM](pom.xml) の下限（行 99%、分岐 86%）を適用する。[下限の算出根拠](../ha-docs/java-coverage.md)
+
+[#1345 の比較基準](baseline-1345.md) と [#1332 の最終検証](../ha-docs/content/04_plans/1332/report.md#品質検証) で全 Java モジュールの品質指標と専用 MySQL の結果を比較できる。
 
 ## 実行方法
 
-リポジトリルートで JDK 25、Maven、UTF-8 を使う。全利用先を含む標準検証は `bash ha-tools/scripts/verification/java.sh ha-db`。ha-db に絞った再計測では、同じソースの ha-common を使うため `-am` を指定する。
+リポジトリルートで JDK 25、Maven、UTF-8 を使う。[DB 規約の検証項目](../.agents/guidelines/database.md#テスト品質検証) に沿って JUnit を更新したら、次の順で確認する。
+
+1. `bash ha-tools/scripts/verification/java.sh --all` で全利用先の JUnit、JaCoCo、Checkstyle、SpotBugs と既知指摘の比較を実行する。標準検証は `integration` タグを除外する。
+2. 下記の結合テストで SQL の実行結果を確認する。業務層の永続化・トランザクションにも影響する場合は、ha-db を含めて `mvn -f ha-pom/pom.xml -pl :ha-business -am test -P local -Dgroups=integration -Dha.mysql.integration=true` を実行する。API 契約も対象なら `:ha-business` を `:ha-api` に替える。
+3. 各回の [レポート](../ha-docs/verification.md) で対象テストの実行件数・失敗・スキップと品質判定を確認する。SQL と XML の検証は行カバレッジだけでは判定できない。
+
+### ha-db の個別実行
+
+同じソースの ha-common を使うため、`-am` を指定する。
 
 ```bash
 # 単体のみ。CI と同じタグ条件
 mvn -f ha-pom/pom.xml -pl :ha-db -am clean test jacoco:report -P local '-Dgroups=!integration'
 
-# 結合のみ
-mvn -f ha-pom/pom.xml -pl :ha-db -am clean test -P local -Dgroups=integration
+# 結合のみ。標準検証のレポートを消さずに実行する
+mvn -f ha-pom/pom.xml -pl :ha-db -am test -P local -Dgroups=integration
 
 # 単体と結合を同時に計測
 mvn -f ha-pom/pom.xml -pl :ha-db -am clean test jacoco:report -P local
 ```
 
-各回の `clean` で前回の結果が消えるため、比較時は ha-db/target/site/jacoco の CSV と XML、ha-db/target/surefire-reports を先に退避する。結合を含む値は同時実行の結果を使い、別々に取得した実行行数を加算しない。
+`clean` で前回の結果が消えるため、比較時は `ha-db/target/site/jacoco` の CSV と XML、`ha-db/target/surefire-reports` を先に退避する。`clean` なしで結合テストを追加すると以前のレポートも残るので、今回の実行件数は Maven の集計で確認する。結合を含むカバレッジは同時実行の結果を使い、別々に取得した実行行数を加算しない。
 
-[MapperMySqlTest](src/test/java/jp/co/ha/db/mapper/custom/MapperMySqlTest.java) には Docker と `mysql:9.7.4` を取得・実行できる環境が必要。Testcontainers 2.0.5 が起動した専用 MySQL に Flyway 12.11.0 で [マイグレーション](src/main/resources/db/migration/) を適用する。各テストで自動コミットを切った SqlSession を開き、終了時にロールバックして閉じる。クラス終了時にコンテナを停止する。開発 DB や AWS の設定は不要。
+[MapperMySqlTest](src/test/java/jp/co/ha/db/mapper/MapperMySqlTest.java) には Docker と `mysql:9.7.4` を取得・実行できる環境が必要。Testcontainers 2.0.5 が起動した専用 MySQL に Flyway 12.11.0 で [マイグレーション](src/main/resources/db/migration/) を適用する。各テストで自動コミットを切った SqlSession を開き、終了時にロールバックして閉じる。クラス終了時にコンテナを停止する。開発 DB や AWS の設定は不要。
 
 ## 現在の検証範囲
 
-- [MapperContractTest](src/test/java/jp/co/ha/db/mapper/MapperContractTest.java) は16テーブルの主キーと検索条件、採番値の受け渡し、ページ指定と条件一覧の読み取り専用ビューを検証する。
-- [SQL 契約テスト](src/test/java/jp/co/ha/db/mapper/custom/) は結合・集計・明細の結果型、論理削除、ロック、バインド順を検証する。MapperMySqlTest は API ログと健康情報のページ境界、健康情報・ユーザの日別件数、問い合わせの結合、回復メールとロールバックを専用 MySQL で確認する。
+- [MapperRowContractTest](src/test/java/jp/co/ha/db/mapper/MapperRowContractTest.java) は Mapper XML から読み込んだ 14 種類の検索結果の列名・プロパティ・値の対応と、問い合わせ・権限明細の登録列とバインド値の順序を検証する。
+- [HealthInfoActiveSqlTest](src/test/java/jp/co/ha/db/mapper/HealthInfoActiveSqlTest.java) は健康情報 ID と利用者 ID の指定有無、期間一覧と期間内件数で異なる利用者条件を検証する。[DataBaseCommonAspectTest](src/test/java/jp/co/ha/db/aspect/DataBaseCommonAspectTest.java) は日時設定失敗時の処理中断、復号対象、ログのマスクも確認する。
+
+- [#1341 の検証](../ha-docs/content/04_plans/1341/tasks.md) では JDBC 生成キーの書き戻し先6件を確認する。専用 MySQL で管理者の並行登録・ロールバック、明示した主キーの維持、お知らせとメモの採番値による再取得を検証する。
+- [#1336 の検証](../ha-docs/content/04_plans/1336/tasks.md) では16テーブルの主キープロパティと直列化対象のフィールドを確認する。専用 MySQL では採番後の複合ユーザ検索、ファイル設定の検索・全列更新、お知らせの物理削除、健康情報の所有者条件も確認する。
+
+- [MapperContractTest](src/test/java/jp/co/ha/db/mapper/MapperContractTest.java) は19個の Mapper の公開メソッドと SQL ID を [利用一覧](../ha-docs/content/04_plans/1338/plan.md) に合わせて検証する。登録時の採番と NULL、全列更新と部分更新、主キー条件、検索条件、ページ指定、ソート列の許可リストも確認する。
+- [SQL 契約テスト](src/test/java/jp/co/ha/db/mapper/) は結合・集計・明細の結果型、論理削除、ロック、バインド順を検証する。MapperMySqlTest は API ログと健康情報のページ境界、健康情報・ユーザの日別件数、問い合わせの結合、回復メールとロールバックを専用 MySQL で確認する。
+- [#1333 の検証](../ha-docs/content/04_plans/1333/tasks.md) では、専用 MySQL で空条件からの書き込み防止、お知らせの部分更新、権限管理ID単位の明細削除を確認する。
 - XML と抽象メソッドは JaCoCo の実行行に含まれない。SQL は BoundSql と実行結果、Spring のトランザクション境界は [業務層の結合テスト](../ha-business/src/test/java/jp/co/ha/business/) で確認する。
+
+## Issue #1335 の計測履歴
+
+[変更前後の指標と検証記録](../ha-docs/content/04_plans/1335/tasks.md)。未使用の検索を廃止したため、残した型のうち未実行のコードが増えた。単体の行カバレッジは 981/4,887（20.07%）から 811/4,887（16.60%）に変化した。XML と抽象メソッドの削除では計測対象行は減らない。
 
 ## [Issue #1289](../ha-docs/content/04_plans/1289/tasks.md) の変更前後
 

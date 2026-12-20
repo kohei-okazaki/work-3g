@@ -1,0 +1,75 @@
+# Dashboard 共通 UI
+
+全画面で同じレイアウトと操作部品を使う。公開・認証済みの両状態を扱う[ログイン画面](src/main/resources/templates/login/index.html)と、3段階の[健康情報登録](src/main/resources/templates/healthinfo/input.html)が実装例。
+
+## アイコン
+
+共通入口で使用する Lucide アイコンを名前付きで import し、`data-lucide` にアイコン名を指定する。サイズは 20 px、色は親要素に合わせる。SVG は装飾として読み上げ対象から外し、操作名はボタンやリンクのテキストまたは `aria-label` で指定する。
+
+## 画面を追加する手順
+
+1. [ui.css](frontend/styles/ui.css) の `@source` が `templates/` 全体を走査する。共通部品は `templates/layout/ui/` に置き、条件分岐には完全なクラス名を書く。
+2. [page.html](src/main/resources/templates/layout/ui/page.html) の `layout(title, body, actions)` に、タイトル・本文・ヘッダーの追加操作を渡す。追加操作がない場合は空フラグメント `~{}` を渡す。画面の本文にヘッダー・フッターや別の `main` を入れない。
+3. レイアウトが `layout/assets :: ui` から CSS と [ui.ts](frontend/entries/ui.ts) を読む。個別の CSS、Bootstrap、画面幅別の HTML は追加しない。
+4. [ビルドとブラウザー回帰テスト](README.md)で、入力エラー、履歴復帰、キーボードとタップ操作、画面幅変更、ページ全体の横スクロールの有無を確認する。
+
+```html
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>お知らせ</title></head>
+<body>
+  <main>
+    <section th:replace="~{layout/ui/components :: card(~{::#notice})}">
+      <h1 id="notice" class="text-2xl font-bold">お知らせ</h1>
+    </section>
+  </main>
+</body>
+</html>
+```
+
+## デザインルール
+
+| 対象 | 基準 |
+| --- | --- |
+| 色 | 背景は mist `#f0faf7`、カードは白、本文は ink `#163c41`、補足は muted `#49656b`。主要操作は brand `#00776c`、ホバー時は deep `#005c55`。 |
+| 文字 | 日本語のシステムフォントを使用。本文・入力は16 px、ラベル・補足は14 px、画面見出しは24〜30 px。入力欄には常にラベルを付ける。 |
+| 余白と幅 | 4 px 単位。左右余白は16 px、640 px 以上で32 px。通常のフォームは最大576 px、ログインは最大448 px、項目間20 px。ログインは1024 px から説明とフォームの2列。 |
+| 角丸と影 | 入力・ボタン・通知は12 px、モーダルは16 px、カードは24 px。浮き上がる面にだけ `shadow-panel` を使う。 |
+| 操作 | 主ボタンと入力欄は高さ48 px 以上。キーボードフォーカスは青 `#1064ce` の3 px 外枠と3 px の間隔で示す。 |
+| エラー | フォーム全体の通知は上部に表示。項目エラーは danger `#ad253a` の枠と直下の説明で示し、`aria-invalid` と `aria-describedby` で関連付ける。 |
+| 無効・送信中 | ネイティブの `disabled` と灰色の背景・文字を使う。送信中は状態を読み上げ、動きを減らす設定なら回転を止める。 |
+
+## 画面幅と操作
+
+- 320 px から1列を基本とする。375 px で一部の数値と選択肢、640 px で操作ボタンとメニューを2列にする。768 px で照会条件を横に並べ、1024 px でログインや TOP の表示を広げる。端末種別による分岐は行わない。
+- 最初の Tab で「本文へ移動」を表示し、Enter で共通ヘッダーを飛ばす。入力は16 px 以上。主要操作は44 px 以上を確保する。サーバー検証後は最初の表示中のエラー入力欄に、項目を特定できない全体エラーでは通知にフォーカスする。
+- メニューは全幅でボタンから開く。`aria-expanded` はダイアログの開閉と同期する。説明の表示中は背面の操作を抑止し、閉じるボタンはスクロール中も上端に残す。Escape は手前のダイアログを閉じ、起点へフォーカスを戻す。
+- グラフは親領域に合わせて再描画し、横軸に月日と時分を表示する。下部の凡例は色と記号で区別し、Enter・Space で系列を切り替える。非表示は取り消し線と `aria-pressed="false"` で示す。「グラフの数値を表で確認」から描画前でも全日時・全系列を確認できる。狭い画面では表の領域内だけ横スクロールできる。
+
+## 部品の使い方
+
+[共通レイアウト](src/main/resources/templates/layout/ui/page.html) は `siteHeader`、`navigation`、`breadcrumbs`、`siteFooter` を組み込む。セッションの `seqUserId` がある場合に機能メニュー、設定、POST ログアウト、ホーム・お知らせへのリンクを表示する。メニュー内には一括登録と問い合わせを含む全機能を配置し、BMI・標準体重・基礎代謝量の説明を別のダイアログで開く。`breadcrumbList` は `viewName`・`url`・`current` を持つ要素を順番に渡す。現在位置はリンクにせず `aria-current="page"` を付ける。
+
+[components.html](src/main/resources/templates/layout/ui/components.html) の部品は `th:replace="~{layout/ui/components :: 部品名(引数)}"` で呼び出す。
+
+| 部品 | 渡すもの・使い方 |
+| --- | --- |
+| `heading(title, step)`・`completed(message)` | 登録、設定、問い合わせの見出しと入力・確認・完了の現在位置を示す。完了時は通知に続けて次の操作を置く。 |
+| `actions(label)`・`confirm` | 送信とリセット、または確定と履歴で戻るボタンを並べる。回復確認の戻り先は専用の編集 URL を使う。 |
+| `number(name, label, unit, example, validate)`・`errors` | 数値の単位、入力例、項目エラーをまとめる。最後の真偽値は肺活量計算の半角数字制約。全体エラーはフォーム上部に表示する。 |
+| [アカウント部品](src/main/resources/templates/layout/ui/account.html) | メール候補、パスワード表示、プロフィール、出力フラグの入力欄。部品のプロパティ名はテンプレートで固定する。 |
+| `paging` | お知らせと健康情報照会で共用。移動できない項目にはリンク先を設定しない。 |
+| `card(content)` | 見出しやフォームを含むフラグメントを渡す。 |
+| `field(name, label, control)`・`error(name, invalid)` | `th:object` の中で使用。名前はテンプレートに固定したフォームのプロパティ名、ラベルは表示名、入力欄は `th:field` 付きのフラグメント。入力欄に `class="ui-input"`、`data-field`、`th:aria-invalid="${invalid}"`、`aria-describedby="項目名-error"` を指定する。項目エラーは内部で `th:errors` から描画する。 |
+| `submit(id, label)`・`loading` | ID とボタン名を渡す。`method="dialog"` を除くフォームで、検証を通過した送信時に送信ボタンを無効化し、内蔵の送信表示があれば表示する。進捗はフォームの `data-progress-fields` に対象の name を空白区切りで指定し、`progress` に表示する。入力エラーは `data-field` と `error` で表示する。履歴復帰、または10秒後に解除する。サーバー側の多重送信防止は維持する。画面遷移には `a.ui-button.ui-secondary` を使う。 |
+| `alert(message, error)` | 文字列とエラーかどうかの真偽値を渡す。本文は `th:text` でエスケープする。条件付き表示には外側の `th:block` に `th:if` を書く。 |
+| `dataTable(caption, rows)` | 表題と `thead`・`tbody` 等の中身を渡す。見出しには `scope` を付ける。幅が足りないときは表内を横スクロールできる。 |
+| `modal(id, title, content)` | ページ内で一意の ID、見出し、本文を渡す。フォームの外に配置し、開くボタンに `type="button" data-dialog="対象ID" x-on:click="openDialog" aria-haspopup="dialog"` を付ける。閉じるボタンまたは Escape で元の操作に戻る。 |
+
+## daisyUI の採否
+
+#1353 では **不採用**。ログイン画面の実装を [daisyUI のテーマ・部品設定](https://daisyui.com/docs/config/) と比較した。
+
+- **実装効率**　ボタン・入力・カードの初期スタイルを短く指定できる。一方、既にカードと通知の構造は各1か所、入力欄の共通スタイルも1か所で管理している。ラベルや Spring の項目エラー、送信状態はどちらの方式でも画面側に必要になる。
+- **デザインの自由度**　Tailwind のテーマだけで配色、余白、角丸、フォーカスを揃えられた。daisyUI でも変更可能だが、ブランド色、入力の高さ、フォーカス枠などをそのテーマや部品の既定値と照合する箇所が増える。
+- **保守性**　現状は単一テーマで、部品の選択やテーマ設定を追加で管理する利点が小さい。複数テーマや共通部品の種類が増えた段階で再評価する。

@@ -183,6 +183,7 @@ resource "aws_iam_role_policy" "track_execution_ssm_policy" {
         ]
         Resource = [
           local.track_django_secret_key_parameter_arn,
+          local.track_signing_key_parameter_arn,
         ]
       },
       {
@@ -218,10 +219,18 @@ resource "aws_iam_role_policy" "root_api_execution_ssm_policy" {
   policy = data.aws_iam_policy_document.ecs_execution_ssm.json
 }
 
+data "aws_iam_policy_document" "batch_execution_ssm" {
+  source_policy_documents = [data.aws_iam_policy_document.ecs_execution_ssm.json]
+  statement {
+    actions   = ["ssm:GetParameters"]
+    resources = [local.track_signing_key_parameter_arn]
+  }
+}
+
 resource "aws_iam_role_policy" "batch_execution_ssm_policy" {
   name   = "${local.resource_prefix}-batch-exec-ssm"
   role   = aws_iam_role.batch_task_execution_role.id
-  policy = data.aws_iam_policy_document.ecs_execution_ssm.json
+  policy = data.aws_iam_policy_document.batch_execution_ssm.json
 }
 
 resource "aws_iam_role_policy" "dashboard_task_app_policy" {

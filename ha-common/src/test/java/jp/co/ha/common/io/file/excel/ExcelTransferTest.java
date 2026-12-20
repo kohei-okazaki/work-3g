@@ -1,7 +1,6 @@
 package jp.co.ha.common.io.file.excel;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.ByteArrayInputStream;
 import java.util.List;
@@ -41,7 +40,8 @@ public class ExcelTransferTest {
         assertEquals("report.xlsx", config.getFileName());
         assertTrue(config.useMask());
 
-        ExcelDownloadService<Report> service = (report, settings) -> new ReportView(settings, report.rows());
+        ExcelDownloadService<Report> service = (report,
+                settings) -> new ReportView(settings, report.rows());
         View view = service.download(new Report(List.of(new ReportRow("体重"))), config);
         MockHttpServletResponse response = new MockHttpServletResponse();
         view.render(Map.of(), new MockHttpServletRequest(), response);
@@ -49,7 +49,8 @@ public class ExcelTransferTest {
         assertEquals("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 response.getContentType());
 
-        try (var workbook = new XSSFWorkbook(new ByteArrayInputStream(response.getContentAsByteArray()))) {
+        try (var workbook = new XSSFWorkbook(
+                new ByteArrayInputStream(response.getContentAsByteArray()))) {
             Sheet sheet = workbook.getSheet("計測");
             assertEquals("項目", sheet.getRow(0).getCell(0).getStringCellValue());
             assertEquals("体重", sheet.getRow(1).getCell(0).getStringCellValue());

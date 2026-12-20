@@ -9,11 +9,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import jp.co.ha.business.component.NewsComponent;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SystemProperties;
 import jp.co.ha.common.util.PagingViewFactory;
 import jp.co.ha.common.web.controller.BaseWebController;
+import jp.co.ha.dashboard.news.service.NewsService;
 
 /**
  * お知らせ情報画面コントローラ
@@ -24,21 +24,22 @@ import jp.co.ha.common.web.controller.BaseWebController;
 @RequestMapping("news")
 public class NewsController implements BaseWebController {
 
-    /** ダッシュボードに表示するお知らせの一覧と総件数を取得するコンポーネント */
-    private final NewsComponent component;
-    /** システム設定ファイル情報 */
+    /** お知らせ一覧 */
+    private final NewsService newsService;
+    /** ページの表示設定 */
     private final SystemProperties systemConfig;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param component
-     *     ダッシュボードに表示するお知らせの一覧と総件数を取得するコンポーネント
+     * @param newsService
+     *     お知らせ一覧
      * @param systemConfig
-     *     システム設定ファイル情報
+     *     ページの表示設定
      */
-    NewsController(NewsComponent component, SystemProperties systemConfig) {
-        this.component = component;
+    NewsController(NewsService newsService,
+            SystemProperties systemConfig) {
+        this.newsService = newsService;
         this.systemConfig = systemConfig;
     }
 
@@ -61,11 +62,7 @@ public class NewsController implements BaseWebController {
         // ページング情報を取得(1ページあたりの表示件数は設定ファイルより取得)
         Pageable pageable = PagingViewFactory.getPageable(page, systemConfig.paging());
 
-        model.addAttribute("newsList", component.getNewsList(pageable));
-        // ページング情報を設定
-        model.addAttribute("paging", PagingViewFactory.getPageView(pageable,
-                "/news/list?page", component.count()));
-
+        newsService.populate(model, pageable);
         return getView(model, NEWS_LIST);
     }
 

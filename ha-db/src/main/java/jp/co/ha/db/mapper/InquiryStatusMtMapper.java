@@ -1,133 +1,25 @@
 package jp.co.ha.db.mapper;
 
 import java.util.List;
-import jp.co.ha.db.entity.InquiryStatusMt;
-import jp.co.ha.db.entity.InquiryStatusMtExample;
-import jp.co.ha.db.entity.InquiryStatusMtKey;
+
 import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.session.RowBounds;
+
+import jp.co.ha.common.db.SelectOption;
+import jp.co.ha.db.entity.InquiryStatusMt;
 
 /**
- * 問い合わせステータスマスタの検索と更新を行う。
+ * 問い合わせステータスマスタの検索を行う。
  *
  * @version 1.0.0
  */
 public interface InquiryStatusMtMapper {
 
     /**
-     * 条件に合う行を数える。
+     * 未削除の問い合わせ状態を取得する。
      *
-     * @param example
-     *     対象行の条件
-     * @return 該当件数
+     * @param option
+     *     検索時の並び順と取得範囲
+     * @return 検索結果の一覧
      */
-    long countByExample(InquiryStatusMtExample example);
-
-    /**
-     * 条件に合う行を物理削除する。
-     *
-     * @param example
-     *     対象行の条件
-     * @return 削除件数
-     */
-    int deleteByExample(InquiryStatusMtExample example);
-
-    /**
-     * 主キーで指定した行を物理削除する。
-     *
-     * @param key
-     *     対象行の主キー
-     * @return 削除件数
-     */
-    int deleteByPrimaryKey(InquiryStatusMtKey key);
-
-    /**
-     * 全列を指定して登録する。
-     *
-     * @param row
-     *     登録する行
-     * @return 登録件数
-     */
-    int insert(InquiryStatusMt row);
-
-    /**
-     * 値が設定された列だけを指定して登録する。
-     *
-     * @param row
-     *     登録する行
-     * @return 登録件数
-     */
-    int insertSelective(InquiryStatusMt row);
-
-    /**
-     * 条件に合う行を指定範囲で取得する。
-     *
-     * @param example
-     *     対象行の条件
-     * @param rowBounds
-     *     開始位置と取得件数
-     * @return 指定範囲の検索結果
-     */
-    List<InquiryStatusMt> selectByExampleWithRowbounds(InquiryStatusMtExample example,
-            RowBounds rowBounds);
-
-    /**
-     * 条件に合う行を取得する。
-     *
-     * @param example
-     *     対象行の条件
-     * @return 検索結果
-     */
-    List<InquiryStatusMt> selectByExample(InquiryStatusMtExample example);
-
-    /**
-     * 主キーで一件取得する。
-     *
-     * @param key
-     *     対象行の主キー
-     * @return 該当する行。存在しない場合はnull
-     */
-    InquiryStatusMt selectByPrimaryKey(InquiryStatusMtKey key);
-
-    /**
-     * 条件に合う行のうち指定された列だけを更新する。
-     *
-     * @param row
-     *     更新後の値
-     * @param example
-     *     対象行の条件
-     * @return 更新件数
-     */
-    int updateByExampleSelective(@Param("row") InquiryStatusMt row,
-            @Param("example") InquiryStatusMtExample example);
-
-    /**
-     * 条件に合う行を全列更新する。
-     *
-     * @param row
-     *     更新後の値
-     * @param example
-     *     対象行の条件
-     * @return 更新件数
-     */
-    int updateByExample(@Param("row") InquiryStatusMt row,
-            @Param("example") InquiryStatusMtExample example);
-
-    /**
-     * 主キーで指定した行のうち値が設定された列だけを更新する。
-     *
-     * @param row
-     *     更新後の値
-     * @return 更新件数
-     */
-    int updateByPrimaryKeySelective(InquiryStatusMt row);
-
-    /**
-     * 主キーで指定した行の主キー以外の列を更新する。
-     *
-     * @param row
-     *     更新後の値
-     * @return 更新件数
-     */
-    int updateByPrimaryKey(InquiryStatusMt row);
+    List<InquiryStatusMt> findActive(@Param("option") SelectOption option);
 }

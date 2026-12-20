@@ -10,98 +10,13 @@
     <result column="REG_DATE" jdbcType="TIMESTAMP" property="regDate" />
     <result column="UPDATE_DATE" jdbcType="TIMESTAMP" property="updateDate" />
   </resultMap>
-  <sql id="Example_Where_Clause">
-    <where>
-      <foreach collection="oredCriteria" item="criteria" separator="or">
-        <if test="criteria.valid">
-          <trim prefix="(" prefixOverrides="and" suffix=")">
-            <foreach collection="criteria.criteria" item="criterion">
-              <choose>
-                <when test="criterion.noValue">
-                  and ${criterion.condition}
-                </when>
-                <when test="criterion.singleValue">
-                  and ${criterion.condition} #{criterion.value}
-                </when>
-                <when test="criterion.betweenValue">
-                  and ${criterion.condition} #{criterion.value} and #{criterion.secondValue}
-                </when>
-                <when test="criterion.listValue">
-                  and ${criterion.condition}
-                  <foreach close=")" collection="criterion.value" item="listItem" open="(" separator=",">
-                    #{listItem}
-                  </foreach>
-                </when>
-              </choose>
-            </foreach>
-          </trim>
-        </if>
-      </foreach>
-    </where>
-  </sql>
-  <sql id="Update_By_Example_Where_Clause">
-    <where>
-      <foreach collection="example.oredCriteria" item="criteria" separator="or">
-        <if test="criteria.valid">
-          <trim prefix="(" prefixOverrides="and" suffix=")">
-            <foreach collection="criteria.criteria" item="criterion">
-              <choose>
-                <when test="criterion.noValue">
-                  and ${criterion.condition}
-                </when>
-                <when test="criterion.singleValue">
-                  and ${criterion.condition} #{criterion.value}
-                </when>
-                <when test="criterion.betweenValue">
-                  and ${criterion.condition} #{criterion.value} and #{criterion.secondValue}
-                </when>
-                <when test="criterion.listValue">
-                  and ${criterion.condition}
-                  <foreach close=")" collection="criterion.value" item="listItem" open="(" separator=",">
-                    #{listItem}
-                  </foreach>
-                </when>
-              </choose>
-            </foreach>
-          </trim>
-        </if>
-      </foreach>
-    </where>
-  </sql>
-  <sql id="Base_Column_List">
+  <select id="selectByPrimaryKey" resultMap="BaseResultMap">
+    select 
     SEQ_USER_ID, HEADER_FLAG, FOOTER_FLAG, MASK_FLAG, ENCLOSURE_CHAR_FLAG, REG_DATE, 
     UPDATE_DATE
-  </sql>
-  <select id="selectByExample" parameterType="jp.co.ha.db.entity.HealthInfoFileSettingExample" resultMap="BaseResultMap">
-    select
-    <if test="distinct">
-      distinct
-    </if>
-    <include refid="Base_Column_List" />
-    from HEALTH_INFO_FILE_SETTING
-    <if test="_parameter != null">
-      <include refid="Example_Where_Clause" />
-    </if>
-    <if test="orderByClause != null">
-      order by ${orderByClause}
-    </if>
-  </select>
-  <select id="selectByPrimaryKey" parameterType="jp.co.ha.db.entity.HealthInfoFileSettingKey" resultMap="BaseResultMap">
-    select 
-    <include refid="Base_Column_List" />
     from HEALTH_INFO_FILE_SETTING
     where SEQ_USER_ID = #{seqUserId,jdbcType=BIGINT}
   </select>
-  <delete id="deleteByPrimaryKey" parameterType="jp.co.ha.db.entity.HealthInfoFileSettingKey">
-    delete from HEALTH_INFO_FILE_SETTING
-    where SEQ_USER_ID = #{seqUserId,jdbcType=BIGINT}
-  </delete>
-  <delete id="deleteByExample" parameterType="jp.co.ha.db.entity.HealthInfoFileSettingExample">
-    delete from HEALTH_INFO_FILE_SETTING
-    <if test="_parameter != null">
-      <include refid="Example_Where_Clause" />
-    </if>
-  </delete>
   <insert id="insert" parameterType="jp.co.ha.db.entity.HealthInfoFileSetting">
     insert into HEALTH_INFO_FILE_SETTING (SEQ_USER_ID, HEADER_FLAG, FOOTER_FLAG, 
       MASK_FLAG, ENCLOSURE_CHAR_FLAG, REG_DATE, 
@@ -110,127 +25,6 @@
       #{maskFlag,jdbcType=BIT}, #{enclosureCharFlag,jdbcType=BIT}, #{regDate,jdbcType=TIMESTAMP}, 
       #{updateDate,jdbcType=TIMESTAMP})
   </insert>
-  <insert id="insertSelective" parameterType="jp.co.ha.db.entity.HealthInfoFileSetting">
-    insert into HEALTH_INFO_FILE_SETTING
-    <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="seqUserId != null">
-        SEQ_USER_ID,
-      </if>
-      <if test="headerFlag != null">
-        HEADER_FLAG,
-      </if>
-      <if test="footerFlag != null">
-        FOOTER_FLAG,
-      </if>
-      <if test="maskFlag != null">
-        MASK_FLAG,
-      </if>
-      <if test="enclosureCharFlag != null">
-        ENCLOSURE_CHAR_FLAG,
-      </if>
-      <if test="regDate != null">
-        REG_DATE,
-      </if>
-      <if test="updateDate != null">
-        UPDATE_DATE,
-      </if>
-    </trim>
-    <trim prefix="values (" suffix=")" suffixOverrides=",">
-      <if test="seqUserId != null">
-        #{seqUserId,jdbcType=BIGINT},
-      </if>
-      <if test="headerFlag != null">
-        #{headerFlag,jdbcType=BIT},
-      </if>
-      <if test="footerFlag != null">
-        #{footerFlag,jdbcType=BIT},
-      </if>
-      <if test="maskFlag != null">
-        #{maskFlag,jdbcType=BIT},
-      </if>
-      <if test="enclosureCharFlag != null">
-        #{enclosureCharFlag,jdbcType=BIT},
-      </if>
-      <if test="regDate != null">
-        #{regDate,jdbcType=TIMESTAMP},
-      </if>
-      <if test="updateDate != null">
-        #{updateDate,jdbcType=TIMESTAMP},
-      </if>
-    </trim>
-  </insert>
-  <select id="countByExample" parameterType="jp.co.ha.db.entity.HealthInfoFileSettingExample" resultType="java.lang.Long">
-    select count(*) from HEALTH_INFO_FILE_SETTING
-    <if test="_parameter != null">
-      <include refid="Example_Where_Clause" />
-    </if>
-  </select>
-  <update id="updateByExampleSelective" parameterType="map">
-    update HEALTH_INFO_FILE_SETTING
-    <set>
-      <if test="row.seqUserId != null">
-        SEQ_USER_ID = #{row.seqUserId,jdbcType=BIGINT},
-      </if>
-      <if test="row.headerFlag != null">
-        HEADER_FLAG = #{row.headerFlag,jdbcType=BIT},
-      </if>
-      <if test="row.footerFlag != null">
-        FOOTER_FLAG = #{row.footerFlag,jdbcType=BIT},
-      </if>
-      <if test="row.maskFlag != null">
-        MASK_FLAG = #{row.maskFlag,jdbcType=BIT},
-      </if>
-      <if test="row.enclosureCharFlag != null">
-        ENCLOSURE_CHAR_FLAG = #{row.enclosureCharFlag,jdbcType=BIT},
-      </if>
-      <if test="row.regDate != null">
-        REG_DATE = #{row.regDate,jdbcType=TIMESTAMP},
-      </if>
-      <if test="row.updateDate != null">
-        UPDATE_DATE = #{row.updateDate,jdbcType=TIMESTAMP},
-      </if>
-    </set>
-    <if test="example != null">
-      <include refid="Update_By_Example_Where_Clause" />
-    </if>
-  </update>
-  <update id="updateByExample" parameterType="map">
-    update HEALTH_INFO_FILE_SETTING
-    set SEQ_USER_ID = #{row.seqUserId,jdbcType=BIGINT},
-      HEADER_FLAG = #{row.headerFlag,jdbcType=BIT},
-      FOOTER_FLAG = #{row.footerFlag,jdbcType=BIT},
-      MASK_FLAG = #{row.maskFlag,jdbcType=BIT},
-      ENCLOSURE_CHAR_FLAG = #{row.enclosureCharFlag,jdbcType=BIT},
-      REG_DATE = #{row.regDate,jdbcType=TIMESTAMP},
-      UPDATE_DATE = #{row.updateDate,jdbcType=TIMESTAMP}
-    <if test="example != null">
-      <include refid="Update_By_Example_Where_Clause" />
-    </if>
-  </update>
-  <update id="updateByPrimaryKeySelective" parameterType="jp.co.ha.db.entity.HealthInfoFileSetting">
-    update HEALTH_INFO_FILE_SETTING
-    <set>
-      <if test="headerFlag != null">
-        HEADER_FLAG = #{headerFlag,jdbcType=BIT},
-      </if>
-      <if test="footerFlag != null">
-        FOOTER_FLAG = #{footerFlag,jdbcType=BIT},
-      </if>
-      <if test="maskFlag != null">
-        MASK_FLAG = #{maskFlag,jdbcType=BIT},
-      </if>
-      <if test="enclosureCharFlag != null">
-        ENCLOSURE_CHAR_FLAG = #{enclosureCharFlag,jdbcType=BIT},
-      </if>
-      <if test="regDate != null">
-        REG_DATE = #{regDate,jdbcType=TIMESTAMP},
-      </if>
-      <if test="updateDate != null">
-        UPDATE_DATE = #{updateDate,jdbcType=TIMESTAMP},
-      </if>
-    </set>
-    where SEQ_USER_ID = #{seqUserId,jdbcType=BIGINT}
-  </update>
   <update id="updateByPrimaryKey" parameterType="jp.co.ha.db.entity.HealthInfoFileSetting">
     update HEALTH_INFO_FILE_SETTING
     set HEADER_FLAG = #{headerFlag,jdbcType=BIT},
@@ -241,18 +35,4 @@
       UPDATE_DATE = #{updateDate,jdbcType=TIMESTAMP}
     where SEQ_USER_ID = #{seqUserId,jdbcType=BIGINT}
   </update>
-  <select id="selectByExampleWithRowbounds" parameterType="jp.co.ha.db.entity.HealthInfoFileSettingExample" resultMap="BaseResultMap">
-    select
-    <if test="distinct">
-      distinct
-    </if>
-    <include refid="Base_Column_List" />
-    from HEALTH_INFO_FILE_SETTING
-    <if test="_parameter != null">
-      <include refid="Example_Where_Clause" />
-    </if>
-    <if test="orderByClause != null">
-      order by ${orderByClause}
-    </if>
-  </select>
 </mapper>

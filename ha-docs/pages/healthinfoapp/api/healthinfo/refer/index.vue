@@ -71,14 +71,14 @@ export default {
         },
         {
           id: "3",
-          text: "入力正常：USER検索<br/>USER.SEQ_USER_ID = パス.ユーザID<br/>AND USER.DELETE_FLAG = false<br/>AND USER.PASSWORD_EXPIRE >= システム日付（日本時間・当日有効）",
+          text: "入力正常：DASHBOARD_USER_INFO検索<br/>DASHBOARD_USER_INFO.SEQ_USER_ID = パス.ユーザID<br/>AND DASHBOARD_USER_INFO.DELETE_FLAG = false<br/>AND DASHBOARD_USER_INFO.PASSWORD_EXPIRE >= システム日付（日本時間・当日有効）",
           edgeType: "round",
           next: ["100", "4"],
           style: "fill:#c6ffc6",
         },
         {
           id: "4",
-          text: "USERの存在と<br/>USER.API_KEY = ヘッダー.Api-Keyを確認",
+          text: "DASHBOARD_USER_INFOの存在と<br/>DASHBOARD_USER_INFO.API_KEY = ヘッダー.Api-Keyを確認",
           edgeType: "diamond",
           next: ["40", "5"],
         },

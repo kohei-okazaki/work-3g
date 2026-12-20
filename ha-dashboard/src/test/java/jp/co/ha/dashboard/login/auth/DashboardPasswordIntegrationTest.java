@@ -1,7 +1,7 @@
 package jp.co.ha.dashboard.login.auth;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -13,13 +13,14 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-import jp.co.ha.business.component.UserComponent;
-import jp.co.ha.business.dto.UserDto;
-import jp.co.ha.business.recovery.AccountRecoveryService;
-import jp.co.ha.business.recovery.RecoveryMailQueueService;
+import jp.co.ha.business.recovery.service.AccountRecoveryService;
+import jp.co.ha.business.recovery.service.RecoveryMailQueueService;
+import jp.co.ha.business.user.dto.UserDto;
+import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.crypt.AesCrypter;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.dashboard.DashboardMySqlTest;
+import jp.co.ha.dashboard.security.DashboardAuthInfo;
 
 /**
  * テスト専用MySQLで一般ユーザの登録・変更・回復後の認証を検証する。
@@ -50,22 +51,28 @@ public class DashboardPasswordIntegrationTest {
      *     テスト用アカウントの登録・更新または回復確認に失敗した場合
      */
     @Test
-    void authenticatesAfterEachWrite(@Autowired UserComponent users, @Autowired DashboardAuthenticationProvider provider,
-            @Autowired RecoveryMailQueueService queue, @Autowired AccountRecoveryService recovery,
+    void authenticatesAfterEachWrite(@Autowired UserAccountService users,
+            @Autowired DashboardAuthenticationProvider provider,
+            @Autowired RecoveryMailQueueService queue,
+            @Autowired AccountRecoveryService recovery,
             @Autowired JdbcTemplate jdbc) throws BaseException {
-        assertEquals(2, jdbc.queryForObject("""
-                SELECT COUNT(*) FROM information_schema.columns
-                WHERE table_schema = DATABASE() AND table_name IN ('USER', 'ROOT_LOGIN_INFO')
-                  AND column_name = 'PASSWORD' AND data_type = 'varchar'
-                  AND character_maximum_length = 255 AND is_nullable = 'NO'
-                  AND column_comment = 'パスワード'
-                """, Integer.class));
+        assertEquals(2,
+                jdbc.queryForObject(
+                        """
+                                SELECT COUNT(*) FROM information_schema.columns
+                                WHERE table_schema = DATABASE()
+                                AND table_name IN ('DASHBOARD_USER_INFO', 'ROOT_LOGIN_INFO')
+                                  AND column_name = 'PASSWORD' AND data_type = 'varchar'
+                                  AND character_maximum_length = 255 AND is_nullable = 'NO'
+                                  AND column_comment = 'パスワード'
+                                """,
+                        Integer.class));
         String address = "password@example.test";
         when(crypter.encrypt(address)).thenReturn("test-cipher");
         when(crypter.decrypt("test-cipher")).thenReturn(address);
         var user = new UserDto();
         user.setMailAddress(address);
-        user.setPassword("Initial12");
+        user.setPassword(users.prepareRegistration("Initial-12-日本語テスト"));
         user.setBirthDate(LocalDate.of(1990, 1, 1));
         user.setGenderType("1");
         user.setDeleteFlag(false);
@@ -75,25 +82,31 @@ public class DashboardPasswordIntegrationTest {
         user.setEnclosureCharFlag(false);
         user.setGoalWeight(new BigDecimal("62.500"));
         users.executeRegistUser(user);
-        var first = UsernamePasswordAuthenticationToken.unauthenticated(address, user.getPassword());
+        var first = UsernamePasswordAuthenticationToken.unauthenticated(address,
+                "Initial-12-日本語テスト");
         var principal = (DashboardAuthInfo) provider.authenticate(first).getPrincipal();
         user.setSeqUserId(principal.getSeqUserId());
 
-        user.setPassword("Changed12");
+        assertTrue(users.prepareChange(user.getSeqUserId(), "wrong", "Changed12-日本語テスト").isEmpty());
+        user.setPassword(users.prepareChange(user.getSeqUserId(), "Initial-12-日本語テスト",
+                "Changed12-日本語テスト").orElseThrow());
         users.executeUpdateUser(user);
         assertThrows(BadCredentialsException.class, () -> provider.authenticate(first));
-        var changed = UsernamePasswordAuthenticationToken.unauthenticated(address, user.getPassword());
+        var changed = UsernamePasswordAuthenticationToken.unauthenticated(address,
+                "Changed12-日本語テスト");
         assertTrue(provider.authenticate(changed).isAuthenticated());
 
         queue.requestMail(address, "test-source");
         var mail = queue.prepareNext().orElseThrow();
         var grant = recovery.openLink(user.getSeqUserId(), mail.token());
-        var confirmation = recovery.preparePassword(grant, "Recovered12");
+        var confirmation = recovery.preparePassword(grant, "Recovered12-日本語テスト");
         recovery.resetPassword(grant, confirmation.passwordHash());
         assertThrows(BadCredentialsException.class, () -> provider.authenticate(changed));
-        var reset = UsernamePasswordAuthenticationToken.unauthenticated(address, "Recovered12");
+        var reset = UsernamePasswordAuthenticationToken.unauthenticated(address,
+                "Recovered12-日本語テスト");
         assertTrue(provider.authenticate(reset).isAuthenticated());
         assertTrue(confirmation.passwordHash().equals(jdbc.queryForObject(
-                "SELECT PASSWORD FROM USER WHERE SEQ_USER_ID = ?", String.class, user.getSeqUserId())));
+                "SELECT PASSWORD FROM DASHBOARD_USER_INFO WHERE SEQ_USER_ID = ?", String.class,
+                user.getSeqUserId())));
     }
 }

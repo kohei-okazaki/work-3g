@@ -1,5 +1,9 @@
 server:
   port: 8080
+  servlet:
+    session:
+      cookie:
+        secure: false
 
 spring:
   # 設定ファイル読込

@@ -2,7 +2,6 @@ package jp.co.ha.batch;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
-import static org.mockito.Mockito.mock;
 
 import java.util.UUID;
 
@@ -27,8 +26,8 @@ import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.MessageSource;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -61,15 +60,17 @@ public class BatchJobParametersPersistenceTest {
         DataSource dataSource = new DriverManagerDataSource(url, "sa", "");
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         ApplicationContextRunner runner = new ApplicationContextRunner()
-                .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class,
-                        DataSourceTransactionManagerAutoConfiguration.class,
-                        FlywayAutoConfiguration.class,
-                        BatchAutoConfiguration.class,
-                        BatchJdbcAutoConfiguration.class,
-                        BatchJobLauncherAutoConfiguration.class))
+                .withConfiguration(
+                        AutoConfigurations.of(DataSourceAutoConfiguration.class,
+                                DataSourceTransactionManagerAutoConfiguration.class,
+                                FlywayAutoConfiguration.class,
+                                BatchAutoConfiguration.class,
+                                BatchJdbcAutoConfiguration.class,
+                                BatchJobLauncherAutoConfiguration.class))
                 .withInitializer(context -> {
                     context.getEnvironment().addActiveProfile(FIXTURE_PROFILE);
-                    context.getBeanFactory().registerSingleton("slack", mock(SlackApiComponent.class));
+                    context.getBeanFactory().registerSingleton("slack",
+                            mock(SlackApiComponent.class));
                 })
                 .withUserConfiguration(TestBatchConfiguration.class)
                 .withPropertyValues("spring.datasource.url=" + url,
@@ -107,7 +108,8 @@ public class BatchJobParametersPersistenceTest {
             String runId) {
         runner.run(context -> {
             assertNull(context.getStartupFailure());
-            var dataSource = assertInstanceOf(HikariDataSource.class, context.getBean(DataSource.class));
+            var dataSource = assertInstanceOf(HikariDataSource.class,
+                    context.getBean(DataSource.class));
             var flyway = context.getBean(Flyway.class);
             assertSame(dataSource, flyway.getConfiguration().getDataSource());
             assertEquals(1, flyway.info().applied().length);
@@ -132,7 +134,8 @@ public class BatchJobParametersPersistenceTest {
                     "SELECT STATUS FROM BATCH_JOB_EXECUTION WHERE JOB_EXECUTION_ID = ?",
                     String.class, executionId));
             assertEquals(1, jdbc.queryForObject(
-                    "SELECT COUNT(*) FROM STEP_WRITE WHERE RUN_ID = ?", Integer.class, runId));
+                    "SELECT COUNT(*) FROM STEP_WRITE WHERE RUN_ID = ?", Integer.class,
+                    runId));
             verify(context.getBean(SlackApiComponent.class)).send(ContentType.BATCH,
                     "id=%s, name=parameterPersistenceJob, status=COMPLETED"
                             .formatted(executionId));
@@ -177,14 +180,17 @@ public class BatchJobParametersPersistenceTest {
         @SuppressWarnings("unused")
         Step parameterPersistenceStep(JobRepository repository,
                 PlatformTransactionManager transactionManager, DataSource dataSource) {
-            var manager = assertInstanceOf(JdbcTransactionManager.class, transactionManager);
+            var manager = assertInstanceOf(JdbcTransactionManager.class,
+                    transactionManager);
             assertSame(dataSource, manager.getDataSource());
             var jdbc = new JdbcTemplate(dataSource);
             return new StepBuilder("parameterPersistenceStep", repository)
                     .tasklet((contribution, context) -> {
-                        assertTrue(TransactionSynchronizationManager.hasResource(dataSource));
+                        assertTrue(TransactionSynchronizationManager
+                                .hasResource(dataSource));
                         jdbc.update("INSERT INTO STEP_WRITE (RUN_ID) VALUES (?)",
-                                context.getStepContext().getJobParameters().get("run.id"));
+                                context.getStepContext().getJobParameters()
+                                        .get("run.id"));
                         return RepeatStatus.FINISHED;
                     }, transactionManager)
                     .build();

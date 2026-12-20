@@ -28,10 +28,22 @@ SECRET_KEY = os.getenv(
 if not SECRET_KEY:
     raise ImproperlyConfigured("DJANGO_SECRET_KEY is required when APP_ENV is not local.")
 
-DEBUG = os.getenv(
+DEBUG = APP_ENV == "local" and os.getenv(
     "DJANGO_DEBUG",
-    "true" if APP_ENV == "local" else "false",
+    "false",
 ).lower() in {"1", "true", "yes", "on"}
+
+TRACK_SIGNING_KEY = os.getenv("TRACK_SIGNING_KEY", "")
+if APP_ENV != "local" and (not TRACK_SIGNING_KEY.strip() or len(TRACK_SIGNING_KEY.encode()) < 32):
+    raise ImproperlyConfigured("TRACK_SIGNING_KEY must contain at least 32 bytes.")
+
+DATA_UPLOAD_MAX_MEMORY_SIZE = 64 * 1024
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["api.authentication.BatchAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_THROTTLE_RATES": {"batch": "600/min"},
+}
 
 ALLOWED_HOSTS = (
     os.getenv("DJANGO_ALLOWED_HOSTS", "").split(",") if os.getenv("DJANGO_ALLOWED_HOSTS") else []
@@ -114,7 +126,12 @@ LOGGING = {
         },
         "api": {
             "handlers": ["console", "file"],
-            "level": "DEBUG",
+            "level": "DEBUG" if APP_ENV == "local" else "INFO",
+            "propagate": False,
+        },
+        "django.server": {
+            "handlers": ["console", "file"],
+            "level": "ERROR",
             "propagate": False,
         },
     },

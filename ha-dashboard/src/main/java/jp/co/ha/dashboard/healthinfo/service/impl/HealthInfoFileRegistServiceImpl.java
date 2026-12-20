@@ -7,24 +7,24 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
+import org.springframework.ui.Model;
+import org.springframework.web.multipart.MultipartFile;
 
-import jp.co.ha.business.api.healthinfoapp.HealthInfoRegistApi;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
-import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
-import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
-import jp.co.ha.business.component.ApiLogComponent;
-import jp.co.ha.business.component.UserComponent;
-import jp.co.ha.business.dto.ApiLogQueuePayload;
 import jp.co.ha.business.exception.BusinessException;
-import jp.co.ha.business.io.file.csv.model.HealthInfoCsvUploadModel;
-import jp.co.ha.business.io.file.properties.HealthInfoProperties;
+import jp.co.ha.business.healthinfo.service.HealthSubmissionService;
+import jp.co.ha.business.healthinfo.validator.HealthSubmissionValidator;
 import jp.co.ha.common.exception.BaseException;
+import jp.co.ha.common.exception.SystemException;
+import jp.co.ha.common.io.file.csv.service.CsvUploadService;
+import jp.co.ha.common.util.CollectionUtil;
 import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.common.validator.ValidateErrorResult;
 import jp.co.ha.common.validator.ValidateErrorResult.ValidateError;
-import jp.co.ha.common.web.api.ApiConnectInfo;
+import jp.co.ha.dashboard.healthinfo.dto.HealthInfoCsvUploadModel;
+import jp.co.ha.dashboard.healthinfo.service.HealthFileStorageService;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoFileRegistService;
-import jp.co.ha.db.entity.User;
+import jp.co.ha.dashboard.healthinfo.service.annotation.HealthInfoUploadCsv;
 
 /**
  * 健康情報ファイル入力画面サービス実装クラス
@@ -34,39 +34,66 @@ import jp.co.ha.db.entity.User;
 @Service
 public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistService {
 
-    /** CSV の行ごとの登録に通信ログ用 ID を割り当て、送受信内容をキューに登録するコンポーネント */
-    private final ApiLogComponent apiLogComponent;
-    /** 健康情報登録 API の認証に使用する利用者の API キーを取得するコンポーネント */
-    private final UserComponent userComponent;
-    /** 健康情報登録API */
-    private final HealthInfoRegistApi registApi;
-    /** 健康情報登録 API の接続先 URL を供給する設定 */
-    private final HealthInfoProperties prop;
-    /** アップロードする CSV の各値が入力制約を満たすか検証するバリデーター */
-    private final BeanValidator validator;
+    /** 健康情報の登録依頼 */
+    private final HealthSubmissionService healthSubmissionService;
+    /** CSV の形式検証 */
+    private final BeanValidator beanValidator;
+    /** CSV の読み込み */
+    private final CsvUploadService<HealthInfoCsvUploadModel> csvUploadService;
+    /** 確認済み CSV の一時保存 */
+    private final HealthFileStorageService healthFileStorageService;
 
     /**
-     * 処理に必要な依存関係を初期化する。
+     * 業務処理と画面の入出力に必要な依存関係を受け取る。
      *
-     * @param apiLogComponent
-     *     CSV の行ごとの登録に通信ログ用 ID を割り当て、送受信内容をキューに登録するコンポーネント
-     * @param userComponent
-     *     健康情報登録 API の認証に使用する利用者の API キーを取得するコンポーネント
-     * @param registApi
-     *     健康情報登録API
-     * @param prop
-     *     健康情報登録 API の接続先 URL を供給する設定
-     * @param validator
-     *     アップロードする CSV の各値が入力制約を満たすか検証するバリデーター
+     * @param healthSubmissionService
+     *     健康情報の登録依頼
+     * @param beanValidator
+     *     CSV の形式検証
+     * @param csvUploadService
+     *     CSV の読み込み
+     * @param healthFileStorageService
+     *     確認済み CSV の一時保存
      */
-    public HealthInfoFileRegistServiceImpl(ApiLogComponent apiLogComponent,
-            UserComponent userComponent, HealthInfoRegistApi registApi, HealthInfoProperties prop,
-            BeanValidator validator) {
-        this.apiLogComponent = apiLogComponent;
-        this.userComponent = userComponent;
-        this.registApi = registApi;
-        this.prop = prop;
-        this.validator = validator;
+    HealthInfoFileRegistServiceImpl(HealthSubmissionService healthSubmissionService,
+            BeanValidator beanValidator,
+            @HealthInfoUploadCsv CsvUploadService<HealthInfoCsvUploadModel> csvUploadService,
+            HealthFileStorageService healthFileStorageService) {
+        this.healthSubmissionService = healthSubmissionService;
+        this.beanValidator = beanValidator;
+        this.csvUploadService = csvUploadService;
+        this.healthFileStorageService = healthFileStorageService;
+    }
+
+    @Override
+    public String confirm(MultipartFile file, Long seqUserId, Model model) throws BaseException {
+        List<HealthInfoCsvUploadModel> modelList = csvUploadService.upload(file);
+        formatCheck(modelList, seqUserId);
+        String fileName = healthFileStorageService.stage(seqUserId, file);
+        model.addAttribute("modelList", modelList);
+        model.addAttribute("count", modelList.size());
+        return fileName;
+    }
+
+    @Override
+    public RegistrationResult complete(Long seqUserId, String fileName) throws BaseException {
+        List<HealthInfoCsvUploadModel> modelList = csvUploadService
+                .read(healthFileStorageService.open(seqUserId, fileName));
+        if (CollectionUtil.isEmpty(modelList)) {
+            throw new SystemException(ILLEGAL_ACCESS_ERROR, "session情報が不正です");
+        }
+        formatCheck(modelList, seqUserId);
+        return regist(modelList, seqUserId);
+    }
+
+    @Override
+    public String sessionKey(Long seqUserId) {
+        return healthFileStorageService.sessionKey(seqUserId);
+    }
+
+    @Override
+    public void remove(Long seqUserId, String fileName) throws BaseException {
+        healthFileStorageService.remove(seqUserId, fileName);
     }
 
     @Override
@@ -75,12 +102,9 @@ public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistServ
 
         for (int i = 0; i < modelList.size(); i++) {
             HealthInfoCsvUploadModel model = modelList.get(i);
-            ValidateErrorResult result = validator.validate(model);
+            ValidateErrorResult result = beanValidator.validate(model);
 
-            // 相関チェック
-            if (!String.valueOf(seqUserId).equals(model.getSeqUserId())) {
-                throw new BusinessException(ILLEGAL_ACCESS_ERROR, ++i + "行目のユーザIDが不正です");
-            }
+            HealthSubmissionValidator.verifyRow(model.getSeqUserId(), seqUserId, i + 1);
             if (result.hasError()) {
                 ValidateError error = result.getFirst();
                 throw new BusinessException(ILLEGAL_ACCESS_ERROR,
@@ -90,39 +114,10 @@ public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistServ
     }
 
     @Override
-    public ResultType regist(List<HealthInfoCsvUploadModel> modelList, Long seqUserId)
+    public RegistrationResult regist(List<HealthInfoCsvUploadModel> modelList, Long seqUserId)
             throws BaseException {
-
-        // ユーザ情報.APIキーを設定
-        User user = userComponent.findById(seqUserId).get();
-
-        ApiConnectInfo connectInfo = new ApiConnectInfo()
-                .withHeader(ApiConnectInfo.X_API_KEY, user.getApiKey())
-                .withUrlSupplier(
-                        () -> prop.healthInfoApiUrl() + seqUserId + "/healthinfo");
-
-        ResultType result = ResultType.SUCCESS;
-        for (HealthInfoRegistApiRequest request : toRequestList(modelList)) {
-
-            // トランザクションIDを採番
-            String transactionId = apiLogComponent.transactionId();
-
-            request.setTransactionId(transactionId);
-
-            HealthInfoRegistApiResponse response = registApi.callApi(request,
-                    connectInfo);
-
-            ApiLogQueuePayload payload = apiLogComponent
-                    .getPayload4AppApi(registApi, connectInfo, request, response,
-                            transactionId);
-            apiLogComponent.registQueue(payload);
-
-            if (ResultType.FAILURE == response.getResultType()) {
-                result = response.getResultType();
-            }
-        }
-
-        return result;
+        int successCount = healthSubmissionService.submitAll(() -> toRequestList(modelList), seqUserId);
+        return new RegistrationResult(successCount, modelList.size() - successCount);
     }
 
     /**
@@ -144,5 +139,4 @@ public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistServ
             return request;
         }).collect(Collectors.toList());
     }
-
 }

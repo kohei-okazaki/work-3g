@@ -1,18 +1,8 @@
 package jp.co.ha.common.aws;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.RETURNS_SELF;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 import java.util.Map;
 import java.util.UUID;
@@ -69,12 +59,15 @@ public class AwsComponentsTest {
     /** 環境によって開発用とローカル用の認証情報の探索先を切り替えることを確認する。 */
     @Test
     void selectsCredentialProviderByEnvironment() {
-        AwsAuthComponent auth = new AwsAuthComponent(new SystemProperties("20", Environment.LOCAL));
-        try (var local = assertInstanceOf(ProfileCredentialsProvider.class, auth.getProvider())) {
+        AwsAuthComponent auth = new AwsAuthComponent(
+                new SystemProperties("20", Environment.LOCAL));
+        try (var local = assertInstanceOf(ProfileCredentialsProvider.class,
+                auth.getProvider())) {
             assertNotNull(local);
         }
         auth = new AwsAuthComponent(new SystemProperties("20", Environment.DEV));
-        try (var dev = assertInstanceOf(DefaultCredentialsProvider.class, auth.getProvider())) {
+        try (var dev = assertInstanceOf(DefaultCredentialsProvider.class,
+                auth.getProvider())) {
             assertNotNull(dev);
         }
     }
@@ -90,7 +83,8 @@ public class AwsComponentsTest {
         S3Client client = mock(S3Client.class);
         S3ClientBuilder builder = mock(S3ClientBuilder.class, RETURNS_SELF);
         when(builder.build()).thenReturn(client);
-        AwsS3Component component = new AwsS3Component(settings(), mock(AwsAuthComponent.class));
+        AwsS3Component component = new AwsS3Component(settings(),
+                mock(AwsAuthComponent.class));
         try (var clients = mockStatic(S3Client.class)) {
             clients.when(S3Client::builder).thenReturn(builder);
             component.putFile(AwsS3Key.NEWS_JSON.getValue(), "日本語");
@@ -118,7 +112,8 @@ public class AwsComponentsTest {
                 new Configuration(Configuration.getVersion()));
 
         assertEquals(EmailSendResultType.NOT_SEND,
-                component.sendMail("unit@example.test", "通知", MailTemplateKey.HEALTHINFO_REGIST_TEMPLATE));
+                component.sendMail("unit@example.test", "通知",
+                        MailTemplateKey.HEALTHINFO_REGIST_TEMPLATE));
         verifyNoInteractions(auth, ssm);
     }
 
@@ -129,41 +124,51 @@ public class AwsComponentsTest {
      *     SSMのテスト設定に失敗した場合
      */
     @Test
-    void sendsRecoveryMailOnlyToTheRecipientWithoutAutomaticRetries() throws BaseException {
+    void sendsRecoveryMailOnlyToTheRecipientWithoutAutomaticRetries()
+            throws BaseException {
         SesClient client = mock(SesClient.class);
         SesClientBuilder builder = mock(SesClientBuilder.class, RETURNS_SELF);
         when(builder.build()).thenReturn(client);
         when(client.sendEmail(any(SendEmailRequest.class)))
                 .thenReturn(SendEmailResponse.builder().messageId("test-message").build())
                 .thenThrow(SesException.builder().statusCode(429).awsErrorDetails(
-                        AwsErrorDetails.builder().errorCode("ThrottlingException").build()).build())
+                        AwsErrorDetails.builder().errorCode("ThrottlingException")
+                                .build())
+                        .build())
                 .thenThrow(SdkClientException.create("test connection failure"));
         var props = mock(AwsProperties.class);
         when(props.region()).thenReturn(Region.AP_NORTHEAST_1);
         when(props.sesConnnectionTimeout()).thenReturn(1000);
         when(props.sesSocketTimeout()).thenReturn(1000);
         var ssm = mock(AwsSystemsManagerComponent.class);
-        when(ssm.getValue(AwsSystemsManagerComponent.KEY_SYSTEM_MAILADDRESS)).thenReturn("system@example.test");
+        when(ssm.getValue(AwsSystemsManagerComponent.KEY_SYSTEM_MAILADDRESS))
+                .thenReturn("system@example.test");
         var templates = new StringTemplateLoader();
-        templates.putTemplate(MailTemplateKey.ACCOUNT_RECOVERY_TEMPLATE.getValue(), "<p>${token}</p>");
+        templates.putTemplate(MailTemplateKey.ACCOUNT_RECOVERY_TEMPLATE.getValue(),
+                "<p>${token}</p>");
         var configuration = new Configuration(Configuration.getVersion());
         configuration.setTemplateLoader(templates);
-        var component = new AwsSesComponent(props, mock(AwsAuthComponent.class), ssm, configuration);
+        var component = new AwsSesComponent(props, mock(AwsAuthComponent.class), ssm,
+                configuration);
         var parameters = Map.of("token", "synthetic-link-token");
 
         try (var clients = mockStatic(SesClient.class)) {
             clients.when(SesClient::builder).thenReturn(builder);
             assertEquals(RecoveryDeliveryResult.ACCEPTED,
-                    component.sendAccountRecoveryMail("member@example.test", "再設定", parameters));
+                    component.sendAccountRecoveryMail("member@example.test", "再設定",
+                            parameters));
             assertEquals(RecoveryDeliveryResult.RETRYABLE_REJECTION,
-                    component.sendAccountRecoveryMail("member@example.test", "再設定", parameters));
+                    component.sendAccountRecoveryMail("member@example.test", "再設定",
+                            parameters));
             assertEquals(RecoveryDeliveryResult.UNKNOWN,
-                    component.sendAccountRecoveryMail("member@example.test", "再設定", parameters));
+                    component.sendAccountRecoveryMail("member@example.test", "再設定",
+                            parameters));
         }
 
         var request = ArgumentCaptor.forClass(SendEmailRequest.class);
         verify(client, times(3)).sendEmail(request.capture());
-        assertEquals("member@example.test", request.getValue().destination().toAddresses().getFirst());
+        assertEquals("member@example.test",
+                request.getValue().destination().toAddresses().getFirst());
         assertEquals(1, request.getValue().destination().toAddresses().size());
         assertTrue(request.getValue().destination().bccAddresses().isEmpty());
         assertTrue(request.getValue().destination().ccAddresses().isEmpty());
@@ -184,10 +189,13 @@ public class AwsComponentsTest {
         SqsClientBuilder builder = mock(SqsClientBuilder.class, RETURNS_SELF);
         when(builder.build()).thenReturn(client);
         String queueUrl = "https://example.test/unit.fifo";
-        when(client.getQueueUrl(GetQueueUrlRequest.builder().queueName("unit.fifo").build()))
-                .thenReturn(GetQueueUrlResponse.builder().queueUrl(queueUrl).build());
+        when(client
+                .getQueueUrl(GetQueueUrlRequest.builder().queueName("unit.fifo").build()))
+                        .thenReturn(
+                                GetQueueUrlResponse.builder().queueUrl(queueUrl).build());
         JsonMapper mapper = JsonMapper.builder().build();
-        AwsSqsComponent component = new AwsSqsComponent(mapper, settings(), mock(AwsAuthComponent.class));
+        AwsSqsComponent component = new AwsSqsComponent(mapper, settings(),
+                mock(AwsAuthComponent.class));
         try (var clients = mockStatic(SqsClient.class)) {
             clients.when(SqsClient::builder).thenReturn(builder);
             component.enqueue("unit.fifo", Map.of("value", "計測"), "group");
@@ -196,7 +204,8 @@ public class AwsComponentsTest {
         var request = ArgumentCaptor.forClass(SendMessageRequest.class);
         verify(client).sendMessage(request.capture());
         assertEquals(queueUrl, request.getValue().queueUrl());
-        assertEquals("計測", mapper.readTree(request.getValue().messageBody()).get("value").asString());
+        assertEquals("計測", mapper.readTree(request.getValue().messageBody()).get("value")
+                .asString());
         assertEquals("group", request.getValue().messageGroupId());
         assertNotNull(UUID.fromString(request.getValue().messageDeduplicationId()));
     }
@@ -216,7 +225,8 @@ public class AwsComponentsTest {
                 .name("/dev/fixture").withDecryption(true).build();
         when(client.getParameter(encrypted)).thenReturn(GetParameterResponse.builder()
                 .parameter(Parameter.builder().value("configured").build()).build());
-        AwsSystemsManagerComponent component = new AwsSystemsManagerComponent(settings(), mock(AwsAuthComponent.class),
+        AwsSystemsManagerComponent component = new AwsSystemsManagerComponent(settings(),
+                mock(AwsAuthComponent.class),
                 new SystemProperties("20", Environment.DEV));
         try (var clients = mockStatic(SsmClient.class)) {
             clients.when(SsmClient::builder).thenReturn(builder);
@@ -235,17 +245,20 @@ public class AwsComponentsTest {
      */
     @ParameterizedTest
     @EnumSource(value = Environment.class, names = { "LOCAL", "DEV" })
-    void retrievesCryptSettingsFromParameterStore(Environment environment) throws BaseException {
+    void retrievesCryptSettingsFromParameterStore(Environment environment)
+            throws BaseException {
         SsmClient client = mock(SsmClient.class);
         SsmClientBuilder builder = mock(SsmClientBuilder.class, RETURNS_SELF);
         when(builder.build()).thenReturn(client);
         var fixture = GetParameterResponse.builder()
                 .parameter(Parameter.builder().value("fixture-value").build()).build();
-        var component = new AwsSystemsManagerComponent(settings(), mock(AwsAuthComponent.class),
+        var component = new AwsSystemsManagerComponent(settings(),
+                mock(AwsAuthComponent.class),
                 new SystemProperties("20", environment));
         try (var clients = mockStatic(SsmClient.class)) {
             clients.when(SsmClient::builder).thenReturn(builder);
-            for (String parameter : new String[] { "crypt_mode", "crypt_key", "crypt_shift" }) {
+            for (String parameter : new String[] { "crypt_mode", "crypt_key",
+                    "crypt_shift" }) {
                 var request = GetParameterRequest.builder()
                         .name("/" + environment.getValue() + "/" + parameter)
                         .withDecryption(true).build();
@@ -259,12 +272,14 @@ public class AwsComponentsTest {
     /** クライアントの構築失敗を呼び出し元のエラーコードに変換することを確認する。 */
     @Test
     void translatesSdkConstructionFailure() {
-        AwsSystemsManagerComponent component = new AwsSystemsManagerComponent(settings(), mock(AwsAuthComponent.class),
+        AwsSystemsManagerComponent component = new AwsSystemsManagerComponent(settings(),
+                mock(AwsAuthComponent.class),
                 new SystemProperties("20", Environment.DEV));
         var failure = new IllegalStateException("invalid configuration");
         try (var clients = mockStatic(SsmClient.class)) {
             clients.when(SsmClient::builder).thenThrow(failure);
-            var error = assertThrows(BaseException.class, () -> component.getValue("fixture"));
+            var error = assertThrows(BaseException.class,
+                    () -> component.getValue("fixture"));
             assertEquals(CommonErrorCode.AWS_CLIENT_CONNECT_ERROR, error.getErrorCode());
             assertEquals(failure, error.getCause());
         }

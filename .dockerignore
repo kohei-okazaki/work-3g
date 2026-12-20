@@ -1,4 +1,16 @@
 **/target
+**/node_modules/
+**/.nuxt/
+**/.output/
+**/.data/
+**/.nuxtrc
+**/dist/
+**/coverage/
+**/reports/
+**/test-results/
+**/*.log
+**/.env
+**/.env.*
 **/.classpath
 **/.project
 **/.settings
@@ -13,7 +25,6 @@
 README.md
 
 # 不要なプロジェクトを除外
-ha-build/
 ha-calc-api/
 ha-docs/
 ha-infra/

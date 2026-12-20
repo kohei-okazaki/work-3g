@@ -19,7 +19,7 @@
             WSL2とDocker Composeでローカル開発環境を構築します。
             ローカルのMySQLイメージは <kbd>mysql:9.7.4</kbd> です。
             起動手順や既存DBを使う際の注意点は
-            <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/ha-build/README.md">ha-buildのREADME</a>
+            <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/ha-tools/docker/README.md">ローカル開発手順</a>
             を参照してください。
           </div>
         </v-alert>
@@ -344,7 +344,7 @@
                   </div>
                 </v-alert>
                 <p>
-                  WSL2で更新対象の <kbd>ha-docs</kbd> または <kbd>ha-root/front</kbd> に移動して実行する。
+                  WSL2で更新対象の <kbd>ha-docs</kbd> または <kbd>ha-root-front</kbd> に移動して実行する。
                 </p>
                 <kbd>npm update</kbd>
               </details>
@@ -359,7 +359,7 @@
                   </div>
                 </v-alert>
                 <p>
-                  WSL2で追加対象の <kbd>ha-docs</kbd> または <kbd>ha-root/front</kbd> に移動して実行する。
+                  WSL2で追加対象の <kbd>ha-docs</kbd> または <kbd>ha-root-front</kbd> に移動して実行する。
                 </p>
                 <kbd>npm install --save ${module_name}</kbd>
               </details>
@@ -566,7 +566,7 @@
             <v-expansion-panel-content class="text-body-2">
               <details>
                 <summary>Dockerシェルの設定</summary>
-                <kbd>ha-build/docker/const.txt</kbd> を開き、以下を修正する。
+                <kbd>ha-tools/docker/const.txt</kbd> を開き、以下を修正する。
                 <v-simple-table>
                   <thead>
                     <tr>

@@ -1,6 +1,6 @@
 # Springの依存性注入
 
-`ha-api`、`ha-root`、`ha-dashboard`、`ha-batch` は、アプリケーションごとにSpring Bootがコンテキストを生成し、Beanの依存関係、スコープ、ライフサイクルを管理する。
+`ha-api`、`ha-root-api`、`ha-dashboard`、`ha-batch` は、アプリケーションごとにSpring Bootがコンテキストを生成し、Beanの依存関係、スコープ、ライフサイクルを管理する。
 
 - 必須の依存は、Spring管理のクラスのコンストラクタ引数または `@Bean` メソッドの引数で宣言する。依存先が複数ある場合は `@Qualifier` で実装を指定する。必須の依存を解決できない場合は、依存するBeanの生成時にエラーとして検出する。
 - Spring管理外のクラスが依存を必要とする場合は、呼び出し元からコンストラクタやメソッドの引数で渡す。
@@ -10,6 +10,27 @@
 [Issue #1281](https://github.com/kohei-okazaki/work-3g/issues/1281) の調査では、旧 `BeanLoader` の取得・初期化処理の呼び出し元は専用テストのみだった。Beanの未登録や候補の重複を `null` として扱う本番処理はなく、既存の呼び出し元を移行するための `ObjectProvider` の追加も不要だった。
 
 起動テストでは、Webの3アプリケーションをサーブレットのテスト環境で、バッチを非Webのテスト環境で起動する。循環参照を禁止した状態で、代表的なコントローラーまたはジョブを注入できることを確認する。API・管理API・バッチはH2を使い、Flywayとバッチジョブの自動実行を抑止する。DashboardはTestcontainersで専用のMySQLを起動し、Flywayでマイグレーションを適用する。テスト用の `jdbc:tc:` URLに限り、TestcontainersのJDBCドライバを明示する。
+
+## 機能の呼び出しとトランザクション
+
+各 Web アプリの業務 Controller には、同じ機能パッケージで末尾の `Controller` を `Service` に置き換えたインターフェースを注入する。たとえば `HealthInfoRegistController` は画面用の `HealthInfoRegistService` を、`HealthInfoRegistApiController` は API 用の `HealthInfoRegistApiService` を呼ぶ。各実装が画面や API の型を変換する。注入先のフィールド名は [Service・Component の命名規則](../../verification.md) に従う。業務判断、所有者の照合、複数の書き込み順序は `ha-business` の機能用 Service が担当する。外部サービスへのリクエスト型は通信契約として共有する。
+
+- [BusinessConfig](../../../ha-business/src/main/java/jp/co/ha/business/config/BusinessConfig.java) は機能別の `service` と `db.crud`、共通の健康指標計算を検出する。回復機能は専用の設定を必要とするため、[DashboardConfig](../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/config/DashboardConfig.java) で実装を明示的に登録する。
+- 利用者とその設定、管理者と権限明細はそれぞれ機能用 Service から [UserWriteTransaction](../../../ha-business/src/main/java/jp/co/ha/business/component/UserWriteTransaction.java) を使い、途中の失敗で一括してロールバックする。回復処理と通知キューは個別のトランザクション、ロック、分離レベルを維持する。
+- 共有 CRUD は操作別のメソッドに読取専用・更新・ロールバックの指定を残す。業務側のトランザクションから呼ぶときは既存の境界に参加する。Mapper と日時設定の AOP は従来の登録先を使う。Batch のチャンクは Step が管理する。
+- ファイル保存、HTTP、メールなどは DB のロールバック対象に含まれない。お知らせ削除は論理削除、本文削除、通知の順とし、問い合わせ登録は本文保存、管理行作成、通知の順とする。
+
+### 複数の操作から利用する処理
+
+| 操作 | 参照先 | 確認する処理 |
+| --- | --- | --- |
+| 健康情報の API 利用判定 | [HealthApiAccessServiceImpl](../../../ha-business/src/main/java/jp/co/ha/business/healthinfo/service/impl/HealthApiAccessServiceImpl.java) | API キー、利用者の状態とパスの ID |
+| 登録と管理者編集 | [HealthMeasurementCalculator](../../../ha-business/src/main/java/jp/co/ha/business/healthinfo/calculator/HealthMeasurementCalculator.java) | BMI と標準体重の取得、範囲判定の違い |
+| ダウンロードと一時保管 | [HealthFileStorageServiceImpl](../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/healthinfo/service/impl/HealthFileStorageServiceImpl.java) | 用途と認証済みの利用者ごとの保存先 |
+| 管理画面の TOP | [RegistrationSummaryServiceImpl](../../../ha-business/src/main/java/jp/co/ha/business/top/service/impl/RegistrationSummaryServiceImpl.java) | 月ごとの利用者・健康情報の日別登録件数 |
+| 管理メモ | [NoteManagementServiceImpl](../../../ha-business/src/main/java/jp/co/ha/business/note/service/impl/NoteManagementServiceImpl.java) | 管理行と本文の取得・更新、欠落時の扱い |
+| 権限マスタ | [RoleCatalogServiceImpl](../../../ha-business/src/main/java/jp/co/ha/business/tools/service/impl/RoleCatalogServiceImpl.java) | 権限の取得条件 |
+| 問い合わせ状態マスタ | [InquiryStatusMtSearchServiceImpl](../../../ha-business/src/main/java/jp/co/ha/business/tools/service/impl/InquiryStatusMtSearchServiceImpl.java) | 表示用の状態一覧 |
 
 ## パスワードの保存と照合
 

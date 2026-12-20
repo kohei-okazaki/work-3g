@@ -6,6 +6,8 @@ JavaアプリケーションのBean構成は [Springの依存性注入](./conten
 
 ## DB定義・SQL
 
+Java 側の変更は [DB 開発規約](../.agents/guidelines/database.md)、[Mapper の実装例](../ha-db/README.md#mybatis)、[JUnit と専用 MySQL の検証手順](../ha-db/coverage.md) を参照してください。
+
 | 配置先 | 内容 |
 | --- | --- |
 | [db/DB.xlsx](./db/DB.xlsx) | テーブル定義とマスタデータの定義書。 |
@@ -36,7 +38,7 @@ WSL2上にNode.js `^22.22.3 || ^24.15.0 || >=26.0.0` とnpmを用意し、`ha-do
 # 依存ライブラリのインストール
 npm ci
 
-# 図の非同期描画に関する回帰テスト
+# 図の描画と DB 変更手順のリンクの回帰テスト
 npm test
 
 # ローカルサーバ起動

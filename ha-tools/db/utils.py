@@ -1,7 +1,6 @@
-from pathlib import Path
-
 from jinja2 import Environment, FileSystemLoader
-from openpyxl import load_workbook
+
+from excel_reader import open_workbook
 
 """
 自動生成共通モジュール
@@ -33,25 +32,21 @@ def get_sheet_names(excel_path: str) -> list[str]:
 
     Returns:
         ブック内の順序で並んだシート名のリスト。
+
+    Raises:
+        ValueError: 定義書の形式またはサイズが読み込み条件を満たさない場合。
+        RuntimeError: openpyxl の defusedxml が無効な場合。
     """
 
-    # Excelファイル取得
-    workbook = load_workbook(filename=Path(excel_path), data_only=True, read_only=True)
-
-    # シート名リスト取得
-    sheet_names: list[str] = workbook.sheetnames
-
-    # Excelファイルを閉じる
-    workbook.close()
-
-    return sheet_names
+    with open_workbook(excel_path) as workbook:
+        return workbook.sheetnames
 
 
 def read_rows(
     excel_path: str,
     sheet_name: str,
     ignore_header: bool = False,
-) -> list[str]:
+) -> list[tuple[object, ...]]:
     """指定された Excel シートから空行を除いて行データを読み込む。
 
     Args:
@@ -63,29 +58,18 @@ def read_rows(
         各行のセル値をタプルとして格納したリスト。
 
     Raises:
-        ValueError: 指定されたシートが存在しない場合。
+        ValueError: 定義書が読み込み条件を満たさないか、指定されたシートが存在しない場合。
+        RuntimeError: openpyxl の defusedxml が無効な場合。
     """
 
-    # Excelファイル取得
-    workbook = load_workbook(filename=Path(excel_path), data_only=True, read_only=True)
+    with open_workbook(excel_path) as workbook:
+        if sheet_name not in workbook.sheetnames:
+            raise ValueError("{}シートが存在しません".format(sheet_name))
 
-    if sheet_name not in workbook.sheetnames:
-        raise ValueError("{}シートが存在しません".format(sheet_name))
-
-    # 対象シートを取得
-    worksheet = workbook[sheet_name]
-
-    # 最小行番号設定
-    min_row: int = 2 if ignore_header else 1
-
-    rows: list = []
-    for row in worksheet.iter_rows(min_row=min_row, values_only=True):
-        if row is None or all(cell is None for cell in row):
-            # 空行はスキップ
-            continue
-        rows.append(row)
-
-    # Excelファイルを閉じる
-    workbook.close()
-
-    return rows
+        worksheet = workbook[sheet_name]
+        min_row = 2 if ignore_header else 1
+        return [
+            row
+            for row in worksheet.iter_rows(min_row=min_row, values_only=True)
+            if any(cell is not None for cell in row)
+        ]

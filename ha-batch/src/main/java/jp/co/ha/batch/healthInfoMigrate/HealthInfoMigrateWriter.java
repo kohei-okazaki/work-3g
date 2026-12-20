@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import jp.co.ha.business.api.track.HealthInfoMigrateApi;
 import jp.co.ha.business.api.track.request.HealthInfoMigrateApiRequest;
+import jp.co.ha.business.api.track.response.BaseTrackApiResponse.TrackApiResult;
 import jp.co.ha.business.api.track.response.HealthInfoMigrateApiResponse;
 import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.dto.ApiLogQueuePayload;
@@ -62,6 +63,8 @@ public class HealthInfoMigrateWriter implements ItemWriter<HealthInfoMigrateApiR
      *     連携APIへ送信する健康情報の要求一覧
      * @throws BaseException
      *     通信ログの組み立てやキュー登録に失敗した場合
+     * @throws IllegalStateException
+     *     連携先から成功応答を取得できなかった場合
      */
     private void sendHealthInfoMirgateApi(
             List<? extends HealthInfoMigrateApiRequest> list) throws BaseException {
@@ -79,6 +82,9 @@ public class HealthInfoMigrateWriter implements ItemWriter<HealthInfoMigrateApiR
                     .getPayload4TrackApi(api, connectInfo, request, response,
                             transactionId);
             apiLogComponent.registQueue(payload);
+            if (response == null || response.getResult() != TrackApiResult.SUCCESS) {
+                throw new IllegalStateException("健康情報連携APIの成功を確認できませんでした。");
+            }
         }
 
     }

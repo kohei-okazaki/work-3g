@@ -87,7 +87,7 @@ export default {
         },
         {
           id: "search",
-          text: "USER検索／USER.DELETE_FLAG = false<br/>LEFT JOIN HEALTH_INFO_FILE_SETTING<br/>USER.SEQ_USER_ID =<br/>HEALTH_INFO_FILE_SETTING.SEQ_USER_ID<br/>ORDER BY USER.SEQ_USER_ID DESC<br/>指定ページの開始位置・設定件数で取得",
+          text: "DASHBOARD_USER_INFO検索／DASHBOARD_USER_INFO.DELETE_FLAG = false<br/>LEFT JOIN HEALTH_INFO_FILE_SETTING<br/>DASHBOARD_USER_INFO.SEQ_USER_ID =<br/>HEALTH_INFO_FILE_SETTING.SEQ_USER_ID<br/>ORDER BY DASHBOARD_USER_INFO.SEQ_USER_ID DESC<br/>指定ページの開始位置・設定件数で取得",
           edgeType: "round",
           next: ["convert", "exception"],
         },
@@ -99,7 +99,7 @@ export default {
         },
         {
           id: "count",
-          text: "USERの全件数を取得してページ情報を作成<br/>WHERE条件なし・削除済みも含む",
+          text: "DASHBOARD_USER_INFOの未削除件数でページ情報を作成<br/>DELETE_FLAG = false",
           edgeType: "round",
           next: ["response"],
         },

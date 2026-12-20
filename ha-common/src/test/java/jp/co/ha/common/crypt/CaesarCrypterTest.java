@@ -1,9 +1,8 @@
 package jp.co.ha.common.crypt;
 
-import static jp.co.ha.common.aws.AwsSystemsManagerComponent.KEY_CRYPT_SHIFT;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import static jp.co.ha.common.aws.AwsSystemsManagerComponent.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 import org.junit.jupiter.api.Test;
 

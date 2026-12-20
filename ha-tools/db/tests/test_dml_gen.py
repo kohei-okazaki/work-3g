@@ -8,6 +8,7 @@ from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
 
+import openpyxl
 from jinja2 import Environment, FileSystemLoader
 
 DB_DIR = Path(__file__).resolve().parents[1]
@@ -55,7 +56,7 @@ class DmlGenerationTest(unittest.TestCase):
             ("00123", "'00123'"),
             ("", "''"),
             ("O'Brien", "'O''Brien'"),
-            ('A "quoted" name', '\'A "quoted" name\''),
+            ('A "quoted" name', "'A \"quoted\" name'"),
             ("健康😀", "'健康😀'"),
             ("'); DROP TABLE SAMPLE; --", "'''); DROP TABLE SAMPLE; --'"),
         ]
@@ -134,6 +135,19 @@ class DmlGenerationTest(unittest.TestCase):
                 ):
                     self.generate_values(["valid first row", value])
                 self.assertEqual("existing SQL\n", target.read_text(encoding="utf-8"))
+
+    def test_disabled_xml_protection_stops_dml_before_reading_or_writing(self):
+        self.assertTrue(openpyxl.DEFUSEDXML)
+        with (
+            patch.object(openpyxl, "DEFUSEDXML", False),
+            patch.object(openpyxl, "load_workbook") as load,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "defusedxml"):
+                dml_gen.execute()
+            with self.assertRaisesRegex(RuntimeError, "defusedxml"):
+                dml_gen.read_data("SAMPLE")
+            load.assert_not_called()
+        self.assertEqual([], list(self.output.iterdir()))
 
     def test_current_workbook_produces_unchanged_seed_sql(self):
         workbook = REPO_ROOT / "ha-docs" / "db" / "DB.xlsx"

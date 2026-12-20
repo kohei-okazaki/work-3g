@@ -2,6 +2,7 @@ package jp.co.ha.dashboard.healthinfo.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.beans.BeanUtils.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -15,34 +16,38 @@ import jakarta.validation.ValidatorFactory;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.ui.ExtendedModelMap;
 
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.Account;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse.HealthInfo;
-import jp.co.ha.business.component.UserComponent;
-import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
-import jp.co.ha.business.dto.HealthInfoDto;
-import jp.co.ha.business.dto.HealthInfoRefDetailDto;
+import jp.co.ha.business.db.crud.HealthInfoSearchService;
 import jp.co.ha.business.dto.HealthInfoReferenceDto;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.exception.DashboardErrorCode;
-import jp.co.ha.business.healthInfo.service.impl.HealthInfoCalcServiceImpl;
-import jp.co.ha.business.io.file.csv.model.HealthInfoCsvUploadModel;
+import jp.co.ha.business.healthinfo.dto.HealthInfoDto;
+import jp.co.ha.business.healthinfo.dto.HealthInfoRefDetailDto;
+import jp.co.ha.business.healthinfo.service.impl.HealthHistoryServiceImpl;
+import jp.co.ha.business.healthinfo.service.impl.HealthInfoCalcServiceImpl;
+import jp.co.ha.business.healthinfo.service.impl.HealthSubmissionServiceImpl;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
+import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.aws.AwsSesComponent;
 import jp.co.ha.common.aws.AwsSesComponent.MailTemplateKey;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.validator.BeanValidator;
+import jp.co.ha.dashboard.healthinfo.dto.HealthInfoCsvUploadModel;
 import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoFileRegistServiceImpl;
 import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoMailServiceImpl;
 import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoRefDetailServiceImpl;
-import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoReferServiceImpl;
-import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoServiceImpl;
-import jp.co.ha.db.entity.User;
-import jp.co.ha.db.entity.custom.CompositeHealthInfo;
+import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoReferenceServiceImpl;
+import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoRegistServiceImpl;
+import jp.co.ha.db.dto.CompositeHealthInfo;
+import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * 健康情報の画面、CSV、検索と通知用のサービス契約を検証する。
@@ -65,8 +70,10 @@ public class HealthInfoDashboardServiceTest {
      */
     @Test
     void addsWeightChangeToTheRegistrationModel() {
-        HealthInfoService service = new HealthInfoServiceImpl(null, new HealthInfoCalcServiceImpl(), null,
-                null, null, null);
+        HealthInfoRegistService service =
+                instantiateClass(getResolvableConstructor(HealthInfoRegistServiceImpl.class),
+                        null, new HealthInfoCalcServiceImpl(),
+                        new HealthSubmissionServiceImpl(null, null, null, null), null, null, null);
         var previous = new jp.co.ha.db.entity.HealthInfo();
         previous.setWeight(new BigDecimal("70.0"));
         var current = new HealthInfoDto(new BigDecimal("170"), new BigDecimal("68.5"));
@@ -82,21 +89,21 @@ public class HealthInfoDashboardServiceTest {
     }
 
     /**
-     * 詳細検索が両方のIDを使い、取得した日時を画面向けに変換することを確認する。
+     * 詳細検索が健康情報IDとユーザIDを使い、取得した日時を画面向けに変換することを確認する。
      */
     @Test
     void returnsFormattedDetailOrEmptyWhenMissing() {
         var search = mock(HealthInfoSearchService.class);
-        HealthInfoRefDetailService service = new HealthInfoRefDetailServiceImpl(search);
+        HealthInfoRefDetailService service =
+                instantiateClass(getResolvableConstructor(HealthInfoRefDetailServiceImpl.class),
+                        new HealthHistoryServiceImpl(search, null));
         var query = new HealthInfoRefDetailDto();
         query.setSeqUserId(4L);
         query.setSeqHealthInfoId(17L);
         assertTrue(service.getHealthInfoRefDetailDto(query).isEmpty());
 
-        var detail = new CompositeHealthInfo();
-        detail.setSeqUserId(4L);
-        detail.setSeqHealthInfoId(17L);
-        detail.setHealthInfoRegDate(LocalDateTime.of(2026, 1, 2, 3, 4, 5));
+        var detail = new CompositeHealthInfo(17L, 4L, null, null, null, null,
+                LocalDateTime.of(2026, 1, 2, 3, 4, 5), null, null, null, null);
         when(search.findHealthInfoDetail(17L, 4L)).thenReturn(detail);
         var result = service.getHealthInfoRefDetailDto(query).orElseThrow();
 
@@ -113,7 +120,10 @@ public class HealthInfoDashboardServiceTest {
     @Test
     void usesTheSameWholeDayForCountAndPagedSearch() throws BaseException {
         var search = mock(HealthInfoSearchService.class);
-        HealthInfoReferService service = new HealthInfoReferServiceImpl(search, null);
+        HealthInfoReferenceService service =
+                instantiateClass(getResolvableConstructor(HealthInfoReferenceServiceImpl.class),
+                        new HealthHistoryServiceImpl(search, null),
+                        null, null, null, null, null, null);
         var query = new HealthInfoReferenceDto();
         query.setHealthInfoRegDateSelectFlag("1");
         LocalDate date = LocalDate.of(2026, 1, 2);
@@ -138,21 +148,43 @@ public class HealthInfoDashboardServiceTest {
     }
 
     /**
-     * ログイン中のユーザと異なるCSV行は登録前に利用者向けエラーにすることを確認する。
+     * 本人の行はすべて受け入れ、異なるユーザIDがあれば最初の行番号を返す。
+     *
+     * @param first
+     *     先頭行のユーザID
+     * @param second
+     *     中間行のユーザID
+     * @param third
+     *     最終行のユーザID
+     * @param invalidLine
+     *     最初の不正行番号。全行が本人なら0
+     * @throws BaseException
+     *     本人の行の検証に失敗した場合
      */
-    @Test
-    void rejectsCsvRowsForAnotherUser() {
-        HealthInfoFileRegistService service = new HealthInfoFileRegistServiceImpl(null, null, null, null,
-                new BeanValidator(validatorFactory.getValidator()));
-        var input = new HealthInfoCsvUploadModel();
-        input.setSeqUserId("9");
-        input.setHeight("170.0");
-        input.setWeight("65.0");
+    @ParameterizedTest
+    @CsvSource({ "4,4,4,0", "9,4,4,1", "4,9,4,2", "4,4,9,3", "4,9,8,2" })
+    void checksCsvOwnersInOrder(String first, String second, String third, int invalidLine)
+            throws BaseException {
+        HealthInfoFileRegistService service =
+                instantiateClass(getResolvableConstructor(HealthInfoFileRegistServiceImpl.class),
+                        new HealthSubmissionServiceImpl(null, null, null, null),
+                        new BeanValidator(validatorFactory.getValidator()), null, null);
+        var rows = List.of(first, second, third).stream().map(id -> {
+            var input = new HealthInfoCsvUploadModel();
+            input.setSeqUserId(id);
+            input.setHeight("170.0");
+            input.setWeight("65.0");
+            return input;
+        }).toList();
 
+        if (invalidLine == 0) {
+            service.formatCheck(rows, 4L);
+            return;
+        }
         var error = assertThrows(BusinessException.class,
-                () -> service.formatCheck(List.of(input), 4L));
+                () -> service.formatCheck(rows, 4L));
         assertEquals(DashboardErrorCode.ILLEGAL_ACCESS_ERROR, error.getErrorCode());
-        assertEquals("1行目のユーザIDが不正です", error.getDetail());
+        assertEquals(invalidLine + "行目のユーザIDが不正です", error.getDetail());
     }
 
     /**
@@ -163,11 +195,11 @@ public class HealthInfoDashboardServiceTest {
      */
     @Test
     void passesRegistrationValuesToTheEmailTemplate() throws BaseException {
-        var userComponent = mock(UserComponent.class);
+        var userComponent = mock(UserAccountService.class);
         var ses = mock(AwsSesComponent.class);
         var properties = mock(HealthInfoProperties.class);
         HealthInfoMailService service = new HealthInfoMailServiceImpl(userComponent, ses, properties);
-        var user = new User();
+        var user = new DashboardUserInfo();
         user.setMailAddress("member@example.test");
         when(userComponent.findById(4L)).thenReturn(Optional.of(user));
         when(properties.healthInfoDashboardUrl())

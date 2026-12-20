@@ -9,8 +9,8 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
-import jp.co.ha.business.component.UserComponent;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
+import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.aws.AwsSesComponent;
 import jp.co.ha.common.aws.AwsSesComponent.MailTemplateKey;
 import jp.co.ha.common.exception.BaseException;
@@ -26,7 +26,7 @@ import jp.co.ha.dashboard.healthinfo.service.HealthInfoMailService;
 public class HealthInfoMailServiceImpl implements HealthInfoMailService {
 
     /** 登録確認メールの宛先となる利用者情報を取得するコンポーネント */
-    private final UserComponent userComponent;
+    private final UserAccountService userAccountService;
     /** 健康情報の登録結果をメールで送信するためのコンポーネント */
     private final AwsSesComponent ses;
     /** 登録確認メールに含めるダッシュボードの URL を供給する設定 */
@@ -35,16 +35,16 @@ public class HealthInfoMailServiceImpl implements HealthInfoMailService {
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param userComponent
+     * @param userAccountService
      *     登録確認メールの宛先となる利用者情報を取得するコンポーネント
      * @param ses
      *     健康情報の登録結果をメールで送信するためのコンポーネント
      * @param properties
      *     登録確認メールに含めるダッシュボードの URL を供給する設定
      */
-    public HealthInfoMailServiceImpl(UserComponent userComponent, AwsSesComponent ses,
+    public HealthInfoMailServiceImpl(UserAccountService userAccountService, AwsSesComponent ses,
             HealthInfoProperties properties) {
-        this.userComponent = userComponent;
+        this.userAccountService = userAccountService;
         this.ses = ses;
         this.properties = properties;
     }
@@ -54,7 +54,7 @@ public class HealthInfoMailServiceImpl implements HealthInfoMailService {
             throws BaseException {
 
         Long seqUserId = apiResponse.getAccount().getSeqUserId();
-        String to = userComponent.findById(seqUserId).get().getMailAddress();
+        String to = userAccountService.findById(seqUserId).get().getMailAddress();
         String titleText = "健康情報登録完了メール"
                 + DateTimeUtil.toString(DateTimeUtil.getSysDate(), YYYYMMDD_NOSEP);
         Map<String, String> bodyMap = new HashMap<>();

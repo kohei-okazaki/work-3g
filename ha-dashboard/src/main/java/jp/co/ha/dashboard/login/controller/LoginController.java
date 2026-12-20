@@ -1,16 +1,7 @@
 package jp.co.ha.dashboard.login.controller;
 
-import static jp.co.ha.business.healthInfo.type.HealthInfoStatus.DOWN;
-import static jp.co.ha.business.healthInfo.type.HealthInfoStatus.EVEN;
-import static jp.co.ha.business.healthInfo.type.HealthInfoStatus.INCREASE;
-import static jp.co.ha.common.db.SelectOption.SortType.DESC;
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS;
 import static jp.co.ha.dashboard.view.DashboardView.LOGIN;
 import static jp.co.ha.dashboard.view.DashboardView.TOP;
-
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.List;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -20,21 +11,12 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
-import jp.co.ha.business.component.annotation.NonAuth;
-import jp.co.ha.business.db.crud.read.HealthInfoSearchService;
-import jp.co.ha.business.db.crud.read.UserHealthGoalSelectService;
-import jp.co.ha.business.healthInfo.HealthInfoGraphModel;
-import jp.co.ha.business.healthInfo.service.HealthInfoGraphService;
-import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
-import jp.co.ha.common.db.SelectOption;
-import jp.co.ha.common.util.CollectionUtil;
-import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.common.web.controller.BaseWebController;
-import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationFailureHandler;
 import jp.co.ha.dashboard.login.form.LoginForm;
-import jp.co.ha.db.entity.HealthInfo;
-import jp.co.ha.db.entity.UserHealthGoal;
+import jp.co.ha.dashboard.login.service.LoginService;
+import jp.co.ha.dashboard.security.DashboardAuthInfo;
+import jp.co.ha.dashboard.security.NonAuth;
 
 /**
  * 健康管理_ログイン画面コントローラ
@@ -44,36 +26,17 @@ import jp.co.ha.db.entity.UserHealthGoal;
 @Controller
 public class LoginController implements BaseWebController {
 
-    /** トップ画面のグラフに表示する最新 10 件の検索条件 */
-    private static final SelectOption SELECT_OPTION = new SelectOptionBuilder()
-            .orderBy("HEALTH_INFO_REG_DATE", DESC).limit(10).build();
-    /** 最新の測定値と前回との差を表示するための最新 2 件の検索条件 */
-    private static final SelectOption SELECT_OPTION_LATEST = new SelectOptionBuilder()
-            .orderBy("HEALTH_INFO_REG_DATE", DESC).limit(2).build();
-
-    /** ログイン済みの利用者の測定履歴を新しい順に取得するサービス */
-    private final HealthInfoSearchService healthInfoSearchService;
-    /** トップ画面に表示する利用者の健康目標を取得するサービス */
-    private final UserHealthGoalSelectService userHealthGoalSelectService;
-    /** 測定履歴をグラフの表示用データに変換するサービス */
-    private final HealthInfoGraphService healthInfoGraphService;
+    /** 登録状況とグラフの表示 */
+    private final LoginService loginService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param healthInfoSearchService
-     *     ログイン済みの利用者の測定履歴を新しい順に取得するサービス
-     * @param userHealthGoalSelectService
-     *     トップ画面に表示する利用者の健康目標を取得するサービス
-     * @param healthInfoGraphService
-     *     測定履歴をグラフの表示用データに変換するサービス
+     * @param loginService
+     *     登録状況とグラフの表示
      */
-    LoginController(HealthInfoSearchService healthInfoSearchService,
-            UserHealthGoalSelectService userHealthGoalSelectService,
-            HealthInfoGraphService healthInfoGraphService) {
-        this.healthInfoSearchService = healthInfoSearchService;
-        this.userHealthGoalSelectService = userHealthGoalSelectService;
-        this.healthInfoGraphService = healthInfoGraphService;
+    LoginController(LoginService loginService) {
+        this.loginService = loginService;
     }
 
     /**
@@ -99,6 +62,7 @@ public class LoginController implements BaseWebController {
     @GetMapping("login")
     public String index(Model model, HttpServletRequest request) {
 
+        model.addAttribute("accountUpdated", "true".equals(request.getParameter("updated")));
         model.addAttribute("isLogout", request.getParameter("isLogout"));
         HttpSession session = request.getSession(false);
         if (session != null) {
@@ -125,211 +89,7 @@ public class LoginController implements BaseWebController {
      */
     @GetMapping("/top")
     public String top(Model model, HttpServletRequest request) {
-        Long seqUserId = DashboardAuthInfo.requireUserId(request);
-
-        List<HealthInfo> list = getLastestHealthInfoList(seqUserId);
-        HealthInfo latest = getLastesthealthInfo(list);
-        HealthInfo previous = getPreviousHealthInfo(list);
-
-        // 最新健康情報設定
-        setLatestHealthInfo(model, latest, previous);
-
-        // 目標健康情報設定
-        setGoalHealthInfo(model, latest, seqUserId);
-
-        // 健康情報グラフ作成
-        putGraph(model, seqUserId);
-
-        // 健康情報通知設定
-        setHealthInfoRegistNotice(model, seqUserId);
-
+        loginService.populate(DashboardAuthInfo.requireUserId(request), model);
         return getView(model, TOP);
-    }
-
-    /**
-     * 健康情報リストを返す
-     *
-     * @param seqUserId
-     *     ユーザID
-     * @return 健康情報リスト
-     */
-    private List<HealthInfo> getLastestHealthInfoList(Long seqUserId) {
-        return getLatestHealthInfoList(seqUserId);
-    }
-
-    /**
-     * 最新の健康情報を取得
-     *
-     * @param list
-     *     健康情報リスト
-     * @return 登録日の降順で先頭にある健康情報。リストが空の場合は {@code null}
-     */
-    private HealthInfo getLastesthealthInfo(List<HealthInfo> list) {
-        if (CollectionUtil.isEmpty(list)) {
-            return null;
-        }
-        return list.getFirst();
-    }
-
-    /**
-     * 最新より1件過去の健康情報を取得
-     *
-     * @param list
-     *     健康情報リスト
-     * @return 登録日の降順で 2 件目の健康情報。リストに 2 件ない場合は {@code null}
-     */
-    private HealthInfo getPreviousHealthInfo(List<HealthInfo> list) {
-        if (CollectionUtil.isEmpty(list) || list.size() < 2) {
-            return null;
-        }
-        return list.get(1);
-    }
-
-    /**
-     * 最新の健康情報をModelへ設定する<br>
-     * 健康情報が未登録の場合、未登録用のデータをModelへ設定する
-     *
-     * @param model
-     *     直近の計測結果と差分を表示するトップ画面のモデル
-     * @param latest
-     *     最新の健康情報
-     * @param previous
-     *     最新より1件過去の健康情報
-     */
-    private void setLatestHealthInfo(Model model, HealthInfo latest,
-            HealthInfo previous) {
-
-        if (latest == null) {
-            // 最新健康情報と最新の1つ過去の健康情報が登録されていない場合
-            model.addAttribute("latestHealthInfoNotExistMessage", "健康情報が未登録です。");
-
-        } else if (previous == null) {
-            // 最新健康情報のみ登録されている場合
-            model.addAttribute("latest", latest);
-
-        } else {
-
-            model.addAttribute("latest", latest);
-
-            BigDecimal latestWeight = latest.getWeight();
-            BigDecimal previousWeight = previous.getWeight();
-
-            int compare = latestWeight.compareTo(previousWeight);
-            BigDecimal diff = null;
-            switch (compare) {
-            case -1:
-                // latest < previous：減少
-                diff = previousWeight.subtract(latestWeight);
-                model.addAttribute("diff", diff.stripTrailingZeros().toPlainString());
-                model.addAttribute("status", DOWN.getValue());
-                break;
-            case 1:
-                // latest > previous：増加
-                diff = latestWeight.subtract(previousWeight);
-                model.addAttribute("diff", diff.stripTrailingZeros().toPlainString());
-                model.addAttribute("status", INCREASE.getValue());
-                break;
-            default:
-                model.addAttribute("diff", 0);
-                model.addAttribute("status", EVEN.getValue());
-                break;
-            }
-        }
-    }
-
-    /**
-     * 健康情報目標情報をModelへ設定する
-     *
-     * @param model
-     *     目標体重と最新の計測結果との差分を表示するトップ画面のモデル
-     * @param latest
-     *     最新の健康情報
-     * @param seqUserId
-     *     ユーザID
-     */
-    private void setGoalHealthInfo(Model model, HealthInfo latest, Long seqUserId) {
-
-        // ユーザ健康目標情報
-        UserHealthGoal goal = userHealthGoalSelectService
-                .findEnableById(seqUserId).get();
-        model.addAttribute("goalWeight", goal.getWeight());
-
-        if (latest != null) {
-            // 健康情報の登録が0件の場合
-
-            model.addAttribute("goalDiff",
-                    goal.getWeight().subtract(latest.getWeight()));
-        }
-    }
-
-    /**
-     * 最新の健康情報を取得する<br>
-     * <ul>
-     * <li>最新の健康情報</li>
-     * <li>最新の1件過去の健康情報</li>
-     * </ul>
-     *
-     * @param seqUserId
-     *     ユーザID
-     * @return 健康情報
-     */
-    private List<HealthInfo> getLatestHealthInfoList(Long seqUserId) {
-        return healthInfoSearchService.findBySeqUserId(seqUserId,
-                SELECT_OPTION_LATEST);
-    }
-
-    /**
-     * 健康情報グラフをModelに追加
-     *
-     * @param model
-     *     計測結果の推移グラフを表示するトップ画面のモデル
-     * @param seqUserId
-     *     ユーザID
-     */
-    private void putGraph(Model model, Long seqUserId) {
-
-        // 健康情報グラフを作成
-        healthInfoGraphService.putGraph(model, () -> {
-
-            // 健康情報を健康情報登録日時の降順で先頭10件を検索し、健康情報IDの昇順に並べ替え
-            HealthInfoGraphModel graphModel = new HealthInfoGraphModel();
-            healthInfoSearchService
-                    .findBySeqUserId(seqUserId, SELECT_OPTION).stream()
-                    .sorted((o1, o2) -> o1.getSeqHealthInfoId()
-                            .compareTo(o2.getSeqHealthInfoId()))
-                    .forEach(e -> {
-                        graphModel.addHealthInfoRegDate(e.getHealthInfoRegDate(),
-                                YYYYMMDDHHMMSS);
-                        graphModel.addWeight(e.getWeight());
-                        graphModel.addBmi(e.getBmi());
-                        graphModel.addStandardWeight(e.getStandardWeight());
-                    });
-
-            return graphModel;
-        });
-    }
-
-    /**
-     * 健康情報が当日未登録通知設定
-     *
-     * @param model
-     *     当日の健康情報登録を促す通知を設定するトップ画面のモデル
-     * @param seqUserId
-     *     ユーザID
-     */
-    private void setHealthInfoRegistNotice(Model model, Long seqUserId) {
-
-        // システム日時
-        LocalDateTime sysdate = DateTimeUtil.getSysDate();
-
-        long count = healthInfoSearchService
-                .countBySeqUserIdBetweenHealthInfoRegDate(seqUserId,
-                        DateTimeUtil.getStartDay(sysdate),
-                        DateTimeUtil.getEndDay(sysdate));
-
-        if (count == 0) {
-            // 通知設定
-            model.addAttribute("needNotice", "Y");
-        }
     }
 }

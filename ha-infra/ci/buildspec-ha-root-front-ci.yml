@@ -7,7 +7,7 @@ phases:
     commands:
       - node --version
       - npm --version
-      - npm --prefix ha-root/front ci
+      - npm --prefix ha-root-front ci
 
   build:
     commands:
@@ -15,12 +15,12 @@ phases:
 
 reports:
   vitest:
-    base-directory: ha-root/front/reports
+    base-directory: ha-root-front/reports
     files:
       - junit.xml
     file-format: JUNITXML
   vitest-coverage:
-    base-directory: ha-root/front/coverage
+    base-directory: ha-root-front/coverage
     files:
       - cobertura-coverage.xml
     file-format: COBERTURAXML

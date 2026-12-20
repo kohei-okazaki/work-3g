@@ -33,7 +33,7 @@ public class MonthlyHealthInfoSummaryModel {
     /** 標準体重 */
     @Mask
     private BigDecimal standardWeight;
-    /** 健康情報登録日時 */
+    /** 健康情報作成日時 */
     private String healthInfoRegDate;
     /** BMI範囲マスタID */
     private Long seqBmiRangeMtId;
@@ -45,7 +45,7 @@ public class MonthlyHealthInfoSummaryModel {
     /**
      * ユーザIDを返す
      *
-     * @return 対象のユーザを特定するID
+     * @return ユーザID
      */
     public Long getSeqUserId() {
         return seqUserId;
@@ -138,19 +138,19 @@ public class MonthlyHealthInfoSummaryModel {
     }
 
     /**
-     * 健康情報登録日時を返す
+     * 健康情報作成日時を返す
      *
-     * @return 健康情報を登録した日時
+     * @return 健康情報作成日時
      */
     public String getHealthInfoRegDate() {
         return healthInfoRegDate;
     }
 
     /**
-     * 健康情報登録日時を設定する
+     * 健康情報作成日時を設定する
      *
      * @param healthInfoRegDate
-     *     健康情報登録日時
+     *     健康情報作成日時
      */
     public void setHealthInfoRegDate(String healthInfoRegDate) {
         this.healthInfoRegDate = healthInfoRegDate;
@@ -159,7 +159,7 @@ public class MonthlyHealthInfoSummaryModel {
     /**
      * BMI範囲マスタIDを返す
      *
-     * @return 測定値が該当するBMI範囲マスタのID
+     * @return 測定値が該当するBMI範囲マスタID
      */
     public Long getSeqBmiRangeMtId() {
         return seqBmiRangeMtId;
@@ -178,7 +178,7 @@ public class MonthlyHealthInfoSummaryModel {
     /**
      * 更新日時を返す
      *
-     * @return レコードを更新した日時
+     * @return 更新日時
      */
     public String getUpdateDate() {
         return updateDate;
@@ -197,7 +197,7 @@ public class MonthlyHealthInfoSummaryModel {
     /**
      * 登録日時を返す
      *
-     * @return レコードを作成した日時
+     * @return 登録日時
      */
     public String getRegDate() {
         return regDate;

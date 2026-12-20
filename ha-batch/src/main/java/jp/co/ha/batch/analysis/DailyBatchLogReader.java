@@ -6,8 +6,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import jp.co.ha.batch.base.BatchProperties;
-import jp.co.ha.db.entity.custom.CustomJobData;
-import jp.co.ha.db.mapper.custom.CustomJobMapper;
+import jp.co.ha.db.dto.CustomJobData;
+import jp.co.ha.db.mapper.BatchJobExecutionMapper;
 
 /**
  * 対象期間のバッチ実行ログを読み込む。
@@ -36,7 +36,7 @@ public class DailyBatchLogReader extends BaseDailyAnalysisMySQLReader<CustomJobD
 
     @Override
     public String getQueryId() {
-        return CustomJobMapper.class.getName() + ".selectByCreateTime";
+        return BatchJobExecutionMapper.class.getName() + ".selectByCreateTime";
     }
 
     @Override

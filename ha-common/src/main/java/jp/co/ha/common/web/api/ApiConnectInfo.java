@@ -32,9 +32,9 @@ public class ApiConnectInfo {
     private Map<String, String> headerMap = new HashMap<>();
     /** HTTPステータス */
     private HttpStatus httpStatus;
-    /** API通信リクエスト日時 */
+    /** リクエスト送信日時 */
     private LocalDateTime requestDate;
-    /** API通信レスポンス日時 */
+    /** レスポンス受信日時 */
     private LocalDateTime responseDate;
 
     /**
@@ -164,38 +164,38 @@ public class ApiConnectInfo {
     }
 
     /**
-     * API通信リクエスト日時を返す
+     * リクエスト送信日時を返す
      *
-     * @return リクエストの送信日時
+     * @return リクエスト送信日時
      */
     public LocalDateTime getRequestDate() {
         return requestDate;
     }
 
     /**
-     * API通信リクエスト日時を設定する
+     * リクエスト送信日時を設定する
      *
      * @param requestDate
-     *     API通信リクエスト日時
+     *     リクエスト送信日時
      */
     public void setRequestDate(LocalDateTime requestDate) {
         this.requestDate = requestDate;
     }
 
     /**
-     * API通信レスポンス日時を返す
+     * レスポンス受信日時を返す
      *
-     * @return レスポンスの受信日時
+     * @return レスポンス受信日時
      */
     public LocalDateTime getResponseDate() {
         return responseDate;
     }
 
     /**
-     * API通信レスポンス日時を設定する
+     * レスポンス受信日時を設定する
      *
      * @param responseDate
-     *     API通信レスポンス日時
+     *     レスポンス受信日時
      */
     public void setResponseDate(LocalDateTime responseDate) {
         this.responseDate = responseDate;

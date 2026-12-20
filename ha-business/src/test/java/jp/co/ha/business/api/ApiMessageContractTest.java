@@ -1,9 +1,6 @@
 package jp.co.ha.business.api;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -27,7 +24,8 @@ import jp.co.ha.business.api.track.request.BaseTrackApiRequest;
 import jp.co.ha.business.api.track.request.HealthInfoMigrateApiRequest;
 import jp.co.ha.business.api.track.response.BaseTrackApiResponse;
 import jp.co.ha.business.api.track.response.HealthInfoMigrateApiResponse;
-import jp.co.ha.business.healthInfo.type.GenderType;
+import jp.co.ha.business.type.GenderType;
+
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -46,9 +44,11 @@ public class ApiMessageContractTest {
      */
     @Test
     void readsHealthRegistrationAndReferenceRequests() {
-        var registration = JSON.readValue("""
-                {"seqUserId":19,"apiKey":"test","height":171.5,"weight":63.2,"transaction_id":"tx-19","future":true}
-                """, HealthInfoRegistApiRequest.class);
+        var registration = JSON.readValue(
+                """
+                        {"seqUserId":19,"apiKey":"test","height":171.5,"weight":63.2,"transaction_id":"tx-19","future":true}
+                        """,
+                HealthInfoRegistApiRequest.class);
         var reference = JSON.readValue("""
                 {"seqUserId":19,"apiKey":"test","seq_health_info_id":72,"future":true}
                 """, HealthInfoReferenceApiRequest.class);
@@ -85,9 +85,12 @@ public class ApiMessageContractTest {
         JsonNode registrationBody = JSON.valueToTree(registration);
         JsonNode referenceBody = JSON.valueToTree(reference);
         assertEquals("0", registrationBody.get("result").asString());
-        assertEquals("20260504030201", registrationBody.at("/health_info/reg_date").asString());
-        assertEquals(72L, registrationBody.at("/health_info/seq_health_info_id").asLong());
-        assertEquals("20260504030201", referenceBody.at("/health_info/reg_date").asString());
+        assertEquals("20260504030201",
+                registrationBody.at("/health_info/reg_date").asString());
+        assertEquals(72L,
+                registrationBody.at("/health_info/seq_health_info_id").asLong());
+        assertEquals("20260504030201",
+                referenceBody.at("/health_info/reg_date").asString());
         assertEquals(73L, referenceBody.at("/health_info/seq_health_info_id").asLong());
         assertFalse(referenceBody.has("error"));
     }
@@ -99,7 +102,8 @@ public class ApiMessageContractTest {
     void supportsHealthCheckWithoutPayload() {
         BaseNodeApiRequest node = new jp.co.ha.business.api.node.request.HealthCheckApiRequest();
         assertEquals(0, JSON.valueToTree(node).size());
-        assertEquals(BaseNodeApiResponse.Result.SUCCESS, BaseNodeApiResponse.Result.of("0"));
+        assertEquals(BaseNodeApiResponse.Result.SUCCESS,
+                BaseNodeApiResponse.Result.of("0"));
     }
 
     /**
@@ -140,25 +144,30 @@ public class ApiMessageContractTest {
         var basic = JSON.readValue("""
                 {"basic_health_info":{"bmi":22.35,"standard_weight":62.15}}
                 """, BasicHealthInfoCalcApiResponse.class);
-        var breathing = JSON.readValue("""
-                {"breathing_capacity_calc_result":{"predict_breathing_capacity":3201.25,
-                "breathing_capacity_percentage":87.22},"user_data":{"age":42,"height":171.5}}
-                """, BreathingCapacityCalcApiResponse.class);
-        var calorie = JSON.readValue("""
-                {"calorie_calc_result":{"base_metabolism":1490.11,"lost_calorie_per_day":2020.24},
-                "user_data":{"age":42,"weight":63.2}}
-                """, CalorieCalcApiResponse.class);
+        var breathing = JSON.readValue(
+                """
+                        {"breathing_capacity_calc_result":{"predict_breathing_capacity":3201.25,
+                        "breathing_capacity_percentage":87.22},"user_data":{"age":42,"height":171.5}}
+                        """,
+                BreathingCapacityCalcApiResponse.class);
+        var calorie = JSON.readValue(
+                """
+                        {"calorie_calc_result":{"base_metabolism":1490.11,"lost_calorie_per_day":2020.24},
+                        "user_data":{"age":42,"weight":63.2}}
+                        """,
+                CalorieCalcApiResponse.class);
 
         assertEquals(new BigDecimal("22.35"), basic.getBasicHealthInfo().getBmi());
         assertEquals(new BigDecimal("3201.25"),
                 breathing.getBreathingCapacityCalcResult().getPredictBreathingCapacity());
         assertEquals(42, breathing.getUserData().getAge());
-        assertEquals(new BigDecimal("2020.24"), calorie.getCalorieCalcResult().getLostCaloriePerDay());
+        assertEquals(new BigDecimal("2020.24"),
+                calorie.getCalorieCalcResult().getLostCaloriePerDay());
         assertEquals(new BigDecimal("63.2"), calorie.getUserData().getWeight());
     }
 
     /**
-     * Track連携では未知フィールドを許容し、健康情報のIDと連携日時を公開形式で扱うことを検証する。
+     * Track連携では未知フィールドを許容し、健康情報IDと連携日時を公開形式で扱うことを検証する。
      */
     @Test
     void readsTrackUploadAndWritesSyncTime() {
@@ -170,7 +179,8 @@ public class ApiMessageContractTest {
         assertTrue(request.getMigrateFlg());
         assertEquals(38L, request.getSeqUserId());
         assertEquals(53L, request.getHealthInfoList().getFirst().getSeqHealthInfoId());
-        assertEquals(new BigDecimal("22.35"), request.getHealthInfoList().getFirst().getBmi());
+        assertEquals(new BigDecimal("22.35"),
+                request.getHealthInfoList().getFirst().getBmi());
 
         var response = new HealthInfoMigrateApiResponse();
         response.setId(53L);

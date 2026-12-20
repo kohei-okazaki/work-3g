@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
  * @param userId
  *     照合済みの対象ユーザID
  * @param tokenId
- *     メールリンクと対応するトークン行ID
+ *     メールリンクと対応するアカウント回復トークン情報ID
  * @param version
  *     発行時の回復バージョン
  * @param expiresAt

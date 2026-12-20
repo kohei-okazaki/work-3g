@@ -5,8 +5,8 @@
 | 入口 | 検証する経路 |
 | --- | --- |
 | `ha-dashboard` | `config/DashboardConfig.java` の回復用チェーンと通常チェーン → ログイン、`RecoveryVersionInterceptor`、`ha-business` の共通インターセプター → 画面 Controller、業務サービス、DB 所有者条件。フォームログイン、パスワード照合と移行、セッション固定、Cookie 属性、ログアウト、回復後の失効、CSRF 除外、Thymeleaf の非エスケープ出力を確認する。 |
-| `ha-api` | 健康情報 Controller → `ha-business` の `api.healthinfoapp.service` と `CommonService` → アカウント状態、API キー、利用者 ID、検索・更新条件。登録・参照・一括処理で認証と所有者の結び付けが維持されるか確認する。 |
-| `ha-root` | `config/WebSecurityConfig.java` → JWT 発行・認可フィルター、`JwtSigningKeyProvider`、`AuthServiceImpl` → `contents/` 配下の各操作。署名済みの主体と役割、DB 上のアカウント状態、リクエスト先の対象 ID・操作権限の関係を確認する。JWT の共通観点は[共通セキュリティ](common-security.md)を使う。 |
+| `ha-api` | 健康情報 Controller → `ha-api` の `healthinfo.service` → `ha-business` の `HealthApiAccessService` と登録・照会処理 → アカウント状態、API キー、利用者 ID、検索・更新条件。登録・参照・一括処理で認証と所有者の結び付けが維持されるか確認する。 |
+| `ha-root-api` | `config/WebSecurityConfig.java` → JWT 発行・認可フィルター、`JwtSigningKeyProvider`、`AuthServiceImpl` → `contents/` 配下の各操作。署名済みの主体と役割、DB 上のアカウント状態、リクエスト先の対象 ID・操作権限の関係を確認する。JWT の共通観点は[共通セキュリティ](common-security.md)を使う。 |
 | `ha-batch`、共通層 | ジョブ・ファイル入力 → Reader／Processor／Writer または Tasklet → `ha-business` の API・DB・AWS・Slack 呼び出し。起動権限、入力サイズとパス、処理対象の絞り込み、ログ、外部送信を確認する。 |
 
 - `SecurityFilterChain` の順序、`securityMatcher`、URL・HTTP メソッド単位の許可、フォールバックの認証要件、フィルターの順番を追う。メソッド認可は有効化、アノテーション、呼び出し経路まで確認する。CORS のオリジン、資格情報、ヘッダーと CSRF の要否は、実際に使われる認証方式ごとに判断する。

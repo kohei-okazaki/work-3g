@@ -22,19 +22,19 @@ public class DailyApiLogCsvModel {
     private String httpMethod;
     /** 記録対象のAPIリクエストのURL */
     private String url;
-    /** リクエストボディ */
+    /** リクエストBody */
     private String body;
-    /** 要求日時 */
+    /** リクエスト送信日時 */
     private String requestDate;
     /** HTTPステータス */
     private String httpStatus;
-    /** 応答日時 */
+    /** レスポンス受信日時 */
     private String responseDate;
 
     /**
      * API通信ログIDを返す
      *
-     * @return API通信ログのレコードを特定するID
+     * @return API通信ログID
      */
     public Long getSeqApiLogId() {
         return seqApiLogId;
@@ -53,7 +53,7 @@ public class DailyApiLogCsvModel {
     /**
      * トランザクションIDを返す
      *
-     * @return 一連の処理をAPI通信ログと対応付ける識別子
+     * @return トランザクションID
      */
     public String getTransactionId() {
         return transactionId;
@@ -108,38 +108,38 @@ public class DailyApiLogCsvModel {
     }
 
     /**
-     * リクエストボディを返す
+     * リクエストBodyを返す
      *
-     * @return ログに記録されたリクエストの本文
+     * @return リクエストBody
      */
     public String getBody() {
         return body;
     }
 
     /**
-     * リクエストボディを設定する
+     * リクエストBodyを設定する
      *
      * @param body
-     *     リクエストボディ
+     *     リクエストBody
      */
     public void setBody(String body) {
         this.body = body;
     }
 
     /**
-     * 要求日時を返す
+     * リクエスト送信日時を返す
      *
-     * @return APIリクエストを送信した日時
+     * @return リクエスト送信日時
      */
     public String getRequestDate() {
         return requestDate;
     }
 
     /**
-     * 要求日時を設定する
+     * リクエスト送信日時を設定する
      *
      * @param requestDate
-     *     要求日時
+     *     リクエスト送信日時
      */
     public void setRequestDate(String requestDate) {
         this.requestDate = requestDate;
@@ -165,19 +165,19 @@ public class DailyApiLogCsvModel {
     }
 
     /**
-     * 応答日時を返す
+     * レスポンス受信日時を返す
      *
-     * @return API応答を受信した日時
+     * @return レスポンス受信日時
      */
     public String getResponseDate() {
         return responseDate;
     }
 
     /**
-     * 応答日時を設定する
+     * レスポンス受信日時を設定する
      *
      * @param responseDate
-     *     応答日時
+     *     レスポンス受信日時
      */
     public void setResponseDate(String responseDate) {
         this.responseDate = responseDate;

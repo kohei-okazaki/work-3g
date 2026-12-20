@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import { parse } from 'vue/compiler-sfc';
+
+test('一般ユーザのテーブル一覧とSQL生成に使う物理名・列が定義書のDDLと一致する', async () => {
+    const source = await readFile(new URL('../store/db.js', import.meta.url), 'utf8');
+    const { state } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+    const users = state().tables.filter(table => table.logicalName === 'ユーザ情報');
+    assert.deepEqual(users.map(table => table.physicalName), ['DASHBOARD_USER_INFO']);
+
+    const { columns, physicalName } = users[0];
+    const ddl = await readFile(new URL(`../db/ddl/${physicalName}.sql`, import.meta.url), 'utf8');
+    assert.ok(ddl.includes(`CREATE TABLE IF NOT EXISTS ${physicalName} (`));
+    const definitions = ddl.split('\n').map(line => line.trim()).filter(line => /^[A-Z_]+ /.test(line)
+        && !line.startsWith('CREATE TABLE'));
+    assert.deepEqual(definitions.map(line => line.split(' ')[0]), columns.map(column => column.physicalName));
+    for (const [index, column] of columns.entries()) {
+        const definition = definitions[index];
+        const type = column.size ? `${column.type}(${column.size})` : column.type;
+        assert.equal(definition.split(' ')[1], type, column.physicalName);
+        assert.equal(definition.includes('NOT NULL'), column.notNull, column.physicalName);
+        assert.equal(definition.includes('PRIMARY KEY'), column.primaryKey, column.physicalName);
+        assert.equal(definition.includes('AUTO_INCREMENT'), column.sequence, column.physicalName);
+    }
+});
+
+test('DB変更手順から現行の実装規約と検証手順を参照できる', async () => {
+    const page = new URL('../pages/wiki/dbMod/index.vue', import.meta.url);
+    const { descriptor, errors } = parse(await readFile(page, 'utf8'));
+    assert.deepEqual(errors, []);
+
+    assert.doesNotMatch(descriptor.template.content, /\b(?:Example|GeneratedCriteria)\b/);
+
+    const prefix = 'https://github.com/kohei-okazaki/work-3g/blob/HEAD/';
+    const paths = new Set();
+    for (const [, href] of descriptor.template.content.matchAll(/href="([^"]+)"/g)) {
+        if (href.startsWith(prefix)) {
+            paths.add(href.slice(prefix.length).split('#')[0]);
+        }
+    }
+    for (const path of ['.agents/guidelines/database.md', 'ha-db/coverage.md']) {
+        assert.ok(paths.has(path), path);
+    }
+    for (const path of paths) {
+        await readFile(new URL('../../' + path, import.meta.url), 'utf8');
+    }
+});

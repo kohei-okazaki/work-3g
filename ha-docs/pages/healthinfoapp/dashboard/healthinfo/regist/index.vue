@@ -111,7 +111,7 @@ export default {
         },
         {
           id: "b4",
-          text: "USER検索・APIキー取得<br/>USER.SEQ_USER_ID = セッション.ユーザID<br/>通信を識別するIDを採番",
+          text: "DASHBOARD_USER_INFO検索・APIキー取得<br/>DASHBOARD_USER_INFO.SEQ_USER_ID = セッション.ユーザID<br/>通信を識別するIDを採番",
           edgeType: "round",
           next: ["b5"],
         },
@@ -136,7 +136,7 @@ export default {
         },
         {
           id: "b8",
-          text: "USER検索・メールアドレス取得<br/>USER.SEQ_USER_ID = API応答.アカウント.ユーザID<br/>登録完了メールを送信",
+          text: "DASHBOARD_USER_INFO検索・メールアドレス取得<br/>DASHBOARD_USER_INFO.SEQ_USER_ID = API応答.アカウント.ユーザID<br/>登録完了メールを送信",
           edgeType: "round",
           next: ["b_error", "b9"],
         },

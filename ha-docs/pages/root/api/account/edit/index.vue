@@ -81,7 +81,7 @@ export default {
         },
         {
           id: "exists",
-          text: "USER検索<br/>USER.SEQ_USER_ID = パス.seq_user_id<br/>USER.DELETE_FLAG条件なし",
+          text: "DASHBOARD_USER_INFO検索<br/>DASHBOARD_USER_INFO.SEQ_USER_ID = パス.seq_user_id<br/>DASHBOARD_USER_INFO.DELETE_FLAG = false",
           edgeType: "diamond",
           next: ["not_found", "update", "exception"],
         },
@@ -92,7 +92,7 @@ export default {
         },
         {
           id: "update",
-          text: "USER更新<br/>USER.SEQ_USER_ID = パス.seq_user_id<br/>USER.MAIL_ADDRESS = ボディ.mail_addressを暗号化<br/>USER.PASSWORD_EXPIRE = ボディ.password_expire<br/>USER.UPDATE_DATE = システム日時",
+          text: "DASHBOARD_USER_INFO更新<br/>DASHBOARD_USER_INFO.SEQ_USER_ID = パス.seq_user_id<br/>DASHBOARD_USER_INFO.MAIL_ADDRESS = ボディ.mail_addressを暗号化<br/>DASHBOARD_USER_INFO.PASSWORD_EXPIRE = ボディ.password_expire<br/>DASHBOARD_USER_INFO.UPDATE_DATE = システム日時",
           edgeType: "round",
           next: ["success", "exception"],
         },

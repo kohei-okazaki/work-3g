@@ -1,7 +1,6 @@
 package jp.co.ha.batch.healthcheck;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -48,7 +47,8 @@ public class ActuatorHealthCheckClientTest {
             "302 | {\"status\":\"UP\"} | false",
             "503 | {\"status\":\"UP\"} | false"
     })
-    void requiresHttp200AndUp(int statusCode, String body, boolean expectedUp) throws Exception {
+    void requiresHttp200AndUp(int statusCode, String body, boolean expectedUp)
+            throws Exception {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/actuator/health/liveness", exchange -> {
             try (exchange) {
@@ -61,9 +61,11 @@ public class ActuatorHealthCheckClientTest {
         });
         server.start();
         try {
-            String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort() + "/api/root/";
+            String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort()
+                    + "/api/root/";
             var connection = new ApiConnectInfo()
-                    .withUrlSupplier(() -> ActuatorHealthCheckClient.livenessUrl(baseUrl));
+                    .withUrlSupplier(
+                            () -> ActuatorHealthCheckClient.livenessUrl(baseUrl));
             var client = new ActuatorHealthCheckClient(RestClient.builder());
 
             assertEquals(expectedUp, client.isUp(connection));

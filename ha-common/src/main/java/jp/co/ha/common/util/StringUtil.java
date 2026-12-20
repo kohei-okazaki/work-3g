@@ -320,6 +320,57 @@ public class StringUtil {
     }
 
     /**
+     * {@linkplain org.apache.commons.lang3.StringUtils#abbreviate(String, int)}のラッパーメソッド
+     *
+     * @param str
+     *     文字列
+     * @param maxWidth
+     *     最大文字数
+     * @return 「...」で省略後の文字列
+     */
+    public static String abbreviate(String str, int maxWidth) {
+        return StringUtils.abbreviate(str, maxWidth);
+    }
+
+    /**
+     * {@linkplain org.apache.commons.lang3.StringUtils#abbreviate(String, int, int)}のラッパーメソッド
+     *
+     * @param str
+     *     文字列
+     * @param offset
+     *     開始位置
+     * @param maxWidth
+     *     最大文字数
+     * @return 「...」で省略後の文字列
+     */
+    public static String abbreviate(String str, int offset, int maxWidth) {
+        return StringUtils.abbreviate(str, offset, maxWidth);
+    }
+
+    /**
+     * 指定した桁数のランダム文字列を返す<br>
+     * {@linkplain org.apache.commons.lang3.RandomStringUtils#randomAlphabetic(int)}のラッパーメソッド
+     *
+     * @param length
+     *     文字列長
+     * @return ランダム文字列
+     */
+    public static String getRandamStr(int length) {
+        return RandomStringUtils.secure().nextAlphabetic(length);
+    }
+
+    /**
+     * {@linkplain org.apache.commons.lang3.StringUtils#capitalize(String)}のラッパーメソッド
+     *
+     * @param str
+     *     対象文字列
+     * @return capitalize後の文字列
+     */
+    public static String capitalize(String str) {
+        return StringUtils.capitalize(str);
+    }
+
+    /**
      * 半角カタカナから全角カタカナへ変換します。
      *
      * @param c
@@ -332,6 +383,18 @@ public class StringUtil {
         } else {
             return c;
         }
+    }
+
+    /**
+     * Padding指定の列挙
+     *
+     * @version 1.0.0
+     */
+    public static enum PaddingType {
+        /** 右詰 */
+        RIGHT,
+        /** 左詰 */
+        LEFT;
     }
 
     /**
@@ -411,69 +474,6 @@ public class StringUtil {
             }
         }
         return c1;
-    }
-
-    /**
-     * {@linkplain org.apache.commons.lang3.StringUtils#abbreviate(String, int)}のラッパーメソッド
-     *
-     * @param str
-     *     文字列
-     * @param maxWidth
-     *     最大文字数
-     * @return 「...」で省略後の文字列
-     */
-    public static String abbreviate(String str, int maxWidth) {
-        return StringUtils.abbreviate(str, maxWidth);
-    }
-
-    /**
-     * {@linkplain org.apache.commons.lang3.StringUtils#abbreviate(String, int, int)}のラッパーメソッド
-     *
-     * @param str
-     *     文字列
-     * @param offset
-     *     開始位置
-     * @param maxWidth
-     *     最大文字数
-     * @return 「...」で省略後の文字列
-     */
-    public static String abbreviate(String str, int offset, int maxWidth) {
-        return StringUtils.abbreviate(str, offset, maxWidth);
-    }
-
-    /**
-     * 指定した桁数のランダム文字列を返す<br>
-     * {@linkplain org.apache.commons.lang3.RandomStringUtils#randomAlphabetic(int)}のラッパーメソッド
-     *
-     * @param length
-     *     文字列長
-     * @return ランダム文字列
-     */
-    public static String getRandamStr(int length) {
-        return RandomStringUtils.secure().nextAlphabetic(length);
-    }
-
-    /**
-     * Padding指定の列挙
-     *
-     * @version 1.0.0
-     */
-    public static enum PaddingType {
-        /** 右詰 */
-        RIGHT,
-        /** 左詰 */
-        LEFT;
-    }
-
-    /**
-     * {@linkplain org.apache.commons.lang3.StringUtils#capitalize(String)}のラッパーメソッド
-     *
-     * @param str
-     *     対象文字列
-     * @return capitalize後の文字列
-     */
-    public static String capitalize(String str) {
-        return StringUtils.capitalize(str);
     }
 
 }

@@ -34,13 +34,13 @@ public class DailyHealthInfoCsvModel {
     /** 標準体重 */
     @Mask
     private BigDecimal standardWeight;
-    /** 健康情報登録日時 */
+    /** 健康情報作成日時 */
     private String healthInfoRegDate;
 
     /**
      * 健康情報IDを返す
      *
-     * @return 対象の健康情報レコードを特定するID
+     * @return 健康情報ID
      */
     public Long getSeqHealthInfoId() {
         return seqHealthInfoId;
@@ -59,7 +59,7 @@ public class DailyHealthInfoCsvModel {
     /**
      * ユーザIDを返す
      *
-     * @return 対象のユーザを特定するID
+     * @return ユーザID
      */
     public Long getSeqUserId() {
         return seqUserId;
@@ -152,19 +152,19 @@ public class DailyHealthInfoCsvModel {
     }
 
     /**
-     * 健康情報登録日時を返す
+     * 健康情報作成日時を返す
      *
-     * @return 健康情報を登録した日時
+     * @return 健康情報作成日時
      */
     public String getHealthInfoRegDate() {
         return healthInfoRegDate;
     }
 
     /**
-     * 健康情報登録日時を設定する
+     * 健康情報作成日時を設定する
      *
      * @param healthInfoRegDate
-     *     健康情報登録日時
+     *     健康情報作成日時
      */
     public void setHealthInfoRegDate(String healthInfoRegDate) {
         this.healthInfoRegDate = healthInfoRegDate;

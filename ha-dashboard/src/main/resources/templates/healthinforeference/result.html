@@ -1,49 +1,50 @@
-<div id="resultList">
-
-  <table class="table table-hover table-striped">
-    <tr>
-      <th></th>
-      <th class="sort" data-sort="height" th:text="#{height}"></th>
-      <th class="sort" data-sort="weight" th:text="#{weight}"></th>
-      <th class="sort" data-sort="bmi" th:text="#{bmi}"></th>
-      <th class="sort" data-sort="standardWeight" th:text="#{standardWeight}"></th>
-      <th class="sort" data-sort="healthInfoRegDate" th:text="#{healthInfoRegDate}"></th>
-    </tr>
-    <tbody class="list">
-      <tr th:each="result : ${resultList}">
-        <td><a class="link" th:href="@{'detail?seqHealthInfoId=' + ${result.seqHealthInfoId}}">詳細</a></td>
-        <td class="height" th:text="${result.height}"></td>
-        <td class="weight" th:text="${result.weight}"></td>
-        <td class="bmi" th:text="${result.bmi}"></td>
-        <td class="standardWeight" th:text="${result.standardWeight}"></td>
-        <td class="healthInfoRegDate"  th:text="${result.healthInfoRegDate}"></td>
-      </tr>
-    </tbody><!-- /.list -->
-  </table><!-- /.table table-hover table-striped -->
-  <div>
-    <p th:text="${paging.totalRecordNum} + '件中 ' + ${paging.fromRecordNum} + '～' + ${paging.toRecordNum} + '件表示中'" />
-    <a class="link" th:classappend="!${paging.canGoFirst} ? 'disabled'" th:href="${paging.firstHref}">&lt;&lt;</a>
-    <a class="link" th:classappend="!${paging.canGoPrevious} ? 'disabled'" th:href="${paging.previousHref}">&lt;</a>
-    <a class="link" th:classappend="!${paging.canGoNext} ? 'disabled'" th:href="${paging.nextHref}">&gt;</a>
-    <a class="link" th:classappend="!${paging.canGoLast} ? 'disabled'" th:href="${paging.lastHref}">&gt;&gt;</a>
-  </div>
-
-  <br>
-  <div class="container col-4 download-menu">
-    <table>
-      <tr>
-        <td>
-          <input id="excel-download" class="menuicon" type="image" th:src="@{/static/image/icon_xlsx.png}" />
-        </td>
-        <td>
-          <input id="csv-download" class="menuicon" type="image" th:src="@{/static/image/icon_csv.png}" />
-        </td>
-      </tr>
-    </table>
-  </div><!-- /.container col-4 -->
-  <br>
-  <div class="border shadow">
-    <canvas id="chart" width="250" height="150"></canvas>
-  </div><!-- /.border shadow -->
-  <br>
-</div><!-- /#resultList -->
+<div th:fragment="results" id="resultList" tabindex="-1" class="mt-5 scroll-mt-5 grid min-w-0 gap-5">
+  <section class="ui-panel">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <h2 class="ui-heading"><span data-lucide="clipboard-list" class="text-brand"></span>検索結果</h2>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="ui-note">検索結果をダウンロード</span>
+        <a id="excel-download" class="ui-button ui-secondary px-3" aria-label="Excelダウンロード" th:href="@{/healthinforeference/exceldownload}">
+          <span data-lucide="file-spreadsheet"></span>Excel
+        </a>
+        <a id="csv-download" class="ui-button ui-secondary px-3" aria-label="CSVダウンロード" th:href="@{/healthinforeference/csvdownload}">
+          <span data-lucide="file-text"></span>CSV
+        </a>
+      </div>
+    </div>
+    <p class="ui-note mb-2 md:hidden">表を左右にスクロールできます。</p>
+    <div class="whitespace-nowrap">
+      <div th:replace="~{layout/ui/components :: dataTable('健康情報の一覧', ~{healthinforeference/result :: #records/content()})}">
+        <table id="records">
+          <thead>
+            <tr>
+              <th scope="col">操作</th>
+              <th scope="col">体重 (kg)</th>
+              <th scope="col">BMI</th>
+              <th scope="col">登録日時</th>
+              <th scope="col">身長 (cm)</th>
+              <th scope="col">標準体重 (kg)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="result : ${resultList}">
+              <td class="py-0">
+                <a class="ui-link inline-flex min-h-11 min-w-11 items-center" tabindex="0" th:href="@{/healthinforeference/detail(seqHealthInfoId=${result.seqHealthInfoId})}">詳細</a>
+              </td>
+              <td class="font-bold" th:text="${result.weight}"></td>
+              <td th:text="${result.bmi}"></td>
+              <td th:text="${result.healthInfoRegDate}"></td>
+              <td th:text="${result.height}"></td>
+              <td th:text="${result.standardWeight}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div th:replace="~{layout/ui/components :: paging}"></div>
+  </section>
+  <section class="ui-panel">
+    <h2 class="ui-heading mb-4"><span data-lucide="chart-no-axes-combined" class="text-brand"></span>表示中の記録の推移</h2>
+    <div th:replace="~{layout/health-chart :: graph('reference')}"></div>
+  </section>
+</div>

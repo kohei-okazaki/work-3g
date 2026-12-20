@@ -59,7 +59,7 @@ export default {
         },
         {
           id: "a2",
-          text: "初期表示・計算送信時の共通取得<br/>USER検索<br/>USER.SEQ_USER_ID = セッション.ユーザID",
+          text: "初期表示・計算送信時の共通取得<br/>DASHBOARD_USER_INFO検索<br/>DASHBOARD_USER_INFO.SEQ_USER_ID = セッション.ユーザID",
           edgeType: "round",
           next: ["a3"],
         },
@@ -93,7 +93,7 @@ export default {
         },
         {
           id: "b4",
-          text: "不備なし: USER検索<br/>USER.SEQ_USER_ID = セッション.ユーザID",
+          text: "不備なし: DASHBOARD_USER_INFO検索<br/>DASHBOARD_USER_INFO.SEQ_USER_ID = セッション.ユーザID",
           edgeType: "round",
           next: ["b5"],
         },

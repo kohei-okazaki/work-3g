@@ -1,10 +1,8 @@
 package jp.co.ha.api.healthcheck;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import jakarta.servlet.Filter;
 
@@ -41,27 +39,32 @@ public class ActuatorHealthTest {
             AvailabilityChangeEvent.publish(context, LivenessState.CORRECT);
             AvailabilityChangeEvent.publish(context, ReadinessState.ACCEPTING_TRAFFIC);
             var mvc = MockMvcBuilders.webAppContextSetup(context)
-                    .addFilters(context.getBean(BeanIds.SPRING_SECURITY_FILTER_CHAIN, Filter.class))
+                    .addFilters(context.getBean(BeanIds.SPRING_SECURITY_FILTER_CHAIN,
+                            Filter.class))
                     .build();
 
             mvc.perform(get("/actuator/health").accept(MediaType.APPLICATION_JSON))
                     .andExpect(status().isOk())
-                    .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                    .andExpect(content()
+                            .contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                     .andExpect(jsonPath("$.status").value("UP"))
                     .andExpect(jsonPath("$.components").doesNotExist())
                     .andExpect(jsonPath("$.details").doesNotExist());
             mvc.perform(get("/actuator/health/db")).andExpect(status().isNotFound());
             mvc.perform(get("/actuator/env")).andExpect(status().isNotFound());
             mvc.perform(get("/actuator/metrics")).andExpect(status().isNotFound());
-            mvc.perform(get("/actuator/metrics/jvm.memory.used")).andExpect(status().isNotFound());
+            mvc.perform(get("/actuator/metrics/jvm.memory.used"))
+                    .andExpect(status().isNotFound());
             mvc.perform(get("/actuator")).andExpect(status().isNotFound());
 
             var registry = context.getBean(MeterRegistry.class);
             var heap = registry.get("jvm.memory.used").tag("area", "heap").gauges();
             assertFalse(heap.isEmpty());
             assertTrue(heap.stream().allMatch(gauge -> gauge.value() >= 0));
-            assertFalse(registry.get("jvm.memory.committed").tag("area", "heap").gauges().isEmpty());
-            assertFalse(registry.get("jvm.memory.max").tag("area", "heap").gauges().isEmpty());
+            assertFalse(registry.get("jvm.memory.committed").tag("area", "heap").gauges()
+                    .isEmpty());
+            assertFalse(registry.get("jvm.memory.max").tag("area", "heap").gauges()
+                    .isEmpty());
             assertTrue(registry.get("jvm.threads.live").gauge().value() > 0);
             assertNotNull(registry.get("process.cpu.usage").gauge());
             assertNotNull(registry.get("system.cpu.usage").gauge());
@@ -81,7 +84,8 @@ public class ActuatorHealthTest {
             context.getBean(DriverManagerDataSource.class)
                     .setUrl("jdbc:h2:mem:api_actuator_missing;IFEXISTS=TRUE");
             var mvc = MockMvcBuilders.webAppContextSetup(context)
-                    .addFilters(context.getBean(BeanIds.SPRING_SECURITY_FILTER_CHAIN, Filter.class))
+                    .addFilters(context.getBean(BeanIds.SPRING_SECURITY_FILTER_CHAIN,
+                            Filter.class))
                     .build();
 
             mvc.perform(get("/actuator/health").accept(MediaType.APPLICATION_JSON))
@@ -89,7 +93,8 @@ public class ActuatorHealthTest {
                     .andExpect(jsonPath("$.status").value("DOWN"))
                     .andExpect(jsonPath("$.components").doesNotExist())
                     .andExpect(jsonPath("$.details").doesNotExist());
-            mvc.perform(get("/actuator/health/liveness").accept(MediaType.APPLICATION_JSON))
+            mvc.perform(
+                    get("/actuator/health/liveness").accept(MediaType.APPLICATION_JSON))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.status").value("UP"));
             mvc.perform(get("/api/healthcheck")).andExpect(status().isNotFound());
@@ -105,8 +110,10 @@ public class ActuatorHealthTest {
         return new WebApplicationContextRunner()
                 .withInitializer(new ConfigDataApplicationContextInitializer())
                 .withUserConfiguration(ActuatorFixture.class, SecurityFixture.class)
-                .withPropertyValues("spring.flyway.enabled=false", "spring.sql.init.mode=never")
-                .withBean(DriverManagerDataSource.class, () -> new DriverManagerDataSource("jdbc:h2:mem:api_actuator"));
+                .withPropertyValues("spring.flyway.enabled=false",
+                        "spring.sql.init.mode=never")
+                .withBean(DriverManagerDataSource.class,
+                        () -> new DriverManagerDataSource("jdbc:h2:mem:api_actuator"));
     }
 
     /**

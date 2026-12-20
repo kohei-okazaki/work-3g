@@ -1,16 +1,9 @@
 package jp.co.ha.business.component;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.beans.BeanUtils.*;
 
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
@@ -36,11 +29,14 @@ import jp.co.ha.business.api.node.request.HealthCheckApiRequest;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.track.HealthInfoMigrateApi;
 import jp.co.ha.business.api.track.request.HealthInfoMigrateApiRequest;
-import jp.co.ha.business.db.crud.create.ApiLogCreateService;
-import jp.co.ha.business.db.crud.create.InquiryManagementCreateService;
-import jp.co.ha.business.db.crud.read.NewsInfoSearchService;
+import jp.co.ha.business.db.crud.ApiLogCreateService;
+import jp.co.ha.business.db.crud.InquiryManagementWriteService;
+import jp.co.ha.business.db.crud.NewsInfoSearchService;
 import jp.co.ha.business.dto.ApiLogQueuePayload;
-import jp.co.ha.business.dto.InquiryDto;
+import jp.co.ha.business.inquiry.dto.InquiryDto;
+import jp.co.ha.business.inquiry.service.InquiryManagementService;
+import jp.co.ha.business.inquiry.service.impl.InquiryManagementServiceImpl;
+import jp.co.ha.business.news.service.impl.NewsPublicationServiceImpl;
 import jp.co.ha.common.aws.AwsProperties;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.aws.AwsSqsComponent;
@@ -51,6 +47,7 @@ import jp.co.ha.common.web.api.ApiConnectInfo;
 import jp.co.ha.db.entity.ApiLog;
 import jp.co.ha.db.entity.InquiryManagement;
 import jp.co.ha.db.entity.NewsInfo;
+
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -71,11 +68,12 @@ public class BusinessComponentsTest {
      *     通信ログを作成できない場合
      */
     @ParameterizedTest
-    @CsvSource({"true,", "false,死活確認に失敗しました。"})
+    @CsvSource({ "true,", "false,死活確認に失敗しました。" })
     void recordsHealthCheckOutcome(boolean up, String detail) throws BaseException {
         var reader = mock(JsonReader.class);
         var logs = new ApiLogComponent(reader, null, null, null);
-        var connection = new ApiConnectInfo().withUrlSupplier(() -> "https://api.example.test/health");
+        var connection = new ApiConnectInfo()
+                .withUrlSupplier(() -> "https://api.example.test/health");
         if (up) {
             connection.setHttpStatus(HttpStatus.OK);
         }
@@ -99,12 +97,14 @@ public class BusinessComponentsTest {
     @Test
     void recordsCalculationFailureWithoutBody() throws BaseException {
         var api = new HealthCheckApi(RestClient.builder());
-        var connection = new ApiConnectInfo().withUrlSupplier(() -> "https://calc.example.test/health");
+        var connection = new ApiConnectInfo()
+                .withUrlSupplier(() -> "https://calc.example.test/health");
         connection.setHttpStatus(HttpStatus.BAD_GATEWAY);
         var response = api.getResponse();
         response.setDetail("upstream error");
         var logs = new ApiLogComponent(null, null, null, null);
-        var event = logs.getPayload4NodeApi(api, connection, new HealthCheckApiRequest(), response, "tx-20");
+        var event = logs.getPayload4NodeApi(api, connection, new HealthCheckApiRequest(),
+                response, "tx-20");
         assertEquals("tx-20", event.transactionId());
         assertEquals(api.getApiName(), event.apiName());
         assertEquals(502, event.httpStatus());
@@ -113,30 +113,31 @@ public class BusinessComponentsTest {
     }
 
     /**
-     * 連携APIのPOST本文で移行フラグと対象レコードの識別子・日時を維持する。
+     * 連携APIの通信記録には利用者や健康情報を含む本文を残さない。
      *
      * @throws BaseException
      *     通信ログを作成できない場合
      */
     @Test
-    void preservesTrackMigrationBody() throws BaseException {
-        var api = new HealthInfoMigrateApi(RestClient.builder());
+    void omitsTrackMigrationBody() throws BaseException {
+        var api = new HealthInfoMigrateApi(RestClient.builder(), "");
         var request = new HealthInfoMigrateApiRequest();
         var item = new HealthInfoMigrateApiRequest.HealthInfo();
         item.setSeqHealthInfoId(25L);
         item.setCreatedAt(LocalDateTime.of(2026, 5, 4, 3, 2, 1));
         request.setHealthInfoList(List.of(item));
         request.setMigrateFlg(true);
-        var connection = new ApiConnectInfo().withUrlSupplier(() -> "https://track.example.test/");
+        var connection = new ApiConnectInfo()
+                .withUrlSupplier(() -> "https://track.example.test/");
         var json = JsonMapper.builder().build();
         var logs = new ApiLogComponent(new JsonReader(json), null, null, null);
 
-        var event = logs.getPayload4TrackApi(api, connection, request, api.getResponse(), "tx-21");
-        var body = json.readTree(event.body());
+        var event = logs.getPayload4TrackApi(api, connection, request, api.getResponse(),
+                "tx-21");
         assertEquals("POST", event.httpMethod());
-        assertTrue(body.path("migrate_flg").asBoolean());
-        assertEquals(25L, body.at("/health_infos/0/seq_health_info_id").asLong());
-        assertEquals("2026/05/04 03:02:01", body.at("/health_infos/0/created_at").asString());
+        assertNull(event.body());
+        assertEquals("tx-21", event.transactionId());
+        assertEquals(api.getApiName(), event.apiName());
         assertNull(event.detail());
     }
 
@@ -157,7 +158,8 @@ public class BusinessComponentsTest {
         var connection = new ApiConnectInfo();
         connection.setHttpStatus(HttpStatus.BAD_REQUEST);
         when(api.getHttpMethod()).thenReturn(HttpMethod.PUT);
-        when(api.getUri(connection, request)).thenReturn(URI.create("https://api.example.test/"));
+        when(api.getUri(connection, request))
+                .thenReturn(URI.create("https://api.example.test/"));
         var response = new HealthInfoRegistApiResponse();
         var error = new HealthInfoRegistApiResponse.ErrorInfo();
         error.setDetail("invalid input");
@@ -167,7 +169,8 @@ public class BusinessComponentsTest {
         assertEquals("PUT", event.httpMethod());
         assertEquals(400, event.httpStatus());
         assertEquals("invalid input", event.detail());
-        assertEquals("tx-22", json.readTree(event.body()).path("transaction_id").asString());
+        assertEquals("tx-22",
+                json.readTree(event.body()).path("transaction_id").asString());
         assertFalse(json.writeValueAsString(event).contains(request.getApiKey()));
     }
 
@@ -180,7 +183,7 @@ public class BusinessComponentsTest {
      *     リクエスト本文の記録有無
      */
     @ParameterizedTest
-    @CsvSource({"GET, false", "POST, true", "PUT, true"})
+    @CsvSource({ "GET, false", "POST, true", "PUT, true" })
     void storesBodyOnlyForWriteRequests(String method, boolean storesBody) {
         var service = mock(ApiLogCreateService.class);
         var logs = new ApiLogComponent(mock(JsonReader.class), service, null, null);
@@ -235,12 +238,14 @@ public class BusinessComponentsTest {
         var json = JsonMapper.builder().build();
         var logs = new ApiLogComponent(new JsonReader(json), null, null, null);
         var api = new HealthInfoRegistApi(RestClient.builder());
-        var connection = new ApiConnectInfo().withUrlSupplier(() -> "https://api.example.test/");
+        var connection = new ApiConnectInfo()
+                .withUrlSupplier(() -> "https://api.example.test/");
         var request = new HealthInfoRegistApiRequest();
         request.setTransactionId("tx-19");
         request.setHeight(new BigDecimal("170.5"));
 
-        var payload = logs.getPayload4AppApi(api, connection, request, api.getResponse(), "tx-19");
+        var payload = logs.getPayload4AppApi(api, connection, request, api.getResponse(),
+                "tx-19");
 
         var body = json.readTree(payload.body());
         assertEquals("tx-19", body.get("transaction_id").asString());
@@ -258,24 +263,29 @@ public class BusinessComponentsTest {
     void readsNewsContentFromS3InDatabaseOrder() throws BaseException {
         var search = mock(NewsInfoSearchService.class);
         var s3 = mock(AwsS3Component.class);
-        var news = new NewsComponent(new JsonReader(JsonMapper.builder().build()), null, null, search, s3,
-                null);
+        var news =
+                instantiateClass(getResolvableConstructor(NewsPublicationServiceImpl.class),
+                        new JsonReader(JsonMapper.builder().build()), null, search, s3, null);
         var newest = new NewsInfo();
         newest.setS3Key("news/latest.json");
         var older = new NewsInfo();
         older.setS3Key("news/older.json");
         when(search.findAll(any(SelectOption.class))).thenReturn(List.of(newest, older));
-        when(s3.getS3ObjectByKey("news/latest.json")).thenReturn(new ByteArrayInputStream("""
-                {"seq_news_info_id":19,"title":"最新のお知らせ","tag":{"name":"更新","color":"blue"},"extra":true}
-                """.getBytes(StandardCharsets.UTF_8)));
-        when(s3.getS3ObjectByKey("news/older.json")).thenReturn(new ByteArrayInputStream("""
-                {"seq_news_info_id":18,"title":"以前のお知らせ"}
-                """.getBytes(StandardCharsets.UTF_8)));
+        when(s3.getS3ObjectByKey("news/latest.json")).thenReturn(new ByteArrayInputStream(
+                """
+                        {"seq_news_info_id":19,"title":"最新のお知らせ","tag":{"name":"更新","color":"blue"},"extra":true}
+                        """
+                        .getBytes(StandardCharsets.UTF_8)));
+        when(s3.getS3ObjectByKey("news/older.json"))
+                .thenReturn(new ByteArrayInputStream("""
+                        {"seq_news_info_id":18,"title":"以前のお知らせ"}
+                        """.getBytes(StandardCharsets.UTF_8)));
         var page = PageRequest.of(1, 5);
 
         var result = news.getNewsList(page);
 
-        assertEquals(List.of(19L, 18L), result.stream().map(item -> item.getSeqNewsInfoId()).toList());
+        assertEquals(List.of(19L, 18L),
+                result.stream().map(item -> item.getSeqNewsInfoId()).toList());
         assertEquals("更新", result.getFirst().getTag().getName());
         assertEquals("blue", result.getFirst().getTag().getColor());
         var criteria = ArgumentCaptor.forClass(SelectOption.class);
@@ -292,10 +302,11 @@ public class BusinessComponentsTest {
      */
     @Test
     void storesInquiryBeforeNotifyingSlack() throws BaseException {
-        var create = mock(InquiryManagementCreateService.class);
+        var create = mock(InquiryManagementWriteService.class);
         var s3 = mock(AwsS3Component.class);
         var slack = mock(SlackApiComponent.class);
-        var inquiries = new InquiryComponent(null, create, null, null, null, s3, null, slack);
+        var inquiries = instantiateClass(getResolvableConstructor(InquiryManagementServiceImpl.class),
+                null, create, null, null, s3, null, slack);
 
         inquiries.regist(new InquiryDto(19L, "title", "01", "message"));
 
@@ -304,14 +315,16 @@ public class BusinessComponentsTest {
         var calls = inOrder(s3, create, slack);
         calls.verify(s3).putFile(key.capture(), eq("message"));
         calls.verify(create).create(entity.capture());
-        calls.verify(slack).sendFile(eq(SlackApiComponent.ContentType.DASHBOARD), any(byte[].class),
+        calls.verify(slack).sendFile(eq(SlackApiComponent.ContentType.DASHBOARD),
+                any(byte[].class),
                 eq(key.getValue()), eq("問い合わせ登録"), any(String.class));
         assertTrue(key.getValue().startsWith("inquiry/19/"));
         assertEquals(key.getValue(), entity.getValue().getS3Key());
         assertEquals(19L, entity.getValue().getSeqUserId());
         assertEquals("title", entity.getValue().getTitle());
         assertEquals("01", entity.getValue().getInquiryType());
-        assertEquals(InquiryComponent.Status.NOT_STARTED.getValue(), entity.getValue().getInquiryStatus());
+        assertEquals(InquiryManagementService.Status.NOT_STARTED.getValue(),
+                entity.getValue().getInquiryStatus());
         assertFalse(entity.getValue().getDeleteFlag());
     }
 
@@ -324,7 +337,8 @@ public class BusinessComponentsTest {
      */
     private ApiLogQueuePayload payload(String method) {
         var requestDate = LocalDateTime.of(2026, 5, 4, 3, 2, 1);
-        return new ApiLogQueuePayload("tx-19", "test-api", method, "https://api.example.test/",
+        return new ApiLogQueuePayload("tx-19", "test-api", method,
+                "https://api.example.test/",
                 "test-body", requestDate, 202, "accepted", requestDate.plusSeconds(1));
     }
 }

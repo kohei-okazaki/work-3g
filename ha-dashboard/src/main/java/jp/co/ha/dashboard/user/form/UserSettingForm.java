@@ -16,6 +16,7 @@ import jp.co.ha.common.validator.annotation.Flag;
 import jp.co.ha.common.validator.annotation.Length;
 import jp.co.ha.common.validator.annotation.MailAddress;
 import jp.co.ha.common.validator.annotation.Past;
+import jp.co.ha.common.validator.annotation.Password;
 import jp.co.ha.common.validator.annotation.Pattern;
 import jp.co.ha.common.web.form.BaseForm;
 
@@ -26,12 +27,15 @@ import jp.co.ha.common.web.form.BaseForm;
  */
 public class UserSettingForm implements BaseForm {
 
+    /** 変更時に本人を確認するための現パスワード */
+    @Mask
+    @NotBlank(message = "現在のパスワードが未入力です")
+    @Password(current = true, message = "現在のパスワードを確認してください")
+    private String currentPassword;
     /** パスワード */
     @Mask
     @NotBlank(message = "パスワードが未入力です")
-    @Pattern(regixPattern = RegexType.HALF_CHAR, message = "パスワードが半角英数でありません")
-    @Length(length = 2, mode = LengthMode.GREATER_EQUAL, message = "パスワードは2桁以上で入力してください")
-    @Length(length = 16, mode = LengthMode.LESS_EQUAL, message = "パスワードは16桁以下で入力してください")
+    @Password
     private String password;
     /** 削除フラグ */
     @NotBlank(message = "削除フラグが未入力です")
@@ -59,22 +63,41 @@ public class UserSettingForm implements BaseForm {
     @NotNull(message = "目標体重が未入力です")
     @Decimal(min = "1", max = "999", message = "目標体重は1kg～999kgまでの範囲が指定可能です")
     private BigDecimal goalWeight;
-    /** ヘッダ利用有無フラグ */
+    /** ヘッダーフラグ */
     @NotBlank(message = "ヘッダ利用有無フラグが未入力です")
     @Flag(message = "ヘッダ利用有無フラグの値が不正です")
     private String headerFlag;
-    /** フッタ利用有無フラグ */
+    /** フッターフラグ */
     @NotBlank(message = "フッタ利用有無フラグが未入力です")
     @Flag(message = "フッタ利用有無フラグの値が不正です")
     private String footerFlag;
-    /** マスク利用有無フラグ */
+    /** マスクフラグ */
     @NotBlank(message = "マスク利用有無フラグが未入力です")
     @Flag(message = "マスク利用有無フラグの値が不正です")
     private String maskFlag;
-    /** 囲み文字利用有無フラグ */
+    /** 囲い文字利用フラグ */
     @NotBlank(message = "囲み文字利用有無フラグが未入力です")
     @Flag(message = "囲み文字利用有無フラグの値が不正です")
     private String enclosureCharFlag;
+
+    /**
+     * 変更前の本人確認に使う入力を取得する。
+     *
+     * @return 現在のパスワード
+     */
+    public String getCurrentPassword() {
+        return currentPassword;
+    }
+
+    /**
+     * 本人確認用の入力を設定する。
+     *
+     * @param currentPassword
+     *     現在のパスワード
+     */
+    public void setCurrentPassword(String currentPassword) {
+        this.currentPassword = currentPassword;
+    }
 
     /**
      * パスワードを返す
@@ -210,57 +233,57 @@ public class UserSettingForm implements BaseForm {
     }
 
     /**
-     * ヘッダー利用フラグを返す
+     * ヘッダーフラグを返す
      *
-     * @return ヘッダー利用フラグ
+     * @return ヘッダーフラグ
      */
     public String getHeaderFlag() {
         return headerFlag;
     }
 
     /**
-     * ヘッダー利用フラグを設定する
+     * ヘッダーフラグを設定する
      *
      * @param headerFlag
-     *     ヘッダー利用フラグ
+     *     ヘッダーフラグ
      */
     public void setHeaderFlag(String headerFlag) {
         this.headerFlag = headerFlag;
     }
 
     /**
-     * フッター利用フラグを返す
+     * フッターフラグを返す
      *
-     * @return フッター利用フラグ
+     * @return フッターフラグ
      */
     public String getFooterFlag() {
         return footerFlag;
     }
 
     /**
-     * フッター利用フラグを設定する
+     * フッターフラグを設定する
      *
      * @param footerFlag
-     *     フッター利用フラグ
+     *     フッターフラグ
      */
     public void setFooterFlag(String footerFlag) {
         this.footerFlag = footerFlag;
     }
 
     /**
-     * マスク利用フラグを返す
+     * マスクフラグを返す
      *
-     * @return マスク利用フラグ
+     * @return マスクフラグ
      */
     public String getMaskFlag() {
         return maskFlag;
     }
 
     /**
-     * マスク利用フラグを設定する
+     * マスクフラグを設定する
      *
      * @param maskFlag
-     *     マスク利用フラグ
+     *     マスクフラグ
      */
     public void setMaskFlag(String maskFlag) {
         this.maskFlag = maskFlag;

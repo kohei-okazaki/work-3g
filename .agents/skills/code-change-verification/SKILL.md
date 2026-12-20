@@ -16,18 +16,19 @@ description: work-3g のソース、テスト、ビルド設定、CI、Terraform
 | Java アプリ | `bash "$v/java.sh" ha-api`。複数は空白区切りで一括指定。依存先も検証する |
 | ha-common、ha-db、ha-business、親 POM、Java 共通設定 | `bash "$v/java.sh" --all` で依存元を含める |
 | Track、計算 API | `bash "$v/python.sh" ha_track` または `ha-calc-api`。共通変更は `--all` |
-| ha-root/front | `bash "$v/frontend.sh"`。管理 API の契約変更では Java と双方を検証する |
+| ha-root-front | `bash "$v/frontend.sh"`。管理 API の契約変更では Java と双方を検証する |
 | Terraform | `bash "$v/terraform.sh" 01_applications` または `02_analytics`。出力の受け渡しや共通変更は `--all` |
 | 共通検証基盤、影響不明、全体確認 | `bash "$v/all.sh"`。スクリプト変更時は `bash "$v/test.sh"` も実行する |
 | 文書のみ | リンク・記述と実装の整合、必要な表示確認に絞る。テストが読む OpenAPI 等は契約変更として扱う |
 
 ## 追加検証と判定
 
+- Java の依存・配置を変更した場合は、標準検証の Surefire レポートで対象モジュールの `*ArchitectureTest` が実行されたことを確認する。
 - 不具合は再現入力・前提・期待結果を回帰テストに残し、修正前の失敗と修正後の成功を確認する。Nuxt ソース変更時は関連単体テストを追加・更新する。API・画面契約は正常、境界、異常、エラー時に書き込み・送信がないことも検証する。
 - 標準検証に含まれない結合・E2E・セキュリティテストも影響に応じて実行する。[結合テスト手順](../../../ha-docs/content/04_plans/1275-phase2/plan.md)を参照し、DB やブラウザーでの再現に必要なテストを省略しない。対象外のツールやサービスも固有の検証を補う。
 - 終了コード、件数・スキップ、解析結果、カバレッジと対象レポートを確認する。失敗は該当ステップを `--verbose` とレポートで切り分け、仕様に照らして実装・テスト・環境の原因を修正し、失敗分と関連範囲を再実行する。カバレッジ不足には未検証の振る舞いのテストを追加する。
 - 新規指摘はコードで直す。解消した既知指摘・ESLint 抑制は一覧から除き、レビューで解消箇所を示す。下限変更には同条件の実測値を提示する。
-- Entity、Key、Example、Mapper も通常の解析対象とする。Mapper の変更時は XML、呼び出し元、Batch の queryId を照合し、[契約テストと専用 MySQL の手順](../../../ha-db/coverage.md)で SQL と実行結果を検証する。
+- MyBatis 変更時は [DB 規約](../../guidelines/database.md#テスト品質検証) で検証項目を決める。Mapper と XML、呼び出し元、Batch の `queryId` を照合し、上表の Java 検証に [専用 MySQL の結合テスト](../../../ha-db/coverage.md#実行方法) を追加する。標準検証が除外する `integration` の実行件数とスキップを別に確認する。
 
 ## 完了条件
 

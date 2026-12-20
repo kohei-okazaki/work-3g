@@ -66,6 +66,30 @@
     </module>
     <module name="TypeName" />
     <module name="MethodName" />
+    <!-- コンストラクタを除き、同一クラスのメソッドは公開範囲の広い順に宣言する。 -->
+    <module name="MatchXpath">
+      <property name="id" value="MethodVisibilityOrder" />
+      <property name="query" value="//OBJBLOCK[not(parent::INTERFACE_DEF)]/METHOD_DEF[
+        (MODIFIERS/LITERAL_PUBLIC and preceding-sibling::METHOD_DEF[not(MODIFIERS/LITERAL_PUBLIC)]) or
+        (MODIFIERS/LITERAL_PROTECTED and preceding-sibling::METHOD_DEF[not(MODIFIERS/LITERAL_PUBLIC or MODIFIERS/LITERAL_PROTECTED)]) or
+        (not(MODIFIERS/LITERAL_PRIVATE) and preceding-sibling::METHOD_DEF[MODIFIERS/LITERAL_PRIVATE])
+      ]/IDENT" />
+      <message key="matchxpath.match" value="メソッドは public、protected、修飾子なし、private の順に定義してください。" />
+    </module>
+    <module name="MatchXpath">
+      <property name="id" value="ServiceComponentFieldName" />
+      <property name="query" value="//OBJBLOCK/VARIABLE_DEF[not(MODIFIERS/LITERAL_STATIC)]/IDENT[
+        (../TYPE/IDENT[matches(@text, 'Service(Impl)?$')] and not(matches(@text, '^[a-z].*Service$'))) or
+        (../TYPE/IDENT[ends-with(@text, 'Component')] and
+          (if (../TYPE/IDENT/@text = 'SlackApiComponent') then @text != 'slack'
+           else if (../TYPE/IDENT/@text = 'AwsS3Component') then @text != 's3'
+           else if (../TYPE/IDENT/@text = 'AwsSesComponent') then @text != 'ses'
+           else if (../TYPE/IDENT/@text = 'AwsSqsComponent') then @text != 'sqs'
+           else if (../TYPE/IDENT/@text = 'AwsSystemsManagerComponent') then @text != 'ssm'
+           else not(matches(@text, '^[a-z].*Component$'))))
+      ]" />
+      <message key="matchxpath.match" value="フィールド名に Service・Component を付けてください。Slack API、S3、SES、SQS、Systems Manager には slack、s3、ses、sqs、ssm を使用してください。" />
+    </module>
     <!-- 同名のコンストラクタ引数から受け取るフィールドは final でも lowerCamelCase とする。 -->
     <module name="MatchXpath">
       <property name="id" value="MemberName" />
@@ -90,8 +114,12 @@
 
     <module name="UnusedImports" />
     <module name="RedundantImport" />
-    <module name="AvoidStarImport">
-      <property name="excludes" value="org.junit.jupiter.api.Assertions,org.mockito.Mockito" />
+    <module name="AvoidStarImport" />
+    <!-- テストでは宣言元を問わず static import のワイルドカードを許可する。 -->
+    <module name="SuppressionXpathSingleFilter">
+      <property name="checks" value="AvoidStarImportCheck$" />
+      <property name="files" value="(^|[/\\])src[/\\]test[/\\]java[/\\]" />
+      <property name="query" value="/COMPILATION_UNIT/STATIC_IMPORT/DOT[STAR]" />
     </module>
   </module>
 </module>

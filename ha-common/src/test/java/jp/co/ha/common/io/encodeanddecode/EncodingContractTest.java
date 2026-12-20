@@ -1,8 +1,6 @@
 package jp.co.ha.common.io.encodeanddecode;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.UnsupportedEncodingException;
 
@@ -31,19 +29,23 @@ public class EncodingContractTest {
      *     テスト値をハッシュ化できない場合
      */
     @Test
-    void injectsEachEncoderByQualifier() throws UnsupportedEncodingException, BaseException {
+    void injectsEachEncoderByQualifier()
+            throws UnsupportedEncodingException, BaseException {
         try (var context = new AnnotationConfigApplicationContext(
                 Base64EncodeAndDecoder.class, UrlEncodeAndDecoder.class,
                 Sha256HashEncoder.class, EncoderClient.class)) {
             EncoderClient client = context.getBean(EncoderClient.class);
             assertEquals("44GC", client.base64.encode("あ", Charset.UTF_8));
             assertEquals("あ", client.base64.decode("44GC", Charset.UTF_8));
-            assertThrows(IllegalArgumentException.class, () -> client.base64.decode("?", Charset.UTF_8));
+            assertThrows(IllegalArgumentException.class,
+                    () -> client.base64.decode("?", Charset.UTF_8));
             assertEquals("%E3%81%82+%26", client.url.encode("あ &", Charset.UTF_8));
             assertEquals("あ &", client.url.decode("%E3%81%82+%26", Charset.UTF_8));
-            assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            assertEquals(
+                    "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
                     client.sha256.encode("ab", "c"));
-            assertNotEquals(client.sha256.encode("ab", "c"), client.sha256.encode("ab", "d"));
+            assertNotEquals(client.sha256.encode("ab", "c"),
+                    client.sha256.encode("ab", "d"));
         }
     }
 
@@ -70,7 +72,8 @@ public class EncodingContractTest {
          * @param sha256
          *     ソルト付きのSHA-256ハッシュに利用するエンコーダー。
          */
-        public EncoderClient(@Base64 BaseEncodeAndDecoder base64, @Url BaseEncodeAndDecoder url,
+        public EncoderClient(@Base64 BaseEncodeAndDecoder base64,
+                @Url BaseEncodeAndDecoder url,
                 @Sha256 HashEncoder sha256) {
             this.base64 = base64;
             this.url = url;

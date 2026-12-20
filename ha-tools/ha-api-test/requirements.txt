@@ -1,2 +1,4 @@
 pytest==9.1.1
 requests==2.34.2
+# requests の既存環境でも CVE-2026-144304 対応後の CA バンドルを使用する。
+certifi>=2026.10.19

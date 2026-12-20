@@ -10,7 +10,7 @@
 | [checkstyle.xml](../../../../ha-tools/config/checkstyle/checkstyle.xml) | Javadocの有無・位置・タグ、クラスの `public`、型・メソッド・フィールド・定数・recordコンポーネントの命名、型とファイル名の一致、import、タブ、ファイル末尾の改行を検査する。クラスの `@version` は `1.0.0` を要求する。 |
 | [checkstyle.xml](../../../../ha-tools/config/checkstyle/checkstyle.xml)・[suppressions.xml](../../../../ha-tools/config/checkstyle/suppressions.xml) | `target/generated-sources`、`target/generated-test-sources` と、`ha-db` の 当時の生成マーカーを持つ64ファイルに対応するパスを `checkstyle.xml` で解析前に除外する。`suppressions.xml` は空の抑制設定として参照する。 |
 | [Java用buildspec](../../../../ha-infra/ci/buildspec-java-ci.yml) | Mavenの到達フェーズを `test` から `verify` に変更する。`-Dgroups=!integration` とJUnitレポート設定を維持する。 |
-| [ローカル用Compose設定](../../../../ha-build/docker/docker-compose.yml) | Mavenの `install` を実行するJavaサービスに、`ha-tools/config/checkstyle` を読み取り専用でマウントする。 |
+| [ローカル用Compose設定](../../../../ha-tools/docker/docker-compose.yml) | Mavenの `install` を実行するJavaサービスに、`ha-tools/config/checkstyle` を読み取り専用でマウントする。 |
 | [AGENTS.md](../../../../AGENTS.md) | Java編集後に対象モジュールで解析を実行し、変更箇所の違反を修正する手順を追記する。 |
 
 標準チェックで判定できない日本語やコメント内容の品質、フィールドコメントの要件、ダイヤモンド演算子とRaw型の判断、変更時点に応じたJavadoc更新は、引き続きAGENTS.mdに従う。`@throws` は宣言と構文から判断できる範囲を解析する。

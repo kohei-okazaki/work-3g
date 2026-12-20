@@ -1,12 +1,10 @@
 package jp.co.ha.api.healthinfo.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -36,19 +34,22 @@ import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
 
 import jp.co.ha.api.exception.RestApiExceptionHandler;
-import jp.co.ha.business.api.healthinfoapp.service.impl.HealthInfoRegistServiceImpl;
+import jp.co.ha.api.healthinfo.service.impl.HealthInfoRegistApiServiceImpl;
 import jp.co.ha.business.api.node.response.BasicHealthInfoCalcApiResponse;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.component.BasicHealthInfoCalcApiComponent;
-import jp.co.ha.business.component.UserComponent;
-import jp.co.ha.business.db.crud.create.HealthInfoCreateService;
-import jp.co.ha.business.db.crud.read.BmiRangeMtSearchService;
+import jp.co.ha.business.db.crud.BmiRangeMtSearchService;
+import jp.co.ha.business.db.crud.HealthInfoWriteService;
+import jp.co.ha.business.healthinfo.calculator.HealthMeasurementCalculator;
+import jp.co.ha.business.healthinfo.service.impl.HealthApiAccessServiceImpl;
+import jp.co.ha.business.healthinfo.service.impl.HealthRegistrationServiceImpl;
+import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.db.entity.BmiRangeMt;
+import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.db.entity.HealthInfo;
-import jp.co.ha.db.entity.User;
 
 /**
  * 実際のMVCのJSON応答と、詳細設計にある健康管理APIのOpenAPI定義を照合する。
@@ -58,28 +59,29 @@ import jp.co.ha.db.entity.User;
 @Tag("integration")
 public class HealthInfoOpenApiIntegrationTest {
 
+    /** OpenAPIとMVCで使用する登録ルートのテンプレート。 */
+    private static final String HEALTH_INFO_PATH = "/api/{seq_user_id}/healthinfo";
+    /** 利用者のAPIキーを照合するためのテスト用固定値。 */
+    private static final String API_KEY = "0123456789abcdef".repeat(4);
+
     /** このテストの検証に使うファクトリー。 */
     private ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
+    /** OpenAPI 3.1のJSON Schema方言を検証するレジストリー。 */
+    private final SchemaRegistry SCHEMAS = SchemaRegistry
+            .withDefaultDialect(SpecificationVersion.DRAFT_2020_12);
+    /** 登録サービスが最終的に保存処理へ到達したことを確認するモック。 */
+    private HealthInfoWriteService healthInfoWriteService = mock(
+            HealthInfoWriteService.class);
+    /** リポジトリのOpenAPI定義を読み込んだツリー。 */
+    private JsonNode openApi;
+    /** 実コントローラーと例外ハンドラーを呼び出すMVC。 */
+    private MockMvc mvc;
 
     /** テスト実行後にバリデーションのリソースを解放する。 */
     @AfterEach
     void closeValidatorFactory() {
         validatorFactory.close();
     }
-
-    /** OpenAPIとMVCで使用する登録ルートのテンプレート。 */
-    private static final String HEALTH_INFO_PATH = "/api/{seq_user_id}/healthinfo";
-    /** 利用者のAPIキーを照合するためのテスト用固定値。 */
-    private static final String API_KEY = "0123456789abcdef".repeat(4);
-
-    /** OpenAPI 3.1のJSON Schema方言を検証するレジストリー。 */
-    private final SchemaRegistry SCHEMAS = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12);
-    /** 登録サービスが最終的に保存処理へ到達したことを確認するモック。 */
-    private final HealthInfoCreateService CREATE_SERVICE = mock(HealthInfoCreateService.class);
-    /** リポジトリのOpenAPI定義を読み込んだツリー。 */
-    private JsonNode openApi;
-    /** 実コントローラーと例外ハンドラーを呼び出すMVC。 */
-    private MockMvc mvc;
 
     /**
      * 定義を読み込み、外部依存を差し替えたMVCを用意する。
@@ -91,11 +93,15 @@ public class HealthInfoOpenApiIntegrationTest {
      */
     @BeforeEach
     void setUp() throws IOException, BaseException {
-        try (var stream = new ClassPathResource("contracts/health-api/openapi.yaml").getInputStream()) {
+        try (var stream = new ClassPathResource("contracts/health-api/openapi.yaml")
+                .getInputStream()) {
             openApi = new YAMLMapper().readTree(stream);
         }
-        var controller = new HealthInfoRegistApiController(new BeanValidator(validatorFactory.getValidator()), registrationService());
-        var advice = new RestApiExceptionHandler(new StaticMessageSource(), mock(SlackApiComponent.class));
+        var controller = new HealthInfoRegistApiController(
+                new BeanValidator(validatorFactory.getValidator()),
+                registrationService());
+        var advice = new RestApiExceptionHandler(new StaticMessageSource(),
+                mock(SlackApiComponent.class));
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(advice).build();
     }
@@ -119,7 +125,7 @@ public class HealthInfoOpenApiIntegrationTest {
                 .andExpect(matchesResponse(HEALTH_INFO_PATH, "post"))
                 .andExpect(jsonPath("$.account.seq_user_id").value(1))
                 .andExpect(jsonPath("$.health_info.seq_health_info_id").value(100));
-        verify(CREATE_SERVICE).create(any(HealthInfo.class));
+        verify(healthInfoWriteService).create(any(HealthInfo.class));
     }
 
     /**
@@ -131,7 +137,8 @@ public class HealthInfoOpenApiIntegrationTest {
     @Test
     void invalidRegistrationMatchesOpenApiError() throws Exception {
         String incomplete = "{\"weight\":65.2}";
-        var requestSchema = jsonSchema(operation(HEALTH_INFO_PATH, "post").path("requestBody"));
+        var requestSchema = jsonSchema(
+                operation(HEALTH_INFO_PATH, "post").path("requestBody"));
         assertFalse(requestSchema.validate(incomplete, InputFormat.JSON).isEmpty());
 
         mvc.perform(post(HEALTH_INFO_PATH, 1L).header("Api-Key", API_KEY)
@@ -139,7 +146,7 @@ public class HealthInfoOpenApiIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesResponse(HEALTH_INFO_PATH, "post"))
                 .andExpect(jsonPath("$.error.code").value("CW0017"));
-        verifyNoInteractions(CREATE_SERVICE);
+        verifyNoInteractions(healthInfoWriteService);
     }
 
     /**
@@ -149,9 +156,9 @@ public class HealthInfoOpenApiIntegrationTest {
      * @throws BaseException
      *     計算APIのスタブを準備できない場合
      */
-    private HealthInfoRegistServiceImpl registrationService() throws BaseException {
-        var users = mock(UserComponent.class);
-        var user = new User();
+    private HealthInfoRegistApiServiceImpl registrationService() throws BaseException {
+        var users = mock(UserAccountService.class);
+        var user = new DashboardUserInfo();
         user.setApiKey(API_KEY);
         when(users.findApiUsableById(1L)).thenReturn(Optional.of(user));
         var log = mock(ApiLogComponent.class);
@@ -162,7 +169,8 @@ public class HealthInfoOpenApiIntegrationTest {
         metrics.setBmi(new BigDecimal("22.428"));
         metrics.setStandardWeight(new BigDecimal("63.954"));
         calculated.setBasicHealthInfo(metrics);
-        when(calculator.callBasicHealthInfoCalcApi(any(), eq("contract-transaction"))).thenReturn(calculated);
+        when(calculator.callBasicHealthInfoCalcApi(any(), eq("contract-transaction")))
+                .thenReturn(calculated);
         var ranges = mock(BmiRangeMtSearchService.class);
         var range = new BmiRangeMt();
         range.setSeqBmiRangeMtId(1L);
@@ -173,8 +181,11 @@ public class HealthInfoOpenApiIntegrationTest {
             HealthInfo info = call.getArgument(0);
             info.setSeqHealthInfoId(100L);
             return null;
-        }).when(CREATE_SERVICE).create(any(HealthInfo.class));
-        var service = new HealthInfoRegistServiceImpl(users, CREATE_SERVICE, ranges, log, calculator);
+        }).when(healthInfoWriteService).create(any(HealthInfo.class));
+        var service =
+                new HealthInfoRegistApiServiceImpl(new HealthApiAccessServiceImpl(users),
+                        new HealthRegistrationServiceImpl(log,
+                                new HealthMeasurementCalculator(ranges, calculator), healthInfoWriteService));
         return service;
     }
 
@@ -189,7 +200,8 @@ public class HealthInfoOpenApiIntegrationTest {
      */
     private JsonNode operation(String path, String method) {
         var operation = openApi.path("paths").path(path).path(method);
-        assertTrue(operation.isObject(), () -> "OpenAPI operation is missing: " + method + " " + path);
+        assertTrue(operation.isObject(),
+                () -> "OpenAPI operation is missing: " + method + " " + path);
         return operation;
     }
 
@@ -206,8 +218,10 @@ public class HealthInfoOpenApiIntegrationTest {
         return result -> {
             var response = result.getResponse();
             assertNotNull(response.getContentType());
-            assertTrue(MediaType.APPLICATION_JSON.isCompatibleWith(MediaType.parseMediaType(response.getContentType())));
-            var content = operation(path, method).path("responses").path(Integer.toString(response.getStatus()));
+            assertTrue(MediaType.APPLICATION_JSON.isCompatibleWith(
+                    MediaType.parseMediaType(response.getContentType())));
+            var content = operation(path, method).path("responses")
+                    .path(Integer.toString(response.getStatus()));
             if (content.has("$ref")) {
                 var reference = content.get("$ref").asText();
                 assertTrue(reference.startsWith("#/"), reference);

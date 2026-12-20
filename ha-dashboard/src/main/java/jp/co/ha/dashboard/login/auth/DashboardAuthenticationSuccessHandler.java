@@ -10,9 +10,11 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 
-import jp.co.ha.business.component.annotation.MultiSubmitToken;
 import jp.co.ha.common.aws.AwsS3Component.AwsS3Key;
 import jp.co.ha.common.system.SessionComponent;
+import jp.co.ha.dashboard.security.DashboardAuthInfo;
+import jp.co.ha.dashboard.security.DashboardSession;
+import jp.co.ha.dashboard.security.MultiSubmitToken;
 
 /**
  * 健康管理ダッシュボード認証成功時のハンドラークラス
@@ -23,17 +25,17 @@ import jp.co.ha.common.system.SessionComponent;
 public class DashboardAuthenticationSuccessHandler
         extends SavedRequestAwareAuthenticationSuccessHandler {
 
-    /** ログイン済みの利用者 ID を保持するセッション属性名 */
+    /** ログイン済みのユーザIDを保持するセッション属性名 */
     public static final String SESSION_KEY_SEQ_USER_ID = "seqUserId";
 
-    /** 認証済みの利用者 ID をセッションに保存するコンポーネント */
+    /** 認証済みのユーザIDをセッションに保存するコンポーネント */
     private final SessionComponent sessionComponent;
 
     /**
      * ログイン成功時にダッシュボードのトップ画面へ遷移するよう設定する。
      *
      * @param sessionComponent
-     *     認証済みの利用者 ID をセッションに保存するコンポーネント
+     *     認証済みのユーザIDをセッションに保存するコンポーネント
      */
     DashboardAuthenticationSuccessHandler(SessionComponent sessionComponent) {
         this.sessionComponent = sessionComponent;
@@ -50,6 +52,8 @@ public class DashboardAuthenticationSuccessHandler
             // 同じブラウザで再ログインしても前の利用者の確認内容を引き継がない。
             var session = request.getSession();
             session.removeAttribute(MultiSubmitToken.TOKEN_NAME);
+            session.removeAttribute(DashboardSession.RECOVERY_SESSION);
+            session.removeAttribute(DashboardAuthenticationFailureHandler.LOGIN_ERROR_MESSAGE_KEY);
             if (session.getAttribute(SESSION_KEY_SEQ_USER_ID) instanceof Long previousId) {
                 session.removeAttribute(AwsS3Key.HEALTHINFO_FILE_REGIST.getValue() + "/" + previousId);
             }

@@ -41,7 +41,7 @@ public class HealthInfoFileRegistReader
     /** 入力ファイルの配置先を取得するバッチ設定 */
     private final BatchProperties prop;
     /** 登録要求ごとにトランザクションIDを採番するコンポーネント */
-    private final ApiLogComponent component;
+    private final ApiLogComponent apiLogComponent;
     /** 直近の入力ファイルから作成した未処理の登録要求 */
     private Deque<HealthInfoRegistApiRequest> buffer = new ArrayDeque<>();
     /** 入力ディレクトリから列挙した読み込み対象ファイル */
@@ -54,17 +54,17 @@ public class HealthInfoFileRegistReader
      *
      * @param prop
      *     入力ファイルの配置先を取得するバッチ設定
-     * @param component
+     * @param apiLogComponent
      *     登録要求ごとにトランザクションIDを採番するコンポーネント
      * @param jsonReader
      *     健康情報の入力ファイルをDTOへ変換するJSONリーダー
      */
-    HealthInfoFileRegistReader(BatchProperties prop, ApiLogComponent component,
+    HealthInfoFileRegistReader(BatchProperties prop, ApiLogComponent apiLogComponent,
             JsonReader jsonReader) {
         setName(this.getClass().getName());
 
         this.prop = prop;
-        this.component = component;
+        this.apiLogComponent = apiLogComponent;
         this.jsonReader = jsonReader;
     }
 
@@ -138,7 +138,7 @@ public class HealthInfoFileRegistReader
         // 体重
         request.setWeight(healthInfoJson.getWeight());
         // トランザクションID
-        request.setTransactionId(component.transactionId());
+        request.setTransactionId(apiLogComponent.transactionId());
 
         return request;
     }

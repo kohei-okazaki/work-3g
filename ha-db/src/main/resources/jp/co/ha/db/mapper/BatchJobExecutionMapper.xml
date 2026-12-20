@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.BatchJobExecutionMapper">
+
+  <resultMap id="BaseResultMap" type="jp.co.ha.db.dto.CustomJobData">
+    <constructor>
+      <arg name="jobInstanceId" column="JOB_INSTANCE_ID" javaType="_long" jdbcType="BIGINT" />
+      <arg name="startTime" column="START_TIME" javaType="java.time.LocalDateTime" jdbcType="TIMESTAMP" />
+      <arg name="endTime" column="END_TIME" javaType="java.time.LocalDateTime" jdbcType="TIMESTAMP" />
+      <arg name="status" column="STATUS" javaType="java.lang.String" jdbcType="VARCHAR" />
+      <arg name="jobName" column="JOB_NAME" javaType="java.lang.String" jdbcType="VARCHAR" />
+      <arg name="parameterName" column="PARAMETER_NAME" javaType="java.lang.String" jdbcType="VARCHAR" />
+      <arg name="parameterValue" column="PARAMETER_VALUE" javaType="java.lang.String" jdbcType="VARCHAR" />
+    </constructor>
+  </resultMap>
+
+  <!-- 日次分析用の5引数コンストラクタは型と引数順で指定する。 -->
+  <resultMap id="DailyResultMap" type="jp.co.ha.db.dto.CustomJobData">
+    <constructor>
+      <arg column="JOB_INSTANCE_ID" javaType="_long" jdbcType="BIGINT" />
+      <arg column="START_TIME" javaType="java.time.LocalDateTime" jdbcType="TIMESTAMP" />
+      <arg column="END_TIME" javaType="java.time.LocalDateTime" jdbcType="TIMESTAMP" />
+      <arg column="STATUS" javaType="java.lang.String" jdbcType="VARCHAR" />
+      <arg column="JOB_NAME" javaType="java.lang.String" jdbcType="VARCHAR" />
+    </constructor>
+  </resultMap>
+
+  <select id="selectPageable" parameterType="org.springframework.data.domain.Pageable" resultMap="BaseResultMap">
+    <bind name="page" value="@jp.co.ha.common.db.SelectOption@requirePage(_parameter)" />
+    SELECT
+        BJE.JOB_INSTANCE_ID
+      , BJE.START_TIME
+      , BJE.END_TIME
+      , BJE.STATUS
+      , BJI.JOB_NAME
+      , BJEP.PARAMETER_NAME
+      , BJEP.PARAMETER_VALUE
+    FROM (
+      SELECT JOB_EXECUTION_ID, JOB_INSTANCE_ID, START_TIME, END_TIME, STATUS
+      FROM BATCH_JOB_EXECUTION
+      ORDER BY START_TIME DESC, JOB_INSTANCE_ID, JOB_EXECUTION_ID
+      LIMIT #{page.offset}, #{page.pageSize}
+    ) BJE
+      LEFT OUTER JOIN BATCH_JOB_INSTANCE BJI
+        ON BJE.JOB_INSTANCE_ID = BJI.JOB_INSTANCE_ID
+      LEFT OUTER JOIN BATCH_JOB_EXECUTION_PARAMS BJEP
+        ON BJE.JOB_EXECUTION_ID = BJEP.JOB_EXECUTION_ID
+        AND BJEP.PARAMETER_NAME <![CDATA[<>]]> 'run.id'
+    ORDER BY BJE.START_TIME DESC, BJE.JOB_INSTANCE_ID, BJE.JOB_EXECUTION_ID, BJEP.PARAMETER_NAME
+  </select>
+
+  <select id="count">
+    SELECT COUNT(*) FROM BATCH_JOB_EXECUTION
+  </select>
+
+  <select id="selectByCreateTime" parameterType="map" resultMap="DailyResultMap">
+    <bind name="_skiprows" value="@jp.co.ha.db.BatchPaging@offset(_parameter)" />
+    SELECT
+      <!-- BATCH_JOB_EXECUTION -->
+        BJE.JOB_INSTANCE_ID
+      , BJE.START_TIME
+      , BJE.END_TIME
+      , BJE.STATUS
+      <!-- BATCH_JOB_INSTANCE -->
+      , BJI.JOB_NAME
+    FROM
+      BATCH_JOB_EXECUTION BJE
+      LEFT OUTER JOIN BATCH_JOB_INSTANCE BJI
+        ON BJE.JOB_INSTANCE_ID = BJI.JOB_INSTANCE_ID
+    WHERE
+      BJE.CREATE_TIME BETWEEN #{from} AND #{to}
+      AND BJE.END_TIME IS NOT NULL
+    ORDER BY
+      BJE.JOB_INSTANCE_ID, BJE.JOB_EXECUTION_ID
+    LIMIT
+      #{_skiprows},
+      #{_pagesize}
+  </select>
+</mapper>

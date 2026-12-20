@@ -18,8 +18,6 @@ import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -37,16 +35,16 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.view.RedirectView;
 import org.springframework.web.util.WebUtils;
 
-import jp.co.ha.business.recovery.AccountRecoveryService;
 import jp.co.ha.business.recovery.RecoveryDeniedException;
 import jp.co.ha.business.recovery.RecoveryGrant;
-import jp.co.ha.business.recovery.RecoveryMailQueueService;
 import jp.co.ha.business.recovery.RecoverySecrets;
 import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.web.controller.BaseWebController;
+import jp.co.ha.dashboard.security.DashboardSession;
 import jp.co.ha.dashboard.user.form.UserRecoveryForm;
 import jp.co.ha.dashboard.user.form.UserRecoveryMailAddressInputForm;
+import jp.co.ha.dashboard.user.service.UserRecoveryService;
 
 /**
  * メール受付、回復セッションの確立、確認画面、更新確定までのパスワード再設定画面を扱う。
@@ -60,31 +58,22 @@ public class UserRecoveryController implements BaseWebController {
     /** 回復経路の基盤障害をリクエスト情報なしで記録するロガー */
     private static final Logger LOG = LoggerFactory
             .getLogger(UserRecoveryController.class);
-    /** 対象に限定された回復状態を格納するセッション属性名 */
-    private static final String RECOVERY_SESSION = UserRecoveryController.class.getName()
-            + ".recovery";
     /** 受付フォームの画面モデル名 */
     private static final String MAIL_FORM = "userRecoveryMailAddressInputForm";
     /** 入力した秘密値を保持するフォームの一時バインド名 */
     private static final String PASSWORD_FORM = "userRecoveryForm";
 
-    /** 回復対象とトークンをDBで検証し、パスワードを更新するサービス */
-    private final AccountRecoveryService recoveryService;
-    /** メール受付の制限と非同期送信依頼を処理するサービス */
-    private final RecoveryMailQueueService mailQueue;
+    /** 回復申請の受付と再設定 */
+    private final UserRecoveryService userRecoveryService;
 
     /**
-     * 画面処理に必要な回復手続きとメール受付の依存先を設定する。
+     * 処理に必要な依存関係を初期化する。
      *
-     * @param recoveryService
-     *     回復トークンの照合とパスワード更新
-     * @param mailQueue
-     *     受付用の共有キューと発行制限
+     * @param userRecoveryService
+     *     回復申請の受付と再設定
      */
-    public UserRecoveryController(AccountRecoveryService recoveryService,
-            RecoveryMailQueueService mailQueue) {
-        this.recoveryService = recoveryService;
-        this.mailQueue = mailQueue;
+    public UserRecoveryController(UserRecoveryService userRecoveryService) {
+        this.userRecoveryService = userRecoveryService;
     }
 
     /**
@@ -125,7 +114,7 @@ public class UserRecoveryController implements BaseWebController {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             model.addAttribute("isInputMailAddress", true);
         } else {
-            mailQueue.requestMail(form.getMailAddress(), request.getRemoteAddr());
+            userRecoveryService.requestMail(form.getMailAddress(), request.getRemoteAddr());
             model.addAttribute("isSendMailAddress", true);
         }
         return getView(model, ACCOUNT_RECOVERY_INDEX);
@@ -134,7 +123,7 @@ public class UserRecoveryController implements BaseWebController {
     /**
      * メールリンクから回復を開始し、クエリを含まない入力URLへ移動する。
      *
-     * @param userId
+     * @param rawSeqUserId
      *     URLの対象ユーザID
      * @param token
      *     メールリンクに付いたトークン。クエリなしの場合はnull
@@ -147,40 +136,37 @@ public class UserRecoveryController implements BaseWebController {
      *     発行制限または回復状態の確認に失敗した場合
      */
     @GetMapping("/edit/{seq_user_id}")
-    public ModelAndView edit(@PathVariable("seq_user_id") String userId,
+    public ModelAndView edit(@PathVariable("seq_user_id") String rawSeqUserId,
             @RequestParam(name = "token", required = false) String token,
             HttpServletRequest request, Model model) {
-        long id = parseUserId(userId);
+        long seqUserId = parseUserId(rawSeqUserId);
         if (token != null) {
-            if (!mailQueue.allowLinkCheck(request.getRemoteAddr())) {
-                throw new RecoveryDeniedException();
-            }
-            RecoveryGrant grant = recoveryService.openLink(id, token);
+            RecoveryGrant grant = userRecoveryService.openLink(seqUserId, token, request.getRemoteAddr());
             HttpSession session = request.getSession();
             synchronized (WebUtils.getSessionMutex(session)) {
                 request.changeSessionId();
-                session.setAttribute(RECOVERY_SESSION,
+                session.setAttribute(DashboardSession.RECOVERY_SESSION,
                         new RecoverySession(grant, null, null));
             }
             return new ModelAndView(
-                    redirect(ACCOUNT_RECOVERY_EDIT.getRedirectPath() + "/" + id));
+                    redirect(ACCOUNT_RECOVERY_EDIT.getRedirectPath() + "/" + seqUserId));
         }
 
         HttpSession session = requireSession(request);
         synchronized (WebUtils.getSessionMutex(session)) {
-            RecoveryGrant grant = requireState(session, id).grant();
-            recoveryService.checkGrant(grant);
-            session.setAttribute(RECOVERY_SESSION,
+            RecoveryGrant grant = requireState(session, seqUserId).grant();
+            userRecoveryService.checkGrant(grant);
+            session.setAttribute(DashboardSession.RECOVERY_SESSION,
                     new RecoverySession(grant, null, null));
         }
-        model.addAttribute("recoveryUserId", id);
+        model.addAttribute("recoveryUserId", seqUserId);
         return new ModelAndView(getView(model, ACCOUNT_RECOVERY_EDIT), model.asMap());
     }
 
     /**
      * 回復対象を再検証してからパスワードを確認し、保存用ハッシュをセッション内に保持する。
      *
-     * @param userId
+     * @param rawSeqUserId
      *     URLの対象ユーザID
      * @param form
      *     新しいパスワードと確認用パスワード
@@ -195,22 +181,22 @@ public class UserRecoveryController implements BaseWebController {
      * @return パスワード入力または確認ビュー
      */
     @PostMapping("/confirm/{seq_user_id}")
-    public String confirm(@PathVariable("seq_user_id") String userId,
+    public String confirm(@PathVariable("seq_user_id") String rawSeqUserId,
             @Valid @ModelAttribute(PASSWORD_FORM) UserRecoveryForm form,
             BindingResult binding,
             HttpServletRequest request, HttpServletResponse response, Model model) {
         model.asMap().remove(PASSWORD_FORM);
         model.asMap().remove(BindingResult.MODEL_KEY_PREFIX + PASSWORD_FORM);
-        long id = parseUserId(userId);
+        long seqUserId = parseUserId(rawSeqUserId);
         HttpSession session = requireSession(request);
         synchronized (WebUtils.getSessionMutex(session)) {
-            RecoveryGrant grant = requireState(session, id).grant();
-            session.setAttribute(RECOVERY_SESSION,
+            RecoveryGrant grant = requireState(session, seqUserId).grant();
+            session.setAttribute(DashboardSession.RECOVERY_SESSION,
                     new RecoverySession(grant, null, null));
-            model.addAttribute("recoveryUserId", id);
+            model.addAttribute("recoveryUserId", seqUserId);
             if (binding.hasErrors()
                     || !Objects.equals(form.getPassword(), form.getConfirmPassword())) {
-                recoveryService.checkGrant(grant);
+                userRecoveryService.checkGrant(grant);
                 List<String> errors = binding.hasErrors()
                         ? binding.getAllErrors().stream()
                                 .map(ObjectError::getDefaultMessage).distinct().toList()
@@ -220,9 +206,9 @@ public class UserRecoveryController implements BaseWebController {
                 return getView(model, ACCOUNT_RECOVERY_EDIT);
             }
 
-            var confirmation = recoveryService.preparePassword(grant, form.getPassword());
+            var confirmation = userRecoveryService.preparePassword(grant, form.getPassword());
             String confirmationId = RecoverySecrets.newToken();
-            session.setAttribute(RECOVERY_SESSION,
+            session.setAttribute(DashboardSession.RECOVERY_SESSION,
                     new RecoverySession(grant, confirmationId,
                             confirmation.passwordHash()));
             model.addAttribute("confirmationId", confirmationId);
@@ -234,7 +220,7 @@ public class UserRecoveryController implements BaseWebController {
     /**
      * 確認済みの回復状態を使って更新を確定し、更新後にログイン画面へ遷移する。
      *
-     * @param userId
+     * @param rawSeqUserId
      *     URLの対象ユーザID
      * @param confirmationId
      *     確認画面で発行した確認ID
@@ -249,22 +235,20 @@ public class UserRecoveryController implements BaseWebController {
      *     有効な回復状態と確認IDの組み合わせがない場合
      */
     @PostMapping("/complete/{seq_user_id}")
-    public RedirectView complete(@PathVariable("seq_user_id") String userId,
+    public RedirectView complete(@PathVariable("seq_user_id") String rawSeqUserId,
             @RequestParam(name = "confirmationId", required = false) String confirmationId,
             HttpServletRequest request,
             HttpServletResponse response, RedirectAttributes redirectAttributes) {
-        long id = parseUserId(userId);
+        long seqUserId = parseUserId(rawSeqUserId);
         HttpSession session = requireSession(request);
         synchronized (WebUtils.getSessionMutex(session)) {
-            RecoverySession state = requireState(session, id);
+            RecoverySession state = requireState(session, seqUserId);
             if (state.confirmationId() == null
                     || !state.confirmationId().equals(confirmationId)) {
                 throw new RecoveryDeniedException();
             }
-            recoveryService.resetPassword(state.grant(), state.passwordHash());
-            new SecurityContextLogoutHandler().logout(
-                    request, response,
-                    SecurityContextHolder.getContext().getAuthentication());
+            userRecoveryService.resetPassword(state.grant(), state.passwordHash());
+            DashboardSession.logout(request, response);
         }
 
         redirectAttributes.addFlashAttribute("isPasswordReset", true);
@@ -307,17 +291,17 @@ public class UserRecoveryController implements BaseWebController {
      * URLで指定された対象が正の64ビット整数であることを確認する。
      *
      * @param value
-     *     URLの対象ID
-     * @return 解析済みの対象ID
+     *     URLの対象ユーザID
+     * @return 解析済みの対象ユーザID
      * @throws RecoveryDeniedException
      *     URLの対象を解析できない場合
      */
     private long parseUserId(String value) {
         try {
             if (value.matches("[0-9]{1,19}")) {
-                long id = Long.parseLong(value);
-                if (id > 0) {
-                    return id;
+                long seqUserId = Long.parseLong(value);
+                if (seqUserId > 0) {
+                    return seqUserId;
                 }
             }
         } catch (@SuppressWarnings("unused") NumberFormatException e) {
@@ -348,17 +332,17 @@ public class UserRecoveryController implements BaseWebController {
      *
      * @param session
      *     現在のブラウザのセッション
-     * @param userId
-     *     URLで指定された対象ID
+     * @param seqUserId
+     *     URLで指定された対象ユーザID
      * @return 対象が一致する回復状態
      * @throws RecoveryDeniedException
      *     回復状態が欠落または期限切れの場合
      */
-    private RecoverySession requireState(HttpSession session, long userId) {
-        if (session.getAttribute(RECOVERY_SESSION) instanceof RecoverySession state) {
+    private RecoverySession requireState(HttpSession session, long seqUserId) {
+        if (session.getAttribute(DashboardSession.RECOVERY_SESSION) instanceof RecoverySession state) {
             if (!state.grant().expiresAt().isAfter(LocalDateTime.now(ZoneOffset.UTC))) {
-                session.removeAttribute(RECOVERY_SESSION);
-            } else if (state.grant().userId() == userId) {
+                session.removeAttribute(DashboardSession.RECOVERY_SESSION);
+            } else if (state.grant().userId() == seqUserId) {
                 return state;
             }
         }
@@ -369,7 +353,7 @@ public class UserRecoveryController implements BaseWebController {
      * モデルや元のクエリを移動先に含めない303リダイレクトを作る。
      *
      * @param path
-     *     アプリ内の固定パス、または対象IDだけを付けたパス
+     *     アプリ内の固定パス、または対象ユーザIDだけを付けたパス
      * @return 画面遷移用のビュー
      */
     private RedirectView redirect(String path) {

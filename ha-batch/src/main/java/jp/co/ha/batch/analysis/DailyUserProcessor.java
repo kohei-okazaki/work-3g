@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 
 import jp.co.ha.business.io.file.csv.model.DailyUserCsvModel;
 import jp.co.ha.common.util.DateTimeUtil;
-import jp.co.ha.db.entity.custom.CompositeUser;
+import jp.co.ha.db.dto.CompositeUser;
 
 /**
  * ユーザ情報と日付を分析用CSVの形式に整える。

@@ -1,6 +1,6 @@
 package jp.co.ha.business.config;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.*;
 
 import java.io.IOException;
 import java.util.Objects;
@@ -42,9 +42,11 @@ public class BusinessPropertyConfigTest {
      */
     @ParameterizedTest
     @CsvSource({ "local,local_api_log.fifo", "dev,dev_api_log.fifo" })
-    void bindsExistingProfileSettings(String profile, String defaultQueueName) throws IOException {
+    void bindsExistingProfileSettings(String profile, String defaultQueueName)
+            throws IOException {
         withSettings(loadSettings(profile))
-                .withPropertyValues("HEALTHINFO_TRACK_API_URL=http://127.0.0.1:65534/track")
+                .withPropertyValues(
+                        "HEALTHINFO_TRACK_API_URL=http://127.0.0.1:65534/track")
                 .run(context -> {
                     assertThat(context)
                             .hasSingleBean(HealthInfoProperties.class)
@@ -59,21 +61,33 @@ public class BusinessPropertyConfigTest {
                             environment.getRequiredProperty("root.api.url"),
                             "http://127.0.0.1:65534/track",
                             environment.getRequiredProperty(
-                                    "healthinfo.track.api.db.migrate.flg", Boolean.class)));
+                                    "healthinfo.track.api.db.migrate.flg",
+                                    Boolean.class)));
 
-                    assertThat(context.getBean(AwsProperties.class)).isEqualTo(new AwsProperties(
-                            Region.of(environment.getRequiredProperty("aws.region")),
-                            environment.getRequiredProperty("aws.s3.backet"),
-                            environment.getRequiredProperty("aws.s3.connection.timeout", Integer.class),
-                            environment.getRequiredProperty("aws.s3.socket.timeout", Integer.class),
-                            environment.getRequiredProperty("aws.ses.connection.timeout", Integer.class),
-                            environment.getRequiredProperty("aws.ses.socket.timeout", Integer.class),
-                            environment.getRequiredProperty("aws.ses.stubflag", Boolean.class),
-                            defaultQueueName,
-                            environment.getRequiredProperty("aws.sqs.connection.timeout", Integer.class),
-                            environment.getRequiredProperty("aws.sqs.socket.timeout", Integer.class),
-                            environment.getRequiredProperty("aws.ssm.connection.timeout", Integer.class),
-                            environment.getRequiredProperty("aws.ssm.socket.timeout", Integer.class)));
+                    assertThat(context.getBean(AwsProperties.class))
+                            .isEqualTo(new AwsProperties(
+                                    Region.of(environment
+                                            .getRequiredProperty("aws.region")),
+                                    environment.getRequiredProperty("aws.s3.backet"),
+                                    environment.getRequiredProperty(
+                                            "aws.s3.connection.timeout", Integer.class),
+                                    environment.getRequiredProperty(
+                                            "aws.s3.socket.timeout", Integer.class),
+                                    environment.getRequiredProperty(
+                                            "aws.ses.connection.timeout", Integer.class),
+                                    environment.getRequiredProperty(
+                                            "aws.ses.socket.timeout", Integer.class),
+                                    environment.getRequiredProperty("aws.ses.stubflag",
+                                            Boolean.class),
+                                    defaultQueueName,
+                                    environment.getRequiredProperty(
+                                            "aws.sqs.connection.timeout", Integer.class),
+                                    environment.getRequiredProperty(
+                                            "aws.sqs.socket.timeout", Integer.class),
+                                    environment.getRequiredProperty(
+                                            "aws.ssm.connection.timeout", Integer.class),
+                                    environment.getRequiredProperty(
+                                            "aws.ssm.socket.timeout", Integer.class)));
                 });
     }
 
@@ -86,8 +100,10 @@ public class BusinessPropertyConfigTest {
      *     環境別設定ファイルを読み込めない場合
      */
     @ParameterizedTest
-    @ValueSource(strings = { "reference.file.path", "root.api.url", "healthinfo.track.api.db.migrate.flg",
-            "aws.region", "aws.s3.backet", "aws.s3.connection.timeout", "aws.ses.stubflag", "aws.sqs.queue.api_log" })
+    @ValueSource(strings = { "reference.file.path", "root.api.url",
+            "healthinfo.track.api.db.migrate.flg",
+            "aws.region", "aws.s3.backet", "aws.s3.connection.timeout",
+            "aws.ses.stubflag", "aws.sqs.queue.api_log" })
     void rejectsMissingRequiredSettings(String key) throws IOException {
         Properties settings = loadSettings("dev");
         settings.remove(key);
@@ -111,14 +127,17 @@ public class BusinessPropertyConfigTest {
     @ValueSource(strings = { "local", "dev" })
     void bindsExplicitOverrides(String profile) throws IOException {
         withSettings(loadSettings(profile))
-                .withPropertyValues("aws.region=us-east-42", "aws.s3.connection.timeout=0",
-                        "aws.ses.stubflag=false", "healthinfo.track.api.db.migrate.flg=false")
+                .withPropertyValues("aws.region=us-east-42",
+                        "aws.s3.connection.timeout=0",
+                        "aws.ses.stubflag=false",
+                        "healthinfo.track.api.db.migrate.flg=false")
                 .run(context -> {
                     var aws = context.getBean(AwsProperties.class);
                     assertThat(aws.region().id()).isEqualTo("us-east-42");
                     assertThat(aws.s3ConnnectionTimeout()).isZero();
                     assertThat(aws.sesStubFlag()).isFalse();
-                    assertThat(context.getBean(HealthInfoProperties.class).trackApiDbMigrateFlg()).isFalse();
+                    assertThat(context.getBean(HealthInfoProperties.class)
+                            .trackApiDbMigrateFlg()).isFalse();
                 });
     }
 
@@ -133,7 +152,8 @@ public class BusinessPropertyConfigTest {
      *     環境別設定ファイルを読み込めない場合
      */
     @ParameterizedTest
-    @CsvSource({ "aws.s3.connection.timeout,invalid", "healthinfo.track.api.db.migrate.flg,invalid" })
+    @CsvSource({ "aws.s3.connection.timeout,invalid",
+            "healthinfo.track.api.db.migrate.flg,invalid" })
     void rejectsInvalidSettings(String key, String value) throws IOException {
         withSettings(loadSettings("dev"))
                 .withPropertyValues(key + "=" + value)
@@ -174,9 +194,12 @@ public class BusinessPropertyConfigTest {
                 .withUserConfiguration(PropertyBinding.class)
                 .withInitializer(context -> {
                     var sources = context.getEnvironment().getPropertySources();
-                    sources.remove(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME);
-                    sources.remove(StandardEnvironment.SYSTEM_PROPERTIES_PROPERTY_SOURCE_NAME);
-                    sources.addLast(new PropertiesPropertySource("business-profile", settings));
+                    sources.remove(
+                            StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME);
+                    sources.remove(
+                            StandardEnvironment.SYSTEM_PROPERTIES_PROPERTY_SOURCE_NAME);
+                    sources.addLast(
+                            new PropertiesPropertySource("business-profile", settings));
                 });
     }
 

@@ -1,6 +1,6 @@
 package jp.co.ha.batch.base;
 
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDD_NOSEP;
+import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
@@ -42,7 +42,8 @@ public class DateFormatParameterValidatorTest {
         var builder = new JobParametersBuilder();
         validator.validate(builder.toJobParameters());
         var invalid = builder.addString("d", "invalid").toJobParameters();
-        var error = assertThrows(InvalidJobParametersException.class, () -> validator.validate(invalid));
+        var error = assertThrows(InvalidJobParametersException.class,
+                () -> validator.validate(invalid));
         assertEquals("job parameter invalid d=invalid", error.getMessage());
     }
 }

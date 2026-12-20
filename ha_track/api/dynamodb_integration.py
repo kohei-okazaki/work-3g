@@ -10,8 +10,10 @@ from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APISimpleTestCase
 
+from api.test_support import TEST_KEY, signed_post
 
-@override_settings(TIME_ZONE="Asia/Tokyo", USE_TZ=True)
+
+@override_settings(TIME_ZONE="Asia/Tokyo", USE_TZ=True, TRACK_SIGNING_KEY=TEST_KEY)
 class HealthInfoDynamoDBIntegrationTest(APISimpleTestCase):
     """Exercise the health-info route against a DynamoDB Local table."""
 
@@ -51,7 +53,7 @@ class HealthInfoDynamoDBIntegrationTest(APISimpleTestCase):
         )
 
     def test_saves_decimals_and_utc_time_under_the_production_key(self):
-        response = self.client.post(reverse("healthinfo"), self._payload(100), format="json")
+        response = signed_post(self.client, self._payload(100))
 
         self.assertEqual(status.HTTP_200_OK, response.status_code, response.content)
         self.assertEqual(0, response.json()["result"])
@@ -71,12 +73,12 @@ class HealthInfoDynamoDBIntegrationTest(APISimpleTestCase):
 
     def test_replaces_item_when_the_same_key_is_submitted_again(self):
         payload = self._payload(101)
-        first = self.client.post(reverse("healthinfo"), payload, format="json")
+        first = signed_post(self.client, payload)
         self.assertEqual(status.HTTP_200_OK, first.status_code, first.content)
 
         payload["health_infos"][0]["seq_health_info_id"] = 201
         payload["health_infos"][0]["weight"] = 68.25
-        second = self.client.post(reverse("healthinfo"), payload, format="json")
+        second = signed_post(self.client, payload)
 
         self.assertEqual(status.HTTP_200_OK, second.status_code, second.content)
         item = self._read_item(101)
@@ -87,7 +89,7 @@ class HealthInfoDynamoDBIntegrationTest(APISimpleTestCase):
         payload = self._payload(102)
         payload["health_infos"].append({**payload["health_infos"][0], "created_at": "invalid"})
 
-        response = self.client.post(reverse("healthinfo"), payload, format="json")
+        response = signed_post(self.client, payload)
 
         self.assertEqual(status.HTTP_400_BAD_REQUEST, response.status_code)
         self.assertEqual(1, response.json()["result"])
@@ -95,6 +97,14 @@ class HealthInfoDynamoDBIntegrationTest(APISimpleTestCase):
         self.assertEqual({"1"}, set(errors))
         self.assertIn("created_at", errors["1"])
         self.assertIsNone(self._read_item(102))
+
+    def test_unsigned_request_cannot_replace_an_item(self):
+        payload = self._payload(103)
+        self.assertEqual(200, signed_post(self.client, payload).status_code)
+        payload["health_infos"][0]["weight"] = 75
+        response = self.client.post(reverse("healthinfo"), payload, format="json")
+        self.assertEqual(401, response.status_code)
+        self.assertEqual(Decimal("70.2"), self._read_item(103)["weight"])
 
     def _read_item(self, user_id):
         return self.table.get_item(

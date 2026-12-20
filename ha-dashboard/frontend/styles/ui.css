@@ -1,0 +1,92 @@
+@import "tailwindcss" source(none);
+@source "../../src/main/resources/templates";
+
+@theme {
+  --font-sans: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+  --color-ink: #163c41;
+  --color-muted: #49656b;
+  --color-brand: #00776c;
+  --color-deep: #005c55;
+  --color-mist: #f0faf7;
+  --color-line: #d4e7e2;
+  --color-danger: #ad253a;
+  --color-focus: #1064ce;
+  --shadow-panel: 0 16px 48px #114d4512, 0 3px 8px #114d4508;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+  html:has(dialog[open]) { overflow: clip; }
+  dialog { overscroll-behavior: contain; scroll-padding-top: 5rem; }
+  body {
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  [data-lucide], svg.lucide { @apply inline-block size-5 shrink-0; }
+  input[type="radio"], input[type="checkbox"] { @apply size-5 shrink-0 accent-brand; }
+  button:enabled { cursor: pointer; }
+  :disabled { @apply cursor-not-allowed bg-slate-200 text-slate-600; }
+}
+
+@layer components {
+  .ui-link {
+    @apply font-semibold text-brand underline underline-offset-4 hover:text-deep;
+  }
+  .ui-button {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-5 py-3 font-bold;
+  }
+  .ui-primary {
+    @apply border-transparent bg-brand text-white hover:bg-deep;
+  }
+  .ui-secondary {
+    @apply border-brand bg-white text-brand hover:bg-mist;
+  }
+  .ui-button:disabled {
+    @apply border-transparent bg-slate-200 text-slate-600;
+  }
+  .ui-input {
+    @apply min-h-12 min-w-0 w-full rounded-xl bg-white border border-[#677f7e] px-4 py-3 text-base
+      placeholder:text-slate-500 focus:border-brand aria-invalid:border-danger;
+  }
+  .ui-panel {
+    @apply min-w-0 rounded-3xl border border-line bg-white p-5 shadow-panel sm:p-8;
+  }
+  .ui-panel form, .ui-form { grid-template-columns: minmax(0, 1fr); }
+  .ui-form {
+    @apply mx-auto grid w-full max-w-xl min-w-0 gap-5;
+  }
+  .ui-title { @apply text-2xl font-bold tracking-wide sm:text-3xl; }
+  .ui-heading { @apply flex items-center gap-2 text-lg font-bold sm:text-xl; }
+  .ui-note { @apply text-sm leading-relaxed text-muted; }
+  .ui-actions { @apply mt-1 grid gap-3 sm:grid-cols-2; }
+  .ui-option {
+    @apply flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border
+      border-[#677f7e] p-2 text-sm font-semibold has-checked:border-brand has-checked:bg-mist has-checked:text-deep;
+  }
+  .ui-nav {
+    @apply flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold
+      text-deep hover:bg-mist;
+  }
+  .ui-metric { @apply flex flex-wrap items-baseline gap-x-1 text-3xl font-bold tabular-nums sm:text-4xl; }
+  .ui-series {
+    @apply min-h-11 rounded-xl px-2 text-sm font-semibold hover:bg-mist aria-[pressed=false]:line-through;
+  }
+  .ui-unit { @apply text-base font-medium text-muted; }
+  .ui-table {
+    @apply w-full text-left text-sm leading-relaxed;
+    & th, & td { @apply border-b border-line p-3 align-top; }
+    & th { @apply bg-mist font-semibold; }
+    & td { @apply tabular-nums; }
+    & th[scope="row"] { @apply w-2/5; }
+    & tbody tr:hover { @apply bg-mist/60; }
+  }
+  .ui-progress {
+    @apply h-1.5 w-16 appearance-none overflow-hidden rounded-full bg-line text-brand;
+    &::-webkit-progress-bar { background: var(--color-line); }
+    &::-webkit-progress-value { background: var(--color-brand); }
+    &::-moz-progress-bar { background: var(--color-brand); }
+  }
+}

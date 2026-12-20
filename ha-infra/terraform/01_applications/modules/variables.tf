@@ -161,19 +161,19 @@ variable "track_django_allowed_hosts" {
 }
 
 variable "root_api_desired_count" {
-  description = "ha-root API ECSサービスの初期希望タスク数"
+  description = "ha-root-api ECSサービスの初期希望タスク数"
   type        = number
   default     = 0
 }
 
 variable "root_api_public_allowed_cidr" {
-  description = "ha-root APIのパブリックタスクIPへの直接呼び出しを許可するCIDR。空の場合は外部からのインバウンドを無効化します。"
+  description = "ha-root-apiのパブリックタスクIPへの直接呼び出しを許可するCIDR。空の場合は外部からのインバウンドを無効化します。"
   type        = string
   default     = "0.0.0.0/0"
 }
 
 variable "root_front_url" {
-  description = "CORSに使用する既存のha-rootフロントサイトオリジン。例: 管理済みS3 Website URL"
+  description = "CORSに使用する既存のha-root-front のサイトオリジン。例: 管理済みS3 Website URL"
   type        = string
   default     = "http://localhost:8083"
 }

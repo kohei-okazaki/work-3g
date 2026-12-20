@@ -43,7 +43,7 @@ public class AwsSqsComponent {
     /** SQSクライアントのリージョンとタイムアウト設定。 */
     private final AwsProperties awsProps;
     /** 実行環境に対応するSQSクライアントの認証情報を取得するコンポーネント。 */
-    private final AwsAuthComponent auth;
+    private final AwsAuthComponent awsAuthComponent;
 
     /**
      * メッセージのJSON変換とSQSクライアントの依存関係を初期化する。
@@ -52,13 +52,13 @@ public class AwsSqsComponent {
      *     SQSメッセージのJSON変換に使用するマッパー
      * @param awsProps
      *     SQSクライアントのリージョンとタイムアウト設定。
-     * @param auth
+     * @param awsAuthComponent
      *     実行環境に対応するSQSクライアントの認証情報を取得するコンポーネント。
      */
-    AwsSqsComponent(JsonMapper mapper, AwsProperties awsProps, AwsAuthComponent auth) {
+    AwsSqsComponent(JsonMapper mapper, AwsProperties awsProps, AwsAuthComponent awsAuthComponent) {
         this.mapper = mapper;
         this.awsProps = awsProps;
-        this.auth = auth;
+        this.awsAuthComponent = awsAuthComponent;
     }
 
     /**
@@ -275,7 +275,7 @@ public class AwsSqsComponent {
 
             return SqsClient.builder()
                     .region(awsProps.region())
-                    .credentialsProvider(auth.getProvider())
+                    .credentialsProvider(awsAuthComponent.getProvider())
                     .httpClientBuilder(httpClientBuilder)
                     .build();
         } catch (Exception e) {

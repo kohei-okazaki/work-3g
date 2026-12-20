@@ -12,15 +12,17 @@ import jp.co.ha.common.log.annotation.Ignore;
  * @version 1.0.0
  */
 @Entity
-public class UserRecoveryToken extends UserRecoveryTokenKey implements Serializable {
+public class UserRecoveryToken implements Serializable {
 
+    /** アカウント回復トークン情報ID。 */
+    private Long seqUserRecoveryTokenId;
     /** ユーザID。 */
     private Long seqUserId;
-    /** トークン。 */
+    /** 旧方式のトークン。 */
     private String token;
     /** トークン作成日時。 */
     private LocalDateTime tokenCreateDate;
-    /** 論理削除フラグ。 */
+    /** 削除フラグ。 */
     private Boolean deleteFlag;
     /** 登録日時。 */
     private LocalDateTime regDate;
@@ -29,6 +31,25 @@ public class UserRecoveryToken extends UserRecoveryTokenKey implements Serializa
     /** 直列化形式の互換性を判定する識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
+
+    /**
+     * アカウント回復トークン情報IDを返す。
+     *
+     * @return アカウント回復トークン情報ID
+     */
+    public Long getSeqUserRecoveryTokenId() {
+        return seqUserRecoveryTokenId;
+    }
+
+    /**
+     * アカウント回復トークン情報IDを設定する。
+     *
+     * @param seqUserRecoveryTokenId
+     *     アカウント回復トークン情報ID
+     */
+    public void setSeqUserRecoveryTokenId(Long seqUserRecoveryTokenId) {
+        this.seqUserRecoveryTokenId = seqUserRecoveryTokenId;
+    }
 
     /**
      * ユーザIDを返す。
@@ -50,19 +71,19 @@ public class UserRecoveryToken extends UserRecoveryTokenKey implements Serializa
     }
 
     /**
-     * トークンを返す。
+     * 旧方式のトークンを返す。
      *
-     * @return トークン
+     * @return 旧方式のトークン
      */
     public String getToken() {
         return token;
     }
 
     /**
-     * トークンを設定する。
+     * 旧方式のトークンを設定する。
      *
      * @param token
-     *     トークン
+     *     旧方式のトークン
      */
     public void setToken(String token) {
         this.token = token;
@@ -88,19 +109,19 @@ public class UserRecoveryToken extends UserRecoveryTokenKey implements Serializa
     }
 
     /**
-     * 論理削除フラグを返す。
+     * 削除フラグを返す。
      *
-     * @return 論理削除フラグ
+     * @return 削除フラグ
      */
     public Boolean getDeleteFlag() {
         return deleteFlag;
     }
 
     /**
-     * 論理削除フラグを設定する。
+     * 削除フラグを設定する。
      *
      * @param deleteFlag
-     *     論理削除フラグ
+     *     削除フラグ
      */
     public void setDeleteFlag(Boolean deleteFlag) {
         this.deleteFlag = deleteFlag;

@@ -1,13 +1,23 @@
 # ha-db
 
 ## 概要
-健康管理アプリのDBアクセスやEntityを管理するプロジェクト
+健康管理アプリの DB アクセスと Flyway マイグレーションを管理する。開発時の参照先は [ha-db の作業手順](AGENTS.md) にまとめている。
 
-## テーブル一覧
+[#1332 の最適化結果](../ha-docs/content/04_plans/1332/report.md) と [全 Mapper の SQL・呼び出し元一覧](../ha-docs/content/04_plans/1332/usage.tsv) は #1344 反映時点の記録。
+
+## 実装とテストの入口
+
+[Mapper](src/main/java/jp/co/ha/db/mapper/) と同名 XML から SQL を確認する。現在の呼び出し元は [機能用 Service と共通 CRUD](../ha-business/README.md) または Batch の `queryId` を検索する。
+
+配置と依存の検査は [DbArchitectureTest](src/test/java/jp/co/ha/db/DbArchitectureTest.java) で行う。[Java の検証手順](../ha-docs/verification.md) を参照する。
+
+## テーブル別 Mapper があるテーブル一覧
 詳細は [ha-docs/db/DB.xlsx](../ha-docs/db/DB.xlsx) を参照
 
 - API_LOG
+- BATCH_JOB_EXECUTION
 - BMI_RANGE_MT
+- DASHBOARD_USER_INFO
 - HEALTH_INFO
 - HEALTH_INFO_FILE_SETTING
 - INQUIRY_MANAGEMENT
@@ -19,8 +29,9 @@
 - ROOT_USER_NOTE_INFO
 - ROOT_USER_ROLE_DETAIL_MT
 - ROOT_USER_ROLE_MNG_MT
-- USER
 - USER_HEALTH_GOAL
+- USER_RECOVERY_MAIL_REQUEST
+- USER_RECOVERY_THROTTLE
 - USER_RECOVERY_TOKEN
 
 ## DB
@@ -28,41 +39,59 @@
     - MySQL
 
 - 開発・結合テスト用 MySQL
-    - 9.7.4（[Compose](../ha-build/docker/docker-compose.yml) と同じイメージ）
+    - 9.7.4（[Compose](../ha-tools/docker/docker-compose.yml) と同じイメージ）
 
 ## Mapper のテスト
 
 [JUnit の実行方法とカバレッジの計測方針](coverage.md) に単体テストと専用 MySQL を使う結合テストの手順を記載する。
 
 ## 依存関係
-以下のJavaプロジェクトからの呼び出しを許容
+以下の Java モジュールが ha-db に依存する。業務処理の呼び出し順序は [Spring 規約](../.agents/guidelines/spring.md#クラスの呼び出し順序) を参照する。
+
 - ha-api
 - ha-batch
 - ha-business
 - ha-dashboard
-- ha-root
+- ha-root-api
 
 ## MyBatis
 
-DB 構造の正は [Flyway の DDL](src/main/resources/db/migration/) とする。Codex で変更する際は [既存の Entity、Key、Example](src/main/java/jp/co/ha/db/entity/)、[Mapper](src/main/java/jp/co/ha/db/mapper/)、[同名の XML](src/main/resources/jp/co/ha/db/mapper/) を直接編集する。類似クラスの重複を避け、新しい custom Mapper が必要な場合は理由を明記する。[配置基準](../.agents/guidelines/database.md)
+[Flyway DDL](src/main/resources/db/migration/) に対応する [Entity](src/main/java/jp/co/ha/db/entity/)、[Mapper](src/main/java/jp/co/ha/db/mapper/) と [XML](src/main/resources/jp/co/ha/db/mapper/) を管理する。型・SQL・テストの判断基準は [DB 規約](../.agents/guidelines/database.md) を参照する。
+
+健康情報の期間検索を追う場合は、[HealthInfoMapper](src/main/java/jp/co/ha/db/mapper/HealthInfoMapper.java) の `findActiveInPeriod` と `countActiveInPeriod` を [同名 XML](src/main/resources/jp/co/ha/db/mapper/HealthInfoMapper.xml) で照合する。どちらも期間と未削除条件を使う。ユーザ ID を省略すると、一覧は全利用者が対象になり、利用者別の件数は 0 件になる。[他の用途と呼び出し元](../ha-docs/content/04_plans/1338/plan.md)
+
+複数の条件を組み合わせる健康情報の検索では [condition](src/main/java/jp/co/ha/db/condition/) の `HealthInfoPeriodCondition` と `HealthInfoCountCondition` を使う。単一の値や固定条件には専用の引数と SQL を使う。並び順は同パッケージの `SortColumns` で検証する。[全16テーブルの検索条件と削減量](../ha-docs/content/04_plans/1337/plan.md)
+
+単一主キーは Entity に直接保持する。ファイル設定と複合ユーザの検索にはユーザ ID、お知らせの物理削除にはお知らせ ID を渡す。健康情報の詳細検索には [CompositeHealthInfoKey](src/main/java/jp/co/ha/db/condition/CompositeHealthInfoKey.java) で健康情報 ID と所有者のユーザ ID を両方渡す。[主キーと利用箇所の一覧](../ha-docs/content/04_plans/1336/plan.md)
+
+結合・集計・部分取得の結果は [dto](src/main/java/jp/co/ha/db/dto/) に配置する。変更しない結果は record とし、MyBatis の constructor で列と引数を対応付ける。CompositeUser は検索後に EntityCrypter がメールアドレスを復号して書き戻すため setter を持つ。[型ごとの判断とコード量](../ha-docs/content/04_plans/1340/plan.md)
+
+一覧は [ページング対象の12件](../ha-docs/content/04_plans/1339/plan.md) で MySQL の `LIMIT` に開始位置と件数をバインドする。画面・API は `Pageable`、Batch は Reader の `_skiprows` と `_pagesize` を使う。同順位の行は主キーで順序を確定する。実行履歴は実行単位でページを切ってから引数を結合する。
 
 | 処理 | 担当する Mapper |
 | --- | --- |
-| 単一テーブルの CRUD・検索 | 各テーブルの Mapper。Example の条件は `createCriteria()` や `or()` で追加する。条件一覧は読み取り専用。 |
+| 単一テーブルの CRUD・検索 | 各テーブルの Mapper。全列登録と全列更新は NULL も渡し、部分更新は設定された列を対象とする。検索と件数取得では用途別のメソッドに必要な引数を渡す。論理削除条件は SQL に固定し、並び順は SortColumns で検証する。 |
 | バッチ明細 | `ApiLogMapper.selectByRegDate` と `HealthInfoMapper.selectByHealthInfoRegDate`。Reader が `from`、`to`、`_skiprows`、`_pagesize` を渡す。 |
-| 月次グラフの日別件数 | `HealthInfoMapper.selectDailyHealthInfoCounts` と `UserMapper.selectUserByRegDate`。登録日順に `CompositeMonthlyRegData` を返す。 |
-| 複数テーブルの結合 | `CompositeHealthInfoMapper`、`CompositeInquriyMapper`、`CompositeRootUserInfoMapper`、`CompositeUserMapper` |
-| 運用・回復 | Spring Batch の管理テーブルは `CustomJobMapper`、複数テーブルの削除は `DataPurgeMapper`、回復権限と送信キューの排他制御はそれぞれ `AccountRecoveryMapper` と `RecoveryMailMapper`。 |
+| 月次グラフの日別件数 | `HealthInfoMapper.selectDailyHealthInfoCounts` と `DashboardUserInfoMapper.selectUserByRegDate`。登録日順に `CompositeMonthlyRegData` を返す。 |
+| 複数テーブルの結合 | 主テーブルに応じて `HealthInfoMapper`、`InquiryManagementMapper`、`RootLoginInfoMapper`、`DashboardUserInfoMapper` に配置する。 |
+| 運用 | 実行履歴は `BatchJobExecutionMapper` で検索する。パージ対象は Tasklet が選び、`DashboardUserInfoMapper` と `ApiLogMapper` の `deleteExpired` で削除する。 |
+| アカウント回復 | `DashboardUserInfoMapper`、`UserRecoveryTokenMapper`、`UserRecoveryMailRequestMapper`、`UserRecoveryThrottleMapper` がアカウント、トークン、送信要求、試行回数をそれぞれ扱う。 |
 
 MyBatis Spring Boot Starter が、Spring Boot の JDBC トランザクション管理と同じ `DataSource` を使って `SqlSessionFactory` と `SqlSessionTemplate` を自動構成する。バッチの Reader もこの `SqlSessionFactory` を使用する。
 
-`DbConfig` の `@MapperScan` が `jp.co.ha.db.mapper` 以下の Mapper を登録する。`mybatis.config-location` は [mybatis.properties](src/main/resources/mybatis.properties) で指定し、[mybatis-config.xml](src/main/resources/mybatis-config.xml) の `BIGINT` 型エイリアスを読み込む。
+`DbConfig` の `@MapperScan` が `jp.co.ha.db.mapper` 以下の Mapper を登録する。インターフェースと同じクラスパス上に同名の [Mapper XML](src/main/resources/jp/co/ha/db/mapper/) を配置するため、`mapper-locations` の明示指定は不要。列とプロパティの対応には既存の resultMap を使い、`map-underscore-to-camel-case` は既定の無効のままにする。
+
+`jdbcType=BIGINT` と Java の `Long` の変換には標準の `LongTypeHandler` を使う。現在は MyBatis の既定値を上書きする項目がない。共通の上書きが必要になった場合は [common.yml](../ha-common/src/main/resources/common.yml) に集約する。[設定の調査と判断](../ha-docs/content/04_plans/1342/plan.md)
+
+登録後に主キーを使う6つの Mapper は、insert に `useGeneratedKeys="true"` と `keyProperty` を指定し、JDBC 生成キーを引数の Entity に書き戻す。戻り値は登録件数を表す。[主キーと採番値の利用一覧](../ha-docs/content/04_plans/1341/plan.md)
 
 ## トランザクション管理
 
 Spring Boot の `TransactionAutoConfiguration` が JDBC トランザクションマネージャーを使って `@Transactional` を有効にする。利用者と管理者の登録・更新には、同じマネージャーを使う `DbConfig` の `userWriteTransactionTemplate` を使用する。既存トランザクションがあれば `REQUIRED` で参加し、新規開始時の分離レベルは `READ_COMMITTED` とする。
 
 ## マイグレーション
+
+[V1.0.6](./src/main/resources/db/migration/V1.0.6__rename_user_to_dashboard_user_info.sql) は一般利用者の `USER` を `DASHBOARD_USER_INFO` に改名する。旧版と新版を混在させないため、[停止・移行・切り戻し手順](../ha-docs/content/04_plans/1363/plan.md) を参照する。
 
 [V1.0.5](./src/main/resources/db/migration/V1.0.5__expand_password_columns.sql) は USER と ROOT_LOGIN_INFO の PASSWORD を VARCHAR(255) NOT NULL に拡張する。既存行の削除・変換は行わない。旧形式のパスワードは認証できないため、[リリース手順](../ha-docs/content/04_plans/1279/plan.md) を参照する。
 

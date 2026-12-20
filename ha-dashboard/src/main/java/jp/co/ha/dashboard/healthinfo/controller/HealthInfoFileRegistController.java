@@ -1,12 +1,9 @@
 package jp.co.ha.dashboard.healthinfo.controller;
 
 import static jp.co.ha.business.exception.DashboardErrorCode.ILLEGAL_ACCESS_ERROR;
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS_NOSEP;
 import static jp.co.ha.dashboard.view.DashboardView.HEALTH_INFO_FILE_COMPLETE;
 import static jp.co.ha.dashboard.view.DashboardView.HEALTH_INFO_FILE_CONFIRM;
 import static jp.co.ha.dashboard.view.DashboardView.HEALTH_INFO_FILE_INPUT;
-
-import java.util.List;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -21,25 +18,16 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
-import jp.co.ha.business.component.annotation.MultiSubmitToken;
 import jp.co.ha.business.exception.BusinessException;
-import jp.co.ha.business.healthInfo.service.annotation.HealthInfoUploadCsv;
-import jp.co.ha.business.io.file.csv.model.HealthInfoCsvUploadModel;
-import jp.co.ha.common.aws.AwsS3Component.AwsS3Key;
-import jp.co.ha.common.aws.AwsS3Component;
+import jp.co.ha.business.healthinfo.validator.HealthSubmissionValidator.RowOwnerMismatchException;
 import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.common.exception.SystemException;
-import jp.co.ha.common.io.file.csv.service.CsvUploadService;
 import jp.co.ha.common.system.SessionComponent;
-import jp.co.ha.common.util.CollectionUtil;
-import jp.co.ha.common.util.DateTimeUtil;
-import jp.co.ha.common.util.FileUtil.FileExtension;
 import jp.co.ha.common.web.controller.BaseWizardController;
 import jp.co.ha.dashboard.healthinfo.form.HealthInfoFileForm;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoFileRegistService;
 import jp.co.ha.dashboard.healthinfo.validate.HealthInfoFileInputValidator;
-import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
+import jp.co.ha.dashboard.security.DashboardAuthInfo;
+import jp.co.ha.dashboard.security.MultiSubmitToken;
 
 /**
  * 健康情報一括登録画面コントローラ
@@ -51,38 +39,23 @@ import jp.co.ha.dashboard.login.auth.DashboardAuthInfo;
 public class HealthInfoFileRegistController
         implements BaseWizardController<HealthInfoFileForm> {
 
-    /** 一時 CSV のファイル名を保持するセッション属性と、登録後に削除する一時保存先の接頭辞 */
-    private static final String FILE_NAME_PREFIX = AwsS3Key.HEALTHINFO_FILE_REGIST.getValue() + "/";
-
-    /** 健康情報CSVアップロードサービス */
-    private final CsvUploadService<HealthInfoCsvUploadModel> csvUploadService;
-    /** CSV の入力値を検証し、健康情報を行ごとに登録するサービス */
-    private final HealthInfoFileRegistService fileService;
-    /** 本人が確認したファイル名をセッションで管理するコンポーネント */
+    /** 健康情報のCSV の確認と一括登録 */
+    private final HealthInfoFileRegistService healthInfoFileRegistService;
+    /** 確認済みの入力情報を保持するセッション */
     private final SessionComponent sessionComponent;
-    /** 登録前の健康情報 CSV を S3 に一時保存し、登録時に取得・削除するコンポーネント */
-    private final AwsS3Component s3;
 
     /**
-     * 処理に必要な依存関係を初期化する。
+     * 画面処理に必要な依存関係を受け取る。
      *
-     * @param csvUploadService
-     *     健康情報CSVアップロードサービス
-     * @param fileService
-     *     CSV の入力値を検証し、健康情報を行ごとに登録するサービス
+     * @param healthInfoFileRegistService
+     *     健康情報のCSV の確認と一括登録
      * @param sessionComponent
-     *     本人が確認したファイル名をセッションで管理するコンポーネント
-     * @param s3
-     *     登録前の健康情報 CSV を S3 に一時保存し、登録時に取得・削除するコンポーネント
+     *     確認済みの入力情報を保持するセッション
      */
-    HealthInfoFileRegistController(
-            @HealthInfoUploadCsv CsvUploadService<HealthInfoCsvUploadModel> csvUploadService,
-            HealthInfoFileRegistService fileService, SessionComponent sessionComponent,
-            AwsS3Component s3) {
-        this.csvUploadService = csvUploadService;
-        this.fileService = fileService;
+    HealthInfoFileRegistController(HealthInfoFileRegistService healthInfoFileRegistService,
+            SessionComponent sessionComponent) {
+        this.healthInfoFileRegistService = healthInfoFileRegistService;
         this.sessionComponent = sessionComponent;
-        this.s3 = s3;
     }
 
     /**
@@ -126,22 +99,23 @@ public class HealthInfoFileRegistController
 
         Long seqUserId = DashboardAuthInfo.requireUserId(request);
 
-        // Formの健康情報CSVからmodelリストを読み取る
-        List<HealthInfoCsvUploadModel> modelList = csvUploadService
-                .upload(form.getMultipartFile());
-
-        fileService.formatCheck(modelList, seqUserId);
-        String fileName = DateTimeUtil.toString(DateTimeUtil.getSysDate(),
-                YYYYMMDDHHMMSS_NOSEP) + FileExtension.CSV;
-        String s3Key = FILE_NAME_PREFIX + seqUserId + "/" + fileName;
-        s3.putFile(s3Key, form.getMultipartFile());
+        String fileName;
+        try {
+            fileName = healthInfoFileRegistService.confirm(form.getMultipartFile(), seqUserId, model);
+        } catch (RowOwnerMismatchException e) {
+            // 入力画面を再表示しても多重送信トークンが発行されるため、以前の確認分を確定対象から外す。
+            var session = request.getSession(false);
+            if (session != null) {
+                sessionComponent.removeValue(session, healthInfoFileRegistService.sessionKey(seqUserId));
+            }
+            result.rejectValue("multipartFile", "validate.message.CsvUserIdMismatch",
+                    new Object[] { e.getLine() }, null);
+            return getView(model, HEALTH_INFO_FILE_INPUT);
+        }
 
         // アップロードファイル名を設定
-        sessionComponent.setValue(request.getSession(), FILE_NAME_PREFIX + seqUserId,
+        sessionComponent.setValue(request.getSession(), healthInfoFileRegistService.sessionKey(seqUserId),
                 fileName);
-
-        model.addAttribute("modelList", modelList);
-        model.addAttribute("count", modelList.size());
 
         return getView(model, HEALTH_INFO_FILE_CONFIRM);
     }
@@ -155,30 +129,20 @@ public class HealthInfoFileRegistController
         Long seqUserId = DashboardAuthInfo.requireUserId(request);
 
         String fileName = sessionComponent
-                .getValue(request.getSession(), FILE_NAME_PREFIX + seqUserId,
+                .getValue(request.getSession(), healthInfoFileRegistService.sessionKey(seqUserId),
                         String.class)
                 .orElseThrow(() -> new BusinessException(
                         ILLEGAL_ACCESS_ERROR, "リクエスト情報が不正です セッションキー"
-                                + FILE_NAME_PREFIX + seqUserId + "が存在しない"));
+                                + healthInfoFileRegistService.sessionKey(seqUserId) + "が存在しない"));
 
-        String s3Key = FILE_NAME_PREFIX + seqUserId + "/" + fileName;
-        List<HealthInfoCsvUploadModel> modelList = csvUploadService
-                .read(s3.getS3ObjectByKey(s3Key));
-
-        if (CollectionUtil.isEmpty(modelList)) {
-            throw new SystemException(ILLEGAL_ACCESS_ERROR,
-                    "session情報が不正です");
-        }
-
-        fileService.formatCheck(modelList, seqUserId);
-        ResultType result = fileService.regist(modelList, seqUserId);
-
-        if (ResultType.SUCCESS == result) {
+        var result = healthInfoFileRegistService.complete(seqUserId, fileName);
+        if (result.allSucceeded()) {
             sessionComponent.removeValue(request.getSession(),
-                    FILE_NAME_PREFIX + seqUserId);
-            s3.removeS3ObjectByKeys(s3Key);
+                    healthInfoFileRegistService.sessionKey(seqUserId));
+            healthInfoFileRegistService.remove(seqUserId, fileName);
         }
 
+        model.addAttribute("registrationResult", result);
         return getView(model, HEALTH_INFO_FILE_COMPLETE);
     }
 }

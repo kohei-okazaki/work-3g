@@ -65,7 +65,7 @@ export default {
         },
         {
           id: "3",
-          text: "USER検索<br/>USER.SEQ_USER_ID = パス.ユーザID<br/>AND USER.DELETE_FLAG = false<br/>AND USER.PASSWORD_EXPIRE >= システム日付（日本時間・当日有効）<br/>取得後にUSER.API_KEY = ヘッダー.Api-Keyを照合",
+          text: "DASHBOARD_USER_INFO検索<br/>DASHBOARD_USER_INFO.SEQ_USER_ID = パス.ユーザID<br/>AND DASHBOARD_USER_INFO.DELETE_FLAG = false<br/>AND DASHBOARD_USER_INFO.PASSWORD_EXPIRE >= システム日付（日本時間・当日有効）<br/>取得後にDASHBOARD_USER_INFO.API_KEY = ヘッダー.Api-Keyを照合",
           edgeType: "diamond",
           next: ["101", "4"],
           style: "fill:#c6ffc6",

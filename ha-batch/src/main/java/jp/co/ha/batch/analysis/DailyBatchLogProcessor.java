@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 import jp.co.ha.business.io.file.csv.model.DailyBatchLogCsvModel;
 import jp.co.ha.common.util.DateTimeUtil;
-import jp.co.ha.db.entity.custom.CustomJobData;
+import jp.co.ha.db.dto.CustomJobData;
 
 /**
  * バッチ実行ログを分析用CSVの行データに変換する。
@@ -25,10 +25,10 @@ public class DailyBatchLogProcessor
 
         DailyBatchLogCsvModel model = new DailyBatchLogCsvModel();
 
-        model.setJobInstanceId(item.getJobInstanceId());
-        model.setStartDate(DateTimeUtil.toString(item.getStartTime(), YYYYMMDDHHMMSS));
-        model.setEndDate(DateTimeUtil.toString(item.getEndTime(), YYYYMMDDHHMMSS));
-        model.setJobName(item.getJobName());
+        model.setJobInstanceId(item.jobInstanceId());
+        model.setStartDate(DateTimeUtil.toString(item.startTime(), YYYYMMDDHHMMSS));
+        model.setEndDate(DateTimeUtil.toString(item.endTime(), YYYYMMDDHHMMSS));
+        model.setJobName(item.jobName());
 
         return model;
     }

@@ -1,7 +1,7 @@
 package jp.co.ha.dashboard;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.junit.jupiter.params.provider.Arguments.arguments;
+import static org.junit.jupiter.params.provider.Arguments.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -12,9 +12,12 @@ import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.validation.BeanPropertyBindingResult;
+import org.springframework.validation.beanvalidation.SpringValidatorAdapter;
+import org.springframework.web.bind.WebDataBinder;
 
 import jp.co.ha.common.exception.ValidateErrorCode;
 import jp.co.ha.dashboard.breathingcapacity.form.BreathingCapacityForm;
@@ -30,6 +33,7 @@ import jp.co.ha.dashboard.user.form.UserRecoveryForm;
 import jp.co.ha.dashboard.user.form.UserRecoveryMailAddressInputForm;
 import jp.co.ha.dashboard.user.form.UserRegistForm;
 import jp.co.ha.dashboard.user.form.UserSettingForm;
+import jp.co.ha.dashboard.user.validate.UserRegistValidator;
 
 /**
  * ダッシュボードの各フォームに適用される入力値と相関条件を検証する。
@@ -61,11 +65,65 @@ public class DashboardFormValidationTest {
         }
     }
 
+    /**
+     * 新規登録では単項目の制約を優先し、有効なパスワード同士だけを完全一致で照合する。
+     *
+     * @param password
+     *     登録するパスワード
+     * @param confirmation
+     *     確認用の入力
+     * @param passwordError
+     *     パスワードの期待エラーコード（正常時はnull）
+     * @param confirmationError
+     *     確認用の期待エラーコード（正常時はnull）
+     */
+    @ParameterizedTest(name = "登録パスワードの検証 {index}")
+    @CsvSource({
+            "Example-テスト用入力01, Example-テスト用入力01, ,",
+            "Example-テスト用入力01, Example-テスト用入力02, , validate.message.PasswordMismatch",
+            "Example-テスト用入力01, example-テスト用入力01, , validate.message.PasswordMismatch",
+            "Example-テスト用入力01, '', , NotBlank",
+            "'', Example-テスト用入力01, NotBlank,",
+            "'', '', NotBlank, NotBlank",
+            ", , NotBlank, NotBlank",
+            "'Example-テスト用入力01 ', Example-テスト用入力01, , validate.message.PasswordMismatch",
+            "Example-テスト用入力01, 全角, , Password",
+            "a, Example-テスト用入力01, Password,",
+            "1234567890123456, 1234567890123456, Password, Password"
+    })
+    void checksRegistrationPasswords(String password, String confirmation,
+            String passwordError, String confirmationError) {
+        var form = new UserRegistForm();
+        form.setMailAddress("new@example.test");
+        form.setPassword(password);
+        form.setConfirmPassword(confirmation);
+        form.setGenderType("0");
+        form.setBirthDate(LocalDate.of(2000, 1, 1));
+        form.setGoalWeight(BigDecimal.TEN);
+
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            var binder = new WebDataBinder(form, "userRegistForm");
+            binder.addValidators(new SpringValidatorAdapter(factory.getValidator()),
+                    new UserRegistValidator());
+            binder.validate();
+            var result = binder.getBindingResult();
+            assertEquals((passwordError == null ? 0 : 1) + (confirmationError == null ? 0 : 1),
+                    result.getErrorCount());
+            if (passwordError != null) {
+                assertEquals(passwordError, result.getFieldError("password").getCode());
+            }
+            if (confirmationError != null) {
+                assertEquals(confirmationError, result.getFieldError("confirmPassword").getCode());
+            }
+        }
+    }
+
     /** 空白だけの入力では、既存の必須メッセージだけを表示する。 */
     @Test
     void keepsRequiredMessageForWhitespaceOnlyInput() {
         try (var factory = Validation.buildDefaultValidatorFactory()) {
-            var violations = factory.getValidator().validateValue(LoginForm.class, "mailAddress", " ".repeat(65));
+            var violations = factory.getValidator().validateValue(LoginForm.class,
+                    "mailAddress", " ".repeat(65));
             assertEquals(1, violations.size());
             assertEquals("メールアドレスが未入力です", violations.iterator().next().getMessage());
         }
@@ -119,14 +177,18 @@ public class DashboardFormValidationTest {
                 arguments(BreathingCapacityForm.class, "age", 150, 151),
                 arguments(CalorieCalcForm.class, "lifeWorkMetabolism",
                         BigDecimal.ONE, BigDecimal.ZERO),
-                arguments(HealthInfoForm.class, "height", new BigDecimal("300"), new BigDecimal("301")),
+                arguments(HealthInfoForm.class, "height", new BigDecimal("300"),
+                        new BigDecimal("301")),
                 arguments(HealthInfoReferenceForm.class, "seqHealthInfoId", "42", "abc"),
                 arguments(InquiryForm.class, "type", "10", ""),
-                arguments(LoginForm.class, "mailAddress", "member@example.test", "invalid"),
+                arguments(LoginForm.class, "mailAddress", "member@example.test",
+                        "invalid"),
                 arguments(UserRecoveryMailAddressInputForm.class, "mailAddress",
                         "member@example.test", "invalid"),
-                arguments(UserRecoveryForm.class, "confirmPassword", "Example123", "例".repeat(8)),
-                arguments(UserRegistForm.class, "goalWeight", new BigDecimal("65"), BigDecimal.ZERO),
+                arguments(UserRecoveryForm.class, "confirmPassword", "Example-テスト用入力01",
+                        "例".repeat(8)),
+                arguments(UserRegistForm.class, "goalWeight", new BigDecimal("65"),
+                        BigDecimal.ZERO),
                 arguments(UserSettingForm.class, "deleteFlag", "0", "not-a-flag"));
     }
 }

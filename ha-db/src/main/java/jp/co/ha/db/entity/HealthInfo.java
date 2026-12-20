@@ -14,8 +14,10 @@ import jp.co.ha.common.log.annotation.Ignore;
  * @version 1.0.0
  */
 @Entity
-public class HealthInfo extends HealthInfoKey implements Serializable {
+public class HealthInfo implements Serializable {
 
+    /** 健康情報ID。 */
+    private Long seqHealthInfoId;
     /** ユーザID。 */
     private Long seqUserId;
     /** 身長。 */
@@ -30,11 +32,11 @@ public class HealthInfo extends HealthInfoKey implements Serializable {
     /** 標準体重。 */
     @Mask
     private BigDecimal standardWeight;
-    /** 健康情報登録日時。 */
+    /** 健康情報作成日時。 */
     private LocalDateTime healthInfoRegDate;
     /** BMI範囲マスタID。 */
     private Long seqBmiRangeMtId;
-    /** 論理削除フラグ。 */
+    /** 削除フラグ。 */
     private Boolean deleteFlag;
     /** 登録日時。 */
     private LocalDateTime regDate;
@@ -43,6 +45,25 @@ public class HealthInfo extends HealthInfoKey implements Serializable {
     /** 直列化形式の互換性を判定する識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
+
+    /**
+     * 健康情報IDを返す。
+     *
+     * @return 健康情報ID
+     */
+    public Long getSeqHealthInfoId() {
+        return seqHealthInfoId;
+    }
+
+    /**
+     * 健康情報IDを設定する。
+     *
+     * @param seqHealthInfoId
+     *     健康情報ID
+     */
+    public void setSeqHealthInfoId(Long seqHealthInfoId) {
+        this.seqHealthInfoId = seqHealthInfoId;
+    }
 
     /**
      * ユーザIDを返す。
@@ -140,19 +161,19 @@ public class HealthInfo extends HealthInfoKey implements Serializable {
     }
 
     /**
-     * 健康情報登録日時を返す。
+     * 健康情報作成日時を返す。
      *
-     * @return 健康情報登録日時
+     * @return 健康情報作成日時
      */
     public LocalDateTime getHealthInfoRegDate() {
         return healthInfoRegDate;
     }
 
     /**
-     * 健康情報登録日時を設定する。
+     * 健康情報作成日時を設定する。
      *
      * @param healthInfoRegDate
-     *     健康情報登録日時
+     *     健康情報作成日時
      */
     public void setHealthInfoRegDate(LocalDateTime healthInfoRegDate) {
         this.healthInfoRegDate = healthInfoRegDate;
@@ -178,19 +199,19 @@ public class HealthInfo extends HealthInfoKey implements Serializable {
     }
 
     /**
-     * 論理削除フラグを返す。
+     * 削除フラグを返す。
      *
-     * @return 論理削除フラグ
+     * @return 削除フラグ
      */
     public Boolean getDeleteFlag() {
         return deleteFlag;
     }
 
     /**
-     * 論理削除フラグを設定する。
+     * 削除フラグを設定する。
      *
      * @param deleteFlag
-     *     論理削除フラグ
+     *     削除フラグ
      */
     public void setDeleteFlag(Boolean deleteFlag) {
         this.deleteFlag = deleteFlag;

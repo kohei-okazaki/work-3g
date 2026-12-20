@@ -51,7 +51,7 @@ public class AwsSesComponent {
     /** SESクライアントのリージョンとタイムアウト設定。 */
     private final AwsProperties awsProps;
     /** 実行環境に対応するSESクライアントの認証情報を取得するコンポーネント。 */
-    private final AwsAuthComponent auth;
+    private final AwsAuthComponent awsAuthComponent;
     /** メールテンプレートを取得するAWS Systems Manager連携。 */
     private final AwsSystemsManagerComponent ssm;
     /** FreeMarker設定 */
@@ -62,17 +62,17 @@ public class AwsSesComponent {
      *
      * @param awsProps
      *     SESクライアントのリージョンとタイムアウト設定。
-     * @param auth
+     * @param awsAuthComponent
      *     実行環境に対応するSESクライアントの認証情報を取得するコンポーネント。
      * @param ssm
      *     メールテンプレートを取得するAWS Systems Manager連携。
      * @param freemarkerConfig
      *     メール本文の生成に使用するFreeMarkerのテンプレート設定
      */
-    AwsSesComponent(AwsProperties awsProps, AwsAuthComponent auth,
+    AwsSesComponent(AwsProperties awsProps, AwsAuthComponent awsAuthComponent,
             AwsSystemsManagerComponent ssm, Configuration freemarkerConfig) {
         this.awsProps = awsProps;
-        this.auth = auth;
+        this.awsAuthComponent = awsAuthComponent;
         this.ssm = ssm;
         this.freemarkerConfig = freemarkerConfig;
     }
@@ -444,7 +444,7 @@ public class AwsSesComponent {
 
             var builder = SesClient.builder()
                     .region(awsProps.region())
-                    .credentialsProvider(auth.getProvider())
+                    .credentialsProvider(awsAuthComponent.getProvider())
                     .httpClientBuilder(httpClientBuilder);
             if (singleAttempt) {
                 builder.overrideConfiguration(ClientOverrideConfiguration.builder()

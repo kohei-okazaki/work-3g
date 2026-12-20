@@ -1,14 +1,17 @@
 package jp.co.ha.dashboard.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpHeaders;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
@@ -18,13 +21,13 @@ import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.util.HttpSessionMutexListener;
 
-import jp.co.ha.business.component.DashboardAuthInterceptor;
 import jp.co.ha.business.config.BusinessConfig;
 import jp.co.ha.business.login.LoginCheck;
-import jp.co.ha.business.recovery.impl.AccountRecoveryServiceImpl;
-import jp.co.ha.business.recovery.impl.RecoveryMailQueueServiceImpl;
 import jp.co.ha.business.recovery.RecoverySettings;
+import jp.co.ha.business.recovery.service.impl.AccountRecoveryServiceImpl;
+import jp.co.ha.business.recovery.service.impl.RecoveryMailQueueServiceImpl;
 import jp.co.ha.common.config.CommonConfig;
+import jp.co.ha.dashboard.login.auth.DashboardAuthInterceptor;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationFailureHandler;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationProvider;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationSuccessHandler;
@@ -50,11 +53,20 @@ import jp.co.ha.db.config.DbConfig;
         DbConfig.class,
         BusinessConfig.class,
         LoginCheck.class,
+        DashboardAuthInterceptor.class,
         AccountRecoveryServiceImpl.class,
         RecoveryMailQueueServiceImpl.class,
         RecoveryVersionInterceptor.class
 })
 public class DashboardConfig implements WebMvcConfigurer {
+
+    /** 画像を含む画面資材の取得元を同一オリジンに限定する。 */
+    private static final String CONTENT_SECURITY_POLICY = "default-src 'none'; script-src 'self'; "
+            + "style-src 'self'; img-src 'self'; connect-src 'self'; "
+            + "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+
+    /** 段階導入時に同じポリシーの違反をブラウザーで事前確認する設定 */
+    private final boolean reportOnly;
 
     /** 未認証の利用者にもアクセスを許可する URL パターン */
     private static final String[] AUTH_IGNORE_URL = new String[] {
@@ -74,14 +86,31 @@ public class DashboardConfig implements WebMvcConfigurer {
      * 処理に必要な依存関係を初期化する。
      *
      * @param authInterceptor
-     *     ", "/error", "/static/**" };  /** ダッシュボードのリクエストに適用する認証インターセプター
+     *     ダッシュボードのリクエストに適用する認証インターセプター
      * @param recoveryVersionInterceptor
      *     保護対象の画面を実行する前に回復前のログインセッションを無効にする検証処理
+     * @param reportOnly
+     *     CSPを検証モードで返す場合はtrue
      */
     public DashboardConfig(DashboardAuthInterceptor authInterceptor,
-            RecoveryVersionInterceptor recoveryVersionInterceptor) {
+            RecoveryVersionInterceptor recoveryVersionInterceptor,
+            @Value("${dashboard.csp.report-only:false}") boolean reportOnly) {
+        this.reportOnly = reportOnly;
         this.authInterceptor = authInterceptor;
         this.recoveryVersionInterceptor = recoveryVersionInterceptor;
+    }
+
+    @Override
+    public void addViewControllers(ViewControllerRegistry registry) {
+        registry.addViewController("/error").setViewName("error/index");
+    }
+
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(recoveryVersionInterceptor)
+                .excludePathPatterns(AUTH_IGNORE_URL)
+                .excludePathPatterns("/accountrecovery/**");
+        registry.addInterceptor(authInterceptor).addPathPatterns("/**");
     }
 
     /**
@@ -104,8 +133,7 @@ public class DashboardConfig implements WebMvcConfigurer {
                 .csrf(Customizer.withDefaults())
                 .exceptionHandling(exceptions -> exceptions.accessDeniedHandler(deniedHandler))
                 .requestCache(cache -> cache.disable())
-                .headers(headers -> headers.cacheControl(Customizer.withDefaults())
-                        .referrerPolicy(policy -> policy.policy(ReferrerPolicy.NO_REFERRER)))
+                .headers(this::configureHeaders)
                 .build();
     }
 
@@ -142,7 +170,10 @@ public class DashboardConfig implements WebMvcConfigurer {
             throws Exception {
 
         http
+                .headers(this::configureHeaders)
                 .authenticationProvider(authenticationProvider)
+                .sessionManagement(session -> session.sessionFixation(fixation -> fixation.changeSessionId()))
+                .requestCache(cache -> cache.disable())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(AUTH_IGNORE_URL).permitAll()
                         .anyRequest().authenticated())
@@ -165,17 +196,28 @@ public class DashboardConfig implements WebMvcConfigurer {
         return http.build();
     }
 
-    @Override
-    public void addViewControllers(ViewControllerRegistry registry) {
-        registry.addViewController("/error").setViewName("index.html");
-    }
-
-    @Override
-    public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(recoveryVersionInterceptor)
-                .excludePathPatterns(AUTH_IGNORE_URL)
-                .excludePathPatterns("/accountrecovery/**");
-        registry.addInterceptor(authInterceptor).addPathPatterns("/**");
+    /**
+     * 通常画面と回復画面に共通のレスポンスヘッダーを設定する。
+     *
+     * @param headers
+     *     Spring Securityの既定ヘッダーを含む設定
+     */
+    private void configureHeaders(HeadersConfigurer<HttpSecurity> headers) {
+        headers.addHeaderWriter((request, response) -> {
+            // Excelビューが設定するキャッシュ方針も、添付ファイルの送信直前に上書きする。
+            if (response.containsHeader(HttpHeaders.CONTENT_DISPOSITION)) {
+                response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+                response.setHeader(HttpHeaders.PRAGMA, "no-cache");
+                response.setDateHeader(HttpHeaders.EXPIRES, 0);
+            }
+        }).referrerPolicy(policy -> policy.policy(ReferrerPolicy.NO_REFERRER))
+                .permissionsPolicyHeader(policy -> policy.policy("camera=(), microphone=(), geolocation=()"))
+                .contentSecurityPolicy(policy -> {
+                    policy.policyDirectives(CONTENT_SECURITY_POLICY);
+                    if (reportOnly) {
+                        policy.reportOnly();
+                    }
+                });
     }
 
 }

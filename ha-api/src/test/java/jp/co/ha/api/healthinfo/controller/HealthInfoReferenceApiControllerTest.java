@@ -1,11 +1,10 @@
 package jp.co.ha.api.healthinfo.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.math.BigDecimal;
 
@@ -19,10 +18,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import jp.co.ha.api.healthinfo.service.HealthInfoReferenceApiService;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoReferenceApiRequest;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoReferenceApiResponse;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoReferenceApiResponse.HealthInfo;
-import jp.co.ha.business.api.healthinfoapp.service.HealthInfoReferenceService;
 import jp.co.ha.common.validator.BeanValidator;
 
 /**
@@ -49,7 +48,7 @@ public class HealthInfoReferenceApiControllerTest {
      */
     @Test
     void passesPathAndHeaderValuesThenReturnsHealthInfo() throws Exception {
-        HealthInfoReferenceService service = mock(HealthInfoReferenceService.class);
+        HealthInfoReferenceApiService service = mock(HealthInfoReferenceApiService.class);
         String apiKey = "a".repeat(64);
         doAnswer(invocation -> {
             HealthInfoReferenceApiResponse response = invocation.getArgument(1);
@@ -86,7 +85,7 @@ public class HealthInfoReferenceApiControllerTest {
      */
     @Test
     void rejectsMissingApiKeyBeforeService() throws Exception {
-        HealthInfoReferenceService service = mock(HealthInfoReferenceService.class);
+        HealthInfoReferenceApiService service = mock(HealthInfoReferenceApiService.class);
         mvc(service).perform(get("/api/4/healthinfo/17"))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(service);
@@ -99,8 +98,9 @@ public class HealthInfoReferenceApiControllerTest {
      *     健康情報照会サービスのテスト用モック
      * @return 健康情報照会のリクエストを実行する環境
      */
-    private MockMvc mvc(HealthInfoReferenceService service) {
-        HealthInfoReferenceApiController controller = new HealthInfoReferenceApiController(new BeanValidator(validatorFactory.getValidator()),
+    private MockMvc mvc(HealthInfoReferenceApiService service) {
+        HealthInfoReferenceApiController controller = new HealthInfoReferenceApiController(
+                new BeanValidator(validatorFactory.getValidator()),
                 service);
         return MockMvcBuilders.standaloneSetup(controller).build();
     }

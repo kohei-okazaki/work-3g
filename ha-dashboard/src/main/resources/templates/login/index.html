@@ -1,89 +1,91 @@
 <!DOCTYPE html>
-<html lang="ja"
-  xmlns="http://www.w3.org/1999/xhtml"
-  xmlns:th="http://www.thymeleaf.org"
-  xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-  th:replace="~{layout/template :: layout(~{::title},~{::body/content()},~{::link})}">
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{::#help-button})}">
 <head>
-<title>ログイン画面</title>
-<link>
+  <title>ログイン画面</title>
 </head>
 <body>
+  <button id="help-button" type="button" x-on:click="openDialog" data-dialog="login-help" aria-haspopup="dialog"
+          class="ui-link flex min-h-11 items-center gap-2 text-sm">
+    <span data-lucide="circle-question-mark"></span>
+    ヘルプ
+  </button>
+  <main>
+    <div class="my-auto grid items-center gap-5 lg:grid-cols-[1fr_28rem] lg:gap-10 xl:gap-20">
+      <div class="flex items-center justify-center gap-2 lg:block">
+        <p class="text-lg leading-relaxed font-bold tracking-wide sm:text-2xl lg:pl-6 lg:text-4xl xl:text-[2.6rem]">
+          毎日の記録で、<br><span class="text-brand">健康をもっと身近に。</span>
+        </p>
+        <img th:src="@{/static/image/morning.svg}" alt="" width="600" height="350" class="w-1/3 max-w-44 lg:mt-3 lg:w-full lg:max-w-none">
+      </div>
 
-  <div class="px-4">
-    <div class="container border col-7 shadow">
-      <form id="loginForm" th:action="@{/login}" method="post" th:object="${loginForm}">
-        <br>
-        <div class="alert alert-danger" role="alert" th:if="${errorMessage} != null" th:text="${errorMessage}"></div>
-        <div class="alert alert-danger" role="alert" th:if="${#fields.hasErrors('mailAddress')}" th:errors="*{mailAddress}"></div>
-        <div class="alert alert-danger" role="alert" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
-        <div class="alert alert-info" role="alert" th:if="${isLogout}">ログアウトしました</div>
-        <div class="alert alert-info" role="alert" th:if="${isPasswordReset}">パスワードが更新されました<br>新しいパスワードでログインして下さい</div>
+      <div class="mx-auto w-full max-w-md">
+        <section th:replace="~{layout/ui/components :: card(~{::#login-card/content()})}">
+          <div id="login-card">
+            <form id="loginForm" data-progress-fields="mailAddress password" th:action="@{/login}" method="post" th:object="${loginForm}" class="grid gap-5">
+              <div class="mb-1 flex items-center justify-between">
+                <h1 class="text-2xl font-bold tracking-wide sm:text-3xl">ログイン</h1>
+                <progress class="ui-progress" aria-label="入力済みの項目数" max="2" value="0"></progress>
+              </div>
+              <th:block th:if="${errorMessage != null}">
+                <div th:replace="~{layout/ui/components :: alert(${errorMessage}, true)}"></div>
+              </th:block>
+              <th:block th:if="${accountUpdated}">
+                <div th:replace="~{layout/ui/components :: alert('ユーザの更新が正常に完了しました。新しいパスワードでログインしてください。', false)}"></div>
+              </th:block>
+              <th:block th:if="${isLogout}">
+                <div th:replace="~{layout/ui/components :: alert('ログアウトしました', false)}"></div>
+              </th:block>
+              <th:block th:if="${isPasswordReset}">
+                <div th:replace="~{layout/ui/components :: alert('パスワードが更新されました。新しいパスワードでログインして下さい', false)}"></div>
+              </th:block>
 
-        <div class="form-group">
-          <input type="email" class="validate[required,custom[email]] form-control" th:field="*{mailAddress}" maxlength="64" placeholder="メールアドレス" required />
-        </div><!-- /.form-group -->
-        <br>
-        <div class="form-group">
-          <input type="password" class="validate[required] form-control" th:field="*{password}" maxlength="16" placeholder="パスワード" required />
-        </div><!-- /.form-group -->
+              <div th:replace="~{layout/ui/components :: field('mailAddress', 'メールアドレス', ~{::#email-control/content()})}">
+                <div id="email-control">
+                  <input type="email" class="ui-input" th:field="*{mailAddress}" data-field required maxlength="64"
+                         autocomplete="username" placeholder="name@example.com" pattern="[^.@]+(?:\.[^.@]+)*@.+\.[a-zA-Z](?:.*[a-zA-Z])?"
+                         data-format-error="メールアドレスが正しくありません。" th:aria-invalid="${invalid}" aria-describedby="mailAddress-error">
+                </div>
+              </div>
+              <div th:replace="~{layout/ui/components :: field('password', 'パスワード', ~{::#password-control/content()})}">
+                <div id="password-control">
+                  <input type="password" class="ui-input pr-12" id="password" name="password" data-field required pattern=".{1,72}" data-format-error="72文字以内で入力してください。"
+                         autocomplete="current-password" placeholder="パスワード" th:aria-invalid="${invalid}" aria-describedby="password-error">
+                  <button type="button" data-password="password" aria-label="パスワードを表示" aria-pressed="false"
+                          class="group absolute inset-y-0 right-0 grid w-12 place-items-center rounded-xl text-muted hover:text-brand">
+                    <span data-lucide="eye" class="group-aria-pressed:hidden"></span>
+                    <span data-lucide="eye-off" class="hidden group-aria-pressed:block"></span>
+                  </button>
+                </div>
+              </div>
+              <button th:replace="~{layout/ui/components :: submit('submit', 'ログイン')}"></button>
+            </form>
 
-        <br>
-        <input id="submit" class="btn btn-success w-25" type="submit" value="ログイン" />
-        <input id="account-regist" class="btn btn-info w-25" type="button" value="ユーザ作成" />
-        <br><br>
-      </form><!-- /#loginForm -->
-    </div><!-- /.container border col-7 shadow -->
-    <br>
-    <div class="container col-7">
-      <a th:href="@{/accountrecovery/index}">パスワードを忘れた場合</a>
-    </div><!-- /.container col-7 -->
-  </div><!-- /.px-4 -->
+            <div class="mt-2 text-center">
+              <a class="ui-link inline-block py-3 text-sm" th:href="@{/accountrecovery/index}">パスワードを忘れた場合</a>
+            </div>
+            <div class="mt-4 border-t border-line pt-5 text-center">
+              <p class="mb-3 text-sm text-muted">初めてご利用の方</p>
+              <a id="account-regist" class="ui-button ui-secondary w-full" th:href="@{/accountregist/input}">ユーザ作成 <span data-lucide="chevron-right"></span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
 
-  <script>
-    $(function() {
-      // validate処理
-      jQuery("#loginForm").validationEngine({
-        promptPosition : "topLeft:0"
-      });
-
-      // 進捗バーの処理
-      var mprogress = new Mprogress();
-      $("#mailAddress").on("change", function() {
-        var value = 0;
-        if ($("#mailAddress").val() !== "") {
-          value += 1;
-        }
-        if ($("#password").val() !== "") {
-          value += 1;
-        }
-        var progressValue = value / 2;
-        mprogress.set(progressValue);
-      });
-      $("#password").on("change", function() {
-        var value = 0;
-        if ($("#mailAddress").val() !== "") {
-          value += 1;
-        }
-        if ($("#password").val() !== "") {
-          value += 1;
-        }
-        var progressValue = value / 2;
-        mprogress.set(progressValue);
-      });
-
-      $("#account-regist").on("click", function() {
-        // アカウント登録処理
-        var form = $("<form></form>", {
-          method: "get",
-          action: "../accountregist/input"
-        });
-        form.appendTo(document.body);
-        form.submit();
-      });
-
-    });
-
-  </script>
+    <dialog th:replace="~{layout/ui/components :: modal('login-help', 'ログインのヘルプ', ~{::#help/content()})}">
+      <div id="help">
+        <div th:replace="~{layout/ui/components :: dataTable('ログインでお困りの方へ', ~{::#help-table/content()})}">
+          <table id="help-table">
+            <tbody>
+              <tr><th scope="row" class="w-1/3">初めての方</th><td>「ユーザ作成」からメールアドレスとパスワードを登録してください。</td></tr>
+              <tr><th scope="row">ログインできない</th><td>登録したメールアドレスと、パスワードの大文字・小文字をご確認ください。</td></tr>
+              <tr><th scope="row">パスワードを忘れた</th><td>「パスワードを忘れた場合」から再設定用のメールを送信できます。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </dialog>
+  </main>
 </body>
 </html>

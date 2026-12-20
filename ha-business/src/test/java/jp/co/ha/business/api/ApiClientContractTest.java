@@ -1,8 +1,6 @@
 package jp.co.ha.business.api;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -108,7 +106,7 @@ public class ApiClientContractTest {
      */
     @Test
     void trackHealthMigrationUsesPost() {
-        assertEndpoint(new HealthInfoMigrateApi(RestClient.builder()), HttpMethod.POST,
+        assertEndpoint(new HealthInfoMigrateApi(RestClient.builder(), ""), HttpMethod.POST,
                 ApiNameType.TRACK_API_MIGRATE_HEALTH_INFO);
     }
 
@@ -117,11 +115,14 @@ public class ApiClientContractTest {
      */
     @Test
     void resolvesApiNamesFromWireEndpointValues() {
-        assertEquals(ApiNameType.NODE_API_BASIC, NodeApiType.of("basic").getApiNameType());
-        assertEquals(ApiNameType.NODE_API_CALORIE, NodeApiType.of("calorie").getApiNameType());
+        assertEquals(ApiNameType.NODE_API_BASIC,
+                NodeApiType.of("basic").getApiNameType());
+        assertEquals(ApiNameType.NODE_API_CALORIE,
+                NodeApiType.of("calorie").getApiNameType());
         assertEquals(ApiNameType.NODE_API_BREATHING_CAPACITY,
                 NodeApiType.of("breathing_capacity").getApiNameType());
-        assertEquals(ApiNameType.HEALTH_INFO_REFERENCE, ApiNameType.of("健康管理API:健康情報照会API"));
+        assertEquals(ApiNameType.HEALTH_INFO_REFERENCE,
+                ApiNameType.of("健康管理API:健康情報照会API"));
     }
 
     /**
@@ -134,7 +135,8 @@ public class ApiClientContractTest {
      * @param apiName
      *     期待するログ上のAPI名
      */
-    private void assertEndpoint(BaseApi<?, ? extends BaseApiResponse> api, HttpMethod method, ApiNameType apiName) {
+    private void assertEndpoint(BaseApi<?, ? extends BaseApiResponse> api,
+            HttpMethod method, ApiNameType apiName) {
         assertEquals(method, api.getHttpMethod());
         assertEquals(apiName.getValue(), api.getApiName());
         assertNotSame(api.getResponse(), api.getResponse());
