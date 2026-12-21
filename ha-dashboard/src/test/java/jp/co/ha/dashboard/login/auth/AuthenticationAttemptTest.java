@@ -15,7 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.AutowireCapableBeanFactory;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
-import jp.co.ha.business.user.service.impl.AuthenticationAttemptServiceImpl;
+import jp.co.ha.business.user.service.impl.DashboardAuthenticationAttemptServiceImpl;
 import jp.co.ha.dashboard.DashboardMySqlTest;
 import jp.co.ha.db.mapper.UserRecoveryThrottleMapper;
 
@@ -44,8 +44,8 @@ public class AuthenticationAttemptTest {
     void sharesReservationsAcrossTasks() throws Exception {
         var start = mapper.currentUtcTime().withMinute(0).withSecond(0).withNano(0);
         doReturn(start.plusMinutes(5).minusNanos(1000)).when(mapper).currentUtcTime();
-        var first = factory.createBean(AuthenticationAttemptServiceImpl.class);
-        var second = factory.createBean(AuthenticationAttemptServiceImpl.class);
+        var first = factory.createBean(DashboardAuthenticationAttemptServiceImpl.class);
+        var second = factory.createBean(DashboardAuthenticationAttemptServiceImpl.class);
         String address = "parallel@example.test";
         List<Future<Optional<LocalDateTime>>> calls = new ArrayList<>();
         try (var pool = Executors.newFixedThreadPool(6)) {
@@ -74,7 +74,7 @@ public class AuthenticationAttemptTest {
     @Test
     void limitsSourcesIndependently() {
         doReturn(mapper.currentUtcTime()).when(mapper).currentUtcTime();
-        var service = factory.createBean(AuthenticationAttemptServiceImpl.class);
+        var service = factory.createBean(DashboardAuthenticationAttemptServiceImpl.class);
         String source = "198.51.100.1";
         var window = service.reserveLogin("first@example.test", source).orElseThrow();
         for (int index = 1; index < 50; index++) {

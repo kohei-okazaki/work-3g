@@ -13,24 +13,24 @@ import jp.co.ha.db.dto.CompositeMonthlyRegData;
 public interface RegistrationSummaryService {
 
     /**
-     * 利用者登録件数を集計する。
+     * ダッシュボード利用者の登録件数を日別に集計する。
      *
      * @param from
      *     集計開始日時
      * @param to
      *     集計終了日時
-     * @return 月別件数
+     * @return 対象期間の日別登録件数
      */
-    List<CompositeMonthlyRegData> accounts(LocalDateTime from, LocalDateTime to);
+    List<CompositeMonthlyRegData> dashboardUserRegistrations(LocalDateTime from, LocalDateTime to);
 
     /**
-     * 健康情報登録件数を集計する。
+     * 健康情報の登録件数を日別に集計する。
      *
      * @param from
      *     集計開始日時
      * @param to
      *     集計終了日時
-     * @return 月別件数
+     * @return 対象期間の日別登録件数
      */
-    List<CompositeMonthlyRegData> records(LocalDateTime from, LocalDateTime to);
+    List<CompositeMonthlyRegData> healthInfoRegistrations(LocalDateTime from, LocalDateTime to);
 }

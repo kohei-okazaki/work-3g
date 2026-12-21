@@ -34,7 +34,7 @@
 
 ## パスワードの保存と照合
 
-`BusinessConfig` が [PasswordConfig](../../../ha-business/src/main/java/jp/co/ha/business/config/PasswordConfig.java) を読み込み、各コンテキストに共通設定の `PasswordEncoder` を登録する。Dashboard の `LoginCheck`、利用者登録・設定・回復処理、管理者登録・編集と認証マネージャーはこのBeanを使用する。管理APIの RootLoginFilter は認証マネージャーに照合を委ねる。[基本設計](../02_basic-design/パスワードの保存と認証.md)
+`BusinessConfig` が [PasswordConfig](../../../ha-business/src/main/java/jp/co/ha/business/config/PasswordConfig.java) を読み込み、各コンテキストに共通設定の `PasswordEncoder` を登録する。Dashboard の `DashboardLoginCheck`、利用者登録・設定・回復処理、管理者登録・編集と認証マネージャーはこのBeanを使用する。管理APIの RootLoginFilter は認証マネージャーに照合を委ねる。[基本設計](../02_basic-design/パスワードの保存と認証.md)
 
 ## 外部設定
 

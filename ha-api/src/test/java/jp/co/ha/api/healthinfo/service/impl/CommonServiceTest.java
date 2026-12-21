@@ -15,14 +15,14 @@ import jp.co.ha.api.healthinfo.service.BaseAppApiService;
 import jp.co.ha.business.api.healthinfoapp.request.BaseAppApiRequest;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoReferenceApiRequest;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
-import jp.co.ha.business.db.crud.UserSearchService;
+import jp.co.ha.business.db.crud.DashboardUserInfoSearchService;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.healthinfo.calculator.HealthMeasurementCalculator;
 import jp.co.ha.business.healthinfo.service.impl.HealthApiAccessServiceImpl;
 import jp.co.ha.business.healthinfo.service.impl.HealthRecordServiceImpl;
 import jp.co.ha.business.healthinfo.service.impl.HealthRegistrationServiceImpl;
-import jp.co.ha.business.user.service.UserAccountService;
-import jp.co.ha.business.user.service.impl.UserAccountServiceImpl;
+import jp.co.ha.business.user.service.DashboardUserAccountService;
+import jp.co.ha.business.user.service.impl.DashboardUserAccountServiceImpl;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.entity.DashboardUserInfo;
@@ -46,7 +46,7 @@ public class CommonServiceTest {
     @ParameterizedTest
     @EnumSource(ApiType.class)
     void rejectsUsersExcludedByTheApiEligibilitySearch(ApiType apiType) {
-        UserSearchService search = mock(UserSearchService.class);
+        DashboardUserInfoSearchService search = mock(DashboardUserInfoSearchService.class);
         when(search.findApiUsableById(1L)).thenReturn(Optional.empty());
         BaseAppApiService<?, ?> service = service(apiType, search);
 
@@ -68,7 +68,7 @@ public class CommonServiceTest {
     @ParameterizedTest
     @EnumSource(ApiType.class)
     void acceptsMatchingApiKeyForEligibleUser(ApiType apiType) {
-        UserSearchService search = searchWithEligibleUser();
+        DashboardUserInfoSearchService search = searchWithEligibleUser();
 
         assertDoesNotThrow(
                 () -> checkRequest(apiType, service(apiType, search), API_KEY));
@@ -86,7 +86,7 @@ public class CommonServiceTest {
     @ParameterizedTest
     @EnumSource(ApiType.class)
     void rejectsMismatchedApiKeyForEligibleUser(ApiType apiType) {
-        UserSearchService search = searchWithEligibleUser();
+        DashboardUserInfoSearchService search = searchWithEligibleUser();
 
         ApiException error = assertThrows(ApiException.class,
                 () -> checkRequest(apiType, service(apiType, search), "f".repeat(64)));
@@ -99,8 +99,8 @@ public class CommonServiceTest {
      *
      * @return 利用可能なユーザを返す検索サービスのモック
      */
-    private UserSearchService searchWithEligibleUser() {
-        UserSearchService search = mock(UserSearchService.class);
+    private DashboardUserInfoSearchService searchWithEligibleUser() {
+        DashboardUserInfoSearchService search = mock(DashboardUserInfoSearchService.class);
         DashboardUserInfo user = new DashboardUserInfo();
         user.setSeqUserId(1L);
         user.setApiKey(API_KEY);
@@ -117,9 +117,9 @@ public class CommonServiceTest {
      *     利用可能なユーザを検索するサービス
      * @return 指定したAPI種別のサービス
      */
-    private BaseAppApiService<?, ?> service(ApiType apiType, UserSearchService search) {
-        UserAccountService component =
-                new UserAccountServiceImpl(null, null, null, search, null, null, null, null, null);
+    private BaseAppApiService<?, ?> service(ApiType apiType, DashboardUserInfoSearchService search) {
+        DashboardUserAccountService component =
+                new DashboardUserAccountServiceImpl(null, null, null, search, null, null, null, null, null);
         return apiType == ApiType.REGIST
                 ? new HealthInfoRegistApiServiceImpl(new HealthApiAccessServiceImpl(component),
                         new HealthRegistrationServiceImpl(null,

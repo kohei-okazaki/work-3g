@@ -23,5 +23,5 @@ public interface RootUserRoleDetailMtWriteService {
      * @param seqRootUserRoleMngMtId
      *     管理者サイトユーザ権限管理マスタID
      */
-    void deleteByUser(Long seqRootUserRoleMngMtId);
+    void deleteByRoleManagementId(Long seqRootUserRoleMngMtId);
 }

@@ -25,9 +25,9 @@ import org.springframework.web.servlet.NoHandlerFoundException;
 
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
-import jp.co.ha.business.appuser.service.impl.AppUserMaintenanceServiceImpl;
+import jp.co.ha.business.appuser.service.impl.DashboardUserEditServiceImpl;
 import jp.co.ha.business.db.crud.RootUserNoteInfoSearchService;
-import jp.co.ha.business.user.service.UserAccountService;
+import jp.co.ha.business.user.service.DashboardUserAccountService;
 import jp.co.ha.root.contents.appuser.controller.AppUserEditApiController;
 import jp.co.ha.root.contents.appuser.service.impl.AppUserEditApiServiceImpl;
 import jp.co.ha.root.contents.note.controller.NoteListApiController;
@@ -55,7 +55,7 @@ public class BaseRootApiControllerTest {
         var slack = mock(SlackApiComponent.class);
         var controller =
                 new AppUserEditApiController(null, slack, new AppUserEditApiServiceImpl(
-                        new AppUserMaintenanceServiceImpl(null)));
+                        new DashboardUserEditServiceImpl(null)));
         var cause = mock(InvalidFormatException.class);
         doReturn(type).when(cause).getTargetType();
         var failure = new HttpMessageNotReadableException("invalid", cause,
@@ -78,7 +78,7 @@ public class BaseRootApiControllerTest {
         var slack = mock(SlackApiComponent.class);
         var controller =
                 new AppUserEditApiController(null, slack, new AppUserEditApiServiceImpl(
-                        new AppUserMaintenanceServiceImpl(null)));
+                        new DashboardUserEditServiceImpl(null)));
         var cause = mock(InvalidFormatException.class);
         doReturn(Boolean.class).when(cause).getTargetType();
         var failure = new HttpMessageNotReadableException("internal", cause,
@@ -110,11 +110,11 @@ public class BaseRootApiControllerTest {
             "'{',500,unexpected error." })
     void distinguishesMalformedDateFromBrokenJson(String payload, int code,
             String message) throws Exception {
-        var users = mock(UserAccountService.class);
+        var users = mock(DashboardUserAccountService.class);
         var slack = mock(SlackApiComponent.class);
         var mvc = MockMvcBuilders
                 .standaloneSetup(new AppUserEditApiController(null, slack, new AppUserEditApiServiceImpl(
-                        new AppUserMaintenanceServiceImpl(users))))
+                        new DashboardUserEditServiceImpl(users))))
                 .build();
 
         mvc.perform(put("/api/root/account/42").contentType(MediaType.APPLICATION_JSON)
@@ -136,7 +136,7 @@ public class BaseRootApiControllerTest {
         var slack = mock(SlackApiComponent.class);
         var controller =
                 new AppUserEditApiController(null, slack, new AppUserEditApiServiceImpl(
-                        new AppUserMaintenanceServiceImpl(null)));
+                        new DashboardUserEditServiceImpl(null)));
         var date = new DateTimeParseException("invalid", "sample", 0);
         var route = new NoHandlerFoundException("GET", "/unknown", new HttpHeaders());
 
@@ -160,11 +160,11 @@ public class BaseRootApiControllerTest {
      */
     @Test
     void returnsFieldErrorsBeforeCallingUserComponent() throws Exception {
-        UserAccountService users = mock(UserAccountService.class);
+        DashboardUserAccountService users = mock(DashboardUserAccountService.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
         AppUserEditApiController controller =
                 new AppUserEditApiController(null, slack, new AppUserEditApiServiceImpl(
-                        new AppUserMaintenanceServiceImpl(users)));
+                        new DashboardUserEditServiceImpl(users)));
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
         mvc.perform(put("/api/root/account/42")
@@ -190,11 +190,11 @@ public class BaseRootApiControllerTest {
      */
     @Test
     void describesInvalidPathParameterInFailureEnvelope() throws Exception {
-        UserAccountService users = mock(UserAccountService.class);
+        DashboardUserAccountService users = mock(DashboardUserAccountService.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
         AppUserEditApiController controller =
                 new AppUserEditApiController(null, slack, new AppUserEditApiServiceImpl(
-                        new AppUserMaintenanceServiceImpl(users)));
+                        new DashboardUserEditServiceImpl(users)));
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
         mvc.perform(put("/api/root/account/unknown")

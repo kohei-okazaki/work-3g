@@ -24,7 +24,7 @@ import jp.co.ha.business.dto.HealthInfoReferenceDto;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.healthinfo.calculator.HealthMeasurementCalculator;
 import jp.co.ha.business.healthinfo.validator.HealthSubmissionValidator;
-import jp.co.ha.business.user.service.UserAccountService;
+import jp.co.ha.business.user.service.DashboardUserAccountService;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.BmiRangeMt;
@@ -47,7 +47,7 @@ public class HealthRecordServiceTest {
      */
     @Test
     void validatesApiAccessAndOwner() throws Exception {
-        var users = mock(UserAccountService.class);
+        var users = mock(DashboardUserAccountService.class);
         var access = new HealthApiAccessServiceImpl(users);
         assertThrows(BusinessException.class, () -> access.checkApiUse(4L, "test"));
         var user = new DashboardUserInfo();

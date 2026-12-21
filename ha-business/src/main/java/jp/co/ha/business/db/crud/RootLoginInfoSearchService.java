@@ -23,12 +23,12 @@ public interface RootLoginInfoSearchService {
     Optional<RootLoginInfo> findById(Long seqLoginId);
 
     /**
-     * 指定した管理者サイトユーザログイン情報IDから管理者サイト複合ユーザ情報の一覧を検索する
+     * 管理サイトのログインIDから、権限を含むユーザ情報を取得する。
      *
      * @param seqLoginId
      *     管理者サイトユーザログイン情報ID
-     * @return 管理者サイト複合ユーザ情報の一覧
+     * @return 付与された権限ごとのユーザ情報
      */
-    List<CompositeRootUserInfo> findCompositeUserById(Long seqLoginId);
+    List<CompositeRootUserInfo> findWithRolesById(Long seqLoginId);
 
 }

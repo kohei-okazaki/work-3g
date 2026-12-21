@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import jp.co.ha.business.appuser.service.AdminAccountQueryService;
+import jp.co.ha.business.appuser.service.DashboardUserListService;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
 import jp.co.ha.common.util.BeanUtil;
@@ -29,27 +29,27 @@ import jp.co.ha.root.contents.appuser.service.AppUserListApiService;
 public class AppUserListApiServiceImpl implements AppUserListApiService {
 
     /** 一覧の表示対象となるアプリ利用者と総件数を検索するサービス */
-    private final AdminAccountQueryService adminAccountQueryService;
+    private final DashboardUserListService dashboardUserListService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param adminAccountQueryService
+     * @param dashboardUserListService
      *     一覧の表示対象となるアプリ利用者と総件数を検索するサービス
      */
-    public AppUserListApiServiceImpl(AdminAccountQueryService adminAccountQueryService) {
-        this.adminAccountQueryService = adminAccountQueryService;
+    public AppUserListApiServiceImpl(DashboardUserListService dashboardUserListService) {
+        this.dashboardUserListService = dashboardUserListService;
     }
 
     @Override
-    public List<AccountResponse> getUserList(Pageable pageable) {
+    public List<AccountResponse> getDashboardUsers(Pageable pageable) {
 
         SelectOption selectOption = new SelectOptionBuilder()
                 .orderBy("SEQ_USER_ID", DESC)
                 .pageable(pageable)
                 .build();
 
-        List<AppUserListApiResponse.AccountResponse> list = adminAccountQueryService
+        List<AppUserListApiResponse.AccountResponse> list = dashboardUserListService
                 .findAll(selectOption).stream()
                 .map(e -> {
                     AppUserListApiResponse.AccountResponse response = new AppUserListApiResponse.AccountResponse();
@@ -73,7 +73,7 @@ public class AppUserListApiServiceImpl implements AppUserListApiService {
     @Override
     public PagingView getPagingView(Pageable pageable) {
         return PagingViewFactory.getPageView(pageable, "account?page",
-                adminAccountQueryService.count());
+                dashboardUserListService.count());
     }
 
 }

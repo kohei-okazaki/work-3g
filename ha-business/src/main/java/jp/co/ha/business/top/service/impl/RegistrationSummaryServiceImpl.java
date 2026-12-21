@@ -5,8 +5,8 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import jp.co.ha.business.db.crud.DashboardUserInfoSearchService;
 import jp.co.ha.business.db.crud.HealthInfoSearchService;
-import jp.co.ha.business.db.crud.UserSearchService;
 import jp.co.ha.business.top.service.RegistrationSummaryService;
 import jp.co.ha.db.dto.CompositeMonthlyRegData;
 
@@ -18,32 +18,32 @@ import jp.co.ha.db.dto.CompositeMonthlyRegData;
 @Service
 public class RegistrationSummaryServiceImpl implements RegistrationSummaryService {
 
-    /** トップ画面に表示するアプリ利用者の月別集計を取得するサービス */
-    private final UserSearchService userSearchService;
-    /** トップ画面に表示する健康情報の登録件数を月ごとに取得するサービス */
+    /** ダッシュボード利用者の日別登録件数を取得するサービス */
+    private final DashboardUserInfoSearchService dashboardUserInfoSearchService;
+    /** 健康情報の日別登録件数を取得するサービス */
     private final HealthInfoSearchService healthInfoSearchService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param userSearchService
-     *     トップ画面に表示するアプリ利用者の月別集計を取得するサービス
+     * @param dashboardUserInfoSearchService
+     *     ダッシュボード利用者の日別登録件数を取得するサービス
      * @param healthInfoSearchService
-     *     トップ画面に表示する健康情報の登録件数を月ごとに取得するサービス
+     *     健康情報の日別登録件数を取得するサービス
      */
-    public RegistrationSummaryServiceImpl(UserSearchService userSearchService,
+    public RegistrationSummaryServiceImpl(DashboardUserInfoSearchService dashboardUserInfoSearchService,
             HealthInfoSearchService healthInfoSearchService) {
-        this.userSearchService = userSearchService;
+        this.dashboardUserInfoSearchService = dashboardUserInfoSearchService;
         this.healthInfoSearchService = healthInfoSearchService;
     }
 
     @Override
-    public List<CompositeMonthlyRegData> accounts(LocalDateTime from, LocalDateTime to) {
-        return userSearchService.findMonthly(from, to);
+    public List<CompositeMonthlyRegData> dashboardUserRegistrations(LocalDateTime from, LocalDateTime to) {
+        return dashboardUserInfoSearchService.findMonthly(from, to);
     }
 
     @Override
-    public List<CompositeMonthlyRegData> records(LocalDateTime from, LocalDateTime to) {
+    public List<CompositeMonthlyRegData> healthInfoRegistrations(LocalDateTime from, LocalDateTime to) {
         return healthInfoSearchService.findMonthly(from, to);
     }
 }

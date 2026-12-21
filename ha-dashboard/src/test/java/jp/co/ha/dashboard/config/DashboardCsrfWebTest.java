@@ -52,12 +52,12 @@ import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.db.crud.AccountRecoverySearchService;
 import jp.co.ha.business.healthinfo.service.HealthSubmissionService;
 import jp.co.ha.business.inquiry.service.InquiryManagementService;
-import jp.co.ha.business.user.dto.PendingRegistration;
-import jp.co.ha.business.user.dto.UserDto;
+import jp.co.ha.business.user.dto.PendingDashboardUserRegistration;
+import jp.co.ha.business.user.dto.DashboardUserDto;
 import jp.co.ha.common.aws.AwsSesComponent;
-import jp.co.ha.business.user.dto.UserPassword;
-import jp.co.ha.business.user.service.AuthenticationAttemptService;
-import jp.co.ha.business.user.service.UserAccountService;
+import jp.co.ha.business.user.dto.DashboardUserPassword;
+import jp.co.ha.business.user.service.DashboardAuthenticationAttemptService;
+import jp.co.ha.business.user.service.DashboardUserAccountService;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.dashboard.DashboardMySqlTest;
 import jp.co.ha.dashboard.breathingcapacity.form.BreathingCapacityForm;
@@ -88,13 +88,13 @@ public class DashboardCsrfWebTest {
     private PasswordEncoder passwordEncoder;
     /** フォーム認証の接続元と集計障害時の挙動を検証する。 */
     @MockitoSpyBean
-    private AuthenticationAttemptService authenticationAttemptService;
+    private DashboardAuthenticationAttemptService dashboardAuthenticationAttemptService;
     /** 登録申請先へのコード送信を捕捉する。 */
     @MockitoBean
     private AwsSesComponent ses;
     /** 認証とアカウント登録・更新の呼び出し先 */
     @MockitoBean
-    private UserAccountService userAccountService;
+    private DashboardUserAccountService dashboardUserAccountService;
     /** ログイン時と保護画面で照合する回復バージョンの取得先 */
     @MockitoBean
     private AccountRecoverySearchService accountRecoverySearchService;
@@ -249,7 +249,7 @@ public class DashboardCsrfWebTest {
                 "/accountregist/complete" }) {
             rejectPosts(path);
         }
-        verifyNoInteractions(userAccountService, accountRecoverySearchService);
+        verifyNoInteractions(dashboardUserAccountService, accountRecoverySearchService);
     }
 
     /**
@@ -282,7 +282,7 @@ public class DashboardCsrfWebTest {
         mvc.perform(post(path).session(session).header("X-CSRF-TOKEN", token(input, path)))
                 .andExpect(status().isOk()).andExpect(model().hasErrors())
                 .andExpect(view().name("accountregist/input"));
-        verify(userAccountService, never()).executeRegistUser(any());
+        verify(dashboardUserAccountService, never()).register(any());
     }
 
     /**
@@ -316,7 +316,7 @@ public class DashboardCsrfWebTest {
             assertFalse(output.getAll().contains(value));
         }
         assertNull(session.getAttribute("userRegistForm"));
-        verifyNoInteractions(userAccountService);
+        verifyNoInteractions(dashboardUserAccountService);
     }
 
     /**
@@ -332,8 +332,8 @@ public class DashboardCsrfWebTest {
     void acceptsRegistrationForms(CapturedOutput output) throws Exception {
         when(ses.sendRegistrationCode(anyString(), anyString()))
                 .thenReturn(AwsSesComponent.RecoveryDeliveryResult.ACCEPTED);
-        var prepared = UserPassword.registration("Example123-テスト用入力", passwordEncoder);
-        when(userAccountService.prepareRegistration("Example123-テスト用入力")).thenReturn(prepared);
+        var prepared = DashboardUserPassword.registration("Example123-テスト用入力", passwordEncoder);
+        when(dashboardUserAccountService.prepareRegistrationPassword("Example123-テスト用入力")).thenReturn(prepared);
         var input = mvc.perform(get("/accountregist/input").session(session))
                 .andExpect(status().isOk()).andReturn();
         String csrf = token(input, "/accountregist/confirm");
@@ -344,10 +344,10 @@ public class DashboardCsrfWebTest {
                 .param("genderType", "0").param("goalWeight", "60"))
                 .andExpect(view().name("accountregist/confirm")).andReturn();
         assertFalse(confirm.getResponse().getContentAsString().contains("Example123-テスト用入力"));
-        assertInstanceOf(PendingRegistration.class, session.getAttribute("userRegistForm"));
+        assertInstanceOf(PendingDashboardUserRegistration.class, session.getAttribute("userRegistForm"));
         var code = org.mockito.ArgumentCaptor.forClass(String.class);
         verify(ses).sendRegistrationCode(eq("new@example.test"), code.capture());
-        verify(userAccountService, never()).isExistByMailAddress(anyString());
+        verify(dashboardUserAccountService, never()).existsByMailAddress(anyString());
         assertFalse(confirm.getResponse().getContentAsString().contains(code.getValue()));
         mvc.perform(post("/accountregist/complete").session(session)
                 .param("verificationCode", code.getValue())
@@ -357,7 +357,7 @@ public class DashboardCsrfWebTest {
                 .andExpect(view().name("accountregist/complete"));
         assertFalse(output.getAll().contains(code.getValue()));
         assertNull(session.getAttribute("userRegistForm"));
-        verify(userAccountService).executeRegistUser(argThat(dto -> dto.getPassword() == prepared));
+        verify(dashboardUserAccountService).register(argThat(dto -> dto.getPassword() == prepared));
         assertFalse(output.getAll().contains(csrf));
         assertFalse(output.getAll().contains("Example123-テスト用入力"));
     }
@@ -390,8 +390,8 @@ public class DashboardCsrfWebTest {
                 .andExpect(model().attributeExists("errorMessage"));
         assertNull(session.getAttribute("userRegistForm"));
         assertNull(session.getAttribute("multiSubmitToken.ACCOUNT_REGIST_CONFIRM"));
-        verify(userAccountService, never()).isExistByMailAddress(anyString());
-        verify(userAccountService, never()).executeRegistUser(any());
+        verify(dashboardUserAccountService, never()).existsByMailAddress(anyString());
+        verify(dashboardUserAccountService, never()).register(any());
     }
 
     /**
@@ -411,7 +411,7 @@ public class DashboardCsrfWebTest {
             rejectPosts(path);
         }
         verifyNoInteractions(healthSubmissionService, healthInfoMailService, inquiryManagementService);
-        verify(userAccountService, never()).executeUpdateUser(any());
+        verify(dashboardUserAccountService, never()).updateSettings(any());
     }
 
     /**
@@ -438,13 +438,13 @@ public class DashboardCsrfWebTest {
         settings.setFooterFlag(false);
         settings.setMaskFlag(false);
         settings.setEnclosureCharFlag(false);
-        when(userAccountService.getUserBySeqUserId(42L)).thenReturn(Optional.of(settings));
-        when(userAccountService.prepareChange(42L, "old", "Example123-テスト用入力"))
-                .thenReturn(UserPassword.change(42L, passwordEncoder.encode("old"), "old",
+        when(dashboardUserAccountService.findWithSettingsById(42L)).thenReturn(Optional.of(settings));
+        when(dashboardUserAccountService.preparePasswordChange(42L, "old", "Example123-テスト用入力"))
+                .thenReturn(DashboardUserPassword.change(42L, passwordEncoder.encode("old"), "old",
                         "Example123-テスト用入力", passwordEncoder));
         var input = mvc.perform(get("/accountsetting/input").session(session))
                 .andExpect(status().isOk()).andReturn();
-        session.setAttribute("userSettingForm", new UserDto());
+        session.setAttribute("userSettingForm", new DashboardUserDto());
         var rejected = mvc.perform(post("/accountsetting/confirm").session(session)
                 .param("_csrf", token(input, "/accountsetting/confirm"))
                 .param("currentPassword", "wrong-current-value")
@@ -455,7 +455,7 @@ public class DashboardCsrfWebTest {
         String html = rejected.getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertFalse(html.contains("wrong-current-value"));
         assertFalse(html.contains("Example123-テスト用入力"));
-        verify(userAccountService, never()).executeUpdateUser(any());
+        verify(dashboardUserAccountService, never()).updateSettings(any());
         var confirm = mvc.perform(post("/accountsetting/confirm").session(session)
                 .param("_csrf", token(input, "/accountsetting/confirm"))
                 .param("password", "Example123-テスト用入力")
@@ -472,7 +472,7 @@ public class DashboardCsrfWebTest {
                 .andExpect(unauthenticated())
                 .andExpect(result -> assertNull(result.getRequest().getSession(false)));
         assertTrue(session.isInvalid());
-        verify(userAccountService).executeUpdateUser(
+        verify(dashboardUserAccountService).updateSettings(
                 argThat(dto -> Long.valueOf(42L).equals(dto.getSeqUserId())
                         && dto.getDeleteFlag() == delete && dto.getApiKey() == null
                         && dto.getPasswordExpire() == null));
@@ -530,7 +530,7 @@ public class DashboardCsrfWebTest {
         assertTrue(session.isInvalid());
         verifyNoInteractions(healthSubmissionService, healthInfoMailService,
                 healthInfoFileRegistService, s3);
-        verify(userAccountService, never()).executeUpdateUser(any());
+        verify(dashboardUserAccountService, never()).updateSettings(any());
     }
 
     /**
@@ -569,7 +569,7 @@ public class DashboardCsrfWebTest {
         var user = new DashboardUserInfo();
         user.setGenderType(0);
         user.setBirthDate(LocalDate.of(2000, 1, 1));
-        when(userAccountService.findById(42L)).thenReturn(Optional.of(user));
+        when(dashboardUserAccountService.findById(42L)).thenReturn(Optional.of(user));
         for (String path : new String[] { "/caloriecalc/index",
                 "/breathingcapacity/index" }) {
             var input = mvc.perform(get(path).session(session)).andExpect(status().isOk())
@@ -746,7 +746,7 @@ public class DashboardCsrfWebTest {
         String address = "blocked@example.test";
         String source = "192.0.2.53";
         doReturn(Optional.empty()).doThrow(new CannotCreateTransactionException("offline"))
-                .when(authenticationAttemptService).reserveLogin(address, source);
+                .when(dashboardAuthenticationAttemptService).reserveLogin(address, source);
         for (int i = 0; i < 2; i++) {
             mvc.perform(post("/login").session(session).with(csrf()).with(request -> {
                 request.setRemoteAddr(source);
@@ -757,8 +757,8 @@ public class DashboardCsrfWebTest {
             mvc.perform(get("/login").session(session))
                     .andExpect(model().attribute("errorMessage", "ログインできませんでした。入力内容を確認し、時間をおいて再度お試しください。"));
         }
-        verify(authenticationAttemptService, times(2)).reserveLogin(address, source);
-        verifyNoInteractions(userAccountService, accountRecoverySearchService);
+        verify(dashboardAuthenticationAttemptService, times(2)).reserveLogin(address, source);
+        verifyNoInteractions(dashboardUserAccountService, accountRecoverySearchService);
         assertTrue(output.getAll().contains("event=dashboard_login result=failure"));
         assertFalse(output.getAll().contains(address));
         assertFalse(output.getAll().contains(source));
@@ -785,10 +785,10 @@ public class DashboardCsrfWebTest {
         account.setPasswordExpire(
                 LocalDate.of(reason.equals("expired") ? 2000 : 2099, 1, 1));
         if (reason.equals("unavailable")) {
-            when(userAccountService.findByMailAddress(account.getMailAddress()))
+            when(dashboardUserAccountService.findByMailAddress(account.getMailAddress()))
                     .thenThrow(new DataAccessResourceFailureException("offline"));
         } else if (!reason.equals("missing")) {
-            when(userAccountService.findByMailAddress(account.getMailAddress()))
+            when(dashboardUserAccountService.findByMailAddress(account.getMailAddress()))
                     .thenReturn(Optional.of(account));
         }
         // 認証の途中でパスワードが変更された場合は、照合するバージョンが取得できない。
@@ -949,7 +949,7 @@ public class DashboardCsrfWebTest {
         user.setPassword(passwordEncoder.encode("Example123-テスト用入力"));
         user.setDeleteFlag(false);
         user.setPasswordExpire(LocalDate.of(2099, 1, 1));
-        when(userAccountService.findByMailAddress(user.getMailAddress()))
+        when(dashboardUserAccountService.findByMailAddress(user.getMailAddress()))
                 .thenReturn(Optional.of(user));
         when(accountRecoverySearchService.findLoginVersion(42L, user.getPassword(), user.getMailAddress())).thenReturn(3L);
         when(accountRecoverySearchService.findCurrentVersion(42L)).thenReturn(3L);

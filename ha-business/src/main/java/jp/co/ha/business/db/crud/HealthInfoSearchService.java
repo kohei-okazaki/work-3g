@@ -117,13 +117,13 @@ public interface HealthInfoSearchService {
     List<CompositeHealthInfo> findHealthInfoDetailList(SelectOption selectOption);
 
     /**
-     * 月ごとの健康情報リストを検索する
+     * 対象月の健康情報の登録件数を日別に集計する。
      *
      * @param from
      *     健康情報作成日時(from)
      * @param to
      *     健康情報作成日時(to)
-     * @return 月ごとの健康情報リスト
+     * @return 日別登録件数
      */
     List<CompositeMonthlyRegData> findMonthly(LocalDateTime from, LocalDateTime to);
 

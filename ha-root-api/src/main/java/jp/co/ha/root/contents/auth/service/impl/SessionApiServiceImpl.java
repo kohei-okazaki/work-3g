@@ -7,7 +7,7 @@ import java.util.List;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
-import jp.co.ha.business.user.service.AdministratorQueryService;
+import jp.co.ha.business.user.service.RootUserQueryService;
 import jp.co.ha.business.user.type.RootRoleType;
 import jp.co.ha.root.contents.auth.RootSession;
 import jp.co.ha.root.contents.auth.response.SessionApiResponse;
@@ -23,16 +23,16 @@ import jp.co.ha.root.contents.auth.service.SessionApiService;
 public class SessionApiServiceImpl implements SessionApiService {
 
     /** 管理者と割り当て権限の取得元 */
-    private final AdministratorQueryService administratorQueryService;
+    private final RootUserQueryService rootUserQueryService;
 
     /**
      * 権限を含む管理者検索を受け取る。
      *
-     * @param administratorQueryService
+     * @param rootUserQueryService
      *     管理者の検索サービス
      */
-    public SessionApiServiceImpl(AdministratorQueryService administratorQueryService) {
-        this.administratorQueryService = administratorQueryService;
+    public SessionApiServiceImpl(RootUserQueryService rootUserQueryService) {
+        this.rootUserQueryService = rootUserQueryService;
     }
 
     @Override
@@ -40,7 +40,7 @@ public class SessionApiServiceImpl implements SessionApiService {
         if (!session.expiresAt().isAfter(Instant.now())) {
             return List.of();
         }
-        var rows = administratorQueryService.findCompositeUserById(session.loginId());
+        var rows = rootUserQueryService.findWithRolesById(session.loginId());
         if (rows.isEmpty()) {
             return List.of();
         }

@@ -15,8 +15,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import jp.co.ha.business.recovery.service.AccountRecoveryService;
 import jp.co.ha.business.recovery.service.RecoveryMailQueueService;
-import jp.co.ha.business.user.dto.UserDto;
-import jp.co.ha.business.user.service.UserAccountService;
+import jp.co.ha.business.user.dto.DashboardUserDto;
+import jp.co.ha.business.user.service.DashboardUserAccountService;
 import jp.co.ha.common.crypt.AesCrypter;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.dashboard.DashboardMySqlTest;
@@ -51,7 +51,7 @@ public class DashboardPasswordIntegrationTest {
      *     テスト用アカウントの登録・更新または回復確認に失敗した場合
      */
     @Test
-    void authenticatesAfterEachWrite(@Autowired UserAccountService users,
+    void authenticatesAfterEachWrite(@Autowired DashboardUserAccountService users,
             @Autowired DashboardAuthenticationProvider provider,
             @Autowired RecoveryMailQueueService queue,
             @Autowired AccountRecoveryService recovery,
@@ -70,9 +70,9 @@ public class DashboardPasswordIntegrationTest {
         String address = "password@example.test";
         when(crypter.encrypt(address)).thenReturn("test-cipher");
         when(crypter.decrypt("test-cipher")).thenReturn(address);
-        var user = new UserDto();
+        var user = new DashboardUserDto();
         user.setMailAddress(address);
-        user.setPassword(users.prepareRegistration("Initial-12-日本語テスト"));
+        user.setPassword(users.prepareRegistrationPassword("Initial-12-日本語テスト"));
         user.setBirthDate(LocalDate.of(1990, 1, 1));
         user.setGenderType("1");
         user.setDeleteFlag(false);
@@ -81,16 +81,16 @@ public class DashboardPasswordIntegrationTest {
         user.setMaskFlag(false);
         user.setEnclosureCharFlag(false);
         user.setGoalWeight(new BigDecimal("62.500"));
-        users.executeRegistUser(user);
+        users.register(user);
         var first = UsernamePasswordAuthenticationToken.unauthenticated(address,
                 "Initial-12-日本語テスト");
         var principal = (DashboardAuthInfo) provider.authenticate(first).getPrincipal();
         user.setSeqUserId(principal.getSeqUserId());
 
-        assertTrue(users.prepareChange(user.getSeqUserId(), "wrong", "Changed12-日本語テスト").isEmpty());
-        user.setPassword(users.prepareChange(user.getSeqUserId(), "Initial-12-日本語テスト",
+        assertTrue(users.preparePasswordChange(user.getSeqUserId(), "wrong", "Changed12-日本語テスト").isEmpty());
+        user.setPassword(users.preparePasswordChange(user.getSeqUserId(), "Initial-12-日本語テスト",
                 "Changed12-日本語テスト").orElseThrow());
-        users.executeUpdateUser(user);
+        users.updateSettings(user);
         assertThrows(BadCredentialsException.class, () -> provider.authenticate(first));
         var changed = UsernamePasswordAuthenticationToken.unauthenticated(address,
                 "Changed12-日本語テスト");

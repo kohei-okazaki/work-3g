@@ -27,10 +27,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.db.crud.AccountRecoverySearchService;
 import jp.co.ha.business.exception.DashboardErrorCode;
-import jp.co.ha.business.login.LoginCheck;
-import jp.co.ha.business.user.service.AuthenticationAttemptService;
-import jp.co.ha.business.login.service.impl.LoginVersionServiceImpl;
-import jp.co.ha.business.user.service.UserAccountService;
+import jp.co.ha.business.login.DashboardLoginCheck;
+import jp.co.ha.business.user.service.DashboardAuthenticationAttemptService;
+import jp.co.ha.business.login.service.impl.DashboardLoginVersionServiceImpl;
+import jp.co.ha.business.user.service.DashboardUserAccountService;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.dashboard.security.DashboardSession;
@@ -59,16 +59,16 @@ public class DashboardAuthenticationTest {
         user.setDeleteFlag(false);
         user.setPasswordExpire(LocalDate.of(2099, 1, 1));
 
-        UserAccountService users = mock(UserAccountService.class);
+        DashboardUserAccountService users = mock(DashboardUserAccountService.class);
         when(users.findByMailAddress(user.getMailAddress())).thenReturn(Optional.of(user));
         var accounts = mock(AccountRecoverySearchService.class);
         when(accounts.findLoginVersion(42L, user.getPassword(), user.getMailAddress())).thenReturn(3L);
-        var attempts = mock(AuthenticationAttemptService.class);
+        var attempts = mock(DashboardAuthenticationAttemptService.class);
         var window = LocalDateTime.now();
         when(attempts.reserveLogin(user.getMailAddress(), "unknown")).thenReturn(Optional.of(window));
         DashboardAuthenticationProvider provider =
-                new DashboardAuthenticationProvider(users, new LoginCheck(encoder),
-                        new LoginVersionServiceImpl(accounts), attempts);
+                new DashboardAuthenticationProvider(users, new DashboardLoginCheck(encoder),
+                        new DashboardLoginVersionServiceImpl(accounts), attempts);
 
         var input = UsernamePasswordAuthenticationToken.unauthenticated(
                 user.getMailAddress(), "Example123");
@@ -141,7 +141,7 @@ public class DashboardAuthenticationTest {
         var authentication = UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities());
         var accounts = mock(AccountRecoverySearchService.class);
         when(accounts.findCurrentVersion(42L)).thenReturn(2L, 3L);
-        var interceptor = new RecoveryVersionInterceptor(new LoginVersionServiceImpl(accounts),
+        var interceptor = new RecoveryVersionInterceptor(new DashboardLoginVersionServiceImpl(accounts),
                 Duration.ofHours(8));
         var request = new MockHttpServletRequest();
         request.setContextPath("/dashboard");
@@ -205,7 +205,7 @@ public class DashboardAuthenticationTest {
         assertFalse(principal.isWithinLifetime(start.plus(lifetime), lifetime));
         assertFalse(new DashboardAuthInfo(42L, 2L, null).isWithinLifetime(start, lifetime));
         var accounts = mock(AccountRecoverySearchService.class);
-        var interceptor = new RecoveryVersionInterceptor(new LoginVersionServiceImpl(accounts), lifetime);
+        var interceptor = new RecoveryVersionInterceptor(new DashboardLoginVersionServiceImpl(accounts), lifetime);
         var request = new MockHttpServletRequest();
         var session = (MockHttpSession) request.getSession();
         session.setAttribute("seqUserId", 42L);

@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import jp.co.ha.business.exception.BusinessException;
-import jp.co.ha.business.user.dto.PendingRegistration;
+import jp.co.ha.business.user.dto.PendingDashboardUserRegistration;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.common.web.controller.BaseWizardController;
@@ -116,8 +116,8 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
     public String complete(Model model, UserRegistForm form,
             HttpServletRequest request) throws BaseException {
 
-        PendingRegistration prepared = sessionComponent
-                .getValue(request.getSession(), SESSION_KEY_FORM, PendingRegistration.class)
+        PendingDashboardUserRegistration prepared = sessionComponent
+                .getValue(request.getSession(), SESSION_KEY_FORM, PendingDashboardUserRegistration.class)
                 .orElseThrow(() -> new BusinessException(ILLEGAL_ACCESS_ERROR,
                         "不正リクエストエラーです"));
 

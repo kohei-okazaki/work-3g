@@ -12,7 +12,7 @@ import jp.co.ha.business.db.crud.NewsInfoWriteService;
 import jp.co.ha.business.db.crud.RootLoginInfoWriteService;
 import jp.co.ha.business.db.crud.RootUserNoteInfoWriteService;
 import jp.co.ha.business.db.crud.UserHealthGoalWriteService;
-import jp.co.ha.business.db.crud.UserWriteService;
+import jp.co.ha.business.db.crud.DashboardUserInfoWriteService;
 import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
@@ -169,7 +169,7 @@ public class UpdateServicesTest {
     @Test
     void updatesUser() {
         DashboardUserInfoMapper mapper = mock(DashboardUserInfoMapper.class);
-        UserWriteService service = new UserWriteServiceImpl(mapper);
+        DashboardUserInfoWriteService service = new DashboardUserInfoWriteServiceImpl(mapper);
         DashboardUserInfo entity = new DashboardUserInfo();
         entity.setSeqUserId(31L);
 
@@ -201,12 +201,12 @@ public class UpdateServicesTest {
     @Test
     void updatesOnlySpecifiedUserFields() {
         DashboardUserInfoMapper mapper = mock(DashboardUserInfoMapper.class);
-        UserWriteService service = new UserWriteServiceImpl(mapper);
+        DashboardUserInfoWriteService service = new DashboardUserInfoWriteServiceImpl(mapper);
         DashboardUserInfo entity = new DashboardUserInfo();
         entity.setSeqUserId(31L);
         entity.setRemarks("updated");
 
-        service.updateById(entity);
+        service.updateSelectiveById(entity);
 
         verify(mapper).updateByPrimaryKeySelective(entity);
     }

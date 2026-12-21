@@ -34,9 +34,9 @@ import org.testcontainers.mysql.MySQLContainer;
 import jp.co.ha.business.exception.BusinessErrorCode;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.config.PasswordConfig;
-import jp.co.ha.business.user.dto.UserPassword;
-import jp.co.ha.business.user.dto.UserDto;
-import jp.co.ha.business.user.service.UserAccountService;
+import jp.co.ha.business.user.dto.DashboardUserPassword;
+import jp.co.ha.business.user.dto.DashboardUserDto;
+import jp.co.ha.business.user.service.DashboardUserAccountService;
 
 /**
  * 本番のFlywayマイグレーションを適用したMySQLで、業務書き込みとバッチ実行履歴を検証する。
@@ -105,7 +105,7 @@ public class MySqlPersistenceIntegrationTest {
         withUserComponent(component -> {
             var jdbc = new JdbcTemplate(dataSource);
             var user = user("eligibility@example.test", "62.500");
-            assertDoesNotThrow(() -> component.executeRegistUser(user));
+            assertDoesNotThrow(() -> component.register(user));
             var seqUserId = jdbc.queryForObject("SELECT SEQ_USER_ID FROM DASHBOARD_USER_INFO WHERE MAIL_ADDRESS = ?",
                     Long.class, user.getMailAddress());
 
@@ -138,7 +138,7 @@ public class MySqlPersistenceIntegrationTest {
                 int goalsBefore = jdbc.queryForObject("SELECT COUNT(*) FROM USER_HEALTH_GOAL", Integer.class);
                 var user = user("rollback@example.test", "75.000");
 
-                var failure = assertThrows(BusinessException.class, () -> component.executeRegistUser(user));
+                var failure = assertThrows(BusinessException.class, () -> component.register(user));
                 assertEquals(BusinessErrorCode.USER_REGIST_ERROR, failure.getErrorCode());
                 var violation = assertInstanceOf(DataAccessException.class, failure.getCause());
                 var sql = assertInstanceOf(SQLException.class, violation.getMostSpecificCause());
@@ -150,7 +150,7 @@ public class MySqlPersistenceIntegrationTest {
                 assertEquals(goalsBefore, jdbc.queryForObject("SELECT COUNT(*) FROM USER_HEALTH_GOAL", Integer.class));
 
                 user.setGoalWeight(new BigDecimal("65.000"));
-                assertDoesNotThrow(() -> component.executeRegistUser(user));
+                assertDoesNotThrow(() -> component.register(user));
                 assertEquals(1, jdbc.queryForObject("""
                         SELECT COUNT(*) FROM DASHBOARD_USER_INFO U
                         JOIN HEALTH_INFO_FILE_SETTING F ON F.SEQ_USER_ID = U.SEQ_USER_ID
@@ -219,14 +219,14 @@ public class MySqlPersistenceIntegrationTest {
      * @param assertions
      *     業務サービスを使った操作とアサーション
      */
-    private void withUserComponent(Consumer<UserAccountService> assertions) {
-        UserTransactionTest.userTransactionRunner()
+    private void withUserComponent(Consumer<DashboardUserAccountService> assertions) {
+        DashboardUserTransactionTest.userTransactionRunner()
                 .withPropertyValues("spring.datasource.url=" + MYSQL.getJdbcUrl(),
                         "spring.datasource.username=" + MYSQL.getUsername(),
                         "spring.datasource.password=" + MYSQL.getPassword())
                 .run(context -> {
                     assertNull(context.getStartupFailure());
-                    assertions.accept(context.getBean(UserAccountService.class));
+                    assertions.accept(context.getBean(DashboardUserAccountService.class));
                 });
     }
 
@@ -239,10 +239,10 @@ public class MySqlPersistenceIntegrationTest {
      *     MySQLで保存または拒否される目標体重
      * @return ユーザ登録データ
      */
-    private UserDto user(String mailAddress, String goalWeight) {
-        var dto = new UserDto();
+    private DashboardUserDto user(String mailAddress, String goalWeight) {
+        var dto = new DashboardUserDto();
         dto.setMailAddress(mailAddress);
-        dto.setPassword(UserPassword.registration("fixture-password", new PasswordConfig().passwordEncoder()));
+        dto.setPassword(DashboardUserPassword.registration("fixture-password", new PasswordConfig().passwordEncoder()));
         dto.setBirthDate(LocalDate.of(1990, 1, 1));
         dto.setGenderType("1");
         dto.setDeleteFlag(false);

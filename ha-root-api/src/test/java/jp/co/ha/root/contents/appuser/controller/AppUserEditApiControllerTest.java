@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 
-import jp.co.ha.business.appuser.service.impl.AppUserMaintenanceServiceImpl;
-import jp.co.ha.business.user.service.UserAccountService;
+import jp.co.ha.business.appuser.service.impl.DashboardUserEditServiceImpl;
+import jp.co.ha.business.user.service.DashboardUserAccountService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.root.contents.appuser.request.AppUserEditApiRequest;
@@ -33,11 +33,11 @@ public class AppUserEditApiControllerTest {
      */
     @Test
     void updatesExistingUserWithRequestData() throws BaseException {
-        UserAccountService users = mock(UserAccountService.class);
+        DashboardUserAccountService users = mock(DashboardUserAccountService.class);
         when(users.findById(42L)).thenReturn(Optional.of(new DashboardUserInfo()));
         AppUserEditApiController controller =
                 new AppUserEditApiController(null, null, new AppUserEditApiServiceImpl(
-                        new AppUserMaintenanceServiceImpl(users)));
+                        new DashboardUserEditServiceImpl(users)));
         AppUserEditApiRequest request = new AppUserEditApiRequest();
         request.setMailAddress("fixture@example.test");
         request.setPasswordExpire(LocalDate.of(2027, 1, 1));
@@ -47,7 +47,7 @@ public class AppUserEditApiControllerTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(RootApiResult.SUCCESS, response.getBody().getRootApiResult());
         var updated = ArgumentCaptor.forClass(DashboardUserInfo.class);
-        verify(users).updateUserById(updated.capture());
+        verify(users).updateSelectiveById(updated.capture());
         assertEquals(42L, updated.getValue().getSeqUserId());
         assertEquals("fixture@example.test", updated.getValue().getMailAddress());
         assertEquals(LocalDate.of(2027, 1, 1), updated.getValue().getPasswordExpire());
@@ -61,11 +61,11 @@ public class AppUserEditApiControllerTest {
      */
     @Test
     void rejectsUnregisteredUser() throws BaseException {
-        UserAccountService users = mock(UserAccountService.class);
+        DashboardUserAccountService users = mock(DashboardUserAccountService.class);
         when(users.findById(42L)).thenReturn(Optional.empty());
         AppUserEditApiController controller =
                 new AppUserEditApiController(null, null, new AppUserEditApiServiceImpl(
-                        new AppUserMaintenanceServiceImpl(users)));
+                        new DashboardUserEditServiceImpl(users)));
 
         var response = controller.edit(42L, new AppUserEditApiRequest());
 

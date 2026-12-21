@@ -41,7 +41,7 @@ public class RootUserRoleDetailMtWriteServiceImpl
     @Delete
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void deleteByUser(Long seqRootUserRoleMngMtId) {
+    public void deleteByRoleManagementId(Long seqRootUserRoleMngMtId) {
         if (seqRootUserRoleMngMtId == null) {
             throw new IllegalArgumentException("権限管理IDは必須です");
         }

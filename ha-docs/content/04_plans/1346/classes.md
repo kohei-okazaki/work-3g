@@ -29,7 +29,7 @@
 | `RootUserRoleDetailMtCreateService`、`RootUserRoleDetailMtDeleteService` | [RootUserRoleDetailMtWriteService](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/RootUserRoleDetailMtWriteService.java) |
 | `UserHealthGoalCreateService`、`UserHealthGoalUpdateService` | [UserHealthGoalWriteService](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/UserHealthGoalWriteService.java) |
 | `UserRecoveryTokenCreateService`、`UserRecoveryTokenSearchService` | [UserRecoveryTokenService](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/UserRecoveryTokenService.java) |
-| `UserCreateService`、`UserUpdateService` | [UserWriteService](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/UserWriteService.java) |
+| `UserCreateService`、`UserUpdateService` | [DashboardUserInfoWriteService](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/DashboardUserInfoWriteService.java) |
 
 ## 移動・改名した型
 

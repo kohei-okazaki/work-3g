@@ -18,7 +18,7 @@ import jp.co.ha.business.db.crud.RootUserRoleDetailMtWriteService;
 import jp.co.ha.business.db.crud.RootUserRoleMngMtCreateService;
 import jp.co.ha.business.db.crud.UserHealthGoalWriteService;
 import jp.co.ha.business.db.crud.UserRecoveryTokenService;
-import jp.co.ha.business.db.crud.UserWriteService;
+import jp.co.ha.business.db.crud.DashboardUserInfoWriteService;
 import jp.co.ha.db.entity.ApiLog;
 import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.db.entity.HealthInfo;
@@ -197,7 +197,7 @@ public class CreateServicesTest {
     @Test
     void createsUser() {
         DashboardUserInfoMapper mapper = mock(DashboardUserInfoMapper.class);
-        UserWriteService service = new UserWriteServiceImpl(mapper);
+        DashboardUserInfoWriteService service = new DashboardUserInfoWriteServiceImpl(mapper);
         DashboardUserInfo entity = new DashboardUserInfo();
         entity.setSeqUserId(17L);
 

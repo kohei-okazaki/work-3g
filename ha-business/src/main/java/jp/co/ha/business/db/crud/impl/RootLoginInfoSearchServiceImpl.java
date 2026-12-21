@@ -47,7 +47,7 @@ public class RootLoginInfoSearchServiceImpl implements RootLoginInfoSearchServic
     @Select
     @Override
     @Transactional(readOnly = true)
-    public List<CompositeRootUserInfo> findCompositeUserById(Long seqLoginId) {
+    public List<CompositeRootUserInfo> findWithRolesById(Long seqLoginId) {
         return mapper.findActiveWithRoles(seqLoginId);
     }
 

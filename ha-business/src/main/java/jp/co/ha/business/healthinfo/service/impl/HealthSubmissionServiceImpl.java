@@ -15,7 +15,7 @@ import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.healthinfo.dto.HealthInfoDto;
 import jp.co.ha.business.healthinfo.service.HealthSubmissionService;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
-import jp.co.ha.business.user.service.UserAccountService;
+import jp.co.ha.business.user.service.DashboardUserAccountService;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.api.ApiConnectInfo;
@@ -30,7 +30,7 @@ import jp.co.ha.db.entity.DashboardUserInfo;
 public class HealthSubmissionServiceImpl implements HealthSubmissionService {
 
     /** 登録対象の利用者 */
-    private final UserAccountService userAccountService;
+    private final DashboardUserAccountService dashboardUserAccountService;
     /** 通信ログ */
     private final ApiLogComponent apiLogComponent;
     /** 登録 API */
@@ -41,7 +41,7 @@ public class HealthSubmissionServiceImpl implements HealthSubmissionService {
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param userAccountService
+     * @param dashboardUserAccountService
      *     登録対象の利用者
      * @param apiLogComponent
      *     通信ログ
@@ -50,11 +50,11 @@ public class HealthSubmissionServiceImpl implements HealthSubmissionService {
      * @param properties
      *     接続先
      */
-    public HealthSubmissionServiceImpl(UserAccountService userAccountService,
+    public HealthSubmissionServiceImpl(DashboardUserAccountService dashboardUserAccountService,
             ApiLogComponent apiLogComponent,
             HealthInfoRegistApi api,
             HealthInfoProperties properties) {
-        this.userAccountService = userAccountService;
+        this.dashboardUserAccountService = dashboardUserAccountService;
         this.apiLogComponent = apiLogComponent;
         this.api = api;
         this.properties = properties;
@@ -95,7 +95,7 @@ public class HealthSubmissionServiceImpl implements HealthSubmissionService {
      * @return 登録先と認証ヘッダー
      */
     private ApiConnectInfo connection(Long seqUserId) {
-        DashboardUserInfo user = userAccountService.findById(seqUserId).get();
+        DashboardUserInfo user = dashboardUserAccountService.findById(seqUserId).get();
         return new ApiConnectInfo()
                 .withHeader(ApiConnectInfo.X_API_KEY, user.getApiKey())
                 .withUrlSupplier(() -> properties.healthInfoApiUrl() + seqUserId + "/healthinfo");

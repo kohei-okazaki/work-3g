@@ -23,7 +23,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.util.HttpSessionMutexListener;
 
 import jp.co.ha.business.config.BusinessConfig;
-import jp.co.ha.business.login.LoginCheck;
+import jp.co.ha.business.login.DashboardLoginCheck;
 import jp.co.ha.business.recovery.RecoverySettings;
 import jp.co.ha.business.recovery.service.impl.AccountRecoveryServiceImpl;
 import jp.co.ha.business.recovery.service.impl.RecoveryMailQueueServiceImpl;
@@ -53,7 +53,7 @@ import jp.co.ha.db.config.DbConfig;
         CommonConfig.class,
         DbConfig.class,
         BusinessConfig.class,
-        LoginCheck.class,
+        DashboardLoginCheck.class,
         DashboardAuthInterceptor.class,
         AccountRecoveryServiceImpl.class,
         RecoveryMailQueueServiceImpl.class,

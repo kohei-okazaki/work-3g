@@ -9,7 +9,7 @@ import jp.co.ha.business.calorie.dto.CalorieCalcResult;
 import jp.co.ha.business.calorie.service.CalorieCalculationService;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.type.GenderType;
-import jp.co.ha.business.user.service.UserAccountService;
+import jp.co.ha.business.user.service.DashboardUserAccountService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.dashboard.calorie.form.CalorieCalcForm;
 import jp.co.ha.dashboard.calorie.service.CalorieCalcService;
@@ -26,29 +26,29 @@ public class CalorieCalcServiceImpl implements CalorieCalcService {
     /** カロリー計算 */
     private final CalorieCalculationService calorieCalculationService;
     /** 利用者情報の検索と変更 */
-    private final UserAccountService userAccountService;
+    private final DashboardUserAccountService dashboardUserAccountService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
      * @param calorieCalculationService
      *     カロリー計算
-     * @param userAccountService
+     * @param dashboardUserAccountService
      *     利用者情報の検索と変更
      */
     public CalorieCalcServiceImpl(CalorieCalculationService calorieCalculationService,
-            UserAccountService userAccountService) {
+            DashboardUserAccountService dashboardUserAccountService) {
         this.calorieCalculationService = calorieCalculationService;
-        this.userAccountService = userAccountService;
+        this.dashboardUserAccountService = dashboardUserAccountService;
     }
 
     @Override
     public CalorieCalcForm initial(Long seqUserId) throws BusinessException {
         CalorieCalcForm form = new CalorieCalcForm();
 
-        Optional<DashboardUserInfo> user = userAccountService.findById(seqUserId);
+        Optional<DashboardUserInfo> user = dashboardUserAccountService.findById(seqUserId);
 
-        form.setAge(userAccountService.getAge(user.get().getBirthDate()));
+        form.setAge(dashboardUserAccountService.getAge(user.get().getBirthDate()));
         form.setGender(user.get().getGenderType().toString());
 
         return form;
@@ -56,7 +56,7 @@ public class CalorieCalcServiceImpl implements CalorieCalcService {
 
     @Override
     public CalorieCalcResult calculate(Long seqUserId, CalorieCalcForm form) throws BaseException {
-        Optional<DashboardUserInfo> user = userAccountService.findById(seqUserId);
+        Optional<DashboardUserInfo> user = dashboardUserAccountService.findById(seqUserId);
 
         CalorieCalcParam param = new CalorieCalcParam(form.getAge(),
                 GenderType.of(user.get().getGenderType().intValue()), form.getHeight(),

@@ -61,7 +61,7 @@ public class AppUserListApiController
                 applicationProperties.accountPage());
 
         AppUserListApiResponse response = getSuccessResponse();
-        response.setAccountResponseList(appUserListApiService.getUserList(pageable));
+        response.setAccountResponseList(appUserListApiService.getDashboardUsers(pageable));
         response.setPaging(appUserListApiService.getPagingView(pageable));
 
         return ResponseEntity.ok(response);

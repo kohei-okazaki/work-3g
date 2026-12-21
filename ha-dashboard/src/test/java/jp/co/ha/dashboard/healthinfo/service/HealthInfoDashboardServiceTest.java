@@ -34,7 +34,7 @@ import jp.co.ha.business.healthinfo.service.impl.HealthHistoryServiceImpl;
 import jp.co.ha.business.healthinfo.service.impl.HealthInfoCalcServiceImpl;
 import jp.co.ha.business.healthinfo.service.impl.HealthSubmissionServiceImpl;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
-import jp.co.ha.business.user.service.UserAccountService;
+import jp.co.ha.business.user.service.DashboardUserAccountService;
 import jp.co.ha.common.aws.AwsSesComponent;
 import jp.co.ha.common.aws.AwsSesComponent.MailTemplateKey;
 import jp.co.ha.common.db.SelectOption;
@@ -195,7 +195,7 @@ public class HealthInfoDashboardServiceTest {
      */
     @Test
     void passesRegistrationValuesToTheEmailTemplate() throws BaseException {
-        var userComponent = mock(UserAccountService.class);
+        var userComponent = mock(DashboardUserAccountService.class);
         var ses = mock(AwsSesComponent.class);
         var properties = mock(HealthInfoProperties.class);
         HealthInfoMailService service = new HealthInfoMailServiceImpl(userComponent, ses, properties);

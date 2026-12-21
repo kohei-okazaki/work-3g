@@ -38,7 +38,7 @@ public class DeleteServicesTest {
         RootUserRoleDetailMtMapper mapper = mock(RootUserRoleDetailMtMapper.class);
         RootUserRoleDetailMtWriteService service = new RootUserRoleDetailMtWriteServiceImpl(mapper);
 
-        service.deleteByUser(31L);
+        service.deleteByRoleManagementId(31L);
 
         verify(mapper).deleteByRoleManagementId(31L);
     }
@@ -49,7 +49,7 @@ public class DeleteServicesTest {
         var mapper = mock(RootUserRoleDetailMtMapper.class);
         var service = new RootUserRoleDetailMtWriteServiceImpl(mapper);
 
-        assertThrows(IllegalArgumentException.class, () -> service.deleteByUser(null));
+        assertThrows(IllegalArgumentException.class, () -> service.deleteByRoleManagementId(null));
         verifyNoInteractions(mapper);
     }
 }

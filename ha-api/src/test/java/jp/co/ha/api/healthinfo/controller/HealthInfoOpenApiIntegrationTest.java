@@ -44,7 +44,7 @@ import jp.co.ha.business.db.crud.HealthInfoWriteService;
 import jp.co.ha.business.healthinfo.calculator.HealthMeasurementCalculator;
 import jp.co.ha.business.healthinfo.service.impl.HealthApiAccessServiceImpl;
 import jp.co.ha.business.healthinfo.service.impl.HealthRegistrationServiceImpl;
-import jp.co.ha.business.user.service.UserAccountService;
+import jp.co.ha.business.user.service.DashboardUserAccountService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.db.entity.BmiRangeMt;
@@ -99,7 +99,7 @@ public class HealthInfoOpenApiIntegrationTest {
         }
         var controller = new HealthInfoRegistApiController(
                 new BeanValidator(validatorFactory.getValidator()),
-                registrationService());
+                dashboardUserRegistrationService());
         var advice = new RestApiExceptionHandler(new StaticMessageSource(),
                 mock(SlackApiComponent.class));
         mvc = MockMvcBuilders.standaloneSetup(controller)
@@ -156,8 +156,8 @@ public class HealthInfoOpenApiIntegrationTest {
      * @throws BaseException
      *     計算APIのスタブを準備できない場合
      */
-    private HealthInfoRegistApiServiceImpl registrationService() throws BaseException {
-        var users = mock(UserAccountService.class);
+    private HealthInfoRegistApiServiceImpl dashboardUserRegistrationService() throws BaseException {
+        var users = mock(DashboardUserAccountService.class);
         var user = new DashboardUserInfo();
         user.setApiKey(API_KEY);
         when(users.findApiUsableById(1L)).thenReturn(Optional.of(user));

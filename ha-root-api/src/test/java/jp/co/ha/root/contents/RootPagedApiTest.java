@@ -23,9 +23,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jp.co.ha.business.api.service.ApiLogSearchService;
 import jp.co.ha.business.api.slack.SlackApiComponent;
-import jp.co.ha.business.appuser.service.impl.AdminAccountQueryServiceImpl;
+import jp.co.ha.business.appuser.service.impl.DashboardUserListServiceImpl;
 import jp.co.ha.business.db.crud.HealthInfoSearchService;
-import jp.co.ha.business.db.crud.UserSearchService;
+import jp.co.ha.business.db.crud.DashboardUserInfoSearchService;
 import jp.co.ha.business.healthinfo.service.impl.AdminHealthQueryServiceImpl;
 import jp.co.ha.business.inquiry.service.InquiryManagementService;
 import jp.co.ha.business.job.service.BatchJobSearchService;
@@ -213,7 +213,7 @@ public class RootPagedApiTest {
      */
     @Test
     void listsAppUsersWithWireFlagValues() {
-        UserSearchService search = mock(UserSearchService.class);
+        DashboardUserInfoSearchService search = mock(DashboardUserInfoSearchService.class);
         CompositeUser user = new CompositeUser();
         user.setSeqUserId(42L);
         user.setDeleteFlag(false);
@@ -223,7 +223,7 @@ public class RootPagedApiTest {
         user.setEnclosureCharFlag(false);
         when(search.findAll(any(SelectOption.class))).thenReturn(List.of(user));
         when(search.countBySeqUserId(null)).thenReturn(12L);
-        AppUserListApiService service = new AppUserListApiServiceImpl(new AdminAccountQueryServiceImpl(search));
+        AppUserListApiService service = new AppUserListApiServiceImpl(new DashboardUserListServiceImpl(search));
         var properties = mock(ApplicationProperties.class);
         when(properties.accountPage()).thenReturn(5);
         var controller = new AppUserListApiController(properties, null, service);

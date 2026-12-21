@@ -8,7 +8,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import jp.co.ha.business.user.service.AdministratorQueryService;
+import jp.co.ha.business.user.service.RootUserQueryService;
 import jp.co.ha.db.dto.CompositeRootUserInfo;
 import jp.co.ha.root.contents.auth.AuthInfo;
 import jp.co.ha.root.contents.auth.RootSession;
@@ -25,14 +25,14 @@ public class SessionApiServiceImplTest {
      */
     @Test
     void checksCurrentAccountAndPrivileges() {
-        var accounts = mock(AdministratorQueryService.class);
+        var accounts = mock(RootUserQueryService.class);
         var service = new SessionApiServiceImpl(accounts);
         var account = new AuthInfo();
         account.setSeqRootLoginInfoId(42L);
         account.setPassword("encoded-test-value");
         var session = RootSession.start(account);
         var today = LocalDate.now();
-        when(accounts.findCompositeUserById(42L))
+        when(accounts.findWithRolesById(42L))
                 .thenReturn(List.of(row(true, today, "01")))
                 .thenReturn(List.of(row(false, today.minusDays(1), "01")))
                 .thenReturn(List.of(row(false, today, "unknown")))

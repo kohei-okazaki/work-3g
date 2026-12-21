@@ -2,7 +2,7 @@ package jp.co.ha.root.contents.appuser.service.impl;
 
 import org.springframework.stereotype.Service;
 
-import jp.co.ha.business.appuser.service.AppUserMaintenanceService;
+import jp.co.ha.business.appuser.service.DashboardUserEditService;
 import jp.co.ha.common.util.BeanUtil;
 import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.root.contents.appuser.request.AppUserEditApiRequest;
@@ -17,16 +17,16 @@ import jp.co.ha.root.contents.appuser.service.AppUserEditApiService;
 public class AppUserEditApiServiceImpl implements AppUserEditApiService {
 
     /** 一般利用者の編集 */
-    private final AppUserMaintenanceService appUserMaintenanceService;
+    private final DashboardUserEditService dashboardUserEditService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param appUserMaintenanceService
+     * @param dashboardUserEditService
      *     一般利用者の編集
      */
-    public AppUserEditApiServiceImpl(AppUserMaintenanceService appUserMaintenanceService) {
-        this.appUserMaintenanceService = appUserMaintenanceService;
+    public AppUserEditApiServiceImpl(DashboardUserEditService dashboardUserEditService) {
+        this.dashboardUserEditService = dashboardUserEditService;
     }
 
     @Override
@@ -34,6 +34,6 @@ public class AppUserEditApiServiceImpl implements AppUserEditApiService {
         DashboardUserInfo entity = new DashboardUserInfo();
         BeanUtil.copy(request, entity);
         entity.setSeqUserId(seqUserId);
-        return appUserMaintenanceService.edit(entity);
+        return dashboardUserEditService.edit(entity);
     }
 }

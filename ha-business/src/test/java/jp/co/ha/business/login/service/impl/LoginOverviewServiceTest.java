@@ -48,7 +48,7 @@ public class LoginOverviewServiceTest {
         var accounts = mock(AccountRecoverySearchService.class);
         when(accounts.findLoginVersion(7L, "test", "member@example.test")).thenReturn(2L);
         when(accounts.findCurrentVersion(7L)).thenReturn(3L);
-        var versions = new LoginVersionServiceImpl(accounts);
+        var versions = new DashboardLoginVersionServiceImpl(accounts);
         assertNotEquals(versions.findLoginVersion(7L, "test", "member@example.test"), versions.findCurrentVersion(7L));
     }
 

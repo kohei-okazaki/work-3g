@@ -44,10 +44,10 @@ public class TopApiServiceImpl implements TopApiService {
         LocalDateTime from = getFrom(date);
         LocalDateTime to = getTo(date);
         if (accounts) {
-            response.setAccountRegGraphList(graph(registrationSummaryService.accounts(from, to)));
+            response.setAccountRegGraphList(graph(registrationSummaryService.dashboardUserRegistrations(from, to)));
         }
         if (records) {
-            response.setHealthInfoRegGraphList(graph(registrationSummaryService.records(from, to)));
+            response.setHealthInfoRegGraphList(graph(registrationSummaryService.healthInfoRegistrations(from, to)));
         }
     }
 

@@ -2,7 +2,7 @@ package jp.co.ha.dashboard.user.service;
 
 import java.util.Optional;
 
-import jp.co.ha.business.user.dto.PendingRegistration;
+import jp.co.ha.business.user.dto.PendingDashboardUserRegistration;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.dashboard.user.form.UserRegistForm;
 
@@ -22,7 +22,7 @@ public interface UserRegistService {
      *     接続元
      * @return コード送信に成功した申請。失敗時は空
      */
-    Optional<PendingRegistration> prepare(UserRegistForm form, String source);
+    Optional<PendingDashboardUserRegistration> prepare(UserRegistForm form, String source);
 
     /**
      * メール本人確認を経て登録を確定する。
@@ -35,5 +35,5 @@ public interface UserRegistService {
      * @throws BaseException
      *     登録に失敗した場合
      */
-    boolean register(PendingRegistration pending, String code) throws BaseException;
+    boolean register(PendingDashboardUserRegistration pending, String code) throws BaseException;
 }

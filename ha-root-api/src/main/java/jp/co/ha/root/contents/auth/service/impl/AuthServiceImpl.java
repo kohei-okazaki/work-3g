@@ -4,7 +4,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
-import jp.co.ha.business.user.service.AdministratorQueryService;
+import jp.co.ha.business.user.service.RootUserQueryService;
 import jp.co.ha.common.type.RegexType;
 import jp.co.ha.common.util.BeanUtil;
 import jp.co.ha.common.util.StringUtil;
@@ -21,16 +21,16 @@ import jp.co.ha.root.contents.auth.AuthInfo;
 public class AuthServiceImpl implements UserDetailsService {
 
     /** 管理者サイトユーザログイン情報IDから管理者の認証情報を検索するサービス */
-    private final AdministratorQueryService administratorQueryService;
+    private final RootUserQueryService rootUserQueryService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param administratorQueryService
+     * @param rootUserQueryService
      *     管理者サイトユーザログイン情報IDから管理者の認証情報を検索するサービス
      */
-    public AuthServiceImpl(AdministratorQueryService administratorQueryService) {
-        this.administratorQueryService = administratorQueryService;
+    public AuthServiceImpl(RootUserQueryService rootUserQueryService) {
+        this.rootUserQueryService = rootUserQueryService;
     }
 
     @Override
@@ -40,7 +40,7 @@ public class AuthServiceImpl implements UserDetailsService {
         validate(seqLoginId);
 
         // 管理者サイトユーザログイン情報を検索
-        RootLoginInfo rootLoginInfo = administratorQueryService
+        RootLoginInfo rootLoginInfo = rootUserQueryService
                 .findById(Long.valueOf(seqLoginId))
                 .orElseThrow(() -> new UsernameNotFoundException("管理者の認証情報を確認できません"));
 

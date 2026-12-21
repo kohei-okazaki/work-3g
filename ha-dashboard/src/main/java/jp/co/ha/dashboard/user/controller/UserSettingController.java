@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import jp.co.ha.business.exception.BusinessException;
-import jp.co.ha.business.user.dto.UserDto;
+import jp.co.ha.business.user.dto.DashboardUserDto;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.common.web.controller.BaseWizardController;
@@ -121,8 +121,8 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
     public String complete(Model model, UserSettingForm form,
             HttpServletRequest request) throws BaseException {
 
-        UserDto prepared = sessionComponent
-                .getValue(request.getSession(), SESSION_KEY_FORM, UserDto.class)
+        DashboardUserDto prepared = sessionComponent
+                .getValue(request.getSession(), SESSION_KEY_FORM, DashboardUserDto.class)
                 .orElseThrow(() -> new BusinessException(ILLEGAL_ACCESS_ERROR,
                         "不正リクエストエラーです"));
 

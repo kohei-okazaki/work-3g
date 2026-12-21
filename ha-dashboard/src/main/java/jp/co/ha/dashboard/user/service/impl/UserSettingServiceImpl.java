@@ -7,8 +7,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.ui.Model;
 
 import jp.co.ha.business.type.GenderType;
-import jp.co.ha.business.user.dto.UserDto;
-import jp.co.ha.business.user.service.UserAccountService;
+import jp.co.ha.business.user.dto.DashboardUserDto;
+import jp.co.ha.business.user.service.DashboardUserAccountService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.type.CommonFlag;
 import jp.co.ha.dashboard.user.form.UserSettingForm;
@@ -24,26 +24,26 @@ import jp.co.ha.db.dto.CompositeUser;
 public class UserSettingServiceImpl implements UserSettingService {
 
     /** 利用者の照会と更新 */
-    private final UserAccountService userAccountService;
+    private final DashboardUserAccountService dashboardUserAccountService;
 
     /**
      * 利用者の照会と更新を行う業務サービスを受け取る。
      *
-     * @param userAccountService
+     * @param dashboardUserAccountService
      *     利用者の照会と更新
      */
-    public UserSettingServiceImpl(UserAccountService userAccountService) {
-        this.userAccountService = userAccountService;
+    public UserSettingServiceImpl(DashboardUserAccountService dashboardUserAccountService) {
+        this.dashboardUserAccountService = dashboardUserAccountService;
     }
 
     @Override
-    public Optional<UserDto> prepare(Long seqUserId, UserSettingForm userSettingForm) {
-        var password = userAccountService.prepareChange(seqUserId, userSettingForm.getCurrentPassword(),
+    public Optional<DashboardUserDto> prepare(Long seqUserId, UserSettingForm userSettingForm) {
+        var password = dashboardUserAccountService.preparePasswordChange(seqUserId, userSettingForm.getCurrentPassword(),
                 userSettingForm.getPassword());
         if (password.isEmpty()) {
             return Optional.empty();
         }
-        UserDto dto = new UserDto();
+        DashboardUserDto dto = new DashboardUserDto();
         dto.setSeqUserId(seqUserId);
         dto.setPassword(password.get());
         dto.setRemarks(userSettingForm.getRemarks());
@@ -62,17 +62,17 @@ public class UserSettingServiceImpl implements UserSettingService {
     }
 
     @Override
-    public boolean update(Long seqUserId, UserDto dto) throws BaseException {
+    public boolean update(Long seqUserId, DashboardUserDto dto) throws BaseException {
         if (!seqUserId.equals(dto.getSeqUserId())) {
             throw new AccessDeniedException("確認したアカウントと一致しません");
         }
-        userAccountService.executeUpdateUser(dto);
+        dashboardUserAccountService.updateSettings(dto);
         return dto.getDeleteFlag();
     }
 
     @Override
     public UserSettingForm load(Long seqUserId, Model model) {
-        CompositeUser user = userAccountService.getUserBySeqUserId(seqUserId)
+        CompositeUser user = dashboardUserAccountService.findWithSettingsById(seqUserId)
                 .orElseThrow(() -> new AccessDeniedException("設定を取得できません"));
         model.addAttribute("passwordExpire", user.getPasswordExpire());
         return getForm(user);

@@ -39,7 +39,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import jp.co.ha.business.config.PasswordConfig;
-import jp.co.ha.business.user.service.AdministratorQueryService;
+import jp.co.ha.business.user.service.RootUserQueryService;
 import jp.co.ha.db.dto.CompositeRootUserInfo;
 import jp.co.ha.db.entity.RootLoginInfo;
 import jp.co.ha.root.contents.auth.RootSession;
@@ -155,7 +155,7 @@ public class WebSecurityConfigTest {
                             .andExpect(result -> assertNull(result.getHandler()));
                 }
             }
-            verifyNoInteractions(context.getBean(AdministratorQueryService.class));
+            verifyNoInteractions(context.getBean(RootUserQueryService.class));
         });
     }
 
@@ -166,7 +166,7 @@ public class WebSecurityConfigTest {
     void rotatesSessionAndCsrfAndInvalidatesOnLogout() {
         contextRunner().run(context -> {
             var mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-            var accounts = context.getBean(AdministratorQueryService.class);
+            var accounts = context.getBean(RootUserQueryService.class);
             var account = new RootLoginInfo();
             account.setSeqRootLoginInfoId(42L);
             account.setPassword(context.getBean(PasswordEncoder.class).encode("test-password"));
@@ -175,7 +175,7 @@ public class WebSecurityConfigTest {
             when(accounts.findById(42L)).thenReturn(Optional.of(account));
             var role = new CompositeRootUserInfo(42L, 1L, 2L, false, account.getPassword(),
                     LocalDate.MAX, null, "01", "照会", null, null);
-            when(accounts.findCompositeUserById(42L)).thenReturn(List.of(role));
+            when(accounts.findWithRolesById(42L)).thenReturn(List.of(role));
 
             var session = new MockHttpSession();
             String before = session.getId();
@@ -225,7 +225,7 @@ public class WebSecurityConfigTest {
     void expiresSessionsBeforeDispatch() {
         contextRunner().run(context -> {
             var mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-            var accounts = context.getBean(AdministratorQueryService.class);
+            var accounts = context.getBean(RootUserQueryService.class);
             for (Instant expiresAt : List.of(Instant.now(), Instant.MAX)) {
                 var principal = new RootSession(42L, expiresAt, "outdated");
                 var auth = UsernamePasswordAuthenticationToken
@@ -233,7 +233,7 @@ public class WebSecurityConfigTest {
                 mvc.perform(get("/api/root/top").with(authentication(auth)))
                         .andExpect(status().isUnauthorized()).andExpect(unauthenticated());
             }
-            verify(accounts).findCompositeUserById(42L);
+            verify(accounts).findWithRolesById(42L);
         });
     }
 
@@ -270,7 +270,7 @@ public class WebSecurityConfigTest {
                         "front.url=" + FRONT, "front.news.page=10", "front.note.page=10",
                         "front.account.page=10", "front.api.page=10", "front.healthinfo.page=10",
                         "front.inquiry.page=10", "front.job.page=10")
-                .withBean(AdministratorQueryService.class, () -> mock(AdministratorQueryService.class))
+                .withBean(RootUserQueryService.class, () -> mock(RootUserQueryService.class))
                 .withInitializer(context -> context.getEnvironment().addActiveProfile(FIXTURE_PROFILE));
     }
 

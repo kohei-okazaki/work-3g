@@ -36,8 +36,8 @@ import jp.co.ha.business.db.crud.impl.RootLoginInfoWriteServiceImpl;
 import jp.co.ha.business.db.crud.impl.RootRoleMtSearchServiceImpl;
 import jp.co.ha.business.db.crud.impl.RootUserRoleDetailMtWriteServiceImpl;
 import jp.co.ha.business.db.crud.impl.RootUserRoleMngMtCreateServiceImpl;
-import jp.co.ha.business.user.service.impl.AdministratorRegistrationServiceImpl;
-import jp.co.ha.business.user.service.impl.AdministratorUpdateServiceImpl;
+import jp.co.ha.business.user.service.impl.RootUserRegistrationServiceImpl;
+import jp.co.ha.business.user.service.impl.RootUserUpdateServiceImpl;
 import jp.co.ha.business.user.type.RootRoleType;
 import jp.co.ha.common.db.EntityCrypter;
 import jp.co.ha.common.exception.BaseException;
@@ -45,12 +45,12 @@ import jp.co.ha.common.exception.CommonErrorCode;
 import jp.co.ha.common.exception.SystemException;
 import jp.co.ha.db.config.DbConfig;
 import jp.co.ha.root.config.ApplicationProperties;
-import jp.co.ha.root.contents.user.controller.UserEditApiController;
-import jp.co.ha.root.contents.user.controller.UserEntryApiController;
+import jp.co.ha.root.contents.user.controller.RootUserEditApiController;
+import jp.co.ha.root.contents.user.controller.RootUserEntryApiController;
 import jp.co.ha.root.contents.user.request.UserEditApiRequest;
 import jp.co.ha.root.contents.user.request.UserEntryApiRequest;
-import jp.co.ha.root.contents.user.service.impl.UserEntryApiServiceImpl;
-import jp.co.ha.root.contents.user.service.impl.UserEditApiServiceImpl;
+import jp.co.ha.root.contents.user.service.impl.RootUserEntryApiServiceImpl;
+import jp.co.ha.root.contents.user.service.impl.RootUserEditApiServiceImpl;
 
 import javax.sql.DataSource;
 
@@ -80,7 +80,7 @@ public class RootUserTransactionTest {
                         throw failure;
                     });
 
-            var response = context.getBean(UserEntryApiController.class)
+            var response = context.getBean(RootUserEntryApiController.class)
                     .entry(entryRequest());
 
             assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
@@ -105,7 +105,7 @@ public class RootUserTransactionTest {
         withDatabase((context, jdbc) -> {
             var encoder = context.getBean(PasswordEncoder.class);
             when(encoder.encode("registration-example")).thenReturn("original-hash");
-            var registered = context.getBean(UserEntryApiController.class)
+            var registered = context.getBean(RootUserEntryApiController.class)
                     .entry(entryRequest());
             assertEquals(HttpStatus.OK, registered.getStatusCode());
             long seqLoginId = registered.getBody().getSeqLoginId();
@@ -124,7 +124,7 @@ public class RootUserTransactionTest {
                 assertEquals(List.of("00"), roles(jdbc, seqLoginId));
                 throw failure;
             }).thenReturn("updated-hash");
-            var editor = context.getBean(UserEditApiController.class);
+            var editor = context.getBean(RootUserEditApiController.class);
 
             var rejected = editor.edit(seqLoginId, request, () -> Long.toString(seqLoginId));
 
@@ -242,10 +242,10 @@ public class RootUserTransactionTest {
     @TestConfiguration(proxyBeanMethods = false)
     @EnableAspectJAutoProxy(proxyTargetClass = true)
     @EnableConfigurationProperties(ApplicationProperties.class)
-    @Import({ DbConfig.class, UserEditApiServiceImpl.class,
-            AdministratorUpdateServiceImpl.class, UserEntryApiServiceImpl.class,
-            AdministratorRegistrationServiceImpl.class, UserWriteTransaction.class, UserEntryApiController.class,
-            UserEditApiController.class, RootLoginInfoWriteServiceImpl.class,
+    @Import({ DbConfig.class, RootUserEditApiServiceImpl.class,
+            RootUserUpdateServiceImpl.class, RootUserEntryApiServiceImpl.class,
+            RootUserRegistrationServiceImpl.class, UserWriteTransaction.class, RootUserEntryApiController.class,
+            RootUserEditApiController.class, RootLoginInfoWriteServiceImpl.class,
             RootUserRoleDetailMtWriteServiceImpl.class,
             RootUserRoleMngMtCreateServiceImpl.class,
             RootLoginInfoSearchServiceImpl.class,

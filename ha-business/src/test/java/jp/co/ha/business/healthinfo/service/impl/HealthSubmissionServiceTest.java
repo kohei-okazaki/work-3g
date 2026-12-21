@@ -18,7 +18,7 @@ import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.healthinfo.dto.HealthInfoDto;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
-import jp.co.ha.business.user.service.UserAccountService;
+import jp.co.ha.business.user.service.DashboardUserAccountService;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.web.api.ApiConnectInfo;
 import jp.co.ha.db.entity.DashboardUserInfo;
@@ -40,7 +40,7 @@ public class HealthSubmissionServiceTest {
     void tracksEveryRowEvenAfterFailure() throws Exception {
         var logs = mock(ApiLogComponent.class);
         var client = mock(HealthInfoRegistApi.class);
-        var users = mock(UserAccountService.class);
+        var users = mock(DashboardUserAccountService.class);
         var properties = mock(HealthInfoProperties.class);
         var service = new HealthSubmissionServiceImpl(users, logs, client, properties);
         var owner = new DashboardUserInfo();

@@ -13,7 +13,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.db.crud.RootLoginInfoSearchService;
-import jp.co.ha.business.user.service.impl.AdministratorQueryServiceImpl;
+import jp.co.ha.business.user.service.impl.RootUserQueryServiceImpl;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.RootLoginInfo;
 import jp.co.ha.root.contents.auth.AuthInfo;
@@ -92,7 +92,7 @@ public class AuthServiceImplTest {
      * @return 検証対象の認証サービス
      */
     private AuthServiceImpl service(RootLoginInfoSearchService searchService) {
-        AuthServiceImpl service = new AuthServiceImpl(new AdministratorQueryServiceImpl(searchService));
+        AuthServiceImpl service = new AuthServiceImpl(new RootUserQueryServiceImpl(searchService));
         return service;
     }
 }

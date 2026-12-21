@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.healthinfo.service.HealthApiAccessService;
-import jp.co.ha.business.user.service.UserAccountService;
+import jp.co.ha.business.user.service.DashboardUserAccountService;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.entity.DashboardUserInfo;
@@ -21,23 +21,23 @@ import jp.co.ha.db.entity.DashboardUserInfo;
 public class HealthApiAccessServiceImpl implements HealthApiAccessService {
 
     /** API 利用可能なアカウントの検索 */
-    private final UserAccountService userAccountService;
+    private final DashboardUserAccountService dashboardUserAccountService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param userAccountService
+     * @param dashboardUserAccountService
      *     API 利用可能なアカウントの検索
      */
-    public HealthApiAccessServiceImpl(UserAccountService userAccountService) {
-        this.userAccountService = userAccountService;
+    public HealthApiAccessServiceImpl(DashboardUserAccountService dashboardUserAccountService) {
+        this.dashboardUserAccountService = dashboardUserAccountService;
     }
 
     @Override
     public void checkApiUse(Long seqUserId, String apiKey) throws BaseException {
 
         // 未削除かつパスワード有効期限内のユーザ情報取得
-        DashboardUserInfo user = userAccountService.findApiUsableById(seqUserId)
+        DashboardUserInfo user = dashboardUserAccountService.findApiUsableById(seqUserId)
                 .orElseThrow(() -> new BusinessException(ACCOUNT_ILLEGAL,
                         "ユーザ情報が存在しません seqUserId:%s".formatted(seqUserId)));
 

@@ -8,7 +8,7 @@
 
 ## 検証記録
 
-- 変更前の専用 MySQL でメール変更後も世代が 0 のままとなることを再現した。変更後は同一メールの再保存、メール変更、パスワード変更、退会を [MapperMySqlTest](../../../../ha-db/src/test/java/jp/co/ha/db/mapper/MapperMySqlTest.java) で確認した。[UserTransactionTest](../../../../ha-business/src/test/java/jp/co/ha/business/component/UserTransactionTest.java) は関連テーブルの更新失敗時に世代も戻ることを検証する。
+- 変更前の専用 MySQL でメール変更後も世代が 0 のままとなることを再現した。変更後は同一メールの再保存、メール変更、パスワード変更、退会を [MapperMySqlTest](../../../../ha-db/src/test/java/jp/co/ha/db/mapper/MapperMySqlTest.java) で確認した。[DashboardUserTransactionTest](../../../../ha-business/src/test/java/jp/co/ha/business/component/DashboardUserTransactionTest.java) は関連テーブルの更新失敗時に世代も戻ることを検証する。
 - [認証テスト](../../../../ha-dashboard/src/test/java/jp/co/ha/dashboard/login/auth/DashboardAuthenticationTest.java) は直列化する属性、期限直前・期限到達時・旧セッションと認証破棄を検証する。[画面テスト](../../../../ha-dashboard/src/test/java/jp/co/ha/dashboard/config/DashboardCsrfWebTest.java) は認証前後のID、確定後のセッション破棄、DB照合障害を確認した。
 - Java 全7モジュールの標準検証（java.sh --all）は1,018件成功、失敗・スキップなし。Checkstyle の指摘と SpotBugs の新規指摘は0件。Dashboard の JaCoCo は行97.60%、分岐87.31%。最終差分に対し、認証・画面・DB 関連115件と Checkstyle を再実行し成功した。専用 MySQL は Mapper 16件、永続化4件、回復7件が成功した。
 - 通常の画面テストと Playwright を同じテスト JVM で続けて実行すると、登録データが固定IDのテストと衝突した。標準手順どおり実行を分け、HealthInfoWebTest 25件の成功と組み込みサーバーの無操作期限、ログイン前後のCookieの変更を確認した。

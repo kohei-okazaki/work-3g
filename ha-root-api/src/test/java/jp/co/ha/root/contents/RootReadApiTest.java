@@ -26,7 +26,7 @@ import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.business.db.crud.HealthInfoSearchService;
 import jp.co.ha.business.db.crud.RootRoleMtSearchService;
-import jp.co.ha.business.db.crud.UserSearchService;
+import jp.co.ha.business.db.crud.DashboardUserInfoSearchService;
 import jp.co.ha.business.tools.service.InquiryStatusMtSearchService;
 import jp.co.ha.business.tools.service.impl.RoleCatalogServiceImpl;
 import jp.co.ha.business.top.service.impl.RegistrationSummaryServiceImpl;
@@ -61,7 +61,7 @@ public class RootReadApiTest {
      */
     @Test
     void returnsOnlyHealthCountsThroughLeapDay() throws Exception {
-        var users = mock(UserSearchService.class);
+        var users = mock(DashboardUserInfoSearchService.class);
         var health = mock(HealthInfoSearchService.class);
         when(health.findMonthly(LocalDateTime.of(2024, 2, 1, 0, 0),
                 LocalDateTime.of(2024, 2, 29, 23, 59, 59)))
@@ -93,7 +93,7 @@ public class RootReadApiTest {
     @NullAndEmptySource
     @ValueSource(strings = "   ")
     void defaultsToCurrentMonth(String date) throws Exception {
-        var users = mock(UserSearchService.class);
+        var users = mock(DashboardUserInfoSearchService.class);
         var health = mock(HealthInfoSearchService.class);
         var mvc = MockMvcBuilders
                 .standaloneSetup(instantiateClass(getResolvableConstructor(TopApiController.class),
@@ -132,7 +132,7 @@ public class RootReadApiTest {
     @ParameterizedTest
     @CsvSource({ "top,202400", "top/account,202413", "top/healthinfo,20241" })
     void rejectsInvalidMonth(String path, String date) throws Exception {
-        var users = mock(UserSearchService.class);
+        var users = mock(DashboardUserInfoSearchService.class);
         var health = mock(HealthInfoSearchService.class);
         var slack = mock(SlackApiComponent.class);
         var mvc = MockMvcBuilders
@@ -157,7 +157,7 @@ public class RootReadApiTest {
      */
     @Test
     void buildsBothRegistrationGraphsForLeapMonth() {
-        UserSearchService users = mock(UserSearchService.class);
+        DashboardUserInfoSearchService users = mock(DashboardUserInfoSearchService.class);
         HealthInfoSearchService healthInfo = mock(HealthInfoSearchService.class);
         LocalDateTime from = LocalDateTime.of(2024, 2, 1, 0, 0);
         LocalDateTime to = LocalDateTime.of(2024, 2, 29, 23, 59, 59);
@@ -188,7 +188,7 @@ public class RootReadApiTest {
      */
     @Test
     void fetchesOnlyAccountMetricsForAccountEndpoint() {
-        UserSearchService users = mock(UserSearchService.class);
+        DashboardUserInfoSearchService users = mock(DashboardUserInfoSearchService.class);
         HealthInfoSearchService healthInfo = mock(HealthInfoSearchService.class);
         LocalDateTime from = LocalDateTime.of(2024, 2, 1, 0, 0);
         LocalDateTime to = LocalDateTime.of(2024, 2, 29, 23, 59, 59);

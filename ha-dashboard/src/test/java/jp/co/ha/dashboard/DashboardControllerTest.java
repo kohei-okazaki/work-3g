@@ -34,10 +34,10 @@ import jp.co.ha.business.inquiry.service.impl.InquiryWorkflowServiceImpl;
 import jp.co.ha.business.news.service.NewsPublicationService;
 import jp.co.ha.business.type.GenderType;
 import jp.co.ha.business.config.PasswordConfig;
-import jp.co.ha.business.user.dto.UserDto;
-import jp.co.ha.business.user.dto.UserPassword;
-import jp.co.ha.business.user.service.RegistrationService;
-import jp.co.ha.business.user.service.UserAccountService;
+import jp.co.ha.business.user.dto.DashboardUserDto;
+import jp.co.ha.business.user.dto.DashboardUserPassword;
+import jp.co.ha.business.user.service.DashboardUserRegistrationService;
+import jp.co.ha.business.user.service.DashboardUserAccountService;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
@@ -133,7 +133,7 @@ public class DashboardControllerTest {
         var principal = new DashboardAuthInfo(42L, 1L, Instant.now());
         request.setUserPrincipal(UsernamePasswordAuthenticationToken.authenticated(
                 principal, null, principal.getAuthorities()));
-        var users = mock(UserAccountService.class);
+        var users = mock(DashboardUserAccountService.class);
         var user = new DashboardUserInfo();
         user.setGenderType(1);
         when(users.findById(42L)).thenReturn(Optional.of(user));
@@ -290,10 +290,10 @@ public class DashboardControllerTest {
         when(inquiries.getInquiryTypeMtList()).thenReturn(List.of(category));
         var inquiryController = createBean(InquiryController.class, session,
                 new InquiryServiceImpl(inquiries, new InquiryWorkflowServiceImpl(inquiries)));
-        var accounts = mock(UserAccountService.class);
+        var accounts = mock(DashboardUserAccountService.class);
         var encoder = new PasswordConfig().passwordEncoder();
-        when(accounts.prepareChange(42L, "old", "Example123-テスト用入力"))
-                .thenReturn(UserPassword.change(42L, encoder.encode("old"), "old", "Example123-テスト用入力", encoder));
+        when(accounts.preparePasswordChange(42L, "old", "Example123-テスト用入力"))
+                .thenReturn(DashboardUserPassword.change(42L, encoder.encode("old"), "old", "Example123-テスト用入力", encoder));
         var settingController = createBean(UserSettingController.class,
                 new UserSettingServiceImpl(accounts), session, new MockHttpServletResponse());
         var request = new MockHttpServletRequest();
@@ -324,7 +324,7 @@ public class DashboardControllerTest {
                         new BeanPropertyBindingResult(setting, "userSettingForm"),
                         request));
         assertSame(inquiry, request.getSession().getAttribute("inquiryForm"));
-        assertInstanceOf(UserDto.class, request.getSession().getAttribute("userSettingForm"));
+        assertInstanceOf(DashboardUserDto.class, request.getSession().getAttribute("userSettingForm"));
         assertNull(setting.getPassword());
         assertNull(setting.getCurrentPassword());
     }
@@ -337,7 +337,7 @@ public class DashboardControllerTest {
      */
     @Test
     void rejectsCompletionAfterFailedRegistrationConfirmation() throws BaseException {
-        var users = mock(RegistrationService.class);
+        var users = mock(DashboardUserRegistrationService.class);
         var controller = createBean(UserRegistController.class, new UserRegistServiceImpl(users),
                 new SessionComponent());
         var request = new MockHttpServletRequest();
@@ -360,7 +360,7 @@ public class DashboardControllerTest {
      */
     @Test
     void redisplaysRegistrationIfCodeCannotBeSent() throws BaseException {
-        var users = mock(RegistrationService.class);
+        var users = mock(DashboardUserRegistrationService.class);
         var controller = createBean(UserRegistController.class, new UserRegistServiceImpl(users), null);
         var form = controller.setUpForm();
         form.setMailAddress("member@example.test");

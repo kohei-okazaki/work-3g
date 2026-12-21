@@ -8,20 +8,20 @@ import jp.co.ha.common.util.PagingView;
 import jp.co.ha.root.contents.appuser.response.AppUserListApiResponse.AccountResponse;
 
 /**
- * ユーザ情報検索サービスインターフェース
- * 
+ * 管理サイトに表示するダッシュボード利用者の一覧を組み立てる。
+ *
  * @version 1.0.0
  */
 public interface AppUserListApiService {
 
     /**
-     * ユーザ情報リストを検索する
+     * 指定されたページのダッシュボード利用者を取得する。
      *
      * @param pageable
      *     対象ページの取得位置、件数、並び順を指定する条件
      * @return ユーザ情報リスト
      */
-    List<AccountResponse> getUserList(Pageable pageable);
+    List<AccountResponse> getDashboardUsers(Pageable pageable);
 
     /**
      * PagingViewを返す

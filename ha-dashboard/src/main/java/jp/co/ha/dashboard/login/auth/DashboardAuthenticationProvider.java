@@ -23,11 +23,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.TransactionException;
 
 import jp.co.ha.business.exception.DashboardErrorCode;
-import jp.co.ha.business.login.LoginCheck;
-import jp.co.ha.business.login.LoginCheckResult;
-import jp.co.ha.business.login.service.LoginVersionService;
-import jp.co.ha.business.user.service.AuthenticationAttemptService;
-import jp.co.ha.business.user.service.UserAccountService;
+import jp.co.ha.business.login.DashboardLoginCheck;
+import jp.co.ha.business.login.DashboardLoginCheckResult;
+import jp.co.ha.business.login.service.DashboardLoginVersionService;
+import jp.co.ha.business.user.service.DashboardAuthenticationAttemptService;
+import jp.co.ha.business.user.service.DashboardUserAccountService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.db.entity.DashboardUserInfo;
@@ -41,34 +41,36 @@ import jp.co.ha.db.entity.DashboardUserInfo;
 public class DashboardAuthenticationProvider implements AuthenticationProvider {
 
     /** メールアドレスによる利用者の検索とログイン状態の検証を行うコンポーネント */
-    private final UserAccountService userAccountService;
+    private final DashboardUserAccountService dashboardUserAccountService;
     /** パスワードとアカウント状態の判定 */
-    private final LoginCheck loginCheck;
+    private final DashboardLoginCheck dashboardLoginCheck;
 
     /** パスワードとメールアドレスを再照合し認証世代を取得するサービス */
-    private final LoginVersionService loginVersionService;
+    private final DashboardLoginVersionService dashboardLoginVersionService;
 
     /** 共有DBの試行制限 */
-    private final AuthenticationAttemptService authenticationAttemptService;
+    private final DashboardAuthenticationAttemptService dashboardAuthenticationAttemptService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param userAccountService
+     * @param dashboardUserAccountService
      *     メールアドレスによる利用者の検索とログイン状態の検証を行うコンポーネント
-     * @param loginCheck
+     * @param dashboardLoginCheck
      *     パスワードとアカウント状態の判定
-     * @param loginVersionService
+     * @param dashboardLoginVersionService
      *     パスワードとメールアドレスを再照合し認証世代を取得するサービス
-     * @param authenticationAttemptService
+     * @param dashboardAuthenticationAttemptService
      *     ログイン試行の予約と成功時の返却
      */
-    public DashboardAuthenticationProvider(UserAccountService userAccountService, LoginCheck loginCheck,
-            LoginVersionService loginVersionService, AuthenticationAttemptService authenticationAttemptService) {
-        this.authenticationAttemptService = authenticationAttemptService;
-        this.userAccountService = userAccountService;
-        this.loginCheck = loginCheck;
-        this.loginVersionService = loginVersionService;
+    public DashboardAuthenticationProvider(DashboardUserAccountService dashboardUserAccountService,
+            DashboardLoginCheck dashboardLoginCheck,
+            DashboardLoginVersionService dashboardLoginVersionService,
+            DashboardAuthenticationAttemptService dashboardAuthenticationAttemptService) {
+        this.dashboardAuthenticationAttemptService = dashboardAuthenticationAttemptService;
+        this.dashboardUserAccountService = dashboardUserAccountService;
+        this.dashboardLoginCheck = dashboardLoginCheck;
+        this.dashboardLoginVersionService = dashboardLoginVersionService;
     }
 
     @Override
@@ -82,21 +84,21 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
         String source = authentication.getDetails() instanceof WebAuthenticationDetails details
                 && details.getRemoteAddress() != null ? details.getRemoteAddress() : "unknown";
         try {
-            var window = authenticationAttemptService.reserveLogin(mailAddress, source)
+            var window = dashboardAuthenticationAttemptService.reserveLogin(mailAddress, source)
                     .orElseThrow(() -> new BadCredentialsException("ログイン試行制限"));
-            Optional<DashboardUserInfo> user = userAccountService.findByMailAddress(mailAddress);
-            LoginCheckResult checkResult = loginCheck.check(user, password);
+            Optional<DashboardUserInfo> user = dashboardUserAccountService.findByMailAddress(mailAddress);
+            DashboardLoginCheckResult checkResult = dashboardLoginCheck.check(user, password);
             if (checkResult.hasError()) {
                 throw toAuthenticationException(checkResult.getErrorCode());
             }
 
             DashboardUserInfo authenticated = user.get();
-            Long recoveryVersion = loginVersionService.findLoginVersion(
+            Long recoveryVersion = dashboardLoginVersionService.findLoginVersion(
                     authenticated.getSeqUserId(), authenticated.getPassword(), mailAddress);
             if (recoveryVersion == null) {
                 throw toAuthenticationException(ACCOUNT_INVALID_PASSWORD);
             }
-            authenticationAttemptService.releaseLogin(mailAddress, source, window);
+            dashboardAuthenticationAttemptService.releaseLogin(mailAddress, source, window);
             DashboardAuthInfo principal = new DashboardAuthInfo(authenticated.getSeqUserId(),
                     recoveryVersion, Instant.now());
             return new UsernamePasswordAuthenticationToken(principal, null,
