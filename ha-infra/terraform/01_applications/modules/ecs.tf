@@ -1,5 +1,37 @@
+# CD が更新したサービスの実際のリビジョンからタグを引き継ぐ。
+# 未配布の新しいリビジョンや他のリポジトリのタグは採用しない。
+locals {
+  cluster_name = "${local.resource_prefix}-cluster"
+  service_containers = {
+    ha-dashboard = "DashboardContainer"
+    ha-api       = "ApiContainer"
+    ha-root-api  = "RootApiContainer"
+    ha-track     = "TrackContainer"
+  }
+  deployed_images = {
+    for name, container in local.service_containers :
+    name => one([
+      for item in jsondecode(data.aws_ecs_task_definition.deployed[name].container_definitions) :
+      item.image if item.name == container
+    ]) if !var.bootstrap_ecs_services
+  }
+}
+
+data "aws_ecs_service" "deployed" {
+  for_each = var.bootstrap_ecs_services ? {} : local.service_containers
+
+  cluster_arn  = "arn:${data.aws_partition.current.partition}:ecs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:cluster/${local.cluster_name}"
+  service_name = "${local.resource_prefix}-${each.key}-service"
+}
+
+data "aws_ecs_task_definition" "deployed" {
+  for_each = data.aws_ecs_service.deployed
+
+  task_definition = each.value.task_definition
+}
+
 resource "aws_ecs_cluster" "main" {
-  name = "${local.resource_prefix}-cluster"
+  name = local.cluster_name
 
   setting {
     name  = "containerInsights"
@@ -8,6 +40,16 @@ resource "aws_ecs_cluster" "main" {
 }
 
 resource "aws_ecs_task_definition" "dashboard" {
+  lifecycle {
+    create_before_destroy = true
+
+    precondition {
+      condition     = try(startswith(local.dashboard_image_uri, "${aws_ecr_repository.dashboard.repository_url}:"), false)
+      error_message = "配布中の ha-dashboard のコンテナ名または ECR リポジトリが一致しません。"
+    }
+  }
+
+  track_latest             = true
   family                   = "${local.resource_prefix}-ha-dashboard"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
@@ -82,6 +124,16 @@ resource "aws_ecs_service" "dashboard" {
 }
 
 resource "aws_ecs_task_definition" "api" {
+  lifecycle {
+    create_before_destroy = true
+
+    precondition {
+      condition     = try(startswith(local.api_image_uri, "${aws_ecr_repository.api.repository_url}:"), false)
+      error_message = "配布中の ha-api のコンテナ名または ECR リポジトリが一致しません。"
+    }
+  }
+
+  track_latest             = true
   family                   = "${local.resource_prefix}-ha-api"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
@@ -160,6 +212,16 @@ resource "aws_ecs_service" "api" {
 }
 
 resource "aws_ecs_task_definition" "track" {
+  lifecycle {
+    create_before_destroy = true
+
+    precondition {
+      condition     = try(startswith(local.track_image_uri, "${aws_ecr_repository.track.repository_url}:"), false)
+      error_message = "配布中の ha-track のコンテナ名または ECR リポジトリが一致しません。"
+    }
+  }
+
+  track_latest             = true
   family                   = "${local.resource_prefix}-ha-track"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
@@ -249,6 +311,16 @@ resource "aws_ecs_service" "track" {
 }
 
 resource "aws_ecs_task_definition" "root_api" {
+  lifecycle {
+    create_before_destroy = true
+
+    precondition {
+      condition     = try(startswith(local.root_api_image_uri, "${aws_ecr_repository.root_api.repository_url}:"), false)
+      error_message = "配布中の ha-root-api のコンテナ名または ECR リポジトリが一致しません。"
+    }
+  }
+
+  track_latest             = true
   family                   = "${local.resource_prefix}-ha-root-api"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"

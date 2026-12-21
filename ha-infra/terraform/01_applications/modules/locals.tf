@@ -36,10 +36,10 @@ locals {
 
   db_url = "jdbc:mysql://${aws_db_instance.database.address}:${aws_db_instance.database.port}/${var.db_name}?sslMode=REQUIRED&serverTimezone=Asia/Tokyo"
 
-  dashboard_image_uri = "${aws_ecr_repository.dashboard.repository_url}:${var.image_tag}"
-  api_image_uri       = "${aws_ecr_repository.api.repository_url}:${var.image_tag}"
-  root_api_image_uri  = "${aws_ecr_repository.root_api.repository_url}:${var.image_tag}"
-  track_image_uri     = "${aws_ecr_repository.track.repository_url}:${var.image_tag}"
+  dashboard_image_uri = var.bootstrap_ecs_services ? "${aws_ecr_repository.dashboard.repository_url}:dev" : local.deployed_images["ha-dashboard"]
+  api_image_uri       = var.bootstrap_ecs_services ? "${aws_ecr_repository.api.repository_url}:dev" : local.deployed_images["ha-api"]
+  root_api_image_uri  = var.bootstrap_ecs_services ? "${aws_ecr_repository.root_api.repository_url}:dev" : local.deployed_images["ha-root-api"]
+  track_image_uri     = var.bootstrap_ecs_services ? "${aws_ecr_repository.track.repository_url}:dev" : local.deployed_images["ha-track"]
   batch_image_uri     = "${aws_ecr_repository.batch.repository_url}:${var.image_tag}"
 
   dashboard_container_port = 80

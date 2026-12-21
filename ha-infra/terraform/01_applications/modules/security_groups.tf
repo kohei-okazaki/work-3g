@@ -83,6 +83,8 @@ resource "aws_security_group_rule" "db_from_app" {
 }
 
 resource "aws_security_group" "bastion" {
+  count = var.enable_bastion ? 1 : 0
+
   name        = "${local.resource_prefix}-bastion-sg"
   description = "SSH bastion host SG for manual RDS setup"
   vpc_id      = aws_vpc.main.id
@@ -114,8 +116,10 @@ resource "aws_security_group" "bastion" {
 }
 
 resource "aws_security_group_rule" "bastion_ssh" {
+  count = var.enable_bastion && var.bastion_key_name != "" ? 1 : 0
+
   type              = "ingress"
-  security_group_id = aws_security_group.bastion.id
+  security_group_id = aws_security_group.bastion[0].id
   cidr_blocks       = [var.bastion_ssh_allowed_cidr]
   from_port         = 22
   to_port           = 22
@@ -124,9 +128,11 @@ resource "aws_security_group_rule" "bastion_ssh" {
 }
 
 resource "aws_security_group_rule" "db_from_bastion" {
+  count = var.enable_bastion ? 1 : 0
+
   type                     = "ingress"
   security_group_id        = aws_security_group.db.id
-  source_security_group_id = aws_security_group.bastion.id
+  source_security_group_id = aws_security_group.bastion[0].id
   from_port                = 3306
   to_port                  = 3306
   protocol                 = "tcp"

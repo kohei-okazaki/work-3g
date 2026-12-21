@@ -19,10 +19,11 @@ phases:
     commands:
       - |
         set -euo pipefail
+        IMAGE_URI="${ECR_REPOSITORY_URI}:dev-${CODEBUILD_BUILD_ID##*:}"
         docker build --pull --platform linux/amd64 -f Dockerfile.ha-root-api \
-          -t "${ECR_REPOSITORY_URI}:dev" .
+          -t "$IMAGE_URI" .
         scanner=$(bash ha-tools/scripts/verification/install-trivy.sh)
-        PATH="$scanner:$PATH" python3 ha-tools/scripts/verification/security.py image "${ECR_REPOSITORY_URI}:dev"
+        PATH="$scanner:$PATH" python3 ha-tools/scripts/verification/security.py image "$IMAGE_URI"
 
   post_build:
     commands:
@@ -32,11 +33,13 @@ phases:
           echo "Build failed; the image will not be published." >&2
           exit 1
         fi
-        docker push "${ECR_REPOSITORY_URI}:dev"
-        printf '%s\n' "${ECR_REPOSITORY_URI}:dev" > image-uri.txt
+        IMAGE_URI="${ECR_REPOSITORY_URI}:dev-${CODEBUILD_BUILD_ID##*:}"
+        docker push "$IMAGE_URI"
+        printf '%s\n' "$IMAGE_URI" > image-uri.txt
 
 artifacts:
   files:
     - image-uri.txt
     - target/security/image.json
     - ha-infra/cd/deploy-ha-root-api-dev.sh
+    - ha-infra/cd/deploy_ecs.py

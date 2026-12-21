@@ -23,23 +23,23 @@ output "internal_app_client_security_group_id" {
 }
 
 output "bastion_instance_id" {
-  value = aws_instance.bastion.id
+  value = one(aws_instance.bastion[*].id)
 }
 
 output "bastion_public_ip" {
-  value = aws_instance.bastion.public_ip
+  value = one(aws_instance.bastion[*].public_ip)
 }
 
 output "bastion_security_group_id" {
-  value = aws_security_group.bastion.id
+  value = one(aws_security_group.bastion[*].id)
 }
 
 output "bastion_ssm_command" {
-  value = "aws ssm start-session --target ${aws_instance.bastion.id}"
+  value = var.enable_bastion ? "aws ssm start-session --target ${aws_instance.bastion[0].id}" : null
 }
 
 output "bastion_ssh_command" {
-  value = "ssh ec2-user@${aws_instance.bastion.public_ip}"
+  value = var.enable_bastion && var.bastion_key_name != "" ? "ssh ec2-user@${aws_instance.bastion[0].public_ip}" : null
 }
 
 output "db_endpoint_address" {
@@ -265,6 +265,7 @@ output "analytics_inputs" {
     aws_region           = data.aws_region.current.region
     app_env              = var.app_env
     source_bucket_name   = aws_s3_bucket.app_data.id
+    source_kms_key_arn   = aws_kms_key.app_data.arn
     source_data_prefix   = local.input_prefix
     athena_result_prefix = local.athena_result_prefix
   }

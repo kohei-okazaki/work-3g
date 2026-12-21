@@ -3,6 +3,8 @@ module "application" {
 
   project_name                         = var.project_name
   app_env                              = var.app_env
+  allow_dev_bucket_cleanup             = var.allow_dev_bucket_cleanup
+  enable_bastion                       = var.enable_bastion
   vpc_cidr                             = var.vpc_cidr
   https_egress_cidrs                   = var.https_egress_cidrs
   az_count                             = var.az_count
@@ -30,6 +32,7 @@ module "application" {
   root_api_public_allowed_cidr         = var.root_api_public_allowed_cidr
   root_front_url                       = var.root_front_url
   image_tag                            = var.image_tag
+  bootstrap_ecs_services               = var.bootstrap_ecs_services
   health_info_dashboard_url            = var.health_info_dashboard_url
   athena_result_expiration_days        = var.athena_result_expiration_days
 }

@@ -26,6 +26,25 @@ variable "app_env" {
   }
 }
 
+variable "allow_dev_bucket_cleanup" {
+  description = "dev の共用 S3 バケットを削除するときに、その中身の削除も許可する"
+  type        = bool
+  default     = false
+  nullable    = false
+
+  validation {
+    condition     = !var.allow_dev_bucket_cleanup || var.app_env == "dev"
+    error_message = "共用 S3 の一括削除は dev でだけ許可できます。"
+  }
+}
+
+variable "enable_bastion" {
+  description = "DB 初期設定・接続用の踏み台を一時的に作成する"
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
 variable "vpc_cidr" {
   description = "VPCに割り当てるCIDR"
   type        = string
@@ -43,13 +62,13 @@ variable "https_egress_cidrs" {
 
   validation {
     condition = try(
-      length(var.https_egress_cidrs.ecs) > 0 && length(var.https_egress_cidrs.bastion) > 0 &&
+      length(var.https_egress_cidrs.ecs) > 0 && (!var.enable_bastion || length(var.https_egress_cidrs.bastion) > 0) &&
       alltrue([
         for cidr in setunion(var.https_egress_cidrs.ecs, var.https_egress_cidrs.java, var.https_egress_cidrs.bastion) :
         can(cidrnetmask(cidr)) && cidrsubnet(cidr, 0, 0) == cidr && tonumber(split("/", cidr)[1]) >= 8
       ]), false
     )
-    error_message = "HTTPS送信先はネットワークアドレス形式のIPv4 CIDR（/8〜/32）で指定してください。ecsとbastionは各1件以上必要です。"
+    error_message = "HTTPS 送信先はネットワークアドレス形式の IPv4 CIDR（/8〜/32）で、ecs と有効な踏み台に各 1 件以上指定してください。"
   }
 }
 
@@ -203,9 +222,30 @@ variable "root_front_url" {
 }
 
 variable "image_tag" {
-  description = "すべてのECRイメージで使用するDockerイメージタグ"
+  description = "Batch の ECR タグ。既存環境の dev は初回切り替えまで使用する"
   type        = string
   default     = "dev"
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$", var.image_tag))
+    error_message = "Batch のイメージタグを指定してください。"
+  }
+}
+
+variable "bootstrap_ecs_services" {
+  description = "常駐 ECS サービスの新規作成時のみ、配布済みイメージの参照を省略する"
+  type        = bool
+  default     = false
+  nullable    = false
+
+  validation {
+    condition = !var.bootstrap_ecs_services || alltrue([
+      for count_value in [var.dashboard_desired_count, var.api_desired_count, var.track_desired_count, var.root_api_desired_count] :
+      count_value == 0
+    ])
+    error_message = "初回作成時は常駐サービスの希望タスク数をすべて 0 にしてください。"
+  }
 }
 
 variable "health_info_dashboard_url" {

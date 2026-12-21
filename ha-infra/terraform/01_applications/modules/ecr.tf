@@ -1,10 +1,10 @@
 resource "aws_ecr_repository" "dashboard" {
   name                 = "${local.resource_dns_label}/ha-dashboard"
-  image_tag_mutability = "MUTABLE"
+  image_tag_mutability = "IMMUTABLE"
   force_delete         = true
 
   image_scanning_configuration {
-    scan_on_push = false
+    scan_on_push = true
   }
 
   encryption_configuration {
@@ -15,11 +15,11 @@ resource "aws_ecr_repository" "dashboard" {
 
 resource "aws_ecr_repository" "api" {
   name                 = "${local.resource_dns_label}/ha-api"
-  image_tag_mutability = "MUTABLE"
+  image_tag_mutability = "IMMUTABLE"
   force_delete         = true
 
   image_scanning_configuration {
-    scan_on_push = false
+    scan_on_push = true
   }
 
   encryption_configuration {
@@ -30,11 +30,11 @@ resource "aws_ecr_repository" "api" {
 
 resource "aws_ecr_repository" "root_api" {
   name                 = "${local.resource_dns_label}/ha-root-api"
-  image_tag_mutability = "MUTABLE"
+  image_tag_mutability = "IMMUTABLE"
   force_delete         = true
 
   image_scanning_configuration {
-    scan_on_push = false
+    scan_on_push = true
   }
 
   encryption_configuration {
@@ -45,11 +45,11 @@ resource "aws_ecr_repository" "root_api" {
 
 resource "aws_ecr_repository" "track" {
   name                 = "${local.resource_dns_label}/ha-track"
-  image_tag_mutability = "MUTABLE"
+  image_tag_mutability = "IMMUTABLE"
   force_delete         = true
 
   image_scanning_configuration {
-    scan_on_push = false
+    scan_on_push = true
   }
 
   encryption_configuration {
@@ -60,11 +60,11 @@ resource "aws_ecr_repository" "track" {
 
 resource "aws_ecr_repository" "batch" {
   name                 = "${local.resource_dns_label}/ha-batch"
-  image_tag_mutability = "MUTABLE"
+  image_tag_mutability = "IMMUTABLE"
   force_delete         = true
 
   image_scanning_configuration {
-    scan_on_push = false
+    scan_on_push = true
   }
 
   encryption_configuration {

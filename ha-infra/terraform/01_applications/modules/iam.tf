@@ -257,6 +257,22 @@ resource "aws_iam_role_policy" "batch_task_app_policy" {
   policy = data.aws_iam_policy_document.app_task_policy.json
 }
 
+locals {
+  app_data_key_access = {
+    Effect   = "Allow"
+    Action   = ["kms:GenerateDataKey", "kms:Decrypt"]
+    Resource = aws_kms_key.app_data.arn
+    Condition = {
+      StringEquals = {
+        "kms:ViaService" = "s3.${data.aws_region.current.region}.amazonaws.com"
+      }
+      StringLike = {
+        "kms:EncryptionContext:aws:s3:arn" = "${aws_s3_bucket.app_data.arn}/*"
+      }
+    }
+  }
+}
+
 resource "aws_iam_role_policy" "batch_task_aws_access_policy" {
   name = "${local.resource_prefix}-batch-task-aws-access"
   role = aws_iam_role.batch_task_role.id
@@ -264,6 +280,7 @@ resource "aws_iam_role_policy" "batch_task_aws_access_policy" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
+      local.app_data_key_access,
       {
         Effect = "Allow"
         Action = [
@@ -306,6 +323,7 @@ resource "aws_iam_role_policy" "root_api_task_aws_access_policy" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
+      local.app_data_key_access,
       {
         Effect = "Allow"
         Action = [
@@ -351,6 +369,8 @@ resource "aws_iam_role_policy" "track_task_dynamodb_policy" {
 }
 
 resource "aws_iam_role" "bastion_role" {
+  count = var.enable_bastion ? 1 : 0
+
   name = "${local.resource_prefix}-bastion-role"
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -367,11 +387,15 @@ resource "aws_iam_role" "bastion_role" {
 }
 
 resource "aws_iam_role_policy_attachment" "bastion_ssm" {
-  role       = aws_iam_role.bastion_role.name
+  count = var.enable_bastion ? 1 : 0
+
+  role       = aws_iam_role.bastion_role[0].name
   policy_arn = "arn:${data.aws_partition.current.partition}:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
 resource "aws_iam_instance_profile" "bastion" {
+  count = var.enable_bastion ? 1 : 0
+
   name = "${local.resource_prefix}-bastion-profile"
-  role = aws_iam_role.bastion_role.name
+  role = aws_iam_role.bastion_role[0].name
 }

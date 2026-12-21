@@ -125,14 +125,14 @@ Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を
 
 | 配置・環境 | 構成定義 |
 | --- | --- |
-| AWS アプリ基盤 `01_applications` | `dev` の変数例は東京リージョン。VPC のパブリックサブネットに Dashboard、API、管理 API、Track の Fargate サービスを定義する。Batch は Fargate のタスク定義。API・管理 API・Track の内部名前解決は Cloud Map。RDS MySQL は DB 用プライベートサブネットに置く。踏み台 EC2、ECR、S3、SQS、DynamoDB、CloudWatch Logs、IAM も定義する。[アプリ基盤](ha-infra/terraform/01_applications/) |
-| AWS 分析基盤 `02_analytics` | 別の `dev` ルートで、アプリ基盤の S3 に関する出力などを入力とする。EventBridge、Step Functions、Athena、Glue Data Catalog、SNS、Slack 連携、配信失敗用 SQS キューを定義する。[分析基盤](ha-infra/terraform/02_analytics/) · [入力の引き渡し手順](ha-infra/terraform/README.md) |
+| AWS アプリ基盤 `01_applications` | `dev` は利用日に作成し、終了時に削除する。VPC のパブリックサブネットに Dashboard、API、管理 API、Track の Fargate サービスを定義する。Batch は Fargate のタスク定義。API・管理 API・Track の内部名前解決は Cloud Map。RDS MySQL は DB 用プライベートサブネットに置く。踏み台 EC2 は DB 初期設定・接続時だけ作成する。ECR、S3、SQS、DynamoDB、CloudWatch Logs、IAM も定義する。共用 S3 の中身は使い捨ての dev で明示的に許可した場合に限り自動削除する。[アプリ基盤](ha-infra/terraform/01_applications/) |
+| AWS 分析基盤 `02_analytics` | 月次分析を確認する日に別の `dev` ルートで作成し、アプリ基盤より先に削除する。共用 S3 と KMS キーは今回作成したアプリ基盤の出力から取得する。EventBridge、Step Functions、Athena、Glue Data Catalog、SNS、Slack 連携、配信失敗用 SQS キューを定義する。[分析基盤](ha-infra/terraform/02_analytics/) · [入力の引き渡し手順](ha-infra/terraform/README.md) |
 | AWS の HTTP 入口 | アプリ基盤は Dashboard のタスクへの HTTP を許可し、API・管理 API・Track には指定 CIDR からの受信を設定できる。内部の名前解決には Cloud Map のプライベート名前空間を使う。管理 SPA の S3 配布、公開 URL と TLS 終端は運用資料と実環境の確認対象。[受信ルール](ha-infra/terraform/01_applications/modules/security_groups.tf) · [運用資料](ha-infra/terraform/REFERENCE.md) |
 | AWS アプリ基盤からの送信 | ECS と踏み台は RDS・内部 API への通信を宛先グループとポートで制限する。S3・DynamoDB は AWS 管理プレフィックスリスト、その他の HTTPS は[環境別の送信先 CIDR](ha-infra/terraform/README.md#https送信先の設定)で制限する。 |
 | ローカル | WSL2 と Docker Compose。Dashboard、API、管理 API、管理 UI、Track、Batch、MySQL が共通ネットワークを使う。起動スクリプトは Batch のイメージをビルドし、ジョブは必要に応じて実行する。[ローカル手順](ha-tools/docker/README.md) · [Compose](ha-tools/docker/docker-compose.yml) |
 | CI | CodeBuild 用のビルド仕様で、Java の Maven テスト・静的解析、Python の Ruff・テスト、管理 UI の lint・型チェック・Vitest とカバレッジを扱う。Dashboard を含む Java 検証では npm 監査、型チェック、ESLint、Node テスト、Vite ビルドも実行する。[CI 定義](ha-infra/ci/) · [共通の品質検証手順](ha-docs/verification.md) |
 | 脆弱性検査 | CodeBuild は管理 UI とドキュメントの npm 監査、Python 各モジュールの pip-audit、ECR への push 前の Trivy 検査を行う。[GitHub Actions](.github/workflows/security.yml) は IaC 変更時と週次・手動検査を担当し、[Dependabot](.github/dependabot.yml) は更新候補を管理する。[判定と運用](ha-docs/verification.md#脆弱性検査) |
-| CD | CodeBuild が Java と Track のイメージを ECR に配布する。常駐サービスは CodePipeline の Commands 用スクリプトが ECS の再デプロイと安定化の待機を行い、Batch の配布はイメージまでを定義する。管理 UI は静的成果物を生成して S3 配布アクションに渡す運用。計算 API は別の CodeBuild 定義で CloudFormation のパッケージ化・デプロイを行う。[CD 定義](ha-infra/cd/) · [計算 API の配布手順](ha-calc-api/README.md) · [CI/CD の外部設定](ha-docs/content/04_plans/ha-infra-migration/plan.md) |
+| CD | CodeBuild が Java と Track のイメージにビルドごとの不変タグを付けて ECR へ配布する。常駐 4 サービスは CodePipeline の Commands がタスク定義を更新し、安定化を確認する。Terraform は配布済みのイメージを引き継ぎ、Batch のタグを個別に管理する。管理 UI は静的成果物を生成して S3 配布アクションに渡す運用。計算 API は別の CodeBuild 定義で CloudFormation のパッケージ化・デプロイを行う。[CD 定義](ha-infra/cd/) · [計算 API の配布手順](ha-calc-api/README.md) · [CI/CD の外部設定](ha-docs/content/04_plans/ha-infra-migration/plan.md) |
 
 ## 認証・認可とデータ保護
 

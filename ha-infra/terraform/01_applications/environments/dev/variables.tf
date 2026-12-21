@@ -16,9 +16,28 @@ variable "app_env" {
   default     = "dev"
 
   validation {
-    condition     = contains(["dev", "stg", "prd"], var.app_env)
-    error_message = "app_envはdev、stg、prdのいずれかを指定してください。"
+    condition     = var.app_env == "dev"
+    error_message = "dev 専用の state と削除手順を使うため、app_env には dev を指定してください。"
   }
+}
+
+variable "allow_dev_bucket_cleanup" {
+  description = "dev の共用 S3 バケットを削除するときに、その中身の削除も許可する"
+  type        = bool
+  default     = false
+  nullable    = false
+
+  validation {
+    condition     = !var.allow_dev_bucket_cleanup || var.app_env == "dev"
+    error_message = "共用 S3 の一括削除は dev でだけ許可できます。"
+  }
+}
+
+variable "enable_bastion" {
+  description = "DB 初期設定・接続用の踏み台を一時的に作成する"
+  type        = bool
+  default     = false
+  nullable    = false
 }
 
 variable "vpc_cidr" {
@@ -187,9 +206,30 @@ variable "root_front_url" {
 }
 
 variable "image_tag" {
-  description = "すべてのECRイメージで使用するDockerイメージタグ"
+  description = "Batch の ECR タグ。既存環境の dev は初回切り替えまで使用する"
   type        = string
   default     = "dev"
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$", var.image_tag))
+    error_message = "Batch のイメージタグを指定してください。"
+  }
+}
+
+variable "bootstrap_ecs_services" {
+  description = "常駐 ECS サービスの新規作成時のみ、配布済みイメージの参照を省略する"
+  type        = bool
+  default     = false
+  nullable    = false
+
+  validation {
+    condition = !var.bootstrap_ecs_services || alltrue([
+      for count_value in [var.dashboard_desired_count, var.api_desired_count, var.track_desired_count, var.root_api_desired_count] :
+      count_value == 0
+    ])
+    error_message = "初回作成時は常駐サービスの希望タスク数をすべて 0 にしてください。"
+  }
 }
 
 variable "health_info_dashboard_url" {

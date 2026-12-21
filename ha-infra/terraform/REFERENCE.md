@@ -8,7 +8,7 @@
   - VPC / Internet Gateway
   - public app subnet / private DB subnet（それぞれ `az_count` 個、既定は2）
   - public app subnet / private DB subnet用のルートテーブルと関連付け
-  - ECSタスク、RDS、踏み台EC2用のSecurity Groupと通信ルール
+  - ECSタスク、RDS、有効時の踏み台EC2用のSecurity Groupと通信ルール
 - コンテナ実行環境
   - ECS Cluster
   - `ha-dashboard` ECS Fargate service / task definition
@@ -35,7 +35,7 @@
   - Athena query結果用S3 prefixと7日保持のLifecycle rule
   - SNSとAmazon Q Developer in chat applicationsを経由するSlack通知
 - 運用・権限
-  - RDS初期設定・接続用のEC2踏み台とIAM instance profile
+  - `enable_bastion = true` のときだけ RDS 接続用の Amazon Linux 2023 踏み台、専用 IAM ロール・インスタンスプロファイル、通信ルールを作成する。無効時は踏み台の出力も省く。
   - 各ECSタスクのexecution role / task roleと必要なIAM policy
 
 IAM権限はアプリケーションのAWS API呼び出しに合わせて定義する。
@@ -60,18 +60,21 @@ RDS用Security GroupはMySQLの接続元だけを許可し、送信ルールは�
 | `bastion` | RDS宛てにTCP 3306、パッケージ取得用のS3にTCP 80・443、`bastion` の宛先にTCP 443 |
 | `dashboard_ingress`、`api_task`、`root_api_task` | 送信ルールなし。Javaタスクは上記の共有グループから送信 |
 
-[送信規則のテスト](01_applications/modules/tests/egress.tftest.hcl)は、AWS Providerをモックし、対象グループのplanを検証する。ローカルの一時ディレクトリで次のように実行する（リポジトリルートからBashを使用）。
+[アプリ基盤](01_applications/modules/tests/)と[分析基盤](02_analytics/modules/tests/)では、AWS Provider をモックして送信規則、暗号化と鍵の利用権限、希望数、配布済みタグ、分析のスキャン上限を検証する。アプリ基盤のテストは隔離したモック内で作成・更新・削除まで行う。[dev のテスト](01_applications/modules/tests/dev_lifecycle.tftest.hcl)では RDS と KMS の置換、S3 の削除条件も検証する。リポジトリルートから Bash で実行する。
 
 ```bash
 (
   set -eu
-  src=ha-infra/terraform/01_applications/modules
-  work=$(mktemp -d)
-  cp "$src"/*.tf "$work/"
-  mkdir "$work/tests"
-  cp "$src/tests/egress.tftest.hcl" "$work/tests/"
-  terraform -chdir="$work" init -backend=false -input=false
-  terraform -chdir="$work" test -filter=tests/egress.tftest.hcl
+  for stack in 01_applications 02_analytics; do
+    src=ha-infra/terraform/$stack/modules
+    work=$(mktemp -d)
+    cp "$src"/*.tf "$work/"
+    mkdir "$work/tests"
+    cp "$src"/tests/*.tftest.hcl "$work/tests/"
+    terraform -chdir="$work" init -backend=false -input=false
+    terraform -chdir="$work" test
+  done
+  python3 -B ha-infra/cd/test_deploy_ecs.py
 )
 ```
 
@@ -85,7 +88,7 @@ S3のmultipart操作権限、CloudWatch Logsのログ配信権限は、サービ
 
 RDSのパスワードなどを保持するSSM Parameterと `ha-root-front` のS3 static websiteは既存リソースを参照し、このTerraformでは作成しない。
 devのJava 4サービスには、ECSタスク定義の `secrets` が既存の `db_app_password_parameter_name` のSecureStringを `SPRING_DATASOURCE_PASSWORD` として渡す。接続先とユーザー名はタスク定義の `environment` で `SPRING_DATASOURCE_URL` と `SPRING_DATASOURCE_USERNAME` に設定する。
-アプリデータ用S3 bucketは `healthinfo-app-<app_env>` という名前でこのTerraformが作成する。
+アプリデータ用S3 bucketは `healthinfo-app-<app_env>` という名前でこのTerraformが作成する。`allow_dev_bucket_cleanup` は既定で無効。使い捨ての dev でのみ、[削除前に有効化](README.md#使い捨ての-dev-を選ぶ)するとバケットの削除時に中身も消える。
 
 ## 月次健康情報CSVのAthena分析・Slack通知
 
@@ -109,7 +112,7 @@ Athena queryはEventBridgeが受け取った1ファイルだけを対象に `COU
 - Athena結果保持: 7日
 - Step Functions log: `ERROR` のみ、実行データを含めず1日保持
 - Amazon Q診断log: 無効
-- customer managed KMS key、Glue Crawler、Lambda、Athena Provisioned Capacity: 作成しない
+- アプリ基盤に S3・Athena 結果用の KMS キーを 1 本、分析基盤を作成する場合に SNS 用を 1 本作成する。Glue Crawler、Lambda、Athena Provisioned Capacity は作成しない。
 
 AWSコンソールでAmazon QとSlack workspaceを認可し、channelへAmazon Qを招待してから `02_analytics/environments/dev/terraform.tfvars` に次を設定する。この構成ではSlack通知リソースも作成するため、両IDを指定する。
 
@@ -147,9 +150,11 @@ terraform -chdir=/home/cloudshell-user/01_applications/environments/dev output -
 - `dailyApiLogJob`
 - `dailyBatchLogJob`
 
-## RDS MySQL 9.7.4への移行
+## RDS MySQL の新規作成と既存 DB の扱い
 
-RDSの既定バージョンはMySQL `9.7.4` LTS。Git管理対象外の `01_applications/environments/dev/terraform.tfvars` などで `db_engine_version` を上書きしている場合も `"9.7.4"` に変更する。
+再作成する dev は MySQL `9.7.4` が既定。東京リージョンでのエンジンとインスタンスクラスの提供状況を確認し、[DB 初期設定](README.md#6-1-dbへ接続しdbとアプリ用ユーザを作成するrds-の再作成ごと)を行う。旧 DB からの移行は不要。
+
+以下の更新手順は、既存 DB を保持して使う場合に限る。
 
 既存RDSの8.4系から9.7系への更新はメジャーアップグレードとなる。新規作成と異なり、バージョンを書き換えるだけでは実行できない。事前にスナップショットまたはBlue/Green環境で復元・移行を検証し、アプリとFlywayの実行を確認してから `db_allow_major_version_upgrade = true` を明示して適用する。既定値は `false`。この構成は `apply_immediately = true` のため、既存DBへの適用時には更新と接続断が発生し得る。
 

@@ -32,6 +32,7 @@ override_resource {
 }
 
 variables {
+  enable_bastion = true
   https_egress_cidrs = {
     ecs     = ["192.0.2.0/28"]
     java    = ["198.51.100.10/32"]
@@ -55,7 +56,7 @@ run "no_unrestricted_egress" {
       for rule in concat(
         tolist(aws_security_group.shared_db_client.egress),
         tolist(aws_security_group.internal_app_client.egress),
-        tolist(aws_security_group.bastion.egress),
+        tolist(aws_security_group.bastion[0].egress),
         tolist(aws_security_group.track_task.egress)
       ) : rule.protocol == "tcp" && rule.from_port == rule.to_port &&
       contains([80, 443, 3306], rule.to_port) &&
@@ -78,7 +79,7 @@ run "no_unrestricted_egress" {
 
   assert {
     condition = alltrue([
-      for sg in [aws_security_group.shared_db_client, aws_security_group.bastion] :
+      for sg in [aws_security_group.shared_db_client, aws_security_group.bastion[0]] :
       one([for rule in sg.egress : one(rule.security_groups) if rule.to_port == 3306]) == aws_security_group.db.id
     ])
     error_message = "DBクライアントと踏み台からRDSへMySQLで接続できる必要があります。"
@@ -115,9 +116,9 @@ run "no_unrestricted_egress" {
 
   assert {
     condition = (
-      one([for rule in aws_security_group.bastion.egress : one(rule.prefix_list_ids) if rule.to_port == 80]) == data.aws_prefix_list.s3.id &&
+      one([for rule in aws_security_group.bastion[0].egress : one(rule.prefix_list_ids) if rule.to_port == 80]) == data.aws_prefix_list.s3.id &&
       one([
-        for rule in aws_security_group.bastion.egress :
+        for rule in aws_security_group.bastion[0].egress :
         toset(rule.cidr_blocks) == var.https_egress_cidrs.bastion &&
         one(rule.prefix_list_ids) == data.aws_prefix_list.s3.id if rule.to_port == 443
       ])

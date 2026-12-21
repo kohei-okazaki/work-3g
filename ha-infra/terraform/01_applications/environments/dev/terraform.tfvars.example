@@ -1,23 +1,65 @@
-project_name = "healthinfo-app"
+project_name = "ha-project"
 aws_region   = "ap-northeast-1"
 app_env      = "dev"
 
-# 必須。下記は文書用アドレス。実際の送信先は README.md「HTTPS送信先の設定」を参照。
-# https_egress_cidrs = {
-#   ecs     = ["192.0.2.0/28"]
-#   java    = ["198.51.100.10/32"]
-#   bastion = ["203.0.113.0/28"]
-# }
+# ネットワーク
+vpc_cidr                = "10.0.0.0/16"
+az_count                = 2
+public_subnet_cidrs     = ["10.0.0.0/24", "10.0.1.0/24"]
+private_db_subnet_cidrs = ["10.0.2.0/24", "10.0.3.0/24"]
 
+# 実行時に同じフォルダの https-egress.auto.tfvars.json から下の設定全体を上書きする。
+# 許可済みの送信先 IPv4 CIDR を指定する。ecs は必須、bastion は踏み台作成時に必須。
+https_egress_cidrs = {
+  ecs     = []
+  java    = []
+  bastion = []
+}
+
+# RDS（パスワードは Parameter Store から取得する）
 db_name                              = "work3g"
 db_engine_version                    = "9.7.4"
+db_instance_class                    = "db.t3.micro"
+db_allow_major_version_upgrade       = false
+db_master_username                   = "healthapp_master"
 db_master_password_parameter_version = 1
-app_ssm_parameter_prefix             = "/dev"
-api_log_queue_name                   = "dev_api_log.fifo"
+db_app_username                      = "app_user"
 
+# SQS・Parameter Store
+api_log_queue_name       = "dev_api_log.fifo"
+app_ssm_parameter_prefix = "/dev"
+
+# DB 初期設定時は plan と apply の両方で -var='enable_bastion=true' を指定する。
+# 設定後は -var を外して反映し、踏み台を削除する。SSM 接続ではキーペア不要。
+enable_bastion           = false
+bastion_instance_type    = "t3.micro"
+bastion_key_name         = ""
+bastion_ssh_allowed_cidr = "127.0.0.1/32"
+
+# ECS 新規作成時のみ plan と apply の両方で -var='bootstrap_ecs_services=true' を指定する。
+# 初回は全サービスを 0 にし、配布と DB 初期設定の後に必要なサービスだけ 1 にする。
+bootstrap_ecs_services  = false
 dashboard_desired_count = 0
 api_desired_count       = 0
 root_api_desired_count  = 0
 track_desired_count     = 0
 
+# API の外部受信。空文字で無効、0.0.0.0/0 は全 IPv4 から許可。
+api_public_allowed_cidr      = ""
+root_api_public_allowed_cidr = ""
+track_public_allowed_cidr    = ""
+track_django_allowed_hosts   = ""
+
+# 管理画面の公開時は実際の HTTPS オリジン、メール内リンクの検証時は Dashboard の URL を設定する。
+root_front_url            = "https://admin.example.com"
+health_info_dashboard_url = ""
+
+# Batch 専用。初回は仮タグとし、実行前に今回の image-uri.txt のタグへ手動で更新する。
+# 常駐 4 サービスは CD が配布し、次回の Terraform 実行時にタスク定義から引き継ぐ。
+image_tag = "dev"
+
+# 使い捨ての dev のみ true にする。事前に apply すると共用 S3 の削除・置換時に全データが消える。
+allow_dev_bucket_cleanup = false
+
+# 分析用のバケット名と鍵 ARN はアプリ基盤の出力から 02_analytics の application.auto.tfvars.json に渡す。
 athena_result_expiration_days = 7

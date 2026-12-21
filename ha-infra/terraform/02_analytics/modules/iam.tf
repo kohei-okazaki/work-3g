@@ -126,6 +126,40 @@ resource "aws_iam_role_policy" "step_functions_policy" {
         }
       },
       {
+        Sid      = "UseAnalysisDataKey"
+        Effect   = "Allow"
+        Action   = ["kms:GenerateDataKey", "kms:Decrypt"]
+        Resource = var.source_kms_key_arn
+        Condition = {
+          StringEquals = {
+            "kms:ViaService" = "s3.${data.aws_region.current.region}.amazonaws.com"
+          }
+          StringLike = {
+            "kms:EncryptionContext:aws:s3:arn" = [
+              "${local.source_bucket_arn}/${local.input_prefix}*",
+              "${local.source_bucket_arn}/${local.athena_result_prefix}*",
+            ]
+          }
+        }
+      },
+      {
+        Sid      = "DescribeAnalysisDataKey"
+        Effect   = "Allow"
+        Action   = "kms:DescribeKey"
+        Resource = var.source_kms_key_arn
+      },
+      {
+        Sid      = "UseNotificationKey"
+        Effect   = "Allow"
+        Action   = ["kms:GenerateDataKey*", "kms:Decrypt"]
+        Resource = aws_kms_key.notifications.arn
+        Condition = {
+          StringEquals = {
+            "kms:ViaService" = "sns.${data.aws_region.current.region}.amazonaws.com"
+          }
+        }
+      },
+      {
         Sid      = "PublishNotification"
         Effect   = "Allow"
         Action   = "sns:Publish"
