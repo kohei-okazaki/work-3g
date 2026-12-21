@@ -159,6 +159,14 @@ public class DashboardUserTransactionTest {
                     Boolean.class, seqUserId));
             assertEquals(new BigDecimal("62.500"), activeGoalWeight(jdbc, seqUserId));
 
+            jdbc.update("""
+                    INSERT INTO HEALTH_INFO (SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT,
+                      HEALTH_INFO_REG_DATE, SEQ_BMI_RANGE_MT_ID, DELETE_FLAG, REG_DATE, UPDATE_DATE)
+                    VALUES (?, 170, 61, 21, 64, NOW(), 1, FALSE, NOW(), NOW()),
+                           (?, 170, 62, 21, 64, NOW(), 1, FALSE, NOW(), NOW()),
+                           (?, 170, 63, 21, 64, NOW(), 1, TRUE, NOW(), NOW()),
+                           (?, 170, 64, 21, 64, NOW(), 1, FALSE, NOW(), NOW())
+                    """, seqUserId, seqUserId, seqUserId, seqUserId + 1);
             update.setGoalWeight(new BigDecimal("65.000"));
             assertDoesNotThrow(() -> component.updateSettings(update));
             assertEquals(1L, jdbc.queryForObject(versionSql, Long.class, seqUserId));
@@ -176,6 +184,15 @@ public class DashboardUserTransactionTest {
                     "SELECT HEADER_FLAG FROM HEALTH_INFO_FILE_SETTING WHERE SEQ_USER_ID = ?",
                     Boolean.class, seqUserId));
             assertEquals(new BigDecimal("65.000"), activeGoalWeight(jdbc, seqUserId));
+            String baseline = "SELECT BASELINE_WEIGHT FROM USER_HEALTH_GOAL WHERE DELETE_FLAG = FALSE";
+            assertEquals(new BigDecimal("62.000"), jdbc.queryForObject(baseline, BigDecimal.class));
+            jdbc.update("UPDATE HEALTH_INFO SET WEIGHT = 64 WHERE SEQ_USER_ID = ?", seqUserId);
+            update.setPassword(component.preparePasswordChange(seqUserId, "Updated-fixture", "Next-update-fixture")
+                    .orElseThrow());
+            update.setGoalWeight(new BigDecimal("65"));
+            assertDoesNotThrow(() -> component.updateSettings(update));
+            assertEquals(new BigDecimal("62.000"), jdbc.queryForObject(baseline, BigDecimal.class));
+            assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM USER_HEALTH_GOAL", Integer.class));
         });
     }
 

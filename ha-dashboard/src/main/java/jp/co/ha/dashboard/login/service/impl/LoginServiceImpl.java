@@ -5,6 +5,7 @@ import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -12,6 +13,7 @@ import java.util.Locale;
 import org.springframework.stereotype.Service;
 import org.springframework.ui.Model;
 
+import jp.co.ha.business.login.dto.AnalysisPeriod;
 import jp.co.ha.business.login.service.LoginOverviewService;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.dashboard.healthinfo.dto.HealthInfoGraphModel;
@@ -49,13 +51,28 @@ public class LoginServiceImpl implements LoginService {
     }
 
     @Override
-    public void populate(Long seqUserId, Model model) {
+    public void populate(Long seqUserId, Model model, String preset, String from, String to) {
+        var today = DateTimeUtil.getSysDate().toLocalDate();
+        AnalysisPeriod period;
+        try {
+            period = AnalysisPeriod.resolve(preset, from, to, today);
+        } catch (DateTimeParseException | IllegalArgumentException invalidPeriod) {
+            model.addAttribute("periodError", "今日までの期間を開始日から順に、366日以内で指定してください。直近30日を表示しています。");
+            preset = null;
+            period = AnalysisPeriod.resolve(null, null, null, today);
+        }
+        model.addAttribute("period", period);
+        model.addAttribute("preset", preset == null ? "30" : preset);
+        model.addAttribute("maxDate", today);
         List<HealthInfo> history = loginOverviewService.graph(seqUserId);
         UserHealthGoal goal = loginOverviewService.goal(seqUserId);
-        model.addAttribute("today", DateTimeUtil.getSysDate()
+        model.addAttribute("today", today
                 .format(DateTimeFormatter.ofPattern("yyyy年M月d日（E）", Locale.JAPAN)));
-        model.addAttribute("goalWeight", goal.getWeight());
-        model.addAttribute("goalWeightText", weightText(goal.getWeight()));
+        if (goal != null) {
+            model.addAttribute("goalWeight", goal.getWeight());
+            model.addAttribute("goalWeightText", weightText(goal.getWeight()));
+            model.addAttribute("baseline", goal.getBaselineWeight());
+        }
         model.addAttribute("recentRecords", recentRecords(history));
         if (history.isEmpty()) {
             model.addAttribute("latestHealthInfoNotExistMessage", "健康情報が未登録です。");
@@ -64,9 +81,15 @@ public class LoginServiceImpl implements LoginService {
             model.addAttribute("latest", latest);
             model.addAttribute("bmiText", summary(latest.getBmi()));
             model.addAttribute("standardWeightText", summary(latest.getStandardWeight()));
-            BigDecimal goalDiff = loginOverviewService.difference(goal.getWeight(), latest.getWeight());
-            model.addAttribute("goalDiff", goalDiff);
-            model.addAttribute("goalDiffText", signedWeight(goalDiff));
+            if (goal != null) {
+                BigDecimal goalDiff = loginOverviewService.difference(goal.getWeight(), latest.getWeight());
+                model.addAttribute("goalDiff", goalDiff);
+                model.addAttribute("goalDiffText", signedWeight(goalDiff));
+            }
+            var analysis = loginOverviewService.analyze(seqUserId, period, latest, goal);
+            model.addAttribute("analysis", analysis);
+            model.addAttribute("weeklyChange", signedWeight(analysis.weeklyChange()));
+            model.addAttribute("monthlyChange", signedWeight(analysis.monthlyChange()));
         }
         healthInfoGraphService.putGraph(model, () -> {
             var graph = new HealthInfoGraphModel();
@@ -122,10 +145,13 @@ public class LoginServiceImpl implements LoginService {
      * 正の差にも符号を付ける。
      *
      * @param value
-     *     丸め前の体重差
+     *     丸め前の体重差。比較対象がなければnull
      * @return 符号付きの差。ゼロは符号なし
      */
     private static String signedWeight(BigDecimal value) {
+        if (value == null) {
+            return null;
+        }
         return (value.signum() > 0 ? "+" : "") + weightText(value);
     }
 

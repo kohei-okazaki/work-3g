@@ -43,6 +43,7 @@ import jp.co.ha.db.dto.CompositeMonthlyRegData;
 import jp.co.ha.db.dto.CustomJobData;
 import jp.co.ha.db.entity.ApiLog;
 import jp.co.ha.db.entity.DashboardUserInfo;
+import jp.co.ha.db.dto.DailyMeasurement;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
 import jp.co.ha.db.entity.InquiryManagement;
@@ -282,6 +283,32 @@ public class MapperMySqlTest {
             assertFalse(remaining.next());
         }
         assertEquals(0, mapper.deleteByRoleManagementId(92001L));
+    }
+
+    /** 重なる期間・離れた期間で本人の日次最終値だけを返す。 */
+    @Test
+    void selectsLastDailyMeasurementInEitherRange() {
+        var mapper = session.getMapper(HealthInfoMapper.class);
+        var time = LocalDateTime.of(2024, 2, 29, 0, 0);
+        var day = time.toLocalDate();
+        insertMeasurement(mapper, 1L, time.minusMonths(2), false);
+        insertMeasurement(mapper, 1L, time.minusDays(1), false);
+        insertMeasurement(mapper, 1L, time, false);
+        var last = measurement(1L, time);
+        last.setWeight(new BigDecimal("61.125"));
+        last.setHealthInfoRegDate(time);
+        last.setDeleteFlag(false);
+        mapper.insert(last);
+        insertMeasurement(mapper, 1L, time.plusHours(1), true);
+        insertMeasurement(mapper, 2L, time.plusHours(2), false);
+        insertMeasurement(mapper, 1L, time.plusDays(1), false);
+        var expected = new DailyMeasurement(day, last.getWeight(), new BigDecimal("21.000"));
+        assertEquals(List.of(expected), mapper.findDailyMeasurements(1L, day, day.plusDays(1), day, day.plusDays(1)));
+        var rows = mapper.findDailyMeasurements(1L, day, day.plusDays(1), day.minusMonths(2), day.minusMonths(1));
+        assertEquals(2, rows.size());
+        assertEquals(day.minusMonths(2), rows.getFirst().date());
+        assertEquals(expected, rows.getLast());
+        assertTrue(mapper.findDailyMeasurements(null, day, day.plusDays(1), day, day.plusDays(1)).isEmpty());
     }
 
     /**

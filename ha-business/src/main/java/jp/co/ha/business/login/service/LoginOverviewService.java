@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import jp.co.ha.business.healthinfo.type.HealthInfoStatus;
+import jp.co.ha.business.login.dto.AnalysisPeriod;
+import jp.co.ha.business.login.dto.HealthAnalysis;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.UserHealthGoal;
 
@@ -37,9 +39,24 @@ public interface LoginOverviewService {
      *
      * @param seqUserId
      *     ユーザID
-     * @return 利用者の目標
+     * @return 利用者の目標。未設定ならnull
      */
     UserHealthGoal goal(Long seqUserId);
+
+    /**
+     * 本人の最新記録と表示期間の統計を取得する。
+     *
+     * @param seqUserId
+     *     ユーザID
+     * @param period
+     *     表示期間
+     * @param latest
+     *     本人の最新記録
+     * @param goal
+     *     現在の目標。未設定ならnull
+     * @return 期間統計と比較結果
+     */
+    HealthAnalysis analyze(Long seqUserId, AnalysisPeriod period, HealthInfo latest, UserHealthGoal goal);
 
     /**
      * 本日の登録状況を判定する。

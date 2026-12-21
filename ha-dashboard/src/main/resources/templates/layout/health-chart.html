@@ -11,6 +11,7 @@
     <canvas id="chart" th:attr="data-chart=${screen}" role="img" aria-label="体重・BMI・標準体重の推移"
             aria-details="chart-data"></canvas>
   </div>
+  <p id="chart-loading" role="status" class="ui-note">グラフを読み込んでいます…</p>
   <div th:unless="${top}" role="group" aria-label="グラフの系列を表示・非表示" class="flex flex-wrap justify-center gap-1">
     <button type="button" class="ui-series" disabled data-series="weight" aria-pressed="true" aria-controls="chart">
       <span aria-hidden="true" class="text-brand">●</span> 体重

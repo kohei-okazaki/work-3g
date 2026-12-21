@@ -31,13 +31,19 @@ createIcons({
   attrs: { width: 20, height: 20, 'aria-hidden': 'true' },
 })
 
-const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-chart]')
-if (canvas) {
+for (const canvas of document.querySelectorAll<HTMLCanvasElement>('canvas[data-chart]')) {
   if (canvas.dataset.chart === 'top') drawIndicators()
   const observer = new IntersectionObserver(entries => {
     if (!entries.some(entry => entry.isIntersecting)) return
     observer.disconnect()
-    void import('../components/health-chart').then(({ drawHealthChart }) => drawHealthChart(canvas))
+    const status = document.getElementById(canvas.id + '-loading')
+    void import('../components/health-chart').then(({ drawHealthChart }) => {
+      drawHealthChart(canvas)
+      if (status) status.hidden = true
+    }).catch(() => {
+      canvas.parentElement!.hidden = true
+      if (status) status.textContent = 'グラフを表示できません。下の表で数値を確認できます。'
+    })
   }, { rootMargin: '120px' })
   observer.observe(canvas)
 }

@@ -14,6 +14,7 @@ import jp.co.ha.business.db.crud.UserHealthGoalSelectService;
 import jp.co.ha.business.healthinfo.service.impl.HealthInfoCalcServiceImpl;
 import jp.co.ha.business.healthinfo.type.HealthInfoStatus;
 import jp.co.ha.db.entity.UserHealthGoal;
+import jp.co.ha.db.mapper.HealthInfoMapper;
 
 /**
  * ログイン後の表示対象の回帰テスト。
@@ -34,7 +35,8 @@ public class LoginOverviewServiceTest {
         var goals = mock(UserHealthGoalSelectService.class);
         var goal = new UserHealthGoal();
         when(goals.findEnableById(7L)).thenReturn(Optional.of(goal));
-        var overview = new LoginOverviewServiceImpl(search, goals, new HealthInfoCalcServiceImpl());
+        var overview = new LoginOverviewServiceImpl(search, goals, new HealthInfoCalcServiceImpl(),
+                mock(HealthInfoMapper.class));
         overview.latest(7L);
         overview.graph(7L);
         assertTrue(overview.needsNotice(7L));

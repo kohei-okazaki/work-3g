@@ -700,6 +700,34 @@ public class DashboardCsrfWebTest {
     }
 
     /**
+     * URLの別人のIDを無視し、年越しの移動平均と目標未設定時の表示を確認する。
+     *
+     * @throws Exception
+     *     認証または画面の取得に失敗した場合
+     */
+    @Test
+    @Transactional
+    @Sql("/fixtures/dashboard-analysis.sql")
+    void analyzesOnlyPrincipalWithoutGoal() throws Exception {
+        login();
+        var response = mvc.perform(get("/top").session(session).param("seqUserId", "43")
+                .param("period", "custom").param("from", "2024-01-01").param("to", "2024-01-01"))
+                .andExpect(status().isOk()).andExpect(view().name("login/top"))
+                .andExpect(model().attributeDoesNotExist("goalWeight", "goalDiff"))
+                .andExpect(model().attribute("weeklyChange", "+1.0"))
+                .andExpect(model().attribute("monthlyChange", "+1.0"))
+                .andReturn().getResponse();
+        var html = Jsoup.parse(response.getContentAsString(StandardCharsets.UTF_8));
+        assertTrue(html.select(".ui-goal").text().contains("未設定"));
+        assertTrue(html.select("#analysis-chart[data-goal], progress, option[value=difference]").isEmpty());
+        var rows = html.select("#daily-data tbody tr");
+        assertEquals(1, rows.size());
+        assertEquals("65.000", rows.attr("data-weight"));
+        assertEquals("64.500", rows.attr("data-week"));
+        assertEquals("64.500", rows.attr("data-month"));
+    }
+
+    /**
      * MySQLから目標と測定値を読み取ったTOP画面で、正しいPOSTのみがログアウトできることを確認する。
      *
      * @throws Exception

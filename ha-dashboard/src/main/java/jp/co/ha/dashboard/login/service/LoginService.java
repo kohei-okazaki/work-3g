@@ -16,6 +16,12 @@ public interface LoginService {
      *     ユーザID
      * @param model
      *     表示先
+     * @param preset
+     *     分析期間の選択
+     * @param from
+     *     開始日
+     * @param to
+     *     終了日
      */
-    void populate(Long seqUserId, Model model);
+    void populate(Long seqUserId, Model model, String preset, String from, String to);
 }

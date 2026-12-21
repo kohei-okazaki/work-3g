@@ -21,6 +21,8 @@ public class UserHealthGoal implements Serializable {
     private Long seqUserId;
     /** 体重。 */
     private BigDecimal weight;
+    /** 目標設定時点に記録済みだった最新の体重。 */
+    private BigDecimal baselineWeight;
     /** 削除フラグ。 */
     private Boolean deleteFlag;
     /** 登録日時。 */
@@ -86,6 +88,25 @@ public class UserHealthGoal implements Serializable {
      */
     public void setWeight(BigDecimal weight) {
         this.weight = weight;
+    }
+
+    /**
+     * 目標設定時の体重を返す。
+     *
+     * @return 基準体重。測定前または移行前はnull
+     */
+    public BigDecimal getBaselineWeight() {
+        return baselineWeight;
+    }
+
+    /**
+     * 取得した基準体重を保持する。
+     *
+     * @param baselineWeight
+     *     目標設定時の体重
+     */
+    public void setBaselineWeight(BigDecimal baselineWeight) {
+        this.baselineWeight = baselineWeight;
     }
 
     /**

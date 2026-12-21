@@ -1,5 +1,6 @@
 package jp.co.ha.db.mapper;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -11,6 +12,7 @@ import jp.co.ha.db.condition.HealthInfoCountCondition;
 import jp.co.ha.db.condition.HealthInfoPeriodCondition;
 import jp.co.ha.db.dto.CompositeHealthInfo;
 import jp.co.ha.db.dto.CompositeMonthlyRegData;
+import jp.co.ha.db.dto.DailyMeasurement;
 import jp.co.ha.db.entity.HealthInfo;
 
 /**
@@ -19,6 +21,25 @@ import jp.co.ha.db.entity.HealthInfo;
  * @version 1.0.0
  */
 public interface HealthInfoMapper {
+
+    /**
+     * 本人の分析用期間と週月比較用期間に含まれる各日の最終記録を取得する。
+     *
+     * @param seqUserId
+     *     所有者ID
+     * @param start
+     *     分析用期間の初日
+     * @param end
+     *     分析用期間の末日の翌日
+     * @param comparisonStart
+     *     比較用期間の初日
+     * @param comparisonEnd
+     *     比較用期間の末日の翌日
+     * @return 測定日昇順の有効な記録
+     */
+    List<DailyMeasurement> findDailyMeasurements(@Param("seqUserId") Long seqUserId,
+            @Param("start") LocalDate start, @Param("end") LocalDate end,
+            @Param("comparisonStart") LocalDate comparisonStart, @Param("comparisonEnd") LocalDate comparisonEnd);
 
     /**
      * 全列を指定して登録し、DBが採番した主キーをrowのseqHealthInfoIdに書き戻す。

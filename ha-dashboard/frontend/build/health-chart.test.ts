@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { meterAngle, sparkline } from '../components/indicators.ts'
-import { calloutPosition, chartData, chartTick } from '../components/health-chart.ts'
+import { analysisData, calloutPosition, chartData, chartTick } from '../components/health-chart.ts'
 
 test('日時を再ソートせず、同じ日時の記録と欠損値を含めて3系列の順序と精度を維持する', () => {
   const data = chartData([
@@ -37,4 +37,17 @@ test('最新値の吹き出しは隣の点より上に置き、上端では下�
   assert.deepEqual(calloutPosition([100, 80, 110], 160), { top: 36, above: true })
   assert.deepEqual(calloutPosition([12, 40], 160), { top: 56, above: false })
   assert.deepEqual(calloutPosition([15, 150], 160), { top: 0, above: true })
+})
+
+test('期間分析で欠測日、目標線の有無、表示系列を区別する', () => {
+  const range = { start: '2024-02-28', end: '2024-03-01', goal: '60' }
+  const points = [{ label: '2024-02-29', weight: '61.001', bmi: '21', week: '62', month: '63', difference: '-1.001' }]
+  const data = analysisData(points, range, 'weight')
+  assert.deepEqual(data.labels, ['2024-02-28', '2024-02-29', '2024-03-01'])
+  assert.deepEqual(data.datasets.map(line => line.data), [
+    [null, 61.001, null], [null, 62, null], [null, 63, null], [60, 60, 60],
+  ])
+  assert.equal(analysisData(points, { ...range, goal: undefined }, 'weight').datasets.length, 3)
+  assert.deepEqual(analysisData(points, range, 'bmi').datasets[0]!.data, [null, 21, null])
+  assert.deepEqual(analysisData(points, range, 'difference').datasets[0]!.data, [null, -1.001, null])
 })

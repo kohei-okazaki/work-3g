@@ -30,6 +30,7 @@ import jp.co.ha.dashboard.login.service.impl.LoginServiceImpl;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.UserHealthGoal;
+import jp.co.ha.db.mapper.HealthInfoMapper;
 
 /**
  * TOP画面で本人の測定履歴に応じた比較、登録案内、グラフの表示内容を検証する。
@@ -60,8 +61,10 @@ public class LoginControllerTest {
         controller =
                 new LoginController(
                         instantiateClass(getResolvableConstructor(LoginServiceImpl.class),
-                                new LoginOverviewServiceImpl(healthInfoSearchService, goals,
-                        new HealthInfoCalcServiceImpl()), new HealthInfoGraphServiceImpl()));
+                                instantiateClass(getResolvableConstructor(LoginOverviewServiceImpl.class),
+                                        healthInfoSearchService, goals, new HealthInfoCalcServiceImpl(),
+                                        mock(HealthInfoMapper.class)),
+                                new HealthInfoGraphServiceImpl()));
     }
 
     /** 有効な登録がないときは未登録案内だけを表示し、目標との差分を計算しない。 */

@@ -22,6 +22,7 @@ export function chartData(points: DOMStringMap[]) {
 
 export function drawHealthChart(canvas: HTMLCanvasElement) {
   Chart.getChart(canvas)?.destroy()
+  if (canvas.dataset.chart === 'analysis') return drawAnalysis(canvas)
   const points = Array.from(document.querySelectorAll<HTMLElement>('#chart-data tr[data-label]'), row => row.dataset)
   if (!points.length) return
   if (canvas.dataset.chart === 'top') return drawOverview(canvas, points)
@@ -194,4 +195,100 @@ function drawOverview(canvas: HTMLCanvasElement, points: DOMStringMap[]) {
       }
     }
   })
+}
+
+// 暦日を等間隔に配置する。未登録日の値は補間せず、表にある実測日だけを描く。
+export function analysisData(points: DOMStringMap[], range: DOMStringMap, metric: string) {
+  const rows = new Map(points.map(row => [row.label, row]))
+  const labels: string[] = []
+  const end = Date.parse(range.end!)
+  for (let time = Date.parse(range.start!); time <= end; time += 86_400_000) {
+    labels.push(new Date(time).toISOString().slice(0, 10))
+  }
+  const line = (field: string, label: string, color: string, dash: number[] = []) => ({
+    label, borderColor: color, backgroundColor: color, borderDash: dash, borderWidth: 2,
+    pointRadius: field === 'goal' ? 0 : points.length > 90 ? 1.5 : 3,
+    data: labels.map(date => {
+      const value = field === 'goal' ? range.goal : rows.get(date)?.[field]
+      return value == null ? null : Number(value)
+    }),
+  })
+  if (metric === 'bmi') return { labels, datasets: [line('bmi', 'BMI', '#6948b8')] }
+  if (metric === 'difference') return { labels, datasets: [line('difference', '目標との差', '#a34f18')] }
+  const datasets = [
+    line('weight', '体重', '#00776c'),
+    line('week', '7日移動平均', '#6948b8', [7, 3]),
+    line('month', '30日移動平均', '#15539d', [2, 3]),
+  ]
+  if (range.goal != null) datasets.push(line('goal', '目標体重', '#a34f18', [10, 4]))
+  return { labels, datasets }
+}
+
+function drawAnalysis(canvas: HTMLCanvasElement) {
+  const points = Array.from(document.querySelectorAll<HTMLElement>('#daily-data tr[data-label]'), row => row.dataset)
+  const select = document.querySelector<HTMLSelectElement>('#analysis-metric')!
+  const legend = document.getElementById('analysis-legend')!
+  const chart = new Chart(canvas, {
+    type: 'line',
+    data: analysisData(points, canvas.dataset, select.value),
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      spanGaps: true,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: {
+            maxRotation: 0, maxTicksLimit: 6, autoSkipPadding: 12,
+            callback(value) { return this.getLabelForValue(Number(value)).slice(5).replace('-', '/') },
+          },
+        },
+        y: { title: { display: true, text: 'kg' }, ticks: { maxTicksLimit: 6 } },
+      },
+      plugins: {
+        tooltip: {
+          callbacks: {
+            label: ({ dataset, raw }) => dataset.label + '：' + raw + (select.value === 'bmi' ? '' : ' kg'),
+          },
+        },
+      },
+    },
+  })
+
+  function renderLegend() {
+    legend.replaceChildren()
+    chart.data.datasets.forEach((dataset, index) => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'ui-series'
+      button.setAttribute('aria-controls', canvas.id)
+      button.setAttribute('aria-label', '期間分析の' + dataset.label + 'を表示')
+      button.setAttribute('aria-pressed', 'true')
+      const key = document.createElement('span')
+      key.setAttribute('aria-hidden', 'true')
+      key.className = select.value === 'bmi' ? 'text-bmi' : select.value === 'difference' ? 'text-goal'
+        : ['text-deep', 'text-bmi', 'text-[#15539d]', 'text-goal'][index]!
+      key.textContent = ['━━', '╍╍', '┄┄', '╌╌'][index]!
+      button.append(key, ' ' + dataset.label)
+      button.onclick = () => {
+        const visible = !chart.isDatasetVisible(index)
+        chart.setDatasetVisibility(index, visible)
+        chart.update()
+        button.setAttribute('aria-pressed', String(visible))
+      }
+      legend.append(button)
+    })
+    canvas.setAttribute('aria-label', select.selectedOptions[0]!.text + 'の推移')
+  }
+  renderLegend()
+  select.disabled = false
+  select.onchange = () => {
+    chart.data = analysisData(points, canvas.dataset, select.value)
+    chart.data.datasets.forEach((_, index) => chart.setDatasetVisibility(index, true))
+    chart.options.scales!.y!.title!.text = select.value === 'bmi' ? 'BMI' : 'kg'
+    chart.update()
+    renderLegend()
+  }
 }

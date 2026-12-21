@@ -1,0 +1,98 @@
+<div th:fragment="analysis" class="grid min-w-0 grid-cols-1 gap-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="ui-heading"><span data-lucide="activity" class="text-brand"></span>期間の分析</h2>
+    <nav aria-label="分析期間" class="flex flex-wrap gap-1">
+      <a class="ui-button px-3 text-sm" th:href="@{/top(period='7')} + '#analysis'"
+         th:classappend="${preset == '7' ? 'ui-primary' : 'ui-secondary'}"
+         th:attr="aria-current=${preset == '7'} ? 'true'">7日間</a>
+      <a class="ui-button px-3 text-sm" th:href="@{/top(period='30')} + '#analysis'"
+         th:classappend="${preset == '30' ? 'ui-primary' : 'ui-secondary'}"
+         th:attr="aria-current=${preset == '30'} ? 'true'">30日間</a>
+      <a class="ui-button px-3 text-sm" th:href="@{/top(period='90')} + '#analysis'"
+         th:classappend="${preset == '90' ? 'ui-primary' : 'ui-secondary'}"
+         th:attr="aria-current=${preset == '90'} ? 'true'">90日間</a>
+      <a class="ui-button px-3 text-sm" th:href="@{/top(period='year')} + '#analysis'"
+         th:classappend="${preset == 'year' ? 'ui-primary' : 'ui-secondary'}"
+         th:attr="aria-current=${preset == 'year'} ? 'true'">1年間</a>
+    </nav>
+  </div>
+  <form method="get" th:action="@{/top} + '#analysis'" class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+    <input type="hidden" name="period" value="custom">
+    <label class="min-w-0 text-sm font-semibold">開始日
+      <input type="date" name="from" required class="ui-input mt-1" min="1001-01-01" th:max="${maxDate}" th:value="${period.start}">
+    </label>
+    <label class="min-w-0 text-sm font-semibold">終了日
+      <input type="date" name="to" required class="ui-input mt-1" min="1001-01-01" th:max="${maxDate}" th:value="${period.end}">
+    </label>
+    <button type="submit" class="ui-button ui-primary">指定期間で表示</button>
+    <span class="ui-note" role="status" data-loading hidden>集計中…</span>
+  </form>
+  <p role="alert" class="text-danger" th:if="${periodError != null}" th:text="${periodError}"></p>
+  <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-mist p-4">
+    <p class="text-sm font-semibold" th:text="|${period.start} 〜 ${period.end}（${period.days()}日間）|"></p>
+    <p>登録 <strong class="text-lg text-deep" th:text="|${#lists.size(analysis.points)}日|"></strong>
+      <span th:text="|（登録率 ${analysis.registrationRate}%）|"></span></p>
+  </div>
+  <p th:if="${analysis.points.isEmpty()}" class="ui-note">この期間に記録はありません。期間を変更してお試しください。</p>
+  <th:block th:unless="${analysis.points.isEmpty()}">
+    <div class="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-bold">日ごとの推移</h3>
+          <label class="min-w-0"><span class="sr-only">分析グラフの指標</span>
+            <select class="ui-input" id="analysis-metric" aria-controls="analysis-chart" disabled>
+              <option value="weight">体重と移動平均</option>
+              <option value="bmi">BMI</option>
+              <option value="difference" th:if="${goalWeight != null}">目標との差</option>
+            </select>
+          </label>
+        </div>
+        <div class="relative my-3 h-56 sm:h-64">
+          <canvas id="analysis-chart" class="max-w-full" data-chart="analysis" role="img" aria-label="体重と移動平均の推移"
+                  aria-details="daily-data" th:attr="data-goal=${goalWeight},data-start=${period.start},data-end=${period.end}"></canvas>
+        </div>
+        <p id="analysis-chart-loading" class="ui-note" role="status">グラフを読み込んでいます…</p>
+        <div id="analysis-legend" class="flex flex-wrap gap-x-3 gap-y-1 text-sm font-semibold"></div>
+      </div>
+      <div class="min-w-0">
+        <table class="ui-table table-fixed text-right text-sm max-sm:[&_td]:px-1 max-sm:[&_th]:px-1">
+          <caption class="mb-3 text-left text-base font-bold">期間の統計</caption>
+          <thead><tr><th scope="col">項目</th><th scope="col">体重 (kg)</th><th scope="col">BMI</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">平均</th><td th:text="${analysis.weight.average ?: '—'}"></td><td th:text="${analysis.bmi.average ?: '—'}"></td></tr>
+            <tr><th scope="row">最大</th><td th:text="${analysis.weight.maximum ?: '—'}"></td><td th:text="${analysis.bmi.maximum ?: '—'}"></td></tr>
+            <tr><th scope="row">最小</th><td th:text="${analysis.weight.minimum ?: '—'}"></td><td th:text="${analysis.bmi.minimum ?: '—'}"></td></tr>
+            <tr><th scope="row">変化量</th><td th:text="${analysis.weight.change ?: '—'}"></td><td th:text="${analysis.bmi.change ?: '—'}"></td></tr>
+            <tr><th scope="row">前期間比</th><td th:text="${analysis.weight.previousChange ?: '—'}"></td><td th:text="${analysis.bmi.previousChange ?: '—'}"></td></tr>
+          </tbody>
+        </table>
+        <p class="ui-note mt-3">変化量は期間内の最後と最初の記録の差、前期間比は直前の同じ日数との平均差です。比較できない場合は「—」です。</p>
+      </div>
+    </div>
+    <div class="text-sm leading-relaxed text-muted">
+      <p>同じ日の最後の記録を使い、未登録日は集計から除いています。移動平均は各登録日までの7日間・30日間で、表示期間前の記録も含みます。</p>
+      <p th:if="${goalWeight != null}">目標との差は、現在の目標体重から各日の体重を引いた値です。</p>
+    </div>
+    <details id="daily-data" class="min-w-0">
+      <summary class="ui-link min-h-11 cursor-pointer py-3 text-sm">日ごとの数値を表で確認</summary>
+      <div tabindex="0" role="region" aria-label="日別の分析結果" class="max-h-80 w-full max-w-full overflow-auto">
+        <table class="ui-table whitespace-nowrap">
+          <caption class="sr-only">日ごとの測定値と移動平均</caption>
+          <thead class="sticky top-0 bg-white"><tr>
+            <th scope="col">登録日</th><th scope="col">体重 (kg)</th><th scope="col">BMI</th>
+            <th scope="col">目標との差 (kg)</th><th scope="col">7日平均 (kg)</th><th scope="col">30日平均 (kg)</th>
+          </tr></thead>
+          <tbody>
+            <tr th:each="point : ${analysis.points}"
+                th:attr="data-label=${point.date},data-weight=${point.weight},data-bmi=${point.bmi},data-difference=${point.difference},data-week=${point.average7},data-month=${point.average30}">
+              <th scope="row" th:text="${point.date}"></th>
+              <td th:text="${point.weight}"></td><td th:text="${point.bmi}"></td>
+              <td th:text="${point.difference ?: '—'}"></td>
+              <td th:text="${point.average7}"></td><td th:text="${point.average30}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </th:block>
+</div>

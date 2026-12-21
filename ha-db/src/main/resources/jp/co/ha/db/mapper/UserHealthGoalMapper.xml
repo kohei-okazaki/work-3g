@@ -5,18 +5,24 @@
     <id column="SEQ_HEALTH_GOAL_ID" jdbcType="BIGINT" property="seqHealthGoalId" />
     <result column="SEQ_USER_ID" jdbcType="BIGINT" property="seqUserId" />
     <result column="WEIGHT" jdbcType="DECIMAL" property="weight" />
+    <result column="BASELINE_WEIGHT" jdbcType="DECIMAL" property="baselineWeight" />
     <result column="DELETE_FLAG" jdbcType="BIT" property="deleteFlag" />
     <result column="REG_DATE" jdbcType="TIMESTAMP" property="regDate" />
     <result column="UPDATE_DATE" jdbcType="TIMESTAMP" property="updateDate" />
   </resultMap>
 
   <insert id="insert" parameterType="jp.co.ha.db.entity.UserHealthGoal">
-    insert into USER_HEALTH_GOAL (SEQ_HEALTH_GOAL_ID, SEQ_USER_ID, WEIGHT,
-      DELETE_FLAG, REG_DATE, UPDATE_DATE
-      )
-    values (#{seqHealthGoalId,jdbcType=BIGINT}, #{seqUserId,jdbcType=BIGINT}, #{weight,jdbcType=DECIMAL},
+    INSERT INTO USER_HEALTH_GOAL (
+      SEQ_HEALTH_GOAL_ID, SEQ_USER_ID, WEIGHT, BASELINE_WEIGHT, DELETE_FLAG, REG_DATE, UPDATE_DATE
+    ) VALUES (
+      #{seqHealthGoalId,jdbcType=BIGINT}, #{seqUserId,jdbcType=BIGINT}, #{weight,jdbcType=DECIMAL},
+      (SELECT WEIGHT
+       FROM HEALTH_INFO
+       WHERE SEQ_USER_ID = #{seqUserId} AND DELETE_FLAG = FALSE
+       ORDER BY HEALTH_INFO_REG_DATE DESC, SEQ_HEALTH_INFO_ID DESC
+       LIMIT 1),
       #{deleteFlag,jdbcType=BIT}, #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP}
-      )
+    )
   </insert>
   <update id="updateByPrimaryKey" parameterType="jp.co.ha.db.entity.UserHealthGoal">
     update USER_HEALTH_GOAL
@@ -29,10 +35,11 @@
   </update>
 
   <select id="findActiveByUserId" resultMap="BaseResultMap">
-    SELECT SEQ_HEALTH_GOAL_ID, SEQ_USER_ID, WEIGHT, DELETE_FLAG, REG_DATE, UPDATE_DATE
+    SELECT SEQ_HEALTH_GOAL_ID, SEQ_USER_ID, WEIGHT, BASELINE_WEIGHT, DELETE_FLAG, REG_DATE, UPDATE_DATE
     FROM USER_HEALTH_GOAL
     WHERE DELETE_FLAG = FALSE
     AND SEQ_USER_ID = #{seqUserId}
+    ORDER BY SEQ_HEALTH_GOAL_ID DESC
     LIMIT 1
   </select>
 </mapper>

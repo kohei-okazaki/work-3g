@@ -34,8 +34,7 @@
             <h2><span class="ui-badge bg-teal-50 text-brand"><span data-lucide="scale"></span></span>体重</h2>
             <time class="text-xs text-muted sm:text-[13px]" th:datetime="${record.date}"
                   th:title="|最終登録 ${#temporals.format(record.date, 'yyyy/MM/dd HH:mm')}|">
-              <span class="max-lg:sr-only">最終登録 </span><span th:text="${#temporals.format(record.date, 'MM/dd')}"></span>
-              <span class="max-sm:sr-only" th:text="${#temporals.format(record.date, 'HH:mm')}"></span>
+              最終登録 <span th:text="${#temporals.format(record.date, 'yyyy/MM/dd HH:mm')}"></span>
             </time>
           </div>
           <div class="ui-value">
@@ -88,15 +87,35 @@
           </a>
         </div>
         <div class="ui-value">
-          <p class="ui-metric"><span th:text="${goalWeightText}"></span><span class="ui-unit">kg</span></p>
+          <p th:if="${goalWeight == null}" class="text-xl font-bold">未設定</p>
+          <p th:if="${goalWeight != null}" class="ui-metric"><span th:text="${goalWeightText}"></span><span class="ui-unit">kg</span></p>
           <img th:src="@{/static/image/goal.svg}" class="ui-mini" alt="">
         </div>
         <p class="ui-caption" th:if="${goalDiff != null}">
-          <strong th:if="${goalDiff == 0}" class="text-brand">目標達成</strong>
-          <th:block th:unless="${goalDiff == 0}">目標まで <strong th:text="|${goalDiffText} kg|"></strong></th:block>
+          <strong th:if="${analysis.achieved}" class="text-brand">目標達成</strong>
+          <th:block th:unless="${goalDiff == 0}"><span th:text="${analysis.achieved ? '目標との差' : '目標まで'}"></span> <strong th:text="|${goalDiffText} kg|"></strong></th:block>
         </p>
+        <p th:if="${goalWeight == null}" class="ui-caption">鉛筆ボタンから設定できます。</p>
       </section>
     </div>
+
+    <section th:if="${latest != null}" aria-label="体重の比較" class="ui-panel grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div th:each="comparison : ${ {'前週比', '前月比'} }" th:with="change=${comparison == '前週比' ? weeklyChange : monthlyChange}">
+        <h2 class="text-sm font-semibold text-muted" th:text="${comparison}"></h2>
+        <strong class="text-lg" th:text="${change == null ? '—' : change + ' kg'}"></strong>
+      </div>
+      <div class="col-span-2">
+        <h2 class="text-sm font-semibold text-muted">目標の達成状況</h2>
+        <div th:if="${analysis.progress != null}" class="flex items-center gap-3">
+          <progress class="h-3 min-w-0 flex-1 accent-brand" aria-label="目標達成率" max="100" th:value="${analysis.progress}"></progress>
+          <strong class="text-lg text-deep" th:text="|${analysis.progress}%|"></strong>
+        </div>
+        <p class="ui-note" th:if="${goalWeight == null}">目標体重を設定してください。</p>
+        <p class="ui-note" th:if="${goalWeight != null and baseline == null}">設定時の記録がないため、達成率は表示できません。</p>
+        <p class="ui-note" th:if="${baseline != null}" th:text="|${baseline} kg から ${goalWeight} kg が目標です。|"></p>
+      </div>
+      <p class="ui-note col-span-full">最新の体重を、前週（月〜日）・前月の最後の記録と比較しています。比較できない場合は「—」です。</p>
+    </section>
 
     <div class="ui-cards lg:grid-cols-[minmax(0,2.05fr)_minmax(330px,1fr)]" th:if="${latest != null}">
       <section class="ui-panel">
@@ -125,6 +144,7 @@
         </table>
       </section>
     </div>
+    <section th:if="${latest != null}" th:insert="~{login/analysis :: analysis}" id="analysis" class="ui-panel scroll-mt-24"></section>
     <a th:if="${latest == null}" class="ui-inline self-center" th:href="@{/healthinforeference/index}">過去の記録を見る</a>
   </main>
 </body>

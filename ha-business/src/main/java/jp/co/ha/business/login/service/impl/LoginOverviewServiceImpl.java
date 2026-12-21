@@ -12,12 +12,16 @@ import jp.co.ha.business.db.crud.HealthInfoSearchService;
 import jp.co.ha.business.db.crud.UserHealthGoalSelectService;
 import jp.co.ha.business.healthinfo.service.HealthInfoCalcService;
 import jp.co.ha.business.healthinfo.type.HealthInfoStatus;
+import jp.co.ha.business.login.calculator.HealthAnalysisCalculator;
+import jp.co.ha.business.login.dto.AnalysisPeriod;
+import jp.co.ha.business.login.dto.HealthAnalysis;
 import jp.co.ha.business.login.service.LoginOverviewService;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.UserHealthGoal;
+import jp.co.ha.db.mapper.HealthInfoMapper;
 
 /**
  * ログイン後の登録状況と目標の取得の実装。
@@ -35,6 +39,8 @@ public class LoginOverviewServiceImpl implements LoginOverviewService {
     private static final SelectOption SELECT_OPTION_LATEST = new SelectOptionBuilder()
             .orderBy("HEALTH_INFO_REG_DATE", DESC).limit(2).build();
 
+    /** 期間分析用の日次値の検索 */
+    private final HealthInfoMapper healthInfoMapper;
     /** 本人の健康情報検索 */
     private final HealthInfoSearchService healthInfoSearchService;
     /** 目標の検索 */
@@ -51,10 +57,13 @@ public class LoginOverviewServiceImpl implements LoginOverviewService {
      *     目標の検索
      * @param healthInfoCalcService
      *     体重増減の判定
+     * @param healthInfoMapper
+     *     日次値の検索
      */
-    public LoginOverviewServiceImpl(HealthInfoSearchService healthInfoSearchService,
+    LoginOverviewServiceImpl(HealthInfoSearchService healthInfoSearchService,
             UserHealthGoalSelectService userHealthGoalSelectService,
-            HealthInfoCalcService healthInfoCalcService) {
+            HealthInfoCalcService healthInfoCalcService, HealthInfoMapper healthInfoMapper) {
+        this.healthInfoMapper = healthInfoMapper;
         this.healthInfoSearchService = healthInfoSearchService;
         this.userHealthGoalSelectService = userHealthGoalSelectService;
         this.healthInfoCalcService = healthInfoCalcService;
@@ -72,7 +81,15 @@ public class LoginOverviewServiceImpl implements LoginOverviewService {
 
     @Override
     public UserHealthGoal goal(Long seqUserId) {
-        return userHealthGoalSelectService.findEnableById(seqUserId).get();
+        return userHealthGoalSelectService.findEnableById(seqUserId).orElse(null);
+    }
+
+    @Override
+    public HealthAnalysis analyze(Long seqUserId, AnalysisPeriod period, HealthInfo latest, UserHealthGoal goal) {
+        var date = latest.getHealthInfoRegDate().toLocalDate();
+        var rows = healthInfoMapper.findDailyMeasurements(seqUserId, period.queryStart(),
+                period.end().plusDays(1), date.withDayOfMonth(1).minusMonths(1), date);
+        return HealthAnalysisCalculator.calculate(period, rows, latest, goal);
     }
 
     @Override

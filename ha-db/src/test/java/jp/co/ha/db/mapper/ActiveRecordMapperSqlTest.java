@@ -28,6 +28,25 @@ import jp.co.ha.db.condition.SortColumns;
  */
 public class ActiveRecordMapperSqlTest {
 
+    /** 期間を広げても所有者・未削除条件が両範囲に適用され、同日同時刻はID順になる。 */
+    @Test
+    void scopesDailyMeasurementsAndGoalToOwner() {
+        var start = LocalDateTime.of(2024, 2, 29, 0, 0).toLocalDate();
+        var args = Map.of("seqUserId", 42L, "start", start, "end", start.plusDays(1),
+                "comparisonStart", start.minusMonths(1), "comparisonEnd", start);
+        var bound = sql(HealthInfoMapper.class, "findDailyMeasurements", args);
+        assertSame(args, bound.getParameterObject());
+        assertEquals(List.of("seqUserId", "start", "end", "comparisonStart", "comparisonEnd"), parameters(bound));
+        String query = normalized(bound);
+        assertTrue(query.contains("WHERE SEQ_USER_ID = ? AND DELETE_FLAG = FALSE AND ("));
+        assertTrue(query.contains("ORDER BY HEALTH_INFO_REG_DATE DESC, SEQ_HEALTH_INFO_ID DESC"));
+        assertTrue(query.contains("HEALTH_INFO_REG_DATE >= ? AND HEALTH_INFO_REG_DATE < ?"));
+        var insert = sql(UserHealthGoalMapper.class, "insert", new jp.co.ha.db.entity.UserHealthGoal());
+        assertEquals(List.of("seqHealthGoalId", "seqUserId", "weight", "seqUserId",
+                "deleteFlag", "regDate", "updateDate"), parameters(insert));
+        assertTrue(normalized(insert).contains("WHERE SEQ_USER_ID = ? AND DELETE_FLAG = FALSE"));
+    }
+
     /** Readerの不正な範囲や整数の乗算で折り返した開始位置をSQL実行前に拒否する。 */
     @Test
     void rejectsInvalidBatchPages() {

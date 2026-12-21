@@ -298,9 +298,7 @@ public class DashboardUserAccountServiceImpl implements DashboardUserAccountServ
     }
 
     /**
-     * ユーザ健康目標情報を更新する<br>
-     * PキーがユーザIDでないため、検索しPキー取得後論理削除する<br>
-     * その後新規登録を行う
+     * 目標体重が変わるときだけ基準体重を取り直す。退会時は有効な目標を無効化する。
      *
      * @param dto
      *     ユーザ情報DTO
@@ -309,13 +307,12 @@ public class DashboardUserAccountServiceImpl implements DashboardUserAccountServ
      */
     private void updateUserHealthGoal(DashboardUserDto dto, boolean isDelete) {
 
-        // Pキー取得のため、検索
-        UserHealthGoal currentGoal = userHealthGoalSelectService
-                .findEnableById(dto.getSeqUserId())
-                .get();
-
-        // 論理削除
-        userHealthGoalWriteService.updateDeleteFlag(currentGoal);
+        var currentGoal = userHealthGoalSelectService.findEnableById(dto.getSeqUserId());
+        if (!isDelete && currentGoal.isPresent()
+                && currentGoal.get().getWeight().compareTo(dto.getGoalWeight()) == 0) {
+            return;
+        }
+        currentGoal.ifPresent(userHealthGoalWriteService::updateDeleteFlag);
 
         if (isDelete) {
             // 削除時は再登録はせず処理終了

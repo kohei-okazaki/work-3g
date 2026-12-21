@@ -266,4 +266,31 @@
       LIMIT #{option.pageable.offset}, #{option.pageable.pageSize}
     </if>
   </select>
+  <resultMap id="DailyMeasurementMap" type="jp.co.ha.db.dto.DailyMeasurement">
+    <constructor>
+      <arg column="MEASURED_ON" javaType="java.time.LocalDate" jdbcType="DATE" />
+      <arg column="WEIGHT" javaType="java.math.BigDecimal" jdbcType="DECIMAL" />
+      <arg column="BMI" javaType="java.math.BigDecimal" jdbcType="DECIMAL" />
+    </constructor>
+  </resultMap>
+
+  <select id="findDailyMeasurements" resultMap="DailyMeasurementMap">
+    SELECT MEASURED_ON, WEIGHT, BMI
+    FROM (
+      SELECT DATE(HEALTH_INFO_REG_DATE) AS MEASURED_ON, WEIGHT, BMI,
+        ROW_NUMBER() OVER (
+          PARTITION BY DATE(HEALTH_INFO_REG_DATE)
+          ORDER BY HEALTH_INFO_REG_DATE DESC, SEQ_HEALTH_INFO_ID DESC
+        ) AS DAILY_RANK
+      FROM HEALTH_INFO
+      WHERE SEQ_USER_ID = #{seqUserId}
+        AND DELETE_FLAG = FALSE
+        AND (
+          (HEALTH_INFO_REG_DATE >= #{start} AND HEALTH_INFO_REG_DATE &lt; #{end})
+          OR (HEALTH_INFO_REG_DATE >= #{comparisonStart} AND HEALTH_INFO_REG_DATE &lt; #{comparisonEnd})
+        )
+    ) AS RANKED
+    WHERE DAILY_RANK = 1
+    ORDER BY MEASURED_ON
+  </select>
 </mapper>

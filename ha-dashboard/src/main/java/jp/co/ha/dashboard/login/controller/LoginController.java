@@ -89,7 +89,8 @@ public class LoginController implements BaseWebController {
      */
     @GetMapping("/top")
     public String top(Model model, HttpServletRequest request) {
-        loginService.populate(DashboardAuthInfo.requireUserId(request), model);
+        loginService.populate(DashboardAuthInfo.requireUserId(request), model,
+                request.getParameter("period"), request.getParameter("from"), request.getParameter("to"));
         return getView(model, TOP);
     }
 }
