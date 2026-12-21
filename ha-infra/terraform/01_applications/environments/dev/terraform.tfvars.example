@@ -2,6 +2,13 @@ project_name = "healthinfo-app"
 aws_region   = "ap-northeast-1"
 app_env      = "dev"
 
+# 必須。下記は文書用アドレス。実際の送信先は README.md「HTTPS送信先の設定」を参照。
+# https_egress_cidrs = {
+#   ecs     = ["192.0.2.0/28"]
+#   java    = ["198.51.100.10/32"]
+#   bastion = ["203.0.113.0/28"]
+# }
+
 db_name                              = "work3g"
 db_engine_version                    = "9.7.4"
 db_master_password_parameter_version = 1

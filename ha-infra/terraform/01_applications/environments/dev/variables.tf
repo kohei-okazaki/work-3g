@@ -27,6 +27,16 @@ variable "vpc_cidr" {
   default     = "10.0.0.0/16"
 }
 
+variable "https_egress_cidrs" {
+  description = "HTTPS送信先のIPv4 CIDR。ECS共通、Javaアプリの追加分、踏み台に分けて指定する"
+  type = object({
+    ecs     = set(string)
+    java    = set(string)
+    bastion = set(string)
+  })
+  nullable = false
+}
+
 variable "az_count" {
   description = "AZ数"
   type        = number

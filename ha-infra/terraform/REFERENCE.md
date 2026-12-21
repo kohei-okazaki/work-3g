@@ -50,6 +50,31 @@ S3の `s3:PutObjectAcl` は、現在の `AwsS3Component` がアップロード�
 既存SecureStringがカスタマー管理KMSキーを使用する可能性があるため、SSM経由に限定した復号権限も保持する。
 RDS用Security GroupはMySQLの接続元だけを許可し、送信ルールは持たない（応答はステートフル追跡で許可される）。
 
+アプリ基盤の[送信規則](01_applications/modules/security_groups.tf)は、[同じネットワークインターフェイスに付けた全グループの許可](https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html)を合わせて確認する。HTTPSの環境別CIDRは[HTTPS送信先の設定](README.md#https送信先の設定)を参照する。
+
+| セキュリティグループ | 許可する送信 |
+| --- | --- |
+| `shared_db_client` | RDSのグループ宛てにTCP 3306 |
+| `internal_app_client` | API・管理API・Trackのグループ宛てにそれぞれのHTTPポート。S3と `ecs`・`java` の宛先にTCP 443 |
+| `track_task` | DynamoDB、S3と `ecs` の宛先にTCP 443 |
+| `bastion` | RDS宛てにTCP 3306、パッケージ取得用のS3にTCP 80・443、`bastion` の宛先にTCP 443 |
+| `dashboard_ingress`、`api_task`、`root_api_task` | 送信ルールなし。Javaタスクは上記の共有グループから送信 |
+
+[送信規則のテスト](01_applications/modules/tests/egress.tftest.hcl)は、AWS Providerをモックし、対象グループのplanを検証する。ローカルの一時ディレクトリで次のように実行する（リポジトリルートからBashを使用）。
+
+```bash
+(
+  set -eu
+  src=ha-infra/terraform/01_applications/modules
+  work=$(mktemp -d)
+  cp "$src"/*.tf "$work/"
+  mkdir "$work/tests"
+  cp "$src/tests/egress.tftest.hcl" "$work/tests/"
+  terraform -chdir="$work" init -backend=false -input=false
+  terraform -chdir="$work" test -filter=tests/egress.tftest.hcl
+)
+```
+
 分析対象S3データはIAMで直接アクセスし、Lake Formationで管理しない前提とする。
 `lakeformation:GetDataAccess` は付与しないため、手動設定や別のIaCでも対象S3データをLake Formationに登録しない。
 Step Functionsの `.sync` 連携で使うAthenaの監視・停止権限、Glueカタログ参照、

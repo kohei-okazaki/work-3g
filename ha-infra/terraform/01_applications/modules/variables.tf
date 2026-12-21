@@ -1,7 +1,10 @@
 terraform {
+  required_version = "1.17.3"
+
   required_providers {
     aws = {
-      source = "hashicorp/aws"
+      source  = "hashicorp/aws"
+      version = "6.75.0"
     }
   }
 }
@@ -27,6 +30,27 @@ variable "vpc_cidr" {
   description = "VPCに割り当てるCIDR"
   type        = string
   default     = "10.0.0.0/16"
+}
+
+variable "https_egress_cidrs" {
+  description = "HTTPS送信先のIPv4 CIDR。ECS共通、Javaアプリの追加分、踏み台に分けて指定する"
+  type = object({
+    ecs     = set(string)
+    java    = set(string)
+    bastion = set(string)
+  })
+  nullable = false
+
+  validation {
+    condition = try(
+      length(var.https_egress_cidrs.ecs) > 0 && length(var.https_egress_cidrs.bastion) > 0 &&
+      alltrue([
+        for cidr in setunion(var.https_egress_cidrs.ecs, var.https_egress_cidrs.java, var.https_egress_cidrs.bastion) :
+        can(cidrnetmask(cidr)) && cidrsubnet(cidr, 0, 0) == cidr && tonumber(split("/", cidr)[1]) >= 8
+      ]), false
+    )
+    error_message = "HTTPS送信先はネットワークアドレス形式のIPv4 CIDR（/8〜/32）で指定してください。ecsとbastionは各1件以上必要です。"
+  }
 }
 
 variable "az_count" {

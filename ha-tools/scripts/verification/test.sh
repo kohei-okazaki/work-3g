@@ -17,8 +17,9 @@ for stack in 01_applications 02_analytics; do
   mkdir -p "$dir"/{modules,environments/dev}
   touch "$dir/modules/main.tf" "$dir/environments/dev/"{main.tf,terraform.tfvars,terraform.tfstate}
 done
+cp ha-infra/terraform/.tflint.hcl "$tmp/ha-infra/terraform/"
 export PATH="$tmp/bin:$PATH" TRACE="$tmp/calls"
-for tool in mvn python npm terraform; do
+for tool in mvn python npm terraform tflint; do
   cat > "$tmp/bin/$tool" <<'STUB'
 #!/usr/bin/env bash
 set -eu
@@ -31,8 +32,16 @@ case "${0##*/} $*" in
   terraform\ init*)
     [[ -f ../../modules/main.tf && ! -f terraform.tfvars && ! -f terraform.tfstate ]]
     [[ $* == 'init -backend=false -input=false -no-color' ]] ;;
+  tflint*)
+    if [[ $# == 0 ]]; then
+      [[ -f ../../modules/main.tf ]]
+    else
+      [[ $# == 1 && $1 == --chdir=*/modules ]]
+      cd "${1#--chdir=}"
+    fi
+    [[ -s .tflint.hcl && -f main.tf && ! -f terraform.tfvars && ! -f terraform.tfstate ]] ;;
 esac
-if [[ -n ${FAIL_AT:-} && "$*" == *"$FAIL_AT"* ]]; then
+if [[ -n ${FAIL_AT:-} && "${0##*/} $*" == *"$FAIL_AT"* ]]; then
   echo 'example.py:5:2' >&2
   exit 37
 fi
@@ -63,6 +72,8 @@ check 0 all
 [[ $(grep -c '^npm --prefix ha-dashboard run audit$' "$TRACE") == 1 ]]
 [[ $(grep -c '^terraform validate -no-color' "$TRACE") == 2 ]]
 [[ $(grep -c '^terraform fmt -check -recursive' "$TRACE") == 2 ]]
+[[ $(grep -c '^tflint $' "$TRACE") == 2 ]]
+[[ $(grep -c '^tflint --chdir=.*/modules$' "$TRACE") == 2 ]]
 if grep -Eq 'apply|destroy|checkstyle:check|spotbugs:check' "$TRACE"; then exit 1; fi
 
 # ツール別に失敗・エラーを合算し、スキップと区別する。
@@ -98,6 +109,10 @@ grep -q unittest "$TRACE"
 if grep -q manage.py "$TRACE"; then exit 1; fi
 check 0 terraform --verbose 02_analytics
 grep -q '=== Validation ===' "$tmp/out"
+grep -q '=== TFLint ===' "$tmp/out"
+FAIL_AT=tflint check 37 terraform 01_applications
+FAIL_AT=--chdir= check 37 terraform 02_analytics
+grep -q 'FAIL 02_analytics-modules (exit 37)' "$tmp/out"
 for script in java python frontend terraform all; do
   check 2 "$script" invalid
   [[ ! -s $TRACE ]]

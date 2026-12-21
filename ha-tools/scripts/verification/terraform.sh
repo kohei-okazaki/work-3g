@@ -19,8 +19,10 @@ for stack in "${stacks[@]}"; do
     dest=$work/$stack/$dir
     mkdir -p "$dest"
     cp "$src"/*.tf "$dest/"
-    if [[ -f $src/.tflint.hcl ]]; then cp "$src/.tflint.hcl" "$dest/"; fi
+    cp ha-infra/terraform/.tflint.hcl "$dest/"
   done
   run "$stack" bash "$root/.agents/skills/terraform-development/scripts/validate.sh" \
     "$work/$stack/environments/dev" --isolated
+  # 呼び出し先では未使用の宣言などを検出しないルールもあるため、子モジュールを直接検査する。
+  run "$stack-modules" tflint --chdir="$work/$stack/modules"
 done

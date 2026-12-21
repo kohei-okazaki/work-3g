@@ -65,7 +65,7 @@ flowchart LR
 | 管理者 UI | Node.js 24（Docker・CI）、Nuxt 4.7.1、Vue 3.5.48、Vuetify 4.3.0、Axios 1.22.0。[Dockerfile](Dockerfile.ha-root-front) · [package.json](ha-root-front/package.json) |
 | Python | Track は Alpine Linux 3.25 上の Python 3.14.11、Django 5.2.20、Django REST Framework 3.18.3、Gunicorn、boto3。計算 API は CloudFormation の既定で Python 3.14。[Track Dockerfile](Dockerfile.ha-track) · [Track 依存宣言](ha_track/requirements.txt) · [計算 API テンプレート](ha-calc-api/template.yaml) |
 | データ | MySQL 9.7.4（ローカルイメージと dev の変数例）、DynamoDB、S3。[Compose](ha-tools/docker/docker-compose.yml) · [dev 変数例](ha-infra/terraform/01_applications/environments/dev/terraform.tfvars.example) |
-| インフラ | Docker Compose、Terraform `= 1.17.3`、AWS Provider `= 6.75.0`、CloudFormation。[アプリ基盤のバージョン制約](ha-infra/terraform/01_applications/environments/dev/versions.tf) · [分析基盤のバージョン制約](ha-infra/terraform/02_analytics/environments/dev/versions.tf) |
+| インフラ | Docker Compose、Terraform `1.17.3`、AWS Provider `6.75.0`、CloudFormation。[アプリ基盤のバージョン制約](ha-infra/terraform/01_applications/environments/dev/versions.tf) · [分析基盤のバージョン制約](ha-infra/terraform/02_analytics/environments/dev/versions.tf) |
 
 ## Maven モジュールの依存方向
 
@@ -128,6 +128,7 @@ Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を
 | AWS アプリ基盤 `01_applications` | `dev` の変数例は東京リージョン。VPC のパブリックサブネットに Dashboard、API、管理 API、Track の Fargate サービスを定義する。Batch は Fargate のタスク定義。API・管理 API・Track の内部名前解決は Cloud Map。RDS MySQL は DB 用プライベートサブネットに置く。踏み台 EC2、ECR、S3、SQS、DynamoDB、CloudWatch Logs、IAM も定義する。[アプリ基盤](ha-infra/terraform/01_applications/) |
 | AWS 分析基盤 `02_analytics` | 別の `dev` ルートで、アプリ基盤の S3 に関する出力などを入力とする。EventBridge、Step Functions、Athena、Glue Data Catalog、SNS、Slack 連携、配信失敗用 SQS キューを定義する。[分析基盤](ha-infra/terraform/02_analytics/) · [入力の引き渡し手順](ha-infra/terraform/README.md) |
 | AWS の HTTP 入口 | アプリ基盤は Dashboard のタスクへの HTTP を許可し、API・管理 API・Track には指定 CIDR からの受信を設定できる。内部の名前解決には Cloud Map のプライベート名前空間を使う。管理 SPA の S3 配布、公開 URL と TLS 終端は運用資料と実環境の確認対象。[受信ルール](ha-infra/terraform/01_applications/modules/security_groups.tf) · [運用資料](ha-infra/terraform/REFERENCE.md) |
+| AWS アプリ基盤からの送信 | ECS と踏み台は RDS・内部 API への通信を宛先グループとポートで制限する。S3・DynamoDB は AWS 管理プレフィックスリスト、その他の HTTPS は[環境別の送信先 CIDR](ha-infra/terraform/README.md#https送信先の設定)で制限する。 |
 | ローカル | WSL2 と Docker Compose。Dashboard、API、管理 API、管理 UI、Track、Batch、MySQL が共通ネットワークを使う。起動スクリプトは Batch のイメージをビルドし、ジョブは必要に応じて実行する。[ローカル手順](ha-tools/docker/README.md) · [Compose](ha-tools/docker/docker-compose.yml) |
 | CI | CodeBuild 用のビルド仕様で、Java の Maven テスト・静的解析、Python の Ruff・テスト、管理 UI の lint・型チェック・Vitest とカバレッジを扱う。Dashboard を含む Java 検証では npm 監査、型チェック、ESLint、Node テスト、Vite ビルドも実行する。[CI 定義](ha-infra/ci/) · [共通の品質検証手順](ha-docs/verification.md) |
 | 脆弱性検査 | CodeBuild は管理 UI とドキュメントの npm 監査、Python 各モジュールの pip-audit、ECR への push 前の Trivy 検査を行う。[GitHub Actions](.github/workflows/security.yml) は IaC 変更時と週次・手動検査を担当し、[Dependabot](.github/dependabot.yml) は更新候補を管理する。[判定と運用](ha-docs/verification.md#脆弱性検査) |

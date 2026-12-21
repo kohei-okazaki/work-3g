@@ -4,6 +4,7 @@ module "application" {
   project_name                         = var.project_name
   app_env                              = var.app_env
   vpc_cidr                             = var.vpc_cidr
+  https_egress_cidrs                   = var.https_egress_cidrs
   az_count                             = var.az_count
   public_subnet_cidrs                  = var.public_subnet_cidrs
   private_db_subnet_cidrs              = var.private_db_subnet_cidrs

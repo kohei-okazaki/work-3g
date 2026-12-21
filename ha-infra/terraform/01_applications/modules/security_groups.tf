@@ -1,13 +1,22 @@
+data "aws_prefix_list" "s3" {
+  name = "com.amazonaws.${data.aws_region.current.region}.s3"
+}
+
+data "aws_prefix_list" "dynamodb" {
+  name = "com.amazonaws.${data.aws_region.current.region}.dynamodb"
+}
+
 resource "aws_security_group" "shared_db_client" {
   name        = "${local.resource_prefix}-shared-db-client-sg"
   description = "Attach this SG to app services to reach RDS"
   vpc_id      = aws_vpc.main.id
 
   egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
+    description     = "MySQL to RDS"
+    from_port       = 3306
+    to_port         = 3306
+    protocol        = "tcp"
+    security_groups = [aws_security_group.db.id]
   }
 
 }
@@ -17,11 +26,38 @@ resource "aws_security_group" "internal_app_client" {
   description = "Attach this SG to app services that call internal app endpoints"
   vpc_id      = aws_vpc.main.id
 
+  # Dashboard、API、管理API、Batch が使用する。Track は専用の SG を使用する。
   egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
+    description     = "HTTP to api tasks"
+    from_port       = local.api_container_port
+    to_port         = local.api_container_port
+    protocol        = "tcp"
+    security_groups = [aws_security_group.api_task.id]
+  }
+
+  egress {
+    description     = "HTTP to root api tasks"
+    from_port       = local.root_api_container_port
+    to_port         = local.root_api_container_port
+    protocol        = "tcp"
+    security_groups = [aws_security_group.root_api_task.id]
+  }
+
+  egress {
+    description     = "HTTP to track tasks"
+    from_port       = local.track_container_port
+    to_port         = local.track_container_port
+    protocol        = "tcp"
+    security_groups = [aws_security_group.track_task.id]
+  }
+
+  egress {
+    description     = "HTTPS to S3 and approved ECS and Java service destinations"
+    from_port       = 443
+    to_port         = 443
+    protocol        = "tcp"
+    prefix_list_ids = [data.aws_prefix_list.s3.id]
+    cidr_blocks     = setunion(var.https_egress_cidrs.ecs, var.https_egress_cidrs.java)
   }
 
 }
@@ -52,10 +88,28 @@ resource "aws_security_group" "bastion" {
   vpc_id      = aws_vpc.main.id
 
   egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
+    description     = "MySQL to RDS"
+    from_port       = 3306
+    to_port         = 3306
+    protocol        = "tcp"
+    security_groups = [aws_security_group.db.id]
+  }
+
+  egress {
+    description     = "Amazon Linux package repositories on S3"
+    from_port       = 80
+    to_port         = 80
+    protocol        = "tcp"
+    prefix_list_ids = [data.aws_prefix_list.s3.id]
+  }
+
+  egress {
+    description     = "HTTPS to S3 and approved Systems Manager destinations"
+    from_port       = 443
+    to_port         = 443
+    protocol        = "tcp"
+    prefix_list_ids = [data.aws_prefix_list.s3.id]
+    cidr_blocks     = var.https_egress_cidrs.bastion
   }
 }
 
@@ -84,12 +138,7 @@ resource "aws_security_group" "dashboard_ingress" {
   description = "Internet ingress for ha-dashboard without ALB"
   vpc_id      = aws_vpc.main.id
 
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
+  egress = []
 }
 
 resource "aws_security_group_rule" "dashboard_public_ingress" {
@@ -107,12 +156,7 @@ resource "aws_security_group" "api_task" {
   description = "Ingress for ha-api tasks from internet and ha-dashboard"
   vpc_id      = aws_vpc.main.id
 
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
+  egress = []
 }
 
 resource "aws_security_group_rule" "api_public_ingress" {
@@ -143,10 +187,12 @@ resource "aws_security_group" "track_task" {
   vpc_id      = aws_vpc.main.id
 
   egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
+    description     = "HTTPS to DynamoDB, S3 and approved ECS destinations"
+    from_port       = 443
+    to_port         = 443
+    protocol        = "tcp"
+    prefix_list_ids = [data.aws_prefix_list.dynamodb.id, data.aws_prefix_list.s3.id]
+    cidr_blocks     = var.https_egress_cidrs.ecs
   }
 }
 
@@ -177,12 +223,7 @@ resource "aws_security_group" "root_api_task" {
   description = "Ingress for ha-root API tasks from internet and internal app services"
   vpc_id      = aws_vpc.main.id
 
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
+  egress = []
 }
 
 resource "aws_security_group_rule" "root_api_public_ingress" {

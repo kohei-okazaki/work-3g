@@ -37,10 +37,58 @@ stateは同じバケット内で分け、S3のロックファイルを使用す�
 | アプリ基盤 | `s3://healthinfo-tfstate/dev/application/terraform.tfstate` |
 | データ分析基盤 | `s3://healthinfo-tfstate/dev/analytics/terraform.tfstate` |
 
+## HTTPS送信先の設定
+
+既存環境でも、反映前にアプリ基盤の `environments/dev/terraform.tfvars` に `https_egress_cidrs` を追加する。[変数例](01_applications/environments/dev/terraform.tfvars.example)のコメントには文書用アドレスを使っているため、環境で許可した**接続先**のIPv4 CIDRに置き換える。未設定のまま反映しない。
+
+| 項目 | TCP 443の送信元 | 許可する宛先の確認項目 |
+| --- | --- | --- |
+| `ecs` | 全ECSタスク（Track、Batchを含む） | ECR API・レジストリ、CloudWatch Logs、Parameter Storeなど、[タスクの起動・実行に必要なサービス](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-task-networking.html) |
+| `java` | Dashboard、API、管理API、Batch | `ecs` に含まれないSQS、SES、計算API、SlackのAPI・ファイル送信先など。追加分がないときは `[]` |
+| `bastion` | 踏み台EC2 | [Systems Managerの接続先](https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-create-vpc.html)（SSM、SSM Messages、利用構成に応じてEC2 Messages） |
+
+`ecs` と `bastion` は各1件以上指定する。各値はネットワークアドレス形式の `/8` 〜 `/32` に限り、必要な最小範囲を選ぶ。リージョン内のS3とTrack用DynamoDBは[AWS管理プレフィックスリスト](https://docs.aws.amazon.com/vpc/latest/userguide/working-with-aws-managed-prefix-lists.html)をTerraformから参照するため、CIDRの入力は不要。Terraformの実行者には `ec2:DescribePrefixLists` の権限が必要。
+
+セキュリティグループはIPアドレスで制限する。接続先のDNS応答が変わる場合は、サービス側の変更に合わせて許可範囲を更新する。送信先が確定できない場合は、安定した接続先を用意するまで反映を保留する。反映前に送信ルールの差分とルール数の上限を確認し、反映後はECSの新規タスク起動、内部API・DB・外部サービス接続、踏み台のSSM接続とパッケージ取得を確認する。
+
+## 反映前のチェック
+
+毎回、ZIPを作る前に、反映するコミットをローカルのリポジトリルートで検査する。LinuxのBash（WindowsではWSL2）で、Terraform `1.17.3`、[TFLint](https://github.com/terraform-linters/tflint/releases/tag/v0.66.0)（動作確認版 `0.66.0`）、Python 3.11以上を用意する。AWSへのログインは不要。両基盤とも検査には `.tf` を一時コピーし、手元の `tfvars`・state・ロックファイルは使わない。
+
+### TerraformとTFLint
+
+```bash
+tflint --version
+bash ha-tools/scripts/verification/terraform.sh --verbose --all
+```
+
+[検証スクリプト](../../ha-tools/scripts/verification/terraform.sh)は基盤ごとに `fmt -check -recursive`、`init -backend=false`、`validate`、`tflint` の順に実行する。初期化にはAWS Provider `6.75.0` の取得が必要。
+
+TFLintは[共通設定](.tflint.hcl)の内蔵推奨ルールで `environments/dev` と `modules` をそれぞれ検査する。`01_applications`、`01_applications-modules`、`02_analytics`、`02_analytics-modules` の4件すべてで `PASS` を確認する。
+
+### TrivyによるIaC検査
+
+Trivyがない場合は、Linux x86_64で次のコマンドを実行する。固定版のハッシュを検証し、現在のシェルで使えるようにする。
+
+```bash
+scanner=$(bash ha-tools/scripts/verification/install-trivy.sh) && export PATH="$scanner:$PATH"
+```
+
+同じシェルで検査を実行する。
+
+```bash
+trivy --version
+python3 ha-tools/scripts/verification/security.py iac
+```
+
+[検査スクリプト](../../ha-tools/scripts/verification/security.py)は `trivy config` で両基盤と計算APIのCloudFormationを検査する。`target/security/` の `01_applications`、`02_analytics`、`cloudformation` ごとにJSONで指摘箇所を、XMLで判定を確認する。依存ライブラリ・Dockerイメージの検査は[共通の脆弱性検査手順](../../ha-docs/verification.md#脆弱性検査)を参照する。
+
+**両方の検証が成功してから手順1へ進む。** TFLintの指摘、検査エラーや未実行があれば反映を止め、原因を解消して再検査する。IaC検査の終了コードは `1` がCritical・High・重要度不明の検出、`2` が検査異常で、いずれも反映を止める。`0` でもMediumは影響と対応要否を確認し、Lowも記録する。
+
 ## 1. ZIPをアップロードして展開する
 
 リポジトリの `ha-infra/terraform/` にある `01_applications`、`02_analytics` を**フォルダ名ごと**ZIPにし、CloudShellの「Actions」→「Upload file」で `/home/cloudshell-user` へ1つずつアップロードする。
-設定済みの `terraform.tfvars`、`backend.hcl`、存在する場合は `.terraform.lock.hcl` も含める。`.terraform/`、state・バックアップ、planファイル、生成済みの `application.auto.tfvars.json` は除外する。
+設定済みの `terraform.tfvars`、`backend.hcl`、存在する場合は `.terraform.lock.hcl` も含める。ロックファイルのAWS Providerの版が `versions.tf` と一致することを確認する。`.terraform/`、state・バックアップ、planファイル、生成済みの `application.auto.tfvars.json` は除外する。
 
 ```bash
 cd /home/cloudshell-user
@@ -65,13 +113,13 @@ mkdir -p "$TF_PLUGIN_CACHE_DIR"
 
 sudo dnf install -y dnf-plugins-core shadow-utils
 sudo dnf config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
-sudo dnf install -y terraform-1.16.2
+sudo dnf install -y terraform-1.17.3
 terraform version
 aws sts get-caller-identity
 docker info
 ```
 
-Terraformは[HashiCorp公式のAmazon Linux向けリポジトリ](https://developer.hashicorp.com/terraform/install)から `1.16.2` をインストールする。
+Terraformは[HashiCorp公式のAmazon Linux向けリポジトリ](https://developer.hashicorp.com/terraform/install)から両基盤の `versions.tf` が指定する `1.17.3` をインストールする。
 アプリと分析で `TF_DATA_DIR` を分ける。以下の各手順の `export` を省略しない。
 長時間のapply中もCloudShellを操作し、無操作によるセッション終了を防ぐ。
 
