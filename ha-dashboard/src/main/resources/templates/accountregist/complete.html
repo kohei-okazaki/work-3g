@@ -6,8 +6,8 @@
   <main>
     <section class="ui-panel ui-form">
       <div th:replace="~{layout/ui/components :: heading('ユーザ登録完了', 3)}"></div>
-      <div th:replace="~{layout/ui/components :: completed('アカウント作成が完了しました。')}"></div>
-      <p>登録したメールアドレスとパスワードでログインしてください。</p>
+      <div th:replace="~{layout/ui/components :: completed('メールアドレスの確認が完了しました。')}"></div>
+      <p>新規の方は入力したパスワードで、登録済みの方はこれまでのパスワードでログインしてください。</p>
       <a class="ui-button ui-secondary" th:href="@{/login}">ログイン画面</a>
     </section>
   </main>

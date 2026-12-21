@@ -60,12 +60,15 @@ import jp.co.ha.db.entity.InquiryTypeMt;
  */
 @Tag("integration")
 @DashboardMySqlTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@MockitoBean(types = { ApiLogComponent.class, AwsSesComponent.class })
+@MockitoBean(types = ApiLogComponent.class)
 public class DashboardPlaywrightIT {
 
     /** 照会CSVとブラウザーの一時出力をテスト終了時に破棄する。 */
     @TempDir
     static Path temporaryDirectory;
+    /** テスト専用メールボックスへの配送 */
+    @MockitoBean
+    private AwsSesComponent ses;
     /** メールアドレス用の外部鍵を参照しないための代替 */
     @MockitoBean
     private AesCrypter crypter;
@@ -105,6 +108,8 @@ public class DashboardPlaywrightIT {
      */
     @DynamicPropertySource
     static void configure(DynamicPropertyRegistry registry) {
+        // 全ブラウザーの架空アカウントを一つのループバックアドレスから登録する。
+        registry.add("dashboard.registration.requests-per-source", () -> 200);
         registry.add("server.address", () -> "127.0.0.1");
         registry.add("reference.file.path", () -> temporaryDirectory.toString());
         registry.add("logging.level.jp.co.ha", () -> "OFF");
@@ -161,7 +166,15 @@ public class DashboardPlaywrightIT {
         when(newsPublicationService.getNewsList(any())).thenReturn(List.of(article));
         when(newsPublicationService.count()).thenReturn(1L);
 
+        var mailbox = Files.createDirectory(temporaryDirectory.resolve("mail"));
+        when(ses.sendRegistrationCode(anyString(), anyString())).thenAnswer(call -> {
+            String recipient = call.getArgument(0);
+            assertTrue(recipient.matches("e2e[0-9a-f]{20}@example[.]test"));
+            Files.writeString(mailbox.resolve(recipient), call.<String>getArgument(1));
+            return AwsSesComponent.RecoveryDeliveryResult.ACCEPTED;
+        });
         var command = new ProcessBuilder("node", "node_modules/@playwright/test/cli.js", "test");
+        command.environment().put("DASHBOARD_MAILBOX", mailbox.toString());
         command.environment().put("DASHBOARD_PORT", Integer.toString(port));
         command.environment().put("DASHBOARD_OUTPUT", temporaryDirectory.resolve("browser").toString());
         var report = Path.of("target", "playwright.xml");

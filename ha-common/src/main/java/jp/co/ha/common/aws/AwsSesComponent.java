@@ -175,6 +175,8 @@ public class AwsSesComponent {
 
         /** 健康管理アプリパスワード再設定メールのテンプレートキー */
         ACCOUNT_RECOVERY_TEMPLATE("account-recovery-template.ftl"),
+        /** 新規登録のメール本人確認 */
+        REGISTRATION_TEMPLATE("registration-template.ftl"),
         /** 健康管理ヘルスチェックのテンプレートキー */
         HEALTHINFO_CHECK_TEMPLATE("health-check-template.ftl"),
         /** 健康情報登録完了メールのテンプレートキー */
@@ -344,6 +346,38 @@ public class AwsSesComponent {
      */
     public RecoveryDeliveryResult sendAccountRecoveryMail(String to, String title,
             Map<String, String> parameters) {
+        return sendPrivateMail(to, title, MailTemplateKey.ACCOUNT_RECOVERY_TEMPLATE, parameters);
+    }
+
+    /**
+     * 登録確認コードを申請先だけに送る。
+     *
+     * @param to
+     *     登録申請先
+     * @param code
+     *     一度だけ使える確認コード
+     * @return 送信結果
+     */
+    public RecoveryDeliveryResult sendRegistrationCode(String to, String code) {
+        return sendPrivateMail(to, "ユーザ登録の確認コード", MailTemplateKey.REGISTRATION_TEMPLATE,
+                Map.of("code", code));
+    }
+
+    /**
+     * BCCや宛先ログを使わず、認証用メールを本人だけに送信する。
+     *
+     * @param to
+     *     宛先
+     * @param title
+     *     件名
+     * @param template
+     *     認証用テンプレート
+     * @param parameters
+     *     本文の置換値
+     * @return 送信結果
+     */
+    private RecoveryDeliveryResult sendPrivateMail(String to, String title,
+            MailTemplateKey template, Map<String, String> parameters) {
         if (awsProps.sesStubFlag()) {
             return RecoveryDeliveryResult.REJECTED;
         }
@@ -357,9 +391,7 @@ public class AwsSesComponent {
                     .source(sender)
                     .destination(Destination.builder().toAddresses(to).build())
                     .message(Message.builder().subject(getContent(title))
-                            .body(getBody(
-                                    MailTemplateKey.ACCOUNT_RECOVERY_TEMPLATE.getValue(),
-                                    parameters))
+                            .body(getBody(template.getValue(), parameters))
                             .build())
                     .build();
             client = getSesClient(true);

@@ -1,6 +1,7 @@
 package jp.co.ha.business.login;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 import java.time.LocalDate;
 import java.util.Optional;
@@ -46,6 +47,22 @@ public class LoginCheckTest {
         LoginCheckResult result = loginCheck.check(Optional.empty(), "input");
         assertTrue(result.hasError());
         assertEquals(DashboardErrorCode.ACCOUNT_EXIST, result.getErrorCode());
+    }
+
+    /** 未登録・破損時も有効な保存形式で照合し、ダミーが一致しても認証しない。 */
+    @Test
+    void performsDummyVerificationForMissingOrUnsupportedCredentials() {
+        var verifier = spy(encoder);
+        var check = new LoginCheck(verifier);
+        var invalid = new DashboardUserInfo();
+        invalid.setPassword("{unknown}value");
+        assertTrue(check.check(Optional.empty(), "input").hasError());
+        assertTrue(check.check(Optional.of(invalid), "input").hasError());
+        verify(verifier, times(2)).matches(eq("input"), argThat(PasswordConfig::isCurrentHash));
+        invalid.setPassword("{bcrypt}$2a$12$" + "a".repeat(53));
+        String longInput = "あ".repeat(25);
+        assertTrue(check.check(Optional.of(invalid), longInput).hasError());
+        verify(verifier).matches(eq(longInput), argThat(PasswordConfig::isCurrentHash));
     }
 
     /**

@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 import org.apache.ibatis.annotations.Param;
 
 /**
- * 回復操作の時間枠別試行回数を管理する。
+ * 認証・登録・回復操作の時間枠別試行回数を管理する。
  *
  * @version 1.0.0
  */
@@ -41,6 +41,26 @@ public interface UserRecoveryThrottleMapper {
      * @return 現在の試行回数
      */
     int getAttempts(@Param("action") String action, @Param("key") byte[] key,
+            @Param("window") LocalDateTime window);
+
+    /**
+     * 全タスク共通の基準時刻を取得する。
+     *
+     * @return DBの現在時刻（UTC）
+     */
+    LocalDateTime currentUtcTime();
+
+    /**
+     * 予約時と同じ操作、識別値、時間窓の試行を1件だけ戻す。
+     *
+     * @param action
+     *     予約した操作
+     * @param key
+     *     予約した対象の識別値
+     * @param window
+     *     予約時の集計開始時刻（UTC）
+     */
+    void releaseAttempt(@Param("action") String action, @Param("key") byte[] key,
             @Param("window") LocalDateTime window);
 
     /**

@@ -7,6 +7,7 @@ import java.io.ObjectStreamClass;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -27,6 +28,7 @@ import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.db.crud.AccountRecoverySearchService;
 import jp.co.ha.business.exception.DashboardErrorCode;
 import jp.co.ha.business.login.LoginCheck;
+import jp.co.ha.business.user.service.AuthenticationAttemptService;
 import jp.co.ha.business.login.service.impl.LoginVersionServiceImpl;
 import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.system.SessionComponent;
@@ -61,9 +63,12 @@ public class DashboardAuthenticationTest {
         when(users.findByMailAddress(user.getMailAddress())).thenReturn(Optional.of(user));
         var accounts = mock(AccountRecoverySearchService.class);
         when(accounts.findLoginVersion(42L, user.getPassword(), user.getMailAddress())).thenReturn(3L);
+        var attempts = mock(AuthenticationAttemptService.class);
+        var window = LocalDateTime.now();
+        when(attempts.reserveLogin(user.getMailAddress(), "unknown")).thenReturn(Optional.of(window));
         DashboardAuthenticationProvider provider =
                 new DashboardAuthenticationProvider(users, new LoginCheck(encoder),
-                        new LoginVersionServiceImpl(accounts));
+                        new LoginVersionServiceImpl(accounts), attempts);
 
         var input = UsernamePasswordAuthenticationToken.unauthenticated(
                 user.getMailAddress(), "Example123");
@@ -117,6 +122,11 @@ public class DashboardAuthenticationTest {
                         .map(field -> field.getName()).sorted().toList());
         user.setDeleteFlag(true);
         assertThrows(DisabledException.class, () -> provider.authenticate(input));
+        verify(attempts, times(2)).releaseLogin(user.getMailAddress(), "unknown", window);
+        when(attempts.reserveLogin(anyString(), anyString())).thenReturn(Optional.empty());
+        clearInvocations(users, accounts);
+        assertThrows(BadCredentialsException.class, () -> provider.authenticate(input));
+        verifyNoInteractions(users, accounts);
     }
 
     /**
@@ -169,6 +179,12 @@ public class DashboardAuthenticationTest {
         var response = new MockHttpServletResponse();
 
         failure.onAuthenticationFailure(request, response, new BadCredentialsException("bad"));
+        assertEquals("認証情報を確認してください", request.getSession()
+                .getAttribute(DashboardAuthenticationFailureHandler.LOGIN_ERROR_MESSAGE_KEY));
+        assertEquals("/dashboard/login?error=true", response.getRedirectedUrl());
+
+        response = new MockHttpServletResponse();
+        failure.onAuthenticationFailure(request, response, new DisabledException("disabled"));
 
         assertEquals("認証情報を確認してください", request.getSession()
                 .getAttribute(DashboardAuthenticationFailureHandler.LOGIN_ERROR_MESSAGE_KEY));

@@ -79,7 +79,20 @@ public class AwsSesComponentTest {
         when(ssm.getValue(AwsSystemsManagerComponent.KEY_SYSTEM_MAILADDRESS)).thenReturn(FROM);
         var loader = new StringTemplateLoader();
         loader.putTemplate(MailTemplateKey.ACCOUNT_RECOVERY_TEMPLATE.getValue(), "<p>${name}</p>");
+        loader.putTemplate(MailTemplateKey.REGISTRATION_TEMPLATE.getValue(), "<p>${code}</p>");
         templates.setTemplateLoader(loader);
+    }
+
+    /** 登録コードは入力アドレスだけに配信し、BCCやCCで共有しない。 */
+    @Test
+    void deliversRegistrationCodeOnlyToApplicant() {
+        assertEquals(RecoveryDeliveryResult.ACCEPTED, ses.sendRegistrationCode(TO, "12345678"));
+        var sent = org.mockito.ArgumentCaptor.forClass(SendEmailRequest.class);
+        verify(client).sendEmail(sent.capture());
+        assertEquals(java.util.List.of(TO), sent.getValue().destination().toAddresses());
+        assertTrue(sent.getValue().destination().bccAddresses().isEmpty());
+        assertTrue(sent.getValue().destination().ccAddresses().isEmpty());
+        assertEquals("<p>12345678</p>", sent.getValue().message().body().html().data());
     }
 
     /** 次のテストにモックを持ち越さない。 */

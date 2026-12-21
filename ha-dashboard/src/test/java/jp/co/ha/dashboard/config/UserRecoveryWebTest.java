@@ -217,6 +217,10 @@ public class UserRecoveryWebTest {
                             .param("mailAddress", "second@example.test"))
                     .andExpect(status().isOk()).andReturn());
             assertEquals(first, second);
+            verify(queue).requestMail("first@example.test", "127.0.0.1");
+            verify(queue).requestMail("second@example.test", "127.0.0.1");
+            assertFalse(first.contains("first@example.test"));
+            assertFalse(second.contains("second@example.test"));
             assertTrue(first.contains("入力したメールアドレスが登録されている場合は"));
 
             String invalid = html(mvc

@@ -7,6 +7,7 @@ import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_INVALID_PAS
 
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -24,6 +25,9 @@ public class LoginCheck {
     /** 登録時と同じ方式のパスワード照合処理 */
     private final PasswordEncoder passwordEncoder;
 
+    /** 未登録時にも通常と同じ照合を行うための起動時生成値 */
+    private final String DUMMY_HASH;
+
     /**
      * パスワードの照合に使用する共通設定を受け取る。
      *
@@ -32,6 +36,7 @@ public class LoginCheck {
      */
     public LoginCheck(PasswordEncoder passwordEncoder) {
         this.passwordEncoder = passwordEncoder;
+        this.DUMMY_HASH = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
     /**
@@ -52,13 +57,14 @@ public class LoginCheck {
     public LoginCheckResult check(Optional<DashboardUserInfo> user, String inputPassword) {
 
         LoginCheckResult result = new LoginCheckResult();
-        checkExistUser(result, user);
-        if (result.hasError()) {
-            return result;
-        }
-
-        checkInvalidPassword(result, inputPassword, user.get());
-        if (result.hasError()) {
+        String stored = user.map(DashboardUserInfo::getPassword).orElse(null);
+        boolean supported = PasswordConfig.canMatch(inputPassword, stored);
+        // bcryptのバイト上限超過など、実際の照合を省く組合せでも同じ経路を通す。
+        boolean matches = passwordEncoder.matches(PasswordConfig.isValidInput(inputPassword)
+                ? inputPassword : "invalid", supported ? stored : DUMMY_HASH);
+        if (!supported || !matches) {
+            result.addError();
+            result.setErrorCode(user.isEmpty() ? ACCOUNT_EXIST : ACCOUNT_INVALID_PASSWORD);
             return result;
         }
 
@@ -73,42 +79,6 @@ public class LoginCheck {
         }
 
         return result;
-    }
-
-    /**
-     * ユーザが存在しない場合validateエラーにする
-     *
-     * @param result
-     *     ログイン情報チェック結果
-     * @param user
-     *     ユーザ情報
-     */
-    private void checkExistUser(LoginCheckResult result, Optional<DashboardUserInfo> user) {
-        if (!user.isPresent()) {
-            result.addError();
-            result.setErrorCode(ACCOUNT_EXIST);
-        }
-    }
-
-    /**
-     * ログイン情報と入力情報を照合する
-     *
-     * @param result
-     *     ログイン情報チェック結果
-     * @param inputPassword
-     *     フォーム情報.パスワード
-     * @param user
-     *     ユーザ情報
-     */
-    private void checkInvalidPassword(LoginCheckResult result, String inputPassword,
-            DashboardUserInfo user) {
-
-        if (!PasswordConfig.isValidInput(inputPassword)
-                || !PasswordConfig.isSupportedHash(user.getPassword())
-                || !passwordEncoder.matches(inputPassword, user.getPassword())) {
-            result.addError();
-            result.setErrorCode(ACCOUNT_INVALID_PASSWORD);
-        }
     }
 
     /**

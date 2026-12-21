@@ -15,6 +15,7 @@
         <th:block th:replace="~{layout/ui/account :: password('confirmPassword', #{confirmPassword}, false)}"></th:block>
         <th:block th:replace="~{layout/ui/account :: profile}"></th:block>
         <th:block th:replace="~{layout/ui/account :: remarks}"></th:block>
+        <p class="ui-note">「確認」を押すと、入力したメールアドレスに確認コードを送信します。</p>
         <div th:replace="~{layout/ui/components :: actions('確 認')}"></div>
       </form>
     </section>

@@ -1,11 +1,5 @@
 package jp.co.ha.dashboard.login.auth;
 
-import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_DELETE;
-import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_EXIST;
-import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_EXPIRED;
-import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_ILLEGAL;
-import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_INVALID_PASSWORD;
-
 import java.io.IOException;
 import java.util.Locale;
 
@@ -14,15 +8,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.context.MessageSource;
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.CredentialsExpiredException;
-import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.stereotype.Component;
 
 import jp.co.ha.business.exception.DashboardErrorCode;
+import jp.co.ha.common.log.Logger;
+import jp.co.ha.common.log.LoggerFactory;
 
 /**
  * 健康管理ダッシュボード認証失敗時のハンドラークラス
@@ -32,6 +24,9 @@ import jp.co.ha.business.exception.DashboardErrorCode;
 @Component
 public class DashboardAuthenticationFailureHandler
         implements AuthenticationFailureHandler {
+
+    /** 入力や例外本文を含めずに認証結果を記録する。 */
+    private static final Logger LOG = LoggerFactory.getLogger(DashboardAuthenticationFailureHandler.class);
 
     /** エラーメッセージキー */
     public static final String LOGIN_ERROR_MESSAGE_KEY = "loginErrorMessage";
@@ -54,32 +49,12 @@ public class DashboardAuthenticationFailureHandler
             HttpServletResponse response, AuthenticationException exception)
             throws IOException, ServletException {
 
-        DashboardErrorCode errorCode = resolveErrorCode(exception);
+        LOG.warn("event=dashboard_login result=failure");
+        DashboardErrorCode errorCode = DashboardErrorCode.ACCOUNT_INVALID_PASSWORD;
         String errorMessage = messageSource.getMessage(errorCode.getOuterErrorCode(),
                 null, Locale.getDefault());
         request.getSession().setAttribute(LOGIN_ERROR_MESSAGE_KEY, errorMessage);
 
         response.sendRedirect(request.getContextPath() + "/login?error=true");
     }
-
-    /**
-     * エラーコードの解析
-     *
-     * @param exception
-     *     ログイン失敗時に認証処理から渡された例外
-     * @return ログイン画面に表示するメッセージを選択するためのエラーコード
-     */
-    private DashboardErrorCode resolveErrorCode(AuthenticationException exception) {
-        if (exception instanceof UsernameNotFoundException) {
-            return ACCOUNT_EXIST;
-        } else if (exception instanceof BadCredentialsException) {
-            return ACCOUNT_INVALID_PASSWORD;
-        } else if (exception instanceof DisabledException) {
-            return ACCOUNT_DELETE;
-        } else if (exception instanceof CredentialsExpiredException) {
-            return ACCOUNT_EXPIRED;
-        }
-        return ACCOUNT_ILLEGAL;
-    }
-
 }

@@ -13,6 +13,19 @@
     WHERE ACTION_NAME = #{action} AND KEY_DIGEST = #{key} AND WINDOW_START = #{window}
   </select>
 
+  <select id="currentUtcTime" resultType="java.time.LocalDateTime" useCache="false" flushCache="true">
+    SELECT UTC_TIMESTAMP(6)
+  </select>
+
+  <update id="releaseAttempt">
+    UPDATE USER_RECOVERY_THROTTLE
+    SET ATTEMPTS = ATTEMPTS - 1
+    WHERE ACTION_NAME = #{action}
+      AND KEY_DIGEST = #{key}
+      AND WINDOW_START = #{window}
+      AND ATTEMPTS > 0
+  </update>
+
   <delete id="deleteExpiredThrottle">
     DELETE FROM USER_RECOVERY_THROTTLE WHERE EXPIRES_AT &lt;= UTC_TIMESTAMP(6) LIMIT 100
   </delete>

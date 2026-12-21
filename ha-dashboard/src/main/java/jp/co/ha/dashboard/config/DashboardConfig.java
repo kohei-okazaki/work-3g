@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
 import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
@@ -171,7 +172,8 @@ public class DashboardConfig implements WebMvcConfigurer {
 
         http
                 .headers(this::configureHeaders)
-                .authenticationProvider(authenticationProvider)
+                // 失敗時に親の同じProviderで再試行して1要求を二重に集計しない。
+                .authenticationManager(new ProviderManager(authenticationProvider))
                 .sessionManagement(session -> session.sessionFixation(fixation -> fixation.changeSessionId()))
                 .requestCache(cache -> cache.disable())
                 .authorizeHttpRequests(auth -> auth

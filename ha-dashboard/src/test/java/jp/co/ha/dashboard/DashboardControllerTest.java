@@ -36,6 +36,7 @@ import jp.co.ha.business.type.GenderType;
 import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.user.dto.UserDto;
 import jp.co.ha.business.user.dto.UserPassword;
+import jp.co.ha.business.user.service.RegistrationService;
 import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.exception.BaseException;
@@ -336,7 +337,7 @@ public class DashboardControllerTest {
      */
     @Test
     void rejectsCompletionAfterFailedRegistrationConfirmation() throws BaseException {
-        var users = mock(UserAccountService.class);
+        var users = mock(RegistrationService.class);
         var controller = createBean(UserRegistController.class, new UserRegistServiceImpl(users),
                 new SessionComponent());
         var request = new MockHttpServletRequest();
@@ -352,24 +353,23 @@ public class DashboardControllerTest {
     }
 
     /**
-     * 登録済みアドレスは確認画面へ遷移させず、重複エラーを示すことを確認する。
+     * 確認コードの送信失敗時は登録状態を示さず、確定対象を保持しない。
      *
      * @throws BaseException
      *     登録情報の確認に失敗した場合
      */
     @Test
-    void redisplaysRegistrationWhenTheAddressAlreadyExists() throws BaseException {
-        var users = mock(UserAccountService.class);
+    void redisplaysRegistrationIfCodeCannotBeSent() throws BaseException {
+        var users = mock(RegistrationService.class);
         var controller = createBean(UserRegistController.class, new UserRegistServiceImpl(users), null);
         var form = controller.setUpForm();
         form.setMailAddress("member@example.test");
-        when(users.isExistByMailAddress(form.getMailAddress())).thenReturn(true);
         var request = new MockHttpServletRequest();
         var model = new ExtendedModelMap();
 
         assertEquals("accountregist/input", controller.confirm(model, form,
                 new BeanPropertyBindingResult(form, "userRegistForm"), request));
-        assertEquals("指定されたメールアドレスは既に登録されています",
+        assertEquals("確認コードを送信できませんでした。時間をおいてお試しください。",
                 model.getAttribute("errorMessage"));
         assertNull(request.getSession(false));
     }

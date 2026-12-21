@@ -18,12 +18,15 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.web.authentication.WebAuthenticationDetails;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.TransactionException;
 
 import jp.co.ha.business.exception.DashboardErrorCode;
 import jp.co.ha.business.login.LoginCheck;
 import jp.co.ha.business.login.LoginCheckResult;
 import jp.co.ha.business.login.service.LoginVersionService;
+import jp.co.ha.business.user.service.AuthenticationAttemptService;
 import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
@@ -45,6 +48,9 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
     /** パスワードとメールアドレスを再照合し認証世代を取得するサービス */
     private final LoginVersionService loginVersionService;
 
+    /** 共有DBの試行制限 */
+    private final AuthenticationAttemptService authenticationAttemptService;
+
     /**
      * 処理に必要な依存関係を初期化する。
      *
@@ -54,9 +60,12 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
      *     パスワードとアカウント状態の判定
      * @param loginVersionService
      *     パスワードとメールアドレスを再照合し認証世代を取得するサービス
+     * @param authenticationAttemptService
+     *     ログイン試行の予約と成功時の返却
      */
     public DashboardAuthenticationProvider(UserAccountService userAccountService, LoginCheck loginCheck,
-            LoginVersionService loginVersionService) {
+            LoginVersionService loginVersionService, AuthenticationAttemptService authenticationAttemptService) {
+        this.authenticationAttemptService = authenticationAttemptService;
         this.userAccountService = userAccountService;
         this.loginCheck = loginCheck;
         this.loginVersionService = loginVersionService;
@@ -70,7 +79,11 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
         Object credentials = authentication.getCredentials();
         String password = credentials == null ? "" : credentials.toString();
 
+        String source = authentication.getDetails() instanceof WebAuthenticationDetails details
+                && details.getRemoteAddress() != null ? details.getRemoteAddress() : "unknown";
         try {
+            var window = authenticationAttemptService.reserveLogin(mailAddress, source)
+                    .orElseThrow(() -> new BadCredentialsException("ログイン試行制限"));
             Optional<DashboardUserInfo> user = userAccountService.findByMailAddress(mailAddress);
             LoginCheckResult checkResult = loginCheck.check(user, password);
             if (checkResult.hasError()) {
@@ -83,14 +96,13 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
             if (recoveryVersion == null) {
                 throw toAuthenticationException(ACCOUNT_INVALID_PASSWORD);
             }
+            authenticationAttemptService.releaseLogin(mailAddress, source, window);
             DashboardAuthInfo principal = new DashboardAuthInfo(authenticated.getSeqUserId(),
                     recoveryVersion, Instant.now());
             return new UsernamePasswordAuthenticationToken(principal, null,
                     principal.getAuthorities());
-        } catch (@SuppressWarnings("unused") DataAccessException e) {
+        } catch (@SuppressWarnings("unused") DataAccessException | TransactionException | BaseException e) {
             throw new AuthenticationServiceException("ログイン状態を確認できません");
-        } catch (BaseException e) {
-            throw new AuthenticationServiceException(e.getMessage(), e);
         }
     }
 

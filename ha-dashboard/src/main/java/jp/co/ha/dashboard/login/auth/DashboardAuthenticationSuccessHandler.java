@@ -14,6 +14,8 @@ import org.springframework.web.util.WebUtils;
 
 import jp.co.ha.common.aws.AwsS3Component.AwsS3Key;
 import jp.co.ha.common.system.SessionComponent;
+import jp.co.ha.common.log.Logger;
+import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.dashboard.security.DashboardSession;
 import jp.co.ha.dashboard.security.MultiSubmitToken;
@@ -26,6 +28,9 @@ import jp.co.ha.dashboard.security.MultiSubmitToken;
 @Component
 public class DashboardAuthenticationSuccessHandler
         extends SavedRequestAwareAuthenticationSuccessHandler {
+
+    /** 入力や例外本文を含めずに認証結果を記録する。 */
+    private static final Logger LOG = LoggerFactory.getLogger(DashboardAuthenticationSuccessHandler.class);
 
     /** ログイン済みのユーザIDを保持するセッション属性名 */
     public static final String SESSION_KEY_SEQ_USER_ID = "seqUserId";
@@ -71,6 +76,7 @@ public class DashboardAuthenticationSuccessHandler
             sessionComponent.setValue(session, SESSION_KEY_SEQ_USER_ID,
                     authInfo.getSeqUserId());
         }
+        LOG.info("event=dashboard_login result=success");
         super.onAuthenticationSuccess(request, response, authentication);
     }
 

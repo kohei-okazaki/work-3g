@@ -1,6 +1,8 @@
 package jp.co.ha.dashboard.user.service;
 
-import jp.co.ha.business.user.dto.UserDto;
+import java.util.Optional;
+
+import jp.co.ha.business.user.dto.PendingRegistration;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.dashboard.user.form.UserRegistForm;
 
@@ -12,30 +14,26 @@ import jp.co.ha.dashboard.user.form.UserRegistForm;
 public interface UserRegistService {
 
     /**
-     * 登録済みか確認する。
+     * 入力内容を変換し、登録先の確認コードを発行する。
      *
-     * @param address
-     *     メールアドレス
-     * @return 登録済みの場合は true
+     * @param form
+     *     検証済みの入力
+     * @param source
+     *     接続元
+     * @return コード送信に成功した申請。失敗時は空
      */
-    boolean isExistByMailAddress(String address);
+    Optional<PendingRegistration> prepare(UserRegistForm form, String source);
 
     /**
-     * 登録フォームを利用者情報に変換する。
+     * メール本人確認を経て登録を確定する。
      *
-     * @param regForm
-     *     確認済みの登録フォーム
-     * @return 確認済みの登録情報
-     */
-    UserDto prepare(UserRegistForm regForm);
-
-    /**
-     * 確認した内容を登録する。
-     *
-     * @param dto
-     *     確認済みの登録情報
+     * @param pending
+     *     送信時に保持した申請
+     * @param code
+     *     入力された確認コード
+     * @return 本人確認が成功した場合はtrue
      * @throws BaseException
-     *     業務処理に失敗した場合
+     *     登録に失敗した場合
      */
-    void register(UserDto dto) throws BaseException;
+    boolean register(PendingRegistration pending, String code) throws BaseException;
 }

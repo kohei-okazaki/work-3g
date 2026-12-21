@@ -6,7 +6,7 @@
   <main>
     <section class="ui-panel ui-form">
       <div th:replace="~{layout/ui/components :: heading('ユーザ登録確認', 2)}"></div>
-      <p class="ui-note">内容を確認し、よろしければ「確定」を押してください。</p>
+      <p class="ui-note">入力したメールアドレスへ確認コードを送りました。10分以内に入力してください。</p>
       <form th:action="@{/accountregist/complete}" method="post" th:object="${userRegistForm}" class="grid min-w-0 gap-5">
         <table class="ui-table">
           <tbody>
@@ -18,6 +18,12 @@
             <tr><th scope="row" th:text="#{remarks}"></th><td class="whitespace-pre-wrap" th:text="*{remarks}"></td></tr>
           </tbody>
         </table>
+        <div>
+          <label for="verificationCode">確認コード（8桁）</label>
+          <input class="ui-input" id="verificationCode" name="verificationCode" type="text"
+                 inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" required>
+          <p class="ui-note">入力できるのは1回です。メールが届かない場合はアドレスを確認し、登録をやり直してください。</p>
+        </div>
         <div th:replace="~{layout/ui/components :: confirm}"></div>
       </form>
     </section>

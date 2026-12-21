@@ -75,7 +75,7 @@
 | 月次グラフの日別件数 | `HealthInfoMapper.selectDailyHealthInfoCounts` と `DashboardUserInfoMapper.selectUserByRegDate`。登録日順に `CompositeMonthlyRegData` を返す。 |
 | 複数テーブルの結合 | 主テーブルに応じて `HealthInfoMapper`、`InquiryManagementMapper`、`RootLoginInfoMapper`、`DashboardUserInfoMapper` に配置する。 |
 | 運用 | 実行履歴は `BatchJobExecutionMapper` で検索する。パージ対象は Tasklet が選び、`DashboardUserInfoMapper` と `ApiLogMapper` の `deleteExpired` で削除する。 |
-| アカウント回復 | `DashboardUserInfoMapper`、`UserRecoveryTokenMapper`、`UserRecoveryMailRequestMapper`、`UserRecoveryThrottleMapper` がアカウント、トークン、送信要求、試行回数をそれぞれ扱う。 |
+| アカウント回復 | `DashboardUserInfoMapper`、`UserRecoveryTokenMapper`、`UserRecoveryMailRequestMapper`、`UserRecoveryThrottleMapper` がアカウント、トークン、送信要求、試行回数をそれぞれ扱う。試行回数のテーブルはログイン・登録確認と共用し、操作名で分離する。 |
 
 MyBatis Spring Boot Starter が、Spring Boot の JDBC トランザクション管理と同じ `DataSource` を使って `SqlSessionFactory` と `SqlSessionTemplate` を自動構成する。バッチの Reader もこの `SqlSessionFactory` を使用する。
 

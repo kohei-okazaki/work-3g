@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import jp.co.ha.business.exception.BusinessException;
-import jp.co.ha.business.user.dto.UserDto;
+import jp.co.ha.business.user.dto.PendingRegistration;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.common.web.controller.BaseWizardController;
@@ -97,15 +97,14 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
             return getView(model, ACCOUNT_REGIST_INPUT);
         }
 
-        if (userRegistService.isExistByMailAddress(form.getMailAddress())) {
-            model.addAttribute("errorMessage", "指定されたメールアドレスは既に登録されています");
-            return getView(model, ACCOUNT_REGIST_INPUT);
-        }
-
-        var prepared = userRegistService.prepare(form);
+        var prepared = userRegistService.prepare(form, request.getRemoteAddr());
         form.setPassword(null);
         form.setConfirmPassword(null);
-        sessionComponent.setValue(request.getSession(), SESSION_KEY_FORM, prepared);
+        if (prepared.isEmpty()) {
+            model.addAttribute("errorMessage", "確認コードを送信できませんでした。時間をおいてお試しください。");
+            return getView(model, ACCOUNT_REGIST_INPUT);
+        }
+        sessionComponent.setValue(request.getSession(), SESSION_KEY_FORM, prepared.get());
 
         return getView(model, ACCOUNT_REGIST_CONFIRM);
     }
@@ -117,13 +116,17 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
     public String complete(Model model, UserRegistForm form,
             HttpServletRequest request) throws BaseException {
 
-        UserDto prepared = sessionComponent
-                .getValue(request.getSession(), SESSION_KEY_FORM, UserDto.class)
+        PendingRegistration prepared = sessionComponent
+                .getValue(request.getSession(), SESSION_KEY_FORM, PendingRegistration.class)
                 .orElseThrow(() -> new BusinessException(ILLEGAL_ACCESS_ERROR,
                         "不正リクエストエラーです"));
 
         sessionComponent.removeValue(request.getSession(), SESSION_KEY_FORM);
-        userRegistService.register(prepared);
+        String[] codes = request.getParameterValues("verificationCode");
+        if (codes == null || codes.length != 1 || !userRegistService.register(prepared, codes[0])) {
+            model.addAttribute("errorMessage", "確認コードが無効です。登録内容を再入力して、新しいコードを取得してください。");
+            return getView(model, ACCOUNT_REGIST_INPUT);
+        }
 
         return getView(model, ACCOUNT_REGIST_COMPLETE);
     }

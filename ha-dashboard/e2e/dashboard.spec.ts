@@ -1,4 +1,6 @@
 import { randomBytes } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { expect, test as base, type Locator, type Page } from '@playwright/test'
 
 declare function recordCspViolation(): Promise<void>
@@ -79,8 +81,11 @@ async function createAccount(page: Page) {
   await button(page, '確 認').click()
   await expect(page.getByRole('cell', { name: '1990/01/01' })).toBeVisible()
   await expectLayout(page)
+  const mailbox = process.env.DASHBOARD_MAILBOX
+  if (!mailbox) throw new Error('テスト用メールボックスが未設定です')
+  await page.getByLabel('確認コード（8桁）').fill(await readFile(join(mailbox, email), 'utf8'))
   await button(page, '確 定').click()
-  await expect(page.getByRole('alert')).toContainText('アカウント作成が完了しました')
+  await expect(page.getByRole('alert')).toContainText('メールアドレスの確認が完了しました')
   await expectLayout(page)
   return { email, password }
 }
@@ -345,7 +350,7 @@ test('未認証の保護画面とログイン失敗', async ({ page }) => {
     await expect(button(page, 'ログイン')).toBeVisible()
   }
   await login(page, true)
-  await expect(page.getByRole('alert')).toContainText('パスワードが一致しません')
+  await expect(page.getByRole('alert')).toContainText('ログインできませんでした')
   await expect(page.getByRole('alert')).toBeFocused()
   await page.goto('/top')
   await expect(page).toHaveURL(/\/login(?:\?.*)?$/)

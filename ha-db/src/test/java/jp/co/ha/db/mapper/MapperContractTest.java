@@ -100,8 +100,19 @@ public class MapperContractTest {
         assertStatements(UserRecoveryMailRequestMapper.class,
                 Set.of("enqueue", "lockNextRequest", "markSending", "retry", "deleteRequest",
                         "deleteExpiredSending", "deleteExpiredPending"));
-        assertStatements(UserRecoveryThrottleMapper.class,
-                Set.of("countAttempt", "getAttempts", "deleteExpiredThrottle"));
+        var configuration = assertStatements(UserRecoveryThrottleMapper.class,
+                Set.of("countAttempt", "getAttempts", "currentUtcTime", "releaseAttempt", "deleteExpiredThrottle"));
+        String prefix = UserRecoveryThrottleMapper.class.getName() + ".";
+        var time = configuration.getMappedStatement(prefix + "currentUtcTime");
+        assertEquals(LocalDateTime.class, time.getResultMaps().getFirst().getType());
+        assertTrue(time.isFlushCacheRequired());
+        var args = Map.of("action", "LOGIN_IP", "key", new byte[32], "window", LocalDateTime.now());
+        var release = configuration.getMappedStatement(prefix + "releaseAttempt").getBoundSql(args);
+        assertEquals(List.of("action", "key", "window"),
+                release.getParameterMappings().stream().map(ParameterMapping::getProperty).toList());
+        assertSame(args, release.getParameterObject());
+        assertTrue(release.getSql().replaceAll("\\s+", " ").contains(
+                "WHERE ACTION_NAME = ? AND KEY_DIGEST = ? AND WINDOW_START = ? AND ATTEMPTS > 0"));
     }
 
     /**

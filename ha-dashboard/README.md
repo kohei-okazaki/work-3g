@@ -7,9 +7,11 @@
 
 [画面の機能別パッケージ](src/main/java/jp/co/ha/dashboard/) でフォーム、Controller、画面用 Service を確認する。認証主体は `security`、ログイン処理は `login.auth`、健康情報の入出力は `healthinfo.service` にある。
 
-利用者登録と設定変更では [UserRegistServiceImpl](src/main/java/jp/co/ha/dashboard/user/service/impl/UserRegistServiceImpl.java) と [UserSettingServiceImpl](src/main/java/jp/co/ha/dashboard/user/service/impl/UserSettingServiceImpl.java) がそれぞれフォームを変換し、共通の `UserAccountService` を呼ぶ。
+利用者登録と設定変更では [UserRegistServiceImpl](src/main/java/jp/co/ha/dashboard/user/service/impl/UserRegistServiceImpl.java) と [UserSettingServiceImpl](src/main/java/jp/co/ha/dashboard/user/service/impl/UserSettingServiceImpl.java) がそれぞれフォームを変換し、登録は `RegistrationService` でメール本人確認を済ませた後に、設定変更は現在のパスワードを確認した後に `UserAccountService` で書き込む。
 
 配置と依存の検査は [DashboardArchitectureTest](src/test/java/jp/co/ha/dashboard/DashboardArchitectureTest.java) で行う。[Java の検証手順](../ha-docs/verification.md) を参照する。
+
+新規登録には SES で確認コードを受け取れるアドレスが必要です。送信の無効化、送信失敗や制限超過時には登録できません。[登録手順と制限](../ha-docs/content/03_design/01_dashboard/設計書_1.4.アカウント登録・変更機能.md)と[ログイン試行の集計](../ha-docs/content/03_design/01_dashboard/設計書_1.0.ログイン機能.md)を参照してください。ブラウザー回帰テストでは専用の一時メールボックスに配送を置き換え、実際の確認コードを入力します。
 
 ## フロントエンドの開発
 

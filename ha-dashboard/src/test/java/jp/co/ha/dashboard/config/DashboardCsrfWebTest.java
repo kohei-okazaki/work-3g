@@ -41,6 +41,7 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
@@ -51,8 +52,11 @@ import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.db.crud.AccountRecoverySearchService;
 import jp.co.ha.business.healthinfo.service.HealthSubmissionService;
 import jp.co.ha.business.inquiry.service.InquiryManagementService;
+import jp.co.ha.business.user.dto.PendingRegistration;
 import jp.co.ha.business.user.dto.UserDto;
+import jp.co.ha.common.aws.AwsSesComponent;
 import jp.co.ha.business.user.dto.UserPassword;
+import jp.co.ha.business.user.service.AuthenticationAttemptService;
 import jp.co.ha.business.user.service.UserAccountService;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.dashboard.DashboardMySqlTest;
@@ -82,6 +86,12 @@ public class DashboardCsrfWebTest {
     /** 本番と共通のログイン用パスワード保存処理 */
     @Autowired
     private PasswordEncoder passwordEncoder;
+    /** フォーム認証の接続元と集計障害時の挙動を検証する。 */
+    @MockitoSpyBean
+    private AuthenticationAttemptService authenticationAttemptService;
+    /** 登録申請先へのコード送信を捕捉する。 */
+    @MockitoBean
+    private AwsSesComponent ses;
     /** 認証とアカウント登録・更新の呼び出し先 */
     @MockitoBean
     private UserAccountService userAccountService;
@@ -320,6 +330,8 @@ public class DashboardCsrfWebTest {
     @Test
     @ExtendWith(OutputCaptureExtension.class)
     void acceptsRegistrationForms(CapturedOutput output) throws Exception {
+        when(ses.sendRegistrationCode(anyString(), anyString()))
+                .thenReturn(AwsSesComponent.RecoveryDeliveryResult.ACCEPTED);
         var prepared = UserPassword.registration("Example123-テスト用入力", passwordEncoder);
         when(userAccountService.prepareRegistration("Example123-テスト用入力")).thenReturn(prepared);
         var input = mvc.perform(get("/accountregist/input").session(session))
@@ -332,15 +344,54 @@ public class DashboardCsrfWebTest {
                 .param("genderType", "0").param("goalWeight", "60"))
                 .andExpect(view().name("accountregist/confirm")).andReturn();
         assertFalse(confirm.getResponse().getContentAsString().contains("Example123-テスト用入力"));
-        assertInstanceOf(UserDto.class, session.getAttribute("userRegistForm"));
+        assertInstanceOf(PendingRegistration.class, session.getAttribute("userRegistForm"));
+        var code = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(ses).sendRegistrationCode(eq("new@example.test"), code.capture());
+        verify(userAccountService, never()).isExistByMailAddress(anyString());
+        assertFalse(confirm.getResponse().getContentAsString().contains(code.getValue()));
         mvc.perform(post("/accountregist/complete").session(session)
+                .param("verificationCode", code.getValue())
                 .param(MultiSubmitToken.TOKEN_NAME, submissionToken(confirm))
                 .param("password", "Changed123").param("confirmPassword", "Different123")
                 .param("_csrf", token(confirm, "/accountregist/complete")))
                 .andExpect(view().name("accountregist/complete"));
+        assertFalse(output.getAll().contains(code.getValue()));
+        assertNull(session.getAttribute("userRegistForm"));
         verify(userAccountService).executeRegistUser(argThat(dto -> dto.getPassword() == prepared));
         assertFalse(output.getAll().contains(csrf));
         assertFalse(output.getAll().contains("Example123-テスト用入力"));
+    }
+
+    /**
+     * 申請と異なるコードを一度送った時点で以前の申請を使用できなくする。
+     *
+     * @throws Exception
+     *     画面要求に失敗した場合
+     */
+    @Test
+    void consumesInvalidRegistrationCodeWithoutWriting() throws Exception {
+        when(ses.sendRegistrationCode(anyString(), anyString()))
+                .thenReturn(AwsSesComponent.RecoveryDeliveryResult.ACCEPTED);
+        var input = mvc.perform(get("/accountregist/input").session(session)).andReturn();
+        var confirm = mvc.perform(post("/accountregist/confirm").session(session)
+                .param("_csrf", token(input, "/accountregist/confirm"))
+                .param("mailAddress", "invalid-code@example.test").param("password", "Example123-テスト用入力")
+                .param("confirmPassword", "Example123-テスト用入力").param("birthDate", "2000-01-01")
+                .param("genderType", "0").param("goalWeight", "60"))
+                .andExpect(view().name("accountregist/confirm")).andReturn();
+        var code = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(ses).sendRegistrationCode(eq("invalid-code@example.test"), code.capture());
+        String wrong = code.getValue().equals("00000000") ? "00000001" : "00000000";
+        mvc.perform(post("/accountregist/complete").session(session)
+                .param(MultiSubmitToken.TOKEN_NAME, submissionToken(confirm))
+                .param("verificationCode", wrong)
+                .param("_csrf", token(confirm, "/accountregist/complete")))
+                .andExpect(view().name("accountregist/input"))
+                .andExpect(model().attributeExists("errorMessage"));
+        assertNull(session.getAttribute("userRegistForm"));
+        assertNull(session.getAttribute("multiSubmitToken.ACCOUNT_REGIST_CONFIRM"));
+        verify(userAccountService, never()).isExistByMailAddress(anyString());
+        verify(userAccountService, never()).executeRegistUser(any());
     }
 
     /**
@@ -659,28 +710,53 @@ public class DashboardCsrfWebTest {
     }
 
     /**
-     * 認証失敗の原因に対応したメッセージを一度だけ表示し、保護画面に進ませない。
+     * 転送ヘッダーで接続元を上書きさせず、超過や集計障害でも利用者を検索しない。
+     *
+     * @param output
+     *     監査ログ
+     * @throws Exception
+     *     ログイン処理に失敗した場合
+     */
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void deniesLimitedRequestsAndFailsClosed(CapturedOutput output) throws Exception {
+        String address = "blocked@example.test";
+        String source = "192.0.2.53";
+        doReturn(Optional.empty()).doThrow(new CannotCreateTransactionException("offline"))
+                .when(authenticationAttemptService).reserveLogin(address, source);
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(post("/login").session(session).with(csrf()).with(request -> {
+                request.setRemoteAddr(source);
+                return request;
+            }).header("X-Forwarded-For", "198.51.100.77")
+                    .param("mailAddress", address).param("password", "hidden-test-input"))
+                    .andExpect(unauthenticated()).andExpect(redirectedUrl("/login?error=true"));
+            mvc.perform(get("/login").session(session))
+                    .andExpect(model().attribute("errorMessage", "ログインできませんでした。入力内容を確認し、時間をおいて再度お試しください。"));
+        }
+        verify(authenticationAttemptService, times(2)).reserveLogin(address, source);
+        verifyNoInteractions(userAccountService, accountRecoverySearchService);
+        assertTrue(output.getAll().contains("event=dashboard_login result=failure"));
+        assertFalse(output.getAll().contains(address));
+        assertFalse(output.getAll().contains(source));
+        assertFalse(output.getAll().contains("hidden-test-input"));
+    }
+
+    /**
+     * 認証失敗の原因によらず共通のメッセージを一度だけ表示し、保護画面に進ませない。
      *
      * @param reason
      *     ログインを拒否する条件
-     * @param message
-     *     画面に表示するメッセージ
      * @throws Exception
      *     ログイン画面の操作に失敗した場合
      */
     @ParameterizedTest
-    @CsvSource({
-            "missing, 指定したアカウントは存在しません",
-            "password, パスワードが一致しません",
-            "deleted, 指定したアカウントは削除されています",
-            "expired, 指定したアカウントは有効期限を超過しています",
-            "changed, パスワードが一致しません",
-            "unavailable, 指定したアカウントは不正です"
-    })
-    void showsLoginFailureOnlyOnce(String reason, String message) throws Exception {
+    @ValueSource(strings = { "missing", "password", "deleted", "expired", "changed", "unavailable" })
+    void showsLoginFailureOnlyOnce(String reason) throws Exception {
+        String message = "ログインできませんでした。入力内容を確認し、時間をおいて再度お試しください。";
         var account = new DashboardUserInfo();
         account.setSeqUserId(42L);
-        account.setMailAddress("member@example.test");
+        account.setMailAddress(reason + "@example.test");
         account.setPassword(passwordEncoder.encode("Example123-テスト用入力"));
         account.setDeleteFlag(reason.equals("deleted"));
         account.setPasswordExpire(
@@ -702,7 +778,7 @@ public class DashboardCsrfWebTest {
                 .andExpect(unauthenticated())
                 .andExpect(redirectedUrl("/login?error=true"));
         if (reason.equals("changed")) {
-            verify(accountRecoverySearchService, atLeastOnce()).findLoginVersion(42L, account.getPassword(), account.getMailAddress());
+            verify(accountRecoverySearchService).findLoginVersion(42L, account.getPassword(), account.getMailAddress());
             verify(accountRecoverySearchService, never()).findCurrentVersion(anyLong());
         } else {
             verifyNoInteractions(accountRecoverySearchService);
