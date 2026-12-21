@@ -10,6 +10,12 @@
   --color-mist: #f0faf7;
   --color-line: #d4e7e2;
   --color-danger: #ad253a;
+  --color-weight: #00897b;
+  --color-bmi: #8067c2;
+  --color-goal: #dc772c;
+  --color-lake: #e0f4ed;
+  --color-surface: #f5f8f8;
+  --shadow-card: 0 4px 13px #173b3b08, 0 1px 3px #173b3b05;
   --color-focus: #1064ce;
   --shadow-panel: 0 16px 48px #114d4512, 0 3px 8px #114d4508;
 }
@@ -32,6 +38,25 @@
 }
 
 @layer components {
+  .ui-wrap { width: calc(100% - clamp(24px, 8vw, 96px)); max-width: 72rem; }
+  .ui-tab, .ui-icon, .ui-inline {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 text-sm font-semibold;
+  }
+  .ui-icon { @apply size-11 rounded-xl hover:bg-mist hover:text-brand; }
+  .ui-home footer .ui-nav { @apply px-2 text-muted hover:text-brand; }
+  .ui-tab { @apply px-2 text-[15px] text-muted hover:text-brand; }
+  .ui-tab[aria-current], .ui-icon[aria-current] {
+    @apply text-brand;
+    box-shadow: inset 0 -3px currentColor;
+  }
+  .ui-inline { @apply gap-1 text-brand hover:text-deep hover:underline; }
+  .ui-badge { @apply inline-flex size-7 items-center justify-center rounded-[10px] sm:size-8.5; }
+  .ui-change {
+    @apply inline-flex items-center gap-0.5 rounded-lg font-semibold text-muted tabular-nums;
+    & [data-lucide] { @apply size-4; }
+    &[data-status="10"] { @apply text-[#007467]; }
+    &[data-status="30"] { @apply text-[#a34f2c]; }
+  }
   .ui-link {
     @apply font-semibold text-brand underline underline-offset-4 hover:text-deep;
   }
@@ -88,5 +113,123 @@
     &::-webkit-progress-bar { background: var(--color-line); }
     &::-webkit-progress-value { background: var(--color-brand); }
     &::-moz-progress-bar { background: var(--color-brand); }
+  }
+}
+
+@layer components {
+  .ui-home {
+    --color-brand: #007c70;
+    --color-deep: #00695e;
+    --color-line: #e2eae9;
+    --color-ink: #152f32;
+    --color-muted: #586e73;
+    @apply tabular-nums;
+    & #main, & .ui-cards { @apply gap-3 sm:gap-4 lg:gap-5; }
+    & .ui-cards { @apply grid; }
+    & .ui-panel { @apply rounded-[18px] p-3.5 shadow-card sm:p-5 lg:rounded-[21px] lg:px-6; }
+    & .ui-heading { @apply text-base lg:text-lg; }
+    & .ui-caption { @apply flex min-h-6 flex-wrap items-center gap-x-1 text-[13px] text-muted lg:text-sm; }
+    & .ui-caption strong:not(.ui-change) { @apply font-semibold text-ink; }
+    & .ui-caption .ui-change { @apply bg-slate-100 px-1 py-0.5; }
+    & .ui-caption [data-status="10"] { @apply bg-[#e2f6f1]; }
+    & .ui-caption [data-status="30"] { @apply bg-[#fef1e7]; }
+    & .ui-unit { @apply text-sm lg:text-lg; }
+  }
+  .ui-hero {
+    @apply relative isolate flex min-h-47 flex-col justify-center overflow-hidden rounded-[20px] bg-lake p-5 text-[#123e3d] sm:min-h-52 sm:px-[4%] lg:min-h-57.5 lg:rounded-3xl;
+    & img {
+      position: absolute;
+      z-index: -2;
+      max-width: none;
+      height: max(100%, clamp(242px, 25.4vw, 317px));
+      right: 0;
+      top: 55%;
+      transform: translateY(-55%);
+    }
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(90deg, #e0f4ed 3%, #e0f4edf0 22%, #e0f4ed4d 40%, transparent 53%);
+    }
+  }
+  .ui-stat {
+    @apply relative;
+    container-type: inline-size;
+    & h2 { @apply flex items-center gap-1.5 text-[15px] font-bold lg:gap-2.5 lg:text-base; }
+  }
+  .ui-value {
+    @apply mt-2 mb-1 flex items-center justify-between gap-1 lg:mt-3 lg:mb-2;
+    & .ui-metric { @apply shrink-0 text-[clamp(1.75rem,8vw,2.125rem)] leading-[1.12] tracking-tight lg:text-[2.65rem]; }
+  }
+  .ui-mini { @apply min-w-0 w-[32%] shrink-10; }
+  @media (width >= 48rem) {
+    .ui-mini { @apply -my-5 translate-y-2; }
+    #weight-trend { @apply w-[38%]; }
+  }
+  .ui-goal .ui-mini { @apply w-[38%]; }
+  @container (width < 200px) {
+    .ui-value .ui-metric { font-size: clamp(1.4rem, 21cqw, 2rem); }
+  }
+  .ui-plot { @apply flex flex-col; }
+  .ui-plot canvas { @apply max-w-full; }
+  .ui-switch {
+    @apply flex w-full rounded-xl bg-[#f1f5f5] p-1 sm:w-auto;
+    & button { @apply min-h-11 flex-1 rounded-lg px-1 text-sm font-semibold whitespace-nowrap text-muted hover:text-brand sm:px-4; }
+    & [aria-pressed="true"] { @apply bg-white text-deep shadow-sm; }
+  }
+  #chart-data:not([open]) .ui-hide, #chart-data[open] .ui-show { display: none; }
+  .ui-recent {
+    @apply mt-1 w-full text-right text-sm sm:text-[15px];
+    & th { @apply font-medium; }
+    & th:first-child { @apply text-left; }
+    & thead th { @apply h-10 text-[13px] text-muted; }
+    & tbody tr { @apply h-[46px] border-t border-line; }
+    & td { @apply pl-1; }
+    & .ui-change { @apply flex-wrap justify-end; }
+    & .ui-change small { @apply sr-only; }
+  }
+  @media (width < 64rem) {
+    .ui-hero::before { background: linear-gradient(90deg, #e0f4ed 8%, #e0f4edf2 30%, transparent 72%); }
+    .ui-mini { @apply w-[27%]; }
+    .ui-stat time { @apply text-xs; }
+    .ui-home .ui-stat { @apply px-3.5; }
+  }
+  @media (width < 48rem) {
+    .ui-goal {
+      @apply grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1;
+      & > div:first-child { @apply col-span-2; }
+      & .ui-mini { @apply absolute right-[10%] bottom-4 w-[18%] max-w-24; }
+      & .ui-caption { @apply mr-[28%]; }
+    }
+  }
+  @media (width < 40rem) {
+    .ui-hero img { right: clamp(-77px, 20vw - 147px, -34px); height: 100%; }
+    .ui-hero::before { background: linear-gradient(90deg, #e0f4ed 11%, #e0f4edf0 35%, #e0f4eda8 52%, transparent 72%); }
+    .ui-stat .ui-mini { @apply w-[28%]; }
+    .ui-goal .ui-mini { @apply w-[17%]; }
+  }
+  @media (width < 375px) {
+    .ui-home .ui-stat { @apply px-2.5; }
+    .ui-home footer .ui-nav { @apply gap-1 px-1 text-[13px]; }
+    .ui-home .ui-caption { @apply text-xs; }
+    .ui-home .ui-caption .ui-change { @apply px-0.5; }
+    .ui-stat .ui-mini { @apply hidden; }
+    .ui-goal .ui-caption { @apply mr-0; }
+    .ui-hero { @apply p-4; }
+    .ui-hero::before { background: linear-gradient(90deg, #e0f4ed 20%, #e0f4edce 55%, transparent 80%); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-button, .ui-tab, .ui-icon, .ui-nav, .ui-switch button, .ui-inline {
+      transition: color 180ms, background-color 180ms, box-shadow 180ms;
+    }
+    .ui-primary:hover { box-shadow: 0 4px 11px #01433a24; }
+    dialog {
+      opacity: 0;
+      transition: opacity 180ms, display 180ms allow-discrete, overlay 180ms allow-discrete;
+    }
+    dialog[open] { opacity: 1; }
+    @starting-style { dialog[open] { opacity: 0; } }
   }
 }

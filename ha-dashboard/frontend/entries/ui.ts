@@ -2,11 +2,12 @@ import 'vite/modulepreload-polyfill'
 import '../styles/ui.css'
 import Alpine from '@alpinejs/csp'
 import {
-  Activity, ArrowUp, Bell, BookOpen, CalendarCheck, ChartNoAxesCombined, ChevronDown,
-  ChevronRight, CircleAlert, CircleCheck, CircleQuestionMark, ClipboardList, Eye, EyeOff,
-  FileSpreadsheet, FileText, Flame, HeartPulse, House, LogOut, Mail, Menu, Plus, Scale,
+  Activity, ArrowDownRight, ArrowUp, ArrowUpRight, Bell, BookOpen, Calendar, ChartNoAxesCombined, ChevronDown,
+  ChevronRight, CircleAlert, CircleCheck, CircleQuestionMark, ClipboardList, Clock, Equal, Eye, EyeOff,
+  FileSpreadsheet, FileText, Flame, HeartPulse, House, Info, LogOut, Mail, Menu, Pencil, Plus, Scale, Table2,
   Settings, Target, Upload, Wind, X, createIcons,
 } from 'lucide'
+import { drawIndicators } from '../components/indicators'
 import '../components/dialogs'
 import '../components/reference'
 import { guardSubmissions, initPasswords } from '../components/forms'
@@ -22,9 +23,9 @@ Alpine.data('newsItem', () => ({
 
 createIcons({
   icons: {
-    Activity, ArrowUp, Bell, BookOpen, CalendarCheck, ChartNoAxesCombined, ChevronDown,
-    ChevronRight, CircleAlert, CircleCheck, CircleQuestionMark, ClipboardList, Eye, EyeOff,
-    FileSpreadsheet, FileText, Flame, HeartPulse, House, LogOut, Mail, Menu, Plus, Scale,
+    Activity, ArrowDownRight, ArrowUp, ArrowUpRight, Bell, BookOpen, Calendar, ChartNoAxesCombined, ChevronDown,
+    ChevronRight, CircleAlert, CircleCheck, CircleQuestionMark, ClipboardList, Clock, Equal, Eye, EyeOff,
+    FileSpreadsheet, FileText, Flame, HeartPulse, House, Info, LogOut, Mail, Menu, Pencil, Plus, Scale, Table2,
     Settings, Target, Upload, Wind, X,
   },
   attrs: { width: 20, height: 20, 'aria-hidden': 'true' },
@@ -32,6 +33,7 @@ createIcons({
 
 const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-chart]')
 if (canvas) {
+  if (canvas.dataset.chart === 'top') drawIndicators()
   const observer = new IntersectionObserver(entries => {
     if (!entries.some(entry => entry.isIntersecting)) return
     observer.disconnect()

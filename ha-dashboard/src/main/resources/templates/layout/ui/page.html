@@ -7,11 +7,16 @@
   <link rel="icon" th:href="@{/static/image/favicon.png}">
   <th:block th:replace="~{layout/assets :: ui}"></th:block>
 </head>
-<body x-data="dialogs" class="flex min-h-dvh flex-col bg-mist text-ink wrap-anywhere" th:with="userId=${session['seqUserId']}">
+<body x-data="dialogs" class="flex min-h-dvh flex-col text-ink wrap-anywhere" th:with="userId=${session['seqUserId']},
+      sectionUrl=${#lists.isEmpty(breadcrumbList) ? '' : breadcrumbList[#lists.size(breadcrumbList) > 1 ? 1 : 0].url}"
+      th:classappend="${sectionUrl == '/top'} ? 'ui-home bg-surface' : 'bg-mist'">
   <a href="#main" tabindex="0" class="ui-link sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-10 focus:bg-white focus:p-3">本文へ移動</a>
   <header th:replace="~{layout/ui/page :: siteHeader(${actions})}"></header>
-  <main id="main" tabindex="-1" class="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-5 sm:px-8 sm:py-8 focus:outline-offset-[-3px]">
-    <nav th:replace="~{layout/ui/page :: breadcrumbs}"></nav>
+  <main id="main" tabindex="-1" class="mx-auto flex flex-1 flex-col focus:outline-offset-[-3px]"
+        th:classappend="${sectionUrl == '/top'} ? 'ui-wrap py-4 lg:py-7' : 'w-full max-w-6xl px-4 py-5 sm:px-8 sm:py-8'">
+    <th:block th:unless="${sectionUrl == '/top'}">
+      <nav th:replace="~{layout/ui/page :: breadcrumbs}"></nav>
+    </th:block>
     <th:block th:replace="${body}"></th:block>
   </main>
   <footer th:replace="~{layout/ui/page :: siteFooter}"></footer>
@@ -19,28 +24,40 @@
 </html>
 
 <header th:fragment="siteHeader(actions)" class="border-b border-line bg-white">
-  <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-8 sm:py-4">
+  <div class="mx-auto flex flex-wrap items-center justify-between gap-2"
+       th:classappend="${userId == null} ? 'w-full max-w-6xl px-4 py-3 sm:px-8 sm:py-4' : 'ui-wrap min-h-16 lg:min-h-19'">
     <a id="appTitle" th:href="${userId == null} ? @{/login} : @{/top}"
        class="flex min-h-11 items-center gap-2 font-bold tracking-wide sm:text-xl">
-      <svg aria-hidden="true" class="size-9 text-brand sm:size-10" viewBox="0 0 40 40" fill="currentColor">
+      <svg aria-hidden="true" class="text-brand" th:classappend="${userId == null} ? 'size-9 sm:size-10' : 'size-8 sm:size-9'" viewBox="0 0 40 40" fill="currentColor">
         <path d="M20 37C16 34 1 24 1 14A10.5 10.5 0 0 1 20 8a10.5 10.5 0 0 1 19 6c0 10-15 20-19 23Z"/>
         <path d="M6 20h8l4-9 5 16 3-7h8" fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round"/>
       </svg>
       <span th:text="#{healthInfoAppName}"></span>
     </a>
+    <nav th:if="${userId != null}" aria-label="主要機能" class="hidden self-stretch lg:flex lg:gap-7">
+      <a th:href="@{/top}" class="ui-tab" th:attr="aria-current=${sectionUrl == '/top'} ? 'page'">
+        <span data-lucide="house"></span>ホーム
+      </a>
+      <a th:href="@{/healthinforeference/index}" class="ui-tab" th:attr="aria-current=${sectionUrl == '/healthinforeference/index'} ? 'page'">
+        <span data-lucide="clipboard-list"></span>記録一覧
+      </a>
+      <a th:href="@{/accountsetting/input}" class="ui-tab" th:attr="aria-current=${sectionUrl == '/accountsetting/input'} ? 'page'">
+        <span data-lucide="target"></span>目標設定
+      </a>
+    </nav>
     <th:block th:replace="${actions}"></th:block>
     <nav th:replace="~{layout/ui/page :: navigation}"></nav>
   </div>
 </header>
 
 <nav th:fragment="navigation" th:if="${userId != null}" aria-label="メイン" class="flex items-center gap-2">
-  <a th:href="@{/healthinforeference/index}" class="ui-nav hidden md:flex">
-    <span data-lucide="clipboard-list"></span>健康情報照会
+  <a th:href="@{/news/list}" class="ui-icon" aria-label="お知らせ" th:attr="aria-current=${sectionUrl == '/news/list'} ? 'page'">
+    <span data-lucide="bell"></span>
   </a>
-  <a th:href="@{/news/list}" class="ui-nav hidden sm:flex"><span data-lucide="bell"></span>お知らせ</a>
-  <button type="button" class="ui-nav bg-mist" x-on:click="openDialog" data-dialog="menu"
-          aria-controls="menu" aria-expanded="false" aria-haspopup="dialog">
-    <span data-lucide="menu"></span>メニュー
+  <span aria-hidden="true" class="hidden h-5 border-l border-line sm:block"></span>
+  <button type="button" class="ui-icon sm:w-auto sm:px-2" x-on:click="openDialog" data-dialog="menu"
+          aria-controls="menu" aria-expanded="false" aria-haspopup="dialog" aria-label="メニュー">
+    <span data-lucide="menu"></span><span class="hidden sm:inline">メニュー</span>
   </button>
   <dialog th:replace="~{layout/ui/components :: modal('menu', 'メニュー', ~{layout/ui/page :: #menu-links})}">
     <div id="menu-links" class="grid gap-3">
@@ -84,10 +101,12 @@
   </ol>
 </nav>
 
-<footer th:fragment="siteFooter" class="border-t border-line bg-white py-4 text-sm text-muted">
-  <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 sm:px-8">
+<footer th:fragment="siteFooter" class="pb-4 text-sm text-muted"
+        th:classappend="${sectionUrl != '/top'} ? 'border-t border-line bg-white pt-4'">
+  <div class="mx-auto flex flex-wrap items-center justify-between gap-2" th:classappend="${userId == null} ? 'max-w-6xl px-4 sm:px-8' : 'ui-wrap'">
     <nav th:if="${userId != null}" aria-label="フッター" class="flex flex-wrap">
       <a class="ui-nav" th:href="@{/top}"><span data-lucide="house"></span>ホーム</a>
+      <a class="ui-nav" th:href="@{/healthinfofile/input}"><span data-lucide="upload"></span>CSV で一括登録</a>
       <a class="ui-nav" th:href="@{/news/list}"><span data-lucide="bell"></span>お知らせ</a>
     </nav>
     <span th:text="|© ${#dates.format(#dates.createNow(), 'yyyy')} HealthInfo App|"></span>

@@ -1,9 +1,17 @@
-<div th:fragment="graph(screen)" class="min-w-0">
-  <div class="relative h-64 sm:h-80">
+<div th:fragment="graph(screen)" class="min-w-0" th:with="top=${screen == 'top'}" th:classappend="${top} ? 'ui-plot'">
+  <div th:if="${top}" class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="ui-heading"><span data-lucide="chart-no-axes-combined" class="text-brand"></span>健康情報の推移</h2>
+    <div role="group" aria-label="グラフの指標" class="ui-switch">
+      <button type="button" disabled data-series="weight" aria-pressed="true" aria-controls="chart">体重</button>
+      <button type="button" disabled data-series="bmi" aria-pressed="false" aria-controls="chart">BMI</button>
+      <button type="button" disabled data-series="standardWeight" aria-pressed="false" aria-controls="chart">標準体重</button>
+    </div>
+  </div>
+  <div class="relative" th:classappend="${top} ? 'order-last h-48 sm:h-56' : 'h-64 sm:h-80'">
     <canvas id="chart" th:attr="data-chart=${screen}" role="img" aria-label="体重・BMI・標準体重の推移"
             aria-details="chart-data"></canvas>
   </div>
-  <div role="group" aria-label="グラフの系列を表示・非表示" class="flex flex-wrap justify-center gap-1">
+  <div th:unless="${top}" role="group" aria-label="グラフの系列を表示・非表示" class="flex flex-wrap justify-center gap-1">
     <button type="button" class="ui-series" disabled data-series="weight" aria-pressed="true" aria-controls="chart">
       <span aria-hidden="true" class="text-brand">●</span> 体重
     </button>
@@ -15,7 +23,15 @@
     </button>
   </div>
   <details id="chart-data">
-    <summary class="ui-link min-h-11 cursor-pointer py-3 text-sm">グラフの数値を表で確認</summary>
+    <summary th:if="${top}" class="flex min-h-11 cursor-pointer items-center justify-between gap-1 text-xs text-muted sm:text-sm">
+      <span>直近<span th:text="${#lists.size(label)}"></span>件　
+        <span th:text="${#strings.substring(label[0], 5, 10)}"></span> 〜
+        <span th:text="${#strings.substring(label[#lists.size(label)-1], 5, 10)}"></span>
+        <span id="chart-unit">（kg）</span>
+      </span>
+      <span class="ui-inline shrink-0"><span data-lucide="table-2" class="size-4"></span><span class="ui-show">表で見る</span><span class="ui-hide">表を閉じる</span></span>
+    </summary>
+    <summary th:unless="${top}" class="ui-link min-h-11 cursor-pointer py-3 text-sm">グラフの数値を表で確認</summary>
     <div tabindex="0" role="region" aria-label="グラフの数値" class="overflow-x-auto">
       <table class="ui-table whitespace-nowrap">
         <caption class="sr-only">グラフの記録</caption>

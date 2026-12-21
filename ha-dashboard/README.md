@@ -56,10 +56,10 @@ java -jar ha-dashboard/target/dashbaord-1.0.0.jar
 
 - 全画面で [共通レイアウト](src/main/resources/templates/layout/ui/page.html) を使用します。[ui.ts](frontend/entries/ui.ts) が [Tailwind CSS](frontend/styles/ui.css) と [操作の共通処理](frontend/components/) を読み込みます。テンプレートの追加方法は[共通 UI](UI.md)を参照してください。
 - [Alpine.js の CSP 対応版](https://alpinejs.dev/advanced/csp) を Vite で同梱し、共通入口でコンポーネントの登録後に一度だけ起動します。メニュー、モーダル、照会日付、お知らせの状態は画面内で管理します。テンプレートの式に利用者の値を埋め込まず、`unsafe-eval` や CDN は使いません。
-- [グラフ](frontend/components/health-chart.ts)は TOP と健康情報照会で記録があり、描画領域が画面から120 px 以内に入ったときに Chart.js 4.6.3 を読み込みます。[代替表](src/main/resources/templates/layout/health-chart.html)の行を描画にも使います。メール候補のスクリプトは候補ボタンのある画面でだけ読み込みます。アイコンは Lucide 1.94.0 の使用分を同梱します。
+- [グラフ](frontend/components/health-chart.ts)は TOP と健康情報照会で記録があり、描画領域が画面から120 px 以内に入ったときに Chart.js 4.6.3 を読み込みます。[代替表](src/main/resources/templates/layout/health-chart.html)の行を描画にも使います。TOP は直近10件までのうち1指標を選択し、照会では系列ごとに表示・非表示を切り替えます。[TOP のミニグラフと BMI メーター](frontend/components/indicators.ts)は同じ表を使い、Chart.js の読み込み前から表示します。メール候補のスクリプトは候補ボタンのある画面でだけ読み込みます。アイコンは Lucide 1.94.0 の使用分を同梱します。
 - [入力補助](frontend/components/inputs.ts)は HTML 標準の日付入力、入力制約、進捗表示を使用します。エラー欄はサーバーの検証結果と共用し、Bean Validation と独自検証はサーバーで実行します。
 - [メール候補](frontend/components/mail.ts)は Mailcheck 1.1.2 の単独 API を使います。npm レジストリに同版がないため、従来のソースと一致する[公式コミット](https://github.com/mailcheck/mailcheck/tree/cbc33a6f1af79c70f8d4a0dfc0b0140b7cd5f9cf)を npm の依存に指定しています。キャッシュのない環境での `npm ci` には `codeload.github.com` への接続も必要です。
-- JS・CSS は Vite から配信します。[static/image](src/main/resources/static/image/) にはファビコンとログインのイラストを置きます。旧版から切り替える際は `clean package` で以前の `target/classes` に残った資材を取り除いてください。[削除一覧と理由](../ha-docs/content/04_plans/1351/tasks.md#1357-旧資産の削除)
+- JS・CSS は Vite から配信します。[static/image](src/main/resources/static/image/) にはファビコン、ログインのイラスト、TOP の `lake.webp` と `goal.svg`を置きます。旧版から切り替える際は `clean package` で以前の `target/classes` に残った資材を取り除いてください。[削除一覧と理由](../ha-docs/content/04_plans/1351/tasks.md#1357-旧資産の削除)
 - 画面専用の処理は `frontend/entries/<画面名>.ts` に置き、[vite.config.ts](vite.config.ts) の `entries` に追加します。対象画面から `th:replace="~{layout/assets :: 画面名}"` で対応するフラグメントを読み込みます。
 - Vite は `META-INF/dashboard/manifest.json` の入口と静的 import から、ハッシュ付き JS・CSS を参照する `templates/layout/assets.html` を生成します。共通レイアウトが読み込む `ui` フラグメントは Thymeleaf の URL 式でコンテキストパスを補い、同一オリジンの `/static/assets/` を参照します。
 - `npm --prefix ha-dashboard run build` は `typecheck`、`lint`、`test`、本番用の最小化ビルドを順に実行します。依存の監査は `npm --prefix ha-dashboard run audit`、Java を含む検証は [品質検証手順](../ha-docs/verification.md) を参照してください。
@@ -79,7 +79,8 @@ npm --prefix ha-dashboard run test:e2e
 Linux で OS 依存も導入する場合は、対応する Ubuntu などでインストール行を `npm --prefix ha-dashboard run e2e:install -- --with-deps` にします。ブラウザーは初回と Playwright の更新時に導入します。Maven や IDE が同じ `target/` を同時に書き換えないようにしてください。
 
 - [実行設定](playwright.config.ts) は Chromium・Firefox・WebKit の各エンジンで PC（1440×900）、タブレット（820×1180）、スマートフォン（390×844）を検証します。タブレットとスマートフォンはタッチを有効にした画面幅のエミュレーションです。実機の Safari、仮想キーボードや端末固有の表示は別途確認します。Chromium の PC プロジェクトでは [#1354 の比較と検証](../ha-docs/content/04_plans/1354/tasks.md)に示す各幅でページ全体の横溢れも検査します。
-- [#1359 の最終回帰](../ha-docs/content/04_plans/1359/tasks.md)に単日検索の操作を追加し、各組み合わせで13シナリオ、計117件を実行します。終了日の入力途中で「1日を指定」に切り替えて検索し、期間検索に戻すと再び終了日を入力できることを確認します。CSV 一括登録では、別の架空アカウントの行が混じると先頭の本人分も登録されないことを確認します。本人分だけの登録後は、健康情報 ID で絞り込んだ一覧・グラフ・CSV を照合します。
+- [#1359 の最終回帰](../ha-docs/content/04_plans/1359/tasks.md)に単日検索の操作を追加し、TOP の同日10件の表示を含めて各組み合わせで14シナリオ、計126件を実行します。終了日の入力途中で「1日を指定」に切り替えて検索し、期間検索に戻すと再び終了日を入力できることを確認します。CSV 一括登録では、別の架空アカウントの行が混じると先頭の本人分も登録されないことを確認します。本人分だけの登録後は、健康情報 ID で絞り込んだ一覧・グラフ・CSV を照合します。
+- TOP の比較画像を取得するときは環境変数 `DASHBOARD_TOP_SCREENSHOTS=true` を付けて `test:e2e` を実行します。Chromium で架空の10件を一括登録した直後の画面だけを `ha-dashboard/target/top/` に保存します。通常実行では画像を保存しません。
 - [テスト用サーバー](src/test/java/jp/co/ha/dashboard/DashboardPlaywrightIT.java) は Spring Boot を `127.0.0.1` の空きポートで起動します。Flyway 適用済みの専用 MySQL を使い、[各シナリオ](e2e/dashboard.spec.ts) は新しいブラウザーコンテキストで実行し、ログインが必要な場合は架空のアカウントを作成します。認証、CSRF、所有者判定、登録サービス、DB への保存と再照会は実際の処理を通します。
 - メールアドレス暗号化用の外部鍵、登録 API の HTTP 通信、外部計算結果、お知らせ、問い合わせの分類・保存・通知、回復メールの受付・リンク照合・パスワード更新、メール送信、ログ送信と S3 をテスト内で代替します。計算値は固定です。一括登録ファイルはメモリーで受け渡し、ダウンロードは検査後に破棄します。照会 CSV とブラウザーの一時出力は JUnit の一時ディレクトリで管理し、専用 DB は Testcontainers が終了時に破棄します。
 - [Java CI](../ha-infra/ci/buildspec-java-ci.yml) は `TARGET_MODULE=ha-dashboard` のとき、標準検証後にブラウザーを導入し、ビルド済み資材で `npm --prefix ha-dashboard run test:e2e:prebuilt` を実行します。ブラウザーの失敗は JUnit、Maven、npm 経由でビルド失敗になります。

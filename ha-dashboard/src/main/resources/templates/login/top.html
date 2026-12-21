@@ -4,68 +4,128 @@
 <head><title>ダッシュボード</title></head>
 <body>
   <main>
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <h1 class="ui-title">最新の健康情報</h1>
-        <p th:if="${latest != null}" class="ui-note mt-1"
-           th:text="|最終登録　${#temporals.format(latest.healthInfoRegDate, 'yyyy/MM/dd HH:mm')}|"></p>
-      </div>
-      <div class="flex w-full flex-wrap items-center gap-3 sm:w-auto" th:attr="role=${needNotice == 'Y'} ? 'alert'">
-        <span th:if="${needNotice == 'Y'}" class="flex items-center gap-2 text-sm font-bold text-amber-900">
-          <span data-lucide="circle-alert"></span>本日の健康情報が未登録です。
-        </span>
-        <span th:unless="${needNotice == 'Y'}" class="flex items-center gap-2 text-sm font-bold text-deep">
-          <span data-lucide="calendar-check"></span>本日登録済み
-        </span>
-        <a class="ui-button ui-primary w-full sm:w-auto" tabindex="0" th:href="@{/healthinfo/input}">
+    <section class="ui-hero">
+      <img th:src="@{/static/image/lake.webp}" alt="" fetchpriority="high">
+      <p class="flex items-center gap-1.5 text-[13px] font-semibold sm:text-base">
+        <span data-lucide="calendar" class="size-4"></span><span th:text="${today}"></span>
+      </p>
+      <h1 class="mt-1 mb-3 text-2xl leading-snug font-bold tracking-wide sm:mt-2 sm:mb-5 sm:text-3xl lg:text-4xl">今日の健康記録</h1>
+      <div class="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4" th:attr="role=${needNotice == 'Y'} ? 'alert'">
+        <a tabindex="0" class="ui-button ui-primary px-3 py-2 text-sm sm:px-5 sm:text-base" th:href="@{/healthinfo/input}">
           <span data-lucide="plus"></span>健康情報を登録
         </a>
+        <span th:if="${needNotice == 'Y'}" class="flex items-center gap-2 text-sm font-semibold">
+          <span class="size-2 rounded-full bg-orange-400"></span><span aria-hidden="true">本日未登録</span><span class="sr-only">本日の健康情報が未登録です。</span>
+        </span>
+        <span th:unless="${needNotice == 'Y'}" class="flex items-center gap-1 text-sm font-semibold text-deep">
+          <span data-lucide="circle-check"></span>本日登録済み
+        </span>
       </div>
-    </div>
+    </section>
 
-    <div class="grid gap-4 lg:grid-cols-[1.8fr_1fr]">
-      <section th:if="${latest == null}" class="ui-panel grid content-center gap-2">
+    <div class="ui-cards grid-cols-2 md:grid-cols-3">
+      <section th:if="${latest == null}" class="ui-panel col-span-2 grid content-center gap-2">
         <h2 class="ui-heading" th:text="${latestHealthInfoNotExistMessage}"></h2>
         <p class="ui-note">身長と体重を登録すると、ここに体重や BMI の推移が表示されます。</p>
       </section>
-      <div th:if="${latest != null}" class="grid gap-3 min-[375px]:grid-cols-2 sm:gap-4">
-        <section class="ui-panel grid content-start gap-2 border-transparent p-4 sm:gap-4 sm:p-8 bg-deep text-white">
-          <h2 class="ui-heading"><span data-lucide="scale" class="text-teal-200"></span>体重</h2>
-          <p class="ui-metric text-2xl sm:text-4xl"><span th:text="${latest.weight}"></span> <span class="ui-unit text-white">kg</span></p>
-          <p class="text-sm text-teal-50" th:if="${status != null and status != ''}">
-            前回より <strong th:text="|${status == '30' ? '+' : (status == '10' ? '-' : '')}${diff} kg|"></strong>
+      <th:block th:if="${latest != null}" th:with="record=${recentRecords[0]}">
+        <section class="ui-panel ui-stat">
+          <div class="flex flex-wrap items-center justify-between">
+            <h2><span class="ui-badge bg-teal-50 text-brand"><span data-lucide="scale"></span></span>体重</h2>
+            <time class="text-xs text-muted sm:text-[13px]" th:datetime="${record.date}"
+                  th:title="|最終登録 ${#temporals.format(record.date, 'yyyy/MM/dd HH:mm')}|">
+              <span class="max-lg:sr-only">最終登録 </span><span th:text="${#temporals.format(record.date, 'MM/dd')}"></span>
+              <span class="max-sm:sr-only" th:text="${#temporals.format(record.date, 'HH:mm')}"></span>
+            </time>
+          </div>
+          <div class="ui-value">
+            <p class="ui-metric"><span th:text="${record.weight}"></span><span class="ui-unit">kg</span></p>
+            <svg id="weight-trend" aria-hidden="true" viewBox="0 0 120 54" class="ui-mini text-weight" fill="none">
+              <defs><linearGradient id="trend-fill" x2="0" y2="1">
+                <stop stop-color="currentColor" stop-opacity=".24"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+              </linearGradient></defs>
+              <path fill="url(#trend-fill)"/>
+              <path stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+              <circle r="4.5" fill="currentColor" stroke="white" stroke-width="2"/>
+            </svg>
+          </div>
+          <p class="ui-caption" th:if="${record.change != null}">前回比
+            <strong th:replace="~{layout/ui/components :: weightChange(${record})}"></strong>
           </p>
-          <p th:unless="${status != null and status != ''}" class="text-sm text-teal-50">初回の記録</p>
+          <p class="ui-caption" th:unless="${record.change != null}">初回の記録</p>
         </section>
-        <section class="ui-panel grid content-start gap-2 p-4 sm:gap-4 sm:p-8">
-          <h2 class="ui-heading"><span data-lucide="heart-pulse" class="text-brand"></span>BMI</h2>
-          <p class="ui-metric text-2xl sm:text-4xl" th:text="${latest.bmi}"></p>
-          <p class="text-sm text-muted" th:if="${latest.standardWeight != null}" th:text="|標準体重 ${latest.standardWeight} kg|"></p>
+        <section class="ui-panel ui-stat">
+          <h2>
+            <span class="ui-badge bg-violet-50 text-bmi"><span data-lucide="heart-pulse"></span></span>BMI
+            <button type="button" class="ui-icon -my-2 -ml-4 text-muted" aria-label="BMIの説明" data-dialog="bmi"
+                    x-on:click="openDialog" aria-haspopup="dialog"><span class="size-4" data-lucide="info"></span></button>
+          </h2>
+          <div class="ui-value">
+            <p class="ui-metric" th:text="${bmiText}"></p>
+            <svg th:if="${latest.bmi != null}" aria-hidden="true" viewBox="0 0 120 70" class="ui-mini text-bmi" fill="none">
+              <defs><linearGradient id="meter" x2="1" y2="0">
+                <stop stop-color="#e6dffa"/><stop offset="1" stop-color="currentColor"/>
+              </linearGradient></defs>
+              <path d="M9 62a51 51 0 0 1 102 0" stroke="url(#meter)" stroke-width="9" pathLength="100" stroke-dasharray="18 2"/>
+              <path d="M22 62a38 38 0 0 1 76 0" stroke="#a38ece" stroke-width="5" stroke-dasharray="1.5 8.3"/>
+              <path id="bmi-needle" d="M56 62L60 24L64 62Z" fill="currentColor"/>
+              <circle cx="60" cy="62" r="4.5" fill="white" stroke="currentColor" stroke-width="3"/>
+            </svg>
+          </div>
+          <p class="ui-caption">
+            <button type="button" class="-my-2.5 min-h-11 underline decoration-dotted underline-offset-4 hover:text-brand"
+                    data-dialog="standardWeight" x-on:click="openDialog" aria-haspopup="dialog"
+                    aria-label="標準体重の説明">標準体重</button>
+            <strong th:text="${latest.standardWeight == null ? standardWeightText : standardWeightText + ' kg'}"></strong>
+          </p>
         </section>
-      </div>
-      <section class="ui-panel grid content-start gap-2 sm:gap-4">
-        <div class="flex flex-wrap items-center justify-between gap-x-2">
-          <h2 class="ui-heading"><span data-lucide="target" class="text-amber-700"></span>目標体重</h2>
-          <a class="ui-link -my-3 inline-flex min-h-11 items-center gap-1 text-sm" th:href="@{/accountsetting/input}">目標を変更<span data-lucide="chevron-right"></span></a>
+      </th:block>
+      <section class="ui-panel ui-stat ui-goal col-span-2 md:col-span-1">
+        <div class="flex items-center justify-between">
+          <h2><span class="ui-badge bg-orange-50 text-goal"><span data-lucide="target"></span></span>目標体重</h2>
+          <a class="ui-icon -my-2 -mr-3 text-muted" th:href="@{/accountsetting/input}" aria-label="目標体重を変更">
+            <span data-lucide="pencil" class="size-4"></span>
+          </a>
         </div>
-        <p class="ui-metric"><span th:text="${goalWeight}"></span> <span class="ui-unit">kg</span></p>
-        <p th:if="${goalDiff != null}" class="ui-note">目標まで
-          <strong class="ml-1 rounded-lg bg-mist px-2 py-1 text-deep" th:text="|${goalDiff > 0 ? '+' : ''}${goalDiff} kg|"></strong>
+        <div class="ui-value">
+          <p class="ui-metric"><span th:text="${goalWeightText}"></span><span class="ui-unit">kg</span></p>
+          <img th:src="@{/static/image/goal.svg}" class="ui-mini" alt="">
+        </div>
+        <p class="ui-caption" th:if="${goalDiff != null}">
+          <strong th:if="${goalDiff == 0}" class="text-brand">目標達成</strong>
+          <th:block th:unless="${goalDiff == 0}">目標まで <strong th:text="|${goalDiffText} kg|"></strong></th:block>
         </p>
       </section>
     </div>
 
-    <section class="ui-panel mt-5" th:unless="${#lists.isEmpty(label)}">
-      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 class="ui-heading"><span data-lucide="chart-no-axes-combined" class="text-brand"></span>健康情報の推移</h2>
-        <p class="ui-note" th:text="|直近の${#lists.size(label)}件|"></p>
-      </div>
-      <div th:replace="~{layout/health-chart :: graph('top')}"></div>
-    </section>
-    <div class="mt-4 flex flex-wrap justify-center gap-x-6">
-      <a class="ui-nav" tabindex="0" th:href="@{/healthinforeference/index}"><span data-lucide="clipboard-list"></span>過去の記録を見る</a>
-      <a class="ui-nav" th:href="@{/healthinfofile/input}"><span data-lucide="upload"></span>CSV で一括登録</a>
+    <div class="ui-cards lg:grid-cols-[minmax(0,2.05fr)_minmax(330px,1fr)]" th:if="${latest != null}">
+      <section class="ui-panel">
+        <div th:replace="~{layout/health-chart :: graph('top')}"></div>
+      </section>
+      <section class="ui-panel flex flex-col">
+        <div class="flex flex-wrap items-center justify-between">
+          <h2 class="ui-heading"><span data-lucide="clock" class="text-brand"></span>最近の記録</h2>
+          <a class="ui-inline" tabindex="0" th:href="@{/healthinforeference/index}">すべて見る</a>
+        </div>
+        <table class="ui-recent">
+          <caption class="sr-only">最近の記録</caption>
+          <thead><tr><th scope="col">登録日時</th><th scope="col">体重</th><th scope="col">前回比</th></tr></thead>
+          <tbody>
+            <tr th:each="record : ${recentRecords}">
+              <th scope="row">
+                <time th:datetime="${record.date}" th:title="${#temporals.format(record.date, 'yyyy/MM/dd HH:mm:ss')}">
+                  <span th:text="${#temporals.format(record.date, 'MM/dd')}"></span>
+                  <span class="inline-block text-sm text-muted" th:text="${#temporals.format(record.date, 'HH:mm')}"></span>
+                </time>
+              </th>
+              <td><b th:text="${record.weight}"></b> <small class="text-muted">kg</small></td>
+              <td><strong th:replace="~{layout/ui/components :: weightChange(${record})}"></strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
     </div>
+    <a th:if="${latest == null}" class="ui-inline self-center" th:href="@{/healthinforeference/index}">過去の記録を見る</a>
   </main>
 </body>
 </html>

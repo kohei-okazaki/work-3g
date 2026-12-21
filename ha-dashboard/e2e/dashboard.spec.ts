@@ -104,7 +104,7 @@ async function signIn(page: Page, email: string, password: string, fail = false)
   if (!fail) {
     await expect(page).toHaveURL(/\/top$/)
     await expectLayout(page)
-    await expect(page.getByRole('heading', { name: '最新の健康情報' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '今日の健康記録' })).toBeVisible()
   }
 }
 
@@ -112,7 +112,7 @@ async function expectLayout(page: Page) {
   await expect(page.locator('link[rel=stylesheet]')).toHaveCount(1)
   await expect(page.locator('link[href*=bootstrap], link[href*="/assets/common-"], script[src*=bootstrap]')).toHaveCount(0)
   await expect(page.locator('link[href*="/assets/ui-"]')).toHaveCount(1)
-  await expect(page.locator('body')).toHaveCSS('--color-brand', '#00776c')
+  await expect(page.locator('body')).toHaveCSS('--color-brand', new URL(page.url()).pathname === '/top' ? '#007c70' : '#00776c')
   await expect(page.getByRole('main')).toHaveCount(1)
   await expectFits(page)
 }
@@ -174,6 +174,7 @@ async function expectChart(page: Page, count: number) {
   await chart.scrollIntoViewIfNeeded()
   await expect(page.locator('script[src*="/js/lib/chart"], link[href*="/css/lib/chart"]')).toHaveCount(0)
   await expect.poll(() => chart.evaluate((canvas: HTMLCanvasElement) => {
+    if (Math.abs(canvas.width / window.devicePixelRatio - canvas.clientWidth) > 1) return false
     const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
     return pixels.data.some((value, index) => index % 4 === 3 && value > 0)
   })).toBe(true)
@@ -523,7 +524,8 @@ test('キーボードでログインし、入力エラーを修正して登録�
   await page.keyboard.press('Enter')
   await tabTo(link(page, 'トップへ戻る'))
   await page.keyboard.press('Enter')
-  await tabTo(link(page, '過去の記録を見る'))
+  await tabTo(link(page, '健康情報を登録'))
+  await tabTo(link(page, 'すべて見る'))
   await page.keyboard.press('Enter')
   await tabTo(page.getByLabel('期間で検索'))
   await page.keyboard.press('ArrowRight')
@@ -603,17 +605,35 @@ test('入力エラー・確認から戻る・登録・グラフ・照会と本�
     await download(page, control, type)
   }
   await link(page, 'トップへ戻る').click()
-  await expect(page.locator('.ui-metric').getByText('65.000', { exact: true })).toBeVisible()
+  await expect(page.locator('.ui-metric').getByText('65.0', { exact: true })).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
   await expect(page.getByText('本日登録済み')).toBeVisible()
-  await expect(page.getByText('-5.000 kg', { exact: true })).toBeVisible()
+  await expect(page.getByText('-5.0 kg', { exact: true })).toBeVisible()
   await expectChart(page, 1)
   const point = page.locator('#chart-data [data-label]')
   await expect(point).toHaveAttribute('data-weight', '65.000')
   await expect(point).toHaveAttribute('data-bmi', '22.491')
   await expect(point).toHaveAttribute('data-standard-weight', '63.580')
+  await expect(page.getByText('初回の記録')).toBeVisible()
+  await expect(page.locator('.ui-recent tbody td:last-child')).toHaveText('—')
+  await expect(page.locator('#bmi-needle')).toHaveAttribute('transform', /^rotate\(-/)
+  await expect(link(page, '目標体重を変更')).toHaveAttribute('href', '/accountsetting/input')
+  for (const name of ['BMI', '標準体重']) {
+    const trigger = button(page, name + 'の説明')
+    await trigger.click()
+    await expect(page.getByRole('dialog', { name: name + 'について' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(trigger).toBeFocused()
+  }
   const legend = button(page, '体重')
-  await legend.press('Space')
+  await expect(legend).toHaveAttribute('aria-pressed', 'true')
+  await button(page, 'BMI').press('Space')
+  await expect(button(page, 'BMI')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('#chart-unit')).toBeEmpty()
+  await button(page, '標準体重').click()
+  await expect(button(page, '標準体重')).toHaveAttribute('aria-pressed', 'true')
+  await expect(button(page, 'BMI')).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.locator('#chart-unit')).toHaveText('（kg）')
   await expect(legend).toHaveAttribute('aria-pressed', 'false')
   await legend.press('Enter')
   await expect(legend).toHaveAttribute('aria-pressed', 'true')
@@ -656,6 +676,54 @@ test('入力エラー・確認から戻る・登録・グラフ・照会と本�
   await expect(page.getByRole('alert')).toContainText('健康情報IDの指定が不正')
   await expect(page.getByRole('cell')).toHaveCount(0)
   await expectLayout(page)
+})
+
+test('同じ日に一括登録した直近10件をTOPで確認できる', async ({ page }) => {
+  const id = await openBatchRegistration(page)
+  const weights = [66, 65.6, 65.2, 65.5, 65, 64.8, 65.2, 64.9, 64.9, 64.5]
+  await page.getByLabel('ファイルを選択').setInputFiles({
+    name: 'history.csv', mimeType: 'text/csv',
+    buffer: Buffer.from(weights.map(value => id + ',170,' + value).join('\r\n')),
+  })
+  await button(page, 'アップロード').click()
+  await expect(page.getByText('登録件数 10')).toBeVisible()
+  await button(page, '確 定').click()
+  await expect(page.getByRole('heading', { name: '健康情報一括登録完了' })).toBeVisible()
+  await page.goto('/top')
+  await expectChart(page, 10)
+  if (test.info().project.name === 'chromium-desktop') {
+    const viewport = page.viewportSize()!
+    for (const width of [320, 375, 390, 430, 768, 1024, 1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: viewport.height })
+      // 軸だけがリサイズされた状態を見逃さないよう、右端まで体重の線が届くことを確認する。
+      await expect.poll(() => page.locator('#chart').evaluate((canvas: HTMLCanvasElement) => {
+        if (document.documentElement.scrollWidth > window.innerWidth) return false
+        if (!canvas.width || Math.abs(canvas.width - canvas.parentElement!.clientWidth) > 1) return false
+        const x = Math.floor(canvas.width * 0.85)
+        const pixels = canvas.getContext('2d')!.getImageData(x, 0, canvas.width - x, canvas.height).data
+        for (let i = 0; i < pixels.length; i += 4) {
+          if (pixels[i]! < 30 && pixels[i + 1]! > 90 && pixels[i + 3]! > 220) return true
+        }
+        return false
+      }), { message: `体重グラフの右端 ${width}px` }).toBe(true)
+      if (process.env.DASHBOARD_TOP_SCREENSHOTS === 'true') {
+        await page.screenshot({ path: `target/top/${width}.png`, fullPage: true })
+      }
+    }
+    await page.setViewportSize(viewport)
+  }
+  await expectLayout(page)
+  const rows = page.locator('.ui-recent tbody tr')
+  await expect(rows).toHaveCount(5)
+  await expect(rows.locator('b')).toHaveText(['64.5', '64.9', '64.9', '65.2', '64.8'])
+  await expect(rows.locator('.ui-change span:not([data-lucide])')).toHaveText(['-0.4', '0.0', '-0.3', '+0.4', '-0.2'])
+  await expect(page.locator('#weight-trend path[stroke]')).toHaveAttribute('d', /^M.*C/)
+  await expect(link(page, 'すべて見る')).toHaveAttribute('href', '/healthinforeference/index')
+  await expect(page.locator('header [aria-current=page]')).toHaveText('ホーム')
+  await expect(page.locator('#chart-data [data-weight]').last()).toHaveAttribute('data-weight', '64.500')
+  await button(page, '標準体重').click()
+  await expectChart(page, 10)
+  await expect(button(page, '標準体重')).toHaveAttribute('aria-pressed', 'true')
 })
 
 async function openBatchRegistration(page: Page) {

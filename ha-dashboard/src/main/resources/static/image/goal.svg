@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 138 85" fill="none">
+<defs><linearGradient id="hill" x2="0.1" y2="1"><stop stop-color="#ffc58d"/><stop offset="1" stop-color="#ffefd9" stop-opacity=".5"/></linearGradient></defs>
+<path fill="#ffefd8" d="M1 77C18 76 29 54 48 56S71 67 87 61Q106 52 137 77Z"/>
+<path fill="url(#hill)" d="M9 78C34 73 48 72 63 60S84 36 98 38C113 41 121 68 137 78Z"/>
+<path stroke="#e98b41" stroke-width="2" stroke-dasharray="2.5 5.2" stroke-linecap="round" d="M9 67C37 39 51 64 69 55C82 49 78 40 97 38"/>
+<circle cx="8" cy="68" r="4" fill="#f69544"/><circle cx="97" cy="38" r="4" fill="#fff" stroke="#dd7b36" stroke-width="2"/>
+<path d="M97 34V3" stroke="#b66226" stroke-width="2.4" stroke-linecap="round"/>
+<path fill="#ff883e" d="M98 4C106 -2 117 12 127 5V23C114 28 108 16 98 22Z"/>
+</svg>

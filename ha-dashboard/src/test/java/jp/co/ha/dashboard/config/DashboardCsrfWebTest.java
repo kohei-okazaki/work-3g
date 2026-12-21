@@ -677,6 +677,29 @@ public class DashboardCsrfWebTest {
     }
 
     /**
+     * 同時刻の11件から新しい10件だけを取得し、目標達成と当日未登録を同時に表示する。
+     *
+     * @throws Exception
+     *     ログインまたはTOP画面の取得に失敗した場合
+     */
+    @Test
+    @Transactional
+    @Sql("/fixtures/dashboard-top-history.sql")
+    void displaysOnlyLatestTenOnTop() throws Exception {
+        login();
+        var response = mvc.perform(get("/top").session(session))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("needNotice", "Y"))
+                .andReturn().getResponse();
+        var html = Jsoup.parse(response.getContentAsString(StandardCharsets.UTF_8));
+        assertEquals("目標達成", html.select(".ui-goal .ui-caption").text());
+        assertEquals(10, html.select("#chart-data tbody tr").size());
+        assertEquals(10, html.select("#chart-data [data-weight=60.000]").size());
+        assertEquals(5, html.select(".ui-recent [data-status=20]").size());
+        assertEquals("20.8", html.select(".ui-stat:nth-child(2) .ui-metric").text());
+    }
+
+    /**
      * MySQLから目標と測定値を読み取ったTOP画面で、正しいPOSTのみがログアウトできることを確認する。
      *
      * @throws Exception

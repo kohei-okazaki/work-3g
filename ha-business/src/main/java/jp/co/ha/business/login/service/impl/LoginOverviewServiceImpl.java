@@ -29,7 +29,8 @@ public class LoginOverviewServiceImpl implements LoginOverviewService {
 
     /** トップ画面のグラフに表示する最新 10 件の検索条件 */
     private static final SelectOption SELECT_OPTION = new SelectOptionBuilder()
-            .orderBy("HEALTH_INFO_REG_DATE", DESC).limit(10).build();
+            .orderBy("HEALTH_INFO_REG_DATE", DESC)
+            .orderBy("SEQ_HEALTH_INFO_ID", DESC).limit(10).build();
     /** 最新の測定値と前回との差を表示するための最新 2 件の検索条件 */
     private static final SelectOption SELECT_OPTION_LATEST = new SelectOptionBuilder()
             .orderBy("HEALTH_INFO_REG_DATE", DESC).limit(2).build();

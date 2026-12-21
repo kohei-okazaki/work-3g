@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chartData, chartTick } from '../components/health-chart.ts'
+import { meterAngle, sparkline } from '../components/indicators.ts'
+import { calloutPosition, chartData, chartTick } from '../components/health-chart.ts'
 
 test('日時を再ソートせず、同じ日時の記録と欠損値を含めて3系列の順序と精度を維持する', () => {
   const data = chartData([
@@ -19,4 +20,21 @@ test('日時を再ソートせず、同じ日時の記録と欠損値を含め�
 test('横軸の日時は月日と時分の2行にし、形式が異なる場合は元の表示を保つ', () => {
   assert.deepEqual(chartTick('2024/02/29 00:01:02'), ['02/29', '00:01'])
   assert.equal(chartTick('12:30'), '12:30')
+})
+
+test('BMIメーターは10から40の半円に収め、範囲外でも針だけを端に固定する', () => {
+  assert.deepEqual([5, 10, 22, 25, 40, 50].map(meterAngle), [-90, -90, -18, 0, 90, 90])
+})
+
+test('体重のミニグラフで1件は中央、同値は水平、直近の点は右端に置く', () => {
+  assert.deepEqual(sparkline([61]), { path: 'M60 24', lastX: 60, lastY: 24 })
+  assert.deepEqual(sparkline([61, 61]), { path: 'M4 24 C60 24 60 24 116 24', lastX: 116, lastY: 24 })
+  assert.equal(sparkline([65, 64, 66]).lastY, 6)
+  assert.equal(sparkline([65, 66, 64]).lastY, 42)
+})
+
+test('最新値の吹き出しは隣の点より上に置き、上端では下に回す', () => {
+  assert.deepEqual(calloutPosition([100, 80, 110], 160), { top: 36, above: true })
+  assert.deepEqual(calloutPosition([12, 40], 160), { top: 56, above: false })
+  assert.deepEqual(calloutPosition([15, 150], 160), { top: 0, above: true })
 })

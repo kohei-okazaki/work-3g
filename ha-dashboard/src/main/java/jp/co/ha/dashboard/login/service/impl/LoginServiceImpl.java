@@ -3,15 +3,20 @@ package jp.co.ha.dashboard.login.service.impl;
 import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 import org.springframework.ui.Model;
 
 import jp.co.ha.business.login.service.LoginOverviewService;
-import jp.co.ha.common.util.CollectionUtil;
+import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.dashboard.healthinfo.dto.HealthInfoGraphModel;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoGraphService;
+import jp.co.ha.dashboard.login.dto.RecentRecord;
 import jp.co.ha.dashboard.login.service.LoginService;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.UserHealthGoal;
@@ -45,55 +50,93 @@ public class LoginServiceImpl implements LoginService {
 
     @Override
     public void populate(Long seqUserId, Model model) {
-        List<HealthInfo> recent = loginOverviewService.latest(seqUserId);
+        List<HealthInfo> history = loginOverviewService.graph(seqUserId);
         UserHealthGoal goal = loginOverviewService.goal(seqUserId);
+        model.addAttribute("today", DateTimeUtil.getSysDate()
+                .format(DateTimeFormatter.ofPattern("yyyy年M月d日（E）", Locale.JAPAN)));
         model.addAttribute("goalWeight", goal.getWeight());
-        if (CollectionUtil.isEmpty(recent)) {
+        model.addAttribute("goalWeightText", weightText(goal.getWeight()));
+        model.addAttribute("recentRecords", recentRecords(history));
+        if (history.isEmpty()) {
             model.addAttribute("latestHealthInfoNotExistMessage", "健康情報が未登録です。");
         } else {
-            HealthInfo latest = recent.getFirst();
+            HealthInfo latest = history.getFirst();
             model.addAttribute("latest", latest);
-            model.addAttribute("goalDiff", loginOverviewService.difference(goal.getWeight(), latest.getWeight()));
-            if (recent.size() > 1) {
-                BigDecimal previous = recent.get(1).getWeight();
-                BigDecimal diff = loginOverviewService.difference(previous, latest.getWeight()).abs();
-                model.addAttribute("diff", diff.signum() == 0 ? 0 : diff.stripTrailingZeros().toPlainString());
-                model.addAttribute("status", loginOverviewService.status(latest.getWeight(), previous).getValue());
-            }
+            model.addAttribute("bmiText", summary(latest.getBmi()));
+            model.addAttribute("standardWeightText", summary(latest.getStandardWeight()));
+            BigDecimal goalDiff = loginOverviewService.difference(goal.getWeight(), latest.getWeight());
+            model.addAttribute("goalDiff", goalDiff);
+            model.addAttribute("goalDiffText", signedWeight(goalDiff));
         }
-        putGraph(model, seqUserId);
+        healthInfoGraphService.putGraph(model, () -> {
+            var graph = new HealthInfoGraphModel();
+            for (HealthInfo entry : history.reversed()) {
+                graph.addHealthInfoRegDate(entry.getHealthInfoRegDate(), YYYYMMDDHHMMSS);
+                graph.addWeight(entry.getWeight());
+                graph.addBmi(entry.getBmi());
+                graph.addStandardWeight(entry.getStandardWeight());
+            }
+            return graph;
+        });
         if (loginOverviewService.needsNotice(seqUserId)) {
             model.addAttribute("needNotice", "Y");
         }
     }
 
     /**
-     * 健康情報グラフをModelに追加
+     * 表示外の6件目も比較に使い、先頭5件までの体重と前回比を作る。
      *
-     * @param model
-     *     計測結果の推移グラフを表示するトップ画面のモデル
-     * @param seqUserId
-     *     ユーザID
+     * @param history
+     *     登録日時とIDの降順で取得したグラフ対象の記録
+     * @return 最新の記録から並べた表示行
      */
-    private void putGraph(Model model, Long seqUserId) {
+    private List<RecentRecord> recentRecords(List<HealthInfo> history) {
+        var rows = new ArrayList<RecentRecord>();
+        for (int i = 0; i < Math.min(5, history.size()); i++) {
+            HealthInfo entry = history.get(i);
+            BigDecimal weight = entry.getWeight();
+            String change = null;
+            String status = null;
+            if (i + 1 < history.size()) {
+                BigDecimal previous = history.get(i + 1).getWeight();
+                change = signedWeight(loginOverviewService.difference(weight, previous));
+                status = loginOverviewService.status(weight, previous).getValue();
+            }
+            rows.add(new RecentRecord(entry.getHealthInfoRegDate(), weightText(weight), change, status));
+        }
+        return rows;
+    }
 
-        // 健康情報グラフを作成
-        healthInfoGraphService.putGraph(model, () -> {
+    /**
+     * 小数第1位と有効な桁を残した体重を返す。
+     *
+     * @param value
+     *     体重または体重差
+     * @return 指数表記を使わない表示値
+     */
+    private static String weightText(BigDecimal value) {
+        return value.setScale(Math.max(1, value.stripTrailingZeros().scale())).toPlainString();
+    }
 
-            // 健康情報を健康情報作成日時の降順で先頭10件を検索し、健康情報IDの昇順に並べ替え
-            HealthInfoGraphModel graphModel = new HealthInfoGraphModel();
-            loginOverviewService.graph(seqUserId).stream()
-                    .sorted((o1, o2) -> o1.getSeqHealthInfoId()
-                            .compareTo(o2.getSeqHealthInfoId()))
-                    .forEach(e -> {
-                        graphModel.addHealthInfoRegDate(e.getHealthInfoRegDate(),
-                                YYYYMMDDHHMMSS);
-                        graphModel.addWeight(e.getWeight());
-                        graphModel.addBmi(e.getBmi());
-                        graphModel.addStandardWeight(e.getStandardWeight());
-                    });
+    /**
+     * 正の差にも符号を付ける。
+     *
+     * @param value
+     *     丸め前の体重差
+     * @return 符号付きの差。ゼロは符号なし
+     */
+    private static String signedWeight(BigDecimal value) {
+        return (value.signum() > 0 ? "+" : "") + weightText(value);
+    }
 
-            return graphModel;
-        });
+    /**
+     * 要約用の数値を小数第1位までに丸める。
+     *
+     * @param value
+     *     BMIまたは標準体重
+     * @return 要約値または欠損を示すダッシュ
+     */
+    private static String summary(BigDecimal value) {
+        return value == null ? "—" : value.setScale(1, RoundingMode.HALF_UP).toPlainString();
     }
 }

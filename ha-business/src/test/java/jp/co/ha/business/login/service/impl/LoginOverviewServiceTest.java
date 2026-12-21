@@ -40,6 +40,8 @@ public class LoginOverviewServiceTest {
         assertTrue(overview.needsNotice(7L));
         assertSame(goal, overview.goal(7L));
         verify(search, times(2)).findBySeqUserId(eq(7L), any());
+        verify(search).findBySeqUserId(eq(7L), argThat(option -> option.getLimit() == 10
+                && "HEALTH_INFO_REG_DATE DESC,SEQ_HEALTH_INFO_ID DESC".equals(option.getOrderBy())));
         assertEquals(new BigDecimal("-0.02"), overview.difference(
                 new BigDecimal("60.00"), new BigDecimal("60.02")));
         assertEquals(HealthInfoStatus.EVEN, overview.status(BigDecimal.ONE, BigDecimal.ONE));
