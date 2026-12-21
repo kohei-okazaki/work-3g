@@ -14,6 +14,8 @@ import jakarta.validation.ValidatorFactory;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.springframework.context.support.StaticMessageSource;
@@ -64,13 +66,23 @@ public class HealthInfoRegistApiControllerTest {
     }
 
     /**
-     * テストモードを省略しても、身長・体重と利用者の識別情報が登録サービスに渡ることを確認する。
+     * テストモードを省略しても、整数部や小数部を丸めずに計測値と利用者の識別情報を渡す。
      *
+     * @param height
+     *     JSONの身長
+     * @param weight
+     *     JSONの体重
      * @throws Exception
      *     MVC によるリクエストの実行やリクエスト検証に失敗した場合
      */
-    @Test
-    void acceptsHeightAndWeightWithoutTestMode() throws Exception {
+    @ParameterizedTest
+    @CsvSource({
+            "170.5, 65.2",
+            "0, 0.000001",
+            "12345678901234567890, 65.12345678901234567890",
+            "170.0000, 0"
+    })
+    void acceptsHeightAndWeightWithoutTestMode(String height, String weight) throws Exception {
         HealthInfoRegistApiService service = mock(HealthInfoRegistApiService.class);
         HealthInfoRegistApiController controller = new HealthInfoRegistApiController(
                 new BeanValidator(validatorFactory.getValidator()),
@@ -84,8 +96,8 @@ public class HealthInfoRegistApiControllerTest {
                 .header("Api-Key", API_KEY)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"height": 170.5, "weight": 65.2}
-                        """))
+                        {"height": %s, "weight": %s}
+                        """.formatted(height, weight)))
                 .andExpect(status().isOk())
                 .andExpect(
                         content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
@@ -103,8 +115,8 @@ public class HealthInfoRegistApiControllerTest {
         assertAll(
                 () -> assertEquals(1L, request.getSeqUserId()),
                 () -> assertEquals(API_KEY, request.getApiKey()),
-                () -> assertEquals(new BigDecimal("170.5"), request.getHeight()),
-                () -> assertEquals(new BigDecimal("65.2"), request.getWeight()));
+                () -> assertEquals(new BigDecimal(height), request.getHeight()),
+                () -> assertEquals(new BigDecimal(weight), request.getWeight()));
     }
 
     /**

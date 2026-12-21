@@ -840,7 +840,7 @@ public class DashboardCsrfWebTest {
     }
 
     /**
-     * 上下限を含む確認内容を保存し、CSRF不正時は確定せず多重送信トークンも維持する。
+     * 上下限とその内側の小数を丸めず保存し、CSRF不正時は確定せず多重送信トークンも維持する。
      *
      * @param height
      *     身長の境界値
@@ -850,7 +850,7 @@ public class DashboardCsrfWebTest {
      *     登録画面の要求に失敗した場合
      */
     @ParameterizedTest
-    @CsvSource({ "1, 300", "300, 1" })
+    @CsvSource({ "1, 300", "300, 1", "1.001, 299.999", "299.999, 1.001" })
     void acceptsLimitsAndRejectsUnverifiedCompletion(String height, String weight)
             throws Exception {
         login();
@@ -890,6 +890,10 @@ public class DashboardCsrfWebTest {
     @CsvSource({
             "'', 65, height, 身長が未入力です",
             "170, '', weight, 体重が未入力です",
+            "0, 65, height, 身長が不正な値です",
+            "301, 65, height, 身長が不正な値です",
+            "170, 0, weight, 体重が不正な値です",
+            "170, 301, weight, 体重が不正な値です",
             "0.999, 65, height, 身長が不正な値です",
             "300.001, 65, height, 身長が不正な値です",
             "170, 0.999, weight, 体重が不正な値です",

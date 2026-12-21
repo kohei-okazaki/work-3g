@@ -300,6 +300,10 @@ public class HealthInfoWebTest {
             "'', 0, 2024-02-29, null, toHealthInfoRegDate",
             "'', 0, 2024-03-01, 2024-02-29, toHealthInfoRegDate",
             "'', 1, 2023-02-29, '', fromHealthInfoRegDate",
+            "'', 0, 2024/02/29, 2024-03-01, fromHealthInfoRegDate",
+            "'', 0, 2024-02-29, 2024-02-30, toHealthInfoRegDate",
+            "42, 0, '', 2024-02-29, fromHealthInfoRegDate",
+            "42, 1, 2024-02-29T00:00:00, '', fromHealthInfoRegDate",
             "123456789, 1, 2024-02-29, '', seqHealthInfoId",
             "abc, 1, 2024-02-29, '', seqHealthInfoId",
             "'', 2, 2024-02-29, 2024-03-01, healthInfoRegDateSelectFlag"

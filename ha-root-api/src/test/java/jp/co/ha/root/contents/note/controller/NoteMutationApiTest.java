@@ -125,13 +125,18 @@ public class NoteMutationApiTest {
     }
 
     /**
-     * メモ編集でも補助文字を含む30バイト超のタイトルを拒否して、既存データを維持する。
+     * メモ編集で補助文字を含む件名のUTF-8バイト数を検証し、超過時は検索も更新も行わない。
      *
+     * @param suffix
+     *     28バイトの補助文字列に追加する文字列
+     * @param expectedStatus
+     *     29・30バイトなら成功、31・32バイトなら入力エラー
      * @throws Exception
      *     MVCリクエストの実行に失敗した場合
      */
-    @Test
-    void rejectsOversizedUtf8TitleBeforeEditingNote() throws Exception {
+    @ParameterizedTest
+    @CsvSource({ "a, 200", "ab, 200", "あ, 400", "😀, 400" })
+    void checksUtf8TitleBeforeEditingNote(String suffix, int expectedStatus) throws Exception {
         var search = mock(RootUserNoteInfoSearchService.class);
         var update = mock(RootUserNoteInfoWriteService.class);
         var s3 = mock(AwsS3Component.class);
@@ -140,17 +145,31 @@ public class NoteMutationApiTest {
                         new NoteServiceTestFactory(update, search, s3, mock(SlackApiComponent.class)).edit());
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
-        mvc.perform(put("/api/root/note/54").principal(() -> "42")
+        var existing = new RootUserNoteInfo();
+        existing.setSeqRootLoginInfoId(42L);
+        existing.setS3Key("notes/existing.txt");
+        when(search.findById(54L)).thenReturn(Optional.of(existing));
+        String title = "😀".repeat(7) + suffix;
+
+        var response = mvc.perform(put("/api/root/note/54").principal(() -> "42")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"title":"%s","detail":"fixture note"}
-                        """.formatted("😀".repeat(8))))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.result").value("1"))
-                .andExpect(jsonPath("$.errors[0].message")
-                        .value("title must be at most 30 UTF-8 bytes"));
+                        """.formatted(title)))
+                .andExpect(status().is(expectedStatus));
 
-        verifyNoInteractions(search, s3, update);
+        if (expectedStatus == 400) {
+            response.andExpect(jsonPath("$.result").value("1"))
+                    .andExpect(jsonPath("$.errors[0].message")
+                            .value("title must be at most 30 UTF-8 bytes"));
+            verifyNoInteractions(search, s3, update);
+        } else {
+            response.andExpect(jsonPath("$.result").value("0"));
+            var persisted = ArgumentCaptor.forClass(RootUserNoteInfo.class);
+            verify(update).updateById(persisted.capture());
+            assertEquals(title, persisted.getValue().getTitle());
+            verify(s3).putFile("notes/existing.txt", "fixture note");
+        }
     }
 
     /**

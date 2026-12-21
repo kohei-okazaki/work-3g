@@ -15,6 +15,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.support.ResourceBundleMessageSource;
@@ -125,25 +126,35 @@ public class RestApiExceptionHandlerTest {
      *     MVCリクエストの実行に失敗した場合
      */
     @ParameterizedTest
-    @ValueSource(strings = { "", "{", "{\"height\":\"invalid\",\"weight\":60}" })
+    @ValueSource(strings = { "", "{", "{\"height\":\"invalid\",\"weight\":60}",
+            "{\"height\":true,\"weight\":60}", "{\"height\":170,\"weight\":[]}",
+            "{\"height\":{},\"weight\":60}" })
     void rejectsUnreadableBody(String body) throws Exception {
         assertError(register(body), "CE0002", "予期せぬエラーが発生しました");
         verifyNoInteractions(healthInfoRegistApiService);
     }
 
     /**
-     * 体重の明示的なnullと空文字が必須エラーとなり登録されないことを確認する。
+     * 計測値の欠落と、数値変換後に負数や指数表記になる入力を区別して登録前に拒否する。
      *
      * @param body
-     *     体重を設定していない登録要求
+     *     登録要求のJSON
+     * @param detail
+     *     違反した項目とその値を示すエラー詳細
      * @throws Exception
      *     MVCリクエストの実行に失敗した場合
      */
     @ParameterizedTest
-    @ValueSource(strings = { "{\"height\":170,\"weight\":null}",
-            "{\"height\":170,\"weight\":\"\"}" })
-    void rejectsMissingWeight(String body) throws Exception {
-        assertError(register(body), "CW0017", "weightが未設定です weight=");
+    @CsvSource(delimiter = '|', textBlock = """
+            {"height":null,"weight":65}      | heightが未設定です height=
+            {"height":170,"weight":null}     | weightが未設定です weight=
+            {"height":170,"weight":""}       | weightが未設定です weight=
+            {"height":170,"weight":"   "}    | weightが未設定です weight=
+            {"height":-1,"weight":65}        | heightが数値でありません height=-1
+            {"height":170,"weight":0.0000001}| weightが数値でありません weight=1E-7
+            """)
+    void rejectsInvalidMeasurements(String body, String detail) throws Exception {
+        assertError(register(body), "CW0017", detail);
         verifyNoInteractions(healthInfoRegistApiService);
     }
 
