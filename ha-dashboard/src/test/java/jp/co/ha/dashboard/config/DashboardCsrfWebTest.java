@@ -148,6 +148,48 @@ public class DashboardCsrfWebTest {
                 .build();
     }
 
+    /**
+     * TLS 終端後も通常・回復画面の CSRF とセッション認証を維持し、外部 URL を固定する。
+     *
+     * @param context ダッシュボードの Web コンテキスト
+     * @throws Exception 認証または画面の描画に失敗した場合
+     */
+    @Test
+    void preservesHttpsAfterTermination(@Autowired WebApplicationContext context) throws Exception {
+        String host = "dashboard.example.test";
+        String origin = "https://" + host;
+        String hsts = "Strict-Transport-Security";
+        var filter = DashboardConfig.albRequestFilter(host, new String[] { "10.0.1.0/24" });
+        var security = context.getBean("springSecurityFilterChain", FilterChainProxy.class);
+        var direct = MockMvcBuilders.webAppContextSetup(context).addFilters(filter, security).build();
+        direct.perform(get("/healthz")).andExpect(status().isOk()).andExpect(content().string(""))
+                .andExpect(header().doesNotExist(hsts)).andExpect(header().doesNotExist("Location"));
+        direct.perform(get("/login")).andExpect(status().isBadRequest());
+        mvc.perform(get("/login").secure(true).header("X-Forwarded-Proto", "https"))
+                .andExpect(header().doesNotExist(hsts));
+
+        mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(filter, security)
+                .defaultRequest(get("/").header("Host", host).header("X-Forwarded-Proto", "https")
+                        .header("X-Forwarded-Port", "443").header("X-Forwarded-For", "192.0.2.9, 192.0.2.10")
+                        .with(request -> {
+                            request.setRemoteAddr("10.0.1.5");
+                            request.setServerName(host);
+                            return request;
+                        }))
+                .build();
+        mvc.perform(get("/accountrecovery/index")).andExpect(status().isOk())
+                .andExpect(header().string(hsts, "max-age=86400"));
+        mvc.perform(post("/login").session(session)).andExpect(status().isForbidden());
+        login(origin);
+        verify(dashboardAuthenticationAttemptService).reserveLogin("member@example.test", "192.0.2.10");
+        mvc.perform(post("/logout").session(session).with(csrf()))
+                .andExpect(redirectedUrl(origin + "/login?isLogout=true"))
+                .andExpect(header().string(hsts, "max-age=86400"))
+                .andExpect(cookie().secure("JSESSIONID", true)).andExpect(cookie().maxAge("JSESSIONID", 0));
+        assertTrue(session.isInvalid());
+        mvc.perform(get("/top")).andExpect(redirectedUrl(origin + "/login"));
+    }
+
     /** エラー画面のHTTPステータスだけでは判別できない予期せぬ通知要求を検出する。 */
     @AfterEach
     void verifiesNoSlackNotification() {
@@ -1026,6 +1068,16 @@ public class DashboardCsrfWebTest {
      *     認証または画面の描画に失敗した場合
      */
     private void login() throws Exception {
+        login("");
+    }
+
+    /**
+     * 認証後に想定するオリジンへ遷移することを確認する。
+     *
+     * @param origin ALB 経由の公開オリジン。local は相対パスを使うため空文字列
+     * @throws Exception 認証または画面の描画に失敗した場合
+     */
+    private void login(String origin) throws Exception {
         var user = new DashboardUserInfo();
         user.setSeqUserId(42L);
         user.setMailAddress("member@example.test");
@@ -1046,7 +1098,7 @@ public class DashboardCsrfWebTest {
         }).param("_csrf", token(input, "/login"))
                 .param("mailAddress", user.getMailAddress())
                 .param("password", "Example123-テスト用入力"))
-                .andExpect(redirectedUrl("/top"))
+                .andExpect(redirectedUrl(origin + "/top"))
                 .andExpect(authenticated().withUsername("42"));
         assertNotEquals(anonymousId, session.getId());
         assertEquals(42L, session.getAttribute("seqUserId"));

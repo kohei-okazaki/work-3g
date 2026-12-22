@@ -328,9 +328,18 @@ variable "bootstrap_ecs_services" {
 }
 
 variable "health_info_dashboard_url" {
-  description = "HEALTHINFO_DASHBOARD_URLの任意の上書き値"
+  description = "Dashboard の公開 HTTPS URL。環境ドメイン指定時は空で自動設定"
   type        = string
   default     = ""
+  nullable    = false
+
+  validation {
+    condition = var.health_info_dashboard_url == "" || (
+      can(regex("^https://([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]{2,63}/$", var.health_info_dashboard_url)) &&
+      (var.environment_domain == "" || var.health_info_dashboard_url == "https://dashboard.${var.environment_domain}/")
+    )
+    error_message = "health_info_dashboard_url は末尾 / 付きの HTTPS URL を指定してください。環境ドメイン指定時は dashboard の公開 URL に一致させてください。"
+  }
 }
 
 variable "athena_result_expiration_days" {

@@ -10,7 +10,7 @@
 - [x] [No.2 #1381](https://github.com/kohei-okazaki/work-3g/issues/1381) Phase 1。[dev](../../../../ha-infra/terraform/01_applications/environments/dev/) と [modules](../../../../ha-infra/terraform/01_applications/modules/) の Provider、既存公開ゾーン参照、両 ACM を実装。新規・既存 ARN・検証レコード重複・入力不足・別リージョンを検証。AC-01。
 - [x] [No.3 #1382](https://github.com/kohei-okazaki/work-3g/issues/1382) Phase 2・3・7。ALB、SG、ECS、Alias、出力と旧変数を変更。[Terraform テスト](../../../../ha-infra/terraform/01_applications/modules/tests/)で初回・更新・ON/OFF・希望数・API 公開有無・管理 CIDR 空を組み合わせる。AC-01・AC-02・AC-05・AC-06。
 - [x] [No.4 #1383](https://github.com/kohei-okazaki/work-3g/issues/1383) Phase 4。専用 S3・OAC・CloudFront・Alias を定義し、[SPA](../../../../ha-root-front/) の直リンク、欠落資材、ALB 非依存性をローカルで確認。配布保留。AC-01・AC-03・AC-06。
-- [ ] [No.5 #1384](https://github.com/kohei-okazaki/work-3g/issues/1384) Phase 5。No.3 後に Dashboard、API、共通設定を変更。信頼外の Host・転送ヘッダー、Cookie、メール URL、ヘルスチェック、local の HTTP をテスト。AC-04・AC-05。
+- [x] [No.5 #1384](https://github.com/kohei-okazaki/work-3g/issues/1384) Phase 5。No.3 後に Dashboard、API、共通設定を変更。信頼外の Host・転送ヘッダー、Cookie、メール URL、ヘルスチェック、local の HTTP をテスト。AC-04・AC-05。
 - [ ] [No.6 #1385](https://github.com/kohei-okazaki/work-3g/issues/1385) Phase 5。No.4・5 後に管理画面と管理 API を組み合わせ、URL 拒否、CORS、セッション更新・失効、CSRF と再ログインを検証。AC-04・AC-05。
 - [ ] [No.7 #1386](https://github.com/kohei-okazaki/work-3g/issues/1386) Phase 6。No.3 後に Cloud Map、SG、Batch、Track、RDS・Flyway・運用ツールを再照合。署名拒否と接続ごとの TLS を確認。AC-05。
 - [ ] [No.8 #1387](https://github.com/kohei-okazaki/work-3g/issues/1387) Phase 8。No.4・6・7 後に [CD](../../../../ha-infra/cd/) と外部アクションを調整。S3 配布・無効化の順序、失敗時の停止、[ECS 配布テスト](../../../../ha-infra/cd/test_deploy_ecs.py)を確認。AC-03・AC-06。
@@ -87,6 +87,25 @@ Trivy 0.77.0 の結果を記載する。既定の `python3 ha-tools/scripts/veri
 - 専用 KMS 鍵と対象 Distribution への復号許可で AWS-0132 を解消。再検査は `--exit-code=10` で終了コード 10、`target/security/root-front-enabled.json` に記録。
 - **配布保留**。AWS-0011（High）は親 Issue の対象外の WAF がないことによる。静的な GET・HEAD、正規 Host、OAC、S3 の読取範囲制限は維持する。これらは WAF の代替機能をすべて提供しない。管理 API の認証とは別に、過剰なリクエストや配信費用のリスクを配布前に再評価する。例外承認・承認者・期限は未設定。
 - 追加の AWS-0010（Medium、CloudFront アクセスログ）と AWS-0089（Low、S3 アクセスログ）は、利用者識別子を含む URL の保管先、閲覧者、保管期限を決めてから導入を判断する。既存指摘の対象は No.2 の記録と同じ。
+
+## No.5 の確認記録
+
+- AC-04・05 の Dashboard と一般 API が対象。dev の [転送処理](../../../../ha-common/src/main/java/jp/co/ha/common/web/filter/AlbRequestFilter.java) と [テスト](../../../../ha-common/src/test/java/jp/co/ha/common/web/filter/AlbRequestFilterTest.java) は実接続元、Host、HTTPS、ポート、転送ヘッダーの重複・競合、回数制限に使う IP を確認する。[Dashboard](../../../../ha-dashboard/src/test/java/jp/co/ha/dashboard/config/DashboardCsrfWebTest.java) はフォーム認証・CSRF・失効・HSTS、[一般 API](../../../../ha-api/src/test/java/jp/co/ha/api/config/ApiConfigTest.java) は専用コネクターとセッション非生成を確認する。
+- 隔離 Compose でテスト用 MySQL、一時鍵を返すローカル SSM 代替、合成利用者を使用。local の HTTP 8080 でログイン・ID 変更・トップ表示・CSRF 拒否・ログアウト・失効、コンテナ間 HTTP 8081 の liveness を確認。dev でも ALB 相当の要求で公開 HTTPS への遷移、Secure・HttpOnly・SameSite=Lax、HSTS 1 日、Host 偽装の拒否を確認した。一般 API の内部 80 と監視 8081 はどちらも 200・UP。実 AWS の TLS・SG・DNS、メール配送、起動猶予は未確認。
+- [Terraform の試験](../../../../ha-infra/terraform/01_applications/modules/tests/public_alb.tftest.hcl)で一般 API の TG・ECS・SG を 8081 に揃え、内部 80 と区別した。ALB 停止時の URL 保持と不正な明示値の拒否も確認した。[切替手順](../../../../ha-infra/terraform/README.md#共有-alb-の切り替え)に従い、No.6 で管理 API の信頼経路を分離するまで公開しない。
+
+### No.5 の IaC 検査
+
+Trivy 0.77.0 で 2026-12-22 に検査した。標準の `python3 ha-tools/scripts/verification/security.py iac` は終了コード 0、No.2 の表と同一の Medium 7・Low 18、その他 0。レポートは `target/security/` の対象別 JSON と XML。既存の Medium は対象資源と対策要否を AWS 反映前に再確認する。
+
+追加検査ではモジュールの .tf だけを一時ディレクトリにコピーし、[ALB テスト](../../../../ha-infra/terraform/01_applications/modules/tests/public_alb.tftest.hcl)の共通入力に `enable_public_api=true`、`publish_alb_dns=true`、`api_allowed_cidrs=["192.0.2.1/32"]` を加えた。[配信有効時と同じ Trivy コマンド](../../../../ha-infra/terraform/README.md#管理画面を有効にした検査)で比較した。標準とは別条件のため件数は合算しない。
+
+| ALB 有効のアプリ基盤 | Critical | High | Medium | Low | 不明 | 終了コード | target/security/ のレポート |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 変更前 `0954dbd34` | 1 | 1 | 6 | 14 | 0 | 10 | `issue1384-alb-before.json` |
+| No.5 | 1 | 1 | 6 | 14 | 0 | 10 | `issue1384-alb-on.json` |
+
+**配布保留**。22 件すべて重要度・検査 ID・対象資源は同一。公開 ALB（AWS-0053）は接続元 CIDR とホスト・パスを限定し、HTTP リスナー（AWS-0054）は正規 HTTPS への 301 と 404 だけを返す。初回の平文通信は盗聴・改変のリスクが残る。公開 URL とメールには最初から HTTPS を用いる。親 Issue の公開・転送要件を変更するか、代替対策を含む例外を承認するかは反映前に判断し、再検査する。今回の指摘に対する例外承認・期限・承認者は未設定。
 
 ## 利用者による AWS 確認
 

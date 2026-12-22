@@ -25,7 +25,7 @@ locals {
       cidrs             = var.api_allowed_cidrs
       priority          = 300
       security_group_id = aws_security_group.api_task.id
-      port              = local.api_container_port
+      port              = local.api_alb_port
       base_path         = "/api/"
       health_path       = "/actuator/health/liveness"
       grace_seconds     = 120
@@ -60,6 +60,8 @@ resource "aws_lb" "public" {
   subnets                    = aws_subnet.public[*].id
   security_groups            = [aws_security_group.public_alb[0].id]
   drop_invalid_header_fields = true
+  xff_header_processing_mode = "append"
+  enable_xff_client_port     = false
 
   depends_on = [aws_route_table_association.public]
 

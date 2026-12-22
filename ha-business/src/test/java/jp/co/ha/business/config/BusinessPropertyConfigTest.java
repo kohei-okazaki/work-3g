@@ -103,6 +103,7 @@ public class BusinessPropertyConfigTest {
     @Test
     void devUsesInternalApiEnvironmentVariablesWithoutDefaults() throws IOException {
         assertThat(loadSettings("dev"))
+                .containsEntry("healthinfo.dashboard.url", "${HEALTHINFO_DASHBOARD_URL:}")
                 .containsEntry("healthinfo.api.url", "${HEALTHINFO_API_URL}")
                 .containsEntry("root.api.url", "${ROOT_API_URL}")
                 .containsEntry("healthinfo.track.api.url", "${HEALTHINFO_TRACK_API_URL}");
@@ -118,6 +119,7 @@ public class BusinessPropertyConfigTest {
     void localDefaultsToLocalhost() throws IOException {
         withSettings(loadSettings("local")).run(context -> {
             var healthInfo = context.getBean(HealthInfoProperties.class);
+            assertThat(healthInfo.healthInfoDashboardUrl()).isEqualTo("http://localhost:8080/");
             assertThat(healthInfo.healthInfoApiUrl()).isEqualTo("http://localhost:8081/api/");
             assertThat(healthInfo.rootApiUrl()).isEqualTo("http://localhost:8082/api/root/");
             assertThat(healthInfo.trackApiUrl()).isEqualTo("http://localhost:8086/api/");
@@ -160,12 +162,15 @@ public class BusinessPropertyConfigTest {
     @ValueSource(strings = { "local", "dev" })
     void bindsExplicitOverrides(String profile) throws IOException {
         withSettings(loadSettings(profile))
-                .withPropertyValues("aws.region=us-east-42",
+                .withPropertyValues("HEALTHINFO_DASHBOARD_URL=https://dashboard.dev.example.test/",
+                        "aws.region=us-east-42",
                         "aws.s3.connection.timeout=0",
                         "aws.ses.stubflag=false",
                         "healthinfo.track.api.db.migrate.flg=false")
                 .run(context -> {
                     var aws = context.getBean(AwsProperties.class);
+                    assertThat(context.getBean(HealthInfoProperties.class).healthInfoDashboardUrl())
+                            .isEqualTo("https://dashboard.dev.example.test/");
                     assertThat(aws.region().id()).isEqualTo("us-east-42");
                     assertThat(aws.s3ConnnectionTimeout()).isZero();
                     assertThat(aws.sesStubFlag()).isFalse();

@@ -34,7 +34,7 @@
 | 一般ブラウザ → Dashboard | タスク HTTP 80 を全 IPv4 に許可 | `dashboard` HTTPS 443 → ALB → HTTP 80 | [セッション・CSRF](../../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/config/DashboardConfig.java)、[Secure Cookie](../../../../ha-dashboard/src/main/resources/application-dev.yml) | 3、5 |
 | 管理ブラウザ → 管理画面 | [配布手順](../../../../ha-infra/terraform/README.md)は外部管理 S3。親 Issue は Website HTTP 80 を想定、実 URL・TLS 不明 | `root` HTTPS 443 → CloudFront → 非公開 S3 REST HTTPS 443 | 静的取得は公開、S3 読取は OAC。[生成工程](../../../../ha-infra/cd/buildspec-ha-root-front-cd-dev.yml) | 4、8 |
 | 管理ブラウザ → 管理 API | [画面は HTTPS 必須](../../../../ha-root-front/env.dev.js)。タスクは CIDR 指定時 HTTP 80、TLS 終端不明 | `root-api` HTTPS 443 → ALB → HTTP 80 `/api/root/`、許可元のみ | [CORS・認可・CSRF](../../../../ha-root-api/src/main/java/jp/co/ha/root/config/WebSecurityConfig.java)、[ROOTSESSION](../../../../ha-root-api/src/main/resources/application.yml) | 3、6、8 |
-| 外部クライアント → API | CIDR 指定時タスク HTTP 80 | 明示時だけ `api` HTTPS 443 → ALB → HTTP 80 `/api/` | [Api-Key と利用者の照合](../../../../ha-business/src/main/java/jp/co/ha/business/healthinfo/service/impl/HealthApiAccessServiceImpl.java) | 3、5 |
+| 外部クライアント → API | CIDR 指定時タスク HTTP 80 | 明示時だけ `api` HTTPS 443 → ALB → HTTP 8081 `/api/` | [Api-Key と利用者の照合](../../../../ha-business/src/main/java/jp/co/ha/business/healthinfo/service/impl/HealthApiAccessServiceImpl.java) | 3、5 |
 | Dashboard・Batch → API | HTTP `ha-api.N:80/api/{id}/healthinfo` | 内部限定で維持 | [Dashboard の送信](../../../../ha-business/src/main/java/jp/co/ha/business/healthinfo/service/impl/HealthSubmissionServiceImpl.java)と[ファイル取込](../../../../ha-batch/src/main/java/jp/co/ha/batch/healthInfoFileRegist/HealthInfoFileRegistWriter.java)は登録専用の一時キー | 5、7 |
 | Batch → API・管理 API | HTTP `ha-api.N:80`、`ha-root.N:80` | 内部監視を維持 | [各 Tasklet](../../../../ha-batch/src/main/java/jp/co/ha/batch/healthcheck/) が基底パスを `/actuator/health/liveness` に置換。認証不要 | 3、7 |
 | Batch → Track | HTTP `ha-track.N:80/api/healthinfo/`、別途 CIDR で直接受信可 | Batch からのみ。外部経路廃止 | [Writer](../../../../ha-batch/src/main/java/jp/co/ha/batch/healthInfoMigrate/HealthInfoMigrateWriter.java)、[HMAC 署名](../../../../ha-business/src/main/java/jp/co/ha/business/api/track/HealthInfoMigrateApi.java)、[許可ホスト](../../../../ha_track/ha_track/settings.py) | 3、7 |
@@ -64,7 +64,7 @@
 - [ネットワーク](../../../../ha-infra/terraform/01_applications/modules/network.tf)の `0.0.0.0/0` は経路表の宛先。ECS の `assign_public_ip = true`、Batch の `assignPublicIp=ENABLED` は維持する。踏み台の公開 IP と条件付き SSH 22 はアプリの入口と分ける。
 - [モジュール出力](../../../../ha-infra/terraform/01_applications/modules/outputs.tf)と [dev 出力](../../../../ha-infra/terraform/01_applications/environments/dev/outputs.tf) の `root_api_public_url_command`・`track_public_url_command` は先頭タスクの ENI から IP を引き HTTP URL を作る。No.3 で両層から廃止する。`dashboard_health_info_api_url` は API の内部 URL。`api_internal_base_url`、`root_api_internal_base_url`、`track_internal_base_url` とともに残す。
 - [dev のプロパティ](../../../../ha-business/src/main/resources/dev/healthInfo.properties)内の Elastic Beanstalk URL は仮置きのため移行対象から除く。ECS は Dashboard と Batch に `HEALTHINFO_API_URL`、Batch に `ROOT_API_URL`・`HEALTHINFO_TRACK_API_URL` を渡す。No.5・7 で[実際のバインド先](../../../../ha-business/src/main/java/jp/co/ha/business/io/file/properties/HealthInfoProperties.java)をテストする。Cloud Map の `ha-root` を `ha-root-api` に読み替えない。
-- Dashboard のみ `health_info_dashboard_url` が空でないとき `HEALTHINFO_DASHBOARD_URL` を受け取る。[登録通知](../../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/healthinfo/service/impl/HealthInfoMailServiceImpl.java)はその基底に `healthinforeference/index` を連結し、[再設定通知](../../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/user/service/impl/RecoveryMailDeliveryServiceImpl.java)は HTTPS を検証し `accountrecovery/edit/…` を使用する。[メールテンプレート](../../../../ha-business/src/main/resources/templates/mail-templates/)も参照。空設定の旧 HTTP や Compose の `http://ha-dashboard:8080/` は再設定メールに使えず、コンテナ名も通常のブラウザからは解決できない。local の検証のために [HTTP 拒否](../../../../ha-dashboard/src/test/java/jp/co/ha/dashboard/user/service/impl/RecoveryMailDeliveryServiceTest.java)を緩めない。
+- No.5 では Dashboard の `HEALTHINFO_DASHBOARD_URL` に公開ドメインから導出した HTTPS URL を渡す。公開名がなければ `health_info_dashboard_url` の明示値を使い、両方なければリンクを送らない。[登録通知](../../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/healthinfo/service/impl/HealthInfoMailServiceImpl.java)はその基底に `healthinforeference/index` を連結し、[再設定通知](../../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/user/service/impl/RecoveryMailDeliveryServiceImpl.java)は HTTPS を検証し `accountrecovery/edit/…` を使用する。[メールテンプレート](../../../../ha-business/src/main/resources/templates/mail-templates/)も参照。Compose の `http://ha-dashboard:8080/` は再設定メールに使えず、コンテナ名も通常のブラウザからは解決できない。local の検証のために [HTTP 拒否](../../../../ha-dashboard/src/test/java/jp/co/ha/dashboard/user/service/impl/RecoveryMailDeliveryServiceTest.java)を緩めない。
 - 管理 API の [dev 設定](../../../../ha-root-api/src/main/resources/application-dev.yml)にも localhost が残る。`FRONT_URL` とフロント生成時の `API_BASE_URL` は用途が異なる。[フッター](../../../../ha-root-front/components/AppFooter.vue)の HTTP Website は資料サイトへのリンクであり、管理画面の配布先を示す証拠にはならない。No.6・10 で正規のリンク先を確認する。
 
 ## dev の移行先
@@ -88,7 +88,7 @@ flowchart TB
   subgraph VPC["東京 VPC"]
     L["共有 ALB 1台 TLS 終端"] -->|ALB SG から HTTP 80| D["Dashboard"]
     L -->|HTTP 80| R["管理 API"]
-    L -->|公開時 HTTP 80| A["API"]
+    L -->|公開時 HTTP 8081| A["API"]
     D -->|Cloud Map HTTP 80| A
     B["Batch"] -->|登録・監視 HTTP 80| A
     B -->|監視 HTTP 80| R
@@ -114,7 +114,7 @@ flowchart TB
 
 ### No.2〜8 の共有設定案
 
-No.2 の入力 5 件と出力 3 件は[実装済み](../../../../ha-infra/terraform/README.md#公開証明書の準備)。No.3 で ALB の作成、公開範囲、Alias、状態出力を実装した。No.4 で [S3、OAC、CloudFront と管理画面の Alias](../../../../ha-infra/terraform/README.md#管理画面の-https-配信)を実装した。No.5 以降は設計案。dev ルートから子へ同名で渡し、出力も両層で揃える。`app_env` は既存値を使用し、環境を含む `environment_domain` に二重で付加しない。
+No.2 の入力 5 件と出力 3 件は[実装済み](../../../../ha-infra/terraform/README.md#公開証明書の準備)。No.3 で ALB の作成、公開範囲、Alias、状態出力を実装した。No.4 で [S3、OAC、CloudFront と管理画面の Alias](../../../../ha-infra/terraform/README.md#管理画面の-https-配信)を実装した。No.5 で Dashboard の URL 導出と一般 API の ALB 専用ポートを実装した。No.6 以降は設計案。dev ルートから子へ同名で渡し、出力も両層で揃える。`app_env` は既存値を使用し、環境を含む `environment_domain` に二重で付加しない。
 
 | 入力名と既定値 | 判定と出力 | No. |
 | --- | --- | --- |
@@ -140,8 +140,8 @@ No.2 の入力 5 件と出力 3 件は[実装済み](../../../../ha-infra/terraf
 ### 公開時の判定
 
 1. ALB の SG は 80・443 のみ。443 は TLS 1.2 以上、80 は許可ホストだけ HTTPS へ転送する。両方で [Host と source-ip](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/rule-condition-types.html) をサービス別に判定し、未知 Host・許可外は固定エラー。機密情報は最初から HTTPS で送る。ターゲットへの送信は対象 SG の 80 に限定し、外部からの監視用パスは転送しない。 CloudFront も HTTP を HTTPS に転送し、画面用の証明書とレスポンスヘッダーを設定する。
-2. 管理 API と API の ALB ヘルスチェック候補は `GET /actuator/health/liveness`、成功は 200 のみ。[管理 API テスト](../../../../ha-root-api/src/test/java/jp/co/ha/root/config/WebSecurityConfigTest.java)と [API テスト](../../../../ha-api/src/test/java/jp/co/ha/api/healthcheck/ActuatorHealthTest.java)を参照。DB 障害は別に確認する。[Dashboard](../../../../ha-dashboard/src/main/resources/application.yml) は `management.server.port=-1`。No.5 で最小応答 `GET /healthz` を候補に 200 を検証するまで関連付けない。ログイン転送は不可。No.3 は Dashboard を Flyway 込み 300 秒、両 API を 120 秒と仮定した。No.5・6 で起動時間とホスト検証を確認してから有効化する。
-3. No.5・6 は Spring Boot 4.2.0 と Tomcat で `server.forward-headers-strategy` の適用可否、信頼するプロキシとヘッダーの上書きをテストする。公開 Host を固定し、別タスクや外部からの転送ヘッダーを信用しない。dev のみ各 HTTPS 応答元で HSTS の期間を決め、親ドメインや全サブドメインに広げない。内部 HTTP を一括転送しない。
+2. 管理 API と API の ALB ヘルスチェック候補は `GET /actuator/health/liveness`、成功は 200 のみ。[管理 API テスト](../../../../ha-root-api/src/test/java/jp/co/ha/root/config/WebSecurityConfigTest.java)と [API テスト](../../../../ha-api/src/test/java/jp/co/ha/api/healthcheck/ActuatorHealthTest.java)を参照。DB 障害は別に確認する。[Dashboard](../../../../ha-dashboard/src/main/resources/application.yml) は `management.server.port=-1`。No.5 の `GET /healthz` は本文なしの 200 を返す。ログイン転送は不可。No.3 は Dashboard を Flyway 込み 300 秒、両 API を 120 秒と仮定した。No.5・6 で起動時間とホスト検証を確認してから有効化する。
+3. No.5 は Spring Boot の `server.forward-headers-strategy: none` で自動処理を止める。dev のみ [AlbRequestFilter](../../../../ha-common/src/main/java/jp/co/ha/common/web/filter/AlbRequestFilter.java) で ALB 専用 SG・ポートを前提に接続元 CIDR、正規 Host、HTTPS・443 を検証する。競合ヘッダーは 400 とし、ALB が末尾に追加した実 IP だけを回数制限に渡す。Spring の ForwardedHeaderFilter が転送情報を一度だけ適用し、Spring Security が検証済みの HTTPS に限り HSTS を 86400 秒（サブドメイン・preload なし）付ける。監視と内部 HTTP は転送情報を除去する。No.6 の管理 API も内部 80 と ALB の受信ポートを SG で分離してから適用し、CORS・セッション・CSRF を両経路で確認する。
 4. Dashboard・管理 API の Cookie は Secure、HttpOnly、SameSite=Lax、ホスト限定。local は Secure を外す。管理 API は Path `/api/root`。`GET /api/root/session`、Cookie 付きリクエスト、更新時の `X-CSRF-TOKEN`、ログアウト失効を維持する。[preflight](https://docs.spring.io/spring-security/reference/servlet/integrations/cors.html) は認証前に判定し、許可 Origin、GET・POST・PUT・DELETE、Content-Type と CSRF ヘッダーに絞る。一般 API にはセッション認証を追加しない。
 5. [Dashboard のログイン設計](../../03_design/01_dashboard/設計書_1.0.ログイン機能.md)と[管理 API の認証](../../../../ARCHITECTURE.md)ではセッションをプロセス内に保持する。複数タスクで継続利用できると仮定しない。切替時の再ログインを告知し、複数台なら振り分けの固定とタスク交代時の失効を検証する。ALB などのログに再設定リンクのクエリや認証情報を残さない。
 

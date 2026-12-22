@@ -170,6 +170,10 @@ resource "aws_ecs_task_definition" "api" {
         {
           containerPort = local.api_container_port
           protocol      = "tcp"
+        },
+        {
+          containerPort = local.api_alb_port
+          protocol      = "tcp"
         }
       ]
 
@@ -215,7 +219,7 @@ resource "aws_ecs_service" "api" {
     content {
       target_group_arn = load_balancer.value.arn
       container_name   = local.service_containers["ha-api"]
-      container_port   = local.api_container_port
+      container_port   = local.api_alb_port
     }
   }
 

@@ -71,6 +71,7 @@ public class DashboardConfigTest {
                 .run(context -> {
                     assertNull(context.getStartupFailure());
                     var env = context.getEnvironment();
+                    assertEquals("none", env.getRequiredProperty("server.forward-headers-strategy"));
                     assertEquals("30m", env.getRequiredProperty("server.servlet.session.timeout"));
                     assertEquals("8h", env.getRequiredProperty("dashboard.session.absolute-timeout"));
                     assertEquals("cookie", env.getRequiredProperty("server.servlet.session.tracking-modes"));
@@ -237,13 +238,21 @@ public class DashboardConfigTest {
                     assertNull(redirect.getHeader("Strict-Transport-Security"));
                     for (String path : new String[] { "/login", "/healthinfo/input", "/accountrecovery/index" }) {
                         var request = request(path);
-                        request.setSecure(true);
+                        request.setServerName("dashboard.example.test");
+                        request.setRemoteAddr("10.0.1.5");
+                        request.addHeader("Host", "dashboard.example.test");
+                        request.addHeader("X-Forwarded-Proto", "https");
+                        request.addHeader("X-Forwarded-Port", "443");
+                        request.addHeader("X-Forwarded-For", "192.0.2.35");
                         request.setMethod("POST");
                         var response = new MockHttpServletResponse();
-                        filters.doFilter(request, response, new MockFilterChain());
+                        var alb = DashboardConfig.albRequestFilter("dashboard.example.test",
+                                new String[] { "10.0.1.0/24" });
+                        alb.doFilter(request, response,
+                                (req, res) -> filters.doFilter(req, res, new MockFilterChain()));
                         assertEquals(403, response.getStatus());
                         assertSecurityHeaders(response, reportOnly);
-                        assertEquals("max-age=31536000 ; includeSubDomains",
+                        assertEquals("max-age=86400",
                                 response.getHeader("Strict-Transport-Security"));
                     }
                     var plain = new MockHttpServletResponse();

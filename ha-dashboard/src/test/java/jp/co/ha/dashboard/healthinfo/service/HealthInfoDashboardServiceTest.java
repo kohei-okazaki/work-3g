@@ -188,6 +188,21 @@ public class HealthInfoDashboardServiceTest {
     }
 
     /**
+     * 公開 URL の未設定時は宛先を取得せずメールも送信しない。
+     *
+     * @throws BaseException メールの準備処理に失敗した場合
+     */
+    @Test
+    void skipsMailWithoutDashboardUrl() throws BaseException {
+        var users = mock(DashboardUserService.class);
+        var ses = mock(AwsSesComponent.class);
+        var properties = mock(HealthInfoProperties.class);
+        when(properties.healthInfoDashboardUrl()).thenReturn("");
+        new HealthInfoMailServiceImpl(users, ses, properties).sendHealthInfoMail(new HealthInfoRegistApiResponse());
+        verifyNoInteractions(users, ses);
+    }
+
+    /**
      * 登録応答から宛先、計測値と詳細のURLをメールテンプレートに設定することを確認する。
      *
      * @throws BaseException

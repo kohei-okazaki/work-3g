@@ -53,6 +53,10 @@ public class HealthInfoMailServiceImpl implements HealthInfoMailService {
     public void sendHealthInfoMail(HealthInfoRegistApiResponse apiResponse)
             throws BaseException {
 
+        // 公開ドメインの準備前は空のリンクをメールに載せない。
+        if (properties.healthInfoDashboardUrl().isBlank()) {
+            return;
+        }
         Long seqUserId = apiResponse.getDashboardUserResponse().seqUserId();
         String to = dashboardUserService.findById(seqUserId).get().getMailAddress();
         String titleText = "健康情報登録完了メール"

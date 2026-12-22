@@ -45,6 +45,7 @@ Node.js 24 と管理画面の依存パッケージを準備し、リポジトリ
   - 既存の Route 53 公開ゾーンに新規発行分の検証 CNAME を作成。証明書と検証レコードは ALB 停止中も維持する。
 - [共有 ALB](README.md#共有-alb-の切り替え)（任意）
   - 公開サブネット 2 AZ 以上に最大 1 台。Host・接続元・パスを 80 と 443 の両方で照合し、対象ごとに IP 型 TG を用意する。公開 A Alias は `publish_alb_dns` で追加する。
+  - ALB から Dashboard・管理 API へは HTTP 80、一般 API へは HTTP 8081。一般 API の `api_container_port` は Cloud Map 用の 80 を維持する。Dashboard のメール URL は `environment_domain` から導出し、ALB の稼働状態に依存しない。
   - `public_alb_enabled` は作成状態、`public_fqdns` は設定名、`public_endpoints` は公開 Alias のある URL を示す。停止中にタスク IP を出力することはない。
 - [管理画面の HTTPS 配信](README.md#管理画面の-https-配信)（任意）
   - `enable_root_front` で専用の非公開 S3、KMS、CloudFront、OAC、レスポンスヘッダー、画面 URL 補完用の Function を作成する。ALB とは別に `publish_root_front_dns` で A・AAAA Alias を公開する。
@@ -87,7 +88,7 @@ RDS用Security GroupはMySQLの接続元だけを許可し、送信ルールは�
 | `internal_app_client` | API・管理API・Trackのグループ宛てにそれぞれのHTTPポート。S3と `ecs`・`java` の宛先にTCP 443 |
 | `track_task` | DynamoDB、S3と `ecs` の宛先にTCP 443 |
 | `bastion` | RDS宛てにTCP 3306、パッケージ取得用のS3にTCP 80・443、`bastion` の宛先にTCP 443 |
-| `public_alb` | 公開対象のタスク SG 宛て TCP 80。監視も同じポートを使う |
+| `public_alb` | 公開対象のタスク SG 宛てに Dashboard・管理 API は TCP 80、一般 API は TCP 8081。監視も各転送先と同じポートを使う |
 | `batch_client` | 送信ルールなし。Batch を識別するために付与する |
 | `dashboard_ingress`、`api_task`、`root_api_task` | 送信ルールなし。Javaタスクは上記の共有グループから送信 |
 

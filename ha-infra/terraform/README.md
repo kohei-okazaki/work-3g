@@ -77,6 +77,8 @@ existing_cloudfront_certificate_arn = ""
 
 ## 共有 ALB の切り替え
 
+**配布保留（#1384）**　[ALB 有効時の追加検査](../../ha-docs/content/04_plans/1293/tasks.md#no5-の確認記録)で、公開 ALB と HTTP リスナーに既存の High・Critical 指摘がある。80 は許可したホスト・パス・送信元からの HTTPS 転送または 404 のみ。最初から HTTPS URL を利用し、HTTP に認証情報やトークンを送らない。公開方針の再評価と再検査を済ませるまで反映しない。
+
 **既存環境への初回反映で、タスクの公開 IP からの直接受信は停止する。** 既定の `enable_public_alb=false` では外部から Dashboard にも接続できない。切り替え時間を確保し、利用者に停止を通知する。タスクの公開 IPv4 は外向き通信に使う。Cloud Map と内部 HTTP は ALB の状態に依存しない。
 
 ### 移行と前提条件
@@ -84,13 +86,19 @@ existing_cloudfront_certificate_arn = ""
 1. 旧 `api_public_allowed_cidr`、`root_api_public_allowed_cidr`、`track_public_allowed_cidr` を tfvars、環境変数、配布設定から除く。非空なら計画はエラーになる。承認された接続元だけを新しい設定に転記する。Track・Batch に公開入口はない。旧 `*_public_allowed_cidr` 出力と `track_public_url_command`・`root_api_public_url_command` の利用をやめる。
 2. 既存の Batch が終了した後で切り替える。起動時は最新の `batch_run_command` を使う。独自の起動設定にも `shared_db_client`、`internal_app_client` と新しい `batch_client` を指定する。内部の受信元は一般 API が Dashboard と Batch、管理 API と Track が Batch のみ。
 3. [公開証明書](#公開証明書の準備)を準備し、東京の ACM の対象名・有効性、異なる 2 AZ 以上の公開サブネットと空き IP、ECS サービスリンクロール、対象 SG・ELB・Alias を変更する権限を確認する。既存の同名 DNS レコードは上書きしない。
-4. **No.5（#1384）・No.6（#1385）の対応イメージで以下を確認するまで ALB は OFF に保つ。** 特に Dashboard は現時点で管理ポートが無効で、`/healthz` が未実装。タスクのプライベート IP を Host にした認証なしの GET で、機密情報を含まない HTTP 200 を確認する。認証画面への転送や DB 接続の成否で判定しない。
+4. **No.5（#1384）・No.6（#1385）の対応イメージで以下を確認するまで ALB は OFF に保つ。** Dashboard は管理ポートを無効のまま `/healthz` で本文なしの 200 を返す。タスクのプライベート IP を Host にした認証なしの GET で、機密情報を含まない HTTP 200 を確認する。認証画面への転送や DB 接続の成否で判定しない。
 
-| ECS サービス | 公開パス | ALB からの HTTP 80 ヘルスチェック | ECS 起動猶予 |
+| ECS サービス | 公開パス | ALB からの HTTP ポートと監視パス | ECS 起動猶予 |
 | --- | --- | --- | --- |
-| Dashboard | `/*` | `/healthz` | Flyway 込み 300 秒 |
-| 管理 API | `/api/root/*` | `/actuator/health/liveness` | 120 秒 |
-| 一般 API | `/api/*` | `/actuator/health/liveness` | 120 秒 |
+| Dashboard | `/*` | 80 `/healthz` | Flyway 込み 300 秒 |
+| 管理 API | `/api/root/*` | 80 `/actuator/health/liveness` | 120 秒 |
+| 一般 API | `/api/*` | 8081 `/actuator/health/liveness` | 120 秒 |
+
+一般 API の 80 は Cloud Map 専用。8081 は dev の追加コネクターで、ALB の SG からだけ許可する。対応イメージとタスク定義を揃え、既存の一般 API のターゲットグループがある場合はポート変更に伴う置換と登録順を確認する。ALB を停止しても内部ポート、タスクの待受、メール用 URL は変えない。
+
+- `APP_ALB_HOST` はサービスごとの公開 FQDN、`APP_ALB_SUBNETS` は ALB を配置するサブネットの CIDR、一般 API の `APP_ALB_PORT` は 8081。ALB の X-Forwarded-For は append、クライアントポートなしを維持する。公開名なしでは監視以外の公開要求を拒否する。
+- `HEALTHINFO_DASHBOARD_URL` は `https://dashboard.<environment_domain>/`。ドメイン設定後は `health_info_dashboard_url` を空にするか同じ URL を指定する。移行中にドメイン未設定で明示する場合も HTTPS の DNS 名と末尾の / が必要。未設定時はリンク付きメールを送らない。ALB 停止前に通知処理を止め、再開時はリンクの期限を確認する。
+- 公開後にログイン・失効・ログアウトの Location が公開 HTTPS または同一サイトの相対パスであること、Cookie の Secure・HttpOnly・SameSite=Lax、HSTS の `max-age=86400`、CSRF 不一致の拒否を確認する。一般 API では許可元から Api-Key で疎通を確認し、内部 80 では偽の転送情報を付けてもリダイレクトや HSTS、セッション発行がないことを確認する。
 
 猶予は暫定値。配布前にコールドスタートから正常応答までの時間を測り、余裕を確認する。DB の確認は別に行う。公開リスナーでは `/healthz*` と `/actuator*` を 404 にする。
 
@@ -483,7 +491,7 @@ terraform apply
 各コマンドの成功を確認してから次へ進む。`plan` の内容を確認し、`apply` の確認に `yes` と入力する。
 `ha-dashboard` の起動時にFlywayがテーブルを作成・更新する。バッチは常駐させず、必要時に単発タスクとして実行する。
 
-ECS の実行タスク数、サービスイベント、CloudWatch Logs、ヘルスチェックを確認する。公開 Alias がある場合は `terraform output public_endpoints` で HTTPS URL を確認する。メール内のリンクを確認するときは、用意した HTTPS URL を `health_info_dashboard_url` に設定する。管理画面を配布した場合は画面表示・ログイン・管理 API への接続を確認する。
+ECS の実行タスク数、サービスイベント、CloudWatch Logs、ヘルスチェックを確認する。公開 Alias がある場合は `terraform output public_endpoints` で HTTPS URL を確認する。メールのリンクは公開 Dashboard の HTTPS URL と照合する。管理画面を配布した場合は画面表示・ログイン・管理 API への接続を確認する。
 
 ### 6-3. 同じイメージタグで手動再デプロイする場合
 

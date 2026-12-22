@@ -210,13 +210,30 @@ run "publish_all" {
   }
 
   assert {
+    condition = (
+      aws_lb.public[0].xff_header_processing_mode == "append" && !aws_lb.public[0].enable_xff_client_port &&
+      one([for env in local.dashboard_environment : env.value if env.name == "APP_ALB_HOST"]) == "dashboard.dev.example.com" &&
+      one([for env in local.api_environment : env.value if env.name == "APP_ALB_HOST"]) == "api.dev.example.com" &&
+      one([for env in local.api_environment : env.value if env.name == "APP_ALB_PORT"]) == "8081" &&
+      alltrue([for environment in [local.api_environment, local.dashboard_environment] :
+        one([for env in environment : env.value if env.name == "APP_ALB_SUBNETS"]) == join(",", slice(var.public_subnet_cidrs, 0, var.az_count))
+      ]) &&
+      toset([for port in jsondecode(aws_ecs_task_definition.api.container_definitions)[0].portMappings : port.containerPort]) == toset([80, 8081]) &&
+      one([for env in local.dashboard_environment : env.value if env.name == "HEALTHINFO_DASHBOARD_URL"]) == "https://dashboard.dev.example.com/" &&
+      startswith(local.api_internal_base_url, "http://ha-api.")
+    )
+    error_message = "公開 HTTPS の信頼範囲と Cloud Map 用の内部 HTTP を分離してください。"
+  }
+
+  assert {
     condition = alltrue([for key, item in {
       dashboard = { service = aws_ecs_service.dashboard, container = "DashboardContainer", path = "/healthz", grace = 300 }
       root_api  = { service = aws_ecs_service.root_api, container = "RootApiContainer", path = "/actuator/health/liveness", grace = 120 }
       api       = { service = aws_ecs_service.api, container = "ApiContainer", path = "/actuator/health/liveness", grace = 120 }
       } : item.service.health_check_grace_period_seconds == item.grace &&
       one(item.service.load_balancer).container_name == item.container &&
-      one(item.service.load_balancer).container_port == 80 &&
+      one(item.service.load_balancer).container_port == (key == "api" ? 8081 : 80) &&
+      aws_lb_target_group.public[key].port == one(item.service.load_balancer).container_port &&
       one(item.service.load_balancer).target_group_arn == output.target_group_arns[key] &&
       aws_lb_target_group.public[key].target_type == "ip" &&
       aws_lb_target_group.public[key].protocol == "HTTP" &&
@@ -257,9 +274,9 @@ run "publish_all" {
       alltrue([for name, r in aws_security_group_rule.from_public_alb :
         r.source_security_group_id == aws_security_group.public_alb[0].id &&
         r.security_group_id == local.alb_services[name].security_group_id &&
-        r.protocol == "tcp" && r.from_port == 80 && r.to_port == 80 && length(coalesce(r.cidr_blocks, [])) == 0
+        r.protocol == "tcp" && r.from_port == (name == "api" ? 8081 : 80) && r.to_port == r.from_port && length(coalesce(r.cidr_blocks, [])) == 0
         ]) && toset([for r in aws_security_group.public_alb[0].egress :
-        one(r.security_groups) if r.from_port == 80 && r.to_port == 80 && r.protocol == "tcp" && length(coalesce(r.cidr_blocks, [])) == 0
+        one(r.security_groups) if r.from_port == (one(r.security_groups) == aws_security_group.api_task.id ? 8081 : 80) && r.to_port == r.from_port && r.protocol == "tcp" && length(coalesce(r.cidr_blocks, [])) == 0
       ]) == toset([aws_security_group.dashboard_ingress.id, aws_security_group.api_task.id, aws_security_group.root_api_task.id])
     )
     error_message = "ALB だけが許可元から受信し、対象タスク SG の HTTP にのみ送信してください。"
@@ -294,6 +311,11 @@ run "publish_all" {
 }
 
 run "stop_alb" {
+  assert {
+    condition     = one([for env in local.dashboard_environment : env.value if env.name == "HEALTHINFO_DASHBOARD_URL"]) == "https://dashboard.dev.example.com/"
+    error_message = "ALB の停止中もメールの起点を変更しないでください。"
+  }
+
   command = apply
   variables {
     enable_public_alb       = false
@@ -401,6 +423,22 @@ run "keep_root_front_without_alb" {
     )
     error_message = "ALB 停止後も管理画面の配信先・鍵・Alias を維持してください。"
   }
+}
+
+run "reject_insecure_dashboard_url" {
+  command = plan
+  variables {
+    health_info_dashboard_url = "http://dashboard.dev.example.com/"
+  }
+  expect_failures = [var.health_info_dashboard_url]
+}
+
+run "reject_other_dashboard_host" {
+  command = plan
+  variables {
+    health_info_dashboard_url = "https://other.example.com/"
+  }
+  expect_failures = [var.health_info_dashboard_url]
 }
 
 run "reject_missing_certificate" {

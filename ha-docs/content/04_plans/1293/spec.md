@@ -1,6 +1,6 @@
 # dev の HTTPS 移行方針と受入条件
 
-[親 Issue #1293](https://github.com/kohei-okazaki/work-3g/issues/1293) のうち、[No.1 #1380](https://github.com/kohei-okazaki/work-3g/issues/1380) では通信経路の調査と設計までを行う。[移行計画](plan.md) に現行値と後続の設定名、[作業・検証一覧](tasks.md) に担当と実機確認をまとめた。[No.2 #1381](https://github.com/kohei-okazaki/work-3g/issues/1381) では AC-01 の証明書準備と DNS 検証を実装。[No.3 #1382](https://github.com/kohei-okazaki/work-3g/issues/1382) では [共有 ALB と ECS の接続](../../../../ha-infra/terraform/01_applications/modules/public_alb.tf)、タスクへの直接受信廃止、ALB と公開 Alias の切り替えを実装。[No.4 #1383](https://github.com/kohei-okazaki/work-3g/issues/1383) で [CloudFront と専用 S3](../../../../ha-infra/terraform/01_applications/modules/root_front.tf) を定義した。AWS 反映と公開入口の切替は未実施。
+[親 Issue #1293](https://github.com/kohei-okazaki/work-3g/issues/1293) のうち、[No.1 #1380](https://github.com/kohei-okazaki/work-3g/issues/1380) では通信経路の調査と設計までを行う。[移行計画](plan.md) に現行値と後続の設定名、[作業・検証一覧](tasks.md) に担当と実機確認をまとめた。[No.2 #1381](https://github.com/kohei-okazaki/work-3g/issues/1381) では AC-01 の証明書準備と DNS 検証を実装。[No.3 #1382](https://github.com/kohei-okazaki/work-3g/issues/1382) では [共有 ALB と ECS の接続](../../../../ha-infra/terraform/01_applications/modules/public_alb.tf)、タスクへの直接受信廃止、ALB と公開 Alias の切り替えを実装。[No.4 #1383](https://github.com/kohei-okazaki/work-3g/issues/1383) で [CloudFront と専用 S3](../../../../ha-infra/terraform/01_applications/modules/root_front.tf) を定義した。[No.5 #1384](https://github.com/kohei-okazaki/work-3g/issues/1384) では Dashboard と一般 API で、ALB 経由の HTTPS と内部 HTTP の判定、HSTS、監視経路を実装した。AWS 反映と公開入口の切替は未実施。
 
 ## 守る境界
 

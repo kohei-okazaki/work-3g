@@ -63,7 +63,8 @@ locals {
   batch_image_uri     = "${aws_ecr_repository.batch.repository_url}:${var.image_tag}"
 
   dashboard_container_port = 80
-  api_container_port       = 80
+  api_container_port       = 80   # Cloud Map
+  api_alb_port             = 8081 # ALB の SG からだけ受信
   root_api_container_port  = 80
   track_container_port     = 80
 
@@ -73,21 +74,27 @@ locals {
   track_internal_base_url    = "http://${local.track_internal_hostname}/api/"
   track_django_allowed_hosts = var.track_django_allowed_hosts != "" ? var.track_django_allowed_hosts : local.track_internal_hostname
 
-  dashboard_environment = concat(
-    [
-      { name = "SPRING_PROFILES_ACTIVE", value = var.app_env },
-      { name = "SPRING_FLYWAY_ENABLED", value = "true" },
-      { name = "SPRING_FLYWAY_LOCATIONS", value = "classpath:/db/migration" },
-      { name = "SPRING_DATASOURCE_URL", value = local.db_url },
-      { name = "SPRING_DATASOURCE_USERNAME", value = var.db_app_username },
-      { name = "SERVER_PORT", value = tostring(local.dashboard_container_port) },
-      { name = "API_LOG_QUEUE_NAME", value = aws_sqs_queue.api_log.name },
-      { name = "HEALTHINFO_API_URL", value = local.api_internal_base_url },
-    ],
-    var.health_info_dashboard_url != "" ? [{ name = "HEALTHINFO_DASHBOARD_URL", value = var.health_info_dashboard_url }] : [],
-  )
+  alb_subnets   = join(",", aws_subnet.public[*].cidr_block)
+  dashboard_url = var.environment_domain == "" ? var.health_info_dashboard_url : "https://${local.public_fqdns.dashboard}/"
+
+  dashboard_environment = [
+    { name = "APP_ALB_HOST", value = lookup(local.public_fqdns, "dashboard", "") },
+    { name = "APP_ALB_SUBNETS", value = local.alb_subnets },
+    { name = "SPRING_PROFILES_ACTIVE", value = var.app_env },
+    { name = "SPRING_FLYWAY_ENABLED", value = "true" },
+    { name = "SPRING_FLYWAY_LOCATIONS", value = "classpath:/db/migration" },
+    { name = "SPRING_DATASOURCE_URL", value = local.db_url },
+    { name = "SPRING_DATASOURCE_USERNAME", value = var.db_app_username },
+    { name = "SERVER_PORT", value = tostring(local.dashboard_container_port) },
+    { name = "API_LOG_QUEUE_NAME", value = aws_sqs_queue.api_log.name },
+    { name = "HEALTHINFO_API_URL", value = local.api_internal_base_url },
+    { name = "HEALTHINFO_DASHBOARD_URL", value = local.dashboard_url },
+  ]
 
   api_environment = [
+    { name = "APP_ALB_HOST", value = lookup(local.public_fqdns, "api", "") },
+    { name = "APP_ALB_SUBNETS", value = local.alb_subnets },
+    { name = "APP_ALB_PORT", value = tostring(local.api_alb_port) },
     { name = "SPRING_PROFILES_ACTIVE", value = var.app_env },
     { name = "SPRING_FLYWAY_ENABLED", value = "false" },
     { name = "SPRING_DATASOURCE_URL", value = local.db_url },

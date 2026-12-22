@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -46,6 +47,44 @@ public class ApiConfigTest {
                     var downstream = new MockFilterChain();
                     filters.doFilter(request, new MockHttpServletResponse(), downstream);
                     assertNotNull(downstream.getRequest());
+                });
+    }
+
+    /** ALB 専用ポートだけで HSTS を返し、内部 API と監視にはセッションを作らない。 */
+    @Test
+    void separatesAlbAndInternalTraffic() {
+        var config = new ApiConfig();
+        var factory = new TomcatServletWebServerFactory(80);
+        config.albConnector(8081).customize(factory);
+        assertEquals(80, factory.getPort());
+        assertEquals(8081, factory.getAdditionalConnectors().getFirst().getPort());
+        var alb = config.albRequestFilter("api.example.test", new String[] { "10.0.1.0/24" }, 8081);
+        new WebApplicationContextRunner().withUserConfiguration(SecurityFixture.class)
+                .run(context -> {
+                    var security = context.getBean(FilterChainProxy.class);
+                    for (int port : new int[] { 80, 8081 }) {
+                        var request = new MockHttpServletRequest("POST", "/api/4/healthinfo");
+                        request.setLocalPort(port);
+                        request.setRemoteAddr("10.0.1.8");
+                        request.setServerName("api.example.test");
+                        request.addHeader("Host", "api.example.test");
+                        request.addHeader("X-Forwarded-Proto", "https");
+                        request.addHeader("X-Forwarded-Port", "443");
+                        request.addHeader("X-Forwarded-For", "192.0.2.57");
+                        var response = new MockHttpServletResponse();
+                        var downstream = new MockFilterChain();
+                        alb.doFilter(request, response, (req, res) -> security.doFilter(req, res, downstream));
+                        assertNotNull(downstream.getRequest());
+                        assertEquals(port == 8081, downstream.getRequest().isSecure());
+                        assertEquals(port == 8081 ? "max-age=86400" : null,
+                                response.getHeader("Strict-Transport-Security"));
+                        assertNull(request.getSession(false));
+                    }
+                    var health = new MockHttpServletRequest("GET", "/actuator/health/liveness");
+                    health.setLocalPort(8081);
+                    var chain = new MockFilterChain();
+                    alb.doFilter(health, new MockHttpServletResponse(), chain);
+                    assertNotNull(chain.getRequest());
                 });
     }
 

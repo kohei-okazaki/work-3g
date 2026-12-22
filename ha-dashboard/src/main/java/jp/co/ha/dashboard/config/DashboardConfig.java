@@ -6,8 +6,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.config.Customizer;
@@ -28,6 +30,7 @@ import jp.co.ha.business.recovery.RecoverySettings;
 import jp.co.ha.business.recovery.service.impl.DashboardUserRecoveryServiceImpl;
 import jp.co.ha.business.recovery.service.impl.RecoveryMailQueueServiceImpl;
 import jp.co.ha.common.config.CommonConfig;
+import jp.co.ha.common.web.filter.AlbRequestFilter;
 import jp.co.ha.dashboard.login.auth.DashboardAuthInterceptor;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationFailureHandler;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationProvider;
@@ -71,6 +74,7 @@ public class DashboardConfig implements WebMvcConfigurer {
 
     /** 未認証の利用者にもアクセスを許可する URL パターン */
     private static final String[] AUTH_IGNORE_URL = new String[] {
+            "/healthz",
             "/login",
             "/accountregist/**",
             "/error",
@@ -104,6 +108,8 @@ public class DashboardConfig implements WebMvcConfigurer {
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
         registry.addViewController("/error").setViewName("error/index");
+        // ALB の死活監視には画面や依存サービスの詳細を返さない。
+        registry.addStatusController("/healthz", HttpStatus.OK);
     }
 
     @Override
@@ -112,6 +118,20 @@ public class DashboardConfig implements WebMvcConfigurer {
                 .excludePathPatterns(AUTH_IGNORE_URL)
                 .excludePathPatterns("/accountrecovery/**");
         registry.addInterceptor(authInterceptor).addPathPatterns("/**");
+    }
+
+    /**
+     * dev の ALB 経由の要求だけで転送ヘッダーを解釈する。
+     *
+     * @param host 公開ホスト名
+     * @param subnets ALB の配置先 CIDR
+     * @return HTTPS 終端の検証フィルター
+     */
+    @Bean
+    @Profile("dev")
+    static AlbRequestFilter albRequestFilter(@Value("${app.alb.host:}") String host,
+            @Value("${app.alb.subnets:}") String[] subnets) {
+        return new AlbRequestFilter(host, subnets, 0, "/healthz");
     }
 
     /**
@@ -212,7 +232,10 @@ public class DashboardConfig implements WebMvcConfigurer {
                 response.setHeader(HttpHeaders.PRAGMA, "no-cache");
                 response.setDateHeader(HttpHeaders.EXPIRES, 0);
             }
-        }).referrerPolicy(policy -> policy.policy(ReferrerPolicy.NO_REFERRER))
+        }).httpStrictTransportSecurity(hsts -> hsts
+                        .requestMatcher(AlbRequestFilter::isTrustedHttps)
+                        .maxAgeInSeconds(86400).includeSubDomains(false).preload(false))
+                .referrerPolicy(policy -> policy.policy(ReferrerPolicy.NO_REFERRER))
                 .permissionsPolicyHeader(policy -> policy.policy("camera=(), microphone=(), geolocation=()"))
                 .contentSecurityPolicy(policy -> {
                     policy.policyDirectives(CONTENT_SECURITY_POLICY);
