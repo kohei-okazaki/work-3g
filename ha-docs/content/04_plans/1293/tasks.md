@@ -1,0 +1,50 @@
+# #1293 作業分担と検証記録
+
+[受入条件](spec.md) · [通信経路と移行計画](plan.md) · [親 Issue](https://github.com/kohei-okazaki/work-3g/issues/1293)
+
+## 実装順と引き継ぎ
+
+チェックは各 Issue の範囲に限る。No.3 と No.4 は No.2 の完了後に独立して着手できる。No.3 の実環境への反映前に No.5・6 のヘルスチェックと認証設定を揃える。
+
+- [x] [No.1 #1380](https://github.com/kohei-okazaki/work-3g/issues/1380) Phase 0。基準コミット、通信表、構成図、入力と出力、移行・切り戻し、費用前提を記録。AC-01〜07 の設計のみ。
+- [ ] [No.2 #1381](https://github.com/kohei-okazaki/work-3g/issues/1381) Phase 1。No.1 後に [dev](../../../../ha-infra/terraform/01_applications/environments/dev/) と [modules](../../../../ha-infra/terraform/01_applications/modules/) の Provider、公開ゾーン、両 ACM を実装。新規・既存 ARN・検証レコード重複・入力不足・別リージョンを検証。AC-01。
+- [ ] [No.3 #1382](https://github.com/kohei-okazaki/work-3g/issues/1382) Phase 2・3・7。No.2 後に ALB、SG、ECS、Alias、出力と旧変数を変更。[Terraform テスト](../../../../ha-infra/terraform/01_applications/modules/tests/)で初回・更新・ON/OFF・希望数・API 公開有無・管理 CIDR 空を組み合わせる。AC-01・AC-02・AC-05・AC-06。
+- [ ] [No.4 #1383](https://github.com/kohei-okazaki/work-3g/issues/1383) Phase 4。No.2 後に配布先を決定。S3・OAC・CloudFront・Alias と [SPA](../../../../ha-root-front/) の直リンク、欠落資材、ALB 非依存性を確認。AC-01・AC-03・AC-06。
+- [ ] [No.5 #1384](https://github.com/kohei-okazaki/work-3g/issues/1384) Phase 5。No.3 後に Dashboard、API、共通設定を変更。信頼外の Host・転送ヘッダー、Cookie、メール URL、ヘルスチェック、local の HTTP をテスト。AC-04・AC-05。
+- [ ] [No.6 #1385](https://github.com/kohei-okazaki/work-3g/issues/1385) Phase 5。No.4・5 後に管理画面と管理 API を組み合わせ、URL 拒否、CORS、セッション更新・失効、CSRF と再ログインを検証。AC-04・AC-05。
+- [ ] [No.7 #1386](https://github.com/kohei-okazaki/work-3g/issues/1386) Phase 6。No.3 後に Cloud Map、SG、Batch、Track、RDS・Flyway・運用ツールを再照合。署名拒否と接続ごとの TLS を確認。AC-05。
+- [ ] [No.8 #1387](https://github.com/kohei-okazaki/work-3g/issues/1387) Phase 8。No.4・6・7 後に [CD](../../../../ha-infra/cd/) と外部アクションを調整。S3 配布・無効化の順序、失敗時の停止、[ECS 配布テスト](../../../../ha-infra/cd/test_deploy_ecs.py)を確認。AC-03・AC-06。
+- [ ] [No.9 #1388](https://github.com/kohei-okazaki/work-3g/issues/1388) Phase 9。No.1〜8 の成果を突合し、Terraform Mock、Java・Python・Nuxt、静的解析、認証と公開範囲のレビュー、実機手順を統合。AC-01〜07。
+- [ ] [No.10 #1389](https://github.com/kohei-okazaki/work-3g/issues/1389) Phase 10・7。No.9 後に [運用資料](../../../../ha-infra/terraform/)、各 README、要件・設計・追跡表を最終実装と照合。公式単価と無料枠を確認し月 730・40 時間で再計算。AC-07。
+
+## No.1 の確認記録
+
+2026-12-22、リポジトリルートで実施。基準は [計画書](plan.md) 冒頭を参照。
+
+| 観点 | 確認方法と結果 |
+| --- | --- |
+| AC-01・AC-02 | `git status --short --branch`、`git rev-parse HEAD origin/feature/version1.0.0` で開始点を確認。`git grep -nE 'public_ingress\|public_allowed_cidr\|0\.0\.0\.0/0\|public_ip\|PUBLIC_IP\|PublicIp' -- 'ha-infra/terraform/01_applications/*.tf'` と変数例の比較で、Dashboard の無条件受信、API・管理 API の既定値差、Track の任意受信を特定 |
+| AC-03・AC-04 | `git grep -nE 'http://\|API_BASE_URL\|FRONT_URL\|HEALTHINFO_DASHBOARD_URL' -- ha-infra/cd ha-tools/docker/docker-compose.yml 'ha-*/src/main/*.properties' 'ha-*/src/main/*.yml' ha-root-front/env.dev.js ha-root-front/env.local.js` とメール・CORS・Cookie・クライアントの照合で、旧 URL とビルド時の制約を確認 |
+| AC-05 | Terraform の SG 付与先と実際の呼び出し元、Cloud Map の 3 名、JDBC・CLI、Track の署名と疎通確認、Compose のポートを照合。内部 HTTP と外部の変更対象を分離 |
+| AC-06・AC-07 | 新規は希望数 0 から開始、既存は配布済みイメージを継承、停止時は内部 DNS と認証を維持する設計を机上確認。外部管理設定や実リソースの一致は未確認 |
+
+### 文書の検証
+
+- `npm --prefix ha-docs test` は 14 件成功。`npm --prefix ha-docs run generate` は終了コード 0。Nuxt の設定・非推奨項目、チャンクサイズ、Nitro の依存解決などに警告がある。SSR 無効のため本文の描画確認とは分けた。
+- Node.js で変更 4 ファイルの相対リンク先と表の列数を確認し、Playwright の Chromium で計画書の Mermaid を SVG に描画した（16 ノード、22 辺）。`git diff --check` と新規文書の空白検査に問題なし。
+- 文書のみの変更で、Terraform、アプリ、テストが参照する API 契約の変更はない。実装・結合テストは後続の担当に残す。
+
+## 利用者による AWS 確認
+
+全行 **未実施**。No.1 はリポジトリ調査のみ。利用者は反映前に管理権限、対象アカウントとリージョン、変更時間帯、旧版の復旧可否を確認する。反映後の検証には専用のテスト環境と架空データを使う。成功・失敗・未実施・対象外と時刻、対象版、応答コードを残し、認証値、メール本文、健康情報、秘密値は記録しない。
+
+| 時点・担当 | 操作 | 期待結果・中止条件 |
+| --- | --- | --- |
+| 事前 2・3 | 公開ゾーンの委任先・レコード、ACM の両リージョン、既存 ALB、ECS の ENI・SG、配布中の版をコンソールで照合 | 管理者と競合の有無が判明。ゾーン誤り、証明書の対象名不足、管理者不明なら中止 |
+| 事前 4・8 | S3 の Website・公開ブロック・ポリシー、CloudFront のオリジン、Pipeline の配布先・ロール・上書き設定を照合 | 既存資産の所有者と移行先が確定。共用データへの書込や削除が必要なら中止 |
+| 反映前 3・8 | CD 停止中に新規・既存更新・OFF・再開の各差分を利用者が確認 | 既存データの置換、仮タグへの逆戻り、希望数の意図しない変更なし。OFF の削除範囲は ALB 関連だけ |
+| 公開時 2・3 | DNS とブラウザの証明書を確認。機密情報なしで 80 の転送先、許可元・許可外、未知 Host、非公開 API、タスク直接受信の遮断を確認 | 各 Alias が意図した入口を指し証明書が有効。既知・許可先のみ HTTPS へ遷移。拒否対象はアプリに到達せず、Track に公開 DNS なし |
+| 公開時 3・5・6 | ターゲット状態とヘルス応答、ブラウザのログイン・更新・再読込・ログアウト、通知リンク、Cookie 属性、preflight、CSRF 異常を確認 | 全対象が healthy、監視は 200。混在コンテンツや HTTP への逆戻りなし。許可外 Origin・不正更新・失効済みセッションは拒否 |
+| 配布時 4・8 | SPA の深い URL と欠落 JS を開き、同じファイルを匿名で S3 と旧 Website から取得できないこと、配布後の版を確認 | 正規ルートだけ表示。旧経路は閉鎖。キャッシュ更新失敗なら配布を止めて旧版に復旧 |
+| 内部 7 | VPC 内で名前解決と登録・死活確認・署名拒否を検証。各 DB クライアントの同一接続で `SHOW SESSION STATUS LIKE 'Ssl_cipher'` 相当を確認 | プライベート IP 経由、署名不正は拒否。TLS 暗号スイートが空なら中止。CLI の結果を JDBC の証跡に流用しない |
+| 停止・再開 3・9 | ALB を外した後の DNS・SG・Cloud Map・画面を確認。再開前に ACM の更新適格性と期限、再開後に新 ALB とセッションを確認 | OFF では内部通信と静的配信を維持し、外部 API は停止。再開時は正常なターゲットと正規 URL で再ログインできる |

@@ -1,0 +1,166 @@
+# #1293 HTTPS 移行計画
+
+[方針と受入条件](spec.md) · [後続 Issue・実機確認](tasks.md) · [調査依頼 #1380](https://github.com/kohei-okazaki/work-3g/issues/1380)
+
+2026-12-22 に `feature/version1.0.0` の `44665f0fbad7e629913c19fcfcc13aadf4986db0` から調査を開始した。ローカルの `origin/feature/version1.0.0` と同じコミット。[#1270 の分割](../1270/plan.md)後の `ha-root-front`、`ha-root-api`、`ha-tools/docker`、`ha-infra/cd` を対象とする。Track のディレクトリは `ha_track`、サービス名は `ha-track`。
+
+**結論**　dev の外部入口は共有 ALB と管理画面用 CloudFront に集約する。公開 IP はタスクから外へ出るために残す。ALB の有無にかかわらずタスクへの直接受信を廃止する。No.1 では設定を変更していない。以下の「現行」は Git 管理下の定義であり、実際の公開状況、実効変数、外部リソースの有無・所有者は未確認。
+
+## 通信経路の新旧対照
+
+### local
+
+[Compose](../../../../ha-tools/docker/docker-compose.yml)と[起動手順](../../../../ha-tools/docker/README.md)が全行のポートの根拠。ホストからは localhost、コンテナ間はサービス名を使う。ホストへのポート割り当ては管理画面だけが `127.0.0.1` を明記する。他の公開ポートをループバック限定とは見なさず、信頼できる開発環境でのみ使う。
+
+| 呼び出し元 → 先 | 現行 | 移行後・公開要否 | 認証と根拠 | No. |
+| --- | --- | --- | --- | --- |
+| 一般ブラウザ → Dashboard | HTTP 8080 `/login` | 維持、開発用 | [フォーム・セッション・CSRF](../../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/config/DashboardConfig.java) | 5 |
+| 管理ブラウザ → 管理画面 | HTTP 8083 | 維持、ホスト限定 | [Nuxt](../../../../ha-root-front/nuxt.config.js) の画面取得は認証不要 | 6 |
+| 同ブラウザ → 管理 API | HTTP 8082 `/api/root/` | 維持、開発用 | [接続先](../../../../ha-root-front/env.local.js)、[Cookie と CSRF](../../../../ha-root-front/plugins/01.compat.client.js)。画面と API はともに localhost | 6 |
+| テスト端末、Dashboard、Batch → API | HTTP 8081 `/api/`、内部は `ha-api` | 維持、開発・内部用 | [Api-Key](../../03_design/02_api/openapi.yaml)、内部登録は一時キー | 5、7 |
+| Batch → API・管理 API | HTTP `ha-api:8081`、`ha-root-api:8082` | 維持、内部監視用 | [liveness](../../../../ha-batch/src/main/java/jp/co/ha/batch/healthcheck/ActuatorHealthCheckClient.java) は認証不要 | 7 |
+| Batch → Track | HTTP `ha-track:8086/api/healthinfo/` | 維持、内部用。8086 はホストにも割当 | [署名と登録権限](../../../../ha_track/api/authentication.py) | 7 |
+| 開発者 → Batch | [ジョブを起動](../../../../ha-batch/README.md)、受信ポートなし | 維持、公開不要 | Docker 実行権限 | 7 |
+| Java 4 アプリ → MySQL | `mysql:3306`、JDBC `useSSL=false` | 維持、開発用。3306 はホストにも割当 | DB ユーザー、[Compose の設定](../../../../ha-tools/docker/docker-compose.yml) | 7 |
+| Track → DynamoDB | HTTPS 443、[AWS 上の local テーブル](../../../../ha_track/README.md) | 維持、受信公開不要 | ホストからマウントする AWS 認証情報 | 7 |
+| Dashboard・API・管理 API → 計算 API | [HTTPS 443](../../../../ha-business/src/main/resources/local/healthInfo.properties) | 維持、別系統 | [テンプレート](../../../../ha-calc-api/template.yaml)に独自のリクエスト認証なし | 7 |
+
+### dev
+
+共通の根拠は [ECS](../../../../ha-infra/terraform/01_applications/modules/ecs.tf)、[受信・送信規則](../../../../ha-infra/terraform/01_applications/modules/security_groups.tf)、[環境変数](../../../../ha-infra/terraform/01_applications/modules/locals.tf)。`N` は [Cloud Map](../../../../ha-infra/terraform/01_applications/modules/cloud_map.tf) のプライベート名前空間 `<正規化した project_name-app_env>.local`。表の公開ホスト名には例として `.dev.example.com` を補う。実ドメインは未定。
+
+| 呼び出し元 → 先 | 現行 | 移行後・公開要否 | 認証と個別の根拠 | No. |
+| --- | --- | --- | --- | --- |
+| 一般ブラウザ → Dashboard | タスク HTTP 80 を全 IPv4 に許可 | `dashboard` HTTPS 443 → ALB → HTTP 80 | [セッション・CSRF](../../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/config/DashboardConfig.java)、[Secure Cookie](../../../../ha-dashboard/src/main/resources/application-dev.yml) | 3、5 |
+| 管理ブラウザ → 管理画面 | [配布手順](../../../../ha-infra/terraform/README.md)は外部管理 S3。親 Issue は Website HTTP 80 を想定、実 URL・TLS 不明 | `root` HTTPS 443 → CloudFront → 非公開 S3 REST HTTPS 443 | 静的取得は公開、S3 読取は OAC。[生成工程](../../../../ha-infra/cd/buildspec-ha-root-front-cd-dev.yml) | 4、8 |
+| 管理ブラウザ → 管理 API | [画面は HTTPS 必須](../../../../ha-root-front/env.dev.js)。タスクは CIDR 指定時 HTTP 80、TLS 終端不明 | `root-api` HTTPS 443 → ALB → HTTP 80 `/api/root/`、許可元のみ | [CORS・認可・CSRF](../../../../ha-root-api/src/main/java/jp/co/ha/root/config/WebSecurityConfig.java)、[ROOTSESSION](../../../../ha-root-api/src/main/resources/application.yml) | 3、6、8 |
+| 外部クライアント → API | CIDR 指定時タスク HTTP 80 | 明示時だけ `api` HTTPS 443 → ALB → HTTP 80 `/api/` | [Api-Key と利用者の照合](../../../../ha-business/src/main/java/jp/co/ha/business/healthinfo/service/impl/HealthApiAccessServiceImpl.java) | 3、5 |
+| Dashboard・Batch → API | HTTP `ha-api.N:80/api/{id}/healthinfo` | 内部限定で維持 | [Dashboard の送信](../../../../ha-business/src/main/java/jp/co/ha/business/healthinfo/service/impl/HealthSubmissionServiceImpl.java)と[ファイル取込](../../../../ha-batch/src/main/java/jp/co/ha/batch/healthInfoFileRegist/HealthInfoFileRegistWriter.java)は登録専用の一時キー | 5、7 |
+| Batch → API・管理 API | HTTP `ha-api.N:80`、`ha-root.N:80` | 内部監視を維持 | [各 Tasklet](../../../../ha-batch/src/main/java/jp/co/ha/batch/healthcheck/) が基底パスを `/actuator/health/liveness` に置換。認証不要 | 3、7 |
+| Batch → Track | HTTP `ha-track.N:80/api/healthinfo/`、別途 CIDR で直接受信可 | Batch からのみ。外部経路廃止 | [Writer](../../../../ha-batch/src/main/java/jp/co/ha/batch/healthInfoMigrate/HealthInfoMigrateWriter.java)、[HMAC 署名](../../../../ha-business/src/main/java/jp/co/ha/business/api/track/HealthInfoMigrateApi.java)、[許可ホスト](../../../../ha_track/ha_track/settings.py) | 3、7 |
+| 運用者 → ECS → Batch | [batch_run_command](../../../../ha-infra/terraform/01_applications/modules/outputs.tf) で単発起動 | 維持、受信ポート・ALB 不要 | AWS API HTTPS 443、IAM。タスクは送信用 IPv4 を使用 | 3、7、8 |
+| Dashboard・API・管理 API・Batch → RDS | MySQL 3306、JDBC `sslMode=REQUIRED`。Flyway 有効は Dashboard | 非公開、TLS 維持 | [RDS](../../../../ha-infra/terraform/01_applications/modules/rds.tf) は保存時暗号化、DB ユーザーと `shared_db_client` SG。必要時のみ踏み台から [mysql CLI](../../../../ha-infra/terraform/01_applications/modules/outputs.tf) も `--ssl-mode=REQUIRED` | 7 |
+| Track → DynamoDB、Java → AWS サービス | HTTPS 443 | IAM と送信先制限を維持 | [boto3](../../../../ha_track/api/util/dynamo_util.py)、[タスクロール](../../../../ha-infra/terraform/01_applications/modules/iam.tf)。Track は RDS を使わない | 7 |
+| Dashboard・API・管理 API → 計算 API | [HTTPS 443](../../../../ha-business/src/main/resources/dev/healthInfo.properties) | 維持、今回の ALB 対象外 | [API Gateway・Lambda](../../../../ha-calc-api/template.yaml)に独自のリクエスト認証なし | 7 |
+
+[Dockerfile](../../../../Dockerfile.ha-track) の Track は 8086。ECS では Gunicorn の bind も 80 に上書きする。`GET /healthz` は[ミドルウェア](../../../../ha_track/ha_track/middleware.py)で署名不要。公開する理由にはならない。 local も AWS に接続するため、外部呼び出しを伴う検証はスタブ等で隔離する。
+
+### 現行設定と資料の差
+
+[dev 入力](../../../../ha-infra/terraform/01_applications/environments/dev/variables.tf) → [受け渡し](../../../../ha-infra/terraform/01_applications/environments/dev/main.tf) → [子モジュール](../../../../ha-infra/terraform/01_applications/modules/variables.tf) と [tfvars 例](../../../../ha-infra/terraform/01_applications/environments/dev/terraform.tfvars.example) を比較した。実値ファイルと State は参照していない。
+
+| 項目 | 既定値 | 設定例 | 移行判断 |
+| --- | --- | --- | --- |
+| `project_name`、`app_env`、`aws_region` | `healthinfo-app`、`dev`、`ap-northeast-1`（リージョンはルート） | `ha-project`、同環境・同リージョン | 既存名を維持。設定例の上書きで内部 DNS やリソース名を変えない |
+| `api_public_allowed_cidr`、`root_api_public_allowed_cidr` | 両方 `0.0.0.0/0` | 両方空 | 例では直接受信なし。省略時は開く。Dashboard の `dashboard_public_ingress` は別の無条件ルール |
+| `track_public_allowed_cidr`、`track_django_allowed_hosts` | 両方空 | 両方空 | 外部受信なし、許可ホストは内部 FQDN に解決 |
+| `root_front_url`、`health_info_dashboard_url` | `http://localhost:8083`、空 | `https://admin.example.com`、空 | いずれも新しい公開名との照合が必要 |
+| `bootstrap_ecs_services`、4 サービスの `*_desired_count`、`image_tag` | false、各 0、`dev` | 同左 | SG の許可とタスクの稼働は別。仮タグで起動しない |
+| `az_count`、`enable_bastion`、`db_engine_version` | 2、false、9.7.4 | 同左 | 公開 2 AZ を利用。踏み台は別管理の SSH 許可条件を維持 |
+| `https_egress_cidrs` | 必須 | 3 集合とも空 | 例単体では検証に通らない。承認済みの宛先で ecs、踏み台使用時は bastion も補う |
+
+- [REFERENCE.md](../../../../ha-infra/terraform/REFERENCE.md) は既存 S3 Website を前提とし、README は配布先と TLS 終端を別管理としている。Terraform の `root_front_url` は CORS 用の入力で、Website の存在も匿名公開も裏付けない。No.4 で現物を確認する。
+- `internal_app_client` は Java 3 サービスと Batch が共有する。`api_from_dashboard` というルール名でも送信元は Dashboard だけに限定されない。No.3・7 は送信元 SG を Dashboard と Batch で識別し、API は両者、管理 API と Track は Batch に絞る。Batch 起動コマンドも更新する。既存の 443 送信、S3・DynamoDB プレフィックスリスト、DB 制限は維持する。[既存テスト](../../../../ha-infra/terraform/01_applications/modules/tests/egress.tftest.hcl)
+- [ネットワーク](../../../../ha-infra/terraform/01_applications/modules/network.tf)の `0.0.0.0/0` は経路表の宛先。ECS の `assign_public_ip = true`、Batch の `assignPublicIp=ENABLED` は維持する。踏み台の公開 IP と条件付き SSH 22 はアプリの入口と分ける。
+- [モジュール出力](../../../../ha-infra/terraform/01_applications/modules/outputs.tf)と [dev 出力](../../../../ha-infra/terraform/01_applications/environments/dev/outputs.tf) の `root_api_public_url_command`・`track_public_url_command` は先頭タスクの ENI から IP を引き HTTP URL を作る。No.3 で両層から廃止する。`dashboard_health_info_api_url` は API の内部 URL。`api_internal_base_url`、`root_api_internal_base_url`、`track_internal_base_url` とともに残す。
+- [dev のプロパティ](../../../../ha-business/src/main/resources/dev/healthInfo.properties)には Dashboard、API、管理 API、Track の旧 Elastic Beanstalk HTTP URL が残る。ECS は Dashboard と Batch に `HEALTHINFO_API_URL`、Batch に `ROOT_API_URL`・`HEALTHINFO_TRACK_API_URL` を渡す。No.5・7 で[実際のバインド先](../../../../ha-business/src/main/java/jp/co/ha/business/io/file/properties/HealthInfoProperties.java)をテストし、未設定時に旧外部 HTTP へ送らない。Cloud Map の `ha-root` を `ha-root-api` に読み替えない。
+- Dashboard のみ `health_info_dashboard_url` が空でないとき `HEALTHINFO_DASHBOARD_URL` を受け取る。[登録通知](../../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/healthinfo/service/impl/HealthInfoMailServiceImpl.java)はその基底に `healthinforeference/index` を連結し、[再設定通知](../../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/user/service/impl/RecoveryMailDeliveryServiceImpl.java)は HTTPS を検証し `accountrecovery/edit/…` を使用する。[メールテンプレート](../../../../ha-business/src/main/resources/templates/mail-templates/)も参照。空設定の旧 HTTP や Compose の `http://ha-dashboard:8080/` は再設定メールに使えず、コンテナ名も通常のブラウザからは解決できない。local の検証のために [HTTP 拒否](../../../../ha-dashboard/src/test/java/jp/co/ha/dashboard/user/service/impl/RecoveryMailDeliveryServiceTest.java)を緩めない。
+- 管理 API の [dev 設定](../../../../ha-root-api/src/main/resources/application-dev.yml)にも localhost が残る。`FRONT_URL` とフロント生成時の `API_BASE_URL` は用途が異なる。[フッター](../../../../ha-root-front/components/AppFooter.vue)の HTTP Website は資料サイトへのリンクであり、管理画面の配布先を示す証拠にはならない。No.6・10 で正規のリンク先を確認する。
+
+## dev の移行先
+
+点線は DNS と証明書の参照。実線はリクエストの経路。管理 API の接続元は管理者のブラウザで、送信元制限にはその出口 IP を使う。
+
+```mermaid
+flowchart TB
+  U["一般ブラウザ"] -. 名前解決 .-> DNS["Route 53 公開ゾーン"]
+  M["管理ブラウザ"] -. 名前解決 .-> DNS
+  E["外部クライアント"] -. 名前解決 .-> DNS
+  U -->|dashboard HTTPS 443| L
+  M -->|root-api HTTPS 443 許可元のみ| L
+  E -->|api HTTPS 443 任意| L
+  M -->|root HTTPS 443| C["CloudFront"]
+  C -->|HTTPS 443 OAC| S["管理画面専用の非公開 S3"]
+  V["ACM us-east-1"] -.-> C
+  T["ACM 東京"] -.-> L
+  subgraph VPC["東京 VPC"]
+    L["共有 ALB 1台 TLS 終端"] -->|ALB SG から HTTP 80| D["Dashboard"]
+    L -->|HTTP 80| R["管理 API"]
+    L -->|公開時 HTTP 80| A["API"]
+    D -->|Cloud Map HTTP 80| A
+    B["Batch"] -->|登録・監視 HTTP 80| A
+    B -->|監視 HTTP 80| R
+    B -->|署名付き HTTP 80| H["Track 内部限定"]
+    D & R & A & B -->|TLS 3306| DB[("非公開 RDS")]
+  end
+  H -->|HTTPS 443| DY["DynamoDB"]
+```
+
+### 管理範囲と依存関係
+
+[Terraform 1.17.3、AWS Provider 6.75.0](../../../../ha-infra/terraform/01_applications/environments/dev/versions.tf) を維持する。現在の [01_applications](../../../../ha-infra/terraform/01_applications/) には公開 DNS・証明書・ALB・CloudFront・管理画面配布先・パイプライン本体の定義がない。[既存の運用範囲](../../../../ha-infra/terraform/README.md)と[外部設定一覧](../ha-infra-migration/plan.md)を基に次の分担とする。
+
+| 対象 | 管理者と作成順 | 引き渡し・制約 |
+| --- | --- | --- |
+| ドメイン・公開ゾーン | 利用者が所有・委任・既存レコードと変更権限を確認。No.2 は既存 zone ID を参照 | Cloud Map の private zone と区別。既存 Alias・検証 CNAME と衝突したら所有者と調整するまで停止 |
+| ACM・検証 CNAME | No.2 が [既定 Provider](../../../../ha-infra/terraform/01_applications/environments/dev/providers.tf) と共通タグを維持し `aws.us_east_1` を子へ渡す。既存 ARN または DNS 検証で発行 | 東京は dashboard・root-api・api の 3 名、[米国東部](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html)は root。検証名・型が同じ CNAME は値の一致を確認し管理主体を一つにする。[更新条件](https://docs.aws.amazon.com/acm/latest/userguide/dns-validation.html)も確認 |
+| ALB・ECS・Alias | No.3 が既存公開サブネット 2 AZ 以上に ALB、専用 SG、リスナー、サービス別 [IP 型ターゲットグループ](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/alb.html)を作る | 証明書検証 → リスナー・ルールとターゲットグループの関連付け → ECS 登録 → 正常性確認 → 公開 Alias。Track・Batch は登録しない |
+| S3・CloudFront・Alias | No.4 は専用の非公開バケット新設を基本案とし、既存配布先の所有者・権限・データ保持条件を確認後に決定。既存利用なら管理移管の承認と手順が先 | [業務・分析共用 S3](../../../../ha-infra/terraform/01_applications/modules/s3.tf)・State 保管先とは分離。Block Public Access 全項目、REST オリジン、[OAC 常時署名](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)。読取は対象 Distribution の ARN と配布オブジェクトに限定 |
+| CodeBuild・CodePipeline・IAM | 外部管理者がジョブ、トリガー、上書き変数、S3 配布アクション、サービスロールを確認。No.8 は [CD 資材](../../../../ha-infra/cd/) と外部設定手順を担当 | 既存パイプラインを無断で取り込まない。配布ロールの書込先とキャッシュ無効化先を限定し OAC と分離。Terraform と同時更新しない |
+
+現行の dev は利用後に基盤全体を破棄する運用。公開基盤の導入後は **ALB 停止と環境全体の廃棄を分ける**。同じ State の全体削除では保持対象も失う。No.2・4 で恒久資源の管理単位と廃棄手順を決め、No.10 で既存手順と整合するまで全体削除手順を流用しない。
+
+### No.2〜8 の共有設定案
+
+次の新規名は実装前の合意用。dev ルートから子へ同名で渡し、出力も両層で揃える。`app_env` は既存値を使用し、環境を含む `environment_domain` に二重で付加しない。
+
+| 入力名と既定値 | 判定と出力 | No. |
+| --- | --- | --- |
+| `public_zone_id`、`environment_domain` は空文字 | 両方空なら公開設定なし。片方だけ、非公開ゾーン、ゾーンと名前の不一致はエラー。例は `dev.example.com`。両方設定時の `public_fqdns` は `dashboard`、`root_api`、`api`、`root_front` をキーに各 FQDN を保持 | 2 |
+| `enable_public_certificates=false`、`existing_alb_certificate_arn`・`existing_cloudfront_certificate_arn` は空文字 | true でゾーンとドメイン必須。各 ARN 指定時はリージョン・対象名・有効性を確認して再利用し、空の側だけ発行。検証済み `alb_certificate_arn`・`cloudfront_certificate_arn` を出力。ALB 停止時も true を保つ | 2 |
+| `enable_public_alb=false`、`root_api_allowed_cidrs=[]` | true で東京証明書必須、Dashboard を対象にする。管理 API は有効な IPv4 CIDR があるときだけ追加。全 IPv4 の許可は拒否。`alb_dns_name`・`target_group_arns` を出力 | 3 |
+| `enable_public_api=false`、`api_allowed_cidrs=[]` | true と許可 CIDR の両方が必要。true で空はエラー。ALB 停止中は設定を維持しても外部経路なし | 3 |
+| `enable_root_front=false` | true で米国東部証明書必須。ALB から独立して `root_front_bucket_name`、`root_front_distribution_id`、`root_front_url` を出力 | 4 |
+| `publish_alb_dns=false`、`publish_root_front_dns=false` | 初回確認後に個別に Alias を切り替える。対応する入口がないときは生成しない。DNS の未公開だけでは ALB 宛ての通信を遮断できないため、検証中は SG で確認元に限定 | 3、4 |
+| `alb_ingress_cidrs=[]` | ALB の SG で許可する IPv4 送信元。ALB 有効時は必須。検証元から開始し、公開時は Dashboard の利用範囲まで拡大する。管理 API・任意公開 API の許可元はこの範囲内に限る | 3 |
+
+- `public_fqdns` は設定用の名前で、稼働状態を表さない。`public_endpoints` は公開 Alias があるサービスだけの HTTPS URL マップとし、ALB 無効時には ALB 配下のキーを除く。`public_alb_enabled` で作成状態も出力する。無効時の単一値は null（ルート出力は省略され得る）、マップは空。希望数 0 でも DNS 有効なら URL は存在し得るため、稼働判定には使わない。
+- 旧 `api_public_allowed_cidr`・`root_api_public_allowed_cidr`・`track_public_allowed_cidr` は No.3 で既定を空にし、移行期間は非空なら移行先を示してエラー。直接受信ルールと旧出力を削除する。既存利用者は実効値を棚卸しし、承認済みの狭い範囲だけ新リストへ手動転記して旧指定を除く。Track は移行先なし。全公開や空値を新しい許可に変換しない。旧入力は利用箇所の解消後に廃止する。
+- `root_front_url` と `health_info_dashboard_url` は移行期の入力として既定を空に統一する。公開名があればそこから導出し、明示値との不一致を拒否。未移行で既存の外部終端を使う間は確認済みの HTTPS 値だけを明示する。未設定時は外部公開・リンク送信・管理画面配布を行わず、内部監視用の起動は可能にする。localhost、旧 HTTP、IP への代替は禁止。
+
+| 値の流れ | 例と検証 |
+| --- | --- |
+| `public_fqdns.dashboard` → `health_info_dashboard_url` → Dashboard の `HEALTHINFO_DASHBOARD_URL` | `https://dashboard.dev.example.com/`。末尾 / を含め、Host ヘッダーから作らない。停止中はリンクを含む通知を止め、再開時に期限を確認 |
+| `public_fqdns.root_front` → `root_front_url` → 管理 API の `FRONT_URL` | `https://root.dev.example.com`。パス・末尾 / なしの Origin。管理画面を閉じるときもワイルドカードにしない |
+| `public_fqdns.root_api` → CodeBuild の `API_BASE_URL` → [env.dev.js](../../../../ha-root-front/env.dev.js) | `https://root-api.dev.example.com/api/root/`。資格情報・クエリ・断片なし。[generate:dev](../../../../ha-root-front/package.json) が `APP_ENV=dev` で静的生成する。変更時は再生成が必要。ALB 停止中も設定済みの正規名を使い、稼働成功とは扱わない |
+| `public_endpoints` → 利用者・外部クライアント | Dashboard は `https://dashboard.dev.example.com/`、管理 API は `https://root-api.dev.example.com/api/root/`、任意公開 API は `https://api.dev.example.com/api/`、画面は `https://root.dev.example.com`。Track は常に除外 |
+
+### 公開時の判定
+
+1. ALB の SG は 80・443 のみ。443 は TLS 1.2 以上、80 は許可ホストだけ HTTPS へ転送する。両方で [Host と source-ip](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/rule-condition-types.html) をサービス別に判定し、未知 Host・許可外は固定エラー。機密情報は最初から HTTPS で送る。ターゲットへの送信は対象 SG の 80 に限定し、外部からの監視用パスは転送しない。 CloudFront も HTTP を HTTPS に転送し、画面用の証明書とレスポンスヘッダーを設定する。
+2. 管理 API と API の ALB ヘルスチェック候補は `GET /actuator/health/liveness`、成功は 200 のみ。[管理 API テスト](../../../../ha-root-api/src/test/java/jp/co/ha/root/config/WebSecurityConfigTest.java)と [API テスト](../../../../ha-api/src/test/java/jp/co/ha/api/healthcheck/ActuatorHealthTest.java)を参照。DB 障害は別に確認する。[Dashboard](../../../../ha-dashboard/src/main/resources/application.yml) は `management.server.port=-1`。No.5 で最小応答 `GET /healthz` を候補に 200 を検証するまで関連付けない。ログイン転送は不可。現行に ALB 猶予期間の設定はなく、No.3 で Flyway を含む起動時間から決める。
+3. No.5・6 は Spring Boot 4.2.0 と Tomcat で `server.forward-headers-strategy` の適用可否、信頼するプロキシとヘッダーの上書きをテストする。公開 Host を固定し、別タスクや外部からの転送ヘッダーを信用しない。dev のみ各 HTTPS 応答元で HSTS の期間を決め、親ドメインや全サブドメインに広げない。内部 HTTP を一括転送しない。
+4. Dashboard・管理 API の Cookie は Secure、HttpOnly、SameSite=Lax、ホスト限定。local は Secure を外す。管理 API は Path `/api/root`。`GET /api/root/session`、Cookie 付きリクエスト、更新時の `X-CSRF-TOKEN`、ログアウト失効を維持する。[preflight](https://docs.spring.io/spring-security/reference/servlet/integrations/cors.html) は認証前に判定し、許可 Origin、GET・POST・PUT・DELETE、Content-Type と CSRF ヘッダーに絞る。一般 API にはセッション認証を追加しない。
+5. [Dashboard のログイン設計](../../03_design/01_dashboard/設計書_1.0.ログイン機能.md)と[管理 API の認証](../../../../ARCHITECTURE.md)ではセッションをプロセス内に保持する。複数タスクで継続利用できると仮定しない。切替時の再ログインを告知し、複数台なら振り分けの固定とタスク交代時の失効を検証する。ALB などのログに再設定リンクのクエリや認証情報を残さない。
+
+## 反映順と切り戻し
+
+後続実装と検証を終えた利用者向けの設計。作業前に CD を止め、現在の DNS、証明書期限、配布版、実行中のリビジョン、希望数、Batch タグを照合する。データ資源の置換・消失、意図しない公開、配布中の更新があれば進めない。以下は紙上での経路確認で、実 State の差分や AWS での成功を示さない。
+
+| シナリオ | 操作順 | 影響と復旧判断 |
+| --- | --- | --- |
+| 新規 | 公開 OFF、初回のみ `bootstrap_ecs_services=true`、4 希望数 0 → ECR 配布・DB 初期設定 → 通常モード false に戻し Batch の `image_tag` を指定 → Dashboard の Flyway と各依存先を起動・確認 → 証明書、非公開 S3、CloudFront、ALB の順に準備 | ドメインがなければ内部利用に限定。仮イメージや未検証の証明書では公開しない。失敗時は該当入口を閉じたまま修正 |
+| 既存環境 | 初回モードを使わず [ECS の実リビジョン](../../../../ha-infra/terraform/01_applications/modules/ecs.tf)を継承。先に証明書と静的配布を準備。停止を告知し、旧直接受信を閉じ、内部経路と新しいタスク設定を確認。既存の安全な HTTPS 終端があれば切替まで維持できるか照合 | 旧 IP しかない場合は閉鎖から新経路確認まで停止。タスク再配置・ホスト変更で再ログインが必要。既存レコードや配布先の所有者が不明なら切替前に中止 |
+| 公開切替 | 検証元限定で証明書、ターゲット、内部監視を確認 → 管理 API の許可元・Origin と画面ビルドを揃える → API 側の Alias、画面の Alias を順に反映 → HTTPS でブラウザ確認 → 公開用 SG に切替・旧 Website の匿名経路閉鎖・旧経路の残存確認 → CD 再開 | DNS キャッシュ中は新旧の応答が混在し得る。失敗時は確認済みの旧 HTTPS 終端と対応する版に戻す。安全な旧経路がなければ公開を止める。直接 HTTP や匿名 S3 は復活させない |
+| ALB 無効化 | 通知・外部利用を止め、ALB 用 Alias を外し DNS キャッシュを考慮して待つ → ECS 関連付け解除・安定化 → ルール、リスナー、ターゲットグループ、ALB、専用 SG の削除順を確認 | Dashboard・外部 API・管理 API は停止。管理画面の静的配信は残るがログイン・更新不可。Cloud Map、DB、内部 SG、希望数、ACM、検証 CNAME、ゾーン、CloudFront、S3 は保持 |
+| 再開 | ACM の有効期限・更新適格性と CNAME、配布版、希望数を照合 → ALB を再作成 → 新しい登録先と 200 を確認 → 新 ALB に Alias を設定 → 同一サイトで再ログイン | 未使用の証明書の自動更新を前提にしない。期限切れや不健全なターゲットなら Alias を戻さず再発行・復旧後に再確認 |
+
+[常駐 4 サービスの配布](../../../../ha-infra/cd/deploy_ecs.py)は現在、イメージ差替え後に安定化を待つ。No.8 は ALB 関連付けと稼働タスクがある場合だけターゲット正常性も確認する。希望数 0 は配布準備まで。失敗時は互換性のある旧リビジョンと Batch タグを戻し、再確認する。
+
+[画面 CD](../../../../ha-infra/cd/buildspec-ha-root-front-cd-dev.yml) は現在、変数の有無を確認し `ha-root-front/.output/public` の中身を成果物として渡す。No.8 は配布先と権限を確認し、ハッシュ付き資材を先に、短期キャッシュの HTML を後に配布する。**S3 配布成功後**に HTML 等のキャッシュを無効化する。失敗時は配布版を確認して再試行し、必要なら旧成果物一式を再配布後に無効化する。No.4 は SPA の既知ルートだけを補完し、欠落 JS・CSS やアクセス拒否を一律 200 にしない。
+
+## 追加費用の前提
+
+[親 Issue の参考値](https://github.com/kohei-okazaki/work-3g/issues/1293)を東京、1 USD = 150 円、平均 0.1 LCU、公開 IPv4 2 個で換算する。実料金の確定は No.10。ALB 1 時間 0.0243 USD、LCU 時間 0.008 USD を仮定し、[ALB の課金時間](https://aws.amazon.com/elasticloadbalancing/pricing/)と [IPv4](https://aws.amazon.com/vpc/pricing/)の概算を `時間 × (0.0243 + 0.1 × 0.008 + 2 × 0.005) × 150` とすると、**730 時間で約 3,843 円、40 時間で約 211 円**。端数時間の切り上げや負荷・アドレス数で変わる。
+
+既存の[公開ゾーン](https://aws.amazon.com/route53/pricing/)を使う場合、ゾーン固定費の増分は 0。別に 1 ゾーンを月 0.50 USD と見込む場合のみ約 75 円を加える。非エクスポートの公開 ACM と無料枠内の CloudFront は追加 0 円と仮定する。S3 保存・リクエスト、DNS クエリ、配信・転送、無効化、税、ドメイン取得・更新は別途。既存の ECS、タスク IPv4、Cloud Map、RDS 等は含めない。希望数 0 でも ALB の課金は続く。ALB 削除後もゾーン、S3、CloudFront 等の費用は残り得る。
