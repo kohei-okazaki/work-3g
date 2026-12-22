@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
-import jp.co.ha.business.user.service.DashboardUserAccountService;
+import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.aws.AwsSesComponent;
 import jp.co.ha.common.aws.AwsSesComponent.MailTemplateKey;
 import jp.co.ha.common.exception.BaseException;
@@ -26,7 +26,7 @@ import jp.co.ha.dashboard.healthinfo.service.HealthInfoMailService;
 public class HealthInfoMailServiceImpl implements HealthInfoMailService {
 
     /** 登録確認メールの宛先となる利用者情報を取得するコンポーネント */
-    private final DashboardUserAccountService dashboardUserAccountService;
+    private final DashboardUserService dashboardUserService;
     /** 健康情報の登録結果をメールで送信するためのコンポーネント */
     private final AwsSesComponent ses;
     /** 登録確認メールに含めるダッシュボードの URL を供給する設定 */
@@ -35,16 +35,16 @@ public class HealthInfoMailServiceImpl implements HealthInfoMailService {
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param dashboardUserAccountService
+     * @param dashboardUserService
      *     登録確認メールの宛先となる利用者情報を取得するコンポーネント
      * @param ses
      *     健康情報の登録結果をメールで送信するためのコンポーネント
      * @param properties
      *     登録確認メールに含めるダッシュボードの URL を供給する設定
      */
-    public HealthInfoMailServiceImpl(DashboardUserAccountService dashboardUserAccountService, AwsSesComponent ses,
+    public HealthInfoMailServiceImpl(DashboardUserService dashboardUserService, AwsSesComponent ses,
             HealthInfoProperties properties) {
-        this.dashboardUserAccountService = dashboardUserAccountService;
+        this.dashboardUserService = dashboardUserService;
         this.ses = ses;
         this.properties = properties;
     }
@@ -53,8 +53,8 @@ public class HealthInfoMailServiceImpl implements HealthInfoMailService {
     public void sendHealthInfoMail(HealthInfoRegistApiResponse apiResponse)
             throws BaseException {
 
-        Long seqUserId = apiResponse.getAccount().getSeqUserId();
-        String to = dashboardUserAccountService.findById(seqUserId).get().getMailAddress();
+        Long seqUserId = apiResponse.getDashboardUserResponse().seqUserId();
+        String to = dashboardUserService.findById(seqUserId).get().getMailAddress();
         String titleText = "健康情報登録完了メール"
                 + DateTimeUtil.toString(DateTimeUtil.getSysDate(), YYYYMMDD_NOSEP);
         Map<String, String> bodyMap = new HashMap<>();

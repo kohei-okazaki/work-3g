@@ -1,6 +1,7 @@
 package jp.co.ha.root.contents.top.response;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
@@ -22,10 +23,10 @@ public class TopApiResponse extends BaseRootApiResponse implements BaseApiRespon
     @JsonProperty("health_info_reg_graph_list")
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private List<RegGraph> healthInfoRegGraphList;
-    /** ユーザ登録グラフ情報リスト */
-    @JsonProperty("account_reg_graph_list")
+    /** 一般利用者登録グラフ情報リスト */
+    @JsonProperty("user_reg_graph_list")
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    private List<RegGraph> accountRegGraphList;
+    private List<RegGraph> dashboardUserRegGraphList;
 
     /**
      * 健康情報登録グラフ情報リストを返す
@@ -47,22 +48,22 @@ public class TopApiResponse extends BaseRootApiResponse implements BaseApiRespon
     }
 
     /**
-     * ユーザ登録グラフ情報リストを返す
+     * 一般利用者登録グラフ情報リストを返す
      *
-     * @return ユーザ登録グラフ情報リスト
+     * @return 一般利用者登録グラフ情報リスト
      */
-    public List<RegGraph> getAccountRegGraphList() {
-        return accountRegGraphList;
+    public List<RegGraph> getDashboardUserRegGraphList() {
+        return dashboardUserRegGraphList == null ? null : new ArrayList<>(dashboardUserRegGraphList);
     }
 
     /**
-     * ユーザ登録グラフ情報リストを設定する
+     * 一般利用者登録グラフ情報リストを設定する
      *
-     * @param accountRegGraphList
-     *     ユーザ登録グラフ情報リスト
+     * @param dashboardUserRegGraphList
+     *     一般利用者登録グラフ情報リスト
      */
-    public void setAccountRegGraphList(List<RegGraph> accountRegGraphList) {
-        this.accountRegGraphList = accountRegGraphList;
+    public void setDashboardUserRegGraphList(List<RegGraph> dashboardUserRegGraphList) {
+        this.dashboardUserRegGraphList = dashboardUserRegGraphList == null ? null : new ArrayList<>(dashboardUserRegGraphList);
     }
 
     /**

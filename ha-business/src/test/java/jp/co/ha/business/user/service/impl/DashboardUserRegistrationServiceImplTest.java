@@ -12,14 +12,14 @@ import org.mockito.ArgumentCaptor;
 import jp.co.ha.business.user.service.DashboardAuthenticationAttemptService;
 import jp.co.ha.business.user.dto.PendingDashboardUserRegistration;
 import jp.co.ha.business.user.dto.DashboardUserDto;
-import jp.co.ha.business.user.service.DashboardUserAccountService;
+import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.aws.AwsSesComponent;
 import jp.co.ha.common.aws.AwsSesComponent.RecoveryDeliveryResult;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.mapper.UserRecoveryThrottleMapper;
 
 /**
- * メール本人確認より前のアカウント照会と重複登録がないことを検証する。
+ * メール本人確認より前の一般利用者照会と重複登録がないことを検証する。
  *
  * @version 1.0.0
  */
@@ -35,10 +35,10 @@ public class DashboardUserRegistrationServiceImplTest {
     private AwsSesComponent ses = mock(AwsSesComponent.class);
     /** 排他制御用の行 */
     private UserRecoveryThrottleMapper throttle = mock(UserRecoveryThrottleMapper.class);
-    /** アカウント照会と登録 */
-    private DashboardUserAccountService dashboardUserAccountService = mock(DashboardUserAccountService.class);
+    /** 一般利用者照会と登録 */
+    private DashboardUserService dashboardUserService = mock(DashboardUserService.class);
     /** 検証対象 */
-    private DashboardUserRegistrationServiceImpl dashboardUserRegistrationService = new DashboardUserRegistrationServiceImpl(dashboardAuthenticationAttemptService, ses, throttle, dashboardUserAccountService);
+    private DashboardUserRegistrationServiceImpl dashboardUserRegistrationService = new DashboardUserRegistrationServiceImpl(dashboardAuthenticationAttemptService, ses, throttle, dashboardUserService);
 
     /** 送信上限・送信拒否では確定対象を保持せず、登録状態も照会しない。 */
     @Test
@@ -46,11 +46,11 @@ public class DashboardUserRegistrationServiceImplTest {
         var user = new DashboardUserDto();
         user.setMailAddress(ADDRESS);
         assertTrue(dashboardUserRegistrationService.issue(user, "input", SOURCE).isEmpty());
-        verifyNoInteractions(dashboardUserAccountService, ses, throttle);
+        verifyNoInteractions(dashboardUserService, ses, throttle);
         when(dashboardAuthenticationAttemptService.allowRegistration(ADDRESS, SOURCE)).thenReturn(true);
         when(ses.sendRegistrationCode(eq(ADDRESS), anyString())).thenReturn(RecoveryDeliveryResult.UNKNOWN);
         assertTrue(dashboardUserRegistrationService.issue(user, "input", SOURCE).isEmpty());
-        verify(dashboardUserAccountService, never()).existsByMailAddress(anyString());
+        verify(dashboardUserService, never()).existsByMailAddress(anyString());
     }
 
     /**
@@ -60,7 +60,7 @@ public class DashboardUserRegistrationServiceImplTest {
      *     登録処理に失敗した場合
      */
     @Test
-    void checksOwnershipBeforeLookingUpTheAccount() throws BaseException {
+    void checksOwnershipBeforeLookingUpTheDashboardUser() throws BaseException {
         var user = new DashboardUserDto();
         user.setMailAddress(ADDRESS);
         when(dashboardAuthenticationAttemptService.allowRegistration(ADDRESS, SOURCE)).thenReturn(true);
@@ -74,20 +74,20 @@ public class DashboardUserRegistrationServiceImplTest {
         assertFalse(dashboardUserRegistrationService.complete(pending, "invalid!"));
         assertFalse(dashboardUserRegistrationService.complete(new PendingDashboardUserRegistration(user, code.getValue(), Instant.now()), code.getValue()));
         verifyNoInteractions(throttle);
-        verify(dashboardUserAccountService, never()).existsByMailAddress(anyString());
+        verify(dashboardUserService, never()).existsByMailAddress(anyString());
         when(throttle.currentUtcTime()).thenReturn(LocalDateTime.now());
-        when(dashboardUserAccountService.existsByMailAddress(ADDRESS)).thenReturn(true);
+        when(dashboardUserService.existsByMailAddress(ADDRESS)).thenReturn(true);
         assertTrue(dashboardUserRegistrationService.complete(pending, code.getValue()));
-        var order = inOrder(throttle, dashboardUserAccountService);
+        var order = inOrder(throttle, dashboardUserService);
         order.verify(throttle).countAttempt(eq("REGISTER_LOCK"), any(), any(), any(), eq(1));
-        order.verify(dashboardUserAccountService).existsByMailAddress(ADDRESS);
-        verify(dashboardUserAccountService, never()).register(any());
+        order.verify(dashboardUserService).existsByMailAddress(ADDRESS);
+        verify(dashboardUserService, never()).register(any());
 
         var fresh = new DashboardUserDto();
         fresh.setMailAddress("new-applicant@example.test");
         var freshRequest = new PendingDashboardUserRegistration(fresh, "00000007", Instant.now().plusSeconds(30));
         fresh.setMailAddress("changed@example.test");
         assertTrue(dashboardUserRegistrationService.complete(freshRequest, "00000007"));
-        verify(dashboardUserAccountService).register(argThat(dto -> "new-applicant@example.test".equals(dto.getMailAddress())));
+        verify(dashboardUserService).register(argThat(dto -> "new-applicant@example.test".equals(dto.getMailAddress())));
     }
 }

@@ -14,7 +14,7 @@ import jp.co.ha.root.contents.auth.AuthInfo;
 import jp.co.ha.root.contents.auth.RootSession;
 
 /**
- * ログイン後のアカウントと権限の変更を検証する。
+ * ログイン後の管理者ログイン情報と権限の変更を検証する。
  *
  * @version 1.0.0
  */
@@ -24,15 +24,15 @@ public class SessionApiServiceImplTest {
      * 削除・期限切れ・無効な権限を拒否し、期限当日は有効とする。
      */
     @Test
-    void checksCurrentAccountAndPrivileges() {
-        var accounts = mock(RootUserQueryService.class);
-        var service = new SessionApiServiceImpl(accounts);
-        var account = new AuthInfo();
-        account.setSeqRootLoginInfoId(42L);
-        account.setPassword("encoded-test-value");
-        var session = RootSession.start(account);
+    void checksCurrentRootLoginAndPrivileges() {
+        var rootUserQueryService = mock(RootUserQueryService.class);
+        var service = new SessionApiServiceImpl(rootUserQueryService);
+        var rootAuthInfo = new AuthInfo();
+        rootAuthInfo.setSeqRootLoginInfoId(42L);
+        rootAuthInfo.setPassword("encoded-test-value");
+        var session = RootSession.start(rootAuthInfo);
         var today = LocalDate.now();
-        when(accounts.findWithRolesById(42L))
+        when(rootUserQueryService.findWithRolesById(42L))
                 .thenReturn(List.of(row(true, today, "01")))
                 .thenReturn(List.of(row(false, today.minusDays(1), "01")))
                 .thenReturn(List.of(row(false, today, "unknown")))

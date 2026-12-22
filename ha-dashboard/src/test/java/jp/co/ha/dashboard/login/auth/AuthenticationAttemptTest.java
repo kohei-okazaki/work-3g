@@ -70,7 +70,7 @@ public class AuthenticationAttemptTest {
                 .orElseThrow());
     }
 
-    /** 同一IPで異なるアカウントを試した場合も上限を適用し、他のIPと登録に波及させない。 */
+    /** 同一IPで異なる一般利用者を試した場合も上限を適用し、他のIPと登録に波及させない。 */
     @Test
     void limitsSourcesIndependently() {
         doReturn(mapper.currentUtcTime()).when(mapper).currentUtcTime();

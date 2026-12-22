@@ -37,10 +37,10 @@ public class RootLoginFilterTest {
     @Test
     void passesLoginCredentialsToAuthenticationManager() {
         AuthenticationManager manager = mock(AuthenticationManager.class);
-        var account = new AuthInfo();
-        account.setSeqRootLoginInfoId(42L);
-        account.setPassword("encoded-test-value");
-        var authenticated = UsernamePasswordAuthenticationToken.authenticated(account, null, List.of());
+        var rootAuthInfo = new AuthInfo();
+        rootAuthInfo.setSeqRootLoginInfoId(42L);
+        rootAuthInfo.setPassword("encoded-test-value");
+        var authenticated = UsernamePasswordAuthenticationToken.authenticated(rootAuthInfo, null, List.of());
         when(manager.authenticate(any())).thenReturn(authenticated);
         RootLoginFilter filter = new RootLoginFilter(manager);
         MockHttpServletRequest request = new MockHttpServletRequest("POST",
@@ -55,7 +55,7 @@ public class RootLoginFilterTest {
         assertTrue(result.isAuthenticated());
         assertEquals("42", result.getName());
         assertNull(result.getCredentials());
-        assertTrue(session.matchesVersion(account.getPassword()));
+        assertTrue(session.matchesVersion(rootAuthInfo.getPassword()));
         assertFalse(session.matchesVersion("changed"));
         assertFalse(session.toString().contains(session.passwordVersion()));
         assertFalse(session.expiresAt().isBefore(start.plus(Duration.ofHours(8))));

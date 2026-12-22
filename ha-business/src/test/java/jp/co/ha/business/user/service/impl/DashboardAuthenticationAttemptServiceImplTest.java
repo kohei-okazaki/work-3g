@@ -33,22 +33,22 @@ public class DashboardAuthenticationAttemptServiceImplTest {
         var next = start.plusMinutes(5);
         when(mapper.currentUtcTime()).thenReturn(next.minusNanos(1000), next);
         byte[] ip = RecoverySecrets.digest(SOURCE);
-        byte[] account = RecoverySecrets.digest("member@example.test");
+        byte[] dashboardUserAddressDigest = RecoverySecrets.digest("member@example.test");
         when(mapper.getAttempts("LOGIN_IP", ip, start)).thenReturn(50);
-        when(mapper.getAttempts("LOGIN_ACCOUNT", account, start)).thenReturn(5);
+        when(mapper.getAttempts("LOGIN_ACCOUNT", dashboardUserAddressDigest, start)).thenReturn(5);
         assertEquals(start, dashboardAuthenticationAttemptService.reserveLogin(ADDRESS, SOURCE).orElseThrow());
         verify(mapper).countAttempt("LOGIN_IP", ip, start, next, 51);
-        verify(mapper).countAttempt("LOGIN_ACCOUNT", account, start, next, 6);
+        verify(mapper).countAttempt("LOGIN_ACCOUNT", dashboardUserAddressDigest, start, next, 6);
         assertEquals(next, dashboardAuthenticationAttemptService.reserveLogin(ADDRESS, SOURCE).orElseThrow());
         dashboardAuthenticationAttemptService.releaseLogin(ADDRESS, SOURCE, start);
         verify(mapper).releaseAttempt("LOGIN_IP", ip, start);
-        verify(mapper).releaseAttempt("LOGIN_ACCOUNT", account, start);
+        verify(mapper).releaseAttempt("LOGIN_ACCOUNT", dashboardUserAddressDigest, start);
         verify(mapper, never()).releaseAttempt(any(), any(), eq(next));
     }
 
-    /** 先に接続元を検査し、上限を超えた接続元による別アカウントの枠の消費を防ぐ。 */
+    /** 先に接続元を検査し、上限を超えた接続元による別の一般利用者の枠の消費を防ぐ。 */
     @Test
-    void rejectsExcessAttemptsBeforeAccountLookup() {
+    void rejectsExcessAttemptsBeforeDashboardUserLookup() {
         var now = LocalDateTime.of(2026, 1, 1, 0, 0);
         when(mapper.currentUtcTime()).thenReturn(now);
         when(mapper.getAttempts(eq("LOGIN_IP"), any(), eq(now))).thenReturn(51, 1);

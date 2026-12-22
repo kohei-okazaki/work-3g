@@ -42,7 +42,7 @@ import jp.co.ha.business.news.dto.NewsDto;
 import jp.co.ha.business.news.service.NewsPublicationService;
 import jp.co.ha.business.recovery.RecoveryGrant;
 import jp.co.ha.business.recovery.dto.ConfirmedPassword;
-import jp.co.ha.business.recovery.service.AccountRecoveryService;
+import jp.co.ha.business.recovery.service.DashboardUserRecoveryService;
 import jp.co.ha.business.recovery.service.RecoveryMailQueueService;
 import jp.co.ha.business.type.GenderType;
 import jp.co.ha.common.aws.AwsS3Component;
@@ -98,7 +98,7 @@ public class DashboardPlaywrightIT {
     private RecoveryMailQueueService recoveryMailQueueService;
     /** 架空の回復リンクと確認画面に必要な情報を用意する。 */
     @MockitoBean
-    private AccountRecoveryService accountRecoveryService;
+    private DashboardUserRecoveryService dashboardUserRecoveryService;
 
     /**
      * ブラウザーの接続先とファイル出力をローカルに限定する。
@@ -108,7 +108,7 @@ public class DashboardPlaywrightIT {
      */
     @DynamicPropertySource
     static void configure(DynamicPropertyRegistry registry) {
-        // 全ブラウザーの架空アカウントを一つのループバックアドレスから登録する。
+        // 全ブラウザーの架空の一般利用者を一つのループバックアドレスから登録する。
         registry.add("dashboard.registration.requests-per-source", () -> 200);
         registry.add("server.address", () -> "127.0.0.1");
         registry.add("reference.file.path", () -> temporaryDirectory.toString());
@@ -154,8 +154,8 @@ public class DashboardPlaywrightIT {
         var grant = new RecoveryGrant(12L, 34L, 0L,
                 LocalDateTime.now(ZoneOffset.UTC).plusMinutes(15));
         when(recoveryMailQueueService.allowLinkCheck(anyString())).thenReturn(true);
-        when(accountRecoveryService.openLink(12L, "example-link")).thenReturn(grant);
-        when(accountRecoveryService.preparePassword(eq(grant), anyString()))
+        when(dashboardUserRecoveryService.openLink(12L, "example-link")).thenReturn(grant);
+        when(dashboardUserRecoveryService.preparePassword(eq(grant), anyString()))
                 .thenReturn(new ConfirmedPassword("recovery@example.test", "test-only"));
         var article = new NewsDto();
         article.setSeqNewsInfoId(1L);
@@ -221,9 +221,7 @@ public class DashboardPlaywrightIT {
             var result = new HealthInfoRegistApiResponse.HealthInfo();
             BeanUtil.copy(saved, result);
             response.setHealthInfo(result);
-            var account = new HealthInfoRegistApiResponse.Account();
-            account.setSeqUserId(request.getSeqUserId());
-            response.setAccount(account);
+            response.setDashboardUserResponse(new HealthInfoRegistApiResponse.DashboardUserResponse(request.getSeqUserId()));
             response.setResultType(ResultType.SUCCESS);
             return response;
         });

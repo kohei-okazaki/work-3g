@@ -52,9 +52,7 @@ public class HealthInfoRegistApiServiceImpl implements HealthInfoRegistApiServic
         }
         HealthInfo entity = healthRegistrationService.register(request.getSeqUserId(), request.getHeight(),
                 request.getWeight(), request.getTransactionId());
-        BaseAppApiResponse.Account account = new BaseAppApiResponse.Account();
-        account.setSeqUserId(request.getSeqUserId());
-        response.setAccount(account);
+        response.setDashboardUserResponse(new BaseAppApiResponse.DashboardUserResponse(request.getSeqUserId()));
 
         HealthInfoRegistApiResponse.HealthInfo healthInfo = new HealthInfoRegistApiResponse.HealthInfo();
         BeanUtil.copy(entity, healthInfo);

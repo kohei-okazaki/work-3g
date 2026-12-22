@@ -8,7 +8,7 @@ import org.springframework.ui.Model;
 
 import jp.co.ha.business.type.GenderType;
 import jp.co.ha.business.user.dto.DashboardUserDto;
-import jp.co.ha.business.user.service.DashboardUserAccountService;
+import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.type.CommonFlag;
 import jp.co.ha.dashboard.user.form.UserSettingForm;
@@ -24,21 +24,21 @@ import jp.co.ha.db.dto.CompositeUser;
 public class UserSettingServiceImpl implements UserSettingService {
 
     /** 利用者の照会と更新 */
-    private final DashboardUserAccountService dashboardUserAccountService;
+    private final DashboardUserService dashboardUserService;
 
     /**
      * 利用者の照会と更新を行う業務サービスを受け取る。
      *
-     * @param dashboardUserAccountService
+     * @param dashboardUserService
      *     利用者の照会と更新
      */
-    public UserSettingServiceImpl(DashboardUserAccountService dashboardUserAccountService) {
-        this.dashboardUserAccountService = dashboardUserAccountService;
+    public UserSettingServiceImpl(DashboardUserService dashboardUserService) {
+        this.dashboardUserService = dashboardUserService;
     }
 
     @Override
     public Optional<DashboardUserDto> prepare(Long seqUserId, UserSettingForm userSettingForm) {
-        var password = dashboardUserAccountService.preparePasswordChange(seqUserId, userSettingForm.getCurrentPassword(),
+        var password = dashboardUserService.preparePasswordChange(seqUserId, userSettingForm.getCurrentPassword(),
                 userSettingForm.getPassword());
         if (password.isEmpty()) {
             return Optional.empty();
@@ -66,13 +66,13 @@ public class UserSettingServiceImpl implements UserSettingService {
         if (!seqUserId.equals(dto.getSeqUserId())) {
             throw new AccessDeniedException("確認したアカウントと一致しません");
         }
-        dashboardUserAccountService.updateSettings(dto);
+        dashboardUserService.updateSettings(dto);
         return dto.getDeleteFlag();
     }
 
     @Override
     public UserSettingForm load(Long seqUserId, Model model) {
-        CompositeUser user = dashboardUserAccountService.findWithSettingsById(seqUserId)
+        CompositeUser user = dashboardUserService.findWithSettingsById(seqUserId)
                 .orElseThrow(() -> new AccessDeniedException("設定を取得できません"));
         model.addAttribute("passwordExpire", user.getPasswordExpire());
         return getForm(user);

@@ -40,7 +40,7 @@ flowchart LR
 
 | 配置 | 責務と主な入口 |
 | --- | --- |
-| [`ha-dashboard`](ha-dashboard/) | 一般利用者向け Spring MVC / Thymeleaf サイト。ログイン、健康情報の登録・参照、計算画面、アカウントの回復など。 |
+| [`ha-dashboard`](ha-dashboard/) | 一般利用者向け Spring MVC / Thymeleaf サイト。ログイン、健康情報の登録・参照、計算画面、パスワード再設定など。 |
 | [`ha-api`](ha-api/) | 外部および他のアプリから利用する健康情報の登録・参照 REST API と死活確認。 |
 | [`ha-root-api`](ha-root-api/) | 管理 API。管理ユーザー、一般利用者、健康情報、お知らせ、問い合わせ、運用履歴などを扱う。Docker・AWS でのサービス名は `ha-root-api`。 |
 | [`ha-root-front`](ha-root-front/) | 管理者向け Nuxt SPA。管理 API をブラウザーから呼び出す。独立した npm パッケージで、Maven のリアクターには含まれない。 |
@@ -93,6 +93,8 @@ flowchart LR
 
 業務を扱う `XXXController` は、同じアプリ・機能の `XXXService` を呼ぶ。画面・API ごとの入出力は `service.impl.XXXServiceImpl` が担当し、業務判断は `ha-business` の機能用 Service に委ねる。管理 API は `contents` の下に置く。例えば `healthinfo` の画面・API 入出力は各アプリが担当し、所有者確認や計算を `ha-business/healthinfo` に集める。共有しない検索は機能用 Service から Mapper を呼べる。[DI とトランザクション境界](ha-docs/content/03_design/Springの依存性注入.md) と [ArchUnit の検査範囲](ha-docs/verification.md) を参照する。
 
+一般利用者（`DashboardUserInfo`）は管理サイトでの一覧・編集・登録数集計も含めて `DashboardUser` と呼ぶ。管理者本人のログイン情報（`RootLoginInfo`）には `RootLogin` を使う。[命名規約](.agents/guidelines/glossary.md) に従い、外部の JSON キーや URL と内部名を区別する。
+
 ## 通信と主要データフロー
 
 | 起点と経路 | 通信と保存先 |
@@ -104,7 +106,7 @@ flowchart LR
 | 運用監視 | Java の連携処理が API 通信ログを SQS に送信し、Batch が取り込んで MySQL の `API_LOG` に保存する。Batch は `ha-api` と `ha-root-api` の Actuator を HTTP で確認する。[ログ処理](ha-business/src/main/java/jp/co/ha/business/component/ApiLogComponent.java) · [取込ジョブ](ha-batch/src/main/java/jp/co/ha/batch/sqsImport/) · [死活確認ジョブ](ha-batch/src/main/java/jp/co/ha/batch/healthcheck/) |
 | 集計・分析 | Batch は月次集計と日次の分析用データを S3 に出力し、Slack にファイルを送信する。分析基盤では、対象の月次健康情報ファイルを契機に EventBridge が Step Functions を起動する。Athena が Glue カタログを使って集計し、結果の概要を SNS と Amazon Q Developer in chat applications 経由で Slack に通知する構成。[Batch ソース](ha-batch/src/main/java/jp/co/ha/batch/) · [分析モジュール](ha-infra/terraform/02_analytics/modules/) |
 | 業務ファイル | 健康情報の一括登録ファイル、問い合わせ・管理メモの本文などは S3 に保存し、業務レコードは MySQL で管理する。[Dashboard の健康情報処理](ha-dashboard/src/main/java/jp/co/ha/dashboard/healthinfo/) · [問い合わせ処理](ha-business/src/main/java/jp/co/ha/business/inquiry/service/impl/InquiryManagementServiceImpl.java) · [管理メモ](ha-root-api/src/main/java/jp/co/ha/root/contents/note/) |
-| メール | Dashboard の健康情報登録・アカウント回復・問い合わせ通知、Batch の死活確認通知などに SES を使う。新規登録の確認コードは申請先だけに送る。アカウント回復ではメール送信要求を MySQL に保持し、Dashboard のスケジューラーが配信する。[回復処理](ha-business/src/main/java/jp/co/ha/business/recovery/) · [Dashboard の利用者サービス](ha-dashboard/src/main/java/jp/co/ha/dashboard/user/service/impl/) |
+| メール | Dashboard の健康情報登録・パスワード再設定・問い合わせ通知、Batch の死活確認通知などに SES を使う。新規登録の確認コードは申請先だけに送る。パスワード再設定ではメール送信要求を MySQL に保持し、Dashboard のスケジューラーが配信する。[回復処理](ha-business/src/main/java/jp/co/ha/business/recovery/) · [Dashboard の利用者サービス](ha-dashboard/src/main/java/jp/co/ha/dashboard/user/service/impl/) |
 
 Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を使う。ローカルでは Compose のサービス名、AWS の内部通信では Cloud Map 名を環境設定から解決する。[共通 API クライアント](ha-business/src/main/java/jp/co/ha/business/api/) · [Compose](ha-tools/docker/docker-compose.yml) · [ECS 環境設定](ha-infra/terraform/01_applications/modules/locals.tf)
 
@@ -140,8 +142,8 @@ Dashboard と管理 API は `ha-business` の [PasswordConfig](ha-business/src/m
 
 | 境界 | 実装・構成 |
 | --- | --- |
-| Dashboard | Spring Security のフォームログインとセッションを使い、公開画面を含む全POSTでCSRFを検証する。ログインと登録コードの発行制限は全タスクの共有MySQLで集計し、[新規登録](ha-docs/content/03_design/01_dashboard/設計書_1.4.アカウント登録・変更機能.md)にはメール本人確認を要求する。保護画面の操作対象は[認証Principal](ha-dashboard/src/main/java/jp/co/ha/dashboard/security/DashboardAuthInfo.java)から取得し、セッションの表示用ID・DBの認証世代との不一致や絶対期限超過時はログインへ戻す。[期限・同時ログインとECS運用](ha-docs/content/03_design/01_dashboard/設計書_1.0.ログイン機能.md)。ログアウトはPOSTのみ。アカウント回復には専用チェーンを使う。通常画面の確認・確定時の多重送信制御はインターセプターで行う。[Dashboard 設定](ha-dashboard/src/main/java/jp/co/ha/dashboard/config/DashboardConfig.java) |
-| 健康情報 API | `Api-Key` ヘッダーとパスの利用者 ID を受け取り、業務サービスが対象アカウントの状態と API キーを確認する。[API 利用判定](ha-business/src/main/java/jp/co/ha/business/healthinfo/service/impl/HealthApiAccessServiceImpl.java) |
+| Dashboard | Spring Security のフォームログインとセッションを使い、公開画面を含む全POSTでCSRFを検証する。ログインと登録コードの発行制限は全タスクの共有MySQLで集計し、[新規登録](ha-docs/content/03_design/01_dashboard/設計書_1.4.一般利用者登録・変更機能.md)にはメール本人確認を要求する。保護画面の操作対象は[認証Principal](ha-dashboard/src/main/java/jp/co/ha/dashboard/security/DashboardAuthInfo.java)から取得し、セッションの表示用ID・DBの認証世代との不一致や絶対期限超過時はログインへ戻す。[期限・同時ログインとECS運用](ha-docs/content/03_design/01_dashboard/設計書_1.0.ログイン機能.md)。ログアウトはPOSTのみ。パスワード再設定には専用チェーンを使う。通常画面の確認・確定時の多重送信制御はインターセプターで行う。[Dashboard 設定](ha-dashboard/src/main/java/jp/co/ha/dashboard/config/DashboardConfig.java) |
+| 健康情報 API | `Api-Key` ヘッダーとパスの利用者 ID を受け取り、業務サービスが対象の一般利用者の状態と API キーを確認する。[API 利用判定](ha-business/src/main/java/jp/co/ha/business/healthinfo/service/impl/HealthApiAccessServiceImpl.java) |
 | 管理 API と UI | Spring Security のサーバーセッションを使う。管理画面は同一サイトの HTTPS 配下から HttpOnly Cookie と CSRF ヘッダーで通信し、認証情報を Web Storage に保存しない。API は認証から最大8時間、無操作30分で失効させ、現在の管理者情報・操作権限・所有者を確認する。セッションは API の単一プロセスで管理し、再起動時には再ログインが必要。[API セキュリティ設定](ha-root-api/src/main/java/jp/co/ha/root/config/WebSecurityConfig.java) · [管理機能の要件](ha-docs/content/01_requirements/05_root/要件定義書.md) |
 | Track | Batch は抽出行の利用者 ID と明細を含む要求に HMAC-SHA256 で署名する。Track は許可ホスト、署名、時刻、Batch の登録権限を確認する。ECS では両タスクの実行ロールが環境別の専用鍵を Parameter Store から取得する。[署名](ha-business/src/main/java/jp/co/ha/business/api/track/HealthInfoMigrateApi.java) · [認証](ha_track/api/authentication.py) |
 | 計算 API | CloudFormation は HTTP ルートを Lambda に統合する。入口にアプリ独自のリクエスト認証は定義されていない。[計算 API テンプレート](ha-calc-api/template.yaml) |

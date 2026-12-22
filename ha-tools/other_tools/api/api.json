@@ -486,10 +486,10 @@
                 ]
               },
               "host": "${ROOT_API_URL}",
-              "path": "/api/root/top/account"
+              "path": "/api/root/top/dashboard_user"
             },
             "id": "e1bbd8b3-436c-40c6-86ed-34e74eefa794",
-            "name": "05.Top情報(アカウント情報)取得API",
+            "name": "05.Top情報(一般利用者情報)取得API",
             "headers": [
               {
                 "enabled": true,
@@ -643,10 +643,10 @@
                 ]
               },
               "host": "${ROOT_API_URL}",
-              "path": "/api/root/account"
+              "path": "/api/root/dashboard_user"
             },
             "id": "36e8dc55-a58d-42f8-9d72-627f2fd9eb02",
-            "name": "09.アカウント情報一覧取得API",
+            "name": "09.一般利用者情報一覧取得API",
             "headers": [
               {
                 "enabled": true,
@@ -679,10 +679,10 @@
                 "items": []
               },
               "host": "${ROOT_API_URL}",
-              "path": "/api/root/account/1"
+              "path": "/api/root/dashboard_user/1"
             },
             "id": "b3a3edab-7a21-4cac-84c9-f0dc8d9a41f0",
-            "name": "10.アカウント情報編集API",
+            "name": "10.一般利用者情報編集API",
             "headers": [
               {
                 "enabled": true,

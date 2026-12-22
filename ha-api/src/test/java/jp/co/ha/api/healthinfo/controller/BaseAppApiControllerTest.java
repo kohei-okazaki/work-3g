@@ -31,7 +31,7 @@ public class BaseAppApiControllerTest {
     }
 
     /**
-     * アカウントと健康情報IDの必須条件を満たした照会入力を通すことを検証する。
+     * 一般利用者と健康情報IDの必須条件を満たした照会入力を通すことを検証する。
      */
     @Test
     void acceptsCompleteReferenceRequest() {

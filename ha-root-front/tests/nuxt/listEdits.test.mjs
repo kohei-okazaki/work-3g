@@ -4,7 +4,7 @@ import { flushPromises } from "@vue/test-utils";
 import { expect } from "vitest";
 import AppLoading from "../../components/AppLoading.vue";
 import AppMessageError from "../../components/AppMessageError.vue";
-import Account from "../../pages/account/index.vue";
+import DashboardUser from "../../pages/dashboard-user/index.vue";
 import HealthInfo from "../../pages/healthinfo/index.vue";
 import News from "../../pages/news/index.vue";
 import Note from "../../pages/note/index.vue";
@@ -19,11 +19,11 @@ const dialogSelector = '[role="dialog"]';
 
 const editors = [
   {
-    label: "アカウント編集",
-    page: Account,
-    resource: "account",
-    listUrl: "account?page=0",
-    listKey: "account_list",
+    label: "一般利用者編集",
+    page: DashboardUser,
+    resource: "dashboard_user",
+    listUrl: "dashboard_user?page=0",
+    listKey: "user_list",
     id: 21,
     row: { seq_user_id: 21, mail_address: "old@example.invalid", password_expire: "2027/01/02" },
     fields: { "メールアドレス": "updated@example.invalid", "パスワード有効期限": "2028-02-29" },
@@ -183,16 +183,16 @@ test.for(deletable)("$labelの行削除を確認すると対象IDにDELETEを送
   expect(wrapper.find(deleteIcon).exists()).toBe(false);
 });
 
-test("アカウント一覧の2ページ目で選んだ行のメールアドレスと有効期限を編集欄に表示する", async ({ apiRequest }) => {
-  const editor = editors.find(({ resource }) => resource === "account");
-  const secondAccount = {
+test("一般利用者一覧の2ページ目で選んだ行のメールアドレスと有効期限を編集欄に表示する", async ({ apiRequest }) => {
+  const editor = editors.find(({ resource }) => resource === "dashboard_user");
+  const secondDashboardUser = {
     seq_user_id: 22,
     mail_address: "second@example.invalid",
     password_expire: "2028/02/29",
   };
   apiRequest
     .mockResolvedValueOnce(listResponse(editor, [editor.row], { current_page_num: 0, total_page: 2 }))
-    .mockResolvedValueOnce(listResponse(editor, [secondAccount], { current_page_num: 1, total_page: 2 }));
+    .mockResolvedValueOnce(listResponse(editor, [secondDashboardUser], { current_page_num: 1, total_page: 2 }));
   const wrapper = await mountPage(editor, ["01", "02"]);
   expect(wrapper.get("tbody").text()).toContain(editor.row.mail_address);
 
@@ -200,13 +200,13 @@ test("アカウント一覧の2ページ目で選んだ行のメールアドレ�
   const dialog = await openEditForm(wrapper);
 
   expect(wrapper.get("tbody").text()).not.toContain(editor.row.mail_address);
-  expect(inputByLabel(dialog, "メールアドレス").element.value).toBe(secondAccount.mail_address);
+  expect(inputByLabel(dialog, "メールアドレス").element.value).toBe(secondDashboardUser.mail_address);
   expect(inputByLabel(dialog, "パスワード有効期限").element.value).toBe("2028-02-29");
   await clickButton(dialog, "取消");
   expect(wrapper.find(dialogSelector).exists()).toBe(false);
   expect(apiRequest).toHaveBeenCalledTimes(2);
   const [request] = apiRequest.mock.lastCall;
-  expect(request).toMatchObject({ method: "get", url: "account?page=1" });
+  expect(request).toMatchObject({ method: "get", url: "dashboard_user?page=1" });
   expectSessionRequest(request);
 });
 

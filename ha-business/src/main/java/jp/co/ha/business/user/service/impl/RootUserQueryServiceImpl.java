@@ -35,7 +35,7 @@ public class RootUserQueryServiceImpl implements RootUserQueryService {
     @Override
     public Optional<RootLoginInfo> findById(Long seqLoginId) {
         return rootLoginInfoSearchService.findById(seqLoginId)
-                .filter(account -> PasswordConfig.isSupportedHash(account.getPassword()));
+                .filter(rootLoginInfo -> PasswordConfig.isSupportedHash(rootLoginInfo.getPassword()));
     }
 
     @Override

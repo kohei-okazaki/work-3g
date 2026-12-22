@@ -44,7 +44,7 @@ import jp.co.ha.business.db.crud.HealthInfoWriteService;
 import jp.co.ha.business.healthinfo.calculator.HealthMeasurementCalculator;
 import jp.co.ha.business.healthinfo.service.impl.HealthApiAccessServiceImpl;
 import jp.co.ha.business.healthinfo.service.impl.HealthRegistrationServiceImpl;
-import jp.co.ha.business.user.service.DashboardUserAccountService;
+import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.db.entity.BmiRangeMt;
@@ -123,7 +123,7 @@ public class HealthInfoOpenApiIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content(input))
                 .andExpect(status().isOk())
                 .andExpect(matchesResponse(HEALTH_INFO_PATH, "post"))
-                .andExpect(jsonPath("$.account.seq_user_id").value(1))
+                .andExpect(jsonPath("$.user.seq_user_id").value(1))
                 .andExpect(jsonPath("$.health_info.seq_health_info_id").value(100));
         verify(healthInfoWriteService).create(any(HealthInfo.class));
     }
@@ -157,7 +157,7 @@ public class HealthInfoOpenApiIntegrationTest {
      *     計算APIのスタブを準備できない場合
      */
     private HealthInfoRegistApiServiceImpl dashboardUserRegistrationService() throws BaseException {
-        var users = mock(DashboardUserAccountService.class);
+        var users = mock(DashboardUserService.class);
         var user = new DashboardUserInfo();
         user.setApiKey(API_KEY);
         when(users.findApiUsableById(1L)).thenReturn(Optional.of(user));

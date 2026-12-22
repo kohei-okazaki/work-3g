@@ -1,8 +1,8 @@
 package jp.co.ha.dashboard.user.controller;
 
 import static jp.co.ha.business.exception.DashboardErrorCode.ILLEGAL_ACCESS_ERROR;
-import static jp.co.ha.dashboard.view.DashboardView.ACCOUNT_SETTING_CONFIRM;
-import static jp.co.ha.dashboard.view.DashboardView.ACCOUNT_SETTING_INPUT;
+import static jp.co.ha.dashboard.view.DashboardView.DASHBOARD_USER_SETTING_CONFIRM;
+import static jp.co.ha.dashboard.view.DashboardView.DASHBOARD_USER_SETTING_INPUT;
 import static jp.co.ha.dashboard.view.DashboardView.LOGIN;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -89,18 +89,18 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
         if (request.getSession(false) != null) {
             sessionComponent.removeValue(request.getSession(false), SESSION_KEY_FORM);
         }
-        return getView(model, ACCOUNT_SETTING_INPUT);
+        return getView(model, DASHBOARD_USER_SETTING_INPUT);
     }
 
     @Override
-    @MultiSubmitToken(ACCOUNT_SETTING_CONFIRM)
+    @MultiSubmitToken(DASHBOARD_USER_SETTING_CONFIRM)
     @PostMapping("/confirm")
     public String confirm(Model model, @Valid UserSettingForm form,
             BindingResult result, HttpServletRequest request) throws BaseException {
 
         sessionComponent.removeValue(request.getSession(), SESSION_KEY_FORM);
         if (result.hasErrors()) {
-            return getView(model, ACCOUNT_SETTING_INPUT);
+            return getView(model, DASHBOARD_USER_SETTING_INPUT);
         }
 
         var prepared = userSettingService.prepare(DashboardAuthInfo.requireUserId(request), form);
@@ -108,15 +108,15 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
         form.setPassword(null);
         if (prepared.isEmpty()) {
             result.rejectValue("currentPassword", "invalid", "現在のパスワードを確認してください");
-            return getView(model, ACCOUNT_SETTING_INPUT);
+            return getView(model, DASHBOARD_USER_SETTING_INPUT);
         }
         sessionComponent.setValue(request.getSession(), SESSION_KEY_FORM, prepared.get());
 
-        return getView(model, ACCOUNT_SETTING_CONFIRM);
+        return getView(model, DASHBOARD_USER_SETTING_CONFIRM);
     }
 
     @Override
-    @MultiSubmitToken(value = ACCOUNT_SETTING_CONFIRM, check = true)
+    @MultiSubmitToken(value = DASHBOARD_USER_SETTING_CONFIRM, check = true)
     @PostMapping("/complete")
     public String complete(Model model, UserSettingForm form,
             HttpServletRequest request) throws BaseException {

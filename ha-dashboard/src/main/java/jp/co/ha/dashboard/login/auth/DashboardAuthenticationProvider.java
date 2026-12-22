@@ -1,9 +1,9 @@
 package jp.co.ha.dashboard.login.auth;
 
-import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_DELETE;
-import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_EXIST;
-import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_EXPIRED;
-import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_INVALID_PASSWORD;
+import static jp.co.ha.business.exception.DashboardErrorCode.DASHBOARD_USER_DELETE;
+import static jp.co.ha.business.exception.DashboardErrorCode.DASHBOARD_USER_EXIST;
+import static jp.co.ha.business.exception.DashboardErrorCode.DASHBOARD_USER_EXPIRED;
+import static jp.co.ha.business.exception.DashboardErrorCode.DASHBOARD_USER_INVALID_PASSWORD;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -27,7 +27,7 @@ import jp.co.ha.business.login.DashboardLoginCheck;
 import jp.co.ha.business.login.DashboardLoginCheckResult;
 import jp.co.ha.business.login.service.DashboardLoginVersionService;
 import jp.co.ha.business.user.service.DashboardAuthenticationAttemptService;
-import jp.co.ha.business.user.service.DashboardUserAccountService;
+import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.db.entity.DashboardUserInfo;
@@ -41,8 +41,8 @@ import jp.co.ha.db.entity.DashboardUserInfo;
 public class DashboardAuthenticationProvider implements AuthenticationProvider {
 
     /** メールアドレスによる利用者の検索とログイン状態の検証を行うコンポーネント */
-    private final DashboardUserAccountService dashboardUserAccountService;
-    /** パスワードとアカウント状態の判定 */
+    private final DashboardUserService dashboardUserService;
+    /** パスワードと一般利用者状態の判定 */
     private final DashboardLoginCheck dashboardLoginCheck;
 
     /** パスワードとメールアドレスを再照合し認証世代を取得するサービス */
@@ -54,21 +54,21 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param dashboardUserAccountService
+     * @param dashboardUserService
      *     メールアドレスによる利用者の検索とログイン状態の検証を行うコンポーネント
      * @param dashboardLoginCheck
-     *     パスワードとアカウント状態の判定
+     *     パスワードと一般利用者状態の判定
      * @param dashboardLoginVersionService
      *     パスワードとメールアドレスを再照合し認証世代を取得するサービス
      * @param dashboardAuthenticationAttemptService
      *     ログイン試行の予約と成功時の返却
      */
-    public DashboardAuthenticationProvider(DashboardUserAccountService dashboardUserAccountService,
+    public DashboardAuthenticationProvider(DashboardUserService dashboardUserService,
             DashboardLoginCheck dashboardLoginCheck,
             DashboardLoginVersionService dashboardLoginVersionService,
             DashboardAuthenticationAttemptService dashboardAuthenticationAttemptService) {
         this.dashboardAuthenticationAttemptService = dashboardAuthenticationAttemptService;
-        this.dashboardUserAccountService = dashboardUserAccountService;
+        this.dashboardUserService = dashboardUserService;
         this.dashboardLoginCheck = dashboardLoginCheck;
         this.dashboardLoginVersionService = dashboardLoginVersionService;
     }
@@ -86,7 +86,7 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
         try {
             var window = dashboardAuthenticationAttemptService.reserveLogin(mailAddress, source)
                     .orElseThrow(() -> new BadCredentialsException("ログイン試行制限"));
-            Optional<DashboardUserInfo> user = dashboardUserAccountService.findByMailAddress(mailAddress);
+            Optional<DashboardUserInfo> user = dashboardUserService.findByMailAddress(mailAddress);
             DashboardLoginCheckResult checkResult = dashboardLoginCheck.check(user, password);
             if (checkResult.hasError()) {
                 throw toAuthenticationException(checkResult.getErrorCode());
@@ -96,7 +96,7 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
             Long recoveryVersion = dashboardLoginVersionService.findLoginVersion(
                     authenticated.getSeqUserId(), authenticated.getPassword(), mailAddress);
             if (recoveryVersion == null) {
-                throw toAuthenticationException(ACCOUNT_INVALID_PASSWORD);
+                throw toAuthenticationException(DASHBOARD_USER_INVALID_PASSWORD);
             }
             dashboardAuthenticationAttemptService.releaseLogin(mailAddress, source, window);
             DashboardAuthInfo principal = new DashboardAuthInfo(authenticated.getSeqUserId(),
@@ -124,13 +124,13 @@ public class DashboardAuthenticationProvider implements AuthenticationProvider {
     private AuthenticationException toAuthenticationException(
             DashboardErrorCode errorCode) {
 
-        if (ACCOUNT_EXIST == errorCode) {
+        if (DASHBOARD_USER_EXIST == errorCode) {
             return new UsernameNotFoundException(errorCode.getValue());
-        } else if (ACCOUNT_INVALID_PASSWORD == errorCode) {
+        } else if (DASHBOARD_USER_INVALID_PASSWORD == errorCode) {
             return new BadCredentialsException(errorCode.getValue());
-        } else if (ACCOUNT_DELETE == errorCode) {
+        } else if (DASHBOARD_USER_DELETE == errorCode) {
             return new DisabledException(errorCode.getValue());
-        } else if (ACCOUNT_EXPIRED == errorCode) {
+        } else if (DASHBOARD_USER_EXPIRED == errorCode) {
             return new CredentialsExpiredException(errorCode.getValue());
         }
         return new AuthenticationServiceException(errorCode.getValue());

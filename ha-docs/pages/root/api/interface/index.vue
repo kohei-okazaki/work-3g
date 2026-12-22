@@ -174,8 +174,8 @@ export default {
               description: "該当年月日",
             },
             {
-              physicalName: "account_reg_graph_list",
-              logicalName: "アカウント登録グラフ情報リスト",
+              physicalName: "user_reg_graph_list",
+              logicalName: "一般利用者登録グラフ情報リスト",
               required: false,
               type: "配列",
               byte: null,
@@ -281,8 +281,8 @@ export default {
         },
 
         {
-          name: "Top情報(アカウント情報)取得API",
-          endpoint: "/api/root/top/account",
+          name: "Top情報(一般利用者情報)取得API",
+          endpoint: "/api/root/top/dashboard_user",
           httpMethod: "GET",
           description: "管理サイトTop画面情報の取得を行うAPI",
           url: "/root/api/top/account",
@@ -330,8 +330,8 @@ export default {
               description: "result='1'の場合、必須",
             },
             {
-              physicalName: "account_reg_graph_list",
-              logicalName: "アカウント登録グラフ情報リスト",
+              physicalName: "user_reg_graph_list",
+              logicalName: "一般利用者登録グラフ情報リスト",
               required: false,
               type: "配列",
               byte: null,
@@ -620,8 +620,8 @@ export default {
         },
 
         {
-          name: "アカウント情報一覧取得API",
-          endpoint: "/api/root/account",
+          name: "一般利用者情報一覧取得API",
+          endpoint: "/api/root/dashboard_user",
           httpMethod: "GET",
           description: "健康管理アプリのユーザの一覧を取得するAPI",
           url: "/root/api/account",
@@ -803,8 +803,8 @@ export default {
               description: "先頭ページリンクのhref属性",
             },
             {
-              physicalName: "account_list",
-              logicalName: "アカウント情報リスト",
+              physicalName: "user_list",
+              logicalName: "一般利用者情報リスト",
               required: false,
               type: "配列",
               byte: null,
@@ -872,7 +872,7 @@ export default {
               type: "YYYY/MM/DD HH:MM:SS",
               layer: 1,
               byte: null,
-              description: "ユーザのアカウント情報を登録した日時",
+              description: "一般利用者情報を登録した日時",
             },
             {
               physicalName: "update_date",
@@ -881,7 +881,7 @@ export default {
               type: "YYYY/MM/DD HH:MM:SS",
               layer: 1,
               byte: null,
-              description: "ユーザのアカウント情報を更新した日時",
+              description: "一般利用者情報を更新した日時",
             },
             {
               physicalName: "header_flag",
@@ -927,8 +927,8 @@ export default {
         },
 
         {
-          name: "アカウント情報編集API",
-          endpoint: "/api/root/account/{seq_user_id}",
+          name: "一般利用者情報編集API",
+          endpoint: "/api/root/dashboard_user/{seq_user_id}",
           httpMethod: "PUT",
           description: "健康管理アプリのユーザを編集するAPI",
           url: "/root/api/account/edit",

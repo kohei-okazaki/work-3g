@@ -49,9 +49,7 @@ public class HealthInfoReferenceApiServiceImpl implements HealthInfoReferenceApi
             HealthInfoReferenceApiResponse response) throws BaseException {
         HealthInfo entity = healthRecordService.requireRecord(request.getSeqHealthInfoId(),
                 request.getSeqUserId());
-        BaseAppApiResponse.Account account = new BaseAppApiResponse.Account();
-        account.setSeqUserId(request.getSeqUserId());
-        response.setAccount(account);
+        response.setDashboardUserResponse(new BaseAppApiResponse.DashboardUserResponse(request.getSeqUserId()));
 
         HealthInfoReferenceApiResponse.HealthInfo healthInfo = new HealthInfoReferenceApiResponse.HealthInfo();
         BeanUtil.copy(entity, healthInfo);

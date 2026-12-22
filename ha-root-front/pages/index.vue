@@ -13,12 +13,12 @@
       <v-col cols="6" xs="12" sm="12" md="6">
         <TopMonthlyGraph
           :error="error"
-          :labels="accountLabels"
-          :values="accountValues"
+          :labels="dashboardUserLabels"
+          :values="dashboardUserValues"
           title="ユーザ登録者数"
           text="下記年月に登録した全ユーザ数"
           color="teal"
-          @get-graph="getAccountGraph"
+          @get-graph="getDashboardUserGraph"
         />
       </v-col>
       <v-col cols="6" xs="12" sm="12" md="6">
@@ -49,8 +49,8 @@ export default {
       },
       healthInfoLabels: [],
       healthInfoValues: [],
-      accountLabels: [],
-      accountValues: [],
+      dashboardUserLabels: [],
+      dashboardUserValues: [],
       // 問い合わせ通知(デフォルト : False)
       hasInquiryNotice: false,
     };
@@ -77,10 +77,10 @@ export default {
               response.data.health_info_reg_graph_list.map(
                 (item) => item.count,
               );
-            this.accountLabels = response.data.account_reg_graph_list.map(
+            this.dashboardUserLabels = response.data.user_reg_graph_list.map(
               (item) => item.date,
             );
-            this.accountValues = response.data.account_reg_graph_list.map(
+            this.dashboardUserValues = response.data.user_reg_graph_list.map(
               (item) => item.count,
             );
           } else {
@@ -126,19 +126,19 @@ export default {
       );
     },
     /**
-     * アカウントグラフを取得する
+     * 一般利用者グラフを取得する
      * @param d 日付(YYYYMM)
      */
-    getAccountGraph: function (d) {
+    getDashboardUserGraph: function (d) {
       let param = d == null ? "" : "?date=" + d;
-      // Top情報(アカウント情報)取得API
-      this.$axios.get(url + "/account" + param).then(
+      // Top情報(一般利用者情報)取得API
+      this.$axios.get(url + "/dashboard_user" + param).then(
         (response) => {
           if (response.data.result == 0) {
-            this.accountLabels = response.data.account_reg_graph_list.map(
+            this.dashboardUserLabels = response.data.user_reg_graph_list.map(
               (item) => item.date,
             );
-            this.accountValues = response.data.account_reg_graph_list.map(
+            this.dashboardUserValues = response.data.user_reg_graph_list.map(
               (item) => item.count,
             );
           } else {

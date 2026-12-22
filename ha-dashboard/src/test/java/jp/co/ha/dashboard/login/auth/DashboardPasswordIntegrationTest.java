@@ -13,10 +13,10 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-import jp.co.ha.business.recovery.service.AccountRecoveryService;
+import jp.co.ha.business.recovery.service.DashboardUserRecoveryService;
 import jp.co.ha.business.recovery.service.RecoveryMailQueueService;
 import jp.co.ha.business.user.dto.DashboardUserDto;
-import jp.co.ha.business.user.service.DashboardUserAccountService;
+import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.crypt.AesCrypter;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.dashboard.DashboardMySqlTest;
@@ -48,13 +48,13 @@ public class DashboardPasswordIntegrationTest {
      * @param jdbc
      *     専用DBの列と保存値を確認する接続
      * @throws BaseException
-     *     テスト用アカウントの登録・更新または回復確認に失敗した場合
+     *     テスト用一般利用者の登録・更新または回復確認に失敗した場合
      */
     @Test
-    void authenticatesAfterEachWrite(@Autowired DashboardUserAccountService users,
+    void authenticatesAfterEachWrite(@Autowired DashboardUserService users,
             @Autowired DashboardAuthenticationProvider provider,
             @Autowired RecoveryMailQueueService queue,
-            @Autowired AccountRecoveryService recovery,
+            @Autowired DashboardUserRecoveryService recovery,
             @Autowired JdbcTemplate jdbc) throws BaseException {
         assertEquals(2,
                 jdbc.queryForObject(

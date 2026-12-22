@@ -78,7 +78,7 @@ public class AwsSesComponentTest {
         when(builder.build()).thenReturn(client);
         when(ssm.getValue(AwsSystemsManagerComponent.KEY_SYSTEM_MAILADDRESS)).thenReturn(FROM);
         var loader = new StringTemplateLoader();
-        loader.putTemplate(MailTemplateKey.ACCOUNT_RECOVERY_TEMPLATE.getValue(), "<p>${name}</p>");
+        loader.putTemplate(MailTemplateKey.DASHBOARD_USER_RECOVERY_TEMPLATE.getValue(), "<p>${name}</p>");
         loader.putTemplate(MailTemplateKey.REGISTRATION_TEMPLATE.getValue(), "<p>${code}</p>");
         templates.setTemplateLoader(loader);
     }
@@ -127,7 +127,7 @@ public class AwsSesComponentTest {
     void sendsHtmlNotification() throws BaseException {
         when(client.sendEmail(any(SendEmailRequest.class))).thenReturn(SendEmailResponse.builder().build());
         assertEquals(EmailSendResultType.SUCCESS, ses.sendMail(TO, "通知",
-                MailTemplateKey.ACCOUNT_RECOVERY_TEMPLATE, Map.of("name", "テスト")));
+                MailTemplateKey.DASHBOARD_USER_RECOVERY_TEMPLATE, Map.of("name", "テスト")));
         var request = ArgumentCaptor.forClass(SendEmailRequest.class);
         verify(client).sendEmail(request.capture());
         assertEquals(FROM, request.getValue().source());
@@ -159,7 +159,7 @@ public class AwsSesComponentTest {
         var failure = MailFromDomainNotVerifiedException.builder().message("unverified").build();
         when(client.sendEmail(any(SendEmailRequest.class))).thenThrow(failure);
         var error = assertThrows(BaseException.class, () -> ses.sendMail(TO, "通知",
-                MailTemplateKey.ACCOUNT_RECOVERY_TEMPLATE, Map.of("name", "test")));
+                MailTemplateKey.DASHBOARD_USER_RECOVERY_TEMPLATE, Map.of("name", "test")));
         assertEquals(CommonErrorCode.AWS_SES_MAIL_ADDRESS_VERRIFIED_ERROR, error.getErrorCode());
         assertSame(failure, error.getCause());
         verify(client).close();
@@ -184,7 +184,7 @@ public class AwsSesComponentTest {
             failure.awsErrorDetails(AwsErrorDetails.builder().errorCode(code).build());
         }
         when(client.sendEmail(any(SendEmailRequest.class))).thenThrow(failure.build());
-        assertEquals(expected, ses.sendAccountRecoveryMail(TO, "通知", Map.of("name", "test")));
+        assertEquals(expected, ses.sendDashboardUserRecoveryMail(TO, "通知", Map.of("name", "test")));
         verify(client).close();
     }
 
@@ -196,7 +196,7 @@ public class AwsSesComponentTest {
         var ssm = mock(AwsSystemsManagerComponent.class);
         var stub = new AwsSesComponent(settings, mock(AwsAuthComponent.class), ssm,
                 new Configuration(Configuration.getVersion()));
-        assertEquals(RecoveryDeliveryResult.REJECTED, stub.sendAccountRecoveryMail(TO, "通知", Map.of()));
+        assertEquals(RecoveryDeliveryResult.REJECTED, stub.sendDashboardUserRecoveryMail(TO, "通知", Map.of()));
         verifyNoInteractions(ssm, client);
         verify(builder, never()).build();
     }
@@ -204,11 +204,11 @@ public class AwsSesComponentTest {
     /** テンプレート展開または接続準備の失敗は送信前に確定する。 */
     @Test
     void rejectsBeforeDelivery() {
-        assertEquals(RecoveryDeliveryResult.REJECTED, ses.sendAccountRecoveryMail(TO, "通知", Map.of()));
+        assertEquals(RecoveryDeliveryResult.REJECTED, ses.sendDashboardUserRecoveryMail(TO, "通知", Map.of()));
         verify(builder, never()).build();
         when(builder.build()).thenThrow(new IllegalStateException("invalid configuration"));
         assertEquals(RecoveryDeliveryResult.REJECTED,
-                ses.sendAccountRecoveryMail(TO, "通知", Map.of("name", "test")));
+                ses.sendDashboardUserRecoveryMail(TO, "通知", Map.of("name", "test")));
         verifyNoInteractions(client);
     }
 }

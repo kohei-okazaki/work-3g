@@ -9,7 +9,7 @@ import jp.co.ha.common.log.annotation.Mask;
 import jp.co.ha.common.validator.PasswordPolicy;
 
 /**
- * 登録・設定確認時に検証した保存値と、本人確認時のアカウントを結び付ける。
+ * 登録・設定確認時に検証した保存値と、本人確認時の一般利用者を結び付ける。
  *
  * @version 1.0.0
  */
@@ -93,7 +93,7 @@ public final class DashboardUserPassword {
      * @throws IllegalStateException
      *     確認後に認証情報が変わった場合
      */
-    public String forAccount(Long target, String stored) {
+    public String forDashboardUser(Long target, String stored) {
         if (!Objects.equals(userId, target) || !Objects.equals(previous, stored)) {
             throw new IllegalStateException("アカウントの確認をやり直してください");
         }

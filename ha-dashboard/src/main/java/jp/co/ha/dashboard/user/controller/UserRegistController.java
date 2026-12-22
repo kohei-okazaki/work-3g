@@ -1,9 +1,9 @@
 package jp.co.ha.dashboard.user.controller;
 
 import static jp.co.ha.business.exception.DashboardErrorCode.ILLEGAL_ACCESS_ERROR;
-import static jp.co.ha.dashboard.view.DashboardView.ACCOUNT_REGIST_COMPLETE;
-import static jp.co.ha.dashboard.view.DashboardView.ACCOUNT_REGIST_CONFIRM;
-import static jp.co.ha.dashboard.view.DashboardView.ACCOUNT_REGIST_INPUT;
+import static jp.co.ha.dashboard.view.DashboardView.DASHBOARD_USER_REGIST_COMPLETE;
+import static jp.co.ha.dashboard.view.DashboardView.DASHBOARD_USER_REGIST_CONFIRM;
+import static jp.co.ha.dashboard.view.DashboardView.DASHBOARD_USER_REGIST_INPUT;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -77,12 +77,12 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
         if (request.getSession(false) != null) {
             sessionComponent.removeValue(request.getSession(false), SESSION_KEY_FORM);
         }
-        return getView(model, ACCOUNT_REGIST_INPUT);
+        return getView(model, DASHBOARD_USER_REGIST_INPUT);
     }
 
     @Override
     @NonAuth
-    @MultiSubmitToken(ACCOUNT_REGIST_CONFIRM)
+    @MultiSubmitToken(DASHBOARD_USER_REGIST_CONFIRM)
     @PostMapping("/confirm")
     public String confirm(Model model, @Valid UserRegistForm form,
             BindingResult result, HttpServletRequest request) throws BaseException {
@@ -94,7 +94,7 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
         }
 
         if (result.hasErrors()) {
-            return getView(model, ACCOUNT_REGIST_INPUT);
+            return getView(model, DASHBOARD_USER_REGIST_INPUT);
         }
 
         var prepared = userRegistService.prepare(form, request.getRemoteAddr());
@@ -102,16 +102,16 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
         form.setConfirmPassword(null);
         if (prepared.isEmpty()) {
             model.addAttribute("errorMessage", "確認コードを送信できませんでした。時間をおいてお試しください。");
-            return getView(model, ACCOUNT_REGIST_INPUT);
+            return getView(model, DASHBOARD_USER_REGIST_INPUT);
         }
         sessionComponent.setValue(request.getSession(), SESSION_KEY_FORM, prepared.get());
 
-        return getView(model, ACCOUNT_REGIST_CONFIRM);
+        return getView(model, DASHBOARD_USER_REGIST_CONFIRM);
     }
 
     @Override
     @NonAuth
-    @MultiSubmitToken(value = ACCOUNT_REGIST_CONFIRM, check = true)
+    @MultiSubmitToken(value = DASHBOARD_USER_REGIST_CONFIRM, check = true)
     @PostMapping("/complete")
     public String complete(Model model, UserRegistForm form,
             HttpServletRequest request) throws BaseException {
@@ -125,10 +125,10 @@ public class UserRegistController implements BaseWizardController<UserRegistForm
         String[] codes = request.getParameterValues("verificationCode");
         if (codes == null || codes.length != 1 || !userRegistService.register(prepared, codes[0])) {
             model.addAttribute("errorMessage", "確認コードが無効です。登録内容を再入力して、新しいコードを取得してください。");
-            return getView(model, ACCOUNT_REGIST_INPUT);
+            return getView(model, DASHBOARD_USER_REGIST_INPUT);
         }
 
-        return getView(model, ACCOUNT_REGIST_COMPLETE);
+        return getView(model, DASHBOARD_USER_REGIST_COMPLETE);
     }
 
     /**

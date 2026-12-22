@@ -11,8 +11,8 @@
 
 | 操作対象 | 処理 | 業務サービス |
 | --- | --- | --- |
-| ダッシュボード利用者 | アカウントの検索・登録・設定変更 | [DashboardUserAccountService](src/main/java/jp/co/ha/business/user/service/DashboardUserAccountService.java) |
-| ダッシュボード利用者 | 管理サイトからの一覧取得・編集 | [DashboardUserListService](src/main/java/jp/co/ha/business/appuser/service/DashboardUserListService.java)、[DashboardUserEditService](src/main/java/jp/co/ha/business/appuser/service/DashboardUserEditService.java) |
+| ダッシュボード利用者 | 一般利用者の検索・登録・設定変更 | [DashboardUserService](src/main/java/jp/co/ha/business/user/service/DashboardUserService.java) |
+| ダッシュボード利用者 | 管理サイトからの一覧取得・編集 | [DashboardUserListService](src/main/java/jp/co/ha/business/dashboarduser/service/DashboardUserListService.java)、[DashboardUserEditService](src/main/java/jp/co/ha/business/dashboarduser/service/DashboardUserEditService.java) |
 | 管理サイトのユーザ | ログイン情報・権限の照会、登録、更新 | [RootUserQueryService](src/main/java/jp/co/ha/business/user/service/RootUserQueryService.java)、[RootUserRegistrationService](src/main/java/jp/co/ha/business/user/service/RootUserRegistrationService.java)、[RootUserUpdateService](src/main/java/jp/co/ha/business/user/service/RootUserUpdateService.java) |
 
 健康情報の照会は [HealthHistoryService](src/main/java/jp/co/ha/business/healthinfo/service/HealthHistoryService.java) の `seqHealthInfoId`（健康情報 ID）と `seqUserId`（登録した利用者の ID）を検索条件までたどる。

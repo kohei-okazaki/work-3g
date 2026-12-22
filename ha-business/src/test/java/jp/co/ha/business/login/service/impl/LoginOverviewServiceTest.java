@@ -8,7 +8,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import jp.co.ha.business.db.crud.AccountRecoverySearchService;
+import jp.co.ha.business.db.crud.DashboardUserRecoverySearchService;
 import jp.co.ha.business.db.crud.HealthInfoSearchService;
 import jp.co.ha.business.db.crud.UserHealthGoalSelectService;
 import jp.co.ha.business.healthinfo.service.impl.HealthInfoCalcServiceImpl;
@@ -47,10 +47,10 @@ public class LoginOverviewServiceTest {
         assertEquals(new BigDecimal("-0.02"), overview.difference(
                 new BigDecimal("60.00"), new BigDecimal("60.02")));
         assertEquals(HealthInfoStatus.EVEN, overview.status(BigDecimal.ONE, BigDecimal.ONE));
-        var accounts = mock(AccountRecoverySearchService.class);
-        when(accounts.findLoginVersion(7L, "test", "member@example.test")).thenReturn(2L);
-        when(accounts.findCurrentVersion(7L)).thenReturn(3L);
-        var versions = new DashboardLoginVersionServiceImpl(accounts);
+        var dashboardUserRecoverySearchService = mock(DashboardUserRecoverySearchService.class);
+        when(dashboardUserRecoverySearchService.findLoginVersion(7L, "test", "member@example.test")).thenReturn(2L);
+        when(dashboardUserRecoverySearchService.findCurrentVersion(7L)).thenReturn(3L);
+        var versions = new DashboardLoginVersionServiceImpl(dashboardUserRecoverySearchService);
         assertNotEquals(versions.findLoginVersion(7L, "test", "member@example.test"), versions.findCurrentVersion(7L));
     }
 

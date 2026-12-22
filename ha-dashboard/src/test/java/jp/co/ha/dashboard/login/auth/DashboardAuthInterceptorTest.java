@@ -51,9 +51,9 @@ public class DashboardAuthInterceptorTest {
     void rejectsInvalidTokensWithoutConsumingValidConfirmation() throws Exception {
         var submit = handler("submit");
         reject(new MockHttpServletRequest(), submit);
-        session.setAttribute(TOKEN_NAME + "." + ACCOUNT_REGIST_CONFIRM.name(), "");
+        session.setAttribute(TOKEN_NAME + "." + DASHBOARD_USER_REGIST_CONFIRM.name(), "");
         reject(request(""), submit);
-        String token = confirm("display", ACCOUNT_REGIST_CONFIRM);
+        String token = confirm("display", DASHBOARD_USER_REGIST_CONFIRM);
         reject(request(), submit);
         reject(request(""), submit);
         reject(request("wrong"), submit);
@@ -73,7 +73,7 @@ public class DashboardAuthInterceptorTest {
     @Test
     void isolatesOperationsAndPreservesUnrelatedRequests() throws Exception {
         assertNotNull(handler("display").getMethodAnnotation(NonAuth.class));
-        String token = confirm("display", ACCOUNT_REGIST_CONFIRM);
+        String token = confirm("display", DASHBOARD_USER_REGIST_CONFIRM);
         String inquiry = confirm("inquiry", INQUIRY_CONFIRM);
         for (Object page : new Object[] { new ResourceHttpRequestHandler(), handler("browse") }) {
             var request = request();
@@ -95,11 +95,11 @@ public class DashboardAuthInterceptorTest {
      */
     @Test
     void rejectsStaleConfirmationAndFailedValidation() throws Exception {
-        String old = confirm("display", ACCOUNT_REGIST_CONFIRM);
-        String current = confirm("display", ACCOUNT_REGIST_CONFIRM);
+        String old = confirm("display", DASHBOARD_USER_REGIST_CONFIRM);
+        String current = confirm("display", DASHBOARD_USER_REGIST_CONFIRM);
         assertNotEquals(old, current);
         reject(request(old), handler("submit"));
-        assertNull(confirm("display", ACCOUNT_REGIST_INPUT));
+        assertNull(confirm("display", DASHBOARD_USER_REGIST_INPUT));
         reject(request(current), handler("submit"));
     }
 
@@ -115,9 +115,9 @@ public class DashboardAuthInterceptorTest {
         var display = handler("display");
         assertTrue(interceptor.preHandle(previous, response, display));
         reject(request(), display);
-        session.removeAttribute(TOKEN_NAME + "." + ACCOUNT_REGIST_CONFIRM.name());
-        String current = confirm("display", ACCOUNT_REGIST_CONFIRM);
-        var stale = new ModelAndView(ACCOUNT_REGIST_CONFIRM.getName());
+        session.removeAttribute(TOKEN_NAME + "." + DASHBOARD_USER_REGIST_CONFIRM.name());
+        String current = confirm("display", DASHBOARD_USER_REGIST_CONFIRM);
+        var stale = new ModelAndView(DASHBOARD_USER_REGIST_CONFIRM.getName());
         interceptor.postHandle(previous, response, display, stale);
         interceptor.afterCompletion(previous, response, display, null);
         assertTrue(interceptor.preHandle(request(current), response, handler("submit")));
@@ -133,13 +133,13 @@ public class DashboardAuthInterceptorTest {
     void consumesBeforeHandlingEvenOnFailure() throws Exception {
         var submit = handler("submit");
         for (Exception failure : new Exception[] { null, new IllegalStateException() }) {
-            String token = confirm("display", ACCOUNT_REGIST_CONFIRM);
+            String token = confirm("display", DASHBOARD_USER_REGIST_CONFIRM);
             var first = request(token);
             assertTrue(interceptor.preHandle(first, response, submit));
             reject(request(token), submit);
             reject(request(), handler("display"));
             if (failure == null) {
-                interceptor.postHandle(first, response, submit, new ModelAndView("accountregist/complete"));
+                interceptor.postHandle(first, response, submit, new ModelAndView("dashboard-user/regist/complete"));
             }
             interceptor.afterCompletion(first, response, submit, failure);
             reject(request(token), submit);
@@ -223,13 +223,13 @@ public class DashboardAuthInterceptorTest {
 
         /** 新規登録内容を確認する。 */
         @NonAuth
-        @MultiSubmitToken(ACCOUNT_REGIST_CONFIRM)
+        @MultiSubmitToken(DASHBOARD_USER_REGIST_CONFIRM)
         public void display() {
         }
 
         /** 新規登録を確定する。 */
         @NonAuth
-        @MultiSubmitToken(value = ACCOUNT_REGIST_CONFIRM, check = true)
+        @MultiSubmitToken(value = DASHBOARD_USER_REGIST_CONFIRM, check = true)
         public void submit() {
         }
 

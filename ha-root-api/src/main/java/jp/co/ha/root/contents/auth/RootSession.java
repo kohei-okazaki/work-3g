@@ -29,13 +29,13 @@ public record RootSession(Long loginId, Instant expiresAt, String passwordVersio
     /**
      * ログインした時点から8時間だけ使える認証主体を作成する。
      *
-     * @param account
-     *     認証に成功したアカウント
+     * @param rootAuthInfo
+     *     認証に成功した管理者ログイン情報
      * @return セッションに保存する主体
      */
-    public static RootSession start(AuthInfo account) {
-        return new RootSession(account.getSeqRootLoginInfoId(),
-                Instant.now().plus(8, ChronoUnit.HOURS), version(account.getPassword()));
+    public static RootSession start(AuthInfo rootAuthInfo) {
+        return new RootSession(rootAuthInfo.getSeqRootLoginInfoId(),
+                Instant.now().plus(8, ChronoUnit.HOURS), version(rootAuthInfo.getPassword()));
     }
 
     /**

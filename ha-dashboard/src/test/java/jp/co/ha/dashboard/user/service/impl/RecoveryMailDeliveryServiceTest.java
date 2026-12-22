@@ -39,12 +39,12 @@ public class RecoveryMailDeliveryServiceTest {
         when(properties.healthInfoDashboardUrl()).thenReturn("https://dashboard.example.test/context");
         var body = Map.of("url", "https://dashboard.example.test/context/",
                 "seq_user_id", "12", "token", "test-token");
-        when(ses.sendAccountRecoveryMail(eq("member@example.test"), anyString(), eq(body)))
+        when(ses.sendDashboardUserRecoveryMail(eq("member@example.test"), anyString(), eq(body)))
                 .thenReturn(RecoveryDeliveryResult.UNKNOWN);
 
         new RecoveryMailDeliveryServiceImpl(queue, ses, properties).sendNext();
 
-        verify(ses).sendAccountRecoveryMail(eq("member@example.test"), eq("パスワード再設定20261207"), eq(body));
+        verify(ses).sendDashboardUserRecoveryMail(eq("member@example.test"), eq("パスワード再設定20261207"), eq(body));
         verify(queue).finish(delivery, RecoveryDeliveryResult.UNKNOWN);
     }
 
@@ -109,13 +109,13 @@ public class RecoveryMailDeliveryServiceTest {
         when(queue.prepareNext()).thenReturn(Optional.of(delivery));
         when(properties.healthInfoDashboardUrl()).thenReturn("https://example.test/");
         var body = Map.of("url", "https://example.test/", "seq_user_id", "12", "token", "test-token");
-        when(ses.sendAccountRecoveryMail(delivery.address(), "パスワード再設定20261207", body)).thenReturn(result);
+        when(ses.sendDashboardUserRecoveryMail(delivery.address(), "パスワード再設定20261207", body)).thenReturn(result);
 
         new RecoveryMailDeliveryServiceImpl(queue, ses, properties).sendNext();
 
         var order = inOrder(queue, ses);
         order.verify(queue).prepareNext();
-        order.verify(ses).sendAccountRecoveryMail(delivery.address(), "パスワード再設定20261207", body);
+        order.verify(ses).sendDashboardUserRecoveryMail(delivery.address(), "パスワード再設定20261207", body);
         order.verify(queue).finish(delivery, result);
         verifyNoMoreInteractions(queue, ses);
     }

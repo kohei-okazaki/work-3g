@@ -1,9 +1,9 @@
 package jp.co.ha.business.login;
 
-import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_DELETE;
-import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_EXIST;
-import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_EXPIRED;
-import static jp.co.ha.business.exception.DashboardErrorCode.ACCOUNT_INVALID_PASSWORD;
+import static jp.co.ha.business.exception.DashboardErrorCode.DASHBOARD_USER_DELETE;
+import static jp.co.ha.business.exception.DashboardErrorCode.DASHBOARD_USER_EXIST;
+import static jp.co.ha.business.exception.DashboardErrorCode.DASHBOARD_USER_EXPIRED;
+import static jp.co.ha.business.exception.DashboardErrorCode.DASHBOARD_USER_INVALID_PASSWORD;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -16,7 +16,7 @@ import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
- * ダッシュボード利用者のパスワードとアカウントの有効性を確認する。
+ * ダッシュボード利用者のパスワードと一般利用者の有効性を確認する。
  *
  * @version 1.0.0
  */
@@ -64,7 +64,7 @@ public class DashboardLoginCheck {
                 ? inputPassword : "invalid", supported ? stored : DUMMY_HASH);
         if (!supported || !matches) {
             result.addError();
-            result.setErrorCode(user.isEmpty() ? ACCOUNT_EXIST : ACCOUNT_INVALID_PASSWORD);
+            result.setErrorCode(user.isEmpty() ? DASHBOARD_USER_EXIST : DASHBOARD_USER_INVALID_PASSWORD);
             return result;
         }
 
@@ -92,7 +92,7 @@ public class DashboardLoginCheck {
     private void checkDeletionFlag(DashboardLoginCheckResult result, DashboardUserInfo user) {
         if (user.getDeleteFlag()) {
             result.addError();
-            result.setErrorCode(ACCOUNT_DELETE);
+            result.setErrorCode(DASHBOARD_USER_DELETE);
         }
     }
 
@@ -109,7 +109,7 @@ public class DashboardLoginCheck {
         if (DateTimeUtil.isBefore(user.getPasswordExpire(),
                 DateTimeUtil.toLocalDate(sysdate), false)) {
             result.addError();
-            result.setErrorCode(ACCOUNT_EXPIRED);
+            result.setErrorCode(DASHBOARD_USER_EXPIRED);
         }
     }
 

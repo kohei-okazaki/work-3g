@@ -17,7 +17,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.ui.ExtendedModelMap;
 
-import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.Account;
+import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.DashboardUserResponse;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.db.crud.HealthInfoSearchService;
@@ -96,9 +96,7 @@ public class HealthInfoRegistControllerTest {
         registered.setBmi(new BigDecimal("22.5"));
         registered.setStandardWeight(new BigDecimal("63.6"));
         response = new HealthInfoRegistApiResponse();
-        var owner = new Account();
-        owner.setSeqUserId(USER_ID);
-        response.setAccount(owner);
+        response.setDashboardUserResponse(new DashboardUserResponse(USER_ID));
         response.setHealthInfo(registered);
         when(healthSubmissionService.submit(INPUT, USER_ID)).thenReturn(response);
     }
@@ -169,7 +167,7 @@ public class HealthInfoRegistControllerTest {
      */
     @Test
     void rejectsAnotherOwnerBeforeNotification() throws BaseException {
-        response.getAccount().setSeqUserId(USER_ID + 1);
+        response.setDashboardUserResponse(new DashboardUserResponse(USER_ID + 1));
         var model = new ExtendedModelMap();
         assertThrows(BaseException.class, () -> controller.complete(model, new HealthInfoForm(), request));
         verify(healthInfoRegistService, never()).sendHealthInfoMail(any());
@@ -201,7 +199,7 @@ public class HealthInfoRegistControllerTest {
         if (failed) {
             response.setResultType(ResultType.FAILURE);
         } else {
-            response.setAccount(null);
+            response.setDashboardUserResponse(null);
         }
         var error = assertThrows(BusinessException.class,
                 () -> controller.complete(model, new HealthInfoForm(), request));

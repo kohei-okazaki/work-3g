@@ -25,11 +25,11 @@ import org.springframework.web.servlet.NoHandlerFoundException;
 
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
-import jp.co.ha.business.appuser.service.impl.DashboardUserEditServiceImpl;
+import jp.co.ha.business.dashboarduser.service.impl.DashboardUserEditServiceImpl;
 import jp.co.ha.business.db.crud.RootUserNoteInfoSearchService;
-import jp.co.ha.business.user.service.DashboardUserAccountService;
-import jp.co.ha.root.contents.appuser.controller.AppUserEditApiController;
-import jp.co.ha.root.contents.appuser.service.impl.AppUserEditApiServiceImpl;
+import jp.co.ha.business.user.service.DashboardUserService;
+import jp.co.ha.root.contents.dashboarduser.controller.DashboardUserEditApiController;
+import jp.co.ha.root.contents.dashboarduser.service.impl.DashboardUserEditApiServiceImpl;
 import jp.co.ha.root.contents.note.controller.NoteListApiController;
 import jp.co.ha.root.contents.note.service.impl.NoteServiceTestFactory;
 import jp.co.ha.root.type.RootApiResult;
@@ -54,7 +54,7 @@ public class BaseRootApiControllerTest {
     void reportsMalformedNumber(Class<?> type) {
         var slack = mock(SlackApiComponent.class);
         var controller =
-                new AppUserEditApiController(null, slack, new AppUserEditApiServiceImpl(
+                new DashboardUserEditApiController(null, slack, new DashboardUserEditApiServiceImpl(
                         new DashboardUserEditServiceImpl(null)));
         var cause = mock(InvalidFormatException.class);
         doReturn(type).when(cause).getTargetType();
@@ -77,7 +77,7 @@ public class BaseRootApiControllerTest {
     void hidesUnsupportedFormatDetails() {
         var slack = mock(SlackApiComponent.class);
         var controller =
-                new AppUserEditApiController(null, slack, new AppUserEditApiServiceImpl(
+                new DashboardUserEditApiController(null, slack, new DashboardUserEditApiServiceImpl(
                         new DashboardUserEditServiceImpl(null)));
         var cause = mock(InvalidFormatException.class);
         doReturn(Boolean.class).when(cause).getTargetType();
@@ -110,20 +110,20 @@ public class BaseRootApiControllerTest {
             "'{',500,unexpected error." })
     void distinguishesMalformedDateFromBrokenJson(String payload, int code,
             String message) throws Exception {
-        var users = mock(DashboardUserAccountService.class);
+        var dashboardUserService = mock(DashboardUserService.class);
         var slack = mock(SlackApiComponent.class);
         var mvc = MockMvcBuilders
-                .standaloneSetup(new AppUserEditApiController(null, slack, new AppUserEditApiServiceImpl(
-                        new DashboardUserEditServiceImpl(users))))
+                .standaloneSetup(new DashboardUserEditApiController(null, slack, new DashboardUserEditApiServiceImpl(
+                        new DashboardUserEditServiceImpl(dashboardUserService))))
                 .build();
 
-        mvc.perform(put("/api/root/account/42").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put("/api/root/dashboard_user/42").contentType(MediaType.APPLICATION_JSON)
                 .content(payload))
                 .andExpect(status().is(code))
                 .andExpect(content().json("""
                         {"result":"1","errors":[{"message":"%s"}]}
                         """.formatted(message), JsonCompareMode.STRICT));
-        verifyNoInteractions(users);
+        verifyNoInteractions(dashboardUserService);
         verify(slack).sendError(eq(ContentType.ROOT),
                 any(HttpMessageNotReadableException.class));
     }
@@ -135,7 +135,7 @@ public class BaseRootApiControllerTest {
     void mapsDateAndRoutingExceptionsToBadRequests() {
         var slack = mock(SlackApiComponent.class);
         var controller =
-                new AppUserEditApiController(null, slack, new AppUserEditApiServiceImpl(
+                new DashboardUserEditApiController(null, slack, new DashboardUserEditApiServiceImpl(
                         new DashboardUserEditServiceImpl(null)));
         var date = new DateTimeParseException("invalid", "sample", 0);
         var route = new NoHandlerFoundException("GET", "/unknown", new HttpHeaders());
@@ -160,14 +160,14 @@ public class BaseRootApiControllerTest {
      */
     @Test
     void returnsFieldErrorsBeforeCallingUserComponent() throws Exception {
-        DashboardUserAccountService users = mock(DashboardUserAccountService.class);
+        DashboardUserService dashboardUserService = mock(DashboardUserService.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
-        AppUserEditApiController controller =
-                new AppUserEditApiController(null, slack, new AppUserEditApiServiceImpl(
-                        new DashboardUserEditServiceImpl(users)));
+        DashboardUserEditApiController controller =
+                new DashboardUserEditApiController(null, slack, new DashboardUserEditApiServiceImpl(
+                        new DashboardUserEditServiceImpl(dashboardUserService)));
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
-        mvc.perform(put("/api/root/account/42")
+        mvc.perform(put("/api/root/dashboard_user/42")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
                 .andExpect(status().isBadRequest())
@@ -178,7 +178,7 @@ public class BaseRootApiControllerTest {
                         ]}
                         """));
 
-        verifyNoInteractions(users);
+        verifyNoInteractions(dashboardUserService);
         verify(slack).sendError(eq(ContentType.ROOT), any(Throwable.class));
     }
 
@@ -190,14 +190,14 @@ public class BaseRootApiControllerTest {
      */
     @Test
     void describesInvalidPathParameterInFailureEnvelope() throws Exception {
-        DashboardUserAccountService users = mock(DashboardUserAccountService.class);
+        DashboardUserService dashboardUserService = mock(DashboardUserService.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
-        AppUserEditApiController controller =
-                new AppUserEditApiController(null, slack, new AppUserEditApiServiceImpl(
-                        new DashboardUserEditServiceImpl(users)));
+        DashboardUserEditApiController controller =
+                new DashboardUserEditApiController(null, slack, new DashboardUserEditApiServiceImpl(
+                        new DashboardUserEditServiceImpl(dashboardUserService)));
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
-        mvc.perform(put("/api/root/account/unknown")
+        mvc.perform(put("/api/root/dashboard_user/unknown")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
                 .andExpect(status().isBadRequest())
@@ -207,7 +207,7 @@ public class BaseRootApiControllerTest {
                         ]}
                         """));
 
-        verifyNoInteractions(users);
+        verifyNoInteractions(dashboardUserService);
         verify(slack).sendError(eq(ContentType.ROOT), any(Throwable.class));
         assertEquals("1", RootApiResult.FAILURE.getValue());
     }

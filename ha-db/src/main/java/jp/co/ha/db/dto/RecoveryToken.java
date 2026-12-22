@@ -8,7 +8,7 @@ import jp.co.ha.common.log.annotation.Mask;
  * 有効性の照合に必要な回復トークン行の情報を保持する。
  *
  * @param tokenId
- *     アカウント回復トークン情報ID
+ *     利用者回復トークン情報ID
  * @param userId
  *     トークンの対象ユーザID
  * @param issuedVersion

@@ -36,6 +36,8 @@ import jp.co.ha.common.exception.CommonErrorCode;
 import jp.co.ha.db.entity.BmiRangeMt;
 import jp.co.ha.db.entity.HealthInfo;
 
+import tools.jackson.databind.json.JsonMapper;
+
 /**
  * 健康情報APIの登録と照会で、DBとの境界とレスポンスの組み立てを検証する。
  *
@@ -44,13 +46,13 @@ import jp.co.ha.db.entity.HealthInfo;
 public class HealthInfoAppServicesTest {
 
     /**
-     * 照会で見つかった健康情報とリクエストのアカウント情報を返すことを検証する。
+     * 照会で見つかった健康情報とリクエストの一般利用者情報を返すことを検証する。
      *
      * @throws BaseException
      *     照会データからレスポンスへの変換に失敗した場合
      */
     @Test
-    void returnsTheSingleHealthRecordForTheAccount() throws BaseException {
+    void returnsTheSingleHealthRecordForTheDashboardUser() throws BaseException {
         HealthInfoSearchService search = mock(HealthInfoSearchService.class);
         HealthInfoReferenceApiService service =
                 new HealthInfoReferenceApiServiceImpl(new HealthApiAccessServiceImpl(null),
@@ -66,7 +68,7 @@ public class HealthInfoAppServicesTest {
 
         service.execute(request, response);
 
-        assertEquals(21L, response.getAccount().getSeqUserId());
+        assertEquals(21L, response.getDashboardUserResponse().seqUserId());
         assertEquals(38L, response.getHealthInfo().getSeqHealthInfoId());
         assertEquals(new BigDecimal("172.5"), response.getHealthInfo().getHeight());
     }
@@ -139,7 +141,7 @@ public class HealthInfoAppServicesTest {
         assertEquals(2L, saved.getValue().getSeqBmiRangeMtId());
         assertFalse(saved.getValue().getDeleteFlag());
         assertEquals(new BigDecimal("63.58"), saved.getValue().getStandardWeight());
-        assertEquals(21L, response.getAccount().getSeqUserId());
+        assertEquals(21L, response.getDashboardUserResponse().seqUserId());
         assertEquals(new BigDecimal("25.0"), response.getHealthInfo().getBmi());
         verify(logs, never()).transactionId();
     }
@@ -173,6 +175,21 @@ public class HealthInfoAppServicesTest {
         assertEquals("new-transaction", request.getTransactionId());
         assertEquals(CommonErrorCode.DB_NO_DATA, error.getErrorCode());
         verifyNoInteractions(create);
+    }
+
+    /** 公開キーで一般利用者を読み書きし、内部のプロパティ名が応答に混在しないことを確認する。 */
+    @Test
+    void roundTripsDashboardUserWithPublishedKey() {
+        var mapper = JsonMapper.builder().build();
+        String json = """
+                {"result":"0","user":{"seq_user_id":21}}
+                """;
+        var response = mapper.readValue(json, HealthInfoRegistApiResponse.class);
+        assertEquals(21L, response.getDashboardUserResponse().seqUserId());
+        assertEquals(mapper.readTree(json), mapper.readTree(mapper.writeValueAsString(response)));
+        var reference = mapper.readValue(json, HealthInfoReferenceApiResponse.class);
+        assertEquals(21L, reference.getDashboardUserResponse().seqUserId());
+        assertEquals(mapper.readTree(json), mapper.readTree(mapper.writeValueAsString(reference)));
     }
 
     /**

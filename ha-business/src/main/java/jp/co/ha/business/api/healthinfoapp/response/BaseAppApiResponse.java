@@ -28,10 +28,10 @@ public class BaseAppApiResponse implements BaseForm {
     @JsonProperty("error")
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private ErrorInfo errorInfo;
-    /** アカウント情報 */
-    @JsonProperty("account")
+    /** 一般利用者情報 */
+    @JsonProperty("user")
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    private Account account;
+    private DashboardUserResponse dashboardUserResponse;
 
     /**
      * APIの結果コードの列挙
@@ -164,35 +164,13 @@ public class BaseAppApiResponse implements BaseForm {
     }
 
     /**
-     * APIレスポンスの共通情報-account
+     * 健康情報の所有者を示す一般利用者情報。
      *
+     * @param seqUserId
+     *     一般利用者ID
      * @version 1.0.0
      */
-    public static class Account {
-
-        /** ユーザID */
-        @JsonProperty("seq_user_id")
-        private Long seqUserId;
-
-        /**
-         * ユーザIDを返す
-         *
-         * @return ユーザID
-         */
-        public Long getSeqUserId() {
-            return seqUserId;
-        }
-
-        /**
-         * ユーザIDを設定する
-         *
-         * @param seqUserId
-         *     ユーザID
-         */
-        public void setSeqUserId(Long seqUserId) {
-            this.seqUserId = seqUserId;
-        }
-
+    public record DashboardUserResponse(@JsonProperty("seq_user_id") Long seqUserId) {
     }
 
     /**
@@ -234,22 +212,22 @@ public class BaseAppApiResponse implements BaseForm {
     }
 
     /**
-     * APIレスポンスの共通情報-accountを返す
+     * API応答の一般利用者情報を返す
      *
-     * @return 応答に含まれるユーザアカウント情報
+     * @return 応答に含まれる一般利用者情報
      */
-    public Account getAccount() {
-        return account;
+    public DashboardUserResponse getDashboardUserResponse() {
+        return dashboardUserResponse;
     }
 
     /**
-     * APIレスポンスの共通情報-accountを設定する
+     * API応答の一般利用者情報を設定する
      *
-     * @param account
-     *     アカウント情報
+     * @param dashboardUserResponse
+     *     一般利用者情報
      */
-    public void setAccount(Account account) {
-        this.account = account;
+    public void setDashboardUserResponse(DashboardUserResponse dashboardUserResponse) {
+        this.dashboardUserResponse = dashboardUserResponse;
     }
 
 }

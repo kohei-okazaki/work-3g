@@ -9,7 +9,7 @@ import jp.co.ha.business.breathingcapacity.dto.BreathingCapacityResult;
 import jp.co.ha.business.breathingcapacity.service.BreathingCapacityCalculationService;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.type.GenderType;
-import jp.co.ha.business.user.service.DashboardUserAccountService;
+import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.dashboard.breathingcapacity.form.BreathingCapacityForm;
 import jp.co.ha.dashboard.breathingcapacity.service.BreathingCapacityService;
@@ -26,29 +26,29 @@ public class BreathingCapacityServiceImpl implements BreathingCapacityService {
     /** 肺活量計算 */
     private final BreathingCapacityCalculationService breathingCapacityCalculationService;
     /** 利用者情報の検索と変更 */
-    private final DashboardUserAccountService dashboardUserAccountService;
+    private final DashboardUserService dashboardUserService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
      * @param breathingCapacityCalculationService
      *     肺活量計算
-     * @param dashboardUserAccountService
+     * @param dashboardUserService
      *     利用者情報の検索と変更
      */
     public BreathingCapacityServiceImpl(BreathingCapacityCalculationService breathingCapacityCalculationService,
-            DashboardUserAccountService dashboardUserAccountService) {
+            DashboardUserService dashboardUserService) {
         this.breathingCapacityCalculationService = breathingCapacityCalculationService;
-        this.dashboardUserAccountService = dashboardUserAccountService;
+        this.dashboardUserService = dashboardUserService;
     }
 
     @Override
     public BreathingCapacityForm initial(Long seqUserId) throws BusinessException {
         BreathingCapacityForm form = new BreathingCapacityForm();
 
-        Optional<DashboardUserInfo> user = dashboardUserAccountService.findById(seqUserId);
+        Optional<DashboardUserInfo> user = dashboardUserService.findById(seqUserId);
 
-        form.setAge(dashboardUserAccountService.getAge(user.get().getBirthDate()));
+        form.setAge(dashboardUserService.getAge(user.get().getBirthDate()));
         form.setGender(user.get().getGenderType().toString());
 
         return form;
@@ -56,7 +56,7 @@ public class BreathingCapacityServiceImpl implements BreathingCapacityService {
 
     @Override
     public BreathingCapacityResult calculate(Long seqUserId, BreathingCapacityForm form) throws BaseException {
-        Optional<DashboardUserInfo> user = dashboardUserAccountService.findById(seqUserId);
+        Optional<DashboardUserInfo> user = dashboardUserService.findById(seqUserId);
 
         BreathingCapacityParam param = new BreathingCapacityParam(form.getAge(),
                 GenderType.of(user.get().getGenderType().intValue()), form.getHeight());

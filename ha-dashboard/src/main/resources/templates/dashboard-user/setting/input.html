@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>ユーザ設定変更</title></head>
+<body>
+  <main>
+    <section class="ui-panel ui-form">
+      <form id="userSettingForm" th:action="@{/accountsetting/confirm}" method="post" th:object="${userSettingForm}"
+            class="grid min-w-0 gap-5">
+        <div th:replace="~{layout/ui/components :: heading('ユーザ設定変更', 1)}"></div>
+        <th:block th:replace="~{layout/ui/components :: errors}"></th:block>
+        <p class="ui-note" th:text="|ユーザID : ${session.seqUserId}|"></p>
+        <th:block th:replace="~{layout/ui/dashboard-user :: email}"></th:block>
+        <th:block th:replace="~{layout/ui/dashboard-user :: password('currentPassword', '現在のパスワード', false)}"></th:block>
+        <th:block th:replace="~{layout/ui/dashboard-user :: password('password', '変更後のパスワード', false)}"></th:block>
+        <th:block th:replace="~{layout/ui/dashboard-user :: profile}"></th:block>
+        <th:block th:replace="~{layout/ui/dashboard-user :: remarks}"></th:block>
+        <h2 class="ui-heading border-t border-line pt-5">ファイル出力の設定</h2>
+        <th:block th:replace="~{layout/ui/dashboard-user :: flag('headerFlag', #{headerUse})}"></th:block>
+        <th:block th:replace="~{layout/ui/dashboard-user :: flag('footerFlag', #{footerUse})}"></th:block>
+        <th:block th:replace="~{layout/ui/dashboard-user :: flag('maskFlag', #{maskUse})}"></th:block>
+        <th:block th:replace="~{layout/ui/dashboard-user :: flag('enclosureCharFlag', #{enclosureCharUse})}"></th:block>
+        <div class="rounded-xl border border-rose-200 bg-rose-50 p-4">
+          <th:block th:replace="~{layout/ui/dashboard-user :: flag('deleteFlag', '利用者登録を削除')}"></th:block>
+        </div>
+        <div th:replace="~{layout/ui/components :: actions('確 認')}"></div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

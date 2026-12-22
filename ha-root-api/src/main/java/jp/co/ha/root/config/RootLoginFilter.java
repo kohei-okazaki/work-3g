@@ -74,11 +74,11 @@ public class RootLoginFilter extends UsernamePasswordAuthenticationFilter {
             }
             var authentication = getAuthenticationManager().authenticate(UsernamePasswordAuthenticationToken
                     .unauthenticated(apiRequest.getSeqLoginId(), apiRequest.getPassword()));
-            if (!(authentication.getPrincipal() instanceof AuthInfo account)) {
+            if (!(authentication.getPrincipal() instanceof AuthInfo rootAuthInfo)) {
                 throw new BadCredentialsException("管理者の認証情報を確認できません");
             }
             return UsernamePasswordAuthenticationToken.authenticated(
-                    RootSession.start(account), null, account.getAuthorities());
+                    RootSession.start(rootAuthInfo), null, rootAuthInfo.getAuthorities());
         } catch (IOException | JacksonException _) {
             throw new BadCredentialsException("管理者の認証情報を確認できません");
         }

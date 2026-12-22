@@ -29,8 +29,8 @@ public class DashboardAuthenticationAttemptServiceImpl implements DashboardAuthe
     private static final int MINUTES = 5;
     /** 接続元のログイン試行 */
     private static final String LOGIN_IP = "LOGIN_IP";
-    /** アカウントのログイン試行 */
-    private static final String LOGIN_ACCOUNT = "LOGIN_ACCOUNT";
+    /** 一般利用者のログイン試行 */
+    private static final String LOGIN_DASHBOARD_USER = "LOGIN_ACCOUNT";
     /** 全タスクで共有する試行集計 */
     private final UserRecoveryThrottleMapper throttle;
     /** 接続元ごとの登録確認メールの上限 */
@@ -55,7 +55,7 @@ public class DashboardAuthenticationAttemptServiceImpl implements DashboardAuthe
     public Optional<LocalDateTime> reserveLogin(String address, String source) {
         LocalDateTime window = windowStart();
         if (!reserve(LOGIN_IP, source, window, 50)
-                || !reserve(LOGIN_ACCOUNT, normalize(address), window, 5)) {
+                || !reserve(LOGIN_DASHBOARD_USER, normalize(address), window, 5)) {
             return Optional.empty();
         }
         return Optional.of(window);
@@ -65,7 +65,7 @@ public class DashboardAuthenticationAttemptServiceImpl implements DashboardAuthe
     @Transactional
     public void releaseLogin(String address, String source, LocalDateTime window) {
         throttle.releaseAttempt(LOGIN_IP, RecoverySecrets.digest(source), window);
-        throttle.releaseAttempt(LOGIN_ACCOUNT, RecoverySecrets.digest(normalize(address)), window);
+        throttle.releaseAttempt(LOGIN_DASHBOARD_USER, RecoverySecrets.digest(normalize(address)), window);
     }
 
     @Override

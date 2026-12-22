@@ -1,8 +1,8 @@
 package jp.co.ha.dashboard.user.controller;
 
-import static jp.co.ha.dashboard.view.DashboardView.ACCOUNT_RECOVERY_CONFIRM;
-import static jp.co.ha.dashboard.view.DashboardView.ACCOUNT_RECOVERY_EDIT;
-import static jp.co.ha.dashboard.view.DashboardView.ACCOUNT_RECOVERY_INDEX;
+import static jp.co.ha.dashboard.view.DashboardView.DASHBOARD_USER_RECOVERY_CONFIRM;
+import static jp.co.ha.dashboard.view.DashboardView.DASHBOARD_USER_RECOVERY_EDIT;
+import static jp.co.ha.dashboard.view.DashboardView.DASHBOARD_USER_RECOVERY_INDEX;
 import static jp.co.ha.dashboard.view.DashboardView.ERROR;
 import static jp.co.ha.dashboard.view.DashboardView.LOGIN;
 
@@ -87,7 +87,7 @@ public class UserRecoveryController implements BaseWebController {
     public String index(Model model) {
         model.addAttribute(MAIL_FORM, new UserRecoveryMailAddressInputForm());
         model.addAttribute("isInputMailAddress", true);
-        return getView(model, ACCOUNT_RECOVERY_INDEX);
+        return getView(model, DASHBOARD_USER_RECOVERY_INDEX);
     }
 
     /**
@@ -117,7 +117,7 @@ public class UserRecoveryController implements BaseWebController {
             userRecoveryService.requestMail(form.getMailAddress(), request.getRemoteAddr());
             model.addAttribute("isSendMailAddress", true);
         }
-        return getView(model, ACCOUNT_RECOVERY_INDEX);
+        return getView(model, DASHBOARD_USER_RECOVERY_INDEX);
     }
 
     /**
@@ -149,7 +149,7 @@ public class UserRecoveryController implements BaseWebController {
                         new RecoverySession(grant, null, null));
             }
             return new ModelAndView(
-                    redirect(ACCOUNT_RECOVERY_EDIT.getRedirectPath() + "/" + seqUserId));
+                    redirect(DASHBOARD_USER_RECOVERY_EDIT.getRedirectPath() + "/" + seqUserId));
         }
 
         HttpSession session = requireSession(request);
@@ -160,7 +160,7 @@ public class UserRecoveryController implements BaseWebController {
                     new RecoverySession(grant, null, null));
         }
         model.addAttribute("recoveryUserId", seqUserId);
-        return new ModelAndView(getView(model, ACCOUNT_RECOVERY_EDIT), model.asMap());
+        return new ModelAndView(getView(model, DASHBOARD_USER_RECOVERY_EDIT), model.asMap());
     }
 
     /**
@@ -203,7 +203,7 @@ public class UserRecoveryController implements BaseWebController {
                         : List.of("パスワードと確認用パスワードが一致しません");
                 model.addAttribute("recoveryErrors", errors);
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-                return getView(model, ACCOUNT_RECOVERY_EDIT);
+                return getView(model, DASHBOARD_USER_RECOVERY_EDIT);
             }
 
             var confirmation = userRecoveryService.preparePassword(grant, form.getPassword());
@@ -213,7 +213,7 @@ public class UserRecoveryController implements BaseWebController {
                             confirmation.passwordHash()));
             model.addAttribute("confirmationId", confirmationId);
             model.addAttribute("recoveryMailAddress", confirmation.address());
-            return getView(model, ACCOUNT_RECOVERY_CONFIRM);
+            return getView(model, DASHBOARD_USER_RECOVERY_CONFIRM);
         }
     }
 

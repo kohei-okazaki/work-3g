@@ -171,7 +171,7 @@ public class DashboardConfigTest {
                 });
     }
 
-    /** ダッシュボードのログインとアカウント回復のチェーンを Web セキュリティの自動構成で有効にする。 */
+    /** ダッシュボードのログインとパスワード再設定のチェーンを Web セキュリティの自動構成で有効にする。 */
     @Test
     void enablesDashboardWebSecurityWithBootAutoConfiguration() {
         dashboardContext().run(context -> {

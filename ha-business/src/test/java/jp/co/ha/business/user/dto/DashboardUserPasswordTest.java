@@ -25,11 +25,11 @@ public class DashboardUserPasswordTest {
         assertTrue(DashboardUserPassword.change(1L, stored, "old", "short", encoder).isEmpty());
         assertTrue(DashboardUserPassword.change(1L, stored, "wrong", password, encoder).isEmpty());
         var change = DashboardUserPassword.change(1L, stored, "old", password, encoder).orElseThrow();
-        assertTrue(encoder.matches(password, change.forAccount(1L, stored)));
-        assertThrows(IllegalStateException.class, () -> change.forAccount(2L, stored));
-        assertThrows(IllegalStateException.class, () -> change.forAccount(1L, encoder.encode("reset")));
-        assertThrows(IllegalStateException.class, () -> change.forAccount(null, null));
+        assertTrue(encoder.matches(password, change.forDashboardUser(1L, stored)));
+        assertThrows(IllegalStateException.class, () -> change.forDashboardUser(2L, stored));
+        assertThrows(IllegalStateException.class, () -> change.forDashboardUser(1L, encoder.encode("reset")));
+        assertThrows(IllegalStateException.class, () -> change.forDashboardUser(null, null));
         var registration = DashboardUserPassword.registration(password, encoder);
-        assertThrows(IllegalStateException.class, () -> registration.forAccount(1L, stored));
+        assertThrows(IllegalStateException.class, () -> registration.forDashboardUser(1L, stored));
     }
 }

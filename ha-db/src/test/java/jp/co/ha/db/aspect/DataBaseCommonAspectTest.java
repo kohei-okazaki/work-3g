@@ -25,7 +25,7 @@ import jp.co.ha.db.dto.CompositeInquiry;
 import jp.co.ha.db.dto.CompositeRootUserInfo;
 import jp.co.ha.db.dto.CompositeUser;
 import jp.co.ha.db.dto.CustomJobData;
-import jp.co.ha.db.dto.RecoveryAccount;
+import jp.co.ha.db.dto.DashboardUserRecoveryInfo;
 import jp.co.ha.db.dto.RecoveryMailRequest;
 import jp.co.ha.db.dto.RecoveryToken;
 import jp.co.ha.db.entity.DashboardUserInfo;
@@ -159,21 +159,21 @@ public class DataBaseCommonAspectTest {
         when(cipher.decrypt("ciphertext")).thenReturn("test@example.invalid");
         var aspect = new DataBaseCommonAspect(new EntityCrypterImpl(cipher));
         var call = mock(ProceedingJoinPoint.class);
-        var account = new CompositeUser();
-        account.setMailAddress("ciphertext");
+        var compositeUser = new CompositeUser();
+        compositeUser.setMailAddress("ciphertext");
         var health = new CompositeHealthInfo(11L, 22L, null, new BigDecimal("63.42"),
                 null, null, null, null, null, null, null);
-        var selected = Optional.of(account);
+        var selected = Optional.of(compositeUser);
         var rows = List.of(health);
         when(call.proceed()).thenReturn(selected, rows);
 
         assertSame(selected, aspect.select(call));
-        assertEquals("test@example.invalid", account.getMailAddress());
+        assertEquals("test@example.invalid", compositeUser.getMailAddress());
         assertSame(rows, aspect.select(call));
         verify(cipher).decrypt("ciphertext");
         verifyNoMoreInteractions(cipher);
         assertEquals(new BigDecimal("63.42"), health.weight());
-        assertTrue(LogMessageFactory.toString(account).contains("mailAddress=****"));
+        assertTrue(LogMessageFactory.toString(compositeUser).contains("mailAddress=****"));
         assertTrue(LogMessageFactory.toString(health).contains("weight=****"));
         assertFalse(health.toString().contains("63.42"));
     }
@@ -186,7 +186,7 @@ public class DataBaseCommonAspectTest {
                 new CompositeInquiry(1L, 2L, null, null, null, null, null, value, value, null, null),
                 new CompositeRootUserInfo(1L, 2L, 3L, false, value, null, null, "01", null, null, null),
                 new CustomJobData(1L, null, null, "COMPLETED", "job", "arg", value),
-                new RecoveryAccount(1L, value, 1L),
+                new DashboardUserRecoveryInfo(1L, value, 1L),
                 new RecoveryMailRequest(1L, value, 2),
                 new RecoveryToken(1L, 2L, 3L, value, null))) {
             assertFalse(row.toString().contains(value));

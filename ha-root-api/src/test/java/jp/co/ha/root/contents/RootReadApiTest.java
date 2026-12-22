@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -35,6 +36,7 @@ import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.dto.CompositeMonthlyRegData;
 import jp.co.ha.db.entity.InquiryStatusMt;
 import jp.co.ha.db.entity.RootRoleMt;
+import jp.co.ha.root.contents.dashboarduser.response.DashboardUserListApiResponse;
 import jp.co.ha.root.contents.tools.controller.InquiryStatusMtListApiController;
 import jp.co.ha.root.contents.tools.controller.RoleMtListApiController;
 import jp.co.ha.root.contents.tools.request.InquiryStatusMtListApiRequest;
@@ -43,8 +45,11 @@ import jp.co.ha.root.contents.tools.service.impl.InquiryStatusMtListApiServiceIm
 import jp.co.ha.root.contents.tools.service.impl.RoleMtListApiServiceImpl;
 import jp.co.ha.root.contents.top.controller.TopApiController;
 import jp.co.ha.root.contents.top.request.TopApiRequest;
+import jp.co.ha.root.contents.top.response.TopApiResponse;
 import jp.co.ha.root.contents.top.service.impl.TopApiServiceImpl;
 import jp.co.ha.root.type.RootApiResult;
+
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 管理者APIのグラフ集計、ロールと問い合わせステータスの結果を検証する。
@@ -61,7 +66,7 @@ public class RootReadApiTest {
      */
     @Test
     void returnsOnlyHealthCountsThroughLeapDay() throws Exception {
-        var users = mock(DashboardUserInfoSearchService.class);
+        var dashboardUserSearch = mock(DashboardUserInfoSearchService.class);
         var health = mock(HealthInfoSearchService.class);
         when(health.findMonthly(LocalDateTime.of(2024, 2, 1, 0, 0),
                 LocalDateTime.of(2024, 2, 29, 23, 59, 59)))
@@ -69,7 +74,7 @@ public class RootReadApiTest {
         var mvc = MockMvcBuilders
                 .standaloneSetup(instantiateClass(getResolvableConstructor(TopApiController.class),
                         null, null, new TopApiServiceImpl(
-                        new RegistrationSummaryServiceImpl(users, health)))).build();
+                        new RegistrationSummaryServiceImpl(dashboardUserSearch, health)))).build();
 
         mvc.perform(get("/api/root/top/healthinfo").param("date", "202402"))
                 .andExpect(status().isOk())
@@ -78,7 +83,7 @@ public class RootReadApiTest {
                                 {"result":"0","health_info_reg_graph_list":[{"date":"2024/02/29","count":7}]}
                                 """,
                         JsonCompareMode.STRICT));
-        verifyNoInteractions(users);
+        verifyNoInteractions(dashboardUserSearch);
     }
 
     /**
@@ -93,12 +98,12 @@ public class RootReadApiTest {
     @NullAndEmptySource
     @ValueSource(strings = "   ")
     void defaultsToCurrentMonth(String date) throws Exception {
-        var users = mock(DashboardUserInfoSearchService.class);
+        var dashboardUserSearch = mock(DashboardUserInfoSearchService.class);
         var health = mock(HealthInfoSearchService.class);
         var mvc = MockMvcBuilders
                 .standaloneSetup(instantiateClass(getResolvableConstructor(TopApiController.class),
                         null, null, new TopApiServiceImpl(
-                        new RegistrationSummaryServiceImpl(users, health)))).build();
+                        new RegistrationSummaryServiceImpl(dashboardUserSearch, health)))).build();
         var request = get("/api/root/top");
         if (date != null) {
             request.param("date", date);
@@ -109,13 +114,13 @@ public class RootReadApiTest {
             mvc.perform(request).andExpect(status().isOk())
                     .andExpect(content().json(
                             """
-                                    {"result":"0","account_reg_graph_list":[],"health_info_reg_graph_list":[]}
+                                    {"result":"0","user_reg_graph_list":[],"health_info_reg_graph_list":[]}
                                     """,
                             JsonCompareMode.STRICT));
         }
         var from = LocalDateTime.of(2025, 12, 1, 0, 0);
         var to = LocalDateTime.of(2025, 12, 31, 23, 59, 59);
-        verify(users).findMonthly(from, to);
+        verify(dashboardUserSearch).findMonthly(from, to);
         verify(health).findMonthly(from, to);
     }
 
@@ -130,15 +135,15 @@ public class RootReadApiTest {
      *     HTTP要求の実行に失敗した場合
      */
     @ParameterizedTest
-    @CsvSource({ "top,202400", "top/account,202413", "top/healthinfo,20241" })
+    @CsvSource({ "top,202400", "top/dashboard_user,202413", "top/healthinfo,20241" })
     void rejectsInvalidMonth(String path, String date) throws Exception {
-        var users = mock(DashboardUserInfoSearchService.class);
+        var dashboardUserSearch = mock(DashboardUserInfoSearchService.class);
         var health = mock(HealthInfoSearchService.class);
         var slack = mock(SlackApiComponent.class);
         var mvc = MockMvcBuilders
                 .standaloneSetup(instantiateClass(getResolvableConstructor(TopApiController.class),
                         null, slack, new TopApiServiceImpl(
-                        new RegistrationSummaryServiceImpl(users, health))))
+                        new RegistrationSummaryServiceImpl(dashboardUserSearch, health))))
                 .build();
 
         mvc.perform(get("/api/root/" + path).param("date", date))
@@ -148,7 +153,7 @@ public class RootReadApiTest {
                                 {"result":"1","errors":[{"message":"date format error. date is yyyymm"}]}
                                 """,
                         JsonCompareMode.STRICT));
-        verifyNoInteractions(users, health);
+        verifyNoInteractions(dashboardUserSearch, health);
         verify(slack).sendError(eq(ContentType.ROOT), any(DateTimeException.class));
     }
 
@@ -157,29 +162,29 @@ public class RootReadApiTest {
      */
     @Test
     void buildsBothRegistrationGraphsForLeapMonth() {
-        DashboardUserInfoSearchService users = mock(DashboardUserInfoSearchService.class);
+        DashboardUserInfoSearchService dashboardUserSearch = mock(DashboardUserInfoSearchService.class);
         HealthInfoSearchService healthInfo = mock(HealthInfoSearchService.class);
         LocalDateTime from = LocalDateTime.of(2024, 2, 1, 0, 0);
         LocalDateTime to = LocalDateTime.of(2024, 2, 29, 23, 59, 59);
-        when(users.findMonthly(from, to)).thenReturn(List.of(dayCount(1, 3)));
+        when(dashboardUserSearch.findMonthly(from, to)).thenReturn(List.of(dayCount(1, 3)));
         when(healthInfo.findMonthly(from, to)).thenReturn(List.of(dayCount(29, 7)));
         TopApiController controller =
                 instantiateClass(getResolvableConstructor(TopApiController.class),
                         null, null, new TopApiServiceImpl(
-                        new RegistrationSummaryServiceImpl(users, healthInfo)));
+                        new RegistrationSummaryServiceImpl(dashboardUserSearch, healthInfo)));
 
         var response = controller.top(new TopApiRequest(), "202402");
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         var body = response.getBody();
         assertEquals(RootApiResult.SUCCESS, body.getRootApiResult());
-        assertEquals(3, body.getAccountRegGraphList().getFirst().getCount());
+        assertEquals(3, body.getDashboardUserRegGraphList().getFirst().getCount());
         assertEquals(LocalDate.of(2024, 2, 1),
-                body.getAccountRegGraphList().getFirst().getDate());
+                body.getDashboardUserRegGraphList().getFirst().getDate());
         assertEquals(7, body.getHealthInfoRegGraphList().getFirst().getCount());
         assertEquals(LocalDate.of(2024, 2, 29),
                 body.getHealthInfoRegGraphList().getFirst().getDate());
-        verify(users).findMonthly(from, to);
+        verify(dashboardUserSearch).findMonthly(from, to);
         verify(healthInfo).findMonthly(from, to);
     }
 
@@ -187,20 +192,20 @@ public class RootReadApiTest {
      * 個別グラフのAPIでは利用者登録数のみを検索する。
      */
     @Test
-    void fetchesOnlyAccountMetricsForAccountEndpoint() {
-        DashboardUserInfoSearchService users = mock(DashboardUserInfoSearchService.class);
+    void fetchesOnlyDashboardUserRegistrationMetrics() {
+        DashboardUserInfoSearchService dashboardUserSearch = mock(DashboardUserInfoSearchService.class);
         HealthInfoSearchService healthInfo = mock(HealthInfoSearchService.class);
         LocalDateTime from = LocalDateTime.of(2024, 2, 1, 0, 0);
         LocalDateTime to = LocalDateTime.of(2024, 2, 29, 23, 59, 59);
-        when(users.findMonthly(from, to)).thenReturn(List.of(dayCount(1, 3)));
+        when(dashboardUserSearch.findMonthly(from, to)).thenReturn(List.of(dayCount(1, 3)));
         TopApiController controller =
                 instantiateClass(getResolvableConstructor(TopApiController.class),
                         null, null, new TopApiServiceImpl(
-                        new RegistrationSummaryServiceImpl(users, healthInfo)));
+                        new RegistrationSummaryServiceImpl(dashboardUserSearch, healthInfo)));
 
-        var body = controller.account(new TopApiRequest(), "202402").getBody();
+        var body = controller.dashboardUserRegistrations(new TopApiRequest(), "202402").getBody();
 
-        assertEquals(3, body.getAccountRegGraphList().getFirst().getCount());
+        assertEquals(3, body.getDashboardUserRegGraphList().getFirst().getCount());
         assertNull(body.getHealthInfoRegGraphList());
         verifyNoInteractions(healthInfo);
     }
@@ -273,6 +278,46 @@ public class RootReadApiTest {
         var selection = ArgumentCaptor.forClass(SelectOption.class);
         verify(search).findAll(selection.capture());
         assertEquals("INQUIRY_STATUS ASC", selection.getValue().getOrderBy());
+    }
+
+    /** 一般利用者一覧と登録件数の公開キーを読み書きしても内部名が外部に出ないことを確認する。 */
+    @Test
+    void roundTripsDashboardUserListsWithPublishedKeys() {
+        var mapper = JsonMapper.builder().build();
+        var dashboardUserListResponse = mapper.readValue("{\"user_list\":[]}", DashboardUserListApiResponse.class);
+        var top = mapper.readValue("{\"user_reg_graph_list\":[]}", TopApiResponse.class);
+        assertEquals(List.of(), dashboardUserListResponse.getDashboardUserResponseList());
+        assertEquals(List.of(), top.getDashboardUserRegGraphList());
+        var dashboardUserJson = mapper.readTree(mapper.writeValueAsString(dashboardUserListResponse));
+        var topJson = mapper.readTree(mapper.writeValueAsString(top));
+        assertEquals(mapper.readTree("[]"), dashboardUserJson.get("user_list"));
+        assertEquals(mapper.readTree("[]"), topJson.get("user_reg_graph_list"));
+        assertFalse(dashboardUserJson.has("dashboardUserResponseList"));
+        assertFalse(topJson.has("dashboardUserRegGraphList"));
+    }
+
+    /** 呼び出し側で一覧を変更しても組み立て済みの一般利用者応答が変わらないことを確認する。 */
+    @Test
+    void isolatesDashboardUserListsFromCallerChanges() {
+        var dashboardUserListResponse = new DashboardUserListApiResponse();
+        var dashboardUserResponses = new ArrayList<DashboardUserListApiResponse.DashboardUserResponse>();
+        dashboardUserResponses.add(new DashboardUserListApiResponse.DashboardUserResponse());
+        dashboardUserListResponse.setDashboardUserResponseList(dashboardUserResponses);
+        dashboardUserResponses.clear();
+        dashboardUserListResponse.getDashboardUserResponseList().clear();
+        assertEquals(1, dashboardUserListResponse.getDashboardUserResponseList().size());
+        dashboardUserListResponse.setDashboardUserResponseList(null);
+        assertNull(dashboardUserListResponse.getDashboardUserResponseList());
+
+        var top = new TopApiResponse();
+        var dashboardUserCounts = new ArrayList<TopApiResponse.RegGraph>();
+        dashboardUserCounts.add(new TopApiResponse.RegGraph());
+        top.setDashboardUserRegGraphList(dashboardUserCounts);
+        dashboardUserCounts.clear();
+        top.getDashboardUserRegGraphList().clear();
+        assertEquals(1, top.getDashboardUserRegGraphList().size());
+        top.setDashboardUserRegGraphList(null);
+        assertNull(top.getDashboardUserRegGraphList());
     }
 
     /**

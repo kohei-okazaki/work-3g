@@ -12,6 +12,7 @@
 
 | 作業 | 参照先 |
 | --- | --- |
+| 業務用語・クラス・変数・定数・パスの命名 | [業務用語と命名規約](.agents/guidelines/glossary.md) |
 | Java 実装（Spring を含む） | [Java](.agents/guidelines/java.md) |
 | Spring・Java の DI・Service 実装 | [Java](.agents/guidelines/java.md) と [Spring](.agents/guidelines/spring.md) |
 | Python・Django・DRF・Python 製 Lambda 実装 | [Python](.agents/guidelines/python.md) |

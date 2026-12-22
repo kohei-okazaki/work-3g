@@ -9,6 +9,8 @@
 
 配置と依存の検査は [BatchArchitectureTest](src/test/java/jp/co/ha/batch/BatchArchitectureTest.java) で行う。[Java の検証手順](../ha-docs/verification.md) を参照する。
 
+健康情報ファイル登録の対象は一般利用者。Writer は [DashboardUserService](../ha-business/src/main/java/jp/co/ha/business/user/service/DashboardUserService.java) で利用者 ID を照合する。
+
 ## バッチ一覧
 - ヘルスチェックAPIバッチ：docker/health_check.sh
     - 概要：APIサーバ起動しているかをチェックするAPIを呼び出すバッチ

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>ユーザ登録</title></head>
+<body>
+  <main>
+    <section class="ui-panel ui-form">
+      <form id="userRegistForm" th:action="@{/accountregist/confirm}" method="post" th:object="${userRegistForm}"
+            class="grid min-w-0 gap-5" data-progress-fields="mailAddress password confirmPassword genderType birthDate">
+        <div th:replace="~{layout/ui/components :: heading('ユーザ登録', 1)}"></div>
+        <progress th:replace="~{layout/ui/components :: progress}"></progress>
+        <th:block th:replace="~{layout/ui/components :: errors}"></th:block>
+        <th:block th:replace="~{layout/ui/dashboard-user :: email}"></th:block>
+        <th:block th:replace="~{layout/ui/dashboard-user :: password('password', #{password}, false)}"></th:block>
+        <th:block th:replace="~{layout/ui/dashboard-user :: password('confirmPassword', #{confirmPassword}, false)}"></th:block>
+        <th:block th:replace="~{layout/ui/dashboard-user :: profile}"></th:block>
+        <th:block th:replace="~{layout/ui/dashboard-user :: remarks}"></th:block>
+        <p class="ui-note">「確認」を押すと、入力したメールアドレスに確認コードを送信します。</p>
+        <div th:replace="~{layout/ui/components :: actions('確 認')}"></div>
+      </form>
+    </section>
+    <a class="ui-link mx-auto mt-4 py-3 text-sm" th:href="@{/login}">ログイン画面へ戻る</a>
+  </main>
+</body>
+</html>

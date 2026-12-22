@@ -174,7 +174,7 @@ public class AwsSesComponent {
     public static enum MailTemplateKey implements BaseEnum {
 
         /** 健康管理アプリパスワード再設定メールのテンプレートキー */
-        ACCOUNT_RECOVERY_TEMPLATE("account-recovery-template.ftl"),
+        DASHBOARD_USER_RECOVERY_TEMPLATE("dashboard-user-recovery-template.ftl"),
         /** 新規登録のメール本人確認 */
         REGISTRATION_TEMPLATE("registration-template.ftl"),
         /** 健康管理ヘルスチェックのテンプレートキー */
@@ -344,9 +344,9 @@ public class AwsSesComponent {
      *     回復テンプレートに渡すリンクの組み立て情報
      * @return 受理、明示的な拒否、再試行可能な拒否、または成否不明
      */
-    public RecoveryDeliveryResult sendAccountRecoveryMail(String to, String title,
+    public RecoveryDeliveryResult sendDashboardUserRecoveryMail(String to, String title,
             Map<String, String> parameters) {
-        return sendPrivateMail(to, title, MailTemplateKey.ACCOUNT_RECOVERY_TEMPLATE, parameters);
+        return sendPrivateMail(to, title, MailTemplateKey.DASHBOARD_USER_RECOVERY_TEMPLATE, parameters);
     }
 
     /**

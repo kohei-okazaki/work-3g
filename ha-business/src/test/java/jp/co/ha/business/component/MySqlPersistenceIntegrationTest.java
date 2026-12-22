@@ -36,7 +36,7 @@ import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.user.dto.DashboardUserPassword;
 import jp.co.ha.business.user.dto.DashboardUserDto;
-import jp.co.ha.business.user.service.DashboardUserAccountService;
+import jp.co.ha.business.user.service.DashboardUserService;
 
 /**
  * 本番のFlywayマイグレーションを適用したMySQLで、業務書き込みとバッチ実行履歴を検証する。
@@ -219,14 +219,14 @@ public class MySqlPersistenceIntegrationTest {
      * @param assertions
      *     業務サービスを使った操作とアサーション
      */
-    private void withUserComponent(Consumer<DashboardUserAccountService> assertions) {
+    private void withUserComponent(Consumer<DashboardUserService> assertions) {
         DashboardUserTransactionTest.userTransactionRunner()
                 .withPropertyValues("spring.datasource.url=" + MYSQL.getJdbcUrl(),
                         "spring.datasource.username=" + MYSQL.getUsername(),
                         "spring.datasource.password=" + MYSQL.getPassword())
                 .run(context -> {
                     assertNull(context.getStartupFailure());
-                    assertions.accept(context.getBean(DashboardUserAccountService.class));
+                    assertions.accept(context.getBean(DashboardUserService.class));
                 });
     }
 

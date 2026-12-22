@@ -13,7 +13,7 @@ async function mockAdminApi(page, appOrigin, { rejectLogin = false } = {}) {
     "access-control-allow-headers": "X-CSRF-TOKEN, Content-Type",
     "access-control-allow-credentials": "true",
   };
-  const account = {
+  const dashboardUser = {
     seq_user_id: 21,
     mail_address: "before@example.invalid",
     password_expire: "2028/01/02",
@@ -77,7 +77,7 @@ async function mockAdminApi(page, appOrigin, { rejectLogin = false } = {}) {
       case "POST logout":
         return route.fulfill({ status: 204, headers: { ...cors, ...sessionCookie("") } });
       case "GET top":
-        return reply({ result: "0", health_info_reg_graph_list: [], account_reg_graph_list: [] });
+        return reply({ result: "0", health_info_reg_graph_list: [], user_reg_graph_list: [] });
       case "GET inquiry/notice":
         return reply({ result: "0", count: 0 });
       case "GET job": {
@@ -122,10 +122,10 @@ async function mockAdminApi(page, appOrigin, { rejectLogin = false } = {}) {
         const lists = { apidata: "api_log", healthinfo: "health_info" };
         return reply({ result: "0", paging: { current_page_num: 0, total_page: 1 }, [`${lists[path] ?? path}_list`]: [] });
       }
-      case "GET account":
-        return reply({ result: "0", paging: { current_page_num: 0, total_page: 1 }, account_list: [account] });
-      case "PUT account/21":
-        Object.assign(account, request.postDataJSON());
+      case "GET dashboard_user":
+        return reply({ result: "0", paging: { current_page_num: 0, total_page: 1 }, user_list: [dashboardUser] });
+      case "PUT dashboard_user/21":
+        Object.assign(dashboardUser, request.postDataJSON());
         return reply({ result: "0" });
       default:
         await route.abort();
@@ -164,7 +164,7 @@ test("バッチ実行ログで30件目の起動引数を確認し最終ページ
   ]);
 });
 
-test("未認証時はログインに誘導し、ログイン後は画面からアカウントを更新できる", async ({ page, baseURL }) => {
+test("未認証時はログインに誘導し、ログイン後は画面から一般利用者を更新できる", async ({ page, baseURL }) => {
   const received = await mockAdminApi(page, new URL(baseURL).origin);
   await page.goto("/account");
   await expect(page).toHaveURL("/login");
@@ -174,33 +174,33 @@ test("未認証時はログインに誘導し、ログイン後は画面から�
   await expect(page).toHaveURL("/");
   expect(received[0]).toMatchObject({ method: "POST", path: "login", body: credentials });
   expect(await page.evaluate(() => localStorage.getItem("vuex"))).toBeNull();
-  await page.getByRole("link", { name: "アカウント情報一覧" }).click();
+  await page.getByRole("link", { name: "一般利用者情報一覧" }).click();
   await expect(page).toHaveURL("/account");
   const row = page.getByRole("row", { name: /before@example\.invalid/ });
   await expect(row).toBeVisible();
   await row.getByRole("button").click();
-  const edit = page.getByRole("dialog").filter({ hasText: "アカウント情報更新" });
+  const edit = page.getByRole("dialog").filter({ hasText: "一般利用者情報更新" });
   const mail = edit.getByRole("textbox", { name: "メールアドレス", exact: true });
   await expect(mail).toHaveValue("before@example.invalid");
   await expect(edit.getByLabel("パスワード有効期限", { exact: true })).toHaveValue("2028-01-02");
   await mail.fill("after@example.invalid");
   await edit.getByRole("button", { name: "更新", exact: true }).click();
 
-  const finished = page.getByRole("dialog").filter({ hasText: "アカウント情報 更新処理" });
+  const finished = page.getByRole("dialog").filter({ hasText: "一般利用者情報 更新処理" });
   await expect(finished).toBeVisible();
   await expect(edit).toBeHidden();
   await expect(page.getByRole("row", { name: /after@example\.invalid/ })).toBeVisible();
   await expect(row).toHaveCount(0);
-  expect(received.filter(({ path }) => path.startsWith("account"))).toEqual([
-    { method: "GET", path: "account", query: "?page=0", authenticated: true, body: null },
+  expect(received.filter(({ path }) => path.startsWith("dashboard_user"))).toEqual([
+    { method: "GET", path: "dashboard_user", query: "?page=0", authenticated: true, body: null },
     {
       method: "PUT",
-      path: "account/21",
+      path: "dashboard_user/21",
       query: "",
       authenticated: true,
       body: { mail_address: "after@example.invalid", password_expire: "2028/01/02" },
     },
-    { method: "GET", path: "account", query: "?page=0", authenticated: true, body: null },
+    { method: "GET", path: "dashboard_user", query: "?page=0", authenticated: true, body: null },
   ]);
   expect(received).toContainEqual(expect.objectContaining({ method: "POST", path: "login", body: credentials }));
 });
@@ -252,7 +252,7 @@ test("再読み込みでセッションを復元し、ログアウト後は旧�
   await page.goto("/account");
   await expect(page).toHaveURL("/login");
   expect(await page.evaluate(() => localStorage.getItem("vuex"))).toBeNull();
-  expect(received.some(({ path }) => path === "account")).toBe(false);
+  expect(received.some(({ path }) => path === "dashboard_user")).toBe(false);
 });
 
 test("各管理画面への直接アクセスで本人のセッションを復元して照会する", async ({ page, baseURL }) => {

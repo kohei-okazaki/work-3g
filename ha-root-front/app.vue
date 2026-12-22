@@ -4,7 +4,7 @@ import { computed } from "vue";
 const SITE_TITLE = "健康管理サイト";
 const PAGE_TITLES = [
   { title: "Top", test: (path) => path === "/" },
-  { title: "アカウント情報一覧", test: (path) => path === "/account" },
+  { title: "一般利用者情報一覧", test: (path) => path === "/account" },
   { title: "API通信ログ一覧", test: (path) => path === "/apidata" },
   { title: "バッチ実行ログ一覧", test: (path) => path === "/job" },
   { title: "健康情報一覧", test: (path) => path === "/healthinfo" },

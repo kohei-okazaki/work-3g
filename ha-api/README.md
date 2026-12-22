@@ -11,6 +11,8 @@
 
 配置と依存の検査は [ApiArchitectureTest](src/test/java/jp/co/ha/api/ApiArchitectureTest.java) で行う。[Java の検証手順](../ha-docs/verification.md) を参照する。
 
+健康情報の所有者は一般利用者（DashboardUser）。登録・照会応答の `DashboardUserResponse` は公開 JSON の `user` に対応する。
+
 ## API一覧
 - 健康情報登録API：
     - 概要：ユーザの健康情報を登録するAPI

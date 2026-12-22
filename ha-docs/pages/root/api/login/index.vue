@@ -73,10 +73,10 @@ export default {
           id: "search",
           text: "ID正常：ROOT_LOGIN_INFO検索<br/>ROOT_LOGIN_INFO.SEQ_ROOT_LOGIN_INFO_ID = 本文.ログインID",
           edgeType: "round",
-          next: ["account"],
+          next: ["rootLogin"],
         },
         {
-          id: "account",
+          id: "rootLogin",
           text: "取得後にユーザの存在と有効状態を確認<br/>ROOT_LOGIN_INFO.DELETE_FLAG = false<br/>ROOT_LOGIN_INFO.PASSWORD_EXPIRE ≧ 当日",
           edgeType: "diamond",
           next: ["password", "auth_error"],

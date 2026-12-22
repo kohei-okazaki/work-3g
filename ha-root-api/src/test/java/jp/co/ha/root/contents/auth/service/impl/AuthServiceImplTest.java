@@ -19,7 +19,7 @@ import jp.co.ha.db.entity.RootLoginInfo;
 import jp.co.ha.root.contents.auth.AuthInfo;
 
 /**
- * 管理者ログイン情報の取得とアカウント状態への変換を検証する。
+ * 管理者のログイン情報を取得して認証状態に変換する処理を検証する。
  *
  * @version 1.0.0
  */
@@ -29,7 +29,7 @@ public class AuthServiceImplTest {
      * 管理者サイトユーザログイン情報IDから検索した管理者情報で有効期限と削除状態を判定する。
      */
     @Test
-    void loadsAccountStateFromStoredLogin() {
+    void loadsRootLoginStateFromStoredLogin() {
         RootLoginInfoSearchService searchService = mock(RootLoginInfoSearchService.class);
         RootLoginInfo login = new RootLoginInfo();
         login.setSeqRootLoginInfoId(42L);
@@ -39,20 +39,20 @@ public class AuthServiceImplTest {
         login.setDeleteFlag(false);
         when(searchService.findById(42L)).thenReturn(Optional.of(login));
 
-        AuthInfo account = service(searchService).loadUserByUsername("42");
+        AuthInfo rootAuthInfo = service(searchService).loadUserByUsername("42");
 
-        assertEquals("42", account.getUsername());
-        assertTrue(encoder.matches("test-password", account.getPassword()));
-        assertTrue(account.isEnabled());
-        assertTrue(account.isAccountNonExpired());
-        assertTrue(account.isAccountNonLocked());
-        assertTrue(account.isCredentialsNonExpired());
-        assertTrue(account.getAuthorities().isEmpty());
+        assertEquals("42", rootAuthInfo.getUsername());
+        assertTrue(encoder.matches("test-password", rootAuthInfo.getPassword()));
+        assertTrue(rootAuthInfo.isEnabled());
+        assertTrue(rootAuthInfo.isAccountNonExpired());
+        assertTrue(rootAuthInfo.isAccountNonLocked());
+        assertTrue(rootAuthInfo.isCredentialsNonExpired());
+        assertTrue(rootAuthInfo.getAuthorities().isEmpty());
 
-        account.setDeleteFlag(true);
-        account.setPasswordExpire(DateTimeUtil.getSysDate().toLocalDate().minusDays(1));
-        assertFalse(account.isEnabled());
-        assertFalse(account.isAccountNonExpired());
+        rootAuthInfo.setDeleteFlag(true);
+        rootAuthInfo.setPasswordExpire(DateTimeUtil.getSysDate().toLocalDate().minusDays(1));
+        assertFalse(rootAuthInfo.isEnabled());
+        assertFalse(rootAuthInfo.isAccountNonExpired());
     }
 
     /**

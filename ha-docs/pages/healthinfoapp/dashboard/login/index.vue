@@ -128,7 +128,7 @@ export default {
         },
         {
           id: "c2",
-          text: "アカウント登録画面へ遷移",
+          text: "一般利用者登録画面へ遷移",
           edgeType: "circle",
         },
         {

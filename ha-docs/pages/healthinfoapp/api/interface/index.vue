@@ -135,8 +135,8 @@ export default {
               description: null,
             },
             {
-              physicalName: "account",
-              logicalName: "アカウント情報",
+              physicalName: "user",
+              logicalName: "一般利用者情報",
               required: false,
               type: "オブジェクト",
               byte: null,
@@ -270,8 +270,8 @@ export default {
               description: null,
             },
             {
-              physicalName: "account",
-              logicalName: "アカウント情報",
+              physicalName: "user",
+              logicalName: "一般利用者情報",
               required: false,
               type: "オブジェクト",
               byte: null,

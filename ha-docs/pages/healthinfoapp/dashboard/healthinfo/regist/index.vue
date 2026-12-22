@@ -136,7 +136,7 @@ export default {
         },
         {
           id: "b8",
-          text: "DASHBOARD_USER_INFO検索・メールアドレス取得<br/>DASHBOARD_USER_INFO.SEQ_USER_ID = API応答.アカウント.ユーザID<br/>登録完了メールを送信",
+          text: "DASHBOARD_USER_INFO検索・メールアドレス取得<br/>DASHBOARD_USER_INFO.SEQ_USER_ID = API応答.一般利用者.ユーザID<br/>登録完了メールを送信",
           edgeType: "round",
           next: ["b_error", "b9"],
         },

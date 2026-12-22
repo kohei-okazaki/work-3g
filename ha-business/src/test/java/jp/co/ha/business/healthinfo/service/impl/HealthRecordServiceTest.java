@@ -24,7 +24,7 @@ import jp.co.ha.business.dto.HealthInfoReferenceDto;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.healthinfo.calculator.HealthMeasurementCalculator;
 import jp.co.ha.business.healthinfo.validator.HealthSubmissionValidator;
-import jp.co.ha.business.user.service.DashboardUserAccountService;
+import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.BmiRangeMt;
@@ -40,14 +40,14 @@ import jp.co.ha.db.entity.HealthInfoFileSetting;
 public class HealthRecordServiceTest {
 
     /**
-     * 無効なアカウント、異なる APIキーと異なる所有者を拒否する。
+     * 無効な一般利用者、異なる APIキーと異なる所有者を拒否する。
      *
      * @throws Exception
      *     業務処理に失敗した場合
      */
     @Test
     void validatesApiAccessAndOwner() throws Exception {
-        var users = mock(DashboardUserAccountService.class);
+        var users = mock(DashboardUserService.class);
         var access = new HealthApiAccessServiceImpl(users);
         assertThrows(BusinessException.class, () -> access.checkApiUse(4L, "test"));
         var user = new DashboardUserInfo();
@@ -55,10 +55,9 @@ public class HealthRecordServiceTest {
         when(users.findApiUsableById(4L)).thenReturn(Optional.of(user));
         assertThrows(ApiException.class, () -> access.checkApiUse(4L, "invalid"));
         access.checkApiUse(4L, "test");
-        var owner = new BaseAppApiResponse.Account();
-        owner.setSeqUserId(4L);
+        var owner = new BaseAppApiResponse.DashboardUserResponse(4L);
         var response = new HealthInfoRegistApiResponse();
-        response.setAccount(owner);
+        response.setDashboardUserResponse(owner);
         HealthSubmissionValidator.verifyOwner(response, 4L);
         assertThrows(BusinessException.class, () -> HealthSubmissionValidator.verifyOwner(response, 5L));
         var mismatch = assertThrows(HealthSubmissionValidator.RowOwnerMismatchException.class,

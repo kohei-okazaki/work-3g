@@ -67,7 +67,7 @@ function link(page: Page, name: string) {
   return page.getByRole('link', { name, exact: true })
 }
 
-async function createAccount(page: Page) {
+async function createDashboardUser(page: Page) {
   const email = `e2e${randomBytes(10).toString('hex')}@example.test`
   const password = randomBytes(8).toString('hex') + '🌸'.repeat(56)
   await page.goto('/accountregist/input')
@@ -91,9 +91,9 @@ async function createAccount(page: Page) {
 }
 
 async function login(page: Page, fail = false) {
-  const account = await createAccount(page)
-  await signIn(page, account.email, account.password, fail)
-  return account
+  const dashboardUser = await createDashboardUser(page)
+  await signIn(page, dashboardUser.email, dashboardUser.password, fail)
+  return dashboardUser
 }
 
 async function signIn(page: Page, email: string, password: string, fail = false) {
@@ -491,7 +491,7 @@ test('お知らせと計算の説明を画面内で開閉する', async ({ page 
 })
 
 test('キーボードでログインし、入力エラーを修正して登録・照会に進む', async ({ page }) => {
-  const { email, password } = await createAccount(page)
+  const { email, password } = await createDashboardUser(page)
   const tabTo = async (target: Locator) => {
     await expect(target).toBeVisible()
     for (let i = 0; i < 15; i++) {
@@ -898,7 +898,7 @@ test('回復の再申請・受付・パスワード不一致・確認・完了',
   await link(page, 'パスワード再設定を申し込む').click()
   await page.getByLabel('メールアドレス').fill('recovery@example.test')
   await button(page, 'メール送信').click()
-  await expect(page.getByRole('heading', { name: 'アカウント回復の受付' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'パスワード再設定の受付' })).toBeVisible()
   await expectLayout(page)
 
   const recoveryLink = '/accountrecovery/edit/12?token=example-link'

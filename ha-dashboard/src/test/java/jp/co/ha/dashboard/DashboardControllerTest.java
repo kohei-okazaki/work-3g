@@ -37,7 +37,7 @@ import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.user.dto.DashboardUserDto;
 import jp.co.ha.business.user.dto.DashboardUserPassword;
 import jp.co.ha.business.user.service.DashboardUserRegistrationService;
-import jp.co.ha.business.user.service.DashboardUserAccountService;
+import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
@@ -133,7 +133,7 @@ public class DashboardControllerTest {
         var principal = new DashboardAuthInfo(42L, 1L, Instant.now());
         request.setUserPrincipal(UsernamePasswordAuthenticationToken.authenticated(
                 principal, null, principal.getAuthorities()));
-        var users = mock(DashboardUserAccountService.class);
+        var users = mock(DashboardUserService.class);
         var user = new DashboardUserInfo();
         user.setGenderType(1);
         when(users.findById(42L)).thenReturn(Optional.of(user));
@@ -290,12 +290,12 @@ public class DashboardControllerTest {
         when(inquiries.getInquiryTypeMtList()).thenReturn(List.of(category));
         var inquiryController = createBean(InquiryController.class, session,
                 new InquiryServiceImpl(inquiries, new InquiryWorkflowServiceImpl(inquiries)));
-        var accounts = mock(DashboardUserAccountService.class);
+        var dashboardUserService = mock(DashboardUserService.class);
         var encoder = new PasswordConfig().passwordEncoder();
-        when(accounts.preparePasswordChange(42L, "old", "Example123-テスト用入力"))
+        when(dashboardUserService.preparePasswordChange(42L, "old", "Example123-テスト用入力"))
                 .thenReturn(DashboardUserPassword.change(42L, encoder.encode("old"), "old", "Example123-テスト用入力", encoder));
         var settingController = createBean(UserSettingController.class,
-                new UserSettingServiceImpl(accounts), session, new MockHttpServletResponse());
+                new UserSettingServiceImpl(dashboardUserService), session, new MockHttpServletResponse());
         var request = new MockHttpServletRequest();
         var inquiry = inquiryController.setUpForm(request);
         inquiry.setTitle("お問い合わせ");
@@ -318,7 +318,7 @@ public class DashboardControllerTest {
                         new BeanPropertyBindingResult(inquiry, "inquiryForm"), request));
         assertEquals("不具合", model.getAttribute("typeName"));
         assertEquals("00", inquiry.getType());
-        assertEquals("accountsetting/confirm",
+        assertEquals("dashboard-user/setting/confirm",
                 settingController.confirm(new ExtendedModelMap(),
                         setting,
                         new BeanPropertyBindingResult(setting, "userSettingForm"),
@@ -345,7 +345,7 @@ public class DashboardControllerTest {
         var form = controller.setUpForm();
         var model = new ExtendedModelMap();
 
-        assertEquals("accountregist/input", controller.confirm(model, form,
+        assertEquals("dashboard-user/regist/input", controller.confirm(model, form,
                 invalid(form, "userRegistForm"), request));
         var ex = assertThrows(BaseException.class, () -> controller.complete(model, form, request));
         assertEquals(DashboardErrorCode.ILLEGAL_ACCESS_ERROR, ex.getErrorCode());
@@ -367,7 +367,7 @@ public class DashboardControllerTest {
         var request = new MockHttpServletRequest();
         var model = new ExtendedModelMap();
 
-        assertEquals("accountregist/input", controller.confirm(model, form,
+        assertEquals("dashboard-user/regist/input", controller.confirm(model, form,
                 new BeanPropertyBindingResult(form, "userRegistForm"), request));
         assertEquals("確認コードを送信できませんでした。時間をおいてお試しください。",
                 model.getAttribute("errorMessage"));

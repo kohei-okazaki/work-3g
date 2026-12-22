@@ -21,8 +21,8 @@ import jp.co.ha.business.healthinfo.calculator.HealthMeasurementCalculator;
 import jp.co.ha.business.healthinfo.service.impl.HealthApiAccessServiceImpl;
 import jp.co.ha.business.healthinfo.service.impl.HealthRecordServiceImpl;
 import jp.co.ha.business.healthinfo.service.impl.HealthRegistrationServiceImpl;
-import jp.co.ha.business.user.service.DashboardUserAccountService;
-import jp.co.ha.business.user.service.impl.DashboardUserAccountServiceImpl;
+import jp.co.ha.business.user.service.DashboardUserService;
+import jp.co.ha.business.user.service.impl.DashboardUserServiceImpl;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.entity.DashboardUserInfo;
@@ -38,7 +38,7 @@ public class CommonServiceTest {
     private static final String API_KEY = "0123456789abcdef".repeat(4);
 
     /**
-     * API利用可能なユーザの検索結果が空の場合、アカウントエラーになることを確認する。
+     * API利用可能なユーザの検索結果が空の場合、一般利用者エラーになることを確認する。
      *
      * @param apiType
      *     利用判定を実行するAPIの種別
@@ -53,7 +53,7 @@ public class CommonServiceTest {
         BusinessException error = assertThrows(BusinessException.class,
                 () -> checkRequest(apiType, service, API_KEY));
 
-        assertEquals(ACCOUNT_ILLEGAL, error.getErrorCode());
+        assertEquals(DASHBOARD_USER_ILLEGAL, error.getErrorCode());
         assertEquals("ユーザ情報が存在しません seqUserId:1", error.getDetail());
         verify(search).findApiUsableById(1L);
         verify(search, never()).findById(any());
@@ -118,8 +118,8 @@ public class CommonServiceTest {
      * @return 指定したAPI種別のサービス
      */
     private BaseAppApiService<?, ?> service(ApiType apiType, DashboardUserInfoSearchService search) {
-        DashboardUserAccountService component =
-                new DashboardUserAccountServiceImpl(null, null, null, search, null, null, null, null, null);
+        DashboardUserService component =
+                new DashboardUserServiceImpl(null, null, null, search, null, null, null, null, null);
         return apiType == ApiType.REGIST
                 ? new HealthInfoRegistApiServiceImpl(new HealthApiAccessServiceImpl(component),
                         new HealthRegistrationServiceImpl(null,

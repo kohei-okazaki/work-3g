@@ -41,7 +41,7 @@ public class ApplicationPropertiesTest {
             assertThat(properties.frontUrl()).isEqualTo(yaml.getProperty("front.url"));
             assertThat(properties.newsPage()).isEqualTo(page(yaml, "news"));
             assertThat(properties.notePage()).isEqualTo(page(yaml, "note"));
-            assertThat(properties.accountPage()).isEqualTo(page(yaml, "account"));
+            assertThat(properties.dashboardUserPage()).isEqualTo(page(yaml, "account"));
             assertThat(properties.apiPage()).isEqualTo(page(yaml, "api"));
             assertThat(properties.healthinfoPage()).isEqualTo(page(yaml, "healthinfo"));
             assertThat(properties.inquiryPage()).isEqualTo(page(yaml, "inquiry"));

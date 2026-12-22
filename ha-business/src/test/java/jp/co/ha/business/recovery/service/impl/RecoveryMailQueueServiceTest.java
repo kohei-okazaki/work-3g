@@ -18,16 +18,16 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import jp.co.ha.business.db.crud.impl.AccountRecoveryCreateServiceImpl;
-import jp.co.ha.business.db.crud.impl.AccountRecoveryDeleteServiceImpl;
-import jp.co.ha.business.db.crud.impl.AccountRecoverySearchServiceImpl;
-import jp.co.ha.business.db.crud.impl.AccountRecoveryUpdateServiceImpl;
+import jp.co.ha.business.db.crud.impl.DashboardUserRecoveryCreateServiceImpl;
+import jp.co.ha.business.db.crud.impl.DashboardUserRecoveryDeleteServiceImpl;
+import jp.co.ha.business.db.crud.impl.DashboardUserRecoverySearchServiceImpl;
+import jp.co.ha.business.db.crud.impl.DashboardUserRecoveryUpdateServiceImpl;
 import jp.co.ha.business.recovery.RecoverySecrets;
 import jp.co.ha.business.recovery.RecoverySettings;
 import jp.co.ha.business.recovery.service.RecoveryMailQueueService.Delivery;
 import jp.co.ha.common.aws.AwsSesComponent.RecoveryDeliveryResult;
 import jp.co.ha.common.crypt.AesCrypter;
-import jp.co.ha.db.dto.RecoveryAccount;
+import jp.co.ha.db.dto.DashboardUserRecoveryInfo;
 import jp.co.ha.db.dto.RecoveryMailRequest;
 import jp.co.ha.db.mapper.DashboardUserInfoMapper;
 import jp.co.ha.db.mapper.UserRecoveryMailRequestMapper;
@@ -45,8 +45,8 @@ public class RecoveryMailQueueServiceTest {
     /** 合成した送信先 */
     private static final String ADDRESS = "recipient@example.test";
     /** 登録宛先と発行バージョン */
-    private static final RecoveryAccount ACCOUNT = new RecoveryAccount(12L, "cipher", 2L);
-    /** アカウントの永続化境界 */
+    private static final DashboardUserRecoveryInfo DASHBOARD_USER_RECOVERY_INFO = new DashboardUserRecoveryInfo(12L, "cipher", 2L);
+    /** 一般利用者の永続化境界 */
     @Mock
     private DashboardUserInfoMapper dashboardUserInfoMapper;
     /** 回復トークンの永続化境界 */
@@ -63,16 +63,16 @@ public class RecoveryMailQueueServiceTest {
     private AesCrypter crypter;
     /** 依頼とトークンの登録処理 */
     @InjectMocks
-    private AccountRecoveryCreateServiceImpl accountRecoveryCreateService;
+    private DashboardUserRecoveryCreateServiceImpl dashboardUserRecoveryCreateService;
     /** 送信対象の検索処理 */
     @InjectMocks
-    private AccountRecoverySearchServiceImpl accountRecoverySearchService;
+    private DashboardUserRecoverySearchServiceImpl dashboardUserRecoverySearchService;
     /** 送信状態とトークンの更新処理 */
     @InjectMocks
-    private AccountRecoveryUpdateServiceImpl accountRecoveryUpdateService;
+    private DashboardUserRecoveryUpdateServiceImpl dashboardUserRecoveryUpdateService;
     /** 依頼と期限切れデータの削除処理 */
     @InjectMocks
-    private AccountRecoveryDeleteServiceImpl accountRecoveryDeleteService;
+    private DashboardUserRecoveryDeleteServiceImpl dashboardUserRecoveryDeleteService;
     /** 受付から送信結果の反映までを行う検証対象 */
     private RecoveryMailQueueServiceImpl recoveryMailQueueService;
 
@@ -83,8 +83,8 @@ public class RecoveryMailQueueServiceTest {
     void setUp() {
         var settings = new RecoverySettings(15, 20, 3, 45, 600, 60, 2);
         recoveryMailQueueService = new RecoveryMailQueueServiceImpl(crypter, settings,
-                accountRecoveryCreateService, accountRecoverySearchService,
-                accountRecoveryUpdateService, accountRecoveryDeleteService);
+                dashboardUserRecoveryCreateService, dashboardUserRecoverySearchService,
+                dashboardUserRecoveryUpdateService, dashboardUserRecoveryDeleteService);
     }
 
     /**
@@ -152,7 +152,7 @@ public class RecoveryMailQueueServiceTest {
     }
 
     /**
-     * 待機中の依頼がなければアカウントを照合しない。
+     * 待機中の依頼がなければ一般利用者を照合しない。
      */
     @Test
     void skipsEmptyQueue() {
@@ -163,17 +163,17 @@ public class RecoveryMailQueueServiceTest {
     }
 
     /**
-     * 未登録または複数アカウントに該当する依頼は宛先を復号せずに除去する。
+     * 未登録または複数の一般利用者に該当する依頼は宛先を復号せずに除去する。
      *
      * @param duplicate
-     *     複数アカウントが見つかる場合はtrue
+     *     複数の一般利用者が見つかる場合はtrue
      */
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void discardsRequestsWithoutUniqueRecipient(boolean duplicate) {
         when(mail.lockNextRequest()).thenReturn(new RecoveryMailRequest(23L, "cipher", 0));
         when(dashboardUserInfoMapper.findByAddress("cipher")).thenReturn(duplicate
-                ? List.of(ACCOUNT, new RecoveryAccount(13L, "cipher", 1L)) : List.of());
+                ? List.of(DASHBOARD_USER_RECOVERY_INFO, new DashboardUserRecoveryInfo(13L, "cipher", 1L)) : List.of());
 
         assertTrue(recoveryMailQueueService.prepareNext().isEmpty());
         verify(mail).deleteRequest(23L);
@@ -295,7 +295,7 @@ public class RecoveryMailQueueServiceTest {
      */
     private void pendingRequest(String address) {
         when(mail.lockNextRequest()).thenReturn(new RecoveryMailRequest(23L, "cipher", 1));
-        when(dashboardUserInfoMapper.findByAddress("cipher")).thenReturn(List.of(ACCOUNT));
+        when(dashboardUserInfoMapper.findByAddress("cipher")).thenReturn(List.of(DASHBOARD_USER_RECOVERY_INFO));
         when(crypter.decrypt("cipher")).thenReturn(address);
     }
 }

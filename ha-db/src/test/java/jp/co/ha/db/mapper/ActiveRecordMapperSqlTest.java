@@ -101,11 +101,11 @@ public class ActiveRecordMapperSqlTest {
                 () -> sql(DashboardUserInfoMapper.class, "findActiveDetails", Map.of("option", invalid)));
     }
 
-    /** 回復対象のアカウント検索では更新用の検索にだけ行ロックを付ける。 */
+    /** 回復対象の一般利用者検索では更新用の検索にだけ行ロックを付ける。 */
     @Test
-    void locksOnlyWhenUpdatingAnActiveAccount() {
-        var read = sql(DashboardUserInfoMapper.class, "findActiveAccount", 1L);
-        var locked = sql(DashboardUserInfoMapper.class, "lockActiveAccount", 1L);
+    void locksOnlyWhenUpdatingAnActiveDashboardUser() {
+        var read = sql(DashboardUserInfoMapper.class, "findActiveDashboardUser", 1L);
+        var locked = sql(DashboardUserInfoMapper.class, "lockActiveDashboardUser", 1L);
         assertTrue(normalized(read).endsWith("WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = ?"));
         assertEquals(normalized(read) + " FOR UPDATE", normalized(locked));
         assertEquals(List.of("userId"), parameters(locked));

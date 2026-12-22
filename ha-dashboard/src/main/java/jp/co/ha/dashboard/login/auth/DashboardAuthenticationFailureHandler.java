@@ -50,7 +50,7 @@ public class DashboardAuthenticationFailureHandler
             throws IOException, ServletException {
 
         LOG.warn("event=dashboard_login result=failure");
-        DashboardErrorCode errorCode = DashboardErrorCode.ACCOUNT_INVALID_PASSWORD;
+        DashboardErrorCode errorCode = DashboardErrorCode.DASHBOARD_USER_INVALID_PASSWORD;
         String errorMessage = messageSource.getMessage(errorCode.getOuterErrorCode(),
                 null, Locale.getDefault());
         request.getSession().setAttribute(LOGIN_ERROR_MESSAGE_KEY, errorMessage);

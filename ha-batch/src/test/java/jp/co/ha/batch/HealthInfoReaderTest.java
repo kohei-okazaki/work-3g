@@ -125,7 +125,7 @@ public class HealthInfoReaderTest {
      *     ページの読み込みに失敗した場合
      */
     @Test
-    void dailyUsersReadActiveAccountsAcrossPages() throws Exception {
+    void dailyUsersReadActiveDashboardUsersAcrossPages() throws Exception {
         factory.getConfiguration().addMapper(DashboardUserInfoMapper.class);
         jdbc.execute("""
                 CREATE TABLE DASHBOARD_USER_INFO (SEQ_USER_ID BIGINT PRIMARY KEY, PASSWORD VARCHAR,

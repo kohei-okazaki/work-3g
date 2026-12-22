@@ -104,7 +104,7 @@ public class RootPasswordIntegrationTest {
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/root/note").param("seq_login_id", String.valueOf(seqLoginId + 1))
                 .session(session)).andExpect(status().isForbidden());
-        mvc.perform(put("/api/root/account/1").session(session).with(csrf()))
+        mvc.perform(put("/api/root/dashboard_user/1").session(session).with(csrf()))
                 .andExpect(status().isForbidden());
         // DB で権限が変われば、同じセッションでも次の要求から再判定する。
         jdbc.update("""

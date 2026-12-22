@@ -104,7 +104,7 @@ public class DailyUserCsvModel {
     /**
      * パスワード有効期限を返す
      *
-     * @return アカウント用パスワード有効期限
+     * @return 一般利用者のパスワード有効期限
      */
     public String getPasswordExpire() {
         return passwordExpire;

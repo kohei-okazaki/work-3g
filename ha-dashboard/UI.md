@@ -65,7 +65,7 @@
 | `heading(title, step)`・`completed(message)` | 登録、設定、問い合わせの見出しと入力・確認・完了の現在位置を示す。完了時は通知に続けて次の操作を置く。 |
 | `actions(label)`・`confirm` | 送信とリセット、または確定と履歴で戻るボタンを並べる。回復確認の戻り先は専用の編集 URL を使う。 |
 | `number(name, label, unit, example, validate)`・`errors` | 数値の単位、入力例、項目エラーをまとめる。最後の真偽値は肺活量計算の半角数字制約。全体エラーはフォーム上部に表示する。 |
-| [アカウント部品](src/main/resources/templates/layout/ui/account.html) | メール候補、パスワード表示、プロフィール、出力フラグの入力欄。部品のプロパティ名はテンプレートで固定する。 |
+| [一般利用者の入力部品](src/main/resources/templates/layout/ui/dashboard-user.html) | [登録・設定・回復](src/main/resources/templates/dashboard-user/) で使うメール候補、パスワード表示、プロフィール、出力フラグの入力欄。部品のプロパティ名はテンプレートで固定する。 |
 | `paging` | お知らせと健康情報照会で共用。移動できない項目にはリンク先を設定しない。 |
 | `weightChange(record)` | TOP で使う前回比。増減区分と符号付き差分、比較対象がない場合は「—」を表示する。 |
 | `card(content)` | 見出しやフォームを含むフラグメントを渡す。 |

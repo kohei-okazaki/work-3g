@@ -80,7 +80,7 @@ public class TopApiController
     }
 
     /**
-     * Top情報(ユーザ情報)取得
+     * Top情報(一般利用者情報)取得
      *
      * @param request
      *     Top情報取得APIリクエスト
@@ -88,8 +88,8 @@ public class TopApiController
      *     対象年月
      * @return Top情報取得APIレスポンス
      */
-    @GetMapping(value = "top/account")
-    public ResponseEntity<TopApiResponse> account(TopApiRequest request,
+    @GetMapping(value = "top/dashboard_user")
+    public ResponseEntity<TopApiResponse> dashboardUserRegistrations(TopApiRequest request,
             @RequestParam(name = "date", required = false) String date) {
         return graphs(date, true, false);
     }
@@ -104,16 +104,17 @@ public class TopApiController
      *
      * @param date
      *     対象年月
-     * @param accounts
-     *     利用者を含めるか
-     * @param records
+     * @param includeDashboardUserRegistrations
+     *     一般利用者の登録件数を含めるか
+     * @param includeHealthInfoRegistrations
      *     健康情報を含めるか
      * @return グラフまたは入力エラー
      */
-    private ResponseEntity<TopApiResponse> graphs(String date, boolean accounts, boolean records) {
+    private ResponseEntity<TopApiResponse> graphs(String date, boolean includeDashboardUserRegistrations,
+            boolean includeHealthInfoRegistrations) {
         TopApiResponse response = getSuccessResponse();
         try {
-            topApiService.populate(date, accounts, records, response);
+            topApiService.populate(date, includeDashboardUserRegistrations, includeHealthInfoRegistrations, response);
             return ResponseEntity.ok(response);
         } catch (DateTimeException e) {
             LOG.warn("date parse error", e);

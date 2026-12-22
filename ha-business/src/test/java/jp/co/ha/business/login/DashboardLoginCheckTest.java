@@ -19,7 +19,7 @@ import jp.co.ha.common.io.encodeanddecode.Sha256HashEncoder;
 import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
- * ログイン時の認証判定とアカウント状態ごとのエラーコードを検証する。
+ * ログイン時の認証判定と一般利用者状態ごとのエラーコードを検証する。
  *
  * @version 1.0.0
  */
@@ -40,13 +40,13 @@ public class DashboardLoginCheckTest {
     }
 
     /**
-     * アカウントが見つからなければ、存在しないことを示すエラーを返すことを検証する。
+     * 一般利用者が見つからなければ、存在しないことを示すエラーを返すことを検証する。
      */
     @Test
-    void rejectsMissingAccount() {
+    void rejectsMissingDashboardUser() {
         DashboardLoginCheckResult result = dashboardLoginCheck.check(Optional.empty(), "input");
         assertTrue(result.hasError());
-        assertEquals(DashboardErrorCode.ACCOUNT_EXIST, result.getErrorCode());
+        assertEquals(DashboardErrorCode.DASHBOARD_USER_EXIST, result.getErrorCode());
     }
 
     /** 未登録・破損時も有効な保存形式で照合し、ダミーが一致しても認証しない。 */
@@ -66,13 +66,13 @@ public class DashboardLoginCheckTest {
     }
 
     /**
-     * ハッシュが一致し、有効なアカウントではログインを許可することを検証する。
+     * ハッシュが一致し、有効な一般利用者ではログインを許可することを検証する。
      */
     @Test
-    void acceptsValidAccountWithMatchingPassword() {
-        DashboardUserInfo account = account(false, LocalDate.of(2999, 1, 1));
+    void acceptsValidDashboardUserWithMatchingPassword() {
+        DashboardUserInfo dashboardUserInfo = dashboardUserInfo(false, LocalDate.of(2999, 1, 1));
 
-        DashboardLoginCheckResult result = dashboardLoginCheck.check(Optional.of(account),
+        DashboardLoginCheckResult result = dashboardLoginCheck.check(Optional.of(dashboardUserInfo),
                 "example-password");
 
         assertFalse(result.hasError());
@@ -85,7 +85,7 @@ public class DashboardLoginCheckTest {
      * @param password
      *     入力したパスワード
      * @param deleted
-     *     アカウントの削除フラグ
+     *     一般利用者の削除フラグ
      * @param expiryYear
      *     有効期限の年
      * @param expected
@@ -93,16 +93,16 @@ public class DashboardLoginCheckTest {
      */
     @ParameterizedTest
     @CsvSource({
-            "incorrect, true, 2000, ACCOUNT_INVALID_PASSWORD",
-            "example-password, true, 2000, ACCOUNT_DELETE",
-            "example-password, false, 2000, ACCOUNT_EXPIRED"
+            "incorrect, true, 2000, DASHBOARD_USER_INVALID_PASSWORD",
+            "example-password, true, 2000, DASHBOARD_USER_DELETE",
+            "example-password, false, 2000, DASHBOARD_USER_EXPIRED"
     })
     void reportsTheFirstApplicableRejection(String password, boolean deleted,
             int expiryYear,
             DashboardErrorCode expected) {
-        DashboardUserInfo account = account(deleted, LocalDate.of(expiryYear, 1, 1));
+        DashboardUserInfo dashboardUserInfo = dashboardUserInfo(deleted, LocalDate.of(expiryYear, 1, 1));
 
-        DashboardLoginCheckResult result = dashboardLoginCheck.check(Optional.of(account), password);
+        DashboardLoginCheckResult result = dashboardLoginCheck.check(Optional.of(dashboardUserInfo), password);
 
         assertTrue(result.hasError());
         assertEquals(expected, result.getErrorCode());
@@ -116,11 +116,11 @@ public class DashboardLoginCheckTest {
      */
     @Test
     void rejectsLegacyPassword() throws BaseException {
-        var user = account(false, LocalDate.MAX);
+        var user = dashboardUserInfo(false, LocalDate.MAX);
         user.setPassword(new Sha256HashEncoder().encode("example-password",
                 user.getMailAddress()));
         var result = dashboardLoginCheck.check(Optional.of(user), "example-password");
-        assertEquals(DashboardErrorCode.ACCOUNT_INVALID_PASSWORD, result.getErrorCode());
+        assertEquals(DashboardErrorCode.DASHBOARD_USER_INVALID_PASSWORD, result.getErrorCode());
     }
 
     /**
@@ -128,11 +128,11 @@ public class DashboardLoginCheckTest {
      */
     @Test
     void rejectsAnOverlongInputWithAMatchingPrefix() {
-        var account = new DashboardUserInfo();
+        var dashboardUserInfo = new DashboardUserInfo();
         String prefix = "あ".repeat(24);
-        account.setPassword(encoder.encode(prefix));
-        var result = dashboardLoginCheck.check(Optional.of(account), prefix + "x");
-        assertEquals(DashboardErrorCode.ACCOUNT_INVALID_PASSWORD, result.getErrorCode());
+        dashboardUserInfo.setPassword(encoder.encode(prefix));
+        var result = dashboardLoginCheck.check(Optional.of(dashboardUserInfo), prefix + "x");
+        assertEquals(DashboardErrorCode.DASHBOARD_USER_INVALID_PASSWORD, result.getErrorCode());
     }
 
     /**
@@ -140,31 +140,31 @@ public class DashboardLoginCheckTest {
      */
     @Test
     void rejectsUnsupportedValues() {
-        var account = new DashboardUserInfo();
+        var dashboardUserInfo = new DashboardUserInfo();
         for (String encoded : new String[] { null, "", "{noop}example", "{bcrypt}broken",
                 "{bcrypt}$2a$99$" + "a".repeat(53), "{unknown}value" }) {
-            account.setPassword(encoded);
-            var result = dashboardLoginCheck.check(Optional.of(account), "example");
-            assertEquals(DashboardErrorCode.ACCOUNT_INVALID_PASSWORD,
+            dashboardUserInfo.setPassword(encoded);
+            var result = dashboardLoginCheck.check(Optional.of(dashboardUserInfo), "example");
+            assertEquals(DashboardErrorCode.DASHBOARD_USER_INVALID_PASSWORD,
                     result.getErrorCode());
         }
     }
 
     /**
-     * 状態を切り替えられるテストアカウントを作る。
+     * 状態を切り替えられるテスト一般利用者を作る。
      *
      * @param deleted
-     *     アカウントの削除フラグ
+     *     一般利用者の削除フラグ
      * @param expiry
      *     パスワード有効期限
-     * @return ハッシュ化したパスワードを持つテストアカウント
+     * @return ハッシュ化したパスワードを持つテスト一般利用者
      */
-    private DashboardUserInfo account(boolean deleted, LocalDate expiry) {
-        DashboardUserInfo account = new DashboardUserInfo();
-        account.setMailAddress("person@example.test");
-        account.setPassword(encoder.encode("example-password"));
-        account.setDeleteFlag(deleted);
-        account.setPasswordExpire(expiry);
-        return account;
+    private DashboardUserInfo dashboardUserInfo(boolean deleted, LocalDate expiry) {
+        DashboardUserInfo dashboardUserInfo = new DashboardUserInfo();
+        dashboardUserInfo.setMailAddress("person@example.test");
+        dashboardUserInfo.setPassword(encoder.encode("example-password"));
+        dashboardUserInfo.setDeleteFlag(deleted);
+        dashboardUserInfo.setPasswordExpire(expiry);
+        return dashboardUserInfo;
     }
 }

@@ -50,7 +50,7 @@ paths:
                 $ref: '#/components/schemas/HealthInfoSuccessResponse'
               example:
                 result: '0'
-                account:
+                user:
                   seq_user_id: 1
                 health_info:
                   seq_health_info_id: 100
@@ -81,7 +81,7 @@ paths:
                 $ref: '#/components/schemas/HealthInfoSuccessResponse'
               example:
                 result: '0'
-                account:
+                user:
                   seq_user_id: 1
                 health_info:
                   seq_health_info_id: 100
@@ -188,7 +188,7 @@ components:
     HandledError:
       description: |
         共通エラー処理の対象となる異常応答。
-        resultは文字列の"1"。accountとhealth_infoは含めない。
+        resultは文字列の"1"。userとhealth_infoは含めない。
         主なコードはCW0017（入力検証・パス変数型変換）、DW0021（ユーザ不存在・削除済み・期限切れ）、
         AE0018（APIキー不一致）、CW0009（データなし・BMI範囲不一致）、
         CW0016（複数データ）、BE0032（計算API失敗）、
@@ -261,7 +261,7 @@ components:
             入力時のUUID形式・文字種・最大長の制限は設けない。
     HealthInfoSuccessResponse:
       type: object
-      required: [result, account, health_info]
+      required: [result, user, health_info]
       additionalProperties: false
       description: 登録・照会の通常成功応答。errorはnullのため省略される。
       properties:
@@ -269,11 +269,12 @@ components:
           type: string
           const: '0'
           description: 成功。JSON数値ではなく文字列。
-        account:
-          $ref: '#/components/schemas/Account'
+        user:
+          $ref: '#/components/schemas/User'
         health_info:
           $ref: '#/components/schemas/HealthInfo'
-    Account:
+    User:
+      description: 健康情報の所有者。DashboardUserResponse を公開キー user で返す。
       type: object
       required: [seq_user_id]
       additionalProperties: false

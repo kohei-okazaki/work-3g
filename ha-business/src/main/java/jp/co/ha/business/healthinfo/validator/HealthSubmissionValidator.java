@@ -30,8 +30,8 @@ public final class HealthSubmissionValidator {
      */
     public static void verifyOwner(HealthInfoRegistApiResponse response, Long seqUserId) throws BaseException {
         if (ResultType.SUCCESS != response.getResultType()
-                || response.getAccount() == null
-                || !seqUserId.equals(response.getAccount().getSeqUserId())) {
+                || response.getDashboardUserResponse() == null
+                || !seqUserId.equals(response.getDashboardUserResponse().seqUserId())) {
             throw new BusinessException(ILLEGAL_ACCESS_ERROR, "登録結果の所有者を確認できません");
         }
     }

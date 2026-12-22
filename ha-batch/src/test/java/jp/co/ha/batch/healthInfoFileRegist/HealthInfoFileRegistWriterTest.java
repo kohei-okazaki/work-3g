@@ -19,7 +19,7 @@ import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.dto.ApiLogQueuePayload;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
-import jp.co.ha.business.user.service.DashboardUserAccountService;
+import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.util.StringUtil;
 import jp.co.ha.common.web.api.ApiConnectInfo;
 import jp.co.ha.db.entity.DashboardUserInfo;
@@ -34,7 +34,7 @@ public class HealthInfoFileRegistWriterTest {
     /** 登録APIへの送信を記録する。 */
     private HealthInfoRegistApi api;
     /** ユーザ照会結果を制御する。 */
-    private DashboardUserAccountService dashboardUserAccountService;
+    private DashboardUserService dashboardUserService;
     /** 登録先の設定。 */
     private HealthInfoProperties properties;
     /** 通信ログの送信先。 */
@@ -48,11 +48,11 @@ public class HealthInfoFileRegistWriterTest {
     @org.junit.jupiter.api.BeforeEach
     void setUp() {
         api = mock();
-        dashboardUserAccountService = mock();
+        dashboardUserService = mock();
         properties = mock();
         apiLogComponent = mock();
         slack = mock();
-        writer = new HealthInfoFileRegistWriter(api, dashboardUserAccountService,
+        writer = new HealthInfoFileRegistWriter(api, dashboardUserService,
                 properties, apiLogComponent, slack);
     }
 
@@ -67,7 +67,7 @@ public class HealthInfoFileRegistWriterTest {
         var request = new HealthInfoRegistApiRequest();
         request.setSeqUserId(7L);
         request.setTransactionId("tx");
-        when(dashboardUserAccountService.findById(7L)).thenReturn(Optional.of(new DashboardUserInfo()));
+        when(dashboardUserService.findById(7L)).thenReturn(Optional.of(new DashboardUserInfo()));
         when(properties.healthInfoApiUrl()).thenReturn("https://example.invalid/");
         when(api.callApi(eq(request), any())).thenReturn(response(31), null,
                 new HealthInfoRegistApiResponse(), response(42));
@@ -99,7 +99,7 @@ public class HealthInfoFileRegistWriterTest {
         StepExecution step = mock();
         when(step.getExitStatus()).thenReturn(ExitStatus.COMPLETED);
         assertSame(ExitStatus.COMPLETED, writer.afterStep(step));
-        verifyNoInteractions(dashboardUserAccountService, api, apiLogComponent, slack);
+        verifyNoInteractions(dashboardUserService, api, apiLogComponent, slack);
     }
 
     /**
@@ -112,7 +112,7 @@ public class HealthInfoFileRegistWriterTest {
     void missingUser() throws Exception {
         var request = new HealthInfoRegistApiRequest();
         request.setSeqUserId(9L);
-        when(dashboardUserAccountService.findById(9L)).thenReturn(Optional.empty());
+        when(dashboardUserService.findById(9L)).thenReturn(Optional.empty());
         var chunk = Chunk.of(request);
         var error = assertThrows(BusinessException.class, () -> writer.write(chunk));
         assertEquals(jp.co.ha.common.exception.CommonErrorCode.DB_NO_DATA, error.getErrorCode());

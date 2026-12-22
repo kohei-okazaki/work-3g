@@ -7,7 +7,7 @@ import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
 
-import jp.co.ha.business.appuser.service.impl.DashboardUserListServiceImpl;
+import jp.co.ha.business.dashboarduser.service.impl.DashboardUserListServiceImpl;
 import jp.co.ha.business.db.crud.HealthInfoSearchService;
 import jp.co.ha.business.db.crud.DashboardUserInfoSearchService;
 import jp.co.ha.business.healthinfo.service.impl.AdminHealthQueryServiceImpl;
@@ -27,24 +27,24 @@ public class RegistrationSummaryServiceTest {
      */
     @Test
     void keepsPageTotalsAndSeparateTimePeriods() throws Exception {
-        var users = mock(DashboardUserInfoSearchService.class);
+        var dashboardUserInfoSearchService = mock(DashboardUserInfoSearchService.class);
         var records = mock(HealthInfoSearchService.class);
-        var summary = new RegistrationSummaryServiceImpl(users, records);
+        var summary = new RegistrationSummaryServiceImpl(dashboardUserInfoSearchService, records);
         var from = LocalDate.of(2024, 2, 1).atStartOfDay();
         var to = from.plusMonths(1).minusSeconds(1);
         summary.dashboardUserRegistrations(from, to);
         summary.healthInfoRegistrations(from, to);
-        verify(users).findMonthly(from, to);
+        verify(dashboardUserInfoSearchService).findMonthly(from, to);
         verify(records).findMonthly(from, to);
-        var accounts = new DashboardUserListServiceImpl(users);
+        var dashboardUserListService = new DashboardUserListServiceImpl(dashboardUserInfoSearchService);
         var health = new AdminHealthQueryServiceImpl(records);
-        accounts.findAll(null);
+        dashboardUserListService.findAll(null);
         health.findHealthInfoDetailList(null);
-        when(users.countBySeqUserId(null)).thenReturn(4L);
+        when(dashboardUserInfoSearchService.countBySeqUserId(null)).thenReturn(4L);
         when(records.countByHealthInfoIdAndSeqUserId(null, null)).thenReturn(6L);
-        assertEquals(4L, accounts.count());
+        assertEquals(4L, dashboardUserListService.count());
         assertEquals(6L, health.count());
-        verify(users).findAll(null);
+        verify(dashboardUserInfoSearchService).findAll(null);
         verify(records).findHealthInfoDetailList(null);
     }
 

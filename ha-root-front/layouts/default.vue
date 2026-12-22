@@ -51,7 +51,7 @@ export default {
         },
         {
           icon: "mdi-account",
-          title: "アカウント情報一覧",
+          title: "一般利用者情報一覧",
           to: "/account",
         },
         {

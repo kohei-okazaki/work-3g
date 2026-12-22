@@ -44,15 +44,15 @@ public class RootUserWriteTest {
         var roles = mock(RootRoleMtSearchService.class);
         var groups = mock(RootUserRoleMngMtCreateService.class);
         var details = mock(RootUserRoleDetailMtWriteService.class);
-        var accounts = mock(RootLoginInfoWriteService.class);
+        var rootLoginInfoWriteService = mock(RootLoginInfoWriteService.class);
         var encoder = mock(PasswordEncoder.class);
         var manager = mock(PlatformTransactionManager.class);
         var status = mock(TransactionStatus.class);
-        var service = new RootUserRegistrationServiceImpl(roles, groups, details, accounts,
+        var service = new RootUserRegistrationServiceImpl(roles, groups, details, rootLoginInfoWriteService,
                 encoder, new UserWriteTransaction(new TransactionTemplate(manager)));
         assertThrows(InvalidRootUserInput.class, () -> service.register("a", "b"));
         assertThrows(InvalidRootUserInput.class, () -> service.register("a".repeat(73), "b"));
-        verifyNoInteractions(manager, groups, details, accounts);
+        verifyNoInteractions(manager, groups, details, rootLoginInfoWriteService);
         var role = new RootRoleMt();
         role.setSeqRootRoleMtId(5L);
         when(roles.findByRoles(List.of("01"))).thenReturn(List.of(role));
@@ -65,13 +65,13 @@ public class RootUserWriteTest {
         doAnswer(call -> {
             call.getArgument(0, RootLoginInfo.class).setSeqRootLoginInfoId(8L);
             return null;
-        }).when(accounts).create(any());
+        }).when(rootLoginInfoWriteService).create(any());
         assertEquals(8L, service.register("administrator-fixture", "administrator-fixture"));
-        var order = inOrder(groups, details, accounts, manager);
+        var order = inOrder(groups, details, rootLoginInfoWriteService, manager);
         order.verify(groups).create(any());
         order.verify(details).create(argThat(row -> row.getSeqRootRoleMtId() == 5L
                 && row.getSeqRootUserRoleMngMtId() == 7L));
-        order.verify(accounts).create(argThat(row -> row.getSeqRootUserRoleMngMtId() == 7L
+        order.verify(rootLoginInfoWriteService).create(argThat(row -> row.getSeqRootUserRoleMngMtId() == 7L
                 && "encoded".equals(row.getPassword()) && !row.getDeleteFlag()));
         order.verify(manager).commit(status);
     }
@@ -154,9 +154,9 @@ public class RootUserWriteTest {
     void checksLoginAndRoleQueries() throws Exception {
         var search = mock(RootLoginInfoSearchService.class);
         var service = new RootUserQueryServiceImpl(search);
-        var account = new RootLoginInfo();
-        account.setPassword("unsupported");
-        when(search.findById(1L)).thenReturn(Optional.of(account));
+        var rootLoginInfo = new RootLoginInfo();
+        rootLoginInfo.setPassword("unsupported");
+        when(search.findById(1L)).thenReturn(Optional.of(rootLoginInfo));
         assertTrue(service.findById(1L).isEmpty());
         assertTrue(service.findWithRolesById(2L).isEmpty());
         verify(search).findWithRolesById(2L);

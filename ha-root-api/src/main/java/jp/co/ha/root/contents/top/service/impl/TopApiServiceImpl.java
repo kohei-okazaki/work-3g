@@ -40,13 +40,15 @@ public class TopApiServiceImpl implements TopApiService {
     }
 
     @Override
-    public void populate(String date, boolean accounts, boolean records, TopApiResponse response) {
+    public void populate(String date, boolean includeDashboardUserRegistrations,
+            boolean includeHealthInfoRegistrations, TopApiResponse response) {
         LocalDateTime from = getFrom(date);
         LocalDateTime to = getTo(date);
-        if (accounts) {
-            response.setAccountRegGraphList(graph(registrationSummaryService.dashboardUserRegistrations(from, to)));
+        if (includeDashboardUserRegistrations) {
+            var dashboardUserRegistrations = registrationSummaryService.dashboardUserRegistrations(from, to);
+            response.setDashboardUserRegGraphList(graph(dashboardUserRegistrations));
         }
-        if (records) {
+        if (includeHealthInfoRegistrations) {
             response.setHealthInfoRegGraphList(graph(registrationSummaryService.healthInfoRegistrations(from, to)));
         }
     }

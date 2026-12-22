@@ -48,8 +48,8 @@ import jp.co.ha.business.exception.BusinessErrorCode;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.user.dto.DashboardUserPassword;
 import jp.co.ha.business.user.dto.DashboardUserDto;
-import jp.co.ha.business.user.service.DashboardUserAccountService;
-import jp.co.ha.business.user.service.impl.DashboardUserAccountServiceImpl;
+import jp.co.ha.business.user.service.DashboardUserService;
+import jp.co.ha.business.user.service.impl.DashboardUserServiceImpl;
 import jp.co.ha.common.crypt.Crypter;
 import jp.co.ha.common.db.EntityCrypterImpl;
 import jp.co.ha.common.io.encodeanddecode.Sha256HashEncoder;
@@ -72,7 +72,7 @@ public class DashboardUserTransactionTest {
     void commitsUserAndBothRelatedRows() {
         withDatabase((context, jdbc) -> {
             assertDoesNotThrow(
-                    () -> context.getBean(DashboardUserAccountService.class).register(user()));
+                    () -> context.getBean(DashboardUserService.class).register(user()));
 
             assertEquals(1,
                     jdbc.queryForObject(
@@ -100,7 +100,7 @@ public class DashboardUserTransactionTest {
                     + " ADD CONSTRAINT REJECT_REGISTRATION CHECK (SEQ_USER_ID < 0)");
 
             var error = assertThrows(BusinessException.class,
-                    () -> context.getBean(DashboardUserAccountService.class).register(user()));
+                    () -> context.getBean(DashboardUserService.class).register(user()));
 
             assertEquals(BusinessErrorCode.USER_REGIST_ERROR, error.getErrorCode());
             assertCheckConstraintViolation(error);
@@ -119,7 +119,7 @@ public class DashboardUserTransactionTest {
     @Test
     void rollsBackUserUpdateAndCommitsRetry() {
         withDatabase((context, jdbc) -> {
-            var component = context.getBean(DashboardUserAccountService.class);
+            var component = context.getBean(DashboardUserService.class);
             var registration = user();
             var encoder = context.getBean(PasswordEncoder.class);
             assertDoesNotThrow(() -> component.register(registration));
@@ -223,7 +223,7 @@ public class DashboardUserTransactionTest {
     void joinsExistingTransaction() {
         withDatabase((context, jdbc) -> {
             var transaction = context.getBean(TransactionTemplate.class);
-            var component = context.getBean(DashboardUserAccountService.class);
+            var component = context.getBean(DashboardUserService.class);
             transaction.executeWithoutResult(status -> {
                 assertDoesNotThrow(() -> component.register(user()));
                 assertEquals(1,
@@ -357,7 +357,7 @@ public class DashboardUserTransactionTest {
      */
     @Configuration(proxyBeanMethods = false)
     @EnableAspectJAutoProxy(proxyTargetClass = true)
-    @Import({ DbConfig.class, PasswordConfig.class, DashboardUserAccountServiceImpl.class,
+    @Import({ DbConfig.class, PasswordConfig.class, DashboardUserServiceImpl.class,
             UserWriteTransaction.class,
             DashboardUserInfoWriteServiceImpl.class,
             DashboardUserInfoSearchServiceImpl.class, HealthInfoFileSettingWriteServiceImpl.class,

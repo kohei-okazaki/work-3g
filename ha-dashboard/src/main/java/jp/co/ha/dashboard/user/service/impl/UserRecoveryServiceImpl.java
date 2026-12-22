@@ -5,7 +5,7 @@ import org.springframework.stereotype.Service;
 import jp.co.ha.business.recovery.RecoveryDeniedException;
 import jp.co.ha.business.recovery.RecoveryGrant;
 import jp.co.ha.business.recovery.dto.ConfirmedPassword;
-import jp.co.ha.business.recovery.service.AccountRecoveryService;
+import jp.co.ha.business.recovery.service.DashboardUserRecoveryService;
 import jp.co.ha.business.recovery.service.RecoveryMailQueueService;
 import jp.co.ha.dashboard.user.service.UserRecoveryService;
 
@@ -18,21 +18,21 @@ import jp.co.ha.dashboard.user.service.UserRecoveryService;
 public class UserRecoveryServiceImpl implements UserRecoveryService {
 
     /** 回復権限の確認と再設定 */
-    private final AccountRecoveryService accountRecoveryService;
+    private final DashboardUserRecoveryService dashboardUserRecoveryService;
     /** 回復申請の受付と試行回数の確認 */
     private final RecoveryMailQueueService recoveryMailQueueService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param accountRecoveryService
+     * @param dashboardUserRecoveryService
      *     回復権限の確認と再設定
      * @param recoveryMailQueueService
      *     回復申請の受付と試行回数の確認
      */
-    public UserRecoveryServiceImpl(AccountRecoveryService accountRecoveryService,
+    public UserRecoveryServiceImpl(DashboardUserRecoveryService dashboardUserRecoveryService,
             RecoveryMailQueueService recoveryMailQueueService) {
-        this.accountRecoveryService = accountRecoveryService;
+        this.dashboardUserRecoveryService = dashboardUserRecoveryService;
         this.recoveryMailQueueService = recoveryMailQueueService;
     }
 
@@ -46,21 +46,21 @@ public class UserRecoveryServiceImpl implements UserRecoveryService {
         if (!recoveryMailQueueService.allowLinkCheck(source)) {
             throw new RecoveryDeniedException();
         }
-        return accountRecoveryService.openLink(seqUserId, token);
+        return dashboardUserRecoveryService.openLink(seqUserId, token);
     }
 
     @Override
     public void checkGrant(RecoveryGrant grant) {
-        accountRecoveryService.checkGrant(grant);
+        dashboardUserRecoveryService.checkGrant(grant);
     }
 
     @Override
     public ConfirmedPassword preparePassword(RecoveryGrant grant, String password) {
-        return accountRecoveryService.preparePassword(grant, password);
+        return dashboardUserRecoveryService.preparePassword(grant, password);
     }
 
     @Override
     public void resetPassword(RecoveryGrant grant, String hash) {
-        accountRecoveryService.resetPassword(grant, hash);
+        dashboardUserRecoveryService.resetPassword(grant, hash);
     }
 }

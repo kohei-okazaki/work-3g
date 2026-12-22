@@ -16,7 +16,7 @@ import jp.co.ha.business.user.dto.PendingDashboardUserRegistration;
 import jp.co.ha.business.user.dto.DashboardUserDto;
 import jp.co.ha.business.user.service.DashboardAuthenticationAttemptService;
 import jp.co.ha.business.user.service.DashboardUserRegistrationService;
-import jp.co.ha.business.user.service.DashboardUserAccountService;
+import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.aws.AwsSesComponent;
 import jp.co.ha.common.aws.AwsSesComponent.RecoveryDeliveryResult;
 import jp.co.ha.common.exception.BaseException;
@@ -42,8 +42,8 @@ public class DashboardUserRegistrationServiceImpl implements DashboardUserRegist
     private final AwsSesComponent ses;
     /** 登録先ごとの排他制御 */
     private final UserRecoveryThrottleMapper throttle;
-    /** アカウントと関連設定の登録 */
-    private final DashboardUserAccountService dashboardUserAccountService;
+    /** 一般利用者と関連設定の登録 */
+    private final DashboardUserService dashboardUserService;
 
     /**
      * メール本人確認と登録に必要な処理を受け取る。
@@ -54,17 +54,17 @@ public class DashboardUserRegistrationServiceImpl implements DashboardUserRegist
      *     メール配送
      * @param throttle
      *     登録の排他用行を確保するマッパー
-     * @param dashboardUserAccountService
+     * @param dashboardUserService
      *     利用者の照会と登録
      */
     DashboardUserRegistrationServiceImpl(
             DashboardAuthenticationAttemptService dashboardAuthenticationAttemptService,
             AwsSesComponent ses, UserRecoveryThrottleMapper throttle,
-            DashboardUserAccountService dashboardUserAccountService) {
+            DashboardUserService dashboardUserService) {
         this.dashboardAuthenticationAttemptService = dashboardAuthenticationAttemptService;
         this.ses = ses;
         this.throttle = throttle;
-        this.dashboardUserAccountService = dashboardUserAccountService;
+        this.dashboardUserService = dashboardUserService;
     }
 
     @Override
@@ -73,7 +73,7 @@ public class DashboardUserRegistrationServiceImpl implements DashboardUserRegist
         if (!dashboardAuthenticationAttemptService.allowRegistration(address, source)) {
             return Optional.empty();
         }
-        user.setPassword(dashboardUserAccountService.prepareRegistrationPassword(password));
+        user.setPassword(dashboardUserService.prepareRegistrationPassword(password));
         String code = String.format(Locale.ROOT, "%08d", RANDOM.nextInt(100_000_000));
         var pending = new PendingDashboardUserRegistration(user, code, Instant.now().plusSeconds(600));
         if (ses.sendRegistrationCode(address, code) != RecoveryDeliveryResult.ACCEPTED) {
@@ -96,8 +96,8 @@ public class DashboardUserRegistrationServiceImpl implements DashboardUserRegist
         // 集計枠をまたいだ並行確定も同じ行で待ち合わせる。不要な行は既存の期限切れ清掃に任せる。
         throttle.countAttempt("REGISTER_LOCK", RecoverySecrets.digest(address),
                 LocalDateTime.ofEpochSecond(0, 0, ZoneOffset.UTC), throttle.currentUtcTime().plusMinutes(10), 1);
-        if (!dashboardUserAccountService.existsByMailAddress(address)) {
-            dashboardUserAccountService.register(user);
+        if (!dashboardUserService.existsByMailAddress(address)) {
+            dashboardUserService.register(user);
         }
         return true;
     }

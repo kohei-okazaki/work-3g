@@ -63,9 +63,9 @@ import jp.co.ha.business.api.healthinfoapp.HealthInfoRegistApi;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.component.ApiLogComponent;
-import jp.co.ha.business.db.crud.AccountRecoverySearchService;
+import jp.co.ha.business.db.crud.DashboardUserRecoverySearchService;
 import jp.co.ha.business.dto.HealthInfoReferenceDto;
-import jp.co.ha.business.user.service.DashboardUserAccountService;
+import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.aws.AwsSesComponent;
 import jp.co.ha.common.exception.CommonErrorCode;
@@ -93,10 +93,10 @@ public class HealthInfoWebTest {
     private static final String FILE_KEY = "healthinfo-file-regist/42";
     /** セッション失効判定の照合先 */
     @MockitoBean
-    private AccountRecoverySearchService accountRecoverySearchService;
+    private DashboardUserRecoverySearchService dashboardUserRecoverySearchService;
     /** 登録API用の利用者情報取得先 */
     @MockitoBean
-    private DashboardUserAccountService dashboardUserAccountService;
+    private DashboardUserService dashboardUserService;
     /** 健康情報の外部登録先 */
     @MockitoBean
     private HealthInfoRegistApi api;
@@ -137,7 +137,7 @@ public class HealthInfoWebTest {
      */
     @BeforeEach
     void setUp(@Autowired WebApplicationContext context) {
-        when(accountRecoverySearchService.findCurrentVersion(42L)).thenReturn(3L);
+        when(dashboardUserRecoverySearchService.findCurrentVersion(42L)).thenReturn(3L);
         session = new MockHttpSession(context.getServletContext());
         session.setAttribute("seqUserId", 42L);
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity())
@@ -444,15 +444,15 @@ public class HealthInfoWebTest {
         assertEquals(30, context.getServletContext().getSessionTimeout());
         assertEquals(1024 * 1024, limits.getMaxFileSize());
         assertEquals(10 * 1024 * 1024, limits.getMaxRequestSize());
-        var account = new DashboardUserInfo();
-        account.setSeqUserId(42L);
-        account.setMailAddress("member@example.test");
-        account.setPassword(encoder.encode("Example123"));
-        account.setPasswordExpire(LocalDate.of(2099, 1, 1));
-        account.setDeleteFlag(false);
-        when(dashboardUserAccountService.findByMailAddress(account.getMailAddress()))
-                .thenReturn(Optional.of(account));
-        when(accountRecoverySearchService.findLoginVersion(42L, account.getPassword(), account.getMailAddress())).thenReturn(3L);
+        var dashboardUserInfo = new DashboardUserInfo();
+        dashboardUserInfo.setSeqUserId(42L);
+        dashboardUserInfo.setMailAddress("member@example.test");
+        dashboardUserInfo.setPassword(encoder.encode("Example123"));
+        dashboardUserInfo.setPasswordExpire(LocalDate.of(2099, 1, 1));
+        dashboardUserInfo.setDeleteFlag(false);
+        when(dashboardUserService.findByMailAddress(dashboardUserInfo.getMailAddress()))
+                .thenReturn(Optional.of(dashboardUserInfo));
+        when(dashboardUserRecoverySearchService.findLoginVersion(42L, dashboardUserInfo.getPassword(), dashboardUserInfo.getMailAddress())).thenReturn(3L);
 
         var base = URI.create("http://127.0.0.1:" + port);
         var cookies = new CookieManager();
@@ -559,7 +559,7 @@ public class HealthInfoWebTest {
 
         String csv = "42,170,65\r\n42,171,64\r\n42,172,63";
         String key = confirmUpload(csv, csv);
-        when(dashboardUserAccountService.findById(42L)).thenReturn(Optional.of(new DashboardUserInfo()));
+        when(dashboardUserService.findById(42L)).thenReturn(Optional.of(new DashboardUserInfo()));
         when(api.callApi(any(), any())).thenReturn(new HealthInfoRegistApiResponse());
         mvc.perform(post("/healthinfofile/complete").with(csrf())
                 .param(MultiSubmitToken.TOKEN_NAME, uploadToken))
@@ -606,7 +606,7 @@ public class HealthInfoWebTest {
     void consumesUploadBeforeConcurrentRegistration() throws Exception {
         String csv = "42,170,65";
         String key = confirmUpload(csv, csv);
-        when(dashboardUserAccountService.findById(42L)).thenReturn(Optional.of(new DashboardUserInfo()));
+        when(dashboardUserService.findById(42L)).thenReturn(Optional.of(new DashboardUserInfo()));
         when(api.callApi(any(), any())).thenReturn(new HealthInfoRegistApiResponse());
         var started = new CountDownLatch(1);
         var resume = new CountDownLatch(1);
@@ -644,7 +644,7 @@ public class HealthInfoWebTest {
     @Test
     void retainsTheUploadWhenRegistrationFails() throws Exception {
         String key = confirmUpload("42,170,65", "42,170,65");
-        when(dashboardUserAccountService.findById(42L)).thenReturn(Optional.of(new DashboardUserInfo()));
+        when(dashboardUserService.findById(42L)).thenReturn(Optional.of(new DashboardUserInfo()));
         var failure = new HealthInfoRegistApiResponse();
         failure.setResultType(ResultType.FAILURE);
         when(api.callApi(any(), any())).thenReturn(failure);
@@ -673,7 +673,7 @@ public class HealthInfoWebTest {
     void reportsPartialRegistrationAndOffersToCheckTheResults() throws Exception {
         String csv = "42,170,65\n42,171,64";
         String key = confirmUpload(csv, csv);
-        when(dashboardUserAccountService.findById(42L)).thenReturn(Optional.of(new DashboardUserInfo()));
+        when(dashboardUserService.findById(42L)).thenReturn(Optional.of(new DashboardUserInfo()));
         var failure = new HealthInfoRegistApiResponse();
         failure.setResultType(ResultType.FAILURE);
         when(api.callApi(any(), any())).thenReturn(new HealthInfoRegistApiResponse(), failure);

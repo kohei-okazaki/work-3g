@@ -61,5 +61,7 @@ logging:
     org.springframework.web.servlet.mvc.method.annotation: INFO
     org.springframework.security.web.FilterChainProxy: INFO
     org.apache.hc.client5.http.wire: INFO
-    jp.co.ha.db.mapper.custom.AccountRecoveryMapper: "OFF"
-    jp.co.ha.db.mapper.custom.RecoveryMailMapper: "OFF"
+    jp.co.ha.db.mapper.DashboardUserInfoMapper: "OFF"
+    jp.co.ha.db.mapper.UserRecoveryMailRequestMapper: "OFF"
+    jp.co.ha.db.mapper.UserRecoveryTokenMapper: "OFF"
+    jp.co.ha.db.mapper.UserRecoveryThrottleMapper: "OFF"

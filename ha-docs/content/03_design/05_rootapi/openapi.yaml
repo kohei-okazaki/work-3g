@@ -142,20 +142,20 @@ paths:
       externalDocs:
         description: 内部処理のMarkdown設計書
         url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.1.%E3%83%AD%E3%82%B0%E3%82%A4%E3%83%B3API.md
-  /api/root/account:
+  /api/root/dashboard_user:
     get:
       tags:
-        - AppUser
-      operationId: rootListAppUsers
-      summary: アカウント情報一覧取得API
-      description: 削除されていない健康管理アプリのユーザと、健康情報ファイル設定をページ単位で取得する。管理者サイト用のログインユーザを扱うAPIとは別である。内部処理は「設計書_5.3.1.アカウント情報一覧取得API.md」を参照する。一覧とpaging用の件数はともにDASHBOARD_USER_INFO.DELETE_FLAG=falseのユーザを対象とする。
+        - DashboardUser
+      operationId: rootListDashboardUsers
+      summary: 一般利用者情報一覧取得API
+      description: 削除されていない健康管理アプリのユーザと、健康情報ファイル設定をページ単位で取得する。管理者サイト用のログインユーザを扱うAPIとは別である。内部処理は「設計書_5.3.1.一般利用者情報一覧取得API.md」を参照する。一覧とpaging用の件数はともにDASHBOARD_USER_INFO.DELETE_FLAG=falseのユーザを対象とする。
       responses:
         '200':
           description: 一覧取得に成功した。
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RootAppUserListResponse'
+                $ref: '#/components/schemas/RootDashboardUserListResponse'
         '400':
           $ref: '#/components/responses/RootBadRequest'
         '401':
@@ -179,17 +179,17 @@ paths:
             default: 0
       externalDocs:
         description: 内部処理のMarkdown設計書
-        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.3.1.%E3%82%A2%E3%82%AB%E3%82%A6%E3%83%B3%E3%83%88%E6%83%85%E5%A0%B1%E4%B8%80%E8%A6%A7%E5%8F%96%E5%BE%97API.md
-  /api/root/account/{seq_user_id}:
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.3.1.%E4%B8%80%E8%88%AC%E5%88%A9%E7%94%A8%E8%80%85%E6%83%85%E5%A0%B1%E4%B8%80%E8%A6%A7%E5%8F%96%E5%BE%97API.md
+  /api/root/dashboard_user/{seq_user_id}:
     put:
       security:
         - RootSession: []
           RootCsrf: []
       tags:
-        - AppUser
-      operationId: rootEditAppUser
-      summary: アカウント情報編集API
-      description: 指定したユーザのメールアドレスとパスワード有効期限を更新する。 内部処理は「設計書_5.3.2.アカウント情報編集API.md」を参照する。 対象ユーザが存在しなければ400、message=user is not found。メールはDB共通処理でAES暗号化し、パスワード自体は変更しない。
+        - DashboardUser
+      operationId: rootEditDashboardUser
+      summary: 一般利用者情報編集API
+      description: 指定したユーザのメールアドレスとパスワード有効期限を更新する。 内部処理は「設計書_5.3.2.一般利用者情報編集API.md」を参照する。 対象ユーザが存在しなければ400、message=user is not found。メールはDB共通処理でAES暗号化し、パスワード自体は変更しない。
       responses:
         '200':
           description: 処理に成功した。作成・更新内容やIDは返さない。
@@ -222,13 +222,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/RootAppUserEditRequest'
+              $ref: '#/components/schemas/RootDashboardUserEditRequest'
             example:
               mail_address: user@example.com
               password_expire: 2030/12/31
       externalDocs:
         description: 内部処理のMarkdown設計書
-        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.3.2.%E3%82%A2%E3%82%AB%E3%82%A6%E3%83%B3%E3%83%88%E6%83%85%E5%A0%B1%E7%B7%A8%E9%9B%86API.md
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.3.2.%E4%B8%80%E8%88%AC%E5%88%A9%E7%94%A8%E8%80%85%E6%83%85%E5%A0%B1%E7%B7%A8%E9%9B%86API.md
   /api/root/apidata:
     get:
       tags:
@@ -620,7 +620,7 @@ paths:
             type: integer
             format: int64
             description: 取得するログインID。正数制約はない。
-      description: 本人の有効なアカウントと権限の内部結合結果を取得する。結合結果が0件の場合は400 user data is not found。
+      description: 本人の有効な管理者ログイン情報と権限の内部結合結果を取得する。結合結果が0件の場合は400 user data is not found。
       responses:
         '200':
           description: 正常終了。resultは文字列の0。
@@ -885,7 +885,7 @@ paths:
                 $ref: '#/components/schemas/RootTopResponse'
               example:
                 result: '0'
-                account_reg_graph_list:
+                user_reg_graph_list:
                   - count: 1
                     date: 2026/11/01
                 health_info_reg_graph_list:
@@ -954,10 +954,10 @@ paths:
       externalDocs:
         description: 内部処理のMarkdown設計書
         url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.9.2.Top%E6%83%85%E5%A0%B1%E5%81%A5%E5%BA%B7%E6%83%85%E5%A0%B1%E5%8F%96%E5%BE%97API.md
-  /api/root/top/account:
+  /api/root/top/dashboard_user:
     get:
-      operationId: rootGetTopAccount
-      summary: Top情報アカウント情報取得API
+      operationId: rootGetTopDashboardUser
+      summary: Top情報一般利用者情報取得API
       tags:
         - RootTop
       description: 対象月の登録日別件数。月初00:00:00～月末23:59:59を両端含みで検索し、日付昇順。削除条件・0件日の補完なし。対象外のグラフ項目は省略する。date変換失敗は400でerrors[].message=date format error. date is yyyymm。
@@ -967,10 +967,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RootTopAccountResponse'
+                $ref: '#/components/schemas/RootTopDashboardUserResponse'
               example:
                 result: '0'
-                account_reg_graph_list:
+                user_reg_graph_list:
                   - count: 1
                     date: 2026/11/01
         '400':
@@ -994,7 +994,7 @@ paths:
               - '202611'
       externalDocs:
         description: 内部処理のMarkdown設計書
-        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.9.3.Top%E6%83%85%E5%A0%B1%E3%82%A2%E3%82%AB%E3%82%A6%E3%83%B3%E3%83%88%E6%83%85%E5%A0%B1%E5%8F%96%E5%BE%97API.md
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.9.3.Top%E6%83%85%E5%A0%B1%E4%B8%80%E8%88%AC%E5%88%A9%E7%94%A8%E8%80%85%E6%83%85%E5%A0%B1%E5%8F%96%E5%BE%97API.md
   /api/root/inquiry:
     get:
       operationId: rootGetInquiries
@@ -1297,7 +1297,7 @@ components:
           format: password
       additionalProperties: true
       description: 標準のログイン要求。欠落等はBean Validationの400ではなく認証処理・フィルターのエラーとして扱う。基底リクエストの指定により未定義のJSON項目は無視する。
-    RootAppUser:
+    RootDashboardUser:
       type: object
       properties:
         seq_user_id:
@@ -1384,7 +1384,7 @@ components:
         - mask_flag
         - enclosure_char_flag
       additionalProperties: true
-    RootAppUserEditRequest:
+    RootDashboardUserEditRequest:
       type: object
       properties:
         mail_address:
@@ -1703,20 +1703,20 @@ components:
         - tag
       additionalProperties: true
       description: 未定義のJSON項目は無視する。tagは必須だが、現実装で更新される本文項目はtitle/date/detailのみ。
-    RootAppUserListResponse:
+    RootDashboardUserListResponse:
       allOf:
         - $ref: '#/components/schemas/RootSuccess'
         - type: object
           properties:
-            account_list:
+            user_list:
               type: array
               items:
-                $ref: '#/components/schemas/RootAppUser'
+                $ref: '#/components/schemas/RootDashboardUser'
               description: 取得結果。0件なら空配列。
             paging:
               $ref: '#/components/schemas/RootPaging'
           required:
-            - account_list
+            - user_list
             - paging
           additionalProperties: true
     RootApiLogListResponse:
@@ -2048,7 +2048,7 @@ components:
         - $ref: '#/components/schemas/RootSuccess'
         - type: object
           properties:
-            account_reg_graph_list:
+            user_reg_graph_list:
               type: array
               items:
                 $ref: '#/components/schemas/RootTopRegGraph'
@@ -2057,7 +2057,7 @@ components:
               items:
                 $ref: '#/components/schemas/RootTopRegGraph'
           required:
-            - account_reg_graph_list
+            - user_reg_graph_list
             - health_info_reg_graph_list
     RootTopHealthInfoResponse:
       allOf:
@@ -2070,17 +2070,17 @@ components:
                 $ref: '#/components/schemas/RootTopRegGraph'
           required:
             - health_info_reg_graph_list
-    RootTopAccountResponse:
+    RootTopDashboardUserResponse:
       allOf:
         - $ref: '#/components/schemas/RootSuccess'
         - type: object
           properties:
-            account_reg_graph_list:
+            user_reg_graph_list:
               type: array
               items:
                 $ref: '#/components/schemas/RootTopRegGraph'
           required:
-            - account_reg_graph_list
+            - user_reg_graph_list
     RootInquiryOption:
       type: object
       properties:
@@ -2242,7 +2242,7 @@ components:
           example: '20261120'
   responses:
     RootUnauthorized:
-      description: 未認証、期限切れ、無効なアカウントまたはパスワード変更後のセッション。
+      description: 未認証、期限切れ、無効な管理者ログイン情報またはパスワード変更後のセッション。
     RootForbidden:
       description: 権限不足、操作主体の不一致、CSRF検証の失敗または許可されていないオリジン。RootError形式は保証しない。
     RootBadRequest:

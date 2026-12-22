@@ -10,7 +10,7 @@ import jp.co.ha.db.dto.CompositeUser;
 import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
- * ダッシュボード利用者のアカウントを検索、集計する。
+ * 一般利用者を検索、集計する。
  *
  * @version 1.0.0
  */

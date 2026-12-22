@@ -29,7 +29,7 @@ import jp.co.ha.business.exception.BusinessErrorCode;
 import jp.co.ha.business.healthinfo.dto.HealthInfoDto;
 import jp.co.ha.business.healthinfo.service.impl.HealthSubmissionServiceImpl;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
-import jp.co.ha.business.user.service.DashboardUserAccountService;
+import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.api.ApiConnectInfo;
@@ -48,7 +48,7 @@ public class HealthInfoRegistrationServiceTest {
 
     /** 登録先の利用者検索 */
     @Mock
-    private DashboardUserAccountService dashboardUserAccountService;
+    private DashboardUserService dashboardUserService;
     /** 健康情報登録API */
     @Mock
     private HealthInfoRegistApi api;
@@ -70,7 +70,7 @@ public class HealthInfoRegistrationServiceTest {
     @BeforeEach
     void setUp() {
         var healthSubmissionService = new HealthSubmissionServiceImpl(
-                dashboardUserAccountService, apiLogComponent, api, properties);
+                dashboardUserService, apiLogComponent, api, properties);
         healthInfoRegistService = instantiateClass(
                 getResolvableConstructor(HealthInfoRegistServiceImpl.class),
                 healthInfoMailService, null, healthSubmissionService, null, null, null);
@@ -161,7 +161,7 @@ public class HealthInfoRegistrationServiceTest {
         assertEquals(firstResult == ResultType.SUCCESS ? 2 : 1, result.successCount());
         assertEquals(firstResult == ResultType.SUCCESS ? 0 : 1, result.failureCount());
 
-        verify(dashboardUserAccountService).findById(42L);
+        verify(dashboardUserService).findById(42L);
         var request = ArgumentCaptor.forClass(HealthInfoRegistApiRequest.class);
         var connection = ArgumentCaptor.forClass(ApiConnectInfo.class);
         verify(api, times(2)).callApi(request.capture(), connection.capture());
@@ -186,7 +186,7 @@ public class HealthInfoRegistrationServiceTest {
     @Test
     void stopsBeforeCallingApiOnDatabaseFailure() throws BaseException {
         var failure = new DataAccessResourceFailureException("offline");
-        when(dashboardUserAccountService.findById(42L)).thenThrow(failure);
+        when(dashboardUserService.findById(42L)).thenThrow(failure);
         var input = new HealthInfoDto(BigDecimal.TEN, BigDecimal.ONE);
         assertSame(failure, assertThrows(DataAccessResourceFailureException.class,
                 () -> healthInfoRegistService.regist(input, 42L)));
@@ -204,7 +204,7 @@ public class HealthInfoRegistrationServiceTest {
     private void prepareOwner() throws BaseException {
         var owner = new DashboardUserInfo();
         owner.setApiKey("test-only");
-        when(dashboardUserAccountService.findById(42L)).thenReturn(Optional.of(owner));
+        when(dashboardUserService.findById(42L)).thenReturn(Optional.of(owner));
         when(properties.healthInfoApiUrl()).thenReturn("https://example.test/");
     }
 

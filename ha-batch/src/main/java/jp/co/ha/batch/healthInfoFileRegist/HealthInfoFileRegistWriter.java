@@ -23,7 +23,7 @@ import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.dto.ApiLogQueuePayload;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
-import jp.co.ha.business.user.service.DashboardUserAccountService;
+import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.util.CollectionUtil;
 import jp.co.ha.common.util.StringUtil;
 import jp.co.ha.common.web.api.ApiConnectInfo;
@@ -42,7 +42,7 @@ public class HealthInfoFileRegistWriter
     /** 健康情報を登録するAPIクライアント */
     private HealthInfoRegistApi api;
     /** 登録要求に必要なユーザのAPIキーを参照するコンポーネント */
-    private DashboardUserAccountService dashboardUserAccountService;
+    private DashboardUserService dashboardUserService;
     /** 健康情報登録APIの接続先を取得するための設定 */
     private HealthInfoProperties prop;
     /** 登録APIの通信ログを組み立ててキューへ登録するコンポーネント */
@@ -57,7 +57,7 @@ public class HealthInfoFileRegistWriter
      *
      * @param api
      *     健康情報登録API
-     * @param dashboardUserAccountService
+     * @param dashboardUserService
      *     登録要求に必要なユーザのAPIキーを参照するコンポーネント
      * @param prop
      *     健康情報登録APIの接続先を取得するための設定
@@ -67,11 +67,11 @@ public class HealthInfoFileRegistWriter
      *     登録できた健康情報IDをステップ終了時に通知するコンポーネント
      */
     public HealthInfoFileRegistWriter(HealthInfoRegistApi api,
-            DashboardUserAccountService dashboardUserAccountService, HealthInfoProperties prop,
+            DashboardUserService dashboardUserService, HealthInfoProperties prop,
             ApiLogComponent apiLogComponent,
             SlackApiComponent slack) {
         this.api = api;
-        this.dashboardUserAccountService = dashboardUserAccountService;
+        this.dashboardUserService = dashboardUserService;
         this.prop = prop;
         this.apiLogComponent = apiLogComponent;
         this.slack = slack;
@@ -84,7 +84,7 @@ public class HealthInfoFileRegistWriter
         for (HealthInfoRegistApiRequest request : chunk.getItems()) {
 
             // ユーザ情報.APIキーを取得
-            DashboardUserInfo user = dashboardUserAccountService.findById(request.getSeqUserId())
+            DashboardUserInfo user = dashboardUserService.findById(request.getSeqUserId())
                     .orElseThrow(() -> new BusinessException(DB_NO_DATA,
                             "ユーザ情報が存在しません. seq_user_id=" + request.getSeqUserId()));
 

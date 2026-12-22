@@ -72,7 +72,7 @@ public class UserEditApiRequest extends BaseRootApiRequest implements BaseApiReq
     /**
      * 削除フラグを返す
      *
-     * @return 管理者アカウントを削除済みとして設定する場合は {@code true}
+     * @return 管理者を削除済みとして設定する場合は {@code true}
      */
     public boolean isDeleteFlag() {
         return deleteFlag;

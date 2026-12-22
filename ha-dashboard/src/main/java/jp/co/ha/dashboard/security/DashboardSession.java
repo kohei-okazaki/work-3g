@@ -15,8 +15,8 @@ import org.springframework.security.web.authentication.logout.SecurityContextLog
  */
 public final class DashboardSession {
 
-    /** ログイン時に引き継がないアカウント回復の確認状態 */
-    public static final String RECOVERY_SESSION = "accountRecovery";
+    /** ログイン時に引き継がないパスワード再設定の確認状態 */
+    public static final String RECOVERY_SESSION = "dashboardUserRecovery";
 
     /** セッションと認証情報の破棄後にブラウザーの識別子を削除する処理 */
     private static final CompositeLogoutHandler LOGOUT = new CompositeLogoutHandler(

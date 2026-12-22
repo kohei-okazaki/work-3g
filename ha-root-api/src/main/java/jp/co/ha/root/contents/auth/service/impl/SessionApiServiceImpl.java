@@ -44,9 +44,9 @@ public class SessionApiServiceImpl implements SessionApiService {
         if (rows.isEmpty()) {
             return List.of();
         }
-        var account = rows.getFirst();
-        if (account.deleteFlag() || account.passwordExpire().isBefore(LocalDate.now())
-                || !session.matchesVersion(account.password())) {
+        var rootLoginWithRoles = rows.getFirst();
+        if (rootLoginWithRoles.deleteFlag() || rootLoginWithRoles.passwordExpire().isBefore(LocalDate.now())
+                || !session.matchesVersion(rootLoginWithRoles.password())) {
             return List.of();
         }
         return rows.stream().filter(row -> RootRoleType.of(row.role()) != null)

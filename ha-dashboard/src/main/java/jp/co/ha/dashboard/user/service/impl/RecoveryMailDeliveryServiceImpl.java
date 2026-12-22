@@ -92,7 +92,7 @@ public class RecoveryMailDeliveryServiceImpl implements RecoveryMailDeliveryServ
         } else {
             String title = "パスワード再設定"
                     + DateTimeUtil.toString(delivery.issuedAt(), YYYYMMDD_NOSEP);
-            result = ses.sendAccountRecoveryMail(delivery.address(), title,
+            result = ses.sendDashboardUserRecoveryMail(delivery.address(), title,
                     Map.of("url", url, "seq_user_id", Long.toString(delivery.userId()),
                             "token", delivery.token()));
         }

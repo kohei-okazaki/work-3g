@@ -35,34 +35,34 @@ public enum DashboardView implements BaseView {
             DashboardBreadcrumbViewFactory.getHealthInfoDetail()),
 
     /** ユーザ設定入力画面 */
-    ACCOUNT_SETTING_INPUT("accountsetting/input", "/accountsetting/input",
-            DashboardBreadcrumbViewFactory.getAccountSetting()),
+    DASHBOARD_USER_SETTING_INPUT("dashboard-user/setting/input", "/accountsetting/input",
+            DashboardBreadcrumbViewFactory.getDashboardUserSetting()),
     /** ユーザ設定入力確認画面 */
-    ACCOUNT_SETTING_CONFIRM("accountsetting/confirm", "/accountsetting/confirm",
-            DashboardBreadcrumbViewFactory.getAccountSetting()),
+    DASHBOARD_USER_SETTING_CONFIRM("dashboard-user/setting/confirm", "/accountsetting/confirm",
+            DashboardBreadcrumbViewFactory.getDashboardUserSetting()),
     /** ユーザ設定入力完了画面 */
-    ACCOUNT_SETTING_COMPLETE("accountsetting/complete", "/accountsetting/complete",
-            DashboardBreadcrumbViewFactory.getAccountSetting()),
+    DASHBOARD_USER_SETTING_COMPLETE("dashboard-user/setting/complete", "/accountsetting/complete",
+            DashboardBreadcrumbViewFactory.getDashboardUserSetting()),
 
     /** ユーザ作成入力画面 */
-    ACCOUNT_REGIST_INPUT("accountregist/input", "/accountregist/input",
-            DashboardBreadcrumbViewFactory.getAccountRegist()),
+    DASHBOARD_USER_REGIST_INPUT("dashboard-user/regist/input", "/accountregist/input",
+            DashboardBreadcrumbViewFactory.getDashboardUserRegist()),
     /** ユーザ作成入力確認画面 */
-    ACCOUNT_REGIST_CONFIRM("accountregist/confirm", "/accountregist/confirm",
-            DashboardBreadcrumbViewFactory.getAccountRegist()),
+    DASHBOARD_USER_REGIST_CONFIRM("dashboard-user/regist/confirm", "/accountregist/confirm",
+            DashboardBreadcrumbViewFactory.getDashboardUserRegist()),
     /** ユーザ作成入力完了画面 */
-    ACCOUNT_REGIST_COMPLETE("accountregist/complete", "/accountregist/complete",
-            DashboardBreadcrumbViewFactory.getAccountRegist()),
+    DASHBOARD_USER_REGIST_COMPLETE("dashboard-user/regist/complete", "/accountregist/complete",
+            DashboardBreadcrumbViewFactory.getDashboardUserRegist()),
 
     /** ユーザ回復Index画面 */
-    ACCOUNT_RECOVERY_INDEX("accountrecovery/index", "/accountrecovery/index",
-            DashboardBreadcrumbViewFactory.getAccountRecovery()),
+    DASHBOARD_USER_RECOVERY_INDEX("dashboard-user/recovery/index", "/accountrecovery/index",
+            DashboardBreadcrumbViewFactory.getDashboardUserRecovery()),
     /** ユーザ回復入力画面 */
-    ACCOUNT_RECOVERY_EDIT("accountrecovery/edit", "/accountrecovery/edit",
-            DashboardBreadcrumbViewFactory.getAccountRecovery()),
+    DASHBOARD_USER_RECOVERY_EDIT("dashboard-user/recovery/edit", "/accountrecovery/edit",
+            DashboardBreadcrumbViewFactory.getDashboardUserRecovery()),
     /** ユーザ回復入力確認画面 */
-    ACCOUNT_RECOVERY_CONFIRM("accountrecovery/confirm", "/accountrecovery/confirm",
-            DashboardBreadcrumbViewFactory.getAccountRecovery()),
+    DASHBOARD_USER_RECOVERY_CONFIRM("dashboard-user/recovery/confirm", "/accountrecovery/confirm",
+            DashboardBreadcrumbViewFactory.getDashboardUserRecovery()),
 
     /** 健康情報ファイル入力画面 */
     HEALTH_INFO_FILE_INPUT("healthinfofile/input", "/healthinfofile/input",

@@ -22,7 +22,7 @@ import jp.co.ha.root.contents.auth.service.SessionApiService;
  */
 public class RootSessionFilter extends OncePerRequestFilter {
 
-    /** セッションの期限、アカウント状態、権限の照合処理 */
+    /** セッションの期限、管理者の登録状態、権限の照合処理 */
     private final SessionApiService sessionApiService;
 
     /**

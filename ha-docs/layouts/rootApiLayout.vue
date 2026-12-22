@@ -49,7 +49,7 @@ export default {
         },
         {
           icon: "mdi-api",
-          title: "Top情報(アカウント情報)取得API",
+          title: "Top情報(一般利用者情報)取得API",
           to: "/root/api/top/account",
         },
         {
@@ -69,12 +69,12 @@ export default {
         },
         {
           icon: "mdi-api",
-          title: "アカウント情報一覧取得API",
+          title: "一般利用者情報一覧取得API",
           to: "/root/api/account",
         },
         {
           icon: "mdi-api",
-          title: "アカウント情報編集API",
+          title: "一般利用者情報編集API",
           to: "/root/api/account/edit",
         },
         {

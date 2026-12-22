@@ -84,9 +84,12 @@ public class WebSecurityConfigTest {
                             org.hamcrest.Matchers.containsString("no-store")));
             var reader = user("42").authorities(new SimpleGrantedAuthority("01"));
             var writer = user("42").authorities(new SimpleGrantedAuthority("02"));
-            mvc.perform(get("/api/root/top").with(reader)).andExpect(status().isOk());
-            mvc.perform(get("/api/root/top").with(writer)).andExpect(status().isForbidden());
-            for (var operation : List.of(post("/api/root/news"), put("/api/root/account/1"),
+            for (String path : List.of("/api/root/top", "/api/root/dashboard_user",
+                    "/api/root/top/dashboard_user")) {
+                mvc.perform(get(path).with(reader)).andExpect(status().isOk());
+                mvc.perform(get(path).with(writer)).andExpect(status().isForbidden());
+            }
+            for (var operation : List.of(post("/api/root/news"), put("/api/root/dashboard_user/1"),
                     delete("/api/root/note/2"))) {
                 mvc.perform(operation.with(writer)).andExpect(status().isForbidden());
                 mvc.perform(operation.with(reader).with(csrf())).andExpect(status().isForbidden());
@@ -145,7 +148,9 @@ public class WebSecurityConfigTest {
                         .andExpect(jsonPath("$.components").doesNotExist())
                         .andExpect(jsonPath("$.details").doesNotExist());
             }
-            for (String path : List.of("/api/root/top", "/api/root/note", "/api/root/apidata",
+            for (String path : List.of("/api/root/top", "/api/root/dashboard_user",
+                    "/api/root/top/dashboard_user",
+                    "/api/root/note", "/api/root/apidata",
                     "/actuator/env", "/actuator/metrics", "/api/root/user/42", "/api/root/roles")) {
                 for (var request : List.of(get(path), get(path).header(HttpHeaders.AUTHORIZATION, "Bearer old"),
                         get(path).header(HttpHeaders.AUTHORIZATION, "Basic test"))) {
@@ -166,16 +171,16 @@ public class WebSecurityConfigTest {
     void rotatesSessionAndCsrfAndInvalidatesOnLogout() {
         contextRunner().run(context -> {
             var mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-            var accounts = context.getBean(RootUserQueryService.class);
-            var account = new RootLoginInfo();
-            account.setSeqRootLoginInfoId(42L);
-            account.setPassword(context.getBean(PasswordEncoder.class).encode("test-password"));
-            account.setPasswordExpire(LocalDate.MAX);
-            account.setDeleteFlag(false);
-            when(accounts.findById(42L)).thenReturn(Optional.of(account));
-            var role = new CompositeRootUserInfo(42L, 1L, 2L, false, account.getPassword(),
+            var rootUserQueryService = context.getBean(RootUserQueryService.class);
+            var rootLoginInfo = new RootLoginInfo();
+            rootLoginInfo.setSeqRootLoginInfoId(42L);
+            rootLoginInfo.setPassword(context.getBean(PasswordEncoder.class).encode("test-password"));
+            rootLoginInfo.setPasswordExpire(LocalDate.MAX);
+            rootLoginInfo.setDeleteFlag(false);
+            when(rootUserQueryService.findById(42L)).thenReturn(Optional.of(rootLoginInfo));
+            var role = new CompositeRootUserInfo(42L, 1L, 2L, false, rootLoginInfo.getPassword(),
                     LocalDate.MAX, null, "01", "照会", null, null);
-            when(accounts.findWithRolesById(42L)).thenReturn(List.of(role));
+            when(rootUserQueryService.findWithRolesById(42L)).thenReturn(List.of(role));
 
             var session = new MockHttpSession();
             String before = session.getId();
@@ -225,7 +230,7 @@ public class WebSecurityConfigTest {
     void expiresSessionsBeforeDispatch() {
         contextRunner().run(context -> {
             var mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-            var accounts = context.getBean(RootUserQueryService.class);
+            var rootUserQueryService = context.getBean(RootUserQueryService.class);
             for (Instant expiresAt : List.of(Instant.now(), Instant.MAX)) {
                 var principal = new RootSession(42L, expiresAt, "outdated");
                 var auth = UsernamePasswordAuthenticationToken
@@ -233,7 +238,7 @@ public class WebSecurityConfigTest {
                 mvc.perform(get("/api/root/top").with(authentication(auth)))
                         .andExpect(status().isUnauthorized()).andExpect(unauthenticated());
             }
-            verify(accounts).findWithRolesById(42L);
+            verify(rootUserQueryService).findWithRolesById(42L);
         });
     }
 
@@ -302,7 +307,7 @@ public class WebSecurityConfigTest {
          *     検証済みの認証情報
          * @return 認証された管理者サイトユーザログイン情報ID
          */
-        @GetMapping("/api/root/top")
+        @GetMapping({ "/api/root/top", "/api/root/dashboard_user", "/api/root/top/dashboard_user" })
         public String respond(Authentication authentication) {
             return authentication.getName();
         }
@@ -313,7 +318,7 @@ public class WebSecurityConfigTest {
          * @return 成功レスポンス
          */
         @RequestMapping({
-                "/api/root/news", "/api/root/account/1", "/api/root/note/2" })
+                "/api/root/news", "/api/root/dashboard_user/1", "/api/root/note/2" })
         public String change() {
             return "ok";
         }

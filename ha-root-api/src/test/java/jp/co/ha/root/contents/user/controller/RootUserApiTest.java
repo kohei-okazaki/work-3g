@@ -48,7 +48,7 @@ import jp.co.ha.root.contents.user.service.impl.RootUserRetrieveServiceImpl;
 import jp.co.ha.root.type.RootApiResult;
 
 /**
- * 管理者アカウントの取得、登録、編集とトランザクション境界を検証する。
+ * 管理者の取得、登録、編集とトランザクション境界を検証する。
  *
  * @version 1.0.0
  */

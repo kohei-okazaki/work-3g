@@ -111,14 +111,14 @@ public class DashboardBreadcrumbViewFactory {
      *
      * @return パンくずリスト情報View
      */
-    public static BreadcrumbView getAccountSetting() {
+    public static BreadcrumbView getDashboardUserSetting() {
         BreadcrumbView view = getTop(false);
 
-        Breadcrumb accountSetting = new Breadcrumb();
-        accountSetting.setViewName("ユーザ設定");
-        accountSetting.setUrl("/accountsetting/input");
-        accountSetting.setCurrent(true);
-        view.addBreadcrumb(accountSetting);
+        Breadcrumb dashboardUserSetting = new Breadcrumb();
+        dashboardUserSetting.setViewName("ユーザ設定");
+        dashboardUserSetting.setUrl("/accountsetting/input");
+        dashboardUserSetting.setCurrent(true);
+        view.addBreadcrumb(dashboardUserSetting);
 
         return view;
     }
@@ -128,14 +128,14 @@ public class DashboardBreadcrumbViewFactory {
      *
      * @return パンくずリスト情報View
      */
-    public static BreadcrumbView getAccountRegist() {
+    public static BreadcrumbView getDashboardUserRegist() {
         BreadcrumbView view = new BreadcrumbView();
 
-        Breadcrumb accountRegist = new Breadcrumb();
-        accountRegist.setViewName("ユーザ作成");
-        accountRegist.setUrl("/accountregist/input");
-        accountRegist.setCurrent(true);
-        view.addBreadcrumb(accountRegist);
+        Breadcrumb dashboardUserRegist = new Breadcrumb();
+        dashboardUserRegist.setViewName("ユーザ作成");
+        dashboardUserRegist.setUrl("/accountregist/input");
+        dashboardUserRegist.setCurrent(true);
+        view.addBreadcrumb(dashboardUserRegist);
 
         return view;
     }
@@ -145,14 +145,14 @@ public class DashboardBreadcrumbViewFactory {
      *
      * @return パンくずリスト情報View
      */
-    public static BreadcrumbView getAccountRecovery() {
+    public static BreadcrumbView getDashboardUserRecovery() {
         BreadcrumbView view = new BreadcrumbView();
 
-        Breadcrumb accountRecovery = new Breadcrumb();
-        accountRecovery.setViewName("ユーザ回復");
-        accountRecovery.setUrl("/accountrecovery/index");
-        accountRecovery.setCurrent(true);
-        view.addBreadcrumb(accountRecovery);
+        Breadcrumb dashboardUserRecovery = new Breadcrumb();
+        dashboardUserRecovery.setViewName("ユーザ回復");
+        dashboardUserRecovery.setUrl("/accountrecovery/index");
+        dashboardUserRecovery.setCurrent(true);
+        view.addBreadcrumb(dashboardUserRecovery);
 
         return view;
     }

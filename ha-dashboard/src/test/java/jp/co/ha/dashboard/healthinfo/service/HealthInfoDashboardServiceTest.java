@@ -21,7 +21,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.ui.ExtendedModelMap;
 
-import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.Account;
+import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.DashboardUserResponse;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse.HealthInfo;
 import jp.co.ha.business.db.crud.HealthInfoSearchService;
@@ -34,7 +34,7 @@ import jp.co.ha.business.healthinfo.service.impl.HealthHistoryServiceImpl;
 import jp.co.ha.business.healthinfo.service.impl.HealthInfoCalcServiceImpl;
 import jp.co.ha.business.healthinfo.service.impl.HealthSubmissionServiceImpl;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
-import jp.co.ha.business.user.service.DashboardUserAccountService;
+import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.aws.AwsSesComponent;
 import jp.co.ha.common.aws.AwsSesComponent.MailTemplateKey;
 import jp.co.ha.common.db.SelectOption;
@@ -195,7 +195,7 @@ public class HealthInfoDashboardServiceTest {
      */
     @Test
     void passesRegistrationValuesToTheEmailTemplate() throws BaseException {
-        var userComponent = mock(DashboardUserAccountService.class);
+        var userComponent = mock(DashboardUserService.class);
         var ses = mock(AwsSesComponent.class);
         var properties = mock(HealthInfoProperties.class);
         HealthInfoMailService service = new HealthInfoMailServiceImpl(userComponent, ses, properties);
@@ -206,9 +206,7 @@ public class HealthInfoDashboardServiceTest {
                 .thenReturn("https://example.test/healthinfo");
 
         var response = new HealthInfoRegistApiResponse();
-        var account = new Account();
-        account.setSeqUserId(4L);
-        response.setAccount(account);
+        response.setDashboardUserResponse(new DashboardUserResponse(4L));
         var info = new HealthInfo();
         info.setSeqHealthInfoId(17L);
         info.setHeight(new BigDecimal("170.5"));

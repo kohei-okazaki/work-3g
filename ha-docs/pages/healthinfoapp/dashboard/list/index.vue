@@ -50,9 +50,9 @@ export default {
               description: "ログインボタン押下時",
             },
             {
-              name: "アカウント登録画面",
+              name: "一般利用者登録画面",
               loginAuth: false,
-              description: "アカウント登録ボタン押下時",
+              description: "一般利用者登録ボタン押下時",
             },
             {
               name: "パスワード再設定メール送信画面",
@@ -92,9 +92,9 @@ export default {
               description: "健康情報一括登録リンク押下時",
             },
             {
-              name: "アカウント設定画面",
+              name: "一般利用者設定画面",
               loginAuth: true,
-              description: "アカウント設定リンク押下時",
+              description: "一般利用者設定リンク押下時",
             },
             {
               name: "カロリー計算画面",
@@ -145,13 +145,13 @@ export default {
           leads: [],
         },
         {
-          name: "アカウント登録画面",
+          name: "一般利用者登録画面",
           description: "ユーザの情報を登録する機能",
           loginAuth: true,
           leads: [],
         },
         {
-          name: "アカウント設定画面",
+          name: "一般利用者設定画面",
           description: "ユーザの設定情報を変更/確認する機能",
           loginAuth: true,
           leads: [],

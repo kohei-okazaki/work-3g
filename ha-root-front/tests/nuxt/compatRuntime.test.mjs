@@ -101,7 +101,7 @@ test("保護 API の 401 で状態を破棄してログインへ移る", async (
   const replace = vi.spyOn(useRouter(), "replace").mockResolvedValue(undefined);
   $store.commit("auth/setSession", auth);
   apiRequest.mockRejectedValueOnce({ response: { status: 401 } });
-  await expect($axios.get("account")).rejects.toMatchObject({ response: { status: 401 } });
+  await expect($axios.get("dashboard_user")).rejects.toMatchObject({ response: { status: 401 } });
   expect($store.state.auth).toEqual({ seq_login_id: "", roles: [] });
   expect(replace).toHaveBeenCalledExactlyOnceWith("/login");
 });

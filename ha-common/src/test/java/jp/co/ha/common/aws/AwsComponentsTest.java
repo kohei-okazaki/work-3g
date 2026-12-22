@@ -144,7 +144,7 @@ public class AwsComponentsTest {
         when(ssm.getValue(AwsSystemsManagerComponent.KEY_SYSTEM_MAILADDRESS))
                 .thenReturn("system@example.test");
         var templates = new StringTemplateLoader();
-        templates.putTemplate(MailTemplateKey.ACCOUNT_RECOVERY_TEMPLATE.getValue(),
+        templates.putTemplate(MailTemplateKey.DASHBOARD_USER_RECOVERY_TEMPLATE.getValue(),
                 "<p>${token}</p>");
         var configuration = new Configuration(Configuration.getVersion());
         configuration.setTemplateLoader(templates);
@@ -155,13 +155,13 @@ public class AwsComponentsTest {
         try (var clients = mockStatic(SesClient.class)) {
             clients.when(SesClient::builder).thenReturn(builder);
             assertEquals(RecoveryDeliveryResult.ACCEPTED,
-                    component.sendAccountRecoveryMail("member@example.test", "再設定",
+                    component.sendDashboardUserRecoveryMail("member@example.test", "再設定",
                             parameters));
             assertEquals(RecoveryDeliveryResult.RETRYABLE_REJECTION,
-                    component.sendAccountRecoveryMail("member@example.test", "再設定",
+                    component.sendDashboardUserRecoveryMail("member@example.test", "再設定",
                             parameters));
             assertEquals(RecoveryDeliveryResult.UNKNOWN,
-                    component.sendAccountRecoveryMail("member@example.test", "再設定",
+                    component.sendDashboardUserRecoveryMail("member@example.test", "再設定",
                             parameters));
         }
 

@@ -102,14 +102,16 @@ public class WebSecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/root/user/{id}", "/api/root/roles")
                         .authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/root/user/{id}").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/root/account", "/api/root/apidata",
+                        .requestMatchers(HttpMethod.GET, "/api/root/dashboard_user", "/api/root/apidata",
                                 "/api/root/healthinfo", "/api/root/news", "/api/root/note",
-                                "/api/root/top", "/api/root/top/account", "/api/root/top/healthinfo",
+                                "/api/root/top", "/api/root/top/dashboard_user",
+                                "/api/root/top/healthinfo",
                                 "/api/root/inquiry", "/api/root/inquiry/status",
                                 "/api/root/inquiry/notice", "/api/root/job").hasAuthority("01")
                         .requestMatchers(HttpMethod.POST, "/api/root/news", "/api/root/note")
                         .hasAuthority("02")
-                        .requestMatchers(HttpMethod.PUT, "/api/root/account/{id}", "/api/root/healthinfo/{id}",
+                        .requestMatchers(HttpMethod.PUT, "/api/root/dashboard_user/{id}",
+                                "/api/root/healthinfo/{id}",
                                 "/api/root/news/{id}", "/api/root/note/{id}", "/api/root/inquiry/{id}")
                         .hasAuthority("02")
                         .requestMatchers(HttpMethod.DELETE, "/api/root/news/{id}", "/api/root/note/{id}")

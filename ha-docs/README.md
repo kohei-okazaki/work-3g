@@ -6,6 +6,8 @@ JavaアプリケーションのBean構成は [Springの依存性注入](./conten
 
 [品質検証の実行方法とレポート](verification.md)
 
+[業務用語](content/01_requirements/00_system/用語集.md) と [命名規約](../.agents/guidelines/glossary.md) を参照してください。一般利用者のページは `dashboard-user` 配下に置き、既存の公開 URL はページのメタデータで指定します。
+
 ## DB定義・SQL
 
 Java 側の変更は [DB 開発規約](../.agents/guidelines/database.md)、[Mapper の実装例](../ha-db/README.md#mybatis)、[JUnit と専用 MySQL の検証手順](../ha-db/coverage.md) を参照してください。

@@ -148,7 +148,7 @@
     <result column="ENCLOSURE_CHAR_FLAG" jdbcType="BIT" property="enclosureCharFlag" />
   </resultMap>
 
-  <resultMap id="account" type="jp.co.ha.db.dto.RecoveryAccount">
+  <resultMap id="dashboardUserRecoveryInfo" type="jp.co.ha.db.dto.DashboardUserRecoveryInfo">
     <constructor>
       <idArg column="SEQ_USER_ID" javaType="_long"/>
       <arg column="MAIL_ADDRESS" javaType="String"/>
@@ -302,17 +302,17 @@
       #{_pagesize}
   </select>
 
-  <select id="findByAddress" resultMap="account">
+  <select id="findByAddress" resultMap="dashboardUserRecoveryInfo">
     SELECT SEQ_USER_ID, MAIL_ADDRESS, RECOVERY_VERSION FROM DASHBOARD_USER_INFO WHERE DELETE_FLAG = FALSE
     AND MAIL_ADDRESS = #{address} AND CAST(MAIL_ADDRESS AS BINARY) = CAST(#{address} AS BINARY)
     LIMIT 2
   </select>
 
-  <select id="findActiveAccount" resultMap="account">
+  <select id="findActiveDashboardUser" resultMap="dashboardUserRecoveryInfo">
     SELECT SEQ_USER_ID, MAIL_ADDRESS, RECOVERY_VERSION FROM DASHBOARD_USER_INFO WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = #{userId}
   </select>
 
-  <select id="lockActiveAccount" resultMap="account">
+  <select id="lockActiveDashboardUser" resultMap="dashboardUserRecoveryInfo">
     SELECT SEQ_USER_ID, MAIL_ADDRESS, RECOVERY_VERSION FROM DASHBOARD_USER_INFO WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = #{userId} FOR UPDATE
   </select>
 

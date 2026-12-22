@@ -9,7 +9,7 @@ import org.apache.ibatis.annotations.Param;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.db.dto.CompositeMonthlyRegData;
 import jp.co.ha.db.dto.CompositeUser;
-import jp.co.ha.db.dto.RecoveryAccount;
+import jp.co.ha.db.dto.DashboardUserRecoveryInfo;
 import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
@@ -146,25 +146,25 @@ public interface DashboardUserInfoMapper {
      *     検索用の暗号化済みメールアドレス
      * @return 完全一致したユーザの一覧
      */
-    List<RecoveryAccount> findByAddress(@Param("address") String address);
+    List<DashboardUserRecoveryInfo> findByAddress(@Param("address") String address);
 
     /**
      * 論理削除されていないユーザの回復に必要な情報を取得する。
      *
      * @param userId
      *     ユーザID
-     * @return 有効なアカウント。存在しない場合はnull
+     * @return 有効な一般利用者。存在しない場合はnull
      */
-    RecoveryAccount findActiveAccount(@Param("userId") long userId);
+    DashboardUserRecoveryInfo findActiveDashboardUser(@Param("userId") long userId);
 
     /**
      * パスワード更新に先立って対象の有効なユーザ行をロックする。
      *
      * @param userId
      *     ユーザID
-     * @return ロックしたアカウント。存在しない場合はnull
+     * @return ロックした一般利用者。存在しない場合はnull
      */
-    RecoveryAccount lockActiveAccount(@Param("userId") long userId);
+    DashboardUserRecoveryInfo lockActiveDashboardUser(@Param("userId") long userId);
 
     /**
      * ログイン認証済みの保存値が現在も一致する場合に、最新の回復バージョンを取得する。

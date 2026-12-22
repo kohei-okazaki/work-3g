@@ -66,7 +66,7 @@ public class DashboardUserDto {
     /**
      * パスワードを返す
      *
-     * @return ユーザが指定したアカウント用パスワード
+     * @return ユーザが指定した一般利用者のパスワード
      */
     public DashboardUserPassword getPassword() {
         return password;
@@ -161,7 +161,7 @@ public class DashboardUserDto {
     /**
      * パスワード有効期限を返す
      *
-     * @return アカウント用パスワード有効期限
+     * @return 一般利用者のパスワード有効期限
      */
     public LocalDate getPasswordExpire() {
         return passwordExpire;

@@ -17,7 +17,7 @@ mvn -f ha-pom/pom.xml -pl :ha-root-api -am clean verify
 
 ## 実装とテストの入口
 
-管理操作は [contents](src/main/java/jp/co/ha/root/contents/) の対象機能からたどる。`user` は管理者、`appuser` は一般利用者の管理を担当する。認証は `contents.auth` と `config` を確認する。
+管理操作は [contents](src/main/java/jp/co/ha/root/contents/) の対象機能からたどる。`user` は管理者、`dashboarduser` は一般利用者の管理を担当する。認証は `contents.auth` と `config` を確認する。
 
 たとえば [お知らせ](src/main/java/jp/co/ha/root/contents/news/) では一覧・登録・編集・削除の API ごとに Service があり、一覧と登録を `NewsPublicationService`、編集と削除を `NewsMaintenanceService` に依頼する。
 
@@ -49,9 +49,9 @@ mvn -f ha-pom/pom.xml -pl :ha-root-api -am clean verify
     - URL：/api/root/top/healthinfo
     - Method：GET
 
-- Top情報(アカウント情報)取得API：
+- Top情報(一般利用者情報)取得API：
     - 概要：管理サイトTop画面情報の取得を行うAPI
-    - URL：/api/root/top/account
+    - URL：/api/root/top/dashboard_user
     - Method：GET
 
 - 管理ユーザ取得API：
@@ -69,10 +69,15 @@ mvn -f ha-pom/pom.xml -pl :ha-root-api -am clean verify
     - URL：/api/root/user/{seq_login_id}
     - Method：PUT
 
-- アカウント情報一覧取得API：
+- 一般利用者情報一覧取得API：
     - 概要：健康管理アプリのユーザの一覧を取得するAPI
-    - URL：/api/root/account
+    - URL：/api/root/dashboard_user
     - Method：GET
+
+- 一般利用者情報編集API：
+    - 概要：指定した一般利用者のメールアドレスとパスワード有効期限を更新するAPI
+    - URL：/api/root/dashboard_user/{seq_user_id}
+    - Method：PUT
 
 - API通信情報一覧API：
     - 概要：健康管理APIの実行履歴一覧を取得するAPI

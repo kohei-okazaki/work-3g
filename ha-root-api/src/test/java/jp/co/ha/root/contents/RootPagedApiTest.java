@@ -23,7 +23,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jp.co.ha.business.api.service.ApiLogSearchService;
 import jp.co.ha.business.api.slack.SlackApiComponent;
-import jp.co.ha.business.appuser.service.impl.DashboardUserListServiceImpl;
+import jp.co.ha.business.dashboarduser.service.impl.DashboardUserListServiceImpl;
 import jp.co.ha.business.db.crud.HealthInfoSearchService;
 import jp.co.ha.business.db.crud.DashboardUserInfoSearchService;
 import jp.co.ha.business.healthinfo.service.impl.AdminHealthQueryServiceImpl;
@@ -45,10 +45,10 @@ import jp.co.ha.root.contents.api.controller.ApiLogListApiController;
 import jp.co.ha.root.contents.api.request.ApiLogListApiRequest;
 import jp.co.ha.root.contents.api.service.ApiLogListApiService;
 import jp.co.ha.root.contents.api.service.impl.ApiLogListApiServiceImpl;
-import jp.co.ha.root.contents.appuser.controller.AppUserListApiController;
-import jp.co.ha.root.contents.appuser.request.AppUserListApiRequest;
-import jp.co.ha.root.contents.appuser.service.AppUserListApiService;
-import jp.co.ha.root.contents.appuser.service.impl.AppUserListApiServiceImpl;
+import jp.co.ha.root.contents.dashboarduser.controller.DashboardUserListApiController;
+import jp.co.ha.root.contents.dashboarduser.request.DashboardUserListApiRequest;
+import jp.co.ha.root.contents.dashboarduser.service.DashboardUserListApiService;
+import jp.co.ha.root.contents.dashboarduser.service.impl.DashboardUserListApiServiceImpl;
 import jp.co.ha.root.contents.healthinfo.controller.HealthInfoListApiController;
 import jp.co.ha.root.contents.healthinfo.request.HealthInfoListApiRequest;
 import jp.co.ha.root.contents.healthinfo.service.HealthInfoListApiService;
@@ -212,34 +212,35 @@ public class RootPagedApiTest {
      * 利用者の真偽値をAPIのフラグ値へ変換する。
      */
     @Test
-    void listsAppUsersWithWireFlagValues() {
-        DashboardUserInfoSearchService search = mock(DashboardUserInfoSearchService.class);
-        CompositeUser user = new CompositeUser();
-        user.setSeqUserId(42L);
-        user.setDeleteFlag(false);
-        user.setHeaderFlag(true);
-        user.setFooterFlag(false);
-        user.setMaskFlag(true);
-        user.setEnclosureCharFlag(false);
-        when(search.findAll(any(SelectOption.class))).thenReturn(List.of(user));
-        when(search.countBySeqUserId(null)).thenReturn(12L);
-        AppUserListApiService service = new AppUserListApiServiceImpl(new DashboardUserListServiceImpl(search));
+    void listsDashboardUsersWithWireFlagValues() {
+        DashboardUserInfoSearchService dashboardUserSearch = mock(DashboardUserInfoSearchService.class);
+        CompositeUser dashboardUser = new CompositeUser();
+        dashboardUser.setSeqUserId(42L);
+        dashboardUser.setDeleteFlag(false);
+        dashboardUser.setHeaderFlag(true);
+        dashboardUser.setFooterFlag(false);
+        dashboardUser.setMaskFlag(true);
+        dashboardUser.setEnclosureCharFlag(false);
+        when(dashboardUserSearch.findAll(any(SelectOption.class))).thenReturn(List.of(dashboardUser));
+        when(dashboardUserSearch.countBySeqUserId(null)).thenReturn(12L);
+        DashboardUserListApiService dashboardUserListApiService =
+                new DashboardUserListApiServiceImpl(new DashboardUserListServiceImpl(dashboardUserSearch));
         var properties = mock(ApplicationProperties.class);
-        when(properties.accountPage()).thenReturn(5);
-        var controller = new AppUserListApiController(properties, null, service);
+        when(properties.dashboardUserPage()).thenReturn(5);
+        var controller = new DashboardUserListApiController(properties, null, dashboardUserListApiService);
 
-        var body = assertSecondPage(controller.list(new AppUserListApiRequest(), 1),
-                "account");
+        var body = assertSecondPage(controller.list(new DashboardUserListApiRequest(), 1),
+                "dashboard_user");
 
-        var item = body.getAccountResponseList().getFirst();
-        assertEquals(42L, item.getSeqUserId());
-        assertEquals("0", item.getDeleteFlag());
-        assertEquals("1", item.getHeaderFlag());
-        assertEquals("0", item.getFooterFlag());
-        assertEquals("1", item.getMaskFlag());
-        assertEquals("0", item.getEnclosureCharFlag());
+        var dashboardUserResponse = body.getDashboardUserResponseList().getFirst();
+        assertEquals(42L, dashboardUserResponse.getSeqUserId());
+        assertEquals("0", dashboardUserResponse.getDeleteFlag());
+        assertEquals("1", dashboardUserResponse.getHeaderFlag());
+        assertEquals("0", dashboardUserResponse.getFooterFlag());
+        assertEquals("1", dashboardUserResponse.getMaskFlag());
+        assertEquals("0", dashboardUserResponse.getEnclosureCharFlag());
         var selection = ArgumentCaptor.forClass(SelectOption.class);
-        verify(search).findAll(selection.capture());
+        verify(dashboardUserSearch).findAll(selection.capture());
         assertSelection(selection.getValue(), "SEQ_USER_ID DESC");
     }
 

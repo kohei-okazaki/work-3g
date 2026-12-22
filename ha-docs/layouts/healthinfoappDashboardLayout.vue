@@ -59,12 +59,12 @@ export default {
         },
         {
           icon: "mdi-view-dashboard",
-          title: "アカウント登録",
+          title: "一般利用者登録",
           to: "/healthinfoapp/dashboard/account/regist",
         },
         {
           icon: "mdi-view-dashboard",
-          title: "アカウント設定",
+          title: "一般利用者設定",
           to: "/healthinfoapp/dashboard/account/setting",
         },
         {

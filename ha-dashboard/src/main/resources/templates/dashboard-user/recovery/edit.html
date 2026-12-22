@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>パスワード再設定</title></head>
+<body>
+  <main>
+    <section class="ui-panel ui-form">
+      <h1 class="ui-title">パスワード再設定</h1>
+      <form method="post" id="userRecoveryForm" th:action="@{/accountrecovery/confirm/{id}(id=${recoveryUserId})}" class="grid gap-5">
+        <th:block th:each="message : ${recoveryErrors}">
+          <div th:replace="~{layout/ui/components :: alert(${message}, true)}"></div>
+        </th:block>
+        <th:block th:replace="~{layout/ui/dashboard-user :: password('password', #{password}, true)}"></th:block>
+        <th:block th:replace="~{layout/ui/dashboard-user :: password('confirmPassword', #{confirmPassword}, true)}"></th:block>
+        <div th:replace="~{layout/ui/components :: actions('確 認')}"></div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

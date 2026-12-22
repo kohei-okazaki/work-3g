@@ -37,7 +37,7 @@ import jp.co.ha.business.exception.ApiErrorCode;
 import jp.co.ha.business.healthinfo.calculator.HealthMeasurementCalculator;
 import jp.co.ha.business.healthinfo.service.impl.HealthApiAccessServiceImpl;
 import jp.co.ha.business.healthinfo.service.impl.HealthRegistrationServiceImpl;
-import jp.co.ha.business.user.service.DashboardUserAccountService;
+import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.db.entity.DashboardUserInfo;
 
@@ -127,7 +127,7 @@ public class HealthInfoRegistApiControllerTest {
      */
     @Test
     void rejectsAnotherApiKeyBeforeCalculationOrRegistration() throws Exception {
-        var users = mock(DashboardUserAccountService.class);
+        var users = mock(DashboardUserService.class);
         var log = mock(ApiLogComponent.class);
         var calculator = mock(BasicHealthInfoCalcApiComponent.class);
         var create = mock(HealthInfoWriteService.class);

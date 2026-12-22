@@ -74,7 +74,7 @@ public interface UserRecoveryTokenMapper {
      * 回復セッションで使用中のトークンが現在も有効か確認する。
      *
      * @param tokenId
-     *     セッションに保持したアカウント回復トークン情報ID
+     *     セッションに保持した利用者回復トークン情報ID
      * @return 現在有効な未消費のトークン。該当なしの場合はnull
      */
     RecoveryToken findValidToken(@Param("tokenId") long tokenId);
@@ -83,7 +83,7 @@ public interface UserRecoveryTokenMapper {
      * ユーザ行に続いて回復トークン行をロックする。
      *
      * @param tokenId
-     *     セッションに保持したアカウント回復トークン情報ID
+     *     セッションに保持した利用者回復トークン情報ID
      * @return ロックした未消費の新方式トークン。該当なしの場合はnull
      */
     RecoveryToken lockToken(@Param("tokenId") long tokenId);
@@ -92,7 +92,7 @@ public interface UserRecoveryTokenMapper {
      * 対象が一致する有効な未消費トークンに消費日時を設定する。
      *
      * @param tokenId
-     *     更新対象のアカウント回復トークン情報ID
+     *     更新対象の利用者回復トークン情報ID
      * @param userId
      *     更新対象のユーザID
      * @return 更新した行数
