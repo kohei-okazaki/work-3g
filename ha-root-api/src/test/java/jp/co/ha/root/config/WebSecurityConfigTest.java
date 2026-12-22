@@ -114,7 +114,14 @@ public class WebSecurityConfigTest {
                     .andExpect(status().isOk())
                     .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FRONT))
                     .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true"))
+                    .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS, "GET,POST,PUT,DELETE"))
+                    .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS, "Content-Type, X-CSRF-TOKEN"))
+                    .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE))
                     .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS));
+            mvc.perform(options("/api/root/login").header(HttpHeaders.ORIGIN, "https://other.example.test")
+                    .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
+                    .andExpect(status().isForbidden())
+                    .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS));
             mvc.perform(get("/api/root/session").header(HttpHeaders.ORIGIN, "https://other.example.test"))
                     .andExpect(status().isForbidden())
                     .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
@@ -202,7 +209,7 @@ public class WebSecurityConfigTest {
                     .andExpect(status().isOk()).andExpect(content().string(""))
                     .andExpect(header().doesNotExist(HttpHeaders.AUTHORIZATION))
                     .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS));
-            assertNotEquals(before, session.getId());
+            assertFalse(before.equals(session.getId()));
             mvc.perform(get("/api/root/session").session(session))
                     .andExpect(jsonPath("$.seq_login_id").value("42"))
                     .andExpect(jsonPath("$.roles[0].value").value("01"))
@@ -214,6 +221,16 @@ public class WebSecurityConfigTest {
                     .andExpect(status().isForbidden());
             assertFalse(session.isInvalid());
             String current = csrfToken(mvc, session);
+            var writer = new CompositeRootUserInfo(42L, 1L, 2L, false, rootLoginInfo.getPassword(),
+                    LocalDate.MAX, null, "02", "登録", null, null);
+            when(rootUserQueryService.findWithRolesById(42L)).thenReturn(List.of(role, writer));
+            mvc.perform(put("/api/root/dashboard_user/1").session(session)
+                    .header(HttpHeaders.ORIGIN, FRONT).header("X-CSRF-TOKEN", token))
+                    .andExpect(status().isForbidden()).andExpect(result -> assertNull(result.getHandler()));
+            mvc.perform(put("/api/root/dashboard_user/1").session(session)
+                    .header(HttpHeaders.ORIGIN, FRONT).header("X-CSRF-TOKEN", current))
+                    .andExpect(status().isOk()).andExpect(content().string("ok"))
+                    .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FRONT));
             mvc.perform(post("/api/root/logout").session(session).header("X-CSRF-TOKEN", current))
                     .andExpect(status().isNoContent())
                     .andExpect(cookie().maxAge("ROOTSESSION", 0))

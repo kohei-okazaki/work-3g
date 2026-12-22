@@ -15,7 +15,7 @@ locals {
       cidrs             = var.root_api_allowed_cidrs
       priority          = 200
       security_group_id = aws_security_group.root_api_task.id
-      port              = local.root_api_container_port
+      port              = local.root_api_alb_port
       base_path         = "/api/root/"
       health_path       = "/actuator/health/liveness"
       grace_seconds     = 120

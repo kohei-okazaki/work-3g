@@ -57,7 +57,7 @@ track_desired_count     = 0
 enable_public_alb      = false
 publish_alb_dns        = false
 alb_ingress_cidrs      = []
-root_api_allowed_cidrs = []
+root_api_allowed_cidrs = [] # 管理者ブラウザーの出口 IPv4 CIDR。空なら管理 API を非公開にする
 enable_public_api      = false
 api_allowed_cidrs      = []
 
@@ -67,7 +67,8 @@ track_django_allowed_hosts   = ""
 # 配布・疎通確認後に Alias を公開する。停止時もデータを保持するため enable_root_front は維持する。
 enable_root_front      = false
 publish_root_front_dns = false
-root_front_url         = "" # 既存の HTTPS オリジンを使う移行期間だけ明示
+root_front_url         = "" # environment_domain 指定時は https://root.<環境ドメイン> を自動設定
+# 管理画面の CodeBuild には API_BASE_URL=https://root-api.<環境ドメイン>/api/root/ を指定
 
 # メール内リンクの検証用
 health_info_dashboard_url = ""

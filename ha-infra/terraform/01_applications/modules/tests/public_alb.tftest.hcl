@@ -215,10 +215,15 @@ run "publish_all" {
       one([for env in local.dashboard_environment : env.value if env.name == "APP_ALB_HOST"]) == "dashboard.dev.example.com" &&
       one([for env in local.api_environment : env.value if env.name == "APP_ALB_HOST"]) == "api.dev.example.com" &&
       one([for env in local.api_environment : env.value if env.name == "APP_ALB_PORT"]) == "8081" &&
-      alltrue([for environment in [local.api_environment, local.dashboard_environment] :
+      one([for env in local.root_api_environment : env.value if env.name == "APP_ALB_HOST"]) == "root-api.dev.example.com" &&
+      one([for env in local.root_api_environment : env.value if env.name == "APP_ALB_PORT"]) == "8082" &&
+      one([for env in local.root_api_environment : env.value if env.name == "SERVER_PORT"]) == "80" &&
+      one([for env in local.root_api_environment : env.value if env.name == "FRONT_URL"]) == "https://root.dev.example.com" &&
+      alltrue([for environment in [local.api_environment, local.dashboard_environment, local.root_api_environment] :
         one([for env in environment : env.value if env.name == "APP_ALB_SUBNETS"]) == join(",", slice(var.public_subnet_cidrs, 0, var.az_count))
       ]) &&
       toset([for port in jsondecode(aws_ecs_task_definition.api.container_definitions)[0].portMappings : port.containerPort]) == toset([80, 8081]) &&
+      toset([for port in jsondecode(aws_ecs_task_definition.root_api.container_definitions)[0].portMappings : port.containerPort]) == toset([80, 8082]) &&
       one([for env in local.dashboard_environment : env.value if env.name == "HEALTHINFO_DASHBOARD_URL"]) == "https://dashboard.dev.example.com/" &&
       startswith(local.api_internal_base_url, "http://ha-api.")
     )
@@ -232,7 +237,7 @@ run "publish_all" {
       api       = { service = aws_ecs_service.api, container = "ApiContainer", path = "/actuator/health/liveness", grace = 120 }
       } : item.service.health_check_grace_period_seconds == item.grace &&
       one(item.service.load_balancer).container_name == item.container &&
-      one(item.service.load_balancer).container_port == (key == "api" ? 8081 : 80) &&
+      one(item.service.load_balancer).container_port == { dashboard = 80, api = 8081, root_api = 8082 }[key] &&
       aws_lb_target_group.public[key].port == one(item.service.load_balancer).container_port &&
       one(item.service.load_balancer).target_group_arn == output.target_group_arns[key] &&
       aws_lb_target_group.public[key].target_type == "ip" &&
@@ -274,9 +279,13 @@ run "publish_all" {
       alltrue([for name, r in aws_security_group_rule.from_public_alb :
         r.source_security_group_id == aws_security_group.public_alb[0].id &&
         r.security_group_id == local.alb_services[name].security_group_id &&
-        r.protocol == "tcp" && r.from_port == (name == "api" ? 8081 : 80) && r.to_port == r.from_port && length(coalesce(r.cidr_blocks, [])) == 0
+        r.protocol == "tcp" && r.from_port == { dashboard = 80, api = 8081, root_api = 8082 }[name] && r.to_port == r.from_port && length(coalesce(r.cidr_blocks, [])) == 0
         ]) && toset([for r in aws_security_group.public_alb[0].egress :
-        one(r.security_groups) if r.from_port == (one(r.security_groups) == aws_security_group.api_task.id ? 8081 : 80) && r.to_port == r.from_port && r.protocol == "tcp" && length(coalesce(r.cidr_blocks, [])) == 0
+        one(r.security_groups) if r.from_port == {
+          (aws_security_group.dashboard_ingress.id) = 80
+          (aws_security_group.api_task.id)          = 8081
+          (aws_security_group.root_api_task.id)     = 8082
+        }[one(r.security_groups)] && r.to_port == r.from_port && r.protocol == "tcp" && length(coalesce(r.cidr_blocks, [])) == 0
       ]) == toset([aws_security_group.dashboard_ingress.id, aws_security_group.api_task.id, aws_security_group.root_api_task.id])
     )
     error_message = "ALB だけが許可元から受信し、対象タスク SG の HTTP にのみ送信してください。"
@@ -338,6 +347,8 @@ run "stop_alb" {
           length(coalesce(r.cidr_blocks, [])) == 0 && length(coalesce(r.ipv6_cidr_blocks, [])) == 0
       ])]) &&
       !output.public_alb_enabled && output.alb_dns_name == null &&
+      output.root_front_url == "https://root.dev.example.com" &&
+      one([for env in local.root_api_environment : env.value if env.name == "FRONT_URL"]) == output.root_front_url &&
       length(output.target_group_arns) == 0 && length(output.public_endpoints) == 0 &&
       length(aws_lb.public) + length(aws_lb_listener.public) + length(aws_lb_target_group.public) +
       length(aws_lb_listener_rule.http) + length(aws_lb_listener_rule.https) + length(aws_lb_listener_rule.deny_health) +
@@ -396,6 +407,7 @@ run "serve_root_front_with_alb" {
       keys(output.public_endpoints) == ["dashboard", "root_api", "root_front"] &&
       output.root_front_url == "https://root.dev.example.com" &&
       output.root_front_bucket_name != output.app_data_bucket_name &&
+      output.public_endpoints.root_api == "https://root-api.dev.example.com/api/root/" &&
       one([for env in local.root_api_environment : env.value if env.name == "FRONT_URL"]) == output.root_front_url &&
       aws_cloudfront_distribution.root_front[0].viewer_certificate[0].acm_certificate_arn == output.cloudfront_certificate_arn
     )
@@ -423,6 +435,22 @@ run "keep_root_front_without_alb" {
     )
     error_message = "ALB 停止後も管理画面の配信先・鍵・Alias を維持してください。"
   }
+}
+
+run "reject_mismatched_front_before_distribution" {
+  command = plan
+  variables {
+    root_front_url = "https://other.example.com"
+  }
+  expect_failures = [var.root_front_url]
+}
+
+run "reject_front_path" {
+  command = plan
+  variables {
+    root_front_url = "https://root.dev.example.com/"
+  }
+  expect_failures = [var.root_front_url]
 }
 
 run "reject_insecure_dashboard_url" {

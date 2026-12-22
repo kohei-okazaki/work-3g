@@ -10,6 +10,34 @@
 
 [共通クライアント](plugins/01.compat.client.js) が Cookie 付きで通信し、更新時に CSRF ヘッダーを設定します。画面の再読み込み時はサーバーでセッションを確認します。旧版の `vuex` 保存値は削除されるため、[切替時](../ha-docs/content/04_plans/1329/plan.md)には画面と API を同時に更新して再ログインしてください。ログイン後も画面に戻る場合は、同一サイト・HTTPS・CORS の設定と Cookie の送信可否を確認してください。Cookie やトークンの値は記録しないでください。
 
+## 環境設定と同時切替
+
+以下は架空の `environment_domain=dev.example.com` を使った例です。ブラウザーが画面の配信元と API の両方に直接接続します。
+
+| 設定・経路 | local | dev |
+| --- | --- | --- |
+| 画面の Origin と管理 API の `FRONT_URL` | `http://localhost:8083` | `https://root.dev.example.com`（末尾に / なし） |
+| 画面の `API_BASE_URL` | [env.local.js](env.local.js) の `http://localhost:8082/api/root/` | `https://root-api.dev.example.com/api/root/`（末尾に / あり） |
+| API の受信 | HTTP 8082 | ALB 443 → HTTP 8082。Batch の内部監視は HTTP 80 |
+| `ROOTSESSION` | HttpOnly、SameSite=Lax、Path=/api/root、Domain なし | 左記に Secure を追加 |
+
+1. [共有 ALB の手順](../ha-infra/terraform/README.md#共有-alb-の切り替え)で配布保留の解消を確認してから、管理操作と配布を一時停止します。新旧の画面資材、API イメージ、タスク定義、ドメイン設定を対で記録します。セッションはタスク内にあるため、管理 API を 1 タスクで運用し、切替後の再ログインを案内します。
+2. Terraform で `root_front_url` 入力を空にし、`environment_domain` から導出した同名の出力を ECS の `FRONT_URL` と照合します。管理者ブラウザーの出口 IPv4 CIDR を `alb_ingress_cidrs` の範囲内で `root_api_allowed_cidrs` に指定します。空なら管理 API は非公開です。CloudFront の送信元 IP は使用しません。
+3. ECS のタスク定義を対応イメージと一緒に切り替えます。`APP_ALB_HOST` は `public_fqdns.root_api` の値（例 `root-api.dev.example.com`）、`APP_ALB_SUBNETS` は ALB 送信元のサブネット CIDR、`APP_ALB_PORT` は 8082、`SERVER_PORT` は 80 です。ALB の監視が 120 秒の猶予内に 200 となり、Batch からも liveness が 200、公開 URL の `/actuator/health/liveness` が 404 になることを確認します。
+4. [画面 CD](../ha-infra/cd/buildspec-ha-root-front-cd-dev.yml) の CodeBuild プロジェクトに `https://<public_fqdns.root_api>/api/root/` を `API_BASE_URL` として設定し、`npm --prefix ha-root-front run generate:dev` で再生成します。Alias 公開時は `public_endpoints.root_api` と照合します。API と画面の DNS、生成物、CORS を同時に切り替え、下記を確認してから再開します。S3 配布とキャッシュ更新の自動化は [#1387](https://github.com/kohei-okazaki/work-3g/issues/1387) の担当です。
+5. 失敗時は配布を止め、旧 HTTPS 経路と対応する画面・API・設定を一式で戻します。安全な旧経路がなければ公開を止め、ECS の直接公開や S3 Website を復活させません。
+
+### ブラウザー確認
+
+許可元の新しいブラウザープロファイルと架空の検証用管理者を使います。開発者ツールで確認するのはステータス、ヘッダー名、Cookie 属性だけです。Cookie 値、トークン、パスワード、HAR は保存しません。
+
+| 操作 | 期待結果 |
+| --- | --- |
+| 保護画面を開き、ログインして再読込 | `GET session` → `POST login` → `GET session` が 200。セッション ID と CSRF が更新され、再読込後も本人の画面を表示。Cookie は API ホスト限定。dev は Mixed Content なし、API の HSTS は `max-age=86400` のみ |
+| 編集権限でテスト用データを更新 | 初回 OPTIONS が 200。許可 Origin だけに資格情報を許可。Cookie と `X-CSRF-TOKEN` 付き PUT が成功。ヘッダーを除いた検証用更新は 403、変更・自動再送なし |
+| 同じ許可元から別 Origin で資格情報付きのセッション確認と preflight を行う | 403 で許可 Origin ヘッダーなし。ブラウザーは応答を読めない。許可 CIDR 外からの管理 API 要求は ALB で遮断 |
+| 30 分無操作後に照会し、再ログインしてログアウト | 保護 API は 401。再ログイン後の `POST logout` は 204、Cookie が消え、戻る・再読込でも保護画面に入れない |
+
 ## Build Setup
 
 ```bash

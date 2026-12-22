@@ -11,7 +11,8 @@ mvn -f ha-pom/pom.xml -pl :ha-root-api -am clean verify
 
 ## セッションと画面の接続設定
 
-- 配布時は管理画面と API を同一サイトの HTTPS 配下に配置し、`FRONT_URL` には管理画面のオリジンだけを設定します。ローカルでは画面が `http://localhost:8083`、API が `http://localhost:8082` です。
+- [環境設定と同時切替](../ha-root-front/README.md#環境設定と同時切替)に従い、dev の `FRONT_URL` に管理画面の HTTPS オリジンだけを設定します。local は画面が `http://localhost:8083`、API が `http://localhost:8082` です。
+- dev は [RootAlbConfig](src/main/java/jp/co/ha/root/config/RootAlbConfig.java) で ALB の 8082 と内部監視の 80 を分けます。両方で `GET /actuator/health/liveness` を認証なしで受け付けます。公開名の準備前は ECS が `APP_ALB_HOST` と `FRONT_URL` を明示的に空にして監視だけを有効にします。`FRONT_URL` の未指定、公開名設定時の空文字、HTTP や別環境の値では起動できません。
 - まず `GET /api/root/session` を呼び、ブラウザーが保持する `ROOTSESSION` と組み合わせて `csrf_token` を更新要求の `X-CSRF-TOKEN` に指定します。ログイン後は再取得します。ログインと公開登録にも CSRF 検証を適用します。
 - セッションは API の単一プロセスで管理します。無操作30分、ログインから8時間、再起動、ログアウトのいずれかで再ログインが必要です。権限とパスワード変更を毎回確認します。詳細は [認可表](../ha-docs/content/02_basic-design/05_root/管理API.md) と [OpenAPI](../ha-docs/content/03_design/05_rootapi/openapi.yaml) を参照してください。
 

@@ -27,6 +27,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import jp.co.ha.common.web.filter.AlbRequestFilter;
 import jp.co.ha.root.contents.auth.service.SessionApiService;
 
 /**
@@ -80,6 +81,9 @@ public class WebSecurityConfig {
                 .httpOnly(true).secure(secure).sameSite("Lax").maxAge(0).build();
 
         http.cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .headers(headers -> headers.httpStrictTransportSecurity(hsts -> hsts
+                        .requestMatcher(AlbRequestFilter::isTrustedHttps)
+                        .maxAgeInSeconds(86400).includeSubDomains(false).preload(false)))
                 .securityContext(context -> context.securityContextRepository(repository))
                 .requestCache(cache -> cache.disable())
                 .csrf(config -> config.csrfTokenRepository(csrf))
@@ -131,7 +135,9 @@ public class WebSecurityConfig {
         CorsConfiguration cors = new CorsConfiguration();
         cors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
         cors.setAllowedHeaders(List.of(HttpHeaders.CONTENT_TYPE, "X-CSRF-TOKEN"));
-        cors.addAllowedOrigin(applicationProperties.frontUrl());
+        if (!applicationProperties.frontUrl().isEmpty()) {
+            cors.addAllowedOrigin(applicationProperties.frontUrl());
+        }
         cors.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

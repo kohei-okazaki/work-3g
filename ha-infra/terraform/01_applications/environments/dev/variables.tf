@@ -294,7 +294,7 @@ variable "publish_root_front_dns" {
 }
 
 variable "root_front_url" {
-  description = "移行前の管理画面の HTTPS オリジン。CloudFront 利用時は公開名から自動設定"
+  description = "管理画面の HTTPS オリジン。環境ドメイン指定時は公開名から自動設定"
   type        = string
   default     = ""
   nullable    = false

@@ -91,12 +91,12 @@ existing_cloudfront_certificate_arn = ""
 | ECS サービス | 公開パス | ALB からの HTTP ポートと監視パス | ECS 起動猶予 |
 | --- | --- | --- | --- |
 | Dashboard | `/*` | 80 `/healthz` | Flyway 込み 300 秒 |
-| 管理 API | `/api/root/*` | 80 `/actuator/health/liveness` | 120 秒 |
+| 管理 API | `/api/root/*` | 8082 `/actuator/health/liveness` | 120 秒 |
 | 一般 API | `/api/*` | 8081 `/actuator/health/liveness` | 120 秒 |
 
-一般 API の 80 は Cloud Map 専用。8081 は dev の追加コネクターで、ALB の SG からだけ許可する。対応イメージとタスク定義を揃え、既存の一般 API のターゲットグループがある場合はポート変更に伴う置換と登録順を確認する。ALB を停止しても内部ポート、タスクの待受、メール用 URL は変えない。
+一般 API と管理 API の 80 は Cloud Map 専用。管理 API の内部通信は Batch の監視に限定する。dev の追加コネクター（8081、8082）は ALB の SG からだけ許可する。対応イメージとタスク定義を揃え、既存のターゲットグループがある場合はポート変更に伴う置換と登録順を確認する。ALB を停止しても内部ポート、タスクの待受、メール用 URL は変えない。
 
-- `APP_ALB_HOST` はサービスごとの公開 FQDN、`APP_ALB_SUBNETS` は ALB を配置するサブネットの CIDR、一般 API の `APP_ALB_PORT` は 8081。ALB の X-Forwarded-For は append、クライアントポートなしを維持する。公開名なしでは監視以外の公開要求を拒否する。
+- `APP_ALB_HOST` はサービスごとの公開 FQDN、`APP_ALB_SUBNETS` は ALB を配置するサブネットの CIDR、`APP_ALB_PORT` は一般 API が 8081、管理 API が 8082。ALB の X-Forwarded-For は append、クライアントポートなしを維持する。公開名なしでは監視以外の公開要求を拒否する。
 - `HEALTHINFO_DASHBOARD_URL` は `https://dashboard.<environment_domain>/`。ドメイン設定後は `health_info_dashboard_url` を空にするか同じ URL を指定する。移行中にドメイン未設定で明示する場合も HTTPS の DNS 名と末尾の / が必要。未設定時はリンク付きメールを送らない。ALB 停止前に通知処理を止め、再開時はリンクの期限を確認する。
 - 公開後にログイン・失効・ログアウトの Location が公開 HTTPS または同一サイトの相対パスであること、Cookie の Secure・HttpOnly・SameSite=Lax、HSTS の `max-age=86400`、CSRF 不一致の拒否を確認する。一般 API では許可元から Api-Key で疎通を確認し、内部 80 では偽の転送情報を付けてもリダイレクトや HSTS、セッション発行がないことを確認する。
 
@@ -152,7 +152,7 @@ publish_root_front_dns = false
 root_front_url         = ""
 ```
 
-- 有効化で管理 API の `FRONT_URL` も正規オリジンに変わる。旧画面の管理操作に影響するため、停止時間と対応イメージを調整する。移行前に既存の HTTPS 配信を使う場合のみ `root_front_url` を手動指定する。既定は空で、HTTP、パス付き、配信時の名前不一致は拒否する。
+- `environment_domain` を設定した時点で管理 API の `FRONT_URL` も正規オリジンに変わる。ALB・CloudFront の停止中も維持する。移行前にドメイン未指定で既存の HTTPS 配信を使う場合のみ `root_front_url` を明示する。既定は空で、HTTP、パス付き、環境ドメイン指定時の名前不一致は拒否する。[管理画面と管理 API の同時切替](../../ha-root-front/README.md#環境設定と同時切替)を参照する。
 - `root_front_bucket_name` と `root_front_kms_key_arn` を配布担当へ、`root_front_distribution_id` を無効化担当へ渡す。`root_front_url` は末尾のスラッシュがない HTTPS オリジン。CodeBuild の `API_BASE_URL` は `https://root-api.dev.example.com/api/root/` の形式で、接続先を変更したら再生成する。
 - 同一アカウントの[配布ロール](https://docs.aws.amazon.com/codepipeline/latest/userguide/action-reference-S3Deploy.html)は専用バケットの位置・版管理・ACL の確認と配布キーへの `s3:PutObject`、専用鍵の `kms:GenerateDataKey` を基本とする。マルチパート時は同鍵の `kms:Decrypt`、タグ付け時は `s3:PutObjectTagging` の要否を確認する。暗号化指定はバケット既定または専用鍵。展開は有効、キーの接頭辞なし、`CannedACL` は設定しない。無効化は対象 Distribution だけに `cloudfront:CreateInvalidation`・`cloudfront:GetInvalidation` を許可する。既存 IAM と配布アクションの変更は No.8 の担当。
 - [OAC の常時署名](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)で S3 のリージョン別 REST エンドポイントを利用する。対象 Distribution から指定オブジェクトの読取と復号だけを許可する。CD ロールの書込と分離し、ACL と匿名取得は許可しない。バケットポリシーと鍵ポリシーの反映後に配布する。

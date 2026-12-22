@@ -34,11 +34,12 @@ public class ApplicationPropertiesTest {
     void bindsProfileProperties(String profile) {
         Properties yaml = loadProfileProperties(profile);
 
-        contextRunner(yaml, Map.of()).run(context -> {
+        String origin = profile.equals("dev") ? "https://root.dev.example.com" : "http://localhost:8083";
+        contextRunner(yaml, profile.equals("dev") ? Map.of("FRONT_URL", origin) : Map.of()).run(context -> {
             assertThat(context).hasSingleBean(ApplicationProperties.class);
             ApplicationProperties properties = context
                     .getBean(ApplicationProperties.class);
-            assertThat(properties.frontUrl()).isEqualTo(yaml.getProperty("front.url"));
+            assertThat(properties.frontUrl()).isEqualTo(origin);
             assertThat(properties.newsPage()).isEqualTo(page(yaml, "news"));
             assertThat(properties.notePage()).isEqualTo(page(yaml, "note"));
             assertThat(properties.dashboardUserPage()).isEqualTo(page(yaml, "account"));
@@ -47,6 +48,42 @@ public class ApplicationPropertiesTest {
             assertThat(properties.inquiryPage()).isEqualTo(page(yaml, "inquiry"));
             assertThat(properties.jobPage()).isEqualTo(page(yaml, "job"));
         });
+    }
+
+    /**
+     * dev では管理画面のオリジンが未指定なら起動せず、local の値を使用しない。
+     */
+    @Test
+    void requiresDevOrigin() {
+        contextRunner(loadProfileProperties("dev"), Map.of()).run(context ->
+                assertThat(context).hasFailed().getFailure().hasRootCauseInstanceOf(BindValidationException.class));
+    }
+
+    /**
+     * 公開 API に対して平文、同一ホスト、別環境、パス付きなどのオリジンを拒否する。
+     *
+     * @param origin
+     *     管理画面として使えない設定値
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "", "*", "http://localhost:8083", "http://root.dev.example.com",
+            "https://root-api.dev.example.com", "https://root.example.com", "https://root.dev.example.com/",
+            "https://user@root.dev.example.com", "https://root.dev.example.com?query",
+            "https://root.dev.example.com#fragment", "https://root.dev.example.com:8888" })
+    void rejectsInvalidOrigin(String origin) {
+        var settings = new ApplicationProperties(origin, 1, 1, 1, 1, 1, 1, 1);
+        assertThatIllegalArgumentException().isThrownBy(() ->
+                new RootAlbConfig(settings, "root-api.dev.example.com", 8082)).withMessageContaining("FRONT_URL");
+    }
+
+    /**
+     * 初回構築の空設定は監視用に許可し、転送判定を全ポートに広げる設定は拒否する。
+     */
+    @Test
+    void allowsBootstrapWithoutPublicHost() {
+        var settings = new ApplicationProperties("", 1, 1, 1, 1, 1, 1, 1);
+        assertThatNoException().isThrownBy(() -> new RootAlbConfig(settings, "", 8082));
+        assertThatIllegalArgumentException().isThrownBy(() -> new RootAlbConfig(settings, "", 0));
     }
 
     /**

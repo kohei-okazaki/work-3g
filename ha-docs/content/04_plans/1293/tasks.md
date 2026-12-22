@@ -11,7 +11,7 @@
 - [x] [No.3 #1382](https://github.com/kohei-okazaki/work-3g/issues/1382) Phase 2・3・7。ALB、SG、ECS、Alias、出力と旧変数を変更。[Terraform テスト](../../../../ha-infra/terraform/01_applications/modules/tests/)で初回・更新・ON/OFF・希望数・API 公開有無・管理 CIDR 空を組み合わせる。AC-01・AC-02・AC-05・AC-06。
 - [x] [No.4 #1383](https://github.com/kohei-okazaki/work-3g/issues/1383) Phase 4。専用 S3・OAC・CloudFront・Alias を定義し、[SPA](../../../../ha-root-front/) の直リンク、欠落資材、ALB 非依存性をローカルで確認。配布保留。AC-01・AC-03・AC-06。
 - [x] [No.5 #1384](https://github.com/kohei-okazaki/work-3g/issues/1384) Phase 5。No.3 後に Dashboard、API、共通設定を変更。信頼外の Host・転送ヘッダー、Cookie、メール URL、ヘルスチェック、local の HTTP をテスト。AC-04・AC-05。
-- [ ] [No.6 #1385](https://github.com/kohei-okazaki/work-3g/issues/1385) Phase 5。No.4・5 後に管理画面と管理 API を組み合わせ、URL 拒否、CORS、セッション更新・失効、CSRF と再ログインを検証。AC-04・AC-05。
+- [x] [No.6 #1385](https://github.com/kohei-okazaki/work-3g/issues/1385) Phase 5。管理画面と管理 API の URL、ALB の 8082 と内部監視の 80、CORS、セッション更新・失効、CSRF、再ログインを検証。配布保留。AC-04・AC-05。
 - [ ] [No.7 #1386](https://github.com/kohei-okazaki/work-3g/issues/1386) Phase 6。No.3 後に Cloud Map、SG、Batch、Track、RDS・Flyway・運用ツールを再照合。署名拒否と接続ごとの TLS を確認。AC-05。
 - [ ] [No.8 #1387](https://github.com/kohei-okazaki/work-3g/issues/1387) Phase 8。No.4・6・7 後に [CD](../../../../ha-infra/cd/) と外部アクションを調整。S3 配布・無効化の順序、失敗時の停止、[ECS 配布テスト](../../../../ha-infra/cd/test_deploy_ecs.py)を確認。AC-03・AC-06。
 - [ ] [No.9 #1388](https://github.com/kohei-okazaki/work-3g/issues/1388) Phase 9。No.1〜8 の成果を突合し、Terraform Mock、Java・Python・Nuxt、静的解析、認証と公開範囲のレビュー、実機手順を統合。AC-01〜07。
@@ -106,6 +106,32 @@ Trivy 0.77.0 で 2026-12-22 に検査した。標準の `python3 ha-tools/script
 | No.5 | 1 | 1 | 6 | 14 | 0 | 10 | `issue1384-alb-on.json` |
 
 **配布保留**。22 件すべて重要度・検査 ID・対象資源は同一。公開 ALB（AWS-0053）は接続元 CIDR とホスト・パスを限定し、HTTP リスナー（AWS-0054）は正規 HTTPS への 301 と 404 だけを返す。初回の平文通信は盗聴・改変のリスクが残る。公開 URL とメールには最初から HTTPS を用いる。親 Issue の公開・転送要件を変更するか、代替対策を含む例外を承認するかは反映前に判断し、再検査する。今回の指摘に対する例外承認・期限・承認者は未設定。
+
+## No.6 の確認記録
+
+2026-12-22 に `cc62df2f5` からの差分を確認した。[環境別の値、同時切替・復旧とブラウザー確認](../../../../ha-root-front/README.md#環境設定と同時切替)を No.8 に引き継ぐ。AWS への反映、実 State の参照、配布・無効化は実施していない。
+
+| 受入条件 | 実行内容と結果 |
+| --- | --- |
+| AC-04・05 | `bash ha-tools/scripts/verification/java.sh --verbose ha-root-api` は依存先を含む 782 件成功、スキップ 0。作業ツリーでの clean 失敗後に同じソースを `target/issue1385-java/` に隔離した。初回の静的解析 6 件を修正して再実行し、Checkstyle・SpotBugs の新規指摘 0。管理 API は専用 MySQL 認証テストを含む 161 件、JaCoCo 行 96.96%、分岐 85.71% |
+| AC-04 | [組み込み Tomcat](../../../../ha-root-api/src/test/java/jp/co/ha/root/config/ApplicationPropertiesStartupTest.java) で ALB 相当の転送、HSTS、Cookie 属性と ID 変更、再読込、未許可 Origin、旧 CSRF・失効 Cookie の拒否を確認。[認証チェーン](../../../../ha-root-api/src/test/java/jp/co/ha/root/config/WebSecurityConfigTest.java)で preflight、権限、更新、期限切れを確認 |
+| AC-04・05 | `bash ha-tools/scripts/verification/frontend.sh` の lint・型検査・183 件成功、スキップ 0、行 84.55%、分岐 83.10%。`npm --prefix ha-root-front run test:e2e -- --trace off` は Chromium 7 件成功。別途 local の 8083 から 8082 の管理 API に接続し、架空の管理者でログイン、旧 CSRF の 403、再読込、ログアウト 204、保護 API の 401 を確認 |
+| AC-04 | `npm --prefix ha-root-front run generate:dev` は HTTP の `API_BASE_URL` で終了 1、`https://root-api.dev.example.com/api/root/` で終了 0。生成物に local の接続先なし。[配信経路テスト](../../../../ha-infra/terraform/REFERENCE.md#管理画面の生成物と-cloudfront-function-の検証)で 11 経路と 42 資材を照合。生成物と API 応答を Chromium で別 HTTPS オリジンに模擬し、ログイン、再読込、編集、ログアウト、再ログインを確認 |
+| AC-04・05 | `bash ha-tools/scripts/verification/terraform.sh 01_applications` と隔離コピーの `terraform test` が成功（Terraform 1.17.3、AWS Provider 6.75.0、TFLint 0.66.0、モック 60 件）。[ALB の試験](../../../../ha-infra/terraform/01_applications/modules/tests/public_alb.tftest.hcl)で SG、TG、タスク定義、公開名・停止時の値を照合。AWS の実際の送信元、証明書、120 秒の起動猶予は下表で確認する |
+
+### No.6 の IaC 検査と配布判断
+
+Trivy 0.77.0 の結果。既定は `python3 ha-tools/scripts/verification/security.py iac`。追加検査では [配信有効時の検査](../../../../ha-infra/terraform/README.md#管理画面を有効にした検査)の入力に `enable_public_alb=true`、`publish_alb_dns=true`、`alb_ingress_cidrs=["192.0.2.0/24"]`、`root_api_allowed_cidrs=["192.0.2.4/32"]` を追加した。別条件の件数は合算しない。
+
+| 対象 | Critical | High | Medium | Low | 不明 | 終了 | target/security/ 内のレポート |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 既定 01_applications | 0 | 0 | 6 | 14 | 0 | 0 | 01_applications.json・xml |
+| 既定 02_analytics | 0 | 0 | 0 | 1 | 0 | 0 | 02_analytics.json・xml |
+| 既定 CloudFormation | 0 | 0 | 1 | 3 | 0 | 0 | cloudformation.json・xml |
+| ALB・CloudFront 有効、変更前 | 1 | 2 | 7 | 15 | 0 | 10 | issue1385-before.json |
+| 同、変更後・再検査 | 1 | 2 | 7 | 15 | 0 | 10 | issue1385-on.json |
+
+**配布保留**。有効時の 25 件は重要度・検査 ID・対象資源すべて変更前と一致。HTTP リスナー（AWS-0054）は初回平文通信のリスクがあるため管理画面は初回から HTTPS を使用する。公開 ALB（AWS-0053）は送信元・Host・パスで制限する。CloudFront の WAF 未設定（AWS-0011）は No.4 と同じで過剰な要求と配信費用のリスクが残る。親 Issue の方針に関わるため今回の変更で解消していない。Medium・Low は No.2・4 と同じ対象で、データ保護、監視、アクセスログの保持方針と計算 API の公開範囲を AWS 反映前に再評価する。例外承認・承認者・期限は未設定。対応または正式な例外判断と再検査まで配布を再開しない。
 
 ## 利用者による AWS 確認
 

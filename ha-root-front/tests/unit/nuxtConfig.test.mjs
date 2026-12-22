@@ -1,6 +1,7 @@
 import { createRequire } from "node:module";
 import { loadNuxtConfig } from "nuxt/kit";
 import { afterEach, expect, test, vi } from "vitest";
+import { resolveApiBaseURL } from "../../utils/apiBaseURL.js";
 
 const require = createRequire(import.meta.url);
 
@@ -27,6 +28,14 @@ test("Vite の事前バンドル対象をすべて解決できる", async () => 
 
 test.each([
   undefined,
+  "",
+  "https://localhost:8082/api/root/",
+  "https://127.0.0.1/api/root/",
+  "https://[::1]/api/root/",
+  "https://api.example.invalid/api/root",
+  "https://api.example.invalid/api/root/#",
+  "https://api.example.invalid/api/root/?",
+  "https://api.example.invalid/other/../api/root/",
   "http://api.example.invalid/api/root/",
   "https://api.example.invalid/",
   "https://api.example.invalid/api/root/?query",
@@ -37,7 +46,21 @@ test.each([
 });
 
 test("dev 用の管理 API は HTTPS と Cookie のパスに合わせる", () => {
-  const url = "https://api.example.invalid/api/root/";
+  const url = "https://root-api.dev.example.com/api/root/";
   vi.stubEnv("API_BASE_URL", url);
-  expect(require("../../env.dev.js").api_base_url).toBe(url);
+  const env = require("../../env.dev.js");
+  expect(env.api_base_url).toBe(url);
+  const config = { apiBaseURL: url, env };
+  const front = new URL("https://root.dev.example.com");
+  expect(resolveApiBaseURL(config, front).href).toBe(url);
+  for (const origin of ["http://root.dev.example.com", "https://otherdev.example.com", url]) {
+    expect(() => resolveApiBaseURL(config, new URL(origin))).toThrow("HTTPS");
+  }
+  for (const apiBaseURL of ["/api/root/", "https://other.dev.example.com/api/root/"]) {
+    expect(() => resolveApiBaseURL({ apiBaseURL, env }, front)).toThrow();
+  }
+});
+
+test("local 用の API は開発用 HTTP のまま使う", () => {
+  expect(require("../../env.local.js").api_base_url).toBe("http://localhost:8082/api/root/");
 });

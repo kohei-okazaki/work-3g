@@ -1,6 +1,6 @@
 locals {
   root_front_enabled = var.enable_root_front && local.certificates_enabled
-  root_front_origin  = local.root_front_enabled ? "https://${local.public_fqdns.root_front}" : var.root_front_url
+  root_front_origin  = var.environment_domain == "" ? var.root_front_url : "https://${local.public_fqdns.root_front}"
 
   # Nuxt が生成する画面だけを URL 補完と OAC の読み取り対象にする。
   root_front_pages   = ["/account", "/apidata", "/healthinfo", "/inquiry", "/job", "/login", "/news", "/note", "/user/entry"]

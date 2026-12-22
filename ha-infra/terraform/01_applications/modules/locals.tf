@@ -66,6 +66,7 @@ locals {
   api_container_port       = 80   # Cloud Map
   api_alb_port             = 8081 # ALB の SG からだけ受信
   root_api_container_port  = 80
+  root_api_alb_port        = 8082 # Batch の監視ポートとは別に ALB の SG だけを許可
   track_container_port     = 80
 
   api_internal_base_url      = "http://${local.api_service_discovery_name}.${local.service_discovery_namespace_name}/api/"
@@ -104,6 +105,9 @@ locals {
   ]
 
   root_api_environment = [
+    { name = "APP_ALB_HOST", value = lookup(local.public_fqdns, "root_api", "") },
+    { name = "APP_ALB_SUBNETS", value = local.alb_subnets },
+    { name = "APP_ALB_PORT", value = tostring(local.root_api_alb_port) },
     { name = "SPRING_PROFILES_ACTIVE", value = var.app_env },
     { name = "SPRING_FLYWAY_ENABLED", value = "false" },
     { name = "SPRING_DATASOURCE_URL", value = local.db_url },

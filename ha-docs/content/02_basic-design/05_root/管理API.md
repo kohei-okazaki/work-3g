@@ -6,7 +6,7 @@ ha-root-api は[管理画面](../05_root/管理画面.md)から管理者、業�
 
 ## 認証と応答
 
-監視用の GET `/actuator/health`（集約）、GET `/actuator/health/liveness`（死活）、セッション情報取得、ログイン、管理者登録は公開。[5.0 ヘルスチェックAPI](../../03_design/05_rootapi/設計書_5.0.ヘルスチェックAPI.md)は200・503を返し、[バッチ処理](../03_batch/バッチ処理.md)は死活の200かつ UP を正常とする。
+監視用の GET `/actuator/health`（集約）、GET `/actuator/health/liveness`（死活）、セッション情報取得、ログイン、管理者登録は未認証でも利用できる。dev では監視を内部経路に限定し、公開 ALB は管理者ブラウザーの許可 CIDR と管理 API のホスト・パスを照合する。[5.0 ヘルスチェックAPI](../../03_design/05_rootapi/設計書_5.0.ヘルスチェックAPI.md)は200・503を返し、[バッチ処理](../03_batch/バッチ処理.md)は死活の200かつ UP を正常とする。
 
 業務パスは下表の先頭に `/api/root` を付ける。画面は `GET /session` から CSRF トークンを取得して更新時に送る。ログイン成功時にセッション ID を変更し、Spring Security のセッションで認証主体を管理する。[ログアウト](../../03_design/05_rootapi/設計書_5.12.管理画面ログアウト.md)は `POST /logout` で現在のセッションを失効させる。
 

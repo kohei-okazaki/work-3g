@@ -1,5 +1,6 @@
 import axios from "axios";
 import { reactive } from "vue";
+import { resolveApiBaseURL } from "../utils/apiBaseURL.js";
 
 const defaultAuth = () => ({ seq_login_id: "", roles: [] });
 
@@ -8,7 +9,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   localStorage.removeItem("vuex");
   const config = useRuntimeConfig();
   const router = nuxtApp.$router;
-  const base = new URL(config.public.apiBaseURL, window.location.origin);
+  const base = resolveApiBaseURL(config.public, window.location);
   const authState = useState("auth", defaultAuth);
   let csrfToken = "";
   let pendingSession;

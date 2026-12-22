@@ -5,7 +5,7 @@ info:
   description: 管理者用 API と稼働監視の仕様。照会は権限 01、業務データの変更は 02、自己編集での権限変更は 00 が必要。本人情報の取得・編集と権限マスタはログイン済みの本人が利用できる。更新前はセッション情報から CSRF トークンを取得する。ログイン後に再取得する。
 servers:
   - url: /
-    description: ha-root-apiの配置先を基準にする。ホスト・ポートは実行環境に従う。
+    description: ha-root-api の配置先を基準にする。local は HTTP 8082。dev は許可した送信元へ HTTPS で /api/root/ 配下だけを公開し、管理画面の 1 オリジンに資格情報付き CORS を許可する。Actuator は内部監視用。
 security:
   - RootSession: []
 paths:

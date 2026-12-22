@@ -1,11 +1,12 @@
 const apiBaseURL = process.env.API_BASE_URL;
 
-// セッション Cookie のパスと一致しない接続先や平文の接続先を配布しない。
+// 正規化で消えるパスや空のクエリも拒否し、公開用の DNS 名だけを配布する。
 const api = URL.canParse(apiBaseURL) ? new URL(apiBaseURL) : null;
 if (
   api?.protocol !== "https:" ||
-  api.pathname !== "/api/root/" ||
-  api.username || api.password || api.search || api.hash
+  !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/.test(api.hostname) ||
+  api.hostname.endsWith(".localhost") ||
+  apiBaseURL !== `${api.origin}/api/root/`
 ) {
   throw new Error("API_BASE_URL must be an HTTPS URL ending in /api/root/.");
 }

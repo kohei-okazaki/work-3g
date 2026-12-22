@@ -391,17 +391,18 @@ variable "publish_root_front_dns" {
 }
 
 variable "root_front_url" {
-  description = "移行前の管理画面の HTTPS オリジン。CloudFront 利用時は公開名から自動設定"
+  description = "管理画面の HTTPS オリジン。環境ドメイン指定時は公開名から自動設定"
   type        = string
   default     = ""
   nullable    = false
 
   validation {
     condition = var.root_front_url == "" || (
-      can(regex("^https://([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$", var.root_front_url)) &&
-      (!var.enable_root_front || var.root_front_url == "https://root.${var.environment_domain}")
+      can(regex("^https://([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,}$", var.root_front_url)) &&
+      !endswith(var.root_front_url, ".localhost") &&
+      (var.environment_domain == "" || var.root_front_url == "https://root.${var.environment_domain}")
     )
-    error_message = "root_front_url は末尾の / を含まない HTTPS オリジンです。配信時は空または正規の管理画面オリジンを指定してください。"
+    error_message = "root_front_url は末尾の / を含まない HTTPS オリジンです。環境ドメイン指定時は空または正規の管理画面オリジンを指定してください。"
   }
 }
 
