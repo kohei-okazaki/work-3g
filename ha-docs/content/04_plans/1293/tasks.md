@@ -9,7 +9,7 @@
 - [x] [No.1 #1380](https://github.com/kohei-okazaki/work-3g/issues/1380) Phase 0。基準コミット、通信表、構成図、入力と出力、移行・切り戻し、費用前提を記録。AC-01〜07 の設計のみ。
 - [x] [No.2 #1381](https://github.com/kohei-okazaki/work-3g/issues/1381) Phase 1。[dev](../../../../ha-infra/terraform/01_applications/environments/dev/) と [modules](../../../../ha-infra/terraform/01_applications/modules/) の Provider、既存公開ゾーン参照、両 ACM を実装。新規・既存 ARN・検証レコード重複・入力不足・別リージョンを検証。AC-01。
 - [x] [No.3 #1382](https://github.com/kohei-okazaki/work-3g/issues/1382) Phase 2・3・7。ALB、SG、ECS、Alias、出力と旧変数を変更。[Terraform テスト](../../../../ha-infra/terraform/01_applications/modules/tests/)で初回・更新・ON/OFF・希望数・API 公開有無・管理 CIDR 空を組み合わせる。AC-01・AC-02・AC-05・AC-06。
-- [ ] [No.4 #1383](https://github.com/kohei-okazaki/work-3g/issues/1383) Phase 4。No.2 後に配布先を決定。S3・OAC・CloudFront・Alias と [SPA](../../../../ha-root-front/) の直リンク、欠落資材、ALB 非依存性を確認。AC-01・AC-03・AC-06。
+- [x] [No.4 #1383](https://github.com/kohei-okazaki/work-3g/issues/1383) Phase 4。専用 S3・OAC・CloudFront・Alias を定義し、[SPA](../../../../ha-root-front/) の直リンク、欠落資材、ALB 非依存性をローカルで確認。配布保留。AC-01・AC-03・AC-06。
 - [ ] [No.5 #1384](https://github.com/kohei-okazaki/work-3g/issues/1384) Phase 5。No.3 後に Dashboard、API、共通設定を変更。信頼外の Host・転送ヘッダー、Cookie、メール URL、ヘルスチェック、local の HTTP をテスト。AC-04・AC-05。
 - [ ] [No.6 #1385](https://github.com/kohei-okazaki/work-3g/issues/1385) Phase 5。No.4・5 後に管理画面と管理 API を組み合わせ、URL 拒否、CORS、セッション更新・失効、CSRF と再ログインを検証。AC-04・AC-05。
 - [ ] [No.7 #1386](https://github.com/kohei-okazaki/work-3g/issues/1386) Phase 6。No.3 後に Cloud Map、SG、Batch、Track、RDS・Flyway・運用ツールを再照合。署名拒否と接続ごとの TLS を確認。AC-05。
@@ -63,6 +63,30 @@
 - [隔離コピーの手順](../../../../ha-infra/terraform/REFERENCE.md)で AWS Provider 6.75.0 のモックテスト 49 件が成功。新規 16 件で希望数 0、管理 API 非公開、全対象公開、停止、再開、旧入力・証明書不足・許可範囲外・分割 CIDR による全 IPv4 許可の拒否を確認。モック出力では全 4 段階でタスク用 SG 7 個に CIDR による直接受信がなく、ECS サービス・Cloud Map・証明書・検証 CNAME など 25 件の ID が同一だった。
 - 実 State の plan、AWS 反映、実通信は未実施。切り替え前に配布中イメージと希望数、ECS・SG の置換有無、Alias と ECS 登録の依存順を確認する。No.4 は管理画面の配信を ALB から独立させる。No.5 は Dashboard の `/healthz` を実装し、No.5・6 は両 API の `/actuator/health/liveness` と併せて認証なしの 200、起動猶予、転送ヘッダーを確認する。No.7 は Batch の起動時に専用 SG が付くことを確認する。
 - `python3 ha-tools/scripts/verification/security.py iac`（Trivy 0.77.0）は初回・再検査とも終了コード 0。`target/security/` の JSON・XML に記録。対象と重要度別件数は No.2 の表と同じ。新規指摘なし。既存の Medium は今回の公開入口の範囲外で、反映前にデータ保護・監視・計算 API の対策要否を再確認する。Low も同じ対象に残る。例外承認・期限設定はない。
+
+## No.4 の確認記録
+
+2026-12-22、`e1847a036` からの差分が対象。新規の [CloudFront 配信](../../../../ha-infra/terraform/01_applications/modules/root_front.tf)と外部管理の CD の境界を確認した。旧バケットの所有者・実効権限・公開状態はリポジトリから確定できない。旧バケット、共用 S3、外部パイプラインの設定には変更なし。
+
+- `bash ha-tools/scripts/verification/terraform.sh 01_applications` は成功。Terraform 1.17.3 の fmt・validate、AWS Provider 6.75.0、TFLint 0.66.0 で dev とモジュールを確認。隔離コピーでの `terraform test` は全 56 件成功。うち [管理画面](../../../../ha-infra/terraform/01_applications/modules/tests/root_front.tftest.hcl)の 5 件、[ALB と同時に使う場合](../../../../ha-infra/terraform/01_applications/modules/tests/public_alb.tftest.hcl)の 2 件を追加した。
+- [生成物と Function の検証](../../../../ha-infra/terraform/REFERENCE.md#管理画面の生成物と-cloudfront-function-の検証)では架空の管理 API URL を指定した Nuxt 4.7.1 の `generate:dev` が成功。生成した静的 10 画面と動的編集画面、資材 42 件、欠落ファイル・未知ホストを確認した。Chromium でも API とオリジンをローカルで模擬し、トップ、ユーザー作成、編集の直リンク・再読込と欠落資材の拒否を確認した。実際のエッジ実行と AWS 権限は未確認。
+- No.6 へ管理画面のオリジンと管理 API の `FRONT_URL` を、No.8 へ配布バケット、専用 KMS 鍵、Distribution ID、配布順と無効化先を引き継ぐ。[移行と実機確認手順](../../../../ha-infra/terraform/README.md#管理画面の-https-配信)に従い、旧 Website の閉鎖も確認する。
+
+### 配信設定の脆弱性検査
+
+Trivy 0.77.0 の結果を記載する。既定の `python3 ha-tools/scripts/verification/security.py iac` は終了コード 0。`target/security/` の対象別 JSON・XML に保存した。既定では配信資源を作らないため、[配信有効時の追加検査](../../../../ha-infra/terraform/README.md#管理画面を有効にした検査)も行った。追加検査はアプリ基盤の別条件であり、既定の数に加算しない。
+
+| 条件 | Critical | High | Medium | Low | 不明 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 01_applications 既定 | 0 | 0 | 6 | 14 | 0 |
+| 02_analytics | 0 | 0 | 0 | 1 | 0 |
+| cloudformation | 0 | 0 | 1 | 3 | 0 |
+| 01_applications 配信有効・初回 | 0 | 2 | 7 | 15 | 0 |
+| 01_applications 配信有効・再検査 | 0 | 1 | 7 | 15 | 0 |
+
+- 専用 KMS 鍵と対象 Distribution への復号許可で AWS-0132 を解消。再検査は `--exit-code=10` で終了コード 10、`target/security/root-front-enabled.json` に記録。
+- **配布保留**。AWS-0011（High）は親 Issue の対象外の WAF がないことによる。静的な GET・HEAD、正規 Host、OAC、S3 の読取範囲制限は維持する。これらは WAF の代替機能をすべて提供しない。管理 API の認証とは別に、過剰なリクエストや配信費用のリスクを配布前に再評価する。例外承認・承認者・期限は未設定。
+- 追加の AWS-0010（Medium、CloudFront アクセスログ）と AWS-0089（Low、S3 アクセスログ）は、利用者識別子を含む URL の保管先、閲覧者、保管期限を決めてから導入を判断する。既存指摘の対象は No.2 の記録と同じ。
 
 ## 利用者による AWS 確認
 

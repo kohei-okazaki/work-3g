@@ -279,10 +279,25 @@ variable "root_api_public_allowed_cidr" {
   nullable    = false
 }
 
+variable "enable_root_front" {
+  description = "管理画面用に専用 S3、OAC と CloudFront を作成する"
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
+variable "publish_root_front_dns" {
+  description = "管理画面の配信が有効な場合に公開 Alias を作成する"
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
 variable "root_front_url" {
-  description = "CORSに使用する既存のha-root-front のサイトオリジン。例: 管理済みS3 Website URL"
+  description = "移行前の管理画面の HTTPS オリジン。CloudFront 利用時は公開名から自動設定"
   type        = string
-  default     = "http://localhost:8083"
+  default     = ""
+  nullable    = false
 }
 
 variable "image_tag" {

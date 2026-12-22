@@ -371,10 +371,38 @@ variable "root_api_public_allowed_cidr" {
   nullable    = false
 }
 
+variable "enable_root_front" {
+  description = "管理画面用に専用 S3、OAC と CloudFront を作成する"
+  type        = bool
+  default     = false
+  nullable    = false
+
+  validation {
+    condition     = !var.enable_root_front || var.enable_public_certificates
+    error_message = "管理画面の配信には enable_public_certificates と米国東部の証明書が必要です。"
+  }
+}
+
+variable "publish_root_front_dns" {
+  description = "管理画面の配信が有効な場合に公開 Alias を作成する"
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
 variable "root_front_url" {
-  description = "CORSに使用する既存のha-root-front のサイトオリジン。例: 管理済みS3 Website URL"
+  description = "移行前の管理画面の HTTPS オリジン。CloudFront 利用時は公開名から自動設定"
   type        = string
-  default     = "http://localhost:8083"
+  default     = ""
+  nullable    = false
+
+  validation {
+    condition = var.root_front_url == "" || (
+      can(regex("^https://([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$", var.root_front_url)) &&
+      (!var.enable_root_front || var.root_front_url == "https://root.${var.environment_domain}")
+    )
+    error_message = "root_front_url は末尾の / を含まない HTTPS オリジンです。配信時は空または正規の管理画面オリジンを指定してください。"
+  }
 }
 
 variable "image_tag" {

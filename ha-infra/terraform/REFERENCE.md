@@ -2,6 +2,26 @@
 
 反映手順は [README](README.md) を参照。
 
+## 管理画面の生成物と CloudFront Function の検証
+
+Node.js 24 と管理画面の依存パッケージを準備し、リポジトリルートで実行する。[配信設定テスト](01_applications/modules/tests/root_front.tftest.hcl)が生成したローカルモックの Function と S3 ポリシーを[生成物テスト](01_applications/modules/tests/root_front_routes.mjs)に渡す。外部から取得した JSON や実 State は使わない。
+
+```bash
+(
+  set -euo pipefail
+  API_BASE_URL=https://root-api.dev.example.com/api/root/ npm --prefix ha-root-front run generate:dev
+  src=ha-infra/terraform/01_applications/modules
+  work=$(mktemp -d)
+  mkdir "$work/tests"
+  cp "$src"/*.tf "$work/"
+  cp "$src"/tests/root_front.tftest.hcl "$work/tests/"
+  terraform -chdir="$work" init -backend=false -input=false
+  terraform -chdir="$work" test -verbose -json | node "$src/tests/root_front_routes.mjs"
+)
+```
+
+画面追加時は Nuxt の実効パスと生成物を調べ、静的画面は `local.root_front_pages`、動的画面は Function の判定とテストを更新する。未定義のパス、欠落した JS・CSS、S3 が拒否したキーを一律に HTML へ置換しない。
+
 ## 作成する主なリソース
 
 - ネットワーク
@@ -26,6 +46,9 @@
 - [共有 ALB](README.md#共有-alb-の切り替え)（任意）
   - 公開サブネット 2 AZ 以上に最大 1 台。Host・接続元・パスを 80 と 443 の両方で照合し、対象ごとに IP 型 TG を用意する。公開 A Alias は `publish_alb_dns` で追加する。
   - `public_alb_enabled` は作成状態、`public_fqdns` は設定名、`public_endpoints` は公開 Alias のある URL を示す。停止中にタスク IP を出力することはない。
+- [管理画面の HTTPS 配信](README.md#管理画面の-https-配信)（任意）
+  - `enable_root_front` で専用の非公開 S3、KMS、CloudFront、OAC、レスポンスヘッダー、画面 URL 補完用の Function を作成する。ALB とは別に `publish_root_front_dns` で A・AAAA Alias を公開する。
+  - `root_front_url` は管理 API の許可オリジン、`root_front_distribution_domain` は公開前の確認先。配布先は `root_front_bucket_name`、暗号化鍵は `root_front_kms_key_arn`、キャッシュ無効化先は `root_front_distribution_id`。
 - コンテナイメージ
   - `ha-dashboard` / `ha-api` / `ha-root-api` / `ha-track` / `ha-batch` 用ECR repository
   - 各ECR repositoryの未タグイメージをpushから1日後に削除するLifecycle Policy
@@ -94,7 +117,7 @@ S3のmultipart操作権限、CloudWatch Logsのログ配信権限は、サービ
 `ha-dashboard` / `ha-api` / `ha-root-api` / `ha-batch` は、同じRDS databaseを同じアプリ用DBユーザで参照する。
 `ha-track` はRDSを使用せず、環境ごとのDynamoDB tableを使用する。
 
-RDSのパスワードなどを保持するSSM Parameterと `ha-root-front` のS3 static websiteは既存リソースを参照し、このTerraformでは作成しない。
+RDS のパスワードなどの SSM Parameter は既存のものを参照する。旧 S3 Website は Terraform 管理外で、新しい管理画面の配布先とは別に所有者の確認と閉鎖が必要。
 devのJava 4サービスには、ECSタスク定義の `secrets` が既存の `db_app_password_parameter_name` のSecureStringを `SPRING_DATASOURCE_PASSWORD` として渡す。接続先とユーザー名はタスク定義の `environment` で `SPRING_DATASOURCE_URL` と `SPRING_DATASOURCE_USERNAME` に設定する。
 アプリデータ用S3 bucketは `healthinfo-app-<app_env>` という名前でこのTerraformが作成する。`allow_dev_bucket_cleanup` は既定で無効。使い捨ての dev でのみ、[削除前に有効化](README.md#使い捨ての-dev-を選ぶ)するとバケットの削除時に中身も消える。
 

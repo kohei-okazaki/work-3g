@@ -242,6 +242,22 @@ output "root_api_start_command" {
   value = module.application.root_api_start_command
 }
 
+output "root_front_kms_key_arn" {
+  value = module.application.root_front_kms_key_arn
+}
+
+output "root_front_bucket_name" {
+  value = module.application.root_front_bucket_name
+}
+
+output "root_front_distribution_id" {
+  value = module.application.root_front_distribution_id
+}
+
+output "root_front_distribution_domain" {
+  value = module.application.root_front_distribution_domain
+}
+
 output "root_front_url" {
   value = module.application.root_front_url
 }

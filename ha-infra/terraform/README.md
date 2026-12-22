@@ -19,7 +19,7 @@
 - state用S3バケット `healthinfo-tfstate` を東京リージョンに用意する。バージョニング有効、SSE-S3暗号化、パブリックアクセスはすべてブロックする。バージョニングを初めて有効にした場合は15分待つ。
 - CloudShell利用者に、Terraformでのリソース操作とSSM接続の権限を付与する。stateアクセス権限の例は [こちら](state-backend-policy.example.json)。
 - CodePipelineの利用者にパイプラインの実行・結果確認とECRのイメージ参照を許可する。ECRへのpushはCodeBuildのサービスロールに許可する。
-- [アプリ基盤の変数例](01_applications/environments/dev/terraform.tfvars.example)を同じディレクトリの `terraform.tfvars` にコピーする。管理画面から管理 API を呼び出す場合は `root_front_url` に画面の HTTPS オリジンを設定する。
+- [アプリ基盤の変数例](01_applications/environments/dev/terraform.tfvars.example)を同じディレクトリの `terraform.tfvars` にコピーする。管理画面の [CloudFront 設定](#管理画面の-https-配信)を使う場合は `root_front_url` を空にして正規名を使用する。
 - 分析も確認する場合は[分析基盤の変数例](02_analytics/environments/dev/terraform.tfvars.example)も同様にコピーし、`slack_team_id` と `slack_channel_id` を設定する。Amazon Q と Slack workspace の認可・チャンネルへの招待を済ませる。
 - Systems ManagerのParameter Storeに以下を登録する。名前は[変数例](01_applications/environments/dev/terraform.tfvars.example)の `project_name=ha-project`、`app_env=dev` の例。既にある場合は再作成不要。
 
@@ -118,16 +118,56 @@ api_allowed_cidrs      = []
 | 許可・拒否の確認 | `alb_dns_name` 宛てに正規の Host と SNI を使って確認する。例は `curl --connect-to dashboard.dev.example.com:443:ALBのDNS名:443 https://dashboard.dev.example.com/login`。許可元は証明書検証に成功し、HTTP は HTTPS に転送。未知 Host・SG 内の管理許可外・非公開 API は両ポートで 404。SG 外と全タスクの公開 IP への HTTP は接続不可。 |
 | DNS 公開 | `publish_alb_dns=true` で対象だけに A Alias を追加する。`public_endpoints` の各 HTTPS URL と DNS、証明書、ログインを確認する。URL の存在は稼働を保証しない。 |
 | 停止 | 先に `publish_alb_dns=false` で Alias を外し、DNS キャッシュと進行中の処理を確認する。続いて `enable_public_alb=false`。ECS 関連付け解除、ルール・リスナー・TG・ALB・専用 SG の削除を確認する。DNS 設定が true のままでも OFF 時に Alias は残らない。基盤全体の削除は行わない。 |
-| 停止中・再開 | `public_alb_enabled=false`、`alb_dns_name` は null、`target_group_arns`・`public_endpoints` は空。直接受信不可、Cloud Map・Batch の疎通、S3・ACM・検証 CNAME の維持を確認する。管理画面の静的配信があれば表示だけが残り、管理 API は利用できない。再開時は証明書を再確認し、DNS 未公開から繰り返す。 |
+| 停止中・再開 | `public_alb_enabled=false`、`alb_dns_name` は null、`target_group_arns` は空で `public_endpoints` には管理画面の公開 Alias だけが残り得る。直接受信不可、Cloud Map・Batch の疎通、S3・ACM・検証 CNAME の維持を確認する。管理画面の静的配信があれば表示だけが残り、管理 API は利用できない。再開時は証明書を再確認し、DNS 未公開から繰り返す。 |
 
 [ロードバランサーの関連付け変更](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/alb.html)は ECS の再デプロイを伴う。既存の最小正常率 0%・最大 100% では一時停止があり得る。各段階でサービスイベント、実行中のイメージと希望数を照合する。異常時は公開を止めて原因を調べ、直接受信は復活させない。ALB は希望数 0 でも作成中は課金対象になる。
+
+## 管理画面の HTTPS 配信
+
+**配布保留（#1383）**　[配信有効時の検査](#管理画面を有効にした検査)で Trivy が WAF 未設定を High（AWS-0011）と判定した。[親 Issue](https://github.com/kohei-okazaki/work-3g/issues/1293) は WAF の導入を除外している。以下は構成と移行の手順であり、配布の承認を意味しない。指摘と方針の整合を取り、再検査と配布判断を終えるまで実環境に適用しない。
+
+### 配布先の決定
+
+[管理画面用の定義](01_applications/modules/root_front.tf)で新しい専用バケットを作る。既存の Website、業務・分析用の `app_data`、Terraform State、パイプライン成果物のバケットは使わない。[CodeBuild](../cd/buildspec-ha-root-front-cd-dev.yml) の成果物は `ha-root-front/.output/public/` の中身。配布アクションと旧バケットの管理者・実効権限・公開状態はリポジトリ外にある。
+
+1. 所有者と管理台帳を照合し、旧バケットのアカウント・リージョン、データの用途、保持条件、Website 設定、公開 DNS、ACL、バケットポリシー、アカウント・バケット双方の公開ブロック、他の利用者を確認する。管理者と旧版の復旧方法が確定するまで切り替えない。
+2. CodePipeline の入力成果物、展開、配布先、接頭辞、ACL、暗号化、実行ロールと権限境界を記録する。旧版の成果物、HTTPS 配信先、DNS・CORS と設定値の組を確保する。旧バケットは削除・再作成しない。
+3. 今回の新設方式では import は不要。既存バケットを再利用する別案は、専用であることと管理移管の承認を確認し、既存の管理との二重登録を解消してから検討する。名前を現物に合わせた定義を用意し、別途承認を得てバケット、所有権、公開ブロック、暗号化、版管理、ポリシーを各アドレスへ個別に取り込む。取り込み前後の plan で既存データ、鍵と配布権限の維持を照合し、置換・削除があれば中止する。
+
+### 有効化と配布
+
+[公開証明書](#公開証明書の準備)で `root.<environment_domain>` を含む米国東部の証明書を準備する。以下は初回設定例。ALB は独立して切り替えられる。
+
+```hcl
+enable_root_front      = true
+publish_root_front_dns = false
+root_front_url         = ""
+```
+
+- 有効化で管理 API の `FRONT_URL` も正規オリジンに変わる。旧画面の管理操作に影響するため、停止時間と対応イメージを調整する。移行前に既存の HTTPS 配信を使う場合のみ `root_front_url` を手動指定する。既定は空で、HTTP、パス付き、配信時の名前不一致は拒否する。
+- `root_front_bucket_name` と `root_front_kms_key_arn` を配布担当へ、`root_front_distribution_id` を無効化担当へ渡す。`root_front_url` は末尾のスラッシュがない HTTPS オリジン。CodeBuild の `API_BASE_URL` は `https://root-api.dev.example.com/api/root/` の形式で、接続先を変更したら再生成する。
+- 同一アカウントの[配布ロール](https://docs.aws.amazon.com/codepipeline/latest/userguide/action-reference-S3Deploy.html)は専用バケットの位置・版管理・ACL の確認と配布キーへの `s3:PutObject`、専用鍵の `kms:GenerateDataKey` を基本とする。マルチパート時は同鍵の `kms:Decrypt`、タグ付け時は `s3:PutObjectTagging` の要否を確認する。暗号化指定はバケット既定または専用鍵。展開は有効、キーの接頭辞なし、`CannedACL` は設定しない。無効化は対象 Distribution だけに `cloudfront:CreateInvalidation`・`cloudfront:GetInvalidation` を許可する。既存 IAM と配布アクションの変更は No.8 の担当。
+- [OAC の常時署名](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)で S3 のリージョン別 REST エンドポイントを利用する。対象 Distribution から指定オブジェクトの読取と復号だけを許可する。CD ロールの書込と分離し、ACL と匿名取得は許可しない。バケットポリシーと鍵ポリシーの反映後に配布する。
+- ハッシュ付き資材を先に、ビルド情報と HTML を後に配布する。旧資材を同時に消さない。HTML と `/_nuxt/builds/*` は [CachingDisabled](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-cache-policies.html) と `no-store`、その他の `/_nuxt/*` は CachingOptimized とブラウザーの 1 年キャッシュを使う。配布成功後に対象 Distribution の `/*` を無効化し、完了を待つ。ブラウザーに残る資材は同じ名前で差し替えない。
+
+### 実機確認と切り戻し
+
+| 操作 | 期待結果 |
+| --- | --- |
+| Distribution が Deployed になったら、DNS 公開前に正規名を使って確認。例は `curl --connect-to root.dev.example.com:443:配信用ドメイン:443 -I https://root.dev.example.com/login`。配信用ドメインは `root_front_distribution_domain` | 正規名の TLS 1.2 以上で 200。HTTP は HTTPS に転送。既定の CloudFront ドメインから直接開くと 403。許可する Host は正規名のみ。DNS 未公開だけではアクセス制限にならない |
+| `/`、`/account`、`/user/entry`、`/user/edit/42` の直リンクと再読込、存在しない JS・CSS、許可外キーを確認 | 画面は 200 で表示し、未認証時はアプリがログインへ誘導。欠落資材・拒否は 403 または 404。HTML への一括置換なし。HSTS は当該ホストだけ 1 日、nosniff、フレーム拒否、参照元非送信、CSP と Cache-Control を確認 |
+| 正規名、別の公開レコードとの競合、管理 API 側の許可元、CORS・セッションを確認後、`publish_root_front_dns=true` | A・AAAA のみ対象 Distribution に向く。`public_endpoints.root_front` が正規名と一致。ALB 停止時もファイルを取得でき、管理 API 操作はできない |
+| 新旧バケットの管理者が旧 Website の利用者を移行し、匿名許可・公開 ACL を解消、公開ブロックを有効化し、Website 設定と旧 DNS を廃止 | 未署名で新旧 REST、旧 Website の既知の HTML と資材を取得できない。正規配信と同一アカウントの CD による更新は成功。別用途と共有している場合は所有者と分離を完了するまで切り替えない |
+| 新しい版を配布して無効化し、別セッションと再読込で HTML、マニフェスト、参照先のハッシュを照合 | 新版で欠落なし。失敗時は配布を止め、保存した旧版一式を同じ非公開配布先へ戻し、再度無効化して確認 |
+
+DNS の切り戻しが必要なら管理 API のオリジン設定と併せて確認済みの旧 HTTPS 経路へ戻す。安全な復旧先がなければ公開停止を選び、Alias の撤去に加え配信自体の停止も別途計画する。**匿名 S3、Website、タスクへの直接受信は復活させない。** `enable_root_front=false` は配信資源の削除を計画する。停止目的で使わず、データ・過去版・鍵を保持する間は有効のまま全体削除も避ける。ALB 停止中も S3 の旧版保管、KMS 鍵、CloudFront 配信、無効化等の費用を確認する。
 
 ## dev の費用と削除範囲
 
 - **作成中**　ECS の希望数が 0 でも RDS インスタンス・ストレージや踏み台には費用がかかる。希望数を上げるのは検証対象とその依存先だけにする。起動中の Fargate タスクと踏み台のパブリック IPv4 にも料金がかかる。[RDS 料金](https://aws.amazon.com/rds/mysql/pricing/)・[Fargate 料金](https://aws.amazon.com/fargate/pricing/)・[IPv4 料金](https://aws.amazon.com/vpc/pricing/)
 - **作成のたびに確認する費用**　Cloud Map のプライベート DNS 名前空間には Route 53 ホストゾーンが付く。標準ホストゾーンは作成から 12 時間以内に削除した場合の例外があるが、それを超えると月途中の作成・削除でも日割りにならない。[Cloud Map 料金](https://aws.amazon.com/cloud-map/pricing/)・[Route 53 料金](https://aws.amazon.com/route53/pricing/)
 - **削除後**　カスタマー管理 KMS キーは削除待ちの間、鍵の保管料金が発生しない。削除を取り消すと待機期間も課金される。[KMS 料金](https://aws.amazon.com/kms/pricing/)
-- **管理対象外**　state 専用 S3 とその旧バージョン、既存の Parameter Store、CodeBuild・CodePipeline と成果物、管理画面の配布先、手動スナップショットは、この 2 基盤の削除では消えない。残存費用はアカウントの請求明細で確認する。state には機密情報が含まれるため、保管先と読み取り権限を維持する。
+- **管理対象外**　state 専用 S3 とその旧バージョン、既存の Parameter Store、CodeBuild・CodePipeline と成果物、移行前の管理画面の配布先、手動スナップショットは、この 2 基盤の削除では消えない。残存費用はアカウントの請求明細で確認する。state には機密情報が含まれるため、保管先と読み取り権限を維持する。
 
 ### 使い捨ての dev を選ぶ
 
@@ -199,6 +239,29 @@ python3 ha-tools/scripts/verification/security.py iac
 [検査スクリプト](../../ha-tools/scripts/verification/security.py)は `trivy config` で両基盤と計算APIのCloudFormationを検査する。`target/security/` の `01_applications`、`02_analytics`、`cloudformation` ごとにJSONで指摘箇所を、XMLで判定を確認する。依存ライブラリ・Dockerイメージの検査は[共通の脆弱性検査手順](../../ha-docs/verification.md#脆弱性検査)を参照する。
 
 **両方の検証が成功してから手順1へ進む。** TFLintの指摘、検査エラーや未実行があれば反映を止め、原因を解消して再検査する。IaC検査の終了コードは `1` がCritical・High・重要度不明の検出、`2` が検査異常で、いずれも反映を止める。`0` でもMediumは影響と対応要否を確認し、Lowも記録する。
+
+### 管理画面を有効にした検査
+
+既定で無効の資源を検査するため、リポジトリルートから以下も実行する。検証専用の入力だけを使う。レポートの重要度を確認し、High 以上・重要度不明・検査異常があれば配布を止める。ここでの終了コード 10 は指摘ありを示す。
+
+```bash
+(
+  set -eu
+  work=$(mktemp -d)
+  cp ha-infra/terraform/01_applications/modules/*.tf "$work/"
+  cat > "$work/terraform.tfvars" <<'EOF'
+enable_public_certificates = true
+enable_root_front = true
+publish_root_front_dns = true
+environment_domain = "dev.example.com"
+public_zone_id = "ZEXAMPLE"
+https_egress_cidrs = { ecs = ["192.0.2.0/28"], java = [], bastion = [] }
+EOF
+  mkdir -p target/security
+  trivy config --tf-vars="$work/terraform.tfvars" --ignorefile= --exit-code=10 \
+    --include-non-failures --format=json --output target/security/root-front-enabled.json "$work"
+)
+```
 
 ## 1. ZIPをアップロードして展開する
 
@@ -319,7 +382,7 @@ terraform -chdir="$APP_TF_DIR" output api_service_name
 
 ### 5-2. `ha-root-front` の静的サイトを公開する
 
-管理画面の確認が必要な場合だけ実施する。配信先の S3 と TLS 終端は別管理。管理 API の HTTPS ベース URL をフロント用 CodeBuild の `API_BASE_URL` に、画面の HTTPS オリジンをアプリ基盤の `root_front_url` に設定する。配信先、サービスロール、同一サイトでのセッション利用を確認してからパイプラインを実行する。アプリ基盤を作り直した場合は接続先も再確認する。
+[管理画面の HTTPS 配信](#管理画面の-https-配信)で検査と移行条件を確認する。配布用 IAM、旧 Website の閉鎖、管理 API の許可オリジン、キャッシュ更新の確認が必要。
 
 ## 6. アプリを起動・更新する
 

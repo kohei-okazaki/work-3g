@@ -26,7 +26,10 @@ output "target_group_arns" {
 }
 
 output "public_endpoints" {
-  value = { for name, record in aws_route53_record.alb : name => "https://${local.public_fqdns[name]}${local.alb_services[name].base_path}" }
+  value = merge(
+    { for name, record in aws_route53_record.alb : name => "https://${local.public_fqdns[name]}${local.alb_services[name].base_path}" },
+    length(aws_route53_record.root_front) > 0 ? { root_front = local.root_front_origin } : {}
+  )
 }
 
 output "vpc_id" {
@@ -245,8 +248,24 @@ output "root_api_start_command" {
   value = "aws ecs update-service --cluster ${aws_ecs_cluster.main.name} --service ${aws_ecs_service.root_api.name} --desired-count 1"
 }
 
+output "root_front_kms_key_arn" {
+  value = one(aws_kms_key.root_front[*].arn)
+}
+
+output "root_front_bucket_name" {
+  value = one(aws_s3_bucket.root_front[*].bucket)
+}
+
+output "root_front_distribution_id" {
+  value = one(aws_cloudfront_distribution.root_front[*].id)
+}
+
+output "root_front_distribution_domain" {
+  value = one(aws_cloudfront_distribution.root_front[*].domain_name)
+}
+
 output "root_front_url" {
-  value = var.root_front_url
+  value = local.root_front_origin != "" ? local.root_front_origin : null
 }
 
 output "batch_task_definition_arn" {

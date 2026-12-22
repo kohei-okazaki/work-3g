@@ -91,7 +91,7 @@ terraform -chdir="$APP_TF_DIR" output -json analytics_inputs > /tmp/work/applica
 1. 東京リージョン → **CodePipeline** → 対象アプリと依存先 → 対象コミットを確認 → **変更のリリース**。新規 DB では Dashboard と API も配布する。
 2. 実行成功、ECR タグと `image-uri.txt` の一致、常駐サービスの ECS タスク定義の更新を確認する。
 3. Batch 使用時は `image-uri.txt` のタグをアプリ側の `terraform.tfvars` の `image_tag` に設定する。
-4. 管理画面を使う場合は `API_BASE_URL` と `root_front_url` を確認し、`ha-root-front` を配布する。
+4. 管理画面は[専用 S3・CloudFront への移行手順](README.md#管理画面の-https-配信)を確認する。現在は配信有効時の検査に High があり配布保留。ALB の停止中も `enable_root_front` と証明書は維持し、基盤全体を削除しない。
 
 ## 6. DB を初期設定する（RDS 作成ごと）
 

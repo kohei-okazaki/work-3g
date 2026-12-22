@@ -103,7 +103,7 @@ locals {
     { name = "SPRING_DATASOURCE_USERNAME", value = var.db_app_username },
     { name = "SERVER_PORT", value = tostring(local.root_api_container_port) },
     { name = "API_LOG_QUEUE_NAME", value = aws_sqs_queue.api_log.name },
-    { name = "FRONT_URL", value = var.root_front_url },
+    { name = "FRONT_URL", value = local.root_front_origin },
     { name = "AWS_S3_BACKET", value = aws_s3_bucket.app_data.id },
   ]
 

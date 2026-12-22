@@ -59,7 +59,7 @@
 | `az_count`、`enable_bastion`、`db_engine_version` | 2、false、9.7.4 | 同左 | 公開 2 AZ を利用。踏み台は別管理の SSH 許可条件を維持 |
 | `https_egress_cidrs` | 必須 | 3 集合とも空 | 例単体では検証に通らない。承認済みの宛先で ecs、踏み台使用時は bastion も補う |
 
-- [REFERENCE.md](../../../../ha-infra/terraform/REFERENCE.md) は既存 S3 Website を前提とし、README は配布先と TLS 終端を別管理としている。Terraform の `root_front_url` は CORS 用の入力で、Website の存在も匿名公開も裏付けない。No.4 で現物を確認する。
+- [REFERENCE.md](../../../../ha-infra/terraform/REFERENCE.md) は既存 S3 Website を前提とし、README は配布先と TLS 終端を別管理としている。Terraform の `root_front_url` は CORS 用の入力で、Website の存在も匿名公開も裏付けない。No.4 では旧配布先の所有者と実効権限をリポジトリから特定できず、独立した新規バケットを選択した。現物の照合は切替前に行う。
 - `internal_app_client` は Java 3 サービスと Batch が共有する。`api_from_dashboard` というルール名でも送信元は Dashboard だけに限定されない。No.3・7 は送信元 SG を Dashboard と Batch で識別し、API は両者、管理 API と Track は Batch に絞る。Batch 起動コマンドも更新する。既存の 443 送信、S3・DynamoDB プレフィックスリスト、DB 制限は維持する。[既存テスト](../../../../ha-infra/terraform/01_applications/modules/tests/egress.tftest.hcl)
 - [ネットワーク](../../../../ha-infra/terraform/01_applications/modules/network.tf)の `0.0.0.0/0` は経路表の宛先。ECS の `assign_public_ip = true`、Batch の `assignPublicIp=ENABLED` は維持する。踏み台の公開 IP と条件付き SSH 22 はアプリの入口と分ける。
 - [モジュール出力](../../../../ha-infra/terraform/01_applications/modules/outputs.tf)と [dev 出力](../../../../ha-infra/terraform/01_applications/environments/dev/outputs.tf) の `root_api_public_url_command`・`track_public_url_command` は先頭タスクの ENI から IP を引き HTTP URL を作る。No.3 で両層から廃止する。`dashboard_health_info_api_url` は API の内部 URL。`api_internal_base_url`、`root_api_internal_base_url`、`track_internal_base_url` とともに残す。
@@ -107,14 +107,14 @@ flowchart TB
 | ドメイン・公開ゾーン | 利用者が所有・委任・既存レコードと変更権限を確認。No.2 は既存 zone ID を参照 | Cloud Map の private zone と区別。既存 Alias・検証 CNAME と衝突したら所有者と調整するまで停止 |
 | ACM・検証 CNAME | No.2 が [既定 Provider](../../../../ha-infra/terraform/01_applications/environments/dev/providers.tf) と共通タグを維持し `aws.us_east_1` を子へ渡す。既存 ARN または DNS 検証で発行 | 東京は dashboard・root-api・api の 3 名、[米国東部](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html)は root。検証名・型が同じ CNAME は値の一致を確認し管理主体を一つにする。[更新条件](https://docs.aws.amazon.com/acm/latest/userguide/dns-validation.html)も確認 |
 | ALB・ECS・Alias | No.3 が既存公開サブネット 2 AZ 以上に ALB、専用 SG、リスナー、サービス別 [IP 型ターゲットグループ](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/alb.html)を作る | 証明書検証 → リスナー・ルールとターゲットグループの関連付け → ECS 登録 → 正常性確認 → 公開 Alias。Track・Batch は登録しない |
-| S3・CloudFront・Alias | No.4 は専用の非公開バケット新設を基本案とし、既存配布先の所有者・権限・データ保持条件を確認後に決定。既存利用なら管理移管の承認と手順が先 | [業務・分析共用 S3](../../../../ha-infra/terraform/01_applications/modules/s3.tf)・State 保管先とは分離。Block Public Access 全項目、REST オリジン、[OAC 常時署名](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)。読取は対象 Distribution の ARN と配布オブジェクトに限定 |
+| S3・CloudFront・Alias | No.4 は[専用の非公開バケット新設](../../../../ha-infra/terraform/01_applications/modules/root_front.tf)を採用。既存配布先の所有者・権限・データ保持条件を確認後に切り替える | [業務・分析共用 S3](../../../../ha-infra/terraform/01_applications/modules/s3.tf)・State 保管先とは分離。Block Public Access 全項目、REST オリジン、[OAC 常時署名](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)。読取は対象 Distribution の ARN と配布オブジェクトに限定 |
 | CodeBuild・CodePipeline・IAM | 外部管理者がジョブ、トリガー、上書き変数、S3 配布アクション、サービスロールを確認。No.8 は [CD 資材](../../../../ha-infra/cd/) と外部設定手順を担当 | 既存パイプラインを無断で取り込まない。配布ロールの書込先とキャッシュ無効化先を限定し OAC と分離。Terraform と同時更新しない |
 
 現行の dev は利用後に基盤全体を破棄する運用。公開基盤の導入後は **ALB 停止と環境全体の廃棄を分ける**。同じ State の全体削除では保持対象も失う。No.2・4 で恒久資源の管理単位と廃棄手順を決め、No.10 で既存手順と整合するまで全体削除手順を流用しない。
 
 ### No.2〜8 の共有設定案
 
-No.2 の入力 5 件と出力 3 件は[実装済み](../../../../ha-infra/terraform/README.md#公開証明書の準備)。No.3 で ALB の作成、公開範囲、Alias、状態出力を実装した。No.4 以降は設計案。dev ルートから子へ同名で渡し、出力も両層で揃える。`app_env` は既存値を使用し、環境を含む `environment_domain` に二重で付加しない。
+No.2 の入力 5 件と出力 3 件は[実装済み](../../../../ha-infra/terraform/README.md#公開証明書の準備)。No.3 で ALB の作成、公開範囲、Alias、状態出力を実装した。No.4 で [S3、OAC、CloudFront と管理画面の Alias](../../../../ha-infra/terraform/README.md#管理画面の-https-配信)を実装した。No.5 以降は設計案。dev ルートから子へ同名で渡し、出力も両層で揃える。`app_env` は既存値を使用し、環境を含む `environment_domain` に二重で付加しない。
 
 | 入力名と既定値 | 判定と出力 | No. |
 | --- | --- | --- |
@@ -122,7 +122,7 @@ No.2 の入力 5 件と出力 3 件は[実装済み](../../../../ha-infra/terraf
 | `enable_public_certificates=false`、`existing_alb_certificate_arn`・`existing_cloudfront_certificate_arn` は空文字 | true でゾーンとドメイン必須。各 ARN 指定時は Terraform が形式とリージョンを検査し、利用者が対象名・有効性を確認。空の側だけ発行し、検証後に `alb_certificate_arn`・`cloudfront_certificate_arn` を出力。ALB 停止時も true を保つ | 2 |
 | `enable_public_alb=false`、`root_api_allowed_cidrs=[]` | true で東京証明書必須、Dashboard を対象にする。管理 API は有効な IPv4 CIDR があるときだけ追加。全 IPv4 の許可は拒否。`alb_dns_name`・`target_group_arns` を出力 | 3 |
 | `enable_public_api=false`、`api_allowed_cidrs=[]` | true と許可 CIDR の両方が必要。true で空はエラー。ALB 停止中は設定を維持しても外部経路なし | 3 |
-| `enable_root_front=false` | true で米国東部証明書必須。ALB から独立して `root_front_bucket_name`、`root_front_distribution_id`、`root_front_url` を出力 | 4 |
+| `enable_root_front=false` | true で米国東部証明書必須。ALB から独立して `root_front_bucket_name`、`root_front_kms_key_arn`、`root_front_distribution_id`、`root_front_distribution_domain`、`root_front_url` を出力 | 4 |
 | `publish_alb_dns=false`、`publish_root_front_dns=false` | 初回確認後に個別に Alias を切り替える。対応する入口がないときは生成しない。DNS の未公開だけでは ALB 宛ての通信を遮断できないため、検証中は SG で確認元に限定 | 3、4 |
 | `alb_ingress_cidrs=[]` | ALB の SG で許可する IPv4 送信元。ALB 有効時は必須。検証元から開始し、公開時は Dashboard の利用範囲まで拡大する。管理 API・任意公開 API の許可元はこの範囲内に限る | 3 |
 
@@ -165,4 +165,4 @@ No.2 の入力 5 件と出力 3 件は[実装済み](../../../../ha-infra/terraf
 
 [親 Issue の参考値](https://github.com/kohei-okazaki/work-3g/issues/1293)を東京、1 USD = 150 円、平均 0.1 LCU、公開 IPv4 2 個で換算する。実料金の確定は No.10。ALB 1 時間 0.0243 USD、LCU 時間 0.008 USD を仮定し、[ALB の課金時間](https://aws.amazon.com/elasticloadbalancing/pricing/)と [IPv4](https://aws.amazon.com/vpc/pricing/)の概算を `時間 × (0.0243 + 0.1 × 0.008 + 2 × 0.005) × 150` とすると、**730 時間で約 3,843 円、40 時間で約 211 円**。端数時間の切り上げや負荷・アドレス数で変わる。
 
-既存の[公開ゾーン](https://aws.amazon.com/route53/pricing/)を使う場合、ゾーン固定費の増分は 0。別に 1 ゾーンを月 0.50 USD と見込む場合のみ約 75 円を加える。非エクスポートの公開 ACM と無料枠内の CloudFront は追加 0 円と仮定する。S3 保存・リクエスト、DNS クエリ、配信・転送、無効化、税、ドメイン取得・更新は別途。既存の ECS、タスク IPv4、Cloud Map、RDS 等は含めない。希望数 0 でも ALB の課金は続く。ALB 削除後もゾーン、S3、CloudFront 等の費用は残り得る。
+既存の[公開ゾーン](https://aws.amazon.com/route53/pricing/)を使う場合、ゾーン固定費の増分は 0。別に 1 ゾーンを月 0.50 USD と見込む場合のみ約 75 円を加える。非エクスポートの公開 ACM と無料枠内の CloudFront は追加 0 円と仮定する。S3 保存・リクエスト、DNS クエリ、配信・転送、無効化、税、ドメイン取得・更新は別途。既存の ECS、タスク IPv4、Cloud Map、RDS 等は含めない。希望数 0 でも ALB の課金は続く。ALB 削除後もゾーン、S3 の過去版、管理画面専用の KMS 鍵、CloudFront 等の費用は残り得る。

@@ -63,8 +63,13 @@ api_allowed_cidrs      = []
 
 track_django_allowed_hosts   = ""
 
-# 管理画面の公開時は実際の HTTPS オリジン、メール内リンクの検証時は Dashboard の URL を設定する。
-root_front_url            = "https://admin.example.com"
+# 公開証明書を準備してから管理画面用の専用 S3 と CloudFront を作成する。
+# 配布・疎通確認後に Alias を公開する。停止時もデータを保持するため enable_root_front は維持する。
+enable_root_front      = false
+publish_root_front_dns = false
+root_front_url         = "" # 既存の HTTPS オリジンを使う移行期間だけ明示
+
+# メール内リンクの検証用
 health_info_dashboard_url = ""
 
 # Batch 専用。初回は仮タグとし、実行前に今回の image-uri.txt のタグへ手動で更新する。

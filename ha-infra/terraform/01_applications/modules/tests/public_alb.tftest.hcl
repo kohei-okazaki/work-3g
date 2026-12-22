@@ -37,6 +37,17 @@ mock_provider "aws" {
       ]
     }
   }
+  mock_resource "aws_cloudfront_function" {
+    defaults = { arn = "arn:aws:cloudfront::123456789012:function/root-front" }
+  }
+  mock_resource "aws_cloudfront_distribution" {
+    defaults = {
+      id             = "EDISTRIBUTION"
+      arn            = "arn:aws:cloudfront::123456789012:distribution/EDISTRIBUTION"
+      domain_name    = "example.cloudfront.net"
+      hosted_zone_id = "ZCLOUDFRONT"
+    }
+  }
   mock_resource "aws_lb" {
     defaults = {
       arn      = "arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:loadbalancer/app/example/1234567890abcdef"
@@ -346,6 +357,49 @@ run "restart_with_admin_only" {
       local.dashboard_image_uri == "registry.example/test:dev-dashboard" && aws_ecs_service.dashboard.desired_count == 1
     )
     error_message = "再開時に対象ホストだけを復元してください。"
+  }
+}
+
+run "serve_root_front_with_alb" {
+  command = apply
+  variables {
+    enable_root_front      = true
+    publish_root_front_dns = true
+    publish_alb_dns        = true
+    root_api_allowed_cidrs = ["192.0.2.4/32"]
+  }
+
+  assert {
+    condition = (
+      keys(output.public_endpoints) == ["dashboard", "root_api", "root_front"] &&
+      output.root_front_url == "https://root.dev.example.com" &&
+      output.root_front_bucket_name != output.app_data_bucket_name &&
+      one([for env in local.root_api_environment : env.value if env.name == "FRONT_URL"]) == output.root_front_url &&
+      aws_cloudfront_distribution.root_front[0].viewer_certificate[0].acm_certificate_arn == output.cloudfront_certificate_arn
+    )
+    error_message = "管理 API の許可オリジンと米国東部の検証済み証明書を新しい管理画面に合わせてください。"
+  }
+}
+
+run "keep_root_front_without_alb" {
+  command = apply
+  variables {
+    enable_public_alb      = false
+    enable_root_front      = true
+    publish_root_front_dns = true
+    publish_alb_dns        = true
+  }
+
+  assert {
+    condition = (
+      length(aws_lb.public) == 0 && length(aws_route53_record.alb) == 0 &&
+      output.public_endpoints == { root_front = "https://root.dev.example.com" } &&
+      output.root_front_bucket_name == run.serve_root_front_with_alb.root_front_bucket_name &&
+      output.root_front_distribution_id == run.serve_root_front_with_alb.root_front_distribution_id &&
+      output.root_front_kms_key_arn == run.serve_root_front_with_alb.root_front_kms_key_arn &&
+      length(aws_route53_record.root_front) == 2
+    )
+    error_message = "ALB 停止後も管理画面の配信先・鍵・Alias を維持してください。"
   }
 }
 

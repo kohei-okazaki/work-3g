@@ -1,6 +1,6 @@
 # dev の HTTPS 移行方針と受入条件
 
-[親 Issue #1293](https://github.com/kohei-okazaki/work-3g/issues/1293) のうち、[No.1 #1380](https://github.com/kohei-okazaki/work-3g/issues/1380) では通信経路の調査と設計までを行う。[移行計画](plan.md) に現行値と後続の設定名、[作業・検証一覧](tasks.md) に担当と実機確認をまとめた。[No.2 #1381](https://github.com/kohei-okazaki/work-3g/issues/1381) では AC-01 の証明書準備と DNS 検証を実装。[No.3 #1382](https://github.com/kohei-okazaki/work-3g/issues/1382) では [共有 ALB と ECS の接続](../../../../ha-infra/terraform/01_applications/modules/public_alb.tf)、タスクへの直接受信廃止、ALB と公開 Alias の切り替えを実装。AWS 反映と公開入口の切替は未実施。
+[親 Issue #1293](https://github.com/kohei-okazaki/work-3g/issues/1293) のうち、[No.1 #1380](https://github.com/kohei-okazaki/work-3g/issues/1380) では通信経路の調査と設計までを行う。[移行計画](plan.md) に現行値と後続の設定名、[作業・検証一覧](tasks.md) に担当と実機確認をまとめた。[No.2 #1381](https://github.com/kohei-okazaki/work-3g/issues/1381) では AC-01 の証明書準備と DNS 検証を実装。[No.3 #1382](https://github.com/kohei-okazaki/work-3g/issues/1382) では [共有 ALB と ECS の接続](../../../../ha-infra/terraform/01_applications/modules/public_alb.tf)、タスクへの直接受信廃止、ALB と公開 Alias の切り替えを実装。[No.4 #1383](https://github.com/kohei-okazaki/work-3g/issues/1383) で [CloudFront と専用 S3](../../../../ha-infra/terraform/01_applications/modules/root_front.tf) を定義した。AWS 反映と公開入口の切替は未実施。
 
 ## 守る境界
 
@@ -23,7 +23,7 @@
 
 ## 対象外と残るリスク
 
-公開サブネットと送信用 IPv4 は維持する。Private Subnet 化、NAT Gateway、新規 VPC Endpoint、WAF、Shield Advanced は導入しない。SG 設定の逸脱やアプリ層の過負荷には継続的な監視と別途の防御検討が必要。
+公開サブネットと送信用 IPv4 は維持する。Private Subnet 化、NAT Gateway、新規 VPC Endpoint、WAF、Shield Advanced は導入しない。配信有効時の Trivy は WAF 未設定を High と判定する。配布保留とし、[検証記録](tasks.md#no4-の確認記録)に残す。SG 設定の逸脱やアプリ層の過負荷には継続的な監視と別途の防御検討が必要。
 
 ALB からタスク、タスク間、local の HTTP には通信の秘匿性がない。署名は本文を暗号化しない。内部の再暗号化、Service Connect、mTLS、Private CA、local の HTTPS 化は別課題。RDS の `REQUIRED` は接続先の身元を検証しないため、将来は RDS CA の配布・更新、信頼ストア、接続名と証明書の一致を確認して `VERIFY_IDENTITY` を検討する。[Connector/J の TLS モード](https://dev.mysql.com/doc/connector-j/en/connector-j-connp-props-security.html)
 
