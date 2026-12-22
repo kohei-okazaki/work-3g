@@ -139,58 +139,69 @@ resource "aws_security_group_rule" "db_from_bastion" {
   description              = "Allow MySQL from bastion host"
 }
 
-resource "aws_security_group" "dashboard_ingress" {
-  name        = "${local.resource_prefix}-dashboard-web-sg"
-  description = "Internet ingress for ha-dashboard without ALB"
+# Batch の送信は既存の共有 SG で制限し、呼び出し元の識別には専用 SG を使う。
+resource "aws_security_group" "batch_client" {
+  name        = "${local.resource_prefix}-batch-client-sg"
+  description = "Identify Batch as an internal API client"
   vpc_id      = aws_vpc.main.id
-
-  egress = []
+  egress      = []
 }
 
-resource "aws_security_group_rule" "dashboard_public_ingress" {
-  type              = "ingress"
-  security_group_id = aws_security_group.dashboard_ingress.id
-  cidr_blocks       = ["0.0.0.0/0"]
-  from_port         = local.dashboard_container_port
-  to_port           = local.dashboard_container_port
-  protocol          = "tcp"
-  description       = "Allow direct web access to ha-dashboard"
+resource "aws_security_group" "dashboard_ingress" {
+  name        = "${local.resource_prefix}-dashboard-web-sg"
+  description = "Dashboard tasks behind the shared ALB"
+  vpc_id      = aws_vpc.main.id
+
+  # 既存 SG の説明文だけの変更による置換を避ける。通信制御はルールで管理する。
+  lifecycle {
+    ignore_changes = [description]
+  }
+
+  egress = []
 }
 
 resource "aws_security_group" "api_task" {
   name        = "${local.resource_prefix}-api-task-sg"
-  description = "Ingress for ha-api tasks from internet and ha-dashboard"
+  description = "API tasks for Dashboard, Batch and the optional shared ALB"
   vpc_id      = aws_vpc.main.id
 
+  # 既存 SG の説明文だけの変更による置換を避ける。通信制御はルールで管理する。
+  lifecycle {
+    ignore_changes = [description]
+  }
+
   egress = []
-}
-
-resource "aws_security_group_rule" "api_public_ingress" {
-  count = var.api_public_allowed_cidr != "" ? 1 : 0
-
-  type              = "ingress"
-  security_group_id = aws_security_group.api_task.id
-  cidr_blocks       = [var.api_public_allowed_cidr]
-  from_port         = local.api_container_port
-  to_port           = local.api_container_port
-  protocol          = "tcp"
-  description       = "Allow direct external access to ha-api"
 }
 
 resource "aws_security_group_rule" "api_from_dashboard" {
   type                     = "ingress"
   security_group_id        = aws_security_group.api_task.id
-  source_security_group_id = aws_security_group.internal_app_client.id
+  source_security_group_id = aws_security_group.dashboard_ingress.id
   from_port                = local.api_container_port
   to_port                  = local.api_container_port
   protocol                 = "tcp"
   description              = "Allow ha-dashboard to call ha-api"
 }
 
+resource "aws_security_group_rule" "api_from_batch" {
+  type                     = "ingress"
+  security_group_id        = aws_security_group.api_task.id
+  source_security_group_id = aws_security_group.batch_client.id
+  from_port                = local.api_container_port
+  to_port                  = local.api_container_port
+  protocol                 = "tcp"
+  description              = "Allow Batch to call ha-api"
+}
+
 resource "aws_security_group" "track_task" {
   name        = "${local.resource_prefix}-track-task-sg"
-  description = "Ingress for ha-track tasks from internal app services and optional external clients"
+  description = "Track tasks for Batch"
   vpc_id      = aws_vpc.main.id
+
+  # 既存 SG の説明文だけの変更による置換を避ける。通信制御はルールで管理する。
+  lifecycle {
+    ignore_changes = [description]
+  }
 
   egress {
     description     = "HTTPS to DynamoDB, S3 and approved ECS destinations"
@@ -205,51 +216,74 @@ resource "aws_security_group" "track_task" {
 resource "aws_security_group_rule" "track_from_internal_app" {
   type                     = "ingress"
   security_group_id        = aws_security_group.track_task.id
-  source_security_group_id = aws_security_group.internal_app_client.id
+  source_security_group_id = aws_security_group.batch_client.id
   from_port                = local.track_container_port
   to_port                  = local.track_container_port
   protocol                 = "tcp"
   description              = "Allow internal app services to call ha-track"
 }
 
-resource "aws_security_group_rule" "track_public_ingress" {
-  count = var.track_public_allowed_cidr != "" ? 1 : 0
-
-  type              = "ingress"
-  security_group_id = aws_security_group.track_task.id
-  cidr_blocks       = [var.track_public_allowed_cidr]
-  from_port         = local.track_container_port
-  to_port           = local.track_container_port
-  protocol          = "tcp"
-  description       = "Allow direct external access to ha-track"
-}
-
 resource "aws_security_group" "root_api_task" {
   name        = "${local.resource_prefix}-root-api-task-sg"
-  description = "Ingress for ha-root API tasks from internet and internal app services"
+  description = "Root API tasks for Batch and the optional shared ALB"
   vpc_id      = aws_vpc.main.id
 
+  # 既存 SG の説明文だけの変更による置換を避ける。通信制御はルールで管理する。
+  lifecycle {
+    ignore_changes = [description]
+  }
+
   egress = []
-}
-
-resource "aws_security_group_rule" "root_api_public_ingress" {
-  count = var.root_api_public_allowed_cidr != "" ? 1 : 0
-
-  type              = "ingress"
-  security_group_id = aws_security_group.root_api_task.id
-  cidr_blocks       = [var.root_api_public_allowed_cidr]
-  from_port         = local.root_api_container_port
-  to_port           = local.root_api_container_port
-  protocol          = "tcp"
-  description       = "Allow direct external access to ha-root API"
 }
 
 resource "aws_security_group_rule" "root_api_from_internal_app" {
   type                     = "ingress"
   security_group_id        = aws_security_group.root_api_task.id
-  source_security_group_id = aws_security_group.internal_app_client.id
+  source_security_group_id = aws_security_group.batch_client.id
   from_port                = local.root_api_container_port
   to_port                  = local.root_api_container_port
   protocol                 = "tcp"
   description              = "Allow internal app services to call ha-root API"
+}
+
+resource "aws_security_group" "public_alb" {
+  count = var.enable_public_alb ? 1 : 0
+
+  name        = "${local.resource_prefix}-public-alb-sg"
+  description = "Shared public ALB"
+  vpc_id      = aws_vpc.main.id
+
+  dynamic "ingress" {
+    for_each = [80, 443]
+    content {
+      description = "Approved IPv4 clients"
+      protocol    = "tcp"
+      from_port   = ingress.value
+      to_port     = ingress.value
+      cidr_blocks = var.alb_ingress_cidrs
+    }
+  }
+
+  dynamic "egress" {
+    for_each = local.alb_services
+    content {
+      description     = "HTTP and health checks to ${egress.key}"
+      protocol        = "tcp"
+      from_port       = egress.value.port
+      to_port         = egress.value.port
+      security_groups = [egress.value.security_group_id]
+    }
+  }
+}
+
+resource "aws_security_group_rule" "from_public_alb" {
+  for_each = local.alb_services
+
+  type                     = "ingress"
+  description              = "HTTP and health checks from the shared ALB"
+  security_group_id        = each.value.security_group_id
+  source_security_group_id = aws_security_group.public_alb[0].id
+  protocol                 = "tcp"
+  from_port                = each.value.port
+  to_port                  = each.value.port
 }

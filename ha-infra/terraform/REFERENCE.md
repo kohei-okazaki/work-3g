@@ -22,7 +22,10 @@
   - `ha-api` / `ha-root-api` / `ha-track` 用Cloud Map service（管理 API のサービス検出名は `ha-root` を維持）
 - [公開証明書](README.md#公開証明書の準備)（任意）
   - 東京の ALB 用と米国東部（バージニア北部）の CloudFront 用 ACM 証明書。既存 ARN 指定時はその側の発行を省く。
-  - 既存の Route 53 公開ゾーンに新規発行分の検証 CNAME のみを作成。公開ゾーンと配信用 Alias は作成しない。
+  - 既存の Route 53 公開ゾーンに新規発行分の検証 CNAME を作成。証明書と検証レコードは ALB 停止中も維持する。
+- [共有 ALB](README.md#共有-alb-の切り替え)（任意）
+  - 公開サブネット 2 AZ 以上に最大 1 台。Host・接続元・パスを 80 と 443 の両方で照合し、対象ごとに IP 型 TG を用意する。公開 A Alias は `publish_alb_dns` で追加する。
+  - `public_alb_enabled` は作成状態、`public_fqdns` は設定名、`public_endpoints` は公開 Alias のある URL を示す。停止中にタスク IP を出力することはない。
 - コンテナイメージ
   - `ha-dashboard` / `ha-api` / `ha-root-api` / `ha-track` / `ha-batch` 用ECR repository
   - 各ECR repositoryの未タグイメージをpushから1日後に削除するLifecycle Policy
@@ -61,9 +64,11 @@ RDS用Security GroupはMySQLの接続元だけを許可し、送信ルールは�
 | `internal_app_client` | API・管理API・Trackのグループ宛てにそれぞれのHTTPポート。S3と `ecs`・`java` の宛先にTCP 443 |
 | `track_task` | DynamoDB、S3と `ecs` の宛先にTCP 443 |
 | `bastion` | RDS宛てにTCP 3306、パッケージ取得用のS3にTCP 80・443、`bastion` の宛先にTCP 443 |
+| `public_alb` | 公開対象のタスク SG 宛て TCP 80。監視も同じポートを使う |
+| `batch_client` | 送信ルールなし。Batch を識別するために付与する |
 | `dashboard_ingress`、`api_task`、`root_api_task` | 送信ルールなし。Javaタスクは上記の共有グループから送信 |
 
-[アプリ基盤](01_applications/modules/tests/)と[分析基盤](02_analytics/modules/tests/)では、AWS Provider をモックして送信規則、暗号化と鍵の利用権限、希望数、配布済みタグ、分析のスキャン上限を検証する。アプリ基盤のテストは隔離したモック内で作成・更新・削除まで行う。[dev のテスト](01_applications/modules/tests/dev_lifecycle.tftest.hcl)では RDS と KMS の置換、S3 の削除条件も検証する。リポジトリルートから Bash で実行する。
+[アプリ基盤](01_applications/modules/tests/)と[分析基盤](02_analytics/modules/tests/)では、AWS Provider をモックして送信規則、暗号化と鍵の利用権限、希望数、配布済みタグ、分析のスキャン上限を検証する。アプリ基盤のテストは隔離したモック内で作成・更新・削除まで行う。[共有 ALB のテスト](01_applications/modules/tests/public_alb.tftest.hcl)で公開範囲、直接受信の禁止、停止・再開と配布済みイメージの維持を確認する。[dev のテスト](01_applications/modules/tests/dev_lifecycle.tftest.hcl)では RDS と KMS の置換、S3 の削除条件も検証する。リポジトリルートから Bash で実行する。
 
 ```bash
 (

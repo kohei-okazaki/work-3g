@@ -8,7 +8,7 @@
 
 - [x] [No.1 #1380](https://github.com/kohei-okazaki/work-3g/issues/1380) Phase 0。基準コミット、通信表、構成図、入力と出力、移行・切り戻し、費用前提を記録。AC-01〜07 の設計のみ。
 - [x] [No.2 #1381](https://github.com/kohei-okazaki/work-3g/issues/1381) Phase 1。[dev](../../../../ha-infra/terraform/01_applications/environments/dev/) と [modules](../../../../ha-infra/terraform/01_applications/modules/) の Provider、既存公開ゾーン参照、両 ACM を実装。新規・既存 ARN・検証レコード重複・入力不足・別リージョンを検証。AC-01。
-- [ ] [No.3 #1382](https://github.com/kohei-okazaki/work-3g/issues/1382) Phase 2・3・7。No.2 後に ALB、SG、ECS、Alias、出力と旧変数を変更。[Terraform テスト](../../../../ha-infra/terraform/01_applications/modules/tests/)で初回・更新・ON/OFF・希望数・API 公開有無・管理 CIDR 空を組み合わせる。AC-01・AC-02・AC-05・AC-06。
+- [x] [No.3 #1382](https://github.com/kohei-okazaki/work-3g/issues/1382) Phase 2・3・7。ALB、SG、ECS、Alias、出力と旧変数を変更。[Terraform テスト](../../../../ha-infra/terraform/01_applications/modules/tests/)で初回・更新・ON/OFF・希望数・API 公開有無・管理 CIDR 空を組み合わせる。AC-01・AC-02・AC-05・AC-06。
 - [ ] [No.4 #1383](https://github.com/kohei-okazaki/work-3g/issues/1383) Phase 4。No.2 後に配布先を決定。S3・OAC・CloudFront・Alias と [SPA](../../../../ha-root-front/) の直リンク、欠落資材、ALB 非依存性を確認。AC-01・AC-03・AC-06。
 - [ ] [No.5 #1384](https://github.com/kohei-okazaki/work-3g/issues/1384) Phase 5。No.3 後に Dashboard、API、共通設定を変更。信頼外の Host・転送ヘッダー、Cookie、メール URL、ヘルスチェック、local の HTTP をテスト。AC-04・AC-05。
 - [ ] [No.6 #1385](https://github.com/kohei-okazaki/work-3g/issues/1385) Phase 5。No.4・5 後に管理画面と管理 API を組み合わせ、URL 拒否、CORS、セッション更新・失効、CSRF と再ログインを検証。AC-04・AC-05。
@@ -39,7 +39,7 @@
 2026-12-22、`feature/version1.0.0` の `d0282e48c` を基点に確認。AC-01 のうち [証明書と DNS 検証](../../../../ha-infra/terraform/01_applications/modules/public_certificates.tf)が対象。AWS 反映、実 State の操作、配信用 Alias の作成は行っていない。
 
 - Terraform 1.17.3、AWS Provider 6.75.0、TFLint 0.66.0 を使用。Provider は公式配布の SHA-256 と照合した Linux 版を一時ミラーから取得した。`bash ha-tools/scripts/verification/terraform.sh --verbose 01_applications` は成功。隔離したコピーで `fmt -check -recursive`、`init -backend=false`、`validate` とルート・子の TFLint を実行。変数例は一時コピーの拡張子を `.tfvars` にして書式を確認した。
-- [モックテストの手順](../../../../ha-infra/terraform/REFERENCE.md)でアプリ基盤の `terraform test` は全 33 件成功。[新規 17 件](../../../../ha-infra/terraform/01_applications/modules/tests/public_certificates.tftest.hcl)では ALB のない状態での初回計画・両リージョンの発行、既存 ARN の片側・両側指定、CNAME の重複・競合、入力不足、ゾーン不一致、リージョン違いを確認。`enable_public_alb` の ON/OFF と保持の実証は No.3 で行う。
+- [モックテストの手順](../../../../ha-infra/terraform/REFERENCE.md)でアプリ基盤の `terraform test` は全 33 件成功。[新規 17 件](../../../../ha-infra/terraform/01_applications/modules/tests/public_certificates.tftest.hcl)では ALB のない状態での初回計画・両リージョンの発行、既存 ARN の片側・両側指定、CNAME の重複・競合、入力不足、ゾーン不一致、リージョン違いを確認。`enable_public_alb` の ON/OFF と保持の実証は No.3 で実施。
 - Terraform のモックは `private_zone` の指定値を上書きできない。追加のローカル試験では Provider の Route 53 接続先をループバックに限定し、非公開ゾーンの模擬応答を返した。plan 時にデータソースの事後条件で拒否されることを確認。実際の委任、既存証明書の対象名、発行と自動更新は[利用者の確認手順](../../../../ha-infra/terraform/README.md#公開証明書の準備)に残す。
 - No.3・4 は `local.public_fqdns`、`local.alb_certificate_arn`、`local.cloudfront_certificate_arn` を参照し、証明書作成の条件を ALB の有無に連動させない。
 
@@ -54,6 +54,15 @@
 | cloudformation | 0 | 0 | 1 | 3 | 0 |
 
 変更箇所への指摘なし。Medium は [#1348 の記録](../1348/tasks.md)と同じ DynamoDB（AWS-0024）、VPC（AWS-0178）、RDS（AWS-0077・0176・0177）、S3（AWS-0090）、計算 API（AWS-0001）。既存のデータ保護・監視・API 公開設定に関わるため証明書変更には含めず、AWS 反映前に運用側で再確認する。Low はログ、DynamoDB、ECR、ECS、RDS、S3、Lambda に残る。今回の脆弱性修正・例外申請・承認・期限設定はない。
+
+## No.3 の確認記録
+
+2026-12-22、`8dc33d3db` からの差分を対象に、[切替手順](../../../../ha-infra/terraform/README.md#共有-alb-の切り替え)と [ALB のモックテスト](../../../../ha-infra/terraform/01_applications/modules/tests/public_alb.tftest.hcl)を照合した。
+
+- `bash ha-tools/scripts/verification/terraform.sh 01_applications` で Terraform 1.17.3 の fmt、バックエンドを無効にした初期化と validate、TFLint 0.66.0 の dev・子モジュール検査が成功。旧入力の移行チェックは ALB 無効時も作成する VPC の事前条件に置いた。
+- [隔離コピーの手順](../../../../ha-infra/terraform/REFERENCE.md)で AWS Provider 6.75.0 のモックテスト 49 件が成功。新規 16 件で希望数 0、管理 API 非公開、全対象公開、停止、再開、旧入力・証明書不足・許可範囲外・分割 CIDR による全 IPv4 許可の拒否を確認。モック出力では全 4 段階でタスク用 SG 7 個に CIDR による直接受信がなく、ECS サービス・Cloud Map・証明書・検証 CNAME など 25 件の ID が同一だった。
+- 実 State の plan、AWS 反映、実通信は未実施。切り替え前に配布中イメージと希望数、ECS・SG の置換有無、Alias と ECS 登録の依存順を確認する。No.4 は管理画面の配信を ALB から独立させる。No.5 は Dashboard の `/healthz` を実装し、No.5・6 は両 API の `/actuator/health/liveness` と併せて認証なしの 200、起動猶予、転送ヘッダーを確認する。No.7 は Batch の起動時に専用 SG が付くことを確認する。
+- `python3 ha-tools/scripts/verification/security.py iac`（Trivy 0.77.0）は初回・再検査とも終了コード 0。`target/security/` の JSON・XML に記録。対象と重要度別件数は No.2 の表と同じ。新規指摘なし。既存の Medium は今回の公開入口の範囲外で、反映前にデータ保護・監視・計算 API の対策要否を再確認する。Low も同じ対象に残る。例外承認・期限設定はない。
 
 ## 利用者による AWS 確認
 

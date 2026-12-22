@@ -86,6 +86,82 @@ variable "existing_cloudfront_certificate_arn" {
   }
 }
 
+variable "enable_public_alb" {
+  description = "既存の公開サブネットに共有 ALB を作成する"
+  type        = bool
+  default     = false
+  nullable    = false
+
+  validation {
+    condition     = !var.enable_public_alb || (var.enable_public_certificates && var.az_count >= 2 && length(var.alb_ingress_cidrs) > 0)
+    error_message = "共有 ALB には公開証明書、2 AZ 以上と alb_ingress_cidrs が必要です。"
+  }
+
+  validation {
+    condition = alltrue([for count in local.api_ipv4_counts : count < pow(2, 32)]) && (
+      !var.enable_public_alb || alltrue([
+        for block in flatten(local.api_ipv4_ranges) : anytrue([
+          for allowed in var.alb_ingress_cidrs : try(
+            block.prefix >= tonumber(split("/", allowed)[1]) &&
+            cidrhost("${block.address}/${split("/", allowed)[1]}", 0) == cidrhost(allowed, 0), false
+          )
+        ])
+      ])
+    )
+    error_message = "管理 API と一般 API の全 IPv4 許可は禁止です。ALB 有効時は alb_ingress_cidrs の範囲内で指定してください。"
+  }
+}
+
+variable "publish_alb_dns" {
+  description = "ALB 有効時に対象ホストの公開 Alias を作成する"
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
+variable "alb_ingress_cidrs" {
+  description = "ALB と Dashboard に接続を許可する IPv4 CIDR"
+  type        = set(string)
+  default     = []
+  nullable    = false
+
+  validation {
+    condition = alltrue([
+      for cidrs in [var.alb_ingress_cidrs, var.root_api_allowed_cidrs, var.api_allowed_cidrs] :
+      length(cidrs) <= 30 && alltrue([
+        for cidr in cidrs : can(cidrnetmask(cidr)) && try(cidrsubnet(cidr, 0, 0) == cidr, false)
+      ])
+    ])
+    error_message = "各許可リストはネットワークアドレス形式の IPv4 CIDR を最大 30 件まで指定してください。"
+  }
+}
+
+variable "root_api_allowed_cidrs" {
+  description = "管理 API を利用する IPv4 CIDR。空なら非公開"
+  type        = set(string)
+  default     = []
+  nullable    = false
+}
+
+variable "enable_public_api" {
+  description = "一般 API を ALB の公開対象に含める"
+  type        = bool
+  default     = false
+  nullable    = false
+
+  validation {
+    condition     = !var.enable_public_api || length(var.api_allowed_cidrs) > 0
+    error_message = "一般 API の公開には api_allowed_cidrs が必要です。"
+  }
+}
+
+variable "api_allowed_cidrs" {
+  description = "一般 API を利用する IPv4 CIDR"
+  type        = set(string)
+  default     = []
+  nullable    = false
+}
+
 variable "project_name" {
   description = "プロジェクト名"
   type        = string
@@ -257,9 +333,10 @@ variable "api_desired_count" {
 }
 
 variable "api_public_allowed_cidr" {
-  description = "ha-apiのパブリックタスクIPへの直接呼び出しを許可するCIDR。空の場合は外部からのインバウンドを無効化します。"
+  description = "旧タスク直接公開用。移行確認のため空文字だけを受け付ける"
   type        = string
-  default     = "0.0.0.0/0"
+  default     = ""
+  nullable    = false
 }
 
 variable "track_desired_count" {
@@ -269,9 +346,10 @@ variable "track_desired_count" {
 }
 
 variable "track_public_allowed_cidr" {
-  description = "ha-trackのパブリックタスクIPへの直接呼び出しを許可するCIDR。空の場合は外部からのインバウンドを無効化します。"
+  description = "旧タスク直接公開用。移行確認のため空文字だけを受け付ける"
   type        = string
   default     = ""
+  nullable    = false
 }
 
 variable "track_django_allowed_hosts" {
@@ -287,9 +365,10 @@ variable "root_api_desired_count" {
 }
 
 variable "root_api_public_allowed_cidr" {
-  description = "ha-root-apiのパブリックタスクIPへの直接呼び出しを許可するCIDR。空の場合は外部からのインバウンドを無効化します。"
+  description = "旧タスク直接公開用。移行確認のため空文字だけを受け付ける"
   type        = string
-  default     = "0.0.0.0/0"
+  default     = ""
+  nullable    = false
 }
 
 variable "root_front_url" {

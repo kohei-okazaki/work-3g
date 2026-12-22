@@ -39,6 +39,48 @@ variable "existing_cloudfront_certificate_arn" {
   nullable    = false
 }
 
+variable "enable_public_alb" {
+  description = "既存の公開サブネットに共有 ALB を作成する"
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
+variable "publish_alb_dns" {
+  description = "ALB 有効時に対象ホストの公開 Alias を作成する"
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
+variable "alb_ingress_cidrs" {
+  description = "ALB と Dashboard に接続を許可する IPv4 CIDR"
+  type        = set(string)
+  default     = []
+  nullable    = false
+}
+
+variable "root_api_allowed_cidrs" {
+  description = "管理 API を利用する IPv4 CIDR。空なら非公開"
+  type        = set(string)
+  default     = []
+  nullable    = false
+}
+
+variable "enable_public_api" {
+  description = "一般 API を ALB の公開対象に含める"
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
+variable "api_allowed_cidrs" {
+  description = "一般 API を利用する IPv4 CIDR"
+  type        = set(string)
+  default     = []
+  nullable    = false
+}
+
 variable "project_name" {
   description = "プロジェクト名"
   type        = string
@@ -199,9 +241,10 @@ variable "api_desired_count" {
 }
 
 variable "api_public_allowed_cidr" {
-  description = "ha-apiのパブリックタスクIPへの直接呼び出しを許可するCIDR。空の場合は外部からのインバウンドを無効化します。"
+  description = "旧タスク直接公開用。移行確認のため空文字だけを受け付ける"
   type        = string
-  default     = "0.0.0.0/0"
+  default     = ""
+  nullable    = false
 }
 
 variable "track_desired_count" {
@@ -211,9 +254,10 @@ variable "track_desired_count" {
 }
 
 variable "track_public_allowed_cidr" {
-  description = "ha-trackのパブリックタスクIPへの直接呼び出しを許可するCIDR。空の場合は外部からのインバウンドを無効化します。"
+  description = "旧タスク直接公開用。移行確認のため空文字だけを受け付ける"
   type        = string
   default     = ""
+  nullable    = false
 }
 
 variable "track_django_allowed_hosts" {
@@ -229,9 +273,10 @@ variable "root_api_desired_count" {
 }
 
 variable "root_api_public_allowed_cidr" {
-  description = "ha-root-apiのパブリックタスクIPへの直接呼び出しを許可するCIDR。空の場合は外部からのインバウンドを無効化します。"
+  description = "旧タスク直接公開用。移行確認のため空文字だけを受け付ける"
   type        = string
-  default     = "0.0.0.0/0"
+  default     = ""
+  nullable    = false
 }
 
 variable "root_front_url" {

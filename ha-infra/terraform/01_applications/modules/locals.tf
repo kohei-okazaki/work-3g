@@ -8,6 +8,26 @@ data "aws_partition" "current" {}
 
 data "aws_region" "current" {}
 
+# API ごとに許可した IPv4 アドレス数を数える。より広い CIDR に含まれる範囲は二重に数えない。
+locals {
+  api_ipv4_ranges = [
+    for cidrs in [var.root_api_allowed_cidrs, var.api_allowed_cidrs] : [
+      for cidr in cidrs : {
+        address = split("/", cidr)[0]
+        prefix  = tonumber(split("/", cidr)[1])
+      } if can(cidrnetmask(cidr))
+    ]
+  ]
+  api_ipv4_counts = [
+    for ranges in local.api_ipv4_ranges : sum(concat([0], [
+      for block in ranges : pow(2, 32 - block.prefix) if !anytrue([
+        for parent in ranges : parent.prefix < block.prefix &&
+        cidrhost("${block.address}/${parent.prefix}", 0) == parent.address
+      ])
+    ]))
+  ]
+}
+
 # アプリ基盤用変数
 locals {
   resource_prefix    = "${var.project_name}-${var.app_env}"

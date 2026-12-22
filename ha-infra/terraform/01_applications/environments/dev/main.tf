@@ -12,6 +12,13 @@ module "application" {
   existing_alb_certificate_arn        = var.existing_alb_certificate_arn
   existing_cloudfront_certificate_arn = var.existing_cloudfront_certificate_arn
 
+  enable_public_alb      = var.enable_public_alb
+  publish_alb_dns        = var.publish_alb_dns
+  alb_ingress_cidrs      = var.alb_ingress_cidrs
+  root_api_allowed_cidrs = var.root_api_allowed_cidrs
+  enable_public_api      = var.enable_public_api
+  api_allowed_cidrs      = var.api_allowed_cidrs
+
   project_name                         = var.project_name
   app_env                              = var.app_env
   allow_dev_bucket_cleanup             = var.allow_dev_bucket_cleanup

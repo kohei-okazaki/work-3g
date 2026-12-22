@@ -2,6 +2,22 @@ resource "aws_vpc" "main" {
   cidr_block           = var.vpc_cidr
   enable_dns_hostnames = true
   enable_dns_support   = true
+
+  # ALB を作らない場合も、旧タスク直接公開設定の移行漏れを検出する。
+  lifecycle {
+    precondition {
+      condition     = var.api_public_allowed_cidr == ""
+      error_message = "api_public_allowed_cidr を削除してください。一般 API の公開には enable_public_api と api_allowed_cidrs を使用してください。"
+    }
+    precondition {
+      condition     = var.track_public_allowed_cidr == ""
+      error_message = "track_public_allowed_cidr を削除してください。Track は内部通信専用です。"
+    }
+    precondition {
+      condition     = var.root_api_public_allowed_cidr == ""
+      error_message = "root_api_public_allowed_cidr を削除してください。管理 API の公開には root_api_allowed_cidrs を使用してください。"
+    }
+  }
 }
 
 resource "aws_internet_gateway" "main" {

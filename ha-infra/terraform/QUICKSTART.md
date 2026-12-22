@@ -12,6 +12,7 @@
 ## 1. ローカルで準備する
 
 - 公開証明書を使う場合だけ [既存ゾーンと ACM の設定](README.md#公開証明書の準備)を行う。既定は無効。
+- **既存の直接受信は廃止される。** [共有 ALB の切り替え](README.md#共有-alb-の切り替え)に従い、旧 `*_public_allowed_cidr` を除き、Batch の起動設定を更新する。ALB は既定で OFF。No.5・6 の対応と監視先の確認後に有効化し、正常性を確認してから Alias を公開する。検証後は Alias、ALB の順に停止し、証明書と検証 CNAME を残す。
 - 初回のみ [state 用 S3・権限・Parameter Store](README.md#事前準備初回のみ) を設定する。
 - 各基盤の `environments/dev` に `terraform.tfvars` がなければ `terraform.tfvars.example` をコピーして作成する。
 - アプリ側の `terraform.tfvars` で `db_master_password_parameter_version` を設定し、同じフォルダに [`https-egress.auto.tfvars.json`](README.md#https送信先の設定) を作成する。

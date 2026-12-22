@@ -13,6 +13,22 @@ output "cloudfront_certificate_arn" {
   depends_on = [data.aws_route53_zone.public]
 }
 
+output "public_alb_enabled" {
+  value = var.enable_public_alb
+}
+
+output "alb_dns_name" {
+  value = one(aws_lb.public[*].dns_name)
+}
+
+output "target_group_arns" {
+  value = { for name, group in aws_lb_target_group.public : name => group.arn }
+}
+
+output "public_endpoints" {
+  value = { for name, record in aws_route53_record.alb : name => "https://${local.public_fqdns[name]}${local.alb_services[name].base_path}" }
+}
+
 output "vpc_id" {
   value = aws_vpc.main.id
 }
@@ -185,10 +201,6 @@ output "api_desired_count" {
   value = var.api_desired_count
 }
 
-output "api_public_allowed_cidr" {
-  value = var.api_public_allowed_cidr != "" ? var.api_public_allowed_cidr : "disabled"
-}
-
 output "api_start_command" {
   value = "aws ecs update-service --cluster ${aws_ecs_cluster.main.name} --service ${aws_ecs_service.api.name} --desired-count 1"
 }
@@ -209,16 +221,8 @@ output "track_desired_count" {
   value = var.track_desired_count
 }
 
-output "track_public_allowed_cidr" {
-  value = var.track_public_allowed_cidr != "" ? var.track_public_allowed_cidr : "disabled"
-}
-
 output "track_start_command" {
   value = "aws ecs update-service --cluster ${aws_ecs_cluster.main.name} --service ${aws_ecs_service.track.name} --desired-count 1"
-}
-
-output "track_public_url_command" {
-  value = "CLUSTER_NAME=${aws_ecs_cluster.main.name} && SERVICE_NAME=${aws_ecs_service.track.name} && TASK_ARN=$(aws ecs list-tasks --cluster \"$CLUSTER_NAME\" --service-name \"$SERVICE_NAME\" --query 'taskArns[0]' --output text) && ENI_ID=$(aws ecs describe-tasks --cluster \"$CLUSTER_NAME\" --tasks \"$TASK_ARN\" --query 'tasks[0].attachments[0].details[?name==`networkInterfaceId`].value' --output text) && PUBLIC_IP=$(aws ec2 describe-network-interfaces --network-interface-ids \"$ENI_ID\" --query 'NetworkInterfaces[0].Association.PublicIp' --output text) && echo \"http://$${PUBLIC_IP}/api/\""
 }
 
 output "root_api_service_name" {
@@ -237,16 +241,8 @@ output "root_api_desired_count" {
   value = var.root_api_desired_count
 }
 
-output "root_api_public_allowed_cidr" {
-  value = var.root_api_public_allowed_cidr != "" ? var.root_api_public_allowed_cidr : "disabled"
-}
-
 output "root_api_start_command" {
   value = "aws ecs update-service --cluster ${aws_ecs_cluster.main.name} --service ${aws_ecs_service.root_api.name} --desired-count 1"
-}
-
-output "root_api_public_url_command" {
-  value = "CLUSTER_NAME=${aws_ecs_cluster.main.name} && SERVICE_NAME=${aws_ecs_service.root_api.name} && TASK_ARN=$(aws ecs list-tasks --cluster \"$CLUSTER_NAME\" --service-name \"$SERVICE_NAME\" --query 'taskArns[0]' --output text) && ENI_ID=$(aws ecs describe-tasks --cluster \"$CLUSTER_NAME\" --tasks \"$TASK_ARN\" --query 'tasks[0].attachments[0].details[?name==`networkInterfaceId`].value' --output text) && PUBLIC_IP=$(aws ec2 describe-network-interfaces --network-interface-ids \"$ENI_ID\" --query 'NetworkInterfaces[0].Association.PublicIp' --output text) && echo \"http://$${PUBLIC_IP}/api/root/\""
 }
 
 output "root_front_url" {
@@ -262,7 +258,7 @@ output "batch_log_group_name" {
 }
 
 output "batch_run_command" {
-  value = "JOB_NAME=healthCheckBatchJob; RUN_ID=$(date +%Y%m%d%H%M%S%N); aws ecs run-task --cluster ${aws_ecs_cluster.main.name} --launch-type FARGATE --task-definition ${aws_ecs_task_definition.batch.arn} --network-configuration 'awsvpcConfiguration={subnets=[${join(",", aws_subnet.public[*].id)}],securityGroups=[${aws_security_group.shared_db_client.id},${aws_security_group.internal_app_client.id}],assignPublicIp=ENABLED}' --overrides \"$(printf '{\\\"containerOverrides\\\":[{\\\"name\\\":\\\"BatchContainer\\\",\\\"command\\\":[\\\"--spring.batch.job.name=%s\\\",\\\"run.id=%s\\\"]}]}' \"$JOB_NAME\" \"$RUN_ID\")\""
+  value = "JOB_NAME=healthCheckBatchJob; RUN_ID=$(date +%Y%m%d%H%M%S%N); aws ecs run-task --cluster ${aws_ecs_cluster.main.name} --launch-type FARGATE --task-definition ${aws_ecs_task_definition.batch.arn} --network-configuration 'awsvpcConfiguration={subnets=[${join(",", aws_subnet.public[*].id)}],securityGroups=[${aws_security_group.shared_db_client.id},${aws_security_group.internal_app_client.id},${aws_security_group.batch_client.id}],assignPublicIp=ENABLED}' --overrides \"$(printf '{\\\"containerOverrides\\\":[{\\\"name\\\":\\\"BatchContainer\\\",\\\"command\\\":[\\\"--spring.batch.job.name=%s\\\",\\\"run.id=%s\\\"]}]}' \"$JOB_NAME\" \"$RUN_ID\")\""
 }
 
 output "db_create_database_command" {

@@ -111,6 +111,19 @@ resource "aws_ecs_service" "dashboard" {
   launch_type                        = "FARGATE"
   deployment_minimum_healthy_percent = 0
   deployment_maximum_percent         = 100
+  health_check_grace_period_seconds  = contains(keys(local.alb_services), "dashboard") ? local.alb_targets.dashboard.grace_seconds : 0
+
+  dynamic "load_balancer" {
+    for_each = lookup(aws_lb_target_group.public, "dashboard", null)[*]
+    content {
+      target_group_arn = load_balancer.value.arn
+      container_name   = local.service_containers["ha-dashboard"]
+      container_port   = local.dashboard_container_port
+    }
+  }
+
+  # ECS 登録前に転送ルールと SG を用意し、解除時は逆順にする。
+  depends_on = [aws_lb_listener_rule.https, aws_security_group_rule.from_public_alb]
 
   network_configuration {
     subnets = aws_subnet.public[*].id
@@ -195,6 +208,19 @@ resource "aws_ecs_service" "api" {
   launch_type                        = "FARGATE"
   deployment_minimum_healthy_percent = 0
   deployment_maximum_percent         = 100
+  health_check_grace_period_seconds  = contains(keys(local.alb_services), "api") ? local.alb_targets.api.grace_seconds : 0
+
+  dynamic "load_balancer" {
+    for_each = lookup(aws_lb_target_group.public, "api", null)[*]
+    content {
+      target_group_arn = load_balancer.value.arn
+      container_name   = local.service_containers["ha-api"]
+      container_port   = local.api_container_port
+    }
+  }
+
+  # ECS 登録前に転送ルールと SG を用意し、解除時は逆順にする。
+  depends_on = [aws_lb_listener_rule.https, aws_security_group_rule.from_public_alb]
 
   network_configuration {
     subnets = aws_subnet.public[*].id
@@ -383,6 +409,19 @@ resource "aws_ecs_service" "root_api" {
   launch_type                        = "FARGATE"
   deployment_minimum_healthy_percent = 0
   deployment_maximum_percent         = 100
+  health_check_grace_period_seconds  = contains(keys(local.alb_services), "root_api") ? local.alb_targets.root_api.grace_seconds : 0
+
+  dynamic "load_balancer" {
+    for_each = lookup(aws_lb_target_group.public, "root_api", null)[*]
+    content {
+      target_group_arn = load_balancer.value.arn
+      container_name   = local.service_containers["ha-root-api"]
+      container_port   = local.root_api_container_port
+    }
+  }
+
+  # ECS 登録前に転送ルールと SG を用意し、解除時は逆順にする。
+  depends_on = [aws_lb_listener_rule.https, aws_security_group_rule.from_public_alb]
 
   network_configuration {
     subnets = aws_subnet.public[*].id

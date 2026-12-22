@@ -40,7 +40,7 @@ stateは同じバケット内で分け、S3のロックファイルを使用す�
 
 ## 公開証明書の準備
 
-[アプリ基盤の設定例](01_applications/environments/dev/terraform.tfvars.example)の `enable_public_certificates` は既定で `false`。既存利用者は追加設定不要。ドメインとゾーンは両方空にするか両方指定する。証明書を有効にしない限り、ゾーン参照、証明書発行、検証レコード作成は行わない。**証明書を準備しても外部通信は HTTPS に切り替わらない。**
+[アプリ基盤の設定例](01_applications/environments/dev/terraform.tfvars.example)の `enable_public_certificates` は既定で `false`。証明書を使わない場合も[旧受信設定の移行](#移行と前提条件)が必要。ドメインとゾーンは両方空にするか両方指定する。証明書を有効にしない限り、ゾーン参照、証明書発行、検証レコード作成は行わない。**証明書を準備しても外部通信は HTTPS に切り替わらない。**
 
 ### 設定と事前確認
 
@@ -74,6 +74,53 @@ existing_cloudfront_certificate_arn = ""
 **ALB を停止しても `enable_public_certificates=true` と検証 CNAME を維持する。** [ACM の自動更新](https://docs.aws.amazon.com/acm/latest/userguide/managed-renewal.html)は未使用時に適格性を失う場合がある。停止中も ACM の両リージョンで更新適格性、利用中のサービス、期限、[DNS 検証](https://docs.aws.amazon.com/acm/latest/userguide/dns-validation.html)を定期的に確認し、再開前にも確認する。更新不可なら期限前に再発行と切替を計画する。
 
 証明書は `01_applications` の State に属する。無効化、発行済みの ARN を既存 ARN 入力へ移す操作、基盤全体の削除では Terraform 管理中の証明書・レコードが削除対象になり得る。保持する場合は実行せず、管理範囲と引き継ぎを先に決める。外部管理の公開ゾーンと既存 ARN は削除対象外。
+
+## 共有 ALB の切り替え
+
+**既存環境への初回反映で、タスクの公開 IP からの直接受信は停止する。** 既定の `enable_public_alb=false` では外部から Dashboard にも接続できない。切り替え時間を確保し、利用者に停止を通知する。タスクの公開 IPv4 は外向き通信に使う。Cloud Map と内部 HTTP は ALB の状態に依存しない。
+
+### 移行と前提条件
+
+1. 旧 `api_public_allowed_cidr`、`root_api_public_allowed_cidr`、`track_public_allowed_cidr` を tfvars、環境変数、配布設定から除く。非空なら計画はエラーになる。承認された接続元だけを新しい設定に転記する。Track・Batch に公開入口はない。旧 `*_public_allowed_cidr` 出力と `track_public_url_command`・`root_api_public_url_command` の利用をやめる。
+2. 既存の Batch が終了した後で切り替える。起動時は最新の `batch_run_command` を使う。独自の起動設定にも `shared_db_client`、`internal_app_client` と新しい `batch_client` を指定する。内部の受信元は一般 API が Dashboard と Batch、管理 API と Track が Batch のみ。
+3. [公開証明書](#公開証明書の準備)を準備し、東京の ACM の対象名・有効性、異なる 2 AZ 以上の公開サブネットと空き IP、ECS サービスリンクロール、対象 SG・ELB・Alias を変更する権限を確認する。既存の同名 DNS レコードは上書きしない。
+4. **No.5（#1384）・No.6（#1385）の対応イメージで以下を確認するまで ALB は OFF に保つ。** 特に Dashboard は現時点で管理ポートが無効で、`/healthz` が未実装。タスクのプライベート IP を Host にした認証なしの GET で、機密情報を含まない HTTP 200 を確認する。認証画面への転送や DB 接続の成否で判定しない。
+
+| ECS サービス | 公開パス | ALB からの HTTP 80 ヘルスチェック | ECS 起動猶予 |
+| --- | --- | --- | --- |
+| Dashboard | `/*` | `/healthz` | Flyway 込み 300 秒 |
+| 管理 API | `/api/root/*` | `/actuator/health/liveness` | 120 秒 |
+| 一般 API | `/api/*` | `/actuator/health/liveness` | 120 秒 |
+
+猶予は暫定値。配布前にコールドスタートから正常応答までの時間を測り、余裕を確認する。DB の確認は別に行う。公開リスナーでは `/healthz*` と `/actuator*` を 404 にする。
+
+### 検証から公開まで
+
+以下は検証用の例。文書用アドレスを実際の許可元に置き換える。各リストは IPv4 ネットワーク形式で最大 30 件。管理 API と一般 API は ALB の許可範囲内で指定し、全 IPv4 を許可しない。
+
+```hcl
+enable_public_alb      = true
+publish_alb_dns        = false
+alb_ingress_cidrs      = ["192.0.2.0/28"]
+root_api_allowed_cidrs = ["192.0.2.5/32"]
+enable_public_api      = false
+api_allowed_cidrs      = []
+```
+
+- [共有 ALB](01_applications/modules/public_alb.tf) の SG と Dashboard は `alb_ingress_cidrs` を使う。DNS を公開する前も ALB には到達できるため、検証元だけを指定する。両リスナーで [Host・接続元 IP・パス](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/rule-condition-types.html) を照合する。送信元は ALB への接続元で、転送ヘッダーの申告値は使わない。
+- 管理 API は `root_api_allowed_cidrs=[]` なら非公開。一般 API は `enable_public_api=true` と `api_allowed_cidrs` の両方が必要。各サービスを個別に外すときも、他のサービスの接続元を広げない。
+- 80 は許可された経路だけ同一ホストの HTTPS に 301 転送する。443 は [TLS 1.2 以上](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/describe-ssl-policies.html)で終端する。認証情報、トークン、健康情報は初回から HTTPS を使う。ALB からタスクへの HTTP は暗号化されない。
+
+| 段階 | plan・反映後の確認と期待結果 |
+| --- | --- |
+| 初回・既存更新 | 手順 3・6-2 に従い、初回だけ `bootstrap_ecs_services=true` と希望数 0 を使う。既存では false を維持し、CD を止めて配布中のイメージ・希望数・サービス ID を保存する。旧受信ルールの廃止と Batch 用 SG の追加を照合する。VPC、既存 SG、ECS サービス、DB の置換やイメージ・希望数の意図しない変更があれば中止する。 |
+| ON・DNS 未公開 | 東京の証明書、ALB 1 台、専用 SG、両リスナー、対象別 IP 型 TG と転送ルール、[ECS 登録](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/alb.html)の順序を確認。希望数 0 では登録先が空。起動後は `target_group_arns` の全対象が healthy になるまで公開しない。 |
+| 許可・拒否の確認 | `alb_dns_name` 宛てに正規の Host と SNI を使って確認する。例は `curl --connect-to dashboard.dev.example.com:443:ALBのDNS名:443 https://dashboard.dev.example.com/login`。許可元は証明書検証に成功し、HTTP は HTTPS に転送。未知 Host・SG 内の管理許可外・非公開 API は両ポートで 404。SG 外と全タスクの公開 IP への HTTP は接続不可。 |
+| DNS 公開 | `publish_alb_dns=true` で対象だけに A Alias を追加する。`public_endpoints` の各 HTTPS URL と DNS、証明書、ログインを確認する。URL の存在は稼働を保証しない。 |
+| 停止 | 先に `publish_alb_dns=false` で Alias を外し、DNS キャッシュと進行中の処理を確認する。続いて `enable_public_alb=false`。ECS 関連付け解除、ルール・リスナー・TG・ALB・専用 SG の削除を確認する。DNS 設定が true のままでも OFF 時に Alias は残らない。基盤全体の削除は行わない。 |
+| 停止中・再開 | `public_alb_enabled=false`、`alb_dns_name` は null、`target_group_arns`・`public_endpoints` は空。直接受信不可、Cloud Map・Batch の疎通、S3・ACM・検証 CNAME の維持を確認する。管理画面の静的配信があれば表示だけが残り、管理 API は利用できない。再開時は証明書を再確認し、DNS 未公開から繰り返す。 |
+
+[ロードバランサーの関連付け変更](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/alb.html)は ECS の再デプロイを伴う。既存の最小正常率 0%・最大 100% では一時停止があり得る。各段階でサービスイベント、実行中のイメージと希望数を照合する。異常時は公開を止めて原因を調べ、直接受信は復活させない。ALB は希望数 0 でも作成中は課金対象になる。
 
 ## dev の費用と削除範囲
 
@@ -196,7 +243,7 @@ Terraformは[HashiCorp公式のAmazon Linux向けリポジトリ](https://develo
 
 作り直すたびに、`terraform.tfvars` の 4 つの `*_desired_count` をすべて `0` にし、Batch の `image_tag` は仮の `"dev"` に戻す。`bootstrap_ecs_services` と `enable_bastion` はファイルでは `false` のままにする。手順 3 のコマンドで新規作成時だけ既存サービスの参照を省き、DB 初期設定用の踏み台を作成する。仮タグでタスクを起動しない。
 
-**公開範囲を確認する。** [公開証明書の準備](#公開証明書の準備)は任意。ALB、CloudFront、配信用 Alias は作成しない。タスクには外向き通信用のパブリック IPv4 が付く。現行の[受信規則](01_applications/modules/security_groups.tf)は Dashboard の HTTP を全 IPv4 から許可し、API と管理 API も既定では全 IPv4 を許可する。Track の外部受信は既定で無効。API の外部受信が不要なら対応する `*_public_allowed_cidr` を空文字にする。VPC 内では Cloud Map を使う。
+**公開範囲を確認する。** 反映前に[共有 ALB の切り替え](#共有-alb-の切り替え)と旧設定の移行を確認する。ALB は既定で無効。タスクの公開 IP は外部アクセスに使用できない。
 
 認証情報や健康情報を公開 HTTP に送らない。外部公開を伴う検証では、アクセス制限・HTTPS 終端・管理画面と管理 API の同一サイト構成を別途確認する。
 
@@ -373,7 +420,7 @@ terraform apply
 各コマンドの成功を確認してから次へ進む。`plan` の内容を確認し、`apply` の確認に `yes` と入力する。
 `ha-dashboard` の起動時にFlywayがテーブルを作成・更新する。バッチは常駐させず、必要時に単発タスクとして実行する。
 
-ECS の実行タスク数、サービスイベント、CloudWatch Logs、ヘルスチェックを確認する。公開 URL は Terraform の出力に含まれない。メール内のリンクを確認するときは、用意した HTTPS URL を `health_info_dashboard_url` に設定する。管理画面を配布した場合は画面表示・ログイン・管理 API への接続を確認する。
+ECS の実行タスク数、サービスイベント、CloudWatch Logs、ヘルスチェックを確認する。公開 Alias がある場合は `terraform output public_endpoints` で HTTPS URL を確認する。メール内のリンクを確認するときは、用意した HTTPS URL を `health_info_dashboard_url` に設定する。管理画面を配布した場合は画面表示・ログイン・管理 API への接続を確認する。
 
 ### 6-3. 同じイメージタグで手動再デプロイする場合
 

@@ -52,10 +52,15 @@ api_desired_count       = 0
 root_api_desired_count  = 0
 track_desired_count     = 0
 
-# API の外部受信。空文字で無効、0.0.0.0/0 は全 IPv4 から許可。
-api_public_allowed_cidr      = ""
-root_api_public_allowed_cidr = ""
-track_public_allowed_cidr    = ""
+# ALB は証明書を準備し、Dashboard の /healthz が 200 を返すことを確認してから作成する。
+# 最初は検証元だけを許可し、正常性確認後に publish_alb_dns を有効化する。
+enable_public_alb      = false
+publish_alb_dns        = false
+alb_ingress_cidrs      = []
+root_api_allowed_cidrs = []
+enable_public_api      = false
+api_allowed_cidrs      = []
+
 track_django_allowed_hosts   = ""
 
 # 管理画面の公開時は実際の HTTPS オリジン、メール内リンクの検証時は Dashboard の URL を設定する。

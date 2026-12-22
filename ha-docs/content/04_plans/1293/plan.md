@@ -4,7 +4,7 @@
 
 2026-12-22 に `feature/version1.0.0` の `44665f0fbad7e629913c19fcfcc13aadf4986db0` から調査を開始した。ローカルの `origin/feature/version1.0.0` と同じコミット。[#1270 の分割](../1270/plan.md)後の `ha-root-front`、`ha-root-api`、`ha-tools/docker`、`ha-infra/cd` を対象とする。Track のディレクトリは `ha_track`、サービス名は `ha-track`。
 
-**結論**　dev の外部入口は共有 ALB と管理画面用 CloudFront に集約する。公開 IP はタスクから外へ出るために残す。ALB の有無にかかわらずタスクへの直接受信を廃止する。No.1 では設定を変更していない。以下の「現行」は Git 管理下の定義であり、実際の公開状況、実効変数、外部リソースの有無・所有者は未確認。
+**結論**　dev の外部入口は共有 ALB と管理画面用 CloudFront に集約する。公開 IP はタスクから外へ出るために残す。ALB の有無にかかわらずタスクへの直接受信を廃止する。No.1 では設定を変更していない。以下の「現行」は No.1 調査時の Git 管理下の定義であり、実際の公開状況、実効変数、外部リソースの有無・所有者は未確認。
 
 ## 通信経路の新旧対照
 
@@ -100,7 +100,7 @@ flowchart TB
 
 ### 管理範囲と依存関係
 
-[Terraform 1.17.3、AWS Provider 6.75.0](../../../../ha-infra/terraform/01_applications/environments/dev/versions.tf) を維持する。No.1 調査時の [01_applications](../../../../ha-infra/terraform/01_applications/) には公開 DNS・証明書・ALB・CloudFront・管理画面配布先・パイプライン本体の定義がなかった。No.2 で任意の証明書と検証 CNAME を追加した。[既存の運用範囲](../../../../ha-infra/terraform/README.md)と[外部設定一覧](../ha-infra-migration/plan.md)を基に次の分担とする。
+[Terraform 1.17.3、AWS Provider 6.75.0](../../../../ha-infra/terraform/01_applications/environments/dev/versions.tf) を維持する。No.1 調査時の [01_applications](../../../../ha-infra/terraform/01_applications/) には公開 DNS・証明書・ALB・CloudFront・管理画面配布先・パイプライン本体の定義がなかった。No.2 で任意の証明書と検証 CNAME、No.3 で[共有 ALB と切替手順](../../../../ha-infra/terraform/README.md#共有-alb-の切り替え)を追加した。[既存の運用範囲](../../../../ha-infra/terraform/README.md)と[外部設定一覧](../ha-infra-migration/plan.md)を基に次の分担とする。
 
 | 対象 | 管理者と作成順 | 引き渡し・制約 |
 | --- | --- | --- |
@@ -114,7 +114,7 @@ flowchart TB
 
 ### No.2〜8 の共有設定案
 
-No.2 の入力 5 件と出力 3 件は[実装済み](../../../../ha-infra/terraform/README.md#公開証明書の準備)。No.3 以降は設計案。dev ルートから子へ同名で渡し、出力も両層で揃える。`app_env` は既存値を使用し、環境を含む `environment_domain` に二重で付加しない。
+No.2 の入力 5 件と出力 3 件は[実装済み](../../../../ha-infra/terraform/README.md#公開証明書の準備)。No.3 で ALB の作成、公開範囲、Alias、状態出力を実装した。No.4 以降は設計案。dev ルートから子へ同名で渡し、出力も両層で揃える。`app_env` は既存値を使用し、環境を含む `environment_domain` に二重で付加しない。
 
 | 入力名と既定値 | 判定と出力 | No. |
 | --- | --- | --- |
@@ -140,7 +140,7 @@ No.2 の入力 5 件と出力 3 件は[実装済み](../../../../ha-infra/terraf
 ### 公開時の判定
 
 1. ALB の SG は 80・443 のみ。443 は TLS 1.2 以上、80 は許可ホストだけ HTTPS へ転送する。両方で [Host と source-ip](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/rule-condition-types.html) をサービス別に判定し、未知 Host・許可外は固定エラー。機密情報は最初から HTTPS で送る。ターゲットへの送信は対象 SG の 80 に限定し、外部からの監視用パスは転送しない。 CloudFront も HTTP を HTTPS に転送し、画面用の証明書とレスポンスヘッダーを設定する。
-2. 管理 API と API の ALB ヘルスチェック候補は `GET /actuator/health/liveness`、成功は 200 のみ。[管理 API テスト](../../../../ha-root-api/src/test/java/jp/co/ha/root/config/WebSecurityConfigTest.java)と [API テスト](../../../../ha-api/src/test/java/jp/co/ha/api/healthcheck/ActuatorHealthTest.java)を参照。DB 障害は別に確認する。[Dashboard](../../../../ha-dashboard/src/main/resources/application.yml) は `management.server.port=-1`。No.5 で最小応答 `GET /healthz` を候補に 200 を検証するまで関連付けない。ログイン転送は不可。現行に ALB 猶予期間の設定はなく、No.3 で Flyway を含む起動時間から決める。
+2. 管理 API と API の ALB ヘルスチェック候補は `GET /actuator/health/liveness`、成功は 200 のみ。[管理 API テスト](../../../../ha-root-api/src/test/java/jp/co/ha/root/config/WebSecurityConfigTest.java)と [API テスト](../../../../ha-api/src/test/java/jp/co/ha/api/healthcheck/ActuatorHealthTest.java)を参照。DB 障害は別に確認する。[Dashboard](../../../../ha-dashboard/src/main/resources/application.yml) は `management.server.port=-1`。No.5 で最小応答 `GET /healthz` を候補に 200 を検証するまで関連付けない。ログイン転送は不可。No.3 は Dashboard を Flyway 込み 300 秒、両 API を 120 秒と仮定した。No.5・6 で起動時間とホスト検証を確認してから有効化する。
 3. No.5・6 は Spring Boot 4.2.0 と Tomcat で `server.forward-headers-strategy` の適用可否、信頼するプロキシとヘッダーの上書きをテストする。公開 Host を固定し、別タスクや外部からの転送ヘッダーを信用しない。dev のみ各 HTTPS 応答元で HSTS の期間を決め、親ドメインや全サブドメインに広げない。内部 HTTP を一括転送しない。
 4. Dashboard・管理 API の Cookie は Secure、HttpOnly、SameSite=Lax、ホスト限定。local は Secure を外す。管理 API は Path `/api/root`。`GET /api/root/session`、Cookie 付きリクエスト、更新時の `X-CSRF-TOKEN`、ログアウト失効を維持する。[preflight](https://docs.spring.io/spring-security/reference/servlet/integrations/cors.html) は認証前に判定し、許可 Origin、GET・POST・PUT・DELETE、Content-Type と CSRF ヘッダーに絞る。一般 API にはセッション認証を追加しない。
 5. [Dashboard のログイン設計](../../03_design/01_dashboard/設計書_1.0.ログイン機能.md)と[管理 API の認証](../../../../ARCHITECTURE.md)ではセッションをプロセス内に保持する。複数タスクで継続利用できると仮定しない。切替時の再ログインを告知し、複数台なら振り分けの固定とタスク交代時の失効を検証する。ALB などのログに再設定リンクのクエリや認証情報を残さない。
