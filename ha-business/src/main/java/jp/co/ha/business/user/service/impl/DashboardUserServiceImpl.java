@@ -3,7 +3,6 @@ package jp.co.ha.business.user.service.impl;
 import static jp.co.ha.business.exception.BusinessErrorCode.USER_REGIST_ERROR;
 import static jp.co.ha.business.exception.BusinessErrorCode.USER_UPDATE_ERROR;
 import static jp.co.ha.common.exception.CommonErrorCode.RUNTIME_ERROR;
-import static jp.co.ha.common.util.DateTimeUtil.DateFormatType.YYYYMMDDHHMMSS_NOSEP;
 
 import java.time.LocalDate;
 import java.time.Period;
@@ -27,8 +26,6 @@ import jp.co.ha.business.user.dto.DashboardUserDto;
 import jp.co.ha.business.user.dto.DashboardUserPassword;
 import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.common.io.encodeanddecode.HashEncoder;
-import jp.co.ha.common.io.encodeanddecode.annotation.Sha256;
 import jp.co.ha.common.type.CommonFlag;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.dto.CompositeUser;
@@ -44,8 +41,6 @@ import jp.co.ha.db.entity.UserHealthGoal;
 @Service
 public class DashboardUserServiceImpl implements DashboardUserService {
 
-    /** 登録時のAPIキーを生成するハッシュ処理 */
-    private final HashEncoder apiKeyEncoder;
     /** 一般ユーザと管理者で共通のパスワード保存処理 */
     private final PasswordEncoder passwordEncoder;
     /** 利用者の登録と更新 */
@@ -66,8 +61,6 @@ public class DashboardUserServiceImpl implements DashboardUserService {
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param apiKeyEncoder
-     *     登録時のAPIキーを生成するハッシュ処理
      * @param passwordEncoder
      *     一般ユーザと管理者で共通のパスワード保存処理
      * @param dashboardUserInfoWriteService
@@ -85,8 +78,7 @@ public class DashboardUserServiceImpl implements DashboardUserService {
      * @param userWriteTransaction
      *     一般利用者と関連する設定・目標の更新を同じトランザクションで確定する処理
      */
-    public DashboardUserServiceImpl(@Sha256 HashEncoder apiKeyEncoder,
-            PasswordEncoder passwordEncoder,
+    public DashboardUserServiceImpl(PasswordEncoder passwordEncoder,
             DashboardUserInfoWriteService dashboardUserInfoWriteService,
             DashboardUserInfoSearchService dashboardUserInfoSearchService,
             HealthInfoFileSettingWriteService healthInfoFileSettingWriteService,
@@ -94,7 +86,6 @@ public class DashboardUserServiceImpl implements DashboardUserService {
             UserHealthGoalWriteService userHealthGoalWriteService,
             UserHealthGoalSelectService userHealthGoalSelectService,
             UserWriteTransaction userWriteTransaction) {
-        this.apiKeyEncoder = apiKeyEncoder;
         this.passwordEncoder = passwordEncoder;
         this.dashboardUserInfoWriteService = dashboardUserInfoWriteService;
         this.dashboardUserInfoSearchService = dashboardUserInfoSearchService;
@@ -199,10 +190,8 @@ public class DashboardUserServiceImpl implements DashboardUserService {
      * @param dto
      *     ユーザ登録DTO
      * @return ユーザ情報Entity
-     * @throws BaseException
-     *     APIキーの生成に失敗した場合
      */
-    private DashboardUserInfo toDashboardUser(DashboardUserDto dto) throws BaseException {
+    private DashboardUserInfo toDashboardUser(DashboardUserDto dto) {
 
         DashboardUserInfo user = new DashboardUserInfo();
 
@@ -213,8 +202,6 @@ public class DashboardUserServiceImpl implements DashboardUserService {
         user.setPassword(dto.getPassword().forDashboardUser(null, null));
         user.setDeleteFlag(CommonFlag.FALSE.get());
         user.setPasswordExpire(PasswordConfig.NO_EXPIRY);
-        user.setApiKey(apiKeyEncoder.encode(user.getPassword(),
-                DateTimeUtil.toString(DateTimeUtil.getSysDate(), YYYYMMDDHHMMSS_NOSEP)));
         user.setGenderType(GenderType.of(dto.getGenderType()).getIntValue());
 
         return user;

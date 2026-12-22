@@ -159,7 +159,9 @@ components:
       in: header
       name: Api-Key
       description: |
-        必須。URLのseq_user_idで取得したDASHBOARD_USER_INFO.API_KEYとの完全一致を検査する。
+        必須。小文字16進64桁。URLのseq_user_idに対し、発行時の認証世代、期限、SHA-256ダイジェストを照合する。
+        Dashboardで本人が発行する外部キーは登録・照会に90日間有効。再発行、失効、パスワード回復・変更、メールアドレス変更、削除後は利用不可。
+        内部の登録用キーは60秒間有効で、POST認証時に一度だけ消費する。GETには使用できない。
         ユーザはDELETE_FLAGがfalse、PASSWORD_EXPIREが日本時間のシステム日付以上であること。
         有効期限当日を含めて利用できる。対象ユーザが存在しない、削除済み、または期限切れの場合はDW0021を返す。
         長さは64文字とし、UTF-16コード単位で数える。

@@ -223,6 +223,26 @@ public class MapperContractTest {
         assertEquals(42L, SystemMetaObject.forObject(bound.getParameterObject()).getValue("seqUserId"));
     }
 
+    /** 所有者、用途、有効期限、ダイジェストのバインド順を実際のXMLで確認する。 */
+    @Test
+    void scopesHealthApiKeys() {
+        var configuration = new Configuration();
+        configuration.addMapper(HealthApiKeyMapper.class);
+        String prefix = HealthApiKeyMapper.class.getName() + ".";
+        for (boolean external : List.of(true, false)) {
+            var parameters = Map.of("digest", new byte[32], "userId", 4L, "external", external);
+            var insert = configuration.getMappedStatement(prefix + "insert").getBoundSql(parameters);
+            assertTrue(insert.getSql().contains(external ? "INTERVAL 90 DAY" : "INTERVAL 60 SECOND"));
+            assertEquals(List.of("digest", "userId"), insert.getParameterMappings().stream()
+                    .map(ParameterMapping::getProperty).toList());
+            var consume = configuration.getMappedStatement(prefix + "consumeRegistration").getBoundSql(parameters);
+            assertTrue(consume.getSql().contains("EXTERNAL_KEY IS NULL"));
+            assertTrue(consume.getSql().contains("EXPIRES_AT > UTC_TIMESTAMP(6)"));
+            assertEquals(List.of("digest", "userId", "userId"), consume.getParameterMappings().stream()
+                    .map(ParameterMapping::getProperty).toList());
+        }
+    }
+
     /**
      * 採番値を取得する登録SQLを列挙する。
      *

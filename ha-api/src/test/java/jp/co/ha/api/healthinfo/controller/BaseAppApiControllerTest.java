@@ -58,6 +58,18 @@ public class BaseAppApiControllerTest {
         assertEquals(CommonErrorCode.VALIDATE_ERROR, error.getErrorCode());
     }
 
+    /** 不正な認証ヘッダーを例外・応答の詳細に残さない。 */
+    @Test
+    void hidesRejectedKey() {
+        var request = new HealthInfoReferenceApiRequest();
+        request.setSeqUserId(19L);
+        request.setSeqHealthInfoId(72L);
+        request.setApiKey("invalid-fixture");
+        ApiException error = assertThrows(ApiException.class, () -> controller().validate(request));
+        assertEquals(CommonErrorCode.VALIDATE_ERROR, error.getErrorCode());
+        assertFalse(error.getDetail().contains(request.getApiKey()));
+    }
+
     /**
      * 業務処理を伴わない基底クラスの検証用コントローラを作る。
      *

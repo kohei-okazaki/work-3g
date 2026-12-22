@@ -1,5 +1,6 @@
 package jp.co.ha.api.healthinfo.controller;
 
+import static org.springframework.beans.BeanUtils.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -8,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 
@@ -49,6 +51,8 @@ import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.db.entity.BmiRangeMt;
 import jp.co.ha.db.entity.DashboardUserInfo;
+import jp.co.ha.db.mapper.HealthApiKeyMapper;
+import jp.co.ha.business.healthinfo.service.impl.HealthApiKeyDigest;
 import jp.co.ha.db.entity.HealthInfo;
 
 /**
@@ -159,7 +163,8 @@ public class HealthInfoOpenApiIntegrationTest {
     private HealthInfoRegistApiServiceImpl dashboardUserRegistrationService() throws BaseException {
         var users = mock(DashboardUserService.class);
         var user = new DashboardUserInfo();
-        user.setApiKey(API_KEY);
+        var keys = mock(HealthApiKeyMapper.class);
+        when(keys.findExternalDigest(1L)).thenReturn(HexFormat.of().formatHex(HealthApiKeyDigest.of(API_KEY)));
         when(users.findApiUsableById(1L)).thenReturn(Optional.of(user));
         var log = mock(ApiLogComponent.class);
         when(log.transactionId()).thenReturn("contract-transaction");
@@ -182,8 +187,10 @@ public class HealthInfoOpenApiIntegrationTest {
             info.setSeqHealthInfoId(100L);
             return null;
         }).when(healthInfoWriteService).create(any(HealthInfo.class));
+        var access = instantiateClass(getResolvableConstructor(HealthApiAccessServiceImpl.class),
+                users, keys);
         var service =
-                new HealthInfoRegistApiServiceImpl(new HealthApiAccessServiceImpl(users),
+                new HealthInfoRegistApiServiceImpl(access,
                         new HealthRegistrationServiceImpl(log,
                                 new HealthMeasurementCalculator(ranges, calculator), healthInfoWriteService));
         return service;

@@ -54,7 +54,10 @@ public abstract class BaseAppApiController<Rq extends BaseAppApiRequest, Rs exte
         ValidateErrorResult result = validator.validate(request);
         if (result.hasError()) {
             ValidateError error = result.getFirst();
-            // 妥当性チェックエラー
+            // エラー詳細は応答とログの両方で使用されるため、認証ヘッダーを転記しない。
+            if ("apiKey".equals(error.name())) {
+                throw new ApiException(VALIDATE_ERROR, error.message());
+            }
             throw new ApiException(VALIDATE_ERROR,
                     error.message() + " " + error.name() + "=" + error.value());
         }

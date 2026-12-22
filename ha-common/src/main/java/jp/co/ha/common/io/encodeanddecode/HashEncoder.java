@@ -13,7 +13,7 @@ import jp.co.ha.common.type.Algorithm;
 import jp.co.ha.common.type.Charset;
 
 /**
- * APIキーや多重送信トークンのために入力とソルトのダイジェストを生成する。
+ * 多重送信トークンのために入力とソルトのダイジェストを生成する。
  * パスワードの保存・照合にはSpring SecurityのPasswordEncoderを使用する。
  *
  * @version 1.0.0

@@ -5,7 +5,6 @@ import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -18,10 +17,9 @@ import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.healthinfo.dto.HealthInfoDto;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
-import jp.co.ha.business.user.service.DashboardUserService;
+import jp.co.ha.business.healthinfo.service.HealthApiKeyService;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.web.api.ApiConnectInfo;
-import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * 単票・一括登録と通信ログの回帰テスト。
@@ -40,12 +38,10 @@ public class HealthSubmissionServiceTest {
     void tracksEveryRowEvenAfterFailure() throws Exception {
         var logs = mock(ApiLogComponent.class);
         var client = mock(HealthInfoRegistApi.class);
-        var users = mock(DashboardUserService.class);
+        var users = mock(HealthApiKeyService.class);
         var properties = mock(HealthInfoProperties.class);
         var service = new HealthSubmissionServiceImpl(users, logs, client, properties);
-        var owner = new DashboardUserInfo();
-        owner.setApiKey("test");
-        when(users.findById(4L)).thenReturn(Optional.of(owner));
+        when(users.issueRegistration(4L)).thenReturn("first", "second", "third", "fourth");
         when(properties.healthInfoApiUrl()).thenReturn("https://example.test/");
         var failure = new HealthInfoRegistApiResponse();
         failure.setResultType(ResultType.FAILURE);
@@ -58,7 +54,7 @@ public class HealthSubmissionServiceTest {
         var first = new HealthInfoRegistApiRequest();
         var second = new HealthInfoRegistApiRequest();
         assertEquals(1, service.submitAll(() -> List.of(first, second), 4L));
-        verify(users).findById(4L);
+        verify(users, times(2)).issueRegistration(4L);
         assertEquals("one", first.getTransactionId());
         assertEquals("two", second.getTransactionId());
         var data = new HealthInfoDto(new BigDecimal("170"), new BigDecimal("60"));
@@ -67,6 +63,8 @@ public class HealthSubmissionServiceTest {
         var connection = ArgumentCaptor.forClass(ApiConnectInfo.class);
         verify(client, times(4)).callApi(any(), connection.capture());
         assertEquals("https://example.test/4/healthinfo", connection.getValue().getUrlSupplier().get());
+        assertEquals(4, connection.getAllValues().stream()
+                .map(info -> info.getHeaderMap().get(ApiConnectInfo.X_API_KEY)).distinct().count());
         verify(logs, times(4)).registQueue(any());
     }
 

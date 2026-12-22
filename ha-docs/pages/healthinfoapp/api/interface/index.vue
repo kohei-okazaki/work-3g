@@ -68,7 +68,7 @@ export default {
             },
             {
               key: "Api-Key",
-              value: "{seq_user_id}のユーザ情報.APIキーを指定",
+              value: "{seq_user_id}の有効な外部キーを指定",
             },
           ],
           request: [
@@ -229,7 +229,7 @@ export default {
             },
             {
               key: "Api-Key",
-              value: "{seqUserId}のユーザ情報.APIキーを指定",
+              value: "{seqUserId}の有効な外部キーを指定",
             },
           ],
           request: [],

@@ -15,11 +15,10 @@ import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.healthinfo.dto.HealthInfoDto;
 import jp.co.ha.business.healthinfo.service.HealthSubmissionService;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
-import jp.co.ha.business.user.service.DashboardUserService;
+import jp.co.ha.business.healthinfo.service.HealthApiKeyService;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.api.ApiConnectInfo;
-import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * 健康情報の登録依頼と通信ログの記録の実装。
@@ -29,8 +28,8 @@ import jp.co.ha.db.entity.DashboardUserInfo;
 @Service
 public class HealthSubmissionServiceImpl implements HealthSubmissionService {
 
-    /** 登録対象の利用者 */
-    private final DashboardUserService dashboardUserService;
+    /** 登録専用の一時キー発行 */
+    private final HealthApiKeyService healthApiKeyService;
     /** 通信ログ */
     private final ApiLogComponent apiLogComponent;
     /** 登録 API */
@@ -41,8 +40,8 @@ public class HealthSubmissionServiceImpl implements HealthSubmissionService {
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param dashboardUserService
-     *     登録対象の利用者
+     * @param healthApiKeyService
+     *     登録専用の一時キー発行
      * @param apiLogComponent
      *     通信ログ
      * @param api
@@ -50,11 +49,11 @@ public class HealthSubmissionServiceImpl implements HealthSubmissionService {
      * @param properties
      *     接続先
      */
-    public HealthSubmissionServiceImpl(DashboardUserService dashboardUserService,
+    public HealthSubmissionServiceImpl(HealthApiKeyService healthApiKeyService,
             ApiLogComponent apiLogComponent,
             HealthInfoRegistApi api,
             HealthInfoProperties properties) {
-        this.dashboardUserService = dashboardUserService;
+        this.healthApiKeyService = healthApiKeyService;
         this.apiLogComponent = apiLogComponent;
         this.api = api;
         this.properties = properties;
@@ -77,10 +76,12 @@ public class HealthSubmissionServiceImpl implements HealthSubmissionService {
     @Override
     public int submitAll(Supplier<List<HealthInfoRegistApiRequest>> requests, Long seqUserId)
             throws BaseException {
-        ApiConnectInfo connection = connection(seqUserId);
+        // 従来どおり変換前に所有者を確認し、2件目以降は送信ごとに新しいキーを使う。
+        ApiConnectInfo first = connection(seqUserId);
         int count = 0;
-        for (HealthInfoRegistApiRequest item : requests.get()) {
-            if (send(item, connection).getResultType() == ResultType.SUCCESS) {
+        var items = requests.get();
+        for (int i = 0; i < items.size(); i++) {
+            if (send(items.get(i), i == 0 ? first : connection(seqUserId)).getResultType() == ResultType.SUCCESS) {
                 count++;
             }
         }
@@ -88,16 +89,17 @@ public class HealthSubmissionServiceImpl implements HealthSubmissionService {
     }
 
     /**
-     * 一回の申請につき一度だけ所有者と接続情報を取得する。
+     * 送信する明細ごとに登録専用の一時キーを発行する。
      *
      * @param seqUserId
      *     ユーザID
      * @return 登録先と認証ヘッダー
+     * @throws BaseException
+     *     登録対象が存在しない場合
      */
-    private ApiConnectInfo connection(Long seqUserId) {
-        DashboardUserInfo user = dashboardUserService.findById(seqUserId).get();
+    private ApiConnectInfo connection(Long seqUserId) throws BaseException {
         return new ApiConnectInfo()
-                .withHeader(ApiConnectInfo.X_API_KEY, user.getApiKey())
+                .withHeader(ApiConnectInfo.X_API_KEY, healthApiKeyService.issueRegistration(seqUserId))
                 .withUrlSupplier(() -> properties.healthInfoApiUrl() + seqUserId + "/healthinfo");
     }
 

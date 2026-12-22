@@ -34,6 +34,9 @@ public enum DashboardView implements BaseView {
     HEALTH_INFO_REF_DETAIL("healthinforeference/detail", "/healthinforeference/detail",
             DashboardBreadcrumbViewFactory.getHealthInfoDetail()),
 
+    /** 本人専用の健康情報APIキー管理画面 */
+    DASHBOARD_USER_API_KEY("dashboard-user/setting/api-key", "/accountsetting/api-key",
+            DashboardBreadcrumbViewFactory.getDashboardUserSetting()),
     /** ユーザ設定入力画面 */
     DASHBOARD_USER_SETTING_INPUT("dashboard-user/setting/input", "/accountsetting/input",
             DashboardBreadcrumbViewFactory.getDashboardUserSetting()),

@@ -65,6 +65,7 @@ import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.db.crud.DashboardUserRecoverySearchService;
 import jp.co.ha.business.dto.HealthInfoReferenceDto;
+import jp.co.ha.business.healthinfo.service.HealthApiKeyService;
 import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.aws.AwsSesComponent;
@@ -94,9 +95,12 @@ public class HealthInfoWebTest {
     /** セッション失効判定の照合先 */
     @MockitoBean
     private DashboardUserRecoverySearchService dashboardUserRecoverySearchService;
-    /** 登録API用の利用者情報取得先 */
+    /** ログイン用の利用者情報取得先 */
     @MockitoBean
     private DashboardUserService dashboardUserService;
+    /** 登録APIに渡す一時キーの発行元 */
+    @MockitoBean
+    private HealthApiKeyService healthApiKeyService;
     /** 健康情報の外部登録先 */
     @MockitoBean
     private HealthInfoRegistApi api;
@@ -559,13 +563,14 @@ public class HealthInfoWebTest {
 
         String csv = "42,170,65\r\n42,171,64\r\n42,172,63";
         String key = confirmUpload(csv, csv);
-        when(dashboardUserService.findById(42L)).thenReturn(Optional.of(new DashboardUserInfo()));
+        when(healthApiKeyService.issueRegistration(42L)).thenReturn("first", "second", "third");
         when(api.callApi(any(), any())).thenReturn(new HealthInfoRegistApiResponse());
         mvc.perform(post("/healthinfofile/complete").with(csrf())
                 .param(MultiSubmitToken.TOKEN_NAME, uploadToken))
                 .andExpect(view().name("healthinfofile/complete"))
                 .andExpect(content().string(containsString("健康情報を一括登録しました。")));
         verify(s3).getS3ObjectByKey(key);
+        verify(healthApiKeyService, times(3)).issueRegistration(42L);
         verify(api, times(3)).callApi(any(), any());
         verify(s3).removeS3ObjectByKeys(key);
         assertNull(session.getAttribute(FILE_KEY));
@@ -606,7 +611,7 @@ public class HealthInfoWebTest {
     void consumesUploadBeforeConcurrentRegistration() throws Exception {
         String csv = "42,170,65";
         String key = confirmUpload(csv, csv);
-        when(dashboardUserService.findById(42L)).thenReturn(Optional.of(new DashboardUserInfo()));
+        when(healthApiKeyService.issueRegistration(42L)).thenReturn("first", "second", "third");
         when(api.callApi(any(), any())).thenReturn(new HealthInfoRegistApiResponse());
         var started = new CountDownLatch(1);
         var resume = new CountDownLatch(1);
@@ -644,7 +649,7 @@ public class HealthInfoWebTest {
     @Test
     void retainsTheUploadWhenRegistrationFails() throws Exception {
         String key = confirmUpload("42,170,65", "42,170,65");
-        when(dashboardUserService.findById(42L)).thenReturn(Optional.of(new DashboardUserInfo()));
+        when(healthApiKeyService.issueRegistration(42L)).thenReturn("first", "second", "third");
         var failure = new HealthInfoRegistApiResponse();
         failure.setResultType(ResultType.FAILURE);
         when(api.callApi(any(), any())).thenReturn(failure);
@@ -673,7 +678,7 @@ public class HealthInfoWebTest {
     void reportsPartialRegistrationAndOffersToCheckTheResults() throws Exception {
         String csv = "42,170,65\n42,171,64";
         String key = confirmUpload(csv, csv);
-        when(dashboardUserService.findById(42L)).thenReturn(Optional.of(new DashboardUserInfo()));
+        when(healthApiKeyService.issueRegistration(42L)).thenReturn("first", "second", "third");
         var failure = new HealthInfoRegistApiResponse();
         failure.setResultType(ResultType.FAILURE);
         when(api.callApi(any(), any())).thenReturn(new HealthInfoRegistApiResponse(), failure);
@@ -687,6 +692,7 @@ public class HealthInfoWebTest {
         assertFalse(document.text().contains("健康情報を一括登録しました。"));
         assertTrue(document.text().contains("再登録の前に"));
         assertTrue(document.select("main a[href$=/healthinforeference/index]").hasText());
+        verify(healthApiKeyService, times(2)).issueRegistration(42L);
         verify(api, times(2)).callApi(any(), any());
         assertEquals(key, FILE_KEY + "/" + session.getAttribute(FILE_KEY));
         verify(s3, never()).removeS3ObjectByKeys(any(String[].class));

@@ -41,7 +41,7 @@ public class HealthInfoReferenceApiServiceImpl implements HealthInfoReferenceApi
 
     @Override
     public void checkRequest(HealthInfoReferenceApiRequest request) throws BaseException {
-        healthApiAccessService.checkApiUse(request.getSeqUserId(), request.getApiKey());
+        healthApiAccessService.checkApiUse(request.getSeqUserId(), request.getApiKey(), false);
     }
 
     @Override

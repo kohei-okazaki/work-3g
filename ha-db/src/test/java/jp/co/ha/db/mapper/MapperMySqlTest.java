@@ -420,7 +420,6 @@ public class MapperMySqlTest {
             user.setRegDate(time);
             user.setUpdateDate(time);
             user.setMailAddress(time + "@example.invalid");
-            user.setApiKey("fixture-" + time);
             assertEquals(1, mapper.insert(user));
             assertNotNull(user.getSeqUserId());
         }

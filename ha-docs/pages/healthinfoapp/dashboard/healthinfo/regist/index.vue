@@ -111,7 +111,7 @@ export default {
         },
         {
           id: "b4",
-          text: "DASHBOARD_USER_INFO検索・APIキー取得<br/>DASHBOARD_USER_INFO.SEQ_USER_ID = セッション.ユーザID<br/>通信を識別するIDを採番",
+          text: "認証本人の登録専用キーを明細ごとに発行<br/>通信を識別するIDを採番",
           edgeType: "round",
           next: ["b5"],
         },

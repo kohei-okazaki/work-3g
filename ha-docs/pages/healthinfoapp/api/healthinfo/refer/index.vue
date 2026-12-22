@@ -78,7 +78,7 @@ export default {
         },
         {
           id: "4",
-          text: "DASHBOARD_USER_INFOの存在と<br/>DASHBOARD_USER_INFO.API_KEY = ヘッダー.Api-Keyを確認",
+          text: "DASHBOARD_USER_INFOの存在と<br/>所有者・認証世代・期限・用途・Api-Keyのダイジェストを確認",
           edgeType: "diamond",
           next: ["40", "5"],
         },

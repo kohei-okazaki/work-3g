@@ -84,7 +84,7 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
      * @param builder
      *     HTTPクライアントのビルダー
      * @param logPayload
-     *     クエリ・本文・ヘッダー・例外詳細を記録する場合はtrue
+     *     クエリ・本文・例外詳細を記録する場合はtrue
      */
     protected BaseApi(RestClient.Builder builder, boolean logPayload) {
         this.logPayload = logPayload;
@@ -93,6 +93,15 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
             builder.requestInterceptor(new LoggingInterceptor());
         }
         this.restClient = builder.build();
+    }
+
+    /**
+     * 共通の通信アスペクトにも本文の記録可否を伝える。
+     *
+     * @return 本文のログ出力を許可する場合はtrue
+     */
+    public boolean isPayloadLoggingEnabled() {
+        return logPayload;
     }
 
     /**

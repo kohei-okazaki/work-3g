@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>健康情報APIキーの管理</title></head>
+<body>
+  <main>
+    <section class="ui-panel ui-form grid min-w-0 gap-5">
+      <div th:replace="~{layout/ui/components :: heading('健康情報APIキーの管理', 1)}"></div>
+      <form th:if="${success == null}" th:action="@{/accountsetting/api-key}" method="post" class="grid gap-4">
+        <p>外部アプリからご自身の健康情報を登録・照会するためのキーです。有効期間は発行から90日間です。</p>
+        <p class="ui-note">再発行すると以前のキーはすぐに使えなくなります。連携を終了するときは失効させてください。</p>
+        <fieldset class="grid gap-2">
+          <legend class="mb-2 text-sm font-bold">操作を選択</legend>
+          <label class="ui-option"><input type="radio" name="operation" value="issue" required><span>発行・再発行する</span></label>
+          <label class="ui-option"><input type="radio" name="operation" value="revoke" required><span>失効させる</span></label>
+        </fieldset>
+        <label for="currentPassword">現在のパスワード</label>
+        <input class="ui-input" type="password" id="currentPassword" name="currentPassword"
+               autocomplete="current-password" required>
+        <input type="hidden" name="multiSubmitToken" th:value="${multiSubmitToken}">
+        <button class="ui-button ui-primary" type="submit">選択した操作を実行</button>
+      </form>
+      <div th:if="${issuedKey != null}" class="grid min-w-0 gap-3">
+        <p>キーを発行しました。この画面を離れると再表示できません。安全な場所に保存してください。</p>
+        <code class="block select-all break-all rounded-xl bg-mist p-4" th:text="${issuedKey}"></code>
+      </div>
+      <p th:if="${success == true and issuedKey == null}">APIキーを失効させました。</p>
+      <p th:if="${success == false}" role="alert">操作できませんでした。現在のパスワードを確認してください。</p>
+      <a th:if="${success != null}" class="ui-link" th:href="@{/accountsetting/api-key}">キーの管理に戻る</a>
+      <a class="ui-link" th:href="@{/accountsetting/input}">ユーザ設定に戻る</a>
+    </section>
+  </main>
+</body>
+</html>

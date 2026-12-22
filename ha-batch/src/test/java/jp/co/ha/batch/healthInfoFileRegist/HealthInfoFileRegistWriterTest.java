@@ -3,8 +3,6 @@ package jp.co.ha.batch.healthInfoFileRegist;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import java.util.Optional;
-
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.batch.core.ExitStatus;
@@ -19,10 +17,9 @@ import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.dto.ApiLogQueuePayload;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
-import jp.co.ha.business.user.service.DashboardUserService;
+import jp.co.ha.business.healthinfo.service.HealthApiKeyService;
 import jp.co.ha.common.util.StringUtil;
 import jp.co.ha.common.web.api.ApiConnectInfo;
-import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * ファイル登録時のユーザ照合、API呼び出し、登録結果の通知を検証する。
@@ -33,8 +30,8 @@ public class HealthInfoFileRegistWriterTest {
 
     /** 登録APIへの送信を記録する。 */
     private HealthInfoRegistApi api;
-    /** ユーザ照会結果を制御する。 */
-    private DashboardUserService dashboardUserService;
+    /** 一時キー発行結果を制御する。 */
+    private HealthApiKeyService healthApiKeyService;
     /** 登録先の設定。 */
     private HealthInfoProperties properties;
     /** 通信ログの送信先。 */
@@ -48,11 +45,11 @@ public class HealthInfoFileRegistWriterTest {
     @org.junit.jupiter.api.BeforeEach
     void setUp() {
         api = mock();
-        dashboardUserService = mock();
+        healthApiKeyService = mock();
         properties = mock();
         apiLogComponent = mock();
         slack = mock();
-        writer = new HealthInfoFileRegistWriter(api, dashboardUserService,
+        writer = new HealthInfoFileRegistWriter(api, healthApiKeyService,
                 properties, apiLogComponent, slack);
     }
 
@@ -67,7 +64,7 @@ public class HealthInfoFileRegistWriterTest {
         var request = new HealthInfoRegistApiRequest();
         request.setSeqUserId(7L);
         request.setTransactionId("tx");
-        when(dashboardUserService.findById(7L)).thenReturn(Optional.of(new DashboardUserInfo()));
+        when(healthApiKeyService.issueRegistration(7L)).thenReturn("one", "two", "three", "four");
         when(properties.healthInfoApiUrl()).thenReturn("https://example.invalid/");
         when(api.callApi(eq(request), any())).thenReturn(response(31), null,
                 new HealthInfoRegistApiResponse(), response(42));
@@ -78,6 +75,8 @@ public class HealthInfoFileRegistWriterTest {
         var connection = ArgumentCaptor.forClass(ApiConnectInfo.class);
         verify(api, times(4)).callApi(eq(request), connection.capture());
         assertEquals("https://example.invalid/7/healthinfo", connection.getValue().getUrlSupplier().get());
+        assertEquals(4, connection.getAllValues().stream()
+                .map(info -> info.getHeaderMap().get(ApiConnectInfo.X_API_KEY)).distinct().count());
         verify(apiLogComponent, times(4)).registQueue(payload);
         verifyNoInteractions(slack);
         StepExecution step = mock();
@@ -99,7 +98,7 @@ public class HealthInfoFileRegistWriterTest {
         StepExecution step = mock();
         when(step.getExitStatus()).thenReturn(ExitStatus.COMPLETED);
         assertSame(ExitStatus.COMPLETED, writer.afterStep(step));
-        verifyNoInteractions(dashboardUserService, api, apiLogComponent, slack);
+        verifyNoInteractions(healthApiKeyService, api, apiLogComponent, slack);
     }
 
     /**
@@ -112,7 +111,8 @@ public class HealthInfoFileRegistWriterTest {
     void missingUser() throws Exception {
         var request = new HealthInfoRegistApiRequest();
         request.setSeqUserId(9L);
-        when(dashboardUserService.findById(9L)).thenReturn(Optional.empty());
+        when(healthApiKeyService.issueRegistration(9L)).thenThrow(
+                new BusinessException(jp.co.ha.common.exception.CommonErrorCode.DB_NO_DATA, "利用者なし"));
         var chunk = Chunk.of(request);
         var error = assertThrows(BusinessException.class, () -> writer.write(chunk));
         assertEquals(jp.co.ha.common.exception.CommonErrorCode.DB_NO_DATA, error.getErrorCode());

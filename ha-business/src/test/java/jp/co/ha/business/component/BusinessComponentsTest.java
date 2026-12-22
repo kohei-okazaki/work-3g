@@ -156,6 +156,9 @@ public class BusinessComponentsTest {
         request.setApiKey("synthetic-key");
         request.setTransactionId("tx-22");
         var connection = new ApiConnectInfo();
+        connection.addHeader(ApiConnectInfo.X_API_KEY, request.getApiKey());
+        assertFalse(jp.co.ha.common.log.LogMessageFactory.toString(connection).contains(request.getApiKey()));
+        assertFalse(jp.co.ha.common.log.LogMessageFactory.toString(request).contains(request.getApiKey()));
         connection.setHttpStatus(HttpStatus.BAD_REQUEST);
         when(api.getHttpMethod()).thenReturn(HttpMethod.PUT);
         when(api.getUri(connection, request))

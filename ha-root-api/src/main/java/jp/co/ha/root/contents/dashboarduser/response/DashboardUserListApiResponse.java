@@ -68,9 +68,6 @@ public class DashboardUserListApiResponse extends BaseRootApiResponse
         /** 備考 */
         @JsonProperty("remarks")
         private String remarks;
-        /** APIキー */
-        @JsonProperty("api_key")
-        private String apiKey;
         /** 登録日時 */
         @JsonProperty("reg_date")
         @JsonFormat(pattern = "yyyy/MM/dd HH:mm:ss", timezone = "Asia/Tokyo")
@@ -185,25 +182,6 @@ public class DashboardUserListApiResponse extends BaseRootApiResponse
          */
         public void setRemarks(String remarks) {
             this.remarks = remarks;
-        }
-
-        /**
-         * APIキーを返す
-         *
-         * @return APIキー
-         */
-        public String getApiKey() {
-            return apiKey;
-        }
-
-        /**
-         * APIキーを設定する
-         *
-         * @param apiKey
-         *     APIキー
-         */
-        public void setApiKey(String apiKey) {
-            this.apiKey = apiKey;
         }
 
         /**

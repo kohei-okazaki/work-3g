@@ -1461,9 +1461,9 @@
         "bd912177-5431-4678-abb9-e4b444ce1522": {
           "createdAt": "2025-10-13T16:12:16.354+09:00",
           "name": "APP_API_KEY",
-          "value": "d5cd823555e5d392d9bd2b7121a4797aa6022ca055aaa4dfe1ec844e918df2b9",
+          "value": "",
           "enabled": true,
-          "private": false
+          "private": true
         },
         "da805386-cdc0-4f25-830a-2054b7280461": {
           "createdAt": "2025-10-13T16:12:16.354+09:00",

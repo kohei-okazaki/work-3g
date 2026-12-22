@@ -168,10 +168,6 @@ export default {
           value: "remarks",
         },
         {
-          title: "APIキー",
-          value: "api_key",
-        },
-        {
           title: "登録日時",
           value: "reg_date",
         },

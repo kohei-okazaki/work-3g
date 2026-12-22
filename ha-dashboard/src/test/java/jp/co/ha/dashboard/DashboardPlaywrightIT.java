@@ -214,7 +214,7 @@ public class DashboardPlaywrightIT {
             String[] path = connection.getUrlSupplier().get().split("/");
             request.setSeqUserId(Long.valueOf(path[path.length - 2]));
             request.setApiKey(connection.getHeaderMap().get(ApiConnectInfo.X_API_KEY));
-            access.checkApiUse(request.getSeqUserId(), request.getApiKey());
+            access.checkApiUse(request.getSeqUserId(), request.getApiKey(), true);
             var response = new HealthInfoRegistApiResponse();
             var saved = service.register(request.getSeqUserId(), request.getHeight(),
                     request.getWeight(), request.getTransactionId());

@@ -25,7 +25,7 @@ public enum SortColumns {
     ROOT_USER_NOTE_INFO("SEQ_ROOT_USER_NOTE_INFO_ID", "SEQ_ROOT_LOGIN_INFO_ID", "TITLE", "S3_KEY",
             "DELETE_FLAG", "REG_DATE", "UPDATE_DATE"),
     DASHBOARD_USER_INFO("SEQ_USER_ID", "PASSWORD", "MAIL_ADDRESS", "DELETE_FLAG", "PASSWORD_EXPIRE", "REMARKS",
-            "API_KEY", "REG_DATE", "UPDATE_DATE", "GENDER_TYPE", "BIRTH_DATE");
+            "REG_DATE", "UPDATE_DATE", "GENDER_TYPE", "BIRTH_DATE");
 
     /** ページ内の同順位を解消する主キー列。 */
     private final String primaryKey;

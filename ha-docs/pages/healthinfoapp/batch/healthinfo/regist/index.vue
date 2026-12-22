@@ -116,7 +116,7 @@ export default {
         },
         {
           id: "java_user",
-          text: "DASHBOARD_USER_INFO検索<br/>DASHBOARD_USER_INFO.SEQ_USER_ID = 入力JSON.seq_user_id<br/>DASHBOARD_USER_INFO.API_KEYを取得<br/>DASHBOARD_USER_INFO.DELETE_FLAG = false<br/>ユーザ未存在はエラー",
+          text: "DASHBOARD_USER_INFO検索<br/>DASHBOARD_USER_INFO.SEQ_USER_ID = 入力JSON.seq_user_id<br/>登録専用の一時キーを明細ごとに発行<br/>DASHBOARD_USER_INFO.DELETE_FLAG = false<br/>ユーザ未存在はエラー",
           edgeType: "round",
           next: ["java_exception", "java_api"],
         },

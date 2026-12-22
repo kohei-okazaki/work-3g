@@ -32,8 +32,6 @@ public class DashboardUserInfo implements Serializable {
     private LocalDate passwordExpire;
     /** 備考。 */
     private String remarks;
-    /** APIキー。 */
-    private String apiKey;
     /** 登録日時。 */
     private LocalDateTime regDate;
     /** 更新日時。 */
@@ -158,25 +156,6 @@ public class DashboardUserInfo implements Serializable {
      */
     public void setRemarks(String remarks) {
         this.remarks = remarks;
-    }
-
-    /**
-     * APIキーを返す。
-     *
-     * @return APIキー
-     */
-    public String getApiKey() {
-        return apiKey;
-    }
-
-    /**
-     * APIキーを設定する。
-     *
-     * @param apiKey
-     *     APIキー
-     */
-    public void setApiKey(String apiKey) {
-        this.apiKey = apiKey;
     }
 
     /**

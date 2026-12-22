@@ -1,7 +1,5 @@
 package jp.co.ha.batch.healthInfoFileRegist;
 
-import static jp.co.ha.common.exception.CommonErrorCode.DB_NO_DATA;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.StringJoiner;
@@ -21,16 +19,14 @@ import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.dto.ApiLogQueuePayload;
-import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
-import jp.co.ha.business.user.service.DashboardUserService;
+import jp.co.ha.business.healthinfo.service.HealthApiKeyService;
 import jp.co.ha.common.util.CollectionUtil;
 import jp.co.ha.common.util.StringUtil;
 import jp.co.ha.common.web.api.ApiConnectInfo;
-import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
- * ユーザのAPIキーを補って健康情報を登録し、通信ログをキューへ送る。
+ * 明細ごとに登録専用の一時キーを発行して健康情報を登録し、通信ログをキューへ送る。
  *
  * @version 1.0.0
  */
@@ -41,8 +37,8 @@ public class HealthInfoFileRegistWriter
 
     /** 健康情報を登録するAPIクライアント */
     private HealthInfoRegistApi api;
-    /** 登録要求に必要なユーザのAPIキーを参照するコンポーネント */
-    private DashboardUserService dashboardUserService;
+    /** 登録専用の一時キーを発行するサービス */
+    private HealthApiKeyService healthApiKeyService;
     /** 健康情報登録APIの接続先を取得するための設定 */
     private HealthInfoProperties prop;
     /** 登録APIの通信ログを組み立ててキューへ登録するコンポーネント */
@@ -57,8 +53,8 @@ public class HealthInfoFileRegistWriter
      *
      * @param api
      *     健康情報登録API
-     * @param dashboardUserService
-     *     登録要求に必要なユーザのAPIキーを参照するコンポーネント
+     * @param healthApiKeyService
+     *     登録専用の一時キーを発行するサービス
      * @param prop
      *     健康情報登録APIの接続先を取得するための設定
      * @param apiLogComponent
@@ -67,11 +63,11 @@ public class HealthInfoFileRegistWriter
      *     登録できた健康情報IDをステップ終了時に通知するコンポーネント
      */
     public HealthInfoFileRegistWriter(HealthInfoRegistApi api,
-            DashboardUserService dashboardUserService, HealthInfoProperties prop,
+            HealthApiKeyService healthApiKeyService, HealthInfoProperties prop,
             ApiLogComponent apiLogComponent,
             SlackApiComponent slack) {
         this.api = api;
-        this.dashboardUserService = dashboardUserService;
+        this.healthApiKeyService = healthApiKeyService;
         this.prop = prop;
         this.apiLogComponent = apiLogComponent;
         this.slack = slack;
@@ -83,13 +79,8 @@ public class HealthInfoFileRegistWriter
 
         for (HealthInfoRegistApiRequest request : chunk.getItems()) {
 
-            // ユーザ情報.APIキーを取得
-            DashboardUserInfo user = dashboardUserService.findById(request.getSeqUserId())
-                    .orElseThrow(() -> new BusinessException(DB_NO_DATA,
-                            "ユーザ情報が存在しません. seq_user_id=" + request.getSeqUserId()));
-
             ApiConnectInfo connectInfo = new ApiConnectInfo()
-                    .withHeader(ApiConnectInfo.X_API_KEY, user.getApiKey())
+                    .withHeader(ApiConnectInfo.X_API_KEY, healthApiKeyService.issueRegistration(request.getSeqUserId()))
                     .withUrlSupplier(() -> prop.healthInfoApiUrl()
                             + request.getSeqUserId() + "/healthinfo");
 

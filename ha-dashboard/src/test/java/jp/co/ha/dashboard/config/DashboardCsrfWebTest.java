@@ -31,6 +31,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -50,6 +51,7 @@ import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultTyp
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.db.crud.DashboardUserRecoverySearchService;
+import jp.co.ha.business.healthinfo.service.HealthApiAccessService;
 import jp.co.ha.business.healthinfo.service.HealthSubmissionService;
 import jp.co.ha.business.inquiry.service.InquiryManagementService;
 import jp.co.ha.business.user.dto.PendingDashboardUserRegistration;
@@ -59,6 +61,7 @@ import jp.co.ha.business.user.dto.DashboardUserPassword;
 import jp.co.ha.business.user.service.DashboardAuthenticationAttemptService;
 import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.aws.AwsS3Component;
+import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.dashboard.DashboardMySqlTest;
 import jp.co.ha.dashboard.breathingcapacity.form.BreathingCapacityForm;
 import jp.co.ha.dashboard.calorie.form.CalorieCalcForm;
@@ -83,6 +86,12 @@ public class DashboardCsrfWebTest {
     private static final Pattern CSRF_INPUT = Pattern
             .compile("name=\"_csrf\" value=\"([^\"]+)\"");
 
+    /** 発行したキーを健康情報APIと同じ処理で照合する。 */
+    @Autowired
+    private HealthApiAccessService healthApiAccessService;
+    /** 専用DBでの発行結果と失効を確認する。 */
+    @Autowired
+    private JdbcTemplate jdbc;
     /** 本番と共通のログイン用パスワード保存処理 */
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -395,6 +404,53 @@ public class DashboardCsrfWebTest {
     }
 
     /**
+     * 本人確認・一度だけの表示・再発行・失効を実際の認証フィルターと専用DBで確認する。
+     *
+     * @throws Exception
+     *     認証または画面操作が失敗した場合
+     */
+    @Test
+    @Transactional
+    void managesOnlyAuthenticatedUsersKey() throws Exception {
+        login();
+        String password = "Example123-テスト用入力";
+        jdbc.update("""
+                INSERT INTO DASHBOARD_USER_INFO (SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, PASSWORD_EXPIRE,
+                    REG_DATE, UPDATE_DATE, RECOVERY_VERSION)
+                VALUES (42, ?, 'fixture-42', '2099-01-01', NOW(), NOW(), 3),
+                       (43, ?, 'fixture-43', '2099-01-01', NOW(), NOW(), 3)
+                """, passwordEncoder.encode(password), passwordEncoder.encode(password));
+        assertFalse(changeKey("issue", "wrong").getModelAndView().getModel().containsKey("issuedKey"));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM HEALTH_API_KEY", Integer.class));
+
+        when(dashboardUserService.findApiUsableById(42L)).thenReturn(Optional.of(new DashboardUserInfo()));
+        var first = changeKey("issue", password);
+        String key = (String) first.getModelAndView().getModel().get("issuedKey");
+        assertTrue(key.matches("[0-9a-f]{64}"));
+        healthApiAccessService.checkApiUse(42L, key, false);
+        assertTrue(first.getResponse().getContentAsString().contains(key));
+        assertFalse(java.util.Collections.list(session.getAttributeNames()).stream()
+                .anyMatch(name -> key.equals(session.getAttribute(name))));
+        assertEquals(42L, jdbc.queryForObject("SELECT SEQ_USER_ID FROM HEALTH_API_KEY", Long.class));
+        String digest = jdbc.queryForObject("SELECT LOWER(HEX(KEY_DIGEST)) FROM HEALTH_API_KEY", String.class);
+        assertFalse(key.equals(digest));
+        var second = changeKey("issue", password);
+        assertFalse(second.getResponse().getContentAsString().contains(key));
+        String replacement = (String) second.getModelAndView().getModel().get("issuedKey");
+        assertFalse(key.equals(replacement));
+        assertThrows(ApiException.class, () -> healthApiAccessService.checkApiUse(42L, key, true));
+        healthApiAccessService.checkApiUse(42L, replacement, true);
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM HEALTH_API_KEY", Integer.class));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM HEALTH_API_KEY WHERE HEX(KEY_DIGEST) = ?",
+                Integer.class, digest.toUpperCase(java.util.Locale.ROOT)));
+        changeKey("revoke", "wrong");
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM HEALTH_API_KEY", Integer.class));
+        changeKey("revoke", password);
+        assertThrows(ApiException.class, () -> healthApiAccessService.checkApiUse(42L, replacement, false));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM HEALTH_API_KEY", Integer.class));
+    }
+
+    /**
      * 保護画面のPOSTをコントローラーや登録処理に到達させず拒否する。
      *
      * @throws Exception
@@ -404,7 +460,7 @@ public class DashboardCsrfWebTest {
     void rejectsUnverifiedProtectedPosts() throws Exception {
         login();
         for (String path : new String[] { "/accountsetting/confirm",
-                "/accountsetting/complete",
+                "/accountsetting/complete", "/accountsetting/api-key",
                 "/healthinfo/confirm", "/healthinfo/complete", "/inquiry/confirm",
                 "/inquiry/complete",
                 "/caloriecalc/index", "/breathingcapacity/index" }) {
@@ -432,7 +488,7 @@ public class DashboardCsrfWebTest {
         settings.setBirthDate(LocalDate.of(2000, 1, 1));
         settings.setGoalWeight(BigDecimal.valueOf(60));
         settings.setPasswordExpire(LocalDate.of(2099, 1, 1));
-        settings.setApiKey("test-only");
+        assertThrows(NoSuchMethodException.class, () -> settings.getClass().getMethod("getApiKey"));
         settings.setDeleteFlag(false);
         settings.setHeaderFlag(false);
         settings.setFooterFlag(false);
@@ -474,7 +530,8 @@ public class DashboardCsrfWebTest {
         assertTrue(session.isInvalid());
         verify(dashboardUserService).updateSettings(
                 argThat(dto -> Long.valueOf(42L).equals(dto.getSeqUserId())
-                        && dto.getDeleteFlag() == delete && dto.getApiKey() == null
+                        && dto.getDeleteFlag() == delete
+                        && java.util.Arrays.stream(dto.getClass().getMethods()).noneMatch(m -> m.getName().equals("getApiKey"))
                         && dto.getPasswordExpire() == null));
     }
 
@@ -1045,5 +1102,28 @@ public class DashboardCsrfWebTest {
         String value = input.group(1);
         assertFalse(input.find(), action);
         return value;
+    }
+
+    /**
+     * 画面が発行したCSRF・多重送信トークンと偽の対象IDで操作する。
+     *
+     * @param operation
+     *     発行または失効
+     * @param password
+     *     本人確認の入力値
+     * @return 操作結果
+     * @throws Exception
+     *     画面要求に失敗した場合
+     */
+    private MvcResult changeKey(String operation, String password) throws Exception {
+        String path = "/accountsetting/api-key";
+        var page = mvc.perform(get(path).session(session)).andExpect(status().isOk())
+                .andExpect(model().attributeDoesNotExist("issuedKey")).andReturn();
+        var token = Jsoup.parse(page.getResponse().getContentAsString()).select("input[name=multiSubmitToken]").val();
+        return mvc.perform(post(path).session(session).param("_csrf", token(page, path))
+                .param(MultiSubmitToken.TOKEN_NAME, token).param("seqUserId", "43")
+                .param("currentPassword", password).param("operation", operation))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(view().name("dashboard-user/setting/api-key")).andReturn();
     }
 }

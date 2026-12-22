@@ -36,9 +36,6 @@ public class CompositeUser implements Serializable {
     @Mask
     @Crypt
     private String mailAddress;
-    /** APIキー */
-    @Mask
-    private String apiKey;
     /** パスワード有効期限 */
     private LocalDate passwordExpire;
     /** 性別 */
@@ -156,25 +153,6 @@ public class CompositeUser implements Serializable {
      */
     public void setMailAddress(String mailAddress) {
         this.mailAddress = mailAddress;
-    }
-
-    /**
-     * APIキーを返す
-     *
-     * @return ユーザのAPIキー
-     */
-    public String getApiKey() {
-        return apiKey;
-    }
-
-    /**
-     * APIキーを設定する
-     *
-     * @param apiKey
-     *     APIキー
-     */
-    public void setApiKey(String apiKey) {
-        this.apiKey = apiKey;
     }
 
     /**

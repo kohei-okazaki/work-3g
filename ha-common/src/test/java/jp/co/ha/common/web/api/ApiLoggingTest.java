@@ -9,7 +9,6 @@ import java.nio.charset.StandardCharsets;
 
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpRequest;
 import org.springframework.http.HttpStatus;
@@ -40,18 +39,18 @@ public class ApiLoggingTest {
         HttpRequest request = mock(HttpRequest.class);
         when(request.getURI()).thenReturn(URI.create("https://example.test/api"));
         when(request.getMethod()).thenReturn(HttpMethod.POST);
-        when(request.getHeaders()).thenReturn(HttpHeaders.EMPTY);
         byte[] body = "{}".getBytes(StandardCharsets.UTF_8);
 
         ClientHttpRequestExecution execution = mock(ClientHttpRequestExecution.class);
         ClientHttpResponse response = mock(ClientHttpResponse.class);
         when(response.getStatusCode()).thenReturn(HttpStatus.CREATED);
-        when(response.getHeaders()).thenReturn(HttpHeaders.EMPTY);
         when(execution.execute(request, body)).thenReturn(response);
 
         assertSame(response,
                 new LoggingInterceptor().intercept(request, body, execution));
         verify(execution).execute(request, body);
+        verify(request, never()).getHeaders();
+        verify(response, never()).getHeaders();
     }
 
     /**
@@ -74,6 +73,24 @@ public class ApiLoggingTest {
         when(joinPoint.proceed()).thenThrow(failure);
         assertSame(failure, assertThrows(IllegalStateException.class,
                 () -> new ApiConnectAspect().outApiLog(joinPoint)));
+    }
+
+    /**
+     * 機密情報を扱うクライアントではアスペクトが本文にアクセスしない。
+     *
+     * @throws Throwable
+     *     接続処理で例外が発生した場合
+     */
+    @Test
+    void skipsSensitiveMessages() throws Throwable {
+        ProceedingJoinPoint joinPoint = mock(ProceedingJoinPoint.class);
+        var client = mock(BaseApi.class);
+        when(joinPoint.getTarget()).thenReturn(client);
+        when(client.isPayloadLoggingEnabled()).thenReturn(false);
+        var response = new ApiMessage();
+        when(joinPoint.proceed()).thenReturn(response);
+        assertSame(response, new ApiConnectAspect().outApiLog(joinPoint));
+        verify(joinPoint, never()).getArgs();
     }
 
     /** JavaBean形式の応答をJSONとして読み取れることを確認する。 */

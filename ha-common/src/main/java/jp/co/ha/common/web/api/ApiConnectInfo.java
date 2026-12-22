@@ -8,6 +8,9 @@ import java.util.function.Supplier;
 
 import org.springframework.http.HttpStatus;
 
+import jp.co.ha.common.log.annotation.Ignore;
+import jp.co.ha.common.log.annotation.Mask;
+
 /**
  * API接続情報のBeanクラス<br>
  * API設定情報は以下とする
@@ -22,13 +25,15 @@ import org.springframework.http.HttpStatus;
 public class ApiConnectInfo {
 
     /** 健康管理API リクエストヘッダー:API-KEY */
+    @Ignore
     public static final String X_API_KEY = "Api-Key";
 
     /** APIの接続先URLを呼び出し時に取得する処理。 */
     private Supplier<String> urlSupplier;
     /** HTTPリクエストのAccept-Charsetで通知する文字コード。既定値はUTF-8。 */
     private Charset charset = Charset.forName("UTF-8");
-    /** リクエストヘッダMap */
+    /** 認証情報を含むリクエストヘッダMap */
+    @Mask
     private Map<String, String> headerMap = new HashMap<>();
     /** HTTPステータス */
     private HttpStatus httpStatus;

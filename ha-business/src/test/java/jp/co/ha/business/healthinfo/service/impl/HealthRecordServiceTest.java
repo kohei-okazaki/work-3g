@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,6 +30,7 @@ import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.BmiRangeMt;
 import jp.co.ha.db.entity.DashboardUserInfo;
+import jp.co.ha.db.mapper.HealthApiKeyMapper;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
 
@@ -48,13 +50,15 @@ public class HealthRecordServiceTest {
     @Test
     void validatesApiAccessAndOwner() throws Exception {
         var users = mock(DashboardUserService.class);
-        var access = new HealthApiAccessServiceImpl(users);
-        assertThrows(BusinessException.class, () -> access.checkApiUse(4L, "test"));
+        var keys = mock(HealthApiKeyMapper.class);
+        String key = "a".repeat(64);
+        var access = new HealthApiAccessServiceImpl(users, keys);
+        assertThrows(BusinessException.class, () -> access.checkApiUse(4L, key, false));
         var user = new DashboardUserInfo();
-        user.setApiKey("test");
+        when(keys.findExternalDigest(4L)).thenReturn(HexFormat.of().formatHex(HealthApiKeyDigest.of(key)));
         when(users.findApiUsableById(4L)).thenReturn(Optional.of(user));
-        assertThrows(ApiException.class, () -> access.checkApiUse(4L, "invalid"));
-        access.checkApiUse(4L, "test");
+        assertThrows(ApiException.class, () -> access.checkApiUse(4L, "b".repeat(64), false));
+        access.checkApiUse(4L, key, false);
         var owner = new BaseAppApiResponse.DashboardUserResponse(4L);
         var response = new HealthInfoRegistApiResponse();
         response.setDashboardUserResponse(owner);

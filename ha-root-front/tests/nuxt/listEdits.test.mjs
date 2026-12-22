@@ -134,6 +134,7 @@ test.for(editors)("$labelは照会権限だけの場合に一覧を表示し、�
   const wrapper = await mountPage(editor, ["01"]);
 
   expect(wrapper.find("table").exists()).toBe(true);
+  expect(wrapper.find("table").text()).not.toContain("APIキー");
   expect(wrapper.find(editIcon).exists()).toBe(false);
   expect(apiRequest).toHaveBeenCalledTimes(1);
   const [request] = apiRequest.mock.lastCall;

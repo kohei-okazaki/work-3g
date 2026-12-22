@@ -128,7 +128,7 @@ export default {
         },
         {
           id: "b3",
-          text: "DASHBOARD_USER_INFO検索・APIキー取得<br/>DASHBOARD_USER_INFO.SEQ_USER_ID = セッション.ユーザID",
+          text: "認証本人の登録専用キーを明細ごとに発行",
           edgeType: "round",
           next: ["b4"],
         },

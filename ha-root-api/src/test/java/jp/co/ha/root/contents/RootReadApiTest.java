@@ -306,6 +306,10 @@ public class RootReadApiTest {
         dashboardUserResponses.clear();
         dashboardUserListResponse.getDashboardUserResponseList().clear();
         assertEquals(1, dashboardUserListResponse.getDashboardUserResponseList().size());
+        var mapper = JsonMapper.builder().build();
+        var row = mapper.readTree(mapper.writeValueAsString(dashboardUserListResponse)).get("user_list").get(0);
+        assertFalse(row.has("api_key"));
+        assertFalse(row.has("key_digest"));
         dashboardUserListResponse.setDashboardUserResponseList(null);
         assertNull(dashboardUserListResponse.getDashboardUserResponseList());
 

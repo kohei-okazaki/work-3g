@@ -129,7 +129,7 @@ public class HealthInfoReaderTest {
         factory.getConfiguration().addMapper(DashboardUserInfoMapper.class);
         jdbc.execute("""
                 CREATE TABLE DASHBOARD_USER_INFO (SEQ_USER_ID BIGINT PRIMARY KEY, PASSWORD VARCHAR,
-                    DELETE_FLAG BOOLEAN, PASSWORD_EXPIRE DATE, REMARKS VARCHAR, API_KEY VARCHAR,
+                    DELETE_FLAG BOOLEAN, PASSWORD_EXPIRE DATE, REMARKS VARCHAR,
                     MAIL_ADDRESS VARCHAR, REG_DATE TIMESTAMP, UPDATE_DATE TIMESTAMP,
                     GENDER_TYPE INT, BIRTH_DATE DATE)
                 """);

@@ -1,5 +1,6 @@
 package jp.co.ha.api.healthinfo.service.impl;
 
+import static org.springframework.beans.BeanUtils.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -55,7 +56,8 @@ public class HealthInfoAppServicesTest {
     void returnsTheSingleHealthRecordForTheDashboardUser() throws BaseException {
         HealthInfoSearchService search = mock(HealthInfoSearchService.class);
         HealthInfoReferenceApiService service =
-                new HealthInfoReferenceApiServiceImpl(new HealthApiAccessServiceImpl(null),
+                new HealthInfoReferenceApiServiceImpl(instantiateClass(
+                        getResolvableConstructor(HealthApiAccessServiceImpl.class), null, null),
                         new HealthRecordServiceImpl(search));
         var request = new HealthInfoReferenceApiRequest();
         request.setSeqHealthInfoId(38L);
@@ -86,7 +88,8 @@ public class HealthInfoAppServicesTest {
     void rejectsNonUniqueHealthRecord(int resultSize, CommonErrorCode expectedCode) {
         HealthInfoSearchService search = mock(HealthInfoSearchService.class);
         HealthInfoReferenceApiService service =
-                new HealthInfoReferenceApiServiceImpl(new HealthApiAccessServiceImpl(null),
+                new HealthInfoReferenceApiServiceImpl(instantiateClass(
+                        getResolvableConstructor(HealthApiAccessServiceImpl.class), null, null),
                         new HealthRecordServiceImpl(search));
         var request = new HealthInfoReferenceApiRequest();
         request.setSeqHealthInfoId(38L);
@@ -113,7 +116,8 @@ public class HealthInfoAppServicesTest {
         var create = mock(HealthInfoWriteService.class);
         var logs = mock(ApiLogComponent.class);
         BaseAppApiService<HealthInfoRegistApiRequest, HealthInfoRegistApiResponse> service =
-                new HealthInfoRegistApiServiceImpl(new HealthApiAccessServiceImpl(null),
+                new HealthInfoRegistApiServiceImpl(instantiateClass(
+                        getResolvableConstructor(HealthApiAccessServiceImpl.class), null, null),
                         new HealthRegistrationServiceImpl(logs,
                                 new HealthMeasurementCalculator(ranges, calc), create));
 
@@ -160,7 +164,8 @@ public class HealthInfoAppServicesTest {
         var create = mock(HealthInfoWriteService.class);
         var logs = mock(ApiLogComponent.class);
         HealthInfoRegistApiService service =
-                new HealthInfoRegistApiServiceImpl(new HealthApiAccessServiceImpl(null),
+                new HealthInfoRegistApiServiceImpl(instantiateClass(
+                        getResolvableConstructor(HealthApiAccessServiceImpl.class), null, null),
                         new HealthRegistrationServiceImpl(logs,
                                 new HealthMeasurementCalculator(ranges, calc), create));
         when(logs.transactionId()).thenReturn("new-transaction");

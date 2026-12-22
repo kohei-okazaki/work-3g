@@ -28,7 +28,6 @@ import jp.co.ha.business.user.dto.DashboardUserDto;
 import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.CommonErrorCode;
-import jp.co.ha.common.io.encodeanddecode.HashEncoder;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
@@ -97,7 +96,7 @@ public class DashboardUserServiceImplTest {
         verify(fixture.dashboardUserInfoWriteService).create(savedUser.capture());
         assertTrue(new PasswordConfig().passwordEncoder()
                 .matches("example-password", savedUser.getValue().getPassword()));
-        assertTrue(savedUser.getValue().getApiKey().startsWith("hash:"));
+        assertThrows(NoSuchMethodException.class, () -> savedUser.getValue().getClass().getMethod("getApiKey"));
         assertEquals(PasswordConfig.NO_EXPIRY, savedUser.getValue().getPasswordExpire());
         assertEquals(1, savedUser.getValue().getGenderType());
         assertFalse(savedUser.getValue().getDeleteFlag());
@@ -225,15 +224,11 @@ public class DashboardUserServiceImplTest {
          *     ハッシュ処理のモックを設定できなかった場合
          */
         public RegistrationFixture() throws BaseException {
-            var encoder = mock(HashEncoder.class);
-            dashboardUserService = new DashboardUserServiceImpl(encoder,
+            dashboardUserService = new DashboardUserServiceImpl(
                     new PasswordConfig().passwordEncoder(), dashboardUserInfoWriteService, null,
                     healthInfoFileSettingWriteService, null, userHealthGoalWriteService, null,
                     new UserWriteTransaction(new TransactionTemplate(TRANSACTION_MANAGER)));
             when(TRANSACTION_MANAGER.getTransaction(any())).thenReturn(TRANSACTION);
-            when(encoder.encode(any(String.class), any(String.class)))
-                    .thenAnswer(
-                            invocation -> "hash:" + invocation.<String> getArgument(1));
         }
     }
 }

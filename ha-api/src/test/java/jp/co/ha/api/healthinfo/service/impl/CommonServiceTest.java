@@ -1,11 +1,13 @@
 package jp.co.ha.api.healthinfo.service.impl;
 
+import static org.springframework.beans.BeanUtils.*;
 import static jp.co.ha.business.exception.ApiErrorCode.*;
 import static jp.co.ha.business.exception.DashboardErrorCode.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import java.util.HexFormat;
 import java.util.Optional;
 
 import org.junit.jupiter.params.ParameterizedTest;
@@ -26,6 +28,8 @@ import jp.co.ha.business.user.service.impl.DashboardUserServiceImpl;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.entity.DashboardUserInfo;
+import jp.co.ha.db.mapper.HealthApiKeyMapper;
+import jp.co.ha.business.healthinfo.service.impl.HealthApiKeyDigest;
 
 /**
  * 登録・照会の双方がAPI利用可能ユーザの検索結果を使って利用判定することを確認する。
@@ -103,7 +107,6 @@ public class CommonServiceTest {
         DashboardUserInfoSearchService search = mock(DashboardUserInfoSearchService.class);
         DashboardUserInfo user = new DashboardUserInfo();
         user.setSeqUserId(1L);
-        user.setApiKey(API_KEY);
         when(search.findApiUsableById(1L)).thenReturn(Optional.of(user));
         return search;
     }
@@ -118,13 +121,17 @@ public class CommonServiceTest {
      * @return 指定したAPI種別のサービス
      */
     private BaseAppApiService<?, ?> service(ApiType apiType, DashboardUserInfoSearchService search) {
+        var keys = mock(HealthApiKeyMapper.class);
+        when(keys.findExternalDigest(1L)).thenReturn(HexFormat.of().formatHex(HealthApiKeyDigest.of(API_KEY)));
         DashboardUserService component =
-                new DashboardUserServiceImpl(null, null, null, search, null, null, null, null, null);
+                new DashboardUserServiceImpl(null, null, search, null, null, null, null, null);
+        var access = instantiateClass(getResolvableConstructor(HealthApiAccessServiceImpl.class),
+                component, keys);
         return apiType == ApiType.REGIST
-                ? new HealthInfoRegistApiServiceImpl(new HealthApiAccessServiceImpl(component),
+                ? new HealthInfoRegistApiServiceImpl(access,
                         new HealthRegistrationServiceImpl(null,
                                 new HealthMeasurementCalculator(null, null), null))
-                : new HealthInfoReferenceApiServiceImpl(new HealthApiAccessServiceImpl(component),
+                : new HealthInfoReferenceApiServiceImpl(access,
                         new HealthRecordServiceImpl(null));
     }
 

@@ -41,7 +41,7 @@ public class HealthInfoRegistApiServiceImpl implements HealthInfoRegistApiServic
 
     @Override
     public void checkRequest(HealthInfoRegistApiRequest request) throws BaseException {
-        healthApiAccessService.checkApiUse(request.getSeqUserId(), request.getApiKey());
+        healthApiAccessService.checkApiUse(request.getSeqUserId(), request.getApiKey(), true);
     }
 
     @Override

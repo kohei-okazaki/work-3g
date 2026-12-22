@@ -136,9 +136,9 @@ public class DashboardUserTransactionTest {
             update.setPassword(component.preparePasswordChange(seqUserId, "Registration-fixture", "Updated-fixture")
                     .orElseThrow());
             var original = jdbc.queryForMap(
-                    "SELECT API_KEY, PASSWORD_EXPIRE FROM DASHBOARD_USER_INFO WHERE SEQ_USER_ID = ?",
+                    "SELECT PASSWORD_EXPIRE FROM DASHBOARD_USER_INFO WHERE SEQ_USER_ID = ?",
                     seqUserId);
-            update.setApiKey("unexpected");
+            assertThrows(NoSuchMethodException.class, () -> update.getClass().getMethod("setApiKey", String.class));
             update.setPasswordExpire(LocalDate.of(2099, 1, 1));
             update.setRemarks("updated");
             update.setHeaderFlag(true);
@@ -175,7 +175,7 @@ public class DashboardUserTransactionTest {
             assertTrue(encoder.matches("Updated-fixture", changed));
             assertFalse(encoder.matches("Registration-fixture", changed));
             assertTrue(original.equals(jdbc.queryForMap(
-                    "SELECT API_KEY, PASSWORD_EXPIRE FROM DASHBOARD_USER_INFO WHERE SEQ_USER_ID = ?",
+                    "SELECT PASSWORD_EXPIRE FROM DASHBOARD_USER_INFO WHERE SEQ_USER_ID = ?",
                     seqUserId)));
             assertEquals("updated",
                     jdbc.queryForObject("SELECT REMARKS FROM DASHBOARD_USER_INFO WHERE SEQ_USER_ID = ?",

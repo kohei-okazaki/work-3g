@@ -91,6 +91,8 @@ Spring Boot の `TransactionAutoConfiguration` が JDBC トランザクション
 
 ## マイグレーション
 
+[V1.0.8](./src/main/resources/db/migration/V1.0.8__health_api_key.sql) で旧キー列を廃止し、外部キーを全失効する。事前に[同時切替と再発行の手順](../ha-docs/content/04_plans/1301/plan.md)を確認する。
+
 [V1.0.6](./src/main/resources/db/migration/V1.0.6__rename_user_to_dashboard_user_info.sql) は一般利用者の `USER` を `DASHBOARD_USER_INFO` に改名する。旧版と新版を混在させないため、[停止・移行・切り戻し手順](../ha-docs/content/04_plans/1363/plan.md) を参照する。
 
 [V1.0.5](./src/main/resources/db/migration/V1.0.5__expand_password_columns.sql) は USER と ROOT_LOGIN_INFO の PASSWORD を VARCHAR(255) NOT NULL に拡張する。既存行の削除・変換は行わない。旧形式のパスワードは認証できないため、[リリース手順](../ha-docs/content/04_plans/1279/plan.md) を参照する。

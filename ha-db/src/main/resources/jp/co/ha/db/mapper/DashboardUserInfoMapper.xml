@@ -8,7 +8,6 @@
     <result column="DELETE_FLAG" jdbcType="BIT" property="deleteFlag" />
     <result column="PASSWORD_EXPIRE" jdbcType="DATE" property="passwordExpire" />
     <result column="REMARKS" jdbcType="VARCHAR" property="remarks" />
-    <result column="API_KEY" jdbcType="VARCHAR" property="apiKey" />
     <result column="REG_DATE" jdbcType="TIMESTAMP" property="regDate" />
     <result column="UPDATE_DATE" jdbcType="TIMESTAMP" property="updateDate" />
     <result column="GENDER_TYPE" jdbcType="INTEGER" property="genderType" />
@@ -24,11 +23,11 @@
   <insert id="insert" parameterType="jp.co.ha.db.entity.DashboardUserInfo" useGeneratedKeys="true" keyProperty="seqUserId">
     INSERT INTO DASHBOARD_USER_INFO (SEQ_USER_ID, PASSWORD, MAIL_ADDRESS,
       DELETE_FLAG, PASSWORD_EXPIRE, REMARKS,
-      API_KEY, REG_DATE, UPDATE_DATE,
+      REG_DATE, UPDATE_DATE,
       GENDER_TYPE, BIRTH_DATE)
     values (#{seqUserId,jdbcType=BIGINT}, #{password,jdbcType=VARCHAR}, #{mailAddress,jdbcType=VARCHAR},
       #{deleteFlag,jdbcType=BIT}, #{passwordExpire,jdbcType=DATE}, #{remarks,jdbcType=VARCHAR},
-      #{apiKey,jdbcType=VARCHAR}, #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP},
+      #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP},
       #{genderType,jdbcType=INTEGER}, #{birthDate,jdbcType=DATE})
   </insert>
 
@@ -70,9 +69,6 @@
       <if test="remarks != null">
         REMARKS = #{remarks,jdbcType=VARCHAR},
       </if>
-      <if test="apiKey != null">
-        API_KEY = #{apiKey,jdbcType=VARCHAR},
-      </if>
       <if test="regDate != null">
         REG_DATE = #{regDate,jdbcType=TIMESTAMP},
       </if>
@@ -96,7 +92,6 @@
       DELETE_FLAG = #{deleteFlag,jdbcType=BIT},
       PASSWORD_EXPIRE = #{passwordExpire,jdbcType=DATE},
       REMARKS = #{remarks,jdbcType=VARCHAR},
-      API_KEY = #{apiKey,jdbcType=VARCHAR},
       REG_DATE = #{regDate,jdbcType=TIMESTAMP},
       UPDATE_DATE = #{updateDate,jdbcType=TIMESTAMP},
       GENDER_TYPE = #{genderType,jdbcType=INTEGER},
@@ -135,7 +130,6 @@
     <result column="DELETE_FLAG" jdbcType="BIT" property="deleteFlag" />
     <result column="PASSWORD_EXPIRE" jdbcType="DATE" property="passwordExpire" />
     <result column="REMARKS" jdbcType="VARCHAR" property="remarks" />
-    <result column="API_KEY" jdbcType="VARCHAR" property="apiKey" />
     <result column="REG_DATE" jdbcType="TIMESTAMP" property="regDate" />
     <result column="UPDATE_DATE" jdbcType="TIMESTAMP" property="updateDate" />
     <result column="GENDER_TYPE" jdbcType="INTEGER" property="genderType" />
@@ -164,7 +158,7 @@
   </select>
 
   <select id="findActiveById" resultMap="BaseResultMap">
-    SELECT SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, DELETE_FLAG, PASSWORD_EXPIRE, REMARKS, API_KEY,
+    SELECT SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, DELETE_FLAG, PASSWORD_EXPIRE, REMARKS,
     REG_DATE, UPDATE_DATE, GENDER_TYPE, BIRTH_DATE
     FROM DASHBOARD_USER_INFO
     WHERE DELETE_FLAG = FALSE
@@ -172,7 +166,7 @@
   </select>
 
   <select id="findApiUsableById" resultMap="BaseResultMap">
-    SELECT SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, DELETE_FLAG, PASSWORD_EXPIRE, REMARKS, API_KEY,
+    SELECT SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, DELETE_FLAG, PASSWORD_EXPIRE, REMARKS,
     REG_DATE, UPDATE_DATE, GENDER_TYPE, BIRTH_DATE
     FROM DASHBOARD_USER_INFO
     WHERE DELETE_FLAG = FALSE
@@ -180,7 +174,7 @@
   </select>
 
   <select id="findActiveByMailAddress" resultMap="BaseResultMap">
-    SELECT SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, DELETE_FLAG, PASSWORD_EXPIRE, REMARKS, API_KEY,
+    SELECT SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, DELETE_FLAG, PASSWORD_EXPIRE, REMARKS,
     REG_DATE, UPDATE_DATE, GENDER_TYPE, BIRTH_DATE
     FROM DASHBOARD_USER_INFO
     WHERE DELETE_FLAG = FALSE
@@ -208,7 +202,6 @@
       , U.DELETE_FLAG
       , U.PASSWORD_EXPIRE
       , U.REMARKS
-      , U.API_KEY
       , U.MAIL_ADDRESS
       , U.REG_DATE
       , U.UPDATE_DATE
@@ -240,7 +233,6 @@
       , U.DELETE_FLAG
       , U.PASSWORD_EXPIRE
       , U.REMARKS
-      , U.API_KEY
       , U.MAIL_ADDRESS
       , U.REG_DATE
       , U.UPDATE_DATE
@@ -274,7 +266,6 @@
       , U.DELETE_FLAG
       , U.PASSWORD_EXPIRE
       , U.REMARKS
-      , U.API_KEY
       , U.MAIL_ADDRESS
       , U.REG_DATE
       , U.UPDATE_DATE

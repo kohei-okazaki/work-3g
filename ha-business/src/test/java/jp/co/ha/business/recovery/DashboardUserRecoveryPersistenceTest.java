@@ -333,8 +333,8 @@ public class DashboardUserRecoveryPersistenceTest {
     private static long createDashboardUser(JdbcTemplate jdbc, String address, String hash) {
         jdbc.update("""
                 INSERT INTO DASHBOARD_USER_INFO
-                (PASSWORD, MAIL_ADDRESS, PASSWORD_EXPIRE, API_KEY, REG_DATE, UPDATE_DATE, GENDER_TYPE)
-                VALUES (?, ?, '2099-01-01', 'test-key', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 1)
+                (PASSWORD, MAIL_ADDRESS, PASSWORD_EXPIRE, REG_DATE, UPDATE_DATE, GENDER_TYPE)
+                VALUES (?, ?, '2099-01-01', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 1)
                 """, hash, encrypted(address));
         return jdbc.queryForObject("SELECT SEQ_USER_ID FROM DASHBOARD_USER_INFO WHERE MAIL_ADDRESS = ?",
                 Long.class, encrypted(address));

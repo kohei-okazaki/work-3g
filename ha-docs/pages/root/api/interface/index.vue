@@ -856,16 +856,6 @@ export default {
               description: "ユーザの登録している備考情報",
             },
             {
-              physicalName: "api_key",
-              logicalName: "APIキー",
-              required: false,
-              type: null,
-              layer: 1,
-              byte: 64,
-              description:
-                "ユーザの登録しているAPIキー<br>健康管理APIを実行する際ヘッダーに指定する",
-            },
-            {
               physicalName: "reg_date",
               logicalName: "登録日時",
               required: false,

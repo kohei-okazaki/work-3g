@@ -1,3 +1,5 @@
+import os
+
 import pytest
 import requests
 
@@ -6,15 +8,17 @@ import requests
 """
 BASE_URL = "http://localhost:8081"
 
-headers = {
-    "Content-Type": "application/json",
-    "Accept-Charset": "utf-8",
-    "API-KEY": "d5cd823555e5d392d9bd2b7121a4797aa6022ca055aaa4dfe1ec844e918df2b9",
-}
-
 
 def test_health_info_registration():
     """健康情報登録 API が HTTP 200 と解析可能な JSON を返すことを確認する。"""
+    api_key = os.environ.get("APP_API_KEY")
+    if not api_key:
+        pytest.fail("テスト利用者の APP_API_KEY を環境変数で指定してください")
+    headers = {
+        "Content-Type": "application/json",
+        "Accept-Charset": "utf-8",
+        "Api-Key": api_key,
+    }
     payload = {
         "height": 170.00,
         "weight": 60,

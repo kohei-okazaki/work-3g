@@ -5,11 +5,11 @@
 
 ## 実装とテストの入口
 
-[各ジョブ](src/main/java/jp/co/ha/batch/) の Step 設定、Reader、Processor、Writer をたどる。[健康情報の Writer](src/main/java/jp/co/ha/batch/healthInfoFileRegist/HealthInfoFileRegistWriter.java) は利用者ごとの認証情報を取得し、共有の HTTP クライアントで送信する。チャンクとジョブ管理は Batch が担当する。
+[各ジョブ](src/main/java/jp/co/ha/batch/) の Step 設定、Reader、Processor、Writer をたどる。[健康情報の Writer](src/main/java/jp/co/ha/batch/healthInfoFileRegist/HealthInfoFileRegistWriter.java) は明細ごとに登録専用の一時キーを発行し、共有の HTTP クライアントで送信する。チャンクとジョブ管理は Batch が担当する。
 
 配置と依存の検査は [BatchArchitectureTest](src/test/java/jp/co/ha/batch/BatchArchitectureTest.java) で行う。[Java の検証手順](../ha-docs/verification.md) を参照する。
 
-健康情報ファイル登録の対象は一般利用者。Writer は [DashboardUserService](../ha-business/src/main/java/jp/co/ha/business/user/service/DashboardUserService.java) で利用者 ID を照合する。
+健康情報ファイル登録の対象は一般利用者。Writer は [HealthApiKeyService](../ha-business/src/main/java/jp/co/ha/business/healthinfo/service/HealthApiKeyService.java) で未削除の利用者に紐づくキーを発行する。
 
 ## バッチ一覧
 - ヘルスチェックAPIバッチ：docker/health_check.sh

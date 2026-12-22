@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
+import jp.co.ha.common.web.api.BaseApi;
 import jp.co.ha.common.web.form.BaseApiRequest;
 import jp.co.ha.common.web.form.BaseApiResponse;
 
@@ -35,6 +36,10 @@ public class ApiConnectAspect {
      */
     @Around("execution(* jp.co.ha.common.web.api.BaseApi.callApi(..))")
     public Object outApiLog(ProceedingJoinPoint pjp) throws Throwable {
+
+        if (pjp.getTarget() instanceof BaseApi<?, ?> api && !api.isPayloadLoggingEnabled()) {
+            return pjp.proceed();
+        }
 
         // Requestログ出力
         Arrays.stream(pjp.getArgs()).filter(e -> e instanceof BaseApiRequest)

@@ -24,7 +24,7 @@ import org.testcontainers.mysql.MySQLContainer;
 @Tag("integration")
 public class DashboardUserInfoMigrationTest {
 
-    /** 改名だけを適用し、定義・既存行・関連行・採番と新 Mapper からの読み書きを確認する。 */
+    /** 改名とAPIキーの移行を適用し、定義・既存行・関連行・採番と新 Mapper からの読み書きを確認する。 */
     @Test
     void preservesExistingUsersAndSequence() {
         try (var mysql = new MySQLContainer("mysql:9.7.4")) {
@@ -62,8 +62,18 @@ public class DashboardUserInfoMigrationTest {
             assertTrue(rows.equals(jdbc.queryForList("SELECT * FROM DASHBOARD_USER_INFO ORDER BY SEQ_USER_ID")),
                     "改名前後で利用者の行数または保存値が異なる");
 
+            // 旧キー列を廃止し、利用者と採番は引き継ぐ。
+            Flyway.configure().dataSource(source).load().migrate();
+            assertEquals(0, jdbc.queryForObject("""
+                    SELECT COUNT(*) FROM information_schema.COLUMNS
+                    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'DASHBOARD_USER_INFO'
+                      AND COLUMN_NAME = 'API_KEY'
+                    """, Integer.class));
+            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM HEALTH_API_KEY", Integer.class));
+
             var configuration = new Configuration(new Environment("test", new JdbcTransactionFactory(), source));
             configuration.addMapper(DashboardUserInfoMapper.class);
+            configuration.addMapper(HealthApiKeyMapper.class);
             try (var session = new SqlSessionFactoryBuilder().build(configuration).openSession()) {
                 var mapper = session.getMapper(DashboardUserInfoMapper.class);
                 assertEquals(new BigDecimal("60.125"), mapper.findActiveDetail(7L).getGoalWeight());
@@ -77,6 +87,42 @@ public class DashboardUserInfoMigrationTest {
                 user.setMailAddress("new@example.invalid");
                 assertEquals(1, mapper.insert(user));
                 assertEquals(100L, user.getSeqUserId());
+
+                var keys = session.getMapper(HealthApiKeyMapper.class);
+                byte[] external = new byte[32];
+                byte[] temporary = new byte[32];
+                temporary[0] = 1;
+                assertEquals(0, keys.insert(8L, external, true));
+                assertEquals(1, keys.insert(7L, external, true));
+                assertEquals("00".repeat(32), keys.findExternalDigest(7L));
+                assertNull(keys.findExternalDigest(100L));
+                assertEquals(0, keys.revokeExternal(100L));
+                assertEquals(1, keys.insert(7L, temporary, false));
+                assertEquals(0, keys.consumeRegistration(100L, temporary));
+                assertEquals(0, keys.consumeRegistration(7L, external));
+                assertEquals(1, keys.consumeRegistration(7L, temporary));
+                assertEquals(0, keys.consumeRegistration(7L, temporary));
+                assertEquals(1, keys.insert(7L, temporary, false));
+                assertEquals(1, mapper.resetPassword(7L, 3L, "updated-fixture"));
+                assertNull(keys.findExternalDigest(7L));
+                assertEquals(0, keys.consumeRegistration(7L, temporary));
+                assertEquals(1, keys.revokeExternal(7L));
+                assertEquals(1, keys.insert(7L, external, true));
+                session.commit();
+                jdbc.update("UPDATE HEALTH_API_KEY SET EXPIRES_AT = UTC_TIMESTAMP(6) WHERE SEQ_USER_ID = 7");
+                assertNull(keys.findExternalDigest(7L));
+                assertEquals(0, keys.consumeRegistration(7L, temporary));
+                assertEquals(2, keys.deleteExpired());
+
+                // 削除を取り消しても、削除前の認証世代のキーは復活しない。
+                assertEquals(1, keys.insert(100L, external, true));
+                assertEquals("00".repeat(32), keys.findExternalDigest(100L));
+                user.setDeleteFlag(true);
+                assertEquals(1, mapper.updateByPrimaryKeySelective(user));
+                assertNull(keys.findExternalDigest(100L));
+                user.setDeleteFlag(false);
+                assertEquals(1, mapper.updateByPrimaryKeySelective(user));
+                assertNull(keys.findExternalDigest(100L));
             }
         }
     }

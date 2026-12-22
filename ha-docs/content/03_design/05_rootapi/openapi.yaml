@@ -1327,11 +1327,6 @@ components:
             - string
             - 'null'
           description: 備考。
-        api_key:
-          type:
-            - string
-            - 'null'
-          description: APIキー。
         reg_date:
           type:
             - string
@@ -1376,7 +1371,6 @@ components:
         - delete_flag
         - password_expire
         - remarks
-        - api_key
         - reg_date
         - update_date
         - header_flag
