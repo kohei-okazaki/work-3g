@@ -132,6 +132,13 @@ VS Code のエディターで開いたファイルと、Codex の作業ディレ
 | 責務・依存関係 | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | 機械的な品質判定 | ha-tools/config 配下の Checkstyle・SpotBugs 設定や各 Python モジュールの ruff.toml 等 |
 | サンドボックス外のコマンド実行制御 | [.codex/rules/](.codex/rules/) |
+| 検証・設計書の確認漏れの通知 | [Codex Hooks](#codex-hooks) |
 
 同じ規約の本文は一か所で管理し、他の場所からは参照する。変更時はリンク先と対象外の作業に規約が混入しないことを確認する。
 公式資料は [AGENTS.md](https://developers.openai.com/codex/guides/agents-md/)、[IDE 拡張](https://developers.openai.com/codex/ide/features/)、[Skills](https://developers.openai.com/codex/skills/)、[Rules](https://developers.openai.com/codex/rules/) を参照。
+
+### Codex Hooks
+
+[プロジェクトの Hook 定義](.codex/hooks.json) は、変更内容に対応する検証結果と設計書の更新要否を確認する。初期設定では警告だけを返す。検証の実行と合否判定には引き続き [既存の検証手順](ha-docs/verification.md) を使う。
+
+初回は [実行内容と信頼手順](ha-tools/scripts/codex/README.md) を確認し、Codex CLI の `/hooks` でプロジェクトの `UserPromptSubmit`、`PostToolUse`、`Stop` をレビューする。

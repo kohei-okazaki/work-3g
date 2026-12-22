@@ -14,6 +14,7 @@ mkdir -p target/verification
 work=$(mktemp -d "$root/target/verification/terraform.XXXXXXXX")
 trap '[[ $work == "$root"/target/verification/terraform.???????? ]] && rm -rf -- "$work"' EXIT
 for stack in "${stacks[@]}"; do
+  verification_start "$stack"
   for dir in modules environments/dev; do
     src=ha-infra/terraform/$stack/$dir
     dest=$work/$stack/$dir
@@ -25,4 +26,5 @@ for stack in "${stacks[@]}"; do
     "$work/$stack/environments/dev" --isolated
   # 呼び出し先では未使用の宣言などを検出しないルールもあるため、子モジュールを直接検査する。
   run "$stack-modules" tflint --chdir="$work/$stack/modules"
+  verification_finish 0
 done

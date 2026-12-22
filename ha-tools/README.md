@@ -6,6 +6,7 @@
  - 健康管理アプリのDDLやDMLを指定のDB定義書から自動生成ツール
  - 健康管理アプリのAPI自動テストツール
  - [品質検証スクリプト](scripts/verification/)（[実行手順](../ha-docs/verification.md)）
+ - [Codex Hooks の設定と検証記録](scripts/codex/README.md)
  - ローカル開発用の補助ツール・画像資料
 
 

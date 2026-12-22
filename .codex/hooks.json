@@ -1,0 +1,41 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -IB \"$(git rev-parse --show-toplevel)/ha-tools/scripts/codex/hooks.py\"",
+            "commandWindows": "python -ISB -c \"import runpy; from pathlib import Path; p=Path.cwd(); root=next(d for d in (p,*p.parents) if (d/'.git').exists()); runpy.run_path(str(root/'ha-tools/scripts/codex/hooks.py'),run_name='__main__')\"",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -IB \"$(git rev-parse --show-toplevel)/ha-tools/scripts/codex/hooks.py\"",
+            "commandWindows": "python -ISB -c \"import runpy; from pathlib import Path; p=Path.cwd(); root=next(d for d in (p,*p.parents) if (d/'.git').exists()); runpy.run_path(str(root/'ha-tools/scripts/codex/hooks.py'),run_name='__main__')\"",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -IB \"$(git rev-parse --show-toplevel)/ha-tools/scripts/codex/hooks.py\"",
+            "commandWindows": "python -ISB -c \"import runpy; from pathlib import Path; p=Path.cwd(); root=next(d for d in (p,*p.parents) if (d/'.git').exists()); runpy.run_path(str(root/'ha-tools/scripts/codex/hooks.py'),run_name='__main__')\"",
+            "timeout": 2
+          }
+        ]
+      }
+    ]
+  }
+}

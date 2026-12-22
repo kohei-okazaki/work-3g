@@ -2,6 +2,8 @@
 
 ローカルと [CodeBuild](../ha-infra/ci/) で同じ[検証スクリプト](../ha-tools/scripts/verification/)を使う。対象の選び方と完了条件は [code-change-verification](../.agents/skills/code-change-verification/SKILL.md) を参照する。
 
+ローカルで [Codex Hooks](../ha-tools/scripts/codex/README.md) を使う場合も標準コマンドは共通。追加検証は記録に対応する入口を選べる。直接実行した任意のコマンドや別セッションで得た結果は自動照合できない場合がある。警告が出たら対象と実行済みのレポートを照合し、必要な分だけ再実行する。
+
 ## 準備
 
 Windows 11 では WSL2 の Bash を使う。リポジトリルートで実行し、ツール・仮想環境・node_modules を実行側の OS に揃える。Dashboard の npm 依存は Maven が導入する。Python と管理 UI の依存は事前に導入する。

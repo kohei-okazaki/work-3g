@@ -23,6 +23,8 @@ description: work-3g のソース、テスト、ビルド設定、CI、Terraform
 
 ## 追加検証と判定
 
+- [Codex Hooks](../../../ha-tools/scripts/codex/README.md) の利用時は、[検証対象の分類](../../../ha-tools/scripts/codex/verification.py) と実際の影響範囲を照合する。検証前に同一対象を実行済みか確認し、追加検証は必要な分だけ行う。記録の欠落と検証失敗を区別し、警告の有無だけで合否を決めない。
+
 - 依存宣言・ロック、Dockerfile、IaC の変更時は[脆弱性検査](../../../ha-docs/verification.md#脆弱性検査)を追加する。Vue は `security.py npm`、Python は `audit-python.sh python` または `tools`、イメージはビルド後の `security.py image`、IaC は `security.py iac`。Dashboard は既存 Java 検証の npm 監査と重ねない。
 - 検査基盤の変更時は `test.sh` と実検査で対象、終了コード、レポートと配布停止を確認する。未実行・通信障害と検出 0 件を区別し、重要度別件数・対応・再検査結果を報告する。影響判断・例外の妥当性は [security-review](../security-review/SKILL.md) と連携する。
 - Java の依存・配置を変更した場合は、標準検証の Surefire レポートで対象モジュールの `*ArchitectureTest` が実行されたことを確認する。

@@ -149,6 +149,10 @@ Dashboard と管理 API は `ha-business` の [PasswordConfig](ha-business/src/m
 | 計算 API | CloudFormation は HTTP ルートを Lambda に統合する。入口にアプリ独自のリクエスト認証は定義されていない。[計算 API テンプレート](ha-calc-api/template.yaml) |
 | AWS リソース | ECS タスクと Lambda には IAM ロールを設定する。ECS では Systems Manager Parameter Store の値を設定・シークレットとして利用する。RDS の非公開設定、S3 の公開ブロックなどはリソース定義で管理する。[ECS 定義](ha-infra/terraform/01_applications/modules/ecs.tf) · [IAM](ha-infra/terraform/01_applications/modules/iam.tf) · [RDS](ha-infra/terraform/01_applications/modules/rds.tf) · [S3](ha-infra/terraform/01_applications/modules/s3.tf) |
 
+## ローカル開発時の検証記録
+
+[Codex Hooks](ha-tools/scripts/codex/README.md) はターン開始時の差分、[検証入口](ha-tools/scripts/verification/) が記録した実行単位の結果、ツールの終了イベントを照合する。セッションごとの一時状態を Git 管理外の `target/codex-hooks-v1/` に置く。既存の品質判定と CI は Hook の記録に依存しない。
+
 ## アーキテクチャを変更するとき
 
 - Maven の依存方向と業務処理の呼び出し順序を区別する。Controller、各 Service、Mapper の責務とトランザクション境界は [Spring 規約](.agents/guidelines/spring.md) に従う。
