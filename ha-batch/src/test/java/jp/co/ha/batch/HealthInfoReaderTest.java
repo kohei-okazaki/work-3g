@@ -66,6 +66,8 @@ public class HealthInfoReaderTest {
                 """
                         CREATE TABLE HEALTH_INFO (SEQ_HEALTH_INFO_ID BIGINT PRIMARY KEY, SEQ_USER_ID BIGINT,
                             HEIGHT DECIMAL, WEIGHT DECIMAL, BMI DECIMAL, STANDARD_WEIGHT DECIMAL,
+                            BODY_FAT_PERCENTAGE DECIMAL(5,3), MUSCLE_MASS DECIMAL(6,3),
+                            WAIST_CIRCUMFERENCE DECIMAL(6,3),
                             HEALTH_INFO_REG_DATE TIMESTAMP, SEQ_BMI_RANGE_MT_ID BIGINT,
                             UPDATE_DATE TIMESTAMP, REG_DATE TIMESTAMP, DELETE_FLAG BOOLEAN)
                         """);
@@ -139,7 +141,8 @@ public class HealthInfoReaderTest {
                 """);
         jdbc.execute("""
                 CREATE TABLE USER_HEALTH_GOAL (SEQ_HEALTH_GOAL_ID BIGINT PRIMARY KEY, SEQ_USER_ID BIGINT,
-                    WEIGHT DECIMAL, DELETE_FLAG BOOLEAN)
+                    WEIGHT DECIMAL, BODY_FAT_PERCENTAGE DECIMAL(5,3), MUSCLE_MASS DECIMAL(6,3),
+                    WAIST_CIRCUMFERENCE DECIMAL(6,3), DELETE_FLAG BOOLEAN)
                 """);
         jdbc.update("""
                 INSERT INTO DASHBOARD_USER_INFO (SEQ_USER_ID, DELETE_FLAG) VALUES (3, FALSE), (2, TRUE), (1, FALSE)
@@ -163,10 +166,18 @@ public class HealthInfoReaderTest {
      */
     @Test
     void monthlyRange() throws Exception {
+        jdbc.update("""
+                UPDATE HEALTH_INFO SET BODY_FAT_PERCENTAGE = 19.125, MUSCLE_MASS = 31, WAIST_CIRCUMFERENCE = 75
+                WHERE SEQ_HEALTH_INFO_ID = 2
+                """);
         var reader = new MonthlyHealthInfoSummaryReader(factory, "202402", properties);
         try {
             reader.open(new ExecutionContext());
-            assertEquals(2L, reader.read().getSeqHealthInfoId());
+            var first = reader.read();
+            assertEquals(2L, first.getSeqHealthInfoId());
+            assertEquals("19.125", first.getBodyFatPercentage().toPlainString());
+            assertEquals("31.000", first.getMuscleMass().toPlainString());
+            assertEquals("75.000", first.getWaistCircumference().toPlainString());
             assertEquals(3L, reader.read().getSeqHealthInfoId());
             assertEquals(5L, reader.read().getSeqHealthInfoId());
             assertNull(reader.read());

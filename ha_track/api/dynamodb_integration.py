@@ -53,7 +53,11 @@ class HealthInfoDynamoDBIntegrationTest(APISimpleTestCase):
         )
 
     def test_saves_decimals_and_utc_time_under_the_production_key(self):
-        response = signed_post(self.client, self._payload(100))
+        payload = self._payload(100)
+        payload["health_infos"][0].update(
+            body_fat_percentage=20.125, muscle_mass=31, waist_circumference=80
+        )
+        response = signed_post(self.client, payload)
 
         self.assertEqual(status.HTTP_200_OK, response.status_code, response.content)
         self.assertEqual(0, response.json()["result"])
@@ -65,6 +69,9 @@ class HealthInfoDynamoDBIntegrationTest(APISimpleTestCase):
                 "created_at": "2024-12-01T03:34:56+00:00",
                 "height": Decimal("170.5"),
                 "weight": Decimal("70.2"),
+                "body_fat_percentage": Decimal("20.125"),
+                "muscle_mass": Decimal("31"),
+                "waist_circumference": Decimal("80"),
                 "bmi": Decimal("24.2"),
                 "standard_weight": Decimal("63.6"),
             },

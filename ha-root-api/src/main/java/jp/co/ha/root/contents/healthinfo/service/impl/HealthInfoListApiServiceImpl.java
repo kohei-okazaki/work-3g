@@ -8,14 +8,15 @@ import java.util.stream.Collectors;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import jp.co.ha.business.dto.BodyComposition;
 import jp.co.ha.business.healthinfo.service.AdminHealthQueryService;
-import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
+import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.util.BeanUtil;
 import jp.co.ha.common.util.PagingView;
 import jp.co.ha.common.util.PagingViewFactory;
-import jp.co.ha.root.contents.healthinfo.response.HealthInfoListApiResponse;
 import jp.co.ha.root.contents.healthinfo.response.HealthInfoListApiResponse.HealthInfoResponse;
+import jp.co.ha.root.contents.healthinfo.response.HealthInfoListApiResponse;
 import jp.co.ha.root.contents.healthinfo.service.HealthInfoListApiService;
 
 /**
@@ -51,6 +52,8 @@ public class HealthInfoListApiServiceImpl implements HealthInfoListApiService {
                 .findHealthInfoDetailList(selectOption).stream().map(e -> {
                     HealthInfoListApiResponse.HealthInfoResponse response = new HealthInfoListApiResponse.HealthInfoResponse();
                     BeanUtil.copy(e, response);
+                    response.setBodyFatMass(BodyComposition.fatMass(e.weight(), e.bodyFatPercentage()));
+                    response.setLeanBodyMass(BodyComposition.leanMass(e.weight(), e.bodyFatPercentage()));
                     response.setBmiStatus(getBmiStatus(e.overWeightStatus()));
                     return response;
                 }).collect(Collectors.toList());

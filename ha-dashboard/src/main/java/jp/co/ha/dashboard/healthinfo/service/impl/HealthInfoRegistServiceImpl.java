@@ -15,6 +15,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.servlet.View;
 
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
+import jp.co.ha.business.dto.BodyComposition;
 import jp.co.ha.business.healthinfo.dto.HealthInfoDto;
 import jp.co.ha.business.healthinfo.service.HealthHistoryService;
 import jp.co.ha.business.healthinfo.service.HealthInfoCalcService;
@@ -24,8 +25,8 @@ import jp.co.ha.business.io.file.excel.model.HealthInfoExcelComponent;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.io.file.csv.CsvDownloadOptions;
 import jp.co.ha.common.io.file.csv.service.CsvDownloadService;
-import jp.co.ha.common.io.file.excel.ExcelConfig;
 import jp.co.ha.common.io.file.excel.ExcelConfig.ExcelConfigBuilder;
+import jp.co.ha.common.io.file.excel.ExcelConfig;
 import jp.co.ha.common.io.file.excel.service.ExcelDownloadService;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.common.util.FileUtil.FileExtension;
@@ -92,7 +93,8 @@ public class HealthInfoRegistServiceImpl implements HealthInfoRegistService {
     @Override
     public void complete(HealthInfoForm healthInfoForm, Long seqUserId, Model model) throws BaseException {
         HealthInfoDto dto = new HealthInfoDto(healthInfoForm.getHeight(),
-                healthInfoForm.getWeight());
+                healthInfoForm.getWeight(), new BodyComposition(healthInfoForm.getBodyFatPercentage(),
+                        healthInfoForm.getMuscleMass(), healthInfoForm.getWaistCircumference()));
 
         Optional<HealthInfo> lastHealthInfo = healthHistoryService.latest(seqUserId);
         boolean isFirstReg = lastHealthInfo.isEmpty();
@@ -109,6 +111,11 @@ public class HealthInfoRegistServiceImpl implements HealthInfoRegistService {
         healthInfoForm.setSeqHealthInfoId(registered.getSeqHealthInfoId());
         healthInfoForm.setHeight(registered.getHeight());
         healthInfoForm.setWeight(registered.getWeight());
+        healthInfoForm.setBodyFatPercentage(registered.getBodyFatPercentage());
+        healthInfoForm.setMuscleMass(registered.getMuscleMass());
+        healthInfoForm.setWaistCircumference(registered.getWaistCircumference());
+        healthInfoForm.setBodyFatMass(registered.getBodyFatMass());
+        healthInfoForm.setLeanBodyMass(registered.getLeanBodyMass());
         healthInfoForm.setBmi(registered.getBmi());
         healthInfoForm.setStandardWeight(registered.getStandardWeight());
         model.addAttribute("healthInfo", healthInfoForm);
@@ -162,6 +169,11 @@ public class HealthInfoRegistServiceImpl implements HealthInfoRegistService {
             model.setSeqUserId(e.getSeqUserId());
             model.setHeight(e.getHeight());
             model.setWeight(e.getWeight());
+            model.setBodyFatPercentage(e.getBodyFatPercentage());
+            model.setMuscleMass(e.getMuscleMass());
+            model.setWaistCircumference(e.getWaistCircumference());
+            model.setBodyFatMass(BodyComposition.fatMass(e.getWeight(), e.getBodyFatPercentage()));
+            model.setLeanBodyMass(BodyComposition.leanMass(e.getWeight(), e.getBodyFatPercentage()));
             model.setBmi(e.getBmi());
             model.setStandardWeight(e.getStandardWeight());
             model.setHealthInfoRegDate(e.getHealthInfoRegDate());

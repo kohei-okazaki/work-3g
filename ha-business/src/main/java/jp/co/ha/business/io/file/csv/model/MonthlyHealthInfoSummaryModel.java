@@ -17,7 +17,7 @@ public class MonthlyHealthInfoSummaryModel {
     public static final String HEADER = CSVFormat.RFC4180.format(
             "seqUserId", "height", "weight", "bmi", "standardWeight",
             "healthInfoRegDate", "seqBmiRangeMtId", "regDate",
-            "updateDate");
+            "updateDate", "bodyFatPercentage", "muscleMass", "waistCircumference");
 
     /** ユーザID */
     private Long seqUserId;
@@ -27,6 +27,18 @@ public class MonthlyHealthInfoSummaryModel {
     /** 体重 */
     @Mask
     private BigDecimal weight;
+
+    /** 体脂肪率 */
+    @Mask
+    private BigDecimal bodyFatPercentage;
+
+    /** 筋肉量 */
+    @Mask
+    private BigDecimal muscleMass;
+
+    /** 腹囲 */
+    @Mask
+    private BigDecimal waistCircumference;
     /** 身長と体重から算出した体格指数（BMI） */
     @Mask
     private BigDecimal bmi;
@@ -97,6 +109,65 @@ public class MonthlyHealthInfoSummaryModel {
      */
     public void setWeight(BigDecimal weight) {
         this.weight = weight;
+    }
+
+    /**
+     * 体脂肪率を返す。
+     *
+     * @return 体脂肪率、未登録時はnull
+     */
+    public BigDecimal getBodyFatPercentage() {
+        return bodyFatPercentage;
+    }
+
+    /**
+     * 体脂肪率を設定する。
+     *
+     * @param bodyFatPercentage
+     *     体脂肪率、未登録時はnull
+     */
+    public void setBodyFatPercentage(BigDecimal bodyFatPercentage) {
+        this.bodyFatPercentage = bodyFatPercentage;
+    }
+
+
+    /**
+     * 筋肉量を返す。
+     *
+     * @return 筋肉量、未登録時はnull
+     */
+    public BigDecimal getMuscleMass() {
+        return muscleMass;
+    }
+
+    /**
+     * 筋肉量を設定する。
+     *
+     * @param muscleMass
+     *     筋肉量、未登録時はnull
+     */
+    public void setMuscleMass(BigDecimal muscleMass) {
+        this.muscleMass = muscleMass;
+    }
+
+
+    /**
+     * 腹囲を返す。
+     *
+     * @return 腹囲、未登録時はnull
+     */
+    public BigDecimal getWaistCircumference() {
+        return waistCircumference;
+    }
+
+    /**
+     * 腹囲を設定する。
+     *
+     * @param waistCircumference
+     *     腹囲、未登録時はnull
+     */
+    public void setWaistCircumference(BigDecimal waistCircumference) {
+        this.waistCircumference = waistCircumference;
     }
 
     /**
@@ -221,6 +292,6 @@ public class MonthlyHealthInfoSummaryModel {
     public String toCsvLine() {
         return CSVFormat.RFC4180.format(
                 seqUserId, height, weight, bmi, standardWeight, healthInfoRegDate,
-                seqBmiRangeMtId, regDate, updateDate);
+                seqBmiRangeMtId, regDate, updateDate, bodyFatPercentage, muscleMass, waistCircumference);
     }
 }

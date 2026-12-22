@@ -62,6 +62,11 @@ public class DashboardUserInfoMigrationTest {
             assertTrue(rows.equals(jdbc.queryForList("SELECT * FROM DASHBOARD_USER_INFO ORDER BY SEQ_USER_ID")),
                     "改名前後で利用者の行数または保存値が異なる");
 
+            jdbc.update("""
+                    INSERT INTO HEALTH_INFO (SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT,
+                        HEALTH_INFO_REG_DATE, SEQ_BMI_RANGE_MT_ID, REG_DATE, UPDATE_DATE)
+                    VALUES (7, 170, 64, 22, 63, NOW(), 1, NOW(), NOW())
+                    """);
             // 旧キー列を廃止し、利用者と採番は引き継ぐ。
             Flyway.configure().dataSource(source).load().migrate();
             assertEquals(0, jdbc.queryForObject("""
@@ -71,6 +76,13 @@ public class DashboardUserInfoMigrationTest {
                     """, Integer.class));
             assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM HEALTH_API_KEY", Integer.class));
 
+            for (String table : java.util.List.of("HEALTH_INFO", "USER_HEALTH_GOAL")) {
+                assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM " + table
+                        + " WHERE BODY_FAT_PERCENTAGE IS NULL AND MUSCLE_MASS IS NULL AND WAIST_CIRCUMFERENCE IS NULL",
+                        Integer.class));
+            }
+            assertThrows(org.springframework.dao.DataAccessException.class,
+                    () -> jdbc.update("UPDATE HEALTH_INFO SET MUSCLE_MASS = 65 WHERE SEQ_USER_ID = 7"));
             var configuration = new Configuration(new Environment("test", new JdbcTransactionFactory(), source));
             configuration.addMapper(DashboardUserInfoMapper.class);
             configuration.addMapper(HealthApiKeyMapper.class);

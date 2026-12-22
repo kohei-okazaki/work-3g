@@ -43,6 +43,9 @@ public class BatchProcessorTest {
         assertEquals(22L, detail.getSeqHealthInfoId());
         assertEquals(source.getHeight(), detail.getHeight());
         assertEquals(source.getWeight(), detail.getWeight());
+        assertEquals(source.getBodyFatPercentage(), detail.getBodyFatPercentage());
+        assertEquals(source.getMuscleMass(), detail.getMuscleMass());
+        assertEquals(source.getWaistCircumference(), detail.getWaistCircumference());
         assertEquals(source.getStandardWeight(), detail.getStandardWeight());
         assertEquals(source.getBmi(), detail.getBmi());
         assertEquals(source.getHealthInfoRegDate(), detail.getCreatedAt());
@@ -63,6 +66,9 @@ public class BatchProcessorTest {
         assertEquals(3L, row.getSeqBmiRangeMtId());
         assertEquals(source.getHeight(), row.getHeight());
         assertEquals(source.getWeight(), row.getWeight());
+        assertEquals(source.getBodyFatPercentage(), row.getBodyFatPercentage());
+        assertEquals(source.getMuscleMass(), row.getMuscleMass());
+        assertEquals(source.getWaistCircumference(), row.getWaistCircumference());
         assertEquals(source.getStandardWeight(), row.getStandardWeight());
         assertEquals(source.getBmi(), row.getBmi());
         assertEquals("2024/02/29 09:05:01", row.getHealthInfoRegDate());
@@ -118,6 +124,9 @@ public class BatchProcessorTest {
         item.setSeqHealthInfoId(22L);
         item.setHeight(new BigDecimal("170.0"));
         item.setWeight(new BigDecimal("60.1"));
+        item.setBodyFatPercentage(new BigDecimal("20.1"));
+        item.setMuscleMass(new BigDecimal("28"));
+        item.setWaistCircumference(new BigDecimal("80"));
         item.setBmi(new BigDecimal("20.8"));
         item.setStandardWeight(new BigDecimal("63.6"));
         item.setSeqBmiRangeMtId(3L);

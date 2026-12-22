@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.db.crud.HealthInfoWriteService;
+import jp.co.ha.business.dto.BodyComposition;
 import jp.co.ha.business.healthinfo.calculator.HealthMeasurementCalculator;
 import jp.co.ha.business.healthinfo.service.HealthRegistrationService;
 import jp.co.ha.common.exception.BaseException;
@@ -52,8 +53,9 @@ public class HealthRegistrationServiceImpl implements HealthRegistrationService 
 
     @Override
     public HealthInfo register(Long seqUserId, BigDecimal height, BigDecimal weight,
-            String transactionId) throws BaseException {
+            String transactionId, BodyComposition composition) throws BaseException {
         HealthInfo entity = calculator.calculate(height, weight, transactionId, true);
+        composition.applyTo(entity);
         entity.setSeqUserId(seqUserId);
         entity.setHealthInfoRegDate(DateTimeUtil.getSysDate());
         entity.setDeleteFlag(false);

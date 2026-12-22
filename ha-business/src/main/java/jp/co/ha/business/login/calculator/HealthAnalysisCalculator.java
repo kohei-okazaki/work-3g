@@ -11,9 +11,9 @@ import java.util.TreeMap;
 import java.util.function.Function;
 
 import jp.co.ha.business.login.dto.AnalysisPeriod;
-import jp.co.ha.business.login.dto.HealthAnalysis;
 import jp.co.ha.business.login.dto.HealthAnalysis.Point;
 import jp.co.ha.business.login.dto.HealthAnalysis.Statistics;
+import jp.co.ha.business.login.dto.HealthAnalysis;
 import jp.co.ha.db.dto.DailyMeasurement;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.UserHealthGoal;
@@ -61,11 +61,10 @@ public final class HealthAnalysisCalculator {
         LocalDate first = date.withDayOfMonth(1);
         BigDecimal weight = latest.getWeight();
         BigDecimal baseline = goal == null ? null : goal.getBaselineWeight();
-        boolean achieved = target != null && weight.compareTo(target) == 0;
+        boolean achieved = achieved(weight, target, baseline);
         BigDecimal progress = null;
         if (target != null && baseline != null && target.compareTo(baseline) != 0) {
             BigDecimal required = target.subtract(baseline);
-            achieved = required.signum() * weight.compareTo(target) >= 0;
             progress = weight.subtract(baseline).multiply(HUNDRED).divide(required, 1, RoundingMode.DOWN)
                     .max(BigDecimal.ZERO).min(HUNDRED);
         }
@@ -75,6 +74,22 @@ public final class HealthAnalysisCalculator {
                         .divide(BigDecimal.valueOf(period.days()), 1, RoundingMode.HALF_UP),
                 change(weight, daily.subMap(monday.minusWeeks(1), true, monday, false)),
                 change(weight, daily.subMap(first.minusMonths(1), true, first, false)), achieved, progress);
+    }
+
+    /**
+     * 目標設定時からの増減方向を考慮し、基準がないときは一致で判定する。
+     *
+     * @param value
+     *     最新値
+     * @param target
+     *     目標
+     * @param baseline
+     *     設定時の測定値
+     * @return 目標に到達した場合はtrue
+     */
+    public static boolean achieved(BigDecimal value, BigDecimal target, BigDecimal baseline) {
+        return value != null && target != null && (value.compareTo(target) == 0
+                || baseline != null && target.compareTo(baseline) * value.compareTo(target) > 0);
     }
 
     /**

@@ -18,17 +18,18 @@ import org.springframework.ui.Model;
 import org.springframework.web.servlet.View;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import jp.co.ha.business.dto.BodyComposition;
 import jp.co.ha.business.dto.HealthInfoReferenceDto;
 import jp.co.ha.business.healthinfo.service.HealthHistoryService;
 import jp.co.ha.business.io.file.excel.model.ReferenceExcelComponent;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
-import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
+import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.io.file.csv.CsvDownloadOptions;
 import jp.co.ha.common.io.file.csv.service.CsvDownloadService;
-import jp.co.ha.common.io.file.excel.ExcelConfig;
 import jp.co.ha.common.io.file.excel.ExcelConfig.ExcelConfigBuilder;
+import jp.co.ha.common.io.file.excel.ExcelConfig;
 import jp.co.ha.common.io.file.excel.service.ExcelDownloadService;
 import jp.co.ha.common.system.SystemProperties;
 import jp.co.ha.common.util.BeanUtil;
@@ -137,6 +138,8 @@ public class HealthInfoReferenceServiceImpl implements HealthInfoReferenceServic
                     .forEach(e -> {
                         graphModel.addHealthInfoRegDate(e.getHealthInfoRegDate());
                         graphModel.addWeight(e.getWeight());
+                        graphModel.addComposition(new BodyComposition(e.getBodyFatPercentage(),
+                                e.getMuscleMass(), e.getWaistCircumference()).metrics(e.getWeight()));
                         graphModel.addBmi(e.getBmi());
                         graphModel.addStandardWeight(e.getStandardWeight());
                     });
@@ -186,6 +189,8 @@ public class HealthInfoReferenceServiceImpl implements HealthInfoReferenceServic
                         .toString(srcEntity.getHealthInfoRegDate(), YYYYMMDDHHMMSS));
             });
 
+            result.setBodyFatMass(BodyComposition.fatMass(e.getWeight(), e.getBodyFatPercentage()));
+            result.setLeanBodyMass(BodyComposition.leanMass(e.getWeight(), e.getBodyFatPercentage()));
             return result;
         }).collect(Collectors.toList());
     }
@@ -231,6 +236,11 @@ public class HealthInfoReferenceServiceImpl implements HealthInfoReferenceServic
             model.setSeqUserId(seqUserId);
             model.setHeight(e.getHeight());
             model.setWeight(e.getWeight());
+            model.setBodyFatPercentage(e.getBodyFatPercentage());
+            model.setMuscleMass(e.getMuscleMass());
+            model.setWaistCircumference(e.getWaistCircumference());
+            model.setBodyFatMass(e.getBodyFatMass());
+            model.setLeanBodyMass(e.getLeanBodyMass());
             model.setBmi(e.getBmi());
             model.setStandardWeight(e.getStandardWeight());
             model.setHealthInfoRegDate(DateTimeUtil.toLocalDateTime(

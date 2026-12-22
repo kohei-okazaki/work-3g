@@ -143,7 +143,8 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
     public void initBinder(WebDataBinder binder) {
         binder.setAllowedFields("currentPassword", "password", "deleteFlag", "remarks",
                 "mailAddress", "genderType", "birthDate",
-                "goalWeight", "headerFlag", "footerFlag",
+                "goalWeight", "goalBodyFatPercentage", "goalMuscleMass", "goalWaistCircumference",
+                "headerFlag", "footerFlag",
                 "maskFlag", "enclosureCharFlag");
     }
 }

@@ -169,7 +169,7 @@ async function search(page: Page) {
 async function expectChart(page: Page, count: number) {
   const chart = page.locator('canvas#chart')
   await expect(chart).toBeVisible()
-  await expect(chart).toHaveAccessibleName('体重・BMI・標準体重の推移')
+  await expect(chart).toHaveAccessibleName('体重・BMI・標準体重・体組成の推移')
   await expect(page.locator('#chart-data [data-weight]')).toHaveCount(count)
   await chart.scrollIntoViewIfNeeded()
   await expect(page.locator('script[src*="/js/lib/chart"], link[href*="/css/lib/chart"]')).toHaveCount(0)
@@ -639,7 +639,7 @@ test('入力エラー・確認から戻る・登録・グラフ・照会と本�
   await expect(legend).toHaveAttribute('aria-pressed', 'true')
   await page.locator('#chart-data summary').press('Enter')
   const table = page.getByRole('table', { name: 'グラフの記録' })
-  await expect(table.getByRole('cell')).toHaveText(['65.000', '22.491', '63.580'])
+  await expect(table.getByRole('cell')).toHaveText(['65.000', '22.491', '63.580', '未登録', '未登録', '未登録', '未登録', '未登録'])
   await page.locator('#chart-data summary').press('Space')
   await expect(table).toBeHidden()
   // resize 前の描画内容を成功と判定しないよう、canvas の実寸が変わるまで待つ。
@@ -683,7 +683,7 @@ test('同じ日に一括登録した直近10件をTOPで確認できる', async 
   const weights = [66, 65.6, 65.2, 65.5, 65, 64.8, 65.2, 64.9, 64.9, 64.5]
   await page.getByLabel('ファイルを選択').setInputFiles({
     name: 'history.csv', mimeType: 'text/csv',
-    buffer: Buffer.from(weights.map(value => id + ',170,' + value).join('\r\n')),
+    buffer: Buffer.from(weights.map(value => id + ',170,' + value + ',20,31,80').join('\r\n')),
   })
   await button(page, 'アップロード').click()
   await expect(page.getByText('登録件数 10')).toBeVisible()
@@ -691,6 +691,12 @@ test('同じ日に一括登録した直近10件をTOPで確認できる', async 
   await expect(page.getByRole('heading', { name: '健康情報一括登録完了' })).toBeVisible()
   await page.goto('/top')
   await expectChart(page, 10)
+  const latest = page.locator('#chart-data [data-weight]').last()
+  await expect(latest).toHaveAttribute('data-body-fat-percentage', '20.000')
+  await expect(latest).toHaveAttribute('data-muscle-mass', '31.000')
+  await expect(latest).toHaveAttribute('data-waist-circumference', '80.000')
+  await expect(latest).toHaveAttribute('data-body-fat-mass', '12.900')
+  await expect(latest).toHaveAttribute('data-lean-body-mass', '51.600')
   if (test.info().project.name === 'chromium-desktop') {
     const viewport = page.viewportSize()!
     for (const width of [320, 375, 390, 430, 768, 1024, 1280, 1440, 1920]) {
@@ -721,6 +727,10 @@ test('同じ日に一括登録した直近10件をTOPで確認できる', async 
   await expect(link(page, 'すべて見る')).toHaveAttribute('href', '/healthinforeference/index')
   await expect(page.locator('header [aria-current=page]')).toHaveText('ホーム')
   await expect(page.locator('#chart-data [data-weight]').last()).toHaveAttribute('data-weight', '64.500')
+  await button(page, '腹囲').click()
+  await expect(page.locator('#chart-unit')).toHaveText('（cm）')
+  await button(page, '体脂肪率').click()
+  await expect(page.locator('#chart-unit')).toHaveText('（%）')
   await button(page, '標準体重').click()
   await expectChart(page, 10)
   await expect(button(page, '標準体重')).toHaveAttribute('aria-pressed', 'true')
@@ -839,6 +849,41 @@ test('本人のCSVを一括登録し、IDで絞り込んだ結果を照会・出
   await expectChart(page, 1)
   await expect(page.locator('#chart-data [data-weight]')).toHaveAttribute('data-weight', '65.000')
   await download(page, link(page, 'CSVダウンロード'), 'csv')
+})
+
+test('体組成の単票登録と目標変更後に前回差と増減両方向の達成状況を確認する', async ({ page }) => {
+  const { email, password } = await login(page)
+  async function measure(fat: string, muscle: string, waist: string) {
+    await page.goto('/healthinfo/input')
+    await page.locator('#height').fill('170')
+    await page.locator('#weight').fill('65')
+    await page.locator('#bodyFatPercentage').fill(fat)
+    await page.locator('#muscleMass').fill(muscle)
+    await page.locator('#waistCircumference').fill(waist)
+    await button(page, '確 認').click()
+    await button(page, '確 定').click()
+    await link(page, 'トップへ戻る').click()
+  }
+  await measure('21', '30', '82')
+  await link(page, '目標を設定').click()
+  await page.locator('#currentPassword').fill(password)
+  const changed = password.slice(0, 16) + 'Next1'
+  await page.locator('#password').fill(changed)
+  await page.locator('#goalBodyFatPercentage').fill('20')
+  await page.locator('#goalMuscleMass').fill('32')
+  await page.locator('#goalWaistCircumference').fill('78')
+  await button(page, '確 認').click()
+  await button(page, '確 定').click()
+  await expect(page).toHaveURL(/\/login\?updated=true$/)
+  await signIn(page, email, changed)
+  const rows = page.getByRole('region', { name: '体組成の最新値と目標' }).locator('tbody tr')
+  await expect(rows.nth(0).locator('td').last()).toHaveText('未達成')
+  await measure('19', '33', '80')
+  await expect(rows.nth(0).locator('td')).toHaveText(['19.000', '-2.000', '20.000', '1.000', '達成'])
+  await expect(rows.nth(1).locator('td')).toHaveText(['33.000', '3.000', '32.000', '-1.000', '達成'])
+  await expect(rows.nth(2).locator('td')).toHaveText(['80.000', '-2.000', '78.000', '-2.000', '未達成'])
+  await expect(rows.nth(3).locator('td').first()).toHaveText('12.350')
+  await expect(rows.nth(4).locator('td').first()).toHaveText('52.650')
 })
 
 test('設定変更と問い合わせのエラー修正・確認・完了', async ({ page, browser, baseURL }) => {

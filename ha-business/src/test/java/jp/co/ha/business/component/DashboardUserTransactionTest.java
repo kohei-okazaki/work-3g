@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 
+import javax.sql.DataSource;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -38,16 +40,17 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.db.crud.HealthInfoFileSettingWriteService;
-import jp.co.ha.business.db.crud.impl.HealthInfoFileSettingSearchServiceImpl;
-import jp.co.ha.business.db.crud.impl.HealthInfoFileSettingWriteServiceImpl;
-import jp.co.ha.business.db.crud.impl.UserHealthGoalSelectServiceImpl;
-import jp.co.ha.business.db.crud.impl.UserHealthGoalWriteServiceImpl;
 import jp.co.ha.business.db.crud.impl.DashboardUserInfoSearchServiceImpl;
 import jp.co.ha.business.db.crud.impl.DashboardUserInfoWriteServiceImpl;
+import jp.co.ha.business.db.crud.impl.HealthInfoFileSettingSearchServiceImpl;
+import jp.co.ha.business.db.crud.impl.HealthInfoFileSettingWriteServiceImpl;
+import jp.co.ha.business.db.crud.impl.HealthInfoSearchServiceImpl;
+import jp.co.ha.business.db.crud.impl.UserHealthGoalSelectServiceImpl;
+import jp.co.ha.business.db.crud.impl.UserHealthGoalWriteServiceImpl;
 import jp.co.ha.business.exception.BusinessErrorCode;
 import jp.co.ha.business.exception.BusinessException;
-import jp.co.ha.business.user.dto.DashboardUserPassword;
 import jp.co.ha.business.user.dto.DashboardUserDto;
+import jp.co.ha.business.user.dto.DashboardUserPassword;
 import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.business.user.service.impl.DashboardUserServiceImpl;
 import jp.co.ha.common.crypt.Crypter;
@@ -55,8 +58,6 @@ import jp.co.ha.common.db.EntityCrypterImpl;
 import jp.co.ha.common.io.encodeanddecode.Sha256HashEncoder;
 import jp.co.ha.db.config.DbConfig;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
-
-import javax.sql.DataSource;
 
 /**
  * 自動構成されたトランザクションマネージャーを使い、MyBatisとDB共通AOPを通る書き込みを検証する。
@@ -167,6 +168,8 @@ public class DashboardUserTransactionTest {
                            (?, 170, 63, 21, 64, NOW(), 1, TRUE, NOW(), NOW()),
                            (?, 170, 64, 21, 64, NOW(), 1, FALSE, NOW(), NOW())
                     """, seqUserId, seqUserId, seqUserId, seqUserId + 1);
+            jdbc.update("UPDATE HEALTH_INFO SET BODY_FAT_PERCENTAGE = 21 WHERE SEQ_USER_ID = ?", seqUserId);
+            update.setGoalBodyFatPercentage(new BigDecimal("18"));
             update.setGoalWeight(new BigDecimal("65.000"));
             assertDoesNotThrow(() -> component.updateSettings(update));
             assertEquals(1L, jdbc.queryForObject(versionSql, Long.class, seqUserId));
@@ -193,6 +196,16 @@ public class DashboardUserTransactionTest {
             assertDoesNotThrow(() -> component.updateSettings(update));
             assertEquals(new BigDecimal("62.000"), jdbc.queryForObject(baseline, BigDecimal.class));
             assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM USER_HEALTH_GOAL", Integer.class));
+            jdbc.update("UPDATE HEALTH_INFO SET BODY_FAT_PERCENTAGE = 20, MUSCLE_MASS = 30 WHERE SEQ_USER_ID = ?", seqUserId);
+            update.setGoalMuscleMass(new BigDecimal("32"));
+            update.setPassword(component.preparePasswordChange(seqUserId, "Next-update-fixture", "Third-update-fixture")
+                    .orElseThrow());
+            assertDoesNotThrow(() -> component.updateSettings(update));
+            assertEquals(new BigDecimal("62.000"), jdbc.queryForObject(baseline, BigDecimal.class));
+            assertEquals(new BigDecimal("21.000"), jdbc.queryForObject(
+                    baseline.replace("BASELINE_WEIGHT", "BASELINE_BODY_FAT_PERCENTAGE"), BigDecimal.class));
+            assertEquals(new BigDecimal("30.000"), jdbc.queryForObject(
+                    baseline.replace("BASELINE_WEIGHT", "BASELINE_MUSCLE_MASS"), BigDecimal.class));
         });
     }
 
@@ -361,7 +374,7 @@ public class DashboardUserTransactionTest {
             UserWriteTransaction.class,
             DashboardUserInfoWriteServiceImpl.class,
             DashboardUserInfoSearchServiceImpl.class, HealthInfoFileSettingWriteServiceImpl.class,
-            HealthInfoFileSettingSearchServiceImpl.class,
+            HealthInfoFileSettingSearchServiceImpl.class, HealthInfoSearchServiceImpl.class,
             UserHealthGoalWriteServiceImpl.class, UserHealthGoalSelectServiceImpl.class,
             EntityCrypterImpl.class,
             Sha256HashEncoder.class,

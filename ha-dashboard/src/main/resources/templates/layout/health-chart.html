@@ -1,14 +1,19 @@
 <div th:fragment="graph(screen)" class="min-w-0" th:with="top=${screen == 'top'}" th:classappend="${top} ? 'ui-plot'">
   <div th:if="${top}" class="flex flex-wrap items-center justify-between gap-3">
     <h2 class="ui-heading"><span data-lucide="chart-no-axes-combined" class="text-brand"></span>健康情報の推移</h2>
-    <div role="group" aria-label="グラフの指標" class="ui-switch">
+    <div role="group" aria-label="グラフの指標" class="ui-switch flex-wrap">
       <button type="button" disabled data-series="weight" aria-pressed="true" aria-controls="chart">体重</button>
       <button type="button" disabled data-series="bmi" aria-pressed="false" aria-controls="chart">BMI</button>
       <button type="button" disabled data-series="standardWeight" aria-pressed="false" aria-controls="chart">標準体重</button>
+      <button type="button" disabled data-series="bodyFatPercentage" aria-pressed="false" aria-controls="chart">体脂肪率</button>
+      <button type="button" disabled data-series="muscleMass" aria-pressed="false" aria-controls="chart">筋肉量</button>
+      <button type="button" disabled data-series="waistCircumference" aria-pressed="false" aria-controls="chart">腹囲</button>
+      <button type="button" disabled data-series="bodyFatMass" aria-pressed="false" aria-controls="chart">体脂肪量</button>
+      <button type="button" disabled data-series="leanBodyMass" aria-pressed="false" aria-controls="chart">除脂肪体重</button>
     </div>
   </div>
   <div class="relative" th:classappend="${top} ? 'order-last h-48 sm:h-56' : 'h-64 sm:h-80'">
-    <canvas id="chart" th:attr="data-chart=${screen}" role="img" aria-label="体重・BMI・標準体重の推移"
+    <canvas id="chart" th:attr="data-chart=${screen}" role="img" aria-label="体重・BMI・標準体重・体組成の推移"
             aria-details="chart-data"></canvas>
   </div>
   <p id="chart-loading" role="status" class="ui-note">グラフを読み込んでいます…</p>
@@ -22,6 +27,11 @@
     <button type="button" class="ui-series" disabled data-series="standardWeight" aria-pressed="true" aria-controls="chart">
       <span aria-hidden="true" class="text-[#c04a0b]">■</span> 標準体重
     </button>
+    <button type="button" class="ui-series" disabled data-series="bodyFatPercentage" aria-pressed="true" aria-controls="chart"><span aria-hidden="true" class="text-[#2563a6]">●</span> 体脂肪率</button>
+    <button type="button" class="ui-series" disabled data-series="muscleMass" aria-pressed="true" aria-controls="chart"><span aria-hidden="true" class="text-[#a33565]">●</span> 筋肉量</button>
+    <button type="button" class="ui-series" disabled data-series="waistCircumference" aria-pressed="true" aria-controls="chart"><span aria-hidden="true" class="text-[#78531e]">●</span> 腹囲</button>
+    <button type="button" class="ui-series" disabled data-series="bodyFatMass" aria-pressed="true" aria-controls="chart"><span aria-hidden="true" class="text-[#106d82]">●</span> 体脂肪量</button>
+    <button type="button" class="ui-series" disabled data-series="leanBodyMass" aria-pressed="true" aria-controls="chart"><span aria-hidden="true" class="text-[#4754aa]">●</span> 除脂肪体重</button>
   </div>
   <details id="chart-data">
     <summary th:if="${top}" class="flex min-h-11 cursor-pointer items-center justify-between gap-1 text-xs text-muted sm:text-sm">
@@ -40,15 +50,30 @@
           <tr>
             <th scope="col">登録日時</th><th scope="col">体重 (kg)</th>
             <th scope="col">BMI</th><th scope="col">標準体重 (kg)</th>
+            <th scope="col">体脂肪率 (%)</th>
+            <th scope="col">筋肉量 (kg)</th>
+            <th scope="col">腹囲 (cm)</th>
+            <th scope="col">体脂肪量 (kg)</th>
+            <th scope="col">除脂肪体重 (kg)</th>
           </tr>
         </thead>
         <tbody>
           <tr th:each="date, row : ${label}"
-              th:attr="data-label=${date},data-weight=${weight[row.index]},data-bmi=${bmi[row.index]},data-standard-weight=${standardWeight[row.index]}">
+              th:attr="data-label=${date},data-weight=${weight[row.index]},data-bmi=${bmi[row.index]},data-standard-weight=${standardWeight[row.index]},
+              data-body-fat-percentage=${composition[row.index].bodyFatPercentage},
+              data-muscle-mass=${composition[row.index].muscleMass},
+              data-waist-circumference=${composition[row.index].waistCircumference},
+              data-body-fat-mass=${composition[row.index].bodyFatMass},
+              data-lean-body-mass=${composition[row.index].leanBodyMass}">
             <th scope="row" th:text="${date}"></th>
             <td th:text="${weight[row.index] ?: '記録なし'}"></td>
             <td th:text="${bmi[row.index] ?: '記録なし'}"></td>
             <td th:text="${standardWeight[row.index] ?: '記録なし'}"></td>
+            <td th:text="${composition[row.index].bodyFatPercentage ?: '未登録'}"></td>
+            <td th:text="${composition[row.index].muscleMass ?: '未登録'}"></td>
+            <td th:text="${composition[row.index].waistCircumference ?: '未登録'}"></td>
+            <td th:text="${composition[row.index].bodyFatMass ?: '未登録'}"></td>
+            <td th:text="${composition[row.index].leanBodyMass ?: '未登録'}"></td>
           </tr>
         </tbody>
       </table>

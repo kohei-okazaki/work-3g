@@ -162,7 +162,7 @@ public class DataBaseCommonAspectTest {
         var compositeUser = new CompositeUser();
         compositeUser.setMailAddress("ciphertext");
         var health = new CompositeHealthInfo(11L, 22L, null, new BigDecimal("63.42"),
-                null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null);
         var selected = Optional.of(compositeUser);
         var rows = List.of(health);
         when(call.proceed()).thenReturn(selected, rows);

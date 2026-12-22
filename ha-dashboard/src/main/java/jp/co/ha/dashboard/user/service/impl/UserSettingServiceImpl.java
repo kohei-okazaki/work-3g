@@ -51,6 +51,9 @@ public class UserSettingServiceImpl implements UserSettingService {
         dto.setGenderType(userSettingForm.getGenderType());
         dto.setBirthDate(userSettingForm.getBirthDate());
         dto.setGoalWeight(userSettingForm.getGoalWeight());
+        dto.setGoalBodyFatPercentage(userSettingForm.getGoalBodyFatPercentage());
+        dto.setGoalMuscleMass(userSettingForm.getGoalMuscleMass());
+        dto.setGoalWaistCircumference(userSettingForm.getGoalWaistCircumference());
         dto.setDeleteFlag(CommonFlag.of(userSettingForm.getDeleteFlag()).get());
         dto.setHeaderFlag(CommonFlag.of(userSettingForm.getHeaderFlag()).get());
         dto.setFooterFlag(CommonFlag.of(userSettingForm.getFooterFlag()).get());
@@ -91,6 +94,9 @@ public class UserSettingServiceImpl implements UserSettingService {
         form.setMailAddress(user.getMailAddress());
         form.setBirthDate(user.getBirthDate());
         form.setGoalWeight(user.getGoalWeight());
+        form.setGoalBodyFatPercentage(user.getGoalBodyFatPercentage());
+        form.setGoalMuscleMass(user.getGoalMuscleMass());
+        form.setGoalWaistCircumference(user.getGoalWaistCircumference());
         form.setGenderType(GenderType.of(user.getGenderType()).getValue());
         form.setDeleteFlag(user.isDeleteFlag()
                 ? CommonFlag.TRUE.getValue()

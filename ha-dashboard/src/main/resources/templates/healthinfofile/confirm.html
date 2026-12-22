@@ -13,13 +13,19 @@
         <div th:replace="~{layout/ui/components :: dataTable('登録する健康情報', ~{::#records/content()})}">
           <table id="records">
             <thead>
-              <tr><th scope="col">行数</th><th scope="col">身長 (cm)</th><th scope="col">体重 (kg)</th></tr>
+              <tr><th scope="col">行数</th><th scope="col">身長 (cm)</th><th scope="col">体重 (kg)</th>
+              <th scope="col">体脂肪率 (%)</th>
+              <th scope="col">筋肉量 (kg)</th>
+              <th scope="col">腹囲 (cm)</th></tr>
             </thead>
             <tbody>
               <tr th:each="model, status : ${modelList}">
                 <td th:text="${status.count}"></td>
                 <td th:text="${model.height}"></td>
                 <td th:text="${model.weight}"></td>
+                <td th:text="${model.bodyFatPercentage ?: '未登録'}"></td>
+                <td th:text="${model.muscleMass ?: '未登録'}"></td>
+                <td th:text="${model.waistCircumference ?: '未登録'}"></td>
               </tr>
             </tbody>
           </table>

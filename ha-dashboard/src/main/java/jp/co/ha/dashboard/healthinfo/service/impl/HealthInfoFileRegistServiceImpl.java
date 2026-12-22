@@ -11,6 +11,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.multipart.MultipartFile;
 
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
+import jp.co.ha.business.dto.BodyComposition;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.healthinfo.service.HealthSubmissionService;
 import jp.co.ha.business.healthinfo.validator.HealthSubmissionValidator;
@@ -19,8 +20,8 @@ import jp.co.ha.common.exception.SystemException;
 import jp.co.ha.common.io.file.csv.service.CsvUploadService;
 import jp.co.ha.common.util.CollectionUtil;
 import jp.co.ha.common.validator.BeanValidator;
-import jp.co.ha.common.validator.ValidateErrorResult;
 import jp.co.ha.common.validator.ValidateErrorResult.ValidateError;
+import jp.co.ha.common.validator.ValidateErrorResult;
 import jp.co.ha.dashboard.healthinfo.dto.HealthInfoCsvUploadModel;
 import jp.co.ha.dashboard.healthinfo.service.HealthFileStorageService;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoFileRegistService;
@@ -110,6 +111,13 @@ public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistServ
                 throw new BusinessException(ILLEGAL_ACCESS_ERROR,
                         ++i + "行目のファイルフォーマットが不正です " + error.message());
             }
+            try {
+                if (!composition(model).validFor(new BigDecimal(model.getWeight()))) {
+                    throw new BusinessException(ILLEGAL_ACCESS_ERROR, (i + 1) + "行目の体組成が範囲外です");
+                }
+            } catch (NumberFormatException invalid) {
+                throw new BusinessException(ILLEGAL_ACCESS_ERROR, (i + 1) + "行目の数値形式が不正です");
+            }
         }
     }
 
@@ -118,6 +126,37 @@ public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistServ
             throws BaseException {
         int successCount = healthSubmissionService.submitAll(() -> toRequestList(modelList), seqUserId);
         return new RegistrationResult(successCount, modelList.size() - successCount);
+    }
+
+    /**
+     * CSVの任意列を未登録と数値に分ける。
+     *
+     * @param row
+     *     確認または登録する明細
+     * @return 体組成
+     */
+    private static BodyComposition composition(HealthInfoCsvUploadModel row) {
+        return new BodyComposition(decimal(row.getBodyFatPercentage()), decimal(row.getMuscleMass()),
+                decimal(row.getWaistCircumference()));
+    }
+
+    /**
+     * 空欄または符号なしの十進数を読み込む。
+     *
+     * @param value
+     *     CSVの列
+     * @return 実測値。空欄はnull
+     * @throws NumberFormatException
+     *     空欄以外で小数の形式が不正な場合
+     */
+    private static BigDecimal decimal(String value) {
+        if (value == null || value.isEmpty()) {
+            return null;
+        }
+        if (!value.matches("[0-9]{1,3}([.][0-9]{1,3})?")) {
+            throw new NumberFormatException("体組成の数値形式が不正です");
+        }
+        return new BigDecimal(value);
     }
 
     /**
@@ -136,6 +175,10 @@ public class HealthInfoFileRegistServiceImpl implements HealthInfoFileRegistServ
             request.setHeight(new BigDecimal(e.getHeight()));
             request.setWeight(new BigDecimal(e.getWeight()));
 
+            var values = composition(e);
+            request.setBodyFatPercentage(values.bodyFatPercentage());
+            request.setMuscleMass(values.muscleMass());
+            request.setWaistCircumference(values.waistCircumference());
             return request;
         }).collect(Collectors.toList());
     }

@@ -6,6 +6,7 @@ import jp.co.ha.api.healthinfo.service.HealthInfoReferenceApiService;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoReferenceApiRequest;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoReferenceApiResponse;
+import jp.co.ha.business.dto.BodyComposition;
 import jp.co.ha.business.healthinfo.service.HealthApiAccessService;
 import jp.co.ha.business.healthinfo.service.HealthRecordService;
 import jp.co.ha.common.exception.BaseException;
@@ -53,6 +54,8 @@ public class HealthInfoReferenceApiServiceImpl implements HealthInfoReferenceApi
 
         HealthInfoReferenceApiResponse.HealthInfo healthInfo = new HealthInfoReferenceApiResponse.HealthInfo();
         BeanUtil.copy(entity, healthInfo);
+        healthInfo.setBodyFatMass(BodyComposition.fatMass(entity.getWeight(), entity.getBodyFatPercentage()));
+        healthInfo.setLeanBodyMass(BodyComposition.leanMass(entity.getWeight(), entity.getBodyFatPercentage()));
         response.setHealthInfo(healthInfo);
     }
 }

@@ -27,6 +27,18 @@ public class HealthInfoCsvUploadModel {
     @Pattern(regixPattern = RegexType.DECIMAL, message = "体重が半角数字とピリオドでありません")
     private String weight;
 
+    /** 体脂肪率 */
+    @Mask
+    private String bodyFatPercentage;
+
+    /** 筋肉量 */
+    @Mask
+    private String muscleMass;
+
+    /** 腹囲 */
+    @Mask
+    private String waistCircumference;
+
     /**
      * ユーザIDを返す
      *
@@ -82,6 +94,65 @@ public class HealthInfoCsvUploadModel {
      */
     public void setWeight(String weight) {
         this.weight = weight;
+    }
+
+    /**
+     * 体脂肪率を返す。
+     *
+     * @return 体脂肪率、未登録時はnull
+     */
+    public String getBodyFatPercentage() {
+        return bodyFatPercentage;
+    }
+
+    /**
+     * 体脂肪率を設定する。
+     *
+     * @param bodyFatPercentage
+     *     体脂肪率、未登録時はnull
+     */
+    public void setBodyFatPercentage(String bodyFatPercentage) {
+        this.bodyFatPercentage = bodyFatPercentage;
+    }
+
+
+    /**
+     * 筋肉量を返す。
+     *
+     * @return 筋肉量、未登録時はnull
+     */
+    public String getMuscleMass() {
+        return muscleMass;
+    }
+
+    /**
+     * 筋肉量を設定する。
+     *
+     * @param muscleMass
+     *     筋肉量、未登録時はnull
+     */
+    public void setMuscleMass(String muscleMass) {
+        this.muscleMass = muscleMass;
+    }
+
+
+    /**
+     * 腹囲を返す。
+     *
+     * @return 腹囲、未登録時はnull
+     */
+    public String getWaistCircumference() {
+        return waistCircumference;
+    }
+
+    /**
+     * 腹囲を設定する。
+     *
+     * @param waistCircumference
+     *     腹囲、未登録時はnull
+     */
+    public void setWaistCircumference(String waistCircumference) {
+        this.waistCircumference = waistCircumference;
     }
 
 }

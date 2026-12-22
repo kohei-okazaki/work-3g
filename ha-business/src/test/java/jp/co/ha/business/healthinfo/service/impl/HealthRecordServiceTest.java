@@ -21,6 +21,7 @@ import jp.co.ha.business.db.crud.BmiRangeMtSearchService;
 import jp.co.ha.business.db.crud.HealthInfoFileSettingSearchService;
 import jp.co.ha.business.db.crud.HealthInfoSearchService;
 import jp.co.ha.business.db.crud.HealthInfoWriteService;
+import jp.co.ha.business.dto.BodyComposition;
 import jp.co.ha.business.dto.HealthInfoReferenceDto;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.healthinfo.calculator.HealthMeasurementCalculator;
@@ -30,9 +31,9 @@ import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.entity.BmiRangeMt;
 import jp.co.ha.db.entity.DashboardUserInfo;
-import jp.co.ha.db.mapper.HealthApiKeyMapper;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
+import jp.co.ha.db.mapper.HealthApiKeyMapper;
 
 /**
  * 所有者と登録時の計算条件の回帰テスト。
@@ -110,22 +111,24 @@ public class HealthRecordServiceTest {
         var edit = new HealthRevisionServiceImpl(log, calculator, search, update);
         var height = new BigDecimal("170");
         var weight = new BigDecimal("72.25");
-        assertFalse(edit.revise(2L, 4L, height, weight));
+        assertFalse(edit.revise(2L, 4L, height, weight, value -> value));
         verifyNoInteractions(log, client, update);
         when(log.transactionId()).thenReturn("tx");
         when(client.callBasicHealthInfoCalcApi(any(), eq("tx"))).thenReturn(calculatedHealthInfo());
-        when(search.countByHealthInfoIdAndSeqUserId(2L, 4L)).thenReturn(1L);
+        when(search.findByHealthInfoIdAndSeqUserId(2L, 4L)).thenReturn(java.util.List.of(new HealthInfo()));
         assertThrows(BusinessException.class,
-                () -> registration.register(4L, height, weight, registration.transactionId()));
-        assertThrows(BusinessException.class, () -> edit.revise(2L, 4L, height, weight));
+                () -> registration.register(4L, height, weight, registration.transactionId(), new BodyComposition(null, null, null)));
+        assertThrows(BusinessException.class, () -> edit.revise(2L, 4L, height, weight, value -> value));
         verifyNoInteractions(update, create);
         when(ranges.findAll()).thenReturn(List.of(bmiRange(1, 18, 25), bmiRange(2, 25, 30)));
-        var row = registration.register(4L, height, weight, "tx");
+        var row = registration.register(4L, height, weight, "tx",
+                new BodyComposition(BigDecimal.TEN, null, null));
+        assertEquals(BigDecimal.TEN, row.getBodyFatPercentage());
         assertEquals(4L, row.getSeqUserId());
         assertEquals(2L, row.getSeqBmiRangeMtId());
         assertFalse(row.getDeleteFlag());
         verify(create).create(row);
-        assertTrue(edit.revise(2L, 4L, height, weight));
+        assertTrue(edit.revise(2L, 4L, height, weight, value -> value));
         verify(update).update(argThat(saved -> saved.getSeqHealthInfoId() == 2L
                 && saved.getSeqBmiRangeMtId() == 2L));
     }

@@ -4,6 +4,7 @@ import static jp.co.ha.business.exception.BusinessErrorCode.USER_REGIST_ERROR;
 import static jp.co.ha.business.exception.BusinessErrorCode.USER_UPDATE_ERROR;
 import static jp.co.ha.common.exception.CommonErrorCode.RUNTIME_ERROR;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.Period;
 import java.util.Optional;
@@ -11,25 +12,29 @@ import java.util.Optional;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import jp.co.ha.business.component.UserWriteTransaction.WriteFailure;
 import jp.co.ha.business.component.UserWriteTransaction;
 import jp.co.ha.business.config.PasswordConfig;
-import jp.co.ha.business.component.UserWriteTransaction.WriteFailure;
-import jp.co.ha.business.db.crud.HealthInfoFileSettingSearchService;
-import jp.co.ha.business.db.crud.HealthInfoFileSettingWriteService;
-import jp.co.ha.business.db.crud.UserHealthGoalSelectService;
-import jp.co.ha.business.db.crud.UserHealthGoalWriteService;
 import jp.co.ha.business.db.crud.DashboardUserInfoSearchService;
 import jp.co.ha.business.db.crud.DashboardUserInfoWriteService;
+import jp.co.ha.business.db.crud.HealthInfoFileSettingSearchService;
+import jp.co.ha.business.db.crud.HealthInfoFileSettingWriteService;
+import jp.co.ha.business.db.crud.HealthInfoSearchService;
+import jp.co.ha.business.db.crud.UserHealthGoalSelectService;
+import jp.co.ha.business.db.crud.UserHealthGoalWriteService;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.type.GenderType;
 import jp.co.ha.business.user.dto.DashboardUserDto;
 import jp.co.ha.business.user.dto.DashboardUserPassword;
 import jp.co.ha.business.user.service.DashboardUserService;
+import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
+import jp.co.ha.common.db.SelectOption.SortType;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.type.CommonFlag;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.dto.CompositeUser;
 import jp.co.ha.db.entity.DashboardUserInfo;
+import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
 import jp.co.ha.db.entity.UserHealthGoal;
 
@@ -55,6 +60,8 @@ public class DashboardUserServiceImpl implements DashboardUserService {
     private final UserHealthGoalWriteService userHealthGoalWriteService;
     /** 目標変更時に有効な目標体重を取得するサービス */
     private final UserHealthGoalSelectService userHealthGoalSelectService;
+    /** 変更する目標の基準となる最新の記録 */
+    private final HealthInfoSearchService healthInfoSearchService;
     /** 一般利用者と関連する設定・目標の更新を同じトランザクションで確定する処理 */
     private final UserWriteTransaction userWriteTransaction;
 
@@ -75,6 +82,8 @@ public class DashboardUserServiceImpl implements DashboardUserService {
      *     目標の登録と更新
      * @param userHealthGoalSelectService
      *     目標変更時に有効な目標体重を取得するサービス
+     * @param healthInfoSearchService
+     *     最新の測定値の取得
      * @param userWriteTransaction
      *     一般利用者と関連する設定・目標の更新を同じトランザクションで確定する処理
      */
@@ -85,6 +94,7 @@ public class DashboardUserServiceImpl implements DashboardUserService {
             HealthInfoFileSettingSearchService healthInfoFileSettingSearchService,
             UserHealthGoalWriteService userHealthGoalWriteService,
             UserHealthGoalSelectService userHealthGoalSelectService,
+            HealthInfoSearchService healthInfoSearchService,
             UserWriteTransaction userWriteTransaction) {
         this.passwordEncoder = passwordEncoder;
         this.dashboardUserInfoWriteService = dashboardUserInfoWriteService;
@@ -93,6 +103,7 @@ public class DashboardUserServiceImpl implements DashboardUserService {
         this.healthInfoFileSettingSearchService = healthInfoFileSettingSearchService;
         this.userHealthGoalWriteService = userHealthGoalWriteService;
         this.userHealthGoalSelectService = userHealthGoalSelectService;
+        this.healthInfoSearchService = healthInfoSearchService;
         this.userWriteTransaction = userWriteTransaction;
     }
 
@@ -285,7 +296,7 @@ public class DashboardUserServiceImpl implements DashboardUserService {
     }
 
     /**
-     * 目標体重が変わるときだけ基準体重を取り直す。退会時は有効な目標を無効化する。
+     * 変更した目標だけ最新記録を基準にする。退会時は有効な目標を無効化する。
      *
      * @param dto
      *     ユーザ情報DTO
@@ -295,8 +306,12 @@ public class DashboardUserServiceImpl implements DashboardUserService {
     private void updateUserHealthGoal(DashboardUserDto dto, boolean isDelete) {
 
         var currentGoal = userHealthGoalSelectService.findEnableById(dto.getSeqUserId());
+        UserHealthGoal previous = currentGoal.orElseGet(UserHealthGoal::new);
         if (!isDelete && currentGoal.isPresent()
-                && currentGoal.get().getWeight().compareTo(dto.getGoalWeight()) == 0) {
+                && same(previous.getWeight(), dto.getGoalWeight())
+                && same(previous.getBodyFatPercentage(), dto.getGoalBodyFatPercentage())
+                && same(previous.getMuscleMass(), dto.getGoalMuscleMass())
+                && same(previous.getWaistCircumference(), dto.getGoalWaistCircumference())) {
             return;
         }
         currentGoal.ifPresent(userHealthGoalWriteService::updateDeleteFlag);
@@ -309,11 +324,60 @@ public class DashboardUserServiceImpl implements DashboardUserService {
         // 登録
         UserHealthGoal goal = new UserHealthGoal();
         goal.setSeqUserId(dto.getSeqUserId());
+        var recent = healthInfoSearchService.findBySeqUserId(dto.getSeqUserId(), new SelectOptionBuilder()
+                .orderBy("HEALTH_INFO_REG_DATE", SortType.DESC)
+                .orderBy("SEQ_HEALTH_INFO_ID", SortType.DESC).limit(1).build());
+        var latest = recent.isEmpty() ? new HealthInfo() : recent.getFirst();
         goal.setWeight(dto.getGoalWeight());
+        goal.setBaselineWeight(baseline(goal.getWeight(), previous.getWeight(),
+                previous.getBaselineWeight(), latest.getWeight()));
+        goal.setBodyFatPercentage(dto.getGoalBodyFatPercentage());
+        goal.setBaselineBodyFatPercentage(baseline(goal.getBodyFatPercentage(), previous.getBodyFatPercentage(),
+                previous.getBaselineBodyFatPercentage(), latest.getBodyFatPercentage()));
+        goal.setMuscleMass(dto.getGoalMuscleMass());
+        goal.setBaselineMuscleMass(baseline(goal.getMuscleMass(), previous.getMuscleMass(),
+                previous.getBaselineMuscleMass(), latest.getMuscleMass()));
+        goal.setWaistCircumference(dto.getGoalWaistCircumference());
+        goal.setBaselineWaistCircumference(baseline(goal.getWaistCircumference(), previous.getWaistCircumference(),
+                previous.getBaselineWaistCircumference(), latest.getWaistCircumference()));
         goal.setDeleteFlag(CommonFlag.FALSE.get());
 
         userHealthGoalWriteService.create(goal);
 
     }
 
+
+    /**
+     * 未設定同士および桁数だけの違いを同じ目標として扱う。
+     *
+     * @param left
+     *     旧目標
+     * @param right
+     *     新目標
+     * @return 同じ目標ならtrue
+     */
+    private static boolean same(BigDecimal left, BigDecimal right) {
+        return left == null ? right == null : right != null && left.compareTo(right) == 0;
+    }
+
+    /**
+     * 目標を変更した時点での最新測定値を保持する。
+     *
+     * @param target
+     *     新目標
+     * @param previous
+     *     旧目標
+     * @param baseline
+     *     以前の基準
+     * @param latest
+     *     最新の実測値
+     * @return 基準値。解除時はnull
+     */
+    private static BigDecimal baseline(BigDecimal target, BigDecimal previous,
+            BigDecimal baseline, BigDecimal latest) {
+        if (target == null) {
+            return null;
+        }
+        return same(previous, target) ? baseline : latest;
+    }
 }

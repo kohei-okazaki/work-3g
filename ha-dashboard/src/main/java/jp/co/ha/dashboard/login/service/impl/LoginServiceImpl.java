@@ -13,6 +13,8 @@ import java.util.Locale;
 import org.springframework.stereotype.Service;
 import org.springframework.ui.Model;
 
+import jp.co.ha.business.dto.BodyComposition;
+import jp.co.ha.business.login.calculator.HealthAnalysisCalculator;
 import jp.co.ha.business.login.dto.AnalysisPeriod;
 import jp.co.ha.business.login.service.LoginOverviewService;
 import jp.co.ha.common.util.DateTimeUtil;
@@ -73,12 +75,24 @@ public class LoginServiceImpl implements LoginService {
             model.addAttribute("goalWeightText", weightText(goal.getWeight()));
             model.addAttribute("baseline", goal.getBaselineWeight());
         }
+        model.addAttribute("compositionGoal", goal);
         model.addAttribute("recentRecords", recentRecords(history));
         if (history.isEmpty()) {
             model.addAttribute("latestHealthInfoNotExistMessage", "健康情報が未登録です。");
         } else {
             HealthInfo latest = history.getFirst();
             model.addAttribute("latest", latest);
+            var previous = history.size() > 1 ? history.get(1) : new HealthInfo();
+            var targets = goal == null ? new UserHealthGoal() : goal;
+            var current = metrics(latest);
+            model.addAttribute("currentComposition", current);
+            model.addAttribute("previousComposition", metrics(previous));
+            model.addAttribute("bodyFatPercentageAchieved", HealthAnalysisCalculator.achieved(
+                    current.get("bodyFatPercentage"), targets.getBodyFatPercentage(), targets.getBaselineBodyFatPercentage()));
+            model.addAttribute("muscleMassAchieved", HealthAnalysisCalculator.achieved(
+                    current.get("muscleMass"), targets.getMuscleMass(), targets.getBaselineMuscleMass()));
+            model.addAttribute("waistCircumferenceAchieved", HealthAnalysisCalculator.achieved(
+                    current.get("waistCircumference"), targets.getWaistCircumference(), targets.getBaselineWaistCircumference()));
             model.addAttribute("bmiText", summary(latest.getBmi()));
             model.addAttribute("standardWeightText", summary(latest.getStandardWeight()));
             if (goal != null) {
@@ -96,6 +110,8 @@ public class LoginServiceImpl implements LoginService {
             for (HealthInfo entry : history.reversed()) {
                 graph.addHealthInfoRegDate(entry.getHealthInfoRegDate(), YYYYMMDDHHMMSS);
                 graph.addWeight(entry.getWeight());
+                graph.addComposition(new BodyComposition(entry.getBodyFatPercentage(),
+                        entry.getMuscleMass(), entry.getWaistCircumference()).metrics(entry.getWeight()));
                 graph.addBmi(entry.getBmi());
                 graph.addStandardWeight(entry.getStandardWeight());
             }
@@ -164,5 +180,17 @@ public class LoginServiceImpl implements LoginService {
      */
     private static String summary(BigDecimal value) {
         return value == null ? "—" : value.setScale(1, RoundingMode.HALF_UP).toPlainString();
+    }
+
+    /**
+     * 一つの登録に対応する体組成指標を取得する。
+     *
+     * @param row
+     *     登録内容
+     * @return 体組成の実測値と算出値
+     */
+    private static java.util.Map<String, BigDecimal> metrics(HealthInfo row) {
+        return new BodyComposition(row.getBodyFatPercentage(), row.getMuscleMass(),
+                row.getWaistCircumference()).metrics(row.getWeight());
     }
 }

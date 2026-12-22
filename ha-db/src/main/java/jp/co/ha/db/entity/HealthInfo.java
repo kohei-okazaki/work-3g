@@ -5,8 +5,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import jp.co.ha.common.db.annotation.Entity;
-import jp.co.ha.common.log.annotation.Mask;
 import jp.co.ha.common.log.annotation.Ignore;
+import jp.co.ha.common.log.annotation.Mask;
 
 /**
  * 健康情報の一行を表す。
@@ -26,6 +26,18 @@ public class HealthInfo implements Serializable {
     /** 体重。 */
     @Mask
     private BigDecimal weight;
+
+    /** 体脂肪率 */
+    @Mask
+    private BigDecimal bodyFatPercentage;
+
+    /** 筋肉量 */
+    @Mask
+    private BigDecimal muscleMass;
+
+    /** 腹囲 */
+    @Mask
+    private BigDecimal waistCircumference;
     /** BMI。 */
     @Mask
     private BigDecimal bmi;
@@ -120,6 +132,65 @@ public class HealthInfo implements Serializable {
      */
     public void setWeight(BigDecimal weight) {
         this.weight = weight;
+    }
+
+    /**
+     * 体脂肪率を返す。
+     *
+     * @return 体脂肪率、未登録時はnull
+     */
+    public BigDecimal getBodyFatPercentage() {
+        return bodyFatPercentage;
+    }
+
+    /**
+     * 体脂肪率を設定する。
+     *
+     * @param bodyFatPercentage
+     *     体脂肪率、未登録時はnull
+     */
+    public void setBodyFatPercentage(BigDecimal bodyFatPercentage) {
+        this.bodyFatPercentage = bodyFatPercentage;
+    }
+
+
+    /**
+     * 筋肉量を返す。
+     *
+     * @return 筋肉量、未登録時はnull
+     */
+    public BigDecimal getMuscleMass() {
+        return muscleMass;
+    }
+
+    /**
+     * 筋肉量を設定する。
+     *
+     * @param muscleMass
+     *     筋肉量、未登録時はnull
+     */
+    public void setMuscleMass(BigDecimal muscleMass) {
+        this.muscleMass = muscleMass;
+    }
+
+
+    /**
+     * 腹囲を返す。
+     *
+     * @return 腹囲、未登録時はnull
+     */
+    public BigDecimal getWaistCircumference() {
+        return waistCircumference;
+    }
+
+    /**
+     * 腹囲を設定する。
+     *
+     * @param waistCircumference
+     *     腹囲、未登録時はnull
+     */
+    public void setWaistCircumference(BigDecimal waistCircumference) {
+        this.waistCircumference = waistCircumference;
     }
 
     /**

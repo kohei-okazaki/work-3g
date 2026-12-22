@@ -1,12 +1,14 @@
 package jp.co.ha.business.healthinfo.service.impl;
 
 import java.math.BigDecimal;
+import java.util.function.UnaryOperator;
 
 import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.db.crud.HealthInfoSearchService;
 import jp.co.ha.business.db.crud.HealthInfoWriteService;
+import jp.co.ha.business.dto.BodyComposition;
 import jp.co.ha.business.healthinfo.calculator.HealthMeasurementCalculator;
 import jp.co.ha.business.healthinfo.service.HealthRevisionService;
 import jp.co.ha.common.exception.BaseException;
@@ -52,12 +54,21 @@ public class HealthRevisionServiceImpl implements HealthRevisionService {
     }
 
     @Override
-    public boolean revise(Long seqHealthInfoId, Long seqUserId, BigDecimal height, BigDecimal weight)
-            throws BaseException {
-        if (healthInfoSearchService.countByHealthInfoIdAndSeqUserId(seqHealthInfoId, seqUserId) == 0L) {
+    public boolean revise(Long seqHealthInfoId, Long seqUserId, BigDecimal height, BigDecimal weight,
+            UnaryOperator<BodyComposition> revision) throws BaseException {
+        var rows = healthInfoSearchService.findByHealthInfoIdAndSeqUserId(seqHealthInfoId, seqUserId);
+        if (rows.size() != 1) {
+            return false;
+        }
+        var current = rows.getFirst();
+        var composition = revision.apply(new BodyComposition(current.getBodyFatPercentage(),
+                current.getMuscleMass(), current.getWaistCircumference()));
+        if (!composition.validFor(weight)) {
             return false;
         }
         HealthInfo entity = calculator.calculate(height, weight, apiLogComponent.transactionId(), false);
+        composition.applyTo(entity);
+        entity.setSeqUserId(seqUserId);
         entity.setSeqHealthInfoId(seqHealthInfoId);
         healthInfoWriteService.update(entity);
         return true;

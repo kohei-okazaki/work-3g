@@ -66,9 +66,21 @@ class HealthInfoItemSerializer(StrictSerializer):
     seq_health_info_id = IdentifierField()
     height = MeasurementField()
     weight = MeasurementField()
+    body_fat_percentage = MeasurementField(required=False, allow_null=True)
+    muscle_mass = MeasurementField(required=False, allow_null=True)
+    waist_circumference = MeasurementField(required=False, allow_null=True)
     bmi = MeasurementField()
     standard_weight = MeasurementField()
     created_at = serializers.CharField(trim_whitespace=False)
+
+    def validate(self, attrs):
+        percentage = attrs.get("body_fat_percentage")
+        muscle = attrs.get("muscle_mass")
+        if percentage is not None and percentage >= 100:
+            raise serializers.ValidationError({"body_fat_percentage": "Must be below 100."})
+        if muscle is not None and muscle > attrs["weight"]:
+            raise serializers.ValidationError({"muscle_mass": "Exceeds weight."})
+        return attrs
 
     def validate_created_at(self, value: str):
         if not value.strip():

@@ -117,6 +117,58 @@
       <p class="ui-note col-span-full">最新の体重を、前週（月〜日）・前月の最後の記録と比較しています。比較できない場合は「—」です。</p>
     </section>
 
+    <section class="ui-panel min-w-0" aria-labelledby="composition-title">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="ui-heading" id="composition-title">体組成</h2>
+        <a class="ui-link" th:href="@{/accountsetting/input}">目標を設定</a>
+      </div>
+      <div class="overflow-x-auto" tabindex="0" role="region" aria-label="体組成の最新値と目標">
+        <table class="ui-table whitespace-nowrap tabular-nums">
+          <thead><tr><th scope="col">指標</th><th scope="col">最新値</th><th scope="col">前回差</th>
+            <th scope="col">目標</th><th scope="col">目標まで</th><th scope="col">達成状況</th></tr></thead>
+          <tbody>
+            <tr th:with="now=${currentComposition?.bodyFatPercentage},prev=${previousComposition?.bodyFatPercentage},target=${compositionGoal?.bodyFatPercentage}">
+              <th scope="row">体脂肪率 (%)</th>
+              <td class="font-bold" th:text="${now ?: '未登録'}"></td>
+              <td th:text="${now != null and prev != null ? now - prev : '—'}"></td>
+              <td th:text="${target ?: '未設定'}"></td>
+              <td th:text="${now != null and target != null ? target - now : '—'}"></td>
+              <td th:text="${now == null or target == null ? '—' : (bodyFatPercentageAchieved ? '達成' : '未達成')}"></td>
+            </tr>
+            <tr th:with="now=${currentComposition?.muscleMass},prev=${previousComposition?.muscleMass},target=${compositionGoal?.muscleMass}">
+              <th scope="row">筋肉量 (kg)</th>
+              <td class="font-bold" th:text="${now ?: '未登録'}"></td>
+              <td th:text="${now != null and prev != null ? now - prev : '—'}"></td>
+              <td th:text="${target ?: '未設定'}"></td>
+              <td th:text="${now != null and target != null ? target - now : '—'}"></td>
+              <td th:text="${now == null or target == null ? '—' : (muscleMassAchieved ? '達成' : '未達成')}"></td>
+            </tr>
+            <tr th:with="now=${currentComposition?.waistCircumference},prev=${previousComposition?.waistCircumference},target=${compositionGoal?.waistCircumference}">
+              <th scope="row">腹囲 (cm)</th>
+              <td class="font-bold" th:text="${now ?: '未登録'}"></td>
+              <td th:text="${now != null and prev != null ? now - prev : '—'}"></td>
+              <td th:text="${target ?: '未設定'}"></td>
+              <td th:text="${now != null and target != null ? target - now : '—'}"></td>
+              <td th:text="${now == null or target == null ? '—' : (waistCircumferenceAchieved ? '達成' : '未達成')}"></td>
+            </tr>
+            <tr th:with="now=${currentComposition?.bodyFatMass},prev=${previousComposition?.bodyFatMass},target=${null}">
+              <th scope="row">体脂肪量 (kg)</th>
+              <td class="font-bold" th:text="${now ?: '未登録'}"></td>
+              <td th:text="${now != null and prev != null ? now - prev : '—'}"></td>
+              <td colspan="3" class="ui-note">自動計算</td>
+            </tr>
+            <tr th:with="now=${currentComposition?.leanBodyMass},prev=${previousComposition?.leanBodyMass},target=${null}">
+              <th scope="row">除脂肪体重 (kg)</th>
+              <td class="font-bold" th:text="${now ?: '未登録'}"></td>
+              <td th:text="${now != null and prev != null ? now - prev : '—'}"></td>
+              <td colspan="3" class="ui-note">自動計算</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="ui-note">前回差は最新値から前回値を引いた値です。体脂肪率の差はポイントで表示します。</p>
+    </section>
+
     <div class="ui-cards lg:grid-cols-[minmax(0,2.05fr)_minmax(330px,1fr)]" th:if="${latest != null}">
       <section class="ui-panel">
         <div th:replace="~{layout/health-chart :: graph('top')}"></div>

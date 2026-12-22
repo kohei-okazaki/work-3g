@@ -38,7 +38,10 @@ const editors = [
     id: 22,
     row: { seq_health_info_id: 22, seq_user_id: 21, height: 170, weight: 65 },
     fields: { "身長": "171.5", "体重": "65.2" },
-    request: { seq_user_id: 21, height: "171.5", weight: "65.2" },
+    request: {
+      seq_user_id: 21, height: "171.5", weight: "65.2",
+      body_fat_percentage: null, muscle_mass: null, waist_circumference: null,
+    },
   },
   {
     label: "お知らせ編集",
@@ -272,4 +275,29 @@ test("メモ一覧の本文は15文字まではそのまま表示し、16文字�
   expect(rows).toHaveLength(2);
   expect(rows[0].findAll("td").map((cell) => cell.text())).toContain(detail);
   expect(rows[1].findAll("td").map((cell) => cell.text())).toContain(`${detail}...`);
+});
+
+test("体組成の範囲外入力を止め、修正した測定値と解除した項目を送る", async ({ apiRequest }) => {
+  const editor = editors.find(({ resource }) => resource === "healthinfo");
+  apiRequest
+    .mockResolvedValueOnce(listResponse(editor, [{ ...editor.row, waist_circumference: 75 }]))
+    .mockResolvedValueOnce({ data: { result: "0" } })
+    .mockResolvedValueOnce(listResponse(editor, []));
+  const wrapper = await mountPage(editor, ["01", "02"]);
+  const dialog = await openEditForm(wrapper);
+  for (const [label, invalid, valid] of [
+    ["体脂肪率 (%)", "100", "20.125"],
+    ["筋肉量 (kg)", "66", "32"],
+    ["腹囲 (cm)", "0.1234", ""],
+  ]) {
+    const field = inputByLabel(dialog, label);
+    await field.setValue(invalid);
+    await clickButton(dialog, "更新");
+    expect(apiRequest).toHaveBeenCalledTimes(1);
+    await field.setValue(valid);
+  }
+  await clickButton(dialog, "更新");
+  expect(JSON.parse(apiRequest.mock.calls[1][0].data)).toMatchObject({
+    body_fat_percentage: 20.125, muscle_mass: 32, waist_circumference: null,
+  });
 });

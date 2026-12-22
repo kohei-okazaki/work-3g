@@ -17,9 +17,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageRequest;
 
-import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
 import jp.co.ha.common.db.SelectOption.SortType;
+import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.db.condition.CompositeHealthInfoKey;
 import jp.co.ha.db.dto.CompositeHealthInfo;
 import jp.co.ha.db.dto.CompositeMonthlyRegData;
@@ -73,7 +73,7 @@ public class HealthInfoSearchServiceImplTest {
     @Test
     void restrictsHealthInfoDetailToItsOwner() {
         var detail = new CompositeHealthInfo(null, null, null, null, null, null, null, null, null, null,
-                null);
+                null, null, null, null);
         when(mapper.findActiveDetail(any(CompositeHealthInfoKey.class)))
                 .thenReturn(detail);
 
@@ -93,7 +93,7 @@ public class HealthInfoSearchServiceImplTest {
         var options = new SelectOptionBuilder()
                 .orderBy("HEALTH_INFO_REG_DATE", SortType.DESC)
                 .pageable(PageRequest.of(2, 10)).build();
-        var details = List.of(new CompositeHealthInfo(null, null, null, null, null, null, null, null, null, null, null));
+        var details = List.of(new CompositeHealthInfo(null, null, null, null, null, null, null, null, null, null, null, null, null, null));
         when(mapper.findActiveDetails(options)).thenReturn(details);
 
         assertEquals(details, healthInfoSearchService.findHealthInfoDetailList(options));

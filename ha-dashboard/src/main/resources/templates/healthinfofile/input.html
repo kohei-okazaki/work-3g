@@ -11,7 +11,7 @@
         <th:block th:replace="~{layout/ui/components :: errors}"></th:block>
         <div class="rounded-xl bg-mist p-4">
           <h2 class="ui-heading"><span data-lucide="file-spreadsheet"></span>CSV の形式</h2>
-          <p class="mt-2 text-sm leading-relaxed">見出しは付けず、1行目から1件ずつ入力してください。各行はユーザID、身長（cm）、体重（kg）の順にカンマで区切ってください。</p>
+          <p class="mt-2 text-sm leading-relaxed">見出しは付けず、1行目から1件ずつ入力してください。各行はユーザID、身長（cm）、体重（kg）の順にカンマで区切ってください。体組成を含める場合は末尾に体脂肪率（%）、筋肉量（kg）、腹囲（cm）を追加して6列にします。測っていない項目は空欄にしてください。</p>
           <p class="ui-note mt-2" th:text="|あなたのユーザID : ${session.seqUserId}|"></p>
         </div>
         <div th:replace="~{layout/ui/components :: field('multipartFile', 'ファイルを選択', ~{::#file/content()})}">

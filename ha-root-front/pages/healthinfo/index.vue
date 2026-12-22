@@ -25,8 +25,17 @@
                       label="体重"
                       clearable
                       :rules="[required]"
-                    ></v-text-field
-                  ></v-form>
+                    ></v-text-field>
+                    <v-text-field
+                      v-for="field in measurements"
+                      :key="field.key"
+                      v-model="healthInfoEditModal[field.key]"
+                      :label="field.title"
+                      inputmode="decimal"
+                      clearable
+                      :rules="[(value) => validMeasurement(field.key, value)]"
+                    />
+                  </v-form>
                 </v-col>
               </v-row>
             </v-card-text>
@@ -78,6 +87,12 @@
 <script>
 const url = "healthinfo";
 
+const measurements = [
+  { title: "体脂肪率 (%)", key: "body_fat_percentage" },
+  { title: "筋肉量 (kg)", key: "muscle_mass" },
+  { title: "腹囲 (cm)", key: "waist_circumference" },
+];
+
 export default {
   data: function () {
     return {
@@ -89,6 +104,7 @@ export default {
       isRefShow: false,
       isEntryShow: false,
       healthInfoList: [],
+      measurements,
       headers: [
         {
           value: "edit_action",
@@ -118,6 +134,9 @@ export default {
           title: "標準体重(kg)",
           value: "standard_weight",
         },
+        ...measurements.map(({ title, key }) => ({ title, value: key })),
+        { title: "体脂肪量 (kg)", value: "body_fat_mass" },
+        { title: "除脂肪体重 (kg)", value: "lean_body_mass" },
         {
           title: "肥満度",
           value: "bmi_status.message",
@@ -151,6 +170,17 @@ export default {
     }
   },
   methods: {
+    validMeasurement(key, value) {
+      if (value == null || value === "") return true;
+      if (!/^[0-9]{1,3}([.][0-9]{1,3})?$/.test(value) || Number(value) <= 0) {
+        return "正の数を整数3桁、小数3桁以内で入力してください";
+      }
+      if (key === "body_fat_percentage" && Number(value) >= 100) return "100未満で入力してください";
+      if (key === "muscle_mass" && Number(value) > Number(this.healthInfoEditModal.weight)) {
+        return "体重以下で入力してください";
+      }
+      return true;
+    },
     /**
      * 照会権限判定処理
      */
@@ -223,6 +253,9 @@ export default {
       this.healthInfoEditModal.seqUserId = tempHealthInfo?.seq_user_id;
       this.healthInfoEditModal.height = tempHealthInfo?.height;
       this.healthInfoEditModal.weight = tempHealthInfo?.weight;
+      for (const { key } of measurements) {
+        this.healthInfoEditModal[key] = tempHealthInfo?.[key] ?? null;
+      }
     },
     /**
      * ページ切り替え処理
@@ -245,6 +278,10 @@ export default {
         seq_user_id: this.healthInfoEditModal.seqUserId,
         height: this.healthInfoEditModal.height,
         weight: this.healthInfoEditModal.weight,
+        ...Object.fromEntries(measurements.map(({ key }) => {
+          const value = this.healthInfoEditModal[key];
+          return [key, value == null || value === "" ? null : Number(value)];
+        })),
       };
 
       this.$axios.put(reqUrl, reqBody).then(

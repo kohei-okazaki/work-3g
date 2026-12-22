@@ -137,6 +137,9 @@ public class HealthInfoFileRegistReader
         request.setHeight(healthInfoJson.getHeight());
         // 体重
         request.setWeight(healthInfoJson.getWeight());
+        request.setBodyFatPercentage(healthInfoJson.getBodyFatPercentage());
+        request.setMuscleMass(healthInfoJson.getMuscleMass());
+        request.setWaistCircumference(healthInfoJson.getWaistCircumference());
         // トランザクションID
         request.setTransactionId(apiLogComponent.transactionId());
 

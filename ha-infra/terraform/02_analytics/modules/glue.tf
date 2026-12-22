@@ -77,6 +77,21 @@ resource "aws_glue_catalog_table" "health_info" {
       type = "string"
     }
 
+    columns {
+      name = "body_fat_percentage"
+      type = "double"
+    }
+
+    columns {
+      name = "muscle_mass"
+      type = "double"
+    }
+
+    columns {
+      name = "waist_circumference"
+      type = "double"
+    }
+
     ser_de_info {
       name                  = "health-info-csv-serde"
       serialization_library = "org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe"

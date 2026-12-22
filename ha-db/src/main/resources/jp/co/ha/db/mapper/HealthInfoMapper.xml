@@ -6,6 +6,9 @@
     <result column="SEQ_USER_ID" jdbcType="BIGINT" property="seqUserId" />
     <result column="HEIGHT" jdbcType="DECIMAL" property="height" />
     <result column="WEIGHT" jdbcType="DECIMAL" property="weight" />
+    <result column="BODY_FAT_PERCENTAGE" jdbcType="DECIMAL" property="bodyFatPercentage" />
+    <result column="MUSCLE_MASS" jdbcType="DECIMAL" property="muscleMass" />
+    <result column="WAIST_CIRCUMFERENCE" jdbcType="DECIMAL" property="waistCircumference" />
     <result column="BMI" jdbcType="DECIMAL" property="bmi" />
     <result column="STANDARD_WEIGHT" jdbcType="DECIMAL" property="standardWeight" />
     <result column="HEALTH_INFO_REG_DATE" jdbcType="TIMESTAMP" property="healthInfoRegDate" />
@@ -24,10 +27,12 @@
   <insert id="insert" parameterType="jp.co.ha.db.entity.HealthInfo" useGeneratedKeys="true" keyProperty="seqHealthInfoId">
     insert into HEALTH_INFO (SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT,
       WEIGHT, BMI, STANDARD_WEIGHT,
+      BODY_FAT_PERCENTAGE, MUSCLE_MASS, WAIST_CIRCUMFERENCE,
       HEALTH_INFO_REG_DATE, SEQ_BMI_RANGE_MT_ID, DELETE_FLAG,
       REG_DATE, UPDATE_DATE)
     values (#{seqHealthInfoId,jdbcType=BIGINT}, #{seqUserId,jdbcType=BIGINT}, #{height,jdbcType=DECIMAL},
       #{weight,jdbcType=DECIMAL}, #{bmi,jdbcType=DECIMAL}, #{standardWeight,jdbcType=DECIMAL},
+      #{bodyFatPercentage,jdbcType=DECIMAL}, #{muscleMass,jdbcType=DECIMAL}, #{waistCircumference,jdbcType=DECIMAL},
       #{healthInfoRegDate,jdbcType=TIMESTAMP}, #{seqBmiRangeMtId,jdbcType=BIGINT}, #{deleteFlag,jdbcType=BIT},
       #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP})
   </insert>
@@ -45,6 +50,11 @@
       </if>
       <if test="weight != null">
         WEIGHT = #{weight,jdbcType=DECIMAL},
+      </if>
+      <if test="seqUserId != null and weight != null">
+        BODY_FAT_PERCENTAGE = #{bodyFatPercentage,jdbcType=DECIMAL},
+        MUSCLE_MASS = #{muscleMass,jdbcType=DECIMAL},
+        WAIST_CIRCUMFERENCE = #{waistCircumference,jdbcType=DECIMAL},
       </if>
       <if test="bmi != null">
         BMI = #{bmi,jdbcType=DECIMAL},
@@ -68,7 +78,10 @@
         UPDATE_DATE = #{updateDate,jdbcType=TIMESTAMP},
       </if>
     </set>
-    where SEQ_HEALTH_INFO_ID = #{seqHealthInfoId,jdbcType=BIGINT}
+    WHERE SEQ_HEALTH_INFO_ID = #{seqHealthInfoId,jdbcType=BIGINT}
+    <if test="seqUserId != null">
+      AND SEQ_USER_ID = #{seqUserId} AND DELETE_FLAG = FALSE
+    </if>
   </update>
 
   <select id="selectByHealthInfoRegDate" parameterType="map" resultMap="BaseResultMap">
@@ -78,6 +91,9 @@
       , SEQ_USER_ID
       , HEIGHT
       , WEIGHT
+      , BODY_FAT_PERCENTAGE
+      , MUSCLE_MASS
+      , WAIST_CIRCUMFERENCE
       , BMI
       , STANDARD_WEIGHT
       , HEALTH_INFO_REG_DATE
@@ -134,11 +150,15 @@
       <arg name="rangeMin" column="RANGE_MIN" javaType="java.lang.Integer" jdbcType="INTEGER" />
       <arg name="rangeMax" column="RANGE_MAX" javaType="java.lang.Integer" jdbcType="INTEGER" />
       <arg name="overWeightStatus" column="OVER_WEIGHT_STATUS" javaType="java.lang.String" jdbcType="VARCHAR" />
+      <arg name="bodyFatPercentage" column="BODY_FAT_PERCENTAGE" javaType="java.math.BigDecimal" jdbcType="DECIMAL" />
+      <arg name="muscleMass" column="MUSCLE_MASS" javaType="java.math.BigDecimal" jdbcType="DECIMAL" />
+      <arg name="waistCircumference" column="WAIST_CIRCUMFERENCE" javaType="java.math.BigDecimal" jdbcType="DECIMAL" />
     </constructor>
   </resultMap>
 
   <select id="findActiveInPeriod" resultMap="BaseResultMap">
-    SELECT SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT, HEALTH_INFO_REG_DATE,
+    SELECT SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT,
+      BODY_FAT_PERCENTAGE, MUSCLE_MASS, WAIST_CIRCUMFERENCE, HEALTH_INFO_REG_DATE,
     SEQ_BMI_RANGE_MT_ID, DELETE_FLAG, REG_DATE, UPDATE_DATE
     FROM HEALTH_INFO
     WHERE DELETE_FLAG = FALSE
@@ -161,7 +181,8 @@
   </select>
 
   <select id="findActiveByIdAndUser" resultMap="BaseResultMap">
-    SELECT SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT, HEALTH_INFO_REG_DATE,
+    SELECT SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT,
+      BODY_FAT_PERCENTAGE, MUSCLE_MASS, WAIST_CIRCUMFERENCE, HEALTH_INFO_REG_DATE,
     SEQ_BMI_RANGE_MT_ID, DELETE_FLAG, REG_DATE, UPDATE_DATE
     FROM HEALTH_INFO
     WHERE DELETE_FLAG = FALSE
@@ -178,7 +199,8 @@
   </select>
 
   <select id="findActiveByUserId" resultMap="BaseResultMap">
-    SELECT SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT, HEALTH_INFO_REG_DATE,
+    SELECT SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT,
+      BODY_FAT_PERCENTAGE, MUSCLE_MASS, WAIST_CIRCUMFERENCE, HEALTH_INFO_REG_DATE,
     SEQ_BMI_RANGE_MT_ID, DELETE_FLAG, REG_DATE, UPDATE_DATE
     FROM HEALTH_INFO
     WHERE DELETE_FLAG = FALSE
@@ -190,7 +212,8 @@
   </select>
 
   <select id="findLatestActiveByUserId" resultMap="BaseResultMap">
-    SELECT SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT, HEALTH_INFO_REG_DATE,
+    SELECT SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT,
+      BODY_FAT_PERCENTAGE, MUSCLE_MASS, WAIST_CIRCUMFERENCE, HEALTH_INFO_REG_DATE,
     SEQ_BMI_RANGE_MT_ID, DELETE_FLAG, REG_DATE, UPDATE_DATE
     FROM HEALTH_INFO
     WHERE DELETE_FLAG = FALSE
@@ -199,7 +222,8 @@
   </select>
 
   <select id="findPreviousActiveByUserId" resultMap="BaseResultMap">
-    SELECT SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT, HEALTH_INFO_REG_DATE,
+    SELECT SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT,
+      BODY_FAT_PERCENTAGE, MUSCLE_MASS, WAIST_CIRCUMFERENCE, HEALTH_INFO_REG_DATE,
     SEQ_BMI_RANGE_MT_ID, DELETE_FLAG, REG_DATE, UPDATE_DATE
     FROM HEALTH_INFO
     WHERE DELETE_FLAG = FALSE
@@ -218,6 +242,9 @@
       , HI.SEQ_USER_ID
       , HI.HEIGHT
       , HI.WEIGHT
+      , HI.BODY_FAT_PERCENTAGE
+      , HI.MUSCLE_MASS
+      , HI.WAIST_CIRCUMFERENCE
       , HI.BMI
       , HI.STANDARD_WEIGHT
       , HI.HEALTH_INFO_REG_DATE
@@ -244,6 +271,9 @@
       , HI.SEQ_USER_ID
       , HI.HEIGHT
       , HI.WEIGHT
+      , HI.BODY_FAT_PERCENTAGE
+      , HI.MUSCLE_MASS
+      , HI.WAIST_CIRCUMFERENCE
       , HI.BMI
       , HI.STANDARD_WEIGHT
       , HI.HEALTH_INFO_REG_DATE

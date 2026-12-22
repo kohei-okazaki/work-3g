@@ -231,7 +231,7 @@ public class BusinessComponentsTest {
     }
 
     /**
-     * POSTのAPI通信ログ本文で、健康情報登録リクエストのJSON項目名と値の型を維持することを検証する。
+     * 健康情報登録の通信ログには取引IDだけを残し、測定値は保存しない。
      *
      * @throws BaseException
      *     APIログの作成に失敗した場合
@@ -246,14 +246,22 @@ public class BusinessComponentsTest {
         var request = new HealthInfoRegistApiRequest();
         request.setTransactionId("tx-19");
         request.setHeight(new BigDecimal("170.5"));
+        request.setWeight(new BigDecimal("65.2"));
+        request.setBodyFatPercentage(new BigDecimal("20.3"));
+        request.setMuscleMass(new BigDecimal("30.5"));
+        request.setWaistCircumference(new BigDecimal("85"));
 
         var payload = logs.getPayload4AppApi(api, connection, request, api.getResponse(),
                 "tx-19");
 
         var body = json.readTree(payload.body());
         assertEquals("tx-19", body.get("transaction_id").asString());
-        assertTrue(body.get("height").isNumber());
-        assertEquals(170.5, body.get("height").asDouble());
+        assertEquals(1, body.size());
+        assertFalse(body.has("height"));
+        assertFalse(body.has("weight"));
+        assertFalse(body.has("body_fat_percentage"));
+        assertFalse(body.has("muscle_mass"));
+        assertFalse(body.has("waist_circumference"));
     }
 
     /**

@@ -22,13 +22,18 @@ public class HealthInfoCsvUploadServiceImpl
     @Override
     public HealthInfoCsvUploadModel toModel(CSVRecord record) throws BaseException {
         // 旧仕様で末尾の空項目は列不足として扱う。
-        if (record.size() != 3 || record.get(2).isEmpty()) {
+        if ((record.size() != 3 && record.size() != 6) || record.get(2).isEmpty()) {
             throw new SystemException(FILE_UPLOAD_ERROR, "CSV1行あたりのレコードが一致しません。");
         }
         var model = new HealthInfoCsvUploadModel();
         model.setSeqUserId(record.get(0));
         model.setHeight(record.get(1));
         model.setWeight(record.get(2));
+        if (record.size() == 6) {
+            model.setBodyFatPercentage(record.get(3));
+            model.setMuscleMass(record.get(4));
+            model.setWaistCircumference(record.get(5));
+        }
         return model;
     }
 }

@@ -142,6 +142,8 @@ public class HealthInfoRegistrationServiceTest {
         var second = new HealthInfoCsvUploadModel();
         second.setHeight("171");
         second.setWeight("64.5");
+        second.setBodyFatPercentage("20.125");
+        second.setWaistCircumference("78");
         var response = new HealthInfoRegistApiResponse();
         response.setResultType(firstResult);
         var success = new HealthInfoRegistApiResponse();
@@ -170,6 +172,10 @@ public class HealthInfoRegistrationServiceTest {
         assertEquals(new BigDecimal("65"), requests.getFirst().getWeight());
         assertEquals(new BigDecimal("171"), requests.getLast().getHeight());
         assertEquals(new BigDecimal("64.5"), requests.getLast().getWeight());
+        assertNull(requests.getFirst().getBodyFatPercentage());
+        assertNull(requests.getLast().getMuscleMass());
+        assertEquals(new BigDecimal("20.125"), requests.getLast().getBodyFatPercentage());
+        assertEquals(new BigDecimal("78"), requests.getLast().getWaistCircumference());
         var order = inOrder(apiLogComponent);
         order.verify(apiLogComponent).registQueue(firstLog);
         order.verify(apiLogComponent).registQueue(secondLog);

@@ -29,6 +29,9 @@ public class DailyHealthInfoProcessor
         model.setSeqUserId(item.getSeqUserId());
         model.setHeight(item.getHeight());
         model.setWeight(item.getWeight());
+        model.setBodyFatPercentage(item.getBodyFatPercentage());
+        model.setMuscleMass(item.getMuscleMass());
+        model.setWaistCircumference(item.getWaistCircumference());
         model.setBmi(item.getBmi());
         model.setStandardWeight(item.getStandardWeight());
         model.setHealthInfoRegDate(

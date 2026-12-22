@@ -41,6 +41,18 @@ public class DashboardUserDto {
     /** 目標体重 */
     private BigDecimal goalWeight;
 
+    /** 目標体脂肪率 */
+    @Mask
+    private BigDecimal goalBodyFatPercentage;
+
+    /** 目標筋肉量 */
+    @Mask
+    private BigDecimal goalMuscleMass;
+
+    /** 目標腹囲 */
+    @Mask
+    private BigDecimal goalWaistCircumference;
+
     /**
      * ユーザIDを返す
      *
@@ -286,6 +298,65 @@ public class DashboardUserDto {
      */
     public void setGoalWeight(BigDecimal goalWeight) {
         this.goalWeight = goalWeight;
+    }
+
+    /**
+     * 目標体脂肪率を返す。
+     *
+     * @return 目標体脂肪率、未登録時はnull
+     */
+    public BigDecimal getGoalBodyFatPercentage() {
+        return goalBodyFatPercentage;
+    }
+
+    /**
+     * 目標体脂肪率を設定する。
+     *
+     * @param goalBodyFatPercentage
+     *     目標体脂肪率、未登録時はnull
+     */
+    public void setGoalBodyFatPercentage(BigDecimal goalBodyFatPercentage) {
+        this.goalBodyFatPercentage = goalBodyFatPercentage;
+    }
+
+
+    /**
+     * 目標筋肉量を返す。
+     *
+     * @return 目標筋肉量、未登録時はnull
+     */
+    public BigDecimal getGoalMuscleMass() {
+        return goalMuscleMass;
+    }
+
+    /**
+     * 目標筋肉量を設定する。
+     *
+     * @param goalMuscleMass
+     *     目標筋肉量、未登録時はnull
+     */
+    public void setGoalMuscleMass(BigDecimal goalMuscleMass) {
+        this.goalMuscleMass = goalMuscleMass;
+    }
+
+
+    /**
+     * 目標腹囲を返す。
+     *
+     * @return 目標腹囲、未登録時はnull
+     */
+    public BigDecimal getGoalWaistCircumference() {
+        return goalWaistCircumference;
+    }
+
+    /**
+     * 目標腹囲を設定する。
+     *
+     * @param goalWaistCircumference
+     *     目標腹囲、未登録時はnull
+     */
+    public void setGoalWaistCircumference(BigDecimal goalWaistCircumference) {
+        this.goalWaistCircumference = goalWaistCircumference;
     }
 
 }

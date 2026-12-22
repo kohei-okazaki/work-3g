@@ -243,7 +243,7 @@ components:
         未定義のJSON項目は無視する。
         seq_user_idとAPIキーはボディでは受け取らず、URL・ヘッダーから設定する。
         height/weightは、読み取った数値の文字列表現が符号なしの10進表記であることを検証する。
-        数値の最大値・小数桁数の入力制限は設けない。
+        身長・体重には最大値・小数桁数の入力制限を設けない。体組成は小数3桁まで。
       properties:
         height:
           type: number
@@ -251,6 +251,24 @@ components:
             身長。必須。数値変換後の文字列表現が符号なしの10進表記であることを検証する。
             0は許容する。負数や、数値変換後に指数表記となる値は形式エラーとする。
           x-java-validation-pattern: '^?(0|[1-9]\d*)(\.\d+|)$'
+        body_fat_percentage:
+          description: 体脂肪率（%）
+          type: [number, "null"]
+          minimum: 0.001
+          maximum: 99.999
+          multipleOf: 0.001
+        muscle_mass:
+          description: 筋肉量（kg）。体重以下
+          type: [number, "null"]
+          minimum: 0.001
+          maximum: 999.999
+          multipleOf: 0.001
+        waist_circumference:
+          description: 腹囲（cm）
+          type: [number, "null"]
+          minimum: 0.001
+          maximum: 999.999
+          multipleOf: 0.001
         weight:
           type: number
           description: 体重。heightと同じ必須・数値表記の検証を行う。
@@ -291,7 +309,7 @@ components:
       additionalProperties: false
       description: |
         DBへ保存した、またはDBから取得した健康情報。
-        各項目の値がnullの場合も、項目自体は省略せずJSON nullを出力する。
+        従来の項目は値がnullでもJSON nullを出力する。体組成5項目は値がない場合に省略する。
       properties:
         seq_health_info_id:
           type: [integer, 'null']
@@ -300,6 +318,32 @@ components:
         height:
           type: [number, 'null']
           description: 身長。
+        body_fat_percentage:
+          description: 体脂肪率（%）
+          type: number
+          minimum: 0.001
+          maximum: 99.999
+          multipleOf: 0.001
+        muscle_mass:
+          description: 筋肉量（kg）。体重以下
+          type: number
+          minimum: 0.001
+          maximum: 999.999
+          multipleOf: 0.001
+        waist_circumference:
+          description: 腹囲（cm）
+          type: number
+          minimum: 0.001
+          maximum: 999.999
+          multipleOf: 0.001
+        body_fat_mass:
+          description: 体脂肪量（kg）
+          type: number
+          readOnly: true
+        lean_body_mass:
+          description: 除脂肪体重（kg）
+          type: number
+          readOnly: true
         weight:
           type: [number, 'null']
           description: 体重。

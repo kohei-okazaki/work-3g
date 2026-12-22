@@ -36,6 +36,9 @@ public class HealthInfoGraphServiceTest {
         graph.addBmi(new BigDecimal("21.4"));
         graph.addStandardWeight(new BigDecimal("64.7"));
         graph.addStandardWeight(new BigDecimal("64.7"));
+        var measurements = Map.of("bodyFatPercentage", new BigDecimal("20"));
+        graph.addComposition(measurements);
+        graph.addComposition(Map.of());
         HealthInfoGraphService service = new HealthInfoGraphServiceImpl();
         var model = new ExtendedModelMap();
 
@@ -45,6 +48,7 @@ public class HealthInfoGraphServiceTest {
                 "label", List.of("2026/05/04", "2026/05/05"),
                 "weight", List.of(new BigDecimal("63.2"), new BigDecimal("63.1")),
                 "bmi", List.of(new BigDecimal("21.5"), new BigDecimal("21.4")),
+                "composition", List.of(measurements, Map.of()),
                 "standardWeight",
                 List.of(new BigDecimal("64.7"), new BigDecimal("64.7"))),
                 model.asMap());

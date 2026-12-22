@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 
 import jp.co.ha.common.db.annotation.Entity;
 import jp.co.ha.common.log.annotation.Ignore;
+import jp.co.ha.common.log.annotation.Mask;
 
 /**
  * ユーザ健康目標の一行を表す。
@@ -21,6 +22,30 @@ public class UserHealthGoal implements Serializable {
     private Long seqUserId;
     /** 体重。 */
     private BigDecimal weight;
+
+    /** 体脂肪率 */
+    @Mask
+    private BigDecimal bodyFatPercentage;
+
+    /** 筋肉量 */
+    @Mask
+    private BigDecimal muscleMass;
+
+    /** 腹囲 */
+    @Mask
+    private BigDecimal waistCircumference;
+
+    /** 基準体脂肪率 */
+    @Mask
+    private BigDecimal baselineBodyFatPercentage;
+
+    /** 基準筋肉量 */
+    @Mask
+    private BigDecimal baselineMuscleMass;
+
+    /** 基準腹囲 */
+    @Mask
+    private BigDecimal baselineWaistCircumference;
     /** 目標設定時点に記録済みだった最新の体重。 */
     private BigDecimal baselineWeight;
     /** 削除フラグ。 */
@@ -88,6 +113,125 @@ public class UserHealthGoal implements Serializable {
      */
     public void setWeight(BigDecimal weight) {
         this.weight = weight;
+    }
+
+    /**
+     * 体脂肪率を返す。
+     *
+     * @return 体脂肪率、未登録時はnull
+     */
+    public BigDecimal getBodyFatPercentage() {
+        return bodyFatPercentage;
+    }
+
+    /**
+     * 体脂肪率を設定する。
+     *
+     * @param bodyFatPercentage
+     *     体脂肪率、未登録時はnull
+     */
+    public void setBodyFatPercentage(BigDecimal bodyFatPercentage) {
+        this.bodyFatPercentage = bodyFatPercentage;
+    }
+
+
+    /**
+     * 筋肉量を返す。
+     *
+     * @return 筋肉量、未登録時はnull
+     */
+    public BigDecimal getMuscleMass() {
+        return muscleMass;
+    }
+
+    /**
+     * 筋肉量を設定する。
+     *
+     * @param muscleMass
+     *     筋肉量、未登録時はnull
+     */
+    public void setMuscleMass(BigDecimal muscleMass) {
+        this.muscleMass = muscleMass;
+    }
+
+
+    /**
+     * 腹囲を返す。
+     *
+     * @return 腹囲、未登録時はnull
+     */
+    public BigDecimal getWaistCircumference() {
+        return waistCircumference;
+    }
+
+    /**
+     * 腹囲を設定する。
+     *
+     * @param waistCircumference
+     *     腹囲、未登録時はnull
+     */
+    public void setWaistCircumference(BigDecimal waistCircumference) {
+        this.waistCircumference = waistCircumference;
+    }
+
+
+    /**
+     * 基準体脂肪率を返す。
+     *
+     * @return 基準体脂肪率、未登録時はnull
+     */
+    public BigDecimal getBaselineBodyFatPercentage() {
+        return baselineBodyFatPercentage;
+    }
+
+    /**
+     * 基準体脂肪率を設定する。
+     *
+     * @param baselineBodyFatPercentage
+     *     基準体脂肪率、未登録時はnull
+     */
+    public void setBaselineBodyFatPercentage(BigDecimal baselineBodyFatPercentage) {
+        this.baselineBodyFatPercentage = baselineBodyFatPercentage;
+    }
+
+
+    /**
+     * 基準筋肉量を返す。
+     *
+     * @return 基準筋肉量、未登録時はnull
+     */
+    public BigDecimal getBaselineMuscleMass() {
+        return baselineMuscleMass;
+    }
+
+    /**
+     * 基準筋肉量を設定する。
+     *
+     * @param baselineMuscleMass
+     *     基準筋肉量、未登録時はnull
+     */
+    public void setBaselineMuscleMass(BigDecimal baselineMuscleMass) {
+        this.baselineMuscleMass = baselineMuscleMass;
+    }
+
+
+    /**
+     * 基準腹囲を返す。
+     *
+     * @return 基準腹囲、未登録時はnull
+     */
+    public BigDecimal getBaselineWaistCircumference() {
+        return baselineWaistCircumference;
+    }
+
+    /**
+     * 基準腹囲を設定する。
+     *
+     * @param baselineWaistCircumference
+     *     基準腹囲、未登録時はnull
+     */
+    public void setBaselineWaistCircumference(BigDecimal baselineWaistCircumference) {
+        this.baselineWaistCircumference = baselineWaistCircumference;
     }
 
     /**

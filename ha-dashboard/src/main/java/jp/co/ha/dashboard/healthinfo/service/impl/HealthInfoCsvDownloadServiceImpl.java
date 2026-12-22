@@ -59,9 +59,15 @@ public class HealthInfoCsvDownloadServiceImpl
      */
     protected void write(CSVPrinter printer, CsvDownloadOptions options,
             List<HealthInfoCsvDownloadModel> rows) throws IOException {
+        boolean extended = rows.stream().anyMatch(row -> row.getBodyFatPercentage() != null
+                || row.getMuscleMass() != null || row.getWaistCircumference() != null);
+        var columns = new java.util.ArrayList<>(COLUMNS);
+        if (extended) {
+            columns.addAll(List.of("体脂肪率", "筋肉量", "腹囲", "体脂肪量", "除脂肪体重"));
+        }
         boolean hasRecord = false;
         if (options.hasHeader()) {
-            for (String column : COLUMNS) {
+            for (String column : columns) {
                 printer.print(column);
             }
             hasRecord = true;
@@ -77,13 +83,20 @@ public class HealthInfoCsvDownloadServiceImpl
             printer.print(mask ? MaskExecutor.MASK : row.getBmi());
             printer.print(mask ? MaskExecutor.MASK : row.getStandardWeight());
             printer.print(DateTimeUtil.toString(row.getHealthInfoRegDate(), YYYYMMDDHHMMSS));
+            if (extended) {
+                printer.print(mask ? MaskExecutor.MASK : row.getBodyFatPercentage());
+                printer.print(mask ? MaskExecutor.MASK : row.getMuscleMass());
+                printer.print(mask ? MaskExecutor.MASK : row.getWaistCircumference());
+                printer.print(mask ? MaskExecutor.MASK : row.getBodyFatMass());
+                printer.print(mask ? MaskExecutor.MASK : row.getLeanBodyMass());
+            }
             hasRecord = true;
         }
         if (options.hasFooter()) {
             if (hasRecord) {
                 printer.println();
             }
-            for (String column : COLUMNS) {
+            for (String column : columns) {
                 printer.print(column);
             }
         }

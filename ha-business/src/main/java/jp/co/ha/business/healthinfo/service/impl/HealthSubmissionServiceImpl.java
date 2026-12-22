@@ -13,9 +13,9 @@ import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultTyp
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.healthinfo.dto.HealthInfoDto;
+import jp.co.ha.business.healthinfo.service.HealthApiKeyService;
 import jp.co.ha.business.healthinfo.service.HealthSubmissionService;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
-import jp.co.ha.business.healthinfo.service.HealthApiKeyService;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.api.ApiConnectInfo;
@@ -65,6 +65,9 @@ public class HealthSubmissionServiceImpl implements HealthSubmissionService {
         HealthInfoRegistApiRequest request = new HealthInfoRegistApiRequest();
         request.setHeight(dto.height());
         request.setWeight(dto.weight());
+        request.setBodyFatPercentage(dto.composition().bodyFatPercentage());
+        request.setMuscleMass(dto.composition().muscleMass());
+        request.setWaistCircumference(dto.composition().waistCircumference());
         HealthInfoRegistApiResponse response = send(request, connection);
         if (ResultType.SUCCESS != response.getResultType()) {
             throw new ApiException(HEALTH_INFO_REGIST_API_CONNECT_ERROR,

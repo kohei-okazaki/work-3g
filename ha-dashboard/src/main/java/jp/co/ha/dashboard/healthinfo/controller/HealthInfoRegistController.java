@@ -172,6 +172,6 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
      */
     @InitBinder("healthInfoForm")
     public void initBinder(WebDataBinder binder) {
-        binder.setAllowedFields("height", "weight");
+        binder.setAllowedFields("height", "weight", "bodyFatPercentage", "muscleMass", "waistCircumference");
     }
 }

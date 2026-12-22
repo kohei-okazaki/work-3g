@@ -18,13 +18,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import jp.co.ha.business.component.UserWriteTransaction;
 import jp.co.ha.business.config.PasswordConfig;
+import jp.co.ha.business.db.crud.DashboardUserInfoWriteService;
 import jp.co.ha.business.db.crud.HealthInfoFileSettingWriteService;
 import jp.co.ha.business.db.crud.UserHealthGoalWriteService;
-import jp.co.ha.business.db.crud.DashboardUserInfoWriteService;
 import jp.co.ha.business.exception.BusinessErrorCode;
 import jp.co.ha.business.exception.BusinessException;
-import jp.co.ha.business.user.dto.DashboardUserPassword;
 import jp.co.ha.business.user.dto.DashboardUserDto;
+import jp.co.ha.business.user.dto.DashboardUserPassword;
 import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.exception.CommonErrorCode;
@@ -226,7 +226,7 @@ public class DashboardUserServiceImplTest {
         public RegistrationFixture() throws BaseException {
             dashboardUserService = new DashboardUserServiceImpl(
                     new PasswordConfig().passwordEncoder(), dashboardUserInfoWriteService, null,
-                    healthInfoFileSettingWriteService, null, userHealthGoalWriteService, null,
+                    healthInfoFileSettingWriteService, null, userHealthGoalWriteService, null, null,
                     new UserWriteTransaction(new TransactionTemplate(TRANSACTION_MANAGER)));
             when(TRANSACTION_MANAGER.getTransaction(any())).thenReturn(TRANSACTION);
         }

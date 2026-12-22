@@ -32,6 +32,12 @@ import jp.co.ha.common.log.annotation.Mask;
  *     範囲上限
  * @param overWeightStatus
  *     肥満度ステータス
+ * @param bodyFatPercentage
+ *     体脂肪率
+ * @param muscleMass
+ *     筋肉量
+ * @param waistCircumference
+ *     腹囲
  * @version 1.0.0
  */
 @Entity
@@ -46,7 +52,10 @@ public record CompositeHealthInfo(
         @Mask Long seqBmiRangeMtId,
         @Mask Integer rangeMin,
         @Mask Integer rangeMax,
-        @Mask String overWeightStatus) implements Serializable {
+        @Mask String overWeightStatus,
+        @Mask BigDecimal bodyFatPercentage,
+        @Mask BigDecimal muscleMass,
+        @Mask BigDecimal waistCircumference) implements Serializable {
 
     /** ログに項目の値が展開されるのを防ぐ。 */
     @Override

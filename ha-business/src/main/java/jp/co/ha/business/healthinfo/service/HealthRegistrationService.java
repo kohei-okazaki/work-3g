@@ -2,6 +2,7 @@ package jp.co.ha.business.healthinfo.service;
 
 import java.math.BigDecimal;
 
+import jp.co.ha.business.dto.BodyComposition;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.entity.HealthInfo;
 
@@ -30,10 +31,12 @@ public interface HealthRegistrationService {
      *     体重
      * @param transactionId
      *     トランザクションID
+     * @param composition
+     *     体組成
      * @return 採番済みの登録結果
      * @throws BaseException
      *     業務処理に失敗した場合
      */
     HealthInfo register(Long seqUserId, BigDecimal height, BigDecimal weight,
-            String transactionId) throws BaseException;
+            String transactionId, BodyComposition composition) throws BaseException;
 }

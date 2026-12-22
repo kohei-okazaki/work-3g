@@ -42,9 +42,14 @@ public class ActiveRecordMapperSqlTest {
         assertTrue(query.contains("ORDER BY HEALTH_INFO_REG_DATE DESC, SEQ_HEALTH_INFO_ID DESC"));
         assertTrue(query.contains("HEALTH_INFO_REG_DATE >= ? AND HEALTH_INFO_REG_DATE < ?"));
         var insert = sql(UserHealthGoalMapper.class, "insert", new jp.co.ha.db.entity.UserHealthGoal());
-        assertEquals(List.of("seqHealthGoalId", "seqUserId", "weight", "seqUserId",
+        assertEquals(List.of("seqHealthGoalId", "seqUserId", "weight", "baselineWeight",
+                "bodyFatPercentage", "muscleMass", "waistCircumference",
+                "baselineBodyFatPercentage", "baselineMuscleMass", "baselineWaistCircumference",
                 "deleteFlag", "regDate", "updateDate"), parameters(insert));
-        assertTrue(normalized(insert).contains("WHERE SEQ_USER_ID = ? AND DELETE_FLAG = FALSE"));
+        var latest = sql(HealthInfoMapper.class, "findActiveByUserId",
+                Map.of("seqUserId", 1L, "option", new jp.co.ha.common.db.SelectOption.SelectOptionBuilder()
+                        .limit(1).build()));
+        assertTrue(normalized(latest).contains("WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = ?"));
     }
 
     /** Readerの不正な範囲や整数の乗算で折り返した開始位置をSQL実行前に拒否する。 */

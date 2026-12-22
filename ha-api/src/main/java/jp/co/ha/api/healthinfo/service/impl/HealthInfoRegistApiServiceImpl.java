@@ -6,6 +6,7 @@ import jp.co.ha.api.healthinfo.service.HealthInfoRegistApiService;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
+import jp.co.ha.business.dto.BodyComposition;
 import jp.co.ha.business.healthinfo.service.HealthApiAccessService;
 import jp.co.ha.business.healthinfo.service.HealthRegistrationService;
 import jp.co.ha.common.exception.BaseException;
@@ -51,11 +52,15 @@ public class HealthInfoRegistApiServiceImpl implements HealthInfoRegistApiServic
             request.setTransactionId(healthRegistrationService.transactionId());
         }
         HealthInfo entity = healthRegistrationService.register(request.getSeqUserId(), request.getHeight(),
-                request.getWeight(), request.getTransactionId());
+                request.getWeight(), request.getTransactionId(),
+                new BodyComposition(request.getBodyFatPercentage(), request.getMuscleMass(),
+                        request.getWaistCircumference()));
         response.setDashboardUserResponse(new BaseAppApiResponse.DashboardUserResponse(request.getSeqUserId()));
 
         HealthInfoRegistApiResponse.HealthInfo healthInfo = new HealthInfoRegistApiResponse.HealthInfo();
         BeanUtil.copy(entity, healthInfo);
+        healthInfo.setBodyFatMass(BodyComposition.fatMass(entity.getWeight(), entity.getBodyFatPercentage()));
+        healthInfo.setLeanBodyMass(BodyComposition.leanMass(entity.getWeight(), entity.getBodyFatPercentage()));
         response.setHealthInfo(healthInfo);
     }
 }

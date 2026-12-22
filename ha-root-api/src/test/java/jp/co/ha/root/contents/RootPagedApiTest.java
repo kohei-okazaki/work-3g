@@ -24,8 +24,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import jp.co.ha.business.api.service.ApiLogSearchService;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.dashboarduser.service.impl.DashboardUserListServiceImpl;
-import jp.co.ha.business.db.crud.HealthInfoSearchService;
 import jp.co.ha.business.db.crud.DashboardUserInfoSearchService;
+import jp.co.ha.business.db.crud.HealthInfoSearchService;
 import jp.co.ha.business.healthinfo.service.impl.AdminHealthQueryServiceImpl;
 import jp.co.ha.business.inquiry.service.InquiryManagementService;
 import jp.co.ha.business.job.service.BatchJobSearchService;
@@ -251,9 +251,9 @@ public class RootPagedApiTest {
     void listsHealthInfoWithBmiClassification() {
         HealthInfoSearchService search = mock(HealthInfoSearchService.class);
         CompositeHealthInfo healthy = new CompositeHealthInfo(21L, null, null, null, null, null, null, null,
-                null, null, "11");
+                null, null, "11", null, null, null);
         CompositeHealthInfo unknown = new CompositeHealthInfo(null, null, null, null, null, null, null, null,
-                null, null, "99");
+                null, null, "99", null, null, null);
         when(search.findHealthInfoDetailList(any(SelectOption.class)))
                 .thenReturn(List.of(healthy, unknown));
         when(search.countByHealthInfoIdAndSeqUserId(null, null)).thenReturn(12L);

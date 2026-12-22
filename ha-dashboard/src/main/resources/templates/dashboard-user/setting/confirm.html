@@ -21,6 +21,9 @@
             <tr><th scope="row" th:text="#{genderType}"></th><td th:text="*{genderType == '0'} ? '男性' : '女性'"></td></tr>
             <tr><th scope="row" th:text="#{birthDate}"></th><td th:text="${#temporals.format(userSettingForm.birthDate, 'yyyy/MM/dd')}"></td></tr>
             <tr><th scope="row" th:text="#{goalWeight}"></th><td th:text="*{goalWeight} + ' kg'"></td></tr>
+            <tr><th scope="row">目標体脂肪率 (%)</th><td th:text="*{goalBodyFatPercentage ?: '未設定'}"></td></tr>
+            <tr><th scope="row">目標筋肉量 (kg)</th><td th:text="*{goalMuscleMass ?: '未設定'}"></td></tr>
+            <tr><th scope="row">目標腹囲 (cm)</th><td th:text="*{goalWaistCircumference ?: '未設定'}"></td></tr>
             <tr><th scope="row" th:text="#{headerUse}"></th><td th:text="*{headerFlag == '1'} ? 'する' : 'しない'"></td></tr>
             <tr><th scope="row" th:text="#{footerUse}"></th><td th:text="*{footerFlag == '1'} ? 'する' : 'しない'"></td></tr>
             <tr><th scope="row" th:text="#{maskUse}"></th><td th:text="*{maskFlag == '1'} ? 'する' : 'しない'"></td></tr>

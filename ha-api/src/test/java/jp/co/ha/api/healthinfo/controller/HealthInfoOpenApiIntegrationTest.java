@@ -1,9 +1,9 @@
 package jp.co.ha.api.healthinfo.controller;
 
-import static org.springframework.beans.BeanUtils.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.beans.BeanUtils.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -45,15 +45,15 @@ import jp.co.ha.business.db.crud.BmiRangeMtSearchService;
 import jp.co.ha.business.db.crud.HealthInfoWriteService;
 import jp.co.ha.business.healthinfo.calculator.HealthMeasurementCalculator;
 import jp.co.ha.business.healthinfo.service.impl.HealthApiAccessServiceImpl;
+import jp.co.ha.business.healthinfo.service.impl.HealthApiKeyDigest;
 import jp.co.ha.business.healthinfo.service.impl.HealthRegistrationServiceImpl;
 import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.db.entity.BmiRangeMt;
 import jp.co.ha.db.entity.DashboardUserInfo;
-import jp.co.ha.db.mapper.HealthApiKeyMapper;
-import jp.co.ha.business.healthinfo.service.impl.HealthApiKeyDigest;
 import jp.co.ha.db.entity.HealthInfo;
+import jp.co.ha.db.mapper.HealthApiKeyMapper;
 
 /**
  * 実際のMVCのJSON応答と、詳細設計にある健康管理APIのOpenAPI定義を照合する。
@@ -129,6 +129,31 @@ public class HealthInfoOpenApiIntegrationTest {
                 .andExpect(matchesResponse(HEALTH_INFO_PATH, "post"))
                 .andExpect(jsonPath("$.user.seq_user_id").value(1))
                 .andExpect(jsonPath("$.health_info.seq_health_info_id").value(100));
+        verify(healthInfoWriteService).create(any(HealthInfo.class));
+    }
+
+    /**
+     * 体組成を含む契約を検査し、自動計算と範囲外での書込抑止を確認する。
+     *
+     * @throws Exception
+     *     MVCのリクエストに失敗した場合
+     */
+    @Test
+    void registersComposition() throws Exception {
+        String input = """
+                {"height":170.5,"weight":65.2,"body_fat_percentage":20,"muscle_mass":31,"waist_circumference":80}
+                """;
+        validateBody(operation(HEALTH_INFO_PATH, "post").path("requestBody"), input);
+        mvc.perform(post(HEALTH_INFO_PATH, 1L).header("Api-Key", API_KEY)
+                .contentType(MediaType.APPLICATION_JSON).content(input))
+                .andExpect(status().isOk())
+                .andExpect(matchesResponse(HEALTH_INFO_PATH, "post"))
+                .andExpect(jsonPath("$.health_info.body_fat_mass").value(13.04))
+                .andExpect(jsonPath("$.health_info.lean_body_mass").value(52.16))
+                .andExpect(jsonPath("$.health_info.muscle_mass").value(31));
+        mvc.perform(post(HEALTH_INFO_PATH, 1L).header("Api-Key", API_KEY)
+                .contentType(MediaType.APPLICATION_JSON).content(input.replace(":31", ":80")))
+                .andExpect(status().isBadRequest());
         verify(healthInfoWriteService).create(any(HealthInfo.class));
     }
 

@@ -21,6 +21,7 @@ public class HealthInfoGraphServiceImpl implements HealthInfoGraphService {
 
         HealthInfoGraphModel graphModel = supplier.get();
 
+        model.addAttribute("composition", graphModel.getComposition());
         model.addAttribute("label", graphModel.getHealthInfoRegDateList());
         model.addAttribute("weight", graphModel.getWeightList());
         model.addAttribute("bmi", graphModel.getBmiList());

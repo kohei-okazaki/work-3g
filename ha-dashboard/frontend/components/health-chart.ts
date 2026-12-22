@@ -8,7 +8,19 @@ const series = [
   { field: 'weight', label: '体重', color: '#00776c', pointStyle: 'circle' },
   { field: 'bmi', label: 'BMI', color: '#6948b8', pointStyle: 'triangle' },
   { field: 'standardWeight', label: '標準体重', color: '#c04a0b', pointStyle: 'rect' },
+  { field: 'bodyFatPercentage', label: '体脂肪率', color: '#2563a6', pointStyle: 'circle' },
+  { field: 'muscleMass', label: '筋肉量', color: '#a33565', pointStyle: 'circle' },
+  { field: 'waistCircumference', label: '腹囲', color: '#78531e', pointStyle: 'circle' },
+  { field: 'bodyFatMass', label: '体脂肪量', color: '#106d82', pointStyle: 'circle' },
+  { field: 'leanBodyMass', label: '除脂肪体重', color: '#4754aa', pointStyle: 'circle' },
 ] as const
+
+function measurementUnit(field: string) {
+  if (field === 'bmi') return ''
+  if (field === 'bodyFatPercentage') return ' %'
+  if (field === 'waistCircumference') return ' cm'
+  return ' kg'
+}
 
 export function chartData(points: DOMStringMap[]) {
   return {
@@ -51,7 +63,7 @@ export function drawHealthChart(canvas: HTMLCanvasElement) {
       plugins: {
         tooltip: {
           callbacks: {
-            label: ({ dataset, raw }) => dataset.label + '：' + raw + (dataset.label === 'BMI' ? '' : ' kg'),
+            label: ({ dataset, raw, datasetIndex }) => dataset.label + '：' + raw + measurementUnit(series[datasetIndex]!.field),
           },
         },
       },
@@ -91,11 +103,12 @@ function drawOverview(canvas: HTMLCanvasElement, points: DOMStringMap[]) {
   const data = chartData(points)
   const colors = getComputedStyle(canvas)
   const palette = ['--color-weight', '--color-bmi', '--color-goal'].map(name => colors.getPropertyValue(name).trim())
+  palette.push(...series.slice(3).map(item => item.color))
   const buttons = document.querySelectorAll<HTMLButtonElement>('[data-series]')
   const last = points.length - 1
   let selected = 0
   let fade: Animation | undefined
-  const unit = () => series[selected]!.field === 'bmi' ? '' : ' kg'
+  const unit = () => measurementUnit(series[selected]!.field)
   const dataset = () => {
     const color = palette[selected]!
     return {
@@ -185,7 +198,7 @@ function drawOverview(canvas: HTMLCanvasElement, points: DOMStringMap[]) {
       if (index < 0 || index === selected) return
       selected = index
       buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)))
-      document.getElementById('chart-unit')!.textContent = unit() ? '（kg）' : ''
+      document.getElementById('chart-unit')!.textContent = unit() ? '（' + unit().trim() + '）' : ''
       // 切替中の画面回転にも追従できるよう、座標は即時に確定し、不透明度だけを変える。
       Object.assign(chart.data.datasets[0]!, dataset())
       chart.update()

@@ -141,7 +141,7 @@ public class CustomMapperContractTest {
                 arguments(HealthInfoMapper.class, "findActiveDetail",
                         new CompositeHealthInfoKey(17L, 4L),
                         new CompositeHealthInfo(17L, 4L, null, new BigDecimal("65.0"),
-                                null, null, null, null, null, null, null),
+                                null, null, null, null, null, null, null, null, null, null),
                         "weight", "WEIGHT", new BigDecimal("65.0")),
                 arguments(InquiryManagementMapper.class, "findActiveDetails",
                         Map.of("option", new SelectOptionBuilder().build()),

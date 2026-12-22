@@ -35,6 +35,7 @@ import jp.co.ha.business.calorie.dto.CalorieCalcResult;
 import jp.co.ha.business.calorie.service.CalorieCalculationService;
 import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.component.BasicHealthInfoCalcApiComponent;
+import jp.co.ha.business.dto.BodyComposition;
 import jp.co.ha.business.healthinfo.service.HealthApiAccessService;
 import jp.co.ha.business.healthinfo.service.HealthRegistrationService;
 import jp.co.ha.business.inquiry.service.InquiryManagementService;
@@ -217,9 +218,13 @@ public class DashboardPlaywrightIT {
             access.checkApiUse(request.getSeqUserId(), request.getApiKey(), true);
             var response = new HealthInfoRegistApiResponse();
             var saved = service.register(request.getSeqUserId(), request.getHeight(),
-                    request.getWeight(), request.getTransactionId());
+                    request.getWeight(), request.getTransactionId(),
+                    new BodyComposition(request.getBodyFatPercentage(), request.getMuscleMass(),
+                            request.getWaistCircumference()));
             var result = new HealthInfoRegistApiResponse.HealthInfo();
             BeanUtil.copy(saved, result);
+            result.setBodyFatMass(BodyComposition.fatMass(saved.getWeight(), saved.getBodyFatPercentage()));
+            result.setLeanBodyMass(BodyComposition.leanMass(saved.getWeight(), saved.getBodyFatPercentage()));
             response.setHealthInfo(result);
             response.setDashboardUserResponse(new HealthInfoRegistApiResponse.DashboardUserResponse(request.getSeqUserId()));
             response.setResultType(ResultType.SUCCESS);

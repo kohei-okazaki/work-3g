@@ -22,8 +22,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.ui.ExtendedModelMap;
 
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.DashboardUserResponse;
-import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse.HealthInfo;
+import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.db.crud.HealthInfoSearchService;
 import jp.co.ha.business.dto.HealthInfoReferenceDto;
 import jp.co.ha.business.exception.BusinessException;
@@ -35,8 +35,8 @@ import jp.co.ha.business.healthinfo.service.impl.HealthInfoCalcServiceImpl;
 import jp.co.ha.business.healthinfo.service.impl.HealthSubmissionServiceImpl;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
 import jp.co.ha.business.user.service.DashboardUserService;
-import jp.co.ha.common.aws.AwsSesComponent;
 import jp.co.ha.common.aws.AwsSesComponent.MailTemplateKey;
+import jp.co.ha.common.aws.AwsSesComponent;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.validator.BeanValidator;
@@ -103,7 +103,7 @@ public class HealthInfoDashboardServiceTest {
         assertTrue(service.getHealthInfoRefDetailDto(query).isEmpty());
 
         var detail = new CompositeHealthInfo(17L, 4L, null, null, null, null,
-                LocalDateTime.of(2026, 1, 2, 3, 4, 5), null, null, null, null);
+                LocalDateTime.of(2026, 1, 2, 3, 4, 5), null, null, null, null, null, null, null);
         when(search.findHealthInfoDetail(17L, 4L)).thenReturn(detail);
         var result = service.getHealthInfoRefDetailDto(query).orElseThrow();
 

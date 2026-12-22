@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
+import jp.co.ha.business.dto.BodyComposition;
 import jp.co.ha.business.healthinfo.dto.HealthInfoRefDetailDto;
 import jp.co.ha.business.healthinfo.service.HealthHistoryService;
 import jp.co.ha.common.util.BeanUtil;
@@ -54,6 +55,8 @@ public class HealthInfoRefDetailServiceImpl implements HealthInfoRefDetailServic
             destDto.setHealthInfoRegDate(DateTimeUtil.toString(
                     srcEntity.healthInfoRegDate(), YYYYMMDDHHMMSS));
         });
+        detailDto.setBodyFatMass(BodyComposition.fatMass(healthInfo.weight(), healthInfo.bodyFatPercentage()));
+        detailDto.setLeanBodyMass(BodyComposition.leanMass(healthInfo.weight(), healthInfo.bodyFatPercentage()));
         return Optional.ofNullable(detailDto);
     }
 

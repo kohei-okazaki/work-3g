@@ -198,6 +198,24 @@ components:
           $ref: '#/components/schemas/Identifier'
         height:
           $ref: '#/components/schemas/Measurement'
+        body_fat_percentage:
+          description: 体脂肪率（%）
+          type: [number, "null"]
+          minimum: 0.001
+          maximum: 99.999
+          multipleOf: 0.001
+        muscle_mass:
+          description: 筋肉量（kg）。体重以下
+          type: [number, "null"]
+          minimum: 0.001
+          maximum: 999.999
+          multipleOf: 0.001
+        waist_circumference:
+          description: 腹囲（cm）
+          type: [number, "null"]
+          minimum: 0.001
+          maximum: 999.999
+          multipleOf: 0.001
         weight:
           $ref: '#/components/schemas/Measurement'
         bmi:

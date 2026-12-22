@@ -285,6 +285,31 @@ public class MapperMySqlTest {
         assertEquals(0, mapper.deleteByRoleManagementId(92001L));
     }
 
+    /** 任意列の読み書き、値の解除、所有者の不一致による更新拒否を確認する。 */
+    @Test
+    void savesAndClearsBodyComposition() {
+        var mapper = session.getMapper(HealthInfoMapper.class);
+        var row = measurement(1L, LocalDateTime.of(2024, 2, 29, 12, 0));
+        row.setDeleteFlag(false);
+        row.setHealthInfoRegDate(row.getRegDate());
+        row.setBodyFatPercentage(new BigDecimal("12.345"));
+        row.setMuscleMass(new BigDecimal("30.500"));
+        row.setWaistCircumference(new BigDecimal("78.900"));
+        mapper.insert(row);
+        var key = new CompositeHealthInfoKey(row.getSeqHealthInfoId(), 1L);
+        var saved = mapper.findActiveDetail(key);
+        assertEquals(row.getBodyFatPercentage(), saved.bodyFatPercentage());
+        assertEquals(row.getMuscleMass(), saved.muscleMass());
+        assertEquals(row.getWaistCircumference(), saved.waistCircumference());
+        row.setSeqUserId(2L);
+        row.setMuscleMass(null);
+        assertEquals(0, mapper.updateByPrimaryKeySelective(row));
+        assertNull(mapper.findActiveDetail(new CompositeHealthInfoKey(row.getSeqHealthInfoId(), 2L)));
+        row.setSeqUserId(1L);
+        assertEquals(1, mapper.updateByPrimaryKeySelective(row));
+        assertNull(mapper.findActiveDetail(key).muscleMass());
+    }
+
     /** 重なる期間・離れた期間で本人の日次最終値だけを返す。 */
     @Test
     void selectsLastDailyMeasurementInEitherRange() {

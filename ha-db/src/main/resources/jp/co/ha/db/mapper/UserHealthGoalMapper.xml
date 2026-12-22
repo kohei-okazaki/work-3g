@@ -5,6 +5,12 @@
     <id column="SEQ_HEALTH_GOAL_ID" jdbcType="BIGINT" property="seqHealthGoalId" />
     <result column="SEQ_USER_ID" jdbcType="BIGINT" property="seqUserId" />
     <result column="WEIGHT" jdbcType="DECIMAL" property="weight" />
+    <result column="BODY_FAT_PERCENTAGE" jdbcType="DECIMAL" property="bodyFatPercentage" />
+    <result column="MUSCLE_MASS" jdbcType="DECIMAL" property="muscleMass" />
+    <result column="WAIST_CIRCUMFERENCE" jdbcType="DECIMAL" property="waistCircumference" />
+    <result column="BASELINE_BODY_FAT_PERCENTAGE" jdbcType="DECIMAL" property="baselineBodyFatPercentage" />
+    <result column="BASELINE_MUSCLE_MASS" jdbcType="DECIMAL" property="baselineMuscleMass" />
+    <result column="BASELINE_WAIST_CIRCUMFERENCE" jdbcType="DECIMAL" property="baselineWaistCircumference" />
     <result column="BASELINE_WEIGHT" jdbcType="DECIMAL" property="baselineWeight" />
     <result column="DELETE_FLAG" jdbcType="BIT" property="deleteFlag" />
     <result column="REG_DATE" jdbcType="TIMESTAMP" property="regDate" />
@@ -13,14 +19,18 @@
 
   <insert id="insert" parameterType="jp.co.ha.db.entity.UserHealthGoal">
     INSERT INTO USER_HEALTH_GOAL (
-      SEQ_HEALTH_GOAL_ID, SEQ_USER_ID, WEIGHT, BASELINE_WEIGHT, DELETE_FLAG, REG_DATE, UPDATE_DATE
+      SEQ_HEALTH_GOAL_ID, SEQ_USER_ID, WEIGHT, BASELINE_WEIGHT,
+      BODY_FAT_PERCENTAGE, MUSCLE_MASS, WAIST_CIRCUMFERENCE, BASELINE_BODY_FAT_PERCENTAGE, BASELINE_MUSCLE_MASS, BASELINE_WAIST_CIRCUMFERENCE,
+      DELETE_FLAG, REG_DATE, UPDATE_DATE
     ) VALUES (
       #{seqHealthGoalId,jdbcType=BIGINT}, #{seqUserId,jdbcType=BIGINT}, #{weight,jdbcType=DECIMAL},
-      (SELECT WEIGHT
-       FROM HEALTH_INFO
-       WHERE SEQ_USER_ID = #{seqUserId} AND DELETE_FLAG = FALSE
-       ORDER BY HEALTH_INFO_REG_DATE DESC, SEQ_HEALTH_INFO_ID DESC
-       LIMIT 1),
+      #{baselineWeight,jdbcType=DECIMAL},
+      #{bodyFatPercentage,jdbcType=DECIMAL},
+      #{muscleMass,jdbcType=DECIMAL},
+      #{waistCircumference,jdbcType=DECIMAL},
+      #{baselineBodyFatPercentage,jdbcType=DECIMAL},
+      #{baselineMuscleMass,jdbcType=DECIMAL},
+      #{baselineWaistCircumference,jdbcType=DECIMAL},
       #{deleteFlag,jdbcType=BIT}, #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP}
     )
   </insert>
@@ -35,7 +45,9 @@
   </update>
 
   <select id="findActiveByUserId" resultMap="BaseResultMap">
-    SELECT SEQ_HEALTH_GOAL_ID, SEQ_USER_ID, WEIGHT, BASELINE_WEIGHT, DELETE_FLAG, REG_DATE, UPDATE_DATE
+    SELECT SEQ_HEALTH_GOAL_ID, SEQ_USER_ID, WEIGHT, BASELINE_WEIGHT,
+      BODY_FAT_PERCENTAGE, MUSCLE_MASS, WAIST_CIRCUMFERENCE, BASELINE_BODY_FAT_PERCENTAGE, BASELINE_MUSCLE_MASS, BASELINE_WAIST_CIRCUMFERENCE,
+      DELETE_FLAG, REG_DATE, UPDATE_DATE
     FROM USER_HEALTH_GOAL
     WHERE DELETE_FLAG = FALSE
     AND SEQ_USER_ID = #{seqUserId}

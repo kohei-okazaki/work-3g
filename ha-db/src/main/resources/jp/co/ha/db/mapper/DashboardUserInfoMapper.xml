@@ -136,6 +136,9 @@
     <result column="BIRTH_DATE" jdbcType="DATE" property="birthDate" />
     <result column="MAIL_ADDRESS" jdbcType="VARCHAR" property="mailAddress" />
     <result column="WEIGHT" jdbcType="DECIMAL" property="goalWeight" />
+    <result column="GOAL_BODY_FAT_PERCENTAGE" jdbcType="DECIMAL" property="goalBodyFatPercentage" />
+    <result column="GOAL_MUSCLE_MASS" jdbcType="DECIMAL" property="goalMuscleMass" />
+    <result column="GOAL_WAIST_CIRCUMFERENCE" jdbcType="DECIMAL" property="goalWaistCircumference" />
     <result column="HEADER_FLAG" jdbcType="BIT" property="headerFlag" />
     <result column="FOOTER_FLAG" jdbcType="BIT" property="footerFlag" />
     <result column="MASK_FLAG" jdbcType="BIT" property="maskFlag" />
@@ -214,6 +217,9 @@
       , HF.ENCLOSURE_CHAR_FLAG
       <!-- USER_HEALTH_GOAL -->
       , HG.WEIGHT
+      , HG.BODY_FAT_PERCENTAGE AS GOAL_BODY_FAT_PERCENTAGE
+      , HG.MUSCLE_MASS AS GOAL_MUSCLE_MASS
+      , HG.WAIST_CIRCUMFERENCE AS GOAL_WAIST_CIRCUMFERENCE
     FROM
       DASHBOARD_USER_INFO U
       LEFT OUTER JOIN HEALTH_INFO_FILE_SETTING HF
@@ -278,6 +284,9 @@
       , HF.ENCLOSURE_CHAR_FLAG
       <!-- USER_HEALTH_GOAL -->
       , HG.WEIGHT
+      , HG.BODY_FAT_PERCENTAGE AS GOAL_BODY_FAT_PERCENTAGE
+      , HG.MUSCLE_MASS AS GOAL_MUSCLE_MASS
+      , HG.WAIST_CIRCUMFERENCE AS GOAL_WAIST_CIRCUMFERENCE
     FROM
       DASHBOARD_USER_INFO U
       LEFT OUTER JOIN HEALTH_INFO_FILE_SETTING HF

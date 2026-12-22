@@ -45,6 +45,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.mock.web.MockHttpSession;
@@ -375,6 +376,33 @@ public class HealthInfoWebTest {
     }
 
     /**
+     * 体組成の出力順と利用者設定によるマスクを確認する。
+     *
+     * @param mask
+     *     登録直後のCSVのマスク設定
+     * @param jdbc
+     *     専用MySQLへの接続
+     * @throws Exception
+     *     ファイル出力に失敗した場合
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    @Sql("/fixtures/dashboard-reference.sql")
+    void exportsOptionalComposition(boolean mask, @Autowired JdbcTemplate jdbc) throws Exception {
+        jdbc.update("""
+                UPDATE HEALTH_INFO SET BODY_FAT_PERCENTAGE = 20, MUSCLE_MASS = 32, WAIST_CIRCUMFERENCE = 80
+                WHERE SEQ_HEALTH_INFO_ID = 82002
+                """);
+        jdbc.update("UPDATE HEALTH_INFO_FILE_SETTING SET MASK_FLAG = ? WHERE SEQ_USER_ID = 42", mask);
+        var form = new HealthInfoForm();
+        form.setSeqHealthInfoId(82002L);
+        session.setAttribute("healthInfoForm", form);
+        String suffix = mask ? ",****,****,****,****,****" : ",20.000,32.000,80.000,12.200,48.800";
+        mvc.perform(get("/healthinfo/csvdownload"))
+                .andExpect(content().string(endsWith(suffix)));
+    }
+
+    /**
      * 登録直後の出力にはセッションの1件だけを使用し、要求パラメーターで対象を変更させない。
      *
      * @throws Exception
@@ -520,7 +548,8 @@ public class HealthInfoWebTest {
                         "multipartFile"));
         var invalidCsv = List.of("42,170", "42,170,", "42,170,65,", "\n", "42,170,\"65");
         for (String row : List.of("42,170", "42,170,", "42,170,65,", "\n", "42,170,\"65",
-                "42,,65", "42,bad,65")) {
+                "42,,65", "42,bad,65", "42,170,65,100,,", "42,170,65,,66,",
+                "42,170,65,,,0", "42,170,65,1.0001,,", "42,170,65,,,abc")) {
             var file = new MockMultipartFile("multipartFile", "test.csv", "text/csv",
                     ("42,170,65\n" + row).getBytes(StandardCharsets.UTF_8));
             mvc.perform(multipart(path).file(file).with(csrf()))
@@ -561,7 +590,7 @@ public class HealthInfoWebTest {
                 .andExpect(request().attribute("errorMessage", endsWith("(DW0031)")));
         verifyNoInteractions(s3, api, apiLogComponent, ses);
 
-        String csv = "42,170,65\r\n42,171,64\r\n42,172,63";
+        String csv = "42,170,65\r\n42,171,64,20.125,31,80\r\n42,172,63,,30,";
         String key = confirmUpload(csv, csv);
         when(healthApiKeyService.issueRegistration(42L)).thenReturn("first", "second", "third");
         when(api.callApi(any(), any())).thenReturn(new HealthInfoRegistApiResponse());
@@ -585,7 +614,7 @@ public class HealthInfoWebTest {
      *     画面要求に失敗した場合
      */
     @ParameterizedTest
-    @ValueSource(strings = { "", "43,170,65" })
+    @ValueSource(strings = { "", "43,170,65", "42,170,65\n42,170,65,,66," })
     void validatesStoredRowsAgainBeforeCallingApi(String data) throws Exception {
         String key = confirmUpload("42,170,65", data);
         mvc.perform(post("/healthinfofile/complete").with(csrf())
