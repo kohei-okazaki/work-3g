@@ -3,9 +3,86 @@ terraform {
 
   required_providers {
     aws = {
-      source  = "hashicorp/aws"
-      version = "6.75.0"
+      source                = "hashicorp/aws"
+      version               = "6.75.0"
+      configuration_aliases = [aws.us_east_1]
     }
+  }
+}
+
+variable "public_zone_id" {
+  description = "既存の Route 53 公開ホストゾーン ID"
+  type        = string
+  default     = ""
+  nullable    = false
+
+  validation {
+    condition     = var.public_zone_id == "" || can(regex("^Z[A-Z0-9]+$", var.public_zone_id))
+    error_message = "public_zone_id には /hostedzone/ を含めず公開ゾーンの ID を指定してください。"
+  }
+}
+
+variable "environment_domain" {
+  description = "環境名を含む公開ドメイン（例 dev.example.com）"
+  type        = string
+  default     = ""
+  nullable    = false
+
+  validation {
+    condition = var.environment_domain == "" || (
+      length(var.environment_domain) <= 64 - length("dashboard.") &&
+      length(split(".", var.environment_domain)) >= 2 &&
+      alltrue([for label in split(".", var.environment_domain) :
+        can(regex("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$", label))
+      ])
+    )
+    error_message = "environment_domain は小文字の DNS 名で指定してください。ACM の主名 dashboard. を含めて最大 64 文字です。"
+  }
+
+  validation {
+    condition     = (var.public_zone_id == "") == (var.environment_domain == "")
+    error_message = "public_zone_id と environment_domain は両方指定するか、両方空にしてください。"
+  }
+}
+
+variable "enable_public_certificates" {
+  description = "ALB と管理画面の公開証明書を準備する。ALB の稼働状態とは独立"
+  type        = bool
+  default     = false
+  nullable    = false
+
+  validation {
+    condition     = !var.enable_public_certificates || (var.public_zone_id != "" && var.environment_domain != "")
+    error_message = "公開証明書を有効にするには public_zone_id と environment_domain が必要です。"
+  }
+
+  validation {
+    condition     = var.enable_public_certificates || (var.existing_alb_certificate_arn == "" && var.existing_cloudfront_certificate_arn == "")
+    error_message = "既存証明書を指定する場合も enable_public_certificates を true にしてください。"
+  }
+}
+
+variable "existing_alb_certificate_arn" {
+  description = "ALB 用の発行済み ACM 証明書 ARN。空なら有効化時に新規発行"
+  type        = string
+  default     = ""
+  nullable    = false
+
+  validation {
+    condition     = var.existing_alb_certificate_arn == "" || can(regex("^arn:aws:acm:ap-northeast-1:[0-9]{12}:certificate/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.existing_alb_certificate_arn))
+    error_message = "existing_alb_certificate_arn には ap-northeast-1 の ACM 証明書 ARN を指定してください。"
+  }
+}
+
+variable "existing_cloudfront_certificate_arn" {
+  description = "CloudFront 用の発行済み ACM 証明書 ARN。空なら有効化時に新規発行"
+  type        = string
+  default     = ""
+  nullable    = false
+
+  validation {
+    condition     = var.existing_cloudfront_certificate_arn == "" || can(regex("^arn:aws:acm:us-east-1:[0-9]{12}:certificate/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.existing_cloudfront_certificate_arn))
+    error_message = "existing_cloudfront_certificate_arn には us-east-1 の ACM 証明書 ARN を指定してください。"
   }
 }
 

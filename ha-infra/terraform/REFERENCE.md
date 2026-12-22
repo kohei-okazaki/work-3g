@@ -20,6 +20,9 @@
 - サービスディスカバリ
   - Cloud Map private DNS namespace
   - `ha-api` / `ha-root-api` / `ha-track` 用Cloud Map service（管理 API のサービス検出名は `ha-root` を維持）
+- [公開証明書](README.md#公開証明書の準備)（任意）
+  - 東京の ALB 用と米国東部（バージニア北部）の CloudFront 用 ACM 証明書。既存 ARN 指定時はその側の発行を省く。
+  - 既存の Route 53 公開ゾーンに新規発行分の検証 CNAME のみを作成。公開ゾーンと配信用 Alias は作成しない。
 - コンテナイメージ
   - `ha-dashboard` / `ha-api` / `ha-root-api` / `ha-track` / `ha-batch` 用ECR repository
   - 各ECR repositoryの未タグイメージをpushから1日後に削除するLifecycle Policy

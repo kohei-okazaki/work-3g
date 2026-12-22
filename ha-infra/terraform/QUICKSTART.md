@@ -11,6 +11,7 @@
 
 ## 1. ローカルで準備する
 
+- 公開証明書を使う場合だけ [既存ゾーンと ACM の設定](README.md#公開証明書の準備)を行う。既定は無効。
 - 初回のみ [state 用 S3・権限・Parameter Store](README.md#事前準備初回のみ) を設定する。
 - 各基盤の `environments/dev` に `terraform.tfvars` がなければ `terraform.tfvars.example` をコピーして作成する。
 - アプリ側の `terraform.tfvars` で `db_master_password_parameter_version` を設定し、同じフォルダに [`https-egress.auto.tfvars.json`](README.md#https送信先の設定) を作成する。
@@ -157,6 +158,8 @@ cd "$APP_TF_DIR" && terraform validate && terraform plan && terraform apply
 踏み台の撤去、ECS の実行数、CloudWatch Logs、ヘルスチェックを確認する。
 
 ## 8. 削除
+
+**ACM 証明書・検証 CNAME を保持する場合、アプリ基盤を削除しない。** [保持条件](README.md#利用者による反映と維持)を確認する。
 
 1. 手順 2 の実行後、AWS アカウント・東京リージョン・dev の `backend.hcl` を確認する。
 2. CD・Batch・S3 への書き込みを止め、実行中のジョブと分析の終了を待つ。

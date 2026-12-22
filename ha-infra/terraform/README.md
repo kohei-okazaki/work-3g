@@ -4,7 +4,7 @@
 
 東京リージョン（`ap-northeast-1`）で作業する。Terraform と DB の初期設定には CloudShell を使い、アプリのビルドと反映には作成済みの CodePipeline を使う。
 
-dev はアプリ開発や検証を行う日に作成し、終了時に削除する。消えてもよいテストデータだけを使う。ローカルの Docker Compose だけで開発する日は AWS 基盤を作成しなくてよい。
+使い捨ての dev はアプリ開発や検証を行う日に作成し、終了時に削除する。消えてもよいテストデータだけを使う。ローカルの Docker Compose だけで開発する日は AWS 基盤を作成しなくてよい。 以下の終了手順は使い捨ての場合に限る。[公開証明書](#公開証明書の準備)を保持する場合はアプリ基盤を削除しない。
 
 | 必要な作業 | 作成する基盤 | 終了時の処理 |
 | --- | --- | --- |
@@ -37,6 +37,43 @@ stateは同じバケット内で分け、S3のロックファイルを使用す�
 | --- | --- |
 | アプリ基盤 | `s3://healthinfo-tfstate/dev/application/terraform.tfstate` |
 | データ分析基盤 | `s3://healthinfo-tfstate/dev/analytics/terraform.tfstate` |
+
+## 公開証明書の準備
+
+[アプリ基盤の設定例](01_applications/environments/dev/terraform.tfvars.example)の `enable_public_certificates` は既定で `false`。既存利用者は追加設定不要。ドメインとゾーンは両方空にするか両方指定する。証明書を有効にしない限り、ゾーン参照、証明書発行、検証レコード作成は行わない。**証明書を準備しても外部通信は HTTPS に切り替わらない。**
+
+### 設定と事前確認
+
+1. 利用者が既存の Route 53 公開ホストゾーンを選び、親からの NS 委任を確認する。環境と同名か、その DNS 上の親のゾーンを使う。例えば `dev.example.com` を別ゾーンに委任済みなら、`example.com` に検証レコードを置いても解決できない。Cloud Map のプライベートゾーンは使用不可。
+2. [dev の Provider](01_applications/environments/dev/providers.tf) は東京と `aws.us_east_1` の両方で同じプロジェクト・環境・管理タグを適用する。Terraform 実行者の権限を対象ゾーンの参照・検証 CNAME の変更と変更状態確認、両リージョンの対象証明書の発行・参照・タグ管理など必要な操作に限定する。アプリの実行ロールには付与しない。
+3. 下記は有効化する場合の記入例。実際のゾーン ID とドメインは Git 管理外の `terraform.tfvars` で指定する。ドメインには環境名を含め、小文字、末尾ドットなしで記入する。`dashboard.` を含む主名は 64 文字以内。秘密鍵の登録は不要。
+
+```hcl
+public_zone_id                      = "ZEXAMPLE"
+environment_domain                  = "dev.example.com"
+enable_public_certificates          = true
+existing_alb_certificate_arn        = ""
+existing_cloudfront_certificate_arn = ""
+```
+
+| 用途 | 証明書のリージョン | `public_fqdns` のキーと対象名の例 | 検証後の出力 |
+| --- | --- | --- | --- |
+| No.3 共有 ALB | `ap-northeast-1` | `dashboard` → `dashboard.dev.example.com`、`root_api` → `root-api.dev.example.com`、`api` → `api.dev.example.com` | `alb_certificate_arn` |
+| No.4 管理画面 | [`us-east-1`](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html) | `root_front` → `root.dev.example.com` | `cloudfront_certificate_arn` |
+
+- **新規発行**　空の ARN に対応する側のみ [ACM と検証レコード](01_applications/modules/public_certificates.tf)を管理する。初回の差分は最大で証明書 2 枚、検証 CNAME 4 件と検証待ち 2 件。任意公開 API の名前を先に含めても、配信用 Alias や受信許可は作られない。
+- **既存証明書**　対応する ARN だけを指定する。Terraform は形式とリージョンを検査し、証明書や検証 CNAME を作成・取得管理せず指定 ARN を返す。利用者が対象アカウントとリージョンの ACM コンソールで ARN を照合し、状態が `ISSUED`、有効期限内、対象名すべてが SAN でカバーされることを確認する。既存証明書の DNS 検証と更新は従来の管理者が担当する。条件を満たさなければ使用しない。
+- **競合**　初回 plan では ACM が返す名前・値は未確定。要求した FQDN ごとに検証情報をまとめ、同一の CNAME は共有し、不一致なら停止する。既存レコードは上書きしない。別の管理者が同名レコードを保持している場合は削除せず、既存 ARN の利用または所有権の調整を先に行う。
+
+### 利用者による反映と維持
+
+[初回構築](#3-アプリ基盤を反映する)・[既存更新](#6-2-ecsサービスを起動する)の手順で差分を確認する。ゾーンの作成・置換、想定外の証明書や CNAME の削除、既存業務資源の置換があれば中止する。反映後に ACM の各対象名の検証状態、公開 DNS での検証 CNAME と ACM 指定値の一致、両証明書の `ISSUED` を確認する。検証待ちが続く場合はゾーンの委任、レコードの重複、CAA と権限を確認し、解決するまで後続に渡さない。
+
+[dev 出力](01_applications/environments/dev/outputs.tf)の `public_fqdns` は環境ドメイン未設定時に空マップ。証明書が無効なら両 ARN は null でルート出力から省略される。有効時は `terraform output public_fqdns` と各 ARN 出力を上表と照合する。新規発行では [DNS 検証完了](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/acm_certificate_validation)後の ARN を使う。名前があってもサービスの稼働や公開は保証しない。
+
+**ALB を停止しても `enable_public_certificates=true` と検証 CNAME を維持する。** [ACM の自動更新](https://docs.aws.amazon.com/acm/latest/userguide/managed-renewal.html)は未使用時に適格性を失う場合がある。停止中も ACM の両リージョンで更新適格性、利用中のサービス、期限、[DNS 検証](https://docs.aws.amazon.com/acm/latest/userguide/dns-validation.html)を定期的に確認し、再開前にも確認する。更新不可なら期限前に再発行と切替を計画する。
+
+証明書は `01_applications` の State に属する。無効化、発行済みの ARN を既存 ARN 入力へ移す操作、基盤全体の削除では Terraform 管理中の証明書・レコードが削除対象になり得る。保持する場合は実行せず、管理範囲と引き継ぎを先に決める。外部管理の公開ゾーンと既存 ARN は削除対象外。
 
 ## dev の費用と削除範囲
 
@@ -159,7 +196,7 @@ Terraformは[HashiCorp公式のAmazon Linux向けリポジトリ](https://develo
 
 作り直すたびに、`terraform.tfvars` の 4 つの `*_desired_count` をすべて `0` にし、Batch の `image_tag` は仮の `"dev"` に戻す。`bootstrap_ecs_services` と `enable_bastion` はファイルでは `false` のままにする。手順 3 のコマンドで新規作成時だけ既存サービスの参照を省き、DB 初期設定用の踏み台を作成する。仮タグでタスクを起動しない。
 
-**公開範囲を確認する。** この Terraform は ALB、CloudFront、証明書、公開 DNS を作成しない。タスクには外向き通信用のパブリック IPv4 が付く。現行の[受信規則](01_applications/modules/security_groups.tf)は Dashboard の HTTP を全 IPv4 から許可し、API と管理 API も既定では全 IPv4 を許可する。Track の外部受信は既定で無効。API の外部受信が不要なら対応する `*_public_allowed_cidr` を空文字にする。VPC 内では Cloud Map を使う。
+**公開範囲を確認する。** [公開証明書の準備](#公開証明書の準備)は任意。ALB、CloudFront、配信用 Alias は作成しない。タスクには外向き通信用のパブリック IPv4 が付く。現行の[受信規則](01_applications/modules/security_groups.tf)は Dashboard の HTTP を全 IPv4 から許可し、API と管理 API も既定では全 IPv4 を許可する。Track の外部受信は既定で無効。API の外部受信が不要なら対応する `*_public_allowed_cidr` を空文字にする。VPC 内では Cloud Map を使う。
 
 認証情報や健康情報を公開 HTTP に送らない。外部公開を伴う検証では、アクセス制限・HTTPS 終端・管理画面と管理 API の同一サイト構成を別途確認する。
 
@@ -352,6 +389,8 @@ aws ecs update-service --cluster "$CLUSTER" --service "$SERVICE" \
 ```
 
 ## 削除する場合
+
+**管理中の証明書や検証 CNAME を保持する場合は、アプリ基盤の削除を中止する。** [公開証明書の維持](#利用者による反映と維持)を確認する。
 
 ### 終了前の確認
 

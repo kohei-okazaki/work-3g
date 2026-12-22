@@ -4,6 +4,41 @@ variable "aws_region" {
   default     = "ap-northeast-1"
 }
 
+variable "public_zone_id" {
+  description = "既存の Route 53 公開ホストゾーン ID"
+  type        = string
+  default     = ""
+  nullable    = false
+}
+
+variable "environment_domain" {
+  description = "環境名を含む公開ドメイン（例 dev.example.com）"
+  type        = string
+  default     = ""
+  nullable    = false
+}
+
+variable "enable_public_certificates" {
+  description = "ALB と管理画面の公開証明書を準備する。ALB の稼働状態とは独立"
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
+variable "existing_alb_certificate_arn" {
+  description = "ALB 用の発行済み ACM 証明書 ARN。空なら有効化時に新規発行"
+  type        = string
+  default     = ""
+  nullable    = false
+}
+
+variable "existing_cloudfront_certificate_arn" {
+  description = "CloudFront 用の発行済み ACM 証明書 ARN。空なら有効化時に新規発行"
+  type        = string
+  default     = ""
+  nullable    = false
+}
+
 variable "project_name" {
   description = "プロジェクト名"
   type        = string

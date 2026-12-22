@@ -1,4 +1,8 @@
 mock_provider "aws" {
+  alias = "us_east_1"
+}
+
+mock_provider "aws" {
   mock_data "aws_availability_zones" {
     defaults = { names = ["ap-northeast-1a", "ap-northeast-1c"] }
   }
@@ -85,6 +89,14 @@ run "bootstrap" {
   assert {
     condition     = length(data.aws_ecs_service.deployed) == 0 && local.api_image_uri == "registry.example/test:dev"
     error_message = "初回は既存サービスを参照しません。"
+  }
+  assert {
+    condition = (
+      length(data.aws_route53_zone.public) == 0 && length(aws_route53_record.validation) == 0 &&
+      length(aws_acm_certificate.alb) == 0 && length(aws_acm_certificate.cloudfront) == 0 &&
+      output.alb_certificate_arn == null && output.cloudfront_certificate_arn == null
+    )
+    error_message = "既存の入力だけでは公開証明書の作成や DNS の変更を行いません。"
   }
 }
 

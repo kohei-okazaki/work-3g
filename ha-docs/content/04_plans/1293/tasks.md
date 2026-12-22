@@ -7,7 +7,7 @@
 チェックは各 Issue の範囲に限る。No.3 と No.4 は No.2 の完了後に独立して着手できる。No.3 の実環境への反映前に No.5・6 のヘルスチェックと認証設定を揃える。
 
 - [x] [No.1 #1380](https://github.com/kohei-okazaki/work-3g/issues/1380) Phase 0。基準コミット、通信表、構成図、入力と出力、移行・切り戻し、費用前提を記録。AC-01〜07 の設計のみ。
-- [ ] [No.2 #1381](https://github.com/kohei-okazaki/work-3g/issues/1381) Phase 1。No.1 後に [dev](../../../../ha-infra/terraform/01_applications/environments/dev/) と [modules](../../../../ha-infra/terraform/01_applications/modules/) の Provider、公開ゾーン、両 ACM を実装。新規・既存 ARN・検証レコード重複・入力不足・別リージョンを検証。AC-01。
+- [x] [No.2 #1381](https://github.com/kohei-okazaki/work-3g/issues/1381) Phase 1。[dev](../../../../ha-infra/terraform/01_applications/environments/dev/) と [modules](../../../../ha-infra/terraform/01_applications/modules/) の Provider、既存公開ゾーン参照、両 ACM を実装。新規・既存 ARN・検証レコード重複・入力不足・別リージョンを検証。AC-01。
 - [ ] [No.3 #1382](https://github.com/kohei-okazaki/work-3g/issues/1382) Phase 2・3・7。No.2 後に ALB、SG、ECS、Alias、出力と旧変数を変更。[Terraform テスト](../../../../ha-infra/terraform/01_applications/modules/tests/)で初回・更新・ON/OFF・希望数・API 公開有無・管理 CIDR 空を組み合わせる。AC-01・AC-02・AC-05・AC-06。
 - [ ] [No.4 #1383](https://github.com/kohei-okazaki/work-3g/issues/1383) Phase 4。No.2 後に配布先を決定。S3・OAC・CloudFront・Alias と [SPA](../../../../ha-root-front/) の直リンク、欠落資材、ALB 非依存性を確認。AC-01・AC-03・AC-06。
 - [ ] [No.5 #1384](https://github.com/kohei-okazaki/work-3g/issues/1384) Phase 5。No.3 後に Dashboard、API、共通設定を変更。信頼外の Host・転送ヘッダー、Cookie、メール URL、ヘルスチェック、local の HTTP をテスト。AC-04・AC-05。
@@ -33,6 +33,27 @@
 - `npm --prefix ha-docs test` は 14 件成功。`npm --prefix ha-docs run generate` は終了コード 0。Nuxt の設定・非推奨項目、チャンクサイズ、Nitro の依存解決などに警告がある。SSR 無効のため本文の描画確認とは分けた。
 - Node.js で変更 4 ファイルの相対リンク先と表の列数を確認し、Playwright の Chromium で計画書の Mermaid を SVG に描画した（16 ノード、22 辺）。`git diff --check` と新規文書の空白検査に問題なし。
 - 文書のみの変更で、Terraform、アプリ、テストが参照する API 契約の変更はない。実装・結合テストは後続の担当に残す。
+
+## No.2 の確認記録
+
+2026-12-22、`feature/version1.0.0` の `d0282e48c` を基点に確認。AC-01 のうち [証明書と DNS 検証](../../../../ha-infra/terraform/01_applications/modules/public_certificates.tf)が対象。AWS 反映、実 State の操作、配信用 Alias の作成は行っていない。
+
+- Terraform 1.17.3、AWS Provider 6.75.0、TFLint 0.66.0 を使用。Provider は公式配布の SHA-256 と照合した Linux 版を一時ミラーから取得した。`bash ha-tools/scripts/verification/terraform.sh --verbose 01_applications` は成功。隔離したコピーで `fmt -check -recursive`、`init -backend=false`、`validate` とルート・子の TFLint を実行。変数例は一時コピーの拡張子を `.tfvars` にして書式を確認した。
+- [モックテストの手順](../../../../ha-infra/terraform/REFERENCE.md)でアプリ基盤の `terraform test` は全 33 件成功。[新規 17 件](../../../../ha-infra/terraform/01_applications/modules/tests/public_certificates.tftest.hcl)では ALB のない状態での初回計画・両リージョンの発行、既存 ARN の片側・両側指定、CNAME の重複・競合、入力不足、ゾーン不一致、リージョン違いを確認。`enable_public_alb` の ON/OFF と保持の実証は No.3 で行う。
+- Terraform のモックは `private_zone` の指定値を上書きできない。追加のローカル試験では Provider の Route 53 接続先をループバックに限定し、非公開ゾーンの模擬応答を返した。plan 時にデータソースの事後条件で拒否されることを確認。実際の委任、既存証明書の対象名、発行と自動更新は[利用者の確認手順](../../../../ha-infra/terraform/README.md#公開証明書の準備)に残す。
+- No.3・4 は `local.public_fqdns`、`local.alb_certificate_arn`、`local.cloudfront_certificate_arn` を参照し、証明書作成の条件を ALB の有無に連動させない。
+
+### IaC 検査
+
+`python3 ha-tools/scripts/verification/security.py iac`（Trivy 0.77.0）は初回・再検査とも終了コード 0、同件数。`target/security/` の各対象名の JSON・XML に記録。
+
+| 対象 | Critical | High | Medium | Low | 不明 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 01_applications | 0 | 0 | 6 | 14 | 0 |
+| 02_analytics | 0 | 0 | 0 | 1 | 0 |
+| cloudformation | 0 | 0 | 1 | 3 | 0 |
+
+変更箇所への指摘なし。Medium は [#1348 の記録](../1348/tasks.md)と同じ DynamoDB（AWS-0024）、VPC（AWS-0178）、RDS（AWS-0077・0176・0177）、S3（AWS-0090）、計算 API（AWS-0001）。既存のデータ保護・監視・API 公開設定に関わるため証明書変更には含めず、AWS 反映前に運用側で再確認する。Low はログ、DynamoDB、ECR、ECS、RDS、S3、Lambda に残る。今回の脆弱性修正・例外申請・承認・期限設定はない。
 
 ## 利用者による AWS 確認
 

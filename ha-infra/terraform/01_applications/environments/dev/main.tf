@@ -1,6 +1,17 @@
 module "application" {
   source = "../../modules"
 
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  public_zone_id                      = var.public_zone_id
+  environment_domain                  = var.environment_domain
+  enable_public_certificates          = var.enable_public_certificates
+  existing_alb_certificate_arn        = var.existing_alb_certificate_arn
+  existing_cloudfront_certificate_arn = var.existing_cloudfront_certificate_arn
+
   project_name                         = var.project_name
   app_env                              = var.app_env
   allow_dev_bucket_cleanup             = var.allow_dev_bucket_cleanup

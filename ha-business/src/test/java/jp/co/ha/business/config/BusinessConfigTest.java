@@ -46,6 +46,7 @@ public class BusinessConfigTest {
     @CsvSource({ "local,local_api_log.fifo", "dev,dev_api_log.fifo" })
     void resolvesImportedPropertiesWithBootAutoConfiguration(String profile,
             String queueName) {
+        String apiUrl = "http://ha-api.example.test/api/";
         new ApplicationContextRunner()
                 .withConfiguration(
                         AutoConfigurations.of(PropertyPlaceholderAutoConfiguration.class,
@@ -57,6 +58,7 @@ public class BusinessConfigTest {
                 .withPropertyValues("spring.profiles.active=" + profile,
                         "spring.config.import=classpath:/common.yml,classpath:/"
                                 + profile + "/healthInfo.properties",
+                        "HEALTHINFO_API_URL=" + apiUrl,
                         "API_LOG_QUEUE_NAME=dev_api_log.fifo")
                 .withInitializer(context -> {
                     var sources = context.getEnvironment().getPropertySources();
@@ -92,7 +94,7 @@ public class BusinessConfigTest {
                     assertThat(context.getBean(SystemProperties.class))
                             .isEqualTo(new SystemProperties("10",
                                     SystemProperties.Environment.of(profile)));
-                    assertThat(values.apiUrl()).isNotBlank()
+                    assertThat(values.apiUrl()).isNotBlank().isEqualTo(apiUrl)
                             .isEqualTo(context.getBean(HealthInfoProperties.class)
                                     .healthInfoApiUrl());
                     var aws = context.getBean(AwsProperties.class);

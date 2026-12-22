@@ -1,3 +1,18 @@
+output "public_fqdns" {
+  value      = local.public_fqdns
+  depends_on = [data.aws_route53_zone.public]
+}
+
+output "alb_certificate_arn" {
+  value      = local.alb_certificate_arn
+  depends_on = [data.aws_route53_zone.public]
+}
+
+output "cloudfront_certificate_arn" {
+  value      = local.cloudfront_certificate_arn
+  depends_on = [data.aws_route53_zone.public]
+}
+
 output "vpc_id" {
   value = aws_vpc.main.id
 }

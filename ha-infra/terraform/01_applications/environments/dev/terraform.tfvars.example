@@ -2,6 +2,14 @@ project_name = "ha-project"
 aws_region   = "ap-northeast-1"
 app_env      = "dev"
 
+# 公開証明書は任意。既存の公開ゾーン ID と環境ドメイン（例 dev.example.com）を
+# 両方指定し、発行・再利用するときだけ true にする。ALB 停止中も true を維持。
+public_zone_id                      = ""
+environment_domain                  = ""
+enable_public_certificates          = false
+existing_alb_certificate_arn        = ""
+existing_cloudfront_certificate_arn = ""
+
 # ネットワーク
 vpc_cidr                = "10.0.0.0/16"
 az_count                = 2

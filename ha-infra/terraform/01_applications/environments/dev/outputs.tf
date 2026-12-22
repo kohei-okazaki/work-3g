@@ -1,3 +1,15 @@
+output "public_fqdns" {
+  value = module.application.public_fqdns
+}
+
+output "alb_certificate_arn" {
+  value = module.application.alb_certificate_arn
+}
+
+output "cloudfront_certificate_arn" {
+  value = module.application.cloudfront_certificate_arn
+}
+
 output "vpc_id" {
   value = module.application.vpc_id
 }

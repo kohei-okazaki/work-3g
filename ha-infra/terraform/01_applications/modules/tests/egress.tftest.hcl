@@ -1,4 +1,8 @@
 mock_provider "aws" {
+  alias = "us_east_1"
+}
+
+mock_provider "aws" {
   override_during = plan
 
   mock_data "aws_region" {

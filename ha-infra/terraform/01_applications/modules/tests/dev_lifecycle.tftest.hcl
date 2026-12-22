@@ -1,5 +1,9 @@
 # バックエンドから隔離したコピーで実行する。作成・置換はモックの中だけで行う。
 mock_provider "aws" {
+  alias = "us_east_1"
+}
+
+mock_provider "aws" {
   mock_data "aws_availability_zones" {
     defaults = { names = ["ap-northeast-1a", "ap-northeast-1c"] }
   }

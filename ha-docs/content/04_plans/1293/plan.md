@@ -63,11 +63,13 @@
 - `internal_app_client` は Java 3 サービスと Batch が共有する。`api_from_dashboard` というルール名でも送信元は Dashboard だけに限定されない。No.3・7 は送信元 SG を Dashboard と Batch で識別し、API は両者、管理 API と Track は Batch に絞る。Batch 起動コマンドも更新する。既存の 443 送信、S3・DynamoDB プレフィックスリスト、DB 制限は維持する。[既存テスト](../../../../ha-infra/terraform/01_applications/modules/tests/egress.tftest.hcl)
 - [ネットワーク](../../../../ha-infra/terraform/01_applications/modules/network.tf)の `0.0.0.0/0` は経路表の宛先。ECS の `assign_public_ip = true`、Batch の `assignPublicIp=ENABLED` は維持する。踏み台の公開 IP と条件付き SSH 22 はアプリの入口と分ける。
 - [モジュール出力](../../../../ha-infra/terraform/01_applications/modules/outputs.tf)と [dev 出力](../../../../ha-infra/terraform/01_applications/environments/dev/outputs.tf) の `root_api_public_url_command`・`track_public_url_command` は先頭タスクの ENI から IP を引き HTTP URL を作る。No.3 で両層から廃止する。`dashboard_health_info_api_url` は API の内部 URL。`api_internal_base_url`、`root_api_internal_base_url`、`track_internal_base_url` とともに残す。
-- [dev のプロパティ](../../../../ha-business/src/main/resources/dev/healthInfo.properties)には Dashboard、API、管理 API、Track の旧 Elastic Beanstalk HTTP URL が残る。ECS は Dashboard と Batch に `HEALTHINFO_API_URL`、Batch に `ROOT_API_URL`・`HEALTHINFO_TRACK_API_URL` を渡す。No.5・7 で[実際のバインド先](../../../../ha-business/src/main/java/jp/co/ha/business/io/file/properties/HealthInfoProperties.java)をテストし、未設定時に旧外部 HTTP へ送らない。Cloud Map の `ha-root` を `ha-root-api` に読み替えない。
+- [dev のプロパティ](../../../../ha-business/src/main/resources/dev/healthInfo.properties)内の Elastic Beanstalk URL は仮置きのため移行対象から除く。ECS は Dashboard と Batch に `HEALTHINFO_API_URL`、Batch に `ROOT_API_URL`・`HEALTHINFO_TRACK_API_URL` を渡す。No.5・7 で[実際のバインド先](../../../../ha-business/src/main/java/jp/co/ha/business/io/file/properties/HealthInfoProperties.java)をテストする。Cloud Map の `ha-root` を `ha-root-api` に読み替えない。
 - Dashboard のみ `health_info_dashboard_url` が空でないとき `HEALTHINFO_DASHBOARD_URL` を受け取る。[登録通知](../../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/healthinfo/service/impl/HealthInfoMailServiceImpl.java)はその基底に `healthinforeference/index` を連結し、[再設定通知](../../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/user/service/impl/RecoveryMailDeliveryServiceImpl.java)は HTTPS を検証し `accountrecovery/edit/…` を使用する。[メールテンプレート](../../../../ha-business/src/main/resources/templates/mail-templates/)も参照。空設定の旧 HTTP や Compose の `http://ha-dashboard:8080/` は再設定メールに使えず、コンテナ名も通常のブラウザからは解決できない。local の検証のために [HTTP 拒否](../../../../ha-dashboard/src/test/java/jp/co/ha/dashboard/user/service/impl/RecoveryMailDeliveryServiceTest.java)を緩めない。
 - 管理 API の [dev 設定](../../../../ha-root-api/src/main/resources/application-dev.yml)にも localhost が残る。`FRONT_URL` とフロント生成時の `API_BASE_URL` は用途が異なる。[フッター](../../../../ha-root-front/components/AppFooter.vue)の HTTP Website は資料サイトへのリンクであり、管理画面の配布先を示す証拠にはならない。No.6・10 で正規のリンク先を確認する。
 
 ## dev の移行先
+
+[No.2 の実装](../../../../ha-infra/terraform/01_applications/modules/public_certificates.tf)から No.3 は `local.alb_certificate_arn`、No.4 は `local.cloudfront_certificate_arn` を参照する。新規発行時は DNS 検証完了を待つ。既存 ARN は形式とリージョンを検査し、対象名と発行状態は利用者が事前確認する。名前は `local.public_fqdns` で共有する。入口を有効にする際は対象 ARN が null なら拒否し、無効化しても証明書の設定は変更しない。
 
 点線は DNS と証明書の参照。実線はリクエストの経路。管理 API の接続元は管理者のブラウザで、送信元制限にはその出口 IP を使う。
 
@@ -98,7 +100,7 @@ flowchart TB
 
 ### 管理範囲と依存関係
 
-[Terraform 1.17.3、AWS Provider 6.75.0](../../../../ha-infra/terraform/01_applications/environments/dev/versions.tf) を維持する。現在の [01_applications](../../../../ha-infra/terraform/01_applications/) には公開 DNS・証明書・ALB・CloudFront・管理画面配布先・パイプライン本体の定義がない。[既存の運用範囲](../../../../ha-infra/terraform/README.md)と[外部設定一覧](../ha-infra-migration/plan.md)を基に次の分担とする。
+[Terraform 1.17.3、AWS Provider 6.75.0](../../../../ha-infra/terraform/01_applications/environments/dev/versions.tf) を維持する。No.1 調査時の [01_applications](../../../../ha-infra/terraform/01_applications/) には公開 DNS・証明書・ALB・CloudFront・管理画面配布先・パイプライン本体の定義がなかった。No.2 で任意の証明書と検証 CNAME を追加した。[既存の運用範囲](../../../../ha-infra/terraform/README.md)と[外部設定一覧](../ha-infra-migration/plan.md)を基に次の分担とする。
 
 | 対象 | 管理者と作成順 | 引き渡し・制約 |
 | --- | --- | --- |
@@ -112,12 +114,12 @@ flowchart TB
 
 ### No.2〜8 の共有設定案
 
-次の新規名は実装前の合意用。dev ルートから子へ同名で渡し、出力も両層で揃える。`app_env` は既存値を使用し、環境を含む `environment_domain` に二重で付加しない。
+No.2 の入力 5 件と出力 3 件は[実装済み](../../../../ha-infra/terraform/README.md#公開証明書の準備)。No.3 以降は設計案。dev ルートから子へ同名で渡し、出力も両層で揃える。`app_env` は既存値を使用し、環境を含む `environment_domain` に二重で付加しない。
 
 | 入力名と既定値 | 判定と出力 | No. |
 | --- | --- | --- |
-| `public_zone_id`、`environment_domain` は空文字 | 両方空なら公開設定なし。片方だけ、非公開ゾーン、ゾーンと名前の不一致はエラー。例は `dev.example.com`。両方設定時の `public_fqdns` は `dashboard`、`root_api`、`api`、`root_front` をキーに各 FQDN を保持 | 2 |
-| `enable_public_certificates=false`、`existing_alb_certificate_arn`・`existing_cloudfront_certificate_arn` は空文字 | true でゾーンとドメイン必須。各 ARN 指定時はリージョン・対象名・有効性を確認して再利用し、空の側だけ発行。検証済み `alb_certificate_arn`・`cloudfront_certificate_arn` を出力。ALB 停止時も true を保つ | 2 |
+| `public_zone_id`、`environment_domain` は空文字 | 両方空なら公開設定なし。片方だけの指定はエラー。証明書の有効化時に非公開ゾーンと名前の不一致を拒否。例は `dev.example.com`。両方設定時の `public_fqdns` は `dashboard`、`root_api`、`api`、`root_front` をキーに各 FQDN を保持 | 2 |
+| `enable_public_certificates=false`、`existing_alb_certificate_arn`・`existing_cloudfront_certificate_arn` は空文字 | true でゾーンとドメイン必須。各 ARN 指定時は Terraform が形式とリージョンを検査し、利用者が対象名・有効性を確認。空の側だけ発行し、検証後に `alb_certificate_arn`・`cloudfront_certificate_arn` を出力。ALB 停止時も true を保つ | 2 |
 | `enable_public_alb=false`、`root_api_allowed_cidrs=[]` | true で東京証明書必須、Dashboard を対象にする。管理 API は有効な IPv4 CIDR があるときだけ追加。全 IPv4 の許可は拒否。`alb_dns_name`・`target_group_arns` を出力 | 3 |
 | `enable_public_api=false`、`api_allowed_cidrs=[]` | true と許可 CIDR の両方が必要。true で空はエラー。ALB 停止中は設定を維持しても外部経路なし | 3 |
 | `enable_root_front=false` | true で米国東部証明書必須。ALB から独立して `root_front_bucket_name`、`root_front_distribution_id`、`root_front_url` を出力 | 4 |

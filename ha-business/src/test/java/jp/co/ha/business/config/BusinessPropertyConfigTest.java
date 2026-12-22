@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.util.Objects;
 import java.util.Properties;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -31,7 +32,7 @@ import software.amazon.awssdk.regions.Region;
 public class BusinessPropertyConfigTest {
 
     /**
-     * local と dev の設定から従来どおりの値を読み込み、接続先の上書きを反映する。
+     * local と dev の設定から、環境変数で指定した内部APIの接続先を読み込む。
      *
      * @param profile
      *     読み込む設定ファイルの環境名
@@ -46,7 +47,9 @@ public class BusinessPropertyConfigTest {
             throws IOException {
         withSettings(loadSettings(profile))
                 .withPropertyValues(
-                        "HEALTHINFO_TRACK_API_URL=http://127.0.0.1:65534/track")
+                        "HEALTHINFO_API_URL=http://ha-api:8081/api/",
+                        "ROOT_API_URL=http://ha-root-api:8082/api/root/",
+                        "HEALTHINFO_TRACK_API_URL=http://ha-track:8086/api/")
                 .run(context -> {
                     assertThat(context)
                             .hasSingleBean(HealthInfoProperties.class)
@@ -57,9 +60,9 @@ public class BusinessPropertyConfigTest {
                             environment.getRequiredProperty("reference.file.path"),
                             environment.getRequiredProperty("healthinfo.node.api.url"),
                             environment.getRequiredProperty("healthinfo.dashboard.url"),
-                            environment.getRequiredProperty("healthinfo.api.url"),
-                            environment.getRequiredProperty("root.api.url"),
-                            "http://127.0.0.1:65534/track",
+                            "http://ha-api:8081/api/",
+                            "http://ha-root-api:8082/api/root/",
+                            "http://ha-track:8086/api/",
                             environment.getRequiredProperty(
                                     "healthinfo.track.api.db.migrate.flg",
                                     Boolean.class)));
@@ -89,6 +92,36 @@ public class BusinessPropertyConfigTest {
                                     environment.getRequiredProperty(
                                             "aws.ssm.socket.timeout", Integer.class)));
                 });
+    }
+
+    /**
+     * dev の内部APIの接続先には固定の既定値を持たせない。
+     *
+     * @throws IOException
+     *     環境別設定ファイルを読み込めない場合
+     */
+    @Test
+    void devUsesInternalApiEnvironmentVariablesWithoutDefaults() throws IOException {
+        assertThat(loadSettings("dev"))
+                .containsEntry("healthinfo.api.url", "${HEALTHINFO_API_URL}")
+                .containsEntry("root.api.url", "${ROOT_API_URL}")
+                .containsEntry("healthinfo.track.api.url", "${HEALTHINFO_TRACK_API_URL}");
+    }
+
+    /**
+     * local では環境変数を指定しなければホスト上の各APIに接続する。
+     *
+     * @throws IOException
+     *     環境別設定ファイルを読み込めない場合
+     */
+    @Test
+    void localDefaultsToLocalhost() throws IOException {
+        withSettings(loadSettings("local")).run(context -> {
+            var healthInfo = context.getBean(HealthInfoProperties.class);
+            assertThat(healthInfo.healthInfoApiUrl()).isEqualTo("http://localhost:8081/api/");
+            assertThat(healthInfo.rootApiUrl()).isEqualTo("http://localhost:8082/api/root/");
+            assertThat(healthInfo.trackApiUrl()).isEqualTo("http://localhost:8086/api/");
+        });
     }
 
     /**

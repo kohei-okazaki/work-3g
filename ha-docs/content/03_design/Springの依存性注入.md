@@ -40,6 +40,14 @@
 
 各アプリケーションは `application-local.yml` または `application-dev.yml` の `spring.config.import` で、`ha-common` の [共通YAML](../../../ha-common/src/main/resources/common.yml) と対象環境の `healthInfo.properties` を読み込む。Spring Bootは共通YAMLと同じ場所にある `common-local.yml` または `common-dev.yml` を、有効なプロファイルに応じて追加で読み込む。環境変数、システムプロパティ、コマンドライン引数による上書きは、Spring Bootのプロパティソース優先順位に従う。
 
+内部APIの基底URLには末尾の `/` を含める。dev では、各 API を呼び出すアプリに ECS タスク定義から環境変数を渡し、`healthInfo.properties` に既定値を置かない。local では Docker Compose が各コンテナの接続先を渡し、環境変数が未設定の場合は `localhost` を使う。
+
+| 設定キー | 環境変数 | dev での呼び出し元 |
+| --- | --- | --- |
+| `healthinfo.api.url` | `HEALTHINFO_API_URL` | Dashboard、Batch |
+| `root.api.url` | `ROOT_API_URL` | Batch |
+| `healthinfo.track.api.url` | `HEALTHINFO_TRACK_API_URL` | Batch |
+
 Spring BootはJDBC URLからドライバを自動判定する。共通YAMLの `spring.datasource` にはHikariCPのプール設定だけを置き、接続情報として環境変数 `SPRING_DATASOURCE_URL`、`SPRING_DATASOURCE_USERNAME`、`SPRING_DATASOURCE_PASSWORD` を参照する。ローカルではDocker Composeがリポジトリルートの `.env` から認証情報を渡す。devではECSがタスク定義の `secrets` でParameter StoreのSecureStringを参照し、DBパスワードを `SPRING_DATASOURCE_PASSWORD` に注入する。
 
 暗号処理の実行時にParameter Storeから `/{環境}/crypt_mode`、`/{環境}/crypt_key`、`/{環境}/crypt_shift` を取得する。`{環境}` は `local` または `dev` で、`SecureString` の場合は復号した値を使用する。

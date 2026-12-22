@@ -1,6 +1,6 @@
 # dev の HTTPS 移行方針と受入条件
 
-[親 Issue #1293](https://github.com/kohei-okazaki/work-3g/issues/1293) のうち、[No.1 #1380](https://github.com/kohei-okazaki/work-3g/issues/1380) では通信経路の調査と設計までを行う。[移行計画](plan.md) に現行値と後続の設定名、[作業・検証一覧](tasks.md) に担当と実機確認をまとめた。以下の移行後の条件は未実装・未検証。
+[親 Issue #1293](https://github.com/kohei-okazaki/work-3g/issues/1293) のうち、[No.1 #1380](https://github.com/kohei-okazaki/work-3g/issues/1380) では通信経路の調査と設計までを行う。[移行計画](plan.md) に現行値と後続の設定名、[作業・検証一覧](tasks.md) に担当と実機確認をまとめた。[No.2 #1381](https://github.com/kohei-okazaki/work-3g/issues/1381) では AC-01 の証明書準備と DNS 検証を実装。AWS 反映と公開入口の切替は未実施。
 
 ## 守る境界
 
