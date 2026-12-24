@@ -7,6 +7,8 @@
 
 利用者、管理者、健康情報などの [機能別パッケージ](src/main/java/jp/co/ha/business/) で `service` から実装をたどる。複数機能向けのデータ操作は [db.crud](src/main/java/jp/co/ha/business/db/crud/)、通信契約は [api](src/main/java/jp/co/ha/business/api/) にある。
 
+[WorkoutService](src/main/java/jp/co/ha/business/workout/service/WorkoutService.java) で Dashboard・一般 API の運動記録処理を共通化する。入力・所有者の検証、保存・更新と集計の仕様は [運動記録と分析](../ha-docs/content/03_design/運動記録と分析.md)、検証例は [運動のテスト](src/test/java/jp/co/ha/business/workout/) を参照する。
+
 ユーザを扱うサービスは操作対象で区別する。管理サイトから一般利用者を編集する場合も、対象は `DashboardUser` になる。
 
 | 操作対象 | 処理 | 業務サービス |

@@ -16,6 +16,11 @@ dev では [明示的に公開した場合](../ha-infra/terraform/README.md#検�
 健康情報の所有者は一般利用者（DashboardUser）。登録・照会応答の `DashboardUserResponse` は公開 JSON の `user` に対応する。
 
 ## API一覧
+
+- [運動種目・実績の管理](src/main/java/jp/co/ha/api/workout/controller/WorkoutApiController.java)
+    - `/api/{seq_user_id}/exercises` で種目の一覧・追加、`/api/{seq_user_id}/workouts` で実績の一覧・登録、末尾に実績 ID を付けて詳細・更新・削除を行います。
+    - 運動操作を許可した外部キーが必要です。[OpenAPI](../ha-docs/content/03_design/02_api/openapi.yaml) と [契約テスト](src/test/java/jp/co/ha/api/workout/controller/WorkoutApiControllerTest.java) を参照してください。
+
 - 健康情報登録API：
     - 概要：ユーザの健康情報を登録するAPI
     - URL：/api/{seqUserId}/healthinfo

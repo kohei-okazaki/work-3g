@@ -301,13 +301,15 @@
       <arg column="MEASURED_ON" javaType="java.time.LocalDate" jdbcType="DATE" />
       <arg column="WEIGHT" javaType="java.math.BigDecimal" jdbcType="DECIMAL" />
       <arg column="BMI" javaType="java.math.BigDecimal" jdbcType="DECIMAL" />
+      <arg column="BODY_FAT_PERCENTAGE" javaType="java.math.BigDecimal" jdbcType="DECIMAL" />
+      <arg column="MUSCLE_MASS" javaType="java.math.BigDecimal" jdbcType="DECIMAL" />
     </constructor>
   </resultMap>
 
   <select id="findDailyMeasurements" resultMap="DailyMeasurementMap">
-    SELECT MEASURED_ON, WEIGHT, BMI
+    SELECT MEASURED_ON, WEIGHT, BMI, BODY_FAT_PERCENTAGE, MUSCLE_MASS
     FROM (
-      SELECT DATE(HEALTH_INFO_REG_DATE) AS MEASURED_ON, WEIGHT, BMI,
+      SELECT DATE(HEALTH_INFO_REG_DATE) AS MEASURED_ON, WEIGHT, BMI, BODY_FAT_PERCENTAGE, MUSCLE_MASS,
         ROW_NUMBER() OVER (
           PARTITION BY DATE(HEALTH_INFO_REG_DATE)
           ORDER BY HEALTH_INFO_REG_DATE DESC, SEQ_HEALTH_INFO_ID DESC

@@ -12,6 +12,7 @@ import '../components/dialogs'
 import '../components/reference'
 import { guardSubmissions, initPasswords } from '../components/forms'
 import { initInputs } from '../components/inputs'
+import { initWorkout } from '../components/workout'
 import { initPageTop } from '../components/navigation'
 
 Alpine.data('newsItem', () => ({
@@ -49,6 +50,7 @@ for (const canvas of document.querySelectorAll<HTMLCanvasElement>('canvas[data-c
 }
 
 initInputs()
+initWorkout()
 guardSubmissions()
 initPasswords()
 if (document.getElementById('suggest')) {

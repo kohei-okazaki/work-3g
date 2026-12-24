@@ -3,15 +3,17 @@ info:
   title: 健康管理アプリ API入出力仕様
   version: 1.0.0
   description: |
-    健康情報の登録・照会とActuatorによる稼働監視に用いる入出力仕様。
+    健康情報、運動記録とActuatorによる稼働監視に用いる入出力仕様。
     内部処理は同じフォルダの「設計書_2.0.ヘルスチェックAPI.md」、
-    「設計書_2.1.健康情報登録API.md」、「設計書_2.2.健康情報照会API.md」を参照する。
+    「設計書_2.1.健康情報登録API.md」、「設計書_2.2.健康情報照会API.md」および上位の「運動記録と分析.md」を参照する。
     接続先のホスト・ポートは実行環境に従う。
     HTTP 400は共通エラー処理の対象となる異常応答を示す。
 servers:
   - url: /
     description: ha-apiの配置先を基準とする相対URL
 tags:
+  - name: Workout
+    description: 運動操作を許可した本人の外部キーで利用できる。既発行の健康情報専用キーや一時キーは使用できない。
   - name: HealthInfo
     description: 健康情報の登録・照会
   - name: HealthCheck
@@ -19,6 +21,188 @@ tags:
 security:
   - ApiKey: []
 paths:
+  /api/{seq_user_id}/exercises:
+    get:
+      tags: [Workout]
+      operationId: listExercises
+      summary: 選択できる種目を取得する
+      parameters:
+        - $ref: '#/components/parameters/SeqUserId'
+      responses:
+        '200':
+          description: 処理成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [result, data]
+                additionalProperties: false
+                properties:
+                  result: { type: string, const: '0' }
+                  data:
+                    $ref: '#/components/schemas/ExerciseList'
+        '400':
+          $ref: '#/components/responses/WorkoutError'
+    post:
+      tags: [Workout]
+      operationId: addExercise
+      summary: 本人専用の運動種目を登録する
+      parameters:
+        - $ref: '#/components/parameters/SeqUserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExerciseDefinitionInput'
+      responses:
+        '200':
+          description: 登録したIDを返す
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [result, data]
+                additionalProperties: false
+                properties:
+                  result: { type: string, const: '0' }
+                  data:
+                    $ref: '#/components/schemas/WorkoutId'
+        '400':
+          $ref: '#/components/responses/WorkoutError'
+  /api/{seq_user_id}/workouts:
+    get:
+      tags: [Workout]
+      operationId: listWorkouts
+      summary: 実施日と実績IDの降順で本人の運動履歴を取得する
+      parameters:
+        - $ref: '#/components/parameters/SeqUserId'
+        - name: exercise_id
+          in: query
+          schema: { type: integer, format: int64 }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 0, default: 0, maximum: 2147483647 }
+      responses:
+        '200':
+          description: 処理成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [result, data]
+                additionalProperties: false
+                properties:
+                  result: { type: string, const: '0' }
+                  data:
+                    $ref: '#/components/schemas/WorkoutPage'
+        '400':
+          $ref: '#/components/responses/WorkoutError'
+    post:
+      tags: [Workout]
+      operationId: registerWorkout
+      summary: 運動実績と種目・セットを一括登録する
+      parameters:
+        - $ref: '#/components/parameters/SeqUserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkoutInput'
+      responses:
+        '200':
+          description: 登録したIDを返す
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [result, data]
+                additionalProperties: false
+                properties:
+                  result: { type: string, const: '0' }
+                  data:
+                    $ref: '#/components/schemas/WorkoutId'
+        '400':
+          $ref: '#/components/responses/WorkoutError'
+  /api/{seq_user_id}/workouts/{id}:
+    get:
+      tags: [Workout]
+      operationId: getWorkout
+      summary: 本人の運動記録をセット単位で取得する
+      parameters:
+        - $ref: '#/components/parameters/SeqUserId'
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: 処理成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [result, data]
+                additionalProperties: false
+                properties:
+                  result: { type: string, const: '0' }
+                  data:
+                    $ref: '#/components/schemas/WorkoutRecord'
+        '400':
+          $ref: '#/components/responses/WorkoutError'
+    put:
+      tags: [Workout]
+      operationId: replaceWorkout
+      summary: 本人の運動記録を全明細ごと置き換える
+      parameters:
+        - $ref: '#/components/parameters/SeqUserId'
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkoutInput'
+      responses:
+        '200':
+          description: 処理成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [result]
+                additionalProperties: false
+                properties:
+                  result: { type: string, const: '0' }
+        '400':
+          $ref: '#/components/responses/WorkoutError'
+    delete:
+      tags: [Workout]
+      operationId: deleteWorkout
+      summary: 本人の運動記録を論理削除する
+      parameters:
+        - $ref: '#/components/parameters/SeqUserId'
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: 処理成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [result]
+                additionalProperties: false
+                properties:
+                  result: { type: string, const: '0' }
+        '400':
+          $ref: '#/components/responses/WorkoutError'
   /api/{seq_user_id}/healthinfo:
     post:
       tags: [HealthInfo]
@@ -161,9 +345,10 @@ components:
       description: |
         必須。小文字16進64桁。URLのseq_user_idに対し、発行時の認証世代、期限、SHA-256ダイジェストを照合する。
         Dashboardで本人が発行する外部キーは登録・照会に90日間有効。再発行、失効、パスワード回復・変更、メールアドレス変更、削除後は利用不可。
-        内部の登録用キーは60秒間有効で、POST認証時に一度だけ消費する。GETには使用できない。
+        内部の登録用キーは60秒間有効で、健康情報登録時に一度だけ消費する。運動操作とGETには使用できない。
+        運動種目・運動記録の全操作には、発行時に本人が運動操作を許可した外部キーが必要。
         ユーザはDELETE_FLAGがfalse、PASSWORD_EXPIREが日本時間のシステム日付以上であること。
-        有効期限当日を含めて利用できる。対象ユーザが存在しない、削除済み、または期限切れの場合はDW0021を返す。
+        パスワード有効期限当日を含めて利用できる。対象ユーザの不存在、削除済み、期限切れは健康情報ではDW0021、運動操作ではCW0017を返す。
         長さは64文字とし、UTF-16コード単位で数える。
         ヘッダーが欠落した場合は異常応答とする。
         ヘルスチェックAPIではこの認証を使用しない。
@@ -187,6 +372,12 @@ components:
         format: int64
         minimum: 0
   responses:
+    WorkoutError:
+      description: 運動操作の権限なし、対象なし、入力不正。所有者やデータの存在を区別せず返す。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
     HandledError:
       description: |
         共通エラー処理の対象となる異常応答。
@@ -223,6 +414,119 @@ components:
                   code: CE0002
                   detail: 予期せぬエラーが発生しました
   schemas:
+    WorkoutId:
+      type: integer
+      minimum: 1
+      format: int64
+    ExerciseDefinitionInput:
+      type: object
+      additionalProperties: false
+      required: [name, category, record_type]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        category: { type: string, enum: [STRENGTH, CARDIO, WALK, RUN, STRETCH, OTHER] }
+        body_part: { type: [string, 'null'], enum: [胸, 背中, 肩, 腕, 腹部, 脚, 全身, null] }
+        record_type: { type: string, enum: [WEIGHTED, BODYWEIGHT, TIME, DISTANCE, STEPS] }
+      if:
+        properties:
+          category: { const: STRENGTH }
+      then:
+        required: [body_part]
+        properties:
+          body_part: { type: string }
+          record_type: { enum: [WEIGHTED, BODYWEIGHT] }
+      else:
+        properties:
+          body_part: { type: 'null' }
+          record_type: { enum: [TIME, DISTANCE, STEPS] }
+    ExerciseList:
+      type: array
+      items:
+        type: object
+        required: [exercise_id, category, category_name, name, record_type]
+        properties:
+          exercise_id: { $ref: '#/components/schemas/WorkoutId' }
+          category: { type: string }
+          category_name: { type: string }
+          name: { type: string }
+          record_type: { type: string }
+          body_part: { type: [string, 'null'] }
+    WorkoutInput:
+      type: object
+      additionalProperties: false
+      required: [date, exercises]
+      description: 日本の当日以前。1実績の所要時間は合計1440分以内。配列の順を種目番号、セット番号として1から採番する。
+      properties:
+        date: { type: string, format: date }
+        memo: { type: [string, 'null'], maxLength: 500 }
+        exercises:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items:
+            $ref: '#/components/schemas/WorkoutExercise'
+      example:
+        date: '2025-12-28'
+        exercises:
+          - exercise_id: 1
+            minutes: 20
+            sets:
+              - { weight_kg: 60, repetitions: 5, rest_seconds: 60 }
+              - { weight_kg: 50, repetitions: 8 }
+          - { exercise_id: 11, minutes: 15, steps: 1500, calories: 45, calorie_source: ESTIMATED }
+    WorkoutExercise:
+      type: object
+      additionalProperties: false
+      required: [exercise_id, minutes]
+      description: |
+        種目一覧の record_type に従う。WEIGHTED・BODYWEIGHT はセット必須で時間以外の運動項目は指定不可。
+        他はセットを省略するか空配列。距離は DISTANCE・STEPS、歩数は STEPS のみ。
+        calories と calorie_source は両方指定または両方省略する。
+      properties:
+        exercise_id: { $ref: '#/components/schemas/WorkoutId' }
+        minutes: { type: integer, minimum: 1, maximum: 1440 }
+        distance_km: { type: [number, 'null'], minimum: 0, maximum: 9999.999, multipleOf: 0.001 }
+        steps: { type: [integer, 'null'], minimum: 0, maximum: 999999 }
+        calories: { type: [number, 'null'], minimum: 0, maximum: 99999.99, multipleOf: 0.01 }
+        calorie_source: { type: [string, 'null'], enum: [MEASURED, ESTIMATED, null] }
+        sets:
+          type: [array, 'null']
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required: [repetitions]
+            properties:
+              weight_kg:
+                description: WEIGHTED では必須、BODYWEIGHT では省略または null。
+                type: [number, 'null']
+                minimum: 0.01
+                maximum: 9999.99
+                multipleOf: 0.01
+              repetitions: { type: integer, minimum: 1, maximum: 9999 }
+              rest_seconds: { type: [integer, 'null'], minimum: 0, maximum: 86400 }
+    WorkoutPage:
+      type: object
+      required: [history, has_next]
+      properties:
+        has_next: { type: boolean }
+        history:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [workout_id, date, names, minutes]
+            properties:
+              workout_id: { $ref: '#/components/schemas/WorkoutId' }
+              date: { type: string, format: date }
+              names: { type: string }
+              minutes: { type: integer }
+    WorkoutRecord:
+      type: object
+      required: [workout_id, workout]
+      properties:
+        workout_id: { $ref: '#/components/schemas/WorkoutId' }
+        workout: { $ref: '#/components/schemas/WorkoutInput' }
     ActuatorHealthResponse:
       type: object
       required: [status]

@@ -53,13 +53,13 @@ public class HealthApiKeyServiceImpl implements HealthApiKeyService {
 
     @Override
     @Transactional
-    public Optional<String> issueExternal(long userId, long version, String currentPassword) {
+    public Optional<String> issueExternal(long userId, long version, String currentPassword, boolean workoutAllowed) {
         if (!verifyOwner(userId, version, currentPassword)) {
             return Optional.empty();
         }
         healthApiKeyMapper.revokeExternal(userId);
         String key = generate();
-        if (healthApiKeyMapper.insert(userId, HealthApiKeyDigest.of(key), true) != 1) {
+        if (healthApiKeyMapper.insert(userId, HealthApiKeyDigest.of(key), true, workoutAllowed) != 1) {
             throw new IllegalStateException("APIキーを発行できませんでした");
         }
         return Optional.of(key);
@@ -82,7 +82,7 @@ public class HealthApiKeyServiceImpl implements HealthApiKeyService {
         // Batchのチャンクが完了する前に別プロセスの登録APIから照合できるようにする。
         healthApiKeyMapper.deleteExpired();
         String key = generate();
-        if (healthApiKeyMapper.insert(userId, HealthApiKeyDigest.of(key), false) != 1) {
+        if (healthApiKeyMapper.insert(userId, HealthApiKeyDigest.of(key), false, false) != 1) {
             throw new BusinessException(CommonErrorCode.DB_NO_DATA, "利用者が存在しません");
         }
         return key;

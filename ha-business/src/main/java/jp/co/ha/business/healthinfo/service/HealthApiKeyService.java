@@ -20,9 +20,11 @@ public interface HealthApiKeyService {
      *     ログイン時の認証世代
      * @param currentPassword
      *     現在のパスワード
+     * @param workoutAllowed
+     *     運動操作への明示的な許可
      * @return 発行時だけ表示するキー。本人確認に失敗した場合は空
      */
-    Optional<String> issueExternal(long userId, long version, String currentPassword);
+    Optional<String> issueExternal(long userId, long version, String currentPassword, boolean workoutAllowed);
 
     /**
      * 本人確認後、外部キーを失効させる。

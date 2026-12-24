@@ -1,5 +1,5 @@
 import {
-  CategoryScale, Chart, Filler, LinearScale, LineController, LineElement, PointElement, Tooltip,
+  BarController, BarElement, CategoryScale, Chart, Filler, LinearScale, LineController, LineElement, PointElement, Tooltip,
 } from 'chart.js'
 
 Chart.register(LineController, LineElement, PointElement, CategoryScale, LinearScale, Tooltip)
@@ -14,6 +14,42 @@ const series = [
   { field: 'bodyFatMass', label: '体脂肪量', color: '#106d82', pointStyle: 'circle' },
   { field: 'leanBodyMass', label: '除脂肪体重', color: '#4754aa', pointStyle: 'circle' },
 ] as const
+
+// グラフと代替表で同じ値・同じ欠測を表示する。
+function drawWorkout(canvas: HTMLCanvasElement) {
+  Chart.register(BarController, BarElement)
+  const table = document.getElementById(canvas.dataset.table!) as HTMLTableElement
+  const column = Number(canvas.dataset.column)
+  const rows = Array.from(table.tBodies[0]!.rows)
+  const values = rows.map(row => {
+    const text = row.cells[column]!.textContent.trim()
+    return text === '—' ? null : Number(text)
+  })
+  if (values.every(value => value == null)) {
+    canvas.parentElement!.hidden = true
+    canvas.closest('figure')!.querySelector('figcaption')!.textContent += ' ・ 未測定'
+    return
+  }
+  const bars = canvas.dataset.kind === 'bar'
+  new Chart(canvas, {
+    type: bars ? 'bar' : 'line',
+    data: {
+      labels: rows.map(row => row.cells[0]!.textContent.trim()),
+      datasets: [{
+        label: canvas.getAttribute('aria-label')!, data: values,
+        backgroundColor: bars ? '#00776c' : '#2563a6', borderColor: '#2563a6',
+        borderWidth: 2, pointRadius: rows.length > 50 ? 2 : 4, maxBarThickness: 44,
+      }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false,
+      scales: {
+        x: { grid: { display: false }, ticks: { maxTicksLimit: 5, maxRotation: 30 } },
+        y: { beginAtZero: bars, ticks: { maxTicksLimit: 6, precision: bars ? 0 : 2 } },
+      },
+    },
+  })
+}
 
 function measurementUnit(field: string) {
   if (field === 'bmi') return ''
@@ -34,6 +70,7 @@ export function chartData(points: DOMStringMap[]) {
 
 export function drawHealthChart(canvas: HTMLCanvasElement) {
   Chart.getChart(canvas)?.destroy()
+  if (canvas.dataset.chart === 'workout') return drawWorkout(canvas)
   if (canvas.dataset.chart === 'analysis') return drawAnalysis(canvas)
   const points = Array.from(document.querySelectorAll<HTMLElement>('#chart-data tr[data-label]'), row => row.dataset)
   if (!points.length) return

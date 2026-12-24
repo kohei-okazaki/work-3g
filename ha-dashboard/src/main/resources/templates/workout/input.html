@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>運動・トレーニング登録</title></head>
+<body>
+  <main>
+    <div class="mx-auto grid w-full max-w-2xl gap-4">
+      <h1 class="text-2xl font-bold" th:text="${editId != null ? '運動記録の編集' : (training ? 'トレーニング登録' : '運動登録')}"></h1>
+      <details id="custom-exercise" class="rounded-2xl border border-line bg-white px-4">
+        <summary class="cursor-pointer py-4 font-bold text-brand">自分の種目を追加</summary>
+        <form id="exercise-form" th:action="@{/workouts/exercises}" method="post" class="grid gap-4 pb-4">
+          <label>種目名（器具を含めて区別）<input class="ui-input" name="exerciseName" maxlength="60" required placeholder="例：チェストプレス（マシン）"></label>
+          <label>分類
+            <select class="ui-input" name="category">
+              <option value="STRENGTH" th:selected="${training}">筋力トレーニング</option>
+              <option value="CARDIO" th:selected="${!training}">有酸素運動</option>
+              <option value="WALK">ウォーキング</option><option value="RUN">ランニング</option>
+              <option value="STRETCH">ストレッチ</option><option value="OTHER">その他</option>
+            </select>
+          </label>
+          <label data-strength>対象部位<select class="ui-input" name="part"><option th:each="part : ${parts}" th:text="${part}"></option></select></label>
+          <label data-strength>負荷
+            <select name="strengthType" class="ui-input">
+              <option value="WEIGHTED">外部重量（kg）と回数</option><option value="BODYWEIGHT">自重と回数</option>
+            </select>
+          </label>
+          <label data-activity>時間・カロリー以外に記録できる項目
+            <select name="activityType" class="ui-input"><option value="TIME">なし</option><option value="DISTANCE">距離</option><option value="STEPS">距離と歩数</option></select>
+          </label>
+          <p role="alert" class="text-danger" tabindex="-1" hidden></p>
+          <button class="ui-button ui-secondary" type="submit">種目を保存して使う</button>
+        </form>
+      </details>
+      <form id="workout-form" method="post" th:action="@{/workouts(editId=${editId})}" class="grid gap-4"
+            th:attr="data-initial=${initial},data-training=${training}">
+        <label class="grid gap-1 font-bold">実施日
+          <input class="ui-input" type="date" name="date" required th:value="${date}" th:max="${today}" min="1001-01-01">
+        </label>
+        <div id="entries" class="grid min-w-0 gap-4"></div>
+        <button type="button" id="add-entry" class="ui-button ui-secondary">＋ 種目を追加</button>
+        <label class="grid gap-1 font-bold">メモ（任意）
+          <textarea class="ui-input font-normal" name="memo" maxlength="500" rows="3" th:text="${memo}"></textarea>
+        </label>
+        <p role="alert" tabindex="-1" hidden class="rounded-xl bg-white p-3 text-danger"></p>
+        <button type="submit" class="ui-button ui-primary" th:text="${editId == null ? '運動を記録する' : '変更を保存する'}"></button>
+        <a class="ui-nav justify-self-center" th:href="@{/workouts}">運動履歴に戻る</a>
+      </form>
+      <template id="entry-template">
+        <section class="ui-panel grid gap-4" data-entry>
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-bold text-brand" data-index></h2>
+            <button type="button" class="min-h-11 px-2 text-sm text-danger" data-remove>この種目を外す</button>
+          </div>
+          <label>種目
+            <select class="ui-input" name="exercise" required>
+              <option th:each="item : ${catalog}" th:value="${item.exerciseId}" th:attr="data-type=${item.recordType}"
+                      th:text="${item.name + ' ・ ' + (item.bodyPart == null ? item.categoryName : item.bodyPart)}"></option>
+            </select>
+          </label>
+          <p data-previous aria-live="polite" class="rounded-xl bg-mist p-3 text-sm text-deep"></p>
+          <label>時間（分）<input name="minutes" class="ui-input" inputmode="numeric" type="number" min="1" max="1440" required></label>
+          <div data-strength>
+            <p class="ui-note mb-3" data-load></p>
+            <div data-sets class="grid gap-3"></div>
+            <button type="button" data-add-set class="ui-button ui-secondary mt-3 w-full">＋ セットを追加</button>
+          </div>
+          <div data-activity>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label>距離（km・任意）<input class="ui-input" name="distance" type="number" inputmode="decimal" min="0" max="9999.999" step="0.001"></label>
+              <label>歩数（任意）<input class="ui-input" name="steps" type="number" inputmode="numeric" min="0" max="999999"></label>
+              <label>消費量（kcal・任意）<input class="ui-input" name="calories" type="number" inputmode="decimal" min="0" max="99999.99" step="0.01"></label>
+              <label>カロリー区分<select class="ui-input" name="source"><option value="">未記録</option><option value="MEASURED">実測</option><option value="ESTIMATED">推定</option></select></label>
+            </div>
+          </div>
+        </section>
+      </template>
+      <template id="set-template">
+        <fieldset class="min-w-0 rounded-xl border border-line p-3">
+          <legend class="px-1 text-sm font-bold"></legend>
+          <div class="grid grid-cols-2 gap-2">
+            <label>重量（kg）<input name="weight" class="ui-input px-2" type="number" inputmode="decimal" step="0.01" min="0.01" max="9999.99" required></label>
+            <label>回数<input name="reps" class="ui-input px-2" type="number" inputmode="numeric" min="1" max="9999" required></label>
+            <label>休憩（秒）<input name="rest" class="ui-input px-2" type="number" inputmode="numeric" min="0" max="86400"></label>
+            <button class="min-h-11 self-end text-sm text-danger" type="button" data-remove-set>セットを外す</button>
+          </div>
+        </fieldset>
+      </template>
+    </div>
+  </main>
+</body>
+</html>

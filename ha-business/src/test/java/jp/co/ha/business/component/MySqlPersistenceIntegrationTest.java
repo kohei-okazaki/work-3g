@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
@@ -37,6 +38,13 @@ import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.user.dto.DashboardUserPassword;
 import jp.co.ha.business.user.dto.DashboardUserDto;
 import jp.co.ha.business.user.service.DashboardUserService;
+import jp.co.ha.business.workout.WorkoutException;
+import jp.co.ha.business.workout.dto.ExerciseInput;
+import jp.co.ha.business.workout.dto.ExerciseInputDefinition;
+import jp.co.ha.business.workout.dto.SetInput;
+import jp.co.ha.business.workout.dto.WorkoutInput;
+import jp.co.ha.business.workout.service.WorkoutService;
+import jp.co.ha.business.workout.service.impl.WorkoutServiceImpl;
 
 /**
  * 本番のFlywayマイグレーションを適用したMySQLで、業務書き込みとバッチ実行履歴を検証する。
@@ -79,6 +87,77 @@ public class MySqlPersistenceIntegrationTest {
     @AfterAll
     static void stopMySql() {
         MYSQL.stop();
+    }
+
+    /** 専用DBで実際の登録、失敗時の明細復元、所有者分離とページ境界を確認する。 */
+    @Test
+    void workoutTransactionAndOwnership() {
+        DashboardUserTransactionTest.userTransactionRunner()
+                .withBean(WorkoutServiceImpl.class)
+                .withPropertyValues("spring.datasource.url=" + MYSQL.getJdbcUrl(),
+                        "spring.datasource.username=" + MYSQL.getUsername(),
+                        "spring.datasource.password=" + MYSQL.getPassword())
+                .run(context -> {
+                    var service = context.getBean(WorkoutService.class);
+                    var jdbc = new JdbcTemplate(dataSource);
+                    jdbc.update("""
+                            INSERT INTO DASHBOARD_USER_INFO (SEQ_USER_ID, PASSWORD, MAIL_ADDRESS,
+                                PASSWORD_EXPIRE, REG_DATE, UPDATE_DATE)
+                            VALUES (401, 'fixture', 'workout-a@example.test', '2099-01-01', NOW(), NOW()),
+                                   (402, 'fixture', 'workout-b@example.test', '2099-01-01', NOW(), NOW())
+                            """);
+                    var date = LocalDate.of(2025, 12, 28);
+                    jdbc.update("""
+                            INSERT INTO HEALTH_INFO (SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT,
+                                HEALTH_INFO_REG_DATE, SEQ_BMI_RANGE_MT_ID, REG_DATE, UPDATE_DATE,
+                                BODY_FAT_PERCENTAGE, MUSCLE_MASS)
+                            VALUES (401, 170, 64, 22, 63, ?, 1, NOW(), NOW(), 20, 32),
+                                   (402, 170, 64, 22, 63, ?, 1, NOW(), NOW(), 25, 28)
+                            """, date, date);
+                    var exercise = service.addExercise(401, new ExerciseInputDefinition(
+                            "STRENGTH", "懸垂", "背中", "BODYWEIGHT"));
+                    assertTrue(service.exercises(402).stream().noneMatch(item -> item.exerciseId() == exercise));
+                    var valid = new ExerciseInput(exercise, 12, null, null, null, null, List.of(new SetInput(null, 5, 10)));
+                    var original = new WorkoutInput(date, "初回", List.of(valid));
+                    assertThrows(WorkoutException.class, () -> service.register(402, original));
+                    var id = service.register(401, original);
+                    var invalid = new ExerciseInput(exercise, 13, null, null, null, null, List.of(new SetInput(null, 99, 10)));
+                    var replacement = new WorkoutInput(date, "変更後", List.of(valid, invalid));
+                    jdbc.execute("ALTER TABLE WORKOUT_SET ADD CONSTRAINT TEST_REPS CHECK (REPETITIONS < 99)");
+                    try {
+                        assertThrows(DataAccessException.class, () -> service.update(401, id, replacement));
+                        assertThrows(DataAccessException.class, () -> service.register(401, replacement));
+                        assertEquals(original, service.detail(401, id).workout());
+                        assertEquals(1, service.history(401, exercise, 0).history().size());
+                    } finally {
+                        jdbc.execute("ALTER TABLE WORKOUT_SET DROP CHECK TEST_REPS");
+                    }
+                    assertThrows(WorkoutException.class, () -> service.detail(402, id));
+                    assertThrows(WorkoutException.class, () -> service.delete(402, id));
+                    assertTrue(service.history(402, exercise, 0).history().isEmpty());
+                    assertFalse(service.analyze(402, date, date).hasWorkouts());
+                    var measurements = service.analyze(401, date, date).measurements();
+                    assertEquals(1, measurements.size());
+                    assertEquals(new BigDecimal("20.000"), measurements.getFirst().bodyFatPercentage());
+                    assertEquals(new BigDecimal("32.000"), measurements.getFirst().muscleMass());
+                    for (int i = 0; i < 20; i++) {
+                        service.register(401, original);
+                    }
+                    var first = service.history(401, exercise, 0);
+                    assertEquals(20, first.history().size());
+                    assertTrue(first.hasNext());
+                    assertEquals(id, service.history(401, exercise, 1).history().getFirst().workoutId());
+                    service.delete(401, id);
+                    assertFalse(service.history(401, exercise, 0).hasNext());
+                    assertThrows(WorkoutException.class, () -> service.update(401, id, original));
+                    String name = "歩".repeat(60);
+                    long walking = service.addExercise(402, new ExerciseInputDefinition("WALK", name, null, "STEPS"));
+                    var entry = new ExerciseInput(walking, 1, null, 50, null, null, null);
+                    service.register(402, new WorkoutInput(date, null, java.util.Collections.nCopies(30, entry)));
+                    var summary = service.history(402, walking, 0).history().getFirst();
+                    assertEquals(String.join("、", java.util.Collections.nCopies(30, name)), summary.names());
+                    assertEquals(30, summary.minutes());
+                });
     }
 
     /**

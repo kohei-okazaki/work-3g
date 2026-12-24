@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>運動詳細</title></head>
+<body>
+  <main>
+    <div class="mx-auto grid w-full max-w-2xl gap-4">
+      <header class="grid gap-1">
+        <h1 class="text-2xl font-bold">運動詳細</h1>
+        <time class="text-lg text-muted" th:text="${record.workout.date}"></time>
+        <p class="whitespace-pre-wrap" th:text="${record.workout.memo}"></p>
+      </header>
+      <section class="ui-panel grid gap-3" th:each="entry : ${record.workout.exercises}" th:with="item=${catalog[entry.exerciseId]}">
+        <span class="text-sm text-brand" th:text="${item.categoryName + (item.bodyPart == null ? '' : ' ・ ' + item.bodyPart)}"></span>
+        <h2 class="text-xl font-bold" th:text="${item.name}"></h2>
+        <div class="flex flex-wrap gap-3 tabular-nums">
+          <span th:text="|${entry.minutes} 分|"></span>
+          <span th:if="${entry.distanceKm != null}" th:text="|${entry.distanceKm} km|"></span>
+          <span th:if="${entry.steps != null}" th:text="|${entry.steps} 歩|"></span>
+          <span th:if="${entry.calories != null}" th:text="|${entry.calories} kcal（${entry.calorieSource == 'MEASURED' ? '実測' : '推定'}）|"></span>
+        </div>
+        <ol class="divide-y divide-line">
+          <li th:each="set, status : ${entry.sets}" class="flex flex-wrap items-center gap-2 py-2 tabular-nums">
+            <span class="text-sm text-muted" th:text="|${status.count} セット目|"></span>
+            <strong th:text="${set.weightKg == null ? '自重' : set.weightKg + ' kg'}"></strong>
+            <strong th:text="|× ${set.repetitions} 回|"></strong>
+            <span th:if="${set.restSeconds != null}" th:text="|休憩 ${set.restSeconds} 秒|"></span>
+          </li>
+        </ol>
+        <a class="ui-nav justify-self-start" th:href="@{/workouts(exerciseId=${entry.exerciseId})}">この種目の履歴</a>
+      </section>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <a class="ui-button ui-primary" th:href="@{/workouts/input(copyId=${record.workoutId})}">この内容で新規登録</a>
+        <a class="ui-button ui-secondary" th:href="@{/workouts/input(editId=${record.workoutId})}">記録を編集</a>
+      </div>
+      <a class="ui-nav" th:href="@{/workouts}">運動履歴に戻る</a>
+      <details class="rounded-xl border border-line bg-white px-4">
+        <summary class="cursor-pointer py-3 text-danger">記録を削除</summary>
+        <form th:action="@{/workouts/{id}/delete(id=${record.workoutId})}" method="post" class="grid gap-3 pb-4">
+          <p>この日の記録を削除すると、すべての種目とセットが履歴と分析から消えます。</p>
+          <button type="submit" class="ui-button border-danger text-danger">削除を確定する</button>
+        </form>
+      </details>
+    </div>
+  </main>
+</body>
+</html>

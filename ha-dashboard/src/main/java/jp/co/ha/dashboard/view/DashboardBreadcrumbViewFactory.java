@@ -11,6 +11,29 @@ import jp.co.ha.common.web.view.BreadcrumbView.Breadcrumb;
 public class DashboardBreadcrumbViewFactory {
 
     /**
+     * 運動の各画面から履歴へ戻れる階層を作る。
+     *
+     * @param title
+     *     現在の画面名
+     * @return 運動管理のパンくず
+     */
+    public static BreadcrumbView getWorkout(String title) {
+        var view = getTop(false);
+        var history = new Breadcrumb();
+        history.setViewName("運動履歴");
+        history.setUrl("/workouts");
+        history.setCurrent("運動履歴".equals(title));
+        view.addBreadcrumb(history);
+        if (!"運動履歴".equals(title)) {
+            var current = new Breadcrumb();
+            current.setViewName(title);
+            current.setCurrent(true);
+            view.addBreadcrumb(current);
+        }
+        return view;
+    }
+
+    /**
      * プライベートコンストラクタ
      */
     private DashboardBreadcrumbViewFactory() {

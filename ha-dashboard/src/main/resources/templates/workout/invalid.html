@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>運動記録の確認</title></head>
+<body>
+  <main>
+    <section class="ui-panel ui-form grid gap-4">
+      <h1 class="text-2xl font-bold">運動記録の確認</h1>
+      <p role="alert" th:text="${message}"></p>
+      <a class="ui-button ui-secondary" th:href="@{/workouts}">運動履歴に戻る</a>
+    </section>
+  </main>
+</body>
+</html>

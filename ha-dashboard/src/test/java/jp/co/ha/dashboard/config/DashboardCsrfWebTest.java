@@ -470,18 +470,20 @@ public class DashboardCsrfWebTest {
         String key = (String) first.getModelAndView().getModel().get("issuedKey");
         assertTrue(key.matches("[0-9a-f]{64}"));
         healthApiAccessService.checkApiUse(42L, key, false);
+        assertThrows(ApiException.class, () -> healthApiAccessService.checkWorkoutUse(42L, key));
         assertTrue(first.getResponse().getContentAsString().contains(key));
         assertFalse(java.util.Collections.list(session.getAttributeNames()).stream()
                 .anyMatch(name -> key.equals(session.getAttribute(name))));
         assertEquals(42L, jdbc.queryForObject("SELECT SEQ_USER_ID FROM HEALTH_API_KEY", Long.class));
         String digest = jdbc.queryForObject("SELECT LOWER(HEX(KEY_DIGEST)) FROM HEALTH_API_KEY", String.class);
         assertFalse(key.equals(digest));
-        var second = changeKey("issue", password);
+        var second = changeKey("issueWithWorkout", password);
         assertFalse(second.getResponse().getContentAsString().contains(key));
         String replacement = (String) second.getModelAndView().getModel().get("issuedKey");
         assertFalse(key.equals(replacement));
         assertThrows(ApiException.class, () -> healthApiAccessService.checkApiUse(42L, key, true));
         healthApiAccessService.checkApiUse(42L, replacement, true);
+        healthApiAccessService.checkWorkoutUse(42L, replacement);
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM HEALTH_API_KEY", Integer.class));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM HEALTH_API_KEY WHERE HEX(KEY_DIGEST) = ?",
                 Integer.class, digest.toUpperCase(java.util.Locale.ROOT)));
@@ -490,6 +492,87 @@ public class DashboardCsrfWebTest {
         changeKey("revoke", password);
         assertThrows(ApiException.class, () -> healthApiAccessService.checkApiUse(42L, replacement, false));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM HEALTH_API_KEY", Integer.class));
+    }
+
+    /**
+     * 通常の認証・CSRF と専用 MySQL を使って運動の一連の操作と所有者制限を検証する。
+     *
+     * @throws Exception
+     *     画面操作に失敗した場合
+     */
+    @Test
+    @Transactional
+    void managesWorkouts() throws Exception {
+        mvc.perform(get("/workouts")).andExpect(status().is3xxRedirection());
+        login();
+        jdbc.update("""
+                INSERT INTO DASHBOARD_USER_INFO (SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, PASSWORD_EXPIRE,
+                    REG_DATE, UPDATE_DATE, RECOVERY_VERSION)
+                VALUES (42, 'fixture', 'fixture-42', '2099-01-01', NOW(), NOW(), 3),
+                       (43, 'fixture', 'fixture-43', '2099-01-01', NOW(), NOW(), 3)
+                """);
+        jdbc.update("INSERT INTO WORKOUT (SEQ_USER_ID, WORKOUT_DATE) VALUES (43, CURRENT_DATE)");
+        long other = jdbc.queryForObject("SELECT SEQ_WORKOUT_ID FROM WORKOUT WHERE SEQ_USER_ID = 43", Long.class);
+        jdbc.update("""
+                INSERT INTO WORKOUT_EXERCISE (SEQ_WORKOUT_ID, EXERCISE_NO, SEQ_EXERCISE_ID, DURATION_MINUTES)
+                VALUES (?, 1, 11, 16)
+                """, other);
+        mvc.perform(get("/workouts").session(session)).andExpect(view().name("workout/history"));
+        mvc.perform(get("/workouts/analysis").session(session)).andExpect(view().name("workout/analysis"));
+        mvc.perform(get("/workouts/training").session(session)).andExpect(view().name("workout/input"));
+        mvc.perform(get("/workouts/previous").session(session).param("exerciseId", "11"))
+                .andExpect(content().json("{}"));
+        String key = mvc.perform(post("/workouts/exercises").session(session).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"name":"水泳","category":"CARDIO","record_type":"DISTANCE"}
+                        """)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String body = """
+                {"date":"2025-12-28","memo":"<script>","exercises":[
+                 {"exercise_id":1,"minutes":20,"sets":[{"weight_kg":60,"repetitions":5,"rest_seconds":60},
+                     {"weight_kg":50,"repetitions":8}]},
+                 {"exercise_id":%s,"minutes":10,"distance_km":0.5,"calories":75,"calorie_source":"MEASURED"}]}
+                """.formatted(key);
+        mvc.perform(post("/workouts").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON).content(body.replace(":20", ":0")))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").exists());
+        String id = mvc.perform(post("/workouts").session(session).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        mvc.perform(get("/workouts").session(session).param("exerciseId", key))
+                .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("水泳")));
+        mvc.perform(get("/workouts/" + id).session(session)).andExpect(view().name("workout/detail"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("&lt;script&gt;")));
+        mvc.perform(get("/workouts/input").session(session).param("editId", id))
+                .andExpect(model().attribute("date", LocalDate.of(2025, 12, 28)));
+        mvc.perform(get("/workouts/input").session(session).param("copyId", id))
+                .andExpect(model().attributeExists("initial"));
+        mvc.perform(get("/workouts/previous").session(session).param("exerciseId", "1"))
+                .andExpect(jsonPath("$.exercises.length()").value(1))
+                .andExpect(jsonPath("$.exercises[0].sets[1].repetitions").value(8));
+        mvc.perform(get("/workouts/analysis").session(session).param("from", "2025-12-01")
+                .param("to", "2025-12-31").param("exerciseId", "1"))
+                .andExpect(view().name("workout/analysis")).andExpect(model().attributeExists("selected"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("700.00")));
+        mvc.perform(get("/workouts/" + other).session(session).accept(MediaType.TEXT_HTML))
+                .andExpect(status().isBadRequest()).andExpect(view().name("workout/invalid"));
+        mvc.perform(get("/workouts/analysis").session(session).param("from", "invalid").accept(MediaType.TEXT_HTML))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/workouts").param("editId", String.valueOf(other)).session(session).with(csrf())
+                .accept(MediaType.APPLICATION_JSON).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/workouts/" + other + "/delete").session(session).with(csrf()).accept(MediaType.TEXT_HTML))
+                .andExpect(status().isBadRequest());
+        assertEquals(16, jdbc.queryForObject("SELECT DURATION_MINUTES FROM WORKOUT_EXERCISE WHERE SEQ_WORKOUT_ID = ?",
+                Integer.class, other));
+        mvc.perform(post("/workouts").session(session).with(csrf()).param("editId", id)
+                .contentType(MediaType.APPLICATION_JSON).content(body.replace(":20", ":35")))
+                .andExpect(content().string(id));
+        assertEquals(35, jdbc.queryForObject("SELECT DURATION_MINUTES FROM WORKOUT_EXERCISE "
+                + "WHERE SEQ_WORKOUT_ID = ? AND EXERCISE_NO = 1", Integer.class, id));
+        mvc.perform(post("/workouts/" + id + "/delete").session(session).with(csrf()))
+                .andExpect(redirectedUrl("/workouts"));
+        mvc.perform(get("/workouts/" + id).session(session).accept(MediaType.TEXT_HTML))
+                .andExpect(status().isBadRequest());
     }
 
     /**
@@ -502,6 +585,7 @@ public class DashboardCsrfWebTest {
     void rejectsUnverifiedProtectedPosts() throws Exception {
         login();
         for (String path : new String[] { "/accountsetting/confirm",
+                "/workouts", "/workouts/exercises", "/workouts/1/delete",
                 "/accountsetting/complete", "/accountsetting/api-key",
                 "/healthinfo/confirm", "/healthinfo/complete", "/inquiry/confirm",
                 "/inquiry/complete",

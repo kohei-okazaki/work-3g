@@ -76,6 +76,10 @@
     @apply min-h-12 min-w-0 w-full rounded-xl bg-white border border-[#677f7e] px-4 py-3 text-base
       placeholder:text-slate-500 focus:border-brand aria-invalid:border-danger;
   }
+  /* 遅延描画前の canvas の既定幅が狭い画面のカードを押し広げないようにする。 */
+  canvas[data-chart="workout"] {
+    @apply max-w-full;
+  }
   .ui-panel {
     @apply min-w-0 rounded-3xl border border-line bg-white p-5 shadow-panel sm:p-8;
   }

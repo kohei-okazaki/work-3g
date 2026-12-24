@@ -10,6 +10,18 @@ import jp.co.ha.common.exception.BaseException;
 public interface HealthApiAccessService {
 
     /**
+     * 運動操作を許可した本人の外部キーを照合する。
+     *
+     * @param seqUserId
+     *     所有者
+     * @param apiKey
+     *     外部キー
+     * @throws BaseException
+     *     利用不可の場合
+     */
+    void checkWorkoutUse(Long seqUserId, String apiKey) throws BaseException;
+
+    /**
      * API の利用可否を検証する。
      *
      * @param seqUserId

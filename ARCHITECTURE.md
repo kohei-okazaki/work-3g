@@ -40,8 +40,8 @@ flowchart LR
 
 | 配置 | 責務と主な入口 |
 | --- | --- |
-| [`ha-dashboard`](ha-dashboard/) | 一般利用者向け Spring MVC / Thymeleaf サイト。ログイン、健康情報の登録・参照、計算画面、パスワード再設定など。 |
-| [`ha-api`](ha-api/) | 外部および他のアプリから利用する健康情報の登録・参照 REST API と死活確認。 |
+| [`ha-dashboard`](ha-dashboard/) | 一般利用者向け Spring MVC / Thymeleaf サイト。ログイン、健康情報の登録・参照、運動の記録・分析、計算画面、パスワード再設定など。 |
+| [`ha-api`](ha-api/) | 外部および他のアプリから利用する健康情報の登録・参照、運動種目・実績の管理 REST API と死活確認。 |
 | [`ha-root-api`](ha-root-api/) | 管理 API。管理ユーザー、一般利用者、健康情報、お知らせ、問い合わせ、運用履歴などを扱う。Docker・AWS でのサービス名は `ha-root-api`。 |
 | [`ha-root-front`](ha-root-front/) | 管理者向け Nuxt SPA。管理 API をブラウザーから呼び出す。独立した npm パッケージで、Maven のリアクターには含まれない。 |
 | [`ha-batch`](ha-batch/) | Spring Batch のジョブと共通基盤。健康情報のファイル取込・集計・連携、SQS ログ取込、日次分析用データ出力、死活確認、データ削除。 |
@@ -84,6 +84,7 @@ flowchart LR
 | --- | --- |
 | 利用者向け Web | `jp.co.ha.dashboard` の機能別 `controller`、`form`、`validate` → 同じ機能の `service` / `service.impl` → `ha-business` の機能用 Service。HTML は `src/main/resources/templates`、画像は `src/main/resources/static/image` に置く。外部ライブラリは npm で管理し、Vite が `frontend/entries` からハッシュ付き JS・CSS と参照用の Thymeleaf フラグメントを生成する。Maven で JAR に収録し、Spring Boot が同一オリジンの `/static/assets/` と `/static/image/` から配信する。[Java](ha-dashboard/src/main/java/jp/co/ha/dashboard/) · [リソース](ha-dashboard/src/main/resources/) · [Vite 設定](ha-dashboard/vite.config.ts) |
 | 健康情報 API | [healthinfo.controller](ha-api/src/main/java/jp/co/ha/api/healthinfo/controller/) → 同じ機能の `service` → [業務の利用判定、登録、照会](ha-business/src/main/java/jp/co/ha/business/healthinfo/service/)。共通の通信契約とクライアントは [api.healthinfoapp](ha-business/src/main/java/jp/co/ha/business/api/healthinfoapp/) に置く。 |
+| 運動記録 | [画面](ha-dashboard/src/main/java/jp/co/ha/dashboard/workout/) と [一般 API](ha-api/src/main/java/jp/co/ha/api/workout/) はそれぞれログインと運動操作を許可した外部キーで認証し、[ha-business の WorkoutService](ha-business/src/main/java/jp/co/ha/business/workout/service/WorkoutService.java) を直接呼ぶ。検証、所有者の確認、トランザクション、分析は共通業務が担う。[運動記録と分析](ha-docs/content/03_design/運動記録と分析.md) |
 | 管理 API | `jp.co.ha.root` の `contents` 配下の機能別 Controller → 同一機能の `service` / `service.impl` → `ha-business` の機能用 Service。`config` に認証・CORS を置く。[管理 API](ha-root-api/src/main/java/jp/co/ha/root/) |
 | バッチ | `jp.co.ha.batch` の機能別ジョブ設定 → Reader / Processor / Writer または Tasklet。`base` は起動・ジョブ共通処理を扱う。[バッチ](ha-batch/src/main/java/jp/co/ha/batch/) |
 | Java 共通層 | `jp.co.ha.business` の機能別 `service` が業務判断と更新順序を管理する。共有する DB 操作は [db.crud](ha-business/src/main/java/jp/co/ha/business/db/crud/)、外部通信は `api` に置く。`jp.co.ha.db` に `entity`、検索条件の `condition`、取得専用の `dto`、`mapper`、`jp.co.ha.common` に共通の `util`、`io`、`exception` などを置く。[業務](ha-business/src/main/java/jp/co/ha/business/) · [DB](ha-db/src/main/java/jp/co/ha/db/) · [共通](ha-common/src/main/java/jp/co/ha/common/) |

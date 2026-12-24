@@ -33,8 +33,9 @@ public class DashboardUserApiKeyServiceImpl implements DashboardUserApiKeyServic
         long userId = principal.getSeqUserId();
         long version = principal.getRecoveryVersion();
         boolean success = false;
-        if ("issue".equals(operation)) {
-            var issued = healthApiKeyService.issueExternal(userId, version, currentPassword);
+        boolean workoutAllowed = "issueWithWorkout".equals(operation);
+        if ("issue".equals(operation) || workoutAllowed) {
+            var issued = healthApiKeyService.issueExternal(userId, version, currentPassword, workoutAllowed);
             issued.ifPresent(key -> model.addAttribute("issuedKey", key));
             success = issued.isPresent();
         } else if ("revoke".equals(operation)) {

@@ -104,22 +104,22 @@ public class DashboardUserInfoMigrationTest {
                 byte[] external = new byte[32];
                 byte[] temporary = new byte[32];
                 temporary[0] = 1;
-                assertEquals(0, keys.insert(8L, external, true));
-                assertEquals(1, keys.insert(7L, external, true));
+                assertEquals(0, keys.insert(8L, external, true, false));
+                assertEquals(1, keys.insert(7L, external, true, false));
                 assertEquals("00".repeat(32), keys.findExternalDigest(7L));
                 assertNull(keys.findExternalDigest(100L));
                 assertEquals(0, keys.revokeExternal(100L));
-                assertEquals(1, keys.insert(7L, temporary, false));
+                assertEquals(1, keys.insert(7L, temporary, false, false));
                 assertEquals(0, keys.consumeRegistration(100L, temporary));
                 assertEquals(0, keys.consumeRegistration(7L, external));
                 assertEquals(1, keys.consumeRegistration(7L, temporary));
                 assertEquals(0, keys.consumeRegistration(7L, temporary));
-                assertEquals(1, keys.insert(7L, temporary, false));
+                assertEquals(1, keys.insert(7L, temporary, false, false));
                 assertEquals(1, mapper.resetPassword(7L, 3L, "updated-fixture"));
                 assertNull(keys.findExternalDigest(7L));
                 assertEquals(0, keys.consumeRegistration(7L, temporary));
                 assertEquals(1, keys.revokeExternal(7L));
-                assertEquals(1, keys.insert(7L, external, true));
+                assertEquals(1, keys.insert(7L, external, true, false));
                 session.commit();
                 jdbc.update("UPDATE HEALTH_API_KEY SET EXPIRES_AT = UTC_TIMESTAMP(6) WHERE SEQ_USER_ID = 7");
                 assertNull(keys.findExternalDigest(7L));
@@ -127,7 +127,7 @@ public class DashboardUserInfoMigrationTest {
                 assertEquals(2, keys.deleteExpired());
 
                 // 削除を取り消しても、削除前の認証世代のキーは復活しない。
-                assertEquals(1, keys.insert(100L, external, true));
+                assertEquals(1, keys.insert(100L, external, true, false));
                 assertEquals("00".repeat(32), keys.findExternalDigest(100L));
                 user.setDeleteFlag(true);
                 assertEquals(1, mapper.updateByPrimaryKeySelective(user));

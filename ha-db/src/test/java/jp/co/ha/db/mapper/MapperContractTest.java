@@ -230,10 +230,15 @@ public class MapperContractTest {
         configuration.addMapper(HealthApiKeyMapper.class);
         String prefix = HealthApiKeyMapper.class.getName() + ".";
         for (boolean external : List.of(true, false)) {
-            var parameters = Map.of("digest", new byte[32], "userId", 4L, "external", external);
+            var parameters = Map.of("digest", new byte[32], "userId", 4L, "external", external,
+                    "workoutAllowed", external);
             var insert = configuration.getMappedStatement(prefix + "insert").getBoundSql(parameters);
             assertTrue(insert.getSql().contains(external ? "INTERVAL 90 DAY" : "INTERVAL 60 SECOND"));
-            assertEquals(List.of("digest", "userId"), insert.getParameterMappings().stream()
+            var lookup = configuration.getMappedStatement(prefix + "findWorkoutDigest").getBoundSql(parameters);
+            assertTrue(normalize(lookup.getSql()).contains("K.EXTERNAL_KEY = TRUE AND K.WORKOUT_ALLOWED = TRUE"));
+            assertTrue(normalize(lookup.getSql()).contains("U.RECOVERY_VERSION = K.RECOVERY_VERSION"));
+            assertTrue(normalize(lookup.getSql()).contains("K.EXPIRES_AT > UTC_TIMESTAMP(6)"));
+            assertEquals(List.of("digest", "workoutAllowed", "userId"), insert.getParameterMappings().stream()
                     .map(ParameterMapping::getProperty).toList());
             var consume = configuration.getMappedStatement(prefix + "consumeRegistration").getBoundSql(parameters);
             assertTrue(consume.getSql().contains("EXTERNAL_KEY IS NULL"));
@@ -251,6 +256,8 @@ public class MapperContractTest {
     private static Stream<Arguments> generatedKeys() {
         return Stream.of(
                 arguments(DashboardUserInfoMapper.class, "seqUserId"),
+                arguments(ExerciseMtMapper.class, "exerciseId"),
+                arguments(WorkoutMapper.class, "workoutId"),
                 arguments(HealthInfoMapper.class, "seqHealthInfoId"),
                 arguments(NewsInfoMapper.class, "seqNewsInfoId"),
                 arguments(RootLoginInfoMapper.class, "seqRootLoginInfoId"),

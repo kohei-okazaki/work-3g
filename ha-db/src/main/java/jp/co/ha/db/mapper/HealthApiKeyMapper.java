@@ -18,10 +18,21 @@ public interface HealthApiKeyMapper {
      *     キーのダイジェスト
      * @param external
      *     外部用ならtrue、登録専用ならfalse
+     * @param workoutAllowed
+     *     本人が運動記録の操作を許可した場合のみtrue
      * @return 登録件数
      */
     int insert(@Param("userId") long userId, @Param("digest") byte[] digest,
-            @Param("external") boolean external);
+            @Param("external") boolean external, @Param("workoutAllowed") boolean workoutAllowed);
+
+    /**
+     * 運動操作が許可された外部キーだけを照合対象とする。
+     *
+     * @param userId
+     *     本人の利用者ID
+     * @return キーのダイジェスト。許可なしならnull
+     */
+    String findWorkoutDigest(@Param("userId") long userId);
 
     /**
      * 有効な外部キーのダイジェストを取得する。

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>運動履歴</title></head>
+<body>
+  <main>
+    <div class="mx-auto grid w-full max-w-3xl gap-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h1 class="text-2xl font-bold">運動履歴</h1>
+        <a class="ui-link inline-flex min-h-12 items-center gap-2" th:href="@{/workouts/analysis}">
+          <span data-lucide="chart-no-axes-combined"></span>トレーニング分析
+        </a>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <a class="ui-button ui-primary" th:href="@{/workouts/training}"><span data-lucide="plus"></span>トレーニング登録</a>
+        <a class="ui-button ui-secondary" th:href="@{/workouts/input}"><span data-lucide="activity"></span>運動登録</a>
+      </div>
+      <section class="ui-panel grid gap-5">
+        <form method="get" th:action="@{/workouts}" class="flex items-end gap-2">
+          <label class="grid min-w-0 flex-1 gap-1 text-sm font-bold">種目で絞り込み
+            <select class="ui-input font-normal" name="exerciseId">
+              <option value="">すべての種目</option>
+              <option th:each="item : ${catalog}" th:value="${item.exerciseId}" th:text="${item.name}"
+                      th:selected="${selected == item.exerciseId}"></option>
+            </select>
+          </label>
+          <button type="submit" class="ui-button ui-secondary shrink-0">表示</button>
+        </form>
+        <p th:if="${result.history.isEmpty()}" class="ui-note py-5 text-center">該当する運動記録がありません。</p>
+        <ol class="divide-y divide-line">
+          <li th:each="row, state : ${result.history}" class="grid gap-2 py-3">
+            <span class="text-sm font-bold text-brand" th:if="${selected != null and page == 0 and state.first}">前回の実績</span>
+            <a class="grid min-h-12 gap-1 rounded-xl hover:bg-mist" th:href="@{/workouts/{id}(id=${row.workoutId})}">
+              <span class="flex flex-wrap justify-between gap-2 text-sm text-muted">
+                <time th:text="${row.date}"></time><span th:text="|${row.minutes} 分|"></span>
+              </span>
+              <strong class="text-lg" th:text="${row.names}"></strong>
+              <span class="ui-link">詳細を見る</span>
+            </a>
+            <a class="ui-nav justify-self-start" th:href="@{/workouts/input(copyId=${row.workoutId})}">この内容で新規登録</a>
+          </li>
+        </ol>
+        <nav class="flex justify-between" aria-label="運動履歴のページ">
+          <a class="ui-nav" th:if="${page > 0}" th:href="@{/workouts(exerciseId=${selected},page=${page - 1})}">前のページ</a>
+          <a class="ui-nav ml-auto" th:if="${result.hasNext}" th:href="@{/workouts(exerciseId=${selected},page=${page + 1})}">次のページ</a>
+        </nav>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

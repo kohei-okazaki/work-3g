@@ -36,25 +36,25 @@ public class HealthApiKeyServiceImplTest {
         when(users.lockActiveDashboardUser(7)).thenReturn(new DashboardUserRecoveryInfo(7, "fixture", 3));
         when(users.findActiveById(7L)).thenReturn(owner);
         when(encoder.matches("current", "stored")).thenReturn(true);
-        assertTrue(service.issueExternal(7, 2, "current").isEmpty());
-        assertTrue(service.issueExternal(7, 3, "wrong").isEmpty());
+        assertTrue(service.issueExternal(7, 2, "current", false).isEmpty());
+        assertTrue(service.issueExternal(7, 3, "wrong", false).isEmpty());
         assertFalse(service.revokeExternal(7, 3, "wrong"));
         assertFalse(service.revokeExternal(8, 3, "current"));
         assertFalse(service.revokeExternal(7, 3, ""));
         verifyNoInteractions(keys);
 
-        when(keys.insert(eq(7L), any(), eq(true))).thenReturn(1, 1, 0);
-        String first = service.issueExternal(7, 3, "current").orElseThrow();
-        String second = service.issueExternal(7, 3, "current").orElseThrow();
+        when(keys.insert(eq(7L), any(), eq(true), eq(false))).thenReturn(1, 1, 0);
+        String first = service.issueExternal(7, 3, "current", false).orElseThrow();
+        String second = service.issueExternal(7, 3, "current", false).orElseThrow();
         assertTrue(first.matches("[0-9a-f]{64}"));
         assertFalse(first.equals(second));
         var hashes = ArgumentCaptor.forClass(byte[].class);
-        verify(keys, times(2)).insert(eq(7L), hashes.capture(), eq(true));
+        verify(keys, times(2)).insert(eq(7L), hashes.capture(), eq(true), eq(false));
         assertArrayEquals(HealthApiKeyDigest.of(first), hashes.getAllValues().getFirst());
         assertArrayEquals(HealthApiKeyDigest.of(second), hashes.getValue());
         assertTrue(service.revokeExternal(7, 3, "current"));
         verify(keys, times(3)).revokeExternal(7);
-        assertThrows(IllegalStateException.class, () -> service.issueExternal(7, 3, "current"));
+        assertThrows(IllegalStateException.class, () -> service.issueExternal(7, 3, "current", false));
     }
 
     /**
@@ -70,10 +70,10 @@ public class HealthApiKeyServiceImplTest {
         var service = new HealthApiKeyServiceImpl(null, keys, null);
         var access = new HealthApiAccessServiceImpl(users, keys);
         when(users.findApiUsableById(anyLong())).thenReturn(Optional.of(new DashboardUserInfo()));
-        when(keys.insert(eq(7L), any(), eq(false))).thenReturn(1);
+        when(keys.insert(eq(7L), any(), eq(false), eq(false))).thenReturn(1);
         String temporary = service.issueRegistration(7);
         byte[] digest = HealthApiKeyDigest.of(temporary);
-        verify(keys).insert(7, digest, false);
+        verify(keys).insert(7, digest, false, false);
         when(keys.consumeRegistration(7, digest)).thenReturn(1, 0);
         assertThrows(ApiException.class, () -> access.checkApiUse(7L, temporary, false));
         verify(keys, never()).consumeRegistration(anyLong(), any());

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.WorkoutExerciseMapper">
+  <insert id="insert">
+    INSERT INTO WORKOUT_EXERCISE
+      (SEQ_WORKOUT_ID, EXERCISE_NO, SEQ_EXERCISE_ID, DURATION_MINUTES, DISTANCE_KM, STEPS, CALORIES, CALORIE_SOURCE)
+    VALUES
+      (#{workoutId}, #{exerciseNo}, #{exerciseId}, #{minutes}, #{distanceKm}, #{steps}, #{calories}, #{calorieSource})
+  </insert>
+
+  <delete id="deleteForUpdate">
+    DELETE D FROM WORKOUT_EXERCISE D
+    JOIN WORKOUT W ON W.SEQ_WORKOUT_ID = D.SEQ_WORKOUT_ID
+    WHERE W.SEQ_USER_ID = #{userId} AND W.SEQ_WORKOUT_ID = #{id} AND W.DELETE_FLAG = FALSE
+  </delete>
+</mapper>

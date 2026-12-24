@@ -44,6 +44,29 @@ public class HealthApiAccessServiceImpl implements HealthApiAccessService {
 
     @Override
     public void checkApiUse(Long seqUserId, String apiKey, boolean registration) throws BaseException {
+        check(seqUserId, apiKey, registration, false);
+    }
+
+    @Override
+    public void checkWorkoutUse(Long seqUserId, String apiKey) throws BaseException {
+        check(seqUserId, apiKey, false, true);
+    }
+
+    /**
+     * 利用者の状態と、対象操作に有効なキーを照合する。
+     *
+     * @param seqUserId
+     *     所有者
+     * @param apiKey
+     *     提示されたキー
+     * @param registration
+     *     健康情報の登録に限り一時キーを消費する
+     * @param workout
+     *     運動記録の操作許可を要求する
+     * @throws BaseException
+     *     利用不可の場合
+     */
+    private void check(Long seqUserId, String apiKey, boolean registration, boolean workout) throws BaseException {
 
         // 未削除かつパスワード有効期限内のユーザ情報取得
         dashboardUserService.findApiUsableById(seqUserId)
@@ -52,7 +75,8 @@ public class HealthApiAccessServiceImpl implements HealthApiAccessService {
 
         if (apiKey != null && apiKey.matches("[0-9a-f]{64}")) {
             byte[] digest = HealthApiKeyDigest.of(apiKey);
-            String stored = healthApiKeyMapper.findExternalDigest(seqUserId);
+            String stored = workout ? healthApiKeyMapper.findWorkoutDigest(seqUserId)
+                    : healthApiKeyMapper.findExternalDigest(seqUserId);
             if (stored != null && MessageDigest.isEqual(HexFormat.of().parseHex(stored), digest)) {
                 return;
             }

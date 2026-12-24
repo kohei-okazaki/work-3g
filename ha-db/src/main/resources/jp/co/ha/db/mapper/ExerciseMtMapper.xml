@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.ExerciseMtMapper">
+  <resultMap id="ExerciseDefinitionMap" type="jp.co.ha.db.dto.ExerciseDefinition">
+    <constructor>
+      <arg column="SEQ_EXERCISE_ID" javaType="java.lang.Long" />
+      <arg column="CATEGORY_CODE" javaType="java.lang.String" />
+      <arg column="CATEGORY_NAME" javaType="java.lang.String" />
+      <arg column="EXERCISE_NAME" javaType="java.lang.String" />
+      <arg column="BODY_PART" javaType="java.lang.String" />
+      <arg column="RECORD_TYPE" javaType="java.lang.String" />
+    </constructor>
+  </resultMap>
+
+  <insert id="insert" useGeneratedKeys="true" keyProperty="exerciseId">
+    INSERT INTO EXERCISE_MT (SEQ_USER_ID, CATEGORY_CODE, EXERCISE_NAME, BODY_PART, RECORD_TYPE)
+    VALUES (#{userId}, #{category}, #{name}, #{bodyPart}, #{recordType})
+  </insert>
+
+  <select id="findAvailable" resultMap="ExerciseDefinitionMap">
+    SELECT E.SEQ_EXERCISE_ID, E.CATEGORY_CODE, C.CATEGORY_NAME, E.EXERCISE_NAME, E.BODY_PART, E.RECORD_TYPE
+    FROM EXERCISE_MT E
+    JOIN EXERCISE_CATEGORY_MT C ON C.CATEGORY_CODE = E.CATEGORY_CODE
+    WHERE E.SEQ_USER_ID IS NULL OR E.SEQ_USER_ID = #{userId}
+    ORDER BY E.SEQ_EXERCISE_ID
+  </select>
+</mapper>

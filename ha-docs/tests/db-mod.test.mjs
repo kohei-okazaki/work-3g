@@ -25,6 +25,32 @@ test('一般ユーザのテーブル一覧とSQL生成に使う物理名・列�
     }
 });
 
+test('運動記録の表・複合主キーとキーの権限を Flyway と照合する', async () => {
+    const source = await readFile(new URL('../store/db.js', import.meta.url), 'utf8');
+    const { state } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+    const { tables } = state();
+    const migration = await readFile(new URL(
+        '../../ha-db/src/main/resources/db/migration/V1.0.10__workout.sql', import.meta.url), 'utf8');
+    for (const name of ['EXERCISE_CATEGORY_MT', 'EXERCISE_MT', 'WORKOUT', 'WORKOUT_EXERCISE', 'WORKOUT_SET']) {
+        const ddl = await readFile(new URL(`../db/ddl/${name}.sql`, import.meta.url), 'utf8');
+        assert.ok(migration.replaceAll('\r', '').includes(ddl.trim().replaceAll('\r', '')), name);
+        const { columns } = tables.find(table => table.physicalName === name);
+        const defs = ddl.split('\n').filter(line => line.includes(' COMMENT ')).map(line => line.trim());
+        assert.deepEqual(columns.map(column => column.physicalName), defs.map(line => line.split(' ')[0]));
+        const keys = ddl.match(/PRIMARY KEY \(([^)]+)\)/)?.[1].split(', ') ?? [];
+        for (const [i, column] of columns.entries()) {
+            const definition = defs[i];
+            assert.equal(column.primaryKey, keys.includes(column.physicalName) || definition.includes('PRIMARY KEY'));
+            assert.equal(column.notNull, definition.includes('NOT NULL'));
+            assert.equal(column.sequence, definition.includes('AUTO_INCREMENT'));
+            assert.equal(column.size ? `${column.type}(${column.size})` : column.type, definition.split(' ')[1]);
+        }
+    }
+    const key = tables.find(table => table.physicalName === 'HEALTH_API_KEY');
+    assert.equal(key.columns.find(column => column.physicalName === 'WORKOUT_ALLOWED').default, false);
+    assert.match(migration, /ADD COLUMN WORKOUT_ALLOWED BOOLEAN NOT NULL DEFAULT FALSE/);
+});
+
 test('DB変更手順から現行の実装規約と検証手順を参照できる', async () => {
     const page = new URL('../pages/wiki/dbMod/index.vue', import.meta.url);
     const { descriptor, errors } = parse(await readFile(page, 'utf8'));
