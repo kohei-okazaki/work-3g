@@ -81,9 +81,9 @@ npm --prefix ha-dashboard run test:e2e
 Linux で OS 依存も導入する場合は、対応する Ubuntu などでインストール行を `npm --prefix ha-dashboard run e2e:install -- --with-deps` にします。ブラウザーは初回と Playwright の更新時に導入します。Maven や IDE が同じ `target/` を同時に書き換えないようにしてください。
 
 - [実行設定](playwright.config.ts) は Chromium・Firefox・WebKit の各エンジンで PC（1440×900）、タブレット（820×1180）、スマートフォン（390×844）を検証します。タブレットとスマートフォンはタッチを有効にした画面幅のエミュレーションです。実機の Safari、仮想キーボードや端末固有の表示は別途確認します。Chromium の PC プロジェクトでは [#1354 の比較と検証](../ha-docs/content/04_plans/1354/tasks.md)に示す各幅でページ全体の横溢れも検査します。
-- [#1359 の最終回帰](../ha-docs/content/04_plans/1359/tasks.md)に単日検索と健康情報APIキーの発行・一度だけの表示・失効の操作を追加し、TOP の同日10件の表示を含めて各組み合わせで15シナリオ、計135件を実行します。終了日の入力途中で「1日を指定」に切り替えて検索し、期間検索に戻すと再び終了日を入力できることを確認します。CSV 一括登録では、別の架空の一般利用者の行が混じると先頭の本人分も登録されないことを確認します。本人分だけの登録後は、健康情報 ID で絞り込んだ一覧・グラフ・CSV を照合します。
+- [#1359 の最終回帰](../ha-docs/content/04_plans/1359/tasks.md)に単日検索と健康情報APIキーの発行・一度だけの表示・失効の操作を追加し、TOP の同日10件の表示やセッションの維持を含めて各組み合わせで16シナリオ、計144件を実行します。終了日の入力途中で「1日を指定」に切り替えて検索し、期間検索に戻すと再び終了日を入力できることを確認します。CSV 一括登録では、別の架空の一般利用者の行が混じると先頭の本人分も登録されないことを確認します。本人分だけの登録後は、健康情報 ID で絞り込んだ一覧・グラフ・CSV を照合します。
 - TOP の比較画像を取得するときは環境変数 `DASHBOARD_TOP_SCREENSHOTS=true` を付けて `test:e2e` を実行します。Chromium で架空の10件を一括登録した直後の画面だけを `ha-dashboard/target/top/` に保存します。通常実行では画像を保存しません。
-- [テスト用サーバー](src/test/java/jp/co/ha/dashboard/DashboardPlaywrightIT.java) は Spring Boot を `127.0.0.1` の空きポートで起動します。Flyway 適用済みの専用 MySQL を使い、[各シナリオ](e2e/dashboard.spec.ts) は新しいブラウザーコンテキストで実行し、ログインが必要な場合は架空の一般利用者を作成します。認証、CSRF、所有者判定、登録サービス、DB への保存と再照会は実際の処理を通します。
+- [テスト用サーバー](src/test/java/jp/co/ha/dashboard/DashboardPlaywrightIT.java) は Spring Boot を `127.0.0.1` の空きポートで起動します。[HTTP 結合確認](../ha-docs/content/04_plans/1293/verification.md#ローカルでの再実行)では `-Ddashboard.e2e.port=8080` で従来のポートを指定できます。Flyway 適用済みの専用 MySQL を使い、[各シナリオ](e2e/dashboard.spec.ts) は新しいブラウザーコンテキストで実行し、ログインが必要な場合は架空の一般利用者を作成します。認証、CSRF、所有者判定、登録サービス、DB への保存と再照会は実際の処理を通します。
 - メールアドレス暗号化用の外部鍵、登録 API の HTTP 通信、外部計算結果、お知らせ、問い合わせの分類・保存・通知、回復メールの受付・リンク照合・パスワード更新、メール送信、ログ送信と S3 をテスト内で代替します。計算値は固定です。一括登録ファイルはメモリーで受け渡し、ダウンロードは検査後に破棄します。照会 CSV とブラウザーの一時出力は JUnit の一時ディレクトリで管理し、専用 DB は Testcontainers が終了時に破棄します。
 - [Java CI](../ha-infra/ci/buildspec-java-ci.yml) は `TARGET_MODULE=ha-dashboard` のとき、標準検証後にブラウザーを導入し、ビルド済み資材で `npm --prefix ha-dashboard run test:e2e:prebuilt` を実行します。ブラウザーの失敗は JUnit、Maven、npm 経由でビルド失敗になります。
 

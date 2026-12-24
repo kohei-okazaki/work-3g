@@ -75,6 +75,7 @@ $ npm run typecheck
 | コマンド | 実行内容 |
 | --- | --- |
 | `npm run test:e2e` | Playwright とテスト用の API 応答で画面を検証 |
+| [管理 API との HTTP 結合確認](../ha-docs/content/04_plans/1293/verification.md#ローカルでの再実行) | `RootSessionPlaywrightIT` が 8082 と 8083 を使い、実際の認証・再読込・更新・ログアウトを検証 |
 | `npm test` | 全単体テストを1回実行 |
 | `npm run test:watch` | ファイル変更時に単体テストを再実行 |
 | `npm run test:coverage` | 全単体テストを1回実行し、カバレッジを計測 |

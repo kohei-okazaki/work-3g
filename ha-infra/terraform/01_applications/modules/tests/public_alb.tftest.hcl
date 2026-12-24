@@ -466,10 +466,12 @@ run "restart_with_admin_only" {
 run "serve_root_front_with_alb" {
   command = apply
   variables {
-    enable_root_front      = true
-    publish_root_front_dns = true
-    publish_alb_dns        = true
-    root_api_allowed_cidrs = ["192.0.2.4/32"]
+    enable_root_front       = true
+    publish_root_front_dns  = true
+    publish_alb_dns         = true
+    root_api_allowed_cidrs  = ["192.0.2.4/32"]
+    dashboard_desired_count = 1
+    root_api_desired_count  = 1
   }
 
   assert {
@@ -485,13 +487,42 @@ run "serve_root_front_with_alb" {
   }
 }
 
+# 以下の plan は alb_switch.mjs で比較する。同じ入力でも生じるモックの差分を先に採取する。
+run "plan_keep_alb" {
+  command = plan
+  variables {
+    enable_root_front       = true
+    publish_root_front_dns  = true
+    publish_alb_dns         = true
+    root_api_allowed_cidrs  = ["192.0.2.4/32"]
+    dashboard_desired_count = 1
+    root_api_desired_count  = 1
+  }
+}
+
+run "plan_stop_alb" {
+  command = plan
+  variables {
+    enable_public_alb       = false
+    enable_root_front       = true
+    publish_root_front_dns  = true
+    publish_alb_dns         = true
+    root_api_allowed_cidrs  = ["192.0.2.4/32"]
+    dashboard_desired_count = 1
+    root_api_desired_count  = 1
+  }
+}
+
 run "keep_root_front_without_alb" {
   command = apply
   variables {
-    enable_public_alb      = false
-    enable_root_front      = true
-    publish_root_front_dns = true
-    publish_alb_dns        = true
+    enable_public_alb       = false
+    enable_root_front       = true
+    publish_root_front_dns  = true
+    publish_alb_dns         = true
+    root_api_allowed_cidrs  = ["192.0.2.4/32"]
+    dashboard_desired_count = 1
+    root_api_desired_count  = 1
   }
 
   assert {
@@ -504,6 +535,29 @@ run "keep_root_front_without_alb" {
       length(aws_route53_record.root_front) == 2
     )
     error_message = "ALB 停止後も管理画面の配信先・鍵・Alias を維持してください。"
+  }
+}
+
+run "plan_restart_alb" {
+  command = plan
+  variables {
+    enable_root_front       = true
+    publish_root_front_dns  = true
+    publish_alb_dns         = true
+    root_api_allowed_cidrs  = ["192.0.2.4/32"]
+    dashboard_desired_count = 1
+    root_api_desired_count  = 1
+  }
+
+  assert {
+    condition = (
+      keys(output.public_endpoints) == ["dashboard", "root_api", "root_front"] &&
+      aws_ecs_service.dashboard.desired_count == 1 && aws_ecs_service.root_api.desired_count == 1 &&
+      length(aws_ecs_service.api.load_balancer) == 0 && length(aws_ecs_service.track.load_balancer) == 0 &&
+      output.root_front_distribution_id == run.serve_root_front_with_alb.root_front_distribution_id &&
+      output.root_front_bucket_name == run.serve_root_front_with_alb.root_front_bucket_name
+    )
+    error_message = "再開時は公開を許可したサービスだけを関連付け、稼働数と管理画面の配信先を維持してください。"
   }
 }
 

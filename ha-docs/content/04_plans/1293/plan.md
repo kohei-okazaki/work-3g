@@ -1,6 +1,6 @@
 # #1293 HTTPS 移行計画
 
-[方針と受入条件](spec.md) · [後続 Issue・実機確認](tasks.md) · [調査依頼 #1380](https://github.com/kohei-okazaki/work-3g/issues/1380)
+[方針と受入条件](spec.md) · [後続 Issue](tasks.md) · [検証結果](verification.md) · [セキュリティレビュー](security.md) · [実機確認票](aws-checks.md) · [調査依頼 #1380](https://github.com/kohei-okazaki/work-3g/issues/1380)
 
 2026-12-22 に `feature/version1.0.0` の `44665f0fbad7e629913c19fcfcc13aadf4986db0` から調査を開始した。ローカルの `origin/feature/version1.0.0` と同じコミット。[#1270 の分割](../1270/plan.md)後の `ha-root-front`、`ha-root-api`、`ha-tools/docker`、`ha-infra/cd` を対象とする。Track のディレクトリは `ha_track`、サービス名は `ha-track`。
 
@@ -158,7 +158,7 @@ No.2 の入力 5 件と出力 3 件は[実装済み](../../../../ha-infra/terraf
 
 ### 公開時の判定
 
-1. ALB の SG は 80・443 のみ。443 は TLS 1.2 以上、80 は許可ホストだけ HTTPS へ転送する。両方で [Host と source-ip](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/rule-condition-types.html) をサービス別に判定し、未知 Host・許可外は固定エラー。機密情報は最初から HTTPS で送る。ターゲットへの送信は対象 SG の 80 に限定し、外部からの監視用パスは転送しない。 CloudFront も HTTP を HTTPS に転送し、画面用の証明書とレスポンスヘッダーを設定する。
+1. ALB の SG は 80・443 のみ。443 は TLS 1.2 以上、80 は許可ホストだけ HTTPS へ転送する。両方で [Host と source-ip](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/rule-condition-types.html) をサービス別に判定し、未知 Host・許可外は固定エラー。機密情報は最初から HTTPS で送る。ターゲットへの送信は対象 SG の専用ポート（Dashboard 80、一般 API 8081、管理 API 8082）に限定し、外部からの監視用パスは転送しない。 CloudFront も HTTP を HTTPS に転送し、画面用の証明書とレスポンスヘッダーを設定する。
 2. 管理 API と API の ALB ヘルスチェック候補は `GET /actuator/health/liveness`、成功は 200 のみ。[管理 API テスト](../../../../ha-root-api/src/test/java/jp/co/ha/root/config/WebSecurityConfigTest.java)と [API テスト](../../../../ha-api/src/test/java/jp/co/ha/api/healthcheck/ActuatorHealthTest.java)を参照。DB 障害は別に確認する。[Dashboard](../../../../ha-dashboard/src/main/resources/application.yml) は `management.server.port=-1`。No.5 の `GET /healthz` は本文なしの 200 を返す。ログイン転送は不可。No.3 は Dashboard を Flyway 込み 300 秒、両 API を 120 秒と仮定した。No.5・6 で起動時間とホスト検証を確認してから有効化する。
 3. No.5 は Spring Boot の `server.forward-headers-strategy: none` で自動処理を止める。dev のみ [AlbRequestFilter](../../../../ha-common/src/main/java/jp/co/ha/common/web/filter/AlbRequestFilter.java) で ALB 専用 SG・ポートを前提に接続元 CIDR、正規 Host、HTTPS・443 を検証する。競合ヘッダーは 400 とし、ALB が末尾に追加した実 IP だけを回数制限に渡す。Spring の ForwardedHeaderFilter が転送情報を一度だけ適用し、Spring Security が検証済みの HTTPS に限り HSTS を 86400 秒（サブドメイン・preload なし）付ける。監視と内部 HTTP は転送情報を除去する。No.6 の管理 API は内部監視の 80 と ALB の 8082 を SG で分離する。[環境設定・切替とブラウザー確認](../../../../ha-root-front/README.md#環境設定と同時切替)で CORS・セッション・CSRF を確認する。
 4. Dashboard・管理 API の Cookie は Secure、HttpOnly、SameSite=Lax、ホスト限定。local は Secure を外す。管理 API は Path `/api/root`。`GET /api/root/session`、Cookie 付きリクエスト、更新時の `X-CSRF-TOKEN`、ログアウト失効を維持する。[preflight](https://docs.spring.io/spring-security/reference/servlet/integrations/cors.html) は認証前に判定し、許可 Origin、GET・POST・PUT・DELETE、Content-Type と CSRF ヘッダーに絞る。一般 API にはセッション認証を追加しない。

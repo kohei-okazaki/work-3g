@@ -14,7 +14,7 @@
 - [x] [No.6 #1385](https://github.com/kohei-okazaki/work-3g/issues/1385) Phase 5。管理画面と管理 API の URL、ALB の 8082 と内部監視の 80、CORS、セッション更新・失効、CSRF、再ログインを検証。配布保留。AC-04・AC-05。
 - [x] [No.7 #1386](https://github.com/kohei-okazaki/work-3g/issues/1386) Phase 6。Cloud Map・SG と DB クライアントを照合し、署名の成否と ALB 停止時の定義を検証。接続別 TLS の実測は利用者の確認待ち。AC-05。
 - [x] [No.8 #1387](https://github.com/kohei-okazaki/work-3g/issues/1387) Phase 8。[画面配布・ECS 判定と外部設定手順](../../../../ha-infra/cd/README.md)を整備し、[生成物、配布失敗、ALB 有無、希望数 0 を検証](#no8-の確認記録)。AWS 反映なし。配布保留。AC-03・AC-06。
-- [ ] [No.9 #1388](https://github.com/kohei-okazaki/work-3g/issues/1388) Phase 9。No.1〜8 の成果を突合し、Terraform Mock、Java・Python・Nuxt、静的解析、認証と公開範囲のレビュー、実機手順を統合。AC-01〜07。
+- [x] [No.9 #1388](https://github.com/kohei-okazaki/work-3g/issues/1388) Phase 9。No.1〜8 の成果を突合し、Terraform Mock、Java・Python・Nuxt、静的解析、認証と公開範囲のレビュー、実機手順を統合。AC-01〜07。[検証結果と残課題](verification.md)を参照。配布保留。
 - [ ] [No.10 #1389](https://github.com/kohei-okazaki/work-3g/issues/1389) Phase 10・7。No.9 後に [運用資料](../../../../ha-infra/terraform/)、各 README、要件・設計・追跡表を最終実装と照合。公式単価と無料枠を確認し月 730・40 時間で再計算。AC-07。
 
 ## No.1 の確認記録
@@ -176,6 +176,14 @@ Trivy 0.77.0 の標準検査は `python ha-tools/scripts/verification/security.p
 | 基盤との照合 | 隔離したモジュールの `terraform test` で root_front 5 件、public_alb と dev_lifecycle 28 件成功。`root_front_routes.mjs` で 11 経路・42 資材と未知 URL を検証。OAC と配布権限例のキー指定 12 個が一致。buildspec 10 件の YAML と常駐 4 サービスの成果物を照合 |
 
 **配布保留を継続。** IaC・依存関係の変更はなく、No.7 の指摘に対する新たな例外承認・期限設定はない。実 State、外部ジョブ・IAM、配布済みリビジョン、Batch の実際の SG、AWS 上での反映・通信は未確認。No.9 は [切替と実機確認](../../../../ha-infra/cd/README.md#切替と実機確認)を統合し、No.10 は運用手順と要件の不整合を解消する。
+
+## No.9 の確認記録
+
+2026-12-24 に `6481187f3` を基準に、[親の完了条件 20 件と No.1〜8 の対応・再実行手順](verification.md)を整理した。Dashboard と管理画面の HTTP セッション、内部通信、稼働中の ALB 停止・再開時の差分を追加検証した。AWS への操作、実 State の参照・変更、既存データの利用は行っていない。
+
+**配布保留。** [セキュリティレビュー](security.md)の公開構成で Trivy が Critical 1・High 2 件（終了 10）、設計書の npm 監査で High 1 件（再検査もグループ終了 1）。例外承認なし。反映前に指摘への対応・再検査と実効権限の確認が必要。利用者が承認した反映後に [A1〜B7 の実機確認票](aws-checks.md)を使用する。全件未実施。
+
+[No.10 #1389](https://github.com/kohei-okazaki/work-3g/issues/1389) には、配布保留の判断と担当別の指摘、再ログインを含む切替・復旧手順、料金の再計算を引き継ぐ。[SYS-NFR-004・006](../../01_requirements/00_system/非機能要件.md) の HTTPS 終端の管理範囲と連携 API の公開・認証条件は、Terraform 管理の共有 ALB・CloudFront、内部限定かつ署名必須の Track と不一致。要件・設計・追跡表の更新は No.10 で行う。
 
 ## 利用者による AWS 確認
 

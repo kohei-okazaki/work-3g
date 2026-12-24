@@ -102,7 +102,8 @@ public class DashboardPlaywrightIT {
     private DashboardUserRecoveryService dashboardUserRecoveryService;
 
     /**
-     * ブラウザーの接続先とファイル出力をローカルに限定する。
+     * ブラウザーの接続先とファイル出力をローカルに限定する。通常は空きポートを使い、
+     * ローカル結合試験では dashboard.e2e.port でポートを指定できる。
      *
      * @param registry
      *     テスト用設定
@@ -112,6 +113,7 @@ public class DashboardPlaywrightIT {
         // 全ブラウザーの架空の一般利用者を一つのループバックアドレスから登録する。
         registry.add("dashboard.registration.requests-per-source", () -> 200);
         registry.add("server.address", () -> "127.0.0.1");
+        registry.add("server.port", () -> Integer.getInteger("dashboard.e2e.port", 0));
         registry.add("reference.file.path", () -> temporaryDirectory.toString());
         registry.add("logging.level.jp.co.ha", () -> "OFF");
     }

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import localEnvironment from "../../env.local.js";
+import { editDashboardUser } from "./edit-dashboard-user.mjs";
 
 const apiBase = new URL(localEnvironment.api_base_url);
 const anonymousCsrf = "e2e-before-login";
@@ -176,21 +177,7 @@ test("未認証時はログインに誘導し、ログイン後は画面から�
   expect(await page.evaluate(() => localStorage.getItem("vuex"))).toBeNull();
   await page.getByRole("link", { name: "一般利用者情報一覧" }).click();
   await expect(page).toHaveURL("/account");
-  const row = page.getByRole("row", { name: /before@example\.invalid/ });
-  await expect(row).toBeVisible();
-  await row.getByRole("button").click();
-  const edit = page.getByRole("dialog").filter({ hasText: "一般利用者情報更新" });
-  const mail = edit.getByRole("textbox", { name: "メールアドレス", exact: true });
-  await expect(mail).toHaveValue("before@example.invalid");
-  await expect(edit.getByLabel("パスワード有効期限", { exact: true })).toHaveValue("2028-01-02");
-  await mail.fill("after@example.invalid");
-  await edit.getByRole("button", { name: "更新", exact: true }).click();
-
-  const finished = page.getByRole("dialog").filter({ hasText: "一般利用者情報 更新処理" });
-  await expect(finished).toBeVisible();
-  await expect(edit).toBeHidden();
-  await expect(page.getByRole("row", { name: /after@example\.invalid/ })).toBeVisible();
-  await expect(row).toHaveCount(0);
+  await editDashboardUser(page);
   expect(received.filter(({ path }) => path.startsWith("dashboard_user"))).toEqual([
     { method: "GET", path: "dashboard_user", query: "?page=0", authenticated: true, body: null },
     {

@@ -357,8 +357,23 @@ test('未認証の保護画面とログイン失敗', async ({ page }) => {
   await expect(page).toHaveURL(/\/login(?:\?.*)?$/)
 })
 
-test('未登録のTOP・メニューとモーダル・CSRF・ログアウト', async ({ page, viewport }) => {
+test('未登録のTOP・メニューとモーダル・CSRF・ログアウト', async ({ page, request, viewport }) => {
+  // WebKit の cookies() では Lax が None と報告されるため、全エンジンで送信時の属性を検査する。
+  const loginForm = await request.get('/login', { maxRedirects: 0 })
+  expect(loginForm.status()).toBe(200)
+  const sessionHeader = loginForm.headersArray().find(header =>
+    header.name.toLowerCase() === 'set-cookie' && header.value.startsWith('JSESSIONID='))
+  const attributes = sessionHeader?.value.split(';').slice(1).map(value => value.trim().toLowerCase())
+  expect(attributes).toEqual(expect.arrayContaining(['httponly', 'samesite=lax', 'path=/']))
+  expect(attributes).not.toContain('secure')
   await login(page)
+  const session = (await page.context().cookies()).find(cookie => cookie.name === 'JSESSIONID')
+  expect(session && { httpOnly: session.httpOnly, secure: session.secure })
+    .toEqual({ httpOnly: true, secure: false })
+  const reload = await page.reload()
+  expect(reload?.status()).toBe(200)
+  expect(reload?.request().redirectedFrom()).toBeNull()
+  await expect(page).toHaveURL('/top')
   await expect(page.getByRole('alert')).toContainText('本日の健康情報が未登録です')
   await expect(page.locator('canvas#chart')).toHaveCount(0)
   await expect(page.getByText('健康情報が未登録です。', { exact: true })).toBeVisible()
