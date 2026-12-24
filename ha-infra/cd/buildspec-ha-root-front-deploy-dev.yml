@@ -1,0 +1,16 @@
+version: 0.2
+
+env:
+  shell: bash
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 24
+    commands:
+      - aws --version
+  build:
+    on-failure: ABORT
+    commands:
+      # PrimarySource = Source. Only the contents of FrontSite are published.
+      - node ha-infra/cd/deploy_root_front.mjs deploy

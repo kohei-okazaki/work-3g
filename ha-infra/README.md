@@ -23,7 +23,7 @@ CodeBuildとCodePipelineで設定する参照先は、[移行計画のAWS側確�
 
 ## 管理サイトの CI/CD
 
-[Java CI](ci/buildspec-java-ci.yml) の管理 API 用ジョブは `TARGET_MODULE=ha-root-api` を指定する。[画面 CI](ci/buildspec-ha-root-front-ci.yml) は `ha-root-front/reports` と `ha-root-front/coverage` を収集する。[画面 CD](cd/buildspec-ha-root-front-cd-dev.yml) では CodeBuild に `API_BASE_URL` を設定し、`ha-root-front/.output/public` の内容を S3 配布アクションに渡す。外部の起動条件と上書き設定は [移行手順](../ha-docs/content/04_plans/1270/plan.md) を参照する。
+[Java CI](ci/buildspec-java-ci.yml) の管理 API 用ジョブは `TARGET_MODULE=ha-root-api` を指定する。[画面 CI](ci/buildspec-ha-root-front-ci.yml) は `ha-root-front/reports` と `ha-root-front/coverage` を収集する。[画面 CD](cd/buildspec-ha-root-front-cd-dev.yml) は `ha-root-front/.output/public` の中身を [配布用 CodeBuild](cd/buildspec-ha-root-front-deploy-dev.yml) へ渡す。S3 書込後に CloudFront の無効化完了を待つ。[画面・ECS の設定と復旧手順](cd/README.md)で、外部の起動条件、環境変数、IAM と配布判定を確認する。
 
 ## Python CIのカバレッジレポート
 

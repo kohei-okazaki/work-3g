@@ -127,7 +127,7 @@ flowchart TB
 | ACM・検証 CNAME | No.2 が [既定 Provider](../../../../ha-infra/terraform/01_applications/environments/dev/providers.tf) と共通タグを維持し `aws.us_east_1` を子へ渡す。既存 ARN または DNS 検証で発行 | 東京は dashboard・root-api・api の 3 名、[米国東部](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html)は root。検証名・型が同じ CNAME は値の一致を確認し管理主体を一つにする。[更新条件](https://docs.aws.amazon.com/acm/latest/userguide/dns-validation.html)も確認 |
 | ALB・ECS・Alias | No.3 が既存公開サブネット 2 AZ 以上に ALB、専用 SG、リスナー、サービス別 [IP 型ターゲットグループ](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/alb.html)を作る | 証明書検証 → リスナー・ルールとターゲットグループの関連付け → ECS 登録 → 正常性確認 → 公開 Alias。Track・Batch は登録しない |
 | S3・CloudFront・Alias | No.4 は[専用の非公開バケット新設](../../../../ha-infra/terraform/01_applications/modules/root_front.tf)を採用。既存配布先の所有者・権限・データ保持条件を確認後に切り替える | [業務・分析共用 S3](../../../../ha-infra/terraform/01_applications/modules/s3.tf)・State 保管先とは分離。Block Public Access 全項目、REST オリジン、[OAC 常時署名](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)。読取は対象 Distribution の ARN と配布オブジェクトに限定 |
-| CodeBuild・CodePipeline・IAM | 外部管理者がジョブ、トリガー、上書き変数、S3 配布アクション、サービスロールを確認。No.8 は [CD 資材](../../../../ha-infra/cd/) と外部設定手順を担当 | 既存パイプラインを無断で取り込まない。配布ロールの書込先とキャッシュ無効化先を限定し OAC と分離。Terraform と同時更新しない |
+| CodeBuild・CodePipeline・IAM | 外部管理者がジョブ、トリガー、上書き変数、旧 S3 配布アクションからの切替、サービスロールを確認。No.8 は [CD 資材と外部設定手順](../../../../ha-infra/cd/README.md)を担当 | 既存パイプラインを無断で取り込まない。配布ロールの書込先とキャッシュ無効化先を限定し OAC と分離。Terraform と同時更新しない |
 
 現行の dev は利用後に基盤全体を破棄する運用。公開基盤の導入後は **ALB 停止と環境全体の廃棄を分ける**。同じ State の全体削除では保持対象も失う。No.2・4 で恒久資源の管理単位と廃棄手順を決め、No.10 で既存手順と整合するまで全体削除手順を流用しない。
 
@@ -176,9 +176,9 @@ No.2 の入力 5 件と出力 3 件は[実装済み](../../../../ha-infra/terraf
 | ALB 無効化 | 通知・外部利用を止め、ALB 用 Alias を外し DNS キャッシュを考慮して待つ → ECS 関連付け解除・安定化 → ルール、リスナー、ターゲットグループ、ALB、専用 SG の削除順を確認 | Dashboard・外部 API・管理 API は停止。管理画面の静的配信は残るがログイン・更新不可。Cloud Map、DB、内部 SG、希望数、ACM、検証 CNAME、ゾーン、CloudFront、S3 は保持 |
 | 再開 | ACM の有効期限・更新適格性と CNAME、配布版、希望数を照合 → ALB を再作成 → 新しい登録先と 200 を確認 → 新 ALB に Alias を設定 → 同一サイトで再ログイン | 未使用の証明書の自動更新を前提にしない。期限切れや不健全なターゲットなら Alias を戻さず再発行・復旧後に再確認 |
 
-[常駐 4 サービスの配布](../../../../ha-infra/cd/deploy_ecs.py)は現在、イメージ差替え後に安定化を待つ。No.8 は ALB 関連付けと稼働タスクがある場合だけターゲット正常性も確認する。希望数 0 は配布準備まで。失敗時は互換性のある旧リビジョンと Batch タグを戻し、再確認する。
+[常駐 4 サービスの配布](../../../../ha-infra/cd/deploy_ecs.py)はイメージ差替え後に安定化を待つ。ALB 関連付けと稼働タスクがある場合だけターゲット正常性も確認する。希望数 0 は配布準備まで。失敗時は互換性のある旧リビジョンと Batch タグを戻し、再確認する。
 
-[画面 CD](../../../../ha-infra/cd/buildspec-ha-root-front-cd-dev.yml) は現在、変数の有無を確認し `ha-root-front/.output/public` の中身を成果物として渡す。No.8 は配布先と権限を確認し、ハッシュ付き資材を先に、短期キャッシュの HTML を後に配布する。**S3 配布成功後**に HTML 等のキャッシュを無効化する。失敗時は配布版を確認して再試行し、必要なら旧成果物一式を再配布後に無効化する。No.4 は SPA の既知ルートだけを補完し、欠落 JS・CSS やアクセス拒否を一律 200 にしない。
+[画面 CD](../../../../ha-infra/cd/buildspec-ha-root-front-cd-dev.yml) は管理 API と画面の URL、生成物を検査し、`ha-root-front/.output/public` の中身を渡す。[配布用 CodeBuild](../../../../ha-infra/cd/README.md) はハッシュ付き資材を先に、`no-store` のビルド情報と HTML を後に配布する。**S3 配布成功後**に対象 Distribution の `/*` を無効化し、完了を待つ。失敗時は後続を止め、同一成果物で再試行するか旧版一式を再配布後に無効化する。欠落 JS・CSS やアクセス拒否を一律 200 にしない。
 
 ## 追加費用の前提
 

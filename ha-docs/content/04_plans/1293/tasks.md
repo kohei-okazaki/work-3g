@@ -13,7 +13,7 @@
 - [x] [No.5 #1384](https://github.com/kohei-okazaki/work-3g/issues/1384) Phase 5。No.3 後に Dashboard、API、共通設定を変更。信頼外の Host・転送ヘッダー、Cookie、メール URL、ヘルスチェック、local の HTTP をテスト。AC-04・AC-05。
 - [x] [No.6 #1385](https://github.com/kohei-okazaki/work-3g/issues/1385) Phase 5。管理画面と管理 API の URL、ALB の 8082 と内部監視の 80、CORS、セッション更新・失効、CSRF、再ログインを検証。配布保留。AC-04・AC-05。
 - [x] [No.7 #1386](https://github.com/kohei-okazaki/work-3g/issues/1386) Phase 6。Cloud Map・SG と DB クライアントを照合し、署名の成否と ALB 停止時の定義を検証。接続別 TLS の実測は利用者の確認待ち。AC-05。
-- [ ] [No.8 #1387](https://github.com/kohei-okazaki/work-3g/issues/1387) Phase 8。No.4・6・7 後に [CD](../../../../ha-infra/cd/) と外部アクションを調整。S3 配布・無効化の順序、失敗時の停止、[ECS 配布テスト](../../../../ha-infra/cd/test_deploy_ecs.py)を確認。AC-03・AC-06。
+- [x] [No.8 #1387](https://github.com/kohei-okazaki/work-3g/issues/1387) Phase 8。[画面配布・ECS 判定と外部設定手順](../../../../ha-infra/cd/README.md)を整備し、[生成物、配布失敗、ALB 有無、希望数 0 を検証](#no8-の確認記録)。AWS 反映なし。配布保留。AC-03・AC-06。
 - [ ] [No.9 #1388](https://github.com/kohei-okazaki/work-3g/issues/1388) Phase 9。No.1〜8 の成果を突合し、Terraform Mock、Java・Python・Nuxt、静的解析、認証と公開範囲のレビュー、実機手順を統合。AC-01〜07。
 - [ ] [No.10 #1389](https://github.com/kohei-okazaki/work-3g/issues/1389) Phase 10・7。No.9 後に [運用資料](../../../../ha-infra/terraform/)、各 README、要件・設計・追跡表を最終実装と照合。公式単価と無料枠を確認し月 730・40 時間で再計算。AC-07。
 
@@ -163,6 +163,19 @@ Trivy 0.77.0 の標準検査は `python ha-tools/scripts/verification/security.p
 - No.8 は配布済みリビジョンの内部 URL、Track の許可ホスト・署名鍵参照、既存の Batch 起動設定に 3 個の SG があることを確認する。
 - No.9 は下表の実機確認を統合する。AWS、実 DB、State にアクセスしていないため、DNS・ENI、通信経路、実セッションの TLS、管理外クライアントは未確認。
 - No.10 は [SYS-NFR-004・006](../../01_requirements/00_system/非機能要件.md) の「Terraform 管理外での HTTPS 終端」「連携 API の認証不要・公開可能」を、現行の共有 ALB と内部限定の [Track 署名検証](../../01_requirements/06_trackapi/要件定義書.md)に合わせる。内部 HTTP と RDS の接続先検証は後続課題。
+
+## No.8 の確認記録
+
+2026-12-24 に `10727d15c` を基準に AC-03・AC-06 を確認した。生成後の S3 アクションを配布専用 CodeBuild に置き換えるための [buildspec・IAM 差分・手動設定と復旧手順](../../../../ha-infra/cd/README.md)を用意した。外部設定は変更していない。配布用 CodeBuild の実行時間、PUT、旧版保存、無効化の費用を切替前に確認する。
+
+| 対象 | ローカル確認結果 |
+| --- | --- |
+| 画面 | 架空の同一サイトの HTTPS URL で `npm --prefix ha-root-front run generate:dev`、`node ha-infra/cd/deploy_root_front.mjs check` が成功。`bash ha-tools/scripts/verification/frontend.sh` の ESLint・型検査・Vitest 183 件成功 |
+| 配布 | `node --test ha-infra/cd/test_deploy_root_front.mjs` 7 件成功。生成物を ZIP にして展開し、直下に index.html を確認。全 55 件のうちフォールバック 2 件を除く 53 件をモックで PUT。配布失敗時は無効化せず、無効化の作成・待機失敗も後続を停止。再試行と復旧の実行 ID を区別 |
+| ECS | `python -B ha-infra/cd/test_deploy_ecs.py` 15 件、Ruff 検査・書式確認成功。現行タスクの IP・ポート、旧版の混在、未登録、異常、設定競合、自動切り戻し、同じタグの再実行を検証。4 種のシェルと共通 Python を偽の AWS CLI で実行し希望数 0 の準備完了表示を確認 |
+| 基盤との照合 | 隔離したモジュールの `terraform test` で root_front 5 件、public_alb と dev_lifecycle 28 件成功。`root_front_routes.mjs` で 11 経路・42 資材と未知 URL を検証。OAC と配布権限例のキー指定 12 個が一致。buildspec 10 件の YAML と常駐 4 サービスの成果物を照合 |
+
+**配布保留を継続。** IaC・依存関係の変更はなく、No.7 の指摘に対する新たな例外承認・期限設定はない。実 State、外部ジョブ・IAM、配布済みリビジョン、Batch の実際の SG、AWS 上での反映・通信は未確認。No.9 は [切替と実機確認](../../../../ha-infra/cd/README.md#切替と実機確認)を統合し、No.10 は運用手順と要件の不整合を解消する。
 
 ## 利用者による AWS 確認
 

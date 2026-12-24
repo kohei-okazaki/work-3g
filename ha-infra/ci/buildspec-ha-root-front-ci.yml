@@ -11,6 +11,7 @@ phases:
 
   build:
     commands:
+      - node --test ha-infra/cd/test_deploy_root_front.mjs
       - python3 ha-tools/scripts/verification/security.py npm
       - bash ha-tools/scripts/verification/frontend.sh
 

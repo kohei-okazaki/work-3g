@@ -155,8 +155,8 @@ root_front_url         = ""
 ```
 
 - `environment_domain` を設定した時点で管理 API の `FRONT_URL` も正規オリジンに変わる。ALB・CloudFront の停止中も維持する。移行前にドメイン未指定で既存の HTTPS 配信を使う場合のみ `root_front_url` を明示する。既定は空で、HTTP、パス付き、環境ドメイン指定時の名前不一致は拒否する。[管理画面と管理 API の同時切替](../../ha-root-front/README.md#環境設定と同時切替)を参照する。
-- `root_front_bucket_name` と `root_front_kms_key_arn` を配布担当へ、`root_front_distribution_id` を無効化担当へ渡す。`root_front_url` は末尾のスラッシュがない HTTPS オリジン。CodeBuild の `API_BASE_URL` は `https://root-api.dev.example.com/api/root/` の形式で、接続先を変更したら再生成する。
-- 同一アカウントの[配布ロール](https://docs.aws.amazon.com/codepipeline/latest/userguide/action-reference-S3Deploy.html)は専用バケットの位置・版管理・ACL の確認と配布キーへの `s3:PutObject`、専用鍵の `kms:GenerateDataKey` を基本とする。マルチパート時は同鍵の `kms:Decrypt`、タグ付け時は `s3:PutObjectTagging` の要否を確認する。暗号化指定はバケット既定または専用鍵。展開は有効、キーの接頭辞なし、`CannedACL` は設定しない。無効化は対象 Distribution だけに `cloudfront:CreateInvalidation`・`cloudfront:GetInvalidation` を許可する。既存 IAM と配布アクションの変更は No.8 の担当。
+- [画面 CD の設定と IAM 差分](../cd/README.md)に従い、生成・配布両プロジェクトに `API_BASE_URL` と `ROOT_FRONT_URL` を設定する。後者は `root_front_url` と同じ HTTPS オリジン。接続先を変更したら再生成する。
+- 後段の配布用 CodeBuild だけに `root_front_bucket_name`、`root_front_kms_key_arn`、`root_front_distribution_id` と実行 ID を渡す。専用ロールには配布キーへの単一 PUT、専用鍵のデータキー生成、対象 Distribution の無効化と照会を許可する。旧 S3 アクションは併用しない。
 - [OAC の常時署名](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)で S3 のリージョン別 REST エンドポイントを利用する。対象 Distribution から指定オブジェクトの読取と復号だけを許可する。CD ロールの書込と分離し、ACL と匿名取得は許可しない。バケットポリシーと鍵ポリシーの反映後に配布する。
 - ハッシュ付き資材を先に、ビルド情報と HTML を後に配布する。旧資材を同時に消さない。HTML と `/_nuxt/builds/*` は [CachingDisabled](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-cache-policies.html) と `no-store`、その他の `/_nuxt/*` は CachingOptimized とブラウザーの 1 年キャッシュを使う。配布成功後に対象 Distribution の `/*` を無効化し、完了を待つ。ブラウザーに残る資材は同じ名前で差し替えない。
 
@@ -366,7 +366,7 @@ terraform apply
 
 常駐 4 サービスの Commands には Bash、Python 3.11 以上、AWS CLI v2 を用意する。各成果物のルートに `image-uri.txt`、`ha-infra/cd/` に対象の `deploy-ha-*-dev.sh` と `deploy_ecs.py` が必要。対象サービスごとに実行を直列化し、Terraform の plan から apply まで CD を停止する。
 
-実行ロールには対象サービスの `ecs:DescribeServices`・`ecs:UpdateService`、タスク定義の `ecs:DescribeTaskDefinition`・`ecs:ListTagsForResource`・`ecs:RegisterTaskDefinition`・`ecs:TagResource`、対象のタスクロールとタスク実行ロールだけに対する `iam:PassRole` が必要。`iam:PassedToService` を `ecs-tasks.amazonaws.com` に限定し、タグ付けは登録時だけ許可する。[ECS 配布に必要な権限](https://docs.aws.amazon.com/codepipeline/latest/userguide/action-reference-ECS.html)を参照する。
+実行ロールには対象サービスの `ecs:DescribeServices`・`ecs:UpdateService`、タスク定義の `ecs:DescribeTaskDefinition`・`ecs:ListTagsForResource`・`ecs:RegisterTaskDefinition`・`ecs:TagResource`、対象のタスクロールとタスク実行ロールだけに対する `iam:PassRole` が必要。`iam:PassedToService` を `ecs-tasks.amazonaws.com` に限定し、タグ付けは登録時だけ許可する。[ECS 配布に必要な権限](https://docs.aws.amazon.com/codepipeline/latest/userguide/action-reference-ECS.html)を参照する。 ALB に接続するサービスには [タスクとターゲットの参照権限](../cd/README.md#iam-の差分)を追加する。
 
 | 対象アプリ | `ECR_REPOSITORY_URI` に対応するTerraform出力 | ECSサービス名の出力 |
 | --- | --- | --- |
@@ -386,7 +386,7 @@ terraform -chdir="$APP_TF_DIR" output api_service_name
 ```
 
 1. 東京リージョンのCodePipelineコンソールで、今回動かすアプリとその依存先に対応するパイプラインを開く。対象コミットの実行が進行中なら完了を待つ。対象コミットのイメージが今回のECRに未登録なら、ソースの最新コミットが反映対象であることを確認し、「変更のリリース（Release change）」を選ぶ。ECRを再作成した場合は、対象コミットに過去の成功履歴があっても再実行する。
-2. ECR のタグと成果物の URI を照合する。常駐サービスは Commands が配布中のタスク定義から対象コンテナのイメージだけを差し替え、新リビジョンでの安定化を確認する。初回は希望数 0 のまま手順 6 へ進む。稼働時はヘルスチェックも確認する。
+2. ECR のタグと成果物の URI を照合する。常駐サービスは Commands が配布中のタスク定義から対象コンテナのイメージだけを差し替え、新リビジョンでの安定化を確認する。希望数 0 は準備完了のみ。初回は手順 6 で起動後に再確認する。稼働時は関連付けのあるグループで対象タスク全件の正常性を確認し、ALB のないサービスは別途内部疎通を確認する。
 3. Batch は配布後に `image-uri.txt` のコロン以降をアプリ基盤の `image_tag` に設定し、Terraform でタスク定義を更新する。この変数は Batch 専用。反映前に実行すると旧版を起動するか、初回はイメージが見つからない。
 4. 切り戻す場合は後続の配布を止める。今回の ECR に対象イメージがあり、旧タスク定義が `ACTIVE` なら、その ARN を指定してサービスを更新する。Batch は旧タグに戻す。必要なリビジョンやイメージがなければ検証済みの旧コミットを再配布する。切り戻し後に安定化と疎通を確認する。
 

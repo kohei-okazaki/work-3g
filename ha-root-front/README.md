@@ -24,7 +24,7 @@
 1. [共有 ALB の手順](../ha-infra/terraform/README.md#共有-alb-の切り替え)で配布保留の解消を確認してから、管理操作と配布を一時停止します。新旧の画面資材、API イメージ、タスク定義、ドメイン設定を対で記録します。セッションはタスク内にあるため、管理 API を 1 タスクで運用し、切替後の再ログインを案内します。
 2. Terraform で `root_front_url` 入力を空にし、`environment_domain` から導出した同名の出力を ECS の `FRONT_URL` と照合します。管理者ブラウザーの出口 IPv4 CIDR を `alb_ingress_cidrs` の範囲内で `root_api_allowed_cidrs` に指定します。空なら管理 API は非公開です。CloudFront の送信元 IP は使用しません。
 3. ECS のタスク定義を対応イメージと一緒に切り替えます。`APP_ALB_HOST` は `public_fqdns.root_api` の値（例 `root-api.dev.example.com`）、`APP_ALB_SUBNETS` は ALB 送信元のサブネット CIDR、`APP_ALB_PORT` は 8082、`SERVER_PORT` は 80 です。ALB の監視が 120 秒の猶予内に 200 となり、Batch からも liveness が 200、公開 URL の `/actuator/health/liveness` が 404 になることを確認します。
-4. [画面 CD](../ha-infra/cd/buildspec-ha-root-front-cd-dev.yml) の CodeBuild プロジェクトに `https://<public_fqdns.root_api>/api/root/` を `API_BASE_URL` として設定し、`npm --prefix ha-root-front run generate:dev` で再生成します。Alias 公開時は `public_endpoints.root_api` と照合します。API と画面の DNS、生成物、CORS を同時に切り替え、下記を確認してから再開します。S3 配布とキャッシュ更新の自動化は [#1387](https://github.com/kohei-okazaki/work-3g/issues/1387) の担当です。
+4. [画面 CD の設定と配布手順](../ha-infra/cd/README.md)に従い、生成・配布両方の CodeBuild に `API_BASE_URL=https://<public_fqdns.root_api>/api/root/` と `ROOT_FRONT_URL=<root_front_url>` を設定します。Alias 公開時は `public_endpoints.root_api` と照合します。再生成した画面を専用 S3 へ配布し、CloudFront の無効化完了を待ちます。同じ保守時間内に API と画面の DNS、生成物、CORS を揃え、下記を確認してから再開します。
 5. 失敗時は配布を止め、旧 HTTPS 経路と対応する画面・API・設定を一式で戻します。安全な旧経路がなければ公開を止め、ECS の直接公開や S3 Website を復活させません。
 
 ### ブラウザー確認
