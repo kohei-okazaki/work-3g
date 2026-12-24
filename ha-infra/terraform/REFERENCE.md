@@ -1,6 +1,32 @@
 # Terraform構成・設定の補足
 
-反映手順は [README](README.md) を参照。
+[HTTPS 移行の実行順](README.md#https-移行の実行順) · [新旧構成と環境別の通信表](../../ha-docs/content/04_plans/1293/plan.md) · [月額の比較](../../ha-docs/content/04_plans/1293/cost.md)
+
+## 公開設定の入力と観測点
+
+[dev 入力](01_applications/environments/dev/variables.tf) → [子への引き渡し](01_applications/environments/dev/main.tf) → [判定](01_applications/modules/variables.tf) → [出力](01_applications/environments/dev/outputs.tf)の順で照合する。以下は既存環境の変更点。実値を含む出力一式を証跡にしない。
+
+| 設定 | 検証する出力と不変条件 |
+| --- | --- |
+| `public_zone_id` と `environment_domain` | 両方空または両方設定。後者なら `public_fqdns` に dashboard・root_api・api・root_front。名前は DNS 公開の証拠にならない。メール URL と管理 API の Origin が変わるためタスク定義も確認 |
+| `enable_public_certificates` と両 `existing_*_certificate_arn` | `alb_certificate_arn` は東京、`cloudfront_certificate_arn` は米国東部。新規発行分は DNS 検証完了後、既存 ARN は利用者が適用前に確認。入口の停止中も維持 |
+| `enable_public_alb`、`alb_ingress_cidrs` | `public_alb_enabled`、`alb_dns_name`、`target_group_arns` を確認。ON は Dashboard 必須。OFF では順に false・null・空マップ。null のルート出力は省略される |
+| `root_api_allowed_cidrs`、`enable_public_api` と `api_allowed_cidrs` | 管理 API は送信元指定時のみ、一般 API は有効かつ送信元指定時のみ TG を追加。旧 `api_public_allowed_cidr`、`root_api_public_allowed_cidr`、`track_public_allowed_cidr` は非空を拒否する互換入力。旧 CIDR 出力・タスク公開 URL コマンドは廃止 |
+| `enable_root_front` | `root_front_bucket_name`、`root_front_kms_key_arn`、`root_front_distribution_id`、`root_front_distribution_domain` を配布先と照合。`root_front_url` は CORS 用で配布を示さない |
+| `publish_alb_dns`、`publish_root_front_dns` | `public_endpoints` は作成した Alias の URL のみ。ALB は A、画面は A・AAAA。ALB と画面の公開は独立。TG の正常性と DNS の伝播は別に確認 |
+| `bootstrap_ecs_services`、4 個の希望数、`image_tag` | 初回だけ既存参照を省く。通常更新は各サービスが参照するイメージを継承。Batch はタグを明示し、配布先の `batch_task_definition_arn` と `batch_run_command` を更新 |
+
+[切替時のモック検査](../../ha-docs/content/04_plans/1293/verification.md#terraform-と静的生成)では、管理画面と管理 API を有効にした例で ALB 関連の 16 資源を確認した。実際の数は公開対象、Alias と CIDR 分割数で異なる。DNS と ALB を別々に切り替える場合、Alias は DNS 操作時だけ増減する。
+
+### dev 設定例の検証
+
+リポジトリルートから Terraform 1.17.3 と Bash で実行する。AWS 認証情報、実 tfvars や backend 設定は不要。Provider 6.75.0 の入手先を用意する。
+
+```bash
+bash ha-infra/terraform/01_applications/modules/tests/dev_example.sh
+```
+
+[設定例の試験](01_applications/modules/tests/dev_example.sh)は一時ディレクトリで dev と子モジュールの .tf、[設定例](01_applications/environments/dev/terraform.tfvars.example)だけを使う。送信先には試験専用の CIDR を与え、公開例のコメントからドメイン・許可元を取り込む。既存の [2 リージョンのモック](01_applications/modules/tests/public_alb.tftest.hcl)を再利用し、非公開初回から再開・DNS 復旧まで独立した plan 9 件の成功を確認する。実際の遷移に伴う置換の有無は上記の差分検査と実環境の plan で別途判定する。
 
 ## 管理画面の生成物と CloudFront Function の検証
 

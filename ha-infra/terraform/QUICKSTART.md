@@ -1,18 +1,22 @@
 # dev の構築・更新・削除
 
+**HTTPS 移行は配布保留中。** [解消条件と事前準備](README.md#利用者の事前準備)を満たした場合に限り、利用者が各段階の差分を確認して実行する。
+
 | 作業 | 実行順 |
 | --- | --- |
-| 新規作成・再作成 | 1 → 2 → 3 → 4（分析時のみ）→ 5 → 6 → 7 |
+| 新規作成・再作成 | 1 → 2 → 3 → 4（分析時のみ）→ 5（イメージ）→ 6 → 7 → [公開](README.md#公開前の確認と切替) |
+| 既存の HTTPS 移行 | 1 → 2 → [既存環境の移行](README.md#既存環境の移行) → 7 の通常コマンドと手動配布を段階別に実施。3・6 は実行しない |
 | Terraform 更新 | 1 → 2 → [7. アプリ更新](#7-アプリ更新) または [4. 分析基盤](#4-分析基盤) |
 | アプリ再配布 | [5. 配布](#5-配布)（Batch は 2 → 5 → 7） |
-| 作業終了 | [2. CloudShell](#2-cloudshell) → [8. 削除](#8-削除) |
+| 公開の一時停止・再開 | 2 → [ALB の停止と再開](#alb-の停止と再開)。8 は実行しない |
+| 承認済みの使い捨て環境の廃棄 | [2. CloudShell](#2-cloudshell) → [8. 削除](#8-削除) |
 
 **失敗時は中止。** Terraform 実行中は CD を止め、変更・削除対象を確認してから `yes` を入力する。
 
 ## 1. ローカルで準備する
 
 - 公開証明書を使う場合だけ [既存ゾーンと ACM の設定](README.md#公開証明書の準備)を行う。既定は無効。
-- **既存の直接受信は廃止される。** [共有 ALB の切り替え](README.md#共有-alb-の切り替え)に従い、旧 `*_public_allowed_cidr` を除き、Batch の起動設定を更新する。ALB は既定で OFF。No.5・6 の対応と監視先の確認後に有効化し、正常性を確認してから Alias を公開する。検証後は Alias、ALB の順に停止し、証明書と検証 CNAME を残す。
+- **既存の直接受信は廃止される。** [共有 ALB の切り替え](README.md#共有-alb-の切り替え)に従い、旧 `*_public_allowed_cidr` を除き、Batch の起動設定を更新する。ALB は既定で OFF。対応版の配布と監視先の確認後に有効化し、正常性を確認してから Alias を公開する。検証後は Alias、ALB の順に停止し、証明書と検証 CNAME を残す。
 - 初回のみ [state 用 S3・権限・Parameter Store](README.md#事前準備初回のみ) を設定する。
 - 各基盤の `environments/dev` に `terraform.tfvars` がなければ `terraform.tfvars.example` をコピーして作成する。
 - アプリ側の `terraform.tfvars` で `db_master_password_parameter_version` を設定し、同じフォルダに [`https-egress.auto.tfvars.json`](README.md#https送信先の設定) を作成する。
@@ -140,7 +144,7 @@ docker run --rm -it --network host mysql:9.7.4 \
 
 ## 7. アプリ更新
 
-ターミナル 1 で `$APP_TF_DIR/terraform.tfvars` を編集する。以下は Dashboard と API のみ起動する例。
+ターミナル 1 で `$APP_TF_DIR/terraform.tfvars` を編集する。以下は Dashboard と API のみ起動する例。 既存更新では現在の希望数・タグを維持する。管理画面のログイン試験には管理 API も起動する。
 
 ```hcl
 bootstrap_ecs_services  = false
@@ -158,9 +162,20 @@ cd "$APP_TF_DIR" && terraform validate && terraform plan && terraform apply
 
 踏み台の撤去、ECS の実行数、CloudWatch Logs、ヘルスチェックを確認する。
 
+### ALB の停止と再開
+
+作業中は CD を止める。以下は 1 行ごとに `terraform.tfvars` を変更して手順 7 の通常コマンドを実行し、[対応する出力](REFERENCE.md#公開設定の入力と観測点)と実際の状態を照合する。
+
+1. 初回公開・再開は両 ACM の状態と期限、検証 CNAME を確認し、検証用 CIDR、`publish_alb_dns=false`、`enable_public_alb=true` で新しい ALB を確認する。
+2. 全 TG の正常性と拒否条件を確認後に `publish_alb_dns=true`。画面の初回公開は [専用 S3 への配布](README.md#管理画面の-https-配信)と `publish_root_front_dns=true` を別に実施する。
+3. 停止時は通知と外部処理を止め、`publish_alb_dns=false`。DNS 伝播と処理終了を確認する。
+4. `enable_public_alb=false`。ALB 関連だけを外し、直接受信なし、希望数・タグ・内部経路・画面・証明書の維持を確認する。画面だけではログインできない。再開時は 1 へ戻る。
+
+[実機確認票](../../ha-docs/content/04_plans/1293/aws-checks.md)の期待結果を満たさなければ [障害時の切り戻し](README.md#障害時の切り戻し)に従う。
+
 ## 8. 削除
 
-**ACM 証明書・検証 CNAME を保持する場合、アプリ基盤を削除しない。** [保持条件](README.md#利用者による反映と維持)を確認する。
+**ALB 停止時、または証明書・検証 CNAME・配信先・鍵・データ等を保持する場合は実行しない。** [廃棄条件](README.md#削除する場合)を確認する。
 
 1. 手順 2 の実行後、AWS アカウント・東京リージョン・dev の `backend.hcl` を確認する。
 2. CD・Batch・S3 への書き込みを止め、実行中のジョブと分析の終了を待つ。

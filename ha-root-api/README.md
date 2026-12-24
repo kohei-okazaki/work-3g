@@ -1,5 +1,7 @@
 # ha-root-api
 
+[dev の停止と再開](../ha-infra/terraform/README.md#停止と再開)で ALB を外すと管理操作は停止します。Batch の内部監視は維持し、再開時は管理者ブラウザーの送信元制限、CORS、セッションと CSRF を再確認します。
+
 ## 概要
 [管理画面](../ha-root-front/README.md) から利用する Spring Boot API。リポジトリルートで次を実行すると、依存モジュールとともにテストし、`ha-root-api/target/ha-root-api-1.0.0.jar` を生成します。
 

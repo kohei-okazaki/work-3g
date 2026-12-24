@@ -2,6 +2,14 @@
 
 work-3gのAWSインフラとCI/CDの設定を管理する。
 
+## dev の HTTPS 移行
+
+**配布保留**。[#1388 の指摘と再検査条件](../ha-docs/content/04_plans/1293/security.md)を確認する。ローカルの HTTP ポートは維持する。AWS への反映と切替は利用者が行う。
+
+1. [新旧構成と通信表](../ha-docs/content/04_plans/1293/plan.md)・[追加料金](../ha-docs/content/04_plans/1293/cost.md)で対象、停止範囲と保持費を確認する。
+2. [実行順](terraform/README.md#https-移行の実行順)で新規構築か既存移行を選ぶ。[CloudShell のコマンド](terraform/QUICKSTART.md)と[管理外のジョブ・IAM](cd/README.md)を照合する。
+3. [実機確認票](../ha-docs/content/04_plans/1293/aws-checks.md)で公開可否を判定し、利用後は [Alias と ALB を段階的に停止](terraform/README.md#停止と再開)する。
+
 | 配置 | 内容 |
 | --- | --- |
 | [terraform](terraform/) | アプリケーション基盤と分析基盤のTerraform定義。[AWS反映手順](terraform/README.md)と[構成・設定の補足](terraform/REFERENCE.md)を参照する。 |

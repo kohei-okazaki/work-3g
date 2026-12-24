@@ -1,9 +1,17 @@
+# 新規用の非公開設定。既存環境の名前、DB、希望数、タグをこの例で上書きしない。
+# 公開設定と変更順は ../../../README.md「HTTPS 移行の実行順」を参照。
+# 実際の送信許可は https-egress.auto.tfvars.json で補う。この例だけでは反映できない。
 project_name = "ha-project"
 aws_region   = "ap-northeast-1"
 app_env      = "dev"
 
 # 公開証明書は任意。既存の公開ゾーン ID と環境ドメイン（例 dev.example.com）を
 # 両方指定し、発行・再利用するときだけ true にする。ALB 停止中も true を維持。
+# 東京は dashboard・root-api・api、us-east-1 は root。既存 ARN は該当側だけ指定。
+# 既存の公開ゾーンを使う検証例（値は架空。対応する項目を置換し、二重定義しない）。
+# public_zone_id             = "ZEXAMPLE"
+# environment_domain         = "dev.example.com"
+# enable_public_certificates = true
 public_zone_id                      = ""
 environment_domain                  = ""
 enable_public_certificates          = false
@@ -54,6 +62,15 @@ track_desired_count     = 0
 
 # ALB は証明書を準備し、Dashboard の /healthz が 200 を返すことを確認してから作成する。
 # 最初は検証元だけを許可し、正常性確認後に publish_alb_dns を有効化する。
+# 以下は検証端末の例。管理 API の許可元は管理者ブラウザーの出口で、ALB の許可範囲内。
+# enable_public_alb      = true
+# alb_ingress_cidrs      = ["192.0.2.0/28"]
+# root_api_allowed_cidrs = ["192.0.2.5/32"]
+# 一般 API も必要な場合のみ次の 2 項目を追加する。
+# enable_public_api = true
+# api_allowed_cidrs = ["192.0.2.6/32"]
+# 停止は publish_alb_dns=false → 伝播・処理終了を確認 → enable_public_alb=false。
+# 希望数は独立。再開時も Alias を戻す前に新しい TG の正常性と許可・拒否を確認。
 enable_public_alb      = false
 publish_alb_dns        = false
 alb_ingress_cidrs      = []
@@ -68,9 +85,12 @@ track_django_allowed_hosts = "" # Cloud Map 名のみ。追加時も内部名を
 enable_root_front      = false
 publish_root_front_dns = false
 root_front_url         = "" # environment_domain 指定時は https://root.<環境ドメイン> を自動設定
-# 管理画面の CodeBuild には API_BASE_URL=https://root-api.<環境ドメイン>/api/root/ を指定
+# 生成・配布の両 CodeBuild で ROOT_FRONT_URL=https://root.<環境ドメイン> と
+# API_BASE_URL=https://root-api.<環境ドメイン>/api/root/ を指定する。
+# enable_root_front=true のまま publish_root_front_dns で画面の A・AAAA を管理する。
 
-# メール内リンクの検証用
+# ドメイン設定後は空のまま https://dashboard.<環境ドメイン>/ を使う。
+# ALB 停止中も URL は残るため、リンク付きの通知を事前に止める。
 health_info_dashboard_url = ""
 
 # Batch 専用。初回は仮タグとし、実行前に今回の image-uri.txt のタグへ手動で更新する。

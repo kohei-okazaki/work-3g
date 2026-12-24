@@ -1,5 +1,7 @@
 # ha-api
 
+dev では [明示的に公開した場合](../ha-infra/terraform/README.md#検証から公開まで)だけ ALB から HTTP 8081 で受信します。Dashboard・Batch の内部通信は Cloud Map の HTTP 80、local は HTTP 8081 です。公開停止中も内部登録と監視を確認します。
+
 ## 概要
 健康管理アプリのAPIプロジェクト
 

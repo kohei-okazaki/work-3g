@@ -1,5 +1,7 @@
 # ha-root-front
 
+[ALB 停止中](../ha-infra/terraform/README.md#停止と再開)も CloudFront の画面は取得できますが、ログイン・更新はできません。再開後は [実機確認票 B1〜B4](../ha-docs/content/04_plans/1293/aws-checks.md#ブラウザー内部経路再開)に従い、再ログイン・直リンク・配布版を確認します。
+
 [管理 API](../ha-root-api/README.md) を呼び出す Nuxt SPA です。このディレクトリで `npm ci` を実行してから、以下のコマンドを使用します。ローカル設定は [env.local.js](env.local.js) から読み込みます。dev のビルド・静的生成では [env.dev.js](env.dev.js) が読む `API_BASE_URL` に`https://<API ホスト>/api/root/` 形式の接続先を設定してください。配布対象は `.output/public/` です。
 
 [一般利用者一覧](pages/dashboard-user/index.vue) は `/account` で開きます。管理者本人のログイン情報とは区別し、API の `user_list` を `dashboardUserList` に格納します。

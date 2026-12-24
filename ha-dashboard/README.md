@@ -1,5 +1,7 @@
 # ha-dashboard
 
+dev の公開入口は [共有 ALB](../ha-infra/terraform/README.md#共有-alb-の切り替え)から HTTP 80、監視は `/healthz` です。停止前にリンク付き通知を止め、再開後は正規 HTTPS URL、Cookie と再ログインを確認します。local は HTTP 8080 を使います。
+
 ## 概要
 健康管理アプリのダッシュボードを管理するプロジェクト
 

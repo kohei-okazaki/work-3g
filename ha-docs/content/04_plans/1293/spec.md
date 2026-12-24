@@ -1,13 +1,13 @@
 # dev の HTTPS 移行方針と受入条件
 
-[親 Issue #1293](https://github.com/kohei-okazaki/work-3g/issues/1293) のうち、[No.1 #1380](https://github.com/kohei-okazaki/work-3g/issues/1380) では通信経路の調査と設計までを行う。[移行計画](plan.md) に現行値と後続の設定名、[作業・検証一覧](tasks.md) に担当と実機確認をまとめた。[No.2 #1381](https://github.com/kohei-okazaki/work-3g/issues/1381) では AC-01 の証明書準備と DNS 検証を実装。[No.3 #1382](https://github.com/kohei-okazaki/work-3g/issues/1382) では [共有 ALB と ECS の接続](../../../../ha-infra/terraform/01_applications/modules/public_alb.tf)、タスクへの直接受信廃止、ALB と公開 Alias の切り替えを実装。[No.4 #1383](https://github.com/kohei-okazaki/work-3g/issues/1383) で [CloudFront と専用 S3](../../../../ha-infra/terraform/01_applications/modules/root_front.tf) を定義した。[No.5 #1384](https://github.com/kohei-okazaki/work-3g/issues/1384) では Dashboard と一般 API で、ALB 経由の HTTPS と内部 HTTP の判定、HSTS、監視経路を実装した。AWS 反映と公開入口の切替は未実施。
+[親 Issue #1293](https://github.com/kohei-okazaki/work-3g/issues/1293) の No.1〜10 について、[実装と担当](tasks.md)、[新旧構成・環境別通信](plan.md)、[料金](cost.md)、[完了条件と検証結果](verification.md)を整理した。[AWS 反映と復旧](../../../../ha-infra/terraform/README.md#https-移行の実行順)は利用者の作業。[セキュリティ指摘](security.md)により配布保留、[実機確認](aws-checks.md)は未実施。
 
 ## 守る境界
 
 - dev の外部経路でログイン情報、Cookie、API キー、健康情報、再設定用トークンを平文で送らない。外部公開は必要なホストだけに絞り、停止中も ECS の直接受信と S3 の匿名読み取りを許さない。
 - [管理画面の要件](../../01_requirements/05_root/要件定義書.md)に従い、管理画面と管理 API は同一サイト内の別 HTTPS オリジンとする。画面の静的ファイルを取得できても管理操作には接続元制限、セッション認証、操作権限、CSRF 検証が必要。
-- [要件トレーサビリティ](../../01_requirements/要件トレーサビリティ.md)の SYS-NFR-002・004・006・008 と[実行環境と運用](../../02_basic-design/09_infrastructure/実行環境と運用.md)を基準とする。[現行の非機能要件](../../01_requirements/00_system/非機能要件.md)は HTTPS 終端を Terraform 管理外としている。No.10 で実装結果に合わせて更新する。SYS-NFR-004 の実装済み表記から実環境の HTTPS 配備は判断できない。
-- SYS-NFR-006 と [Track の要件](../../01_requirements/06_trackapi/要件定義書.md)には独自認証の記述に差がある。[登録 API](../../03_design/06_trackapi/openapi.yaml) の署名検証は維持する。署名不要の疎通確認も dev では外部に出さない。
+- [要件トレーサビリティ](../../01_requirements/要件トレーサビリティ.md)の SYS-NFR-002・004・006・008 と[実行環境と運用](../../02_basic-design/09_infrastructure/実行環境と運用.md)を基準とする。dev の公開入口は Terraform 管理の ALB・CloudFront で TLS を終端する。実際の配備状況は未確認。
+- [Track](../../01_requirements/06_trackapi/要件定義書.md) は内部限定。[登録 API](../../03_design/06_trackapi/openapi.yaml) は Batch の署名・時刻・権限を検証し、署名不要の疎通確認も dev では外部に出さない。
 
 ## 受入条件
 

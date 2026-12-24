@@ -1,5 +1,7 @@
 # ha-track
 
+[dev の公開停止・再開](../ha-infra/terraform/README.md#停止と再開)にかかわらず、Track は ALB・公開 DNS の対象外です。Batch の SG から内部 HTTP 80 で疎通と署名付き登録を個別に確認します。local は HTTP 8086 を使います。
+
 ## 概要
 健康管理アプリで登録した健康情報を連携、蓄積するプロジェクト
 

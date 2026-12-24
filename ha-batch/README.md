@@ -1,5 +1,7 @@
 # ha-batch
 
+dev の単発起動には最新の `batch_run_command` を使います。[内部疎通](../ha-infra/terraform/REFERENCE.md#cloud-map-の内部疎通)で 3 個の SG、両 API の監視と Track の署名付き登録を確認します。ALB 切替前に実行中のジョブを終了し、配布済みの Batch タグを維持します。
+
 ## 概要
 健康管理アプリのバッチプロジェクト
 

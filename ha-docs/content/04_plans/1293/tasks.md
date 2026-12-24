@@ -15,7 +15,7 @@
 - [x] [No.7 #1386](https://github.com/kohei-okazaki/work-3g/issues/1386) Phase 6。Cloud Map・SG と DB クライアントを照合し、署名の成否と ALB 停止時の定義を検証。接続別 TLS の実測は利用者の確認待ち。AC-05。
 - [x] [No.8 #1387](https://github.com/kohei-okazaki/work-3g/issues/1387) Phase 8。[画面配布・ECS 判定と外部設定手順](../../../../ha-infra/cd/README.md)を整備し、[生成物、配布失敗、ALB 有無、希望数 0 を検証](#no8-の確認記録)。AWS 反映なし。配布保留。AC-03・AC-06。
 - [x] [No.9 #1388](https://github.com/kohei-okazaki/work-3g/issues/1388) Phase 9。No.1〜8 の成果を突合し、Terraform Mock、Java・Python・Nuxt、静的解析、認証と公開範囲のレビュー、実機手順を統合。AC-01〜07。[検証結果と残課題](verification.md)を参照。配布保留。
-- [ ] [No.10 #1389](https://github.com/kohei-okazaki/work-3g/issues/1389) Phase 10・7。No.9 後に [運用資料](../../../../ha-infra/terraform/)、各 README、要件・設計・追跡表を最終実装と照合。公式単価と無料枠を確認し月 730・40 時間で再計算。AC-07。
+- [x] [No.10 #1389](https://github.com/kohei-okazaki/work-3g/issues/1389) Phase 10・7。[実行順](../../../../ha-infra/terraform/README.md#https-移行の実行順)・要件・設計・追跡表を最終実装と照合し、[月 730・40 時間の追加料金](cost.md)を再計算。AC-07。[全 Phase の状況](#no10-の確認記録)を参照。配布保留。
 
 ## No.1 の確認記録
 
@@ -184,6 +184,55 @@ Trivy 0.77.0 の標準検査は `python ha-tools/scripts/verification/security.p
 **配布保留。** [セキュリティレビュー](security.md)の公開構成で Trivy が Critical 1・High 2 件（終了 10）、設計書の npm 監査で High 1 件（再検査もグループ終了 1）。例外承認なし。反映前に指摘への対応・再検査と実効権限の確認が必要。利用者が承認した反映後に [A1〜B7 の実機確認票](aws-checks.md)を使用する。全件未実施。
 
 [No.10 #1389](https://github.com/kohei-okazaki/work-3g/issues/1389) には、配布保留の判断と担当別の指摘、再ログインを含む切替・復旧手順、料金の再計算を引き継ぐ。[SYS-NFR-004・006](../../01_requirements/00_system/非機能要件.md) の HTTPS 終端の管理範囲と連携 API の公開・認証条件は、Terraform 管理の共有 ALB・CloudFront、内部限定かつ署名必須の Track と不一致。要件・設計・追跡表の更新は No.10 で行う。
+
+## No.10 の確認記録
+
+2026-12-24、[No.10 #1389](https://github.com/kohei-okazaki/work-3g/issues/1389)。No.9 完了時の `bf924eb7a` を基準に、[受入条件](spec.md#受入条件)と[親の完了条件 20 件](verification.md#親-issue-の完了条件との対応)を再確認した。No.9 で残した条件 1・15・18・19 の資料を整備した。**配布保留、AWS 実機は全件未実施、親 Issue は未クローズ**。以下の「完了」はリポジトリ内の担当範囲を示す。
+
+| Phase | No. | 状況と変更内容 | AWS での残作業 |
+| --- | --- | --- | --- |
+| 0 | 1 | 完了。[新旧構成・環境別通信](plan.md)と責任範囲を確定 | 旧経路の所有者・利用元を照合 |
+| 1 | 2 | 完了。既存公開ゾーン参照、東京・米国東部の ACM と検証 CNAME | ドメインの委任、名前・期限・更新適格性を確認 |
+| 2・3 | 3 | 完了。共有 ALB、リスナー、転送・拒否ルール、TG、Alias、ALB・Batch の SG、ECS 関連付け。タスクの直接受信規則を削除 | 実 plan、旧受信の閉鎖、許可元・拒否・正常性を確認 |
+| 4 | 4 | 完了。管理画面専用 S3・鍵・ポリシー、OAC、Function、応答ヘッダー、Distribution、A・AAAA Alias | 配布権限の確認と旧 Website・匿名許可の閉鎖 |
+| 5 | 5・6 | 完了。専用ポート、転送情報、認証、HSTS、Cookie、メール、管理画面の Origin・CORS・CSRF | ブラウザーから公開名でログインと再認証を確認 |
+| 6 | 7 | 完了。Cloud Map、内部 HTTP と署名、RDS の TLS と暗号化を照合 | 3 サービスの名前解決と接続ごとの TLS 実測 |
+| 7 | 3・10 | 完了。[停止・再開](../../../../ha-infra/terraform/README.md#停止と再開)と[料金比較](cost.md) | 課金対象を請求明細と照合。承認後に復旧試験 |
+| 8 | 8 | 完了。ECS 配布判定、管理画面の生成・配布・無効化と [IAM 差分](../../../../ha-infra/cd/README.md) | 管理者がジョブ・ロール・変数・トリガーを設定 |
+| 9 | 9 | 完了。ローカル・モック試験と[セキュリティレビュー](security.md)。配布条件未達 | [A1〜B7](aws-checks.md)を実施し証跡と判定を記録 |
+| 10 | 10 | 完了。運用資料、各 README、設定例の注記、要件・設計・追跡表を最終定義に合わせた | 反映・承認と親の完了判断は利用者が行う |
+
+### 最終差分と利用者の作業
+
+- `44665f0fb` から No.9 までの dev 入力は [証明書 5、ALB と公開制御 6、画面 2](plan.md#公開設定一覧) を追加。旧公開 CIDR 3 入力は空文字だけを許可する。URL の既定値・検証と Track の許可ホストを見直した。[dev 出力](../../../../ha-infra/terraform/REFERENCE.md#公開設定の入力と観測点)は 11 件追加、旧 CIDR 3 件とタスク公開 URL コマンド 2 件を廃止。No.10 の設定例はコメントのみ変更し、リソース、既定値、依存、local のポートは変更していない。
+- [共通要件](../../01_requirements/00_system/非機能要件.md) SYS-NFR-002・004・006・008・009 と[追跡表](../../01_requirements/要件トレーサビリティ.md)で、Terraform の TLS 終端、内部限定の Track 署名、停止・復旧を明確にした。TRACK-FR-004 は[内部の疎通応答](../../03_design/06_trackapi/設計書_6.1.疎通確認.md)。Track の ALB 登録は対象外。
+- 利用者は[手順の入口](../../../../ha-infra/README.md#dev-の-https-移行)から準備・新規または既存移行・手動配布・正常性確認・停止と再開を順に確認する。CD と Terraform を直列化し、復旧版、停止告知、再ログインを準備する。正規 HTTPS の復旧先がなければ公開停止を続ける。実機確認の判定は成功・失敗・未実施・対象外に分ける。
+
+### 検証と保留事項
+
+| 対象 | 実行内容と結果 |
+| --- | --- |
+| Terraform | [隔離手順](verification.md#terraform-と静的生成)の `terraform fmt -check -recursive`、例を .tfvars として書式確認、`bash ha-tools/scripts/verification/terraform.sh --verbose 01_applications`、Mock の `terraform test` 65 件成功。ALB 差分検査は停止・再開各 16 資源、置換 0 |
+| 設定例 | [dev 設定例の検証](../../../../ha-infra/terraform/REFERENCE.md#dev-設定例の検証)で `bash ha-infra/terraform/01_applications/modules/tests/dev_example.sh` を実行。初回、証明書、DNS 公開前、公開、任意 API、Alias 撤去、停止、再開、DNS 復旧の独立した plan 9 件で出力が一致。負の対照として隔離コピーの環境ドメインだけを変更すると、非公開初回を除く 8 件が期待どおり失敗。実 State の差分は未確認 |
+| 資料 | dev 入力 48・出力 72 と例の 45 項目、コマンドと設定名を照合。Terraform 資料の Bash 例 36 件は `bash -n` で構文のみ検査。新旧 Mermaid 2 図をローカル Chromium で描画。`npm --prefix ha-docs test` 14 件成功。[料金](cost.md)の公式単価と時間・数量から小計と合計を再計算 |
+| レビュー | `bf924eb7a` に対する文書・設定例・設定例テストの差分を確認。直接受信・匿名読取への復旧、実値の追記、公開スイッチや品質条件の緩和なし。実効権限と外部の構成は未確認。アプリ・契約は変更せず、No.9 の機能試験結果と WebKit 2 件の再発調査を引き継ぐ |
+
+[検査手順](security.md#機械検査とリリース条件)で再検査した。件数は Critical / High / Medium / Low / 不明。条件の異なる構成を合算しない。レポートは `target/security/` 以下。
+
+| 検査と対象 | 件数 | 終了コード | レポート |
+| --- | --- | ---: | --- |
+| Trivy 0.77.0 既定 01_applications | 0 / 0 / 6 / 14 / 0 | 0 | `01_applications.json`、XML |
+| 同 02_analytics | 0 / 0 / 0 / 1 / 0 | 0 | `02_analytics.json`、XML |
+| 同 CloudFormation | 0 / 0 / 1 / 3 / 0 | 0 | `cloudformation.json`、XML |
+| 同 ALB・両 API・CloudFront 有効 | 1 / 2 / 7 / 15 / 0 | 10 | `issue1389-on.json` |
+| npm 管理画面 | 0 / 0 / 0 / 0 / 0 | グループ 1 | `ha-root-front.json`、XML |
+| npm 設計書 | 0 / 1 / 0 / 0 / 0 | グループ 1 | `ha-docs.json`、XML |
+
+WSL で Trivy が見つからなかった初回の検査は失敗。Windows の指定版で再実行した。公開時 25 件は No.9 と ID・重要度・対象が一致。HTTP リスナー、インターネット向け ALB、WAF 未設定、設計書の es-toolkit に対する [S1〜S4](security.md#セキュリティ上の指摘) は未解決。修正と再検査、または規定に沿った期限・承認者付きの例外判断が必要。例外承認・期限設定なし。S5 の IAM と S6 の内部通信・DB・State の確認も引き継ぐ。
+
+ローカルミラーを使った Terraform の初期化では Linux amd64 用だけのロックファイルを生成した。AWS Provider 6.75.0 の ZIP の SHA-256 を公式レジストリと照合し、一致を確認した。検証用のロックファイルは実環境に渡さない。
+
+[NAT Gateway、WAF、内部 TLS、DB 証明書の身元検証等](spec.md#対象外と残るリスク)は別途費用と要件を評価する。管理画面フッターの資料サイトの HTTP リンクは外部管理者に正規 HTTPS URL を確認する。ドメイン購入・実 State 参照・変更、AWS 反映、実データの使用、配布・実機試験は行っていない。
 
 ## 利用者による AWS 確認
 
