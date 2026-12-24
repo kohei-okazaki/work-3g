@@ -61,7 +61,7 @@ root_api_allowed_cidrs = [] # 管理者ブラウザーの出口 IPv4 CIDR。空�
 enable_public_api      = false
 api_allowed_cidrs      = []
 
-track_django_allowed_hosts   = ""
+track_django_allowed_hosts = "" # Cloud Map 名のみ。追加時も内部名を含め、空白なしでカンマ区切りにする
 
 # 公開証明書を準備してから管理画面用の専用 S3 と CloudFront を作成する。
 # 配布・疎通確認後に Alias を公開する。停止時もデータを保持するため enable_root_front は維持する。

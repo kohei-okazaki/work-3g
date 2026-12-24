@@ -18,6 +18,8 @@
 未設定時はlocalで認証失敗、dev/prdで起動失敗になる。
 署名の組み立て、サイズ、時刻、エラー応答は[連携API設計](../ha-docs/content/03_design/06_trackapi/設計書_6.0.健康情報連携API.md)を参照する。
 
+dev では Batch から [Cloud Map 経由](../ha-infra/terraform/REFERENCE.md#cloud-map-の内部疎通)の HTTP 80 で受ける。Terraform の `track_django_allowed_hosts` が空なら `DJANGO_ALLOWED_HOSTS` は内部名だけになる。明示する場合も内部名を含める。local の Compose は従来どおり `http://ha-track:8086/api/healthinfo/` を使用する。
+
 ## ログ
 - 文字コード：UTF-8。正常時は件数、保存失敗時は明細位置と例外の型だけを記録する。
 

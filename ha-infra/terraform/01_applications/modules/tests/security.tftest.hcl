@@ -27,6 +27,9 @@ mock_provider "aws" {
   mock_resource "aws_ecs_task_definition" {
     defaults = { arn = "arn:aws:ecs:ap-northeast-1:123456789012:task-definition/example:1" }
   }
+  mock_resource "aws_db_instance" {
+    defaults = { address = "db.example.test", port = 3306 }
+  }
   mock_resource "aws_s3_bucket" {
     defaults = { arn = "arn:aws:s3:ap-northeast-1:123456789012:test" }
   }
@@ -132,6 +135,41 @@ run "secure_defaults" {
 
   assert {
     condition = (
+      !aws_db_instance.database.publicly_accessible &&
+      aws_db_instance.database.vpc_security_group_ids == toset([aws_security_group.db.id]) &&
+      aws_db_instance.database.db_subnet_group_name == aws_db_subnet_group.database.name &&
+      aws_db_subnet_group.database.subnet_ids == toset(aws_subnet.private_db[*].id) &&
+      alltrue([for source, rule in {
+        app     = aws_security_group_rule.db_from_app
+        bastion = aws_security_group_rule.db_from_bastion[0]
+        } : rule.type == "ingress" && rule.security_group_id == aws_security_group.db.id &&
+        rule.source_security_group_id == (source == "app" ? aws_security_group.shared_db_client.id : aws_security_group.bastion[0].id) &&
+        rule.protocol == "tcp" && rule.from_port == 3306 && rule.to_port == 3306
+      ])
+    )
+    error_message = "非公開 RDS の MySQL 受信はアプリ用 SG と有効な踏み台の SG に限定してください。"
+  }
+
+  assert {
+    condition = (
+      alltrue([for name, env in {
+        dashboard = one(jsondecode(aws_ecs_task_definition.dashboard.container_definitions)).environment
+        api       = one(jsondecode(aws_ecs_task_definition.api.container_definitions)).environment
+        root_api  = one(jsondecode(aws_ecs_task_definition.root_api.container_definitions)).environment
+        batch     = one(jsondecode(aws_ecs_task_definition.batch.container_definitions)).environment
+        } : one([for e in env : e.value if e.name == "SPRING_DATASOURCE_URL"]) == "jdbc:mysql://db.example.test:3306/work3g?sslMode=REQUIRED&serverTimezone=Asia/Tokyo" &&
+        one([for e in env : e.value if e.name == "SPRING_FLYWAY_ENABLED"]) == tostring(name == "dashboard") &&
+        !anytrue([for e in env : contains(["SPRING_FLYWAY_URL", "SPRING_FLYWAY_USER", "SPRING_FLYWAY_PASSWORD"], e.name)])
+      ]) &&
+      alltrue([for cmd in [output.db_connect_command, output.db_create_database_command] :
+        startswith(cmd, "mysql --ssl-mode=REQUIRED -h db.example.test -P 3306 ")
+      ])
+    )
+    error_message = "4 タスクと運用 CLI で RDS の TLS を必須にし、Dashboard のみ同じ接続設定で Flyway を有効にしてください。"
+  }
+
+  assert {
+    condition = (
       aws_kms_key.app_data.enable_key_rotation &&
       one(aws_s3_bucket_server_side_encryption_configuration.app_data.rule).apply_server_side_encryption_by_default[0].kms_master_key_id == aws_kms_key.app_data.arn &&
       alltrue([for p in [aws_iam_role_policy.batch_task_aws_access_policy, aws_iam_role_policy.root_api_task_aws_access_policy] :
@@ -145,18 +183,24 @@ run "secure_defaults" {
 run "deployed_images" {
   command = apply
   variables {
-    dashboard_desired_count  = 1
-    api_desired_count        = 1
-    allow_dev_bucket_cleanup = true
+    dashboard_desired_count    = 1
+    api_desired_count          = 1
+    allow_dev_bucket_cleanup   = true
+    track_django_allowed_hosts = "other.example.test,ha-track.healthinfo-app-dev.local"
   }
   assert {
     condition = (
       length(aws_instance.bastion) == 0 && output.bastion_instance_id == null && output.bastion_ssm_command == null &&
+      length(aws_security_group_rule.db_from_bastion) == 0 &&
       aws_ecs_service.dashboard.desired_count == 1 && aws_ecs_service.api.desired_count == 1 &&
       aws_ecs_service.root_api.desired_count == 0 && aws_ecs_service.track.desired_count == 0 &&
       output.analytics_inputs.source_kms_key_arn == run.bootstrap.analytics_inputs.source_kms_key_arn
     )
     error_message = "初期設定後は踏み台を解放し、指定したサービスだけ起動して共用 S3 の鍵を維持してください。"
+  }
+  assert {
+    condition     = one([for e in one(jsondecode(aws_ecs_task_definition.track.container_definitions)).environment : e.value if e.name == "DJANGO_ALLOWED_HOSTS"]) == var.track_django_allowed_hosts
+    error_message = "Cloud Map 名を含む明示的な許可リストを Track に引き渡してください。"
   }
   assert {
     condition = (
@@ -168,6 +212,22 @@ run "deployed_images" {
     )
     error_message = "常駐サービスの配布済みタグと Batch の指定タグを維持してください。"
   }
+}
+
+run "reject_missing_track_internal_host" {
+  command = plan
+  variables {
+    track_django_allowed_hosts = "other.example.test"
+  }
+  expect_failures = [var.track_django_allowed_hosts]
+}
+
+run "reject_unrestricted_track_hosts" {
+  command = plan
+  variables {
+    track_django_allowed_hosts = "ha-track.healthinfo-app-dev.local,*"
+  }
+  expect_failures = [var.track_django_allowed_hosts]
 }
 
 run "reject_other_repository" {

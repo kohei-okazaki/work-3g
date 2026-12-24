@@ -5,13 +5,19 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.client.RestClient;
 
 import com.sun.net.httpserver.HttpServer;
 
+import jp.co.ha.business.io.file.properties.HealthInfoProperties;
 import jp.co.ha.common.web.api.ApiConnectInfo;
 
 /**
@@ -20,6 +26,39 @@ import jp.co.ha.common.web.api.ApiConnectInfo;
  * @version 1.0.0
  */
 public class ActuatorHealthCheckClientTest {
+
+    /** dev の設定を読み込み、公開用のホストやポートを経由せずに内部 API を利用することを確認する。 */
+    @Test
+    void resolvesCloudMapEndpointsWithoutAlb() {
+        new ApplicationContextRunner()
+                .withInitializer(new ConfigDataApplicationContextInitializer())
+                .withUserConfiguration(InternalApiConfig.class)
+                .withPropertyValues("spring.profiles.active=dev",
+                        "HEALTHINFO_API_URL=http://ha-api.healthinfo-app-dev.local/api/",
+                        "ROOT_API_URL=http://ha-root.healthinfo-app-dev.local/api/root/",
+                        "HEALTHINFO_TRACK_API_URL=http://ha-track.healthinfo-app-dev.local/api/")
+                .run(context -> {
+                    var properties = context.getBean(HealthInfoProperties.class);
+                    assertEquals("http://ha-api.healthinfo-app-dev.local/api/",
+                            properties.healthInfoApiUrl());
+                    assertEquals("http://ha-track.healthinfo-app-dev.local/api/",
+                            properties.trackApiUrl());
+                    assertEquals("http://ha-api.healthinfo-app-dev.local/actuator/health/liveness",
+                            ActuatorHealthCheckClient.livenessUrl(properties.healthInfoApiUrl()));
+                    assertEquals("http://ha-root.healthinfo-app-dev.local/actuator/health/liveness",
+                            ActuatorHealthCheckClient.livenessUrl(properties.rootApiUrl()));
+                });
+    }
+
+    /**
+     * ジョブと DB を起動せずに Batch の接続設定だけをバインドする。
+     *
+     * @version 1.0.0
+     */
+    @TestConfiguration(proxyBeanMethods = false)
+    @EnableConfigurationProperties(HealthInfoProperties.class)
+    public static class InternalApiConfig {
+    }
 
     /**
      * HTTP 200 と厳密な UP の組み合わせを成功とし、応答の HTTP ステータスを記録することを確認する。

@@ -228,6 +228,24 @@ class HealthInfoAPIViewTest(SimpleTestCase):
             self.assertNotIn(sensitive, str(logs.output))
 
     @patch("api.views.put_dynamo_db")
+    @override_settings(ALLOWED_HOSTS=["ha-track.healthinfo-app-dev.local"])
+    def test_cloud_map_host_and_batch_signature_are_both_required(self, put):
+        self.assertEqual("/api/healthinfo/", reverse("healthinfo"))
+        payload = self._payload()
+        self.client.defaults["HTTP_HOST"] = "other.example.test"
+        self.assertEqual(400, signed_post(self.client, payload).status_code)
+
+        self.client.defaults["HTTP_HOST"] = "ha-track.healthinfo-app-dev.local"
+        invalid = signed_post(self.client, payload, key=TEST_KEY[::-1])
+        self.assertEqual(401, invalid.status_code)
+        put.assert_not_called()
+
+        response = signed_post(self.client, payload)
+        self.assertEqual(200, response.status_code)
+        self.assertEqual(0, response.data["result"])
+        put.assert_called_once()
+
+    @patch("api.views.put_dynamo_db")
     def test_missing_invalid_and_expired_signatures_never_write(self, put):
         path = reverse("healthinfo")
         payload = self._payload()

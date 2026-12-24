@@ -261,7 +261,7 @@ variable "track_public_allowed_cidr" {
 }
 
 variable "track_django_allowed_hosts" {
-  description = "ha-trackのDjango ALLOWED_HOSTS（カンマ区切り）。空の場合はCloud Mapホスト名を使用します。"
+  description = "Track の許可ホスト（カンマ区切り）。空なら Cloud Map 名だけを許可し、指定時も内部名を必須とします。"
   type        = string
   default     = ""
 }

@@ -96,6 +96,8 @@ existing_cloudfront_certificate_arn = ""
 
 一般 API と管理 API の 80 は Cloud Map 専用。管理 API の内部通信は Batch の監視に限定する。dev の追加コネクター（8081、8082）は ALB の SG からだけ許可する。対応イメージとタスク定義を揃え、既存のターゲットグループがある場合はポート変更に伴う置換と登録順を確認する。ALB を停止しても内部ポート、タスクの待受、メール用 URL は変えない。
 
+切替前後に [Cloud Map の内部疎通](REFERENCE.md#cloud-map-の内部疎通)を確認する。Track は非公開のまま、`track_django_allowed_hosts` は原則空にする。既存の明示値があれば、Batch の接続先と一致する内部名が含まれ、全許可の `*` がないことを確認する。
+
 - `APP_ALB_HOST` はサービスごとの公開 FQDN、`APP_ALB_SUBNETS` は ALB を配置するサブネットの CIDR、`APP_ALB_PORT` は一般 API が 8081、管理 API が 8082。ALB の X-Forwarded-For は append、クライアントポートなしを維持する。公開名なしでは監視以外の公開要求を拒否する。
 - `HEALTHINFO_DASHBOARD_URL` は `https://dashboard.<environment_domain>/`。ドメイン設定後は `health_info_dashboard_url` を空にするか同じ URL を指定する。移行中にドメイン未設定で明示する場合も HTTPS の DNS 名と末尾の / が必要。未設定時はリンク付きメールを送らない。ALB 停止前に通知処理を止め、再開時はリンクの期限を確認する。
 - 公開後にログイン・失効・ログアウトの Location が公開 HTTPS または同一サイトの相対パスであること、Cookie の Secure・HttpOnly・SameSite=Lax、HSTS の `max-age=86400`、CSRF 不一致の拒否を確認する。一般 API では許可元から Api-Key で疎通を確認し、内部 80 では偽の転送情報を付けてもリダイレクトや HSTS、セッション発行がないことを確認する。
@@ -442,6 +444,8 @@ aws ssm start-session --target "$BASTION_ID" \
 
 以下は既定のマスターユーザ名 `healthapp_master` の例。変更している場合はtfvarsの値に合わせる。
 パスワードには事前にParameter Storeへ登録したRDSマスターパスワードを入力する。
+
+マスターとアプリ用ユーザーの**それぞれの接続直後**に[セッションの TLS 確認](REFERENCE.md#実機での判定)を行う。確認できるまで初期設定を進めない。起動時 Flyway と Java 4 タスクも個別に確認する。
 
 ```bash
 docker run --rm -it --network host mysql:9.7.4 \

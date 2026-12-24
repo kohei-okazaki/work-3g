@@ -12,7 +12,7 @@
 - [x] [No.4 #1383](https://github.com/kohei-okazaki/work-3g/issues/1383) Phase 4。専用 S3・OAC・CloudFront・Alias を定義し、[SPA](../../../../ha-root-front/) の直リンク、欠落資材、ALB 非依存性をローカルで確認。配布保留。AC-01・AC-03・AC-06。
 - [x] [No.5 #1384](https://github.com/kohei-okazaki/work-3g/issues/1384) Phase 5。No.3 後に Dashboard、API、共通設定を変更。信頼外の Host・転送ヘッダー、Cookie、メール URL、ヘルスチェック、local の HTTP をテスト。AC-04・AC-05。
 - [x] [No.6 #1385](https://github.com/kohei-okazaki/work-3g/issues/1385) Phase 5。管理画面と管理 API の URL、ALB の 8082 と内部監視の 80、CORS、セッション更新・失効、CSRF、再ログインを検証。配布保留。AC-04・AC-05。
-- [ ] [No.7 #1386](https://github.com/kohei-okazaki/work-3g/issues/1386) Phase 6。No.3 後に Cloud Map、SG、Batch、Track、RDS・Flyway・運用ツールを再照合。署名拒否と接続ごとの TLS を確認。AC-05。
+- [x] [No.7 #1386](https://github.com/kohei-okazaki/work-3g/issues/1386) Phase 6。Cloud Map・SG と DB クライアントを照合し、署名の成否と ALB 停止時の定義を検証。接続別 TLS の実測は利用者の確認待ち。AC-05。
 - [ ] [No.8 #1387](https://github.com/kohei-okazaki/work-3g/issues/1387) Phase 8。No.4・6・7 後に [CD](../../../../ha-infra/cd/) と外部アクションを調整。S3 配布・無効化の順序、失敗時の停止、[ECS 配布テスト](../../../../ha-infra/cd/test_deploy_ecs.py)を確認。AC-03・AC-06。
 - [ ] [No.9 #1388](https://github.com/kohei-okazaki/work-3g/issues/1388) Phase 9。No.1〜8 の成果を突合し、Terraform Mock、Java・Python・Nuxt、静的解析、認証と公開範囲のレビュー、実機手順を統合。AC-01〜07。
 - [ ] [No.10 #1389](https://github.com/kohei-okazaki/work-3g/issues/1389) Phase 10・7。No.9 後に [運用資料](../../../../ha-infra/terraform/)、各 README、要件・設計・追跡表を最終実装と照合。公式単価と無料枠を確認し月 730・40 時間で再計算。AC-07。
@@ -133,6 +133,37 @@ Trivy 0.77.0 の結果。既定は `python3 ha-tools/scripts/verification/securi
 
 **配布保留**。有効時の 25 件は重要度・検査 ID・対象資源すべて変更前と一致。HTTP リスナー（AWS-0054）は初回平文通信のリスクがあるため管理画面は初回から HTTPS を使用する。公開 ALB（AWS-0053）は送信元・Host・パスで制限する。CloudFront の WAF 未設定（AWS-0011）は No.4 と同じで過剰な要求と配信費用のリスクが残る。親 Issue の方針に関わるため今回の変更で解消していない。Medium・Low は No.2・4 と同じ対象で、データ保護、監視、アクセスログの保持方針と計算 API の公開範囲を AWS 反映前に再評価する。例外承認・承認者・期限は未設定。対応または正式な例外判断と再検査まで配布を再開しない。
 
+## No.7 の確認記録
+
+2026-12-24 に `bccb20c4a` を基準に AC-05 を確認した。[通信経路](plan.md#no7-内部経路の照合結果)と [RDS クライアント一覧](../../../../ha-infra/terraform/REFERENCE.md#rds-の接続元と-tls-確認)を参照。既定値の内部 URL・ポート、SG、RDS、署名方式、local Compose に変更はない。既存の `track_django_allowed_hosts` の検証だけを追加した。内部名を含まない上書きで Batch が拒否されるため、空欄または内部名を含む限定リストを使用する。新たな AWS リソース、変数、利用料金は発生しない。
+
+| 対象 | 実行内容と結果 |
+| --- | --- |
+| Terraform | 1.17.3、AWS Provider 6.75.0（公式 SHA-256 と照合）、TFLint 0.66.0。`bash ha-tools/scripts/verification/terraform.sh --verbose 01_applications`、テストと tfvars 例の書式検査に成功。実値と backend を持ち込まない[隔離コピー](../../../../ha-infra/terraform/REFERENCE.md)の `terraform test` は 62 件成功。修正前に内部名欠落の拒否テストが失敗し、修正後は明示リストの受理・内部名欠落と全許可の拒否を確認 |
+| 通信・DB の保護 | [ALB 停止](../../../../ha-infra/terraform/01_applications/modules/tests/public_alb.tftest.hcl)でプライベート DNS、サービスごとの登録先、タスク定義の URL、Track の待受と署名鍵参照、送信元・宛先 SG と Batch 起動例を確認。[SG 送信](../../../../ha-infra/terraform/01_applications/modules/tests/egress.tftest.hcl)と[セキュリティ設定](../../../../ha-infra/terraform/01_applications/modules/tests/security.tftest.hcl)で RDS の非公開・暗号化、踏み台の有無、JDBC・CLI の TLS 必須と Flyway の有効範囲を確認 |
+| Java | JDK 25、Spring Boot 4.2.0、Connector/J 26.10.0、Flyway 12.11.0。隔離コピーで `bash ha-tools/scripts/verification/java.sh --verbose ha-batch ha-api ha-root-api` は依存先を含む 904 件成功、スキップ 0。Checkstyle・SpotBugs の新規指摘 0。Batch は 68 件、JaCoCo 行 91.27%、分岐 87.38%。[dev の接続先と監視パス](../../../../ha-batch/src/test/java/jp/co/ha/batch/healthcheck/ActuatorHealthCheckClientTest.java)を確認 |
+| Dashboard 追加検証 | 別の隔離コピーで `mvn -f ha-pom/pom.xml -pl :ha-dashboard -am test -P local -Dtest=AlbRequestFilterTest,DbArchitectureTest,BusinessPropertyConfigTest,HealthSubmissionServiceTest,HealthInfoRegistrationServiceTest,ApplicationStartupTest` は 40 件成功、スキップ 0。上記と重なる依存先 33 件に加え、登録先 URL・一時キー・失敗時の挙動 5 件と専用 MySQL での Flyway・起動 2 件を確認 |
+| Track | Python 3.14.11、Django 5.2.20、DRF 3.18.3。`bash ha-tools/scripts/verification/python.sh --verbose ha_track` で Ruff、書式、Django check、33 件成功、スキップ 0、カバレッジ 91%。[連携テスト](../../../../ha_track/api/tests.py)で未許可 Host は 400、不正署名は 401、どちらも書き込みなし。正しい署名は 200 |
+| Java → Track の追加確認 | 一時検証用プログラムで Batch の Processor と Java の署名クライアントから Django の dev 設定へ送信。内部名を検証 JVM 内だけでループバックに割り当て、動的ポート、使い捨て鍵、架空の明細、保存先モックを使用。異なる鍵で 401・Java 側失敗、正しい鍵で 200・成功、保存呼び出しは計 1 回。AWS・実データの使用なし |
+
+### No.7 の IaC 検査と引き継ぎ
+
+Trivy 0.77.0 の標準検査は `python ha-tools/scripts/verification/security.py iac`。有効時は No.6 と同じ合成入力で `trivy config` を実行した。レポートは `target/security/`。条件別の件数は合算しない。
+
+| 対象 | Critical | High | Medium | Low | 不明 | 終了 | レポート |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 既定 01_applications | 0 | 0 | 6 | 14 | 0 | 0 | 01_applications.json・xml |
+| 既定 02_analytics | 0 | 0 | 0 | 1 | 0 | 0 | 02_analytics.json・xml |
+| 既定 CloudFormation | 0 | 0 | 1 | 3 | 0 | 0 | cloudformation.json・xml |
+| ALB・CloudFront 有効、変更前 | 1 | 2 | 7 | 15 | 0 | 10 | issue1386-before.json |
+| 同、変更後 | 1 | 2 | 7 | 15 | 0 | 10 | issue1386-on.json |
+
+**配布保留を継続。** 変更前後で重要度、検査 ID、ファイル、対象リソースは一致。HTTP リスナー（AWS-0054）、公開 ALB（AWS-0053）、CloudFront の WAF 未設定（AWS-0011）が残る。既定の Medium・Low も No.2 と同じ対象で、DB の保護・監視等は反映前に再評価する。今回の修正は接続先の検証に限定し、上記指摘の修正・例外承認・期限設定はない。No.6 のリスクと緩和策を引き継ぎ、対処または正式な例外判断と再検査まで配布しない。
+
+- No.8 は配布済みリビジョンの内部 URL、Track の許可ホスト・署名鍵参照、既存の Batch 起動設定に 3 個の SG があることを確認する。
+- No.9 は下表の実機確認を統合する。AWS、実 DB、State にアクセスしていないため、DNS・ENI、通信経路、実セッションの TLS、管理外クライアントは未確認。
+- No.10 は [SYS-NFR-004・006](../../01_requirements/00_system/非機能要件.md) の「Terraform 管理外での HTTPS 終端」「連携 API の認証不要・公開可能」を、現行の共有 ALB と内部限定の [Track 署名検証](../../01_requirements/06_trackapi/要件定義書.md)に合わせる。内部 HTTP と RDS の接続先検証は後続課題。
+
 ## 利用者による AWS 確認
 
 全行 **未実施**。No.1 はリポジトリ調査のみ。利用者は反映前に管理権限、対象アカウントとリージョン、変更時間帯、旧版の復旧可否を確認する。反映後の検証には専用のテスト環境と架空データを使う。成功・失敗・未実施・対象外と時刻、対象版、応答コードを残し、認証値、メール本文、健康情報、秘密値は記録しない。
@@ -145,5 +176,5 @@ Trivy 0.77.0 の結果。既定は `python3 ha-tools/scripts/verification/securi
 | 公開時 2・3 | DNS とブラウザの証明書を確認。機密情報なしで 80 の転送先、許可元・許可外、未知 Host、非公開 API、タスク直接受信の遮断を確認 | 各 Alias が意図した入口を指し証明書が有効。既知・許可先のみ HTTPS へ遷移。拒否対象はアプリに到達せず、Track に公開 DNS なし |
 | 公開時 3・5・6 | ターゲット状態とヘルス応答、ブラウザのログイン・更新・再読込・ログアウト、通知リンク、Cookie 属性、preflight、CSRF 異常を確認 | 全対象が healthy、監視は 200。混在コンテンツや HTTP への逆戻りなし。許可外 Origin・不正更新・失効済みセッションは拒否 |
 | 配布時 4・8 | SPA の深い URL と欠落 JS を開き、同じファイルを匿名で S3 と旧 Website から取得できないこと、配布後の版を確認 | 正規ルートだけ表示。旧経路は閉鎖。キャッシュ更新失敗なら配布を止めて旧版に復旧 |
-| 内部 7 | VPC 内で名前解決と登録・死活確認・署名拒否を検証。各 DB クライアントの同一接続で `SHOW SESSION STATUS LIKE 'Ssl_cipher'` 相当を確認 | プライベート IP 経由、署名不正は拒否。TLS 暗号スイートが空なら中止。CLI の結果を JDBC の証跡に流用しない |
+| 内部 7 | [内部疎通](../../../../ha-infra/terraform/REFERENCE.md#cloud-map-の内部疎通)と[接続ごとの TLS](../../../../ha-infra/terraform/REFERENCE.md#実機での判定)を確認 | プライベート IP 経由、署名不正は拒否。TLS 版・暗号スイートが空なら中止。CLI の結果を JDBC の証跡に流用しない |
 | 停止・再開 3・9 | ALB を外した後の DNS・SG・Cloud Map・画面を確認。再開前に ACM の更新適格性と期限、再開後に新 ALB とセッションを確認 | OFF では内部通信と静的配信を維持し、外部 API は停止。再開時は正常なターゲットと正規 URL で再ログインできる |

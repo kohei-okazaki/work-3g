@@ -76,9 +76,6 @@ mock_provider "aws" {
   mock_resource "aws_iam_role" {
     defaults = { arn = "arn:aws:iam::123456789012:role/example" }
   }
-  mock_resource "aws_service_discovery_service" {
-    defaults = { arn = "arn:aws:servicediscovery:ap-northeast-1:123456789012:service/srv-example" }
-  }
   mock_resource "aws_ecs_task_definition" {
     defaults = { arn = "arn:aws:ecs:ap-northeast-1:123456789012:task-definition/example:1" }
   }
@@ -109,6 +106,20 @@ mock_provider "aws" {
       JSON
     }
   }
+}
+
+# 登録先の取り違えも検出できるよう、Cloud Map の ARN をサービス別にする。
+override_resource {
+  target = aws_service_discovery_service.api
+  values = { arn = "arn:aws:servicediscovery:ap-northeast-1:123456789012:service/srv-api" }
+}
+override_resource {
+  target = aws_service_discovery_service.root_api
+  values = { arn = "arn:aws:servicediscovery:ap-northeast-1:123456789012:service/srv-root" }
+}
+override_resource {
+  target = aws_service_discovery_service.track
+  values = { arn = "arn:aws:servicediscovery:ap-northeast-1:123456789012:service/srv-track" }
 }
 
 override_resource {
@@ -358,6 +369,65 @@ run "stop_alb" {
       ])
     )
     error_message = "停止時は ALB 専用資源と関連付けだけを解除し、希望数と外向き IP を維持してください。"
+  }
+
+  assert {
+    condition = (
+      aws_service_discovery_private_dns_namespace.app.vpc == aws_vpc.main.id &&
+      aws_service_discovery_private_dns_namespace.app.name == "healthinfo-app-dev.local" &&
+      alltrue([for name, route in {
+        ha-api   = { dns = aws_service_discovery_service.api, service = aws_ecs_service.api }
+        ha-root  = { dns = aws_service_discovery_service.root_api, service = aws_ecs_service.root_api }
+        ha-track = { dns = aws_service_discovery_service.track, service = aws_ecs_service.track }
+        } : route.dns.name == name && route.dns.dns_config[0].namespace_id == aws_service_discovery_private_dns_namespace.app.id &&
+        one(route.dns.dns_config[0].dns_records).type == "A" &&
+        one(route.service.service_registries).registry_arn == route.dns.arn
+      ])
+    )
+    error_message = "ALB 停止中も一般 API・管理 API・Track を VPC 内の対応する Cloud Map 名に登録してください。"
+  }
+
+  assert {
+    condition = (
+      alltrue([for task in [aws_ecs_task_definition.dashboard, aws_ecs_task_definition.batch] :
+        one([for e in one(jsondecode(task.container_definitions)).environment : e.value if e.name == "HEALTHINFO_API_URL"]) == "http://ha-api.healthinfo-app-dev.local/api/"
+      ]) &&
+      one([for e in one(jsondecode(aws_ecs_task_definition.batch.container_definitions)).environment : e.value if e.name == "ROOT_API_URL"]) == "http://ha-root.healthinfo-app-dev.local/api/root/" &&
+      one([for e in one(jsondecode(aws_ecs_task_definition.batch.container_definitions)).environment : e.value if e.name == "HEALTHINFO_TRACK_API_URL"]) == "http://ha-track.healthinfo-app-dev.local/api/" &&
+      one([for e in one(jsondecode(aws_ecs_task_definition.track.container_definitions)).environment : e.value if e.name == "DJANGO_ALLOWED_HOSTS"]) == "ha-track.healthinfo-app-dev.local" &&
+      contains(one(jsondecode(aws_ecs_task_definition.track.container_definitions)).command, "0.0.0.0:80") &&
+      alltrue([for task in [aws_ecs_task_definition.batch, aws_ecs_task_definition.track] :
+        one([for s in one(jsondecode(task.container_definitions)).secrets : s.valueFrom if s.name == "TRACK_SIGNING_KEY"]) == local.track_signing_key_parameter_arn
+      ])
+    )
+    error_message = "内部 HTTP の接続先、Track の待受・許可ホスト、Batch と Track の署名鍵参照を維持してください。"
+  }
+
+  assert {
+    condition = (
+      alltrue([for service in [aws_ecs_service.dashboard, aws_ecs_service.api, aws_ecs_service.root_api] :
+        contains(service.network_configuration[0].security_groups, aws_security_group.shared_db_client.id) &&
+        contains(service.network_configuration[0].security_groups, aws_security_group.internal_app_client.id)
+      ]) &&
+      contains(aws_ecs_service.dashboard.network_configuration[0].security_groups, aws_security_group.dashboard_ingress.id) &&
+      contains(aws_ecs_service.api.network_configuration[0].security_groups, aws_security_group.api_task.id) &&
+      contains(aws_ecs_service.root_api.network_configuration[0].security_groups, aws_security_group.root_api_task.id) &&
+      aws_ecs_service.track.network_configuration[0].security_groups == toset([aws_security_group.track_task.id]) &&
+      strcontains(output.batch_run_command, "securityGroups=[${aws_security_group.shared_db_client.id},${aws_security_group.internal_app_client.id},${aws_security_group.batch_client.id}]")
+    )
+    error_message = "Batch は専用 SG と HTTP・DB 送信用 SG で起動し、Track に DB 接続権を付与しないでください。"
+  }
+
+  assert {
+    condition = alltrue([for route in [
+      { rule = aws_security_group_rule.api_from_dashboard, from = aws_security_group.dashboard_ingress.id, to = aws_security_group.api_task.id },
+      { rule = aws_security_group_rule.api_from_batch, from = aws_security_group.batch_client.id, to = aws_security_group.api_task.id },
+      { rule = aws_security_group_rule.root_api_from_internal_app, from = aws_security_group.batch_client.id, to = aws_security_group.root_api_task.id },
+      { rule = aws_security_group_rule.track_from_internal_app, from = aws_security_group.batch_client.id, to = aws_security_group.track_task.id }
+      ] : route.rule.type == "ingress" && route.rule.protocol == "tcp" && route.rule.from_port == 80 && route.rule.to_port == 80 &&
+      route.rule.source_security_group_id == route.from && route.rule.security_group_id == route.to
+    ])
+    error_message = "ALB 停止時も内部 HTTP の送信元 SG と受信先 SG の組み合わせを維持してください。"
   }
 
   assert {

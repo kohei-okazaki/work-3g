@@ -155,6 +155,15 @@ slack_channel_id = "C0123456789"
 
 現在の `MonthlyHealthInfoSummaryWriter` はS3 upload後に `slack.sendFile(...)` でもCSV.gzを送信するため、新経路を有効にすると通知が二重になる。新経路へ完全移行する場合は、動作確認後に既存のファイル送信を無効化する。
 
+## Cloud Map の内部疎通
+
+対象は dev の [Dashboard と Batch の内部経路](../../ha-docs/content/04_plans/1293/plan.md#no7-内部経路の照合結果)。[名前空間](01_applications/modules/cloud_map.tf)を `N` とする。既定は `healthinfo-app-dev.local`、[入力例](01_applications/environments/dev/terraform.tfvars.example)では `ha-project-dev.local`。既存環境の名前を例に合わせて変更しない。
+
+1. **配布前**に [ECS のタスク定義](01_applications/modules/ecs.tf)と稼働リビジョンの接続先・ポート・SG を照合する。単発 Batch は下記の最新の起動例を使う。以前のコマンドやスケジュールに `batch_client` がなければ内部通信は拒否される。Track の `track_django_allowed_hosts` は空を推奨。追加名が必要な場合だけ `ha-track.N` の実名を含め、スキーム・ポート・空白なしでカンマ区切りにする。内部名の欠落と `*` は[変数検証](01_applications/modules/variables.tf)で停止する。
+2. **ALB なし**で、対象の希望数が 1 以上、タスクが稼働し Cloud Map に登録されたことを確認する。承認済みの検証環境で Dashboard から `ha-api.N`、Batch から同名・`ha-root.N`・`ha-track.N` を名前解決する。例えば利用可能なら `getent ahostsv4 <内部名>` を使う。A レコードと実接続先が対象タスク ENI のプライベート IPv4 に一致し、宛先は TCP 80。公開 IP、ALB、プロキシ経由や HTTPS への転送なら停止。希望数 0 の未登録と通信拒否を区別する。
+3. **監視**は Batch の `healthCheckBatchJob` 相当の GET を両 API の `/actuator/health/liveness` に送り、各 HTTP 200 と JSON の `status=UP` を確認する。Track は Batch から `GET /healthz` で 200・`ok`。この応答だけでは Host・署名・保存先の正常性を判定できない。Track には公開 Alias・ALB ターゲット・直接受信 CIDR がなく、[SG](01_applications/modules/security_groups.tf) で Batch 以外からの受信がないことも照合する。
+4. **登録と連携**は書き込みが承認された隔離環境で合成データだけを使う。Dashboard とファイル取込の各登録が一般 API で 200・登録成功となることを確認する。Batch から [Track の契約](../../ha-docs/content/03_design/06_trackapi/openapi.yaml)どおりに送る。正しい Host と署名で 200・`result=0`、署名不一致・期限外で 401、未許可 Host で 400。拒否時に書き込みがないことを確認する。鍵、ヘッダー、本文、利用者 ID は記録しない。ALB の再開時も同じ宛先・結果が必要。
+
 ## ha-batch起動
 
 `ha-batch` は常駐サービスではなく、ECS Fargateの単発タスクとして起動する。
@@ -192,6 +201,57 @@ terraform -chdir=/home/cloudshell-user/01_applications/environments/dev output -
 
 RDSの更新経路は8.4→9.7。8.0以前は順番に更新する。RDSの事前チェックでは、`mysql_native_password` のアカウント、削除された関数や予約語、証明書の期限切れなどが更新を妨げる場合がある。既存アカウントの認証方式は `caching_sha2_password` を使用し、実DBの `PrePatchCompatibility.log` と更新先バージョン・インスタンスクラスの提供状況を確認する。カスタムDB parameter groupを使用する場合は `mysql9.7` familyが必要。この構成ではカスタムgroupを指定していない。
 
-RDS 9.7ではTLS接続が既定で必須となるため、ECSへ渡す `SPRING_DATASOURCE_URL` は `sslMode=REQUIRED` を使用する。外部のDBクライアントやFlyway MavenコマンドからRDSへ接続するときも、TLS対応のURLを指定する。`REQUIRED` は暗号化を必須にするが、CAとホスト名の検証は行わない。サーバ証明書を検証する構成ではRDS CAをJava trust storeへ登録し、`sslMode=VERIFY_IDENTITY` と実際のRDSエンドポイントを使用する。
+[RDS MySQL のメジャーアップグレード](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_UpgradeDBInstance.MySQL.Major.html)は接続確認とは別作業。下記の検証にエンジン更新、DB 置換、認証方式の変更は不要。
 
-公式資料: [RDS MySQLのメジャーアップグレード](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_UpgradeDBInstance.MySQL.Major.html)、[RDSのTLS接続要件](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/mysql-ssl-connections.require-ssl.html)、[Connector/JのSSL設定](https://dev.mysql.com/doc/connector-j/en/connector-j-connp-props-security.html)。
+## RDS の接続元と TLS 確認
+
+**確認済みの範囲はリポジトリの定義とモックまで。実 DB の設定、稼働中のクライアント、各セッションの暗号化は未確認。** [RDS 定義](01_applications/modules/rds.tf)は `storage_encrypted = true`、`publicly_accessible = false`、DB 専用プライベートサブネット。保存時の暗号化と通信時の TLS は別に判定する。[受信規則](01_applications/modules/security_groups.tf)は `db` への TCP 3306 を `shared_db_client` と、有効時だけ [踏み台](01_applications/modules/ec2.tf)の `bastion` に許可する。
+
+### クライアント別の確認結果
+
+[ECS](01_applications/modules/ecs.tf) の Java 4 タスクは [共通の接続先](01_applications/modules/locals.tf)を `SPRING_DATASOURCE_URL` に設定する。RDS の `address:port` と DB 名に `?sslMode=REQUIRED&serverTimezone=Asia/Tokyo` を付ける。ユーザーは `db_app_username`、パスワードはタスク実行時に Parameter Store から注入する。以下の各行を個別に確認する。
+
+| クライアント | dev の接続経路・設定根拠 | 実機で確認する接続 |
+| --- | --- | --- |
+| Dashboard | [共通 DataSource](../../ha-common/src/main/resources/common.yml)・MyBatis、Connector/J の TLS 必須 | 起動後の画面処理が借りた接続 |
+| 一般 API | 同じ JDBC 設定、Flyway 無効 | 登録・照会処理の接続。liveness は証拠にならない |
+| 管理 API | 同じ JDBC 設定、Flyway 無効 | 認証後の参照処理の接続 |
+| Batch | 同じ JDBC 設定、Flyway 無効。[ジョブ管理](../../ha-batch/src/main/resources/application.yml)は JDBC、[業務処理](../../ha-db/README.md#mybatis)は MyBatis | 単発タスク内のジョブ管理と業務処理で使用する接続 |
+| 起動時 Flyway | Dashboard だけ `SPRING_FLYWAY_ENABLED=true`、`classpath:/db/migration`。専用 URL・ユーザー・DataSource の上書きがなく、[Spring Boot](https://docs.spring.io/spring-boot/how-to/data-initialization.html) がアプリと同じ DataSource を使用 | 起動中の Flyway 自身の接続。起動後のプールの結果だけでは未確認 |
+| 手動 Flyway Maven | [ha-db のプラグイン](../../ha-db/pom.xml)は実行元の `SPRING_DATASOURCE_URL` 等を使用。[手順](../../ha-tools/docker/README.md#flywayの手動実行)は local 用。dev の定常経路にはない | RDS で使う場合のみ、実効 URL に `sslMode=REQUIRED` 以上を明示しプラグインのセッションを確認 |
+| MySQL CLI | [README](README.md#6-1-dbへ接続しdbとアプリ用ユーザを作成するrds-の再作成ごと)・[QUICKSTART](QUICKSTART.md) は SSM 経由で `127.0.0.1:13306`。[出力](01_applications/modules/outputs.tf)の `db_connect_command`・`db_create_database_command` は到達可能なホストから RDS 名に直結。いずれも `--ssl-mode=REQUIRED` | マスターとアプリ用ユーザー、利用経路ごとに確認。確認目的で作成 SQL は流さない |
+| Python・その他 | Track の [Django](../../ha_track/ha_track/settings.py) は既定 SQLite、[連携先](../../ha_track/api/util/dynamo_util.py)は DynamoDB。計算 Lambda と [DB 資料生成](../../ha-tools/db/)にも RDS 接続なし | 対象外。管理外の GUI・スクリプト・CI は利用者が棚卸しし、存在すれば個別に TLS を必須化して確認 |
+
+[local Compose](../../ha-tools/docker/docker-compose.yml) は `mysql:3306`、`useSSL=false`、4 アプリで Flyway 有効。これらの設定やローカル DB テストの結果を dev に流用しない。
+
+### 実機での判定
+
+1. 承認済み環境で RDS の暗号化が有効、パブリックアクセスが無効、サブネットと全 SG の実効規則が上記どおりか照合する。[RDS MySQL 9.7](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/mysql-ssl-connections.require-ssl.html) の `require_secure_transport` は既定で ON。対象 DB でも下記の値が 1 であることを確認する。
+2. CLI ではログイン直後、JDBC では検証用の処理で実際に借りた同一の `Connection` を返却する前に、次を実行する。Flyway は検証専用のコールバックでその接続を使うか、実行中に下記のサーバー側確認を行う。確認のためにマイグレーションを追加・再適用しない。
+
+```sql
+SELECT CONNECTION_ID(), @@GLOBAL.require_secure_transport;
+SHOW SESSION STATUS LIKE 'Ssl_version';
+SHOW SESSION STATUS LIKE 'Ssl_cipher';
+```
+
+3. 他の接続を観測する場合は、権限のある運用者が [Performance Schema](https://dev.mysql.com/doc/refman/9.7/en/performance-schema-status-variable-tables.html) で照合する。下記の `?` に対象の接続 ID をバインドする。CLI なら数値に置換する。プールの複数接続、再接続、短命の Batch・Flyway を区別する。同じ DB ユーザー名や観測側のセッションだけで帰属を判断しない。
+
+```sql
+SELECT t.PROCESSLIST_ID, s.VARIABLE_NAME, s.VARIABLE_VALUE
+FROM performance_schema.threads AS t
+JOIN performance_schema.status_by_thread AS s ON s.THREAD_ID = t.THREAD_ID
+WHERE t.PROCESSLIST_ID = ?
+  AND s.VARIABLE_NAME IN ('Ssl_version', 'Ssl_cipher');
+```
+
+4. 記録するのは実施日時、クライアント・処理、接続 ID、TLS 版、暗号スイート、判定。各接続で TLS 版と [暗号スイート](https://dev.mysql.com/doc/refman/9.7/en/using-encrypted-connections.html) がともに空でないこと。空なら利用を止めて設定を確認する。権限不足、終了済み、識別不能、行欠落は未確認として再測定する。別の CLI の成功や保存時暗号化だけでは合格にしない。
+
+### 接続先の身元検証への移行案
+
+[Connector/J の `REQUIRED`](https://dev.mysql.com/doc/connector-j/en/connector-j-connp-props-security.html) は平文へのフォールバックを防ぐ。信頼する CA と接続先名の一致は未検証で、接続先のなりすましリスクが残る。次は後続作業とする。
+
+1. RDS の CA 識別子と有効期限を棚卸しし、[AWS 配布のリージョン別またはグローバルバンドル](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.SSL.html)から必要なルート CA だけを専用の信頼ストアに登録する。中間・サーバー証明書は固定しない。更新時は新旧ルートを重複配布し、全クライアントの再接続を確認後に旧ルートを外す。
+2. Java 4 タスクと手動 Flyway の実行環境に信頼ストアを配布し、Connector/J の `trustCertificateKeyStoreUrl` と形式を指定する。資格情報は URL に書かない。RDS の実エンドポイント名で `sslMode=VERIFY_IDENTITY` を検証する。起動時 Flyway も含める。
+3. [MySQL CLI](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ConnectToInstanceSSL.CLI.html) は `--ssl-ca` と `--ssl-mode=VERIFY_IDENTITY` を使う。SSM 転送の `127.0.0.1` は証明書の名前と一致しない。隔離したクライアント内でのみ実エンドポイント名をループバックに解決して転送ポートに接続するか、VPC 内で実名に直結する。転送先には RDS の実名を維持する。
+4. 検証環境で正しい CA・名前で接続でき、未信頼 CA または名前不一致で失敗することを確認して段階的に切り替える。失敗時は切替を止め、信頼ストア・接続名・時刻を確認する。平文接続は許可しない。

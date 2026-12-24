@@ -35,15 +35,34 @@
 | 管理ブラウザ → 管理画面 | [配布手順](../../../../ha-infra/terraform/README.md)は外部管理 S3。親 Issue は Website HTTP 80 を想定、実 URL・TLS 不明 | `root` HTTPS 443 → CloudFront → 非公開 S3 REST HTTPS 443 | 静的取得は公開、S3 読取は OAC。[生成工程](../../../../ha-infra/cd/buildspec-ha-root-front-cd-dev.yml) | 4、8 |
 | 管理ブラウザ → 管理 API | [画面は HTTPS 必須](../../../../ha-root-front/env.dev.js)。タスクは CIDR 指定時 HTTP 80、TLS 終端不明 | `root-api` HTTPS 443 → ALB → HTTP 8082 `/api/root/`、許可元のみ | [CORS・認可・CSRF](../../../../ha-root-api/src/main/java/jp/co/ha/root/config/WebSecurityConfig.java)、[ROOTSESSION](../../../../ha-root-api/src/main/resources/application.yml) | 3、6、8 |
 | 外部クライアント → API | CIDR 指定時タスク HTTP 80 | 明示時だけ `api` HTTPS 443 → ALB → HTTP 8081 `/api/` | [Api-Key と利用者の照合](../../../../ha-business/src/main/java/jp/co/ha/business/healthinfo/service/impl/HealthApiAccessServiceImpl.java) | 3、5 |
-| Dashboard・Batch → API | HTTP `ha-api.N:80/api/{id}/healthinfo` | 内部限定で維持 | [Dashboard の送信](../../../../ha-business/src/main/java/jp/co/ha/business/healthinfo/service/impl/HealthSubmissionServiceImpl.java)と[ファイル取込](../../../../ha-batch/src/main/java/jp/co/ha/batch/healthInfoFileRegist/HealthInfoFileRegistWriter.java)は登録専用の一時キー | 5、7 |
-| Batch → API・管理 API | HTTP `ha-api.N:80`、`ha-root.N:80` | 内部監視を維持 | [各 Tasklet](../../../../ha-batch/src/main/java/jp/co/ha/batch/healthcheck/) が基底パスを `/actuator/health/liveness` に置換。認証不要 | 3、7 |
-| Batch → Track | HTTP `ha-track.N:80/api/healthinfo/`、別途 CIDR で直接受信可 | Batch からのみ。外部経路廃止 | [Writer](../../../../ha-batch/src/main/java/jp/co/ha/batch/healthInfoMigrate/HealthInfoMigrateWriter.java)、[HMAC 署名](../../../../ha-business/src/main/java/jp/co/ha/business/api/track/HealthInfoMigrateApi.java)、[許可ホスト](../../../../ha_track/ha_track/settings.py) | 3、7 |
+| Dashboard → API | `POST http://ha-api.N:80/api/{seq_user_id}/healthinfo` | `dashboard_ingress` → `api_task` | [画面からの登録](../../../../ha-business/src/main/java/jp/co/ha/business/healthinfo/service/impl/HealthSubmissionServiceImpl.java)は登録専用の一時キー | 5、7 |
+| Batch → API | `POST http://ha-api.N:80/api/{seq_user_id}/healthinfo` | `batch_client` → `api_task` | [ファイル取込](../../../../ha-batch/src/main/java/jp/co/ha/batch/healthInfoFileRegist/HealthInfoFileRegistWriter.java)も明細ごとに一時キーを発行 | 7 |
+| Batch → API | `GET http://ha-api.N:80/actuator/health/liveness` | `batch_client` → `api_task` | [一般 API の監視](../../../../ha-batch/src/main/java/jp/co/ha/batch/healthcheck/AppApiHealthCheckTasklet.java)。認証不要 | 3、7 |
+| Batch → 管理 API | `GET http://ha-root.N:80/actuator/health/liveness` | `batch_client` → `root_api_task` | [管理 API の監視](../../../../ha-batch/src/main/java/jp/co/ha/batch/healthcheck/RootApiHealthCheckTasklet.java)。認証不要 | 3、7 |
+| Batch → Track | `POST http://ha-track.N:80/api/healthinfo/` | `batch_client` → `track_task` のみ。直接公開を廃止 | [Writer](../../../../ha-batch/src/main/java/jp/co/ha/batch/healthInfoMigrate/HealthInfoMigrateWriter.java)、[HMAC 署名](../../../../ha-business/src/main/java/jp/co/ha/business/api/track/HealthInfoMigrateApi.java)、[許可ホスト](../../../../ha_track/ha_track/settings.py) | 3、7 |
 | 運用者 → ECS → Batch | [batch_run_command](../../../../ha-infra/terraform/01_applications/modules/outputs.tf) で単発起動 | 維持、受信ポート・ALB 不要 | AWS API HTTPS 443、IAM。タスクは送信用 IPv4 を使用 | 3、7、8 |
-| Dashboard・API・管理 API・Batch → RDS | MySQL 3306、JDBC `sslMode=REQUIRED`。Flyway 有効は Dashboard | 非公開、TLS 維持 | [RDS](../../../../ha-infra/terraform/01_applications/modules/rds.tf) は保存時暗号化、DB ユーザーと `shared_db_client` SG。必要時のみ踏み台から [mysql CLI](../../../../ha-infra/terraform/01_applications/modules/outputs.tf) も `--ssl-mode=REQUIRED` | 7 |
+| Dashboard・API・管理 API・Batch → RDS | MySQL 3306、JDBC `sslMode=REQUIRED`。Flyway 有効は Dashboard | `shared_db_client` → `db` | 非公開、保存時暗号化。[クライアント別の設定と実機確認](../../../../ha-infra/terraform/REFERENCE.md#rds-の接続元と-tls-確認) | 7 |
+| 運用者 → 踏み台 → RDS | MySQL 3306、CLI `--ssl-mode=REQUIRED` | 有効時だけ `bastion` → `db` | [SSM 転送](../../../../ha-infra/terraform/README.md#6-1-dbへ接続しdbとアプリ用ユーザを作成するrds-の再作成ごと)は手元の 13306 を使用 | 7 |
 | Track → DynamoDB、Java → AWS サービス | HTTPS 443 | IAM と送信先制限を維持 | [boto3](../../../../ha_track/api/util/dynamo_util.py)、[タスクロール](../../../../ha-infra/terraform/01_applications/modules/iam.tf)。Track は RDS を使わない | 7 |
 | Dashboard・API・管理 API → 計算 API | [HTTPS 443](../../../../ha-business/src/main/resources/dev/healthInfo.properties) | 維持、今回の ALB 対象外 | [API Gateway・Lambda](../../../../ha-calc-api/template.yaml)に独自のリクエスト認証なし | 7 |
 
 [Dockerfile](../../../../Dockerfile.ha-track) の Track は 8086。ECS では Gunicorn の bind も 80 に上書きする。`GET /healthz` は[ミドルウェア](../../../../ha_track/ha_track/middleware.py)で署名不要。公開する理由にはならない。 local も AWS に接続するため、外部呼び出しを伴う検証はスタブ等で隔離する。
+
+### No.7 内部経路の照合結果
+
+上表の SG は受信規則の送信元と宛先。Java 4 アプリが共有する `internal_app_client` は内部 HTTP の送信を許可する。受信側は Dashboard と Batch の専用 SG で送信元を区別する。SG はパスを制限しない。[単発起動](../../../../ha-infra/terraform/01_applications/modules/outputs.tf)で Batch に `shared_db_client`、`internal_app_client`、`batch_client` の 3 個が必要。Track に付くのは `track_task` だけで、共有 ALB と公開 DNS の対象外。
+
+[dev の設定](../../../../ha-business/src/main/resources/dev/healthInfo.properties)から [HealthInfoProperties](../../../../ha-business/src/main/java/jp/co/ha/business/io/file/properties/HealthInfoProperties.java) に渡る基底 URL は次のとおり。HTTP の既定ポートは 80。[監視クライアント](../../../../ha-batch/src/main/java/jp/co/ha/batch/healthcheck/ActuatorHealthCheckClient.java)は基底パスを置換し、リダイレクトを追わない。
+
+| ECS 環境変数 | 注入先 | 基底 URL | 利用するプロパティ |
+| --- | --- | --- | --- |
+| `HEALTHINFO_API_URL` | Dashboard、Batch | `http://ha-api.N/api/` | `healthInfoApiUrl()` |
+| `ROOT_API_URL` | Batch | `http://ha-root.N/api/root/` | `rootApiUrl()`。サービス名と異なり内部名に `-api` は付かない |
+| `HEALTHINFO_TRACK_API_URL` | Batch | `http://ha-track.N/api/` | `trackApiUrl()`。末尾の `/` は署名対象のパスに必要 |
+
+[ECS のサービス検出](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-discovery.html)は各タスクのプライベート IP を登録する。3 サービスとも同じ VPC の A レコード（TTL 30 秒）を使う。定義と[モック](../../../../ha-infra/terraform/01_applications/modules/tests/public_alb.tftest.hcl)では ALB 停止後も VPC 内で完結し、公開名・インターネット経由の接続先はない。外向きの計算 API・AWS サービスは別経路。実際の DNS、ENI と通信は[実機手順](../../../../ha-infra/terraform/REFERENCE.md#cloud-map-の内部疎通)で確認する。
+
+ALB からタスク、タスク間とも HTTP なので、内部での盗聴やなりすましへの対策が残る。Track の署名は本文を秘匿せず、時刻差 60 秒以内の再送も防がない。内部 TLS はサービス名と証明書の対応、発行・更新、通信相手の認証、切替中の監視と復旧を設計し、ALB 後段の再暗号化とタスク間の Service Connect・mTLS を別々に評価する。
 
 ### 現行設定と資料の差
 
@@ -60,10 +79,10 @@
 | `https_egress_cidrs` | 必須 | 3 集合とも空 | 例単体では検証に通らない。承認済みの宛先で ecs、踏み台使用時は bastion も補う |
 
 - [REFERENCE.md](../../../../ha-infra/terraform/REFERENCE.md) は既存 S3 Website を前提とし、README は配布先と TLS 終端を別管理としている。Terraform の `root_front_url` は CORS 用の入力で、Website の存在も匿名公開も裏付けない。No.4 では旧配布先の所有者と実効権限をリポジトリから特定できず、独立した新規バケットを選択した。現物の照合は切替前に行う。
-- `internal_app_client` は Java 3 サービスと Batch が共有する。`api_from_dashboard` というルール名でも送信元は Dashboard だけに限定されない。No.3・7 は送信元 SG を Dashboard と Batch で識別し、API は両者、管理 API と Track は Batch に絞る。Batch 起動コマンドも更新する。既存の 443 送信、S3・DynamoDB プレフィックスリスト、DB 制限は維持する。[既存テスト](../../../../ha-infra/terraform/01_applications/modules/tests/egress.tftest.hcl)
+- No.1 時点の `api_from_dashboard` は共有 SG からの受信を許可していた。No.3 で専用 SG に分離し、Batch 起動コマンドも更新した。No.7 で[送信規則](../../../../ha-infra/terraform/01_applications/modules/tests/egress.tftest.hcl)と受信元・付与先を再照合した。
 - [ネットワーク](../../../../ha-infra/terraform/01_applications/modules/network.tf)の `0.0.0.0/0` は経路表の宛先。ECS の `assign_public_ip = true`、Batch の `assignPublicIp=ENABLED` は維持する。踏み台の公開 IP と条件付き SSH 22 はアプリの入口と分ける。
-- [モジュール出力](../../../../ha-infra/terraform/01_applications/modules/outputs.tf)と [dev 出力](../../../../ha-infra/terraform/01_applications/environments/dev/outputs.tf) の `root_api_public_url_command`・`track_public_url_command` は先頭タスクの ENI から IP を引き HTTP URL を作る。No.3 で両層から廃止する。`dashboard_health_info_api_url` は API の内部 URL。`api_internal_base_url`、`root_api_internal_base_url`、`track_internal_base_url` とともに残す。
-- [dev のプロパティ](../../../../ha-business/src/main/resources/dev/healthInfo.properties)内の Elastic Beanstalk URL は仮置きのため移行対象から除く。ECS は Dashboard と Batch に `HEALTHINFO_API_URL`、Batch に `ROOT_API_URL`・`HEALTHINFO_TRACK_API_URL` を渡す。No.5・7 で[実際のバインド先](../../../../ha-business/src/main/java/jp/co/ha/business/io/file/properties/HealthInfoProperties.java)をテストする。Cloud Map の `ha-root` を `ha-root-api` に読み替えない。
+- タスクの公開 IP を使う `root_api_public_url_command`・`track_public_url_command` は No.3 で[モジュール出力](../../../../ha-infra/terraform/01_applications/modules/outputs.tf)と [dev 出力](../../../../ha-infra/terraform/01_applications/environments/dev/outputs.tf)から廃止した。`dashboard_health_info_api_url`、`api_internal_base_url`、`root_api_internal_base_url`、`track_internal_base_url` は内部 URL として維持している。
+- No.7 の再照合時点で dev の内部 URL は環境変数から取得し、Elastic Beanstalk の固定 URL は残っていない。[Batch のテスト](../../../../ha-batch/src/test/java/jp/co/ha/batch/healthcheck/ActuatorHealthCheckClientTest.java)で接続設定と監視パスを確認する。
 - No.5 では Dashboard の `HEALTHINFO_DASHBOARD_URL` に公開ドメインから導出した HTTPS URL を渡す。公開名がなければ `health_info_dashboard_url` の明示値を使い、両方なければリンクを送らない。[登録通知](../../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/healthinfo/service/impl/HealthInfoMailServiceImpl.java)はその基底に `healthinforeference/index` を連結し、[再設定通知](../../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/user/service/impl/RecoveryMailDeliveryServiceImpl.java)は HTTPS を検証し `accountrecovery/edit/…` を使用する。[メールテンプレート](../../../../ha-business/src/main/resources/templates/mail-templates/)も参照。Compose の `http://ha-dashboard:8080/` は再設定メールに使えず、コンテナ名も通常のブラウザからは解決できない。local の検証のために [HTTP 拒否](../../../../ha-dashboard/src/test/java/jp/co/ha/dashboard/user/service/impl/RecoveryMailDeliveryServiceTest.java)を緩めない。
 - 管理 API の [dev 設定](../../../../ha-root-api/src/main/resources/application-dev.yml)には調査時点で localhost が残っていた。No.6 で削除した。`FRONT_URL` とフロント生成時の `API_BASE_URL` は用途が異なる。[フッター](../../../../ha-root-front/components/AppFooter.vue)の HTTP Website は資料サイトへのリンクであり、管理画面の配布先を示す証拠にはならない。資料サイトの正規 URL は No.10 の確認事項とする。
 
