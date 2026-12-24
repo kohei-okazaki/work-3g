@@ -12,7 +12,6 @@ import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoReferenceApiResponse;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
-import jp.co.ha.business.api.node.request.BaseNodeApiRequest;
 import jp.co.ha.business.api.node.request.BasicHealthInfoCalcApiRequest;
 import jp.co.ha.business.api.node.request.BreathingCapacityCalcApiRequest;
 import jp.co.ha.business.api.node.request.CalorieCalcApiRequest;
@@ -96,14 +95,14 @@ public class ApiMessageContractTest {
     }
 
     /**
-     * Nodeのヘルスチェックは空の情報で要求でき、結果コードを解釈できることを検証する。
+     * 計算APIの成功と失敗の結果コードを区別できることを検証する。
      */
     @Test
-    void supportsHealthCheckWithoutPayload() {
-        BaseNodeApiRequest node = new jp.co.ha.business.api.node.request.HealthCheckApiRequest();
-        assertEquals(0, JSON.valueToTree(node).size());
+    void resolvesCalculationResultCodes() {
         assertEquals(BaseNodeApiResponse.Result.SUCCESS,
                 BaseNodeApiResponse.Result.of("0"));
+        assertEquals(BaseNodeApiResponse.Result.FAILURE,
+                BaseNodeApiResponse.Result.of("1"));
     }
 
     /**
@@ -142,7 +141,7 @@ public class ApiMessageContractTest {
     @Test
     void readsNestedNodeCalculationResults() {
         var basic = JSON.readValue("""
-                {"basic_health_info":{"bmi":22.35,"standard_weight":62.15}}
+                {"result":0,"basic_health_info":{"height":171.5,"weight":63.2,"bmi":22.35,"standard_weight":62.15}}
                 """, BasicHealthInfoCalcApiResponse.class);
         var breathing = JSON.readValue(
                 """
@@ -157,7 +156,11 @@ public class ApiMessageContractTest {
                         """,
                 CalorieCalcApiResponse.class);
 
+        assertEquals(BaseNodeApiResponse.Result.SUCCESS, basic.getResult());
+        assertEquals(new BigDecimal("171.5"), basic.getBasicHealthInfo().getHeight());
+        assertEquals(new BigDecimal("63.2"), basic.getBasicHealthInfo().getWeight());
         assertEquals(new BigDecimal("22.35"), basic.getBasicHealthInfo().getBmi());
+        assertEquals(new BigDecimal("62.15"), basic.getBasicHealthInfo().getStandardWeight());
         assertEquals(new BigDecimal("3201.25"),
                 breathing.getBreathingCapacityCalcResult().getPredictBreathingCapacity());
         assertEquals(42, breathing.getUserData().getAge());

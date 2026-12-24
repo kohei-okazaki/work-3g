@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.beans.BeanUtils.*;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -14,7 +13,6 @@ import java.util.stream.Stream;
 import org.apache.ibatis.mapping.BoundSql;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.MockedStatic;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -25,7 +23,6 @@ import jp.co.ha.business.tools.service.impl.InquiryStatusMtSearchServiceImpl;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
 import jp.co.ha.common.db.SelectOption.SortType;
-import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.mapper.ApiLogMapper;
 import jp.co.ha.db.mapper.BmiRangeMtMapper;
 import jp.co.ha.db.mapper.DashboardUserInfoMapper;
@@ -43,9 +40,6 @@ import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
  * @version 1.0.0
  */
 public class ActiveRecordSearchServiceTest {
-
-    /** 検索条件の時刻境界を検証するために固定したシステム日時。 */
-    private static final LocalDateTime NOW = LocalDateTime.of(2030, 1, 2, 12, 0);
 
     /**
      * 検索サービスごとの呼び出しとSQLの期待値をまとめたテストケース。
@@ -89,12 +83,9 @@ public class ActiveRecordSearchServiceTest {
         M mapper = mock(test.mapper());
         Object service = test.createService().apply(mapper);
 
-        try (MockedStatic<DateTimeUtil> clock = mockStatic(DateTimeUtil.class)) {
-            clock.when(DateTimeUtil::getSysDate).thenReturn(NOW);
-            Object result = test.search().apply(service);
-            if (result instanceof Optional<?> optional) {
-                assertTrue(optional.isEmpty(), "No valid row must produce an empty result");
-            }
+        Object result = test.search().apply(service);
+        if (result instanceof Optional<?> optional) {
+            assertTrue(optional.isEmpty(), "No valid row must produce an empty result");
         }
 
         BoundSql boundSql = MapperSql.capture(test.mapper(), mapper);
@@ -113,6 +104,7 @@ public class ActiveRecordSearchServiceTest {
      * @return ID検索、一覧取得、件数取得などを網羅するテストケース
      */
     static Stream<SearchCase<?>> searches() {
+        byte[] digest = new byte[32];
         return Stream.of(
                 query("user by ID", DashboardUserInfoMapper.class,
                         mapper -> new DashboardUserInfoSearchServiceImpl(null, mapper),
@@ -185,11 +177,11 @@ public class ActiveRecordSearchServiceTest {
                         s -> ((RootRoleMtSearchServiceImpl) s).findByRoles(List.of("00")),
                         List.of(), "WHERE DELETE_FLAG = FALSE"),
                 query("recovery token validity", UserRecoveryTokenMapper.class,
-                        UserRecoveryTokenServiceImpl::new,
-                        s -> ((UserRecoveryTokenServiceImpl) s)
-                                .findBySeqUserIdAndTokenAndValidTokenCreateDate(42L, "token"),
-                        List.of(42L, "token", NOW.minusHours(1)),
-                        "WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = ? AND TOKEN = ? AND TOKEN_CREATE_DATE > ?"));
+                        mapper -> new DashboardUserRecoverySearchServiceImpl(null, null, mapper, null, null),
+                        s -> ((DashboardUserRecoverySearchServiceImpl) s).findValidTokenByDigest(42L, digest),
+                        List.of(digest, 42L),
+                        "WHERE TOKEN_DIGEST IS NOT NULL AND CONSUMED_AT IS NULL AND DELETE_FLAG = FALSE "
+                                + "AND TOKEN_DIGEST = ? AND SEQ_USER_ID = ? AND EXPIRES_AT > UTC_TIMESTAMP(6)"));
     }
 
     /**

@@ -28,7 +28,7 @@
 | `RootUserNoteInfoCreateService`、`RootUserNoteInfoUpdateService` | [RootUserNoteInfoWriteService](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/RootUserNoteInfoWriteService.java) |
 | `RootUserRoleDetailMtCreateService`、`RootUserRoleDetailMtDeleteService` | [RootUserRoleDetailMtWriteService](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/RootUserRoleDetailMtWriteService.java) |
 | `UserHealthGoalCreateService`、`UserHealthGoalUpdateService` | [UserHealthGoalWriteService](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/UserHealthGoalWriteService.java) |
-| `UserRecoveryTokenCreateService`、`UserRecoveryTokenSearchService` | [UserRecoveryTokenService](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/UserRecoveryTokenService.java) |
+| `UserRecoveryTokenCreateService`、`UserRecoveryTokenSearchService` | `UserRecoveryTokenService` に統合した後、[#1390](https://github.com/kohei-okazaki/work-3g/issues/1390) で旧方式のサービスを削除した。 |
 | `UserCreateService`、`UserUpdateService` | [DashboardUserInfoWriteService](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/DashboardUserInfoWriteService.java) |
 
 ## 移動・改名した型

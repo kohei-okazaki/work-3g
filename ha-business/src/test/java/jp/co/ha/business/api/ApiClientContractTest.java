@@ -11,7 +11,6 @@ import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultTyp
 import jp.co.ha.business.api.node.BasicHealthInfoCalcApi;
 import jp.co.ha.business.api.node.BreathingCapacityCalcApi;
 import jp.co.ha.business.api.node.CalorieCalcApi;
-import jp.co.ha.business.api.node.HealthCheckApi;
 import jp.co.ha.business.api.node.response.BaseNodeApiResponse.Result;
 import jp.co.ha.business.api.node.type.NodeApiType;
 import jp.co.ha.business.api.track.HealthInfoMigrateApi;
@@ -78,21 +77,6 @@ public class ApiClientContractTest {
     void calorieCalcApiUsesGetAndMapsErrors() {
         var api = new CalorieCalcApi(RestClient.builder());
         assertEndpoint(api, HttpMethod.GET, ApiNameType.NODE_API_CALORIE);
-        var response = api.getResponse();
-
-        api.bindErrorInfo(response, "upstream unavailable");
-
-        assertEquals(Result.FAILURE, response.getResult());
-        assertTrue(response.getDetail().contains("upstream unavailable"));
-    }
-
-    /**
-     * NodeヘルスチェックAPIがGETを使い、通信失敗の詳細を返すことを検証する。
-     */
-    @Test
-    void nodeHealthCheckApiUsesGetAndMapsErrors() {
-        var api = new HealthCheckApi(RestClient.builder());
-        assertEndpoint(api, HttpMethod.GET, ApiNameType.NODE_API_HEALTH_CHECK);
         var response = api.getResponse();
 
         api.bindErrorInfo(response, "upstream unavailable");

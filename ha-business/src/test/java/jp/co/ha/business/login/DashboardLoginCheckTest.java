@@ -3,7 +3,11 @@ package jp.co.ha.business.login;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
+import java.util.HexFormat;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -14,8 +18,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.exception.DashboardErrorCode;
-import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.common.io.encodeanddecode.Sha256HashEncoder;
 import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
@@ -111,15 +113,17 @@ public class DashboardLoginCheckTest {
     /**
      * 旧方式で正しい入力と一致する保存値も認証に利用できないことを確認する。
      *
-     * @throws BaseException
+     * @throws NoSuchAlgorithmException
      *     旧形式のテストデータを作成できない場合
      */
     @Test
-    void rejectsLegacyPassword() throws BaseException {
+    void rejectsLegacyPassword() throws NoSuchAlgorithmException {
         var user = dashboardUserInfo(false, LocalDate.MAX);
-        user.setPassword(new Sha256HashEncoder().encode("example-password",
-                user.getMailAddress()));
-        var result = dashboardLoginCheck.check(Optional.of(user), "example-password");
+        String password = "example-password";
+        byte[] legacy = MessageDigest.getInstance("SHA-256")
+                .digest((password + user.getMailAddress()).getBytes(StandardCharsets.UTF_8));
+        user.setPassword(HexFormat.of().formatHex(legacy));
+        var result = dashboardLoginCheck.check(Optional.of(user), password);
         assertEquals(DashboardErrorCode.DASHBOARD_USER_INVALID_PASSWORD, result.getErrorCode());
     }
 

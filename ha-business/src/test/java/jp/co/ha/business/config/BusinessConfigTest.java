@@ -3,6 +3,7 @@ package jp.co.ha.business.config;
 import static org.assertj.core.api.Assertions.*;
 
 import java.util.Arrays;
+import java.util.Set;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -82,7 +83,9 @@ public class BusinessConfigTest {
                             .hasSingleBean(SystemProperties.class)
                             .hasSingleBean(AwsProperties.class)
                             .hasSingleBean(HealthInfoProperties.class);
-                    assertThat(context.getBeansOfType(BaseApi.class)).hasSize(6);
+                    assertThat(context.getBeansOfType(BaseApi.class).keySet()).isEqualTo(Set.of(
+                            "healthInfoRegistApi", "healthInfoMigrateApi", "basicHealthInfoCalcApi",
+                            "breathingCapacityCalcApi", "calorieCalcApi"));
                     assertThat(context.getBean(JsonReader.class).read(ResultType.FAILURE))
                             .isEqualTo("\"1\"");
                     assertThat(context.getBeanFactory()

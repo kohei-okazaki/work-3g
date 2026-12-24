@@ -55,7 +55,6 @@ import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.business.user.service.impl.DashboardUserServiceImpl;
 import jp.co.ha.common.crypt.Crypter;
 import jp.co.ha.common.db.EntityCrypterImpl;
-import jp.co.ha.common.io.encodeanddecode.Sha256HashEncoder;
 import jp.co.ha.db.config.DbConfig;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
 
@@ -377,7 +376,6 @@ public class DashboardUserTransactionTest {
             HealthInfoFileSettingSearchServiceImpl.class, HealthInfoSearchServiceImpl.class,
             UserHealthGoalWriteServiceImpl.class, UserHealthGoalSelectServiceImpl.class,
             EntityCrypterImpl.class,
-            Sha256HashEncoder.class,
             TransactionalWriter.class })
     public static class UserTransactionConfiguration {
     }

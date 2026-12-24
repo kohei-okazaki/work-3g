@@ -19,9 +19,7 @@ import jakarta.validation.constraints.Size;
 import org.junit.jupiter.api.Test;
 
 import jp.co.ha.common.type.RegexType;
-import jp.co.ha.common.util.DateTimeUtil.DateFormatType;
 import jp.co.ha.common.validator.ValidateErrorResult.ValidateError;
-import jp.co.ha.common.validator.annotation.Date;
 import jp.co.ha.common.validator.annotation.Decimal;
 import jp.co.ha.common.validator.annotation.Flag;
 import jp.co.ha.common.validator.annotation.Future;
@@ -29,7 +27,6 @@ import jp.co.ha.common.validator.annotation.Length;
 import jp.co.ha.common.validator.annotation.MailAddress;
 import jp.co.ha.common.validator.annotation.Past;
 import jp.co.ha.common.validator.annotation.Pattern;
-import jp.co.ha.common.validator.annotation.Url;
 import jp.co.ha.common.validator.annotation.ValidateIgnore;
 
 /**
@@ -55,7 +52,6 @@ public class ValidationConstraintsTest {
     void reportsEveryInvalidField() {
         Inputs inputs = new Inputs();
         inputs.required = List.of();
-        inputs.date = "2023/02/29";
         inputs.decimal = new BigDecimal("2.50");
         inputs.flag = "2";
         inputs.future = LocalDate.now().minusDays(2);
@@ -65,13 +61,12 @@ public class ValidationConstraintsTest {
         inputs.max = 11;
         inputs.past = LocalDate.now().plusDays(2);
         inputs.pattern = "１２";
-        inputs.url = "ftp://example.test";
         try (var factory = Validation.buildDefaultValidatorFactory()) {
             Set<String> invalid = factory.getValidator().validate(inputs).stream()
                     .map(violation -> violation.getPropertyPath().toString())
                     .collect(Collectors.toSet());
-            assertEquals(Set.of("required", "date", "decimal", "flag", "future", "length",
-                    "mail", "min", "max", "past", "pattern", "url"), invalid);
+            assertEquals(Set.of("required", "decimal", "flag", "future", "length",
+                    "mail", "min", "max", "past", "pattern"), invalid);
         }
     }
 
@@ -139,9 +134,6 @@ public class ValidationConstraintsTest {
         /** 必須判定のための要素を含む。 */
         @NotEmpty
         private List<String> required = List.of("value");
-        /** 閏日を含む厳密な日付表現。 */
-        @Date(formatType = DateFormatType.YYYYMMDD)
-        private String date = "2024/02/29";
         /** 二つの範囲の共通部分にある境界値。 */
         @Decimal(min = "1.00", max = "3.00")
         @Decimal(min = "1.50", max = "2.50", maxEqual = false)
@@ -171,9 +163,6 @@ public class ValidationConstraintsTest {
         /** 半角数字のパターンを満たす値。 */
         @Pattern(regixPattern = RegexType.HALF_NUMBER)
         private String pattern = "12";
-        /** 許容スキームのURL。 */
-        @Url
-        private String url = "https://example.test/example";
     }
 
     /**

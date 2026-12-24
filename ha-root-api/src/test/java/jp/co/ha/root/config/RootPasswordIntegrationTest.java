@@ -6,6 +6,10 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,7 +25,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import jp.co.ha.business.api.slack.SlackApiComponent;
-import jp.co.ha.common.io.encodeanddecode.Sha256HashEncoder;
 import jp.co.ha.root.Application;
 
 /**
@@ -171,7 +174,8 @@ public class RootPasswordIntegrationTest {
         assertNull(login(mvc, seqLoginId, password, 401));
         assertNotNull(login(mvc, seqLoginId, "Changed12-テスト用入力", 200));
 
-        String legacy = new Sha256HashEncoder().encode("Changed12-テスト用入力", "");
+        String legacy = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                .digest("Changed12-テスト用入力".getBytes(StandardCharsets.UTF_8)));
         for (String invalid : new String[] { legacy, "{noop}Changed12-テスト用入力", "{unknown}value",
                 "{bcrypt}broken", "{bcrypt}$2a$99$" + "a".repeat(53) }) {
             jdbc.update(

@@ -28,6 +28,27 @@ import jp.co.ha.db.condition.SortColumns;
  */
 public class ActiveRecordMapperSqlTest {
 
+    /** 旧方式の回復トークン検索でも、未削除・所有者・発行日時の下限を維持する。 */
+    @Test
+    void restrictsLegacyRecoveryTokensByOwnerAndIssueTime() {
+        var args = Map.of("seqUserId", 42L, "token", "test-token",
+                "issuedAfter", LocalDateTime.of(2030, 1, 2, 11, 0));
+        var bound = sql(UserRecoveryTokenMapper.class, "findActiveByUserAndToken", args);
+        assertEquals(List.of("seqUserId", "token", "issuedAfter"), parameters(bound));
+        assertTrue(normalized(bound).contains(
+                "WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = ? AND TOKEN = ? AND TOKEN_CREATE_DATE > ?"));
+    }
+
+    /** 現行の回復トークンはDBのUTC時刻を基準に1時間後を有効期限とする。 */
+    @Test
+    void expiresRecoveryTokensOneHourAfterIssue() {
+        var bound = sql(UserRecoveryTokenMapper.class, "insertToken", Map.of(
+                "userId", 42L, "digest", new byte[32], "issuedAt", LocalDateTime.of(2030, 1, 2, 12, 0),
+                "version", 2L, "addressFingerprint", "fingerprint"));
+        assertEquals(List.of("userId", "digest", "issuedAt", "version", "addressFingerprint"), parameters(bound));
+        assertTrue(normalized(bound).contains("VALUES (?, ?, ?, TIMESTAMPADD(HOUR, 1, UTC_TIMESTAMP(6)),"));
+    }
+
     /** 期間を広げても所有者・未削除条件が両範囲に適用され、同日同時刻はID順になる。 */
     @Test
     void scopesDailyMeasurementsAndGoalToOwner() {

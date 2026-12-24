@@ -6,13 +6,11 @@ import static org.mockito.Mockito.*;
 import static org.springframework.beans.BeanUtils.*;
 
 import java.time.Duration;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.cache.autoconfigure.CacheAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -34,7 +32,6 @@ import jp.co.ha.business.db.crud.RootLoginInfoSearchService;
 import jp.co.ha.business.db.crud.RootRoleMtSearchService;
 import jp.co.ha.business.db.crud.RootUserNoteInfoSearchService;
 import jp.co.ha.business.db.crud.UserHealthGoalSelectService;
-import jp.co.ha.business.db.crud.UserRecoveryTokenService;
 import jp.co.ha.business.job.service.BatchJobSearchService;
 import jp.co.ha.business.job.service.impl.BatchJobSearchServiceImpl;
 import jp.co.ha.business.tools.service.InquiryStatusMtSearchService;
@@ -42,7 +39,6 @@ import jp.co.ha.business.tools.service.impl.InquiryStatusMtSearchServiceImpl;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.db.SelectOption.SelectOptionBuilder;
 import jp.co.ha.common.db.SelectOption.SortType;
-import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.config.DbCacheConfig;
 import jp.co.ha.db.dto.CompositeInquiry;
 import jp.co.ha.db.dto.CustomJobData;
@@ -54,7 +50,6 @@ import jp.co.ha.db.entity.NewsInfo;
 import jp.co.ha.db.entity.RootRoleMt;
 import jp.co.ha.db.entity.RootUserNoteInfo;
 import jp.co.ha.db.entity.UserHealthGoal;
-import jp.co.ha.db.entity.UserRecoveryToken;
 import jp.co.ha.db.mapper.ApiLogMapper;
 import jp.co.ha.db.mapper.BatchJobExecutionMapper;
 import jp.co.ha.db.mapper.BmiRangeMtMapper;
@@ -67,7 +62,6 @@ import jp.co.ha.db.mapper.RootLoginInfoMapper;
 import jp.co.ha.db.mapper.RootRoleMtMapper;
 import jp.co.ha.db.mapper.RootUserNoteInfoMapper;
 import jp.co.ha.db.mapper.UserHealthGoalMapper;
-import jp.co.ha.db.mapper.UserRecoveryTokenMapper;
 
 /**
  * 検索サービスが検索条件を組み立て、マッパーの結果を返すことを検証する。
@@ -444,30 +438,6 @@ public class AdditionalSearchServicesTest {
         assertEquals(Optional.of(goal), service.findEnableById(42L));
 
         verify(mapper).findActiveByUserId(42L);
-    }
-
-    /**
-     * 回復トークンの検索に発行後1時間の有効期限とユーザIDが反映されることを検証する。
-     */
-    @Test
-    void restrictsRecoveryTokenToValidIssuanceWindow() {
-        UserRecoveryTokenMapper mapper = mock(UserRecoveryTokenMapper.class);
-        UserRecoveryTokenService service = new UserRecoveryTokenServiceImpl(
-                mapper);
-        UserRecoveryToken token = new UserRecoveryToken();
-        when(mapper.findActiveByUserAndToken(eq(42L), eq("test-token"), any()))
-                .thenReturn(token);
-        LocalDateTime before = DateTimeUtil.getSysDate().minusHours(1);
-
-        assertEquals(Optional.of(token), service
-                .findBySeqUserIdAndTokenAndValidTokenCreateDate(42L, "test-token"));
-
-        LocalDateTime after = DateTimeUtil.getSysDate().minusHours(1);
-
-        var issuedAfter = ArgumentCaptor.forClass(LocalDateTime.class);
-        verify(mapper).findActiveByUserAndToken(eq(42L), eq("test-token"), issuedAfter.capture());
-        LocalDateTime cutoff = issuedAfter.getValue();
-        assertTrue(cutoff.compareTo(before) >= 0 && cutoff.compareTo(after) <= 0);
     }
 
     /**

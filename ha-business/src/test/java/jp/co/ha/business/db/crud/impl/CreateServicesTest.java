@@ -2,12 +2,14 @@ package jp.co.ha.business.db.crud.impl;
 
 import static org.mockito.Mockito.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
 import jp.co.ha.business.db.crud.ApiLogCreateService;
+import jp.co.ha.business.db.crud.DashboardUserRecoveryCreateService;
 import jp.co.ha.business.db.crud.HealthInfoFileSettingWriteService;
 import jp.co.ha.business.db.crud.HealthInfoWriteService;
 import jp.co.ha.business.db.crud.InquiryManagementWriteService;
@@ -17,7 +19,6 @@ import jp.co.ha.business.db.crud.RootUserNoteInfoWriteService;
 import jp.co.ha.business.db.crud.RootUserRoleDetailMtWriteService;
 import jp.co.ha.business.db.crud.RootUserRoleMngMtCreateService;
 import jp.co.ha.business.db.crud.UserHealthGoalWriteService;
-import jp.co.ha.business.db.crud.UserRecoveryTokenService;
 import jp.co.ha.business.db.crud.DashboardUserInfoWriteService;
 import jp.co.ha.db.entity.ApiLog;
 import jp.co.ha.db.entity.DashboardUserInfo;
@@ -30,7 +31,6 @@ import jp.co.ha.db.entity.RootUserNoteInfo;
 import jp.co.ha.db.entity.RootUserRoleDetailMt;
 import jp.co.ha.db.entity.RootUserRoleMngMt;
 import jp.co.ha.db.entity.UserHealthGoal;
-import jp.co.ha.db.entity.UserRecoveryToken;
 import jp.co.ha.db.mapper.ApiLogMapper;
 import jp.co.ha.db.mapper.DashboardUserInfoMapper;
 import jp.co.ha.db.mapper.HealthInfoFileSettingMapper;
@@ -222,19 +222,18 @@ public class CreateServicesTest {
     }
 
     /**
-     * ユーザ回復トークンを識別子ごと登録することを検証する。
+     * 回復トークンのダイジェストと発行時の利用者情報を登録することを検証する。
      */
     @Test
     void createsUserRecoveryToken() {
         UserRecoveryTokenMapper mapper = mock(UserRecoveryTokenMapper.class);
-        UserRecoveryTokenService service = new UserRecoveryTokenServiceImpl(
-                mapper);
-        UserRecoveryToken entity = new UserRecoveryToken();
-        entity.setSeqUserId(17L);
+        DashboardUserRecoveryCreateService service = new DashboardUserRecoveryCreateServiceImpl(mapper, null, null);
+        byte[] digest = new byte[32];
+        LocalDateTime issuedAt = LocalDateTime.of(2030, 1, 2, 12, 0);
 
-        service.create(entity);
+        service.insertToken(17L, digest, 2L, "fingerprint", issuedAt);
 
-        verify(mapper).insert(entity);
+        verify(mapper).insertToken(17L, digest, 2L, "fingerprint", issuedAt);
     }
 
     /**

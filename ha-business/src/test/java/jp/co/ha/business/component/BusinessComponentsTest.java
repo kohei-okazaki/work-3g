@@ -24,8 +24,8 @@ import org.springframework.web.client.RestClient;
 import jp.co.ha.business.api.healthinfoapp.HealthInfoRegistApi;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
-import jp.co.ha.business.api.node.HealthCheckApi;
-import jp.co.ha.business.api.node.request.HealthCheckApiRequest;
+import jp.co.ha.business.api.node.BasicHealthInfoCalcApi;
+import jp.co.ha.business.api.node.request.BasicHealthInfoCalcApiRequest;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.track.HealthInfoMigrateApi;
 import jp.co.ha.business.api.track.request.HealthInfoMigrateApiRequest;
@@ -96,17 +96,20 @@ public class BusinessComponentsTest {
      */
     @Test
     void recordsCalculationFailureWithoutBody() throws BaseException {
-        var api = new HealthCheckApi(RestClient.builder());
+        var api = new BasicHealthInfoCalcApi(RestClient.builder());
+        var request = new BasicHealthInfoCalcApiRequest();
+        request.setHeight(new BigDecimal("171.5"));
+        request.setWeight(new BigDecimal("63.2"));
         var connection = new ApiConnectInfo()
-                .withUrlSupplier(() -> "https://calc.example.test/health");
+                .withUrlSupplier(() -> "https://calc.example.test/basic");
         connection.setHttpStatus(HttpStatus.BAD_GATEWAY);
         var response = api.getResponse();
         response.setDetail("upstream error");
         var logs = new ApiLogComponent(null, null, null, null);
-        var event = logs.getPayload4NodeApi(api, connection, new HealthCheckApiRequest(),
-                response, "tx-20");
+        var event = logs.getPayload4NodeApi(api, connection, request, response, "tx-20");
         assertEquals("tx-20", event.transactionId());
         assertEquals(api.getApiName(), event.apiName());
+        assertEquals("https://calc.example.test/basic", event.url());
         assertEquals(502, event.httpStatus());
         assertEquals("upstream error", event.detail());
         assertNull(event.body());
