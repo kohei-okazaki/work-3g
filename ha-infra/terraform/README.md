@@ -64,9 +64,9 @@ HTTPS の検証後は [ALB の停止](#停止と再開)を使う。基盤全体�
 - state用S3バケット `healthinfo-tfstate` を東京リージョンに用意する。バージョニング有効、SSE-S3暗号化、パブリックアクセスはすべてブロックする。バージョニングを初めて有効にした場合は15分待つ。
 - CloudShell利用者に、Terraformでのリソース操作とSSM接続の権限を付与する。stateアクセス権限の例は [こちら](state-backend-policy.example.json)。
 - CodePipelineの利用者にパイプラインの実行・結果確認とECRのイメージ参照を許可する。ECRへのpushはCodeBuildのサービスロールに許可する。
-- [アプリ基盤の変数例](01_applications/environments/dev/terraform.tfvars.example)を同じディレクトリの `terraform.tfvars` にコピーする。管理画面の [CloudFront 設定](#管理画面の-https-配信)を使う場合は `root_front_url` を空にして正規名を使用する。
-- 分析も確認する場合は[分析基盤の変数例](02_analytics/environments/dev/terraform.tfvars.example)も同様にコピーし、`slack_team_id` と `slack_channel_id` を設定する。Amazon Q と Slack workspace の認可・チャンネルへの招待を済ませる。
-- Systems ManagerのParameter Storeに以下を登録する。名前は[変数例](01_applications/environments/dev/terraform.tfvars.example)の `project_name=ha-project`、`app_env=dev` の例。既にある場合は再作成不要。
+- パソコンの `01_applications/environments/dev/terraform.tfvars` に dev 用の値を保存する。管理画面の [CloudFront 設定](#管理画面の-https-配信)を使う場合は `root_front_url` を空にして正規名を使用する。
+- 分析基盤を使う場合は、パソコンの `02_analytics/environments/dev/terraform.tfvars` に `slack_team_id` と `slack_channel_id` を設定する。Amazon Q と Slack workspace の認可・チャンネルへの招待を済ませる。
+- Systems Manager の Parameter Store に以下を登録する。パラメータ名は `project_name=ha-project`、`app_env=dev` の場合を示す。登録済みのパラメータはそのまま使う。
 
 | パラメータ名 | 種類・用途 |
 | --- | --- |
@@ -85,7 +85,7 @@ stateは同じバケット内で分け、S3のロックファイルを使用す�
 
 ## 公開証明書の準備
 
-[アプリ基盤の設定例](01_applications/environments/dev/terraform.tfvars.example)の `enable_public_certificates` は既定で `false`。証明書を使わない場合も[旧受信設定の移行](#移行と前提条件)が必要。ドメインとゾーンは両方空にするか両方指定する。証明書を有効にしない限り、ゾーン参照、証明書発行、検証レコード作成は行わない。**証明書を準備しても外部通信は HTTPS に切り替わらない。**
+アプリ基盤の `enable_public_certificates` は既定で `false`。証明書を使わない場合も[旧受信設定の移行](#移行と前提条件)が必要。ドメインとゾーンは両方空にするか両方指定する。証明書を有効にしない限り、ゾーン参照、証明書発行、検証レコード作成は行わない。**証明書を準備しても外部通信は HTTPS に切り替わらない。**
 
 ### 設定と事前確認
 
@@ -322,17 +322,9 @@ EOF
 
 ## 1. ZIPをアップロードして展開する
 
-リポジトリの `ha-infra/terraform/01_applications` を**フォルダ名ごと** ZIP にし、CloudShell の「Actions」→「Upload file」で `/home/cloudshell-user` へアップロードする。分析も確認する場合だけ `02_analytics` にも同じ操作を行う。
-設定済みの `terraform.tfvars`、`backend.hcl`、存在する場合は `.terraform.lock.hcl` も含める。アプリ基盤には `https-egress.auto.tfvars.json` も含める。ロックファイルのAWS Providerの版が `versions.tf` と一致することを確認する。`.terraform/`、state・バックアップ、planファイル、生成済みの `application.auto.tfvars.json` は除外する。
-
-```bash
-cd /home/cloudshell-user
-unzip 01_applications.zip
-# 分析を使う場合のみ実行
-unzip 02_analytics.zip
-```
-
-展開後、`/home/cloudshell-user/01_applications/environments/dev/main.tf` と、分析を使う場合は分析側の同じ配置に `main.tf` があることを確認する。既に展開済みのフォルダがある場合は、必要な設定を保管して退避してから展開する。
+1. [事前準備](QUICKSTART.md#1-事前準備)に沿って、設定済みの `terraform.tfvars` を含む `ha-infra/terraform` フォルダを `terraform.zip` に圧縮する。`backend.hcl` と、存在する場合は `.terraform.lock.hcl` も含める。ロックファイルの AWS Provider の版が `versions.tf` と一致することを確認する。
+2. [CloudShell の準備](QUICKSTART.md#2-cloudshell-の準備)に沿って、`terraform.zip` をアップロードし、`$HOME/terraform` に展開する。初回・更新時ともに、各基盤の `environments/dev/terraform.tfvars` は ZIP の設定をそのまま使う。
+3. アプリ基盤の [HTTPS 送信先](#https送信先の設定)は初回に CloudShell で `https-egress.auto.tfvars.json` に保存する。更新時は[展開後の手順](QUICKSTART.md#展開後の手順)で退避先から復元する。
 
 ## 2. CloudShellを準備する
 
@@ -343,8 +335,8 @@ export AWS_REGION=ap-northeast-1
 export AWS_DEFAULT_REGION="$AWS_REGION"
 export TF_WORKSPACE=default
 export TF_PLUGIN_CACHE_DIR=/tmp/work/plugin-cache
-APP_TF_DIR=/home/cloudshell-user/01_applications/environments/dev
-ANALYTICS_TF_DIR=/home/cloudshell-user/02_analytics/environments/dev
+APP_TF_DIR="$HOME/terraform/01_applications/environments/dev"
+ANALYTICS_TF_DIR="$HOME/terraform/02_analytics/environments/dev"
 mkdir -p "$TF_PLUGIN_CACHE_DIR"
 
 sudo dnf install -y dnf-plugins-core shadow-utils
@@ -453,7 +445,7 @@ export AWS_DEFAULT_REGION="$AWS_REGION"
 export TF_WORKSPACE=default
 export TF_DATA_DIR=/tmp/work/application
 export TF_PLUGIN_CACHE_DIR=/tmp/work/plugin-cache
-APP_TF_DIR=/home/cloudshell-user/01_applications/environments/dev
+APP_TF_DIR="$HOME/terraform/01_applications/environments/dev"
 mkdir -p "$TF_PLUGIN_CACHE_DIR"
 cd "$APP_TF_DIR"
 terraform init -backend-config=backend.hcl
