@@ -1,19 +1,8 @@
 <template>
   <div>
-    <v-row>
-      <v-col class="text-center" sm="12">
-        <AppBreadCrumbs :items="breadcrumbs" />
-      </v-col>
-    </v-row>
-    <v-row>
-      <v-col class="text-left" sm="12">
-        <AppContentsTitle :title="breadcrumbs[breadcrumbs.length - 1].text" />
-      </v-col>
-    </v-row>
-
     <v-row align="center">
       <v-col sm="12">
-        <v-alert text type="info" elevation="2" border="left">
+        <v-alert type="info" variant="tonal" border="start">
           <div class="text-subtitle-1">概要</div>
           <div class="text-body-2">
             WSL2とDocker Composeでローカル開発環境を構築します。
@@ -33,7 +22,7 @@
           <v-expansion-panel>
             <v-expansion-panel-header class="justify-self-start text-subtitle-1" disable-icon-rotate>
               <div>
-                <v-icon color="red">mdi-docker</v-icon>
+                <v-icon color="primary">mdi-docker</v-icon>
                 <span>Docker環境構築手順</span>
               </div>
             </v-expansion-panel-header>
@@ -76,7 +65,7 @@
           <v-expansion-panel>
             <v-expansion-panel-header class="justify-self-start text-subtitle-1" disable-icon-rotate>
               <div>
-                <v-icon color="red">mdi-language-java</v-icon>
+                <v-icon color="primary">mdi-language-java</v-icon>
                 <span>Java環境構築手順</span>
               </div>
             </v-expansion-panel-header>
@@ -185,7 +174,7 @@
                     </tr>
                   </tbody>
                 </v-simple-table>
-                <v-alert text type="error" elevation="2" border="left">
+                <v-alert type="error" variant="tonal" border="start">
                   上記設定を行わない場合、ローカルで呼び出すAWS-SDKの処理に失敗し一部機能が使えない
                 </v-alert>
               </details>
@@ -277,7 +266,7 @@
           <v-expansion-panel>
             <v-expansion-panel-header class="justify-self-start text-subtitle-1" disable-icon-rotate>
               <div>
-                <v-icon color="red">mdi-language-python</v-icon>
+                <v-icon color="primary">mdi-language-python</v-icon>
                 <span>Python構築手順</span>
               </div>
             </v-expansion-panel-header>
@@ -295,13 +284,13 @@
           <v-expansion-panel>
             <v-expansion-panel-header class="justify-self-start text-subtitle-1" disable-icon-rotate>
               <div>
-                <v-icon color="red">mdi-nodejs</v-icon>
+                <v-icon color="primary">mdi-nodejs</v-icon>
                 <span>Node.js構築手順</span>
               </div>
             </v-expansion-panel-header>
 
             <v-expansion-panel-content class="text-body-2">
-              <v-alert text type="error" elevation="2" border="left">
+              <v-alert type="error" variant="tonal" border="start">
                 <div class="text-body-2">
                   ドキュメントサイトの起動・静的生成にはWSL2上のNode.jsとnpmを使う。管理者画面のフロントはComposeで起動する。<br />
                   健康情報計算APIはha-calc-apiのPython 3.14 LambdaをAPI
@@ -338,7 +327,7 @@
 
               <details>
                 <summary>npm モジュールの更新</summary>
-                <v-alert text type="error" elevation="2" border="left">
+                <v-alert type="error" variant="tonal" border="start">
                   <div class="text-body-2">
                     ライブラリの更新が発生した場合のみ、実施。基本不要
                   </div>
@@ -353,7 +342,7 @@
 
               <details>
                 <summary>npm モジュールの追加</summary>
-                <v-alert text type="error" elevation="2" border="left">
+                <v-alert type="error" variant="tonal" border="start">
                   <div class="text-body-2">
                     ライブラリの更新が発生した場合のみ、実施。基本不要
                   </div>
@@ -382,7 +371,7 @@
           <v-expansion-panel>
             <v-expansion-panel-header class="justify-self-start text-subtitle-1" disable-icon-rotate>
               <div>
-                <v-icon color="red">mdi-sitemap</v-icon>
+                <v-icon color="primary">mdi-sitemap</v-icon>
                 <span>IDE設定手順</span>
               </div>
             </v-expansion-panel-header>
@@ -558,7 +547,7 @@
           <v-expansion-panel>
             <v-expansion-panel-header class="justify-self-start text-subtitle-1" disable-icon-rotate>
               <div>
-                <v-icon color="red">mdi-file</v-icon>
+                <v-icon color="primary">mdi-file</v-icon>
                 <span>シェル関連設定手順</span>
               </div>
             </v-expansion-panel-header>
@@ -612,35 +601,9 @@
 </template>
 
 <script>
-import AppBreadCrumbs from "~/components/AppBreadCrumbs.vue";
-import AppContentsTitle from "~/components/AppContentsTitle.vue";
-
 export default {
-  // Wikiのレイアウトを適用
-  layout: "wikiLayout",
-  components: {
-    AppBreadCrumbs,
-    AppContentsTitle,
-  },
   data: function () {
     return {
-      breadcrumbs: [
-        {
-          text: "Top",
-          disabled: false,
-          href: "/",
-        },
-        {
-          text: "Wiki",
-          disabled: false,
-          href: "/wiki",
-        },
-        {
-          text: "Docker環境構築手順",
-          disabled: true,
-          href: "/wiki/dockerEnv",
-        },
-      ],
       mysqlDbTools: [
         {
           type: "データベース",
@@ -662,4 +625,3 @@ export default {
   },
 };
 </script>
-<style scoped></style>

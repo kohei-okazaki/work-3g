@@ -1,43 +1,16 @@
 <template>
-  <div>
-    <AppBreadCrumbs :items="breadcrumbs" />
-    <AppContentsTitle :title="breadcrumbs[breadcrumbs.length - 1].text" />
-    <AppViewList :viewArray="viewArray" />
-  </div>
+  <AppViewList :viewArray="viewArray" />
 </template>
 
 <script>
-import AppBreadCrumbs from "~/components/AppBreadCrumbs.vue";
-import AppContentsTitle from "~/components/AppContentsTitle.vue";
 import AppViewList from "~/components/AppViewList.vue";
 
 export default {
-  // 健康管理Dashboardのレイアウトを適用
-  layout: "healthinfoappDashboardLayout",
   components: {
-    AppBreadCrumbs,
-    AppContentsTitle,
     AppViewList,
   },
   data: function () {
     return {
-      breadcrumbs: [
-        {
-          text: "Top",
-          disabled: false,
-          href: "/",
-        },
-        {
-          text: "健康管理ダッシュボード",
-          disabled: false,
-          href: "/healthinfoapp/dashboard",
-        },
-        {
-          text: "画面一覧",
-          disabled: true,
-          href: "/healthinfoapp/dashboard/list",
-        },
-      ],
       viewArray: [
         {
           name: "ログイン画面",
@@ -186,5 +159,3 @@ export default {
   },
 };
 </script>
-
-<style scoped></style>

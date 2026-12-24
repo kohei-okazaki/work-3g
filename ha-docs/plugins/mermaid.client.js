@@ -1,31 +1,24 @@
-export default defineNuxtPlugin(async () => {
-  try {
-    const mod = await import("mermaid");
-    const mermaid = mod.default || mod;
-
-    mermaid.initialize({
-      startOnLoad: false,
-      securityLevel: "strict",
-      // Preserve the diagram layout and appearance used before Mermaid 12.
-      layout: "dagre",
-      theme: "default",
-      look: "classic",
-    });
-
-    return {
-      provide: {
-        mermaid,
-      },
-    };
-  } catch (error) {
-    console.error("[mermaid plugin failed]", error);
-
-    return {
-      provide: {
-        mermaid: {
-          render: async () => ({ svg: "" }),
+export default defineNuxtPlugin(() => {
+  let theme;
+  return {
+    provide: {
+      mermaid: {
+        async render(id, code, dark) {
+          const { default: mermaid } = await import("mermaid");
+          const next = dark ? "dark" : "default";
+          if (theme !== next) {
+            mermaid.initialize({
+              startOnLoad: false,
+              securityLevel: "strict",
+              layout: "dagre",
+              theme: next,
+              look: "classic",
+            });
+            theme = next;
+          }
+          return mermaid.render(id, code);
         },
       },
-    };
-  }
+    },
+  };
 });

@@ -1,55 +1,16 @@
 <template>
-  <div>
-    <v-row justify="center">
-      <v-col sm="12">
-        <AppBreadCrumbs :items="breadcrumbs" />
-      </v-col>
-    </v-row>
-    <v-row justify="center">
-      <v-col sm="12">
-        <AppContentsTitle :title="breadcrumbs[breadcrumbs.length - 1].text" />
-      </v-col>
-    </v-row>
-    <v-row justify="center">
-      <v-col sm="12">
-        <AppDocs :flow="flow" />
-      </v-col>
-    </v-row>
-  </div>
+  <AppDocs :flow="flow" />
 </template>
 
 <script>
-import AppBreadCrumbs from "~/components/AppBreadCrumbs.vue";
-import AppContentsTitle from "~/components/AppContentsTitle.vue";
 import AppDocs from "~/components/AppDocs.vue";
 
 export default {
-  // 健康管理APIのレイアウトを適用
-  layout: "healthinfoappApiLayout",
   components: {
-    AppBreadCrumbs,
-    AppContentsTitle,
     AppDocs,
   },
   data: function () {
     return {
-      breadcrumbs: [
-        {
-          text: "Top",
-          disabled: false,
-          href: "/",
-        },
-        {
-          text: "健康管理API",
-          disabled: false,
-          href: "/healthinfoapp/api",
-        },
-        {
-          text: "健康情報登録API",
-          disabled: true,
-          href: "/healthinfoapp/api/healthinfo_regist",
-        },
-      ],
       flow: [
         {
           id: "1",
@@ -68,7 +29,6 @@ export default {
           text: "DASHBOARD_USER_INFO検索<br/>DASHBOARD_USER_INFO.SEQ_USER_ID = パス.ユーザID<br/>AND DASHBOARD_USER_INFO.DELETE_FLAG = false<br/>AND DASHBOARD_USER_INFO.PASSWORD_EXPIRE >= システム日付（日本時間・当日有効）<br/>取得後に所有者・認証世代・期限・用途・Api-Keyのダイジェストを照合",
           edgeType: "diamond",
           next: ["101", "4"],
-          style: "fill:#c6ffc6",
         },
         {
           id: "4",
@@ -82,14 +42,12 @@ export default {
           edgeType: "round",
           url: "/calc_api/basic",
           next: ["9"],
-          style: "fill:#ffce9e",
         },
         {
           id: "9",
           text: "calc APIの通信ログをSQS送信<br/>計算結果の成功判定より先に送信",
           edgeType: "round",
           next: ["101", "91"],
-          style: "fill:#ffce9e",
         },
         {
           id: "91",
@@ -102,14 +60,12 @@ export default {
           text: "BMI_RANGE_MT全件取得・有効キャッシュがあれば再利用<br/>取得後に先頭の該当範囲を選択<br/>BMI_RANGE_MT.RANGE_MINの整数値 ≦ 計算結果.BMIの整数値<br/>計算結果.BMIの整数値 #lt; BMI_RANGE_MT.RANGE_MAXの整数値",
           edgeType: "round",
           next: ["101", "11"],
-          style: "fill:#c6ffc6",
         },
         {
           id: "11",
           text: "HEALTH_INFO登録<br/>HEALTH_INFO.SEQ_USER_ID = パス.ユーザID<br/>HEALTH_INFO.SEQ_BMI_RANGE_MT_ID =<br/>取得したBMI_RANGE_MT.SEQ_BMI_RANGE_MT_ID<br/>身長・体重・計算結果・登録日時を保存",
           edgeType: "round",
           next: ["101", "100"],
-          style: "fill:#c6ffc6",
         },
         {
           id: "100",
@@ -144,5 +100,3 @@ export default {
   },
 };
 </script>
-
-<style scoped></style>

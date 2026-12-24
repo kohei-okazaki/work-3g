@@ -1,9 +1,10 @@
 <template>
-    <div ref="el" />
+    <div ref="el" class="mermaid-diagram" role="img" aria-label="構成図・処理フロー" />
 </template>
 <script>
 export default {
     name: 'Mermaid',
+    emits: ['rendered'],
     data() {
         return { renderVersion: 0 };
     },
@@ -70,13 +71,16 @@ export default {
             return ''
         }
     },
-    mounted() { 
-        this.render() 
+    mounted() {
+        this.render()
     },
     beforeUnmount() {
         this.renderVersion++;
     },
     watch: {
+        '$vuetify.theme.name'() {
+            this.render()
+        },
         code() {
             this.render()
         },
@@ -105,7 +109,7 @@ export default {
             }
             const id = 'mmd-' + Math.random().toString(36).slice(2);
             try {
-                const { svg } = await this.$mermaid.render(id, code);
+                const { svg } = await this.$mermaid.render(id, code, this.$vuetify?.theme.current.dark);
                 if (version !== this.renderVersion || this.$refs.el !== el) return;
                 el.innerHTML = svg;
                 if (this.naturalSize) {
@@ -120,11 +124,12 @@ export default {
                     diagram.style.width = `${width}px`;
                     diagram.style.height = `${height}px`;
                     diagram.style.maxWidth = 'none';
+                    this.$emit('rendered', diagram);
                 }
             } catch (e) {
                 if (version !== this.renderVersion || this.$refs.el !== el) return;
-                console.error('[Mermaid] render failed', e, { code });
-                el.innerHTML = '<pre style="color:#c00">Mermaid parse error</pre>';
+                console.error('[Mermaid] render failed', e);
+                el.innerHTML = '<pre class="text-error" role="alert">Mermaid parse error</pre>';
             }
         }
     }

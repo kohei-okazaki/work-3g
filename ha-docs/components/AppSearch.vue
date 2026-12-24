@@ -1,0 +1,193 @@
+<script setup>
+import { searchDocs } from "~/lib/navigation.mjs";
+
+const props = defineProps({ compact: Boolean });
+const query = ref("");
+const input = ref(null);
+const list = ref(null);
+const dialog = ref(null);
+const focused = ref(false);
+const selected = ref(-1);
+const results = computed(() => searchDocs(query.value));
+const visible = computed(() => focused.value && !!query.value.trim());
+const shortcut = navigator.platform.includes("Mac") ? "⌘ K" : "Ctrl K";
+
+watch(query, () => {
+  selected.value = -1;
+  if (list.value) list.value.scrollTop = 0;
+});
+
+function open() {
+  if (props.compact) dialog.value.showModal();
+  else window.scrollTo({ top: 0 });
+  input.value.focus();
+  input.value.select();
+}
+function close() {
+  focused.value = false;
+  if (props.compact) dialog.value.close();
+  input.value.blur();
+}
+function onShortcut(event) {
+  if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k") return;
+  if (document.querySelector("dialog[open]")) return;
+  event.preventDefault();
+  open();
+}
+function onKey(event) {
+  if (event.isComposing) return;
+  if (event.key === "Escape") return close();
+  const count = results.value.length;
+  if (!count) return;
+  if (event.key === "Enter") {
+    event.preventDefault();
+    list.value.children[Math.max(0, selected.value)].click();
+  } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    const delta = event.key === "ArrowDown" ? 1 : -1;
+    selected.value = selected.value === -1 && delta === -1
+      ? count - 1 : (selected.value + delta + count) % count;
+    list.value.children[selected.value].scrollIntoView({ block: "nearest" });
+  }
+}
+
+onMounted(() => window.addEventListener("keydown", onShortcut));
+onUnmounted(() => window.removeEventListener("keydown", onShortcut));
+</script>
+
+<template>
+  <button v-if="compact" class="trigger" aria-label="ドキュメントを検索" aria-haspopup="dialog" @click="open">
+    <v-icon icon="mdi-magnify" size="20" />
+    <span>検索</span>
+    <kbd>{{ shortcut }}</kbd>
+  </button>
+  <component
+    :is="compact ? 'dialog' : 'div'"
+    ref="dialog"
+    class="search"
+    aria-label="ドキュメント検索"
+    @click.self="compact && close()"
+    @focusout="!compact && !$event.currentTarget.contains($event.relatedTarget) && (focused = false)"
+  >
+    <div class="field">
+      <v-icon icon="mdi-magnify" size="24" />
+      <input
+        ref="input"
+        v-model="query"
+        role="combobox"
+        aria-label="設計書・API・バッチを検索"
+        aria-autocomplete="list"
+        aria-controls="search-results"
+        :aria-expanded="visible"
+        :aria-activedescendant="selected >= 0 ? 'result-' + selected : undefined"
+        placeholder="設計書・API・バッチを検索"
+        autocomplete="off"
+        @focus="focused = true"
+        @keydown="onKey"
+      />
+      <button v-if="compact" class="icon-btn" aria-label="検索を閉じる" @click="close">
+        <v-icon icon="mdi-close" size="20" />
+      </button>
+      <kbd v-else>{{ shortcut }}</kbd>
+    </div>
+    <div v-show="visible" class="matches">
+      <p v-if="!results.length" role="status">該当するドキュメントがありません</p>
+      <div id="search-results" ref="list" role="listbox" aria-label="検索結果">
+        <NuxtLink
+          v-for="(item, i) in results"
+          :id="'result-' + i"
+          :key="item.to"
+          :to="item.to"
+          role="option"
+          tabindex="-1"
+          :aria-selected="selected === i"
+          @mousedown.prevent
+          @click="close"
+        >
+          <v-icon :icon="item.icon" size="18" />
+          <span><small v-if="item.section && item.title !== item.section">{{ item.section }}</small>{{ item.title }}</span>
+          <v-icon :icon="item.to.startsWith('/') ? 'mdi-arrow-right' : 'mdi-open-in-new'" size="17" />
+        </NuxtLink>
+      </div>
+    </div>
+  </component>
+</template>
+
+<style scoped>
+.trigger, .field, .matches a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 10px;
+  color: var(--muted);
+}
+.trigger {
+  margin-left: 28px;
+  font-size: 14px;
+  padding-inline: 12px;
+  width: clamp(150px, 16vw, 238px);
+  height: 38px;
+  background: var(--subtle);
+  border: 1px solid var(--border);
+}
+.trigger:hover { border-color: var(--primary); }
+.search {
+  width: min(100%, 590px);
+  margin-inline: auto;
+  text-align: left;
+  color: var(--ink);
+  font-size: 16px;
+}
+div.search { position: relative; z-index: 3; }
+dialog.search { margin-top: 12dvh; max-width: calc(100vw - 28px); border-radius: 15px; }
+.field {
+  padding: 0 16px;
+  height: 58px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--bg));
+  border-radius: 14px;
+  box-shadow: 0 5px 16px rgb(var(--v-theme-primary) / 8%);
+  transition: border-color .18s, box-shadow .18s;
+}
+.field:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgb(var(--v-theme-primary) / 15%);
+}
+.field input { color: var(--ink); outline: none; flex: 1; min-width: 0; height: 100%; font-size: 16px; }
+input::placeholder { color: var(--muted); opacity: 1; }
+kbd {
+  margin-left: auto;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  background: var(--subtle);
+  padding: 3px 7px;
+  border-radius: 5px;
+  font: 500 12px/1.4 system-ui;
+  white-space: nowrap;
+}
+.matches { background: var(--surface); padding: 6px; }
+div.search .matches {
+  position: absolute;
+  inset: calc(100% + 8px) 0 auto;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 24px rgb(var(--v-theme-on-surface) / 10%);
+}
+#search-results { max-height: min(42dvh, 400px); overflow-y: auto; overscroll-behavior: contain; }
+.matches p { text-align: center; padding: 12px; font-size: 14px; }
+.matches a { padding: 11px; font-size: 15px; color: var(--ink); }
+.matches a:hover, .matches a[aria-selected=true] { background: var(--tint); color: var(--primary); }
+.matches a .v-icon:last-child { margin-left: auto; }
+small { display: block; color: var(--muted); }
+@media (max-width: 1100px) {
+  .trigger { width: 44px; height: 44px; margin-left: 0; background: none; border: 0; color: var(--ink); }
+  .trigger span, .trigger kbd { display: none; }
+}
+@media (max-width: 599px) {
+  .field { padding-inline: 12px; gap: 8px; height: 54px; }
+  kbd { padding-inline: 4px; font-size: 11px; }
+}
+@media (max-width: 365px) {
+  .field kbd { display: none; }
+}
+</style>

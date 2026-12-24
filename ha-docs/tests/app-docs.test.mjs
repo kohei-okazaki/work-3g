@@ -110,3 +110,21 @@ test('does not create diagram sections for empty or missing flow input', () => {
         assert.equal(hasBatchSections, false);
     }
 });
+
+test('centers the start node inside a wide flow without changing a reader’s scroll position', () => {
+    const diagram = {
+        closest: () => viewport,
+        querySelector: () => ({ getBoundingClientRect: () => ({ left: 840, width: 100 }) }),
+    };
+    const viewport = {
+        querySelector: () => diagram,
+        getBoundingClientRect: () => ({ left: 40 }),
+        clientWidth: 300,
+        scrollLeft: 0,
+    };
+    component.methods.showStart(diagram);
+    assert.equal(viewport.scrollLeft, 700);
+    viewport.scrollLeft = 240;
+    component.methods.showStart(diagram);
+    assert.equal(viewport.scrollLeft, 240);
+});

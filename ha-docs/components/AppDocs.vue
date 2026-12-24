@@ -1,50 +1,47 @@
 <template>
   <div class="flow-docs" :class="{ 'flow-docs--batch': hasBatchSections }">
     <template v-if="hasBatchSections">
-      <v-card
+      <section
         v-for="section in flowSections"
         :key="section.id"
         class="flow-card"
         :class="{ 'flow-card--shell': section.kind === 'shell' }"
-        variant="outlined"
       >
-        <v-card-title class="flow-card__title">
-          {{ section.title }}
-        </v-card-title>
-        <v-card-text class="flow-card__body">
-          <div
-            class="flow-card__viewport"
-            tabindex="0"
-            role="region"
-            :aria-label="`${section.title}の処理フロー`"
-          >
-            <Mermaid
-              class="flow-card__diagram"
-              :nodes="section.nodes"
-              type="graph TB"
-              natural-size
-            />
-          </div>
-        </v-card-text>
-      </v-card>
-    </template>
-    <v-card v-else>
-      <v-card-text class="text-subtitle-1">処理フロー</v-card-text>
-      <v-card-text>
+        <h2 class="flow-card__title">{{ section.title }}</h2>
         <div
-          class="flow-sections"
-          :class="{ 'flow-sections--single': flowSections.length <= 1 }"
+          class="flow-card__viewport"
+          tabindex="0"
+          role="region"
+          :aria-label="`${section.title}の処理フロー`"
         >
-          <div
-            v-for="(section, index) in flowSections"
-            :key="index"
-            class="flow-section"
-          >
-            <Mermaid :nodes="section.nodes" type="graph TB" />
-          </div>
+          <Mermaid
+            class="flow-card__diagram"
+            :nodes="section.nodes"
+            type="graph TB"
+            natural-size
+            @rendered="showStart"
+          />
         </div>
-      </v-card-text>
-    </v-card>
+      </section>
+    </template>
+    <section v-else>
+      <h2>処理フロー</h2>
+      <div
+        class="flow-sections"
+        tabindex="0"
+        role="region"
+        aria-label="処理フロー"
+        :class="{ 'flow-sections--single': flowSections.length <= 1 }"
+      >
+        <div
+          v-for="(section, index) in flowSections"
+          :key="index"
+          class="flow-section"
+        >
+          <Mermaid :nodes="section.nodes" type="graph TB" natural-size @rendered="showStart" />
+        </div>
+      </div>
+    </section>
   </div>
 </template>
 
@@ -52,6 +49,17 @@
 export default {
   props: {
     flow: Array,
+  },
+  methods: {
+    // 大きな図は、開始ノードをスクロール領域の中央に寄せて読み始められるようにする。
+    showStart(diagram) {
+      const viewport = diagram.closest(".flow-card__viewport, .flow-sections");
+      const start = diagram.querySelector(".node");
+      if (!start || viewport.querySelector("svg") !== diagram || viewport.scrollLeft) return;
+      const box = start.getBoundingClientRect();
+      viewport.scrollLeft = box.left - viewport.getBoundingClientRect().left
+        + (box.width - viewport.clientWidth) / 2;
+    },
   },
   computed: {
     flowSections() {
@@ -178,21 +186,20 @@ export default {
 
 .flow-card {
   min-width: 0;
-  border-color: #d5e1e5;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
   background: rgb(var(--v-theme-surface));
 }
 
 .flow-card__title {
-  padding: 16px 20px;
-  border-bottom: 1px solid #d5e1e5;
-  background: #f4f9fa;
-  color: #006d77;
+  padding: 12px 20px;
+  margin: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--subtle);
+  color: var(--primary);
   font-size: 1.125rem;
   font-weight: 600;
-}
-
-.flow-card__body {
-  padding: 0;
 }
 
 .flow-card__viewport {
@@ -206,8 +213,9 @@ export default {
   scrollbar-gutter: stable;
 }
 
-.flow-card__viewport:focus-visible {
-  outline: 2px solid #0097a7;
+.flow-card__viewport:focus-visible,
+.flow-sections:focus-visible {
+  outline: 2px solid var(--primary);
   outline-offset: -2px;
 }
 
@@ -235,11 +243,15 @@ export default {
 
 .flow-sections--single {
   display: block;
-  overflow-x: visible;
+  overflow-x: auto;
 }
 
 .flow-section {
   flex: 0 0 auto;
   min-width: max-content;
+}
+.flow-section :deep(svg) {
+  display: block;
+  margin: auto;
 }
 </style>

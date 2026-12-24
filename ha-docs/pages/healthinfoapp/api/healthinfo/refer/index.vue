@@ -1,55 +1,16 @@
 <template>
-  <div>
-    <v-row justify="center">
-      <v-col sm="12">
-        <AppBreadCrumbs :items="breadcrumbs" />
-      </v-col>
-    </v-row>
-    <v-row justify="center">
-      <v-col sm="12">
-        <AppContentsTitle :title="breadcrumbs[breadcrumbs.length - 1].text" />
-      </v-col>
-    </v-row>
-    <v-row justify="center">
-      <v-col sm="12">
-        <AppDocs :flow="flow" />
-      </v-col>
-    </v-row>
-  </div>
+  <AppDocs :flow="flow" />
 </template>
 
 <script>
-import AppBreadCrumbs from "~/components/AppBreadCrumbs.vue";
-import AppContentsTitle from "~/components/AppContentsTitle.vue";
 import AppDocs from "~/components/AppDocs.vue";
 
 export default {
-  // 健康管理APIのレイアウトを適用
-  layout: "healthinfoappApiLayout",
   components: {
-    AppBreadCrumbs,
-    AppContentsTitle,
     AppDocs,
   },
   data: function () {
     return {
-      breadcrumbs: [
-        {
-          text: "Top",
-          disabled: false,
-          href: "/",
-        },
-        {
-          text: "健康管理API",
-          disabled: false,
-          href: "/healthinfoapp/api",
-        },
-        {
-          text: "健康情報照会API",
-          disabled: true,
-          href: "/healthinfoapp/api/healthinfo_refer",
-        },
-      ],
       flow: [
         {
           id: "1",
@@ -74,7 +35,6 @@ export default {
           text: "入力正常：DASHBOARD_USER_INFO検索<br/>DASHBOARD_USER_INFO.SEQ_USER_ID = パス.ユーザID<br/>AND DASHBOARD_USER_INFO.DELETE_FLAG = false<br/>AND DASHBOARD_USER_INFO.PASSWORD_EXPIRE >= システム日付（日本時間・当日有効）",
           edgeType: "round",
           next: ["100", "4"],
-          style: "fill:#c6ffc6",
         },
         {
           id: "4",
@@ -93,7 +53,6 @@ export default {
           text: "認証成功：HEALTH_INFO検索<br/>HEALTH_INFO.SEQ_HEALTH_INFO_ID = パス.健康情報ID<br/>AND HEALTH_INFO.SEQ_USER_ID = パス.ユーザID",
           edgeType: "round",
           next: ["100", "6"],
-          style: "fill:#c6ffc6",
         },
         {
           id: "6",
@@ -146,5 +105,3 @@ export default {
   },
 };
 </script>
-
-<style scoped></style>

@@ -1,15 +1,5 @@
 <template>
   <div>
-    <v-row>
-      <v-col sm="12">
-        <AppBreadCrumbs :items="breadcrumbs" />
-      </v-col>
-    </v-row>
-    <v-row>
-      <v-col sm="12">
-        <AppContentsTitle :title="breadcrumbs[breadcrumbs.length - 1].text" />
-      </v-col>
-    </v-row>
     <v-row align="center">
       <v-col sm="12">
         <div class="text-left">
@@ -119,38 +109,3 @@
     </v-row>
   </div>
 </template>
-<script>
-import AppBreadCrumbs from "~/components/AppBreadCrumbs.vue";
-import AppContentsTitle from "~/components/AppContentsTitle.vue";
-
-export default {
-  // Wikiのレイアウトを適用
-  layout: "wikiLayout",
-  components: {
-    AppBreadCrumbs,
-    AppContentsTitle,
-  },
-  data: function () {
-    return {
-      breadcrumbs: [
-        {
-          text: "Top",
-          disabled: false,
-          href: "/",
-        },
-        {
-          text: "Wiki",
-          disabled: false,
-          href: "/wiki",
-        },
-        {
-          text: "DB変更手順",
-          disabled: true,
-          href: "/wiki/dbMod",
-        },
-      ],
-    };
-  },
-};
-</script>
-<style scoped></style>

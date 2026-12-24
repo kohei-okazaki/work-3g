@@ -6,7 +6,8 @@
       @click="toTop"
       color="primary"
       icon
-      elevation="6"
+      aria-label="ページの先頭に戻る"
+      elevation="1"
       ><v-icon>mdi-arrow-up-bold</v-icon></v-btn
     >
   </transition>
@@ -23,7 +24,7 @@ export default {
     toTop: function () {
       window.scrollTo({
         top: 0,
-        behavior: "smooth",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
       });
     },
     onScroll: function () {
@@ -49,14 +50,14 @@ export default {
   position: fixed;
   right: 16px;
   bottom: 16px;
-  z-index: 1000;
+  z-index: 5;
 }
 
 .fade-enter-active,
 .fade-leave-active {
-  transition: 0.5s;
+  transition: 0.18s;
 }
-.fade-enter,
+.fade-enter-from,
 .fade-leave-to {
   opacity: 0;
   transform: scale(0);

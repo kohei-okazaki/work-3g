@@ -8,9 +8,9 @@
         <div>{{ view.description }}</div>
         <br />
         <div>
-          本画面遷移時、ログイン認証要否=<v-icon v-if="view.loginAuth" color="green"
+          本画面遷移時、ログイン認証要否=<v-icon v-if="view.loginAuth" color="success"
             >mdi-check</v-icon
-          ><v-icon v-else color="blue">mdi-minus</v-icon>
+          ><v-icon v-else color="info">mdi-minus</v-icon>
         </div>
         <br />
         <v-simple-table dense v-if="view.leads.length > 0">
@@ -27,7 +27,7 @@
               <td>{{ j + 1 }}</td>
               <td>{{ lead.name }}</td>
               <td>
-                <v-icon v-if="lead.loginAuth" color="green">mdi-check</v-icon>
+                <v-icon v-if="lead.loginAuth" color="success">mdi-check</v-icon>
               </td>
               <td>{{ lead.description }}</td>
             </tr>
@@ -45,6 +45,3 @@ export default {
   },
 };
 </script>
-
-<style scoped>
-</style>

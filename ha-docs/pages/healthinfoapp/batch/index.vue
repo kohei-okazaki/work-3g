@@ -1,38 +1,16 @@
 <template>
-  <div>
-    <AppBreadCrumbs :items="breadcrumbs" />
-    <AppContentsTitle :title="breadcrumbs[breadcrumbs.length - 1].text" />
-    <AppTimeChart :timelines="timelines" color="green" />
-  </div>
+  <AppTimeChart :timelines="timelines" />
 </template>
 
 <script>
-import AppBreadCrumbs from "~/components/AppBreadCrumbs.vue";
-import AppContentsTitle from "~/components/AppContentsTitle.vue";
 import AppTimeChart from "~/components/AppTimeChart.vue";
 
 export default {
-  // 健康管理バッチのレイアウトを適用
-  layout: "healthinfoappBatchLayout",
   components: {
-    AppBreadCrumbs,
-    AppContentsTitle,
     AppTimeChart,
   },
   data: function () {
     return {
-      breadcrumbs: [
-        {
-          text: "Top",
-          disabled: false,
-          href: "/",
-        },
-        {
-          text: "健康管理バッチ",
-          disabled: true,
-          href: "/healthinfoapp/batch",
-        },
-      ],
       timelines: [
         {
           name: "ヘルスチェックバッチ",
@@ -55,5 +33,3 @@ export default {
   },
 };
 </script>
-
-<style scoped></style>

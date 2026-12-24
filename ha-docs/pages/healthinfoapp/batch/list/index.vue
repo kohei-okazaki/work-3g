@@ -1,43 +1,16 @@
 <template>
-  <div>
-    <AppBreadCrumbs :items="breadcrumbs" />
-    <AppContentsTitle :title="breadcrumbs[breadcrumbs.length - 1].text" />
-    <AppBatchList :batchArray="batchArray" />
-  </div>
+  <AppBatchList :batchArray="batchArray" />
 </template>
 
 <script>
-import AppBreadCrumbs from "~/components/AppBreadCrumbs.vue";
-import AppContentsTitle from "~/components/AppContentsTitle.vue";
 import AppBatchList from "~/components/AppBatchList.vue";
 
 export default {
-  // 健康管理バッチのレイアウトを適用
-  layout: "healthinfoappBatchLayout",
   components: {
-    AppBreadCrumbs,
-    AppContentsTitle,
     AppBatchList,
   },
   data: function () {
     return {
-      breadcrumbs: [
-        {
-          text: "Top",
-          disabled: false,
-          href: "/",
-        },
-        {
-          text: "健康管理バッチ",
-          disabled: false,
-          href: "/healthinfoapp/batch",
-        },
-        {
-          text: "バッチ一覧",
-          disabled: true,
-          href: "/healthinfoapp/batch/list",
-        },
-      ],
       batchArray: [
         {
           name: "健康情報一括登録バッチ",
@@ -166,5 +139,3 @@ export default {
   },
 };
 </script>
-
-<style scoped></style>

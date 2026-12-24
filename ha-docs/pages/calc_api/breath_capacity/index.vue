@@ -1,55 +1,16 @@
 <template>
-  <div>
-    <v-row justify="center">
-      <v-col sm="12">
-        <AppBreadCrumbs :items="breadcrumbs" />
-      </v-col>
-    </v-row>
-    <v-row justify="center">
-      <v-col sm="12">
-        <AppContentsTitle :title="breadcrumbs[breadcrumbs.length - 1].text" />
-      </v-col>
-    </v-row>
-    <v-row justify="center">
-      <v-col sm="12">
-        <AppDocs :flow="flow" />
-      </v-col>
-    </v-row>
-  </div>
+  <AppDocs :flow="flow" />
 </template>
 
 <script>
-import AppBreadCrumbs from "~/components/AppBreadCrumbs.vue";
-import AppContentsTitle from "~/components/AppContentsTitle.vue";
 import AppDocs from "~/components/AppDocs.vue";
 
 export default {
-  // calc_apiのレイアウトを適用
-  layout: "calcApiLayout",
   components: {
-    AppBreadCrumbs,
-    AppContentsTitle,
     AppDocs,
   },
   data: function () {
     return {
-      breadcrumbs: [
-        {
-          text: "Top",
-          disabled: false,
-          href: "/",
-        },
-        {
-          text: "健康情報計算API",
-          disabled: false,
-          href: "/calc_api",
-        },
-        {
-          text: "肺活量計算API",
-          disabled: true,
-          href: "/calc_api/breath_capacity",
-        },
-      ],
       flow: [
         {
           id: "1",
@@ -107,5 +68,3 @@ export default {
   },
 };
 </script>
-
-<style scoped></style>

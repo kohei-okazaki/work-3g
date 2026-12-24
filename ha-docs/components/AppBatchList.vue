@@ -16,7 +16,7 @@
             >処理フロー</a
           >はこちら
         </div>
-        <v-alert border="left" type="info">起動タイミング</v-alert>
+        <h3>起動タイミング</h3>
         <v-simple-table>
           <thead>
             <tr>
@@ -32,7 +32,7 @@
           </tbody>
         </v-simple-table>
         <br />
-        <v-alert border="left" type="info">起動引数</v-alert>
+        <h3>起動引数</h3>
         <v-simple-table>
           <thead>
             <tr>
@@ -66,7 +66,7 @@ export default {
 
 <style scoped>
 .cron-time {
-  color: #1f2937;
+  color: var(--ink);
   font-weight: 600;
 }
 </style>

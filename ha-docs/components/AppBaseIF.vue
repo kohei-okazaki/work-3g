@@ -24,7 +24,7 @@
             >処理フロー</a
           >はこちら
         </div>
-        <v-alert border="left" type="info">リクエストヘッダ</v-alert>
+        <h3>リクエストヘッダ</h3>
         <v-simple-table>
           <thead>
             <tr>
@@ -42,7 +42,7 @@
           </tbody>
         </v-simple-table>
         <br />
-        <v-alert border="left" type="info">リクエストIF</v-alert>
+        <h3>リクエストIF</h3>
         <v-simple-table>
           <thead>
             <tr>
@@ -61,7 +61,7 @@
               <td>{{ request.physicalName }}</td>
               <td>{{ request.logicalName }}</td>
               <td>
-                <v-icon v-if="request.required"
+                <v-icon role="img" aria-label="必須" v-if="request.required"
                   >mdi-checkbox-blank-circle-outline</v-icon
                 >
               </td>
@@ -73,7 +73,7 @@
         </v-simple-table>
         <v-divider />
         <br />
-        <v-alert border="left" type="info">レスポンスIF</v-alert>
+        <h3>レスポンスIF</h3>
         <v-simple-table>
           <thead>
             <tr>
@@ -95,7 +95,7 @@
               </td>
               <td>{{ response.logicalName }}</td>
               <td>
-                <v-icon v-if="response.required"
+                <v-icon role="img" aria-label="必須" v-if="response.required"
                   >mdi-checkbox-blank-circle-outline</v-icon
                 >
               </td>
@@ -117,15 +117,15 @@ export default {
   methods: {
     getHttpMethodColor: function (httpMethod) {
       if (httpMethod == "GET") {
-        return "orange";
+        return "success";
       } else if (httpMethod == "POST") {
-        return "blue";
+        return "info";
       } else if (httpMethod == "PUT") {
-        return "yellow";
+        return "warning";
       } else if (httpMethod == "DELETE") {
-        return "red";
+        return "error";
       }
-      return "gray";
+      return "secondary";
     },
   },
   computed: {
@@ -141,6 +141,3 @@ export default {
   },
 };
 </script>
-
-<style scoped>
-</style>

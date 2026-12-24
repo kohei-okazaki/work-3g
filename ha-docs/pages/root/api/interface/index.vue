@@ -1,55 +1,16 @@
 <template>
-  <div>
-    <v-row justify="center">
-      <v-col class="text-center" sm="12" md="12">
-        <AppBreadCrumbs :items="breadcrumbs" />
-      </v-col>
-    </v-row>
-    <v-row justify="center">
-      <v-col class="text-left" sm="12" md="12">
-        <AppContentsTitle :title="breadcrumbs[breadcrumbs.length - 1].text" />
-      </v-col>
-    </v-row>
-    <v-row justify="center" align="center">
-      <v-col sm="12" md="12">
-        <AppBaseIF :ifs="ifs" />
-      </v-col>
-    </v-row>
-  </div>
+  <AppBaseIF :ifs="ifs" />
 </template>
 
 <script>
-import AppBreadCrumbs from "~/components/AppBreadCrumbs.vue";
-import AppContentsTitle from "~/components/AppContentsTitle.vue";
 import AppBaseIF from "~/components/AppBaseIF.vue";
 
 export default {
-  // RootAPIのレイアウトを適用
-  layout: "rootApiLayout",
   components: {
-    AppBreadCrumbs,
-    AppContentsTitle,
     AppBaseIF,
   },
   data: function () {
     return {
-      breadcrumbs: [
-        {
-          text: "Top",
-          disabled: false,
-          href: "/",
-        },
-        {
-          text: "管理者サイト用API",
-          disabled: false,
-          href: "/root/api",
-        },
-        {
-          text: "IF一覧",
-          disabled: true,
-          href: "/root/api/interface",
-        },
-      ],
       ifs: [
         {
           name: "ヘルスチェックAPI",
@@ -3423,5 +3384,3 @@ export default {
   },
 };
 </script>
-
-<style scoped></style>

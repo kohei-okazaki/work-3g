@@ -1,55 +1,16 @@
 <template>
-  <div>
-    <v-row justify="center">
-      <v-col sm="12">
-        <AppBreadCrumbs :items="breadcrumbs" />
-      </v-col>
-    </v-row>
-    <v-row justify="center">
-      <v-col sm="12">
-        <AppContentsTitle :title="breadcrumbs[breadcrumbs.length - 1].text" />
-      </v-col>
-    </v-row>
-    <v-row justify="center">
-      <v-col sm="12">
-        <AppDocs :flow="flow" />
-      </v-col>
-    </v-row>
-  </div>
+  <AppDocs :flow="flow" />
 </template>
 
 <script>
-import AppBreadCrumbs from "~/components/AppBreadCrumbs.vue";
-import AppContentsTitle from "~/components/AppContentsTitle.vue";
 import AppDocs from "~/components/AppDocs.vue";
 
 export default {
-  // 健康管理バッチのレイアウトを適用
-  layout: "healthinfoappBatchLayout",
   components: {
-    AppBreadCrumbs,
-    AppContentsTitle,
     AppDocs,
   },
   data: function () {
     return {
-      breadcrumbs: [
-        {
-          text: "Top",
-          disabled: false,
-          href: "/",
-        },
-        {
-          text: "健康管理バッチ",
-          disabled: false,
-          href: "/healthinfoapp/batch",
-        },
-        {
-          text: "日次データ分析連携JobSet",
-          disabled: true,
-          href: "/healthinfoapp/batch/daily/jobset",
-        },
-      ],
       flow: [
         {
           id: "sh_start",
@@ -131,5 +92,3 @@ export default {
   },
 };
 </script>
-
-<style scoped></style>

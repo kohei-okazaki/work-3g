@@ -9,9 +9,11 @@ const { default: component } = await import(`data:text/javascript;base64,${Buffe
 
 function setup() {
     const pending = [];
+    const rendered = [];
     const el = { innerHTML: '' };
     const instance = {
         ...component.data(),
+        $emit: (event, svg) => rendered.push([event, svg]),
         $refs: { el },
         naturalSize: false,
         resolvedCode: 'graph TB\na-->b',
@@ -19,8 +21,26 @@ function setup() {
             render: () => new Promise((resolve, reject) => pending.push({ resolve, reject })),
         },
     };
-    return { instance, el, pending, render: () => component.methods.render.call(instance) };
+    return { instance, el, pending, rendered, render: () => component.methods.render.call(instance) };
 }
+
+test('renders with the current theme and discards a late result from the previous theme', async () => {
+    const { instance, render, el } = setup();
+    const calls = [];
+    instance.$vuetify = { theme: { current: { dark: false } } };
+    instance.$mermaid.render = (_, code, dark) =>
+        new Promise(resolve => calls.push({ code, dark, resolve }));
+    instance.render = render;
+    const first = render();
+    instance.$vuetify.theme.current.dark = true;
+    component.watch['$vuetify.theme.name'].call(instance);
+    assert.deepEqual(calls.map(call => call.dark), [false, true]);
+    assert.equal(calls[1].code, instance.resolvedCode);
+    calls[1].resolve({ svg: '<svg>dark</svg>' });
+    calls[0].resolve({ svg: '<svg>light</svg>' });
+    await first;
+    assert.equal(el.innerHTML, '<svg>dark</svg>');
+});
 
 test('renders a completed diagram', async () => {
     const { el, pending, render } = setup();
@@ -86,7 +106,7 @@ function createSvg(viewBox) {
 }
 
 test('natural size preserves viewBox dimensions and removes responsive scaling', async () => {
-    const { instance, el, pending, render } = setup();
+    const { instance, el, pending, render, rendered } = setup();
     const diagram = createSvg('-8 -8 940.5 1280');
     instance.naturalSize = true;
     el.querySelector = (selector) => {
@@ -97,6 +117,7 @@ test('natural size preserves viewBox dimensions and removes responsive scaling',
     const task = render();
     pending[0].resolve({ svg: '<svg>diagram</svg>' });
     await task;
+    assert.deepEqual(rendered, [['rendered', diagram]]);
     assert.equal(diagram.attributes.get('width'), '940.5');
     assert.equal(diagram.attributes.get('height'), '1280');
     assert.deepEqual(diagram.style, {

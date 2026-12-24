@@ -19,10 +19,12 @@ const forwardedAttrs = computed(() => {
 </script>
 
 <template>
-  <v-expansion-panel-title v-bind="forwardedAttrs">
-    <slot />
-    <template v-if="$slots.actions" #actions>
-      <slot name="actions" />
-    </template>
-  </v-expansion-panel-title>
+  <h2 class="panel-heading">
+    <v-expansion-panel-title v-bind="forwardedAttrs">
+      <span class="panel-name"><slot /></span>
+      <template v-if="$slots.actions" #actions>
+        <slot name="actions" />
+      </template>
+    </v-expansion-panel-title>
+  </h2>
 </template>

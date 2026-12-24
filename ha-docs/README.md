@@ -6,6 +6,19 @@ JavaアプリケーションのBean構成は [Springの依存性注入](./conten
 
 [品質検証の実行方法とレポート](verification.md)
 
+## HA Docs の使い方
+
+TOP の検索欄または文書ヘッダーの検索から、ページ名・カテゴリ・パスを検索できます。Ctrl+K（macOS では ⌘K）で検索を開き、上下キーと Enter で移動します。空白区切りで絞り込み、Esc で閉じます。Markdown 本文は検索対象外です。
+
+左のメニューではカテゴリ名から一覧を開き、矢印で子ページを表示します。960px 未満ではヘッダーからメニューを開きます。目次は本文の H2・H3 に連動し、1280px 未満ではページタイトルの下から展開できます。初期テーマは OS に従います。手動で選んだ設定をブラウザの `ha-docs.theme` に保存します。
+
+### 文書を追加するとき
+
+- ページを `pages/` に置き、[ナビゲーション](lib/navigation.mjs) に公開パスとタイトルを登録します。パンくず、H1、メニュー、前後のページ、検索がこの定義を共有します。本文には H2 から見出しを付けます。
+- 詳細画面のレイアウトは [AppNavigationLayout](components/AppNavigationLayout.vue)、配色は [Vuetify テーマ](nuxt.config.ts)、本文の共通スタイルは [baseLayout.css](assets/baseLayout.css) で管理します。
+- 静的サイトでは `ssr: false` を維持します。配信時は生成したルート別の `index.html` と共通アセットをまとめて配置します。GitHub の資料は対象ブランチを参照するので、ブランチの移行時にリンク先も確認します。
+- Phase 2 ではナビゲーションと検索のデータ源、[見出しの抽出](composables/usePageHeadings.js)を Nuxt Content に置き換えられます。目次は `id`、`title`、`level` を受け取ります。[受入条件](content/04_plans/1391/spec.md) · [検証記録](content/04_plans/1391/tasks.md)
+
 [業務用語](content/01_requirements/00_system/用語集.md) と [命名規約](../.agents/guidelines/glossary.md) を参照してください。一般利用者のページは `dashboard-user` 配下に置き、既存の公開 URL はページのメタデータで指定します。
 
 ## DB定義・SQL
@@ -42,7 +55,7 @@ WSL2上にNode.js `^22.22.3 || ^24.15.0 || >=26.0.0` とnpmを用意し、`ha-do
 # 依存ライブラリのインストール
 npm ci
 
-# 図の描画と DB 変更手順のリンクの回帰テスト
+# ナビゲーション・検索・目次・テーマ、図の描画、DB 定義とリンクの回帰テスト
 npm test
 
 # ローカルサーバ起動

@@ -1,101 +1,125 @@
 <script setup>
-import { computed, ref } from "vue";
-
-const SITE_TITLE = "健康管理ドキュメント";
-
-const props = defineProps({
-  items: {
-    type: Array,
-    default: () => [],
-  },
-  title: {
-    type: String,
-    default: "TOPページ",
-  },
-});
+import { documents, findDocument } from "~/lib/navigation.mjs";
+import { readTheme } from "~/lib/theme.mjs";
 
 const route = useRoute();
-const drawer = ref(true);
-const rail = ref(false);
-
-const normalizePath = (path) => {
-  const normalizedPath = path.replace(/\/$/, "");
-  return normalizedPath === "" ? "/" : normalizedPath;
-};
-
-const pageTitle = computed(() => {
-  const currentPath = normalizePath(route.path);
-  const currentItem = props.items.find(
-    (item) => normalizePath(item.to) === currentPath,
-  );
-
-  return currentItem?.title || props.title;
-});
+const page = computed(() => findDocument(route.path));
+const index = computed(() => documents.indexOf(page.value));
+const article = ref(null);
+const { headings, active } = usePageHeadings(article);
+const drawer = ref(null);
+const theme = useVTheme();
+theme.change(readTheme(window));
 
 useHead({
-  title: computed(() => `${SITE_TITLE} | ${pageTitle.value}`),
+  title: computed(() => (page.value?.title ?? "健康管理アプリ 開発ガイド") + " | HA Docs"),
 });
+
+watch(() => route.path, () => drawer.value?.close());
 </script>
 
 <template>
   <v-app>
-    <v-navigation-drawer v-model="drawer" :rail="rail" order="1">
-      <v-list nav density="compact">
-        <v-list-item
-          v-for="item in items"
-          :key="item.to"
-          :to="item.to"
-          link
-        >
-          <template #prepend>
-            <v-icon>{{ item.icon }}</v-icon>
-          </template>
-          <v-list-item-title class="text-subtitle-2">
-            {{ item.title }}
-          </v-list-item-title>
-        </v-list-item>
-      </v-list>
-    </v-navigation-drawer>
-
-    <v-app-bar>
-      <v-app-bar-nav-icon @click.stop="drawer = !drawer" />
-      <v-btn icon variant="text" @click.stop="rail = !rail">
-        <v-icon>
-          mdi-{{ `chevron-${rail ? "right" : "left"}` }}
-        </v-icon>
-      </v-btn>
-      <v-toolbar-title>{{ title }}</v-toolbar-title>
-      <v-spacer />
-    </v-app-bar>
-
-    <v-main class="base">
-      <div class="app-main-content">
-        <v-container class="app-page-content">
-          <slot />
-        </v-container>
-
-        <v-footer class="app-footer">
-          <span>&copy; {{ new Date().getFullYear() }}</span>
-        </v-footer>
+    <a class="skip" href="#main">本文へ移動</a>
+    <AppHeader :page="page" @menu="drawer.showModal()" />
+    <dialog ref="drawer" class="drawer" aria-label="ドキュメント一覧" @click.self="drawer.close()">
+      <div>
+        <div class="drawer-top">
+          ドキュメント
+          <button class="icon-btn" aria-label="メニューを閉じる" @click="drawer.close()">
+            <v-icon icon="mdi-close" />
+          </button>
+        </div>
+        <AppSidebar :page="page" @navigate="drawer.close()" />
       </div>
-    </v-main>
-
+    </dialog>
+    <main v-if="!page" id="main" tabindex="-1" class="home">
+      <slot />
+    </main>
+    <div v-else class="reader" :class="{ 'has-toc': headings.length }">
+      <aside class="sidebar">
+        <AppSidebar :page="page" />
+      </aside>
+      <main id="main" tabindex="-1" class="document">
+        <AppBreadCrumbs :page="page" />
+        <h1>{{ page.title }}</h1>
+        <AppTableOfContents v-if="headings.length" :items="headings" :active="active" />
+        <article ref="article">
+          <slot />
+        </article>
+        <AppPagination :previous="documents[index - 1]" :next="documents[index + 1]" />
+      </main>
+    </div>
+    <footer>© {{ new Date().getFullYear() }} HA Docs</footer>
     <AppScroll />
   </v-app>
 </template>
 
 <style scoped>
-.app-main-content {
+.skip {
+  position: fixed;
+  top: -100px;
+  left: 10px;
+  z-index: 20;
+  background: var(--surface);
+  padding: 12px;
+}
+.skip:focus { top: 8px; }
+.home, .reader { flex: 1; padding-top: var(--header); }
+.reader {
+  display: grid;
+  width: min(100%, 1660px);
+  margin-inline: auto;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.sidebar {
+  display: none;
+  position: sticky;
+  top: var(--header);
+  height: calc(100dvh - var(--header));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-right: 1px solid var(--border);
+  background: var(--subtle);
+}
+.document {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  padding: 24px clamp(18px, 4vw, 60px) 48px;
+  overflow-wrap: anywhere;
+}
+.document > * { min-width: 0; }
+.document h1 { margin-bottom: 26px; }
+.drawer { margin: 0; width: min(340px, 90vw); height: 100dvh; max-height: none; }
+.drawer-top {
+  padding: 8px 10px 8px 24px;
+  border-bottom: 1px solid var(--border);
+  font-weight: bold;
   display: flex;
-  flex-direction: column;
-  min-height: 100%;
+  align-items: center;
+  justify-content: space-between;
 }
-
-.app-page-content {
-  flex: 1 0 auto;
+footer {
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+  padding: 20px;
 }
-
-.app-footer {
-  flex: 0 0 auto;
+@media (min-width: 960px) {
+  .reader { grid-template-columns: clamp(244px, 20vw, 278px) minmax(0, 1fr); }
+  .sidebar { display: block; }
+  .document { padding-block-start: 36px; }
+}
+@media (min-width: 1280px) {
+  .has-toc .document {
+    grid-template-columns: minmax(0, 1fr) clamp(186px, 15vw, 232px);
+    column-gap: clamp(28px, 3vw, 52px);
+    padding-right: 24px;
+  }
+  .document > * { grid-column: 1; }
+  .has-toc .document > :deep(.toc) { grid-column: 2; grid-row: 1 / span 4; }
 }
 </style>
