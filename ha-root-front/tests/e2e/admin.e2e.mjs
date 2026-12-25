@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { listResponses } from "./listResponses.mjs";
 import localEnvironment from "../../env.local.js";
 import { editDashboardUser } from "./edit-dashboard-user.mjs";
 
@@ -8,7 +9,7 @@ const signedInCsrf = "e2e-after-login";
 const credentials = { seq_login_id: "42", password: "e2e-fixture-password" };
 const defaultRoles = [{ value: "01", label: "照会" }, { value: "02", label: "登録" }];
 
-async function mockAdminApi(page, appOrigin, { rejectLogin = false, roles = defaultRoles } = {}) {
+async function mockAdminApi(page, appOrigin, { rejectLogin = false, roles = defaultRoles, respond } = {}) {
   const cors = {
     "access-control-allow-origin": appOrigin,
     "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
@@ -67,6 +68,8 @@ async function mockAdminApi(page, appOrigin, { rejectLogin = false, roles = defa
       authenticated: Boolean(loggedIn),
       body: request.postDataJSON(),
     });
+    const response = respond?.(received.at(-1));
+    if (response) return reply(response);
     switch (`${method} ${path}`) {
       case "POST user":
         return reply({ result: "0", seq_login_id: 42 });
@@ -100,7 +103,7 @@ async function mockAdminApi(page, appOrigin, { rejectLogin = false, roles = defa
         });
       }
       case "GET inquiry/status":
-        return reply({ result: "0", statuses: [] });
+        return reply({ result: "0", statuses: [{ label: "未対応", value: "00" }] });
       case "GET roles":
         return reply({ result: "0", roles: [{ value: "01", label: "照会" }] });
       case "GET user/42":
@@ -447,4 +450,142 @@ test("ログイン前の登録にも匿名セッションと CSRF トークン�
   expect(received).toMatchObject([{ method: "POST", path: "user", authenticated: false }]);
   await page.goto("/account");
   await expect(page).toHaveURL("/login");
+});
+
+async function openList(page, baseURL, path, roles = defaultRoles) {
+  const received = await mockAdminApi(page, new URL(baseURL).origin, { roles, respond: listResponses() });
+  await page.goto("/login");
+  await signIn(page);
+  await expect(page).toHaveURL("/");
+  await page.goto(path);
+  await expect(page.getByRole("search", { name: "このページ内で検索" })).toBeVisible();
+  return received;
+}
+
+test("問い合わせの詳細を閉じると同じ行に戻り、検索0件から次のページへ移動して状態変更できる", async ({ page, baseURL }) => {
+  const received = await openList(page, baseURL, "/inquiry");
+  const rows = page.locator("tbody tr");
+  await expect(rows).toHaveCount(20);
+  const trigger = rows.last().getByRole("button", { name: "問い合わせの詳細を表示" });
+  await trigger.scrollIntoViewIfNeeded();
+  await trigger.focus();
+  const scroll = await page.evaluate(() => window.scrollY);
+  expect(scroll).toBeGreaterThan(0);
+  await trigger.press("Enter");
+  const drawer = page.getByRole("dialog", { name: "問い合わせ内容" });
+  await expect(drawer).toContainText("確認用の本文19");
+  await expect(drawer.getByRole("button", { name: "閉じる" })).toBeFocused();
+  const box = await drawer.locator(".v-card").boundingBox();
+  expect(box.width).toBe(500);
+  expect(box.x + box.width).toBeCloseTo(page.viewportSize().width, 0);
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scroll);
+
+  const title = page.getByRole("textbox", { name: "タイトル" });
+  await title.fill("別ページ");
+  await page.getByRole("tab", { name: "完了" }).click();
+  await expect(page.locator("tbody")).toContainText("検索条件に一致するデータはありません");
+  await page.locator(".v-pagination button").filter({ hasText: /^2$/ }).click();
+  await rows.getByRole("button", { name: "別ページの質問" }).click();
+  await expect(drawer).toContainText("確認用の本文20");
+  await expect(drawer).not.toContainText("確認用の本文19");
+  await drawer.getByRole("button", { name: "閉じる" }).click();
+  await expect(title).toHaveValue("別ページ");
+  await expect(page.locator(".v-pagination__item--is-active")).toHaveText("2");
+  await rows.locator(".status-select").click();
+  await page.getByRole("option", { name: "対応中" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "ステータスを更新" })).toBeVisible();
+  await expect(page.locator(".list-footer")).toContainText("0 / 1 件");
+  await page.getByRole("tab", { name: "対応中" }).click();
+  await expect(rows).toContainText("42");
+  await expect(rows.locator(".v-chip")).toHaveText("対応中");
+  expect(received.filter(r => r.path === "inquiry").map(r => r.query)).toEqual(["?page=0", "?page=1", "?page=1"]);
+  expect(received.find(r => r.method === "PUT").body).toEqual({ status: "01", seq_login_id: "42" });
+  await expect(page).toHaveURL("/inquiry");
+  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain("別ページ");
+});
+
+test("照会権限だけのスマートフォンでダーク表示の7一覧を操作し、通信の時系列と本文を確認できる", async ({ page, baseURL }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 375, height: 740 });
+  const received = await openList(page, baseURL, "/apidata", [{ value: "01" }]);
+  await page.getByRole("button", { name: "ダークモードに切り替え" }).click();
+  await page.getByRole("textbox", { name: "API名" }).fill("照会");
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await page.locator("tbody .v-chip").click();
+  const panel = page.getByRole("dialog", { name: /情報|詳細|問い合わせ内容/ });
+  await expect(panel.locator("li strong")).toHaveText(["#1 受付", "#2 照会"]);
+  await expect(panel.locator(".v-card")).toHaveCSS("width", "375px");
+  await panel.getByRole("button", { name: "閉じる" }).click();
+  await expectNoHorizontalScroll(page);
+  for (const path of ["/account", "/healthinfo", "/job", "/inquiry", "/news", "/note"]) {
+    await page.goto(path);
+    await expect(page.locator(".v-application")).toHaveClass(/v-theme--dark/);
+    await expect(page.locator("tbody")).toBeVisible();
+    await expect(page.locator(".status-select, .mdi-delete, .mdi-pencil")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "新規登録" })).toHaveCount(0);
+    await expectNoHorizontalScroll(page);
+    if (path === "/inquiry") {
+      await expect(page.getByRole("tab", { name: "完了" })).toBeInViewport({ ratio: 1 });
+    }
+    if (path === "/note") {
+      await expect(page.locator("tbody")).toHaveText("データはありません。");
+      continue;
+    }
+    await page.getByRole("button", { name: /の詳細を表示$/ }).first().click();
+    await expect(panel.locator(".detail-fields").first()).toBeVisible();
+    if (path === "/news") {
+      await expect(panel.locator("strong")).toHaveText("掲載内容");
+      await expect(panel.locator("strong[style], strong[onclick], input")).toHaveCount(0);
+    }
+    await panel.getByRole("button", { name: "閉じる" }).click();
+    await expect(panel).toBeHidden();
+  }
+  expect(received.filter(r => r.method !== "GET").map(r => r.path)).toEqual(["login"]);
+});
+
+test("スマートフォンでメモ登録の失敗後も下書きを保ち、再登録、編集、削除できる", async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  const received = await openList(page, baseURL, "/note");
+  await page.getByRole("button", { name: "新規登録" }).click();
+  const dialog = page.getByRole("dialog", { name: /メモの|削除確認/ });
+  const subject = dialog.getByRole("textbox", { name: "件名" });
+  await subject.fill("作業記録");
+  await dialog.getByRole("textbox", { name: "本文" }).fill("長い本文を一覧で省略しても詳細で確認できる");
+  await dialog.getByRole("button", { name: "登録", exact: true }).click();
+  await expect(dialog).toContainText("登録をやり直してください");
+  await expect(subject).toHaveValue("作業記録");
+  await dialog.getByRole("button", { name: "登録", exact: true }).click();
+  await expect(page.getByRole("button", { name: "作業記録" })).toBeVisible();
+  await page.getByRole("button", { name: "メモを編集" }).click();
+  await subject.fill("完了記録");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "編集を続ける" }).click();
+  await expect(subject).toHaveValue("完了記録");
+  await dialog.getByRole("button", { name: "更新" }).click();
+  await page.getByRole("button", { name: "完了記録" }).click();
+  await expect(dialog).toContainText("長い本文を一覧で省略しても詳細で確認できる");
+  await dialog.getByRole("button", { name: "閉じる" }).click();
+  await page.getByRole("button", { name: "メモを削除" }).click();
+  await dialog.getByRole("button", { name: "確認" }).click();
+  await expect(page.locator("tbody")).toContainText("データはありません。");
+  expect(received.filter(r => r.path.startsWith("note") && r.method !== "GET").map(r => r.method))
+    .toEqual(["POST", "POST", "PUT", "DELETE"]);
+});
+
+test("健康情報の体組成を解除すると再計算後の値を詳細に表示する", async ({ page, baseURL }) => {
+  const received = await openList(page, baseURL, "/healthinfo");
+  await page.getByRole("button", { name: "健康情報を編集" }).click();
+  const dialog = page.getByRole("dialog", { name: /健康情報/ });
+  await dialog.getByRole("textbox", { name: "体重" }).fill("65");
+  await dialog.getByRole("textbox", { name: /体脂肪率/ }).fill("");
+  await dialog.getByRole("button", { name: "更新" }).click();
+  await expect(page.locator("tbody")).toContainText("22.49");
+  await page.getByRole("button", { name: "健康情報の詳細を表示" }).click();
+  await expect(dialog).toContainText("22.49");
+  expect(received.find(r => r.method === "PUT").body).toMatchObject({
+    seq_user_id: 21, weight: "65", body_fat_percentage: null, muscle_mass: 42, waist_circumference: 80,
+  });
 });

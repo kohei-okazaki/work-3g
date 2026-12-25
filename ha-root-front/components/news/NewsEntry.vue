@@ -1,141 +1,36 @@
 <template>
-  <div>
-    <AppMessageError v-if="error.hasError" :data="error" />
-    <v-row justify="center" align="center">
-      <v-col class="text-center" cols="12" sm="8" md="6">
-        <v-card>
-          <v-card-text>
-            <v-form ref="entryForm">
-              <v-text-field
-                v-model="entryInfo.title"
-                label="タイトル"
-                clearable
-                :rules="[required]"
-              ></v-text-field>
-              <v-text-field
-                v-model="entryInfo.date"
-                label="日付"
-                hint="年/月/日"
-                persistent-hint
-                @click="controllCalendar"
-                clearable
-                :rules="[required]"
-              ></v-text-field>
-              <template v-if="isDispCalendar">
-                <AppDatePicker
-                  v-model="entryInfo.date"
-                  no-title
-                  @update:model-value="controllCalendar"
-                ></AppDatePicker>
-              </template>
-              <v-textarea
-                v-model="entryInfo.detail"
-                label="詳細(htmlタグの入力も可能です)"
-                clearable
-                :rules="[required]"
-              ></v-textarea>
-              <NewsTagPullDown v-model="entryInfo.tag.color" color="blue" />
-              <v-text-field
-                v-model="entryInfo.tag.name"
-                label="タグ名"
-                clearable
-                :rules="[required]"
-              ></v-text-field>
-            </v-form>
-          </v-card-text>
-          <v-card-actions>
-            <v-btn color="primary" @click="submit">
-              <v-icon>mdi-newspaper-plus</v-icon>&ensp;登録
-            </v-btn>
-            <v-btn color="accent" @click="reset">
-              <v-icon>mdi-alert</v-icon>&ensp;リセット
-            </v-btn>
-          </v-card-actions>
-          <ModalProcessFinishModal ref="finish" />
-          <AppLoading :loading="loading" />
-        </v-card>
-      </v-col>
-    </v-row>
+  <v-text-field v-model="draft.title" label="タイトル" clearable required :rules="[required]" />
+  <AppDateField v-model="draft.date" label="日付" required :rules="[required]" />
+  <v-textarea
+    v-model="draft.detail"
+    label="本文"
+    hint="HTML タグを使用できます"
+    clearable
+    required
+    :rules="[required]"
+  />
+  <p v-if="editing" class="text-body-2 text-on-surface-variant mb-4">
+    タグ色とタグ名は変更しても保存されません。登録時のタグが維持されます。
+  </p>
+  <div class="news-tags">
+    <NewsTagPullDown v-model="draft.tagColor" color="blue" />
+    <v-text-field v-model="draft.tagName" label="タグ名" clearable required :rules="[required]" />
   </div>
 </template>
 
-<script>
-import { formatDateInput } from "~/utils/dateInput.mjs";
-const url = "news";
-
-export default {
-  data: function () {
-    return {
-      error: {
-        hasError: false,
-        message: null,
-      },
-      isDispCalendar: false,
-      loading: false,
-      entryInfo: {
-        title: "",
-        date: formatDateInput(new Date()),
-        detail: "",
-        tag: {
-          color: "",
-          name: "",
-        },
-      },
-      required: (value) => !!value || "必ず入力してください",
-    };
-  },
-  methods: {
-    controllCalendar: function () {
-      this.isDispCalendar = !this.isDispCalendar;
-    },
-    reset() {
-      this.$refs.entryForm.reset();
-    },
-    submit: async function () {
-      this.loading = true;
-      if (!(await this.$isValidForm(this.$refs.entryForm))) {
-        // 入力値エラーの場合
-        this.loading = false;
-        return;
-      }
-      let reqBody = {
-        id: this.entryInfo.id,
-        title: this.entryInfo.title,
-        date: this.entryInfo.date.replaceAll("-", "/"),
-        detail: this.entryInfo.detail,
-        tag: {
-          color: this.entryInfo.tag.color,
-          name: this.entryInfo.tag.name,
-        },
-      };
-
-      this.$axios.post(url, reqBody).then(
-        (result) => {
-          if (result.data.result == 0) {
-            // 処理完了モーダルを表示
-            let json = JSON.stringify(this.entryInfo, null, "\t");
-            this.$refs.finish.open("お知らせ情報登録処理", json, {
-              color: "blue",
-              width: 400,
-            });
-
-            // お知らせ情報登録後、最新のお知らせ情報を取得する
-            this.$emit("get-news");
-
-            this.loading = false;
-          }
-        },
-        (error) => {
-          this.error.hasError = true;
-          this.error.message = error.message;
-
-          this.loading = false;
-          return error;
-        },
-      );
-    },
-  },
-};
+<script setup>
+defineProps({ editing: Boolean });
+const draft = defineModel({ type: Object, required: true });
+const required = value => !!value?.trim() || "必ず入力してください";
 </script>
 
-<style scoped></style>
+<style scoped>
+.news-tags {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr 2fr;
+}
+@media (max-width: 480px) {
+  .news-tags { grid-template-columns: 1fr; gap: 0; }
+}
+</style>

@@ -89,7 +89,7 @@ flowchart LR
 | 管理 API | `jp.co.ha.root` の `contents` 配下の機能別 Controller → 同一機能の `service` / `service.impl` → `ha-business` の機能用 Service。`config` に認証・CORS を置く。[管理 API](ha-root-api/src/main/java/jp/co/ha/root/) |
 | バッチ | `jp.co.ha.batch` の機能別ジョブ設定 → Reader / Processor / Writer または Tasklet。`base` は起動・ジョブ共通処理を扱う。[バッチ](ha-batch/src/main/java/jp/co/ha/batch/) |
 | Java 共通層 | `jp.co.ha.business` の機能別 `service` が業務判断と更新順序を管理する。共有する DB 操作は [db.crud](ha-business/src/main/java/jp/co/ha/business/db/crud/)、外部通信は `api` に置く。`jp.co.ha.db` に `entity`、検索条件の `condition`、取得専用の `dto`、`mapper`、`jp.co.ha.common` に共通の `util`、`io`、`exception` などを置く。[業務](ha-business/src/main/java/jp/co/ha/business/) · [DB](ha-db/src/main/java/jp/co/ha/db/) · [共通](ha-common/src/main/java/jp/co/ha/common/) |
-| 管理者 UI | `pages` に画面、`components` と `layouts` に共通 UI、`middleware` と `plugins` に遷移制御、状態管理、HTTP クライアントなどを置く。[UI ソース](ha-root-front/) · [Nuxt 設定](ha-root-front/nuxt.config.js) |
+| 管理者 UI | `pages` に画面、`components` と `layouts` に共通 UI、[`composables`](ha-root-front/composables/) に管理一覧のページ取得と登録・更新・削除の共通処理、`middleware` と `plugins` に遷移制御、状態管理、HTTP クライアントなどを置く。[UI ソース](ha-root-front/) · [Nuxt 設定](ha-root-front/nuxt.config.js) |
 | Track | 健康情報連携は Django の [URL 定義](ha_track/ha_track/urls.py) → [api.views](ha_track/api/views.py)（DRF）→ `api.serializers` と `api.util`（boto3 で DynamoDB に書き込み）。[疎通確認](ha_track/ha_track/middleware.py) は Host 検証前に `/healthz` だけを処理し、GET に固定テキストを返す。 |
 | 計算 API | API Gateway の HTTP API → Lambda プロキシ統合 → `lambda/` の計算ハンドラー。リクエスト内の入力で計算を完結する。[テンプレート](ha-calc-api/template.yaml) · [ハンドラー](ha-calc-api/lambda/) |
 

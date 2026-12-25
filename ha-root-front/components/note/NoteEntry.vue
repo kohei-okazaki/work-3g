@@ -1,103 +1,18 @@
 <template>
-  <div>
-    <AppMessageError v-if="error.hasError" :data="error" />
-    <v-row justify="center" align="center">
-      <v-col class="text-center" cols="12" sm="8" md="6">
-        <v-card>
-          <v-card-text>
-            <v-form ref="entryForm">
-              <v-text-field
-                v-model="entryInfo.title"
-                label="タイトル"
-                clearable
-                :rules="[required]"
-              ></v-text-field>
-              <v-textarea
-                v-model="entryInfo.detail"
-                label="詳細(htmlタグの入力も可能です)"
-                clearable
-                :rules="[required]"
-              ></v-textarea>
-            </v-form>
-          </v-card-text>
-          <v-card-actions>
-            <v-btn color="primary" @click="submit">
-              <v-icon>mdi-newspaper-plus</v-icon>&ensp;登録
-            </v-btn>
-            <v-btn color="accent" @click="reset">
-              <v-icon>mdi-alert</v-icon>&ensp;リセット
-            </v-btn>
-          </v-card-actions>
-          <ModalProcessFinishModal ref="finish" />
-          <AppLoading :loading="loading" />
-        </v-card>
-      </v-col>
-    </v-row>
-  </div>
+  <v-text-field
+    v-model="draft.title"
+    label="件名"
+    hint="UTF-8 で30バイト以内"
+    clearable
+    required
+    :rules="[required, titleLength]"
+  />
+  <v-textarea v-model="draft.detail" label="本文" clearable required :rules="[required]" />
 </template>
 
-<script>
-const url = "note";
-
-export default {
-  data: function () {
-    return {
-      error: {
-        hasError: false,
-        message: null,
-      },
-      loading: false,
-      entryInfo: {
-        title: null,
-        detail: null,
-      },
-      required: (value) => !!value || "必ず入力してください",
-    };
-  },
-  methods: {
-    reset: function () {
-      this.$refs.entryForm.reset();
-    },
-    submit: async function () {
-      if (!(await this.$isValidForm(this.$refs.entryForm))) {
-        // 入力値エラーの場合
-        return;
-      }
-
-      this.loading = true;
-      let reqBody = {
-        seq_login_id: this.$store.state.auth.seq_login_id,
-        title: this.entryInfo.title,
-        detail: this.entryInfo.detail,
-      };
-
-      this.$axios.post(url, reqBody).then(
-        (result) => {
-          if (result.data.result == 0) {
-            // 処理完了モーダルを表示
-            let json = JSON.stringify(this.entryInfo, null, "\t");
-            this.$refs.finish.open("メモ登録処理", json, {
-              color: "blue",
-              width: 400,
-            });
-
-            // メモ情報登録後、最新のメモ情報を取得する
-            this.$emit("get-notes");
-
-            this.loading = false;
-          }
-        },
-        (error) => {
-          this.error.hasError = true;
-          this.error.message = error.message;
-
-          this.loading = false;
-          return error;
-        },
-      );
-    },
-  },
-};
+<script setup>
+const draft = defineModel({ type: Object, required: true });
+const required = value => !!value?.trim() || "必ず入力してください";
+const titleLength = value =>
+  new TextEncoder().encode(value ?? "").length <= 30 || "件名は30バイト以内で入力してください";
 </script>
-
-<style scoped></style>

@@ -1,158 +1,66 @@
 <template>
-  <div>
-    <AppTitle icon="mdi-history" title="バッチ実行ログ一覧" />
-    <AppMessageError v-if="error.hasError" :data="error" />
-    <v-row v-if="isRefShow">
-      <v-col>
-        <v-data-table
-          :headers="headers"
-          :items="jobLogList"
-          :items-per-page="-1"
-          item-value="job_instance_id"
-          hide-default-footer
-        >
-          <!-- v-slotの書き方は以下でないとESLintでエラーになる -->
-          <template v-slot:[`item.status`]="{ item }">
-            <v-chip
-              :color="getStatusColor(item.status)"
-              v-if="item.status != null"
-            >
-              {{ item.status }}
-            </v-chip>
-          </template>
-          <template v-slot:[`item.parameter_list`]="{ item }">
-            <div v-for="(parameter, index) in item.parameter_list" :key="index">
-              {{ parameter.name }}={{ parameter.value }}
-            </div>
-          </template>
-        </v-data-table>
-        <AppLoading :loading="loading" />
-        <v-pagination
-          :model-value="paging.page"
-          :length="paging.totalPage"
-          :disabled="loading"
-          @update:model-value="getJobLogList"
-        />
-      </v-col>
-    </v-row>
-  </div>
+  <AppList
+    :list="list"
+    title="バッチ実行ログ一覧"
+    icon="mdi-history"
+    :headers="headers"
+    :fields="fields"
+    item-key="job_instance_id"
+    detail-title="バッチ実行ログ詳細"
+    detail-label="バッチ実行ログの詳細を表示"
+  >
+    <template #[`item.job_name`]="{ item, open }">
+      <button type="button" class="list-link list-truncate" @click="open(item)">
+        {{ item.job_name || "（ジョブ名なし）" }}
+      </button>
+    </template>
+    <template #[`item.status`]="{ item }">
+      <AppStatusBadge kind="job" :value="item.status" />
+    </template>
+    <template #[`item.parameter_list`]="{ item }">
+      <div v-for="(parameter, index) in item.parameter_list?.slice(0, 2)" :key="index" class="d-flex ga-2">
+        <span class="list-truncate">{{ parameter.name }}={{ parameter.value }}</span>
+        <span v-if="index === 1 && item.parameter_list.length > 2" class="text-caption text-no-wrap">
+          ほか{{ item.parameter_list.length - 2 }}件
+        </span>
+      </div>
+    </template>
+    <template #detail="{ item }">
+      <dl class="detail-fields">
+        <dt>ジョブインスタンスID</dt><dd>{{ item.job_instance_id }}</dd>
+        <dt>ジョブ名</dt><dd>{{ item.job_name || "—" }}</dd>
+        <dt>実行ステータス</dt>
+        <dd><AppStatusBadge kind="job" :value="item.status" /></dd>
+        <dt>開始日時</dt><dd>{{ item.start_time || "—" }}</dd>
+        <dt>終了日時</dt><dd>{{ item.end_time || "—" }}</dd>
+        <dt>起動パラメータ</dt>
+        <dd>
+          <div v-for="(parameter, index) in item.parameter_list" :key="index">
+            {{ parameter.name }}={{ parameter.value }}
+          </div>
+        </dd>
+      </dl>
+    </template>
+  </AppList>
 </template>
 
-<script>
-const url = "job";
+<script setup>
+import { computed } from "vue";
+import { usePagedList } from "~/composables/usePagedList.js";
 
-export default {
-  data: function () {
-    return {
-      error: {
-        hasError: false,
-        message: null,
-      },
-      loading: false,
-      isRefShow: false,
-      jobLogList: [],
-      headers: [
-        {
-          title: "ジョブインスタンスID",
-          value: "job_instance_id",
-        },
-        {
-          title: "Job名",
-          value: "job_name",
-        },
-        {
-          title: "バッチステータス",
-          value: "status",
-        },
-        {
-          title: "開始日時",
-          value: "start_time",
-        },
-        {
-          title: "終了日時",
-          value: "end_time",
-        },
-        {
-          title: "パラメータ",
-          value: "parameter_list",
-          sortable: false,
-        },
-      ],
-      paging: {
-        // 現在のページ数
-        page: 1,
-        // 総ページ数
-        totalPage: 0,
-      },
-    };
-  },
-  created: function () {
-    this.checkRefView();
-    if (this.isRefShow) {
-      // 照会権限がある場合、バッチ実行ログ取得
-      this.getJobLogList();
-    }
-  },
-  methods: {
-    /**
-     * ステータスに応じた色を取得する
-     * @param status ステータス
-     * @returns 色
-     */
-    getStatusColor: function (status) {
-      if (status == "COMPLETED") {
-        return "success";
-      } else if (status == "FAILED") {
-        return "error";
-      }
-      return "on-surface-variant";
-    },
-    /**
-     * 照会権限判定処理
-     */
-    checkRefView: function () {
-      let roles = this.$store.state.auth.roles;
-      for (var i = 0; i < roles.length; i++) {
-        let role = roles[i];
-        if (role.value == "01") {
-          this.isRefShow = true;
-          return;
-        }
-      }
-      this.isRefShow = false;
-    },
-    /**
-     * 指定したページ数のバッチ実行ログリストを取得
-     * @param page ページ数
-     */
-    async getJobLogList(page = 1) {
-      this.loading = true;
-      this.error.hasError = false;
-      try {
-        // APIは0始まり。取得できたページだけを一覧とページ番号に反映する。
-        const { data } = await this.$axios.get(`${url}?page=${page - 1}`);
-        if (data.result !== "0") {
-          this.showError(data);
-          return;
-        }
-        this.jobLogList = data.job_list;
-        this.paging.page = data.paging.current_page_num + 1;
-        this.paging.totalPage = data.paging.total_page;
-      } catch (error) {
-        this.showError(error.response?.data);
-      } finally {
-        this.loading = false;
-      }
-    },
-    showError(data) {
-      this.error.hasError = true;
-      this.error.message =
-        data?.errors?.[0]?.message ||
-        data?.error?.message ||
-        "バッチ実行ログを取得できませんでした";
-    },
-  },
-};
+const list = usePagedList("job", "job_list", "バッチ実行ログを取得できませんでした");
+const headers = [
+  { title: "ジョブインスタンスID", key: "job_instance_id", secondary: true },
+  { title: "ジョブ名", key: "job_name" },
+  { title: "実行ステータス", key: "status" },
+  { title: "開始日時", key: "start_time", secondary: true },
+  { title: "終了日時", key: "end_time", secondary: true },
+  { title: "起動パラメータ", key: "parameter_list", secondary: true, sortable: false },
+];
+const statusText = row => row.status || "不明";
+const fields = computed(() => [
+  { key: "job_name", label: "ジョブ名" },
+  { key: "status", label: "実行ステータス", read: statusText,
+    options: [...new Set(list.items.map(statusText))].sort() },
+]);
 </script>
-
-<style scoped></style>

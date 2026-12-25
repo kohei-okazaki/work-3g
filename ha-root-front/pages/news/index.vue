@@ -1,419 +1,147 @@
 <template>
   <div>
-    <AppTitle icon="mdi-bullhorn-outline" title="お知らせ一覧" />
-    <AppMessageError v-if="error.hasError" :data="error" />
-    <template v-if="isEntryShow">
-      <NewsEntry @get-news="getNews" />
-      <v-dialog v-model="newsEditModal.dialog" max-width="600px">
-        <!-- ダイアログ本体 -->
-        <v-card>
-          <v-card-title>お知らせ情報更新</v-card-title>
-          <v-divider></v-divider>
-          <v-card-text>
-            <v-row>
-              <v-col class="text-center" cols="12" sm="12">
-                <v-form ref="editNewsForm">
-                  <v-text-field
-                    v-model="newsEditModal.title"
-                    label="タイトル"
-                    clearable
-                    :rules="[required]"
-                  ></v-text-field>
-                  <v-text-field
-                    v-model="newsEditModal.date"
-                    label="日付"
-                    hint="年/月/日"
-                    persistent-hint
-                    @click="
-                      newsEditModal.isDispCalendar =
-                        !newsEditModal.isDispCalendar
-                    "
-                    clearable
-                    :rules="[required]"
-                  ></v-text-field>
-                  <template v-if="newsEditModal.isDispCalendar">
-                    <AppDatePicker
-                      v-model="newsEditModal.date"
-                      no-title
-                      @update:model-value="
-                        newsEditModal.isDispCalendar =
-                          !newsEditModal.isDispCalendar
-                      "
-                    ></AppDatePicker>
-                  </template>
-                  <v-textarea
-                    v-model="newsEditModal.detail"
-                    label="詳細(htmlタグの入力も可能です)"
-                    clearable
-                    :rules="[required]"
-                  ></v-textarea>
-                  <NewsTagPullDown
-                    v-model="newsEditModal.tag.color"
-                    color="blue" />
-                  <v-text-field
-                    v-model="newsEditModal.tag.name"
-                    label="タグ名"
-                    clearable
-                    :rules="[required]"
-                  ></v-text-field
-                ></v-form>
-              </v-col>
-            </v-row>
-          </v-card-text>
-          <v-card-actions class="pt-0">
-            <v-spacer></v-spacer>
-            <v-btn color="primary" @click="editNews">
-              <v-icon>mdi-newspaper-plus</v-icon>&ensp;更新
-            </v-btn>
-            <v-btn color="accent" @click="reset">
-              <v-icon>mdi-alert</v-icon>&ensp;リセット
-            </v-btn>
-            <v-btn color="grey" @click="newsEditModal.dialog = false"
-              >取消</v-btn
-            >
-          </v-card-actions>
-        </v-card>
-      </v-dialog>
-    </template>
-    <v-row v-if="isRefShow" class="mt-6">
-      <v-col>
-        <v-data-table
-          :headers="headers"
-          :items="news_list"
-          hide-default-footer
-        >
-          <!-- v-slotの書き方は以下でないとESLintでエラーになる -->
-          <template v-slot:[`item.tag.name`]="{ item }">
-            <v-chip
-              :color="item.tag.color"
-              v-if="item.tag.color != null && item.tag.name != null"
-            >
-              <b>{{ item.tag.name }}</b>
-            </v-chip>
-          </template>
-          <template v-slot:[`item.detail`]="{ item }">
-            <div v-html="sanitizeHtml(item.detail)"></div>
-          </template>
-          <template v-slot:[`item.edit_action`]="{ item }">
-            <v-btn
-              small
-              class="mx-1"
-              aria-label="お知らせを編集"
-              @click="openNewsEditModal(item.seq_news_info_id)"
-              v-if="isEntryShow"
-            >
-              <v-icon>mdi-pencil</v-icon>
-            </v-btn>
-          </template>
-          <template v-slot:[`item.delete_action`]="{ item }">
-            <v-btn
-              small
-              class="mx-1"
-              aria-label="お知らせを削除"
-              @click="openNewsDeleteModal(item.seq_news_info_id)"
-            >
-              <v-icon>mdi-delete</v-icon>
-            </v-btn>
-          </template>
-        </v-data-table>
-        <ModalConfirmModal ref="confirm" />
-        <ModalProcessFinishModal ref="finish" />
-        <AppLoading :loading="loading" />
-        <v-pagination
-          v-model="paging.page"
-          :length="paging.totalPage"
-          @update:model-value="pageChange()"
+    <AppList
+      :list="list"
+      title="お知らせ一覧"
+      icon="mdi-bullhorn-outline"
+      :headers="headers"
+      :fields="fields"
+      :item-key="content.itemKey"
+      detail-title="お知らせの詳細"
+      detail-label="お知らせの詳細を表示"
+      :busy="busy"
+    >
+      <template #actions>
+        <v-btn v-if="list.canWrite" color="primary" prepend-icon="mdi-plus" :disabled="busy" @click="editor.open()">
+          新規登録
+        </v-btn>
+      </template>
+      <template #feedback>
+        <v-alert v-if="deletion.error" type="error" variant="tonal" closable @click:close="deletion.error = ''">
+          {{ deletion.error }}
+        </v-alert>
+      </template>
+      <template #[`item.title`]="{ item, open }">
+        <button type="button" class="list-link list-truncate" @click="open(item)">
+          {{ item.title || "（タイトルなし）" }}
+        </button>
+      </template>
+      <template #[`item.tag.name`]="{ item }">
+        <v-chip v-if="item.tag?.name" :color="item.tag.color" size="small">
+          <span class="list-truncate">{{ item.tag.name }}</span>
+        </v-chip>
+        <span v-else>—</span>
+      </template>
+      <template #[`item.detail`]="{ item }">
+        <div class="list-truncate news-preview" v-html="sanitizeHtml(item.detail)"></div>
+      </template>
+      <template #[`item.actions`]="{ item }">
+        <AppContentActions
+          :label="content.name"
+          :item-id="item.seq_news_info_id"
+          :disabled="busy || list.loading || list.stale || item.seq_news_info_id == null"
+          :deleting="deletion.pendingId === item.seq_news_info_id"
+          @edit="editor.open(item)"
+          @delete="deletion.remove(item)"
         />
-      </v-col>
-    </v-row>
+      </template>
+      <template #detail="{ item }">
+        <dl class="detail-fields">
+          <dt>お知らせID</dt><dd>{{ item.seq_news_info_id }}</dd>
+          <dt>タイトル</dt><dd>{{ item.title || "（タイトルなし）" }}</dd>
+          <dt>日付</dt><dd>{{ item.date || "—" }}</dd>
+          <dt>タグ</dt><dd>{{ item.tag?.name || "—" }}</dd>
+          <dt>登録日時</dt><dd>{{ item.reg_date || "—" }}</dd>
+          <dt>更新日時</dt><dd>{{ item.update_date || "—" }}</dd>
+          <dt>本文</dt><dd class="news-body" v-html="sanitizeHtml(item.detail)"></dd>
+        </dl>
+      </template>
+    </AppList>
+    <AppEditDialog
+      :can-save="list.canWrite && (editor.creating || list.canRead)"
+      v-model="editor.show"
+      :title="editor.creating ? 'お知らせの登録' : 'お知らせの編集'"
+      :dirty="editor.dirty"
+      :busy="editor.busy"
+      :error="editor.error"
+      :submit-label="editor.creating ? '登録' : '更新'"
+      @submit="editor.save"
+      @reset="reset"
+    >
+      <NewsEntry v-model="editor.draft" :editing="!editor.creating" />
+    </AppEditDialog>
   </div>
 </template>
 
-<script>
+<script setup>
 import DOMPurify from "dompurify";
-const url = "news";
+import { computed } from "vue";
+import { useContentDelete } from "~/composables/useContentDelete.js";
+import { usePagedList } from "~/composables/usePagedList.js";
+import { useRowEdit } from "~/composables/useRowEdit.js";
+import { formatDateInput } from "~/utils/dateInput.mjs";
 
-export default {
-  data: function () {
-    return {
-      error: {
-        hasError: false,
-        message: null,
-      },
-      isRefShow: false,
-      isEntryShow: false,
-      loading: false,
-      news_list: [],
-      headers: [
-        {
-          title: "",
-          value: "edit_action",
-          sortable: false,
-        },
-        {
-          title: "",
-          value: "delete_action",
-          sortable: false,
-        },
-        {
-          title: "ID",
-          value: "seq_news_info_id",
-        },
-        {
-          title: "タイトル",
-          value: "title",
-        },
-        {
-          title: "詳細",
-          value: "detail",
-        },
-        {
-          title: "日付",
-          value: "date",
-        },
-        {
-          title: "タグ名",
-          value: "tag.name",
-        },
-      ],
-      paging: {
-        // 現在のページ数
-        page: 0,
-        // 総ページ数
-        totalPage: 0,
-      },
-      newsEditModal: {
-        dialog: false,
-        seq_news_info_id: "",
-        title: "",
-        date: "",
-        detail: "",
-        tag: {
-          color: "",
-          name: "",
-        },
-        isDispCalendar: false,
-      },
-      required: (value) => !!value || "必ず入力してください",
-    };
+const content = { resource: "news", itemKey: "seq_news_info_id", name: "お知らせ" };
+const list = usePagedList("news", "news_list", "お知らせを取得できませんでした");
+const deletion = useContentDelete(list, content);
+const editor = useRowEdit(list, {
+  ...content,
+  allowCreate: true,
+  toDraft: item => ({
+    title: item?.title ?? "",
+    date: item ? (item.date ?? "").replaceAll("/", "-") : formatDateInput(new Date()),
+    detail: item?.detail ?? "",
+    tagName: item?.tag?.name ?? "",
+    tagColor: item?.tag?.color || "blue",
+  }),
+  toPayload: (draft, item) => ({
+    seq_news_info_id: item?.seq_news_info_id,
+    title: draft.title,
+    date: draft.date.replaceAll("-", "/"),
+    detail: draft.detail,
+    tag: { name: draft.tagName, color: draft.tagColor },
+  }),
+});
+const busy = computed(() => editor.busy || deletion.pendingId !== null);
+const headers = computed(() => [
+  { title: "ID", key: content.itemKey, secondary: true, width: 86 },
+  { title: "タイトル", key: "title" },
+  { title: "タグ", key: "tag.name" },
+  { title: "日付", key: "date", secondary: true },
+  { title: "本文", key: "detail", secondary: true },
+  ...(list.canWrite ? [{ title: "操作", key: "actions", sortable: false, width: 100 }] : []),
+]);
+const fields = computed(() => [
+  { key: "title", label: "タイトル" },
+  {
+    key: "tag", label: "タグ", read: item => item.tag?.name,
+    options: [...new Set(list.items.map(item => item.tag?.name).filter(Boolean))],
   },
-  created: function () {
-    this.checkEntryView();
-    this.checkRefView();
-    if (this.isRefShow) {
-      this.getNews();
-    }
-  },
-  methods: {
-    sanitizeHtml: function (html) {
-      // 非対応環境では、DOMPurify が入力をそのまま返すため描画しない。
-      if (!DOMPurify.isSupported) return "";
+]);
 
-      return DOMPurify.sanitize(html ?? "", {
-        USE_PROFILES: { html: true },
-        // 記事の本文に入力欄や画面全体へ作用するスタイルを持ち込ませない。
-        FORBID_TAGS: [
-          "style", "form", "input", "button", "select", "textarea", "fieldset", "label", "option",
-        ],
-        FORBID_ATTR: ["style"],
-        RETURN_TRUSTED_TYPE: false,
-      });
-    },
-    /**
-     * 指定したページのお知らせ情報を取得
-     * @param page 取得対象ページ
-     */
-    getNews: function (page) {
-      this.loading = true;
+function reset() {
+  editor.reset();
+  editor.draft.tagColor = "blue";
+}
 
-      // お知らせ情報一覧取得API
-      // APIは0~、frontは1~なのでAPIに合わせfrontのページ数に-1
-      let reqUrl = url + "?page=" + (page == null ? 0 : page - 1);
-      this.$axios.get(reqUrl).then(
-        (response) => {
-          if (response.data.result === "0") {
-            this.news_list = response.data.news_list;
-            // APIは0~、frontは1~なのでfrontに合わせAPIの戻り値に+1
-            this.paging.page = response.data.paging.current_page_num + 1;
-            this.paging.totalPage = response.data.paging.total_page;
-          } else {
-            this.error.hasError = true;
-            this.error.message = response.data.error.message;
-          }
-          this.loading = false;
-        },
-        (error) => {
-          this.error.hasError = true;
-          this.error.message = error.message;
-          this.loading = false;
+function sanitizeHtml(html) {
+  // 非対応環境では、DOMPurify が入力をそのまま返すため描画しない。
+  if (!DOMPurify.isSupported) return "";
 
-          return error;
-        },
-      );
-    },
-    /**
-     * お知らせ情報編集モーダル表示
-     * @param targetNewsId お知らせ情報ID
-     */
-    openNewsEditModal: function (targetNewsId) {
-      this.newsEditModal.dialog = true;
-      this.newsEditModal.seq_news_info_id = targetNewsId;
-      for (var i = 0; i < this.news_list.length; i++) {
-        let news = this.news_list[i];
-        if (news.seq_news_info_id == targetNewsId) {
-          // カレンダー表示に対応させるため、YYYY-MM-DD形式に変換する
-          news.date = news.date.replaceAll("/", "-");
-          this.newsEditModal.title = news.title;
-          this.newsEditModal.date = news.date;
-          this.newsEditModal.detail = news.detail;
-          this.newsEditModal.tag.color = news.tag.color;
-          this.newsEditModal.tag.name = news.tag.name;
-          break;
-        }
-      }
-    },
-    /**
-     * お知らせ情報編集処理
-     */
-    editNews: async function () {
-      if (!(await this.$isValidForm(this.$refs.editNewsForm))) {
-        // 入力値エラーの場合
-        return;
-      }
-
-      this.loading = true;
-      // お知らせ情報編集API
-      let reqUrl = url + "/" + this.newsEditModal.seq_news_info_id;
-      let reqBody = {
-        seq_news_info_id: this.newsEditModal.seq_news_info_id,
-        title: this.newsEditModal.title,
-        date: this.newsEditModal.date.replaceAll("-", "/"),
-        detail: this.newsEditModal.detail,
-        tag: {
-          color: this.newsEditModal.tag.color,
-          name: this.newsEditModal.tag.name,
-        },
-      };
-
-      this.$axios.put(reqUrl, reqBody).then(
-        (result) => {
-          if (result.data.result == 0) {
-            // 処理完了モーダルを表示
-            let json = JSON.stringify(reqBody, null, "\t");
-            this.$refs.finish.open("お知らせ情報 更新処理", json, {
-              color: "blue",
-              width: 400,
-            });
-
-            // 最新のお知らせ情報を取得する
-            this.getNews();
-            this.loading = false;
-          }
-        },
-        (error) => {
-          this.error.hasError = true;
-          this.error.message = error.message;
-          this.loading = false;
-
-          return error;
-        },
-      );
-      this.newsEditModal.dialog = false;
-    },
-    /**
-     * 編集モーダルの入力情報をクリアする
-     */
-    reset: function () {
-      this.$refs.editNewsForm.reset();
-    },
-    /**
-     * ページ切り替え処理
-     */
-    pageChange: function () {
-      this.getNews(this.paging.page);
-    },
-    /**
-     * お知らせ情報削除モーダル表示
-     * @param seq_news_info_id お知らせ情報ID
-     */
-    async openNewsDeleteModal(seq_news_info_id) {
-      let modalInfo = {
-        color: "red",
-        width: 400,
-      };
-
-      if (
-        await this.$refs.confirm.open(
-          "削除確認",
-          "お知らせ情報ID=" + seq_news_info_id + "のレコードを削除しますか？",
-          modalInfo,
-        )
-      ) {
-        // 確認モーダルで削除に同意した場合
-        this.deleteNews(seq_news_info_id);
-      }
-    },
-    /**
-     * お知らせ情報を削除
-     * @param seq_news_info_id お知らせ情報ID
-     */
-    async deleteNews(seq_news_info_id) {
-      this.loading = true;
-      // お知らせ情報削除API
-      let deleteUrl = url + "/" + seq_news_info_id;
-      this.$axios
-        .delete(deleteUrl)
-        .then(
-          (response) => {
-            if (response.data.result == "0") {
-              // 削除成功時
-
-              // 処理完了モーダルを表示
-              this.$refs.finish.open("お知らせ情報削除処理", "", {
-                color: "blue",
-                width: 400,
-              });
-
-              // おしらせ情報取得
-              this.getNews();
-              this.loading = false;
-            }
-          },
-          (error) => {
-            return error;
-          },
-        );
-    },
-    /**
-     * 照会権限判定処理
-     */
-    checkRefView: function () {
-      let roles = this.$store.state.auth.roles;
-      for (var i = 0; i < roles.length; i++) {
-        let role = roles[i];
-        if (role.value == "01") {
-          this.isRefShow = true;
-          return;
-        }
-      }
-      this.isRefShow = false;
-    },
-    /**
-     * 登録権限判定処理
-     */
-    checkEntryView: function () {
-      let roles = this.$store.state.auth.roles;
-      for (var i = 0; i < roles.length; i++) {
-        let role = roles[i];
-        if (role.value == "02") {
-          this.isEntryShow = true;
-          return;
-        }
-      }
-      this.isEntryShow = false;
-    },
-  },
-};
+  return DOMPurify.sanitize(html ?? "", {
+    USE_PROFILES: { html: true },
+    // 記事の本文に入力欄や画面全体へ作用するスタイルを持ち込ませない。
+    FORBID_TAGS: [
+      "style", "form", "input", "button", "select", "textarea", "fieldset", "label", "option",
+    ],
+    FORBID_ATTR: ["style"],
+    RETURN_TRUSTED_TYPE: false,
+  });
+}
 </script>
 
-<style scoped></style>
+<style scoped>
+.news-preview { max-height: 1.6em; }
+.news-body { overflow: auto; }
+.news-body :deep(img) { max-width: 100%; height: auto; }
+</style>

@@ -1,363 +1,102 @@
 <template>
   <div>
-    <AppTitle icon="mdi-note-text-outline" title="メモ一覧" />
-    <AppMessageError v-if="error.hasError" :data="error" />
-
-    <template v-if="isEntryShow">
-      <template v-if="entryMode">
-        <NoteEntry @get-notes="getNotes" />
-        <v-dialog v-model="noteEditModal.dialog" max-width="600px">
-          <!-- ダイアログ本体 -->
-          <v-card>
-            <v-card-title>メモ情報更新</v-card-title>
-            <v-divider></v-divider>
-            <v-card-text>
-              <v-row>
-                <v-col class="text-center" cols="12" sm="12">
-                  <v-form ref="editNoteForm">
-                    <v-text-field
-                      v-model="noteEditModal.title"
-                      label="タイトル"
-                      clearable
-                      :rules="[required]"
-                    ></v-text-field>
-                    <v-textarea
-                      v-model="noteEditModal.detail"
-                      label="詳細(htmlタグの入力も可能です)"
-                      clearable
-                      :rules="[required]"
-                    ></v-textarea
-                  ></v-form>
-                </v-col>
-              </v-row>
-            </v-card-text>
-            <v-card-actions class="pt-0">
-              <v-spacer></v-spacer>
-              <v-btn color="primary" @click="editNote">
-                <v-icon>mdi-newspaper-plus</v-icon>&ensp;更新
-              </v-btn>
-              <v-btn color="accent" @click="reset">
-                <v-icon>mdi-alert</v-icon>&ensp;リセット
-              </v-btn>
-              <v-btn color="grey" @click="noteEditModal.dialog = false"
-                >取消</v-btn
-              >
-            </v-card-actions>
-          </v-card>
-        </v-dialog>
+    <AppList
+      :list="list"
+      title="メモ一覧"
+      icon="mdi-note-text-outline"
+      :headers="headers"
+      :fields="fields"
+      :item-key="content.itemKey"
+      detail-title="メモの詳細"
+      detail-label="メモの詳細を表示"
+      :busy="busy"
+    >
+      <template #actions>
+        <v-btn v-if="list.canWrite" color="primary" prepend-icon="mdi-plus" :disabled="busy" @click="editor.open()">
+          新規登録
+        </v-btn>
       </template>
-    </template>
-
-    <v-row v-if="isRefShow" class="mt-6">
-      <v-col>
-        <v-data-table
-          :headers="headers"
-          :items="note_list"
-          hide-default-footer
-        >
-          <template v-slot:[`item.edit_action`]="{ item }">
-            <v-btn
-              small
-              class="mx-1"
-              aria-label="メモを編集"
-              @click="openNoteEditModal(item.seq_root_user_note_info_id)"
-              v-if="isEntryShow"
-            >
-              <v-icon>mdi-pencil</v-icon>
-            </v-btn>
-          </template>
-          <template v-slot:[`item.delete_action`]="{ item }">
-            <v-btn
-              small
-              class="mx-1"
-              aria-label="メモを削除"
-              @click="openNoteDeleteModal(item.seq_root_user_note_info_id)"
-            >
-              <v-icon>mdi-delete</v-icon>
-            </v-btn>
-          </template>
-          <template v-slot:[`item.detail`]="{ item }">
-            {{ viewMemoDetail(item.detail) }}
-          </template>
-        </v-data-table>
-        <ModalConfirmModal ref="confirm" />
-        <ModalProcessFinishModal ref="finish" />
-        <AppLoading :loading="loading" />
-        <v-pagination
-          v-model="paging.page"
-          :length="paging.totalPage"
-          @update:model-value="pageChange()"
+      <template #feedback>
+        <v-alert v-if="deletion.error" type="error" variant="tonal" closable @click:close="deletion.error = ''">
+          {{ deletion.error }}
+        </v-alert>
+      </template>
+      <template #[`item.title`]="{ item, open }">
+        <button type="button" class="list-link list-truncate" @click="open(item)">
+          {{ item.title || "（件名なし）" }}
+        </button>
+      </template>
+      <template #[`item.detail`]="{ item }">
+        {{ preview(item.detail) }}
+      </template>
+      <template #[`item.actions`]="{ item }">
+        <AppContentActions
+          :label="content.name"
+          :item-id="item.seq_root_user_note_info_id"
+          :disabled="busy || list.loading || list.stale || item.seq_root_user_note_info_id == null"
+          :deleting="deletion.pendingId === item.seq_root_user_note_info_id"
+          @edit="editor.open(item)"
+          @delete="deletion.remove(item)"
         />
-      </v-col>
-    </v-row>
+      </template>
+      <template #detail="{ item }">
+        <dl class="detail-fields">
+          <dt>メモID</dt><dd>{{ item.seq_root_user_note_info_id }}</dd>
+          <dt>件名</dt><dd>{{ item.title || "（件名なし）" }}</dd>
+          <dt>登録日時</dt><dd>{{ item.reg_date || "—" }}</dd>
+          <dt>更新日時</dt><dd>{{ item.update_date || "—" }}</dd>
+          <dt>本文</dt><dd>{{ item.detail }}</dd>
+        </dl>
+      </template>
+    </AppList>
+    <AppEditDialog
+      :can-save="list.canWrite && (editor.creating || list.canRead)"
+      v-model="editor.show"
+      :title="editor.creating ? 'メモの登録' : 'メモの編集'"
+      :dirty="editor.dirty"
+      :busy="editor.busy"
+      :error="editor.error"
+      :submit-label="editor.creating ? '登録' : '更新'"
+      @submit="editor.save"
+      @reset="editor.reset"
+    >
+      <NoteEntry v-model="editor.draft" />
+    </AppEditDialog>
   </div>
 </template>
 
-<script>
-const url = "note";
+<script setup>
+import { computed } from "vue";
+import { useContentDelete } from "~/composables/useContentDelete.js";
+import { usePagedList } from "~/composables/usePagedList.js";
+import { useRowEdit } from "~/composables/useRowEdit.js";
 
-export default {
-  data: function () {
-    return {
-      error: {
-        hasError: false,
-        message: null,
-      },
-      isRefShow: false,
-      isEntryShow: false,
-      entryMode: true,
-      loading: false,
-      headers: [
-        {
-          title: "",
-          value: "edit_action",
-          sortable: false,
-        },
-        {
-          title: "",
-          value: "delete_action",
-          sortable: false,
-        },
-        {
-          title: "タイトル",
-          value: "title",
-          sortable: false,
-        },
-        {
-          title: "詳細",
-          value: "detail",
-          sortable: false,
-        },
-        {
-          title: "登録日時",
-          value: "reg_date",
-          sortable: false,
-        },
-        {
-          title: "更新日時",
-          value: "update_date",
-          sortable: false,
-        },
-      ],
-      note_list: [],
-      paging: {
-        // 現在のページ数
-        page: 0,
-        // 総ページ数
-        totalPage: 0,
-      },
-      noteEditModal: {
-        dialog: false,
-        seq_root_user_note_info_id: null,
-        title: null,
-        detail: null,
-      },
-      required: (value) => !!value || "必ず入力してください",
-    };
-  },
-  methods: {
-    /**
-     * 照会権限判定処理
-     */
-    checkRefView: function () {
-      let roles = this.$store.state.auth.roles;
-      for (var i = 0; i < roles.length; i++) {
-        let role = roles[i];
-        if (role.value == "01") {
-          this.isRefShow = true;
-          return;
-        }
-      }
-      this.isRefShow = false;
-    },
-    /**
-     * 登録権限判定処理
-     */
-    checkEntryView: function () {
-      let roles = this.$store.state.auth.roles;
-      for (var i = 0; i < roles.length; i++) {
-        let role = roles[i];
-        if (role.value == "02") {
-          this.isEntryShow = true;
-          return;
-        }
-      }
-      this.isEntryShow = false;
-    },
-    /**
-     * 指定したページのメモ情報取得処理
-     * @param page 取得対象ページ
-     */
-    getNotes: function (page) {
-      this.loading = true;
-      // メモ情報一覧取得API
-      let reqUrl = url + "?seq_login_id=" + this.$store.state.auth.seq_login_id;
-      // APIは0~、frontは1~なのでAPIに合わせfrontのページ数に-1
-      reqUrl += "&page=" + (page == null ? 0 : page - 1);
-      this.$axios.get(reqUrl).then(
-        (response) => {
-          if (response.data.result === "0") {
-            this.note_list = response.data.note_list;
-            // APIは0~、frontは1~なのでfrontに合わせAPIの戻り値に+1
-            this.paging.page = response.data.paging.current_page_num + 1;
-            this.paging.totalPage = response.data.paging.total_page;
-          } else {
-            this.error.hasError = true;
-            this.error.message = response.data.error.message;
-          }
-          this.loading = false;
-        },
-        (error) => {
-          this.error.hasError = true;
-          this.error.message = error.message;
-          this.loading = false;
+const { $store } = useNuxtApp();
+const content = { resource: "note", itemKey: "seq_root_user_note_info_id", name: "メモ" };
+const list = usePagedList(
+  `note?seq_login_id=${$store.state.auth.seq_login_id}`, "note_list", "メモを取得できませんでした",
+);
+const deletion = useContentDelete(list, content);
+const editor = useRowEdit(list, {
+  ...content,
+  allowCreate: true,
+  toDraft: item => ({ title: item?.title ?? "", detail: item?.detail ?? "" }),
+  toPayload: (draft, item) => item
+    ? { ...draft }
+    : { ...draft, seq_login_id: $store.state.auth.seq_login_id },
+});
+const busy = computed(() => editor.busy || deletion.pendingId !== null);
+const headers = computed(() => [
+  { title: "件名", key: "title" },
+  { title: "本文", key: "detail", secondary: true },
+  { title: "登録日時", key: "reg_date", secondary: true },
+  { title: "更新日時", key: "update_date", secondary: true },
+  ...(list.canWrite ? [{ title: "操作", key: "actions", sortable: false, width: 100 }] : []),
+]);
+const fields = [{ key: "title", label: "件名" }];
 
-          return error;
-        },
-      );
-    },
-    /**
-     * メモ内容表示制御
-     * @param detail メモ内容
-     */
-    viewMemoDetail: function (detail) {
-      // 文字列長が15byteより大きい場合、先頭15byteのみを表示
-      return detail.length > 15 ? detail.substr(0, 15) + "..." : detail;
-    },
-    /**
-     * メモ情報編集モーダル表示
-     * @param seq_root_user_note_info_id 管理者サイトユーザメモ情報ID
-     */
-    openNoteEditModal: function (seq_root_user_note_info_id) {
-      this.noteEditModal.dialog = true;
-      this.noteEditModal.seq_root_user_note_info_id =
-        seq_root_user_note_info_id;
-      let temp_note = this.note_list.find(
-        (o) => o.seq_root_user_note_info_id == seq_root_user_note_info_id,
-      );
-      this.noteEditModal.title = temp_note?.title;
-      this.noteEditModal.detail = temp_note?.detail;
-    },
-    /**
-     * ページ切り替え処理
-     */
-    pageChange: function () {
-      this.getNotes(this.paging.page);
-    },
-    /**
-     * メモ情報編集を行う
-     */
-    editNote: async function () {
-      if (!(await this.$isValidForm(this.$refs.editNoteForm))) {
-        // 入力値エラーの場合
-        return;
-      }
-
-      this.loading = true;
-      let reqUrl = url + "/" + this.noteEditModal.seq_root_user_note_info_id;
-      let reqBody = {
-        title: this.noteEditModal.title,
-        detail: this.noteEditModal.detail,
-      };
-
-      this.$axios.put(reqUrl, reqBody).then(
-        (response) => {
-          if (response.data.result == 0) {
-            // 処理完了モーダルを表示
-            this.$refs.finish.open("メモ情報 更新処理", reqBody.detail, {
-              color: "blue",
-              width: 400,
-            });
-          } else {
-            this.error.hasError = true;
-            this.error.message = response.data.error.message;
-          }
-
-          // 最新のメモ情報取得
-          this.getNotes();
-          this.loading = false;
-        },
-        (error) => {
-          this.error.hasError = true;
-          this.error.message = error.message;
-          this.loading = false;
-
-          return error;
-        },
-      );
-      this.noteEditModal.dialog = false;
-    },
-    /**
-     * 編集モーダルの入力情報をクリアする
-     */
-    reset: function () {
-      this.$refs.editNoteForm.reset();
-    },
-    /**
-     * メモ情報削除モーダル表示
-     * @param seq_root_user_note_info_id 管理者サイトユーザメモ情報ID
-     */
-    async openNoteDeleteModal(seq_root_user_note_info_id) {
-      let modalInfo = {
-        color: "red",
-        width: 400,
-      };
-
-      if (
-        await this.$refs.confirm.open(
-          "削除確認",
-          "このメモを削除しますか？",
-          modalInfo,
-        )
-      ) {
-        // 確認モーダルで削除に同意した場合、メモ情報削除APIを呼出
-        this.deleteNote(seq_root_user_note_info_id);
-      }
-    },
-    /**
-     * メモ情報削除処理
-     * @param seq_root_user_note_info_id 管理者サイトユーザメモ情報ID
-     */
-    async deleteNote(seq_root_user_note_info_id) {
-      this.loading = true;
-      let deleteUrl = url + "/" + seq_root_user_note_info_id;
-      this.$axios
-        .delete(deleteUrl)
-        .then(
-          (response) => {
-            if (response.data.result == "0") {
-              // 削除成功時
-
-              // 処理完了モーダルを表示
-              this.$refs.finish.open("メモ情報削除", "", {
-                color: "blue",
-                width: 400,
-              });
-
-              // 最新メモ情報取得する
-              this.getNotes();
-              this.loading = false;
-            }
-          },
-          (error) => {
-            this.error.hasError = true;
-            this.error.message = error.message;
-            this.loading = false;
-
-            return error;
-          },
-        );
-    },
-  },
-  created: function () {
-    this.checkEntryView();
-    this.checkRefView();
-    if (this.isRefShow) {
-      // 照会権限がある場合、最新メモ情報取得
-      this.getNotes();
-    }
-  },
-};
+function preview(detail) {
+  const characters = Array.from(detail ?? "");
+  return characters.length > 15 ? characters.slice(0, 15).join("") + "..." : detail;
+}
 </script>
-
-<style scoped></style>

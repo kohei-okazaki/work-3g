@@ -1,237 +1,120 @@
 <template>
-  <div>
-    <AppTitle icon="mdi-swap-horizontal" title="API通信ログ一覧" />
-    <AppMessageError v-if="error.hasError" :data="error" />
-    <v-row>
-      <v-col>
-        <transition name="fade">
-          <v-timeline align-top dense v-if="timelines.length != 0">
-            <v-timeline-item
-              small
-              v-for="(timeline, i) in timelines"
-              :key="i"
-              :color="timeline.color"
-            >
-              <v-card max-width="650" :color="timeline.color">
-                <v-card-title class="title">{{
-                  timeline.api_name
-                }}</v-card-title>
-                <v-card-text class="bg-surface">
-                  <div><b>API通信ログID</b>={{ timeline.seq_api_log_id }}</div>
-                  <div><b>API名</b>={{ timeline.api_name }}</div>
-                  <div><b>HTTPステータス</b>={{ timeline.http_status }}</div>
-                  <div><b>送信日時</b>={{ timeline.request_date }}</div>
-                  <div><b>受信日時</b>={{ timeline.response_date }}</div>
-                </v-card-text>
-              </v-card>
-            </v-timeline-item>
-          </v-timeline></transition
-        >
-      </v-col>
-    </v-row>
-    <v-row v-if="isRefShow">
-      <v-col>
-        <v-data-table
-          :headers="headers"
-          :items="apiLogList"
-          class="pushable"
-          hide-default-footer
-          @click:row="openTimelineModal"
-        >
-          <!-- v-slotの書き方は以下でないとESLintでエラーになる -->
-          <template v-slot:[`item.http_status`]="{ item }">
-            <v-chip
-              :color="getHttpStatusColor(item.http_status)"
-              v-if="item.http_status != null"
-            >
-              {{ item.http_status }}
-            </v-chip>
-          </template>
-        </v-data-table>
-        <AppLoading :loading="loading" />
-        <v-pagination
-          v-model="paging.page"
-          :length="paging.totalPage"
-          @update:model-value="pageChange()"
-        />
-      </v-col>
-    </v-row>
-  </div>
+  <AppList
+    :list="list"
+    title="API通信ログ一覧"
+    icon="mdi-swap-horizontal"
+    :headers="headers"
+    :fields="fields"
+    item-key="seq_api_log_id"
+    detail-title="API通信ログ詳細"
+    detail-label="API通信ログの詳細を表示"
+    row-click
+  >
+    <template #[`item.api_name`]="{ item, open }">
+      <button type="button" class="list-link list-truncate" @click.stop="open(item)">
+        {{ item.api_name || "（API名なし）" }}
+      </button>
+    </template>
+    <template #[`item.http_status`]="{ item }">
+      <AppStatusBadge kind="http" :value="item.http_status" />
+    </template>
+    <template v-for="key in textColumns" :key="key" #[`item.${key}`]="{ item }">
+      <span class="list-truncate">{{ item[key] || "—" }}</span>
+    </template>
+    <template #detail="{ item }">
+      <dl class="detail-fields">
+        <dt>API通信ログID</dt><dd>{{ item.seq_api_log_id }}</dd>
+        <dt>API名</dt><dd>{{ item.api_name || "—" }}</dd>
+        <dt>HTTPメソッド</dt><dd>{{ item.http_method || "—" }}</dd>
+        <dt>HTTPステータス</dt>
+        <dd><AppStatusBadge kind="http" :value="item.http_status" /></dd>
+        <dt>URL</dt><dd>{{ item.url || "—" }}</dd>
+        <dt>送信日時</dt><dd>{{ item.request_date || "—" }}</dd>
+        <dt>受信日時</dt><dd>{{ item.response_date || "—" }}</dd>
+        <dt>トランザクションID</dt><dd>{{ item.transaction_id || "—" }}</dd>
+        <dt>要求本文（Body）</dt><dd>{{ item.body || "—" }}</dd>
+        <dt>詳細</dt><dd>{{ item.detail || "—" }}</dd>
+      </dl>
+      <section v-if="item.transaction_id?.trim()">
+        <h3 class="text-subtitle-1 font-weight-bold mt-6">同一トランザクションの通信</h3>
+        <p class="text-caption text-on-surface-variant">このページ内の通信を送信日時順に表示</p>
+        <ol class="transaction-timeline">
+          <li v-for="entry in timeline(item)" :key="entry.seq_api_log_id">
+            <div class="d-flex ga-2 align-center flex-wrap">
+              <strong>#{{ entry.seq_api_log_id }} {{ entry.api_name || "（API名なし）" }}</strong>
+              <AppStatusBadge kind="http" :value="entry.http_status" />
+            </div>
+            <div>送信 {{ entry.request_date || "—" }}</div>
+            <div>受信 {{ entry.response_date || "—" }}</div>
+          </li>
+        </ol>
+      </section>
+    </template>
+  </AppList>
 </template>
 
-<script>
-const url = "apidata";
+<script setup>
+import { computed } from "vue";
+import { usePagedList } from "~/composables/usePagedList.js";
 
-export default {
-  data: function () {
-    return {
-      error: {
-        hasError: false,
-        message: null,
-      },
-      loading: false,
-      isRefShow: false,
-      timelines: [],
-      apiLogList: [],
-      headers: [
-        {
-          title: "API通信ログID",
-          value: "seq_api_log_id",
-        },
-        {
-          title: "トランザクションID",
-          value: "transaction_id",
-        },
-        {
-          title: "API名",
-          value: "api_name",
-        },
-        {
-          title: "HTTPメソッド",
-          value: "http_method",
-        },
-        {
-          title: "URL",
-          value: "url",
-        },
-        {
-          title: "Body",
-          value: "body",
-        },
-        {
-          title: "HTTPステータス",
-          value: "http_status",
-        },
-        {
-          title: "詳細",
-          value: "detail",
-        },
-        {
-          title: "送信日時",
-          value: "request_date",
-        },
-        {
-          title: "受信日時",
-          value: "response_date",
-        },
-      ],
-      paging: {
-        // 現在のページ数
-        page: 0,
-        // 総ページ数
-        totalPage: 0,
-      },
-    };
-  },
-  created: function () {
-    this.checkRefView();
-    if (this.isRefShow) {
-      // 照会権限がある場合、API通信ログ取得
-      this.getApiLogList();
-    }
-  },
-  methods: {
-    /**
-     * HTTPステータスに応じた色を取得する
-     * @param httpStatus HTTPステータス
-     * @returns 色
-     */
-    getHttpStatusColor: function (httpStatus) {
-      if (httpStatus == 200) {
-        return "success";
-      } else if (400 <= httpStatus && httpStatus < 500) {
-        return "warning";
-      } else if (
-        (500 <= httpStatus && httpStatus < 600) ||
-        httpStatus == null
-      ) {
-        return "error";
-      }
-    },
-    /**
-     * タイムラインモーダルを開く
-     * @param item API通信情報
-     */
-    openTimelineModal: function (item) {
-      // タイムラインデータをクリア
-      this.timelines = [];
-      for (var i = 0; i < this.apiLogList.length; i++) {
-        let apiData = this.apiLogList[i];
-        if (item.transaction_id == apiData.transaction_id) {
-          let timeline = {
-            seq_api_log_id: apiData.seq_api_log_id,
-            api_name: apiData.api_name,
-            http_status: apiData.http_status,
-            request_date: apiData.request_date,
-            response_date: apiData.response_date,
-            color: this.getHttpStatusColor(apiData.http_status),
-          };
-          this.timelines.push(timeline);
-        }
-      }
-    },
-    /**
-     * 照会権限判定処理
-     */
-    checkRefView: function () {
-      let roles = this.$store.state.auth.roles;
-      for (var i = 0; i < roles.length; i++) {
-        let role = roles[i];
-        if (role.value == "01") {
-          this.isRefShow = true;
-          return;
-        }
-      }
-      this.isRefShow = false;
-    },
-    /**
-     * 指定したページ数のAPI通信情報リストを取得
-     * @param page ページ数
-     */
-    getApiLogList: function (page) {
-      this.loading = true;
-      // APIは0~、frontは1~なのでAPIに合わせfrontのページ数に-1
-      let reqUrl = url + "?page=" + (page == null ? 0 : page - 1);
-      this.$axios.get(reqUrl).then(
-        (response) => {
-          if (response.data.result == 0) {
-            this.apiLogList = response.data.api_log_list;
-            // APIは0~、frontは1~なのでfrontに合わせAPIの戻り値に+1
-            this.paging.page = response.data.paging.current_page_num + 1;
-            this.paging.totalPage = response.data.paging.total_page;
-          } else {
-            this.error.hasError = true;
-            this.error.message = response.data.error.message;
-          }
-          this.loading = false;
-        },
-        (error) => {
-          this.error.hasError = true;
-          this.error.message = error.message;
-          this.loading = false;
+const list = usePagedList("apidata", "api_log_list", "API通信ログを取得できませんでした");
+const textColumns = ["http_method", "transaction_id", "url", "body", "detail"];
+const headers = [
+  { title: "ログID", key: "seq_api_log_id", secondary: true },
+  { title: "API名", key: "api_name" },
+  { title: "HTTPメソッド", key: "http_method", secondary: true },
+  { title: "HTTPステータス", key: "http_status" },
+  { title: "送信日時", key: "request_date", secondary: true },
+  { title: "受信日時", key: "response_date", secondary: true },
+  { title: "トランザクションID", key: "transaction_id", secondary: true },
+  { title: "URL", key: "url", secondary: true },
+  { title: "Body", key: "body", secondary: true },
+  { title: "通信詳細", key: "detail", secondary: true },
+];
+const statusText = row => String(row.http_status ?? "不明");
+const fields = computed(() => [
+  { key: "api_name", label: "API名" },
+  { key: "transaction_id", label: "トランザクションID" },
+  { key: "http_status", label: "HTTPステータス", read: statusText,
+    options: [...new Set(list.items.map(statusText))].sort() },
+]);
 
-          return error;
-        },
-      );
-    },
-    /**
-     * ページ切り替え処理
-     */
-    pageChange: function () {
-      this.getApiLogList(this.paging.page);
-    },
-  },
-};
+function timeline(item) {
+  // 検索で隠れた行も含める。一覧の取得順は変更しない。
+  return list.items
+    .filter(row => row.transaction_id === item.transaction_id)
+    .sort((a, b) => {
+      // 固定長の yyyy/MM/dd HH:mm:ss。送受信とも未記録の行は末尾に置く。
+      const left = a.request_date || a.response_date;
+      const right = b.request_date || b.response_date;
+      if (!left && right) return 1;
+      if (left && !right) return -1;
+      return (left || "").localeCompare(right || "") || a.seq_api_log_id - b.seq_api_log_id;
+    });
+}
 </script>
 
 <style scoped>
-.fade-enter-active,
-.fade-leave-active {
-  transition: 0.6s;
+.transaction-timeline {
+  margin: 16px 0 0 6px;
+  padding-left: 16px;
+  border-left: 2px solid rgb(var(--v-theme-border));
+  list-style: none;
 }
-.fade-enter,
-.fade-leave-to {
-  opacity: 0;
-  transform: scale(0);
+.transaction-timeline li {
+  position: relative;
+  margin-bottom: 16px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.transaction-timeline li::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: -22px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgb(var(--v-theme-primary));
 }
 </style>
