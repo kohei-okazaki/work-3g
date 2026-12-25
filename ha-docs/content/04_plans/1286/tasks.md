@@ -4,7 +4,7 @@
 - [x] AC-01・02 共通処理と単体テストの移行
 - [x] AC-03 自動構成と HTTP 公開範囲の検証
 - [x] AC-04 Java 全体の品質検証と結合テスト
-- [x] 計測仕様と運用上の注意点を[詳細設計](../../03_design/JVMヒープ監視.md)に反映
+- [x] 計測仕様と運用上の注意点を[詳細設計](../../03_design/00_共通仕様/JVMヒープ監視.md)に反映
 
 [RequestInterceptorBoundaryTest](../../../../ha-common/src/test/java/jp/co/ha/common/web/interceptor/RequestInterceptorBoundaryTest.java) ではゲージ登録前にインターセプターを構築し、初回ログでの解決と終了時の値の再取得を確認した。未登録・負値・非有限値・ゼロ・非ヒープ・INFO 無効時・静的リソース・メソッド以外のハンドラーを含め、インターセプターの行と分岐をすべて通過した。
 

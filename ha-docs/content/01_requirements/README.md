@@ -24,7 +24,7 @@ title: 健康管理アプリ 要件定義書
 | [02 API](./02_api/要件定義書.md) | 外部向け健康情報API |
 | [03 Batch](./03_batch/要件定義書.md) | バッチ処理 |
 | [04 Calc API](./04_calc_api/要件定義書.md) | 健康情報の計算API。対応する詳細設計は04_calcapi |
-| [05 Root](./05_root/要件定義書.md) | 管理者向けWebフロントエンドとAPI。対応する詳細設計は05_rootapi |
+| [05 Root](./05_root/要件定義書.md) | 管理者向けWebフロントエンドとAPI。詳細設計は[管理API](../03_design/機能一覧.md#05_rootapi)と[管理画面](../03_design/機能一覧.md#07_rootfront)を参照する。 |
 | [06 Track API](./06_trackapi/要件定義書.md) | 健康情報連携API |
 | [要件トレーサビリティ](./要件トレーサビリティ.md) | 要件IDごとの[基本設計](../02_basic-design/README.md)・詳細設計・コード・テスト・確認結果 |
 

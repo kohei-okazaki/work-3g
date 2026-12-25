@@ -2,7 +2,7 @@
 
 [要件定義](content/01_requirements/README.md) · [基本設計](content/02_basic-design/README.md) · [詳細設計](content/03_design/機能一覧.md) · [要件トレーサビリティ](content/01_requirements/要件トレーサビリティ.md)
 
-JavaアプリケーションのBean構成は [Springの依存性注入](./content/03_design/Springの依存性注入.md) を参照してください。
+JavaアプリケーションのBean構成は [Springの依存性注入](./content/03_design/00_共通仕様/Springの依存性注入.md) を参照してください。
 
 [品質検証の実行方法とレポート](verification.md)
 
@@ -14,6 +14,7 @@ TOP でカテゴリ別の件数と記事一覧を確認できます。左のメ�
 
 ### 文書を追加するとき
 
+- 詳細設計書は、[詳細設計書の配置ルール](content/03_design/機能一覧.md#詳細設計書の配置ルール)で対象モジュールと作成単位を確認してから追加します。
 - 設計書は[Markdown を追加するとき](#markdown-を追加するとき)の手順で登録します。SQL 生成や入力フォームなどの操作を伴う Vue ページは `pages/` に置き、[ナビゲーション](lib/navigation.mjs) に公開パスとタイトルを登録します。本文には H2 から見出しを付けます。
 - 詳細画面のレイアウトは [AppNavigationLayout](components/AppNavigationLayout.vue)、配色は [Vuetify テーマ](nuxt.config.ts)、本文の共通スタイルは [baseLayout.css](assets/baseLayout.css) で管理します。
 - [見出しの抽出](composables/usePageHeadings.js)から目次に `id`、`title`、`level` を渡します。[Phase 1 の受入条件](content/04_plans/1391/spec.md) · [検証記録](content/04_plans/1391/tasks.md)

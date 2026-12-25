@@ -17,7 +17,7 @@
 - [ナビゲーション](../../../lib/navigation.mjs)の 83 件と TOP を、全 `index.vue`、`definePageMeta`、生成ファイルに照合した。`dashboard-user` を含む 6 ファイルは公開 URL が `account`。大小文字、`calc_api`、`fileRegist`、`monthlySummary` などの表記も引き継ぐ。業務 API 自体のパスとは区別する。
 - 主分類は 1 ページ 1 件。別途、[AppDocs](../../../components/AppDocs.vue) の **55 ページは 52 設計書と主題が重複**する。1.0・1.2・1.4 は各 2 URL に対応するため、一律に設計書の先頭へ転送すると個別の図や文脈が失われる。2.0・5.0 には Markdown の Mermaid がない。他の 50 設計書も、分岐・エラー・シェル・Java の区分や図の操作まで同等とは限らない。
 - 例えば [Dashboard TOP](../../../pages/healthinfoapp/dashboard/top/index.vue) の図は最新 2 件の比較と 10 件のグラフを扱う。[設計 1.0](../../03_design/01_dashboard/設計書_1.0.ログイン機能.md)の前週・前月差や期間統計など、図だけでは伝わらない情報もある。[一般 API の IF 一覧](../../../pages/healthinfoapp/api/interface/index.vue) の 3 操作には [OpenAPI](../../03_design/02_api/openapi.yaml) の運動関連や集約ヘルスチェックが含まれない。[ライブラリ一覧](../../../pages/wiki/libraries/index.vue)の Nuxt 4.6.2・Vue 3.5.44 は現行ロックと異なる。転記値を移行元の基準にしない。
-- 逆に、[問い合わせ 1.9](../../03_design/01_dashboard/設計書_1.9.問い合わせ機能.md)、[運動 1.10・2.3](../../03_design/運動記録と分析.md)、[パージ 3.10](../../03_design/03_batch/設計書_3.10.データパージバッチ.md)、[連携 6.0](../../03_design/06_trackapi/設計書_6.0.健康情報連携API.md) などは専用 Vue がない。掲載する Markdown の一覧は [265 件の調査](markdown.md)から作り、既存メニューで絞り込まない。
+- 逆に、[問い合わせ 1.9](../../03_design/01_dashboard/設計書_1.9.問い合わせ機能.md)、[運動記録と分析 1.10](../../03_design/01_dashboard/設計書_1.10.運動記録と分析機能.md)、[運動記録API 2.3](../../03_design/02_api/設計書_2.3.運動記録API.md)、[パージ 3.10](../../03_design/03_batch/設計書_3.10.データパージバッチ.md)、[連携 6.0](../../03_design/06_trackapi/設計書_6.0.健康情報連携API.md) などは専用 Vue がない。掲載する Markdown の一覧は [265 件の調査](markdown.md)から作り、既存メニューで絞り込まない。
 
 ## TOP
 

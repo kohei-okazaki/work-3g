@@ -85,7 +85,7 @@ flowchart LR
 | --- | --- |
 | 利用者向け Web | `jp.co.ha.dashboard` の機能別 `controller`、`form`、`validate` → 同じ機能の `service` / `service.impl` → `ha-business` の機能用 Service。HTML は `src/main/resources/templates`、画像は `src/main/resources/static/image` に置く。外部ライブラリは npm で管理し、Vite が `frontend/entries` からハッシュ付き JS・CSS と参照用の Thymeleaf フラグメントを生成する。Maven で JAR に収録し、Spring Boot が同一オリジンの `/static/assets/` と `/static/image/` から配信する。[Java](ha-dashboard/src/main/java/jp/co/ha/dashboard/) · [リソース](ha-dashboard/src/main/resources/) · [Vite 設定](ha-dashboard/vite.config.ts) |
 | 健康情報 API | [healthinfo.controller](ha-api/src/main/java/jp/co/ha/api/healthinfo/controller/) → 同じ機能の `service` → [業務の利用判定、登録、照会](ha-business/src/main/java/jp/co/ha/business/healthinfo/service/)。共通の通信契約とクライアントは [api.healthinfoapp](ha-business/src/main/java/jp/co/ha/business/api/healthinfoapp/) に置く。 |
-| 運動記録 | [画面](ha-dashboard/src/main/java/jp/co/ha/dashboard/workout/) と [一般 API](ha-api/src/main/java/jp/co/ha/api/workout/) はそれぞれログインと運動操作を許可した外部キーで認証し、[ha-business の WorkoutService](ha-business/src/main/java/jp/co/ha/business/workout/service/WorkoutService.java) を直接呼ぶ。検証、所有者の確認、トランザクション、分析は共通業務が担う。[運動記録と分析](ha-docs/content/03_design/運動記録と分析.md) |
+| 運動記録 | [画面](ha-dashboard/src/main/java/jp/co/ha/dashboard/workout/) と [一般 API](ha-api/src/main/java/jp/co/ha/api/workout/) はそれぞれログインと運動操作を許可した外部キーで認証し、[ha-business の WorkoutService](ha-business/src/main/java/jp/co/ha/business/workout/service/WorkoutService.java) を直接呼ぶ。検証、所有者の確認、トランザクション、分析は共通業務が担う。[運動記録と分析機能](ha-docs/content/03_design/01_dashboard/設計書_1.10.運動記録と分析機能.md) ・ [運動記録API](ha-docs/content/03_design/02_api/設計書_2.3.運動記録API.md) |
 | 管理 API | `jp.co.ha.root` の `contents` 配下の機能別 Controller → 同一機能の `service` / `service.impl` → `ha-business` の機能用 Service。`config` に認証・CORS を置く。[管理 API](ha-root-api/src/main/java/jp/co/ha/root/) |
 | バッチ | `jp.co.ha.batch` の機能別ジョブ設定 → Reader / Processor / Writer または Tasklet。`base` は起動・ジョブ共通処理を扱う。[バッチ](ha-batch/src/main/java/jp/co/ha/batch/) |
 | Java 共通層 | `jp.co.ha.business` の機能別 `service` が業務判断と更新順序を管理する。共有する DB 操作は [db.crud](ha-business/src/main/java/jp/co/ha/business/db/crud/)、外部通信は `api` に置く。`jp.co.ha.db` に `entity`、検索条件の `condition`、取得専用の `dto`、`mapper`、`jp.co.ha.common` に共通の `util`、`io`、`exception` などを置く。[業務](ha-business/src/main/java/jp/co/ha/business/) · [DB](ha-db/src/main/java/jp/co/ha/db/) · [共通](ha-common/src/main/java/jp/co/ha/common/) |
@@ -93,7 +93,7 @@ flowchart LR
 | Track | 健康情報連携は Django の [URL 定義](ha_track/ha_track/urls.py) → [api.views](ha_track/api/views.py)（DRF）→ `api.serializers` と `api.util`（boto3 で DynamoDB に書き込み）。[疎通確認](ha_track/ha_track/middleware.py) は Host 検証前に `/healthz` だけを処理し、GET に固定テキストを返す。 |
 | 計算 API | API Gateway の HTTP API → Lambda プロキシ統合 → `lambda/` の計算ハンドラー。リクエスト内の入力で計算を完結する。[テンプレート](ha-calc-api/template.yaml) · [ハンドラー](ha-calc-api/lambda/) |
 
-業務を扱う `XXXController` は、同じアプリ・機能の `XXXService` を呼ぶ。画面・API ごとの入出力は `service.impl.XXXServiceImpl` が担当し、業務判断は `ha-business` の機能用 Service に委ねる。管理 API は `contents` の下に置く。例えば `healthinfo` の画面・API 入出力は各アプリが担当し、所有者確認や計算を `ha-business/healthinfo` に集める。共有しない検索は機能用 Service から Mapper を呼べる。[DI とトランザクション境界](ha-docs/content/03_design/Springの依存性注入.md) と [ArchUnit の検査範囲](ha-docs/verification.md) を参照する。
+業務を扱う `XXXController` は、同じアプリ・機能の `XXXService` を呼ぶ。画面・API ごとの入出力は `service.impl.XXXServiceImpl` が担当し、業務判断は `ha-business` の機能用 Service に委ねる。管理 API は `contents` の下に置く。例えば `healthinfo` の画面・API 入出力は各アプリが担当し、所有者確認や計算を `ha-business/healthinfo` に集める。共有しない検索は機能用 Service から Mapper を呼べる。[DI とトランザクション境界](ha-docs/content/03_design/00_共通仕様/Springの依存性注入.md) と [ArchUnit の検査範囲](ha-docs/verification.md) を参照する。
 
 一般利用者（`DashboardUserInfo`）は管理サイトでの一覧・編集・登録数集計も含めて `DashboardUser` と呼ぶ。管理者本人のログイン情報（`RootLoginInfo`）には `RootLogin` を使う。[命名規約](.agents/guidelines/glossary.md) に従い、外部の JSON キーや URL と内部名を区別する。
 
@@ -101,7 +101,7 @@ flowchart LR
 
 | 起点と経路 | 通信と保存先 |
 | --- | --- |
-| 健康情報登録 | 外部クライアント、Dashboard の登録処理、Batch のファイル取込が `ha-api` に HTTP/JSON で送る。`ha-api` は計算 API で基礎指標を算出し、MySQL に登録する。Dashboard の照会画面は `HealthInfoReferenceService` から業務層の `HealthHistoryService` を呼び出す。TOP の期間分析は `LoginService` から業務層の `LoginOverviewService` を経由し、`HealthInfoMapper` が本人の日次値を抽出する。[体組成](ha-docs/content/03_design/体組成管理.md) の検証と算出は業務層の `BodyComposition` が担う。目標の新規設定・変更時は `DashboardUserServiceImpl` が項目ごとに最新記録から基準値を取得し、`USER_HEALTH_GOAL` に保存する。[健康情報 API](ha-docs/content/03_design/02_api/openapi.yaml) · [登録処理](ha-business/src/main/java/jp/co/ha/business/healthinfo/service/impl/HealthRegistrationServiceImpl.java) |
+| 健康情報登録 | 外部クライアント、Dashboard の登録処理、Batch のファイル取込が `ha-api` に HTTP/JSON で送る。`ha-api` は計算 API で基礎指標を算出し、MySQL に登録する。Dashboard の照会画面は `HealthInfoReferenceService` から業務層の `HealthHistoryService` を呼び出す。TOP の期間分析は `LoginService` から業務層の `LoginOverviewService` を経由し、`HealthInfoMapper` が本人の日次値を抽出する。[体組成](ha-docs/content/03_design/00_共通仕様/体組成管理.md) の検証と算出は業務層の `BodyComposition` が担う。目標の新規設定・変更時は `DashboardUserServiceImpl` が項目ごとに最新記録から基準値を取得し、`USER_HEALTH_GOAL` に保存する。[健康情報 API](ha-docs/content/03_design/02_api/openapi.yaml) · [登録処理](ha-business/src/main/java/jp/co/ha/business/healthinfo/service/impl/HealthRegistrationServiceImpl.java) |
 | 管理操作 | 静的 SPA を読み込んだブラウザーが Axios で `ha-root-api` の REST API を呼び出す。管理 API は MySQL を利用し、健康情報編集時には基礎指標の計算 API を呼ぶ。[管理 API](ha-docs/content/03_design/05_rootapi/openapi.yaml) · [管理 API ソース](ha-root-api/src/main/java/jp/co/ha/root/contents/) |
 | 計算画面 | Dashboard からカロリー・肺活量の計算 API を呼ぶ。Java 側の計算 API クライアントは共通層の `api.node` にある。[計算 API](ha-docs/content/03_design/04_calcapi/openapi.yaml) · [Java クライアント](ha-business/src/main/java/jp/co/ha/business/api/node/) |
 | 健康情報蓄積 | Batch が対象日の健康情報を MySQL から取得し、Track に HTTP/JSON で送信する。Track が検証し、DynamoDB に書き込む。[バッチ](ha-batch/src/main/java/jp/co/ha/batch/healthInfoMigrate/) · [Track API](ha-docs/content/03_design/06_trackapi/openapi.yaml) |
@@ -114,7 +114,7 @@ Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を
 
 ## データベースとマイグレーション
 
-[Flyway の DDL](ha-db/src/main/resources/db/migration/) を DB 構造の正とする。業務 SQL は [テーブル別 Mapper と XML](ha-db/README.md#mybatis) で管理する。型と Mapper の選択は [DB 規約](.agents/guidelines/database.md)、有効データの範囲と並び順は [共通データ検索仕様](ha-docs/content/03_design/共通データ検索仕様.md)、検証方法は [ha-db のテスト手順](ha-db/coverage.md) を参照する。
+[Flyway の DDL](ha-db/src/main/resources/db/migration/) を DB 構造の正とする。業務 SQL は [テーブル別 Mapper と XML](ha-db/README.md#mybatis) で管理する。型と Mapper の選択は [DB 規約](.agents/guidelines/database.md)、有効データの範囲と並び順は [共通データ検索仕様](ha-docs/content/03_design/00_共通仕様/共通データ検索仕様.md)、検証方法は [ha-db のテスト手順](ha-db/coverage.md) を参照する。
 
 - **MySQL** は Java の四つのアプリが共有する。健康情報、利用者・管理者、マスタ、問い合わせ、API ログ、Spring Batch メタデータを保持する。業務 SQL は MyBatis、バッチのジョブ管理は Spring Batch JDBC を使用する。[DB モジュール](ha-db/) · [バッチ設定](ha-batch/src/main/resources/application.yml)
 - **MyBatis** は [親 POM](ha-pom/pom.xml) で全 Java モジュールに Starter を共通宣言し、本体と MyBatis-Spring のバージョンは Starter に従う。[DbConfig](ha-db/src/main/java/jp/co/ha/db/config/DbConfig.java) の `@MapperScan` で Mapper を登録し、同じクラスパス位置の同名 XML を読み込む。共通の設定変更が必要な場合は [common.yml](ha-common/src/main/resources/common.yml) に集約する。
@@ -122,8 +122,8 @@ Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を
 - **Dashboard のブラウザー回帰テスト** は [DashboardPlaywrightIT](ha-dashboard/src/test/java/jp/co/ha/dashboard/DashboardPlaywrightIT.java) が専用 DB と組み込みサーバーを起動し、[Playwright](ha-dashboard/playwright.config.ts) から通常のフォーム認証で操作する。登録 API の通信はテスト内で ha-business の利用判定・登録処理につなぎ、計算 API と外部ストレージ・通知はテスト用に置き換える。Dashboard の Java CI では標準検証の後に実行する。[手順](ha-dashboard/README.md#ブラウザー回帰テスト)
 - **スキーマ反映**は `ha-db` の Flyway SQL で行う。起動時の Flyway はローカル Compose では四つの Java サービスに、dev の ECS 定義では Dashboard に設定される。DB 資料側には定義書と生成された DDL/DML を置く。[マイグレーション](ha-db/src/main/resources/db/migration/) · [Compose](ha-tools/docker/docker-compose.yml) · [ECS 環境設定](ha-infra/terraform/01_applications/modules/locals.tf) · [DB 資料](ha-docs/db/)
 - **DynamoDB** は Track の蓄積先で、利用者 ID と作成時刻（エポック秒）の複合キーを使う。Django の設定には SQLite の既定接続もある。健康情報の書き込み先は boto3 クライアントで指定される。[DynamoDB 定義](ha-infra/terraform/01_applications/modules/dynamodb.tf) · [書き込み処理](ha_track/api/util/dynamo_util.py)
-- **Java アプリの共通設定**は `ha-common` の `common.yml` とプロファイル別 YAML に置く。DB パスワードはローカル Compose がルートの `.env` から、dev の ECS が Parameter Store の SecureString から `SPRING_DATASOURCE_PASSWORD` として注入する。[Spring の外部設定](ha-docs/content/03_design/Springの依存性注入.md#外部設定)
-- **暗号設定**は Java アプリが Parameter Store から読み込む。Parameter Store のパスは `local`・`dev` の実行環境に応じて切り替わる。[Spring の外部設定](ha-docs/content/03_design/Springの依存性注入.md#外部設定)
+- **Java アプリの共通設定**は `ha-common` の `common.yml` とプロファイル別 YAML に置く。DB パスワードはローカル Compose がルートの `.env` から、dev の ECS が Parameter Store の SecureString から `SPRING_DATASOURCE_PASSWORD` として注入する。[Spring の外部設定](ha-docs/content/03_design/00_共通仕様/Springの依存性注入.md#外部設定)
+- **暗号設定**は Java アプリが Parameter Store から読み込む。Parameter Store のパスは `local`・`dev` の実行環境に応じて切り替わる。[Spring の外部設定](ha-docs/content/03_design/00_共通仕様/Springの依存性注入.md#外部設定)
 
 ## AWS、ローカル開発、デプロイ
 
@@ -165,7 +165,7 @@ Dashboard と管理 API は `ha-business` の [PasswordConfig](ha-business/src/m
 | --- | --- |
 | 要件、未確定事項、既存の仕様差異 | [要件定義](ha-docs/content/01_requirements/README.md) · [非機能要件](ha-docs/content/01_requirements/00_system/非機能要件.md) · [要件トレーサビリティ](ha-docs/content/01_requirements/要件トレーサビリティ.md) |
 | 機能別設計と API 契約 | [詳細設計](ha-docs/content/03_design/) · [健康情報 API](ha-docs/content/03_design/02_api/openapi.yaml) · [計算 API](ha-docs/content/03_design/04_calcapi/openapi.yaml) · [管理 API](ha-docs/content/03_design/05_rootapi/openapi.yaml) · [Track API](ha-docs/content/03_design/06_trackapi/openapi.yaml) |
-| Java の Bean 構成、DB 資料 | [Spring の依存性注入](ha-docs/content/03_design/Springの依存性注入.md) · [テーブル定義](ha-docs/db/DB.xlsx) · [マイグレーション](ha-db/src/main/resources/db/migration/) |
+| Java の Bean 構成、DB 資料 | [Spring の依存性注入](ha-docs/content/03_design/00_共通仕様/Springの依存性注入.md) · [テーブル定義](ha-docs/db/DB.xlsx) · [マイグレーション](ha-db/src/main/resources/db/migration/) |
 | 作業計画、開発手順、運用 | [作業計画](ha-docs/content/04_plans/) · [ローカル開発](ha-tools/docker/README.md) · [AWS と CI/CD](ha-infra/README.md) |
 
 文書の構成は、概要からリポジトリ内の詳細資料へたどれるようにする考え方を参考にした。[OpenAI のハーネスエンジニアリング記事](https://openai.com/ja-JP/index/harness-engineering/)

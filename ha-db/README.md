@@ -95,7 +95,7 @@ Spring Boot の `TransactionAutoConfiguration` が JDBC トランザクション
 
 ## マイグレーション
 
-[V1.0.10](./src/main/resources/db/migration/V1.0.10__workout.sql) で運動の分類・種目・実績・実施種目・セットを追加する。既存の外部キーでは運動操作を許可しない。[運動記録と分析](../ha-docs/content/03_design/運動記録と分析.md) を参照する。
+[V1.0.10](./src/main/resources/db/migration/V1.0.10__workout.sql) で運動の分類・種目・実績・実施種目・セットを追加する。既存の外部キーでは運動操作を許可しない。保存・検索条件は [運動記録API](../ha-docs/content/03_design/02_api/設計書_2.3.運動記録API.md)、集計条件は [運動記録と分析機能](../ha-docs/content/03_design/01_dashboard/設計書_1.10.運動記録と分析機能.md) を参照する。
 
 [V1.0.8](./src/main/resources/db/migration/V1.0.8__health_api_key.sql) で旧キー列を廃止し、外部キーを全失効する。事前に[同時切替と再発行の手順](../ha-docs/content/04_plans/1301/plan.md)を確認する。
 

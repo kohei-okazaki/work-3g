@@ -14,4 +14,4 @@
 - H2を使うアプリケーション起動テストで、Bean登録と依存解決を検証する。
 - [フェーズ3の手順](../1275-phase3/plan.md)で、Checkstyle、SpotBugs、JaCoCoとテストを検証する。
 
-恒久的な設定管理の方針は [Springの依存性注入](../../03_design/Springの依存性注入.md) に記載する。
+恒久的な設定管理の方針は [Springの依存性注入](../../03_design/00_共通仕様/Springの依存性注入.md) に記載する。

@@ -1,6 +1,6 @@
 # JVM ヒープ監視
 
-[親 POM](../../../ha-pom/pom.xml) で導入済みの Spring Boot Actuator が、アプリケーションごとに Micrometer の `MeterRegistry` と標準の計測処理を構成する。[CommonConfig](../../../ha-common/src/main/java/jp/co/ha/common/config/CommonConfig.java) がサーブレット環境でのみレジストリーを [RequestInterceptor](../../../ha-common/src/main/java/jp/co/ha/common/web/interceptor/RequestInterceptor.java) に渡す。監視用の HTTP 呼び出しや定期処理は追加しない。
+[親 POM](../../../../ha-pom/pom.xml) で導入済みの Spring Boot Actuator が、アプリケーションごとに Micrometer の `MeterRegistry` と標準の計測処理を構成する。[CommonConfig](../../../../ha-common/src/main/java/jp/co/ha/common/config/CommonConfig.java) がサーブレット環境でのみレジストリーを [RequestInterceptor](../../../../ha-common/src/main/java/jp/co/ha/common/web/interceptor/RequestInterceptor.java) に渡す。監視用の HTTP 呼び出しや定期処理は追加しない。
 
 ## リクエストログの読み方
 
@@ -27,9 +27,9 @@
 
 ## 公開範囲と AWS 運用
 
-[健康管理 API](./02_api/設計書_2.0.ヘルスチェックAPI.md) と [管理 API](./05_rootapi/設計書_5.0.ヘルスチェックAPI.md) は HTTP で health のみを公開し、詳細とコンポーネントを隠す。`/actuator/metrics`、`env`、`heapdump` は公開しない。Dashboard は管理用 HTTP を無効にする。[死活確認バッチ](./03_batch/設計書_3.1.ヘルスチェックバッチ.md) は従来どおり liveness を使用する。
+[健康管理 API](../02_api/設計書_2.0.ヘルスチェックAPI.md) と [管理 API](../05_rootapi/設計書_5.0.ヘルスチェックAPI.md) は HTTP で health のみを公開し、詳細とコンポーネントを隠す。`/actuator/metrics`、`env`、`heapdump` は公開しない。Dashboard は管理用 HTTP を無効にする。[死活確認バッチ](../03_batch/設計書_3.1.ヘルスチェックバッチ.md) は従来どおり liveness を使用する。
 
-[ECS 定義](../../../ha-infra/terraform/01_applications/modules/ecs.tf) は Fargate の標準出力を `awslogs` で CloudWatch Logs に送り、Container Insights は無効にしている。[ECS の MemoryUtilization](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/available-metrics.html) はサービスのタスクが使用するメモリと予約量の比率で、JVM ヒープ以外の使用量も含む。
+[ECS 定義](../../../../ha-infra/terraform/01_applications/modules/ecs.tf) は Fargate の標準出力を `awslogs` で CloudWatch Logs に送り、Container Insights は無効にしている。[ECS の MemoryUtilization](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/available-metrics.html) はサービスのタスクが使用するメモリと予約量の比率で、JVM ヒープ以外の使用量も含む。
 
 JVM の時系列監視を追加する場合は、Micrometer の CloudWatch レジストリーによる定期送信を検討できる。送信権限、間隔、プールなどのディメンションの組み合わせ、[CloudWatch 料金](https://aws.amazon.com/cloudwatch/pricing/)を事前に確認する。今回は既存ログを利用し、カスタムメトリクスの送信、ログフィルター、アラームは追加しない。
 

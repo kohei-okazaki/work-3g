@@ -10,9 +10,6 @@
     - 概要：ユーザの健康情報を登録するAPI
     - URL：/api/healthinfo/
     - Method：POST
-- [疎通確認](../ha-docs/content/03_design/06_trackapi/設計書_6.1.疎通確認.md)
-    - `GET /healthz` は許可ホスト一覧にないターゲット宛てでも署名不要で HTTP 200 と `ok` を返す。GET 以外は 405。
-    - DynamoDB の状態は確認しない。健康情報連携のホスト検証と署名検証は従来どおり行う。
 
 健康情報連携には Batch と Track の両方で同じ `TRACK_SIGNING_KEY` が必要。
 環境ごとに専用のランダムな値（32バイト以上）を用意し、Composeではルートの
@@ -21,6 +18,10 @@
 署名の組み立て、サイズ、時刻、エラー応答は[連携API設計](../ha-docs/content/03_design/06_trackapi/設計書_6.0.健康情報連携API.md)を参照する。
 
 dev では Batch から [Cloud Map 経由](../ha-infra/terraform/REFERENCE.md#cloud-map-の内部疎通)の HTTP 80 で受ける。Terraform の `track_django_allowed_hosts` が空なら `DJANGO_ALLOWED_HOSTS` は内部名だけになる。明示する場合も内部名を含める。local の Compose は従来どおり `http://ha-track:8086/api/healthinfo/` を使用する。
+
+## 内部の疎通確認
+
+`GET /healthz` は署名不要で HTTP 200 と `ok` を返します。GET 以外は 405 を返します。DynamoDB の状態は確認しません。Host の判定と確認手順は基本設計の[内部の疎通応答](../ha-docs/content/02_basic-design/06_trackapi/健康情報連携.md#内部の疎通応答)を参照してください。
 
 ## ログ
 - 文字コード：UTF-8。正常時は件数、保存失敗時は明細位置と例外の型だけを記録する。

@@ -4,7 +4,7 @@
 
 ## レビュー後の対応
 
-下記は `2a2de195c` 以降の変更。各アプリの `controller.XXXController` に対し、同じ機能に `service.XXXService` と `service.impl.XXXServiceImpl` を置く。`ApiController` に対応する契約は `ApiService` となる。業務層への委譲先は [DI 設計](../../03_design/Springの依存性注入.md) を参照する。
+下記は `2a2de195c` 以降の変更。各アプリの `controller.XXXController` に対し、同じ機能に `service.XXXService` と `service.impl.XXXServiceImpl` を置く。`ApiController` に対応する契約は `ApiService` となる。業務層への委譲先は [DI 設計](../../03_design/00_共通仕様/Springの依存性注入.md) を参照する。
 
 | 対象 | 変更内容 |
 | --- | --- |

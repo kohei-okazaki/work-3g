@@ -205,7 +205,7 @@ Trivy 0.77.0 の標準検査は `python ha-tools/scripts/verification/security.p
 ### 最終差分と利用者の作業
 
 - `44665f0fb` から No.9 までの dev 入力は [証明書 5、ALB と公開制御 6、画面 2](plan.md#公開設定一覧) を追加。旧公開 CIDR 3 入力は空文字だけを許可する。URL の既定値・検証と Track の許可ホストを見直した。[dev 出力](../../../../ha-infra/terraform/REFERENCE.md#公開設定の入力と観測点)は 11 件追加、旧 CIDR 3 件とタスク公開 URL コマンド 2 件を廃止。No.10 の設定例はコメントのみ変更し、リソース、既定値、依存、local のポートは変更していない。
-- [共通要件](../../01_requirements/00_system/非機能要件.md) SYS-NFR-002・004・006・008・009 と[追跡表](../../01_requirements/要件トレーサビリティ.md)で、Terraform の TLS 終端、内部限定の Track 署名、停止・復旧を明確にした。TRACK-FR-004 は[内部の疎通応答](../../03_design/06_trackapi/設計書_6.1.疎通確認.md)。Track の ALB 登録は対象外。
+- [共通要件](../../01_requirements/00_system/非機能要件.md) SYS-NFR-002・004・006・008・009 と[追跡表](../../01_requirements/要件トレーサビリティ.md)で、Terraform の TLS 終端、内部限定の Track 署名、停止・復旧を明確にした。TRACK-FR-004 は[内部の疎通応答](../../02_basic-design/06_trackapi/健康情報連携.md#内部の疎通応答)。Track の ALB 登録は対象外。
 - 利用者は[手順の入口](../../../../ha-infra/README.md#dev-の-https-移行)から準備・新規または既存移行・手動配布・正常性確認・停止と再開を順に確認する。CD と Terraform を直列化し、復旧版、停止告知、再ログインを準備する。正規 HTTPS の復旧先がなければ公開停止を続ける。実機確認の判定は成功・失敗・未実施・対象外に分ける。
 
 ### 検証と保留事項
