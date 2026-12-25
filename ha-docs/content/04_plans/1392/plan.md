@@ -2,7 +2,13 @@
 
 [受入条件](spec.md) · [移行方針](plan.md) · [ページ対応表](pages.md) · [Markdown 一覧とリンク](markdown.md) · [検証記録](tasks.md)
 
-**既存 84 URL を維持し、許可した原本を `/docs/` 配下で表示する。** No.2 ではデータの生成と取得を確認した。No.3 では 3 資料の入口を生成し、[静的配信の方式](#4-静的配信の判断)を決定した。既存の図・入力操作は Vue が担う。
+**既存 84 URL を維持し、許可した原本を `/docs/` 配下で表示する。** No.2 ではデータの生成と取得を確認した。No.3 では 3 資料の入口を生成し、[静的配信の方式](#4-静的配信の判断)を決定した。設計図は Markdown に集約し、入力操作や Wiki の表示には Vue を使う。
+
+## 設計書の一本化
+
+[ページ対応表](pages.md)の旧設計書65件を廃止し、[転送先の定義](../../../lib/design-redirects.mjs)で旧 URL を保持する。入口と一覧は機能一覧内の分類へ、個別ページは設計番号から解決した記事へ転送する。TOP、健康情報詳細、一般利用者設定は該当する画面の見出しを指定する。転送ページをメニュー、検索、前後移動に含めない。
+
+以下の移行初期の調査・検証記録にある Vue ルートの維持方針は、設計書についてはこの転送方式に更新した。
 
 ## No.17–19 の進め方
 
@@ -88,14 +94,14 @@
 
 ### 図を残す理由
 
-[AppDocs](../../../components/AppDocs.vue) はノード配列から連結成分、シェル・Java の区分、開始位置を求める。[Mermaid.vue](../../../components/Mermaid.vue) が `code` または `nodes/type` を受け、マウント後に描画する。[クライアント専用プラグイン](../../../plugins/mermaid.client.js)は動的 import、`startOnLoad: false`、`securityLevel: "strict"`、dagre、テーマ別の初期化を使う。古い非同期結果を破棄し、実寸表示時は viewBox と横スクロールを使う。[時刻表](../../../components/AppTimeChart.vue) は別の Vue 表示である。
+設計書の処理フローは原本の Mermaid 図を[共通コンポーネント](../../../components/Mermaid.vue)で描画する。[クライアント専用プラグイン](../../../plugins/mermaid.client.js)の安全設定、テーマ切替と実寸表示は維持する。
 
 Markdown の Mermaid フェンスも同じコンポーネントへ渡す。現状の失敗表示は固定メッセージなので、No.12 で原文をエスケープして表示し、拡大・テーマ切替・遷移中の再描画を検証する。[AppFormattedText](../../../components/AppFormattedText.vue) の DOMPurify はリストと改行に限定した別処理で、Mermaid の返却 SVG や Markdown 全体を処理するものではない。既存制限を保ち、許可する HTML、コンポーネント、URL を独立に絞る。
 
 ## 3. 原本・URL・重複の扱い
 
 1. [一覧](markdown.md)で確認した要件・基本設計・詳細設計の 93 件を最初の審査対象にする。[page 型 Collection の source](https://content.nuxt.com/docs/collections/sources) で許可したディレクトリの Markdown に絞り、例外を除外する。作業計画は個別許可とし、ほかの資料は原則 GitHub 参照。新規カテゴリを自動公開しない。掲載外の本文・パス・画像が HTML、JSON、検索索引、[公開 Collection の SQL ダンプ](https://github.com/nuxt/content/blob/v3.17.1/src/module.ts#L176-L191) に入っていないことを検査する。
-2. [ページ対応表](pages.md)に従い、原本の相対パスとサイト URL の対応をビルド時に一度だけ作る。既存 84 件は従来の Vue ルートを優先する。Markdown だけを `pages/docs/[...slug].vue` で処理する。原本パスから公開 URL と文書を一意に特定できるようにし、同じ表からリンク・メニュー・検索結果・静的生成対象を得る。
+2. [ページ対応表](pages.md)に従い、原本の相対パスとサイト URL の対応をビルド時に一度だけ作る。旧設計書の65件には転送先を設定し、残りの19件では従来の Vue ルートを使う。Markdown だけを `pages/docs/[...slug].vue` で処理する。原本パスから公開 URL と文書を一意に特定できるようにし、同じ表からリンク・メニュー・検索結果・静的生成対象を得る。
 3. 最上位ディレクトリを下表の接頭辞に置き換え、以降の階層とファイル名を保つ。`.md` を取り、`README.md` は親に割り当て、末尾に `/` を付ける。例はデコード表示。日本語・空白等はリンク出力時に区切りごとに一度だけ符号化する。[既定のパス生成](https://github.com/nuxt/content/blob/v3.17.1/src/utils/content/transformers/path-meta.ts#L43)には番号や index の処理と slugify がある。日本語、`01_`、README の期待値をテストし、必要なら[解析後フック](https://github.com/nuxt/content/blob/v3.17.1/src/utils/content/index.ts#L220)で原本と対応づける。空のキー、既存 URL との競合、大小文字・Unicode 正規化後の重複は生成エラーにする。
 
 | 原本の例（`content/` 基準） | 新 URL 案 |
@@ -140,7 +146,7 @@ Markdown の Mermaid フェンスも同じコンポーネントへ渡す。現�
 | 既存の参照先 | 影響と後続の確認 |
 | --- | --- |
 | [navigation.test.mjs](../../../tests/navigation.test.mjs) | No.3 から動的ルートのパターンと実際の記事 URL を区別し、固定 84 件の維持、全掲載記事の一意性、リンク解決を別々に検証する。8 カード、GitHub の参照先、検索順位・全角・空結果・目次・テーマの条件を維持する。 |
-| [AppDocs](../../../tests/app-docs.test.mjs)・[Mermaid](../../../tests/mermaid.test.mjs)・[favicon](../../../tests/favicon.test.mjs) | 分岐と開始位置、テーマ変更、古い結果の破棄、実寸、アイコンの検証を残し、Markdown 由来の図・失敗表示と静的配信を追加する。 |
+| [設計書の転送](../../../tests/design-redirects.test.mjs)・[Mermaid](../../../tests/mermaid.test.mjs)・[favicon](../../../tests/favicon.test.mjs) | 旧 URL と設計書の対応、テーマ変更、古い結果の破棄、実寸、アイコンの検証を残し、Markdown 由来の図・失敗表示と静的配信を追加する。 |
 | [db-mod.test.mjs](../../../tests/db-mod.test.mjs) | DDL・Flyway との対応に加えて `pages/wiki/dbMod/index.vue` のテンプレートと GitHub リンクを直接読む。原本へ集約する際も、実際の導線と規約の検証を継続する。 |
 | [ha-api のテスト資材](../../../../ha-api/pom.xml)・[SQL 生成](../../../../ha-tools/db/const.py)・[設計資料の検出](../../../../ha-tools/scripts/codex/documentation.py) | 一般 API の OpenAPI は契約テストが読む。4 つの OpenAPI、DB.xlsx、SQL、設計書・計画の配置を変えない。新しい Content 用に移動・複製しない。 |
 | [管理 UI の buildspec](../../../../ha-infra/ci/buildspec-ha-root-front-ci.yml)・[frontend.sh](../../../../ha-tools/scripts/verification/frontend.sh) | Node 24。[npm 検査](../../../../ha-tools/scripts/verification/security.py)は管理 UI と ha-docs の両方を扱う。インストールと通常のフロント検証は管理 UI 向け。[buildspec の定義](https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html)からは ha-docs のテスト・ビルド・生成の実行を確認できない。実環境のトリガー設定は未確認。 |

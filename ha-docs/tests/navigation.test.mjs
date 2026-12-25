@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import { readdir, readFile, stat } from "node:fs/promises";
 import test from "node:test";
 import {
-  categories, documents, findDocument, primaryLinks, relatedDocuments, searchDocs, sections, shortcuts,
+  categories, createSearch, documents, findDocument, primaryLinks, relatedDocuments, searchDocs, sections, shortcuts,
 } from "../lib/navigation.mjs";
-import { collectContentPages } from "../lib/content-inventory.mjs";
+import nuxt from "../nuxt.config.ts";
 import { collectHeadings, currentHeading } from "../lib/headings.mjs";
 import { readTheme, saveTheme } from "../lib/theme.mjs";
 
+const { contentPages } = nuxt.appConfig;
 const pages = new URL("../pages/", import.meta.url);
 
 test("エラーコード一覧とテーブル一覧は表内をスクロールしても列見出しを残す", async () => {
@@ -34,24 +35,28 @@ test("すべての Vue ページを公開 URL で一度ずつ案内し、本文�
     }
   }
   assert.ok(routes.delete("/docs/[...slug].vue"));
-  assert.equal(routes.size, 84);
+  assert.equal(routes.size, 19);
+  assert.equal(routes.size + Object.keys(nuxt.routeRules).length, 84);
   assert.deepEqual(["/", ...documents.map(item => item.to)].sort(), [...routes].sort());
-  for (const item of collectContentPages()) {
+  for (const item of contentPages) {
     assert.ok(!routes.has(item.to));
     routes.add(item.to);
   }
   for (const path of links) assert.ok(routes.has(path), path);
   assert.equal(findDocument("/wiki/errorCode/").title, "エラーコード一覧");
-  assert.equal(findDocument("/root/api/account/edit").section, "管理者サイト用API");
+  assert.equal(findDocument("/root/api/account/edit"), undefined);
+  assert.equal(findDocument("/db/select").section, "DB");
   assert.equal(findDocument("/unknown"), undefined);
 });
 
 test("8 カテゴリは実在するページかリポジトリの資料を指す", async () => {
-  assert.equal(new Set(categories.map(item => item.title)).size, 8);
-  for (const [, path] of primaryLinks) assert.ok(findDocument(path), path);
+  assert.deepEqual(categories.map(item => item.title), [
+    "要件定義", "基本設計", "詳細設計", "実装計画", "運用・開発", "開発用リンク", "DB", "Wiki",
+  ]);
+  for (const [, path] of primaryLinks) assert.ok(findDocument(path.split("#")[0]), path);
   for (const item of [...categories, ...sections, ...shortcuts, ...sections.flatMap(relatedDocuments)]) {
     if (item.to.startsWith("/")) {
-      assert.ok(findDocument(item.to), item.to);
+      assert.ok(findDocument(item.to.split("#")[0]), item.to);
     } else {
       const prefix = "https://github.com/kohei-okazaki/work-3g/";
       assert.ok(item.to.startsWith(prefix));
@@ -65,13 +70,17 @@ test("8 カテゴリは実在するページかリポジトリの資料を指す
 test("検索はカテゴリ・複数語・全角英数・パスに対応し、遷移先を重複させない", () => {
   assert.equal(searchDocs("基本設計")[0].title, "基本設計");
   assert.equal(searchDocs("設計書").length, 3);
-  assert.equal(searchDocs("ダッシュボード ログイン")[0].to, "/healthinfoapp/dashboard/login");
-  assert.equal(searchDocs("バッチ処理 SQS")[0].to, "/healthinfoapp/batch/sqs/import");
-  assert.equal(searchDocs("管理者サイト　ログインＡＰＩ")[0].to, "/root/api/login");
-  assert.equal(searchDocs("monthlysummary")[0].title, "月次健康情報集計バッチ");
-  assert.equal(searchDocs("ＤＢ定義")[0].to, "/db");
-  assert.equal(searchDocs("連携API")[0].title, "連携API");
-  const urls = searchDocs("API").map(item => item.to);
+  const search = createSearch(contentPages);
+  for (const [term, number] of [
+    ["ダッシュボード ログイン", "1.0"], ["バッチ処理 SQS", "3.4"],
+    ["管理者サイト　ログインＡＰＩ", "5.1.1"], ["monthlysummary", "3.2"],
+    ["/root/api/account/edit", "5.3.2"], ["連携API", "6.0"],
+  ]) {
+    assert.ok(search(term).some(hit => hit.to.includes("/設計書_" + number + ".")), term);
+  }
+  assert.equal(search("ＤＢ定義")[0].to, "/db");
+  const urls = search("API").map(item => item.to);
+  assert.ok(urls.every(url => !Object.hasOwn(nuxt.routeRules, url)));
   assert.equal(urls.length, new Set(urls).size);
   assert.deepEqual(searchDocs("   "), []);
   assert.deepEqual(searchDocs("存在しない検索語"), []);

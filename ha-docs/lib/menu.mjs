@@ -4,6 +4,7 @@ const names = { plans: "実装計画", operations: "運用・開発" };
 
 // 自動生成されたフォルダ名も原本の案内に合わせて「04 Calc API」のように表示する。
 function folderTitle(part) {
+  if (part === "07_rootfront") return "07 Root Front";
   return part.replace(/(\d+)_/, "$1 ").replaceAll("_", " ")
     .replace(/api$/i, " API").replace(/ +/g, " ").trim()
     .replace(/\b[a-z]/g, letter => letter.toUpperCase());

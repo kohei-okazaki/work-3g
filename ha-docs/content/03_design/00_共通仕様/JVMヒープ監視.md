@@ -27,7 +27,7 @@
 
 ## 公開範囲と AWS 運用
 
-[健康管理 API](../02_api/設計書_2.0.ヘルスチェックAPI.md) と [管理 API](../05_rootapi/設計書_5.0.ヘルスチェックAPI.md) は HTTP で health のみを公開し、詳細とコンポーネントを隠す。`/actuator/metrics`、`env`、`heapdump` は公開しない。Dashboard は管理用 HTTP を無効にする。[死活確認バッチ](../03_batch/設計書_3.1.ヘルスチェックバッチ.md) は従来どおり liveness を使用する。
+[健康管理 API](../02_api/設計書_2.0.2.集約ヘルスチェックAPI.md) と [管理 API](../05_rootapi/設計書_5.0.2.集約ヘルスチェックAPI.md) は HTTP で health のみを公開し、詳細とコンポーネントを隠す。`/actuator/metrics`、`env`、`heapdump` は公開しない。Dashboard は管理用 HTTP を無効にする。[死活確認バッチ](../03_batch/設計書_3.1.ヘルスチェックバッチ.md) は従来どおり liveness を使用する。
 
 [ECS 定義](../../../../ha-infra/terraform/01_applications/modules/ecs.tf) は Fargate の標準出力を `awslogs` で CloudWatch Logs に送り、Container Insights は無効にしている。[ECS の MemoryUtilization](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/available-metrics.html) はサービスのタスクが使用するメモリと予約量の比率で、JVM ヒープ以外の使用量も含む。
 

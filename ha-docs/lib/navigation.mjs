@@ -19,76 +19,6 @@ function section(title, to, icon, entries) {
 }
 
 export const sections = [
-  section("健康管理API", "/healthinfoapp/api", "mdi-api", [
-    ["IF一覧", "interface"],
-    ["健康情報登録API", "healthinfo/regist"],
-    ["健康情報照会API", "healthinfo/refer"],
-    ["ヘルスチェックAPI", "healthcheck"],
-  ]),
-  section("健康管理Dashboard", "/healthinfoapp/dashboard", "mdi-view-dashboard-outline", [
-    ["画面一覧", "list"],
-    ["ログイン", "login"],
-    ["TOP", "top"],
-    ["健康情報登録", "healthinfo/regist"],
-    ["健康情報照会", "healthinfo/refer"],
-    ["健康情報詳細", "healthinfo/detail"],
-    ["健康情報一括登録", "healthinfo/fileRegist"],
-    ["一般利用者登録", "account/regist"],
-    ["一般利用者設定", "account/setting"],
-    ["パスワード再設定", "account/password"],
-    ["カロリー計算", "calorie"],
-    ["肺活量計算", "breath"],
-    ["お知らせ情報一覧", "news"],
-  ]),
-  section("健康管理バッチ", "/healthinfoapp/batch", "mdi-clock-outline", [
-    ["バッチ一覧", "list"],
-    ["健康情報一括登録バッチ", "healthinfo/regist"],
-    ["月次健康情報集計バッチ", "healthinfo/monthlySummary"],
-    ["ヘルスチェックバッチ", "healthcheck"],
-    ["健康情報連携バッチ", "healthinfo/migrate"],
-    ["AWS SQS取込バッチ", "sqs/import"],
-    ["日次データ分析連携JobSet", "daily/jobset"],
-    ["日次健康情報データ分析連携バッチ", "daily/healthinfo"],
-    ["日次ユーザ情報データ分析連携バッチ", "daily/user"],
-    ["日次API通信ログデータ分析連携バッチ", "daily/api_log"],
-    ["日次バッチ実行ログデータ分析連携バッチ", "daily/batch_log"],
-  ]),
-  section("健康情報計算API", "/calc_api", "mdi-calculator-variant-outline", [
-    ["IF一覧", "interface"],
-    ["基礎健康情報計算API", "basic"],
-    ["カロリー計算API", "calorie"],
-    ["肺活量計算API", "breath_capacity"],
-  ]),
-  section("管理者サイト用API", "/root/api", "mdi-shield-account-outline", [
-    ["IF一覧", "interface"],
-    ["ヘルスチェックAPI", "healthcheck"],
-    ["ログインAPI", "login"],
-    ["Top情報取得API", "top"],
-    ["Top情報(健康情報)取得API", "top/healthinfo"],
-    ["Top情報(一般利用者情報)取得API", "top/account"],
-    ["管理ユーザ取得API", "user"],
-    ["管理ユーザ作成API", "user/entry"],
-    ["管理ユーザ編集API", "user/edit"],
-    ["一般利用者情報一覧取得API", "account"],
-    ["一般利用者情報編集API", "account/edit"],
-    ["API通信ログ一覧取得API", "apidata"],
-    ["健康情報一覧取得API", "healthinfo"],
-    ["健康情報編集API", "healthinfo/edit"],
-    ["お知らせ情報一覧取得API", "news"],
-    ["お知らせ情報登録API", "news/entry"],
-    ["お知らせ情報編集API", "news/edit"],
-    ["お知らせ情報削除API", "news/delete"],
-    ["メモ情報一覧取得API", "note"],
-    ["メモ情報登録API", "note/entry"],
-    ["メモ情報編集API", "note/edit"],
-    ["メモ情報削除API", "note/delete"],
-    ["権限マスタ一覧取得API", "roles"],
-    ["問い合わせ情報一覧取得API", "inquiry"],
-    ["問い合わせ情報編集API", "inquiry/edit"],
-    ["問い合わせステータスマスタ一覧取得API", "inquiry/status"],
-    ["問い合わせ情報通知API", "inquiry/notice"],
-    ["Job履歴情報一覧取得API", "job"],
-  ]),
   section("開発用リンク", "/developlink", "mdi-link-variant", []),
   section("DB", "/db", "mdi-database-outline", [
     ["テーブル一覧", "tables"],
@@ -181,35 +111,21 @@ export function originalPath(page) {
 
 export const categories = [
   ...entrances,
-  {
-    title: "API仕様", icon: "mdi-api", to: "/healthinfoapp/api",
-    description: "健康管理API・健康情報計算API・管理者API・連携API",
-  },
-  {
-    title: "バッチ処理", icon: "mdi-clock-outline", to: "/healthinfoapp/batch",
-    description: "バッチ一覧・処理フロー・実行スケジュール",
-  },
-  {
-    title: "DB定義", icon: "mdi-database-outline", to: "/db",
-    description: "テーブル定義・DDL・DML・SQL生成",
-  },
-  {
-    title: "インフラ・運用", icon: "mdi-cloud-outline",
-    description: "AWS構成・環境構築・運用手順",
-    to: source + "ha-infra/README.md",
-  },
-  {
-    title: "開発ガイド", icon: "mdi-code-tags", to: "/wiki",
-    description: "開発環境・開発用リンク・Wiki・テスト",
-  },
+  { ...selectedPages[0], title: "実装計画", description: "開発の目的・変更内容・検証計画" },
+  { ...selectedPages[1], title: "運用・開発", description: "テスト・品質検証・開発手順" },
+  { ...findDocument("/developlink"), description: "開発環境・関連サービスへのリンク" },
+  { ...findDocument("/db"), description: "DB定義・テーブル一覧・SQL生成" },
+  { ...findDocument("/wiki"), description: "プロジェクト構成・環境構築・開発ガイド" },
 ];
 
-const trackApi = {
-  title: "連携API", icon: "mdi-api",
-  to: source + "ha-docs/content/03_design/06_trackapi/openapi.yaml",
+const infrastructure = {
+  title: "インフラ・運用", icon: "mdi-cloud-outline",
+  description: "AWS構成・環境構築・運用手順", to: source + "ha-infra/README.md",
 };
 
-export const apiLinks = [...sections.filter(group => group.to.endsWith("api")), trackApi];
+export function designSection(folder) {
+  return entrances.find(item => item.file === "03_design/機能一覧.md").to + "#_" + folder;
+}
 
 const databaseLinks = [
   { title: "テーブル定義書", icon: "mdi-table", to: source + "ha-docs/db/DB.xlsx" },
@@ -218,41 +134,63 @@ const databaseLinks = [
 ];
 
 export function relatedDocuments(group) {
-  if (apiLinks.includes(group)) return apiLinks.filter(item => item !== group);
   if (group?.to === "/db") return databaseLinks;
   if (group?.to === "/wiki") {
-    return [findDocument("/developlink"), ...selectedPages, ...categories.filter(c => c.file || c.to.startsWith("https"))];
+    return [findDocument("/developlink"), ...selectedPages, ...entrances, infrastructure];
   }
   return [];
 }
 
 export const primaryLinks = [
-  ["API仕様", "/healthinfoapp/api"],
-  ["Dashboard", "/healthinfoapp/dashboard"],
-  ["バッチ処理", "/healthinfoapp/batch"],
-  ["DB定義", "/db"],
+  ["API仕様", designSection("02_api")],
+  ["Dashboard", designSection("01_dashboard")],
+  ["バッチ処理", designSection("03_batch")],
+  ["DB", "/db"],
   ["Wiki", "/wiki"],
   ["開発用リンク", "/developlink"],
 ];
 
-export const shortcuts = ["/healthinfoapp/dashboard", "/calc_api", "/root/api", "/developlink"].map(path => findDocument(path));
+export const shortcuts = [
+  { title: "Dashboard", icon: "mdi-view-dashboard-outline", to: designSection("01_dashboard") },
+  { title: "一般API", icon: "mdi-api", to: designSection("02_api") },
+  { title: "バッチ処理", icon: "mdi-clock-outline", to: designSection("03_batch") },
+  { title: "計算API", icon: "mdi-calculator-variant-outline", to: designSection("04_calcapi") },
+  { title: "管理API", icon: "mdi-shield-account-outline", to: designSection("05_rootapi") },
+  { title: "連携API", icon: "mdi-api", to: designSection("06_trackapi") },
+  { title: "管理画面", icon: "mdi-view-dashboard-outline", to: designSection("07_rootfront") },
+];
 
 const normalize = value => value.normalize("NFKC").toLowerCase().trim();
 
+const searchLabels = {
+  "01_dashboard": "Dashboard ダッシュボード",
+  "02_api": "API仕様 健康管理API",
+  "03_batch": "バッチ処理 健康管理バッチ",
+  "04_calcapi": "API仕様 健康情報計算API",
+  "05_rootapi": "API仕様 管理者サイト用API",
+  "06_trackapi": "API仕様 連携API",
+  "07_rootfront": "管理者サイト 管理画面",
+};
+
 function categoryName(item) {
-  if (item.parent === "/healthinfoapp/dashboard") return "ダッシュボード";
-  if (apiLinks.some(api => api.to === item.parent)) return "API仕様";
+  if (item.file?.startsWith("03_design/")) {
+    const folder = item.file.split("/")[1];
+    if (searchLabels[folder]) return searchLabels[folder];
+  }
   if (item.title.endsWith("設計") || item.title === "要件定義") return "設計書";
   return categories.find(category => category.to === item.parent)?.title;
 }
 
 export function createSearch(pages) {
-  const articles = pages.filter(page => !categories.some(category => category.to === page.to));
-  const items = [...categories, ...documents, trackApi, ...databaseLinks, ...articles];
+  const articles = pages.filter(page => !entrances.some(category => category.to === page.to));
+  const items = [...entrances, ...documents, infrastructure, ...databaseLinks, ...articles];
   const searchIndex = items.map(item => ({
     item,
     title: normalize(item.title),
-    text: normalize([categoryName(item), item.section, item.title, item.description, item.to, item.file].join(" ")),
+    text: normalize([
+      categoryName(item), item.section, item.title, item.description, item.to, item.file,
+      ...(item.aliases ?? []), categories.find(category => category.to === item.to)?.description,
+    ].join(" ")),
   }));
   return query => searchDocuments(searchIndex, query);
 }

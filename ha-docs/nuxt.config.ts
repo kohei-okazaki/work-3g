@@ -3,6 +3,7 @@ import type { NuxtConfig } from "nuxt/schema";
 import type { ModuleOptions as ContentModuleOptions } from "@nuxt/content";
 import type { VuetifyModuleOptions } from "vuetify-nuxt-module";
 import { directory, originalPath, source } from "./lib/navigation.mjs";
+import { designRedirects } from "./lib/design-redirects.mjs";
 import { collectPublication } from "./lib/content-inventory.mjs";
 import { remarkContentLinks } from "./lib/content-links.mjs";
 import { articleMetadata, prepareArticle } from "./lib/content-metadata.mjs";
@@ -66,6 +67,13 @@ const vuetifyOptions: VuetifyModuleOptions = {
 };
 
 const { pages: contentPages, languages } = collectPublication();
+const redirects = designRedirects(contentPages);
+// 旧 URL で検索した場合も、新しい記事だけを候補にする。
+const aliases = new Map<string, string[]>();
+for (const [path, target] of redirects) {
+  const [url] = target.split("#");
+  aliases.set(url, [...(aliases.get(url) ?? []), path]);
+}
 const pagesById = new Map(contentPages.map(page => ["docs/" + page.file, page]));
 const origins = Object.fromEntries(contentPages.map(page => ["docs/" + page.file, originalPath(page)]));
 const paths = Object.fromEntries(contentPages.map(page => [originalPath(page), page.to.slice(0, -1)]));
@@ -107,7 +115,11 @@ const config: NuxtConfig & { content: typeof contentOptions } = {
   experimental: {
     defaults: { nuxtLink: { prefetchOn: { visibility: false, interaction: true } } },
   },
-  appConfig: { contentPages },
+  appConfig: {
+    contentPages: contentPages.map(page => aliases.has(page.to) ? { ...page, aliases: aliases.get(page.to) } : page),
+  },
+  // 静的配信でも旧 URL には転送用の HTML だけを生成する。
+  routeRules: Object.fromEntries([...redirects].map(([path, target]) => [path, { redirect: encodeURI(target) }])),
   hooks: {
     "content:file:afterParse"({ collection, file, content }) {
       if (collection.name !== "docs") return;
@@ -123,7 +135,7 @@ const config: NuxtConfig & { content: typeof contentOptions } = {
   },
   // SPA では本文のリンクをクロールできないため、動的ルートの入口を明示する。
   prerender: {
-    routes: [...contentPages.map(page => page.to), "/docs-navigation.json", "/docs-search.bin"],
+    routes: [...contentPages.map(page => page.to), ...redirects.keys(), "/docs-navigation.json", "/docs-search.bin"],
   },
   css: ["~/assets/icons.scss", "~/assets/baseLayout.css"],
   modules: [

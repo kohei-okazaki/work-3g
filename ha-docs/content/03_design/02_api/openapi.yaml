@@ -4,8 +4,7 @@ info:
   version: 1.0.0
   description: |
     健康情報、運動記録とActuatorによる稼働監視に用いる入出力仕様。
-    内部処理は同じフォルダの「設計書_2.0.ヘルスチェックAPI.md」、
-    「設計書_2.1.健康情報登録API.md」、「設計書_2.2.健康情報照会API.md」および「設計書_2.3.運動記録API.md」を参照する。
+    健康情報の登録・照会は設計書2.1・2.2、運動記録と稼働監視は各操作の externalDocs を参照する。
     接続先のホスト・ポートは実行環境に従う。
     HTTP 400は共通エラー処理の対象となる異常応答を示す。
 servers:
@@ -25,6 +24,9 @@ paths:
     get:
       tags: [Workout]
       operationId: listExercises
+      externalDocs:
+        description: 運動種目一覧取得APIの詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_2.3.1.%E9%81%8B%E5%8B%95%E7%A8%AE%E7%9B%AE%E4%B8%80%E8%A6%A7%E5%8F%96%E5%BE%97API.md
       summary: 選択できる種目を取得する
       parameters:
         - $ref: '#/components/parameters/SeqUserId'
@@ -46,6 +48,9 @@ paths:
     post:
       tags: [Workout]
       operationId: addExercise
+      externalDocs:
+        description: 運動種目登録APIの詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_2.3.2.%E9%81%8B%E5%8B%95%E7%A8%AE%E7%9B%AE%E7%99%BB%E9%8C%B2API.md
       summary: 本人専用の運動種目を登録する
       parameters:
         - $ref: '#/components/parameters/SeqUserId'
@@ -74,6 +79,9 @@ paths:
     get:
       tags: [Workout]
       operationId: listWorkouts
+      externalDocs:
+        description: 運動記録一覧取得APIの詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_2.3.3.%E9%81%8B%E5%8B%95%E8%A8%98%E9%8C%B2%E4%B8%80%E8%A6%A7%E5%8F%96%E5%BE%97API.md
       summary: 実施日と実績IDの降順で本人の運動履歴を取得する
       parameters:
         - $ref: '#/components/parameters/SeqUserId'
@@ -101,6 +109,9 @@ paths:
     post:
       tags: [Workout]
       operationId: registerWorkout
+      externalDocs:
+        description: 運動記録登録APIの詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_2.3.4.%E9%81%8B%E5%8B%95%E8%A8%98%E9%8C%B2%E7%99%BB%E9%8C%B2API.md
       summary: 運動実績と種目・セットを一括登録する
       parameters:
         - $ref: '#/components/parameters/SeqUserId'
@@ -129,6 +140,9 @@ paths:
     get:
       tags: [Workout]
       operationId: getWorkout
+      externalDocs:
+        description: 運動記録詳細取得APIの詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_2.3.5.%E9%81%8B%E5%8B%95%E8%A8%98%E9%8C%B2%E8%A9%B3%E7%B4%B0%E5%8F%96%E5%BE%97API.md
       summary: 本人の運動記録をセット単位で取得する
       parameters:
         - $ref: '#/components/parameters/SeqUserId'
@@ -154,6 +168,9 @@ paths:
     put:
       tags: [Workout]
       operationId: replaceWorkout
+      externalDocs:
+        description: 運動記録更新APIの詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_2.3.6.%E9%81%8B%E5%8B%95%E8%A8%98%E9%8C%B2%E6%9B%B4%E6%96%B0API.md
       summary: 本人の運動記録を全明細ごと置き換える
       parameters:
         - $ref: '#/components/parameters/SeqUserId'
@@ -183,6 +200,9 @@ paths:
     delete:
       tags: [Workout]
       operationId: deleteWorkout
+      externalDocs:
+        description: 運動記録削除APIの詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_2.3.7.%E9%81%8B%E5%8B%95%E8%A8%98%E9%8C%B2%E5%89%8A%E9%99%A4API.md
       summary: 本人の運動記録を論理削除する
       parameters:
         - $ref: '#/components/parameters/SeqUserId'
@@ -280,6 +300,9 @@ paths:
     get:
       tags: [HealthCheck]
       operationId: getActuatorHealth
+      externalDocs:
+        description: 集約ヘルスチェックAPIの詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_2.0.2.%E9%9B%86%E7%B4%84%E3%83%98%E3%83%AB%E3%82%B9%E3%83%81%E3%82%A7%E3%83%83%E3%82%AFAPI.md
       summary: Actuatorでサービスの稼働状態を確認する
       description: DB接続などを含む集約状態とヘルスグループ名を返す。
       security: []
@@ -310,6 +333,9 @@ paths:
     get:
       tags: [HealthCheck]
       operationId: getActuatorLiveness
+      externalDocs:
+        description: 死活監視APIの詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_2.0.1.%E6%AD%BB%E6%B4%BB%E7%9B%A3%E8%A6%96API.md
       summary: APIサーバーの死活を確認する
       description: ActuatorのlivenessグループでAPIサーバーの稼働状態を返す。
       security: []

@@ -137,7 +137,7 @@ article { animation: enter-document .18s ease-out; }
 .panel-heading .v-chip { max-width: 100%; height: auto; padding-block: 5px; }
 .panel-heading .v-chip__content { white-space: normal; overflow-wrap: anywhere; }
 .panel-name { font-weight: 600; }
-article .mermaid-diagram:not(.flow-card__diagram) { overflow-x: auto; }
+article .mermaid-diagram { overflow-x: auto; }
 article .v-card-text > .mermaid-diagram svg { min-width: 740px; }
 
 .reference-list { margin: 0 0 36px; }

@@ -1,11 +1,16 @@
 <script setup>
-import { apiLinks, primaryLinks, repository } from "~/lib/navigation.mjs";
+import { designSection, primaryLinks, repository } from "~/lib/navigation.mjs";
 import { saveTheme } from "~/lib/theme.mjs";
 
 defineEmits(["menu"]);
 const props = defineProps({ page: Object });
-const current = computed(() => apiLinks.some(item => item.to === props.page?.parent)
-  ? "/healthinfoapp/api" : props.page?.parent);
+const route = useRoute();
+const current = computed(() => {
+  const page = props.page;
+  if (!page?.file?.startsWith("03_design/")) return page?.parent;
+  const folder = page.file === "03_design/機能一覧.md" ? route.hash.slice(2) : page.file.split("/")[1];
+  return designSection(folder.endsWith("api") ? "02_api" : folder);
+});
 
 const theme = useVTheme();
 const dark = computed(() => theme.global.current.value.dark);

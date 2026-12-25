@@ -12,9 +12,10 @@ dev で公開を選択した場合は ALB の HTTPS から専用ポート 8081 �
 | --- | --- | --- |
 | POST `/api/{seq_user_id}/healthinfo`・[2.1 健康情報登録API](../../03_design/02_api/設計書_2.1.健康情報登録API.md) | 外部、Dashboard の単票・一括、Batch のファイル登録。身長cm、体重kg、任意の追跡ID | 採番した健康情報ID、測定値、計算結果と登録日時を返す。追跡ID省略時は発行 |
 | GET `/api/{seq_user_id}/healthinfo/{seq_health_info_id}`・[2.2 健康情報照会API](../../03_design/02_api/設計書_2.2.健康情報照会API.md) | 外部から非負の健康情報IDを指定 | 利用者ID・健康情報IDに合致する有効な1件を返す。0件、複数件、他者、削除済みを成功にしない |
-| [2.3 運動記録API](../../03_design/02_api/設計書_2.3.運動記録API.md) | 外部アプリから運動操作を許可した本人のキーで `/api/{seq_user_id}/exercises`、`/api/{seq_user_id}/workouts` を呼ぶ。 | 標準・独自種目の参照と独自種目追加、実績の一覧・登録とID指定の詳細・全明細更新・削除。画面と同じ ha-business の処理で確定する。 |
-| GET `/actuator/health/liveness`・[2.0 ヘルスチェックAPI](../../03_design/02_api/設計書_2.0.ヘルスチェックAPI.md) | 監視元・[バッチ処理](../03_batch/バッチ処理.md)。認証不要 | API自身の死活。正常は200かつ UP。DB・計算APIの可用性を含めない |
-| GET `/actuator/health` | 運用監視。認証不要 | DB等を含む集約状態。死活と集約の契約は200・503 |
+| [2.3.1 運動種目一覧取得API](../../03_design/02_api/設計書_2.3.1.運動種目一覧取得API.md)・[2.3.2 運動種目登録API](../../03_design/02_api/設計書_2.3.2.運動種目登録API.md) | 外部アプリが運動操作を許可した本人のキーで `/api/{seq_user_id}/exercises` を呼ぶ。 | 標準・独自種目の参照と独自種目の追加。 |
+| [2.3.3 運動記録一覧取得API](../../03_design/02_api/設計書_2.3.3.運動記録一覧取得API.md)・[2.3.4 運動記録登録API](../../03_design/02_api/設計書_2.3.4.運動記録登録API.md)・[2.3.5 運動記録詳細取得API](../../03_design/02_api/設計書_2.3.5.運動記録詳細取得API.md)・[2.3.6 運動記録更新API](../../03_design/02_api/設計書_2.3.6.運動記録更新API.md)・[2.3.7 運動記録削除API](../../03_design/02_api/設計書_2.3.7.運動記録削除API.md) | 同じ利用条件で `/api/{seq_user_id}/workouts` とその配下を呼ぶ。 | 実績の一覧・登録とID指定の詳細・全明細更新・削除。画面と同じ ha-business の処理で確定する。 |
+| GET `/actuator/health/liveness`・[2.0.1 死活監視API](../../03_design/02_api/設計書_2.0.1.死活監視API.md) | 監視元・[バッチ処理](../03_batch/バッチ処理.md)。認証不要 | API自身の死活。正常は200かつ UP。DB・計算APIの可用性を含めない |
+| GET `/actuator/health`・[2.0.2 集約ヘルスチェックAPI](../../03_design/02_api/設計書_2.0.2.集約ヘルスチェックAPI.md) | 運用監視。認証不要 | DB等を含む集約状態。死活と集約の契約は200・503 |
 
 ## 健康情報の登録・照会の処理フロー
 

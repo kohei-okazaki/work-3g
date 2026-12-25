@@ -5,12 +5,14 @@ import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { gunzipSync } from "node:zlib";
-import { documents } from "../../lib/navigation.mjs";
+import { designRedirects } from "../../lib/design-redirects.mjs";
+import { primaryLinks, shortcuts, documents } from "../../lib/navigation.mjs";
 import { collectContentPages } from "../../lib/content-inventory.mjs";
-import { articleMenu, menuArticles } from "../../lib/menu.mjs";
+import { articleMenu, menuArticles, vueMenu } from "../../lib/menu.mjs";
 import { assertPublishable } from "../../lib/publication.mjs";
 
 const contentPages = collectContentPages();
+const redirects = designRedirects(contentPages);
 
 // npm run generate の後に実行する。通常の単体テストは生成物に依存させない。
 const root = new URL("../../.output/public/", import.meta.url);
@@ -34,14 +36,24 @@ test("配信先には画面と指定した静的資材だけを含め、ダン�
   }
 });
 
-test("既存ページと全 Markdown に静的配信用の index.html が一つずつある", async () => {
+test("各 Vue ページ、旧 URL、Markdown に静的配信用の index.html が一つずつある", async () => {
   const files = (await readdir(root, { recursive: true })).map(path => path.replaceAll("\\", "/"));
-  const expected = ["/", ...documents.map(doc => doc.to), ...contentPages.map(doc => doc.to)];
+  const expected = ["/", ...documents.map(doc => doc.to), ...redirects.keys(), ...contentPages.map(doc => doc.to)];
   const entries = expected.map(url => posix.join(url.slice(1), "index.html"));
   assert.deepEqual(files.filter(file => /(^|\/)index\.html$/.test(file)).sort(), entries.sort());
   assert.ok(files.some(file => /^_nuxt\/sqlite3\..+\.wasm$/.test(file)));
   assert.equal(files.filter(file => /materialdesignicons-webfont\..+\.woff2$/.test(file)).length, 1);
   assert.deepEqual(files.filter(file => /\.(md|sqlite|db|xlsx|yaml|sql)$/i.test(file)), []);
+});
+
+test("旧設計書65件には転送先の静的HTMLだけを置く", async () => {
+  assert.equal(redirects.size, 65);
+  for (const [path, target] of redirects) {
+    const html = await readFile(new URL(path.slice(1) + "/index.html", root), "utf8");
+    const meta = html.match(/<meta http-equiv="refresh" content="0; url=([^"]+)">/i);
+    assert.equal(meta && decodeURI(meta[1]), target, path);
+    assert.doesNotMatch(html, /<(?:body|script|article)/i);
+  }
 });
 
 test("配信データの原本は公開一覧と一致し、日本語の記事へリンクできる", async () => {
@@ -62,7 +74,15 @@ test("配信データの原本は公開一覧と一致し、日本語の記事�
 
 test("静的メニューと配信データの表示対象が一致し、記事内リンクと見出しを解決できる", async () => {
   const nav = JSON.parse(await readFile(new URL("docs-navigation.json", root), "utf8"));
-  const menu = menuArticles(articleMenu(nav));
+  const tree = articleMenu(nav);
+  assert.deepEqual([...tree, ...vueMenu].map(item => item.title), [
+    "要件定義", "基本設計", "詳細設計", "実装計画", "運用・開発", "開発用リンク", "DB", "Wiki",
+  ]);
+  assert.deepEqual(tree[2].children.map(item => item.title), [
+    "機能一覧", "00 共通仕様", "01 Dashboard", "02 API", "03 Batch", "04 Calc API",
+    "05 Root API", "06 Track API", "07 Root Front",
+  ]);
+  const menu = menuArticles(tree);
   const dump = await readFile(new URL("__nuxt_content/docs/sql_dump.txt", root), "utf8");
   const db = new DatabaseSync(":memory:");
   try {
@@ -77,7 +97,8 @@ test("静的メニューと配信データの表示対象が一致し、記事�
     const visible = rows.filter(row => row.navigation !== "false").map(row => row.path + "/");
     assert.deepEqual(menu.map(item => item.to).sort(), visible.sort());
     const ids = new Map();
-    const links = [];
+    const links = [...redirects, ...primaryLinks, ...shortcuts.map(item => [item.title, item.to])]
+      .filter(([, to]) => to.startsWith("/docs/"));
     for (const row of rows) {
       const path = row.path + "/";
       const anchors = new Set([JSON.parse(row.meta).headingId]);

@@ -19,7 +19,7 @@ TOP でカテゴリ別の件数と記事一覧を確認できます。左のメ�
 - 詳細画面のレイアウトは [AppNavigationLayout](components/AppNavigationLayout.vue)、配色は [Vuetify テーマ](nuxt.config.ts)、本文の共通スタイルは [baseLayout.css](assets/baseLayout.css) で管理します。
 - [見出しの抽出](composables/usePageHeadings.js)から目次に `id`、`title`、`level` を渡します。[Phase 1 の受入条件](content/04_plans/1391/spec.md) · [検証記録](content/04_plans/1391/tasks.md)
 
-[業務用語](content/01_requirements/00_system/用語集.md) と [命名規約](../.agents/guidelines/glossary.md) を参照してください。一般利用者向けの Vue ページは `dashboard-user` 配下に置き、既存の公開 URL はページのメタデータで指定します。
+[業務用語](content/01_requirements/00_system/用語集.md) と [命名規約](../.agents/guidelines/glossary.md) を参照してください。設計書は Markdown に集約しています。API の IF、画面遷移、処理フローを Vue に再掲しないでください。旧設計書の URL は[転送設定](lib/design-redirects.mjs)で機能一覧の各節または設計番号に対応する記事へ転送します。設計番号や転送先の見出しを変更する際は[ページ対応表](content/04_plans/1392/pages.md)と転送設定も確認してください。
 
 ### Nuxt Content の取込範囲
 

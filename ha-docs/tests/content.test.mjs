@@ -23,8 +23,8 @@ test("生成する各記事を検索と直接アクセスで同じ Markdown 原�
     ["基本設計", "/docs/basic-design/", "02_basic-design/README.md"],
     ["機能一覧", "/docs/design/機能一覧/", "03_design/機能一覧.md"],
   ];
-  assert.deepEqual(nuxt.prerender.routes, [...contentPages.map(page => page.to), "/docs-navigation.json", "/docs-search.bin"]);
-  assert.equal(new Set(nuxt.prerender.routes).size, contentPages.length + 2);
+  assert.deepEqual(nuxt.prerender.routes, [...contentPages.map(page => page.to), ...Object.keys(nuxt.routeRules), "/docs-navigation.json", "/docs-search.bin"]);
+  assert.equal(new Set(nuxt.prerender.routes).size, contentPages.length + 65 + 2);
   for (const [term, url, file] of expected) {
     assert.equal(searchDocs(term)[0].to, url);
     for (const path of [url, encodeURI(url), encodeURI(url.slice(0, -1))]) {
