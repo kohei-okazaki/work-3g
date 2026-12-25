@@ -17,6 +17,22 @@
     <result column="UPDATE_DATE" jdbcType="TIMESTAMP" property="updateDate" />
   </resultMap>
 
+  <resultMap id="DailyCountResultMap" type="jp.co.ha.db.dto.CompositeMonthlyRegData">
+    <constructor>
+      <arg name="count" column="COUNT" javaType="java.lang.Integer" jdbcType="INTEGER" />
+      <arg name="date" column="DATE" javaType="java.time.LocalDate" jdbcType="DATE" />
+    </constructor>
+  </resultMap>
+
+  <resultMap id="RecentErrorResultMap" type="jp.co.ha.db.dto.RecentApiError">
+    <constructor>
+      <arg name="apiName" column="API_NAME" javaType="java.lang.String" jdbcType="VARCHAR" />
+      <arg name="httpMethod" column="HTTP_METHOD" javaType="java.lang.String" jdbcType="VARCHAR" />
+      <arg name="httpStatus" column="HTTP_STATUS" javaType="java.lang.Integer" jdbcType="INTEGER" />
+      <arg name="requestDate" column="REQUEST_DATE" javaType="java.time.LocalDateTime" jdbcType="TIMESTAMP" />
+    </constructor>
+  </resultMap>
+
   <insert id="insert" parameterType="jp.co.ha.db.entity.ApiLog">
     insert into API_LOG (SEQ_API_LOG_ID, TRANSACTION_ID, API_NAME,
       HTTP_METHOD, URL, BODY,
@@ -58,6 +74,32 @@
     FROM API_LOG
     WHERE DELETE_FLAG = FALSE
     <if test="seqApiLogId != null">AND SEQ_API_LOG_ID = #{seqApiLogId}</if>
+  </select>
+
+  <select id="countActiveErrorsBetween" resultType="long">
+    SELECT COUNT(*)
+    FROM API_LOG
+    WHERE DELETE_FLAG = FALSE
+      AND HTTP_STATUS BETWEEN 400 AND 599
+      AND REQUEST_DATE >= #{from} AND REQUEST_DATE &lt; #{toExclusive}
+  </select>
+
+  <select id="selectDailyRequestCounts" resultMap="DailyCountResultMap">
+    SELECT COUNT(*) AS COUNT, DATE(REQUEST_DATE) AS DATE
+    FROM API_LOG
+    WHERE DELETE_FLAG = FALSE
+      AND REQUEST_DATE >= #{from} AND REQUEST_DATE &lt; #{toExclusive}
+    GROUP BY DATE(REQUEST_DATE)
+    ORDER BY DATE(REQUEST_DATE)
+  </select>
+
+  <select id="findRecentErrors" resultMap="RecentErrorResultMap">
+    SELECT API_NAME, HTTP_METHOD, HTTP_STATUS, REQUEST_DATE
+    FROM API_LOG
+    WHERE DELETE_FLAG = FALSE
+      AND HTTP_STATUS BETWEEN 400 AND 599
+    ORDER BY REQUEST_DATE DESC, SEQ_API_LOG_ID DESC
+    LIMIT #{limit}
   </select>
 
   <select id="findActive" resultMap="BaseResultMap">

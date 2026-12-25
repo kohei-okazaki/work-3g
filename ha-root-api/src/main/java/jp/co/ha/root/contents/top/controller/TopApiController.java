@@ -16,9 +16,10 @@ import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.top.request.TopApiRequest;
 import jp.co.ha.root.contents.top.response.TopApiResponse;
 import jp.co.ha.root.contents.top.service.TopApiService;
+import jp.co.ha.root.contents.top.service.TopApiService.Graph;
 
 /**
- * Top情報取得APIコントローラ
+ * 運用概要の指標、日別グラフと最新履歴の取得を受け付ける。
  *
  * @version 1.0.0
  */
@@ -61,7 +62,7 @@ public class TopApiController
     @GetMapping(value = "top")
     public ResponseEntity<TopApiResponse> top(TopApiRequest request,
             @RequestParam(name = "date", required = false) String date) {
-        return graphs(date, true, true);
+        return graphs(date, Graph.REGISTRATIONS);
     }
 
     /**
@@ -76,7 +77,7 @@ public class TopApiController
     @GetMapping(value = "top/healthinfo")
     public ResponseEntity<TopApiResponse> healthinfo(TopApiRequest request,
             @RequestParam(name = "date", required = false) String date) {
-        return graphs(date, false, true);
+        return graphs(date, Graph.HEALTH_INFO);
     }
 
     /**
@@ -91,7 +92,50 @@ public class TopApiController
     @GetMapping(value = "top/dashboard_user")
     public ResponseEntity<TopApiResponse> dashboardUserRegistrations(TopApiRequest request,
             @RequestParam(name = "date", required = false) String date) {
-        return graphs(date, true, false);
+        return graphs(date, Graph.DASHBOARD_USER);
+    }
+
+    /**
+     * 対象月の日別 API 通信件数を取得する。
+     *
+     * @param request
+     *     運用概要のリクエスト
+     * @param date
+     *     対象年月
+     * @return 日別の通信件数または入力エラー
+     */
+    @GetMapping("top/apidata")
+    public ResponseEntity<TopApiResponse> apiRequests(TopApiRequest request,
+            @RequestParam(name = "date", required = false) String date) {
+        return graphs(date, Graph.API_LOG);
+    }
+
+    /**
+     * 一般利用者総数と本日の件数を取得する。
+     *
+     * @param request
+     *     運用概要のリクエスト
+     * @return 集計した4指標
+     */
+    @GetMapping("top/summary")
+    public ResponseEntity<TopApiResponse> summary(TopApiRequest request) {
+        var response = getSuccessResponse();
+        topApiService.populateSummary(response);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 各一覧の最新5件までをまとめて取得する。
+     *
+     * @param request
+     *     運用概要のリクエスト
+     * @return 問い合わせ、ジョブ実行、API エラーの概要
+     */
+    @GetMapping("top/recent")
+    public ResponseEntity<TopApiResponse> recent(TopApiRequest request) {
+        var response = getSuccessResponse();
+        topApiService.populateRecent(response);
+        return ResponseEntity.ok(response);
     }
 
     @Override
@@ -104,17 +148,14 @@ public class TopApiController
      *
      * @param date
      *     対象年月
-     * @param includeDashboardUserRegistrations
-     *     一般利用者の登録件数を含めるか
-     * @param includeHealthInfoRegistrations
-     *     健康情報を含めるか
+     * @param graph
+     *     取得する系列
      * @return グラフまたは入力エラー
      */
-    private ResponseEntity<TopApiResponse> graphs(String date, boolean includeDashboardUserRegistrations,
-            boolean includeHealthInfoRegistrations) {
+    private ResponseEntity<TopApiResponse> graphs(String date, Graph graph) {
         TopApiResponse response = getSuccessResponse();
         try {
-            topApiService.populate(date, includeDashboardUserRegistrations, includeHealthInfoRegistrations, response);
+            topApiService.populate(date, graph, response);
             return ResponseEntity.ok(response);
         } catch (DateTimeException e) {
             LOG.warn("date parse error", e);

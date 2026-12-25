@@ -89,6 +89,18 @@ public interface HealthInfoMapper {
             @Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
 
     /**
+     * 登録日時を基準に全利用者の未削除の健康情報を数える。
+     *
+     * @param from
+     *     登録日時の下限（含む）
+     * @param toExclusive
+     *     登録日時の上限（含まない）
+     * @return 登録件数
+     */
+    long countActiveRegisteredBetween(@Param("from") LocalDateTime from,
+            @Param("toExclusive") LocalDateTime toExclusive);
+
+    /**
      * 期間内の有効な健康情報を取得する。ユーザIDがnullなら全利用者を対象とする。
      *
      * @param period

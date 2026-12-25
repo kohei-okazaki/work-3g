@@ -6,6 +6,8 @@ import java.util.List;
 import org.apache.ibatis.annotations.Param;
 
 import jp.co.ha.common.db.SelectOption;
+import jp.co.ha.db.dto.CompositeMonthlyRegData;
+import jp.co.ha.db.dto.RecentApiError;
 import jp.co.ha.db.entity.ApiLog;
 
 /**
@@ -49,6 +51,39 @@ public interface ApiLogMapper {
      * @return 該当件数
      */
     long countActive(@Param("seqApiLogId") Long seqApiLogId);
+
+    /**
+     * 期間内に送信した未削除の通信のうち、HTTP 400～599 の件数を取得する。
+     *
+     * @param from
+     *     要求送信日時の下限（含む）
+     * @param toExclusive
+     *     要求送信日時の上限（含まない）
+     * @return エラー件数
+     */
+    long countActiveErrorsBetween(@Param("from") LocalDateTime from,
+            @Param("toExclusive") LocalDateTime toExclusive);
+
+    /**
+     * ステータス未確定を含む未削除の全通信を要求送信日別に集計する。
+     *
+     * @param from
+     *     要求送信日時の下限（含む）
+     * @param toExclusive
+     *     要求送信日時の上限（含まない）
+     * @return 要求送信日昇順の日別件数
+     */
+    List<CompositeMonthlyRegData> selectDailyRequestCounts(@Param("from") LocalDateTime from,
+            @Param("toExclusive") LocalDateTime toExclusive);
+
+    /**
+     * HTTP 400～599 の未削除の通信を要求送信日時とログ ID の降順で取得する。
+     *
+     * @param limit
+     *     最大件数
+     * @return エラーの一覧
+     */
+    List<RecentApiError> findRecentErrors(@Param("limit") int limit);
 
     /**
      * 未削除の通信ログを取得する。

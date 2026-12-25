@@ -81,6 +81,15 @@ async function mockAdminApi(page, appOrigin, { rejectLogin = false, roles = defa
         return route.fulfill({ status: 204, headers: { ...cors, ...sessionCookie("") } });
       case "GET top":
         return reply({ result: "0", health_info_reg_graph_list: [], user_reg_graph_list: [] });
+      case "GET top/summary":
+        return reply({
+          result: "0", dashboard_user_count: 0, health_info_count: 0,
+          api_error_count: 0, failed_job_count: 0,
+        });
+      case "GET top/recent":
+        return reply({ result: "0", inquiry_list: [], job_list: [], api_error_list: [] });
+      case "GET top/apidata":
+        return reply({ result: "0", api_log_graph_list: [] });
       case "GET inquiry/notice":
         return reply({ result: "0", count: 0 });
       case "GET job": {
@@ -154,6 +163,85 @@ async function expectNoHorizontalScroll(page) {
     return root.scrollWidth - root.clientWidth;
   })).toBe(0);
 }
+
+test("運用概要で月別推移を独立して切り替え、失敗した集計と通知を再取得する", async ({ page, baseURL }) => {
+  let count = 12;
+  let fail = true;
+  const received = await mockAdminApi(page, baseURL, {
+    respond({ path, query }) {
+      if (path === "inquiry/notice") return { result: "0", count };
+      if (path === "top/summary") {
+        return fail ? { result: "1" } : {
+          result: "0", dashboard_user_count: 12345, health_info_count: 456,
+          api_error_count: 10, failed_job_count: 2,
+        };
+      }
+      if (path === "top/recent") return {
+        result: "0",
+        inquiry_list: [{
+          seq_inquiry_mng_id: 120, title: "受付の確認", status: { value: "00", label: "未対応" },
+          reg_date: "2024/02/29 12:00:00",
+        }],
+        job_list: [{ job_name: "日次集計", status: "STARTED", start_time: "2024/02/29 12:00:00", end_time: null }],
+        api_error_list: [{ api_name: "照会", http_method: "GET", http_status: 599, request_date: "2024/02/29 12:00:00" }],
+      };
+      if (path === "top/apidata" && query === "?date=202402") return {
+        result: "0", api_log_graph_list: [{ date: "2024/02/29", count: 1234 }],
+      };
+    },
+  });
+  await page.goto("/login");
+  await signIn(page);
+  const metrics = page.locator(".metric-card");
+  const alerts = mainMenu(page).locator(".notice-count");
+  await expect(metrics).toHaveCount(5);
+  await expect(metrics.nth(2)).toContainText(/12\s*件/);
+  await expect(alerts).toHaveText("12");
+  await expect(page.locator(".recent-card")).toHaveText([/受付の確認/, /実行中/, /599/]);
+  await expect(metrics.first()).toContainText("取得失敗");
+  fail = false;
+  await metrics.first().getByRole("button", { name: "再試行" }).click();
+  await expect(metrics.locator("strong")).toHaveText(["12,345", "456", "12", "10", "2"]);
+  const graphs = page.locator(".monthly-graph");
+  await expect(graphs.nth(2)).toContainText("対象期間は0件です");
+  const before = received.length;
+  await page.getByLabel("API通信件数の対象年月").fill("2024-02");
+  await expect(graphs.nth(2)).toContainText("1,234件");
+  await graphs.nth(2).locator("summary").click();
+  await expect(graphs.nth(2).locator("tbody tr")).toHaveCount(29);
+  await expect(graphs.nth(2).locator("tbody tr").last()).toContainText("1,234件");
+  expect(received.slice(before)).toMatchObject([{ path: "top/apidata", query: "?date=202402" }]);
+  expect(received.filter(r => r.path === "inquiry/notice")).toHaveLength(1);
+  count = 0;
+  await page.getByRole("button", { name: "更新", exact: true }).click();
+  await expect(metrics.nth(2)).toContainText(/0\s*件/);
+  await expect(alerts).toHaveCount(0);
+  await expect(page.getByLabel("API通信件数の対象年月")).toHaveValue("2024-02");
+  await expect(page.getByText(/最終取得.*日本時間/)).toBeVisible();
+  expect(received.filter(r => r.path === "inquiry/notice")).toHaveLength(2);
+});
+
+test("明暗テーマの運用概要で画面幅に合わせて列数が変わり、スマートフォンでも各一覧を開ける", async ({ page, baseURL }) => {
+  await mockAdminApi(page, baseURL);
+  await page.goto("/login");
+  await signIn(page);
+  const metrics = page.locator(".metric-card");
+  await expect(metrics.locator("strong")).toHaveCount(5);
+  for (const [width, columns] of [[1440, 5], [1280, 5], [1279, 3], [960, 3], [959, 2], [600, 2], [375, 1]]) {
+    if (width === 960) await page.getByRole("button", { name: "ダークモードに切り替え" }).click();
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(() => metrics.evaluateAll(cards =>
+      new Set(cards.map(card => card.getBoundingClientRect().left)).size)).toBe(columns);
+    await expectNoHorizontalScroll(page);
+  }
+  await expect(page.locator(".v-application")).toHaveClass(/v-theme--dark/);
+  for (const path of ["/account", "/healthinfo", "/inquiry", "/apidata", "/job"]) {
+    await metrics.locator(`a[href="${path}"]`).click();
+    await expect(page).toHaveURL(path);
+    await page.goBack();
+    await expect(page).toHaveURL("/");
+  }
+});
 
 test("バッチ実行ログで30件目の起動引数を確認し最終ページへ移動できる", async ({ page, baseURL }) => {
   const received = await mockAdminApi(page, new URL(baseURL).origin);
@@ -301,7 +389,7 @@ test("サイドバーは幅に応じて展開・縮小・ドロワーに切り�
   await open.press("Enter");
   await expect(category).toBeInViewport();
   await expect(page.locator("#sidebar").getByRole("button", { name: "メニューを閉じる" })).toBeFocused();
-  await expect(page.locator("header")).toHaveJSProperty("inert", true);
+  await expect(page.locator("header.console-header")).toHaveJSProperty("inert", true);
   await page.keyboard.press("Escape");
   await expect(menu).not.toBeInViewport();
   await expect(open).toBeFocused();
@@ -503,6 +591,11 @@ test("問い合わせの詳細を閉じると同じ行に戻り、検索0件か�
   await expect(rows.locator(".v-chip")).toHaveText("対応中");
   expect(received.filter(r => r.path === "inquiry").map(r => r.query)).toEqual(["?page=0", "?page=1", "?page=1"]);
   expect(received.find(r => r.method === "PUT").body).toEqual({ status: "01", seq_login_id: "42" });
+  const badge = mainMenu(page).locator(".notice-count");
+  await expect(badge).toHaveText("7");
+  await rows.locator(".status-select").click();
+  await page.getByRole("option", { name: "未対応" }).click();
+  await expect(badge).toHaveText("8");
   await expect(page).toHaveURL("/inquiry");
   expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain("別ページ");
 });

@@ -85,7 +85,8 @@ public class WebSecurityConfigTest {
             var reader = user("42").authorities(new SimpleGrantedAuthority("01"));
             var writer = user("42").authorities(new SimpleGrantedAuthority("02"));
             for (String path : List.of("/api/root/top", "/api/root/dashboard_user",
-                    "/api/root/top/dashboard_user")) {
+                    "/api/root/top/dashboard_user", "/api/root/top/healthinfo", "/api/root/top/apidata",
+                    "/api/root/top/summary", "/api/root/top/recent", "/api/root/inquiry/notice")) {
                 mvc.perform(get(path).with(reader)).andExpect(status().isOk());
                 mvc.perform(get(path).with(writer)).andExpect(status().isForbidden());
             }
@@ -156,7 +157,8 @@ public class WebSecurityConfigTest {
                         .andExpect(jsonPath("$.details").doesNotExist());
             }
             for (String path : List.of("/api/root/top", "/api/root/dashboard_user",
-                    "/api/root/top/dashboard_user",
+                    "/api/root/top/dashboard_user", "/api/root/top/healthinfo", "/api/root/top/apidata",
+                    "/api/root/top/summary", "/api/root/top/recent", "/api/root/inquiry/notice",
                     "/api/root/note", "/api/root/apidata",
                     "/actuator/env", "/actuator/metrics", "/api/root/user/42", "/api/root/roles")) {
                 for (var request : List.of(get(path), get(path).header(HttpHeaders.AUTHORIZATION, "Bearer old"),
@@ -324,7 +326,9 @@ public class WebSecurityConfigTest {
          *     検証済みの認証情報
          * @return 認証された管理者サイトユーザログイン情報ID
          */
-        @GetMapping({ "/api/root/top", "/api/root/dashboard_user", "/api/root/top/dashboard_user" })
+        @GetMapping({ "/api/root/top", "/api/root/dashboard_user", "/api/root/top/dashboard_user",
+                "/api/root/top/healthinfo", "/api/root/top/apidata", "/api/root/top/summary",
+                "/api/root/top/recent", "/api/root/inquiry/notice" })
         public String respond(Authentication authentication) {
             return authentication.getName();
         }

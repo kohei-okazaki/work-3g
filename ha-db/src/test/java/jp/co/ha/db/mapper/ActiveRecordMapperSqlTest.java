@@ -138,18 +138,19 @@ public class ActiveRecordMapperSqlTest {
     }
 
     /**
-     * ユーザ登録の月次グラフで、件数集計と期間内の登録日取得の両方から削除済みユーザを除外することを検証する。
+     * 一般利用者の月次グラフが集計前に対象期間と有効行を絞り、日付順で返すことを検証する。
      */
     @Test
-    void userGraphFiltersTheCountAndTheOuterDates() {
+    void userGraphCountsActiveRegistrationsWithinMonth() {
         LocalDateTime from = LocalDateTime.of(2026, 1, 1, 0, 0);
         BoundSql boundSql = sql(DashboardUserInfoMapper.class, "selectUserByRegDate",
                 Map.of("from", from, "to", from.plusMonths(1)));
         String sql = normalized(boundSql);
 
         assertAll(
-                () -> assertTrue(sql.contains("FROM DASHBOARD_USER_INFO WHERE DELETE_FLAG = FALSE GROUP BY"), sql),
-                () -> assertTrue(sql.contains("WHERE U.REG_DATE BETWEEN ? AND ? AND U.DELETE_FLAG = FALSE AND"), sql),
+                () -> assertTrue(sql.startsWith("SELECT COUNT(*) AS COUNT, DATE(REG_DATE) AS DATE FROM DASHBOARD_USER_INFO"), sql),
+                () -> assertTrue(sql.endsWith("WHERE DELETE_FLAG = FALSE AND REG_DATE BETWEEN ? AND ? "
+                        + "GROUP BY DATE(REG_DATE) ORDER BY DATE(REG_DATE)"), sql),
                 () -> assertEquals(List.of("from", "to"), parameters(boundSql)));
     }
 

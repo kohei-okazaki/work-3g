@@ -177,6 +177,7 @@ test("ステータス変更が成功すると、再取得したステータス�
     .mockResolvedValueOnce(pageResponse(0, "対応する問い合わせ"))
     .mockResolvedValueOnce(statusResponse())
     .mockResolvedValueOnce({ data: { result: "0" } })
+    .mockResolvedValueOnce({ data: { result: "0", count: 12 } })
     .mockResolvedValueOnce(refreshed);
   const wrapper = await mountInquiry(["01", "02"]);
   const select = wrapper.get("tbody").getComponent(VSelect);
@@ -189,8 +190,10 @@ test("ステータス変更が成功すると、再取得したステータス�
   expect(wrapper.get("tbody").getComponent(VSelect).props("modelValue")).toBe("02");
   expect(wrapper.get("tbody").getComponent(VChip).text()).toBe("完了");
   expect(wrapper.find('[role="alert"]').exists()).toBe(false);
-  expect(apiRequest).toHaveBeenCalledTimes(4);
-  const [, , [update], [refresh]] = apiRequest.mock.calls;
+  expect(apiRequest).toHaveBeenCalledTimes(5);
+  const [, , [update], [notice], [refresh]] = apiRequest.mock.calls;
+  expect(notice).toMatchObject({ method: "get", url: "inquiry/notice" });
+  expect(useNuxtApp().$inquiryNotice.count).toBe(12);
   expect(update).toMatchObject({ method: "put", url: `${url}/123` });
   expectSessionRequest(update);
   expect(JSON.parse(update.data)).toEqual({ status: "02", seq_login_id: "42" });
@@ -228,7 +231,9 @@ test("取得した20件をすべて表示し、状態タブとID・タイトル�
 test("更新の二重送信を防ぎ、再取得が失敗しても確定した状態と対応者を反映する", async ({ apiRequest }) => {
   const update = Promise.withResolvers();
   apiRequest.mockResolvedValueOnce(pageResponse(0, "変更対象")).mockResolvedValueOnce(statusResponse())
-    .mockReturnValueOnce(update.promise).mockRejectedValueOnce(new Error("offline"));
+    .mockReturnValueOnce(update.promise)
+    .mockResolvedValueOnce({ data: { result: "0", count: 0 } })
+    .mockRejectedValueOnce(new Error("offline"));
   const wrapper = await mountInquiry(["01", "02"]);
   await clickButton(wrapper, "未対応");
   const select = wrapper.get("tbody").getComponent(VSelect);
@@ -244,7 +249,8 @@ test("更新の二重送信を防ぎ、再取得が失敗しても確定した�
   await clickButton(wrapper, "完了");
   expect(wrapper.get("tbody").text()).toContain("42");
   expect(wrapper.get("tbody").getComponent(VChip).props("color")).toBe("success");
-  expect(apiRequest).toHaveBeenCalledTimes(4);
+  expect(useNuxtApp().$inquiryNotice.count).toBe(0);
+  expect(apiRequest).toHaveBeenCalledTimes(5);
 });
 
 test("マスタだけが失敗した場合は状態変更を止め、マスタだけを再試行する", async ({ apiRequest }) => {

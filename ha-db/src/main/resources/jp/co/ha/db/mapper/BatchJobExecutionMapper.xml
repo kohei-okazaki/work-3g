@@ -25,6 +25,30 @@
     </constructor>
   </resultMap>
 
+  <resultMap id="RecentExecutionResultMap" type="jp.co.ha.db.dto.RecentJobExecution">
+    <constructor>
+      <arg name="jobName" column="JOB_NAME" javaType="java.lang.String" jdbcType="VARCHAR" />
+      <arg name="status" column="STATUS" javaType="java.lang.String" jdbcType="VARCHAR" />
+      <arg name="startTime" column="START_TIME" javaType="java.time.LocalDateTime" jdbcType="TIMESTAMP" />
+      <arg name="endTime" column="END_TIME" javaType="java.time.LocalDateTime" jdbcType="TIMESTAMP" />
+    </constructor>
+  </resultMap>
+
+  <select id="countFailedBetween" resultType="long">
+    SELECT COUNT(*)
+    FROM BATCH_JOB_EXECUTION
+    WHERE STATUS = 'FAILED'
+      AND END_TIME >= #{from} AND END_TIME &lt; #{toExclusive}
+  </select>
+
+  <select id="findRecentExecutions" resultMap="RecentExecutionResultMap">
+    SELECT BJI.JOB_NAME, BJE.STATUS, BJE.START_TIME, BJE.END_TIME
+    FROM BATCH_JOB_EXECUTION BJE
+      INNER JOIN BATCH_JOB_INSTANCE BJI ON BJE.JOB_INSTANCE_ID = BJI.JOB_INSTANCE_ID
+    ORDER BY BJE.START_TIME DESC, BJE.JOB_EXECUTION_ID DESC
+    LIMIT #{limit}
+  </select>
+
   <select id="selectPageable" parameterType="org.springframework.data.domain.Pageable" resultMap="BaseResultMap">
     <bind name="page" value="@jp.co.ha.common.db.SelectOption@requirePage(_parameter)" />
     SELECT

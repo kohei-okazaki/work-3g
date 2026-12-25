@@ -1,57 +1,67 @@
 import { mountSuspended } from "@nuxt/test-utils/runtime";
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import MonthlyGraph from "../../components/top/MonthlyGraph.vue";
-import { clickButton } from "./form.mjs";
 
-const graphSelector = '[aria-label="月次グラフ"]';
-
-const sparklineStub = {
-  props: { labels: Array, modelValue: Array },
-  template: `
-    <ul aria-label="月次グラフ">
-      <li v-for="(label, index) in labels" :key="label"><slot name="label" :value="label" />: {{ modelValue[index] }}</li>
-    </ul>
-  `,
-};
-
-function mountGraph(props = {}) {
-  return mountSuspended(MonthlyGraph, {
-    route: false,
-    props,
-    global: { stubs: { VSparkline: sparklineStub } },
-  });
+function mountGraph(options = {}) {
+  const graph = {
+    title: "健康情報登録数", basis: "作成日", unit: "件", color: "success",
+    data: [{ date: "2024/02/28", count: 2 }, { date: "2024/02/29", count: 1234 }],
+    month: "2024-02", today: "2024/02/29", ...options,
+  };
+  return mountSuspended(MonthlyGraph, { route: false, props: { graph } });
 }
 
-test("日付が2件以上の場合にグラフが表示され、日付ラベルを月日表記にする", async () => {
-  const wrapper = await mountGraph({ title: "登録件数", text: "月次の推移", labels: null });
-  expect(wrapper.text()).toContain("登録件数");
-  expect(wrapper.text()).toContain("月次の推移");
-  expect(wrapper.find(graphSelector).exists()).toBe(false);
-
-  await wrapper.setProps({ labels: ["2028-02-28T12:00:00"], values: [2] });
-  expect(wrapper.find(graphSelector).exists()).toBe(false);
-
-  await wrapper.setProps({ labels: ["2028-02-28T12:00:00", "2028-02-29T12:00:00"], values: [2, 5] });
-  expect(wrapper.get(graphSelector).findAll("li").map((item) => item.text())).toEqual(["2/28: 2", "2/29: 5"]);
+test("うるう年の月末を含めて日別の棒と表を表示し、キーボードで件数を確認する", async () => {
+  const wrapper = await mountGraph();
+  expect(wrapper.get("h3").text()).toBe("健康情報登録数");
+  expect(wrapper.text()).toContain("作成日基準");
+  expect(wrapper.get(".reading").text()).toContain("1,236件");
+  const svg = wrapper.get(".plot svg");
+  expect(svg.findAll("clipPath rect")).toHaveLength(29);
+  expect(wrapper.findAll("tbody tr")).toHaveLength(29);
+  expect(wrapper.get("tbody tr").text()).toBe("2024/02/010件");
+  expect(wrapper.get("tbody tr:last-child").text()).toBe("2024/02/291,234件");
+  await svg.trigger("focus");
+  expect(wrapper.get(".reading").text()).toContain("2024/02/29");
+  expect(wrapper.get(".reading").text()).toContain("1,234件");
+  await svg.trigger("keydown", { key: "ArrowLeft" });
+  expect(wrapper.get(".reading").text()).toContain("2024/02/28");
+  expect(wrapper.get(".reading").text()).toContain("2件");
+  await svg.trigger("blur");
+  expect(wrapper.get(".reading").text()).toContain("1,236件");
 });
 
-test("前月と翌月を年境界で切り替え、取得操作で選択中の年月を通知する", async () => {
-  vi.setSystemTime(new Date(2026, 0, 15, 12));
-  try {
-    const wrapper = await mountGraph();
-    expect(wrapper.get(".date").text()).toBe("2026/01");
+test("1日分でも描画し、本日までの0件と未到来日を区別する", async () => {
+  const wrapper = await mountGraph({
+    data: [{ date: "2024/02/01", count: 9 }], today: "2024/02/02",
+  });
+  expect(wrapper.get(".reading").text()).toContain("9件");
+  expect(wrapper.get(".plot svg").exists()).toBe(true);
+  expect(wrapper.get(".future").exists()).toBe(true);
+  const rows = wrapper.findAll("tbody td");
+  expect(rows.slice(0, 3).map(cell => cell.text())).toEqual(["9件", "0件", "未到来"]);
+  await wrapper.get(".plot svg").trigger("focus");
+  expect(wrapper.get(".reading strong").text()).toBe("未到来");
+});
 
-    await clickButton(wrapper, "前月");
-    expect(wrapper.get(".date").text()).toBe("2025/12");
-    expect(wrapper.emitted("get-graph")).toBeUndefined();
-    await clickButton(wrapper, "最新の登録情報を取得");
+test("0件の月とまだ始まっていない月は別の案内を表示する", async () => {
+  const past = await mountGraph({ data: [], month: "2023-02" });
+  expect(past.text()).toContain("対象期間は0件です");
+  expect(past.findAll("tbody tr")).toHaveLength(28);
+  expect(past.find(".plot svg").exists()).toBe(false);
+  const future = await mountGraph({ data: [], month: "2024-04" });
+  expect(future.text()).toContain("未到来の月です");
+  expect(future.text()).not.toContain("0件");
+  expect(future.findAll("tbody tr")).toHaveLength(30);
+});
 
-    await clickButton(wrapper, "翌月");
-    expect(wrapper.get(".date").text()).toBe("2026/01");
-    await clickButton(wrapper, "最新の登録情報を取得");
-
-    expect(wrapper.emitted("get-graph")).toEqual([["202512"], ["202601"]]);
-  } finally {
-    vi.useRealTimers();
-  }
+test("前月と翌月は月末や年境界でも正しい対象月を即時通知する", async () => {
+  const wrapper = await mountGraph({ data: [], month: "2026-01", today: "2026/01/31" });
+  await wrapper.get('[aria-label="前月"]').trigger("click");
+  await wrapper.get('[aria-label="翌月"]').trigger("click");
+  await wrapper.get("input").setValue("2026-01");
+  await wrapper.get("input").setValue("");
+  expect(wrapper.get("input").element.value).toBe("2026-01");
+  await wrapper.get("input").setValue("2025-06");
+  expect(wrapper.emitted("get-graph")).toEqual([["2025-12"], ["2026-02"], ["2025-06"]]);
 });

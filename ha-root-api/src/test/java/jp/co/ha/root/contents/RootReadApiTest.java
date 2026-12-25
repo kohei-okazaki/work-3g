@@ -30,6 +30,7 @@ import jp.co.ha.business.db.crud.RootRoleMtSearchService;
 import jp.co.ha.business.db.crud.DashboardUserInfoSearchService;
 import jp.co.ha.business.tools.service.InquiryStatusMtSearchService;
 import jp.co.ha.business.tools.service.impl.RoleCatalogServiceImpl;
+import jp.co.ha.business.top.service.OperationOverviewService;
 import jp.co.ha.business.top.service.impl.RegistrationSummaryServiceImpl;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.util.DateTimeUtil;
@@ -74,7 +75,8 @@ public class RootReadApiTest {
         var mvc = MockMvcBuilders
                 .standaloneSetup(instantiateClass(getResolvableConstructor(TopApiController.class),
                         null, null, new TopApiServiceImpl(
-                        new RegistrationSummaryServiceImpl(dashboardUserSearch, health)))).build();
+                                new RegistrationSummaryServiceImpl(dashboardUserSearch, health),
+                                mock(OperationOverviewService.class)))).build();
 
         mvc.perform(get("/api/root/top/healthinfo").param("date", "202402"))
                 .andExpect(status().isOk())
@@ -103,7 +105,8 @@ public class RootReadApiTest {
         var mvc = MockMvcBuilders
                 .standaloneSetup(instantiateClass(getResolvableConstructor(TopApiController.class),
                         null, null, new TopApiServiceImpl(
-                        new RegistrationSummaryServiceImpl(dashboardUserSearch, health)))).build();
+                                new RegistrationSummaryServiceImpl(dashboardUserSearch, health),
+                                mock(OperationOverviewService.class)))).build();
         var request = get("/api/root/top");
         if (date != null) {
             request.param("date", date);
@@ -143,7 +146,8 @@ public class RootReadApiTest {
         var mvc = MockMvcBuilders
                 .standaloneSetup(instantiateClass(getResolvableConstructor(TopApiController.class),
                         null, slack, new TopApiServiceImpl(
-                        new RegistrationSummaryServiceImpl(dashboardUserSearch, health))))
+                                new RegistrationSummaryServiceImpl(dashboardUserSearch, health),
+                                mock(OperationOverviewService.class))))
                 .build();
 
         mvc.perform(get("/api/root/" + path).param("date", date))
@@ -171,7 +175,8 @@ public class RootReadApiTest {
         TopApiController controller =
                 instantiateClass(getResolvableConstructor(TopApiController.class),
                         null, null, new TopApiServiceImpl(
-                        new RegistrationSummaryServiceImpl(dashboardUserSearch, healthInfo)));
+                                new RegistrationSummaryServiceImpl(dashboardUserSearch, healthInfo),
+                                mock(OperationOverviewService.class)));
 
         var response = controller.top(new TopApiRequest(), "202402");
 
@@ -201,7 +206,8 @@ public class RootReadApiTest {
         TopApiController controller =
                 instantiateClass(getResolvableConstructor(TopApiController.class),
                         null, null, new TopApiServiceImpl(
-                        new RegistrationSummaryServiceImpl(dashboardUserSearch, healthInfo)));
+                                new RegistrationSummaryServiceImpl(dashboardUserSearch, healthInfo),
+                                mock(OperationOverviewService.class)));
 
         var body = controller.dashboardUserRegistrations(new TopApiRequest(), "202402").getBody();
 
@@ -220,7 +226,8 @@ public class RootReadApiTest {
         TopApiController controller =
                 instantiateClass(getResolvableConstructor(TopApiController.class),
                         null, slack, new TopApiServiceImpl(
-                        new RegistrationSummaryServiceImpl(null, healthInfo)));
+                                new RegistrationSummaryServiceImpl(null, healthInfo),
+                                mock(OperationOverviewService.class)));
 
         var response = controller.healthinfo(new TopApiRequest(), "202413");
 

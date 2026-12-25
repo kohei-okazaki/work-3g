@@ -96,7 +96,7 @@ public class MapperContractTest {
     @Test
     void exposesOnlyRequiredBatchAndRecoveryStatements() {
         assertStatements(BatchJobExecutionMapper.class,
-                Set.of("selectPageable", "count", "selectByCreateTime"));
+                Set.of("selectPageable", "count", "selectByCreateTime", "countFailedBetween", "findRecentExecutions"));
         assertStatements(UserRecoveryMailRequestMapper.class,
                 Set.of("enqueue", "lockNextRequest", "markSending", "retry", "deleteRequest",
                         "deleteExpiredSending", "deleteExpiredPending"));
@@ -296,7 +296,8 @@ public class MapperContractTest {
                 arguments(ApiLogMapper.class, ApiLog.class,
                         "SEQ_API_LOG_ID", "seqApiLogId",
                         Set.of("insert", "selectByRegDate", "countActive",
-                                "findActive", "deleteExpired")),
+                                "findActive", "deleteExpired", "countActiveErrorsBetween",
+                                "selectDailyRequestCounts", "findRecentErrors")),
                 arguments(BmiRangeMtMapper.class, BmiRangeMt.class,
                         "SEQ_BMI_RANGE_MT_ID", "seqBmiRangeMtId",
                         Set.of("findActive")),
@@ -308,13 +309,13 @@ public class MapperContractTest {
                         Set.of("insert", "updateByPrimaryKeySelective", "selectByHealthInfoRegDate",
                                 "selectDailyHealthInfoCounts", "findActiveInPeriod", "countActiveInPeriod",
                                 "findActiveByIdAndUser", "countActive", "findActiveByUserId",
-                                "findDailyMeasurements",
+                                "findDailyMeasurements", "countActiveRegisteredBetween",
                                 "findLatestActiveByUserId", "findPreviousActiveByUserId", "findActiveDetail",
                                 "findActiveDetails")),
                 arguments(InquiryManagementMapper.class, InquiryManagement.class,
                         "SEQ_INQUIRY_MNG_ID", "seqInquiryMngId",
                         Set.of("insert", "updateByPrimaryKeySelective", "countActive",
-                                "countActiveByStatuses", "findActiveDetails")),
+                                "countActiveByStatuses", "findActiveDetails", "findRecentActive")),
                 arguments(InquiryStatusMtMapper.class, InquiryStatusMt.class,
                         "INQUIRY_STATUS", "inquiryStatus",
                         Set.of("findActive")),

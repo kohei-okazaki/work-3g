@@ -1,5 +1,6 @@
 import axios from "axios";
 import { reactive } from "vue";
+import { createInquiryNotice } from "../composables/useInquiryNotice.js";
 import { resolveApiBaseURL } from "../utils/apiBaseURL.js";
 
 const defaultAuth = () => ({ seq_login_id: "", roles: [] });
@@ -178,6 +179,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   return {
     provide: {
       store,
+      inquiryNotice: createInquiryNotice(store, apiClient),
       auth,
       axios: apiClient,
       vuetify: vuetifyCompat,

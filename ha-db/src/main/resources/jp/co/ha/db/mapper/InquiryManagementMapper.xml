@@ -63,6 +63,26 @@
     </constructor>
   </resultMap>
 
+  <resultMap id="RecentInquiryResultMap" type="jp.co.ha.db.dto.RecentInquiry">
+    <constructor>
+      <idArg name="seqInquiryMngId" column="SEQ_INQUIRY_MNG_ID" javaType="java.lang.Long" jdbcType="BIGINT" />
+      <arg name="title" column="TITLE" javaType="java.lang.String" jdbcType="VARCHAR" />
+      <arg name="inquiryStatus" column="INQUIRY_STATUS" javaType="java.lang.String" jdbcType="VARCHAR" />
+      <arg name="inquiryStatusName" column="INQUIRY_STATUS_NAME" javaType="java.lang.String" jdbcType="VARCHAR" />
+      <arg name="regDate" column="REG_DATE" javaType="java.time.LocalDateTime" jdbcType="TIMESTAMP" />
+    </constructor>
+  </resultMap>
+
+  <select id="findRecentActive" resultMap="RecentInquiryResultMap">
+    SELECT IM.SEQ_INQUIRY_MNG_ID, IM.TITLE, IM.INQUIRY_STATUS, SM.NAME AS INQUIRY_STATUS_NAME, IM.REG_DATE
+    FROM INQUIRY_MANAGEMENT IM
+      LEFT JOIN INQUIRY_STATUS_MT SM
+        ON IM.INQUIRY_STATUS = SM.INQUIRY_STATUS AND SM.DELETE_FLAG = FALSE
+    WHERE IM.DELETE_FLAG = FALSE
+    ORDER BY IM.REG_DATE DESC, IM.SEQ_INQUIRY_MNG_ID DESC
+    LIMIT #{limit}
+  </select>
+
   <select id="countActive" resultType="long">
     SELECT COUNT(*)
     FROM INQUIRY_MANAGEMENT

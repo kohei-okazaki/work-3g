@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 import { editDashboardUser } from "../e2e/edit-dashboard-user.mjs";
 
 test("local の管理 API でセッションを復元し、更新とログアウトを行う", async ({ page, baseURL }) => {
-  const api = "http://localhost:8082/api/root/";
+  const api = process.env.NUXT_PUBLIC_API_BASE_URL;
+  expect(api).toMatch(/^http:\/\/localhost:\d+\/api\/root\/$/);
   await page.route("**/*", (route) => {
     const url = route.request().url();
     return url.startsWith(baseURL + "/") || url.startsWith(api) ? route.continue() : route.abort();
@@ -16,6 +17,20 @@ test("local の管理 API でセッションを復元し、更新とログアウ
   expect(cookie && [cookie.httpOnly, cookie.secure, cookie.sameSite, cookie.path]).toEqual([
     true, false, "Lax", "/api/root",
   ]);
+
+  const metrics = page.locator(".metric-card");
+  await expect(metrics).toHaveCount(5);
+  for (const card of await metrics.all()) await expect(card).toContainText(/1\s*[人件]/);
+  await expect(page.locator(".notice-count")).toHaveText("1");
+  await expect(page.locator(".recent-card")).toHaveText([
+    /動作確認の問い合わせ/, /確認用ジョブ[\s\S]*FAILED/, /確認用API[\s\S]*599/,
+  ]);
+  await expect(page.locator(".monthly-graph")).toHaveCount(3);
+  await expect(page.locator(".monthly-graph .reading")).toHaveText([/1人/, /1件/, /1件/]);
+  await expect(page.getByRole("button", { name: "再試行" })).toHaveCount(0);
+  await page.locator('.recent-card a[href="/apidata"]').click();
+  await expect(page).toHaveURL("/apidata");
+  await expect(page.getByRole("row", { name: /確認用API/ })).toContainText("599");
 
   await page.getByRole("navigation", { name: "メインメニュー" }).getByRole("link", { name: "一般利用者" }).click();
   await expect(page).toHaveURL("/account");
@@ -46,4 +61,5 @@ test("local の管理 API でセッションを復元し、更新とログアウ
   expect((await logout).status()).toBe(204);
   await expect(page).toHaveURL("/login");
   expect((await page.request.get(api + "top")).status()).toBe(401);
+  expect((await page.request.get(api + "top/summary")).status()).toBe(401);
 });

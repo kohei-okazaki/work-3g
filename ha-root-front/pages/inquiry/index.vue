@@ -67,6 +67,7 @@
 
 <script setup>
 import { computed, ref } from "vue";
+import { useInquiryNotice } from "~/composables/useInquiryNotice.js";
 import { apiErrorMessage, usePagedList } from "~/composables/usePagedList.js";
 import { mutationErrorMessage } from "~/composables/useRowEdit.js";
 
@@ -77,6 +78,7 @@ const masterLoading = ref(false);
 const masterError = ref("");
 const updateError = ref("");
 const updating = ref(null);
+const notice = useInquiryNotice();
 
 const headers = [
   { title: "管理ID", key: "seq_inquiry_mng_id", width: 106, secondary: true },
@@ -130,6 +132,7 @@ async function changeStatus(item, status) {
       item.status = selected;
       item.responder_login_id = responder;
       list.success = "ステータスを更新しました。";
+      if (notice.reader === responder) notice.afterUpdate();
     } else {
       updateError.value = apiErrorMessage(data, fallback);
     }

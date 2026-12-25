@@ -70,6 +70,12 @@ $ npm run typecheck
 
 ```
 
+## 運用概要
+
+ログイン後の [運用概要](../ha-docs/content/03_design/07_rootfront/設計書_7.3.管理画面のTop.md) では、照会権限（01）のある管理者が主要5指標、月別に選べる日別推移、最新の問い合わせ・バッチ実行・API エラーを確認できます。各カードから通常の一覧へ移動できます。月の選択はグラフごとに独立し、「更新」で選択月を維持したまま最新情報を取得します。
+
+取得処理は [useOperations](composables/useOperations.js)、サイドバーと共有する未対応件数は [useInquiryNotice](composables/useInquiryNotice.js) が管理します。未対応件数は問い合わせの状態更新後にも再取得します。操作時に取得し、定期通信は行いません。
+
 ## 単体テスト
 
 `ha-root-front` で `npm ci` を実行してから利用する。
@@ -77,7 +83,7 @@ $ npm run typecheck
 | コマンド | 実行内容 |
 | --- | --- |
 | `npm run test:e2e` | Playwright とテスト用の API 応答で画面を検証 |
-| [管理 API との HTTP 結合確認](../ha-docs/content/04_plans/1293/verification.md#ローカルでの再実行) | `RootSessionPlaywrightIT` が 8082 と 8083 を使い、実際の認証・再読込・更新・ログアウトを検証 |
+| [管理 API との HTTP 結合確認](../ha-root-api/README.md#運用概要の結合テスト) | `RootSessionPlaywrightIT` が 8083 と API の空きポートを使い、専用 MySQL 上の運用概要、認証・再読込・更新・ログアウトを検証 |
 | `npm test` | 全単体テストを1回実行 |
 | `npm run test:watch` | ファイル変更時に単体テストを再実行 |
 | `npm run test:coverage` | 全単体テストを1回実行し、カバレッジを計測 |

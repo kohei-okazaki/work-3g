@@ -16,7 +16,7 @@
   <resultMap id="DailyCountResultMap" type="jp.co.ha.db.dto.CompositeMonthlyRegData">
     <constructor>
       <arg name="count" column="COUNT" javaType="java.lang.Integer" jdbcType="INTEGER" />
-      <arg name="date" column="DATE" javaType="java.time.LocalDate" jdbcType="TIMESTAMP" />
+      <arg name="date" column="DATE" javaType="java.time.LocalDate" jdbcType="DATE" />
     </constructor>
   </resultMap>
 
@@ -100,28 +100,12 @@
   </update>
 
   <select id="selectUserByRegDate" resultMap="DailyCountResultMap">
-    SELECT
-      DISTINCT DATE_FORMAT(U.REG_DATE, '%Y-%m-%d') AS DATE,
-      CNT.COUNT AS COUNT
-    FROM
-      DASHBOARD_USER_INFO U,
-      (
-        SELECT
-          COUNT(REG_DATE) AS COUNT,
-          DATE_FORMAT(REG_DATE, '%Y%m%d') AS REG_DATE
-        FROM
-          DASHBOARD_USER_INFO
-        WHERE
-          DELETE_FLAG = false
-        GROUP BY
-          DATE_FORMAT(REG_DATE, '%Y%m%d')
-      ) AS CNT
-    WHERE
-      U.REG_DATE BETWEEN #{from,jdbcType=TIMESTAMP} AND #{to,jdbcType=TIMESTAMP}
-      AND U.DELETE_FLAG = false
-      AND DATE_FORMAT(CNT.REG_DATE, '%Y%m%d') = DATE_FORMAT(U.REG_DATE, '%Y%m%d')
-    ORDER BY
-      DATE_FORMAT(U.REG_DATE, '%Y-%m-%d');
+    SELECT COUNT(*) AS COUNT, DATE(REG_DATE) AS DATE
+    FROM DASHBOARD_USER_INFO
+    WHERE DELETE_FLAG = FALSE
+      AND REG_DATE BETWEEN #{from} AND #{to}
+    GROUP BY DATE(REG_DATE)
+    ORDER BY DATE(REG_DATE)
   </select>
 
   <resultMap id="DetailResultMap" type="jp.co.ha.db.dto.CompositeUser">

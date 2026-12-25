@@ -35,19 +35,22 @@
           v-for="item in group.items"
           :key="item.to"
           :disabled="!rail"
-          :text="item.label"
+          :text="menuLabel(item)"
           location="right"
         >
           <template #activator="{ props }">
             <NuxtLink
               v-bind="props"
               :to="item.to"
-              :aria-label="item.label"
+              :aria-label="menuLabel(item)"
               class="menu-link"
               @click="closeDrawer"
             >
               <v-icon :icon="item.icon" size="20" />
               <span v-if="!rail">{{ item.label }}</span>
+              <span v-if="hasNotice(item)" class="notice-count" aria-hidden="true">
+                {{ rail && notice.count > 99 ? "99+" : notice.count.toLocaleString("ja-JP") }}
+              </span>
             </NuxtLink>
           </template>
         </v-tooltip>
@@ -58,10 +61,26 @@
 
 <script setup>
 import { ref, watch } from "vue";
+import { useInquiryNotice } from "../composables/useInquiryNotice.js";
 import { navigation } from "../utils/navigation.js";
 
 const props = defineProps({ open: Boolean, rail: Boolean, mobile: Boolean });
 const emit = defineEmits(["close"]);
+const notice = useInquiryNotice();
+const route = useRoute();
+
+// 運用概要ではカードの初回取得を共有し、他画面への直リンク時はここで取得する。
+watch(() => notice.reader, reader => {
+  if (reader && route.path !== "/") notice.load();
+}, { immediate: true });
+
+function hasNotice(item) {
+  return item.to === "/inquiry" && notice.count > 0;
+}
+
+function menuLabel(item) {
+  return hasNotice(item) ? `${item.label} 未対応${notice.count.toLocaleString("ja-JP")}件` : item.label;
+}
 
 function closeDrawer() {
   if (props.open) emit("close");
@@ -134,6 +153,27 @@ nav {
 }
 .rail {
   padding-inline: 10px;
+}
+.notice-count {
+  margin-left: auto;
+  padding: 2px 7px;
+  min-width: 22px;
+  border-radius: 12px;
+  background: #ffc165;
+  color: #101e35;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 18px;
+}
+.rail .notice-count {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  min-width: 16px;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 16px;
 }
 .rail .menu-link {
   justify-content: center;

@@ -41,9 +41,12 @@ import jp.co.ha.db.condition.HealthInfoPeriodCondition;
 import jp.co.ha.db.dto.CompositeInquiry;
 import jp.co.ha.db.dto.CompositeMonthlyRegData;
 import jp.co.ha.db.dto.CustomJobData;
+import jp.co.ha.db.dto.DailyMeasurement;
+import jp.co.ha.db.dto.RecentApiError;
+import jp.co.ha.db.dto.RecentInquiry;
+import jp.co.ha.db.dto.RecentJobExecution;
 import jp.co.ha.db.entity.ApiLog;
 import jp.co.ha.db.entity.DashboardUserInfo;
-import jp.co.ha.db.dto.DailyMeasurement;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.HealthInfoFileSetting;
 import jp.co.ha.db.entity.InquiryManagement;
@@ -106,11 +109,11 @@ public class MapperMySqlTest {
         session = factory.openSession(false);
     }
 
-    /** 失敗時もテストデータとマスタ変更を取り消す。 */
+    /** MyBatis が変更を検知しない JDBC の直接登録も含め、失敗時もテストデータを取り消す。 */
     @AfterEach
     void rollback() {
         try (var current = session) {
-            current.rollback();
+            current.rollback(true);
         }
     }
 
@@ -432,6 +435,7 @@ public class MapperMySqlTest {
     @Test
     void countsUsersByRegistrationDay() {
         var mapper = session.getMapper(DashboardUserInfoMapper.class);
+        assertEquals(0L, mapper.countActive(null));
         var from = LocalDateTime.of(2026, 2, 1, 0, 0);
         var to = from.plusDays(1);
         var user = new DashboardUserInfo();
@@ -454,6 +458,7 @@ public class MapperMySqlTest {
                 counts.stream().map(CompositeMonthlyRegData::date).toList());
         assertEquals(List.of(2, 1), counts.stream().map(CompositeMonthlyRegData::count).toList());
         long userId = user.getSeqUserId();
+        assertEquals(4L, mapper.countActive(null));
         assertEquals(0L, mapper.findCurrentVersion(userId));
         var patch = new DashboardUserInfo();
         patch.setSeqUserId(userId);
@@ -473,9 +478,135 @@ public class MapperMySqlTest {
         assertNull(mapper.findActiveDetail(user.getSeqUserId()));
         assertEquals(1, mapper.selectUserByRegDate(from, to).getFirst().count());
         assertNull(mapper.findActiveById(user.getSeqUserId()));
+        assertEquals(3L, mapper.countActive(null));
         assertEquals(1, mapper.deleteExpired(to));
         assertEquals(0, mapper.deleteExpired(to));
         assertEquals(3L, mapper.countActive(null));
+    }
+
+    /** 年越しの当日登録件数は作成日時と区別し、別の利用者も含め削除済みと翌日を除外する。 */
+    @Test
+    void countsRegistrationsByInsertTimeAcrossUsers() {
+        var mapper = session.getMapper(HealthInfoMapper.class);
+        var from = LocalDateTime.of(2026, 12, 31, 0, 0);
+        var next = from.plusDays(1);
+        assertEquals(0, mapper.countActiveRegisteredBetween(from, next));
+        var backdated = measurement(1L, from);
+        backdated.setHealthInfoRegDate(from.minusMonths(1));
+        backdated.setDeleteFlag(false);
+        assertEquals(1, mapper.insert(backdated));
+        insertMeasurement(mapper, 1L, from.minusSeconds(1), false);
+        insertMeasurement(mapper, 1L, from.plusHours(1), true);
+        insertMeasurement(mapper, 2L, next.minusSeconds(1), false);
+        insertMeasurement(mapper, 2L, next, false);
+        assertEquals(2, mapper.countActiveRegisteredBetween(from, next));
+        assertEquals(List.of(new CompositeMonthlyRegData(1, from.toLocalDate())),
+                mapper.selectDailyHealthInfoCounts(from, next.minusSeconds(1)));
+    }
+
+    /** 日別通信はステータス未確定も含め、送信日時を基準に HTTP エラーの件数と直近の順序を検証する。 */
+    @Test
+    void countsRequestsAndLimitsErrorsAcrossYearBoundary() {
+        var mapper = session.getMapper(ApiLogMapper.class);
+        var day = LocalDateTime.of(2026, 12, 31, 0, 0);
+        var month = day.withDayOfMonth(1);
+        var next = day.plusDays(1);
+        assertTrue(mapper.findRecentErrors(5).isEmpty());
+        assertTrue(mapper.selectDailyRequestCounts(month, next).isEmpty());
+        assertEquals(0, mapper.countActiveErrorsBetween(day, next));
+        insertRequest("before-month", month.minusSeconds(1), 400, false);
+        insertRequest("before-day", day.minusSeconds(1), 401, false);
+        insertRequest("next", next, 408, false);
+        insertRequest("redirect", day, 399, false);
+        insertRequest("first", day, 400, false);
+        insertRequest("second", day, 499, false);
+        insertRequest("third", day, 500, false);
+        insertRequest("last", next.minusSeconds(1), 599, false);
+        insertRequest("outside", day, 600, false);
+        insertRequest("pending", day, null, false);
+        insertRequest("hidden", day, 500, true);
+        assertEquals(4, mapper.countActiveErrorsBetween(day, next));
+        assertEquals(List.of(new CompositeMonthlyRegData(1, day.minusDays(1).toLocalDate()),
+                new CompositeMonthlyRegData(7, day.toLocalDate())), mapper.selectDailyRequestCounts(month, next));
+        assertEquals(List.of(
+                new RecentApiError("next", "GET", 408, next),
+                new RecentApiError("last", "GET", 599, next.minusSeconds(1)),
+                new RecentApiError("third", "GET", 500, day),
+                new RecentApiError("second", "GET", 499, day),
+                new RecentApiError("first", "GET", 400, day)), mapper.findRecentErrors(5));
+    }
+
+    /**
+     * 未対応件数は期間を限定せず、概要の一覧は各状態から登録日時、同時刻なら管理 ID の降順で取得する。
+     *
+     * @throws SQLException
+     *     テスト用問い合わせの登録に失敗した場合
+     */
+    @Test
+    void countsPendingInquiriesAndLimitsRecentActiveTitles() throws SQLException {
+        var mapper = session.getMapper(InquiryManagementMapper.class);
+        assertTrue(mapper.findRecentActive(5).isEmpty());
+        assertEquals(0, mapper.countActiveByStatuses(List.of("00")));
+        try (var statement = session.getConnection().createStatement()) {
+            statement.executeUpdate("""
+                    INSERT INTO INQUIRY_MANAGEMENT
+                      (SEQ_INQUIRY_MNG_ID, SEQ_USER_ID, S3_KEY, TITLE, INQUIRY_STATUS, DELETE_FLAG, REG_DATE, UPDATE_DATE)
+                    VALUES (1,1,'a','newest','00',FALSE,'2027-01-01','2027-01-01'),
+                           (2,1,'b','old','00',FALSE,'2025-01-01','2027-01-02'),
+                           (3,1,'c','pending','00',FALSE,'2026-01-01','2026-01-01'),
+                           (4,1,'d','unknown','99',FALSE,'2026-01-01','2026-01-01'),
+                           (5,1,'e','open','01',FALSE,'2026-01-01','2026-01-01'),
+                           (6,1,'f','done','02',FALSE,'2026-01-01','2026-01-01'),
+                           (7,1,'g','hidden','00',TRUE,'2027-01-02','2027-01-02')
+                    """);
+        }
+        session.clearCache();
+        assertEquals(3, mapper.countActiveByStatuses(List.of("00")));
+        var time = LocalDateTime.of(2026, 1, 1, 0, 0);
+        assertEquals(List.of(
+                new RecentInquiry(1L, "newest", "00", "未対応", time.plusYears(1)),
+                new RecentInquiry(6L, "done", "02", "完了", time),
+                new RecentInquiry(5L, "open", "01", "対応中", time),
+                new RecentInquiry(4L, "unknown", "99", null, time),
+                new RecentInquiry(3L, "pending", "00", "未対応", time)), mapper.findRecentActive(5));
+    }
+
+    /**
+     * 年末に終了した異常終了を再実行ごとに数え、一覧には未終了も含め開始日時と実行 ID の降順で返す。
+     *
+     * @throws SQLException
+     *     実行履歴の準備に失敗した場合
+     */
+    @Test
+    void countsFailedExecutionsAndShowsRunningJobs() throws SQLException {
+        var mapper = session.getMapper(BatchJobExecutionMapper.class);
+        var day = LocalDateTime.of(2026, 12, 31, 0, 0);
+        var next = day.plusDays(1);
+        assertEquals(0, mapper.countFailedBetween(day, next));
+        assertTrue(mapper.findRecentExecutions(5).isEmpty());
+        try (var statement = session.getConnection().createStatement()) {
+            statement.execute("SET time_zone = '+09:00'");
+            statement.executeUpdate("INSERT INTO BATCH_JOB_INSTANCE (JOB_INSTANCE_ID, JOB_NAME) VALUES (1,'a'), (2,'b')");
+            statement.executeUpdate("""
+                    INSERT INTO BATCH_JOB_EXECUTION
+                      (JOB_EXECUTION_ID, JOB_INSTANCE_ID, CREATE_TIME, START_TIME, END_TIME, STATUS)
+                    VALUES (11,1,'2026-12-30','2026-12-30','2026-12-30 23:59:59','FAILED'),
+                           (12,1,'2026-12-30','2026-12-30','2026-12-31','FAILED'),
+                           (13,1,'2026-12-31','2026-12-31','2026-12-31 23:59:59','FAILED'),
+                           (14,2,'2026-12-31','2026-12-31','2026-12-31 12:00:00','COMPLETED'),
+                           (15,2,'2026-12-31','2026-12-31','2027-01-01','FAILED'),
+                           (16,1,'2026-12-31','2026-12-31 23:59:59',NULL,'STARTED'),
+                           (17,2,'2026-12-31',NULL,NULL,'FAILED')
+                    """);
+        }
+        session.clearCache();
+        assertEquals(2, mapper.countFailedBetween(day, next));
+        assertEquals(List.of(
+                new RecentJobExecution("a", "STARTED", next.minusSeconds(1), null),
+                new RecentJobExecution("b", "FAILED", day, next),
+                new RecentJobExecution("b", "COMPLETED", day, day.plusHours(12)),
+                new RecentJobExecution("a", "FAILED", day, next.minusSeconds(1)),
+                new RecentJobExecution("a", "FAILED", day.minusDays(1), day)), mapper.findRecentExecutions(5));
     }
 
     /** 通信ログの期間とページ指定をMapperから直接バインドできる。 */
@@ -778,6 +909,32 @@ public class MapperMySqlTest {
         row.setRegDate(time);
         row.setUpdateDate(time);
         return row;
+    }
+
+    /**
+     * 送信日時と登録日時を取り違えた場合に集計が変わるテスト用の通信を登録する。
+     *
+     * @param name
+     *     API 名
+     * @param sent
+     *     要求送信日時
+     * @param status
+     *     HTTP ステータス。未確定なら null
+     * @param deleted
+     *     論理削除の有無
+     */
+    private void insertRequest(String name, LocalDateTime sent, Integer status, boolean deleted) {
+        var row = new ApiLog();
+        row.setApiName(name);
+        row.setTransactionId(name);
+        row.setHttpMethod("GET");
+        row.setUrl("/fixture");
+        row.setRequestDate(sent);
+        row.setHttpStatus(status);
+        row.setRegDate(sent.plusDays(2));
+        row.setUpdateDate(row.getRegDate());
+        row.setDeleteFlag(deleted);
+        assertEquals(1, session.getMapper(ApiLogMapper.class).insert(row));
     }
 
     /**

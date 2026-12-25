@@ -27,6 +27,9 @@ import jp.co.ha.db.dto.CompositeMonthlyRegData;
 import jp.co.ha.db.dto.CompositeRootUserInfo;
 import jp.co.ha.db.dto.CompositeUser;
 import jp.co.ha.db.dto.CustomJobData;
+import jp.co.ha.db.dto.RecentApiError;
+import jp.co.ha.db.dto.RecentInquiry;
+import jp.co.ha.db.dto.RecentJobExecution;
 import jp.co.ha.db.entity.ApiLog;
 import jp.co.ha.db.entity.HealthInfo;
 
@@ -137,7 +140,17 @@ public class CustomMapperContractTest {
         LocalDateTime from = LocalDateTime.of(2026, 1, 1, 0, 0);
         var period = Map.of("from", from, "to", from.plusDays(1), "_skiprows", 0,
                 "_pagesize", 10);
+        var recent = Map.of("limit", 5);
         return Stream.of(
+                arguments(ApiLogMapper.class, "findRecentErrors", recent,
+                        new RecentApiError("fixture", "POST", 499, from),
+                        "httpStatus", "HTTP_STATUS", 499),
+                arguments(BatchJobExecutionMapper.class, "findRecentExecutions", recent,
+                        new RecentJobExecution("fixture", "STARTED", from, null),
+                        "endTime", "END_TIME", null),
+                arguments(InquiryManagementMapper.class, "findRecentActive", recent,
+                        new RecentInquiry(42L, "fixture", "00", "未対応", from),
+                        "seqInquiryMngId", "SEQ_INQUIRY_MNG_ID", 42L),
                 arguments(HealthInfoMapper.class, "findActiveDetail",
                         new CompositeHealthInfoKey(17L, 4L),
                         new CompositeHealthInfo(17L, 4L, null, new BigDecimal("65.0"),

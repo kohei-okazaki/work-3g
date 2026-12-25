@@ -20,7 +20,7 @@
   <resultMap id="DailyCountResultMap" type="jp.co.ha.db.dto.CompositeMonthlyRegData">
     <constructor>
       <arg name="count" column="COUNT" javaType="java.lang.Integer" jdbcType="INTEGER" />
-      <arg name="date" column="DATE" javaType="java.time.LocalDate" jdbcType="TIMESTAMP" />
+      <arg name="date" column="DATE" javaType="java.time.LocalDate" jdbcType="DATE" />
     </constructor>
   </resultMap>
 
@@ -113,28 +113,19 @@
   </select>
 
   <select id="selectDailyHealthInfoCounts" resultMap="DailyCountResultMap">
-    SELECT
-      DISTINCT DATE_FORMAT(HI.HEALTH_INFO_REG_DATE, '%Y-%m-%d') AS DATE,
-      CNT.COUNT AS COUNT
-    FROM
-      HEALTH_INFO HI,
-      (
-        SELECT
-          COUNT(HEALTH_INFO_REG_DATE) AS COUNT,
-          DATE_FORMAT(HEALTH_INFO_REG_DATE, '%Y%m%d') AS REG_DATE
-        FROM
-          HEALTH_INFO
-        WHERE
-          DELETE_FLAG = false
-        GROUP BY
-          DATE_FORMAT(HEALTH_INFO_REG_DATE, '%Y%m%d')
-      ) AS CNT
-    WHERE
-      HI.HEALTH_INFO_REG_DATE BETWEEN #{from,jdbcType=TIMESTAMP} AND #{to,jdbcType=TIMESTAMP}
-      AND HI.DELETE_FLAG = false
-      AND DATE_FORMAT(CNT.REG_DATE, '%Y%m%d') = DATE_FORMAT(HI.HEALTH_INFO_REG_DATE, '%Y%m%d')
-    ORDER BY
-      DATE_FORMAT(HI.HEALTH_INFO_REG_DATE, '%Y-%m-%d');
+    SELECT COUNT(*) AS COUNT, DATE(HEALTH_INFO_REG_DATE) AS DATE
+    FROM HEALTH_INFO
+    WHERE DELETE_FLAG = FALSE
+      AND HEALTH_INFO_REG_DATE BETWEEN #{from} AND #{to}
+    GROUP BY DATE(HEALTH_INFO_REG_DATE)
+    ORDER BY DATE(HEALTH_INFO_REG_DATE)
+  </select>
+
+  <select id="countActiveRegisteredBetween" resultType="long">
+    SELECT COUNT(*)
+    FROM HEALTH_INFO
+    WHERE DELETE_FLAG = FALSE
+      AND REG_DATE >= #{from} AND REG_DATE &lt; #{toExclusive}
   </select>
 
   <resultMap id="DetailResultMap" type="jp.co.ha.db.dto.CompositeHealthInfo">

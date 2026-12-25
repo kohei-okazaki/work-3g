@@ -107,17 +107,18 @@ public class HealthInfoActiveSqlTest {
     }
 
     /**
-     * 健康情報の月次グラフで、件数集計と期間内の登録日取得の両方から削除済みレコードを除外することを検証する。
+     * 健康情報の月次グラフが集計前に作成日時の期間と有効行を絞り、日付順で返すことを検証する。
      */
     @Test
-    void monthlyGraphFiltersBothTheCountAndTheOuterDateSelection() {
+    void monthlyGraphCountsActiveHealthInfoWithinMonth() {
         LocalDateTime from = LocalDateTime.of(2026, 1, 1, 0, 0);
         BoundSql boundSql = boundSql(HealthInfoMapper.class,
                 "selectDailyHealthInfoCounts", Map.of("from", from, "to", from.plusMonths(1)));
         String sql = normalizedSql(boundSql);
         assertAll(
-                () -> assertTrue(sql.contains("FROM HEALTH_INFO WHERE DELETE_FLAG = FALSE GROUP BY"), sql),
-                () -> assertTrue(sql.contains("WHERE HI.HEALTH_INFO_REG_DATE BETWEEN ? AND ? AND HI.DELETE_FLAG = FALSE AND"), sql),
+                () -> assertTrue(sql.startsWith("SELECT COUNT(*) AS COUNT, DATE(HEALTH_INFO_REG_DATE) AS DATE FROM HEALTH_INFO"), sql),
+                () -> assertTrue(sql.endsWith("WHERE DELETE_FLAG = FALSE AND HEALTH_INFO_REG_DATE BETWEEN ? AND ? "
+                        + "GROUP BY DATE(HEALTH_INFO_REG_DATE) ORDER BY DATE(HEALTH_INFO_REG_DATE)"), sql),
                 () -> assertEquals(List.of("from", "to"), parameters(boundSql)));
     }
 

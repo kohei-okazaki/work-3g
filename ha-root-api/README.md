@@ -26,6 +26,17 @@ mvn -f ha-pom/pom.xml -pl :ha-root-api -am clean verify
 
 配置と依存の検査は [RootArchitectureTest](src/test/java/jp/co/ha/root/RootArchitectureTest.java) で行う。[Java の検証手順](../ha-docs/verification.md) を参照する。
 
+## 運用概要の結合テスト
+
+[運用概要](../ha-docs/content/03_design/07_rootfront/設計書_7.3.管理画面のTop.md) は照会権限（01）を必要とします。管理 API の [OpenAPI](../ha-docs/content/03_design/05_rootapi/openapi.yaml) を直接使う契約テストと、実際に HTTP で接続するブラウザーテストを次のコマンドで実行できます。
+
+```bash
+npm --prefix ha-root-front ci
+mvn -f ha-pom/pom.xml -pl :ha-root-api -am test -P local -Dgroups=integration -Dtest=TopOpenApiIntegrationTest,RootSessionPlaywrightIT -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+ブラウザーテストには Docker、MySQL 9.7.4 のテスト用イメージ、Playwright の Chromium、画面用の空きポート 8083 が必要です。[RootSessionPlaywrightIT](src/test/java/jp/co/ha/root/config/RootSessionPlaywrightIT.java) はループバックの空きポートで API を起動し、子プロセスだけに接続先を渡します。運用概要と通知は Flyway 適用済みの専用 MySQL で照会します。管理者の検索、一般利用者の一覧・編集と外部通知にはテスト用の代替を使用します。管理者のパスワードは実行時に生成します。
+
 ## API一覧
 - ヘルスチェックAPI：
     - 概要：管理者用APIサーバの起動状態を確認するAPI
@@ -56,6 +67,11 @@ mvn -f ha-pom/pom.xml -pl :ha-root-api -am clean verify
     - 概要：管理サイトTop画面情報の取得を行うAPI
     - URL：/api/root/top/dashboard_user
     - Method：GET
+
+- 運用概要の追加 API
+    - `GET /api/root/top/summary` で一般利用者総数と本日の健康情報登録数、API エラー数、バッチ異常終了数を取得します。
+    - `GET /api/root/top/apidata?date=yyyyMM` で要求送信日別の通信件数を取得します。月の省略時は日本時間の当月です。
+    - `GET /api/root/top/recent` で最新の問い合わせ、バッチ実行、API エラーを各5件まで取得します。本文・引数は含めません。
 
 - 管理ユーザ取得API：
     - 概要：管理サイトユーザ情報の取得を行うAPI
@@ -153,7 +169,7 @@ mvn -f ha-pom/pom.xml -pl :ha-root-api -am clean verify
     - Method：PUT
 
 - 問い合わせ情報通知API：
-    - 概要：健康管理アプリのユーザの問い合わせ情報を更新するAPI
+    - 未削除の問い合わせを状態別に数えます。状態を省略すると全期間の未対応件数を返します。
     - URL：/api/root/inquiry/notice
     - Method：GET
 

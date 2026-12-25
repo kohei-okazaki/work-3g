@@ -109,7 +109,8 @@ public class WebSecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/root/dashboard_user", "/api/root/apidata",
                                 "/api/root/healthinfo", "/api/root/news", "/api/root/note",
                                 "/api/root/top", "/api/root/top/dashboard_user",
-                                "/api/root/top/healthinfo",
+                                "/api/root/top/healthinfo", "/api/root/top/apidata",
+                                "/api/root/top/summary", "/api/root/top/recent",
                                 "/api/root/inquiry", "/api/root/inquiry/status",
                                 "/api/root/inquiry/notice", "/api/root/job").hasAuthority("01")
                         .requestMatchers(HttpMethod.POST, "/api/root/news", "/api/root/note")

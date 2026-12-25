@@ -247,7 +247,7 @@ paths:
         - ApiLog
       operationId: rootListApiLogs
       summary: API通信情報一覧取得API
-      description: API通信ログを新しいログID順にページ単位で取得する。 内部処理は「設計書_5.4.API通信情報一覧取得API.md」を参照する。 応答はapi_log_listであり、ユーザIDは応答項目に含めない。DBのHTTPステータスがHttpStatusへ変換できない場合は例外となる。
+      description: 未削除のAPI通信ログをログID降順でページ単位に取得する。api_log_list にユーザIDは含めない。要求ページにHTTPステータスが100未満または600以上の行がある場合は、ログの内容を含めずHTTP 500を返す。
       responses:
         '200':
           description: 一覧取得に成功した。
@@ -887,7 +887,7 @@ paths:
       summary: Top情報取得API
       tags:
         - RootTop
-      description: 対象月の登録日別件数。月初00:00:00～月末23:59:59を両端含みで検索し、日付昇順。削除条件・0件日の補完なし。対象外のグラフ項目は省略する。date変換失敗は400でerrors[].message=date format error. date is yyyymm。
+      description: 対象月の登録日別件数。月初00:00:00～月末23:59:59を両端含みで検索し、日付昇順。削除済みを除外し、0件の日は省略する。健康情報は HEALTH_INFO_REG_DATE 基準。対象外のグラフ項目は省略する。date変換失敗は400でerrors[].message=date format error. date is yyyymm。
       responses:
         '200':
           description: 正常終了。resultは文字列の0。
@@ -931,7 +931,7 @@ paths:
       summary: Top情報健康情報取得API
       tags:
         - RootTop
-      description: 対象月の登録日別件数。月初00:00:00～月末23:59:59を両端含みで検索し、日付昇順。削除条件・0件日の補完なし。対象外のグラフ項目は省略する。date変換失敗は400でerrors[].message=date format error. date is yyyymm。
+      description: 対象月の登録日別件数。月初00:00:00～月末23:59:59を両端含みで検索し、日付昇順。削除済みを除外し、0件の日は省略する。健康情報は HEALTH_INFO_REG_DATE 基準。対象外のグラフ項目は省略する。date変換失敗は400でerrors[].message=date format error. date is yyyymm。
       responses:
         '200':
           description: 正常終了。resultは文字列の0。
@@ -972,7 +972,7 @@ paths:
       summary: Top情報一般利用者情報取得API
       tags:
         - RootTop
-      description: 対象月の登録日別件数。月初00:00:00～月末23:59:59を両端含みで検索し、日付昇順。削除条件・0件日の補完なし。対象外のグラフ項目は省略する。date変換失敗は400でerrors[].message=date format error. date is yyyymm。
+      description: 対象月の登録日別件数。月初00:00:00～月末23:59:59を両端含みで検索し、日付昇順。削除済みを除外し、0件の日は省略する。対象外のグラフ項目は省略する。date変換失敗は400でerrors[].message=date format error. date is yyyymm。
       responses:
         '200':
           description: 正常終了。resultは文字列の0。
@@ -1007,6 +1007,104 @@ paths:
       externalDocs:
         description: 内部処理のMarkdown設計書
         url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.9.3.Top%E6%83%85%E5%A0%B1%E4%B8%80%E8%88%AC%E5%88%A9%E7%94%A8%E8%80%85%E6%83%85%E5%A0%B1%E5%8F%96%E5%BE%97API.md
+  /api/root/top/summary:
+    get:
+      operationId: rootGetTopSummary
+      summary: 運用指標取得API
+      tags: [RootTop]
+      description: 一般利用者総数と本日の健康情報登録・APIエラー・バッチ異常終了件数。JST 当日0時以上、翌日0時未満。未対応件数は /inquiry/notice で取得する。
+      responses:
+        '200':
+          description: 正常終了。対象なしは各件数に0を返す。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RootTopSummaryResponse'
+              example:
+                result: '0'
+                dashboard_user_count: 1250
+                health_info_count: 21
+                api_error_count: 2
+                failed_job_count: 0
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
+        '500':
+          $ref: '#/components/responses/RootInternalServerError'
+      externalDocs:
+        description: 詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.9.4.%E9%81%8B%E7%94%A8%E6%8C%87%E6%A8%99%E5%8F%96%E5%BE%97API.md
+  /api/root/top/apidata:
+    get:
+      operationId: rootGetTopApiLog
+      summary: API通信件数取得API
+      tags: [RootTop]
+      description: 未削除の API_LOG を JST の要求送信日別に集計。対象月の月初以上、翌月月初未満。HTTP ステータス未確定を含む。日付昇順、0件の日は省略する。
+      parameters:
+        - name: date
+          in: query
+          required: false
+          description: 対象年月 yyyyMM。未指定・空文字・空白のみは日本時間の当月。実在しない月は400。
+          schema:
+            type: string
+            pattern: '^(\s*|[0-9]{4}(0[1-9]|1[0-2]))$'
+            examples: ['202611']
+      responses:
+        '200':
+          description: 正常終了。対象なしは空配列を返す。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RootTopApiLogResponse'
+              example:
+                result: '0'
+                api_log_graph_list:
+                  - { date: '2026/11/01', count: 135 }
+        '400':
+          $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
+        '500':
+          $ref: '#/components/responses/RootInternalServerError'
+      externalDocs:
+        description: 詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.9.5.API%E9%80%9A%E4%BF%A1%E4%BB%B6%E6%95%B0%E5%8F%96%E5%BE%97API.md
+  /api/root/top/recent:
+    get:
+      operationId: rootGetTopRecent
+      summary: 最新運用情報取得API
+      tags: [RootTop]
+      description: 未削除の問い合わせ、ジョブ実行、未削除の HTTP 400〜599 のログを全期間から各5件まで返す。登録・開始・送信日時の降順、同日時は各ID降順。本文とジョブ引数は含めない。
+      responses:
+        '200':
+          description: 正常終了。対象なしは空配列を返す。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RootTopRecentResponse'
+              example:
+                result: '0'
+                inquiry_list:
+                  - seq_inquiry_mng_id: 18
+                    title: 操作について
+                    status: { label: 未対応, value: '00' }
+                    reg_date: '2026/11/01 10:20:00'
+                job_list:
+                  - { job_name: daily, status: STARTED, start_time: '2026/11/01 10:00:00', end_time: null }
+                api_error_list:
+                  - { api_name: sample, http_method: GET, http_status: 503, request_date: '2026/11/01 10:15:00' }
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
+        '500':
+          $ref: '#/components/responses/RootInternalServerError'
+      externalDocs:
+        description: 詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.9.6.%E6%9C%80%E6%96%B0%E9%81%8B%E7%94%A8%E6%83%85%E5%A0%B1%E5%8F%96%E5%BE%97API.md
   /api/root/inquiry:
     get:
       operationId: rootGetInquiries
@@ -1443,7 +1541,10 @@ components:
           type:
             - integer
             - 'null'
-          description: HTTPステータスコード。HttpStatusSerializerにより数値として出力する。
+          minimum: 100
+          maximum: 599
+          description: 独自コードを含むHTTPステータスコード。未確定の場合は null。
+          examples: [200, 399, 499, 599, null]
         detail:
           type:
             - string
@@ -2085,7 +2186,7 @@ components:
         count:
           type: integer
           format: int32
-          description: 日別登録件数。
+          description: 日別の登録件数または API 通信件数。
         date:
           type: string
           pattern: ^\d{4}/\d{2}/\d{2}$
@@ -2131,6 +2232,103 @@ components:
                 $ref: '#/components/schemas/RootTopRegGraph'
           required:
             - user_reg_graph_list
+    RootTopSummaryResponse:
+      allOf:
+        - $ref: '#/components/schemas/RootSuccess'
+        - type: object
+          required: [dashboard_user_count, health_info_count, api_error_count, failed_job_count]
+          properties:
+            dashboard_user_count:
+              type: integer
+              format: int64
+              minimum: 0
+              description: 未削除の一般利用者総数。管理者は含めない。
+            health_info_count:
+              type: integer
+              format: int64
+              minimum: 0
+              description: 本日登録した未削除の健康情報。REG_DATE 基準。
+            api_error_count:
+              type: integer
+              format: int64
+              minimum: 0
+              description: 本日要求を送信した未削除の API_LOG のうち HTTP 400〜599。
+            failed_job_count:
+              type: integer
+              format: int64
+              minimum: 0
+              description: 本日終了した FAILED のジョブ実行数。再実行は別に数える。
+    RootTopApiLogResponse:
+      allOf:
+        - $ref: '#/components/schemas/RootSuccess'
+        - type: object
+          required: [api_log_graph_list]
+          properties:
+            api_log_graph_list:
+              type: array
+              maxItems: 31
+              items:
+                $ref: '#/components/schemas/RootTopRegGraph'
+    RootTopRecentResponse:
+      allOf:
+        - $ref: '#/components/schemas/RootSuccess'
+        - type: object
+          required: [inquiry_list, job_list, api_error_list]
+          properties:
+            inquiry_list:
+              type: array
+              maxItems: 5
+              items:
+                type: object
+                additionalProperties: false
+                required: [seq_inquiry_mng_id, title, status, reg_date]
+                properties:
+                  seq_inquiry_mng_id: { type: integer, format: int64 }
+                  title: { type: string }
+                  status:
+                    type: object
+                    additionalProperties: false
+                    required: [label, value]
+                    properties:
+                      label: { type: [string, 'null'] }
+                      value: { type: string }
+                  reg_date:
+                    $ref: '#/components/schemas/RootTopDateTime'
+            job_list:
+              type: array
+              maxItems: 5
+              items:
+                type: object
+                additionalProperties: false
+                required: [job_name, status, start_time, end_time]
+                properties:
+                  job_name: { type: string }
+                  status: { type: [string, 'null'] }
+                  start_time:
+                    $ref: '#/components/schemas/RootTopOptionalDateTime'
+                  end_time:
+                    $ref: '#/components/schemas/RootTopOptionalDateTime'
+            api_error_list:
+              type: array
+              maxItems: 5
+              items:
+                type: object
+                additionalProperties: false
+                required: [api_name, http_method, http_status, request_date]
+                properties:
+                  api_name: { type: string }
+                  http_method: { type: string }
+                  http_status: { type: integer, minimum: 400, maximum: 599 }
+                  request_date:
+                    $ref: '#/components/schemas/RootTopDateTime'
+    RootTopDateTime:
+      type: string
+      description: 日本時間の日時。
+      pattern: '^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}$'
+    RootTopOptionalDateTime:
+      anyOf:
+        - $ref: '#/components/schemas/RootTopDateTime'
+        - type: 'null'
     RootInquiryOption:
       type: object
       properties:

@@ -36,6 +36,8 @@ export function listResponses() {
   return ({ method, path, body, query }) => {
     switch (`${method} ${path}`) {
       case "GET inquiry/status": return { result: "0", statuses };
+      case "GET inquiry/notice":
+        return { result: "0", count: inquiries.filter(item => item.status.value === "00").length };
       case "GET inquiry": {
         const page = Number(new URLSearchParams(query).get("page"));
         return pageOf("inquiry_list", inquiries.slice(page * 20, page * 20 + 20), page, 2);

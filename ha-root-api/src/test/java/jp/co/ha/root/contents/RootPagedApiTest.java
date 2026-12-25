@@ -157,17 +157,20 @@ public class RootPagedApiTest {
     }
 
     /**
-     * 未定義のHTTPステータスを含む通信ログの内容をエラー応答に含めない。
+     * 範囲外の HTTP ステータスを含む通信ログの内容をエラー応答に含めない。
      *
+     * @param code
+     *     範囲外の値
      * @throws Exception
      *     HTTP要求の実行に失敗した場合
      */
-    @Test
-    void hidesApiLogOnConversionFailure() throws Exception {
+    @ParameterizedTest
+    @ValueSource(ints = { 99, 600, 999 })
+    void hidesApiLogOnConversionFailure(int code) throws Exception {
         var search = mock(ApiLogSearchService.class);
         var log = new ApiLog();
         log.setBody("internal");
-        log.setHttpStatus(999);
+        log.setHttpStatus(code);
         when(search.findAll(any(SelectOption.class))).thenReturn(List.of(log));
         apiLogMvc(search).perform(get("/api/root/apidata"))
                 .andExpect(status().isInternalServerError())
@@ -175,6 +178,27 @@ public class RootPagedApiTest {
                         {"result":"1","errors":[{"message":"unexpected error."}]}
                         """, JsonCompareMode.STRICT));
         verify(search, never()).countBySeqApiLogId(any());
+    }
+
+    /**
+     * 運用概要で集計する独自の HTTP コードを含む一覧も開けることを確認する。
+     *
+     * @param code
+     *     通信ログに保存したステータス
+     * @throws Exception
+     *     HTTP 要求の実行に失敗した場合
+     */
+    @ParameterizedTest
+    @ValueSource(ints = { 100, 399, 400, 499, 500, 599 })
+    void returnsNumericStatusForOverviewLogs(int code) throws Exception {
+        var search = mock(ApiLogSearchService.class);
+        var log = new ApiLog();
+        log.setHttpStatus(code);
+        when(search.findAll(any(SelectOption.class))).thenReturn(List.of(log));
+        when(search.countBySeqApiLogId(null)).thenReturn(1L);
+        apiLogMvc(search).perform(get("/api/root/apidata"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.api_log_list[0].http_status").value(code));
     }
 
     /**
@@ -200,7 +224,7 @@ public class RootPagedApiTest {
                 "apidata");
 
         assertEquals(17L, body.getApiLogList().getFirst().getSeqApiLogId());
-        assertEquals(HttpStatus.NOT_FOUND,
+        assertEquals(HttpStatus.NOT_FOUND.value(),
                 body.getApiLogList().getFirst().getHttpStatus());
         assertNull(body.getApiLogList().get(1).getHttpStatus());
         var selection = ArgumentCaptor.forClass(SelectOption.class);

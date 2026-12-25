@@ -3,17 +3,13 @@ package jp.co.ha.root.contents.api.response;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
-
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-import jp.co.ha.common.util.HttpStatusSerializer;
 import jp.co.ha.common.web.form.BaseApiResponse;
 import jp.co.ha.common.web.form.JsonEntity;
 import jp.co.ha.root.base.BaseRootApiResponse;
-import tools.jackson.databind.annotation.JsonSerialize;
 
 /**
  * API通信ログ一覧取得APIレスポンスクラス
@@ -72,10 +68,9 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
         /** リクエストBody */
         @JsonProperty("body")
         private String body;
-        /** HTTPステータス */
+        /** 独自のコードを含む HTTP ステータス。未確定なら null */
         @JsonProperty("http_status")
-        @JsonSerialize(using = HttpStatusSerializer.class)
-        private HttpStatus httpStatus;
+        private Integer httpStatus;
         /** エラー詳細 */
         @JsonProperty("detail")
         private String detail;
@@ -205,9 +200,9 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
         /**
          * HTTPステータスを返す
          *
-         * @return HTTPステータス
+         * @return HTTP ステータスの数値。未確定なら null
          */
-        public HttpStatus getHttpStatus() {
+        public Integer getHttpStatus() {
             return httpStatus;
         }
 
@@ -215,9 +210,9 @@ public class ApiLogListApiResponse extends BaseRootApiResponse
          * HTTPステータスを設定する
          *
          * @param httpStatus
-         *     HTTPステータス
+         *     HTTP ステータスの数値。未確定なら null
          */
-        public void setHttpStatus(HttpStatus httpStatus) {
+        public void setHttpStatus(Integer httpStatus) {
             this.httpStatus = httpStatus;
         }
 

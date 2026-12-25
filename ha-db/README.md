@@ -72,6 +72,8 @@
 
 一覧は [ページング対象の12件](../ha-docs/content/04_plans/1339/plan.md) で MySQL の `LIMIT` に開始位置と件数をバインドする。画面・API は `Pageable`、Batch は Reader の `_skiprows` と `_pagesize` を使う。同順位の行は主キーで順序を確定する。実行履歴は実行単位でページを切ってから引数を結合する。
 
+管理画面の運用概要では、[健康情報](src/main/resources/jp/co/ha/db/mapper/HealthInfoMapper.xml)の当日登録数を `REG_DATE`、既存の月別推移を `HEALTH_INFO_REG_DATE` で集計する。[API 通信](src/main/resources/jp/co/ha/db/mapper/ApiLogMapper.xml)は要求送信日時、[バッチ](src/main/resources/jp/co/ha/db/mapper/BatchJobExecutionMapper.xml)の異常終了は実行ごとの終了日時を使う。当日は日本時間の当日 0 時以上、翌日 0 時未満を指定する。[問い合わせ](src/main/resources/jp/co/ha/db/mapper/InquiryManagementMapper.xml)・バッチ・API エラーの概要は日時と ID の降順に最大 5 件だけを取得する。問い合わせ本文の保存先、起動引数、API の URL と本文は読み込まない。
+
 | 処理 | 担当する Mapper |
 | --- | --- |
 | 単一テーブルの CRUD・検索 | 各テーブルの Mapper。全列登録と全列更新は NULL も渡し、部分更新は設定された列を対象とする。検索と件数取得では用途別のメソッドに必要な引数を渡す。論理削除条件は SQL に固定し、並び順は SortColumns で検証する。 |

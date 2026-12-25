@@ -33,6 +33,7 @@ mvn -f ha-pom/pom.xml -pl :ha-db -am clean test jacoco:report -P local
 
 ## 現在の検証範囲
 
+- [OperationSummarySqlTest](src/test/java/jp/co/ha/db/mapper/OperationSummarySqlTest.java) は管理画面の運用概要で取得する列、期間、バインド順、最新情報の並び順と件数制限を検証する。専用 MySQL では論理削除、年末年始の境界、HTTP ステータス未確定と 400～599 の判定、同一ジョブの再実行、実行中の表示対象、同一日時の最新 5 件を確認する。
 - [MapperRowContractTest](src/test/java/jp/co/ha/db/mapper/MapperRowContractTest.java) は Mapper XML から読み込んだ 14 種類の検索結果の列名・プロパティ・値の対応と、問い合わせ・権限明細の登録列とバインド値の順序を検証する。
 - [HealthInfoActiveSqlTest](src/test/java/jp/co/ha/db/mapper/HealthInfoActiveSqlTest.java) は健康情報 ID と利用者 ID の指定有無、期間一覧と期間内件数で異なる利用者条件を検証する。[DataBaseCommonAspectTest](src/test/java/jp/co/ha/db/aspect/DataBaseCommonAspectTest.java) は日時設定失敗時の処理中断、復号対象、ログのマスクも確認する。
 

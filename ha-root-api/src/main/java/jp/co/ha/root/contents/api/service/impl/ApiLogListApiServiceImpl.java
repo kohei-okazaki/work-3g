@@ -3,11 +3,9 @@ package jp.co.ha.root.contents.api.service.impl;
 import static jp.co.ha.common.db.SelectOption.SortType.DESC;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import jp.co.ha.business.api.service.ApiLogSearchService;
@@ -53,11 +51,13 @@ public class ApiLogListApiServiceImpl implements ApiLogListApiService {
                 .findAll(selectOption)
                 .stream()
                 .map(e -> {
+                    // 運用概要から遷移したときも、499・599 などの独自コードを数値のまま表示する。
+                    Integer status = e.getHttpStatus();
+                    if (status != null && (status < 100 || status > 599)) {
+                        throw new IllegalStateException("HTTPステータスが範囲外です。");
+                    }
                     ApiLogListApiResponse.ApiLog response = new ApiLogListApiResponse.ApiLog();
                     BeanUtil.copy(e, response);
-                    if (Objects.nonNull(e.getHttpStatus())) {
-                        response.setHttpStatus(HttpStatus.valueOf(e.getHttpStatus()));
-                    }
                     return response;
                 }).collect(Collectors.toList());
     }
