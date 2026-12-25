@@ -4,7 +4,7 @@
 <script>
 export default {
     name: 'Mermaid',
-    emits: ['rendered'],
+    emits: ['rendered', 'failed'],
     data() {
         return { renderVersion: 0 };
     },
@@ -126,10 +126,10 @@ export default {
                     diagram.style.maxWidth = 'none';
                     this.$emit('rendered', diagram);
                 }
-            } catch (e) {
+            } catch {
                 if (version !== this.renderVersion || this.$refs.el !== el) return;
-                console.error('[Mermaid] render failed', e);
-                el.innerHTML = '<pre class="text-error" role="alert">Mermaid parse error</pre>';
+                el.innerHTML = '<p class="text-error" role="alert">図を描画できませんでした。</p>';
+                this.$emit('failed');
             }
         }
     }

@@ -10,6 +10,7 @@ export default defineNuxtPlugin(() => {
             mermaid.initialize({
               startOnLoad: false,
               securityLevel: "strict",
+              suppressErrorRendering: true,
               layout: "dagre",
               theme: next,
               look: "classic",

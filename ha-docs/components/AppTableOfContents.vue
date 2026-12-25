@@ -1,6 +1,17 @@
 <script setup>
-defineProps({ items: { type: Array, required: true }, active: String });
+const props = defineProps({ items: { type: Array, required: true }, active: String });
 const expanded = ref(false);
+const toc = ref(null);
+const route = useRoute();
+watch(() => route.path, () => expanded.value = false);
+watch(() => props.active, () => {
+  const current = toc.value?.querySelector('[aria-current="location"]');
+  if (!current || toc.value.scrollHeight <= toc.value.clientHeight) return;
+  const offset = current.getBoundingClientRect().top - toc.value.getBoundingClientRect().top;
+  if (offset < 0 || offset + current.offsetHeight > toc.value.clientHeight) {
+    toc.value.scrollTop += offset - toc.value.clientHeight / 2;
+  }
+}, { flush: "post" });
 
 async function jump(id) {
   expanded.value = false;
@@ -12,7 +23,7 @@ async function jump(id) {
 </script>
 
 <template>
-  <nav aria-label="このページの内容" class="toc">
+  <nav ref="toc" aria-label="このページの内容" class="toc">
     <div class="toc-label">このページの内容</div>
     <button :aria-expanded="expanded" aria-controls="page-sections" @click="expanded = !expanded">
       <v-icon icon="mdi-format-list-bulleted" size="19" />
@@ -23,7 +34,7 @@ async function jump(id) {
       <a
         v-for="item in items"
         :key="item.id"
-        :href="'#' + item.id"
+        :href="'#' + encodeURIComponent(item.id)"
         :class="{ child: item.level === 3 }"
         :aria-current="item.id === active ? 'location' : undefined"
         @click="jump(item.id)"

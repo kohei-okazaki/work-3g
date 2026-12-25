@@ -8,7 +8,7 @@
             WSL2とDocker Composeでローカル開発環境を構築します。
             ローカルのMySQLイメージは <kbd>mysql:9.7.4</kbd> です。
             起動手順や既存DBを使う際の注意点は
-            <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/ha-tools/docker/README.md">ローカル開発手順</a>
+            <a :href="defaultSource + 'ha-tools/docker/README.md'">ローカル開発手順</a>
             を参照してください。
           </div>
         </v-alert>
@@ -409,7 +409,7 @@
                   <tbody>
                     <tr>
                       <td>URI</td>
-                      <td>https://github.com/kohei-okazaki/work-3g.git</td>
+                      <td>{{ repository }}.git</td>
                     </tr>
                     <tr>
                       <td>ホスト</td>
@@ -601,9 +601,12 @@
 </template>
 
 <script>
+import { defaultSource, repository } from "~/lib/navigation.mjs";
+
 export default {
   data: function () {
     return {
+      defaultSource, repository,
       mysqlDbTools: [
         {
           type: "データベース",

@@ -1,9 +1,16 @@
 <script setup>
 import { documents, findDocument } from "~/lib/navigation.mjs";
 import { readTheme } from "~/lib/theme.mjs";
+import { articleMenu, menuTrail } from "~/lib/menu.mjs";
 
 const route = useRoute();
-const page = computed(() => findDocument(route.path));
+const { contentPages } = useAppConfig();
+const page = computed(() => findDocument(route.path, contentPages));
+const { data: navigation, error: menuError } = useFetch("/docs-navigation.json", { default: () => [] });
+const menu = computed(() => articleMenu(navigation.value));
+const trail = computed(() => page.value?.file ? menuTrail(menu.value, page.value.to) : []);
+provide("articleMenu", menu);
+provide("menuError", menuError);
 const index = computed(() => documents.indexOf(page.value));
 const article = ref(null);
 const { headings, active } = usePageHeadings(article);
@@ -41,13 +48,13 @@ watch(() => route.path, () => drawer.value?.close());
         <AppSidebar :page="page" />
       </aside>
       <main id="main" tabindex="-1" class="document">
-        <AppBreadCrumbs :page="page" />
-        <h1>{{ page.title }}</h1>
+        <AppBreadCrumbs :page="page" :trail="trail" />
+        <h1 v-if="!page.file">{{ page.title }}</h1>
         <AppTableOfContents v-if="headings.length" :items="headings" :active="active" />
         <article ref="article">
           <slot />
         </article>
-        <AppPagination :previous="documents[index - 1]" :next="documents[index + 1]" />
+        <AppPagination v-if="index >= 0" :previous="documents[index - 1]" :next="documents[index + 1]" />
       </main>
     </div>
     <footer>© {{ new Date().getFullYear() }} HA Docs</footer>

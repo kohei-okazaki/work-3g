@@ -16,6 +16,8 @@
 </template>
 
 <script>
+import { repository } from "~/lib/navigation.mjs";
+
 export default {
   data: function () {
     return {
@@ -52,7 +54,7 @@ export default {
           items: [
             {
               name: "Github",
-              url: "https://github.com/kohei-okazaki/work-3g",
+              url: repository,
             },
             {
               name: "健康管理アプリDocs",

@@ -1,3 +1,7 @@
+<script setup>
+import { defaultSource } from "~/lib/navigation.mjs";
+</script>
+
 <template>
   <div>
     <v-row align="center">
@@ -8,7 +12,7 @@
         <pre><code>docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build ha-batch</code></pre>
         <p>
           共通モジュールや単体のJARを作成する場合は
-          <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/ha-tools/docker/README.md#mavenでのビルド">Mavenでのビルド</a>
+          <a :href="defaultSource + 'ha-tools/docker/README.md#mavenでのビルド'">Mavenでのビルド</a>
           を参照してください。
         </p>
 

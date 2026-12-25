@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@mdi/font": "^7.4.47",
+    "@nuxt/content": "3.17.1",
     "dompurify": "^3.5.0",
     "mermaid": "^12.2.0",
     "nuxt": "^4.7.1",
@@ -29,6 +30,9 @@
   "overrides": {
     "@mapbox/node-pre-gyp": {
       "tar": "8.0.2"
+    },
+    "@nuxt/content": {
+      "zod": "4.6.7"
     },
     "archiver": {
       "readdir-glob": "4.0.0"

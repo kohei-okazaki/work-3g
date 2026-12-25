@@ -105,6 +105,9 @@ article .v-alert { margin-bottom: 16px; box-shadow: none; line-height: 1.75; }
 article .v-alert__content { color: var(--ink); }
 article .v-table { border-radius: 10px; border: 1px solid var(--border); }
 article .v-table__wrapper { overflow: auto; }
+article .v-table--fixed-header > .v-table__wrapper { max-height: 60dvh; }
+/* Vuetify の固定ヘッダーを横方向には本文と一緒に動かす。 */
+article .v-data-table__th--sticky:not(.v-data-table__th--fixed) { left: auto; }
 article .v-table table { width: 100%; min-width: max-content; border-collapse: collapse; }
 article .v-table :is(th, td) { max-width: min(460px, 70vw); line-height: 1.65; padding-block: 9px; }
 article .v-table th { background: var(--subtle); color: var(--ink); font-weight: 650; }

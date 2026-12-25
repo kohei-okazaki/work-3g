@@ -3,7 +3,15 @@
     <v-row justify="center">
       <v-col sm="12">
         <v-text-field v-model="search" append-icon="mdi-magnify" label="検索条件" single-line></v-text-field>
-        <v-data-table density="compact" :mobile="false" :headers="headers" :items="tableList" :search="search" :items-per-page="1000">
+        <v-data-table
+          fixed-header
+          density="compact"
+          :mobile="false"
+          :headers="headers"
+          :items="tableList"
+          :search="search"
+          :items-per-page="1000"
+        >
           <!-- v-slotの書き方は以下でないとESLintでエラーになる -->
           <template v-slot:[`item.primaryKey`]="{ item }">
             <v-icon v-if="item.primaryKey" color="success">mdi-check</v-icon>
@@ -29,6 +37,11 @@
 
 <script>
 export default {
+  watch: {
+    search() {
+      this.$el.querySelector(".v-table__wrapper")?.scrollTo({ top: 0 });
+    },
+  },
   data: function () {
     return {
       headers: [

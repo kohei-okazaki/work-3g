@@ -3,7 +3,15 @@
     <v-row align="center">
       <v-col cols="12">
         <v-text-field v-model="search" append-icon="mdi-magnify" label="検索条件" single-line></v-text-field>
-        <v-data-table density="compact" :mobile="false" :headers="headers" :items="errorCodes" :search="search" :items-per-page="1000">
+        <v-data-table
+          fixed-header
+          density="compact"
+          :mobile="false"
+          :headers="headers"
+          :items="errorCodes"
+          :search="search"
+          :items-per-page="1000"
+        >
           <template v-slot:[`item.innerErrorCode`]="{ item }">
             <span>{{ item.innerErrorCode }}</span>
           </template>
@@ -20,8 +28,14 @@
 </template>
 <script>
 export default {
+  watch: {
+    search() {
+      this.$el.querySelector(".v-table__wrapper")?.scrollTo({ top: 0 });
+    },
+  },
   data: function () {
     return {
+      search: "",
       headers: [
         {
           title: "内部エラーコード",

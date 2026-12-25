@@ -4,10 +4,20 @@ import test from "node:test";
 import {
   categories, documents, findDocument, primaryLinks, relatedDocuments, searchDocs, sections, shortcuts,
 } from "../lib/navigation.mjs";
+import { collectContentPages } from "../lib/content-inventory.mjs";
 import { collectHeadings, currentHeading } from "../lib/headings.mjs";
 import { readTheme, saveTheme } from "../lib/theme.mjs";
 
 const pages = new URL("../pages/", import.meta.url);
+
+test("エラーコード一覧とテーブル一覧は表内をスクロールしても列見出しを残す", async () => {
+  for (const path of ["wiki/errorcode", "db/tables"]) {
+    const source = await readFile(new URL(path + "/index.vue", pages), "utf8");
+    assert.match(source, /<v-data-table\b[^>]*\sfixed-header(?=\s|>)/, path);
+  }
+  const css = await readFile(new URL("../assets/baseLayout.css", import.meta.url), "utf8");
+  assert.match(css, /\.v-table--fixed-header\s*>\s*\.v-table__wrapper\s*\{[^}]*max-height:\s*[^;}]*dvh/);
+});
 
 test("すべての Vue ページを公開 URL で一度ずつ案内し、本文内のリンクも解決できる", async () => {
   const routes = new Set();
@@ -23,7 +33,13 @@ test("すべての Vue ページを公開 URL で一度ずつ案内し、本文�
       links.push(link);
     }
   }
+  assert.ok(routes.delete("/docs/[...slug].vue"));
+  assert.equal(routes.size, 84);
   assert.deepEqual(["/", ...documents.map(item => item.to)].sort(), [...routes].sort());
+  for (const item of collectContentPages()) {
+    assert.ok(!routes.has(item.to));
+    routes.add(item.to);
+  }
   for (const path of links) assert.ok(routes.has(path), path);
   assert.equal(findDocument("/wiki/errorCode/").title, "エラーコード一覧");
   assert.equal(findDocument("/root/api/account/edit").section, "管理者サイト用API");

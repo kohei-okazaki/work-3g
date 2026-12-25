@@ -1,5 +1,11 @@
 import { defineNuxtConfig } from "nuxt/config";
+import type { NuxtConfig } from "nuxt/schema";
+import type { ModuleOptions as ContentModuleOptions } from "@nuxt/content";
 import type { VuetifyModuleOptions } from "vuetify-nuxt-module";
+import { directory, originalPath, source } from "./lib/navigation.mjs";
+import { collectPublication } from "./lib/content-inventory.mjs";
+import { remarkContentLinks } from "./lib/content-links.mjs";
+import { articleMetadata, prepareArticle } from "./lib/content-metadata.mjs";
 
 const vuetifyOptions: VuetifyModuleOptions = {
   moduleOptions: {
@@ -59,7 +65,34 @@ const vuetifyOptions: VuetifyModuleOptions = {
   },
 };
 
-export default defineNuxtConfig({
+const { pages: contentPages, languages } = collectPublication();
+const pagesById = new Map(contentPages.map(page => ["docs/" + page.file, page]));
+const origins = Object.fromEntries(contentPages.map(page => ["docs/" + page.file, originalPath(page)]));
+const paths = Object.fromEntries(contentPages.map(page => [originalPath(page), page.to.slice(0, -1)]));
+const contentOptions: Partial<ContentModuleOptions> = {
+  build: {
+    markdown: {
+      highlight: {
+        theme: { default: "github-light", dark: "github-dark" },
+        langs: languages,
+      },
+      remarkPlugins: {
+        // 原本は GitHub Markdown。任意の Vue コンポーネントや式を展開しない。
+        "remark-mdc": false,
+        contentLinks: {
+          instance: remarkContentLinks,
+          // URL や参照ブランチが変わった場合も Content の解析キャッシュを更新する。
+          options: { origins, paths, directory, source, formatVersion: 3 },
+        },
+      },
+    },
+  },
+  experimental: {
+    sqliteConnector: "native",
+  },
+};
+
+const config: NuxtConfig & { content: typeof contentOptions } = {
   compatibilityDate: "2026-04-28",
   srcDir: ".",
   dir: {
@@ -71,8 +104,37 @@ export default defineNuxtConfig({
     public: "static",
   },
   ssr: false,
-  css: ["@mdi/font/css/materialdesignicons.css", "~/assets/baseLayout.css"],
-  modules: [["vuetify-nuxt-module", vuetifyOptions]],
+  experimental: {
+    defaults: { nuxtLink: { prefetchOn: { visibility: false, interaction: true } } },
+  },
+  appConfig: { contentPages },
+  hooks: {
+    "content:file:afterParse"({ collection, file, content }) {
+      if (collection.name !== "docs") return;
+      const origin = origins[file.id];
+      const path = origin && paths[origin];
+      const page = pagesById.get(file.id);
+      if (!page || !path) throw new Error(`未登録の Markdown です: ${file.id}`);
+      Object.assign(content, articleMetadata(page, content));
+      prepareArticle(content);
+      // 日本語や連番を保持し、queryCollection().path() の末尾スラッシュ除去に合わせる。
+      content.path = path;
+    },
+  },
+  // SPA では本文のリンクをクロールできないため、動的ルートの入口を明示する。
+  prerender: {
+    routes: [...contentPages.map(page => page.to), "/docs-navigation.json", "/docs-search.bin"],
+  },
+  css: ["~/assets/icons.scss", "~/assets/baseLayout.css"],
+  modules: [
+    ["vuetify-nuxt-module", vuetifyOptions],
+    // Vuetify が追加する全形式の CSS は icons.scss と重複する。
+    (_options, nuxt) => {
+      nuxt.options.css = nuxt.options.css.filter(css => css !== "@mdi/font/css/materialdesignicons.css");
+    },
+    "@nuxt/content",
+  ],
+  content: contentOptions,
   app: {
     head: {
       title: "HA Docs | 健康管理アプリ 開発ガイド",
@@ -106,4 +168,6 @@ export default defineNuxtConfig({
       ],
     },
   },
-});
+};
+
+export default defineNuxtConfig(config);

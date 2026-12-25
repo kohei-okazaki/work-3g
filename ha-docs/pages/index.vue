@@ -1,5 +1,18 @@
 <script setup>
 import { categories, shortcuts } from "~/lib/navigation.mjs";
+import { menuArticles } from "~/lib/menu.mjs";
+
+const menu = inject("articleMenu");
+const groups = computed(() => menu.value.map(group => ({
+  key: group.key, title: group.title, pages: menuArticles([group]),
+})).filter(group => group.pages.length));
+const cards = computed(() => categories.flatMap(item => {
+  if (!item.file || !menu.value.length) return [item];
+  const group = groups.value.find(group => item.to.startsWith(group.key));
+  if (!group) return [];
+  const entry = group.pages.find(page => page.to === item.to) || group.pages[0];
+  return [{ ...item, to: entry.to, count: group.pages.length }];
+}));
 </script>
 
 <template>
@@ -18,10 +31,11 @@ import { categories, shortcuts } from "~/lib/navigation.mjs";
     <section class="directory">
       <h2>カテゴリから探す</h2>
       <div class="categories">
-        <NuxtLink v-for="item in categories" :key="item.to" :to="item.to" class="category">
+        <NuxtLink v-for="item in cards" :key="item.to" :to="item.to" class="category">
           <span class="badge"><v-icon :icon="item.icon" size="25" /></span>
           <span>
             <strong>{{ item.title }}</strong>
+            <span v-if="item.count" class="count">{{ item.count }} 件</span>
             <small>{{ item.description }}</small>
           </span>
           <v-icon :icon="item.to.startsWith('/') ? 'mdi-arrow-right' : 'mdi-open-in-new'" size="18" />
@@ -33,6 +47,17 @@ import { categories, shortcuts } from "~/lib/navigation.mjs";
           {{ item.title }}
         </NuxtLink>
       </nav>
+      <section v-if="groups.length" class="articles">
+        <h2>ドキュメント一覧</h2>
+        <details v-for="group in groups" :key="group.key" name="documents">
+          <summary>{{ group.title }}<span class="count">{{ group.pages.length }} 件</span></summary>
+          <ul>
+            <li v-for="page in group.pages" :key="page.to">
+              <NuxtLink :to="page.to" :prefetch="false">{{ page.articleTitle }}</NuxtLink>
+            </li>
+          </ul>
+        </details>
+      </section>
     </section>
   </div>
 </template>
@@ -112,6 +137,14 @@ small { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; l
   border-color: var(--primary);
 }
 .category:hover > .v-icon { transform: translateX(3px); color: var(--primary); }
+.count { color: var(--muted); font-size: 13px; font-weight: 400; margin-left: 10px; }
+.articles { margin-top: 36px; }
+details { border-bottom: 1px solid var(--border); }
+summary { cursor: pointer; padding: 14px 0; font-weight: 600; }
+summary::marker, .articles a { color: var(--primary); }
+.articles ul { padding: 0 0 12px 20px; list-style: none; }
+.articles a { display: block; padding-block: 8px; font-size: 15px; overflow-wrap: anywhere; }
+.articles a:hover { text-decoration: underline; }
 nav { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 24px; gap: 4px 28px; }
 nav a { display: flex; gap: 6px; align-items: center; color: var(--muted); min-height: 44px; font-size: 14px; }
 @media (max-width: 959px) {

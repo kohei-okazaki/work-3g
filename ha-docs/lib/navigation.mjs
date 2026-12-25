@@ -1,7 +1,14 @@
 export const repository = "https://github.com/kohei-okazaki/work-3g";
 const branch = "feature/version1.0.0";
-const source = repository + "/blob/" + branch + "/";
-const directory = repository + "/tree/" + branch + "/";
+export const source = repository + "/blob/" + branch + "/";
+export const directory = repository + "/tree/" + branch + "/";
+export const edit = repository + "/edit/" + branch + "/";
+// 既存の Wiki 手順は既定ブランチの最新版を参照する。
+export const defaultSource = repository + "/blob/HEAD/";
+
+export function githubUrl(file, base = source) {
+  return base + file.split("/").map(encodeURIComponent).join("/");
+}
 
 // 公開 URL を基準にする。ページファイルの配置と異なるルートもある。
 function section(title, to, icon, entries) {
@@ -110,27 +117,70 @@ export const documents = sections.flatMap(group =>
   })),
 );
 
-export function findDocument(path) {
+export function findDocument(path, pages = contentEntries) {
+  if (path.startsWith("/docs/")) {
+    let url;
+    try {
+      url = decodeURI(path).normalize("NFC");
+    } catch {
+      return undefined;
+    }
+    if (!url.endsWith("/")) url += "/";
+    return pages.find(page => page.to === url);
+  }
   const key = path.replace(/\/$/, "").toLowerCase();
   return documents.find(doc => doc.to.toLowerCase() === key);
 }
 
-export const categories = [
+// TOP の入口と、配下の Markdown を掲載するディレクトリ。
+export const contentSections = [
   {
     title: "要件定義", icon: "mdi-clipboard-text-outline",
     description: "システム概要・機能要件・非機能要件・用語集",
-    to: source + "ha-docs/content/01_requirements/README.md",
+    folder: "01_requirements", base: "/docs/requirements/", index: "README.md",
   },
   {
     title: "基本設計", icon: "mdi-file-tree-outline",
     description: "システム構成・業務フロー・画面設計",
-    to: source + "ha-docs/content/02_basic-design/README.md",
+    folder: "02_basic-design", base: "/docs/basic-design/", index: "README.md",
   },
   {
     title: "詳細設計", icon: "mdi-file-document-outline",
     description: "機能一覧・処理フロー・実装仕様",
-    to: source + "ha-docs/content/03_design/機能一覧.md",
+    folder: "03_design", base: "/docs/design/", index: "機能一覧.md",
   },
+];
+
+export function articleUrl(base, file) {
+  const slug = file.replace(/(^|\/)README\.md$/, "").replace(/\.md$/, "");
+  return (base + (slug ? slug + "/" : "")).normalize("NFC");
+}
+
+const entrances = contentSections.map(({ folder, base, index, ...item }) => {
+  const to = articleUrl(base, index);
+  return { ...item, file: folder + "/" + index, to, parent: to };
+});
+
+// 計画・開発資料は個別に許可する。content/ 外の原本も既存の場所から読む。
+const selectedPages = [
+  {
+    title: "HA Docs Phase 1 実装計画", icon: "mdi-file-document-outline",
+    file: "04_plans/1391/plan.md", to: "/docs/plans/1391/plan/",
+  },
+  {
+    title: "テスト・品質検証", icon: "mdi-check-circle-outline",
+    file: "verification.md", to: "/docs/operations/verification/", fromRoot: true,
+  },
+].map(page => ({ ...page, parent: page.to }));
+
+export const contentEntries = [...entrances, ...selectedPages];
+
+export function originalPath(page) {
+  return (page.fromRoot ? "ha-docs/" : "ha-docs/content/") + page.file;
+}
+
+export const categories = [
+  ...entrances,
   {
     title: "API仕様", icon: "mdi-api", to: "/healthinfoapp/api",
     description: "健康管理API・健康情報計算API・管理者API・連携API",
@@ -166,15 +216,12 @@ const databaseLinks = [
   { title: "DDL", icon: "mdi-database-outline", to: directory + "ha-docs/db/ddl" },
   { title: "DML", icon: "mdi-database-outline", to: directory + "ha-docs/db/dml" },
 ];
-const verification = {
-  title: "テスト・品質検証", icon: "mdi-check-circle-outline", to: source + "ha-docs/verification.md",
-};
 
 export function relatedDocuments(group) {
   if (apiLinks.includes(group)) return apiLinks.filter(item => item !== group);
   if (group?.to === "/db") return databaseLinks;
   if (group?.to === "/wiki") {
-    return [findDocument("/developlink"), verification, ...categories.filter(c => c.to.startsWith("https"))];
+    return [findDocument("/developlink"), ...selectedPages, ...categories.filter(c => c.file || c.to.startsWith("https"))];
   }
   return [];
 }
@@ -188,7 +235,7 @@ export const primaryLinks = [
   ["開発用リンク", "/developlink"],
 ];
 
-export const shortcuts = ["/healthinfoapp/dashboard", "/calc_api", "/root/api", "/developlink"].map(findDocument);
+export const shortcuts = ["/healthinfoapp/dashboard", "/calc_api", "/root/api", "/developlink"].map(path => findDocument(path));
 
 const normalize = value => value.normalize("NFKC").toLowerCase().trim();
 
@@ -199,13 +246,20 @@ function categoryName(item) {
   return categories.find(category => category.to === item.parent)?.title;
 }
 
-const searchIndex = [...categories, ...documents, trackApi, ...databaseLinks, verification].map(item => ({
-  item,
-  title: normalize(item.title),
-  text: normalize([categoryName(item), item.section, item.title, item.description, item.to].join(" ")),
-}));
+export function createSearch(pages) {
+  const articles = pages.filter(page => !categories.some(category => category.to === page.to));
+  const items = [...categories, ...documents, trackApi, ...databaseLinks, ...articles];
+  const searchIndex = items.map(item => ({
+    item,
+    title: normalize(item.title),
+    text: normalize([categoryName(item), item.section, item.title, item.description, item.to, item.file].join(" ")),
+  }));
+  return query => searchDocuments(searchIndex, query);
+}
 
-export function searchDocs(query) {
+export const searchDocs = createSearch(selectedPages);
+
+function searchDocuments(searchIndex, query) {
   const term = normalize(query);
   if (!term) return [];
   const words = term.split(/\s+/);

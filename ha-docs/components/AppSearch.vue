@@ -1,18 +1,56 @@
 <script setup>
-import { searchDocs } from "~/lib/navigation.mjs";
+import { createFullTextSearch } from "~/lib/search.mjs";
 
 const props = defineProps({ compact: Boolean });
-const query = ref("");
+const route = useRoute();
+const query = useState("docs-query", () => "");
 const input = ref(null);
 const list = ref(null);
 const dialog = ref(null);
 const focused = ref(false);
 const selected = ref(-1);
-const results = computed(() => searchDocs(query.value));
+const { contentPages } = useAppConfig();
+const sections = useState("docs-sections", () => shallowRef(null));
+const searchDocs = computed(() => createFullTextSearch(contentPages, sections.value || []));
+const loading = ref(false);
+let pendingEnter = false;
+const failed = ref(false);
 const visible = computed(() => focused.value && !!query.value.trim());
+const results = computed(() => visible.value && !loading.value ? searchDocs.value(query.value) : []);
 const shortcut = navigator.platform.includes("Mac") ? "⌘ K" : "Ctrl K";
 
-watch(query, () => {
+async function focusSearch() {
+  focused.value = true;
+  if (sections.value || loading.value) return;
+  if (!globalThis.DecompressionStream) {
+    failed.value = true;
+    return;
+  }
+  failed.value = false;
+  loading.value = true;
+  try {
+    const response = await fetch("/docs-search.bin");
+    if (!response.ok || !response.body) throw new Error("検索データの取得に失敗しました");
+    const decoded = response.body.pipeThrough(new DecompressionStream("gzip"));
+    const index = await new Response(decoded).json();
+    if (!Array.isArray(index)) throw new Error("検索データの形式が不正です");
+    sections.value = index;
+  } catch {
+    failed.value = true;
+  } finally {
+    loading.value = false;
+    await nextTick();
+    if (pendingEnter && visible.value) list.value?.firstElementChild?.click();
+    pendingEnter = false;
+  }
+}
+
+function clearQuery() {
+  query.value = "";
+  input.value.focus();
+}
+
+watch([query, sections], () => {
   selected.value = -1;
   if (list.value) list.value.scrollTop = 0;
 });
@@ -24,10 +62,12 @@ function open() {
   input.value.select();
 }
 function close() {
+  pendingEnter = false;
   focused.value = false;
-  if (props.compact) dialog.value.close();
-  input.value.blur();
+  if (props.compact) dialog.value?.close();
+  input.value?.blur();
 }
+watch(() => route.fullPath, close);
 function onShortcut(event) {
   if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k") return;
   if (document.querySelector("dialog[open]")) return;
@@ -37,6 +77,13 @@ function onShortcut(event) {
 function onKey(event) {
   if (event.isComposing) return;
   if (event.key === "Escape") return close();
+  if (loading.value) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      pendingEnter = true;
+    }
+    return;
+  }
   const count = results.value.length;
   if (!count) return;
   if (event.key === "Enter") {
@@ -82,22 +129,29 @@ onUnmounted(() => window.removeEventListener("keydown", onShortcut));
         :aria-activedescendant="selected >= 0 ? 'result-' + selected : undefined"
         placeholder="設計書・API・バッチを検索"
         autocomplete="off"
-        @focus="focused = true"
+        @focus="focusSearch"
+        @input="pendingEnter = false"
         @keydown="onKey"
       />
+      <button v-if="query" class="icon-btn" aria-label="検索入力をクリア" @mousedown.prevent @click="clearQuery">
+        <v-icon icon="mdi-close-circle-outline" size="20" />
+      </button>
       <button v-if="compact" class="icon-btn" aria-label="検索を閉じる" @click="close">
         <v-icon icon="mdi-close" size="20" />
       </button>
       <kbd v-else>{{ shortcut }}</kbd>
     </div>
     <div v-show="visible" class="matches">
-      <p v-if="!results.length" role="status">該当するドキュメントがありません</p>
+      <p v-if="loading" role="status">本文を読み込んでいます…</p>
+      <p v-else-if="failed" role="alert">本文を読み込めませんでした。既存ページの情報のみ検索できます。</p>
+      <p v-else-if="!results.length" role="status">該当するドキュメントがありません</p>
       <div id="search-results" ref="list" role="listbox" aria-label="検索結果">
         <NuxtLink
           v-for="(item, i) in results"
           :id="'result-' + i"
           :key="item.to"
           :to="item.to"
+          :prefetch="false"
           role="option"
           tabindex="-1"
           :aria-selected="selected === i"
@@ -105,7 +159,12 @@ onUnmounted(() => window.removeEventListener("keydown", onShortcut));
           @click="close"
         >
           <v-icon :icon="item.icon" size="18" />
-          <span><small v-if="item.section && item.title !== item.section">{{ item.section }}</small>{{ item.title }}</span>
+          <span class="result">
+            <small><SearchHighlight :text="item.category" :query="query" /></small>
+            <SearchHighlight :text="item.title" :query="query" />
+            <template v-if="item.heading"> › <SearchHighlight :text="item.heading" :query="query" /></template>
+            <small v-if="item.snippet"><SearchHighlight :text="item.snippet" :query="query" /></small>
+          </span>
           <v-icon :icon="item.to.startsWith('/') ? 'mdi-arrow-right' : 'mdi-open-in-new'" size="17" />
         </NuxtLink>
       </div>
@@ -179,6 +238,8 @@ div.search .matches {
 .matches a:hover, .matches a[aria-selected=true] { background: var(--tint); color: var(--primary); }
 .matches a .v-icon:last-child { margin-left: auto; }
 small { display: block; color: var(--muted); }
+.result { min-width: 0; overflow-wrap: anywhere; }
+.result small { font-size: 12px; line-height: 1.55; }
 @media (max-width: 1100px) {
   .trigger { width: 44px; height: 44px; margin-left: 0; background: none; border: 0; color: var(--ink); }
   .trigger span, .trigger kbd { display: none; }

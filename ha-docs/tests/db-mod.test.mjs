@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { parse } from 'vue/compiler-sfc';
+import { defaultSource } from '../lib/navigation.mjs';
 
 test('一般ユーザのテーブル一覧とSQL生成に使う物理名・列が定義書のDDLと一致する', async () => {
     const source = await readFile(new URL('../store/db.js', import.meta.url), 'utf8');
@@ -58,12 +59,11 @@ test('DB変更手順から現行の実装規約と検証手順を参照できる
 
     assert.doesNotMatch(descriptor.template.content, /\b(?:Example|GeneratedCriteria)\b/);
 
-    const prefix = 'https://github.com/kohei-okazaki/work-3g/blob/HEAD/';
+    assert.equal(defaultSource, 'https://github.com/kohei-okazaki/work-3g/blob/HEAD/');
+    assert.match(descriptor.scriptSetup.content, /import \{ defaultSource \} from "~\/lib\/navigation\.mjs"/);
     const paths = new Set();
-    for (const [, href] of descriptor.template.content.matchAll(/href="([^"]+)"/g)) {
-        if (href.startsWith(prefix)) {
-            paths.add(href.slice(prefix.length).split('#')[0]);
-        }
+    for (const [, href] of descriptor.template.content.matchAll(/:href="defaultSource \+ '([^']+)'"/g)) {
+        paths.add(href.split('#')[0]);
     }
     for (const path of ['.agents/guidelines/database.md', 'ha-db/coverage.md']) {
         assert.ok(paths.has(path), path);

@@ -1,3 +1,7 @@
+<script setup>
+import { defaultSource } from "~/lib/navigation.mjs";
+</script>
+
 <template>
   <div>
     <v-row align="center">
@@ -5,9 +9,9 @@
         <div class="text-left">
           <p>
             Java 側の変更は
-            <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/.agents/guidelines/database.md">DB 開発規約</a>
+            <a :href="defaultSource + '.agents/guidelines/database.md'">DB 開発規約</a>
             に従い、変更した SQL とマッピングを
-            <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/ha-db/coverage.md">JUnit と専用 MySQL</a>
+            <a :href="defaultSource + 'ha-db/coverage.md'">JUnit と専用 MySQL</a>
             で検証する。
           </p>
           <v-expansion-panels multiple>
@@ -23,7 +27,7 @@
                       CREATE TABLE 文を追加する。適用済みの SQL は変更しない。
                     </li>
                     <li>
-                      <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/ha-tools/docker/README.md#flywayの手動実行">Flywayの手動実行</a>
+                      <a :href="defaultSource + 'ha-tools/docker/README.md#flywayの手動実行'">Flywayの手動実行</a>
                       を参照し、ローカル MySQL に反映する。
                     </li>
                   </ol>
@@ -51,7 +55,7 @@
                       ALTER TABLE 文を追加する。適用済みの SQL は変更しない。
                     </li>
                     <li>
-                      <a href="https://github.com/kohei-okazaki/work-3g/blob/HEAD/ha-tools/docker/README.md#flywayの手動実行">Flywayの手動実行</a>
+                      <a :href="defaultSource + 'ha-tools/docker/README.md#flywayの手動実行'">Flywayの手動実行</a>
                       を参照し、ローカル MySQL に反映する。
                     </li>
                   </ol>
