@@ -1,15 +1,10 @@
 <template>
-  <v-btn color="primary" variant="text" @click="editLoginUser">変更</v-btn>
+  <v-btn
+    block
+    variant="text"
+    prepend-icon="mdi-account-cog-outline"
+    :to="'/user/edit/' + $store.state.auth.seq_login_id"
+  >
+    管理者設定
+  </v-btn>
 </template>
-
-<script>
-export default {
-  methods: {
-    editLoginUser: function () {
-      this.$router.push("/user/edit/" + this.$store.state.auth.seq_login_id);
-    },
-  },
-};
-</script>
-
-<style scoped></style>

@@ -17,13 +17,13 @@ test("Nuxtのルート変更に合わせてタイトルを更新し、末尾ス�
 
   try {
     await router.push("/news/");
-    await vi.waitFor(() => expect(document.title).toBe("健康管理サイト | お知らせ一覧"));
+    await vi.waitFor(() => expect(document.title).toBe("HA Admin | お知らせ一覧"));
 
     await router.push("/user/edit/42/");
-    await vi.waitFor(() => expect(document.title).toBe("健康管理サイト | ユーザ編集"));
+    await vi.waitFor(() => expect(document.title).toBe("HA Admin | 管理者設定"));
 
     await router.push("/unit-test-unknown");
-    await vi.waitFor(() => expect(document.title).toBe("健康管理サイト | Top"));
+    await vi.waitFor(() => expect(document.title).toBe("HA Admin | ページが見つかりません"));
     expect(apiRequest).not.toHaveBeenCalled();
   } finally {
     wrapper.unmount();

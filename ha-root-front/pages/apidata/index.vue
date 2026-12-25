@@ -1,6 +1,6 @@
 <template>
   <div>
-    <AppTitle icon="mdi-api" title="API通信ログ一覧" />
+    <AppTitle icon="mdi-swap-horizontal" title="API通信ログ一覧" />
     <AppMessageError v-if="error.hasError" :data="error" />
     <v-row>
       <v-col>
@@ -16,9 +16,7 @@
                 <v-card-title class="title">{{
                   timeline.api_name
                 }}</v-card-title>
-                <!-- 白色を固定するとダークモードに切り替えたときに白色のままなので算出プロパティで常にモードを見て背景を決めるようにする -->
-                <v-card-text :class="timelineCardTextBgColor">
-                  <br />
+                <v-card-text class="bg-surface">
                   <div><b>API通信ログID</b>={{ timeline.seq_api_log_id }}</div>
                   <div><b>API名</b>={{ timeline.api_name }}</div>
                   <div><b>HTTPステータス</b>={{ timeline.http_status }}</div>
@@ -140,14 +138,14 @@ export default {
      */
     getHttpStatusColor: function (httpStatus) {
       if (httpStatus == 200) {
-        return "green";
+        return "success";
       } else if (400 <= httpStatus && httpStatus < 500) {
-        return "yellow";
+        return "warning";
       } else if (
         (500 <= httpStatus && httpStatus < 600) ||
         httpStatus == null
       ) {
-        return "red";
+        return "error";
       }
     },
     /**
@@ -223,18 +221,10 @@ export default {
       this.getApiLogList(this.paging.page);
     },
   },
-  computed: {
-    timelineCardTextBgColor: function () {
-      return this.$isDarkTheme() ? "black" : "white";
-    },
-  },
 };
 </script>
 
 <style scoped>
-.base {
-  padding-left: 10px;
-}
 .fade-enter-active,
 .fade-leave-active {
   transition: 0.6s;

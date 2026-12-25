@@ -1,7 +1,14 @@
 <template>
-  <v-btn @click="logout" :loading="loading" variant="text">
-    <v-icon>mdi-account-cancel</v-icon>
-    <div>{{ message }}</div>
+  <v-btn
+    block
+    prepend-icon="mdi-logout"
+    variant="text"
+    color="error"
+    :loading="loading"
+    :disabled="loading"
+    @click="logout"
+  >
+    ログアウト
   </v-btn>
   <v-snackbar v-model="failed" role="alert">ログアウトを確認できません。再度お試しください。</v-snackbar>
 </template>
@@ -10,7 +17,6 @@
 export default {
   data: function () {
     return {
-      message: "ログアウト",
       loading: false,
       failed: false,
     };
@@ -31,5 +37,3 @@ export default {
   },
 };
 </script>
-
-<style scoped></style>

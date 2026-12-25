@@ -1,6 +1,6 @@
 <template>
   <div>
-    <AppTitle icon="mdi-pill" title="健康情報一覧" />
+    <AppTitle icon="mdi-heart-pulse" title="健康情報一覧" />
     <AppMessageError v-if="error.hasError" :data="error" />
     <v-row>
       <v-col>
@@ -9,7 +9,6 @@
           <v-card>
             <v-card-title>健康情報更新</v-card-title>
             <v-divider></v-divider>
-            <br />
             <v-card-text>
               <v-row>
                 <v-col class="text-center" cols="12" sm="12">
@@ -66,6 +65,7 @@
             <v-btn
               small
               class="mx-1"
+              aria-label="健康情報を編集"
               @click="openHealthInfoEditModal(item.seq_health_info_id)"
               v-if="isEntryShow"
             >

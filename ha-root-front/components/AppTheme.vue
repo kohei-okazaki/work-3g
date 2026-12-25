@@ -1,44 +1,18 @@
 <template>
-  <v-switch
-    v-model="theme"
-    class="theme-position"
-    color="primary"
-    density="compact"
-    hide-details
-    :prepend-icon="themeIcon"
-    aria-label="theme"
-  ></v-switch>
+  <v-btn
+    variant="text"
+    size="40"
+    :icon="dark ? 'mdi-weather-sunny' : 'mdi-weather-night'"
+    :aria-label="label"
+    :title="label"
+    @click="$setDarkTheme(!dark)"
+  />
 </template>
 
-<script>
-export default {
-  data: function () {
-    return {
-      theme: false,
-    };
-  },
-  computed: {
-    themeIcon: function () {
-      return this.theme ? "mdi-weather-night" : "mdi-weather-sunny";
-    },
-  },
-  watch: {
-    theme: function (value) {
-      this.$setDarkTheme(value);
-    },
-  },
-  created: function () {
-    this.theme = this.$isDarkTheme();
-  },
-};
-</script>
+<script setup>
+import { computed } from "vue";
 
-<style scoped>
-.theme-position {
-  align-self: center;
-  display: flex;
-  align-items: center;
-  margin: 0 8px;
-  padding: 0;
-}
-</style>
+const { $isDarkTheme } = useNuxtApp();
+const dark = computed($isDarkTheme);
+const label = computed(() => dark.value ? "ライトモードに切り替え" : "ダークモードに切り替え");
+</script>

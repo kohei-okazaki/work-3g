@@ -3,6 +3,7 @@ import { mountSuspended } from "@nuxt/test-utils/runtime";
 import { flushPromises } from "@vue/test-utils";
 import { AxiosError } from "axios";
 import { expect } from "vitest";
+import AppDatePicker from "../../components/AppDatePicker.vue";
 import AppLoading from "../../components/AppLoading.vue";
 import AppMessageError from "../../components/AppMessageError.vue";
 import AppMessageSuccess from "../../components/AppMessageSuccess.vue";
@@ -31,7 +32,11 @@ async function mountEditor(apiRequest, roles = [adminRole, readRole]) {
     throw new Error(`未設定のAPIリクエスト: ${method} ${url}`);
   });
 
-  const wrapper = await mountSuspended(UserEdit, { route: false, global: { stubs: { VDialog: dialogStub } } });
+  const wrapper = await mountSuspended(UserEdit, {
+    route: false,
+    attachTo: document.body,
+    global: { stubs: { VDialog: dialogStub } },
+  });
   await flushPromises();
   expect(apiRequest.mock.calls.map(([config]) => [config.method, config.url]).sort()).toEqual([
     ["get", "roles"], ["get", userUrl],
@@ -45,6 +50,22 @@ async function confirmEdit(wrapper) {
   expect(dialog.text()).toContain("ユーザ更新");
   await clickButton(dialog, "確認");
 }
+
+test("管理者設定には本人のIDを表示し、パスワード変更時は現在のパスワードを必須にする", async ({ apiRequest }) => {
+  const wrapper = await mountEditor(apiRequest);
+  expect(wrapper.get("h1").text()).toContain("管理者設定");
+  const loginId = inputByLabel(wrapper, "ログインID");
+  expect(loginId.element.value).toBe("42");
+  expect(loginId.element.readOnly).toBe(true);
+  const current = inputByLabel(wrapper, "現在のパスワード");
+  expect(current.attributes("type")).toBe("password");
+  await inputByLabel(wrapper, "更新後パスワード").setValue("test-new-password");
+  await wrapper.get("form").trigger("submit");
+  await flushPromises();
+  expect(current.element.closest(".v-input").textContent).toContain("必ず入力してください");
+  expect(wrapper.find(dialogSelector).exists()).toBe(false);
+  expect(apiRequest).toHaveBeenCalledTimes(2);
+});
 
 test("管理者ユーザ編集で最後の権限を外すと確認や変更リクエストを行わない", async ({ apiRequest }) => {
   const wrapper = await mountEditor(apiRequest);
@@ -62,7 +83,7 @@ test("管理者ユーザ編集で最後の権限を外すと確認や変更リ�
 
 test("管理者ユーザ編集で有効期限だけを空にすると入力エラーで止める", async ({ apiRequest }) => {
   const wrapper = await mountEditor(apiRequest);
-  const expiration = inputByLabel(wrapper, "日付");
+  const expiration = inputByLabel(wrapper, "パスワード有効期限");
   expect(expiration.element.value).toBe("2027-01-02");
   await expiration.setValue("");
 
@@ -70,6 +91,23 @@ test("管理者ユーザ編集で有効期限だけを空にすると入力エ�
 
   expect(expiration.element.closest(".v-input").textContent).toContain("必ず入力してください");
   expect(wrapper.find(dialogSelector).exists()).toBe(false);
+  expect(apiRequest).toHaveBeenCalledTimes(2);
+});
+
+test("有効期限のカレンダーを開閉し、日付を選択すると入力欄に反映して閉じる", async ({ apiRequest }) => {
+  const wrapper = await mountEditor(apiRequest);
+  const button = wrapper.get('button[aria-label="有効期限のカレンダー"]');
+  expect(button.attributes("aria-expanded")).toBe("false");
+  await button.trigger("click");
+  expect(button.attributes("aria-expanded")).toBe("true");
+  await button.trigger("keydown", { key: "Escape" });
+  expect(wrapper.findComponent(AppDatePicker).exists()).toBe(false);
+  const expiration = inputByLabel(wrapper, "パスワード有効期限");
+  await expiration.trigger("click");
+  wrapper.getComponent(AppDatePicker).vm.$emit("update:modelValue", "2028-02-29");
+  await flushPromises();
+  expect(expiration.element.value).toBe("2028-02-29");
+  expect(button.attributes("aria-expanded")).toBe("false");
   expect(apiRequest).toHaveBeenCalledTimes(2);
 });
 
@@ -94,7 +132,7 @@ test("管理者ユーザを更新し、権限を再取得して保存する", as
   await inputByLabel(wrapper, "管理者").setValue(false);
   await inputByLabel(wrapper, "登録").setValue(true);
   await inputByLabel(wrapper, "照会").setValue(false);
-  await inputByLabel(wrapper, "日付").setValue("2028-02-29");
+  await inputByLabel(wrapper, "パスワード有効期限").setValue("2028-02-29");
   await inputByLabel(wrapper, "備考").setValue("更新後");
   const password = inputByLabel(wrapper, "更新後パスワード");
   await password.setValue("test-new-password");
@@ -137,6 +175,7 @@ test("管理者ユーザ編集のHTTP 400ではAPIの入力エラーを表示し
 
 test("管理者権限がなければ自己編集で権限を変更できない", async ({ apiRequest }) => {
   const wrapper = await mountEditor(apiRequest, [readRole]);
+  expect(wrapper.text()).toContain("権限を変更できるのは管理者権限を持つ場合のみです。");
   for (const role of [adminRole, readRole, editRole]) {
     expect(inputByLabel(wrapper, role.label).element.disabled).toBe(true);
   }

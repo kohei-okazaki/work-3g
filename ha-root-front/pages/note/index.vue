@@ -1,6 +1,6 @@
 <template>
   <div>
-    <AppTitle icon="mdi-notebook" title="メモ一覧" />
+    <AppTitle icon="mdi-note-text-outline" title="メモ一覧" />
     <AppMessageError v-if="error.hasError" :data="error" />
 
     <template v-if="isEntryShow">
@@ -11,7 +11,6 @@
           <v-card>
             <v-card-title>メモ情報更新</v-card-title>
             <v-divider></v-divider>
-            <br />
             <v-card-text>
               <v-row>
                 <v-col class="text-center" cols="12" sm="12">
@@ -60,6 +59,7 @@
             <v-btn
               small
               class="mx-1"
+              aria-label="メモを編集"
               @click="openNoteEditModal(item.seq_root_user_note_info_id)"
               v-if="isEntryShow"
             >
@@ -70,6 +70,7 @@
             <v-btn
               small
               class="mx-1"
+              aria-label="メモを削除"
               @click="openNoteDeleteModal(item.seq_root_user_note_info_id)"
             >
               <v-icon>mdi-delete</v-icon>

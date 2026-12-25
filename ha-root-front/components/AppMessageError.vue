@@ -1,21 +1,14 @@
 <template>
-  <v-row>
-    <v-col class="text-left">
-      <v-alert
-        class="pushable"
-        elevation="2"
-        border="start"
-        color="red"
-        type="error"
-        :outlined="isOutlined"
-        @click="clear"
-        @mouseover="isOutlined = true"
-        @mouseleave="isOutlined = false"
-        transition="scale-transition"
-        >{{ data.message }}</v-alert
-      >
-    </v-col>
-  </v-row>
+  <v-alert
+    class="pushable mb-4"
+    type="error"
+    :variant="isOutlined ? 'outlined' : 'tonal'"
+    closable
+    @click="clear"
+    @click:close="clear"
+    @mouseover="isOutlined = true"
+    @mouseleave="isOutlined = false"
+  >{{ data.message }}</v-alert>
 </template>
 
 <script>
@@ -36,5 +29,3 @@ export default {
   },
 };
 </script>
-
-<style scoped></style>

@@ -1,107 +1,40 @@
 <template>
   <v-app>
-    <v-navigation-drawer v-model="drawer" :rail="miniVariant" order="1">
-      <v-list>
-        <v-list-item
-          v-for="(item, i) in items"
-          :key="i"
-          :to="item.to"
-          :prepend-icon="item.icon"
-          router
-          exact
-        >
-          <v-list-item-title class="text-subtitle-2" v-text="item.title" />
-        </v-list-item>
-      </v-list>
-    </v-navigation-drawer>
-    <v-app-bar>
-      <v-app-bar-nav-icon @click.stop="drawer = !drawer" />
-      <v-btn icon @click.stop="miniVariant = !miniVariant">
-        <v-icon>mdi-{{ `chevron-${miniVariant ? "right" : "left"}` }}</v-icon>
-      </v-btn>
-      <AppTop />
-      <v-spacer />
-      <AppTheme />
-      &nbsp;&nbsp;
-      <AppLoginUserMenu />
-      &nbsp;&nbsp;
-      <AppLogout />
-    </v-app-bar>
-    <v-main :class="isDark">
-      <v-container>
+    <AppSidebar
+      :mobile="mobile"
+      :rail="!mobile && !expanded"
+      :open="drawerOpen"
+      @close="expanded = false"
+    />
+    <AppHeader
+      :mobile="mobile"
+      :expanded="expanded"
+      :inert="drawerOpen"
+      @toggle="expanded = !expanded"
+    />
+    <v-main class="console-main" :inert="drawerOpen">
+      <div class="console-content">
         <slot />
-      </v-container>
+      </div>
+      <AppScroll />
+      <AppFooter />
     </v-main>
-
-    <AppScroll />
-    <AppFooter />
   </v-app>
 </template>
 
-<script>
-export default {
-  data: function () {
-    return {
-      drawer: true,
-      items: [
-        {
-          icon: "mdi-apps",
-          title: "Top",
-          to: "/",
-        },
-        {
-          icon: "mdi-account",
-          title: "一般利用者情報一覧",
-          to: "/account",
-        },
-        {
-          icon: "mdi-api",
-          title: "API通信ログ一覧",
-          to: "/apidata",
-        },
-        {
-          icon: "mdi-bash",
-          title: "バッチ実行ログ一覧",
-          to: "/job",
-        },
-        {
-          icon: "mdi-pill",
-          title: "健康情報一覧",
-          to: "/healthinfo",
-        },
-        {
-          icon: "mdi-newspaper",
-          title: "お知らせ一覧",
-          to: "/news",
-        },
-        {
-          icon: "mdi-notebook",
-          title: "メモ一覧",
-          to: "/note",
-        },
-        {
-          icon: "mdi-notebook",
-          title: "問い合わせ一覧",
-          to: "/inquiry",
-        },
-      ],
-      miniVariant: false,
-      right: true,
-    };
-  },
-  computed: {
-    isDark: function () {
-      if (this.$isDarkTheme()) {
-        return "";
-      }
-      return "light-main";
-    },
-  },
-};
-</script>
+<script setup>
+import { computed, ref, watch } from "vue";
+import { useDisplay } from "vuetify";
 
-<style>
-.pushable {
-  cursor: pointer;
-}
-</style>
+const { width } = useDisplay();
+const mode = computed(() => {
+  if (width.value < 960) return "drawer";
+  return width.value < 1280 ? "rail" : "wide";
+});
+const mobile = computed(() => mode.value === "drawer");
+const expanded = ref(mode.value === "wide");
+const drawerOpen = computed(() => mobile.value && expanded.value);
+
+// 同じ幅区分でのリサイズでは、管理者が選んだ開閉状態を維持する。
+watch(mode, (value) => { expanded.value = value === "wide"; });
+</script>

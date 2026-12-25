@@ -17,7 +17,7 @@ test("local の管理 API でセッションを復元し、更新とログアウ
     true, false, "Lax", "/api/root",
   ]);
 
-  await page.getByRole("link", { name: "一般利用者情報一覧" }).click();
+  await page.getByRole("navigation", { name: "メインメニュー" }).getByRole("link", { name: "一般利用者" }).click();
   await expect(page).toHaveURL("/account");
   await page.reload();
   await expect(page.getByRole("row", { name: /before@example\.invalid/ })).toBeVisible();
@@ -40,6 +40,7 @@ test("local の管理 API でセッションを復元し、更新とログアウ
 
   await page.reload();
   await expect(page.getByRole("row", { name: /after@example\.invalid/ })).toBeVisible();
+  await page.getByRole("button", { name: "管理者メニュー" }).click();
   const logout = page.waitForResponse((r) => r.url() === api + "logout" && r.request().method() === "POST");
   await page.getByRole("button", { name: "ログアウト" }).click();
   expect((await logout).status()).toBe(204);

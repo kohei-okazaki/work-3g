@@ -1,6 +1,6 @@
 <template>
   <div>
-    <AppTitle icon="mdi-account" title="一般利用者情報一覧" />
+    <AppTitle icon="mdi-account-multiple-outline" title="一般利用者情報一覧" />
     <AppMessageError v-if="error.hasError" :data="error" />
     <v-row>
       <v-col>
@@ -9,7 +9,6 @@
           <v-card>
             <v-card-title>一般利用者情報更新</v-card-title>
             <v-divider></v-divider>
-            <br />
             <v-card-text>
               <v-row>
                 <v-col class="text-center" cols="12" sm="12">
@@ -76,6 +75,7 @@
             <v-btn
               small
               class="mx-1"
+              aria-label="一般利用者を編集"
               @click="openDashboardUserEditModal(item.seq_user_id)"
               v-if="isEntryShow"
             >

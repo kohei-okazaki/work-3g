@@ -1,6 +1,6 @@
 <template>
   <div>
-    <AppTitle icon="mdi-newspaper" title="お知らせ一覧" />
+    <AppTitle icon="mdi-bullhorn-outline" title="お知らせ一覧" />
     <AppMessageError v-if="error.hasError" :data="error" />
     <template v-if="isEntryShow">
       <NewsEntry @get-news="getNews" />
@@ -9,7 +9,6 @@
         <v-card>
           <v-card-title>お知らせ情報更新</v-card-title>
           <v-divider></v-divider>
-          <br />
           <v-card-text>
             <v-row>
               <v-col class="text-center" cols="12" sm="12">
@@ -99,6 +98,7 @@
             <v-btn
               small
               class="mx-1"
+              aria-label="お知らせを編集"
               @click="openNewsEditModal(item.seq_news_info_id)"
               v-if="isEntryShow"
             >
@@ -109,6 +109,7 @@
             <v-btn
               small
               class="mx-1"
+              aria-label="お知らせを削除"
               @click="openNewsDeleteModal(item.seq_news_info_id)"
             >
               <v-icon>mdi-delete</v-icon>

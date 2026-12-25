@@ -44,11 +44,11 @@ test("前月と翌月を年境界で切り替え、取得操作で選択中の�
     await clickButton(wrapper, "前月");
     expect(wrapper.get(".date").text()).toBe("2025/12");
     expect(wrapper.emitted("get-graph")).toBeUndefined();
-    await wrapper.get(".pushable").trigger("click");
+    await clickButton(wrapper, "最新の登録情報を取得");
 
     await clickButton(wrapper, "翌月");
     expect(wrapper.get(".date").text()).toBe("2026/01");
-    await wrapper.get(".pushable").trigger("click");
+    await clickButton(wrapper, "最新の登録情報を取得");
 
     expect(wrapper.emitted("get-graph")).toEqual([["202512"], ["202601"]]);
   } finally {

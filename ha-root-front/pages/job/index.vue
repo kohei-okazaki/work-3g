@@ -1,6 +1,6 @@
 <template>
   <div>
-    <AppTitle icon="mdi-bash" title="バッチ実行ログ一覧" />
+    <AppTitle icon="mdi-history" title="バッチ実行ログ一覧" />
     <AppMessageError v-if="error.hasError" :data="error" />
     <v-row v-if="isRefShow">
       <v-col>
@@ -101,11 +101,11 @@ export default {
      */
     getStatusColor: function (status) {
       if (status == "COMPLETED") {
-        return "green";
+        return "success";
       } else if (status == "FAILED") {
-        return "red";
+        return "error";
       }
-      return "gray";
+      return "on-surface-variant";
     },
     /**
      * 照会権限判定処理

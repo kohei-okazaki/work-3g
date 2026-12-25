@@ -98,7 +98,7 @@ test.for([apiLogs, jobLogs])("$labelの取得が拒否されるとエラーを�
   const wrapper = await mountLogList(log);
 
   expect(wrapper.get('[role="alert"]').text()).toBe(message);
-  expect(wrapper.get("tbody").text()).toContain("No data available");
+  expect(wrapper.get("tbody").text()).toContain("データはありません。");
   expect(wrapper.getComponent(AppLoading).props("loading")).toBe(false);
   expect(apiRequest).toHaveBeenCalledTimes(1);
 });
@@ -115,11 +115,11 @@ test("API通信ログはHTTPステータスを色で区別し、結果なしの�
 
   expect(rows).toHaveLength(4);
   expect(rows[0].getComponent(VChip).text()).toBe("200");
-  expect(rows[0].getComponent(VChip).props("color")).toBe("green");
+  expect(rows[0].getComponent(VChip).props("color")).toBe("success");
   expect(rows[1].getComponent(VChip).text()).toBe("400");
-  expect(rows[1].getComponent(VChip).props("color")).toBe("yellow");
+  expect(rows[1].getComponent(VChip).props("color")).toBe("warning");
   expect(rows[2].getComponent(VChip).text()).toBe("500");
-  expect(rows[2].getComponent(VChip).props("color")).toBe("red");
+  expect(rows[2].getComponent(VChip).props("color")).toBe("error");
   expect(rows[3].text()).toContain("応答待ちの通信");
   expect(rows[3].findComponent(VChip).exists()).toBe(false);
 });
@@ -199,11 +199,11 @@ test("バッチ実行ログは成功・失敗・実行中の状態と実行時�
   expect(rows[0].text()).toContain("日次集計");
   expect(rows[0].text()).toContain("2028/02/29 01:00:10");
   expect(rows[0].getComponent(VChip).text()).toBe("COMPLETED");
-  expect(rows[0].getComponent(VChip).props("color")).toBe("green");
+  expect(rows[0].getComponent(VChip).props("color")).toBe("success");
   expect(rows[1].getComponent(VChip).text()).toBe("FAILED");
-  expect(rows[1].getComponent(VChip).props("color")).toBe("red");
+  expect(rows[1].getComponent(VChip).props("color")).toBe("error");
   expect(rows[2].text()).toContain("2028/02/29 01:00:00");
   expect(rows[2].text()).not.toContain("2028/02/29 01:00:10");
   expect(rows[2].getComponent(VChip).text()).toBe("STARTED");
-  expect(rows[2].getComponent(VChip).props("color")).toBe("gray");
+  expect(rows[2].getComponent(VChip).props("color")).toBe("on-surface-variant");
 });

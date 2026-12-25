@@ -78,7 +78,7 @@ test("問い合わせが0件のときは一覧に空表示を出し、更新操�
   }).mockResolvedValueOnce(statusResponse());
   const wrapper = await mountInquiry(["01", "02"]);
 
-  expect(wrapper.get("tbody").text()).toContain("No data available");
+  expect(wrapper.get("tbody").text()).toContain("データはありません。");
   expect(wrapper.findComponent(VSelect).exists()).toBe(false);
   expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   expect(apiRequest.mock.calls.map(([request]) => [request.method, request.url])).toEqual([

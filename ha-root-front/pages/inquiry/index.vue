@@ -1,6 +1,6 @@
 <template>
   <div>
-    <AppTitle icon="mdi-notebook" title="問い合わせ一覧" />
+    <AppTitle icon="mdi-message-text-outline" title="問い合わせ一覧" />
     <AppMessageError v-if="error.hasError" :data="error" />
     <v-row v-if="isRefShow">
       <v-col>
@@ -14,6 +14,7 @@
             <v-btn
               small
               class="mx-1"
+              aria-label="問い合わせの詳細を表示"
               @click="openInquiryDetailModal(item.seq_inquiry_mng_id)"
               v-if="isRefShow"
             >
@@ -53,7 +54,6 @@
       <v-card>
         <v-card-title>問い合わせ内容</v-card-title>
         <v-divider></v-divider>
-        <br />
         <v-card-text>
           <v-row>
             <v-col class="text-center" cols="12" sm="12">

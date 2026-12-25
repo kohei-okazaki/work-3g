@@ -10,7 +10,6 @@
         <v-toolbar dark :color="color" dense flat>
           <v-toolbar-title class="white--text">{{ title }}</v-toolbar-title>
         </v-toolbar>
-        <br />
         <v-card-text>
           管理者サイトについての注意事項<br />
           推奨ブラウザは以下とする
@@ -27,7 +26,6 @@
           一度ログアウトし、再度ログインすること
           <v-divider></v-divider>
         </v-card-text>
-        <br />
         <v-card-actions class="pt-0">
           <v-spacer></v-spacer>
           <v-btn :color="color" @click="close">閉じる</v-btn>
@@ -47,7 +45,7 @@ export default {
       title: "管理者サイト注意事項",
       width: 600,
       height: 800,
-      color: "primary darken-1",
+      color: "primary",
       browsers: ["Chrome"],
     };
   },

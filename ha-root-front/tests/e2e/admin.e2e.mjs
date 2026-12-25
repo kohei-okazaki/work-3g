@@ -6,8 +6,9 @@ const apiBase = new URL(localEnvironment.api_base_url);
 const anonymousCsrf = "e2e-before-login";
 const signedInCsrf = "e2e-after-login";
 const credentials = { seq_login_id: "42", password: "e2e-fixture-password" };
+const defaultRoles = [{ value: "01", label: "照会" }, { value: "02", label: "登録" }];
 
-async function mockAdminApi(page, appOrigin, { rejectLogin = false } = {}) {
+async function mockAdminApi(page, appOrigin, { rejectLogin = false, roles = defaultRoles } = {}) {
   const cors = {
     "access-control-allow-origin": appOrigin,
     "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
@@ -51,9 +52,7 @@ async function mockAdminApi(page, appOrigin, { rejectLogin = false } = {}) {
     }
     if (path === "session") {
       return loggedIn
-        ? reply({ seq_login_id: "42", csrf_token: signedInCsrf, roles: [
-            { value: "01", label: "照会" }, { value: "02", label: "登録" },
-          ] })
+        ? reply({ seq_login_id: "42", csrf_token: signedInCsrf, roles })
         : reply({ csrf_token: anonymousCsrf, roles: [] }, 200, sessionCookie("anonymous"));
     }
     if (method === "POST" && (path === "login" || path === "user")) {
@@ -137,9 +136,20 @@ async function mockAdminApi(page, appOrigin, { rejectLogin = false } = {}) {
 }
 
 async function signIn(page) {
-  await page.getByLabel("ログインID").fill(credentials.seq_login_id);
+  await page.getByLabel("ログインID", { exact: true }).fill(credentials.seq_login_id);
   await page.getByLabel("パスワード", { exact: true }).fill(credentials.password);
   await page.getByRole("button", { name: "ログイン", exact: true }).click();
+}
+
+function mainMenu(page) {
+  return page.getByRole("navigation", { name: "メインメニュー" });
+}
+
+async function expectNoHorizontalScroll(page) {
+  await expect.poll(() => page.evaluate(() => {
+    const root = document.documentElement;
+    return root.scrollWidth - root.clientWidth;
+  })).toBe(0);
 }
 
 test("バッチ実行ログで30件目の起動引数を確認し最終ページへ移動できる", async ({ page, baseURL }) => {
@@ -147,7 +157,7 @@ test("バッチ実行ログで30件目の起動引数を確認し最終ページ
   await page.goto("/login");
   await signIn(page);
   await expect(page).toHaveURL("/");
-  await page.getByRole("link", { name: "バッチ実行ログ一覧" }).click();
+  await mainMenu(page).getByRole("link", { name: "バッチ実行ログ" }).click();
 
   const rows = page.locator("tbody tr");
   await expect(rows).toHaveCount(30);
@@ -175,7 +185,7 @@ test("未認証時はログインに誘導し、ログイン後は画面から�
   await expect(page).toHaveURL("/");
   expect(received[0]).toMatchObject({ method: "POST", path: "login", body: credentials });
   expect(await page.evaluate(() => localStorage.getItem("vuex"))).toBeNull();
-  await page.getByRole("link", { name: "一般利用者情報一覧" }).click();
+  await mainMenu(page).getByRole("link", { name: "一般利用者" }).click();
   await expect(page).toHaveURL("/account");
   await editDashboardUser(page);
   expect(received.filter(({ path }) => path.startsWith("dashboard_user"))).toEqual([
@@ -215,12 +225,160 @@ test("認証を拒否されたときはログイン画面にエラーを表示�
   const received = await mockAdminApi(page, new URL(baseURL).origin, { rejectLogin: true });
   await page.goto("/login");
 
-  await signIn(page);
+  await page.getByLabel("ログインID", { exact: true }).fill(credentials.seq_login_id);
+  const password = page.getByLabel("パスワード", { exact: true });
+  await password.fill(credentials.password);
+  await page.getByRole("button", { name: "パスワードを表示" }).press("Enter");
+  await expect(password).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "パスワードを隠す" }).press("Space");
+  await expect(password).toHaveAttribute("type", "password");
+  await password.press("Enter");
 
-  await expect(page.getByRole("alert").filter({ hasText: "401" })).toBeVisible();
+  const alert = page.getByRole("alert").filter({ hasText: "401" });
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText("ログインIDまたはパスワード");
+  await expect(password).toHaveValue("");
   await expect(page).toHaveURL("/login");
   await expect(page.getByRole("button", { name: "ログイン", exact: true })).toBeEnabled();
   expect(received.map(({ method, path }) => [method, path])).toEqual([["POST", "login"]]);
+});
+
+test("4分類のメニューを巡回すると選択中のリンクとパンくずが切り替わる", async ({ page, baseURL }) => {
+  await mockAdminApi(page, new URL(baseURL).origin);
+  await page.goto("/login");
+  await signIn(page);
+  const menu = mainMenu(page);
+  for (const category of ["概要", "運用管理", "データ管理", "システム"]) {
+    await expect(menu.getByText(category, { exact: true })).toBeVisible();
+  }
+  for (const [name, path] of [
+    ["問い合わせ", "/inquiry"],
+    ["お知らせ", "/news"],
+    ["メモ", "/note"],
+    ["一般利用者", "/account"],
+    ["健康情報", "/healthinfo"],
+    ["API通信ログ", "/apidata"],
+    ["バッチ実行ログ", "/job"],
+    ["運用概要", "/"],
+  ]) {
+    const link = menu.getByRole("link", { name, exact: true });
+    await link.click();
+    await expect(page).toHaveURL(path);
+    await expect(link).toHaveAttribute("aria-current", "page");
+    await expect(menu.locator('[aria-current="page"]')).toHaveCount(1);
+    await expect(page.getByRole("navigation", { name: /パンくず/ })).toContainText(name);
+  }
+});
+
+test("サイドバーは幅に応じて展開・縮小・ドロワーに切り替わり、キーで操作できる", async ({ page, baseURL }) => {
+  await mockAdminApi(page, new URL(baseURL).origin);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/login");
+  await signIn(page);
+  const menu = mainMenu(page);
+  const category = menu.getByText("運用管理", { exact: true });
+  const collapse = page.getByRole("button", { name: "サイドバーを縮小" });
+  const expand = page.getByRole("button", { name: "サイドバーを展開" });
+  await expect(category).toBeVisible();
+  await collapse.press("Enter");
+  await expect(category).toBeHidden();
+  await menu.getByRole("link", { name: "メモ", exact: true }).hover();
+  await expect(page.getByRole("tooltip").filter({ hasText: "メモ" })).toBeVisible();
+  await expand.click();
+  await expect(category).toBeVisible();
+
+  for (const width of [1279, 960]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(expand).toBeVisible();
+    await expect(category).toBeHidden();
+  }
+  await page.setViewportSize({ width: 959, height: 800 });
+  const open = page.getByRole("button", { name: "メニューを開く" });
+  await expect(menu).not.toBeInViewport();
+  await open.press("Enter");
+  await expect(category).toBeInViewport();
+  await expect(page.locator("#sidebar").getByRole("button", { name: "メニューを閉じる" })).toBeFocused();
+  await expect(page.locator("header")).toHaveJSProperty("inert", true);
+  await page.keyboard.press("Escape");
+  await expect(menu).not.toBeInViewport();
+  await expect(open).toBeFocused();
+
+  await page.setViewportSize({ width: 375, height: 760 });
+  await open.click();
+  await menu.getByRole("link", { name: "バッチ実行ログ" }).click();
+  await expect(page).toHaveURL("/job");
+  await expect(menu).not.toBeInViewport();
+  await expect(page.locator("tbody tr")).toHaveCount(30);
+  await expectNoHorizontalScroll(page);
+  await page.setViewportSize({ width: 600, height: 760 });
+  await expectNoHorizontalScroll(page);
+  const badge = page.getByText("LOCAL", { exact: true });
+  await expect(badge).toBeVisible();
+  expect(await badge.evaluate((element) => element.clientHeight)).toBeLessThan(32);
+});
+
+test("環境をログイン前後に表示し、テーマを再読み込み後も復元する", async ({ page, baseURL }) => {
+  await mockAdminApi(page, new URL(baseURL).origin);
+  await page.goto("/login");
+  const badge = page.getByText("LOCAL", { exact: true });
+  await expect(badge).toBeVisible();
+  await signIn(page);
+  await expect(page).toHaveURL("/");
+  await expect(badge).toBeVisible();
+  const dark = page.getByRole("button", { name: "ダークモードに切り替え" });
+  await dark.click();
+  await expect(page.locator(".v-application")).toHaveClass(/v-theme--dark/);
+  expect(await page.evaluate(() => localStorage.getItem("themeDark"))).toBe("true");
+  await page.reload();
+  await expect(page.locator(".v-application")).toHaveClass(/v-theme--dark/);
+  await mainMenu(page).getByRole("link", { name: "一般利用者" }).click();
+  await page.getByRole("button", { name: "一般利用者を編集" }).click();
+  const dialog = page.getByRole("dialog").filter({ hasText: "一般利用者情報更新" });
+  await expect(dialog.locator(".v-card")).toHaveClass(/v-theme--dark/);
+  await expect(dialog.getByRole("textbox", { name: "メールアドレス", exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "取消" }).click();
+  await expect(dialog).not.toBeVisible();
+  await page.getByRole("link", { name: "HA Admin", exact: true }).click();
+  await expect(page).toHaveURL("/");
+  await page.getByRole("button", { name: "ライトモードに切り替え" }).click();
+  await expect(page.locator(".v-application")).toHaveClass(/v-theme--light/);
+  expect(await page.evaluate(() => localStorage.getItem("themeDark"))).toBe("false");
+});
+
+test("権限不足時は集計を取得せず、本人の設定で権限を変更できない", async ({ page, baseURL }) => {
+  const received = await mockAdminApi(page, new URL(baseURL).origin, { roles: [] });
+  await page.goto("/login");
+  await signIn(page);
+  await expect(page.getByText("照会権限がありません。")).toBeVisible();
+  expect(received.map(({ path }) => path)).toEqual(["login"]);
+  await page.getByRole("button", { name: "管理者メニュー" }).press("Enter");
+  await page.getByRole("link", { name: "管理者設定" }).click();
+  await expect(page).toHaveURL("/user/edit/42");
+  await expect(page.getByLabel("ログインID", { exact: true })).toHaveValue("42");
+  await expect(page.getByRole("checkbox", { name: "照会" })).toBeDisabled();
+});
+
+test("スマートフォンで長い権限名を表示でき、セッション失効後はログインへ戻る", async ({ page, baseURL }) => {
+  const label = "LongRole".repeat(12);
+  await mockAdminApi(page, new URL(baseURL).origin, { roles: [{ value: "01", label }] });
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/login");
+  await expect(page.getByRole("link", { name: "管理者登録" })).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "管理者メニュー" }).click();
+  await expect(page.getByText(label)).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await page.keyboard.press("Escape");
+  await page.context().clearCookies({ name: "ROOTSESSION" });
+  const expired = page.waitForResponse((response) =>
+    response.url().startsWith(apiBase.href + "dashboard_user") && response.status() === 401,
+  );
+  await page.getByRole("button", { name: "メニューを開く" }).click();
+  await mainMenu(page).getByRole("link", { name: "一般利用者" }).click();
+  await expired;
+  await expect(page).toHaveURL("/login");
+  await expect(page.getByRole("button", { name: "管理者メニュー" })).toHaveCount(0);
 });
 
 test("再読み込みでセッションを復元し、ログアウト後は旧保存値でも保護画面に入れない", async ({ page, baseURL }) => {
@@ -231,6 +389,7 @@ test("再読み込みでセッションを復元し、ログアウト後は旧�
   const cookie = (await page.context().cookies(apiBase.href)).find((item) => item.name === "ROOTSESSION");
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/api/root" });
   await page.reload();
+  await page.getByRole("button", { name: "管理者メニュー" }).click();
   await expect(page.getByRole("button", { name: "ログアウト" })).toBeVisible();
   await page.getByRole("button", { name: "ログアウト" }).click();
   await expect(page).toHaveURL("/login");
@@ -253,7 +412,7 @@ test("各管理画面への直接アクセスで本人のセッションを復�
     ["/news", "お知らせ一覧", ["news"]],
     ["/note", "メモ一覧", ["note"]],
     ["/inquiry", "問い合わせ一覧", ["inquiry", "inquiry/status"]],
-    ["/user/edit/42", "ユーザ編集", ["user/42", "roles"]],
+    ["/user/edit/42", "管理者設定", ["user/42", "roles"]],
   ]) {
     await page.goto(path);
     await expect(page.locator("main")).toContainText(title);
@@ -275,7 +434,11 @@ test("各管理画面への直接アクセスで本人のセッションを復�
 
 test("ログイン前の登録にも匿名セッションと CSRF トークンを使用する", async ({ page, baseURL }) => {
   const received = await mockAdminApi(page, new URL(baseURL).origin);
+  await page.setViewportSize({ width: 375, height: 760 });
   await page.goto("/user/entry");
+  await expect(page.getByRole("heading", { name: "管理者登録" })).toBeVisible();
+  await expect(page.getByText("LOCAL", { exact: true })).toBeVisible();
+  await expectNoHorizontalScroll(page);
   await page.getByLabel("パスワード", { exact: true }).fill(credentials.password);
   await page.getByLabel("確認用パスワード", { exact: true }).fill(credentials.password);
   await page.getByRole("button", { name: "作成", exact: true }).click();

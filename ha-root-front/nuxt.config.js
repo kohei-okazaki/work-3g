@@ -1,12 +1,10 @@
 const nodeEnvironment = process.env.NODE_ENV;
 // APP_ENV はアプリの環境名です。指定値は local / dev を想定します。
 // NODE_ENV=production は Nuxt/Vite のビルドモードであり、アプリの環境名ではありません。
-const environment =
-  process.env.APP_ENV ||
-  (["local", "dev"].includes(nodeEnvironment)
-    ? nodeEnvironment
-    : "local");
-const envSet = require(`./env.${environment}.js`);
+const environment = process.env.APP_ENV ||
+  (["local", "dev"].includes(nodeEnvironment) ? nodeEnvironment : undefined);
+// 未指定時の API 接続先は従来どおり local とし、環境バッジは UNKNOWN にする。
+const envSet = require(`./env.${environment || "local"}.js`);
 const apiBaseURL = envSet.api_base_url;
 
 module.exports = defineNuxtConfig({
@@ -21,7 +19,8 @@ module.exports = defineNuxtConfig({
 
   app: {
     head: {
-      title: "健康管理サイト | Top",
+      htmlAttrs: { lang: "ja" },
+      title: "HA Admin",
       meta: [
         {
           charset: "utf-8",
@@ -46,9 +45,9 @@ module.exports = defineNuxtConfig({
   },
 
   css: [
-    "~/assets/baseLayout.css",
     "vuetify/styles",
     "@mdi/font/css/materialdesignicons.css",
+    "~/assets/baseLayout.css",
   ],
 
   components: true,
@@ -61,7 +60,7 @@ module.exports = defineNuxtConfig({
   runtimeConfig: {
     public: {
       apiBaseURL,
-      env: envSet,
+      env: environment ? envSet : { ...envSet, name: "unknown" },
     },
   },
 

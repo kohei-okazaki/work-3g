@@ -60,6 +60,7 @@ test("編集時はパスワード未指定を許可し、72文字を超えたら
   apiRequest.mockResolvedValueOnce({ data: { result: "0", roles } });
   const wrapper = await mountSuspended(UserEdit, {
     route: false,
+    attachTo: document.body,
     global: { stubs: { UserRetrieve: true } },
   });
   await wrapper.setData({ editUserForm: { passwordExpire: "2028-02-29" } });

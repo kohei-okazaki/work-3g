@@ -10,7 +10,7 @@ import { buttonByText, clickButton, inputByLabel } from "./form.mjs";
 const roles = [{ value: "01", label: "照会" }];
 
 async function mountLogin() {
-  return mountSuspended(Login, { route: false });
+  return mountSuspended(Login, { route: false, attachTo: document.body });
 }
 
 async function fillCredentials(wrapper) {
@@ -86,14 +86,15 @@ test("Cookie が使えずログイン後のセッションを確認できなけ�
 
 test("認証失敗を表示してログイン操作を再度行えるようにする", async ({ apiRequest }) => {
   apiRequest.mockRejectedValueOnce(Object.assign(new Error("HTTP 401"), {
-    config: { data: { password: "test-password" } },
+    config: { url: "login", data: { password: "test-password" } },
+    response: { status: 401 },
   }));
   const wrapper = await mountLogin();
   await fillCredentials(wrapper);
   await clickButton(wrapper, "ログイン");
 
-  expect(wrapper.get('[role="alert"]').text()).toContain("HTTP 401");
-  expect(wrapper.vm.error.message).toBe("HTTP 401");
+  expect(wrapper.get('[role="alert"]').text()).toBe("ログインIDまたはパスワードを確認してください。（401）");
+  expect(wrapper.text()).not.toContain("test-password");
   expect(inputByLabel(wrapper, "パスワード").element.value).toBe("");
   expect(apiRequest).toHaveBeenCalledTimes(1);
   expect(buttonByText(wrapper, "ログイン").element.disabled).toBe(false);
@@ -109,7 +110,10 @@ test("認証の応答を待つ間はログインを二重送信しない", async
 
   const button = buttonByText(wrapper, "ログイン");
   expect(button.element.disabled).toBe(true);
+  expect(button.find('[role="progressbar"]').exists()).toBe(true);
   await button.trigger("click");
+  await wrapper.get("form").trigger("submit");
+  await flushPromises();
   expect(apiRequest).toHaveBeenCalledTimes(1);
   expect(apiRequest.mock.lastCall[0]).toMatchObject({ method: "post", url: "login" });
   expect(replace).not.toHaveBeenCalled();

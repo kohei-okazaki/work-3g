@@ -1,64 +1,29 @@
 <template>
-  <v-card class="mt-4 mx-auto" max-width="400">
-    <v-sheet
-      class="v-sheet--offset mx-auto"
-      :color="color"
-      elevation="12"
-      max-width="calc(100% - 32px)"
-      rounded
+  <v-card class="monthly-graph">
+    <h2>{{ title }}</h2>
+    <p>{{ text }}</p>
+    <v-sparkline
       v-if="labels != null && labels.length > 1"
+      :labels="labels"
+      :model-value="values"
+      :color="color"
+      line-width="2"
+      padding="16"
+      smooth
     >
-      <v-sparkline
-        :labels="labels"
-        :model-value="values"
-        color="white"
-        line-width="2"
-        padding="16"
-        smooth
-        auto-draw
-      >
-        <template v-slot:label="item">
-          {{
-            new Date(item.value).getMonth() +
-            1 +
-            "/" +
-            new Date(item.value).getDate()
-          }}
-        </template>
-      </v-sparkline>
-    </v-sheet>
-
-    <v-card-text class="pt-0">
-      <div class="title font-weight-light mb-2">{{ title }}</div>
-      <div class="subheading font-weight-light grey--text">
-        {{ text }}
-      </div>
-      <br />
-      <v-row>
-        <v-col align="left"
-          ><v-btn variant="text" @click="subMonth"
-            ><v-icon>mdi-arrow-left-circle</v-icon>前月</v-btn
-          ></v-col
-        >
-        <v-col align="center">
-          <div class="date">
-            <b>{{ viewDate }}</b>
-          </div>
-        </v-col>
-        <v-col align="right"
-          ><v-btn variant="text" @click="addMonth"
-            >翌月<v-icon>mdi-arrow-right-circle</v-icon></v-btn
-          ></v-col
-        >
-      </v-row>
-      <v-divider class="my-2"></v-divider>
-      <div class="pushable" @click="getGraph">
-        <v-icon class="mr-2" small>mdi-reload</v-icon>
-        <span class="caption grey--text font-weight-light"
-          >最新の登録情報を取得</span
-        >
-      </div>
-    </v-card-text>
+      <template #label="{ value }">
+        {{ new Date(value).getMonth() + 1 }}/{{ new Date(value).getDate() }}
+      </template>
+    </v-sparkline>
+    <div class="month-controls">
+      <v-btn variant="text" prepend-icon="mdi-chevron-left" @click="subMonth">前月</v-btn>
+      <b class="date">{{ viewDate }}</b>
+      <v-btn variant="text" append-icon="mdi-chevron-right" @click="addMonth">翌月</v-btn>
+    </div>
+    <v-divider class="my-2" />
+    <v-btn variant="text" color="primary" prepend-icon="mdi-refresh" @click="getGraph">
+      最新の登録情報を取得
+    </v-btn>
   </v-card>
 </template>
 
@@ -118,11 +83,27 @@ export default {
 </script>
 
 <style scoped>
-.v-sheet--offset {
-  top: -24px;
-  position: relative;
+.monthly-graph {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  align-items: stretch;
 }
-.date {
-  margin-top: 7px;
+h2 { font-size: 17px; margin: 0; }
+p {
+  font-size: 13px;
+  margin: 4px 0 12px;
+  color: rgb(var(--v-theme-on-surface-variant));
+}
+.month-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+}
+@media (max-width: 599px) {
+  .monthly-graph { padding: 16px; }
+  .month-controls .v-btn { padding-inline: 10px; }
 }
 </style>

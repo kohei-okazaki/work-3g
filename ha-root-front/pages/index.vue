@@ -1,34 +1,31 @@
 <template>
   <div>
+    <AppTitle icon="mdi-view-dashboard-outline" title="運用概要" />
     <AppMessageError v-if="error.hasError" :data="error" />
-    <br />
-    <v-alert type="info" border="start" elevation="2" v-if="canRead && hasInquiryNotice">
-      <nuxt-link to="/inquiry" class="inquiry-link"
-        >問い合わせ通知があります</nuxt-link
-      >
+    <v-alert type="info" variant="tonal" class="mb-4" v-if="canRead && hasInquiryNotice">
+      <NuxtLink to="/inquiry" class="inquiry-link">問い合わせ通知があります</NuxtLink>
     </v-alert>
-    <br />
     <v-alert v-if="!canRead" type="info">照会権限がありません。</v-alert>
-    <v-row v-else justify="center" align="center">
-      <v-col cols="6" xs="12" sm="12" md="6">
+    <v-row v-else>
+      <v-col cols="12" md="6">
         <TopMonthlyGraph
           :error="error"
           :labels="dashboardUserLabels"
           :values="dashboardUserValues"
           title="ユーザ登録者数"
           text="下記年月に登録した全ユーザ数"
-          color="teal"
+          color="primary"
           @get-graph="getDashboardUserGraph"
         />
       </v-col>
-      <v-col cols="6" xs="12" sm="12" md="6">
+      <v-col cols="12" md="6">
         <TopMonthlyGraph
           :error="error"
           :labels="healthInfoLabels"
           :values="healthInfoValues"
           title="健康情報登録数"
           text="下記年月に登録した全ユーザの健康情報登録数"
-          color="cyan"
+          color="secondary"
           @get-graph="getHealthInfoGraph"
         />
       </v-col>
@@ -189,8 +186,5 @@ export default {
   color: inherit;
   text-decoration: underline;
   display: block;
-}
-.inquiry-alert {
-  background-color: #e0f7fa !important;
 }
 </style>

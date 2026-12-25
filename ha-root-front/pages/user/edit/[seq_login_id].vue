@@ -1,111 +1,124 @@
 <template>
   <div>
-    <AppTitle icon="mdi-account-edit" title="ユーザ編集" />
+    <AppTitle icon="mdi-account-cog-outline" title="管理者設定" />
     <AppMessageError v-if="error.hasError" :data="error" />
     <AppMessageSuccess v-if="apiResult.isSuccess" :data="apiResult" />
-    <v-row justify="center" align="center">
-      <v-col class="text-center" cols="12" sm="8" md="8">
-        <v-card>
-          <v-form ref="editForm">
-            <v-card-text>
+    <v-card>
+      <v-form ref="editForm" @submit.prevent="openUserEditModal">
+        <section>
+          <h2>基本情報</h2>
+          <div>
+            <div class="fields">
               <v-text-field
-                v-model="editUserForm.seqLoginId"
-                label="更新対象の管理者ユーザのログインID"
-                disabled
-                >{{ editUserForm.seqLoginId }}</v-text-field
-              >
-            </v-card-text>
-            <v-card-title>削除フラグ</v-card-title>
-            <v-card-text>
-              <v-switch
-                :label="!editUserForm.deleteFlag ? '削除しない' : '削除する'"
-                v-model="editUserForm.deleteFlag"
-              ></v-switch>
-            </v-card-text>
-
-            <v-card-title>パスワード</v-card-title>
-            <v-card-text>
-              <v-text-field
+                :model-value="editUserForm.seqLoginId"
+                label="ログインID"
+                autocomplete="username"
+                prepend-inner-icon="mdi-account-outline"
+                readonly
+              />
+              <div @keydown.esc="isDispCalendar = false">
+                <v-text-field
+                  v-model="editUserForm.passwordExpire"
+                  label="パスワード有効期限"
+                  placeholder="YYYY-MM-DD"
+                  :rules="[required]"
+                  clearable
+                  @click="isDispCalendar = !isDispCalendar"
+                >
+                  <template #append-inner>
+                    <v-btn
+                      type="button"
+                      variant="text"
+                      icon="mdi-calendar-month-outline"
+                      size="small"
+                      aria-label="有効期限のカレンダー"
+                      :aria-expanded="isDispCalendar"
+                      @click.stop="isDispCalendar = !isDispCalendar"
+                    />
+                  </template>
+                </v-text-field>
+                <div v-if="isDispCalendar" class="overflow-auto">
+                  <AppDatePicker
+                    v-model="editUserForm.passwordExpire"
+                    @update:model-value="isDispCalendar = false"
+                  />
+                </div>
+              </div>
+            </div>
+            <v-textarea
+              v-model="editUserForm.remarks"
+              label="備考"
+              rows="2"
+              hide-details="auto"
+              clearable
+            />
+          </div>
+        </section>
+        <section>
+          <h2>パスワード変更</h2>
+          <div>
+            <p class="mb-4">変更する場合のみ、現在のパスワードと15〜72文字の新しいパスワードを入力してください。</p>
+            <div class="fields">
+              <AppPasswordField
                 v-model="editUserForm.currentPassword"
                 label="現在のパスワード"
-                type="password"
                 autocomplete="current-password"
                 :rules="editUserForm.password ? [required, passwordLength] : []"
+                hide-details="auto"
                 clearable
               />
-              <v-text-field
+              <AppPasswordField
                 v-model="editUserForm.password"
                 label="更新後パスワード"
-                type="password"
                 autocomplete="new-password"
-                hint="変更する場合は現在のパスワードと、15〜72文字の新しいパスワードを入力してください"
-                persistent-hint
                 :rules="[newPassword]"
+                hide-details="auto"
                 clearable
               />
-            </v-card-text>
-
-            <v-card-title>パスワード有効期限</v-card-title>
-            <v-card-text>
-              <v-text-field
-                v-model="editUserForm.passwordExpire"
-                label="日付"
-                hint="年/月/日"
-                persistent-hint
-                @click="isDispCalendar = !isDispCalendar"
-                clearable
-                :rules="[required]"
-              ></v-text-field>
-              <template v-if="isDispCalendar">
-                <AppDatePicker
-                  v-model="editUserForm.passwordExpire"
-                  no-title
-                  @update:model-value="isDispCalendar = !isDispCalendar"
-                ></AppDatePicker>
-              </template>
-            </v-card-text>
-
-            <v-card-title>備考</v-card-title>
-            <v-card-text>
-              <v-textarea
-                v-model="editUserForm.remarks"
-                label="備考"
-                clearable
-                >{{ editUserForm.remarks }}</v-textarea
-              >
-            </v-card-text>
-
-            <v-card-title>権限</v-card-title>
-            <v-card-text>
+            </div>
+          </div>
+        </section>
+        <section aria-labelledby="role-title">
+          <h2 id="role-title">権限</h2>
+          <div>
+            <p v-if="!canEditRoles">権限を変更できるのは管理者権限を持つ場合のみです。</p>
+            <p v-else>権限を1つ以上選択してください。</p>
+            <div class="d-flex flex-wrap ga-4">
               <v-checkbox
+                v-for="role in roles"
+                :key="role.value"
                 v-model="userRoles"
-                :disabled="!$store.state.auth.roles.some((item) => item.value === '00')"
-                v-for="(role, i) in roles"
-                :key="i"
+                class="flex-grow-0"
+                :disabled="!canEditRoles"
                 :label="role.label"
                 :value="role.value"
                 :rules="[required]"
                 hide-details
-              ></v-checkbox>
-              <br />
-              <v-divider />
-            </v-card-text>
-            <v-card-actions>
-              <v-btn color="primary" @click="openUserEditModal">
-                <v-icon>mdi-comment-edit</v-icon>&ensp;更新
-              </v-btn>
-            </v-card-actions>
-          </v-form>
-        </v-card>
-        <ModalConfirmModal ref="confirm" />
-        <AppLoading :loading="loading" />
-        <UserRetrieve
-          :seqLoginId="editUserForm.seqLoginId"
-          @setRetrieveApiResult="setRetrieveApiResult"
-        />
-        <UserDataSave ref="userDataSave" />
-      </v-col>
-    </v-row>
+              />
+            </div>
+          </div>
+        </section>
+        <section class="align-center">
+          <h2>削除設定</h2>
+          <v-switch
+            v-model="editUserForm.deleteFlag"
+            label="この管理者を削除する"
+            color="error"
+            hide-details
+          />
+        </section>
+        <div class="actions d-flex justify-end">
+          <v-btn color="primary" type="submit" prepend-icon="mdi-check" :disabled="loading">更新</v-btn>
+        </div>
+      </v-form>
+    </v-card>
+    <ModalConfirmModal ref="confirm" />
+    <AppLoading :loading="loading" />
+    <UserRetrieve
+      :seqLoginId="editUserForm.seqLoginId"
+      @setRetrieveApiResult="setRetrieveApiResult"
+    />
+    <UserDataSave ref="userDataSave" />
   </div>
 </template>
 
@@ -149,13 +162,18 @@ export default {
       roles: [],
     };
   },
+  computed: {
+    canEditRoles() {
+      return this.$store.state.auth.roles.some((role) => role.value === "00");
+    },
+  },
   methods: {
     newPassword,
     passwordLength,
     /**
      * ユーザ更新確認モーダル表示
      */
-    async openUserEditModal() {
+    async openUserEditModal(event) {
       let validateResult = this.validate();
       if (validateResult != null) {
         // 妥当性チェックエラーの場合
@@ -163,12 +181,11 @@ export default {
         this.error.message = validateResult.message;
         return;
       }
-      if (!(await this.$isValidForm(this.$refs.editForm))) {
+      if (this.loading || !(await event).valid) {
         return;
       }
       if (
-        await this.$refs.confirm.open("ユーザ更新", "", {
-          color: "blue",
+        await this.$refs.confirm.open("ユーザ更新", "管理者設定を更新しますか？", {
           width: 400,
         })
       ) {
@@ -288,4 +305,54 @@ export default {
 };
 </script>
 
-<style scoped></style>
+<style scoped>
+section,
+.actions {
+  padding: 20px 24px;
+}
+
+section {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 16px;
+  border-bottom: 1px solid rgb(var(--v-theme-border));
+}
+
+h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+p {
+  margin: 0;
+  color: rgb(var(--v-theme-on-surface-variant));
+  font-size: 13px;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 839px) {
+  section,
+  .actions {
+    padding: 16px;
+  }
+
+  section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 599px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .actions > .v-btn {
+    width: 100%;
+  }
+}
+</style>
