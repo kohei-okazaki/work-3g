@@ -1,8 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="jp.co.ha.db.mapper.WorkoutSetMapper">
+
   <insert id="insert">
-    INSERT INTO WORKOUT_SET (SEQ_WORKOUT_ID, EXERCISE_NO, SET_NO, WEIGHT_KG, REPETITIONS, REST_SECONDS)
-    VALUES (#{workoutId}, #{exerciseNo}, #{setNo}, #{weightKg}, #{repetitions}, #{restSeconds})
+    INSERT INTO WORKOUT_SET (
+      SEQ_WORKOUT_ID,
+      EXERCISE_NO,
+      SET_NO,
+      WEIGHT_KG,
+      REPETITIONS,
+      REST_SECONDS
+    )
+    VALUES (
+      #{workoutId},
+      #{exerciseNo},
+      #{setNo},
+      #{weightKg},
+      #{repetitions},
+      #{restSeconds}
+    )
   </insert>
 </mapper>

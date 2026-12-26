@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="jp.co.ha.db.mapper.RootRoleMtMapper">
+
   <resultMap id="BaseResultMap" type="jp.co.ha.db.entity.RootRoleMt">
     <id column="SEQ_ROOT_ROLE_MT_ID" jdbcType="BIGINT" property="seqRootRoleMtId" />
     <result column="ROLE" jdbcType="VARCHAR" property="role" />
@@ -11,8 +12,16 @@
   </resultMap>
 
   <select id="findActive" resultMap="BaseResultMap">
-    SELECT SEQ_ROOT_ROLE_MT_ID, ROLE, ROLE_NAME, DELETE_FLAG, REG_DATE, UPDATE_DATE
-    FROM ROOT_ROLE_MT
-    WHERE DELETE_FLAG = FALSE
+    SELECT
+      SEQ_ROOT_ROLE_MT_ID,
+      ROLE,
+      ROLE_NAME,
+      DELETE_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    FROM
+      ROOT_ROLE_MT
+    WHERE
+      DELETE_FLAG = FALSE
   </select>
 </mapper>

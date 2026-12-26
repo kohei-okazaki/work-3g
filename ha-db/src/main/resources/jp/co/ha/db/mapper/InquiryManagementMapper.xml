@@ -3,18 +3,35 @@
 <mapper namespace="jp.co.ha.db.mapper.InquiryManagementMapper">
 
   <insert id="insert" parameterType="jp.co.ha.db.entity.InquiryManagement">
-    insert into INQUIRY_MANAGEMENT (SEQ_INQUIRY_MNG_ID, SEQ_USER_ID, S3_KEY,
-      INQUIRY_STATUS, INQUIRY_TYPE, TITLE,
-      DELETE_FLAG, REG_DATE, UPDATE_DATE,
-      RESPONDER_LOGIN_ID)
-    values (#{seqInquiryMngId,jdbcType=BIGINT}, #{seqUserId,jdbcType=BIGINT}, #{s3Key,jdbcType=VARCHAR},
-      #{inquiryStatus,jdbcType=VARCHAR}, #{inquiryType,jdbcType=VARCHAR}, #{title,jdbcType=VARCHAR},
-      #{deleteFlag,jdbcType=BIT}, #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP},
-      #{responderLoginId,jdbcType=BIGINT})
+    INSERT INTO INQUIRY_MANAGEMENT (
+      SEQ_INQUIRY_MNG_ID,
+      SEQ_USER_ID,
+      S3_KEY,
+      INQUIRY_STATUS,
+      INQUIRY_TYPE,
+      TITLE,
+      DELETE_FLAG,
+      REG_DATE,
+      UPDATE_DATE,
+      RESPONDER_LOGIN_ID
+    )
+    VALUES (
+      #{seqInquiryMngId,jdbcType=BIGINT},
+      #{seqUserId,jdbcType=BIGINT},
+      #{s3Key,jdbcType=VARCHAR},
+      #{inquiryStatus,jdbcType=VARCHAR},
+      #{inquiryType,jdbcType=VARCHAR},
+      #{title,jdbcType=VARCHAR},
+      #{deleteFlag,jdbcType=BIT},
+      #{regDate,jdbcType=TIMESTAMP},
+      #{updateDate,jdbcType=TIMESTAMP},
+      #{responderLoginId,jdbcType=BIGINT}
+    )
   </insert>
 
   <update id="updateByPrimaryKeySelective" parameterType="jp.co.ha.db.entity.InquiryManagement">
-    update INQUIRY_MANAGEMENT
+    UPDATE
+      INQUIRY_MANAGEMENT
     <set>
       <if test="seqUserId != null">
         SEQ_USER_ID = #{seqUserId,jdbcType=BIGINT},
@@ -44,7 +61,8 @@
         RESPONDER_LOGIN_ID = #{responderLoginId,jdbcType=BIGINT},
       </if>
     </set>
-    where SEQ_INQUIRY_MNG_ID = #{seqInquiryMngId,jdbcType=BIGINT}
+    WHERE
+      SEQ_INQUIRY_MNG_ID = #{seqInquiryMngId,jdbcType=BIGINT}
   </update>
 
   <resultMap id="DetailResultMap" type="jp.co.ha.db.dto.CompositeInquiry">
@@ -74,61 +92,93 @@
   </resultMap>
 
   <select id="findRecentActive" resultMap="RecentInquiryResultMap">
-    SELECT IM.SEQ_INQUIRY_MNG_ID, IM.TITLE, IM.INQUIRY_STATUS, SM.NAME AS INQUIRY_STATUS_NAME, IM.REG_DATE
-    FROM INQUIRY_MANAGEMENT IM
+    SELECT
+      IM.SEQ_INQUIRY_MNG_ID,
+      IM.TITLE,
+      IM.INQUIRY_STATUS,
+      SM.NAME AS INQUIRY_STATUS_NAME,
+      IM.REG_DATE
+    FROM
+      INQUIRY_MANAGEMENT IM
       LEFT JOIN INQUIRY_STATUS_MT SM
-        ON IM.INQUIRY_STATUS = SM.INQUIRY_STATUS AND SM.DELETE_FLAG = FALSE
-    WHERE IM.DELETE_FLAG = FALSE
-    ORDER BY IM.REG_DATE DESC, IM.SEQ_INQUIRY_MNG_ID DESC
-    LIMIT #{limit}
+        ON IM.INQUIRY_STATUS = SM.INQUIRY_STATUS
+        AND SM.DELETE_FLAG = FALSE
+    WHERE
+      IM.DELETE_FLAG = FALSE
+    ORDER BY
+      IM.REG_DATE DESC,
+      IM.SEQ_INQUIRY_MNG_ID DESC
+    LIMIT
+      #{limit}
   </select>
 
   <select id="countActive" resultType="long">
-    SELECT COUNT(*)
-    FROM INQUIRY_MANAGEMENT
-    WHERE DELETE_FLAG = FALSE
-    <if test="seqInquiryMngId != null">AND SEQ_INQUIRY_MNG_ID = #{seqInquiryMngId}</if>
+    SELECT
+      COUNT(*)
+    FROM
+      INQUIRY_MANAGEMENT
+    WHERE
+      DELETE_FLAG = FALSE
+      <if test="seqInquiryMngId != null">
+        AND SEQ_INQUIRY_MNG_ID = #{seqInquiryMngId}
+      </if>
   </select>
 
   <select id="countActiveByStatuses" resultType="long">
-    SELECT COUNT(*)
-    FROM INQUIRY_MANAGEMENT
-    WHERE DELETE_FLAG = FALSE
-    <choose>
-      <when test="statuses != null and !statuses.isEmpty()">
-        AND INQUIRY_STATUS IN
-        <foreach item="status" collection="statuses" open="(" separator="," close=")">#{status}</foreach>
-      </when>
-      <otherwise>AND 1 = 0</otherwise>
-    </choose>
+    SELECT
+      COUNT(*)
+    FROM
+      INQUIRY_MANAGEMENT
+    WHERE
+      DELETE_FLAG = FALSE
+      <choose>
+        <when test="statuses != null and !statuses.isEmpty()">
+          AND INQUIRY_STATUS IN
+          <foreach item="status" collection="statuses" open="(" separator="," close=")">
+            #{status}
+          </foreach>
+        </when>
+        <otherwise>
+          AND 1 = 0
+        </otherwise>
+      </choose>
   </select>
 
   <select id="findActiveDetails" resultMap="DetailResultMap">
     SELECT
-      IM.SEQ_INQUIRY_MNG_ID
-      , IM.SEQ_USER_ID
-      , IM.RESPONDER_LOGIN_ID
-      , IM.INQUIRY_STATUS AS INQUIRY_STATUS
-      , SM.NAME AS INQUIRY_STATUS_NAME
-      , IM.INQUIRY_TYPE AS INQUIRY_TYPE
-      , TM.NAME AS INQUIRY_TYPE_NAME
-      , IM.TITLE
-      , IM.S3_KEY
-      , IM.REG_DATE
-      , IM.UPDATE_DATE
+      IM.SEQ_INQUIRY_MNG_ID,
+      IM.SEQ_USER_ID,
+      IM.RESPONDER_LOGIN_ID,
+      IM.INQUIRY_STATUS AS INQUIRY_STATUS,
+      SM.NAME AS INQUIRY_STATUS_NAME,
+      IM.INQUIRY_TYPE AS INQUIRY_TYPE,
+      TM.NAME AS INQUIRY_TYPE_NAME,
+      IM.TITLE,
+      IM.S3_KEY,
+      IM.REG_DATE,
+      IM.UPDATE_DATE
     FROM
       INQUIRY_MANAGEMENT IM
       LEFT OUTER JOIN INQUIRY_STATUS_MT SM
-        ON (IM.INQUIRY_STATUS = SM.INQUIRY_STATUS AND SM.DELETE_FLAG = FALSE)
+        ON (
+          IM.INQUIRY_STATUS = SM.INQUIRY_STATUS
+          AND SM.DELETE_FLAG = FALSE
+        )
       LEFT OUTER JOIN INQUIRY_TYPE_MT TM
-        ON (IM.INQUIRY_TYPE = TM.INQUIRY_TYPE AND TM.DELETE_FLAG = FALSE)
+        ON (
+          IM.INQUIRY_TYPE = TM.INQUIRY_TYPE
+          AND TM.DELETE_FLAG = FALSE
+        )
     WHERE
-      IM.DELETE_FLAG = false
+      IM.DELETE_FLAG = FALSE
     <if test="option != null and (option.pageable != null or !option.orderBy.isEmpty())">
-      ORDER BY ${@jp.co.ha.db.condition.SortColumns@INQUIRY_MANAGEMENT.joinedOrderBy(option.orderBy, option.pageable != null)}
+      ORDER BY
+        ${@jp.co.ha.db.condition.SortColumns@INQUIRY_MANAGEMENT.joinedOrderBy(option.orderBy, option.pageable != null)}
     </if>
     <if test="option != null and option.pageable != null">
-      LIMIT #{option.pageable.offset}, #{option.pageable.pageSize}
+      LIMIT
+        #{option.pageable.offset},
+        #{option.pageable.pageSize}
     </if>
   </select>
 </mapper>

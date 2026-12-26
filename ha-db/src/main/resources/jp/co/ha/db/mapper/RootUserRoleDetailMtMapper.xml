@@ -1,16 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="jp.co.ha.db.mapper.RootUserRoleDetailMtMapper">
+
   <delete id="deleteByRoleManagementId">
-    DELETE FROM ROOT_USER_ROLE_DETAIL_MT
-    WHERE SEQ_ROOT_USER_ROLE_MNG_MT_ID = #{seqRootUserRoleMngMtId,jdbcType=BIGINT}
+    DELETE FROM
+      ROOT_USER_ROLE_DETAIL_MT
+    WHERE
+      SEQ_ROOT_USER_ROLE_MNG_MT_ID = #{seqRootUserRoleMngMtId,jdbcType=BIGINT}
   </delete>
+
   <insert id="insert" parameterType="jp.co.ha.db.entity.RootUserRoleDetailMt">
-    insert into ROOT_USER_ROLE_DETAIL_MT (SEQ_ROOT_USER_ROLE_DETAIL_MT_ID, SEQ_ROOT_USER_ROLE_MNG_MT_ID, 
-      SEQ_ROOT_ROLE_MT_ID, REG_DATE, UPDATE_DATE
-      )
-    values (#{seqRootUserRoleDetailMtId,jdbcType=BIGINT}, #{seqRootUserRoleMngMtId,jdbcType=BIGINT}, 
-      #{seqRootRoleMtId,jdbcType=BIGINT}, #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP}
-      )
+    INSERT INTO ROOT_USER_ROLE_DETAIL_MT (
+      SEQ_ROOT_USER_ROLE_DETAIL_MT_ID,
+      SEQ_ROOT_USER_ROLE_MNG_MT_ID,
+      SEQ_ROOT_ROLE_MT_ID,
+      REG_DATE,
+      UPDATE_DATE
+    )
+    VALUES (
+      #{seqRootUserRoleDetailMtId,jdbcType=BIGINT},
+      #{seqRootUserRoleMngMtId,jdbcType=BIGINT},
+      #{seqRootRoleMtId,jdbcType=BIGINT},
+      #{regDate,jdbcType=TIMESTAMP},
+      #{updateDate,jdbcType=TIMESTAMP}
+    )
   </insert>
 </mapper>

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="jp.co.ha.db.mapper.UserRecoveryTokenMapper">
+
   <resultMap id="BaseResultMap" type="jp.co.ha.db.entity.UserRecoveryToken">
     <id column="SEQ_USER_RECOVERY_TOKEN_ID" jdbcType="BIGINT" property="seqUserRecoveryTokenId" />
     <result column="SEQ_USER_ID" jdbcType="BIGINT" property="seqUserId" />
@@ -12,12 +13,24 @@
   </resultMap>
 
   <insert id="insert" parameterType="jp.co.ha.db.entity.UserRecoveryToken">
-    insert into USER_RECOVERY_TOKEN (SEQ_USER_RECOVERY_TOKEN_ID, SEQ_USER_ID,
-      TOKEN, TOKEN_CREATE_DATE, DELETE_FLAG,
-      REG_DATE, UPDATE_DATE)
-    values (#{seqUserRecoveryTokenId,jdbcType=BIGINT}, #{seqUserId,jdbcType=BIGINT},
-      #{token,jdbcType=VARCHAR}, #{tokenCreateDate,jdbcType=TIMESTAMP}, #{deleteFlag,jdbcType=BIT},
-      #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP})
+    INSERT INTO USER_RECOVERY_TOKEN (
+      SEQ_USER_RECOVERY_TOKEN_ID,
+      SEQ_USER_ID,
+      TOKEN,
+      TOKEN_CREATE_DATE,
+      DELETE_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    )
+    VALUES (
+      #{seqUserRecoveryTokenId,jdbcType=BIGINT},
+      #{seqUserId,jdbcType=BIGINT},
+      #{token,jdbcType=VARCHAR},
+      #{tokenCreateDate,jdbcType=TIMESTAMP},
+      #{deleteFlag,jdbcType=BIT},
+      #{regDate,jdbcType=TIMESTAMP},
+      #{updateDate,jdbcType=TIMESTAMP}
+    )
   </insert>
 
   <resultMap id="token" type="jp.co.ha.db.dto.RecoveryToken">
@@ -31,56 +44,132 @@
   </resultMap>
 
   <select id="findActiveByUserAndToken" resultMap="BaseResultMap">
-    SELECT SEQ_USER_RECOVERY_TOKEN_ID, SEQ_USER_ID, TOKEN, TOKEN_CREATE_DATE, DELETE_FLAG, REG_DATE,
-    UPDATE_DATE
-    FROM USER_RECOVERY_TOKEN
-    WHERE DELETE_FLAG = FALSE
-    AND SEQ_USER_ID = #{seqUserId} AND TOKEN = #{token}
-    AND TOKEN_CREATE_DATE &gt; #{issuedAfter}
-    LIMIT 1
+    SELECT
+      SEQ_USER_RECOVERY_TOKEN_ID,
+      SEQ_USER_ID,
+      TOKEN,
+      TOKEN_CREATE_DATE,
+      DELETE_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    FROM
+      USER_RECOVERY_TOKEN
+    WHERE
+      DELETE_FLAG = FALSE
+      AND SEQ_USER_ID = #{seqUserId}
+      AND TOKEN = #{token}
+      AND TOKEN_CREATE_DATE &gt; #{issuedAfter}
+    LIMIT
+      1
   </select>
 
   <insert id="insertToken">
-    INSERT INTO USER_RECOVERY_TOKEN
-      (SEQ_USER_ID, TOKEN_DIGEST, TOKEN_CREATE_DATE, EXPIRES_AT, ISSUED_RECOVERY_VERSION,
-       ISSUED_MAIL_FINGERPRINT, REG_DATE, UPDATE_DATE)
-    VALUES (#{userId}, #{digest}, #{issuedAt}, TIMESTAMPADD(HOUR, 1, UTC_TIMESTAMP(6)),
-            #{version}, #{addressFingerprint}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    INSERT INTO USER_RECOVERY_TOKEN (
+      SEQ_USER_ID,
+      TOKEN_DIGEST,
+      TOKEN_CREATE_DATE,
+      EXPIRES_AT,
+      ISSUED_RECOVERY_VERSION,
+      ISSUED_MAIL_FINGERPRINT,
+      REG_DATE,
+      UPDATE_DATE
+    )
+    VALUES (
+      #{userId},
+      #{digest},
+      #{issuedAt},
+      TIMESTAMPADD(HOUR, 1, UTC_TIMESTAMP(6)),
+      #{version},
+      #{addressFingerprint},
+      CURRENT_TIMESTAMP,
+      CURRENT_TIMESTAMP
+    )
   </insert>
 
   <select id="findValidTokenByDigest" resultMap="token">
-    SELECT SEQ_USER_RECOVERY_TOKEN_ID, SEQ_USER_ID, ISSUED_RECOVERY_VERSION,
-           ISSUED_MAIL_FINGERPRINT, EXPIRES_AT
-    FROM USER_RECOVERY_TOKEN WHERE TOKEN_DIGEST IS NOT NULL AND CONSUMED_AT IS NULL AND DELETE_FLAG = FALSE
-    AND TOKEN_DIGEST = #{digest} AND SEQ_USER_ID = #{userId} AND EXPIRES_AT &gt; UTC_TIMESTAMP(6)
+    SELECT
+      SEQ_USER_RECOVERY_TOKEN_ID,
+      SEQ_USER_ID,
+      ISSUED_RECOVERY_VERSION,
+      ISSUED_MAIL_FINGERPRINT,
+      EXPIRES_AT
+    FROM
+      USER_RECOVERY_TOKEN
+    WHERE
+      TOKEN_DIGEST IS NOT NULL
+      AND CONSUMED_AT IS NULL
+      AND DELETE_FLAG = FALSE
+      AND TOKEN_DIGEST = #{digest}
+      AND SEQ_USER_ID = #{userId}
+      AND EXPIRES_AT &gt; UTC_TIMESTAMP(6)
   </select>
 
   <select id="findValidToken" resultMap="token">
-    SELECT SEQ_USER_RECOVERY_TOKEN_ID, SEQ_USER_ID, ISSUED_RECOVERY_VERSION,
-           ISSUED_MAIL_FINGERPRINT, EXPIRES_AT
-    FROM USER_RECOVERY_TOKEN WHERE TOKEN_DIGEST IS NOT NULL AND CONSUMED_AT IS NULL AND DELETE_FLAG = FALSE
-    AND SEQ_USER_RECOVERY_TOKEN_ID = #{tokenId} AND EXPIRES_AT &gt; UTC_TIMESTAMP(6)
+    SELECT
+      SEQ_USER_RECOVERY_TOKEN_ID,
+      SEQ_USER_ID,
+      ISSUED_RECOVERY_VERSION,
+      ISSUED_MAIL_FINGERPRINT,
+      EXPIRES_AT
+    FROM
+      USER_RECOVERY_TOKEN
+    WHERE
+      TOKEN_DIGEST IS NOT NULL
+      AND CONSUMED_AT IS NULL
+      AND DELETE_FLAG = FALSE
+      AND SEQ_USER_RECOVERY_TOKEN_ID = #{tokenId}
+      AND EXPIRES_AT &gt; UTC_TIMESTAMP(6)
   </select>
 
   <select id="lockToken" resultMap="token">
-    SELECT SEQ_USER_RECOVERY_TOKEN_ID, SEQ_USER_ID, ISSUED_RECOVERY_VERSION,
-           ISSUED_MAIL_FINGERPRINT, EXPIRES_AT
-    FROM USER_RECOVERY_TOKEN WHERE TOKEN_DIGEST IS NOT NULL AND CONSUMED_AT IS NULL AND DELETE_FLAG = FALSE
-    AND SEQ_USER_RECOVERY_TOKEN_ID = #{tokenId} FOR UPDATE
+    SELECT
+      SEQ_USER_RECOVERY_TOKEN_ID,
+      SEQ_USER_ID,
+      ISSUED_RECOVERY_VERSION,
+      ISSUED_MAIL_FINGERPRINT,
+      EXPIRES_AT
+    FROM
+      USER_RECOVERY_TOKEN
+    WHERE
+      TOKEN_DIGEST IS NOT NULL
+      AND CONSUMED_AT IS NULL
+      AND DELETE_FLAG = FALSE
+      AND SEQ_USER_RECOVERY_TOKEN_ID = #{tokenId}
+    FOR UPDATE
   </select>
 
   <update id="consumeToken">
-    UPDATE USER_RECOVERY_TOKEN SET CONSUMED_AT = UTC_TIMESTAMP(6), UPDATE_DATE = CURRENT_TIMESTAMP
-    WHERE SEQ_USER_RECOVERY_TOKEN_ID = #{tokenId} AND SEQ_USER_ID = #{userId}
-      AND TOKEN_DIGEST IS NOT NULL AND CONSUMED_AT IS NULL AND DELETE_FLAG = FALSE AND EXPIRES_AT &gt; UTC_TIMESTAMP(6)
+    UPDATE
+      USER_RECOVERY_TOKEN
+    SET
+      CONSUMED_AT = UTC_TIMESTAMP(6),
+      UPDATE_DATE = CURRENT_TIMESTAMP
+    WHERE
+      SEQ_USER_RECOVERY_TOKEN_ID = #{tokenId}
+      AND SEQ_USER_ID = #{userId}
+      AND TOKEN_DIGEST IS NOT NULL
+      AND CONSUMED_AT IS NULL
+      AND DELETE_FLAG = FALSE
+      AND EXPIRES_AT &gt; UTC_TIMESTAMP(6)
   </update>
 
   <update id="revokeUnsentToken">
-    UPDATE USER_RECOVERY_TOKEN SET DELETE_FLAG = TRUE, UPDATE_DATE = CURRENT_TIMESTAMP
-    WHERE TOKEN_DIGEST = #{digest} AND CONSUMED_AT IS NULL
+    UPDATE
+      USER_RECOVERY_TOKEN
+    SET
+      DELETE_FLAG = TRUE,
+      UPDATE_DATE = CURRENT_TIMESTAMP
+    WHERE
+      TOKEN_DIGEST = #{digest}
+      AND CONSUMED_AT IS NULL
   </update>
 
   <delete id="deleteExpiredTokens">
-    DELETE FROM USER_RECOVERY_TOKEN WHERE EXPIRES_AT &lt;= UTC_TIMESTAMP(6) LIMIT 100
+    DELETE FROM
+      USER_RECOVERY_TOKEN
+    WHERE
+      EXPIRES_AT &lt;= UTC_TIMESTAMP(6)
+    LIMIT
+      100
   </delete>
 </mapper>

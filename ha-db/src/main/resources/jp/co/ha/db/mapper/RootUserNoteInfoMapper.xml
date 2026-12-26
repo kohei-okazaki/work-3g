@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="jp.co.ha.db.mapper.RootUserNoteInfoMapper">
+
   <resultMap id="BaseResultMap" type="jp.co.ha.db.entity.RootUserNoteInfo">
     <id column="SEQ_ROOT_USER_NOTE_INFO_ID" jdbcType="BIGINT" property="seqRootUserNoteInfoId" />
     <result column="SEQ_ROOT_LOGIN_INFO_ID" jdbcType="BIGINT" property="seqRootLoginInfoId" />
@@ -12,16 +13,29 @@
   </resultMap>
 
   <insert id="insert" parameterType="jp.co.ha.db.entity.RootUserNoteInfo" useGeneratedKeys="true" keyProperty="seqRootUserNoteInfoId">
-    insert into ROOT_USER_NOTE_INFO (SEQ_ROOT_USER_NOTE_INFO_ID, SEQ_ROOT_LOGIN_INFO_ID,
-      TITLE, S3_KEY, DELETE_FLAG,
-      REG_DATE, UPDATE_DATE)
-    values (#{seqRootUserNoteInfoId,jdbcType=BIGINT}, #{seqRootLoginInfoId,jdbcType=BIGINT},
-      #{title,jdbcType=VARCHAR}, #{s3Key,jdbcType=VARCHAR}, #{deleteFlag,jdbcType=BIT},
-      #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP})
+    INSERT INTO ROOT_USER_NOTE_INFO (
+      SEQ_ROOT_USER_NOTE_INFO_ID,
+      SEQ_ROOT_LOGIN_INFO_ID,
+      TITLE,
+      S3_KEY,
+      DELETE_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    )
+    VALUES (
+      #{seqRootUserNoteInfoId,jdbcType=BIGINT},
+      #{seqRootLoginInfoId,jdbcType=BIGINT},
+      #{title,jdbcType=VARCHAR},
+      #{s3Key,jdbcType=VARCHAR},
+      #{deleteFlag,jdbcType=BIT},
+      #{regDate,jdbcType=TIMESTAMP},
+      #{updateDate,jdbcType=TIMESTAMP}
+    )
   </insert>
 
   <update id="updateByPrimaryKeySelective" parameterType="jp.co.ha.db.entity.RootUserNoteInfo">
-    update ROOT_USER_NOTE_INFO
+    UPDATE
+      ROOT_USER_NOTE_INFO
     <set>
       <if test="seqRootLoginInfoId != null">
         SEQ_ROOT_LOGIN_INFO_ID = #{seqRootLoginInfoId,jdbcType=BIGINT},
@@ -42,35 +56,60 @@
         UPDATE_DATE = #{updateDate,jdbcType=TIMESTAMP},
       </if>
     </set>
-    where SEQ_ROOT_USER_NOTE_INFO_ID = #{seqRootUserNoteInfoId,jdbcType=BIGINT}
+    WHERE
+      SEQ_ROOT_USER_NOTE_INFO_ID = #{seqRootUserNoteInfoId,jdbcType=BIGINT}
   </update>
 
   <select id="countActive" resultType="long">
-    SELECT COUNT(*)
-    FROM ROOT_USER_NOTE_INFO
-    WHERE DELETE_FLAG = FALSE
-    <if test="seqRootLoginInfoId != null">AND SEQ_ROOT_LOGIN_INFO_ID = #{seqRootLoginInfoId}</if>
+    SELECT
+      COUNT(*)
+    FROM
+      ROOT_USER_NOTE_INFO
+    WHERE
+      DELETE_FLAG = FALSE
+      <if test="seqRootLoginInfoId != null">
+        AND SEQ_ROOT_LOGIN_INFO_ID = #{seqRootLoginInfoId}
+      </if>
   </select>
 
   <select id="findActiveById" resultMap="BaseResultMap">
-    SELECT SEQ_ROOT_USER_NOTE_INFO_ID, SEQ_ROOT_LOGIN_INFO_ID, TITLE, S3_KEY, DELETE_FLAG, REG_DATE,
-    UPDATE_DATE
-    FROM ROOT_USER_NOTE_INFO
-    WHERE DELETE_FLAG = FALSE
-    AND SEQ_ROOT_USER_NOTE_INFO_ID = #{seqRootUserNoteInfoId}
+    SELECT
+      SEQ_ROOT_USER_NOTE_INFO_ID,
+      SEQ_ROOT_LOGIN_INFO_ID,
+      TITLE,
+      S3_KEY,
+      DELETE_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    FROM
+      ROOT_USER_NOTE_INFO
+    WHERE
+      DELETE_FLAG = FALSE
+      AND SEQ_ROOT_USER_NOTE_INFO_ID = #{seqRootUserNoteInfoId}
   </select>
 
   <select id="findActiveByLoginId" resultMap="BaseResultMap">
-    SELECT SEQ_ROOT_USER_NOTE_INFO_ID, SEQ_ROOT_LOGIN_INFO_ID, TITLE, S3_KEY, DELETE_FLAG, REG_DATE,
-    UPDATE_DATE
-    FROM ROOT_USER_NOTE_INFO
-    WHERE DELETE_FLAG = FALSE
-    AND SEQ_ROOT_LOGIN_INFO_ID = #{seqRootLoginInfoId}
+    SELECT
+      SEQ_ROOT_USER_NOTE_INFO_ID,
+      SEQ_ROOT_LOGIN_INFO_ID,
+      TITLE,
+      S3_KEY,
+      DELETE_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    FROM
+      ROOT_USER_NOTE_INFO
+    WHERE
+      DELETE_FLAG = FALSE
+      AND SEQ_ROOT_LOGIN_INFO_ID = #{seqRootLoginInfoId}
     <if test="option != null and (option.pageable != null or !option.orderBy.isEmpty())">
-      ORDER BY ${@jp.co.ha.db.condition.SortColumns@ROOT_USER_NOTE_INFO.orderBy(option.orderBy, option.pageable != null)}
+      ORDER BY
+        ${@jp.co.ha.db.condition.SortColumns@ROOT_USER_NOTE_INFO.orderBy(option.orderBy, option.pageable != null)}
     </if>
     <if test="option != null and option.pageable != null">
-      LIMIT #{option.pageable.offset}, #{option.pageable.pageSize}
+      LIMIT
+        #{option.pageable.offset},
+        #{option.pageable.pageSize}
     </if>
   </select>
 </mapper>

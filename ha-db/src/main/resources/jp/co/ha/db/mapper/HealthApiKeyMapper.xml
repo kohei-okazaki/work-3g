@@ -1,47 +1,101 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="jp.co.ha.db.mapper.HealthApiKeyMapper">
+
   <insert id="insert">
-    INSERT INTO HEALTH_API_KEY (KEY_DIGEST, SEQ_USER_ID, RECOVERY_VERSION, WORKOUT_ALLOWED, EXTERNAL_KEY, EXPIRES_AT)
-    SELECT #{digest}, SEQ_USER_ID, RECOVERY_VERSION, #{workoutAllowed},
-    <choose>
-      <when test="external">TRUE, UTC_TIMESTAMP(6) + INTERVAL 90 DAY</when>
-      <otherwise>NULL, UTC_TIMESTAMP(6) + INTERVAL 60 SECOND</otherwise>
-    </choose>
-    FROM DASHBOARD_USER_INFO WHERE SEQ_USER_ID = #{userId} AND DELETE_FLAG = FALSE
+    INSERT INTO HEALTH_API_KEY (
+      KEY_DIGEST,
+      SEQ_USER_ID,
+      RECOVERY_VERSION,
+      WORKOUT_ALLOWED,
+      EXTERNAL_KEY,
+      EXPIRES_AT
+    )
+    SELECT
+      #{digest},
+      SEQ_USER_ID,
+      RECOVERY_VERSION,
+      #{workoutAllowed},
+      <choose>
+        <when test="external">
+          TRUE,
+          UTC_TIMESTAMP(6) + INTERVAL 90 DAY
+        </when>
+        <otherwise>
+          NULL,
+          UTC_TIMESTAMP(6) + INTERVAL 60 SECOND
+        </otherwise>
+      </choose>
+    FROM
+      DASHBOARD_USER_INFO
+    WHERE
+      SEQ_USER_ID = #{userId}
+      AND DELETE_FLAG = FALSE
   </insert>
 
   <select id="findWorkoutDigest" resultType="string" useCache="false" flushCache="true">
-    SELECT HEX(K.KEY_DIGEST)
-    FROM HEALTH_API_KEY K
-    JOIN DASHBOARD_USER_INFO U ON U.SEQ_USER_ID = K.SEQ_USER_ID AND U.RECOVERY_VERSION = K.RECOVERY_VERSION
-    WHERE K.SEQ_USER_ID = #{userId} AND U.DELETE_FLAG = FALSE
-      AND K.EXTERNAL_KEY = TRUE AND K.WORKOUT_ALLOWED = TRUE AND K.EXPIRES_AT &gt; UTC_TIMESTAMP(6)
+    SELECT
+      HEX(K.KEY_DIGEST)
+    FROM
+      HEALTH_API_KEY K
+      JOIN DASHBOARD_USER_INFO U
+        ON U.SEQ_USER_ID = K.SEQ_USER_ID
+        AND U.RECOVERY_VERSION = K.RECOVERY_VERSION
+    WHERE
+      K.SEQ_USER_ID = #{userId}
+      AND U.DELETE_FLAG = FALSE
+      AND K.EXTERNAL_KEY = TRUE
+      AND K.WORKOUT_ALLOWED = TRUE
+      AND K.EXPIRES_AT &gt; UTC_TIMESTAMP(6)
   </select>
 
   <sql id="activeOwner">
-    SEQ_USER_ID = #{userId} AND EXPIRES_AT &gt; UTC_TIMESTAMP(6)
+    SEQ_USER_ID = #{userId}
+    AND EXPIRES_AT &gt; UTC_TIMESTAMP(6)
     AND RECOVERY_VERSION = (
-      SELECT RECOVERY_VERSION FROM DASHBOARD_USER_INFO
-      WHERE SEQ_USER_ID = #{userId} AND DELETE_FLAG = FALSE
+      SELECT
+        RECOVERY_VERSION
+      FROM
+        DASHBOARD_USER_INFO
+      WHERE
+        SEQ_USER_ID = #{userId}
+        AND DELETE_FLAG = FALSE
     )
   </sql>
 
   <select id="findExternalDigest" resultType="string" useCache="false" flushCache="true">
-    SELECT HEX(KEY_DIGEST) FROM HEALTH_API_KEY
-    WHERE EXTERNAL_KEY = TRUE AND <include refid="activeOwner"/>
+    SELECT
+      HEX(KEY_DIGEST)
+    FROM
+      HEALTH_API_KEY
+    WHERE
+      EXTERNAL_KEY = TRUE
+      AND <include refid="activeOwner"/>
   </select>
 
   <delete id="revokeExternal">
-    DELETE FROM HEALTH_API_KEY WHERE SEQ_USER_ID = #{userId} AND EXTERNAL_KEY = TRUE
+    DELETE FROM
+      HEALTH_API_KEY
+    WHERE
+      SEQ_USER_ID = #{userId}
+      AND EXTERNAL_KEY = TRUE
   </delete>
 
   <delete id="consumeRegistration">
-    DELETE FROM HEALTH_API_KEY
-    WHERE KEY_DIGEST = #{digest} AND EXTERNAL_KEY IS NULL AND <include refid="activeOwner"/>
+    DELETE FROM
+      HEALTH_API_KEY
+    WHERE
+      KEY_DIGEST = #{digest}
+      AND EXTERNAL_KEY IS NULL
+      AND <include refid="activeOwner"/>
   </delete>
 
   <delete id="deleteExpired">
-    DELETE FROM HEALTH_API_KEY WHERE EXPIRES_AT &lt;= UTC_TIMESTAMP(6) LIMIT 100
+    DELETE FROM
+      HEALTH_API_KEY
+    WHERE
+      EXPIRES_AT &lt;= UTC_TIMESTAMP(6)
+    LIMIT
+      100
   </delete>
 </mapper>

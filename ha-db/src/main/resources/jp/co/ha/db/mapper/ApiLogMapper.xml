@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="jp.co.ha.db.mapper.ApiLogMapper">
+
   <resultMap id="BaseResultMap" type="jp.co.ha.db.entity.ApiLog">
     <id column="SEQ_API_LOG_ID" jdbcType="BIGINT" property="seqApiLogId" />
     <result column="TRANSACTION_ID" jdbcType="VARCHAR" property="transactionId" />
@@ -34,89 +35,155 @@
   </resultMap>
 
   <insert id="insert" parameterType="jp.co.ha.db.entity.ApiLog">
-    insert into API_LOG (SEQ_API_LOG_ID, TRANSACTION_ID, API_NAME,
-      HTTP_METHOD, URL, BODY,
-      HTTP_STATUS, DETAIL, REQUEST_DATE,
-      RESPONSE_DATE, DELETE_FLAG, REG_DATE,
-      UPDATE_DATE)
-    values (#{seqApiLogId,jdbcType=BIGINT}, #{transactionId,jdbcType=VARCHAR}, #{apiName,jdbcType=VARCHAR},
-      #{httpMethod,jdbcType=VARCHAR}, #{url,jdbcType=VARCHAR}, #{body,jdbcType=VARCHAR},
-      #{httpStatus,jdbcType=INTEGER}, #{detail,jdbcType=VARCHAR}, #{requestDate,jdbcType=TIMESTAMP},
-      #{responseDate,jdbcType=TIMESTAMP}, #{deleteFlag,jdbcType=BIT}, #{regDate,jdbcType=TIMESTAMP},
-      #{updateDate,jdbcType=TIMESTAMP})
+    INSERT INTO API_LOG (
+      SEQ_API_LOG_ID,
+      TRANSACTION_ID,
+      API_NAME,
+      HTTP_METHOD,
+      URL,
+      BODY,
+      HTTP_STATUS,
+      DETAIL,
+      REQUEST_DATE,
+      RESPONSE_DATE,
+      DELETE_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    )
+    VALUES (
+      #{seqApiLogId,jdbcType=BIGINT},
+      #{transactionId,jdbcType=VARCHAR},
+      #{apiName,jdbcType=VARCHAR},
+      #{httpMethod,jdbcType=VARCHAR},
+      #{url,jdbcType=VARCHAR},
+      #{body,jdbcType=VARCHAR},
+      #{httpStatus,jdbcType=INTEGER},
+      #{detail,jdbcType=VARCHAR},
+      #{requestDate,jdbcType=TIMESTAMP},
+      #{responseDate,jdbcType=TIMESTAMP},
+      #{deleteFlag,jdbcType=BIT},
+      #{regDate,jdbcType=TIMESTAMP},
+      #{updateDate,jdbcType=TIMESTAMP}
+    )
   </insert>
 
   <select id="selectByRegDate" parameterType="map" resultMap="BaseResultMap">
     <bind name="_skiprows" value="@jp.co.ha.db.BatchPaging@offset(_parameter)" />
     SELECT
-      SEQ_API_LOG_ID
-      , TRANSACTION_ID
-      , HTTP_METHOD
-      , URL
-      , BODY
-      , REQUEST_DATE
-      , HTTP_STATUS
-      , RESPONSE_DATE
+      SEQ_API_LOG_ID,
+      TRANSACTION_ID,
+      HTTP_METHOD,
+      URL,
+      BODY,
+      REQUEST_DATE,
+      HTTP_STATUS,
+      RESPONSE_DATE
     FROM
       API_LOG
     WHERE
       REG_DATE BETWEEN #{from} AND #{to}
-      AND DELETE_FLAG = false
+      AND DELETE_FLAG = FALSE
     ORDER BY
-      REG_DATE ASC, SEQ_API_LOG_ID ASC
+      REG_DATE ASC,
+      SEQ_API_LOG_ID ASC
     LIMIT
       #{_skiprows},
       #{_pagesize}
   </select>
 
   <select id="countActive" resultType="long">
-    SELECT COUNT(*)
-    FROM API_LOG
-    WHERE DELETE_FLAG = FALSE
-    <if test="seqApiLogId != null">AND SEQ_API_LOG_ID = #{seqApiLogId}</if>
+    SELECT
+      COUNT(*)
+    FROM
+      API_LOG
+    WHERE
+      DELETE_FLAG = FALSE
+      <if test="seqApiLogId != null">
+        AND SEQ_API_LOG_ID = #{seqApiLogId}
+      </if>
   </select>
 
   <select id="countActiveErrorsBetween" resultType="long">
-    SELECT COUNT(*)
-    FROM API_LOG
-    WHERE DELETE_FLAG = FALSE
+    SELECT
+      COUNT(*)
+    FROM
+      API_LOG
+    WHERE
+      DELETE_FLAG = FALSE
       AND HTTP_STATUS BETWEEN 400 AND 599
-      AND REQUEST_DATE >= #{from} AND REQUEST_DATE &lt; #{toExclusive}
+      AND REQUEST_DATE >= #{from}
+      AND REQUEST_DATE &lt; #{toExclusive}
   </select>
 
   <select id="selectDailyRequestCounts" resultMap="DailyCountResultMap">
-    SELECT COUNT(*) AS COUNT, DATE(REQUEST_DATE) AS DATE
-    FROM API_LOG
-    WHERE DELETE_FLAG = FALSE
-      AND REQUEST_DATE >= #{from} AND REQUEST_DATE &lt; #{toExclusive}
-    GROUP BY DATE(REQUEST_DATE)
-    ORDER BY DATE(REQUEST_DATE)
+    SELECT
+      COUNT(*) AS COUNT,
+      DATE(REQUEST_DATE) AS DATE
+    FROM
+      API_LOG
+    WHERE
+      DELETE_FLAG = FALSE
+      AND REQUEST_DATE >= #{from}
+      AND REQUEST_DATE &lt; #{toExclusive}
+    GROUP BY
+      DATE(REQUEST_DATE)
+    ORDER BY
+      DATE(REQUEST_DATE)
   </select>
 
   <select id="findRecentErrors" resultMap="RecentErrorResultMap">
-    SELECT API_NAME, HTTP_METHOD, HTTP_STATUS, REQUEST_DATE
-    FROM API_LOG
-    WHERE DELETE_FLAG = FALSE
+    SELECT
+      API_NAME,
+      HTTP_METHOD,
+      HTTP_STATUS,
+      REQUEST_DATE
+    FROM
+      API_LOG
+    WHERE
+      DELETE_FLAG = FALSE
       AND HTTP_STATUS BETWEEN 400 AND 599
-    ORDER BY REQUEST_DATE DESC, SEQ_API_LOG_ID DESC
-    LIMIT #{limit}
+    ORDER BY
+      REQUEST_DATE DESC,
+      SEQ_API_LOG_ID DESC
+    LIMIT
+      #{limit}
   </select>
 
   <select id="findActive" resultMap="BaseResultMap">
-    SELECT SEQ_API_LOG_ID, TRANSACTION_ID, API_NAME, HTTP_METHOD, URL, BODY, HTTP_STATUS, DETAIL,
-    REQUEST_DATE, RESPONSE_DATE, DELETE_FLAG, REG_DATE, UPDATE_DATE
-    FROM API_LOG
-    WHERE DELETE_FLAG = FALSE
+    SELECT
+      SEQ_API_LOG_ID,
+      TRANSACTION_ID,
+      API_NAME,
+      HTTP_METHOD,
+      URL,
+      BODY,
+      HTTP_STATUS,
+      DETAIL,
+      REQUEST_DATE,
+      RESPONSE_DATE,
+      DELETE_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    FROM
+      API_LOG
+    WHERE
+      DELETE_FLAG = FALSE
     <if test="option != null and (option.pageable != null or !option.orderBy.isEmpty())">
-      ORDER BY ${@jp.co.ha.db.condition.SortColumns@API_LOG.orderBy(option.orderBy, option.pageable != null)}
+      ORDER BY
+        ${@jp.co.ha.db.condition.SortColumns@API_LOG.orderBy(option.orderBy, option.pageable != null)}
     </if>
     <if test="option != null and option.pageable != null">
-      LIMIT #{option.pageable.offset}, #{option.pageable.pageSize}
+      LIMIT
+        #{option.pageable.offset},
+        #{option.pageable.pageSize}
     </if>
   </select>
 
   <delete id="deleteExpired">
-    DELETE FROM API_LOG
-    WHERE DELETE_FLAG = TRUE AND UPDATE_DATE &lt;= #{updateDate}
+    DELETE FROM
+      API_LOG
+    WHERE
+      DELETE_FLAG = TRUE
+      AND UPDATE_DATE &lt;= #{updateDate}
   </delete>
 </mapper>

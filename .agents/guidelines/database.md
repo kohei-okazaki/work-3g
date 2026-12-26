@@ -57,8 +57,97 @@
 - 原則として Mapper XML のステートメント内に必要な句を明記する。必要な列に絞って列名を明示し、`resultMap` は共有してよい。動的条件には MyBatis 標準の `<if>`、`<choose>`、`<where>`、`<set>`、`<foreach>` 等を使う。
 - 可読性と追跡性のため、列や条件の重複は許容する。SQL 全体が同じなら既存メソッドを再利用できるか確認する。
 - 列一覧や WHERE 句等を `<sql>` と `<include>` で共通化することは Mapper 間の参照も含め原則禁止する。例外は理由を明記して事前承認を得る。`<include>` の入れ子は禁止する。
-- SQLにおける予約語（SELECTやWHERE、など）は大文字で実装する。
-- Mapper.xmlに実装するSQLはすべて整形する。
+
+### Mapper XML の共通書式
+
+- すべてのステートメントと既存の SQL 断片に適用する。予約語、`TRUE`、`FALSE`、`NULL` は大文字にし、組み込み関数も原則大文字にする。テーブル名、列名、別名、文字列リテラルの大文字・小文字は変えない。
+- 1 階層は半角スペース 2 文字とし、タブを使わない。主要な句は原則それぞれ独立した行に揃え、内容を 1 階層下げる。カンマは行末に置き、比較演算子の前後に半角スペースを入れる。不要な空行と行末スペースを除き、ステートメント間は 1 行空ける。
+
+### 検索・結合・集計
+
+- `SELECT` の取得項目は集計関数も含めて原則 1 行に 1 項目とし、`AS` と別名は対象の式と同じ行に置く。`FROM` は `SELECT` と同じ位置に揃え、次の行にテーブル名を書く。
+- `WHERE`、`HAVING`、結合条件は原則 1 行に 1 条件とし、`AND` / `OR` を行頭に置く。`BETWEEN` 内の `AND` は同じ行に残す。括弧内は 1 階層下げ、条件の順序と括弧の構造を維持する。
+- `INNER JOIN`、`LEFT OUTER JOIN` などは結合先ごとに改行し、`FROM` のテーブル名と揃える。`ON` と後続の結合条件は `JOIN` から 1 階層下げる。
+- `GROUP BY`、`HAVING`、`ORDER BY`、`LIMIT` はそれぞれ改行する。グループ化と並び替えの対象は 1 行に 1 項目とし、`ASC` / `DESC` は対象列と同じ行に書く。`LIMIT` の開始位置・件数の指定方法と順序を維持する。
+- サブクエリは外側の括弧から 1 階層下げ、内部にも同じ規約を適用する。`UNION` / `UNION ALL` は独立した行に置く。`CASE` と `END` を揃え、内側の `WHEN` と `THEN`、`ELSE` の対応をインデントで示す。評価順や結果を変えない。
+
+### 登録・更新・削除
+
+- `INSERT INTO テーブル名 (` と `VALUES (` の下に、登録列と対応する値を同じ順序で 1 行に 1 項目ずつ書く。採番方法と NULL の扱いを維持する。
+- `UPDATE`、`SET`、`WHERE` はそれぞれ改行し、更新列と設定値を 1 組ずつ同じ行に書く。動的な部分更新の条件と代入順を維持する。
+- `DELETE FROM` と `WHERE` は改行し、論理削除と物理削除の使い分けを変えない。更新・削除の `WHERE` にも検索と同じ書式を使う。
+
+### MyBatis の動的 SQL
+
+- `<if>`、`<choose>`、`<when>`、`<otherwise>`、`<where>`、`<set>`、`<trim>`、`<foreach>`、`<bind>`、`<sql>`、`<include>` は原則として開始・終了タグを別の行に置き、内側の SQL と子タグを 1 階層下げる。自己終了タグは 1 行でよい。
+- `#{...}` と `${...}` の内部、バインド順、タグの分岐条件は変更しない。CDATA、XML エスケープ、SQL ヒントの意味を保つ。空白や改行が動的 SQL の区切りや接頭辞の除去に影響する場合は既存の動作を優先し、生成された `BoundSql` を確認する。
+
+### 記述例
+
+結合と動的な検索条件を含む例。条件を追加する `<if>` は `WHERE` の条件と同じ位置に置く。
+
+```xml
+<select id="findExecutions" resultMap="RecentExecutionResultMap">
+  SELECT
+    BJI.JOB_NAME,
+    BJE.STATUS,
+    BJE.START_TIME,
+    BJE.END_TIME
+  FROM
+    BATCH_JOB_EXECUTION BJE
+    INNER JOIN BATCH_JOB_INSTANCE BJI
+      ON BJE.JOB_INSTANCE_ID = BJI.JOB_INSTANCE_ID
+  WHERE
+    BJE.START_TIME BETWEEN #{from} AND #{to}
+    <if test="status != null">
+      AND BJE.STATUS = #{status}
+    </if>
+  ORDER BY
+    BJE.START_TIME DESC,
+    BJE.JOB_EXECUTION_ID DESC
+  LIMIT
+    #{limit}
+</select>
+```
+
+登録列と値、更新対象と条件、物理削除の例。実装時は対象テーブルの必須列、所有者条件、削除方式に従う。
+
+```xml
+<insert id="insert" useGeneratedKeys="true" keyProperty="workoutId">
+  INSERT INTO WORKOUT (
+    SEQ_USER_ID,
+    WORKOUT_DATE,
+    MEMO
+  )
+  VALUES (
+    #{userId},
+    #{date},
+    #{memo}
+  )
+</insert>
+
+<update id="update">
+  UPDATE
+    WORKOUT
+  SET
+    WORKOUT_DATE = #{date},
+    MEMO = #{memo},
+    UPDATE_DATE = CURRENT_TIMESTAMP(6)
+  WHERE
+    SEQ_USER_ID = #{userId}
+    AND SEQ_WORKOUT_ID = #{workoutId}
+    AND DELETE_FLAG = FALSE
+</update>
+
+<delete id="deleteByPrimaryKey">
+  DELETE FROM
+    NEWS_INFO
+  WHERE
+    SEQ_NEWS_INFO_ID = #{seqNewsInfoId,jdbcType=BIGINT}
+</delete>
+```
+
+複雑な SQL の例は、[履歴のページを確定してから結合する `selectPageable`](../../ha-db/src/main/resources/jp/co/ha/db/mapper/BatchJobExecutionMapper.xml)、[空のリストを扱う `countActiveByStatuses`](../../ha-db/src/main/resources/jp/co/ha/db/mapper/InquiryManagementMapper.xml)、[`CASE` と `<trim>` を組み合わせる `advanceAuthenticationVersion`](../../ha-db/src/main/resources/jp/co/ha/db/mapper/DashboardUserInfoMapper.xml) を参照する。
 
 ## SQLの安全性・ページング
 

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="jp.co.ha.db.mapper.InquiryStatusMtMapper">
+
   <resultMap id="BaseResultMap" type="jp.co.ha.db.entity.InquiryStatusMt">
     <id column="INQUIRY_STATUS" jdbcType="VARCHAR" property="inquiryStatus" />
     <result column="NAME" jdbcType="VARCHAR" property="name" />
@@ -10,11 +11,19 @@
   </resultMap>
 
   <select id="findActive" resultMap="BaseResultMap">
-    SELECT INQUIRY_STATUS, NAME, DELETE_FLAG, REG_DATE, UPDATE_DATE
-    FROM INQUIRY_STATUS_MT
-    WHERE DELETE_FLAG = FALSE
+    SELECT
+      INQUIRY_STATUS,
+      NAME,
+      DELETE_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    FROM
+      INQUIRY_STATUS_MT
+    WHERE
+      DELETE_FLAG = FALSE
     <if test="option != null and (!option.orderBy.isEmpty())">
-      ORDER BY ${@jp.co.ha.db.condition.SortColumns@INQUIRY_STATUS_MT.orderBy(option.orderBy, false)}
+      ORDER BY
+        ${@jp.co.ha.db.condition.SortColumns@INQUIRY_STATUS_MT.orderBy(option.orderBy, false)}
     </if>
   </select>
 </mapper>

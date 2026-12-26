@@ -46,7 +46,7 @@ public class ActiveRecordMapperSqlTest {
                 "userId", 42L, "digest", new byte[32], "issuedAt", LocalDateTime.of(2030, 1, 2, 12, 0),
                 "version", 2L, "addressFingerprint", "fingerprint"));
         assertEquals(List.of("userId", "digest", "issuedAt", "version", "addressFingerprint"), parameters(bound));
-        assertTrue(normalized(bound).contains("VALUES (?, ?, ?, TIMESTAMPADD(HOUR, 1, UTC_TIMESTAMP(6)),"));
+        assertTrue(normalized(bound).contains("VALUES ( ?, ?, ?, TIMESTAMPADD(HOUR, 1, UTC_TIMESTAMP(6)),"));
     }
 
     /** 期間を広げても所有者・未削除条件が両範囲に適用され、同日同時刻はID順になる。 */
@@ -187,8 +187,8 @@ public class ActiveRecordMapperSqlTest {
         String sql = normalized(boundSql);
 
         assertAll(
-                () -> assertTrue(sql.contains("AND SM.DELETE_FLAG = FALSE)"), sql),
-                () -> assertTrue(sql.contains("AND TM.DELETE_FLAG = FALSE)"), sql),
+                () -> assertTrue(sql.contains("AND SM.DELETE_FLAG = FALSE )"), sql),
+                () -> assertTrue(sql.contains("AND TM.DELETE_FLAG = FALSE )"), sql),
                 () -> assertTrue(sql.contains("WHERE IM.DELETE_FLAG = FALSE"), sql),
                 () -> assertEquals(paged,
                         sql.endsWith("ORDER BY IM.SEQ_INQUIRY_MNG_ID DESC LIMIT ?, ?")),

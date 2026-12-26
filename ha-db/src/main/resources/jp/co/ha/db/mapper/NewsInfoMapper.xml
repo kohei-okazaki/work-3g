@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="jp.co.ha.db.mapper.NewsInfoMapper">
+
   <resultMap id="BaseResultMap" type="jp.co.ha.db.entity.NewsInfo">
     <id column="SEQ_NEWS_INFO_ID" jdbcType="BIGINT" property="seqNewsInfoId" />
     <result column="S3_KEY" jdbcType="VARCHAR" property="s3Key" />
@@ -10,18 +11,32 @@
   </resultMap>
 
   <delete id="deleteByPrimaryKey">
-    delete from NEWS_INFO
-    where SEQ_NEWS_INFO_ID = #{seqNewsInfoId,jdbcType=BIGINT}
+    DELETE FROM
+      NEWS_INFO
+    WHERE
+      SEQ_NEWS_INFO_ID = #{seqNewsInfoId,jdbcType=BIGINT}
   </delete>
+
   <insert id="insert" parameterType="jp.co.ha.db.entity.NewsInfo" useGeneratedKeys="true" keyProperty="seqNewsInfoId">
-    insert into NEWS_INFO (SEQ_NEWS_INFO_ID, S3_KEY, DELETE_FLAG,
-      REG_DATE, UPDATE_DATE)
-    values (#{seqNewsInfoId,jdbcType=BIGINT}, #{s3Key,jdbcType=VARCHAR}, #{deleteFlag,jdbcType=BIT},
-      #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP})
+    INSERT INTO NEWS_INFO (
+      SEQ_NEWS_INFO_ID,
+      S3_KEY,
+      DELETE_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    )
+    VALUES (
+      #{seqNewsInfoId,jdbcType=BIGINT},
+      #{s3Key,jdbcType=VARCHAR},
+      #{deleteFlag,jdbcType=BIT},
+      #{regDate,jdbcType=TIMESTAMP},
+      #{updateDate,jdbcType=TIMESTAMP}
+    )
   </insert>
 
   <update id="updateByPrimaryKeySelective" parameterType="jp.co.ha.db.entity.NewsInfo">
-    update NEWS_INFO
+    UPDATE
+      NEWS_INFO
     <set>
       <!-- 主キーだけが渡された場合も従来どおり対象行の値を維持する。 -->
       SEQ_NEWS_INFO_ID = SEQ_NEWS_INFO_ID,
@@ -38,32 +53,55 @@
         UPDATE_DATE = #{updateDate,jdbcType=TIMESTAMP},
       </if>
     </set>
-    where SEQ_NEWS_INFO_ID = #{seqNewsInfoId,jdbcType=BIGINT}
+    WHERE
+      SEQ_NEWS_INFO_ID = #{seqNewsInfoId,jdbcType=BIGINT}
   </update>
 
   <select id="countActive" resultType="long">
-    SELECT COUNT(*)
-    FROM NEWS_INFO
-    WHERE DELETE_FLAG = FALSE
-    <if test="seqNewsInfoId != null">AND SEQ_NEWS_INFO_ID = #{seqNewsInfoId}</if>
+    SELECT
+      COUNT(*)
+    FROM
+      NEWS_INFO
+    WHERE
+      DELETE_FLAG = FALSE
+      <if test="seqNewsInfoId != null">
+        AND SEQ_NEWS_INFO_ID = #{seqNewsInfoId}
+      </if>
   </select>
 
   <select id="findActiveById" resultMap="BaseResultMap">
-    SELECT SEQ_NEWS_INFO_ID, S3_KEY, DELETE_FLAG, REG_DATE, UPDATE_DATE
-    FROM NEWS_INFO
-    WHERE DELETE_FLAG = FALSE
-    AND SEQ_NEWS_INFO_ID = #{seqNewsInfoId}
+    SELECT
+      SEQ_NEWS_INFO_ID,
+      S3_KEY,
+      DELETE_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    FROM
+      NEWS_INFO
+    WHERE
+      DELETE_FLAG = FALSE
+      AND SEQ_NEWS_INFO_ID = #{seqNewsInfoId}
   </select>
 
   <select id="findActive" resultMap="BaseResultMap">
-    SELECT SEQ_NEWS_INFO_ID, S3_KEY, DELETE_FLAG, REG_DATE, UPDATE_DATE
-    FROM NEWS_INFO
-    WHERE DELETE_FLAG = FALSE
+    SELECT
+      SEQ_NEWS_INFO_ID,
+      S3_KEY,
+      DELETE_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    FROM
+      NEWS_INFO
+    WHERE
+      DELETE_FLAG = FALSE
     <if test="option != null and (option.pageable != null or !option.orderBy.isEmpty())">
-      ORDER BY ${@jp.co.ha.db.condition.SortColumns@NEWS_INFO.orderBy(option.orderBy, option.pageable != null)}
+      ORDER BY
+        ${@jp.co.ha.db.condition.SortColumns@NEWS_INFO.orderBy(option.orderBy, option.pageable != null)}
     </if>
     <if test="option != null and option.pageable != null">
-      LIMIT #{option.pageable.offset}, #{option.pageable.pageSize}
+      LIMIT
+        #{option.pageable.offset},
+        #{option.pageable.pageSize}
     </if>
   </select>
 </mapper>

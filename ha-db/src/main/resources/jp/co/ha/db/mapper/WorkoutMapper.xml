@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="jp.co.ha.db.mapper.WorkoutMapper">
+
   <resultMap id="WorkoutSummaryMap" type="jp.co.ha.db.dto.WorkoutSummary">
     <constructor>
       <arg column="SEQ_WORKOUT_ID" javaType="java.lang.Long" />
@@ -33,65 +34,140 @@
   </resultMap>
 
   <insert id="insert" useGeneratedKeys="true" keyProperty="workoutId">
-    INSERT INTO WORKOUT (SEQ_USER_ID, WORKOUT_DATE, MEMO)
-    VALUES (#{userId}, #{date}, #{memo})
+    INSERT INTO WORKOUT (
+      SEQ_USER_ID,
+      WORKOUT_DATE,
+      MEMO
+    )
+    VALUES (
+      #{userId},
+      #{date},
+      #{memo}
+    )
   </insert>
 
   <update id="update">
-    UPDATE WORKOUT
-    SET WORKOUT_DATE = #{date}, MEMO = #{memo}, UPDATE_DATE = CURRENT_TIMESTAMP(6)
-    WHERE SEQ_USER_ID = #{userId} AND SEQ_WORKOUT_ID = #{workoutId} AND DELETE_FLAG = FALSE
+    UPDATE
+      WORKOUT
+    SET
+      WORKOUT_DATE = #{date},
+      MEMO = #{memo},
+      UPDATE_DATE = CURRENT_TIMESTAMP(6)
+    WHERE
+      SEQ_USER_ID = #{userId}
+      AND SEQ_WORKOUT_ID = #{workoutId}
+      AND DELETE_FLAG = FALSE
   </update>
 
   <update id="markDeleted">
-    UPDATE WORKOUT SET DELETE_FLAG = TRUE
-    WHERE SEQ_USER_ID = #{userId} AND SEQ_WORKOUT_ID = #{id} AND DELETE_FLAG = FALSE
+    UPDATE
+      WORKOUT
+    SET
+      DELETE_FLAG = TRUE
+    WHERE
+      SEQ_USER_ID = #{userId}
+      AND SEQ_WORKOUT_ID = #{id}
+      AND DELETE_FLAG = FALSE
   </update>
 
   <select id="history" resultMap="WorkoutSummaryMap">
     <!-- 60 文字 × 30 種目と区切り文字を utf8mb4 で連結しても切り詰めない。 -->
-    SELECT /*+ SET_VAR(group_concat_max_len=8192) */ P.SEQ_WORKOUT_ID, P.WORKOUT_DATE,
-           GROUP_CONCAT(E.EXERCISE_NAME ORDER BY D.EXERCISE_NO SEPARATOR '、') AS EXERCISE_NAMES,
-           SUM(D.DURATION_MINUTES) AS DURATION_MINUTES
-    FROM (
-      SELECT W.SEQ_WORKOUT_ID, W.WORKOUT_DATE, W.SEQ_USER_ID
-      FROM WORKOUT W
-      WHERE W.SEQ_USER_ID = #{userId} AND W.DELETE_FLAG = FALSE
-      <if test="exerciseId != null">
-        AND EXISTS (
-          SELECT 1 FROM WORKOUT_EXERCISE F
-          WHERE F.SEQ_WORKOUT_ID = W.SEQ_WORKOUT_ID AND F.SEQ_EXERCISE_ID = #{exerciseId}
+    SELECT /*+ SET_VAR(group_concat_max_len=8192) */
+      P.SEQ_WORKOUT_ID,
+      P.WORKOUT_DATE,
+      GROUP_CONCAT(E.EXERCISE_NAME ORDER BY D.EXERCISE_NO SEPARATOR '、') AS EXERCISE_NAMES,
+      SUM(D.DURATION_MINUTES) AS DURATION_MINUTES
+    FROM
+      (
+        SELECT
+          W.SEQ_WORKOUT_ID,
+          W.WORKOUT_DATE,
+          W.SEQ_USER_ID
+        FROM
+          WORKOUT W
+        WHERE
+          W.SEQ_USER_ID = #{userId}
+          AND W.DELETE_FLAG = FALSE
+          <if test="exerciseId != null">
+            AND EXISTS (
+              SELECT
+                1
+              FROM
+                WORKOUT_EXERCISE F
+              WHERE
+                F.SEQ_WORKOUT_ID = W.SEQ_WORKOUT_ID
+                AND F.SEQ_EXERCISE_ID = #{exerciseId}
+            )
+          </if>
+        ORDER BY
+          W.WORKOUT_DATE DESC,
+          W.SEQ_WORKOUT_ID DESC
+        LIMIT
+          #{limit} OFFSET #{offset}
+      ) P
+      JOIN WORKOUT_EXERCISE D
+        ON D.SEQ_WORKOUT_ID = P.SEQ_WORKOUT_ID
+      JOIN EXERCISE_MT E
+        ON E.SEQ_EXERCISE_ID = D.SEQ_EXERCISE_ID
+        AND (
+          E.SEQ_USER_ID IS NULL
+          OR E.SEQ_USER_ID = P.SEQ_USER_ID
         )
-      </if>
-      ORDER BY W.WORKOUT_DATE DESC, W.SEQ_WORKOUT_ID DESC
-      LIMIT #{limit} OFFSET #{offset}
-    ) P
-    JOIN WORKOUT_EXERCISE D ON D.SEQ_WORKOUT_ID = P.SEQ_WORKOUT_ID
-    JOIN EXERCISE_MT E ON E.SEQ_EXERCISE_ID = D.SEQ_EXERCISE_ID
-      AND (E.SEQ_USER_ID IS NULL OR E.SEQ_USER_ID = P.SEQ_USER_ID)
-    GROUP BY P.SEQ_WORKOUT_ID, P.WORKOUT_DATE
-    ORDER BY P.WORKOUT_DATE DESC, P.SEQ_WORKOUT_ID DESC
+    GROUP BY
+      P.SEQ_WORKOUT_ID,
+      P.WORKOUT_DATE
+    ORDER BY
+      P.WORKOUT_DATE DESC,
+      P.SEQ_WORKOUT_ID DESC
   </select>
 
   <select id="findLines" resultMap="WorkoutLineMap">
-    SELECT W.SEQ_WORKOUT_ID, W.WORKOUT_DATE, W.MEMO, D.EXERCISE_NO, E.SEQ_EXERCISE_ID,
-           E.EXERCISE_NAME, E.BODY_PART, E.RECORD_TYPE, D.DURATION_MINUTES,
-           D.DISTANCE_KM, D.STEPS, D.CALORIES, D.CALORIE_SOURCE,
-           S.SET_NO, S.WEIGHT_KG, S.REPETITIONS, S.REST_SECONDS
-    FROM WORKOUT W
-    JOIN WORKOUT_EXERCISE D ON D.SEQ_WORKOUT_ID = W.SEQ_WORKOUT_ID
-    JOIN EXERCISE_MT E ON E.SEQ_EXERCISE_ID = D.SEQ_EXERCISE_ID
-      AND (E.SEQ_USER_ID IS NULL OR E.SEQ_USER_ID = W.SEQ_USER_ID)
-    LEFT JOIN WORKOUT_SET S ON S.SEQ_WORKOUT_ID = D.SEQ_WORKOUT_ID AND S.EXERCISE_NO = D.EXERCISE_NO
-    WHERE W.SEQ_USER_ID = #{userId} AND W.DELETE_FLAG = FALSE
-    <choose>
-      <when test="workoutId != null">
-        AND W.SEQ_WORKOUT_ID = #{workoutId}
-      </when>
-      <otherwise>
-        AND W.WORKOUT_DATE BETWEEN #{from} AND #{to}
-      </otherwise>
-    </choose>
-    ORDER BY W.WORKOUT_DATE, W.SEQ_WORKOUT_ID, D.EXERCISE_NO, S.SET_NO
+    SELECT
+      W.SEQ_WORKOUT_ID,
+      W.WORKOUT_DATE,
+      W.MEMO,
+      D.EXERCISE_NO,
+      E.SEQ_EXERCISE_ID,
+      E.EXERCISE_NAME,
+      E.BODY_PART,
+      E.RECORD_TYPE,
+      D.DURATION_MINUTES,
+      D.DISTANCE_KM,
+      D.STEPS,
+      D.CALORIES,
+      D.CALORIE_SOURCE,
+      S.SET_NO,
+      S.WEIGHT_KG,
+      S.REPETITIONS,
+      S.REST_SECONDS
+    FROM
+      WORKOUT W
+      JOIN WORKOUT_EXERCISE D
+        ON D.SEQ_WORKOUT_ID = W.SEQ_WORKOUT_ID
+      JOIN EXERCISE_MT E
+        ON E.SEQ_EXERCISE_ID = D.SEQ_EXERCISE_ID
+        AND (
+          E.SEQ_USER_ID IS NULL
+          OR E.SEQ_USER_ID = W.SEQ_USER_ID
+        )
+      LEFT JOIN WORKOUT_SET S
+        ON S.SEQ_WORKOUT_ID = D.SEQ_WORKOUT_ID
+        AND S.EXERCISE_NO = D.EXERCISE_NO
+    WHERE
+      W.SEQ_USER_ID = #{userId}
+      AND W.DELETE_FLAG = FALSE
+      <choose>
+        <when test="workoutId != null">
+          AND W.SEQ_WORKOUT_ID = #{workoutId}
+        </when>
+        <otherwise>
+          AND W.WORKOUT_DATE BETWEEN #{from} AND #{to}
+        </otherwise>
+      </choose>
+    ORDER BY
+      W.WORKOUT_DATE,
+      W.SEQ_WORKOUT_ID,
+      D.EXERCISE_NO,
+      S.SET_NO
   </select>
 </mapper>

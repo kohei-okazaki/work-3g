@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="jp.co.ha.db.mapper.HealthInfoMapper">
+
   <resultMap id="BaseResultMap" type="jp.co.ha.db.entity.HealthInfo">
     <id column="SEQ_HEALTH_INFO_ID" jdbcType="BIGINT" property="seqHealthInfoId" />
     <result column="SEQ_USER_ID" jdbcType="BIGINT" property="seqUserId" />
@@ -17,6 +18,7 @@
     <result column="REG_DATE" jdbcType="TIMESTAMP" property="regDate" />
     <result column="UPDATE_DATE" jdbcType="TIMESTAMP" property="updateDate" />
   </resultMap>
+
   <resultMap id="DailyCountResultMap" type="jp.co.ha.db.dto.CompositeMonthlyRegData">
     <constructor>
       <arg name="count" column="COUNT" javaType="java.lang.Integer" jdbcType="INTEGER" />
@@ -25,20 +27,43 @@
   </resultMap>
 
   <insert id="insert" parameterType="jp.co.ha.db.entity.HealthInfo" useGeneratedKeys="true" keyProperty="seqHealthInfoId">
-    insert into HEALTH_INFO (SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT,
-      WEIGHT, BMI, STANDARD_WEIGHT,
-      BODY_FAT_PERCENTAGE, MUSCLE_MASS, WAIST_CIRCUMFERENCE,
-      HEALTH_INFO_REG_DATE, SEQ_BMI_RANGE_MT_ID, DELETE_FLAG,
-      REG_DATE, UPDATE_DATE)
-    values (#{seqHealthInfoId,jdbcType=BIGINT}, #{seqUserId,jdbcType=BIGINT}, #{height,jdbcType=DECIMAL},
-      #{weight,jdbcType=DECIMAL}, #{bmi,jdbcType=DECIMAL}, #{standardWeight,jdbcType=DECIMAL},
-      #{bodyFatPercentage,jdbcType=DECIMAL}, #{muscleMass,jdbcType=DECIMAL}, #{waistCircumference,jdbcType=DECIMAL},
-      #{healthInfoRegDate,jdbcType=TIMESTAMP}, #{seqBmiRangeMtId,jdbcType=BIGINT}, #{deleteFlag,jdbcType=BIT},
-      #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP})
+    INSERT INTO HEALTH_INFO (
+      SEQ_HEALTH_INFO_ID,
+      SEQ_USER_ID,
+      HEIGHT,
+      WEIGHT,
+      BMI,
+      STANDARD_WEIGHT,
+      BODY_FAT_PERCENTAGE,
+      MUSCLE_MASS,
+      WAIST_CIRCUMFERENCE,
+      HEALTH_INFO_REG_DATE,
+      SEQ_BMI_RANGE_MT_ID,
+      DELETE_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    )
+    VALUES (
+      #{seqHealthInfoId,jdbcType=BIGINT},
+      #{seqUserId,jdbcType=BIGINT},
+      #{height,jdbcType=DECIMAL},
+      #{weight,jdbcType=DECIMAL},
+      #{bmi,jdbcType=DECIMAL},
+      #{standardWeight,jdbcType=DECIMAL},
+      #{bodyFatPercentage,jdbcType=DECIMAL},
+      #{muscleMass,jdbcType=DECIMAL},
+      #{waistCircumference,jdbcType=DECIMAL},
+      #{healthInfoRegDate,jdbcType=TIMESTAMP},
+      #{seqBmiRangeMtId,jdbcType=BIGINT},
+      #{deleteFlag,jdbcType=BIT},
+      #{regDate,jdbcType=TIMESTAMP},
+      #{updateDate,jdbcType=TIMESTAMP}
+    )
   </insert>
 
   <update id="updateByPrimaryKeySelective" parameterType="jp.co.ha.db.entity.HealthInfo">
-    update HEALTH_INFO
+    UPDATE
+      HEALTH_INFO
     <set>
       <!-- 主キーだけが渡された場合も従来どおり対象行の値を維持する。 -->
       SEQ_HEALTH_INFO_ID = SEQ_HEALTH_INFO_ID,
@@ -78,33 +103,35 @@
         UPDATE_DATE = #{updateDate,jdbcType=TIMESTAMP},
       </if>
     </set>
-    WHERE SEQ_HEALTH_INFO_ID = #{seqHealthInfoId,jdbcType=BIGINT}
-    <if test="seqUserId != null">
-      AND SEQ_USER_ID = #{seqUserId} AND DELETE_FLAG = FALSE
-    </if>
+    WHERE
+      SEQ_HEALTH_INFO_ID = #{seqHealthInfoId,jdbcType=BIGINT}
+      <if test="seqUserId != null">
+        AND SEQ_USER_ID = #{seqUserId}
+        AND DELETE_FLAG = FALSE
+      </if>
   </update>
 
   <select id="selectByHealthInfoRegDate" parameterType="map" resultMap="BaseResultMap">
     <bind name="_skiprows" value="@jp.co.ha.db.BatchPaging@offset(_parameter)" />
     SELECT
-      SEQ_HEALTH_INFO_ID
-      , SEQ_USER_ID
-      , HEIGHT
-      , WEIGHT
-      , BODY_FAT_PERCENTAGE
-      , MUSCLE_MASS
-      , WAIST_CIRCUMFERENCE
-      , BMI
-      , STANDARD_WEIGHT
-      , HEALTH_INFO_REG_DATE
-      , SEQ_BMI_RANGE_MT_ID
-      , UPDATE_DATE
-      , REG_DATE
+      SEQ_HEALTH_INFO_ID,
+      SEQ_USER_ID,
+      HEIGHT,
+      WEIGHT,
+      BODY_FAT_PERCENTAGE,
+      MUSCLE_MASS,
+      WAIST_CIRCUMFERENCE,
+      BMI,
+      STANDARD_WEIGHT,
+      HEALTH_INFO_REG_DATE,
+      SEQ_BMI_RANGE_MT_ID,
+      UPDATE_DATE,
+      REG_DATE
     FROM
       HEALTH_INFO
     WHERE
       HEALTH_INFO_REG_DATE BETWEEN #{from} AND #{to}
-      AND DELETE_FLAG = false
+      AND DELETE_FLAG = FALSE
     ORDER BY
       SEQ_HEALTH_INFO_ID ASC
     LIMIT
@@ -113,19 +140,29 @@
   </select>
 
   <select id="selectDailyHealthInfoCounts" resultMap="DailyCountResultMap">
-    SELECT COUNT(*) AS COUNT, DATE(HEALTH_INFO_REG_DATE) AS DATE
-    FROM HEALTH_INFO
-    WHERE DELETE_FLAG = FALSE
+    SELECT
+      COUNT(*) AS COUNT,
+      DATE(HEALTH_INFO_REG_DATE) AS DATE
+    FROM
+      HEALTH_INFO
+    WHERE
+      DELETE_FLAG = FALSE
       AND HEALTH_INFO_REG_DATE BETWEEN #{from} AND #{to}
-    GROUP BY DATE(HEALTH_INFO_REG_DATE)
-    ORDER BY DATE(HEALTH_INFO_REG_DATE)
+    GROUP BY
+      DATE(HEALTH_INFO_REG_DATE)
+    ORDER BY
+      DATE(HEALTH_INFO_REG_DATE)
   </select>
 
   <select id="countActiveRegisteredBetween" resultType="long">
-    SELECT COUNT(*)
-    FROM HEALTH_INFO
-    WHERE DELETE_FLAG = FALSE
-      AND REG_DATE >= #{from} AND REG_DATE &lt; #{toExclusive}
+    SELECT
+      COUNT(*)
+    FROM
+      HEALTH_INFO
+    WHERE
+      DELETE_FLAG = FALSE
+      AND REG_DATE >= #{from}
+      AND REG_DATE &lt; #{toExclusive}
   </select>
 
   <resultMap id="DetailResultMap" type="jp.co.ha.db.dto.CompositeHealthInfo">
@@ -148,145 +185,241 @@
   </resultMap>
 
   <select id="findActiveInPeriod" resultMap="BaseResultMap">
-    SELECT SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT,
-      BODY_FAT_PERCENTAGE, MUSCLE_MASS, WAIST_CIRCUMFERENCE, HEALTH_INFO_REG_DATE,
-    SEQ_BMI_RANGE_MT_ID, DELETE_FLAG, REG_DATE, UPDATE_DATE
-    FROM HEALTH_INFO
-    WHERE DELETE_FLAG = FALSE
-    <if test="period.seqUserId != null">AND SEQ_USER_ID = #{period.seqUserId}</if>
-    AND HEALTH_INFO_REG_DATE BETWEEN #{period.from} AND #{period.to}
+    SELECT
+      SEQ_HEALTH_INFO_ID,
+      SEQ_USER_ID,
+      HEIGHT,
+      WEIGHT,
+      BMI,
+      STANDARD_WEIGHT,
+      BODY_FAT_PERCENTAGE,
+      MUSCLE_MASS,
+      WAIST_CIRCUMFERENCE,
+      HEALTH_INFO_REG_DATE,
+      SEQ_BMI_RANGE_MT_ID,
+      DELETE_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    FROM
+      HEALTH_INFO
+    WHERE
+      DELETE_FLAG = FALSE
+      <if test="period.seqUserId != null">
+        AND SEQ_USER_ID = #{period.seqUserId}
+      </if>
+      AND HEALTH_INFO_REG_DATE BETWEEN #{period.from} AND #{period.to}
     <if test="option != null and (option.pageable != null or !option.orderBy.isEmpty())">
-      ORDER BY ${@jp.co.ha.db.condition.SortColumns@HEALTH_INFO.orderBy(option.orderBy, option.pageable != null)}
+      ORDER BY
+        ${@jp.co.ha.db.condition.SortColumns@HEALTH_INFO.orderBy(option.orderBy, option.pageable != null)}
     </if>
     <if test="option != null and option.pageable != null">
-      LIMIT #{option.pageable.offset}, #{option.pageable.pageSize}
+      LIMIT
+        #{option.pageable.offset},
+        #{option.pageable.pageSize}
     </if>
   </select>
 
   <select id="countActiveInPeriod" resultType="long">
-    SELECT COUNT(*)
-    FROM HEALTH_INFO
-    WHERE DELETE_FLAG = FALSE
-    AND SEQ_USER_ID = #{seqUserId}
-    AND HEALTH_INFO_REG_DATE BETWEEN #{from} AND #{to}
+    SELECT
+      COUNT(*)
+    FROM
+      HEALTH_INFO
+    WHERE
+      DELETE_FLAG = FALSE
+      AND SEQ_USER_ID = #{seqUserId}
+      AND HEALTH_INFO_REG_DATE BETWEEN #{from} AND #{to}
   </select>
 
   <select id="findActiveByIdAndUser" resultMap="BaseResultMap">
-    SELECT SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT,
-      BODY_FAT_PERCENTAGE, MUSCLE_MASS, WAIST_CIRCUMFERENCE, HEALTH_INFO_REG_DATE,
-    SEQ_BMI_RANGE_MT_ID, DELETE_FLAG, REG_DATE, UPDATE_DATE
-    FROM HEALTH_INFO
-    WHERE DELETE_FLAG = FALSE
-    AND SEQ_HEALTH_INFO_ID = #{seqHealthInfoId}
-    AND SEQ_USER_ID = #{seqUserId}
+    SELECT
+      SEQ_HEALTH_INFO_ID,
+      SEQ_USER_ID,
+      HEIGHT,
+      WEIGHT,
+      BMI,
+      STANDARD_WEIGHT,
+      BODY_FAT_PERCENTAGE,
+      MUSCLE_MASS,
+      WAIST_CIRCUMFERENCE,
+      HEALTH_INFO_REG_DATE,
+      SEQ_BMI_RANGE_MT_ID,
+      DELETE_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    FROM
+      HEALTH_INFO
+    WHERE
+      DELETE_FLAG = FALSE
+      AND SEQ_HEALTH_INFO_ID = #{seqHealthInfoId}
+      AND SEQ_USER_ID = #{seqUserId}
   </select>
 
   <select id="countActive" resultType="long">
-    SELECT COUNT(*)
-    FROM HEALTH_INFO
-    WHERE DELETE_FLAG = FALSE
-    <if test="seqHealthInfoId != null">AND SEQ_HEALTH_INFO_ID = #{seqHealthInfoId}</if>
-    <if test="seqUserId != null">AND SEQ_USER_ID = #{seqUserId}</if>
+    SELECT
+      COUNT(*)
+    FROM
+      HEALTH_INFO
+    WHERE
+      DELETE_FLAG = FALSE
+      <if test="seqHealthInfoId != null">
+        AND SEQ_HEALTH_INFO_ID = #{seqHealthInfoId}
+      </if>
+      <if test="seqUserId != null">
+        AND SEQ_USER_ID = #{seqUserId}
+      </if>
   </select>
 
   <select id="findActiveByUserId" resultMap="BaseResultMap">
-    SELECT SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT,
-      BODY_FAT_PERCENTAGE, MUSCLE_MASS, WAIST_CIRCUMFERENCE, HEALTH_INFO_REG_DATE,
-    SEQ_BMI_RANGE_MT_ID, DELETE_FLAG, REG_DATE, UPDATE_DATE
-    FROM HEALTH_INFO
-    WHERE DELETE_FLAG = FALSE
-    AND SEQ_USER_ID = #{seqUserId}
+    SELECT
+      SEQ_HEALTH_INFO_ID,
+      SEQ_USER_ID,
+      HEIGHT,
+      WEIGHT,
+      BMI,
+      STANDARD_WEIGHT,
+      BODY_FAT_PERCENTAGE,
+      MUSCLE_MASS,
+      WAIST_CIRCUMFERENCE,
+      HEALTH_INFO_REG_DATE,
+      SEQ_BMI_RANGE_MT_ID,
+      DELETE_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    FROM
+      HEALTH_INFO
+    WHERE
+      DELETE_FLAG = FALSE
+      AND SEQ_USER_ID = #{seqUserId}
     <if test="option != null and (!option.orderBy.isEmpty())">
-      ORDER BY ${@jp.co.ha.db.condition.SortColumns@HEALTH_INFO.orderBy(option.orderBy, false)}
+      ORDER BY
+        ${@jp.co.ha.db.condition.SortColumns@HEALTH_INFO.orderBy(option.orderBy, false)}
     </if>
-    LIMIT #{option.limit}
+    LIMIT
+      #{option.limit}
   </select>
 
   <select id="findLatestActiveByUserId" resultMap="BaseResultMap">
-    SELECT SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT,
-      BODY_FAT_PERCENTAGE, MUSCLE_MASS, WAIST_CIRCUMFERENCE, HEALTH_INFO_REG_DATE,
-    SEQ_BMI_RANGE_MT_ID, DELETE_FLAG, REG_DATE, UPDATE_DATE
-    FROM HEALTH_INFO
-    WHERE DELETE_FLAG = FALSE
-    AND SEQ_USER_ID = #{seqUserId}
-    ORDER BY SEQ_HEALTH_INFO_ID DESC LIMIT 1
+    SELECT
+      SEQ_HEALTH_INFO_ID,
+      SEQ_USER_ID,
+      HEIGHT,
+      WEIGHT,
+      BMI,
+      STANDARD_WEIGHT,
+      BODY_FAT_PERCENTAGE,
+      MUSCLE_MASS,
+      WAIST_CIRCUMFERENCE,
+      HEALTH_INFO_REG_DATE,
+      SEQ_BMI_RANGE_MT_ID,
+      DELETE_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    FROM
+      HEALTH_INFO
+    WHERE
+      DELETE_FLAG = FALSE
+      AND SEQ_USER_ID = #{seqUserId}
+    ORDER BY
+      SEQ_HEALTH_INFO_ID DESC
+    LIMIT
+      1
   </select>
 
   <select id="findPreviousActiveByUserId" resultMap="BaseResultMap">
-    SELECT SEQ_HEALTH_INFO_ID, SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT,
-      BODY_FAT_PERCENTAGE, MUSCLE_MASS, WAIST_CIRCUMFERENCE, HEALTH_INFO_REG_DATE,
-    SEQ_BMI_RANGE_MT_ID, DELETE_FLAG, REG_DATE, UPDATE_DATE
-    FROM HEALTH_INFO
-    WHERE DELETE_FLAG = FALSE
-    AND SEQ_HEALTH_INFO_ID &lt; #{seqHealthInfoId}
-    AND SEQ_USER_ID = #{seqUserId}
+    SELECT
+      SEQ_HEALTH_INFO_ID,
+      SEQ_USER_ID,
+      HEIGHT,
+      WEIGHT,
+      BMI,
+      STANDARD_WEIGHT,
+      BODY_FAT_PERCENTAGE,
+      MUSCLE_MASS,
+      WAIST_CIRCUMFERENCE,
+      HEALTH_INFO_REG_DATE,
+      SEQ_BMI_RANGE_MT_ID,
+      DELETE_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    FROM
+      HEALTH_INFO
+    WHERE
+      DELETE_FLAG = FALSE
+      AND SEQ_HEALTH_INFO_ID &lt; #{seqHealthInfoId}
+      AND SEQ_USER_ID = #{seqUserId}
     <if test="option != null and (!option.orderBy.isEmpty())">
-      ORDER BY ${@jp.co.ha.db.condition.SortColumns@HEALTH_INFO.orderBy(option.orderBy, false)}
+      ORDER BY
+        ${@jp.co.ha.db.condition.SortColumns@HEALTH_INFO.orderBy(option.orderBy, false)}
     </if>
-    LIMIT #{option.limit}
+    LIMIT
+      #{option.limit}
   </select>
 
   <select id="findActiveDetail" parameterType="jp.co.ha.db.condition.CompositeHealthInfoKey" resultMap="DetailResultMap">
     SELECT
       <!-- HEALTH_INFO -->
-      HI.SEQ_HEALTH_INFO_ID
-      , HI.SEQ_USER_ID
-      , HI.HEIGHT
-      , HI.WEIGHT
-      , HI.BODY_FAT_PERCENTAGE
-      , HI.MUSCLE_MASS
-      , HI.WAIST_CIRCUMFERENCE
-      , HI.BMI
-      , HI.STANDARD_WEIGHT
-      , HI.HEALTH_INFO_REG_DATE
-      , HI.SEQ_BMI_RANGE_MT_ID
+      HI.SEQ_HEALTH_INFO_ID,
+      HI.SEQ_USER_ID,
+      HI.HEIGHT,
+      HI.WEIGHT,
+      HI.BODY_FAT_PERCENTAGE,
+      HI.MUSCLE_MASS,
+      HI.WAIST_CIRCUMFERENCE,
+      HI.BMI,
+      HI.STANDARD_WEIGHT,
+      HI.HEALTH_INFO_REG_DATE,
+      HI.SEQ_BMI_RANGE_MT_ID,
       <!-- BMI_RANGE_MT -->
-      , BRM.RANGE_MIN
-      , BRM.RANGE_MAX
-      , BRM.OVER_WEIGHT_STATUS
+      BRM.RANGE_MIN,
+      BRM.RANGE_MAX,
+      BRM.OVER_WEIGHT_STATUS
     FROM
       HEALTH_INFO HI
       LEFT OUTER JOIN BMI_RANGE_MT BRM
         ON HI.SEQ_BMI_RANGE_MT_ID = BRM.SEQ_BMI_RANGE_MT_ID
-        AND BRM.DELETE_FLAG = false
+        AND BRM.DELETE_FLAG = FALSE
     WHERE
       HI.SEQ_USER_ID = #{seqUserId,jdbcType=BIGINT}
       AND HI.SEQ_HEALTH_INFO_ID = #{seqHealthInfoId,jdbcType=BIGINT}
-      AND HI.DELETE_FLAG = false
+      AND HI.DELETE_FLAG = FALSE
   </select>
 
   <select id="findActiveDetails" resultMap="DetailResultMap">
     SELECT
       <!-- HEALTH_INFO -->
-      HI.SEQ_HEALTH_INFO_ID
-      , HI.SEQ_USER_ID
-      , HI.HEIGHT
-      , HI.WEIGHT
-      , HI.BODY_FAT_PERCENTAGE
-      , HI.MUSCLE_MASS
-      , HI.WAIST_CIRCUMFERENCE
-      , HI.BMI
-      , HI.STANDARD_WEIGHT
-      , HI.HEALTH_INFO_REG_DATE
-      , HI.SEQ_BMI_RANGE_MT_ID
+      HI.SEQ_HEALTH_INFO_ID,
+      HI.SEQ_USER_ID,
+      HI.HEIGHT,
+      HI.WEIGHT,
+      HI.BODY_FAT_PERCENTAGE,
+      HI.MUSCLE_MASS,
+      HI.WAIST_CIRCUMFERENCE,
+      HI.BMI,
+      HI.STANDARD_WEIGHT,
+      HI.HEALTH_INFO_REG_DATE,
+      HI.SEQ_BMI_RANGE_MT_ID,
       <!-- BMI_RANGE_MT -->
-      , BRM.RANGE_MIN
-      , BRM.RANGE_MAX
-      , BRM.OVER_WEIGHT_STATUS
+      BRM.RANGE_MIN,
+      BRM.RANGE_MAX,
+      BRM.OVER_WEIGHT_STATUS
     FROM
       HEALTH_INFO HI
       LEFT OUTER JOIN BMI_RANGE_MT BRM
         ON HI.SEQ_BMI_RANGE_MT_ID = BRM.SEQ_BMI_RANGE_MT_ID
-        AND BRM.DELETE_FLAG = false
+        AND BRM.DELETE_FLAG = FALSE
     WHERE
-      HI.DELETE_FLAG = false
+      HI.DELETE_FLAG = FALSE
     <if test="option != null and (option.pageable != null or !option.orderBy.isEmpty())">
-      order by ${@jp.co.ha.db.condition.SortColumns@HEALTH_INFO.joinedOrderBy(option.orderBy, option.pageable != null)}
+      ORDER BY
+        ${@jp.co.ha.db.condition.SortColumns@HEALTH_INFO.joinedOrderBy(option.orderBy, option.pageable != null)}
     </if>
     <if test="option != null and option.pageable != null">
-      LIMIT #{option.pageable.offset}, #{option.pageable.pageSize}
+      LIMIT
+        #{option.pageable.offset},
+        #{option.pageable.pageSize}
     </if>
   </select>
+
   <resultMap id="DailyMeasurementMap" type="jp.co.ha.db.dto.DailyMeasurement">
     <constructor>
       <arg column="MEASURED_ON" javaType="java.time.LocalDate" jdbcType="DATE" />
@@ -298,22 +431,46 @@
   </resultMap>
 
   <select id="findDailyMeasurements" resultMap="DailyMeasurementMap">
-    SELECT MEASURED_ON, WEIGHT, BMI, BODY_FAT_PERCENTAGE, MUSCLE_MASS
-    FROM (
-      SELECT DATE(HEALTH_INFO_REG_DATE) AS MEASURED_ON, WEIGHT, BMI, BODY_FAT_PERCENTAGE, MUSCLE_MASS,
-        ROW_NUMBER() OVER (
-          PARTITION BY DATE(HEALTH_INFO_REG_DATE)
-          ORDER BY HEALTH_INFO_REG_DATE DESC, SEQ_HEALTH_INFO_ID DESC
-        ) AS DAILY_RANK
-      FROM HEALTH_INFO
-      WHERE SEQ_USER_ID = #{seqUserId}
-        AND DELETE_FLAG = FALSE
-        AND (
-          (HEALTH_INFO_REG_DATE >= #{start} AND HEALTH_INFO_REG_DATE &lt; #{end})
-          OR (HEALTH_INFO_REG_DATE >= #{comparisonStart} AND HEALTH_INFO_REG_DATE &lt; #{comparisonEnd})
-        )
-    ) AS RANKED
-    WHERE DAILY_RANK = 1
-    ORDER BY MEASURED_ON
+    SELECT
+      MEASURED_ON,
+      WEIGHT,
+      BMI,
+      BODY_FAT_PERCENTAGE,
+      MUSCLE_MASS
+    FROM
+      (
+        SELECT
+          DATE(HEALTH_INFO_REG_DATE) AS MEASURED_ON,
+          WEIGHT,
+          BMI,
+          BODY_FAT_PERCENTAGE,
+          MUSCLE_MASS,
+          ROW_NUMBER() OVER (
+            PARTITION BY
+              DATE(HEALTH_INFO_REG_DATE)
+            ORDER BY
+              HEALTH_INFO_REG_DATE DESC,
+              SEQ_HEALTH_INFO_ID DESC
+          ) AS DAILY_RANK
+        FROM
+          HEALTH_INFO
+        WHERE
+          SEQ_USER_ID = #{seqUserId}
+          AND DELETE_FLAG = FALSE
+          AND (
+            (
+              HEALTH_INFO_REG_DATE >= #{start}
+              AND HEALTH_INFO_REG_DATE &lt; #{end}
+            )
+            OR (
+              HEALTH_INFO_REG_DATE >= #{comparisonStart}
+              AND HEALTH_INFO_REG_DATE &lt; #{comparisonEnd}
+            )
+          )
+      ) AS RANKED
+    WHERE
+      DAILY_RANK = 1
+    ORDER BY
+      MEASURED_ON
   </select>
 </mapper>
