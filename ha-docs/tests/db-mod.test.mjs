@@ -26,13 +26,8 @@ test('一般ユーザのテーブル一覧とSQL生成に使う物理名・列�
     }
 });
 
-test('運動記録の表・複合主キーとキーの権限を Flyway と照合する', async () => {
-    const source = await readFile(new URL('../store/db.js', import.meta.url), 'utf8');
-    const { state } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
-    const { tables } = state();
-    const migration = await readFile(new URL(
-        '../../ha-db/src/main/resources/db/migration/V1.0.10__workout.sql', import.meta.url), 'utf8');
-    for (const name of ['EXERCISE_CATEGORY_MT', 'EXERCISE_MT', 'WORKOUT', 'WORKOUT_EXERCISE', 'WORKOUT_SET']) {
+async function assertTableDefinitions(tables, migration, names) {
+    for (const name of names) {
         const ddl = await readFile(new URL(`../db/ddl/${name}.sql`, import.meta.url), 'utf8');
         assert.ok(migration.replaceAll('\r', '').includes(ddl.trim().replaceAll('\r', '')), name);
         const { columns } = tables.find(table => table.physicalName === name);
@@ -41,12 +36,39 @@ test('運動記録の表・複合主キーとキーの権限を Flyway と照合
         const keys = ddl.match(/PRIMARY KEY \(([^)]+)\)/)?.[1].split(', ') ?? [];
         for (const [i, column] of columns.entries()) {
             const definition = defs[i];
+            // 運動記録の DDL は論理名に続けて「。標準種目はNULL」等の注記を持つ。
+            const comment = definition.match(/COMMENT '([^']+)'/)[1];
+            assert.equal(comment.split('。')[0], column.logicalName, column.physicalName);
             assert.equal(column.primaryKey, keys.includes(column.physicalName) || definition.includes('PRIMARY KEY'));
             assert.equal(column.notNull, definition.includes('NOT NULL'));
             assert.equal(column.sequence, definition.includes('AUTO_INCREMENT'));
             assert.equal(column.size ? `${column.type}(${column.size})` : column.type, definition.split(' ')[1]);
         }
     }
+}
+
+test('食品の7表と公開管理の初期行が Flyway と一致する', async () => {
+    const source = await readFile(new URL('../store/db.js', import.meta.url), 'utf8');
+    const { state } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+    const migration = await readFile(new URL(
+        '../../ha-db/src/main/resources/db/migration/V1.0.11__food_master.sql', import.meta.url), 'utf8');
+    await assertTableDefinitions(state().tables, migration, [
+        'FOOD_IMPORT_HISTORY', 'FOOD_VERSION', 'FOOD_PUBLICATION', 'FOOD_CATEGORY_MT',
+        'FOOD_MT', 'NUTRIENT_MT', 'FOOD_NUTRITION_MT',
+    ]);
+    const seed = await readFile(new URL('../db/dml/FOOD_PUBLICATION.sql', import.meta.url), 'utf8');
+    assert.ok(migration.includes(seed.trim()));
+});
+
+test('運動記録の表・複合主キーとキーの権限を Flyway と照合する', async () => {
+    const source = await readFile(new URL('../store/db.js', import.meta.url), 'utf8');
+    const { state } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+    const { tables } = state();
+    const migration = await readFile(new URL(
+        '../../ha-db/src/main/resources/db/migration/V1.0.10__workout.sql', import.meta.url), 'utf8');
+    await assertTableDefinitions(tables, migration, [
+        'EXERCISE_CATEGORY_MT', 'EXERCISE_MT', 'WORKOUT', 'WORKOUT_EXERCISE', 'WORKOUT_SET',
+    ]);
     const key = tables.find(table => table.physicalName === 'HEALTH_API_KEY');
     assert.equal(key.columns.find(column => column.physicalName === 'WORKOUT_ALLOWED').default, false);
     assert.match(migration, /ADD COLUMN WORKOUT_ALLOWED BOOLEAN NOT NULL DEFAULT FALSE/);

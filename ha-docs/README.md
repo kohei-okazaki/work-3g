@@ -112,11 +112,13 @@ Java 側の変更は [DB 開発規約](../.agents/guidelines/database.md)、[Map
 | 配置先 | 内容 |
 | --- | --- |
 | [db/DB.xlsx](./db/DB.xlsx) | テーブル定義とマスタデータの定義書。 |
-| [db/ddl](./db/ddl/) | 定義書から生成するDDL。 |
+| [db/ddl](./db/ddl/) | 定義書と Flyway に対応するテーブル別の DDL。 |
 | [db/dml](./db/dml/) | 定義書から生成するマスタデータ登録用DML。 |
 | [db/others](./db/others/) | DB・ユーザの初期構築SQL、削除SQL、テーブル定義参照SQL。 |
 
 SQL生成ツールは [ha-tools/db](../ha-tools/db/) で管理する。
+[食品成分表の7表](../ha-db/src/main/resources/db/migration/V1.0.11__food_master.sql) の複合主キー・外部キー・CHECK 制約・式を使った一意索引は、[DDL テンプレート](../ha-tools/db/templates/ddl_template.sql.j2) だけでは再現できない。再生成時は Flyway の定義と照合し、`npm --prefix ha-docs test` でテーブル別 DDL と初期行の一致を確認する。
+
 Flywayが適用するマイグレーションSQLは [ha-db/src/main/resources/db/migration](../ha-db/src/main/resources/db/migration/) で管理し、`classpath:/db/migration`から読み込む。
 
 ## AWSローカル検証資料

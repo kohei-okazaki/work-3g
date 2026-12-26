@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.FoodMtMapper">
+
+  <resultMap id="FoodMtMap" type="jp.co.ha.db.entity.FoodMt">
+    <constructor>
+      <arg column="VERSION_ID" javaType="java.lang.Long" />
+      <arg column="FOOD_NO" javaType="java.lang.String" />
+      <arg column="CATEGORY_CODE" javaType="java.lang.String" />
+      <arg column="INDEX_NO" javaType="java.lang.String" />
+      <arg column="FOOD_NAME" javaType="java.lang.String" />
+      <arg column="SEARCH_NAME" javaType="java.lang.String" />
+      <arg column="COOKING_STATE" javaType="java.lang.String" />
+      <arg column="BASE_WEIGHT_G" javaType="java.math.BigDecimal" />
+      <arg column="REFUSE_RATE" javaType="_int" />
+      <arg column="REMARKS" javaType="java.lang.String" />
+    </constructor>
+  </resultMap>
+
+  <insert id="insert">
+    INSERT INTO FOOD_MT (
+      VERSION_ID,
+      FOOD_NO,
+      CATEGORY_CODE,
+      INDEX_NO,
+      FOOD_NAME,
+      SEARCH_NAME,
+      COOKING_STATE,
+      BASE_WEIGHT_G,
+      REFUSE_RATE,
+      REMARKS
+    )
+    VALUES
+    <foreach collection="rows" item="row" separator=",">
+      (
+        #{row.versionId},
+        #{row.foodNo},
+        #{row.categoryCode},
+        #{row.indexNo},
+        #{row.foodName},
+        #{row.searchName},
+        #{row.cookingState},
+        #{row.baseWeightG},
+        #{row.refuseRate},
+        #{row.remarks}
+      )
+    </foreach>
+  </insert>
+
+  <select id="findReleased" resultMap="FoodMtMap">
+    SELECT
+      F.VERSION_ID,
+      F.FOOD_NO,
+      F.CATEGORY_CODE,
+      F.INDEX_NO,
+      F.FOOD_NAME,
+      F.SEARCH_NAME,
+      F.COOKING_STATE,
+      F.BASE_WEIGHT_G,
+      F.REFUSE_RATE,
+      F.REMARKS
+    FROM
+      FOOD_MT F
+      INNER JOIN FOOD_VERSION V
+        ON V.VERSION_ID = F.VERSION_ID
+    WHERE
+      F.VERSION_ID = #{versionId}
+      AND F.FOOD_NO = #{foodNo}
+      AND V.VERSION_STATUS IN ('PUBLISHED', 'ARCHIVED')
+  </select>
+</mapper>

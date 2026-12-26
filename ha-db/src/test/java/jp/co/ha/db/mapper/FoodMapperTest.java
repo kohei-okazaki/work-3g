@@ -1,0 +1,213 @@
+package jp.co.ha.db.mapper;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import org.apache.ibatis.executor.keygen.Jdbc3KeyGenerator;
+import org.apache.ibatis.mapping.BoundSql;
+import org.apache.ibatis.mapping.ResultMapping;
+import org.apache.ibatis.reflection.SystemMetaObject;
+import org.apache.ibatis.session.Configuration;
+import org.junit.jupiter.api.Test;
+
+import jp.co.ha.db.dto.FoodCount;
+import jp.co.ha.db.dto.FoodImportCounts;
+import jp.co.ha.db.dto.FoodImportResult;
+import jp.co.ha.db.dto.FoodNutrient;
+import jp.co.ha.db.dto.FoodVersionInfo;
+import jp.co.ha.db.entity.FoodCategoryMt;
+import jp.co.ha.db.entity.FoodImportHistory;
+import jp.co.ha.db.entity.FoodMt;
+import jp.co.ha.db.entity.FoodNutritionMt;
+import jp.co.ha.db.entity.FoodPublication;
+import jp.co.ha.db.entity.FoodVersion;
+import jp.co.ha.db.entity.NutrientMt;
+
+/**
+ * 食品関連の実 XML の採番先、引数と結果の列順、状態を限定する条件を検証する。
+ *
+ * @version 1.0.0
+ */
+public class FoodMapperTest {
+
+    /** 登録行のプロパティを識別できる日付 */
+    private static final LocalDate DAY = LocalDate.of(2026, 3, 27);
+    /** 本番の Mapper インターフェースと同名 XML を読み込む構成 */
+    private final Configuration configuration = new Configuration();
+
+    /** 追加したすべての Mapper を検証対象にする。 */
+    public FoodMapperTest() {
+        for (var type : List.of(FoodImportHistoryMapper.class, FoodVersionMapper.class, FoodPublicationMapper.class,
+                FoodMtMapper.class, FoodCategoryMtMapper.class, NutrientMtMapper.class, FoodNutritionMtMapper.class)) {
+            configuration.addMapper(type);
+            for (var method : type.getDeclaredMethods()) {
+                assertTrue(configuration.hasStatement(type.getName() + "." + method.getName()));
+            }
+        }
+    }
+
+    /** 採番先、実行ID、S3版と成分表の版、配置日と更新日の混同を防ぐ。 */
+    @Test
+    void bindsSourceAndEditionSeparately() {
+        var history = new FoodImportHistory("request", 3L, 2L, "event", "bucket", "key", "s3-1", "name", DAY);
+        var version = new FoodVersion(7L, "版", "2023-04", DAY.minusDays(1), DAY, 2,
+                "出典", "url", "layout", "備考");
+        generated(FoodImportHistoryMapper.class, "importId");
+        generated(FoodVersionMapper.class, "version.versionId");
+        assertNull(history.getImportId());
+        assertNull(version.getVersionId());
+        bindings(FoodImportHistoryMapper.class, "insert", history,
+                "request", 3L, 2L, "event", "bucket", "key", "s3-1", "name", DAY);
+        bindings(FoodVersionMapper.class, "insert", Map.of("version", version, "generation", 13L),
+                7L, 13L, "版", "2023-04", DAY.minusDays(1), DAY, 2, "出典", "url", "layout", "備考");
+        history.setImportId(7L);
+        version.setVersionId(9L);
+        assertEquals(7L, history.getImportId());
+        assertEquals(9L, version.getVersionId());
+        assertThrows(IllegalArgumentException.class, () -> new FoodImportCounts(10, 1, 2, 3, 4, 5, -1));
+        var counts = new FoodImportCounts(10, 1, 2, 3, 4, 5, 6);
+        var sql = bindings(FoodImportHistoryMapper.class, "finish", Map.of("importStatus", "FAILED",
+                "counts", counts, "errorLocation", "A1", "errorReason", "失敗", "importId", 7L),
+                "FAILED", 10, 1, 2, 3, 4, 5, 6, "FAILED", "A1", "失敗", 7L);
+        assertTrue(sql.endsWith("WHERE IMPORT_ID = ? AND IMPORT_STATUS = 'RUNNING'"));
+    }
+
+    /** 複合キーを含めた順序とゼロ・未測定の別個のバインドを確認する。 */
+    @Test
+    void bindsEveryRowAndKeepsNullAmounts() {
+        bindings(FoodCategoryMtMapper.class, "insert", Map.of("rows", List.of(new FoodCategoryMt(7L, "01", "群"))),
+                7L, "01", "群");
+        var food = new FoodMt(7L, "01001", "01", "0001", "試験　生", "試験 生",
+                "生", BigDecimal.TEN, 4, "注記");
+        bindings(FoodMtMapper.class, "insert", Map.of("rows", List.of(food)),
+                7L, "01001", "01", "0001", "試験　生", "試験 生", "生", BigDecimal.TEN, 4, "注記");
+        var nutrient = new NutrientMt(7L, "PROT-", "たんぱく質", "g", 1, 2);
+        bindings(NutrientMtMapper.class, "insert", Map.of("rows", List.of(nutrient)),
+                7L, "PROT-", "たんぱく質", "g", 1, 2);
+        var zero = new FoodNutritionMt(7L, "01001", "PROT-", BigDecimal.ZERO, "0", "ZERO", null, false);
+        var absent = new FoodNutritionMt(7L, "01002", "PROT-", null, "-", "UNMEASURED", null, false);
+        bindings(FoodNutritionMtMapper.class, "insert", Map.of("rows", List.of(zero, absent)),
+                7L, "01001", "PROT-", BigDecimal.ZERO, "0", "ZERO", null, false,
+                7L, "01002", "PROT-", null, "-", "UNMEASURED", null, false);
+    }
+
+    /** 通常照会と履歴照会の分岐、処理権と開始世代の照合が消えないことを確認する。 */
+    @Test
+    void guardsPublicationAndHistory() {
+        assertTrue(bindings(FoodPublicationMapper.class, "lock", Map.of()).endsWith("FOR UPDATE"));
+        var claim = bindings(FoodPublicationMapper.class, "claim", Map.of("importId", 9L), 9L, 9L);
+        assertTrue(claim.contains("ACTIVE_IMPORT_ID IS NULL"));
+        assertTrue(claim.contains("IMPORT_ID = ? AND IMPORT_STATUS = 'RUNNING'"));
+        var version = new FoodVersionInfo(8L, 9L, "版", "2023-04", DAY, DAY, 3, "出典", "url", "layout",
+                null, 5L, "STAGING", null);
+        var publish = bindings(FoodPublicationMapper.class, "publish", version, 8L, DAY, 3, 9L, 5L);
+        assertTrue(publish.endsWith("AND ACTIVE_IMPORT_ID = ? AND GENERATION = ?"));
+        var release = bindings(FoodPublicationMapper.class, "release", Collections.singletonMap("importId", null),
+                (Object) null);
+        assertTrue(release.endsWith("AND ACTIVE_IMPORT_ID = ?"));
+        var current = bindings(FoodVersionMapper.class, "findReleased", Collections.singletonMap("versionId", null));
+        assertTrue(current.contains("ON P.VERSION_ID = V.VERSION_ID"));
+        assertTrue(current.endsWith("AND V.VERSION_STATUS = 'PUBLISHED'"));
+        var history = bindings(FoodVersionMapper.class, "findReleased", Map.of("versionId", 8L), 8L);
+        assertTrue(history.endsWith("V.VERSION_ID = ? AND V.VERSION_STATUS IN ('PUBLISHED', 'ARCHIVED')"));
+        var details = bindings(FoodNutritionMtMapper.class, "findReleased",
+                Map.of("versionId", 8L, "foodNo", "01001"), 8L, "01001");
+        assertTrue(details.contains("ON N.VERSION_ID = D.VERSION_ID AND N.NUTRIENT_CODE = D.NUTRIENT_CODE"));
+        assertTrue(details.endsWith("ORDER BY N.DISPLAY_ORDER ASC"));
+    }
+
+    /** 各コンストラクタ引数に対する列名・型・順序を照合する。 */
+    @Test
+    void mapsAllResultColumns() {
+        result(FoodImportHistoryMapper.class, "findResult", FoodImportResult.class);
+        result(FoodPublicationMapper.class, "lock", FoodPublication.class);
+        result(FoodVersionMapper.class, "findReleased", FoodVersionInfo.class);
+        result(FoodVersionMapper.class, "findStaging", FoodVersionInfo.class);
+        result(FoodCategoryMtMapper.class, "countFoods", FoodCount.class);
+        result(FoodMtMapper.class, "findReleased", FoodMt.class);
+        result(NutrientMtMapper.class, "findByVersion", NutrientMt.class);
+        result(FoodNutritionMtMapper.class, "findReleased", FoodNutrient.class);
+        result(FoodNutritionMtMapper.class, "countByStatus", FoodCount.class);
+    }
+
+    /**
+     * JDBC が採番したキーの書き戻し先を確認する。
+     *
+     * @param mapper
+     *     登録用 Mapper
+     * @param property
+     *     採番先
+     */
+    private void generated(Class<?> mapper, String property) {
+        var insert = configuration.getMappedStatement(mapper.getName() + ".insert");
+        assertInstanceOf(Jdbc3KeyGenerator.class, insert.getKeyGenerator());
+        assertArrayEquals(new String[] { property }, insert.getKeyProperties());
+    }
+
+    /**
+     * foreach が追加した引数を含め、実際に値を解決して渡し順を照合する。
+     *
+     * @param mapper
+     *     検査対象
+     * @param method
+     *     SQL ID
+     * @param parameters
+     *     Mapper の引数
+     * @param expected
+     *     期待する値
+     * @return 空白をまとめた SQL
+     */
+    private String bindings(Class<?> mapper, String method, Object parameters, Object... expected) {
+        BoundSql bound = configuration.getMappedStatement(mapper.getName() + "." + method).getBoundSql(parameters);
+        var object = SystemMetaObject.forObject(parameters);
+        var actual = bound.getParameterMappings().stream().map(mapping -> {
+            String name = mapping.getProperty();
+            return bound.hasAdditionalParameter(name) ? bound.getAdditionalParameter(name) : object.getValue(name);
+        }).toList();
+        assertEquals(Arrays.asList(expected), actual);
+        return bound.getSql().replaceAll("\\s+", " ").trim();
+    }
+
+    /**
+     * 結果型のコンポーネントを XML と照合する。
+     *
+     * @param mapper
+     *     参照用 Mapper
+     * @param method
+     *     SQL ID
+     * @param type
+     *     取得するレコード型
+     */
+    private void result(Class<?> mapper, String method, Class<?> type) {
+        var map = configuration.getMappedStatement(mapper.getName() + "." + method).getResultMaps().getFirst();
+        assertEquals(type, map.getType());
+        var fields = type.getRecordComponents();
+        List<ResultMapping> args = map.getConstructorResultMappings();
+        assertEquals(fields.length, args.size());
+        List<Object> values = new ArrayList<>();
+        for (int i = 0; i < fields.length; i++) {
+            assertEquals(fields[i].getName().replaceAll("([A-Z])", "_$1").toUpperCase(Locale.ROOT),
+                    args.get(i).getColumn());
+            Class<?> fieldType = fields[i].getType();
+            assertEquals(fieldType, args.get(i).getJavaType());
+            // 同じ型の識別子や日付を区別し、NULL 許容の成分値と終了日時も通す。
+            values.add(Map.of(String.class, "列" + i, Long.class, i + 10L, long.class, i + 20L,
+                    Integer.class, i + 30, int.class, i + 40, boolean.class, true,
+                    LocalDate.class, DAY.plusDays(i)).get(fieldType));
+        }
+        var row = configuration.getObjectFactory().create(type, args.stream().map(ResultMapping::getJavaType).toList(),
+                values);
+        var mapped = SystemMetaObject.forObject(row);
+        for (int i = 0; i < fields.length; i++) {
+            assertEquals(values.get(i), mapped.getValue(fields[i].getName()));
+        }
+    }
+}

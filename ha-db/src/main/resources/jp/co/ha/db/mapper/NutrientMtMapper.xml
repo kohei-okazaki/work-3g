@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.NutrientMtMapper">
+
+  <resultMap id="NutrientMtMap" type="jp.co.ha.db.entity.NutrientMt">
+    <constructor>
+      <arg column="VERSION_ID" javaType="java.lang.Long" />
+      <arg column="NUTRIENT_CODE" javaType="java.lang.String" />
+      <arg column="NUTRIENT_NAME" javaType="java.lang.String" />
+      <arg column="UNIT" javaType="java.lang.String" />
+      <arg column="DISPLAY_SCALE" javaType="_int" />
+      <arg column="DISPLAY_ORDER" javaType="_int" />
+    </constructor>
+  </resultMap>
+
+  <insert id="insert">
+    INSERT INTO NUTRIENT_MT (
+      VERSION_ID,
+      NUTRIENT_CODE,
+      NUTRIENT_NAME,
+      UNIT,
+      DISPLAY_SCALE,
+      DISPLAY_ORDER
+    )
+    VALUES
+    <foreach collection="rows" item="row" separator=",">
+      (
+        #{row.versionId},
+        #{row.nutrientCode},
+        #{row.nutrientName},
+        #{row.unit},
+        #{row.displayScale},
+        #{row.displayOrder}
+      )
+    </foreach>
+  </insert>
+
+  <select id="findByVersion" resultMap="NutrientMtMap">
+    SELECT
+      VERSION_ID,
+      NUTRIENT_CODE,
+      NUTRIENT_NAME,
+      UNIT,
+      DISPLAY_SCALE,
+      DISPLAY_ORDER
+    FROM
+      NUTRIENT_MT
+    WHERE
+      VERSION_ID = #{versionId}
+    ORDER BY
+      DISPLAY_ORDER ASC
+  </select>
+</mapper>

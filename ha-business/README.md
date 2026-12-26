@@ -9,6 +9,8 @@
 
 管理画面の[運用概要](../ha-docs/content/03_design/07_rootfront/設計書_7.3.管理画面のTop.md)では [RegistrationSummaryService](src/main/java/jp/co/ha/business/top/service/RegistrationSummaryService.java) で登録推移を、[OperationOverviewService](src/main/java/jp/co/ha/business/top/service/OperationOverviewService.java) で日本時間の集計範囲と最新5件の取得条件を扱う。[期間・集計のテスト](src/test/java/jp/co/ha/business/top/service/impl/OperationOverviewServiceTest.java)を参照する。
 
+[FoodImportService](src/main/java/jp/co/ha/business/food/service/FoodImportService.java) は食品成分表の取込履歴、処理権、未公開版への登録、検証と公開切替を管理する。[FoodReferenceService](src/main/java/jp/co/ha/business/food/service/FoodReferenceService.java) は現在の食品と保存版の食品を照会する。[専用 MySQL の試験](src/test/java/jp/co/ha/business/component/FoodImportMySqlTest.java) で公開直前の障害と再試行を確認する。
+
 [WorkoutService](src/main/java/jp/co/ha/business/workout/service/WorkoutService.java) で Dashboard・一般 API の運動記録処理を共通化する。入力・所有者の検証と保存・更新は [運動記録登録API](../ha-docs/content/03_design/02_api/設計書_2.3.4.運動記録登録API.md)と[運動記録一覧取得API](../ha-docs/content/03_design/02_api/設計書_2.3.3.運動記録一覧取得API.md)、集計は [運動記録と分析機能](../ha-docs/content/03_design/01_dashboard/設計書_1.10.運動記録と分析機能.md)、検証例は [運動のテスト](src/test/java/jp/co/ha/business/workout/) を参照する。
 
 ユーザを扱うサービスは操作対象で区別する。管理サイトから一般利用者を編集する場合も、対象は `DashboardUser` になる。

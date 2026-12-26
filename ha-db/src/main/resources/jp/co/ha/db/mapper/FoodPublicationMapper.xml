@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.FoodPublicationMapper">
+
+  <resultMap id="FoodPublicationMap" type="jp.co.ha.db.entity.FoodPublication">
+    <constructor>
+      <arg column="PUBLICATION_ID" javaType="_int" />
+      <arg column="VERSION_ID" javaType="java.lang.Long" />
+      <arg column="ACTIVE_IMPORT_ID" javaType="java.lang.Long" />
+      <arg column="GENERATION" javaType="_long" />
+      <arg column="MAX_UPDATED_ON" javaType="java.time.LocalDate" />
+      <arg column="MAX_CORRECTION_NO" javaType="java.lang.Integer" />
+    </constructor>
+  </resultMap>
+
+  <select id="lock" flushCache="true" useCache="false" resultMap="FoodPublicationMap">
+    SELECT
+      PUBLICATION_ID,
+      VERSION_ID,
+      ACTIVE_IMPORT_ID,
+      GENERATION,
+      MAX_UPDATED_ON,
+      MAX_CORRECTION_NO
+    FROM
+      FOOD_PUBLICATION
+    WHERE
+      PUBLICATION_ID = 1
+    FOR UPDATE
+  </select>
+
+  <update id="claim">
+    UPDATE
+      FOOD_PUBLICATION
+    SET
+      ACTIVE_IMPORT_ID = #{importId}
+    WHERE
+      PUBLICATION_ID = 1
+      AND ACTIVE_IMPORT_ID IS NULL
+      AND EXISTS (
+        SELECT
+          1
+        FROM
+          FOOD_IMPORT_HISTORY
+        WHERE
+          IMPORT_ID = #{importId}
+          AND IMPORT_STATUS = 'RUNNING'
+      )
+  </update>
+
+  <update id="release">
+    UPDATE
+      FOOD_PUBLICATION
+    SET
+      ACTIVE_IMPORT_ID = NULL
+    WHERE
+      PUBLICATION_ID = 1
+      AND ACTIVE_IMPORT_ID = #{importId}
+  </update>
+
+  <update id="publish">
+    UPDATE
+      FOOD_PUBLICATION
+    SET
+      VERSION_ID = #{versionId},
+      MAX_UPDATED_ON = #{updatedOn},
+      MAX_CORRECTION_NO = #{correctionNo},
+      GENERATION = GENERATION + 1,
+      ACTIVE_IMPORT_ID = NULL
+    WHERE
+      PUBLICATION_ID = 1
+      AND ACTIVE_IMPORT_ID = #{importId}
+      AND GENERATION = #{startGeneration}
+  </update>
+</mapper>

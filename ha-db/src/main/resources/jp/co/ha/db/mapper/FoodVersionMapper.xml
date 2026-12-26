@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.FoodVersionMapper">
+
+  <resultMap id="FoodVersionInfoMap" type="jp.co.ha.db.dto.FoodVersionInfo">
+    <constructor>
+      <arg column="VERSION_ID" javaType="java.lang.Long" />
+      <arg column="IMPORT_ID" javaType="java.lang.Long" />
+      <arg column="EDITION" javaType="java.lang.String" />
+      <arg column="PUBLICATION_MONTH" javaType="java.lang.String" />
+      <arg column="UPDATED_ON" javaType="java.time.LocalDate" />
+      <arg column="CORRECTION_DATE" javaType="java.time.LocalDate" />
+      <arg column="CORRECTION_NO" javaType="_int" />
+      <arg column="CITATION" javaType="java.lang.String" />
+      <arg column="SOURCE_URL" javaType="java.lang.String" />
+      <arg column="LAYOUT_ID" javaType="java.lang.String" />
+      <arg column="VERIFICATION_NOTE" javaType="java.lang.String" />
+      <arg column="START_GENERATION" javaType="_long" />
+      <arg column="VERSION_STATUS" javaType="java.lang.String" />
+      <arg column="PUBLISHED_AT" javaType="java.time.LocalDateTime" />
+    </constructor>
+  </resultMap>
+
+  <insert id="insert" useGeneratedKeys="true" keyProperty="version.versionId">
+    INSERT INTO FOOD_VERSION (
+      IMPORT_ID,
+      START_GENERATION,
+      EDITION,
+      PUBLICATION_MONTH,
+      UPDATED_ON,
+      CORRECTION_DATE,
+      CORRECTION_NO,
+      CITATION,
+      SOURCE_URL,
+      LAYOUT_ID,
+      VERIFICATION_NOTE
+    )
+    VALUES (
+      #{version.importId},
+      #{generation},
+      #{version.edition},
+      #{version.publicationMonth},
+      #{version.updatedOn},
+      #{version.correctionDate},
+      #{version.correctionNo},
+      #{version.citation},
+      #{version.sourceUrl},
+      #{version.layoutId},
+      #{version.verificationNote}
+    )
+  </insert>
+
+  <select id="findStaging" resultMap="FoodVersionInfoMap">
+    SELECT
+      VERSION_ID,
+      IMPORT_ID,
+      EDITION,
+      PUBLICATION_MONTH,
+      UPDATED_ON,
+      CORRECTION_DATE,
+      CORRECTION_NO,
+      CITATION,
+      SOURCE_URL,
+      LAYOUT_ID,
+      VERIFICATION_NOTE,
+      START_GENERATION,
+      VERSION_STATUS,
+      PUBLISHED_AT
+    FROM
+      FOOD_VERSION
+    WHERE
+      IMPORT_ID = #{importId}
+      AND VERSION_STATUS = 'STAGING'
+  </select>
+
+  <select id="findReleased" resultMap="FoodVersionInfoMap">
+    SELECT
+      V.VERSION_ID,
+      V.IMPORT_ID,
+      V.EDITION,
+      V.PUBLICATION_MONTH,
+      V.UPDATED_ON,
+      V.CORRECTION_DATE,
+      V.CORRECTION_NO,
+      V.CITATION,
+      V.SOURCE_URL,
+      V.LAYOUT_ID,
+      V.VERIFICATION_NOTE,
+      V.START_GENERATION,
+      V.VERSION_STATUS,
+      V.PUBLISHED_AT
+    FROM
+      FOOD_VERSION V
+      <if test="versionId == null">
+        INNER JOIN FOOD_PUBLICATION P
+          ON P.VERSION_ID = V.VERSION_ID
+      </if>
+    WHERE
+      <choose>
+        <when test="versionId == null">
+          P.PUBLICATION_ID = 1
+          AND V.VERSION_STATUS = 'PUBLISHED'
+        </when>
+        <otherwise>
+          V.VERSION_ID = #{versionId}
+          AND V.VERSION_STATUS IN ('PUBLISHED', 'ARCHIVED')
+        </otherwise>
+      </choose>
+  </select>
+
+  <update id="archive">
+    UPDATE
+      FOOD_VERSION
+    SET
+      VERSION_STATUS = 'ARCHIVED'
+    WHERE
+      VERSION_ID = #{versionId}
+      AND VERSION_STATUS = 'PUBLISHED'
+  </update>
+
+  <update id="publish">
+    UPDATE
+      FOOD_VERSION
+    SET
+      VERSION_STATUS = 'PUBLISHED',
+      PUBLISHED_AT = CURRENT_TIMESTAMP(6)
+    WHERE
+      VERSION_ID = #{versionId}
+      AND IMPORT_ID = #{importId}
+      AND VERSION_STATUS = 'STAGING'
+  </update>
+
+  <update id="fail">
+    UPDATE
+      FOOD_VERSION
+    SET
+      VERSION_STATUS = 'FAILED'
+    WHERE
+      IMPORT_ID = #{importId}
+      AND VERSION_STATUS = 'STAGING'
+  </update>
+</mapper>

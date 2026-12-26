@@ -19,12 +19,19 @@
 - BMI_RANGE_MT
 - DASHBOARD_USER_INFO
 - EXERCISE_MT（EXERCISE_CATEGORY_MT と結合）
+- FOOD_CATEGORY_MT
+- FOOD_IMPORT_HISTORY
+- FOOD_MT
+- FOOD_NUTRITION_MT
+- FOOD_PUBLICATION
+- FOOD_VERSION
 - HEALTH_INFO
 - HEALTH_INFO_FILE_SETTING
 - INQUIRY_MANAGEMENT
 - INQUIRY_STATUS_MT
 - INQUIRY_TYPE_MT
 - NEWS_INFO
+- NUTRIENT_MT
 - ROOT_LOGIN_INFO
 - ROOT_ROLE_MT
 - ROOT_USER_NOTE_INFO
@@ -89,13 +96,15 @@ MyBatis Spring Boot Starter が、Spring Boot の JDBC トランザクション�
 
 `jdbcType=BIGINT` と Java の `Long` の変換には標準の `LongTypeHandler` を使う。現在は MyBatis の既定値を上書きする項目がない。共通の上書きが必要になった場合は [common.yml](../ha-common/src/main/resources/common.yml) に集約する。[設定の調査と判断](../ha-docs/content/04_plans/1342/plan.md)
 
-登録後に主キーを使う6つの Mapper は、insert に `useGeneratedKeys="true"` と `keyProperty` を指定し、JDBC 生成キーを引数の Entity に書き戻す。戻り値は登録件数を表す。[主キーと採番値の利用一覧](../ha-docs/content/04_plans/1341/plan.md)
+登録後に主キーを使う Mapper は、insert に `useGeneratedKeys="true"` と `keyProperty` を指定し、JDBC 生成キーを引数の Entity に書き戻す。戻り値は登録件数を表す。[主キーと採番値の利用一覧](../ha-docs/content/04_plans/1341/plan.md)
 
 ## トランザクション管理
 
 Spring Boot の `TransactionAutoConfiguration` が JDBC トランザクションマネージャーを使って `@Transactional` を有効にする。利用者と管理者の登録・更新には、同じマネージャーを使う `DbConfig` の `userWriteTransactionTemplate` を使用する。既存トランザクションがあれば `REQUIRED` で参加し、新規開始時の分離レベルは `READ_COMMITTED` とする。
 
 ## マイグレーション
+
+[V1.0.11](./src/main/resources/db/migration/V1.0.11__food_master.sql) は [食品成分表の7表](../ha-docs/content/02_basic-design/08_database/データ管理.md#食品成分表と食事履歴)と公開先が未指定の管理行を追加する。ファイルや食品データは同梱しない。取込履歴と版はそれぞれ `importId`、`versionId` に JDBC の採番値を受け取る。
 
 [V1.0.10](./src/main/resources/db/migration/V1.0.10__workout.sql) で運動の分類・種目・実績・実施種目・セットを追加する。既存の外部キーでは運動操作を許可しない。保存・検索条件は [運動記録登録API](../ha-docs/content/03_design/02_api/設計書_2.3.4.運動記録登録API.md)と[運動記録一覧取得API](../ha-docs/content/03_design/02_api/設計書_2.3.3.運動記録一覧取得API.md)、集計条件は [運動記録と分析機能](../ha-docs/content/03_design/01_dashboard/設計書_1.10.運動記録と分析機能.md) を参照する。
 

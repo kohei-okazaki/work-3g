@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.FoodCategoryMtMapper">
+
+  <resultMap id="FoodCountMap" type="jp.co.ha.db.dto.FoodCount">
+    <constructor>
+      <arg column="CODE" javaType="java.lang.String" />
+      <arg column="TOTAL" javaType="_long" />
+    </constructor>
+  </resultMap>
+
+  <insert id="insert">
+    INSERT INTO FOOD_CATEGORY_MT (
+      VERSION_ID,
+      CATEGORY_CODE,
+      CATEGORY_NAME
+    )
+    VALUES
+    <foreach collection="rows" item="row" separator=",">
+      (
+        #{row.versionId},
+        #{row.categoryCode},
+        #{row.categoryName}
+      )
+    </foreach>
+  </insert>
+
+  <select id="countFoods" resultMap="FoodCountMap">
+    SELECT
+      C.CATEGORY_CODE AS CODE,
+      COUNT(F.FOOD_NO) AS TOTAL
+    FROM
+      FOOD_CATEGORY_MT C
+      LEFT OUTER JOIN FOOD_MT F
+        ON F.VERSION_ID = C.VERSION_ID
+        AND F.CATEGORY_CODE = C.CATEGORY_CODE
+    WHERE
+      C.VERSION_ID = #{versionId}
+    GROUP BY
+      C.CATEGORY_CODE
+  </select>
+</mapper>

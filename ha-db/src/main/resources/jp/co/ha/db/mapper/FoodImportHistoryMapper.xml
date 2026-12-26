@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.FoodImportHistoryMapper">
+
+  <resultMap id="FoodImportResultMap" type="jp.co.ha.db.dto.FoodImportResult">
+    <constructor>
+      <arg column="IMPORT_ID" javaType="java.lang.Long" />
+      <arg column="REQUEST_ID" javaType="java.lang.String" />
+      <arg column="JOB_EXECUTION_ID" javaType="java.lang.Long" />
+      <arg column="RETRY_OF" javaType="java.lang.Long" />
+      <arg column="EVENT_ID" javaType="java.lang.String" />
+      <arg column="BUCKET_NAME" javaType="java.lang.String" />
+      <arg column="OBJECT_KEY" javaType="java.lang.String" />
+      <arg column="S3_VERSION_ID" javaType="java.lang.String" />
+      <arg column="FILE_NAME" javaType="java.lang.String" />
+      <arg column="TARGET_DATE" javaType="java.time.LocalDate" />
+      <arg column="SHA256" javaType="java.lang.String" />
+      <arg column="STARTED_AT" javaType="java.time.LocalDateTime" />
+      <arg column="ENDED_AT" javaType="java.time.LocalDateTime" />
+      <arg column="IMPORT_STATUS" javaType="java.lang.String" />
+      <arg column="READ_COUNT" javaType="_int" />
+      <arg column="INSERT_COUNT" javaType="_int" />
+      <arg column="UPDATE_COUNT" javaType="_int" />
+      <arg column="SKIP_COUNT" javaType="_int" />
+      <arg column="ERROR_COUNT" javaType="_int" />
+      <arg column="REMOVED_COUNT" javaType="_int" />
+      <arg column="EXCLUDED_COUNT" javaType="_int" />
+      <arg column="FILE_SKIP_COUNT" javaType="_int" />
+      <arg column="ERROR_LOCATION" javaType="java.lang.String" />
+      <arg column="ERROR_REASON" javaType="java.lang.String" />
+      <arg column="VERSION_ID" javaType="java.lang.Long" />
+      <arg column="VERSION_STATUS" javaType="java.lang.String" />
+    </constructor>
+  </resultMap>
+
+  <insert id="insert" useGeneratedKeys="true" keyProperty="importId">
+    INSERT INTO FOOD_IMPORT_HISTORY (
+      REQUEST_ID,
+      JOB_EXECUTION_ID,
+      RETRY_OF,
+      EVENT_ID,
+      BUCKET_NAME,
+      OBJECT_KEY,
+      S3_VERSION_ID,
+      FILE_NAME,
+      TARGET_DATE
+    )
+    VALUES (
+      #{requestId},
+      #{jobExecutionId},
+      #{retryOf},
+      #{eventId},
+      #{bucketName},
+      #{objectKey},
+      #{s3VersionId},
+      #{fileName},
+      #{targetDate}
+    )
+  </insert>
+
+  <update id="recordChecksum">
+    UPDATE
+      FOOD_IMPORT_HISTORY
+    SET
+      SHA256 = #{sha256}
+    WHERE
+      IMPORT_ID = #{importId}
+      AND IMPORT_STATUS = 'RUNNING'
+      AND SHA256 IS NULL
+  </update>
+
+  <select id="hasPublished" resultType="boolean">
+    SELECT
+      COUNT(*) > 0
+    FROM
+      FOOD_IMPORT_HISTORY
+    WHERE
+      SHA256 = #{sha256}
+      AND IMPORT_STATUS = 'PUBLISHED'
+  </select>
+
+  <update id="finish">
+    UPDATE
+      FOOD_IMPORT_HISTORY
+    SET
+      IMPORT_STATUS = #{importStatus},
+      ENDED_AT = CURRENT_TIMESTAMP(6),
+      READ_COUNT = #{counts.readCount},
+      INSERT_COUNT = #{counts.insertCount},
+      UPDATE_COUNT = #{counts.updateCount},
+      SKIP_COUNT = #{counts.skipCount},
+      ERROR_COUNT = #{counts.errorCount},
+      REMOVED_COUNT = #{counts.removedCount},
+      EXCLUDED_COUNT = #{counts.excludedCount},
+      FILE_SKIP_COUNT = (#{importStatus} = 'DUPLICATE'),
+      ERROR_LOCATION = #{errorLocation},
+      ERROR_REASON = #{errorReason}
+    WHERE
+      IMPORT_ID = #{importId}
+      AND IMPORT_STATUS = 'RUNNING'
+  </update>
+
+  <select id="findResult" resultMap="FoodImportResultMap">
+    SELECT
+      H.IMPORT_ID,
+      H.REQUEST_ID,
+      H.JOB_EXECUTION_ID,
+      H.RETRY_OF,
+      H.EVENT_ID,
+      H.BUCKET_NAME,
+      H.OBJECT_KEY,
+      H.S3_VERSION_ID,
+      H.FILE_NAME,
+      H.TARGET_DATE,
+      H.SHA256,
+      H.STARTED_AT,
+      H.ENDED_AT,
+      H.IMPORT_STATUS,
+      H.READ_COUNT,
+      H.INSERT_COUNT,
+      H.UPDATE_COUNT,
+      H.SKIP_COUNT,
+      H.ERROR_COUNT,
+      H.REMOVED_COUNT,
+      H.EXCLUDED_COUNT,
+      H.FILE_SKIP_COUNT,
+      H.ERROR_LOCATION,
+      H.ERROR_REASON,
+      V.VERSION_ID,
+      V.VERSION_STATUS
+    FROM
+      FOOD_IMPORT_HISTORY H
+      LEFT OUTER JOIN FOOD_VERSION V
+        ON V.IMPORT_ID = H.IMPORT_ID
+    WHERE
+      H.IMPORT_ID = #{importId}
+  </select>
+</mapper>
