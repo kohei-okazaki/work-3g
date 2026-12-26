@@ -28,7 +28,26 @@ import java.util.List;
 public record HealthAnalysis(List<Point> points, Statistics weight, Statistics bmi, BigDecimal registrationRate,
         BigDecimal weeklyChange, BigDecimal monthlyChange, boolean achieved, BigDecimal progress) {
 
-    /** 集計後に登録日数と推移が食い違わないよう、日次値を変更不能な一覧で保持する。 */
+    /**
+     * 集計後に登録日数と推移が食い違わないよう、日次値を変更不能な一覧で保持する。
+     *
+     * @param points
+     *     登録日の推移
+     * @param weight
+     *     体重の統計
+     * @param bmi
+     *     BMIの統計
+     * @param registrationRate
+     *     登録率（%）
+     * @param weeklyChange
+     *     最新体重の前週比
+     * @param monthlyChange
+     *     最新体重の前月比
+     * @param achieved
+     *     目標到達の有無
+     * @param progress
+     *     目標達成率（%）。算出不可ならnull
+     */
     public HealthAnalysis {
         points = List.copyOf(points);
     }

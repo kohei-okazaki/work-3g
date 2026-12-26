@@ -16,7 +16,7 @@ public final class PendingDashboardUserRegistration {
     /** 本人確認後に登録する内容 */
     private final DashboardUserDto user;
     /** 確認コードのダイジェスト */
-    private final byte[] DIGEST;
+    private final byte[] codeDigest;
     /** この時刻以降は照合しない。 */
     private final Instant expires;
 
@@ -39,7 +39,7 @@ public final class PendingDashboardUserRegistration {
         this.user.setBirthDate(user.getBirthDate());
         this.user.setGoalWeight(user.getGoalWeight());
         this.user.setRemarks(user.getRemarks());
-        this.DIGEST = RecoverySecrets.digest(code);
+        this.codeDigest = RecoverySecrets.digest(code);
         this.expires = expires;
     }
 
@@ -52,7 +52,7 @@ public final class PendingDashboardUserRegistration {
      */
     public Optional<DashboardUserDto> verify(String code) {
         return code != null && code.length() == 8 && Instant.now().isBefore(expires)
-                && MessageDigest.isEqual(DIGEST, RecoverySecrets.digest(code))
+                && MessageDigest.isEqual(codeDigest, RecoverySecrets.digest(code))
                         ? Optional.of(user) : Optional.empty();
     }
 }

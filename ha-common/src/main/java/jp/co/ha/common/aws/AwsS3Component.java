@@ -47,7 +47,7 @@ import software.amazon.awssdk.services.s3.model.S3Object;
 public class AwsS3Component {
 
     /** アップロード用の文字列をUTF-8に変換できなかった場合の警告を記録するロガー。 */
-    private static final Logger LOG = LoggerFactory.getLogger(AwsS3Component.class);
+    private static final Logger logger = LoggerFactory.getLogger(AwsS3Component.class);
     /** 文字列をS3へ送信するときに使用するUTF-8の文字コード名。 */
     private static final String UTF_8 = Charset.UTF_8.getValue();
 
@@ -136,7 +136,7 @@ public class AwsS3Component {
             putFile(key, b.length, is);
         } catch (UnsupportedEncodingException e) {
             // UTF-8はJavaの標準文字セットのため、通常この例外は発生しない。
-            LOG.warn("文字コードの指定が不正です", e);
+            logger.warn("文字コードの指定が不正です", e);
         }
     }
 
@@ -194,7 +194,7 @@ public class AwsS3Component {
     }
 
     /**
-     * 設定されたS3バケットから、指定されたキーのオブジェクトを取得する。
+     * 設定されたS3バケットから、指定されたキーのオブジェクトを取得する。<br>
      * 呼び出し元は、使用後に入力ストリームをクローズする。
      *
      * @param key
@@ -220,7 +220,7 @@ public class AwsS3Component {
     }
 
     /**
-     * 設定されたS3バケットから、定義済みのキーでオブジェクトを取得する。
+     * 設定されたS3バケットから、定義済みのキーでオブジェクトを取得する。<br>
      * 呼び出し元は、使用後に入力ストリームをクローズする。
      *
      * @param key
@@ -257,7 +257,7 @@ public class AwsS3Component {
     }
 
     /**
-     * 設定されたS3バケットに、指定されたキーのオブジェクトを一括削除するリクエストを送信する。
+     * 設定されたS3バケットに、指定されたキーのオブジェクトを一括削除するリクエストを送信する。<br>
      * S3が応答に含めるキー単位の削除結果は呼び出し元へ返さない。
      *
      * @param keys

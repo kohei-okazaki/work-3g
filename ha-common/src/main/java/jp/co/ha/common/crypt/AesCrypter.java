@@ -31,7 +31,7 @@ import jp.co.ha.common.util.StringUtil;
 public class AesCrypter implements Crypter {
 
     /** 暗号化または復号に失敗した原因を記録するロガー。 */
-    private static final Logger LOG = LoggerFactory.getLogger(AesCrypter.class);
+    private static final Logger logger = LoggerFactory.getLogger(AesCrypter.class);
     /** AESの秘密鍵をAWS Systems Managerから取得する連携処理。 */
     private final AwsSystemsManagerComponent ssm;
 
@@ -58,7 +58,7 @@ public class AesCrypter implements Crypter {
             return Base64.getEncoder().encodeToString(encrypted);
 
         } catch (Exception e) {
-            LOG.error("暗号化処理が失敗しました", e);
+            logger.error("暗号化処理が失敗しました", e);
             return null;
         }
     }
@@ -77,7 +77,7 @@ public class AesCrypter implements Crypter {
             return new String(decrypted, Charset.UTF_8.getValue());
 
         } catch (Exception e) {
-            LOG.error("復号処理が失敗しました", e);
+            logger.error("復号処理が失敗しました", e);
             return null;
         }
     }

@@ -12,15 +12,15 @@ import jp.co.ha.common.util.Builder;
 public class ExcelConfig {
 
     /** ファイル名 */
-    private final String FILE_NAME;
+    private final String fileName;
     /** ダウンロードレスポンスに含めるファイル名の変換に使用する文字コード。 */
-    private final Charset CHARSET;
+    private final Charset charset;
     /** ヘッダ有無 */
-    private final boolean HAS_HEADER;
+    private final boolean hasHeader;
     /** フッタ有無 */
-    private final boolean HAS_FOOTER;
+    private final boolean hasFooter;
     /** マスク利用有無 */
-    private final boolean USE_MASK;
+    private final boolean useMask;
 
     /**
      * ExcelConfigのビルダー
@@ -31,7 +31,7 @@ public class ExcelConfig {
 
         /* 必須項目 */
         /** ファイル名 */
-        private final String FILE_NAME;
+        private final String fileName;
 
         /* 任意項目 */
         /** ファイル名の変換に使用する文字コード。指定がなければUTF-8。 */
@@ -50,7 +50,7 @@ public class ExcelConfig {
          *     ファイル名
          */
         public ExcelConfigBuilder(String fileName) {
-            this.FILE_NAME = fileName;
+            this.fileName = fileName;
         }
 
         /**
@@ -116,11 +116,11 @@ public class ExcelConfig {
      *     ExcelConfigのビルダー
      */
     private ExcelConfig(ExcelConfigBuilder builder) {
-        this.FILE_NAME = builder.FILE_NAME;
-        this.CHARSET = builder.charset;
-        this.HAS_HEADER = builder.hasHeader;
-        this.HAS_FOOTER = builder.hasFooter;
-        this.USE_MASK = builder.useMask;
+        this.fileName = builder.fileName;
+        this.charset = builder.charset;
+        this.hasHeader = builder.hasHeader;
+        this.hasFooter = builder.hasFooter;
+        this.useMask = builder.useMask;
     }
 
     /**
@@ -129,7 +129,7 @@ public class ExcelConfig {
      * @return ダウンロード時に提示するExcelファイル名
      */
     public String getFileName() {
-        return FILE_NAME;
+        return fileName;
     }
 
     /**
@@ -138,7 +138,7 @@ public class ExcelConfig {
      * @return ダウンロードレスポンスに含めるファイル名の変換に使用する文字コード
      */
     public Charset getCharsetType() {
-        return CHARSET;
+        return charset;
     }
 
     /**
@@ -147,7 +147,7 @@ public class ExcelConfig {
      * @return ヘッダーを出力する場合は{@code true}
      */
     public boolean hasHeader() {
-        return HAS_HEADER;
+        return hasHeader;
     }
 
     /**
@@ -156,7 +156,7 @@ public class ExcelConfig {
      * @return フッターを出力する場合は{@code true}
      */
     public boolean hasFooter() {
-        return HAS_FOOTER;
+        return hasFooter;
     }
 
     /**
@@ -165,7 +165,7 @@ public class ExcelConfig {
      * @return マスク処理を適用する場合は{@code true}
      */
     public boolean useMask() {
-        return USE_MASK;
+        return useMask;
     }
 
 }

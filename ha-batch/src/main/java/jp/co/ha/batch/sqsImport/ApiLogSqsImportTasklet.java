@@ -28,7 +28,7 @@ import jp.co.ha.common.util.CollectionUtil;
 public class ApiLogSqsImportTasklet implements Tasklet {
 
     /** 受信できるAPI通信ログがなかったことを記録するロガー */
-    private static final Logger LOG = LoggerFactory
+    private static final Logger logger = LoggerFactory
             .getLogger(ApiLogSqsImportTasklet.class);
     /** 取り込み元のAPI通信ログキュー名を保持する設定 */
     private final AwsProperties awsProps;
@@ -69,7 +69,7 @@ public class ApiLogSqsImportTasklet implements Tasklet {
 
             if (CollectionUtil.isEmpty(queueList)) {
                 // キューが登録されていない場合
-                LOG.debug("queue record not exist.");
+                logger.debug("queue record not exist.");
                 break;
             }
 

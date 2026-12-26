@@ -11,7 +11,6 @@ import jp.co.ha.common.log.annotation.Mask;
  *     暗号化済みの登録メールアドレス
  * @param version
  *     パスワード再設定の世代
- *
  * @version 1.0.0
  */
 public record DashboardUserRecoveryInfo(long userId, @Mask String encryptedAddress, long version) {

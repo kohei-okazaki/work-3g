@@ -45,23 +45,23 @@ public class StringUtil {
     /** タブ */
     public static final String TAB = "\t";
     /** 半角ｶﾅ */
-    private static final char[] HALF_KANA = { '｡', '｢', '｣', '､', '･',
+    private static final char[] halfKana = { '｡', '｢', '｣', '､', '･',
             'ｦ', 'ｧ', 'ｨ', 'ｩ', 'ｪ', 'ｫ', 'ｬ', 'ｭ', 'ｮ', 'ｯ', 'ｰ', 'ｱ', 'ｲ',
             'ｳ', 'ｴ', 'ｵ', 'ｶ', 'ｷ', 'ｸ', 'ｹ', 'ｺ', 'ｻ', 'ｼ', 'ｽ', 'ｾ', 'ｿ',
             'ﾀ', 'ﾁ', 'ﾂ', 'ﾃ', 'ﾄ', 'ﾅ', 'ﾆ', 'ﾇ', 'ﾈ', 'ﾉ', 'ﾊ', 'ﾋ', 'ﾌ',
             'ﾍ', 'ﾎ', 'ﾏ', 'ﾐ', 'ﾑ', 'ﾒ', 'ﾓ', 'ﾔ', 'ﾕ', 'ﾖ', 'ﾗ', 'ﾘ', 'ﾙ',
             'ﾚ', 'ﾛ', 'ﾜ', 'ﾝ', 'ﾞ', 'ﾟ' };
     /** 全角カナ */
-    private static final char[] FULL_KANA = { '。', '「', '」', '、', '・',
+    private static final char[] fullKana = { '。', '「', '」', '、', '・',
             'ヲ', 'ァ', 'ィ', 'ゥ', 'ェ', 'ォ', 'ャ', 'ュ', 'ョ', 'ッ', 'ー', 'ア', 'イ',
             'ウ', 'エ', 'オ', 'カ', 'キ', 'ク', 'ケ', 'コ', 'サ', 'シ', 'ス', 'セ', 'ソ',
             'タ', 'チ', 'ツ', 'テ', 'ト', 'ナ', 'ニ', 'ヌ', 'ネ', 'ノ', 'ハ', 'ヒ', 'フ',
             'ヘ', 'ホ', 'マ', 'ミ', 'ム', 'メ', 'モ', 'ヤ', 'ユ', 'ヨ', 'ラ', 'リ', 'ル',
             'レ', 'ロ', 'ワ', 'ン', '゛', '゜' };
     /** 半角ｶﾅの1文字目 */
-    private static final char HALF_KANA_FIRST_CHAR = HALF_KANA[0];
+    private static final char HALF_KANA_FIRST_CHAR = halfKana[0];
     /** 半角ｶﾅの最後の1文字目 */
-    private static final char HALF_KANA_LAST_CHAR = HALF_KANA[HALF_KANA.length - 1];
+    private static final char HALF_KANA_LAST_CHAR = halfKana[halfKana.length - 1];
 
     /**
      * プライベートコンストラクタ
@@ -379,7 +379,7 @@ public class StringUtil {
      */
     private static char toFullKana(char c) {
         if (c >= HALF_KANA_FIRST_CHAR && c <= HALF_KANA_LAST_CHAR) {
-            return FULL_KANA[c - HALF_KANA_FIRST_CHAR];
+            return fullKana[c - HALF_KANA_FIRST_CHAR];
         } else {
             return c;
         }

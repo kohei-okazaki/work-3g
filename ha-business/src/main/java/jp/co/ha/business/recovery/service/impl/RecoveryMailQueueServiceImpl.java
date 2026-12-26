@@ -34,7 +34,7 @@ import jp.co.ha.db.dto.RecoveryMailRequest;
 public class RecoveryMailQueueServiceImpl implements RecoveryMailQueueService {
 
     /** 外部に送れなかった依頼の集計を秘密値なしで記録するロガー */
-    private static final Logger LOG = LoggerFactory.getLogger(RecoveryMailQueueServiceImpl.class);
+    private static final Logger logger = LoggerFactory.getLogger(RecoveryMailQueueServiceImpl.class);
 
     /** 発行制限の集計、送信依頼と新規トークンの登録を実行するサービス */
     private final DashboardUserRecoveryCreateService dashboardUserRecoveryCreateService;
@@ -116,7 +116,7 @@ public class RecoveryMailQueueServiceImpl implements RecoveryMailQueueService {
         DashboardUserRecoveryInfo dashboardUserRecoveryInfo = dashboardUserRecoveryInfoList.getFirst();
         String address = crypter.decrypt(dashboardUserRecoveryInfo.encryptedAddress());
         if (address == null || address.isBlank()) {
-            LOG.warn("回復メールの登録宛先を復号できません");
+            logger.warn("回復メールの登録宛先を復号できません");
             dashboardUserRecoveryDeleteService.deleteRequest(request.requestId());
             return Optional.empty();
         }

@@ -151,7 +151,8 @@ public class DataBaseCommonAspectTest {
     /**
      * 復号したアドレスの書き戻しと健康情報のマスクを検証する。
      *
-     * @throws Throwable 検索処理に失敗した場合
+     * @throws Throwable
+     *     検索処理に失敗した場合
      */
     @Test
     void decryptsOnlyMutableAddressAndMasksHealthRecord() throws Throwable {

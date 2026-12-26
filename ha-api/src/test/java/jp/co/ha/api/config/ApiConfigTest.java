@@ -26,8 +26,7 @@ import org.springframework.security.web.csrf.CsrfFilter;
 public class ApiConfigTest {
 
     /**
-     * 管理 API 用の依存関係を継承しても、健康管理 API の POST に
-     * Bearer 認証、フォームログイン、CSRF フィルターが適用されないことを確認する。
+     * 管理 API 用の依存関係を継承しても、健康管理 API の POST にBearer 認証、フォームログイン、CSRF フィルターが適用されないことを確認する。
      */
     @Test
     void omitsFormLoginAndCsrfFiltersForApiRequests() {

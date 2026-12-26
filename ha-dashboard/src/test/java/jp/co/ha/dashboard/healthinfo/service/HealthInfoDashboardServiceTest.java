@@ -190,7 +190,8 @@ public class HealthInfoDashboardServiceTest {
     /**
      * 公開 URL の未設定時は宛先を取得せずメールも送信しない。
      *
-     * @throws BaseException メールの準備処理に失敗した場合
+     * @throws BaseException
+     *     メールの準備処理に失敗した場合
      */
     @Test
     void skipsMailWithoutDashboardUrl() throws BaseException {

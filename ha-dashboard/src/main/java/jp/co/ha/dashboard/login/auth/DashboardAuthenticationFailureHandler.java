@@ -26,7 +26,7 @@ public class DashboardAuthenticationFailureHandler
         implements AuthenticationFailureHandler {
 
     /** 入力や例外本文を含めずに認証結果を記録する。 */
-    private static final Logger LOG = LoggerFactory.getLogger(DashboardAuthenticationFailureHandler.class);
+    private static final Logger logger = LoggerFactory.getLogger(DashboardAuthenticationFailureHandler.class);
 
     /** エラーメッセージキー */
     public static final String LOGIN_ERROR_MESSAGE_KEY = "loginErrorMessage";
@@ -49,7 +49,7 @@ public class DashboardAuthenticationFailureHandler
             HttpServletResponse response, AuthenticationException exception)
             throws IOException, ServletException {
 
-        LOG.warn("event=dashboard_login result=failure");
+        logger.warn("event=dashboard_login result=failure");
         DashboardErrorCode errorCode = DashboardErrorCode.DASHBOARD_USER_INVALID_PASSWORD;
         String errorMessage = messageSource.getMessage(errorCode.getOuterErrorCode(),
                 null, Locale.getDefault());

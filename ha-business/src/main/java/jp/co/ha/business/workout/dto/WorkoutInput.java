@@ -18,7 +18,16 @@ import java.util.List;
  */
 public record WorkoutInput(LocalDate date, String memo, List<ExerciseInput> exercises) {
 
-    /** 未入力の行を検証できる状態のまま、実施順と内容を固定する。 */
+    /**
+     * 未入力の行を検証できる状態のまま、実施順と内容を固定する。
+     *
+     * @param date
+     *     実施日
+     * @param memo
+     *     任意のメモ
+     * @param exercises
+     *     実施順の種目一覧
+     */
     public WorkoutInput {
         exercises = exercises == null ? null : Collections.unmodifiableList(new ArrayList<>(exercises));
     }

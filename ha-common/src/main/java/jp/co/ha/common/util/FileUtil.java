@@ -43,7 +43,7 @@ import jp.co.ha.common.type.BaseEnum;
 public class FileUtil {
 
     /** ファイルの圧縮やディレクトリの作成を追跡するロガー。 */
-    private static final Logger LOG = LoggerFactory.getLogger(FileUtil.class);
+    private static final Logger logger = LoggerFactory.getLogger(FileUtil.class);
 
     /**
      * プライベートコンストラクタ
@@ -136,9 +136,9 @@ public class FileUtil {
                 }
             }
         } catch (FileNotFoundException e) {
-            LOG.error("ファイルが見つかりません destFile:" + destFilePath, e);
+            logger.error("ファイルが見つかりません destFile:" + destFilePath, e);
         } catch (IOException e) {
-            LOG.error("Zipへの圧縮に失敗しました destFile:" + destFilePath, e);
+            logger.error("Zipへの圧縮に失敗しました destFile:" + destFilePath, e);
         }
         return new File(destFilePath);
     }
@@ -169,7 +169,7 @@ public class FileUtil {
     }
 
     /**
-     * ZIPと同じディレクトリに固有の解凍先を作成し、ZIP内の階層を保ってファイルを展開する。
+     * ZIPと同じディレクトリに固有の解凍先を作成し、ZIP内の階層を保ってファイルを展開する。<br>
      * エントリ名はUTF-8で読み取る。展開に成功したファイルは呼び出し元で管理する。
      *
      * @param srcFile
@@ -363,7 +363,7 @@ public class FileUtil {
     public static void mkdir(String path) throws BaseException {
 
         try {
-            LOG.info("path=" + path + "を作成");
+            logger.info("path=" + path + "を作成");
             Files.createDirectories(getPath(path));
         } catch (IOException e) {
             throw new SystemException(FILE_OR_DIR_ERROR,

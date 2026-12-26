@@ -154,7 +154,7 @@ public class MapperMySqlTest {
     @Test
     void isolatesGeneratedIdsAcrossTransactions() throws Exception {
         var barrier = new CyclicBarrier(2);
-        var ids = new HashSet<Long>();
+        HashSet<Long> ids = new HashSet<>();
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             var first = executor.submit(() -> insertAdministrators("first", barrier));
             var second = executor.submit(() -> insertAdministrators("second", barrier));
@@ -196,7 +196,7 @@ public class MapperMySqlTest {
         String namespace = NewsInfoMapper.class.getName() + ".";
         for (var example : new Object[] { null, Map.of(), emptyGroup, emptyList }) {
             assertThrows(PersistenceException.class, () -> session.delete(namespace + "deleteByExample", example));
-            var params = new HashMap<String, Object>();
+            HashMap<String, Object> params = new HashMap<>();
             params.put("row", patch);
             params.put("example", example);
             assertThrows(PersistenceException.class,
@@ -340,7 +340,7 @@ public class MapperMySqlTest {
     }
 
     /**
-     * 複数の利用者で期間の両端とID指定の組み合わせを確認する。
+     * 複数の利用者で期間の両端とID指定の組み合わせを確認する。<br>
      * 期間一覧でのみ利用者の省略を許し、件数検索と前回検索では本人の範囲を維持する。
      */
     @Test
@@ -744,7 +744,8 @@ public class MapperMySqlTest {
     /**
      * 管理者の結合結果で同じ型のID、権限名、権限コード、日時が正しい引数に対応することを確認する。
      *
-     * @throws SQLException テスト行を登録できない場合
+     * @throws SQLException
+     *     テスト行を登録できない場合
      */
     @Test
     void mapsAdministratorAndRoleColumnsToRecordComponents() throws SQLException {
@@ -835,7 +836,7 @@ public class MapperMySqlTest {
      *     同期または登録に失敗した場合
      */
     private List<Long> insertAdministrators(String marker, CyclicBarrier barrier) throws Exception {
-        var ids = new ArrayList<Long>();
+        ArrayList<Long> ids = new ArrayList<>();
         var time = LocalDateTime.of(2026, 2, 1, 0, 0);
         try (var sql = factory.openSession(false)) {
             var roles = sql.getMapper(RootUserRoleMngMtMapper.class);
@@ -876,10 +877,14 @@ public class MapperMySqlTest {
     /**
      * 検索境界の検証用に健康情報を登録する。
      *
-     * @param mapper 登録用Mapper
-     * @param userId ユーザID
-     * @param time 健康情報作成日時
-     * @param deleted 論理削除の有無
+     * @param mapper
+     *     登録用Mapper
+     * @param userId
+     *     ユーザID
+     * @param time
+     *     健康情報作成日時
+     * @param deleted
+     *     論理削除の有無
      * @return 採番された健康情報ID
      */
     private Long insertMeasurement(HealthInfoMapper mapper, long userId, LocalDateTime time, boolean deleted) {
@@ -894,8 +899,10 @@ public class MapperMySqlTest {
     /**
      * テスト用の健康情報に共通項目を設定する。
      *
-     * @param userId ユーザID
-     * @param time 登録・更新日時
+     * @param userId
+     *     ユーザID
+     * @param time
+     *     登録・更新日時
      * @return 採番前の健康情報
      */
     private HealthInfo measurement(long userId, LocalDateTime time) {

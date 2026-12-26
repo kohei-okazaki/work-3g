@@ -31,7 +31,7 @@ import jp.co.ha.common.type.BaseEnum;
 public class DateTimeUtil {
 
     /** 日付の解析に失敗した場合に指定書式を記録するロガー。 */
-    private static final Logger LOG = LoggerFactory.getLogger(DateTimeUtil.class);
+    private static final Logger logger = LoggerFactory.getLogger(DateTimeUtil.class);
 
     /**
      * プライベートコンストラクタ
@@ -594,7 +594,7 @@ public class DateTimeUtil {
             sdf.setLenient(false);
             return sdf.parse(date) != null;
         } catch (ParseException e) {
-            LOG.warn("指定された日付のフォーマットが不正です format -> " + format.getValue(), e);
+            logger.warn("指定された日付のフォーマットが不正です format -> " + format.getValue(), e);
             return false;
         }
     }

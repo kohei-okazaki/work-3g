@@ -14,7 +14,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 
 /**
- * 開発環境と同じMySQLイメージにha-dbのFlywayマイグレーションを適用する。
+ * 開発環境と同じMySQLイメージにha-dbのFlywayマイグレーションを適用する。<br>
  * テスト専用コンテナを使用し、回復メールの定期処理とSlackへの外部送信を抑止する。
  *
  * @version 1.0.0

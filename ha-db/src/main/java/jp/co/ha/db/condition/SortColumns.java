@@ -5,25 +5,33 @@ import java.util.Set;
 import java.util.StringJoiner;
 
 /**
- * 一覧検索でバインドできないソート列と方向を SQL 生成時に制限する。
+ * 一覧検索でバインドできないソート列と方向を SQL 生成時に制限する。<br>
  * Mapper XML がテーブルを指定し、呼び出し元が指定した式をそのまま展開しない。
  *
  * @version 1.0.0
  */
 public enum SortColumns {
 
+    /** API通信ログの並べ替えを許可する列。 */
     API_LOG("SEQ_API_LOG_ID", "TRANSACTION_ID", "API_NAME", "HTTP_METHOD", "URL", "BODY",
             "HTTP_STATUS", "DETAIL", "REQUEST_DATE", "RESPONSE_DATE", "DELETE_FLAG", "REG_DATE", "UPDATE_DATE"),
+    /** 健康情報の並べ替えを許可する列。 */
     HEALTH_INFO("SEQ_HEALTH_INFO_ID", "SEQ_USER_ID", "HEIGHT", "WEIGHT", "BMI", "STANDARD_WEIGHT",
             "HEALTH_INFO_REG_DATE", "SEQ_BMI_RANGE_MT_ID", "DELETE_FLAG", "REG_DATE", "UPDATE_DATE"),
+    /** 問い合わせ管理の並べ替えを許可する列。 */
     INQUIRY_MANAGEMENT("SEQ_INQUIRY_MNG_ID", "SEQ_USER_ID", "S3_KEY", "INQUIRY_STATUS", "INQUIRY_TYPE",
             "TITLE", "DELETE_FLAG", "REG_DATE", "UPDATE_DATE", "RESPONDER_LOGIN_ID"),
+    /** 問い合わせステータスマスタの並べ替えを許可する列。 */
     INQUIRY_STATUS_MT("INQUIRY_STATUS", "NAME", "DELETE_FLAG", "REG_DATE", "UPDATE_DATE"),
+    /** 問い合わせ種別マスタの並べ替えを許可する列。 */
     INQUIRY_TYPE_MT("INQUIRY_TYPE", "NAME", "DESCRIPTION", "DISP_FLAG", "DISP_ORDER",
             "DELETE_FLAG", "REG_DATE", "UPDATE_DATE"),
+    /** お知らせ情報の並べ替えを許可する列。 */
     NEWS_INFO("SEQ_NEWS_INFO_ID", "S3_KEY", "DELETE_FLAG", "REG_DATE", "UPDATE_DATE"),
+    /** 管理者メモの並べ替えを許可する列。 */
     ROOT_USER_NOTE_INFO("SEQ_ROOT_USER_NOTE_INFO_ID", "SEQ_ROOT_LOGIN_INFO_ID", "TITLE", "S3_KEY",
             "DELETE_FLAG", "REG_DATE", "UPDATE_DATE"),
+    /** ダッシュボードユーザ情報の並べ替えを許可する列。 */
     DASHBOARD_USER_INFO("SEQ_USER_ID", "PASSWORD", "MAIL_ADDRESS", "DELETE_FLAG", "PASSWORD_EXPIRE", "REMARKS",
             "REG_DATE", "UPDATE_DATE", "GENDER_TYPE", "BIRTH_DATE");
 

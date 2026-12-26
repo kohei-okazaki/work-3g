@@ -14,6 +14,9 @@ import jp.co.ha.common.log.annotation.Ignore;
 @Entity
 public class InquiryManagement implements Serializable {
 
+    /** 直列化形式の互換性を判定する識別子。 */
+    @Ignore
+    private static final long serialVersionUID = 1L;
     /** 問い合わせID。 */
     private Long seqInquiryMngId;
     /** ユーザID。 */
@@ -34,9 +37,6 @@ public class InquiryManagement implements Serializable {
     private LocalDateTime updateDate;
     /** 対応者ログイン情報ID。 */
     private Long responderLoginId;
-    /** 直列化形式の互換性を判定する識別子。 */
-    @Ignore
-    private static final long serialVersionUID = 1L;
 
     /**
      * 問い合わせIDを返す。

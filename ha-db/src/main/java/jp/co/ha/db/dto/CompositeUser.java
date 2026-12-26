@@ -18,12 +18,12 @@ import jp.co.ha.common.log.annotation.Mask;
 @Entity
 public class CompositeUser implements Serializable {
 
-    /** ユーザID。 */
-    @Mask
-    private Long seqUserId;
     /** Javaの直列化形式の互換性を判定するためのバージョン識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
+    /** ユーザID。 */
+    @Mask
+    private Long seqUserId;
     /** パスワード */
     @Mask
     private String password;

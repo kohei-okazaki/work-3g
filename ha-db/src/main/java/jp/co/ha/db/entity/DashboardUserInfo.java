@@ -17,6 +17,9 @@ import jp.co.ha.common.log.annotation.Ignore;
 @Entity
 public class DashboardUserInfo implements Serializable {
 
+    /** 直列化形式の互換性を判定する識別子。 */
+    @Ignore
+    private static final long serialVersionUID = 1L;
     /** ユーザID。 */
     private Long seqUserId;
     /** パスワード（ハッシュ値）。 */
@@ -40,9 +43,6 @@ public class DashboardUserInfo implements Serializable {
     private Integer genderType;
     /** 誕生日。 */
     private LocalDate birthDate;
-    /** 直列化形式の互換性を判定する識別子。 */
-    @Ignore
-    private static final long serialVersionUID = 1L;
 
     /**
      * ユーザIDを返す。

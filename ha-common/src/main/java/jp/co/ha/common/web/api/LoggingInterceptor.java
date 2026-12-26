@@ -19,17 +19,17 @@ import jp.co.ha.common.log.LoggerFactory;
 public class LoggingInterceptor implements ClientHttpRequestInterceptor {
 
     /** HTTP通信のリクエストとレスポンスの概要を記録するロガー。 */
-    private static final Logger LOG = LoggerFactory.getLogger(LoggingInterceptor.class);
+    private static final Logger logger = LoggerFactory.getLogger(LoggingInterceptor.class);
 
     @Override
     public ClientHttpResponse intercept(HttpRequest request, byte[] body,
             ClientHttpRequestExecution execution) throws IOException {
 
         // 認証情報を含み得るヘッダーは要求・応答とも記録しない。
-        LOG.debug("Request URI: %s, Request Method: %s, Request Body: %s"
+        logger.debug("Request URI: %s, Request Method: %s, Request Body: %s"
                 .formatted(request.getURI(), request.getMethod(), new String(body, StandardCharsets.UTF_8)));
         ClientHttpResponse response = execution.execute(request, body);
-        LOG.debug("Response Status Code: " + response.getStatusCode());
+        logger.debug("Response Status Code: " + response.getStatusCode());
         return response;
 
     }

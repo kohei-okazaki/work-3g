@@ -33,7 +33,7 @@ public class HealthInfoFileRegistReader
         extends AbstractItemCountingItemStreamItemReader<HealthInfoRegistApiRequest> {
 
     /** 健康情報ファイルの読み込み状況を記録するロガー */
-    private static final Logger LOG = LoggerFactory
+    private static final Logger logger = LoggerFactory
             .getLogger(HealthInfoFileRegistReader.class);
     /** 健康情報の入力ファイルをDTOへ変換するJSONリーダー */
     private final JsonReader jsonReader;
@@ -71,7 +71,7 @@ public class HealthInfoFileRegistReader
     @Override
     public void doOpen() throws Exception {
 
-        LOG.debug("called doOpen");
+        logger.debug("called doOpen");
 
         String path = prop.getHealthInfoFileRegist().getFilePath();
         if (!FileUtil.isExists(path)) {
@@ -85,7 +85,7 @@ public class HealthInfoFileRegistReader
     @Override
     public HealthInfoRegistApiRequest doRead() throws Exception {
 
-        LOG.debug("called doRead");
+        logger.debug("called doRead");
 
         if (!buffer.isEmpty()) {
             // 直近で積んだデータが存在する場合、そのデータを返却
@@ -114,7 +114,7 @@ public class HealthInfoFileRegistReader
     @Override
     public void doClose() throws Exception {
         // 操作なし
-        LOG.debug("called doClose");
+        logger.debug("called doClose");
     }
 
     /**

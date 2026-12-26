@@ -26,7 +26,7 @@ import jp.co.ha.common.util.DateTimeUtil;
 public class LogMessageFactory {
 
     /** ログへ出力するフィールドの読み取りに失敗した理由を記録するロガー。 */
-    private final static Logger LOG = LoggerFactory.getLogger(LogMessageFactory.class);
+    private final static Logger logger = LoggerFactory.getLogger(LogMessageFactory.class);
 
     /**
      * プライベートコンストラクタ
@@ -106,9 +106,9 @@ public class LogMessageFactory {
             Method getter = BeanUtil.getAccessor(fieldName, bean.getClass(), GETTER);
             value = getter.invoke(bean);
         } catch (IllegalAccessException e) {
-            LOG.error("フィールドに対して不正アクセスです フィールド：" + fieldName, e);
+            logger.error("フィールドに対して不正アクセスです フィールド：" + fieldName, e);
         } catch (InvocationTargetException e) {
-            LOG.error("項目が不正です" + fieldName, e);
+            logger.error("項目が不正です" + fieldName, e);
         }
         return value;
     }

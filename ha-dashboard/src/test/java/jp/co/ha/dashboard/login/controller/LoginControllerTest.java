@@ -85,7 +85,7 @@ public class LoginControllerTest {
     /** 同日の登録を日時順で表示し、5行目の前回比に表示外の6件目を使う。 */
     @Test
     void reusesGraphForRecentRecords() {
-        var history = new ArrayList<HealthInfo>();
+        ArrayList<HealthInfo> history = new ArrayList<>();
         for (String weight : List.of("60.000", "60.004", "60.004", "61.500", "61.200", "61.123")) {
             var entry = new HealthInfo();
             entry.setSeqHealthInfoId((long) history.size() + 1);

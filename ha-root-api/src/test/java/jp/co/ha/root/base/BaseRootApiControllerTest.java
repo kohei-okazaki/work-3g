@@ -1,7 +1,6 @@
 package jp.co.ha.root.base;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.beans.BeanUtils.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;

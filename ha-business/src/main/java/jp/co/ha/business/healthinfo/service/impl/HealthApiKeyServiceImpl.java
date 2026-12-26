@@ -26,7 +26,7 @@ import jp.co.ha.db.mapper.HealthApiKeyMapper;
 public class HealthApiKeyServiceImpl implements HealthApiKeyService {
 
     /** 認証情報専用の乱数生成器 */
-    private static final SecureRandom RANDOM = new SecureRandom();
+    private static final SecureRandom secureRandom = new SecureRandom();
     /** 利用者と認証世代の照会 */
     private final DashboardUserInfoMapper dashboardUserInfoMapper;
     /** キーの保存と失効 */
@@ -118,7 +118,7 @@ public class HealthApiKeyServiceImpl implements HealthApiKeyService {
      */
     private String generate() {
         byte[] bytes = new byte[32];
-        RANDOM.nextBytes(bytes);
+        secureRandom.nextBytes(bytes);
         return HexFormat.of().formatHex(bytes);
     }
 }

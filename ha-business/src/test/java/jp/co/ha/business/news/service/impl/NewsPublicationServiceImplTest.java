@@ -51,7 +51,7 @@ public class NewsPublicationServiceImplTest {
     @Mock
     private SlackApiComponent slack;
     /** 保管する本文のJSON変換 */
-    private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final JsonMapper jsonMapper = JsonMapper.builder().build();
     /** お知らせ管理の検証対象 */
     private NewsPublicationService newsPublicationService;
 
@@ -60,7 +60,7 @@ public class NewsPublicationServiceImplTest {
      */
     @BeforeEach
     void setUp() {
-        newsPublicationService = new NewsPublicationServiceImpl(new JsonReader(JSON),
+        newsPublicationService = new NewsPublicationServiceImpl(new JsonReader(jsonMapper),
                 newsInfoWriteService, newsInfoSearchService, s3, slack);
     }
 
@@ -98,7 +98,7 @@ public class NewsPublicationServiceImplTest {
         calls.verify(s3).putFile(eq(key), length.capture(), stream.capture());
         byte[] content = stream.getValue().readAllBytes();
         assertEquals(content.length, length.getValue());
-        var saved = JSON.readTree(content);
+        var saved = jsonMapper.readTree(content);
         assertEquals(51L, saved.path("seq_news_info_id").asLong());
         assertEquals("更新のお知らせ", saved.path("title").asString());
         assertEquals("本文", saved.path("detail").asString());
@@ -118,7 +118,7 @@ public class NewsPublicationServiceImplTest {
         dto.setTitle("変更後");
         String key = "news/existing.json";
         newsPublicationService.updateNews(dto, key);
-        byte[] expected = JSON.writeValueAsBytes(dto);
+        byte[] expected = jsonMapper.writeValueAsBytes(dto);
         verify(s3).putFile(eq(key), eq((long) expected.length), any(InputStream.class));
         verify(slack).sendFile(ContentType.ROOT, expected, key, "お知らせ登録/編集");
         verifyNoInteractions(newsInfoWriteService);

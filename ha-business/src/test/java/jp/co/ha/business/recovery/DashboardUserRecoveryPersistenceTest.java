@@ -55,7 +55,7 @@ import javax.sql.DataSource;
 public class DashboardUserRecoveryPersistenceTest {
 
     /** アプリケーション開発環境と同じエンジンを使うテスト専用DB */
-    private static final MySQLContainer MYSQL = new MySQLContainer("mysql:9.7.4")
+    private static final MySQLContainer mysqlContainer = new MySQLContainer("mysql:9.7.4")
             .withDatabaseName("dashboard_user_recovery_test");
     /** マイグレーション適用済みの隔離されたDBに接続するデータソース */
     private static DriverManagerDataSource dataSource;
@@ -65,8 +65,8 @@ public class DashboardUserRecoveryPersistenceTest {
      */
     @BeforeAll
     static void migrateFromPreviousSchema() {
-        MYSQL.start();
-        dataSource = new DriverManagerDataSource(MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword());
+        mysqlContainer.start();
+        dataSource = new DriverManagerDataSource(mysqlContainer.getJdbcUrl(), mysqlContainer.getUsername(), mysqlContainer.getPassword());
         Flyway.configure().dataSource(dataSource).target(MigrationVersion.fromVersion("1.0.3"))
                 .load().migrate();
         var jdbc = new JdbcTemplate(dataSource);
@@ -90,7 +90,7 @@ public class DashboardUserRecoveryPersistenceTest {
      */
     @AfterAll
     static void stopMySql() {
-        MYSQL.stop();
+        mysqlContainer.stop();
     }
 
     /**

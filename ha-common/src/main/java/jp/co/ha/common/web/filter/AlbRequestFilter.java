@@ -21,7 +21,7 @@ import org.springframework.web.filter.ForwardedHeaderFilter;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * ALB 専用の受信ポートで HTTPS 終端を検証し、Spring Security より前に外部 URL を復元する。
+ * ALB 専用の受信ポートで HTTPS 終端を検証し、Spring Security より前に外部 URL を復元する。<br>
  * 同一サブネットの他タスクを排除するため、専用ポートの受信元 SG は ALB に限定する。
  *
  * @version 1.0.0
@@ -42,30 +42,35 @@ public class AlbRequestFilter extends OncePerRequestFilter {
     /** ALB が直接監視するパス */
     private final String healthPath;
     /** 検証した転送情報を解釈するフィルター */
-    private final ForwardedHeaderFilter FORWARDED = new ForwardedHeaderFilter();
+    private final ForwardedHeaderFilter forwardedFilter = new ForwardedHeaderFilter();
     /** 内部通信では転送ヘッダーを除去するだけにする。 */
-    private final ForwardedHeaderFilter INTERNAL = new ForwardedHeaderFilter();
+    private final ForwardedHeaderFilter internalFilter = new ForwardedHeaderFilter();
 
     /**
      * ALB の受信条件を設定する。
      *
-     * @param host 公開ホスト名
-     * @param subnets ALB のサブネット CIDR
-     * @param albPort ALB 専用ポート。全ポートで検証する場合は 0
-     * @param healthPath ヘルスチェックのパス
+     * @param host
+     *     公開ホスト名
+     * @param subnets
+     *     ALB のサブネット CIDR
+     * @param albPort
+     *     ALB 専用ポート。全ポートで検証する場合は 0
+     * @param healthPath
+     *     ヘルスチェックのパス
      */
     public AlbRequestFilter(String host, String[] subnets, int albPort, String healthPath) {
         this.host = host;
         this.subnets = Arrays.stream(subnets).map(IpAddressMatcher::new).toList();
         this.albPort = albPort;
         this.healthPath = healthPath;
-        INTERNAL.setRemoveOnly(true);
+        internalFilter.setRemoveOnly(true);
     }
 
     /**
      * Spring Security が HSTS を返せる要求か判定する。
      *
-     * @param request 検証対象
+     * @param request
+     *     検証対象
      * @return 検証済みの HTTPS 要求の場合は true
      */
     public static boolean isTrustedHttps(HttpServletRequest request) {
@@ -77,7 +82,7 @@ public class AlbRequestFilter extends OncePerRequestFilter {
             FilterChain chain) throws ServletException, IOException {
         if ((albPort != 0 && request.getLocalPort() != albPort)
                 || ("GET".equals(request.getMethod()) && healthPath.equals(request.getRequestURI()))) {
-            INTERNAL.doFilter(request, response, chain);
+            internalFilter.doFilter(request, response, chain);
             return;
         }
         if (!validOrigin(request)) {
@@ -96,7 +101,7 @@ public class AlbRequestFilter extends OncePerRequestFilter {
             return;
         }
         request.setAttribute(VERIFIED, true);
-        FORWARDED.doFilter(new HttpServletRequestWrapper(request) {
+        forwardedFilter.doFilter(new HttpServletRequestWrapper(request) {
             @Override
             public String getHeader(String name) {
                 return CLIENTS.equalsIgnoreCase(name) ? address : super.getHeader(name);
@@ -113,7 +118,8 @@ public class AlbRequestFilter extends OncePerRequestFilter {
     /**
      * 接続元と公開ホスト、HTTPS リスナーの値を照合し、競合する転送情報を拒否する。
      *
-     * @param request 転送情報の適用前の要求
+     * @param request
+     *     転送情報の適用前の要求
      * @return ALB のみが許可された経路で公開 URL と一致する場合は true
      */
     private boolean validOrigin(HttpServletRequest request) {

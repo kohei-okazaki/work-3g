@@ -24,7 +24,7 @@ import jp.co.ha.common.log.LoggerFactory;
 public class BeanUtil {
 
     /** リフレクションによるフィールドやアクセサの読み取り失敗を記録するロガー。 */
-    private static final Logger LOG = LoggerFactory.getLogger(BeanUtil.class);
+    private static final Logger logger = LoggerFactory.getLogger(BeanUtil.class);
 
     /**
      * プライベートコンストラクタ
@@ -123,11 +123,11 @@ public class BeanUtil {
                 }
             }
         } catch (IllegalAccessException e) {
-            LOG.warn("アクセスに失敗", e);
+            logger.warn("アクセスに失敗", e);
         } catch (IllegalArgumentException e) {
-            LOG.warn("不正な引数", e);
+            logger.warn("不正な引数", e);
         } catch (InvocationTargetException e) {
-            LOG.warn("フィールドのアクセスに失敗", e);
+            logger.warn("フィールドのアクセスに失敗", e);
         }
 
         if (notNull(function)) {
@@ -243,11 +243,11 @@ public class BeanUtil {
                 accessor = pd.getReadMethod();
                 break;
             default:
-                LOG.error("AccessTypeの指定が不正です。accessType = " + type);
+                logger.error("AccessTypeの指定が不正です。accessType = " + type);
                 break;
             }
         } catch (IntrospectionException e) {
-            LOG.warn("メソッドがみつかりません。 clazz=" + clazz + ", fieldName=" + fieldName
+            logger.warn("メソッドがみつかりません。 clazz=" + clazz + ", fieldName=" + fieldName
                     + ", type=" + type, e);
         }
         return accessor;

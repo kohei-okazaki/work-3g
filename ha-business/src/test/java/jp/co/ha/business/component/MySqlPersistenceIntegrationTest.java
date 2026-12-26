@@ -56,7 +56,7 @@ import jp.co.ha.business.workout.service.impl.WorkoutServiceImpl;
 public class MySqlPersistenceIntegrationTest {
 
     /** ローカル開発環境と同じMySQLのバージョンを使うテスト専用コンテナ。 */
-    private static final MySQLContainer MYSQL = new MySQLContainer("mysql:9.7.4")
+    private static final MySQLContainer mysqlContainer = new MySQLContainer("mysql:9.7.4")
             .withDatabaseName("work3g_integration");
 
     /** 移行後のコミット結果とバッチ実行履歴を参照するための接続。 */
@@ -67,9 +67,9 @@ public class MySqlPersistenceIntegrationTest {
      */
     @BeforeAll
     static void migrateSchema() {
-        MYSQL.start();
-        dataSource = new DriverManagerDataSource(MYSQL.getJdbcUrl(), MYSQL.getUsername(),
-                MYSQL.getPassword());
+        mysqlContainer.start();
+        dataSource = new DriverManagerDataSource(mysqlContainer.getJdbcUrl(), mysqlContainer.getUsername(),
+                mysqlContainer.getPassword());
         var jdbc = new JdbcTemplate(dataSource);
         var previous = Flyway.configure().dataSource(dataSource)
                 .target(MigrationVersion.fromVersion("1.0.2")).load();
@@ -86,7 +86,7 @@ public class MySqlPersistenceIntegrationTest {
      */
     @AfterAll
     static void stopMySql() {
-        MYSQL.stop();
+        mysqlContainer.stop();
     }
 
     /** 専用DBで実際の登録、失敗時の明細復元、所有者分離とページ境界を確認する。 */
@@ -94,9 +94,9 @@ public class MySqlPersistenceIntegrationTest {
     void workoutTransactionAndOwnership() {
         DashboardUserTransactionTest.userTransactionRunner()
                 .withBean(WorkoutServiceImpl.class)
-                .withPropertyValues("spring.datasource.url=" + MYSQL.getJdbcUrl(),
-                        "spring.datasource.username=" + MYSQL.getUsername(),
-                        "spring.datasource.password=" + MYSQL.getPassword())
+                .withPropertyValues("spring.datasource.url=" + mysqlContainer.getJdbcUrl(),
+                        "spring.datasource.username=" + mysqlContainer.getUsername(),
+                        "spring.datasource.password=" + mysqlContainer.getPassword())
                 .run(context -> {
                     var service = context.getBean(WorkoutService.class);
                     var jdbc = new JdbcTemplate(dataSource);
@@ -300,9 +300,9 @@ public class MySqlPersistenceIntegrationTest {
      */
     private void withUserComponent(Consumer<DashboardUserService> assertions) {
         DashboardUserTransactionTest.userTransactionRunner()
-                .withPropertyValues("spring.datasource.url=" + MYSQL.getJdbcUrl(),
-                        "spring.datasource.username=" + MYSQL.getUsername(),
-                        "spring.datasource.password=" + MYSQL.getPassword())
+                .withPropertyValues("spring.datasource.url=" + mysqlContainer.getJdbcUrl(),
+                        "spring.datasource.username=" + mysqlContainer.getUsername(),
+                        "spring.datasource.password=" + mysqlContainer.getPassword())
                 .run(context -> {
                     assertNull(context.getStartupFailure());
                     assertions.accept(context.getBean(DashboardUserService.class));

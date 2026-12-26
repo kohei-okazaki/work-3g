@@ -8,7 +8,7 @@ import jp.co.ha.db.dto.RecoveryMailRequest;
 import jp.co.ha.db.dto.RecoveryToken;
 
 /**
- * 回復処理で使用するユーザ情報、トークンと送信依頼を取得する。
+ * 回復処理で使用するユーザ情報、トークンと送信依頼を取得する。<br>
  * 行ロックを伴う検索は呼び出し元のトランザクション内で実行する。
  *
  * @version 1.0.0

@@ -37,14 +37,14 @@ import tools.jackson.databind.json.JsonMapper;
 public class RootRequestContractTest {
 
     /** 管理者APIのJSON入出力を再現するためのJacksonマッパー */
-    private final JsonMapper MAPPER = JsonMapper.builder().build();
+    private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
     /**
      * 管理者編集のロールコード、フラグ、日付を既存のJSONから読み取る。
      */
     @Test
     void bindsRoleCodesAndPasswordExpiry() {
-        UserEditApiRequest request = MAPPER.readValue("""
+        UserEditApiRequest request = jsonMapper.readValue("""
                 {"roles":["00","01","02"],"delete_flag":true,
                  "password_expire":"2027/01/03","remarks":"fixture","future_field":42}
                 """, UserEditApiRequest.class);
@@ -62,7 +62,7 @@ public class RootRequestContractTest {
     void rejectsEmptyRolesWhileAllowingOmittedDeleteFlag() {
         String expiry = LocalDate.now().plusDays(1)
                 .format(DateTimeFormatter.ofPattern("yyyy/MM/dd"));
-        UserEditApiRequest request = MAPPER.readValue("""
+        UserEditApiRequest request = jsonMapper.readValue("""
                 {"roles":[],"password_expire":"%s"}
                 """.formatted(expiry),
                 UserEditApiRequest.class);
@@ -92,7 +92,7 @@ public class RootRequestContractTest {
      */
     @Test
     void preservesDecimalInputAndValidatesPositiveHeight() {
-        HealthInfoEditApiRequest request = MAPPER.readValue("""
+        HealthInfoEditApiRequest request = jsonMapper.readValue("""
                 {"seq_user_id":42,"height":-0.1,"weight":69.75}
                 """, HealthInfoEditApiRequest.class);
 
@@ -106,10 +106,10 @@ public class RootRequestContractTest {
      */
     @Test
     void validatesInquiryStatusCode() {
-        InquiryEditApiRequest valid = MAPPER.readValue("""
+        InquiryEditApiRequest valid = jsonMapper.readValue("""
                 {"status":"01","seq_login_id":42}
                 """, InquiryEditApiRequest.class);
-        InquiryEditApiRequest invalid = MAPPER.readValue("""
+        InquiryEditApiRequest invalid = jsonMapper.readValue("""
                 {"status":"99","seq_login_id":42}
                 """, InquiryEditApiRequest.class);
 
@@ -130,7 +130,7 @@ public class RootRequestContractTest {
     @ParameterizedTest
     @CsvSource({ "30,true", "31,false" })
     void validatesNoteTitleAtByteBoundary(int size, boolean valid) {
-        NoteEntryApiRequest request = MAPPER.readValue("""
+        NoteEntryApiRequest request = jsonMapper.readValue("""
                 {"seq_login_id":42,"title":"%s","detail":"fixture"}
                 """.formatted("a".repeat(size)), NoteEntryApiRequest.class);
 
@@ -144,7 +144,7 @@ public class RootRequestContractTest {
      */
     @Test
     void allowsForwardCompatibleFieldsForNoteDeletionModel() {
-        assertNotNull(MAPPER.readValue("""
+        assertNotNull(jsonMapper.readValue("""
                 {"future_field":42}
                 """, NoteDeleteApiRequest.class));
     }
@@ -158,8 +158,8 @@ public class RootRequestContractTest {
                 {"title":"お知らせ","date":"2026/01/02","detail":"fixture",
                  "tag":{"color":"blue","future_field":42}}
                 """;
-        NewsEntryApiRequest entry = MAPPER.readValue(input, NewsEntryApiRequest.class);
-        NewsEditApiRequest edit = MAPPER.readValue(input, NewsEditApiRequest.class);
+        NewsEntryApiRequest entry = jsonMapper.readValue(input, NewsEntryApiRequest.class);
+        NewsEditApiRequest edit = jsonMapper.readValue(input, NewsEditApiRequest.class);
 
         assertEquals("blue", entry.getTag().getColor());
         assertEquals("blue", edit.getTag().getColor());

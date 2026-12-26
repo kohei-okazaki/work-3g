@@ -32,7 +32,7 @@ import jp.co.ha.db.entity.RootLoginInfo;
 import jp.co.ha.root.Application;
 
 /**
- * local の管理画面と管理 API を実際の HTTP ポートで接続する。
+ * local の管理画面と管理 API を実際の HTTP ポートで接続する。<br>
  * 認証、権限確認、セッション、CORS、CSRF と専用 MySQL 上の運用概要を検証する。
  *
  * @version 1.0.0

@@ -30,7 +30,7 @@ import jp.co.ha.common.util.StringUtil;
 public abstract class BaseDailyAnalysisMySQLReader<T> extends MyBatisPagingItemReader<T> {
 
     /** 日次分析データの抽出条件を記録するロガー */
-    protected final Logger LOG = LoggerFactory.getLogger(this.getClass());
+    protected final Logger logger = LoggerFactory.getLogger(this.getClass());
 
     /**
      * 対象日と取得条件を解決し、日次分析データのページ読み込みを設定する。
@@ -52,14 +52,14 @@ public abstract class BaseDailyAnalysisMySQLReader<T> extends MyBatisPagingItemR
                     ? DateTimeUtil.toString(DateTimeUtil.getSysDate(),
                             YYYYMMDD_NOSEP)
                     : targetDate;
-            LOG.debug("targetDate=%s".formatted(date));
+            logger.debug("targetDate=%s".formatted(date));
 
             int year = Integer.parseInt(date.substring(0, 4));
             int month = Integer.parseInt(date.substring(4, 6));
             int day = Integer.parseInt(date.substring(6));
             LocalDateTime from = LocalDateTime.of(year, month, day, 0, 0, 0);
             LocalDateTime to = LocalDateTime.of(year, month, day, 23, 59, 59);
-            LOG.debug("from=" + from + ", to=" + to);
+            logger.debug("from=" + from + ", to=" + to);
 
             // 検索パラメータ指定
             setParameterValues(Map.of("from", from, "to", to));

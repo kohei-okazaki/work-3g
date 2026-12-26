@@ -73,7 +73,7 @@ public interface HealthInfoFileRegistService {
      *     登録に失敗した行数
      * @version 1.0.0
      */
-    record RegistrationResult(int successCount, int failureCount) {
+    public record RegistrationResult(int successCount, int failureCount) {
 
         /**
          * 全件の登録に成功したか判定する。

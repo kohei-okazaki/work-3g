@@ -2,6 +2,7 @@ package jp.co.ha.business.dto;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.LinkedHashMap;
 
 import jp.co.ha.common.log.annotation.Mask;
 import jp.co.ha.db.entity.HealthInfo;
@@ -81,7 +82,7 @@ public record BodyComposition(@Mask BigDecimal bodyFatPercentage, @Mask BigDecim
      * @return 指標名ごとの値
      */
     public java.util.Map<String, BigDecimal> metrics(BigDecimal weight) {
-        var values = new java.util.LinkedHashMap<String, BigDecimal>();
+        LinkedHashMap<String, BigDecimal> values = new LinkedHashMap<>();
         values.put("bodyFatPercentage", bodyFatPercentage);
         values.put("muscleMass", muscleMass);
         values.put("waistCircumference", waistCircumference);

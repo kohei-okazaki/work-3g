@@ -23,6 +23,13 @@ public record SessionApiResponse(@JsonProperty("seq_login_id") String seqLoginId
 
     /**
      * 返却時の権限一覧を変更できない形で保持する。
+     *
+     * @param seqLoginId
+     *     ログイン前はnull
+     * @param roles
+     *     現在有効な権限
+     * @param csrfToken
+     *     更新要求で送るマスク済みトークン
      */
     public SessionApiResponse {
         roles = List.copyOf(roles);

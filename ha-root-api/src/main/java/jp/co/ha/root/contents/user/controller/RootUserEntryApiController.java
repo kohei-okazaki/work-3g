@@ -30,7 +30,7 @@ public class RootUserEntryApiController
         extends BaseRootApiController<UserEntryApiRequest, UserEntryApiResponse> {
 
     /** 管理者の登録処理中に発生したエラーを記録するロガー */
-    private static final Logger LOG = LoggerFactory
+    private static final Logger logger = LoggerFactory
             .getLogger(RootUserEntryApiController.class);
 
     /** 管理者の登録・更新 */
@@ -68,7 +68,7 @@ public class RootUserEntryApiController
         } catch (InvalidRootUserInput e) {
             return ResponseEntity.badRequest().body(getErrorResponse(e.getMessage()));
         } catch (WriteFailure e) {
-            LOG.error("データの登録に失敗しました", e.getCause());
+            logger.error("データの登録に失敗しました", e.getCause());
             slack.sendError(ContentType.ROOT, e.getCause());
             return ResponseEntity.badRequest()
                     .body(getErrorResponse("data regist error"));

@@ -129,7 +129,7 @@ public class CalculationApiLoggingTest {
                     String successBody, String calculatedValue, CapturedOutput output)
                     throws Exception {
         var logs = new ApiLogComponent(null, null, null, null);
-        var received = new AtomicReference<String>();
+        AtomicReference<String> received = new AtomicReference<>();
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext(path, exchange -> {
             try (exchange) {

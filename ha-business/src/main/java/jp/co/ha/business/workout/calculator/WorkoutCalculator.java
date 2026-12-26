@@ -69,7 +69,7 @@ public final class WorkoutCalculator {
             weeks.putIfAbsent(monday(date), new Totals(0, 0));
             months.putIfAbsent(date.withDayOfMonth(1), new Totals(0, 0));
         }
-        var counted = new HashSet<Long>();
+        HashSet<Long> counted = new HashSet<>();
         Map<String, HashSet<Long>> partSessions = new LinkedHashMap<>();
         for (var row : rows) {
             if (row.setNo() != null && row.setNo() != 1) {

@@ -14,7 +14,14 @@ import jp.co.ha.db.dto.WorkoutSummary;
  */
 public record WorkoutPage(List<WorkoutSummary> history, boolean hasNext) {
 
-    /** 履歴の件数と次ページの有無が食い違わないよう固定する。 */
+    /**
+     * 履歴の件数と次ページの有無が食い違わないよう固定する。
+     *
+     * @param history
+     *     履歴の一覧
+     * @param hasNext
+     *     次ページの有無
+     */
     public WorkoutPage {
         history = List.copyOf(history);
     }

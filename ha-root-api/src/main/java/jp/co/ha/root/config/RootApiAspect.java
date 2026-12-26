@@ -24,7 +24,7 @@ import jp.co.ha.common.web.form.BaseApiResponse;
 public class RootApiAspect {
 
     /** 管理 API のリクエストと正常応答を記録するロガー */
-    private static final Logger LOG = LoggerFactory.getLogger(RootApiAspect.class);
+    private static final Logger logger = LoggerFactory.getLogger(RootApiAspect.class);
 
     /**
      * APIのリクエスト/レスポンスログ(正常系)を出力する<br>
@@ -41,13 +41,13 @@ public class RootApiAspect {
 
         // Requestログ出力
         Arrays.stream(pjp.getArgs()).filter(e -> e instanceof BaseApiRequest)
-                .forEach(e -> LOG.infoBean(e));
+                .forEach(e -> logger.infoBean(e));
 
         Object object = pjp.proceed();
 
         // Responseログ出力
         if (object instanceof BaseApiResponse) {
-            LOG.infoBean(object);
+            logger.infoBean(object);
         }
 
         return object;

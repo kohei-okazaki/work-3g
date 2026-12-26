@@ -1,7 +1,6 @@
 package jp.co.ha.business.user.service.impl;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
@@ -112,8 +111,8 @@ public class DashboardUserServiceImplTest {
         assertEquals(21L, goal.getValue().getSeqUserId());
         assertEquals(new BigDecimal("62.5"), goal.getValue().getWeight());
         assertFalse(goal.getValue().getDeleteFlag());
-        verify(fixture.TRANSACTION_MANAGER).commit(fixture.TRANSACTION);
-        verify(fixture.TRANSACTION_MANAGER, never()).rollback(any());
+        verify(fixture.transactionManager).commit(fixture.transactionStatus);
+        verify(fixture.transactionManager, never()).rollback(any());
     }
 
     /**
@@ -133,8 +132,8 @@ public class DashboardUserServiceImplTest {
 
         assertEquals(BusinessErrorCode.USER_REGIST_ERROR, error.getErrorCode());
         assertSame(failure, error.getCause());
-        verify(fixture.TRANSACTION_MANAGER).rollback(fixture.TRANSACTION);
-        verify(fixture.TRANSACTION_MANAGER, never()).commit(any());
+        verify(fixture.transactionManager).rollback(fixture.transactionStatus);
+        verify(fixture.transactionManager, never()).commit(any());
         verifyNoInteractions(fixture.userHealthGoalWriteService);
     }
 
@@ -148,16 +147,16 @@ public class DashboardUserServiceImplTest {
     void preservesCommitFailureAsRegistrationError() throws BaseException {
         var fixture = new RegistrationFixture();
         var failure = new TransactionSystemException("commit failed");
-        doThrow(failure).when(fixture.TRANSACTION_MANAGER).commit(fixture.TRANSACTION);
+        doThrow(failure).when(fixture.transactionManager).commit(fixture.transactionStatus);
         doThrow(new IllegalTransactionStateException("already completed"))
-                .when(fixture.TRANSACTION_MANAGER).rollback(fixture.TRANSACTION);
+                .when(fixture.transactionManager).rollback(fixture.transactionStatus);
 
         var error = assertThrows(BusinessException.class,
                 () -> fixture.dashboardUserService.register(user()));
 
         assertEquals(BusinessErrorCode.USER_REGIST_ERROR, error.getErrorCode());
         assertSame(failure, error.getCause());
-        verify(fixture.TRANSACTION_MANAGER, never()).rollback(any());
+        verify(fixture.transactionManager, never()).rollback(any());
     }
 
     /**
@@ -170,14 +169,14 @@ public class DashboardUserServiceImplTest {
     void propagatesTransactionStartFailure() throws BaseException {
         var fixture = new RegistrationFixture();
         var failure = new CannotCreateTransactionException("start failed");
-        when(fixture.TRANSACTION_MANAGER.getTransaction(any())).thenThrow(failure);
+        when(fixture.transactionManager.getTransaction(any())).thenThrow(failure);
 
         assertSame(failure, assertThrows(CannotCreateTransactionException.class,
                 () -> fixture.dashboardUserService.register(user())));
         verifyNoInteractions(fixture.dashboardUserInfoWriteService, fixture.healthInfoFileSettingWriteService,
                 fixture.userHealthGoalWriteService);
-        verify(fixture.TRANSACTION_MANAGER, never()).commit(any());
-        verify(fixture.TRANSACTION_MANAGER, never()).rollback(any());
+        verify(fixture.transactionManager, never()).commit(any());
+        verify(fixture.transactionManager, never()).rollback(any());
     }
 
     /**
@@ -212,10 +211,10 @@ public class DashboardUserServiceImplTest {
         private UserHealthGoalWriteService userHealthGoalWriteService = mock(
                 UserHealthGoalWriteService.class);
         /** 全件の保存を囲むトランザクションを管理するモック。 */
-        private final PlatformTransactionManager TRANSACTION_MANAGER = mock(
+        private final PlatformTransactionManager transactionManager = mock(
                 PlatformTransactionManager.class);
         /** コミットまたはロールバック対象となるトランザクション。 */
-        private final TransactionStatus TRANSACTION = mock(TransactionStatus.class);
+        private final TransactionStatus transactionStatus = mock(TransactionStatus.class);
 
         /**
          * DBへの接続を伴わずに登録手続きのトランザクションとハッシュ処理を設定する。
@@ -227,8 +226,8 @@ public class DashboardUserServiceImplTest {
             dashboardUserService = new DashboardUserServiceImpl(
                     new PasswordConfig().passwordEncoder(), dashboardUserInfoWriteService, null,
                     healthInfoFileSettingWriteService, null, userHealthGoalWriteService, null, null,
-                    new UserWriteTransaction(new TransactionTemplate(TRANSACTION_MANAGER)));
-            when(TRANSACTION_MANAGER.getTransaction(any())).thenReturn(TRANSACTION);
+                    new UserWriteTransaction(new TransactionTemplate(transactionManager)));
+            when(transactionManager.getTransaction(any())).thenReturn(transactionStatus);
         }
     }
 }

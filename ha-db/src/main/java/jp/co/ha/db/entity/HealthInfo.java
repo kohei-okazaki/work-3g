@@ -16,6 +16,9 @@ import jp.co.ha.common.log.annotation.Mask;
 @Entity
 public class HealthInfo implements Serializable {
 
+    /** 直列化形式の互換性を判定する識別子。 */
+    @Ignore
+    private static final long serialVersionUID = 1L;
     /** 健康情報ID。 */
     private Long seqHealthInfoId;
     /** ユーザID。 */
@@ -38,7 +41,7 @@ public class HealthInfo implements Serializable {
     /** 腹囲 */
     @Mask
     private BigDecimal waistCircumference;
-    /** BMI。 */
+    /** 体格指数（BMI）。 */
     @Mask
     private BigDecimal bmi;
     /** 標準体重。 */
@@ -54,9 +57,6 @@ public class HealthInfo implements Serializable {
     private LocalDateTime regDate;
     /** 更新日時。 */
     private LocalDateTime updateDate;
-    /** 直列化形式の互換性を判定する識別子。 */
-    @Ignore
-    private static final long serialVersionUID = 1L;
 
     /**
      * 健康情報IDを返す。

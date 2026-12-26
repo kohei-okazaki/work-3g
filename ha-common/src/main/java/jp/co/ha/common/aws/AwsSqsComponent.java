@@ -37,7 +37,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class AwsSqsComponent {
 
     /** SQSの送受信およびメッセージの削除を記録するロガー。 */
-    private static final Logger LOG = LoggerFactory.getLogger(AwsSqsComponent.class);
+    private static final Logger logger = LoggerFactory.getLogger(AwsSqsComponent.class);
     /** SQSメッセージのペイロードとJSONを相互に変換するマッパー。 */
     private final JsonMapper mapper;
     /** SQSクライアントのリージョンとタイムアウト設定。 */
@@ -97,7 +97,7 @@ public class AwsSqsComponent {
                             GetQueueUrlRequest.builder()
                                     .queueName(queueName).build())
                     .queueUrl();
-            LOG.debug("queueUrl=%s, queuename=%s".formatted(queueUrl, queueName));
+            logger.debug("queueUrl=%s, queuename=%s".formatted(queueUrl, queueName));
 
             SendMessageRequest.Builder builder = SendMessageRequest.builder()
                     .queueUrl(queueUrl)
@@ -161,7 +161,7 @@ public class AwsSqsComponent {
 
             List<DequeueResult<T>> resultList = new ArrayList<>();
             for (Message message : response.messages()) {
-                LOG.debug("body = " + message.body());
+                logger.debug("body = " + message.body());
                 T payload = mapper.readValue(message.body(), clazz);
                 resultList.add(new DequeueResult<>(payload, message.receiptHandle(),
                         message.messageId()));
@@ -252,7 +252,7 @@ public class AwsSqsComponent {
                     .queueUrl(queueUrl)
                     .receiptHandle(receiptHandle)
                     .build());
-            LOG.debug("delete queue, queueUrl=%s".formatted(queueUrl));
+            logger.debug("delete queue, queueUrl=%s".formatted(queueUrl));
         } catch (Exception e) {
             throw new SystemException(AWS_SQS_ACK_ERROR, e);
         }

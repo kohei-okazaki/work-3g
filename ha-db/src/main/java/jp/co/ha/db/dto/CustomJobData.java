@@ -37,11 +37,16 @@ public record CustomJobData(
     /**
      * 起動パラメータを取得しない日次分析用の実行履歴を作成する。
      *
-     * @param jobInstanceId ジョブインスタンスID
-     * @param startTime 開始日時
-     * @param endTime 終了日時
-     * @param status 実行状態
-     * @param jobName ジョブ名
+     * @param jobInstanceId
+     *     ジョブインスタンスID
+     * @param startTime
+     *     開始日時
+     * @param endTime
+     *     終了日時
+     * @param status
+     *     実行状態
+     * @param jobName
+     *     ジョブ名
      */
     public CustomJobData(long jobInstanceId, LocalDateTime startTime, LocalDateTime endTime,
             String status, String jobName) {

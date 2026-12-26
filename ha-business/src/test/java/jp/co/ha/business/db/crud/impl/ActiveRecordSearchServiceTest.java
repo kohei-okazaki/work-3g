@@ -60,7 +60,7 @@ public class ActiveRecordSearchServiceTest {
      *     SQLに含まれるべき断片
      * @version 1.0.0
      */
-    private record SearchCase<M>(String name, Class<M> mapper, Function<M, ?> createService,
+    public record SearchCase<M>(String name, Class<M> mapper, Function<M, ?> createService,
             Function<Object, Object> search,
             List<Object> values, String sqlFragment) {
         @Override

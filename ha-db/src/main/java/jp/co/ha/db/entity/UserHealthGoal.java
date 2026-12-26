@@ -16,6 +16,9 @@ import jp.co.ha.common.log.annotation.Mask;
 @Entity
 public class UserHealthGoal implements Serializable {
 
+    /** 直列化形式の互換性を判定する識別子。 */
+    @Ignore
+    private static final long serialVersionUID = 1L;
     /** 目標ID。 */
     private Long seqHealthGoalId;
     /** ユーザID。 */
@@ -54,9 +57,6 @@ public class UserHealthGoal implements Serializable {
     private LocalDateTime regDate;
     /** 更新日時。 */
     private LocalDateTime updateDate;
-    /** 直列化形式の互換性を判定する識別子。 */
-    @Ignore
-    private static final long serialVersionUID = 1L;
 
     /**
      * 目標IDを返す。

@@ -9,7 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import jp.co.ha.dashboard.login.controller.LoginController;
 
 /**
- * ダッシュボードの起動構成でコントローラーとその依存Beanの組み立てを検証する。
+ * ダッシュボードの起動構成でコントローラーとその依存Beanの組み立てを検証する。<br>
  * スケジューラーを置き換え、起動確認中の回復メール処理を抑止する。
  *
  * @version 1.0.0

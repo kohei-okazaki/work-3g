@@ -23,7 +23,7 @@ import jp.co.ha.common.web.form.BaseApiResponse;
 public class ApiConnectAspect {
 
     /** API接続処理の引数と戻り値を記録するロガー。 */
-    private static final Logger LOG = LoggerFactory.getLogger(ApiConnectAspect.class);
+    private static final Logger logger = LoggerFactory.getLogger(ApiConnectAspect.class);
 
     /**
      * APIのリクエスト/レスポンスログ(正常系)を出力する
@@ -43,13 +43,13 @@ public class ApiConnectAspect {
 
         // Requestログ出力
         Arrays.stream(pjp.getArgs()).filter(e -> e instanceof BaseApiRequest)
-                .forEach(e -> LOG.infoBean(e));
+                .forEach(e -> logger.infoBean(e));
 
         Object object = pjp.proceed();
 
         // Responseログ出力
         if (object instanceof BaseApiResponse) {
-            LOG.infoBean(object);
+            logger.infoBean(object);
         }
 
         return object;

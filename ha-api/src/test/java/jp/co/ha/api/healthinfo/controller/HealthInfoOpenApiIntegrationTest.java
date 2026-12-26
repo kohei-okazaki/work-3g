@@ -1,7 +1,6 @@
 package jp.co.ha.api.healthinfo.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.beans.BeanUtils.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -71,7 +70,7 @@ public class HealthInfoOpenApiIntegrationTest {
     /** このテストの検証に使うファクトリー。 */
     private ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
     /** OpenAPI 3.1のJSON Schema方言を検証するレジストリー。 */
-    private final SchemaRegistry SCHEMAS = SchemaRegistry
+    private final SchemaRegistry schemaRegistry = SchemaRegistry
             .withDefaultDialect(SpecificationVersion.DRAFT_2020_12);
     /** 登録サービスが最終的に保存処理へ到達したことを確認するモック。 */
     private HealthInfoWriteService healthInfoWriteService = mock(
@@ -288,6 +287,6 @@ public class HealthInfoOpenApiIntegrationTest {
         assertTrue(schema.isObject(), () -> "JSON Schema is missing: " + content);
         ObjectNode root = schema.deepCopy();
         root.set("components", openApi.path("components"));
-        return SCHEMAS.getSchema(root);
+        return schemaRegistry.getSchema(root);
     }
 }

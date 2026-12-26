@@ -1,7 +1,6 @@
 package jp.co.ha.root.contents;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.beans.BeanUtils.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -307,7 +306,7 @@ public class RootReadApiTest {
     @Test
     void isolatesDashboardUserListsFromCallerChanges() {
         var dashboardUserListResponse = new DashboardUserListApiResponse();
-        var dashboardUserResponses = new ArrayList<DashboardUserListApiResponse.DashboardUserResponse>();
+        ArrayList<DashboardUserListApiResponse.DashboardUserResponse> dashboardUserResponses = new ArrayList<>();
         dashboardUserResponses.add(new DashboardUserListApiResponse.DashboardUserResponse());
         dashboardUserListResponse.setDashboardUserResponseList(dashboardUserResponses);
         dashboardUserResponses.clear();
@@ -321,7 +320,7 @@ public class RootReadApiTest {
         assertNull(dashboardUserListResponse.getDashboardUserResponseList());
 
         var top = new TopApiResponse();
-        var dashboardUserCounts = new ArrayList<TopApiResponse.RegGraph>();
+        ArrayList<TopApiResponse.RegGraph> dashboardUserCounts = new ArrayList<>();
         dashboardUserCounts.add(new TopApiResponse.RegGraph());
         top.setDashboardUserRegGraphList(dashboardUserCounts);
         dashboardUserCounts.clear();

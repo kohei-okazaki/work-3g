@@ -20,7 +20,16 @@ import jp.co.ha.db.dto.RecentJobExecution;
 public record RecentOperations(List<RecentInquiry> inquiries, List<RecentJobExecution> jobs,
         List<RecentApiError> apiErrors) {
 
-    /** 検索結果の並びと内容を変更できないようにする。 */
+    /**
+     * 検索結果の並びと内容を変更できないようにする。
+     *
+     * @param inquiries
+     *     問い合わせの概要
+     * @param jobs
+     *     ジョブ実行単位の履歴
+     * @param apiErrors
+     *     エラーが確定した通信
+     */
     public RecentOperations {
         inquiries = List.copyOf(inquiries);
         jobs = List.copyOf(jobs);

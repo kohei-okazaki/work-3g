@@ -15,7 +15,7 @@ import tools.jackson.databind.json.JsonMapper;
 public final class WorkoutJson {
 
     /** 他の API の変換設定に影響しない運動用の変換器 */
-    private static final JsonMapper MAPPER = JsonMapper.builder()
+    private static final JsonMapper jsonMapper = JsonMapper.builder()
             .propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
             .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
             .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
@@ -41,7 +41,7 @@ public final class WorkoutJson {
      */
     public static <T> T read(byte[] body, Class<T> type) {
         try {
-            T value = MAPPER.readValue(body, type);
+            T value = jsonMapper.readValue(body, type);
             if (value == null) {
                 throw new WorkoutException("記録内容を入力してください。");
             }
@@ -59,6 +59,6 @@ public final class WorkoutJson {
      * @return JSON形式の応答
      */
     public static String write(Object value) {
-        return MAPPER.writeValueAsString(value);
+        return jsonMapper.writeValueAsString(value);
     }
 }

@@ -4,7 +4,6 @@ import static org.springframework.beans.BeanUtils.*;
 import static jp.co.ha.business.exception.ApiErrorCode.*;
 import static jp.co.ha.business.exception.DashboardErrorCode.*;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.util.HexFormat;
@@ -168,7 +167,7 @@ public class CommonServiceTest {
      *
      * @version 1.0.0
      */
-    private enum ApiType {
+    public enum ApiType {
         /** 健康情報登録API。 */
         REGIST,
         /** 健康情報照会API。 */

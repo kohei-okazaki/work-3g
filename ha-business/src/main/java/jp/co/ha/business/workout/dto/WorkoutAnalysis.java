@@ -29,7 +29,22 @@ public record WorkoutAnalysis(Map<LocalDate, Totals> weekly, Map<LocalDate, Tota
         Map<String, Integer> byPart, List<Strength> strength, List<DailyMeasurement> measurements,
         boolean hasWorkouts) {
 
-    /** 集計値を表示順のまま保存し、元の集合の変更から切り離す。 */
+    /**
+     * 集計値を表示順のまま保存し、元の集合の変更から切り離す。
+     *
+     * @param weekly
+     *     月曜をキーにした週別実績
+     * @param monthly
+     *     月初をキーにした月別実績
+     * @param byPart
+     *     部位別の実績数
+     * @param strength
+     *     種目ごとの集計
+     * @param measurements
+     *     日別最終測定
+     * @param hasWorkouts
+     *     運動実績の有無
+     */
     public WorkoutAnalysis {
         weekly = Collections.unmodifiableMap(new LinkedHashMap<>(weekly));
         monthly = Collections.unmodifiableMap(new LinkedHashMap<>(monthly));
@@ -65,7 +80,18 @@ public record WorkoutAnalysis(Map<LocalDate, Totals> weekly, Map<LocalDate, Tota
      */
     public record Strength(long exerciseId, String name, Stats summary, Map<LocalDate, Stats> daily) {
 
-        /** 日付順を維持した読み取り専用の集計を持つ。 */
+        /**
+         * 日付順を維持した読み取り専用の集計を持つ。
+         *
+         * @param exerciseId
+         *     種目ID
+         * @param name
+         *     種目名
+         * @param summary
+         *     期間の集計
+         * @param daily
+         *     日別集計
+         */
         public Strength {
             daily = Collections.unmodifiableMap(new LinkedHashMap<>(daily));
         }

@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 public final class RecoverySecrets {
 
     /** 回復フローの秘密値を作成する暗号学的乱数源 */
-    private static final SecureRandom RANDOM = new SecureRandom();
+    private static final SecureRandom secureRandom = new SecureRandom();
     /** 32バイトの秘密値をパディングなしのURLセーフBase64にした長さと文字種 */
     private static final Pattern TOKEN_FORMAT = Pattern.compile("[A-Za-z0-9_-]{43}");
 
@@ -33,7 +33,7 @@ public final class RecoverySecrets {
      */
     public static String newToken() {
         byte[] bytes = new byte[32];
-        RANDOM.nextBytes(bytes);
+        secureRandom.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 

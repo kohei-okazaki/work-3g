@@ -26,7 +26,7 @@ public class DashboardLoginCheck {
     private final PasswordEncoder passwordEncoder;
 
     /** 未登録時にも通常と同じ照合を行うための起動時生成値 */
-    private final String DUMMY_HASH;
+    private final String dummyHash;
 
     /**
      * パスワードの照合に使用する共通設定を受け取る。
@@ -36,7 +36,7 @@ public class DashboardLoginCheck {
      */
     public DashboardLoginCheck(PasswordEncoder passwordEncoder) {
         this.passwordEncoder = passwordEncoder;
-        this.DUMMY_HASH = passwordEncoder.encode(UUID.randomUUID().toString());
+        this.dummyHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
     /**
@@ -61,7 +61,7 @@ public class DashboardLoginCheck {
         boolean supported = PasswordConfig.canMatch(inputPassword, stored);
         // bcryptのバイト上限超過など、実際の照合を省く組合せでも同じ経路を通す。
         boolean matches = passwordEncoder.matches(PasswordConfig.isValidInput(inputPassword)
-                ? inputPassword : "invalid", supported ? stored : DUMMY_HASH);
+                ? inputPassword : "invalid", supported ? stored : dummyHash);
         if (!supported || !matches) {
             result.addError();
             result.setErrorCode(user.isEmpty() ? DASHBOARD_USER_EXIST : DASHBOARD_USER_INVALID_PASSWORD);

@@ -26,7 +26,7 @@ import jp.co.ha.dashboard.security.DashboardSession;
 public class RecoveryVersionInterceptor implements HandlerInterceptor {
 
     /** DB照合失敗をセッション情報なしで記録するロガー */
-    private static final Logger LOG = LoggerFactory
+    private static final Logger logger = LoggerFactory
             .getLogger(RecoveryVersionInterceptor.class);
 
     /** DB上の最新の回復バージョンをキャッシュを介さず取得するサービス */
@@ -72,7 +72,7 @@ public class RecoveryVersionInterceptor implements HandlerInterceptor {
                 return true;
             }
         } catch (DataAccessException e) {
-            LOG.warn("ダッシュボードのセッション状態を照合できません", e);
+            logger.warn("ダッシュボードのセッション状態を照合できません", e);
             response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
             return false;
         }

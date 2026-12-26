@@ -44,7 +44,7 @@ import software.amazon.awssdk.services.ses.model.VerifyEmailIdentityResponse;
 public class AwsSesComponent {
 
     /** メールアドレスの認証とメール送信の結果を記録するロガー。 */
-    private static final Logger LOG = LoggerFactory.getLogger(AwsSesComponent.class);
+    private static final Logger logger = LoggerFactory.getLogger(AwsSesComponent.class);
     /** SESへ渡す件名や本文のコンテンツに指定するUTF-8の文字コード。 */
     private static final Charset CHARSET = Charset.UTF_8;
 
@@ -228,7 +228,7 @@ public class AwsSesComponent {
                         ? VerifyResultType.STILL
                         : VerifyResultType.AUTHED;
 
-        LOG.debug("認証メール送信完了 認証結果=%s".formatted(resultType));
+        logger.debug("認証メール送信完了 認証結果=%s".formatted(resultType));
 
         return resultType;
 
@@ -298,7 +298,7 @@ public class AwsSesComponent {
 
         try (SesClient sesClient = getSesClient()) {
 
-            LOG.debug("Amazon SES region=%s, to_mail_address=%s"
+            logger.debug("Amazon SES region=%s, to_mail_address=%s"
                     .formatted(awsProps.region().id(), to));
 
             Destination destination = Destination.builder()
@@ -321,7 +321,7 @@ public class AwsSesComponent {
                     .build();
 
             SendEmailResponse response = sesClient.sendEmail(request);
-            LOG.debug("SES response ID=%s".formatted(response.messageId()));
+            logger.debug("SES response ID=%s".formatted(response.messageId()));
 
             return EmailSendResultType.SUCCESS;
 
@@ -333,7 +333,7 @@ public class AwsSesComponent {
     }
 
     /**
-     * 回復メールを登録先だけに送信し、受付可否をキューの判断に必要な区分で返す。
+     * 回復メールを登録先だけに送信し、受付可否をキューの判断に必要な区分で返す。<br>
      * 送信可否が不明な通信失敗に対してSDKが同じリンクを再送しないよう、呼び出しを1回に制限する。
      *
      * @param to

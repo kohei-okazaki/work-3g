@@ -27,7 +27,7 @@ import jp.co.ha.dashboard.user.service.RecoveryMailDeliveryService;
 public class RecoveryMailDeliveryServiceImpl implements RecoveryMailDeliveryService {
 
     /** 宛先やリンクを含めず、回復メールの結果と処理障害を記録するロガー */
-    private static final Logger LOG = LoggerFactory
+    private static final Logger logger = LoggerFactory
             .getLogger(RecoveryMailDeliveryServiceImpl.class);
 
     /** 送信開始状態をDBで確定するキュー */
@@ -60,7 +60,7 @@ public class RecoveryMailDeliveryServiceImpl implements RecoveryMailDeliveryServ
         try {
             recoveryMailQueueService.prepareNext().ifPresent(this::send);
         } catch (RuntimeException e) {
-            LOG.warn("event=account_recovery_mail result=processing_error", e);
+            logger.warn("event=account_recovery_mail result=processing_error", e);
         }
     }
 
@@ -70,11 +70,11 @@ public class RecoveryMailDeliveryServiceImpl implements RecoveryMailDeliveryServ
         try {
             int uncertain = recoveryMailQueueService.cleanExpired();
             if (uncertain > 0) {
-                LOG.warn("event=account_recovery_mail result=interrupted count="
+                logger.warn("event=account_recovery_mail result=interrupted count="
                         + uncertain);
             }
         } catch (RuntimeException e) {
-            LOG.warn("event=account_recovery_mail result=cleanup_error", e);
+            logger.warn("event=account_recovery_mail result=cleanup_error", e);
         }
     }
 
@@ -88,7 +88,7 @@ public class RecoveryMailDeliveryServiceImpl implements RecoveryMailDeliveryServ
         String url = recoveryBaseUrl();
         RecoveryDeliveryResult result = RecoveryDeliveryResult.REJECTED;
         if (url == null) {
-            LOG.warn("event=account_recovery_mail result=invalid_https_url");
+            logger.warn("event=account_recovery_mail result=invalid_https_url");
         } else {
             String title = "パスワード再設定"
                     + DateTimeUtil.toString(delivery.issuedAt(), YYYYMMDD_NOSEP);
@@ -96,7 +96,7 @@ public class RecoveryMailDeliveryServiceImpl implements RecoveryMailDeliveryServ
                     Map.of("url", url, "seq_user_id", Long.toString(delivery.userId()),
                             "token", delivery.token()));
         }
-        LOG.info("event=account_recovery_mail result=" + result.name());
+        logger.info("event=account_recovery_mail result=" + result.name());
         recoveryMailQueueService.finish(delivery, result);
     }
 

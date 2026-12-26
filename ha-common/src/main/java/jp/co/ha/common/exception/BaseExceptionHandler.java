@@ -15,7 +15,7 @@ import jp.co.ha.common.log.LoggerFactory;
 public abstract class BaseExceptionHandler {
 
     /** 例外の種別に応じたレベルで障害を記録するロガー。 */
-    private static final Logger LOG = LoggerFactory.getLogger(BaseExceptionHandler.class);
+    private static final Logger logger = LoggerFactory.getLogger(BaseExceptionHandler.class);
     /** エラーコードに対応する応答メッセージを解決するメッセージソース。 */
     protected final MessageSource messageSource;
 
@@ -65,17 +65,17 @@ public abstract class BaseExceptionHandler {
             BaseException be = (BaseException) e;
             switch (be.getErrorCode().getLogLevel()) {
             case ERROR:
-                LOG.error(errorMessage, be);
+                logger.error(errorMessage, be);
                 break;
             case WARN:
-                LOG.warn(errorMessage, be);
+                logger.warn(errorMessage, be);
                 break;
             default:
                 break;
             }
         } else {
             // 予期せぬエラー
-            LOG.error(errorMessage, e);
+            logger.error(errorMessage, e);
         }
 
     }

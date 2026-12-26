@@ -34,7 +34,7 @@ import tools.jackson.databind.exc.InvalidFormatException;
 public class RestApiExceptionHandler extends BaseExceptionHandler {
 
     /** API の例外とエラー応答を記録するロガー */
-    private static final Logger LOG = LoggerFactory
+    private static final Logger logger = LoggerFactory
             .getLogger(RestApiExceptionHandler.class);
     /** API の異常終了を Slack に通知するためのコンポーネント */
     private final SlackApiComponent slack;
@@ -79,10 +79,10 @@ public class RestApiExceptionHandler extends BaseExceptionHandler {
         // 例外のログレベルからログを出力
         switch (appError.getErrorCode().getLogLevel()) {
         case WARN:
-            LOG.warnBean(response, (Exception) appError);
+            logger.warnBean(response, (Exception) appError);
             break;
         case ERROR:
-            LOG.errorBean(response, (Exception) appError);
+            logger.errorBean(response, (Exception) appError);
             break;
         default:
             // WARNとERROR以外は何もしない

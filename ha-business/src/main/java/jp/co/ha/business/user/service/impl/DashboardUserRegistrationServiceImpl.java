@@ -33,9 +33,9 @@ import jp.co.ha.db.mapper.UserRecoveryThrottleMapper;
 public class DashboardUserRegistrationServiceImpl implements DashboardUserRegistrationService {
 
     /** 宛先やコードを含めない配信・確認結果 */
-    private static final Logger LOG = LoggerFactory.getLogger(DashboardUserRegistrationServiceImpl.class);
+    private static final Logger logger = LoggerFactory.getLogger(DashboardUserRegistrationServiceImpl.class);
     /** 登録確認コードの乱数源 */
-    private static final SecureRandom RANDOM = new SecureRandom();
+    private static final SecureRandom secureRandom = new SecureRandom();
     /** 申請元と宛先の発行制限 */
     private final DashboardAuthenticationAttemptService dashboardAuthenticationAttemptService;
     /** 本人限定のメール配送 */
@@ -74,10 +74,10 @@ public class DashboardUserRegistrationServiceImpl implements DashboardUserRegist
             return Optional.empty();
         }
         user.setPassword(dashboardUserService.prepareRegistrationPassword(password));
-        String code = String.format(Locale.ROOT, "%08d", RANDOM.nextInt(100_000_000));
+        String code = String.format(Locale.ROOT, "%08d", secureRandom.nextInt(100_000_000));
         var pending = new PendingDashboardUserRegistration(user, code, Instant.now().plusSeconds(600));
         if (ses.sendRegistrationCode(address, code) != RecoveryDeliveryResult.ACCEPTED) {
-            LOG.warn("event=registration result=delivery_failed");
+            logger.warn("event=registration result=delivery_failed");
             return Optional.empty();
         }
         return Optional.of(pending);
@@ -88,7 +88,7 @@ public class DashboardUserRegistrationServiceImpl implements DashboardUserRegist
     public boolean complete(PendingDashboardUserRegistration pending, String code) throws BaseException {
         var verified = pending.verify(code);
         if (verified.isEmpty()) {
-            LOG.warn("event=registration result=invalid_code");
+            logger.warn("event=registration result=invalid_code");
             return false;
         }
         DashboardUserDto user = verified.get();

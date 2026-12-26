@@ -1,7 +1,6 @@
 package jp.co.ha.root.contents.news.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.beans.BeanUtils.*;
 

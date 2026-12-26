@@ -17,7 +17,6 @@ import jp.co.ha.common.log.annotation.Mask;
  *     発行時の登録アドレスの識別値
  * @param expiresAt
  *     トークン有効期限（UTC）
- *
  * @version 1.0.0
  */
 public record RecoveryToken(long tokenId, long userId, long issuedVersion,

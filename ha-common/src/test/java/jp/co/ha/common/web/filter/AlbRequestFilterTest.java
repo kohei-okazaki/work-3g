@@ -22,20 +22,21 @@ public class AlbRequestFilterTest {
     /** 外部から受け付けるホスト */
     private static final String HOST = "dashboard.example.test";
     /** ALB の専用ポートに適用する検証処理 */
-    private final AlbRequestFilter FILTER = new AlbRequestFilter(HOST, new String[] { "10.0.1.0/24" }, 0,
+    private final AlbRequestFilter filter = new AlbRequestFilter(HOST, new String[] { "10.0.1.0/24" }, 0,
             "/healthz");
 
     /**
      * URL とレート制限の接続元を復元し、後続で転送ヘッダーを再解釈させない。
      *
-     * @throws Exception フィルターの実行に失敗した場合
+     * @throws Exception
+     *     フィルターの実行に失敗した場合
      */
     @Test
     void usesOnlyTheAppendedAddress() throws Exception {
         var request = albRequest();
         request.addHeader("X-Forwarded-For", "192.0.2.44, 198.51.100.21");
         var chain = new MockFilterChain();
-        FILTER.doFilter(request, new MockHttpServletResponse(), chain);
+        filter.doFilter(request, new MockHttpServletResponse(), chain);
         var result = (HttpServletRequest) chain.getRequest();
         assertTrue(AlbRequestFilter.isTrustedHttps(result));
         assertEquals(443, result.getServerPort());
@@ -48,9 +49,12 @@ public class AlbRequestFilterTest {
     /**
      * 信頼外のヘッダーと接続元をリダイレクトせず拒否する。
      *
-     * @param name 不正な値を設定する項目
-     * @param value 検証する入力
-     * @throws Exception フィルターの実行に失敗した場合
+     * @param name
+     *     不正な値を設定する項目
+     * @param value
+     *     検証する入力
+     * @throws Exception
+     *     フィルターの実行に失敗した場合
      */
     @ParameterizedTest
     @CsvSource({ "peer,10.0.2.1", "server,other.example.test", "Host,other.example.test",
@@ -79,7 +83,7 @@ public class AlbRequestFilterTest {
         }
         var chain = new MockFilterChain();
         var response = new MockHttpServletResponse();
-        FILTER.doFilter(input, response, chain);
+        filter.doFilter(input, response, chain);
         assertEquals(400, response.getStatus());
         assertNull(response.getRedirectedUrl());
         assertNull(chain.getRequest());

@@ -34,7 +34,7 @@ public class RootUserEditApiController
         extends BaseRootApiController<UserEditApiRequest, UserEditApiResponse> {
 
     /** 管理者の編集処理中に発生したエラーを記録するロガー */
-    private static final Logger LOG = LoggerFactory
+    private static final Logger logger = LoggerFactory
             .getLogger(RootUserEditApiController.class);
 
     /** 管理者の登録・更新 */
@@ -83,7 +83,7 @@ public class RootUserEditApiController
         } catch (InvalidRootUserInput e) {
             return ResponseEntity.badRequest().body(getErrorResponse(e.getMessage()));
         } catch (WriteFailure e) {
-            LOG.error("データの更新に失敗しました", e.getCause());
+            logger.error("データの更新に失敗しました", e.getCause());
             slack.sendError(ContentType.ROOT, e.getCause());
             return ResponseEntity.badRequest()
                     .body(getErrorResponse("data update error"));

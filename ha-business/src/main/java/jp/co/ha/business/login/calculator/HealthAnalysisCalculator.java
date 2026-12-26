@@ -47,7 +47,7 @@ public final class HealthAnalysisCalculator {
      */
     public static HealthAnalysis calculate(AnalysisPeriod period, List<DailyMeasurement> rows,
             HealthInfo latest, UserHealthGoal goal) {
-        var daily = new TreeMap<LocalDate, DailyMeasurement>();
+        TreeMap<LocalDate, DailyMeasurement> daily = new TreeMap<>();
         rows.forEach(row -> daily.put(row.date(), row));
         var current = daily.subMap(period.start(), true, period.end(), true).values();
         var previous = daily.subMap(period.start().minusDays(period.days()), period.start()).values();

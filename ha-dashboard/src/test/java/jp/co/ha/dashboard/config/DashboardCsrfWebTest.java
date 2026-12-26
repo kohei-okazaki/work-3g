@@ -1,7 +1,6 @@
 package jp.co.ha.dashboard.config;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.*;
@@ -151,8 +150,10 @@ public class DashboardCsrfWebTest {
     /**
      * TLS 終端後も通常・回復画面の CSRF とセッション認証を維持し、外部 URL を固定する。
      *
-     * @param context ダッシュボードの Web コンテキスト
-     * @throws Exception 認証または画面の描画に失敗した場合
+     * @param context
+     *     ダッシュボードの Web コンテキスト
+     * @throws Exception
+     *     認証または画面の描画に失敗した場合
      */
     @Test
     void preservesHttpsAfterTermination(@Autowired WebApplicationContext context) throws Exception {
@@ -1158,8 +1159,10 @@ public class DashboardCsrfWebTest {
     /**
      * 認証後に想定するオリジンへ遷移することを確認する。
      *
-     * @param origin ALB 経由の公開オリジン。local は相対パスを使うため空文字列
-     * @throws Exception 認証または画面の描画に失敗した場合
+     * @param origin
+     *     ALB 経由の公開オリジン。local は相対パスを使うため空文字列
+     * @throws Exception
+     *     認証または画面の描画に失敗した場合
      */
     private void login(String origin) throws Exception {
         var user = new DashboardUserInfo();

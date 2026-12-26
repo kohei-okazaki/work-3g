@@ -14,7 +14,6 @@ import java.time.LocalDateTime;
  *     発行時の回復バージョン
  * @param expiresAt
  *     この権限を利用できる期限（UTC）
- *
  * @version 1.0.0
  */
 public record RecoveryGrant(long userId, long tokenId, long version, LocalDateTime expiresAt)

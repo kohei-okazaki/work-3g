@@ -2,7 +2,6 @@ package jp.co.ha.api.healthinfo.controller;
 
 import static org.springframework.beans.BeanUtils.*;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -61,7 +60,7 @@ public class HealthInfoRegistApiControllerTest {
     /** このテストの検証に使うファクトリー。 */
     private ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
     /** MVC の JSON 変換とリクエストモデルの直列化に共用するマッパー */
-    private final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
+    private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
     /** テスト実行後にバリデーションのリソースを解放する。 */
     @AfterEach
@@ -93,7 +92,7 @@ public class HealthInfoRegistApiControllerTest {
                 service);
 
         MockMvc mvc = MockMvcBuilders.standaloneSetup(controller)
-                .setMessageConverters(new JacksonJsonHttpMessageConverter(JSON_MAPPER))
+                .setMessageConverters(new JacksonJsonHttpMessageConverter(jsonMapper))
                 .build();
 
         mvc.perform(post("/api/{seq_user_id}/healthinfo", 1L)
@@ -152,7 +151,7 @@ public class HealthInfoRegistApiControllerTest {
 
         MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(handler)
-                .setMessageConverters(new JacksonJsonHttpMessageConverter(JSON_MAPPER))
+                .setMessageConverters(new JacksonJsonHttpMessageConverter(jsonMapper))
                 .build()
                 .perform(post("/api/1/healthinfo")
                         .header("Api-Key", "f".repeat(64))
@@ -185,7 +184,7 @@ public class HealthInfoRegistApiControllerTest {
 
         MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(handler)
-                .setMessageConverters(new JacksonJsonHttpMessageConverter(JSON_MAPPER))
+                .setMessageConverters(new JacksonJsonHttpMessageConverter(jsonMapper))
                 .build()
                 .perform(post("/api/1/healthinfo")
                         .header("Api-Key", "short")
@@ -208,7 +207,7 @@ public class HealthInfoRegistApiControllerTest {
         request.setHeight(new BigDecimal("170.5"));
         request.setWeight(new BigDecimal("65.2"));
 
-        JsonNode json = JSON_MAPPER.readTree(JSON_MAPPER.writeValueAsString(request));
+        JsonNode json = jsonMapper.readTree(jsonMapper.writeValueAsString(request));
 
         assertAll(
                 () -> assertFalse(json.has("test_mode")),

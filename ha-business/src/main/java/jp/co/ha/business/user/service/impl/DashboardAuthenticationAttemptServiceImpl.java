@@ -24,7 +24,7 @@ import jp.co.ha.db.mapper.UserRecoveryThrottleMapper;
 public class DashboardAuthenticationAttemptServiceImpl implements DashboardAuthenticationAttemptService {
 
     /** 入力情報を含めず、上限を超えた操作だけを記録する。 */
-    private static final Logger LOG = LoggerFactory.getLogger(DashboardAuthenticationAttemptServiceImpl.class);
+    private static final Logger logger = LoggerFactory.getLogger(DashboardAuthenticationAttemptServiceImpl.class);
     /** UTCの固定集計枠の長さ（分） */
     private static final int MINUTES = 5;
     /** 接続元のログイン試行 */
@@ -118,7 +118,7 @@ public class DashboardAuthenticationAttemptServiceImpl implements DashboardAuthe
         }
         // 超過分を残すと、並行して成功した試行の返却分を打ち消してしまう。
         throttle.releaseAttempt(action, key, window);
-        LOG.warn("event=authentication result=limited scope=" + action);
+        logger.warn("event=authentication result=limited scope=" + action);
         return false;
     }
 }

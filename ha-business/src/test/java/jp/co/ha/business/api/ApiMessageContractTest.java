@@ -36,19 +36,19 @@ import tools.jackson.databind.json.JsonMapper;
 public class ApiMessageContractTest {
 
     /** 各APIメッセージが宣言したJSON形式を確認するためのマッパー。 */
-    private final JsonMapper JSON = JsonMapper.builder().build();
+    private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
     /**
      * 健康情報登録と照会がHTTP本文の項目を読み取り、パスやヘッダに由来する認証情報を本文から設定しないことを検証する。
      */
     @Test
     void readsHealthRegistrationAndReferenceRequests() {
-        var registration = JSON.readValue(
+        var registration = jsonMapper.readValue(
                 """
                         {"seqUserId":19,"apiKey":"test","height":171.5,"weight":63.2,"transaction_id":"tx-19","future":true}
                         """,
                 HealthInfoRegistApiRequest.class);
-        var reference = JSON.readValue("""
+        var reference = jsonMapper.readValue("""
                 {"seqUserId":19,"apiKey":"test","seq_health_info_id":72,"future":true}
                 """, HealthInfoReferenceApiRequest.class);
 
@@ -81,8 +81,8 @@ public class ApiMessageContractTest {
         reference.setResultType(BaseAppApiResponse.ResultType.SUCCESS);
         reference.setHealthInfo(referenceInfo);
 
-        JsonNode registrationBody = JSON.valueToTree(registration);
-        JsonNode referenceBody = JSON.valueToTree(reference);
+        JsonNode registrationBody = jsonMapper.valueToTree(registration);
+        JsonNode referenceBody = jsonMapper.valueToTree(reference);
         assertEquals("0", registrationBody.get("result").asString());
         assertEquals("20260504030201",
                 registrationBody.at("/health_info/reg_date").asString());
@@ -124,9 +124,9 @@ public class ApiMessageContractTest {
         calorie.setWeight(new BigDecimal("63.2"));
         calorie.setLifeWorkMetabolism(new BigDecimal("1.7"));
 
-        JsonNode basicBody = JSON.valueToTree(basic);
-        JsonNode breathingBody = JSON.valueToTree(breathing);
-        JsonNode calorieBody = JSON.valueToTree(calorie);
+        JsonNode basicBody = jsonMapper.valueToTree(basic);
+        JsonNode breathingBody = jsonMapper.valueToTree(breathing);
+        JsonNode calorieBody = jsonMapper.valueToTree(calorie);
         assertEquals(171.5, basicBody.get("height").asDouble());
         assertEquals(63.2, basicBody.get("weight").asDouble());
         assertEquals(42, breathingBody.get("age").asInt());
@@ -140,16 +140,16 @@ public class ApiMessageContractTest {
      */
     @Test
     void readsNestedNodeCalculationResults() {
-        var basic = JSON.readValue("""
+        var basic = jsonMapper.readValue("""
                 {"result":0,"basic_health_info":{"height":171.5,"weight":63.2,"bmi":22.35,"standard_weight":62.15}}
                 """, BasicHealthInfoCalcApiResponse.class);
-        var breathing = JSON.readValue(
+        var breathing = jsonMapper.readValue(
                 """
                         {"breathing_capacity_calc_result":{"predict_breathing_capacity":3201.25,
                         "breathing_capacity_percentage":87.22},"user_data":{"age":42,"height":171.5}}
                         """,
                 BreathingCapacityCalcApiResponse.class);
-        var calorie = JSON.readValue(
+        var calorie = jsonMapper.readValue(
                 """
                         {"calorie_calc_result":{"base_metabolism":1490.11,"lost_calorie_per_day":2020.24},
                         "user_data":{"age":42,"weight":63.2}}
@@ -174,7 +174,7 @@ public class ApiMessageContractTest {
      */
     @Test
     void readsTrackUploadAndWritesSyncTime() {
-        BaseTrackApiRequest message = JSON.readValue("""
+        BaseTrackApiRequest message = jsonMapper.readValue("""
                 {"seq_user_id":38,"migrate_flg":true,"unused":"future",
                 "health_infos":[{"seq_health_info_id":53,"bmi":22.35}]}
                 """, HealthInfoMigrateApiRequest.class);
@@ -189,7 +189,7 @@ public class ApiMessageContractTest {
         response.setId(53L);
         response.setSyncedAt(LocalDateTime.of(2026, 5, 4, 3, 2, 1));
         response.setResult(BaseTrackApiResponse.TrackApiResult.of("0"));
-        JsonNode body = JSON.valueToTree(response);
+        JsonNode body = jsonMapper.valueToTree(response);
         assertEquals(53L, body.get("id").asLong());
         assertEquals("2026/05/04 03:02:01", body.get("synced_at").asString());
         assertEquals(BaseTrackApiResponse.TrackApiResult.SUCCESS, response.getResult());

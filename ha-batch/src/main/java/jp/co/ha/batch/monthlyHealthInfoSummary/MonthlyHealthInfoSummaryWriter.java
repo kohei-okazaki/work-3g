@@ -53,7 +53,7 @@ public class MonthlyHealthInfoSummaryWriter
         implements StepExecutionListener {
 
     /** 月次集計ファイルの出力と連携結果を記録するロガー */
-    private static final Logger LOG = LoggerFactory
+    private static final Logger logger = LoggerFactory
             .getLogger(MonthlyHealthInfoSummaryWriter.class);
     /** バッチプロパティファイル */
     private BatchProperties prop;
@@ -150,7 +150,7 @@ public class MonthlyHealthInfoSummaryWriter
             Files.deleteIfExists(gzPath);
 
         } catch (Exception e) {
-            LOG.error("gzip圧縮/S3アップロードに失敗しました", e);
+            logger.error("gzip圧縮/S3アップロードに失敗しました", e);
         }
     }
 

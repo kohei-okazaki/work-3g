@@ -28,7 +28,7 @@ public class TopApiController
         extends BaseRootApiController<TopApiRequest, TopApiResponse> {
 
     /** 登録件数のグラフ用パラメーターの検証結果を記録するロガー */
-    private static final Logger LOG = LoggerFactory.getLogger(TopApiController.class);
+    private static final Logger logger = LoggerFactory.getLogger(TopApiController.class);
 
     /** 集計結果の取得 */
     private final TopApiService topApiService;
@@ -158,7 +158,7 @@ public class TopApiController
             topApiService.populate(date, graph, response);
             return ResponseEntity.ok(response);
         } catch (DateTimeException e) {
-            LOG.warn("date parse error", e);
+            logger.warn("date parse error", e);
             slack.sendError(ContentType.ROOT, e);
             return ResponseEntity.badRequest().body(
                     getErrorResponse("date format error. date is yyyymm"));

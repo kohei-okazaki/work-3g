@@ -44,9 +44,9 @@ public class HealthInfoMigrateApiTest {
     void signsOnlyWithConfiguredKey(CapturedOutput output) throws Exception {
         String key = UUID.randomUUID().toString();
         var calls = new AtomicInteger();
-        var signature = new AtomicReference<String>();
-        var timestamp = new AtomicReference<String>();
-        var body = new AtomicReference<byte[]>();
+        AtomicReference<String> signature = new AtomicReference<>();
+        AtomicReference<String> timestamp = new AtomicReference<>();
+        AtomicReference<byte[]> body = new AtomicReference<>();
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/api/healthinfo/", exchange -> {
             try (exchange) {

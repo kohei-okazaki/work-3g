@@ -130,7 +130,7 @@ public class LoginServiceImpl implements LoginService {
      * @return 最新の記録から並べた表示行
      */
     private List<RecentRecord> recentRecords(List<HealthInfo> history) {
-        var rows = new ArrayList<RecentRecord>();
+        ArrayList<RecentRecord> rows = new ArrayList<>();
         for (int i = 0; i < Math.min(5, history.size()); i++) {
             HealthInfo entry = history.get(i);
             BigDecimal weight = entry.getWeight();

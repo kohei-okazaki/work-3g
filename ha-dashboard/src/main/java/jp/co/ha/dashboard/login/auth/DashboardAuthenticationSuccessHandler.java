@@ -30,7 +30,7 @@ public class DashboardAuthenticationSuccessHandler
         extends SavedRequestAwareAuthenticationSuccessHandler {
 
     /** 入力や例外本文を含めずに認証結果を記録する。 */
-    private static final Logger LOG = LoggerFactory.getLogger(DashboardAuthenticationSuccessHandler.class);
+    private static final Logger logger = LoggerFactory.getLogger(DashboardAuthenticationSuccessHandler.class);
 
     /** ログイン済みのユーザIDを保持するセッション属性名 */
     public static final String SESSION_KEY_SEQ_USER_ID = "seqUserId";
@@ -76,7 +76,7 @@ public class DashboardAuthenticationSuccessHandler
             sessionComponent.setValue(session, SESSION_KEY_SEQ_USER_ID,
                     authInfo.getSeqUserId());
         }
-        LOG.info("event=dashboard_login result=success");
+        logger.info("event=dashboard_login result=success");
         super.onAuthenticationSuccess(request, response, authentication);
     }
 

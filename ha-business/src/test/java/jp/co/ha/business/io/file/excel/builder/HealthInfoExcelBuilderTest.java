@@ -27,7 +27,7 @@ import jp.co.ha.common.io.file.excel.ExcelConfig.ExcelConfigBuilder;
 public class HealthInfoExcelBuilderTest {
 
     /** 健康情報シートの先頭行と末尾行に出力される列名の期待値。 */
-    private static final String[] HEADERS = {
+    private static final String[] headers = {
             "身長", "体重", "BMI", "標準体重", "健康情報登録日時"
     };
 
@@ -47,10 +47,10 @@ public class HealthInfoExcelBuilderTest {
             assertThat(workbook.getSheetName(0)).isEqualTo("健康情報");
             Sheet sheet = workbook.getSheetAt(0);
             assertThat(sheet.getPhysicalNumberOfRows()).isEqualTo(3);
-            assertRow(sheet, 0, HEADERS);
+            assertRow(sheet, 0, headers);
             assertRow(sheet, 1, "170.0", "65.0", "22.5", "63.6",
                     "2026/10/26 12:34:56");
-            assertRow(sheet, 2, HEADERS);
+            assertRow(sheet, 2, headers);
         }
     }
 
@@ -87,7 +87,7 @@ public class HealthInfoExcelBuilderTest {
         try (Workbook workbook = download(config, List.of())) {
             Sheet sheet = workbook.getSheetAt(0);
             assertThat(sheet.getPhysicalNumberOfRows()).isEqualTo(1);
-            assertRow(sheet, 0, HEADERS);
+            assertRow(sheet, 0, headers);
         }
     }
 

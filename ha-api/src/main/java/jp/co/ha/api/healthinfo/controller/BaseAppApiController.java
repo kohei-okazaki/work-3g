@@ -15,8 +15,8 @@ import jp.co.ha.common.validator.ValidateErrorResult.ValidateError;
 import jp.co.ha.common.web.controller.BaseController;
 
 /**
- * 健康管理APIのコントローラにリクエストの共通検証を提供する。
- * URIとHTTPメソッドの割り当ては継承先の{@link RequestMapping}などで定義する。
+ * 健康管理APIのコントローラにリクエストの共通検証を提供する。<br>
+ * URIとHTTPメソッドの割り当ては継承先の{@code @RequestMapping}などで定義する。
  *
  * @param <Rq>
  *     リクエスト
@@ -28,7 +28,7 @@ public abstract class BaseAppApiController<Rq extends BaseAppApiRequest, Rs exte
         implements ThrowableBiConsumer<Rq, Rs>, BaseController {
 
     /** 入出力の検証結果を記録するロガー */
-    protected final Logger LOG = LoggerFactory.getLogger(this.getClass());
+    protected final Logger logger = LoggerFactory.getLogger(this.getClass());
     /** 個別APIへ処理を渡す前にリクエストの検証制約を評価する処理 */
     private final BeanValidator validator;
 

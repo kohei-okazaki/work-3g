@@ -56,7 +56,7 @@ import jp.co.ha.dashboard.user.service.UserRecoveryService;
 public class UserRecoveryController implements BaseWebController {
 
     /** 回復経路の基盤障害をリクエスト情報なしで記録するロガー */
-    private static final Logger LOG = LoggerFactory
+    private static final Logger logger = LoggerFactory
             .getLogger(UserRecoveryController.class);
     /** 受付フォームの画面モデル名 */
     private static final String MAIL_FORM = "userRecoveryMailAddressInputForm";
@@ -281,7 +281,7 @@ public class UserRecoveryController implements BaseWebController {
     @ExceptionHandler(Exception.class)
     @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
     public String unavailable(Model model) {
-        LOG.warn("event=account_recovery result=temporarily_unavailable");
+        logger.warn("event=account_recovery result=temporarily_unavailable");
         model.addAttribute("errorMessage", "現在パスワードを再設定できません。しばらくしてから再度お試しください。");
         model.addAttribute("recoveryError", true);
         return getView(model, ERROR);
@@ -372,7 +372,6 @@ public class UserRecoveryController implements BaseWebController {
      *     確認画面を表示した後だけ保持する確認ID
      * @param passwordHash
      *     確認後にサーバ側だけで保持する保存用ハッシュ
-     *
      * @version 1.0.0
      */
     public record RecoverySession(RecoveryGrant grant, String confirmationId,

@@ -14,6 +14,9 @@ import jp.co.ha.common.log.annotation.Ignore;
 @Entity
 public class RootUserRoleDetailMt implements Serializable {
 
+    /** 直列化形式の互換性を判定する識別子。 */
+    @Ignore
+    private static final long serialVersionUID = 1L;
     /** 管理者サイトユーザ権限詳細マスタID。 */
     private Long seqRootUserRoleDetailMtId;
     /** 管理者サイトユーザ権限管理マスタID。 */
@@ -24,9 +27,6 @@ public class RootUserRoleDetailMt implements Serializable {
     private LocalDateTime regDate;
     /** 更新日時。 */
     private LocalDateTime updateDate;
-    /** 直列化形式の互換性を判定する識別子。 */
-    @Ignore
-    private static final long serialVersionUID = 1L;
 
     /**
      * 管理者サイトユーザ権限詳細マスタIDを返す。

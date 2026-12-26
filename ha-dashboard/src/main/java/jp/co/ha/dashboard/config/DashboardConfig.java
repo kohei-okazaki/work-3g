@@ -73,7 +73,7 @@ public class DashboardConfig implements WebMvcConfigurer {
     private final boolean reportOnly;
 
     /** 未認証の利用者にもアクセスを許可する URL パターン */
-    private static final String[] AUTH_IGNORE_URL = new String[] {
+    private static final String[] authIgnoreUrls = new String[] {
             "/healthz",
             "/login",
             "/accountregist/**",
@@ -115,7 +115,7 @@ public class DashboardConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(recoveryVersionInterceptor)
-                .excludePathPatterns(AUTH_IGNORE_URL)
+                .excludePathPatterns(authIgnoreUrls)
                 .excludePathPatterns("/accountrecovery/**");
         registry.addInterceptor(authInterceptor).addPathPatterns("/**");
     }
@@ -123,8 +123,10 @@ public class DashboardConfig implements WebMvcConfigurer {
     /**
      * dev の ALB 経由の要求だけで転送ヘッダーを解釈する。
      *
-     * @param host 公開ホスト名
-     * @param subnets ALB の配置先 CIDR
+     * @param host
+     *     公開ホスト名
+     * @param subnets
+     *     ALB の配置先 CIDR
      * @return HTTPS 終端の検証フィルター
      */
     @Bean
@@ -197,7 +199,7 @@ public class DashboardConfig implements WebMvcConfigurer {
                 .sessionManagement(session -> session.sessionFixation(fixation -> fixation.changeSessionId()))
                 .requestCache(cache -> cache.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(AUTH_IGNORE_URL).permitAll()
+                        .requestMatchers(authIgnoreUrls).permitAll()
                         .anyRequest().authenticated())
                 .csrf(Customizer.withDefaults())
                 .formLogin(form -> form

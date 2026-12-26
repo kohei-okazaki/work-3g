@@ -41,9 +41,12 @@ public class ApiConfig implements WebMvcConfigurer {
     /**
      * dev の ALB 経由の要求だけで転送ヘッダーを解釈する。
      *
-     * @param host 公開ホスト名
-     * @param subnets ALB の配置先 CIDR
-     * @param port ALB 専用ポート
+     * @param host
+     *     公開ホスト名
+     * @param subnets
+     *     ALB の配置先 CIDR
+     * @param port
+     *     ALB 専用ポート
      * @return HTTPS 終端の検証フィルター
      */
     @Bean
@@ -57,7 +60,8 @@ public class ApiConfig implements WebMvcConfigurer {
     /**
      * Cloud Map 用の HTTP ポートと ALB 専用の受信ポートを分離する。
      *
-     * @param port ALB 専用ポート
+     * @param port
+     *     ALB 専用ポート
      * @return Tomcat の追加コネクター設定
      */
     @Bean
@@ -72,8 +76,7 @@ public class ApiConfig implements WebMvcConfigurer {
     }
 
     /**
-     * 認証マネージャーの構築は Spring Security に委ね、API リクエストには
-     * フォームログインと CSRF 保護を適用しないフィルターチェーンを構成する。
+     * 認証マネージャーの構築は Spring Security に委ね、API リクエストにはフォームログインと CSRF 保護を適用しないフィルターチェーンを構成する。
      *
      * @param http
      *     HTTP リクエストのセキュリティ設定を組み立てるビルダー

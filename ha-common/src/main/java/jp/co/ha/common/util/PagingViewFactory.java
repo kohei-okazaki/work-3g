@@ -14,7 +14,7 @@ import jp.co.ha.common.log.LoggerFactory;
 public class PagingViewFactory {
 
     /** ページ表示に必要な範囲の計算結果を記録するロガー。 */
-    private static final Logger LOG = LoggerFactory.getLogger(PagingViewFactory.class);
+    private static final Logger logger = LoggerFactory.getLogger(PagingViewFactory.class);
 
     /**
      * プライベートコンストラクタ
@@ -77,7 +77,7 @@ public class PagingViewFactory {
         int pageSize = pageable.getPageSize();
         long offset = pageable.getOffset();
 
-        LOG.debug(
+        logger.debug(
                 // 要求しているページ番号, 表示件数, 2つの積
                 "page_number=%s, page_size=%s, offset=%s".formatted(
                         currentPage, pageSize, offset));

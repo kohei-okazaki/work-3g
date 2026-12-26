@@ -67,7 +67,7 @@ public class MapperRowContractTest {
         assertEquals(row.getClass(), result.getType());
 
         var bean = SystemMetaObject.forObject(row);
-        var expected = new LinkedHashMap<String, Object>();
+        LinkedHashMap<String, Object> expected = new LinkedHashMap<>();
         for (var mapping : result.getResultMappings()) {
             String column = mapping.getColumn();
             String property = row instanceof CompositeUser && "WEIGHT".equals(column)

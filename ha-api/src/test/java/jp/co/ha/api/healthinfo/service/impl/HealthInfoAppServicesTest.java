@@ -2,7 +2,6 @@ package jp.co.ha.api.healthinfo.service.impl;
 
 import static org.springframework.beans.BeanUtils.*;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;

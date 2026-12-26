@@ -74,7 +74,6 @@ public interface RecoveryMailQueueService {
      *     今回を含めた送信試行回数
      * @param issuedAt
      *     メール件名に使うトークンの発行日時
-     *
      * @version 1.0.0
      */
     public record Delivery(long requestId, long userId, String address, String token, int attempts,

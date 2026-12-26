@@ -102,8 +102,7 @@ public class DashboardPlaywrightIT {
     private DashboardUserRecoveryService dashboardUserRecoveryService;
 
     /**
-     * ブラウザーの接続先とファイル出力をローカルに限定する。通常は空きポートを使い、
-     * ローカル結合試験では dashboard.e2e.port でポートを指定できる。
+     * ブラウザーの接続先とファイル出力をローカルに限定する。通常は空きポートを使い、ローカル結合試験では dashboard.e2e.port でポートを指定できる。
      *
      * @param registry
      *     テスト用設定
@@ -135,7 +134,7 @@ public class DashboardPlaywrightIT {
             @Autowired HealthRegistrationService service, @Autowired HealthApiAccessService access) throws Exception {
         when(crypter.encrypt(anyString())).thenAnswer(call -> call.getArgument(0));
         when(crypter.decrypt(anyString())).thenAnswer(call -> call.getArgument(0));
-        var uploads = new ConcurrentHashMap<String, byte[]>();
+        ConcurrentHashMap<String, byte[]> uploads = new ConcurrentHashMap<>();
         doAnswer(call -> {
             MultipartFile file = call.getArgument(1);
             uploads.put(call.getArgument(0), file.getBytes());

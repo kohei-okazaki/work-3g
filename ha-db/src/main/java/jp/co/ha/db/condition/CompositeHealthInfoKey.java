@@ -13,7 +13,14 @@ import java.util.Objects;
  */
 public record CompositeHealthInfoKey(Long seqHealthInfoId, Long seqUserId) {
 
-    /** 所有者を照合できないキーの生成を防ぐ。 */
+    /**
+     * 所有者を照合できないキーの生成を防ぐ。
+     *
+     * @param seqHealthInfoId
+     *     健康情報ID
+     * @param seqUserId
+     *     所有者のユーザID
+     */
     public CompositeHealthInfoKey {
         Objects.requireNonNull(seqHealthInfoId, "健康情報IDは必須です");
         Objects.requireNonNull(seqUserId, "ユーザIDは必須です");

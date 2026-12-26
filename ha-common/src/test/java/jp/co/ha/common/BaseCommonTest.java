@@ -17,14 +17,14 @@ import jp.co.ha.common.log.LoggerFactory;
 public abstract class BaseCommonTest {
 
     /** 各テストの開始と終了を記録するロガー。 */
-    private static final Logger LOG = LoggerFactory.getLogger(BaseCommonTest.class);
+    private static final Logger logger = LoggerFactory.getLogger(BaseCommonTest.class);
 
     /**
      * before処理
      */
     @BeforeEach
     public void before() {
-        LOG.debug("BaseCommonTest#before");
+        logger.debug("BaseCommonTest#before");
 
     }
 
@@ -33,7 +33,7 @@ public abstract class BaseCommonTest {
      */
     @AfterEach
     public void after() {
-        LOG.debug("BaseCommonTest#after");
+        logger.debug("BaseCommonTest#after");
     }
 
 }
