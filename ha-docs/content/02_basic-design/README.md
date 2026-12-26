@@ -15,6 +15,7 @@
 | 管理者、利用者、記録、本文、集計、履歴の管理 | [管理画面](./05_root/管理画面.md) · [管理API](./05_root/管理API.md) | ha-root-front・ha-root-api |
 | 署名付きの蓄積、部分失敗と再送 | [健康情報連携](./06_trackapi/健康情報連携.md) | ha_track |
 | 所有者、検索範囲、指標の保存、問い合わせ、通信ログ | [共通業務](./07_common/共通業務.md) | ha-business |
+| 食品成分表の版、食事履歴、換算、栄養目標、6画面の遷移 | [食品と栄養管理](./07_common/食品と栄養管理.md)（実装予定） | Dashboard・一般 API・共通業務・DB・Batch・AWS |
 | 検証、通信形式、ファイル変換、例外 | [共通処理](./07_common/共通処理.md) | ha-common |
 | 主要テーブル、論理ER図、キャッシュ、保持、移行 | [データ管理](./08_database/データ管理.md) | ha-db |
 | localとdev、ネットワーク、分析、配布、監視、復旧 | [実行環境と運用](./09_infrastructure/実行環境と運用.md) | ha-infra・AWS |

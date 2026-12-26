@@ -1,0 +1,46 @@
+# 食品と栄養管理APIの共通仕様
+
+**実装予定** ・ [要件 API-FR-007〜009](../../01_requirements/02_api/要件定義書.md) ・ [全操作](../機能一覧.md#食品と栄養管理の一般api) ・ [画面との共通業務](../../02_basic-design/07_common/食品と栄養管理.md)
+
+現行の [OpenAPI](../02_api/openapi.yaml) には食品関連の経路はない。以下は [#1375](https://github.com/kohei-okazaki/work-3g/issues/1375)〜[#1377](https://github.com/kohei-okazaki/work-3g/issues/1377) で操作ごとに OpenAPI と契約テストへ反映する設計。`ha-dashboard` のログインセッションを一般 API の認証には使わない。
+
+## 受付と認可
+
+[運動記録 API の処理順](./運動記録APIの共通仕様.md)に合わせる。全操作で次を確認する。
+
+1. 必須ヘッダー `Api-Key` とパス `/api/{seq_user_id}` を受け付ける。ヘッダー欠落とパスの整数変換失敗は利用判定前に拒否する。利用者 ID、食事 ID、明細 ID、版 ID は正の符号付き64ビット整数。
+2. パスの一般利用者が未削除で、パスワード期限が日本時間の当日以降であることを確認する。キーは小文字16進64桁。本人の `HEALTH_API_KEY` の外部キーに限り、認証世代、一致するダイジェスト、DB の UTC 現在時刻より後の期限、`NUTRITION_ALLOWED = TRUE` を要求する。
+3. 許可は[外部キーの発行時](../01_dashboard/設計書_1.4.2.健康情報APIキー管理画面.md)に本人が選ぶ。[#1375](https://github.com/kohei-okazaki/work-3g/issues/1375) で既存キーの既定値を FALSE とし、外部キーだけ許可可能にする。運動の許可とは独立。登録用一時キーは消費せず拒否する。
+4. 許可後にクエリ・JSON 本文を検証する。本文ありは `application/json`。項目名はスネークケース、食品番号と分類は文字列、量は JSON 数値、日付は `yyyy-MM-dd`。未定義項目、所有者 ID、計算結果の指定を拒否する。
+5. `ha-business` が本人の未削除の食事を検索し、明細 ID はその食事に属するものだけを許可する。お気に入り・目標にも本人条件を必須とし、更新時にも照合する。別の所有者と不存在を応答から区別できなくする。
+
+## 応答と検索
+
+| 条件 | 応答 |
+| --- | --- |
+| 正常 | HTTP 200、`{"result":"0","data":{}}` の `data` に各設計書の結果を格納。削除・解除は `{"result":"0"}`。 |
+| 認証・許可・入力違反、対象なし、他人、削除済み | HTTP 400、`{"result":"1","error":{"code":"CW0017","detail":"利用権限または入力内容を確認してください。"}}`。副作用なし。 |
+| マスタ未公開 | 認証成功後、公開版を必要とする操作だけ HTTP 400 と上記形式で `error.reason = NOT_PUBLISHED`。履歴・集計は保存値を使える。 |
+| 公開版変更・本人の更新競合 | HTTP 400、同じ形式に `error.reason = VERSION_CHANGED` または `STALE_MEAL` を追加。再取得し、確認するまで書き込まない。 |
+| 予期しない障害 | 更新をロールバックし、既存の共通例外処理へ渡す。キー、メモ、栄養記録、例外本文を応答・ログに含めない。 |
+
+一覧の `page` は0始まりの整数（0〜2,147,483,647、省略時0）、1ページ20件固定。DB で親単位に取得し、`items`、`page`、`has_next` を返す。結果なしや末尾超過は空配列と `false`。分類・成分の全件一覧はページングしない。
+
+## データ項目
+
+| 項目 | 内容 |
+| --- | --- |
+| `source` | `version_id, edition, updated_on, correction_date, correction_no, citation, url`。換算・集計時は `calculated = true`。`sources` は関係する版の配列。 |
+| `food` | `food_no`（5桁）、`food_name`、`category_code`（2桁）、`category_name, cooking_state, base_weight_g, version_id`。状態が抽出できなければ NULL。 |
+| `nutrients[]` | 各成分の `code, name, unit, scale, value, status, note_mark, energy_used`。`value` は指定した基準または重量での未丸め値、数値なしは NULL。[状態と採用列](./食品成分表の取込仕様.md#数値と記号)を維持する。 |
+| `meal` | `meal_id, revision, date, meal_type, memo, items[], totals[], sources[]`。明細は `detail_id, food, weight_g, nutrients[]`。`revision` は保存ごとに増える正整数。 |
+| `totals[]` | 成分別の `code, name, unit, scale, total, status, known_count, item_count, flags[]`。`status` は [集計状態](./栄養成分の換算と集計.md#不明な成分を含む場合)。`flags` に推定・微量・欠損等の元の状態を重複なく返す。`total` は未丸めの合計または既知分、数値なしは NULL。 |
+| `goals` | `energy_kcal, protein_g, fat_g, carbohydrate_g`。[目標の単位と範囲](./栄養成分の換算と集計.md#日付と目標)を適用。未設定は NULL。 |
+
+`value` と `total` は再検算用の未丸め値を返し、`scale` で画面表示の桁を伝える。期間集計の平均・差分は成分の表示桁、達成率・PFC 比率は小数1桁で確定する。画面の表示値も共通業務で求める。
+
+## 食事の入力
+
+- `date` は 1001-01-01 から日本時間の当日までの実在日、`meal_type` は `BREAKFAST / LUNCH / DINNER / SNACK`（朝食・昼食・夕食・間食）。同日同区分に複数食を許す。`memo` は任意で500文字以内、未指定は NULL。
+- `items` は入力順に1〜30件。同じ食品も別明細にできる。新規は `food_no`、選択時の `version_id`、`weight_g`（0.1〜9,999.9 g、小数1桁以内）が必須。更新で既存行を残す場合だけ `detail_id` も指定する。既存行の食品と版は固定する。
+- [保存・再利用時の版](../../02_basic-design/07_common/食品と栄養管理.md#食事を確定する版)に従い、本人・全明細を検証してから保存する。日付、上限、桁数、認可、版競合、部分的な保存失敗を画面と API の両方で検証する。
