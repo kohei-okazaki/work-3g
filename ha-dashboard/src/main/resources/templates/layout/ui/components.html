@@ -47,8 +47,8 @@
 </div>
 
 <dialog th:fragment="modal(id, title, content)" th:id="${id}" th:aria-labelledby="|${id}-title|"
-        class="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white text-ink shadow-panel backdrop:bg-ink/50">
-  <form method="dialog" class="sticky top-0 flex items-center justify-between gap-3 border-b border-line bg-white px-5 py-3">
+        class="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-panel text-ink shadow-panel backdrop:bg-shade/50">
+  <form method="dialog" class="sticky top-0 flex items-center justify-between gap-3 border-b border-line bg-panel px-5 py-3">
     <h2 th:id="|${id}-title|" th:text="${title}" class="text-xl font-bold"></h2>
     <button type="submit" class="ui-nav shrink-0 bg-mist" aria-label="閉じる" autofocus><span data-lucide="x"></span></button>
   </form>

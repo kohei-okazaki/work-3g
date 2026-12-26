@@ -4,15 +4,33 @@ import {
 
 Chart.register(LineController, LineElement, PointElement, CategoryScale, LinearScale, Tooltip)
 
+// Chart.js は CSS の変数を直接描画できない。同じモードの間は各点で色を再計算しない。
+function themeColor(name: string) {
+  let theme: string | undefined
+  let color: string
+  return () => {
+    const current = document.documentElement.dataset.theme
+    if (!color || theme !== current) {
+      theme = current
+      color = getComputedStyle(document.body).getPropertyValue('--color-' + name).trim()
+    }
+    return color
+  }
+}
+
+const tickColor = themeColor('muted')
+const gridColor = themeColor('line')
+const panelColor = themeColor('panel')
+
 const series = [
-  { field: 'weight', label: '体重', color: '#00776c', pointStyle: 'circle' },
-  { field: 'bmi', label: 'BMI', color: '#6948b8', pointStyle: 'triangle' },
-  { field: 'standardWeight', label: '標準体重', color: '#c04a0b', pointStyle: 'rect' },
-  { field: 'bodyFatPercentage', label: '体脂肪率', color: '#2563a6', pointStyle: 'circle' },
-  { field: 'muscleMass', label: '筋肉量', color: '#a33565', pointStyle: 'circle' },
-  { field: 'waistCircumference', label: '腹囲', color: '#78531e', pointStyle: 'circle' },
-  { field: 'bodyFatMass', label: '体脂肪量', color: '#106d82', pointStyle: 'circle' },
-  { field: 'leanBodyMass', label: '除脂肪体重', color: '#4754aa', pointStyle: 'circle' },
+  { field: 'weight', label: '体重', color: themeColor('weight'), pointStyle: 'circle' },
+  { field: 'bmi', label: 'BMI', color: themeColor('bmi'), pointStyle: 'triangle' },
+  { field: 'standardWeight', label: '標準体重', color: themeColor('goal'), pointStyle: 'rect' },
+  { field: 'bodyFatPercentage', label: '体脂肪率', color: themeColor('chart-blue'), pointStyle: 'circle' },
+  { field: 'muscleMass', label: '筋肉量', color: themeColor('muscle'), pointStyle: 'circle' },
+  { field: 'waistCircumference', label: '腹囲', color: themeColor('waist'), pointStyle: 'circle' },
+  { field: 'bodyFatMass', label: '体脂肪量', color: themeColor('fat-mass'), pointStyle: 'circle' },
+  { field: 'leanBodyMass', label: '除脂肪体重', color: themeColor('lean'), pointStyle: 'circle' },
 ] as const
 
 // グラフと代替表で同じ値・同じ欠測を表示する。
@@ -37,15 +55,15 @@ function drawWorkout(canvas: HTMLCanvasElement) {
       labels: rows.map(row => row.cells[0]!.textContent.trim()),
       datasets: [{
         label: canvas.getAttribute('aria-label')!, data: values,
-        backgroundColor: bars ? '#00776c' : '#2563a6', borderColor: '#2563a6',
+        backgroundColor: themeColor(bars ? 'brand' : 'chart-blue'), borderColor: themeColor('chart-blue'),
         borderWidth: 2, pointRadius: rows.length > 50 ? 2 : 4, maxBarThickness: 44,
       }],
     },
     options: {
       responsive: true, maintainAspectRatio: false, animation: false,
       scales: {
-        x: { grid: { display: false }, ticks: { maxTicksLimit: 5, maxRotation: 30 } },
-        y: { beginAtZero: bars, ticks: { maxTicksLimit: 6, precision: bars ? 0 : 2 } },
+        x: { grid: { display: false }, ticks: { color: tickColor, maxTicksLimit: 5, maxRotation: 30 } },
+        y: { beginAtZero: bars, grid: { color: gridColor }, ticks: { color: tickColor, maxTicksLimit: 6, precision: bars ? 0 : 2 } },
       },
     },
   })
@@ -68,7 +86,18 @@ export function chartData(points: DOMStringMap[]) {
   }
 }
 
+function updateChartThemes() {
+  for (const chart of Object.values(Chart.instances)) {
+    // 軸タイトルの色は目盛りと異なり、色を返す関数を指定できない。
+    const y = chart.options.scales?.y
+    if (y && 'title' in y && y.title?.display) y.title.color = tickColor()
+    chart.update('none')
+  }
+}
+
 export function drawHealthChart(canvas: HTMLCanvasElement) {
+  // 同じページの複数のグラフを1つのリスナーで更新する。
+  document.addEventListener('themechange', updateChartThemes)
   Chart.getChart(canvas)?.destroy()
   if (canvas.dataset.chart === 'workout') return drawWorkout(canvas)
   if (canvas.dataset.chart === 'analysis') return drawAnalysis(canvas)
@@ -88,14 +117,14 @@ export function drawHealthChart(canvas: HTMLCanvasElement) {
         x: {
           grid: { display: false },
           ticks: {
-            color: '#49656b', font: { size: 14 },
+            color: tickColor, font: { size: 14 },
             maxRotation: 0, autoSkipPadding: 12, maxTicksLimit: 6,
             callback(value) {
               return chartTick(this.getLabelForValue(Number(value)))
             },
           },
         },
-        y: { ticks: { maxTicksLimit: 7, color: '#49656b', font: { size: 14 } } },
+        y: { grid: { color: gridColor }, ticks: { maxTicksLimit: 7, color: tickColor, font: { size: 14 } } },
       },
       plugins: {
         tooltip: {
@@ -138,22 +167,19 @@ export function calloutPosition(heights: number[], bottom: number) {
 function drawOverview(canvas: HTMLCanvasElement, points: DOMStringMap[]) {
   Chart.register(Filler)
   const data = chartData(points)
-  const colors = getComputedStyle(canvas)
-  const palette = ['--color-weight', '--color-bmi', '--color-goal'].map(name => colors.getPropertyValue(name).trim())
-  palette.push(...series.slice(3).map(item => item.color))
   const buttons = document.querySelectorAll<HTMLButtonElement>('[data-series]')
   const last = points.length - 1
   let selected = 0
   let fade: Animation | undefined
   const unit = () => measurementUnit(series[selected]!.field)
   const dataset = () => {
-    const color = palette[selected]!
+    const color = series[selected]!.color
     return {
       ...data.datasets[selected]!, borderColor: color, borderWidth: 3, tension: 0.32,
       fill: 'start' as const, pointBorderWidth: 2, pointHoverRadius: 6,
       pointRadius: points.map((_, index) => index === last ? 6 : 4),
-      pointBackgroundColor: points.map((_, index) => index === last ? color : '#fff'),
-      pointBorderColor: points.map((_, index) => index === last ? '#fff' : color),
+      pointBackgroundColor: ({ dataIndex }: { dataIndex: number }) => dataIndex === last ? color() : panelColor(),
+      pointBorderColor: ({ dataIndex }: { dataIndex: number }) => dataIndex === last ? panelColor() : color(),
       pointStyle: 'circle' as const,
     }
   }
@@ -170,13 +196,13 @@ function drawOverview(canvas: HTMLCanvasElement, points: DOMStringMap[]) {
         x: {
           offset: points.length === 1, grid: { display: false }, border: { display: false },
           ticks: {
-            maxRotation: 0, autoSkipPadding: 10, color: '#52686c',
+            maxRotation: 0, autoSkipPadding: 10, color: tickColor,
             callback(value) { return chartTick(this.getLabelForValue(Number(value))) },
           },
         },
         y: {
-          grace: '8%', grid: { color: '#dce8e6' }, border: { display: false, dash: [4, 4] },
-          ticks: { maxTicksLimit: 6, color: '#52686c', padding: 8 },
+          grace: '8%', grid: { color: gridColor }, border: { display: false, dash: [4, 4] },
+          ticks: { maxTicksLimit: 6, color: tickColor, padding: 8 },
         },
       },
       plugins: {
@@ -193,8 +219,9 @@ function drawOverview(canvas: HTMLCanvasElement, points: DOMStringMap[]) {
       beforeDatasetsDraw(chart) {
         const { chartArea, ctx } = chart
         const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom)
-        gradient.addColorStop(0, palette[selected] + '38')
-        gradient.addColorStop(1, palette[selected] + '03')
+        const color = series[selected]!.color()
+        gradient.addColorStop(0, color + '38')
+        gradient.addColorStop(1, color + '03')
         const line = chart.getDatasetMeta(0).dataset
         if (line) line.options.backgroundColor = gradient
       },
@@ -215,14 +242,15 @@ function drawOverview(canvas: HTMLCanvasElement, points: DOMStringMap[]) {
           .map(item => item.y)
         const { top, above } = calloutPosition(heights, chartArea.bottom)
         const base = above ? top + 28 : top
-        ctx.fillStyle = selected === 2 ? '#a34f18' : selected === 1 ? '#7054ac' : '#007267'
+        const dark = document.documentElement.dataset.theme === 'dark'
+        ctx.fillStyle = dark ? series[selected]!.color() : selected === 2 ? '#a34f18' : selected === 1 ? '#7054ac' : '#007267'
         ctx.beginPath()
         ctx.roundRect(left, top, width, 28, 8)
         ctx.moveTo(x - 5, base)
         ctx.lineTo(x, base + (above ? 5 : -5))
         ctx.lineTo(x + 5, base)
         ctx.fill()
-        ctx.fillStyle = '#fff'
+        ctx.fillStyle = panelColor()
         ctx.fillText(label, left + 9, top + 19)
         ctx.restore()
       },
@@ -255,7 +283,7 @@ export function analysisData(points: DOMStringMap[], range: DOMStringMap, metric
   for (let time = Date.parse(range.start!); time <= end; time += 86_400_000) {
     labels.push(new Date(time).toISOString().slice(0, 10))
   }
-  const line = (field: string, label: string, color: string, dash: number[] = []) => ({
+  const line = (field: string, label: string, color: () => string, dash: number[] = []) => ({
     label, borderColor: color, backgroundColor: color, borderDash: dash, borderWidth: 2,
     pointRadius: field === 'goal' ? 0 : points.length > 90 ? 1.5 : 3,
     data: labels.map(date => {
@@ -263,14 +291,14 @@ export function analysisData(points: DOMStringMap[], range: DOMStringMap, metric
       return value == null ? null : Number(value)
     }),
   })
-  if (metric === 'bmi') return { labels, datasets: [line('bmi', 'BMI', '#6948b8')] }
-  if (metric === 'difference') return { labels, datasets: [line('difference', '目標との差', '#a34f18')] }
+  if (metric === 'bmi') return { labels, datasets: [line('bmi', 'BMI', themeColor('bmi'))] }
+  if (metric === 'difference') return { labels, datasets: [line('difference', '目標との差', themeColor('goal'))] }
   const datasets = [
-    line('weight', '体重', '#00776c'),
-    line('week', '7日移動平均', '#6948b8', [7, 3]),
-    line('month', '30日移動平均', '#15539d', [2, 3]),
+    line('weight', '体重', themeColor('brand')),
+    line('week', '7日移動平均', themeColor('bmi'), [7, 3]),
+    line('month', '30日移動平均', themeColor('chart-blue'), [2, 3]),
   ]
-  if (range.goal != null) datasets.push(line('goal', '目標体重', '#a34f18', [10, 4]))
+  if (range.goal != null) datasets.push(line('goal', '目標体重', themeColor('goal'), [10, 4]))
   return { labels, datasets }
 }
 
@@ -291,11 +319,14 @@ function drawAnalysis(canvas: HTMLCanvasElement) {
         x: {
           grid: { display: false },
           ticks: {
-            maxRotation: 0, maxTicksLimit: 6, autoSkipPadding: 12,
+            color: tickColor, maxRotation: 0, maxTicksLimit: 6, autoSkipPadding: 12,
             callback(value) { return this.getLabelForValue(Number(value)).slice(5).replace('-', '/') },
           },
         },
-        y: { title: { display: true, text: 'kg' }, ticks: { maxTicksLimit: 6 } },
+        y: {
+          title: { display: true, color: tickColor(), text: 'kg' },
+          grid: { color: gridColor }, ticks: { color: tickColor, maxTicksLimit: 6 },
+        },
       },
       plugins: {
         tooltip: {
@@ -319,7 +350,7 @@ function drawAnalysis(canvas: HTMLCanvasElement) {
       const key = document.createElement('span')
       key.setAttribute('aria-hidden', 'true')
       key.className = select.value === 'bmi' ? 'text-bmi' : select.value === 'difference' ? 'text-goal'
-        : ['text-deep', 'text-bmi', 'text-[#15539d]', 'text-goal'][index]!
+        : ['text-brand', 'text-bmi', 'text-chart-blue', 'text-goal'][index]!
       key.textContent = ['━━', '╍╍', '┄┄', '╌╌'][index]!
       button.append(key, ' ' + dataset.label)
       button.onclick = () => {

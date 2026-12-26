@@ -34,7 +34,7 @@
         <a class="ui-button ui-secondary" th:href="@{/workouts/input(editId=${record.workoutId})}">記録を編集</a>
       </div>
       <a class="ui-nav" th:href="@{/workouts}">運動履歴に戻る</a>
-      <details class="rounded-xl border border-line bg-white px-4">
+      <details class="rounded-xl border border-line bg-panel px-4">
         <summary class="cursor-pointer py-3 text-danger">記録を削除</summary>
         <form th:action="@{/workouts/{id}/delete(id=${record.workoutId})}" method="post" class="grid gap-3 pb-4">
           <p>この日の記録を削除すると、すべての種目とセットが履歴と分析から消えます。</p>

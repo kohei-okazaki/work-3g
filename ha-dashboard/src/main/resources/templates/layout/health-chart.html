@@ -19,19 +19,19 @@
   <p id="chart-loading" role="status" class="ui-note">グラフを読み込んでいます…</p>
   <div th:unless="${top}" role="group" aria-label="グラフの系列を表示・非表示" class="flex flex-wrap justify-center gap-1">
     <button type="button" class="ui-series" disabled data-series="weight" aria-pressed="true" aria-controls="chart">
-      <span aria-hidden="true" class="text-brand">●</span> 体重
+      <span aria-hidden="true" class="text-weight">●</span> 体重
     </button>
     <button type="button" class="ui-series" disabled data-series="bmi" aria-pressed="true" aria-controls="chart">
-      <span aria-hidden="true" class="text-[#6948b8]">▲</span> BMI
+      <span aria-hidden="true" class="text-bmi">▲</span> BMI
     </button>
     <button type="button" class="ui-series" disabled data-series="standardWeight" aria-pressed="true" aria-controls="chart">
-      <span aria-hidden="true" class="text-[#c04a0b]">■</span> 標準体重
+      <span aria-hidden="true" class="text-goal">■</span> 標準体重
     </button>
-    <button type="button" class="ui-series" disabled data-series="bodyFatPercentage" aria-pressed="true" aria-controls="chart"><span aria-hidden="true" class="text-[#2563a6]">●</span> 体脂肪率</button>
-    <button type="button" class="ui-series" disabled data-series="muscleMass" aria-pressed="true" aria-controls="chart"><span aria-hidden="true" class="text-[#a33565]">●</span> 筋肉量</button>
-    <button type="button" class="ui-series" disabled data-series="waistCircumference" aria-pressed="true" aria-controls="chart"><span aria-hidden="true" class="text-[#78531e]">●</span> 腹囲</button>
-    <button type="button" class="ui-series" disabled data-series="bodyFatMass" aria-pressed="true" aria-controls="chart"><span aria-hidden="true" class="text-[#106d82]">●</span> 体脂肪量</button>
-    <button type="button" class="ui-series" disabled data-series="leanBodyMass" aria-pressed="true" aria-controls="chart"><span aria-hidden="true" class="text-[#4754aa]">●</span> 除脂肪体重</button>
+    <button type="button" class="ui-series" disabled data-series="bodyFatPercentage" aria-pressed="true" aria-controls="chart"><span aria-hidden="true" class="text-chart-blue">●</span> 体脂肪率</button>
+    <button type="button" class="ui-series" disabled data-series="muscleMass" aria-pressed="true" aria-controls="chart"><span aria-hidden="true" class="text-muscle">●</span> 筋肉量</button>
+    <button type="button" class="ui-series" disabled data-series="waistCircumference" aria-pressed="true" aria-controls="chart"><span aria-hidden="true" class="text-waist">●</span> 腹囲</button>
+    <button type="button" class="ui-series" disabled data-series="bodyFatMass" aria-pressed="true" aria-controls="chart"><span aria-hidden="true" class="text-fat-mass">●</span> 体脂肪量</button>
+    <button type="button" class="ui-series" disabled data-series="leanBodyMass" aria-pressed="true" aria-controls="chart"><span aria-hidden="true" class="text-lean">●</span> 除脂肪体重</button>
   </div>
   <details id="chart-data">
     <summary th:if="${top}" class="flex min-h-11 cursor-pointer items-center justify-between gap-1 text-xs text-muted sm:text-sm">

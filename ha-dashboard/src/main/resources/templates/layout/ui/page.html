@@ -10,7 +10,7 @@
 <body x-data="dialogs" class="flex min-h-dvh flex-col text-ink wrap-anywhere" th:with="userId=${session['seqUserId']},
       sectionUrl=${#lists.isEmpty(breadcrumbList) ? '' : breadcrumbList[#lists.size(breadcrumbList) > 1 ? 1 : 0].url}"
       th:classappend="${sectionUrl == '/top'} ? 'ui-home bg-surface' : 'bg-mist'">
-  <a href="#main" tabindex="0" class="ui-link sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-10 focus:bg-white focus:p-3">本文へ移動</a>
+  <a href="#main" tabindex="0" class="ui-link sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-10 focus:bg-panel focus:p-3">本文へ移動</a>
   <header th:replace="~{layout/ui/page :: siteHeader(${actions})}"></header>
   <main id="main" tabindex="-1" class="mx-auto flex flex-1 flex-col focus:outline-offset-[-3px]"
         th:classappend="${sectionUrl == '/top'} ? 'ui-wrap py-4 lg:py-7' : 'w-full max-w-6xl px-4 py-5 sm:px-8 sm:py-8'">
@@ -23,14 +23,14 @@
 </body>
 </html>
 
-<header th:fragment="siteHeader(actions)" class="border-b border-line bg-white">
+<header th:fragment="siteHeader(actions)" class="border-b border-line bg-panel">
   <div class="mx-auto flex flex-wrap items-center justify-between gap-2"
        th:classappend="${userId == null} ? 'w-full max-w-6xl px-4 py-3 sm:px-8 sm:py-4' : 'ui-wrap min-h-16 lg:min-h-19'">
     <a id="appTitle" th:href="${userId == null} ? @{/login} : @{/top}"
-       class="flex min-h-11 items-center gap-2 font-bold tracking-wide sm:text-xl">
+       class="flex min-h-11 items-center gap-2 text-sm font-bold min-[375px]:text-base min-[375px]:tracking-wide sm:text-xl">
       <svg aria-hidden="true" class="text-brand" th:classappend="${userId == null} ? 'size-9 sm:size-10' : 'size-8 sm:size-9'" viewBox="0 0 40 40" fill="currentColor">
         <path d="M20 37C16 34 1 24 1 14A10.5 10.5 0 0 1 20 8a10.5 10.5 0 0 1 19 6c0 10-15 20-19 23Z"/>
-        <path d="M6 20h8l4-9 5 16 3-7h8" fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M6 20h8l4-9 5 16 3-7h8" fill="none" class="stroke-panel" stroke-width="2.6" stroke-linejoin="round"/>
       </svg>
       <span th:text="#{healthInfoAppName}"></span>
     </a>
@@ -45,12 +45,17 @@
         <span data-lucide="target"></span>目標設定
       </a>
     </nav>
-    <th:block th:replace="${actions}"></th:block>
-    <nav th:replace="~{layout/ui/page :: navigation}"></nav>
+    <div class="flex items-center min-[375px]:gap-2">
+      <button type="button" id="theme-toggle" class="ui-icon" aria-label="ダークモード" aria-pressed="false" hidden>
+        <span data-lucide="moon"></span><span data-lucide="sun"></span>
+      </button>
+      <th:block th:replace="${actions}"></th:block>
+      <nav th:replace="~{layout/ui/page :: navigation}"></nav>
+    </div>
   </div>
 </header>
 
-<nav th:fragment="navigation" th:if="${userId != null}" aria-label="メイン" class="flex items-center gap-2">
+<nav th:fragment="navigation" th:if="${userId != null}" aria-label="メイン" class="flex items-center min-[375px]:gap-2">
   <a th:href="@{/news/list}" class="ui-icon" aria-label="お知らせ" th:attr="aria-current=${sectionUrl == '/news/list'} ? 'page'">
     <span data-lucide="bell"></span>
   </a>
@@ -103,7 +108,7 @@
 </nav>
 
 <footer th:fragment="siteFooter" class="pb-4 text-sm text-muted"
-        th:classappend="${sectionUrl != '/top'} ? 'border-t border-line bg-white pt-4'">
+        th:classappend="${sectionUrl != '/top'} ? 'border-t border-line bg-panel pt-4'">
   <div class="mx-auto flex flex-wrap items-center justify-between gap-2" th:classappend="${userId == null} ? 'max-w-6xl px-4 sm:px-8' : 'ui-wrap'">
     <nav th:if="${userId != null}" aria-label="フッター" class="flex flex-wrap">
       <a class="ui-nav" th:href="@{/top}"><span data-lucide="house"></span>ホーム</a>

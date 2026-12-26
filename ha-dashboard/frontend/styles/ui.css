@@ -7,20 +7,89 @@
   --color-muted: #49656b;
   --color-brand: #00776c;
   --color-deep: #005c55;
+  --color-on-brand: #fff;
   --color-mist: #f0faf7;
+  --color-panel: #fff;
+  --color-shade: #163c41;
+  --color-field: #677f7e;
   --color-line: #d4e7e2;
   --color-danger: #ad253a;
-  --color-weight: #00897b;
-  --color-bmi: #8067c2;
-  --color-goal: #dc772c;
+  --color-decrease: #007467;
+  --color-increase: #a34f2c;
+  --color-weight: #00776c;
+  --color-bmi: #6948b8;
+  --color-goal: #c04a0b;
+  --color-chart-blue: #2563a6;
+  --color-muscle: #a33565;
+  --color-waist: #78531e;
+  --color-fat-mass: #106d82;
+  --color-lean: #4754aa;
   --color-lake: #e0f4ed;
+  --color-hero: #123e3d;
   --color-surface: #f5f8f8;
+  --color-switch: #f1f5f5;
   --shadow-card: 0 4px 13px #173b3b08, 0 1px 3px #173b3b05;
   --color-focus: #1064ce;
   --shadow-panel: 0 16px 48px #114d4512, 0 3px 8px #114d4508;
 }
 
 @layer base {
+  :root { color-scheme: light; }
+  :root:not([data-theme="dark"]) .ui-home {
+    --color-brand: #007c70;
+    --color-deep: #00695e;
+    --color-line: #e2eae9;
+    --color-ink: #152f32;
+    --color-muted: #586e73;
+    --color-weight: #00897b;
+    --color-bmi: #8067c2;
+    --color-goal: #dc772c;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-ink: #edf7f6;
+    --color-muted: #adc6c5;
+    --color-brand: #62dfc9;
+    --color-deep: #9af1df;
+    --color-on-brand: #072d29;
+    --color-mist: #0d1d21;
+    --color-panel: #172c30;
+    --color-shade: #000;
+    --color-field: #789699;
+    --color-line: #365155;
+    --color-danger: #ffacb8;
+    --color-decrease: #7be7cf;
+    --color-increase: #ffb487;
+    --color-weight: #62dfc9;
+    --color-bmi: #c6aeff;
+    --color-goal: #ffb573;
+    --color-chart-blue: #80bfff;
+    --color-muscle: #ff9fc7;
+    --color-waist: #eccc80;
+    --color-fat-mass: #73daed;
+    --color-lean: #a7afff;
+    --color-lake: #113b3c;
+    --color-hero: #f0fffc;
+    --color-surface: #0b191e;
+    --color-switch: #0b1c20;
+    --color-focus: #86c6ff;
+    --color-slate-100: #283f44;
+    --color-slate-200: #30454a;
+    --color-slate-500: #9ab4b6;
+    --color-slate-600: #b4c5c7;
+    --color-rose-50: #452631;
+    --color-rose-200: #894959;
+    --color-rose-300: #ac5b70;
+    --color-amber-100: #483814;
+    --color-amber-900: #ffdc8a;
+    --color-blue-50: #193655;
+    --color-blue-900: #acd5ff;
+    --color-teal-50: #16433f;
+    --color-orange-50: #473325;
+    --color-violet-50: #37304e;
+    --shadow-card: 0 4px 13px #0002;
+    --shadow-panel: 0 16px 48px #0003;
+  }
   :focus-visible {
     outline: 3px solid var(--color-focus);
     outline-offset: 3px;
@@ -43,6 +112,9 @@
     @apply inline-flex min-h-11 items-center justify-center gap-2 text-sm font-semibold;
   }
   .ui-icon { @apply size-11 rounded-xl hover:bg-mist hover:text-brand; }
+  #theme-toggle[aria-pressed="false"] [data-lucide="sun"],
+  #theme-toggle[aria-pressed="true"] [data-lucide="moon"] { display: none; }
+  #theme-toggle[aria-pressed="true"] { color: var(--color-amber-900); }
   .ui-home footer .ui-nav { @apply px-2 text-muted hover:text-brand; }
   .ui-tab { @apply px-2 text-[15px] text-muted hover:text-brand; }
   .ui-tab[aria-current], .ui-icon[aria-current] {
@@ -54,8 +126,8 @@
   .ui-change {
     @apply inline-flex items-center gap-0.5 rounded-lg font-semibold text-muted tabular-nums;
     & [data-lucide] { @apply size-4; }
-    &[data-status="10"] { @apply text-[#007467]; }
-    &[data-status="30"] { @apply text-[#a34f2c]; }
+    &[data-status="10"] { @apply text-decrease; }
+    &[data-status="30"] { @apply text-increase; }
   }
   .ui-link {
     @apply font-semibold text-brand underline underline-offset-4 hover:text-deep;
@@ -64,16 +136,16 @@
     @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-5 py-3 font-bold;
   }
   .ui-primary {
-    @apply border-transparent bg-brand text-white hover:bg-deep;
+    @apply border-transparent bg-brand text-on-brand hover:bg-deep;
   }
   .ui-secondary {
-    @apply border-brand bg-white text-brand hover:bg-mist;
+    @apply border-brand bg-panel text-brand hover:bg-mist;
   }
   .ui-button:disabled {
     @apply border-transparent bg-slate-200 text-slate-600;
   }
   .ui-input {
-    @apply min-h-12 min-w-0 w-full rounded-xl bg-white border border-[#677f7e] px-4 py-3 text-base
+    @apply min-h-12 min-w-0 w-full rounded-xl bg-panel border border-field px-4 py-3 text-base
       placeholder:text-slate-500 focus:border-brand aria-invalid:border-danger;
   }
   /* 遅延描画前の canvas の既定幅が狭い画面のカードを押し広げないようにする。 */
@@ -81,7 +153,7 @@
     @apply max-w-full;
   }
   .ui-panel {
-    @apply min-w-0 rounded-3xl border border-line bg-white p-5 shadow-panel sm:p-8;
+    @apply min-w-0 rounded-3xl border border-line bg-panel p-5 shadow-panel sm:p-8;
   }
   .ui-panel form, .ui-form { grid-template-columns: minmax(0, 1fr); }
   .ui-form {
@@ -93,7 +165,7 @@
   .ui-actions { @apply mt-1 grid gap-3 sm:grid-cols-2; }
   .ui-option {
     @apply flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border
-      border-[#677f7e] p-2 text-sm font-semibold has-checked:border-brand has-checked:bg-mist has-checked:text-deep;
+      border-field p-2 text-sm font-semibold has-checked:border-brand has-checked:bg-mist has-checked:text-deep;
   }
   .ui-nav {
     @apply flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold
@@ -122,11 +194,6 @@
 
 @layer components {
   .ui-home {
-    --color-brand: #007c70;
-    --color-deep: #00695e;
-    --color-line: #e2eae9;
-    --color-ink: #152f32;
-    --color-muted: #586e73;
     @apply tabular-nums;
     & #main, & .ui-cards { @apply gap-3 sm:gap-4 lg:gap-5; }
     & .ui-cards { @apply grid; }
@@ -135,12 +202,12 @@
     & .ui-caption { @apply flex min-h-6 flex-wrap items-center gap-x-1 text-[13px] text-muted lg:text-sm; }
     & .ui-caption strong:not(.ui-change) { @apply font-semibold text-ink; }
     & .ui-caption .ui-change { @apply bg-slate-100 px-1 py-0.5; }
-    & .ui-caption [data-status="10"] { @apply bg-[#e2f6f1]; }
-    & .ui-caption [data-status="30"] { @apply bg-[#fef1e7]; }
+    & .ui-caption [data-status="10"] { @apply bg-teal-50; }
+    & .ui-caption [data-status="30"] { @apply bg-orange-50; }
     & .ui-unit { @apply text-sm lg:text-lg; }
   }
   .ui-hero {
-    @apply relative isolate flex min-h-47 flex-col justify-center overflow-hidden rounded-[20px] bg-lake p-5 text-[#123e3d] sm:min-h-52 sm:px-[4%] lg:min-h-57.5 lg:rounded-3xl;
+    @apply relative isolate flex min-h-47 flex-col justify-center overflow-hidden rounded-[20px] bg-lake p-5 text-hero sm:min-h-52 sm:px-[4%] lg:min-h-57.5 lg:rounded-3xl;
     & img {
       position: absolute;
       z-index: -2;
@@ -155,9 +222,10 @@
       position: absolute;
       inset: 0;
       z-index: -1;
-      background: linear-gradient(90deg, #e0f4ed 3%, #e0f4edf0 22%, #e0f4ed4d 40%, transparent 53%);
+      background: linear-gradient(90deg, var(--color-lake) 3%, --alpha(var(--color-lake) / 94%) 22%, --alpha(var(--color-lake) / 30%) 40%, transparent 53%);
     }
   }
+  [data-theme="dark"] .ui-hero img { opacity: .42; }
   .ui-stat {
     @apply relative;
     container-type: inline-size;
@@ -179,9 +247,9 @@
   .ui-plot { @apply flex flex-col; }
   .ui-plot canvas { @apply max-w-full; }
   .ui-switch {
-    @apply flex w-full rounded-xl bg-[#f1f5f5] p-1 sm:w-auto;
+    @apply flex w-full rounded-xl bg-switch p-1 sm:w-auto;
     & button { @apply min-h-11 flex-1 rounded-lg px-1 text-sm font-semibold whitespace-nowrap text-muted hover:text-brand sm:px-4; }
-    & [aria-pressed="true"] { @apply bg-white text-deep shadow-sm; }
+    & [aria-pressed="true"] { @apply bg-panel text-deep shadow-sm; }
   }
   #chart-data:not([open]) .ui-hide, #chart-data[open] .ui-show { display: none; }
   .ui-recent {
@@ -195,7 +263,7 @@
     & .ui-change small { @apply sr-only; }
   }
   @media (width < 64rem) {
-    .ui-hero::before { background: linear-gradient(90deg, #e0f4ed 8%, #e0f4edf2 30%, transparent 72%); }
+    .ui-hero::before { background: linear-gradient(90deg, var(--color-lake) 8%, --alpha(var(--color-lake) / 95%) 30%, transparent 72%); }
     .ui-mini { @apply w-[27%]; }
     .ui-stat time { @apply text-xs; }
     .ui-home .ui-stat { @apply px-3.5; }
@@ -210,7 +278,7 @@
   }
   @media (width < 40rem) {
     .ui-hero img { right: clamp(-77px, 20vw - 147px, -34px); height: 100%; }
-    .ui-hero::before { background: linear-gradient(90deg, #e0f4ed 11%, #e0f4edf0 35%, #e0f4eda8 52%, transparent 72%); }
+    .ui-hero::before { background: linear-gradient(90deg, var(--color-lake) 11%, --alpha(var(--color-lake) / 94%) 35%, --alpha(var(--color-lake) / 66%) 52%, transparent 72%); }
     .ui-stat .ui-mini { @apply w-[28%]; }
     .ui-goal .ui-mini { @apply w-[17%]; }
   }
@@ -222,7 +290,7 @@
     .ui-stat .ui-mini { @apply hidden; }
     .ui-goal .ui-caption { @apply mr-0; }
     .ui-hero { @apply p-4; }
-    .ui-hero::before { background: linear-gradient(90deg, #e0f4ed 20%, #e0f4edce 55%, transparent 80%); }
+    .ui-hero::before { background: linear-gradient(90deg, var(--color-lake) 20%, --alpha(var(--color-lake) / 81%) 55%, transparent 80%); }
   }
   @media (prefers-reduced-motion: no-preference) {
     .ui-button, .ui-tab, .ui-icon, .ui-nav, .ui-switch button, .ui-inline {

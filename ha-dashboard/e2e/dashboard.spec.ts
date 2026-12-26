@@ -241,6 +241,53 @@ test('ログインの表示・キーボード操作・登録と回復への遷�
   }
 })
 
+test('表示モードをタブ内で保持し、保存できない場合も切り替えられる', async ({ page, context }) => {
+  await page.goto('/login')
+  const toggle = button(page, 'ダークモード')
+  const mail = page.getByLabel('メールアドレス')
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await expect(toggle.locator('svg.lucide-moon')).toBeVisible()
+  await expect(toggle.locator('svg.lucide-sun')).toBeHidden()
+  await mail.fill('theme@example.test')
+  await toggle.press('Space')
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await expect(toggle.locator('svg.lucide-sun')).toBeVisible()
+  await expect(toggle.locator('svg.lucide-moon')).toBeHidden()
+  await expect(mail).toHaveValue('theme@example.test')
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
+  for (const surface of [page.getByRole('banner'), page.locator('.ui-panel'), mail]) {
+    await expect(surface).toHaveCSS('background-color', 'rgb(23, 44, 48)')
+  }
+  await button(page, 'ヘルプ').click()
+  await expect(page.getByRole('dialog')).toHaveCSS('background-color', 'rgb(23, 44, 48)')
+  await page.keyboard.press('Escape')
+  await expectFits(page)
+  await link(page, 'ユーザ作成').click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await page.reload()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+
+  const fresh = await context.newPage()
+  await fresh.goto('/login')
+  await expect(button(fresh, 'ダークモード')).toHaveAttribute('aria-pressed', 'false')
+  await fresh.close()
+  if (test.info().project.use.hasTouch) await toggle.tap()
+  else await toggle.press('Enter')
+  await page.goBack()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await expect(mail).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'sessionStorage', {
+      get() { throw new DOMException('Storage blocked', 'SecurityError') },
+    })
+  })
+  await page.reload()
+  await toggle.click()
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
+  await expect(button(page, 'ログイン')).toBeEnabled()
+})
+
 test('ログインの入力進捗・パスワード表示と不正入力の送信抑止', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   let posts = 0
@@ -706,8 +753,20 @@ test('入力エラー・確認から戻る・登録・グラフ・照会と本�
   const legend = button(page, '体重')
   await expect(legend).toHaveAttribute('aria-pressed', 'true')
   await button(page, 'BMI').press('Space')
+  await button(page, 'ダークモード').click()
+  await expect(page.locator('body')).toHaveCSS('--color-brand', '#62dfc9')
+  await expect.poll(() => page.locator('#chart').evaluate((canvas: HTMLCanvasElement) => {
+    const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+    const bmi = getComputedStyle(canvas).getPropertyValue('--color-bmi').trim()
+    const rgb = Number.parseInt(bmi.slice(1), 16)
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i + 3] === 255 && (pixels[i]! << 16 | pixels[i + 1]! << 8 | pixels[i + 2]!) === rgb) return true
+    }
+    return false
+  })).toBe(true)
   await expect(button(page, 'BMI')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('#chart-unit')).toBeEmpty()
+  await button(page, 'ダークモード').click()
   await button(page, '標準体重').click()
   await expect(button(page, '標準体重')).toHaveAttribute('aria-pressed', 'true')
   await expect(button(page, 'BMI')).toHaveAttribute('aria-pressed', 'false')
@@ -792,6 +851,9 @@ test('同じ日に一括登録した直近10件をTOPで確認できる', async 
       }), { message: `体重グラフの右端 ${width}px` }).toBe(true)
       if (process.env.DASHBOARD_TOP_SCREENSHOTS === 'true') {
         await page.screenshot({ path: `target/top/${width}.png`, fullPage: true })
+        await button(page, 'ダークモード').click()
+        await page.screenshot({ path: `target/top/${width}-dark.png`, fullPage: true, animations: 'disabled' })
+        await button(page, 'ダークモード').click()
       }
     }
     await page.setViewportSize(viewport)
@@ -823,6 +885,7 @@ test('同じ日に一括登録した直近10件をTOPで確認できる', async 
   await metric.scrollIntoViewIfNeeded()
   await expect(metric).toBeEnabled()
   await button(page, '期間分析の7日移動平均を表示').press('Space')
+  await button(page, 'ダークモード').click()
   await expect(button(page, '期間分析の7日移動平均を表示')).toHaveAttribute('aria-pressed', 'false')
   await metric.selectOption('bmi')
   await expect(analysis.getByRole('img', { name: 'BMIの推移' })).toBeVisible()

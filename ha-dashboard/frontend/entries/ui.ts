@@ -4,8 +4,8 @@ import Alpine from '@alpinejs/csp'
 import {
   Activity, ArrowDownRight, ArrowUp, ArrowUpRight, Bell, BookOpen, Calendar, ChartNoAxesCombined, ChevronDown,
   ChevronRight, CircleAlert, CircleCheck, CircleQuestionMark, ClipboardList, Clock, Equal, Eye, EyeOff,
-  FileSpreadsheet, FileText, Flame, HeartPulse, House, Info, LogOut, Mail, Menu, Pencil, Plus, Scale, Table2,
-  Settings, Target, Upload, Wind, X, createIcons,
+  FileSpreadsheet, FileText, Flame, HeartPulse, House, Info, LogOut, Mail, Menu, Moon, Pencil, Plus, Scale,
+  Settings, Sun, Table2, Target, Upload, Wind, X, createIcons,
 } from 'lucide'
 import { drawIndicators } from '../components/indicators'
 import '../components/dialogs'
@@ -14,6 +14,9 @@ import { guardSubmissions, initPasswords } from '../components/forms'
 import { initInputs } from '../components/inputs'
 import { initWorkout } from '../components/workout'
 import { initPageTop } from '../components/navigation'
+import { initTheme } from '../components/theme'
+
+initTheme()
 
 Alpine.data('newsItem', () => ({
   expanded: false,
@@ -26,8 +29,8 @@ createIcons({
   icons: {
     Activity, ArrowDownRight, ArrowUp, ArrowUpRight, Bell, BookOpen, Calendar, ChartNoAxesCombined, ChevronDown,
     ChevronRight, CircleAlert, CircleCheck, CircleQuestionMark, ClipboardList, Clock, Equal, Eye, EyeOff,
-    FileSpreadsheet, FileText, Flame, HeartPulse, House, Info, LogOut, Mail, Menu, Pencil, Plus, Scale, Table2,
-    Settings, Target, Upload, Wind, X,
+    FileSpreadsheet, FileText, Flame, HeartPulse, House, Info, LogOut, Mail, Menu, Moon, Pencil, Plus, Scale,
+    Settings, Sun, Table2, Target, Upload, Wind, X,
   },
   attrs: { width: 20, height: 20, 'aria-hidden': 'true' },
 })

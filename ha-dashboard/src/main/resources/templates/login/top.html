@@ -45,7 +45,7 @@
               </linearGradient></defs>
               <path fill="url(#trend-fill)"/>
               <path stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-              <circle r="4.5" fill="currentColor" stroke="white" stroke-width="2"/>
+              <circle r="4.5" fill="currentColor" class="stroke-panel" stroke-width="2"/>
             </svg>
           </div>
           <p class="ui-caption" th:if="${record.change != null}">前回比
@@ -68,7 +68,7 @@
               <path d="M9 62a51 51 0 0 1 102 0" stroke="url(#meter)" stroke-width="9" pathLength="100" stroke-dasharray="18 2"/>
               <path d="M22 62a38 38 0 0 1 76 0" stroke="#a38ece" stroke-width="5" stroke-dasharray="1.5 8.3"/>
               <path id="bmi-needle" d="M56 62L60 24L64 62Z" fill="currentColor"/>
-              <circle cx="60" cy="62" r="4.5" fill="white" stroke="currentColor" stroke-width="3"/>
+              <circle cx="60" cy="62" r="4.5" class="fill-panel" stroke="currentColor" stroke-width="3"/>
             </svg>
           </div>
           <p class="ui-caption">
