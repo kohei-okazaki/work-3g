@@ -13,6 +13,16 @@ dev の単発起動には最新の `batch_run_command` を使います。[内部
 
 健康情報ファイル登録の対象は一般利用者。Writer は [HealthApiKeyService](../ha-business/src/main/java/jp/co/ha/business/healthinfo/service/HealthApiKeyService.java) で未削除の利用者に紐づくキーを発行する。
 
+## 食品成分表の検算
+
+[FoodTableParser](src/main/java/jp/co/ha/batch/nutrition/FoodTableParser.java) は[文部科学省の本表第2章](../ha-docs/content/03_design/00_共通仕様/食品成分表の取込仕様.md)の取得済みストリームと版 ID を受け取る。原本をそのまま渡し、解析後の入力の解放はパーサーが行う。[取込ジョブ](../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md)は実装予定。
+
+標準の Java 検証では[合成 Excel](src/test/java/jp/co/ha/batch/nutrition/FoodTableParserTest.java)だけを使う。実ファイルの[件数・代表値の検算](src/test/java/jp/co/ha/batch/nutrition/FoodTableOriginalIT.java)は、2026年3月27日訂正分をリポジトリ外に手動で保存し、ルートから次のコマンドで実行する。入力には保存し直していないファイルの絶対パスを指定する。AWS と DB は不要。
+
+```bash
+mvn -f ha-pom/pom.xml -pl :ha-batch -am -Dtest=FoodTableOriginalIT -Dsurefire.failIfNoSpecifiedTests=false "-Dfood.table.path=$HOME/Downloads/20260327-mxt_kagsei-mext-000029402_02.xlsx" -DargLine=-Xmx128m test
+```
+
 ## バッチ一覧
 - ヘルスチェックAPIバッチ：docker/health_check.sh
     - 概要：APIサーバ起動しているかをチェックするAPIを呼び出すバッチ
