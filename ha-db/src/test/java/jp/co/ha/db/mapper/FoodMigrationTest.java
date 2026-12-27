@@ -69,6 +69,43 @@ public class FoodMigrationTest {
             assertEquals(1, goals.migrate().migrationsExecuted);
             goals.validate();
             assertEquals(0, goals.migrate().migrationsExecuted);
+            String insert = """
+                    INSERT INTO FOOD_IMPORT_HISTORY
+                      (REQUEST_ID, JOB_EXECUTION_ID, BUCKET_NAME, OBJECT_KEY, FILE_NAME, TARGET_DATE)
+                    VALUES (?, 81, ?, ?, 'main.xlsx', '2026-12-22')
+                    """;
+            jdbc.update(insert, "local", null, null);
+            jdbc.update("""
+                    INSERT INTO FOOD_IMPORT_HISTORY
+                      (REQUEST_ID, JOB_EXECUTION_ID, BUCKET_NAME, OBJECT_KEY, S3_VERSION_ID, FILE_NAME, TARGET_DATE)
+                    VALUES ('previous', 81, 'bucket', 'key', 'old', 'main.xlsx', '2026-12-22')
+                    """);
+            String history = """
+                    SELECT IMPORT_ID, REQUEST_ID, JOB_EXECUTION_ID, BUCKET_NAME, OBJECT_KEY, FILE_NAME, TARGET_DATE
+                    FROM FOOD_IMPORT_HISTORY ORDER BY IMPORT_ID
+                    """;
+            var existing = jdbc.queryForList(history);
+            assertThrows(org.springframework.dao.DataAccessException.class,
+                    () -> jdbc.update(insert, "current", "bucket", "key"));
+            var current = Flyway.configure().dataSource(source).target("1.0.15").load();
+            assertEquals(1, current.migrate().migrationsExecuted);
+            current.validate();
+            assertEquals(0, current.migrate().migrationsExecuted);
+            assertEquals(existing, jdbc.queryForList(history));
+            assertEquals(0, jdbc.queryForObject("""
+                    SELECT COUNT(*) FROM information_schema.COLUMNS
+                    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'FOOD_IMPORT_HISTORY'
+                      AND COLUMN_NAME = 'S3_VERSION_ID'
+                    """, Integer.class));
+            assertEquals(1, jdbc.update(insert, "current", "bucket", "key"));
+            assertThrows(org.springframework.dao.DataAccessException.class,
+                    () -> jdbc.update(insert, "no-key", "bucket", null));
+            assertThrows(org.springframework.dao.DataAccessException.class,
+                    () -> jdbc.update(insert, "no-bucket", null, "key"));
+            assertThrows(org.springframework.dao.DataAccessException.class,
+                    () -> jdbc.update(insert, "blank-key", "bucket", " "));
+            assertThrows(org.springframework.dao.DataAccessException.class,
+                    () -> jdbc.update(insert, "blank-bucket", " ", "key"));
             assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM NUTRITION_GOAL", Integer.class));
             jdbc.update("INSERT INTO NUTRITION_GOAL (SEQ_USER_ID, EFFECTIVE_FROM) VALUES (71, '2024-01-01')");
             for (String value : java.util.List.of("ENERGY_KCAL = 0", "PROTEIN_G = 0", "FAT_G = -1", "CARBOHYDRATE_G = 0")) {

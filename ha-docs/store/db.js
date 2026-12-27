@@ -1908,17 +1908,6 @@ export const state = () => ({
           default: null,
         },
         {
-          logicalName: "S3バージョンID",
-          physicalName: "S3_VERSION_ID",
-          type: "VARCHAR",
-          size: "1024",
-          primaryKey: false,
-          sequence: false,
-          crypt: false,
-          notNull: false,
-          default: null,
-        },
-        {
           logicalName: "取込ファイル名",
           physicalName: "FILE_NAME",
           type: "VARCHAR",

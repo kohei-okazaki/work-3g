@@ -30,16 +30,16 @@ flowchart LR
     Batch --> MySQL
     Batch -->|健康情報の連携| Track[ha_track]
     Track --> Dynamo[(DynamoDB)]
-    Batch --> S3[(S3 分析用データ)]
-    Source[食品成分表] -->|local| Batch
-    Source -->|dev 手動配置| S3
-    S3 -->|承認済み本表の作成| FoodRule[食品用 EventBridge]
+    Batch --> S3[(環境別 S3)]
+    Source[食品成分表] -->|手動配置| S3
+    S3 -->|local・dev の現行原本| Batch
+    S3 -->|dev で承認済み本表の作成| FoodRule[食品用 EventBridge]
     FoodRule --> FoodSF[食品用 Step Functions]
-    FoodSF -->|指定版で起動・完了待ち| Batch
+    FoodSF -->|キーで起動・完了待ち| Batch
     FoodSF -->|結果 JSON 照合| S3
     FoodSF -->|新規公開・成功取込 ID で再送| Export[Batch 食品分析出力]
-    Export -->|4表と完了 JSON| S3
-    S3 -->|完了した食品の版別データ| FoodReader[分析用の読取処理]
+    Export -->|圧縮 CSV 4表| S3
+    S3 -->|同じ食品版の圧縮 CSV 4表| FoodReader[分析用の読取処理]
     FoodSF -->|失敗通知| FoodSNS[食品用 SNS]
     S3 -->|月次健康情報ファイル| EventBridge --> SF[Step Functions]
     SF --> Athena[Athena / Glue]
@@ -132,7 +132,7 @@ Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を
 [Flyway の DDL](ha-db/src/main/resources/db/migration/) を DB 構造の正とする。業務 SQL は [テーブル別 Mapper と XML](ha-db/README.md#mybatis) で管理する。型と Mapper の選択は [DB 規約](.agents/guidelines/database.md)、有効データの範囲と並び順は [共通データ検索仕様](ha-docs/content/03_design/00_共通仕様/共通データ検索仕様.md)、検証方法は [ha-db のテスト手順](ha-db/coverage.md) を参照する。
 
 - **MySQL** は Java の四つのアプリが共有する。健康情報、利用者・管理者、マスタ、問い合わせ、API ログ、Spring Batch メタデータを保持する。業務 SQL は MyBatis、バッチのジョブ管理は Spring Batch JDBC を使用する。[DB モジュール](ha-db/) · [バッチ設定](ha-batch/src/main/resources/application.yml)
-- **食品成分表** は [V1.0.11](ha-db/src/main/resources/db/migration/V1.0.11__food_master.sql) から取込試行と版を分けて保存する。[Batch の Excel 解析](ha-batch/src/main/java/jp/co/ha/batch/nutrition/FoodTableParser.java) が取得済みの本表を検証して登録用データに変換し、[共通業務](ha-business/src/main/java/jp/co/ha/business/food/service/) が未公開版への登録、検証、公開切替と版別照会を管理する。[ER 図と状態遷移](ha-docs/content/02_basic-design/08_database/データ管理.md#食品成分表と食事履歴)を参照。[栄養情報取込ジョブ](ha-batch/src/main/java/jp/co/ha/batch/nutrition/NutritionImportConfig.java)は local のファイルまたは dev の S3 指定版を取り込み、確定した結果を実行別の JSON で返す。[dev の自動起動](ha-infra/terraform/01_applications/modules/nutrition_workflow.tf)は 01_applications が管理する。既定は未構成。共用 S3 の版管理と専用の EventBridge ルールで [3.11 の JobSet](ha-docs/content/03_design/03_batch/設計書_3.11.栄養情報JobSet.md)を起動する。local は [起動シェル](ha-batch/docker/nutrition_jobset.sh)が同じ判定を行う。新規公開時にだけ[分析出力](ha-batch/src/main/java/jp/co/ha/batch/nutrition/NutritionExportConfig.java)へ引き渡し、公開済みの取込 ID で出力だけ再送できる。[分析側](ha-infra/terraform/02_analytics/nutrition.py)は完了済みの版を個別に参照する。日次・月次の集計は独立している。
+- **食品成分表** は [V1.0.11](ha-db/src/main/resources/db/migration/V1.0.11__food_master.sql) から取込試行と版を分けて保存する。[Batch の Excel 解析](ha-batch/src/main/java/jp/co/ha/batch/nutrition/FoodTableParser.java) が取得済みの本表を検証して登録用データに変換し、[共通業務](ha-business/src/main/java/jp/co/ha/business/food/service/) が未公開版への登録、検証、公開切替と版別照会を管理する。[ER 図と状態遷移](ha-docs/content/02_basic-design/08_database/データ管理.md#食品成分表と食事履歴)を参照。[栄養情報取込ジョブ](ha-batch/src/main/java/jp/co/ha/batch/nutrition/NutritionImportConfig.java)は local・dev ともに [AwsS3Component](ha-common/src/main/java/jp/co/ha/common/aws/AwsS3Component.java) を使い、環境別バケットから指定キーの現行原本を取得する。[V1.0.15](ha-db/src/main/resources/db/migration/V1.0.15__food_import_source.sql) 以降の取込履歴は取得元をバケットとキー、原本の内容を SHA-256 で識別する。取込結果の JSON は local ではホスト、dev では設定バケットに保存する。分析用の圧縮 CSV 4表は両環境とも原本と同じバケットの `analysis/YYYYMMDD/` 直下に置く。同じ配置日の出力は直列化し、4表を同じキーに上書きして転送後の内容を照合する。[dev の自動起動](ha-infra/terraform/01_applications/modules/nutrition_workflow.tf)は 01_applications が管理する。既定は未構成。共用 S3 の作成通知と専用の EventBridge ルールで [3.11 の JobSet](ha-docs/content/03_design/03_batch/設計書_3.11.栄養情報JobSet.md)を起動する。local は [起動シェル](ha-batch/docker/nutrition_jobset.sh)が同じ判定を行う。新規公開時にだけ[分析出力](ha-batch/src/main/java/jp/co/ha/batch/nutrition/NutritionExportConfig.java)へ引き渡し、公開済みの取込 ID で出力だけ再送できる。[分析側](ha-infra/terraform/02_analytics/nutrition.py)は4表の版と整合性を検証してから参照する。日次・月次の集計は独立している。
 - **MyBatis** は [親 POM](ha-pom/pom.xml) で全 Java モジュールに Starter を共通宣言し、本体と MyBatis-Spring のバージョンは Starter に従う。[DbConfig](ha-db/src/main/java/jp/co/ha/db/config/DbConfig.java) の `@MapperScan` で Mapper を登録し、同じクラスパス位置の同名 XML を読み込む。共通の設定変更が必要な場合は [common.yml](ha-common/src/main/resources/common.yml) に集約する。
 - **DashboardのテストDB** は[共通テスト設定](ha-dashboard/src/test/java/jp/co/ha/dashboard/DashboardMySqlTest.java)からTestcontainersで開発用Composeと同じバージョンのMySQLを起動し、`ha-db` のマイグレーションを適用する。開発DBのデータは共有しない。
 - **Dashboard のブラウザー回帰テスト** は [DashboardPlaywrightIT](ha-dashboard/src/test/java/jp/co/ha/dashboard/DashboardPlaywrightIT.java) が専用 DB と組み込みサーバーを起動し、[Playwright](ha-dashboard/playwright.config.ts) から通常のフォーム認証で操作する。登録 API の通信はテスト内で ha-business の利用判定・登録処理につなぎ、計算 API と外部ストレージ・通知はテスト用に置き換える。Dashboard の Java CI では標準検証の後に実行する。[手順](ha-dashboard/README.md#ブラウザー回帰テスト)

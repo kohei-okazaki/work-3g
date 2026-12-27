@@ -118,11 +118,11 @@ RDS用Security GroupはMySQLの接続元だけを許可し、送信ルールは�
 | `batch_client` | 送信ルールなし。Batch を識別するために付与する |
 | `dashboard_ingress`、`api_task`、`root_api_task` | 送信ルールなし。Javaタスクは上記の共有グループから送信 |
 
-[食品取込](README.md#食品成分表の自動取込)を構成した場合、通常 Batch と管理 API には `foods/*` と `analysis/????????/foods/*` の操作を明示的に拒否する。取込・出力タスクの実行ロールは既存 Batch のイメージ、専用ログと DB パスワードを扱い、取込用タスクロールは原本の版指定取得と結果の条件付き作成だけに使う。出力専用のタスクロールは食品の分析キーに限定した一覧と読取、新規作成、ETag を使った CSV の更新に限る。KMS は S3 経由で対象キーの暗号化コンテキストに限定する。原本・取込結果の権限は出力用に付与しない。[IAM と暗号化条件](01_applications/modules/nutrition.tf)・[完了待ちの権限](01_applications/modules/nutrition_workflow_iam.tf)を参照。
+[食品取込](README.md#食品成分表の自動取込)を構成した場合、通常 Batch と管理 API には `foods/*`、旧階層の `analysis/????????/foods/*`、新しい `analysis/YYYYMMDD/` 直下の食品 CSV 4種の操作を明示的に拒否する。取込・出力タスクの実行ロールは既存 Batch のイメージ、専用ログと DB パスワードを扱い、取込用タスクロールは承認済みキーの現行原本の取得（`s3:GetObject`）と結果の条件付き作成だけに使う。出力専用のタスクロールは日付直下の食品ファイル名に限定した一覧と読取、新規作成、ETag を使った CSV の更新に限る。KMS は S3 経由で対象キーの暗号化コンテキストに限定する。原本・取込結果の権限は出力用に付与しない。[IAM と暗号化条件](01_applications/modules/nutrition.tf)・[完了待ちの権限](01_applications/modules/nutrition_workflow_iam.tf)を参照。
 
 ### 食品用イベントの検証
 
-リポジトリルートで実行する。既存のテスト用ディレクトリと同様にバックエンドを使わず、[モック](01_applications/modules/tests/security.tftest.hcl)が生成した実際の定義を [Node の検証処理](01_applications/modules/tests/nutrition.mjs)に渡す。[Step Functions の式](https://docs.aws.amazon.com/step-functions/latest/dg/transforming-data.html)に合わせて JSONata 2.0.6 を一時領域に用意する。AWS の追加関数 `$uuid`・`$parse` はローカルで置き換える。実 State や外部の JSON は使わない。
+リポジトリルートで実行する。既存のテスト用ディレクトリと同様にバックエンドを使わず、[モック](01_applications/modules/tests/security.tftest.hcl)が生成した実際の定義を [Node の検証処理](01_applications/modules/tests/nutrition.mjs)に渡す。[Step Functions の式](https://docs.aws.amazon.com/step-functions/latest/dg/transforming-data.html)に合わせて JSONata 2.0.6 を一時領域に用意する。AWS の追加関数 `$uuid`・`$parse` はローカルで置き換える。実 State や外部の JSON は使わない。版情報の有無にかかわらず同じキーで取込に進み、ECS 引数に版情報が含まれないこと、共用バケットに版管理リソースを作成しないことを確認する。
 
 ```bash
 (

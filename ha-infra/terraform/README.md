@@ -8,9 +8,9 @@ HTTPS の検証後は [ALB の停止](#停止と再開)を使う。基盤全体�
 
 | 必要な作業 | 作成する基盤 | 終了時の処理 |
 | --- | --- | --- |
-| ローカル開発のみ | なし | AWS 側の処理なし |
+| ローカル開発のみ | この Terraform の適用は不要。食品取込には [local 専用の S3](../../ha-tools/docker/README.md#栄養情報の原本を-s3-に配置する) を使用 | 食品原本の保管と費用を確認 |
 | AWS 上の画面・API・Batch の確認 | `01_applications` | ALB 用 Alias と ALB を順に停止し、必要なら別途タスク数を調整 |
-| [食品成分表の自動取込](#食品成分表の自動取込) | `01_applications` の `nutrition_import` を指定 | `enabled = false` で受付停止、版管理と復旧経路を維持 |
+| [食品成分表の自動取込](#食品成分表の自動取込) | `01_applications` の `nutrition_import` を指定 | `enabled = false` で受付停止、復旧経路を維持 |
 | 月次 CSV から Athena 集計・Slack 通知までの確認 | `01_applications` → `02_analytics` | 保持資源を確認。全体廃棄の承認がある場合のみ分析基盤 → アプリ基盤の順 |
 
 [アプリ基盤](01_applications/modules/) が VPC、ECS、ECR、必要時の踏み台、RDS、DynamoDB、共用 S3 などを管理する。[分析基盤](02_analytics/modules/) はアプリ基盤の出力を受け取り、EventBridge、Step Functions、Glue、Athena、SNS、Amazon Q などを管理する。IAM とログは各基盤に含む。[構成・設定の補足](REFERENCE.md)も参照する。
@@ -222,11 +222,13 @@ DNS の切り戻しが必要なら管理 API のオリジン設定と併せて�
 
 [構成と保存期間](../../ha-docs/content/02_basic-design/09_infrastructure/実行環境と運用.md#食品成分表の配置と自動起動) ・ [起動判定と通知](../../ha-docs/content/03_design/03_batch/設計書_3.11.栄養情報JobSet.md) ・ [設定例](01_applications/environments/dev/terraform.tfvars.example)
 
-**既定は未構成。** 反映には個別承認が必要。月次の分析基盤から独立している。共用バケットに対する[バージョニング](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html)は、他の業務ファイルの削除にも影響する。通常の削除では削除マーカーが作られ、上書き前・削除前の版が残る。未設定に戻しても元の未バージョン状態には戻らない。既存の保存・消去要件、旧版の費用、既存設定の管理先と競合がないことを確認できた環境だけで有効にする。
+**既定は未構成。** 反映には個別承認が必要。食品取込は月次分析基盤と独立し、共用バケットのバージョニング設定にかかわらず、指定キーの取得時点の本表を処理する。
 
-1. dev の初期構築と DB 移行（V1.0.11 以降）を済ませ、3.12 の取込と 3.13 の出力を含む配布済み `image_tag` を指定する。通常の ECS タスクとは別に同じイメージで取込・出力用の2タスクを登録する。ECR、Logs、Parameter Store への HTTPS、S3 と RDS への疎通、長い形式の ECS タスク ARN を確認する。
+既存環境は受付と配置を止め、実行中のタスクが終了してから切り替える。[DB 移行](../../ha-db/README.md#マイグレーション)で旧版識別列を削除するため、必要な旧記録を退避し、移行後は旧バッチを起動しない。[S3 定義](01_applications/modules/s3.tf)の [`removed`](https://developer.hashicorp.com/terraform/language/block/removed) は `destroy = false` で旧 `aws_s3_bucket_versioning.app_data` の管理だけを外す。plan でバケットの再作成や版管理停止がないことを確認する。既存の版、削除マーカー、他機能の要件と管理者を確認し、State 用バケットや管理画面用バケットは変更しない。非現行版の自動失効（原本365日、結果90日、Athena 結果1日）を外すため、版管理済みの場合は残るデータの保管費と保持要件を反映前に再確認する。現行オブジェクトの期限は維持する。
+
+1. dev の初期構築と DB 移行（V1.0.15 以降）を済ませ、3.12 の取込と 3.13 の出力を含む配布済み `image_tag` を指定する。通常の ECS タスクとは別に同じイメージで取込・出力用の2タスクを登録する。ECR、Logs、Parameter Store への HTTPS、S3 と RDS への疎通、長い形式の ECS タスク ARN を確認する。
 2. 既存の配置専用 IAM ロール（他の S3 権限がないもの）の名前と、Amazon Q で認可済みの Slack ワークスペース ID、月次用と別の未使用チャンネル ID を設定例に合わせて指定する。チャンネルに Amazon Q を招待する。準備時は `nutrition_import.enabled = false` とする。通常の [反映前のチェック](#反映前のチェック)後、バケットの置換、既存通知・日次・月次の変更、意図しない削除がないことを plan で確認する。
-3. 準備の反映後は [初回の版管理が行き渡るまで15分以上](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/s3_bucket_versioning)共用バケットへの書込・削除を止める。`terraform output -json nutrition_import` で対象を照合し、ログ、通知先、DLQ、版管理、DB の準備完了を確認する。受付開始時に `enabled = true` へ変更し、ルールと配置権限の差分を確認して反映する。
+3. 準備後に `terraform output -json nutrition_import` で対象を照合する。ログ、通知先、DLQ、DB、専用タスクの `s3:GetObject` と鍵の復号権限を確認する。新イメージとワークフローを同時に切り替え、`enabled = true` で受付を再開する。配置イベントに版情報があっても ECS に渡さない。
 4. 運用担当は[公式ページと正誤表](../../ha-docs/content/03_design/00_共通仕様/食品成分表の取込仕様.md#版と調査資料)を確認し、承認済み本表第2章を未編集で保存する。以下は配置権限を持つ担当者用の単一 PUT 例。出力の `bucket` と `kms_key_arn` を設定し、原本のあるディレクトリで実行する。新しいファイル名や訂正版は事前に [3.12 の版承認](../../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#版の承認)と [Terraform の承認名](01_applications/modules/nutrition.tf)を照合する。
 
 ```bash
@@ -234,24 +236,24 @@ file=20260327-mxt_kagsei-mext-000029402_02.xlsx
 day=$(TZ=Asia/Tokyo date +%Y%m%d)
 aws s3api put-object --region ap-northeast-1 --bucket "$BUCKET" \
   --key "foods/import/$day/$file" --body "$file" \
-  --server-side-encryption aws:kms --ssekms-key-id "$KMS_KEY_ARN" --query VersionId
+  --server-side-encryption aws:kms --ssekms-key-id "$KMS_KEY_ARN"
 ```
 
-受付停止は `enabled = false` に戻す。配置用の追加権限と新規イベント受付を止め、進行中の実行は完了を確認する。停止中の配置は自動で再配送されない。設定全体の除去、バケットや鍵の削除、`allow_dev_bucket_cleanup` の有効化は停止手順に含めない。停止中も版の保存、KMS 鍵、監視とログに費用が発生し、実行時は Fargate、パブリック IPv4、状態遷移と各サービスの利用分が加わる。
+受付停止は `enabled = false` に戻す。配置用の追加権限と新規イベント受付を止め、進行中の実行は完了を確認する。停止中の配置は自動で再配送されない。設定全体の除去、バケットや鍵の削除、`allow_dev_bucket_cleanup` の有効化は停止手順に含めない。停止中もオブジェクトの保存、KMS 鍵、監視とログに費用が発生し、実行時は Fargate、パブリック IPv4、状態遷移と各サービスの利用分が加わる。
 
 ### 食品取込の再実行
 
 - 配送障害では `dlq_url` のメッセージ属性とイベントを権限のある環境で確認する。起動後は `state_machine_arn` の実行名・要求 ID、ECS 停止理由、`log_group` の集計と[履歴照会](../../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#結果と再開)を突き合わせる。受理や終了値だけで成功と判断しない。
-- 既に実行中、停止状況不明、または DB に未確定の処理権がある間は再投入しない。実行が終了し、未公開で原因解消済みの場合だけ、DLQ 本文または元の実行入力を保護されたローカルファイルに保存する。アカウント、バケット、キー、版、イベント ID を照合する。版が特定できない場合は中止する。失敗した取込 ID があるときだけトップレベルに `"retryOf":"40"` のように追加する。
+- 既に実行中、停止状況不明、または DB に未確定の処理権がある間は再投入しない。実行が終了し、未公開で原因解消済みの場合だけ、DLQ 本文または元の実行入力を保護されたローカルファイルに保存する。アカウント、バケット、キー、イベント ID を照合し、対象キーに正しい原本があることを確認する。前回と同じ内容は保証されない。修正のために上書きした場合は新しい配置イベントの実行結果を先に確認する。失敗した取込 ID があるときだけトップレベルに `"retryOf":"40"` のように追加する。
 - 復旧担当が対象ワークフローへの `states:StartExecution` 権限で `aws stepfunctions start-execution --region ap-northeast-1 --state-machine-arn "$STATE_MACHINE_ARN" --input file://event.json` を実行する。先頭から新規実行し、要求 ID を再発行する。失敗ステートからの Redrive は使わない。JSON や例外本文をチケット・通知・共有ログに転載しない。
-- 新規公開は `RunExport` の正常終了後に `Exported`、重複は出力を呼ばず `Duplicate` で終了する。実行履歴、取込履歴、出力ログの取込 ID・版・件数と、共用 S3 の `analysis/YYYYMMDD/foods/{publishedVersionId}/{importId}/_SUCCESS.json` を確認する。分析出力や完了ファイルは取込・月次のイベントに一致しない。
+- 新規公開は `RunExport` の正常終了後に `Exported`、重複は出力を呼ばず `Duplicate` で終了する。実行履歴、取込履歴、出力ログの取込 ID・版・件数と、原本と同じバケットの `analysis/YYYYMMDD/` 直下にある圧縮 CSV 4種を確認する。同じ配置日では同じ4キーを退避せず上書きする。[切替後の再送](../../ha-docs/content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md#完了と再送)は成功取込 ID で行う。分析用の4表は取込・月次のイベントに一致しない。
 - 公開済みで結果保存や出力だけが失敗した場合は、対象タスクの終了、障害解消と元の成功取込 ID を確認する。復旧担当は同じワークフローに次のように取込 ID だけを文字列で渡す。新しい原本の配置、取込、公開切替は行わない。
 
 ```bash
 aws stepfunctions start-execution --region ap-northeast-1 --state-machine-arn "$STATE_MACHINE_ARN" --input '{"exportImportId":"41"}'
 ```
 
-`Exported` と[完了ファイルと4表の照合](../../ha-docs/content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md#分析側での参照)で復旧を確認する。完了済みの不一致は上書きせず、配置と DB の差分を調べる。既存版への復旧やデータ削除には別途承認が必要。出力の変更を戻す場合は受付停止後に両タスクの完了を待ち、元の配布イメージとワークフロー定義を一緒に戻す。S3 の版・未完了の出力・履歴は維持する。
+`Exported` と[CSV 4表の照合](../../ha-docs/content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md#分析側での参照)で復旧を確認する。同じ配置日の過去の取込 ID を指定すると、分析ファイルがその版に置き換わる。ETag の競合や途中失敗の場合は他の実行の終了を確認し、分析に使う版の成功取込 ID で再送する。既存版への復旧やデータ削除には別途承認が必要。出力の変更を戻す場合は受付停止後に両タスクの完了を待ち、元の配布イメージとワークフロー定義を一緒に戻す。S3 の版・未完了の出力・履歴は維持する。
 
 ## dev の費用と削除範囲
 

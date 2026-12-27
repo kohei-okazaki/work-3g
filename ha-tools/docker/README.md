@@ -109,6 +109,15 @@ mvn -f ha-db/pom.xml flyway:info
 - マイグレーションを適用する場合は `mvn -f ha-db/pom.xml flyway:migrate` を実行します。
 - 履歴の修復が必要な場合は、原因と対象を特定し、ローカルDBをバックアップした上で `mvn -f ha-db/pom.xml flyway:repair` を実行します。修復はスキーマ履歴を変更します。適用時と同じマイグレーションの配置先を使用し、修復後に `flyway:info` で履歴を確認してください。
 
+## 栄養情報の原本を S3 に配置する
+
+WSL のリポジトリルートで作業する。Compose の `ha-batch` は `SPRING_PROFILES_ACTIVE=local`、`AWS_PROFILE=default` と `~/.aws:/root/.aws:ro` を使用する。[共通設定](../../ha-common/src/main/resources/common-local.yml)の `aws.s3.backet` を確認し、東京リージョンの **local 専用バケット** を使う。起動シェルにはバケット名を渡さない。
+
+1. [承認済みの本表第2章](../../ha-docs/content/03_design/00_共通仕様/食品成分表の取込仕様.md#版と調査資料) を未編集のまま、配置担当者が S3 コンソールで `s3://healthinfo-app-local/foods/import/20261222/20260327-mxt_kagsei-mext-000029402_02.xlsx` に配置する。日付部分は実際の配置日に合わせる。既に配置されている場合は再配置不要。
+2. 配置には対象キーの `s3:PutObject`、[取得](https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html)には `s3:GetObject` と暗号化に応じて対象鍵の `kms:Decrypt` 等が必要。分析出力には食品の出力キーに限定した `s3:ListBucket`（`s3:prefix` 指定）、`s3:GetObject`、条件付きの `s3:PutObject` が必要。SSE-KMS 使用時は対象鍵の `kms:GenerateDataKey` と `kms:Decrypt` も確認する。実行プロファイルの権限は local の対象に限定する。バージョニングの変更や過去版の検索は不要。保管・GET・転送の料金を確認する。
+3. Docker MySQL に [V1.0.15](../../ha-db/src/main/resources/db/migration/V1.0.15__food_import_source.sql) まで適用されたことを確認し、[JobSet](../../ha-batch/README.md#栄養情報jobset-と分析出力) を起動する。`targetDate` とキーの日付をそろえる。再実行もその時点の内容を検証する。
+4. [履歴](../../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#結果と再開)でバケット、キー、SHA-256 と状態を確認する。取込結果は `target/nutrition/results/`、分析出力は原本と同じバケットの `s3://healthinfo-app-local/analysis/20261222/` 直下で確認する。[同日分の上書きと再送](../../ha-docs/content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md#出力)も参照する。dev の[イベントルール](../../ha-infra/terraform/01_applications/modules/nutrition_events.tf)が local の配置を受け付けていないことを実行履歴で確認する。
+
 ## ドキュメントサイト
 
 WSL2上でNode.jsとnpmを使い、`ha-docs` で `npm ci`、`npm run dev` の順に実行します。開発サーバーは <http://localhost:8085> です。`npm run generate` で静的ファイルを `ha-docs/.output/public/` に生成します。対応するNode.jsのバージョンは [ha-docsの手順](../../ha-docs/README.md#build-setup) を参照してください。

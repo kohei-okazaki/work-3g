@@ -13,7 +13,6 @@ import org.springframework.stereotype.Component;
 import jp.co.ha.business.food.service.FoodExportService;
 import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 取込履歴の排他を保持して分析ファイルを転送し、試行ごとの件数と結果を記録する。
@@ -29,8 +28,6 @@ public class NutritionExportTasklet implements Tasklet {
     private final FoodExportService exportService;
     /** 環境ごとの保存先 */
     private final NutritionExportFiles files;
-    /** 完了ファイルの変換器 */
-    private final JsonMapper json;
 
     /**
      * 分析連携に使う業務処理と出力先を受け取る。
@@ -39,13 +36,10 @@ public class NutritionExportTasklet implements Tasklet {
      *     出力元の照会
      * @param files
      *     環境別の出力先
-     * @param json
-     *     JSON 変換器
      */
-    NutritionExportTasklet(FoodExportService exportService, NutritionExportFiles files, JsonMapper json) {
+    NutritionExportTasklet(FoodExportService exportService, NutritionExportFiles files) {
         this.exportService = exportService;
         this.files = files;
-        this.json = json;
     }
 
     @Override
@@ -62,8 +56,7 @@ public class NutritionExportTasklet implements Tasklet {
             var data = exportService.load(importId, version == null ? null : Long.valueOf(version),
                     date == null ? null : LocalDate.parse(date, DateTimeFormatter.BASIC_ISO_DATE));
             long versionId = data.version().versionId();
-            String prefix = "analysis/%s/foods/%d/%d/".formatted(
-                    data.targetDate().format(DateTimeFormatter.BASIC_ISO_DATE), versionId, importId);
+            String prefix = "analysis/" + data.targetDate().format(DateTimeFormatter.BASIC_ISO_DATE) + "/";
             var rows = data.rows();
             String counts = "category=%d food=%d nutrient=%d foodNutrition=%d".formatted(
                     rows.categories().size(), rows.foods().size(), rows.nutrients().size(), rows.values().size());
@@ -71,8 +64,8 @@ public class NutritionExportTasklet implements Tasklet {
             record.putString("prefix", prefix);
             record.putString("counts", counts);
             summary += " versionId=" + versionId + " prefix=" + prefix + " " + counts;
-            boolean completed = new NutritionExportWriter(files, prefix).publish(data, json);
-            String status = completed ? "VERIFIED" : "EXPORTED";
+            boolean changed = new NutritionExportWriter(files, prefix).publish(rows);
+            String status = changed ? "EXPORTED" : "VERIFIED";
             record.putString("status", status);
             logger.info(summary + " status=" + status);
             return RepeatStatus.FINISHED;

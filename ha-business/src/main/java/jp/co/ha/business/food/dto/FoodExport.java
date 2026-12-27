@@ -17,5 +17,6 @@ import jp.co.ha.db.dto.FoodVersionInfo;
  *     当該版の分類・成分・食品・食品別成分
  * @version 1.0.0
  */
-public record FoodExport(LocalDate targetDate, String sourceSha256, FoodVersionInfo version, FoodChunk rows) {
+public record FoodExport(LocalDate targetDate, String sourceSha256, FoodVersionInfo version,
+        FoodChunk rows) {
 }

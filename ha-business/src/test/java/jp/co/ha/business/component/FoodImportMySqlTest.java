@@ -153,7 +153,8 @@ public class FoodImportMySqlTest {
             assertEquals(failed.importId(), result.retryOf());
             assertEquals(failed.sha256(), result.sha256());
             assertEquals("foods/import/20260410/retry.xlsx", result.objectKey());
-            assertEquals("s3-retry", result.s3VersionId());
+            assertEquals("example", result.bucketName());
+            assertEquals("retry.xlsx", result.fileName());
             assertEquals(81L, result.jobExecutionId());
             assertEquals(1, result.updateCount());
             assertNotNull(current.version().publishedAt());
@@ -171,7 +172,7 @@ public class FoodImportMySqlTest {
     void recordsFailuresBeforeAndAfterDownload() {
         withServices((imports, reference) -> {
             long before = imports.start(new FoodImportHistory("local", 82L, null, null, null,
-                    null, null, "test.xlsx", UPDATED));
+                    null, "test.xlsx", UPDATED));
             var empty = new FoodImportCounts(0, 0, 0, 0, 0, 0, 0);
             imports.fail(before, empty, "INPUT", "取得失敗");
             assertNull(imports.findResult(before).sha256());
@@ -341,7 +342,7 @@ public class FoodImportMySqlTest {
      */
     private FoodImportHistory source(String name, Long retry) {
         return new FoodImportHistory(name, 81L, retry, "event-" + name, "example",
-                "foods/import/20260410/" + name + ".xlsx", "s3-" + name, name + ".xlsx", LocalDate.of(2026, 4, 10));
+                "foods/import/20260410/" + name + ".xlsx", name + ".xlsx", LocalDate.of(2026, 4, 10));
     }
 
     /**

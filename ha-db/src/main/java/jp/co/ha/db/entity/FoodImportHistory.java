@@ -19,12 +19,10 @@ public class FoodImportHistory {
     private final Long retryOf;
     /** 配置イベントID。手動時は未指定 */
     private final String eventId;
-    /** S3バケット名。ローカルでは未指定 */
+    /** S3バケット名。旧ローカル履歴では未指定 */
     private final String bucketName;
-    /** S3キー。ローカルでは未指定 */
+    /** S3キー。旧ローカル履歴では未指定 */
     private final String objectKey;
-    /** S3バージョンID。ローカルでは未指定 */
-    private final String s3VersionId;
     /** 取込ファイル名 */
     private final String fileName;
     /** 配置日 */
@@ -42,11 +40,9 @@ public class FoodImportHistory {
      * @param eventId
      *     配置イベントID。手動時は未指定
      * @param bucketName
-     *     S3バケット名。ローカルでは未指定
+     *     S3バケット名。旧ローカル履歴では未指定
      * @param objectKey
-     *     S3キー。ローカルでは未指定
-     * @param s3VersionId
-     *     S3バージョンID。ローカルでは未指定
+     *     S3キー。旧ローカル履歴では未指定
      * @param fileName
      *     取込ファイル名
      * @param targetDate
@@ -54,14 +50,13 @@ public class FoodImportHistory {
      */
     public FoodImportHistory(
             String requestId, Long jobExecutionId, Long retryOf, String eventId, String bucketName,
-            String objectKey, String s3VersionId, String fileName, LocalDate targetDate) {
+            String objectKey, String fileName, LocalDate targetDate) {
         this.requestId = requestId;
         this.jobExecutionId = jobExecutionId;
         this.retryOf = retryOf;
         this.eventId = eventId;
         this.bucketName = bucketName;
         this.objectKey = objectKey;
-        this.s3VersionId = s3VersionId;
         this.fileName = fileName;
         this.targetDate = targetDate;
     }
@@ -114,7 +109,7 @@ public class FoodImportHistory {
     /**
      * S3バケット名を返す。
      *
-     * @return S3バケット名。ローカルでは未指定
+     * @return S3バケット名。旧ローカル履歴では未指定
      */
     public String getBucketName() {
         return bucketName;
@@ -123,19 +118,10 @@ public class FoodImportHistory {
     /**
      * S3キーを返す。
      *
-     * @return S3キー。ローカルでは未指定
+     * @return S3キー。旧ローカル履歴では未指定
      */
     public String getObjectKey() {
         return objectKey;
-    }
-
-    /**
-     * S3バージョンIDを返す。
-     *
-     * @return S3バージョンID。ローカルでは未指定
-     */
-    public String getS3VersionId() {
-        return s3VersionId;
     }
 
     /**

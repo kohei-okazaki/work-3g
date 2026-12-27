@@ -18,7 +18,7 @@ import jp.co.ha.db.mapper.FoodVersionMapper;
 import jp.co.ha.db.mapper.NutrientMtMapper;
 
 /**
- * 分析連携の間は取込履歴の一行だけをロックし、公開先の切替を妨げず旧版も抽出する。
+ * 分析連携の間は同じ配置日の代表となる履歴行をロックし、公開先の切替を妨げず旧版も抽出する。
  *
  * @version 1.0.0
  */
@@ -66,7 +66,7 @@ public class FoodExportService {
     }
 
     /**
-     * 呼出元の取引が終わるまで当該取込に対する別の出力を待たせる。
+     * 呼出元の取引が終わるまで同じ配置日の別の出力を待たせる。
      *
      * @param importId
      *     元の取込ID
@@ -80,7 +80,7 @@ public class FoodExportService {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public FoodExport load(long importId, Long publishedVersionId, LocalDate targetDate) {
-        if (foodImportHistoryMapper.lockPublished(importId) == null) {
+        if (foodImportHistoryMapper.lockExportDate(importId) == null) {
             throw new IllegalStateException("公開に成功した取込がありません");
         }
         var history = foodImportHistoryMapper.findResult(importId);

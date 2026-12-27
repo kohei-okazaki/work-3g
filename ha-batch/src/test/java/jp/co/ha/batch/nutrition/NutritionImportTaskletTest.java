@@ -28,6 +28,10 @@ import org.springframework.boot.batch.autoconfigure.JobExecutionEvent;
 import jp.co.ha.batch.nutrition.NutritionImportTasklet.Receipt;
 import jp.co.ha.business.food.dto.FoodImportCheck;
 import jp.co.ha.business.food.service.FoodImportService;
+import jp.co.ha.common.aws.AwsProperties;
+import jp.co.ha.common.aws.AwsS3Component;
+import jp.co.ha.common.exception.BaseException;
+import jp.co.ha.common.exception.SystemException;
 import jp.co.ha.db.dto.FoodImportCounts;
 import jp.co.ha.db.dto.FoodImportResult;
 import jp.co.ha.db.entity.FoodImportHistory;
@@ -40,6 +44,10 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public class NutritionImportTaskletTest {
 
+    /** 取込時に指定する原本 */
+    private static final String KEY = "foods/import/20261222/main.xlsx";
+    /** 共通部品の原本取得を置き換える */
+    private final AwsS3Component s3 = mock(AwsS3Component.class);
     /** 試行単位で応答を切り替える業務処理 */
     private final FoodImportService importService = mock(FoodImportService.class);
     /** 食品2行用の独立した期待分布 */
@@ -61,9 +69,11 @@ public class NutritionImportTaskletTest {
     void returnsCommittedIdentifiers() throws Exception {
         var bytes = book(sheet -> cell(sheet, "G13").setCellValue("98"));
         var execution = run(bytes, "RUNNING", "PUBLISHED");
-        var order = inOrder(importService);
+        var order = inOrder(importService, s3);
         order.verify(importService).start(argThat(source -> source.getJobExecutionId() == 27L
+                && source.getBucketName().equals("configured") && source.getObjectKey().equals(KEY)
                 && source.getFileName().equals("main.xlsx") && source.getTargetDate().equals(LocalDate.of(2026, 12, 22))));
+        order.verify(s3).getS3ObjectByKey(KEY, FoodTableParser.MAX_BYTES);
         order.verify(importService).prepare(argThat(version -> version.getUpdatedOn().equals(FoodTableLayout.UPDATED_ON)
                 && version.getCorrectionNo() == 2 && version.getImportId() == 42L), eq(FoodTableParser.digest(bytes)));
         order.verify(importService).stageAndPublish(eq(42L),
@@ -103,11 +113,18 @@ public class NutritionImportTaskletTest {
         assertEquals(new Receipt("request", "FAILED", 42, null, "20261222"), receipt());
     }
 
-    /** 取得できない原本は業務履歴に残す。 */
+    /**
+     * 取得できない原本は業務履歴に残し、別の版を取得しない。
+     *
+     * @throws BaseException
+     *     取得呼出しを検証できない場合
+     */
     @Test
-    void stopsBeforeStagingOnInputErrors() {
+    void stopsBeforeStagingOnInputErrors() throws BaseException {
         assertThrows(IllegalStateException.class, () -> run(null, "RUNNING", "FAILED"));
-        verify(importService).fail(eq(42L), any(), eq("INPUT"), contains("IOException"));
+        verify(importService).fail(eq(42L), any(), eq("INPUT"), contains("SystemException"));
+        verify(importService, never()).prepare(any(), any());
+        verify(s3, only()).getS3ObjectByKey(KEY, FoodTableParser.MAX_BYTES);
     }
 
     /** 読込上限を超えた原本の一部をチェックサムとして登録しない。 */
@@ -168,14 +185,18 @@ public class NutritionImportTaskletTest {
      * @param status
      *     確定後の取込結果
      * @return 実行情報
-     * @throws IOException
-     *     合成ファイルの保存に失敗した場合
+     * @throws BaseException
+     *     代替応答の準備に失敗した場合
      */
-    private JobExecution run(byte[] bytes, String preparation, String status) throws IOException {
-        var input = directory.resolve("main.xlsx");
+    private JobExecution run(byte[] bytes, String preparation, String status) throws BaseException {
+        var aws = mock(AwsProperties.class);
+        when(aws.backet()).thenReturn("configured");
         List<FoodTableRevision> revisions = List.of();
-        if (bytes != null) {
-            Files.write(input, bytes);
+        var read = when(s3.getS3ObjectByKey(KEY, FoodTableParser.MAX_BYTES));
+        if (bytes == null) {
+            read.thenThrow(new SystemException(new IOException("unavailable")));
+        } else {
+            read.thenReturn(bytes);
             if (!"UNKNOWN".equals(preparation)) {
                 revisions = List.of(new FoodTableRevision("main.xlsx", FoodTableParser.digest(bytes),
                         FoodTableLayout.UPDATED_ON, FoodTableLayout.UPDATED_ON, 2, check,
@@ -194,12 +215,12 @@ public class NutritionImportTaskletTest {
         when(committed.importStatus()).thenReturn(status);
         when(importService.findResult(42L)).thenReturn(committed);
         var parameters = new JobParametersBuilder().addString("requestId", "request")
-                .addString("run.id", "1").addString("filePath", input.toString())
+                .addString("run.id", "1").addString("objectKey", KEY)
                 .addString("targetDate", "20261222").toJobParameters();
         var execution = new JobExecution(27L, new JobInstance(1L, NUTRITION_IMPORT_JOB_NAME), parameters);
         var step = new StepExecution(NUTRITION_IMPORT_STEP_NAME, execution);
-        var tasklet = new NutritionImportTasklet(importService, new NutritionImportFiles.Local(directory, directory),
-                revisions, json);
+        var tasklet = new NutritionImportTasklet(importService, s3, aws,
+                new NutritionImportConfig().localNutritionFiles(directory.toString()), revisions, json);
         assertEquals(RepeatStatus.FINISHED, tasklet.execute(step.createStepContribution(),
                 new ChunkContext(new StepContext(step))));
         return execution;

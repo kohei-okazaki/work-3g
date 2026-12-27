@@ -94,7 +94,7 @@ public class FoodImportServiceTest {
     /** 公開済みや存在しない ID を再試行元として記録しない。 */
     @Test
     void permitsRetriesOfFailedAttemptsOnly() {
-        var source = new FoodImportHistory("retry", 2L, 5L, null, null, null, null, "test.xlsx", DAY);
+        var source = new FoodImportHistory("retry", 2L, 5L, null, null, null, "test.xlsx", DAY);
         var previous = mock(FoodImportResult.class);
         when(history.findResult(5L)).thenReturn(null, previous);
         when(previous.importStatus()).thenReturn("PUBLISHED", "FAILED");
@@ -121,7 +121,7 @@ public class FoodImportServiceTest {
     /** 取得前の確定後に、内容・訂正順・競合を別々に判定する。 */
     @Test
     void admitsOnlyUnpublishedNewerContent() {
-        var source = new FoodImportHistory("request", 2L, null, null, null, null, null, "test.xlsx", DAY);
+        var source = new FoodImportHistory("request", 2L, null, null, null, null, "test.xlsx", DAY);
         when(history.insert(source)).thenAnswer(invocation -> {
             source.setImportId(7L);
             return 1;

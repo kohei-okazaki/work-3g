@@ -3,11 +3,10 @@ package jp.co.ha.batch.nutrition;
 import static jp.co.ha.batch.base.BatchConfigConst.NUTRITION_IMPORT_JOB_NAME;
 import static jp.co.ha.batch.base.BatchConfigConst.NUTRITION_IMPORT_STEP_NAME;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
+import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
-import java.util.List;
-import java.util.stream.Collectors;
 
 import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.job.Job;
@@ -27,13 +26,10 @@ import org.springframework.context.event.EventListener;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import jp.co.ha.batch.base.BatchConfig;
-import jp.co.ha.common.aws.AwsAuthComponent;
-import jp.co.ha.common.aws.AwsProperties;
-import software.amazon.awssdk.http.apache5.Apache5HttpClient;
-import software.amazon.awssdk.services.s3.S3Client;
+import jp.co.ha.common.aws.AwsS3Component;
 
 /**
- * 栄養情報取込ジョブと実行環境に応じた原本・結果の保存先を構成する。
+ * 栄養情報取込ジョブと承認済み原本、環境別の結果保存先を構成する。
  *
  * @version 1.0.0
  */
@@ -55,57 +51,32 @@ public class NutritionImportConfig extends BatchConfig {
     }
 
     /**
-     * local では AWS 接続を生成せず、入力と結果のディレクトリを分ける。
+     * local では既存の結果を上書きしない。
      *
-     * @param input
-     *     入力ディレクトリ
      * @param results
      *     結果ディレクトリ
-     * @return ローカル入出力
+     * @return 結果ファイルの出力処理
      */
     @Bean
     @Profile("local & !dev")
-    NutritionImportFiles localNutritionFiles(@Value("${ha-batch.nutrition-import.input-dir}") String input,
-            @Value("${ha-batch.nutrition-import.result-dir}") String results) {
-        return new NutritionImportFiles.Local(Path.of(input).toAbsolutePath().normalize(),
-                Path.of(results).toAbsolutePath().normalize());
+    NutritionImportFiles localNutritionFiles(@Value("${ha-batch.nutrition-import.result-dir}") String results) {
+        Path directory = Path.of(results).toAbsolutePath().normalize();
+        return (requestId, json) -> Files.write(directory.resolve(requestId + ".json"), json,
+                StandardOpenOption.CREATE_NEW);
     }
 
     /**
-     * 指定版の取得と条件付き書き込みに使うクライアントをアプリケーション終了時に閉じる。
+     * dev では設定バケットに実行別の結果を新規作成する。
      *
-     * @param aws
-     *     共通のリージョンとタイムアウト
-     * @param auth
-     *     実行環境に応じた認証情報の取得元
-     * @return S3 クライアント
+     * @param s3
+     *     共通の S3 操作
+     * @return 結果オブジェクトの出力処理
      */
     @Bean
     @Profile("dev & !local")
-    S3Client nutritionS3Client(AwsProperties aws, AwsAuthComponent auth) {
-        return S3Client.builder().region(aws.region()).credentialsProvider(auth.getProvider())
-                .httpClientBuilder(Apache5HttpClient.builder()
-                        .connectionTimeout(Duration.ofMillis(aws.s3ConnnectionTimeout()))
-                        .socketTimeout(Duration.ofMillis(aws.s3SocketTimeout())))
-                .build();
-    }
-
-    /**
-     * dev 用に配置先を設定から固定する。
-     *
-     * @param client
-     *     取込用 S3 クライアント
-     * @param aws
-     *     許可バケットの設定
-     * @param revisions
-     *     承認済みの原本定義
-     * @return S3 入出力
-     */
-    @Bean
-    @Profile("dev & !local")
-    NutritionImportFiles s3NutritionFiles(S3Client client, AwsProperties aws, List<FoodTableRevision> revisions) {
-        return new NutritionImportFiles.S3(client, aws.backet(),
-                revisions.stream().map(FoodTableRevision::fileName).collect(Collectors.toUnmodifiableSet()));
+    NutritionImportFiles s3NutritionFiles(AwsS3Component s3) {
+        return (requestId, json) -> s3.putObjectConditionally("foods/results/" + requestId + ".json",
+                json, "application/json", null);
     }
 
     /**
@@ -115,15 +86,15 @@ public class NutritionImportConfig extends BatchConfig {
      *     ジョブ管理情報の保存先
      * @param step
      *     原本取得から結果受渡しまでのステップ
-     * @param files
-     *     起動元の検査に使う環境別設定
+     * @param validator
+     *     起動識別子と取込元の検証
      * @return 栄養情報取込ジョブ
      */
     @Bean(NUTRITION_IMPORT_JOB_NAME)
     Job nutritionImportBatchJob(JobRepository repository, @Qualifier(NUTRITION_IMPORT_STEP_NAME) Step step,
-            NutritionImportFiles files) {
+            NutritionImportValidator validator) {
         return new JobBuilder(NUTRITION_IMPORT_JOB_NAME, repository)
-                .validator(new NutritionImportValidator(files)).preventRestart().start(step).build();
+                .validator(validator).preventRestart().start(step).build();
     }
 
     /**

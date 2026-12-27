@@ -3,7 +3,6 @@ package jp.co.ha.batch.nutrition;
 import static jp.co.ha.batch.base.BatchConfigConst.NUTRITION_EXPORT_JOB_NAME;
 import static jp.co.ha.batch.base.BatchConfigConst.NUTRITION_EXPORT_STEP_NAME;
 
-import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -18,20 +17,16 @@ import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.Step;
 import org.springframework.batch.core.step.builder.StepBuilder;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.batch.autoconfigure.JobExecutionEvent;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
 import org.springframework.context.event.EventListener;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import jp.co.ha.batch.base.BatchConfig;
-import jp.co.ha.common.aws.AwsProperties;
-import software.amazon.awssdk.services.s3.S3Client;
 
 /**
- * 食品マスタの分析連携ジョブと、取込元から独立した保存先を構成する。
+ * 食品マスタの分析連携ジョブを構成する。
  *
  * @version 1.0.0
  */
@@ -40,34 +35,6 @@ public class NutritionExportConfig extends BatchConfig {
 
     /** 任意の保存先や対象表を引数で指定させない */
     private static final Set<String> KEYS = Set.of("run.id", "importId", "publishedVersionId", "targetDate");
-
-    /**
-     * local では出力ディレクトリに S3 と同じ階層を作る。
-     *
-     * @param root
-     *     出力先のルート
-     * @return ローカルの出力先
-     */
-    @Bean
-    @Profile("local & !dev")
-    NutritionExportFiles localNutritionExport(@Value("${ha-batch.nutrition-export.output-dir}") String root) {
-        return new NutritionExportFiles.Local(Path.of(root).toAbsolutePath().normalize());
-    }
-
-    /**
-     * dev の保存先を許可バケットに固定する。
-     *
-     * @param client
-     *     食品用クライアント
-     * @param aws
-     *     共通設定
-     * @return S3 の出力先
-     */
-    @Bean
-    @Profile("dev & !local")
-    NutritionExportFiles s3NutritionExport(S3Client client, AwsProperties aws) {
-        return new NutritionExportFiles.S3(client, aws.backet());
-    }
 
     /**
      * 再送ごとに別の実行 ID を使い、同じ取込から照合し直す。
@@ -85,7 +52,7 @@ public class NutritionExportConfig extends BatchConfig {
     }
 
     /**
-     * 照会から完了ファイル配置まで取込ごとの排他を維持する。
+     * 照会から4表の転送・照合まで配置日ごとの排他を維持する。
      *
      * @param repository
      *     ステップ管理情報の保存先

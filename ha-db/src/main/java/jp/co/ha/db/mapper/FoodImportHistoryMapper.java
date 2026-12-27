@@ -62,13 +62,13 @@ public interface FoodImportHistoryMapper {
             @Param("errorReason") String errorReason);
 
     /**
-     * 同じ取込の分析連携を直列化するため、成功済みの履歴行だけをロックする。
+     * 同じ配置日の出力を直列化するため、その日最初に公開した取込の履歴行をロックする。
      *
      * @param importId
      *     出力元の取込ID
-     * @return 成功した取込ID。該当なしは null
+     * @return ロックした取込ID。出力元が公開済みでなければ null
      */
-    Long lockPublished(@Param("importId") Long importId);
+    Long lockExportDate(@Param("importId") Long importId);
 
     /**
      * 版が作成されなかった試行も含めて取込元と結果を返す。

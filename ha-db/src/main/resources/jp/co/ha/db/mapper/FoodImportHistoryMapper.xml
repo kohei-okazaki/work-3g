@@ -11,7 +11,6 @@
       <arg column="EVENT_ID" javaType="java.lang.String" />
       <arg column="BUCKET_NAME" javaType="java.lang.String" />
       <arg column="OBJECT_KEY" javaType="java.lang.String" />
-      <arg column="S3_VERSION_ID" javaType="java.lang.String" />
       <arg column="FILE_NAME" javaType="java.lang.String" />
       <arg column="TARGET_DATE" javaType="java.time.LocalDate" />
       <arg column="SHA256" javaType="java.lang.String" />
@@ -41,7 +40,6 @@
       EVENT_ID,
       BUCKET_NAME,
       OBJECT_KEY,
-      S3_VERSION_ID,
       FILE_NAME,
       TARGET_DATE
     )
@@ -52,7 +50,6 @@
       #{eventId},
       #{bucketName},
       #{objectKey},
-      #{s3VersionId},
       #{fileName},
       #{targetDate}
     )
@@ -100,14 +97,29 @@
       AND IMPORT_STATUS = 'RUNNING'
   </update>
 
-  <select id="lockPublished" resultType="java.lang.Long" flushCache="true" useCache="false">
+  <select id="lockExportDate" resultType="java.lang.Long" flushCache="true" useCache="false">
     SELECT
       IMPORT_ID
     FROM
       FOOD_IMPORT_HISTORY
     WHERE
-      IMPORT_ID = #{importId}
-      AND IMPORT_STATUS = 'PUBLISHED'
+      IMPORT_ID = (
+        SELECT
+          H.IMPORT_ID
+        FROM
+          FOOD_IMPORT_HISTORY T
+          INNER JOIN FOOD_IMPORT_HISTORY H
+            ON H.TARGET_DATE = T.TARGET_DATE
+          INNER JOIN FOOD_VERSION V
+            ON V.IMPORT_ID = H.IMPORT_ID
+        WHERE
+          T.IMPORT_ID = #{importId}
+          AND T.IMPORT_STATUS = 'PUBLISHED'
+          AND H.IMPORT_STATUS = 'PUBLISHED'
+        ORDER BY
+          V.START_GENERATION
+        LIMIT 1
+      )
     FOR UPDATE
   </select>
 
@@ -120,7 +132,6 @@
       H.EVENT_ID,
       H.BUCKET_NAME,
       H.OBJECT_KEY,
-      H.S3_VERSION_ID,
       H.FILE_NAME,
       H.TARGET_DATE,
       H.SHA256,

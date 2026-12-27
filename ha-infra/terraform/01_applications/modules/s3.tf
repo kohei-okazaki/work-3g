@@ -47,19 +47,17 @@ resource "aws_s3_bucket_notification" "eventbridge" {
   eventbridge = true
 }
 
-resource "aws_s3_bucket_versioning" "app_data" {
-  count  = local.nutrition_count
-  bucket = aws_s3_bucket.app_data.id
+# 旧構成の管理だけを外す。リソースの削除による共用バケットの版管理停止を防ぐ。
+removed {
+  from = aws_s3_bucket_versioning.app_data
 
-  versioning_configuration {
-    status = "Enabled"
+  lifecycle {
+    destroy = false
   }
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "athena_results" {
   bucket = aws_s3_bucket.app_data.id
-
-  depends_on = [aws_s3_bucket_versioning.app_data]
 
   rule {
     id     = "expire-healthinfo-athena-results"
@@ -72,19 +70,11 @@ resource "aws_s3_bucket_lifecycle_configuration" "athena_results" {
     expiration {
       days = var.athena_result_expiration_days
     }
-
-    # 版管理後も期限切れの Athena 結果を非現行版として残し続けない。
-    dynamic "noncurrent_version_expiration" {
-      for_each = var.nutrition_import[*]
-      content {
-        noncurrent_days = 1
-      }
-    }
   }
 
   # 現行の原本は保持する。日次の analysis/ や既存の業務ファイルは対象に含めない。
   dynamic "rule" {
-    for_each = var.nutrition_import == null ? {} : { import = 365, results = 90 }
+    for_each = var.nutrition_import == null ? [] : toset(["import", "results"])
     content {
       id     = "nutrition-${rule.key}"
       status = "Enabled"
@@ -96,9 +86,6 @@ resource "aws_s3_bucket_lifecycle_configuration" "athena_results" {
         content {
           days = expiration.value
         }
-      }
-      noncurrent_version_expiration {
-        noncurrent_days = rule.value
       }
       abort_incomplete_multipart_upload {
         days_after_initiation = 1

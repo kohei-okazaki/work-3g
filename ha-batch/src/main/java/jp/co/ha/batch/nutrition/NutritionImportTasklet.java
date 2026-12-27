@@ -1,7 +1,6 @@
 package jp.co.ha.batch.nutrition;
 
 import java.io.IOException;
-import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -18,6 +17,9 @@ import org.springframework.batch.infrastructure.repeat.RepeatStatus;
 import org.springframework.stereotype.Component;
 
 import jp.co.ha.business.food.service.FoodImportService;
+import jp.co.ha.common.aws.AwsProperties;
+import jp.co.ha.common.aws.AwsS3Component;
+import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.db.dto.FoodImportCounts;
@@ -39,7 +41,11 @@ public class NutritionImportTasklet implements Tasklet {
     private static final FoodImportCounts EMPTY = new FoodImportCounts(0, 0, 0, 0, 0, 0, 0);
     /** 取込履歴と公開の管理 */
     private final FoodImportService importService;
-    /** 原本の取得元と結果の保存先 */
+    /** 原本の取得元 */
+    private final AwsS3Component s3;
+    /** 履歴に記録する取得先バケット */
+    private final String bucket;
+    /** 確定した結果の保存先 */
     private final NutritionImportFiles files;
     /** 原本のチェックサムから取得する版情報 */
     private final Map<String, FoodTableRevision> revisions;
@@ -51,16 +57,22 @@ public class NutritionImportTasklet implements Tasklet {
      *
      * @param importService
      *     取込サービス
+     * @param s3
+     *     共通の S3 操作
+     * @param aws
+     *     実際の取得に使用する共通設定
      * @param files
-     *     環境別の入出力
+     *     環境別の結果出力
      * @param revisions
      *     承認済みの版
      * @param json
      *     JSON 変換器
      */
-    NutritionImportTasklet(FoodImportService importService, NutritionImportFiles files,
-            List<FoodTableRevision> revisions, JsonMapper json) {
+    NutritionImportTasklet(FoodImportService importService, AwsS3Component s3, AwsProperties aws,
+            NutritionImportFiles files, List<FoodTableRevision> revisions, JsonMapper json) {
         this.importService = importService;
+        this.s3 = s3;
+        this.bucket = aws.backet();
         this.files = files;
         this.revisions = revisions.stream().collect(Collectors.toUnmodifiableMap(
                 FoodTableRevision::sha256, Function.identity()));
@@ -76,8 +88,8 @@ public class NutritionImportTasklet implements Tasklet {
         execution.getExecutionContext().putLong("importId", importId);
         boolean processingFailed = false;
         try {
-            importTable(parameters, importId);
-        } catch (IOException | RuntimeException e) {
+            importTable(source, importId);
+        } catch (BaseException | RuntimeException e) {
             // 登録・公開の失敗は共通業務が記録済み。終了した試行は上書きしない。
             processingFailed = true;
             importService.fail(importId, EMPTY, "INPUT", "原本の取得または取込処理に失敗 " + e.getClass().getSimpleName());
@@ -96,7 +108,7 @@ public class NutritionImportTasklet implements Tasklet {
             var receipt = new Receipt(result.requestId(), result.importStatus(), importId,
                     published ? result.versionId() : null, parameters.getString("targetDate"));
             files.write(result.requestId(), json.writeValueAsBytes(receipt));
-        } catch (IOException | RuntimeException e) {
+        } catch (IOException | BaseException | RuntimeException e) {
             throw new IllegalStateException("結果の保存に失敗 " + e.getClass().getSimpleName() + " " + summary);
         }
         if (processingFailed || !published && !"DUPLICATE".equals(result.importStatus())) {
@@ -115,28 +127,27 @@ public class NutritionImportTasklet implements Tasklet {
      * @return 取込の開始情報
      */
     private FoodImportHistory history(JobParameters parameters, long executionId) {
-        String key = parameters.getString("objectKey");
-        Path path = Path.of(Objects.requireNonNullElse(parameters.getString("filePath"), key));
-        String name = Objects.requireNonNull(path.getFileName()).toString();
+        String key = Objects.requireNonNull(parameters.getString("objectKey"), "objectKey");
+        String name = key.substring(key.lastIndexOf('/') + 1);
         String retry = parameters.getString("retryOf");
         return new FoodImportHistory(parameters.getString("requestId"), executionId,
                 retry == null ? null : Long.valueOf(retry), parameters.getString("eventId"),
-                parameters.getString("bucketName"), key, parameters.getString("versionId"), name,
+                bucket, key, name,
                 LocalDate.parse(parameters.getString("targetDate"), DateTimeFormatter.BASIC_ISO_DATE));
     }
 
     /**
      * 原本の内容で版を特定し、重複・競合・遅着の場合は解析前に終了する。
      *
-     * @param parameters
-     *     検証済みの起動引数
+     * @param source
+     *     履歴に記録した取得元
      * @param importId
      *     履歴の取込ID
-     * @throws IOException
-     *     原本を取得できない場合
+     * @throws BaseException
+     *     現行の原本を取得できない場合
      */
-    private void importTable(JobParameters parameters, long importId) throws IOException {
-        byte[] bytes = files.read(parameters);
+    private void importTable(FoodImportHistory source, long importId) throws BaseException {
+        byte[] bytes = s3.getS3ObjectByKey(source.getObjectKey(), FoodTableParser.MAX_BYTES);
         if (bytes.length > FoodTableParser.MAX_BYTES) {
             importService.fail(importId, EMPTY, "INPUT", "原本のサイズ上限を超えています");
             return;

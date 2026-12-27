@@ -52,7 +52,7 @@ public class FoodExportServiceTest {
     /** 公開先が別の版に切り替わった後も指定版のデータを取得できるようにする。 */
     @BeforeEach
     void setup() {
-        when(history.lockPublished(41L)).thenReturn(41L);
+        when(history.lockExportDate(41L)).thenReturn(20L);
         when(history.findResult(41L)).thenReturn(source);
         when(source.versionId()).thenReturn(7L);
         when(source.targetDate()).thenReturn(DAY);
@@ -71,6 +71,8 @@ public class FoodExportServiceTest {
     void usesOnlyOriginalRelease() {
         var data = foodExportService.load(41, 7L, DAY);
         assertEquals(data, foodExportService.load(41, null, null));
+        verify(history, times(2)).lockExportDate(41L);
+        assertEquals(41L, data.version().importId());
         assertEquals("A", data.rows().nutrients().getFirst().nutrientCode());
         verify(versions, never()).findReleased(null);
     }
@@ -78,7 +80,7 @@ public class FoodExportServiceTest {
     /** 未公開・別版・別日・片方だけ指定の場合はマスタを読まない。 */
     @Test
     void rejectsInvalidSources() {
-        when(history.lockPublished(42L)).thenReturn(null);
+        when(history.lockExportDate(42L)).thenReturn(null);
         assertThrows(IllegalStateException.class, () -> foodExportService.load(42, null, null));
         assertThrows(IllegalStateException.class, () -> foodExportService.load(41, 8L, DAY));
         assertThrows(IllegalStateException.class, () -> foodExportService.load(41, 7L, DAY.plusDays(1)));

@@ -91,8 +91,8 @@ run "bootstrap" {
     enable_bastion         = true
   }
   assert {
-    condition     = length(aws_s3_bucket_versioning.app_data) == 0 && output.nutrition_import == null
-    error_message = "未設定時は既存の共用バケットの版管理と起動経路を変えません。"
+    condition     = output.nutrition_import == null && length(aws_cloudwatch_event_rule.nutrition) == 0
+    error_message = "未設定時は食品用の起動経路を作成しません。"
   }
   assert {
     condition = (
@@ -282,14 +282,13 @@ run "prepare_nutrition" {
   }
   assert {
     condition = (
-      aws_s3_bucket_versioning.app_data[0].versioning_configuration[0].status == "Enabled" &&
       aws_cloudwatch_event_rule.nutrition[0].state == "DISABLED" &&
       length(aws_iam_role_policy.nutrition_upload) == 0 &&
       aws_s3_bucket_notification.eventbridge.eventbridge &&
       output.analytics_inputs.source_bucket_name == aws_s3_bucket.app_data.id &&
       contains([for rule in aws_s3_bucket_lifecycle_configuration.athena_results.rule : rule.id], "expire-healthinfo-athena-results")
     )
-    error_message = "共用通知と Athena の期限を保ち、版管理の準備中は起動しません。"
+    error_message = "共用通知と Athena の期限を保ち、通知の準備中は起動しません。"
   }
 }
 
@@ -328,8 +327,10 @@ run "enable_nutrition" {
       aws_sqs_queue.nutrition_dlq[0].sqs_managed_sse_enabled &&
       aws_sqs_queue.nutrition_dlq[0].message_retention_seconds == 1209600 &&
       alltrue([for rule in aws_s3_bucket_lifecycle_configuration.athena_results.rule :
-        rule.noncurrent_version_expiration[0].noncurrent_days == (rule.id == "nutrition-import" ? 365 : 90)
-        if startswith(rule.id, "nutrition-")
+        length(rule.noncurrent_version_expiration) == 0 &&
+        (rule.id == "nutrition-results" ? one(rule.expiration).days == 90 :
+          rule.id == "expire-healthinfo-athena-results" ? one(rule.expiration).days == var.athena_result_expiration_days :
+        length(rule.expiration) == 0)
       ]) &&
       length([for rule in aws_s3_bucket_lifecycle_configuration.athena_results.rule : rule if startswith(rule.id, "nutrition-")]) == 2
     )
@@ -339,6 +340,7 @@ run "enable_nutrition" {
     condition = (
       one(jsondecode(aws_ecs_task_definition.nutrition[0].container_definitions)).image == "registry.example/test:dev-batch" &&
       one([for e in one(jsondecode(aws_ecs_task_definition.nutrition[0].container_definitions)).environment : e.value if e.name == "AWS_S3_BACKET"]) == aws_s3_bucket.app_data.id &&
+      one([for e in one(jsondecode(aws_ecs_task_definition.nutrition_export[0].container_definitions)).environment : e.value if e.name == "AWS_S3_BACKET"]) == aws_s3_bucket.app_data.id &&
       one(one(jsondecode(aws_ecs_task_definition.nutrition[0].container_definitions)).secrets).name == "SPRING_DATASOURCE_PASSWORD"
     )
     error_message = "配布済み Batch と許可バケットを使い、Track の署名鍵を渡さないでください。"
@@ -367,12 +369,11 @@ run "pause_nutrition" {
     condition = (
       aws_cloudwatch_event_rule.nutrition[0].state == "DISABLED" &&
       length(aws_iam_role_policy.nutrition_upload) == 0 &&
-      aws_s3_bucket_versioning.app_data[0].versioning_configuration[0].status == "Enabled" &&
       output.nutrition_import.dlq_url == run.enable_nutrition.nutrition_import.dlq_url &&
       output.nutrition_import.state_machine_arn == run.enable_nutrition.nutrition_import.state_machine_arn &&
       output.analytics_inputs == run.bootstrap.analytics_inputs
     )
-    error_message = "受付停止では版管理と復旧先、既存の分析基盤への受渡しを維持してください。"
+    error_message = "受付停止では復旧先、既存の分析基盤への受渡しを維持してください。"
   }
 }
 

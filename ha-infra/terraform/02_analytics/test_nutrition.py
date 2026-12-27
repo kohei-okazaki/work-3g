@@ -1,8 +1,6 @@
-"""合成した CSV で完了判定、版別の一意性と列の復元を検証する。"""
+"""合成した圧縮 CSV で4表の整合性、版別の一意性と列の復元を検証する。"""
 
 import gzip
-import hashlib
-import json
 import unittest
 
 from nutrition import load_releases
@@ -11,8 +9,7 @@ from nutrition import load_releases
 class NutritionTest(unittest.TestCase):
     def setUp(self):
         self.target = ("20261222", 7, 41)
-        self.prefix = "analysis/20261222/foods/7/41/"
-        self.marker = self.prefix + "_SUCCESS.json"
+        self.prefix = "analysis/20261222/"
         self.files = {}
         self.rows = {
             "food_category": "version_id,category_code,category_name\n7,01,穀類\n",
@@ -28,19 +25,40 @@ class NutritionTest(unittest.TestCase):
         }
         self.prepare()
 
-    def prepare(self):
-        files = []
+    def prepare(self, version=7):
         for name, csv_text in self.rows.items():
             key = self.prefix + name + ".csv.gz"
+            csv_text = csv_text.replace("\n7,", f"\n{version},")
             content = gzip.compress(csv_text.encode("utf-8"))
             self.files[key] = content
-            files.append(
-                dict(key=key, rows=1, sha256=hashlib.sha256(content).hexdigest())
-            )
-        manifest = dict(
-            importId=41, publishedVersionId=7, targetDate="20261222", files=files
-        )
-        self.files[self.marker] = json.dumps(manifest).encode()
+
+    def test_same_day_overwrites_the_same_keys(self):
+        keys = set(self.files)
+        self.prepare(8)
+        self.assertEqual(set(self.files), keys)
+        tables = load_releases(self.files.__getitem__, [("20261222", 8, 42)])
+        self.assertEqual(tables[8]["food"][("01039",)]["version_id"], "8")
+        with self.assertRaises(ValueError):
+            load_releases(self.files.__getitem__, [self.target])
+
+    def test_rejects_partial_overwrite(self):
+        previous = self.files.copy()
+        self.prepare(8)
+        previous[self.prefix + "food.csv.gz"] = self.files[self.prefix + "food.csv.gz"]
+        for target in (self.target, ("20261222", 8, 42)):
+            with self.subTest(target=target), self.assertRaises(ValueError):
+                load_releases(previous.__getitem__, [target])
+
+    def test_stops_on_csv_access_denied(self):
+        reads = []
+
+        def read(key):
+            reads.append(key)
+            raise PermissionError
+
+        with self.assertRaises(PermissionError):
+            load_releases(read, [self.target])
+        self.assertEqual(reads, [self.prefix + "food_category.csv.gz"])
 
     def test_same_version_is_read_once(self):
         reads = []
@@ -50,8 +68,8 @@ class NutritionTest(unittest.TestCase):
             return self.files[key]
 
         versions = load_releases(read, [self.target, self.target])
-        self.assertEqual(reads[0], self.marker)
-        self.assertEqual(len(reads), 5)
+        expected = [self.prefix + name + ".csv.gz" for name in self.rows]
+        self.assertCountEqual(reads, expected)
         self.assertEqual(list(versions), [7])
         tables = versions[7]
         self.assertEqual(tables["food"][("01039",)]["remarks"], '注記\n"次行"')
@@ -71,27 +89,30 @@ class NutritionTest(unittest.TestCase):
                     [self.target],
                 )
         self.files[self.prefix + "food.csv.gz"] += b"extra"
-        with self.assertRaises(ValueError):
+        with self.assertRaises(gzip.BadGzipFile):
             load_releases(self.files.__getitem__, [self.target])
 
-    def test_rejects_inconsistent_manifest(self):
-        original = self.files[self.marker]
-        for change in ({"rows": 2}, {"key": "../food.csv.gz"}):
-            manifest = json.loads(original)
-            manifest["files"][0].update(change)
-            self.files[self.marker] = json.dumps(manifest).encode()
-            with self.assertRaises(ValueError):
-                load_releases(self.files.__getitem__, [self.target])
+    def test_rejects_empty_tables_and_missing_amounts(self):
+        original = self.files.copy()
+        for name, text in self.rows.items():
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                files = original.copy()
+                files[self.prefix + name + ".csv.gz"] = gzip.compress(
+                    (text.splitlines()[0] + "\n").encode()
+                )
+                load_releases(files.__getitem__, [self.target])
+
+        self.rows["nutrient"] += "7,FE,鉄,mg,1,2\n"
+        self.prepare()
+        with self.assertRaises(ValueError):
+            load_releases(self.files.__getitem__, [self.target])
 
     def test_rejects_invalid_identifiers_before_read(self):
         for target in (("20260229", 7, 41), ("../", 7, 41), ("20261222", 7, True)):
             with self.subTest(target=target), self.assertRaises(ValueError):
                 load_releases(self.fail, [target])
-        manifest = json.loads(self.files[self.marker])
-        manifest["publishedVersionId"] = 8
-        self.files[self.marker] = json.dumps(manifest).encode()
         with self.assertRaises(ValueError):
-            load_releases(self.files.__getitem__, [self.target])
+            load_releases(self.files.__getitem__, [("20261222", 8, 41)])
 
     def test_rejects_unknown_category_duplicate_key_and_wrong_header(self):
         original = self.rows["food_category"]
@@ -105,7 +126,7 @@ class NutritionTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 load_releases(self.files.__getitem__, [self.target])
 
-    def test_rejects_other_version_or_unrelated_food_even_with_matching_digest(self):
+    def test_rejects_other_version_or_unrelated_food(self):
         original = self.rows["food_nutrition"]
         for change in ("8,01039", "7,02000"):
             self.rows["food_nutrition"] = original.replace("7,01039", change)

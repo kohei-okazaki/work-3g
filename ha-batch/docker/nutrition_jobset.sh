@@ -1,11 +1,35 @@
 #!/usr/bin/env bash
-# local のみ。dev では Step Functions が同じ終了条件を確認して出力を起動する。
+
+# ----------------------------------------------------------------------------------------
+# 栄養情報JobSet
+#
+# 概要：nutrition_import.shで食品成分表を取り込み、取込結果JSONを確認する。
+#       新規公開（PUBLISHED）時のみnutrition_export.shで分析用ファイルを出力する。
+#       重複（DUPLICATE）時や取込失敗時は出力バッチを実行しない。
+#
+# 引数：local YYYYMMDD requestId objectKey [retryOf]
+#       localのみ指定可能。dev環境ではStep Functionsが各バッチを起動する。
+#       YYYYMMDDは原本の配置日、requestIdは実行識別子、objectKeyはS3オブジェクトキー。
+#       retryOfは再実行元の取込ID（任意）。
+#
+# input: S3.foods/import/YYYYMMDD/{承認済みファイル名}.xlsx
+#
+# output: MySQLの取込履歴、食品マスタ、公開情報
+#         取込結果JSON（既定）     target/nutrition/results/{requestId}.json
+#         分析用ファイル          S3.analysis/YYYYMMDD/（取込と同じバケット）
+#                                圧縮CSV 4ファイル（同じ配置日は上書き）
+# ----------------------------------------------------------------------------------------
 set -eu
+
+echo "------------------------------------------------------------------------"
+echo "START $0"
+echo "------------------------------------------------------------------------"
+
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 . "$SCRIPT_DIR/common.sh"
 
 if [[ $# -lt 4 || $# -gt 5 || $1 != local ]]; then
-  echo "usage: $0 local YYYYMMDD requestId filePath [retryOf]" >&2
+  echo "usage: $0 local YYYYMMDD requestId objectKey [retryOf]" >&2
   exit 1
 fi
 command -v python3 >/dev/null || { echo "取込結果の確認に python3 が必要です" >&2; exit 1; }
@@ -44,3 +68,7 @@ if [[ $result == DUPLICATE ]]; then
 fi
 read -r import_id version_id <<< "$result"
 exec bash "$SCRIPT_DIR/nutrition_export.sh" --importId "$import_id" --publishedVersionId "$version_id" --targetDate "$2"
+
+echo "------------------------------------------------------------------------"
+echo "END $0"
+echo "------------------------------------------------------------------------"

@@ -14,7 +14,7 @@ resource "aws_cloudwatch_event_rule" "nutrition" {
     }
   })
 
-  depends_on = [aws_s3_bucket_notification.eventbridge, aws_s3_bucket_versioning.app_data]
+  depends_on = [aws_s3_bucket_notification.eventbridge]
 }
 
 resource "aws_iam_role" "nutrition_events" {

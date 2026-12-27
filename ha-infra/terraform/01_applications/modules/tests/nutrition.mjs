@@ -21,10 +21,9 @@ const states = workflow.States;
 const bucket = "test-app-data";
 const file = "20260327-mxt_kagsei-mext-000029402_02.xlsx";
 const key = "foods/import/20261222/" + file;
-const version = "old.1+/=_~-";
 const event = {
   source: "aws.s3", account: "123456789012", "detail-type": "Object Created", id: "event-123",
-  detail: { bucket: { name: bucket }, object: { key, "version-id": version } },
+  detail: { bucket: { name: bucket }, object: { key } },
 };
 assert.deepEqual(rule, {
   source: [event.source], account: [event.account], "detail-type": [event["detail-type"]],
@@ -50,18 +49,30 @@ function allowedS3(address) {
 }
 const inputArn = "arn:aws:s3:::" + bucket + "/foods/import/????????/" + file;
 const resultArn = "arn:aws:s3:::" + bucket + "/foods/results/*.json";
-const outputArn = "arn:aws:s3:::" + bucket + "/analysis/????????/foods/*";
+const outputKeys = [
+  "food_category.csv.gz", "food.csv.gz", "nutrient.csv.gz", "food_nutrition.csv.gz",
+].map(name => "analysis/????????/" + name);
+const arn = key => "arn:aws:s3:::" + bucket + "/" + key;
+const outputArn = outputKeys.map(arn);
 assert.deepEqual(allowedS3("aws_iam_role_policy.nutrition_upload[0]"), [["s3:PutObject", inputArn]]);
 assert.deepEqual(allowedS3("aws_iam_role_policy.nutrition_task[0]"),
-  [["s3:GetObjectVersion", inputArn], ["s3:PutObject", resultArn]]);
+  [["s3:GetObject", inputArn], ["s3:PutObject", resultArn]]);
 assert.deepEqual(allowedS3("aws_iam_role_policy.nutrition_workflow[0]"), [["s3:GetObject", resultArn]]);
 const exportPolicy = "aws_iam_policy.nutrition_export[0]";
 assert.deepEqual(allowedS3(exportPolicy), [
   ["s3:ListBucket", "arn:aws:s3:::" + bucket], ["s3:GetObject", outputArn],
-  ["s3:PutObject", outputArn], ["s3:PutObject", outputArn + ".csv.gz"],
+  ["s3:PutObject", outputArn], ["s3:PutObject", outputArn],
 ]);
 const grants = JSON.parse(resources.get(exportPolicy).policy).Statement;
-assert.equal(grants[0].Condition.StringLike["s3:prefix"], "analysis/????????/foods/*");
+assert.deepEqual(grants[0].Condition.StringLike["s3:prefix"], outputKeys);
+assert.deepEqual(grants[4].Condition.StringLike["kms:EncryptionContext:aws:s3:arn"], outputArn);
+assert.ok(resources.get(exportPolicy).policy.length <= 6144);
+for (const role of ["batch", "root"]) {
+  const policy = resources.get('aws_iam_role_policy.protect_nutrition["' + role + '"]');
+  const [deny] = JSON.parse(policy.policy).Statement;
+  assert.equal(deny.Effect, "Deny");
+  assert.deepEqual(deny.Resource, [arn("foods/*"), arn("analysis/????????/foods/*"), ...outputArn]);
+}
 assert.equal(grants[2].Condition.StringEquals["s3:if-none-match"], "*");
 assert.equal(grants[3].Condition.Null["s3:if-match"], "false");
 
@@ -98,6 +109,7 @@ const withObject = changes => ({ ...event, detail: { ...event.detail, object: { 
 for (const other of [
   key + ".tmp", key.replace(".xlsx", ".xls"), key.replace("xlsx", "XLSX"), key.replace(file, "~$" + file),
   key.replace(file, "details.xlsx"), key.replace(file, "sub/" + file), key.replace("import/", "import//"),
+  "analysis/20261222/food.csv.gz", "analysis/20261222/food_category.csv.gz",
   "analysis/20261222/foods/1/2/" + file, "foods/results/request.json", "monthly/healthinfo/year=2026/test.csv.gz",
   ...["20260229", "21000229", "20260431", "20261601", "20260001", "00000101", "20260100", "1234", "2026abcd"]
     .map(d => key.replace("20261222", d)),
@@ -106,9 +118,6 @@ for (const other of [
   { account: "000000000000" }, { source: "other" }, { "detail-type": "Object Deleted" },
   { detail: { ...event.detail, bucket: { name: "elsewhere" } } },
 ]) assert.equal((await prepare({ ...event, ...other })).entry, "Ignored");
-for (const value of [undefined, null, "", "null", "NULL", 3, "v,other", "a".repeat(1025)]) {
-  assert.equal((await prepare(withObject({ "version-id": value }))).entry, "InvalidEvent");
-}
 assert.equal((await prepare({ ...event, id: "" })).entry, "InvalidEvent");
 assert.equal((await prepare({ ...event, retryOf: "0" })).entry, "InvalidEvent");
 for (const date of ["20280229", "20000229", "20260101", "20260430", "20261231"]) {
@@ -117,15 +126,22 @@ for (const date of ["20280229", "20000229", "20260101", "20260430", "20261231"])
   assert.equal(input.vars.targetDate, date);
 }
 const first = await prepare(event);
+assert.equal(first.entry, "RunImport");
+for (const value of ["old.1+/=_~-", null, "", "null", "NULL", 3, "v,other", "a".repeat(1025)]) {
+  const versioned = await prepare(withObject({ "version-id": value }));
+  assert.equal(versioned.entry, "RunImport");
+  assert.deepEqual(versioned.args.slice(4), first.args.slice(4));
+}
 const duplicate = await prepare(event);
 assert.notEqual(first.vars.requestId, duplicate.vars.requestId);
 assert.deepEqual(first.args.slice(4), duplicate.args.slice(4));
-assert.equal((await prepare(withObject({ "version-id": "new" }))).args[6], "versionId=new");
+assert(!JSON.stringify(states).includes("version-id"));
+assert.equal(resources.has("aws_s3_bucket_versioning.app_data[0]"), false);
 assert.equal((await prepare({ ...event, retryOf: "17" })).args.at(-1), "retryOf=17");
 const { requestId } = first.vars;
 assert.deepEqual(first.args, [
   "--spring.batch.job.name=nutritionImportBatchJob", "run.id=" + requestId, "targetDate=20261222",
-  "requestId=" + requestId, "bucketName=" + bucket, "objectKey=" + key, "versionId=" + version, "eventId=event-123",
+  "requestId=" + requestId, "bucketName=" + bucket, "objectKey=" + key, "eventId=event-123",
 ]);
 assert.equal(await evaluate(states.ReadReceipt.Arguments.Key, null, first.vars), "foods/results/" + requestId + ".json");
 
@@ -186,8 +202,10 @@ assert.deepEqual(await evaluate(output.Command, resend, manualVars), [
 for (const bad of ["0", "-2", "41,other", "1.5", 1, ["41"]]) {
   assert.equal(await choose("CheckObject", { exportImportId: bad }), "Ignored");
 }
-assert.equal(await choose("CheckObject", { ...withObject({ key: "analysis/20261222/foods/7/41/_SUCCESS.json" }),
-  exportImportId: "41" }), "Ignored");
+for (const csv of ["food_nutrition.csv.gz", "nutrient.csv.gz"]) {
+  assert.equal(await choose("CheckObject", { ...withObject({ key: "analysis/20261222/" + csv }),
+    exportImportId: "41" }), "Ignored");
+}
 const exportTask = { ...task, Containers: [{ Name: output.Name, ExitCode: 0 }] };
 const exportExit = result => evaluate(states.RunExport.Output, published, first.vars, { result });
 assert.equal(await choose(states.RunExport.Next, await exportExit(exportTask)), "Exported");

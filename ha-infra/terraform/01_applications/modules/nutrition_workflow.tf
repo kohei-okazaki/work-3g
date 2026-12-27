@@ -95,11 +95,8 @@ resource "aws_sfn_state_machine" "nutrition" {
         Choices = [{
           Condition = trimspace(<<-JSONATA
             {% (
-              $v := $states.input.detail.object.`version-id`;
               $id := $states.input.id;
               $retry := $states.input.retryOf;
-              $type($v) = 'string' and $lowercase($v) != 'null' and
-              $exists($match($v, /^[a-zA-Z0-9._+=\/~\-]{1,1024}$/)) and
               $type($id) = 'string' and $exists($match($id, /^[a-zA-Z0-9_-]{1,128}$/)) and
               ($not($exists($retry)) or ($type($retry) = 'string' and $exists($match($retry, /^[1-9][0-9]{0,17}$/))))
             ) %}
@@ -132,7 +129,6 @@ resource "aws_sfn_state_machine" "nutrition" {
                     'run.id=' & $requestId, 'targetDate=' & $targetDate, 'requestId=' & $requestId,
                     'bucketName=' & $event.detail.bucket.name,
                     'objectKey=' & $event.detail.object.key,
-                    'versionId=' & $event.detail.object.`version-id`,
                     'eventId=' & $event.id
                   ];
                   $exists($event.retryOf) ? $append($args, 'retryOf=' & $event.retryOf) : $args

@@ -66,10 +66,10 @@ public class FoodMapperTest {
         }
     }
 
-    /** 採番先、実行ID、S3版と成分表の版、配置日と更新日の混同を防ぐ。 */
+    /** 採番先、実行ID、取得元と成分表の版、配置日と更新日の混同を防ぐ。 */
     @Test
     void bindsSourceAndEditionSeparately() {
-        var history = new FoodImportHistory("request", 3L, 2L, "event", "bucket", "key", "s3-1", "name", DAY);
+        var history = new FoodImportHistory("request", 3L, 2L, "event", "bucket", "key", "name", DAY);
         var version = new FoodVersion(7L, "版", "2023-04", DAY.minusDays(1), DAY, 2,
                 "出典", "url", "layout", "備考");
         generated(FoodImportHistoryMapper.class, "importId");
@@ -77,7 +77,7 @@ public class FoodMapperTest {
         assertNull(history.getImportId());
         assertNull(version.getVersionId());
         bindings(FoodImportHistoryMapper.class, "insert", history,
-                "request", 3L, 2L, "event", "bucket", "key", "s3-1", "name", DAY);
+                "request", 3L, 2L, "event", "bucket", "key", "name", DAY);
         bindings(FoodVersionMapper.class, "insert", Map.of("version", version, "generation", 13L),
                 7L, 13L, "版", "2023-04", DAY.minusDays(1), DAY, 2, "出典", "url", "layout", "備考");
         history.setImportId(7L);
@@ -139,8 +139,10 @@ public class FoodMapperTest {
     /** 取込の成功行だけをロックし、全マスタで版指定と一意な出力順を維持する。 */
     @Test
     void exportsOnlyTheRequestedVersion() {
-        String lock = bindings(FoodImportHistoryMapper.class, "lockPublished", Map.of("importId", 42L), 42L);
-        assertTrue(lock.endsWith("WHERE IMPORT_ID = ? AND IMPORT_STATUS = 'PUBLISHED' FOR UPDATE"));
+        String lock = bindings(FoodImportHistoryMapper.class, "lockExportDate", Map.of("importId", 42L), 42L);
+        assertTrue(lock.contains("H.TARGET_DATE = T.TARGET_DATE"));
+        assertTrue(lock.contains("T.IMPORT_ID = ? AND T.IMPORT_STATUS = 'PUBLISHED' AND H.IMPORT_STATUS = 'PUBLISHED'"));
+        assertTrue(lock.endsWith("ORDER BY V.START_GENERATION LIMIT 1 ) FOR UPDATE"));
         var version = Map.of("versionId", 7L);
         assertTrue(bindings(FoodCategoryMtMapper.class, "findByVersion", version, 7L)
                 .endsWith("WHERE VERSION_ID = ? ORDER BY CATEGORY_CODE ASC"));

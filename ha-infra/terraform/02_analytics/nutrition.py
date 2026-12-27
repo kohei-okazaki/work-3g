@@ -1,10 +1,8 @@
-"""3.13 の完了ファイル単位で食品マスタを読み込む。月次の Glue テーブルとは分離する。"""
+"""3.13 の圧縮 CSV 4表から指定した版の食品マスタを読み込む。月次の Glue テーブルとは分離する。"""
 
 import csv
 import gzip
-import hashlib
 import io
-import json
 import re
 from collections.abc import Callable, Iterable
 from datetime import date
@@ -28,10 +26,8 @@ TABLES = {
 Table = dict[tuple[str, ...], dict[str, str]]
 
 
-def _table(name: str, content: bytes, entry: dict, version: int) -> Table:
-    """gzip のまま照合し、引用符内改行を保持して論理行を数える。"""
-    if hashlib.sha256(content).hexdigest() != entry["sha256"]:
-        raise ValueError("圧縮ファイルのチェックサムが一致しません")
+def _table(name: str, content: bytes, version: int) -> Table:
+    """引用符内の改行を保持して各行の列構成・版・主キーを照合する。"""
     header, key_size = TABLES[name]
     columns = header.split(",")
     rows = {}
@@ -46,15 +42,15 @@ def _table(name: str, content: bytes, entry: dict, version: int) -> Table:
             if not all(key) or key in rows:
                 raise ValueError("主キーの欠落または重複です")
             rows[key] = dict(zip(columns, row, strict=True))
-    if not rows or type(entry["rows"]) is not int or entry["rows"] != len(rows):
-        raise ValueError("行数が一致しません")
+    if not rows:
+        raise ValueError("データ行がありません")
     return rows
 
 
 def load_releases(
     read: Callable[[str], bytes], targets: Iterable[tuple[str, int, int]]
 ) -> dict[int, dict[str, Table]]:
-    """指定された配置日・公開版 ID・取込 ID を検証し、全表が揃った版を一度ずつ返す。"""
+    """指定した版の4表だけを返す。取込 ID は同じ版の重複指定の照合に使う。"""
     versions = {}
     results = {}
     for day, version, import_id in targets:
@@ -67,24 +63,10 @@ def load_releases(
             if versions[version] != (day, import_id):
                 raise ValueError("同じ版に異なる取込が指定されました")
             continue
-        prefix = f"analysis/{day}/foods/{version}/{import_id}/"
-        manifest = json.loads(read(prefix + "_SUCCESS.json"))
-        if (
-            manifest["targetDate"] != day
-            or type(manifest["publishedVersionId"]) is not int
-            or manifest["publishedVersionId"] != version
-            or type(manifest["importId"]) is not int
-            or manifest["importId"] != import_id
-        ):
-            raise ValueError("完了ファイルの対象が一致しません")
-        # 外部入力に含まれる任意のパスは開かない。
-        files = {item["key"]: item for item in manifest["files"]}
-        keys = {name: prefix + name + ".csv.gz" for name in TABLES}
-        if len(manifest["files"]) != len(TABLES) or set(files) != set(keys.values()):
-            raise ValueError("完了ファイルのキーが一致しません")
+        prefix = f"analysis/{day}/"
         tables = {
-            name: _table(name, read(key), files[key], version)
-            for name, key in keys.items()
+            name: _table(name, read(prefix + name + ".csv.gz"), version)
+            for name in TABLES
         }
         foods, nutrients = tables["food"], tables["nutrient"]
         if any(

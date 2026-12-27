@@ -1,6 +1,29 @@
 #!/usr/bin/env bash
-# 取込IDだけで版と配置日を復元する。JobSet は両方を指定して元の取込と照合する。
+
+# ----------------------------------------------------------------------------------------
+# 栄養情報ファイル連携バッチ
+#
+# 概要：取込IDに対応する公開済みの食品マスタ4表を分析用のCSVファイルに出力し、gzipで圧縮する。
+#       圧縮した4ファイルを取込と同じS3バケットに保存し、転送した内容を照合する。
+#
+# 引数：[local|s3] --importId ID [--publishedVersionId ID --targetDate YYYYMMDD]
+#       local（既定）はDocker Compose、s3はdev環境で起動する。
+#       --importIdには成功した取込処理のIDを指定する。
+#       公開版IDと原本の配置日は組で指定する。省略時は取込履歴から取得する。
+#
+# input: MySQL.FOOD_IMPORT_HISTORY, FOOD_VERSION
+#        MySQL.FOOD_CATEGORY_MT, FOOD_MT, NUTRIENT_MT, FOOD_NUTRITION_MT
+#
+# output: S3.analysis/YYYYMMDD/（取込と同じバケット、原本の配置日）
+#         food_category.csv.gz, food.csv.gz, nutrient.csv.gz, food_nutrition.csv.gz
+#         同じ配置日の再実行では、退避せずに同じキーのファイルを上書きする。
+# ----------------------------------------------------------------------------------------
 set -eu
+
+echo "------------------------------------------------------------------------"
+echo "START $0"
+echo "------------------------------------------------------------------------"
+
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 . "$SCRIPT_DIR/common.sh"
 
@@ -23,9 +46,10 @@ if [[ $mode == s3 ]]; then
   [[ ${SPRING_PROFILES_ACTIVE:-} == dev ]] || usage
   exec java -jar "${NUTRITION_BATCH_JAR:-/work/batch-1.0.0.jar}" "${args[@]}"
 fi
-output_dir="${NUTRITION_OUTPUT_DIR:-$BASE_DIR/target/nutrition/output}"
-mkdir -p -- "$output_dir"
-output_dir=$(realpath -e -- "$output_dir")
 cd "$BASE_DIR"
 exec docker compose --project-directory "$BASE_DIR" -f "$BASE_DIR/$DOCKER_DIR/docker-compose.yml" \
-  run --rm -v "$output_dir:/output" ha-batch "${args[@]}"
+  run --rm ha-batch "${args[@]}"
+
+echo "------------------------------------------------------------------------"
+echo "END $0"
+echo "------------------------------------------------------------------------"

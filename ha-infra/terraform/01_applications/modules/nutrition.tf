@@ -1,11 +1,14 @@
 # 取込は分析基盤を作らない日にも実行する。3.12 の承認名を追加する際はここも更新する。
 locals {
-  nutrition_count            = var.nutrition_import == null ? 0 : 1
-  nutrition_name             = "${local.resource_prefix}-nutrition"
-  nutrition_file             = "20260327-mxt_kagsei-mext-000029402_02.xlsx"
-  nutrition_input            = "foods/import/????????/${local.nutrition_file}"
-  nutrition_results          = "foods/results/*.json"
-  nutrition_output           = "analysis/????????/foods/*"
+  nutrition_count   = var.nutrition_import == null ? 0 : 1
+  nutrition_name    = "${local.resource_prefix}-nutrition"
+  nutrition_file    = "20260327-mxt_kagsei-mext-000029402_02.xlsx"
+  nutrition_input   = "foods/import/????????/${local.nutrition_file}"
+  nutrition_results = "foods/results/*.json"
+  nutrition_output = [
+    for name in ["food_category.csv.gz", "food.csv.gz", "nutrient.csv.gz", "food_nutrition.csv.gz"] :
+    "analysis/????????/${name}"
+  ]
   nutrition_container        = "NutritionImportContainer"
   nutrition_export_container = "NutritionExportContainer"
   nutrition_region_account   = "${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}"
@@ -136,9 +139,13 @@ resource "aws_iam_role_policy" "protect_nutrition" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Effect   = "Deny"
-      Action   = ["s3:GetObject*", "s3:PutObject*", "s3:DeleteObject*"]
-      Resource = ["${aws_s3_bucket.app_data.arn}/foods/*", "${aws_s3_bucket.app_data.arn}/${local.nutrition_output}"]
+      Effect = "Deny"
+      Action = ["s3:GetObject*", "s3:PutObject*", "s3:DeleteObject*"]
+      # 移行前のディレクトリも通常タスクからは引き続き保護する。
+      Resource = concat([
+        "${aws_s3_bucket.app_data.arn}/foods/*",
+        "${aws_s3_bucket.app_data.arn}/analysis/????????/foods/*",
+      ], local.nutrition_objects.output)
     }]
   })
 }
@@ -148,7 +155,7 @@ locals {
   nutrition_objects = {
     input   = "${aws_s3_bucket.app_data.arn}/${local.nutrition_input}"
     results = "${aws_s3_bucket.app_data.arn}/${local.nutrition_results}"
-    output  = "${aws_s3_bucket.app_data.arn}/${local.nutrition_output}"
+    output  = [for key in local.nutrition_output : "${aws_s3_bucket.app_data.arn}/${key}"]
   }
   nutrition_kms = {
     for name, arn in local.nutrition_objects : name => {
@@ -182,7 +189,7 @@ resource "aws_iam_role_policy" "nutrition_upload" {
     ]
   })
 
-  # 版管理や宛先の準備中にアップロード可能な期間を作らない。
+  # イベント配信先の準備中にアップロード可能な期間を作らない。
   depends_on = [
     aws_cloudwatch_event_target.nutrition,
     aws_cloudwatch_metric_alarm.nutrition,
@@ -199,7 +206,7 @@ resource "aws_iam_role_policy" "nutrition_task" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      { Effect = "Allow", Action = "s3:GetObjectVersion", Resource = local.nutrition_objects.input },
+      { Effect = "Allow", Action = "s3:GetObject", Resource = local.nutrition_objects.input },
       merge(local.nutrition_kms.input, { Action = "kms:Decrypt" }),
       {
         Effect    = "Allow"
@@ -212,7 +219,7 @@ resource "aws_iam_role_policy" "nutrition_task" {
   })
 }
 
-# 一覧を食品キーに限定し、完了ファイルは新規作成、CSV の修復は照合済み ETag の場合だけ許す。
+# 一覧を食品キーに限定し、4表の上書きは照合済み ETag の場合だけ許す。
 resource "aws_iam_policy" "nutrition_export" {
   count = local.nutrition_count
   name  = "${local.nutrition_name}-export"
@@ -235,7 +242,7 @@ resource "aws_iam_policy" "nutrition_export" {
       {
         Effect    = "Allow"
         Action    = "s3:PutObject"
-        Resource  = "${local.nutrition_objects.output}.csv.gz"
+        Resource  = local.nutrition_objects.output
         Condition = { Null = { "s3:if-match" = "false" } }
       },
       merge(local.nutrition_kms.output, { Action = ["kms:GenerateDataKey", "kms:Decrypt"] }),

@@ -40,10 +40,7 @@ logging:
     jp.co.ha.db.mapper.FoodVersionMapper: WARN
     jp.co.ha.db.mapper.NutrientMtMapper: WARN
 ha-batch:
-  nutrition-export:
-    output-dir: /output
   nutrition-import:
-    input-dir: /input
     result-dir: /results
     # 表示用の出典。ジョブは公開サイトに接続しない。
     source-url: https://www.mext.go.jp/a_menu/syokuhinseibun/mext_00001.html

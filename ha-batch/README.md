@@ -15,36 +15,42 @@ dev の単発起動には最新の `batch_run_command` を使います。[内部
 
 ## 栄養情報JobSet と分析出力
 
-通常は [JobSet](docker/nutrition_jobset.sh) を使う。local は下記の取込と同じ Compose 環境・原本を準備し、WSL の Bash と Python 3 でリポジトリルートから起動する。入力ディレクトリは `NUTRITION_INPUT_DIR`、結果は `NUTRITION_RESULT_DIR`、分析出力は `NUTRITION_OUTPUT_DIR` で個別に指定できる。ホスト上の専用ディレクトリの絶対パスを使う。
+通常は [JobSet](docker/nutrition_jobset.sh) を使う。WSL のリポジトリルートで [Compose の準備と S3 原本の配置](../ha-tools/docker/README.md#栄養情報の原本を-s3-に配置する) を行い、[DB 移行](../ha-db/README.md#マイグレーション)が V1.0.15 まで完了したことを確認する。Bash と Python 3 を使う。local は Docker MySQL に登録し、取込結果の JSON をホストに出力する。`NUTRITION_RESULT_DIR` で結果ディレクトリの絶対パスを指定できる。分析用 CSV 4種は local・dev とも原本と同じ S3 バケットの `analysis/YYYYMMDD/` 直下に保存する。日付は原本の配置日を使う。
 
 ```bash
 docker compose --project-directory "$PWD" -f ha-tools/docker/docker-compose.yml build ha-batch
-bash ha-batch/docker/nutrition_jobset.sh local 20261222 example-01 "$PWD/target/nutrition/input/main.xlsx"
+OBJECT_KEY=foods/import/20261222/20260327-mxt_kagsei-mext-000029402_02.xlsx
+bash ha-batch/docker/nutrition_jobset.sh local 20261222 example-01 "$OBJECT_KEY"
 cat target/nutrition/results/example-01.json
 ```
 
 取込の正常終了と同じ要求 ID・配置日の `PUBLISHED` が揃った時だけ [出力シェル](docker/nutrition_export.sh)が `nutritionExportBatchJob` を実行する。重複は出力せず0、失敗は非0。新しい要求 ID を毎回使う。取込単独の手順は公開前の検証や切り分けに使い、同じ原本を再配置しても出力は始まらない。
 
-公開後に失敗した場合は、DB の成功履歴と実行終了を確認して **成功した取込 ID** だけを指定する。例は取込 ID 41、版 ID 7。既定の出力先は `target/nutrition/output/`（コンテナの `/output`）。完了済みなら照合のみを行う。
+公開後に失敗した場合は、DB の成功履歴と実行終了を確認して **成功した取込 ID** だけを指定する。例は取込 ID 41。配置日ごとに `food.csv.gz` などの 圧縮 CSV 4種だけを同じキーで上書きし、退避ファイルは作らない。内容が同じ場合は照合のみで終了する。**過去の取込 ID を再送した場合も、その日の分析ファイルが指定した版に置き換わる。** DB の公開版は変わらない。
 
 ```bash
 bash ha-batch/docker/nutrition_export.sh --importId 41
-cat target/nutrition/output/analysis/20261222/foods/7/41/_SUCCESS.json
+aws s3 cp s3://healthinfo-app-local/analysis/20261222/food.csv.gz - | gzip -t
 ```
 
 [列と分析側の読取例](../ha-docs/content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md)・[dev の受付と再送](../ha-infra/terraform/README.md#食品取込の再実行)を参照。dev では Step Functions が専用 ECS タスクに引数を渡す。日次・月次の JobSet は変更しない。
 
 ## 栄養情報取込バッチ
 
-[起動シェル](docker/nutrition_import.sh)で `nutritionImportBatchJob` を実行する。local は [Compose の準備](../ha-tools/docker/README.md)後にリポジトリルートから起動する。未編集の承認済み Excel を入力専用の `target/nutrition/input/` に置く。ファイル名は変更可能。例の配置日と実行 ID は起動ごとに指定する。
+[起動シェル](docker/nutrition_import.sh)で `nutritionImportBatchJob` を実行する。local の引数は JobSet・単独取込ともに `local targetDate requestId objectKey [retryOf]`。バケットは [common-local.yml](../ha-common/src/main/resources/common-local.yml) の `aws.s3.backet` を使う。[配置先を確認](../ha-tools/docker/README.md#栄養情報の原本を-s3-に配置する)し、配置日直下の承認済みファイル名を指定する。両環境で取得時点の内容を読み、取得できなければ停止する。S3 のバージョニング設定は問わない。
 
 ```bash
 docker compose --project-directory "$PWD" -f ha-tools/docker/docker-compose.yml build ha-batch
-bash ha-batch/docker/nutrition_import.sh local 20261222 example-01 "$PWD/target/nutrition/input/main.xlsx"
-cat target/nutrition/results/example-01.json
+OBJECT_KEY=foods/import/20261222/20260327-mxt_kagsei-mext-000029402_02.xlsx
+bash ha-batch/docker/nutrition_import.sh local 20261222 example-02 "$OBJECT_KEY"
+cat target/nutrition/results/example-02.json
 ```
 
-初回公開は `PUBLISHED`、既に公開した内容は `DUPLICATE` で終了値0。失敗時は非0、ローカルのロック競合は50。結果が欠けた場合は [3.12 の照会 SQL と再開手順](../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#結果と再開)で成功済みかを確認する。[dev の S3 指定版取得と引数](../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#dev-の起動例)は、[食品用タスクと起動設定](../ha-infra/terraform/README.md#食品成分表の自動取込)を使う。通常の Batch タスクには原本の版指定読取と結果書込を許可しない。Step Functions は取込の終了値と実行別 JSON を照合する。[失敗の分類と再実行](../ha-docs/content/03_design/03_batch/設計書_3.11.栄養情報JobSet.md#停止・通知・復旧)を参照。
+dev の手動実行は専用タスクと同じ接続・権限を用意し、`SPRING_PROFILES_ACTIVE=dev bash ha-batch/docker/nutrition_import.sh s3 20261222 example-02 "$OBJECT_KEY"` を使う。任意の第5引数は両モードとも `retryOf`。配置イベントの `eventId` と `bucketName` は Step Functions が直接 Java に渡す。
+
+未公開で失敗した場合は原因解消後、同じキー、新しい要求 ID と元の取込 ID で再実行する。例は `bash ha-batch/docker/nutrition_jobset.sh local 20261222 example-03 "$OBJECT_KEY" 40`。上書き後は修正後の原本を検証する。公開済みなら出力だけを再実行する。
+
+初回公開は `PUBLISHED`、既に公開した内容は `DUPLICATE` で終了値0。失敗時は非0、ローカルのロック競合は50。結果が欠けた場合は [3.12 の照会 SQL と再開手順](../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#結果と再開)で成功済みかを確認する。[dev の S3 取得と引数](../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#dev-の起動例)は、[食品用タスクと起動設定](../ha-infra/terraform/README.md#食品成分表の自動取込)を使う。通常の Batch タスクには原本の読取と結果書込を許可しない。Step Functions は取込の終了値と実行別 JSON を照合する。[失敗の分類と再実行](../ha-docs/content/03_design/03_batch/設計書_3.11.栄養情報JobSet.md#停止・通知・復旧)を参照。
 
 [合成ブックでの結合テスト](src/test/java/jp/co/ha/batch/nutrition/NutritionImportMySqlTest.java)は Docker 上の専用 MySQL で動く。開発 DB と AWS は使用しない。
 
@@ -69,7 +75,7 @@ python3 -B -m unittest discover -s ha-infra/terraform/02_analytics
 mvn -f ha-pom/pom.xml -pl :ha-batch -am -Dtest=FoodTableOriginalIT -Dsurefire.failIfNoSpecifiedTests=false "-Dfood.table.path=$HOME/Downloads/20260327-mxt_kagsei-mext-000029402_02.xlsx" -DargLine=-Xmx128m test
 ```
 
-公開と終了値までの[原本検証](src/test/java/jp/co/ha/batch/nutrition/NutritionImportOriginalIT.java)では、現在のコードで JAR を作成し、専用 MySQL に接続する。原本の初回取込、4表の出力、再投入、重複 ID の出力拒否、ファイル不在の順に別プロセスで起動する。元の版と DB 件数、圧縮ファイルのチェックサム、推定値と単位を照合する。
+公開と終了値までの[原本検証](src/test/java/jp/co/ha/batch/nutrition/NutritionImportOriginalIT.java)では、現在のコードで JAR を作成し、専用 MySQL とループバック上の模擬 S3 に接続する。下記のファイルパスは試験サーバーの応答用で、バッチ本体はキーを指定して HTTP で取得する。原本の初回取込、同じ模擬バケットへの圧縮 CSV 4種だけの出力、再投入、重複 ID の出力拒否、オブジェクト不在の順に別プロセスで起動する。元の版と DB 件数、4ファイルのキー・列・行数、推定値と単位を照合する。
 
 ```bash
 mvn -f ha-pom/pom.xml -pl :ha-batch -am package -DskipTests

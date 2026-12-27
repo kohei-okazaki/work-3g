@@ -117,7 +117,7 @@ Java 側の変更は [DB 開発規約](../.agents/guidelines/database.md)、[Map
 | [db/others](./db/others/) | DB・ユーザの初期構築SQL、削除SQL、テーブル定義参照SQL。 |
 
 SQL生成ツールは [ha-tools/db](../ha-tools/db/) で管理する。
-[食品成分表の7表](../ha-db/src/main/resources/db/migration/V1.0.11__food_master.sql)、[食事の4表](../ha-db/src/main/resources/db/migration/V1.0.13__meal.sql)、[栄養摂取目標](../ha-db/src/main/resources/db/migration/V1.0.14__nutrition_goal.sql) の複合主キー・外部キー・CHECK 制約・式を使った一意索引は、[DDL テンプレート](../ha-tools/db/templates/ddl_template.sql.j2) だけでは再現できない。再生成時は Flyway の定義と照合し、`npm --prefix ha-docs test` でテーブル別 DDL と初期行の一致を確認する。
+[食品成分表の7表](../ha-db/src/main/resources/db/migration/V1.0.11__food_master.sql)、[食事の4表](../ha-db/src/main/resources/db/migration/V1.0.13__meal.sql)、[栄養摂取目標](../ha-db/src/main/resources/db/migration/V1.0.14__nutrition_goal.sql) と[取込履歴の列削除と制約変更](../ha-db/src/main/resources/db/migration/V1.0.15__food_import_source.sql) の複合主キー・外部キー・CHECK 制約・式を使った一意索引は、[DDL テンプレート](../ha-tools/db/templates/ddl_template.sql.j2) だけでは再現できない。再生成時は Flyway の定義と照合し、`npm --prefix ha-docs test` でテーブル別 DDL と初期行の一致を確認する。
 
 Flywayが適用するマイグレーションSQLは [ha-db/src/main/resources/db/migration](../ha-db/src/main/resources/db/migration/) で管理し、`classpath:/db/migration`から読み込む。
 

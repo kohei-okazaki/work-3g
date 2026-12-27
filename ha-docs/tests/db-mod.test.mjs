@@ -70,7 +70,16 @@ test('食品の7表と公開管理の初期行が Flyway と一致する', async
     const { state } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
     const migration = await readFile(new URL(
         '../../ha-db/src/main/resources/db/migration/V1.0.11__food_master.sql', import.meta.url), 'utf8');
-    await assertTableDefinitions(state().tables, migration, [
+    const change = await readFile(new URL(
+        '../../ha-db/src/main/resources/db/migration/V1.0.15__food_import_source.sql', import.meta.url), 'utf8');
+    const constraint = change.match(/ALTER TABLE FOOD_IMPORT_HISTORY\s+DROP CHECK FOOD_IMPORT_HISTORY_chk_2,\s+DROP COLUMN S3_VERSION_ID,\s+ADD (CONSTRAINT CK_FOOD_IMPORT_SOURCE CHECK [^;]+);/);
+    assert.ok(constraint);
+    const updated = migration
+        .replace(/^  S3_VERSION_ID [^\n]+\n/m, '')
+        .replace(/CHECK \(\(BUCKET_NAME IS NULL[^;]+?(?=,\s+CHECK \(SHA256)/, constraint[1]);
+    assert.doesNotMatch(updated, /S3_VERSION_ID/);
+    assert.ok(updated.includes(constraint[1]));
+    await assertTableDefinitions(state().tables, updated, [
         'FOOD_IMPORT_HISTORY', 'FOOD_VERSION', 'FOOD_PUBLICATION', 'FOOD_CATEGORY_MT',
         'FOOD_MT', 'NUTRIENT_MT', 'FOOD_NUTRITION_MT',
     ]);

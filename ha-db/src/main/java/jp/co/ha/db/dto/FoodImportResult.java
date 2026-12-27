@@ -17,11 +17,9 @@ import java.time.LocalDateTime;
  * @param eventId
  *     配置イベントID。手動時は未指定
  * @param bucketName
- *     S3バケット名。ローカルでは未指定
+ *     S3バケット名。旧ローカル履歴では未指定
  * @param objectKey
- *     S3キー。ローカルでは未指定
- * @param s3VersionId
- *     S3バージョンID。ローカルでは未指定
+ *     S3キー。旧ローカル履歴では未指定
  * @param fileName
  *     取込ファイル名
  * @param targetDate
@@ -62,7 +60,7 @@ import java.time.LocalDateTime;
  */
 public record FoodImportResult(
         Long importId, String requestId, Long jobExecutionId, Long retryOf, String eventId,
-        String bucketName, String objectKey, String s3VersionId, String fileName,
+        String bucketName, String objectKey, String fileName,
         LocalDate targetDate, String sha256, LocalDateTime startedAt, LocalDateTime endedAt,
         String importStatus, int readCount, int insertCount, int updateCount, int skipCount,
         int errorCount, int removedCount, int excludedCount, int fileSkipCount, String errorLocation,

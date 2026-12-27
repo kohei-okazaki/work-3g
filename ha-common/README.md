@@ -13,6 +13,14 @@
 
 一般利用者の回復メールは `AwsSesComponent.sendDashboardUserRecoveryMail` が [専用テンプレート](../ha-business/src/main/resources/templates/mail-templates/dashboard-user-recovery-template.ftl) を使用する。
 
+## S3 の操作
+
+[AwsS3Component](src/main/java/jp/co/ha/common/aws/AwsS3Component.java) は `AwsProperties#backet()` と `AwsAuthComponent` を使い、初回利用時にクライアントを作成して Spring 終了時に解放する。呼び出し元はキーの業務上の許可条件を検証する。
+
+- `getS3ObjectByKey(key, maxBytes)` はキーで現行オブジェクトを取得し、宣言サイズと実読込量を上限内で照合してストリームを閉じる。従来の `getS3ObjectByKey(key)` が返すストリームは呼び出し元で閉じる。
+- `findObjectETag` は指定キーに完全一致する現行版の ETag を返す。未存在だけが `null`。権限不足は例外として扱う。`matchesObject` は現行版の長さと内容を照合する。
+- `putObjectConditionally` は ETag が `null` なら新規限定、指定時は一致する場合にだけ更新する。メディアタイプを指定し、ACL は付けない。既存の `putFile` は従来の ACL を維持する。
+
 ## 外部 API のクエリ生成
 
 `BaseApi` は GET のリクエストクラスが宣言するフィールドを対象に、`@JsonProperty` の値をクエリ名とし、getter で読み取った値を送信する。`BaseEnum` は `getValue()` のコード値を使用し、その他の値は `toString()` で文字列化する。値が `null` の項目は省略し、空文字は `name=` として送信する。
