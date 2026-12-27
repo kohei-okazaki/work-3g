@@ -271,13 +271,25 @@ output "root_front_url" {
 output "nutrition_import" {
   description = "食品成分表の配置と失敗調査に使う識別子"
   value = var.nutrition_import == null ? null : {
-    enabled           = var.nutrition_import.enabled
-    bucket            = aws_s3_bucket.app_data.id
-    key_pattern       = local.nutrition_input
-    kms_key_arn       = aws_kms_key.app_data.arn
-    state_machine_arn = aws_sfn_state_machine.nutrition[0].arn
-    dlq_url           = aws_sqs_queue.nutrition_dlq[0].id
-    log_group         = aws_cloudwatch_log_group.nutrition[0].name
+    enabled             = var.nutrition_import.enabled
+    bucket              = aws_s3_bucket.app_data.id
+    key_pattern         = local.nutrition_input
+    kms_key_arn         = aws_kms_key.app_data.arn
+    schedule_arn        = aws_scheduler_schedule.nutrition[0].arn
+    schedule_expression = aws_scheduler_schedule.nutrition[0].schedule_expression
+    timezone            = aws_scheduler_schedule.nutrition[0].schedule_expression_timezone
+    cluster_arn         = aws_ecs_cluster.main.arn
+    import_task_arn     = aws_ecs_task_definition.nutrition[0].arn
+    export_task_arn     = aws_ecs_task_definition.nutrition_export[0].arn
+    network_configuration = {
+      awsvpcConfiguration = {
+        assignPublicIp = "ENABLED"
+        subnets        = aws_subnet.public[*].id
+        securityGroups = [aws_security_group.shared_db_client.id, aws_security_group.internal_app_client.id]
+      }
+    }
+    dlq_url   = aws_sqs_queue.nutrition_dlq[0].id
+    log_group = aws_cloudwatch_log_group.nutrition[0].name
   }
 }
 

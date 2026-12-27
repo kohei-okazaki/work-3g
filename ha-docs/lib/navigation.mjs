@@ -101,6 +101,10 @@ const selectedPages = [
     title: "テスト・品質検証", icon: "mdi-check-circle-outline",
     file: "verification.md", to: "/docs/operations/verification/", fromRoot: true,
   },
+  {
+    title: "食品成分表の更新・復旧手順", icon: "mdi-file-document-outline",
+    file: "food-import.md", to: "/docs/operations/food-import/", fromRoot: true,
+  },
 ].map(page => ({ ...page, parent: page.to }));
 
 export const contentEntries = [...entrances, ...selectedPages];
@@ -112,7 +116,7 @@ export function originalPath(page) {
 export const categories = [
   ...entrances,
   { ...selectedPages[0], title: "実装計画", description: "開発の目的・変更内容・検証計画" },
-  { ...selectedPages[1], title: "運用・開発", description: "テスト・品質検証・開発手順" },
+  { ...selectedPages[1], title: "運用・開発", description: "テスト・品質検証・食品成分表の更新と復旧" },
   { ...findDocument("/developlink"), description: "開発環境・関連サービスへのリンク" },
   { ...findDocument("/db"), description: "DB定義・テーブル一覧・SQL生成" },
   { ...findDocument("/wiki"), description: "プロジェクト構成・環境構築・開発ガイド" },

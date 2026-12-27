@@ -7,9 +7,8 @@ import static org.mockito.Mockito.*;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
@@ -23,7 +22,6 @@ import java.util.zip.GZIPInputStream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.parameters.JobParametersBuilder;
@@ -37,19 +35,22 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.mysql.MySQLContainer;
 
 import jp.co.ha.batch.Application;
-import jp.co.ha.batch.nutrition.NutritionImportTasklet.Receipt;
 import jp.co.ha.business.food.dto.FoodImportCheck;
+import jp.co.ha.business.food.dto.MealRecord;
+import jp.co.ha.business.food.dto.MealRecord.Input;
+import jp.co.ha.business.food.dto.MealRecord.Selection;
 import jp.co.ha.business.food.service.FoodExportService;
 import jp.co.ha.business.food.service.FoodImportService;
+import jp.co.ha.business.food.service.MealService;
 import jp.co.ha.common.aws.AwsProperties;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SystemProperties;
 import jp.co.ha.db.dto.FoodImportResult;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 合成した本表を実際のジョブで専用 MySQL に取り込み、履歴・公開版・受渡しを照合する。
@@ -71,9 +72,6 @@ public class NutritionImportMySqlTest {
     /** 認証方式と同じ環境設定 */
     @Autowired
     private SystemProperties system;
-    /** 試験専用の結果の置き場 */
-    @TempDir
-    Path directory;
     /** 実行履歴を管理する起動元 */
     @Autowired
     private JobOperator operator;
@@ -89,12 +87,12 @@ public class NutritionImportMySqlTest {
     /** 取込履歴をロックして成功した版を復元する処理 */
     @Autowired
     private FoodExportService exportService;
+    /** 版切替をまたぐ食事履歴の確認 */
+    @Autowired
+    private MealService mealService;
     /** 確定後の状態を検査する独立した接続 */
     @Autowired
     private JdbcTemplate jdbc;
-    /** 起動元と同じ JSON 形式の検証用 */
-    @Autowired
-    private JsonMapper json;
 
     /**
      * マイグレーションとアプリケーションを専用 DB に接続する。
@@ -139,6 +137,16 @@ public class NutritionImportMySqlTest {
         assertEquals(0, first.errorCount());
         assertEquals(106, details(first.versionId()));
         assertCurrent(first.versionId(), 1);
+        jdbc.update("""
+                INSERT INTO DASHBOARD_USER_INFO (SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, PASSWORD_EXPIRE,
+                    REG_DATE, UPDATE_DATE)
+                VALUES (7, UUID(), 'meal@example.invalid', '2099-01-01', NOW(), NOW())
+                """);
+        var input = new Input(LocalDate.of(2026, 12, 22), "LUNCH", null,
+                List.of(new Selection(null, "01001", first.versionId(), BigDecimal.valueOf(150))));
+        var saved = mealService.detail(7, mealService.create(7, input).mealId());
+        assertEquals("143 kcal", saved.totals().stream().filter(t -> "ENERC_KCAL".equals(t.code()))
+                .findFirst().orElseThrow().display());
 
         var objects = new ConcurrentHashMap<String, byte[]>();
         String daily = "analysis/20261222/healthinfo.csv.gz";
@@ -187,6 +195,14 @@ public class NutritionImportMySqlTest {
         assertEquals("FAILED", rejected.versionStatus());
         assertEquals(106, details(rejected.versionId()));
         assertCurrent(first.versionId(), 1);
+        assertEquals(saved, mealService.detail(7, saved.mealId()));
+
+        var layout = run("wrong-unit", book(sheet -> cell(sheet, "H11").setCellValue("mg")), 2, null);
+        assertEquals("FAILED", layout.importStatus());
+        assertTrue(layout.errorLocation().startsWith("表全体!H11"));
+        assertCurrent(first.versionId(), 1);
+        assertEquals(saved, mealService.detail(7, saved.mealId()));
+
         var retry = run("retry", correction, 2, rejected.importId());
         assertEquals("PUBLISHED", retry.importStatus());
         assertEquals(rejected.importId(), retry.retryOf());
@@ -226,6 +242,14 @@ public class NutritionImportMySqlTest {
         assertEquals("PREPARE", run("late", book(sheet -> cell(sheet, "G13").setCellValue("94")),
                 1, null).errorLocation());
         assertCurrent(retry.versionId(), 2);
+        var history = mealService.detail(7, saved.mealId());
+        assertEquals(saved.items(), history.items());
+        assertEquals(saved.totals(), history.totals());
+        assertEquals(first.versionId(), history.sources().getFirst().versionId());
+        assertEquals("144 kcal", mealService.reuse(7, saved.mealId(), input.date(), "DINNER")
+                .items().getFirst().nutrients().stream().filter(n -> "ENERC_KCAL".equals(n.code()))
+                .findFirst().orElseThrow().display());
+        assertArrayEquals(updated.get(details), objects.get(details));
 
         byte[] next = book(sheet -> cell(sheet, "B14").setCellValue("01003"));
         try (var executor = Executors.newFixedThreadPool(2)) {
@@ -271,12 +295,13 @@ public class NutritionImportMySqlTest {
                     List.of(automatic.getString("status"), manual.getString("status")).stream().sorted().toList());
         }
 
-        // 結果ファイルが存在する場合は上書きせず、公開と取込成功は確定済みのままにする。
-        Files.writeString(directory.resolve("handoff.json"), "existing");
+        // 同期実行した分析出力が失敗しても承認済みの版は公開されたままにする。
         var handoff = run("handoff", book(sheet -> cell(sheet, "D13").setCellValue("訂正食品")), 4, null);
         assertEquals("PUBLISHED", handoff.importStatus());
-        assertEquals("existing", Files.readString(directory.resolve("handoff.json")));
+        assertEquals("EXPORTED", export(handoff, "resend-handoff", destination, true, BatchStatus.COMPLETED)
+                .getString("status"));
         assertCurrent(handoff.versionId(), 4);
+        rehearseRecovery(first, handoff, saved);
     }
 
     /**
@@ -304,6 +329,66 @@ public class NutritionImportMySqlTest {
         assertEquals("SHA-256", unknown.errorLocation());
         assertNotNull(unknown.sha256());
         assertNull(unknown.versionId());
+    }
+
+    /**
+     * 定時実行で前日分が未配置なら取込 ID を採番せず、出力も起動しない。
+     *
+     * @throws Exception
+     *     試験ジョブの準備・実行に失敗した場合
+     */
+    @Test
+    void completesScheduledRunWithoutInput() throws Exception {
+        var output = spy(exportFiles(new ConcurrentHashMap<>()));
+        var parameters = new JobParametersBuilder().addString("run.id", "absent").addString("requestId", "absent")
+                .addString("scheduledTime", "2026-12-23T16:00:00Z").toJobParameters();
+        var execution = operator.start(job("main.xlsx", new byte[] { 1 }, 1, output, true), parameters);
+        assertEquals(BatchStatus.COMPLETED, execution.getStatus());
+        assertEquals("NO_INPUT", execution.getExecutionContext().getString("status"));
+        assertFalse(execution.getExecutionContext().containsKey("importId"));
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM FOOD_IMPORT_HISTORY WHERE REQUEST_ID = 'absent'", Integer.class));
+        verifyNoInteractions(output);
+    }
+
+    /**
+     * 運用手順の旧版切替を専用 DB で確認し、最大改訂順と食事の保存値が残ることを検証する。
+     *
+     * @param previous
+     *     戻し先の成功履歴
+     * @param current
+     *     切替直前の成功履歴
+     * @param saved
+     *     初回公開時に保存した食事
+     * @throws Exception
+     *     遅着の再現に失敗した場合
+     */
+    private void rehearseRecovery(FoodImportResult previous, FoodImportResult current, MealRecord saved) throws Exception {
+        new TransactionTemplate(manager).executeWithoutResult(status -> {
+            assertEquals(current.versionId(), jdbc.queryForObject("""
+                    SELECT VERSION_ID FROM FOOD_PUBLICATION WHERE PUBLICATION_ID = 1
+                      AND ACTIVE_IMPORT_ID IS NULL AND GENERATION = 4 FOR UPDATE
+                    """, Long.class));
+            assertEquals(1, jdbc.update("""
+                    UPDATE FOOD_VERSION SET VERSION_STATUS = 'ARCHIVED'
+                    WHERE VERSION_ID = ? AND VERSION_STATUS = 'PUBLISHED'
+                    """, current.versionId()));
+            assertEquals(1, jdbc.update("""
+                    UPDATE FOOD_VERSION SET VERSION_STATUS = 'PUBLISHED'
+                    WHERE VERSION_ID = ? AND VERSION_STATUS = 'ARCHIVED'
+                    """, previous.versionId()));
+            assertEquals(1, jdbc.update("""
+                    UPDATE FOOD_PUBLICATION SET VERSION_ID = ?, GENERATION = GENERATION + 1
+                    WHERE PUBLICATION_ID = 1 AND VERSION_ID = ? AND GENERATION = 4 AND ACTIVE_IMPORT_ID IS NULL
+                    """, previous.versionId(), current.versionId()));
+        });
+        assertCurrent(previous.versionId(), 5);
+        assertEquals(4, jdbc.queryForObject("SELECT MAX_CORRECTION_NO FROM FOOD_PUBLICATION", Integer.class));
+        assertEquals("ARCHIVED", importService.findResult(current.importId()).versionStatus());
+        assertEquals(saved, mealService.detail(7, saved.mealId()));
+        assertEquals("PREPARE", run("late-after-recovery", book(sheet -> cell(sheet, "G13").setCellValue("97")),
+                3, null).errorLocation());
+        assertCurrent(previous.versionId(), 5);
     }
 
     /**
@@ -373,12 +458,26 @@ public class NutritionImportMySqlTest {
     private FoodImportResult run(String request, byte[] bytes, int correction, Long retry) throws Exception {
         String file = "renamed".equals(request) ? "renamed.xlsx" : "main.xlsx";
         String key = "foods/import/20261222/" + file;
-        var builder = new JobParametersBuilder().addString("requestId", request).addString("run.id", "run-" + request)
-                .addString("targetDate", "20261222").addString("objectKey", key);
+        var builder = new JobParametersBuilder().addString("requestId", request).addString("run.id", "run-" + request);
+        boolean scheduled = "handoff".equals(request) || "renamed".equals(request);
+        if (scheduled) {
+            builder.addString("scheduledTime", "2026-12-22T16:00:00Z");
+        } else {
+            builder.addString("targetDate", "20261222").addString("objectKey", key);
+        }
         if (retry != null) {
             builder.addString("retryOf", retry.toString());
         }
-        var execution = operator.start(job(file, bytes, correction), builder.toJobParameters());
+        var output = spy(exportFiles(new ConcurrentHashMap<>()));
+        if ("handoff".equals(request)) {
+            doThrow(new IOException("転送中断")).when(output).write(anyString(), any(), any());
+        }
+        var execution = operator.start(job(file, bytes, correction, output, scheduled), builder.toJobParameters());
+        if ("handoff".equals(request)) {
+            verify(output).write(anyString(), any(), any());
+        } else {
+            verifyNoInteractions(output);
+        }
         long id = execution.getExecutionContext().getLong("importId");
         var result = importService.findResult(id);
         assertEquals(request, result.requestId());
@@ -393,10 +492,11 @@ public class NutritionImportMySqlTest {
         assertEquals(failed ? BatchStatus.FAILED : BatchStatus.COMPLETED, execution.getStatus());
         assertEquals(execution.getStatus().name(), jdbc.queryForObject(
                 "SELECT STATUS FROM BATCH_JOB_EXECUTION WHERE JOB_EXECUTION_ID = ?", String.class, execution.getId()));
-        if (!"handoff".equals(request)) {
-            var receipt = json.readValue(Files.readAllBytes(directory.resolve(request + ".json")), Receipt.class);
-            assertEquals(new Receipt(request, result.importStatus(), id,
-                    "PUBLISHED".equals(result.importStatus()) ? result.versionId() : null, "20261222"), receipt);
+        assertEquals(result.importStatus(), execution.getExecutionContext().getString("status"));
+        if ("PUBLISHED".equals(result.importStatus())) {
+            assertEquals(result.versionId(), execution.getExecutionContext().getLong("publishedVersionId"));
+        } else {
+            assertFalse(execution.getExecutionContext().containsKey("publishedVersionId"));
         }
         return result;
     }
@@ -410,24 +510,33 @@ public class NutritionImportMySqlTest {
      *     合成ブック
      * @param correction
      *     訂正順。0なら未承認
+     * @param output
+     *     模擬 S3 の出力先
+     * @param scheduled
+     *     dev の予定時刻から起動する場合は true
      * @return 同期実行するジョブ
      * @throws BaseException
      *     代替応答の準備に失敗した場合
      */
-    private Job job(String file, byte[] bytes, int correction) throws BaseException {
+    private Job job(String file, byte[] bytes, int correction, NutritionExportFiles output, boolean scheduled)
+            throws BaseException {
         var config = new NutritionImportConfig();
-        var files = config.localNutritionFiles(directory.toString());
         var s3 = mock(AwsS3Component.class);
-        when(s3.getS3ObjectByKey("foods/import/20261222/" + file, FoodTableParser.MAX_BYTES)).thenReturn(bytes);
+        String key = "foods/import/20261222/" + file;
+        when(s3.findObjectETag(key)).thenReturn("test-etag");
+        when(s3.getS3ObjectByKey(key, FoodTableParser.MAX_BYTES)).thenReturn(bytes);
         var revision = new FoodTableRevision(file, FoodTableParser.digest(bytes), FoodTableLayout.UPDATED_ON,
                 FoodTableLayout.UPDATED_ON, correction,
                 new FoodImportCheck(Map.of("01", 2L), FoodTableLayout.EXPECTED.units(), STATUSES),
                 "https://example.invalid", "試験用");
-        var tasklet = new NutritionImportTasklet(importService, s3, aws, files,
-                correction == 0 ? List.of() : List.of(revision), json);
+        var tasklet = new NutritionImportTasklet(importService, s3, aws,
+                correction == 0 ? List.of() : List.of(revision));
         var step = config.nutritionImportStep(repository, manager, tasklet);
-        return config.nutritionImportBatchJob(repository, step,
-                new NutritionImportValidator(system, aws, List.of(revision)));
+        var export = new NutritionExportConfig();
+        var exportStep = export.nutritionExportStep(repository, manager, new NutritionExportTasklet(exportService, output));
+        var settings = scheduled ? new SystemProperties("10", SystemProperties.Environment.DEV) : system;
+        return config.nutritionImportBatchJob(repository, step, export.nutritionExportBatchJob(repository, exportStep),
+                new NutritionImportValidator(settings, aws, List.of(revision)));
     }
 
     /**

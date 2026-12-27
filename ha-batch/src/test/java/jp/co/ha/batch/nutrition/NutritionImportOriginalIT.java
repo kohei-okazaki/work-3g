@@ -29,8 +29,6 @@ import org.testcontainers.mysql.MySQLContainer;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
-import jp.co.ha.batch.nutrition.NutritionImportTasklet.Receipt;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 手元の承認済み原本を指定して、配布用 JAR の終了値、結果と専用 MySQL の全件を照合する。
@@ -38,6 +36,18 @@ import tools.jackson.databind.json.JsonMapper;
  * @version 1.0.0
  */
 public class NutritionImportOriginalIT {
+
+    /**
+     * 専用 DB に記録された取込履歴。
+     *
+     * @param requestId 要求 ID
+     * @param status 取込結果
+     * @param importId 取込 ID
+     * @param publishedVersionId 公開版 ID
+     * @param targetDate 配置日
+     */
+    private record ImportRow(String requestId, String status, long importId, Long publishedVersionId, String targetDate) {
+    }
 
     /** 承認済み本表のファイル名 */
     private static final String FILE_NAME =
@@ -48,7 +58,7 @@ public class NutritionImportOriginalIT {
     private static final String PREFIX = "analysis/20261222/";
     /** HTTP 経由で作成された模擬 S3 のオブジェクト */
     private final Map<String, byte[]> objects = new ConcurrentHashMap<>();
-    /** 結果と試験専用プロファイルの一時領域 */
+    /** 分析ファイルと試験専用プロファイルの一時領域 */
     @TempDir
     Path results;
 
@@ -71,7 +81,7 @@ public class NutritionImportOriginalIT {
             mysql.start();
             var jdbc = new JdbcTemplate(new DriverManagerDataSource(mysql.getJdbcUrl(),
                     mysql.getUsername(), mysql.getPassword()));
-            var first = launch(mysql, server, "first", 0);
+            var first = launch(mysql, server, jdbc, "first", 0);
             assertEquals("PUBLISHED", first.status());
             assertNotNull(first.publishedVersionId());
             assertEquals("20261222", first.targetDate());
@@ -90,13 +100,21 @@ public class NutritionImportOriginalIT {
             assertEquals(2538, jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_MT", Integer.class));
             assertEquals(53, jdbc.queryForObject("SELECT COUNT(*) FROM NUTRIENT_MT", Integer.class));
             assertEquals(134514, jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_NUTRITION_MT", Integer.class));
-            export(mysql, server, first, 0);
+            assertEquals(1, jdbc.queryForObject("""
+                    SELECT COUNT(*) FROM BATCH_JOB_EXECUTION E
+                    JOIN BATCH_JOB_INSTANCE I ON I.JOB_INSTANCE_ID = E.JOB_INSTANCE_ID
+                    WHERE I.JOB_NAME = 'nutritionExportBatchJob' AND E.STATUS = 'COMPLETED'
+                    """, Integer.class));
             checkExport(first);
-            var duplicate = launch(mysql, server, "duplicate", 0);
+            checkAnalytics(first);
+            var duplicate = launch(mysql, server, jdbc, "duplicate", 0);
             assertEquals("DUPLICATE", duplicate.status());
+            assertEquals(1, jdbc.queryForObject("""
+                    SELECT COUNT(*) FROM BATCH_JOB_INSTANCE WHERE JOB_NAME = 'nutritionExportBatchJob'
+                    """, Integer.class));
             export(mysql, server, duplicate, 1);
             server.removeContext("/" + bucket + "/" + KEY);
-            assertEquals("FAILED", launch(mysql, server, "missing", 1).status());
+            assertEquals("FAILED", launch(mysql, server, jdbc, "missing", 1).status());
             assertEquals(first.publishedVersionId(), jdbc.queryForObject(
                     "SELECT VERSION_ID FROM FOOD_PUBLICATION WHERE GENERATION = 1 AND ACTIVE_IMPORT_ID IS NULL",
                     Long.class));
@@ -221,12 +239,14 @@ public class NutritionImportOriginalIT {
     }
 
     /**
-     * 認証情報を引数に含めず、実行結果ファイルと終了値で判定する。
+     * 認証情報を引数に含めず、実行履歴と終了値で判定する。
      *
      * @param mysql
      *     使い捨ての専用 DB
      * @param server
      *     現行の原本を返す試験用サーバー
+     * @param jdbc
+     *     専用 DB の接続
      * @param request
      *     起動識別子
      * @param exit
@@ -237,32 +257,35 @@ public class NutritionImportOriginalIT {
      * @throws InterruptedException
      *     終了待ちが中断された場合
      */
-    private Receipt launch(MySQLContainer mysql, HttpServer server, String request, int exit)
+    private ImportRow launch(MySQLContainer mysql, HttpServer server, JdbcTemplate jdbc, String request, int exit)
             throws IOException, InterruptedException {
         var command = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-jar", "target/batch-1.0.0.jar", "--spring.profiles.active=local",
                 "--spring.flyway.enabled=true", "--spring.batch.job.name=nutritionImportBatchJob",
                 "--logging.config=" + Path.of("src/test/resources/logback-spring.xml").toUri(),
                 "--logging.level.root=WARN",
-                "--ha-batch.nutrition-import.result-dir=" + results,
+                "export=true",
                 "run.id=run-" + request, "requestId=" + request, "targetDate=20261222", "objectKey=" + KEY);
         execute(mysql, server, command, exit);
-        var receipt = JsonMapper.builder().build().readValue(
-                Files.readAllBytes(results.resolve(request + ".json")), Receipt.class);
-        assertEquals(request, receipt.requestId());
-        return receipt;
+        return jdbc.queryForObject("""
+                SELECT H.REQUEST_ID, H.IMPORT_STATUS, H.IMPORT_ID, V.VERSION_ID, H.TARGET_DATE
+                FROM FOOD_IMPORT_HISTORY H LEFT JOIN FOOD_VERSION V ON V.IMPORT_ID = H.IMPORT_ID
+                WHERE H.REQUEST_ID = ?
+                """, (rs, index) -> new ImportRow(rs.getString(1), rs.getString(2), rs.getLong(3),
+                        rs.getObject(4, Long.class), rs.getDate(5).toLocalDate().format(
+                                java.time.format.DateTimeFormatter.BASIC_ISO_DATE)), request);
     }
 
     /**
      * 承認済み原本の全行数と代表値を CSV の論理行で検算する。
      *
-     * @param receipt
+     * @param rowInfo
      *     新規公開の取込結果
      * @throws IOException
      *     生成物の読取に失敗した場合
      */
-    private void checkExport(Receipt receipt) throws IOException {
-        String version = receipt.publishedVersionId().toString();
+    private void checkExport(ImportRow rowInfo) throws IOException {
+        String version = rowInfo.publishedVersionId().toString();
         var names = List.of("food_category", "food", "nutrient", "food_nutrition");
         var counts = List.of(18, 2538, 53, 134514);
         assertEquals(names.size(), objects.size());
@@ -294,13 +317,55 @@ public class NutritionImportOriginalIT {
     }
 
     /**
+     * 模擬 S3 の4表を実際の分析処理に渡し、改行を含む原表の復元と版別の参照を確認する。
+     *
+     * @param rowInfo
+     *     取込ジョブが確定した配置日・版・取込 ID
+     * @throws IOException
+     *     圧縮ファイルの保存または Python の起動に失敗した場合
+     * @throws InterruptedException
+     *     分析処理の待機中に割り込まれた場合
+     */
+    private void checkAnalytics(ImportRow rowInfo) throws IOException, InterruptedException {
+        Files.createDirectories(results.resolve(PREFIX));
+        for (var entry : objects.entrySet()) {
+            Files.write(results.resolve(entry.getKey()), entry.getValue());
+        }
+        var command = new ProcessBuilder(System.getProperty("food.analysis.python", "python3"), "-B", "-c", """
+                import sys
+                from pathlib import Path
+                from nutrition import load_releases
+
+                root, day, version, attempt = sys.argv[1:]
+                target = (day, int(version), int(attempt))
+                tables = load_releases(lambda key: (Path(root) / key).read_bytes(), [target])[int(version)]
+                print(*(len(tables[name]) for name in ('food_category', 'food', 'nutrient', 'food_nutrition')))
+                print(tables['food_nutrition']['01039', 'FIB-']['amount'], tables['nutrient']['FIB-',]['unit'])
+                """, results.toAbsolutePath().toString(), rowInfo.targetDate(), rowInfo.publishedVersionId().toString(),
+                Long.toString(rowInfo.importId()));
+        command.directory(Path.of("../ha-infra/terraform/02_analytics").toFile());
+        var process = command.redirectErrorStream(true).start();
+        try (var reader = process.inputReader()) {
+            assertTrue(process.waitFor(1, TimeUnit.MINUTES));
+            var output = reader.lines().toList();
+            assertEquals(0, process.exitValue(), () -> "分析側の読取失敗 " +
+                    (output.isEmpty() ? "" : output.getLast().split(":", 2)[0]));
+            assertEquals(List.of("18 2538 53 134514", "1.3000 g"), output);
+        } finally {
+            if (process.isAlive()) {
+                process.destroyForcibly();
+            }
+        }
+    }
+
+    /**
      * 取込IDだけを指定した出力ジョブの終了値を照合する。
      *
      * @param mysql
      *     専用 DB
      * @param server
      *     取込と同じ模擬 S3
-     * @param receipt
+     * @param rowInfo
      *     対象試行
      * @param exit
      *     期待する終了値
@@ -309,13 +374,13 @@ public class NutritionImportOriginalIT {
      * @throws InterruptedException
      *     終了待ちが中断された場合
      */
-    private void export(MySQLContainer mysql, HttpServer server, Receipt receipt, int exit)
+    private void export(MySQLContainer mysql, HttpServer server, ImportRow rowInfo, int exit)
             throws IOException, InterruptedException {
         var command = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-jar", "target/batch-1.0.0.jar", "--spring.profiles.active=local",
                 "--spring.batch.job.name=nutritionExportBatchJob",
                 "--logging.config=" + Path.of("src/test/resources/logback-spring.xml").toUri(),
-                "--logging.level.root=WARN", "run.id=export-" + receipt.requestId(), "importId=" + receipt.importId());
+                "--logging.level.root=WARN", "run.id=export-" + rowInfo.requestId(), "importId=" + rowInfo.importId());
         execute(mysql, server, command, exit);
     }
 

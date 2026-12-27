@@ -32,6 +32,7 @@ TOP でカテゴリ別の件数と記事一覧を確認できます。左のメ�
 | [詳細設計](content/03_design/) | 配下の Markdown | `/docs/design/機能一覧/` |
 | [Phase 1 実装計画](content/04_plans/1391/plan.md) | 個別許可 | `/docs/plans/1391/plan/` |
 | [品質検証手順](verification.md) | 個別許可 | `/docs/operations/verification/` |
+| [食品成分表の更新・復旧手順](food-import.md) | 個別許可 | `/docs/operations/food-import/` |
 
 ### Markdown を追加するとき
 

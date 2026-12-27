@@ -1,16 +1,15 @@
 package jp.co.ha.batch.nutrition;
 
+import static jp.co.ha.batch.base.BatchConfigConst.NUTRITION_EXPORT_JOB_NAME;
 import static jp.co.ha.batch.base.BatchConfigConst.NUTRITION_IMPORT_JOB_NAME;
 import static jp.co.ha.batch.base.BatchConfigConst.NUTRITION_IMPORT_STEP_NAME;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
 
 import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.builder.JobBuilder;
+import org.springframework.batch.core.job.parameters.JobParametersBuilder;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.Step;
 import org.springframework.batch.core.step.builder.StepBuilder;
@@ -20,16 +19,14 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.batch.autoconfigure.JobExecutionEvent;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.context.event.EventListener;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import jp.co.ha.batch.base.BatchConfig;
-import jp.co.ha.common.aws.AwsS3Component;
 
 /**
- * 栄養情報取込ジョブと承認済み原本、環境別の結果保存先を構成する。
+ * 栄養情報取込ジョブと承認済み原本、新規公開時の分析連携を構成する。
  *
  * @version 1.0.0
  */
@@ -51,50 +48,35 @@ public class NutritionImportConfig extends BatchConfig {
     }
 
     /**
-     * local では既存の結果を上書きしない。
-     *
-     * @param results
-     *     結果ディレクトリ
-     * @return 結果ファイルの出力処理
-     */
-    @Bean
-    @Profile("local & !dev")
-    NutritionImportFiles localNutritionFiles(@Value("${ha-batch.nutrition-import.result-dir}") String results) {
-        Path directory = Path.of(results).toAbsolutePath().normalize();
-        return (requestId, json) -> Files.write(directory.resolve(requestId + ".json"), json,
-                StandardOpenOption.CREATE_NEW);
-    }
-
-    /**
-     * dev では設定バケットに実行別の結果を新規作成する。
-     *
-     * @param s3
-     *     共通の S3 操作
-     * @return 結果オブジェクトの出力処理
-     */
-    @Bean
-    @Profile("dev & !local")
-    NutritionImportFiles s3NutritionFiles(AwsS3Component s3) {
-        return (requestId, json) -> s3.putObjectConditionally("foods/results/" + requestId + ".json",
-                json, "application/json", null);
-    }
-
-    /**
      * 再試行では必ず新しい起動識別子と取込 ID を使う。
      *
      * @param repository
      *     ジョブ管理情報の保存先
      * @param step
-     *     原本取得から結果受渡しまでのステップ
+     *     原本取得から公開判定までのステップ
+     * @param exportJob
+     *     公開成功時に同じプロセスで動かす分析出力ジョブ
      * @param validator
      *     起動識別子と取込元の検証
      * @return 栄養情報取込ジョブ
      */
     @Bean(NUTRITION_IMPORT_JOB_NAME)
     Job nutritionImportBatchJob(JobRepository repository, @Qualifier(NUTRITION_IMPORT_STEP_NAME) Step step,
-            NutritionImportValidator validator) {
-        return new JobBuilder(NUTRITION_IMPORT_JOB_NAME, repository)
-                .validator(validator).preventRestart().start(step).build();
+            @Qualifier(NUTRITION_EXPORT_JOB_NAME) Job exportJob, NutritionImportValidator validator) {
+        var export = new StepBuilder("nutritionExportJobStep", repository).job(exportJob)
+                .parametersExtractor((job, execution) -> {
+                    var result = execution.getJobExecution().getExecutionContext();
+                    String id = Long.toString(result.getLong("importId"));
+                    return new JobParametersBuilder().addString("run.id", "import-" + id)
+                            .addString("importId", id)
+                            .addString("publishedVersionId", Long.toString(result.getLong("publishedVersionId")))
+                            .addString("targetDate", result.getString("targetDate")).toJobParameters();
+                }).build();
+        return new JobBuilder(NUTRITION_IMPORT_JOB_NAME, repository).validator(validator).preventRestart()
+                .start(step).on("PUBLISHED").to(export)
+                .from(step).on("COMPLETED").end()
+                .from(step).on("*").fail()
+                .end().build();
     }
 
     /**

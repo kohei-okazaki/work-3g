@@ -7,14 +7,11 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.job.JobExecution;
 import org.springframework.batch.core.job.JobInstance;
@@ -25,7 +22,6 @@ import org.springframework.batch.core.step.StepExecution;
 import org.springframework.batch.infrastructure.repeat.RepeatStatus;
 import org.springframework.boot.batch.autoconfigure.JobExecutionEvent;
 
-import jp.co.ha.batch.nutrition.NutritionImportTasklet.Receipt;
 import jp.co.ha.business.food.dto.FoodImportCheck;
 import jp.co.ha.business.food.service.FoodImportService;
 import jp.co.ha.common.aws.AwsProperties;
@@ -35,7 +31,6 @@ import jp.co.ha.common.exception.SystemException;
 import jp.co.ha.db.dto.FoodImportCounts;
 import jp.co.ha.db.dto.FoodImportResult;
 import jp.co.ha.db.entity.FoodImportHistory;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 起動元から見える取込結果と、公開の前後で異なる失敗処理を検証する。
@@ -53,11 +48,6 @@ public class NutritionImportTaskletTest {
     /** 食品2行用の独立した期待分布 */
     private final FoodImportCheck check = new FoodImportCheck(Map.of("01", 2L), FoodTableLayout.EXPECTED.units(),
             STATUSES);
-    /** 結果の契約を JSON で照合する */
-    private final JsonMapper json = JsonMapper.builder().build();
-    /** 実行ごとに隔離する入出力 */
-    @TempDir
-    Path directory;
 
     /**
      * 承認済みの原本だけを版 ID 付きで渡し、確定した ID を返す。
@@ -81,7 +71,10 @@ public class NutritionImportTaskletTest {
                 eq(check), eq(12));
         order.verify(importService).findResult(42L);
         assertEquals(9L, execution.getExecutionContext().getLong("publishedVersionId"));
-        assertEquals(new Receipt("request", "PUBLISHED", 42, 9L, "20261222"), receipt());
+        assertEquals("PUBLISHED", execution.getExecutionContext().getString("status"));
+        assertEquals(42L, execution.getExecutionContext().getLong("importId"));
+        assertEquals("20261222", execution.getExecutionContext().getString("targetDate"));
+        verifyNoMoreInteractions(s3);
     }
 
     /**
@@ -94,7 +87,8 @@ public class NutritionImportTaskletTest {
     void skipsDuplicateWithoutParsing() throws Exception {
         var execution = run(new byte[] { 1 }, "DUPLICATE", "DUPLICATE");
         assertEquals("DUPLICATE", execution.getExecutionContext().getString("status"));
-        assertEquals(new Receipt("request", "DUPLICATE", 42, null, "20261222"), receipt());
+        assertFalse(execution.getExecutionContext().containsKey("publishedVersionId"));
+        verify(s3, only()).getS3ObjectByKey(KEY, FoodTableParser.MAX_BYTES);
         verify(importService, never()).stageAndPublish(anyLong(), any(), any(), anyInt());
     }
 
@@ -110,7 +104,7 @@ public class NutritionImportTaskletTest {
         assertThrows(IllegalStateException.class, () -> run(bytes, "RUNNING", "FAILED"));
         verify(importService).fail(eq(42L), eq(new FoodImportCounts(2, 0, 0, 0, 1, 0, 12)),
                 eq("表全体!G13 ENERC_KCAL"), argThat(reason -> !reason.contains("不正な入力")));
-        assertEquals(new Receipt("request", "FAILED", 42, null, "20261222"), receipt());
+        verify(importService, never()).stageAndPublish(anyLong(), any(), any(), anyInt());
     }
 
     /**
@@ -145,19 +139,35 @@ public class NutritionImportTaskletTest {
     }
 
     /**
-     * 結果の受渡しに失敗しても確定済みの取込を失敗に更新しない。
+     * 配送時刻によらず日本時間の前日を参照する。未配置は正常、権限不足は異常とする。
      *
-     * @throws IOException
-     *     既存の結果を準備できない場合
+     * @throws BaseException
+     *     一覧の照会に失敗した場合
      */
     @Test
-    void doesNotUndoPublicationIfHandoffFails() throws IOException {
-        Files.writeString(directory.resolve("request.json"), "existing");
-        byte[] bytes = book(sheet -> cell(sheet, "G13").setCellValue("96"));
-        var error = assertThrows(IllegalStateException.class, () -> run(bytes, "RUNNING", "PUBLISHED"));
-        assertTrue(error.getMessage().contains("結果の保存に失敗"));
-        assertTrue(error.getMessage().contains("importId=42"));
-        verify(importService, never()).fail(anyLong(), any(), any(), any());
+    void skipsOnlyAbsentScheduledInput() throws BaseException {
+        assertEquals(LocalDate.of(2024, 2, 29), NutritionImportValidator.scheduledDate("2024-02-29T16:00:00Z"));
+        assertEquals(LocalDate.of(2025, 12, 31), NutritionImportValidator.scheduledDate("2025-12-31T16:00:00Z"));
+        var aws = mock(AwsProperties.class);
+        when(aws.backet()).thenReturn("configured");
+        var revision = new NutritionImportConfig().march2026Revision("https://example.invalid");
+        var tasklet = new NutritionImportTasklet(importService, s3, aws, List.of(revision));
+        var parameters = new JobParametersBuilder().addString("requestId", "scheduled")
+                .addString("scheduledTime", "2026-12-22T16:00:00Z").addString("run.id", "run").toJobParameters();
+        var execution = new JobExecution(27L, new JobInstance(1L, NUTRITION_IMPORT_JOB_NAME), parameters);
+        var step = new StepExecution(NUTRITION_IMPORT_STEP_NAME, execution);
+        var context = new ChunkContext(new StepContext(step));
+        String key = "foods/import/20261222/" + revision.fileName();
+        var denied = new SystemException(new IOException("denied"));
+        when(s3.findObjectETag(key)).thenReturn(null).thenThrow(denied);
+        assertEquals(RepeatStatus.FINISHED, tasklet.execute(step.createStepContribution(), context));
+        assertEquals("NO_INPUT", execution.getExecutionContext().getString("status"));
+        assertFalse(execution.getExecutionContext().containsKey("importId"));
+        assertSame(denied, assertThrows(SystemException.class,
+                () -> tasklet.execute(step.createStepContribution(), context)));
+        verify(s3, times(2)).findObjectETag(key);
+        verifyNoMoreInteractions(s3);
+        verifyNoInteractions(importService);
     }
 
     /** 取込ジョブの異常だけをプロセスの異常終了へ伝える。 */
@@ -216,24 +226,12 @@ public class NutritionImportTaskletTest {
         when(importService.findResult(42L)).thenReturn(committed);
         var parameters = new JobParametersBuilder().addString("requestId", "request")
                 .addString("run.id", "1").addString("objectKey", KEY)
-                .addString("targetDate", "20261222").toJobParameters();
+                .addString("targetDate", "20261222").addString("export", "true").toJobParameters();
         var execution = new JobExecution(27L, new JobInstance(1L, NUTRITION_IMPORT_JOB_NAME), parameters);
         var step = new StepExecution(NUTRITION_IMPORT_STEP_NAME, execution);
-        var tasklet = new NutritionImportTasklet(importService, s3, aws,
-                new NutritionImportConfig().localNutritionFiles(directory.toString()), revisions, json);
+        var tasklet = new NutritionImportTasklet(importService, s3, aws, revisions);
         assertEquals(RepeatStatus.FINISHED, tasklet.execute(step.createStepContribution(),
                 new ChunkContext(new StepContext(step))));
         return execution;
-    }
-
-    /**
-     * ローカルの結果を起動側の形式で読み戻す。
-     *
-     * @return 実行別の結果
-     * @throws IOException
-     *     結果を読み込めない場合
-     */
-    private Receipt receipt() throws IOException {
-        return json.readValue(Files.readAllBytes(directory.resolve("request.json")), Receipt.class);
     }
 }

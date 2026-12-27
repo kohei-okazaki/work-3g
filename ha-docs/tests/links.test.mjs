@@ -9,7 +9,7 @@ test("計画書を含む Markdown の相対リンク先がリポジトリ内に�
   const root = join(docsRoot, "content");
   const files = readdirSync(root, { recursive: true }).filter(file => file.endsWith(".md"))
     .map(file => join(root, file));
-  files.push(join(docsRoot, "verification.md"));
+  files.push(join(docsRoot, "verification.md"), join(docsRoot, "food-import.md"));
   const missing = [];
   for (const file of files) {
     const tokens = marked.lexer(readFileSync(file, "utf8"));

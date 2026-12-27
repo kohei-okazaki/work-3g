@@ -155,11 +155,15 @@ public class DashboardPlaywrightIT {
         category.setInquiryType("1");
         category.setName("操作方法");
         when(inquiryManagementService.getInquiryTypeMtList()).thenReturn(List.of(category));
-        var grant = new RecoveryGrant(12L, 34L, 0L,
-                LocalDateTime.now(ZoneOffset.UTC).plusMinutes(15));
+        // 全ブラウザーの実行時間に依存しないよう、リンクを開いた時点で各試験の回復権限を発行する。
+        var grants = ConcurrentHashMap.<RecoveryGrant>newKeySet();
         when(recoveryMailQueueService.allowLinkCheck(anyString())).thenReturn(true);
-        when(dashboardUserRecoveryService.openLink(12L, "example-link")).thenReturn(grant);
-        when(dashboardUserRecoveryService.preparePassword(eq(grant), anyString()))
+        when(dashboardUserRecoveryService.openLink(12L, "example-link")).thenAnswer(call -> {
+            var grant = new RecoveryGrant(12L, 34L, 0L, LocalDateTime.now(ZoneOffset.UTC).plusMinutes(15));
+            grants.add(grant);
+            return grant;
+        });
+        when(dashboardUserRecoveryService.preparePassword(argThat(grants::contains), anyString()))
                 .thenReturn(new ConfirmedPassword("recovery@example.test", "test-only"));
         var article = new NewsDto();
         article.setSeqNewsInfoId(1L);

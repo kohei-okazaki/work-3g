@@ -1,10 +1,9 @@
 # 取込は分析基盤を作らない日にも実行する。3.12 の承認名を追加する際はここも更新する。
 locals {
-  nutrition_count   = var.nutrition_import == null ? 0 : 1
-  nutrition_name    = "${local.resource_prefix}-nutrition"
-  nutrition_file    = "20260327-mxt_kagsei-mext-000029402_02.xlsx"
-  nutrition_input   = "foods/import/????????/${local.nutrition_file}"
-  nutrition_results = "foods/results/*.json"
+  nutrition_count = var.nutrition_import == null ? 0 : 1
+  nutrition_name  = "${local.resource_prefix}-nutrition"
+  nutrition_file  = "20260327-mxt_kagsei-mext-000029402_02.xlsx"
+  nutrition_input = "foods/import/????????/${local.nutrition_file}"
   nutrition_output = [
     for name in ["food_category.csv.gz", "food.csv.gz", "nutrient.csv.gz", "food_nutrition.csv.gz"] :
     "analysis/????????/${name}"
@@ -61,10 +60,11 @@ resource "aws_ecs_task_definition" "nutrition" {
     aws_iam_role_policy.ecs_task_execution_policy,
     aws_iam_role_policy.nutrition_execution,
     aws_iam_role_policy.nutrition_task,
+    aws_iam_role_policy_attachment.nutrition_link,
   ]
 }
 
-# 同じ配布イメージを使うが、原本と分析用ファイルのアクセス権は共有しない。
+# 取込は新規公開時に同じタスクで出力する。再送専用タスクには原本アクセスを与えない。
 locals {
   nutrition_containers = {
     import = local.nutrition_container
@@ -153,9 +153,8 @@ resource "aws_iam_role_policy" "protect_nutrition" {
 # Bucket Key 無効の共用 KMS 鍵。各権限を同じ S3 オブジェクトの暗号化コンテキストに限定する。
 locals {
   nutrition_objects = {
-    input   = "${aws_s3_bucket.app_data.arn}/${local.nutrition_input}"
-    results = "${aws_s3_bucket.app_data.arn}/${local.nutrition_results}"
-    output  = [for key in local.nutrition_output : "${aws_s3_bucket.app_data.arn}/${key}"]
+    input  = "${aws_s3_bucket.app_data.arn}/${local.nutrition_input}"
+    output = [for key in local.nutrition_output : "${aws_s3_bucket.app_data.arn}/${key}"]
   }
   nutrition_kms = {
     for name, arn in local.nutrition_objects : name => {
@@ -189,9 +188,9 @@ resource "aws_iam_role_policy" "nutrition_upload" {
     ]
   })
 
-  # イベント配信先の準備中にアップロード可能な期間を作らない。
+  # 定時起動と通知の準備中にアップロード可能な期間を作らない。
   depends_on = [
-    aws_cloudwatch_event_target.nutrition,
+    aws_scheduler_schedule.nutrition,
     aws_cloudwatch_metric_alarm.nutrition,
     aws_s3_bucket_server_side_encryption_configuration.app_data,
     aws_s3_bucket_public_access_block.app_data,
@@ -210,13 +209,18 @@ resource "aws_iam_role_policy" "nutrition_task" {
       merge(local.nutrition_kms.input, { Action = "kms:Decrypt" }),
       {
         Effect    = "Allow"
-        Action    = "s3:PutObject"
-        Resource  = local.nutrition_objects.results
-        Condition = { StringEquals = { "s3:if-none-match" = "*" } }
+        Action    = "s3:ListBucket"
+        Resource  = aws_s3_bucket.app_data.arn
+        Condition = { StringLike = { "s3:prefix" = local.nutrition_input } }
       },
-      merge(local.nutrition_kms.results, { Action = "kms:GenerateDataKey" }),
     ]
   })
+}
+
+resource "aws_iam_role_policy_attachment" "nutrition_link" {
+  count      = local.nutrition_count
+  role       = aws_iam_role.nutrition_task[0].name
+  policy_arn = aws_iam_policy.nutrition_export[0].arn
 }
 
 # 一覧を食品キーに限定し、4表の上書きは照合済み ETag の場合だけ許す。

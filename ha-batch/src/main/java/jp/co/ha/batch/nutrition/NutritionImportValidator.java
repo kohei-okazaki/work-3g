@@ -1,6 +1,8 @@
 package jp.co.ha.batch.nutrition;
 
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
@@ -26,8 +28,8 @@ public final class NutritionImportValidator implements JobParametersValidator {
 
     /** 版・訂正順・チェックサムは外部入力を受け付けない */
     private static final Set<String> KEYS = Set.of("run.id", "targetDate", "requestId",
-            "bucketName", "objectKey", "eventId", "retryOf");
-    /** 配置イベントを受け取る実行環境 */
+            "objectKey", "scheduledTime", "export", "retryOf");
+    /** 定時起動を許可する実行環境 */
     private final Environment environment;
     /** 共通設定のバケット名 */
     private final String bucket;
@@ -61,12 +63,26 @@ public final class NutritionImportValidator implements JobParametersValidator {
         String date = parameters.getString("targetDate");
         String requestId = parameters.getString("requestId");
         String runId = parameters.getString("run.id");
-        if (date == null || !date.matches("[1-9][0-9]{7}")
+        if (bucket == null || bucket.isBlank()
                 || requestId == null || !requestId.matches("[a-zA-Z0-9_-]{1,128}")
                 || runId == null || !runId.matches("[a-zA-Z0-9._-]{1,128}")) {
             throw new InvalidJobParametersException("配置日または実行識別子が不正です");
         }
         try {
+            String time = parameters.getString("scheduledTime");
+            if (time != null) {
+                if (environment != Environment.DEV || names.isEmpty() || date != null
+                        || parameters.getString("objectKey") != null || parameters.getString("retryOf") != null
+                        || parameters.getString("export") != null) {
+                    throw new InvalidJobParametersException("定時実行には予定時刻と識別子だけを指定してください");
+                }
+                scheduledDate(time);
+                return;
+            }
+            if (date == null || !date.matches("[1-9][0-9]{7}")
+                    || !"true".equals(parameters.getString("export", "true"))) {
+                throw new InvalidJobParametersException("配置日または連携指定が不正です");
+            }
             LocalDate.parse(date, DateTimeFormatter.BASIC_ISO_DATE);
             if (Long.parseLong(parameters.getString("retryOf", "1")) <= 0 || !acceptsSource(parameters, date)) {
                 throw new InvalidJobParametersException("取込元または再試行元が不正です");
@@ -77,7 +93,18 @@ public final class NutritionImportValidator implements JobParametersValidator {
     }
 
     /**
-     * 配置日直下の承認済み原本を要求し、dev のみイベントのバケットを照合する。
+     * 配送遅延や日付境界に依存せず、予定時刻を日本時間に直した前日を返す。
+     *
+     * @param time
+     *     Scheduler が渡す予定時刻
+     * @return 対象の配置日
+     */
+    static LocalDate scheduledDate(String time) {
+        return Instant.parse(time).atZone(ZoneId.of("Asia/Tokyo")).toLocalDate().minusDays(1);
+    }
+
+    /**
+     * 手動実行は配置日直下の承認済み原本を要求する。
      *
      * @param parameters
      *     起動引数
@@ -88,16 +115,6 @@ public final class NutritionImportValidator implements JobParametersValidator {
     private boolean acceptsSource(JobParameters parameters, String date) {
         String key = parameters.getString("objectKey");
         String prefix = "foods/import/" + date + "/";
-        if (bucket == null || bucket.isBlank() || key == null || !key.startsWith(prefix)
-                || !names.contains(key.substring(prefix.length()))) {
-            return false;
-        }
-        String event = parameters.getString("eventId");
-        String eventBucket = parameters.getString("bucketName");
-        return switch (environment) {
-        case LOCAL -> eventBucket == null && event == null;
-        case DEV -> event == null ? eventBucket == null
-                : bucket.equals(eventBucket) && event.matches("[a-zA-Z0-9_-]{1,128}");
-        };
+        return key != null && key.startsWith(prefix) && names.contains(key.substring(prefix.length()));
     }
 }

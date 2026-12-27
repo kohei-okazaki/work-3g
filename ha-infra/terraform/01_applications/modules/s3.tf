@@ -74,18 +74,12 @@ resource "aws_s3_bucket_lifecycle_configuration" "athena_results" {
 
   # 現行の原本は保持する。日次の analysis/ や既存の業務ファイルは対象に含めない。
   dynamic "rule" {
-    for_each = var.nutrition_import == null ? [] : toset(["import", "results"])
+    for_each = var.nutrition_import == null ? [] : toset(["import"])
     content {
       id     = "nutrition-${rule.key}"
       status = "Enabled"
       filter {
         prefix = "foods/${rule.key}/"
-      }
-      dynamic "expiration" {
-        for_each = rule.key == "results" ? [90] : []
-        content {
-          days = expiration.value
-        }
       }
       abort_incomplete_multipart_upload {
         days_after_initiation = 1

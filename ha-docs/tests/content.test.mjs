@@ -53,6 +53,7 @@ test("静的配信用のリンクは日本語とアンカーを保持し、掲�
   assert.equal(resolve("../04_plans/1391/plan.md"), "/docs/plans/1391/plan/");
   assert.equal(resolve("../04_plans/1391/tasks.md"), source + "ha-docs/content/04_plans/1391/tasks.md");
   assert.equal(resolve("../../verification.md"), "/docs/operations/verification/");
+  assert.equal(resolve("../../food-import.md#障害時の判断"), "/docs/operations/food-import/#障害時の判断");
   assert.equal(resolve("../../pages/"), directory + "ha-docs/pages/");
   assert.equal(resolve("../../db/DB.xlsx"), source + "ha-docs/db/DB.xlsx");
   assert.equal(resolve("../03_design/06_trackapi/openapi.yaml"), source + "ha-docs/content/03_design/06_trackapi/openapi.yaml");
@@ -83,7 +84,7 @@ test("画像は GitHub の原本、改行と折りたたみは Markdown の要�
   assert.equal(literal.type, "text");
 });
 
-test("要件・設計の全原本と個別に許可した計画・検証手順だけを取り込む", async () => {
+test("要件・設計の全原本と個別に許可した計画・検証・運用手順だけを取り込む", async () => {
   // Content は Nuxt モジュールの初期化時に Zod の変換器を登録する。
   const instance = await loadNuxt({ cwd: rootDir, dev: false });
   const config = await import("../content.config.ts").then(module => module.default).finally(() => instance.close());
@@ -101,7 +102,7 @@ test("要件・設計の全原本と個別に許可した計画・検証手順�
     .map(file => file.replaceAll("\\", "/"))
     .filter(file => /^(01_requirements|02_basic-design|03_design)\/.*\.md$/.test(file))
     .filter(file => !file.split("/").some(name => /^[._~]/.test(name) || name.includes(".tmp.")));
-  const expected = [...originals, "04_plans/1391/plan.md", "verification.md"].sort();
+  const expected = [...originals, "04_plans/1391/plan.md", "verification.md", "food-import.md"].sort();
   assert.deepEqual(files.sort(), expected);
   assert.deepEqual(contentPages.map(page => page.file).sort(), expected);
   assert.ok(originals.length >= 93);
@@ -139,5 +140,7 @@ test("追加した各原本は既存検索・日本語 URL と対応し、同名
   assert.equal(search("実行環境と運用")[0].to, "/docs/basic-design/09_infrastructure/実行環境と運用/");
   assert.equal(search("実装計画")[0].to, "/docs/plans/1391/plan/");
   assert.equal(search("品質検証")[0].to, "/docs/operations/verification/");
+  assert.equal(search("食品成分表の更新")[0].to, "/docs/operations/food-import/");
+  assert.deepEqual(search("04_plans/1379/tasks.md"), []);
   assert.deepEqual(search("04_plans/1391/tasks.md"), []);
 });

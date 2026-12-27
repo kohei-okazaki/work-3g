@@ -1,20 +1,7 @@
-# 既存の aws_s3_bucket_notification.eventbridge は共有し、月次分析とは別のルールにする。
-resource "aws_cloudwatch_event_rule" "nutrition" {
+# 食品取込は毎日 01:00 JST。再配信時も予定時刻から同じ配置日を決定する。
+resource "aws_scheduler_schedule_group" "nutrition" {
   count = local.nutrition_count
-  name  = "${local.nutrition_name}-created"
-  state = var.nutrition_import.enabled ? "ENABLED" : "DISABLED"
-
-  event_pattern = jsonencode({
-    source        = ["aws.s3"]
-    account       = [data.aws_caller_identity.current.account_id]
-    "detail-type" = ["Object Created"]
-    detail = {
-      bucket = { name = [aws_s3_bucket.app_data.id] }
-      object = { key = [{ wildcard = "foods/import/*/${local.nutrition_file}" }] }
-    }
-  })
-
-  depends_on = [aws_s3_bucket_notification.eventbridge]
+  name  = local.nutrition_name
 }
 
 resource "aws_iam_role" "nutrition_events" {
@@ -25,10 +12,10 @@ resource "aws_iam_role" "nutrition_events" {
     Statement = [{
       Effect    = "Allow"
       Action    = "sts:AssumeRole"
-      Principal = { Service = "events.amazonaws.com" }
+      Principal = { Service = "scheduler.amazonaws.com" }
       Condition = {
         StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id }
-        ArnEquals    = { "aws:SourceArn" = aws_cloudwatch_event_rule.nutrition[0].arn }
+        ArnEquals    = { "aws:SourceArn" = aws_scheduler_schedule_group.nutrition[0].arn }
       }
     }]
   })
@@ -40,11 +27,21 @@ resource "aws_iam_role_policy" "nutrition_events" {
   role  = aws_iam_role.nutrition_events[0].id
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Effect   = "Allow"
-      Action   = "states:StartExecution"
-      Resource = aws_sfn_state_machine.nutrition[0].arn
-    }]
+    Statement = [
+      {
+        Effect    = "Allow"
+        Action    = "ecs:RunTask"
+        Resource  = aws_ecs_task_definition.nutrition[0].arn
+        Condition = { ArnEquals = { "ecs:cluster" = aws_ecs_cluster.main.arn } }
+      },
+      {
+        Effect    = "Allow"
+        Action    = "iam:PassRole"
+        Resource  = [aws_iam_role.nutrition_execution[0].arn, aws_iam_role.nutrition_task[0].arn]
+        Condition = { StringEquals = { "iam:PassedToService" = "ecs-tasks.amazonaws.com" } }
+      },
+      { Effect = "Allow", Action = "sqs:SendMessage", Resource = aws_sqs_queue.nutrition_dlq[0].arn },
+    ]
   })
 }
 
@@ -55,44 +52,77 @@ resource "aws_sqs_queue" "nutrition_dlq" {
   sqs_managed_sse_enabled   = true
 }
 
-resource "aws_sqs_queue_policy" "nutrition_dlq" {
-  count     = local.nutrition_count
-  queue_url = aws_sqs_queue.nutrition_dlq[0].id
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect    = "Allow"
-      Action    = "sqs:SendMessage"
-      Resource  = aws_sqs_queue.nutrition_dlq[0].arn
-      Principal = { Service = "events.amazonaws.com" }
-      Condition = {
-        ArnEquals    = { "aws:SourceArn" = aws_cloudwatch_event_rule.nutrition[0].arn }
-        StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id }
-      }
-    }]
-  })
-}
+resource "aws_scheduler_schedule" "nutrition" {
+  count                        = local.nutrition_count
+  name                         = local.nutrition_name
+  group_name                   = aws_scheduler_schedule_group.nutrition[0].name
+  state                        = var.nutrition_import.enabled ? "ENABLED" : "DISABLED"
+  schedule_expression          = "cron(0 1 * * ? *)"
+  schedule_expression_timezone = "Asia/Tokyo"
 
-resource "aws_cloudwatch_event_target" "nutrition" {
-  count     = local.nutrition_count
-  rule      = aws_cloudwatch_event_rule.nutrition[0].name
-  target_id = "NutritionImport"
-  arn       = aws_sfn_state_machine.nutrition[0].arn
-  role_arn  = aws_iam_role.nutrition_events[0].arn
-
-  dead_letter_config {
-    arn = aws_sqs_queue.nutrition_dlq[0].arn
+  flexible_time_window {
+    mode = "OFF"
   }
-  retry_policy {
-    maximum_event_age_in_seconds = 3600
-    maximum_retry_attempts       = 2
+
+  target {
+    arn      = aws_ecs_cluster.main.arn
+    role_arn = aws_iam_role.nutrition_events[0].arn
+    ecs_parameters {
+      task_definition_arn = aws_ecs_task_definition.nutrition[0].arn
+      launch_type         = "FARGATE"
+      task_count          = 1
+      network_configuration {
+        assign_public_ip = true
+        subnets          = aws_subnet.public[*].id
+        security_groups  = [aws_security_group.shared_db_client.id, aws_security_group.internal_app_client.id]
+      }
+    }
+    # Scheduler が置換する山括弧を jsonencode で Unicode エスケープしない。
+    input = <<-JSON
+      {"containerOverrides":[{"name":"${local.nutrition_container}","command":[
+        "--spring.batch.job.name=nutritionImportBatchJob",
+        "run.id=<aws.scheduler.execution-id>",
+        "requestId=<aws.scheduler.execution-id>",
+        "scheduledTime=<aws.scheduler.scheduled-time>"
+      ]}]}
+    JSON
+    dead_letter_config {
+      arn = aws_sqs_queue.nutrition_dlq[0].arn
+    }
+    retry_policy {
+      maximum_event_age_in_seconds = 3600
+      maximum_retry_attempts       = 2
+    }
   }
 
   depends_on = [
     aws_iam_role_policy.nutrition_events,
-    aws_sqs_queue_policy.nutrition_dlq,
+    aws_cloudwatch_metric_alarm.nutrition,
     aws_chatbot_slack_channel_configuration.nutrition,
   ]
+}
+
+# RunTask 配送成功後の失敗を MatchedEvents で通知する。停止イベントの本文は転送しない。
+resource "aws_cloudwatch_event_rule" "nutrition_failure" {
+  count = local.nutrition_count
+  name  = "${local.nutrition_name}-failure"
+  event_pattern = jsonencode({
+    source        = ["aws.ecs"]
+    account       = [data.aws_caller_identity.current.account_id]
+    "detail-type" = ["ECS Task State Change"]
+    detail = {
+      clusterArn = [aws_ecs_cluster.main.arn]
+      lastStatus = ["STOPPED"]
+      taskDefinitionArn = [
+        for task in [aws_ecs_task_definition.nutrition[0], aws_ecs_task_definition.nutrition_export[0]] :
+        { prefix = "${local.nutrition_partition}:ecs:${local.nutrition_region_account}:task-definition/${task.family}:" }
+      ]
+      "$or" = [
+        { stopCode = [{ "anything-but" = "EssentialContainerExited" }] },
+        { containers = { exitCode = [{ numeric = ["<", 0] }, { numeric = [">", 0] }, { exists = false }] } },
+      ]
+    }
+  })
 }
 
 locals {
@@ -125,7 +155,6 @@ resource "aws_kms_key" "nutrition_operations" {
           ArnEquals = {
             "kms:EncryptionContext:aws:logs:arn" = [
               "${local.nutrition_partition}:logs:${local.nutrition_region_account}:log-group:/ecs/${local.nutrition_name}",
-              "${local.nutrition_partition}:logs:${local.nutrition_region_account}:log-group:/aws/vendedlogs/states/${local.nutrition_name}",
             ]
           }
         }
@@ -197,14 +226,14 @@ resource "aws_chatbot_slack_channel_configuration" "nutrition" {
   logging_level               = "NONE"
 }
 
-# 配送異常、実行自体の失敗と通知処理の失敗もワークフローの外から監視する。
+# 配送失敗と ECS 停止を別のアラームとして食品用 SNS に通知する。
 resource "aws_cloudwatch_metric_alarm" "nutrition" {
   for_each = var.nutrition_import == null ? {} : {
-    InvocationsSentToDLQ           = "AWS/Events"
-    InvocationsFailedToBeSentToDLQ = "AWS/Events"
-    ExecutionsFailed               = "AWS/States"
-    ExecutionsTimedOut             = "AWS/States"
-    ExecutionsAborted              = "AWS/States"
+    TargetErrorCount                           = "AWS/Scheduler"
+    InvocationDroppedCount                     = "AWS/Scheduler"
+    InvocationsSentToDeadLetterCount           = "AWS/Scheduler"
+    InvocationsFailedToBeSentToDeadLetterCount = "AWS/Scheduler"
+    MatchedEvents                              = "AWS/Events"
   }
   alarm_name          = "${local.nutrition_name}-${each.key}"
   namespace           = each.value
@@ -218,8 +247,8 @@ resource "aws_cloudwatch_metric_alarm" "nutrition" {
   alarm_actions       = [aws_sns_topic.nutrition[0].arn]
   depends_on          = [aws_sns_topic_policy.nutrition]
   dimensions = each.value == "AWS/Events" ? {
-    RuleName = aws_cloudwatch_event_rule.nutrition[0].name
+    RuleName = aws_cloudwatch_event_rule.nutrition_failure[0].name
     } : {
-    StateMachineArn = aws_sfn_state_machine.nutrition[0].arn
+    ScheduleGroup = aws_scheduler_schedule_group.nutrition[0].name
   }
 }

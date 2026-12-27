@@ -3,13 +3,9 @@ package jp.co.ha.batch.nutrition;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import java.nio.file.FileAlreadyExistsException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.batch.core.job.parameters.InvalidJobParametersException;
 import org.springframework.batch.core.job.parameters.JobParametersBuilder;
 import org.springframework.beans.factory.config.YamlPropertiesFactoryBean;
@@ -21,7 +17,7 @@ import jp.co.ha.common.system.SystemProperties;
 import jp.co.ha.common.system.SystemProperties.Environment;
 
 /**
- * 実行環境ごとの許可範囲と、S3 のキー指定・結果の上書き防止を確認する。
+ * 実行環境ごとの定時・手動取込の許可範囲を確認する。
  *
  * @version 1.0.0
  */
@@ -35,9 +31,6 @@ public class NutritionImportFilesTest {
     private final String key = "foods/import/20240229/" + revision.fileName();
     /** 外部通信を行わない共通部品 */
     private final AwsS3Component s3 = mock(AwsS3Component.class);
-    /** 読み書きを隔離する一時領域 */
-    @TempDir
-    Path directory;
 
     /**
      * 実在日、必須項目、型、識別指定と再試行 ID の境界を確認する。
@@ -59,24 +52,22 @@ public class NutritionImportFilesTest {
     }
 
     /**
-     * local で起動元からのバケットやイベント指定を拒否し、結果は一度だけ作成する。
+     * 手動取込は設定バケットに固定し、分析出力の指定を制限する。
      *
      * @throws Exception
      *     検証またはファイル作成に失敗した場合
      */
     @Test
-    void createsLocalResultOnce() throws Exception {
+    void acceptsManualInput() throws Exception {
         var validator = validator(Environment.LOCAL);
         validator.validate(source().addString("retryOf", "1").toJobParameters());
         for (String name : List.of("bucketName", "filePath", "eventId")) {
             var mixed = source().addString(name, "extra").toJobParameters();
             assertThrows(InvalidJobParametersException.class, () -> validator.validate(mixed));
         }
-        var local = config.localNutritionFiles(directory.toString());
-        var bytes = new byte[] { 1, 2 };
-        local.write("run", bytes);
-        assertThrows(FileAlreadyExistsException.class, () -> local.write("run", new byte[0]));
-        assertArrayEquals(bytes, Files.readAllBytes(directory.resolve("run.json")));
+        validator.validate(source().addString("export", "true").toJobParameters());
+        assertThrows(InvalidJobParametersException.class,
+                () -> validator.validate(source().addString("export", "unknown").toJobParameters()));
         verifyNoInteractions(s3);
     }
 
@@ -100,41 +91,36 @@ public class NutritionImportFilesTest {
     }
 
     /**
-     * dev のイベントは設定バケットだけを受け付け、結果 JSON を新規作成する。
+     * 予定時刻だけから配置日と原本を決定し、手動入力と混在させない。
      *
-     * @throws Exception
-     *     検証または書込に失敗した場合
+     * @throws InvalidJobParametersException
+     *     正常な定時実行の入力が拒否された場合
      */
     @Test
-    void requiresConfiguredBucketAndCreatesS3Result() throws Exception {
-        var validator = validator(Environment.DEV);
-        validator.validate(source().toJobParameters());
-        validator.validate(source().addString("retryOf", "40").toJobParameters());
-        var builder = source().addString("eventId", "event-1");
-        assertThrows(InvalidJobParametersException.class, () -> validator.validate(builder.toJobParameters()));
-        builder.addString("bucketName", "other");
-        assertThrows(InvalidJobParametersException.class, () -> validator.validate(builder.toJobParameters()));
-        builder.addString("bucketName", "allowed");
-        validator.validate(builder.toJobParameters());
-        validator.validate(builder.addString("retryOf", "40").toJobParameters());
-        for (var invalid : List.of(builder.addString("eventId", "../other").toJobParameters(),
-                builder.addString("eventId", "event-1").addString("filePath", "main.xlsx").toJobParameters())) {
-            assertThrows(InvalidJobParametersException.class, () -> validator.validate(invalid));
+    void validatesScheduleAndRejectsSourceOverrides() throws InvalidJobParametersException {
+        var dev = validator(Environment.DEV);
+        dev.validate(source().addString("retryOf", "40").toJobParameters());
+        var time = "2024-02-29T16:00:00Z";
+        var schedule = new JobParametersBuilder().addString("run.id", "run").addString("requestId", "request")
+                .addString("scheduledTime", time).toJobParameters();
+        dev.validate(schedule);
+        assertThrows(InvalidJobParametersException.class, () -> validator(Environment.LOCAL).validate(schedule));
+        for (String name : List.of("objectKey", "bucketName", "eventId", "targetDate", "retryOf", "export")) {
+            var mixed = new JobParametersBuilder(schedule).addString(name, "1").toJobParameters();
+            assertThrows(InvalidJobParametersException.class, () -> dev.validate(mixed));
         }
-        byte[] bytes = { 3, 4 };
-        config.s3NutritionFiles(s3).write("job-1", bytes);
-        verify(s3).putObjectConditionally("foods/results/job-1.json", bytes, "application/json", null);
-        verifyNoMoreInteractions(s3);
+        for (String invalid : List.of("not-a-date", "2026-02-29T16:00:00Z", "<aws.scheduler.scheduled-time>")) {
+            var parameters = new JobParametersBuilder(schedule).addString("scheduledTime", invalid).toJobParameters();
+            assertThrows(InvalidJobParametersException.class, () -> dev.validate(parameters));
+        }
+        verifyNoInteractions(s3);
     }
 
     /**
-     * 両環境の共通設定を読み、dev のイベントに local のバケットを指定できないことを確認する。
-     *
-     * @throws InvalidJobParametersException
-     *     正しいイベントが拒否された場合
+     * 両環境のバケットは設定で切り替え、旧イベントの引数を拒否する。
      */
     @Test
-    void acceptsOnlyDevBucketForEvents() throws InvalidJobParametersException {
+    void rejectsEventBucketInDev() {
         var yaml = new YamlPropertiesFactoryBean();
         yaml.setResources(new ClassPathResource("common-dev.yml"));
         String dev = yaml.getObject().getProperty("aws.s3.backet");
@@ -142,13 +128,10 @@ public class NutritionImportFilesTest {
         String local = yaml.getObject().getProperty("aws.s3.backet");
         assertNotNull(local);
         assertNotEquals(local, dev);
-        var aws = mock(AwsProperties.class);
-        when(aws.backet()).thenReturn(dev);
-        var validator = new NutritionImportValidator(new SystemProperties("10", Environment.DEV), aws, List.of(revision));
-        var event = source().addString("eventId", "event-1");
-        validator.validate(event.addString("bucketName", dev).toJobParameters());
-        assertThrows(InvalidJobParametersException.class,
-                () -> validator.validate(event.addString("bucketName", local).toJobParameters()));
+        for (String bucket : List.of(dev, local)) {
+            var event = source().addString("eventId", "event-1").addString("bucketName", bucket).toJobParameters();
+            assertThrows(InvalidJobParametersException.class, () -> validator(Environment.DEV).validate(event));
+        }
     }
 
     /**

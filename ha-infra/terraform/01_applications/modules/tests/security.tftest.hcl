@@ -39,8 +39,14 @@ mock_provider "aws" {
   mock_resource "aws_cloudwatch_log_group" {
     defaults = { arn = "arn:aws:logs:ap-northeast-1:123456789012:log-group:test" }
   }
-  mock_resource "aws_sfn_state_machine" {
-    defaults = { arn = "arn:aws:states:ap-northeast-1:123456789012:stateMachine:test" }
+  mock_resource "aws_scheduler_schedule_group" {
+    defaults = { arn = "arn:aws:scheduler:ap-northeast-1:123456789012:schedule-group/test" }
+  }
+  mock_resource "aws_scheduler_schedule" {
+    defaults = { arn = "arn:aws:scheduler:ap-northeast-1:123456789012:schedule/test/nutrition" }
+  }
+  mock_resource "aws_ecs_cluster" {
+    defaults = { arn = "arn:aws:ecs:ap-northeast-1:123456789012:cluster/test" }
   }
   mock_resource "aws_cloudwatch_event_rule" {
     defaults = { arn = "arn:aws:events:ap-northeast-1:123456789012:rule/test" }
@@ -91,7 +97,7 @@ run "bootstrap" {
     enable_bastion         = true
   }
   assert {
-    condition     = output.nutrition_import == null && length(aws_cloudwatch_event_rule.nutrition) == 0
+    condition     = output.nutrition_import == null && length(aws_scheduler_schedule.nutrition) == 0
     error_message = "未設定時は食品用の起動経路を作成しません。"
   }
   assert {
@@ -282,7 +288,7 @@ run "prepare_nutrition" {
   }
   assert {
     condition = (
-      aws_cloudwatch_event_rule.nutrition[0].state == "DISABLED" &&
+      aws_scheduler_schedule.nutrition[0].state == "DISABLED" &&
       length(aws_iam_role_policy.nutrition_upload) == 0 &&
       aws_s3_bucket_notification.eventbridge.eventbridge &&
       output.analytics_inputs.source_bucket_name == aws_s3_bucket.app_data.id &&
@@ -307,13 +313,17 @@ run "enable_nutrition" {
   }
   assert {
     condition = (
-      aws_cloudwatch_event_rule.nutrition[0].state == "ENABLED" &&
-      aws_cloudwatch_event_target.nutrition[0].arn == aws_sfn_state_machine.nutrition[0].arn &&
-      aws_cloudwatch_event_target.nutrition[0].retry_policy[0].maximum_retry_attempts == 2 &&
-      aws_cloudwatch_event_target.nutrition[0].dead_letter_config[0].arn == aws_sqs_queue.nutrition_dlq[0].arn &&
-      !aws_sfn_state_machine.nutrition[0].logging_configuration[0].include_execution_data &&
+      aws_scheduler_schedule.nutrition[0].state == "ENABLED" &&
+      aws_scheduler_schedule.nutrition[0].schedule_expression == "cron(0 1 * * ? *)" &&
+      aws_scheduler_schedule.nutrition[0].schedule_expression_timezone == "Asia/Tokyo" &&
+      aws_scheduler_schedule.nutrition[0].flexible_time_window[0].mode == "OFF" &&
+      aws_scheduler_schedule.nutrition[0].target[0].arn == aws_ecs_cluster.main.arn &&
+      aws_scheduler_schedule.nutrition[0].target[0].ecs_parameters[0].task_definition_arn == aws_ecs_task_definition.nutrition[0].arn &&
+      aws_scheduler_schedule.nutrition[0].target[0].retry_policy[0].maximum_retry_attempts == 2 &&
+      aws_scheduler_schedule.nutrition[0].target[0].dead_letter_config[0].arn == aws_sqs_queue.nutrition_dlq[0].arn &&
       aws_cloudwatch_log_group.nutrition[0].kms_key_id == aws_kms_key.nutrition_operations[0].arn &&
-      aws_cloudwatch_log_group.nutrition_workflow[0].kms_key_id == aws_kms_key.nutrition_operations[0].arn &&
+      aws_cloudwatch_metric_alarm.nutrition["MatchedEvents"].dimensions.RuleName == aws_cloudwatch_event_rule.nutrition_failure[0].name &&
+      aws_cloudwatch_metric_alarm.nutrition["InvocationDroppedCount"].dimensions.ScheduleGroup == aws_scheduler_schedule_group.nutrition[0].name &&
       aws_chatbot_slack_channel_configuration.nutrition[0].sns_topic_arns == toset([aws_sns_topic.nutrition[0].arn]) &&
       length(aws_cloudwatch_metric_alarm.nutrition) == 5 &&
       alltrue([for alarm in aws_cloudwatch_metric_alarm.nutrition : contains(alarm.alarm_actions, aws_sns_topic.nutrition[0].arn)])
@@ -328,13 +338,12 @@ run "enable_nutrition" {
       aws_sqs_queue.nutrition_dlq[0].message_retention_seconds == 1209600 &&
       alltrue([for rule in aws_s3_bucket_lifecycle_configuration.athena_results.rule :
         length(rule.noncurrent_version_expiration) == 0 &&
-        (rule.id == "nutrition-results" ? one(rule.expiration).days == 90 :
-          rule.id == "expire-healthinfo-athena-results" ? one(rule.expiration).days == var.athena_result_expiration_days :
+        (rule.id == "expire-healthinfo-athena-results" ? one(rule.expiration).days == var.athena_result_expiration_days :
         length(rule.expiration) == 0)
       ]) &&
-      length([for rule in aws_s3_bucket_lifecycle_configuration.athena_results.rule : rule if startswith(rule.id, "nutrition-")]) == 2
+      length([for rule in aws_s3_bucket_lifecycle_configuration.athena_results.rule : rule if startswith(rule.id, "nutrition-")]) == 1
     )
-    error_message = "配置担当と既存アプリの権限、配送失敗の保存先、原本と結果の保存期限を確認してください。"
+    error_message = "配置担当と既存アプリの権限、配送失敗の保存先、原本の保存期限を確認してください。"
   }
   assert {
     condition = (
@@ -354,9 +363,10 @@ run "enable_nutrition" {
       one(jsondecode(aws_ecs_task_definition.nutrition_export[0].container_definitions)).image == "registry.example/test:dev-batch" &&
       one(jsondecode(aws_ecs_task_definition.nutrition_export[0].container_definitions)).name == "NutritionExportContainer" &&
       one(one(jsondecode(aws_ecs_task_definition.nutrition_export[0].container_definitions)).secrets).name == "SPRING_DATASOURCE_PASSWORD" &&
-      jsondecode(aws_sfn_state_machine.nutrition[0].definition).States.RunExport.Arguments.TaskDefinition == aws_ecs_task_definition.nutrition_export[0].arn
+      aws_iam_role_policy_attachment.nutrition_link[0].role == aws_iam_role.nutrition_task[0].name &&
+      aws_iam_role_policy_attachment.nutrition_link[0].policy_arn == aws_iam_policy.nutrition_export[0].arn
     )
-    error_message = "食品出力は取込と別のタスクロールで同じ配布イメージを使ってください。"
+    error_message = "定時取込と同じ配布イメージで出力だけを再送できる専用ロールが必要です。"
   }
 }
 
@@ -367,10 +377,10 @@ run "pause_nutrition" {
   }
   assert {
     condition = (
-      aws_cloudwatch_event_rule.nutrition[0].state == "DISABLED" &&
+      aws_scheduler_schedule.nutrition[0].state == "DISABLED" &&
       length(aws_iam_role_policy.nutrition_upload) == 0 &&
       output.nutrition_import.dlq_url == run.enable_nutrition.nutrition_import.dlq_url &&
-      output.nutrition_import.state_machine_arn == run.enable_nutrition.nutrition_import.state_machine_arn &&
+      output.nutrition_import.schedule_arn == run.enable_nutrition.nutrition_import.schedule_arn &&
       output.analytics_inputs == run.bootstrap.analytics_inputs
     )
     error_message = "受付停止では復旧先、既存の分析基盤への受渡しを維持してください。"

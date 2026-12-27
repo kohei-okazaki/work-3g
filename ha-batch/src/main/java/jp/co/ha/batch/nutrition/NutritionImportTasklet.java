@@ -1,14 +1,15 @@
 package jp.co.ha.batch.nutrition;
 
-import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.springframework.batch.core.ExitStatus;
 import org.springframework.batch.core.job.parameters.JobParameters;
 import org.springframework.batch.core.scope.context.ChunkContext;
 import org.springframework.batch.core.step.StepContribution;
@@ -25,10 +26,9 @@ import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.db.dto.FoodImportCounts;
 import jp.co.ha.db.dto.FoodImportResult;
 import jp.co.ha.db.entity.FoodImportHistory;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 取得と解析を取込履歴に結び付け、確定後の結果を起動元に返す。
+ * 取得と解析を取込履歴に結び付け、新規公開を分析出力へ引き渡す。
  *
  * @version 1.0.0
  */
@@ -45,12 +45,8 @@ public class NutritionImportTasklet implements Tasklet {
     private final AwsS3Component s3;
     /** 履歴に記録する取得先バケット */
     private final String bucket;
-    /** 確定した結果の保存先 */
-    private final NutritionImportFiles files;
     /** 原本のチェックサムから取得する版情報 */
     private final Map<String, FoodTableRevision> revisions;
-    /** 結果を UTF-8 に変換する */
-    private final JsonMapper json;
 
     /**
      * 承認済みの原本だけを受け付けるため、起動時にチェックサムの重複も検査する。
@@ -61,29 +57,30 @@ public class NutritionImportTasklet implements Tasklet {
      *     共通の S3 操作
      * @param aws
      *     実際の取得に使用する共通設定
-     * @param files
-     *     環境別の結果出力
      * @param revisions
      *     承認済みの版
-     * @param json
-     *     JSON 変換器
      */
     NutritionImportTasklet(FoodImportService importService, AwsS3Component s3, AwsProperties aws,
-            NutritionImportFiles files, List<FoodTableRevision> revisions, JsonMapper json) {
+            List<FoodTableRevision> revisions) {
         this.importService = importService;
         this.s3 = s3;
         this.bucket = aws.backet();
-        this.files = files;
         this.revisions = revisions.stream().collect(Collectors.toUnmodifiableMap(
                 FoodTableRevision::sha256, Function.identity()));
-        this.json = json;
     }
 
     @Override
-    public RepeatStatus execute(StepContribution contribution, ChunkContext context) {
+    public RepeatStatus execute(StepContribution contribution, ChunkContext context) throws BaseException {
         var execution = context.getStepContext().getStepExecution().getJobExecution();
         var parameters = execution.getJobParameters();
         var source = history(parameters, execution.getId());
+        boolean scheduled = parameters.getString("scheduledTime") != null;
+        if (scheduled && s3.findObjectETag(source.getObjectKey()) == null) {
+            execution.getExecutionContext().putString("status", "NO_INPUT");
+            logger.info("jobExecutionId=%d requestId=%s targetDate=%s status=NO_INPUT"
+                    .formatted(execution.getId(), source.getRequestId(), source.getTargetDate()));
+            return RepeatStatus.FINISHED;
+        }
         long importId = importService.start(source);
         execution.getExecutionContext().putLong("importId", importId);
         boolean processingFailed = false;
@@ -103,16 +100,13 @@ public class NutritionImportTasklet implements Tasklet {
         execution.getExecutionContext().putString("status", result.importStatus());
         String summary = summary(result);
         logger.info(summary);
-        // 公開後に結果を渡せなくても、公開済みの版と履歴には触れない。
-        try {
-            var receipt = new Receipt(result.requestId(), result.importStatus(), importId,
-                    published ? result.versionId() : null, parameters.getString("targetDate"));
-            files.write(result.requestId(), json.writeValueAsBytes(receipt));
-        } catch (IOException | BaseException | RuntimeException e) {
-            throw new IllegalStateException("結果の保存に失敗 " + e.getClass().getSimpleName() + " " + summary);
-        }
         if (processingFailed || !published && !"DUPLICATE".equals(result.importStatus())) {
             throw new IllegalStateException("取込に失敗 " + summary);
+        }
+        if (published && (scheduled || "true".equals(parameters.getString("export")))) {
+            execution.getExecutionContext().putString("targetDate",
+                    source.getTargetDate().format(DateTimeFormatter.BASIC_ISO_DATE));
+            contribution.setExitStatus(new ExitStatus("PUBLISHED"));
         }
         return RepeatStatus.FINISHED;
     }
@@ -127,13 +121,21 @@ public class NutritionImportTasklet implements Tasklet {
      * @return 取込の開始情報
      */
     private FoodImportHistory history(JobParameters parameters, long executionId) {
-        String key = Objects.requireNonNull(parameters.getString("objectKey"), "objectKey");
-        String name = key.substring(key.lastIndexOf('/') + 1);
+        String time = parameters.getString("scheduledTime");
+        LocalDate date;
+        String key;
+        if (time == null) {
+            date = LocalDate.parse(parameters.getString("targetDate"), DateTimeFormatter.BASIC_ISO_DATE);
+            key = Objects.requireNonNull(parameters.getString("objectKey"), "objectKey");
+        } else {
+            date = NutritionImportValidator.scheduledDate(time);
+            var latest = revisions.values().stream().max(Comparator.comparing(FoodTableRevision::updatedOn)
+                    .thenComparingInt(FoodTableRevision::correctionNo)).orElseThrow();
+            key = "foods/import/" + date.format(DateTimeFormatter.BASIC_ISO_DATE) + "/" + latest.fileName();
+        }
         String retry = parameters.getString("retryOf");
         return new FoodImportHistory(parameters.getString("requestId"), executionId,
-                retry == null ? null : Long.valueOf(retry), parameters.getString("eventId"),
-                bucket, key, name,
-                LocalDate.parse(parameters.getString("targetDate"), DateTimeFormatter.BASIC_ISO_DATE));
+                retry == null ? null : Long.valueOf(retry), null, bucket, key, key.substring(key.lastIndexOf('/') + 1), date);
     }
 
     /**
@@ -189,24 +191,5 @@ public class NutritionImportTasklet implements Tasklet {
                         result.importStatus(), result.errorLocation(), result.readCount(), result.insertCount(),
                         result.updateCount(), result.skipCount(), result.errorCount(), result.removedCount(),
                         result.excludedCount(), result.fileSkipCount());
-    }
-
-    /**
-     * JobSet が新規公開と重複を判別するための受渡し内容。
-     *
-     * @param requestId
-     *     起動識別子
-     * @param status
-     *     取込結果
-     * @param importId
-     *     今回の取込ID
-     * @param publishedVersionId
-     *     今回新たに公開した版ID。それ以外は未指定
-     * @param targetDate
-     *     原本の配置日
-     * @version 1.0.0
-     */
-    public record Receipt(String requestId, String status, long importId, Long publishedVersionId,
-            String targetDate) {
     }
 }
