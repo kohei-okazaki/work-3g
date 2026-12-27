@@ -10,6 +10,7 @@ HTTPS の検証後は [ALB の停止](#停止と再開)を使う。基盤全体�
 | --- | --- | --- |
 | ローカル開発のみ | なし | AWS 側の処理なし |
 | AWS 上の画面・API・Batch の確認 | `01_applications` | ALB 用 Alias と ALB を順に停止し、必要なら別途タスク数を調整 |
+| [食品成分表の自動取込](#食品成分表の自動取込) | `01_applications` の `nutrition_import` を指定 | `enabled = false` で受付停止、版管理と復旧経路を維持 |
 | 月次 CSV から Athena 集計・Slack 通知までの確認 | `01_applications` → `02_analytics` | 保持資源を確認。全体廃棄の承認がある場合のみ分析基盤 → アプリ基盤の順 |
 
 [アプリ基盤](01_applications/modules/) が VPC、ECS、ECR、必要時の踏み台、RDS、DynamoDB、共用 S3 などを管理する。[分析基盤](02_analytics/modules/) はアプリ基盤の出力を受け取り、EventBridge、Step Functions、Glue、Athena、SNS、Amazon Q などを管理する。IAM とログは各基盤に含む。[構成・設定の補足](REFERENCE.md)も参照する。
@@ -216,6 +217,34 @@ root_front_url         = ""
 | 新しい版を配布して無効化し、別セッションと再読込で HTML、マニフェスト、参照先のハッシュを照合 | 新版で欠落なし。失敗時は配布を止め、保存した旧版一式を同じ非公開配布先へ戻し、再度無効化して確認 |
 
 DNS の切り戻しが必要なら管理 API のオリジン設定と併せて確認済みの旧 HTTPS 経路へ戻す。安全な復旧先がなければ公開停止を選び、Alias の撤去に加え配信自体の停止も別途計画する。**匿名 S3、Website、タスクへの直接受信は復活させない。** `enable_root_front=false` は配信資源の削除を計画する。停止目的で使わず、データ・過去版・鍵を保持する間は有効のまま全体削除も避ける。ALB 停止中も S3 の旧版保管、KMS 鍵、CloudFront 配信、無効化等の費用を確認する。
+
+## 食品成分表の自動取込
+
+[構成と保存期間](../../ha-docs/content/02_basic-design/09_infrastructure/実行環境と運用.md#食品成分表の配置と自動起動) ・ [起動判定と通知](../../ha-docs/content/03_design/03_batch/設計書_3.11.栄養情報JobSet.md) ・ [設定例](01_applications/environments/dev/terraform.tfvars.example)
+
+**既定は未構成。** 反映には個別承認が必要。月次の分析基盤から独立している。共用バケットに対する[バージョニング](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html)は、他の業務ファイルの削除にも影響する。通常の削除では削除マーカーが作られ、上書き前・削除前の版が残る。未設定に戻しても元の未バージョン状態には戻らない。既存の保存・消去要件、旧版の費用、既存設定の管理先と競合がないことを確認できた環境だけで有効にする。
+
+1. dev の初期構築と DB 移行（V1.0.11 以降）を済ませ、3.12 を含む配布済み `image_tag` を指定する。通常の ECS タスクとは別に同じイメージで食品用タスクを登録する。ECR、Logs、Parameter Store への HTTPS、S3 と RDS への疎通、長い形式の ECS タスク ARN を確認する。
+2. 既存の配置専用 IAM ロール（他の S3 権限がないもの）の名前と、Amazon Q で認可済みの Slack ワークスペース ID、月次用と別の未使用チャンネル ID を設定例に合わせて指定する。チャンネルに Amazon Q を招待する。準備時は `nutrition_import.enabled = false` とする。通常の [反映前のチェック](#反映前のチェック)後、バケットの置換、既存通知・日次・月次の変更、意図しない削除がないことを plan で確認する。
+3. 準備の反映後は [初回の版管理が行き渡るまで15分以上](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/s3_bucket_versioning)共用バケットへの書込・削除を止める。`terraform output -json nutrition_import` で対象を照合し、ログ、通知先、DLQ、版管理、DB の準備完了を確認する。受付開始時に `enabled = true` へ変更し、ルールと配置権限の差分を確認して反映する。
+4. 運用担当は[公式ページと正誤表](../../ha-docs/content/03_design/00_共通仕様/食品成分表の取込仕様.md#版と調査資料)を確認し、承認済み本表第2章を未編集で保存する。以下は配置権限を持つ担当者用の単一 PUT 例。出力の `bucket` と `kms_key_arn` を設定し、原本のあるディレクトリで実行する。新しいファイル名や訂正版は事前に [3.12 の版承認](../../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#版の承認)と [Terraform の承認名](01_applications/modules/nutrition.tf)を照合する。
+
+```bash
+file=20260327-mxt_kagsei-mext-000029402_02.xlsx
+day=$(TZ=Asia/Tokyo date +%Y%m%d)
+aws s3api put-object --region ap-northeast-1 --bucket "$BUCKET" \
+  --key "foods/import/$day/$file" --body "$file" \
+  --server-side-encryption aws:kms --ssekms-key-id "$KMS_KEY_ARN" --query VersionId
+```
+
+受付停止は `enabled = false` に戻す。配置用の追加権限と新規イベント受付を止め、進行中の実行は完了を確認する。停止中の配置は自動で再配送されない。設定全体の除去、バケットや鍵の削除、`allow_dev_bucket_cleanup` の有効化は停止手順に含めない。停止中も版の保存、KMS 鍵、監視とログに費用が発生し、実行時は Fargate、パブリック IPv4、状態遷移と各サービスの利用分が加わる。
+
+### 食品取込の再実行
+
+- 配送障害では `dlq_url` のメッセージ属性とイベントを権限のある環境で確認する。起動後は `state_machine_arn` の実行名・要求 ID、ECS 停止理由、`log_group` の集計と[履歴照会](../../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#結果と再開)を突き合わせる。受理や終了値だけで成功と判断しない。
+- 既に実行中、停止状況不明、または DB に未確定の処理権がある間は再投入しない。実行が終了し、未公開で原因解消済みの場合だけ、DLQ 本文または元の実行入力を保護されたローカルファイルに保存する。アカウント、バケット、キー、版、イベント ID を照合する。版が特定できない場合は中止する。失敗した取込 ID があるときだけトップレベルに `"retryOf":"40"` のように追加する。
+- 復旧担当が対象ワークフローへの `states:StartExecution` 権限で `aws stepfunctions start-execution --region ap-northeast-1 --state-machine-arn "$STATE_MACHINE_ARN" --input file://event.json` を実行する。先頭から新規実行し、要求 ID を再発行する。失敗ステートからの Redrive は使わない。JSON や例外本文をチケット・通知・共有ログに転載しない。
+- 新規公開は `Published`、重複は `Duplicate` で終了する。公開済みなら結果保存失敗でも再取込せず、取込 ID・公開版 ID を保持する。出力への接続と出力単独の再開は #1374 の範囲。旧版への復旧やデータ削除には別途承認が必要。
 
 ## dev の費用と削除範囲
 

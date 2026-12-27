@@ -268,6 +268,19 @@ output "root_front_url" {
   value = local.root_front_origin != "" ? local.root_front_origin : null
 }
 
+output "nutrition_import" {
+  description = "食品成分表の配置と失敗調査に使う識別子"
+  value = var.nutrition_import == null ? null : {
+    enabled           = var.nutrition_import.enabled
+    bucket            = aws_s3_bucket.app_data.id
+    key_pattern       = local.nutrition_input
+    kms_key_arn       = aws_kms_key.app_data.arn
+    state_machine_arn = aws_sfn_state_machine.nutrition[0].arn
+    dlq_url           = aws_sqs_queue.nutrition_dlq[0].id
+    log_group         = aws_cloudwatch_log_group.nutrition[0].name
+  }
+}
+
 output "batch_task_definition_arn" {
   value = aws_ecs_task_definition.batch.arn
 }

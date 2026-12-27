@@ -415,6 +415,27 @@ variable "root_front_url" {
   }
 }
 
+variable "nutrition_import" {
+  description = "dev の食品取込。null は未構成。版管理・通知の準備後に enabled で受付を切り替える"
+  type = object({
+    upload_role_name = string
+    slack_team_id    = string
+    slack_channel_id = string
+    enabled          = optional(bool, false)
+  })
+  default = null
+
+  validation {
+    condition = var.nutrition_import == null ? true : (
+      var.app_env == "dev" && !var.bootstrap_ecs_services && var.image_tag != "dev" &&
+      can(regex("^[a-zA-Z0-9+=,.@_-]{1,64}$", var.nutrition_import.upload_role_name)) &&
+      can(regex("^T[A-Z0-9]{8,}$", var.nutrition_import.slack_team_id)) &&
+      can(regex("^[CG][A-Z0-9]{8,}$", var.nutrition_import.slack_channel_id))
+    )
+    error_message = "食品取込には初期構築後の dev、配布済み Batch タグ、配置専用ロール名と専用 Slack 通知先を指定してください。"
+  }
+}
+
 variable "image_tag" {
   description = "Batch の ECR タグ。既存環境の dev は初回切り替えまで使用する"
   type        = string

@@ -99,7 +99,7 @@ ECS execution roleは各タスクのECRリポジトリとCloudWatch Logsのロ�
 リソース指定に対応しない `ecr:GetAuthorizationToken` のみ `Resource = "*"` とする。
 Parameter Storeはexecution roleが `ssm:GetParameters`、アプリのtask roleが `ssm:GetParameter` を使用し、
 SQSのURL取得・送信はAPI通信ログ用キューに限定する。
-`ha-batch` のS3権限は `analysis/` と `monthly/healthinfo/` へのアップロードだけとし、
+通常の `ha-batch` のS3権限は `analysis/` と `monthly/healthinfo/` へのアップロードだけとし、
 `ha-batch` / `ha-root-api`のSES権限は実際に呼び出す `ses:SendEmail` だけを許可する。
 S3の `s3:PutObjectAcl` は、現在の `AwsS3Component` がアップロード時に
 `bucket-owner-full-control` ACLを指定するため保持する。
@@ -117,6 +117,29 @@ RDS用Security GroupはMySQLの接続元だけを許可し、送信ルールは�
 | `public_alb` | 公開対象のタスク SG 宛てに Dashboard は TCP 80、一般 API は TCP 8081、管理 API は TCP 8082。監視も各転送先と同じポートを使う |
 | `batch_client` | 送信ルールなし。Batch を識別するために付与する |
 | `dashboard_ingress`、`api_task`、`root_api_task` | 送信ルールなし。Javaタスクは上記の共有グループから送信 |
+
+[食品取込](README.md#食品成分表の自動取込)を構成した場合、通常 Batch と管理 API には `foods/*` と `analysis/????????/foods/*` の操作を明示的に拒否する。取込タスクの実行ロールは既存 Batch のイメージ、専用ログと DB パスワードを扱い、タスクロールは原本の版指定取得と結果の条件付き作成だけに使う。[IAM と暗号化条件](01_applications/modules/nutrition.tf)・[完了待ちの権限](01_applications/modules/nutrition_workflow_iam.tf)を参照。
+
+### 食品用イベントの検証
+
+リポジトリルートで実行する。既存のテスト用ディレクトリと同様にバックエンドを使わず、[モック](01_applications/modules/tests/security.tftest.hcl)が生成した実際の定義を [Node の検証処理](01_applications/modules/tests/nutrition.mjs)に渡す。[Step Functions の式](https://docs.aws.amazon.com/step-functions/latest/dg/transforming-data.html)に合わせて JSONata 2.0.6 を一時領域に用意する。AWS の追加関数 `$uuid`・`$parse` はローカルで置き換える。実 State や外部の JSON は使わない。
+
+```bash
+(
+  set -euo pipefail
+  src=ha-infra/terraform/01_applications/modules
+  work=$(mktemp -d)
+  mkdir "$work/tests"
+  cp "$src"/*.tf "$work/"
+  cp "$src/tests/security.tftest.hcl" "$work/tests/"
+  npm install --prefix "$work" --ignore-scripts --no-save --no-package-lock jsonata@2.0.6
+  terraform -chdir="$work" init -backend=false -input=false
+  terraform -chdir="$work" test -filter=tests/security.tftest.hcl -verbose -json |
+    NODE_PATH="$work/node_modules" node "$src/tests/nutrition.mjs"
+)
+```
+
+### 基盤全体の検証
 
 [アプリ基盤](01_applications/modules/tests/)と[分析基盤](02_analytics/modules/tests/)では、AWS Provider をモックして送信規則、暗号化と鍵の利用権限、希望数、配布済みタグ、分析のスキャン上限を検証する。アプリ基盤のテストは隔離したモック内で作成・更新・削除まで行う。[共有 ALB のテスト](01_applications/modules/tests/public_alb.tftest.hcl)で公開範囲、直接受信の禁止、停止・再開と配布済みイメージの維持を確認する。[dev のテスト](01_applications/modules/tests/dev_lifecycle.tftest.hcl)では RDS と KMS の置換、S3 の削除条件も検証する。リポジトリルートから Bash で実行する。
 
@@ -193,7 +216,7 @@ slack_channel_id = "C0123456789"
 ## ha-batch起動
 
 `ha-batch` は常駐サービスではなく、ECS Fargateの単発タスクとして起動する。
-基本コマンドは次で確認できる。
+[食品成分表の取込](README.md#食品成分表の自動取込)は専用タスクを Step Functions から起動する。その他のジョブの基本コマンドは次で確認できる。
 
 ```bash
 export TF_DATA_DIR=/tmp/work/application

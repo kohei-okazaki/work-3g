@@ -282,6 +282,10 @@ output "db_connect_command" {
   value = module.application.db_connect_command
 }
 
+output "nutrition_import" {
+  value = module.application.nutrition_import
+}
+
 output "analytics_inputs" {
   description = "分析基盤へ渡す非機密の接続情報"
   value       = module.application.analytics_inputs

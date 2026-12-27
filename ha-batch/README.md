@@ -23,7 +23,7 @@ bash ha-batch/docker/nutrition_import.sh local 20261222 example-01 "$PWD/target/
 cat target/nutrition/results/example-01.json
 ```
 
-初回公開は `PUBLISHED`、既に公開した内容は `DUPLICATE` で終了値0。失敗時は非0、ローカルのロック競合は50。結果が欠けた場合は [3.12 の照会 SQL と再開手順](../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#結果と再開)で成功済みかを確認する。[dev の S3 指定版取得と引数](../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#dev-の起動例)は別途権限と入力バケットの準備が必要。
+初回公開は `PUBLISHED`、既に公開した内容は `DUPLICATE` で終了値0。失敗時は非0、ローカルのロック競合は50。結果が欠けた場合は [3.12 の照会 SQL と再開手順](../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#結果と再開)で成功済みかを確認する。[dev の S3 指定版取得と引数](../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#dev-の起動例)は、[食品用タスクと起動設定](../ha-infra/terraform/README.md#食品成分表の自動取込)を使う。通常の Batch タスクには原本の版指定読取と結果書込を許可しない。Step Functions は取込の終了値と実行別 JSON を照合する。[失敗の分類と再実行](../ha-docs/content/03_design/03_batch/設計書_3.11.栄養情報JobSet.md#停止・通知・復旧)を参照。分析出力は #1374 で接続する。
 
 [合成ブックでの結合テスト](src/test/java/jp/co/ha/batch/nutrition/NutritionImportMySqlTest.java)は Docker 上の専用 MySQL で動く。開発 DB と AWS は使用しない。
 

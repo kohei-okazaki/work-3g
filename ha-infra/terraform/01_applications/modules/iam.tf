@@ -107,7 +107,7 @@ resource "aws_iam_role" "batch_task_role" {
 }
 
 resource "aws_iam_role_policy" "ecs_task_execution_policy" {
-  for_each = {
+  for_each = merge({
     dashboard = {
       role           = aws_iam_role.dashboard_task_execution_role.id
       repository_arn = aws_ecr_repository.dashboard.arn
@@ -133,7 +133,13 @@ resource "aws_iam_role_policy" "ecs_task_execution_policy" {
       repository_arn = aws_ecr_repository.batch.arn
       log_group_arn  = aws_cloudwatch_log_group.batch.arn
     }
-  }
+    }, var.nutrition_import == null ? {} : {
+    nutrition = {
+      role           = aws_iam_role.nutrition_execution[0].id
+      repository_arn = aws_ecr_repository.batch.arn
+      log_group_arn  = aws_cloudwatch_log_group.nutrition[0].arn
+    }
+  })
 
   name = "${local.resource_prefix}-${each.key}-exec"
   role = each.value.role

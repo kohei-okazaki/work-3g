@@ -300,6 +300,17 @@ variable "root_front_url" {
   nullable    = false
 }
 
+variable "nutrition_import" {
+  description = "dev の食品取込。null は未構成。版管理・通知の準備後に enabled で受付を切り替える"
+  type = object({
+    upload_role_name = string
+    slack_team_id    = string
+    slack_channel_id = string
+    enabled          = optional(bool, false)
+  })
+  default = null
+}
+
 variable "image_tag" {
   description = "Batch の ECR タグ。既存環境の dev は初回切り替えまで使用する"
   type        = string

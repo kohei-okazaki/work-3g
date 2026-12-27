@@ -31,7 +31,19 @@ mock_provider "aws" {
     defaults = { address = "db.example.test", port = 3306 }
   }
   mock_resource "aws_s3_bucket" {
-    defaults = { arn = "arn:aws:s3:ap-northeast-1:123456789012:test" }
+    defaults = { id = "test-app-data", arn = "arn:aws:s3:::test-app-data" }
+  }
+  mock_resource "aws_cloudwatch_log_group" {
+    defaults = { arn = "arn:aws:logs:ap-northeast-1:123456789012:log-group:test" }
+  }
+  mock_resource "aws_sfn_state_machine" {
+    defaults = { arn = "arn:aws:states:ap-northeast-1:123456789012:stateMachine:test" }
+  }
+  mock_resource "aws_cloudwatch_event_rule" {
+    defaults = { arn = "arn:aws:events:ap-northeast-1:123456789012:rule/test" }
+  }
+  mock_resource "aws_sns_topic" {
+    defaults = { arn = "arn:aws:sns:ap-northeast-1:123456789012:test" }
   }
   mock_resource "aws_sqs_queue" {
     defaults = { arn = "arn:aws:sqs:ap-northeast-1:123456789012:test" }
@@ -74,6 +86,10 @@ run "bootstrap" {
   variables {
     bootstrap_ecs_services = true
     enable_bastion         = true
+  }
+  assert {
+    condition     = length(aws_s3_bucket_versioning.app_data) == 0 && output.nutrition_import == null
+    error_message = "未設定時は既存の共用バケットの版管理と起動経路を変えません。"
   }
   assert {
     condition = (
@@ -254,4 +270,93 @@ run "reject_running_bootstrap" {
     target = [data.aws_ecs_service.deployed]
   }
   expect_failures = [var.bootstrap_ecs_services]
+}
+
+run "prepare_nutrition" {
+  command = apply
+  variables {
+    nutrition_import = { upload_role_name = "uploader", slack_team_id = "T01234567", slack_channel_id = "C01234567" }
+  }
+  assert {
+    condition = (
+      aws_s3_bucket_versioning.app_data[0].versioning_configuration[0].status == "Enabled" &&
+      aws_cloudwatch_event_rule.nutrition[0].state == "DISABLED" &&
+      length(aws_iam_role_policy.nutrition_upload) == 0 &&
+      aws_s3_bucket_notification.eventbridge.eventbridge &&
+      output.analytics_inputs.source_bucket_name == aws_s3_bucket.app_data.id &&
+      contains([for rule in aws_s3_bucket_lifecycle_configuration.athena_results.rule : rule.id], "expire-healthinfo-athena-results")
+    )
+    error_message = "共用通知と Athena の期限を保ち、版管理の準備中は起動しません。"
+  }
+}
+
+run "enable_nutrition" {
+  command = apply
+  variables {
+    nutrition_import = { upload_role_name = "uploader", slack_team_id = "T01234567", slack_channel_id = "C01234567", enabled = true }
+  }
+  assert {
+    condition = (
+      aws_cloudwatch_event_rule.nutrition[0].state == "ENABLED" &&
+      aws_cloudwatch_event_target.nutrition[0].arn == aws_sfn_state_machine.nutrition[0].arn &&
+      aws_cloudwatch_event_target.nutrition[0].retry_policy[0].maximum_retry_attempts == 2 &&
+      aws_cloudwatch_event_target.nutrition[0].dead_letter_config[0].arn == aws_sqs_queue.nutrition_dlq[0].arn &&
+      !aws_sfn_state_machine.nutrition[0].logging_configuration[0].include_execution_data &&
+      aws_cloudwatch_log_group.nutrition[0].kms_key_id == aws_kms_key.nutrition_operations[0].arn &&
+      aws_cloudwatch_log_group.nutrition_workflow[0].kms_key_id == aws_kms_key.nutrition_operations[0].arn &&
+      aws_chatbot_slack_channel_configuration.nutrition[0].sns_topic_arns == toset([aws_sns_topic.nutrition[0].arn]) &&
+      length(aws_cloudwatch_metric_alarm.nutrition) == 5 &&
+      alltrue([for alarm in aws_cloudwatch_metric_alarm.nutrition : contains(alarm.alarm_actions, aws_sns_topic.nutrition[0].arn)])
+    )
+    error_message = "食品専用の起動・再試行・DLQ・通知を設定し、入出力をログから除外してください。"
+  }
+  assert {
+    condition = (
+      aws_iam_role_policy.nutrition_upload[0].role == "uploader" &&
+      length(aws_iam_role_policy.protect_nutrition) == 2 &&
+      aws_sqs_queue.nutrition_dlq[0].sqs_managed_sse_enabled &&
+      aws_sqs_queue.nutrition_dlq[0].message_retention_seconds == 1209600 &&
+      alltrue([for rule in aws_s3_bucket_lifecycle_configuration.athena_results.rule :
+        rule.noncurrent_version_expiration[0].noncurrent_days == (rule.id == "nutrition-import" ? 365 : 90)
+        if startswith(rule.id, "nutrition-")
+      ]) &&
+      length([for rule in aws_s3_bucket_lifecycle_configuration.athena_results.rule : rule if startswith(rule.id, "nutrition-")]) == 2
+    )
+    error_message = "配置担当と既存アプリの権限、配送失敗の保存先、原本と結果の保存期限を確認してください。"
+  }
+  assert {
+    condition = (
+      one(jsondecode(aws_ecs_task_definition.nutrition[0].container_definitions)).image == "registry.example/test:dev-batch" &&
+      one([for e in one(jsondecode(aws_ecs_task_definition.nutrition[0].container_definitions)).environment : e.value if e.name == "AWS_S3_BACKET"]) == aws_s3_bucket.app_data.id &&
+      one(one(jsondecode(aws_ecs_task_definition.nutrition[0].container_definitions)).secrets).name == "SPRING_DATASOURCE_PASSWORD"
+    )
+    error_message = "配布済み Batch と許可バケットを使い、Track の署名鍵を渡さないでください。"
+  }
+}
+
+run "pause_nutrition" {
+  command = apply
+  variables {
+    nutrition_import = { upload_role_name = "uploader", slack_team_id = "T01234567", slack_channel_id = "C01234567", enabled = false }
+  }
+  assert {
+    condition = (
+      aws_cloudwatch_event_rule.nutrition[0].state == "DISABLED" &&
+      length(aws_iam_role_policy.nutrition_upload) == 0 &&
+      aws_s3_bucket_versioning.app_data[0].versioning_configuration[0].status == "Enabled" &&
+      output.nutrition_import.dlq_url == run.enable_nutrition.nutrition_import.dlq_url &&
+      output.nutrition_import.state_machine_arn == run.enable_nutrition.nutrition_import.state_machine_arn &&
+      output.analytics_inputs == run.bootstrap.analytics_inputs
+    )
+    error_message = "受付停止では版管理と復旧先、既存の分析基盤への受渡しを維持してください。"
+  }
+}
+
+run "reject_nutrition_placeholder_image" {
+  command = plan
+  variables {
+    image_tag        = "dev"
+    nutrition_import = { upload_role_name = "uploader", slack_team_id = "T01234567", slack_channel_id = "C01234567", enabled = true }
+  }
+  expect_failures = [var.nutrition_import]
 }

@@ -53,6 +53,7 @@ module "application" {
   root_api_public_allowed_cidr         = var.root_api_public_allowed_cidr
   root_front_url                       = var.root_front_url
   image_tag                            = var.image_tag
+  nutrition_import                     = var.nutrition_import
   bootstrap_ecs_services               = var.bootstrap_ecs_services
   health_info_dashboard_url            = var.health_info_dashboard_url
   athena_result_expiration_days        = var.athena_result_expiration_days
