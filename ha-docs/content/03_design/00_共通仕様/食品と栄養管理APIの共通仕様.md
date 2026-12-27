@@ -1,8 +1,8 @@
 # 食品と栄養管理APIの共通仕様
 
-**食品の照会・換算は実装済み。食事、集計、目標は実装予定。** ・ [要件 API-FR-007〜009](../../01_requirements/02_api/要件定義書.md) ・ [全操作](../機能一覧.md#食品と栄養管理の一般api) ・ [画面との共通業務](../../02_basic-design/07_common/食品と栄養管理.md)
+**食品の照会・換算と食事・よく利用する食品の管理は実装済み。期間集計、目標は実装予定。** ・ [要件 API-FR-007〜009](../../01_requirements/02_api/要件定義書.md) ・ [全操作](../機能一覧.md#食品と栄養管理の一般api) ・ [画面との共通業務](../../02_basic-design/07_common/食品と栄養管理.md)
 
-[OpenAPI](../02_api/openapi.yaml) と [契約テスト](../../../../ha-api/src/test/java/jp/co/ha/api/food/controller/FoodApiControllerTest.java) は [#1375](https://github.com/kohei-okazaki/work-3g/issues/1375) の5操作を対象とする。[FoodApiService](../../../../ha-api/src/main/java/jp/co/ha/api/food/service/FoodApiService.java) は認可後に項目を検証し、共通の食品照会を呼び出す。未定義・重複項目、文字列で渡した重量、余分な JSON は受け付けない。`ha-dashboard` のログインセッションを一般 API の認証には使わない。
+[OpenAPI](../02_api/openapi.yaml) は [食品の契約テスト](../../../../ha-api/src/test/java/jp/co/ha/api/food/controller/FoodApiControllerTest.java)の5操作と[食事の契約テスト](../../../../ha-api/src/test/java/jp/co/ha/api/food/controller/MealApiControllerTest.java)の9操作を対象とする。[FoodApiService](../../../../ha-api/src/main/java/jp/co/ha/api/food/service/FoodApiService.java) は認可後に項目を検証し、共通の食品照会を呼び出す。未定義・重複項目、文字列で渡した重量、余分な JSON は受け付けない。`ha-dashboard` のログインセッションを一般 API の認証には使わない。
 
 ## 受付と認可
 
@@ -22,7 +22,7 @@
 | 認証・許可・入力違反、対象なし、他人、削除済み | HTTP 400、`{"result":"1","error":{"code":"CW0017","detail":"利用権限または入力内容を確認してください。"}}`。副作用なし。 |
 | マスタ未公開 | 認証成功後、公開版を必要とする操作だけ HTTP 400 と上記形式で `error.reason = NOT_PUBLISHED`。履歴・集計は保存値を使える。 |
 | 公開版変更・本人の更新競合 | HTTP 400、同じ形式に `error.reason = VERSION_CHANGED` または `STALE_MEAL` を追加。再取得し、確認するまで書き込まない。 |
-| 予期しない障害 | 更新をロールバックし、既存の共通例外処理へ渡す。キー、メモ、栄養記録、例外本文を応答・ログに含めない。 |
+| 予期しない障害 | 更新をロールバックし、既存の共通例外処理で HTTP 400、`CE0002` を返す。[食事の障害通知](../../../../ha-api/src/main/java/jp/co/ha/api/food/controller/MealApiExceptionHandler.java)では例外の種類と発生箇所だけを引き渡す。キー、メモ、栄養記録、例外本文を応答・ログ・通知に含めない。 |
 
 一覧の `page` は0始まりの整数（0〜2,147,483,647、省略時0）、1ページ20件固定。DB で親単位に取得し、`items`、`page`、`has_next` を返す。結果なしや末尾超過は空配列と `false`。分類・成分の全件一覧はページングしない。
 

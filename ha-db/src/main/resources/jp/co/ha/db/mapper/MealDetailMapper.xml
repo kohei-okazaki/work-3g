@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.MealDetailMapper">
+
+  <resultMap id="MealItemMap" type="jp.co.ha.db.dto.MealItem">
+    <constructor>
+      <arg column="MEAL_ID" javaType="_long" />
+      <arg column="DETAIL_ID" javaType="_long" />
+      <arg column="VERSION_ID" javaType="_long" />
+      <arg column="FOOD_NO" javaType="java.lang.String" />
+      <arg column="FOOD_NAME" javaType="java.lang.String" />
+      <arg column="COOKING_STATE" javaType="java.lang.String" />
+      <arg column="WEIGHT_G" javaType="java.math.BigDecimal" />
+      <arg column="CATEGORY_CODE" javaType="java.lang.String" />
+      <arg column="CATEGORY_NAME" javaType="java.lang.String" />
+      <arg column="BASE_WEIGHT_G" javaType="java.math.BigDecimal" />
+    </constructor>
+  </resultMap>
+
+  <insert id="insert" useGeneratedKeys="true" keyProperty="detailId">
+    INSERT INTO MEAL_DETAIL (
+      MEAL_ID,
+      DISPLAY_ORDER,
+      VERSION_ID,
+      FOOD_NO,
+      FOOD_NAME,
+      COOKING_STATE,
+      WEIGHT_G
+    )
+    VALUES (
+      #{mealId},
+      #{displayOrder},
+      #{versionId},
+      #{foodNo},
+      #{foodName},
+      #{cookingState},
+      #{weightG}
+    )
+  </insert>
+
+  <select id="findItems" resultMap="MealItemMap">
+    SELECT
+      D.MEAL_ID,
+      D.DETAIL_ID,
+      D.VERSION_ID,
+      D.FOOD_NO,
+      D.FOOD_NAME,
+      D.COOKING_STATE,
+      D.WEIGHT_G,
+      F.CATEGORY_CODE,
+      C.CATEGORY_NAME,
+      F.BASE_WEIGHT_G
+    FROM
+      MEAL M
+      INNER JOIN MEAL_DETAIL D
+        ON D.MEAL_ID = M.MEAL_ID
+      INNER JOIN FOOD_MT F
+        ON F.VERSION_ID = D.VERSION_ID
+        AND F.FOOD_NO = D.FOOD_NO
+      INNER JOIN FOOD_CATEGORY_MT C
+        ON C.VERSION_ID = F.VERSION_ID
+        AND C.CATEGORY_CODE = F.CATEGORY_CODE
+    WHERE
+      M.SEQ_USER_ID = #{userId}
+      AND M.DELETE_FLAG = FALSE
+      <choose>
+        <when test="mealIds != null and !mealIds.isEmpty()">
+          AND M.MEAL_ID IN
+          <foreach collection="mealIds" item="id" open="(" separator="," close=")">
+            #{id}
+          </foreach>
+        </when>
+        <otherwise>
+          AND 1 = 0
+        </otherwise>
+      </choose>
+    ORDER BY
+      D.MEAL_ID,
+      D.DISPLAY_ORDER,
+      D.DETAIL_ID
+  </select>
+
+  <update id="update">
+    UPDATE
+      MEAL_DETAIL
+    SET
+      DISPLAY_ORDER = #{detail.displayOrder},
+      WEIGHT_G = #{detail.weightG}
+    WHERE
+      MEAL_ID = #{detail.mealId}
+      AND DETAIL_ID = #{detail.detailId}
+      AND VERSION_ID = #{detail.versionId}
+      AND FOOD_NO = #{detail.foodNo}
+      AND MEAL_ID IN (
+        SELECT
+          MEAL_ID
+        FROM
+          MEAL
+        WHERE
+          SEQ_USER_ID = #{userId}
+          AND DELETE_FLAG = FALSE
+      )
+  </update>
+
+  <delete id="delete">
+    DELETE FROM MEAL_DETAIL
+    WHERE
+      MEAL_ID = #{mealId}
+      AND DETAIL_ID = #{detailId}
+      AND MEAL_ID IN (
+        SELECT
+          MEAL_ID
+        FROM
+          MEAL
+        WHERE
+          SEQ_USER_ID = #{userId}
+          AND DELETE_FLAG = FALSE
+      )
+  </delete>
+
+</mapper>

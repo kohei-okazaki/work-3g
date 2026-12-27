@@ -61,6 +61,15 @@ public class FoodMigrationTest {
             assertEquals(1, permission.migrate().migrationsExecuted);
             permission.validate();
             assertEquals(0, permission.migrate().migrationsExecuted);
+            var meals = Flyway.configure().dataSource(source).target("1.0.13").load();
+            assertEquals(1, meals.migrate().migrationsExecuted);
+            meals.validate();
+            assertEquals(0, meals.migrate().migrationsExecuted);
+            assertEquals(4, jdbc.queryForObject("""
+                    SELECT COUNT(*) FROM information_schema.TABLES
+                    WHERE TABLE_SCHEMA = DATABASE()
+                      AND TABLE_NAME IN ('MEAL', 'MEAL_DETAIL', 'MEAL_NUTRITION', 'FAVORITE_FOOD')
+                    """, Integer.class));
             assertEquals(2, jdbc.queryForObject("""
                     SELECT COUNT(*) FROM HEALTH_API_KEY
                     WHERE SEQ_USER_ID = 71 AND NOT NUTRITION_ALLOWED AND WORKOUT_ALLOWED = (EXTERNAL_KEY IS TRUE)

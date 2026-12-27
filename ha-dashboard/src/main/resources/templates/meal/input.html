@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>食事登録</title></head>
+<body>
+  <main>
+    <div class="mx-auto grid w-full min-w-0 max-w-3xl gap-5">
+      <h1 class="text-2xl font-bold" th:text="${confirm == true} ? '食事内容の確認' : '食事登録'"></h1>
+      <th:block th:replace="~{meal/common :: messages}"></th:block>
+      <a th:if="${form == null}" class="ui-button ui-secondary" th:href="@{/meals}">食事履歴に戻る</a>
+      <th:block th:if="${form != null}">
+        <form th:unless="${confirm}" method="post" th:action="@{/meals/edit/confirm}" class="grid min-w-0 gap-5">
+          <input type="hidden" name="draft" th:value="${draft}">
+          <section class="ui-panel grid min-w-0 gap-4">
+            <div class="grid min-w-0 gap-4 sm:grid-cols-2">
+              <label class="grid min-w-0 gap-1 font-bold">食事日
+                <input type="date" name="date" required class="ui-input" min="1001-01-01" th:max="${today}"
+                       th:value="${form.date}" th:aria-invalid="${errors['date'] != null}" aria-describedby="date-error">
+                <span id="date-error" class="text-sm text-danger" th:text="${errors['date']}"></span>
+              </label>
+              <label class="grid min-w-0 gap-1 font-bold">食事区分
+                <select name="mealType" class="ui-input" required th:aria-invalid="${errors['type'] != null}" aria-describedby="type-error">
+                  <option th:each="key : ${typeOrder}" th:value="${key}" th:selected="${form.mealType == key}" th:text="${types[key]}"></option>
+                </select>
+                <span id="type-error" class="text-sm text-danger" th:text="${errors['type']}"></span>
+              </label>
+            </div>
+            <label class="grid min-w-0 gap-1 font-bold">メモ（任意）
+              <textarea name="memo" rows="2" maxlength="500" class="ui-input font-normal" th:text="${form.memo}"
+                        th:aria-invalid="${errors['memo'] != null}" aria-describedby="memo-error"></textarea>
+              <span id="memo-error" class="text-sm text-danger" th:text="${errors['memo']}"></span>
+            </label>
+          </section>
+          <section class="ui-panel grid min-w-0 gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h2 class="text-xl font-bold">食品と重量</h2>
+              <span class="ui-note" th:text="|${form.rows.size()} / 30 件|"></span>
+            </div>
+            <th:block th:if="${errors['items'] != null}">
+              <div th:replace="~{layout/ui/components :: alert(${errors['items']}, true)}"></div>
+            </th:block>
+            <p class="ui-note" th:if="${form.rows.isEmpty()}">食品を検索するか、よく利用する食品から選んでください。</p>
+            <ol class="divide-y divide-line">
+              <li class="grid min-w-0 gap-3 py-4" th:each="row, state : ${form.rows}"
+                  th:with="key=|weight${state.index}|">
+                <div>
+                  <p th:if="${row.previous != null}" class="ui-note" th:text="|変更前　${row.previous}|"></p>
+                  <h3 class="font-bold" th:text="|${state.count}. ${row.foodName}|"></h3>
+                  <p class="ui-note" th:text="|${row.cookingState ?: '調理状態の記載なし'} ・ 版ID ${row.versionId}|"></p>
+                </div>
+                <label class="grid gap-1 text-sm font-bold">
+                  <span th:text="|可食部の重量（g） ${state.count}|"></span>
+                  <input class="ui-input" type="number" inputmode="decimal" min="0.1" max="9999.9" step="0.1" required
+                         th:name="${key}" th:value="${row.weight}" th:aria-invalid="${errors[key] != null}"
+                         th:aria-describedby="|${key}-error|">
+                  <span class="text-danger" th:id="|${key}-error|" th:text="${errors[key]}"></span>
+                </label>
+                <th:block th:if="${preview != null}">
+                  <details th:replace="~{meal/common :: values(${preview.items[state.index]})}"></details>
+                </th:block>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button th:unless="${state.first}" class="ui-button ui-secondary" type="submit" formnovalidate
+                          th:formaction="@{/meals/edit/up(index=${state.index})}">上へ</button>
+                  <button th:unless="${state.last}" class="ui-button ui-secondary" type="submit" formnovalidate
+                          th:formaction="@{/meals/edit/down(index=${state.index})}">下へ</button>
+                  <button class="ui-button ui-secondary" type="submit" formnovalidate
+                          th:formaction="@{/meals/edit/remove(index=${state.index})}">外す</button>
+                  <button th:if="${row.available}" class="ui-nav text-brand" type="submit" formnovalidate
+                          th:formaction="@{/meals/edit/favorite(index=${state.index})}">よく利用する食品に登録</button>
+                </div>
+              </li>
+            </ol>
+            <button type="submit" formnovalidate class="ui-button ui-secondary" th:formaction="@{/meals/edit/search}"
+                    th:disabled="${form.rows.size() >= 30}">食品を検索して追加</button>
+            <details>
+              <summary class="min-h-11 cursor-pointer py-2 font-bold text-brand">よく利用する食品</summary>
+              <p class="ui-note" th:if="${favoriteProblem != null}" th:text="${favoriteProblem}"></p>
+              <th:block th:if="${favorites != null}">
+                <p class="ui-note" th:if="${favorites.items.isEmpty()}">登録した食品はありません。</p>
+                <ul class="divide-y divide-line">
+                  <li class="flex flex-wrap items-center justify-between gap-3 py-3" th:each="fav : ${favorites.items}">
+                    <p th:text="${fav.available} ? |${fav.food.foodName}　${fav.food.cookingState ?: ''}| : |${fav.registeredName}（選択不可）|"></p>
+                    <div class="flex flex-wrap gap-2">
+                      <button th:if="${fav.available}" type="submit" formnovalidate class="ui-button ui-secondary"
+                              th:formaction="@{/meals/edit/add(food_no=${fav.foodNo},version_id=${fav.food.versionId})}">追加</button>
+                      <button type="submit" formnovalidate class="ui-nav" th:formaction="@{/meals/edit/unregister(food_no=${fav.foodNo})}">解除</button>
+                    </div>
+                  </li>
+                </ul>
+                <button th:if="${favorites.page > 0}" type="submit" formnovalidate class="ui-nav"
+                        th:formaction="@{/meals/edit/favorites(index=${favorites.page - 1})}">前の食品</button>
+                <button th:if="${favorites.hasNext}" type="submit" formnovalidate class="ui-nav"
+                        th:formaction="@{/meals/edit/favorites(index=${favorites.page + 1})}">次の食品</button>
+              </th:block>
+            </details>
+          </section>
+          <section th:if="${preview != null}" class="ui-panel grid min-w-0 gap-4">
+            <div th:replace="~{meal/common :: nutrition(${preview})}"></div>
+            <button type="submit" class="ui-button ui-secondary" th:formaction="@{/meals/edit/calculate}">重量を反映して再計算</button>
+          </section>
+          <button th:replace="~{layout/ui/components :: submit('confirm', '食事内容を確認')}"></button>
+        </form>
+        <th:block th:if="${confirm}">
+          <section class="ui-panel grid min-w-0 gap-4">
+            <h2 class="text-xl font-bold" th:text="|${preview.date}　${types[preview.mealType]}|"></h2>
+            <p class="whitespace-pre-wrap break-all" th:if="${preview.memo != null}" th:text="${preview.memo}"></p>
+            <div class="border-b border-line py-2" th:each="item : ${preview.items}">
+              <h3 class="font-bold" th:text="|${item.food.foodName}　${item.weightG} g|"></h3>
+              <p class="ui-note" th:text="|${item.food.cookingState ?: '調理状態の記載なし'} ・ 版ID ${item.food.versionId}|"></p>
+              <details th:replace="~{meal/common :: values(${item})}"></details>
+            </div>
+            <div th:replace="~{meal/common :: nutrition(${preview})}"></div>
+          </section>
+          <form method="post" th:action="@{/meals/save}" class="grid gap-3 sm:grid-cols-2">
+            <input type="hidden" name="draft" th:value="${draft}">
+            <input type="hidden" name="multiSubmitToken" th:value="${multiSubmitToken}">
+            <a class="ui-button ui-secondary" th:href="@{/meals/input(draft=${draft})}">入力に戻る</a>
+            <button th:replace="~{layout/ui/components :: submit('save', '食事を保存')}"></button>
+          </form>
+        </th:block>
+        <a th:href="${form.back}" class="ui-link min-h-11 justify-self-start">保存せずに履歴へ戻る</a>
+      </th:block>
+    </div>
+  </main>
+</body>
+</html>

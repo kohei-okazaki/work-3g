@@ -1,15 +1,9 @@
 package jp.co.ha.api.food.controller;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.util.MultiValueMap;
-import org.springframework.web.bind.ServletRequestBindingException;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,12 +11,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import jp.co.ha.api.food.service.FoodApiService;
-import jp.co.ha.business.food.FoodSelectionException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.api.ApiConnectInfo;
 
@@ -33,7 +24,7 @@ import jp.co.ha.common.web.api.ApiConnectInfo;
  */
 @RestController
 @RequestMapping(value = "/api/{seq_user_id}", produces = MediaType.APPLICATION_JSON_VALUE)
-public class FoodApiController {
+public class FoodApiController implements FoodApiErrors {
 
     /** 食品の一般API */
     private final FoodApiService foodApiService;
@@ -163,26 +154,5 @@ public class FoodApiController {
             @RequestHeader(name = HttpHeaders.CONTENT_TYPE, required = false) String contentType,
             @RequestBody(required = false) byte[] body) throws BaseException {
         return foodApiService.calculate(userId, apiKey, query, foodNo, contentType, body);
-    }
-
-    /**
-     * 権限不足、対象なしと入力エラーは共通応答にまとめる。
-     *
-     * @param failure
-     *     利用判定または検証の失敗
-     * @return 認証後の公開状態だけ再選択の理由を含む異常応答
-     */
-    @ExceptionHandler({ FoodSelectionException.class, BaseException.class, ServletRequestBindingException.class,
-            HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class, NumberFormatException.class })
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public Map<String, Object> invalidRequest(Exception failure) {
-        var error = new LinkedHashMap<String, String>();
-        error.put("code", "CW0017");
-        error.put("detail", "利用権限または入力内容を確認してください。");
-        if (failure instanceof FoodSelectionException selection
-                && selection.reason() != FoodSelectionException.Reason.INVALID) {
-            error.put("reason", selection.reason().name());
-        }
-        return Map.of("result", "1", "error", error);
     }
 }

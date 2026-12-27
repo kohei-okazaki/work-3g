@@ -24,6 +24,12 @@ import jp.co.ha.db.dto.FoodImportCounts;
 import jp.co.ha.db.dto.FoodImportResult;
 import jp.co.ha.db.dto.FoodNutrient;
 import jp.co.ha.db.dto.FoodVersionInfo;
+import jp.co.ha.db.dto.FavoriteFoodItem;
+import jp.co.ha.db.dto.MealItem;
+import jp.co.ha.db.entity.FavoriteFood;
+import jp.co.ha.db.entity.Meal;
+import jp.co.ha.db.entity.MealDetail;
+import jp.co.ha.db.entity.MealNutrition;
 import jp.co.ha.db.entity.FoodCategoryMt;
 import jp.co.ha.db.entity.FoodImportHistory;
 import jp.co.ha.db.entity.FoodMt;
@@ -47,7 +53,8 @@ public class FoodMapperTest {
     /** 追加したすべての Mapper を検証対象にする。 */
     public FoodMapperTest() {
         for (var type : List.of(FoodImportHistoryMapper.class, FoodVersionMapper.class, FoodPublicationMapper.class,
-                FoodMtMapper.class, FoodCategoryMtMapper.class, NutrientMtMapper.class, FoodNutritionMtMapper.class)) {
+                FoodMtMapper.class, FoodCategoryMtMapper.class, NutrientMtMapper.class, FoodNutritionMtMapper.class,
+                MealMapper.class, MealDetailMapper.class, MealNutritionMapper.class, FavoriteFoodMapper.class)) {
             configuration.addMapper(type);
             for (var method : type.getDeclaredMethods()) {
                 assertTrue(configuration.hasStatement(type.getName() + "." + method.getName()));
@@ -179,6 +186,66 @@ public class FoodMapperTest {
         assertTrue(summary.endsWith("ORDER BY D.FOOD_NO ASC, N.DISPLAY_ORDER ASC"));
         result(FoodMtMapper.class, "search", FoodMt.class);
         result(FoodNutritionMtMapper.class, "findSummary", FoodNutrient.class);
+    }
+
+    /** 食事の採番、更新世代、所有者、区分と親単位のページ境界を確認する。 */
+    @Test
+    void bindsMealAndOwner() {
+        var meal = new Meal(null, 7, DAY, "LUNCH", null, 2);
+        generated(MealMapper.class, "mealId");
+        bindings(MealMapper.class, "insert", meal, 7L, DAY, "LUNCH", null);
+        meal.setMealId(11L);
+        assertEquals(11L, meal.getMealId());
+        assertTrue(bindings(MealMapper.class, "update", meal, DAY, "LUNCH", null, 7L, 11L, 2L)
+                .contains("SEQ_USER_ID = ? AND MEAL_ID = ? AND DELETE_FLAG = FALSE AND REVISION = ?"));
+        bindings(MealMapper.class, "delete", Map.of("userId", 7L, "mealId", 11L, "revision", 2L), 7L, 11L, 2L);
+        var query = Map.of("userId", 7L, "from", DAY, "to", DAY, "mealType", "DINNER", "offset", 20L, "limit", 21);
+        assertTrue(bindings(MealMapper.class, "history", query, 7L, DAY, DAY, "DINNER", 21, 20L)
+                .endsWith("MEAL_ID DESC LIMIT ? OFFSET ?"));
+        assertEquals(Meal.class, configuration.getMappedStatement(MealMapper.class.getName() + ".find")
+                .getResultMaps().getFirst().getType());
+    }
+
+    /** 明細の所属、保存成分の列順、空の一覧の安全性を確認する。 */
+    @Test
+    void bindsMealItemsAndValues() {
+        var weight = new BigDecimal("150.1");
+        var detail = new MealDetail(null, 11, 1, 3, "01039", "試験", "ゆで", weight);
+        generated(MealDetailMapper.class, "detailId");
+        bindings(MealDetailMapper.class, "insert", detail, 11L, 1, 3L, "01039", "試験", "ゆで", weight);
+        detail.setDetailId(15L);
+        bindings(MealDetailMapper.class, "update", Map.of("userId", 7L, "detail", detail),
+                1, weight, 11L, 15L, 3L, "01039", 7L);
+        var nutrient = new MealNutrition(11, 15, "NA", "成分", "mg", 0, 1, null, "TRACE", null, false);
+        bindings(MealNutritionMapper.class, "insert", Map.of("rows", List.of(nutrient)),
+                11L, 15L, "NA", "成分", "mg", 0, 1, null, "TRACE", null, false);
+        for (var mapper : List.of(MealDetailMapper.class, MealNutritionMapper.class)) {
+            var method = mapper.equals(MealDetailMapper.class) ? "findItems" : "findValues";
+            assertTrue(bindings(mapper, method, Map.of("userId", 7L, "mealIds", List.of()), 7L)
+                    .contains("M.DELETE_FLAG = FALSE AND 1 = 0"));
+            bindings(mapper, method, Map.of("userId", 7L, "mealIds", List.of(11L, 12L)), 7L, 11L, 12L);
+            assertTrue(bindings(mapper, "delete", Map.of("userId", 7L, "mealId", 11L, "detailId", 15L),
+                    11L, 15L, 7L).contains("SEQ_USER_ID = ? AND DELETE_FLAG = FALSE"));
+        }
+        result(MealDetailMapper.class, "findItems", MealItem.class);
+        var columns = configuration.getMappedStatement(MealNutritionMapper.class.getName() + ".findValues")
+                .getResultMaps().getFirst().getConstructorResultMappings();
+        assertEquals(List.of("MEAL_ID", "DETAIL_ID", "NUTRIENT_CODE", "NUTRIENT_NAME", "UNIT", "DISPLAY_SCALE",
+                "DISPLAY_ORDER", "AMOUNT", "VALUE_STATUS", "NOTE_MARK", "ENERGY_USED"),
+                columns.stream().map(ResultMapping::getColumn).toList());
+    }
+
+    /** 同一番号の再登録時に日時と版を変えず、本人分だけを取得・解除する。 */
+    @Test
+    void scopesFavoriteFoods() {
+        var favorite = new FavoriteFood(7, "01039", 3);
+        assertTrue(bindings(FavoriteFoodMapper.class, "register", favorite, 7L, "01039", 3L)
+                .endsWith("ON DUPLICATE KEY UPDATE VERSION_ID = VERSION_ID"));
+        bindings(FavoriteFoodMapper.class, "delete", Map.of("userId", 7L, "foodNo", "01039"), 7L, "01039");
+        assertTrue(bindings(FavoriteFoodMapper.class, "findPage",
+                Map.of("versionId", 3L, "userId", 7L, "limit", 21, "offset", 0L), 3L, 7L, 21, 0L)
+                .contains("LEFT OUTER JOIN FOOD_MT"));
+        result(FavoriteFoodMapper.class, "findPage", FavoriteFoodItem.class);
     }
 
     /**

@@ -38,6 +38,7 @@ public class FoodApiService {
             .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
             .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+            .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
             .build();
     /** 本人の外部キーと操作権限 */
@@ -176,24 +177,44 @@ public class FoodApiService {
     public String calculate(long userId, String apiKey, MultiValueMap<String, String> query,
             String foodNo, String contentType, byte[] body) throws BaseException {
         authorize(userId, apiKey, query, Set.of());
+        var input = read(contentType, body, Weight.class);
+        var serving = foodReferenceService.serving(foodNo, input.versionId(), input.weightG());
+        var source = source(serving.version());
+        source.put("calculated", true);
+        return success(Map.of("source", source, "food", serving.food(), "weight_g", serving.weightG(),
+                "base_nutrients", serving.baseNutrients(), "nutrients", serving.nutrients()));
+    }
+
+    /**
+     * 栄養操作の認可後にJSONの形式・重複・末尾を検査する。
+     *
+     * @param <T>
+     *     入力型
+     * @param contentType
+     *     本文の形式
+     * @param body
+     *     要求本文
+     * @param type
+     *     入力先
+     * @return 読み取った要求
+     * @throws FoodSelectionException
+     *     本文がないか不正な場合
+     */
+    <T> T read(String contentType, byte[] body, Class<T> type) {
         if (contentType == null || body == null
                 || !MediaType.APPLICATION_JSON_VALUE.equalsIgnoreCase(contentType.split(";", 2)[0].strip())) {
             throw new FoodSelectionException(INVALID);
         }
-        Weight input;
+        T input;
         try {
-            input = jsonMapper.readValue(body, Weight.class);
+            input = jsonMapper.readValue(body, type);
         } catch (JacksonException e) {
             throw new FoodSelectionException(INVALID);
         }
         if (input == null) {
             throw new FoodSelectionException(INVALID);
         }
-        var serving = foodReferenceService.serving(foodNo, input.versionId(), input.weightG());
-        var source = source(serving.version());
-        source.put("calculated", true);
-        return success(Map.of("source", source, "food", serving.food(), "weight_g", serving.weightG(),
-                "base_nutrients", serving.baseNutrients(), "nutrients", serving.nutrients()));
+        return input;
     }
 
     /**
@@ -212,7 +233,7 @@ public class FoodApiService {
      * @throws FoodSelectionException
      *     利用者ID、クエリの項目や指定回数が不正な場合
      */
-    private void authorize(long userId, String apiKey, MultiValueMap<String, String> query, Set<String> allowed)
+    void authorize(long userId, String apiKey, MultiValueMap<String, String> query, Set<String> allowed)
             throws BaseException {
         if (userId <= 0) {
             throw new FoodSelectionException(INVALID);
@@ -230,7 +251,7 @@ public class FoodApiService {
      *     事前に項目を確認したクエリ
      * @return 指定された版またはnull
      */
-    private Long version(MultiValueMap<String, String> query) {
+    Long version(MultiValueMap<String, String> query) {
         return query.containsKey("version_id") ? Long.valueOf(digits(query, "version_id")) : null;
     }
 
@@ -245,7 +266,7 @@ public class FoodApiService {
      * @throws FoodSelectionException
      *     数字以外を含むか空の場合
      */
-    private String digits(MultiValueMap<String, String> query, String name) {
+    String digits(MultiValueMap<String, String> query, String name) {
         String value = Objects.requireNonNullElse(query.getFirst(name), "");
         if (!value.matches("[0-9]+")) {
             throw new FoodSelectionException(INVALID);
@@ -260,7 +281,7 @@ public class FoodApiService {
      *     参照版
      * @return 出典
      */
-    private Map<String, Object> source(FoodVersionInfo version) {
+    Map<String, Object> source(FoodVersionInfo version) {
         var data = new LinkedHashMap<String, Object>();
         data.put("version_id", version.versionId());
         data.put("edition", version.edition());
@@ -279,7 +300,7 @@ public class FoodApiService {
      *     操作別の結果
      * @return 応答本文
      */
-    private String success(Map<String, Object> data) {
+    String success(Object data) {
         return jsonMapper.writeValueAsString(Map.of("result", "0", "data", data));
     }
 

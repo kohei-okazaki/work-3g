@@ -20,6 +20,9 @@ dev では [明示的に公開した場合](../ha-infra/terraform/README.md#検�
 - [食品検索・栄養成分の照会と換算](src/main/java/jp/co/ha/api/food/controller/FoodApiController.java)
     - `/api/{seq_user_id}` 配下の `GET /food-categories`、`GET /foods`、`GET /foods/{food_no}`、`GET /nutrients`、`POST /foods/{food_no}/calculate` を提供します。
     - [発行画面](../ha-docs/content/03_design/01_dashboard/設計書_1.4.2.健康情報APIキー管理画面.md)で栄養操作を許可した外部キーを使います。検索で得た版と食品番号を詳細・換算へ渡してください。[OpenAPI](../ha-docs/content/03_design/02_api/openapi.yaml) ・ [契約と認可のテスト](src/test/java/jp/co/ha/api/food/controller/FoodApiControllerTest.java)
+- [食事とよく利用する食品](src/main/java/jp/co/ha/api/food/controller/MealApiController.java)
+    - 同じ栄養操作の許可で `/api/{seq_user_id}/meals` と `/api/{seq_user_id}/favorite-foods` を利用できます。登録には食品番号、公開版 ID、可食部重量を指定します。更新・削除には取得時の `revision` が必要です。
+    - 再利用では現行版の候補を返します。廃止食品を除くか選び直し、確認後に別の食事として登録してください。[9操作の契約試験](src/test/java/jp/co/ha/api/food/controller/MealApiControllerTest.java)
 
 - [運動種目・実績の管理](src/main/java/jp/co/ha/api/workout/controller/WorkoutApiController.java)
     - `/api/{seq_user_id}/exercises` で種目の一覧・追加、`/api/{seq_user_id}/workouts` で実績の一覧・登録、末尾に実績 ID を付けて詳細・更新・削除を行います。

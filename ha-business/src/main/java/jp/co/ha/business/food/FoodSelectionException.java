@@ -20,6 +20,8 @@ public class FoodSelectionException extends RuntimeException {
         NOT_PUBLISHED,
         /** 公開版の切替 */
         VERSION_CHANGED,
+        /** 本人による別の操作で食事の更新世代が進んだ */
+        STALE_MEAL,
         /** 入力不正または食品なし */
         INVALID
     }

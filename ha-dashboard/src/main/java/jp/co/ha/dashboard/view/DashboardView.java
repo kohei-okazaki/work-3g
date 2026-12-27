@@ -18,6 +18,10 @@ public enum DashboardView implements BaseView {
     FOOD_SEARCH("food/search", "/foods", DashboardBreadcrumbViewFactory.getFood(false)),
     /** 食品詳細 */
     FOOD_DETAIL("food/detail", "/foods", DashboardBreadcrumbViewFactory.getFood(true)),
+    /** 食事履歴 */
+    MEAL_HISTORY("meal/history", "/meals", DashboardBreadcrumbViewFactory.getMeal(false)),
+    /** 食事登録と編集 */
+    MEAL_INPUT("meal/input", "/meals/input", DashboardBreadcrumbViewFactory.getMeal(true)),
     /** 運動履歴 */
     WORKOUT_HISTORY("workout/history", "/workouts",
             DashboardBreadcrumbViewFactory.getWorkout("運動履歴")),

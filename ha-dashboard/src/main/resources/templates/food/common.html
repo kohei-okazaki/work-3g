@@ -15,7 +15,7 @@
   </footer>
   <div th:fragment="problem" class="grid gap-3">
     <div th:replace="~{layout/ui/components :: alert(${problem}, true)}"></div>
-    <a class="ui-button ui-secondary" th:href="@{/foods(name=${name})}">先頭から再検索</a>
+    <a class="ui-button ui-secondary" th:href="@{/foods(name=${name},draft=${draft})}">先頭から再検索</a>
   </div>
 </body>
 </html>

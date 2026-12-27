@@ -195,14 +195,7 @@ public class FoodReferenceService {
                 || !validWeight(weightG)) {
             throw new FoodSelectionException(INVALID);
         }
-        var version = current(versionId);
-        var row = Optional.ofNullable(foodMtMapper.findReleased(versionId, foodNo))
-                .orElseThrow(() -> new FoodSelectionException(INVALID));
-        var values = foodNutritionMtMapper.findReleased(versionId, foodNo);
-        var base = row.baseWeightG();
-        return new Serving(version, food(row, groups(catalog(version))), row.refuseRate(), row.remarks(), weightG,
-                values.stream().map(value -> nutrient(value, base, base)).toList(),
-                values.stream().map(value -> nutrient(value, weightG, base)).toList());
+        return servingAt(current(versionId), foodNo, weightG).orElseThrow(() -> new FoodSelectionException(INVALID));
     }
 
     /**
@@ -218,6 +211,29 @@ public class FoodReferenceService {
     }
 
     /**
+     * 食事の所属と参照版を確定した後、その版の食品を同じ規則で換算する。
+     *
+     * @param version
+     *     公開版または履歴の保存版
+     * @param foodNo
+     *     食品番号
+     * @param weightG
+     *     検証済みの可食部重量
+     * @return 指定版に存在しない場合は空
+     */
+    Optional<Serving> servingAt(FoodVersionInfo version, String foodNo, BigDecimal weightG) {
+        var row = foodMtMapper.findReleased(version.versionId(), foodNo);
+        if (row == null) {
+            return Optional.empty();
+        }
+        var values = foodNutritionMtMapper.findReleased(version.versionId(), foodNo);
+        var base = row.baseWeightG();
+        return Optional.of(new Serving(version, food(row, groups(catalog(version))), row.refuseRate(), row.remarks(), weightG,
+                values.stream().map(value -> nutrient(value, base, base)).toList(),
+                values.stream().map(value -> nutrient(value, weightG, base)).toList()));
+    }
+
+    /**
      * 新規選択では古い公開実績にフォールバックしない。
      *
      * @param expected
@@ -226,7 +242,7 @@ public class FoodReferenceService {
      * @throws FoodSelectionException
      *     版が不正、未公開または切替済みの場合
      */
-    private FoodVersionInfo current(Long expected) {
+    FoodVersionInfo current(Long expected) {
         if (expected != null && expected <= 0) {
             throw new FoodSelectionException(INVALID);
         }

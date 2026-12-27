@@ -46,6 +46,7 @@ public class FoodDashboardService {
         String category = params.getOrDefault("category_code", "");
         model.addAttribute("name", name);
         model.addAttribute("category", category);
+        model.addAttribute("draft", draftId(params));
         try {
             int page = Integer.parseInt(params.getOrDefault("page", "0"));
             Long version = params.containsKey("version_id") ? Long.valueOf(params.get("version_id")) : null;
@@ -76,6 +77,7 @@ public class FoodDashboardService {
      */
     public void detail(String foodNo, Map<String, String> params, String weight, Model model) {
         model.addAttribute("foodNo", foodNo);
+        model.addAttribute("draft", draftId(params));
         model.addAttribute("name", params.getOrDefault("name", ""));
         model.addAttribute("category", params.getOrDefault("category_code", ""));
         model.addAttribute("page", params.getOrDefault("page", "0"));
@@ -101,6 +103,18 @@ public class FoodDashboardService {
     }
 
     /**
+     * 値のないクエリ項目は下書きなしとして扱う。
+     *
+     * @param params
+     *     画面の入力
+     * @return 食事の下書き識別子。未指定ならnull
+     */
+    private String draftId(Map<String, String> params) {
+        String draft = params.getOrDefault("draft", "");
+        return draft.isBlank() ? null : draft;
+    }
+
+    /**
      * 公開前と版変更を区別して次の操作を案内する。
      *
      * @param failure
@@ -111,7 +125,7 @@ public class FoodDashboardService {
         return switch (failure.reason()) {
             case NOT_PUBLISHED -> "食品成分表の公開前です。公開後にご利用ください。";
             case VERSION_CHANGED -> "食品成分表が更新されました。先頭から検索し直してください。";
-            case INVALID -> "検索条件を確認し、食品を選び直してください。";
+            case INVALID, STALE_MEAL -> "検索条件を確認し、食品を選び直してください。";
         };
     }
 }

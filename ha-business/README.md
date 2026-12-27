@@ -11,6 +11,8 @@
 
 [FoodImportService](src/main/java/jp/co/ha/business/food/service/FoodImportService.java) は食品成分表の取込履歴、処理権、未公開版への登録、検証と公開切替を管理する。[FoodReferenceService](src/main/java/jp/co/ha/business/food/service/FoodReferenceService.java) は食品検索・照会・重量換算を画面と一般 API に提供する。新規選択は現在の公開版、履歴は保存版を使う。[換算と表示のテスト](src/test/java/jp/co/ha/business/food/service/FoodReferenceServiceTest.java) で単位、丸め、特殊値を確認する。[FoodExportService](src/main/java/jp/co/ha/business/food/service/FoodExportService.java) は呼出元のトランザクション内で成功履歴をロックし、その取込が公開した版のマスタと出典を返す。[専用 MySQL の試験](src/test/java/jp/co/ha/business/component/FoodImportMySqlTest.java) で公開直前の障害と再試行を確認する。
 
+[MealService](src/main/java/jp/co/ha/business/food/service/MealService.java) は本人の食事とよく利用する食品を管理する。[1食の計算](src/main/java/jp/co/ha/business/food/calculator/MealCalculator.java)には明細ごとの未丸め値を使い、訂正・廃止後も保存時の成分と出典を返す。[単体試験](src/test/java/jp/co/ha/business/food/service/MealServiceTest.java) と [MySQL 結合試験](src/test/java/jp/co/ha/business/component/MealMySqlTest.java) で版の切替、再利用、所有者とロールバックを確認する。
+
 [WorkoutService](src/main/java/jp/co/ha/business/workout/service/WorkoutService.java) で Dashboard・一般 API の運動記録処理を共通化する。入力・所有者の検証と保存・更新は [運動記録登録API](../ha-docs/content/03_design/02_api/設計書_2.3.4.運動記録登録API.md)と[運動記録一覧取得API](../ha-docs/content/03_design/02_api/設計書_2.3.3.運動記録一覧取得API.md)、集計は [運動記録と分析機能](../ha-docs/content/03_design/01_dashboard/設計書_1.10.運動記録と分析機能.md)、検証例は [運動のテスト](src/test/java/jp/co/ha/business/workout/) を参照する。
 
 ユーザを扱うサービスは操作対象で区別する。管理サイトから一般利用者を編集する場合も、対象は `DashboardUser` になる。

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.FavoriteFoodMapper">
+
+  <resultMap id="FavoriteFoodItemMap" type="jp.co.ha.db.dto.FavoriteFoodItem">
+    <constructor>
+      <arg column="FOOD_NO" javaType="java.lang.String" />
+      <arg column="REGISTERED_NAME" javaType="java.lang.String" />
+      <arg column="FOOD_NAME" javaType="java.lang.String" />
+      <arg column="COOKING_STATE" javaType="java.lang.String" />
+      <arg column="CATEGORY_CODE" javaType="java.lang.String" />
+      <arg column="CATEGORY_NAME" javaType="java.lang.String" />
+      <arg column="BASE_WEIGHT_G" javaType="java.math.BigDecimal" />
+    </constructor>
+  </resultMap>
+
+  <insert id="register">
+    INSERT INTO FAVORITE_FOOD (
+      SEQ_USER_ID,
+      FOOD_NO,
+      VERSION_ID
+    )
+    VALUES (
+      #{userId},
+      #{foodNo},
+      #{versionId}
+    )
+    ON DUPLICATE KEY UPDATE
+      VERSION_ID = VERSION_ID
+  </insert>
+
+  <select id="findPage" resultMap="FavoriteFoodItemMap">
+    SELECT
+      R.FOOD_NO,
+      O.FOOD_NAME AS REGISTERED_NAME,
+      F.FOOD_NAME,
+      F.COOKING_STATE,
+      F.CATEGORY_CODE,
+      C.CATEGORY_NAME,
+      F.BASE_WEIGHT_G
+    FROM
+      FAVORITE_FOOD R
+      INNER JOIN FOOD_MT O
+        ON O.VERSION_ID = R.VERSION_ID
+        AND O.FOOD_NO = R.FOOD_NO
+      LEFT OUTER JOIN FOOD_MT F
+        ON F.VERSION_ID = #{versionId}
+        AND F.FOOD_NO = R.FOOD_NO
+      LEFT OUTER JOIN FOOD_CATEGORY_MT C
+        ON C.VERSION_ID = F.VERSION_ID
+        AND C.CATEGORY_CODE = F.CATEGORY_CODE
+    WHERE
+      R.SEQ_USER_ID = #{userId}
+    ORDER BY
+      R.REG_DATE DESC,
+      R.FOOD_NO ASC
+    LIMIT
+      #{limit} OFFSET #{offset}
+  </select>
+
+  <delete id="delete">
+    DELETE FROM FAVORITE_FOOD
+    WHERE
+      SEQ_USER_ID = #{userId}
+      AND FOOD_NO = #{foodNo}
+  </delete>
+
+</mapper>

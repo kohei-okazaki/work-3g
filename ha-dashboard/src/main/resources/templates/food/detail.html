@@ -19,6 +19,8 @@
             <p class="ui-note" th:if="${serving.remarks != null}" th:text="|備考　${serving.remarks}|"></p>
           </div>
           <form method="post" th:action="@{/foods/{no}(no=${foodNo})}" class="grid gap-3">
+            <input th:if="${draft != null}" type="hidden" name="draft" th:value="${draft}">
+            <input type="hidden" name="food_no" th:value="${foodNo}">
             <input type="hidden" name="name" th:value="${name}">
             <input type="hidden" name="category_code" th:value="${category}">
             <input type="hidden" name="page" th:value="${page}">
@@ -33,10 +35,12 @@
             <p id="weight-help" class="text-sm" th:classappend="${weightError == true} ? 'text-danger' : 'text-muted'">
               食べる部分の重さを 0.1〜9,999.9 g の範囲で小数第1位まで入力してください。
             </p>
+            <button class="ui-button ui-primary" type="submit" th:formaction="@{/meals/edit/pick}"
+                    th:text="${draft != null} ? '食事に追加' : 'この食品で食事を入力'"></button>
           </form>
         </section>
         <a class="ui-link inline-flex min-h-11 items-center justify-self-start"
-           th:href="@{/foods(name=${name},category_code=${category},version_id=${versionId},page=${page})}">検索結果に戻る</a>
+           th:href="@{/foods(name=${name},category_code=${category},version_id=${versionId},page=${page},draft=${draft})}">検索結果に戻る</a>
         <th:block th:if="${serving != null}">
           <section class="ui-panel grid gap-4">
             <table class="w-full table-fixed text-sm tabular-nums">

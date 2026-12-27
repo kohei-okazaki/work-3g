@@ -1194,6 +1194,9 @@ public class DashboardCsrfWebTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("選び直して")));
         mvc.perform(get("/foods/01001").session(session).param("version_id", "72"))
                 .andExpect(view().name("food/detail"));
+        mvc.perform(get("/foods/01001").session(session).param("version_id", "72").param("draft", ""))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("この食品で食事を入力")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("name=\"draft\""))));
         mvc.perform(post("/foods/01001").session(session)).andExpect(status().isForbidden());
         for (String weight : new String[] { "0", "-1", "10000", "1.22", "" }) {
             mvc.perform(post("/foods/01001").session(session).with(csrf())
@@ -1218,6 +1221,134 @@ public class DashboardCsrfWebTest {
         login();
         mvc.perform(get("/foods").session(session))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("公開前")));
+    }
+
+    /**
+     * 食事の下書き・単回確定・編集・再利用と削除を実際の認証とMySQLで検証する。
+     *
+     * @throws Exception
+     *     検証中に例外が発生した場合
+     */
+    @Test
+    @Transactional
+    @Sql("/fixtures/dashboard-food.sql")
+    void recordsMeals() throws Exception {
+        mvc.perform(get("/meals")).andExpect(status().is3xxRedirection());
+        login();
+        jdbc.update("""
+                INSERT INTO DASHBOARD_USER_INFO (SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, PASSWORD_EXPIRE,
+                    REG_DATE, UPDATE_DATE, RECOVERY_VERSION)
+                VALUES (42, 'fixture', 'fixture-42', '2099-01-01', NOW(), NOW(), 3),
+                       (43, 'fixture', 'fixture-43', '2099-01-01', NOW(), NOW(), 3)
+                """);
+        for (String path : new String[] { "/meals/edit/pick", "/meals/edit/favorite", "/meals/edit/unregister",
+                "/meals/save", "/meals/delete" }) {
+            mvc.perform(post(path).session(session)).andExpect(status().isForbidden());
+        }
+        var start = mvc.perform(get("/meals/input").session(session)).andExpect(view().name("meal/input")).andReturn();
+        var empty = mealEdit(start, "confirm");
+        assertTrue(empty.getModelAndView().getModel().containsKey("errors"));
+        mvc.perform(get("/foods/01001").session(session).param("version_id", "72").param("draft", draftId(empty)))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("食事に追加")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(draftId(empty))));
+        var one = mvc.perform(post("/meals/edit/pick").session(session).with(csrf())
+                .param("draft", draftId(empty)).param("food_no", "01001").param("version_id", "72")
+                .param("weight_g", "150")).andExpect(content().string(org.hamcrest.Matchers.containsString("225 kcal")))
+                .andReturn();
+        var favorite = mealEdit(one, "favorite");
+        var two = mvc.perform(post("/meals/edit/add").session(session).with(csrf())
+                .param("draft", draftId(favorite)).param("food_no", "01001").param("version_id", "72"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("375 kcal"))).andReturn();
+        var up = mvc.perform(post("/meals/edit/up").session(session).with(csrf())
+                .param("draft", draftId(two)).param("index", "1")).andReturn();
+        var down = mealEdit(up, "down");
+        var invalid = mvc.perform(post("/meals/edit/confirm").session(session).with(csrf())
+                .param("draft", draftId(down)).param("weight0", "0").param("date", "2099-01-01"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("今日まで"))).andReturn();
+        var confirm = mvc.perform(post("/meals/edit/confirm").session(session).with(csrf())
+                .param("draft", draftId(invalid)).param("weight0", "150").param("date", "2024-01-01")
+                .param("mealType", "LUNCH").param("memo", "確認用").param("total", "999"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("375 kcal"))).andReturn();
+        saveMeal(confirm);
+        assertNull(session.getAttribute(MultiSubmitToken.TOKEN_NAME + ".MEAL_INPUT"));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM MEAL", Integer.class));
+        long id = jdbc.queryForObject("SELECT MEAL_ID FROM MEAL WHERE SEQ_USER_ID = 42", Long.class);
+        var edit = mvc.perform(get("/meals/input").session(session).param("edit", Long.toString(id))
+                .param("from", "2024-01-01").param("to", "2024-01-02"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("確認用"))).andReturn();
+        var removed = mealEdit(edit, "remove");
+        saveMeal(mealEdit(removed, "confirm"));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM MEAL_DETAIL", Integer.class));
+        var reuse = mvc.perform(get("/meals/input").session(session).param("reuse", Long.toString(id)))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("変更前"))).andReturn();
+        var unregistered = mvc.perform(post("/meals/edit/unregister").session(session).with(csrf())
+                .param("draft", draftId(reuse)).param("food_no", "01001")).andReturn();
+        saveMeal(mealEdit(unregistered, "confirm"));
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM MEAL", Integer.class));
+        var history = mvc.perform(get("/meals").session(session).param("date", "2024-01-01"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("確認用"))).andReturn();
+        mvc.perform(post("/meals/delete").session(session).with(csrf())
+                .param("mealId", Long.toString(id)).param("revision", "2")
+                .param("multiSubmitToken", mealToken(history))).andExpect(status().is3xxRedirection());
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM MEAL WHERE DELETE_FLAG = FALSE", Integer.class));
+        jdbc.update("UPDATE MEAL SET SEQ_USER_ID = 43 WHERE DELETE_FLAG = FALSE");
+        mvc.perform(get("/meals").session(session))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("この期間の食事はありません")));
+    }
+
+    /**
+     * 下書きの識別子を渡して明細を操作する。
+     *
+     * @param page
+     *     直前の画面
+     * @param action
+     *     操作名
+     * @throws Exception
+     *     検証中に例外が発生した場合
+     * @return 操作後の画面
+     */
+    private MvcResult mealEdit(MvcResult page, String action) throws Exception {
+        return mvc.perform(post("/meals/edit/" + action).session(session).with(csrf())
+                .param("draft", draftId(page))).andExpect(view().name("meal/input")).andReturn();
+    }
+
+    /**
+     * 確認画面のトークンで保存を確定する。
+     *
+     * @param page
+     *     確認画面
+     * @throws Exception
+     *     検証中に例外が発生した場合
+     */
+    private void saveMeal(MvcResult page) throws Exception {
+        mvc.perform(post("/meals/save").session(session).with(csrf())
+                .param("draft", draftId(page)).param("multiSubmitToken", mealToken(page)))
+                .andExpect(status().is3xxRedirection()).andExpect(flash().attributeExists("notice"));
+    }
+
+    /**
+     * 食事入力の下書き識別子を取得する。
+     *
+     * @param page
+     *     表示中の入力
+     * @return 照合用ID
+     */
+    private String draftId(MvcResult page) {
+        return (String) page.getModelAndView().getModel().get("draft");
+    }
+
+    /**
+     * 確定用の多重送信防止トークンを取得する。
+     *
+     * @param page
+     *     食事入力または履歴
+     * @return トークン
+     */
+    private String mealToken(MvcResult page) {
+        var html = Jsoup.parse(new String(page.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8));
+        var value = html.select("input[name=multiSubmitToken]").val();
+        assertFalse(value.isBlank());
+        return value;
     }
 
     /**

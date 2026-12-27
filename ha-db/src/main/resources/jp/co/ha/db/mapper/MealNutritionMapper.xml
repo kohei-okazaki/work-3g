@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.MealNutritionMapper">
+
+  <resultMap id="MealNutritionMap" type="jp.co.ha.db.entity.MealNutrition">
+    <constructor>
+      <arg column="MEAL_ID" javaType="_long" />
+      <arg column="DETAIL_ID" javaType="_long" />
+      <arg column="NUTRIENT_CODE" javaType="java.lang.String" />
+      <arg column="NUTRIENT_NAME" javaType="java.lang.String" />
+      <arg column="UNIT" javaType="java.lang.String" />
+      <arg column="DISPLAY_SCALE" javaType="_int" />
+      <arg column="DISPLAY_ORDER" javaType="_int" />
+      <arg column="AMOUNT" javaType="java.math.BigDecimal" />
+      <arg column="VALUE_STATUS" javaType="java.lang.String" />
+      <arg column="NOTE_MARK" javaType="java.lang.String" />
+      <arg column="ENERGY_USED" javaType="_boolean" />
+    </constructor>
+  </resultMap>
+
+  <insert id="insert">
+    INSERT INTO MEAL_NUTRITION (
+      MEAL_ID,
+      DETAIL_ID,
+      NUTRIENT_CODE,
+      NUTRIENT_NAME,
+      UNIT,
+      DISPLAY_SCALE,
+      DISPLAY_ORDER,
+      AMOUNT,
+      VALUE_STATUS,
+      NOTE_MARK,
+      ENERGY_USED
+    )
+    VALUES
+    <foreach collection="rows" item="row" separator=",">
+      (
+        #{row.mealId},
+        #{row.detailId},
+        #{row.code},
+        #{row.name},
+        #{row.unit},
+        #{row.scale},
+        #{row.displayOrder},
+        #{row.value},
+        #{row.status},
+        #{row.noteMark},
+        #{row.energyUsed}
+      )
+    </foreach>
+  </insert>
+
+  <select id="findValues" resultMap="MealNutritionMap">
+    SELECT
+      N.MEAL_ID,
+      N.DETAIL_ID,
+      N.NUTRIENT_CODE,
+      N.NUTRIENT_NAME,
+      N.UNIT,
+      N.DISPLAY_SCALE,
+      N.DISPLAY_ORDER,
+      N.AMOUNT,
+      N.VALUE_STATUS,
+      N.NOTE_MARK,
+      N.ENERGY_USED
+    FROM
+      MEAL M
+      INNER JOIN MEAL_NUTRITION N
+        ON N.MEAL_ID = M.MEAL_ID
+    WHERE
+      M.SEQ_USER_ID = #{userId}
+      AND M.DELETE_FLAG = FALSE
+      <choose>
+        <when test="mealIds != null and !mealIds.isEmpty()">
+          AND M.MEAL_ID IN
+          <foreach collection="mealIds" item="id" open="(" separator="," close=")">
+            #{id}
+          </foreach>
+        </when>
+        <otherwise>
+          AND 1 = 0
+        </otherwise>
+      </choose>
+    ORDER BY
+      N.DETAIL_ID,
+      N.DISPLAY_ORDER
+  </select>
+
+  <delete id="delete">
+    DELETE FROM MEAL_NUTRITION
+    WHERE
+      MEAL_ID = #{mealId}
+      AND DETAIL_ID = #{detailId}
+      AND MEAL_ID IN (
+        SELECT
+          MEAL_ID
+        FROM
+          MEAL
+        WHERE
+          SEQ_USER_ID = #{userId}
+          AND DELETE_FLAG = FALSE
+      )
+  </delete>
+
+</mapper>

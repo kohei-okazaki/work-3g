@@ -288,4 +288,27 @@ public class DashboardBreadcrumbViewFactory {
         }
         return view;
     }
+
+    /**
+     * 履歴から食事の入力へ進む階層を作る。
+     *
+     * @param input
+     *     入力画面ならtrue
+     * @return 食事のパンくず
+     */
+    public static BreadcrumbView getMeal(boolean input) {
+        var view = getTop(false);
+        var history = new Breadcrumb();
+        history.setViewName("食事履歴");
+        history.setUrl("/meals");
+        history.setCurrent(!input);
+        view.addBreadcrumb(history);
+        if (input) {
+            var current = new Breadcrumb();
+            current.setViewName("食事登録");
+            current.setCurrent(true);
+            view.addBreadcrumb(current);
+        }
+        return view;
+    }
 }
