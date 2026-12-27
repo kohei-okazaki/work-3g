@@ -125,6 +125,23 @@ public class FoodMapperTest {
         assertTrue(details.endsWith("ORDER BY N.DISPLAY_ORDER ASC"));
     }
 
+    /** 取込の成功行だけをロックし、全マスタで版指定と一意な出力順を維持する。 */
+    @Test
+    void exportsOnlyTheRequestedVersion() {
+        String lock = bindings(FoodImportHistoryMapper.class, "lockPublished", Map.of("importId", 42L), 42L);
+        assertTrue(lock.endsWith("WHERE IMPORT_ID = ? AND IMPORT_STATUS = 'PUBLISHED' FOR UPDATE"));
+        var version = Map.of("versionId", 7L);
+        assertTrue(bindings(FoodCategoryMtMapper.class, "findByVersion", version, 7L)
+                .endsWith("WHERE VERSION_ID = ? ORDER BY CATEGORY_CODE ASC"));
+        assertTrue(bindings(FoodMtMapper.class, "findByVersion", version, 7L)
+                .endsWith("WHERE VERSION_ID = ? ORDER BY FOOD_NO ASC"));
+        assertTrue(bindings(FoodNutritionMtMapper.class, "findByVersion", version, 7L)
+                .endsWith("WHERE VERSION_ID = ? ORDER BY FOOD_NO ASC, NUTRIENT_CODE ASC"));
+        result(FoodCategoryMtMapper.class, "findByVersion", FoodCategoryMt.class);
+        result(FoodMtMapper.class, "findByVersion", FoodMt.class);
+        result(FoodNutritionMtMapper.class, "findByVersion", FoodNutritionMt.class);
+    }
+
     /** 各コンストラクタ引数に対する列名・型・順序を照合する。 */
     @Test
     void mapsAllResultColumns() {
@@ -210,8 +227,8 @@ public class FoodMapperTest {
                     Integer.class, i + 30, int.class, i + 40, boolean.class, true,
                     LocalDate.class, DAY.plusDays(i)).get(fieldType));
         }
-        var row = configuration.getObjectFactory().create(type, args.stream().map(ResultMapping::getJavaType).toList(),
-                values);
+        List<Class<?>> types = args.stream().<Class<?>>map(ResultMapping::getJavaType).toList();
+        var row = configuration.getObjectFactory().create(type, types, values);
         var mapped = SystemMetaObject.forObject(row);
         for (int i = 0; i < fields.length; i++) {
             assertEquals(values.get(i), mapped.getValue(fields[i].getName()));

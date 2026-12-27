@@ -25,6 +25,26 @@
     </constructor>
   </resultMap>
 
+  <select id="findByVersion" resultMap="FoodMtMap">
+    SELECT
+      VERSION_ID,
+      FOOD_NO,
+      CATEGORY_CODE,
+      INDEX_NO,
+      FOOD_NAME,
+      SEARCH_NAME,
+      COOKING_STATE,
+      BASE_WEIGHT_G,
+      REFUSE_RATE,
+      REMARKS
+    FROM
+      FOOD_MT
+    WHERE
+      VERSION_ID = #{versionId}
+    ORDER BY
+      FOOD_NO ASC
+  </select>
+
   <insert id="insert">
     INSERT INTO FOOD_MT (
       VERSION_ID,

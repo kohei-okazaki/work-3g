@@ -27,7 +27,7 @@ resource "aws_iam_role_policy" "nutrition_workflow" {
       {
         Effect    = "Allow"
         Action    = "ecs:RunTask"
-        Resource  = aws_ecs_task_definition.nutrition[0].arn
+        Resource  = [aws_ecs_task_definition.nutrition[0].arn, aws_ecs_task_definition.nutrition_export[0].arn]
         Condition = { ArnEquals = { "ecs:cluster" = aws_ecs_cluster.main.arn } }
       },
       {
@@ -43,7 +43,7 @@ resource "aws_iam_role_policy" "nutrition_workflow" {
       {
         Effect    = "Allow"
         Action    = "iam:PassRole"
-        Resource  = [aws_iam_role.nutrition_execution[0].arn, aws_iam_role.nutrition_task[0].arn]
+        Resource  = [aws_iam_role.nutrition_execution[0].arn, aws_iam_role.nutrition_task[0].arn, aws_iam_role.nutrition_export[0].arn]
         Condition = { StringEquals = { "iam:PassedToService" = "ecs-tasks.amazonaws.com" } }
       },
       { Effect = "Allow", Action = "s3:GetObject", Resource = local.nutrition_objects.results },

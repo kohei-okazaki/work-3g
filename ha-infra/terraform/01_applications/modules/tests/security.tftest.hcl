@@ -21,6 +21,9 @@ mock_provider "aws" {
   mock_resource "aws_iam_role" {
     defaults = { arn = "arn:aws:iam::123456789012:role/example" }
   }
+  mock_resource "aws_iam_policy" {
+    defaults = { arn = "arn:aws:iam::123456789012:policy/example" }
+  }
   mock_resource "aws_service_discovery_service" {
     defaults = { arn = "arn:aws:servicediscovery:ap-northeast-1:123456789012:service/srv-example" }
   }
@@ -292,6 +295,14 @@ run "prepare_nutrition" {
 
 run "enable_nutrition" {
   command = apply
+  override_resource {
+    target = aws_iam_role.nutrition_export[0]
+    values = { arn = "arn:aws:iam::123456789012:role/nutrition-export" }
+  }
+  override_resource {
+    target = aws_ecs_task_definition.nutrition_export[0]
+    values = { arn = "arn:aws:ecs:ap-northeast-1:123456789012:task-definition/nutrition-export:1" }
+  }
   variables {
     nutrition_import = { upload_role_name = "uploader", slack_team_id = "T01234567", slack_channel_id = "C01234567", enabled = true }
   }
@@ -331,6 +342,19 @@ run "enable_nutrition" {
       one(one(jsondecode(aws_ecs_task_definition.nutrition[0].container_definitions)).secrets).name == "SPRING_DATASOURCE_PASSWORD"
     )
     error_message = "配布済み Batch と許可バケットを使い、Track の署名鍵を渡さないでください。"
+  }
+  assert {
+    condition = (
+      aws_iam_role_policy_attachment.nutrition_export[0].role == aws_iam_role.nutrition_export[0].name &&
+      aws_iam_role_policy_attachment.nutrition_export[0].policy_arn == aws_iam_policy.nutrition_export[0].arn &&
+      aws_iam_role.nutrition_export[0].name != aws_iam_role.nutrition_task[0].name &&
+      aws_ecs_task_definition.nutrition_export[0].task_role_arn == aws_iam_role.nutrition_export[0].arn &&
+      one(jsondecode(aws_ecs_task_definition.nutrition_export[0].container_definitions)).image == "registry.example/test:dev-batch" &&
+      one(jsondecode(aws_ecs_task_definition.nutrition_export[0].container_definitions)).name == "NutritionExportContainer" &&
+      one(one(jsondecode(aws_ecs_task_definition.nutrition_export[0].container_definitions)).secrets).name == "SPRING_DATASOURCE_PASSWORD" &&
+      jsondecode(aws_sfn_state_machine.nutrition[0].definition).States.RunExport.Arguments.TaskDefinition == aws_ecs_task_definition.nutrition_export[0].arn
+    )
+    error_message = "食品出力は取込と別のタスクロールで同じ配布イメージを使ってください。"
   }
 }
 

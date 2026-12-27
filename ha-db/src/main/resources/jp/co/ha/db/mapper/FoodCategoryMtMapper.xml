@@ -9,6 +9,27 @@
     </constructor>
   </resultMap>
 
+  <resultMap id="FoodCategoryMtMap" type="jp.co.ha.db.entity.FoodCategoryMt">
+    <constructor>
+      <arg column="VERSION_ID" javaType="java.lang.Long" />
+      <arg column="CATEGORY_CODE" javaType="java.lang.String" />
+      <arg column="CATEGORY_NAME" javaType="java.lang.String" />
+    </constructor>
+  </resultMap>
+
+  <select id="findByVersion" resultMap="FoodCategoryMtMap">
+    SELECT
+      VERSION_ID,
+      CATEGORY_CODE,
+      CATEGORY_NAME
+    FROM
+      FOOD_CATEGORY_MT
+    WHERE
+      VERSION_ID = #{versionId}
+    ORDER BY
+      CATEGORY_CODE ASC
+  </select>
+
   <insert id="insert">
     INSERT INTO FOOD_CATEGORY_MT (
       VERSION_ID,

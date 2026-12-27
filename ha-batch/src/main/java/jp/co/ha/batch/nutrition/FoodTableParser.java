@@ -145,10 +145,10 @@ public final class FoodTableParser {
     }
 
     /**
-     * 読込に使用するバイト列そのものを識別する。
+     * 原本または分析連携ファイルのバイト列そのものを識別する。
      *
      * @param bytes
-     *     圧縮状態の原本
+     *     圧縮状態のファイル
      * @return SHA-256 の小文字16進表記
      * @throws IllegalStateException
      *     実行環境が SHA-256 を提供しない場合

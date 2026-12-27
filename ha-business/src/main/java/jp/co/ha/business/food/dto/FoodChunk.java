@@ -8,7 +8,7 @@ import jp.co.ha.db.entity.FoodNutritionMt;
 import jp.co.ha.db.entity.NutrientMt;
 
 /**
- * 一度に確定する未公開版の登録行。定義を先に、食品と明細を複数回に分けて渡せる。
+ * 同じ版のマスタ行を保持する。登録時には分割でき、分析連携では公開済みの全件を渡す。
  *
  * @param categories
  *     分類

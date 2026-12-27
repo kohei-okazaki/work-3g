@@ -37,9 +37,12 @@ assert.equal(states.RunImport.Arguments.Count, 1);
 assert.equal(states.RunImport.Retry[0].MaxAttempts, 2);
 assert.deepEqual(states.RunImport.Retry[0].ErrorEquals, ["AmazonECS.Unknown", "ECS.ThrottlingException"]);
 assert.equal(states.ReadReceipt.Arguments.Bucket, bucket);
-assert(!JSON.stringify(workflow).includes("nutritionExportBatchJob"));
+assert.equal(states.RunExport.Resource, states.RunImport.Resource);
+assert.equal(states.RunExport.Arguments.Count, 1);
+assert.deepEqual(states.RunExport.Arguments.NetworkConfiguration, states.RunImport.Arguments.NetworkConfiguration);
+assert.deepEqual(states.RunExport.Retry, states.RunImport.Retry);
 
-// IAM の発行先と対象オブジェクトを確認する。分析出力は未接続の管理ポリシーだけ。
+// 配置・取込・結果検査・出力の権限と一覧の範囲を分ける。
 function allowedS3(address) {
   const grants = JSON.parse(resources.get(address).policy).Statement;
   return grants.flatMap(s => [s.Action].flat().filter(a => a.startsWith("s3:") && s.Effect === "Allow")
@@ -52,7 +55,15 @@ assert.deepEqual(allowedS3("aws_iam_role_policy.nutrition_upload[0]"), [["s3:Put
 assert.deepEqual(allowedS3("aws_iam_role_policy.nutrition_task[0]"),
   [["s3:GetObjectVersion", inputArn], ["s3:PutObject", resultArn]]);
 assert.deepEqual(allowedS3("aws_iam_role_policy.nutrition_workflow[0]"), [["s3:GetObject", resultArn]]);
-assert.deepEqual(allowedS3("aws_iam_policy.nutrition_export[0]"), [["s3:PutObject", outputArn], ["s3:GetObject", outputArn]]);
+const exportPolicy = "aws_iam_policy.nutrition_export[0]";
+assert.deepEqual(allowedS3(exportPolicy), [
+  ["s3:ListBucket", "arn:aws:s3:::" + bucket], ["s3:GetObject", outputArn],
+  ["s3:PutObject", outputArn], ["s3:PutObject", outputArn + ".csv.gz"],
+]);
+const grants = JSON.parse(resources.get(exportPolicy).policy).Statement;
+assert.equal(grants[0].Condition.StringLike["s3:prefix"], "analysis/????????/foods/*");
+assert.equal(grants[2].Condition.StringEquals["s3:if-none-match"], "*");
+assert.equal(grants[3].Condition.Null["s3:if-match"], "false");
 
 const expressions = new Map();
 function evaluate(value, input, vars, extra = {}) {
@@ -143,7 +154,7 @@ assert.equal(states[states.NotifyFailure.Next].Type, "Fail");
 const published = { ...first.vars, status: "PUBLISHED", importId: 41, publishedVersionId: 7 };
 const parsed = await evaluate(states.ReadReceipt.Output, null, first.vars, { result: { Body: JSON.stringify(published) } });
 assert.equal(await choose(states.ReadReceipt.Next, parsed, first.vars), "CheckPublication");
-assert.equal(await choose("CheckPublication", parsed), "Published");
+assert.equal(await choose("CheckPublication", parsed), "RunExport");
 const skipped = { ...published, status: "DUPLICATE", publishedVersionId: null };
 assert.equal(await choose(states.ReadReceipt.Next, skipped, first.vars), "CheckPublication");
 assert.equal(await choose("CheckPublication", skipped), "Duplicate");
@@ -157,6 +168,43 @@ await assert.rejects(evaluate(states.ReadReceipt.Output, null, first.vars, { res
 assert.equal(states.ReadReceipt.Catch[0].Output, "RECEIPT_UNAVAILABLE");
 assert.equal(states.InvalidReceipt.Next, "NotifyFailure");
 assert.equal(states.InvalidEvent.Next, "NotifyFailure");
-assert.equal(states.Published.Type, "Succeed");
+const output = states.RunExport.Arguments.Overrides.ContainerOverrides[0];
+assert.equal(output.Name, "NutritionExportContainer");
+const exportVars = { ...first.vars, exportId: await evaluate(states.CheckPublication.Choices[0].Assign.exportId, parsed) };
+assert.deepEqual(await evaluate(output.Command, parsed, exportVars), [
+  "--spring.batch.job.name=nutritionExportBatchJob", "run.id=" + requestId,
+  "importId=41", "publishedVersionId=7", "targetDate=20261222",
+]);
+const resend = { exportImportId: "41" };
+assert.equal(await choose("CheckObject", resend), "PrepareResend");
+assert.equal(states.PrepareResend.Next, "RunExport");
+const manualVars = { requestId, exportId: await evaluate(states.PrepareResend.Assign.exportId, resend) };
+assert.notEqual(await evaluate(states.PrepareResend.Assign.requestId, resend), requestId);
+assert.deepEqual(await evaluate(output.Command, resend, manualVars), [
+  "--spring.batch.job.name=nutritionExportBatchJob", "run.id=" + requestId, "importId=41",
+]);
+for (const bad of ["0", "-2", "41,other", "1.5", 1, ["41"]]) {
+  assert.equal(await choose("CheckObject", { exportImportId: bad }), "Ignored");
+}
+assert.equal(await choose("CheckObject", { ...withObject({ key: "analysis/20261222/foods/7/41/_SUCCESS.json" }),
+  exportImportId: "41" }), "Ignored");
+const exportTask = { ...task, Containers: [{ Name: output.Name, ExitCode: 0 }] };
+const exportExit = result => evaluate(states.RunExport.Output, published, first.vars, { result });
+assert.equal(await choose(states.RunExport.Next, await exportExit(exportTask)), "Exported");
+for (const result of [task, {}, { ...exportTask, LastStatus: "RUNNING" },
+  { ...task, Containers: [{ Name: output.Name, ExitCode: 1 }] }]) {
+  assert.equal(await choose(states.RunExport.Next, await exportExit(result)), "NotifyFailure");
+}
+assert.equal(states.RunExport.Catch[0].Next, "NotifyFailure");
+for (const [errorOutput, expected] of [
+  [{ Error: "AmazonECS.Unknown" }, "EXPORT_START_FAILED"],
+  [{ Error: "States.TaskFailed", Cause: '{"Containers":[{"ExitCode":1}]}' }, "EXPORT_JOB_FAILED"],
+  [{ Error: "States.Timeout" }, "EXPORT_RUN_UNCONFIRMED"],
+]) {
+  assert.equal(await evaluate(states.RunExport.Catch[0].Output, published, exportVars, { errorOutput }), expected);
+  const message = JSON.parse(await evaluate(states.NotifyFailure.Arguments.Message, expected, exportVars));
+  assert.equal(message.content.description, expected + " | execution=test-run | requestId=" + requestId + " | importId=41");
+}
+assert.equal(states.Exported.Type, "Succeed");
 assert.equal(states.Duplicate.Type, "Succeed");
 console.log("PASS nutrition events, arguments, ECS exits, receipts and failure notifications");

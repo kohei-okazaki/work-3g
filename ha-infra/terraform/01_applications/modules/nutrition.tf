@@ -1,14 +1,15 @@
 # 取込は分析基盤を作らない日にも実行する。3.12 の承認名を追加する際はここも更新する。
 locals {
-  nutrition_count          = var.nutrition_import == null ? 0 : 1
-  nutrition_name           = "${local.resource_prefix}-nutrition"
-  nutrition_file           = "20260327-mxt_kagsei-mext-000029402_02.xlsx"
-  nutrition_input          = "foods/import/????????/${local.nutrition_file}"
-  nutrition_results        = "foods/results/*.json"
-  nutrition_output         = "analysis/????????/foods/*"
-  nutrition_container      = "NutritionImportContainer"
-  nutrition_region_account = "${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}"
-  nutrition_partition      = "arn:${data.aws_partition.current.partition}"
+  nutrition_count            = var.nutrition_import == null ? 0 : 1
+  nutrition_name             = "${local.resource_prefix}-nutrition"
+  nutrition_file             = "20260327-mxt_kagsei-mext-000029402_02.xlsx"
+  nutrition_input            = "foods/import/????????/${local.nutrition_file}"
+  nutrition_results          = "foods/results/*.json"
+  nutrition_output           = "analysis/????????/foods/*"
+  nutrition_container        = "NutritionImportContainer"
+  nutrition_export_container = "NutritionExportContainer"
+  nutrition_region_account   = "${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}"
+  nutrition_partition        = "arn:${data.aws_partition.current.partition}"
 }
 
 resource "aws_cloudwatch_log_group" "nutrition" {
@@ -51,31 +52,76 @@ resource "aws_ecs_task_definition" "nutrition" {
     create_before_destroy = true
   }
 
-  container_definitions = jsonencode([{
-    name      = local.nutrition_container
-    image     = local.batch_image_uri
-    essential = true
-    environment = concat(local.batch_environment, [
-      { name = "AWS_S3_BACKET", value = aws_s3_bucket.app_data.id },
-    ])
-    secrets = [{
-      name      = "SPRING_DATASOURCE_PASSWORD"
-      valueFrom = local.db_app_password_parameter_arn
-    }]
-    logConfiguration = {
-      logDriver = "awslogs"
-      options = {
-        awslogs-group         = aws_cloudwatch_log_group.nutrition[0].name
-        awslogs-region        = data.aws_region.current.region
-        awslogs-stream-prefix = "import"
-      }
-    }
-  }])
+  container_definitions = jsonencode([local.nutrition_definition.import])
 
   depends_on = [
     aws_iam_role_policy.ecs_task_execution_policy,
     aws_iam_role_policy.nutrition_execution,
     aws_iam_role_policy.nutrition_task,
+  ]
+}
+
+# 同じ配布イメージを使うが、原本と分析用ファイルのアクセス権は共有しない。
+locals {
+  nutrition_containers = {
+    import = local.nutrition_container
+    export = local.nutrition_export_container
+  }
+  nutrition_definition = var.nutrition_import == null ? {} : {
+    for step, container in local.nutrition_containers : step => {
+      name      = container
+      image     = local.batch_image_uri
+      essential = true
+      environment = concat(local.batch_environment, [
+        { name = "AWS_S3_BACKET", value = aws_s3_bucket.app_data.id },
+      ])
+      secrets = [{
+        name      = "SPRING_DATASOURCE_PASSWORD"
+        valueFrom = local.db_app_password_parameter_arn
+      }]
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = aws_cloudwatch_log_group.nutrition[0].name
+          awslogs-region        = data.aws_region.current.region
+          awslogs-stream-prefix = step
+        }
+      }
+    }
+  }
+}
+
+resource "aws_iam_role" "nutrition_export" {
+  count              = local.nutrition_count
+  name               = "${local.nutrition_name}-export"
+  assume_role_policy = data.aws_iam_policy_document.ecs_tasks_assume_role.json
+}
+
+resource "aws_iam_role_policy_attachment" "nutrition_export" {
+  count      = local.nutrition_count
+  role       = aws_iam_role.nutrition_export[0].name
+  policy_arn = aws_iam_policy.nutrition_export[0].arn
+}
+
+resource "aws_ecs_task_definition" "nutrition_export" {
+  count                    = local.nutrition_count
+  family                   = "${local.nutrition_name}-export"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = "512"
+  memory                   = "2048"
+  execution_role_arn       = aws_iam_role.nutrition_execution[0].arn
+  task_role_arn            = aws_iam_role.nutrition_export[0].arn
+  container_definitions    = jsonencode([local.nutrition_definition.export])
+
+  lifecycle {
+    create_before_destroy = true
+  }
+
+  depends_on = [
+    aws_iam_role_policy.ecs_task_execution_policy,
+    aws_iam_role_policy.nutrition_execution,
+    aws_iam_role_policy_attachment.nutrition_export,
   ]
 }
 
@@ -166,14 +212,32 @@ resource "aws_iam_role_policy" "nutrition_task" {
   })
 }
 
-# #1374 で出力専用タスクにだけ付与する。現時点ではどのロールにも付与しない。
+# 一覧を食品キーに限定し、完了ファイルは新規作成、CSV の修復は照合済み ETag の場合だけ許す。
 resource "aws_iam_policy" "nutrition_export" {
   count = local.nutrition_count
   name  = "${local.nutrition_name}-export"
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      { Effect = "Allow", Action = ["s3:PutObject", "s3:GetObject"], Resource = local.nutrition_objects.output },
+      {
+        Effect    = "Allow"
+        Action    = "s3:ListBucket"
+        Resource  = aws_s3_bucket.app_data.arn
+        Condition = { StringLike = { "s3:prefix" = local.nutrition_output } }
+      },
+      { Effect = "Allow", Action = "s3:GetObject", Resource = local.nutrition_objects.output },
+      {
+        Effect    = "Allow"
+        Action    = "s3:PutObject"
+        Resource  = local.nutrition_objects.output
+        Condition = { StringEquals = { "s3:if-none-match" = "*" } }
+      },
+      {
+        Effect    = "Allow"
+        Action    = "s3:PutObject"
+        Resource  = "${local.nutrition_objects.output}.csv.gz"
+        Condition = { Null = { "s3:if-match" = "false" } }
+      },
       merge(local.nutrition_kms.output, { Action = ["kms:GenerateDataKey", "kms:Decrypt"] }),
     ]
   })

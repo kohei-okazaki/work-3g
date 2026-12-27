@@ -15,6 +15,15 @@ import org.apache.ibatis.annotations.Param;
 public interface FoodMtMapper {
 
     /**
+     * 分析連携用に同じ版の食品を主キー順で取得する。
+     *
+     * @param versionId
+     *     成分表版ID
+     * @return 指定した版の食品一覧
+     */
+    List<FoodMt> findByVersion(@Param("versionId") Long versionId);
+
+    /**
      * 未公開版の行を一括登録する。
      *
      * @param rows

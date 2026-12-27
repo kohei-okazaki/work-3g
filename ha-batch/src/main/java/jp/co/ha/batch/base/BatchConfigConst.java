@@ -11,6 +11,10 @@ public class BatchConfigConst {
     public static final String NUTRITION_IMPORT_JOB_NAME = "nutritionImportBatchJob";
     /** STEP名 - 食品成分表の取込と公開 */
     public static final String NUTRITION_IMPORT_STEP_NAME = "nutritionImportStep";
+    /** JOB名 - 栄養情報ファイル連携バッチ */
+    public static final String NUTRITION_EXPORT_JOB_NAME = "nutritionExportBatchJob";
+    /** STEP名 - 公開済みの食品マスタの分析連携 */
+    public static final String NUTRITION_EXPORT_STEP_NAME = "nutritionExportStep";
 
     /** JOB名 - ヘルスチェックバッチ */
     public static final String HEALTH_CHECK_BACTH_JOB_NAME = "healthCheckBatchJob";

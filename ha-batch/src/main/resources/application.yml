@@ -40,6 +40,8 @@ logging:
     jp.co.ha.db.mapper.FoodVersionMapper: WARN
     jp.co.ha.db.mapper.NutrientMtMapper: WARN
 ha-batch:
+  nutrition-export:
+    output-dir: /output
   nutrition-import:
     input-dir: /input
     result-dir: /results

@@ -1,3 +1,25 @@
+locals {
+  nutrition_run = {
+    Cluster    = aws_ecs_cluster.main.arn
+    LaunchType = "FARGATE"
+    Count      = 1
+    NetworkConfiguration = {
+      AwsvpcConfiguration = {
+        AssignPublicIp = "ENABLED"
+        Subnets        = aws_subnet.public[*].id
+        SecurityGroups = [aws_security_group.shared_db_client.id, aws_security_group.internal_app_client.id]
+      }
+    }
+  }
+  # Count=1 の起動拒否に限定する。終了異常・タイムアウトは再投入しない。
+  nutrition_start_retry = [{
+    ErrorEquals     = ["AmazonECS.Unknown", "ECS.ThrottlingException"]
+    IntervalSeconds = 10
+    BackoffRate     = 2
+    MaxAttempts     = 2
+  }]
+}
+
 resource "aws_cloudwatch_log_group" "nutrition_workflow" {
   count             = local.nutrition_count
   name              = "/aws/vendedlogs/states/${local.nutrition_name}"
@@ -20,12 +42,16 @@ resource "aws_sfn_state_machine" "nutrition" {
   definition = jsonencode({
     QueryLanguage  = "JSONata"
     StartAt        = "CheckObject"
-    TimeoutSeconds = 2100
+    TimeoutSeconds = 3000
     States = {
       # EventBridge の * は / にも一致する。手動再実行も同じ検査を通す。
       CheckObject = {
         Type = "Choice"
         Choices = [{
+          # 手動の再送は取込IDだけを受け付け、イベントの任意項目では出力を起動しない。
+          Condition = "{% $type($states.input) = 'object' and $count($keys($states.input)) = 1 and $type($states.input.exportImportId) = 'string' and $exists($match($states.input.exportImportId, /^[1-9][0-9]{0,18}$/)) %}"
+          Next      = "PrepareResend"
+          }, {
           Condition = trimspace(<<-JSONATA
             {% (
               $event := $states.input;
@@ -93,18 +119,8 @@ resource "aws_sfn_state_machine" "nutrition" {
         Type           = "Task"
         Resource       = "${local.nutrition_partition}:states:::ecs:runTask.sync"
         TimeoutSeconds = 1800
-        Arguments = {
-          Cluster        = aws_ecs_cluster.main.arn
+        Arguments = merge(local.nutrition_run, {
           TaskDefinition = aws_ecs_task_definition.nutrition[0].arn
-          LaunchType     = "FARGATE"
-          Count          = 1
-          NetworkConfiguration = {
-            AwsvpcConfiguration = {
-              AssignPublicIp = "ENABLED"
-              Subnets        = aws_subnet.public[*].id
-              SecurityGroups = [aws_security_group.shared_db_client.id, aws_security_group.internal_app_client.id]
-            }
-          }
           Overrides = {
             ContainerOverrides = [{
               Name = local.nutrition_container
@@ -125,14 +141,8 @@ resource "aws_sfn_state_machine" "nutrition" {
               )
             }]
           }
-        }
-        # Count=1 の起動拒否に限定する。終了異常・タイムアウトは再投入しない。
-        Retry = [{
-          ErrorEquals     = ["AmazonECS.Unknown", "ECS.ThrottlingException"]
-          IntervalSeconds = 10
-          BackoffRate     = 2
-          MaxAttempts     = 2
-        }]
+        })
+        Retry = local.nutrition_start_retry
         Catch = [{
           ErrorEquals = ["States.ALL"]
           Output = trimspace(<<-JSONATA
@@ -184,7 +194,8 @@ resource "aws_sfn_state_machine" "nutrition" {
             {% (
               $r := $states.input;
               $validId := function($id) { $type($id) = 'number' and $id > 0 and $id <= 9007199254740991 and $floor($id) = $id };
-              $type($r) = 'object' and $r.requestId = $requestId and $r.targetDate = $targetDate and
+              $type($r) = 'object' and $type($r.requestId) = 'string' and $r.requestId = $requestId and
+              $type($r.targetDate) = 'string' and $r.targetDate = $targetDate and $type($r.status) = 'string' and
               $validId($r.importId) and (
                 ($r.status = 'PUBLISHED' and $validId($r.publishedVersionId)) or
                 ($r.status = 'DUPLICATE' and $r.publishedVersionId = null)
@@ -202,13 +213,77 @@ resource "aws_sfn_state_machine" "nutrition" {
         Next   = "NotifyFailure"
       }
       CheckPublication = {
-        Type    = "Choice"
-        Choices = [{ Condition = "{% $states.input.status = 'PUBLISHED' %}", Next = "Published" }]
+        Type = "Choice"
+        Choices = [{
+          Condition = "{% $states.input.status = 'PUBLISHED' %}"
+          Assign    = { exportId = "{% $string($states.input.importId) %}" }
+          Next      = "RunExport"
+        }]
         Default = "Duplicate"
       }
-      # #1374 ではこの成功経路だけを出力タスクに接続する。
-      Published = { Type = "Succeed" }
       Duplicate = { Type = "Succeed" }
+
+      PrepareResend = {
+        Type   = "Pass"
+        Assign = { requestId = "{% $uuid() %}", exportId = "{% $states.input.exportImportId %}" }
+        Next   = "RunExport"
+      }
+      RunExport = {
+        Type           = "Task"
+        Resource       = "${local.nutrition_partition}:states:::ecs:runTask.sync"
+        TimeoutSeconds = 900
+        Arguments = merge(local.nutrition_run, {
+          TaskDefinition = aws_ecs_task_definition.nutrition_export[0].arn
+          Overrides = {
+            ContainerOverrides = [{
+              Name = local.nutrition_export_container
+              Command = trimspace(<<-JSONATA
+                {% (
+                  $r := $states.input;
+                  $args := ['--spring.batch.job.name=nutritionExportBatchJob', 'run.id=' & $requestId,
+                    'importId=' & $exportId];
+                  $exists($r.publishedVersionId) ?
+                    $append($args, ['publishedVersionId=' & $r.publishedVersionId, 'targetDate=' & $r.targetDate]) : $args
+                ) %}
+              JSONATA
+              )
+            }]
+          }
+        })
+        Retry = local.nutrition_start_retry
+        Catch = [{
+          ErrorEquals = ["States.ALL"]
+          Output = trimspace(<<-JSONATA
+            {% (
+              $e := $states.errorOutput;
+              $cause := $string($e.Cause);
+              $e.Error in ['AmazonECS.Unknown','ECS.ThrottlingException','ECS.AccessDeniedException','States.Permissions'] or
+                $contains($cause, 'TaskFailedToStart') ? 'EXPORT_START_FAILED' :
+                $contains($cause, '"ExitCode"') ? 'EXPORT_JOB_FAILED' : 'EXPORT_RUN_UNCONFIRMED'
+            ) %}
+          JSONATA
+          )
+          Next = "NotifyFailure"
+        }]
+        Output = trimspace(<<-JSONATA
+          {% (
+            $r := $states.result;
+            $c := $r.Containers[0];
+            $r.StopCode = 'TaskFailedToStart' ? 'EXPORT_START_FAILED' :
+            $not($r.LastStatus = 'STOPPED' and $count($r.Containers) = 1 and
+              $c.Name = '${local.nutrition_export_container}' and $type($c.ExitCode) = 'number') ? 'EXPORT_RUN_UNCONFIRMED' :
+            $c.ExitCode = 0 and $r.StopCode = 'EssentialContainerExited' ? $states.input : 'EXPORT_JOB_FAILED'
+          ) %}
+        JSONATA
+        )
+        Next = "CheckExportExit"
+      }
+      CheckExportExit = {
+        Type    = "Choice"
+        Choices = [{ Condition = "{% $type($states.input) = 'object' %}", Next = "Exported" }]
+        Default = "NotifyFailure"
+      }
+      Exported = { Type = "Succeed" }
 
       NotifyFailure = {
         Type           = "Task"
@@ -220,8 +295,9 @@ resource "aws_sfn_state_machine" "nutrition" {
             {% $string({
               'version':'1.0', 'source':'custom',
               'content':{
-                'title':'Nutrition import failed',
-                'description':$states.input & ' | execution=' & $states.context.Execution.Name & ' | requestId=' & $requestId
+                'title':'Nutrition JobSet failed',
+                'description':$states.input & ' | execution=' & $states.context.Execution.Name & ' | requestId=' & $requestId &
+                  ($exists($exportId) ? ' | importId=' & $exportId : '')
               }
             }) %}
           JSONATA

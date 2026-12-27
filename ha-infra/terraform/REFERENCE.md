@@ -118,7 +118,7 @@ RDS用Security GroupはMySQLの接続元だけを許可し、送信ルールは�
 | `batch_client` | 送信ルールなし。Batch を識別するために付与する |
 | `dashboard_ingress`、`api_task`、`root_api_task` | 送信ルールなし。Javaタスクは上記の共有グループから送信 |
 
-[食品取込](README.md#食品成分表の自動取込)を構成した場合、通常 Batch と管理 API には `foods/*` と `analysis/????????/foods/*` の操作を明示的に拒否する。取込タスクの実行ロールは既存 Batch のイメージ、専用ログと DB パスワードを扱い、タスクロールは原本の版指定取得と結果の条件付き作成だけに使う。[IAM と暗号化条件](01_applications/modules/nutrition.tf)・[完了待ちの権限](01_applications/modules/nutrition_workflow_iam.tf)を参照。
+[食品取込](README.md#食品成分表の自動取込)を構成した場合、通常 Batch と管理 API には `foods/*` と `analysis/????????/foods/*` の操作を明示的に拒否する。取込・出力タスクの実行ロールは既存 Batch のイメージ、専用ログと DB パスワードを扱い、取込用タスクロールは原本の版指定取得と結果の条件付き作成だけに使う。出力専用のタスクロールは食品の分析キーに限定した一覧と読取、新規作成、ETag を使った CSV の更新に限る。KMS は S3 経由で対象キーの暗号化コンテキストに限定する。原本・取込結果の権限は出力用に付与しない。[IAM と暗号化条件](01_applications/modules/nutrition.tf)・[完了待ちの権限](01_applications/modules/nutrition_workflow_iam.tf)を参照。
 
 ### 食品用イベントの検証
 
@@ -216,7 +216,7 @@ slack_channel_id = "C0123456789"
 ## ha-batch起動
 
 `ha-batch` は常駐サービスではなく、ECS Fargateの単発タスクとして起動する。
-[食品成分表の取込](README.md#食品成分表の自動取込)は専用タスクを Step Functions から起動する。その他のジョブの基本コマンドは次で確認できる。
+[食品成分表の取込・出力](README.md#食品成分表の自動取込)は専用タスクを Step Functions から起動する。その他のジョブの基本コマンドは次で確認できる。
 
 ```bash
 export TF_DATA_DIR=/tmp/work/application

@@ -100,6 +100,17 @@
       AND IMPORT_STATUS = 'RUNNING'
   </update>
 
+  <select id="lockPublished" resultType="java.lang.Long" flushCache="true" useCache="false">
+    SELECT
+      IMPORT_ID
+    FROM
+      FOOD_IMPORT_HISTORY
+    WHERE
+      IMPORT_ID = #{importId}
+      AND IMPORT_STATUS = 'PUBLISHED'
+    FOR UPDATE
+  </select>
+
   <select id="findResult" resultMap="FoodImportResultMap">
     SELECT
       H.IMPORT_ID,

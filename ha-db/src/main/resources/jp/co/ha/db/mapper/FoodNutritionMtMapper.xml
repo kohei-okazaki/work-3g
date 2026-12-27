@@ -24,6 +24,38 @@
     </constructor>
   </resultMap>
 
+  <resultMap id="FoodNutritionMtMap" type="jp.co.ha.db.entity.FoodNutritionMt">
+    <constructor>
+      <arg column="VERSION_ID" javaType="java.lang.Long" />
+      <arg column="FOOD_NO" javaType="java.lang.String" />
+      <arg column="NUTRIENT_CODE" javaType="java.lang.String" />
+      <arg column="AMOUNT" javaType="java.math.BigDecimal" />
+      <arg column="RAW_VALUE" javaType="java.lang.String" />
+      <arg column="VALUE_STATUS" javaType="java.lang.String" />
+      <arg column="NOTE_MARK" javaType="java.lang.String" />
+      <arg column="ENERGY_USED" javaType="_boolean" />
+    </constructor>
+  </resultMap>
+
+  <select id="findByVersion" resultMap="FoodNutritionMtMap">
+    SELECT
+      VERSION_ID,
+      FOOD_NO,
+      NUTRIENT_CODE,
+      AMOUNT,
+      RAW_VALUE,
+      VALUE_STATUS,
+      NOTE_MARK,
+      ENERGY_USED
+    FROM
+      FOOD_NUTRITION_MT
+    WHERE
+      VERSION_ID = #{versionId}
+    ORDER BY
+      FOOD_NO ASC,
+      NUTRIENT_CODE ASC
+  </select>
+
   <insert id="insert">
     INSERT INTO FOOD_NUTRITION_MT (
       VERSION_ID,
