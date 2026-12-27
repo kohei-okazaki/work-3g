@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.LocalDate;
 import java.util.HexFormat;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -25,7 +26,7 @@ import jp.co.ha.business.food.dto.FoodChunk;
 import jp.co.ha.business.food.dto.FoodImportCheck;
 
 /**
- * 取得済みの日本食品標準成分表を検証し、未公開版へ登録可能な行を返す。<br>
+ * 取得済みの日本食品標準成分表を承認済みの版と照合し、未公開版へ登録可能な行を返す。<br>
  * ファイルの取得、履歴管理、DB への書き込みは呼び出し側で行う。
  *
  * @version 1.0.0
@@ -35,11 +36,13 @@ public final class FoodTableParser {
     /** 唯一の取込対象。群別シートは再掲のため名前だけ照合する */
     static final String SHEET = "表全体";
     /** 展開前の読込上限。承認済みの第2章のファイルサイズ */
-    private static final int MAX_BYTES = 1_973_402;
+    static final int MAX_BYTES = 1_973_402;
     /** 承認したバイト列のハッシュ値 */
     private final String sha256;
     /** 公開時にも照合する期待分布 */
     private final FoodImportCheck expected;
+    /** 表全体の BJ1 と照合する原表更新日 */
+    private final LocalDate updatedOn;
 
     /**
      * 八訂増補2023年の2026年3月27日訂正版を対象とする。
@@ -57,8 +60,23 @@ public final class FoodTableParser {
      *     期待分布
      */
     FoodTableParser(String sha256, FoodImportCheck expected) {
+        this(sha256, expected, FoodTableLayout.UPDATED_ON);
+    }
+
+    /**
+     * 承認時のチェックサム・期待分布・更新日を一組で使用する。
+     *
+     * @param sha256
+     *     原本のチェックサム
+     * @param expected
+     *     版の期待分布
+     * @param updatedOn
+     *     原表更新日
+     */
+    FoodTableParser(String sha256, FoodImportCheck expected, LocalDate updatedOn) {
         this.sha256 = sha256;
         this.expected = expected;
+        this.updatedOn = updatedOn;
     }
 
     /**
@@ -77,6 +95,19 @@ public final class FoodTableParser {
         } catch (IOException e) {
             return failure("入力", "原本を読み込めません");
         }
+        return parse(bytes, versionId);
+    }
+
+    /**
+     * 取込履歴のチェックサム計算と同じ原本を検査し、全件を変換する。
+     *
+     * @param bytes
+     *     取得済みの原本
+     * @param versionId
+     *     今回の未公開版ID
+     * @return 登録行または異常の詳細
+     */
+    Result parse(byte[] bytes, long versionId) {
         if (bytes.length > MAX_BYTES || FileMagic.valueOf(bytes) != FileMagic.OOXML) {
             return failure("ファイル形式", "対象の Excel 形式またはサイズではありません");
         }
@@ -87,7 +118,7 @@ public final class FoodTableParser {
             var sheets = new XSSFReader(book).getSheetIterator();
             Set<String> remaining = new LinkedHashSet<>();
             remaining.add(SHEET);
-            var table = new FoodTableSheet(versionId, expected);
+            var table = new FoodTableSheet(versionId, expected, updatedOn);
             for (var category : table.categories()) {
                 remaining.add(Integer.parseInt(category.categoryCode()) + category.categoryName());
             }
@@ -122,7 +153,7 @@ public final class FoodTableParser {
      * @throws IllegalStateException
      *     実行環境が SHA-256 を提供しない場合
      */
-    private String digest(byte[] bytes) {
+    static String digest(byte[] bytes) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
         } catch (NoSuchAlgorithmException e) {

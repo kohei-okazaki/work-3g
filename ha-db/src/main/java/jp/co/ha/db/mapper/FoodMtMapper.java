@@ -2,6 +2,7 @@ package jp.co.ha.db.mapper;
 
 import java.util.List;
 
+import jp.co.ha.db.dto.FoodComparison;
 import jp.co.ha.db.entity.FoodMt;
 
 import org.apache.ibatis.annotations.Param;
@@ -21,6 +22,17 @@ public interface FoodMtMapper {
      * @return 登録件数
      */
     int insert(@Param("rows") List<FoodMt> rows);
+
+    /**
+     * 未公開版の食品を旧版と突合し、食品別成分を含めて同一の食品を数える。
+     *
+     * @param currentId
+     *     登録済みの未公開版ID
+     * @param previousId
+     *     比較元の公開版ID
+     * @return 食品番号単位の突合結果
+     */
+    FoodComparison compare(@Param("currentId") Long currentId, @Param("previousId") Long previousId);
 
     /**
      * 指定版に収録された食品を取得する。

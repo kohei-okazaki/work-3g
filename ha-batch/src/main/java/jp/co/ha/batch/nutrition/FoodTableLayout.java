@@ -1,5 +1,6 @@
 package jp.co.ha.batch.nutrition;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -16,6 +17,8 @@ public final class FoodTableLayout {
 
     /** 第2章の原本の SHA-256 */
     static final String SHA256 = "0d5a77077dd6cd91cbc2e6e317b8b218a38728c409eed452f1c10635a0d3099c";
+    /** 配布表の更新日。配置日とは独立して照合する */
+    static final LocalDate UPDATED_ON = LocalDate.of(2026, 3, 27);
     /** シート名と食品番号を対応させる群の定義 */
     static final List<Group> GROUPS = List.of(
             new Group("01", "穀類", 208), new Group("02", "いも及びでん粉類", 70),

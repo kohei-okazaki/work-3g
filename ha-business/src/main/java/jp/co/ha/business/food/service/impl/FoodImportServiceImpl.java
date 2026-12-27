@@ -44,6 +44,8 @@ public class FoodImportServiceImpl implements FoodImportService {
     private static final FoodImportCounts EMPTY = new FoodImportCounts(0, 0, 0, 0, 0, 0, 0);
     /** 一度の INSERT のパラメータ数を抑える上限 */
     private static final int INSERT_SIZE = 1000;
+    /** 食品別成分の確定単位。1回の INSERT より大きくし、処理権の再確認回数を抑える */
+    private static final int DETAIL_CHUNK_SIZE = 10000;
     /** 呼び出し側のジョブやステップから独立して確定する取引 */
     private final TransactionTemplate transaction;
     /** 試行の結果 */
@@ -100,7 +102,15 @@ public class FoodImportServiceImpl implements FoodImportService {
 
     @Override
     public long start(FoodImportHistory history) {
-        transaction.executeWithoutResult(status -> requireOne(foodImportHistoryMapper.insert(history)));
+        transaction.executeWithoutResult(status -> {
+            if (history.getRetryOf() != null) {
+                var previous = foodImportHistoryMapper.findResult(history.getRetryOf());
+                if (previous == null || !"FAILED".equals(previous.importStatus())) {
+                    throw new IllegalArgumentException("再試行元には失敗した取込IDを指定してください");
+                }
+            }
+            requireOne(foodImportHistoryMapper.insert(history));
+        });
         return history.getImportId();
     }
 
@@ -128,33 +138,41 @@ public class FoodImportServiceImpl implements FoodImportService {
     }
 
     @Override
-    public void stage(long importId, FoodChunk chunk) {
-        execute(importId, "STAGING", EMPTY, () -> {
-            var version = staging(importId, foodPublicationMapper.lock());
-            Long id = version.versionId();
-            if (chunk.categories().stream().anyMatch(row -> !id.equals(row.versionId()))
-                    || chunk.nutrients().stream().anyMatch(row -> !id.equals(row.versionId()))
-                    || chunk.foods().stream().anyMatch(row -> !id.equals(row.versionId()))
-                    || chunk.values().stream().anyMatch(row -> !id.equals(row.versionId()))) {
-                throw new IllegalArgumentException("異なる版の行は登録できません");
-            }
-            // MySQL が DECIMAL の小数部を丸める前に、原表の精度を損なう入力を拒否する。
-            for (var food : chunk.foods()) {
-                if (food.baseWeightG().stripTrailingZeros().scale() > 2) {
-                    throw new IllegalArgumentException("基準重量の小数桁超過");
-                }
-            }
-            for (var value : chunk.values()) {
-                if (value.amount() != null && value.amount().stripTrailingZeros().scale() > 4) {
-                    throw new IllegalArgumentException("成分値の小数桁超過");
-                }
-            }
-            insert(chunk.categories(), foodCategoryMtMapper::insert);
-            insert(chunk.nutrients(), nutrientMtMapper::insert);
-            insert(chunk.foods(), foodMtMapper::insert);
-            insert(chunk.values(), foodNutritionMtMapper::insert);
+    public void rejectUnapproved(long importId, String sha256) {
+        execute(importId, "CHECKSUM", EMPTY, () -> {
+            requireOne(foodImportHistoryMapper.recordChecksum(importId, sha256));
+            finish(importId, "FAILED", EMPTY, "SHA-256", "承認済みの原本と一致しません");
             return null;
         });
+    }
+
+    @Override
+    public void stageAndPublish(long importId, FoodChunk table, FoodImportCheck check, int excludedCount) {
+        int read = table.foods().size();
+        var parsed = new FoodImportCounts(read, 0, 0, 0, 0, 0, excludedCount);
+        stage(importId, new FoodChunk(table.categories(), table.nutrients(), table.foods(), List.of()), parsed);
+        var values = table.values();
+        for (int offset = 0; offset < values.size(); offset += DETAIL_CHUNK_SIZE) {
+            var part = values.subList(offset, Math.min(offset + DETAIL_CHUNK_SIZE, values.size()));
+            stage(importId, new FoodChunk(List.of(), List.of(), List.of(), part), parsed);
+        }
+        var counts = execute(importId, "COMPARE", parsed, () -> {
+            var publication = foodPublicationMapper.lock();
+            var version = staging(importId, publication);
+            if (publication.versionId() == null) {
+                return new FoodImportCounts(read, read, 0, 0, 0, 0, excludedCount);
+            }
+            var diff = foodMtMapper.compare(version.versionId(), publication.versionId());
+            int matched = diff.matchedCount();
+            return new FoodImportCounts(read, read - matched, matched - diff.unchangedCount(),
+                    diff.unchangedCount(), 0, diff.previousCount() - matched, excludedCount);
+        });
+        publish(importId, check, counts);
+    }
+
+    @Override
+    public void stage(long importId, FoodChunk chunk) {
+        stage(importId, chunk, EMPTY);
     }
 
     @Override
@@ -187,6 +205,45 @@ public class FoodImportServiceImpl implements FoodImportService {
     @Override
     public FoodImportResult findResult(long importId) {
         return transaction.execute(status -> foodImportHistoryMapper.findResult(importId));
+    }
+
+    /**
+     * チャンクの失敗時も解析済みの読込・除外件数を履歴に残す。
+     *
+     * @param importId
+     *     取込ID
+     * @param chunk
+     *     今回確定する登録行
+     * @param counts
+     *     本表全体の解析時点の件数
+     */
+    private void stage(long importId, FoodChunk chunk, FoodImportCounts counts) {
+        execute(importId, "STAGING", counts, () -> {
+            var version = staging(importId, foodPublicationMapper.lock());
+            Long id = version.versionId();
+            if (chunk.categories().stream().anyMatch(row -> !id.equals(row.versionId()))
+                    || chunk.nutrients().stream().anyMatch(row -> !id.equals(row.versionId()))
+                    || chunk.foods().stream().anyMatch(row -> !id.equals(row.versionId()))
+                    || chunk.values().stream().anyMatch(row -> !id.equals(row.versionId()))) {
+                throw new IllegalArgumentException("異なる版の行は登録できません");
+            }
+            // MySQL が DECIMAL の小数部を丸める前に、原表の精度を損なう入力を拒否する。
+            for (var food : chunk.foods()) {
+                if (food.baseWeightG().stripTrailingZeros().scale() > 2) {
+                    throw new IllegalArgumentException("基準重量の小数桁超過");
+                }
+            }
+            for (var value : chunk.values()) {
+                if (value.amount() != null && value.amount().stripTrailingZeros().scale() > 4) {
+                    throw new IllegalArgumentException("成分値の小数桁超過");
+                }
+            }
+            insert(chunk.categories(), foodCategoryMtMapper::insert);
+            insert(chunk.nutrients(), nutrientMtMapper::insert);
+            insert(chunk.foods(), foodMtMapper::insert);
+            insert(chunk.values(), foodNutritionMtMapper::insert);
+            return null;
+        });
     }
 
     /**

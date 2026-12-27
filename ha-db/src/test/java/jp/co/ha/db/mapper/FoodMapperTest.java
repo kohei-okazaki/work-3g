@@ -18,6 +18,7 @@ import org.apache.ibatis.reflection.SystemMetaObject;
 import org.apache.ibatis.session.Configuration;
 import org.junit.jupiter.api.Test;
 
+import jp.co.ha.db.dto.FoodComparison;
 import jp.co.ha.db.dto.FoodCount;
 import jp.co.ha.db.dto.FoodImportCounts;
 import jp.co.ha.db.dto.FoodImportResult;
@@ -133,6 +134,12 @@ public class FoodMapperTest {
         result(FoodVersionMapper.class, "findStaging", FoodVersionInfo.class);
         result(FoodCategoryMtMapper.class, "countFoods", FoodCount.class);
         result(FoodMtMapper.class, "findReleased", FoodMt.class);
+        result(FoodMtMapper.class, "compare", FoodComparison.class);
+        String sql = bindings(FoodMtMapper.class, "compare", Map.of("currentId", 7L, "previousId", 4L),
+                4L, 7L, 4L, 4L, 7L);
+        assertTrue(sql.contains("P.FOOD_NO = F.FOOD_NO"));
+        assertTrue(sql.contains("V.NUTRIENT_CODE = N.NUTRIENT_CODE"));
+        assertTrue(sql.contains("N.AMOUNT <=> V.AMOUNT"));
         result(NutrientMtMapper.class, "findByVersion", NutrientMt.class);
         result(FoodNutritionMtMapper.class, "findReleased", FoodNutrient.class);
         result(FoodNutritionMtMapper.class, "countByStatus", FoodCount.class);

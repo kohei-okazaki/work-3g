@@ -1,10 +1,13 @@
 package jp.co.ha.batch.nutrition;
 
 import java.io.InputStream;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -40,6 +43,8 @@ public final class FoodTableSheet {
     private final long versionId;
     /** 版ごとの件数・単位 */
     private final FoodImportCheck expected;
+    /** 承認した原本の更新日見出し */
+    private final String updateHeading;
     /** 承認された食品数から決めるデータ最終行 */
     private final int lastRow;
     /** 見出しの左上セルと原文 */
@@ -68,10 +73,13 @@ public final class FoodTableSheet {
      *     取込対象の版 ID
      * @param expected
      *     検証用の版別定義
+     * @param updatedOn
+     *     承認した原表更新日
      */
-    FoodTableSheet(long versionId, FoodImportCheck expected) {
+    FoodTableSheet(long versionId, FoodImportCheck expected, LocalDate updatedOn) {
         this.versionId = versionId;
         this.expected = expected;
+        updateHeading = "更新日：" + updatedOn.format(DateTimeFormatter.ofPattern("uuuu年M月d日", Locale.JAPAN));
         lastRow = HEADER_ROWS + expected.categoryCounts().values().stream().mapToInt(Long::intValue).sum();
     }
 
@@ -269,7 +277,8 @@ public final class FoodTableSheet {
             }
             String text = headers.getOrDefault(address, "").replaceAll("[\\s　]", "");
             headers.remove(address);
-            if (!label.equals(text)) {
+            String expectedLabel = "BJ1".equals(address) ? updateHeading : label;
+            if (!expectedLabel.equals(text)) {
                 headerError(address, "承認済みの表記と一致しません");
             }
         });

@@ -7,6 +7,11 @@ package jp.co.ha.batch.base;
  */
 public class BatchConfigConst {
 
+    /** JOB名 - 栄養情報取込バッチ */
+    public static final String NUTRITION_IMPORT_JOB_NAME = "nutritionImportBatchJob";
+    /** STEP名 - 食品成分表の取込と公開 */
+    public static final String NUTRITION_IMPORT_STEP_NAME = "nutritionImportStep";
+
     /** JOB名 - ヘルスチェックバッチ */
     public static final String HEALTH_CHECK_BACTH_JOB_NAME = "healthCheckBatchJob";
     /** STEP名 - 健康管理APIヘルスチェックStep */

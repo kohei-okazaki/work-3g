@@ -17,6 +17,14 @@
     </constructor>
   </resultMap>
 
+  <resultMap id="FoodComparisonMap" type="jp.co.ha.db.dto.FoodComparison">
+    <constructor>
+      <arg column="PREVIOUS_COUNT" javaType="_int" />
+      <arg column="MATCHED_COUNT" javaType="_int" />
+      <arg column="UNCHANGED_COUNT" javaType="_int" />
+    </constructor>
+  </resultMap>
+
   <insert id="insert">
     INSERT INTO FOOD_MT (
       VERSION_ID,
@@ -46,6 +54,90 @@
       )
     </foreach>
   </insert>
+
+  <!-- 両版は全食品×全成分。成分数と新版側の全明細を照合し、旧版にだけある成分の廃止も検出する。 -->
+  <select id="compare" resultMap="FoodComparisonMap">
+    SELECT
+      (
+        SELECT
+          COUNT(*)
+        FROM
+          FOOD_MT
+        WHERE
+          VERSION_ID = #{previousId}
+      ) AS PREVIOUS_COUNT,
+      COUNT(P.FOOD_NO) AS MATCHED_COUNT,
+      COUNT(
+        CASE
+          WHEN P.FOOD_NO IS NOT NULL
+            AND F.CATEGORY_CODE = P.CATEGORY_CODE
+            AND CAST(C.CATEGORY_NAME AS BINARY) = CAST(D.CATEGORY_NAME AS BINARY)
+            AND F.INDEX_NO = P.INDEX_NO
+            AND CAST(F.FOOD_NAME AS BINARY) = CAST(P.FOOD_NAME AS BINARY)
+            AND CAST(F.COOKING_STATE AS BINARY) &lt;=> CAST(P.COOKING_STATE AS BINARY)
+            AND F.BASE_WEIGHT_G = P.BASE_WEIGHT_G
+            AND F.REFUSE_RATE = P.REFUSE_RATE
+            AND CAST(F.REMARKS AS BINARY) &lt;=> CAST(P.REMARKS AS BINARY)
+            AND (
+              SELECT
+                COUNT(*)
+              FROM
+                NUTRIENT_MT
+              WHERE
+                VERSION_ID = #{currentId}
+            ) = (
+              SELECT
+                COUNT(*)
+              FROM
+                NUTRIENT_MT
+              WHERE
+                VERSION_ID = #{previousId}
+            )
+            AND NOT EXISTS (
+              SELECT
+                1
+              FROM
+                FOOD_NUTRITION_MT N
+                INNER JOIN NUTRIENT_MT T
+                  ON T.VERSION_ID = N.VERSION_ID
+                  AND T.NUTRIENT_CODE = N.NUTRIENT_CODE
+                LEFT OUTER JOIN FOOD_NUTRITION_MT V
+                  ON V.VERSION_ID = P.VERSION_ID
+                  AND V.FOOD_NO = N.FOOD_NO
+                  AND V.NUTRIENT_CODE = N.NUTRIENT_CODE
+                LEFT OUTER JOIN NUTRIENT_MT U
+                  ON U.VERSION_ID = V.VERSION_ID
+                  AND U.NUTRIENT_CODE = V.NUTRIENT_CODE
+              WHERE
+                N.VERSION_ID = F.VERSION_ID
+                AND N.FOOD_NO = F.FOOD_NO
+                AND (
+                  V.FOOD_NO IS NULL
+                  OR CAST(T.UNIT AS BINARY) &lt;> CAST(U.UNIT AS BINARY)
+                  OR NOT (N.AMOUNT &lt;=> V.AMOUNT)
+                  OR N.VALUE_STATUS &lt;> V.VALUE_STATUS
+                  OR NOT (CAST(N.RAW_VALUE AS BINARY) &lt;=> CAST(V.RAW_VALUE AS BINARY))
+                  OR NOT (CAST(N.NOTE_MARK AS BINARY) &lt;=> CAST(V.NOTE_MARK AS BINARY))
+                  OR N.ENERGY_USED &lt;> V.ENERGY_USED
+                )
+            )
+            THEN 1
+        END
+      ) AS UNCHANGED_COUNT
+    FROM
+      FOOD_MT F
+      INNER JOIN FOOD_CATEGORY_MT C
+        ON C.VERSION_ID = F.VERSION_ID
+        AND C.CATEGORY_CODE = F.CATEGORY_CODE
+      LEFT OUTER JOIN FOOD_MT P
+        ON P.VERSION_ID = #{previousId}
+        AND P.FOOD_NO = F.FOOD_NO
+      LEFT OUTER JOIN FOOD_CATEGORY_MT D
+        ON D.VERSION_ID = P.VERSION_ID
+        AND D.CATEGORY_CODE = P.CATEGORY_CODE
+    WHERE
+      F.VERSION_ID = #{currentId}
+  </select>
 
   <select id="findReleased" resultMap="FoodMtMap">
     SELECT

@@ -18,8 +18,10 @@ import org.springframework.transaction.support.SimpleTransactionStatus;
 import jp.co.ha.business.food.dto.FoodChunk;
 import jp.co.ha.business.food.dto.FoodImportCheck;
 import jp.co.ha.business.food.service.FoodImportService;
+import jp.co.ha.db.dto.FoodComparison;
 import jp.co.ha.db.dto.FoodCount;
 import jp.co.ha.db.dto.FoodImportCounts;
+import jp.co.ha.db.dto.FoodImportResult;
 import jp.co.ha.db.dto.FoodVersionInfo;
 import jp.co.ha.db.entity.FoodCategoryMt;
 import jp.co.ha.db.entity.FoodImportHistory;
@@ -88,6 +90,33 @@ public class FoodImportServiceTest {
         when(versions.publish(9L, 7L)).thenReturn(1);
         when(publication.publish(VERSION)).thenReturn(1);
         when(history.finish(eq(7L), anyString(), any(), any(), any())).thenReturn(1);
+    }
+
+    /** 公開済みや存在しない ID を再試行元として記録しない。 */
+    @Test
+    void permitsRetriesOfFailedAttemptsOnly() {
+        var source = new FoodImportHistory("retry", 2L, 5L, null, null, null, null, "test.xlsx", DAY);
+        var previous = mock(FoodImportResult.class);
+        when(history.findResult(5L)).thenReturn(null, previous);
+        when(previous.importStatus()).thenReturn("PUBLISHED", "FAILED");
+        assertThrows(IllegalArgumentException.class, () -> importService.start(source));
+        assertThrows(IllegalArgumentException.class, () -> importService.start(source));
+        verify(history, never()).insert(any());
+        when(history.insert(source)).thenAnswer(invocation -> {
+            source.setImportId(7L);
+            return 1;
+        });
+        assertEquals(7L, importService.start(source));
+    }
+
+    /** 旧版との突合結果を食品行で計上し、公開後の履歴に残す。 */
+    @Test
+    void comparesStagedRowsBeforePublication() {
+        var table = new FoodChunk(List.of(), List.of(), List.of(food(9, "100")), List.of());
+        when(foods.insert(table.foods())).thenReturn(1);
+        when(foods.compare(9L, 4L)).thenReturn(new FoodComparison(3, 1, 1));
+        importService.stageAndPublish(7L, table, CHECK, 12);
+        verify(history).finish(7L, "PUBLISHED", new FoodImportCounts(1, 0, 0, 1, 0, 2, 12), null, null);
     }
 
     /** 取得前の確定後に、内容・訂正順・競合を別々に判定する。 */

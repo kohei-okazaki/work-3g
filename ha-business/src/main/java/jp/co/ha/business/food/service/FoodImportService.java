@@ -20,6 +20,8 @@ public interface FoodImportService {
      * @param history
      *     起動と取込元
      * @return 取込ID
+     * @throws IllegalArgumentException
+     *     再試行元が失敗した取込でない場合
      */
     long start(FoodImportHistory history);
 
@@ -35,6 +37,30 @@ public interface FoodImportService {
      *     同じ取込IDで再度準備した場合
      */
     FoodImportResult prepare(FoodVersion version, String sha256);
+
+    /**
+     * 未承認の原本のチェックサムを記録し、版を作成せず試行を終了する。
+     *
+     * @param importId
+     *     取得を終えた取込ID
+     * @param sha256
+     *     原本のSHA-256
+     */
+    void rejectUnapproved(long importId, String sha256);
+
+    /**
+     * 検証済みの本表を分割して登録し、旧版との食品別の差分を集計して公開する。
+     *
+     * @param importId
+     *     処理権を持つ取込ID
+     * @param table
+     *     解析で全件を検証した本表
+     * @param check
+     *     承認済みの版別期待値
+     * @param excludedCount
+     *     解析で除外した見出し等の行数
+     */
+    void stageAndPublish(long importId, FoodChunk table, FoodImportCheck check, int excludedCount);
 
     /**
      * 一つの未公開版に分類、成分定義、食品、食品別成分の順で追加する。
