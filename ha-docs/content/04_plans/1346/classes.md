@@ -35,10 +35,13 @@
 
 左側のパッケージから右側へ移動した。型名も変わった場合だけ新しい名前を併記した。複数の旧型が同じ型になった行は上記の統合に含む。
 
+`BaseAppApiController` と `BaseAppApiService`、共通 Controller のテストは、当初 `api.healthinfo` 配下に移した。この3クラスについては [#1411](https://github.com/kohei-okazaki/work-3g/issues/1411) で共通化した後の配置を示す。
+
 | 区分 | 変更前 | 変更後 | 型名 |
 | --- | --- | --- | --- |
-| 本体 | `business.api.healthinfoapp.controller` | `api.healthinfo.controller` | `BaseAppApiController` |
-| 本体 | `business.api.healthinfoapp.service` | `api.healthinfo.service` | `BaseAppApiService`、`HealthInfoReferenceService`、`HealthInfoRegistService` |
+| 本体 | `business.api.healthinfoapp.controller` | `api.common` | `BaseAppApiController` |
+| 本体 | `business.api.healthinfoapp.service` | `api.common` | `BaseAppApiService` |
+| 本体 | `business.api.healthinfoapp.service` | `api.healthinfo.service` | `HealthInfoReferenceService`、`HealthInfoRegistService` |
 | 本体 | `business.api.healthinfoapp.service` | `business.healthinfo.service.impl` | `CommonService → HealthApiAccessServiceImpl` |
 | 本体 | `business.api.healthinfoapp.service.impl` | `api.healthinfo.service.impl` | `HealthInfoReferenceServiceImpl`、`HealthInfoRegistServiceImpl` |
 | 本体 | `business.component` | `business.breathingcapacity.service.impl` | `BreathingCapacityApiComponent → BreathingCapacityCalculationServiceImpl` |
@@ -99,7 +102,7 @@
 | 本体 | `root.contents.job.service` | `root.contents.job.service.impl` | `JobServiceImpl` |
 | 本体 | `root.contents.news.service` | `root.contents.news.service.impl` | `NewsServiceImpl` |
 | 本体 | `root.type` | `business.user.type` | `RootRoleType` |
-| テスト | `business.api.healthinfoapp.controller` | `api.healthinfo.controller` | `BaseAppApiControllerTest` |
+| テスト | `business.api.healthinfoapp.controller` | `api.common` | `BaseAppApiControllerTest` |
 | テスト | `business.api.healthinfoapp.service` | `api.healthinfo.service.impl` | `CommonServiceTest` |
 | テスト | `business.api.healthinfoapp.service.impl` | `api.healthinfo.service.impl` | `HealthInfoAppServicesTest` |
 | テスト | `business.component` | `business.inquiry.service.impl` | `InquiryComponentTest → InquiryManagementServiceImplTest` |

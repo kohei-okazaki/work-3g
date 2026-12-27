@@ -2,19 +2,21 @@
 
 **食品の照会・換算、食事・よく利用する食品の管理、期間集計と目標管理を実装済み。** ・ [要件 API-FR-007〜009](../../01_requirements/02_api/要件定義書.md) ・ [全操作](../機能一覧.md#食品と栄養管理の一般api) ・ [画面との共通業務](../../02_basic-design/07_common/食品と栄養管理.md)
 
-[OpenAPI](../02_api/openapi.yaml) は [食品の契約テスト](../../../../ha-api/src/test/java/jp/co/ha/api/food/controller/FoodApiControllerTest.java)の5操作と[食事の契約テスト](../../../../ha-api/src/test/java/jp/co/ha/api/food/controller/MealApiControllerTest.java)の9操作、[期間集計・目標の契約テスト](../../../../ha-api/src/test/java/jp/co/ha/api/food/controller/NutritionApiControllerTest.java)の3操作を対象とする。[FoodApiService](../../../../ha-api/src/main/java/jp/co/ha/api/food/service/FoodApiService.java) は認可後に項目を検証し、共通の食品照会を呼び出す。未定義・重複項目、文字列で渡した重量、余分な JSON は受け付けない。`ha-dashboard` のログインセッションを一般 API の認証には使わない。
+[OpenAPI](../02_api/openapi.yaml) は [食品の契約テスト](../../../../ha-api/src/test/java/jp/co/ha/api/food/controller/FoodApiControllerTest.java)の5操作と[食事の契約テスト](../../../../ha-api/src/test/java/jp/co/ha/api/food/controller/MealApiControllerTest.java)の9操作、[期間集計・目標の契約テスト](../../../../ha-api/src/test/java/jp/co/ha/api/food/controller/NutritionApiControllerTest.java)の3操作を対象とする。各操作の API Service は [FoodApiSupport](../../../../ha-api/src/main/java/jp/co/ha/api/food/service/FoodApiSupport.java) で認可後に入力項目を検証し、操作に対応する共通業務を呼び出す。未定義・重複項目、文字列で渡した重量、余分な JSON は受け付けない。`ha-dashboard` のログインセッションを一般 API の認証には使わない。
 
 ## 受付と認可
 
 [運動記録 API の処理順](./運動記録APIの共通仕様.md)に合わせる。全操作で次を確認する。
 
-1. 必須ヘッダー `Api-Key` とパス `/api/{seq_user_id}` を受け付ける。ヘッダー欠落とパスの整数変換失敗は利用判定前に拒否する。利用者 ID、食事 ID、明細 ID、版 ID は正の符号付き64ビット整数。
+1. 必須ヘッダー `Api-Key` とパス `/api/{seq_user_id}` を受け付ける。ヘッダー欠落とパスの整数変換失敗は利用判定前に拒否する。[BaseAppApiController](../../../../ha-api/src/main/java/jp/co/ha/api/common/BaseAppApiController.java) は操作別の [リクエスト](../../../../ha-business/src/main/java/jp/co/ha/business/api/healthinfoapp/request/) にパスの利用者IDと API キーを設定し、キーの必須・長さを検証する。利用者 ID、食事 ID、明細 ID、版 ID は正の符号付き64ビット整数。
 2. パスの一般利用者が未削除で、パスワード期限が日本時間の当日以降であることを確認する。キーは小文字16進64桁。本人の `HEALTH_API_KEY` の外部キーに限り、認証世代、一致するダイジェスト、DB の UTC 現在時刻より後の期限、`NUTRITION_ALLOWED = TRUE` を要求する。
 3. 許可は[外部キーの発行時](../01_dashboard/設計書_1.4.2.健康情報APIキー管理画面.md)に本人が選ぶ。[#1375](https://github.com/kohei-okazaki/work-3g/issues/1375) で既存キーの既定値を FALSE とし、外部キーだけ許可可能にする。運動の許可とは独立。登録用一時キーは消費せず拒否する。
-4. 許可後にクエリ・JSON 本文を検証する。本文ありは `application/json`。項目名はスネークケース、食品番号と分類は文字列、量は JSON 数値、日付は `yyyy-MM-dd`。未定義項目、所有者 ID、計算結果の指定を拒否する。
+4. 各 Service の `checkRequest` で利用を許可した後、`validateInput` でクエリ・JSON 本文を検証し、操作別のリクエストに値を設定する。本文ありは `application/json`。項目名はスネークケース、食品番号と分類は文字列、量は JSON 数値、日付は `yyyy-MM-dd`。未定義項目、所有者 ID、計算結果の指定を拒否する。
 5. `ha-business` が本人の未削除の食事を検索し、明細 ID はその食事に属するものだけを許可する。お気に入り・目標にも本人条件を必須とし、更新時にも照合する。別の所有者と不存在を応答から区別できなくする。
 
 ## 応答と検索
+
+`execute` は操作別のリクエストで業務処理を呼び出し、専用の [レスポンス](../../../../ha-business/src/main/java/jp/co/ha/business/api/healthinfoapp/response/) を返す。Controller が HTTP ステータスと本文を返し、Spring MVC が JSON に変換する。
 
 | 条件 | 応答 |
 | --- | --- |

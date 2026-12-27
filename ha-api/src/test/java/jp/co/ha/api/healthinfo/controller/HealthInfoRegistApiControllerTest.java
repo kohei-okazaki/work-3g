@@ -122,7 +122,7 @@ public class HealthInfoRegistApiControllerTest {
     }
 
     /**
-     * 登録対象のAPIキーと一致しない要求をエラー応答に変換し、計算と保存を行わない。
+     * 登録対象のAPIキーと一致しない要求ではキーを含まない詳細を返し、計算と保存を行わない。
      *
      * @throws Exception
      *     MVCリクエストの実行に失敗した場合
@@ -161,7 +161,8 @@ public class HealthInfoRegistApiControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.result").value("1"))
                 .andExpect(jsonPath("$.error.code")
-                        .value(ApiErrorCode.API_EXEC_ERROR.getOuterErrorCode()));
+                        .value(ApiErrorCode.API_EXEC_ERROR.getOuterErrorCode()))
+                .andExpect(jsonPath("$.error.detail").value("このユーザはAPIを実行できません。seq_user_id=1"));
 
         verify(users).findApiUsableById(1L);
         verifyNoInteractions(log, calculator, create);

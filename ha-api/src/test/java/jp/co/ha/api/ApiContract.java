@@ -1,10 +1,12 @@
 package jp.co.ha.api;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultMatcher;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -36,7 +38,7 @@ public class ApiContract {
     }
 
     /**
-     * 正常なリクエスト本文と全レスポンスを操作ごとの契約と照合する。
+     * 正常なリクエスト本文と全レスポンスのメディアタイプ・本文を操作ごとの契約と照合する。
      *
      * @param path
      *     OpenAPI上のパス
@@ -46,6 +48,7 @@ public class ApiContract {
         return result -> {
             var request = result.getRequest();
             var response = result.getResponse();
+            content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON).match(result);
             var operation = openApi.path("paths").path(path).path(request.getMethod().toLowerCase(java.util.Locale.ROOT));
             if (response.getStatus() == 200 && operation.has("requestBody")) {
                 validateBody(operation.path("requestBody"),

@@ -1,15 +1,12 @@
 package jp.co.ha.api.food.controller;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-
-import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import jp.co.ha.business.api.healthinfoapp.response.InvalidRequestResponse;
 import jp.co.ha.business.food.FoodSelectionException;
 import jp.co.ha.common.exception.BaseException;
 
@@ -29,15 +26,13 @@ public interface FoodApiErrors {
      */
     @ExceptionHandler({ FoodSelectionException.class, BaseException.class, ServletRequestBindingException.class,
             HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class, NumberFormatException.class })
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    default Map<String, Object> invalidRequest(Exception failure) {
-        var error = new LinkedHashMap<String, String>();
-        error.put("code", "CW0017");
-        error.put("detail", "利用権限または入力内容を確認してください。");
+    default ResponseEntity<InvalidRequestResponse> invalidRequest(Exception failure) {
+        String reason = null;
         if (failure instanceof FoodSelectionException selection
                 && selection.reason() != FoodSelectionException.Reason.INVALID) {
-            error.put("reason", selection.reason().name());
+            reason = selection.reason().name();
         }
-        return Map.of("result", "1", "error", error);
+        return ResponseEntity.badRequest()
+                .body(new InvalidRequestResponse("利用権限または入力内容を確認してください。", reason));
     }
 }

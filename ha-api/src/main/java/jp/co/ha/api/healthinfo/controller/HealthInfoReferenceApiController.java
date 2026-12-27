@@ -1,6 +1,5 @@
 package jp.co.ha.api.healthinfo.controller;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -9,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import jp.co.ha.api.common.BaseAppApiController;
 import jp.co.ha.api.healthinfo.service.HealthInfoReferenceApiService;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoReferenceApiRequest;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoReferenceApiResponse;
@@ -17,7 +17,8 @@ import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.common.web.api.ApiConnectInfo;
 
 /**
- * ユーザIDと健康情報IDで指定された健康情報を返す照会APIを公開する。
+ * 健康情報照会API<br>
+ * 本人の健康情報を健康情報IDで検索し、削除されていない記録を1件返す。
  *
  * @version 1.0.0
  */
@@ -44,7 +45,7 @@ public class HealthInfoReferenceApiController extends
     }
 
     /**
-     * パスと認証ヘッダーから照会要求を組み立て、検証して健康情報を取得する。
+     * パスと認証ヘッダーから照会要求を組み立て、入力検証と利用判定を経て健康情報を取得する。
      *
      * @param seqUserId
      *     所有者のユーザID
@@ -63,27 +64,15 @@ public class HealthInfoReferenceApiController extends
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey) throws BaseException {
 
         HealthInfoReferenceApiRequest request = new HealthInfoReferenceApiRequest();
-        HealthInfoReferenceApiResponse response = new HealthInfoReferenceApiResponse();
-
-        request.setSeqUserId(seqUserId);
-        request.setApiKey(apiKey);
         request.setSeqHealthInfoId(seqHealthInfoId);
 
-        super.validate(request);
+        super.validate(request, seqUserId, apiKey);
 
-        this.accept(request, response);
-
-        return new ResponseEntity<>(response, HttpStatus.OK);
-    }
-
-    @Override
-    public void accept(HealthInfoReferenceApiRequest request,
-            HealthInfoReferenceApiResponse response) throws BaseException {
-
+        HealthInfoReferenceApiResponse response = new HealthInfoReferenceApiResponse();
         healthInfoReferenceApiService.checkRequest(request);
-
         healthInfoReferenceApiService.execute(request, response);
 
+        return ok(response);
     }
 
 }

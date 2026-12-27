@@ -9,6 +9,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.ResourceBundleMessageSource;
@@ -19,13 +23,15 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jp.co.ha.api.ApiContract;
 import jp.co.ha.api.exception.RestApiExceptionHandler;
-import jp.co.ha.api.food.service.FoodApiService;
-import jp.co.ha.api.food.service.NutritionApiService;
+import jp.co.ha.api.food.service.FoodApiSupport;
+import jp.co.ha.api.food.service.NutritionGoalReferenceApiService;
+import jp.co.ha.api.food.service.NutritionGoalUpdateApiService;
+import jp.co.ha.api.food.service.NutritionSummaryApiService;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.food.FoodSelectionException;
-import jp.co.ha.business.food.service.FoodReferenceService;
 import jp.co.ha.business.food.service.NutritionService;
 import jp.co.ha.business.healthinfo.service.HealthApiAccessService;
+import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.db.dto.DailyMealCount;
 import jp.co.ha.db.dto.DailyNutrientSum;
 import jp.co.ha.db.dto.DashboardUserRecoveryInfo;
@@ -43,6 +49,9 @@ import jp.co.ha.db.mapper.NutritionGoalMapper;
  * @version 1.0.0
  */
 public class NutritionApiControllerTest {
+
+    /** 一般APIの入力制約を実際に評価するためのファクトリー */
+    private final ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
 
     /** 集計の入口 */
     private static final String SUMMARY = "/api/{seq_user_id}/nutrition/summary";
@@ -84,18 +93,32 @@ public class NutritionApiControllerTest {
     @BeforeEach
     void setUp() throws Exception {
         contract = new ApiContract();
-        var food = instantiateClass(getResolvableConstructor(FoodApiService.class), accessService,
-                mock(FoodReferenceService.class));
+        var food = new FoodApiSupport(accessService);
         var service = instantiateClass(getResolvableConstructor(NutritionService.class),
                 users, goals, items, values, versions);
-        var api = instantiateClass(getResolvableConstructor(NutritionApiService.class), food, service);
         var messages = new ResourceBundleMessageSource();
         messages.setBasename("commonErrorCode");
         var common = new RestApiExceptionHandler(messages, slack);
-        mvc = MockMvcBuilders.standaloneSetup(new NutritionApiController(api))
+        var validator = new BeanValidator(validatorFactory.getValidator());
+        mvc = MockMvcBuilders.standaloneSetup(
+                new NutritionSummaryApiController(validator,
+                        instantiateClass(getResolvableConstructor(NutritionSummaryApiService.class),
+                                food, service)),
+                new NutritionGoalReferenceApiController(validator,
+                        instantiateClass(getResolvableConstructor(NutritionGoalReferenceApiService.class),
+                                food, service)),
+                new NutritionGoalUpdateApiController(validator,
+                        instantiateClass(getResolvableConstructor(NutritionGoalUpdateApiService.class),
+                                food, service)))
                 .setControllerAdvice(new MealApiExceptionHandler(common), common).build();
         when(users.findCurrentVersion(7L)).thenReturn(1L);
         when(users.lockActiveDashboardUser(7L)).thenReturn(new DashboardUserRecoveryInfo(7, null, 1));
+    }
+
+    /** 検証で使用したリソースを解放する。 */
+    @AfterEach
+    void closeValidatorFactory() {
+        validatorFactory.close();
     }
 
     /**

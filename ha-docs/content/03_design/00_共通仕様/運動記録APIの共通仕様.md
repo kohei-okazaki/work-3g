@@ -4,7 +4,7 @@
 
 種目の参照・追加と運動実績の各操作は、[運動記録と分析機能](../01_dashboard/設計書_1.10.運動記録と分析機能.md)と同じデータを扱う。
 
-[WorkoutApiController](../../../../ha-api/src/main/java/jp/co/ha/api/workout/controller/WorkoutApiController.java) が要求を受け付け、[WorkoutApiService](../../../../ha-api/src/main/java/jp/co/ha/api/workout/service/WorkoutApiService.java) がAPIの利用可否を確認して応答を作る。所有者を限定した検索、入力検証、更新は [WorkoutService](../../../../ha-business/src/main/java/jp/co/ha/business/workout/service/WorkoutService.java) が行う。
+操作別の [Controller](../../../../ha-api/src/main/java/jp/co/ha/api/workout/controller/) が要求を受け付け、対応する [API Service](../../../../ha-api/src/main/java/jp/co/ha/api/workout/service/) がAPIの利用可否を確認して応答を作る。所有者を限定した検索、入力検証、更新は [WorkoutService](../../../../ha-business/src/main/java/jp/co/ha/business/workout/service/WorkoutService.java) が行う。
 
 ## 1. 要求の受付と利用判定
 
@@ -15,6 +15,10 @@ sequenceDiagram
     participant H as HealthApiAccessService
     participant W as WorkoutService
     C->>A: 利用者ID、Api-Key、操作別の要求
+    A->>A: 利用者IDとApi-Keyの入力検証
+    break 必須項目の欠落・型や長さの不正
+        A-->>C: HTTP 400 CW0017
+    end
     A->>H: checkWorkoutUse
     alt 利用者またはキーが無効・権限なし
         H-->>A: 利用不可
@@ -35,9 +39,9 @@ sequenceDiagram
     end
 ```
 
-必須ヘッダーがない場合やパス変数を整数に変換できない場合は利用判定に進まない。本文を受け取る操作では利用判定後に JSON を変換し、変換に失敗した場合は運動の共通業務を呼び出さない。
+必須ヘッダーや必須の本文がない場合、パス変数を整数に変換できない場合は利用判定に進まない。Controller はパスの利用者IDとヘッダーの `Api-Key` を操作別の [リクエスト](../../../../ha-business/src/main/java/jp/co/ha/business/api/healthinfoapp/request/) に設定し、健康情報の登録・照会と同じ [BaseAppApiController](../../../../ha-api/src/main/java/jp/co/ha/api/common/BaseAppApiController.java) で検証する。利用者IDは必須とし、キーは空白だけの値を許さず、長さを64（UTF-16コード単位）とする。キーの値は例外の詳細に含めない。
 
-全操作で [HealthApiAccessService](../../../../ha-business/src/main/java/jp/co/ha/business/healthinfo/service/HealthApiAccessService.java) の `checkWorkoutUse` を呼ぶ。
+共通検証を通過した全操作で [HealthApiAccessService](../../../../ha-business/src/main/java/jp/co/ha/business/healthinfo/service/HealthApiAccessService.java) の `checkWorkoutUse` を呼ぶ。本文を受け取る操作では利用判定後に JSON を変換し、変換に失敗した場合は運動の共通業務を呼び出さない。例えば運動記録登録では、`checkRequest` による認可後、`validateInput` で変換した内容を [WorkoutRegistApiRequest](../../../../ha-business/src/main/java/jp/co/ha/business/api/healthinfoapp/request/WorkoutRegistApiRequest.java) に設定し、`execute` が登録した実績IDを [WorkoutRegistApiResponse](../../../../ha-business/src/main/java/jp/co/ha/business/api/healthinfoapp/response/WorkoutRegistApiResponse.java) に設定する。
 
 1. `findApiUsableById` でパスの利用者を検索する。未削除で、パスワード有効期限が日本時間の当日以降であることを確認する。
 2. キーの形式を確認し、[findWorkoutDigest](../../../../ha-db/src/main/resources/jp/co/ha/db/mapper/HealthApiKeyMapper.xml) で同じ利用者の `EXTERNAL_KEY = TRUE` かつ `WORKOUT_ALLOWED = TRUE` の行を取得する。認証世代が現在と一致し、有効期限がDBのUTC現在時刻より後であることを条件とする。
@@ -67,6 +71,6 @@ sequenceDiagram
 
 ## 4. 関連テスト
 
-- [WorkoutApiControllerTest](../../../../ha-api/src/test/java/jp/co/ha/api/workout/controller/WorkoutApiControllerTest.java) で7操作の入出力とOpenAPIの照合、権限不足、一時キーの非消費、不正な本文、対象なしを確認する。
+- [WorkoutApiControllerTest](../../../../ha-api/src/test/java/jp/co/ha/api/workout/controller/WorkoutApiControllerTest.java) で7操作の入出力とOpenAPIの照合、利用者検索前の入力検証、権限不足、一時キーの非消費、利用判定と本文変換の順序、不正な本文、対象なしを確認する。
 - [WorkoutJsonTest](../../../../ha-business/src/test/java/jp/co/ha/business/api/workout/WorkoutJsonTest.java) と [WorkoutValidatorTest](../../../../ha-business/src/test/java/jp/co/ha/business/workout/validator/WorkoutValidatorTest.java) で変換と入力制約を確認する。
 - [MySqlPersistenceIntegrationTest](../../../../ha-business/src/test/java/jp/co/ha/business/component/MySqlPersistenceIntegrationTest.java) で所有者の分離、ページ境界、更新失敗時の明細の復元を確認する。

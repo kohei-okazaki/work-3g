@@ -2,6 +2,7 @@ package jp.co.ha.api.healthinfo.service;
 
 import org.springframework.stereotype.Service;
 
+import jp.co.ha.api.common.BaseAppApiService;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoReferenceApiRequest;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoReferenceApiResponse;

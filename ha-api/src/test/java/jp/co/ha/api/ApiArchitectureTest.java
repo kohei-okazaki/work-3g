@@ -4,19 +4,26 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.*;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.HashSet;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.core.ResolvableType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RequestMapping;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 
-import jp.co.ha.api.healthinfo.service.BaseAppApiService;
-import jp.co.ha.api.healthinfo.service.HealthInfoReferenceApiService;
-import jp.co.ha.api.healthinfo.service.HealthInfoRegistApiService;
+import jp.co.ha.api.common.BaseAppApiController;
+import jp.co.ha.api.common.BaseAppApiService;
+import jp.co.ha.business.api.healthinfoapp.request.BaseAppApiRequest;
+import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse;
+import jp.co.ha.common.util.ThrowableBiConsumer;
 
 /**
  * ha-api の本番クラスの配置と依存方向を検証する。
@@ -77,6 +84,81 @@ public class ApiArchitectureTest {
     }
 
     /**
+     * 各APIと例外処理が応答の型を明示し、JSON文字列を直接返さないことを確認する。
+     */
+    @Test
+    void returnsTypedResponseEntities() {
+        var handlers = CLASSES.stream()
+                .filter(type -> type.getPackageName().startsWith(FEATURES + "."))
+                .flatMap(type -> type.getMethods().stream())
+                .filter(method -> method.isMetaAnnotatedWith(RequestMapping.class)
+                        || method.isAnnotatedWith(ExceptionHandler.class))
+                .toList();
+        assertFalse(handlers.isEmpty());
+        for (var handler : handlers) {
+            var type = ResolvableType.forMethodReturnType(handler.reflect());
+            assertEquals(ResponseEntity.class, type.resolve(), handler.getFullName());
+            assertFalse(type.hasUnresolvableGenerics(), handler.getFullName());
+            assertTrue(BaseAppApiResponse.class.isAssignableFrom(type.getGeneric(0).toClass()),
+                    handler.getFullName());
+        }
+    }
+
+    /**
+     * 各操作が専用の要求を検証して業務処理に渡し、同じ操作の応答型を公開することを検証する。
+     */
+    @Test
+    void usesOperationSpecificMessages() {
+        var operations = CLASSES.stream()
+                .filter(type -> type.getPackageName().startsWith(FEATURES + "."))
+                .flatMap(type -> type.getMethods().stream())
+                .filter(method -> method.isMetaAnnotatedWith(RequestMapping.class))
+                .toList();
+        assertFalse(operations.isEmpty());
+        var responses = new HashSet<Class<?>>();
+        for (var operation : operations) {
+            var name = operation.getFullName();
+            var response = ResolvableType.forMethodReturnType(operation.reflect()).getGeneric(0).toClass();
+            assertEquals(BaseAppApiResponse.class.getPackageName(), response.getPackageName(), name);
+            assertTrue(response.getSimpleName().endsWith("ApiResponse"), name);
+            assertTrue(responses.add(response), name);
+
+            var methodNames = operation.getMethodCallsFromSelf().stream()
+                    .map(call -> call.getTarget().getName()).toList();
+            assertTrue(methodNames.contains("validate"), name);
+            assertTrue(methodNames.contains("checkRequest"), name);
+            var calls = operation.getMethodCallsFromSelf().stream()
+                    .map(call -> call.getTarget())
+                    .filter(target -> target.getName().equals("execute"))
+                    .toList();
+            assertEquals(1, calls.size(), name);
+            var execution = calls.getFirst();
+            var owner = operation.getOwner();
+            var base = ResolvableType.forClass(owner.reflect()).getSuperType();
+            assertEquals(response, base.getGeneric(1).resolve(), name);
+            assertEquals(response.getSimpleName().replaceFirst("Response$", "Controller"),
+                    owner.getSimpleName(), name);
+            assertEquals(owner.getSimpleName().replaceFirst("Controller$", "Service"),
+                    execution.getOwner().getSimpleName(), name);
+            var parameters = execution.getRawParameterTypes();
+            var request = parameters.getFirst();
+            assertEquals(request.reflect(), base.getGeneric(0).resolve(), name);
+            var checks = operation.getMethodCallsFromSelf().stream()
+                    .map(call -> call.getTarget())
+                    .filter(target -> target.getName().equals("checkRequest")).toList();
+            assertEquals(1, checks.size(), name);
+            assertEquals(execution.getOwner(), checks.getFirst().getOwner(), name);
+            assertEquals(List.of(request), checks.getFirst().getRawParameterTypes(), name);
+            assertEquals(BaseAppApiRequest.class.getPackageName(), request.getPackageName(), name);
+            assertTrue(request.isAssignableTo(BaseAppApiRequest.class), name);
+            assertEquals(response.getSimpleName().replaceFirst("Response$", "Request"),
+                    request.getSimpleName(), name);
+            assertEquals(2, parameters.size(), name);
+            assertEquals(response, parameters.get(1).reflect(), name);
+        }
+    }
+
+    /**
      * 機能別の具象 Service の配置と Bean 登録を双方向に検査する。
      */
     @Test
@@ -94,18 +176,48 @@ public class ApiArchitectureTest {
                 .should().haveSimpleNameEndingWith("Service").check(CLASSES);
     }
 
+    /** 各業務 Controller が共通基底クラスを直接継承し、1操作だけを公開する。 */
+    @Test
+    void sharesApiControllerValidation() {
+        var controllers = CLASSES.stream()
+                .filter(type -> type.getPackageName().startsWith(FEATURES + "."))
+                .filter(type -> type.isMetaAnnotatedWith(org.springframework.stereotype.Controller.class))
+                .toList();
+        assertFalse(controllers.isEmpty());
+        for (var controller : controllers) {
+            var name = controller.getName();
+            assertEquals(BaseAppApiController.class, controller.reflect().getSuperclass(), name);
+            assertFalse(controller.isAssignableTo(ThrowableBiConsumer.class), name);
+            var base = ResolvableType.forClass(controller.reflect()).getSuperType();
+            assertEquals(2, base.getGenerics().length, name);
+            assertFalse(base.hasUnresolvableGenerics(), name);
+            assertEquals(1, controller.getMethods().stream()
+                    .filter(method -> method.isMetaAnnotatedWith(RequestMapping.class)).count(), name);
+        }
+    }
+
     /**
-     * 健康情報の登録・照会だけが共通のリクエスト検証・処理契約を実装する。
+     * 全業務APIのServiceが同じ操作のControllerと同じ要求型・応答型で共通契約を実装する。
      */
     @Test
-    void sharesHealthRequestContract() {
-        var contract = CLASSES.get(BaseAppApiService.class);
-        assertTrue(contract.isInterface());
-        var implementations = CLASSES.stream()
-                .filter(type -> type.isAssignableTo(BaseAppApiService.class) && !type.isInterface())
-                .map(type -> type.getName()).sorted().toList();
-        assertEquals(List.of(HealthInfoReferenceApiService.class.getName(),
-                HealthInfoRegistApiService.class.getName()), implementations);
+    void sharesAppApiServiceContract() {
+        assertTrue(BaseAppApiService.class.isInterface());
+        var services = CLASSES.stream()
+                .filter(type -> type.getPackageName().startsWith(FEATURES + "."))
+                .filter(type -> type.isAnnotatedWith(Service.class))
+                .toList();
+        assertFalse(services.isEmpty());
+        for (var service : services) {
+            var name = service.getName();
+            assertTrue(service.isAssignableTo(BaseAppApiService.class), name);
+            var contract = ResolvableType.forClass(service.reflect()).as(BaseAppApiService.class);
+            assertFalse(contract.hasUnresolvableGenerics(), name);
+            var controller = CLASSES.get(name.replace(".service.", ".controller.")
+                    .replaceFirst("Service$", "Controller"));
+            var base = ResolvableType.forClass(controller.reflect()).getSuperType();
+            assertEquals(base.getGeneric(0).resolve(), contract.getGeneric(0).resolve(), name);
+            assertEquals(base.getGeneric(1).resolve(), contract.getGeneric(1).resolve(), name);
+        }
     }
 
     /**

@@ -5,9 +5,8 @@ import static jp.co.ha.common.exception.CommonErrorCode.JSON_PARSE_ERROR;
 import static jp.co.ha.common.exception.CommonErrorCode.VALIDATE_ERROR;
 
 import org.springframework.context.MessageSource;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
@@ -60,8 +59,7 @@ public class RestApiExceptionHandler extends BaseExceptionHandler {
      * @return 失敗区分と外部公開用のエラーコードを含む応答
      */
     @ExceptionHandler(Exception.class)
-    @ResponseStatus(code = HttpStatus.BAD_REQUEST)
-    public BaseAppApiResponse handleException(Exception e) {
+    public ResponseEntity<BaseAppApiResponse> handleException(Exception e) {
 
         slack.send(ContentType.API, super.getLogErrorMessage(e));
         slack.sendError(ContentType.API, e);
@@ -89,7 +87,7 @@ public class RestApiExceptionHandler extends BaseExceptionHandler {
             break;
         }
 
-        return response;
+        return ResponseEntity.badRequest().body(response);
     }
 
     @Override

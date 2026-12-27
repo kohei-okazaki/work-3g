@@ -18,6 +18,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.support.ResourceBundleMessageSource;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
@@ -31,6 +32,7 @@ import jp.co.ha.api.healthinfo.service.HealthInfoRegistApiService;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
+import jp.co.ha.business.exception.ApiErrorCode;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.BaseErrorCode;
 import jp.co.ha.common.exception.CommonErrorCode;
@@ -70,7 +72,10 @@ public class RestApiExceptionHandlerTest {
     void preservesKnownErrorCodeAndNotifiesSlack() {
         ApiException failure = new ApiException(CommonErrorCode.VALIDATE_ERROR,
                 "入力値が不正です");
-        var result = handler().handleException(failure);
+        var response = handler().handleException(failure);
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        var result = response.getBody();
+        assertNotNull(result);
 
         String code = CommonErrorCode.VALIDATE_ERROR.getOuterErrorCode();
         assertEquals(ResultType.FAILURE, result.getResultType());
@@ -171,6 +176,27 @@ public class RestApiExceptionHandlerTest {
     }
 
     /**
+     * 利用判定で拒否された場合は登録・照会を実行せず、判定時のエラーを返す。
+     *
+     * @throws Exception
+     *     MVCリクエストの実行またはサービス呼び出しの検証に失敗した場合
+     */
+    @Test
+    void stopsBeforeExecutionWhenAccessDenied() throws Exception {
+        String detail = "このユーザはAPIを実行できません。seq_user_id=4";
+        doThrow(new ApiException(ApiErrorCode.API_EXEC_ERROR, detail))
+                .when(healthInfoRegistApiService).checkRequest(any());
+        doThrow(new ApiException(ApiErrorCode.API_EXEC_ERROR, detail))
+                .when(healthInfoReferenceApiService).checkRequest(any());
+
+        assertError(register("{\"height\":170,\"weight\":60}"), "AE0018", detail);
+        assertError(mvc().perform(get("/api/4/healthinfo/17").header("Api-Key", "a".repeat(64))),
+                "AE0018", detail);
+        verify(healthInfoRegistApiService, never()).execute(any(), any());
+        verify(healthInfoReferenceApiService, never()).execute(any(), any());
+    }
+
+    /**
      * 照会中の内部例外とその原因は外部応答に含めず、通知先にだけ例外を渡す。
      *
      * @throws Exception
@@ -196,7 +222,10 @@ public class RestApiExceptionHandlerTest {
         BaseErrorCode code = mock(BaseErrorCode.class);
         when(code.getLogLevel()).thenReturn(LogLevel.INFO);
         when(code.getOuterErrorCode()).thenReturn("TEST01");
-        var result = handler().handleException(new ApiException(code, "テスト用の詳細"));
+        var response = handler().handleException(new ApiException(code, "テスト用の詳細"));
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        var result = response.getBody();
+        assertNotNull(result);
         assertEquals(ResultType.FAILURE, result.getResultType());
         assertEquals("TEST01", result.getErrorInfo().getOuterErrorCode());
         assertEquals("テスト用の詳細", result.getErrorInfo().getDetail());

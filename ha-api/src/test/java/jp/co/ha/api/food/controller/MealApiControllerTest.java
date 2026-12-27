@@ -9,6 +9,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.ResourceBundleMessageSource;
@@ -19,8 +23,17 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jp.co.ha.api.ApiContract;
 import jp.co.ha.api.exception.RestApiExceptionHandler;
-import jp.co.ha.api.food.service.FoodApiService;
-import jp.co.ha.api.food.service.MealApiService;
+import jp.co.ha.api.food.service.FavoriteFoodDeleteApiService;
+import jp.co.ha.api.food.service.FavoriteFoodListApiService;
+import jp.co.ha.api.food.service.FavoriteFoodRegistApiService;
+import jp.co.ha.api.food.service.FoodApiSupport;
+import jp.co.ha.api.food.service.MealDeleteApiService;
+import jp.co.ha.api.food.service.MealListApiService;
+import jp.co.ha.api.food.service.MealReferenceApiService;
+import jp.co.ha.api.food.service.MealRegistApiService;
+import jp.co.ha.api.food.service.MealRequestParser;
+import jp.co.ha.api.food.service.MealReuseApiService;
+import jp.co.ha.api.food.service.MealUpdateApiService;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.business.food.FoodSelectionException;
@@ -31,9 +44,9 @@ import jp.co.ha.business.food.dto.MealRecord.Candidate;
 import jp.co.ha.business.food.dto.MealRecord.Favorite;
 import jp.co.ha.business.food.dto.MealRecord.Input;
 import jp.co.ha.business.food.dto.MealRecord.Selection;
-import jp.co.ha.business.food.service.FoodReferenceService;
 import jp.co.ha.business.food.service.MealService;
 import jp.co.ha.business.healthinfo.service.HealthApiAccessService;
+import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.db.dto.FoodVersionInfo;
 
 /**
@@ -42,6 +55,9 @@ import jp.co.ha.db.dto.FoodVersionInfo;
  * @version 1.0.0
  */
 public class MealApiControllerTest {
+
+    /** 一般APIの入力制約を実際に評価するためのファクトリー */
+    private final ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
 
     /** 食事の入口 */
     private static final String MEALS = "/api/{seq_user_id}/meals";
@@ -84,14 +100,47 @@ public class MealApiControllerTest {
     @BeforeEach
     void setUp() throws Exception {
         contract = new ApiContract();
-        var food = instantiateClass(getResolvableConstructor(FoodApiService.class),
-                accessService, mock(FoodReferenceService.class));
-        var meals = instantiateClass(getResolvableConstructor(MealApiService.class), food, mealService);
+        var food = new FoodApiSupport(accessService);
+        var parser = new MealRequestParser(food);
         var messages = new ResourceBundleMessageSource();
         messages.setBasename("commonErrorCode");
         var common = new RestApiExceptionHandler(messages, slack);
-        mvc = MockMvcBuilders.standaloneSetup(new MealApiController(meals))
+        var validator = new BeanValidator(validatorFactory.getValidator());
+        mvc = MockMvcBuilders.standaloneSetup(
+                new MealListApiController(validator,
+                        instantiateClass(getResolvableConstructor(MealListApiService.class),
+                                food, parser, mealService)),
+                new MealRegistApiController(validator,
+                        instantiateClass(getResolvableConstructor(MealRegistApiService.class),
+                                food, parser, mealService)),
+                new MealReferenceApiController(validator,
+                        instantiateClass(getResolvableConstructor(MealReferenceApiService.class),
+                                food, parser, mealService)),
+                new MealUpdateApiController(validator,
+                        instantiateClass(getResolvableConstructor(MealUpdateApiService.class),
+                                food, parser, mealService)),
+                new MealDeleteApiController(validator,
+                        instantiateClass(getResolvableConstructor(MealDeleteApiService.class),
+                                food, parser, mealService)),
+                new MealReuseApiController(validator,
+                        instantiateClass(getResolvableConstructor(MealReuseApiService.class),
+                                food, parser, mealService)),
+                new FavoriteFoodListApiController(validator,
+                        instantiateClass(getResolvableConstructor(FavoriteFoodListApiService.class),
+                                food, parser, mealService)),
+                new FavoriteFoodRegistApiController(validator,
+                        instantiateClass(getResolvableConstructor(FavoriteFoodRegistApiService.class),
+                                food, parser, mealService)),
+                new FavoriteFoodDeleteApiController(validator,
+                        instantiateClass(getResolvableConstructor(FavoriteFoodDeleteApiService.class),
+                                food, parser, mealService)))
                 .setControllerAdvice(new MealApiExceptionHandler(common), common).build();
+    }
+
+    /** 検証で使用したリソースを解放する。 */
+    @AfterEach
+    void closeValidatorFactory() {
+        validatorFactory.close();
     }
 
     /**

@@ -11,6 +11,10 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -18,11 +22,17 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jp.co.ha.api.ApiContract;
-import jp.co.ha.api.food.service.FoodApiService;
+import jp.co.ha.api.food.service.FoodApiSupport;
+import jp.co.ha.api.food.service.FoodCalculationApiService;
+import jp.co.ha.api.food.service.FoodCategoryListApiService;
+import jp.co.ha.api.food.service.FoodReferenceApiService;
+import jp.co.ha.api.food.service.FoodSearchApiService;
+import jp.co.ha.api.food.service.NutrientListApiService;
 import jp.co.ha.business.food.service.FoodReferenceService;
 import jp.co.ha.business.healthinfo.service.HealthApiAccessService;
 import jp.co.ha.business.healthinfo.service.HealthApiKeyDigest;
 import jp.co.ha.business.user.service.DashboardUserService;
+import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.db.dto.FoodNutrient;
 import jp.co.ha.db.dto.FoodVersionInfo;
 import jp.co.ha.db.entity.DashboardUserInfo;
@@ -42,6 +52,9 @@ import jp.co.ha.db.mapper.NutrientMtMapper;
  * @version 1.0.0
  */
 public class FoodApiControllerTest {
+
+    /** 一般APIの入力制約を実際に評価するためのファクトリー */
+    private final ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
 
     /** 食品検索 */
     private static final String FOODS = "/api/{seq_user_id}/foods";
@@ -102,8 +115,30 @@ public class FoodApiControllerTest {
         when(nutrients.findByVersion(72L)).thenReturn(List.of(new NutrientMt(72L, "PROT-", "たんぱく質", "g", 1, 1)));
         var reference = instantiateClass(getResolvableConstructor(FoodReferenceService.class),
                 versions, foods, amounts, groups, nutrients);
-        var service = instantiateClass(getResolvableConstructor(FoodApiService.class), access, reference);
-        mvc = MockMvcBuilders.standaloneSetup(new FoodApiController(service)).build();
+        var support = new FoodApiSupport(access);
+        var validator = new BeanValidator(validatorFactory.getValidator());
+        mvc = MockMvcBuilders.standaloneSetup(
+                new FoodCategoryListApiController(validator,
+                        instantiateClass(getResolvableConstructor(FoodCategoryListApiService.class),
+                                support, reference)),
+                new FoodSearchApiController(validator,
+                        instantiateClass(getResolvableConstructor(FoodSearchApiService.class),
+                                support, reference)),
+                new FoodReferenceApiController(validator,
+                        instantiateClass(getResolvableConstructor(FoodReferenceApiService.class),
+                                support, reference)),
+                new NutrientListApiController(validator,
+                        instantiateClass(getResolvableConstructor(NutrientListApiService.class),
+                                support, reference)),
+                new FoodCalculationApiController(validator,
+                        instantiateClass(getResolvableConstructor(FoodCalculationApiService.class),
+                                support, reference))).build();
+    }
+
+    /** 検証で使用したリソースを解放する。 */
+    @AfterEach
+    void closeValidatorFactory() {
+        validatorFactory.close();
     }
 
     /**

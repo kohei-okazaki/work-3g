@@ -2,9 +2,8 @@ package jp.co.ha.api.food.controller;
 
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import jp.co.ha.api.exception.RestApiExceptionHandler;
@@ -15,7 +14,20 @@ import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse;
  *
  * @version 1.0.0
  */
-@RestControllerAdvice(assignableTypes = { MealApiController.class, NutritionApiController.class })
+@RestControllerAdvice(assignableTypes = {
+        MealListApiController.class,
+        MealRegistApiController.class,
+        MealReferenceApiController.class,
+        MealUpdateApiController.class,
+        MealDeleteApiController.class,
+        MealReuseApiController.class,
+        FavoriteFoodListApiController.class,
+        FavoriteFoodRegistApiController.class,
+        FavoriteFoodDeleteApiController.class,
+        NutritionSummaryApiController.class,
+        NutritionGoalReferenceApiController.class,
+        NutritionGoalUpdateApiController.class
+})
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class MealApiExceptionHandler {
 
@@ -40,8 +52,7 @@ public class MealApiExceptionHandler {
      * @return 共通の障害応答
      */
     @ExceptionHandler(Exception.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public BaseAppApiResponse handleException(Exception failure) {
+    public ResponseEntity<BaseAppApiResponse> handleException(Exception failure) {
         // 原因例外や抑制例外にも入力値が含まれるため連結しない。
         var sanitized = new Exception(failure.getClass().getName());
         sanitized.setStackTrace(failure.getStackTrace());

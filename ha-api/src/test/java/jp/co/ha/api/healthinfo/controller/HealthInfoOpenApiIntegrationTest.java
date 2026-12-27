@@ -151,7 +151,8 @@ public class HealthInfoOpenApiIntegrationTest {
                 .andExpect(jsonPath("$.health_info.lean_body_mass").value(52.16))
                 .andExpect(jsonPath("$.health_info.muscle_mass").value(31));
         mvc.perform(post(HEALTH_INFO_PATH, 1L).header("Api-Key", API_KEY)
-                .contentType(MediaType.APPLICATION_JSON).content(input.replace(":31", ":80")))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(input.replace(":31", ":80")))
                 .andExpect(status().isBadRequest());
         verify(healthInfoWriteService).create(any(HealthInfo.class));
     }
@@ -184,11 +185,13 @@ public class HealthInfoOpenApiIntegrationTest {
      * @throws BaseException
      *     計算APIのスタブを準備できない場合
      */
-    private HealthInfoRegistApiService dashboardUserRegistrationService() throws BaseException {
+    private HealthInfoRegistApiService dashboardUserRegistrationService()
+            throws BaseException {
         var users = mock(DashboardUserService.class);
         var user = new DashboardUserInfo();
         var keys = mock(HealthApiKeyMapper.class);
-        when(keys.findExternalDigest(1L)).thenReturn(HexFormat.of().formatHex(HealthApiKeyDigest.of(API_KEY)));
+        when(keys.findExternalDigest(1L))
+                .thenReturn(HexFormat.of().formatHex(HealthApiKeyDigest.of(API_KEY)));
         when(users.findApiUsableById(1L)).thenReturn(Optional.of(user));
         var log = mock(ApiLogComponent.class);
         when(log.transactionId()).thenReturn("contract-transaction");
@@ -211,12 +214,13 @@ public class HealthInfoOpenApiIntegrationTest {
             info.setSeqHealthInfoId(100L);
             return null;
         }).when(healthInfoWriteService).create(any(HealthInfo.class));
-        var access = instantiateClass(getResolvableConstructor(HealthApiAccessService.class),
+        var access = instantiateClass(
+                getResolvableConstructor(HealthApiAccessService.class),
                 users, keys);
-        var service =
-                new HealthInfoRegistApiService(access,
-                        new HealthRegistrationService(log,
-                                new HealthMeasurementCalculator(ranges, calculator), healthInfoWriteService));
+        var service = new HealthInfoRegistApiService(access,
+                new HealthRegistrationService(log,
+                        new HealthMeasurementCalculator(ranges, calculator),
+                        healthInfoWriteService));
         return service;
     }
 
