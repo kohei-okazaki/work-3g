@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <div th:fragment="goal(name, label, unit)" th:with="invalid=${#fields.hasErrors(name)},energy=${unit == 'kcal'}">
+    <label class="mb-2 block text-sm font-bold" th:for="${name}" th:text="${label}"></label>
+    <div class="relative">
+      <input type="text" class="ui-input pr-16 tabular-nums" th:field="*{__${name}__}"
+             th:inputmode="${energy} ? 'numeric' : 'decimal'" data-field
+             th:aria-invalid="${invalid}" th:aria-describedby="|${name}-help ${name}-error|">
+      <span class="absolute inset-y-0 right-4 flex items-center text-muted" th:text="${unit}"></span>
+    </div>
+    <p class="ui-note mt-1" th:id="|${name}-help|"
+       th:text="${energy} ? '1〜99,999 kcal（半角整数）' : '0.1〜9,999.9 g（半角数字、小数第1位まで）'"></p>
+    <p th:replace="~{layout/ui/components :: error(${name}, ${invalid})}"></p>
+  </div>
+
+  <span th:fragment="amount(total)">
+    <span th:text="${total.display()}"></span>
+    <small th:if="${total.status == 'PARTIAL'}" class="text-sm text-danger">一部欠損</small>
+    <small th:if="${total.status == 'UNKNOWN'}" class="text-sm text-danger">欠損・算出不可</small>
+  </span>
+
+  <span th:fragment="target(total, emptyPeriod)" th:text="${total.goal != null} ? |${total.goal} ${total.unit}| :
+        (${emptyPeriod} ? '記録日なし' : '目標未設定')"></span>
+
+  <span th:fragment="difference(total)">
+    <th:block th:if="${total.difference != null}">
+      <span th:text="|${total.difference.signum() > 0 ? '+' : ''}${total.difference} ${total.unit}|"></span>
+      <strong th:if="${total.total.compareTo(total.goal) > 0}" class="text-sm text-danger">目標超過</strong>
+    </th:block>
+    <span th:unless="${total.difference != null}">算出不可</span>
+  </span>
+
+  <span th:fragment="rate(total)" th:text="${total.achievementRate != null} ? |${total.achievementRate} %| : '算出不可'"></span>
+
+  <dl th:fragment="comparison(total)" class="grid gap-3 tabular-nums min-[375px]:grid-cols-3">
+    <div>
+      <dt class="ui-note">目標</dt>
+      <dd class="font-bold"><span th:replace="~{nutrition/common :: target(${total}, ${!single and summary.recordedDays == 0})}"></span></dd>
+    </div>
+    <div>
+      <dt class="ui-note">差分</dt>
+      <dd class="font-bold"><span th:replace="~{nutrition/common :: difference(${total})}"></span></dd>
+    </div>
+    <div>
+      <dt class="ui-note">達成率</dt>
+      <dd class="font-bold"><span th:replace="~{nutrition/common :: rate(${total})}"></span></dd>
+    </div>
+  </dl>
+</body>
+</html>

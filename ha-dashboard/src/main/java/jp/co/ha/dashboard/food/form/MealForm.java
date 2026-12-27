@@ -19,7 +19,7 @@ import java.util.List;
  * @param rows
  *     入力順の食品
  * @param back
- *     履歴の復帰先
+ *     栄養管理または履歴の復帰先
  * @param favoritePage
  *     よく利用する食品のページ
  * @version 1.0.0
@@ -43,7 +43,7 @@ public record MealForm(Long mealId, Long revision, String date, String mealType,
      * @param rows
      *     入力順の食品
      * @param back
-     *     履歴の復帰先
+     *     栄養管理または履歴の復帰先
      * @param favoritePage
      *     よく利用する食品のページ
      */

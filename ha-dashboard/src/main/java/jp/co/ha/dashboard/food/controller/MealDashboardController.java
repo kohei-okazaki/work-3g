@@ -116,7 +116,7 @@ public class MealDashboardController implements BaseWebController {
      *     ログインセッション
      * @param flash
      *     処理結果の案内
-     * @return 履歴または再確認画面への遷移
+     * @return 栄養管理、履歴または再確認画面への遷移
      */
     @PostMapping("/save")
     @MultiSubmitToken(value = DashboardView.MEAL_INPUT, check = true)

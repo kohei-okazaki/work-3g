@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { meterAngle, sparkline } from '../components/indicators.ts'
-import { analysisData, calloutPosition, chartData, chartTick } from '../components/health-chart.ts'
+import { analysisData, calloutPosition, chartData, chartTick, nutritionData } from '../components/health-chart.ts'
+
+test('日別の摂取量と目標は表の順に並べ、欠測・未設定と実測ゼロを区別する', () => {
+  const data = nutritionData([
+    { label: '2024-02-28', intake: '0' },
+    { label: '2024-02-29', goal: '2000' },
+    { label: '2024-03-01', intake: '225', goal: '180' },
+  ])
+  assert.deepEqual(data.labels, ['02/28', '02/29', '03/01'])
+  assert.deepEqual(data.datasets.map(series => series.data), [[0, null, 225], [null, 2000, 180]])
+})
 
 test('日時を再ソートせず、同じ日時の記録と欠損値を含めて8系列の順序と精度を維持する', () => {
   const data = chartData([

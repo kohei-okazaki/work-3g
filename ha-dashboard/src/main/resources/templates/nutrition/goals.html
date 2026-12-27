@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>栄養摂取目標設定</title></head>
+<body>
+  <main>
+    <section class="ui-panel ui-form" th:with="back=${origin == null ? '/nutrition' : origin.path()}">
+      <h1 class="ui-title">栄養摂取目標設定</h1>
+      <th:block th:replace="~{meal/common :: messages}"></th:block>
+      <th:block th:if="${goalForm == null}">
+        <a class="ui-button ui-primary" th:href="@{/nutrition/goals(nutrition=${origin?.value()})}">再試行する</a>
+        <a class="ui-button ui-secondary" th:href="${back}">栄養管理へ戻る</a>
+      </th:block>
+      <form th:if="${goalForm != null}" method="post" th:action="@{/nutrition/goals}"
+            th:object="${goalForm}" class="grid gap-5">
+        <input type="hidden" name="multiSubmitToken" th:value="${multiSubmitToken}">
+        <input type="hidden" th:if="${origin != null}" name="nutrition" th:value="${origin.value()}">
+        <div class="grid gap-1 rounded-xl bg-mist p-4">
+          <p class="font-bold">1日当たりの目標</p>
+          <p class="ui-note" th:if="${effectiveFrom != null}" th:text="|現在の設定の適用開始日　${effectiveFrom}|"></p>
+          <p class="ui-note">設定する項目だけ入力してください。空欄で保存した項目は目標未設定になります。</p>
+        </div>
+        <th:block th:if="${#fields.hasErrors('*')}">
+          <div th:replace="~{layout/ui/components :: alert('入力内容を確認してください。目標はまだ変更されていません。', true)}"></div>
+        </th:block>
+        <div th:replace="~{nutrition/common :: goal('energyKcal', '摂取カロリー', 'kcal')}"></div>
+        <div th:replace="~{nutrition/common :: goal('proteinG', 'たんぱく質', 'g')}"></div>
+        <div th:replace="~{nutrition/common :: goal('fatG', '脂質', 'g')}"></div>
+        <div th:replace="~{nutrition/common :: goal('carbohydrateG', '炭水化物', 'g')}"></div>
+        <div class="grid gap-2" th:if="${confirmClear == true}">
+          <div th:replace="~{layout/ui/components :: alert('すべての目標が空欄です。全解除する場合はチェックを入れて保存してください。', true)}"></div>
+          <label class="ui-option gap-2"><input type="checkbox" name="clear" value="confirmed" class="size-5">
+            今日からすべての目標を解除する</label>
+        </div>
+        <div class="grid gap-2">
+          <p class="ui-note">保存すると今日（日本時間）から適用されます。昨日までの目標は変わりません。</p>
+          <div class="ui-actions">
+            <button th:replace="~{layout/ui/components :: submit('save-goals', '目標を保存')}"></button>
+            <a class="ui-button ui-secondary" th:href="${back}">変更せずに戻る</a>
+          </div>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

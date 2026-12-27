@@ -16,19 +16,29 @@ INSERT INTO FOOD_MT VALUES
 INSERT INTO NUTRIENT_MT VALUES
   (72, 'ENERC_KCAL', 'エネルギー', 'kcal', 0, 1),
   (72, 'FAT-', '脂質', 'g', 1, 2),
-  (72, 'FIB-', '食物繊維', 'g', 1, 3);
+  (72, 'FIB-', '食物繊維', 'g', 1, 3),
+  (72, 'PROT-', 'たんぱく質', 'g', 1, 4),
+  (72, 'CHOCDF-', '炭水化物', 'g', 1, 5);
 INSERT INTO FOOD_NUTRITION_MT VALUES
   (72, '01001', 'ENERC_KCAL', 150, '150', 'VALUE', NULL, FALSE),
   (72, '01001', 'FAT-', NULL, 'Tr', 'TRACE', NULL, FALSE),
+  (72, '01001', 'PROT-', 3, '3', 'VALUE', NULL, FALSE),
+  (72, '01001', 'CHOCDF-', 32, '32', 'VALUE', NULL, FALSE),
   (72, '01001', 'FIB-', NULL, '-', 'UNMEASURED', NULL, FALSE),
   (72, '01002', 'ENERC_KCAL', 180, '180', 'VALUE', NULL, FALSE),
   (72, '01002', 'FAT-', 0.03, '(0.03)', 'ESTIMATED', NULL, FALSE),
+  (72, '01002', 'PROT-', 4, '4', 'VALUE', NULL, FALSE),
+  (72, '01002', 'CHOCDF-', 40, '40', 'VALUE', NULL, FALSE),
   (72, '01002', 'FIB-', 0, '0', 'ZERO', NULL, FALSE),
   (72, '01038', 'ENERC_KCAL', 230, '230', 'VALUE', NULL, FALSE),
   (72, '01038', 'FAT-', 0, '0', 'ZERO', NULL, FALSE),
+  (72, '01038', 'PROT-', 6, '6', 'VALUE', NULL, FALSE),
+  (72, '01038', 'CHOCDF-', 50, '50', 'VALUE', NULL, FALSE),
   (72, '01038', 'FIB-', NULL, 'Tr', 'TRACE', NULL, FALSE),
   (72, '01039', 'ENERC_KCAL', 95, '95', 'VALUE', NULL, FALSE),
   (72, '01039', 'FAT-', 0, '0', 'ZERO', NULL, FALSE),
+  (72, '01039', 'PROT-', 2.5, '2.5', 'VALUE', NULL, FALSE),
+  (72, '01039', 'CHOCDF-', 22.5, '22.5', 'VALUE', NULL, FALSE),
   (72, '01039', 'FIB-', 1.3, '(1.3)', 'ESTIMATED', NULL, FALSE);
 UPDATE FOOD_PUBLICATION SET VERSION_ID = 72, GENERATION = 1,
     MAX_UPDATED_ON = '2025-01-01', MAX_CORRECTION_NO = 1 WHERE PUBLICATION_ID = 1;

@@ -4,13 +4,17 @@
 <head><title>食事履歴</title></head>
 <body>
   <main>
-    <div class="mx-auto grid w-full min-w-0 max-w-3xl gap-5">
+    <div class="mx-auto grid w-full min-w-0 max-w-3xl gap-5" th:with="nutrition=${origin?.value()}">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-2xl font-bold">食事履歴</h1>
-        <a class="ui-button ui-primary" th:href="@{/meals/input(date=${from})}">食事を記録</a>
+        <div class="flex flex-wrap gap-2">
+          <a class="ui-button ui-secondary" th:href="${origin != null} ? ${origin.path()} : @{/nutrition(date=${from})}">栄養管理へ</a>
+          <a class="ui-button ui-primary" th:href="@{/meals/input(date=${from},nutrition=${nutrition})}">食事を記録</a>
+        </div>
       </div>
       <th:block th:replace="~{meal/common :: messages}"></th:block>
       <form method="get" th:action="@{/meals}" class="ui-panel grid min-w-0 gap-4">
+        <input th:if="${origin != null}" type="hidden" name="nutrition" th:value="${nutrition}">
         <div class="grid min-w-0 gap-3 sm:grid-cols-3">
           <label class="grid min-w-0 gap-1 text-sm font-bold">開始日
             <input type="date" name="from" required min="1001-01-01" th:max="${today}" th:value="${from}" class="ui-input">
@@ -58,13 +62,14 @@
           <div th:replace="~{meal/common :: nutrition(${meal})}"></div>
           <div class="grid gap-3 sm:grid-cols-2">
             <a class="ui-button ui-secondary"
-               th:href="@{/meals/input(edit=${meal.mealId},from=${from},to=${to},type=${type},page=${history.page})}">編集する</a>
-            <a class="ui-button ui-primary" th:href="@{/meals/input(reuse=${meal.mealId})}">再利用する</a>
+               th:href="@{/meals/input(edit=${meal.mealId},from=${from},to=${to},type=${type},page=${history.page},nutrition=${nutrition})}">編集する</a>
+            <a class="ui-button ui-primary" th:href="@{/meals/input(reuse=${meal.mealId},nutrition=${nutrition})}">再利用する</a>
           </div>
           <details>
             <summary class="min-h-11 cursor-pointer py-2 text-danger">食事を削除</summary>
             <form method="post" th:action="@{/meals/delete}" class="grid gap-3">
               <input type="hidden" name="multiSubmitToken" th:value="${multiSubmitToken}">
+              <input th:if="${origin != null}" type="hidden" name="nutrition" th:value="${nutrition}">
               <input type="hidden" name="mealId" th:value="${meal.mealId}">
               <input type="hidden" name="revision" th:value="${meal.revision}">
               <input type="hidden" name="from" th:value="${from}">
@@ -79,10 +84,10 @@
         </article>
         <nav aria-label="食事履歴のページ" class="flex flex-wrap items-center justify-between gap-2">
           <a class="ui-nav" th:if="${history.page > 0}"
-             th:href="@{/meals(from=${from},to=${to},type=${type},page=${history.page - 1})}">前のページ</a>
+             th:href="@{/meals(from=${from},to=${to},type=${type},page=${history.page - 1},nutrition=${nutrition})}">前のページ</a>
           <span class="ui-note" th:text="|${history.page + 1L} ページ|"></span>
           <a class="ui-nav" th:if="${history.hasNext}"
-             th:href="@{/meals(from=${from},to=${to},type=${type},page=${history.page + 1})}">次のページ</a>
+             th:href="@{/meals(from=${from},to=${to},type=${type},page=${history.page + 1},nutrition=${nutrition})}">次のページ</a>
         </nav>
       </th:block>
     </div>

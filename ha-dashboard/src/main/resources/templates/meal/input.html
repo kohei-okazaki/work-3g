@@ -118,7 +118,8 @@
             <button th:replace="~{layout/ui/components :: submit('save', '食事を保存')}"></button>
           </form>
         </th:block>
-        <a th:href="${form.back}" class="ui-link min-h-11 justify-self-start">保存せずに履歴へ戻る</a>
+        <a th:href="${form.back}" class="ui-link min-h-11 justify-self-start"
+           th:text="${#strings.startsWith(form.back, '/nutrition?')} ? '保存せずに栄養管理へ戻る' : '保存せずに履歴へ戻る'"></a>
       </th:block>
     </div>
   </main>

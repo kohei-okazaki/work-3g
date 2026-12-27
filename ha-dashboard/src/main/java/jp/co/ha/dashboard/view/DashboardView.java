@@ -22,6 +22,10 @@ public enum DashboardView implements BaseView {
     MEAL_HISTORY("meal/history", "/meals", DashboardBreadcrumbViewFactory.getMeal(false)),
     /** 食事登録と編集 */
     MEAL_INPUT("meal/input", "/meals/input", DashboardBreadcrumbViewFactory.getMeal(true)),
+    /** 摂取量の集計と目標比較 */
+    NUTRITION("nutrition/index", "/nutrition", DashboardBreadcrumbViewFactory.getNutrition(false)),
+    /** 1日当たりの摂取目標 */
+    NUTRITION_GOALS("nutrition/goals", "/nutrition/goals", DashboardBreadcrumbViewFactory.getNutrition(true)),
     /** 運動履歴 */
     WORKOUT_HISTORY("workout/history", "/workouts",
             DashboardBreadcrumbViewFactory.getWorkout("運動履歴")),

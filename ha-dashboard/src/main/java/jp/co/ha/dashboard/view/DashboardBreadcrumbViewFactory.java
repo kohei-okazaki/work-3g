@@ -311,4 +311,27 @@ public class DashboardBreadcrumbViewFactory {
         }
         return view;
     }
+
+    /**
+     * 栄養管理から本人の目標設定へ進む階層を作る。
+     *
+     * @param goals
+     *     目標設定画面ならtrue
+     * @return 栄養管理のパンくず
+     */
+    public static BreadcrumbView getNutrition(boolean goals) {
+        var view = getTop(false);
+        var dashboard = new Breadcrumb();
+        dashboard.setViewName("栄養管理");
+        dashboard.setUrl("/nutrition");
+        dashboard.setCurrent(!goals);
+        view.addBreadcrumb(dashboard);
+        if (goals) {
+            var current = new Breadcrumb();
+            current.setViewName("栄養摂取目標設定");
+            current.setCurrent(true);
+            view.addBreadcrumb(current);
+        }
+        return view;
+    }
 }

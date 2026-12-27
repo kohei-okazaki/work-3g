@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>栄養管理ダッシュボード</title></head>
+<body>
+  <main>
+    <div class="grid min-w-0 gap-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 class="ui-title">栄養管理</h1>
+        <nav aria-label="食事と目標" class="flex flex-wrap gap-2">
+          <a class="ui-nav" th:href="@{/foods(nutrition=${nutrition})}"><span data-lucide="book-open"></span>食品を調べる</a>
+          <a class="ui-nav" th:href="@{/meals(from=${historyFrom},to=${summary?.to},nutrition=${nutrition})}"
+             th:if="${summary != null}"><span data-lucide="calendar"></span>食事履歴</a>
+          <a class="ui-nav" th:href="@{/nutrition/goals(nutrition=${nutrition})}"><span data-lucide="target"></span>目標を設定</a>
+          <a class="ui-button ui-primary" th:href="@{/meals/input(nutrition=${nutrition})}"><span data-lucide="plus"></span>食事を追加</a>
+        </nav>
+      </div>
+      <div id="nutrition-messages" class="grid gap-3" th:if="${problem != null or notice != null}">
+        <th:block th:replace="~{meal/common :: messages}"></th:block>
+      </div>
+      <form class="ui-panel flex flex-col gap-3 md:flex-row md:items-end" method="get" th:action="@{/nutrition}">
+        <label class="grid min-w-0 flex-1 gap-1 text-sm font-bold" for="date">起点日
+          <input class="ui-input font-normal" id="date" type="date" name="date" min="1001-01-01" required
+                 th:max="${today}" th:value="${date}" data-field th:aria-invalid="${invalidPeriod == false}"
+                 th:aria-describedby="${invalidPeriod == false} ? 'nutrition-messages'">
+        </label>
+        <label class="grid min-w-0 flex-1 gap-1 text-sm font-bold" for="period">集計期間
+          <select class="ui-input font-normal" id="period" name="period" data-field th:aria-invalid="${invalidPeriod == true}"
+                  th:aria-describedby="${invalidPeriod == true} ? 'nutrition-messages'">
+            <option value="DAY" th:selected="${period == 'DAY'}">日</option>
+            <option value="WEEK" th:selected="${period == 'WEEK'}">週（月曜始まり）</option>
+            <option value="MONTH" th:selected="${period == 'MONTH'}">月</option>
+          </select>
+        </label>
+        <div class="flex flex-wrap gap-2">
+          <button type="submit" class="ui-button ui-primary grow">表示する</button>
+          <a class="ui-button ui-secondary grow" th:href="@{/nutrition}">今日</a>
+        </div>
+      </form>
+      <th:block th:if="${summary != null}" th:with="single=${period == 'DAY'},pfc=${summary.pfc}">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="ui-heading">
+            <time th:text="${single and summary.from == today} ? |今日　${date}| : ${summary.from}"></time>
+            <span th:unless="${single}" th:text="|〜 ${summary.to}|"></span>
+          </h2>
+          <span class="rounded-xl bg-panel px-3 py-2 text-sm font-bold text-deep"
+                th:text="|記録 ${summary.recordedDays} 日 / 全 ${summary.days.size()} 日|"></span>
+        </div>
+        <p th:if="${summary.recordedDays == 0}" class="ui-note">この期間に食事の記録はありません。「食事を追加」から記録できます。</p>
+        <div class="grid min-w-0 gap-5 lg:grid-cols-2">
+          <section class="ui-panel grid content-start gap-5" id="energy">
+            <h2 class="ui-heading"><span data-lucide="flame" class="text-brand"></span>摂取カロリー</h2>
+            <output aria-label="摂取カロリー" class="ui-metric text-brand">
+              <span th:replace="~{nutrition/common :: amount(${energy})}"></span>
+            </output>
+            <dl th:replace="~{nutrition/common :: comparison(${energy})}"></dl>
+            <p class="ui-note">差分は摂取量から目標を引いた値です。プラスは目標超過を示します。</p>
+            <p th:unless="${single}" class="ui-note">期間目標と平均は食事を記録した日が対象です。目標未設定の記録日がある項目は期間の比較ができません。</p>
+          </section>
+          <section class="ui-panel grid content-start gap-4" id="pfc">
+            <h2 class="ui-heading"><span data-lucide="chart-no-axes-combined" class="text-brand"></span>PFCバランス</h2>
+            <dl th:if="${pfc.reason == null}" class="grid grid-cols-3 gap-2 text-center tabular-nums">
+              <div class="rounded-xl bg-mist px-1 py-4">
+                <dt class="text-sm">P たんぱく質</dt>
+                <dd class="mt-2 text-xl font-bold text-brand sm:text-2xl" th:text="|${pfc.proteinPct} %|"></dd>
+              </div>
+              <div class="rounded-xl bg-mist px-1 py-4">
+                <dt class="text-sm">F 脂質</dt>
+                <dd class="mt-2 text-xl font-bold text-brand sm:text-2xl" th:text="|${pfc.fatPct} %|"></dd>
+              </div>
+              <div class="rounded-xl bg-mist px-1 py-4">
+                <dt class="text-sm">C 炭水化物</dt>
+                <dd class="mt-2 text-xl font-bold text-brand sm:text-2xl" th:text="|${pfc.carbohydratePct} %|"></dd>
+              </div>
+            </dl>
+            <p th:if="${pfc.reason != null}" th:switch="${pfc.reason}" class="rounded-xl bg-mist p-4 font-bold">
+              <span th:case="'NO_RECORD'">食事未登録のため算出不可</span>
+              <span th:case="'INCOMPLETE'">成分に欠損があるため算出不可</span>
+              <span th:case="'ZERO_ENERGY'">PFCの換算エネルギーが0のため算出不可</span>
+            </p>
+            <p class="ui-note">PFC は 4・9・4 kcal/g による構成比です。摂取カロリーと目標の比較には、成分表のエネルギーを使います。</p>
+          </section>
+        </div>
+        <section class="ui-panel grid gap-4" th:unless="${single}">
+          <h2 class="ui-heading">日別の推移（kcal）</h2>
+          <figure th:if="${summary.recordedDays > 0}" class="min-w-0">
+            <figcaption class="flex flex-wrap gap-x-5 gap-y-2 text-sm font-bold">
+              <span class="text-brand">● 摂取カロリー（実線）</span><span class="text-chart-blue">◆ 目標（破線）</span>
+            </figcaption>
+            <p id="nutrition-chart-loading" role="status" class="ui-note">グラフを読み込んでいます。</p>
+            <div class="relative mt-3 h-60 min-w-0 sm:h-72">
+              <canvas id="nutrition-chart" data-chart="nutrition" class="max-w-full" role="img"
+                      aria-label="日別の摂取カロリーと目標（kcal）" aria-describedby="trend-help">
+                摂取カロリーと目標は日別の表で確認できます。
+              </canvas>
+            </div>
+          </figure>
+          <p id="trend-help" class="ui-note">未登録・欠損の摂取量と未設定の目標は線をつなぎません。日付を選ぶと、その日の食事履歴を開けます。</p>
+          <details class="min-w-0">
+            <summary class="min-h-11 cursor-pointer py-2 font-bold text-brand">日別の数値を表で確認</summary>
+            <div tabindex="0" role="region" aria-label="日別の数値" class="overflow-x-auto">
+              <table class="ui-table min-w-[36rem]" id="nutrition-days">
+                <caption class="sr-only">日別の摂取カロリーと目標</caption>
+                <thead>
+                  <tr><th scope="col">日付</th><th scope="col">摂取量</th><th scope="col">目標</th><th scope="col">差分</th><th scope="col">達成率</th></tr>
+                </thead>
+                <tbody>
+                  <tr th:each="day : ${daily}" th:with="value=${day.energy}"
+                      th:attr="data-label=${day.date},data-intake=${value.average},data-goal=${value.goal}">
+                    <th scope="row" class="max-w-32">
+                      <time th:if="${day.date lt historyFrom}" th:text="${day.date}"></time>
+                      <a th:if="${day.date >= historyFrom}" class="ui-link inline-flex min-h-11 items-center" th:text="${day.date}"
+                         th:href="@{/meals(date=${day.date},nutrition=${nutrition})}"></a>
+                    </th>
+                    <td><span th:replace="~{nutrition/common :: amount(${value})}"></span></td>
+                    <td><span th:replace="~{nutrition/common :: target(${value}, false)}"></span></td>
+                    <td><span th:replace="~{nutrition/common :: difference(${value})}"></span></td>
+                    <td><span th:replace="~{nutrition/common :: rate(${value})}"></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+        <section class="ui-panel grid gap-4">
+          <h2 class="ui-heading">三大栄養素と目標</h2>
+          <div class="grid gap-4 divide-y divide-line">
+            <div th:each="total : ${macros}" class="grid items-center gap-3 pb-4 md:grid-cols-2">
+              <div class="flex flex-wrap justify-between gap-2 font-bold md:pr-8">
+                <h3 th:text="${total.name}"></h3>
+                <span class="text-brand tabular-nums"><span th:replace="~{nutrition/common :: amount(${total})}"></span></span>
+              </div>
+              <dl th:replace="~{nutrition/common :: comparison(${total})}"></dl>
+            </div>
+          </div>
+        </section>
+        <section class="ui-panel grid gap-4">
+          <h2 class="ui-heading">栄養素別の摂取量</h2>
+          <p class="ui-note">「一部のみ」は数値がある食品の小計です。欠損がある成分の平均・差分・達成率は算出できません。</p>
+          <div tabindex="0" role="region" aria-label="栄養素別の集計" class="min-w-0 overflow-x-auto">
+            <table class="ui-table min-w-[24rem]">
+              <caption class="sr-only">成分別の合計と記録日の平均</caption>
+              <thead><tr><th scope="col">成分（単位）</th><th scope="col">合計</th><th scope="col">記録日平均</th></tr></thead>
+              <tbody>
+                <tr th:each="total : ${summary.totals}">
+                  <th scope="row" th:text="|${total.name}（${total.unit}）|"></th>
+                  <td><span th:replace="~{nutrition/common :: amount(${total})}"></span></td>
+                  <td th:text="${total.average != null} ? |${total.average} ${total.unit}| : '算出不可'"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p th:unless="${summary.sources.isEmpty()}" class="ui-note">登録した食品ごとの重量換算値を、対象期間で集計しています。</p>
+          <th:block th:each="version : ${summary.sources}">
+            <footer th:replace="~{food/common :: source(${version}, true)}"></footer>
+          </th:block>
+        </section>
+      </th:block>
+    </div>
+  </main>
+</body>
+</html>

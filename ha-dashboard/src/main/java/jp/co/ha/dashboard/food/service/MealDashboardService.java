@@ -29,6 +29,7 @@ import jp.co.ha.business.food.service.FoodReferenceService;
 import jp.co.ha.business.food.service.MealService;
 import jp.co.ha.dashboard.food.form.MealForm;
 import jp.co.ha.dashboard.food.form.MealForm.Row;
+import jp.co.ha.dashboard.food.form.NutritionPeriod;
 
 /**
  * 本人の下書きと履歴の表示条件を管理し、食事の確定は共通業務へ委ねる。
@@ -102,6 +103,7 @@ public class MealDashboardService {
      */
     public void history(long seqUserId, Map<String, String> params, Model model) {
         common(model);
+        model.addAttribute("origin", NutritionPeriod.parse(params.get("nutrition")));
         String from = params.getOrDefault("from", params.getOrDefault("date", today()));
         String to = params.getOrDefault("to", from);
         String type = params.getOrDefault("type", "");
@@ -167,7 +169,9 @@ public class MealDashboardService {
         MealForm form = null;
         try {
             boolean pick = "pick".equals(action);
-            form = pick && !params.containsKey("draft") ? start(seqUserId, Map.of()) : draft(seqUserId, params, session).form();
+            form = pick && !params.containsKey("draft")
+                    ? start(seqUserId, Map.of("nutrition", params.getOrDefault("nutrition", "")))
+                    : draft(seqUserId, params, session).form();
             if (!pick) {
                 form = entered(form, params);
             }
@@ -198,7 +202,7 @@ public class MealDashboardService {
      *     ログインセッション
      * @param flash
      *     画面間の案内
-     * @return 本人の履歴または再確認先
+     * @return 栄養管理、本人の履歴または再確認先
      */
     public String save(long seqUserId, Map<String, String> params, HttpSession session, RedirectAttributes flash) {
         Draft draft;
@@ -220,7 +224,8 @@ public class MealDashboardService {
             }
             session.removeAttribute(DRAFT);
             flash.addFlashAttribute("notice", "食事を保存しました。");
-            return form.mealId() == null ? "/meals?date=" + draft.confirmed().date() : form.back();
+            return form.mealId() == null && "/meals".equals(form.back())
+                    ? "/meals?date=" + draft.confirmed().date() : form.back();
         } catch (FoodSelectionException | DataAccessException | TransactionException e) {
             flash.addFlashAttribute("problem", message(e));
             return "/meals/input?draft=" + keep(seqUserId, session, form, null);
@@ -269,6 +274,8 @@ public class MealDashboardService {
             return new MealForm(meal.mealId(), meal.revision(), meal.date().toString(), meal.mealType(),
                     meal.memo(), rows, back(params), 0);
         }
+        var origin = NutritionPeriod.parse(params.get("nutrition"));
+        String destination = origin == null ? "/meals" : origin.path();
         if (params.containsKey("reuse")) {
             long id = Long.parseLong(params.get("reuse"));
             var draft = mealService.reuseToday(seqUserId, id);
@@ -281,9 +288,10 @@ public class MealDashboardService {
                         : new Row(null, candidate.foodNo(), candidate.previousVersionId(), candidate.previousName(),
                                 null, weight, previous, false));
             }
-            return new MealForm(null, null, draft.date().toString(), draft.mealType(), "", rows, "/meals", 0);
+            return new MealForm(null, null, draft.date().toString(), draft.mealType(), "", rows, destination, 0);
         }
-        return new MealForm(null, null, params.getOrDefault("date", today()), "BREAKFAST", "", List.of(), "/meals", 0);
+        String date = params.getOrDefault("date", origin == null ? today() : origin.date().toString());
+        return new MealForm(null, null, date, "BREAKFAST", "", List.of(), destination, 0);
     }
 
     /**
@@ -561,12 +569,16 @@ public class MealDashboardService {
      * @return 履歴のパス
      */
     private String back(Map<String, String> params) {
-        return UriComponentsBuilder.fromPath("/meals")
+        var origin = NutritionPeriod.parse(params.get("nutrition"));
+        var builder = UriComponentsBuilder.fromPath("/meals")
                 .queryParam("from", LocalDate.parse(params.getOrDefault("from", today())))
                 .queryParam("to", LocalDate.parse(params.getOrDefault("to", today())))
                 .queryParam("type", params.getOrDefault("type", ""))
-                .queryParam("page", Integer.parseInt(params.getOrDefault("page", "0")))
-                .build().encode().toUriString();
+                .queryParam("page", Integer.parseInt(params.getOrDefault("page", "0")));
+        if (origin != null) {
+            builder.queryParam("nutrition", origin.value());
+        }
+        return builder.build().encode().toUriString();
     }
 
     /**

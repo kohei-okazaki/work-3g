@@ -9,6 +9,7 @@ import org.springframework.ui.Model;
 
 import jp.co.ha.business.food.FoodSelectionException;
 import jp.co.ha.business.food.service.FoodReferenceService;
+import jp.co.ha.dashboard.food.form.NutritionPeriod;
 
 /**
  * 検索条件を保持し、公開版の参照結果を画面に渡す。
@@ -46,7 +47,7 @@ public class FoodDashboardService {
         String category = params.getOrDefault("category_code", "");
         model.addAttribute("name", name);
         model.addAttribute("category", category);
-        model.addAttribute("draft", draftId(params));
+        navigation(params, model);
         try {
             int page = Integer.parseInt(params.getOrDefault("page", "0"));
             Long version = params.containsKey("version_id") ? Long.valueOf(params.get("version_id")) : null;
@@ -77,7 +78,7 @@ public class FoodDashboardService {
      */
     public void detail(String foodNo, Map<String, String> params, String weight, Model model) {
         model.addAttribute("foodNo", foodNo);
-        model.addAttribute("draft", draftId(params));
+        navigation(params, model);
         model.addAttribute("name", params.getOrDefault("name", ""));
         model.addAttribute("category", params.getOrDefault("category_code", ""));
         model.addAttribute("page", params.getOrDefault("page", "0"));
@@ -103,15 +104,17 @@ public class FoodDashboardService {
     }
 
     /**
-     * 値のないクエリ項目は下書きなしとして扱う。
+     * 空の下書き識別子を除き、検索・詳細・換算に同じ復帰条件を渡す。
      *
      * @param params
      *     画面の入力
-     * @return 食事の下書き識別子。未指定ならnull
+     * @param model
+     *     表示項目
      */
-    private String draftId(Map<String, String> params) {
+    private void navigation(Map<String, String> params, Model model) {
         String draft = params.getOrDefault("draft", "");
-        return draft.isBlank() ? null : draft;
+        model.addAttribute("draft", draft.isBlank() ? null : draft);
+        model.addAttribute("origin", NutritionPeriod.parse(params.get("nutrition")));
     }
 
     /**

@@ -61,12 +61,14 @@ import jp.co.ha.business.user.service.DashboardAuthenticationAttemptService;
 import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.exception.ApiException;
+import jp.co.ha.common.exception.SystemException;
 import jp.co.ha.dashboard.DashboardMySqlTest;
 import jp.co.ha.dashboard.breathingcapacity.form.BreathingCapacityForm;
 import jp.co.ha.dashboard.calorie.form.CalorieCalcForm;
 import jp.co.ha.dashboard.healthinfo.form.HealthInfoForm;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoFileRegistService;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoMailService;
+import jp.co.ha.dashboard.login.auth.DashboardAuthInterceptor;
 import jp.co.ha.dashboard.security.MultiSubmitToken;
 import jp.co.ha.db.dto.CompositeUser;
 import jp.co.ha.db.entity.DashboardUserInfo;
@@ -1235,12 +1237,7 @@ public class DashboardCsrfWebTest {
     void recordsMeals() throws Exception {
         mvc.perform(get("/meals")).andExpect(status().is3xxRedirection());
         login();
-        jdbc.update("""
-                INSERT INTO DASHBOARD_USER_INFO (SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, PASSWORD_EXPIRE,
-                    REG_DATE, UPDATE_DATE, RECOVERY_VERSION)
-                VALUES (42, 'fixture', 'fixture-42', '2099-01-01', NOW(), NOW(), 3),
-                       (43, 'fixture', 'fixture-43', '2099-01-01', NOW(), NOW(), 3)
-                """);
+        insertMealOwners();
         for (String path : new String[] { "/meals/edit/pick", "/meals/edit/favorite", "/meals/edit/unregister",
                 "/meals/save", "/meals/delete" }) {
             mvc.perform(post(path).session(session)).andExpect(status().isForbidden());
@@ -1272,6 +1269,11 @@ public class DashboardCsrfWebTest {
         saveMeal(confirm);
         assertNull(session.getAttribute(MultiSubmitToken.TOKEN_NAME + ".MEAL_INPUT"));
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM MEAL", Integer.class));
+        var day = nutritionPage("DAY", "2024-01-01");
+        assertTrue(day.select("#energy").text().contains("375 kcal"));
+        assertTrue(day.select("#pfc").text().contains("欠損"));
+        assertTrue(day.select("#pfc").text().contains("算出不可"));
+        assertTrue(day.select("main footer").text().contains("試験版"));
         long id = jdbc.queryForObject("SELECT MEAL_ID FROM MEAL WHERE SEQ_USER_ID = 42", Long.class);
         var edit = mvc.perform(get("/meals/input").session(session).param("edit", Long.toString(id))
                 .param("from", "2024-01-01").param("to", "2024-01-02"))
@@ -1279,6 +1281,10 @@ public class DashboardCsrfWebTest {
         var removed = mealEdit(edit, "remove");
         saveMeal(mealEdit(removed, "confirm"));
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM MEAL_DETAIL", Integer.class));
+        var week = nutritionPage("WEEK", "2024-01-03");
+        assertEquals(7, week.select("#nutrition-days tbody tr").size());
+        assertEquals(1, week.select("#nutrition-days tr[data-intake]").size());
+        assertTrue(week.select("#energy").text().contains("150 kcal"));
         var reuse = mvc.perform(get("/meals/input").session(session).param("reuse", Long.toString(id)))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("変更前"))).andReturn();
         var unregistered = mvc.perform(post("/meals/edit/unregister").session(session).with(csrf())
@@ -1289,11 +1295,173 @@ public class DashboardCsrfWebTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("確認用"))).andReturn();
         mvc.perform(post("/meals/delete").session(session).with(csrf())
                 .param("mealId", Long.toString(id)).param("revision", "2")
-                .param("multiSubmitToken", mealToken(history))).andExpect(status().is3xxRedirection());
+                .param("multiSubmitToken", foodSubmissionToken(history))).andExpect(status().is3xxRedirection());
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM MEAL WHERE DELETE_FLAG = FALSE", Integer.class));
+        var month = nutritionPage("MONTH", "2024-01-01");
+        assertEquals(31, month.select("#nutrition-days tbody tr").size());
+        assertTrue(month.select("#nutrition-days [data-intake]").isEmpty());
+        assertTrue(month.select("#energy").text().contains("食事未登録"));
         jdbc.update("UPDATE MEAL SET SEQ_USER_ID = 43 WHERE DELETE_FLAG = FALSE");
+        mvc.perform(get("/nutrition").session(session))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("食事未登録")));
         mvc.perform(get("/meals").session(session))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("この期間の食事はありません")));
+    }
+
+    /**
+     * CSRF 違反では確定権を消費せず、本人の目標だけが当日から変わることを確認する。
+     *
+     * @throws Exception
+     *     画面操作に失敗した場合
+     */
+    @Test
+    @Transactional
+    void protectsNutritionGoals() throws Exception {
+        mvc.perform(get("/nutrition")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/nutrition/goals")).andExpect(status().is3xxRedirection());
+        login();
+        insertMealOwners();
+        var goals = mvc.perform(get("/nutrition/goals").session(session))
+                .andExpect(view().name("nutrition/goals")).andReturn();
+        String token = foodSubmissionToken(goals);
+        mvc.perform(post("/nutrition/goals").session(session).param("multiSubmitToken", token))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/nutrition/goals").session(session).param("multiSubmitToken", token)
+                .param("_csrf", "invalid")).andExpect(status().isForbidden());
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM NUTRITION_GOAL", Integer.class));
+        var accepted = mvc.perform(post("/nutrition/goals").session(session)
+                .param("_csrf", token(goals, "/nutrition/goals"))
+                .param("multiSubmitToken", token).param("seqUserId", "43")
+                .param("energyKcal", "2000").param("proteinG", "0.1").param("fatG", "")
+                .param("carbohydrateG", "9999.9"))
+                .andExpect(redirectedUrl("/nutrition")).andExpect(flash().attributeExists("notice")).andReturn();
+        assertNull(session.getAttribute(MultiSubmitToken.TOKEN_NAME + ".NUTRITION_GOALS"));
+        // 通知を発生させず、実際に処理した要求とハンドラーで再送の拒否を確認する。
+        assertThrows(SystemException.class, () -> new DashboardAuthInterceptor().preHandle(
+                accepted.getRequest(), accepted.getResponse(), accepted.getHandler()));
+        assertEquals(42L, jdbc.queryForObject("SELECT SEQ_USER_ID FROM NUTRITION_GOAL", Long.class));
+        var daily = mvc.perform(get("/nutrition").session(session))
+                .andExpect(view().name("nutrition/index")).andReturn();
+        var page = Jsoup.parse(daily.getResponse().getContentAsString(StandardCharsets.UTF_8));
+        assertTrue(page.select("#energy").text().contains("2000 kcal"));
+        assertTrue(page.select("#energy").text().contains("食事未登録"));
+        assertTrue(page.select("#energy").text().contains("算出不可"));
+        assertEquals(2000, jdbc.queryForObject("SELECT ENERGY_KCAL FROM NUTRITION_GOAL", Integer.class));
+    }
+
+    /**
+     * 入力エラーの項目と元の値を復元し、新しいトークンでのみ再操作できる。
+     *
+     * @throws Exception
+     *     画面操作に失敗した場合
+     */
+    @Test
+    @Transactional
+    void correctsNutritionGoalsBeforeUpdating() throws Exception {
+        login();
+        insertMealOwners();
+        var goals = mvc.perform(get("/nutrition/goals").session(session)).andReturn();
+        String token = foodSubmissionToken(goals);
+        mvc.perform(post("/nutrition/goals").session(session).with(csrf())
+                .param("multiSubmitToken", token).param("energyKcal", "100000").param("proteinG", "0.01")
+                .param("fatG", "-1").param("carbohydrateG", "1e2"))
+                .andExpect(redirectedUrl("/nutrition/goals"));
+        var retry = mvc.perform(get("/nutrition/goals").session(session))
+                .andExpect(model().attributeHasFieldErrors("goalForm", "energyKcal", "proteinG", "fatG", "carbohydrateG"))
+                .andReturn();
+        var page = Jsoup.parse(retry.getResponse().getContentAsString(StandardCharsets.UTF_8));
+        assertEquals(4, page.select("input[aria-invalid=true]").size());
+        assertEquals("1e2", page.select("#carbohydrateG").val());
+        assertNotEquals(token, foodSubmissionToken(retry));
+        mvc.perform(post("/nutrition/goals").session(session).with(csrf())
+                .param("multiSubmitToken", foodSubmissionToken(retry)).param("energyKcal", "").param("proteinG", "")
+                .param("fatG", "").param("carbohydrateG", ""))
+                .andExpect(redirectedUrl("/nutrition/goals")).andExpect(flash().attribute("confirmClear", true));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM NUTRITION_GOAL", Integer.class));
+        var confirm = mvc.perform(get("/nutrition/goals").session(session))
+                .andExpect(model().attribute("confirmClear", true)).andReturn();
+        mvc.perform(post("/nutrition/goals").session(session).with(csrf())
+                .param("multiSubmitToken", foodSubmissionToken(confirm)).param("energyKcal", "").param("proteinG", "")
+                .param("fatG", "").param("carbohydrateG", "").param("clear", "confirmed"))
+                .andExpect(redirectedUrl("/nutrition"));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM NUTRITION_GOAL WHERE ENERGY_KCAL IS NULL", Integer.class));
+    }
+
+    /**
+     * 食品検索から直接記録する場合も、元の起点日を初期値とし保存後に同じ月へ戻る。
+     *
+     * @throws Exception
+     *     画面操作に失敗した場合
+     */
+    @Test
+    @Transactional
+    @Sql("/fixtures/dashboard-food.sql")
+    void returnsToSelectedMonthAfterFoodSelection() throws Exception {
+        login();
+        insertMealOwners();
+        String origin = "MONTH:2024-02-29";
+        mvc.perform(get("/foods").session(session).param("nutrition", origin))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("栄養管理へ戻る")));
+        var pick = mvc.perform(post("/meals/edit/pick").session(session).with(csrf())
+                .param("nutrition", origin).param("food_no", "01039").param("version_id", "72")
+                .param("weight_g", "200")).andReturn();
+        var confirm = mealEdit(pick, "confirm");
+        mvc.perform(post("/meals/save").session(session).with(csrf())
+                .param("draft", draftId(confirm)).param("multiSubmitToken", foodSubmissionToken(confirm)))
+                .andExpect(redirectedUrl("/nutrition?period=MONTH&date=2024-02-29"));
+        var month = nutritionPage("MONTH", "2024-02-29");
+        assertEquals(29, month.select("#nutrition-days tbody tr").size());
+        assertEquals("190", month.select("#nutrition-days tr[data-label=2024-02-29]").attr("data-intake"));
+        assertTrue(month.select("#energy").text().contains("目標未設定"));
+        assertEquals(java.util.List.of("10.0 %", "0.0 %", "90.0 %"), month.select("#pfc dd").eachText());
+        assertEquals(1, nutritionPage("DAY", "2024-02-30").select("#date[aria-invalid=true]").size());
+        assertEquals(1, nutritionPage("YEAR", "2024-02-29").select("#period[aria-invalid=true]").size());
+    }
+
+    /**
+     * 最初の週も月曜から表示し、食事を記録できる日だけを履歴に渡す。
+     *
+     * @throws Exception
+     *     画面操作に失敗した場合
+     */
+    @Test
+    @Transactional
+    void limitsMealLinksInFirstWeek() throws Exception {
+        login();
+        insertMealOwners();
+        var week = nutritionPage("WEEK", "1001-01-01");
+        assertEquals(7, week.select("#nutrition-days tbody tr").size());
+        var dates = week.select("#nutrition-days a[href]");
+        assertEquals(java.util.List.of("1001-01-01", "1001-01-02", "1001-01-03", "1001-01-04"), dates.eachText());
+        assertTrue(week.select("main a[href^='/meals?from=']").attr("href")
+                .startsWith("/meals?from=1001-01-01&to=1001-01-04&"));
+    }
+
+    /**
+     * 本人の画面に表示された値とグラフの元データを検証する。
+     *
+     * @param period
+     *     集計単位
+     * @param date
+     *     起点日
+     * @return 描画後の画面
+     * @throws Exception
+     *     画面操作に失敗した場合
+     */
+    private org.jsoup.nodes.Document nutritionPage(String period, String date) throws Exception {
+        var result = mvc.perform(get("/nutrition").session(session).param("period", period).param("date", date))
+                .andExpect(view().name("nutrition/index")).andReturn();
+        return Jsoup.parse(result.getResponse().getContentAsString(StandardCharsets.UTF_8));
+    }
+
+    /** 食事と目標の所有者を区別するため、認証本人と別の一般利用者を用意する。 */
+    private void insertMealOwners() {
+        jdbc.update("""
+                INSERT INTO DASHBOARD_USER_INFO (SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, PASSWORD_EXPIRE,
+                    REG_DATE, UPDATE_DATE, RECOVERY_VERSION)
+                VALUES (42, 'fixture', 'fixture-42', '2099-01-01', NOW(), NOW(), 3),
+                       (43, 'fixture', 'fixture-43', '2099-01-01', NOW(), NOW(), 3)
+                """);
     }
 
     /**
@@ -1322,7 +1490,7 @@ public class DashboardCsrfWebTest {
      */
     private void saveMeal(MvcResult page) throws Exception {
         mvc.perform(post("/meals/save").session(session).with(csrf())
-                .param("draft", draftId(page)).param("multiSubmitToken", mealToken(page)))
+                .param("draft", draftId(page)).param("multiSubmitToken", foodSubmissionToken(page)))
                 .andExpect(status().is3xxRedirection()).andExpect(flash().attributeExists("notice"));
     }
 
@@ -1341,10 +1509,10 @@ public class DashboardCsrfWebTest {
      * 確定用の多重送信防止トークンを取得する。
      *
      * @param page
-     *     食事入力または履歴
+     *     食事入力、履歴または目標設定
      * @return トークン
      */
-    private String mealToken(MvcResult page) {
+    private String foodSubmissionToken(MvcResult page) {
         var html = Jsoup.parse(new String(page.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8));
         var value = html.select("input[name=multiSubmitToken]").val();
         assertFalse(value.isBlank());

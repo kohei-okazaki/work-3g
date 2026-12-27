@@ -69,6 +69,43 @@ function drawWorkout(canvas: HTMLCanvasElement) {
   })
 }
 
+// 日別の表に出力された全暦日を維持する。未登録・欠損・未設定は実測ゼロと区別する。
+export function nutritionData(rows: DOMStringMap[]) {
+  const intake = themeColor('brand')
+  const goal = themeColor('chart-blue')
+  return {
+    labels: rows.map(row => row.label!.slice(5).replace('-', '/')),
+    datasets: [
+      {
+        label: '摂取カロリー', borderColor: intake, backgroundColor: intake, pointStyle: 'circle',
+        data: rows.map(row => row.intake == null ? null : Number(row.intake)),
+      },
+      {
+        label: '目標', borderColor: goal, backgroundColor: goal, pointStyle: 'rectRot', borderDash: [5, 4],
+        data: rows.map(row => row.goal == null ? null : Number(row.goal)),
+      },
+    ],
+  }
+}
+
+function drawNutrition(canvas: HTMLCanvasElement) {
+  const rows = Array.from(document.querySelectorAll<HTMLElement>('#nutrition-days tr[data-label]'), row => row.dataset)
+  new Chart(canvas, {
+    type: 'line',
+    data: nutritionData(rows),
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false, spanGaps: false,
+      interaction: { mode: 'index', intersect: false },
+      elements: { line: { borderWidth: 2 }, point: { radius: 4 } },
+      scales: {
+        x: { offset: true, grid: { display: false }, ticks: { color: tickColor, maxTicksLimit: 5, maxRotation: 30 } },
+        y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor, maxTicksLimit: 6 } },
+      },
+      plugins: { tooltip: { callbacks: { label: ({ dataset, raw }) => dataset.label + '　' + raw + ' kcal' } } },
+    },
+  })
+}
+
 function measurementUnit(field: string) {
   if (field === 'bmi') return ''
   if (field === 'bodyFatPercentage') return ' %'
@@ -100,6 +137,7 @@ export function drawHealthChart(canvas: HTMLCanvasElement) {
   document.addEventListener('themechange', updateChartThemes)
   Chart.getChart(canvas)?.destroy()
   if (canvas.dataset.chart === 'workout') return drawWorkout(canvas)
+  if (canvas.dataset.chart === 'nutrition') return drawNutrition(canvas)
   if (canvas.dataset.chart === 'analysis') return drawAnalysis(canvas)
   const points = Array.from(document.querySelectorAll<HTMLElement>('#chart-data tr[data-label]'), row => row.dataset)
   if (!points.length) return
