@@ -52,4 +52,18 @@ public interface FoodNutritionMtMapper {
      * @return 当該食品の成分一覧
      */
     List<FoodNutrient> findReleased(@Param("versionId") Long versionId, @Param("foodNo") String foodNo);
+
+    /**
+     * 検索結果の食品に限り、指定した成分を一括取得する。
+     *
+     * @param versionId
+     *     公開版ID
+     * @param foodNos
+     *     当該ページの食品番号
+     * @param codes
+     *     主成分コード
+     * @return 食品番号、原表の表示順で並べた成分
+     */
+    List<FoodNutrient> findSummary(@Param("versionId") long versionId,
+            @Param("foodNos") List<String> foodNos, @Param("codes") List<String> codes);
 }

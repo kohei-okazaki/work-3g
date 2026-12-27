@@ -21,12 +21,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.mysql.MySQLContainer;
 
+import jp.co.ha.business.food.FoodSelectionException;
 import jp.co.ha.business.food.dto.FoodChunk;
 import jp.co.ha.business.food.dto.FoodImportCheck;
 import jp.co.ha.business.food.service.FoodImportService;
 import jp.co.ha.business.food.service.FoodReferenceService;
-import jp.co.ha.business.food.service.impl.FoodImportServiceImpl;
-import jp.co.ha.business.food.service.impl.FoodReferenceServiceImpl;
 import jp.co.ha.db.dto.FoodImportCounts;
 import jp.co.ha.db.dto.FoodImportResult;
 import jp.co.ha.db.entity.FoodCategoryMt;
@@ -82,6 +81,8 @@ public class FoodImportMySqlTest {
             assertEquals("RUNNING", imports.findResult(first.importId()).importStatus());
             imports.stage(first.importId(), chunk(id, "95", false));
             assertTrue(reference.findAtVersion(id, "01039").isEmpty());
+            assertEquals(FoodSelectionException.Reason.NOT_PUBLISHED,
+                    assertThrows(FoodSelectionException.class, reference::catalog).reason());
             imports.publish(first.importId(), check(false), FIRST);
             var original = reference.findCurrent("01039").orElseThrow();
             assertEquals("01039", original.food().foodNo());
@@ -96,6 +97,13 @@ public class FoodImportMySqlTest {
             assertNull(original.nutrients().get(2).amount());
             assertEquals("-", original.nutrients().get(2).rawValue());
             assertEquals("照合済み", original.version().verificationNote());
+            assertEquals("01039", reference.search("試験　 ゆで", "01", 0, null)
+                    .items().getFirst().food().foodNo());
+            var serving = reference.serving("01039", id, BigDecimal.valueOf(150));
+            assertEquals(0, new BigDecimal("142.5").compareTo(serving.nutrients().getFirst().value()));
+            assertEquals("143 kcal", serving.nutrients().getFirst().display());
+            assertEquals("0 mg", serving.nutrients().get(1).display());
+            assertEquals("未測定", serving.nutrients().get(2).display());
 
             var duplicate = prepare(imports, "renamed", "A", 2, null);
             assertEquals("DUPLICATE", duplicate.importStatus());
@@ -152,6 +160,9 @@ public class FoodImportMySqlTest {
             assertEquals("DUPLICATE", prepare(imports, "archived", "a", 3, null).importStatus());
             assertThrows(IllegalStateException.class, () -> imports.stage(first.importId(), chunk(id, "97", false)));
             assertEquals("PUBLISHED", imports.findResult(first.importId()).importStatus());
+            assertEquals(FoodSelectionException.Reason.VERSION_CHANGED,
+                    assertThrows(FoodSelectionException.class, () -> reference.search(null, null, 1, id)).reason());
+            verifyFoodPages(imports, reference);
         });
     }
 
@@ -209,6 +220,7 @@ public class FoodImportMySqlTest {
                     AND VALUE_STATUS = 'ESTIMATED_ZERO' AND AMOUNT = 0 AND RAW_VALUE = '(0)'
                     """, Integer.class, id));
             assertTrue(reference.findAtVersion(id, "01039").isEmpty());
+            assertTrue(reference.findCurrent("01039").stream().noneMatch(item -> item.version().versionId() == id));
             imports.fail(attempt.importId(), FIRST, "VALIDATE", "この版では空欄を許可しない");
         });
     }
@@ -289,8 +301,8 @@ public class FoodImportMySqlTest {
      */
     private void withServices(Scenario scenario) {
         DashboardUserTransactionTest.userTransactionRunner()
-                .withBean(FoodImportServiceImpl.class)
-                .withBean(FoodReferenceServiceImpl.class)
+                .withBean(FoodImportService.class)
+                .withBean(FoodReferenceService.class)
                 .withPropertyValues("spring.datasource.url=" + mysql.getJdbcUrl(),
                         "spring.datasource.username=" + mysql.getUsername(),
                         "spring.datasource.password=" + mysql.getPassword())
@@ -404,5 +416,55 @@ public class FoodImportMySqlTest {
          *     並行実行に失敗した場合
          */
         void verify(FoodImportService imports, FoodReferenceService reference) throws Exception;
+    }
+
+    /**
+     * 登録順と食品番号が異なる新版を公開し、旧版にしかない食品を選択対象から外す。
+     *
+     * @param imports
+     *     版の取込
+     * @param reference
+     *     画面とAPIで共通の検索・換算
+     */
+    private void verifyFoodPages(FoodImportService imports, FoodReferenceService reference) {
+        var next = prepare(imports, "pages", "1", 3, null);
+        long id = next.versionId();
+        var foods = new ArrayList<FoodMt>();
+        var amounts = new ArrayList<FoodNutritionMt>();
+        for (int index = 22; index > 0; index--) {
+            String number = index == 22 ? "02001" : "01%03d".formatted(index);
+            String name = index == 21 ? "食品 ABC" : "食品 A%_";
+            foods.add(new FoodMt(id, number, number.substring(0, 2), "%04d".formatted(index), name, name,
+                    index == 1 ? "炊き" : "焼き", BigDecimal.valueOf(100), 0, null));
+            amounts.add(new FoodNutritionMt(id, number, "ENERC_KCAL", BigDecimal.valueOf(149 + index),
+                    Integer.toString(149 + index), "VALUE", null, false));
+        }
+        imports.stage(next.importId(), new FoodChunk(
+                List.of(new FoodCategoryMt(id, "02", "別群"), new FoodCategoryMt(id, "01", "試験群")),
+                List.of(new NutrientMt(id, "ENERC_KCAL", "熱量", "kcal", 0, 1)), foods, amounts));
+        var check = new FoodImportCheck(Map.of("01", 21L, "02", 1L),
+                Map.of("ENERC_KCAL", "kcal"), Map.of("VALUE", 22L));
+        imports.publish(next.importId(), check, new FoodImportCounts(22, 22, 0, 0, 0, 1, 0));
+
+        var first = reference.search(null, "01", 0, null);
+        assertTrue(first.hasNext());
+        assertEquals(20, first.items().size());
+        assertEquals("01001", first.items().getFirst().food().foodNo());
+        assertEquals("炊き", first.items().getFirst().food().cookingState());
+        assertEquals("焼き", first.items().get(1).food().cookingState());
+        assertEquals("01020", first.items().getLast().food().foodNo());
+        assertEquals("169 kcal", first.items().getLast().nutrients().getFirst().display());
+        var last = reference.search(null, "01", 1, id);
+        assertFalse(last.hasNext());
+        assertEquals(1, last.items().size());
+        assertEquals("01021", last.items().getFirst().food().foodNo());
+        assertTrue(reference.search(null, "01", 2, id).items().isEmpty());
+        var exact = reference.search(" 食品　 Ａ％＿ ", "01", 0, id);
+        assertEquals(first.items(), exact.items());
+        assertFalse(exact.hasNext());
+        assertTrue(reference.search("%_", null, 0, id).hasNext());
+        assertThrows(FoodSelectionException.class, () -> reference.serving("01039", id, BigDecimal.ONE));
+        assertEquals("225 kcal", reference.serving("01001", id, BigDecimal.valueOf(150))
+                .nutrients().getFirst().display());
     }
 }

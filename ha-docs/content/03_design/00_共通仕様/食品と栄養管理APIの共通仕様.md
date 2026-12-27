@@ -1,8 +1,8 @@
 # 食品と栄養管理APIの共通仕様
 
-**実装予定** ・ [要件 API-FR-007〜009](../../01_requirements/02_api/要件定義書.md) ・ [全操作](../機能一覧.md#食品と栄養管理の一般api) ・ [画面との共通業務](../../02_basic-design/07_common/食品と栄養管理.md)
+**食品の照会・換算は実装済み。食事、集計、目標は実装予定。** ・ [要件 API-FR-007〜009](../../01_requirements/02_api/要件定義書.md) ・ [全操作](../機能一覧.md#食品と栄養管理の一般api) ・ [画面との共通業務](../../02_basic-design/07_common/食品と栄養管理.md)
 
-現行の [OpenAPI](../02_api/openapi.yaml) には食品関連の経路はない。以下は [#1375](https://github.com/kohei-okazaki/work-3g/issues/1375)〜[#1377](https://github.com/kohei-okazaki/work-3g/issues/1377) で操作ごとに OpenAPI と契約テストへ反映する設計。`ha-dashboard` のログインセッションを一般 API の認証には使わない。
+[OpenAPI](../02_api/openapi.yaml) と [契約テスト](../../../../ha-api/src/test/java/jp/co/ha/api/food/controller/FoodApiControllerTest.java) は [#1375](https://github.com/kohei-okazaki/work-3g/issues/1375) の5操作を対象とする。[FoodApiService](../../../../ha-api/src/main/java/jp/co/ha/api/food/service/FoodApiService.java) は認可後に項目を検証し、共通の食品照会を呼び出す。未定義・重複項目、文字列で渡した重量、余分な JSON は受け付けない。`ha-dashboard` のログインセッションを一般 API の認証には使わない。
 
 ## 受付と認可
 

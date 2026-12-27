@@ -28,7 +28,7 @@ import jp.co.ha.db.dto.RecentApiError;
 import jp.co.ha.db.dto.RecentInquiry;
 import jp.co.ha.db.dto.RecentJobExecution;
 import jp.co.ha.root.contents.top.request.TopApiRequest;
-import jp.co.ha.root.contents.top.service.impl.TopApiServiceImpl;
+import jp.co.ha.root.contents.top.service.TopApiService;
 
 /**
  * 運用概要の項目、日時、未取得項目の除外、年月エラーを検証する。
@@ -43,7 +43,7 @@ public class TopApiControllerTest {
     private OperationOverviewService operationOverviewService = mock(OperationOverviewService.class);
     /** 実際の応答編集を使用する運用概要 API */
     private TopApiController controller = new TopApiController(null, mock(SlackApiComponent.class),
-            new TopApiServiceImpl(registrationSummaryService, operationOverviewService));
+            new TopApiService(registrationSummaryService, operationOverviewService));
     /** JSON の形式と HTTP ステータスを検証するクライアント */
     private MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).build();
 

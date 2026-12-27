@@ -29,15 +29,12 @@ import org.testcontainers.mysql.MySQLContainer;
 
 import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.db.crud.DashboardUserRecoverySearchService;
-import jp.co.ha.business.db.crud.impl.DashboardUserRecoveryCreateServiceImpl;
-import jp.co.ha.business.db.crud.impl.DashboardUserRecoveryDeleteServiceImpl;
-import jp.co.ha.business.db.crud.impl.DashboardUserRecoverySearchServiceImpl;
-import jp.co.ha.business.db.crud.impl.DashboardUserRecoveryUpdateServiceImpl;
+import jp.co.ha.business.db.crud.DashboardUserRecoveryCreateService;
+import jp.co.ha.business.db.crud.DashboardUserRecoveryDeleteService;
+import jp.co.ha.business.db.crud.DashboardUserRecoveryUpdateService;
 import jp.co.ha.business.recovery.service.DashboardUserRecoveryService;
 import jp.co.ha.business.recovery.service.RecoveryMailQueueService;
 import jp.co.ha.business.recovery.service.RecoveryMailQueueService.Delivery;
-import jp.co.ha.business.recovery.service.impl.DashboardUserRecoveryServiceImpl;
-import jp.co.ha.business.recovery.service.impl.RecoveryMailQueueServiceImpl;
 import jp.co.ha.common.aws.AwsSesComponent.RecoveryDeliveryResult;
 import jp.co.ha.common.crypt.AesCrypter;
 import jp.co.ha.common.db.EntityCrypter;
@@ -312,9 +309,9 @@ public class DashboardUserRecoveryPersistenceTest {
         context.registerBean(RecoverySettings.class, () -> new RecoverySettings(60, 8, 3, 4, 120, 30, 2));
         context.register(DbConfig.class, MybatisAutoConfiguration.class, TransactionAutoConfiguration.class,
                 CacheAutoConfiguration.class,
-                DashboardUserRecoveryServiceImpl.class, RecoveryMailQueueServiceImpl.class,
-                DashboardUserRecoveryCreateServiceImpl.class, DashboardUserRecoverySearchServiceImpl.class,
-                DashboardUserRecoveryUpdateServiceImpl.class, DashboardUserRecoveryDeleteServiceImpl.class);
+                DashboardUserRecoveryService.class, RecoveryMailQueueService.class,
+                DashboardUserRecoveryCreateService.class, DashboardUserRecoverySearchService.class,
+                DashboardUserRecoveryUpdateService.class, DashboardUserRecoveryDeleteService.class);
         context.refresh();
         return context;
     }

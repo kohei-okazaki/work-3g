@@ -17,7 +17,7 @@ import org.testcontainers.mysql.MySQLContainer;
 @Tag("integration")
 public class FoodMigrationTest {
 
-    /** 再適用でも既存の実行履歴・種目と初回の公開管理行が変化しないことを確認する。 */
+    /** 再適用でも既存の実行履歴・種目・初回の公開管理行を保ち、既存キーの権限を広げない。 */
     @Test
     void migratesExistingSchemaOnce() {
         try (var mysql = new MySQLContainer("mysql:9.7.4")) {
@@ -46,6 +46,28 @@ public class FoodMigrationTest {
                     SELECT GENERATION FROM FOOD_PUBLICATION
                     WHERE VERSION_ID IS NULL AND ACTIVE_IMPORT_ID IS NULL AND MAX_UPDATED_ON IS NULL
                     """, Long.class));
+            jdbc.update("""
+                    INSERT INTO DASHBOARD_USER_INFO (SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, PASSWORD_EXPIRE,
+                        REG_DATE, UPDATE_DATE, RECOVERY_VERSION)
+                    VALUES (71, 'fixture', 'test@example.invalid', '2099-01-01', NOW(), NOW(), 1)
+                    """);
+            jdbc.update("""
+                    INSERT INTO HEALTH_API_KEY (KEY_DIGEST, SEQ_USER_ID, RECOVERY_VERSION, EXTERNAL_KEY,
+                        EXPIRES_AT, WORKOUT_ALLOWED)
+                    VALUES (UNHEX(REPEAT('11', 32)), 71, 1, TRUE, '2099-01-01', TRUE),
+                           (UNHEX(REPEAT('22', 32)), 71, 1, NULL, '2099-01-01', FALSE)
+                    """);
+            var permission = Flyway.configure().dataSource(source).target("1.0.12").load();
+            assertEquals(1, permission.migrate().migrationsExecuted);
+            permission.validate();
+            assertEquals(0, permission.migrate().migrationsExecuted);
+            assertEquals(2, jdbc.queryForObject("""
+                    SELECT COUNT(*) FROM HEALTH_API_KEY
+                    WHERE SEQ_USER_ID = 71 AND NOT NUTRITION_ALLOWED AND WORKOUT_ALLOWED = (EXTERNAL_KEY IS TRUE)
+                    """, Integer.class));
+            assertThrows(org.springframework.dao.DataAccessException.class, () -> jdbc.update("""
+                    UPDATE HEALTH_API_KEY SET NUTRITION_ALLOWED = TRUE WHERE EXTERNAL_KEY IS NULL
+                    """));
         }
     }
 }

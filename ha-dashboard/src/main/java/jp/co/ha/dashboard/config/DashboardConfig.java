@@ -27,8 +27,8 @@ import org.springframework.web.util.HttpSessionMutexListener;
 import jp.co.ha.business.config.BusinessConfig;
 import jp.co.ha.business.login.DashboardLoginCheck;
 import jp.co.ha.business.recovery.RecoverySettings;
-import jp.co.ha.business.recovery.service.impl.DashboardUserRecoveryServiceImpl;
-import jp.co.ha.business.recovery.service.impl.RecoveryMailQueueServiceImpl;
+import jp.co.ha.business.recovery.service.DashboardUserRecoveryService;
+import jp.co.ha.business.recovery.service.RecoveryMailQueueService;
 import jp.co.ha.common.config.CommonConfig;
 import jp.co.ha.common.web.filter.AlbRequestFilter;
 import jp.co.ha.dashboard.login.auth.DashboardAuthInterceptor;
@@ -48,7 +48,7 @@ import jp.co.ha.db.config.DbConfig;
 @EnableConfigurationProperties(RecoverySettings.class)
 @ComponentScan(basePackages = {
         "jp.co.ha.dashboard.*.controller",
-        "jp.co.ha.dashboard.*.service.impl",
+        "jp.co.ha.dashboard.*.service",
         "jp.co.ha.dashboard.exception"
 })
 // commonプロジェクトなどのbean定義を読込
@@ -58,8 +58,8 @@ import jp.co.ha.db.config.DbConfig;
         BusinessConfig.class,
         DashboardLoginCheck.class,
         DashboardAuthInterceptor.class,
-        DashboardUserRecoveryServiceImpl.class,
-        RecoveryMailQueueServiceImpl.class,
+        DashboardUserRecoveryService.class,
+        RecoveryMailQueueService.class,
         RecoveryVersionInterceptor.class
 })
 public class DashboardConfig implements WebMvcConfigurer {

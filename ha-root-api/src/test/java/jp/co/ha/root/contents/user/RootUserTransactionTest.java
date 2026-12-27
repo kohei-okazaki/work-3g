@@ -31,13 +31,13 @@ import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.business.cache.RootRoleMtCacheComponent;
 import jp.co.ha.business.component.UserWriteTransaction;
-import jp.co.ha.business.db.crud.impl.RootLoginInfoSearchServiceImpl;
-import jp.co.ha.business.db.crud.impl.RootLoginInfoWriteServiceImpl;
-import jp.co.ha.business.db.crud.impl.RootRoleMtSearchServiceImpl;
-import jp.co.ha.business.db.crud.impl.RootUserRoleDetailMtWriteServiceImpl;
-import jp.co.ha.business.db.crud.impl.RootUserRoleMngMtCreateServiceImpl;
-import jp.co.ha.business.user.service.impl.RootUserRegistrationServiceImpl;
-import jp.co.ha.business.user.service.impl.RootUserUpdateServiceImpl;
+import jp.co.ha.business.db.crud.RootLoginInfoSearchService;
+import jp.co.ha.business.db.crud.RootLoginInfoWriteService;
+import jp.co.ha.business.db.crud.RootRoleMtSearchService;
+import jp.co.ha.business.db.crud.RootUserRoleDetailMtWriteService;
+import jp.co.ha.business.db.crud.RootUserRoleMngMtCreateService;
+import jp.co.ha.business.user.service.RootUserRegistrationService;
+import jp.co.ha.business.user.service.RootUserUpdateService;
 import jp.co.ha.business.user.type.RootRoleType;
 import jp.co.ha.common.db.EntityCrypter;
 import jp.co.ha.common.exception.BaseException;
@@ -49,8 +49,8 @@ import jp.co.ha.root.contents.user.controller.RootUserEditApiController;
 import jp.co.ha.root.contents.user.controller.RootUserEntryApiController;
 import jp.co.ha.root.contents.user.request.UserEditApiRequest;
 import jp.co.ha.root.contents.user.request.UserEntryApiRequest;
-import jp.co.ha.root.contents.user.service.impl.RootUserEntryApiServiceImpl;
-import jp.co.ha.root.contents.user.service.impl.RootUserEditApiServiceImpl;
+import jp.co.ha.root.contents.user.service.RootUserEntryApiService;
+import jp.co.ha.root.contents.user.service.RootUserEditApiService;
 
 import javax.sql.DataSource;
 
@@ -242,14 +242,14 @@ public class RootUserTransactionTest {
     @TestConfiguration(proxyBeanMethods = false)
     @EnableAspectJAutoProxy(proxyTargetClass = true)
     @EnableConfigurationProperties(ApplicationProperties.class)
-    @Import({ DbConfig.class, RootUserEditApiServiceImpl.class,
-            RootUserUpdateServiceImpl.class, RootUserEntryApiServiceImpl.class,
-            RootUserRegistrationServiceImpl.class, UserWriteTransaction.class, RootUserEntryApiController.class,
-            RootUserEditApiController.class, RootLoginInfoWriteServiceImpl.class,
-            RootUserRoleDetailMtWriteServiceImpl.class,
-            RootUserRoleMngMtCreateServiceImpl.class,
-            RootLoginInfoSearchServiceImpl.class,
-            RootRoleMtSearchServiceImpl.class, RootRoleMtCacheComponent.class })
+    @Import({ DbConfig.class, RootUserEditApiService.class,
+            RootUserUpdateService.class, RootUserEntryApiService.class,
+            RootUserRegistrationService.class, UserWriteTransaction.class, RootUserEntryApiController.class,
+            RootUserEditApiController.class, RootLoginInfoWriteService.class,
+            RootUserRoleDetailMtWriteService.class,
+            RootUserRoleMngMtCreateService.class,
+            RootLoginInfoSearchService.class,
+            RootRoleMtSearchService.class, RootRoleMtCacheComponent.class })
     public static class DatabaseConfiguration {
     }
 }

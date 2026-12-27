@@ -53,4 +53,22 @@ public interface FoodMtMapper {
      * @return 食品。公開実績がない場合や未収録の場合は null
      */
     FoodMt findReleased(@Param("versionId") Long versionId, @Param("foodNo") String foodNo);
+
+    /**
+     * 公開先で確定した版を分類と正規化済みの名称で絞り込む。
+     *
+     * @param versionId
+     *     公開版ID
+     * @param name
+     *     文字どおりに検索する部分文字列。指定なしならnull
+     * @param category
+     *     食品群コード。指定なしならnull
+     * @param offset
+     *     先頭から読み飛ばす食品数
+     * @param limit
+     *     後続確認用の1件を含めた件数
+     * @return 食品番号昇順の食品
+     */
+    List<FoodMt> search(@Param("versionId") long versionId, @Param("name") String name,
+            @Param("category") String category, @Param("offset") long offset, @Param("limit") int limit);
 }

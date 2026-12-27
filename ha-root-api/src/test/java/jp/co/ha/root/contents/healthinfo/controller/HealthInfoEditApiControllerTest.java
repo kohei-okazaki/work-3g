@@ -29,13 +29,13 @@ import jp.co.ha.business.db.crud.HealthInfoSearchService;
 import jp.co.ha.business.db.crud.HealthInfoWriteService;
 import jp.co.ha.business.exception.BusinessErrorCode;
 import jp.co.ha.business.healthinfo.calculator.HealthMeasurementCalculator;
-import jp.co.ha.business.healthinfo.service.impl.HealthRevisionServiceImpl;
+import jp.co.ha.business.healthinfo.service.HealthRevisionService;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.entity.BmiRangeMt;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.root.contents.healthinfo.request.HealthInfoEditApiRequest;
-import jp.co.ha.root.contents.healthinfo.service.impl.HealthInfoEditApiServiceImpl;
+import jp.co.ha.root.contents.healthinfo.service.HealthInfoEditApiService;
 import jp.co.ha.root.type.RootApiResult;
 
 /**
@@ -61,8 +61,8 @@ public class HealthInfoEditApiControllerTest {
     private SlackApiComponent slack = mock(SlackApiComponent.class);
     /** 直接呼び出しとMVCの両方で使用する対象コントローラー */
     private HealthInfoEditApiController controller =
-            new HealthInfoEditApiController(null, slack, new HealthInfoEditApiServiceImpl(
-                    new HealthRevisionServiceImpl(apiLogComponent,
+            new HealthInfoEditApiController(null, slack, new HealthInfoEditApiService(
+                    new HealthRevisionService(apiLogComponent,
                             new HealthMeasurementCalculator(bmiRangeMtSearchService,
                                     basicHealthInfoCalcApiComponent),
                             healthInfoSearchService, healthInfoWriteService)));

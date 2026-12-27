@@ -9,11 +9,13 @@ dev の公開入口は [共有 ALB](../ha-infra/terraform/README.md#共有-alb-�
 
 [画面の機能別パッケージ](src/main/java/jp/co/ha/dashboard/) でフォーム、Controller、画面用 Service を確認する。認証主体は `security`、ログイン処理は `login.auth`、健康情報の入出力は `healthinfo.service` にある。
 
-利用者登録と設定変更では [UserRegistServiceImpl](src/main/java/jp/co/ha/dashboard/user/service/impl/UserRegistServiceImpl.java) と [UserSettingServiceImpl](src/main/java/jp/co/ha/dashboard/user/service/impl/UserSettingServiceImpl.java) がそれぞれフォームを変換し、登録は `DashboardUserRegistrationService` でメール本人確認を済ませた後に、設定変更は現在のパスワードを確認した後に `DashboardUserService` で書き込む。
+利用者登録と設定変更では [UserRegistService](src/main/java/jp/co/ha/dashboard/user/service/UserRegistService.java) と [UserSettingService](src/main/java/jp/co/ha/dashboard/user/service/UserSettingService.java) がそれぞれフォームを変換し、登録は `DashboardUserRegistrationService` でメール本人確認を済ませた後に、設定変更は現在のパスワードを確認した後に `DashboardUserService` で書き込む。
 
 配置と依存の検査は [DashboardArchitectureTest](src/test/java/jp/co/ha/dashboard/DashboardArchitectureTest.java) で行う。[Java の検証手順](../ha-docs/verification.md) を参照する。
 
 ログイン後のユーザ設定から「健康情報APIキーの管理」を開き、現在のパスワードで本人確認して発行または失効します。新しいキーは一度だけ表示します。[90日の期限と失効条件](../ha-docs/content/02_basic-design/02_api/健康情報API.md)を参照してください。
+
+「食品検索」から [食品の検索](src/main/resources/templates/food/search.html) と [指定重量での換算](src/main/resources/templates/food/detail.html) を利用できます。[食品成分表の取込](../ha-docs/content/03_design/03_batch/設計書_3.11.栄養情報JobSet.md)で公開された版を使います。[画面の処理](src/main/java/jp/co/ha/dashboard/food/)と一般 API は [食品の共通処理](../ha-business/src/main/java/jp/co/ha/business/food/service/FoodReferenceService.java) を共有します。外部アプリで使うときはキー発行時に栄養操作を許可してください。
 
 「運動・筋トレ」から [運動履歴](src/main/resources/templates/workout/history.html) を開き、運動または筋トレを登録できます。画面は [共通の運動記録処理](../ha-business/src/main/java/jp/co/ha/business/workout/) を直接使います。外部アプリで実績を操作する場合はキー発行時に運動操作を許可してください。
 
@@ -85,7 +87,7 @@ npm --prefix ha-dashboard run test:e2e
 Linux で OS 依存も導入する場合は、対応する Ubuntu などでインストール行を `npm --prefix ha-dashboard run e2e:install -- --with-deps` にします。ブラウザーは初回と Playwright の更新時に導入します。Maven や IDE が同じ `target/` を同時に書き換えないようにしてください。
 
 - [実行設定](playwright.config.ts) は Chromium・Firefox・WebKit の各エンジンで PC（1440×900）、タブレット（820×1180）、スマートフォン（390×844）を検証します。タブレットとスマートフォンはタッチを有効にした画面幅のエミュレーションです。実機の Safari、仮想キーボードや端末固有の表示は別途確認します。Chromium の PC プロジェクトでは [#1354 の比較と検証](../ha-docs/content/04_plans/1354/tasks.md)に示す各幅でページ全体の横溢れも検査します。
-- [#1359 の最終回帰](../ha-docs/content/04_plans/1359/tasks.md)に単日検索と健康情報APIキーの発行・一度だけの表示・失効の操作を追加し、TOP の同日10件の表示やセッションの維持を含めて[運動の登録・分析・再利用](../ha-docs/content/04_plans/1349/tasks.md)と[表示モードの切替と復元](UI.md#表示モード)を加えた各組み合わせ18シナリオ、計162件を実行します。終了日の入力途中で「1日を指定」に切り替えて検索し、期間検索に戻すと再び終了日を入力できることを確認します。CSV 一括登録では、別の架空の一般利用者の行が混じると先頭の本人分も登録されないことを確認します。本人分だけの登録後は、健康情報 ID で絞り込んだ一覧・グラフ・CSV を照合します。
+- [#1359 の最終回帰](../ha-docs/content/04_plans/1359/tasks.md)に単日検索と健康情報APIキーの発行・一度だけの表示・失効の操作を追加し、TOP の同日10件の表示やセッションの維持を含めて[運動の登録・分析・再利用](../ha-docs/content/04_plans/1349/tasks.md)、[表示モードの切替と復元](UI.md#表示モード)、[食品検索と重量換算](../ha-docs/content/04_plans/1375/tasks.md)を加えた各組み合わせ19シナリオ、計171件を実行します。食品検索では同名の食品を調理状態で選び、150 g の換算値と出典、検索条件の復元を確認します。終了日の入力途中で「1日を指定」に切り替えて検索し、期間検索に戻すと再び終了日を入力できることを確認します。CSV 一括登録では、別の架空の一般利用者の行が混じると先頭の本人分も登録されないことを確認します。本人分だけの登録後は、健康情報 ID で絞り込んだ一覧・グラフ・CSV を照合します。
 - TOP の比較画像を取得するときは環境変数 `DASHBOARD_TOP_SCREENSHOTS=true` を付けて `test:e2e` を実行します。Chromium で架空の10件を一括登録した直後の画面だけを `ha-dashboard/target/top/` にライト（`幅.png`）とダーク（`幅-dark.png`）で保存します。通常実行では画像を保存しません。
 - [テスト用サーバー](src/test/java/jp/co/ha/dashboard/DashboardPlaywrightIT.java) は Spring Boot を `127.0.0.1` の空きポートで起動します。[HTTP 結合確認](../ha-docs/content/04_plans/1293/verification.md#ローカルでの再実行)では `-Ddashboard.e2e.port=8080` で従来のポートを指定できます。Flyway 適用済みの専用 MySQL を使い、[各シナリオ](e2e/dashboard.spec.ts) は新しいブラウザーコンテキストで実行し、ログインが必要な場合は架空の一般利用者を作成します。認証、CSRF、所有者判定、登録サービス、DB への保存と再照会は実際の処理を通します。
 - メールアドレス暗号化用の外部鍵、登録 API の HTTP 通信、外部計算結果、お知らせ、問い合わせの分類・保存・通知、回復メールの受付・リンク照合・パスワード更新、メール送信、ログ送信と S3 をテスト内で代替します。計算値は固定です。一括登録ファイルはメモリーで受け渡し、ダウンロードは検査後に破棄します。照会 CSV とブラウザーの一時出力は JUnit の一時ディレクトリで管理し、専用 DB は Testcontainers が終了時に破棄します。

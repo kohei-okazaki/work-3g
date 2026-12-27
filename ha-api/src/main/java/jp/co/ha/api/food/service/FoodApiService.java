@@ -1,0 +1,297 @@
+package jp.co.ha.api.food.service;
+
+import static jp.co.ha.business.food.FoodSelectionException.Reason.INVALID;
+
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Service;
+import org.springframework.util.MultiValueMap;
+
+import jp.co.ha.business.food.FoodSelectionException;
+import jp.co.ha.business.food.service.FoodReferenceService;
+import jp.co.ha.business.healthinfo.service.HealthApiAccessService;
+import jp.co.ha.common.exception.BaseException;
+import jp.co.ha.db.dto.FoodVersionInfo;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.StreamReadFeature;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.databind.PropertyNamingStrategies;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * 栄養操作の利用権限を確認してから入力を解釈し、公開項目だけを返す。
+ *
+ * @version 1.0.0
+ */
+@Service
+public class FoodApiService {
+
+    /** 問い合わせ本文の数値型、重複項目、余分な入力を厳密に扱う。 */
+    private static final JsonMapper jsonMapper = JsonMapper.builder()
+            .propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
+            .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
+            .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
+            .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+            .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .build();
+    /** 本人の外部キーと操作権限 */
+    private final HealthApiAccessService healthApiAccessService;
+    /** 画面と共通の検索・換算 */
+    private final FoodReferenceService foodReferenceService;
+
+    /**
+     * 本人確認と食品参照を受け取る。
+     *
+     * @param healthApiAccessService
+     *     本人の外部キーと操作権限
+     * @param foodReferenceService
+     *     食品の検索・換算
+     */
+    FoodApiService(HealthApiAccessService healthApiAccessService, FoodReferenceService foodReferenceService) {
+        this.healthApiAccessService = healthApiAccessService;
+        this.foodReferenceService = foodReferenceService;
+    }
+
+    /**
+     * 食品群一覧を取得する。
+     *
+     * @param userId
+     *     一般利用者ID
+     * @param apiKey
+     *     提示されたAPIキー
+     * @param query
+     *     重複を含むクエリ
+     * @return 一般APIの正常応答
+     * @throws BaseException
+     *     利用権限がない場合
+     */
+    public String categories(long userId, String apiKey, MultiValueMap<String, String> query) throws BaseException {
+        authorize(userId, apiKey, query, Set.of());
+        var catalog = foodReferenceService.catalog();
+        var categories = catalog.categories().stream()
+                .map(row -> Map.of("category_code", row.categoryCode(), "category_name", row.categoryName())).toList();
+        return success(Map.of("source", source(catalog.version()), "categories", categories));
+    }
+
+    /**
+     * 食品名と食品群で検索する。
+     *
+     * @param userId
+     *     一般利用者ID
+     * @param apiKey
+     *     提示されたAPIキー
+     * @param query
+     *     重複を含むクエリ
+     * @return 一般APIの正常応答
+     * @throws BaseException
+     *     利用権限がない場合
+     */
+    public String search(long userId, String apiKey, MultiValueMap<String, String> query) throws BaseException {
+        authorize(userId, apiKey, query, Set.of("name", "category_code", "page", "version_id"));
+        int page = query.containsKey("page") ? Integer.parseInt(digits(query, "page")) : 0;
+        var result = foodReferenceService.search(query.getFirst("name"), query.getFirst("category_code"),
+                page, version(query));
+        return success(Map.of("source", source(result.catalog().version()), "items", result.items(),
+                "page", result.page(), "has_next", result.hasNext()));
+    }
+
+    /**
+     * 選択時の版で基準成分を照会する。
+     *
+     * @param userId
+     *     一般利用者ID
+     * @param apiKey
+     *     提示されたAPIキー
+     * @param query
+     *     重複を含むクエリ
+     * @param foodNo
+     *     食品番号
+     * @return 一般APIの正常応答
+     * @throws BaseException
+     *     利用権限がない場合
+     */
+    public String detail(long userId, String apiKey, MultiValueMap<String, String> query,
+            String foodNo) throws BaseException {
+        authorize(userId, apiKey, query, Set.of("version_id"));
+        var serving = foodReferenceService.serving(foodNo, version(query), BigDecimal.valueOf(100));
+        var data = new LinkedHashMap<String, Object>();
+        data.put("source", source(serving.version()));
+        data.put("food", serving.food());
+        data.put("refuse_rate", serving.refuseRate());
+        data.put("remarks", serving.remarks());
+        data.put("nutrients", serving.baseNutrients());
+        return success(data);
+    }
+
+    /**
+     * 栄養素の名称、単位と精度を取得する。
+     *
+     * @param userId
+     *     一般利用者ID
+     * @param apiKey
+     *     提示されたAPIキー
+     * @param query
+     *     重複を含むクエリ
+     * @return 一般APIの正常応答
+     * @throws BaseException
+     *     利用権限がない場合
+     */
+    public String nutrients(long userId, String apiKey, MultiValueMap<String, String> query) throws BaseException {
+        authorize(userId, apiKey, query, Set.of("version_id"));
+        var definitions = foodReferenceService.definitions(version(query));
+        var nutrients = definitions.nutrients().stream()
+                .map(row -> Map.of("code", row.nutrientCode(), "name", row.nutrientName(),
+                        "unit", row.unit(), "scale", row.displayScale(), "display_order", row.displayOrder()))
+                .toList();
+        return success(Map.of("source", source(definitions.version()), "nutrients", nutrients));
+    }
+
+    /**
+     * 指定した可食部の重量に換算する。
+     *
+     * @param userId
+     *     一般利用者ID
+     * @param apiKey
+     *     提示されたAPIキー
+     * @param query
+     *     重複を含むクエリ
+     * @param foodNo
+     *     食品番号
+     * @param contentType
+     *     本文の形式
+     * @param body
+     *     選択時の版と摂取重量
+     * @return 一般APIの正常応答
+     * @throws BaseException
+     *     利用権限がない場合
+     * @throws FoodSelectionException
+     *     本文の形式・項目または摂取量が不正な場合
+     */
+    public String calculate(long userId, String apiKey, MultiValueMap<String, String> query,
+            String foodNo, String contentType, byte[] body) throws BaseException {
+        authorize(userId, apiKey, query, Set.of());
+        if (contentType == null || body == null
+                || !MediaType.APPLICATION_JSON_VALUE.equalsIgnoreCase(contentType.split(";", 2)[0].strip())) {
+            throw new FoodSelectionException(INVALID);
+        }
+        Weight input;
+        try {
+            input = jsonMapper.readValue(body, Weight.class);
+        } catch (JacksonException e) {
+            throw new FoodSelectionException(INVALID);
+        }
+        if (input == null) {
+            throw new FoodSelectionException(INVALID);
+        }
+        var serving = foodReferenceService.serving(foodNo, input.versionId(), input.weightG());
+        var source = source(serving.version());
+        source.put("calculated", true);
+        return success(Map.of("source", source, "food", serving.food(), "weight_g", serving.weightG(),
+                "base_nutrients", serving.baseNutrients(), "nutrients", serving.nutrients()));
+    }
+
+    /**
+     * 本人の許可を確認後、未定義と重複の指定を拒否する。
+     *
+     * @param userId
+     *     一般利用者ID
+     * @param apiKey
+     *     提示されたAPIキー
+     * @param query
+     *     クエリ
+     * @param allowed
+     *     操作別の許可項目
+     * @throws BaseException
+     *     利用権限がない場合
+     * @throws FoodSelectionException
+     *     利用者ID、クエリの項目や指定回数が不正な場合
+     */
+    private void authorize(long userId, String apiKey, MultiValueMap<String, String> query, Set<String> allowed)
+            throws BaseException {
+        if (userId <= 0) {
+            throw new FoodSelectionException(INVALID);
+        }
+        healthApiAccessService.checkNutritionUse(userId, apiKey);
+        if (!allowed.containsAll(query.keySet()) || query.values().stream().anyMatch(values -> values.size() != 1)) {
+            throw new FoodSelectionException(INVALID);
+        }
+    }
+
+    /**
+     * 省略と書式違反を区別する。
+     *
+     * @param query
+     *     事前に項目を確認したクエリ
+     * @return 指定された版またはnull
+     */
+    private Long version(MultiValueMap<String, String> query) {
+        return query.containsKey("version_id") ? Long.valueOf(digits(query, "version_id")) : null;
+    }
+
+    /**
+     * ページと版の書式を確認する。
+     *
+     * @param query
+     *     指定されたクエリ
+     * @param name
+     *     ページまたは版の項目名
+     * @return 半角数字
+     * @throws FoodSelectionException
+     *     数字以外を含むか空の場合
+     */
+    private String digits(MultiValueMap<String, String> query, String name) {
+        String value = Objects.requireNonNullElse(query.getFirst(name), "");
+        if (!value.matches("[0-9]+")) {
+            throw new FoodSelectionException(INVALID);
+        }
+        return value;
+    }
+
+    /**
+     * 取込管理用の項目を除いた公開版と出典を組み立てる。
+     *
+     * @param version
+     *     参照版
+     * @return 出典
+     */
+    private Map<String, Object> source(FoodVersionInfo version) {
+        var data = new LinkedHashMap<String, Object>();
+        data.put("version_id", version.versionId());
+        data.put("edition", version.edition());
+        data.put("updated_on", version.updatedOn());
+        data.put("correction_date", version.correctionDate());
+        data.put("correction_no", version.correctionNo());
+        data.put("citation", version.citation());
+        data.put("url", version.sourceUrl());
+        return data;
+    }
+
+    /**
+     * 正常応答をJSONに変換する。
+     *
+     * @param data
+     *     操作別の結果
+     * @return 応答本文
+     */
+    private String success(Map<String, Object> data) {
+        return jsonMapper.writeValueAsString(Map.of("result", "0", "data", data));
+    }
+
+    /**
+     * 重量換算要求。
+     *
+     * @param versionId
+     *     選択時の版
+     * @param weightG
+     *     可食部の重量（g）
+     * @version 1.0.0
+     */
+    private record Weight(Long versionId, BigDecimal weightG) {
+    }
+}

@@ -26,7 +26,7 @@ import jp.co.ha.db.entity.RootUserNoteInfo;
 import jp.co.ha.root.contents.note.request.NoteDeleteApiRequest;
 import jp.co.ha.root.contents.note.request.NoteEditApiRequest;
 import jp.co.ha.root.contents.note.request.NoteEntryApiRequest;
-import jp.co.ha.root.contents.note.service.impl.NoteServiceTestFactory;
+import jp.co.ha.root.contents.note.service.NoteServiceTestFactory;
 import jp.co.ha.root.type.RootApiResult;
 
 /**

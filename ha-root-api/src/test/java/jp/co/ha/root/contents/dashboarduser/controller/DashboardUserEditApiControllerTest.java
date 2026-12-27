@@ -10,12 +10,12 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 
-import jp.co.ha.business.dashboarduser.service.impl.DashboardUserEditServiceImpl;
+import jp.co.ha.business.dashboarduser.service.DashboardUserEditService;
 import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.root.contents.dashboarduser.request.DashboardUserEditApiRequest;
-import jp.co.ha.root.contents.dashboarduser.service.impl.DashboardUserEditApiServiceImpl;
+import jp.co.ha.root.contents.dashboarduser.service.DashboardUserEditApiService;
 import jp.co.ha.root.type.RootApiResult;
 
 /**
@@ -36,8 +36,8 @@ public class DashboardUserEditApiControllerTest {
         DashboardUserService dashboardUserService = mock(DashboardUserService.class);
         when(dashboardUserService.findById(42L)).thenReturn(Optional.of(new DashboardUserInfo()));
         DashboardUserEditApiController controller =
-                new DashboardUserEditApiController(null, null, new DashboardUserEditApiServiceImpl(
-                        new DashboardUserEditServiceImpl(dashboardUserService)));
+                new DashboardUserEditApiController(null, null, new DashboardUserEditApiService(
+                        new DashboardUserEditService(dashboardUserService)));
         DashboardUserEditApiRequest request = new DashboardUserEditApiRequest();
         request.setMailAddress("fixture@example.test");
         request.setPasswordExpire(LocalDate.of(2027, 1, 1));
@@ -64,8 +64,8 @@ public class DashboardUserEditApiControllerTest {
         DashboardUserService dashboardUserService = mock(DashboardUserService.class);
         when(dashboardUserService.findById(42L)).thenReturn(Optional.empty());
         DashboardUserEditApiController controller =
-                new DashboardUserEditApiController(null, null, new DashboardUserEditApiServiceImpl(
-                        new DashboardUserEditServiceImpl(dashboardUserService)));
+                new DashboardUserEditApiController(null, null, new DashboardUserEditApiService(
+                        new DashboardUserEditService(dashboardUserService)));
 
         var response = controller.edit(42L, new DashboardUserEditApiRequest());
 

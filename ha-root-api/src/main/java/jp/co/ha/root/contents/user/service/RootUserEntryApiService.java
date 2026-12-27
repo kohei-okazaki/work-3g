@@ -1,5 +1,8 @@
 package jp.co.ha.root.contents.user.service;
 
+import org.springframework.stereotype.Service;
+
+import jp.co.ha.business.user.service.RootUserRegistrationService;
 import jp.co.ha.root.contents.user.request.UserEntryApiRequest;
 
 /**
@@ -7,7 +10,21 @@ import jp.co.ha.root.contents.user.request.UserEntryApiRequest;
  *
  * @version 1.0.0
  */
-public interface RootUserEntryApiService {
+@Service
+public class RootUserEntryApiService {
+
+    /** 管理者の登録・更新 */
+    private final RootUserRegistrationService rootUserRegistrationService;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param rootUserRegistrationService
+     *     管理者の登録・更新
+     */
+    public RootUserEntryApiService(RootUserRegistrationService rootUserRegistrationService) {
+        this.rootUserRegistrationService = rootUserRegistrationService;
+    }
 
     /**
      * 入力内容を管理者の業務処理に渡す。
@@ -16,5 +33,7 @@ public interface RootUserEntryApiService {
      *     入力内容
      * @return 管理者サイトユーザログイン情報ID
      */
-    Long entry(UserEntryApiRequest request);
+    public Long entry(UserEntryApiRequest request) {
+        return rootUserRegistrationService.register(request.getPassword(), request.getConfPassword());
+    }
 }

@@ -26,15 +26,13 @@ import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.dto.ApiLogQueuePayload;
 import jp.co.ha.business.exception.BusinessErrorCode;
 import jp.co.ha.business.healthinfo.dto.HealthInfoDto;
-import jp.co.ha.business.healthinfo.service.impl.HealthSubmissionServiceImpl;
+import jp.co.ha.business.healthinfo.service.HealthSubmissionService;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
 import jp.co.ha.business.healthinfo.service.HealthApiKeyService;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.api.ApiConnectInfo;
 import jp.co.ha.dashboard.healthinfo.dto.HealthInfoCsvUploadModel;
-import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoFileRegistServiceImpl;
-import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoRegistServiceImpl;
 
 /**
  * 単票と一括の登録要求、通信ログ、失敗応答の扱いを外部通信なしで検証する。
@@ -67,13 +65,13 @@ public class HealthInfoRegistrationServiceTest {
     /** 単票とCSVの登録サービスで外部連携先を共有する。 */
     @BeforeEach
     void setUp() {
-        var healthSubmissionService = new HealthSubmissionServiceImpl(
+        var healthSubmissionService = new HealthSubmissionService(
                 healthApiKeyService, apiLogComponent, api, properties);
         healthInfoRegistService = instantiateClass(
-                getResolvableConstructor(HealthInfoRegistServiceImpl.class),
+                getResolvableConstructor(HealthInfoRegistService.class),
                 healthInfoMailService, null, healthSubmissionService, null, null, null);
         healthInfoFileRegistService = instantiateClass(
-                getResolvableConstructor(HealthInfoFileRegistServiceImpl.class),
+                getResolvableConstructor(HealthInfoFileRegistService.class),
                 healthSubmissionService, null, null, null);
     }
 

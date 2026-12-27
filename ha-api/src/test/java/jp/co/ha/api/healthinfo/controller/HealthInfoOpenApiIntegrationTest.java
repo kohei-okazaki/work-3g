@@ -35,7 +35,7 @@ import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
 
 import jp.co.ha.api.exception.RestApiExceptionHandler;
-import jp.co.ha.api.healthinfo.service.impl.HealthInfoRegistApiServiceImpl;
+import jp.co.ha.api.healthinfo.service.HealthInfoRegistApiService;
 import jp.co.ha.business.api.node.response.BasicHealthInfoCalcApiResponse;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.component.ApiLogComponent;
@@ -43,9 +43,9 @@ import jp.co.ha.business.component.BasicHealthInfoCalcApiComponent;
 import jp.co.ha.business.db.crud.BmiRangeMtSearchService;
 import jp.co.ha.business.db.crud.HealthInfoWriteService;
 import jp.co.ha.business.healthinfo.calculator.HealthMeasurementCalculator;
-import jp.co.ha.business.healthinfo.service.impl.HealthApiAccessServiceImpl;
-import jp.co.ha.business.healthinfo.service.impl.HealthApiKeyDigest;
-import jp.co.ha.business.healthinfo.service.impl.HealthRegistrationServiceImpl;
+import jp.co.ha.business.healthinfo.service.HealthApiAccessService;
+import jp.co.ha.business.healthinfo.service.HealthApiKeyDigest;
+import jp.co.ha.business.healthinfo.service.HealthRegistrationService;
 import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.validator.BeanValidator;
@@ -184,7 +184,7 @@ public class HealthInfoOpenApiIntegrationTest {
      * @throws BaseException
      *     計算APIのスタブを準備できない場合
      */
-    private HealthInfoRegistApiServiceImpl dashboardUserRegistrationService() throws BaseException {
+    private HealthInfoRegistApiService dashboardUserRegistrationService() throws BaseException {
         var users = mock(DashboardUserService.class);
         var user = new DashboardUserInfo();
         var keys = mock(HealthApiKeyMapper.class);
@@ -211,11 +211,11 @@ public class HealthInfoOpenApiIntegrationTest {
             info.setSeqHealthInfoId(100L);
             return null;
         }).when(healthInfoWriteService).create(any(HealthInfo.class));
-        var access = instantiateClass(getResolvableConstructor(HealthApiAccessServiceImpl.class),
+        var access = instantiateClass(getResolvableConstructor(HealthApiAccessService.class),
                 users, keys);
         var service =
-                new HealthInfoRegistApiServiceImpl(access,
-                        new HealthRegistrationServiceImpl(log,
+                new HealthInfoRegistApiService(access,
+                        new HealthRegistrationService(log,
                                 new HealthMeasurementCalculator(ranges, calculator), healthInfoWriteService));
         return service;
     }

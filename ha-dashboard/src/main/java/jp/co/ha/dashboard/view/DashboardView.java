@@ -14,6 +14,10 @@ public enum DashboardView implements BaseView {
     LOGIN("login/index", "/login", DashboardBreadcrumbViewFactory.getDefault()),
     /** トップ画面 */
     TOP("login/top", "/top", DashboardBreadcrumbViewFactory.getTop(true)),
+    /** 食品検索 */
+    FOOD_SEARCH("food/search", "/foods", DashboardBreadcrumbViewFactory.getFood(false)),
+    /** 食品詳細 */
+    FOOD_DETAIL("food/detail", "/foods", DashboardBreadcrumbViewFactory.getFood(true)),
     /** 運動履歴 */
     WORKOUT_HISTORY("workout/history", "/workouts",
             DashboardBreadcrumbViewFactory.getWorkout("運動履歴")),

@@ -39,19 +39,17 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import jp.co.ha.business.config.PasswordConfig;
 import jp.co.ha.business.db.crud.HealthInfoFileSettingWriteService;
-import jp.co.ha.business.db.crud.impl.DashboardUserInfoSearchServiceImpl;
-import jp.co.ha.business.db.crud.impl.DashboardUserInfoWriteServiceImpl;
-import jp.co.ha.business.db.crud.impl.HealthInfoFileSettingSearchServiceImpl;
-import jp.co.ha.business.db.crud.impl.HealthInfoFileSettingWriteServiceImpl;
-import jp.co.ha.business.db.crud.impl.HealthInfoSearchServiceImpl;
-import jp.co.ha.business.db.crud.impl.UserHealthGoalSelectServiceImpl;
-import jp.co.ha.business.db.crud.impl.UserHealthGoalWriteServiceImpl;
+import jp.co.ha.business.db.crud.DashboardUserInfoSearchService;
+import jp.co.ha.business.db.crud.DashboardUserInfoWriteService;
+import jp.co.ha.business.db.crud.HealthInfoFileSettingSearchService;
+import jp.co.ha.business.db.crud.HealthInfoSearchService;
+import jp.co.ha.business.db.crud.UserHealthGoalSelectService;
+import jp.co.ha.business.db.crud.UserHealthGoalWriteService;
 import jp.co.ha.business.exception.BusinessErrorCode;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.user.dto.DashboardUserDto;
 import jp.co.ha.business.user.dto.DashboardUserPassword;
 import jp.co.ha.business.user.service.DashboardUserService;
-import jp.co.ha.business.user.service.impl.DashboardUserServiceImpl;
 import jp.co.ha.common.crypt.Crypter;
 import jp.co.ha.common.db.EntityCrypterImpl;
 import jp.co.ha.db.config.DbConfig;
@@ -368,12 +366,12 @@ public class DashboardUserTransactionTest {
      */
     @Configuration(proxyBeanMethods = false)
     @EnableAspectJAutoProxy(proxyTargetClass = true)
-    @Import({ DbConfig.class, PasswordConfig.class, DashboardUserServiceImpl.class,
+    @Import({ DbConfig.class, PasswordConfig.class, DashboardUserService.class,
             UserWriteTransaction.class,
-            DashboardUserInfoWriteServiceImpl.class,
-            DashboardUserInfoSearchServiceImpl.class, HealthInfoFileSettingWriteServiceImpl.class,
-            HealthInfoFileSettingSearchServiceImpl.class, HealthInfoSearchServiceImpl.class,
-            UserHealthGoalWriteServiceImpl.class, UserHealthGoalSelectServiceImpl.class,
+            DashboardUserInfoWriteService.class,
+            DashboardUserInfoSearchService.class, HealthInfoFileSettingWriteService.class,
+            HealthInfoFileSettingSearchService.class, HealthInfoSearchService.class,
+            UserHealthGoalWriteService.class, UserHealthGoalSelectService.class,
             EntityCrypterImpl.class,
             TransactionalWriter.class })
     public static class UserTransactionConfiguration {

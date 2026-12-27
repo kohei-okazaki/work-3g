@@ -231,14 +231,21 @@ public class MapperContractTest {
         String prefix = HealthApiKeyMapper.class.getName() + ".";
         for (boolean external : List.of(true, false)) {
             var parameters = Map.of("digest", new byte[32], "userId", 4L, "external", external,
-                    "workoutAllowed", external);
+                    "workoutAllowed", external, "nutritionAllowed", external);
             var insert = configuration.getMappedStatement(prefix + "insert").getBoundSql(parameters);
             assertTrue(insert.getSql().contains(external ? "INTERVAL 90 DAY" : "INTERVAL 60 SECOND"));
             var lookup = configuration.getMappedStatement(prefix + "findWorkoutDigest").getBoundSql(parameters);
             assertTrue(normalize(lookup.getSql()).contains("K.EXTERNAL_KEY = TRUE AND K.WORKOUT_ALLOWED = TRUE"));
             assertTrue(normalize(lookup.getSql()).contains("U.RECOVERY_VERSION = K.RECOVERY_VERSION"));
             assertTrue(normalize(lookup.getSql()).contains("K.EXPIRES_AT > UTC_TIMESTAMP(6)"));
-            assertEquals(List.of("digest", "workoutAllowed", "userId"), insert.getParameterMappings().stream()
+            var nutrition = configuration.getMappedStatement(prefix + "findNutritionDigest").getBoundSql(parameters);
+            String sql = normalize(nutrition.getSql());
+            assertTrue(sql.contains("K.EXTERNAL_KEY = TRUE AND K.NUTRITION_ALLOWED = TRUE"));
+            assertTrue(sql.contains("U.RECOVERY_VERSION = K.RECOVERY_VERSION"));
+            assertTrue(sql.contains("K.EXPIRES_AT > UTC_TIMESTAMP(6)"));
+            assertTrue(sql.contains("U.DELETE_FLAG = FALSE"));
+            assertEquals(List.of("digest", "workoutAllowed", "nutritionAllowed", "userId"),
+                    insert.getParameterMappings().stream()
                     .map(ParameterMapping::getProperty).toList());
             var consume = configuration.getMappedStatement(prefix + "consumeRegistration").getBoundSql(parameters);
             assertTrue(consume.getSql().contains("EXTERNAL_KEY IS NULL"));

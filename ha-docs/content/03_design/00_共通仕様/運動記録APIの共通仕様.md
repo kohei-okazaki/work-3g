@@ -4,7 +4,7 @@
 
 種目の参照・追加と運動実績の各操作は、[運動記録と分析機能](../01_dashboard/設計書_1.10.運動記録と分析機能.md)と同じデータを扱う。
 
-[WorkoutApiController](../../../../ha-api/src/main/java/jp/co/ha/api/workout/controller/WorkoutApiController.java) が要求を受け付け、[WorkoutApiServiceImpl](../../../../ha-api/src/main/java/jp/co/ha/api/workout/service/impl/WorkoutApiServiceImpl.java) がAPIの利用可否を確認して応答を作る。所有者を限定した検索、入力検証、更新は [WorkoutServiceImpl](../../../../ha-business/src/main/java/jp/co/ha/business/workout/service/impl/WorkoutServiceImpl.java) が行う。
+[WorkoutApiController](../../../../ha-api/src/main/java/jp/co/ha/api/workout/controller/WorkoutApiController.java) が要求を受け付け、[WorkoutApiService](../../../../ha-api/src/main/java/jp/co/ha/api/workout/service/WorkoutApiService.java) がAPIの利用可否を確認して応答を作る。所有者を限定した検索、入力検証、更新は [WorkoutService](../../../../ha-business/src/main/java/jp/co/ha/business/workout/service/WorkoutService.java) が行う。
 
 ## 1. 要求の受付と利用判定
 
@@ -37,7 +37,7 @@ sequenceDiagram
 
 必須ヘッダーがない場合やパス変数を整数に変換できない場合は利用判定に進まない。本文を受け取る操作では利用判定後に JSON を変換し、変換に失敗した場合は運動の共通業務を呼び出さない。
 
-全操作で [HealthApiAccessServiceImpl](../../../../ha-business/src/main/java/jp/co/ha/business/healthinfo/service/impl/HealthApiAccessServiceImpl.java) の `checkWorkoutUse` を呼ぶ。
+全操作で [HealthApiAccessService](../../../../ha-business/src/main/java/jp/co/ha/business/healthinfo/service/HealthApiAccessService.java) の `checkWorkoutUse` を呼ぶ。
 
 1. `findApiUsableById` でパスの利用者を検索する。未削除で、パスワード有効期限が日本時間の当日以降であることを確認する。
 2. キーの形式を確認し、[findWorkoutDigest](../../../../ha-db/src/main/resources/jp/co/ha/db/mapper/HealthApiKeyMapper.xml) で同じ利用者の `EXTERNAL_KEY = TRUE` かつ `WORKOUT_ALLOWED = TRUE` の行を取得する。認証世代が現在と一致し、有効期限がDBのUTC現在時刻より後であることを条件とする。

@@ -24,10 +24,10 @@ import jp.co.ha.business.api.node.response.BreathingCapacityCalcApiResponse;
 import jp.co.ha.business.api.node.response.CalorieCalcApiResponse;
 import jp.co.ha.business.breathingcapacity.dto.BreathingCapacityParam;
 import jp.co.ha.business.breathingcapacity.dto.BreathingCapacityResult;
-import jp.co.ha.business.breathingcapacity.service.impl.BreathingCapacityCalculationServiceImpl;
+import jp.co.ha.business.breathingcapacity.service.BreathingCapacityCalculationService;
 import jp.co.ha.business.calorie.dto.CalorieCalcParam;
 import jp.co.ha.business.calorie.dto.CalorieCalcResult;
-import jp.co.ha.business.calorie.service.impl.CalorieCalculationServiceImpl;
+import jp.co.ha.business.calorie.service.CalorieCalculationService;
 import jp.co.ha.business.dto.ApiLogQueuePayload;
 import jp.co.ha.business.exception.BusinessErrorCode;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
@@ -85,7 +85,7 @@ public class CalculationApiComponentsTest {
     @Test
     void mapsBreathingCapacityInputAndResult() throws BaseException {
         var api = mock(BreathingCapacityCalcApi.class);
-        var component = new BreathingCapacityCalculationServiceImpl(mock(ApiLogComponent.class),
+        var component = new BreathingCapacityCalculationService(mock(ApiLogComponent.class),
                 api, properties());
         var reply = new BreathingCapacityCalcApiResponse();
         reply.setResult(Result.SUCCESS);
@@ -126,7 +126,7 @@ public class CalculationApiComponentsTest {
     @CsvSource({ "177,68", "165,55", "177,75", "180,68", "171.5,63.2" })
     void mapsCalorieInputAndResult(BigDecimal height, BigDecimal weight) throws BaseException {
         var api = mock(CalorieCalcApi.class);
-        var component = new CalorieCalculationServiceImpl(mock(ApiLogComponent.class), api,
+        var component = new CalorieCalculationService(mock(ApiLogComponent.class), api,
                 properties());
         var reply = new CalorieCalcApiResponse();
         reply.setResult(Result.SUCCESS);
@@ -176,7 +176,7 @@ public class CalculationApiComponentsTest {
     void logsCalorieCalculationFailureBeforeRethrowing() throws BaseException {
         var api = mock(CalorieCalcApi.class);
         var logs = mock(ApiLogComponent.class);
-        var service = new CalorieCalculationServiceImpl(logs, api, properties());
+        var service = new CalorieCalculationService(logs, api, properties());
         var input = new CalorieCalcParam(30, GenderType.MALE, new BigDecimal("177"),
                 BigDecimal.ZERO, new BigDecimal("500"));
         var reply = new CalorieCalcApiResponse();

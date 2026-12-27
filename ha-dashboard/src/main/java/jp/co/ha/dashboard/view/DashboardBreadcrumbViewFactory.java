@@ -265,4 +265,27 @@ public class DashboardBreadcrumbViewFactory {
         return view;
     }
 
+
+    /**
+     * 食品検索と詳細の階層を作る。
+     *
+     * @param detail
+     *     詳細画面ならtrue
+     * @return 食品照会のパンくず
+     */
+    public static BreadcrumbView getFood(boolean detail) {
+        var view = getTop(false);
+        var search = new Breadcrumb();
+        search.setViewName("食品検索");
+        search.setUrl("/foods");
+        search.setCurrent(!detail);
+        view.addBreadcrumb(search);
+        if (detail) {
+            var current = new Breadcrumb();
+            current.setViewName("食品詳細");
+            current.setCurrent(true);
+            view.addBreadcrumb(current);
+        }
+        return view;
+    }
 }

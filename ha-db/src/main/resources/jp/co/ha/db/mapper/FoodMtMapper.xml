@@ -180,4 +180,32 @@
       AND F.FOOD_NO = #{foodNo}
       AND V.VERSION_STATUS IN ('PUBLISHED', 'ARCHIVED')
   </select>
+
+  <select id="search" resultMap="FoodMtMap">
+    SELECT
+      VERSION_ID,
+      FOOD_NO,
+      CATEGORY_CODE,
+      INDEX_NO,
+      FOOD_NAME,
+      SEARCH_NAME,
+      COOKING_STATE,
+      BASE_WEIGHT_G,
+      REFUSE_RATE,
+      REMARKS
+    FROM
+      FOOD_MT
+    WHERE
+      VERSION_ID = #{versionId}
+      <if test="category != null">
+        AND CATEGORY_CODE = #{category}
+      </if>
+      <if test="name != null">
+        AND LOCATE(CAST(#{name} AS BINARY), CAST(SEARCH_NAME AS BINARY)) > 0
+      </if>
+    ORDER BY
+      FOOD_NO ASC
+    LIMIT
+      #{offset}, #{limit}
+  </select>
 </mapper>

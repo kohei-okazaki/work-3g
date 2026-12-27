@@ -11,6 +11,7 @@
 
   <resultMap id="FoodNutrientMap" type="jp.co.ha.db.dto.FoodNutrient">
     <constructor>
+      <arg column="FOOD_NO" javaType="java.lang.String" />
       <arg column="NUTRIENT_CODE" javaType="java.lang.String" />
       <arg column="NUTRIENT_NAME" javaType="java.lang.String" />
       <arg column="UNIT" javaType="java.lang.String" />
@@ -96,6 +97,7 @@
 
   <select id="findReleased" resultMap="FoodNutrientMap">
     SELECT
+      D.FOOD_NO,
       N.NUTRIENT_CODE,
       N.NUTRIENT_NAME,
       N.UNIT,
@@ -118,6 +120,39 @@
       AND D.FOOD_NO = #{foodNo}
       AND V.VERSION_STATUS IN ('PUBLISHED', 'ARCHIVED')
     ORDER BY
+      N.DISPLAY_ORDER ASC
+  </select>
+
+  <select id="findSummary" resultMap="FoodNutrientMap">
+    SELECT
+      D.FOOD_NO,
+      N.NUTRIENT_CODE,
+      N.NUTRIENT_NAME,
+      N.UNIT,
+      N.DISPLAY_SCALE,
+      N.DISPLAY_ORDER,
+      D.AMOUNT,
+      D.RAW_VALUE,
+      D.VALUE_STATUS,
+      D.NOTE_MARK,
+      D.ENERGY_USED
+    FROM
+      FOOD_NUTRITION_MT D
+      INNER JOIN NUTRIENT_MT N
+        ON N.VERSION_ID = D.VERSION_ID
+        AND N.NUTRIENT_CODE = D.NUTRIENT_CODE
+    WHERE
+      D.VERSION_ID = #{versionId}
+      AND D.FOOD_NO IN
+      <foreach collection="foodNos" item="foodNo" open="(" separator="," close=")">
+        #{foodNo}
+      </foreach>
+      AND D.NUTRIENT_CODE IN
+      <foreach collection="codes" item="code" open="(" separator="," close=")">
+        #{code}
+      </foreach>
+    ORDER BY
+      D.FOOD_NO ASC,
       N.DISPLAY_ORDER ASC
   </select>
 </mapper>

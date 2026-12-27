@@ -10,12 +10,12 @@ import org.springframework.http.HttpStatus;
 
 import jp.co.ha.business.inquiry.service.InquiryManagementService;
 import jp.co.ha.business.inquiry.service.InquiryManagementService.Status;
-import jp.co.ha.business.inquiry.service.impl.InquiryWorkflowServiceImpl;
+import jp.co.ha.business.inquiry.service.InquiryWorkflowService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.root.contents.inquiry.request.InquiryEditApiRequest;
 import jp.co.ha.root.contents.inquiry.request.InquiryNoticeApiRequest;
-import jp.co.ha.root.contents.inquiry.service.impl.InquiryEditApiServiceImpl;
-import jp.co.ha.root.contents.inquiry.service.impl.InquiryNoticeApiServiceImpl;
+import jp.co.ha.root.contents.inquiry.service.InquiryEditApiService;
+import jp.co.ha.root.contents.inquiry.service.InquiryNoticeApiService;
 import jp.co.ha.root.type.RootApiResult;
 
 /**
@@ -39,7 +39,7 @@ public class InquiryActionApiTest {
         InquiryManagementService component = mock(InquiryManagementService.class);
         when(component.countByStatus(status)).thenReturn(6L);
         InquiryNoticeApiController controller = new InquiryNoticeApiController(null, null,
-                new InquiryNoticeApiServiceImpl(new InquiryWorkflowServiceImpl(component)));
+                new InquiryNoticeApiService(new InquiryWorkflowService(component)));
 
         var response = controller.notice(new InquiryNoticeApiRequest(), code);
 
@@ -60,7 +60,7 @@ public class InquiryActionApiTest {
         InquiryManagementService component = mock(InquiryManagementService.class);
         when(component.isExistBySeqInquiryMngId(31L)).thenReturn(true);
         InquiryEditApiController controller = new InquiryEditApiController(null, null,
-                new InquiryEditApiServiceImpl(new InquiryWorkflowServiceImpl(component)));
+                new InquiryEditApiService(new InquiryWorkflowService(component)));
         InquiryEditApiRequest request = new InquiryEditApiRequest();
         request.setStatus(Status.COMPLETED);
         request.setSeqRootLoginInfoId(42L);
@@ -82,7 +82,7 @@ public class InquiryActionApiTest {
     void rejectsUpdateForMissingInquiry() throws BaseException {
         InquiryManagementService component = mock(InquiryManagementService.class);
         InquiryEditApiController controller = new InquiryEditApiController(null, null,
-                new InquiryEditApiServiceImpl(new InquiryWorkflowServiceImpl(component)));
+                new InquiryEditApiService(new InquiryWorkflowService(component)));
 
         var response = controller.edit(31L, new InquiryEditApiRequest());
 

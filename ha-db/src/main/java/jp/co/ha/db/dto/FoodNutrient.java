@@ -5,6 +5,8 @@ import java.math.BigDecimal;
 /**
  * 版内の成分定義と食品別の原表記・基準値を組にする。
  *
+ * @param foodNo
+ *     複数食品をまとめて照会する際の食品番号
  * @param nutrientCode
  *     成分コード
  * @param nutrientName
@@ -28,6 +30,6 @@ import java.math.BigDecimal;
  * @version 1.0.0
  */
 public record FoodNutrient(
-        String nutrientCode, String nutrientName, String unit, int displayScale, int displayOrder,
+        String foodNo, String nutrientCode, String nutrientName, String unit, int displayScale, int displayOrder,
         BigDecimal amount, String rawValue, String valueStatus, String noteMark, boolean energyUsed) {
 }

@@ -2,13 +2,38 @@ package jp.co.ha.dashboard.workout.service;
 
 import java.time.LocalDate;
 import org.springframework.ui.Model;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+import jp.co.ha.business.api.workout.WorkoutJson;
+import jp.co.ha.business.workout.dto.ExerciseInputDefinition;
+import jp.co.ha.business.workout.dto.WorkoutInput;
+import jp.co.ha.business.workout.service.WorkoutService;
+import jp.co.ha.business.workout.validator.WorkoutValidator;
+import jp.co.ha.common.util.DateTimeUtil;
+import jp.co.ha.db.dto.ExerciseDefinition;
 
 /**
- * 認証後の運動画面の入出力を扱う。
+ * 画面の入力と表示を組み立て、記録と分析は共通業務処理に委ねる。
  *
  * @version 1.0.0
  */
-public interface WorkoutDashboardService {
+@Service
+public class WorkoutDashboardService {
+
+    /** 運動実績の共通処理 */
+    private final WorkoutService workoutService;
+
+    /**
+     * 処理に必要な依存先を受け取る。
+     *
+     * @param workoutService
+     *     運動実績の共通処理
+     */
+    WorkoutDashboardService(WorkoutService workoutService) {
+        this.workoutService = workoutService;
+    }
 
     /**
      * 履歴と種目の候補を用意する。
@@ -22,7 +47,12 @@ public interface WorkoutDashboardService {
      * @param model
      *     表示用データ
      */
-    void history(long userId, Long exerciseId, int page, Model model);
+    public void history(long userId, Long exerciseId, int page, Model model) {
+        model.addAttribute("catalog", workoutService.exercises(userId));
+        model.addAttribute("selected", exerciseId);
+        model.addAttribute("page", page);
+        model.addAttribute("result", workoutService.history(userId, exerciseId, page));
+    }
 
     /**
      * 新規・編集・再利用の初期値を設定する。
@@ -38,7 +68,24 @@ public interface WorkoutDashboardService {
      * @param model
      *     表示用データ
      */
-    void form(long userId, boolean training, Long editId, Long copyId, Model model);
+    public void form(long userId, boolean training, Long editId, Long copyId, Model model) {
+        var catalog = workoutService.exercises(userId);
+        model.addAttribute("catalog", catalog);
+        model.addAttribute("parts", WorkoutValidator.BODY_PARTS);
+        model.addAttribute("training", training);
+        model.addAttribute("editId", editId);
+        var today = DateTimeUtil.getSysDate().toLocalDate();
+        model.addAttribute("today", today);
+        Long source = editId == null ? copyId : editId;
+        if (source != null) {
+            var original = workoutService.detail(userId, source).workout();
+            model.addAttribute("initial", WorkoutJson.write(original));
+            model.addAttribute("date", editId == null ? today : original.date());
+            model.addAttribute("memo", original.memo());
+        } else {
+            model.addAttribute("date", today);
+        }
+    }
 
     /**
      * 所有者を限定して実績と種目名を表示する。
@@ -50,7 +97,12 @@ public interface WorkoutDashboardService {
      * @param model
      *     表示用データ
      */
-    void detail(long userId, long id, Model model);
+    public void detail(long userId, long id, Model model) {
+        var record = workoutService.detail(userId, id);
+        model.addAttribute("record", record);
+        model.addAttribute("catalog", workoutService.exercises(userId).stream()
+                .collect(Collectors.toMap(ExerciseDefinition::exerciseId, Function.identity())));
+    }
 
     /**
      * 選択した種目の直近の実施内容だけを取得する。
@@ -61,7 +113,15 @@ public interface WorkoutDashboardService {
      *     運動種目ID
      * @return 前回の実施日と明細を含むJSON
      */
-    String previous(long userId, Long exerciseId);
+    public String previous(long userId, Long exerciseId) {
+        var rows = workoutService.history(userId, exerciseId, 0).history();
+        if (rows.isEmpty()) {
+            return "{}";
+        }
+        var workout = workoutService.detail(userId, rows.getFirst().workoutId()).workout();
+        var entries = workout.exercises().stream().filter(entry -> entry.exerciseId().equals(exerciseId)).toList();
+        return WorkoutJson.write(Map.of("date", workout.date(), "exercises", entries));
+    }
 
     /**
      * 本人の新規登録または編集を共通業務層に依頼する。
@@ -74,7 +134,14 @@ public interface WorkoutDashboardService {
      *     入力したJSON本文
      * @return 保存した実績ID
      */
-    long save(long userId, Long editId, byte[] body);
+    public long save(long userId, Long editId, byte[] body) {
+        var input = WorkoutJson.read(body, WorkoutInput.class);
+        if (editId == null) {
+            return workoutService.register(userId, input);
+        }
+        workoutService.update(userId, editId, input);
+        return editId;
+    }
 
     /**
      * 本人専用の種目を追加する。
@@ -85,7 +152,9 @@ public interface WorkoutDashboardService {
      *     入力したJSON本文
      * @return 追加した種目ID
      */
-    long addExercise(long userId, byte[] body);
+    public long addExercise(long userId, byte[] body) {
+        return workoutService.addExercise(userId, WorkoutJson.read(body, ExerciseInputDefinition.class));
+    }
 
     /**
      * 本人の実績を履歴から削除する。
@@ -95,7 +164,9 @@ public interface WorkoutDashboardService {
      * @param id
      *     対象の実績ID
      */
-    void delete(long userId, long id);
+    public void delete(long userId, long id) {
+        workoutService.delete(userId, id);
+    }
 
     /**
      * 集計結果を用意し、表示する種目を一つに絞る。
@@ -111,5 +182,17 @@ public interface WorkoutDashboardService {
      * @param model
      *     表示用データ
      */
-    void analysis(long userId, LocalDate from, LocalDate to, Long exerciseId, Model model);
+    public void analysis(long userId, LocalDate from, LocalDate to, Long exerciseId, Model model) {
+        var today = DateTimeUtil.getSysDate().toLocalDate();
+        var start = from == null ? today.minusDays(29) : from;
+        var end = to == null ? today : to;
+        var report = workoutService.analyze(userId, start, end);
+        model.addAttribute("today", today);
+        model.addAttribute("from", start);
+        model.addAttribute("to", end);
+        model.addAttribute("report", report);
+        var selected = report.strength().stream()
+                .filter(item -> exerciseId == null || exerciseId == item.exerciseId()).findFirst();
+        selected.ifPresent(item -> model.addAttribute("selected", item));
+    }
 }

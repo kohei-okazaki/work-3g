@@ -262,8 +262,13 @@ test('表示モードをタブ内で保持し、保存できない場合も切�
   await expect(page.getByRole('dialog')).toHaveCSS('background-color', 'rgb(23, 44, 48)')
   await page.keyboard.press('Escape')
   await expectFits(page)
-  await link(page, 'ユーザ作成').click()
+  // 登録画面の遅延読み込みを再読み込みで中断せず、表示モードの復元を検証する。
+  const [mailScript] = await Promise.all([
+    page.waitForResponse(/\/assets\/mail-[^/]+\.js$/),
+    link(page, 'ユーザ作成').click(),
+  ])
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  expect(await mailScript.finished()).toBeNull()
   await page.reload()
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
 
@@ -386,6 +391,31 @@ test('メール候補・パスワード表示と一致確認・二重送信防�
   await expect(page.locator('#password')).toHaveValue('')
   await expect(page.locator('#confirmPassword')).toHaveValue('')
   await expect(mail).toHaveValue('new@example.test')
+})
+
+test('同名の食品を調理状態で選び、可食部の重量を変更して検索結果に戻る', async ({ page }) => {
+  await login(page)
+  const menu = await openMenu(page)
+  await menu.getByRole('link', { name: '食品検索' }).click()
+  await page.getByLabel('食品名').fill('ごはん')
+  await page.getByLabel('食品群').selectOption('01')
+  await button(page, '検索').click()
+  await expect(page.getByText('01001 ・ 試験食品群')).toBeVisible()
+  await expect(page.getByText('焼き')).toBeVisible()
+  await expectFits(page)
+  await page.getByRole('link', { name: /試験ごはん.*炊き/ }).click()
+  await page.getByLabel('可食部の重量（g）').fill('150')
+  await button(page, '換算する').click()
+  const energy = page.getByRole('row', { name: /エネルギー/ })
+  await expect(energy.getByRole('cell')).toHaveText(['150 kcal', '225 kcal'])
+  await expect(page.getByRole('row', { name: /脂質/ }).getByRole('cell')).toHaveText(['微量', '微量'])
+  await expect(page.getByRole('row', { name: /食物繊維/ }).getByRole('cell')).toHaveText(['未測定', '未測定'])
+  await expect(page.getByText('出典：試験用成分表')).toBeVisible()
+  await expect(page.getByRole('link', { name: '試験版' })).toHaveAttribute('href', 'https://example.test/foods')
+  await expectFits(page)
+  await link(page, '検索結果に戻る').click()
+  await expect(page.getByLabel('食品名')).toHaveValue('ごはん')
+  await expect(page.getByLabel('食品群')).toHaveValue('01')
 })
 
 test('運動履歴から筋トレと歩数を記録し、分析・再利用・編集・削除する', async ({ page }) => {
@@ -514,7 +544,8 @@ test('未登録のTOP・メニューとモーダル・CSRF・ログアウト', a
   await expect(trigger).toBeFocused()
   await page.setViewportSize({ width: 640, height: 320 })
   const menu = await openMenu(page)
-  await expect(menu.getByRole('link')).toHaveCount(10)
+  await expect(menu.getByRole('link')).toHaveCount(11)
+  await expect(menu.getByRole('link', { name: '食品検索' })).toHaveAttribute('href', '/foods')
   await expect(menu.getByRole('link', { name: '運動・筋トレ' })).toHaveAttribute('href', '/workouts')
   for (const name of ['BMI', '標準体重', '基礎代謝量']) {
     const control = menu.getByRole('button', { name, exact: true })
@@ -918,6 +949,8 @@ async function openBatchRegistration(page: Page) {
 }
 
 async function uploadBatch(page: Page, firstId: string, secondId: string) {
+  // POST 後のエラー表示は、入力時にエラーを解消する module の実行より先に現れる。
+  await page.waitForLoadState('domcontentloaded')
   await page.getByLabel('ファイルを選択').setInputFiles({
     name: 'batch.csv', mimeType: 'text/csv',
     buffer: Buffer.from(`${firstId},170,64\r\n${secondId},170,65`),

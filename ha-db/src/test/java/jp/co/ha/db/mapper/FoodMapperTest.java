@@ -162,6 +162,25 @@ public class FoodMapperTest {
         result(FoodNutritionMtMapper.class, "countByStatus", FoodCount.class);
     }
 
+    /** 名称はワイルドカードを使わず、食品単位でページングして成分を一括取得する。 */
+    @Test
+    void searchesWithinTheSelectedVersion() {
+        var sql = bindings(FoodMtMapper.class, "search", Map.of("versionId", 7L, "name", "%_",
+                "category", "01", "offset", 20L, "limit", 21), 7L, "01", "%_", 20L, 21);
+        assertTrue(sql.contains("WHERE VERSION_ID = ? AND CATEGORY_CODE = ? AND LOCATE("));
+        assertTrue(sql.endsWith("ORDER BY FOOD_NO ASC LIMIT ?, ?"));
+        var all = bindings(FoodMtMapper.class, "search", Map.of("versionId", 7L,
+                "offset", 0L, "limit", 21), 7L, 0L, 21);
+        assertTrue(all.contains("WHERE VERSION_ID = ? ORDER BY FOOD_NO ASC"));
+        var summary = bindings(FoodNutritionMtMapper.class, "findSummary", Map.of("versionId", 7L,
+                "foodNos", List.of("01001", "01002"), "codes", List.of("FAT-", "PROT-")),
+                7L, "01001", "01002", "FAT-", "PROT-");
+        assertTrue(summary.contains("ON N.VERSION_ID = D.VERSION_ID AND N.NUTRIENT_CODE = D.NUTRIENT_CODE"));
+        assertTrue(summary.endsWith("ORDER BY D.FOOD_NO ASC, N.DISPLAY_ORDER ASC"));
+        result(FoodMtMapper.class, "search", FoodMt.class);
+        result(FoodNutritionMtMapper.class, "findSummary", FoodNutrient.class);
+    }
+
     /**
      * JDBC が採番したキーの書き戻し先を確認する。
      *

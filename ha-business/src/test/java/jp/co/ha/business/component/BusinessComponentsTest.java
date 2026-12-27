@@ -34,8 +34,7 @@ import jp.co.ha.business.db.crud.NewsInfoSearchService;
 import jp.co.ha.business.dto.ApiLogQueuePayload;
 import jp.co.ha.business.inquiry.dto.InquiryDto;
 import jp.co.ha.business.inquiry.service.InquiryManagementService;
-import jp.co.ha.business.inquiry.service.impl.InquiryManagementServiceImpl;
-import jp.co.ha.business.news.service.impl.NewsPublicationServiceImpl;
+import jp.co.ha.business.news.service.NewsPublicationService;
 import jp.co.ha.common.aws.AwsProperties;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.aws.AwsSqsComponent;
@@ -277,7 +276,7 @@ public class BusinessComponentsTest {
         var search = mock(NewsInfoSearchService.class);
         var s3 = mock(AwsS3Component.class);
         var news =
-                instantiateClass(getResolvableConstructor(NewsPublicationServiceImpl.class),
+                instantiateClass(getResolvableConstructor(NewsPublicationService.class),
                         new JsonReader(JsonMapper.builder().build()), null, search, s3, null);
         var newest = new NewsInfo();
         newest.setS3Key("news/latest.json");
@@ -318,7 +317,7 @@ public class BusinessComponentsTest {
         var create = mock(InquiryManagementWriteService.class);
         var s3 = mock(AwsS3Component.class);
         var slack = mock(SlackApiComponent.class);
-        var inquiries = instantiateClass(getResolvableConstructor(InquiryManagementServiceImpl.class),
+        var inquiries = instantiateClass(getResolvableConstructor(InquiryManagementService.class),
                 null, create, null, null, s3, null, slack);
 
         inquiries.regist(new InquiryDto(19L, "title", "01", "message"));

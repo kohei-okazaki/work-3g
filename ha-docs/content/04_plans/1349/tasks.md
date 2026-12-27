@@ -18,7 +18,7 @@
 | AC-01・02・03 | [入力検証](../../../../ha-business/src/test/java/jp/co/ha/business/workout/validator/WorkoutValidatorTest.java) で種目・部位・記録方法、30 種目・50 セット、時間・重量・回数・距離・歩数・カロリーの境界、空行と不正な組み合わせを確認した。 |
 | AC-04・08 | [専用 MySQL 結合テスト](../../../../ha-business/src/test/java/jp/co/ha/business/component/MySqlPersistenceIntegrationTest.java) で独自種目の所有者分離、登録・更新の途中で制約違反が起きた際のロールバック、削除済みの除外、20 件境界と長い種目名を確認した。 |
 | AC-05・06 | [集計テスト](../../../../ha-business/src/test/java/jp/co/ha/business/workout/calculator/WorkoutCalculatorTest.java) で種目別の最大値、推定 1RM の適用範囲、ボリューム、自重、週・月境界、セットや同一部位の重複を確認した。 |
-| AC-07 | 専用 MySQL で同日の別人の体脂肪率・筋肉量を除外することを確認した。[業務テスト](../../../../ha-business/src/test/java/jp/co/ha/business/workout/service/impl/WorkoutServiceImplTest.java) で期間境界、未登録時の結果と検索条件を確認した。 |
+| AC-07 | 専用 MySQL で同日の別人の体脂肪率・筋肉量を除外することを確認した。[業務テスト](../../../../ha-business/src/test/java/jp/co/ha/business/workout/service/WorkoutServiceTest.java) で期間境界、未登録時の結果と検索条件を確認した。 |
 | AC-08 | [一般 API](../../../../ha-api/src/test/java/jp/co/ha/api/workout/controller/WorkoutApiControllerTest.java) は 7 操作を OpenAPI に照合し、権限不足、未提示、入力異常を検証した。[画面の認証・CSRF](../../../../ha-dashboard/src/test/java/jp/co/ha/dashboard/config/DashboardCsrfWebTest.java) ではキー発行時の明示許可、本人以外の参照・変更の拒否も検証した。 |
 | AC-06・09 | [ブラウザー回帰](../../../../ha-dashboard/e2e/dashboard.spec.ts) は Chromium・Firefox・WebKit 各 3 サイズ、17 シナリオで **153 件成功**。登録・前回参照・コピー・編集・削除、グラフ描画と独自種目の追加を検証した。 |
 

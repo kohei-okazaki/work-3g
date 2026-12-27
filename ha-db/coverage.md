@@ -33,7 +33,7 @@ mvn -f ha-pom/pom.xml -pl :ha-db -am clean test jacoco:report -P local
 
 ## 現在の検証範囲
 
-- [食品の SQL 契約](src/test/java/jp/co/ha/db/mapper/FoodMapperTest.java) は採番、複数行のバインド、公開条件、成功履歴のロック、版別の取得列・並び順を確認する。[出力の結合試験](../ha-batch/src/test/java/jp/co/ha/batch/nutrition/NutritionImportMySqlTest.java)では同時再送、訂正後の旧版出力と件数を確認する。専用 MySQL の [移行試験](src/test/java/jp/co/ha/db/mapper/FoodMigrationTest.java) は既存マスタと Batch 実行履歴、[業務層の試験](../ha-business/src/test/java/jp/co/ha/business/component/FoodImportMySqlTest.java) は新規構築、版内制約、並行取込、切替失敗と再試行を確認する。
+- [食品の SQL 契約](src/test/java/jp/co/ha/db/mapper/FoodMapperTest.java) は採番、複数行のバインド、公開条件、成功履歴のロック、版別の取得列・並び順を確認する。[出力の結合試験](../ha-batch/src/test/java/jp/co/ha/batch/nutrition/NutritionImportMySqlTest.java)では同時再送、訂正後の旧版出力と件数を確認する。専用 MySQL の [移行試験](src/test/java/jp/co/ha/db/mapper/FoodMigrationTest.java) は既存マスタ・Batch 実行履歴・既存キーの初期権限と一時キーへの許可禁止、[業務層の試験](../ha-business/src/test/java/jp/co/ha/business/component/FoodImportMySqlTest.java) は新規構築、版内制約、並行取込、切替失敗と再試行、20件単位の検索・廃止・重量換算を確認する。
 
 - [OperationSummarySqlTest](src/test/java/jp/co/ha/db/mapper/OperationSummarySqlTest.java) は管理画面の運用概要で取得する列、期間、バインド順、最新情報の並び順と件数制限を検証する。専用 MySQL では論理削除、年末年始の境界、HTTP ステータス未確定と 400～599 の判定、同一ジョブの再実行、実行中の表示対象、同一日時の最新 5 件を確認する。
 - [MapperRowContractTest](src/test/java/jp/co/ha/db/mapper/MapperRowContractTest.java) は Mapper XML から読み込んだ 14 種類の検索結果の列名・プロパティ・値の対応と、問い合わせ・権限明細の登録列とバインド値の順序を検証する。

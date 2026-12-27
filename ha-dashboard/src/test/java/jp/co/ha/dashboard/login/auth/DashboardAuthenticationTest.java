@@ -29,7 +29,7 @@ import jp.co.ha.business.db.crud.DashboardUserRecoverySearchService;
 import jp.co.ha.business.exception.DashboardErrorCode;
 import jp.co.ha.business.login.DashboardLoginCheck;
 import jp.co.ha.business.user.service.DashboardAuthenticationAttemptService;
-import jp.co.ha.business.login.service.impl.DashboardLoginVersionServiceImpl;
+import jp.co.ha.business.login.service.DashboardLoginVersionService;
 import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
@@ -68,7 +68,7 @@ public class DashboardAuthenticationTest {
         when(attempts.reserveLogin(user.getMailAddress(), "unknown")).thenReturn(Optional.of(window));
         DashboardAuthenticationProvider provider =
                 new DashboardAuthenticationProvider(users, new DashboardLoginCheck(encoder),
-                        new DashboardLoginVersionServiceImpl(dashboardUserRecoverySearchService), attempts);
+                        new DashboardLoginVersionService(dashboardUserRecoverySearchService), attempts);
 
         var input = UsernamePasswordAuthenticationToken.unauthenticated(
                 user.getMailAddress(), "Example123");
@@ -141,7 +141,7 @@ public class DashboardAuthenticationTest {
         var authentication = UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities());
         var dashboardUserRecoverySearchService = mock(DashboardUserRecoverySearchService.class);
         when(dashboardUserRecoverySearchService.findCurrentVersion(42L)).thenReturn(2L, 3L);
-        var interceptor = new RecoveryVersionInterceptor(new DashboardLoginVersionServiceImpl(dashboardUserRecoverySearchService),
+        var interceptor = new RecoveryVersionInterceptor(new DashboardLoginVersionService(dashboardUserRecoverySearchService),
                 Duration.ofHours(8));
         var request = new MockHttpServletRequest();
         request.setContextPath("/dashboard");
@@ -205,7 +205,7 @@ public class DashboardAuthenticationTest {
         assertFalse(principal.isWithinLifetime(start.plus(lifetime), lifetime));
         assertFalse(new DashboardAuthInfo(42L, 2L, null).isWithinLifetime(start, lifetime));
         var dashboardUserRecoverySearchService = mock(DashboardUserRecoverySearchService.class);
-        var interceptor = new RecoveryVersionInterceptor(new DashboardLoginVersionServiceImpl(dashboardUserRecoverySearchService), lifetime);
+        var interceptor = new RecoveryVersionInterceptor(new DashboardLoginVersionService(dashboardUserRecoverySearchService), lifetime);
         var request = new MockHttpServletRequest();
         var session = (MockHttpSession) request.getSession();
         session.setAttribute("seqUserId", 42L);

@@ -1,15 +1,31 @@
 package jp.co.ha.dashboard.user.service;
 
+import org.springframework.stereotype.Service;
 import org.springframework.ui.Model;
 
+import jp.co.ha.business.healthinfo.service.HealthApiKeyService;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
 
 /**
- * 本人の外部キー操作を業務処理に渡す。
+ * 外部キーの発行・失効の結果を表示用に変換する。
  *
  * @version 1.0.0
  */
-public interface DashboardUserApiKeyService {
+@Service
+public class DashboardUserApiKeyService {
+
+    /** 本人確認と外部キーの管理 */
+    private final HealthApiKeyService healthApiKeyService;
+
+    /**
+     * キー管理の業務処理を受け取る。
+     *
+     * @param healthApiKeyService
+     *     本人確認と外部キーの管理
+     */
+    DashboardUserApiKeyService(HealthApiKeyService healthApiKeyService) {
+        this.healthApiKeyService = healthApiKeyService;
+    }
 
     /**
      * 発行・失効結果を今回の応答に設定する。
@@ -23,5 +39,21 @@ public interface DashboardUserApiKeyService {
      * @param model
      *     操作結果の表示先
      */
-    void update(DashboardAuthInfo principal, String currentPassword, String operation, Model model);
+    public void update(DashboardAuthInfo principal, String currentPassword, String operation, Model model) {
+        long userId = principal.getSeqUserId();
+        long version = principal.getRecoveryVersion();
+        boolean success = false;
+        boolean both = "issueWithWorkoutAndNutrition".equals(operation);
+        boolean workoutAllowed = both || "issueWithWorkout".equals(operation);
+        boolean nutritionAllowed = both || "issueWithNutrition".equals(operation);
+        if ("issue".equals(operation) || workoutAllowed || nutritionAllowed) {
+            var issued = healthApiKeyService.issueExternal(userId, version, currentPassword,
+                    workoutAllowed, nutritionAllowed);
+            issued.ifPresent(key -> model.addAttribute("issuedKey", key));
+            success = issued.isPresent();
+        } else if ("revoke".equals(operation)) {
+            success = healthApiKeyService.revokeExternal(userId, version, currentPassword);
+        }
+        model.addAttribute("success", success);
+    }
 }

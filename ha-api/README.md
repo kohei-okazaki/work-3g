@@ -9,13 +9,17 @@ dev では [明示的に公開した場合](../ha-infra/terraform/README.md#検�
 
 [healthinfo](src/main/java/jp/co/ha/api/healthinfo/) の `controller` から `service` をたどる。API キーと対象利用者の照合は [HealthApiAccessService](../ha-business/src/main/java/jp/co/ha/business/healthinfo/service/HealthApiAccessService.java) にある。
 
-登録は [HealthInfoRegistApiServiceImpl](src/main/java/jp/co/ha/api/healthinfo/service/impl/HealthInfoRegistApiServiceImpl.java)、照会は [HealthInfoReferenceApiServiceImpl](src/main/java/jp/co/ha/api/healthinfo/service/impl/HealthInfoReferenceApiServiceImpl.java) から業務処理をたどる。
+登録は [HealthInfoRegistApiService](src/main/java/jp/co/ha/api/healthinfo/service/HealthInfoRegistApiService.java)、照会は [HealthInfoReferenceApiService](src/main/java/jp/co/ha/api/healthinfo/service/HealthInfoReferenceApiService.java) から業務処理をたどる。
 
 配置と依存の検査は [ApiArchitectureTest](src/test/java/jp/co/ha/api/ApiArchitectureTest.java) で行う。[Java の検証手順](../ha-docs/verification.md) を参照する。
 
 健康情報の所有者は一般利用者（DashboardUser）。登録・照会応答の `DashboardUserResponse` は公開 JSON の `user` に対応する。
 
 ## API一覧
+
+- [食品検索・栄養成分の照会と換算](src/main/java/jp/co/ha/api/food/controller/FoodApiController.java)
+    - `/api/{seq_user_id}` 配下の `GET /food-categories`、`GET /foods`、`GET /foods/{food_no}`、`GET /nutrients`、`POST /foods/{food_no}/calculate` を提供します。
+    - [発行画面](../ha-docs/content/03_design/01_dashboard/設計書_1.4.2.健康情報APIキー管理画面.md)で栄養操作を許可した外部キーを使います。検索で得た版と食品番号を詳細・換算へ渡してください。[OpenAPI](../ha-docs/content/03_design/02_api/openapi.yaml) ・ [契約と認可のテスト](src/test/java/jp/co/ha/api/food/controller/FoodApiControllerTest.java)
 
 - [運動種目・実績の管理](src/main/java/jp/co/ha/api/workout/controller/WorkoutApiController.java)
     - `/api/{seq_user_id}/exercises` で種目の一覧・追加、`/api/{seq_user_id}/workouts` で実績の一覧・登録、末尾に実績 ID を付けて詳細・更新・削除を行います。

@@ -1,13 +1,40 @@
 package jp.co.ha.api.workout.service;
 
+import java.util.Map;
+import org.springframework.stereotype.Service;
+import jp.co.ha.business.api.workout.WorkoutJson;
+import jp.co.ha.business.healthinfo.service.HealthApiAccessService;
+import jp.co.ha.business.workout.dto.ExerciseInputDefinition;
+import jp.co.ha.business.workout.dto.WorkoutInput;
+import jp.co.ha.business.workout.service.WorkoutService;
 import jp.co.ha.common.exception.BaseException;
 
 /**
- * 外部キーの確認と運動 API の入出力を担う。
+ * 運動操作の許可を確認し、認証済みの利用者として共通業務処理を呼ぶ。
  *
  * @version 1.0.0
  */
-public interface WorkoutApiService {
+@Service
+public class WorkoutApiService {
+
+    /** 所有者と外部キーの照合 */
+    private final HealthApiAccessService healthApiAccessService;
+    /** 共通の運動記録 */
+    private final WorkoutService workoutService;
+
+    /**
+     * 処理に必要な依存先を受け取る。
+     *
+     * @param healthApiAccessService
+     *     所有者と外部キーの照合
+     * @param workoutService
+     *     共通の運動記録
+     */
+    WorkoutApiService(HealthApiAccessService healthApiAccessService,
+            WorkoutService workoutService) {
+        this.healthApiAccessService = healthApiAccessService;
+        this.workoutService = workoutService;
+    }
 
     /**
      * 選択可能な種目を返す。
@@ -20,7 +47,11 @@ public interface WorkoutApiService {
      * @throws BaseException
      *     運動操作の利用判定に失敗した場合
      */
-    String exercises(long userId, String apiKey) throws BaseException;
+    public String exercises(long userId, String apiKey) throws BaseException {
+        healthApiAccessService.checkWorkoutUse(userId, apiKey);
+        var data = workoutService.exercises(userId);
+        return WorkoutJson.write(Map.of("result", "0", "data", data));
+    }
 
     /**
      * 所有者を固定して独自種目を追加する。
@@ -35,7 +66,11 @@ public interface WorkoutApiService {
      * @throws BaseException
      *     運動操作の利用判定に失敗した場合
      */
-    String addExercise(long userId, String apiKey, byte[] body) throws BaseException;
+    public String addExercise(long userId, String apiKey, byte[] body) throws BaseException {
+        healthApiAccessService.checkWorkoutUse(userId, apiKey);
+        var data = workoutService.addExercise(userId, WorkoutJson.read(body, ExerciseInputDefinition.class));
+        return WorkoutJson.write(Map.of("result", "0", "data", data));
+    }
 
     /**
      * 全種目を検証して実績を登録する。
@@ -50,7 +85,11 @@ public interface WorkoutApiService {
      * @throws BaseException
      *     運動操作の利用判定に失敗した場合
      */
-    String register(long userId, String apiKey, byte[] body) throws BaseException;
+    public String register(long userId, String apiKey, byte[] body) throws BaseException {
+        healthApiAccessService.checkWorkoutUse(userId, apiKey);
+        var data = workoutService.register(userId, WorkoutJson.read(body, WorkoutInput.class));
+        return WorkoutJson.write(Map.of("result", "0", "data", data));
+    }
 
     /**
      * 本人の実績と明細を一括置換する。
@@ -67,7 +106,11 @@ public interface WorkoutApiService {
      * @throws BaseException
      *     運動操作の利用判定に失敗した場合
      */
-    String update(long userId, String apiKey, long id, byte[] body) throws BaseException;
+    public String update(long userId, String apiKey, long id, byte[] body) throws BaseException {
+        healthApiAccessService.checkWorkoutUse(userId, apiKey);
+        workoutService.update(userId, id, WorkoutJson.read(body, WorkoutInput.class));
+        return WorkoutJson.write(Map.of("result", "0"));
+    }
 
     /**
      * 本人の実績を論理削除する。
@@ -82,7 +125,11 @@ public interface WorkoutApiService {
      * @throws BaseException
      *     運動操作の利用判定に失敗した場合
      */
-    String delete(long userId, String apiKey, long id) throws BaseException;
+    public String delete(long userId, String apiKey, long id) throws BaseException {
+        healthApiAccessService.checkWorkoutUse(userId, apiKey);
+        workoutService.delete(userId, id);
+        return WorkoutJson.write(Map.of("result", "0"));
+    }
 
     /**
      * 種目を指定した場合は該当する実績に絞り込む。
@@ -99,7 +146,11 @@ public interface WorkoutApiService {
      * @throws BaseException
      *     運動操作の利用判定に失敗した場合
      */
-    String history(long userId, String apiKey, Long exerciseId, int page) throws BaseException;
+    public String history(long userId, String apiKey, Long exerciseId, int page) throws BaseException {
+        healthApiAccessService.checkWorkoutUse(userId, apiKey);
+        var data = workoutService.history(userId, exerciseId, page);
+        return WorkoutJson.write(Map.of("result", "0", "data", data));
+    }
 
     /**
      * 編集・再利用できる単位で実績を復元する。
@@ -114,5 +165,9 @@ public interface WorkoutApiService {
      * @throws BaseException
      *     運動操作の利用判定に失敗した場合
      */
-    String detail(long userId, String apiKey, long id) throws BaseException;
+    public String detail(long userId, String apiKey, long id) throws BaseException {
+        healthApiAccessService.checkWorkoutUse(userId, apiKey);
+        var data = workoutService.detail(userId, id);
+        return WorkoutJson.write(Map.of("result", "0", "data", data));
+    }
 }

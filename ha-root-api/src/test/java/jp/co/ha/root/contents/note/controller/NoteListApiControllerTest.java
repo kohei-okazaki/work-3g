@@ -28,7 +28,7 @@ import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.db.entity.RootUserNoteInfo;
 import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.note.request.NoteListApiRequest;
-import jp.co.ha.root.contents.note.service.impl.NoteServiceTestFactory;
+import jp.co.ha.root.contents.note.service.NoteServiceTestFactory;
 
 /**
  * メモ一覧とページングの総件数が、同じ管理者ユーザの有効なメモを対象とすることを確認する。

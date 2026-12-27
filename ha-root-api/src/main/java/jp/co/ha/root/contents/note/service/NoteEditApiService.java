@@ -1,5 +1,8 @@
 package jp.co.ha.root.contents.note.service;
 
+import org.springframework.stereotype.Service;
+
+import jp.co.ha.business.note.service.NoteManagementService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.root.contents.note.request.NoteEditApiRequest;
 
@@ -8,7 +11,21 @@ import jp.co.ha.root.contents.note.request.NoteEditApiRequest;
  *
  * @version 1.0.0
  */
-public interface NoteEditApiService {
+@Service
+public class NoteEditApiService {
+
+    /** 管理メモの編集 */
+    private final NoteManagementService noteManagementService;
+
+    /**
+     * 管理メモの編集を行う業務サービスを受け取る。
+     *
+     * @param noteManagementService
+     *     管理メモの編集
+     */
+    NoteEditApiService(NoteManagementService noteManagementService) {
+        this.noteManagementService = noteManagementService;
+    }
 
     /**
      * ノートを編集する。
@@ -23,5 +40,7 @@ public interface NoteEditApiService {
      * @throws BaseException
      *     業務処理に失敗した場合
      */
-    boolean edit(Long ownerId, Long seqRootUserNoteInfoId, NoteEditApiRequest request) throws BaseException;
+    public boolean edit(Long ownerId, Long seqRootUserNoteInfoId, NoteEditApiRequest request) throws BaseException {
+        return noteManagementService.edit(ownerId, seqRootUserNoteInfoId, request.getTitle(), request.getDetail());
+    }
 }

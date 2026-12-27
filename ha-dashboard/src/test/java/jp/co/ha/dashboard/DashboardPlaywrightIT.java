@@ -22,6 +22,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.jdbc.Sql;
 import org.springframework.web.multipart.MultipartFile;
 
 import jp.co.ha.business.api.healthinfoapp.HealthInfoRegistApi;
@@ -130,6 +131,7 @@ public class DashboardPlaywrightIT {
      *     テストデータの準備またはプロセスの実行に失敗した場合
      */
     @Test
+    @Sql("/fixtures/dashboard-food.sql")
     void runsBrowsers(@LocalServerPort int port,
             @Autowired HealthRegistrationService service, @Autowired HealthApiAccessService access) throws Exception {
         when(crypter.encrypt(anyString())).thenAnswer(call -> call.getArgument(0));

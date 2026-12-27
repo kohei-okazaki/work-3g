@@ -11,7 +11,7 @@
 
 - AC-01　[移行試験](../../../../ha-db/src/test/java/jp/co/ha/db/mapper/FoodMigrationTest.java) で V1.0.10 から V1.0.11 へ移行。既存の運動種目と Batch の実行履歴が残り、再適用は0件。空の DB では全マイグレーションと公開管理の初期行を確認した。
 - AC-02　[Mapper 契約](../../../../ha-db/src/test/java/jp/co/ha/db/mapper/FoodMapperTest.java) と専用 MySQL で、先頭ゼロ、版内重複、版をまたぐ参照、未測定とゼロ、推定・微量・欠損、桁の上下限と成分追加を確認した。
-- AC-03、04　[業務テスト](../../../../ha-business/src/test/java/jp/co/ha/business/food/service/impl/FoodImportServiceTest.java) と [MySQL 結合テスト](../../../../ha-business/src/test/java/jp/co/ha/business/component/FoodImportMySqlTest.java) で未公開版の非表示、訂正前後の値・取込元、重複・遅着と並行取込を検証した。公開先の更新後に最後の履歴更新を失敗させ、旧版と公開世代の維持、同じ内容・訂正順での再試行を確認した。
+- AC-03、04　[業務テスト](../../../../ha-business/src/test/java/jp/co/ha/business/food/service/FoodImportServiceTest.java) と [MySQL 結合テスト](../../../../ha-business/src/test/java/jp/co/ha/business/component/FoodImportMySqlTest.java) で未公開版の非表示、訂正前後の値・取込元、重複・遅着と並行取込を検証した。公開先の更新後に最後の履歴更新を失敗させ、旧版と公開世代の維持、同じ内容・訂正順での再試行を確認した。
 
 ## 検証結果
 

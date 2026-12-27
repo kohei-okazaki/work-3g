@@ -28,9 +28,9 @@ import jp.co.ha.business.db.crud.HealthInfoSearchService;
 import jp.co.ha.business.db.crud.RootRoleMtSearchService;
 import jp.co.ha.business.db.crud.DashboardUserInfoSearchService;
 import jp.co.ha.business.tools.service.InquiryStatusMtSearchService;
-import jp.co.ha.business.tools.service.impl.RoleCatalogServiceImpl;
+import jp.co.ha.business.tools.service.RoleCatalogService;
 import jp.co.ha.business.top.service.OperationOverviewService;
-import jp.co.ha.business.top.service.impl.RegistrationSummaryServiceImpl;
+import jp.co.ha.business.top.service.RegistrationSummaryService;
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.db.dto.CompositeMonthlyRegData;
@@ -41,12 +41,12 @@ import jp.co.ha.root.contents.tools.controller.InquiryStatusMtListApiController;
 import jp.co.ha.root.contents.tools.controller.RoleMtListApiController;
 import jp.co.ha.root.contents.tools.request.InquiryStatusMtListApiRequest;
 import jp.co.ha.root.contents.tools.request.RoleMtListApiRequest;
-import jp.co.ha.root.contents.tools.service.impl.InquiryStatusMtListApiServiceImpl;
-import jp.co.ha.root.contents.tools.service.impl.RoleMtListApiServiceImpl;
+import jp.co.ha.root.contents.tools.service.InquiryStatusMtListApiService;
+import jp.co.ha.root.contents.tools.service.RoleMtListApiService;
 import jp.co.ha.root.contents.top.controller.TopApiController;
 import jp.co.ha.root.contents.top.request.TopApiRequest;
 import jp.co.ha.root.contents.top.response.TopApiResponse;
-import jp.co.ha.root.contents.top.service.impl.TopApiServiceImpl;
+import jp.co.ha.root.contents.top.service.TopApiService;
 import jp.co.ha.root.type.RootApiResult;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -73,8 +73,8 @@ public class RootReadApiTest {
                         .thenReturn(List.of(dayCount(29, 7)));
         var mvc = MockMvcBuilders
                 .standaloneSetup(instantiateClass(getResolvableConstructor(TopApiController.class),
-                        null, null, new TopApiServiceImpl(
-                                new RegistrationSummaryServiceImpl(dashboardUserSearch, health),
+                        null, null, new TopApiService(
+                                new RegistrationSummaryService(dashboardUserSearch, health),
                                 mock(OperationOverviewService.class)))).build();
 
         mvc.perform(get("/api/root/top/healthinfo").param("date", "202402"))
@@ -103,8 +103,8 @@ public class RootReadApiTest {
         var health = mock(HealthInfoSearchService.class);
         var mvc = MockMvcBuilders
                 .standaloneSetup(instantiateClass(getResolvableConstructor(TopApiController.class),
-                        null, null, new TopApiServiceImpl(
-                                new RegistrationSummaryServiceImpl(dashboardUserSearch, health),
+                        null, null, new TopApiService(
+                                new RegistrationSummaryService(dashboardUserSearch, health),
                                 mock(OperationOverviewService.class)))).build();
         var request = get("/api/root/top");
         if (date != null) {
@@ -144,8 +144,8 @@ public class RootReadApiTest {
         var slack = mock(SlackApiComponent.class);
         var mvc = MockMvcBuilders
                 .standaloneSetup(instantiateClass(getResolvableConstructor(TopApiController.class),
-                        null, slack, new TopApiServiceImpl(
-                                new RegistrationSummaryServiceImpl(dashboardUserSearch, health),
+                        null, slack, new TopApiService(
+                                new RegistrationSummaryService(dashboardUserSearch, health),
                                 mock(OperationOverviewService.class))))
                 .build();
 
@@ -173,8 +173,8 @@ public class RootReadApiTest {
         when(healthInfo.findMonthly(from, to)).thenReturn(List.of(dayCount(29, 7)));
         TopApiController controller =
                 instantiateClass(getResolvableConstructor(TopApiController.class),
-                        null, null, new TopApiServiceImpl(
-                                new RegistrationSummaryServiceImpl(dashboardUserSearch, healthInfo),
+                        null, null, new TopApiService(
+                                new RegistrationSummaryService(dashboardUserSearch, healthInfo),
                                 mock(OperationOverviewService.class)));
 
         var response = controller.top(new TopApiRequest(), "202402");
@@ -204,8 +204,8 @@ public class RootReadApiTest {
         when(dashboardUserSearch.findMonthly(from, to)).thenReturn(List.of(dayCount(1, 3)));
         TopApiController controller =
                 instantiateClass(getResolvableConstructor(TopApiController.class),
-                        null, null, new TopApiServiceImpl(
-                                new RegistrationSummaryServiceImpl(dashboardUserSearch, healthInfo),
+                        null, null, new TopApiService(
+                                new RegistrationSummaryService(dashboardUserSearch, healthInfo),
                                 mock(OperationOverviewService.class)));
 
         var body = controller.dashboardUserRegistrations(new TopApiRequest(), "202402").getBody();
@@ -224,8 +224,8 @@ public class RootReadApiTest {
         SlackApiComponent slack = mock(SlackApiComponent.class);
         TopApiController controller =
                 instantiateClass(getResolvableConstructor(TopApiController.class),
-                        null, slack, new TopApiServiceImpl(
-                                new RegistrationSummaryServiceImpl(null, healthInfo),
+                        null, slack, new TopApiService(
+                                new RegistrationSummaryService(null, healthInfo),
                                 mock(OperationOverviewService.class)));
 
         var response = controller.healthinfo(new TopApiRequest(), "202413");
@@ -249,8 +249,8 @@ public class RootReadApiTest {
         entity.setRoleName("閲覧");
         when(search.findAll()).thenReturn(List.of(entity));
         RoleMtListApiController controller =
-                new RoleMtListApiController(null, null, new RoleMtListApiServiceImpl(
-                        new RoleCatalogServiceImpl(search)));
+                new RoleMtListApiController(null, null, new RoleMtListApiService(
+                        new RoleCatalogService(search)));
 
         var response = controller.get(new RoleMtListApiRequest());
 
@@ -272,7 +272,7 @@ public class RootReadApiTest {
         entity.setName("対応中");
         when(search.findAll(any(SelectOption.class))).thenReturn(List.of(entity));
         InquiryStatusMtListApiController controller =
-                new InquiryStatusMtListApiController(null, null, new InquiryStatusMtListApiServiceImpl(search));
+                new InquiryStatusMtListApiController(null, null, new InquiryStatusMtListApiService(search));
 
         var response = controller.get(new InquiryStatusMtListApiRequest());
 

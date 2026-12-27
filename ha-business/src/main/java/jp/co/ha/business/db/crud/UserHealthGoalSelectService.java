@@ -2,14 +2,33 @@ package jp.co.ha.business.db.crud;
 
 import java.util.Optional;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import jp.co.ha.common.db.annotation.Select;
 import jp.co.ha.db.entity.UserHealthGoal;
+import jp.co.ha.db.mapper.UserHealthGoalMapper;
 
 /**
- * ユーザ健康目標情報サービスインターフェース
+ * ユーザ健康目標情報サービス
  *
  * @version 1.0.0
  */
-public interface UserHealthGoalSelectService {
+@Service
+public class UserHealthGoalSelectService {
+
+    /** ユーザ健康目標情報Mapper */
+    private final UserHealthGoalMapper mapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     ユーザ健康目標情報Mapper
+     */
+    UserHealthGoalSelectService(UserHealthGoalMapper mapper) {
+        this.mapper = mapper;
+    }
 
     /**
      * 有効なユーザ健康目標情報を検索する<br>
@@ -22,6 +41,10 @@ public interface UserHealthGoalSelectService {
      *     ユーザID
      * @return ユーザ健康目標情報
      */
-    Optional<UserHealthGoal> findEnableById(Long seqUserId);
+    @Select
+    @Transactional(readOnly = true)
+    public Optional<UserHealthGoal> findEnableById(Long seqUserId) {
+        return Optional.ofNullable(mapper.findActiveByUserId(seqUserId));
+    }
 
 }

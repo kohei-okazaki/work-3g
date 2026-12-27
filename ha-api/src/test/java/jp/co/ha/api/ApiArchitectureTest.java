@@ -7,10 +7,16 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.stereotype.Service;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+
+import jp.co.ha.api.healthinfo.service.BaseAppApiService;
+import jp.co.ha.api.healthinfo.service.HealthInfoReferenceApiService;
+import jp.co.ha.api.healthinfo.service.HealthInfoRegistApiService;
 
 /**
  * ha-api の本番クラスの配置と依存方向を検証する。
@@ -47,7 +53,7 @@ public class ApiArchitectureTest {
     }
 
     /**
-     * 各業務 Controller が同一機能の同名 Service を注入し、対応する実装を持つことを確認する。
+     * 各業務 Controller が同一機能の同名の具象 Service を注入することを確認する。
      */
     @Test
     void eachControllerHasItsOwnService() {
@@ -60,35 +66,46 @@ public class ApiArchitectureTest {
             String servicePackage = controller.getPackageName().replaceFirst("[.]controller$", ".service");
             String serviceName = controller.getSimpleName().replaceFirst("Controller$", "Service");
             var service = CLASSES.get(servicePackage + "." + serviceName);
-            assertTrue(service.isInterface(), service.getName());
+            assertFalse(service.isInterface(), service.getName());
+            assertTrue(service.isAnnotatedWith(Service.class), service.getName());
             var services = controller.getFields().stream()
                     .map(field -> field.getRawType())
                     .filter(type -> type.getSimpleName().endsWith("Service"))
                     .toList();
             assertEquals(List.of(service), services, controller.getName());
-            var implementation = CLASSES.get(servicePackage + ".impl." + serviceName + "Impl");
-            assertTrue(implementation.isAssignableTo(service.getName()), implementation.getName());
-            assertTrue(implementation.isAnnotatedWith(org.springframework.stereotype.Service.class),
-                    implementation.getName());
         }
     }
 
     /**
-     * Service の契約と実装を機能別に配置する。
+     * 機能別の具象 Service の配置と Bean 登録を双方向に検査する。
      */
     @Test
     void placesServicesByFeature() {
         classes().that().resideInAPackage("jp.co.ha.api..")
-                .and().haveSimpleNameEndingWith("Service").and().areInterfaces()
+                .and().haveNameMatching(".*Service(Impl)?")
+                .and().doNotHaveFullyQualifiedName(BaseAppApiService.class.getName())
                 .should().resideInAnyPackage(FEATURES + ".*.service")
+                .andShould().notBeInterfaces()
+                .andShould().notHaveModifier(JavaModifier.ABSTRACT)
+                .andShould().beAnnotatedWith(Service.class)
                 .check(CLASSES);
         classes().that().resideInAPackage("jp.co.ha.api..")
-                .and().haveSimpleNameEndingWith("ServiceImpl")
-                .should().resideInAnyPackage(FEATURES + ".*.service.impl")
-                .check(CLASSES);
-        classes().that().resideInAPackage("jp.co.ha.api..")
-                .and().areAnnotatedWith(org.springframework.stereotype.Service.class)
-                .should().haveSimpleNameEndingWith("ServiceImpl").check(CLASSES);
+                .and().areAnnotatedWith(Service.class)
+                .should().haveSimpleNameEndingWith("Service").check(CLASSES);
+    }
+
+    /**
+     * 健康情報の登録・照会だけが共通のリクエスト検証・処理契約を実装する。
+     */
+    @Test
+    void sharesHealthRequestContract() {
+        var contract = CLASSES.get(BaseAppApiService.class);
+        assertTrue(contract.isInterface());
+        var implementations = CLASSES.stream()
+                .filter(type -> type.isAssignableTo(BaseAppApiService.class) && !type.isInterface())
+                .map(type -> type.getName()).sorted().toList();
+        assertEquals(List.of(HealthInfoReferenceApiService.class.getName(),
+                HealthInfoRegistApiService.class.getName()), implementations);
     }
 
     /**

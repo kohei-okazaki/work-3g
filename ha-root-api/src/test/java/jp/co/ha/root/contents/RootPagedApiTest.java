@@ -22,10 +22,10 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jp.co.ha.business.api.service.ApiLogSearchService;
 import jp.co.ha.business.api.slack.SlackApiComponent;
-import jp.co.ha.business.dashboarduser.service.impl.DashboardUserListServiceImpl;
+import jp.co.ha.business.dashboarduser.service.DashboardUserListService;
 import jp.co.ha.business.db.crud.DashboardUserInfoSearchService;
 import jp.co.ha.business.db.crud.HealthInfoSearchService;
-import jp.co.ha.business.healthinfo.service.impl.AdminHealthQueryServiceImpl;
+import jp.co.ha.business.healthinfo.service.AdminHealthQueryService;
 import jp.co.ha.business.inquiry.service.InquiryManagementService;
 import jp.co.ha.business.job.service.BatchJobSearchService;
 import jp.co.ha.business.news.dto.NewsDto;
@@ -43,27 +43,21 @@ import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.api.controller.ApiLogListApiController;
 import jp.co.ha.root.contents.api.request.ApiLogListApiRequest;
 import jp.co.ha.root.contents.api.service.ApiLogListApiService;
-import jp.co.ha.root.contents.api.service.impl.ApiLogListApiServiceImpl;
 import jp.co.ha.root.contents.dashboarduser.controller.DashboardUserListApiController;
 import jp.co.ha.root.contents.dashboarduser.request.DashboardUserListApiRequest;
 import jp.co.ha.root.contents.dashboarduser.service.DashboardUserListApiService;
-import jp.co.ha.root.contents.dashboarduser.service.impl.DashboardUserListApiServiceImpl;
 import jp.co.ha.root.contents.healthinfo.controller.HealthInfoListApiController;
 import jp.co.ha.root.contents.healthinfo.request.HealthInfoListApiRequest;
 import jp.co.ha.root.contents.healthinfo.service.HealthInfoListApiService;
-import jp.co.ha.root.contents.healthinfo.service.impl.HealthInfoListApiServiceImpl;
 import jp.co.ha.root.contents.inquiry.controller.InquiryListApiController;
 import jp.co.ha.root.contents.inquiry.request.InquiryListApiRequest;
 import jp.co.ha.root.contents.inquiry.service.InquiryListApiService;
-import jp.co.ha.root.contents.inquiry.service.impl.InquiryListApiServiceImpl;
 import jp.co.ha.root.contents.job.controller.JobListApiController;
 import jp.co.ha.root.contents.job.request.JobListApiRequest;
 import jp.co.ha.root.contents.job.service.JobListApiService;
-import jp.co.ha.root.contents.job.service.impl.JobListApiServiceImpl;
 import jp.co.ha.root.contents.news.controller.NewsListApiController;
 import jp.co.ha.root.contents.news.request.NewsListApiRequest;
 import jp.co.ha.root.contents.news.service.NewsListApiService;
-import jp.co.ha.root.contents.news.service.impl.NewsListApiServiceImpl;
 import jp.co.ha.root.type.RootApiResult;
 
 /**
@@ -214,7 +208,7 @@ public class RootPagedApiTest {
         when(search.findAll(any(SelectOption.class)))
                 .thenReturn(List.of(log, pendingLog));
         when(search.countBySeqApiLogId(null)).thenReturn(12L);
-        ApiLogListApiService service = new ApiLogListApiServiceImpl(search);
+        ApiLogListApiService service = new ApiLogListApiService(search);
         var properties = mock(ApplicationProperties.class);
         when(properties.apiPage()).thenReturn(5);
         var controller = new ApiLogListApiController(properties, null, service);
@@ -247,7 +241,7 @@ public class RootPagedApiTest {
         when(dashboardUserSearch.findAll(any(SelectOption.class))).thenReturn(List.of(dashboardUser));
         when(dashboardUserSearch.countBySeqUserId(null)).thenReturn(12L);
         DashboardUserListApiService dashboardUserListApiService =
-                new DashboardUserListApiServiceImpl(new DashboardUserListServiceImpl(dashboardUserSearch));
+                new DashboardUserListApiService(new DashboardUserListService(dashboardUserSearch));
         var properties = mock(ApplicationProperties.class);
         when(properties.dashboardUserPage()).thenReturn(5);
         var controller = new DashboardUserListApiController(properties, null, dashboardUserListApiService);
@@ -280,7 +274,7 @@ public class RootPagedApiTest {
         when(search.findHealthInfoDetailList(any(SelectOption.class)))
                 .thenReturn(List.of(healthy, unknown));
         when(search.countByHealthInfoIdAndSeqUserId(null, null)).thenReturn(12L);
-        HealthInfoListApiService service = new HealthInfoListApiServiceImpl(new AdminHealthQueryServiceImpl(search));
+        HealthInfoListApiService service = new HealthInfoListApiService(new AdminHealthQueryService(search));
         var properties = mock(ApplicationProperties.class);
         when(properties.healthinfoPage()).thenReturn(5);
         var controller = new HealthInfoListApiController(properties, null, service);
@@ -313,7 +307,7 @@ public class RootPagedApiTest {
                 .thenReturn(List.of(inquiry));
         when(component.getInquiryBody(inquiry)).thenReturn("本文");
         when(component.count()).thenReturn(12L);
-        InquiryListApiService service = new InquiryListApiServiceImpl(component);
+        InquiryListApiService service = new InquiryListApiService(component);
         var properties = mock(ApplicationProperties.class);
         when(properties.inquiryPage()).thenReturn(5);
         var controller = new InquiryListApiController(properties, null, service);
@@ -345,7 +339,7 @@ public class RootPagedApiTest {
         when(search.findAll(any(SelectOption.class))).thenReturn(List.of(
                 first, jobRow(32L, "format", "csv"), jobRow(20L, null, null)));
         when(search.count()).thenReturn(12L);
-        JobListApiService service = new JobListApiServiceImpl(search);
+        JobListApiService service = new JobListApiService(search);
         var properties = mock(ApplicationProperties.class);
         when(properties.jobPage()).thenReturn(5);
         var controller = new JobListApiController(properties, null, service);
@@ -374,7 +368,7 @@ public class RootPagedApiTest {
         var search = mock(BatchJobSearchService.class);
         var first = new CustomJobData(32L, null, null, "FAILED", null, null, null);
         when(search.findAll(any(SelectOption.class))).thenReturn(List.of(first, jobRow(32L, "format", "csv")));
-        var jobs = new JobListApiServiceImpl(search).getJobList(PageRequest.of(0, 2));
+        var jobs = new JobListApiService(search).getJobList(PageRequest.of(0, 2));
         assertEquals(1, jobs.size());
         assertEquals("FAILED", jobs.getFirst().getStatus());
         assertEquals("csv", jobs.getFirst().getParameterList().getFirst().getValue());
@@ -403,7 +397,7 @@ public class RootPagedApiTest {
         when(component.findAll(any(SelectOption.class))).thenReturn(List.of(entity));
         when(component.getNewsDto("news/sample")).thenReturn(dto);
         when(component.count()).thenReturn(12L);
-        NewsListApiService service = instantiateClass(getResolvableConstructor(NewsListApiServiceImpl.class),
+        NewsListApiService service = instantiateClass(getResolvableConstructor(NewsListApiService.class),
                 component);
         var properties = mock(ApplicationProperties.class);
         when(properties.newsPage()).thenReturn(5);
@@ -437,7 +431,7 @@ public class RootPagedApiTest {
         var properties = mock(ApplicationProperties.class);
         when(properties.apiPage()).thenReturn(30);
         return MockMvcBuilders.standaloneSetup(new ApiLogListApiController(properties,
-                mock(SlackApiComponent.class), new ApiLogListApiServiceImpl(search))).build();
+                mock(SlackApiComponent.class), new ApiLogListApiService(search))).build();
     }
 
     /**

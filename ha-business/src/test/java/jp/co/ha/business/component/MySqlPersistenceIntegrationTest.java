@@ -44,7 +44,6 @@ import jp.co.ha.business.workout.dto.ExerciseInputDefinition;
 import jp.co.ha.business.workout.dto.SetInput;
 import jp.co.ha.business.workout.dto.WorkoutInput;
 import jp.co.ha.business.workout.service.WorkoutService;
-import jp.co.ha.business.workout.service.impl.WorkoutServiceImpl;
 
 /**
  * 本番のFlywayマイグレーションを適用したMySQLで、業務書き込みとバッチ実行履歴を検証する。
@@ -93,7 +92,7 @@ public class MySqlPersistenceIntegrationTest {
     @Test
     void workoutTransactionAndOwnership() {
         DashboardUserTransactionTest.userTransactionRunner()
-                .withBean(WorkoutServiceImpl.class)
+                .withBean(WorkoutService.class)
                 .withPropertyValues("spring.datasource.url=" + mysqlContainer.getJdbcUrl(),
                         "spring.datasource.username=" + mysqlContainer.getUsername(),
                         "spring.datasource.password=" + mysqlContainer.getPassword())

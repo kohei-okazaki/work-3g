@@ -27,7 +27,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jp.co.ha.api.exception.RestApiExceptionHandler;
 import jp.co.ha.api.healthinfo.service.HealthInfoRegistApiService;
-import jp.co.ha.api.healthinfo.service.impl.HealthInfoRegistApiServiceImpl;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.api.slack.SlackApiComponent;
@@ -36,13 +35,13 @@ import jp.co.ha.business.component.BasicHealthInfoCalcApiComponent;
 import jp.co.ha.business.db.crud.HealthInfoWriteService;
 import jp.co.ha.business.exception.ApiErrorCode;
 import jp.co.ha.business.healthinfo.calculator.HealthMeasurementCalculator;
-import jp.co.ha.business.healthinfo.service.impl.HealthApiAccessServiceImpl;
-import jp.co.ha.business.healthinfo.service.impl.HealthRegistrationServiceImpl;
+import jp.co.ha.business.healthinfo.service.HealthApiAccessService;
+import jp.co.ha.business.healthinfo.service.HealthRegistrationService;
 import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.db.mapper.HealthApiKeyMapper;
-import jp.co.ha.business.healthinfo.service.impl.HealthApiKeyDigest;
+import jp.co.ha.business.healthinfo.service.HealthApiKeyDigest;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -138,11 +137,11 @@ public class HealthInfoRegistApiControllerTest {
         var keys = mock(HealthApiKeyMapper.class);
         when(keys.findExternalDigest(1L)).thenReturn(HexFormat.of().formatHex(HealthApiKeyDigest.of(API_KEY)));
         when(users.findApiUsableById(1L)).thenReturn(Optional.of(eligibleUser));
-        var access = instantiateClass(getResolvableConstructor(HealthApiAccessServiceImpl.class),
+        var access = instantiateClass(getResolvableConstructor(HealthApiAccessService.class),
                 users, keys);
         var service =
-                new HealthInfoRegistApiServiceImpl(access,
-                        new HealthRegistrationServiceImpl(log,
+                new HealthInfoRegistApiService(access,
+                        new HealthRegistrationService(log,
                                 new HealthMeasurementCalculator(null, calculator), create));
         var controller = new HealthInfoRegistApiController(
                 new BeanValidator(validatorFactory.getValidator()), service);

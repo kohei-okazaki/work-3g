@@ -21,12 +21,12 @@ import org.springframework.ui.ExtendedModelMap;
 
 import jp.co.ha.business.db.crud.HealthInfoSearchService;
 import jp.co.ha.business.db.crud.UserHealthGoalSelectService;
-import jp.co.ha.business.healthinfo.service.impl.HealthInfoCalcServiceImpl;
-import jp.co.ha.business.login.service.impl.LoginOverviewServiceImpl;
+import jp.co.ha.business.healthinfo.service.HealthInfoCalcService;
+import jp.co.ha.business.login.service.LoginOverviewService;
 import jp.co.ha.common.db.SelectOption;
-import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoGraphServiceImpl;
+import jp.co.ha.dashboard.healthinfo.service.HealthInfoGraphService;
 import jp.co.ha.dashboard.login.dto.RecentRecord;
-import jp.co.ha.dashboard.login.service.impl.LoginServiceImpl;
+import jp.co.ha.dashboard.login.service.LoginService;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.UserHealthGoal;
@@ -60,11 +60,11 @@ public class LoginControllerTest {
         healthInfoSearchService = mock(HealthInfoSearchService.class);
         controller =
                 new LoginController(
-                        instantiateClass(getResolvableConstructor(LoginServiceImpl.class),
-                                instantiateClass(getResolvableConstructor(LoginOverviewServiceImpl.class),
-                                        healthInfoSearchService, goals, new HealthInfoCalcServiceImpl(),
+                        instantiateClass(getResolvableConstructor(LoginService.class),
+                                instantiateClass(getResolvableConstructor(LoginOverviewService.class),
+                                        healthInfoSearchService, goals, new HealthInfoCalcService(),
                                         mock(HealthInfoMapper.class)),
-                                new HealthInfoGraphServiceImpl()));
+                                new HealthInfoGraphService()));
     }
 
     /** 有効な登録がないときは未登録案内だけを表示し、目標との差分を計算しない。 */

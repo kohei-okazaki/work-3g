@@ -8,6 +8,7 @@
       SEQ_USER_ID,
       RECOVERY_VERSION,
       WORKOUT_ALLOWED,
+      NUTRITION_ALLOWED,
       EXTERNAL_KEY,
       EXPIRES_AT
     )
@@ -16,6 +17,7 @@
       SEQ_USER_ID,
       RECOVERY_VERSION,
       #{workoutAllowed},
+      #{nutritionAllowed},
       <choose>
         <when test="external">
           TRUE,
@@ -46,6 +48,22 @@
       AND U.DELETE_FLAG = FALSE
       AND K.EXTERNAL_KEY = TRUE
       AND K.WORKOUT_ALLOWED = TRUE
+      AND K.EXPIRES_AT &gt; UTC_TIMESTAMP(6)
+  </select>
+
+  <select id="findNutritionDigest" resultType="string" useCache="false" flushCache="true">
+    SELECT
+      HEX(K.KEY_DIGEST)
+    FROM
+      HEALTH_API_KEY K
+      INNER JOIN DASHBOARD_USER_INFO U
+        ON U.SEQ_USER_ID = K.SEQ_USER_ID
+        AND U.RECOVERY_VERSION = K.RECOVERY_VERSION
+    WHERE
+      K.SEQ_USER_ID = #{userId}
+      AND U.DELETE_FLAG = FALSE
+      AND K.EXTERNAL_KEY = TRUE
+      AND K.NUTRITION_ALLOWED = TRUE
       AND K.EXPIRES_AT &gt; UTC_TIMESTAMP(6)
   </select>
 

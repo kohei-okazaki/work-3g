@@ -34,7 +34,7 @@ import jp.co.ha.db.dto.CompositeMonthlyRegData;
 import jp.co.ha.db.dto.RecentApiError;
 import jp.co.ha.db.dto.RecentInquiry;
 import jp.co.ha.db.dto.RecentJobExecution;
-import jp.co.ha.root.contents.top.service.impl.TopApiServiceImpl;
+import jp.co.ha.root.contents.top.service.TopApiService;
 
 /**
  * 運用概要の新旧 API の MVC 応答を管理 API の OpenAPI 3.1 定義に照合する。
@@ -95,7 +95,7 @@ public class TopOpenApiIntegrationTest {
                 List.of(new RecentApiError("api", "GET", 400, date),
                         new RecentApiError("api", "POST", 599, date))));
         var mvc = MockMvcBuilders.standaloneSetup(new TopApiController(null, mock(SlackApiComponent.class),
-                new TopApiServiceImpl(mock(RegistrationSummaryService.class), service))).build();
+                new TopApiService(mock(RegistrationSummaryService.class), service))).build();
         var request = get(path);
         if (month != null) {
             request.param("date", month);

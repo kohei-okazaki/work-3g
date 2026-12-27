@@ -478,6 +478,7 @@ public class DashboardCsrfWebTest {
         assertEquals(42L, jdbc.queryForObject("SELECT SEQ_USER_ID FROM HEALTH_API_KEY", Long.class));
         String digest = jdbc.queryForObject("SELECT LOWER(HEX(KEY_DIGEST)) FROM HEALTH_API_KEY", String.class);
         assertFalse(key.equals(digest));
+        assertThrows(ApiException.class, () -> healthApiAccessService.checkNutritionUse(42L, key));
         var second = changeKey("issueWithWorkout", password);
         assertFalse(second.getResponse().getContentAsString().contains(key));
         String replacement = (String) second.getModelAndView().getModel().get("issuedKey");
@@ -488,10 +489,22 @@ public class DashboardCsrfWebTest {
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM HEALTH_API_KEY", Integer.class));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM HEALTH_API_KEY WHERE HEX(KEY_DIGEST) = ?",
                 Integer.class, digest.toUpperCase(java.util.Locale.ROOT)));
+        assertThrows(ApiException.class, () -> healthApiAccessService.checkNutritionUse(42L, replacement));
         changeKey("revoke", "wrong");
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM HEALTH_API_KEY", Integer.class));
         changeKey("revoke", password);
         assertThrows(ApiException.class, () -> healthApiAccessService.checkApiUse(42L, replacement, false));
+        var nutrition = changeKey("issueWithNutrition", password);
+        String foodKey = (String) nutrition.getModelAndView().getModel().get("issuedKey");
+        healthApiAccessService.checkNutritionUse(42L, foodKey);
+        assertThrows(ApiException.class, () -> healthApiAccessService.checkWorkoutUse(42L, foodKey));
+        var both = changeKey("issueWithWorkoutAndNutrition", password);
+        String bothKey = (String) both.getModelAndView().getModel().get("issuedKey");
+        assertThrows(ApiException.class, () -> healthApiAccessService.checkNutritionUse(42L, foodKey));
+        healthApiAccessService.checkNutritionUse(42L, bothKey);
+        healthApiAccessService.checkWorkoutUse(42L, bothKey);
+        changeKey("revoke", password);
+        assertThrows(ApiException.class, () -> healthApiAccessService.checkNutritionUse(42L, bothKey));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM HEALTH_API_KEY", Integer.class));
     }
 
@@ -1144,6 +1157,67 @@ public class DashboardCsrfWebTest {
                 .contains(message));
         assertNull(session.getAttribute("healthInfoForm"));
         verifyNoInteractions(healthSubmissionService, healthInfoMailService);
+    }
+
+    /**
+     * 食品の該当なし、版変更と指定重量の再入力を区別する。
+     *
+     * @throws Exception
+     *     画面の処理に失敗した場合
+     */
+    @Test
+    @Transactional
+    @Sql("/fixtures/dashboard-food.sql")
+    void browsesFoods() throws Exception {
+        mvc.perform(get("/foods")).andExpect(status().is3xxRedirection());
+        login();
+        mvc.perform(get("/foods").session(session).param("name", "該当なし"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("該当する食品はありません")));
+        mvc.perform(get("/foods").session(session).param("page", "1").param("version_id", "71"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("更新されました")));
+        mvc.perform(get("/foods").session(session).param("page", "x"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("ページと版")));
+        mvc.perform(get("/foods").session(session).param("category_code", "01"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("150 kcal")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("推定 0.1 g 未満")));
+        mvc.perform(get("/foods").session(session).param("name", "うどん"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(">生<")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(">ゆで<")));
+        mvc.perform(post("/foods/01039").session(session).with(csrf())
+                .param("version_id", "72").param("weight_g", "150"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("95 kcal")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("143 kcal")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("推定 2.0 g")));
+        mvc.perform(get("/foods/01001").session(session))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("食品検索から")));
+        mvc.perform(get("/foods/01999").session(session).param("version_id", "72"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("選び直して")));
+        mvc.perform(get("/foods/01001").session(session).param("version_id", "72"))
+                .andExpect(view().name("food/detail"));
+        mvc.perform(post("/foods/01001").session(session)).andExpect(status().isForbidden());
+        for (String weight : new String[] { "0", "-1", "10000", "1.22", "" }) {
+            mvc.perform(post("/foods/01001").session(session).with(csrf())
+                    .param("version_id", "72").param("weight_g", weight))
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString("aria-invalid=\"true\"")))
+                    .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("kcal"))));
+        }
+        mvc.perform(post("/foods/01001").session(session).with(csrf())
+                .param("version_id", "72").param("weight_g", "150"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("225 kcal")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("試験用成分表")));
+    }
+
+    /**
+     * 食品成分表の初回公開前は検索結果が空の状態と区別する。
+     *
+     * @throws Exception
+     *     画面の処理に失敗した場合
+     */
+    @Test
+    void showsUnpublishedFoods() throws Exception {
+        login();
+        mvc.perform(get("/foods").session(session))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("公開前")));
     }
 
     /**

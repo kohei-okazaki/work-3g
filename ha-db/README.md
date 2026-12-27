@@ -104,6 +104,8 @@ Spring Boot の `TransactionAutoConfiguration` が JDBC トランザクション
 
 ## マイグレーション
 
+[V1.0.12](./src/main/resources/db/migration/V1.0.12__nutrition_api_key.sql) で外部キーに栄養操作の許可を追加する。既存行と新規発行時の既定は FALSE。運動許可と独立し、登録用一時キーには許可できない。[移行試験](./src/test/java/jp/co/ha/db/mapper/DashboardUserInfoMigrationTest.java)で確認する。
+
 [V1.0.11](./src/main/resources/db/migration/V1.0.11__food_master.sql) は [食品成分表の7表](../ha-docs/content/02_basic-design/08_database/データ管理.md#食品成分表と食事履歴)と公開先が未指定の管理行を追加する。ファイルや食品データは同梱しない。取込履歴と版はそれぞれ `importId`、`versionId` に JDBC の採番値を受け取る。
 
 [V1.0.10](./src/main/resources/db/migration/V1.0.10__workout.sql) で運動の分類・種目・実績・実施種目・セットを追加する。既存の外部キーでは運動操作を許可しない。保存・検索条件は [運動記録登録API](../ha-docs/content/03_design/02_api/設計書_2.3.4.運動記録登録API.md)と[運動記録一覧取得API](../ha-docs/content/03_design/02_api/設計書_2.3.3.運動記録一覧取得API.md)、集計条件は [運動記録と分析機能](../ha-docs/content/03_design/01_dashboard/設計書_1.10.運動記録と分析機能.md) を参照する。

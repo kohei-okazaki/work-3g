@@ -25,14 +25,13 @@ import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.exception.DashboardErrorCode;
 import jp.co.ha.business.healthinfo.dto.HealthInfoDto;
 import jp.co.ha.business.healthinfo.service.HealthSubmissionService;
-import jp.co.ha.business.healthinfo.service.impl.HealthHistoryServiceImpl;
-import jp.co.ha.business.healthinfo.service.impl.HealthInfoCalcServiceImpl;
+import jp.co.ha.business.healthinfo.service.HealthHistoryService;
+import jp.co.ha.business.healthinfo.service.HealthInfoCalcService;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.dashboard.healthinfo.form.HealthInfoForm;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoMailService;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoRegistService;
-import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoRegistServiceImpl;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.db.entity.HealthInfo;
 
@@ -75,9 +74,9 @@ public class HealthInfoRegistControllerTest {
         healthInfoSearchService = mock(HealthInfoSearchService.class);
         var healthSubmissionService = mock(HealthSubmissionService.class);
         healthInfoRegistService = spy(instantiateClass(
-                getResolvableConstructor(HealthInfoRegistServiceImpl.class),
-                mock(HealthInfoMailService.class), new HealthInfoCalcServiceImpl(), healthSubmissionService,
-                new HealthHistoryServiceImpl(healthInfoSearchService, null), null, null));
+                getResolvableConstructor(HealthInfoRegistService.class),
+                mock(HealthInfoMailService.class), new HealthInfoCalcService(), healthSubmissionService,
+                new HealthHistoryService(healthInfoSearchService, null), null, null));
         controller = new HealthInfoRegistController(healthInfoRegistService, new SessionComponent());
         request = new MockHttpServletRequest();
         model = new ExtendedModelMap();

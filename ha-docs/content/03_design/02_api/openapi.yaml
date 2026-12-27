@@ -3,14 +3,16 @@ info:
   title: 健康管理アプリ API入出力仕様
   version: 1.0.0
   description: |
-    健康情報、運動記録とActuatorによる稼働監視に用いる入出力仕様。
-    健康情報の登録・照会は設計書2.1・2.2、運動記録と稼働監視は各操作の externalDocs を参照する。
+    健康情報、運動記録、食品の照会・換算とActuatorによる稼働監視に用いる入出力仕様。
+    健康情報の登録・照会は設計書2.1・2.2、運動記録、食品の照会・換算と稼働監視は各操作の externalDocs を参照する。
     接続先のホスト・ポートは実行環境に従う。
     HTTP 400は共通エラー処理の対象となる異常応答を示す。
 servers:
   - url: /
     description: ha-apiの配置先を基準とする相対URL
 tags:
+  - name: Food
+    description: 栄養操作を許可した本人の外部キーに限る。未定義項目、重複パラメーターと一時キーは使用できない。
   - name: Workout
     description: 運動操作を許可した本人の外部キーで利用できる。既発行の健康情報専用キーや一時キーは使用できない。
   - name: HealthInfo
@@ -20,6 +22,158 @@ tags:
 security:
   - ApiKey: []
 paths:
+  /api/{seq_user_id}/food-categories:
+    get:
+      tags: [Food]
+      operationId: listFoodCategories
+      externalDocs:
+        description: 食品分類一覧取得APIの詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_2.4.1.%E9%A3%9F%E5%93%81%E5%88%86%E9%A1%9E%E4%B8%80%E8%A6%A7%E5%8F%96%E5%BE%97API.md
+      summary: 公開中の食品群をコード順に取得する
+      parameters:
+        - $ref: '#/components/parameters/FoodUserId'
+      responses:
+        '200':
+          description: 処理成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [result, data]
+                properties:
+                  result: { type: string, const: '0' }
+                  data: { $ref: '#/components/schemas/FoodCategoryList' }
+        '400':
+          $ref: '#/components/responses/FoodError'
+  /api/{seq_user_id}/foods:
+    get:
+      tags: [Food]
+      operationId: searchFoods
+      externalDocs:
+        description: 食品検索APIの詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_2.4.2.%E9%A3%9F%E5%93%81%E6%A4%9C%E7%B4%A2API.md
+      summary: 食品名と食品群の両方に一致する食品を食品番号順に検索する
+      parameters:
+        - $ref: '#/components/parameters/FoodUserId'
+        - name: name
+          in: query
+          description: 前後の空白を除いて1〜100文字。NFKC正規化後の部分一致。% と _ は文字として扱う。
+          schema: { type: string, pattern: '^\s*\S(?:[\s\S]{0,98}\S)?\s*$' }
+        - name: category_code
+          in: query
+          description: 参照版に存在する食品群コード
+          schema: { type: string, pattern: '^[0-9]{2}$' }
+        - name: page
+          in: query
+          description: 0始まりで1ページ20件。1以上の場合は版IDを必ず指定する。
+          schema: { type: integer, default: 0, minimum: 0, maximum: 2147483647 }
+        - $ref: '#/components/parameters/FoodVersion'
+      responses:
+        '200':
+          description: 処理成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [result, data]
+                properties:
+                  result: { type: string, const: '0' }
+                  data: { $ref: '#/components/schemas/FoodSearchPage' }
+        '400':
+          $ref: '#/components/responses/FoodError'
+  /api/{seq_user_id}/foods/{food_no}:
+    get:
+      tags: [Food]
+      operationId: getFood
+      externalDocs:
+        description: 食品詳細取得APIの詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_2.4.3.%E9%A3%9F%E5%93%81%E8%A9%B3%E7%B4%B0%E5%8F%96%E5%BE%97API.md
+      summary: 食品と基準重量での全成分を取得する
+      parameters:
+        - $ref: '#/components/parameters/FoodUserId'
+        - $ref: '#/components/parameters/FoodNo'
+        - name: version_id
+          in: query
+          required: true
+          description: 食品選択時の公開版ID
+          schema: { $ref: '#/components/schemas/FoodVersionId' }
+      responses:
+        '200':
+          description: 処理成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [result, data]
+                properties:
+                  result: { type: string, const: '0' }
+                  data: { $ref: '#/components/schemas/FoodDetail' }
+        '400':
+          $ref: '#/components/responses/FoodError'
+  /api/{seq_user_id}/nutrients:
+    get:
+      tags: [Food]
+      operationId: listNutrients
+      externalDocs:
+        description: 栄養素一覧取得APIの詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_2.4.4.%E6%A0%84%E9%A4%8A%E7%B4%A0%E4%B8%80%E8%A6%A7%E5%8F%96%E5%BE%97API.md
+      summary: 成分の名称、単位と表示精度を表示順に取得する
+      parameters:
+        - $ref: '#/components/parameters/FoodUserId'
+        - $ref: '#/components/parameters/FoodVersion'
+      responses:
+        '200':
+          description: 処理成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [result, data]
+                properties:
+                  result: { type: string, const: '0' }
+                  data: { $ref: '#/components/schemas/NutrientList' }
+        '400':
+          $ref: '#/components/responses/FoodError'
+  /api/{seq_user_id}/foods/{food_no}/calculate:
+    post:
+      tags: [Food]
+      operationId: calculateFoodNutrients
+      externalDocs:
+        description: 栄養成分換算APIの詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_2.4.5.%E6%A0%84%E9%A4%8A%E6%88%90%E5%88%86%E6%8F%9B%E7%AE%97API.md
+      summary: 可食部の重量で栄養成分を換算する
+      parameters:
+        - $ref: '#/components/parameters/FoodUserId'
+        - $ref: '#/components/parameters/FoodNo'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version_id, weight_g]
+              properties:
+                version_id: { $ref: '#/components/schemas/FoodVersionId' }
+                weight_g: { $ref: '#/components/schemas/FoodWeight' }
+      responses:
+        '200':
+          description: 処理成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [result, data]
+                properties:
+                  result: { type: string, const: '0' }
+                  data: { $ref: '#/components/schemas/FoodCalculation' }
+        '400':
+          $ref: '#/components/responses/FoodError'
   /api/{seq_user_id}/exercises:
     get:
       tags: [Workout]
@@ -371,14 +525,32 @@ components:
       description: |
         必須。小文字16進64桁。URLのseq_user_idに対し、発行時の認証世代、期限、SHA-256ダイジェストを照合する。
         Dashboardで本人が発行する外部キーは登録・照会に90日間有効。再発行、失効、パスワード回復・変更、メールアドレス変更、削除後は利用不可。
-        内部の登録用キーは60秒間有効で、健康情報登録時に一度だけ消費する。運動操作とGETには使用できない。
+        内部の登録用キーは60秒間有効で、健康情報登録時に一度だけ消費する。運動操作、栄養操作とGETには使用できない。
+        食品の全操作には、本人が運動操作とは独立に栄養操作を許可した外部キーが必要。
         運動種目・運動記録の全操作には、発行時に本人が運動操作を許可した外部キーが必要。
         ユーザはDELETE_FLAGがfalse、PASSWORD_EXPIREが日本時間のシステム日付以上であること。
-        パスワード有効期限当日を含めて利用できる。対象ユーザの不存在、削除済み、期限切れは健康情報ではDW0021、運動操作ではCW0017を返す。
+        パスワード有効期限当日を含めて利用できる。対象ユーザの不存在、削除済み、期限切れは健康情報ではDW0021、運動操作と栄養操作ではCW0017を返す。
         長さは64文字とし、UTF-16コード単位で数える。
         ヘッダーが欠落した場合は異常応答とする。
         ヘルスチェックAPIではこの認証を使用しない。
   parameters:
+    FoodUserId:
+      name: seq_user_id
+      in: path
+      required: true
+      description: 栄養操作を許可した外部キーの所有者
+      schema: { type: integer, format: int64, minimum: 1, maximum: 9223372036854775807 }
+    FoodVersion:
+      name: version_id
+      in: query
+      description: 省略時は現在の公開版。検索の2ページ目以降は初回取得時の版IDが必須。
+      schema: { $ref: '#/components/schemas/FoodVersionId' }
+    FoodNo:
+      name: food_no
+      in: path
+      required: true
+      description: 先頭ゼロを含む食品番号
+      schema: { type: string, pattern: '^[0-9]{5}$' }
     SeqUserId:
       name: seq_user_id
       in: path
@@ -398,6 +570,24 @@ components:
         format: int64
         minimum: 0
   responses:
+    FoodError:
+      description: 権限、入力不正、対象なしは共通応答。認証成功後の未公開と版切替だけ理由を返す。
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [result, error]
+            properties:
+              result: { type: string, const: '1' }
+              error:
+                type: object
+                additionalProperties: false
+                required: [code, detail]
+                properties:
+                  code: { type: string, const: CW0017 }
+                  detail: { type: string, const: 利用権限または入力内容を確認してください。 }
+                  reason: { type: string, enum: [NOT_PUBLISHED, VERSION_CHANGED] }
     WorkoutError:
       description: 運動操作の権限なし、対象なし、入力不正。所有者やデータの存在を区別せず返す。
       content:
@@ -440,6 +630,134 @@ components:
                   code: CE0002
                   detail: 予期せぬエラーが発生しました
   schemas:
+    FoodVersionId:
+      type: integer
+      format: int64
+      minimum: 1
+      maximum: 9223372036854775807
+    FoodWeight:
+      type: number
+      minimum: 0.1
+      maximum: 9999.9
+      multipleOf: 0.1
+      description: 可食部の重量（g）。小数第1位まで。
+    FoodSource:
+      type: object
+      additionalProperties: false
+      required: [version_id, edition, updated_on, correction_date, correction_no, citation, url]
+      properties:
+        version_id: { $ref: '#/components/schemas/FoodVersionId' }
+        edition: { type: string }
+        updated_on: { type: string, format: date }
+        correction_date: { type: [string, 'null'], format: date }
+        correction_no: { type: integer, minimum: 1 }
+        citation: { type: string }
+        url: { type: string, format: uri }
+    FoodCalculationSource:
+      type: object
+      additionalProperties: false
+      required: [version_id, edition, updated_on, correction_date, correction_no, citation, url, calculated]
+      properties:
+        version_id: { $ref: '#/components/schemas/FoodVersionId' }
+        edition: { type: string }
+        updated_on: { type: string, format: date }
+        correction_date: { type: [string, 'null'], format: date }
+        correction_no: { type: integer, minimum: 1 }
+        citation: { type: string }
+        url: { type: string, format: uri }
+        calculated: { type: boolean, const: true }
+    FoodCategory:
+      type: object
+      additionalProperties: false
+      required: [category_code, category_name]
+      properties:
+        category_code: { type: string, pattern: '^[0-9]{2}$' }
+        category_name: { type: string }
+    FoodCategoryList:
+      type: object
+      additionalProperties: false
+      required: [source, categories]
+      properties:
+        source: { $ref: '#/components/schemas/FoodSource' }
+        categories: { type: array, items: { $ref: '#/components/schemas/FoodCategory' } }
+    Food:
+      type: object
+      additionalProperties: false
+      required: [food_no, food_name, category_code, category_name, cooking_state, base_weight_g, version_id]
+      properties:
+        food_no: { type: string, pattern: '^[0-9]{5}$' }
+        food_name: { type: string }
+        category_code: { type: string, pattern: '^[0-9]{2}$' }
+        category_name: { type: string }
+        cooking_state: { type: [string, 'null'] }
+        base_weight_g: { type: number, exclusiveMinimum: 0 }
+        version_id: { $ref: '#/components/schemas/FoodVersionId' }
+    NutrientDefinition:
+      type: object
+      additionalProperties: false
+      required: [code, name, unit, scale, display_order]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        unit: { type: string }
+        scale: { type: integer, minimum: 0, maximum: 4 }
+        display_order: { type: integer, minimum: 1 }
+    NutrientList:
+      type: object
+      additionalProperties: false
+      required: [source, nutrients]
+      properties:
+        source: { $ref: '#/components/schemas/FoodSource' }
+        nutrients: { type: array, items: { $ref: '#/components/schemas/NutrientDefinition' } }
+    NutrientValue:
+      type: object
+      additionalProperties: false
+      required: [code, name, unit, scale, value, status, note_mark, energy_used]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        unit: { type: string }
+        scale: { type: integer, minimum: 0, maximum: 4 }
+        value: { type: [number, 'null'], description: 指定重量での未丸め値。数値なしはnull。 }
+        status: { type: string, enum: [VALUE, ZERO, ESTIMATED, ESTIMATED_ZERO, TRACE, ESTIMATED_TRACE, UNMEASURED, NO_STANDARD, MISSING] }
+        note_mark: { type: [string, 'null'] }
+        energy_used: { type: boolean }
+    FoodSearchItem:
+      type: object
+      additionalProperties: false
+      required: [food, nutrients]
+      properties:
+        food: { $ref: '#/components/schemas/Food' }
+        nutrients: { type: array, items: { $ref: '#/components/schemas/NutrientValue' } }
+    FoodSearchPage:
+      type: object
+      additionalProperties: false
+      required: [source, items, page, has_next]
+      properties:
+        source: { $ref: '#/components/schemas/FoodSource' }
+        items: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/FoodSearchItem' } }
+        page: { type: integer, minimum: 0, maximum: 2147483647 }
+        has_next: { type: boolean }
+    FoodDetail:
+      type: object
+      additionalProperties: false
+      required: [source, food, refuse_rate, remarks, nutrients]
+      properties:
+        source: { $ref: '#/components/schemas/FoodSource' }
+        food: { $ref: '#/components/schemas/Food' }
+        refuse_rate: { type: integer, minimum: 0, maximum: 100 }
+        remarks: { type: [string, 'null'] }
+        nutrients: { type: array, items: { $ref: '#/components/schemas/NutrientValue' } }
+    FoodCalculation:
+      type: object
+      additionalProperties: false
+      required: [source, food, weight_g, base_nutrients, nutrients]
+      properties:
+        source: { $ref: '#/components/schemas/FoodCalculationSource' }
+        food: { $ref: '#/components/schemas/Food' }
+        weight_g: { $ref: '#/components/schemas/FoodWeight' }
+        base_nutrients: { type: array, items: { $ref: '#/components/schemas/NutrientValue' } }
+        nutrients: { type: array, items: { $ref: '#/components/schemas/NutrientValue' } }
     WorkoutId:
       type: integer
       minimum: 1

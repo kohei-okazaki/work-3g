@@ -44,8 +44,8 @@ import jp.co.ha.db.dto.CompositeRootUserInfo;
 import jp.co.ha.db.entity.RootLoginInfo;
 import jp.co.ha.root.contents.auth.RootSession;
 import jp.co.ha.root.contents.auth.controller.SessionApiController;
-import jp.co.ha.root.contents.auth.service.impl.AuthServiceImpl;
-import jp.co.ha.root.contents.auth.service.impl.SessionApiServiceImpl;
+import jp.co.ha.root.contents.auth.service.AuthService;
+import jp.co.ha.root.contents.auth.service.SessionApiService;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -289,7 +289,7 @@ public class WebSecurityConfigTest {
                 .withInitializer(new ConfigDataApplicationContextInitializer())
                 .withUserConfiguration(AutoConfigurationFixture.class, PasswordConfig.class,
                         WebSecurityConfig.class, SecurityEndpoint.class, SessionApiController.class,
-                        SessionApiServiceImpl.class, AuthServiceImpl.class)
+                        SessionApiService.class, AuthService.class)
                 .withPropertyValues("spring.flyway.enabled=false", "spring.sql.init.mode=never",
                         "front.url=" + FRONT, "front.news.page=10", "front.note.page=10",
                         "front.account.page=10", "front.api.page=10", "front.healthinfo.page=10",
