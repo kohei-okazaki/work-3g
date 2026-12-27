@@ -83,18 +83,18 @@ public class WorkoutService {
     /**
      * 選択可能な種目を返す。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @return 共通・本人の種目
      */
-    public List<ExerciseDefinition> exercises(long userId) {
-        return exerciseMtMapper.findAvailable(userId);
+    public List<ExerciseDefinition> exercises(long seqUserId) {
+        return exerciseMtMapper.findAvailable(seqUserId);
     }
 
     /**
      * 所有者を固定して独自種目を追加する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param definition
      *     独自種目の入力
@@ -103,9 +103,9 @@ public class WorkoutService {
      *     入力が不正または種目名が重複している場合
      */
     @Transactional
-    public long addExercise(long userId, ExerciseInputDefinition definition) {
+    public long addExercise(long seqUserId, ExerciseInputDefinition definition) {
         WorkoutValidator.validateDefinition(definition);
-        var row = new ExerciseMt(userId, definition.category(), definition.name().strip(),
+        var row = new ExerciseMt(seqUserId, definition.category(), definition.name().strip(),
                 definition.bodyPart(), definition.recordType());
         try {
             checkWrite(exerciseMtMapper.insert(row));
@@ -118,15 +118,15 @@ public class WorkoutService {
     /**
      * 全種目を検証して実績を登録する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param input
      *     入力した実績
      * @return 登録した実績ID
      */
     @Transactional
-    public long register(long userId, WorkoutInput input) {
-        var row = validate(userId, input);
+    public long register(long seqUserId, WorkoutInput input) {
+        var row = validate(seqUserId, input);
         checkWrite(workoutMapper.insert(row));
         insertDetails(row.getWorkoutId(), input);
         return row.getWorkoutId();
@@ -135,7 +135,7 @@ public class WorkoutService {
     /**
      * 本人の実績と明細を一括置換する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param id
      *     対象の実績ID
@@ -143,31 +143,31 @@ public class WorkoutService {
      *     入力した実績
      */
     @Transactional
-    public void update(long userId, long id, WorkoutInput input) {
-        var row = validate(userId, input);
+    public void update(long seqUserId, long id, WorkoutInput input) {
+        var row = validate(seqUserId, input);
         row.setWorkoutId(id);
         checkWrite(workoutMapper.update(row));
-        workoutExerciseMapper.deleteForUpdate(userId, id);
+        workoutExerciseMapper.deleteForUpdate(seqUserId, id);
         insertDetails(id, input);
     }
 
     /**
      * 本人の実績を論理削除する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param id
      *     対象の実績ID
      */
     @Transactional
-    public void delete(long userId, long id) {
-        checkWrite(workoutMapper.markDeleted(userId, id));
+    public void delete(long seqUserId, long id) {
+        checkWrite(workoutMapper.markDeleted(seqUserId, id));
     }
 
     /**
      * 種目を指定した場合は該当する実績に絞り込む。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param exerciseId
      *     運動種目ID
@@ -177,18 +177,18 @@ public class WorkoutService {
      * @throws WorkoutException
      *     ページ番号が負の場合
      */
-    public WorkoutPage history(long userId, Long exerciseId, int page) {
+    public WorkoutPage history(long seqUserId, Long exerciseId, int page) {
         if (page < 0) {
             throw new WorkoutException("ページ番号が不正です。");
         }
-        var rows = workoutMapper.history(userId, exerciseId, (long) page * PAGE_SIZE, PAGE_SIZE + 1);
+        var rows = workoutMapper.history(seqUserId, exerciseId, (long) page * PAGE_SIZE, PAGE_SIZE + 1);
         return new WorkoutPage(rows.stream().limit(PAGE_SIZE).toList(), rows.size() > PAGE_SIZE);
     }
 
     /**
      * 編集・再利用できる単位で実績を復元する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param id
      *     対象の実績ID
@@ -196,8 +196,8 @@ public class WorkoutService {
      * @throws WorkoutException
      *     本人の運動記録が見つからない場合
      */
-    public WorkoutRecord detail(long userId, long id) {
-        var rows = workoutMapper.findLines(userId, id, null, null);
+    public WorkoutRecord detail(long seqUserId, long id) {
+        var rows = workoutMapper.findLines(seqUserId, id, null, null);
         if (rows.isEmpty()) {
             throw new WorkoutException("運動記録が見つかりません。");
         }
@@ -211,7 +211,7 @@ public class WorkoutService {
     /**
      * 同期間の運動実績と日別最終計測をまとめる。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param from
      *     初日
@@ -221,30 +221,30 @@ public class WorkoutService {
      * @throws WorkoutException
      *     指定期間が集計対象外の場合
      */
-    public WorkoutAnalysis analyze(long userId, LocalDate from, LocalDate to) {
+    public WorkoutAnalysis analyze(long seqUserId, LocalDate from, LocalDate to) {
         if (from.getYear() < 1001 || to.isBefore(from) || to.isAfter(DateTimeUtil.getSysDate().toLocalDate())
                 || to.toEpochDay() - from.toEpochDay() >= 366) {
             throw new WorkoutException("今日までの366日以内の期間を指定してください。");
         }
-        var rows = workoutMapper.findLines(userId, null, from, to);
-        var measurements = healthInfoMapper.findDailyMeasurements(userId, from, to.plusDays(1), from, from);
+        var rows = workoutMapper.findLines(seqUserId, null, from, to);
+        var measurements = healthInfoMapper.findDailyMeasurements(seqUserId, from, to.plusDays(1), from, from);
         return WorkoutCalculator.analyze(from, to, rows, measurements);
     }
 
     /**
      * 参照可能なマスタで全入力を検証する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param input
      *     入力した実績
      * @return 保存用の親行
      */
-    private Workout validate(long userId, WorkoutInput input) {
-        var available = exerciseMtMapper.findAvailable(userId).stream()
+    private Workout validate(long seqUserId, WorkoutInput input) {
+        var available = exerciseMtMapper.findAvailable(seqUserId).stream()
                 .collect(Collectors.toMap(ExerciseDefinition::exerciseId, Function.identity()));
         WorkoutValidator.validate(input, available, DateTimeUtil.getSysDate().toLocalDate());
-        return new Workout(userId, input.date(), input.memo());
+        return new Workout(seqUserId, input.date(), input.memo());
     }
 
     /**

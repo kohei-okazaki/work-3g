@@ -152,7 +152,7 @@ public interface HealthInfoMapper {
      *     検索時の並び順と取得範囲
      * @return 検索結果の一覧
      */
-    List<HealthInfo> findActiveByUserId(
+    List<HealthInfo> findActiveBySeqUserId(
             @Param("seqUserId") Long seqUserId,
             @Param("option") SelectOption option);
 
@@ -163,7 +163,7 @@ public interface HealthInfoMapper {
      *     ユーザID
      * @return 検索結果。該当しない場合はnull
      */
-    HealthInfo findLatestActiveByUserId(@Param("seqUserId") Long seqUserId);
+    HealthInfo findLatestActiveBySeqUserId(@Param("seqUserId") Long seqUserId);
 
     /**
      * 指定した健康情報IDより前の本人の有効な健康情報を取得する。
@@ -176,7 +176,7 @@ public interface HealthInfoMapper {
      *     検索時の並び順と取得範囲
      * @return 検索結果の一覧
      */
-    List<HealthInfo> findPreviousActiveByUserId(
+    List<HealthInfo> findPreviousActiveBySeqUserId(
             @Param("seqHealthInfoId") Long seqHealthInfoId,
             @Param("seqUserId") Long seqUserId,
             @Param("option") SelectOption option);

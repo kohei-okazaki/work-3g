@@ -135,7 +135,7 @@ public class HealthInfoSearchService {
     @Transactional(readOnly = true)
     public List<HealthInfo> findBySeqUserId(Long seqUserId,
             SelectOption selectOption) {
-        return mapper.findActiveByUserId(seqUserId, selectOption);
+        return mapper.findActiveBySeqUserId(seqUserId, selectOption);
     }
 
     /**
@@ -148,7 +148,7 @@ public class HealthInfoSearchService {
     @Select
     @Transactional(readOnly = true)
     public Optional<HealthInfo> findLatestBySeqUserId(Long seqUserId) {
-        return Optional.ofNullable(mapper.findLatestActiveByUserId(seqUserId));
+        return Optional.ofNullable(mapper.findLatestActiveBySeqUserId(seqUserId));
     }
 
     /**
@@ -215,7 +215,7 @@ public class HealthInfoSearchService {
     @Transactional(readOnly = true)
     public HealthInfo findBySeqUserIdAndLowerSeqHealthInfoId(Long seqHealthInfoId,
             Long seqUserId, SelectOption selectOption) {
-        return mapper.findPreviousActiveByUserId(seqHealthInfoId, seqUserId, selectOption).stream()
+        return mapper.findPreviousActiveBySeqUserId(seqHealthInfoId, seqUserId, selectOption).stream()
                 .findFirst().orElse(null);
     }
 

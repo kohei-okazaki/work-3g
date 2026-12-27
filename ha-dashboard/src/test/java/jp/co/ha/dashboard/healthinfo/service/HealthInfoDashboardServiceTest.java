@@ -231,7 +231,7 @@ public class HealthInfoDashboardServiceTest {
 
         verify(ses).sendMail(eq(user.getMailAddress()), startsWith("健康情報登録完了メール"),
                 eq(MailTemplateKey.HEALTHINFO_REGIST_TEMPLATE),
-                eq(Map.of("userId", "4", "seqHealthInfoId", "17", "height", "170.5cm",
+                eq(Map.of("seqUserId", "4", "seqHealthInfoId", "17", "height", "170.5cm",
                         "weight", "65.2kg", "bmi", "22.4", "standardWeight", "64.0kg",
                         "healthInfoRegDate", "2026/01/02 03:04:05",
                         "url", "https://example.test/healthinfo")));

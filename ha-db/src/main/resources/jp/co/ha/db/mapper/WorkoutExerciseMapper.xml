@@ -32,7 +32,7 @@
       JOIN WORKOUT W
         ON W.SEQ_WORKOUT_ID = D.SEQ_WORKOUT_ID
     WHERE
-      W.SEQ_USER_ID = #{userId}
+      W.SEQ_USER_ID = #{seqUserId}
       AND W.SEQ_WORKOUT_ID = #{id}
       AND W.DELETE_FLAG = FALSE
   </delete>

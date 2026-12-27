@@ -48,7 +48,7 @@ public class WorkoutApiController {
     /**
      * 選択可能な種目を返す。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param apiKey
      *     外部APIキー
@@ -58,15 +58,15 @@ public class WorkoutApiController {
      */
     @GetMapping("/exercises")
     public String exercises(
-            @PathVariable("seq_user_id") long userId,
+            @PathVariable("seq_user_id") long seqUserId,
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey) throws BaseException {
-        return workoutApiService.exercises(userId, apiKey);
+        return workoutApiService.exercises(seqUserId, apiKey);
     }
 
     /**
      * 所有者を固定して独自種目を追加する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param apiKey
      *     外部APIキー
@@ -78,16 +78,16 @@ public class WorkoutApiController {
      */
     @PostMapping(value = "/exercises", consumes = MediaType.APPLICATION_JSON_VALUE)
     public String addExercise(
-            @PathVariable("seq_user_id") long userId,
+            @PathVariable("seq_user_id") long seqUserId,
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey,
             @RequestBody byte[] body) throws BaseException {
-        return workoutApiService.addExercise(userId, apiKey, body);
+        return workoutApiService.addExercise(seqUserId, apiKey, body);
     }
 
     /**
      * 全種目を検証して実績を登録する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param apiKey
      *     外部APIキー
@@ -99,16 +99,16 @@ public class WorkoutApiController {
      */
     @PostMapping(value = "/workouts", consumes = MediaType.APPLICATION_JSON_VALUE)
     public String register(
-            @PathVariable("seq_user_id") long userId,
+            @PathVariable("seq_user_id") long seqUserId,
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey,
             @RequestBody byte[] body) throws BaseException {
-        return workoutApiService.register(userId, apiKey, body);
+        return workoutApiService.register(seqUserId, apiKey, body);
     }
 
     /**
      * 本人の実績と明細を一括置換する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param apiKey
      *     外部APIキー
@@ -122,17 +122,17 @@ public class WorkoutApiController {
      */
     @PutMapping(value = "/workouts/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public String update(
-            @PathVariable("seq_user_id") long userId,
+            @PathVariable("seq_user_id") long seqUserId,
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey,
             @PathVariable("id") long id,
             @RequestBody byte[] body) throws BaseException {
-        return workoutApiService.update(userId, apiKey, id, body);
+        return workoutApiService.update(seqUserId, apiKey, id, body);
     }
 
     /**
      * 本人の実績を論理削除する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param apiKey
      *     外部APIキー
@@ -144,16 +144,16 @@ public class WorkoutApiController {
      */
     @DeleteMapping("/workouts/{id}")
     public String delete(
-            @PathVariable("seq_user_id") long userId,
+            @PathVariable("seq_user_id") long seqUserId,
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey,
             @PathVariable("id") long id) throws BaseException {
-        return workoutApiService.delete(userId, apiKey, id);
+        return workoutApiService.delete(seqUserId, apiKey, id);
     }
 
     /**
      * 種目を指定した場合は該当する実績に絞り込む。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param apiKey
      *     外部APIキー
@@ -167,17 +167,17 @@ public class WorkoutApiController {
      */
     @GetMapping("/workouts")
     public String history(
-            @PathVariable("seq_user_id") long userId,
+            @PathVariable("seq_user_id") long seqUserId,
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey,
             @RequestParam(name = "exercise_id", required = false) Long exerciseId,
             @RequestParam(name = "page", defaultValue = "0") int page) throws BaseException {
-        return workoutApiService.history(userId, apiKey, exerciseId, page);
+        return workoutApiService.history(seqUserId, apiKey, exerciseId, page);
     }
 
     /**
      * 編集・再利用できる単位で実績を復元する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param apiKey
      *     外部APIキー
@@ -189,10 +189,10 @@ public class WorkoutApiController {
      */
     @GetMapping("/workouts/{id}")
     public String detail(
-            @PathVariable("seq_user_id") long userId,
+            @PathVariable("seq_user_id") long seqUserId,
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey,
             @PathVariable("id") long id) throws BaseException {
-        return workoutApiService.detail(userId, apiKey, id);
+        return workoutApiService.detail(seqUserId, apiKey, id);
     }
 
     /**

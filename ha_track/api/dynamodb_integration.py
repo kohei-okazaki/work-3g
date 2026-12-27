@@ -113,15 +113,15 @@ class HealthInfoDynamoDBIntegrationTest(APISimpleTestCase):
         self.assertEqual(401, response.status_code)
         self.assertEqual(Decimal("70.2"), self._read_item(103)["weight"])
 
-    def _read_item(self, user_id):
+    def _read_item(self, seq_user_id):
         return self.table.get_item(
-            Key={"seq_user_id": user_id, "created_at_epoch": 1733024096},
+            Key={"seq_user_id": seq_user_id, "created_at_epoch": 1733024096},
             ConsistentRead=True,
         ).get("Item")
 
-    def _payload(self, user_id):
+    def _payload(self, seq_user_id):
         return {
-            "seq_user_id": user_id,
+            "seq_user_id": seq_user_id,
             "health_infos": [
                 {
                     "seq_health_info_id": 200,

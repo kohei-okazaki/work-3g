@@ -12,7 +12,7 @@ public class Workout {
     /** 運動実績ID */
     private Long workoutId;
     /** 認証済みの利用者ID */
-    private final long userId;
+    private final long seqUserId;
     /** 実施日 */
     private final LocalDate date;
     /** 任意のメモ */
@@ -21,15 +21,15 @@ public class Workout {
     /**
      * 所有者と登録内容を保持する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param date
      *     実施日
      * @param memo
      *     任意のメモ
      */
-    public Workout(long userId, LocalDate date, String memo) {
-        this.userId = userId;
+    public Workout(long seqUserId, LocalDate date, String memo) {
+        this.seqUserId = seqUserId;
         this.date = date;
         this.memo = memo;
     }
@@ -48,8 +48,8 @@ public class Workout {
      *
      * @return 認証済みの利用者ID
      */
-    public long getUserId() {
-        return userId;
+    public long getSeqUserId() {
+        return seqUserId;
     }
 
     /**

@@ -51,7 +51,7 @@ public class WorkoutServiceTest {
         var definition = new ExerciseInputDefinition("STRENGTH", "腕立て", "胸", "BODYWEIGHT");
         when(catalog.insert(any())).thenAnswer(call -> {
             var row = call.<ExerciseMt>getArgument(0);
-            assertEquals(7L, row.getUserId());
+            assertEquals(7L, row.getSeqUserId());
             row.setExerciseId(15L);
             return 1;
         }).thenThrow(new DuplicateKeyException("duplicate"));

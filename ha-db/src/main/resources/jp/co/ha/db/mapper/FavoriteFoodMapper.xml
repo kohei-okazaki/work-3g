@@ -21,7 +21,7 @@
       VERSION_ID
     )
     VALUES (
-      #{userId},
+      #{seqUserId},
       #{foodNo},
       #{versionId}
     )
@@ -50,7 +50,7 @@
         ON C.VERSION_ID = F.VERSION_ID
         AND C.CATEGORY_CODE = F.CATEGORY_CODE
     WHERE
-      R.SEQ_USER_ID = #{userId}
+      R.SEQ_USER_ID = #{seqUserId}
     ORDER BY
       R.REG_DATE DESC,
       R.FOOD_NO ASC
@@ -61,7 +61,7 @@
   <delete id="delete">
     DELETE FROM FAVORITE_FOOD
     WHERE
-      SEQ_USER_ID = #{userId}
+      SEQ_USER_ID = #{seqUserId}
       AND FOOD_NO = #{foodNo}
   </delete>
 

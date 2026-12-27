@@ -50,7 +50,7 @@ public class DashboardAuthenticationTest {
      *     パスワードのハッシュ化または応答の処理に失敗した場合
      */
     @Test
-    void storesAuthenticatedUserIdAndRedirectsToTop() throws Exception {
+    void storesAuthenticatedSeqUserIdAndRedirectsToTop() throws Exception {
         DashboardUserInfo user = new DashboardUserInfo();
         user.setSeqUserId(42L);
         user.setMailAddress("member@example.test");

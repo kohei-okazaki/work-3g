@@ -1,8 +1,8 @@
 # 食品と栄養管理APIの共通仕様
 
-**食品の照会・換算と食事・よく利用する食品の管理は実装済み。期間集計、目標は実装予定。** ・ [要件 API-FR-007〜009](../../01_requirements/02_api/要件定義書.md) ・ [全操作](../機能一覧.md#食品と栄養管理の一般api) ・ [画面との共通業務](../../02_basic-design/07_common/食品と栄養管理.md)
+**食品の照会・換算、食事・よく利用する食品の管理、期間集計と目標管理を実装済み。** ・ [要件 API-FR-007〜009](../../01_requirements/02_api/要件定義書.md) ・ [全操作](../機能一覧.md#食品と栄養管理の一般api) ・ [画面との共通業務](../../02_basic-design/07_common/食品と栄養管理.md)
 
-[OpenAPI](../02_api/openapi.yaml) は [食品の契約テスト](../../../../ha-api/src/test/java/jp/co/ha/api/food/controller/FoodApiControllerTest.java)の5操作と[食事の契約テスト](../../../../ha-api/src/test/java/jp/co/ha/api/food/controller/MealApiControllerTest.java)の9操作を対象とする。[FoodApiService](../../../../ha-api/src/main/java/jp/co/ha/api/food/service/FoodApiService.java) は認可後に項目を検証し、共通の食品照会を呼び出す。未定義・重複項目、文字列で渡した重量、余分な JSON は受け付けない。`ha-dashboard` のログインセッションを一般 API の認証には使わない。
+[OpenAPI](../02_api/openapi.yaml) は [食品の契約テスト](../../../../ha-api/src/test/java/jp/co/ha/api/food/controller/FoodApiControllerTest.java)の5操作と[食事の契約テスト](../../../../ha-api/src/test/java/jp/co/ha/api/food/controller/MealApiControllerTest.java)の9操作、[期間集計・目標の契約テスト](../../../../ha-api/src/test/java/jp/co/ha/api/food/controller/NutritionApiControllerTest.java)の3操作を対象とする。[FoodApiService](../../../../ha-api/src/main/java/jp/co/ha/api/food/service/FoodApiService.java) は認可後に項目を検証し、共通の食品照会を呼び出す。未定義・重複項目、文字列で渡した重量、余分な JSON は受け付けない。`ha-dashboard` のログインセッションを一般 API の認証には使わない。
 
 ## 受付と認可
 
@@ -18,7 +18,7 @@
 
 | 条件 | 応答 |
 | --- | --- |
-| 正常 | HTTP 200、`{"result":"0","data":{}}` の `data` に各設計書の結果を格納。削除・解除は `{"result":"0"}`。 |
+| 正常 | HTTP 200、`{"result":"0","data":{}}` の `data` に各設計書の結果を格納。食事削除・よく利用する食品の解除は `{"result":"0"}`。摂取目標の全解除は適用開始日と解除後の4項目を返す。 |
 | 認証・許可・入力違反、対象なし、他人、削除済み | HTTP 400、`{"result":"1","error":{"code":"CW0017","detail":"利用権限または入力内容を確認してください。"}}`。副作用なし。 |
 | マスタ未公開 | 認証成功後、公開版を必要とする操作だけ HTTP 400 と上記形式で `error.reason = NOT_PUBLISHED`。履歴・集計は保存値を使える。 |
 | 公開版変更・本人の更新競合 | HTTP 400、同じ形式に `error.reason = VERSION_CHANGED` または `STALE_MEAL` を追加。再取得し、確認するまで書き込まない。 |
@@ -35,6 +35,8 @@
 | `nutrients[]` | 各成分の `code, name, unit, scale, value, status, note_mark, energy_used`。`value` は指定した基準または重量での未丸め値、数値なしは NULL。[状態と採用列](./食品成分表の取込仕様.md#数値と記号)を維持する。 |
 | `meal` | `meal_id, revision, date, meal_type, memo, items[], totals[], sources[]`。明細は `detail_id, food, weight_g, nutrients[]`。`revision` は保存ごとに増える正整数。 |
 | `totals[]` | 成分別の `code, name, unit, scale, total, status, known_count, item_count, flags[]`。`status` は [集計状態](./栄養成分の換算と集計.md#不明な成分を含む場合)。`flags` に推定・微量・欠損等の元の状態を重複なく返す。`total` は未丸めの合計または既知分、数値なしは NULL。 |
+| 期間・日別の `totals[]` | 上記に `average, goal, difference, achievement_rate` を追加。[記録日と有効目標](./栄養成分の換算と集計.md#日付と目標)に従い、差分は摂取量から目標を引く。 |
+| `pfc` | 期間・日別の `protein_pct, fat_pct, carbohydrate_pct, reason`。[算出不可の理由](./栄養成分の換算と集計.md#pfcと摂取カロリー)を区別する。 |
 | `goals` | `energy_kcal, protein_g, fat_g, carbohydrate_g`。[目標の単位と範囲](./栄養成分の換算と集計.md#日付と目標)を適用。未設定は NULL。 |
 
 `value` と `total` は再検算用の未丸め値を返し、`scale` で画面表示の桁を伝える。期間集計の平均・差分は成分の表示桁、達成率・PFC 比率は小数1桁で確定する。画面の表示値も共通業務で求める。

@@ -1,8 +1,6 @@
 package jp.co.ha.api.food.service;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,7 +17,6 @@ import jp.co.ha.business.food.dto.MealRecord.Input;
 import jp.co.ha.business.food.dto.MealRecord.Selection;
 import jp.co.ha.business.food.service.MealService;
 import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.db.dto.FoodVersionInfo;
 
 /**
  * 栄養操作の認可後に食事の要求を検証し、公開する項目だけを応答に含める。
@@ -52,7 +49,7 @@ public class MealApiService {
     /**
      * 食事履歴一覧取得の認可と入出力を処理する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param apiKey
      *     本人の外部キー
@@ -64,11 +61,12 @@ public class MealApiService {
      *     利用が許可されない場合
      * @return 一般APIの正常応答
      */
-    public String history(long userId, String apiKey, MultiValueMap<String, String> query,
+    public String history(long seqUserId, String apiKey, MultiValueMap<String, String> query,
             byte[] body) throws BaseException {
-        foodApiService.authorize(userId, apiKey, query, Set.of("from", "to", "meal_type", "page"));
+        foodApiService.authorize(seqUserId, apiKey, query, Set.of("from", "to", "meal_type", "page"));
         require(body == null);
-        var result = mealService.history(userId, date(query.getFirst("from")), date(query.getFirst("to")),
+        var result = mealService.history(seqUserId, foodApiService.date(query.getFirst("from")),
+                foodApiService.date(query.getFirst("to")),
                 query.getFirst("meal_type"), page(query));
         return foodApiService.success(Map.of("items", result.items().stream().map(item -> meal(item, false)).toList(),
                 "page", result.page(), "has_next", result.hasNext()));
@@ -77,7 +75,7 @@ public class MealApiService {
     /**
      * 食事登録の認可と入出力を処理する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param apiKey
      *     本人の外部キー
@@ -91,17 +89,17 @@ public class MealApiService {
      *     利用が許可されない場合
      * @return 一般APIの正常応答
      */
-    public String create(long userId, String apiKey, MultiValueMap<String, String> query,
+    public String create(long seqUserId, String apiKey, MultiValueMap<String, String> query,
             String contentType, byte[] body) throws BaseException {
-        foodApiService.authorize(userId, apiKey, query, Set.of());
+        foodApiService.authorize(seqUserId, apiKey, query, Set.of());
         var fields = fields(foodApiService.read(contentType, body, Object.class), "date", "meal_type", "memo", "items");
-        return foodApiService.success(mealService.create(userId, input(fields, false)));
+        return foodApiService.success(mealService.create(seqUserId, input(fields, false)));
     }
 
     /**
      * 食事詳細取得の認可と入出力を処理する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param apiKey
      *     本人の外部キー
@@ -115,17 +113,17 @@ public class MealApiService {
      *     利用が許可されない場合
      * @return 一般APIの正常応答
      */
-    public String detail(long userId, String apiKey, MultiValueMap<String, String> query,
+    public String detail(long seqUserId, String apiKey, MultiValueMap<String, String> query,
             long mealId, byte[] body) throws BaseException {
-        foodApiService.authorize(userId, apiKey, query, Set.of());
+        foodApiService.authorize(seqUserId, apiKey, query, Set.of());
         require(body == null);
-        return foodApiService.success(meal(mealService.detail(userId, mealId), true));
+        return foodApiService.success(meal(mealService.detail(seqUserId, mealId), true));
     }
 
     /**
      * 食事更新の認可と入出力を処理する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param apiKey
      *     本人の外部キー
@@ -141,18 +139,18 @@ public class MealApiService {
      *     利用が許可されない場合
      * @return 一般APIの正常応答
      */
-    public String update(long userId, String apiKey, MultiValueMap<String, String> query,
+    public String update(long seqUserId, String apiKey, MultiValueMap<String, String> query,
             long mealId, String contentType, byte[] body) throws BaseException {
-        foodApiService.authorize(userId, apiKey, query, Set.of());
+        foodApiService.authorize(seqUserId, apiKey, query, Set.of());
         var fields = fields(foodApiService.read(contentType, body, Object.class),
                 "revision", "date", "meal_type", "memo", "items");
-        return foodApiService.success(mealService.update(userId, mealId, id(fields.get("revision")), input(fields, true)));
+        return foodApiService.success(mealService.update(seqUserId, mealId, id(fields.get("revision")), input(fields, true)));
     }
 
     /**
      * 食事削除の認可と入出力を処理する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param apiKey
      *     本人の外部キー
@@ -166,18 +164,18 @@ public class MealApiService {
      *     利用が許可されない場合
      * @return 一般APIの正常応答
      */
-    public String delete(long userId, String apiKey, MultiValueMap<String, String> query,
+    public String delete(long seqUserId, String apiKey, MultiValueMap<String, String> query,
             long mealId, byte[] body) throws BaseException {
-        foodApiService.authorize(userId, apiKey, query, Set.of("revision"));
+        foodApiService.authorize(seqUserId, apiKey, query, Set.of("revision"));
         require(body == null);
-        mealService.delete(userId, mealId, Long.parseLong(foodApiService.digits(query, "revision")));
+        mealService.delete(seqUserId, mealId, Long.parseLong(foodApiService.digits(query, "revision")));
         return DELETED;
     }
 
     /**
      * 食事再利用の認可と入出力を処理する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param apiKey
      *     本人の外部キー
@@ -193,19 +191,20 @@ public class MealApiService {
      *     利用が許可されない場合
      * @return 一般APIの正常応答
      */
-    public String reuse(long userId, String apiKey, MultiValueMap<String, String> query,
+    public String reuse(long seqUserId, String apiKey, MultiValueMap<String, String> query,
             long mealId, String contentType, byte[] body) throws BaseException {
-        foodApiService.authorize(userId, apiKey, query, Set.of());
+        foodApiService.authorize(seqUserId, apiKey, query, Set.of());
         var fields = fields(foodApiService.read(contentType, body, Object.class), "date", "meal_type");
-        var draft = mealService.reuse(userId, mealId, date(fields.get("date")), text(fields.get("meal_type")));
+        var draft = mealService.reuse(seqUserId, mealId, foodApiService.date(fields.get("date")),
+                text(fields.get("meal_type")));
         return foodApiService.success(Map.of("date", draft.date(), "meal_type", draft.mealType(),
-                "source", calculated(draft.source()), "items", draft.items().stream().map(this::candidate).toList()));
+                "source", foodApiService.calculated(draft.source()), "items", draft.items().stream().map(this::candidate).toList()));
     }
 
     /**
      * よく利用する食品一覧取得の認可と入出力を処理する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param apiKey
      *     本人の外部キー
@@ -217,11 +216,11 @@ public class MealApiService {
      *     利用が許可されない場合
      * @return 一般APIの正常応答
      */
-    public String favorites(long userId, String apiKey, MultiValueMap<String, String> query,
+    public String favorites(long seqUserId, String apiKey, MultiValueMap<String, String> query,
             byte[] body) throws BaseException {
-        foodApiService.authorize(userId, apiKey, query, Set.of("page"));
+        foodApiService.authorize(seqUserId, apiKey, query, Set.of("page"));
         require(body == null);
-        var result = mealService.favorites(userId, page(query));
+        var result = mealService.favorites(seqUserId, page(query));
         return foodApiService.success(Map.of("source", foodApiService.source(result.source()),
                 "items", result.items().stream().map(this::favorite).toList(),
                 "page", result.page(), "has_next", result.hasNext()));
@@ -230,7 +229,7 @@ public class MealApiService {
     /**
      * よく利用する食品登録の認可と入出力を処理する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param apiKey
      *     本人の外部キー
@@ -246,18 +245,18 @@ public class MealApiService {
      *     利用が許可されない場合
      * @return 一般APIの正常応答
      */
-    public String register(long userId, String apiKey, MultiValueMap<String, String> query,
+    public String register(long seqUserId, String apiKey, MultiValueMap<String, String> query,
             String foodNo, String contentType, byte[] body) throws BaseException {
-        foodApiService.authorize(userId, apiKey, query, Set.of());
+        foodApiService.authorize(seqUserId, apiKey, query, Set.of());
         var fields = fields(foodApiService.read(contentType, body, Object.class), "version_id");
-        mealService.register(userId, foodNo, id(fields.get("version_id")));
+        mealService.register(seqUserId, foodNo, id(fields.get("version_id")));
         return foodApiService.success(Map.of("food_no", foodNo, "registered", true));
     }
 
     /**
      * よく利用する食品解除の認可と入出力を処理する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param apiKey
      *     本人の外部キー
@@ -271,11 +270,11 @@ public class MealApiService {
      *     利用が許可されない場合
      * @return 一般APIの正常応答
      */
-    public String unregister(long userId, String apiKey, MultiValueMap<String, String> query,
+    public String unregister(long seqUserId, String apiKey, MultiValueMap<String, String> query,
             String foodNo, byte[] body) throws BaseException {
-        foodApiService.authorize(userId, apiKey, query, Set.of());
+        foodApiService.authorize(seqUserId, apiKey, query, Set.of());
         require(body == null);
-        mealService.unregister(userId, foodNo);
+        mealService.unregister(seqUserId, foodNo);
         return DELETED;
     }
 
@@ -295,7 +294,7 @@ public class MealApiService {
         data.put("date", meal.date());
         data.put("meal_type", meal.mealType());
         data.put("totals", meal.totals());
-        data.put("sources", meal.sources().stream().map(this::calculated).toList());
+        data.put("sources", meal.sources().stream().map(foodApiService::calculated).toList());
         if (full) {
             data.put("memo", meal.memo());
             data.put("items", meal.items());
@@ -303,19 +302,6 @@ public class MealApiService {
             data.put("food_names", meal.items().stream().map(item -> item.food().foodName()).toList());
         }
         return data;
-    }
-
-    /**
-     * 重量換算の出典を示す。
-     *
-     * @param version
-     *     参照版
-     * @return 出典
-     */
-    private Map<String, Object> calculated(FoodVersionInfo version) {
-        var source = foodApiService.source(version);
-        source.put("calculated", true);
-        return source;
     }
 
     /**
@@ -372,7 +358,7 @@ public class MealApiService {
         if (!(fields.get("items") instanceof List<?> items)) {
             throw new FoodSelectionException(FoodSelectionException.Reason.INVALID);
         }
-        return new Input(date(fields.get("date")), text(fields.get("meal_type")),
+        return new Input(foodApiService.date(fields.get("date")), text(fields.get("meal_type")),
                 fields.containsKey("memo") ? text(fields.get("memo")) : null,
                 items.stream().map(item -> selection(item, editing)).toList());
     }
@@ -439,25 +425,6 @@ public class MealApiService {
     private String text(Object value) {
         require(value instanceof String);
         return (String) value;
-    }
-
-    /**
-     * 日付の形式と実在性を確認する。
-     *
-     * @param value
-     *     日付文字列
-     * @return 暦日
-     * @throws FoodSelectionException
-     *     実在しない日付の場合
-     */
-    private LocalDate date(Object value) {
-        try {
-            String date = text(value);
-            require(date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"));
-            return LocalDate.parse(date);
-        } catch (DateTimeParseException e) {
-            throw new FoodSelectionException(FoodSelectionException.Reason.INVALID);
-        }
     }
 
     /**

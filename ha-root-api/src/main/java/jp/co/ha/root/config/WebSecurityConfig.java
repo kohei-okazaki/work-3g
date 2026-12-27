@@ -115,7 +115,7 @@ public class WebSecurityConfig {
                                 "/api/root/inquiry/notice", "/api/root/job").hasAuthority("01")
                         .requestMatchers(HttpMethod.POST, "/api/root/news", "/api/root/note")
                         .hasAuthority("02")
-                        .requestMatchers(HttpMethod.PUT, "/api/root/dashboard_user/{id}",
+                        .requestMatchers(HttpMethod.PUT, "/api/root/dashboard_user/{seq_user_id}",
                                 "/api/root/healthinfo/{id}",
                                 "/api/root/news/{id}", "/api/root/note/{id}", "/api/root/inquiry/{id}")
                         .hasAuthority("02")

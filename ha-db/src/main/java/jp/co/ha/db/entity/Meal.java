@@ -12,7 +12,7 @@ public class Meal {
     /** 食事ID */
     private Long mealId;
     /** 認証済みの一般利用者ID */
-    private final long userId;
+    private final long seqUserId;
     /** 食事日 */
     private final LocalDate date;
     /** 食事区分 */
@@ -27,7 +27,7 @@ public class Meal {
      *
      * @param mealId
      *     食事ID
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param date
      *     食事日
@@ -38,9 +38,9 @@ public class Meal {
      * @param revision
      *     更新世代
      */
-    public Meal(Long mealId, long userId, LocalDate date, String mealType, String memo, long revision) {
+    public Meal(Long mealId, long seqUserId, LocalDate date, String mealType, String memo, long revision) {
         this.mealId = mealId;
-        this.userId = userId;
+        this.seqUserId = seqUserId;
         this.date = date;
         this.mealType = mealType;
         this.memo = memo;
@@ -71,8 +71,8 @@ public class Meal {
      *
      * @return 認証済みの一般利用者ID
      */
-    public long getUserId() {
-        return userId;
+    public long getSeqUserId() {
+        return seqUserId;
     }
 
     /**

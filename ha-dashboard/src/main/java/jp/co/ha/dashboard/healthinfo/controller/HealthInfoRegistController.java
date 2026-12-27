@@ -102,7 +102,7 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
                 .orElseThrow(() -> new BusinessException(ILLEGAL_ACCESS_ERROR,
                         "不正リクエストエラーです"));
 
-        healthInfoRegistService.complete(healthInfoForm, DashboardAuthInfo.requireUserId(request), model);
+        healthInfoRegistService.complete(healthInfoForm, DashboardAuthInfo.requireSeqUserId(request), model);
 
         // CSVダウンロード時の健康情報IDの取得のため改めてsessionに設定
         sessionComponent.setValue(request.getSession(), "healthInfoForm",
@@ -126,7 +126,7 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
     public ModelAndView excelDownload(HttpServletRequest request) throws BaseException {
 
         // 本人の登録結果を取得
-        Long seqUserId = DashboardAuthInfo.requireUserId(request);
+        Long seqUserId = DashboardAuthInfo.requireSeqUserId(request);
         HealthInfoForm healthInfoForm = sessionComponent
                 .getValue(request.getSession(), "healthInfoForm", HealthInfoForm.class)
                 .orElseThrow(() -> new BusinessException(ILLEGAL_ACCESS_ERROR,
@@ -155,7 +155,7 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
             throws BaseException {
 
         // 本人の登録結果を取得
-        Long seqUserId = DashboardAuthInfo.requireUserId(request);
+        Long seqUserId = DashboardAuthInfo.requireSeqUserId(request);
         HealthInfoForm healthInfoForm = sessionComponent
                 .getValue(request.getSession(), "healthInfoForm", HealthInfoForm.class)
                 .orElseThrow(() -> new BusinessException(ILLEGAL_ACCESS_ERROR,

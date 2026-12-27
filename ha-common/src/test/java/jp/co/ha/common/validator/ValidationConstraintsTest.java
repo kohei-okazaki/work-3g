@@ -95,7 +95,7 @@ public class ValidationConstraintsTest {
                     new ValidateError("zCode", "入力必須", "\u3000"),
                     new ValidateError("zCode", "書式 {regixPattern}", "\u3000"),
                     new ValidateError("aText", "長さが不正", "xyz"),
-                    new ValidateError("userId", "IDが必須", "")), result.getErrorList());
+                    new ValidateError("seqUserId", "IDが必須", "")), result.getErrorList());
         }
     }
 
@@ -122,7 +122,7 @@ public class ValidationConstraintsTest {
     public static class ParentInputs {
         /** 未設定の利用者識別子。 */
         @NotNull(message = "IDが必須")
-        private Long userId;
+        private Long seqUserId;
     }
 
     /**

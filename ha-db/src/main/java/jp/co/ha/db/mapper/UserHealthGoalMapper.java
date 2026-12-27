@@ -36,5 +36,5 @@ public interface UserHealthGoalMapper {
      *     ユーザID
      * @return 検索結果。該当しない場合はnull
      */
-    UserHealthGoal findActiveByUserId(@Param("seqUserId") Long seqUserId);
+    UserHealthGoal findActiveBySeqUserId(@Param("seqUserId") Long seqUserId);
 }

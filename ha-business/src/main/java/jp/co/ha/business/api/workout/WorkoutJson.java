@@ -19,7 +19,8 @@ public final class WorkoutJson {
             .propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
             .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
             .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
-            .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
+                    DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
             .build();
 
     /** 変換処理だけを提供する。 */
@@ -46,7 +47,7 @@ public final class WorkoutJson {
                 throw new WorkoutException("記録内容を入力してください。");
             }
             return value;
-        } catch (JacksonException invalid) {
+        } catch (@SuppressWarnings("unused") JacksonException e) {
             throw new WorkoutException("日付、数値、入力項目の形式を確認してください。");
         }
     }

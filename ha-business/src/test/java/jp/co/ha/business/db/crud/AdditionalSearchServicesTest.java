@@ -388,7 +388,7 @@ public class AdditionalSearchServicesTest {
      * ファイル設定が存在しない場合に空の結果を返し、検索にユーザIDを使うことを検証する。
      */
     @Test
-    void readsFileSettingsByUserId() {
+    void readsFileSettingsBySeqUserId() {
         HealthInfoFileSettingMapper mapper = mock(HealthInfoFileSettingMapper.class);
         HealthInfoFileSettingSearchService service = new HealthInfoFileSettingSearchService(
                 mapper);
@@ -419,12 +419,12 @@ public class AdditionalSearchServicesTest {
         UserHealthGoalMapper mapper = mock(UserHealthGoalMapper.class);
         UserHealthGoalSelectService service = new UserHealthGoalSelectService(mapper);
         UserHealthGoal goal = new UserHealthGoal();
-        when(mapper.findActiveByUserId(42L))
+        when(mapper.findActiveBySeqUserId(42L))
                 .thenReturn(goal);
 
         assertEquals(Optional.of(goal), service.findEnableById(42L));
 
-        verify(mapper).findActiveByUserId(42L);
+        verify(mapper).findActiveBySeqUserId(42L);
     }
 
     /**

@@ -19,3 +19,18 @@
 - 新しい機能パッケージと画面ディレクトリには表の形式を使う。既存の機能別配置、共通 CRUD、テーブル別 Mapper の規約を優先する。[Vue](vue.md) の変数・関数やテストにも同じ業務用語を使う。
 - 利用者を一括して Account と呼ばない。共通処理では権限、認証情報、送信要求などの対象を示す。AWS Account ID、Spring Security の `isAccountNonLocked`、アイコン名など外部固有の識別子はそのまま使う。
 - 明示的な仕様変更がない限り、既存の URL、JSON キー、エラーコード、外部設定、保存済み識別子は互換性を保つ。`@JsonProperty("user")` と `dashboardUserResponse` のように境界で対応付ける。テンプレートと公開 URL、定数名と外部値を別々に検証する。
+
+## 一般利用者 ID
+
+`DASHBOARD_USER_INFO.SEQ_USER_ID` と同じ意味の識別子は、他テーブルの所有者や管理画面の操作対象でも次の名称を使う。管理者のログイン ID や別の主キーは対象外。テスト、コメント、設計例にも適用する。
+
+| 対象 | 名前 |
+| --- | --- |
+| Java のフィールド、変数、引数、record、Map のプロパティ | `seqUserId`、`getSeqUserId()`、`setSeqUserId()`。定数は `SEQ_USER_ID` |
+| メソッド名と Mapper の SQL ID | `findActiveBySeqUserId` など、識別子部分を `SeqUserId` とする |
+| MyBatis | `@Param("seqUserId") Long seqUserId`、`#{seqUserId}`、`property="seqUserId"` |
+| SQL 列と別名 | `seq_user_id`。既存の大文字表記は `SEQ_USER_ID` |
+| API のパス・クエリ・リクエスト・レスポンス、Python の引数・変数・辞書キー | `seq_user_id` |
+| JavaScript・TypeScript の内部変数、Thymeleaf・FreeMarker | `seqUserId` |
+
+同じスコープで値を区別するときは `rawSeqUserId`、`recoverySeqUserId` のように役割を添える。改名時は Mapper XML、文字列キー、テンプレート、呼び出し側と API 契約を合わせて確認する。

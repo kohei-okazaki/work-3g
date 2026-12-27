@@ -97,7 +97,7 @@ public class RecoveryMailDeliveryService {
             String title = "パスワード再設定"
                     + DateTimeUtil.toString(delivery.issuedAt(), YYYYMMDD_NOSEP);
             result = ses.sendDashboardUserRecoveryMail(delivery.address(), title,
-                    Map.of("url", url, "seq_user_id", Long.toString(delivery.userId()),
+                    Map.of("url", url, "seq_user_id", Long.toString(delivery.seqUserId()),
                             "token", delivery.token()));
         }
         logger.info("event=account_recovery_mail result=" + result.name());

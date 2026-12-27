@@ -65,6 +65,16 @@ public class FoodMigrationTest {
             assertEquals(1, meals.migrate().migrationsExecuted);
             meals.validate();
             assertEquals(0, meals.migrate().migrationsExecuted);
+            var goals = Flyway.configure().dataSource(source).target("1.0.14").load();
+            assertEquals(1, goals.migrate().migrationsExecuted);
+            goals.validate();
+            assertEquals(0, goals.migrate().migrationsExecuted);
+            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM NUTRITION_GOAL", Integer.class));
+            jdbc.update("INSERT INTO NUTRITION_GOAL (SEQ_USER_ID, EFFECTIVE_FROM) VALUES (71, '2024-01-01')");
+            for (String value : java.util.List.of("ENERGY_KCAL = 0", "PROTEIN_G = 0", "FAT_G = -1", "CARBOHYDRATE_G = 0")) {
+                assertThrows(org.springframework.dao.DataAccessException.class, () -> jdbc.update(
+                        "UPDATE NUTRITION_GOAL SET " + value + " WHERE SEQ_USER_ID = 71"));
+            }
             assertEquals(4, jdbc.queryForObject("""
                     SELECT COUNT(*) FROM information_schema.TABLES
                     WHERE TABLE_SCHEMA = DATABASE()

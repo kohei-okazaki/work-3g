@@ -31,7 +31,7 @@
     FROM
       DASHBOARD_USER_INFO
     WHERE
-      SEQ_USER_ID = #{userId}
+      SEQ_USER_ID = #{seqUserId}
       AND DELETE_FLAG = FALSE
   </insert>
 
@@ -44,7 +44,7 @@
         ON U.SEQ_USER_ID = K.SEQ_USER_ID
         AND U.RECOVERY_VERSION = K.RECOVERY_VERSION
     WHERE
-      K.SEQ_USER_ID = #{userId}
+      K.SEQ_USER_ID = #{seqUserId}
       AND U.DELETE_FLAG = FALSE
       AND K.EXTERNAL_KEY = TRUE
       AND K.WORKOUT_ALLOWED = TRUE
@@ -60,7 +60,7 @@
         ON U.SEQ_USER_ID = K.SEQ_USER_ID
         AND U.RECOVERY_VERSION = K.RECOVERY_VERSION
     WHERE
-      K.SEQ_USER_ID = #{userId}
+      K.SEQ_USER_ID = #{seqUserId}
       AND U.DELETE_FLAG = FALSE
       AND K.EXTERNAL_KEY = TRUE
       AND K.NUTRITION_ALLOWED = TRUE
@@ -68,7 +68,7 @@
   </select>
 
   <sql id="activeOwner">
-    SEQ_USER_ID = #{userId}
+    SEQ_USER_ID = #{seqUserId}
     AND EXPIRES_AT &gt; UTC_TIMESTAMP(6)
     AND RECOVERY_VERSION = (
       SELECT
@@ -76,7 +76,7 @@
       FROM
         DASHBOARD_USER_INFO
       WHERE
-        SEQ_USER_ID = #{userId}
+        SEQ_USER_ID = #{seqUserId}
         AND DELETE_FLAG = FALSE
     )
   </sql>
@@ -95,7 +95,7 @@
     DELETE FROM
       HEALTH_API_KEY
     WHERE
-      SEQ_USER_ID = #{userId}
+      SEQ_USER_ID = #{seqUserId}
       AND EXTERNAL_KEY = TRUE
   </delete>
 

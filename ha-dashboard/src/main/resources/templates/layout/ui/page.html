@@ -7,7 +7,7 @@
   <link rel="icon" th:href="@{/static/image/favicon.png}">
   <th:block th:replace="~{layout/assets :: ui}"></th:block>
 </head>
-<body x-data="dialogs" class="flex min-h-dvh flex-col text-ink wrap-anywhere" th:with="userId=${session['seqUserId']},
+<body x-data="dialogs" class="flex min-h-dvh flex-col text-ink wrap-anywhere" th:with="seqUserId=${session['seqUserId']},
       sectionUrl=${#lists.isEmpty(breadcrumbList) ? '' : breadcrumbList[#lists.size(breadcrumbList) > 1 ? 1 : 0].url}"
       th:classappend="${sectionUrl == '/top'} ? 'ui-home bg-surface' : 'bg-mist'">
   <a href="#main" tabindex="0" class="ui-link sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-10 focus:bg-panel focus:p-3">本文へ移動</a>
@@ -25,16 +25,16 @@
 
 <header th:fragment="siteHeader(actions)" class="border-b border-line bg-panel">
   <div class="mx-auto flex flex-wrap items-center justify-between gap-2"
-       th:classappend="${userId == null} ? 'w-full max-w-6xl px-4 py-3 sm:px-8 sm:py-4' : 'ui-wrap min-h-16 lg:min-h-19'">
-    <a id="appTitle" th:href="${userId == null} ? @{/login} : @{/top}"
+       th:classappend="${seqUserId == null} ? 'w-full max-w-6xl px-4 py-3 sm:px-8 sm:py-4' : 'ui-wrap min-h-16 lg:min-h-19'">
+    <a id="appTitle" th:href="${seqUserId == null} ? @{/login} : @{/top}"
        class="flex min-h-11 items-center gap-2 text-sm font-bold min-[375px]:text-base min-[375px]:tracking-wide sm:text-xl">
-      <svg aria-hidden="true" class="text-brand" th:classappend="${userId == null} ? 'size-9 sm:size-10' : 'size-8 sm:size-9'" viewBox="0 0 40 40" fill="currentColor">
+      <svg aria-hidden="true" class="text-brand" th:classappend="${seqUserId == null} ? 'size-9 sm:size-10' : 'size-8 sm:size-9'" viewBox="0 0 40 40" fill="currentColor">
         <path d="M20 37C16 34 1 24 1 14A10.5 10.5 0 0 1 20 8a10.5 10.5 0 0 1 19 6c0 10-15 20-19 23Z"/>
         <path d="M6 20h8l4-9 5 16 3-7h8" fill="none" class="stroke-panel" stroke-width="2.6" stroke-linejoin="round"/>
       </svg>
       <span th:text="#{healthInfoAppName}"></span>
     </a>
-    <nav th:if="${userId != null}" aria-label="主要機能" class="hidden self-stretch lg:flex lg:gap-7">
+    <nav th:if="${seqUserId != null}" aria-label="主要機能" class="hidden self-stretch lg:flex lg:gap-7">
       <a th:href="@{/top}" class="ui-tab" th:attr="aria-current=${sectionUrl == '/top'} ? 'page'">
         <span data-lucide="house"></span>ホーム
       </a>
@@ -55,7 +55,7 @@
   </div>
 </header>
 
-<nav th:fragment="navigation" th:if="${userId != null}" aria-label="メイン" class="flex items-center min-[375px]:gap-2">
+<nav th:fragment="navigation" th:if="${seqUserId != null}" aria-label="メイン" class="flex items-center min-[375px]:gap-2">
   <a th:href="@{/news/list}" class="ui-icon" aria-label="お知らせ" th:attr="aria-current=${sectionUrl == '/news/list'} ? 'page'">
     <span data-lucide="bell"></span>
   </a>
@@ -89,7 +89,7 @@
         </div>
       </div>
       <form th:action="@{/logout}" method="post" class="flex flex-wrap items-center justify-between gap-2">
-        <span class="ui-note" th:text="|ユーザID : ${userId}|"></span>
+        <span class="ui-note" th:text="|ユーザID : ${seqUserId}|"></span>
         <button class="ui-nav" type="submit"><span data-lucide="log-out"></span>ログアウト</button>
       </form>
     </div>
@@ -111,8 +111,8 @@
 
 <footer th:fragment="siteFooter" class="pb-4 text-sm text-muted"
         th:classappend="${sectionUrl != '/top'} ? 'border-t border-line bg-panel pt-4'">
-  <div class="mx-auto flex flex-wrap items-center justify-between gap-2" th:classappend="${userId == null} ? 'max-w-6xl px-4 sm:px-8' : 'ui-wrap'">
-    <nav th:if="${userId != null}" aria-label="フッター" class="flex flex-wrap">
+  <div class="mx-auto flex flex-wrap items-center justify-between gap-2" th:classappend="${seqUserId == null} ? 'max-w-6xl px-4 sm:px-8' : 'ui-wrap'">
+    <nav th:if="${seqUserId != null}" aria-label="フッター" class="flex flex-wrap">
       <a class="ui-nav" th:href="@{/top}"><span data-lucide="house"></span>ホーム</a>
       <a class="ui-nav" th:href="@{/healthinfofile/input}"><span data-lucide="upload"></span>CSV で一括登録</a>
       <a class="ui-nav" th:href="@{/news/list}"><span data-lucide="bell"></span>お知らせ</a>

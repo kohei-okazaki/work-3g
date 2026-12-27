@@ -40,7 +40,7 @@
       MEMO
     )
     VALUES (
-      #{userId},
+      #{seqUserId},
       #{date},
       #{memo}
     )
@@ -54,7 +54,7 @@
       MEMO = #{memo},
       UPDATE_DATE = CURRENT_TIMESTAMP(6)
     WHERE
-      SEQ_USER_ID = #{userId}
+      SEQ_USER_ID = #{seqUserId}
       AND SEQ_WORKOUT_ID = #{workoutId}
       AND DELETE_FLAG = FALSE
   </update>
@@ -65,7 +65,7 @@
     SET
       DELETE_FLAG = TRUE
     WHERE
-      SEQ_USER_ID = #{userId}
+      SEQ_USER_ID = #{seqUserId}
       AND SEQ_WORKOUT_ID = #{id}
       AND DELETE_FLAG = FALSE
   </update>
@@ -86,7 +86,7 @@
         FROM
           WORKOUT W
         WHERE
-          W.SEQ_USER_ID = #{userId}
+          W.SEQ_USER_ID = #{seqUserId}
           AND W.DELETE_FLAG = FALSE
           <if test="exerciseId != null">
             AND EXISTS (
@@ -154,7 +154,7 @@
         ON S.SEQ_WORKOUT_ID = D.SEQ_WORKOUT_ID
         AND S.EXERCISE_NO = D.EXERCISE_NO
     WHERE
-      W.SEQ_USER_ID = #{userId}
+      W.SEQ_USER_ID = #{seqUserId}
       AND W.DELETE_FLAG = FALSE
       <choose>
         <when test="workoutId != null">

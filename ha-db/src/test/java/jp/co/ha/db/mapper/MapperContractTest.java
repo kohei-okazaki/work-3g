@@ -185,7 +185,7 @@ public class MapperContractTest {
             assertEquals(42L, method.equals("insert") ? values.getFirst() : values.getLast());
         }
         var login = configuration.getMappedStatement(namespace + "findLoginVersion").getBoundSql(null);
-        assertEquals(List.of("userId", "passwordHash", "encryptedAddress"),
+        assertEquals(List.of("seqUserId", "passwordHash", "encryptedAddress"),
                 login.getParameterMappings().stream().map(ParameterMapping::getProperty).toList());
         var patch = configuration.getMappedStatement(namespace + "updateByPrimaryKeySelective").getBoundSql(user);
         assertEquals("UPDATE DASHBOARD_USER_INFO SET RECOVERY_VERSION = RECOVERY_VERSION + CASE WHEN "
@@ -212,7 +212,7 @@ public class MapperContractTest {
 
     /** ファイル設定の主キー検索がユーザIDだけをバインドすることを確認する。 */
     @Test
-    void bindsFileSettingUserId() {
+    void bindsFileSettingSeqUserId() {
         var configuration = new Configuration();
         configuration.addMapper(HealthInfoFileSettingMapper.class);
         var key = Map.of("seqUserId", 42L);
@@ -230,7 +230,7 @@ public class MapperContractTest {
         configuration.addMapper(HealthApiKeyMapper.class);
         String prefix = HealthApiKeyMapper.class.getName() + ".";
         for (boolean external : List.of(true, false)) {
-            var parameters = Map.of("digest", new byte[32], "userId", 4L, "external", external,
+            var parameters = Map.of("digest", new byte[32], "seqUserId", 4L, "external", external,
                     "workoutAllowed", external, "nutritionAllowed", external);
             var insert = configuration.getMappedStatement(prefix + "insert").getBoundSql(parameters);
             assertTrue(insert.getSql().contains(external ? "INTERVAL 90 DAY" : "INTERVAL 60 SECOND"));
@@ -244,13 +244,13 @@ public class MapperContractTest {
             assertTrue(sql.contains("U.RECOVERY_VERSION = K.RECOVERY_VERSION"));
             assertTrue(sql.contains("K.EXPIRES_AT > UTC_TIMESTAMP(6)"));
             assertTrue(sql.contains("U.DELETE_FLAG = FALSE"));
-            assertEquals(List.of("digest", "workoutAllowed", "nutritionAllowed", "userId"),
+            assertEquals(List.of("digest", "workoutAllowed", "nutritionAllowed", "seqUserId"),
                     insert.getParameterMappings().stream()
                     .map(ParameterMapping::getProperty).toList());
             var consume = configuration.getMappedStatement(prefix + "consumeRegistration").getBoundSql(parameters);
             assertTrue(consume.getSql().contains("EXTERNAL_KEY IS NULL"));
             assertTrue(consume.getSql().contains("EXPIRES_AT > UTC_TIMESTAMP(6)"));
-            assertEquals(List.of("digest", "userId", "userId"), consume.getParameterMappings().stream()
+            assertEquals(List.of("digest", "seqUserId", "seqUserId"), consume.getParameterMappings().stream()
                     .map(ParameterMapping::getProperty).toList());
         }
     }
@@ -315,9 +315,9 @@ public class MapperContractTest {
                         "SEQ_HEALTH_INFO_ID", "seqHealthInfoId",
                         Set.of("insert", "updateByPrimaryKeySelective", "selectByHealthInfoRegDate",
                                 "selectDailyHealthInfoCounts", "findActiveInPeriod", "countActiveInPeriod",
-                                "findActiveByIdAndUser", "countActive", "findActiveByUserId",
+                                "findActiveByIdAndUser", "countActive", "findActiveBySeqUserId",
                                 "findDailyMeasurements", "countActiveRegisteredBetween",
-                                "findLatestActiveByUserId", "findPreviousActiveByUserId", "findActiveDetail",
+                                "findLatestActiveBySeqUserId", "findPreviousActiveBySeqUserId", "findActiveDetail",
                                 "findActiveDetails")),
                 arguments(InquiryManagementMapper.class, InquiryManagement.class,
                         "SEQ_INQUIRY_MNG_ID", "seqInquiryMngId",
@@ -352,7 +352,7 @@ public class MapperContractTest {
                         Set.of("insert")),
                 arguments(UserHealthGoalMapper.class, UserHealthGoal.class,
                         "SEQ_HEALTH_GOAL_ID", "seqHealthGoalId",
-                        Set.of("insert", "updateByPrimaryKey", "findActiveByUserId")),
+                        Set.of("insert", "updateByPrimaryKey", "findActiveBySeqUserId")),
                 arguments(DashboardUserInfoMapper.class, DashboardUserInfo.class,
                         "SEQ_USER_ID", "seqUserId",
                         Set.of("insert", "updateByPrimaryKeySelective", "updateByPrimaryKey",

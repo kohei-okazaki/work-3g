@@ -399,7 +399,7 @@
       DASHBOARD_USER_INFO
     WHERE
       DELETE_FLAG = FALSE
-      AND SEQ_USER_ID = #{userId}
+      AND SEQ_USER_ID = #{seqUserId}
   </select>
 
   <select id="lockActiveDashboardUser" resultMap="dashboardUserRecoveryInfo">
@@ -411,7 +411,7 @@
       DASHBOARD_USER_INFO
     WHERE
       DELETE_FLAG = FALSE
-      AND SEQ_USER_ID = #{userId}
+      AND SEQ_USER_ID = #{seqUserId}
     FOR UPDATE
   </select>
 
@@ -421,7 +421,7 @@
     FROM
       DASHBOARD_USER_INFO
     WHERE
-      SEQ_USER_ID = #{userId}
+      SEQ_USER_ID = #{seqUserId}
       AND DELETE_FLAG = FALSE
       AND CAST(PASSWORD AS BINARY(255)) = CAST(#{passwordHash} AS BINARY(255))
       AND CAST(MAIL_ADDRESS AS BINARY(512)) = CAST(#{encryptedAddress} AS BINARY(512))
@@ -433,7 +433,7 @@
     FROM
       DASHBOARD_USER_INFO
     WHERE
-      SEQ_USER_ID = #{userId}
+      SEQ_USER_ID = #{seqUserId}
       AND DELETE_FLAG = FALSE
   </select>
 
@@ -445,7 +445,7 @@
       RECOVERY_VERSION = RECOVERY_VERSION + 1,
       UPDATE_DATE = CURRENT_TIMESTAMP
     WHERE
-      SEQ_USER_ID = #{userId}
+      SEQ_USER_ID = #{seqUserId}
       AND RECOVERY_VERSION = #{version}
       AND DELETE_FLAG = FALSE
   </update>

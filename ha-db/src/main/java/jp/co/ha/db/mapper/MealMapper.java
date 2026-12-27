@@ -26,18 +26,18 @@ public interface MealMapper {
     /**
      * 本人の未削除の食事を取得する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param mealId
      *     食事ID
      * @return 食事。対象外はnull
      */
-    Meal find(@Param("userId") long userId, @Param("mealId") long mealId);
+    Meal find(@Param("seqUserId") long seqUserId, @Param("mealId") long mealId);
 
     /**
      * 期間内の食事を親単位で取得する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param from
      *     開始日
@@ -51,7 +51,7 @@ public interface MealMapper {
      *     取得上限
      * @return 取得結果
      */
-    List<Meal> history(@Param("userId") long userId, @Param("from") LocalDate from, @Param("to") LocalDate to,
+    List<Meal> history(@Param("seqUserId") long seqUserId, @Param("from") LocalDate from, @Param("to") LocalDate to,
             @Param("mealType") String mealType, @Param("offset") long offset, @Param("limit") int limit);
 
     /**
@@ -66,7 +66,7 @@ public interface MealMapper {
     /**
      * 同一世代の食事を論理削除する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param mealId
      *     食事ID
@@ -74,5 +74,5 @@ public interface MealMapper {
      *     更新世代
      * @return 処理件数
      */
-    int delete(@Param("userId") long userId, @Param("mealId") long mealId, @Param("revision") long revision);
+    int delete(@Param("seqUserId") long seqUserId, @Param("mealId") long mealId, @Param("revision") long revision);
 }

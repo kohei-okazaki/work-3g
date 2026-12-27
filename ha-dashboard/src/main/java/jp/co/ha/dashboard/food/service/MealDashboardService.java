@@ -67,7 +67,7 @@ public class MealDashboardService {
     /**
      * 入力を他のタブや利用者の操作から分け、確認済みの値だけを保存に使う。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param id
      *     画面ごとに発行する照合用ID
@@ -77,7 +77,7 @@ public class MealDashboardService {
      *     確認済みの入力。未確認ならnull
      * @version 1.0.0
      */
-    private record Draft(long userId, String id, MealForm form, Input confirmed) implements Serializable {
+    private record Draft(long seqUserId, String id, MealForm form, Input confirmed) implements Serializable {
 
         /**
          * セッションの文字列表現には入力値や識別子を含めない。
@@ -93,14 +93,14 @@ public class MealDashboardService {
     /**
      * 本人の食事を指定の期間・区分で読み、削除で空になった末尾ページを戻す。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param params
      *     画面の入力
      * @param model
      *     画面表示用データ
      */
-    public void history(long userId, Map<String, String> params, Model model) {
+    public void history(long seqUserId, Map<String, String> params, Model model) {
         common(model);
         String from = params.getOrDefault("from", params.getOrDefault("date", today()));
         String to = params.getOrDefault("to", from);
@@ -110,10 +110,10 @@ public class MealDashboardService {
         model.addAttribute("type", type);
         try {
             int page = Integer.parseInt(params.getOrDefault("page", "0"));
-            var history = mealService.history(userId, LocalDate.parse(from), LocalDate.parse(to),
+            var history = mealService.history(seqUserId, LocalDate.parse(from), LocalDate.parse(to),
                     type.isEmpty() ? null : type, page);
             if (page > 0 && history.items().isEmpty() && model.containsAttribute("deleted")) {
-                history = mealService.history(userId, LocalDate.parse(from), LocalDate.parse(to),
+                history = mealService.history(seqUserId, LocalDate.parse(from), LocalDate.parse(to),
                         type.isEmpty() ? null : type, page - 1);
             }
             model.addAttribute("history", history);
@@ -127,7 +127,7 @@ public class MealDashboardService {
     /**
      * 新規・本人の履歴・本人の下書きから入力を開始する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param params
      *     画面の入力
@@ -136,11 +136,11 @@ public class MealDashboardService {
      * @param model
      *     画面表示用データ
      */
-    public void input(long userId, Map<String, String> params, HttpSession session, Model model) {
+    public void input(long seqUserId, Map<String, String> params, HttpSession session, Model model) {
         common(model);
         try {
-            var form = params.containsKey("draft") ? draft(userId, params, session).form() : start(userId, params);
-            render(userId, form, false, session, model);
+            var form = params.containsKey("draft") ? draft(seqUserId, params, session).form() : start(seqUserId, params);
+            render(seqUserId, form, false, session, model);
         } catch (FoodSelectionException | NumberFormatException | DateTimeParseException e) {
             model.addAttribute("problem", "対象の食事を開けません。履歴から操作し直してください。");
         } catch (DataAccessException | TransactionException e) {
@@ -151,7 +151,7 @@ public class MealDashboardService {
     /**
      * 食品検索の往復、明細操作、よく利用する食品の変更と確認を扱う。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param action
      *     選択した操作
@@ -163,18 +163,18 @@ public class MealDashboardService {
      *     画面表示用データ
      * @return 検索へ進む場合だけ遷移先
      */
-    public String edit(long userId, String action, Map<String, String> params, HttpSession session, Model model) {
+    public String edit(long seqUserId, String action, Map<String, String> params, HttpSession session, Model model) {
         MealForm form = null;
         try {
             boolean pick = "pick".equals(action);
-            form = pick && !params.containsKey("draft") ? start(userId, Map.of()) : draft(userId, params, session).form();
+            form = pick && !params.containsKey("draft") ? start(seqUserId, Map.of()) : draft(seqUserId, params, session).form();
             if (!pick) {
                 form = entered(form, params);
             }
             if ("search".equals(action)) {
-                return "/foods?draft=" + keep(userId, session, form, null);
+                return "/foods?draft=" + keep(seqUserId, session, form, null);
             }
-            form = change(userId, form, action, params, model);
+            form = change(seqUserId, form, action, params, model);
         } catch (FoodSelectionException | NumberFormatException | IndexOutOfBoundsException e) {
             model.addAttribute("problem", message(e));
         } catch (DataAccessException | TransactionException e) {
@@ -182,7 +182,7 @@ public class MealDashboardService {
         }
         common(model);
         if (form != null) {
-            render(userId, form, "confirm".equals(action), session, model);
+            render(seqUserId, form, "confirm".equals(action), session, model);
         }
         return null;
     }
@@ -190,7 +190,7 @@ public class MealDashboardService {
     /**
      * セッション内の確認済み入力だけを確定する。失敗した場合は入力に戻す。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param params
      *     画面の入力
@@ -200,10 +200,10 @@ public class MealDashboardService {
      *     画面間の案内
      * @return 本人の履歴または再確認先
      */
-    public String save(long userId, Map<String, String> params, HttpSession session, RedirectAttributes flash) {
+    public String save(long seqUserId, Map<String, String> params, HttpSession session, RedirectAttributes flash) {
         Draft draft;
         try {
-            draft = draft(userId, params, session);
+            draft = draft(seqUserId, params, session);
             if (draft.confirmed() == null) {
                 throw new FoodSelectionException(FoodSelectionException.Reason.INVALID);
             }
@@ -214,23 +214,23 @@ public class MealDashboardService {
         var form = draft.form();
         try {
             if (form.mealId() == null) {
-                mealService.create(userId, draft.confirmed());
+                mealService.create(seqUserId, draft.confirmed());
             } else {
-                mealService.update(userId, form.mealId(), form.revision(), draft.confirmed());
+                mealService.update(seqUserId, form.mealId(), form.revision(), draft.confirmed());
             }
             session.removeAttribute(DRAFT);
             flash.addFlashAttribute("notice", "食事を保存しました。");
             return form.mealId() == null ? "/meals?date=" + draft.confirmed().date() : form.back();
         } catch (FoodSelectionException | DataAccessException | TransactionException e) {
             flash.addFlashAttribute("problem", message(e));
-            return "/meals/input?draft=" + keep(userId, session, form, null);
+            return "/meals/input?draft=" + keep(seqUserId, session, form, null);
         }
     }
 
     /**
      * 削除後は同じ期間と区分を再取得する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param params
      *     画面の入力
@@ -238,10 +238,10 @@ public class MealDashboardService {
      *     画面間の案内
      * @return 履歴の復帰先
      */
-    public String delete(long userId, Map<String, String> params, RedirectAttributes flash) {
+    public String delete(long seqUserId, Map<String, String> params, RedirectAttributes flash) {
         try {
             String redirect = back(params);
-            mealService.delete(userId, Long.parseLong(params.get("mealId")), Long.parseLong(params.get("revision")));
+            mealService.delete(seqUserId, Long.parseLong(params.get("mealId")), Long.parseLong(params.get("revision")));
             flash.addFlashAttribute("deleted", true);
             flash.addFlashAttribute("notice", "食事を削除しました。");
             return redirect;
@@ -255,15 +255,15 @@ public class MealDashboardService {
     /**
      * 元の食事を上書きする編集と、別の食事にする再利用を分ける。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param params
      *     画面の入力
      * @return 初期値
      */
-    private MealForm start(long userId, Map<String, String> params) {
+    private MealForm start(long seqUserId, Map<String, String> params) {
         if (params.containsKey("edit")) {
-            var meal = mealService.detail(userId, Long.parseLong(params.get("edit")));
+            var meal = mealService.detail(seqUserId, Long.parseLong(params.get("edit")));
             var rows = meal.items().stream().map(item -> row(item.detailId(), item.food(),
                     item.weightG().toPlainString(), null)).toList();
             return new MealForm(meal.mealId(), meal.revision(), meal.date().toString(), meal.mealType(),
@@ -271,7 +271,7 @@ public class MealDashboardService {
         }
         if (params.containsKey("reuse")) {
             long id = Long.parseLong(params.get("reuse"));
-            var draft = mealService.reuseToday(userId, id);
+            var draft = mealService.reuseToday(seqUserId, id);
             var rows = new ArrayList<Row>();
             for (var candidate : draft.items()) {
                 String previous = candidate.previousName() + "（版ID " + candidate.previousVersionId() + "）"
@@ -308,7 +308,7 @@ public class MealDashboardService {
     /**
      * 入力中の明細をサーバーで保持した並びで操作する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param form
      *     入力内容
@@ -322,7 +322,7 @@ public class MealDashboardService {
      * @throws FoodSelectionException
      *     操作または対象が無効な場合
      */
-    private MealForm change(long userId, MealForm form, String action, Map<String, String> params, Model model) {
+    private MealForm change(long seqUserId, MealForm form, String action, Map<String, String> params, Model model) {
         var rows = new ArrayList<>(form.rows());
         int index = Integer.parseInt(params.getOrDefault("index", "0"));
         int page = form.favoritePage();
@@ -341,12 +341,12 @@ public class MealDashboardService {
             case "down" -> Collections.swap(rows, index, index + 1);
             case "favorite" -> {
                 var row = rows.get(index);
-                mealService.register(userId, row.foodNo(), row.versionId());
+                mealService.register(seqUserId, row.foodNo(), row.versionId());
                 model.addAttribute("notice", "よく利用する食品に登録しました。");
                 page = 0;
             }
             case "unregister" -> {
-                mealService.unregister(userId, params.get("food_no"));
+                mealService.unregister(seqUserId, params.get("food_no"));
                 model.addAttribute("notice", "よく利用する食品から解除しました。");
                 page = 0;
             }
@@ -363,7 +363,7 @@ public class MealDashboardService {
     /**
      * 重量や版が無効な場合は確定させず、修正できる状態で明細を表示する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param form
      *     編集中の内容
@@ -374,12 +374,12 @@ public class MealDashboardService {
      * @param model
      *     画面表示用データ
      */
-    private void render(long userId, MealForm form, boolean confirm, HttpSession session, Model model) {
+    private void render(long seqUserId, MealForm form, boolean confirm, HttpSession session, Model model) {
         Input confirmed = null;
         try {
             var input = validate(form, confirm, model);
             if (input != null) {
-                var preview = mealService.preview(userId, form.mealId(), form.revision(), input);
+                var preview = mealService.preview(seqUserId, form.mealId(), form.revision(), input);
                 model.addAttribute("preview", preview);
                 if (confirm && !model.containsAttribute("problem")) {
                     confirmed = input;
@@ -388,17 +388,17 @@ public class MealDashboardService {
         } catch (FoodSelectionException e) {
             model.addAttribute("problem", message(e));
             if (e.reason() == FoodSelectionException.Reason.VERSION_CHANGED) {
-                form = refresh(userId, form, model);
+                form = refresh(seqUserId, form, model);
             }
         } catch (DataAccessException | TransactionException e) {
             model.addAttribute("problem", RETRY);
         }
-        model.addAttribute("draft", keep(userId, session, form, confirmed));
+        model.addAttribute("draft", keep(seqUserId, session, form, confirmed));
         model.addAttribute("form", form);
         model.addAttribute("confirm", confirmed != null);
         if (confirmed == null) {
             try {
-                model.addAttribute("favorites", mealService.favorites(userId, form.favoritePage()));
+                model.addAttribute("favorites", mealService.favorites(seqUserId, form.favoritePage()));
             } catch (FoodSelectionException | DataAccessException | TransactionException e) {
                 model.addAttribute("favoriteProblem", message(e));
             }
@@ -408,7 +408,7 @@ public class MealDashboardService {
     /**
      * 新規選択分を新しい公開版に引き直し、廃止分を利用者が外すまで保持する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param form
      *     切替前の入力
@@ -416,7 +416,7 @@ public class MealDashboardService {
      *     画面表示用データ
      * @return 再確認する入力
      */
-    private MealForm refresh(long userId, MealForm form, Model model) {
+    private MealForm refresh(long seqUserId, MealForm form, Model model) {
         try {
             var rows = new ArrayList<Row>();
             for (var item : form.rows()) {
@@ -435,7 +435,7 @@ public class MealDashboardService {
                     form.memo(), rows, form.back(), form.favoritePage());
             var input = validate(updated, false, model);
             if (input != null) {
-                model.addAttribute("preview", mealService.preview(userId, form.mealId(), form.revision(), input));
+                model.addAttribute("preview", mealService.preview(seqUserId, form.mealId(), form.revision(), input));
             }
             return updated;
         } catch (FoodSelectionException | DataAccessException | TransactionException e) {
@@ -516,7 +516,7 @@ public class MealDashboardService {
     /**
      * 現在の画面と本人に結び付いた入力だけを復元する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param params
      *     画面の入力
@@ -526,8 +526,8 @@ public class MealDashboardService {
      * @throws FoodSelectionException
      *     本人の最新の下書きと一致しない場合
      */
-    private Draft draft(long userId, Map<String, String> params, HttpSession session) {
-        if (session.getAttribute(DRAFT) instanceof Draft draft && draft.userId() == userId
+    private Draft draft(long seqUserId, Map<String, String> params, HttpSession session) {
+        if (session.getAttribute(DRAFT) instanceof Draft draft && draft.seqUserId() == seqUserId
                 && draft.id().equals(params.get("draft"))) {
             return draft;
         }
@@ -537,7 +537,7 @@ public class MealDashboardService {
     /**
      * 再表示のたびに前画面の識別子を失効させる。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param session
      *     ログインセッション
@@ -547,9 +547,9 @@ public class MealDashboardService {
      *     確定可能な値。修正中はnull
      * @return 新しい照合用ID
      */
-    private String keep(long userId, HttpSession session, MealForm form, Input confirmed) {
+    private String keep(long seqUserId, HttpSession session, MealForm form, Input confirmed) {
         String id = UUID.randomUUID().toString();
-        session.setAttribute(DRAFT, new Draft(userId, id, form, confirmed));
+        session.setAttribute(DRAFT, new Draft(seqUserId, id, form, confirmed));
         return id;
     }
 

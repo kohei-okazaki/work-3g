@@ -43,9 +43,9 @@ public class ActiveRecordMapperSqlTest {
     @Test
     void expiresRecoveryTokensOneHourAfterIssue() {
         var bound = sql(UserRecoveryTokenMapper.class, "insertToken", Map.of(
-                "userId", 42L, "digest", new byte[32], "issuedAt", LocalDateTime.of(2030, 1, 2, 12, 0),
+                "seqUserId", 42L, "digest", new byte[32], "issuedAt", LocalDateTime.of(2030, 1, 2, 12, 0),
                 "version", 2L, "addressFingerprint", "fingerprint"));
-        assertEquals(List.of("userId", "digest", "issuedAt", "version", "addressFingerprint"), parameters(bound));
+        assertEquals(List.of("seqUserId", "digest", "issuedAt", "version", "addressFingerprint"), parameters(bound));
         assertTrue(normalized(bound).contains("VALUES ( ?, ?, ?, TIMESTAMPADD(HOUR, 1, UTC_TIMESTAMP(6)),"));
     }
 
@@ -67,7 +67,7 @@ public class ActiveRecordMapperSqlTest {
                 "bodyFatPercentage", "muscleMass", "waistCircumference",
                 "baselineBodyFatPercentage", "baselineMuscleMass", "baselineWaistCircumference",
                 "deleteFlag", "regDate", "updateDate"), parameters(insert));
-        var latest = sql(HealthInfoMapper.class, "findActiveByUserId",
+        var latest = sql(HealthInfoMapper.class, "findActiveBySeqUserId",
                 Map.of("seqUserId", 1L, "option", new jp.co.ha.common.db.SelectOption.SelectOptionBuilder()
                         .limit(1).build()));
         assertTrue(normalized(latest).contains("WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = ?"));
@@ -134,7 +134,7 @@ public class ActiveRecordMapperSqlTest {
         var locked = sql(DashboardUserInfoMapper.class, "lockActiveDashboardUser", 1L);
         assertTrue(normalized(read).endsWith("WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = ?"));
         assertEquals(normalized(read) + " FOR UPDATE", normalized(locked));
-        assertEquals(List.of("userId"), parameters(locked));
+        assertEquals(List.of("seqUserId"), parameters(locked));
     }
 
     /**

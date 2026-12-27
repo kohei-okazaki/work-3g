@@ -269,7 +269,7 @@
       </if>
   </select>
 
-  <select id="findActiveByUserId" resultMap="BaseResultMap">
+  <select id="findActiveBySeqUserId" resultMap="BaseResultMap">
     SELECT
       SEQ_HEALTH_INFO_ID,
       SEQ_USER_ID,
@@ -298,7 +298,7 @@
       #{option.limit}
   </select>
 
-  <select id="findLatestActiveByUserId" resultMap="BaseResultMap">
+  <select id="findLatestActiveBySeqUserId" resultMap="BaseResultMap">
     SELECT
       SEQ_HEALTH_INFO_ID,
       SEQ_USER_ID,
@@ -325,7 +325,7 @@
       1
   </select>
 
-  <select id="findPreviousActiveByUserId" resultMap="BaseResultMap">
+  <select id="findPreviousActiveBySeqUserId" resultMap="BaseResultMap">
     SELECT
       SEQ_HEALTH_INFO_ID,
       SEQ_USER_ID,

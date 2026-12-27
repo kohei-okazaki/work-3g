@@ -64,7 +64,7 @@
       SEQ_HEALTH_GOAL_ID = #{seqHealthGoalId,jdbcType=BIGINT}
   </update>
 
-  <select id="findActiveByUserId" resultMap="BaseResultMap">
+  <select id="findActiveBySeqUserId" resultMap="BaseResultMap">
     SELECT
       SEQ_HEALTH_GOAL_ID,
       SEQ_USER_ID,

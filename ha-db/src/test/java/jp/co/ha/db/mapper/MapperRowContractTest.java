@@ -144,7 +144,7 @@ public class MapperRowContractTest {
                 arguments(RootUserNoteInfoMapper.class, "findActiveById", new RootUserNoteInfo()),
                 arguments(DashboardUserInfoMapper.class, "findActiveById", new DashboardUserInfo()),
                 arguments(DashboardUserInfoMapper.class, "findActiveDetail", new CompositeUser()),
-                arguments(UserHealthGoalMapper.class, "findActiveByUserId", new UserHealthGoal()),
+                arguments(UserHealthGoalMapper.class, "findActiveBySeqUserId", new UserHealthGoal()),
                 arguments(UserRecoveryTokenMapper.class, "findActiveByUserAndToken", new UserRecoveryToken()));
     }
 

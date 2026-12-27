@@ -10,7 +10,7 @@ public class ExerciseMt {
     /** 運動種目ID */
     private Long exerciseId;
     /** 認証済みの利用者ID */
-    private final long userId;
+    private final long seqUserId;
     /** 運動分類コード */
     private final String category;
     /** 器具を含む種目名 */
@@ -23,7 +23,7 @@ public class ExerciseMt {
     /**
      * 所有者と登録内容を保持する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param category
      *     運動分類コード
@@ -34,8 +34,8 @@ public class ExerciseMt {
      * @param recordType
      *     記録方法
      */
-    public ExerciseMt(long userId, String category, String name, String bodyPart, String recordType) {
-        this.userId = userId;
+    public ExerciseMt(long seqUserId, String category, String name, String bodyPart, String recordType) {
+        this.seqUserId = seqUserId;
         this.category = category;
         this.name = name;
         this.bodyPart = bodyPart;
@@ -56,8 +56,8 @@ public class ExerciseMt {
      *
      * @return 認証済みの利用者ID
      */
-    public long getUserId() {
-        return userId;
+    public long getSeqUserId() {
+        return seqUserId;
     }
 
     /**

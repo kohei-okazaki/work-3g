@@ -221,7 +221,8 @@ public class MealApiControllerTest {
                 INPUT.replace("2024-", "24-"), INPUT.replace("150.1", "\"150.1\""), INPUT.replace("\"01001\"", "10001"),
                 INPUT.replace("150.1", "2,\"weight_g\":1"), INPUT.replace(":5,", ":5.2,"),
                 INPUT.replace(ITEM, ITEM + ",\"total\":0"), INPUT.replace(ITEM, ITEM + ",\"detail_id\":null"),
-                INPUT.replace(HEADER, HEADER + ",\"user_id\":1"), INPUT.replace(HEADER, HEADER + ",\"totals\":[]"),
+                INPUT.replace(HEADER, HEADER + ",\"user_id\":1"),
+                INPUT.replace(HEADER, HEADER + ",\"seq_user_id\":1"), INPUT.replace(HEADER, HEADER + ",\"totals\":[]"),
                 INPUT.replace("{" + ITEM + "}", "null"))) {
             mvc.perform(post(MEALS, 7).header("Api-Key", KEY).contentType(MediaType.APPLICATION_JSON).content(body))
                     .andExpect(status().isBadRequest()).andExpect(contract.matches(MEALS));

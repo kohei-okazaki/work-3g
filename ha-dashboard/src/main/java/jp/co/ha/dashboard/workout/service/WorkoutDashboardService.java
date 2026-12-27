@@ -38,7 +38,7 @@ public class WorkoutDashboardService {
     /**
      * 履歴と種目の候補を用意する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param exerciseId
      *     運動種目ID
@@ -47,17 +47,17 @@ public class WorkoutDashboardService {
      * @param model
      *     表示用データ
      */
-    public void history(long userId, Long exerciseId, int page, Model model) {
-        model.addAttribute("catalog", workoutService.exercises(userId));
+    public void history(long seqUserId, Long exerciseId, int page, Model model) {
+        model.addAttribute("catalog", workoutService.exercises(seqUserId));
         model.addAttribute("selected", exerciseId);
         model.addAttribute("page", page);
-        model.addAttribute("result", workoutService.history(userId, exerciseId, page));
+        model.addAttribute("result", workoutService.history(seqUserId, exerciseId, page));
     }
 
     /**
      * 新規・編集・再利用の初期値を設定する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param training
      *     筋トレから入力を開始する場合はtrue
@@ -68,8 +68,8 @@ public class WorkoutDashboardService {
      * @param model
      *     表示用データ
      */
-    public void form(long userId, boolean training, Long editId, Long copyId, Model model) {
-        var catalog = workoutService.exercises(userId);
+    public void form(long seqUserId, boolean training, Long editId, Long copyId, Model model) {
+        var catalog = workoutService.exercises(seqUserId);
         model.addAttribute("catalog", catalog);
         model.addAttribute("parts", WorkoutValidator.BODY_PARTS);
         model.addAttribute("training", training);
@@ -78,7 +78,7 @@ public class WorkoutDashboardService {
         model.addAttribute("today", today);
         Long source = editId == null ? copyId : editId;
         if (source != null) {
-            var original = workoutService.detail(userId, source).workout();
+            var original = workoutService.detail(seqUserId, source).workout();
             model.addAttribute("initial", WorkoutJson.write(original));
             model.addAttribute("date", editId == null ? today : original.date());
             model.addAttribute("memo", original.memo());
@@ -90,35 +90,35 @@ public class WorkoutDashboardService {
     /**
      * 所有者を限定して実績と種目名を表示する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param id
      *     対象の実績ID
      * @param model
      *     表示用データ
      */
-    public void detail(long userId, long id, Model model) {
-        var record = workoutService.detail(userId, id);
+    public void detail(long seqUserId, long id, Model model) {
+        var record = workoutService.detail(seqUserId, id);
         model.addAttribute("record", record);
-        model.addAttribute("catalog", workoutService.exercises(userId).stream()
+        model.addAttribute("catalog", workoutService.exercises(seqUserId).stream()
                 .collect(Collectors.toMap(ExerciseDefinition::exerciseId, Function.identity())));
     }
 
     /**
      * 選択した種目の直近の実施内容だけを取得する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param exerciseId
      *     運動種目ID
      * @return 前回の実施日と明細を含むJSON
      */
-    public String previous(long userId, Long exerciseId) {
-        var rows = workoutService.history(userId, exerciseId, 0).history();
+    public String previous(long seqUserId, Long exerciseId) {
+        var rows = workoutService.history(seqUserId, exerciseId, 0).history();
         if (rows.isEmpty()) {
             return "{}";
         }
-        var workout = workoutService.detail(userId, rows.getFirst().workoutId()).workout();
+        var workout = workoutService.detail(seqUserId, rows.getFirst().workoutId()).workout();
         var entries = workout.exercises().stream().filter(entry -> entry.exerciseId().equals(exerciseId)).toList();
         return WorkoutJson.write(Map.of("date", workout.date(), "exercises", entries));
     }
@@ -126,7 +126,7 @@ public class WorkoutDashboardService {
     /**
      * 本人の新規登録または編集を共通業務層に依頼する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param editId
      *     編集する実績ID。新規時は未指定
@@ -134,44 +134,44 @@ public class WorkoutDashboardService {
      *     入力したJSON本文
      * @return 保存した実績ID
      */
-    public long save(long userId, Long editId, byte[] body) {
+    public long save(long seqUserId, Long editId, byte[] body) {
         var input = WorkoutJson.read(body, WorkoutInput.class);
         if (editId == null) {
-            return workoutService.register(userId, input);
+            return workoutService.register(seqUserId, input);
         }
-        workoutService.update(userId, editId, input);
+        workoutService.update(seqUserId, editId, input);
         return editId;
     }
 
     /**
      * 本人専用の種目を追加する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param body
      *     入力したJSON本文
      * @return 追加した種目ID
      */
-    public long addExercise(long userId, byte[] body) {
-        return workoutService.addExercise(userId, WorkoutJson.read(body, ExerciseInputDefinition.class));
+    public long addExercise(long seqUserId, byte[] body) {
+        return workoutService.addExercise(seqUserId, WorkoutJson.read(body, ExerciseInputDefinition.class));
     }
 
     /**
      * 本人の実績を履歴から削除する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param id
      *     対象の実績ID
      */
-    public void delete(long userId, long id) {
-        workoutService.delete(userId, id);
+    public void delete(long seqUserId, long id) {
+        workoutService.delete(seqUserId, id);
     }
 
     /**
      * 集計結果を用意し、表示する種目を一つに絞る。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param from
      *     初日
@@ -182,11 +182,11 @@ public class WorkoutDashboardService {
      * @param model
      *     表示用データ
      */
-    public void analysis(long userId, LocalDate from, LocalDate to, Long exerciseId, Model model) {
+    public void analysis(long seqUserId, LocalDate from, LocalDate to, Long exerciseId, Model model) {
         var today = DateTimeUtil.getSysDate().toLocalDate();
         var start = from == null ? today.minusDays(29) : from;
         var end = to == null ? today : to;
-        var report = workoutService.analyze(userId, start, end);
+        var report = workoutService.analyze(seqUserId, start, end);
         model.addAttribute("today", today);
         model.addAttribute("from", start);
         model.addAttribute("to", end);

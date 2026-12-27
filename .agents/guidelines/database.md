@@ -120,7 +120,7 @@
     MEMO
   )
   VALUES (
-    #{userId},
+    #{seqUserId},
     #{date},
     #{memo}
   )
@@ -134,7 +134,7 @@
     MEMO = #{memo},
     UPDATE_DATE = CURRENT_TIMESTAMP(6)
   WHERE
-    SEQ_USER_ID = #{userId}
+    SEQ_USER_ID = #{seqUserId}
     AND SEQ_WORKOUT_ID = #{workoutId}
     AND DELETE_FLAG = FALSE
 </update>

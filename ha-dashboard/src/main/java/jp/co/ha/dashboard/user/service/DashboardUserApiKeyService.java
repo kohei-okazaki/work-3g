@@ -40,19 +40,19 @@ public class DashboardUserApiKeyService {
      *     操作結果の表示先
      */
     public void update(DashboardAuthInfo principal, String currentPassword, String operation, Model model) {
-        long userId = principal.getSeqUserId();
+        long seqUserId = principal.getSeqUserId();
         long version = principal.getRecoveryVersion();
         boolean success = false;
         boolean both = "issueWithWorkoutAndNutrition".equals(operation);
         boolean workoutAllowed = both || "issueWithWorkout".equals(operation);
         boolean nutritionAllowed = both || "issueWithNutrition".equals(operation);
         if ("issue".equals(operation) || workoutAllowed || nutritionAllowed) {
-            var issued = healthApiKeyService.issueExternal(userId, version, currentPassword,
+            var issued = healthApiKeyService.issueExternal(seqUserId, version, currentPassword,
                     workoutAllowed, nutritionAllowed);
             issued.ifPresent(key -> model.addAttribute("issuedKey", key));
             success = issued.isPresent();
         } else if ("revoke".equals(operation)) {
-            success = healthApiKeyService.revokeExternal(userId, version, currentPassword);
+            success = healthApiKeyService.revokeExternal(seqUserId, version, currentPassword);
         }
         model.addAttribute("success", success);
     }

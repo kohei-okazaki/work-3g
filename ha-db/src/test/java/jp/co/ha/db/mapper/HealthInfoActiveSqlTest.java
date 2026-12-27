@@ -47,7 +47,7 @@ public class HealthInfoActiveSqlTest {
 
     /** 利用者を省略できる期間一覧と、利用者条件を常に必要とする期間件数の違いを検証する。 */
     @Test
-    void retainsOwnerFilterForPeriodCountEvenWithoutUserId() {
+    void retainsOwnerFilterForPeriodCountEvenWithoutSeqUserId() {
         var time = LocalDateTime.of(2026, 1, 1, 0, 0);
         var period = new HealthInfoPeriodCondition(null, time, time);
         var all = boundSql(HealthInfoMapper.class, "findActiveInPeriod", Map.of("period", period));

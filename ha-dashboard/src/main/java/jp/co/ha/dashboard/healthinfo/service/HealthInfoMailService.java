@@ -68,7 +68,7 @@ public class HealthInfoMailService {
         String titleText = "健康情報登録完了メール"
                 + DateTimeUtil.toString(DateTimeUtil.getSysDate(), YYYYMMDD_NOSEP);
         Map<String, String> bodyMap = new HashMap<>();
-        bodyMap.put("userId", seqUserId.toString());
+        bodyMap.put("seqUserId", seqUserId.toString());
         bodyMap.put("seqHealthInfoId",
                 apiResponse.getHealthInfo().getSeqHealthInfoId().toString());
         bodyMap.put("height", apiResponse.getHealthInfo().getHeight() + "cm");

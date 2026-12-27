@@ -16,7 +16,7 @@ import jp.co.ha.common.validator.PasswordPolicy;
 public final class DashboardUserPassword {
 
     /** 登録時は未採番、変更時は認証本人のID */
-    private final Long userId;
+    private final Long seqUserId;
     /** 確認後にパスワードが変わっていないか判定するための旧保存値 */
     @Mask
     private final String previous;
@@ -27,15 +27,15 @@ public final class DashboardUserPassword {
     /**
      * 確認画面に進めるパスワードだけを保持する。
      *
-     * @param userId
+     * @param seqUserId
      *     本人確認対象
      * @param previous
      *     本人確認に使用した保存値
      * @param encoded
      *     新しい保存値
      */
-    private DashboardUserPassword(Long userId, String previous, String encoded) {
-        this.userId = userId;
+    private DashboardUserPassword(Long seqUserId, String previous, String encoded) {
+        this.seqUserId = seqUserId;
         this.previous = previous;
         this.encoded = encoded;
     }
@@ -61,7 +61,7 @@ public final class DashboardUserPassword {
     /**
      * 本人確認に成功した場合だけ変更用の保存値を作成する。
      *
-     * @param userId
+     * @param seqUserId
      *     本人のID
      * @param stored
      *     DBの保存値
@@ -73,19 +73,19 @@ public final class DashboardUserPassword {
      *     共通エンコーダー
      * @return 確認結果。本人確認または入力検証に失敗した場合は空
      */
-    public static Optional<DashboardUserPassword> change(Long userId, String stored, String current,
+    public static Optional<DashboardUserPassword> change(Long seqUserId, String stored, String current,
             String password, PasswordEncoder encoder) {
-        if (userId == null || !PasswordPolicy.accepts(password)
+        if (seqUserId == null || !PasswordPolicy.accepts(password)
                 || !PasswordPolicy.canVerify(current) || !encoder.matches(current, stored)) {
             return Optional.empty();
         }
-        return Optional.of(new DashboardUserPassword(userId, stored, encoder.encode(password)));
+        return Optional.of(new DashboardUserPassword(seqUserId, stored, encoder.encode(password)));
     }
 
     /**
      * 確認時と同じ対象と保存値であることを確かめる。
      *
-     * @param target
+     * @param targetSeqUserId
      *     更新対象のID。登録時はnull
      * @param stored
      *     確定時の保存値。登録時はnull
@@ -93,8 +93,8 @@ public final class DashboardUserPassword {
      * @throws IllegalStateException
      *     確認後に認証情報が変わった場合
      */
-    public String forDashboardUser(Long target, String stored) {
-        if (!Objects.equals(userId, target) || !Objects.equals(previous, stored)) {
+    public String forDashboardUser(Long targetSeqUserId, String stored) {
+        if (!Objects.equals(seqUserId, targetSeqUserId) || !Objects.equals(previous, stored)) {
             throw new IllegalStateException("アカウントの確認をやり直してください");
         }
         return encoded;

@@ -6,7 +6,7 @@
   <main>
     <section class="ui-panel ui-form">
       <h1 class="ui-title">パスワード再設定内容の確認</h1>
-      <form th:action="@{/accountrecovery/complete/{id}(id=${recoveryUserId})}" method="post" class="grid gap-5">
+      <form th:action="@{/accountrecovery/complete/{id}(id=${recoverySeqUserId})}" method="post" class="grid gap-5">
         <input type="hidden" name="confirmationId" th:value="${confirmationId}">
         <table class="ui-table">
           <tbody>
@@ -16,7 +16,7 @@
         </table>
         <div class="ui-actions">
           <button th:replace="~{layout/ui/components :: submit('submit', '確 定')}"></button>
-          <a class="ui-button ui-secondary" th:href="@{/accountrecovery/edit/{id}(id=${recoveryUserId})}">戻 る</a>
+          <a class="ui-button ui-secondary" th:href="@{/accountrecovery/edit/{id}(id=${recoverySeqUserId})}">戻 る</a>
         </div>
       </form>
     </section>

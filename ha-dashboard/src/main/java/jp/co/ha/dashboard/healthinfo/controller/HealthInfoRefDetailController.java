@@ -75,7 +75,7 @@ public class HealthInfoRefDetailController implements BaseWebController {
                     "健康情報IDが数字以外です. 健康情報ID=" + seqHealthInfoId);
         }
 
-        Long seqUserId = DashboardAuthInfo.requireUserId(request);
+        Long seqUserId = DashboardAuthInfo.requireSeqUserId(request);
 
         HealthInfoRefDetailDto dto = new HealthInfoRefDetailDto();
         dto.setSeqHealthInfoId(Long.parseLong(seqHealthInfoId));

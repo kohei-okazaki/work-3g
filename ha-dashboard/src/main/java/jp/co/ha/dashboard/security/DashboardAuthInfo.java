@@ -85,7 +85,7 @@ public final class DashboardAuthInfo implements UserDetails {
      * @throws AccessDeniedException
      *     本人を特定できない場合
      */
-    public static Long requireUserId(HttpServletRequest request) {
+    public static Long requireSeqUserId(HttpServletRequest request) {
         if (request.getUserPrincipal() instanceof Authentication authentication
                 && authentication.isAuthenticated()
                 && authentication.getPrincipal() instanceof DashboardAuthInfo principal

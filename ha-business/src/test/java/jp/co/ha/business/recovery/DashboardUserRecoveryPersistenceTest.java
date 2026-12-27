@@ -365,7 +365,7 @@ public class DashboardUserRecoveryPersistenceTest {
             DashboardUserRecoveryService recovery, String address, long seqUserId) {
         queue.requestMail(address, address);
         Delivery delivery = queue.prepareNext().orElseThrow();
-        assertEquals(seqUserId, delivery.userId());
+        assertEquals(seqUserId, delivery.seqUserId());
         queue.finish(delivery, RecoveryDeliveryResult.ACCEPTED);
         return recovery.openLink(seqUserId, delivery.token());
     }
@@ -395,7 +395,7 @@ public class DashboardUserRecoveryPersistenceTest {
             gate.countDown();
             List<Boolean> results = List.of(resultA.get(15, TimeUnit.SECONDS), resultB.get(15, TimeUnit.SECONDS));
             assertEquals(1, results.stream().filter(Boolean::booleanValue).count());
-            String stored = password(jdbc, first.userId());
+            String stored = password(jdbc, first.seqUserId());
             assertTrue((results.getFirst() ? hashA : hashB).equals(stored));
             assertTrue(new PasswordConfig().passwordEncoder()
                     .matches(results.getFirst() ? "WorkerA12-テスト用入力" : "WorkerB12-テスト用入力", stored));

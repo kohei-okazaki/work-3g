@@ -22,7 +22,7 @@
       RECORD_TYPE
     )
     VALUES (
-      #{userId},
+      #{seqUserId},
       #{category},
       #{name},
       #{bodyPart},
@@ -44,7 +44,7 @@
         ON C.CATEGORY_CODE = E.CATEGORY_CODE
     WHERE
       E.SEQ_USER_ID IS NULL
-      OR E.SEQ_USER_ID = #{userId}
+      OR E.SEQ_USER_ID = #{seqUserId}
     ORDER BY
       E.SEQ_EXERCISE_ID
   </select>

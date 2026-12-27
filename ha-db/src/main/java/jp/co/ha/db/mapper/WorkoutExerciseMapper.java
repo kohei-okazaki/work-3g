@@ -22,11 +22,11 @@ public interface WorkoutExerciseMapper {
     /**
      * 更新時に本人の有効な実績から旧明細を取り除く。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param id
      *     対象の実績ID
      * @return 削除件数
      */
-    int deleteForUpdate(@Param("userId") long userId, @Param("id") long id);
+    int deleteForUpdate(@Param("seqUserId") long seqUserId, @Param("id") long id);
 }

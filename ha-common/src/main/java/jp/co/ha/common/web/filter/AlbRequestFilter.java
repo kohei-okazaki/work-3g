@@ -58,7 +58,8 @@ public class AlbRequestFilter extends OncePerRequestFilter {
      * @param healthPath
      *     ヘルスチェックのパス
      */
-    public AlbRequestFilter(String host, String[] subnets, int albPort, String healthPath) {
+    public AlbRequestFilter(String host, String[] subnets, int albPort,
+            String healthPath) {
         this.host = host;
         this.subnets = Arrays.stream(subnets).map(IpAddressMatcher::new).toList();
         this.albPort = albPort;
@@ -78,10 +79,12 @@ public class AlbRequestFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
+    protected void doFilterInternal(HttpServletRequest request,
+            HttpServletResponse response,
             FilterChain chain) throws ServletException, IOException {
         if ((albPort != 0 && request.getLocalPort() != albPort)
-                || ("GET".equals(request.getMethod()) && healthPath.equals(request.getRequestURI()))) {
+                || ("GET".equals(request.getMethod())
+                        && healthPath.equals(request.getRequestURI()))) {
             internalFilter.doFilter(request, response, chain);
             return;
         }
@@ -95,8 +98,10 @@ public class AlbRequestFilter extends OncePerRequestFilter {
         String last = clients.isEmpty() ? "" : clients.getLast();
         String address;
         try {
-            address = InetAddress.ofLiteral(last.substring(last.lastIndexOf(',') + 1).trim()).getHostAddress();
-        } catch (IllegalArgumentException e) {
+            address = InetAddress
+                    .ofLiteral(last.substring(last.lastIndexOf(',') + 1).trim())
+                    .getHostAddress();
+        } catch (@SuppressWarnings("unused") IllegalArgumentException e) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             return;
         }
@@ -109,7 +114,8 @@ public class AlbRequestFilter extends OncePerRequestFilter {
 
             @Override
             public Enumeration<String> getHeaders(String name) {
-                return CLIENTS.equalsIgnoreCase(name) ? Collections.enumeration(List.of(address))
+                return CLIENTS.equalsIgnoreCase(name)
+                        ? Collections.enumeration(List.of(address))
                         : super.getHeaders(name);
             }
         }, response, chain);
@@ -128,8 +134,10 @@ public class AlbRequestFilter extends OncePerRequestFilter {
                 && hosts.size() == 1 && (host.equalsIgnoreCase(hosts.getFirst())
                         || (host + ":443").equalsIgnoreCase(hosts.getFirst()))
                 && subnets.stream().anyMatch(subnet -> subnet.matches(request))
-                && Collections.list(request.getHeaders("X-Forwarded-Proto")).equals(List.of("https"))
-                && Collections.list(request.getHeaders("X-Forwarded-Port")).equals(List.of("443"))
+                && Collections.list(request.getHeaders("X-Forwarded-Proto"))
+                        .equals(List.of("https"))
+                && Collections.list(request.getHeaders("X-Forwarded-Port"))
+                        .equals(List.of("443"))
                 && request.getHeader("Forwarded") == null
                 && request.getHeader("X-Forwarded-Host") == null
                 && request.getHeader("X-Forwarded-Prefix") == null

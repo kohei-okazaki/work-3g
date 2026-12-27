@@ -53,7 +53,7 @@ public class HealthApiKeyService {
     /**
      * 本人確認後、既存の外部キーを置き換える。
      *
-     * @param userId
+     * @param seqUserId
      *     認証本人のID
      * @param version
      *     ログイン時の認証世代
@@ -68,14 +68,14 @@ public class HealthApiKeyService {
      *     発行したキーを保存できなかった場合
      */
     @Transactional
-    public Optional<String> issueExternal(long userId, long version, String currentPassword,
+    public Optional<String> issueExternal(long seqUserId, long version, String currentPassword,
             boolean workoutAllowed, boolean nutritionAllowed) {
-        if (!verifyOwner(userId, version, currentPassword)) {
+        if (!verifyOwner(seqUserId, version, currentPassword)) {
             return Optional.empty();
         }
-        healthApiKeyMapper.revokeExternal(userId);
+        healthApiKeyMapper.revokeExternal(seqUserId);
         String key = generate();
-        if (healthApiKeyMapper.insert(userId, HealthApiKeyDigest.of(key), true, workoutAllowed, nutritionAllowed) != 1) {
+        if (healthApiKeyMapper.insert(seqUserId, HealthApiKeyDigest.of(key), true, workoutAllowed, nutritionAllowed) != 1) {
             throw new IllegalStateException("APIキーを発行できませんでした");
         }
         return Optional.of(key);
@@ -84,7 +84,7 @@ public class HealthApiKeyService {
     /**
      * 本人確認後、外部キーを失効させる。
      *
-     * @param userId
+     * @param seqUserId
      *     認証本人のID
      * @param version
      *     ログイン時の認証世代
@@ -93,18 +93,18 @@ public class HealthApiKeyService {
      * @return 本人確認に成功した場合はtrue
      */
     @Transactional
-    public boolean revokeExternal(long userId, long version, String currentPassword) {
-        if (!verifyOwner(userId, version, currentPassword)) {
+    public boolean revokeExternal(long seqUserId, long version, String currentPassword) {
+        if (!verifyOwner(seqUserId, version, currentPassword)) {
             return false;
         }
-        healthApiKeyMapper.revokeExternal(userId);
+        healthApiKeyMapper.revokeExternal(seqUserId);
         return true;
     }
 
     /**
      * サーバーからの登録一件に使う一時キーを発行する。
      *
-     * @param userId
+     * @param seqUserId
      *     登録対象の利用者ID
      * @return 登録専用の一時キー
      * @throws BusinessException
@@ -112,11 +112,11 @@ public class HealthApiKeyService {
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED,
             rollbackFor = BusinessException.class)
-    public String issueRegistration(long userId) throws BusinessException {
+    public String issueRegistration(long seqUserId) throws BusinessException {
         // Batchのチャンクが完了する前に別プロセスの登録APIから照合できるようにする。
         healthApiKeyMapper.deleteExpired();
         String key = generate();
-        if (healthApiKeyMapper.insert(userId, HealthApiKeyDigest.of(key), false, false, false) != 1) {
+        if (healthApiKeyMapper.insert(seqUserId, HealthApiKeyDigest.of(key), false, false, false) != 1) {
             throw new BusinessException(CommonErrorCode.DB_NO_DATA, "利用者が存在しません");
         }
         return key;
@@ -125,7 +125,7 @@ public class HealthApiKeyService {
     /**
      * セッション検証後のパスワード回復や削除と競合しないよう本人の行をロックする。
      *
-     * @param userId
+     * @param seqUserId
      *     認証本人のID
      * @param version
      *     ログイン時の認証世代
@@ -133,15 +133,15 @@ public class HealthApiKeyService {
      *     現在のパスワード
      * @return 認証世代とパスワードの両方が一致した場合はtrue
      */
-    private boolean verifyOwner(long userId, long version, String currentPassword) {
+    private boolean verifyOwner(long seqUserId, long version, String currentPassword) {
         if (!PasswordPolicy.canVerify(currentPassword)) {
             return false;
         }
-        var owner = dashboardUserInfoMapper.lockActiveDashboardUser(userId);
+        var owner = dashboardUserInfoMapper.lockActiveDashboardUser(seqUserId);
         if (owner == null || owner.version() != version) {
             return false;
         }
-        var user = dashboardUserInfoMapper.findActiveById(userId);
+        var user = dashboardUserInfoMapper.findActiveById(seqUserId);
         return user != null && passwordEncoder.matches(currentPassword, user.getPassword());
     }
 

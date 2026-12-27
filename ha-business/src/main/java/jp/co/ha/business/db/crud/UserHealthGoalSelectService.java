@@ -44,7 +44,7 @@ public class UserHealthGoalSelectService {
     @Select
     @Transactional(readOnly = true)
     public Optional<UserHealthGoal> findEnableById(Long seqUserId) {
-        return Optional.ofNullable(mapper.findActiveByUserId(seqUserId));
+        return Optional.ofNullable(mapper.findActiveBySeqUserId(seqUserId));
     }
 
 }

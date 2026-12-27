@@ -151,25 +151,25 @@ public interface DashboardUserInfoMapper {
     /**
      * 論理削除されていないユーザの回復に必要な情報を取得する。
      *
-     * @param userId
+     * @param seqUserId
      *     ユーザID
      * @return 有効な一般利用者。存在しない場合はnull
      */
-    DashboardUserRecoveryInfo findActiveDashboardUser(@Param("userId") long userId);
+    DashboardUserRecoveryInfo findActiveDashboardUser(@Param("seqUserId") long seqUserId);
 
     /**
      * パスワード更新に先立って対象の有効なユーザ行をロックする。
      *
-     * @param userId
+     * @param seqUserId
      *     ユーザID
      * @return ロックした一般利用者。存在しない場合はnull
      */
-    DashboardUserRecoveryInfo lockActiveDashboardUser(@Param("userId") long userId);
+    DashboardUserRecoveryInfo lockActiveDashboardUser(@Param("seqUserId") long seqUserId);
 
     /**
      * ログイン認証済みの保存値が現在も一致する場合に、最新の回復バージョンを取得する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証したユーザID
      * @param passwordHash
      *     認証時に照合したパスワード（保存用ハッシュ値）
@@ -177,23 +177,23 @@ public interface DashboardUserInfoMapper {
      *     認証時のメールアドレス（暗号化済み）
      * @return ログインに記録する回復バージョン。一致しない場合はnull
      */
-    Long findLoginVersion(@Param("userId") long userId,
+    Long findLoginVersion(@Param("seqUserId") long seqUserId,
             @Param("passwordHash") String passwordHash,
             @Param("encryptedAddress") String encryptedAddress);
 
     /**
      * セッションの有効性判定に必要な現在の回復バージョンだけを取得する。
      *
-     * @param userId
+     * @param seqUserId
      *     ログインセッションのユーザID
      * @return 現在の回復バージョン。無効なユーザの場合はnull
      */
-    Long findCurrentVersion(@Param("userId") long userId);
+    Long findCurrentVersion(@Param("seqUserId") long seqUserId);
 
     /**
      * 回復バージョンが変わっていない対象のパスワードを更新する。
      *
-     * @param userId
+     * @param seqUserId
      *     対象ユーザID
      * @param version
      *     更新直前のパスワード再設定の世代
@@ -201,6 +201,6 @@ public interface DashboardUserInfoMapper {
      *     確認済みのパスワード（保存用ハッシュ値）
      * @return 更新した行数
      */
-    int resetPassword(@Param("userId") long userId, @Param("version") long version,
+    int resetPassword(@Param("seqUserId") long seqUserId, @Param("version") long version,
             @Param("passwordHash") String passwordHash);
 }

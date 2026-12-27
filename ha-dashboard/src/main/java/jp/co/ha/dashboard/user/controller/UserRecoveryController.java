@@ -139,7 +139,7 @@ public class UserRecoveryController implements BaseWebController {
     public ModelAndView edit(@PathVariable("seq_user_id") String rawSeqUserId,
             @RequestParam(name = "token", required = false) String token,
             HttpServletRequest request, Model model) {
-        long seqUserId = parseUserId(rawSeqUserId);
+        long seqUserId = parseSeqUserId(rawSeqUserId);
         if (token != null) {
             RecoveryGrant grant = userRecoveryService.openLink(seqUserId, token, request.getRemoteAddr());
             HttpSession session = request.getSession();
@@ -159,7 +159,7 @@ public class UserRecoveryController implements BaseWebController {
             session.setAttribute(DashboardSession.RECOVERY_SESSION,
                     new RecoverySession(grant, null, null));
         }
-        model.addAttribute("recoveryUserId", seqUserId);
+        model.addAttribute("recoverySeqUserId", seqUserId);
         return new ModelAndView(getView(model, DASHBOARD_USER_RECOVERY_EDIT), model.asMap());
     }
 
@@ -187,13 +187,13 @@ public class UserRecoveryController implements BaseWebController {
             HttpServletRequest request, HttpServletResponse response, Model model) {
         model.asMap().remove(PASSWORD_FORM);
         model.asMap().remove(BindingResult.MODEL_KEY_PREFIX + PASSWORD_FORM);
-        long seqUserId = parseUserId(rawSeqUserId);
+        long seqUserId = parseSeqUserId(rawSeqUserId);
         HttpSession session = requireSession(request);
         synchronized (WebUtils.getSessionMutex(session)) {
             RecoveryGrant grant = requireState(session, seqUserId).grant();
             session.setAttribute(DashboardSession.RECOVERY_SESSION,
                     new RecoverySession(grant, null, null));
-            model.addAttribute("recoveryUserId", seqUserId);
+            model.addAttribute("recoverySeqUserId", seqUserId);
             if (binding.hasErrors()
                     || !Objects.equals(form.getPassword(), form.getConfirmPassword())) {
                 userRecoveryService.checkGrant(grant);
@@ -239,7 +239,7 @@ public class UserRecoveryController implements BaseWebController {
             @RequestParam(name = "confirmationId", required = false) String confirmationId,
             HttpServletRequest request,
             HttpServletResponse response, RedirectAttributes redirectAttributes) {
-        long seqUserId = parseUserId(rawSeqUserId);
+        long seqUserId = parseSeqUserId(rawSeqUserId);
         HttpSession session = requireSession(request);
         synchronized (WebUtils.getSessionMutex(session)) {
             RecoverySession state = requireState(session, seqUserId);
@@ -296,7 +296,7 @@ public class UserRecoveryController implements BaseWebController {
      * @throws RecoveryDeniedException
      *     URLの対象を解析できない場合
      */
-    private long parseUserId(String value) {
+    private long parseSeqUserId(String value) {
         try {
             if (value.matches("[0-9]{1,19}")) {
                 long seqUserId = Long.parseLong(value);
@@ -342,7 +342,7 @@ public class UserRecoveryController implements BaseWebController {
         if (session.getAttribute(DashboardSession.RECOVERY_SESSION) instanceof RecoverySession state) {
             if (!state.grant().expiresAt().isAfter(LocalDateTime.now(ZoneOffset.UTC))) {
                 session.removeAttribute(DashboardSession.RECOVERY_SESSION);
-            } else if (state.grant().userId() == seqUserId) {
+            } else if (state.grant().seqUserId() == seqUserId) {
                 return state;
             }
         }

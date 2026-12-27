@@ -78,7 +78,7 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
     @ModelAttribute("userSettingForm")
     public UserSettingForm setUpForm(HttpServletRequest request, Model model) {
 
-        Long seqUserId = DashboardAuthInfo.requireUserId(request);
+        Long seqUserId = DashboardAuthInfo.requireSeqUserId(request);
 
         return userSettingService.load(seqUserId, model);
     }
@@ -103,7 +103,7 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
             return getView(model, DASHBOARD_USER_SETTING_INPUT);
         }
 
-        var prepared = userSettingService.prepare(DashboardAuthInfo.requireUserId(request), form);
+        var prepared = userSettingService.prepare(DashboardAuthInfo.requireSeqUserId(request), form);
         form.setCurrentPassword(null);
         form.setPassword(null);
         if (prepared.isEmpty()) {
@@ -127,7 +127,7 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
                         "不正リクエストエラーです"));
 
         sessionComponent.removeValue(request.getSession(), SESSION_KEY_FORM);
-        boolean withdrawn = userSettingService.update(DashboardAuthInfo.requireUserId(request), prepared);
+        boolean withdrawn = userSettingService.update(DashboardAuthInfo.requireSeqUserId(request), prepared);
 
         DashboardSession.logout(request, response);
         return redirectView(LOGIN) + (withdrawn ? "" : "?updated=true");

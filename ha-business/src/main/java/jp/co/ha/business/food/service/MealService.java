@@ -107,7 +107,7 @@ public class MealService {
     /**
      * 本人の食事を日付と区分で絞り、親を確定してから明細を取得する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param from
      *     開始日
@@ -119,31 +119,31 @@ public class MealService {
      *     0始まりのページ番号
      * @return 食事履歴
      */
-    public History history(long userId, LocalDate from, LocalDate to, String mealType, int page) {
-        require(userId > 0 && page >= 0 && validDate(from) && validDate(to)
+    public History history(long seqUserId, LocalDate from, LocalDate to, String mealType, int page) {
+        require(seqUserId > 0 && page >= 0 && validDate(from) && validDate(to)
                 && !to.isBefore(from) && to.isBefore(from.plusDays(366))
                 && (mealType == null || TYPES.contains(mealType)));
-        var rows = mealMapper.history(userId, from, to, mealType, (long) page * PAGE_SIZE, PAGE_SIZE + 1);
-        return new History(load(userId, rows.stream().limit(PAGE_SIZE).toList()), page, rows.size() > PAGE_SIZE);
+        var rows = mealMapper.history(seqUserId, from, to, mealType, (long) page * PAGE_SIZE, PAGE_SIZE + 1);
+        return new History(load(seqUserId, rows.stream().limit(PAGE_SIZE).toList()), page, rows.size() > PAGE_SIZE);
     }
 
     /**
      * 本人の未削除の食事を当時の版と値で取得する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param mealId
      *     食事ID
      * @return 食事と全明細
      */
-    public MealRecord detail(long userId, long mealId) {
-        return load(userId, List.of(owned(userId, mealId))).getFirst();
+    public MealRecord detail(long seqUserId, long mealId) {
+        return load(seqUserId, List.of(owned(seqUserId, mealId))).getFirst();
     }
 
     /**
      * 表示用に全明細を再照合し、確定前の値を返す。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param mealId
      *     編集時の食事ID。新規ならnull
@@ -153,23 +153,23 @@ public class MealService {
      *     入力内容
      * @return 食事の確認内容
      */
-    public MealRecord preview(long userId, Long mealId, Long revision, Input input) {
-        return prepare(userId, mealId, revision, input, false).result();
+    public MealRecord preview(long seqUserId, Long mealId, Long revision, Input input) {
+        return prepare(seqUserId, mealId, revision, input, false).result();
     }
 
     /**
      * 再利用を含む新規の食事と全成分を一括登録する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param input
      *     入力内容
      * @return 採番結果
      */
     @Transactional
-    public Saved create(long userId, Input input) {
-        var plan = prepare(userId, null, null, input, true);
-        var meal = new Meal(null, userId, input.date(), input.mealType(), input.memo(), 1);
+    public Saved create(long seqUserId, Input input) {
+        var plan = prepare(seqUserId, null, null, input, true);
+        var meal = new Meal(null, seqUserId, input.date(), input.mealType(), input.memo(), 1);
         written(mealMapper.insert(meal), 1);
         persist(meal, plan);
         return new Saved(meal.getMealId(), 1);
@@ -178,7 +178,7 @@ public class MealService {
     /**
      * 明細の所属と更新世代を確認し、変更分だけを反映する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param mealId
      *     食事ID
@@ -189,9 +189,9 @@ public class MealService {
      * @return 更新後の世代
      */
     @Transactional
-    public Saved update(long userId, long mealId, long revision, Input input) {
-        var plan = prepare(userId, mealId, revision, input, true);
-        var meal = new Meal(mealId, userId, input.date(), input.mealType(), input.memo(), revision);
+    public Saved update(long seqUserId, long mealId, long revision, Input input) {
+        var plan = prepare(seqUserId, mealId, revision, input, true);
+        var meal = new Meal(mealId, seqUserId, input.date(), input.mealType(), input.memo(), revision);
         checkRevision(mealMapper.update(meal) == 1);
         persist(meal, plan);
         return new Saved(mealId, revision + 1);
@@ -200,7 +200,7 @@ public class MealService {
     /**
      * 本人と世代が一致した親を論理削除する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param mealId
      *     食事ID
@@ -208,16 +208,16 @@ public class MealService {
      *     更新世代
      */
     @Transactional
-    public void delete(long userId, long mealId, long revision) {
+    public void delete(long seqUserId, long mealId, long revision) {
         require(revision > 0);
-        checkRevision(owned(userId, mealId).getRevision() == revision);
-        checkRevision(mealMapper.delete(userId, mealId, revision) == 1);
+        checkRevision(owned(seqUserId, mealId).getRevision() == revision);
+        checkRevision(mealMapper.delete(seqUserId, mealId, revision) == 1);
     }
 
     /**
      * 元の記録を変更せず、現在の版で再利用の下書きを作る。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param mealId
      *     食事ID
@@ -227,38 +227,38 @@ public class MealService {
      *     食事区分
      * @return 現行版の候補と廃止分
      */
-    public Draft reuse(long userId, long mealId, LocalDate date, String mealType) {
+    public Draft reuse(long seqUserId, long mealId, LocalDate date, String mealType) {
         validateHeader(date, mealType);
-        return draft(detail(userId, mealId), date, mealType);
+        return draft(detail(seqUserId, mealId), date, mealType);
     }
 
     /**
      * 画面では元の区分を引き継ぎ、比較する新旧の値を同一トランザクションで決める。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param mealId
      *     食事ID
      * @return 当日分の下書き
      */
-    public Draft reuseToday(long userId, long mealId) {
-        var original = detail(userId, mealId);
+    public Draft reuseToday(long seqUserId, long mealId) {
+        var original = detail(seqUserId, mealId);
         return draft(original, LocalDate.now(ZoneId.of("Asia/Tokyo")), original.mealType());
     }
 
     /**
      * 登録時の名称と現行版で選択できる食品を取得する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param page
      *     0始まりのページ番号
      * @return 本人の登録一覧
      */
-    public Favorites favorites(long userId, int page) {
-        require(userId > 0 && page >= 0);
+    public Favorites favorites(long seqUserId, int page) {
+        require(seqUserId > 0 && page >= 0);
         var version = foodReferenceService.current(null);
-        var rows = favoriteFoodMapper.findPage(userId, version.versionId(), (long) page * PAGE_SIZE, PAGE_SIZE + 1);
+        var rows = favoriteFoodMapper.findPage(seqUserId, version.versionId(), (long) page * PAGE_SIZE, PAGE_SIZE + 1);
         var items = rows.stream().limit(PAGE_SIZE).map(row -> {
             Food food = row.foodName() == null ? null : new Food(row.foodNo(), row.foodName(), row.categoryCode(),
                     row.categoryName(), row.cookingState(), row.baseWeightG(), version.versionId());
@@ -270,7 +270,7 @@ public class MealService {
     /**
      * 選択した版が公開中の食品だけを重複なく登録する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param foodNo
      *     食品番号
@@ -278,26 +278,26 @@ public class MealService {
      *     食品成分表の版ID
      */
     @Transactional
-    public void register(long userId, String foodNo, long versionId) {
-        require(userId > 0 && validNumber(foodNo) && versionId > 0);
+    public void register(long seqUserId, String foodNo, long versionId) {
+        require(seqUserId > 0 && validNumber(foodNo) && versionId > 0);
         foodPublicationMapper.lock();
         foodReferenceService.current(versionId);
         require(foodReferenceService.findAtVersion(versionId, foodNo).isPresent());
-        favoriteFoodMapper.register(new FavoriteFood(userId, foodNo, versionId));
+        favoriteFoodMapper.register(new FavoriteFood(seqUserId, foodNo, versionId));
     }
 
     /**
      * 廃止後も本人の登録だけを解除する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param foodNo
      *     食品番号
      */
     @Transactional
-    public void unregister(long userId, String foodNo) {
-        require(userId > 0 && validNumber(foodNo));
-        require(favoriteFoodMapper.delete(userId, foodNo) == 1);
+    public void unregister(long seqUserId, String foodNo) {
+        require(seqUserId > 0 && validNumber(foodNo));
+        require(favoriteFoodMapper.delete(seqUserId, foodNo) == 1);
     }
 
     /**
@@ -350,7 +350,7 @@ public class MealService {
     /**
      * 全明細を検証し、編集対象外の明細IDや食品の差し替えを拒否する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param mealId
      *     元の食事ID。新規ならnull
@@ -364,10 +364,10 @@ public class MealService {
      * @throws FoodSelectionException
      *     更新世代や明細が不正な場合
      */
-    private Plan prepare(long userId, Long mealId, Long revision, Input input, boolean writing) {
+    private Plan prepare(long seqUserId, Long mealId, Long revision, Input input, boolean writing) {
         validateHeader(input.date(), input.mealType());
         String memo = input.memo();
-        require(userId > 0 && (memo == null || memo.codePointCount(0, memo.length()) <= 500)
+        require(seqUserId > 0 && (memo == null || memo.codePointCount(0, memo.length()) <= 500)
                 && !input.items().isEmpty() && input.items().size() <= 30);
         // MySQLの一貫性読み取りを開始する前に公開管理行を確保する。
         if (writing && input.items().stream().anyMatch(item -> item.detailId() == null)) {
@@ -378,7 +378,7 @@ public class MealService {
             if (revision == null || revision <= 0) {
                 throw new FoodSelectionException(INVALID);
             }
-            var previous = detail(userId, mealId);
+            var previous = detail(seqUserId, mealId);
             checkRevision(previous.revision() == revision);
             original = previous.items().stream().collect(Collectors.toMap(Item::detailId, Function.identity()));
         }
@@ -395,7 +395,7 @@ public class MealService {
                 items.add(retained(original.get(selection.detailId()), selection));
             }
         }
-        var meal = new Meal(mealId, userId, input.date(), input.mealType(), memo, revision == null ? 0 : revision);
+        var meal = new Meal(mealId, seqUserId, input.date(), input.mealType(), memo, revision == null ? 0 : revision);
         return new Plan(recordOf(meal, items, new HashMap<>()), original);
     }
 
@@ -443,12 +443,12 @@ public class MealService {
                 written(mealDetailMapper.insert(row), 1);
             } else {
                 removed.remove(item.detailId());
-                written(mealDetailMapper.update(meal.getUserId(), row), 1);
+                written(mealDetailMapper.update(meal.getSeqUserId(), row), 1);
                 var before = plan.original().get(item.detailId());
                 if (before.weightG().compareTo(item.weightG()) == 0) {
                     continue;
                 }
-                written(mealNutritionMapper.delete(meal.getUserId(), meal.getMealId(), item.detailId()),
+                written(mealNutritionMapper.delete(meal.getSeqUserId(), meal.getMealId(), item.detailId()),
                         before.nutrients().size());
             }
             var rows = new ArrayList<MealNutrition>();
@@ -459,22 +459,22 @@ public class MealService {
             written(mealNutritionMapper.insert(rows), rows.size());
         }
         for (long id : removed) {
-            written(mealDetailMapper.delete(meal.getUserId(), meal.getMealId(), id), 1);
+            written(mealDetailMapper.delete(meal.getSeqUserId(), meal.getMealId(), id), 1);
         }
     }
 
     /**
      * 存在しない食事と別の所有者を区別せずに拒否する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param mealId
      *     食事ID
      * @return 本人の食事
      */
-    private Meal owned(long userId, long mealId) {
-        require(userId > 0 && mealId > 0);
-        var meal = mealMapper.find(userId, mealId);
+    private Meal owned(long seqUserId, long mealId) {
+        require(seqUserId > 0 && mealId > 0);
+        var meal = mealMapper.find(seqUserId, mealId);
         require(meal != null);
         return meal;
     }
@@ -482,19 +482,19 @@ public class MealService {
     /**
      * 親の順序を維持して明細・保存成分を一括で復元する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param meals
      *     本人の食事
      * @return 食事ごとの保存内容
      */
-    private List<MealRecord> load(long userId, List<Meal> meals) {
+    private List<MealRecord> load(long seqUserId, List<Meal> meals) {
         if (meals.isEmpty()) {
             return List.of();
         }
         var ids = meals.stream().map(Meal::getMealId).toList();
-        var details = mealDetailMapper.findItems(userId, ids).stream().collect(Collectors.groupingBy(MealItem::mealId));
-        var nutrients = mealNutritionMapper.findValues(userId, ids).stream()
+        var details = mealDetailMapper.findItems(seqUserId, ids).stream().collect(Collectors.groupingBy(MealItem::mealId));
+        var nutrients = mealNutritionMapper.findValues(seqUserId, ids).stream()
                 .collect(Collectors.groupingBy(MealNutrition::detailId, Collectors.mapping(n -> new Nutrient(
                         n.code(), n.name(), n.unit(), n.scale(), n.value(), n.status(), n.noteMark(), n.energyUsed()),
                         Collectors.toList())));

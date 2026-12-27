@@ -110,7 +110,7 @@ public class InquiryController implements BaseWizardController<InquiryForm> {
     public String complete(Model model, InquiryForm form, HttpServletRequest request)
             throws BaseException {
 
-        Long seqUserId = DashboardAuthInfo.requireUserId(request);
+        Long seqUserId = DashboardAuthInfo.requireSeqUserId(request);
 
         // セッションから問い合わせForm情報を取得
         InquiryForm inquiryForm = sessionComponent

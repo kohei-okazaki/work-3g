@@ -24,18 +24,22 @@ dev では [明示的に公開した場合](../ha-infra/terraform/README.md#検�
     - 同じ栄養操作の許可で `/api/{seq_user_id}/meals` と `/api/{seq_user_id}/favorite-foods` を利用できます。登録には食品番号、公開版 ID、可食部重量を指定します。更新・削除には取得時の `revision` が必要です。
     - 再利用では現行版の候補を返します。廃止食品を除くか選び直し、確認後に別の食事として登録してください。[9操作の契約試験](src/test/java/jp/co/ha/api/food/controller/MealApiControllerTest.java)
 
+- [栄養情報の集計と目標管理](src/main/java/jp/co/ha/api/food/controller/NutritionApiController.java)
+    - 栄養操作を許可した本人の外部キーで `/api/{seq_user_id}/nutrition` 配下の `GET /summary?period=WEEK&date=2024-02-29`、`GET /goals`、`PUT /goals` を利用できます。
+    - 目標の更新時は4項目すべてを指定し、解除する項目には `null` を渡します。[適用日と算式](../ha-docs/content/03_design/00_共通仕様/栄養成分の換算と集計.md) ・ [契約試験](src/test/java/jp/co/ha/api/food/controller/NutritionApiControllerTest.java)
+
 - [運動種目・実績の管理](src/main/java/jp/co/ha/api/workout/controller/WorkoutApiController.java)
     - `/api/{seq_user_id}/exercises` で種目の一覧・追加、`/api/{seq_user_id}/workouts` で実績の一覧・登録、末尾に実績 ID を付けて詳細・更新・削除を行います。
     - 運動操作を許可した外部キーが必要です。[OpenAPI](../ha-docs/content/03_design/02_api/openapi.yaml) と [契約テスト](src/test/java/jp/co/ha/api/workout/controller/WorkoutApiControllerTest.java) を参照してください。
 
 - 健康情報登録API：
     - 概要：ユーザの健康情報を登録するAPI
-    - URL：/api/{seqUserId}/healthinfo
+    - URL：/api/{seq_user_id}/healthinfo
     - Method：POST
 
 - 健康情報照会API：
     - 概要：ユーザの健康情報を参照するAPI
-    - URL：/api/{seqUserId}/healthinfo/{seqHealthInfoId}
+    - URL：/api/{seq_user_id}/healthinfo/{seq_health_info_id}
     - Method：GET
 
 - ヘルスチェックAPI：

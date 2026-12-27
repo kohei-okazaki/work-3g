@@ -244,7 +244,7 @@ public class DashboardControllerTest {
                     controller.confirm(new ExtendedModelMap(), form, errors, request));
             var error = errors.getFieldError("multipartFile");
             assertNotNull(error);
-            assertEquals("validate.message.CsvUserIdMismatch", error.getCode());
+            assertEquals("validate.message.CsvSeqUserIdMismatch", error.getCode());
             assertArrayEquals(new Object[] { 2 }, error.getArguments());
             verifyNoInteractions(storage);
             assertNull(request.getSession(false));

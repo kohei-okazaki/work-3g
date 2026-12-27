@@ -18,6 +18,8 @@ import org.apache.ibatis.reflection.SystemMetaObject;
 import org.apache.ibatis.session.Configuration;
 import org.junit.jupiter.api.Test;
 
+import jp.co.ha.db.dto.DailyMealCount;
+import jp.co.ha.db.dto.DailyNutrientSum;
 import jp.co.ha.db.dto.FoodComparison;
 import jp.co.ha.db.dto.FoodCount;
 import jp.co.ha.db.dto.FoodImportCounts;
@@ -37,6 +39,7 @@ import jp.co.ha.db.entity.FoodNutritionMt;
 import jp.co.ha.db.entity.FoodPublication;
 import jp.co.ha.db.entity.FoodVersion;
 import jp.co.ha.db.entity.NutrientMt;
+import jp.co.ha.db.entity.NutritionGoal;
 
 /**
  * 食品関連の実 XML の採番先、引数と結果の列順、状態を限定する条件を検証する。
@@ -54,7 +57,8 @@ public class FoodMapperTest {
     public FoodMapperTest() {
         for (var type : List.of(FoodImportHistoryMapper.class, FoodVersionMapper.class, FoodPublicationMapper.class,
                 FoodMtMapper.class, FoodCategoryMtMapper.class, NutrientMtMapper.class, FoodNutritionMtMapper.class,
-                MealMapper.class, MealDetailMapper.class, MealNutritionMapper.class, FavoriteFoodMapper.class)) {
+                MealMapper.class, MealDetailMapper.class, MealNutritionMapper.class, FavoriteFoodMapper.class,
+                NutritionGoalMapper.class)) {
             configuration.addMapper(type);
             for (var method : type.getDeclaredMethods()) {
                 assertTrue(configuration.hasStatement(type.getName() + "." + method.getName()));
@@ -198,8 +202,8 @@ public class FoodMapperTest {
         assertEquals(11L, meal.getMealId());
         assertTrue(bindings(MealMapper.class, "update", meal, DAY, "LUNCH", null, 7L, 11L, 2L)
                 .contains("SEQ_USER_ID = ? AND MEAL_ID = ? AND DELETE_FLAG = FALSE AND REVISION = ?"));
-        bindings(MealMapper.class, "delete", Map.of("userId", 7L, "mealId", 11L, "revision", 2L), 7L, 11L, 2L);
-        var query = Map.of("userId", 7L, "from", DAY, "to", DAY, "mealType", "DINNER", "offset", 20L, "limit", 21);
+        bindings(MealMapper.class, "delete", Map.of("seqUserId", 7L, "mealId", 11L, "revision", 2L), 7L, 11L, 2L);
+        var query = Map.of("seqUserId", 7L, "from", DAY, "to", DAY, "mealType", "DINNER", "offset", 20L, "limit", 21);
         assertTrue(bindings(MealMapper.class, "history", query, 7L, DAY, DAY, "DINNER", 21, 20L)
                 .endsWith("MEAL_ID DESC LIMIT ? OFFSET ?"));
         assertEquals(Meal.class, configuration.getMappedStatement(MealMapper.class.getName() + ".find")
@@ -214,17 +218,17 @@ public class FoodMapperTest {
         generated(MealDetailMapper.class, "detailId");
         bindings(MealDetailMapper.class, "insert", detail, 11L, 1, 3L, "01039", "試験", "ゆで", weight);
         detail.setDetailId(15L);
-        bindings(MealDetailMapper.class, "update", Map.of("userId", 7L, "detail", detail),
+        bindings(MealDetailMapper.class, "update", Map.of("seqUserId", 7L, "detail", detail),
                 1, weight, 11L, 15L, 3L, "01039", 7L);
         var nutrient = new MealNutrition(11, 15, "NA", "成分", "mg", 0, 1, null, "TRACE", null, false);
         bindings(MealNutritionMapper.class, "insert", Map.of("rows", List.of(nutrient)),
                 11L, 15L, "NA", "成分", "mg", 0, 1, null, "TRACE", null, false);
         for (var mapper : List.of(MealDetailMapper.class, MealNutritionMapper.class)) {
             var method = mapper.equals(MealDetailMapper.class) ? "findItems" : "findValues";
-            assertTrue(bindings(mapper, method, Map.of("userId", 7L, "mealIds", List.of()), 7L)
+            assertTrue(bindings(mapper, method, Map.of("seqUserId", 7L, "mealIds", List.of()), 7L)
                     .contains("M.DELETE_FLAG = FALSE AND 1 = 0"));
-            bindings(mapper, method, Map.of("userId", 7L, "mealIds", List.of(11L, 12L)), 7L, 11L, 12L);
-            assertTrue(bindings(mapper, "delete", Map.of("userId", 7L, "mealId", 11L, "detailId", 15L),
+            bindings(mapper, method, Map.of("seqUserId", 7L, "mealIds", List.of(11L, 12L)), 7L, 11L, 12L);
+            assertTrue(bindings(mapper, "delete", Map.of("seqUserId", 7L, "mealId", 11L, "detailId", 15L),
                     11L, 15L, 7L).contains("SEQ_USER_ID = ? AND DELETE_FLAG = FALSE"));
         }
         result(MealDetailMapper.class, "findItems", MealItem.class);
@@ -235,15 +239,33 @@ public class FoodMapperTest {
                 columns.stream().map(ResultMapping::getColumn).toList());
     }
 
+    /** 期間、所有者、欠損を含む登録値と適用履歴のバインド順を照合する。 */
+    @Test
+    void bindsNutritionPeriodAndTargets() {
+        var to = DAY.plusDays(6);
+        var period = Map.of("seqUserId", 7L, "from", DAY, "to", to);
+        String filter = "M.SEQ_USER_ID = ? AND M.DELETE_FLAG = FALSE AND M.MEAL_DATE BETWEEN ? AND ?";
+        assertTrue(bindings(MealDetailMapper.class, "countByDateAndVersion", period, 7L, DAY, to).contains(filter));
+        assertTrue(bindings(MealNutritionMapper.class, "sumByDateAndStatus", period, 7L, DAY, to).contains(filter));
+        result(MealDetailMapper.class, "countByDateAndVersion", DailyMealCount.class);
+        result(MealNutritionMapper.class, "sumByDateAndStatus", DailyNutrientSum.class);
+        result(NutritionGoalMapper.class, "findEffective", NutritionGoal.class);
+        assertTrue(bindings(NutritionGoalMapper.class, "findEffective", period, 7L, to, 7L, DAY, DAY)
+                .contains("ORDER BY EFFECTIVE_FROM ASC"));
+        var goal = new NutritionGoal(7, DAY, BigDecimal.TEN, BigDecimal.ONE, null, new BigDecimal("3.2"));
+        assertTrue(bindings(NutritionGoalMapper.class, "save", goal, 7L, DAY, BigDecimal.TEN, BigDecimal.ONE,
+                null, new BigDecimal("3.2")).contains("ON DUPLICATE KEY UPDATE"));
+    }
+
     /** 同一番号の再登録時に日時と版を変えず、本人分だけを取得・解除する。 */
     @Test
     void scopesFavoriteFoods() {
         var favorite = new FavoriteFood(7, "01039", 3);
         assertTrue(bindings(FavoriteFoodMapper.class, "register", favorite, 7L, "01039", 3L)
                 .endsWith("ON DUPLICATE KEY UPDATE VERSION_ID = VERSION_ID"));
-        bindings(FavoriteFoodMapper.class, "delete", Map.of("userId", 7L, "foodNo", "01039"), 7L, "01039");
+        bindings(FavoriteFoodMapper.class, "delete", Map.of("seqUserId", 7L, "foodNo", "01039"), 7L, "01039");
         assertTrue(bindings(FavoriteFoodMapper.class, "findPage",
-                Map.of("versionId", 3L, "userId", 7L, "limit", 21, "offset", 0L), 3L, 7L, 21, 0L)
+                Map.of("versionId", 3L, "seqUserId", 7L, "limit", 21, "offset", 0L), 3L, 7L, 21, 0L)
                 .contains("LEFT OUTER JOIN FOOD_MT"));
         result(FavoriteFoodMapper.class, "findPage", FavoriteFoodItem.class);
     }

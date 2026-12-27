@@ -75,7 +75,7 @@
       UPDATE_DATE
     )
     VALUES (
-      #{userId},
+      #{seqUserId},
       #{digest},
       #{issuedAt},
       TIMESTAMPADD(HOUR, 1, UTC_TIMESTAMP(6)),
@@ -100,7 +100,7 @@
       AND CONSUMED_AT IS NULL
       AND DELETE_FLAG = FALSE
       AND TOKEN_DIGEST = #{digest}
-      AND SEQ_USER_ID = #{userId}
+      AND SEQ_USER_ID = #{seqUserId}
       AND EXPIRES_AT &gt; UTC_TIMESTAMP(6)
   </select>
 
@@ -146,7 +146,7 @@
       UPDATE_DATE = CURRENT_TIMESTAMP
     WHERE
       SEQ_USER_RECOVERY_TOKEN_ID = #{tokenId}
-      AND SEQ_USER_ID = #{userId}
+      AND SEQ_USER_ID = #{seqUserId}
       AND TOKEN_DIGEST IS NOT NULL
       AND CONSUMED_AT IS NULL
       AND DELETE_FLAG = FALSE

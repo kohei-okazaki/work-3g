@@ -8,13 +8,13 @@
 | --- | --- | --- |
 | ApiLogSearchServiceImpl | ApiLogMapper | findActive で通信ログ一覧、countActive で全件または ID 指定の件数 |
 | BmiRangeMtSearchServiceImpl、RootRoleMtSearchServiceImpl | BmiRangeMtMapper、RootRoleMtMapper | findActive でキャッシュに格納する有効マスタを取得 |
-| HealthInfoSearchServiceImpl | HealthInfoMapper | findActiveInPeriod は利用者省略可、countActiveInPeriod は利用者必須。findActiveByIdAndUser は両 ID が必須。countActive は指定した ID で絞る。findActiveByUserId、findLatestActiveByUserId、findPreviousActiveByUserId は本人の一覧、最新、指定 ID より前の記録 |
+| HealthInfoSearchServiceImpl | HealthInfoMapper | findActiveInPeriod は利用者省略可、countActiveInPeriod は利用者必須。findActiveByIdAndUser は両 ID が必須。countActive は指定した ID で絞る。findActiveBySeqUserId、findLatestActiveBySeqUserId、findPreviousActiveBySeqUserId は本人の一覧、最新、指定 ID より前の記録 |
 | InquiryManagementSelectServiceImpl | InquiryManagementMapper | countActive は全件または ID 指定。countActiveByStatuses は指定状態の件数。状態配列が null のときは全件、空配列は0件 |
 | InquiryStatusMtSearchServiceImpl、InquiryTypeMtSearchServiceImpl | InquiryStatusMtMapper、InquiryTypeMtMapper | findActive で状態・種別を指定順に取得 |
 | NewsInfoSearchServiceImpl | NewsInfoMapper | findActiveById、findActive、countActive でお知らせの個別検索、一覧、件数 |
 | RootLoginInfoSearchServiceImpl | RootLoginInfoMapper | findActiveById で管理者情報を検索 |
 | RootUserNoteInfoSearchServiceImpl | RootUserNoteInfoMapper | findActiveById でメモを取得。findActiveByLoginId で管理者を指定。countActive は全件または管理者別 |
-| UserHealthGoalSelectServiceImpl | UserHealthGoalMapper | findActiveByUserId で本人の有効目標を1件取得 |
+| UserHealthGoalSelectServiceImpl | UserHealthGoalMapper | findActiveBySeqUserId で本人の有効目標を1件取得 |
 | UserSearchServiceImpl | UserMapper | findActiveById、countActive、findApiUsableById で ID 検索、件数、当日を含むパスワード期限判定。findActiveByMailAddress、countActiveByMailAddress には暗号化した値を渡す |
 | UserRecoveryTokenSearchServiceImpl | UserRecoveryTokenMapper | findActiveByUserAndToken で本人、トークン、発行時刻の下限超過を照合 |
 

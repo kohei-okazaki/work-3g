@@ -68,7 +68,7 @@
       INNER JOIN MEAL_NUTRITION N
         ON N.MEAL_ID = M.MEAL_ID
     WHERE
-      M.SEQ_USER_ID = #{userId}
+      M.SEQ_USER_ID = #{seqUserId}
       AND M.DELETE_FLAG = FALSE
       <choose>
         <when test="mealIds != null and !mealIds.isEmpty()">
@@ -97,9 +97,53 @@
         FROM
           MEAL
         WHERE
-          SEQ_USER_ID = #{userId}
+          SEQ_USER_ID = #{seqUserId}
           AND DELETE_FLAG = FALSE
       )
   </delete>
+
+  <resultMap id="DailyNutrientSumMap" type="jp.co.ha.db.dto.DailyNutrientSum">
+    <constructor>
+      <arg column="MEAL_DATE" javaType="java.time.LocalDate" />
+      <arg column="NUTRIENT_CODE" javaType="java.lang.String" />
+      <arg column="NUTRIENT_NAME" javaType="java.lang.String" />
+      <arg column="UNIT" javaType="java.lang.String" />
+      <arg column="DISPLAY_SCALE" javaType="_int" />
+      <arg column="VALUE_STATUS" javaType="java.lang.String" />
+      <arg column="ITEM_COUNT" javaType="_int" />
+      <arg column="AMOUNT" javaType="java.math.BigDecimal" />
+    </constructor>
+  </resultMap>
+
+  <select id="sumByDateAndStatus" resultMap="DailyNutrientSumMap">
+    SELECT
+      M.MEAL_DATE,
+      N.NUTRIENT_CODE,
+      MIN(N.NUTRIENT_NAME) AS NUTRIENT_NAME,
+      MIN(N.UNIT) AS UNIT,
+      MAX(N.DISPLAY_SCALE) AS DISPLAY_SCALE,
+      N.VALUE_STATUS,
+      COUNT(*) AS ITEM_COUNT,
+      SUM(N.AMOUNT) AS AMOUNT
+    FROM
+      MEAL M
+      INNER JOIN MEAL_NUTRITION N
+        ON N.MEAL_ID = M.MEAL_ID
+    WHERE
+      M.SEQ_USER_ID = #{seqUserId}
+      AND M.DELETE_FLAG = FALSE
+      AND M.MEAL_DATE BETWEEN #{from} AND #{to}
+    GROUP BY
+      M.MEAL_DATE,
+      N.NUTRIENT_CODE,
+      CAST(N.UNIT AS BINARY),
+      N.VALUE_STATUS
+    ORDER BY
+      M.MEAL_DATE ASC,
+      MIN(N.DISPLAY_ORDER) ASC,
+      N.NUTRIENT_CODE ASC,
+      CAST(N.UNIT AS BINARY) ASC,
+      N.VALUE_STATUS ASC
+  </select>
 
 </mapper>

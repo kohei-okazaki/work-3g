@@ -24,9 +24,9 @@ public interface ExerciseMtMapper {
     /**
      * 利用可能な標準種目と独自種目を取得する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @return 分類付き種目一覧
      */
-    List<ExerciseDefinition> findAvailable(@Param("userId") long userId);
+    List<ExerciseDefinition> findAvailable(@Param("seqUserId") long seqUserId);
 }

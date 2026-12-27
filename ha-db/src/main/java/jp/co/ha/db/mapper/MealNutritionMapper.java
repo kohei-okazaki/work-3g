@@ -1,9 +1,11 @@
 package jp.co.ha.db.mapper;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.apache.ibatis.annotations.Param;
 
+import jp.co.ha.db.dto.DailyNutrientSum;
 import jp.co.ha.db.entity.MealNutrition;
 
 /**
@@ -25,18 +27,18 @@ public interface MealNutritionMapper {
     /**
      * 本人の食事の保存値を一括で取得する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param mealIds
      *     対象食事IDの一覧
      * @return 取得結果
      */
-    List<MealNutrition> findValues(@Param("userId") long userId, @Param("mealIds") List<Long> mealIds);
+    List<MealNutrition> findValues(@Param("seqUserId") long seqUserId, @Param("mealIds") List<Long> mealIds);
 
     /**
      * 重量変更の対象明細だけ保存値を消去する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param mealId
      *     食事ID
@@ -44,5 +46,19 @@ public interface MealNutritionMapper {
      *     明細ID
      * @return 処理件数
      */
-    int delete(@Param("userId") long userId, @Param("mealId") long mealId, @Param("detailId") long detailId);
+    int delete(@Param("seqUserId") long seqUserId, @Param("mealId") long mealId, @Param("detailId") long detailId);
+
+    /**
+     * 登録時の保存値だけを日付・成分・単位・状態ごとに集計する。
+     *
+     * @param seqUserId
+     *     認証済みの一般利用者ID
+     * @param from
+     *     期間の初日
+     * @param to
+     *     期間の最終日
+     * @return 推定値と欠損を区別した未丸めの小計
+     */
+    List<DailyNutrientSum> sumByDateAndStatus(@Param("seqUserId") long seqUserId,
+            @Param("from") LocalDate from, @Param("to") LocalDate to);
 }

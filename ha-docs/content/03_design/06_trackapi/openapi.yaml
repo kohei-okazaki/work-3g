@@ -99,7 +99,7 @@ paths:
                   - $ref: '#/components/schemas/HealthInfoValidationErrorResponse'
                   - $ref: '#/components/schemas/FrameworkErrorResponse'
               examples:
-                missingUserId:
+                missingSeqUserId:
                   summary: 必須のユーザIDが欠落した
                   value:
                     result: 1

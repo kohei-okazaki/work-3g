@@ -107,7 +107,7 @@ public class HealthInfoSearchServiceTest {
     void returnsMostRecentPreviousHealthInfo() {
         var previous = new HealthInfo();
         previous.setSeqHealthInfoId(99L);
-        when(mapper.findPreviousActiveByUserId(eq(100L), eq(42L), any()))
+        when(mapper.findPreviousActiveBySeqUserId(eq(100L), eq(42L), any()))
                 .thenReturn(List.of(previous, new HealthInfo()));
         var options = new SelectOptionBuilder()
                 .orderBy("SEQ_HEALTH_INFO_ID", SortType.DESC).limit(2).build();
@@ -135,7 +135,7 @@ public class HealthInfoSearchServiceTest {
         healthInfo.setSeqHealthInfoId(100L);
         healthInfo.setSeqUserId(42L);
         healthInfo.setDeleteFlag(false);
-        when(mapper.findLatestActiveByUserId(42L))
+        when(mapper.findLatestActiveBySeqUserId(42L))
                 .thenReturn(healthInfo);
 
         assertSame(healthInfo, healthInfoSearchService.findLatestBySeqUserId(42L).orElseThrow());
@@ -154,11 +154,11 @@ public class HealthInfoSearchServiceTest {
      */
     @Test
     void returnsEmptyWhenUserHasNoUndeletedHealthInfo() {
-        when(mapper.findLatestActiveByUserId(42L))
+        when(mapper.findLatestActiveBySeqUserId(42L))
                 .thenReturn(null);
 
         assertTrue(healthInfoSearchService.findLatestBySeqUserId(42L).isEmpty());
-        verify(mapper).findLatestActiveByUserId(42L);
+        verify(mapper).findLatestActiveBySeqUserId(42L);
     }
 
     /**
@@ -169,7 +169,7 @@ public class HealthInfoSearchServiceTest {
         HealthInfo healthInfo = new HealthInfo();
         healthInfo.setDeleteFlag(false);
         List<HealthInfo> healthInfos = List.of(healthInfo);
-        when(mapper.findActiveByUserId(eq(42L), any()))
+        when(mapper.findActiveBySeqUserId(eq(42L), any()))
                 .thenReturn(healthInfos);
         SelectOption option = new SelectOptionBuilder()
                 .orderBy("SEQ_HEALTH_INFO_ID", SortType.DESC).limit(2).build();
@@ -309,7 +309,7 @@ public class HealthInfoSearchServiceTest {
      */
     @Test
     void previousIdSearchOnlyUsesActiveInformationAndKeepsSelectionRules() {
-        when(mapper.findPreviousActiveByUserId(eq(100L), eq(42L), any()))
+        when(mapper.findPreviousActiveBySeqUserId(eq(100L), eq(42L), any()))
                 .thenReturn(List.of());
         SelectOption option = new SelectOptionBuilder()
                 .orderBy("SEQ_HEALTH_INFO_ID", SortType.DESC).limit(1).build();

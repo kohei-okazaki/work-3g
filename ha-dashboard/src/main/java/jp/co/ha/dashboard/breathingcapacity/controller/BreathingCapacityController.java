@@ -56,7 +56,7 @@ public class BreathingCapacityController implements BaseWebController {
     @ModelAttribute("breathingCapacityForm")
     public BreathingCapacityForm setUpForm(HttpServletRequest request)
             throws BusinessException {
-        return breathingCapacityService.initial(DashboardAuthInfo.requireUserId(request));
+        return breathingCapacityService.initial(DashboardAuthInfo.requireSeqUserId(request));
     }
 
     /**
@@ -94,7 +94,7 @@ public class BreathingCapacityController implements BaseWebController {
             return getView(model, BREATHING_CAPACITY_CALC);
         }
 
-        Long seqUserId = DashboardAuthInfo.requireUserId(request);
+        Long seqUserId = DashboardAuthInfo.requireSeqUserId(request);
 
         model.addAttribute("calcResult", breathingCapacityService.calculate(seqUserId, form));
         return getView(model, BREATHING_CAPACITY_CALC);

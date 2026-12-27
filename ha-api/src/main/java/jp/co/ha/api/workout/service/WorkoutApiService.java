@@ -39,7 +39,7 @@ public class WorkoutApiService {
     /**
      * 選択可能な種目を返す。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param apiKey
      *     外部APIキー
@@ -47,16 +47,16 @@ public class WorkoutApiService {
      * @throws BaseException
      *     運動操作の利用判定に失敗した場合
      */
-    public String exercises(long userId, String apiKey) throws BaseException {
-        healthApiAccessService.checkWorkoutUse(userId, apiKey);
-        var data = workoutService.exercises(userId);
+    public String exercises(long seqUserId, String apiKey) throws BaseException {
+        healthApiAccessService.checkWorkoutUse(seqUserId, apiKey);
+        var data = workoutService.exercises(seqUserId);
         return WorkoutJson.write(Map.of("result", "0", "data", data));
     }
 
     /**
      * 所有者を固定して独自種目を追加する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param apiKey
      *     外部APIキー
@@ -66,16 +66,16 @@ public class WorkoutApiService {
      * @throws BaseException
      *     運動操作の利用判定に失敗した場合
      */
-    public String addExercise(long userId, String apiKey, byte[] body) throws BaseException {
-        healthApiAccessService.checkWorkoutUse(userId, apiKey);
-        var data = workoutService.addExercise(userId, WorkoutJson.read(body, ExerciseInputDefinition.class));
+    public String addExercise(long seqUserId, String apiKey, byte[] body) throws BaseException {
+        healthApiAccessService.checkWorkoutUse(seqUserId, apiKey);
+        var data = workoutService.addExercise(seqUserId, WorkoutJson.read(body, ExerciseInputDefinition.class));
         return WorkoutJson.write(Map.of("result", "0", "data", data));
     }
 
     /**
      * 全種目を検証して実績を登録する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param apiKey
      *     外部APIキー
@@ -85,16 +85,16 @@ public class WorkoutApiService {
      * @throws BaseException
      *     運動操作の利用判定に失敗した場合
      */
-    public String register(long userId, String apiKey, byte[] body) throws BaseException {
-        healthApiAccessService.checkWorkoutUse(userId, apiKey);
-        var data = workoutService.register(userId, WorkoutJson.read(body, WorkoutInput.class));
+    public String register(long seqUserId, String apiKey, byte[] body) throws BaseException {
+        healthApiAccessService.checkWorkoutUse(seqUserId, apiKey);
+        var data = workoutService.register(seqUserId, WorkoutJson.read(body, WorkoutInput.class));
         return WorkoutJson.write(Map.of("result", "0", "data", data));
     }
 
     /**
      * 本人の実績と明細を一括置換する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param apiKey
      *     外部APIキー
@@ -106,16 +106,16 @@ public class WorkoutApiService {
      * @throws BaseException
      *     運動操作の利用判定に失敗した場合
      */
-    public String update(long userId, String apiKey, long id, byte[] body) throws BaseException {
-        healthApiAccessService.checkWorkoutUse(userId, apiKey);
-        workoutService.update(userId, id, WorkoutJson.read(body, WorkoutInput.class));
+    public String update(long seqUserId, String apiKey, long id, byte[] body) throws BaseException {
+        healthApiAccessService.checkWorkoutUse(seqUserId, apiKey);
+        workoutService.update(seqUserId, id, WorkoutJson.read(body, WorkoutInput.class));
         return WorkoutJson.write(Map.of("result", "0"));
     }
 
     /**
      * 本人の実績を論理削除する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param apiKey
      *     外部APIキー
@@ -125,16 +125,16 @@ public class WorkoutApiService {
      * @throws BaseException
      *     運動操作の利用判定に失敗した場合
      */
-    public String delete(long userId, String apiKey, long id) throws BaseException {
-        healthApiAccessService.checkWorkoutUse(userId, apiKey);
-        workoutService.delete(userId, id);
+    public String delete(long seqUserId, String apiKey, long id) throws BaseException {
+        healthApiAccessService.checkWorkoutUse(seqUserId, apiKey);
+        workoutService.delete(seqUserId, id);
         return WorkoutJson.write(Map.of("result", "0"));
     }
 
     /**
      * 種目を指定した場合は該当する実績に絞り込む。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param apiKey
      *     外部APIキー
@@ -146,16 +146,16 @@ public class WorkoutApiService {
      * @throws BaseException
      *     運動操作の利用判定に失敗した場合
      */
-    public String history(long userId, String apiKey, Long exerciseId, int page) throws BaseException {
-        healthApiAccessService.checkWorkoutUse(userId, apiKey);
-        var data = workoutService.history(userId, exerciseId, page);
+    public String history(long seqUserId, String apiKey, Long exerciseId, int page) throws BaseException {
+        healthApiAccessService.checkWorkoutUse(seqUserId, apiKey);
+        var data = workoutService.history(seqUserId, exerciseId, page);
         return WorkoutJson.write(Map.of("result", "0", "data", data));
     }
 
     /**
      * 編集・再利用できる単位で実績を復元する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param apiKey
      *     外部APIキー
@@ -165,9 +165,9 @@ public class WorkoutApiService {
      * @throws BaseException
      *     運動操作の利用判定に失敗した場合
      */
-    public String detail(long userId, String apiKey, long id) throws BaseException {
-        healthApiAccessService.checkWorkoutUse(userId, apiKey);
-        var data = workoutService.detail(userId, id);
+    public String detail(long seqUserId, String apiKey, long id) throws BaseException {
+        healthApiAccessService.checkWorkoutUse(seqUserId, apiKey);
+        var data = workoutService.detail(seqUserId, id);
         return WorkoutJson.write(Map.of("result", "0", "data", data));
     }
 }

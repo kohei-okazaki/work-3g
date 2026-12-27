@@ -61,7 +61,7 @@
         ON C.VERSION_ID = F.VERSION_ID
         AND C.CATEGORY_CODE = F.CATEGORY_CODE
     WHERE
-      M.SEQ_USER_ID = #{userId}
+      M.SEQ_USER_ID = #{seqUserId}
       AND M.DELETE_FLAG = FALSE
       <choose>
         <when test="mealIds != null and !mealIds.isEmpty()">
@@ -97,7 +97,7 @@
         FROM
           MEAL
         WHERE
-          SEQ_USER_ID = #{userId}
+          SEQ_USER_ID = #{seqUserId}
           AND DELETE_FLAG = FALSE
       )
   </update>
@@ -113,9 +113,38 @@
         FROM
           MEAL
         WHERE
-          SEQ_USER_ID = #{userId}
+          SEQ_USER_ID = #{seqUserId}
           AND DELETE_FLAG = FALSE
       )
   </delete>
+
+  <resultMap id="DailyMealCountMap" type="jp.co.ha.db.dto.DailyMealCount">
+    <constructor>
+      <arg column="MEAL_DATE" javaType="java.time.LocalDate" />
+      <arg column="VERSION_ID" javaType="_long" />
+      <arg column="ITEM_COUNT" javaType="_int" />
+    </constructor>
+  </resultMap>
+
+  <select id="countByDateAndVersion" resultMap="DailyMealCountMap">
+    SELECT
+      M.MEAL_DATE,
+      D.VERSION_ID,
+      COUNT(*) AS ITEM_COUNT
+    FROM
+      MEAL M
+      INNER JOIN MEAL_DETAIL D
+        ON D.MEAL_ID = M.MEAL_ID
+    WHERE
+      M.SEQ_USER_ID = #{seqUserId}
+      AND M.DELETE_FLAG = FALSE
+      AND M.MEAL_DATE BETWEEN #{from} AND #{to}
+    GROUP BY
+      M.MEAL_DATE,
+      D.VERSION_ID
+    ORDER BY
+      M.MEAL_DATE ASC,
+      D.VERSION_ID ASC
+  </select>
 
 </mapper>

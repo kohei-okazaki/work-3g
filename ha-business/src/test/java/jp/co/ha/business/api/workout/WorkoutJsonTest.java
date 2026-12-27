@@ -39,7 +39,7 @@ public class WorkoutJsonTest {
     /** レコードがない場合、項目の追加、暗黙の整数変換、連結 JSON を拒否する。 */
     @Test
     void rejectsInvalidBodies() {
-        for (var body : List.of("null", "", "{} {}", "{\"user_id\":1}",
+        for (var body : List.of("null", "", "{} {}", "{\"user_id\":1}", "{\"seq_user_id\":1}",
                 "{\"exercises\":[{\"minutes\":2.9}]}", "{\"exercises\":[{\"steps\":\"1\"}]}")) {
             assertThrows(WorkoutException.class, () ->
                     WorkoutJson.read(body.getBytes(StandardCharsets.UTF_8), WorkoutInput.class));

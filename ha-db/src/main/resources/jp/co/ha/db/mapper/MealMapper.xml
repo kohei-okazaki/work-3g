@@ -21,7 +21,7 @@
       MEMO
     )
     VALUES (
-      #{userId},
+      #{seqUserId},
       #{date},
       #{mealType},
       #{memo}
@@ -39,7 +39,7 @@
     FROM
       MEAL
     WHERE
-      SEQ_USER_ID = #{userId}
+      SEQ_USER_ID = #{seqUserId}
       AND DELETE_FLAG = FALSE
       AND MEAL_ID = #{mealId}
   </select>
@@ -55,7 +55,7 @@
     FROM
       MEAL
     WHERE
-      SEQ_USER_ID = #{userId}
+      SEQ_USER_ID = #{seqUserId}
       AND DELETE_FLAG = FALSE
       AND MEAL_DATE BETWEEN #{from} AND #{to}
       <if test="mealType != null">
@@ -79,7 +79,7 @@
       REVISION = REVISION + 1,
       UPDATE_DATE = CURRENT_TIMESTAMP(6)
     WHERE
-      SEQ_USER_ID = #{userId}
+      SEQ_USER_ID = #{seqUserId}
       AND MEAL_ID = #{mealId}
       AND DELETE_FLAG = FALSE
       AND REVISION = #{revision}
@@ -93,7 +93,7 @@
       REVISION = REVISION + 1,
       UPDATE_DATE = CURRENT_TIMESTAMP(6)
     WHERE
-      SEQ_USER_ID = #{userId}
+      SEQ_USER_ID = #{seqUserId}
       AND MEAL_ID = #{mealId}
       AND DELETE_FLAG = FALSE
       AND REVISION = #{revision}

@@ -11,11 +11,11 @@ import jp.co.ha.api.exception.RestApiExceptionHandler;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse;
 
 /**
- * 食事情報を含み得る例外本文を除き、障害の種類と発生箇所を共通処理へ渡す。
+ * 食事情報や目標を含み得る例外本文を除き、障害の種類と発生箇所を共通処理へ渡す。
  *
  * @version 1.0.0
  */
-@RestControllerAdvice(assignableTypes = MealApiController.class)
+@RestControllerAdvice(assignableTypes = { MealApiController.class, NutritionApiController.class })
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class MealApiExceptionHandler {
 

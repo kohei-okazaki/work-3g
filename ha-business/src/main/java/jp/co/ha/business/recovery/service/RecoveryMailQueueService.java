@@ -147,12 +147,12 @@ public class RecoveryMailQueueService {
 
         String token = RecoverySecrets.newToken();
         LocalDateTime issuedAt = DateTimeUtil.getSysDate();
-        if (dashboardUserRecoveryCreateService.insertToken(dashboardUserRecoveryInfo.userId(), RecoverySecrets.digest(token), dashboardUserRecoveryInfo.version(),
+        if (dashboardUserRecoveryCreateService.insertToken(dashboardUserRecoveryInfo.seqUserId(), RecoverySecrets.digest(token), dashboardUserRecoveryInfo.version(),
                 RecoverySecrets.addressFingerprint(dashboardUserRecoveryInfo.encryptedAddress()), issuedAt) != 1) {
             throw new IllegalStateException("回復トークンを登録できません");
         }
         return Optional.of(new Delivery(
-                request.requestId(), dashboardUserRecoveryInfo.userId(), address, token, request.attempts() + 1, issuedAt));
+                request.requestId(), dashboardUserRecoveryInfo.seqUserId(), address, token, request.attempts() + 1, issuedAt));
     }
 
     /**
@@ -215,7 +215,7 @@ public class RecoveryMailQueueService {
      *
      * @param requestId
      *     確定済みの回復メール送信依頼ID
-     * @param userId
+     * @param seqUserId
      *     対象ユーザID
      * @param address
      *     照合済みの登録アドレス
@@ -227,7 +227,7 @@ public class RecoveryMailQueueService {
      *     メール件名に使うトークンの発行日時
      * @version 1.0.0
      */
-    public record Delivery(long requestId, long userId, String address, String token, int attempts,
+    public record Delivery(long requestId, long seqUserId, String address, String token, int attempts,
             LocalDateTime issuedAt) {
         @Override
         public String toString() {

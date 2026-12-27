@@ -25,7 +25,7 @@ public interface FavoriteFoodMapper {
     /**
      * 本人の登録と現在の選択候補を登録順に取得する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param versionId
      *     食品成分表の版ID
@@ -35,17 +35,17 @@ public interface FavoriteFoodMapper {
      *     取得上限
      * @return 取得結果
      */
-    List<FavoriteFoodItem> findPage(@Param("userId") long userId, @Param("versionId") long versionId,
+    List<FavoriteFoodItem> findPage(@Param("seqUserId") long seqUserId, @Param("versionId") long versionId,
             @Param("offset") long offset, @Param("limit") int limit);
 
     /**
      * 該当する本人の登録だけ解除する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param foodNo
      *     食品番号
      * @return 処理件数
      */
-    int delete(@Param("userId") long userId, @Param("foodNo") String foodNo);
+    int delete(@Param("seqUserId") long seqUserId, @Param("foodNo") String foodNo);
 }

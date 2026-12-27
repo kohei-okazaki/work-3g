@@ -42,7 +42,7 @@ public class FoodApiController implements FoodApiErrors {
     /**
      * 食品群一覧を取得する。
      *
-     * @param userId
+     * @param seqUserId
      *     一般利用者ID
      * @param apiKey
      *     提示されたAPIキー
@@ -54,16 +54,16 @@ public class FoodApiController implements FoodApiErrors {
      */
     @GetMapping("/food-categories")
     public String categories(
-            @PathVariable("seq_user_id") long userId,
+            @PathVariable("seq_user_id") long seqUserId,
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey,
             @RequestParam MultiValueMap<String, String> query) throws BaseException {
-        return foodApiService.categories(userId, apiKey, query);
+        return foodApiService.categories(seqUserId, apiKey, query);
     }
 
     /**
      * 食品名と食品群で検索する。
      *
-     * @param userId
+     * @param seqUserId
      *     一般利用者ID
      * @param apiKey
      *     提示されたAPIキー
@@ -75,16 +75,16 @@ public class FoodApiController implements FoodApiErrors {
      */
     @GetMapping("/foods")
     public String search(
-            @PathVariable("seq_user_id") long userId,
+            @PathVariable("seq_user_id") long seqUserId,
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey,
             @RequestParam MultiValueMap<String, String> query) throws BaseException {
-        return foodApiService.search(userId, apiKey, query);
+        return foodApiService.search(seqUserId, apiKey, query);
     }
 
     /**
      * 選択時の版で基準成分を照会する。
      *
-     * @param userId
+     * @param seqUserId
      *     一般利用者ID
      * @param apiKey
      *     提示されたAPIキー
@@ -98,17 +98,17 @@ public class FoodApiController implements FoodApiErrors {
      */
     @GetMapping("/foods/{food_no}")
     public String detail(
-            @PathVariable("seq_user_id") long userId,
+            @PathVariable("seq_user_id") long seqUserId,
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey,
             @RequestParam MultiValueMap<String, String> query,
             @PathVariable("food_no") String foodNo) throws BaseException {
-        return foodApiService.detail(userId, apiKey, query, foodNo);
+        return foodApiService.detail(seqUserId, apiKey, query, foodNo);
     }
 
     /**
      * 栄養素の名称、単位と精度を取得する。
      *
-     * @param userId
+     * @param seqUserId
      *     一般利用者ID
      * @param apiKey
      *     提示されたAPIキー
@@ -120,16 +120,16 @@ public class FoodApiController implements FoodApiErrors {
      */
     @GetMapping("/nutrients")
     public String nutrients(
-            @PathVariable("seq_user_id") long userId,
+            @PathVariable("seq_user_id") long seqUserId,
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey,
             @RequestParam MultiValueMap<String, String> query) throws BaseException {
-        return foodApiService.nutrients(userId, apiKey, query);
+        return foodApiService.nutrients(seqUserId, apiKey, query);
     }
 
     /**
      * 指定した可食部の重量に換算する。
      *
-     * @param userId
+     * @param seqUserId
      *     一般利用者ID
      * @param apiKey
      *     提示されたAPIキー
@@ -147,12 +147,12 @@ public class FoodApiController implements FoodApiErrors {
      */
     @PostMapping("/foods/{food_no}/calculate")
     public String calculate(
-            @PathVariable("seq_user_id") long userId,
+            @PathVariable("seq_user_id") long seqUserId,
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey,
             @RequestParam MultiValueMap<String, String> query,
             @PathVariable("food_no") String foodNo,
             @RequestHeader(name = HttpHeaders.CONTENT_TYPE, required = false) String contentType,
             @RequestBody(required = false) byte[] body) throws BaseException {
-        return foodApiService.calculate(userId, apiKey, query, foodNo, contentType, body);
+        return foodApiService.calculate(seqUserId, apiKey, query, foodNo, contentType, body);
     }
 }

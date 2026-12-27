@@ -9,7 +9,7 @@ import jp.co.ha.common.log.annotation.Mask;
  *
  * @param tokenId
  *     利用者回復トークン情報ID
- * @param userId
+ * @param seqUserId
  *     トークンの対象ユーザID
  * @param issuedVersion
  *     発行時の回復バージョン
@@ -19,7 +19,7 @@ import jp.co.ha.common.log.annotation.Mask;
  *     トークン有効期限（UTC）
  * @version 1.0.0
  */
-public record RecoveryToken(long tokenId, long userId, long issuedVersion,
+public record RecoveryToken(long tokenId, long seqUserId, long issuedVersion,
         @Mask String addressFingerprint, LocalDateTime expiresAt) {
 
     /** ログに項目の値が展開されるのを防ぐ。 */

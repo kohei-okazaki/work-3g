@@ -44,7 +44,7 @@ public class MealApiController implements FoodApiErrors {
     /**
      * 食事履歴一覧取得を受け付ける。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param apiKey
      *     本人の外部キー
@@ -58,17 +58,17 @@ public class MealApiController implements FoodApiErrors {
      */
     @GetMapping("/meals")
     public String listMeals(
-            @PathVariable("seq_user_id") long userId,
+            @PathVariable("seq_user_id") long seqUserId,
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey,
             @RequestParam MultiValueMap<String, String> query,
             @RequestBody(required = false) byte[] body) throws BaseException {
-        return mealApiService.history(userId, apiKey, query, body);
+        return mealApiService.history(seqUserId, apiKey, query, body);
     }
 
     /**
      * 食事登録を受け付ける。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param apiKey
      *     本人の外部キー
@@ -84,18 +84,18 @@ public class MealApiController implements FoodApiErrors {
      */
     @PostMapping("/meals")
     public String createMeal(
-            @PathVariable("seq_user_id") long userId,
+            @PathVariable("seq_user_id") long seqUserId,
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey,
             @RequestParam MultiValueMap<String, String> query,
             @RequestHeader(name = HttpHeaders.CONTENT_TYPE, required = false) String contentType,
             @RequestBody(required = false) byte[] body) throws BaseException {
-        return mealApiService.create(userId, apiKey, query, contentType, body);
+        return mealApiService.create(seqUserId, apiKey, query, contentType, body);
     }
 
     /**
      * 食事詳細取得を受け付ける。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param apiKey
      *     本人の外部キー
@@ -111,18 +111,18 @@ public class MealApiController implements FoodApiErrors {
      */
     @GetMapping("/meals/{meal_id}")
     public String getMeal(
-            @PathVariable("seq_user_id") long userId,
+            @PathVariable("seq_user_id") long seqUserId,
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey,
             @RequestParam MultiValueMap<String, String> query,
             @PathVariable("meal_id") long mealId,
             @RequestBody(required = false) byte[] body) throws BaseException {
-        return mealApiService.detail(userId, apiKey, query, mealId, body);
+        return mealApiService.detail(seqUserId, apiKey, query, mealId, body);
     }
 
     /**
      * 食事更新を受け付ける。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param apiKey
      *     本人の外部キー
@@ -140,19 +140,19 @@ public class MealApiController implements FoodApiErrors {
      */
     @PutMapping("/meals/{meal_id}")
     public String updateMeal(
-            @PathVariable("seq_user_id") long userId,
+            @PathVariable("seq_user_id") long seqUserId,
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey,
             @RequestParam MultiValueMap<String, String> query,
             @PathVariable("meal_id") long mealId,
             @RequestHeader(name = HttpHeaders.CONTENT_TYPE, required = false) String contentType,
             @RequestBody(required = false) byte[] body) throws BaseException {
-        return mealApiService.update(userId, apiKey, query, mealId, contentType, body);
+        return mealApiService.update(seqUserId, apiKey, query, mealId, contentType, body);
     }
 
     /**
      * 食事削除を受け付ける。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param apiKey
      *     本人の外部キー
@@ -168,18 +168,18 @@ public class MealApiController implements FoodApiErrors {
      */
     @DeleteMapping("/meals/{meal_id}")
     public String deleteMeal(
-            @PathVariable("seq_user_id") long userId,
+            @PathVariable("seq_user_id") long seqUserId,
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey,
             @RequestParam MultiValueMap<String, String> query,
             @PathVariable("meal_id") long mealId,
             @RequestBody(required = false) byte[] body) throws BaseException {
-        return mealApiService.delete(userId, apiKey, query, mealId, body);
+        return mealApiService.delete(seqUserId, apiKey, query, mealId, body);
     }
 
     /**
      * 食事再利用を受け付ける。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param apiKey
      *     本人の外部キー
@@ -197,19 +197,19 @@ public class MealApiController implements FoodApiErrors {
      */
     @PostMapping("/meals/{meal_id}/reuse")
     public String reuseMeal(
-            @PathVariable("seq_user_id") long userId,
+            @PathVariable("seq_user_id") long seqUserId,
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey,
             @RequestParam MultiValueMap<String, String> query,
             @PathVariable("meal_id") long mealId,
             @RequestHeader(name = HttpHeaders.CONTENT_TYPE, required = false) String contentType,
             @RequestBody(required = false) byte[] body) throws BaseException {
-        return mealApiService.reuse(userId, apiKey, query, mealId, contentType, body);
+        return mealApiService.reuse(seqUserId, apiKey, query, mealId, contentType, body);
     }
 
     /**
      * よく利用する食品一覧取得を受け付ける。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param apiKey
      *     本人の外部キー
@@ -223,17 +223,17 @@ public class MealApiController implements FoodApiErrors {
      */
     @GetMapping("/favorite-foods")
     public String listFavoriteFoods(
-            @PathVariable("seq_user_id") long userId,
+            @PathVariable("seq_user_id") long seqUserId,
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey,
             @RequestParam MultiValueMap<String, String> query,
             @RequestBody(required = false) byte[] body) throws BaseException {
-        return mealApiService.favorites(userId, apiKey, query, body);
+        return mealApiService.favorites(seqUserId, apiKey, query, body);
     }
 
     /**
      * よく利用する食品登録を受け付ける。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param apiKey
      *     本人の外部キー
@@ -251,19 +251,19 @@ public class MealApiController implements FoodApiErrors {
      */
     @PutMapping("/favorite-foods/{food_no}")
     public String registerFavoriteFood(
-            @PathVariable("seq_user_id") long userId,
+            @PathVariable("seq_user_id") long seqUserId,
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey,
             @RequestParam MultiValueMap<String, String> query,
             @PathVariable("food_no") String foodNo,
             @RequestHeader(name = HttpHeaders.CONTENT_TYPE, required = false) String contentType,
             @RequestBody(required = false) byte[] body) throws BaseException {
-        return mealApiService.register(userId, apiKey, query, foodNo, contentType, body);
+        return mealApiService.register(seqUserId, apiKey, query, foodNo, contentType, body);
     }
 
     /**
      * よく利用する食品解除を受け付ける。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの一般利用者ID
      * @param apiKey
      *     本人の外部キー
@@ -279,11 +279,11 @@ public class MealApiController implements FoodApiErrors {
      */
     @DeleteMapping("/favorite-foods/{food_no}")
     public String unregisterFavoriteFood(
-            @PathVariable("seq_user_id") long userId,
+            @PathVariable("seq_user_id") long seqUserId,
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey,
             @RequestParam MultiValueMap<String, String> query,
             @PathVariable("food_no") String foodNo,
             @RequestBody(required = false) byte[] body) throws BaseException {
-        return mealApiService.unregister(userId, apiKey, query, foodNo, body);
+        return mealApiService.unregister(seqUserId, apiKey, query, foodNo, body);
     }
 }

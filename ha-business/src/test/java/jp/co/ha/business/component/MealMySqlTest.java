@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 import org.flywaydb.core.Flyway;
@@ -18,8 +19,11 @@ import jp.co.ha.business.food.FoodSelectionException;
 import jp.co.ha.business.food.dto.MealRecord;
 import jp.co.ha.business.food.dto.MealRecord.Input;
 import jp.co.ha.business.food.dto.MealRecord.Selection;
+import jp.co.ha.business.food.dto.NutritionSummary.Period;
+import jp.co.ha.business.food.dto.NutritionTargets.Goals;
 import jp.co.ha.business.food.service.FoodReferenceService;
 import jp.co.ha.business.food.service.MealService;
+import jp.co.ha.business.food.service.NutritionService;
 
 /**
  * 実際の公開切替と書込失敗を専用MySQLで再現する。
@@ -44,10 +48,15 @@ public class MealMySqlTest {
             DashboardUserTransactionTest.userTransactionRunner()
                     .withBean(FoodReferenceService.class)
                     .withBean(MealService.class)
+                    .withBean(NutritionService.class)
                     .withPropertyValues("spring.datasource.url=" + mysql.getJdbcUrl(),
                             "spring.datasource.username=" + mysql.getUsername(),
                             "spring.datasource.password=" + mysql.getPassword())
-                    .run(context -> verifyMeals(context.getBean(MealService.class), jdbc));
+                    .run(context -> {
+                        var nutrition = context.getBean(NutritionService.class);
+                        verifyGoals(nutrition, jdbc);
+                        verifyMeals(context.getBean(MealService.class), nutrition, jdbc);
+                    });
         }
     }
 
@@ -112,14 +121,45 @@ public class MealMySqlTest {
     }
 
     /**
+     * 適用日前と同日上書き、全解除、他人の目標との分離を確認する。
+     *
+     * @param service
+     *     目標の共通業務
+     * @param jdbc
+     *     テスト用接続
+     */
+    private void verifyGoals(NutritionService service, JdbcTemplate jdbc) {
+        var today = LocalDate.now(ZoneId.of("Asia/Tokyo"));
+        assertNull(service.goals(7, DAY).effectiveFrom());
+        jdbc.update("""
+                INSERT INTO NUTRITION_GOAL (SEQ_USER_ID, EFFECTIVE_FROM, ENERGY_KCAL)
+                VALUES (7, '2024-04-30', 2000), (7, '2024-05-02', 1800), (8, '2024-05-01', 1900)
+                """);
+        var goals = new Goals(BigDecimal.valueOf(1700), new BigDecimal("55.5"), null, null);
+        assertEquals(today, service.saveGoals(7, goals).effectiveFrom());
+        assertEquals(goals, service.goals(7, null).goals());
+        var clear = new Goals(null, null, null, null);
+        service.saveGoals(7, clear);
+        assertEquals(clear, service.goals(7, today).goals());
+        assertEquals(today, service.goals(7, today).effectiveFrom());
+        assertEquals(BigDecimal.valueOf(1900), service.goals(8, null).goals().energyKcal());
+        assertEquals(BigDecimal.valueOf(1800), service.goals(7, DAY.plusDays(1)).goals().energyKcal());
+        assertEquals(3, jdbc.queryForObject("SELECT COUNT(*) FROM NUTRITION_GOAL WHERE SEQ_USER_ID = 7",
+                Integer.class));
+        assertThrows(FoodSelectionException.class, () -> service.saveGoals(9, goals));
+    }
+
+    /**
      * 訂正前後と再利用結果を比較し、別人・別食の操作を検証する。
      *
      * @param service
      *     食事の共通業務
+     * @param nutrition
+     *     期間集計の共通業務
      * @param jdbc
      *     テスト用接続
      */
-    private void verifyMeals(MealService service, JdbcTemplate jdbc) {
+    private void verifyMeals(MealService service, NutritionService nutrition, JdbcTemplate jdbc) {
         var first = new Selection(null, "01001", 1L, BigDecimal.valueOf(150));
         var second = new Selection(null, "01002", 1L, BigDecimal.valueOf(50));
         var input = new Input(DAY, "LUNCH", "初回", List.of(first, second));
@@ -145,6 +185,14 @@ public class MealMySqlTest {
         assertThrows(FoodSelectionException.class, () -> service.update(7, id, 1,
                 new Input(DAY, "LUNCH", null, List.of(entries.getFirst(), entries.getFirst()))));
         publish(jdbc, 2);
+        var week = nutrition.summary(7, Period.WEEK, DAY);
+        assertEquals(1, week.recordedDays());
+        var energy = week.totals().getFirst();
+        assertEquals(0, new BigDecimal("234.5").compareTo(energy.total()));
+        assertEquals(BigDecimal.valueOf(2000), energy.goal());
+        assertEquals(BigDecimal.valueOf(-1766), energy.difference());
+        assertEquals(1L, week.sources().getFirst().versionId());
+        assertEquals("NO_RECORD", week.days().getFirst().pfc().reason());
         assertEquals(FoodSelectionException.Reason.VERSION_CHANGED,
                 assertThrows(FoodSelectionException.class, () -> service.create(7, input)).reason());
         assertEquals(2, service.update(7, id, 1, edit).revision());
@@ -169,11 +217,17 @@ public class MealMySqlTest {
         assertEquals("328 kcal", saved.totals().getFirst().display());
         assertEquals(2, saved.sources().size());
         assertEquals(retired.detailId(), saved.items().getLast().detailId());
+        var mixedDay = nutrition.summary(7, Period.DAY, DAY);
+        assertEquals(2, mixedDay.sources().size());
+        assertEquals(0, BigDecimal.valueOf(472).compareTo(mixedDay.totals().getFirst().total()));
         verifyRollback(service, jdbc, current, saved);
         service.delete(7, id, 3);
         assertThrows(FoodSelectionException.class, () -> service.detail(7, id));
         assertThrows(FoodSelectionException.class, () -> service.delete(7, id, 3));
         assertTrue(service.history(7, DAY, DAY, "LUNCH", 0).items().isEmpty());
+        var remaining = nutrition.summary(7, Period.MONTH, DAY);
+        assertEquals(0, BigDecimal.valueOf(144).compareTo(remaining.totals().getFirst().total()));
+        assertEquals(1, remaining.sources().size());
         for (int index = 0; index < 20; index++) {
             service.create(7, reused);
         }
@@ -182,6 +236,13 @@ public class MealMySqlTest {
         assertEquals(20, page.items().size());
         assertEquals(copy.mealId(), service.history(7, DAY, DAY, null, 1).items().getFirst().mealId());
         assertTrue(service.history(7, DAY, DAY, null, 2).items().isEmpty());
+        assertEquals(21, nutrition.summary(7, Period.DAY, DAY).totals().getFirst().itemCount());
+        service.delete(8, other, 1);
+        var empty = nutrition.summary(8, Period.DAY, DAY);
+        assertEquals(0, empty.recordedDays());
+        assertTrue(empty.sources().isEmpty());
+        assertNull(empty.totals().getFirst().goal());
+        assertEquals(BigDecimal.valueOf(1900), empty.days().getFirst().totals().getFirst().goal());
     }
 
     /**

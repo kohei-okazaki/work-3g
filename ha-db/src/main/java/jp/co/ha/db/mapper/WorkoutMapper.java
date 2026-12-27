@@ -35,18 +35,18 @@ public interface WorkoutMapper {
     /**
      * 本人の実績を論理削除する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param id
      *     対象の実績ID
      * @return 更新件数
      */
-    int markDeleted(@Param("userId") long userId, @Param("id") long id);
+    int markDeleted(@Param("seqUserId") long seqUserId, @Param("id") long id);
 
     /**
      * 種目指定があればその種目を含む実績に絞る。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param exerciseId
      *     運動種目ID
@@ -56,13 +56,13 @@ public interface WorkoutMapper {
      *     取得上限
      * @return 指定範囲の実績見出し
      */
-    List<WorkoutSummary> history(@Param("userId") long userId, @Param("exerciseId") Long exerciseId,
+    List<WorkoutSummary> history(@Param("seqUserId") long seqUserId, @Param("exerciseId") Long exerciseId,
             @Param("offset") long offset, @Param("limit") int limit);
 
     /**
      * 実績IDまたは期間で本人の明細を取得する。
      *
-     * @param userId
+     * @param seqUserId
      *     認証済みの利用者ID
      * @param workoutId
      *     運動実績ID
@@ -72,6 +72,6 @@ public interface WorkoutMapper {
      *     末日
      * @return 種目・セット順の明細
      */
-    List<WorkoutLine> findLines(@Param("userId") long userId, @Param("workoutId") Long workoutId,
+    List<WorkoutLine> findLines(@Param("seqUserId") long seqUserId, @Param("workoutId") Long workoutId,
             @Param("from") LocalDate from, @Param("to") LocalDate to);
 }

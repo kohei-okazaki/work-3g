@@ -230,7 +230,7 @@ public class MapperMySqlTest {
 
     /** BIGINTの最大値を含む主キーを正しく取得し、指定したユーザのファイル設定だけを更新する。 */
     @Test
-    void findsAndUpdatesSettingsByUserId() {
+    void findsAndUpdatesSettingsBySeqUserId() {
         var mapper = session.getMapper(HealthInfoFileSettingMapper.class);
         var row = new HealthInfoFileSetting();
         row.setHeaderFlag(false);
@@ -365,9 +365,9 @@ public class MapperMySqlTest {
         assertEquals(1L, mapper.countActive(new HealthInfoCountCondition(other, null)));
         assertEquals(0L, mapper.countActive(new HealthInfoCountCondition(other, 1L)));
         assertEquals(1L, mapper.countActive(new HealthInfoCountCondition(other, 2L)));
-        assertEquals(List.of(first), mapper.findPreviousActiveByUserId(last, 1L, order).stream()
+        assertEquals(List.of(first), mapper.findPreviousActiveBySeqUserId(last, 1L, order).stream()
                 .map(HealthInfo::getSeqHealthInfoId).toList());
-        assertTrue(mapper.findPreviousActiveByUserId(first, 1L, order).isEmpty());
+        assertTrue(mapper.findPreviousActiveBySeqUserId(first, 1L, order).isEmpty());
     }
 
     /** 健康情報の明細はID順、日別件数は日付順で、両方とも削除行と範囲外を除く。 */
@@ -398,8 +398,8 @@ public class MapperMySqlTest {
         assertNull(mapper.findActiveDetail(new CompositeHealthInfoKey(row.getSeqHealthInfoId(), 2L)));
         var options = new SelectOptionBuilder().orderBy("HEALTH_INFO_REG_DATE", SortType.ASC)
                 .orderBy("SEQ_HEALTH_INFO_ID", SortType.DESC);
-        assertTrue(mapper.findActiveByUserId(1L, options.limit(0).build()).isEmpty());
-        assertEquals(List.of(from, from.plusHours(2)), mapper.findActiveByUserId(1L, options.limit(2).build())
+        assertTrue(mapper.findActiveBySeqUserId(1L, options.limit(0).build()).isEmpty());
+        assertEquals(List.of(from, from.plusHours(2)), mapper.findActiveBySeqUserId(1L, options.limit(2).build())
                 .stream().map(HealthInfo::getHealthInfoRegDate).toList());
         var period = new HealthInfoPeriodCondition(1L, from, to);
         assertEquals(3L, mapper.countActiveInPeriod(period));
@@ -457,24 +457,24 @@ public class MapperMySqlTest {
         assertEquals(List.of(from.toLocalDate(), to.toLocalDate()),
                 counts.stream().map(CompositeMonthlyRegData::date).toList());
         assertEquals(List.of(2, 1), counts.stream().map(CompositeMonthlyRegData::count).toList());
-        long userId = user.getSeqUserId();
+        long seqUserId = user.getSeqUserId();
         assertEquals(4L, mapper.countActive(null));
-        assertEquals(0L, mapper.findCurrentVersion(userId));
+        assertEquals(0L, mapper.findCurrentVersion(seqUserId));
         var patch = new DashboardUserInfo();
-        patch.setSeqUserId(userId);
+        patch.setSeqUserId(seqUserId);
         patch.setMailAddress(user.getMailAddress());
         mapper.updateByPrimaryKeySelective(patch);
-        assertEquals(0L, mapper.findCurrentVersion(userId));
+        assertEquals(0L, mapper.findCurrentVersion(seqUserId));
         patch.setMailAddress("changed@example.invalid");
         assertEquals(1, mapper.updateByPrimaryKeySelective(patch));
-        assertEquals(1L, mapper.findCurrentVersion(userId));
+        assertEquals(1L, mapper.findCurrentVersion(seqUserId));
         user.setMailAddress(patch.getMailAddress());
         user.setPassword("replacement");
         assertEquals(1, mapper.updateByPrimaryKey(user));
-        assertEquals(2L, mapper.findCurrentVersion(userId));
+        assertEquals(2L, mapper.findCurrentVersion(seqUserId));
         user.setDeleteFlag(true);
         assertEquals(1, mapper.updateByPrimaryKeySelective(user));
-        assertNull(mapper.findCurrentVersion(userId));
+        assertNull(mapper.findCurrentVersion(seqUserId));
         assertNull(mapper.findActiveDetail(user.getSeqUserId()));
         assertEquals(1, mapper.selectUserByRegDate(from, to).getFirst().count());
         assertNull(mapper.findActiveById(user.getSeqUserId()));
@@ -879,7 +879,7 @@ public class MapperMySqlTest {
      *
      * @param mapper
      *     登録用Mapper
-     * @param userId
+     * @param seqUserId
      *     ユーザID
      * @param time
      *     健康情報作成日時
@@ -887,8 +887,8 @@ public class MapperMySqlTest {
      *     論理削除の有無
      * @return 採番された健康情報ID
      */
-    private Long insertMeasurement(HealthInfoMapper mapper, long userId, LocalDateTime time, boolean deleted) {
-        var row = measurement(userId, time);
+    private Long insertMeasurement(HealthInfoMapper mapper, long seqUserId, LocalDateTime time, boolean deleted) {
+        var row = measurement(seqUserId, time);
         row.setHealthInfoRegDate(time);
         row.setDeleteFlag(deleted);
         assertEquals(1, mapper.insert(row));
@@ -899,15 +899,15 @@ public class MapperMySqlTest {
     /**
      * テスト用の健康情報に共通項目を設定する。
      *
-     * @param userId
+     * @param seqUserId
      *     ユーザID
      * @param time
      *     登録・更新日時
      * @return 採番前の健康情報
      */
-    private HealthInfo measurement(long userId, LocalDateTime time) {
+    private HealthInfo measurement(long seqUserId, LocalDateTime time) {
         var row = new HealthInfo();
-        row.setSeqUserId(userId);
+        row.setSeqUserId(seqUserId);
         row.setHeight(BigDecimal.valueOf(170));
         row.setWeight(BigDecimal.valueOf(60));
         row.setBmi(BigDecimal.valueOf(21));

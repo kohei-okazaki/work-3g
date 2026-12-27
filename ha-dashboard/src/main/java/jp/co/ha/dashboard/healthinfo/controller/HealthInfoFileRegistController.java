@@ -97,7 +97,7 @@ public class HealthInfoFileRegistController
             return getView(model, HEALTH_INFO_FILE_INPUT);
         }
 
-        Long seqUserId = DashboardAuthInfo.requireUserId(request);
+        Long seqUserId = DashboardAuthInfo.requireSeqUserId(request);
 
         String fileName;
         try {
@@ -108,7 +108,7 @@ public class HealthInfoFileRegistController
             if (session != null) {
                 sessionComponent.removeValue(session, healthInfoFileRegistService.sessionKey(seqUserId));
             }
-            result.rejectValue("multipartFile", "validate.message.CsvUserIdMismatch",
+            result.rejectValue("multipartFile", "validate.message.CsvSeqUserIdMismatch",
                     new Object[] { e.getLine() }, null);
             return getView(model, HEALTH_INFO_FILE_INPUT);
         }
@@ -126,7 +126,7 @@ public class HealthInfoFileRegistController
     public String complete(Model model, HealthInfoFileForm form,
             HttpServletRequest request) throws BaseException {
 
-        Long seqUserId = DashboardAuthInfo.requireUserId(request);
+        Long seqUserId = DashboardAuthInfo.requireSeqUserId(request);
 
         String fileName = sessionComponent
                 .getValue(request.getSession(), healthInfoFileRegistService.sessionKey(seqUserId),

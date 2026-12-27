@@ -43,7 +43,7 @@ import jp.co.ha.db.entity.HealthInfo;
 public class HealthInfoRegistControllerTest {
 
     /** 登録リクエストのセッションで使用するユーザID */
-    private static final Long USER_ID = 1L;
+    private static final Long SEQ_USER_ID = 1L;
     /** 登録処理と体重比較の両方に渡す今回の計測値 */
     private static final HealthInfoDto INPUT = new HealthInfoDto(
             new BigDecimal("170.0"), new BigDecimal("65.0"));
@@ -83,7 +83,7 @@ public class HealthInfoRegistControllerTest {
         sessionForm = new HealthInfoForm();
         sessionForm.setHeight(INPUT.height());
         sessionForm.setWeight(INPUT.weight());
-        var principal = new DashboardAuthInfo(USER_ID, 1L, Instant.now());
+        var principal = new DashboardAuthInfo(SEQ_USER_ID, 1L, Instant.now());
         request.setUserPrincipal(UsernamePasswordAuthenticationToken.authenticated(
                 principal, null, principal.getAuthorities()));
         request.getSession().setAttribute("healthInfoForm", sessionForm);
@@ -95,9 +95,9 @@ public class HealthInfoRegistControllerTest {
         registered.setBmi(new BigDecimal("22.5"));
         registered.setStandardWeight(new BigDecimal("63.6"));
         response = new HealthInfoRegistApiResponse();
-        response.setDashboardUserResponse(new DashboardUserResponse(USER_ID));
+        response.setDashboardUserResponse(new DashboardUserResponse(SEQ_USER_ID));
         response.setHealthInfo(registered);
-        when(healthSubmissionService.submit(INPUT, USER_ID)).thenReturn(response);
+        when(healthSubmissionService.submit(INPUT, SEQ_USER_ID)).thenReturn(response);
     }
 
     /**
@@ -110,7 +110,7 @@ public class HealthInfoRegistControllerTest {
     void completesWithoutComparisonWhenThereIsNoUndeletedPreviousHealthInfo()
             throws BaseException {
         // 削除済みの健康情報しかない場合も、未削除の前回情報は取得されない。
-        when(healthInfoSearchService.findLatestBySeqUserId(USER_ID)).thenReturn(Optional.empty());
+        when(healthInfoSearchService.findLatestBySeqUserId(SEQ_USER_ID)).thenReturn(Optional.empty());
 
         String view = controller.complete(model, new HealthInfoForm(), request);
 
@@ -121,10 +121,10 @@ public class HealthInfoRegistControllerTest {
                 () -> assertEquals(101L, sessionForm.getSeqHealthInfoId()),
                 () -> assertEquals(new BigDecimal("22.5"), sessionForm.getBmi()),
                 () -> assertSame(sessionForm, request.getSession().getAttribute("healthInfoForm")));
-        verify(healthInfoSearchService).findLatestBySeqUserId(USER_ID);
+        verify(healthInfoSearchService).findLatestBySeqUserId(SEQ_USER_ID);
         verifyNoMoreInteractions(healthInfoSearchService);
         verify(healthInfoRegistService, never()).addModel(any(), any(), any());
-        verify(healthInfoRegistService).regist(INPUT, USER_ID);
+        verify(healthInfoRegistService).regist(INPUT, SEQ_USER_ID);
         verify(healthInfoRegistService).sendHealthInfoMail(response);
     }
 
@@ -138,10 +138,10 @@ public class HealthInfoRegistControllerTest {
     void comparesWithUndeletedPreviousHealthInfoBeforeRegistering() throws BaseException {
         HealthInfo previous = new HealthInfo();
         previous.setSeqHealthInfoId(77L);
-        previous.setSeqUserId(USER_ID);
+        previous.setSeqUserId(SEQ_USER_ID);
         previous.setWeight(new BigDecimal("67.0"));
         previous.setDeleteFlag(false);
-        when(healthInfoSearchService.findLatestBySeqUserId(USER_ID)).thenReturn(Optional.of(previous));
+        when(healthInfoSearchService.findLatestBySeqUserId(SEQ_USER_ID)).thenReturn(Optional.of(previous));
 
         String view = controller.complete(model, new HealthInfoForm(), request);
 
@@ -151,9 +151,9 @@ public class HealthInfoRegistControllerTest {
                 () -> assertSame(sessionForm, model.get("healthInfo")),
                 () -> assertEquals(101L, sessionForm.getSeqHealthInfoId()));
         InOrder order = inOrder(healthInfoSearchService, healthInfoRegistService);
-        order.verify(healthInfoSearchService).findLatestBySeqUserId(USER_ID);
+        order.verify(healthInfoSearchService).findLatestBySeqUserId(SEQ_USER_ID);
         order.verify(healthInfoRegistService).addModel(same(model), eq(INPUT), same(previous));
-        order.verify(healthInfoRegistService).regist(INPUT, USER_ID);
+        order.verify(healthInfoRegistService).regist(INPUT, SEQ_USER_ID);
         order.verify(healthInfoRegistService).sendHealthInfoMail(response);
         verifyNoMoreInteractions(healthInfoSearchService);
     }
@@ -166,7 +166,7 @@ public class HealthInfoRegistControllerTest {
      */
     @Test
     void rejectsAnotherOwnerBeforeNotification() throws BaseException {
-        response.setDashboardUserResponse(new DashboardUserResponse(USER_ID + 1));
+        response.setDashboardUserResponse(new DashboardUserResponse(SEQ_USER_ID + 1));
         var model = new ExtendedModelMap();
         assertThrows(BaseException.class, () -> controller.complete(model, new HealthInfoForm(), request));
         verify(healthInfoRegistService, never()).sendHealthInfoMail(any());

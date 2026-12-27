@@ -6,7 +6,7 @@
   <main>
     <section class="ui-panel ui-form">
       <h1 class="ui-title">パスワード再設定</h1>
-      <form method="post" id="userRecoveryForm" th:action="@{/accountrecovery/confirm/{id}(id=${recoveryUserId})}" class="grid gap-5">
+      <form method="post" id="userRecoveryForm" th:action="@{/accountrecovery/confirm/{id}(id=${recoverySeqUserId})}" class="grid gap-5">
         <th:block th:each="message : ${recoveryErrors}">
           <div th:replace="~{layout/ui/components :: alert(${message}, true)}"></div>
         </th:block>

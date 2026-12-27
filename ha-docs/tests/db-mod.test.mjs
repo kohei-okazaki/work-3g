@@ -47,6 +47,14 @@ async function assertTableDefinitions(tables, migration, names) {
     }
 }
 
+test('栄養摂取目標の複合主キーと列が Flyway と一致する', async () => {
+    const source = await readFile(new URL('../store/db.js', import.meta.url), 'utf8');
+    const { state } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+    const migration = await readFile(new URL(
+        '../../ha-db/src/main/resources/db/migration/V1.0.14__nutrition_goal.sql', import.meta.url), 'utf8');
+    await assertTableDefinitions(state().tables, migration, ['NUTRITION_GOAL']);
+});
+
 test('食事とよく利用する食品の4表が Flyway と一致する', async () => {
     const source = await readFile(new URL('../store/db.js', import.meta.url), 'utf8');
     const { state } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);

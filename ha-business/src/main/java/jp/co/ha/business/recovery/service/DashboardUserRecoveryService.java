@@ -133,11 +133,11 @@ public class DashboardUserRecoveryService {
         if (!PasswordConfig.isCurrentHash(passwordHash)) {
             throw new RecoveryDeniedException();
         }
-        DashboardUserRecoveryInfo dashboardUserRecoveryInfo = dashboardUserRecoverySearchService.lockActiveDashboardUser(grant.userId());
+        DashboardUserRecoveryInfo dashboardUserRecoveryInfo = dashboardUserRecoverySearchService.lockActiveDashboardUser(grant.seqUserId());
         RecoveryToken token = dashboardUserRecoverySearchService.lockToken(grant.tokenId());
         checkGrantBinding(grant, dashboardUserRecoveryInfo, token);
-        if (dashboardUserRecoveryUpdateService.resetPassword(grant.userId(), grant.version(), passwordHash) != 1
-                || dashboardUserRecoveryUpdateService.consumeToken(grant.tokenId(), grant.userId()) != 1) {
+        if (dashboardUserRecoveryUpdateService.resetPassword(grant.seqUserId(), grant.version(), passwordHash) != 1
+                || dashboardUserRecoveryUpdateService.consumeToken(grant.tokenId(), grant.seqUserId()) != 1) {
             throw new RecoveryDeniedException();
         }
     }
@@ -152,7 +152,7 @@ public class DashboardUserRecoveryService {
      *     回復権限が無効な場合
      */
     private DashboardUserRecoveryInfo requireActiveDashboardUser(RecoveryGrant grant) {
-        DashboardUserRecoveryInfo dashboardUserRecoveryInfo = dashboardUserRecoverySearchService.findActiveDashboardUser(grant.userId());
+        DashboardUserRecoveryInfo dashboardUserRecoveryInfo = dashboardUserRecoverySearchService.findActiveDashboardUser(grant.seqUserId());
         RecoveryToken token = dashboardUserRecoverySearchService.findValidToken(grant.tokenId());
         checkGrantBinding(grant, dashboardUserRecoveryInfo, token);
         return dashboardUserRecoveryInfo;
@@ -172,7 +172,7 @@ public class DashboardUserRecoveryService {
      */
     private void checkGrantBinding(RecoveryGrant grant, DashboardUserRecoveryInfo dashboardUserRecoveryInfo, RecoveryToken token) {
         checkBinding(dashboardUserRecoveryInfo, token);
-        if (grant.version() != token.issuedVersion() || grant.userId() != token.userId()
+        if (grant.version() != token.issuedVersion() || grant.seqUserId() != token.seqUserId()
                 || !Objects.equals(grant.expiresAt(), token.expiresAt())) {
             throw new RecoveryDeniedException();
         }
@@ -189,7 +189,7 @@ public class DashboardUserRecoveryService {
      *     対象の削除や回復後の再利用などにより照合できない場合
      */
     private void checkBinding(DashboardUserRecoveryInfo dashboardUserRecoveryInfo, RecoveryToken token) {
-        if (dashboardUserRecoveryInfo == null || token == null || dashboardUserRecoveryInfo.userId() != token.userId()
+        if (dashboardUserRecoveryInfo == null || token == null || dashboardUserRecoveryInfo.seqUserId() != token.seqUserId()
                 || dashboardUserRecoveryInfo.version() != token.issuedVersion()
                 || !RecoverySecrets.addressFingerprint(dashboardUserRecoveryInfo.encryptedAddress())
                         .equals(token.addressFingerprint())) {
