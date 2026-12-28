@@ -25,6 +25,10 @@ test("生成する各記事を検索と直接アクセスで同じ Markdown 原�
   ];
   assert.deepEqual(nuxt.prerender.routes, [...contentPages.map(page => page.to), ...Object.keys(nuxt.routeRules), "/docs-navigation.json", "/docs-search.bin"]);
   assert.equal(new Set(nuxt.prerender.routes).size, contentPages.length + 65 + 2);
+  for (const [alias, { redirect }] of Object.entries(nuxt.routeRules)) {
+    const target = decodeURI(redirect.split("#")[0]);
+    assert.ok(contentPages.find(page => page.to === target)?.aliases?.includes(alias), alias);
+  }
   for (const [term, url, file] of expected) {
     assert.equal(searchDocs(term)[0].to, url);
     for (const path of [url, encodeURI(url), encodeURI(url.slice(0, -1))]) {
@@ -101,6 +105,7 @@ test("要件・設計の全原本と個別に許可した計画・検証・運�
   const originals = (await readdir(new URL("../content/", import.meta.url), { recursive: true }))
     .map(file => file.replaceAll("\\", "/"))
     .filter(file => /^(01_requirements|02_basic-design|03_design)\/.*\.md$/.test(file))
+    .filter(file => !/^03_design\/(?:.*\/)?images\//i.test(file))
     .filter(file => !file.split("/").some(name => /^[._~]/.test(name) || name.includes(".tmp.")));
   const expected = [...originals, "04_plans/1391/plan.md", "verification.md", "food-import.md"].sort();
   assert.deepEqual(files.sort(), expected);

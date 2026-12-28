@@ -61,6 +61,13 @@ article :is(ul, ol) { padding-left: 1.4em; }
 .v-application article a { color: var(--primary); overflow-wrap: anywhere; }
 article a:hover, article .post-link { text-decoration: underline; text-underline-offset: 3px; }
 article :is(img, .v-img) { max-width: 100%; height: auto; }
+article .markdown img {
+  display: block;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-inline: auto;
+}
 article :is(pre, code, kbd, textarea) { font-family: ui-monospace, Consolas, monospace; }
 article :is(pre, code, kbd) { background: var(--code); color: var(--ink); border-radius: 5px; }
 article :is(code, kbd) { padding: 2px 5px; font-size: .92em; }

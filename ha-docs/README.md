@@ -29,7 +29,7 @@ TOP でカテゴリ別の件数と記事一覧を確認できます。左のメ�
 | --- | --- | --- |
 | [要件定義](content/01_requirements/) | 配下の Markdown。用語集・要件トレーサビリティを含む | `/docs/requirements/` |
 | [基本設計](content/02_basic-design/) | 配下の Markdown。実行環境と運用を含む | `/docs/basic-design/` |
-| [詳細設計](content/03_design/) | 配下の Markdown | `/docs/design/機能一覧/` |
+| [詳細設計](content/03_design/) | `images/` を除く配下の Markdown と、そこから参照する[画面イメージ](#詳細設計書の画面イメージ) | `/docs/design/機能一覧/` |
 | [Phase 1 実装計画](content/04_plans/1391/plan.md) | 個別許可 | `/docs/plans/1391/plan/` |
 | [品質検証手順](verification.md) | 個別許可 | `/docs/operations/verification/` |
 | [食品成分表の更新・復旧手順](food-import.md) | 個別許可 | `/docs/operations/food-import/` |
@@ -95,12 +95,46 @@ flowchart LR
   A[原本を追加] --> B[掲載範囲を確認] --> C[静的生成]
 ```
 
+### 詳細設計書の画面イメージ
+
+画面イメージは設計書と一緒に管理します。例えば `content/03_design/01_dashboard/設計書_1.0.ログイン機能.md` なら、同じ階層の `images/1.0/` に PC 用とスマートフォン用を置きます。管理画面の機能 7.1 なら `content/03_design/07_rootfront/images/7.1/` です。
+
+| 項目 | 書き方 |
+| --- | --- |
+| 配置 | `images/{機能番号}/`。設計書名の番号を枝番まで合わせます。画像用フォルダは記事の自動掲載対象外です。 |
+| ファイル名 | `{画面名}-{pcまたはsp}.{拡張子}`。英小文字で始め、英小文字・数字の単語をハイフンでつなぎます。状態も画面名に含めます。例は `login-error-pc.png`、`search-empty-sp.webp` です。 |
+| 形式 | 標準は PNG です。JPEG と WebP も使えます。拡張子は `.png`、`.jpg`、`.jpeg`、`.webp` です。 |
+
+設計書には次のように相対パスと、画面・状態・端末が分かる代替テキストを書きます。GitHub のプレビューでも読める標準 Markdown を使います。GitHub Raw URL、環境別の絶対 URL、配信用 URL は記載しません。
+
+```markdown
+## 画面イメージ
+
+### ログイン画面
+
+#### PC表示
+
+![ログイン画面（PC）](./images/1.0/login-pc.png)
+
+#### スマートフォン表示
+
+![ログイン画面（スマートフォン）](./images/1.0/login-sp.png)
+```
+
+1. **追加前**に架空のテストデータを使い、個人情報・健康情報・認証情報・内部 URL・通知・画像のメタデータが残っていないか目視とファイル情報で確認します。画像の自動検査は写り込んだ内容を判定できません。
+2. **追加・更新**するときは端末ごとに原本を置き、同じ状態の差し替えは同名で上書きします。改名時は参照も直し、Markdown と画像を同じ変更に含めます。`static/` へのコピーやシンボリックリンクは使用しません。
+3. **削除**するときはすべての参照を外し、使わなくなった原本も削除します。非掲載の資料や未参照の画像は同梱されません。画像の公開範囲は参照元の記事と同じです。
+4. **開発時**は画像や参照の変更後に `npm run dev` を再起動し、記事を再読み込みします。コミット前でも確認できます。PC・スマートフォン幅と両テーマで確認します。画像をクリックするか、Tab で選択して Enter または Space で原寸表示します。大きな画像はスクロールし、「閉じる」または Esc で戻ります。リンク内の画像はリンク先に移動します。
+5. **検査**は `npm test`、`npm run generate`、`node --test tests/static/output.test.mjs` の順です。参照切れや大小文字・拡張子・機能番号の違いはエラーの設計書名と画像パスから修正します。[画面 CI](../ha-infra/ci/buildspec-ha-root-front-ci.yml) でもこの順で検査します。
+6. **静的生成後**は [Build Setup](#build-setup) の HTTP サーバーで記事を開きます。開発者ツールで画像が同じサイトの `/images/design/01_dashboard/1.0/login-pc.png` などから取得されること、削除した画像が出力に残っていないことを確認します。
+
 ### 静的配信
 
 `npm run generate` の出力 `.output/public/` 一式を同じ世代でサイトのルートに置きます。`ssr: false` のため本文はブラウザで描画します。配信先での `npm run start` や外部 DB は不要です。
 
 - 各 URL のディレクトリで `index.html` を返し、日本語ファイル名を UTF-8 で扱います。未登録の URL には 404 を返します。
 - `docs-navigation.json`（`application/json`）、`_nuxt/` 配下の JS・CSS・フォントと SQLite の `.wasm`（`application/wasm`）、`__nuxt_content/docs/sql_dump.txt`（`text/plain`）も配信します。データのパスに HTML を返す一律転送は避けてください。
+- 画面イメージがある場合は `images/design/` 配下を `image/png`、`image/jpeg`、`image/webp` で配信します。出力にない旧画像が配信先に残らないようにします。
 - `docs-search.bin`（`application/octet-stream`）は gzip 圧縮済みの検索データです。ブラウザ側で展開するため、格納したバイト列をそのまま配信します。保存済みの圧縮に対して `Content-Encoding: gzip` を付けないでください。
 - HTML、検索データ、ダンプ、画像を含む全パスに、同じチーム向けのアクセス制御を適用できることを運用担当者が配信前に確認します。旧データがキャッシュに残らないよう世代をそろえて更新します。
 - 記事の表示には JavaScript、WebAssembly と DecompressionStream が必要です。配信データを展開・参照できないブラウザには GitHub の原本を案内します。検索データを展開できない場合は Vue ページなどの既存の案内を検索できます。

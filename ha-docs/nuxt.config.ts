@@ -6,6 +6,7 @@ import { directory, originalPath, source } from "./lib/navigation.mjs";
 import { designRedirects } from "./lib/design-redirects.mjs";
 import { collectPublication } from "./lib/content-inventory.mjs";
 import { remarkContentLinks } from "./lib/content-links.mjs";
+import { collectDesignImages, stageDesignImages } from "./lib/design-images.mjs";
 import { articleMetadata, prepareArticle } from "./lib/content-metadata.mjs";
 
 const vuetifyOptions: VuetifyModuleOptions = {
@@ -66,7 +67,7 @@ const vuetifyOptions: VuetifyModuleOptions = {
   },
 };
 
-const { pages: contentPages, languages } = collectPublication();
+const { pages: contentPages, languages, imageSources } = collectPublication();
 const redirects = designRedirects(contentPages);
 // 旧 URL で検索した場合も、新しい記事だけを候補にする。
 const aliases = new Map<string, string[]>();
@@ -90,7 +91,7 @@ const contentOptions: Partial<ContentModuleOptions> = {
         contentLinks: {
           instance: remarkContentLinks,
           // URL や参照ブランチが変わった場合も Content の解析キャッシュを更新する。
-          options: { origins, paths, directory, source, formatVersion: 3 },
+          options: { origins, paths, directory, source, formatVersion: 4 },
         },
       },
     },
@@ -116,7 +117,11 @@ const config: NuxtConfig & { content: typeof contentOptions } = {
     defaults: { nuxtLink: { prefetchOn: { visibility: false, interaction: true } } },
   },
   appConfig: {
-    contentPages: contentPages.map(page => aliases.has(page.to) ? { ...page, aliases: aliases.get(page.to) } : page),
+    contentPages: contentPages.map(page => {
+      // 旧 URL の転送先は自動掲載の記事またはカテゴリの入口。
+      const urls = aliases.get(page.to);
+      return urls && ("section" in page || "description" in page) ? { ...page, aliases: urls } : page;
+    }),
   },
   // 静的配信でも旧 URL には転送用の HTML だけを生成する。
   routeRules: Object.fromEntries([...redirects].map(([path, target]) => [path, { redirect: encodeURI(target) }])),
@@ -139,6 +144,16 @@ const config: NuxtConfig & { content: typeof contentOptions } = {
   },
   css: ["~/assets/icons.scss", "~/assets/baseLayout.css"],
   modules: [
+    async (_options, nuxt) => {
+      const images = await collectDesignImages(imageSources);
+      if (!images.size) return;
+      const assets = stageDesignImages(images);
+      nuxt.hook("close", assets.dispose);
+      nuxt.hook("nitro:config", config => {
+        config.publicAssets ??= [];
+        config.publicAssets.push({ dir: assets.dir, maxAge: 0 });
+      });
+    },
     ["vuetify-nuxt-module", vuetifyOptions],
     // Vuetify が追加する全形式の CSS は icons.scss と重複する。
     (_options, nuxt) => {

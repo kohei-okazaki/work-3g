@@ -20,12 +20,13 @@ export function highlightLanguages(text) {
   return [...langs];
 }
 
-function* markdownFiles(parent, prefix = "") {
+function* markdownFiles(parent, folder, prefix = "") {
   for (const entry of readdirSync(parent, { withFileTypes: true })) {
     const name = entry.name;
     if (/^[._~]/.test(name) || name.includes(".tmp.")) continue;
     if (entry.isDirectory()) {
-      yield* markdownFiles(join(parent, name), prefix + name + "/");
+      if (folder === "03_design" && name.toLowerCase() === "images") continue;
+      yield* markdownFiles(join(parent, name), folder, prefix + name + "/");
     } else if (entry.isFile() && name.endsWith(".md")) {
       yield prefix + name;
     }
@@ -40,9 +41,11 @@ export function collectContentPages(root = docsRoot) {
 export function collectPublication(root = docsRoot) {
   const articles = [];
   const languages = new Set();
+  const imageSources = new Map();
   function readArticle(file, path) {
     const text = readFileSync(path, "utf8");
     assertPublishable(file, text);
+    if (file.startsWith("03_design/") && text.includes("![")) imageSources.set(file, text);
     for (const lang of highlightLanguages(text)) languages.add(lang);
     return text;
   }
@@ -62,7 +65,7 @@ export function collectPublication(root = docsRoot) {
   for (const { folder, index, base, title, icon } of contentSections) {
     const dir = join(root, "content", folder);
     const entry = contentEntries.find(page => page.file === folder + "/" + index);
-    for (const path of markdownFiles(dir)) {
+    for (const path of markdownFiles(dir, folder)) {
       if (path === index) continue;
       const file = folder + "/" + path;
       // include は glob なので、パターンとして解釈される名前は許可しない。
@@ -80,7 +83,7 @@ export function collectPublication(root = docsRoot) {
   const pages = [...contentEntries, ...articles];
   validateContentUrls(pages);
   pages.sort((a, b) => a.file.localeCompare(b.file, "ja"));
-  return { pages, languages: [...languages].sort() };
+  return { pages, languages: [...languages].sort(), imageSources };
 }
 
 export function validateContentUrls(pages) {

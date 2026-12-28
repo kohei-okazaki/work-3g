@@ -91,7 +91,6 @@ h1 { margin-bottom: 12px; }
 .markdown :deep(details) { padding: 12px 16px; border: 1px solid var(--border); border-radius: 10px; }
 .markdown :deep(summary) { color: var(--primary); font-weight: 600; cursor: pointer; }
 .markdown :deep(details[open] > summary) { margin-bottom: 12px; }
-.markdown :deep(img) { display: block; border-radius: 6px; margin: 12px auto; }
 .markdown :deep(a) { text-underline-offset: 3px; text-decoration: underline; }
 :deep(table) {
   display: block;

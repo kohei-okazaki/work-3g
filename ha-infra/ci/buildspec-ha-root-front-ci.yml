@@ -8,12 +8,16 @@ phases:
       - node --version
       - npm --version
       - npm --prefix ha-root-front ci --no-audit
+      - npm --prefix ha-docs ci --no-audit
 
   build:
     commands:
       - node --test ha-infra/cd/test_deploy_root_front.mjs
       - python3 ha-tools/scripts/verification/security.py npm
       - bash ha-tools/scripts/verification/frontend.sh
+      - npm --prefix ha-docs test
+      - npm --prefix ha-docs run generate
+      - node --test ha-docs/tests/static/output.test.mjs
 
 reports:
   security:

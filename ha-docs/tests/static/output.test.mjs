@@ -7,11 +7,13 @@ import test from "node:test";
 import { gunzipSync } from "node:zlib";
 import { designRedirects } from "../../lib/design-redirects.mjs";
 import { primaryLinks, shortcuts, documents } from "../../lib/navigation.mjs";
-import { collectContentPages } from "../../lib/content-inventory.mjs";
+import { collectPublication } from "../../lib/content-inventory.mjs";
+import { collectDesignImages, readDesignImage } from "../../lib/design-images.mjs";
 import { articleMenu, menuArticles, vueMenu } from "../../lib/menu.mjs";
 import { assertPublishable } from "../../lib/publication.mjs";
 
-const contentPages = collectContentPages();
+const { pages: contentPages, imageSources } = collectPublication();
+const images = await collectDesignImages(imageSources);
 const redirects = designRedirects(contentPages);
 
 // npm run generate の後に実行する。通常の単体テストは生成物に依存させない。
@@ -29,10 +31,19 @@ test("配信先には画面と指定した静的資材だけを含め、ダン�
   for (const file of files) {
     if (file.isDirectory()) continue;
     const path = relative(fileURLToPath(root), join(file.parentPath, file.name)).replaceAll("\\", "/");
-    assert.ok(file.isFile() && allowed.some(rule => rule.test(path)), path);
+    assert.ok(file.isFile() && (images.has("/" + path) || allowed.some(rule => rule.test(path))), path);
     if (!/\.(?:html|js|css|json|txt|svg)$/.test(path)) continue;
     const text = await readFile(join(file.parentPath, file.name), "utf8");
     assertPublishable(path, path.endsWith(".txt") ? gunzipSync(Buffer.from(text, "base64")).toString() : text);
+  }
+});
+
+test("設計書の参照先と静的画像のパス・大小文字・内容が一致する", async () => {
+  const files = new Set((await readdir(root, { recursive: true })).map(file => "/" + file.replaceAll("\\", "/")));
+  for (const image of images.values()) {
+    const reference = image.file + " → " + image.url;
+    assert.ok(files.has(image.url), reference);
+    assert.ok((await readFile(new URL(image.url.slice(1), root))).equals(readDesignImage(image)), reference);
   }
 });
 
@@ -93,10 +104,11 @@ test("静的メニューと配信データの表示対象が一致し、記事�
     const searchable = db.prepare("SELECT path FROM _content_docs WHERE search = 1").all();
     assert.deepEqual(new Set(sections.map(section => section.id.split("#")[0])),
       new Set(searchable.map(row => row.path)));
-    const rows = db.prepare("SELECT path, title, navigation, meta, body FROM _content_docs").all();
+    const rows = db.prepare("SELECT id, path, title, navigation, meta, body FROM _content_docs").all();
     const visible = rows.filter(row => row.navigation !== "false").map(row => row.path + "/");
     assert.deepEqual(menu.map(item => item.to).sort(), visible.sort());
     const ids = new Map();
+    const renderedImages = new Set();
     const links = [...redirects, ...primaryLinks, ...shortcuts.map(item => [item.title, item.to])]
       .filter(([, to]) => to.startsWith("/docs/"));
     for (const row of rows) {
@@ -108,10 +120,17 @@ test("静的メニューと配信データの表示対象が一致し、記事�
         const [tag, attrs, ...children] = node;
         if (/^h[1-6]$/.test(tag)) anchors.add(attrs.id);
         if (tag === "a" && /^(?:#|\/docs\/)/.test(attrs.href)) links.push([path, decodeURI(attrs.href)]);
+        if (tag === "article-image" || (tag === "img" && attrs.src.startsWith("/images/design/"))) {
+          const image = images.get(attrs.src);
+          assert.equal("docs/" + image?.file, row.id, row.id + " → " + attrs.src);
+          assert.ok(attrs.alt?.trim(), row.id + " → " + attrs.src);
+          renderedImages.add(attrs.src);
+        }
         children.forEach(visit);
       }
       JSON.parse(row.body).value.forEach(visit);
     }
+    for (const image of images.values()) assert.ok(renderedImages.has(image.url), image.file + " → " + image.url);
     assert.ok(links.length > 0);
     for (const [from, href] of links) {
       const [target, hash] = href.split("#");
