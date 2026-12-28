@@ -64,7 +64,7 @@ flowchart LR
 | [`ha-pom`](ha-pom/pom.xml) | Java モジュールの Maven 親 POM 兼集約 POM。共通の依存宣言・バージョン、環境プロファイルと品質チェックを管理。 |
 | [`ha-tools/docker`](ha-tools/docker/) とルートの `Dockerfile.*` | ローカル開発の Compose、起動スクリプト、コンテナのビルド定義。 |
 | [`ha-infra`](ha-infra/) | AWS の Terraform 構成、CodeBuild 用 CI/CD 定義、開発環境のデプロイスクリプト。 |
-| [`ha-docs`](ha-docs/) | 要件・設計・開発計画・DB 資料、Nuxt のドキュメントサイト。 |
+| [`ha-docs`](ha-docs/) | 要件・設計・開発計画・DB 資料、Nuxt のドキュメントサイト。[画面キャプチャ](ha-docs/README.md#画面キャプチャの自動取得)は手動実行時だけ Dashboard・管理画面の Playwright 結合試験を起動する。通常の配信ビルドは掲載済みの原本だけを使う。 |
 | [`ha-tools`](ha-tools/) | 品質検証、SQL 生成、API テストなどの開発補助ツール。[SQL 生成ツール](ha-tools/README.md#自動生成)は DB 定義書の XML を defusedxml で検査し、openpyxl で読み込む。 |
 
 ## 技術スタック

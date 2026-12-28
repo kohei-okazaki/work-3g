@@ -40,6 +40,8 @@ description: 機能追加、仕様変更、API・DB・AWS構成変更、複数�
 
 ## 4. 検証・設計書更新
 
+- Dashboard・管理画面の追加、表示変更、削除では[画面キャプチャの手順](../../../ha-docs/README.md#画面キャプチャの自動取得)を計画に含め、対象画面・差分の判断・設計書更新を確認記録に残す。
+
 - [Codex Hooks](../../../ha-tools/scripts/codex/README.md) は、明示された Issue 番号・計画パスに対応する既存資料の確認を促す。受入条件と実装の対応、検証結果、未完了項目は作業者が確認し、必要な記録を残す。
 
 - 実装やテスト対象の契約に変更がある場合は [code-change-verification](../code-change-verification/SKILL.md) に従って影響範囲を特定し、検証する。文書のみの場合は対象の設計書管理ルールに従う。

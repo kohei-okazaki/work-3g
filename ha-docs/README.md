@@ -128,6 +128,69 @@ flowchart LR
 5. **検査**は `npm test`、`npm run generate`、`node --test tests/static/output.test.mjs` の順です。参照切れや大小文字・拡張子・機能番号の違いはエラーの設計書名と画像パスから修正します。[画面 CI](../ha-infra/ci/buildspec-ha-root-front-ci.yml) でもこの順で検査します。
 6. **静的生成後**は [Build Setup](#build-setup) の HTTP サーバーで記事を開きます。開発者ツールで画像が同じサイトの `/images/design/01_dashboard/1.0/login-pc.png` などから取得されること、削除した画像が出力に残っていないことを確認します。
 
+### 画面キャプチャの自動取得
+
+[Phase 2 の画面対応表](content/04_plans/1414/screens.md)の掲載例を、[対象設定](screenshots/config.mjs)と [Dashboard](screenshots/dashboard.mjs)・[管理画面](screenshots/rootfront.mjs)の操作から再取得します。対象は Chromium の PC（1440 × 900）とタッチ有効の SP（390 × 844）です。倍率1、日本語、Asia/Tokyo、ライトテーマを基本に、ダークモードへの切り替えも撮影します。
+
+#### 準備
+
+Windows 11 の PowerShell または WSL2 の Bash で、リポジトリルートから実行します。JDK 25、Maven 3.9、Node.js 24.15.0、npm 11.12.1、Docker デーモンが必要です。WSL2 では Docker Desktop の対象ディストリビューションとの連携を有効にします。OS ごとに作業ツリーと node_modules を分け、比較時は同じ OS、日本語フォント、ブラウザー版を使います。
+
+```sh
+npm --prefix ha-docs ci
+npm --prefix ha-dashboard ci
+npm --prefix ha-root-front ci
+npm --prefix ha-dashboard exec -- playwright install chromium
+```
+
+両画面の開発依存に同じ版の Playwright があるため、Chromium の導入は同じユーザーで1回です。Linux でシステム依存も必要なときは最後の行を `npm --prefix ha-dashboard exec -- playwright install --with-deps chromium` にします。片方だけを取得するときはもう一方のアプリの npm 導入を省けます。管理画面だけならインストールコマンドの `ha-dashboard` を `ha-root-front` に置き換えます。
+
+アプリの事前起動、開発用DB、AWSの認証情報、利用者による環境変数の設定は不要です。管理画面は localhost の8083番を空けてください。同じ作業ツリーで Maven・Nuxt・撮影を並行実行しないでください。
+
+| 起動元 | テストプロセスだけに渡す値とデータ |
+| --- | --- |
+| [DashboardPlaywrightIT](../ha-dashboard/src/test/java/jp/co/ha/dashboard/DashboardPlaywrightIT.java) | ループバックの空きポート `DASHBOARD_PORT`、テスト用メールボックス `DASHBOARD_MAILBOX`、一時領域 `DASHBOARD_OUTPUT`。登録フォームから架空の利用者を作り、確認コードと毎回生成するパスワードで認証します。計算、回復、メール、通知、ファイル保管などの外部通信は試験用の応答を使います。 |
+| [RootSessionPlaywrightIT](../ha-root-api/src/test/java/jp/co/ha/root/config/RootSessionPlaywrightIT.java) | `NUXT_PUBLIC_API_BASE_URL` と毎回発行する `ROOT_E2E_PASSWORD`。管理APIでログインした本人のセッションを使い、[テスト用応答](screenshots/root-data.mjs)で一覧・権限・管理者の登録と更新の表示例を用意します。通常のセッション結合試験も実行します。 |
+| [撮影コマンド](screenshots/run.mjs) | `HA_DOCS_CAPTURE` と `HA_DOCS_RUN` で子プロセスに対象と実行IDを渡します。手動設定は不要です。認証状態はブラウザー内だけで使います。 |
+
+各結合試験は Testcontainers の使い捨て MySQL を使います。撮影用の SQL を通常のマイグレーションに追加する必要はありません。基準時刻は東京の当日正午で、日付をまたぐと日や月、年齢、集計期間に差分が出ることがあります。Dashboard の利用者や健康情報の連番は登録順に決まるため、再現性を確認するときは同じ範囲で取得します。
+
+#### 取得・比較・反映
+
+以下は `ha-docs` に移動した後のコマンドです。まず取得方法を1つ選び、同じ結果を比較してレビューします。
+
+```sh
+npm run screenshot:capture
+npm run screenshot:dashboard
+npm run screenshot:rootfront
+npm run screenshot:capture -- --module=dashboard --feature=1.1
+npm run screenshot:capture -- --module=rootfront --device=sp --feature=7.2 --screen=edit
+```
+
+`--module=dashboard|rootfront`、`--feature=1.4.1`、`--device=pc|sp`、`--screen=1.0/login` を組み合わせられます。機能番号は枝番まで完全一致です。末尾の画面名だけを指定すると同名の画面すべてが対象になります。選択した画面に必要な一連の操作を実行し、該当する状態だけを保存します。
+
+```sh
+npm run screenshot:capture -- --module=dashboard --feature=1.1
+npm run screenshot:check
+npm run screenshot:update -- --feature=1.1 --screen=confirm
+npm run screenshot:check -- --feature=1.1 --screen=confirm
+```
+
+- `capture` は取得だけを行い、`.screenshots/{実行ID}/actual/` に保存します。新しく取得するたびに `.screenshots/current` の対象が切り替わります。失敗・中断した場合も前回分に戻りません。
+- `check` は直近の取得対象を現在の設計書用原本と比較します。前の画像は `before/`、異なるピクセルを赤で示した画像は `diff/` に出力します。Chromium の角丸などの丸め誤差を考慮し、各色・透明度がすべて1段階以内の差を許容します。サイズの増減も差分に含めます。
+- 既定では差分が面積の0.0015%を超えると変更と判定します。390 × 844 の場合は入力欄の縁などの4ピクセルまでを許容し、5ピクセルから変更とします。許容範囲内でも差分率と差分画像は残ります。`--threshold=0.001` で許容率を0.1%に変更できます。厳密比較では[設定](screenshots/config.mjs)の `channelTolerance` を0にして `--threshold=0` を指定します。
+- 各操作の集計とJSONレポートの場所が端末に出ます。`capture.json`、`check.json`、`update.json` は実行IDのフォルダーにあり、画像のパスはそこからの相対パスです。同じ場所の `check.md` で差分率、変更前・変更後・差分へのリンク、失敗理由を確認できます。比較結果は `PASS`（許容内）、`CHANGED`（差分あり）、`NEW`（原本なし）、`FAILED`（失敗）、`SKIPPED`（設定で無効）です。終了コードは成功が0、失敗が1、比較で変更・新規ありの場合が2です。
+- `update` は指定範囲を再比較し、変更・新規の画像だけを置換します。比較と同じ閾値を指定してください。引数なしでは直近の取得対象すべてに適用します。選択範囲に失敗があれば更新しません。古い画像の自動削除、Git操作は行いません。作業用の画像・レポートは配信・Git管理対象外です。
+
+#### 画面改修とCI
+
+1. **追加**時は設計書と対象設定を作成し、URL・認証要否・描画完了を示す要素・シナリオを指定します。直接表示できる画面は `page.goto` の後に `shot("機能番号/画面名")` を呼びます。確認・完了は先行する操作も同じシナリオに書きます。両端末を取得・確認して原本に反映し、設計書に標準 Markdown の相対画像を掲載します。
+2. **変更**時は設計書と影響する画面を確認し、共通部品の利用箇所を含めて絞り込みます。前後の画像と差分を開き、意図した表示で機密情報がないことを確認してから更新します。本文も実装に合わせます。表示に影響のない変更では全画面取得を省けます。
+3. **削除**時は本文・参照・対象設定・不要なシナリオを整理します。ほかの原本から参照されていないことを検索し、リポジトリの削除手順に従います。
+4. [通常の画面CI](../ha-infra/ci/buildspec-ha-root-front-ci.yml) では既存の `npm test` で設定、シナリオ、リンク、命名、差分と更新の単体テストを実行し、静的生成・生成物検査も行います。撮影対象の起動は不要です。手動CIでは上記の準備がある専用ランナーで `capture` と `check` を続けて実行し、終了コード2でもレポートを回収します。原本更新や自動コミットは行いません。
+
+失敗時はレポートの対象と理由を確認します。`missing` は起動・対象の欠落、`integration` は結合試験の異常、`login`・`route` はログイン・遷移先、`ready` は判定要素やグラフ、`safety` は機密情報、`comparison` は画像・実行環境を確認します。Docker、ポート、ブラウザー導入と各アプリの結合試験を確認し、対象を絞って再実行します。ログや添付に入力内容・Cookie・トークンを残さないでください。実行できなければ対象、理由、影響、残作業を報告します。
+
 ### 静的配信
 
 `npm run generate` の出力 `.output/public/` 一式を同じ世代でサイトのルートに置きます。`ssr: false` のため本文はブラウザで描画します。配信先での `npm run start` や外部 DB は不要です。

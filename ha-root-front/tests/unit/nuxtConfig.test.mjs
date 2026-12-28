@@ -27,6 +27,20 @@ test("Vite の事前バンドル対象をすべて解決できる", async () => 
   }
 });
 
+test("設計書の撮影時は開発ツールを非表示にし、公開設定と接続先を維持する", async () => {
+  vi.stubEnv("APP_ENV", "local");
+  vi.stubEnv("HA_DOCS_CAPTURE", undefined);
+  const normal = await loadNuxtConfig({ dotenv: false, globalRc: false });
+  delete require.cache[require.resolve("../../nuxt.config.js")];
+  vi.stubEnv("HA_DOCS_CAPTURE", "rootfront");
+  const capture = await loadNuxtConfig({ dotenv: false, globalRc: false });
+
+  expect(normal.devtools.enabled).toBeUndefined();
+  expect(capture.devtools.enabled).toBe(false);
+  expect(capture.runtimeConfig.public).toEqual(normal.runtimeConfig.public);
+  expect(capture.devServer.host).toBe(normal.devServer.host);
+});
+
 test.each([
   undefined,
   "",

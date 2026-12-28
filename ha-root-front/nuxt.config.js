@@ -8,6 +8,7 @@ const envSet = require(`./env.${environment || "local"}.js`);
 const apiBaseURL = envSet.api_base_url;
 
 module.exports = defineNuxtConfig({
+  ...(process.env.HA_DOCS_CAPTURE === "rootfront" && { devtools: { enabled: false } }),
   compatibilityDate: "2026-04-28",
 
   ssr: false,

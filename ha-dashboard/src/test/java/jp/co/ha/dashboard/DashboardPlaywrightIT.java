@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
@@ -52,6 +53,7 @@ import jp.co.ha.common.aws.AwsSesComponent;
 import jp.co.ha.common.crypt.AesCrypter;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.util.BeanUtil;
+import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.common.web.api.ApiConnectInfo;
 import jp.co.ha.db.entity.InquiryTypeMt;
 
@@ -224,14 +226,22 @@ public class DashboardPlaywrightIT {
             request.setApiKey(connection.getHeaderMap().get(ApiConnectInfo.X_API_KEY));
             access.checkApiUse(request.getSeqUserId(), request.getApiKey(), true);
             var response = new HealthInfoRegistApiResponse();
-            var saved = service.register(request.getSeqUserId(), request.getHeight(),
-                    request.getWeight(), request.getTransactionId(),
-                    new BodyComposition(request.getBodyFatPercentage(), request.getMuscleMass(),
-                            request.getWaistCircumference()));
             var result = new HealthInfoRegistApiResponse.HealthInfo();
-            BeanUtil.copy(saved, result);
-            result.setBodyFatMass(BodyComposition.fatMass(saved.getWeight(), saved.getBodyFatPercentage()));
-            result.setLeanBodyMass(BodyComposition.leanMass(saved.getWeight(), saved.getBodyFatPercentage()));
+            // 撮影時だけ登録時刻を当日の正午に揃える。認証・有効期限の判定には適用しない。
+            boolean capture = "dashboard".equals(System.getenv("HA_DOCS_CAPTURE"));
+            try (var clock = capture ? mockStatic(DateTimeUtil.class, CALLS_REAL_METHODS) : null) {
+                if (clock != null) {
+                    var noon = LocalDateTime.now(ZoneId.of("Asia/Tokyo")).toLocalDate().atTime(12, 0);
+                    clock.when(DateTimeUtil::getSysDate).thenReturn(noon);
+                }
+                var saved = service.register(request.getSeqUserId(), request.getHeight(),
+                        request.getWeight(), request.getTransactionId(),
+                        new BodyComposition(request.getBodyFatPercentage(), request.getMuscleMass(),
+                                request.getWaistCircumference()));
+                BeanUtil.copy(saved, result);
+                result.setBodyFatMass(BodyComposition.fatMass(saved.getWeight(), saved.getBodyFatPercentage()));
+                result.setLeanBodyMass(BodyComposition.leanMass(saved.getWeight(), saved.getBodyFatPercentage()));
+            }
             response.setHealthInfo(result);
             response.setDashboardUserResponse(new HealthInfoRegistApiResponse.DashboardUserResponse(request.getSeqUserId()));
             response.setResultType(ResultType.SUCCESS);

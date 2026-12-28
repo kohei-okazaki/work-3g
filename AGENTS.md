@@ -17,6 +17,7 @@
 | Spring・Java の DI・Service 実装 | [Java](.agents/guidelines/java.md) と [Spring](.agents/guidelines/spring.md) |
 | Python・Django・DRF・Python 製 Lambda 実装 | [Python](.agents/guidelines/python.md) |
 | Vue.js・Nuxt 実装 | [Vue](.agents/guidelines/vue.md) |
+| Dashboard・管理画面の追加、表示変更、削除 | [画面キャプチャと設計書の更新](ha-docs/README.md#画面キャプチャの自動取得) |
 | Terraform | [Terraform](.agents/guidelines/terraform.md)。AWS 対象時は [AWS](.agents/guidelines/aws.md) も併用 |
 | AWS の構築・変更・運用 | [AWS](.agents/guidelines/aws.md) |
 | DB・MyBatis・Flyway・DB テスト | [DB 規約](.agents/guidelines/database.md) と該当する実装規約。ha-db の入口は [ha-db/AGENTS.md](ha-db/AGENTS.md) |
