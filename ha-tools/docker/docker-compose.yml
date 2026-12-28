@@ -206,7 +206,7 @@ services:
   # MySQL Container
   mysql:
     # RDS と同じ MySQL 9.7 LTS のパッチバージョンに固定する。
-    image: mysql:9.7.4
+    image: mysql:26.10.0.1
     container_name: work3g-mysql
     stop_grace_period: 2m
     environment:
