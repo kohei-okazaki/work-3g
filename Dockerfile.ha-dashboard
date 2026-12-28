@@ -9,7 +9,7 @@ COPY ha-dashboard/e2e/ e2e/
 COPY ha-dashboard/src/main/resources/templates/ src/main/resources/templates/
 RUN npm run build
 
-FROM maven:3.10-eclipse-temurin-25-alpine AS reactor
+FROM maven:3-eclipse-temurin-27-alpine AS reactor
 RUN apk upgrade --no-cache
 WORKDIR /work
 # Maven は -pl で選択しないモジュールの POM も読み込む。
