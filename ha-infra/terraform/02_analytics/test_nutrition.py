@@ -81,6 +81,19 @@ class NutritionTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             load_releases(read, [self.target, ("20261222", 7, 42)])
 
+    def test_checks_each_day_of_unchanged_release(self):
+        tomorrow = ("20261223", 7, 41)
+        with self.assertRaises(KeyError):
+            load_releases(self.files.__getitem__, [self.target, tomorrow])
+        self.prefix = "analysis/20261223/"
+        self.prepare()
+        versions = load_releases(self.files.__getitem__, [self.target, tomorrow])
+        self.assertEqual(list(versions), [7])
+        self.rows["food"] = self.rows["food"].replace("試験", "不一致")
+        self.prepare()
+        with self.assertRaises(ValueError):
+            load_releases(self.files.__getitem__, [self.target, tomorrow])
+
     def test_requires_complete_and_matching_files(self):
         for key in self.files:
             with self.subTest(key=key), self.assertRaises(KeyError):

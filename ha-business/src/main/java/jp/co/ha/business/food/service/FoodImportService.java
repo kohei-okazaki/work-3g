@@ -39,7 +39,7 @@ import jp.co.ha.db.mapper.NutrientMtMapper;
 @Service
 public class FoodImportService {
 
-    /** ファイル単位の失敗・重複で食品の集計がない場合の件数 */
+    /** ファイル単位の失敗で食品の集計がない場合の件数 */
     private static final FoodImportCounts EMPTY = new FoodImportCounts(0, 0, 0, 0, 0, 0, 0);
     /** 一度の INSERT のパラメータ数を抑える上限 */
     private static final int INSERT_SIZE = 1000;
@@ -122,13 +122,13 @@ public class FoodImportService {
     }
 
     /**
-     * 内容と改訂順を判定し、登録可能な試行だけに版IDと処理権を払い出す。
+     * チェックサムを記録して改訂順を判定し、登録可能な試行だけに版IDと処理権を払い出す。
      *
      * @param version
      *     取込IDと承認済みの版情報
      * @param sha256
      *     ファイル内容のSHA-256（16進数）
-     * @return 処理権取得時は RUNNING、既存の成功分は DUPLICATE、競合・遅着は FAILED
+     * @return 処理権取得時は RUNNING、競合・遅着は FAILED
      * @throws IllegalStateException
      *     同じ取込IDで再度準備した場合
      */
@@ -142,10 +142,8 @@ public class FoodImportService {
             var publication = foodPublicationMapper.lock();
             if (publication.activeImportId() != null) {
                 finish(importId, "FAILED", EMPTY, "PREPARE", "取込競合");
-            } else if (foodImportHistoryMapper.hasPublished(checksum)) {
-                finish(importId, "DUPLICATE", EMPTY, null, null);
-            } else if (!isNewer(publication, version.getUpdatedOn(), version.getCorrectionNo())) {
-                finish(importId, "FAILED", EMPTY, "PREPARE", "公開済みの最大改訂順以下");
+            } else if (!isSameOrNewer(publication, version.getUpdatedOn(), version.getCorrectionNo())) {
+                finish(importId, "FAILED", EMPTY, "PREPARE", "公開済みの最大改訂順より古い");
             } else {
                 requireOne(foodPublicationMapper.claim(importId));
                 requireOne(foodVersionMapper.insert(version, publication.generation()));
@@ -367,7 +365,7 @@ public class FoodImportService {
         }
         var version = foodVersionMapper.findStaging(importId);
         if (version == null || version.startGeneration() != publication.generation()
-                || !isNewer(publication, version.updatedOn(), version.correctionNo())) {
+                || !isSameOrNewer(publication, version.updatedOn(), version.correctionNo())) {
             throw new IllegalStateException("版の公開条件が変わりました");
         }
         return version;
@@ -382,11 +380,11 @@ public class FoodImportService {
      *     原表更新日
      * @param correctionNo
      *     同日訂正順
-     * @return 初回または公開済み最大改訂順より新しい場合は true
+     * @return 初回または公開済み最大改訂順以上の場合は true
      */
-    private boolean isNewer(FoodPublication publication, LocalDate updatedOn, int correctionNo) {
+    private boolean isSameOrNewer(FoodPublication publication, LocalDate updatedOn, int correctionNo) {
         return publication.maxUpdatedOn() == null || updatedOn.isAfter(publication.maxUpdatedOn())
-                || updatedOn.equals(publication.maxUpdatedOn()) && correctionNo > publication.maxCorrectionNo();
+                || updatedOn.equals(publication.maxUpdatedOn()) && correctionNo >= publication.maxCorrectionNo();
     }
 
     /**

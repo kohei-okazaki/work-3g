@@ -104,6 +104,8 @@ Spring Boot の `TransactionAutoConfiguration` が JDBC トランザクション
 
 ## マイグレーション
 
+[V1.0.16](src/main/resources/db/migration/V1.0.16__food_full_refresh.sql) は `FOOD_IMPORT_HISTORY.UK_FOOD_SUCCESS` と `FOOD_VERSION.UK_FOOD_REVISION` を解除する。同じ承認済み原本も毎回別の取込 ID・版 ID で4表を全件登録する。公開中の版を1件に制限する `UK_FOOD_CURRENT`、履歴・旧版と既存の食事参照は維持する。旧バッチの停止後に適用し、同じ改訂の複数版がある状態で旧制約を再作成しない。
+
 [V1.0.15](src/main/resources/db/migration/V1.0.15__food_import_source.sql) は `FOOD_IMPORT_HISTORY` から S3 の旧版識別列を削除し、取得元の CHECK をバケットとキーの組に変更する。旧ローカル履歴では両方 NULL を許す。履歴行・食品版・チェックサム・索引は維持する。削除対象の値は復元できないため、既存環境では必要な記録を退避し、旧バッチを停止してから移行する。[専用 MySQL の移行試験](src/test/java/jp/co/ha/db/mapper/FoodMigrationTest.java)で確認する。
 
 [V1.0.12](./src/main/resources/db/migration/V1.0.12__nutrition_api_key.sql) で外部キーに栄養操作の許可を追加する。既存行と新規発行時の既定は FALSE。運動許可と独立し、登録用一時キーには許可できない。[移行試験](./src/test/java/jp/co/ha/db/mapper/DashboardUserInfoMigrationTest.java)で確認する。

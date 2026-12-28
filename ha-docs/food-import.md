@@ -1,8 +1,8 @@
 # 食品成分表の更新・復旧手順
 
-[要件と担当範囲](content/01_requirements/要件トレーサビリティ.md#食品と栄養管理) ・ [業務と出典](content/02_basic-design/07_common/食品と栄養管理.md) ・ [JobSet](content/03_design/03_batch/設計書_3.11.栄養情報JobSet.md) ・ [定時起動の検証記録](content/04_plans/nutrition-schedule/tasks.md)
+[要件と担当範囲](content/01_requirements/要件トレーサビリティ.md#食品と栄養管理) ・ [業務と出典](content/02_basic-design/07_common/食品と栄養管理.md) ・ [JobSet](content/03_design/03_batch/設計書_3.11.栄養情報JobSet.md) ・ [定時起動の検証記録](content/04_plans/1417/tasks.md)
 
-**障害対応では、先に[公開の有無](#取込結果と公開版を照合する)を判定する。** タスクが異常終了しても DB は確定済みの場合がある。公開済みなら[出力だけを再送](#出力だけを再送する)する。実行中・停止不明なら再投入しない。
+**障害時は[取込結果](#取込結果と公開版を照合する)と[日次の実行結果](#分析出力を照合する)を別々に確認する。** 取込の再実行では同じ内容でも新しい版が公開される。出力だけの失敗なら[食品4表だけを再送](#出力だけを再送する)する。処理中・停止不明なら再投入しない。
 
 ## 原本を特定する
 
@@ -22,10 +22,10 @@ sha256sum "$file"
 | --- | --- |
 | AWS を使わない local 試験 | [結合確認の実行手順](content/04_plans/1379/tasks.md#再実行)へ進む。ローカル原本、ループバックの模擬 S3、専用 Docker MySQL を使う。以下の AWS コマンドは実行しない。 |
 | 通常の local JobSet | [Compose と設定バケットの準備](../ha-tools/docker/README.md#栄養情報の原本を-s3-に配置する)が必要。原本と分析出力は S3。配置後に[起動シェル](../ha-batch/README.md#栄養情報jobset-と分析出力)を手動実行する。 |
-| 承認済み dev | [01_applications の準備](../ha-infra/terraform/README.md#食品成分表の自動取込)に従う。既定は未構成。基盤担当が dev ルートで `terraform output -json nutrition_import` を確認し、対象アカウント・東京リージョン、`enabled=true`、`bucket`、`key_pattern`、`kms_key_arn`、`schedule_arn`、`schedule_expression`、`timezone`、`cluster_arn`、`import_task_arn`、`export_task_arn`、`log_group`、`dlq_url` を照合する。出力なし・不一致・停止中は配置しない。 |
+| 承認済み dev | [01_applications の準備](../ha-infra/terraform/README.md#食品成分表の自動取込)に従う。既定は未構成。基盤担当が dev ルートで `terraform output -json nutrition_import` を確認し、対象アカウント・東京リージョン、`enabled=true`、`bucket`、`key_pattern`、`kms_key_arn`、`schedule_arn`、`schedule_expression`、`daily_schedule_arn`、`daily_schedule_expression`、`timezone`、`cluster_arn`、`import_task_arn`、`export_task_arn`、`log_group`、`dlq_url` を照合する。出力なし・不一致・停止中は配置しない。 |
 
-- DB は [V1.0.15](../ha-db/src/main/resources/db/migration/V1.0.15__food_import_source.sql) 以降。取込と出力の専用タスクの配布版、RDS 接続、監視と SNS → Amazon Q → 専用 Slack の通知経路を確認する。スケジュールが `cron(0 1 * * ? *)`、`Asia/Tokyo` で有効なことを確認する。既存処理の完了と配置前の公開版・世代・同日出力の有無を確認する。
-- [配置ロール](../ha-infra/terraform/01_applications/modules/nutrition.tf)は対象入力キーの `s3:PutObject` と指定鍵の `kms:GenerateDataKey`。単一 PUT、指定 KMS 鍵の ARN、S3 経由・対象オブジェクトの暗号化コンテキストに限定。公開 ACL は付けない。[SSE-KMS の権限](https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html)に従い、読取担当には対象の `s3:GetObject` と `kms:Decrypt` が必要。取込タスクは原本キーの一覧・読取と分析4キーの一覧・読取・条件付き書込、再送専用タスクは分析4キーの操作だけに限定する。
+- DB は [V1.0.16](../ha-db/src/main/resources/db/migration/V1.0.16__food_full_refresh.sql) 以降。取込と出力の専用タスクの配布版、RDS 接続、監視と SNS → Amazon Q → 専用 Slack の通知経路を確認する。取込が `cron(0 1 * * ? *)`、日次分析が `cron(0 3 * * ? *)`、`Asia/Tokyo` で有効なことを確認する。既存処理の完了と配置前の公開版・世代・同日出力の有無を確認する。
+- [配置ロール](../ha-infra/terraform/01_applications/modules/nutrition.tf)は対象入力キーの `s3:PutObject` と指定鍵の `kms:GenerateDataKey`。単一 PUT、指定 KMS 鍵の ARN、S3 経由・対象オブジェクトの暗号化コンテキストに限定。公開 ACL は付けない。[SSE-KMS の権限](https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html)に従い、読取担当には対象の `s3:GetObject` と `kms:Decrypt` が必要。取込は原本の一覧・読取。日次分析は食品4キーの一覧・読取・条件付き書込、既存4キーの書込と通知を許可する。
 - 配置担当が閲覧権限を持たない場合、運用担当が実行履歴・ログ・通知・DB を照合する。再実行は対象クラスターとタスク定義への `ecs:RunTask`、対象の実行・タスクロールへの `iam:PassRole`、状況確認には `ecs:DescribeTasks` が必要。AWS 反映、上書き、障害注入、DB 復旧は承認された対象と時間内に限る。
 
 ## dev に手動配置する
@@ -42,12 +42,12 @@ aws s3api put-object --region ap-northeast-1 --bucket "$BUCKET" \
 
 条件不成立なら既存処理を調査する。**処理完了まで同じキーを変更しない。** バッチは取得時点の現行オブジェクトを読む。配置した時点では起動しない。
 
-[EventBridge Scheduler](../ha-infra/terraform/01_applications/modules/nutrition_events.tf) が毎日 **01:00（日本時間）** に前日分の ECS タスクを起動する。12月22日に配置した原本なら12月23日 01:00 の対象。日付は配送時刻にかかわらず予定時刻から決める。対象キー未配置は `NO_INPUT` で正常終了する。締切後に過去日のキーに置いた場合、翌日の定時処理では拾わないため、[手動起動](#取込を再実行する)で対応する。
+[EventBridge Scheduler](../ha-infra/terraform/01_applications/modules/nutrition_events.tf) が毎日 **01:00（日本時間）** に前日分の ECS タスクを起動する。12月22日に配置した原本なら12月23日 01:00 の対象。日付は配送時刻にかかわらず予定時刻から決める。対象キー未配置は `NO_INPUT` で正常終了する。締切後に過去日のキーに置いた場合、翌日の定時処理では拾わないため、[手動起動](#取込を再実行する)で対応する。 03:00 に別の ECS タスクで `dailyAnalysisJobSet` を起動する。原本の有無にかかわらず先行4ジョブの正常終了後、食品を出力する。取込の完了待ちは行わない。公開が抽出に間に合わなければ、公開後に必要な日付の食品4表を再送する。
 
 ## 取込結果と公開版を照合する
 
-1. dev は予定時刻付近に開始した食品用 ECS タスクと CloudWatch Logs の `log_group`、local はシェルの実行ログを開く。取込の `requestId`、`jobExecutionId`、`importId`、`versionId` と件数を突き合わせる。ログ保持は dev で30日。定時の `NO_INPUT` は対象日を確認して終了する。取込 ID と取込履歴は作られない。
-2. [3.12 の照会 SQL](content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#結果と再開)の要求 ID を今回の値に替え、`FOOD_IMPORT_HISTORY` と `BATCH_JOB_EXECUTION` の状態、配置日・キー、SHA-256、再試行元と件数を照合する。取込結果 JSON は出力しない。ジョブ実行 ID、取込 ID、版 ID は別の番号。
+1. dev は予定時刻付近に開始した食品用 ECS タスクと CloudWatch Logs の `log_group`、local はシェルの実行ログを開く。取込の `requestId`、`jobExecutionId`、`importId`、`versionId` と件数を突き合わせる。ログ保持は dev で30日。両環境の `NO_INPUT` は対象日を確認して終了する。取込 ID と取込履歴は作られない。
+2. [3.12 の照会 SQL](content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#結果と再開)の要求 ID を今回の値に替え、`FOOD_IMPORT_HISTORY` と `BATCH_JOB_EXECUTION` の状態、配置日・キー、SHA-256 と件数を照合する。現行の起動では `RETRY_OF` は NULL になる。取込結果 JSON は出力しない。ジョブ実行 ID、取込 ID、版 ID は別の番号。
 3. 成功履歴の取込 ID を `@import_id` に指定して、[版・公開管理](content/02_basic-design/08_database/データ管理.md#食品成分表と食事履歴)と物理件数を照合する。例の ID は全て置き換える。
 
 ```sql
@@ -65,12 +65,12 @@ JOIN FOOD_PUBLICATION P ON P.PUBLICATION_ID = 1
 WHERE H.IMPORT_ID = @import_id;
 ```
 
-- 正常完了時はジョブ `COMPLETED`、新規公開直後の履歴・版 `PUBLISHED`、公開版 ID 一致、世代が1増加、処理権 NULL。分析出力が失敗すると親ジョブは `FAILED` でも履歴は `PUBLISHED`。後続の公開があれば旧成功版は `ARCHIVED`。読込＝追加＋変更＋同一、エラー0。初回は読込・追加各2,538、変更・同一・廃止各0、除外13。訂正版は廃止を別計上する。ファイルや見出しの異常はエラー食品数0でも失敗し得る。
+- 正常完了時はジョブ `COMPLETED`、新規公開直後の履歴・版 `PUBLISHED`、公開版 ID 一致、世代が1増加、処理権 NULL。同一原本でも毎回新しい版に4表を全件登録する。後続の公開があれば旧成功版は `ARCHIVED`。読込＝追加＋変更＋同一、エラー0。初回は読込・追加各2,538、変更・同一・廃止各0、除外13。訂正版は廃止を別計上する。ファイルや見出しの異常はエラー食品数0でも失敗し得る。
 - 初回の物理件数は順に18、2,538、53、134,514。食品数×成分数＝明細数。[食品検索](content/03_design/01_dashboard/設計書_1.13.1.食品検索画面.md)と[一般 API](content/03_design/02_api/openapi.yaml)で `01039` が「ゆで」、100 g が95 kcal、出典・訂正日が一致することを確認する。
 
 ## 分析出力を照合する
 
-新規公開時は同じプロセスで実行する `nutritionExportBatchJob` のジョブ実行 ID を次の SQL と `importId=` のログから追う。再送は新しい `run.id` になる。取込履歴だけでは出力完了を判定できない。
+`nutritionExportBatchJob` の対象日と実行 ID でログを追う。以下の `20261222` を出力対象日に置き換える。取込 ID・版 ID は出力の実行ログから取得し、上の SQL と突き合わせる。取込日と出力対象日は異なる場合がある。
 
 ```sql
 SELECT E.JOB_EXECUTION_ID, E.STATUS, E.START_TIME, E.END_TIME, R.PARAMETER_VALUE AS RUN_ID
@@ -78,13 +78,13 @@ FROM BATCH_JOB_EXECUTION E
 JOIN BATCH_JOB_INSTANCE I ON I.JOB_INSTANCE_ID = E.JOB_INSTANCE_ID
 JOIN BATCH_JOB_EXECUTION_PARAMS A ON A.JOB_EXECUTION_ID = E.JOB_EXECUTION_ID
 JOIN BATCH_JOB_EXECUTION_PARAMS R ON R.JOB_EXECUTION_ID = E.JOB_EXECUTION_ID
-WHERE I.JOB_NAME = 'nutritionExportBatchJob' AND A.PARAMETER_NAME = 'importId'
-  AND A.PARAMETER_VALUE = CAST(@import_id AS CHAR) AND R.PARAMETER_NAME = 'run.id'
+WHERE I.JOB_NAME = 'nutritionExportBatchJob' AND A.PARAMETER_NAME = 'd'
+  AND A.PARAMETER_VALUE = '20261222' AND R.PARAMETER_NAME = 'run.id'
 ORDER BY E.JOB_EXECUTION_ID DESC;
 ```
 
 - `COMPLETED`、ログの `EXPORTED`（転送あり）または `VERIFIED`（全件一致）、ECS の終了コード0 を確認する。ログの版・出力先・件数を DB と突き合わせる。
-- 同じバケットの `analysis/YYYYMMDD/` 直下に `food_category.csv.gz`、`food.csv.gz`、`nutrient.csv.gz`、`food_nutrition.csv.gz` があることを確認する。初回のデータ行数は上記の物理件数と同じ。CSV 内の改行を考慮し、[分析側の読取例](content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md#分析側での参照)で配置日・版 ID・取込 ID を指定し、全行の版、主キーと参照、`01039` の `FIB-` が推定 1.3000 g であることを確認する。取込 ID は CSV に含まれない。
+- 同じバケットの `analysis/YYYYMMDD/` 直下に `food_category.csv.gz`、`food.csv.gz`、`nutrient.csv.gz`、`food_nutrition.csv.gz` があることを確認する。初回のデータ行数は上記の物理件数と同じ。CSV 内の改行を考慮し、[分析側の読取例](content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md#分析側での参照)で出力対象日・版 ID・取込 ID を指定し、全行の版、主キーと参照、`01039` の `FIB-` が推定 1.3000 g であることを確認する。取込 ID は CSV に含まれない。
 - 4表の更新中は混在し得る。欠落・版違い・件数不一致・読取拒否なら分析を保留する。キーが同日の他の成功取込で置き換わっていないか確認する。
 
 ## 障害時の判断
@@ -94,11 +94,11 @@ ORDER BY E.JOB_EXECUTION_ID DESC;
 | 調査結果 | 次の操作 | 解消の確認 |
 | --- | --- | --- |
 | `NO_INPUT` または想定日に未処理 | 配置の予定がなければ対応不要。予定ありなら配置日の誤り、承認名と直下のキーを確認。定時処理済みの日は配置後に手動起動する。 | 未配置は正常終了、手動起動時は対象日と履歴が一致。 |
-| Scheduler 配送異常、タスク起動失敗 | 最大1時間・再試行2回。専用 DLQ（保持14日）、起動ロール、タスク定義、イメージ、通信を確認。既存タスク・再試行がなく、未起動なら原因解消後に配置日とキーを明示して手動起動する。 | 新規の要求 ID で取込と出力が完了。 |
+| Scheduler 配送異常、タスク起動失敗 | 最大1時間・再試行2回。専用 DLQ（保持14日）、起動ロール、タスク定義、通信を確認する。既存タスク・再試行がなく、未起動なら原因解消後に対象日で該当ジョブを手動起動する。 | 取込と日次の各実行結果を照合する。 |
 | 形式・レイアウト・未承認・取得エラー | `ERROR_LOCATION`、`ERROR_REASON` とハッシュ、対象セル、サイズ・権限を確認。入力不変で形式異常なら再試行しない。承認済み原本や対応実装の準備後、次の定時処理と二重にならないよう実行日を確認する。 | 旧公開版を維持。是正後、承認内容と新しい成功履歴が一致。 |
-| `DUPLICATE`、旧版の遅着、競合 | 重複は正常終了、読込0・ファイルスキップ1・版 ID は null。SHA-256 が同じ元の成功履歴を探す。最大改訂順以下の未取込原本は `FAILED` のまま保留。競合時は先行完了後に必要な新版だけを再判定。 | 公開世代・既存の食事・出力に意図しない変更がない。元の出力が未完了なら元の成功 ID で再送。 |
-| 取込途中の異常停止・停止状態不明 | 実行中なら待つ。停止済みで未公開、履歴 `FAILED`、処理権解放済みなら原因解消後に[取込を再実行](#取込を再実行する)。部分登録した版を使い回さない。 | 公開前の失敗で旧版が維持され、新しい取込 ID で1度だけ公開・出力される。 |
-| 出力の起動・実行失敗、タイムアウト | DB の成功と対象版、ECS 停止、転送先と実行履歴を確認。公開済みなら未完の出力だけを再送。重複や未公開の ID は指定不可。 | 公開世代・食事履歴は不変。対象版の4表の読取まで成功。 |
+| 旧版の遅着、競合 | 最大改訂順より古い原本は保留する。競合時は先行終了後に再実行の要否を判断する。 | 世代・食事履歴を照合する。同じ改訂順なら再公開できる。 |
+| 取込途中の異常停止・停止状態不明 | 実行中なら待つ。停止済みで未公開、履歴 `FAILED`、処理権解放済みなら原因解消後に[取込を再実行](#取込を再実行する)。部分登録した版を使い回さない。 | 公開前の失敗で旧版が維持され、新しい取込 ID で1度だけ公開される。 |
+| 出力の起動・実行失敗、タイムアウト | ECS 停止と実行履歴を確認。未公開なら先に初回取込を完了する。先行4ジョブが完了済みなら食品だけを再送する。 | 現行版の4表を読み取れる。出力による世代や食事履歴の変更はない。 |
 
 強制終了で `RUNNING` や `ACTIVE_IMPORT_ID` が残れば受付と手動投入を止める。運用責任者と DB 担当がタスク終了、処理権の所有者、公開先と未公開状態を確認する。自動解除や専用の解除コマンドはない。承認した保守作業でのみ [fail の取引境界](../ha-business/src/main/java/jp/co/ha/business/food/service/FoodImportService.java)に従い、管理行をロックして当該実行中履歴を終了日時・件数・理由付きで失敗確定し、該当する未公開版だけを `STAGING` から `FAILED` にし、同じ取込 ID の処理権だけを解放する。対象不一致ならロールバックする。Spring Batch 管理表の強制成功、履歴の削除、一括解除は行わない。
 
@@ -125,31 +125,29 @@ print(json.dumps({
 }
 ```
 
-取込が必要な場合だけ、例の配置日・承認名・失敗した取込 ID を置き換える。未起動・未配置の場合は末尾の `retryOf=40` を外す。新規公開時に分析連携まで行う。
+例の対象日を置き換える。承認名とキーはジョブが決定する。実行 ID は毎回新しく生成する。
 
 ```bash
 day=20261222
-key="foods/import/$day/20260327-mxt_kagsei-mext-000029402_02.xlsx"
-request=$(python3 -c 'import uuid; print(uuid.uuid4())')
 run_nutrition_task import_task_arn NutritionImportContainer \
-  --spring.batch.job.name=nutritionImportBatchJob "run.id=$request" "requestId=$request" \
-  "targetDate=$day" "objectKey=$key" export=true retryOf=40
+  --spring.batch.job.name=nutritionImportBatchJob "d=$day" "run.id=$(python3 -c 'import uuid; print(uuid.uuid4())')"
 ```
 
-起動応答の `failures` が空で、タスク ARN が1件であることを確認する。ECS の停止と終了コード、要求 ID から引いた履歴の `RETRY_OF`、新しい実行・取込 ID、公開と分析出力を照合する。local は `bash ha-batch/docker/nutrition_jobset.sh local "$day" retry-02 "$key" 40`。未起動時は末尾の ID を外す。
+起動応答の `failures` が空で、タスク ARN が1件であることを確認する。ECS の停止と終了コード、ログと DB の要求 ID・取込 ID・公開先を照合する。local は `bash ha-batch/docker/nutrition_jobset.sh 20261222`。取込だけでは分析ファイルは更新されない。
 
 ### 出力だけを再送する
 
-**同じ配置日の4ファイルは指定した版で上書きされる。** 取込履歴が `PUBLISHED` なら版が `ARCHIVED` でも再送できる。同日の最新の出力を差し戻さないよう、分析担当と対象の成功取込 ID・版・配置日を確認し、分析の読取と同日出力を止める。読取権限、KMS、書込条件、並行更新の原因を解消する。
+**指定した処理対象日の4ファイルを実行時の公開版で揃える。** 過去日に実行すると、その日の保存内容も現行版に変わる。担当者と対象日・現行版を確認し、読取と同日出力を止め、権限、KMS、書込条件や並行更新の問題を解消する。
 
-dev は[共通の起動関数](#取込を再実行する)だけを読み込み、下記の 41 を元の成功取込 ID に置き換える。対象版と配置日は DB から復元する。
+dev は [共通の起動関数](#取込を再実行する) を読み込み、対象日を指定する。
 
 ```bash
+day=20261222
 run_nutrition_task export_task_arn NutritionExportContainer \
-  --spring.batch.job.name=nutritionExportBatchJob "run.id=$(python3 -c 'import uuid; print(uuid.uuid4())')" importId=41
+  --spring.batch.job.name=nutritionExportBatchJob "d=$day" "run.id=$(python3 -c 'import uuid; print(uuid.uuid4())')"
 ```
 
-起動失敗がなく、タスクが1件だけ起動し正常終了したことを確認する。local は `bash ha-batch/docker/nutrition_export.sh --importId 41`。[出力の正常終了と読取](#分析出力を照合する)を確認してから分析を再開する。再配置や取込のやり直しは不要。
+local は `bash ha-batch/docker/nutrition_export.sh 20261222`。先行4ジョブを含めて日次全体をやり直すときは、dev の上記ジョブ名を `dailyAnalysisJobSet` に変更する。local は `bash ha-batch/docker/daily_analysis_jobset.sh 20261222`。先行4ジョブのファイルと通知も再送される。終了コードと[転送結果](#分析出力を照合する)を確認してから分析を再開する。
 
 ## 訂正版と出典を更新する
 
@@ -183,4 +181,4 @@ WHERE PUBLICATION_ID = 1 AND VERSION_ID = @current_id
 ```
 
 3. 同じ取引内で再照合し、公開が戻し先1版のみ、元の版が `ARCHIVED`、世代が1増加、最大改訂順と取込成功履歴が不変なら `COMMIT`、それ以外は `ROLLBACK`。取込履歴、原本、版別データ、食事を削除・再計算しない。
-4. 検索と新規選択は復旧先、既存食事は各保存版のままと確認する。分析出力は自動で戻らない。必要な場合だけ配置日を確認して成功取込 ID で再送する。承認記録、理由、前後の版・世代・件数、時刻、確認結果を記録して受付を再開する。次回訂正でも最大改訂順を引き下げない。
+4. 検索と新規選択は復旧先、既存食事は各保存版のままと確認する。分析出力は自動で戻らない。必要な場合だけ復旧後の公開版を出力対象日ごとに再送する。承認記録、理由、前後の版・世代・件数、時刻、確認結果を記録して受付を再開する。次回訂正でも最大改訂順を引き下げない。

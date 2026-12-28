@@ -416,7 +416,7 @@ variable "root_front_url" {
 }
 
 variable "nutrition_import" {
-  description = "dev の食品取込。null は未構成。通知の準備後に enabled で受付を切り替える"
+  description = "dev の食品取込と日次分析。null は未構成。通知の準備後に enabled で受付を切り替える"
   type = object({
     upload_role_name = string
     slack_team_id    = string

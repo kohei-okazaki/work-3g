@@ -1,7 +1,6 @@
 package jp.co.ha.batch.nutrition;
 
 import java.io.IOException;
-import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
 import org.springframework.batch.core.scope.context.ChunkContext;
@@ -10,6 +9,7 @@ import org.springframework.batch.core.step.tasklet.Tasklet;
 import org.springframework.batch.infrastructure.repeat.RepeatStatus;
 import org.springframework.stereotype.Component;
 
+import jp.co.ha.batch.base.DailyJobParametersValidator;
 import jp.co.ha.business.food.service.FoodExportService;
 import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
@@ -45,16 +45,14 @@ public class NutritionExportTasklet implements Tasklet {
     @Override
     public RepeatStatus execute(StepContribution contribution, ChunkContext context) {
         var execution = context.getStepContext().getStepExecution().getJobExecution();
-        var parameters = execution.getJobParameters();
-        long importId = Long.parseLong(parameters.getString("importId"));
-        String version = parameters.getString("publishedVersionId");
-        String date = parameters.getString("targetDate");
+        var date = DailyJobParametersValidator.targetDate(execution.getJobParameters());
         var record = execution.getExecutionContext();
-        record.putLong("importId", importId);
-        String summary = "jobExecutionId=%d importId=%d".formatted(execution.getId(), importId);
+        String summary = "jobExecutionId=%d targetDate=%s".formatted(execution.getId(), date);
         try {
-            var data = exportService.load(importId, version == null ? null : Long.valueOf(version),
-                    date == null ? null : LocalDate.parse(date, DateTimeFormatter.BASIC_ISO_DATE));
+            var data = exportService.load(date);
+            long importId = data.version().importId();
+            record.putLong("importId", importId);
+            summary += " importId=" + importId;
             long versionId = data.version().versionId();
             String prefix = "analysis/" + data.targetDate().format(DateTimeFormatter.BASIC_ISO_DATE) + "/";
             var rows = data.rows();

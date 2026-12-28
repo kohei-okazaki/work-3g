@@ -2,21 +2,12 @@
 
 # ----------------------------------------------------------------------------------------
 # 栄養情報ファイル連携バッチ
-#
-# 概要：取込IDに対応する公開済みの食品マスタ4表を分析用のCSVファイルに出力し、gzipで圧縮する。
-#       圧縮した4ファイルを取込と同じS3バケットに保存し、転送した内容を照合する。
-#
-# 引数：[local|s3] --importId ID [--publishedVersionId ID --targetDate YYYYMMDD]
-#       local（既定）はDocker Compose、s3はdev環境で起動する。
-#       --importIdには成功した取込処理のIDを指定する。
-#       公開版IDと原本の配置日は組で指定する。省略時は取込履歴から取得する。
-#
-# input: MySQL.FOOD_IMPORT_HISTORY, FOOD_VERSION
-#        MySQL.FOOD_CATEGORY_MT, FOOD_MT, NUTRIENT_MT, FOOD_NUTRITION_MT
-#
-# output: S3.analysis/YYYYMMDD/（取込と同じバケット、原本の配置日）
-#         food_category.csv.gz, food.csv.gz, nutrient.csv.gz, food_nutrition.csv.gz
-#         同じ配置日の再実行では、退避せずに同じキーのファイルを上書きする。
+# 概要：更新の有無によらず公開中の食品マスタを gzip 圧縮した CSV で保存し照合する。
+# 引数：処理対象年月日（YYYYMMDD）
+# 入力：MySQL FOOD_PUBLICATION、FOOD_VERSION、FOOD_IMPORT_HISTORY
+#       FOOD_CATEGORY_MT、FOOD_MT、NUTRIENT_MT、FOOD_NUTRITION_MT
+# 出力：S3 analysis/YYYYMMDD/ 直下の food_category.csv.gz、food.csv.gz、
+#       nutrient.csv.gz、food_nutrition.csv.gz
 # ----------------------------------------------------------------------------------------
 set -eu
 
@@ -25,30 +16,25 @@ echo "START $0"
 echo "------------------------------------------------------------------------"
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-. "$SCRIPT_DIR/common.sh"
+. "${SCRIPT_DIR}/common.sh"
 
-usage() {
-  echo "usage: $0 [local|s3] --importId ID [--publishedVersionId ID --targetDate YYYYMMDD]" >&2
-  exit 1
-}
+require_target_date "$@"
+DATE_OPTION_VALUE=$1
 
-mode=local
-if [[ ${1:-} == s3 || ${1:-} == local ]]; then mode=$1; shift; fi
-[[ $# == 2 || $# == 6 ]] || usage
-[[ $1 == --importId && $2 =~ ^[1-9][0-9]{0,18}$ ]] || usage
-args=(--spring.batch.job.name=nutritionExportBatchJob "run.id=$(create_run_id)" "importId=$2")
-if [[ $# == 6 ]]; then
-  [[ $3 == --publishedVersionId && $4 =~ ^[1-9][0-9]{0,18}$ && $5 == --targetDate && $6 =~ ^[1-9][0-9]{7}$ ]] || usage
-  args+=("publishedVersionId=$4" "targetDate=$6")
+mkdir -p -- "${LOCK_DIR}"
+exec 9>"${LOCK_DIR}/$(basename "$0").lock"
+if ! flock -n 9; then
+  echo "[ERROR] nutritionExportBatchJob is already running." >&2
+  exit 50
 fi
 
-if [[ $mode == s3 ]]; then
-  [[ ${SPRING_PROFILES_ACTIVE:-} == dev ]] || usage
-  exec java -jar "${NUTRITION_BATCH_JAR:-/work/batch-1.0.0.jar}" "${args[@]}"
-fi
-cd "$BASE_DIR"
-exec docker compose --project-directory "$BASE_DIR" -f "$BASE_DIR/$DOCKER_DIR/docker-compose.yml" \
-  run --rm ha-batch "${args[@]}"
+RUN_ID=$(create_run_id)
+cd "${BASE_DIR}"
+docker compose \
+  --project-directory "${BASE_DIR}" \
+  -f "${BASE_DIR}/${DOCKER_DIR}/docker-compose.yml" \
+  run --rm ha-batch --spring.batch.job.name=nutritionExportBatchJob \
+    "d=${DATE_OPTION_VALUE}" "run.id=${RUN_ID}" || check_result "nutritionExportBatchJob" "$?"
 
 echo "------------------------------------------------------------------------"
 echo "END $0"

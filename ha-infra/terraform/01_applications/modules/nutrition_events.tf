@@ -1,4 +1,23 @@
-# 食品取込は毎日 01:00 JST。再配信時も予定時刻から同じ配置日を決定する。
+# 先頭は既存の取込スケジュールを維持する。配送の再試行期間（1時間）の後に日次分析を起動する。
+locals {
+  nutrition_schedules = var.nutrition_import == null ? [] : [
+    {
+      name      = local.nutrition_name
+      hour      = 1
+      task      = aws_ecs_task_definition.nutrition[0].arn
+      container = local.nutrition_container
+      job       = "nutritionImportBatchJob"
+    },
+    {
+      name      = "${local.nutrition_name}-daily"
+      hour      = 3
+      task      = aws_ecs_task_definition.nutrition_export[0].arn
+      container = local.nutrition_export_container
+      job       = "dailyAnalysisJobSet"
+    },
+  ]
+}
+
 resource "aws_scheduler_schedule_group" "nutrition" {
   count = local.nutrition_count
   name  = local.nutrition_name
@@ -31,13 +50,13 @@ resource "aws_iam_role_policy" "nutrition_events" {
       {
         Effect    = "Allow"
         Action    = "ecs:RunTask"
-        Resource  = aws_ecs_task_definition.nutrition[0].arn
+        Resource  = [for schedule in local.nutrition_schedules : schedule.task]
         Condition = { ArnEquals = { "ecs:cluster" = aws_ecs_cluster.main.arn } }
       },
       {
         Effect    = "Allow"
         Action    = "iam:PassRole"
-        Resource  = [aws_iam_role.nutrition_execution[0].arn, aws_iam_role.nutrition_task[0].arn]
+        Resource  = [aws_iam_role.nutrition_execution[0].arn, aws_iam_role.nutrition_task[0].arn, aws_iam_role.nutrition_export[0].arn]
         Condition = { StringEquals = { "iam:PassedToService" = "ecs-tasks.amazonaws.com" } }
       },
       { Effect = "Allow", Action = "sqs:SendMessage", Resource = aws_sqs_queue.nutrition_dlq[0].arn },
@@ -53,11 +72,11 @@ resource "aws_sqs_queue" "nutrition_dlq" {
 }
 
 resource "aws_scheduler_schedule" "nutrition" {
-  count                        = local.nutrition_count
-  name                         = local.nutrition_name
+  count                        = length(local.nutrition_schedules)
+  name                         = local.nutrition_schedules[count.index].name
   group_name                   = aws_scheduler_schedule_group.nutrition[0].name
   state                        = var.nutrition_import.enabled ? "ENABLED" : "DISABLED"
-  schedule_expression          = "cron(0 1 * * ? *)"
+  schedule_expression          = "cron(0 ${local.nutrition_schedules[count.index].hour} * * ? *)"
   schedule_expression_timezone = "Asia/Tokyo"
 
   flexible_time_window {
@@ -68,7 +87,7 @@ resource "aws_scheduler_schedule" "nutrition" {
     arn      = aws_ecs_cluster.main.arn
     role_arn = aws_iam_role.nutrition_events[0].arn
     ecs_parameters {
-      task_definition_arn = aws_ecs_task_definition.nutrition[0].arn
+      task_definition_arn = local.nutrition_schedules[count.index].task
       launch_type         = "FARGATE"
       task_count          = 1
       network_configuration {
@@ -79,10 +98,9 @@ resource "aws_scheduler_schedule" "nutrition" {
     }
     # Scheduler が置換する山括弧を jsonencode で Unicode エスケープしない。
     input = <<-JSON
-      {"containerOverrides":[{"name":"${local.nutrition_container}","command":[
-        "--spring.batch.job.name=nutritionImportBatchJob",
-        "run.id=<aws.scheduler.execution-id>",
-        "requestId=<aws.scheduler.execution-id>",
+      {"containerOverrides":[{"name":"${local.nutrition_schedules[count.index].container}","command":[
+        "--spring.batch.job.name=${local.nutrition_schedules[count.index].job}",
+        "run.id=scheduled",
         "scheduledTime=<aws.scheduler.scheduled-time>"
       ]}]}
     JSON

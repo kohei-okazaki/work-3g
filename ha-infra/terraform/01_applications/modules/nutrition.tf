@@ -60,11 +60,10 @@ resource "aws_ecs_task_definition" "nutrition" {
     aws_iam_role_policy.ecs_task_execution_policy,
     aws_iam_role_policy.nutrition_execution,
     aws_iam_role_policy.nutrition_task,
-    aws_iam_role_policy_attachment.nutrition_link,
   ]
 }
 
-# 取込は新規公開時に同じタスクで出力する。再送専用タスクには原本アクセスを与えない。
+# 取込は原本の読取のみ。日次分析と食品の個別再送は出力側の定義を使用する。
 locals {
   nutrition_containers = {
     import = local.nutrition_container
@@ -125,6 +124,7 @@ resource "aws_ecs_task_definition" "nutrition_export" {
     aws_iam_role_policy.ecs_task_execution_policy,
     aws_iam_role_policy.nutrition_execution,
     aws_iam_role_policy_attachment.nutrition_export,
+    aws_iam_role_policy.daily_analysis,
   ]
 }
 
@@ -155,6 +155,10 @@ locals {
   nutrition_objects = {
     input  = "${aws_s3_bucket.app_data.arn}/${local.nutrition_input}"
     output = [for key in local.nutrition_output : "${aws_s3_bucket.app_data.arn}/${key}"]
+    daily = [
+      for file in ["health_info", "user", "api_log", "batch_log"] :
+      "${aws_s3_bucket.app_data.arn}/analysis/????????/${file}.csv.gz"
+    ]
   }
   nutrition_kms = {
     for name, arn in local.nutrition_objects : name => {
@@ -217,10 +221,28 @@ resource "aws_iam_role_policy" "nutrition_task" {
   })
 }
 
-resource "aws_iam_role_policy_attachment" "nutrition_link" {
-  count      = local.nutrition_count
-  role       = aws_iam_role.nutrition_task[0].name
-  policy_arn = aws_iam_policy.nutrition_export[0].arn
+# 既存の日次4ジョブは putFile の所有者用 ACL と Slack 通知を使用する。
+resource "aws_iam_role_policy" "daily_analysis" {
+  count = local.nutrition_count
+  name  = "${local.nutrition_name}-daily"
+  role  = aws_iam_role.nutrition_export[0].id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect    = "Allow"
+        Action    = ["s3:PutObject", "s3:PutObjectAcl"]
+        Resource  = local.nutrition_objects.daily
+        Condition = { StringEquals = { "s3:x-amz-acl" = "bucket-owner-full-control" } }
+      },
+      merge(local.nutrition_kms.daily, { Action = "kms:GenerateDataKey" }),
+      {
+        Effect   = "Allow"
+        Action   = "ssm:GetParameter"
+        Resource = "${trimsuffix(local.app_ssm_parameter_prefix_arn, "*")}slack_token"
+      },
+    ]
+  })
 }
 
 # 一覧を食品キーに限定し、4表の上書きは照合済み ETag の場合だけ許す。

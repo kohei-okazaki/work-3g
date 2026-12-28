@@ -51,17 +51,18 @@ def load_releases(
     read: Callable[[str], bytes], targets: Iterable[tuple[str, int, int]]
 ) -> dict[int, dict[str, Table]]:
     """指定した版の4表だけを返す。取込 ID は同じ版の重複指定の照合に使う。"""
-    versions = {}
+    imports = {}
+    checked = set()
     results = {}
     for day, version, import_id in targets:
         if not re.fullmatch(r"[1-9][0-9]{7}", day) or not all(
             type(value) is int and value > 0 for value in (version, import_id)
         ):
-            raise ValueError("配置日または ID が不正です")
+            raise ValueError("処理対象日または ID が不正です")
         date.fromisoformat(day)
-        if version in versions:
-            if versions[version] != (day, import_id):
-                raise ValueError("同じ版に異なる取込が指定されました")
+        if imports.setdefault(version, import_id) != import_id:
+            raise ValueError("同じ版に異なる取込が指定されました")
+        if (day, version) in checked:
             continue
         prefix = f"analysis/{day}/"
         tables = {
@@ -79,6 +80,7 @@ def load_releases(
             (food,) not in foods or (code,) not in nutrients for food, code in amounts
         ):
             raise ValueError("食品と成分の組み合わせが一致しません")
-        versions[version] = (day, import_id)
-        results[version] = tables
+        if results.setdefault(version, tables) != tables:
+            raise ValueError("同じ版の日別ファイルの内容が一致しません")
+        checked.add((day, version))
     return results

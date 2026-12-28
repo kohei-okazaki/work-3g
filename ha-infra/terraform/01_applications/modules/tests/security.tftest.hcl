@@ -288,7 +288,8 @@ run "prepare_nutrition" {
   }
   assert {
     condition = (
-      aws_scheduler_schedule.nutrition[0].state == "DISABLED" &&
+      length(aws_scheduler_schedule.nutrition) == 2 &&
+      alltrue([for schedule in aws_scheduler_schedule.nutrition : schedule.state == "DISABLED"]) &&
       length(aws_iam_role_policy.nutrition_upload) == 0 &&
       aws_s3_bucket_notification.eventbridge.eventbridge &&
       output.analytics_inputs.source_bucket_name == aws_s3_bucket.app_data.id &&
@@ -313,7 +314,10 @@ run "enable_nutrition" {
   }
   assert {
     condition = (
-      aws_scheduler_schedule.nutrition[0].state == "ENABLED" &&
+      length(aws_scheduler_schedule.nutrition) == 2 &&
+      alltrue([for schedule in aws_scheduler_schedule.nutrition : schedule.state == "ENABLED"]) &&
+      aws_scheduler_schedule.nutrition[1].schedule_expression == "cron(0 3 * * ? *)" &&
+      aws_scheduler_schedule.nutrition[1].target[0].ecs_parameters[0].task_definition_arn == aws_ecs_task_definition.nutrition_export[0].arn &&
       aws_scheduler_schedule.nutrition[0].schedule_expression == "cron(0 1 * * ? *)" &&
       aws_scheduler_schedule.nutrition[0].schedule_expression_timezone == "Asia/Tokyo" &&
       aws_scheduler_schedule.nutrition[0].flexible_time_window[0].mode == "OFF" &&
@@ -363,10 +367,10 @@ run "enable_nutrition" {
       one(jsondecode(aws_ecs_task_definition.nutrition_export[0].container_definitions)).image == "registry.example/test:dev-batch" &&
       one(jsondecode(aws_ecs_task_definition.nutrition_export[0].container_definitions)).name == "NutritionExportContainer" &&
       one(one(jsondecode(aws_ecs_task_definition.nutrition_export[0].container_definitions)).secrets).name == "SPRING_DATASOURCE_PASSWORD" &&
-      aws_iam_role_policy_attachment.nutrition_link[0].role == aws_iam_role.nutrition_task[0].name &&
-      aws_iam_role_policy_attachment.nutrition_link[0].policy_arn == aws_iam_policy.nutrition_export[0].arn
+      aws_iam_role_policy.daily_analysis[0].role == aws_iam_role.nutrition_export[0].id &&
+      aws_ecs_task_definition.nutrition[0].task_role_arn == aws_iam_role.nutrition_task[0].arn
     )
-    error_message = "定時取込と同じ配布イメージで出力だけを再送できる専用ロールが必要です。"
+    error_message = "定時取込と日次分析には同じ配布イメージと別のタスクロールが必要です。"
   }
 }
 
@@ -377,7 +381,8 @@ run "pause_nutrition" {
   }
   assert {
     condition = (
-      aws_scheduler_schedule.nutrition[0].state == "DISABLED" &&
+      length(aws_scheduler_schedule.nutrition) == 2 &&
+      alltrue([for schedule in aws_scheduler_schedule.nutrition : schedule.state == "DISABLED"]) &&
       length(aws_iam_role_policy.nutrition_upload) == 0 &&
       output.nutrition_import.dlq_url == run.enable_nutrition.nutrition_import.dlq_url &&
       output.nutrition_import.schedule_arn == run.enable_nutrition.nutrition_import.schedule_arn &&

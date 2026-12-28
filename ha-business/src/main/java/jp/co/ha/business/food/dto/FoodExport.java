@@ -5,18 +5,16 @@ import java.time.LocalDate;
 import jp.co.ha.db.dto.FoodVersionInfo;
 
 /**
- * 同じ取込から確定した配置日、原本と版、分析対象のマスタだけを保持する。
+ * 処理対象日と出力時点の公開版、分析対象のマスタだけを保持する。
  *
  * @param targetDate
- *     原本の配置日
- * @param sourceSha256
- *     原本のチェックサム
+ *     分析の処理対象日
  * @param version
  *     公開実績のある版と出典
  * @param rows
  *     当該版の分類・成分・食品・食品別成分
  * @version 1.0.0
  */
-public record FoodExport(LocalDate targetDate, String sourceSha256, FoodVersionInfo version,
+public record FoodExport(LocalDate targetDate, FoodVersionInfo version,
         FoodChunk rows) {
 }

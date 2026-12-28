@@ -226,9 +226,9 @@ DNS の切り戻しが必要なら管理 API のオリジン設定と併せて�
 
 既存環境は受付と配置を止め、実行中のタスクが終了してから切り替える。[DB 移行](../../ha-db/README.md#マイグレーション)で旧版識別列を削除するため、必要な旧記録を退避し、移行後は旧バッチを起動しない。[S3 定義](01_applications/modules/s3.tf)の [`removed`](https://developer.hashicorp.com/terraform/language/block/removed) は `destroy = false` で旧 `aws_s3_bucket_versioning.app_data` の管理だけを外す。plan でバケットの再作成や版管理停止がないことを確認する。既存の版、削除マーカー、他機能の要件と管理者を確認し、State 用バケットや管理画面用バケットは変更しない。非現行版の自動失効（原本365日、結果90日、Athena 結果1日）を外すため、版管理済みの場合は残るデータの保管費と保持要件を反映前に再確認する。現行オブジェクトの期限は維持する。
 
-1. dev の初期構築と DB 移行（V1.0.15 以降）を済ませ、3.12 の取込と 3.13 の出力を含む配布済み `image_tag` を指定する。通常の ECS タスクとは別に同じイメージで取込・出力用の2タスクを登録する。ECR、Logs、Parameter Store への HTTPS、S3 と RDS への疎通、長い形式の ECS タスク ARN を確認する。
+1. 初期構築と DB 移行（V1.0.16 以降）を済ませ、取込・日次5ジョブ・食品単独出力を含む配布済み `image_tag` を指定する。取込・日次分析の2タスクを登録する。ECR、Logs、Parameter Store、Slack への HTTPS、S3 と RDS への疎通、長い形式の ECS タスク ARN を確認する。
 2. 既存の配置専用 IAM ロール（他の S3 権限がないもの）の名前と、Amazon Q で認可済みの Slack ワークスペース ID、月次用と別の未使用チャンネル ID を設定例に合わせて指定する。チャンネルに Amazon Q を招待する。準備時は `nutrition_import.enabled = false` とする。通常の [反映前のチェック](#反映前のチェック)後、バケットの置換、既存通知・日次・月次の変更、意図しない削除がないことを plan で確認する。
-3. 準備後に `terraform output -json nutrition_import` でスケジュール、時刻、タスク、ログ、DLQ を照合する。予定時刻と実行識別子を受け付けるイメージを使う。既存環境は旧受付停止後に進行中の処理を終え、食品用の作成イベントルール、ステートマシンとそのロール、専用ロググループ、結果用ライフサイクルの除去を plan で確認する。必要な旧実行記録は事前に退避する。既存オブジェクトは削除しない。承認後に `enabled = true` で開始する。
+3. `terraform output -json nutrition_import` で両スケジュール、タスク、ログ、DLQ を照合する。移行時は旧受付と重複する日次起動を止め、処理中のタスクの終了後に切り替える。取込ロールから出力ポリシーが外れ、日次側に食品4キーの一覧・読取・条件付き書込、既存4キーの所有者用 ACL 付き書込、対応する KMS 権限と通知用パラメータの読取が限定されることを確認する。承認後に `enabled = true` にする。
 4. 運用担当は[公式ページと正誤表](../../ha-docs/content/03_design/00_共通仕様/食品成分表の取込仕様.md#版と調査資料)を確認し、承認済み本表第2章を未編集で保存する。以下は配置権限を持つ担当者用の単一 PUT 例。出力の `bucket` と `kms_key_arn` を設定し、原本のあるディレクトリで実行する。新しいファイル名や訂正版は事前に [3.12 の版承認](../../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#版の承認)と [Terraform の承認名](01_applications/modules/nutrition.tf)を照合する。
 
 ```bash
@@ -239,13 +239,13 @@ aws s3api put-object --region ap-northeast-1 --bucket "$BUCKET" \
   --server-side-encryption aws:kms --ssekms-key-id "$KMS_KEY_ARN"
 ```
 
-[EventBridge Scheduler](01_applications/modules/nutrition_events.tf) が毎日 01:00（日本時間）に前日分の取込と分析出力を1タスクで実行する。未配置日は正常スキップする。配置時には起動しない。`enabled = false` に戻すと定時起動と配置用追加権限が停止する。進行中のタスクと再試行待ちを確認する。過去日分の自動補完はない。保管・監視・KMS に加え、原本の有無を問わず毎日の Fargate 起動、IPv4、S3 照会に費用が発生する。
+[EventBridge Scheduler](01_applications/modules/nutrition_events.tf) が日本時間の前日分を毎日 01:00 に `nutritionImportBatchJob`、03:00 に `dailyAnalysisJobSet` で処理する。予定時刻を再配送でも共通の識別子とする。取込未配置は `NO_INPUT`。日次は取込結果に依存せず、最後に現行の食品4表を出力する。取込の配送再試行は最大1時間。長時間実行で公開が日次抽出に間に合わなければ、公開後に食品だけ再送する。`enabled = false` は両定時起動と配置用権限を停止する。自動補完はない。毎日2回の Fargate 実行、転送、保管、監視、KMS の費用を確認する。
 
 ### 食品取込の再実行
 
 - [運用手順](../../ha-docs/food-import.md#障害時の判断)で配送失敗、実行中、未公開の失敗、公開後の出力失敗を区別する。専用グループの配送エラー、打切り、DLQ 送信と、食品用 ECS タスクの異常停止を監視する。
-- [取込の再実行](../../ha-docs/food-import.md#取込を再実行する)では元の配置日とキー、新規要求 ID を使う。失敗履歴があるときだけ `retryOf` を指定する。
-- [出力だけの再送](../../ha-docs/food-import.md#出力だけを再送する)は出力専用タスクで元の成功取込 ID を使う。同日の4表は指定版に置き換わる。[CSV 4表の照合](../../ha-docs/content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md#分析側での参照)後に分析を再開する。
+- [取込の再実行](../../ha-docs/food-import.md#取込を再実行する)は元の配置日を指定する。同じ原本も別の版で再公開される。
+- [出力だけの再送](../../ha-docs/food-import.md#出力だけを再送する)は日次側のタスク定義で対象日を指定する。実行時の公開版で[CSV 4表を照合](../../ha-docs/content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md#分析側での参照)してから分析を再開する。
 - 旧方式に戻す場合は定時起動を止め、タスクの終了後に配布イメージと対応する基盤定義を同時に戻す。AWS への反映・復旧は別途承認が必要。
 
 ## dev の費用と削除範囲

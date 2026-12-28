@@ -88,7 +88,7 @@ public class FoodMapperTest {
         var counts = new FoodImportCounts(10, 1, 2, 3, 4, 5, 6);
         var sql = bindings(FoodImportHistoryMapper.class, "finish", Map.of("importStatus", "FAILED",
                 "counts", counts, "errorLocation", "A1", "errorReason", "失敗", "importId", 7L),
-                "FAILED", 10, 1, 2, 3, 4, 5, 6, "FAILED", "A1", "失敗", 7L);
+                "FAILED", 10, 1, 2, 3, 4, 5, 6, "A1", "失敗", 7L);
         assertTrue(sql.endsWith("WHERE IMPORT_ID = ? AND IMPORT_STATUS = 'RUNNING'"));
     }
 
@@ -139,10 +139,10 @@ public class FoodMapperTest {
     /** 取込の成功行だけをロックし、全マスタで版指定と一意な出力順を維持する。 */
     @Test
     void exportsOnlyTheRequestedVersion() {
-        String lock = bindings(FoodImportHistoryMapper.class, "lockExportDate", Map.of("importId", 42L), 42L);
-        assertTrue(lock.contains("H.TARGET_DATE = T.TARGET_DATE"));
-        assertTrue(lock.contains("T.IMPORT_ID = ? AND T.IMPORT_STATUS = 'PUBLISHED' AND H.IMPORT_STATUS = 'PUBLISHED'"));
-        assertTrue(lock.endsWith("ORDER BY V.START_GENERATION LIMIT 1 ) FOR UPDATE"));
+        String lock = bindings(FoodImportHistoryMapper.class, "lockFirstPublication", Map.of());
+        assertTrue(lock.contains("V.VERSION_STATUS IN ('PUBLISHED', 'ARCHIVED')"));
+        assertTrue(lock.endsWith("ORDER BY V.START_GENERATION ASC LIMIT 1 ) AND IMPORT_STATUS = 'PUBLISHED' FOR UPDATE"));
+        assertFalse(lock.contains("TARGET_DATE"));
         var version = Map.of("versionId", 7L);
         assertTrue(bindings(FoodCategoryMtMapper.class, "findByVersion", version, 7L)
                 .endsWith("WHERE VERSION_ID = ? ORDER BY CATEGORY_CODE ASC"));

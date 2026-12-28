@@ -66,16 +66,6 @@
       AND SHA256 IS NULL
   </update>
 
-  <select id="hasPublished" resultType="boolean">
-    SELECT
-      COUNT(*) > 0
-    FROM
-      FOOD_IMPORT_HISTORY
-    WHERE
-      SHA256 = #{sha256}
-      AND IMPORT_STATUS = 'PUBLISHED'
-  </select>
-
   <update id="finish">
     UPDATE
       FOOD_IMPORT_HISTORY
@@ -89,7 +79,6 @@
       ERROR_COUNT = #{counts.errorCount},
       REMOVED_COUNT = #{counts.removedCount},
       EXCLUDED_COUNT = #{counts.excludedCount},
-      FILE_SKIP_COUNT = (#{importStatus} = 'DUPLICATE'),
       ERROR_LOCATION = #{errorLocation},
       ERROR_REASON = #{errorReason}
     WHERE
@@ -97,7 +86,7 @@
       AND IMPORT_STATUS = 'RUNNING'
   </update>
 
-  <select id="lockExportDate" resultType="java.lang.Long" flushCache="true" useCache="false">
+  <select id="lockFirstPublication" resultType="java.lang.Long" flushCache="true" useCache="false">
     SELECT
       IMPORT_ID
     FROM
@@ -105,21 +94,16 @@
     WHERE
       IMPORT_ID = (
         SELECT
-          H.IMPORT_ID
+          V.IMPORT_ID
         FROM
-          FOOD_IMPORT_HISTORY T
-          INNER JOIN FOOD_IMPORT_HISTORY H
-            ON H.TARGET_DATE = T.TARGET_DATE
-          INNER JOIN FOOD_VERSION V
-            ON V.IMPORT_ID = H.IMPORT_ID
+          FOOD_VERSION V
         WHERE
-          T.IMPORT_ID = #{importId}
-          AND T.IMPORT_STATUS = 'PUBLISHED'
-          AND H.IMPORT_STATUS = 'PUBLISHED'
+          V.VERSION_STATUS IN ('PUBLISHED', 'ARCHIVED')
         ORDER BY
-          V.START_GENERATION
+          V.START_GENERATION ASC
         LIMIT 1
       )
+      AND IMPORT_STATUS = 'PUBLISHED'
     FOR UPDATE
   </select>
 

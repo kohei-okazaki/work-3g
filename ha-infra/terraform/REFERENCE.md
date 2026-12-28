@@ -118,7 +118,7 @@ RDS用Security GroupはMySQLの接続元だけを許可し、送信ルールは�
 | `batch_client` | 送信ルールなし。Batch を識別するために付与する |
 | `dashboard_ingress`、`api_task`、`root_api_task` | 送信ルールなし。Javaタスクは上記の共有グループから送信 |
 
-[食品取込](README.md#食品成分表の自動取込)を構成した場合、通常 Batch と管理 API には `foods/*`、旧階層の `analysis/????????/foods/*`、新しい `analysis/YYYYMMDD/` 直下の食品 CSV 4種の操作を明示的に拒否する。取込・出力タスクの実行ロールは既存 Batch のイメージ、専用ログと DB パスワードを扱い、取込用タスクロールは承認済みキーの一覧・取得と分析4表の照合・条件付き書込に使う。出力専用のタスクロールは日付直下の食品ファイル名に限定した一覧と読取、新規作成、ETag を使った CSV の更新に限る。KMS は S3 経由で対象キーの暗号化コンテキストに限定する。原本の権限は出力用に付与しない。[IAM と暗号化条件](01_applications/modules/nutrition.tf)・[Scheduler の起動権限](01_applications/modules/nutrition_events.tf)を参照。
+[食品取込](README.md#食品成分表の自動取込)を構成した場合、通常 Batch と管理 API には `foods/*`、旧階層の `analysis/????????/foods/*`、新しい `analysis/YYYYMMDD/` 直下の食品 CSV 4種の操作を明示的に拒否する。取込・出力タスクの実行ロールは既存 Batch のイメージ、専用ログと DB パスワードを扱い、取込ロールは承認済みキーの一覧と読取に限定する。日次分析ロールには日付直下の食品4キーに限定した一覧・読取・新規作成・ETag を使った更新、先行4キーの所有者用 ACL 付き書込と通知用 `slack_token` の読取を許可する。KMS は S3 経由で対象キーの暗号化コンテキストに限定する。原本の権限は出力用に付与しない。[IAM と暗号化条件](01_applications/modules/nutrition.tf)・[Scheduler の起動権限](01_applications/modules/nutrition_events.tf)を参照。
 
 ### 食品用イベントの検証
 
@@ -215,7 +215,7 @@ slack_channel_id = "C0123456789"
 ## ha-batch起動
 
 `ha-batch` は常駐サービスではなく、ECS Fargateの単発タスクとして起動する。
-[食品成分表の取込・出力](README.md#食品成分表の自動取込)は毎日 01:00（日本時間）に EventBridge Scheduler から専用タスクを起動する。その他のジョブの基本コマンドは次で確認できる。
+[食品成分表の取込・出力](README.md#食品成分表の自動取込)は毎日 01:00 に取込、03:00 に日次分析の専用タスクを EventBridge Scheduler から起動する。いずれも日本時間の予定日の前日を対象とする。その他のジョブの基本コマンドは次で確認できる。
 
 ```bash
 export TF_DATA_DIR=/tmp/work/application

@@ -105,13 +105,6 @@ public class FoodImportMySqlTest {
             assertEquals("0 mg", serving.nutrients().get(1).display());
             assertEquals("未測定", serving.nutrients().get(2).display());
 
-            var duplicate = prepare(imports, "renamed", "A", 2, null);
-            assertEquals("DUPLICATE", duplicate.importStatus());
-            assertNull(duplicate.versionId());
-            assertEquals(1, duplicate.fileSkipCount());
-            assertEquals(0, duplicate.readCount());
-            assertEquals("FAILED", prepare(imports, "late", "c", 1, null).importStatus());
-
             var rejected = prepare(imports, "reject", "b", 2, null);
             imports.stage(rejected.importId(), chunk(rejected.versionId(), "96", true));
             assertEquals(original, reference.findCurrent("01039").orElseThrow());
@@ -158,7 +151,15 @@ public class FoodImportMySqlTest {
             assertEquals(81L, result.jobExecutionId());
             assertEquals(1, result.updateCount());
             assertNotNull(current.version().publishedAt());
-            assertEquals("DUPLICATE", prepare(imports, "archived", "a", 3, null).importStatus());
+            assertEquals("FAILED", prepare(imports, "archived", "a", 1, null).importStatus());
+            var repeated = prepare(imports, "repeated", "B", 2, null);
+            assertEquals("RUNNING", repeated.importStatus());
+            assertNotEquals(retry.versionId(), repeated.versionId());
+            imports.stage(repeated.importId(), chunk(repeated.versionId(), "96", true));
+            imports.publish(repeated.importId(), check(true), CHANGE);
+            assertEquals(repeated.versionId(), reference.findCurrent("01039").orElseThrow().version().versionId());
+            assertEquals("ARCHIVED", imports.findResult(retry.importId()).versionStatus());
+            assertEquals(0, imports.findResult(repeated.importId()).fileSkipCount());
             assertThrows(IllegalStateException.class, () -> imports.stage(first.importId(), chunk(id, "97", false)));
             assertEquals("PUBLISHED", imports.findResult(first.importId()).importStatus());
             assertEquals(FoodSelectionException.Reason.VERSION_CHANGED,

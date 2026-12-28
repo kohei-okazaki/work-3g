@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.job.JobExecution;
 import org.springframework.batch.core.job.JobInstance;
-import org.springframework.batch.core.job.parameters.InvalidJobParametersException;
 import org.springframework.batch.core.job.parameters.JobParametersBuilder;
 import org.springframework.batch.core.scope.context.ChunkContext;
 import org.springframework.batch.core.scope.context.StepContext;
@@ -45,34 +44,14 @@ import jp.co.ha.db.entity.NutrientMt;
  */
 public class NutritionExportTaskletTest {
 
-    /** 作成日や現在日とは独立した原本の配置日 */
+    /** 作成日や現在日とは独立した処理対象日 */
     private static final LocalDate DAY = LocalDate.of(2026, 12, 22);
-    /** 原本の配置日の直下に出力する */
+    /** 処理対象日の直下に出力する */
     private static final String PREFIX = "analysis/20261222/";
     /** 模擬 S3 に書き込んだ内容 */
     private final Map<String, byte[]> objects = new HashMap<>();
     /** 実際の起動設定 */
     private final NutritionExportConfig config = new NutritionExportConfig();
-
-    /**
-     * 引渡しと単独起動の識別パラメータを検証し、任意の出力先は受け付けない。
-     *
-     * @throws InvalidJobParametersException
-     *     正しい引数が拒否された場合
-     */
-    @Test
-    void validatesSourceParameters() throws InvalidJobParametersException {
-        config.validate(parameters().toJobParameters());
-        config.validate(automatic().toJobParameters());
-        for (var builder : List.of(new JobParametersBuilder(), parameters().addString("run.id", " "),
-                parameters().addLong("importId", 4L), parameters().addString("importId", "41", false),
-                parameters().addString("importId", "0"), parameters().addString("importId", "9223372036854775808"),
-                parameters().addString("bucketName", "other"), parameters().addString("targetDate", "20261222"),
-                parameters().addString("publishedVersionId", "7"), automatic().addString("targetDate", "20260229"),
-                automatic().addString("targetDate", "2026122"), automatic().addString("publishedVersionId", "0"))) {
-            assertThrows(InvalidJobParametersException.class, () -> config.validate(builder.toJobParameters()));
-        }
-    }
 
     /**
      * 記号・先頭ゼロ・改行・引用符・NULL と原表の注記を照合する。
@@ -103,7 +82,7 @@ public class NutritionExportTaskletTest {
     }
 
     /**
-     * 同じ配置日の4キーを再利用し、内容の異なる CSV だけを条件付きで上書きする。
+     * 同じ対象日の4キーを再利用し、内容の異なる CSV だけを条件付きで上書きする。
      *
      * @throws Exception
      *     試験用の転送に失敗した場合
@@ -202,21 +181,10 @@ public class NutritionExportTaskletTest {
     }
 
     /**
-     * 版と配置日を履歴から取得する。
-     *
-     * @return 再送用の引数
+     * @return 日次連携の起動引数
      */
     private JobParametersBuilder parameters() {
-        return new JobParametersBuilder().addString("run.id", "run-1").addString("importId", "41");
-    }
-
-    /**
-     * 引渡しの両項目を指定する。
-     *
-     * @return 自動起動用の引数
-     */
-    private JobParametersBuilder automatic() {
-        return parameters().addString("publishedVersionId", "7").addString("targetDate", "20261222");
+        return new JobParametersBuilder().addString("run.id", "run-1").addString("d", "20261222");
     }
 
     /**
@@ -225,7 +193,7 @@ public class NutritionExportTaskletTest {
      * @param files
      *     検査先
      * @param resend
-     *     単独起動の場合は true
+     *     再実行の場合は true
      * @return 実行結果
      */
     private JobExecution run(NutritionExportFiles files, boolean resend) {
@@ -238,10 +206,9 @@ public class NutritionExportTaskletTest {
                 List.of(new FoodNutritionMt(7L, "01039", "FIB-", new BigDecimal("1.3000"), "(1.3)", "ESTIMATED", null, false),
                         new FoodNutritionMt(7L, "01039", "FE", null, "Tr", "TRACE", "*", false)));
         var service = mock(FoodExportService.class);
-        when(service.load(41L, resend ? null : 7L, resend ? null : DAY))
-                .thenReturn(new FoodExport(DAY, "sha", version, rows));
+        when(service.load(DAY)).thenReturn(new FoodExport(DAY, version, rows));
         var execution = new JobExecution(1L, new JobInstance(1L, NUTRITION_EXPORT_JOB_NAME),
-                (resend ? parameters() : automatic()).toJobParameters());
+                parameters().addString("run.id", resend ? "retry" : "start").toJobParameters());
         var step = new StepExecution(NUTRITION_EXPORT_STEP_NAME, execution);
         new NutritionExportTasklet(service, files).execute(step.createStepContribution(),
                 new ChunkContext(new StepContext(step)));

@@ -74,7 +74,13 @@ test('食品の7表と公開管理の初期行が Flyway と一致する', async
         '../../ha-db/src/main/resources/db/migration/V1.0.15__food_import_source.sql', import.meta.url), 'utf8');
     const constraint = change.match(/ALTER TABLE FOOD_IMPORT_HISTORY\s+DROP CHECK FOOD_IMPORT_HISTORY_chk_2,\s+DROP COLUMN S3_VERSION_ID,\s+ADD (CONSTRAINT CK_FOOD_IMPORT_SOURCE CHECK [^;]+);/);
     assert.ok(constraint);
+    const refresh = await readFile(new URL(
+        '../../ha-db/src/main/resources/db/migration/V1.0.16__food_full_refresh.sql', import.meta.url), 'utf8');
+    assert.match(refresh, /ALTER TABLE FOOD_IMPORT_HISTORY DROP INDEX UK_FOOD_SUCCESS;/);
+    assert.match(refresh, /ALTER TABLE FOOD_VERSION DROP INDEX UK_FOOD_REVISION;/);
+    assert.doesNotMatch(refresh, /DROP INDEX UK_FOOD_CURRENT/);
     const updated = migration
+        .replace(/^  UNIQUE KEY UK_FOOD_(SUCCESS|REVISION) [^\n]+\n/gm, '')
         .replace(/^  S3_VERSION_ID [^\n]+\n/m, '')
         .replace(/CHECK \(\(BUCKET_NAME IS NULL[^;]+?(?=,\s+CHECK \(SHA256)/, constraint[1]);
     assert.doesNotMatch(updated, /S3_VERSION_ID/);

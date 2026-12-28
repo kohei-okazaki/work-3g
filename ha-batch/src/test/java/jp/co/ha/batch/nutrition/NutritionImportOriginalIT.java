@@ -58,12 +58,14 @@ public class NutritionImportOriginalIT {
     private static final String PREFIX = "analysis/20261222/";
     /** HTTP 経由で作成された模擬 S3 のオブジェクト */
     private final Map<String, byte[]> objects = new ConcurrentHashMap<>();
+    /** 模擬 S3 の一覧で承認名の有無を切り替える */
+    private volatile boolean present = true;
     /** 分析ファイルと試験専用プロファイルの一時領域 */
     @TempDir
     Path results;
 
     /**
-     * 初回と分析連携、同じ原本の再投入、取得失敗を別プロセスで実行する。
+     * 初回と同じ原本の再投入、分析連携、未配置を別プロセスで実行する。
      *
      * @throws Exception
      *     専用 DB の準備または JAR の起動に失敗した場合
@@ -100,24 +102,23 @@ public class NutritionImportOriginalIT {
             assertEquals(2538, jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_MT", Integer.class));
             assertEquals(53, jdbc.queryForObject("SELECT COUNT(*) FROM NUTRIENT_MT", Integer.class));
             assertEquals(134514, jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_NUTRITION_MT", Integer.class));
-            assertEquals(1, jdbc.queryForObject("""
-                    SELECT COUNT(*) FROM BATCH_JOB_EXECUTION E
-                    JOIN BATCH_JOB_INSTANCE I ON I.JOB_INSTANCE_ID = E.JOB_INSTANCE_ID
-                    WHERE I.JOB_NAME = 'nutritionExportBatchJob' AND E.STATUS = 'COMPLETED'
-                    """, Integer.class));
-            checkExport(first);
-            checkAnalytics(first);
-            var duplicate = launch(mysql, server, jdbc, "duplicate", 0);
-            assertEquals("DUPLICATE", duplicate.status());
-            assertEquals(1, jdbc.queryForObject("""
+            var repeated = launch(mysql, server, jdbc, "again", 0);
+            assertEquals("PUBLISHED", repeated.status());
+            assertNotEquals(first.publishedVersionId(), repeated.publishedVersionId());
+            assertEquals(269028, jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_NUTRITION_MT", Integer.class));
+            assertEquals(0, jdbc.queryForObject("""
                     SELECT COUNT(*) FROM BATCH_JOB_INSTANCE WHERE JOB_NAME = 'nutritionExportBatchJob'
                     """, Integer.class));
-            export(mysql, server, duplicate, 1);
+            assertTrue(objects.isEmpty());
+            present = false;
             server.removeContext("/" + bucket + "/" + KEY);
-            assertEquals("FAILED", launch(mysql, server, jdbc, "missing", 1).status());
-            assertEquals(first.publishedVersionId(), jdbc.queryForObject(
-                    "SELECT VERSION_ID FROM FOOD_PUBLICATION WHERE GENERATION = 1 AND ACTIVE_IMPORT_ID IS NULL",
+            assertNull(launch(mysql, server, jdbc, "missing", 0));
+            assertEquals(repeated.publishedVersionId(), jdbc.queryForObject(
+                    "SELECT VERSION_ID FROM FOOD_PUBLICATION WHERE GENERATION = 2 AND ACTIVE_IMPORT_ID IS NULL",
                     Long.class));
+            export(mysql, server, repeated, 0);
+            checkExport(repeated);
+            checkAnalytics(repeated);
         } finally {
             server.stop(0);
         }
@@ -172,8 +173,11 @@ public class NutritionImportOriginalIT {
             String path = uri.getPath();
             byte[] content;
             if ((base.equals(path) || (base + "/").equals(path)) && "GET".equals(exchange.getRequestMethod())
-                    && uri.getQuery() != null && uri.getQuery().contains("prefix=" + PREFIX)) {
-                content = "<ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>"
+                    && uri.getQuery() != null && (uri.getQuery().contains("prefix=" + PREFIX)
+                            || uri.getQuery().contains("prefix=" + KEY))) {
+                String entry = present && uri.getQuery().contains("prefix=" + KEY)
+                        ? "<Contents><Key>" + KEY + "</Key><ETag>original</ETag></Contents>" : "";
+                content = ("<ListBucketResult><IsTruncated>false</IsTruncated>" + entry + "</ListBucketResult>")
                         .getBytes(StandardCharsets.UTF_8);
                 exchange.getResponseHeaders().set("Content-Type", "application/xml");
             } else if (path.startsWith(base + "/" + PREFIX)) {
@@ -264,16 +268,16 @@ public class NutritionImportOriginalIT {
                 "--spring.flyway.enabled=true", "--spring.batch.job.name=nutritionImportBatchJob",
                 "--logging.config=" + Path.of("src/test/resources/logback-spring.xml").toUri(),
                 "--logging.level.root=WARN",
-                "export=true",
-                "run.id=run-" + request, "requestId=" + request, "targetDate=20261222", "objectKey=" + KEY);
+                "run.id=" + request, "d=20261222");
         execute(mysql, server, command, exit);
-        return jdbc.queryForObject("""
+        var rows = jdbc.query("""
                 SELECT H.REQUEST_ID, H.IMPORT_STATUS, H.IMPORT_ID, V.VERSION_ID, H.TARGET_DATE
                 FROM FOOD_IMPORT_HISTORY H LEFT JOIN FOOD_VERSION V ON V.IMPORT_ID = H.IMPORT_ID
                 WHERE H.REQUEST_ID = ?
                 """, (rs, index) -> new ImportRow(rs.getString(1), rs.getString(2), rs.getLong(3),
                         rs.getObject(4, Long.class), rs.getDate(5).toLocalDate().format(
-                                java.time.format.DateTimeFormatter.BASIC_ISO_DATE)), request);
+                                java.time.format.DateTimeFormatter.BASIC_ISO_DATE)), "20261222-" + request);
+        return rows.isEmpty() ? null : rows.getFirst();
     }
 
     /**
@@ -359,7 +363,7 @@ public class NutritionImportOriginalIT {
     }
 
     /**
-     * 取込IDだけを指定した出力ジョブの終了値を照合する。
+     * 処理対象日だけを指定した出力ジョブの終了値を照合する。
      *
      * @param mysql
      *     専用 DB
@@ -380,7 +384,7 @@ public class NutritionImportOriginalIT {
                 "-jar", "target/batch-1.0.0.jar", "--spring.profiles.active=local",
                 "--spring.batch.job.name=nutritionExportBatchJob",
                 "--logging.config=" + Path.of("src/test/resources/logback-spring.xml").toUri(),
-                "--logging.level.root=WARN", "run.id=export-" + rowInfo.requestId(), "importId=" + rowInfo.importId());
+                "--logging.level.root=WARN", "run.id=export-" + rowInfo.requestId(), "d=" + rowInfo.targetDate());
         execute(mysql, server, command, exit);
     }
 

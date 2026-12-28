@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -53,6 +54,12 @@ public class NutritionWorkflowIT {
     private static final MySQLContainer mysql = new MySQLContainer("mysql:9.7.4");
     /** 食品検索 */
     private static final String FOODS = "/api/{seq_user_id}/foods";
+    /** 食品の詳細 */
+    private static final String FOOD = FOODS + "/{food_no}";
+    /** よく利用する食品の一覧 */
+    private static final String FAVORITES = "/api/{seq_user_id}/favorite-foods";
+    /** よく利用する食品への登録 */
+    private static final String FAVORITE = FAVORITES + "/{food_no}";
     /** 食事登録 */
     private static final String MEALS = "/api/{seq_user_id}/meals";
     /** 食事の参照・修正・削除 */
@@ -105,12 +112,12 @@ public class NutritionWorkflowIT {
     @Test
     void managesMealsFromPublishedWorkbook(@Autowired WebApplicationContext context,
             @Autowired JdbcTemplate jdbc, @Autowired HealthApiKeyMapper keys, @TempDir Path directory) throws Exception {
-        publish(directory);
+        publish(directory, "workflow");
         long version = jdbc.queryForObject("""
                 SELECT P.VERSION_ID FROM FOOD_PUBLICATION P
                 JOIN FOOD_VERSION V ON V.VERSION_ID = P.VERSION_ID
                 JOIN FOOD_IMPORT_HISTORY H ON H.IMPORT_ID = V.IMPORT_ID
-                WHERE H.REQUEST_ID = 'workflow' AND H.IMPORT_STATUS = 'PUBLISHED'
+                WHERE H.REQUEST_ID = '20261222-workflow' AND H.IMPORT_STATUS = 'PUBLISHED'
                 """, Long.class);
         jdbc.update("""
                 INSERT INTO DASHBOARD_USER_INFO (SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, PASSWORD_EXPIRE,
@@ -147,7 +154,23 @@ public class NutritionWorkflowIT {
                         {"energy_kcal":2000,"protein_g":50,"fat_g":60,"carbohydrate_g":210}
                         """)).andExpect(status().isOk()).andExpect(contract.matches(GOALS))
                 .andExpect(jsonPath("$.data.effective_from").value(date));
+        mvc.perform(put(FAVORITE, 7, "01039").header("Api-Key", owner).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"version_id\":" + version + "}"))
+                .andExpect(status().isOk()).andExpect(contract.matches(FAVORITE));
+        publish(directory, "refresh");
+        long current = jdbc.queryForObject("SELECT VERSION_ID FROM FOOD_PUBLICATION WHERE PUBLICATION_ID = 1",
+                Long.class);
+        assertNotEquals(version, current);
+        mvc.perform(get(FOOD, 7, "01039").header("Api-Key", owner).param("version_id", Long.toString(current)))
+                .andExpect(status().isOk()).andExpect(contract.matches(FOOD))
+                .andExpect(jsonPath("$.data.food.version_id").value(current))
+                .andExpect(jsonPath("$.data.food.cooking_state").value("ゆで"));
+        mvc.perform(get(FAVORITES, 7).header("Api-Key", owner).param("page", "0"))
+                .andExpect(status().isOk()).andExpect(contract.matches(FAVORITES))
+                .andExpect(jsonPath("$.data.items[0].food_no").value("01039"))
+                .andExpect(jsonPath("$.data.items[0].food.version_id").value(current));
         var detail = mvc.perform(get(MEAL, 7, id).header("Api-Key", owner))
+                .andExpect(jsonPath("$.data.items[0].food.version_id").value(version))
                 .andExpect(status().isOk()).andExpect(contract.matches(MEAL)).andReturn();
         var items = json.readTree(detail.getResponse().getContentAsByteArray()).at("/data/items");
         String edit = """
@@ -168,6 +191,10 @@ public class NutritionWorkflowIT {
         checkTotals(mvc, contract, owner, date, false);
         mvc.perform(put(MEAL, 7, id).header("Api-Key", owner).contentType(MediaType.APPLICATION_JSON).content(edit))
                 .andExpect(status().isOk()).andExpect(contract.matches(MEAL)).andExpect(jsonPath("$.data.revision").value(2));
+        mvc.perform(get(MEAL, 7, id).header("Api-Key", owner))
+                .andExpect(status().isOk()).andExpect(contract.matches(MEAL))
+                .andExpect(jsonPath("$.data.items[0].food.version_id").value(version))
+                .andExpect(jsonPath("$.data.items[0].weight_g").value(100));
         checkTotals(mvc, contract, owner, date, true);
         mvc.perform(delete(MEAL, 7, id).header("Api-Key", owner).param("revision", "2"))
                 .andExpect(status().isOk()).andExpect(contract.matches(MEAL));
@@ -249,11 +276,13 @@ public class NutritionWorkflowIT {
      * 手元の原本だけをループバックで返し、別プロセスの取込ジョブで公開する。
      *
      * @param directory
-     *     試験用プロファイルと結果ファイルの保存先
+     *     試験用プロファイルの保存先
+     * @param runId
+     *     初回と同日再取込を区別する実行 ID
      * @throws Exception
      *     原本の読取またはジョブの実行に失敗した場合
      */
-    private void publish(Path directory) throws Exception {
+    private void publish(Path directory, String runId) throws Exception {
         String key = "foods/import/20261222/20260327-mxt_kagsei-mext-000029402_02.xlsx";
         byte[] bytes = Files.readAllBytes(Path.of(System.getProperty("food.table.path")));
         var credentials = directory.resolve("credentials");
@@ -266,6 +295,19 @@ public class NutritionWorkflowIT {
                 exchange.getResponseBody().write(bytes);
             }
         });
+        server.createContext("/nutrition-test", exchange -> {
+            try (exchange) {
+                String query = exchange.getRequestURI().getQuery();
+                if (query == null || !query.contains("prefix=" + key)) {
+                    exchange.sendResponseHeaders(403, -1);
+                    return;
+                }
+                byte[] listing = ("<ListBucketResult><Contents><Key>" + key
+                        + "</Key><ETag>original</ETag></Contents></ListBucketResult>").getBytes(StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(200, listing.length);
+                exchange.getResponseBody().write(listing);
+            }
+        });
         server.start();
         try {
             var command = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
@@ -273,7 +315,7 @@ public class NutritionWorkflowIT {
                     "--spring.batch.job.name=nutritionImportBatchJob", "--aws.s3.backet=nutrition-test",
                     "--logging.config=" + Path.of("src/test/resources/logback-spring.xml").toUri(),
                     "--logging.level.root=WARN",
-                    "run.id=workflow", "requestId=workflow", "targetDate=20261222", "objectKey=" + key);
+                    "run.id=" + runId, "d=20261222");
             var env = command.environment();
             env.put("AWS_ENDPOINT_URL_S3", "http://127.0.0.1:" + server.getAddress().getPort());
             env.put("AWS_PROFILE", "test");

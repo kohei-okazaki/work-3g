@@ -97,7 +97,7 @@ health_info_dashboard_url = ""
 # 常駐 4 サービスは CD が配布し、次回の Terraform 実行時にタスク定義から引き継ぐ。
 image_tag = "dev"
 
-# 食品取込は未設定が既定。配布済みタグに切替後、準備・通知確認を経て enabled だけを true にする。
+# 食品取込と日次分析は未設定が既定。配布済みタグに切替後、準備・通知確認を経て enabled だけを true にする。
 # nutrition_import = {
 #   upload_role_name = "food-uploader"
 #   slack_team_id    = "TEXAMPLE1"

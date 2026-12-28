@@ -60,6 +60,7 @@ public class NutritionImportTaskletTest {
         var bytes = book(sheet -> cell(sheet, "G13").setCellValue("98"));
         var execution = run(bytes, "RUNNING", "PUBLISHED");
         var order = inOrder(importService, s3);
+        order.verify(s3).findObjectETag(KEY);
         order.verify(importService).start(argThat(source -> source.getJobExecutionId() == 27L
                 && source.getBucketName().equals("configured") && source.getObjectKey().equals(KEY)
                 && source.getFileName().equals("main.xlsx") && source.getTargetDate().equals(LocalDate.of(2026, 12, 22))));
@@ -73,22 +74,14 @@ public class NutritionImportTaskletTest {
         assertEquals(9L, execution.getExecutionContext().getLong("publishedVersionId"));
         assertEquals("PUBLISHED", execution.getExecutionContext().getString("status"));
         assertEquals(42L, execution.getExecutionContext().getLong("importId"));
-        assertEquals("20261222", execution.getExecutionContext().getString("targetDate"));
+        assertFalse(execution.getExecutionContext().containsKey("targetDate"));
         verifyNoMoreInteractions(s3);
     }
 
-    /**
-     * 同じ内容を判定した時点で終了し、後続の起動に使える版を返さない。
-     *
-     * @throws Exception
-     *     結果の読込に失敗した場合
-     */
+    /** 処理権が取れなければ解析・登録を始めずに異常終了する。 */
     @Test
-    void skipsDuplicateWithoutParsing() throws Exception {
-        var execution = run(new byte[] { 1 }, "DUPLICATE", "DUPLICATE");
-        assertEquals("DUPLICATE", execution.getExecutionContext().getString("status"));
-        assertFalse(execution.getExecutionContext().containsKey("publishedVersionId"));
-        verify(s3, only()).getS3ObjectByKey(KEY, FoodTableParser.MAX_BYTES);
+    void stopsOnConflict() {
+        assertThrows(IllegalStateException.class, () -> run(new byte[] { 1 }, "FAILED", "FAILED"));
         verify(importService, never()).stageAndPublish(anyLong(), any(), any(), anyInt());
     }
 
@@ -118,7 +111,8 @@ public class NutritionImportTaskletTest {
         assertThrows(IllegalStateException.class, () -> run(null, "RUNNING", "FAILED"));
         verify(importService).fail(eq(42L), any(), eq("INPUT"), contains("SystemException"));
         verify(importService, never()).prepare(any(), any());
-        verify(s3, only()).getS3ObjectByKey(KEY, FoodTableParser.MAX_BYTES);
+        verify(s3).findObjectETag(KEY);
+        verify(s3).getS3ObjectByKey(KEY, FoodTableParser.MAX_BYTES);
     }
 
     /** 読込上限を超えた原本の一部をチェックサムとして登録しない。 */
@@ -139,21 +133,19 @@ public class NutritionImportTaskletTest {
     }
 
     /**
-     * 配送時刻によらず日本時間の前日を参照する。未配置は正常、権限不足は異常とする。
+     * 手動起動でも未配置は正常、権限不足は異常とする。
      *
      * @throws BaseException
      *     一覧の照会に失敗した場合
      */
     @Test
-    void skipsOnlyAbsentScheduledInput() throws BaseException {
-        assertEquals(LocalDate.of(2024, 2, 29), NutritionImportValidator.scheduledDate("2024-02-29T16:00:00Z"));
-        assertEquals(LocalDate.of(2025, 12, 31), NutritionImportValidator.scheduledDate("2025-12-31T16:00:00Z"));
+    void skipsOnlyAbsentInput() throws BaseException {
         var aws = mock(AwsProperties.class);
         when(aws.backet()).thenReturn("configured");
         var revision = new NutritionImportConfig().march2026Revision("https://example.invalid");
         var tasklet = new NutritionImportTasklet(importService, s3, aws, List.of(revision));
-        var parameters = new JobParametersBuilder().addString("requestId", "scheduled")
-                .addString("scheduledTime", "2026-12-22T16:00:00Z").addString("run.id", "run").toJobParameters();
+        var parameters = new JobParametersBuilder().addString("d", "20261222").addString("run.id", "run")
+                .toJobParameters();
         var execution = new JobExecution(27L, new JobInstance(1L, NUTRITION_IMPORT_JOB_NAME), parameters);
         var step = new StepExecution(NUTRITION_IMPORT_STEP_NAME, execution);
         var context = new ChunkContext(new StepContext(step));
@@ -201,18 +193,16 @@ public class NutritionImportTaskletTest {
     private JobExecution run(byte[] bytes, String preparation, String status) throws BaseException {
         var aws = mock(AwsProperties.class);
         when(aws.backet()).thenReturn("configured");
-        List<FoodTableRevision> revisions = List.of();
+        when(s3.findObjectETag(KEY)).thenReturn("etag");
         var read = when(s3.getS3ObjectByKey(KEY, FoodTableParser.MAX_BYTES));
         if (bytes == null) {
             read.thenThrow(new SystemException(new IOException("unavailable")));
         } else {
             read.thenReturn(bytes);
-            if (!"UNKNOWN".equals(preparation)) {
-                revisions = List.of(new FoodTableRevision("main.xlsx", FoodTableParser.digest(bytes),
-                        FoodTableLayout.UPDATED_ON, FoodTableLayout.UPDATED_ON, 2, check,
-                        "https://example.invalid", "試験用"));
-            }
         }
+        String checksum = bytes == null || "UNKNOWN".equals(preparation) ? "0".repeat(64) : FoodTableParser.digest(bytes);
+        var revisions = List.of(new FoodTableRevision("main.xlsx", checksum, FoodTableLayout.UPDATED_ON,
+                FoodTableLayout.UPDATED_ON, 2, check, "https://example.invalid", "試験用"));
         var result = mock(FoodImportResult.class);
         when(result.versionId()).thenReturn(9L);
         when(result.importStatus()).thenReturn(preparation);
@@ -224,9 +214,8 @@ public class NutritionImportTaskletTest {
         when(committed.versionId()).thenReturn(9L);
         when(committed.importStatus()).thenReturn(status);
         when(importService.findResult(42L)).thenReturn(committed);
-        var parameters = new JobParametersBuilder().addString("requestId", "request")
-                .addString("run.id", "1").addString("objectKey", KEY)
-                .addString("targetDate", "20261222").addString("export", "true").toJobParameters();
+        var parameters = new JobParametersBuilder().addString("run.id", "1").addString("d", "20261222")
+                .toJobParameters();
         var execution = new JobExecution(27L, new JobInstance(1L, NUTRITION_IMPORT_JOB_NAME), parameters);
         var step = new StepExecution(NUTRITION_IMPORT_STEP_NAME, execution);
         var tasklet = new NutritionImportTasklet(importService, s3, aws, revisions);

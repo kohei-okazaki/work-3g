@@ -12,22 +12,29 @@ for await (const line of createInterface({ input: process.stdin })) {
   }
 }
 assert.equal(summary?.status, "pass");
-const schedule = resources.get("aws_scheduler_schedule.nutrition[0]");
-const [target] = schedule.target;
-const [ecs] = target.ecs_parameters;
-assert.equal(schedule.schedule_expression, "cron(0 1 * * ? *)");
-assert.equal(schedule.schedule_expression_timezone, "Asia/Tokyo");
-assert.equal(ecs.launch_type, "FARGATE");
-assert.equal(ecs.task_count, 1);
-assert.equal(ecs.task_definition_arn, resources.get("aws_ecs_task_definition.nutrition[0]").arn);
-assert.equal(ecs.network_configuration[0].assign_public_ip, true);
-assert.equal(target.retry_policy[0].maximum_event_age_in_seconds, 3600);
-assert.ok(target.input.includes("<aws.scheduler.scheduled-time>"));
-assert.deepEqual(JSON.parse(target.input).containerOverrides, [{
-  name: "NutritionImportContainer",
-  command: ["--spring.batch.job.name=nutritionImportBatchJob", "run.id=<aws.scheduler.execution-id>",
-    "requestId=<aws.scheduler.execution-id>", "scheduledTime=<aws.scheduler.scheduled-time>"],
-}]);
+const schedules = [
+  ["nutrition", 1, "NutritionImportContainer", "nutritionImportBatchJob"],
+  ["nutrition_export", 3, "NutritionExportContainer", "dailyAnalysisJobSet"],
+];
+const tasks = schedules.map(([task, hour, container, job], index) => {
+  const schedule = resources.get("aws_scheduler_schedule.nutrition[" + index + "]");
+  const [target] = schedule.target;
+  const [ecs] = target.ecs_parameters;
+  assert.equal(schedule.schedule_expression, "cron(0 " + hour + " * * ? *)");
+  assert.equal(schedule.schedule_expression_timezone, "Asia/Tokyo");
+  assert.equal(ecs.launch_type, "FARGATE");
+  assert.equal(ecs.task_count, 1);
+  assert.equal(ecs.task_definition_arn, resources.get("aws_ecs_task_definition." + task + "[0]").arn);
+  assert.equal(ecs.network_configuration[0].assign_public_ip, true);
+  assert.equal(target.retry_policy[0].maximum_event_age_in_seconds, 3600);
+  assert.ok(target.input.includes("<aws.scheduler.scheduled-time>"));
+  assert.deepEqual(JSON.parse(target.input).containerOverrides, [{
+    name: container,
+    command: ["--spring.batch.job.name=" + job, "run.id=scheduled", "scheduledTime=<aws.scheduler.scheduled-time>"],
+  }]);
+  return ecs.task_definition_arn;
+});
+const [target] = resources.get("aws_scheduler_schedule.nutrition[0]").target;
 assert.ok(![...resources.keys()].some(key => key.startsWith("aws_sfn_state_machine.nutrition")));
 const [trust] = JSON.parse(resources.get("aws_iam_role.nutrition_events[0]").assume_role_policy).Statement;
 assert.equal(trust.Principal.Service, "scheduler.amazonaws.com");
@@ -35,9 +42,9 @@ assert.equal(trust.Condition.ArnEquals["aws:SourceArn"], resources.get("aws_sche
 assert.equal(trust.Condition.StringEquals["aws:SourceAccount"], "123456789012");
 const permissions = JSON.parse(resources.get("aws_iam_role_policy.nutrition_events[0]").policy).Statement;
 assert.deepEqual(permissions.map(p => p.Action), ["ecs:RunTask", "iam:PassRole", "sqs:SendMessage"]);
-assert.equal(permissions[0].Resource, ecs.task_definition_arn);
+assert.deepEqual(permissions[0].Resource, tasks);
 assert.equal(permissions[0].Condition.ArnEquals["ecs:cluster"], target.arn);
-assert.deepEqual(permissions[1].Resource, ["execution", "task"].map(role => resources.get("aws_iam_role.nutrition_" + role + "[0]").arn));
+assert.deepEqual(permissions[1].Resource, ["execution", "task", "export"].map(role => resources.get("aws_iam_role.nutrition_" + role + "[0]").arn));
 assert.equal(permissions[1].Condition.StringEquals["iam:PassedToService"], "ecs-tasks.amazonaws.com");
 assert.equal(permissions[2].Resource, target.dead_letter_config[0].arn);
 const stopped = JSON.parse(resources.get("aws_cloudwatch_event_rule.nutrition_failure[0]").event_pattern);
@@ -67,6 +74,13 @@ assert.deepEqual(allowedS3("aws_iam_role_policy.nutrition_task[0]"),
   [["s3:GetObject", inputArn], ["s3:ListBucket", "arn:aws:s3:::" + bucket]]);
 const read = JSON.parse(resources.get("aws_iam_role_policy.nutrition_task[0]").policy).Statement;
 assert.equal(read[2].Condition.StringLike["s3:prefix"], "foods/import/????????/" + file);
+assert.ok(!resources.has("aws_iam_role_policy_attachment.nutrition_link[0]"));
+const daily = "aws_iam_role_policy.daily_analysis[0]";
+const dailyArn = ["health_info", "user", "api_log", "batch_log"].map(file => arn("analysis/????????/" + file + ".csv.gz"));
+assert.deepEqual(allowedS3(daily), [["s3:PutObject", dailyArn], ["s3:PutObjectAcl", dailyArn]]);
+const dailyGrants = JSON.parse(resources.get(daily).policy).Statement;
+assert.deepEqual(dailyGrants[1].Condition.StringLike["kms:EncryptionContext:aws:s3:arn"], dailyArn);
+assert.equal(dailyGrants[2].Resource, "arn:aws:ssm:ap-northeast-1:123456789012:parameter/dev/slack_token");
 const exportPolicy = "aws_iam_policy.nutrition_export[0]";
 assert.deepEqual(allowedS3(exportPolicy), [
   ["s3:ListBucket", "arn:aws:s3:::" + bucket], ["s3:GetObject", outputArn],

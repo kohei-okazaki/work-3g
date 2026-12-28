@@ -29,9 +29,9 @@ import jp.co.ha.db.mapper.NutrientMtMapper;
  */
 public class FoodExportServiceTest {
 
-    /** 原本の配置日 */
+    /** 分析の対象日 */
     private static final LocalDate DAY = LocalDate.of(2026, 12, 22);
-    /** 成功履歴のロック */
+    /** 初回公開履歴のロック */
     private final FoodImportHistoryMapper history = mock(FoodImportHistoryMapper.class);
     /** 元の取込結果 */
     private final FoodImportResult source = mock(FoodImportResult.class);
@@ -49,16 +49,16 @@ public class FoodExportServiceTest {
     private final FoodExportService foodExportService = new FoodExportService(history, versions, categories, foods,
             nutrients, values);
 
-    /** 公開先が別の版に切り替わった後も指定版のデータを取得できるようにする。 */
+    /** 公開版の取込日と異なる日を出力対象にする。 */
     @BeforeEach
     void setup() {
-        when(history.lockExportDate(41L)).thenReturn(20L);
+        when(history.lockFirstPublication()).thenReturn(20L);
         when(history.findResult(41L)).thenReturn(source);
         when(source.versionId()).thenReturn(7L);
-        when(source.targetDate()).thenReturn(DAY);
+        when(source.importStatus()).thenReturn("PUBLISHED");
         when(source.readCount()).thenReturn(1);
-        when(versions.findReleased(7L)).thenReturn(new FoodVersionInfo(7L, 41L, "版", "2023-04",
-                DAY, null, 1, "出典", "url", "layout", null, 1, "ARCHIVED", DAY.atStartOfDay()));
+        when(versions.findReleased(null)).thenReturn(new FoodVersionInfo(7L, 41L, "版", "2023-04",
+                DAY, null, 1, "出典", "url", "layout", null, 1, "PUBLISHED", DAY.atStartOfDay()));
         when(categories.findByVersion(7L)).thenReturn(List.of(mock(FoodCategoryMt.class)));
         when(foods.findByVersion(7L)).thenReturn(List.of(mock(FoodMt.class)));
         when(nutrients.findByVersion(7L)).thenReturn(List.of(new NutrientMt(7L, "Z", "成分2", "g", 1, 1),
@@ -66,30 +66,34 @@ public class FoodExportServiceTest {
         when(values.findByVersion(7L)).thenReturn(List.of(mock(FoodNutritionMt.class), mock(FoodNutritionMt.class)));
     }
 
-    /** 履歴から復元しても引渡し指定と一致し、成分の順序は主キー順になる。 */
+    /** 公開先は一度だけ取得し、全クエリの版を固定する。 */
     @Test
-    void usesOnlyOriginalRelease() {
-        var data = foodExportService.load(41, 7L, DAY);
-        assertEquals(data, foodExportService.load(41, null, null));
-        verify(history, times(2)).lockExportDate(41L);
+    void exportsCurrentReleaseOnAnyDay() {
+        var data = foodExportService.load(DAY.plusDays(1));
+        assertEquals(DAY.plusDays(1), data.targetDate());
+        var order = inOrder(history, versions);
+        order.verify(history).lockFirstPublication();
+        order.verify(versions).findReleased(null);
+        order.verify(history).findResult(41L);
         assertEquals(41L, data.version().importId());
         assertEquals("A", data.rows().nutrients().getFirst().nutrientCode());
-        verify(versions, never()).findReleased(null);
+        verifyNoMoreInteractions(versions);
     }
 
-    /** 未公開・別版・別日・片方だけ指定の場合はマスタを読まない。 */
+    /** 未公開・別版・履歴不一致の場合はマスタを読まない。 */
     @Test
     void rejectsInvalidSources() {
-        when(history.lockExportDate(42L)).thenReturn(null);
-        assertThrows(IllegalStateException.class, () -> foodExportService.load(42, null, null));
-        assertThrows(IllegalStateException.class, () -> foodExportService.load(41, 8L, DAY));
-        assertThrows(IllegalStateException.class, () -> foodExportService.load(41, 7L, DAY.plusDays(1)));
-        assertThrows(IllegalStateException.class, () -> foodExportService.load(41, 7L, null));
-        assertThrows(IllegalStateException.class, () -> foodExportService.load(41, null, DAY));
-        when(versions.findReleased(7L)).thenReturn(null);
-        assertThrows(IllegalStateException.class, () -> foodExportService.load(41, null, null));
-        when(source.versionId()).thenReturn(null);
-        assertThrows(IllegalStateException.class, () -> foodExportService.load(41, null, null));
+        when(history.lockFirstPublication()).thenReturn(null, 20L);
+        assertThrows(IllegalStateException.class, () -> foodExportService.load(DAY));
+        verifyNoInteractions(versions);
+        when(source.versionId()).thenReturn(8L, 7L);
+        assertThrows(IllegalStateException.class, () -> foodExportService.load(DAY));
+        when(source.importStatus()).thenReturn("FAILED");
+        assertThrows(IllegalStateException.class, () -> foodExportService.load(DAY));
+        when(history.findResult(41L)).thenReturn(null);
+        assertThrows(IllegalStateException.class, () -> foodExportService.load(DAY));
+        when(versions.findReleased(null)).thenReturn(null);
+        assertThrows(IllegalStateException.class, () -> foodExportService.load(DAY));
         verifyNoInteractions(categories, foods, nutrients, values);
     }
 
@@ -97,12 +101,12 @@ public class FoodExportServiceTest {
     @Test
     void rejectsIncompleteRows() {
         when(values.findByVersion(7L)).thenReturn(List.of());
-        assertThrows(IllegalStateException.class, () -> foodExportService.load(41, null, null));
+        assertThrows(IllegalStateException.class, () -> foodExportService.load(DAY));
         when(source.readCount()).thenReturn(2);
-        assertThrows(IllegalStateException.class, () -> foodExportService.load(41, null, null));
+        assertThrows(IllegalStateException.class, () -> foodExportService.load(DAY));
         when(nutrients.findByVersion(7L)).thenReturn(List.of());
-        assertThrows(IllegalStateException.class, () -> foodExportService.load(41, null, null));
+        assertThrows(IllegalStateException.class, () -> foodExportService.load(DAY));
         when(categories.findByVersion(7L)).thenReturn(List.of());
-        assertThrows(IllegalStateException.class, () -> foodExportService.load(41, null, null));
+        assertThrows(IllegalStateException.class, () -> foodExportService.load(DAY));
     }
 }

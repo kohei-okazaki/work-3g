@@ -56,6 +56,9 @@ public class BatchConfigConst {
     /** STEP名 - データパージバッチ */
     public static final String DATA_PURGE_BACTH_STEP_NAME = "dataPurgeBatchStep";
 
+    /** JOB名 - ECS で日次分析5本を順次実行する親ジョブ */
+    public static final String DAILY_ANALYSIS_JOB_NAME = "dailyAnalysisJobSet";
+
     /** JOB名 - 日次健康情報データ分析連携バッチ */
     public static final String DAILY_HEALTH_INFO_JOB_NAME = "dailyHealthInfoJob";
     /** STEP名 - 日次健康情報データ分析連携バッチ */

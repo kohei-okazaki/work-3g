@@ -91,7 +91,16 @@ public class FoodMigrationTest {
             assertEquals(1, current.migrate().migrationsExecuted);
             current.validate();
             assertEquals(0, current.migrate().migrationsExecuted);
+            var refresh = Flyway.configure().dataSource(source).target("1.0.16").load();
+            assertEquals(1, refresh.migrate().migrationsExecuted);
+            refresh.validate();
+            assertEquals(0, refresh.migrate().migrationsExecuted);
             assertEquals(existing, jdbc.queryForList(history));
+            assertEquals(java.util.List.of("UK_FOOD_CURRENT"), jdbc.queryForList("""
+                    SELECT DISTINCT INDEX_NAME FROM information_schema.STATISTICS
+                    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('FOOD_VERSION', 'FOOD_IMPORT_HISTORY')
+                      AND NON_UNIQUE = 0 AND INDEX_NAME IN ('UK_FOOD_CURRENT','UK_FOOD_REVISION','UK_FOOD_SUCCESS')
+                    """, String.class));
             assertEquals(0, jdbc.queryForObject("""
                     SELECT COUNT(*) FROM information_schema.COLUMNS
                     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'FOOD_IMPORT_HISTORY'

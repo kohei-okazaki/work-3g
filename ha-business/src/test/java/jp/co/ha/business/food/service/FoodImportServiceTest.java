@@ -120,7 +120,7 @@ public class FoodImportServiceTest {
 
     /** 取得前の確定後に、内容・訂正順・競合を別々に判定する。 */
     @Test
-    void admitsOnlyUnpublishedNewerContent() {
+    void allowsSameOrNewerRevision() {
         var source = new FoodImportHistory("request", 2L, null, null, null, null, "test.xlsx", DAY);
         when(history.insert(source)).thenAnswer(invocation -> {
             source.setImportId(7L);
@@ -132,21 +132,29 @@ public class FoodImportServiceTest {
         var version = new FoodVersion(7L, "版", "2023-04", DAY, DAY, 2, "出典", "url", "layout", null);
         when(publication.lock()).thenReturn(new FoodPublication(1, 4L, 8L, 1, DAY, 1),
                 new FoodPublication(1, 4L, null, 1, DAY, 3),
+                new FoodPublication(1, 4L, null, 1, DAY, 2),
                 new FoodPublication(1, 4L, null, 1, DAY, 1));
         importService.prepare(version, sha);
         verify(history).finish(eq(7L), eq("FAILED"), any(), eq("PREPARE"), eq("取込競合"));
         importService.prepare(version, sha);
-        verify(history).finish(eq(7L), eq("FAILED"), any(), eq("PREPARE"), eq("公開済みの最大改訂順以下"));
-        when(history.hasPublished(sha)).thenReturn(true, false);
-        importService.prepare(version, "A".repeat(64));
-        verify(history).finish(eq(7L), eq("DUPLICATE"), any(), isNull(), isNull());
+        verify(history).finish(eq(7L), eq("FAILED"), any(), eq("PREPARE"), eq("公開済みの最大改訂順より古い"));
         verify(publication, never()).claim(any());
         when(publication.claim(7L)).thenReturn(1);
         when(versions.insert(version, 1)).thenReturn(1);
         importService.prepare(version, sha);
-        verify(versions).insert(version, 1);
+        importService.prepare(version, "A".repeat(64));
+        verify(versions, times(2)).insert(version, 1);
         importService.findResult(7L);
         verify(history, times(5)).findResult(7L);
+    }
+
+    /** 公開済みと同一の改訂順でも全件を検証した版を公開できる。 */
+    @Test
+    void publishesSameRevisionAgain() {
+        when(publication.lock()).thenReturn(new FoodPublication(1, 4L, 7L, 1, DAY, 2));
+        importService.publish(7L, CHECK, COUNTS);
+        verify(versions).archive(4L);
+        verify(publication).publish(VERSION);
     }
 
     /** 登録直前の版混入と DECIMAL の暗黙の丸めを拒否する。 */
@@ -216,6 +224,7 @@ public class FoodImportServiceTest {
     void checksOwnershipGenerationAndRevisionAgain() {
         for (var current : List.of(new FoodPublication(1, 4L, 8L, 1, DAY, 1),
                 new FoodPublication(1, 4L, 7L, 2, DAY, 1),
+                new FoodPublication(1, 4L, 7L, 1, DAY, 3),
                 new FoodPublication(1, 4L, 7L, 1, DAY.plusDays(1), 1))) {
             when(publication.lock()).thenReturn(current);
             assertThrows(IllegalStateException.class, () -> importService.publish(7L, CHECK, COUNTS));

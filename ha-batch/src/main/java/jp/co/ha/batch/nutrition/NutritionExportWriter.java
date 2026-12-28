@@ -25,18 +25,18 @@ public final class NutritionExportWriter {
     private static final CSVFormat FORMAT = CSVFormat.RFC4180.builder().setRecordSeparator('\n').get();
     /** 出力と再送の照合先 */
     private final NutritionExportFiles files;
-    /** 原本の配置日を表すキーの接頭辞 */
+    /** 処理対象日を表すキーの接頭辞 */
     private final String prefix;
     /** 今回 CSV を新規作成または更新したか */
     private boolean csvChanged;
 
     /**
-     * 配置日ごとの出力先を指定する。
+     * 処理対象日ごとの出力先を指定する。
      *
      * @param files
      *     保存先
      * @param prefix
-     *     配置日を含むキーの接頭辞
+     *     処理対象日を含むキーの接頭辞
      */
     NutritionExportWriter(NutritionExportFiles files, String prefix) {
         this.files = files;
@@ -68,7 +68,7 @@ public final class NutritionExportWriter {
     }
 
     /**
-     * gzip 単位で生成し、同じ配置日の欠落・不一致だけを保存する。
+     * gzip 単位で生成し、同じ処理対象日の欠落・不一致だけを保存する。
      *
      * @param <T>
      *     マスタの行型

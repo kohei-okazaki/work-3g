@@ -1,6 +1,5 @@
 package jp.co.ha.batch.nutrition;
 
-import static jp.co.ha.batch.base.BatchConfigConst.NUTRITION_EXPORT_JOB_NAME;
 import static jp.co.ha.batch.base.BatchConfigConst.NUTRITION_IMPORT_JOB_NAME;
 import static jp.co.ha.batch.base.BatchConfigConst.NUTRITION_IMPORT_STEP_NAME;
 
@@ -9,7 +8,6 @@ import java.time.LocalDate;
 import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.builder.JobBuilder;
-import org.springframework.batch.core.job.parameters.JobParametersBuilder;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.Step;
 import org.springframework.batch.core.step.builder.StepBuilder;
@@ -24,9 +22,10 @@ import org.springframework.context.event.EventListener;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import jp.co.ha.batch.base.BatchConfig;
+import jp.co.ha.batch.base.DailyJobParametersValidator;
 
 /**
- * 栄養情報取込ジョブと承認済み原本、新規公開時の分析連携を構成する。
+ * 栄養情報取込ジョブと承認済み原本を構成する。
  *
  * @version 1.0.0
  */
@@ -54,29 +53,15 @@ public class NutritionImportConfig extends BatchConfig {
      *     ジョブ管理情報の保存先
      * @param step
      *     原本取得から公開判定までのステップ
-     * @param exportJob
-     *     公開成功時に同じプロセスで動かす分析出力ジョブ
      * @param validator
      *     起動識別子と取込元の検証
      * @return 栄養情報取込ジョブ
      */
     @Bean(NUTRITION_IMPORT_JOB_NAME)
     Job nutritionImportBatchJob(JobRepository repository, @Qualifier(NUTRITION_IMPORT_STEP_NAME) Step step,
-            @Qualifier(NUTRITION_EXPORT_JOB_NAME) Job exportJob, NutritionImportValidator validator) {
-        var export = new StepBuilder("nutritionExportJobStep", repository).job(exportJob)
-                .parametersExtractor((job, execution) -> {
-                    var result = execution.getJobExecution().getExecutionContext();
-                    String id = Long.toString(result.getLong("importId"));
-                    return new JobParametersBuilder().addString("run.id", "import-" + id)
-                            .addString("importId", id)
-                            .addString("publishedVersionId", Long.toString(result.getLong("publishedVersionId")))
-                            .addString("targetDate", result.getString("targetDate")).toJobParameters();
-                }).build();
+            DailyJobParametersValidator validator) {
         return new JobBuilder(NUTRITION_IMPORT_JOB_NAME, repository).validator(validator).preventRestart()
-                .start(step).on("PUBLISHED").to(export)
-                .from(step).on("COMPLETED").end()
-                .from(step).on("*").fail()
-                .end().build();
+                .start(step).build();
     }
 
     /**
