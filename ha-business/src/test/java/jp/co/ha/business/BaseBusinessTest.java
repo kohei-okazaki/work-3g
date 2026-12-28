@@ -17,14 +17,14 @@ import jp.co.ha.common.log.LoggerFactory;
 public abstract class BaseBusinessTest {
 
     /** 業務テストの開始と終了を記録するロガー */
-    private static final Logger LOG = LoggerFactory.getLogger(BaseBusinessTest.class);
+    private static final Logger logger = LoggerFactory.getLogger(BaseBusinessTest.class);
 
     /**
      * 業務テストを実行する直前に開始ログを残す。
      */
     @BeforeEach
     public void before() {
-        LOG.debug("BaseBusinessTest#before");
+        logger.debug("BaseBusinessTest#before");
     }
 
     /**
@@ -32,6 +32,6 @@ public abstract class BaseBusinessTest {
      */
     @AfterEach
     public void after() {
-        LOG.debug("BaseBusinessTest#after");
+        logger.debug("BaseBusinessTest#after");
     }
 }

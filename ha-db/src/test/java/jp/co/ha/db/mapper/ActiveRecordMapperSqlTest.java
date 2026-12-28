@@ -28,6 +28,51 @@ import jp.co.ha.db.condition.SortColumns;
  */
 public class ActiveRecordMapperSqlTest {
 
+    /** 旧方式の回復トークン検索でも、未削除・所有者・発行日時の下限を維持する。 */
+    @Test
+    void restrictsLegacyRecoveryTokensByOwnerAndIssueTime() {
+        var args = Map.of("seqUserId", 42L, "token", "test-token",
+                "issuedAfter", LocalDateTime.of(2030, 1, 2, 11, 0));
+        var bound = sql(UserRecoveryTokenMapper.class, "findActiveByUserAndToken", args);
+        assertEquals(List.of("seqUserId", "token", "issuedAfter"), parameters(bound));
+        assertTrue(normalized(bound).contains(
+                "WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = ? AND TOKEN = ? AND TOKEN_CREATE_DATE > ?"));
+    }
+
+    /** 現行の回復トークンはDBのUTC時刻を基準に1時間後を有効期限とする。 */
+    @Test
+    void expiresRecoveryTokensOneHourAfterIssue() {
+        var bound = sql(UserRecoveryTokenMapper.class, "insertToken", Map.of(
+                "seqUserId", 42L, "digest", new byte[32], "issuedAt", LocalDateTime.of(2030, 1, 2, 12, 0),
+                "version", 2L, "addressFingerprint", "fingerprint"));
+        assertEquals(List.of("seqUserId", "digest", "issuedAt", "version", "addressFingerprint"), parameters(bound));
+        assertTrue(normalized(bound).contains("VALUES ( ?, ?, ?, TIMESTAMPADD(HOUR, 1, UTC_TIMESTAMP(6)),"));
+    }
+
+    /** 期間を広げても所有者・未削除条件が両範囲に適用され、同日同時刻はID順になる。 */
+    @Test
+    void scopesDailyMeasurementsAndGoalToOwner() {
+        var start = LocalDateTime.of(2024, 2, 29, 0, 0).toLocalDate();
+        var args = Map.of("seqUserId", 42L, "start", start, "end", start.plusDays(1),
+                "comparisonStart", start.minusMonths(1), "comparisonEnd", start);
+        var bound = sql(HealthInfoMapper.class, "findDailyMeasurements", args);
+        assertSame(args, bound.getParameterObject());
+        assertEquals(List.of("seqUserId", "start", "end", "comparisonStart", "comparisonEnd"), parameters(bound));
+        String query = normalized(bound);
+        assertTrue(query.contains("WHERE SEQ_USER_ID = ? AND DELETE_FLAG = FALSE AND ("));
+        assertTrue(query.contains("ORDER BY HEALTH_INFO_REG_DATE DESC, SEQ_HEALTH_INFO_ID DESC"));
+        assertTrue(query.contains("HEALTH_INFO_REG_DATE >= ? AND HEALTH_INFO_REG_DATE < ?"));
+        var insert = sql(UserHealthGoalMapper.class, "insert", new jp.co.ha.db.entity.UserHealthGoal());
+        assertEquals(List.of("seqHealthGoalId", "seqUserId", "weight", "baselineWeight",
+                "bodyFatPercentage", "muscleMass", "waistCircumference",
+                "baselineBodyFatPercentage", "baselineMuscleMass", "baselineWaistCircumference",
+                "deleteFlag", "regDate", "updateDate"), parameters(insert));
+        var latest = sql(HealthInfoMapper.class, "findActiveBySeqUserId",
+                Map.of("seqUserId", 1L, "option", new jp.co.ha.common.db.SelectOption.SelectOptionBuilder()
+                        .limit(1).build()));
+        assertTrue(normalized(latest).contains("WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = ?"));
+    }
+
     /** Readerの不正な範囲や整数の乗算で折り返した開始位置をSQL実行前に拒否する。 */
     @Test
     void rejectsInvalidBatchPages() {
@@ -82,29 +127,30 @@ public class ActiveRecordMapperSqlTest {
                 () -> sql(DashboardUserInfoMapper.class, "findActiveDetails", Map.of("option", invalid)));
     }
 
-    /** 回復対象のアカウント検索では更新用の検索にだけ行ロックを付ける。 */
+    /** 回復対象の一般利用者検索では更新用の検索にだけ行ロックを付ける。 */
     @Test
-    void locksOnlyWhenUpdatingAnActiveAccount() {
-        var read = sql(DashboardUserInfoMapper.class, "findActiveAccount", 1L);
-        var locked = sql(DashboardUserInfoMapper.class, "lockActiveAccount", 1L);
+    void locksOnlyWhenUpdatingAnActiveDashboardUser() {
+        var read = sql(DashboardUserInfoMapper.class, "findActiveDashboardUser", 1L);
+        var locked = sql(DashboardUserInfoMapper.class, "lockActiveDashboardUser", 1L);
         assertTrue(normalized(read).endsWith("WHERE DELETE_FLAG = FALSE AND SEQ_USER_ID = ?"));
         assertEquals(normalized(read) + " FOR UPDATE", normalized(locked));
-        assertEquals(List.of("userId"), parameters(locked));
+        assertEquals(List.of("seqUserId"), parameters(locked));
     }
 
     /**
-     * ユーザ登録の月次グラフで、件数集計と期間内の登録日取得の両方から削除済みユーザを除外することを検証する。
+     * 一般利用者の月次グラフが集計前に対象期間と有効行を絞り、日付順で返すことを検証する。
      */
     @Test
-    void userGraphFiltersTheCountAndTheOuterDates() {
+    void userGraphCountsActiveRegistrationsWithinMonth() {
         LocalDateTime from = LocalDateTime.of(2026, 1, 1, 0, 0);
         BoundSql boundSql = sql(DashboardUserInfoMapper.class, "selectUserByRegDate",
                 Map.of("from", from, "to", from.plusMonths(1)));
         String sql = normalized(boundSql);
 
         assertAll(
-                () -> assertTrue(sql.contains("FROM DASHBOARD_USER_INFO WHERE DELETE_FLAG = FALSE GROUP BY"), sql),
-                () -> assertTrue(sql.contains("WHERE U.REG_DATE BETWEEN ? AND ? AND U.DELETE_FLAG = FALSE AND"), sql),
+                () -> assertTrue(sql.startsWith("SELECT COUNT(*) AS COUNT, DATE(REG_DATE) AS DATE FROM DASHBOARD_USER_INFO"), sql),
+                () -> assertTrue(sql.endsWith("WHERE DELETE_FLAG = FALSE AND REG_DATE BETWEEN ? AND ? "
+                        + "GROUP BY DATE(REG_DATE) ORDER BY DATE(REG_DATE)"), sql),
                 () -> assertEquals(List.of("from", "to"), parameters(boundSql)));
     }
 
@@ -141,8 +187,8 @@ public class ActiveRecordMapperSqlTest {
         String sql = normalized(boundSql);
 
         assertAll(
-                () -> assertTrue(sql.contains("AND SM.DELETE_FLAG = FALSE)"), sql),
-                () -> assertTrue(sql.contains("AND TM.DELETE_FLAG = FALSE)"), sql),
+                () -> assertTrue(sql.contains("AND SM.DELETE_FLAG = FALSE )"), sql),
+                () -> assertTrue(sql.contains("AND TM.DELETE_FLAG = FALSE )"), sql),
                 () -> assertTrue(sql.contains("WHERE IM.DELETE_FLAG = FALSE"), sql),
                 () -> assertEquals(paged,
                         sql.endsWith("ORDER BY IM.SEQ_INQUIRY_MNG_ID DESC LIMIT ?, ?")),

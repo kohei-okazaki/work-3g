@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="jp.co.ha.db.mapper.HealthInfoFileSettingMapper">
+
   <resultMap id="BaseResultMap" type="jp.co.ha.db.entity.HealthInfoFileSetting">
     <id column="SEQ_USER_ID" jdbcType="BIGINT" property="seqUserId" />
     <result column="HEADER_FLAG" jdbcType="BIT" property="headerFlag" />
@@ -10,29 +11,54 @@
     <result column="REG_DATE" jdbcType="TIMESTAMP" property="regDate" />
     <result column="UPDATE_DATE" jdbcType="TIMESTAMP" property="updateDate" />
   </resultMap>
+
   <select id="selectByPrimaryKey" resultMap="BaseResultMap">
-    select 
-    SEQ_USER_ID, HEADER_FLAG, FOOTER_FLAG, MASK_FLAG, ENCLOSURE_CHAR_FLAG, REG_DATE, 
-    UPDATE_DATE
-    from HEALTH_INFO_FILE_SETTING
-    where SEQ_USER_ID = #{seqUserId,jdbcType=BIGINT}
+    SELECT
+      SEQ_USER_ID,
+      HEADER_FLAG,
+      FOOTER_FLAG,
+      MASK_FLAG,
+      ENCLOSURE_CHAR_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    FROM
+      HEALTH_INFO_FILE_SETTING
+    WHERE
+      SEQ_USER_ID = #{seqUserId,jdbcType=BIGINT}
   </select>
+
   <insert id="insert" parameterType="jp.co.ha.db.entity.HealthInfoFileSetting">
-    insert into HEALTH_INFO_FILE_SETTING (SEQ_USER_ID, HEADER_FLAG, FOOTER_FLAG, 
-      MASK_FLAG, ENCLOSURE_CHAR_FLAG, REG_DATE, 
-      UPDATE_DATE)
-    values (#{seqUserId,jdbcType=BIGINT}, #{headerFlag,jdbcType=BIT}, #{footerFlag,jdbcType=BIT}, 
-      #{maskFlag,jdbcType=BIT}, #{enclosureCharFlag,jdbcType=BIT}, #{regDate,jdbcType=TIMESTAMP}, 
-      #{updateDate,jdbcType=TIMESTAMP})
+    INSERT INTO HEALTH_INFO_FILE_SETTING (
+      SEQ_USER_ID,
+      HEADER_FLAG,
+      FOOTER_FLAG,
+      MASK_FLAG,
+      ENCLOSURE_CHAR_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    )
+    VALUES (
+      #{seqUserId,jdbcType=BIGINT},
+      #{headerFlag,jdbcType=BIT},
+      #{footerFlag,jdbcType=BIT},
+      #{maskFlag,jdbcType=BIT},
+      #{enclosureCharFlag,jdbcType=BIT},
+      #{regDate,jdbcType=TIMESTAMP},
+      #{updateDate,jdbcType=TIMESTAMP}
+    )
   </insert>
+
   <update id="updateByPrimaryKey" parameterType="jp.co.ha.db.entity.HealthInfoFileSetting">
-    update HEALTH_INFO_FILE_SETTING
-    set HEADER_FLAG = #{headerFlag,jdbcType=BIT},
+    UPDATE
+      HEALTH_INFO_FILE_SETTING
+    SET
+      HEADER_FLAG = #{headerFlag,jdbcType=BIT},
       FOOTER_FLAG = #{footerFlag,jdbcType=BIT},
       MASK_FLAG = #{maskFlag,jdbcType=BIT},
       ENCLOSURE_CHAR_FLAG = #{enclosureCharFlag,jdbcType=BIT},
       REG_DATE = #{regDate,jdbcType=TIMESTAMP},
       UPDATE_DATE = #{updateDate,jdbcType=TIMESTAMP}
-    where SEQ_USER_ID = #{seqUserId,jdbcType=BIGINT}
+    WHERE
+      SEQ_USER_ID = #{seqUserId,jdbcType=BIGINT}
   </update>
 </mapper>

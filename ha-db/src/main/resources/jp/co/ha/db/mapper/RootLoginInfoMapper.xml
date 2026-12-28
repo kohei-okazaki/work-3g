@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="jp.co.ha.db.mapper.RootLoginInfoMapper">
+
   <resultMap id="BaseResultMap" type="jp.co.ha.db.entity.RootLoginInfo">
     <id column="SEQ_ROOT_LOGIN_INFO_ID" jdbcType="BIGINT" property="seqRootLoginInfoId" />
     <result column="PASSWORD" jdbcType="VARCHAR" property="password" />
@@ -13,15 +14,31 @@
   </resultMap>
 
   <insert id="insert" parameterType="jp.co.ha.db.entity.RootLoginInfo" useGeneratedKeys="true" keyProperty="seqRootLoginInfoId">
-    insert into ROOT_LOGIN_INFO (SEQ_ROOT_LOGIN_INFO_ID, PASSWORD, PASSWORD_EXPIRE,
-      SEQ_ROOT_USER_ROLE_MNG_MT_ID, REMARKS, DELETE_FLAG,
-      REG_DATE, UPDATE_DATE)
-    values (#{seqRootLoginInfoId,jdbcType=BIGINT}, #{password,jdbcType=VARCHAR}, #{passwordExpire,jdbcType=DATE},
-      #{seqRootUserRoleMngMtId,jdbcType=BIGINT}, #{remarks,jdbcType=VARCHAR}, #{deleteFlag,jdbcType=BIT},
-      #{regDate,jdbcType=TIMESTAMP}, #{updateDate,jdbcType=TIMESTAMP})
+    INSERT INTO ROOT_LOGIN_INFO (
+      SEQ_ROOT_LOGIN_INFO_ID,
+      PASSWORD,
+      PASSWORD_EXPIRE,
+      SEQ_ROOT_USER_ROLE_MNG_MT_ID,
+      REMARKS,
+      DELETE_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    )
+    VALUES (
+      #{seqRootLoginInfoId,jdbcType=BIGINT},
+      #{password,jdbcType=VARCHAR},
+      #{passwordExpire,jdbcType=DATE},
+      #{seqRootUserRoleMngMtId,jdbcType=BIGINT},
+      #{remarks,jdbcType=VARCHAR},
+      #{deleteFlag,jdbcType=BIT},
+      #{regDate,jdbcType=TIMESTAMP},
+      #{updateDate,jdbcType=TIMESTAMP}
+    )
   </insert>
+
   <update id="updateByPrimaryKeySelective" parameterType="jp.co.ha.db.entity.RootLoginInfo">
-    update ROOT_LOGIN_INFO
+    UPDATE
+      ROOT_LOGIN_INFO
     <set>
       <!-- 主キーだけが渡された場合も従来どおり対象行の値を維持する。 -->
       SEQ_ROOT_LOGIN_INFO_ID = SEQ_ROOT_LOGIN_INFO_ID,
@@ -47,7 +64,8 @@
         UPDATE_DATE = #{updateDate,jdbcType=TIMESTAMP},
       </if>
     </set>
-    where SEQ_ROOT_LOGIN_INFO_ID = #{seqRootLoginInfoId,jdbcType=BIGINT}
+    WHERE
+      SEQ_ROOT_LOGIN_INFO_ID = #{seqRootLoginInfoId,jdbcType=BIGINT}
   </update>
 
   <resultMap id="DetailResultMap" type="jp.co.ha.db.dto.CompositeRootUserInfo">
@@ -67,38 +85,47 @@
   </resultMap>
 
   <select id="findActiveById" resultMap="BaseResultMap">
-    SELECT SEQ_ROOT_LOGIN_INFO_ID, PASSWORD, PASSWORD_EXPIRE, SEQ_ROOT_USER_ROLE_MNG_MT_ID,
-    REMARKS, DELETE_FLAG, REG_DATE, UPDATE_DATE
-    FROM ROOT_LOGIN_INFO
-    WHERE DELETE_FLAG = FALSE
-    AND SEQ_ROOT_LOGIN_INFO_ID = #{seqRootLoginInfoId}
+    SELECT
+      SEQ_ROOT_LOGIN_INFO_ID,
+      PASSWORD,
+      PASSWORD_EXPIRE,
+      SEQ_ROOT_USER_ROLE_MNG_MT_ID,
+      REMARKS,
+      DELETE_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    FROM
+      ROOT_LOGIN_INFO
+    WHERE
+      DELETE_FLAG = FALSE
+      AND SEQ_ROOT_LOGIN_INFO_ID = #{seqRootLoginInfoId}
   </select>
 
   <select id="findActiveWithRoles" parameterType="java.lang.Long" resultMap="DetailResultMap">
     SELECT
-      LI.SEQ_ROOT_LOGIN_INFO_ID
-      , URM.SEQ_ROOT_USER_ROLE_MNG_MT_ID
-      , URD.SEQ_ROOT_USER_ROLE_DETAIL_MT_ID
-      , LI.DELETE_FLAG
-      , LI.PASSWORD
-      , LI.PASSWORD_EXPIRE
-      , LI.REMARKS
-      , LI.REG_DATE
-      , LI.UPDATE_DATE
-      , RM.ROLE_NAME
-      , RM.ROLE
+      LI.SEQ_ROOT_LOGIN_INFO_ID,
+      URM.SEQ_ROOT_USER_ROLE_MNG_MT_ID,
+      URD.SEQ_ROOT_USER_ROLE_DETAIL_MT_ID,
+      LI.DELETE_FLAG,
+      LI.PASSWORD,
+      LI.PASSWORD_EXPIRE,
+      LI.REMARKS,
+      LI.REG_DATE,
+      LI.UPDATE_DATE,
+      RM.ROLE_NAME,
+      RM.ROLE
     FROM
-      ROOT_LOGIN_INFO LI
-      , ROOT_USER_ROLE_MNG_MT URM
-      , ROOT_USER_ROLE_DETAIL_MT URD
-      , ROOT_ROLE_MT RM
+      ROOT_LOGIN_INFO LI,
+      ROOT_USER_ROLE_MNG_MT URM,
+      ROOT_USER_ROLE_DETAIL_MT URD,
+      ROOT_ROLE_MT RM
     WHERE
       URM.SEQ_ROOT_USER_ROLE_MNG_MT_ID = LI.SEQ_ROOT_USER_ROLE_MNG_MT_ID
       AND URD.SEQ_ROOT_USER_ROLE_MNG_MT_ID = URM.SEQ_ROOT_USER_ROLE_MNG_MT_ID
       AND URD.SEQ_ROOT_ROLE_MT_ID = RM.SEQ_ROOT_ROLE_MT_ID
       AND LI.SEQ_ROOT_LOGIN_INFO_ID = #{seqRootLoginInfoId,jdbcType=BIGINT}
-      AND LI.DELETE_FLAG = false
-      AND RM.DELETE_FLAG = false
+      AND LI.DELETE_FLAG = FALSE
+      AND RM.DELETE_FLAG = FALSE
     ORDER BY
       RM.SEQ_ROOT_ROLE_MT_ID
   </select>

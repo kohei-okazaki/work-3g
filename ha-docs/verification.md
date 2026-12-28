@@ -2,6 +2,8 @@
 
 ローカルと [CodeBuild](../ha-infra/ci/) で同じ[検証スクリプト](../ha-tools/scripts/verification/)を使う。対象の選び方と完了条件は [code-change-verification](../.agents/skills/code-change-verification/SKILL.md) を参照する。
 
+ローカルで [Codex Hooks](../ha-tools/scripts/codex/README.md) を使う場合も標準コマンドは共通。追加検証は記録に対応する入口を選べる。直接実行した任意のコマンドや別セッションで得た結果は自動照合できない場合がある。警告が出たら対象と実行済みのレポートを照合し、必要な分だけ再実行する。
+
 ## 準備
 
 Windows 11 では WSL2 の Bash を使う。リポジトリルートで実行し、ツール・仮想環境・node_modules を実行側の OS に揃える。Dashboard の npm 依存は Maven が導入する。Python と管理 UI の依存は事前に導入する。
@@ -10,7 +12,7 @@ Windows 11 では WSL2 の Bash を使う。リポジトリルートで実行し
 - **Dashboard を含む Java 検証** は Node.js 24.15.0、npm 11.12.1 と npm レジストリへの接続を用意する。実行前に [資材の変更監視](../ha-dashboard/README.md#フロントエンドの開発) を終了する。`clean verify` が出力先と依存ディレクトリを作り直す。
 - **Python** は 3.14 の仮想環境で次の依存を導入する。Track は `APP_ENV=local` で実行する。既定のログ先に書けない場合は `DJANGO_LOG_DIR` に書き込み可能な絶対パスを指定する。
 - **管理 UI** は Node.js 24 を使う。依存を初回導入またはロックファイルと同期するときは下記の `npm ci` を実行する。
-- **Terraform** は各 dev の `versions.tf` 指定版を使う。現在は CLI 1.17.3 と AWS Provider 6.75.0。初期化にはプロバイダーの取得元へのアクセスが必要。既存の CI に Terraform ジョブはない。
+- **Terraform** は各 dev の `versions.tf` 指定版（CLI 1.17.3、AWS Provider 6.75.0）と TFLint を用意する。初期化にはプロバイダーの取得元へのアクセスが必要。AWS への反映前に [TFLint と Trivy の両方を実行する](../ha-infra/terraform/README.md#反映前のチェック)。
 
 ```bash
 python -m pip install -r ha_track/requirements.txt -r ha_track/requirements-dev.txt -r ha-calc-api/requirements-dev.txt
@@ -41,19 +43,19 @@ Dashboard の画面・セキュリティ・出力機能は、[Playwright の準�
 
 | 領域 | 実行内容 | レポート |
 | --- | --- | --- |
-| Java の依存と配置 | 各モジュールの `*ArchitectureTest` を標準の JUnit で実行する。Web は業務 Controller ごとに同じ機能の同名 Service が 1 件注入され、その実装が登録対象であることを検査する。業務層は機能と CRUD、DB は Mapper を検査する。各テストで検査対象の読み込みと依存方向を確認する | `target/surefire-reports/TEST-*ArchitectureTest.xml`。CI は対象と依存先を検査する。共通層を変更したときは `java.sh --all` で全利用先を検査する |
+| Java の依存と配置 | 各モジュールの `*ArchitectureTest` を標準の JUnit で実行する。Web は業務 Controller ごとに同じ機能の同名の具象 Service が 1 件注入されることを検査する。具象 Service は配置、命名と `@Service` の対応、共通ファイル入出力と健康情報 API は例外契約を検査する。業務層は機能と CRUD、DB は Mapper を検査する。各テストで検査対象の読み込みと依存方向を確認する | `target/surefire-reports/TEST-*ArchitectureTest.xml`。CI は対象と依存先を検査する。共通層を変更したときは `java.sh --all` で全利用先を検査する |
 | Java | [親 POM](../ha-pom/pom.xml) の `clean verify`（`local,ci-quality`、`!integration`）でコンパイル、JUnit、JaCoCo、Checkstyle、SpotBugs、既知指摘比較を各1回実行 | 各モジュールの `target/` 以下の `surefire-reports/`、`failsafe-reports/`（生成時）、`checkstyle-result.xml`、`spotbugsXml.xml`、`site/jacoco/index.html` と `jacoco.xml` |
 | Dashboard の画面資材 | `java.sh` が `npm audit` を実行し、high 以上で失敗する。[Dashboard POM](../ha-dashboard/pom.xml) が `npm ci` と [本番ビルド](../ha-dashboard/package.json)（strict 型検査、ESLint、Node テスト、Vite）を実行 | `ha-dashboard/target/generated-resources/dashboard/` と実行 JAR。MockMvc でログイン画面の参照先と配信内容、テンプレート検査で CSP の規約を確認 |
 | Dashboard の E2E | [3ブラウザー×3画面幅](../ha-dashboard/playwright.config.ts) で認証、TOP、単票・一括登録、照会、ファイル受信、計算、設定、パスワード再設定、問い合わせ、共通 UI を検証。Chromium で [#1354 の各幅](content/04_plans/1354/tasks.md)も確認 | `ha-dashboard/target/playwright.xml` を Java CI の JUnit レポートに収集。ケース名・結果・所要時間と失敗位置を記録し、画面内容と通信本文は保存しない |
 | Python | Ruff check・format check の後、Track は Django のシステムチェックと単体テスト、計算 API は unittest。いずれも Coverage で実行 | サービスごとの `coverage.xml` とログの合計。下限は各 `.coveragerc` |
 | 管理 UI | [npm scripts](../ha-root-front/package.json) の lint、typecheck、test:coverage。Vitest は1回 | `ha-root-front/reports/junit.xml`、`ha-root-front/coverage/` の HTML・Cobertura。下限は [vitest.config.mjs](../ha-root-front/vitest.config.mjs) |
-| Terraform | dev と子モジュールの .tf を一時コピーし、[既存の検証処理](../.agents/skills/terraform-development/scripts/validate.sh)で再帰的 fmt チェック、`init -backend=false -input=false`、validate、dev に設定があれば TFLint | 終了コードと診断ログ。ローカルの tfvars・state・ロックはコピーしない。AWS リソースへの反映、実環境や drift の確認は行わない |
+| Terraform | dev と子モジュールの `.tf`、[共通の TFLint 設定](../ha-infra/terraform/.tflint.hcl)を一時コピーし、[検証処理](../ha-tools/scripts/verification/terraform.sh)で再帰的 fmt チェック、`init -backend=false -input=false`、validate、dev と子モジュールそれぞれの TFLint | 終了コードと診断ログ。ローカルの tfvars・state・ロックはコピーしない。AWS リソースへの反映、実環境や drift の確認は行わない |
 
 Java のアプリ指定では Maven の `-pl` と `-am` で依存先を含める。ローカルで ha-common、ha-db、ha-business、ha-pom を指定すると利用側を含む全リアクターに広げる。CodeBuild は既存のジョブ分割を維持するため `--ci "$TARGET_MODULE"` で指定モジュールと依存先に限定する。共通変更は全利用側のジョブまたはローカルの全件で確認する。
 
 CodeBuild のランタイム・依存導入・キャッシュ・レポートグループは各 buildspec で管理する。Java は JUnit XML、Track は Cobertura、管理 UI は JUnit XML と Cobertura を収集する。計算 API は XML を生成し、下限判定と数値をビルドログで確認する。
 
-Dashboard 単体の確認は `bash ha-tools/scripts/verification/java.sh ha-dashboard` を使う。配布用イメージは [CD と同じ Dockerfile](../ha-infra/cd/buildspec-ha-dashboard-cd-dev.yml) で `docker build --platform linux/amd64 -f Dockerfile.ha-dashboard -t ha-dashboard:verify .` を実行する。Node ステージでテンプレートから Tailwind CSS を生成し、ビルド済み資材を Maven に渡す。JRE ステージには実行 JAR をコピーする。JAR 内の `META-INF/dashboard/manifest.json` を取り出し、各入口と静的 import の `file` と `css` が `BOOT-INF/classes/` 配下にあることを確認する。`/login`、`/accountregist/input`、`/accountrecovery/index` の各画面で `ui` の JS・CSS を HTTP 200 で取得し、旧 CSS や `common` 入口への参照がないことを確認する。
+Dashboard 単体の確認は `bash ha-tools/scripts/verification/java.sh ha-dashboard` を使う。配布用イメージは [CD と同じ Dockerfile](../ha-infra/cd/buildspec-ha-dashboard-cd-dev.yml) で `docker build --pull --platform linux/amd64 -f Dockerfile.ha-dashboard -t ha-dashboard:verify .` を実行する。Node ステージでテンプレートから Tailwind CSS を生成し、ビルド済み資材を Maven に渡す。JRE ステージには実行 JAR をコピーする。JAR 内の `META-INF/dashboard/manifest.json` を取り出し、各入口と静的 import の `file` と `css` が `BOOT-INF/classes/` 配下にあることを確認する。`/login`、`/accountregist/input`、`/accountrecovery/index` の各画面で `ui` の JS・CSS を HTTP 200 で取得し、旧 CSS や `common` 入口への参照がないことを確認する。
 
 [DashboardMySqlTest](../ha-dashboard/src/test/java/jp/co/ha/dashboard/DashboardMySqlTest.java) と [RootPasswordIntegrationTest](../ha-root-api/src/test/java/jp/co/ha/root/config/RootPasswordIntegrationTest.java) は専用の MySQL に ha-db の Flyway SQL を適用する。イメージ変更時は Compose とテストを揃える。TOP 表示の[架空データ](../ha-dashboard/src/test/resources/fixtures/dashboard-top.sql)は MockMvc テスト後にロールバックする。
 
@@ -66,6 +68,32 @@ Dashboard 単体の確認は `bash ha-tools/scripts/verification/java.sh ha-dash
 | `AwsSesComponent` | `ses` |
 | `AwsSqsComponent` | `sqs` |
 | `AwsSystemsManagerComponent` | `ssm` |
+
+## 脆弱性検査
+
+依存宣言・ロックファイル、Dockerfile、IaC を変更したら対応する行を通常の品質検証に追加する。共通の監査処理を変更した場合は全行と `bash ha-tools/scripts/verification/test.sh` を実行する。監査は外部の公開情報に接続するため、ローカルの `all.sh` とは分けて実行する。
+
+リポジトリルートで `v=ha-tools/scripts/verification` を設定する。Linux では Python 3.11 以上、対象版の Node.js と npm、Python の venv、イメージ検査には Docker を用意する。Trivy がない Linux x86_64 環境では `scanner=$(bash "$v/install-trivy.sh") && export PATH="$scanner:$PATH"` で固定版のハッシュ検証と配置を行う。
+
+| 変更対象 | コマンド | 範囲 |
+| --- | --- | --- |
+| 管理 UI・ha-docs | `python3 "$v/security.py" npm` | Node.js 24・npm 11。[npm audit](https://docs.npmjs.com/cli/v11/commands/npm-audit/) で両ロックの開発用・間接依存を含める |
+| Dashboard | `bash "$v/java.sh" ha-dashboard` | 既存の npm 監査を使用。週次は同じロックを `python3 "$v/security.py" ha-dashboard` で検査 |
+| Track・計算 API | `bash "$v/audit-python.sh" python` | Python 3.14。Track は本番用と開発用を一緒に解決。計算 API は開発用のみ |
+| DB ツール・API テスト | `bash "$v/audit-python.sh" tools` | Python 3.15。各ディレクトリの requirements を個別に解決 |
+| Terraform・計算 API テンプレート | `python3 "$v/security.py" iac` | Trivy config で 2 基盤の .tf と CloudFormation を検査。ローカルの tfvars・state は渡さない |
+| Dockerfile とイメージ内の依存 | `python3 "$v/security.py" image "$IMAGE"` | 変更した Dockerfile を CD と同じ `docker build --pull --platform linux/amd64` でビルドし、そのローカルタグを IMAGE に設定。Batch と Dashboard は Compose 用の `--target development` も別タグでビルドし、両方を [Trivy image](https://trivy.dev/docs/latest/target/container_image/) で検査 |
+
+[pip-audit](https://github.com/pypa/pip-audit) は一時 venv からモジュールごとに別プロセスで実行する。間接依存を解決し、検査をスキップしたパッケージがあれば失敗する。検出した GHSA または CVE の ID を [GitHub Advisory Database](https://docs.github.com/en/rest/security-advisories/global-advisories) と照合する。公開情報に該当なし、照合可能な ID なし、判定不能は不明とする。パッケージ名・版を公開レジストリへ送信するため、非公開依存を追加する際は送信先を見直す。
+
+### 検出時の判断
+
+- `target/security/<対象>.json` に検出一覧、同名の XML に JUnit の判定を記録する。イメージは `image.json` と `image.xml` を使うので連続実行時はイメージごとに退避する。生の標準エラー、IaC 本文、環境変数は成果物に含めない。
+- 終了コード 0 は検出なし、または警告のみ。Medium（npm の moderate を含む）は利用経路と影響を確認して対応要否を決め、Low も記録する。1 は Critical・High・不明の検出、2 は検査不能・出力不整合。インストール失敗を含め非ゼロならマージ・配布を保留する。異常時は接続、ツールの版、対象ファイル、レポートの更新時刻を確認し、原因を解消して再実行する。
+- 担当者は対象コミット、モジュール・版、検出 ID、重要度、修正版、到達可能性、対応と再検査結果を記録する。機密を含む調査は公開 Issue に記載しない。依存更新・設定修正後は同じ対象で再検査し、通常のテストも実行する。
+- 修正版なし等で対応を保留する場合は管理者が例外ごとに **検出 ID・対象版・理由・影響範囲・代替対策・担当者・承認者・再確認期限・追跡先** を記録する。週次検査ごとに期限と修正版を確認し、期限切れは再審査する。記録だけでは CI を通過しない。検査エラーの除外、一括無視、期限の自動延長は行わない。
+
+定期実行、通知先、CodeBuild の権限は[導入手順](../ha-infra/README.md#脆弱性検査の導入)を参照する。
 
 ## 失敗時の確認
 

@@ -12,10 +12,12 @@
 
 | 作業 | 参照先 |
 | --- | --- |
+| 業務用語・クラス・変数・定数・パスの命名 | [業務用語と命名規約](.agents/guidelines/glossary.md) |
 | Java 実装（Spring を含む） | [Java](.agents/guidelines/java.md) |
 | Spring・Java の DI・Service 実装 | [Java](.agents/guidelines/java.md) と [Spring](.agents/guidelines/spring.md) |
 | Python・Django・DRF・Python 製 Lambda 実装 | [Python](.agents/guidelines/python.md) |
 | Vue.js・Nuxt 実装 | [Vue](.agents/guidelines/vue.md) |
+| Dashboard・管理画面の追加、表示変更、削除 | [画面キャプチャと設計書の更新](ha-docs/README.md#画面キャプチャの自動取得) |
 | Terraform | [Terraform](.agents/guidelines/terraform.md)。AWS 対象時は [AWS](.agents/guidelines/aws.md) も併用 |
 | AWS の構築・変更・運用 | [AWS](.agents/guidelines/aws.md) |
 | DB・MyBatis・Flyway・DB テスト | [DB 規約](.agents/guidelines/database.md) と該当する実装規約。ha-db の入口は [ha-db/AGENTS.md](ha-db/AGENTS.md) |
@@ -46,6 +48,8 @@
 
 ## セキュリティ・データ保護
 
+- npm、pip の依存宣言・ロック、Dockerfile、IaC を変更したら、[脆弱性検査手順](ha-docs/verification.md#脆弱性検査)の該当検査と通常の品質検証を実行する。AI レビューだけで完了にしない。
+- Critical・High・重要度不明、検査異常は配布を止める。Medium は対応要否を判断し、Low も記録する。未修正の例外は理由・影響範囲・代替対策・再確認期限と承認者を記録し、検査結果を改変しない。
 - 個人情報、健康情報、認証情報をログに出力しないこと。
 - テストコードでは実在するユーザーの個人情報を使用しないこと。
 - AWSのアクセスキー、DBパスワード、JWT署名鍵等をソースコードにハードコーディングしないこと。
@@ -54,5 +58,6 @@
 
 ## 完了報告
 
+- 脆弱性検査では対象・ツール・重要度別件数・終了コード・レポート先、修正内容と再検査結果、残るリスク・例外期限を報告する。
 - 完了報告には検証結果と未検証事項（理由・影響・残作業）を記載する。
 - 利用した Skill と、該当する各領域の MCP 利用状況・確認内容を簡潔に報告する。

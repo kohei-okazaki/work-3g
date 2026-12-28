@@ -29,7 +29,7 @@ import jp.co.ha.db.mapper.HealthInfoMapper;
 public class HealthInfoMigrateReader extends MyBatisPagingItemReader<HealthInfo> {
 
     /** 健康情報の連携対象日と抽出期間を記録するロガー */
-    private static final Logger LOG = LoggerFactory
+    private static final Logger logger = LoggerFactory
             .getLogger(HealthInfoMigrateReader.class);
 
     /**
@@ -49,14 +49,14 @@ public class HealthInfoMigrateReader extends MyBatisPagingItemReader<HealthInfo>
         String date = StringUtil.isEmpty(targetDate)
                 ? DateTimeUtil.toString(DateTimeUtil.getSysDate(), YYYYMMDD_NOSEP)
                 : targetDate;
-        LOG.debug("targetDate=%s".formatted(date));
+        logger.debug("targetDate=%s".formatted(date));
 
         int year = Integer.parseInt(date.substring(0, 4));
         int month = Integer.parseInt(date.substring(4, 6));
         int day = Integer.parseInt(date.substring(6, 8));
         LocalDateTime from = LocalDateTime.of(year, month, day, 0, 0, 0);
         LocalDateTime to = LocalDateTime.of(year, month, day, 23, 59, 59);
-        LOG.debug("from=" + from + ", to=" + to);
+        logger.debug("from=" + from + ", to=" + to);
 
         setSqlSessionFactory(sqlSessionFactory);
 

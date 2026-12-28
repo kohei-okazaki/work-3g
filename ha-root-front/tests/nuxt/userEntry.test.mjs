@@ -5,7 +5,7 @@ import { VBtn } from "vuetify/components";
 import AppLoading from "../../components/AppLoading.vue";
 import AppMessageError from "../../components/AppMessageError.vue";
 import UserEntry from "../../pages/user/entry/index.vue";
-import { test } from "./apiRequest.mjs";
+import { expectSessionRequest, test } from "./apiRequest.mjs";
 import { dialogStub } from "./dialogStub.mjs";
 import { clickButton, inputByLabel } from "./form.mjs";
 
@@ -14,6 +14,7 @@ const password = "test-password-01";
 async function mountEntry() {
   return mountSuspended(UserEntry, {
     route: false,
+    attachTo: document.body,
     global: { stubs: { VDialog: dialogStub } },
   });
 }
@@ -33,6 +34,31 @@ function expectFailure(wrapper, message) {
   expect(wrapper.getComponent(AppLoading).props("loading")).toBe(false);
   expect(wrapper.find("a").exists()).toBe(false);
 }
+
+test("管理者登録の2欄を個別に表示でき、リセットで値と表示状態を初期化する", async ({ apiRequest }) => {
+  const wrapper = await mountEntry();
+  expect(wrapper.get("h1").text()).toBe("管理者登録");
+  await fillForm(wrapper);
+  const first = inputByLabel(wrapper, "パスワード");
+  const second = inputByLabel(wrapper, "確認用パスワード");
+  expect(first.attributes("type")).toBe("password");
+  expect(second.attributes("type")).toBe("password");
+
+  await wrapper.get('button[aria-label="パスワードを表示"]').trigger("click");
+  expect(first.attributes("type")).toBe("text");
+  expect(second.attributes("type")).toBe("password");
+  await wrapper.get('button[aria-label="確認用パスワードを表示"]').trigger("click");
+  await wrapper.get('button[aria-label="パスワードを隠す"]').trigger("click");
+  expect(first.attributes("type")).toBe("password");
+  expect(second.attributes("type")).toBe("text");
+
+  await clickButton(wrapper, "リセット");
+  for (const field of [first, second]) {
+    expect(field.element.value).toBe("");
+    expect(field.attributes("type")).toBe("password");
+  }
+  expect(apiRequest).not.toHaveBeenCalled();
+});
 
 test.for(["パスワード", "確認用パスワード"])("作成時に%sが空なら必須エラーを表示し、確認画面もAPI送信も行わない", async (label, { apiRequest }) => {
   const wrapper = await mountEntry();
@@ -126,7 +152,8 @@ test("作成を再送信すると前回のエラーを消し、応答後に採�
   expect(wrapper.find("a").exists()).toBe(false);
   expect(apiRequest).toHaveBeenCalledTimes(2);
   const [config] = apiRequest.mock.lastCall;
-  expect(config).toMatchObject({ method: "post", url: "https://example.invalid/api/root/user" });
+  expect(config).toMatchObject({ method: "post", url: "user" });
+  expectSessionRequest(config);
   expect(JSON.parse(config.data)).toEqual({ password, conf_password: password });
 
   request.resolve({ data: { result: "0", seq_login_id: 123 } });

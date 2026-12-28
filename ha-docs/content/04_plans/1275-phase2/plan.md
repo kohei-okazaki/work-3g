@@ -31,7 +31,7 @@ python manage.py test api.dynamodb_integration -v 2
 
 ## Nuxt
 
-リポジトリルートで実行する。Playwrightが `127.0.0.1:4183` にNuxtを起動する。ブラウザーの管理APIリクエストはテスト内で応答し、他のオリジンへのアクセスを遮断する。
+リポジトリルートで実行する。Playwright がローカル API と同一サイトになるよう `localhost:4183` に Nuxt を起動する。ブラウザーの管理APIリクエストはテスト内で応答し、他のオリジンへのアクセスを遮断する。
 
 ```powershell
 npm --prefix ha-root-front ci

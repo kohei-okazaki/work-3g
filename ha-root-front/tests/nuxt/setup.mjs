@@ -9,7 +9,7 @@ enableAutoUnmount(afterEach);
 
 afterEach(async () => {
   const { $store } = useNuxtApp();
-  $store.commit("auth/clearToken");
+  $store.commit("auth/clear");
   $store.commit("auth/setUserData", { roles: [] });
   await nextTick();
   localStorage.clear();

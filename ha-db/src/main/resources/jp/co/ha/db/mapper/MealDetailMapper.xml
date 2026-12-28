@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.MealDetailMapper">
+
+  <resultMap id="CitationMap" type="jp.co.ha.db.dto.FoodCitation">
+    <constructor>
+      <arg column="EDITION" javaType="java.lang.String" />
+      <arg column="UPDATED_ON" javaType="java.time.LocalDate" />
+      <arg column="CORRECTION_DATE" javaType="java.time.LocalDate" />
+      <arg column="CORRECTION_NO" javaType="_int" />
+      <arg column="CITATION" javaType="java.lang.String" />
+      <arg column="SOURCE_URL" javaType="java.lang.String" />
+    </constructor>
+  </resultMap>
+
+  <resultMap id="MealItemMap" type="jp.co.ha.db.dto.MealItem">
+    <constructor>
+      <arg column="MEAL_ID" javaType="_long" />
+      <arg column="DETAIL_ID" javaType="_long" />
+      <arg column="FOOD_NO" javaType="java.lang.String" />
+      <arg column="FOOD_NAME" javaType="java.lang.String" />
+      <arg column="COOKING_STATE" javaType="java.lang.String" />
+      <arg column="WEIGHT_G" javaType="java.math.BigDecimal" />
+      <arg column="CATEGORY_CODE" javaType="java.lang.String" />
+      <arg column="CATEGORY_NAME" javaType="java.lang.String" />
+      <arg column="BASE_WEIGHT_G" javaType="java.math.BigDecimal" />
+      <arg resultMap="CitationMap" javaType="jp.co.ha.db.dto.FoodCitation" />
+    </constructor>
+  </resultMap>
+
+  <insert id="insert" useGeneratedKeys="true" keyProperty="detailId">
+    INSERT INTO MEAL_DETAIL (
+      MEAL_ID,
+      DISPLAY_ORDER,
+      FOOD_NO,
+      FOOD_NAME,
+      COOKING_STATE,
+      WEIGHT_G,
+      CATEGORY_CODE,
+      CATEGORY_NAME,
+      BASE_WEIGHT_G,
+      EDITION,
+      UPDATED_ON,
+      CORRECTION_DATE,
+      CORRECTION_NO,
+      CITATION,
+      SOURCE_URL
+    )
+    VALUES (
+      #{mealId},
+      #{displayOrder},
+      #{foodNo},
+      #{foodName},
+      #{cookingState},
+      #{weightG},
+      #{categoryCode},
+      #{categoryName},
+      #{baseWeightG},
+      #{source.edition},
+      #{source.updatedOn},
+      #{source.correctionDate},
+      #{source.correctionNo},
+      #{source.citation},
+      #{source.sourceUrl}
+    )
+  </insert>
+
+  <select id="findItems" resultMap="MealItemMap">
+    SELECT
+      D.MEAL_ID,
+      D.DETAIL_ID,
+      D.FOOD_NO,
+      D.FOOD_NAME,
+      D.COOKING_STATE,
+      D.WEIGHT_G,
+      D.CATEGORY_CODE,
+      D.CATEGORY_NAME,
+      D.BASE_WEIGHT_G,
+      D.EDITION,
+      D.UPDATED_ON,
+      D.CORRECTION_DATE,
+      D.CORRECTION_NO,
+      D.CITATION,
+      D.SOURCE_URL
+    FROM
+      MEAL M
+      INNER JOIN MEAL_DETAIL D
+        ON D.MEAL_ID = M.MEAL_ID
+    WHERE
+      M.SEQ_USER_ID = #{seqUserId}
+      AND M.DELETE_FLAG = FALSE
+      <choose>
+        <when test="mealIds != null and !mealIds.isEmpty()">
+          AND M.MEAL_ID IN
+          <foreach collection="mealIds" item="id" open="(" separator="," close=")">
+            #{id}
+          </foreach>
+        </when>
+        <otherwise>
+          AND 1 = 0
+        </otherwise>
+      </choose>
+    ORDER BY
+      D.MEAL_ID,
+      D.DISPLAY_ORDER,
+      D.DETAIL_ID
+  </select>
+
+  <update id="update">
+    UPDATE
+      MEAL_DETAIL
+    SET
+      DISPLAY_ORDER = #{detail.displayOrder},
+      WEIGHT_G = #{detail.weightG}
+    WHERE
+      MEAL_ID = #{detail.mealId}
+      AND DETAIL_ID = #{detail.detailId}
+      AND FOOD_NO = #{detail.foodNo}
+      AND MEAL_ID IN (
+        SELECT
+          MEAL_ID
+        FROM
+          MEAL
+        WHERE
+          SEQ_USER_ID = #{seqUserId}
+          AND DELETE_FLAG = FALSE
+      )
+  </update>
+
+  <delete id="delete">
+    DELETE FROM MEAL_DETAIL
+    WHERE
+      MEAL_ID = #{mealId}
+      AND DETAIL_ID = #{detailId}
+      AND MEAL_ID IN (
+        SELECT
+          MEAL_ID
+        FROM
+          MEAL
+        WHERE
+          SEQ_USER_ID = #{seqUserId}
+          AND DELETE_FLAG = FALSE
+      )
+  </delete>
+
+  <resultMap id="DailyMealCountMap" type="jp.co.ha.db.dto.DailyMealCount">
+    <constructor>
+      <arg column="MEAL_DATE" javaType="java.time.LocalDate" />
+      <arg column="ITEM_COUNT" javaType="_int" />
+    </constructor>
+  </resultMap>
+
+  <select id="countByDate" resultMap="DailyMealCountMap">
+    SELECT
+      M.MEAL_DATE,
+      COUNT(*) AS ITEM_COUNT
+    FROM
+      MEAL M
+      INNER JOIN MEAL_DETAIL D
+        ON D.MEAL_ID = M.MEAL_ID
+    WHERE
+      M.SEQ_USER_ID = #{seqUserId}
+      AND M.DELETE_FLAG = FALSE
+      AND M.MEAL_DATE BETWEEN #{from} AND #{to}
+    GROUP BY
+      M.MEAL_DATE
+    ORDER BY
+      M.MEAL_DATE ASC
+  </select>
+
+
+  <select id="findSources" resultMap="CitationMap">
+    SELECT DISTINCT
+      D.EDITION,
+      D.UPDATED_ON,
+      D.CORRECTION_DATE,
+      D.CORRECTION_NO,
+      D.CITATION,
+      D.SOURCE_URL
+    FROM
+      MEAL M
+      INNER JOIN MEAL_DETAIL D
+        ON D.MEAL_ID = M.MEAL_ID
+    WHERE
+      M.SEQ_USER_ID = #{seqUserId}
+      AND M.DELETE_FLAG = FALSE
+      AND M.MEAL_DATE BETWEEN #{from} AND #{to}
+    ORDER BY
+      D.UPDATED_ON ASC,
+      D.CORRECTION_NO ASC,
+      D.EDITION ASC
+  </select>
+</mapper>

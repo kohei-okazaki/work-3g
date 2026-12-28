@@ -1,10 +1,17 @@
-# ---- build stage ----
-FROM node:24 AS build
+FROM node:24-alpine3.25 AS dependencies
 WORKDIR /app
+COPY ha-root-front/package*.json ./
+RUN npm ci
 
-# copy build source
+# Compose の /app マウントで依存が隠れないよう、親ディレクトリに配置する。
+FROM alpine:3.25
+RUN apk add --no-cache --upgrade busybox busybox-binsh ssl_client libstdc++ tzdata
+COPY --from=dependencies /usr/local/bin/node /usr/local/bin/node
+COPY --from=dependencies /app/node_modules/ /node_modules/
+ENV PATH="/node_modules/.bin:${PATH}"
+WORKDIR /app
 COPY ha-root-front/ ./
 
 EXPOSE 8083
 
-CMD ["npm","run","dev","--","--host","0.0.0.0","--port","8083"]
+CMD ["node","--run","dev","--","--host","0.0.0.0","--port","8083"]

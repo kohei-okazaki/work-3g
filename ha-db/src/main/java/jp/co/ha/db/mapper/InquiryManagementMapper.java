@@ -6,6 +6,7 @@ import org.apache.ibatis.annotations.Param;
 
 import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.db.dto.CompositeInquiry;
+import jp.co.ha.db.dto.RecentInquiry;
 import jp.co.ha.db.entity.InquiryManagement;
 
 /**
@@ -50,6 +51,15 @@ public interface InquiryManagementMapper {
      * @return 該当件数
      */
     long countActiveByStatuses(@Param("statuses") List<String> statuses);
+
+    /**
+     * 未削除の問い合わせを登録日時と管理 ID の降順で取得する。
+     *
+     * @param limit
+     *     最大件数
+     * @return ステータス名を含む問い合わせの一覧
+     */
+    List<RecentInquiry> findRecentActive(@Param("limit") int limit);
 
     /**
      * 未削除の一覧を関連情報とともに取得する。

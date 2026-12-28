@@ -32,3 +32,16 @@ management:
     health:
       show-components: never
       show-details: never
+
+server:
+  forward-headers-strategy: none
+  servlet:
+    session:
+      tracking-modes: cookie
+      timeout: 30m
+      cookie:
+        name: ROOTSESSION
+        path: /api/root
+        http-only: true
+        secure: true
+        same-site: lax

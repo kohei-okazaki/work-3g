@@ -26,7 +26,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class JsonReader {
 
     /** JSONからJavaオブジェクトへの変換失敗を記録するロガー。 */
-    private static final Logger LOG = LoggerFactory.getLogger(JsonReader.class);
+    private static final Logger logger = LoggerFactory.getLogger(JsonReader.class);
 
     /** ファイルや入力ストリームからJavaオブジェクトへ変換するリーダー。 */
     private ObjectReader reader;
@@ -76,9 +76,9 @@ public class JsonReader {
         try {
             return reader.forType(clazz).readValue(json);
         } catch (StreamReadException e) {
-            LOG.error(json.getName() + "をjavaクラスへのParseに失敗しました", e);
+            logger.error(json.getName() + "をjavaクラスへのParseに失敗しました", e);
         } catch (DatabindException e) {
-            LOG.error(json.getName() + "をjavaクラスへのMappingに失敗しました", e);
+            logger.error(json.getName() + "をjavaクラスへのMappingに失敗しました", e);
         }
         return null;
     }
@@ -98,9 +98,9 @@ public class JsonReader {
         try {
             return reader.forType(clazz).readValue(is);
         } catch (StreamReadException e) {
-            LOG.error("javaクラスへのParseに失敗しました", e);
+            logger.error("javaクラスへのParseに失敗しました", e);
         } catch (DatabindException e) {
-            LOG.error("javaクラスへのMappingに失敗しました", e);
+            logger.error("javaクラスへのMappingに失敗しました", e);
         }
         return null;
     }

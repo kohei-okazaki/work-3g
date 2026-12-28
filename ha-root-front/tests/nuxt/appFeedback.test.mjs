@@ -14,12 +14,13 @@ test.each([
   const alert = wrapper.getComponent(VAlert);
 
   expect(wrapper.get('[role="alert"]').text()).toBe(message);
-  expect(alert.vm.$attrs.outlined).toBe(false);
+  expect(alert.props("variant")).toBe("tonal");
   await alert.trigger("mouseover");
-  expect(alert.vm.$attrs.outlined).toBe(true);
+  expect(alert.props("variant")).toBe("outlined");
   await alert.trigger("mouseleave");
-  expect(alert.vm.$attrs.outlined).toBe(false);
+  expect(alert.props("variant")).toBe("tonal");
 
+  expect(alert.get("button").attributes("aria-label")).toBe("閉じる");
   await wrapper.get('[role="alert"]').trigger("click");
   expect(data[flag]).toBe(false);
 });

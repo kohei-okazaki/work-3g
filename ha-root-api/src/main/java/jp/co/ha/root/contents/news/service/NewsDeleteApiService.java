@@ -1,5 +1,8 @@
 package jp.co.ha.root.contents.news.service;
 
+import org.springframework.stereotype.Service;
+
+import jp.co.ha.business.news.service.NewsMaintenanceService;
 import jp.co.ha.common.exception.BaseException;
 
 /**
@@ -7,7 +10,21 @@ import jp.co.ha.common.exception.BaseException;
  *
  * @version 1.0.0
  */
-public interface NewsDeleteApiService {
+@Service
+public class NewsDeleteApiService {
+
+    /** お知らせの削除 */
+    private final NewsMaintenanceService newsMaintenanceService;
+
+    /**
+     * お知らせの削除を行う業務サービスを受け取る。
+     *
+     * @param newsMaintenanceService
+     *     お知らせの削除
+     */
+    NewsDeleteApiService(NewsMaintenanceService newsMaintenanceService) {
+        this.newsMaintenanceService = newsMaintenanceService;
+    }
 
     /**
      * お知らせを削除する。
@@ -18,5 +35,7 @@ public interface NewsDeleteApiService {
      * @throws BaseException
      *     業務処理に失敗した場合
      */
-    boolean deleteNews(Long seqNewsInfoId) throws BaseException;
+    public boolean deleteNews(Long seqNewsInfoId) throws BaseException {
+        return newsMaintenanceService.delete(seqNewsInfoId);
+    }
 }

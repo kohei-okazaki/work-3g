@@ -16,9 +16,10 @@ import jp.co.ha.root.config.ApplicationProperties;
 import jp.co.ha.root.contents.top.request.TopApiRequest;
 import jp.co.ha.root.contents.top.response.TopApiResponse;
 import jp.co.ha.root.contents.top.service.TopApiService;
+import jp.co.ha.root.contents.top.service.TopApiService.Graph;
 
 /**
- * Top情報取得APIコントローラ
+ * 運用概要の指標、日別グラフと最新履歴の取得を受け付ける。
  *
  * @version 1.0.0
  */
@@ -27,7 +28,7 @@ public class TopApiController
         extends BaseRootApiController<TopApiRequest, TopApiResponse> {
 
     /** 登録件数のグラフ用パラメーターの検証結果を記録するロガー */
-    private static final Logger LOG = LoggerFactory.getLogger(TopApiController.class);
+    private static final Logger logger = LoggerFactory.getLogger(TopApiController.class);
 
     /** 集計結果の取得 */
     private final TopApiService topApiService;
@@ -61,7 +62,7 @@ public class TopApiController
     @GetMapping(value = "top")
     public ResponseEntity<TopApiResponse> top(TopApiRequest request,
             @RequestParam(name = "date", required = false) String date) {
-        return graphs(date, true, true);
+        return graphs(date, Graph.REGISTRATIONS);
     }
 
     /**
@@ -76,11 +77,11 @@ public class TopApiController
     @GetMapping(value = "top/healthinfo")
     public ResponseEntity<TopApiResponse> healthinfo(TopApiRequest request,
             @RequestParam(name = "date", required = false) String date) {
-        return graphs(date, false, true);
+        return graphs(date, Graph.HEALTH_INFO);
     }
 
     /**
-     * Top情報(ユーザ情報)取得
+     * Top情報(一般利用者情報)取得
      *
      * @param request
      *     Top情報取得APIリクエスト
@@ -88,10 +89,53 @@ public class TopApiController
      *     対象年月
      * @return Top情報取得APIレスポンス
      */
-    @GetMapping(value = "top/account")
-    public ResponseEntity<TopApiResponse> account(TopApiRequest request,
+    @GetMapping(value = "top/dashboard_user")
+    public ResponseEntity<TopApiResponse> dashboardUserRegistrations(TopApiRequest request,
             @RequestParam(name = "date", required = false) String date) {
-        return graphs(date, true, false);
+        return graphs(date, Graph.DASHBOARD_USER);
+    }
+
+    /**
+     * 対象月の日別 API 通信件数を取得する。
+     *
+     * @param request
+     *     運用概要のリクエスト
+     * @param date
+     *     対象年月
+     * @return 日別の通信件数または入力エラー
+     */
+    @GetMapping("top/apidata")
+    public ResponseEntity<TopApiResponse> apiRequests(TopApiRequest request,
+            @RequestParam(name = "date", required = false) String date) {
+        return graphs(date, Graph.API_LOG);
+    }
+
+    /**
+     * 一般利用者総数と本日の件数を取得する。
+     *
+     * @param request
+     *     運用概要のリクエスト
+     * @return 集計した4指標
+     */
+    @GetMapping("top/summary")
+    public ResponseEntity<TopApiResponse> summary(TopApiRequest request) {
+        var response = getSuccessResponse();
+        topApiService.populateSummary(response);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 各一覧の最新5件までをまとめて取得する。
+     *
+     * @param request
+     *     運用概要のリクエスト
+     * @return 問い合わせ、ジョブ実行、API エラーの概要
+     */
+    @GetMapping("top/recent")
+    public ResponseEntity<TopApiResponse> recent(TopApiRequest request) {
+        var response = getSuccessResponse();
+        topApiService.populateRecent(response);
+        return ResponseEntity.ok(response);
     }
 
     @Override
@@ -104,19 +148,17 @@ public class TopApiController
      *
      * @param date
      *     対象年月
-     * @param accounts
-     *     利用者を含めるか
-     * @param records
-     *     健康情報を含めるか
+     * @param graph
+     *     取得する系列
      * @return グラフまたは入力エラー
      */
-    private ResponseEntity<TopApiResponse> graphs(String date, boolean accounts, boolean records) {
+    private ResponseEntity<TopApiResponse> graphs(String date, Graph graph) {
         TopApiResponse response = getSuccessResponse();
         try {
-            topApiService.populate(date, accounts, records, response);
+            topApiService.populate(date, graph, response);
             return ResponseEntity.ok(response);
         } catch (DateTimeException e) {
-            LOG.warn("date parse error", e);
+            logger.warn("date parse error", e);
             slack.sendError(ContentType.ROOT, e);
             return ResponseEntity.badRequest().body(
                     getErrorResponse("date format error. date is yyyymm"));

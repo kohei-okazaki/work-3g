@@ -32,7 +32,7 @@ public abstract class BaseHealthCheckApiTasklet implements Tasklet {
     protected static final MailTemplateKey TEMPLATE_ID = MailTemplateKey.HEALTHINFO_CHECK_TEMPLATE;
 
     /** ヘルスチェックに使用するトランザクションIDを記録するロガー */
-    protected final Logger LOG = LoggerFactory.getLogger(BaseHealthCheckApiTasklet.class);
+    protected final Logger logger = LoggerFactory.getLogger(BaseHealthCheckApiTasklet.class);
     /** トランザクションIDの採番とAPI通信ログの送信に使用するコンポーネント */
     protected final ApiLogComponent apiLogComponent;
     /** ヘルスチェック対象APIの接続先設定 */
@@ -65,7 +65,7 @@ public abstract class BaseHealthCheckApiTasklet implements Tasklet {
                 ? executionContext.getString(KEY_TRANSACTION_ID)
                 : apiLogComponent.transactionId();
 
-        LOG.debug("transactionId=%s".formatted(transactionId));
+        logger.debug("transactionId=%s".formatted(transactionId));
 
         return transactionId;
     }

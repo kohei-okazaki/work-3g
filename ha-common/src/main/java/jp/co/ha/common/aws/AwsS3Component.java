@@ -16,6 +16,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import jakarta.annotation.PreDestroy;
+
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -26,12 +28,14 @@ import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.common.type.BaseEnum;
 import jp.co.ha.common.type.Charset;
+import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.http.apache5.Apache5HttpClient;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.Delete;
 import software.amazon.awssdk.services.s3.model.DeleteObjectsRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
 import software.amazon.awssdk.services.s3.model.ObjectCannedACL;
 import software.amazon.awssdk.services.s3.model.ObjectIdentifier;
@@ -47,7 +51,7 @@ import software.amazon.awssdk.services.s3.model.S3Object;
 public class AwsS3Component {
 
     /** アップロード用の文字列をUTF-8に変換できなかった場合の警告を記録するロガー。 */
-    private static final Logger LOG = LoggerFactory.getLogger(AwsS3Component.class);
+    private static final Logger logger = LoggerFactory.getLogger(AwsS3Component.class);
     /** 文字列をS3へ送信するときに使用するUTF-8の文字コード名。 */
     private static final String UTF_8 = Charset.UTF_8.getValue();
 
@@ -55,6 +59,8 @@ public class AwsS3Component {
     private final AwsProperties awsProps;
     /** 実行環境に対応するS3クライアントの認証情報を取得するコンポーネント。 */
     private final AwsAuthComponent awsAuthComponent;
+    /** 初回操作時に生成し、同一コンポーネントの全操作で共有する。 */
+    private S3Client client;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -136,7 +142,7 @@ public class AwsS3Component {
             putFile(key, b.length, is);
         } catch (UnsupportedEncodingException e) {
             // UTF-8はJavaの標準文字セットのため、通常この例外は発生しない。
-            LOG.warn("文字コードの指定が不正です", e);
+            logger.warn("文字コードの指定が不正です", e);
         }
     }
 
@@ -194,7 +200,7 @@ public class AwsS3Component {
     }
 
     /**
-     * 設定されたS3バケットから、指定されたキーのオブジェクトを取得する。
+     * 設定されたS3バケットから、指定されたキーのオブジェクトを取得する。<br>
      * 呼び出し元は、使用後に入力ストリームをクローズする。
      *
      * @param key
@@ -204,23 +210,11 @@ public class AwsS3Component {
      *     S3クライアントの初期化またはオブジェクトの取得に失敗した場合
      */
     public InputStream getS3ObjectByKey(String key) throws BaseException {
-
-        S3Client s3 = getS3Client();
-        try {
-            GetObjectRequest request = GetObjectRequest.builder()
-                    .bucket(awsProps.backet())
-                    .key(key)
-                    .build();
-
-            return s3.getObject(request);
-
-        } catch (Exception e) {
-            throw new SystemException(AWS_S3_DOWNLOAD_ERROR, e);
-        }
+        return openObject(key);
     }
 
     /**
-     * 設定されたS3バケットから、定義済みのキーでオブジェクトを取得する。
+     * 設定されたS3バケットから、定義済みのキーでオブジェクトを取得する。<br>
      * 呼び出し元は、使用後に入力ストリームをクローズする。
      *
      * @param key
@@ -232,6 +226,123 @@ public class AwsS3Component {
      */
     public InputStream getS3ObjectByKey(AwsS3Key key) throws BaseException {
         return getS3ObjectByKey(key.getValue());
+    }
+
+    /**
+     * キーで現行オブジェクトを取得し、宣言サイズと実読込量を上限内で照合する。
+     *
+     * @param key
+     *     対象キー
+     * @param maxBytes
+     *     読み込みを許可する最大バイト数
+     * @return 取得した内容
+     * @throws BaseException
+     *     上限内で取得できない場合
+     * @throws IllegalArgumentException
+     *     読込上限が負の場合
+     */
+    public byte[] getS3ObjectByKey(String key, int maxBytes) throws BaseException {
+        if (maxBytes < 0) {
+            throw new IllegalArgumentException("S3 のサイズ上限が不正です");
+        }
+        try (var stream = openObject(key)) {
+            Long length = stream.response().contentLength();
+            if (length == null || length < 0 || length > maxBytes) {
+                stream.abort();
+                throw new IOException("S3 のサイズが不正です");
+            }
+            byte[] bytes = stream.readNBytes(length.intValue());
+            if (bytes.length != length || stream.read() != -1) {
+                stream.abort();
+                throw new IOException("S3 の応答サイズが一致しません");
+            }
+            return bytes;
+        } catch (IOException | RuntimeException e) {
+            throw new SystemException(AWS_S3_DOWNLOAD_ERROR, e);
+        }
+    }
+
+    /**
+     * 現行オブジェクトと指定した内容をサイズと末尾まで照合する。
+     *
+     * @param key
+     *     対象キー
+     * @param expected
+     *     期待する内容
+     * @return サイズ・内容が一致した場合は true
+     * @throws BaseException
+     *     取得または読み込みに失敗した場合
+     */
+    public boolean matchesObject(String key, byte[] expected) throws BaseException {
+        try (var stream = openObject(key)) {
+            if (!Long.valueOf(expected.length).equals(stream.response().contentLength())) {
+                stream.abort();
+                return false;
+            }
+            byte[] bytes = stream.readNBytes(expected.length);
+            if (stream.read() != -1) {
+                stream.abort();
+                return false;
+            }
+            return Arrays.equals(expected, bytes);
+        } catch (IOException | RuntimeException e) {
+            throw new SystemException(AWS_S3_DOWNLOAD_ERROR, e);
+        }
+    }
+
+    /**
+     * 指定キーで始まる先頭1件から完全一致するオブジェクトの ETag を取得する。
+     *
+     * @param key
+     *     対象キー
+     * @return 現行版の ETag。キーが存在しない場合のみ null
+     * @throws IllegalArgumentException
+     *     キーが未指定の場合
+     * @throws BaseException
+     *     一覧取得が拒否された場合など、存在を判定できない場合
+     */
+    public String findObjectETag(String key) throws BaseException {
+        if (key == null || key.isBlank()) {
+            throw new IllegalArgumentException("S3 キーは必須です");
+        }
+        var request = ListObjectsV2Request.builder().bucket(awsProps.backet()).prefix(key).maxKeys(1).build();
+        S3Client s3 = getS3Client();
+        try {
+            return s3.listObjectsV2(request).contents().stream()
+                    .filter(object -> key.equals(object.key())).map(S3Object::eTag).findFirst().orElse(null);
+        } catch (RuntimeException e) {
+            throw new SystemException(AWS_S3_DOWNLOAD_ERROR, e);
+        }
+    }
+
+    /**
+     * ACL を指定せず、未作成または指定の ETag と一致する場合に限り書き込む。
+     *
+     * @param key
+     *     保存先キー
+     * @param content
+     *     保存する内容
+     * @param contentType
+     *     保存するメディアタイプ
+     * @param eTag
+     *     更新対象の ETag。新規作成時は null
+     * @throws BaseException
+     *     条件不成立または送信失敗の場合
+     */
+    public void putObjectConditionally(String key, byte[] content, String contentType, String eTag)
+            throws BaseException {
+        var request = PutObjectRequest.builder().bucket(awsProps.backet()).key(key).contentType(contentType);
+        if (eTag == null) {
+            request.ifNoneMatch("*");
+        } else {
+            request.ifMatch(eTag);
+        }
+        S3Client s3 = getS3Client();
+        try {
+            s3.putObject(request.build(), RequestBody.fromBytes(content));
+        } catch (RuntimeException e) {
+            throw new SystemException(AWS_S3_UPLOAD_ERROR, e);
+        }
     }
 
     /**
@@ -257,7 +368,7 @@ public class AwsS3Component {
     }
 
     /**
-     * 設定されたS3バケットに、指定されたキーのオブジェクトを一括削除するリクエストを送信する。
+     * 設定されたS3バケットに、指定されたキーのオブジェクトを一括削除するリクエストを送信する。<br>
      * S3が応答に含めるキー単位の削除結果は呼び出し元へ返さない。
      *
      * @param keys
@@ -290,27 +401,64 @@ public class AwsS3Component {
         }
     }
 
+    /** Spring の終了時に、利用済みのクライアントと接続プールを解放する。 */
+    @PreDestroy
+    synchronized void close() {
+        if (client != null) {
+            client.close();
+            client = null;
+        }
+    }
+
     /**
-     * 設定されたリージョンと実行環境の認証情報を使用し、S3クライアントを生成する。
+     * 設定バケットから現在のオブジェクトを開き、読み出し前のサイズ確認に必要な応答も返す。
+     *
+     * @param key
+     *     取得対象キー
+     * @return 呼び出し側で閉じる応答ストリーム
+     * @throws BaseException
+     *     クライアントの初期化または取得に失敗した場合
+     */
+    private ResponseInputStream<GetObjectResponse> openObject(String key) throws BaseException {
+
+        S3Client s3 = getS3Client();
+        try {
+            GetObjectRequest request = GetObjectRequest.builder()
+                    .bucket(awsProps.backet())
+                    .key(key)
+                    .build();
+
+            return s3.getObject(request);
+
+        } catch (Exception e) {
+            throw new SystemException(AWS_S3_DOWNLOAD_ERROR, e);
+        }
+    }
+
+    /**
+     * 設定されたリージョンと実行環境の認証情報を使用し、初回のみS3クライアントを生成する。
      *
      * @return 接続とソケットのタイムアウトを設定したS3クライアント
      * @throws BaseException
      *     S3クライアントを初期化できなかった場合
      */
-    private S3Client getS3Client() throws BaseException {
+    private synchronized S3Client getS3Client() throws BaseException {
+        if (client != null) {
+            return client;
+        }
 
         try {
-
             Apache5HttpClient.Builder httpClientBuilder = Apache5HttpClient.builder()
                     .connectionTimeout(
                             Duration.ofMillis(awsProps.s3ConnnectionTimeout()))
                     .socketTimeout(Duration.ofMillis(awsProps.s3SocketTimeout()));
 
-            return S3Client.builder()
+            client = S3Client.builder()
                     .region(awsProps.region())
                     .credentialsProvider(awsAuthComponent.getProvider())
                     .httpClientBuilder(httpClientBuilder)
                     .build();
+            return client;
 
         } catch (Exception e) {
             throw new SystemException(AWS_CLIENT_CONNECT_ERROR, e);

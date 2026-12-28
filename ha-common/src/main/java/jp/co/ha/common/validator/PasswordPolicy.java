@@ -23,7 +23,7 @@ public final class PasswordPolicy {
 
     /** 新規設定時の最小コードポイント数 */
     private static final int MIN_LENGTH = 15;
-    /** 旧管理者アカウントの最大長も許容する上限 */
+    /** 旧管理者パスワードの最大長も許容する上限 */
     private static final int MAX_LENGTH = 72;
     /** 連番、キーボード配列、頻出語に数字や記号を足しただけの値 */
     private static final Pattern PREDICTABLE = Pattern.compile(

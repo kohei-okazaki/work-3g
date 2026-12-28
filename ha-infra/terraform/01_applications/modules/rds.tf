@@ -21,6 +21,7 @@ resource "aws_db_instance" "database" {
 
   allocated_storage = 20
   storage_type      = "gp3"
+  storage_encrypted = true
   multi_az          = false
 
   username = var.db_master_username
@@ -32,7 +33,7 @@ resource "aws_db_instance" "database" {
 
   backup_retention_period    = 0
   delete_automated_backups   = true
-  deletion_protection        = false
+  deletion_protection        = var.app_env != "dev"
   skip_final_snapshot        = true
   auto_minor_version_upgrade = true
   apply_immediately          = true

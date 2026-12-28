@@ -12,7 +12,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-import jp.co.ha.business.login.service.LoginVersionService;
+import jp.co.ha.business.login.service.DashboardLoginVersionService;
 import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
@@ -26,26 +26,26 @@ import jp.co.ha.dashboard.security.DashboardSession;
 public class RecoveryVersionInterceptor implements HandlerInterceptor {
 
     /** DB照合失敗をセッション情報なしで記録するロガー */
-    private static final Logger LOG = LoggerFactory
+    private static final Logger logger = LoggerFactory
             .getLogger(RecoveryVersionInterceptor.class);
 
     /** DB上の最新の回復バージョンをキャッシュを介さず取得するサービス */
-    private final LoginVersionService loginVersionService;
+    private final DashboardLoginVersionService dashboardLoginVersionService;
     /** 閲覧を続けても延長しないログイン有効期間 */
     private final Duration absoluteTimeout;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
-     * @param loginVersionService
+     * @param dashboardLoginVersionService
      *     DB上の最新の回復バージョンをキャッシュを介さず取得するサービス
      * @param absoluteTimeout
      *     ログインからの有効期間
      */
-    public RecoveryVersionInterceptor(LoginVersionService loginVersionService,
+    public RecoveryVersionInterceptor(DashboardLoginVersionService dashboardLoginVersionService,
             @Value("${dashboard.session.absolute-timeout}") Duration absoluteTimeout) {
         this.absoluteTimeout = absoluteTimeout;
-        this.loginVersionService = loginVersionService;
+        this.dashboardLoginVersionService = dashboardLoginVersionService;
     }
 
     @Override
@@ -67,12 +67,12 @@ public class RecoveryVersionInterceptor implements HandlerInterceptor {
                                     DashboardAuthenticationSuccessHandler.SESSION_KEY_SEQ_USER_ID))
                     && principal.getRecoveryVersion() != null
                     && principal.getRecoveryVersion().equals(
-                            loginVersionService
+                            dashboardLoginVersionService
                                     .findCurrentVersion(principal.getSeqUserId()))) {
                 return true;
             }
         } catch (DataAccessException e) {
-            LOG.warn("ダッシュボードのセッション状態を照合できません", e);
+            logger.warn("ダッシュボードのセッション状態を照合できません", e);
             response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
             return false;
         }

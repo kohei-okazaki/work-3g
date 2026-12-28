@@ -1,3 +1,113 @@
-.light-main {
-  background-color: rgb(241, 241, 241);
+.v-application {
+  --header-height: 60px;
+  font-family: "Segoe UI", "Yu Gothic UI", Meiryo, sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.v-application, .v-overlay-container {
+  overflow-wrap: anywhere;
+}
+html {
+  scroll-padding-top: 76px;
+}
+.console-main {
+  display: flex;
+  flex-direction: column;
+  transition-duration: 180ms;
+}
+.console-content {
+  flex: 1;
+  min-width: 0;
+  padding: 24px;
+}
+.console-content .v-col,
+.v-dialog .v-col {
+  min-width: 0;
+}
+.auth-title {
+  font-size: 22px;
+  line-height: 1.4;
+  margin: 22px 0;
+}
+.auth-card .v-form > .v-input {
+  margin-bottom: 6px;
+}
+.pushable {
+  cursor: pointer;
+}
+.v-card.v-card, .v-data-table.v-table {
+  border: 1px solid rgb(var(--v-theme-border));
+  border-radius: 8px;
+}
+.v-card .v-card-title {
+  white-space: normal;
+  font-size: 17px;
+  font-weight: 600;
+}
+.v-card .v-card-actions {
+  padding: 12px 16px;
+  flex-wrap: wrap;
+}
+.v-dialog .v-card .v-card-text {
+  padding-top: 20px;
+}
+.v-btn.v-btn {
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 600;
+}
+.v-btn:not(.v-btn--icon, .v-btn--rounded) {
+  border-radius: 6px;
+}
+.v-btn.bg-primary:hover {
+  background-color: rgb(var(--v-theme-primary-hover)) !important;
+}
+.v-input .v-field {
+  border-radius: 6px;
+}
+.v-field .v-field__input,
+.v-field .v-label {
+  font-size: 14px;
+}
+.v-field:not(.v-field--focused, .v-field--error) .v-label {
+  color: rgb(var(--v-theme-on-surface-variant));
+  opacity: 1;
+}
+.v-input .v-messages {
+  line-height: 1.5;
+  opacity: 1;
+}
+.v-data-table.v-table {
+  font-size: 14px;
+  min-width: 0;
+}
+.v-data-table thead th {
+  background: rgb(var(--v-theme-primary-light));
+  color: rgb(var(--v-theme-on-surface));
+  white-space: nowrap;
+}
+.v-data-table tbody td {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.console-content .v-pagination {
+  margin-top: 12px;
+}
+.v-application :is(a, button, [tabindex]):focus-visible,
+.v-overlay :is(a, button, [tabindex]):focus-visible {
+  outline: 3px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
+}
+.sidebar :is(a, button):focus-visible,
+.auth-layout :is(.auth-theme, .app-footer) :is(button, a):focus-visible {
+  outline-color: rgb(var(--v-theme-on-sidebar));
+}
+@media (max-width: 959px) {
+  .console-content { padding: 16px; }
+  .v-data-table .v-table__wrapper > table { min-width: 720px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-application .sidebar, .v-application .console-header, .v-application .console-main {
+    transition: none;
+  }
 }

@@ -11,7 +11,6 @@ import jp.co.ha.common.log.annotation.Mask;
  *     検索用の暗号化済みメールアドレス
  * @param attempts
  *     送信を開始した回数
- *
  * @version 1.0.0
  */
 public record RecoveryMailRequest(long requestId, @Mask String encryptedAddress, int attempts) {

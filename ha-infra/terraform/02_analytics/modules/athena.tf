@@ -18,7 +18,8 @@ resource "aws_athena_workgroup" "healthinfo" {
       output_location       = local.athena_result_s3_uri
 
       encryption_configuration {
-        encryption_option = "SSE_S3"
+        encryption_option = "SSE_KMS"
+        kms_key_arn       = var.source_kms_key_arn
       }
     }
   }

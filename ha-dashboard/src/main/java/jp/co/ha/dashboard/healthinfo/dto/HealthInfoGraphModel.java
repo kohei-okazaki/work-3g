@@ -3,10 +3,13 @@ package jp.co.ha.dashboard.healthinfo.dto;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
-import jp.co.ha.common.util.DateTimeUtil;
 import jp.co.ha.common.util.DateTimeUtil.DateFormatType;
+import jp.co.ha.common.util.DateTimeUtil;
 
 /**
  * 健康情報グラフ描画モデル
@@ -23,6 +26,8 @@ public class HealthInfoGraphModel {
     private List<BigDecimal> bmiList = new ArrayList<>();
     /** 標準体重リスト */
     private List<BigDecimal> standardWeightList = new ArrayList<>();
+    /** 欠測を含む記録順の体組成指標 */
+    private List<Map<String, BigDecimal>> composition = new ArrayList<>();
 
     /**
      * 健康情報作成日時リストを返す
@@ -111,5 +116,24 @@ public class HealthInfoGraphModel {
      */
     public void addStandardWeight(BigDecimal standardWeight) {
         this.standardWeightList.add(standardWeight);
+    }
+
+    /**
+     * 体組成を日時と同じ順序で格納する系列を取得する。
+     *
+     * @return グラフの各記録
+     */
+    public List<Map<String, BigDecimal>> getComposition() {
+        return new ArrayList<>(composition);
+    }
+
+    /**
+     * 欠測値を含む体組成を記録順に追加する。
+     *
+     * @param metrics
+     *     指標名と値の組み合わせ。未登録の値にはnullを使用する
+     */
+    public void addComposition(Map<String, BigDecimal> metrics) {
+        composition.add(Collections.unmodifiableMap(new LinkedHashMap<>(metrics)));
     }
 }

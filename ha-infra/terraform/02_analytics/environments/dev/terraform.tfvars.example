@@ -1,13 +1,19 @@
-project_name = "healthinfo-app"
+# アプリ基盤の再作成ごとに QUICKSTART.md の手順 4 で analytics_inputs を出力する。
+# 同じフォルダの application.auto.tfvars.json が以下の 7 項目をまとめて上書きする。
+project_name = "ha-project"
 aws_region   = "ap-northeast-1"
 app_env      = "dev"
 
-# Supply the values exported by 01_applications, or generate application.auto.tfvars.json.
+# KMS キー ARN は今回の共用 S3 の値を JSON から取得する。未生成時は空のまま検証で停止する。
 source_bucket_name   = "healthinfo-app-dev"
+source_kms_key_arn   = ""
 source_data_prefix   = "monthly/healthinfo/"
 athena_result_prefix = "monthly/athena-results/"
 
+# dev の費用を抑えるため、Athena は 1 クエリ 100 MiB まで、Step Functions のログは 1 日保持する。
 athena_bytes_scanned_cutoff_per_query = 104857600
 step_functions_log_retention_days     = 1
-slack_team_id                         = "T0123456789"
-slack_channel_id                      = "C0123456789"
+
+# Amazon Q で認可した Slack ワークスペースと通知先チャンネルの ID を指定する。
+slack_team_id    = "T0123456789"
+slack_channel_id = "C0123456789"

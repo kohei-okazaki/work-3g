@@ -125,6 +125,29 @@ class HealthInfoAPIViewTest(SimpleTestCase):
         self.assertEqual("2024-12-01T03:34:56+00:00", item["created_at"])
 
     @patch("api.views.put_dynamo_db")
+    def test_optional_measurements(self, put):
+        payload = self._payload()
+        row = payload["health_infos"][0]
+        row.update(body_fat_percentage=19.125, muscle_mass=32, waist_circumference=None)
+        self.assertEqual(200, self._post(payload).status_code)
+        item = put.call_args.kwargs["item"]
+        self.assertEqual(Decimal("19.125"), item["body_fat_percentage"])
+        self.assertEqual(Decimal("32"), item["muscle_mass"])
+        self.assertNotIn("waist_circumference", item)
+        put.reset_mock()
+        for key, value in (
+            ("body_fat_percentage", 100),
+            ("muscle_mass", 71),
+            ("waist_circumference", 0),
+            ("waist_circumference", 1.0001),
+        ):
+            with self.subTest(key=key, value=value):
+                bad = self._payload()
+                bad["health_infos"][0][key] = value
+                self.assertEqual(400, self._post(bad).status_code)
+        put.assert_not_called()
+
+    @patch("api.views.put_dynamo_db")
     def test_post_returns_bad_request_when_payload_is_invalid(self, mock_put_dynamo_db):
         response = self._post(self._payload(created_at="2024-12-01 12:34:56"))
 
@@ -203,6 +226,24 @@ class HealthInfoAPIViewTest(SimpleTestCase):
             "Track-HMAC",
         ):
             self.assertNotIn(sensitive, str(logs.output))
+
+    @patch("api.views.put_dynamo_db")
+    @override_settings(ALLOWED_HOSTS=["ha-track.healthinfo-app-dev.local"])
+    def test_cloud_map_host_and_batch_signature_are_both_required(self, put):
+        self.assertEqual("/api/healthinfo/", reverse("healthinfo"))
+        payload = self._payload()
+        self.client.defaults["HTTP_HOST"] = "other.example.test"
+        self.assertEqual(400, signed_post(self.client, payload).status_code)
+
+        self.client.defaults["HTTP_HOST"] = "ha-track.healthinfo-app-dev.local"
+        invalid = signed_post(self.client, payload, key=TEST_KEY[::-1])
+        self.assertEqual(401, invalid.status_code)
+        put.assert_not_called()
+
+        response = signed_post(self.client, payload)
+        self.assertEqual(200, response.status_code)
+        self.assertEqual(0, response.data["result"])
+        put.assert_called_once()
 
     @patch("api.views.put_dynamo_db")
     def test_missing_invalid_and_expired_signatures_never_write(self, put):

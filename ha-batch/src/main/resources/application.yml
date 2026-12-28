@@ -29,7 +29,18 @@ spring:
     suffix: .ftl
     charset: UTF-8
     cache: false
+# local の DEBUG ログにも原本の明細や取込引数を SQL パラメータとして出力しない。
+logging:
+  level:
+    jp.co.ha.db.mapper.FoodCategoryMtMapper: WARN
+    jp.co.ha.db.mapper.FoodImportHistoryMapper: WARN
+    jp.co.ha.db.mapper.FoodMtMapper: WARN
+    jp.co.ha.db.mapper.FoodNutritionMtMapper: WARN
+    jp.co.ha.db.mapper.NutrientMtMapper: WARN
 ha-batch:
+  nutrition-import:
+    # 表示用の出典。ジョブは公開サイトに接続しない。
+    source-url: https://www.mext.go.jp/a_menu/syokuhinseibun/mext_00001.html
   health-info-file-regist:
     file-path: /home/admin/data/health_info_file_regist/
   health-info-migrate:

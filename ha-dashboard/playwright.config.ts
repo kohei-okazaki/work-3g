@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test'
 
 const port = process.env.DASHBOARD_PORT
 const outputDir = process.env.DASHBOARD_OUTPUT
+const capture = process.env.HA_DOCS_CAPTURE === 'dashboard'
 if (!port || !/^\d+$/.test(port) || !outputDir) {
   throw new Error('専用のテストサーバーを npm run test:e2e から起動してください')
 }
@@ -14,9 +15,10 @@ const screens = [
 
 export default defineConfig({
   testDir: './e2e',
+  ...(capture && { testMatch: 'docs.capture.mjs' }),
   forbidOnly: true,
-  workers: 2,
-  timeout: 60_000,
+  workers: capture ? 1 : 2,
+  timeout: capture ? 180_000 : 60_000,
   expect: { timeout: 10_000 },
   reporter: [['./e2e/reporter.ts']],
   outputDir,
@@ -30,7 +32,7 @@ export default defineConfig({
     video: 'off',
     trace: 'off',
   },
-  projects: (['chromium', 'firefox', 'webkit'] as const).flatMap(browserName =>
+  projects: capture ? [{ name: 'docs', use: { browserName: 'chromium' } }] : (['chromium', 'firefox', 'webkit'] as const).flatMap(browserName =>
     screens.map(({ name, width, height }) => ({
       name: `${browserName}-${name}`,
       use: { browserName, viewport: { width, height }, hasTouch: name !== 'desktop' },

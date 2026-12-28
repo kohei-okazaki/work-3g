@@ -7,7 +7,6 @@ package jp.co.ha.business.recovery.dto;
  *     画面に表示する登録アドレス
  * @param passwordHash
  *     サーバ側だけで使用する保存用ハッシュ
- *
  * @version 1.0.0
  */
 public record ConfirmedPassword(String address, String passwordHash) {

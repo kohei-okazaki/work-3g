@@ -4,13 +4,13 @@
       v-scroll="onScroll"
       v-show="fab"
       @click="toTop"
-      fab
-      fixed
-      bottom
-      right
+      aria-label="ページの先頭へ"
+      icon="mdi-arrow-up"
+      position="fixed"
+      class="bottom-0 right-0 ma-4"
+      size="42"
       color="primary"
-      ><v-icon>mdi-arrow-up-bold</v-icon></v-btn
-    >
+    />
   </transition>
 </template>
 
@@ -39,9 +39,9 @@ export default {
 <style scoped>
 .fade-enter-active,
 .fade-leave-active {
-  transition: 0.5s;
+  transition: 180ms;
 }
-.fade-enter,
+.fade-enter-from,
 .fade-leave-to {
   opacity: 0;
   transform: scale(0);

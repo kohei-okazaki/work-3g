@@ -1,19 +1,8 @@
 <template>
   <div>
-    <v-row>
-      <v-col class="text-center" sm="12">
-        <AppBreadCrumbs :items="breadcrumbs" />
-      </v-col>
-    </v-row>
     <v-row justify="center">
       <v-col class="text-left" sm="12">
-        <AppContentsTitle :title="breadcrumbs[breadcrumbs.length - 1].text" />
-      </v-col>
-    </v-row>
-    <v-row justify="center">
-      <v-col class="text-left" sm="12">
-        <v-alert border="left" type="info" text elevation="2"
-          dismissible>簡易的にDBを検索するSQLを作成するツール。<br />以下に当たる部分を指定し作成ボタンでSQLを作成
+        <v-alert type="info" variant="tonal" border="start" closable>簡易的にDBを検索するSQLを作成するツール。<br />以下に当たる部分を指定し作成ボタンでSQLを作成
           <ul>
             <li>テーブル名</li>
             <li>WHERE句</li>
@@ -57,35 +46,9 @@
 </template>
 
 <script>
-import AppBreadCrumbs from "~/components/AppBreadCrumbs.vue";
-import AppContentsTitle from "~/components/AppContentsTitle.vue";
-
 export default {
-  // DBのレイアウトを適用
-  layout: "dbLayout",
-  components: {
-    AppBreadCrumbs,
-    AppContentsTitle,
-  },
   data: function () {
     return {
-      breadcrumbs: [
-        {
-          text: "Top",
-          disabled: false,
-          href: "/",
-        },
-        {
-          text: "DB",
-          disabled: false,
-          href: "/db",
-        },
-        {
-          text: "検索",
-          disabled: true,
-          href: "/db/select",
-        },
-      ],
       tables: this.$store.state.db.tables,
       columns: [],
       selectedTable: null,
@@ -120,5 +83,3 @@ export default {
   },
 };
 </script>
-
-<style scoped></style>

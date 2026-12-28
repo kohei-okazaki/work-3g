@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>ユーザ設定変更</title></head>
+<body>
+  <main>
+    <section class="ui-panel ui-form">
+      <form id="userSettingForm" th:action="@{/accountsetting/confirm}" method="post" th:object="${userSettingForm}"
+            class="grid min-w-0 gap-5">
+        <div th:replace="~{layout/ui/components :: heading('ユーザ設定変更', 1)}"></div>
+        <th:block th:replace="~{layout/ui/components :: errors}"></th:block>
+        <p class="ui-note" th:text="|ユーザID : ${session.seqUserId}|"></p>
+        <th:block th:replace="~{layout/ui/dashboard-user :: email}"></th:block>
+        <th:block th:replace="~{layout/ui/dashboard-user :: password('currentPassword', '現在のパスワード', false)}"></th:block>
+        <th:block th:replace="~{layout/ui/dashboard-user :: password('password', '変更後のパスワード', false)}"></th:block>
+        <th:block th:replace="~{layout/ui/dashboard-user :: profile}"></th:block>
+        <fieldset class="grid gap-4 border-t border-line pt-4">
+          <legend class="px-1 font-bold">体組成の目標（任意）</legend>
+          <p class="ui-note">小数第3位まで入力できます。空欄にすると目標を解除します。</p>
+          <div>
+            <label for="goalBodyFatPercentage" class="mb-2 block text-sm font-bold">目標体脂肪率（%）</label>
+            <input type="number" class="ui-input tabular-nums" th:field="*{goalBodyFatPercentage}" inputmode="decimal"
+                   step="0.001" min="0.001" max="99.999" aria-describedby="goalBodyFatPercentage-error">
+            <p th:replace="~{layout/ui/components :: error('goalBodyFatPercentage', ${#fields.hasErrors('goalBodyFatPercentage')})}"></p>
+          </div>
+          <div>
+            <label for="goalMuscleMass" class="mb-2 block text-sm font-bold">目標筋肉量（kg）</label>
+            <input type="number" class="ui-input tabular-nums" th:field="*{goalMuscleMass}" inputmode="decimal"
+                   step="0.001" min="0.001" max="999.999" aria-describedby="goalMuscleMass-error">
+            <p th:replace="~{layout/ui/components :: error('goalMuscleMass', ${#fields.hasErrors('goalMuscleMass')})}"></p>
+          </div>
+          <div>
+            <label for="goalWaistCircumference" class="mb-2 block text-sm font-bold">目標腹囲（cm）</label>
+            <input type="number" class="ui-input tabular-nums" th:field="*{goalWaistCircumference}" inputmode="decimal"
+                   step="0.001" min="0.001" max="999.999" aria-describedby="goalWaistCircumference-error">
+            <p th:replace="~{layout/ui/components :: error('goalWaistCircumference', ${#fields.hasErrors('goalWaistCircumference')})}"></p>
+          </div>
+          <p class="text-danger" role="alert" th:if="${#fields.hasErrors('compositionValid')}" th:errors="*{compositionValid}"></p>
+        </fieldset>
+        <th:block th:replace="~{layout/ui/dashboard-user :: remarks}"></th:block>
+        <h2 class="ui-heading border-t border-line pt-5">ファイル出力の設定</h2>
+        <th:block th:replace="~{layout/ui/dashboard-user :: flag('headerFlag', #{headerUse})}"></th:block>
+        <th:block th:replace="~{layout/ui/dashboard-user :: flag('footerFlag', #{footerUse})}"></th:block>
+        <th:block th:replace="~{layout/ui/dashboard-user :: flag('maskFlag', #{maskUse})}"></th:block>
+        <th:block th:replace="~{layout/ui/dashboard-user :: flag('enclosureCharFlag', #{enclosureCharUse})}"></th:block>
+        <div class="rounded-xl border border-rose-200 bg-rose-50 p-4">
+          <th:block th:replace="~{layout/ui/dashboard-user :: flag('deleteFlag', '利用者登録を削除')}"></th:block>
+        </div>
+        <div th:replace="~{layout/ui/components :: actions('確 認')}"></div>
+      </form>
+      <a class="ui-link mt-6 inline-block" th:href="@{/accountsetting/api-key}">健康情報APIキーの管理</a>
+    </section>
+  </main>
+</body>
+</html>

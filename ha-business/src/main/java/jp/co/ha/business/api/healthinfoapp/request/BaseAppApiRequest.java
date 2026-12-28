@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+import jp.co.ha.common.log.annotation.Mask;
 import jp.co.ha.common.validator.annotation.Length;
 import jp.co.ha.common.web.form.BaseForm;
 
@@ -22,6 +23,7 @@ public abstract class BaseAppApiRequest implements BaseForm {
     @NotNull(message = "seqUserIdが未指定です")
     private Long seqUserId;
     /** APIキー */
+    @Mask
     @JsonIgnore
     @NotBlank(message = "apiKeyが未指定です")
     @Length(message = "apiKeyが64byteではありません", length = 64)

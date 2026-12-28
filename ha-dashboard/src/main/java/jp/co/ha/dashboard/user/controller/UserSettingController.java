@@ -1,8 +1,8 @@
 package jp.co.ha.dashboard.user.controller;
 
 import static jp.co.ha.business.exception.DashboardErrorCode.ILLEGAL_ACCESS_ERROR;
-import static jp.co.ha.dashboard.view.DashboardView.ACCOUNT_SETTING_CONFIRM;
-import static jp.co.ha.dashboard.view.DashboardView.ACCOUNT_SETTING_INPUT;
+import static jp.co.ha.dashboard.view.DashboardView.DASHBOARD_USER_SETTING_CONFIRM;
+import static jp.co.ha.dashboard.view.DashboardView.DASHBOARD_USER_SETTING_INPUT;
 import static jp.co.ha.dashboard.view.DashboardView.LOGIN;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import jp.co.ha.business.exception.BusinessException;
-import jp.co.ha.business.user.dto.UserDto;
+import jp.co.ha.business.user.dto.DashboardUserDto;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
 import jp.co.ha.common.web.controller.BaseWizardController;
@@ -78,7 +78,7 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
     @ModelAttribute("userSettingForm")
     public UserSettingForm setUpForm(HttpServletRequest request, Model model) {
 
-        Long seqUserId = DashboardAuthInfo.requireUserId(request);
+        Long seqUserId = DashboardAuthInfo.requireSeqUserId(request);
 
         return userSettingService.load(seqUserId, model);
     }
@@ -89,45 +89,45 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
         if (request.getSession(false) != null) {
             sessionComponent.removeValue(request.getSession(false), SESSION_KEY_FORM);
         }
-        return getView(model, ACCOUNT_SETTING_INPUT);
+        return getView(model, DASHBOARD_USER_SETTING_INPUT);
     }
 
     @Override
-    @MultiSubmitToken(factory = true)
+    @MultiSubmitToken(DASHBOARD_USER_SETTING_CONFIRM)
     @PostMapping("/confirm")
     public String confirm(Model model, @Valid UserSettingForm form,
             BindingResult result, HttpServletRequest request) throws BaseException {
 
         sessionComponent.removeValue(request.getSession(), SESSION_KEY_FORM);
         if (result.hasErrors()) {
-            return getView(model, ACCOUNT_SETTING_INPUT);
+            return getView(model, DASHBOARD_USER_SETTING_INPUT);
         }
 
-        var prepared = userSettingService.prepare(DashboardAuthInfo.requireUserId(request), form);
+        var prepared = userSettingService.prepare(DashboardAuthInfo.requireSeqUserId(request), form);
         form.setCurrentPassword(null);
         form.setPassword(null);
         if (prepared.isEmpty()) {
             result.rejectValue("currentPassword", "invalid", "現在のパスワードを確認してください");
-            return getView(model, ACCOUNT_SETTING_INPUT);
+            return getView(model, DASHBOARD_USER_SETTING_INPUT);
         }
         sessionComponent.setValue(request.getSession(), SESSION_KEY_FORM, prepared.get());
 
-        return getView(model, ACCOUNT_SETTING_CONFIRM);
+        return getView(model, DASHBOARD_USER_SETTING_CONFIRM);
     }
 
     @Override
-    @MultiSubmitToken(check = true)
+    @MultiSubmitToken(value = DASHBOARD_USER_SETTING_CONFIRM, check = true)
     @PostMapping("/complete")
     public String complete(Model model, UserSettingForm form,
             HttpServletRequest request) throws BaseException {
 
-        UserDto prepared = sessionComponent
-                .getValue(request.getSession(), SESSION_KEY_FORM, UserDto.class)
+        DashboardUserDto prepared = sessionComponent
+                .getValue(request.getSession(), SESSION_KEY_FORM, DashboardUserDto.class)
                 .orElseThrow(() -> new BusinessException(ILLEGAL_ACCESS_ERROR,
                         "不正リクエストエラーです"));
 
         sessionComponent.removeValue(request.getSession(), SESSION_KEY_FORM);
-        boolean withdrawn = userSettingService.update(DashboardAuthInfo.requireUserId(request), prepared);
+        boolean withdrawn = userSettingService.update(DashboardAuthInfo.requireSeqUserId(request), prepared);
 
         DashboardSession.logout(request, response);
         return redirectView(LOGIN) + (withdrawn ? "" : "?updated=true");
@@ -143,7 +143,8 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
     public void initBinder(WebDataBinder binder) {
         binder.setAllowedFields("currentPassword", "password", "deleteFlag", "remarks",
                 "mailAddress", "genderType", "birthDate",
-                "goalWeight", "headerFlag", "footerFlag",
+                "goalWeight", "goalBodyFatPercentage", "goalMuscleMass", "goalWaistCircumference",
+                "headerFlag", "footerFlag",
                 "maskFlag", "enclosureCharFlag");
     }
 }

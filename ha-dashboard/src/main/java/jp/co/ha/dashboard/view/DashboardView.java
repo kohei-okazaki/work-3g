@@ -14,6 +14,33 @@ public enum DashboardView implements BaseView {
     LOGIN("login/index", "/login", DashboardBreadcrumbViewFactory.getDefault()),
     /** トップ画面 */
     TOP("login/top", "/top", DashboardBreadcrumbViewFactory.getTop(true)),
+    /** 食品検索 */
+    FOOD_SEARCH("food/search", "/foods", DashboardBreadcrumbViewFactory.getFood(false)),
+    /** 食品詳細 */
+    FOOD_DETAIL("food/detail", "/foods", DashboardBreadcrumbViewFactory.getFood(true)),
+    /** 食事履歴 */
+    MEAL_HISTORY("meal/history", "/meals", DashboardBreadcrumbViewFactory.getMeal(false)),
+    /** 食事登録と編集 */
+    MEAL_INPUT("meal/input", "/meals/input", DashboardBreadcrumbViewFactory.getMeal(true)),
+    /** 摂取量の集計と目標比較 */
+    NUTRITION("nutrition/index", "/nutrition", DashboardBreadcrumbViewFactory.getNutrition(false)),
+    /** 1日当たりの摂取目標 */
+    NUTRITION_GOALS("nutrition/goals", "/nutrition/goals", DashboardBreadcrumbViewFactory.getNutrition(true)),
+    /** 運動履歴 */
+    WORKOUT_HISTORY("workout/history", "/workouts",
+            DashboardBreadcrumbViewFactory.getWorkout("運動履歴")),
+    /** 運動登録 */
+    WORKOUT_INPUT("workout/input", "/workouts/input",
+            DashboardBreadcrumbViewFactory.getWorkout("運動登録")),
+    /** トレーニング登録 */
+    WORKOUT_TRAINING("workout/input", "/workouts/training",
+            DashboardBreadcrumbViewFactory.getWorkout("トレーニング登録")),
+    /** 運動詳細 */
+    WORKOUT_DETAIL("workout/detail", "/workouts",
+            DashboardBreadcrumbViewFactory.getWorkout("運動詳細")),
+    /** トレーニング分析 */
+    WORKOUT_ANALYSIS("workout/analysis", "/workouts/analysis",
+            DashboardBreadcrumbViewFactory.getWorkout("トレーニング分析")),
     /** エラー画面 */
     ERROR("error/index", "/error/index", DashboardBreadcrumbViewFactory.getDefault()),
 
@@ -34,35 +61,38 @@ public enum DashboardView implements BaseView {
     HEALTH_INFO_REF_DETAIL("healthinforeference/detail", "/healthinforeference/detail",
             DashboardBreadcrumbViewFactory.getHealthInfoDetail()),
 
+    /** 本人専用の健康情報APIキー管理画面 */
+    DASHBOARD_USER_API_KEY("dashboard-user/setting/api-key", "/accountsetting/api-key",
+            DashboardBreadcrumbViewFactory.getDashboardUserSetting()),
     /** ユーザ設定入力画面 */
-    ACCOUNT_SETTING_INPUT("accountsetting/input", "/accountsetting/input",
-            DashboardBreadcrumbViewFactory.getAccountSetting()),
+    DASHBOARD_USER_SETTING_INPUT("dashboard-user/setting/input", "/accountsetting/input",
+            DashboardBreadcrumbViewFactory.getDashboardUserSetting()),
     /** ユーザ設定入力確認画面 */
-    ACCOUNT_SETTING_CONFIRM("accountsetting/confirm", "/accountsetting/confirm",
-            DashboardBreadcrumbViewFactory.getAccountSetting()),
+    DASHBOARD_USER_SETTING_CONFIRM("dashboard-user/setting/confirm", "/accountsetting/confirm",
+            DashboardBreadcrumbViewFactory.getDashboardUserSetting()),
     /** ユーザ設定入力完了画面 */
-    ACCOUNT_SETTING_COMPLETE("accountsetting/complete", "/accountsetting/complete",
-            DashboardBreadcrumbViewFactory.getAccountSetting()),
+    DASHBOARD_USER_SETTING_COMPLETE("dashboard-user/setting/complete", "/accountsetting/complete",
+            DashboardBreadcrumbViewFactory.getDashboardUserSetting()),
 
     /** ユーザ作成入力画面 */
-    ACCOUNT_REGIST_INPUT("accountregist/input", "/accountregist/input",
-            DashboardBreadcrumbViewFactory.getAccountRegist()),
+    DASHBOARD_USER_REGIST_INPUT("dashboard-user/regist/input", "/accountregist/input",
+            DashboardBreadcrumbViewFactory.getDashboardUserRegist()),
     /** ユーザ作成入力確認画面 */
-    ACCOUNT_REGIST_CONFIRM("accountregist/confirm", "/accountregist/confirm",
-            DashboardBreadcrumbViewFactory.getAccountRegist()),
+    DASHBOARD_USER_REGIST_CONFIRM("dashboard-user/regist/confirm", "/accountregist/confirm",
+            DashboardBreadcrumbViewFactory.getDashboardUserRegist()),
     /** ユーザ作成入力完了画面 */
-    ACCOUNT_REGIST_COMPLETE("accountregist/complete", "/accountregist/complete",
-            DashboardBreadcrumbViewFactory.getAccountRegist()),
+    DASHBOARD_USER_REGIST_COMPLETE("dashboard-user/regist/complete", "/accountregist/complete",
+            DashboardBreadcrumbViewFactory.getDashboardUserRegist()),
 
     /** ユーザ回復Index画面 */
-    ACCOUNT_RECOVERY_INDEX("accountrecovery/index", "/accountrecovery/index",
-            DashboardBreadcrumbViewFactory.getAccountRecovery()),
+    DASHBOARD_USER_RECOVERY_INDEX("dashboard-user/recovery/index", "/accountrecovery/index",
+            DashboardBreadcrumbViewFactory.getDashboardUserRecovery()),
     /** ユーザ回復入力画面 */
-    ACCOUNT_RECOVERY_EDIT("accountrecovery/edit", "/accountrecovery/edit",
-            DashboardBreadcrumbViewFactory.getAccountRecovery()),
+    DASHBOARD_USER_RECOVERY_EDIT("dashboard-user/recovery/edit", "/accountrecovery/edit",
+            DashboardBreadcrumbViewFactory.getDashboardUserRecovery()),
     /** ユーザ回復入力確認画面 */
-    ACCOUNT_RECOVERY_CONFIRM("accountrecovery/confirm", "/accountrecovery/confirm",
-            DashboardBreadcrumbViewFactory.getAccountRecovery()),
+    DASHBOARD_USER_RECOVERY_CONFIRM("dashboard-user/recovery/confirm", "/accountrecovery/confirm",
+            DashboardBreadcrumbViewFactory.getDashboardUserRecovery()),
 
     /** 健康情報ファイル入力画面 */
     HEALTH_INFO_FILE_INPUT("healthinfofile/input", "/healthinfofile/input",

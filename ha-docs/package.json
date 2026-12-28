@@ -6,6 +6,11 @@
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
+    "screenshot:capture": "node screenshots/cli.mjs capture",
+    "screenshot:dashboard": "node screenshots/cli.mjs capture --module=dashboard",
+    "screenshot:rootfront": "node screenshots/cli.mjs capture --module=rootfront",
+    "screenshot:check": "node screenshots/cli.mjs check",
+    "screenshot:update": "node screenshots/cli.mjs update",
     "dev": "nuxt dev --host 127.0.0.1 --port 8085",
     "build": "nuxt build",
     "start": "nuxt preview",
@@ -14,6 +19,7 @@
   },
   "dependencies": {
     "@mdi/font": "^7.4.47",
+    "@nuxt/content": "3.17.1",
     "dompurify": "^3.5.0",
     "mermaid": "^12.2.0",
     "nuxt": "^4.7.1",
@@ -29,6 +35,9 @@
   "overrides": {
     "@mapbox/node-pre-gyp": {
       "tar": "8.0.2"
+    },
+    "@nuxt/content": {
+      "zod": "4.6.7"
     },
     "archiver": {
       "readdir-glob": "4.0.0"

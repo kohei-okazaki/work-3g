@@ -19,7 +19,7 @@ import jp.co.ha.common.validator.annotation.Decimal;
 public class DecimalValidator implements ConstraintValidator<Decimal, Number> {
 
     /** 数値に変換できないフィールドへの制約設定を記録するロガー。 */
-    private static final Logger LOG = LoggerFactory.getLogger(DecimalValidator.class);
+    private static final Logger logger = LoggerFactory.getLogger(DecimalValidator.class);
 
     /** 最小値 */
     private BigDecimal min;
@@ -56,7 +56,7 @@ public class DecimalValidator implements ConstraintValidator<Decimal, Number> {
 
             return minCheck && maxCheck;
         } catch (NumberFormatException e) {
-            LOG.error("数値以外のフィールドに@Decimalが指定されています。", e);
+            logger.error("数値以外のフィールドに@Decimalが指定されています。", e);
             return false;
         }
     }

@@ -24,7 +24,6 @@ import org.springframework.validation.annotation.Validated;
  *     SESに明示的に拒否された後の待機時間（秒）
  * @param maxSendAttempts
  *     1件の依頼で許可する送信試行回数
- *
  * @version 1.0.0
  */
 @ConfigurationProperties("dashboard.recovery")

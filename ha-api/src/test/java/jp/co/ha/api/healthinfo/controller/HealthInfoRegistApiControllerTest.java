@@ -1,12 +1,13 @@
 package jp.co.ha.api.healthinfo.controller;
 
+import static org.springframework.beans.BeanUtils.*;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.math.BigDecimal;
+import java.util.HexFormat;
 import java.util.Optional;
 
 import jakarta.validation.Validation;
@@ -14,6 +15,8 @@ import jakarta.validation.ValidatorFactory;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.springframework.context.support.StaticMessageSource;
@@ -24,7 +27,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jp.co.ha.api.exception.RestApiExceptionHandler;
 import jp.co.ha.api.healthinfo.service.HealthInfoRegistApiService;
-import jp.co.ha.api.healthinfo.service.impl.HealthInfoRegistApiServiceImpl;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.api.slack.SlackApiComponent;
@@ -33,11 +35,13 @@ import jp.co.ha.business.component.BasicHealthInfoCalcApiComponent;
 import jp.co.ha.business.db.crud.HealthInfoWriteService;
 import jp.co.ha.business.exception.ApiErrorCode;
 import jp.co.ha.business.healthinfo.calculator.HealthMeasurementCalculator;
-import jp.co.ha.business.healthinfo.service.impl.HealthApiAccessServiceImpl;
-import jp.co.ha.business.healthinfo.service.impl.HealthRegistrationServiceImpl;
-import jp.co.ha.business.user.service.UserAccountService;
+import jp.co.ha.business.healthinfo.service.HealthApiAccessService;
+import jp.co.ha.business.healthinfo.service.HealthRegistrationService;
+import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.db.entity.DashboardUserInfo;
+import jp.co.ha.db.mapper.HealthApiKeyMapper;
+import jp.co.ha.business.healthinfo.service.HealthApiKeyDigest;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -55,7 +59,7 @@ public class HealthInfoRegistApiControllerTest {
     /** このテストの検証に使うファクトリー。 */
     private ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
     /** MVC の JSON 変換とリクエストモデルの直列化に共用するマッパー */
-    private final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
+    private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
     /** テスト実行後にバリデーションのリソースを解放する。 */
     @AfterEach
@@ -64,28 +68,38 @@ public class HealthInfoRegistApiControllerTest {
     }
 
     /**
-     * テストモードを省略しても、身長・体重と利用者の識別情報が登録サービスに渡ることを確認する。
+     * テストモードを省略しても、整数部や小数部を丸めずに計測値と利用者の識別情報を渡す。
      *
+     * @param height
+     *     JSONの身長
+     * @param weight
+     *     JSONの体重
      * @throws Exception
      *     MVC によるリクエストの実行やリクエスト検証に失敗した場合
      */
-    @Test
-    void acceptsHeightAndWeightWithoutTestMode() throws Exception {
+    @ParameterizedTest
+    @CsvSource({
+            "170.5, 65.2",
+            "0, 0.000001",
+            "12345678901234567890, 65.12345678901234567890",
+            "170.0000, 0"
+    })
+    void acceptsHeightAndWeightWithoutTestMode(String height, String weight) throws Exception {
         HealthInfoRegistApiService service = mock(HealthInfoRegistApiService.class);
         HealthInfoRegistApiController controller = new HealthInfoRegistApiController(
                 new BeanValidator(validatorFactory.getValidator()),
                 service);
 
         MockMvc mvc = MockMvcBuilders.standaloneSetup(controller)
-                .setMessageConverters(new JacksonJsonHttpMessageConverter(JSON_MAPPER))
+                .setMessageConverters(new JacksonJsonHttpMessageConverter(jsonMapper))
                 .build();
 
         mvc.perform(post("/api/{seq_user_id}/healthinfo", 1L)
                 .header("Api-Key", API_KEY)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"height": 170.5, "weight": 65.2}
-                        """))
+                        {"height": %s, "weight": %s}
+                        """.formatted(height, weight)))
                 .andExpect(status().isOk())
                 .andExpect(
                         content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
@@ -103,28 +117,31 @@ public class HealthInfoRegistApiControllerTest {
         assertAll(
                 () -> assertEquals(1L, request.getSeqUserId()),
                 () -> assertEquals(API_KEY, request.getApiKey()),
-                () -> assertEquals(new BigDecimal("170.5"), request.getHeight()),
-                () -> assertEquals(new BigDecimal("65.2"), request.getWeight()));
+                () -> assertEquals(new BigDecimal(height), request.getHeight()),
+                () -> assertEquals(new BigDecimal(weight), request.getWeight()));
     }
 
     /**
-     * 登録対象のAPIキーと一致しない要求をエラー応答に変換し、計算と保存を行わない。
+     * 登録対象のAPIキーと一致しない要求ではキーを含まない詳細を返し、計算と保存を行わない。
      *
      * @throws Exception
      *     MVCリクエストの実行に失敗した場合
      */
     @Test
     void rejectsAnotherApiKeyBeforeCalculationOrRegistration() throws Exception {
-        var users = mock(UserAccountService.class);
+        var users = mock(DashboardUserService.class);
         var log = mock(ApiLogComponent.class);
         var calculator = mock(BasicHealthInfoCalcApiComponent.class);
         var create = mock(HealthInfoWriteService.class);
         var eligibleUser = new DashboardUserInfo();
-        eligibleUser.setApiKey(API_KEY);
+        var keys = mock(HealthApiKeyMapper.class);
+        when(keys.findExternalDigest(1L)).thenReturn(HexFormat.of().formatHex(HealthApiKeyDigest.of(API_KEY)));
         when(users.findApiUsableById(1L)).thenReturn(Optional.of(eligibleUser));
+        var access = instantiateClass(getResolvableConstructor(HealthApiAccessService.class),
+                users, keys);
         var service =
-                new HealthInfoRegistApiServiceImpl(new HealthApiAccessServiceImpl(users),
-                        new HealthRegistrationServiceImpl(log,
+                new HealthInfoRegistApiService(access,
+                        new HealthRegistrationService(log,
                                 new HealthMeasurementCalculator(null, calculator), create));
         var controller = new HealthInfoRegistApiController(
                 new BeanValidator(validatorFactory.getValidator()), service);
@@ -133,7 +150,7 @@ public class HealthInfoRegistApiControllerTest {
 
         MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(handler)
-                .setMessageConverters(new JacksonJsonHttpMessageConverter(JSON_MAPPER))
+                .setMessageConverters(new JacksonJsonHttpMessageConverter(jsonMapper))
                 .build()
                 .perform(post("/api/1/healthinfo")
                         .header("Api-Key", "f".repeat(64))
@@ -144,7 +161,8 @@ public class HealthInfoRegistApiControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.result").value("1"))
                 .andExpect(jsonPath("$.error.code")
-                        .value(ApiErrorCode.API_EXEC_ERROR.getOuterErrorCode()));
+                        .value(ApiErrorCode.API_EXEC_ERROR.getOuterErrorCode()))
+                .andExpect(jsonPath("$.error.detail").value("このユーザはAPIを実行できません。seq_user_id=1"));
 
         verify(users).findApiUsableById(1L);
         verifyNoInteractions(log, calculator, create);
@@ -166,7 +184,7 @@ public class HealthInfoRegistApiControllerTest {
 
         MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(handler)
-                .setMessageConverters(new JacksonJsonHttpMessageConverter(JSON_MAPPER))
+                .setMessageConverters(new JacksonJsonHttpMessageConverter(jsonMapper))
                 .build()
                 .perform(post("/api/1/healthinfo")
                         .header("Api-Key", "short")
@@ -189,7 +207,7 @@ public class HealthInfoRegistApiControllerTest {
         request.setHeight(new BigDecimal("170.5"));
         request.setWeight(new BigDecimal("65.2"));
 
-        JsonNode json = JSON_MAPPER.readTree(JSON_MAPPER.writeValueAsString(request));
+        JsonNode json = jsonMapper.readTree(jsonMapper.writeValueAsString(request));
 
         assertAll(
                 () -> assertFalse(json.has("test_mode")),

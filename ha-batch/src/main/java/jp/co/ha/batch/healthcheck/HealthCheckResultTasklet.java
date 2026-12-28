@@ -27,7 +27,7 @@ import jp.co.ha.common.log.LoggerFactory;
 public class HealthCheckResultTasklet implements Tasklet {
 
     /** ヘルスチェック失敗時の詳細を記録するロガー */
-    private static final Logger LOG = LoggerFactory
+    private static final Logger logger = LoggerFactory
             .getLogger(HealthCheckResultTasklet.class);
 
     @Override
@@ -55,7 +55,7 @@ public class HealthCheckResultTasklet implements Tasklet {
 
         if (failures.length() > 0) {
             String detail = "ヘルスチェックに失敗しました: " + failures;
-            LOG.error(detail);
+            logger.error(detail);
             throw new BusinessException(HEALTH_CHECK_ERROR, detail);
         }
 

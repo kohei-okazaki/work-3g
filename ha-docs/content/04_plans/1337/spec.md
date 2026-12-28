@@ -1,6 +1,6 @@
 # MyBatis の検索条件の簡素化（Issue #1337）
 
-[Issue #1337](https://github.com/kohei-okazaki/work-3g/issues/1337) と [用途別 Mapper への移行](../1338/plan.md) を対象に、[共通データ検索仕様](../../03_design/共通データ検索仕様.md) に必要な条件を残す。DB 定義と外部 API、業務サービスの公開インターフェースは維持する。
+[Issue #1337](https://github.com/kohei-okazaki/work-3g/issues/1337) と [用途別 Mapper への移行](../1338/plan.md) を対象に、[共通データ検索仕様](../../03_design/00_共通仕様/共通データ検索仕様.md) に必要な条件を残す。DB 定義と外部 API、業務サービスの公開インターフェースは維持する。
 
 - AC-01 全16テーブルの Example、内部3種類、BaseExample の使用状況と置換先を特定する。残存理由と変更前後のクラス数・行数を記録する。
 - AC-02 実際に使用する条件を用途別に定義する。未使用の条件生成、検索オプション、継承、SQL 断片を残さない。

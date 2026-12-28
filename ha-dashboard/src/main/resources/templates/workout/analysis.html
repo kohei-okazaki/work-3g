@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>トレーニング分析</title></head>
+<body>
+  <main>
+    <div class="grid min-w-0 gap-5">
+      <h1 class="text-2xl font-bold">トレーニング分析</h1>
+      <form class="ui-panel grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_1fr_auto]" th:action="@{/workouts/analysis}" method="get">
+        <label class="grid min-w-0 flex-1 gap-1">開始日<input class="ui-input" type="date" name="from" th:value="${from}" th:max="${today}" required></label>
+        <label class="grid min-w-0 flex-1 gap-1">終了日<input class="ui-input" type="date" name="to" th:value="${to}" th:max="${today}" required></label>
+        <button type="submit" class="ui-button ui-primary">期間を変更</button>
+      </form>
+      <p th:unless="${report.hasWorkouts}" class="ui-panel">この期間に運動記録はありません。</p>
+      <section th:if="${!report.strength.isEmpty()}" class="ui-panel grid gap-4">
+        <h2 class="text-xl font-bold">種目別の実績</h2>
+        <form th:action="@{/workouts/analysis}" method="get" class="flex items-end gap-2">
+          <input type="hidden" name="from" th:value="${from}"><input type="hidden" name="to" th:value="${to}">
+          <label class="grid min-w-0 flex-1 gap-1">分析する種目
+            <select class="ui-input" name="exerciseId">
+              <option th:each="item : ${report.strength}" th:value="${item.exerciseId}" th:text="${item.name}"
+                      th:selected="${selected != null and selected.exerciseId == item.exerciseId}"></option>
+            </select>
+          </label>
+          <button type="submit" class="ui-button ui-secondary shrink-0">表示</button>
+        </form>
+        <p th:if="${selected == null}">この期間に記録のある種目を選んでください。</p>
+        <th:block th:if="${selected != null}">
+          <dl class="grid grid-cols-2 gap-2 lg:grid-cols-4" th:with="stats=${selected.summary}">
+            <div class="rounded-xl bg-mist p-3"><dt class="text-sm">最多回数</dt><dd class="text-xl font-bold" th:text="|${stats.repetitions} 回|"></dd></div>
+            <div class="rounded-xl bg-mist p-3" th:if="${stats.weight != null}"><dt class="text-sm">最大重量</dt><dd class="text-xl font-bold" th:text="|${stats.weight} kg|"></dd></div>
+            <div class="rounded-xl bg-mist p-3" th:if="${stats.volume != null}"><dt class="text-sm">ボリューム（kg・回）</dt><dd class="text-xl font-bold" th:text="${stats.volume}"></dd></div>
+            <div class="rounded-xl bg-mist p-3" th:if="${stats.estimate != null}"><dt class="text-sm">推定1RM（参考値）</dt><dd class="text-xl font-bold" th:text="|${stats.estimate} kg|"></dd></div>
+          </dl>
+          <div th:if="${selected.summary.weight != null}" class="grid min-w-0 gap-4 lg:grid-cols-3">
+            <figure class="min-w-0">
+      <figcaption class="mb-2 text-sm font-bold">最大使用重量（kg）</figcaption>
+      <div class="relative h-52">
+        <canvas id="daily-weight" data-chart="workout" data-table="daily" data-column="1" data-kind="line" aria-label="最大使用重量（kg）" role="img"></canvas>
+      </div>
+      <p class="ui-note" id="daily-weight-loading">グラフを準備しています。</p>
+    </figure>
+            <th:block th:if="${selected.summary.estimate != null}">
+              <figure class="min-w-0">
+      <figcaption class="mb-2 text-sm font-bold">推定1RM（kg・参考値）</figcaption>
+      <div class="relative h-52">
+        <canvas id="daily-estimate" data-chart="workout" data-table="daily" data-column="3" data-kind="line" aria-label="推定1RM（kg・参考値）" role="img"></canvas>
+      </div>
+      <p class="ui-note" id="daily-estimate-loading">グラフを準備しています。</p>
+    </figure>
+            </th:block>
+            <figure class="min-w-0">
+      <figcaption class="mb-2 text-sm font-bold">ボリューム（kg・回）</figcaption>
+      <div class="relative h-52">
+        <canvas id="daily-volume" data-chart="workout" data-table="daily" data-column="4" data-kind="bar" aria-label="ボリューム（kg・回）" role="img"></canvas>
+      </div>
+      <p class="ui-note" id="daily-volume-loading">グラフを準備しています。</p>
+    </figure>
+          </div>
+          <p class="ui-note" th:if="${selected.summary.weight == null}">自重種目は回数を集計します。重量・推定1RM・ボリュームは対象外です。</p>
+          <p class="ui-note" th:if="${selected.summary.weight != null}">ボリュームは重量 × 回数の合計です。推定1RMは外部重量で2〜10回のセットを対象にしたEpley式の参考値です。余力や器具によって差が出ます。異なる種目や器具の重量で筋力を比較しないでください。</p>
+          <details>
+      <summary class="cursor-pointer py-3 font-bold text-brand">種目別の数値を表で確認</summary>
+      <div class="overflow-x-auto" tabindex="0">
+        <table id="daily" class="w-full text-left text-sm tabular-nums">
+          <thead><tr><th scope="col" class="p-2">実施日</th><th scope="col" class="p-2">最大kg</th><th scope="col" class="p-2">最多回数</th><th scope="col" class="p-2">推定1RM（kg）</th><th scope="col" class="p-2">kg・回</th></tr></thead>
+          <tbody>
+            <tr class="border-t border-line" th:each="row : ${selected.daily}">
+              <th scope="row" class="whitespace-nowrap p-2" th:text="${row.key}"></th>
+              <td class="p-2" th:text="${row.value.weight ?: '—'}"></td>
+              <td class="p-2" th:text="${row.value.repetitions ?: '—'}"></td>
+              <td class="p-2" th:text="${row.value.estimate ?: '—'}"></td>
+              <td class="p-2" th:text="${row.value.volume ?: '—'}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+        </th:block>
+      </section>
+      <th:block th:if="${report.hasWorkouts}">
+        <p class="ui-note">すべての種目の運動時間と、筋トレを含む記録の件数です。週は月曜始まりで、期間内の分だけ集計します。</p>
+        <section class="ui-panel grid gap-4">
+      <h2 class="text-xl font-bold">週間の実績</h2>
+      <div class="grid min-w-0 gap-4 md:grid-cols-2">
+        <figure class="min-w-0">
+      <figcaption class="mb-2 text-sm font-bold">週間運動時間（分）</figcaption>
+      <div class="relative h-52">
+        <canvas id="weekly-minutes" data-chart="workout" data-table="weekly" data-column="1" data-kind="bar" aria-label="週間運動時間（分）" role="img"></canvas>
+      </div>
+      <p class="ui-note" id="weekly-minutes-loading">グラフを準備しています。</p>
+    </figure>
+        <figure class="min-w-0">
+      <figcaption class="mb-2 text-sm font-bold">週間トレーニング回数（回）</figcaption>
+      <div class="relative h-52">
+        <canvas id="weekly-sessions" data-chart="workout" data-table="weekly" data-column="2" data-kind="bar" aria-label="週間トレーニング回数（回）" role="img"></canvas>
+      </div>
+      <p class="ui-note" id="weekly-sessions-loading">グラフを準備しています。</p>
+    </figure>
+      </div>
+      <details>
+      <summary class="cursor-pointer py-3 font-bold text-brand">週間の数値を表で確認</summary>
+      <div class="overflow-x-auto" tabindex="0">
+        <table id="weekly" class="w-full text-left text-sm tabular-nums">
+          <thead><tr><th scope="col" class="p-2">週の月曜日</th><th scope="col" class="p-2">時間（分）</th><th scope="col" class="p-2">筋トレ（回）</th></tr></thead>
+          <tbody>
+            <tr class="border-t border-line" th:each="row : ${report.weekly}">
+              <th scope="row" class="whitespace-nowrap p-2" th:text="${row.key}"></th>
+              <td class="p-2" th:text="${row.value.minutes ?: '—'}"></td>
+              <td class="p-2" th:text="${row.value.sessions ?: '—'}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+    </section>
+        <section class="ui-panel grid gap-4">
+      <h2 class="text-xl font-bold">月間の実績</h2>
+      <div class="grid min-w-0 gap-4 md:grid-cols-2">
+        <figure class="min-w-0">
+      <figcaption class="mb-2 text-sm font-bold">月間運動時間（分）</figcaption>
+      <div class="relative h-52">
+        <canvas id="monthly-minutes" data-chart="workout" data-table="monthly" data-column="1" data-kind="bar" aria-label="月間運動時間（分）" role="img"></canvas>
+      </div>
+      <p class="ui-note" id="monthly-minutes-loading">グラフを準備しています。</p>
+    </figure>
+        <figure class="min-w-0">
+      <figcaption class="mb-2 text-sm font-bold">月間トレーニング回数（回）</figcaption>
+      <div class="relative h-52">
+        <canvas id="monthly-sessions" data-chart="workout" data-table="monthly" data-column="2" data-kind="bar" aria-label="月間トレーニング回数（回）" role="img"></canvas>
+      </div>
+      <p class="ui-note" id="monthly-sessions-loading">グラフを準備しています。</p>
+    </figure>
+      </div>
+      <details>
+      <summary class="cursor-pointer py-3 font-bold text-brand">月間の数値を表で確認</summary>
+      <div class="overflow-x-auto" tabindex="0">
+        <table id="monthly" class="w-full text-left text-sm tabular-nums">
+          <thead><tr><th scope="col" class="p-2">月初</th><th scope="col" class="p-2">時間（分）</th><th scope="col" class="p-2">筋トレ（回）</th></tr></thead>
+          <tbody>
+            <tr class="border-t border-line" th:each="row : ${report.monthly}">
+              <th scope="row" class="whitespace-nowrap p-2" th:text="${row.key}"></th>
+              <td class="p-2" th:text="${row.value.minutes ?: '—'}"></td>
+              <td class="p-2" th:text="${row.value.sessions ?: '—'}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+    </section>
+      </th:block>
+      <section class="ui-panel grid gap-3" th:unless="${report.byPart.isEmpty()}">
+        <h2 class="text-xl font-bold">部位別トレーニング</h2>
+        <figure class="min-w-0">
+      <figcaption class="mb-2 text-sm font-bold">部位別回数（同じ記録の同一部位は1回）</figcaption>
+      <div class="relative h-52">
+        <canvas id="parts-chart" data-chart="workout" data-table="parts" data-column="1" data-kind="bar" aria-label="部位別回数（同じ記録の同一部位は1回）" role="img"></canvas>
+      </div>
+      <p class="ui-note" id="parts-chart-loading">グラフを準備しています。</p>
+    </figure>
+        <details>
+      <summary class="cursor-pointer py-3 font-bold text-brand">部位ごとの回数を確認</summary>
+      <div class="overflow-x-auto" tabindex="0">
+        <table id="parts" class="w-full text-left text-sm tabular-nums">
+          <thead><tr><th scope="col" class="p-2">部位</th><th scope="col" class="p-2">回数</th></tr></thead>
+          <tbody>
+            <tr class="border-t border-line" th:each="row : ${report.byPart}">
+              <th scope="row" class="whitespace-nowrap p-2" th:text="${row.key}"></th>
+              <td class="p-2" th:text="${row.value ?: '—'}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+      </section>
+      <section class="ui-panel grid gap-4">
+        <h2 class="text-xl font-bold">同じ期間の体組成</h2>
+        <p class="ui-note">各日の最後の測定値です。未測定は「—」で示します。運動と体の変化の因果関係を示すものではありません。</p>
+        <p th:if="${report.measurements.isEmpty()}">この期間に健康情報はありません。</p>
+        <th:block th:unless="${report.measurements.isEmpty()}">
+          <div class="grid min-w-0 gap-4 lg:grid-cols-3">
+            <figure class="min-w-0">
+      <figcaption class="mb-2 text-sm font-bold">体重（kg）</figcaption>
+      <div class="relative h-52">
+        <canvas id="body-weight" data-chart="workout" data-table="measurements" data-column="1" data-kind="line" aria-label="体重（kg）" role="img"></canvas>
+      </div>
+      <p class="ui-note" id="body-weight-loading">グラフを準備しています。</p>
+    </figure>
+            <figure class="min-w-0">
+      <figcaption class="mb-2 text-sm font-bold">体脂肪率（%）</figcaption>
+      <div class="relative h-52">
+        <canvas id="body-fat" data-chart="workout" data-table="measurements" data-column="2" data-kind="line" aria-label="体脂肪率（%）" role="img"></canvas>
+      </div>
+      <p class="ui-note" id="body-fat-loading">グラフを準備しています。</p>
+    </figure>
+            <figure class="min-w-0">
+      <figcaption class="mb-2 text-sm font-bold">筋肉量（kg）</figcaption>
+      <div class="relative h-52">
+        <canvas id="body-muscle" data-chart="workout" data-table="measurements" data-column="3" data-kind="line" aria-label="筋肉量（kg）" role="img"></canvas>
+      </div>
+      <p class="ui-note" id="body-muscle-loading">グラフを準備しています。</p>
+    </figure>
+          </div>
+          <details>
+      <summary class="cursor-pointer py-3 font-bold text-brand">日ごとの測定値を確認</summary>
+      <div class="overflow-x-auto" tabindex="0">
+        <table id="measurements" class="w-full text-left text-sm tabular-nums">
+          <thead><tr><th scope="col" class="p-2">測定日</th><th scope="col" class="p-2">体重（kg）</th><th scope="col" class="p-2">体脂肪率（%）</th><th scope="col" class="p-2">筋肉量（kg）</th></tr></thead>
+          <tbody>
+            <tr class="border-t border-line" th:each="row : ${report.measurements}">
+              <th scope="row" class="whitespace-nowrap p-2" th:text="${row.date}"></th>
+              <td class="p-2" th:text="${row.weight ?: '—'}"></td>
+              <td class="p-2" th:text="${row.bodyFatPercentage ?: '—'}"></td>
+              <td class="p-2" th:text="${row.muscleMass ?: '—'}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+        </th:block>
+      </section>
+      <a class="ui-button ui-secondary" th:href="@{/workouts}">運動履歴に戻る</a>
+    </div>
+  </main>
+</body>
+</html>

@@ -25,6 +25,7 @@ export function renderAssets(manifest: Manifest, entry: string, files: Set<strin
   visit(entry)
 
   const tags = Array.from(styles, css => `<link rel="stylesheet" th:href="@{/${css}}">`)
-  tags.push(`<script type="module" th:src="@{/${root.file}}"></script>`)
+  // 保存した表示モードを初回描画に反映する。
+  tags.push(`<script type="module" blocking="render" th:src="@{/${root.file}}"></script>`)
   return tags.join('\n')
 }

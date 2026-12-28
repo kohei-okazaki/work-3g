@@ -2,16 +2,21 @@ import 'vite/modulepreload-polyfill'
 import '../styles/ui.css'
 import Alpine from '@alpinejs/csp'
 import {
-  Activity, ArrowUp, Bell, BookOpen, CalendarCheck, ChartNoAxesCombined, ChevronDown,
-  ChevronRight, CircleAlert, CircleCheck, CircleQuestionMark, ClipboardList, Eye, EyeOff,
-  FileSpreadsheet, FileText, Flame, HeartPulse, House, LogOut, Mail, Menu, Plus, Scale,
-  Settings, Target, Upload, Wind, X, createIcons,
+  Activity, ArrowDownRight, ArrowUp, ArrowUpRight, Bell, BookOpen, Calendar, ChartNoAxesCombined, ChevronDown,
+  ChevronRight, CircleAlert, CircleCheck, CircleQuestionMark, ClipboardList, Clock, Equal, Eye, EyeOff,
+  FileSpreadsheet, FileText, Flame, HeartPulse, House, Info, LogOut, Mail, Menu, Moon, Pencil, Plus, Scale,
+  Settings, Sun, Table2, Target, Upload, Wind, X, createIcons,
 } from 'lucide'
+import { drawIndicators } from '../components/indicators'
 import '../components/dialogs'
 import '../components/reference'
 import { guardSubmissions, initPasswords } from '../components/forms'
 import { initInputs } from '../components/inputs'
+import { initWorkout } from '../components/workout'
 import { initPageTop } from '../components/navigation'
+import { initTheme } from '../components/theme'
+
+initTheme()
 
 Alpine.data('newsItem', () => ({
   expanded: false,
@@ -22,25 +27,33 @@ Alpine.data('newsItem', () => ({
 
 createIcons({
   icons: {
-    Activity, ArrowUp, Bell, BookOpen, CalendarCheck, ChartNoAxesCombined, ChevronDown,
-    ChevronRight, CircleAlert, CircleCheck, CircleQuestionMark, ClipboardList, Eye, EyeOff,
-    FileSpreadsheet, FileText, Flame, HeartPulse, House, LogOut, Mail, Menu, Plus, Scale,
-    Settings, Target, Upload, Wind, X,
+    Activity, ArrowDownRight, ArrowUp, ArrowUpRight, Bell, BookOpen, Calendar, ChartNoAxesCombined, ChevronDown,
+    ChevronRight, CircleAlert, CircleCheck, CircleQuestionMark, ClipboardList, Clock, Equal, Eye, EyeOff,
+    FileSpreadsheet, FileText, Flame, HeartPulse, House, Info, LogOut, Mail, Menu, Moon, Pencil, Plus, Scale,
+    Settings, Sun, Table2, Target, Upload, Wind, X,
   },
   attrs: { width: 20, height: 20, 'aria-hidden': 'true' },
 })
 
-const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-chart]')
-if (canvas) {
+for (const canvas of document.querySelectorAll<HTMLCanvasElement>('canvas[data-chart]')) {
+  if (canvas.dataset.chart === 'top') drawIndicators()
   const observer = new IntersectionObserver(entries => {
     if (!entries.some(entry => entry.isIntersecting)) return
     observer.disconnect()
-    void import('../components/health-chart').then(({ drawHealthChart }) => drawHealthChart(canvas))
+    const status = document.getElementById(canvas.id + '-loading')
+    void import('../components/health-chart').then(({ drawHealthChart }) => {
+      drawHealthChart(canvas)
+      if (status) status.hidden = true
+    }).catch(() => {
+      canvas.parentElement!.hidden = true
+      if (status) status.textContent = 'グラフを表示できません。下の表で数値を確認できます。'
+    })
   }, { rootMargin: '120px' })
   observer.observe(canvas)
 }
 
 initInputs()
+initWorkout()
 guardSubmissions()
 initPasswords()
 if (document.getElementById('suggest')) {

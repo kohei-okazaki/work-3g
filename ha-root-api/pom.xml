@@ -38,6 +38,18 @@
   </dependencies>
 
   <build>
+    <testResources>
+      <testResource>
+        <directory>src/test/resources</directory>
+      </testResource>
+      <testResource>
+        <directory>${project.basedir}/../ha-docs/content/03_design/05_rootapi</directory>
+        <targetPath>contracts/root-api</targetPath>
+        <includes>
+          <include>openapi.yaml</include>
+        </includes>
+      </testResource>
+    </testResources>
     <plugins>
       <plugin>
         <groupId>org.springframework.boot</groupId>

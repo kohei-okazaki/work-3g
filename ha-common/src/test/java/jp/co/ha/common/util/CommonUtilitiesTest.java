@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -15,7 +14,6 @@ import jp.co.ha.common.exception.CommonErrorCode;
 import jp.co.ha.common.exception.SystemException;
 import jp.co.ha.common.util.DateTimeUtil.DateFormatType;
 import jp.co.ha.common.util.DateTimeUtil.ZoneIdType;
-import tools.jackson.databind.annotation.JsonDeserialize;
 import tools.jackson.databind.annotation.JsonSerialize;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -56,23 +54,19 @@ public class CommonUtilitiesTest {
         assertEquals("source", destination.getLabel());
     }
 
-    /** HTTPステータスがJSON上で数値として読み書きされることを確認する。 */
+    /** 管理APIがHTTPステータスをJSONの数値として出力することを確認する。 */
     @Test
-    void roundTripsHttpStatusAsANumericCode() {
+    void writesHttpStatusAsANumericCode() {
         JsonMapper mapper = JsonMapper.builder().build();
         String json = mapper.writeValueAsString(new HttpStatusValue(HttpStatus.ACCEPTED));
-        assertEquals(202, mapper.readTree(json).get("status").asInt());
-        assertEquals(HttpStatus.ACCEPTED,
-                mapper.readValue(json, HttpStatusValue.class).status());
+        var status = mapper.readTree(json).get("status");
+        assertTrue(status.isIntegralNumber());
+        assertEquals(202, status.asInt());
     }
 
-    /** コレクションの選択処理とチェック例外の伝播を確認する。 */
+    /** 二引数の処理からチェック例外がそのまま伝播することを確認する。 */
     @Test
-    @SuppressWarnings("unused")
-    void supportsListSelectionAndCheckedConsumerFailures() {
-        ListOperatorFunction<String> selectLast = List::getLast;
-        assertEquals("latest", selectLast.get(List.of("old", "latest")));
-
+    void propagatesCheckedConsumerFailures() {
         BaseException failure = new SystemException(CommonErrorCode.VALIDATE_ERROR,
                 "invalid value");
         ThrowableBiConsumer<String, Integer> rejectValue = (field, value) -> {
@@ -120,13 +114,13 @@ public class CommonUtilitiesTest {
     }
 
     /**
-     * 数値形式でHTTPステータスを入出力するJSON入力。
+     * 数値形式でHTTPステータスを出力するJSON応答。
      *
      * @param status
      *     HTTPレスポンスの結果コード
      * @version 1.0.0
      */
     public record HttpStatusValue(
-            @JsonSerialize(using = HttpStatusSerializer.class) @JsonDeserialize(using = HttpStatusDeserializer.class) HttpStatus status) {
+            @JsonSerialize(using = HttpStatusSerializer.class) HttpStatus status) {
     }
 }

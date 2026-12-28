@@ -3,6 +3,7 @@ package jp.co.ha.business.config;
 import static org.assertj.core.api.Assertions.*;
 
 import java.util.Arrays;
+import java.util.Set;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -46,6 +47,7 @@ public class BusinessConfigTest {
     @CsvSource({ "local,local_api_log.fifo", "dev,dev_api_log.fifo" })
     void resolvesImportedPropertiesWithBootAutoConfiguration(String profile,
             String queueName) {
+        String apiUrl = "http://ha-api.example.test/api/";
         new ApplicationContextRunner()
                 .withConfiguration(
                         AutoConfigurations.of(PropertyPlaceholderAutoConfiguration.class,
@@ -57,6 +59,7 @@ public class BusinessConfigTest {
                 .withPropertyValues("spring.profiles.active=" + profile,
                         "spring.config.import=classpath:/common.yml,classpath:/"
                                 + profile + "/healthInfo.properties",
+                        "HEALTHINFO_API_URL=" + apiUrl,
                         "API_LOG_QUEUE_NAME=dev_api_log.fifo")
                 .withInitializer(context -> {
                     var sources = context.getEnvironment().getPropertySources();
@@ -80,7 +83,9 @@ public class BusinessConfigTest {
                             .hasSingleBean(SystemProperties.class)
                             .hasSingleBean(AwsProperties.class)
                             .hasSingleBean(HealthInfoProperties.class);
-                    assertThat(context.getBeansOfType(BaseApi.class)).hasSize(6);
+                    assertThat(context.getBeansOfType(BaseApi.class).keySet()).isEqualTo(Set.of(
+                            "healthInfoRegistApi", "healthInfoMigrateApi", "basicHealthInfoCalcApi",
+                            "breathingCapacityCalcApi", "calorieCalcApi"));
                     assertThat(context.getBean(JsonReader.class).read(ResultType.FAILURE))
                             .isEqualTo("\"1\"");
                     assertThat(context.getBeanFactory()
@@ -92,7 +97,7 @@ public class BusinessConfigTest {
                     assertThat(context.getBean(SystemProperties.class))
                             .isEqualTo(new SystemProperties("10",
                                     SystemProperties.Environment.of(profile)));
-                    assertThat(values.apiUrl()).isNotBlank()
+                    assertThat(values.apiUrl()).isNotBlank().isEqualTo(apiUrl)
                             .isEqualTo(context.getBean(HealthInfoProperties.class)
                                     .healthInfoApiUrl());
                     var aws = context.getBean(AwsProperties.class);

@@ -22,7 +22,7 @@ test('循環参照と CSS の重複を除き、静的依存の CSS と入口だ�
   assert.equal(renderAssets(manifest, 'main', files), [
     '<link rel="stylesheet" th:href="@{/static/assets/main.css}">',
     '<link rel="stylesheet" th:href="@{/static/assets/shared.css}">',
-    '<script type="module" th:src="@{/static/assets/main.js}"></script>',
+    '<script type="module" blocking="render" th:src="@{/static/assets/main.js}"></script>',
   ].join('\n'))
 })
 

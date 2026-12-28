@@ -1,3 +1,31 @@
+output "public_fqdns" {
+  value = module.application.public_fqdns
+}
+
+output "alb_certificate_arn" {
+  value = module.application.alb_certificate_arn
+}
+
+output "cloudfront_certificate_arn" {
+  value = module.application.cloudfront_certificate_arn
+}
+
+output "public_alb_enabled" {
+  value = module.application.public_alb_enabled
+}
+
+output "alb_dns_name" {
+  value = module.application.alb_dns_name
+}
+
+output "target_group_arns" {
+  value = module.application.target_group_arns
+}
+
+output "public_endpoints" {
+  value = module.application.public_endpoints
+}
+
 output "vpc_id" {
   value = module.application.vpc_id
 }
@@ -170,10 +198,6 @@ output "api_desired_count" {
   value = module.application.api_desired_count
 }
 
-output "api_public_allowed_cidr" {
-  value = module.application.api_public_allowed_cidr
-}
-
 output "api_start_command" {
   value = module.application.api_start_command
 }
@@ -194,16 +218,8 @@ output "track_desired_count" {
   value = module.application.track_desired_count
 }
 
-output "track_public_allowed_cidr" {
-  value = module.application.track_public_allowed_cidr
-}
-
 output "track_start_command" {
   value = module.application.track_start_command
-}
-
-output "track_public_url_command" {
-  value = module.application.track_public_url_command
 }
 
 output "root_api_service_name" {
@@ -222,16 +238,24 @@ output "root_api_desired_count" {
   value = module.application.root_api_desired_count
 }
 
-output "root_api_public_allowed_cidr" {
-  value = module.application.root_api_public_allowed_cidr
-}
-
 output "root_api_start_command" {
   value = module.application.root_api_start_command
 }
 
-output "root_api_public_url_command" {
-  value = module.application.root_api_public_url_command
+output "root_front_kms_key_arn" {
+  value = module.application.root_front_kms_key_arn
+}
+
+output "root_front_bucket_name" {
+  value = module.application.root_front_bucket_name
+}
+
+output "root_front_distribution_id" {
+  value = module.application.root_front_distribution_id
+}
+
+output "root_front_distribution_domain" {
+  value = module.application.root_front_distribution_domain
 }
 
 output "root_front_url" {
@@ -256,6 +280,10 @@ output "db_create_database_command" {
 
 output "db_connect_command" {
   value = module.application.db_connect_command
+}
+
+output "nutrition_import" {
+  value = module.application.nutrition_import
 }
 
 output "analytics_inputs" {

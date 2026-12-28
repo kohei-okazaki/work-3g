@@ -16,8 +16,8 @@ variable "app_env" {
   default     = "dev"
 
   validation {
-    condition     = contains(["dev", "stg", "prd"], var.app_env)
-    error_message = "app_envはdev、stg、prdのいずれかを指定してください。"
+    condition     = var.app_env == "dev"
+    error_message = "dev 専用の state と削除手順を使うため、app_env には dev を指定してください。"
   }
 }
 
@@ -65,6 +65,17 @@ variable "source_bucket_name" {
   validation {
     condition     = can(regex("^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", var.source_bucket_name))
     error_message = "source_bucket_nameにはS3 URIではなくバケット名を指定してください。"
+  }
+}
+
+variable "source_kms_key_arn" {
+  description = "アプリ基盤の analytics_inputs で渡す共用 S3 の鍵 ARN"
+  type        = string
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^arn:aws:kms:[a-z0-9-]+:[0-9]{12}:key/[a-f0-9-]{36}$", var.source_kms_key_arn))
+    error_message = "source_kms_key_arn には共用 S3 の KMS キー ARN を指定してください。"
   }
 }
 

@@ -1,5 +1,9 @@
 server:
   port: 8082
+  servlet:
+    session:
+      cookie:
+        secure: false
 front:
   url: http://localhost:8083
   news:

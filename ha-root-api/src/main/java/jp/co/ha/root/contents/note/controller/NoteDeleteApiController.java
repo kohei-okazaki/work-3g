@@ -1,5 +1,7 @@
 package jp.co.ha.root.contents.note.controller;
 
+import java.security.Principal;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -48,12 +50,15 @@ public class NoteDeleteApiController
      *     メモ情報削除APIリクエスト
      * @param seqRootUserNoteInfoId
      *     メモユーザ情報ID
+     * @param principal
+     *     セッションで認証した所有者
      * @return メモ情報削除APIレスポンス
      */
     @DeleteMapping(value = "note/{seq_root_user_note_info_id}")
     public ResponseEntity<NoteDeleteApiResponse> delete(NoteDeleteApiRequest request,
-            @PathVariable(name = "seq_root_user_note_info_id", required = true) Long seqRootUserNoteInfoId) {
-        if (!noteDeleteApiService.delete(seqRootUserNoteInfoId)) {
+            @PathVariable(name = "seq_root_user_note_info_id", required = true) Long seqRootUserNoteInfoId,
+            Principal principal) {
+        if (!noteDeleteApiService.delete(Long.valueOf(principal.getName()), seqRootUserNoteInfoId)) {
             return ResponseEntity.badRequest().body(getErrorResponse("note_info is not found"));
         }
         return ResponseEntity.ok(getSuccessResponse());

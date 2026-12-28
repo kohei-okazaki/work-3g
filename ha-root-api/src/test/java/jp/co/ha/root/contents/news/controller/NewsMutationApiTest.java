@@ -1,7 +1,6 @@
 package jp.co.ha.root.contents.news.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.beans.BeanUtils.*;
 
@@ -16,15 +15,14 @@ import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
 import jp.co.ha.business.news.dto.NewsDto;
 import jp.co.ha.business.news.service.NewsMaintenanceService;
 import jp.co.ha.business.news.service.NewsPublicationService;
-import jp.co.ha.business.news.service.impl.NewsMaintenanceServiceImpl;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.entity.NewsInfo;
 import jp.co.ha.root.contents.news.request.NewsDeleteApiRequest;
 import jp.co.ha.root.contents.news.request.NewsEditApiRequest;
 import jp.co.ha.root.contents.news.request.NewsEntryApiRequest;
-import jp.co.ha.root.contents.news.service.impl.NewsDeleteApiServiceImpl;
-import jp.co.ha.root.contents.news.service.impl.NewsEditApiServiceImpl;
-import jp.co.ha.root.contents.news.service.impl.NewsEntryApiServiceImpl;
+import jp.co.ha.root.contents.news.service.NewsDeleteApiService;
+import jp.co.ha.root.contents.news.service.NewsEditApiService;
+import jp.co.ha.root.contents.news.service.NewsEntryApiService;
 import jp.co.ha.root.type.RootApiResult;
 
 /**
@@ -44,7 +42,7 @@ public class NewsMutationApiTest {
     void createsNewsWithMatchingTag() throws BaseException {
         NewsPublicationService component = mock(NewsPublicationService.class);
         NewsEntryApiController controller = new NewsEntryApiController(null, null,
-                instantiateClass(getResolvableConstructor(NewsEntryApiServiceImpl.class),
+                instantiateClass(getResolvableConstructor(NewsEntryApiService.class),
                         component));
         NewsEntryApiRequest request = new NewsEntryApiRequest();
         request.setTitle("定期メンテナンス");
@@ -82,7 +80,7 @@ public class NewsMutationApiTest {
         when(component.findById(42L)).thenReturn(Optional.of(entity));
         when(component.getNewsDto("news/record")).thenReturn(new NewsDto());
         NewsEditApiController controller = new NewsEditApiController(null, null,
-                instantiateClass(getResolvableConstructor(NewsEditApiServiceImpl.class),
+                instantiateClass(getResolvableConstructor(NewsEditApiService.class),
                         maintenanceService(component, mock(SlackApiComponent.class))));
         NewsEditApiRequest request = new NewsEditApiRequest();
         request.setTitle("変更後の題名");
@@ -112,7 +110,7 @@ public class NewsMutationApiTest {
         entity.setS3Key("news/record");
         when(component.findById(42L)).thenReturn(Optional.of(entity));
         NewsDeleteApiController controller = new NewsDeleteApiController(null, null,
-                instantiateClass(getResolvableConstructor(NewsDeleteApiServiceImpl.class),
+                instantiateClass(getResolvableConstructor(NewsDeleteApiService.class),
                         maintenanceService(component, slack)));
 
         var response = controller.delete(42L, new NewsDeleteApiRequest());
@@ -138,7 +136,7 @@ public class NewsMutationApiTest {
         SlackApiComponent slack = mock(SlackApiComponent.class);
         when(component.findById(42L)).thenReturn(Optional.empty());
         NewsDeleteApiController controller = new NewsDeleteApiController(null, null,
-                instantiateClass(getResolvableConstructor(NewsDeleteApiServiceImpl.class),
+                instantiateClass(getResolvableConstructor(NewsDeleteApiService.class),
                         maintenanceService(component, slack)));
 
         var response = controller.delete(42L, new NewsDeleteApiRequest());
@@ -163,7 +161,7 @@ public class NewsMutationApiTest {
      */
     private NewsMaintenanceService maintenanceService(NewsPublicationService newsPublicationService,
             SlackApiComponent slack) {
-        return instantiateClass(getResolvableConstructor(NewsMaintenanceServiceImpl.class),
+        return instantiateClass(getResolvableConstructor(NewsMaintenanceService.class),
                 newsPublicationService, slack);
     }
 }

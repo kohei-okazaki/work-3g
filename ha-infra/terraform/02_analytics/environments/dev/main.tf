@@ -8,6 +8,7 @@ module "analytics" {
   slack_team_id                         = var.slack_team_id
   slack_channel_id                      = var.slack_channel_id
   source_bucket_name                    = var.source_bucket_name
+  source_kms_key_arn                    = var.source_kms_key_arn
   source_data_prefix                    = var.source_data_prefix
   athena_result_prefix                  = var.athena_result_prefix
 }

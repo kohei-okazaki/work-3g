@@ -1,5 +1,6 @@
 package jp.co.ha.db.mapper;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -11,6 +12,7 @@ import jp.co.ha.db.condition.HealthInfoCountCondition;
 import jp.co.ha.db.condition.HealthInfoPeriodCondition;
 import jp.co.ha.db.dto.CompositeHealthInfo;
 import jp.co.ha.db.dto.CompositeMonthlyRegData;
+import jp.co.ha.db.dto.DailyMeasurement;
 import jp.co.ha.db.entity.HealthInfo;
 
 /**
@@ -19,6 +21,25 @@ import jp.co.ha.db.entity.HealthInfo;
  * @version 1.0.0
  */
 public interface HealthInfoMapper {
+
+    /**
+     * 本人の分析用期間と週月比較用期間に含まれる各日の最終記録を取得する。
+     *
+     * @param seqUserId
+     *     所有者ID
+     * @param start
+     *     分析用期間の初日
+     * @param end
+     *     分析用期間の末日の翌日
+     * @param comparisonStart
+     *     比較用期間の初日
+     * @param comparisonEnd
+     *     比較用期間の末日の翌日
+     * @return 測定日昇順の有効な記録
+     */
+    List<DailyMeasurement> findDailyMeasurements(@Param("seqUserId") Long seqUserId,
+            @Param("start") LocalDate start, @Param("end") LocalDate end,
+            @Param("comparisonStart") LocalDate comparisonStart, @Param("comparisonEnd") LocalDate comparisonEnd);
 
     /**
      * 全列を指定して登録し、DBが採番した主キーをrowのseqHealthInfoIdに書き戻す。
@@ -66,6 +87,18 @@ public interface HealthInfoMapper {
      */
     List<CompositeMonthlyRegData> selectDailyHealthInfoCounts(
             @Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
+
+    /**
+     * 登録日時を基準に全利用者の未削除の健康情報を数える。
+     *
+     * @param from
+     *     登録日時の下限（含む）
+     * @param toExclusive
+     *     登録日時の上限（含まない）
+     * @return 登録件数
+     */
+    long countActiveRegisteredBetween(@Param("from") LocalDateTime from,
+            @Param("toExclusive") LocalDateTime toExclusive);
 
     /**
      * 期間内の有効な健康情報を取得する。ユーザIDがnullなら全利用者を対象とする。
@@ -119,7 +152,7 @@ public interface HealthInfoMapper {
      *     検索時の並び順と取得範囲
      * @return 検索結果の一覧
      */
-    List<HealthInfo> findActiveByUserId(
+    List<HealthInfo> findActiveBySeqUserId(
             @Param("seqUserId") Long seqUserId,
             @Param("option") SelectOption option);
 
@@ -130,7 +163,7 @@ public interface HealthInfoMapper {
      *     ユーザID
      * @return 検索結果。該当しない場合はnull
      */
-    HealthInfo findLatestActiveByUserId(@Param("seqUserId") Long seqUserId);
+    HealthInfo findLatestActiveBySeqUserId(@Param("seqUserId") Long seqUserId);
 
     /**
      * 指定した健康情報IDより前の本人の有効な健康情報を取得する。
@@ -143,7 +176,7 @@ public interface HealthInfoMapper {
      *     検索時の並び順と取得範囲
      * @return 検索結果の一覧
      */
-    List<HealthInfo> findPreviousActiveByUserId(
+    List<HealthInfo> findPreviousActiveBySeqUserId(
             @Param("seqHealthInfoId") Long seqHealthInfoId,
             @Param("seqUserId") Long seqUserId,
             @Param("option") SelectOption option);

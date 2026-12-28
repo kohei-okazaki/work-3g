@@ -63,6 +63,9 @@ class HealthInfoAPIView(APIView):
                     "standard_weight": hi["standard_weight"],
                     "created_at": created_at_utc.isoformat(),
                 }
+                for field in ("body_fat_percentage", "muscle_mass", "waist_circumference"):
+                    if hi.get(field) is not None:
+                        item[field] = hi[field]
                 put_dynamo_db(
                     table_name=settings.HEALTH_INFO_DYNAMODB_TABLE_NAME,
                     item=item,

@@ -6,6 +6,7 @@
  - 健康管理アプリのDDLやDMLを指定のDB定義書から自動生成ツール
  - 健康管理アプリのAPI自動テストツール
  - [品質検証スクリプト](scripts/verification/)（[実行手順](../ha-docs/verification.md)）
+ - [Codex Hooks の設定と検証記録](scripts/codex/README.md)
  - ローカル開発用の補助ツール・画像資料
 
 
@@ -49,6 +50,8 @@ py -3.15 -m venv .venv
 ```
 
 ### API自動テスト(/ha-api-test)
+
+専用のテスト利用者（ID 1）がDashboardで発行したキーを環境変数 `APP_API_KEY` に設定する。APIクライアントの同名変数もローカルで指定し、値を共有ファイルに保存しない。
 ```bash
 cd C:\app\git\work-3g\ha-tools\ha-api-test
 py -3.15 -m venv .venv

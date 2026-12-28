@@ -38,7 +38,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class SlackApiComponent {
 
     /** Slack APIの応答と送信失敗を記録するロガー */
-    private static final Logger LOG = LoggerFactory.getLogger(SlackApiComponent.class);
+    private static final Logger logger = LoggerFactory.getLogger(SlackApiComponent.class);
     /** 各Slack Web APIの送信先URLを組み立てるときの基点 */
     private static final String BASE_SLACK_URL = "https://slack.com/api";
     /** 指定チャンネルへテキストを投稿するSlack Web APIの送信先 */
@@ -51,7 +51,7 @@ public class SlackApiComponent {
             + "/files.completeUploadExternal";
 
     /** Slack APIの要求・応答と接続設定に使うJSON変換器 */
-    private static final JsonMapper MAPPER = JsonMapper.builder().build();
+    private static final JsonMapper jsonMapper = JsonMapper.builder().build();
 
     /** Slackの接続情報をParameter Storeから取得するコンポーネント */
     private final AwsSystemsManagerComponent ssm;
@@ -84,7 +84,7 @@ public class SlackApiComponent {
             Connection conn = getConnectionByContentType(data, contentType);
 
             // Slack APIに渡す JSON を作成
-            String json = MAPPER.writeValueAsString(Map.of(
+            String json = jsonMapper.writeValueAsString(Map.of(
                     "channel", conn.getChannelId(),
                     "text", message));
 
@@ -97,10 +97,10 @@ public class SlackApiComponent {
 
             try (Response response = new OkHttpClient().newCall(request).execute()) {
                 String responseBody = response.body().string();
-                LOG.debug("Slack API response: %s".formatted(responseBody));
+                logger.debug("Slack API response: %s".formatted(responseBody));
 
                 if (!response.isSuccessful()) {
-                    LOG.warn("Slack送信に失敗しました。code=%s".formatted(response.code()));
+                    logger.warn("Slack送信に失敗しました。code=%s".formatted(response.code()));
                 }
             }
         } catch (IOException e) {
@@ -244,8 +244,8 @@ public class SlackApiComponent {
             String fileId;
             try (Response res = client.newCall(getUrl).execute()) {
                 String body = res.body().string();
-                LOG.debug("getUploadURLExternal: %s".formatted(body));
-                JsonNode json = MAPPER.readTree(body);
+                logger.debug("getUploadURLExternal: %s".formatted(body));
+                JsonNode json = jsonMapper.readTree(body);
                 if (!json.path("ok").asBoolean()) {
                     throw new SystemRuntimeException(FILE_UPLOAD_ERROR,
                             "getUploadURLExternal failed: %s"
@@ -272,7 +272,7 @@ public class SlackApiComponent {
             }
 
             // 3) アップロード完了をSlackに通知（ここで共有先を指定）
-            String completeJson = MAPPER.writeValueAsString(Map.of(
+            String completeJson = jsonMapper.writeValueAsString(Map.of(
                     "channel_id", conn.getChannelId(),
                     "initial_comment", initialComment, // 任意
                     "files", List.of(Map.of(
@@ -289,8 +289,8 @@ public class SlackApiComponent {
 
             try (Response res = client.newCall(completeReq).execute()) {
                 String body = res.body().string();
-                LOG.debug("completeUploadExternal: %s".formatted(body));
-                JsonNode json = MAPPER.readTree(body);
+                logger.debug("completeUploadExternal: %s".formatted(body));
+                JsonNode json = jsonMapper.readTree(body);
                 if (!json.path("ok").asBoolean()) {
                     throw new SystemRuntimeException(FILE_UPLOAD_ERROR,
                             "completeUploadExternal failed: %s"
@@ -313,7 +313,7 @@ public class SlackApiComponent {
     private SlackConnectionData getSlackConnectionData() {
 
         try {
-            return MAPPER.readValue(ssm.getValue(KEY_SLACK_TOKEN),
+            return jsonMapper.readValue(ssm.getValue(KEY_SLACK_TOKEN),
                     SlackConnectionData.class);
         } catch (Exception e) {
             throw new SystemRuntimeException(e);

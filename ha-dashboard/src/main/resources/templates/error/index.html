@@ -11,8 +11,8 @@
       <h1 class="ui-title">エラーが発生しました</h1>
       <div th:replace="~{layout/ui/components :: alert(${errorMessage} ?: '予期しないエラーが発生しました。しばらくしてから再度お試しください。', true)}"></div>
       <a th:if="${recoveryError}" class="ui-button ui-primary" th:href="@{/accountrecovery/index}">パスワード再設定を申し込む</a>
-      <a class="ui-button ui-secondary" th:href="${userId == null} ? @{/login} : @{/top}"
-         th:text="${userId == null} ? 'ログイン画面へ' : 'トップへ戻る'"></a>
+      <a class="ui-button ui-secondary" th:href="${seqUserId == null} ? @{/login} : @{/top}"
+         th:text="${seqUserId == null} ? 'ログイン画面へ' : 'トップへ戻る'"></a>
       <p class="ui-note">解決しない場合は、<a class="ui-link" th:href="@{/inquiry/input}">お問い合わせフォーム</a>または
         <a class="ui-link" href="mailto:support@example.com">support@example.com</a> までご連絡ください。</p>
     </section>

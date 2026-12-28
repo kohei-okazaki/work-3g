@@ -1,26 +1,21 @@
 <template>
-  <v-row>
-    <v-col class="text-center">
-      <h1>
-        <v-icon class="icon" size="35">{{ icon }}</v-icon
-        >{{ title }}
-      </h1>
-    </v-col>
-  </v-row>
+  <h1 class="page-title">
+    <v-icon :icon="icon" size="25" color="primary" />
+    {{ title }}
+  </h1>
 </template>
 
-<script>
-export default {
-  props: {
-    icon: String,
-    title: String,
-  },
-};
+<script setup>
+defineProps({ icon: String, title: String });
 </script>
 
 <style scoped>
-.icon {
-  padding-right: 10px;
-  padding-bottom: 7px;
+.page-title {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0 0 20px;
+  font-size: 23px;
+  line-height: 1.4;
 }
 </style>

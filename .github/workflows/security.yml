@@ -1,0 +1,92 @@
+name: Vulnerability checks
+
+on:
+  schedule:
+    - cron: '17 21 * * 0' # 月曜 06:17 JST
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'ha-infra/terraform/**/*.tf'
+      - 'ha-calc-api/template.yaml'
+      - 'ha-tools/scripts/verification/**'
+      - '.github/workflows/security.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash ha-tools/scripts/verification/test.sh
+
+  dependencies:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [npm, ha-dashboard, python, tools]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: matrix.group == 'npm' || matrix.group == 'ha-dashboard'
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: matrix.group == 'python' || matrix.group == 'tools'
+        with:
+          python-version: ${{ matrix.group == 'tools' && '3.15' || '3.14' }}
+      - name: Audit dependencies
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          case "$GROUP" in
+            npm|ha-dashboard) python3 ha-tools/scripts/verification/security.py "$GROUP" ;;
+            python|tools) bash ha-tools/scripts/verification/audit-python.sh "$GROUP" ;;
+            *) exit 2 ;;
+          esac
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: security-${{ matrix.group }}
+          path: target/security/
+          if-no-files-found: error
+          retention-days: 30
+
+  trivy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(github.event_name == 'pull_request' && '["iac"]' || '["iac","ha-api","ha-batch","ha-dashboard","ha-root-api","ha-root-front","ha-track"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Scan configuration or local image
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          scanner=$(bash ha-tools/scripts/verification/install-trivy.sh)
+          export PATH="$scanner:$PATH"
+          if [[ "$TARGET" == iac ]]; then
+            python3 ha-tools/scripts/verification/security.py iac
+          else
+            docker build --pull --platform linux/amd64 -f "Dockerfile.$TARGET" -t "$TARGET:audit" .
+            python3 ha-tools/scripts/verification/security.py image "$TARGET:audit"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: trivy-${{ matrix.target }}
+          path: target/security/
+          if-no-files-found: error
+          retention-days: 30

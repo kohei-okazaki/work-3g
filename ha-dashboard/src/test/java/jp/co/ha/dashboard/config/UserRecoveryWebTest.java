@@ -1,7 +1,6 @@
 package jp.co.ha.dashboard.config;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -32,10 +31,10 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 import jp.co.ha.business.recovery.RecoveryGrant;
 import jp.co.ha.business.recovery.dto.ConfirmedPassword;
-import jp.co.ha.business.recovery.service.AccountRecoveryService;
+import jp.co.ha.business.recovery.service.DashboardUserRecoveryService;
 import jp.co.ha.business.recovery.service.RecoveryMailQueueService;
 import jp.co.ha.dashboard.user.controller.UserRecoveryController;
-import jp.co.ha.dashboard.user.service.impl.UserRecoveryServiceImpl;
+import jp.co.ha.dashboard.user.service.UserRecoveryService;
 
 /**
  * 回復用のセキュリティチェーン、画面のHTML、セッション限定の回復処理を一緒に検証する。
@@ -58,7 +57,7 @@ public class UserRecoveryWebTest {
      */
     @Test
     void completesOnlyTheServerSideConfirmation() {
-        var service = mock(AccountRecoveryService.class);
+        var service = mock(DashboardUserRecoveryService.class);
         var queue = mock(RecoveryMailQueueService.class);
         var grant = new RecoveryGrant(12L, 34L, 0L,
                 LocalDateTime.now(ZoneOffset.UTC).plusMinutes(5));
@@ -141,7 +140,7 @@ public class UserRecoveryWebTest {
      */
     @Test
     void rejectsMissingCsrfAndUnverifiedOrDifferentRecoveryTargets() {
-        var service = mock(AccountRecoveryService.class);
+        var service = mock(DashboardUserRecoveryService.class);
         var queue = mock(RecoveryMailQueueService.class);
         var grant = new RecoveryGrant(12L, 34L, 1L,
                 LocalDateTime.now(ZoneOffset.UTC).plusMinutes(5));
@@ -188,7 +187,7 @@ public class UserRecoveryWebTest {
      */
     @Test
     void givesTheSameReceiptAndKeepsInputErrorsVisible() {
-        var service = mock(AccountRecoveryService.class);
+        var service = mock(DashboardUserRecoveryService.class);
         var queue = mock(RecoveryMailQueueService.class);
         doThrow(new DataAccessResourceFailureException("test database failure"))
                 .when(queue)
@@ -217,6 +216,10 @@ public class UserRecoveryWebTest {
                             .param("mailAddress", "second@example.test"))
                     .andExpect(status().isOk()).andReturn());
             assertEquals(first, second);
+            verify(queue).requestMail("first@example.test", "127.0.0.1");
+            verify(queue).requestMail("second@example.test", "127.0.0.1");
+            assertFalse(first.contains("first@example.test"));
+            assertFalse(second.contains("second@example.test"));
             assertTrue(first.contains("入力したメールアドレスが登録されている場合は"));
 
             String invalid = html(mvc
@@ -249,15 +252,15 @@ public class UserRecoveryWebTest {
      *     メール受付のモック
      * @return MVCの構成を持つテスト実行環境
      */
-    private WebApplicationContextRunner context(AccountRecoveryService service,
+    private WebApplicationContextRunner context(DashboardUserRecoveryService service,
             RecoveryMailQueueService queue) {
         return new WebApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(ThymeleafAutoConfiguration.class,
                         ServletWebSecurityAutoConfiguration.class))
                 .withUserConfiguration(RecoveryWebConfiguration.class,
-                        UserRecoveryController.class, UserRecoveryServiceImpl.class)
+                        UserRecoveryController.class, UserRecoveryService.class)
                 .withInitializer(context -> {
-                    context.getBeanFactory().registerSingleton("accountRecoveryService",
+                    context.getBeanFactory().registerSingleton("dashboardUserRecoveryService",
                             service);
                     context.getBeanFactory().registerSingleton("recoveryMailQueueService",
                             queue);

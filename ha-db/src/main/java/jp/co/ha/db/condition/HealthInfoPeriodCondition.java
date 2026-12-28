@@ -16,7 +16,16 @@ import java.util.Objects;
  */
 public record HealthInfoPeriodCondition(Long seqUserId, LocalDateTime from, LocalDateTime to) {
 
-    /** BETWEENに必要な両端を確認する。逆転した期間は従来のSQLで0件となる。 */
+    /**
+     * BETWEENに必要な両端を確認する。逆転した期間は従来のSQLで0件となる。
+     *
+     * @param seqUserId
+     *     ユーザID。期間別の件数取得では未指定時に該当なしとなる
+     * @param from
+     *     開始日時
+     * @param to
+     *     終了日時
+     */
     public HealthInfoPeriodCondition {
         Objects.requireNonNull(from, "開始日時は必須です");
         Objects.requireNonNull(to, "終了日時は必須です");

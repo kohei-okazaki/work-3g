@@ -1,8 +1,7 @@
 <template></template>
 
 <script>
-import axios from "axios";
-let retriveUrl = process.env.api_base_url + "user/";
+const retrieveUrl = "user/";
 
 export default {
   props: {
@@ -27,8 +26,7 @@ export default {
   },
   methods: {
     retrieve: function (seqLoginId) {
-      let headers = { Authorization: this.$store.state.auth.token };
-      axios.get(retriveUrl + seqLoginId, { headers }).then(
+      this.$axios.get(retrieveUrl + seqLoginId).then(
         (response) => {
           if (response.data.result == 0) {
             this.apiResult.result = true;
@@ -45,7 +43,6 @@ export default {
         (error) => {
           this.apiResult.result = false;
           this.apiResult.message = error.toString();
-          console.log("retrieve [error]=" + error);
         },
       );
     },

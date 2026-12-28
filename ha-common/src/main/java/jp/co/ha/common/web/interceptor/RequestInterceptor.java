@@ -28,7 +28,7 @@ import jp.co.ha.common.util.StringUtil;
 public class RequestInterceptor extends BaseWebInterceptor {
 
     /** 受信したリクエストと処理前後の情報を記録するロガー。 */
-    private static final Logger LOG = LoggerFactory.getLogger(RequestInterceptor.class);
+    private static final Logger logger = LoggerFactory.getLogger(RequestInterceptor.class);
     /** Bootがメトリクスを登録した後、初回のログ出力時に解決するヒーププールのゲージ。 */
     private final SingletonSupplier<Collection<Gauge>> heapGauges;
 
@@ -60,10 +60,10 @@ public class RequestInterceptor extends BaseWebInterceptor {
         }
 
         MDC.put("id", StringUtil.getRandamStr(20));
-        if (LOG.isInfoEnabled()) {
+        if (logger.isInfoEnabled()) {
             // 入力値や認証情報を含むURI、パラメータ、ヘッダーは記録しない。
             Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
-            LOG.info("START " + handlerName(handler)
+            logger.info("START " + handlerName(handler)
                     + "[URI=" + (pattern == null ? "N/A" : pattern)
                     + ",METHOD=" + request.getMethod() + "],Memory=" + memoryUsage());
         }
@@ -73,9 +73,9 @@ public class RequestInterceptor extends BaseWebInterceptor {
     @Override
     public void afterCompletion(HttpServletRequest request, HttpServletResponse response,
             Object handler, Exception e) {
-        if (!isStaticResource(handler) && LOG.isInfoEnabled()) {
+        if (!isStaticResource(handler) && logger.isInfoEnabled()) {
             String name = handlerName(handler);
-            LOG.info("END " + (name.isEmpty() ? "" : name + ",") + "Memory=" + memoryUsage());
+            logger.info("END " + (name.isEmpty() ? "" : name + ",") + "Memory=" + memoryUsage());
         }
     }
 

@@ -47,7 +47,7 @@ public abstract class BaseDailyAnalysisWriter<T>
         extends FlatFileItemWriter<T> implements StepExecutionListener {
 
     /** 日次分析ファイルの出力と連携結果を記録するロガー */
-    protected final Logger LOG = LoggerFactory.getLogger(this.getClass());
+    protected final Logger logger = LoggerFactory.getLogger(this.getClass());
 
     /** 圧縮前のCSVを保存するディレクトリ */
     private final String tempDirPath;
@@ -111,7 +111,7 @@ public abstract class BaseDailyAnalysisWriter<T>
 
             // 「テーブル名.csv」 を取得
             targetPath = Paths.get(tempDirPath, fileName + CSV);
-            LOG.debug("targetPath=%s".formatted(targetPath));
+            logger.debug("targetPath=%s".formatted(targetPath));
 
             setResource(new FileSystemResource(targetPath));
         } catch (BaseException e) {
@@ -130,7 +130,7 @@ public abstract class BaseDailyAnalysisWriter<T>
             if (Objects.isNull(stepExecution)
                     || stepExecution.getStatus().isUnsuccessful()) {
                 // 異常終了時
-                LOG.error("stepExecutionが失敗しました。");
+                logger.error("stepExecutionが失敗しました。");
                 return;
             }
 
@@ -155,7 +155,7 @@ public abstract class BaseDailyAnalysisWriter<T>
             Files.deleteIfExists(gzPath);
 
         } catch (Exception e) {
-            LOG.error("gzip圧縮/S3アップロードに失敗しました", e);
+            logger.error("gzip圧縮/S3アップロードに失敗しました", e);
         }
     }
 

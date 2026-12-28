@@ -14,12 +14,12 @@ HealthInfoFileSettingMapper	updateByPrimaryKey	update	同名	ha-business/HealthI
 HealthInfoMapper	countActive	select	新規・統合	ha-business/HealthInfoSearchServiceImpl	—	—
 HealthInfoMapper	countActiveInPeriod	select	新規・統合	ha-business/HealthInfoSearchServiceImpl	—	—
 HealthInfoMapper	findActiveByIdAndUser	select	新規・統合	ha-business/HealthInfoSearchServiceImpl	—	—
-HealthInfoMapper	findActiveByUserId	select	新規・統合	ha-business/HealthInfoSearchServiceImpl	SortColumns	—
+HealthInfoMapper	findActiveBySeqUserId	select	新規・統合	ha-business/HealthInfoSearchServiceImpl	SortColumns	—
 HealthInfoMapper	findActiveDetail	select	新規・統合	ha-business/HealthInfoSearchServiceImpl	—	—
 HealthInfoMapper	findActiveDetails	select	新規・統合	ha-business/HealthInfoSearchServiceImpl	SortColumns	—
 HealthInfoMapper	findActiveInPeriod	select	新規・統合	ha-business/HealthInfoSearchServiceImpl	SortColumns	—
-HealthInfoMapper	findLatestActiveByUserId	select	新規・統合	ha-business/HealthInfoSearchServiceImpl	—	—
-HealthInfoMapper	findPreviousActiveByUserId	select	新規・統合	ha-business/HealthInfoSearchServiceImpl	SortColumns	—
+HealthInfoMapper	findLatestActiveBySeqUserId	select	新規・統合	ha-business/HealthInfoSearchServiceImpl	—	—
+HealthInfoMapper	findPreviousActiveBySeqUserId	select	新規・統合	ha-business/HealthInfoSearchServiceImpl	SortColumns	—
 HealthInfoMapper	insert	insert	同名	ha-business/HealthInfoCreateServiceImpl	—	seqHealthInfoId
 HealthInfoMapper	selectByHealthInfoRegDate	select	同名	queryId: DailyHealthInfoReader, HealthInfoMigrateReader, MonthlyHealthInfoSummaryReader	—	—
 HealthInfoMapper	selectDailyHealthInfoCounts	select	同名	ha-business/HealthInfoSearchServiceImpl	—	—
@@ -50,7 +50,7 @@ RootUserNoteInfoMapper	updateByPrimaryKeySelective	update	同名	ha-business/Roo
 RootUserRoleDetailMtMapper	deleteByRoleManagementId	delete	新規・統合	ha-business/RootUserRoleDetailMtDeleteServiceImpl	—	—
 RootUserRoleDetailMtMapper	insert	insert	同名	ha-business/RootUserRoleDetailMtCreateServiceImpl	—	—
 RootUserRoleMngMtMapper	insert	insert	同名	ha-business/RootUserRoleMngMtCreateServiceImpl	—	seqRootUserRoleMngMtId
-UserHealthGoalMapper	findActiveByUserId	select	新規・統合	ha-business/UserHealthGoalSelectServiceImpl	—	—
+UserHealthGoalMapper	findActiveBySeqUserId	select	新規・統合	ha-business/UserHealthGoalSelectServiceImpl	—	—
 UserHealthGoalMapper	insert	insert	同名	ha-business/UserHealthGoalCreateServiceImpl	—	—
 UserHealthGoalMapper	updateByPrimaryKey	update	同名	ha-business/UserHealthGoalUpdateServiceImpl	—	—
 UserMapper	countActive	select	新規・統合	ha-business/UserSearchServiceImpl	—	—

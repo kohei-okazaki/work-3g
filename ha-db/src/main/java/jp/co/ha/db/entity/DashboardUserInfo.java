@@ -17,6 +17,9 @@ import jp.co.ha.common.log.annotation.Ignore;
 @Entity
 public class DashboardUserInfo implements Serializable {
 
+    /** 直列化形式の互換性を判定する識別子。 */
+    @Ignore
+    private static final long serialVersionUID = 1L;
     /** ユーザID。 */
     private Long seqUserId;
     /** パスワード（ハッシュ値）。 */
@@ -32,8 +35,6 @@ public class DashboardUserInfo implements Serializable {
     private LocalDate passwordExpire;
     /** 備考。 */
     private String remarks;
-    /** APIキー。 */
-    private String apiKey;
     /** 登録日時。 */
     private LocalDateTime regDate;
     /** 更新日時。 */
@@ -42,9 +43,6 @@ public class DashboardUserInfo implements Serializable {
     private Integer genderType;
     /** 誕生日。 */
     private LocalDate birthDate;
-    /** 直列化形式の互換性を判定する識別子。 */
-    @Ignore
-    private static final long serialVersionUID = 1L;
 
     /**
      * ユーザIDを返す。
@@ -158,25 +156,6 @@ public class DashboardUserInfo implements Serializable {
      */
     public void setRemarks(String remarks) {
         this.remarks = remarks;
-    }
-
-    /**
-     * APIキーを返す。
-     *
-     * @return APIキー
-     */
-    public String getApiKey() {
-        return apiKey;
-    }
-
-    /**
-     * APIキーを設定する。
-     *
-     * @param apiKey
-     *     APIキー
-     */
-    public void setApiKey(String apiKey) {
-        this.apiKey = apiKey;
     }
 
     /**

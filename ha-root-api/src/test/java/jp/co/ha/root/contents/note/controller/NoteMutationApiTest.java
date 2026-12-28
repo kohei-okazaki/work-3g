@@ -1,7 +1,6 @@
 package jp.co.ha.root.contents.note.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -27,7 +26,7 @@ import jp.co.ha.db.entity.RootUserNoteInfo;
 import jp.co.ha.root.contents.note.request.NoteDeleteApiRequest;
 import jp.co.ha.root.contents.note.request.NoteEditApiRequest;
 import jp.co.ha.root.contents.note.request.NoteEntryApiRequest;
-import jp.co.ha.root.contents.note.service.impl.NoteServiceTestFactory;
+import jp.co.ha.root.contents.note.service.NoteServiceTestFactory;
 import jp.co.ha.root.type.RootApiResult;
 
 /**
@@ -125,13 +124,18 @@ public class NoteMutationApiTest {
     }
 
     /**
-     * メモ編集でも補助文字を含む30バイト超のタイトルを拒否して、既存データを維持する。
+     * メモ編集で補助文字を含む件名のUTF-8バイト数を検証し、超過時は検索も更新も行わない。
      *
+     * @param suffix
+     *     28バイトの補助文字列に追加する文字列
+     * @param expectedStatus
+     *     29・30バイトなら成功、31・32バイトなら入力エラー
      * @throws Exception
      *     MVCリクエストの実行に失敗した場合
      */
-    @Test
-    void rejectsOversizedUtf8TitleBeforeEditingNote() throws Exception {
+    @ParameterizedTest
+    @CsvSource({ "a, 200", "ab, 200", "あ, 400", "😀, 400" })
+    void checksUtf8TitleBeforeEditingNote(String suffix, int expectedStatus) throws Exception {
         var search = mock(RootUserNoteInfoSearchService.class);
         var update = mock(RootUserNoteInfoWriteService.class);
         var s3 = mock(AwsS3Component.class);
@@ -140,17 +144,31 @@ public class NoteMutationApiTest {
                         new NoteServiceTestFactory(update, search, s3, mock(SlackApiComponent.class)).edit());
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
-        mvc.perform(put("/api/root/note/54")
+        var existing = new RootUserNoteInfo();
+        existing.setSeqRootLoginInfoId(42L);
+        existing.setS3Key("notes/existing.txt");
+        when(search.findById(54L)).thenReturn(Optional.of(existing));
+        String title = "😀".repeat(7) + suffix;
+
+        var response = mvc.perform(put("/api/root/note/54").principal(() -> "42")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"title":"%s","detail":"fixture note"}
-                        """.formatted("😀".repeat(8))))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.result").value("1"))
-                .andExpect(jsonPath("$.errors[0].message")
-                        .value("title must be at most 30 UTF-8 bytes"));
+                        """.formatted(title)))
+                .andExpect(status().is(expectedStatus));
 
-        verifyNoInteractions(search, s3, update);
+        if (expectedStatus == 400) {
+            response.andExpect(jsonPath("$.result").value("1"))
+                    .andExpect(jsonPath("$.errors[0].message")
+                            .value("title must be at most 30 UTF-8 bytes"));
+            verifyNoInteractions(search, s3, update);
+        } else {
+            response.andExpect(jsonPath("$.result").value("0"));
+            var persisted = ArgumentCaptor.forClass(RootUserNoteInfo.class);
+            verify(update).updateById(persisted.capture());
+            assertEquals(title, persisted.getValue().getTitle());
+            verify(s3).putFile("notes/existing.txt", "fixture note");
+        }
     }
 
     /**
@@ -165,6 +183,7 @@ public class NoteMutationApiTest {
         RootUserNoteInfoWriteService update = mock(RootUserNoteInfoWriteService.class);
         AwsS3Component s3 = mock(AwsS3Component.class);
         RootUserNoteInfo existing = new RootUserNoteInfo();
+        existing.setSeqRootLoginInfoId(42L);
         existing.setS3Key("notes/existing.txt");
         when(search.findById(54L)).thenReturn(Optional.of(existing));
         NoteEditApiController controller =
@@ -174,7 +193,7 @@ public class NoteMutationApiTest {
         request.setTitle("新タイトル");
         request.setDetail("new detail");
 
-        var response = controller.edit(54L, request);
+        var response = controller.edit(54L, request, () -> "42");
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(RootApiResult.SUCCESS, response.getBody().getRootApiResult());
@@ -201,7 +220,7 @@ public class NoteMutationApiTest {
                 new NoteEditApiController(null, null,
                         new NoteServiceTestFactory(update, search, s3, null).edit());
 
-        var response = controller.edit(54L, new NoteEditApiRequest());
+        var response = controller.edit(54L, new NoteEditApiRequest(), () -> "42");
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         assertEquals("note_info is not found",
@@ -218,6 +237,7 @@ public class NoteMutationApiTest {
         RootUserNoteInfoWriteService update = mock(RootUserNoteInfoWriteService.class);
         SlackApiComponent slack = mock(SlackApiComponent.class);
         RootUserNoteInfo existing = new RootUserNoteInfo();
+        existing.setSeqRootLoginInfoId(42L);
         existing.setSeqRootUserNoteInfoId(54L);
         existing.setS3Key("notes/existing.txt");
         existing.setDeleteFlag(false);
@@ -226,7 +246,7 @@ public class NoteMutationApiTest {
                 new NoteDeleteApiController(null, slack,
                         new NoteServiceTestFactory(update, search, null, slack).delete());
 
-        var response = controller.delete(new NoteDeleteApiRequest(), 54L);
+        var response = controller.delete(new NoteDeleteApiRequest(), 54L, () -> "42");
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(RootApiResult.SUCCESS, response.getBody().getRootApiResult());

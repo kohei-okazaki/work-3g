@@ -30,7 +30,7 @@ import jp.co.ha.common.log.LoggerFactory;
 public class HealthCheckNotifyTasklet implements Tasklet {
 
     /** ヘルスチェックの成否を記録するロガー */
-    private static final Logger LOG = LoggerFactory
+    private static final Logger logger = LoggerFactory
             .getLogger(HealthCheckNotifyTasklet.class);
 
     /** 障害通知メールの宛先をパラメータストアから取得するコンポーネント */
@@ -70,13 +70,13 @@ public class HealthCheckNotifyTasklet implements Tasklet {
         switch (executionContext.getString(KEY_RESPONSE_TYPE)) {
         case "SUCCESS":
             // 成功の場合
-            LOG.debug("%s server up".formatted(executionContext.getString(KEY_API_NAME)));
+            logger.debug("%s server up".formatted(executionContext.getString(KEY_API_NAME)));
             slack.send(ContentType.BATCH,
                     "%s server up".formatted(executionContext.getString(KEY_API_NAME)));
             break;
         default:
             // 成功以外の場合
-            LOG.error("%s  server down"
+            logger.error("%s  server down"
                     .formatted(executionContext.getString(KEY_API_NAME)));
             ses.sendMail(
                     ssm.getValue(AwsSystemsManagerComponent.KEY_SYSTEM_MAILADDRESS),

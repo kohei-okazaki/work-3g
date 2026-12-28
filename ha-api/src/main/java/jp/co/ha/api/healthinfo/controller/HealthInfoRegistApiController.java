@@ -1,6 +1,5 @@
 package jp.co.ha.api.healthinfo.controller;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -10,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import jp.co.ha.api.common.BaseAppApiController;
 import jp.co.ha.api.healthinfo.service.HealthInfoRegistApiService;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
@@ -18,7 +18,8 @@ import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.common.web.api.ApiConnectInfo;
 
 /**
- * 指定されたユーザの健康情報を登録するAPIを公開する。
+ * 健康情報登録API<br>
+ * 身長と体重からBMIと標準体重を計算し、健康情報を登録する。
  *
  * @version 1.0.0
  */
@@ -45,7 +46,7 @@ public class HealthInfoRegistApiController extends
     }
 
     /**
-     * パスと認証ヘッダーの値を登録要求に補い、検証して健康情報を登録する。
+     * パスと認証ヘッダーの値を登録要求に補い、入力検証と利用判定を経て健康情報を登録する。
      *
      * @param seqUserId
      *     登録者のユーザID
@@ -63,26 +64,13 @@ public class HealthInfoRegistApiController extends
             @RequestHeader(ApiConnectInfo.X_API_KEY) String apiKey,
             @RequestBody HealthInfoRegistApiRequest request) throws BaseException {
 
-        request.setSeqUserId(seqUserId);
-        request.setApiKey(apiKey);
-
-        super.validate(request);
+        super.validate(request, seqUserId, apiKey);
 
         HealthInfoRegistApiResponse response = new HealthInfoRegistApiResponse();
-
-        this.accept(request, response);
-
-        return new ResponseEntity<>(response, HttpStatus.OK);
-    }
-
-    @Override
-    public void accept(HealthInfoRegistApiRequest request,
-            HealthInfoRegistApiResponse response) throws BaseException {
-
         healthInfoRegistApiService.checkRequest(request);
-
         healthInfoRegistApiService.execute(request, response);
 
+        return ok(response);
     }
 
 }

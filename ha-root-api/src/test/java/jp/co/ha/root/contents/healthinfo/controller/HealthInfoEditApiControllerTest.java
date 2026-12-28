@@ -1,7 +1,6 @@
 package jp.co.ha.root.contents.healthinfo.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -21,8 +20,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import jp.co.ha.business.api.node.request.BasicHealthInfoCalcApiRequest;
 import jp.co.ha.business.api.node.response.BasicHealthInfoCalcApiResponse;
-import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
+import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.component.BasicHealthInfoCalcApiComponent;
 import jp.co.ha.business.db.crud.BmiRangeMtSearchService;
@@ -30,13 +29,13 @@ import jp.co.ha.business.db.crud.HealthInfoSearchService;
 import jp.co.ha.business.db.crud.HealthInfoWriteService;
 import jp.co.ha.business.exception.BusinessErrorCode;
 import jp.co.ha.business.healthinfo.calculator.HealthMeasurementCalculator;
-import jp.co.ha.business.healthinfo.service.impl.HealthRevisionServiceImpl;
+import jp.co.ha.business.healthinfo.service.HealthRevisionService;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.db.entity.BmiRangeMt;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.root.contents.healthinfo.request.HealthInfoEditApiRequest;
-import jp.co.ha.root.contents.healthinfo.service.impl.HealthInfoEditApiServiceImpl;
+import jp.co.ha.root.contents.healthinfo.service.HealthInfoEditApiService;
 import jp.co.ha.root.type.RootApiResult;
 
 /**
@@ -62,8 +61,8 @@ public class HealthInfoEditApiControllerTest {
     private SlackApiComponent slack = mock(SlackApiComponent.class);
     /** 直接呼び出しとMVCの両方で使用する対象コントローラー */
     private HealthInfoEditApiController controller =
-            new HealthInfoEditApiController(null, slack, new HealthInfoEditApiServiceImpl(
-                    new HealthRevisionServiceImpl(apiLogComponent,
+            new HealthInfoEditApiController(null, slack, new HealthInfoEditApiService(
+                    new HealthRevisionService(apiLogComponent,
                             new HealthMeasurementCalculator(bmiRangeMtSearchService,
                                     basicHealthInfoCalcApiComponent),
                             healthInfoSearchService, healthInfoWriteService)));
@@ -86,7 +85,10 @@ public class HealthInfoEditApiControllerTest {
      */
     @Test
     void storesCalculatedHealthInfoWithLowerInclusiveBmiRange() throws BaseException {
-        when(healthInfoSearchService.countByHealthInfoIdAndSeqUserId(34L, 42L)).thenReturn(1L);
+        var existing = new HealthInfo();
+        existing.setBodyFatPercentage(new BigDecimal("19.500"));
+        existing.setWaistCircumference(new BigDecimal("81"));
+        when(healthInfoSearchService.findByHealthInfoIdAndSeqUserId(34L, 42L)).thenReturn(java.util.List.of(existing));
         when(apiLogComponent.transactionId()).thenReturn("fixture-transaction");
         when(bmiRangeMtSearchService.findAll())
                 .thenReturn(List.of(range(1L, 18, 25), range(2L, 25, 30)));
@@ -104,6 +106,8 @@ public class HealthInfoEditApiControllerTest {
         request.setSeqUserId(42L);
         request.setHeight(new BigDecimal("172.0"));
         request.setWeight(new BigDecimal("74.0"));
+        request.setWaistCircumference(null);
+        request.setMuscleMass(new BigDecimal("35"));
 
         var response = controller.edit(34L, request);
 
@@ -117,6 +121,10 @@ public class HealthInfoEditApiControllerTest {
         var persisted = ArgumentCaptor.forClass(HealthInfo.class);
         verify(healthInfoWriteService).update(persisted.capture());
         assertEquals(34L, persisted.getValue().getSeqHealthInfoId());
+        assertEquals(42L, persisted.getValue().getSeqUserId());
+        assertEquals(new BigDecimal("19.500"), persisted.getValue().getBodyFatPercentage());
+        assertEquals(new BigDecimal("35"), persisted.getValue().getMuscleMass());
+        assertNull(persisted.getValue().getWaistCircumference());
         assertEquals(2L, persisted.getValue().getSeqBmiRangeMtId());
         assertEquals(new BigDecimal("25.0"), persisted.getValue().getBmi());
         assertEquals(new BigDecimal("65.1"), persisted.getValue().getStandardWeight());
@@ -139,7 +147,7 @@ public class HealthInfoEditApiControllerTest {
         assertEquals(RootApiResult.FAILURE, response.getBody().getRootApiResult());
         assertEquals("health_info is not found",
                 response.getBody().getErrorList().getFirst().getMessage());
-        verify(healthInfoSearchService).countByHealthInfoIdAndSeqUserId(34L, 42L);
+        verify(healthInfoSearchService).findByHealthInfoIdAndSeqUserId(34L, 42L);
         verifyNoInteractions(healthInfoWriteService, basicHealthInfoCalcApiComponent);
     }
 
@@ -158,7 +166,7 @@ public class HealthInfoEditApiControllerTest {
             "999999998.999,0.001" })
     void acceptsPositiveMetricsThroughInclusiveMaximum(String height, String weight)
             throws Exception {
-        when(healthInfoSearchService.countByHealthInfoIdAndSeqUserId(34L, 42L)).thenReturn(1L);
+        when(healthInfoSearchService.findByHealthInfoIdAndSeqUserId(34L, 42L)).thenReturn(java.util.List.of(new HealthInfo()));
         when(apiLogComponent.transactionId()).thenReturn("fixture-transaction");
         var result = new BasicHealthInfoCalcApiResponse();
         var metrics = new BasicHealthInfoCalcApiResponse.BasicHealthInfo();
@@ -231,7 +239,7 @@ public class HealthInfoEditApiControllerTest {
      */
     @Test
     void reportsCalculationFailureWithoutPersistingHealthInfo() throws Exception {
-        when(healthInfoSearchService.countByHealthInfoIdAndSeqUserId(34L, 42L)).thenReturn(1L);
+        when(healthInfoSearchService.findByHealthInfoIdAndSeqUserId(34L, 42L)).thenReturn(java.util.List.of(new HealthInfo()));
         when(apiLogComponent.transactionId()).thenReturn("fixture-transaction");
         ApiException failure = new ApiException(BusinessErrorCode.BASIC_API_CONNECT_ERROR,
                 "calculation service unavailable");

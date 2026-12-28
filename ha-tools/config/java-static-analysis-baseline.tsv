@@ -8,9 +8,7 @@ spotbugs	ha-common	jp.co.ha.common.util.StringUtil	SBSC_USE_STRINGBUFFER_CONCATE
 spotbugs	ha-common	jp.co.ha.common.web.api.ApiConnectInfo	EI_EXPOSE_REP	2fd104bd3024bfb359eee92fa977baaf
 spotbugs	ha-common	jp.co.ha.common.web.view.BreadcrumbView	EI_EXPOSE_REP	11bd691272e56b6d46df95efb617796a
 spotbugs	ha-common	jp.co.ha.common.web.view.BreadcrumbView	EI_EXPOSE_REP2	b24eec2e06397393e66990c3d1437cf8
-spotbugs	ha-business	jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse	EI_EXPOSE_REP	4eea89465302d174b334b8e4a676094a
 spotbugs	ha-business	jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse	EI_EXPOSE_REP	9d18248e368b2d0c67e2148ca7a6303f
-spotbugs	ha-business	jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse	EI_EXPOSE_REP2	69f87bcb3786aeaa4285f39feefac88e
 spotbugs	ha-business	jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse	EI_EXPOSE_REP2	d15d9a057702b8cb78aebf4a6896adc5
 spotbugs	ha-business	jp.co.ha.business.api.healthinfoapp.response.HealthInfoReferenceApiResponse	EI_EXPOSE_REP	2a6e861457adae61083c409bd9faeff7
 spotbugs	ha-business	jp.co.ha.business.api.healthinfoapp.response.HealthInfoReferenceApiResponse	EI_EXPOSE_REP2	537dcc10e0fe371eed4feee475de0f80
@@ -40,8 +38,6 @@ spotbugs	ha-root-api	jp.co.ha.root.base.BaseRootApiResponse	EI_EXPOSE_REP2	39d19
 spotbugs	ha-root-api	jp.co.ha.root.base.BaseRootApiResponse	EI_EXPOSE_REP2	f23528879332a3ffce85bdc033c74d0
 spotbugs	ha-root-api	jp.co.ha.root.contents.api.response.ApiLogListApiResponse	EI_EXPOSE_REP	a7e058dff9f45bf97aeb8f0a02a8b36b
 spotbugs	ha-root-api	jp.co.ha.root.contents.api.response.ApiLogListApiResponse	EI_EXPOSE_REP2	71a435cbc264e20fde3842886b57d789
-spotbugs	ha-root-api	jp.co.ha.root.contents.appuser.response.AppUserListApiResponse	EI_EXPOSE_REP	c1e3c6574454196b8132446d003c082a
-spotbugs	ha-root-api	jp.co.ha.root.contents.appuser.response.AppUserListApiResponse	EI_EXPOSE_REP2	4dd0c269b6d463cf2bfe6927c26229ef
 spotbugs	ha-root-api	jp.co.ha.root.contents.healthinfo.response.HealthInfoListApiResponse	EI_EXPOSE_REP	5cb08fd91219c91776c414dc8e01c01f
 spotbugs	ha-root-api	jp.co.ha.root.contents.healthinfo.response.HealthInfoListApiResponse	EI_EXPOSE_REP2	d61c45b380f3871a558420782f53c98f
 spotbugs	ha-root-api	jp.co.ha.root.contents.healthinfo.response.HealthInfoListApiResponse$HealthInfoResponse	EI_EXPOSE_REP	7a71855d53ac35a6540631bcde0331f3
@@ -71,9 +67,7 @@ spotbugs	ha-root-api	jp.co.ha.root.contents.tools.response.InquiryStatusMtListAp
 spotbugs	ha-root-api	jp.co.ha.root.contents.tools.response.RoleMtListApiResponse	EI_EXPOSE_REP	98c91a9f5674f029a14e2cb78a56febb
 spotbugs	ha-root-api	jp.co.ha.root.contents.tools.response.RoleMtListApiResponse	EI_EXPOSE_REP2	59ddae33a3fcdcc36f748b6cbcc796ef
 spotbugs	ha-root-api	jp.co.ha.root.contents.top.response.TopApiResponse	EI_EXPOSE_REP	1d952b620b2d33362ec6941f63b57d8f
-spotbugs	ha-root-api	jp.co.ha.root.contents.top.response.TopApiResponse	EI_EXPOSE_REP	7026a7829fbf26952ce22e135055c567
 spotbugs	ha-root-api	jp.co.ha.root.contents.top.response.TopApiResponse	EI_EXPOSE_REP2	8b2a245ec1155bb1acde04a2ecc9bfcb
-spotbugs	ha-root-api	jp.co.ha.root.contents.top.response.TopApiResponse	EI_EXPOSE_REP2	f5ad42389614fbfe6561c982ecd00185
 spotbugs	ha-root-api	jp.co.ha.root.contents.user.request.UserEditApiRequest	EI_EXPOSE_REP	f9fc36764c51a082460d4add2d1f85d8
 spotbugs	ha-root-api	jp.co.ha.root.contents.user.request.UserEditApiRequest	EI_EXPOSE_REP2	d126f03b6fc3528dbfe70585c0a4f17e
 spotbugs	ha-root-api	jp.co.ha.root.contents.user.response.UserRetrieveApiResponse	EI_EXPOSE_REP	bac1fbe85674cfe338a6625f902a115b

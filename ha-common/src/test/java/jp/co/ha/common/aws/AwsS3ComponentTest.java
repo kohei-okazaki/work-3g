@@ -192,8 +192,148 @@ public class AwsS3ComponentTest {
         var error = assertThrows(SystemRuntimeException.class, () -> s3.removeS3ObjectByKeys("one"));
         assertEquals(CommonErrorCode.AWS_S3_DELETE_ERROR, error.getErrorCode());
         assertSame(failure, error.getCause());
+    }
+
+    /** 利用しなかったバッチでは終了処理を含めて接続を生成しない。 */
+    @Test
+    void skipsUnusedClient() {
+        s3.close();
+        assertThrows(IllegalArgumentException.class, () -> s3.findObjectETag(""));
+        verifyNoInteractions(builder, client);
+    }
+
+    /** 初回接続の失敗は共通の接続エラーで返す。 */
+    @Test
+    void translatesClientCreationFailure() {
         when(builder.build()).thenThrow(SdkClientException.create("offline"));
         assertEquals(CommonErrorCode.AWS_CLIENT_CONNECT_ERROR,
                 assertThrows(BaseException.class, s3::getS3ObjectList).getErrorCode());
+    }
+
+    /**
+     * 初回だけ接続し、キーだけでの取得後にストリーム、終了時にクライアントを解放する。
+     *
+     * @throws Exception
+     *     取得失敗時
+     */
+    @Test
+    void readsCurrentObjectAndClosesResources() throws Exception {
+        verifyNoInteractions(builder);
+        var bytes = new byte[] { 1, 2 };
+        var input = spy(new ByteArrayInputStream(bytes));
+        var response = GetObjectResponse.builder().versionId("A+/=.1").contentLength(2L).build();
+        var request = GetObjectRequest.builder().bucket("unit-bucket").key("key").build();
+        when(client.getObject(request)).thenReturn(new ResponseInputStream<>(response, input));
+        assertArrayEquals(bytes, s3.getS3ObjectByKey("key", 2));
+        verify(client).getObject(request);
+        verify(input).close();
+        when(client.listObjectsV2(any(ListObjectsV2Request.class))).thenReturn(ListObjectsV2Response.builder().build());
+        s3.getS3ObjectList();
+        verify(builder).build();
+        verify(client, never()).close();
+        s3.close();
+        verify(client).close();
+    }
+
+    /**
+     * 宣言サイズが欠落・範囲外・実読込量と不一致なら通信を中止する。
+     *
+     * @throws IOException
+     *     ストリームの解放を検証できない場合
+     */
+    @Test
+    void rejectsInvalidLengths() throws IOException {
+        assertThrows(IllegalArgumentException.class, () -> s3.getS3ObjectByKey("key", -1));
+        verifyNoInteractions(builder);
+        var request = GetObjectRequest.builder().bucket("unit-bucket").key("key").build();
+        for (var metadata : List.of(GetObjectResponse.builder().build(),
+                GetObjectResponse.builder().contentLength(-1L).build(),
+                GetObjectResponse.builder().contentLength(3L).build(),
+                GetObjectResponse.builder().contentLength(0L).build(),
+                GetObjectResponse.builder().contentLength(1L).build())) {
+            var stream = spy(new ResponseInputStream<>(metadata, new ByteArrayInputStream(new byte[2])));
+            when(client.getObject(request)).thenReturn(stream);
+            assertEquals(CommonErrorCode.AWS_S3_DOWNLOAD_ERROR, assertThrows(BaseException.class,
+                    () -> s3.getS3ObjectByKey("key", 2)).getErrorCode());
+            verify(stream).abort();
+            verify(stream).close();
+        }
+        verify(client, times(5)).getObject(request);
+        verifyNoMoreInteractions(client);
+    }
+
+    /** 未存在、権限不足、認証失敗を握りつぶさず、原因を保持する。 */
+    @Test
+    void preservesReadFailures() {
+        var request = GetObjectRequest.builder().bucket("unit-bucket").key("key").build();
+        for (var cause : List.of(S3Exception.builder().statusCode(404).build(),
+                S3Exception.builder().statusCode(403).build(), SdkClientException.create("credentials"))) {
+            doThrow(cause).when(client).getObject(request);
+            var error = assertThrows(BaseException.class, () -> s3.getS3ObjectByKey("key", 2));
+            assertEquals(CommonErrorCode.AWS_S3_DOWNLOAD_ERROR, error.getErrorCode());
+            assertSame(cause, error.getCause());
+        }
+        verify(client, times(3)).getObject(request);
+        verifyNoMoreInteractions(client);
+    }
+
+    /**
+     * 検索を対象キーで始まる先頭1件に限定し、アクセス拒否と未存在を区別する。
+     *
+     * @throws BaseException
+     *     検索失敗時
+     */
+    @Test
+    void findsExactKeyAndPropagatesForbidden() throws BaseException {
+        var request = ListObjectsV2Request.builder().bucket("unit-bucket").prefix("key").maxKeys(1).build();
+        when(client.listObjectsV2(request)).thenReturn(ListObjectsV2Response.builder().build())
+                .thenReturn(ListObjectsV2Response.builder().contents(S3Object.builder().key("key.tmp").build()).build())
+                .thenReturn(ListObjectsV2Response.builder().contents(S3Object.builder().key("key").eTag("tag").build()).build())
+                .thenThrow(S3Exception.builder().statusCode(403).build());
+        assertNull(s3.findObjectETag("key"));
+        assertNull(s3.findObjectETag("key"));
+        assertEquals("tag", s3.findObjectETag("key"));
+        assertThrows(BaseException.class, () -> s3.findObjectETag("key"));
+        verify(client, times(4)).listObjectsV2(request);
+    }
+
+    /**
+     * 新規作成と ETag による条件付き更新では ACL を追加せず、競合時に再送しない。
+     *
+     * @throws BaseException
+     *     アップロード失敗時
+     */
+    @Test
+    void writesConditionallyWithoutAcl() throws BaseException {
+        byte[] bytes = { 1, 2 };
+        s3.putObjectConditionally("key", bytes, "application/gzip", "tag");
+        verify(client).putObject(eq(PutObjectRequest.builder().bucket("unit-bucket").key("key")
+                .ifMatch("tag").contentType("application/gzip").build()), any(RequestBody.class));
+        var create = PutObjectRequest.builder().bucket("unit-bucket").key("json").ifNoneMatch("*")
+                .contentType("application/json").build();
+        s3.putObjectConditionally("json", bytes, "application/json", null);
+        when(client.putObject(eq(create), any(RequestBody.class))).thenThrow(S3Exception.builder().statusCode(412).build());
+        var error = assertThrows(BaseException.class,
+                () -> s3.putObjectConditionally("json", bytes, "application/json", null));
+        assertEquals(CommonErrorCode.AWS_S3_UPLOAD_ERROR, error.getErrorCode());
+        verify(client, times(2)).putObject(eq(create), any(RequestBody.class));
+        verifyNoMoreInteractions(client);
+    }
+
+    /**
+     * 現行版の長さと末尾を含めて内容を照合する。
+     *
+     * @throws BaseException
+     *     照合失敗時
+     */
+    @Test
+    void comparesEntireObject() throws BaseException {
+        byte[] bytes = { 1, 2 };
+        var request = GetObjectRequest.builder().bucket("unit-bucket").key("key").build();
+        when(client.getObject(request)).thenAnswer(call -> new ResponseInputStream<>(
+                GetObjectResponse.builder().contentLength(2L).build(), new ByteArrayInputStream(bytes)));
+        assertTrue(s3.matchesObject("key", bytes));
+        assertFalse(s3.matchesObject("key", new byte[] { 1, 3 }));
+        assertFalse(s3.matchesObject("key", new byte[3]));
     }
 }

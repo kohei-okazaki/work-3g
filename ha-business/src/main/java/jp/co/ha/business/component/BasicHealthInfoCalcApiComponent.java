@@ -16,7 +16,7 @@ import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.api.ApiConnectInfo;
 
 /**
- * 基礎健康情報計算APIを呼び出し、リクエストとレスポンスを通信ログに記録する。
+ * 基礎健康情報計算APIを呼び出し、入力値と計算結果を除いた通信概要を記録する。
  *
  * @version 1.0.0
  */

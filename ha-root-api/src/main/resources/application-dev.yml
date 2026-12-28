@@ -1,5 +1,5 @@
 front:
-  url: http://localhost:8083
+  # 許可オリジンは ECS の FRONT_URL からバインドする。
   news:
     page: 10
   note:

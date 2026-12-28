@@ -2,6 +2,7 @@ package jp.co.ha.batch;
 
 import static jp.co.ha.batch.base.BatchConfigConst.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.batch.core.job.Job;
@@ -10,6 +11,9 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import jp.co.ha.common.aws.AwsAuthComponent;
 
 /**
  * バッチの起動構成でジョブとその依存Beanの組み立てを検証する。
@@ -27,8 +31,12 @@ import org.springframework.test.context.ActiveProfiles;
 @ActiveProfiles("local")
 public class ApplicationStartupTest {
 
+    /** 使わない S3 接続のために認証処理が始まらないことを確認する。 */
+    @MockitoBean
+    private AwsAuthComponent awsAuthComponent;
+
     /**
-     * バッチコンテキストの起動時にヘルスチェックジョブを生成できることを確認する。
+     * AWS の認証を開始せずにヘルスチェックジョブを生成できることを確認する。
      *
      * @param job
      *     Springが組み立てたヘルスチェックジョブ
@@ -37,5 +45,6 @@ public class ApplicationStartupTest {
     void startsWithHealthCheckJob(
             @Autowired @Qualifier(HEALTH_CHECK_BACTH_JOB_NAME) Job job) {
         assertEquals(HEALTH_CHECK_BACTH_JOB_NAME, job.getName());
+        verifyNoInteractions(awsAuthComponent);
     }
 }

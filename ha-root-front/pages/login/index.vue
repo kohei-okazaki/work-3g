@@ -1,164 +1,94 @@
 <template>
   <div>
+    <h1 class="auth-title">ログイン</h1>
     <AppMessageError v-if="error.hasError" :data="error" />
-    <v-row justify="center" align="center">
-      <v-col class="text-center" cols="12" sm="8" md="6">
-        <br />
-        <v-card>
-          <v-card-title>{{ title }}</v-card-title>
-          <v-card-text>
-            <v-form ref="loginForm">
-              <v-text-field
-                v-model="seqLoginId"
-                label="ログインID"
-                autocomplete="username"
-                prepend-icon="mdi-account-circle"
-                :rules="[required]"
-              ></v-text-field>
-              <v-text-field
-                v-model="password"
-                label="パスワード"
-                autocomplete="current-password"
-                prepend-icon="mdi-lock"
-                :append-icon="toggle.icon"
-                :type="toggle.type"
-                @click:append="show = !show"
-                :rules="[required, passwordLength]"
-              ></v-text-field>
-            </v-form>
-          </v-card-text>
-          <v-card-actions>
-            <v-btn
-              color="primary"
-              type="button"
-              :disabled="loading"
-              @click="submit"
-            >
-              <v-icon>mdi-account-arrow-right</v-icon>&ensp;ログイン
-            </v-btn>
-            <v-spacer />
-            <v-btn color="primary" :to="`user/entry`">
-              <v-icon>mdi-account-multiple-plus</v-icon>&ensp;管理ユーザ作成
-            </v-btn>
-          </v-card-actions>
-        </v-card>
-        <UserDataSave ref="userDataSave" />
-        <AppLoading :loading="loading" />
-      </v-col>
-    </v-row>
+    <v-form @submit.prevent="submit">
+      <v-text-field
+        v-model="seqLoginId"
+        label="ログインID"
+        autocomplete="username"
+        prepend-inner-icon="mdi-account-outline"
+        :rules="[required]"
+      />
+      <AppPasswordField
+        v-model="password"
+        label="パスワード"
+        autocomplete="current-password"
+        :rules="[required, passwordLength]"
+      />
+      <v-btn
+        type="submit"
+        color="primary"
+        size="large"
+        block
+        append-icon="mdi-arrow-right"
+        :loading="loading"
+        :disabled="loading"
+      >
+        ログイン
+      </v-btn>
+    </v-form>
+    <div class="text-center mt-4">
+      <NuxtLink class="register-link" to="/user/entry">
+        <v-icon icon="mdi-account-plus-outline" size="18" />
+        管理者登録
+      </NuxtLink>
+    </div>
   </div>
 </template>
 
 <script setup>
-definePageMeta({
-  layout: "non-auth-layout",
-  auth: false,
-});
-</script>
-
-<script>
+import { reactive, ref } from "vue";
+import { useRouter } from "#imports";
 import { passwordLength } from "../../utils/password.mjs";
 
-export default {
-  // ログイン前のレイアウトを適用
-  layout: "non-auth-layout",
-  data: function () {
-    return {
-      title: "ログイン",
-      seqLoginId: "",
-      password: "",
-      show: false,
-      loading: false,
-      required: (value) => !!value || "必ず入力してください",
-      error: {
-        hasError: false,
-        message: null,
-      },
-    };
-  },
-  computed: {
-    toggle: function () {
-      const icon = this.show ? "mdi-eye" : "mdi-eye-off";
-      const type = this.show ? "text" : "password";
-      return {
-        icon,
-        type,
-      };
-    },
-  },
-  created: function () {
-    // vuex情報を削除
-    this.$store.commit("auth/clearToken");
-  },
-  methods: {
-    passwordLength,
-    /**
-     * ログイン処理
-     */
-    submit: async function () {
-      this.loading = true;
-      if (!(await this.$isValidForm(this.$refs.loginForm))) {
-        // 入力値エラーの場合
-        this.loading = false;
-        return;
-      }
-      this.loading = true;
-      this.$auth
-        .loginWith("local", {
-          data: {
-            seq_login_id: this.seqLoginId,
-            password: this.password,
-          },
-        })
-        .then(
-          (response) => {
-            // JWTをレスポンスヘッダから取得
-            let authorization =
-              response.headers["authorization"] ||
-              response.headers["Authorization"] ||
-              response.headers.get?.("authorization");
+definePageMeta({ layout: "non-auth-layout", auth: false });
 
-            if (!authorization) {
-              this.loading = false;
-              this.error.hasError = true;
-              this.error.message =
-                "ログイントークンを取得できませんでした。APIのAuthorizationヘッダーを確認してください。";
-              console.log("login [error]=Authorization header is missing.");
-              return response;
-            }
+const { $auth } = useNuxtApp();
+const router = useRouter();
+const seqLoginId = ref("");
+const password = ref("");
+const loading = ref(false);
+const error = reactive({ hasError: false, message: "" });
+const required = (value) => !!value || "必ず入力してください";
 
-            // storeにログイン情報を保存
-            this.$store.commit("auth/setToken", {
-              seq_login_id: this.seqLoginId,
-              token: authorization,
-            });
-
-            // ログイン成功時、storeにユーザ情報を保存
-            Promise.resolve(
-              this.$refs.userDataSave.save(this.seqLoginId),
-            ).finally(async () => {
-              this.loading = false;
-              try {
-                await this.$router.replace("/");
-              } finally {
-                if (window.location.pathname === "/login") {
-                  window.location.replace("/");
-                }
-              }
-            });
-            return response;
-          },
-          (error) => {
-            this.loading = false;
-            this.error.hasError = true;
-            this.error.message = error?.message || "ログインできませんでした。";
-          },
-        ).finally(() => {
-          this.password = "";
-        });
-    },
-  },
-};
+async function submit(validation) {
+  if (loading.value) return;
+  loading.value = true;
+  error.hasError = false;
+  try {
+    if (!(await validation).valid) return;
+    try {
+      await $auth.loginWith("local", {
+        data: { seq_login_id: seqLoginId.value, password: password.value },
+      });
+    } finally {
+      password.value = "";
+    }
+    if (!(await $auth.refresh())) {
+      throw new Error("ログイン状態を確認できませんでした。");
+    }
+    await router.replace("/");
+  } catch (cause) {
+    error.hasError = true;
+    error.message = cause.response?.status === 401
+      ? "ログインIDまたはパスワードを確認してください。（401）"
+      : cause.message || "ログインできませんでした。";
+  } finally {
+    loading.value = false;
+  }
+}
 </script>
 
-<style scoped></style>
+<style scoped>
+.register-link {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 36px;
+  color: rgb(var(--v-theme-primary));
+  text-decoration: none;
+  font-weight: 600;
+}
+.register-link:hover { text-decoration: underline; }
+</style>

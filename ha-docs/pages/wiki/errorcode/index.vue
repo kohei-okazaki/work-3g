@@ -1,26 +1,17 @@
 <template>
   <div>
-    <v-row>
-      <v-col cols="12">
-        <AppBreadCrumbs :items="breadcrumbs" />
-      </v-col>
-    </v-row>
-    <v-row>
-      <v-col class="text-left" sm="12">
-        <AppContentsTitle :title="breadcrumbs[breadcrumbs.length - 1].text" />
-      </v-col>
-    </v-row>
     <v-row align="center">
       <v-col cols="12">
         <v-text-field v-model="search" append-icon="mdi-magnify" label="検索条件" single-line></v-text-field>
-        <v-data-table dense :headers="headers" :items="errorCodes" :search="search" :items-per-page="1000"
-          :footer-props="{
-            showFirstLastPage: true,
-            firstIcon: 'mdi-arrow-collapse-left',
-            lastIcon: 'mdi-arrow-collapse-right',
-            prevIcon: 'mdi-minus',
-            nextIcon: 'mdi-plus',
-          }">
+        <v-data-table
+          fixed-header
+          density="compact"
+          :mobile="false"
+          :headers="headers"
+          :items="errorCodes"
+          :search="search"
+          :items-per-page="1000"
+        >
           <template v-slot:[`item.innerErrorCode`]="{ item }">
             <span>{{ item.innerErrorCode }}</span>
           </template>
@@ -36,45 +27,26 @@
   </div>
 </template>
 <script>
-import AppBreadCrumbs from "~/components/AppBreadCrumbs.vue";
-import AppContentsTitle from "~/components/AppContentsTitle.vue";
 export default {
-  // Wikiのレイアウトを適用
-  layout: "wikiLayout",
-  components: {
-    AppBreadCrumbs,
-    AppContentsTitle,
+  watch: {
+    search() {
+      this.$el.querySelector(".v-table__wrapper")?.scrollTo({ top: 0 });
+    },
   },
   data: function () {
     return {
-      breadcrumbs: [
-        {
-          text: "Top",
-          disabled: false,
-          href: "/",
-        },
-        {
-          text: "Wiki",
-          disabled: false,
-          href: "/wiki",
-        },
-        {
-          text: "エラーコード一覧",
-          disabled: true,
-          href: "/wiki/errorcode",
-        },
-      ],
+      search: "",
       headers: [
         {
-          text: "内部エラーコード",
+          title: "内部エラーコード",
           value: "innerErrorCode",
         },
         {
-          text: "外部エラーコード",
+          title: "外部エラーコード",
           value: "outerErrorCode",
         },
         {
-          text: "メッセージ内容",
+          title: "メッセージ内容",
           value: "message",
         },
       ],
@@ -319,4 +291,3 @@ export default {
   }
 }
 </script>
-<style scoped></style>

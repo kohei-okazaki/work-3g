@@ -1,4 +1,6 @@
 import { randomBytes } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { expect, test as base, type Locator, type Page } from '@playwright/test'
 
 declare function recordCspViolation(): Promise<void>
@@ -65,7 +67,7 @@ function link(page: Page, name: string) {
   return page.getByRole('link', { name, exact: true })
 }
 
-async function createAccount(page: Page) {
+async function createDashboardUser(page: Page) {
   const email = `e2e${randomBytes(10).toString('hex')}@example.test`
   const password = randomBytes(8).toString('hex') + '🌸'.repeat(56)
   await page.goto('/accountregist/input')
@@ -79,16 +81,19 @@ async function createAccount(page: Page) {
   await button(page, '確 認').click()
   await expect(page.getByRole('cell', { name: '1990/01/01' })).toBeVisible()
   await expectLayout(page)
+  const mailbox = process.env.DASHBOARD_MAILBOX
+  if (!mailbox) throw new Error('テスト用メールボックスが未設定です')
+  await page.getByLabel('確認コード（8桁）').fill(await readFile(join(mailbox, email), 'utf8'))
   await button(page, '確 定').click()
-  await expect(page.getByRole('alert')).toContainText('アカウント作成が完了しました')
+  await expect(page.getByRole('alert')).toContainText('メールアドレスの確認が完了しました')
   await expectLayout(page)
   return { email, password }
 }
 
 async function login(page: Page, fail = false) {
-  const account = await createAccount(page)
-  await signIn(page, account.email, account.password, fail)
-  return account
+  const dashboardUser = await createDashboardUser(page)
+  await signIn(page, dashboardUser.email, dashboardUser.password, fail)
+  return dashboardUser
 }
 
 async function signIn(page: Page, email: string, password: string, fail = false) {
@@ -99,7 +104,7 @@ async function signIn(page: Page, email: string, password: string, fail = false)
   if (!fail) {
     await expect(page).toHaveURL(/\/top$/)
     await expectLayout(page)
-    await expect(page.getByRole('heading', { name: '最新の健康情報' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '今日の健康記録' })).toBeVisible()
   }
 }
 
@@ -107,7 +112,7 @@ async function expectLayout(page: Page) {
   await expect(page.locator('link[rel=stylesheet]')).toHaveCount(1)
   await expect(page.locator('link[href*=bootstrap], link[href*="/assets/common-"], script[src*=bootstrap]')).toHaveCount(0)
   await expect(page.locator('link[href*="/assets/ui-"]')).toHaveCount(1)
-  await expect(page.locator('body')).toHaveCSS('--color-brand', '#00776c')
+  await expect(page.locator('body')).toHaveCSS('--color-brand', new URL(page.url()).pathname === '/top' ? '#007c70' : '#00776c')
   await expect(page.getByRole('main')).toHaveCount(1)
   await expectFits(page)
 }
@@ -164,11 +169,12 @@ async function search(page: Page) {
 async function expectChart(page: Page, count: number) {
   const chart = page.locator('canvas#chart')
   await expect(chart).toBeVisible()
-  await expect(chart).toHaveAccessibleName('体重・BMI・標準体重の推移')
+  await expect(chart).toHaveAccessibleName('体重・BMI・標準体重・体組成の推移')
   await expect(page.locator('#chart-data [data-weight]')).toHaveCount(count)
   await chart.scrollIntoViewIfNeeded()
   await expect(page.locator('script[src*="/js/lib/chart"], link[href*="/css/lib/chart"]')).toHaveCount(0)
   await expect.poll(() => chart.evaluate((canvas: HTMLCanvasElement) => {
+    if (Math.abs(canvas.width / window.devicePixelRatio - canvas.clientWidth) > 1) return false
     const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
     return pixels.data.some((value, index) => index % 4 === 3 && value > 0)
   })).toBe(true)
@@ -233,6 +239,58 @@ test('ログインの表示・キーボード操作・登録と回復への遷�
     await page.goBack()
     await expect(button(page, 'ログイン')).toBeEnabled()
   }
+})
+
+test('表示モードをタブ内で保持し、保存できない場合も切り替えられる', async ({ page, context }) => {
+  await page.goto('/login')
+  const toggle = button(page, 'ダークモード')
+  const mail = page.getByLabel('メールアドレス')
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await expect(toggle.locator('svg.lucide-moon')).toBeVisible()
+  await expect(toggle.locator('svg.lucide-sun')).toBeHidden()
+  await mail.fill('theme@example.test')
+  await toggle.press('Space')
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await expect(toggle.locator('svg.lucide-sun')).toBeVisible()
+  await expect(toggle.locator('svg.lucide-moon')).toBeHidden()
+  await expect(mail).toHaveValue('theme@example.test')
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
+  for (const surface of [page.getByRole('banner'), page.locator('.ui-panel'), mail]) {
+    await expect(surface).toHaveCSS('background-color', 'rgb(23, 44, 48)')
+  }
+  await button(page, 'ヘルプ').click()
+  await expect(page.getByRole('dialog')).toHaveCSS('background-color', 'rgb(23, 44, 48)')
+  await page.keyboard.press('Escape')
+  await expectFits(page)
+  // 登録画面の遅延読み込みを再読み込みで中断せず、表示モードの復元を検証する。
+  const [mailScript] = await Promise.all([
+    page.waitForResponse(/\/assets\/mail-[^/]+\.js$/),
+    link(page, 'ユーザ作成').click(),
+  ])
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  expect(await mailScript.finished()).toBeNull()
+  await page.reload()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+
+  const fresh = await context.newPage()
+  await fresh.goto('/login')
+  await expect(button(fresh, 'ダークモード')).toHaveAttribute('aria-pressed', 'false')
+  await fresh.close()
+  if (test.info().project.use.hasTouch) await toggle.tap()
+  else await toggle.press('Enter')
+  await page.goBack()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await expect(mail).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'sessionStorage', {
+      get() { throw new DOMException('Storage blocked', 'SecurityError') },
+    })
+  })
+  await page.reload()
+  await toggle.click()
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
+  await expect(button(page, 'ログイン')).toBeEnabled()
 })
 
 test('ログインの入力進捗・パスワード表示と不正入力の送信抑止', async ({ page }) => {
@@ -335,6 +393,258 @@ test('メール候補・パスワード表示と一致確認・二重送信防�
   await expect(mail).toHaveValue('new@example.test')
 })
 
+test('同名の食品を調理状態で選び、可食部の重量を変更して検索結果に戻る', async ({ page }) => {
+  await login(page)
+  const menu = await openMenu(page)
+  await menu.getByRole('link', { name: '食品検索' }).click()
+  await page.getByLabel('食品名').fill('ごはん')
+  await page.getByLabel('食品群').selectOption('01')
+  await button(page, '検索').click()
+  await expect(page.getByText('01001 ・ 試験食品群')).toBeVisible()
+  await expect(page.getByText('焼き')).toBeVisible()
+  await expectFits(page)
+  await page.getByRole('link', { name: /試験ごはん.*炊き/ }).click()
+  await page.getByLabel('可食部の重量（g）').fill('150')
+  await button(page, '換算する').click()
+  const energy = page.getByRole('row', { name: /エネルギー/ })
+  await expect(energy.getByRole('cell')).toHaveText(['150 kcal', '225 kcal'])
+  await expect(page.getByRole('row', { name: /脂質/ }).getByRole('cell')).toHaveText(['微量', '微量'])
+  await expect(page.getByRole('row', { name: /食物繊維/ }).getByRole('cell')).toHaveText(['未測定', '未測定'])
+  await expect(page.getByText('出典：試験用成分表')).toBeVisible()
+  await expect(page.getByRole('link', { name: '試験版' })).toHaveAttribute('href', 'https://example.test/foods')
+  await expectFits(page)
+  await link(page, '検索結果に戻る').click()
+  await expect(page.getByLabel('食品名')).toHaveValue('ごはん')
+  await expect(page.getByLabel('食品群')).toHaveValue('01')
+  await page.getByRole('link', { name: /試験ごはん.*焼き/ }).click()
+  await button(page, 'この食品で食事を入力').click()
+  await expect(page.getByRole('heading', { name: '食事登録', exact: true })).toBeVisible()
+  await expect(page.getByLabel('1食の摂取カロリー')).toHaveText('180 kcal')
+})
+
+test('食事を複数食品で登録し、履歴を編集・再利用・削除する', async ({ page }) => {
+  await login(page)
+  const menu = await openMenu(page)
+  await menu.getByRole('link', { name: '食事履歴' }).click()
+  await expect(page.getByText('この期間の食事はありません')).toBeVisible()
+  await link(page, '食事を記録').click()
+  await page.getByLabel('食事区分').selectOption('LUNCH')
+  await page.getByLabel('メモ（任意）').fill('試験用')
+  await button(page, '食品を検索して追加').click()
+  await page.getByRole('link', { name: /試験ごはん.*炊き/ }).click()
+  await page.getByLabel('可食部の重量（g）').fill('150')
+  await button(page, '食事に追加').click()
+  await expect(page.getByLabel('メモ（任意）')).toHaveValue('試験用')
+  await button(page, 'よく利用する食品に登録').click()
+  await expect(page.getByRole('alert')).toContainText('登録しました')
+  await button(page, '食品を検索して追加').click()
+  await page.getByRole('link', { name: /試験うどん.*ゆで/ }).click()
+  await button(page, '食事に追加').click()
+  await expect(page.getByLabel('1食の摂取カロリー')).toHaveText('320 kcal')
+  await expectFits(page)
+  await button(page, '食事内容を確認').click()
+  await expect(page.getByRole('heading', { name: '食事内容の確認' })).toBeVisible()
+  await button(page, '食事を保存').click()
+  const meals = page.getByRole('article')
+  await expect(meals).toHaveCount(1)
+  await meals.getByText('明細とメモを見る').click()
+  await expect(meals.getByText('試験用', { exact: true })).toBeVisible()
+  await expectFits(page)
+  await link(page, '編集する').click()
+  await button(page, '外す').first().click()
+  await button(page, '食事内容を確認').click()
+  await button(page, '食事を保存').click()
+  await link(page, '再利用する').click()
+  await expect(page.getByLabel('メモ（任意）')).toHaveValue('')
+  await page.getByText('よく利用する食品', { exact: true }).click()
+  await button(page, '追加').click()
+  await button(page, '食事内容を確認').click()
+  await button(page, '食事を保存').click()
+  await expect(meals).toHaveCount(2)
+  await meals.first().getByText('食事を削除').click()
+  await button(page, '削除を確定').click()
+  await expect(meals).toHaveCount(1)
+  await expect(meals.getByRole('listitem').getByText('試験うどん', { exact: true })).toBeVisible()
+})
+
+async function checkNutritionTrend(page: Page, intake: string, goal: string) {
+  const chart = page.getByRole('img', { name: '日別の摂取カロリーと目標（kcal）' })
+  await chart.scrollIntoViewIfNeeded()
+  await expect(page.locator('#nutrition-chart-loading')).toBeHidden()
+  await expect.poll(() => chart.evaluate((canvas: HTMLCanvasElement) => {
+    const bounds = canvas.getBoundingClientRect()
+    const parent = canvas.parentElement!.getBoundingClientRect()
+    const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+    return bounds.width > 0 && bounds.height > 0 && bounds.right <= parent.right + 1
+      && bounds.bottom <= parent.bottom + 1 && pixels.some(value => value !== 0)
+  })).toBe(true)
+  await page.getByText('日別の数値を表で確認').press('Enter')
+  const rows = page.locator('#nutrition-days tbody tr')
+  const today = rows.last()
+  await expect(today).toHaveAttribute('data-intake', intake)
+  await expect(today).toHaveAttribute('data-goal', goal)
+  await expect(today.getByRole('cell').nth(0)).toHaveText(intake + ' kcal')
+  await expect(today.getByRole('cell').nth(1)).toHaveText(goal + ' kcal')
+  await expect(page.locator('#nutrition-days tr[data-intake]')).toHaveCount(1)
+  await expectFits(page)
+}
+
+test('栄養管理で目標を変更し、食事の追加・編集・削除を日・週・月で確認する', async ({ page }) => {
+  await login(page)
+  const menu = await openMenu(page)
+  await menu.getByRole('link', { name: '栄養管理', exact: true }).press('Enter')
+  const energy = page.locator('#energy')
+  await expect(energy).toContainText('食事未登録')
+  await expect(energy).toContainText('目標未設定')
+  await expectFits(page)
+  const anchor = await page.getByLabel('起点日').inputValue()
+  await link(page, '目標を設定').click()
+  const calories = page.getByLabel('摂取カロリー', { exact: true })
+  const protein = page.getByLabel('たんぱく質', { exact: true })
+  await calories.fill('0')
+  await protein.fill('3.25')
+  await page.getByLabel('脂質', { exact: true }).fill('10')
+  await button(page, '目標を保存').press('Enter')
+  await expect(calories).toBeFocused()
+  await expect(calories).toHaveAttribute('aria-invalid', 'true')
+  await expect(protein).toHaveValue('3.25')
+  await expect(protein).toHaveAccessibleDescription(/小数第1位まで入力/)
+  await expectFits(page)
+  await calories.fill('200')
+  await protein.fill('5')
+  await button(page, '目標を保存').click()
+  await expect(energy).toContainText('200 kcal')
+  await link(page, '食事を追加').click()
+  await expect(page.getByLabel('食事日')).toHaveValue(anchor)
+  await button(page, '食品を検索して追加').click()
+  await page.getByLabel('食品名').fill('うどん')
+  await button(page, '検索').click()
+  await expectFits(page)
+  await page.getByRole('link', { name: /試験うどん.*ゆで/ }).click()
+  await page.getByLabel('可食部の重量（g）').fill('200')
+  await button(page, '換算する').click()
+  await expectFits(page)
+  await button(page, '食事に追加').click()
+  await expect(page.getByLabel('1食の摂取カロリー')).toHaveText('190 kcal')
+  await expectFits(page)
+  await button(page, '食事内容を確認').click()
+  await link(page, '入力に戻る').click()
+  await expect(page.getByLabel(/可食部の重量/)).toHaveValue('200')
+  await button(page, '食事内容を確認').click()
+  await button(page, '食事を保存').click()
+  await expect(energy).toContainText('-10 kcal')
+  await expect(energy).toContainText('95.0 %')
+  await expect(page.locator('#pfc dd')).toHaveText(['10.0 %', '0.0 %', '90.0 %'])
+  await expect(page.getByText('出典：試験用成分表')).toBeVisible()
+  await expect(link(page, '試験版')).toBeVisible()
+  const period = page.getByLabel('集計期間')
+  await period.selectOption('WEEK')
+  await button(page, '表示する').click()
+  await expect(page).toHaveURL(url => url.searchParams.get('period') === 'WEEK')
+  await checkNutritionTrend(page, '190', '200')
+  await link(page, '目標を設定').click()
+  await expect(calories).toHaveValue('200')
+  await calories.fill('150')
+  await button(page, '目標を保存').click()
+  await expect(period).toHaveValue('WEEK')
+  await expect(page.getByLabel('起点日')).toHaveValue(anchor)
+  await expect(energy).toContainText('+40 kcal')
+  await expect(energy).toContainText('目標超過')
+  await expect(energy).toContainText('126.7 %')
+  await checkNutritionTrend(page, '190', '150')
+  await link(page, anchor).click()
+  await expectFits(page)
+  await link(page, '編集する').click()
+  await page.getByLabel(/可食部の重量/).fill('100')
+  await button(page, '食事内容を確認').click()
+  await button(page, '食事を保存').click()
+  await link(page, '栄養管理へ').click()
+  await expect(period).toHaveValue('WEEK')
+  await expect(energy).toContainText('-55 kcal')
+  await period.selectOption('MONTH')
+  await button(page, '表示する').click()
+  await expect(page).toHaveURL(url => url.searchParams.get('period') === 'MONTH')
+  await checkNutritionTrend(page, '95', '150')
+  await link(page, '食事履歴').click()
+  await page.getByText('食事を削除').click()
+  await button(page, '削除を確定').click()
+  await link(page, '栄養管理へ').click()
+  await expect(period).toHaveValue('MONTH')
+  await expect(energy).toContainText('食事未登録')
+  await expect(page.locator('#nutrition-days tr[data-intake]')).toHaveCount(0)
+  await link(page, '目標を設定').click()
+  await calories.fill('')
+  await protein.fill('')
+  await page.getByLabel('脂質', { exact: true }).fill('')
+  await button(page, '目標を保存').click()
+  await page.getByLabel('今日からすべての目標を解除する').check()
+  await button(page, '目標を保存').click()
+  await link(page, '今日').click()
+  await expect(energy).toContainText('目標未設定')
+})
+
+test('運動履歴から筋トレと歩数を記録し、分析・再利用・編集・削除する', async ({ page }) => {
+  await login(page)
+  const menu = await openMenu(page)
+  await menu.getByRole('link', { name: '運動・筋トレ' }).click()
+  await expect(page.getByText('該当する運動記録がありません。')).toBeVisible()
+  await link(page, 'トレーニング登録').click()
+  await expectFits(page)
+  const first = page.locator('[data-entry]').first()
+  await first.getByLabel('時間（分）').fill('20')
+  await first.getByLabel('重量（kg）').fill('60')
+  await first.getByLabel('回数').fill('5')
+  await button(page, '＋ セットを追加').click()
+  await expect(first.getByLabel('重量（kg）').last()).toHaveValue('60')
+  await first.getByLabel('重量（kg）').last().fill('50')
+  await first.getByLabel('回数').last().fill('8')
+  await button(page, '＋ セットを追加').click()
+  await first.getByRole('button', { name: 'セットを外す' }).last().click()
+  await button(page, '＋ 種目を追加').click()
+  const walk = page.locator('[data-entry]').last()
+  await walk.locator('[name=exercise]').selectOption({ label: 'ウォーキング ・ ウォーキング' })
+  await walk.getByLabel('時間（分）').fill('15')
+  await walk.getByLabel('歩数（任意）').fill('1500')
+  await walk.getByLabel('消費量（kcal・任意）').fill('45')
+  await walk.getByLabel('カロリー区分').selectOption('ESTIMATED')
+  await button(page, '運動を記録する').click()
+  await expect(page.getByRole('heading', { name: '運動詳細' })).toBeVisible()
+  await expect(page.getByText('1500 歩')).toBeVisible()
+  await expect(page.getByText(/kcal（推定）/)).toBeVisible()
+  const original = page.url()
+  await link(page, 'この内容で新規登録').click()
+  await expect(first.getByLabel('回数').last()).toHaveValue('8')
+  await expect(first.locator('[data-previous]')).toContainText('60 kg × 5 回')
+  await button(page, '運動を記録する').click()
+  await expect(page.getByRole('heading', { name: '運動詳細' })).toBeVisible()
+  expect(page.url()).not.toBe(original)
+  await link(page, '記録を編集').click()
+  await page.getByLabel('メモ（任意）').fill('セット確認')
+  await button(page, '変更を保存する').click()
+  await expect(page.getByText('セット確認')).toBeVisible()
+  await page.getByText('記録を削除', { exact: true }).click()
+  await button(page, '削除を確定する').click()
+  await link(page, 'トレーニング分析').click()
+  await expect(page.getByText('700.00', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText('70.0 kg', { exact: true })).toBeVisible()
+  await expectFits(page)
+  await expect(page.locator('canvas[data-chart=workout]')).toHaveCount(8)
+  for (const canvas of await page.locator('canvas[data-chart=workout]').all()) {
+    await canvas.scrollIntoViewIfNeeded()
+    await expect(canvas).toHaveAttribute('height', /^[1-9]\d*$/)
+    await expect(canvas).toBeVisible()
+  }
+  await link(page, '運動履歴に戻る').click()
+  await link(page, '運動登録').click()
+  await page.getByText('自分の種目を追加').click()
+  await page.getByLabel('種目名（器具を含めて区別）').fill('水泳')
+  await button(page, '種目を保存して使う').click()
+  await expect(first.locator('[name=exercise] option:checked')).toHaveText('水泳')
+  await first.getByLabel('時間（分）').fill('10')
+  await button(page, '運動を記録する').click()
+  await expect(page.getByRole('heading', { name: '水泳' })).toBeVisible()
+})
+
 test('未認証の保護画面とログイン失敗', async ({ page }) => {
   const redirect = await page.request.get('/top', { maxRedirects: 0 })
   expect(redirect.status()).toBe(302)
@@ -345,14 +655,29 @@ test('未認証の保護画面とログイン失敗', async ({ page }) => {
     await expect(button(page, 'ログイン')).toBeVisible()
   }
   await login(page, true)
-  await expect(page.getByRole('alert')).toContainText('パスワードが一致しません')
+  await expect(page.getByRole('alert')).toContainText('ログインできませんでした')
   await expect(page.getByRole('alert')).toBeFocused()
   await page.goto('/top')
   await expect(page).toHaveURL(/\/login(?:\?.*)?$/)
 })
 
-test('未登録のTOP・メニューとモーダル・CSRF・ログアウト', async ({ page, viewport }) => {
+test('未登録のTOP・メニューとモーダル・CSRF・ログアウト', async ({ page, request, viewport }) => {
+  // WebKit の cookies() では Lax が None と報告されるため、全エンジンで送信時の属性を検査する。
+  const loginForm = await request.get('/login', { maxRedirects: 0 })
+  expect(loginForm.status()).toBe(200)
+  const sessionHeader = loginForm.headersArray().find(header =>
+    header.name.toLowerCase() === 'set-cookie' && header.value.startsWith('JSESSIONID='))
+  const attributes = sessionHeader?.value.split(';').slice(1).map(value => value.trim().toLowerCase())
+  expect(attributes).toEqual(expect.arrayContaining(['httponly', 'samesite=lax', 'path=/']))
+  expect(attributes).not.toContain('secure')
   await login(page)
+  const session = (await page.context().cookies()).find(cookie => cookie.name === 'JSESSIONID')
+  expect(session && { httpOnly: session.httpOnly, secure: session.secure })
+    .toEqual({ httpOnly: true, secure: false })
+  const reload = await page.reload()
+  expect(reload?.status()).toBe(200)
+  expect(reload?.request().redirectedFrom()).toBeNull()
+  await expect(page).toHaveURL('/top')
   await expect(page.getByRole('alert')).toContainText('本日の健康情報が未登録です')
   await expect(page.locator('canvas#chart')).toHaveCount(0)
   await expect(page.getByText('健康情報が未登録です。', { exact: true })).toBeVisible()
@@ -384,7 +709,12 @@ test('未登録のTOP・メニューとモーダル・CSRF・ログアウト', a
   await expect(trigger).toBeFocused()
   await page.setViewportSize({ width: 640, height: 320 })
   const menu = await openMenu(page)
-  await expect(menu.getByRole('link')).toHaveCount(9)
+  await expect(menu.getByRole('link')).toHaveCount(14)
+  await expect(menu.getByRole('link', { name: '栄養管理', exact: true })).toHaveAttribute('href', '/nutrition')
+  await expect(menu.getByRole('link', { name: '栄養摂取目標設定' })).toHaveAttribute('href', '/nutrition/goals')
+  await expect(menu.getByRole('link', { name: '食事履歴' })).toHaveAttribute('href', '/meals')
+  await expect(menu.getByRole('link', { name: '食品検索' })).toHaveAttribute('href', '/foods')
+  await expect(menu.getByRole('link', { name: '運動・筋トレ' })).toHaveAttribute('href', '/workouts')
   for (const name of ['BMI', '標準体重', '基礎代謝量']) {
     const control = menu.getByRole('button', { name, exact: true })
     await control.click()
@@ -485,7 +815,7 @@ test('お知らせと計算の説明を画面内で開閉する', async ({ page 
 })
 
 test('キーボードでログインし、入力エラーを修正して登録・照会に進む', async ({ page }) => {
-  const { email, password } = await createAccount(page)
+  const { email, password } = await createDashboardUser(page)
   const tabTo = async (target: Locator) => {
     await expect(target).toBeVisible()
     for (let i = 0; i < 15; i++) {
@@ -518,7 +848,8 @@ test('キーボードでログインし、入力エラーを修正して登録�
   await page.keyboard.press('Enter')
   await tabTo(link(page, 'トップへ戻る'))
   await page.keyboard.press('Enter')
-  await tabTo(link(page, '過去の記録を見る'))
+  await tabTo(link(page, '健康情報を登録'))
+  await tabTo(link(page, 'すべて見る'))
   await page.keyboard.press('Enter')
   await tabTo(page.getByLabel('期間で検索'))
   await page.keyboard.press('ArrowRight')
@@ -598,23 +929,53 @@ test('入力エラー・確認から戻る・登録・グラフ・照会と本�
     await download(page, control, type)
   }
   await link(page, 'トップへ戻る').click()
-  await expect(page.locator('.ui-metric').getByText('65.000', { exact: true })).toBeVisible()
+  await expect(page.locator('.ui-metric').getByText('65.0', { exact: true })).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
   await expect(page.getByText('本日登録済み')).toBeVisible()
-  await expect(page.getByText('-5.000 kg', { exact: true })).toBeVisible()
+  await expect(page.getByText('-5.0 kg', { exact: true })).toBeVisible()
   await expectChart(page, 1)
   const point = page.locator('#chart-data [data-label]')
   await expect(point).toHaveAttribute('data-weight', '65.000')
   await expect(point).toHaveAttribute('data-bmi', '22.491')
   await expect(point).toHaveAttribute('data-standard-weight', '63.580')
+  await expect(page.getByText('初回の記録')).toBeVisible()
+  await expect(page.locator('.ui-recent tbody td:last-child')).toHaveText('—')
+  await expect(page.locator('#bmi-needle')).toHaveAttribute('transform', /^rotate\(-/)
+  await expect(link(page, '目標体重を変更')).toHaveAttribute('href', '/accountsetting/input')
+  for (const name of ['BMI', '標準体重']) {
+    const trigger = button(page, name + 'の説明')
+    await trigger.click()
+    await expect(page.getByRole('dialog', { name: name + 'について' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(trigger).toBeFocused()
+  }
   const legend = button(page, '体重')
-  await legend.press('Space')
+  await expect(legend).toHaveAttribute('aria-pressed', 'true')
+  await button(page, 'BMI').press('Space')
+  await button(page, 'ダークモード').click()
+  await expect(page.locator('body')).toHaveCSS('--color-brand', '#62dfc9')
+  await expect.poll(() => page.locator('#chart').evaluate((canvas: HTMLCanvasElement) => {
+    const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+    const bmi = getComputedStyle(canvas).getPropertyValue('--color-bmi').trim()
+    const rgb = Number.parseInt(bmi.slice(1), 16)
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i + 3] === 255 && (pixels[i]! << 16 | pixels[i + 1]! << 8 | pixels[i + 2]!) === rgb) return true
+    }
+    return false
+  })).toBe(true)
+  await expect(button(page, 'BMI')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('#chart-unit')).toBeEmpty()
+  await button(page, 'ダークモード').click()
+  await button(page, '標準体重').click()
+  await expect(button(page, '標準体重')).toHaveAttribute('aria-pressed', 'true')
+  await expect(button(page, 'BMI')).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.locator('#chart-unit')).toHaveText('（kg）')
   await expect(legend).toHaveAttribute('aria-pressed', 'false')
   await legend.press('Enter')
   await expect(legend).toHaveAttribute('aria-pressed', 'true')
   await page.locator('#chart-data summary').press('Enter')
   const table = page.getByRole('table', { name: 'グラフの記録' })
-  await expect(table.getByRole('cell')).toHaveText(['65.000', '22.491', '63.580'])
+  await expect(table.getByRole('cell')).toHaveText(['65.000', '22.491', '63.580', '未登録', '未登録', '未登録', '未登録', '未登録'])
   await page.locator('#chart-data summary').press('Space')
   await expect(table).toBeHidden()
   // resize 前の描画内容を成功と判定しないよう、canvas の実寸が変わるまで待つ。
@@ -653,6 +1014,98 @@ test('入力エラー・確認から戻る・登録・グラフ・照会と本�
   await expectLayout(page)
 })
 
+test('同じ日に一括登録した直近10件をTOPで確認できる', async ({ page }) => {
+  const id = await openBatchRegistration(page)
+  const weights = [66, 65.6, 65.2, 65.5, 65, 64.8, 65.2, 64.9, 64.9, 64.5]
+  await page.getByLabel('ファイルを選択').setInputFiles({
+    name: 'history.csv', mimeType: 'text/csv',
+    buffer: Buffer.from(weights.map(value => id + ',170,' + value + ',20,31,80').join('\r\n')),
+  })
+  await button(page, 'アップロード').click()
+  await expect(page.getByText('登録件数 10')).toBeVisible()
+  await button(page, '確 定').click()
+  await expect(page.getByRole('heading', { name: '健康情報一括登録完了' })).toBeVisible()
+  await page.goto('/top')
+  await expectChart(page, 10)
+  const latest = page.locator('#chart-data [data-weight]').last()
+  await expect(latest).toHaveAttribute('data-body-fat-percentage', '20.000')
+  await expect(latest).toHaveAttribute('data-muscle-mass', '31.000')
+  await expect(latest).toHaveAttribute('data-waist-circumference', '80.000')
+  await expect(latest).toHaveAttribute('data-body-fat-mass', '12.900')
+  await expect(latest).toHaveAttribute('data-lean-body-mass', '51.600')
+  if (test.info().project.name === 'chromium-desktop') {
+    const viewport = page.viewportSize()!
+    for (const width of [320, 375, 390, 430, 768, 1024, 1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: viewport.height })
+      // 軸だけがリサイズされた状態を見逃さないよう、右端まで体重の線が届くことを確認する。
+      await expect.poll(() => page.locator('#chart').evaluate((canvas: HTMLCanvasElement) => {
+        if (document.documentElement.scrollWidth > window.innerWidth) return false
+        if (!canvas.width || Math.abs(canvas.width - canvas.parentElement!.clientWidth) > 1) return false
+        const x = Math.floor(canvas.width * 0.85)
+        const pixels = canvas.getContext('2d')!.getImageData(x, 0, canvas.width - x, canvas.height).data
+        for (let i = 0; i < pixels.length; i += 4) {
+          if (pixels[i]! < 30 && pixels[i + 1]! > 90 && pixels[i + 3]! > 220) return true
+        }
+        return false
+      }), { message: `体重グラフの右端 ${width}px` }).toBe(true)
+      if (process.env.DASHBOARD_TOP_SCREENSHOTS === 'true') {
+        await page.screenshot({ path: `target/top/${width}.png`, fullPage: true })
+        await button(page, 'ダークモード').click()
+        await page.screenshot({ path: `target/top/${width}-dark.png`, fullPage: true, animations: 'disabled' })
+        await button(page, 'ダークモード').click()
+      }
+    }
+    await page.setViewportSize(viewport)
+  }
+  await expectLayout(page)
+  const rows = page.locator('.ui-recent tbody tr')
+  await expect(rows).toHaveCount(5)
+  await expect(rows.locator('b')).toHaveText(['64.5', '64.9', '64.9', '65.2', '64.8'])
+  await expect(rows.locator('.ui-change span:not([data-lucide])')).toHaveText(['-0.4', '0.0', '-0.3', '+0.4', '-0.2'])
+  await expect(page.locator('#weight-trend path[stroke]')).toHaveAttribute('d', /^M.*C/)
+  await expect(link(page, 'すべて見る')).toHaveAttribute('href', '/healthinforeference/index')
+  await expect(page.locator('header [aria-current=page]')).toHaveText('ホーム')
+  await expect(page.locator('#chart-data [data-weight]').last()).toHaveAttribute('data-weight', '64.500')
+  await button(page, '腹囲').click()
+  await expect(page.locator('#chart-unit')).toHaveText('（cm）')
+  await button(page, '体脂肪率').click()
+  await expect(page.locator('#chart-unit')).toHaveText('（%）')
+  await button(page, '標準体重').click()
+  await expectChart(page, 10)
+  await expect(button(page, '標準体重')).toHaveAttribute('aria-pressed', 'true')
+
+  const analysis = page.locator('#analysis')
+  await expect(analysis.getByText('1日', { exact: true })).toBeVisible()
+  await expect(analysis.locator('#daily-data [data-weight]')).toHaveCount(1)
+  await expect(analysis.locator('#daily-data [data-weight]')).toHaveAttribute('data-weight', '64.500')
+  await analysis.getByRole('link', { name: '7日間' }).click()
+  await expect(analysis.getByText('（登録率 14.3%）')).toBeVisible()
+  const metric = analysis.getByLabel('分析グラフの指標')
+  await metric.scrollIntoViewIfNeeded()
+  await expect(metric).toBeEnabled()
+  await button(page, '期間分析の7日移動平均を表示').press('Space')
+  await button(page, 'ダークモード').click()
+  await expect(button(page, '期間分析の7日移動平均を表示')).toHaveAttribute('aria-pressed', 'false')
+  await metric.selectOption('bmi')
+  await expect(analysis.getByRole('img', { name: 'BMIの推移' })).toBeVisible()
+  await metric.selectOption('difference')
+  await expect(analysis.getByRole('img', { name: '目標との差の推移' })).toBeVisible()
+  await metric.selectOption('weight')
+  await expect(button(page, '期間分析の目標体重を表示')).toHaveAttribute('aria-pressed', 'true')
+  await analysis.locator('summary').press('Enter')
+  await expect(analysis.locator('tbody [data-week]')).toHaveAttribute('data-week', '64.500')
+  await expectFits(page)
+  await analysis.getByLabel('開始日').fill('2024-02-29')
+  await analysis.getByLabel('終了日').fill('2024-02-29')
+  await button(page, '指定期間で表示').click()
+  await expect(analysis.getByText(/この期間に記録はありません/)).toBeVisible()
+  await expect(analysis.locator('canvas')).toHaveCount(0)
+  await analysis.getByLabel('終了日').fill('2024-02-28')
+  await button(page, '指定期間で表示').click()
+  await expect(analysis.getByRole('alert')).toContainText('366日以内')
+  await expectFits(page)
+})
+
 async function openBatchRegistration(page: Page) {
   await login(page)
   const menu = await openMenu(page)
@@ -664,6 +1117,8 @@ async function openBatchRegistration(page: Page) {
 }
 
 async function uploadBatch(page: Page, firstId: string, secondId: string) {
+  // POST 後のエラー表示は、入力時にエラーを解消する module の実行より先に現れる。
+  await page.waitForLoadState('domcontentloaded')
   await page.getByLabel('ファイルを選択').setInputFiles({
     name: 'batch.csv', mimeType: 'text/csv',
     buffer: Buffer.from(`${firstId},170,64\r\n${secondId},170,65`),
@@ -738,6 +1193,41 @@ test('本人のCSVを一括登録し、IDで絞り込んだ結果を照会・出
   await download(page, link(page, 'CSVダウンロード'), 'csv')
 })
 
+test('体組成の単票登録と目標変更後に前回差と増減両方向の達成状況を確認する', async ({ page }) => {
+  const { email, password } = await login(page)
+  async function measure(fat: string, muscle: string, waist: string) {
+    await page.goto('/healthinfo/input')
+    await page.locator('#height').fill('170')
+    await page.locator('#weight').fill('65')
+    await page.locator('#bodyFatPercentage').fill(fat)
+    await page.locator('#muscleMass').fill(muscle)
+    await page.locator('#waistCircumference').fill(waist)
+    await button(page, '確 認').click()
+    await button(page, '確 定').click()
+    await link(page, 'トップへ戻る').click()
+  }
+  await measure('21', '30', '82')
+  await link(page, '目標を設定').click()
+  await page.locator('#currentPassword').fill(password)
+  const changed = password.slice(0, 16) + 'Next1'
+  await page.locator('#password').fill(changed)
+  await page.locator('#goalBodyFatPercentage').fill('20')
+  await page.locator('#goalMuscleMass').fill('32')
+  await page.locator('#goalWaistCircumference').fill('78')
+  await button(page, '確 認').click()
+  await button(page, '確 定').click()
+  await expect(page).toHaveURL(/\/login\?updated=true$/)
+  await signIn(page, email, changed)
+  const rows = page.getByRole('region', { name: '体組成の最新値と目標' }).locator('tbody tr')
+  await expect(rows.nth(0).locator('td').last()).toHaveText('未達成')
+  await measure('19', '33', '80')
+  await expect(rows.nth(0).locator('td')).toHaveText(['19.000', '-2.000', '20.000', '1.000', '達成'])
+  await expect(rows.nth(1).locator('td')).toHaveText(['33.000', '3.000', '32.000', '-1.000', '達成'])
+  await expect(rows.nth(2).locator('td')).toHaveText(['80.000', '-2.000', '78.000', '-2.000', '未達成'])
+  await expect(rows.nth(3).locator('td').first()).toHaveText('12.350')
+  await expect(rows.nth(4).locator('td').first()).toHaveText('52.650')
+})
+
 test('設定変更と問い合わせのエラー修正・確認・完了', async ({ page, browser, baseURL }) => {
   const { email, password } = await login(page)
   const other = await browser.newPage({ baseURL })
@@ -795,7 +1285,7 @@ test('回復の再申請・受付・パスワード不一致・確認・完了',
   await link(page, 'パスワード再設定を申し込む').click()
   await page.getByLabel('メールアドレス').fill('recovery@example.test')
   await button(page, 'メール送信').click()
-  await expect(page.getByRole('heading', { name: 'アカウント回復の受付' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'パスワード再設定の受付' })).toBeVisible()
   await expectLayout(page)
 
   const recoveryLink = '/accountrecovery/edit/12?token=example-link'
@@ -822,4 +1312,23 @@ test('回復の再申請・受付・パスワード不一致・確認・完了',
   await expect(page).toHaveURL('/login')
   await expect(page.getByRole('alert')).toContainText('パスワードが更新されました')
   await expectLayout(page)
+})
+
+test('健康情報APIキーを本人が発行し、再表示せずに失効できる', async ({ page }) => {
+  const { password } = await login(page)
+  await page.goto('/accountsetting/input')
+  await link(page, '健康情報APIキーの管理').click()
+  await expect(page.locator('main code')).toHaveCount(0)
+  await page.getByLabel('現在のパスワード').fill(password)
+  await page.getByLabel('発行・再発行する').check()
+  await button(page, '選択した操作を実行').click()
+  await expect(page.locator('main code')).toBeVisible()
+  await expectLayout(page)
+  await link(page, 'キーの管理に戻る').click()
+  await expect(page.locator('main code')).toHaveCount(0)
+  await page.getByLabel('現在のパスワード').fill(password)
+  await page.getByLabel('失効させる').check()
+  await button(page, '選択した操作を実行').click()
+  await expect(page.getByText('APIキーを失効させました。')).toBeVisible()
+  await expect(page.locator('main code')).toHaveCount(0)
 })

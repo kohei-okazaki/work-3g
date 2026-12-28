@@ -18,12 +18,12 @@ import jp.co.ha.common.log.annotation.Mask;
 @Entity
 public class CompositeUser implements Serializable {
 
-    /** ユーザID。 */
-    @Mask
-    private Long seqUserId;
     /** Javaの直列化形式の互換性を判定するためのバージョン識別子。 */
     @Ignore
     private static final long serialVersionUID = 1L;
+    /** ユーザID。 */
+    @Mask
+    private Long seqUserId;
     /** パスワード */
     @Mask
     private String password;
@@ -36,9 +36,6 @@ public class CompositeUser implements Serializable {
     @Mask
     @Crypt
     private String mailAddress;
-    /** APIキー */
-    @Mask
-    private String apiKey;
     /** パスワード有効期限 */
     private LocalDate passwordExpire;
     /** 性別 */
@@ -50,6 +47,18 @@ public class CompositeUser implements Serializable {
     /** 目標体重 */
     @Mask
     private BigDecimal goalWeight;
+
+    /** 目標体脂肪率 */
+    @Mask
+    private BigDecimal goalBodyFatPercentage;
+
+    /** 目標筋肉量 */
+    @Mask
+    private BigDecimal goalMuscleMass;
+
+    /** 目標腹囲 */
+    @Mask
+    private BigDecimal goalWaistCircumference;
     /** 登録日時 */
     private LocalDateTime regDate;
     /** 更新日時 */
@@ -159,25 +168,6 @@ public class CompositeUser implements Serializable {
     }
 
     /**
-     * APIキーを返す
-     *
-     * @return ユーザのAPIキー
-     */
-    public String getApiKey() {
-        return apiKey;
-    }
-
-    /**
-     * APIキーを設定する
-     *
-     * @param apiKey
-     *     APIキー
-     */
-    public void setApiKey(String apiKey) {
-        this.apiKey = apiKey;
-    }
-
-    /**
      * パスワード有効期限を返す
      *
      * @return ユーザのパスワード有効期限
@@ -251,6 +241,65 @@ public class CompositeUser implements Serializable {
      */
     public void setGoalWeight(BigDecimal goalWeight) {
         this.goalWeight = goalWeight;
+    }
+
+    /**
+     * 目標体脂肪率を返す。
+     *
+     * @return 目標体脂肪率、未登録時はnull
+     */
+    public BigDecimal getGoalBodyFatPercentage() {
+        return goalBodyFatPercentage;
+    }
+
+    /**
+     * 目標体脂肪率を設定する。
+     *
+     * @param goalBodyFatPercentage
+     *     目標体脂肪率、未登録時はnull
+     */
+    public void setGoalBodyFatPercentage(BigDecimal goalBodyFatPercentage) {
+        this.goalBodyFatPercentage = goalBodyFatPercentage;
+    }
+
+
+    /**
+     * 目標筋肉量を返す。
+     *
+     * @return 目標筋肉量、未登録時はnull
+     */
+    public BigDecimal getGoalMuscleMass() {
+        return goalMuscleMass;
+    }
+
+    /**
+     * 目標筋肉量を設定する。
+     *
+     * @param goalMuscleMass
+     *     目標筋肉量、未登録時はnull
+     */
+    public void setGoalMuscleMass(BigDecimal goalMuscleMass) {
+        this.goalMuscleMass = goalMuscleMass;
+    }
+
+
+    /**
+     * 目標腹囲を返す。
+     *
+     * @return 目標腹囲、未登録時はnull
+     */
+    public BigDecimal getGoalWaistCircumference() {
+        return goalWaistCircumference;
+    }
+
+    /**
+     * 目標腹囲を設定する。
+     *
+     * @param goalWaistCircumference
+     *     目標腹囲、未登録時はnull
+     */
+    public void setGoalWaistCircumference(BigDecimal goalWaistCircumference) {
+        this.goalWaistCircumference = goalWaistCircumference;
     }
 
     /**

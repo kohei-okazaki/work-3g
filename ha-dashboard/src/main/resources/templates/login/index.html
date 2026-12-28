@@ -30,7 +30,7 @@
               <th:block th:if="${errorMessage != null}">
                 <div th:replace="~{layout/ui/components :: alert(${errorMessage}, true)}"></div>
               </th:block>
-              <th:block th:if="${accountUpdated}">
+              <th:block th:if="${dashboardUserUpdated}">
                 <div th:replace="~{layout/ui/components :: alert('ユーザの更新が正常に完了しました。新しいパスワードでログインしてください。', false)}"></div>
               </th:block>
               <th:block th:if="${isLogout}">
@@ -66,7 +66,7 @@
             </div>
             <div class="mt-4 border-t border-line pt-5 text-center">
               <p class="mb-3 text-sm text-muted">初めてご利用の方</p>
-              <a id="account-regist" class="ui-button ui-secondary w-full" th:href="@{/accountregist/input}">ユーザ作成 <span data-lucide="chevron-right"></span></a>
+              <a id="dashboard-user-regist" class="ui-button ui-secondary w-full" th:href="@{/accountregist/input}">ユーザ作成 <span data-lucide="chevron-right"></span></a>
             </div>
           </div>
         </section>

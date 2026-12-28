@@ -1,7 +1,6 @@
 package jp.co.ha.api.healthinfo.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -18,8 +17,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import jp.co.ha.api.ApiContract;
 import jp.co.ha.api.healthinfo.service.HealthInfoReferenceApiService;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoReferenceApiRequest;
+import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.DashboardUserResponse;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoReferenceApiResponse;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoReferenceApiResponse.HealthInfo;
 import jp.co.ha.common.validator.BeanValidator;
@@ -41,7 +42,7 @@ public class HealthInfoReferenceApiControllerTest {
     }
 
     /**
-     * URLの両IDとAPIキーを検証後に引き渡し、照会結果をJSONで返すことを確認する。
+     * URLの両IDとAPIキーを検証後に引き渡し、照会結果がOpenAPIの契約を満たすことを確認する。
      *
      * @throws Exception
      *     MVCリクエストまたはサービスの検証に失敗した場合
@@ -52,6 +53,7 @@ public class HealthInfoReferenceApiControllerTest {
         String apiKey = "a".repeat(64);
         doAnswer(invocation -> {
             HealthInfoReferenceApiResponse response = invocation.getArgument(1);
+            response.setDashboardUserResponse(new DashboardUserResponse(4L));
             HealthInfo info = new HealthInfo();
             info.setSeqHealthInfoId(17L);
             info.setWeight(new BigDecimal("64.5"));
@@ -59,11 +61,14 @@ public class HealthInfoReferenceApiControllerTest {
             return null;
         }).when(service).execute(any(), any());
 
-        mvc(service).perform(get("/api/4/healthinfo/17").header("Api-Key", apiKey))
+        String path = "/api/{seq_user_id}/healthinfo/{seq_health_info_id}";
+        mvc(service).perform(get(path, 4, 17).header("Api-Key", apiKey))
                 .andExpect(status().isOk())
+                .andExpect(new ApiContract().matches(path))
                 .andExpect(
                         content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.result").value("0"))
+                .andExpect(jsonPath("$.user.seq_user_id").value(4))
                 .andExpect(jsonPath("$.health_info.seq_health_info_id").value(17))
                 .andExpect(jsonPath("$.health_info.weight").value(64.5));
 

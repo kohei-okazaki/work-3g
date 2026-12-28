@@ -4,10 +4,8 @@
       <v-toolbar dark :color="options.color" dense flat>
         <v-toolbar-title class="white--text">{{ title }}</v-toolbar-title>
       </v-toolbar>
-      <br />
       <v-card-text v-show="!!message">{{ message }}</v-card-text>
-      <br />
-      <v-card-actions class="pt-0">
+      <v-card-actions>
         <v-spacer></v-spacer>
         <v-btn color="primary" @click="agree">{{ options.execMessage }}</v-btn>
       </v-card-actions>

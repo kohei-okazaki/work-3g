@@ -30,7 +30,7 @@ import jp.co.ha.common.util.StringUtil;
 public class BatchJobListener implements JobExecutionListener {
 
     /** ジョブの開始・終了と実行パラメータを記録するロガー */
-    private static final Logger LOG = LoggerFactory.getLogger(BatchJobListener.class);
+    private static final Logger logger = LoggerFactory.getLogger(BatchJobListener.class);
     /** ジョブ実行ID、ジョブ名、実行ステータスの出力書式 */
     private static final String MESSAGE_FORMAT = "id=%s, name=%s, status=%s";
     /** ジョブの終了結果と失敗時の例外を通知するコンポーネント */
@@ -60,7 +60,7 @@ public class BatchJobListener implements JobExecutionListener {
         for (JobParameter<?> parameter : jobExecution.getJobParameters().parameters()) {
             sj.add("{key=" + parameter.name() + ", val=" + parameter.value() + "}");
         }
-        LOG.debug(sj.toString());
+        logger.debug(sj.toString());
     }
 
     @Override
@@ -89,7 +89,7 @@ public class BatchJobListener implements JobExecutionListener {
         // Slackに通知
         slack.send(ContentType.BATCH, message);
         // ログ出力
-        LOG.debug("end JOB. message=%s".formatted(message));
+        logger.debug("end JOB. message=%s".formatted(message));
     }
 
     /**

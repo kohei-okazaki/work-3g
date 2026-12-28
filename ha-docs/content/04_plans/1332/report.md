@@ -106,7 +106,7 @@ Codex のトークン消費量は未計測。用途別メソッドから同名 X
 | ha-dashboard・ha-root | ユーザ情報・健康情報・問い合わせ・ジョブ履歴の結果参照を更新。画面側の認証と API の応答・ページ境界を確認。 |
 | ha-batch | 分析用 Reader・Processor の型、queryId、パージ先を更新。Step と再開時の読み取り範囲を確認。 |
 | ha-tools・ha-pom | [#1341 の検証記録](../1341/tasks.md) の期間に依頼された JUnit 用 static import の規約変更と既知指摘一覧の整理を含む。解析条件の差を考慮し、今回の検証では設定を変更していない。 |
-| ha-docs・開発規約 | [検索仕様](../../03_design/共通データ検索仕様.md) と DB 開発規約を照合。親 Issue の構成例にある mapper.custom は独立した責務が残らないため新設せず、#1345・#1344 の配置方針に統一。 |
+| ha-docs・開発規約 | [検索仕様](../../03_design/00_共通仕様/共通データ検索仕様.md) と DB 開発規約を照合。親 Issue の構成例にある mapper.custom は独立した責務が残らないため新設せず、#1345・#1344 の配置方針に統一。 |
 
 ## 品質検証
 
@@ -181,7 +181,7 @@ mvn -B -ntp -f ha-pom/pom.xml -pl :ha-api -am test -P local -Dgroups=integration
 - テストによる確認範囲は通常 53 → 60 件、専用 MySQL 6 → 15 件。個別の効果として [#1335](../1335/tasks.md) では同じ 4,887 行に対して NULL・バインド順の 2 テストを追加し、実行済みが 800 → 811 行に増えた。現在の ha-db の通常テストで未実行の 1 クラスは `HealthInfoCountCondition`。専用 MySQL の `distinguishesOptionalFiltersFromRequiredOwnership` が ID の組み合わせ 5 通りを検証する。
 - ha-common、ha-business、ha-root は行カバレッジがわずかに低下した。すべてのモジュールで既存 POM の下限を満たし、新たな除外はない。SpotBugs の検出数は ha-batch の 2 件減少により全体で 115 → 113 件。新規指摘は 0 件。
 - [SQL 契約テスト](../../../../ha-db/src/test/java/jp/co/ha/db/mapper/) 54 件で公開操作・動的条件・列・バインド順・生成キー・ソートの許可列を確認。構成 2 件と Aspect 4 件を合わせて ha-db の標準 60 件。テストコードだけが参照する SQL は検出されなかった。
-- [専用 MySQL](../../../../ha-db/src/test/java/jp/co/ha/db/mapper/MapperMySqlTest.java) では CRUD、空条件、所有者、論理・物理削除、同順位とページ境界、外部結合、集計、採番値を確認した。[業務層の永続化](../../../../ha-business/src/test/java/jp/co/ha/business/component/MySqlPersistenceIntegrationTest.java) と [回復処理](../../../../ha-business/src/test/java/jp/co/ha/business/recovery/AccountRecoveryPersistenceTest.java) でマイグレーション、ロック、トランザクションを確認した。
+- [専用 MySQL](../../../../ha-db/src/test/java/jp/co/ha/db/mapper/MapperMySqlTest.java) では CRUD、空条件、所有者、論理・物理削除、同順位とページ境界、外部結合、集計、採番値を確認した。[業務層の永続化](../../../../ha-business/src/test/java/jp/co/ha/business/component/MySqlPersistenceIntegrationTest.java) と [回復処理](../../../../ha-business/src/test/java/jp/co/ha/business/recovery/DashboardUserRecoveryPersistenceTest.java) でマイグレーション、ロック、トランザクションを確認した。
 - 4 アプリの ApplicationStartupTest、管理 API の RootPagedApiTest、認証・認可と回復処理、ha-batch の 64 件（HealthInfoReaderTest 7 件を含む）が成功。[一般 API 契約テスト](../../../../ha-api/src/test/java/jp/co/ha/api/healthinfo/controller/HealthInfoOpenApiIntegrationTest.java) も成功。既存 OpenAPI 定義・Flyway マイグレーションに差分なし。
 
 ## 完了判定と引き継ぎ

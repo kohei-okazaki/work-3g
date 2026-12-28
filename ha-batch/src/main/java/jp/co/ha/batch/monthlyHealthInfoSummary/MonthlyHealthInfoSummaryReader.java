@@ -29,7 +29,7 @@ import jp.co.ha.db.mapper.HealthInfoMapper;
 public class MonthlyHealthInfoSummaryReader extends MyBatisPagingItemReader<HealthInfo> {
 
     /** 月次集計の基準日と抽出期間を記録するロガー */
-    private static final Logger LOG = LoggerFactory
+    private static final Logger logger = LoggerFactory
             .getLogger(MonthlyHealthInfoSummaryReader.class);
 
     /**
@@ -50,14 +50,14 @@ public class MonthlyHealthInfoSummaryReader extends MyBatisPagingItemReader<Heal
         String date = StringUtil.isEmpty(targetDate)
                 ? DateTimeUtil.toString(DateTimeUtil.getSysDate(), YYYYMM_NOSEP)
                 : targetDate;
-        LOG.debug("targetDate=%s".formatted(date));
+        logger.debug("targetDate=%s".formatted(date));
 
         int year = Integer.parseInt(date.substring(0, 4));
         int month = Integer.parseInt(date.substring(4));
         LocalDateTime from = LocalDateTime.of(year, month, 1, 0, 0, 0);
         LocalDateTime to = LocalDateTime.of(year, month,
                 DateTimeUtil.getLastDayOfMonth(from), 23, 59, 59);
-        LOG.debug("from=%s, to=%s".formatted(from, to));
+        logger.debug("from=%s, to=%s".formatted(from, to));
 
         // SqlSessionFactory設定
         setSqlSessionFactory(sqlSessionFactory);

@@ -1,7 +1,6 @@
 package jp.co.ha.api.exception;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -15,9 +14,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.support.ResourceBundleMessageSource;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
@@ -31,6 +32,7 @@ import jp.co.ha.api.healthinfo.service.HealthInfoRegistApiService;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.slack.SlackApiComponent.ContentType;
+import jp.co.ha.business.exception.ApiErrorCode;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.BaseErrorCode;
 import jp.co.ha.common.exception.CommonErrorCode;
@@ -70,7 +72,10 @@ public class RestApiExceptionHandlerTest {
     void preservesKnownErrorCodeAndNotifiesSlack() {
         ApiException failure = new ApiException(CommonErrorCode.VALIDATE_ERROR,
                 "入力値が不正です");
-        var result = handler().handleException(failure);
+        var response = handler().handleException(failure);
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        var result = response.getBody();
+        assertNotNull(result);
 
         String code = CommonErrorCode.VALIDATE_ERROR.getOuterErrorCode();
         assertEquals(ResultType.FAILURE, result.getResultType());
@@ -125,25 +130,35 @@ public class RestApiExceptionHandlerTest {
      *     MVCリクエストの実行に失敗した場合
      */
     @ParameterizedTest
-    @ValueSource(strings = { "", "{", "{\"height\":\"invalid\",\"weight\":60}" })
+    @ValueSource(strings = { "", "{", "{\"height\":\"invalid\",\"weight\":60}",
+            "{\"height\":true,\"weight\":60}", "{\"height\":170,\"weight\":[]}",
+            "{\"height\":{},\"weight\":60}" })
     void rejectsUnreadableBody(String body) throws Exception {
         assertError(register(body), "CE0002", "予期せぬエラーが発生しました");
         verifyNoInteractions(healthInfoRegistApiService);
     }
 
     /**
-     * 体重の明示的なnullと空文字が必須エラーとなり登録されないことを確認する。
+     * 計測値の欠落と、数値変換後に負数や指数表記になる入力を区別して登録前に拒否する。
      *
      * @param body
-     *     体重を設定していない登録要求
+     *     登録要求のJSON
+     * @param detail
+     *     違反した項目とその値を示すエラー詳細
      * @throws Exception
      *     MVCリクエストの実行に失敗した場合
      */
     @ParameterizedTest
-    @ValueSource(strings = { "{\"height\":170,\"weight\":null}",
-            "{\"height\":170,\"weight\":\"\"}" })
-    void rejectsMissingWeight(String body) throws Exception {
-        assertError(register(body), "CW0017", "weightが未設定です weight=");
+    @CsvSource(delimiter = '|', textBlock = """
+            {"height":null,"weight":65}      | heightが未設定です height=
+            {"height":170,"weight":null}     | weightが未設定です weight=
+            {"height":170,"weight":""}       | weightが未設定です weight=
+            {"height":170,"weight":"   "}    | weightが未設定です weight=
+            {"height":-1,"weight":65}        | heightが数値でありません height=-1
+            {"height":170,"weight":0.0000001}| weightが数値でありません weight=1E-7
+            """)
+    void rejectsInvalidMeasurements(String body, String detail) throws Exception {
+        assertError(register(body), "CW0017", detail);
         verifyNoInteractions(healthInfoRegistApiService);
     }
 
@@ -158,6 +173,27 @@ public class RestApiExceptionHandlerTest {
         assertError(mvc().perform(get("/api/4/healthinfo/17")), "CE0002",
                 "予期せぬエラーが発生しました");
         verifyNoInteractions(healthInfoReferenceApiService);
+    }
+
+    /**
+     * 利用判定で拒否された場合は登録・照会を実行せず、判定時のエラーを返す。
+     *
+     * @throws Exception
+     *     MVCリクエストの実行またはサービス呼び出しの検証に失敗した場合
+     */
+    @Test
+    void stopsBeforeExecutionWhenAccessDenied() throws Exception {
+        String detail = "このユーザはAPIを実行できません。seq_user_id=4";
+        doThrow(new ApiException(ApiErrorCode.API_EXEC_ERROR, detail))
+                .when(healthInfoRegistApiService).checkRequest(any());
+        doThrow(new ApiException(ApiErrorCode.API_EXEC_ERROR, detail))
+                .when(healthInfoReferenceApiService).checkRequest(any());
+
+        assertError(register("{\"height\":170,\"weight\":60}"), "AE0018", detail);
+        assertError(mvc().perform(get("/api/4/healthinfo/17").header("Api-Key", "a".repeat(64))),
+                "AE0018", detail);
+        verify(healthInfoRegistApiService, never()).execute(any(), any());
+        verify(healthInfoReferenceApiService, never()).execute(any(), any());
     }
 
     /**
@@ -186,7 +222,10 @@ public class RestApiExceptionHandlerTest {
         BaseErrorCode code = mock(BaseErrorCode.class);
         when(code.getLogLevel()).thenReturn(LogLevel.INFO);
         when(code.getOuterErrorCode()).thenReturn("TEST01");
-        var result = handler().handleException(new ApiException(code, "テスト用の詳細"));
+        var response = handler().handleException(new ApiException(code, "テスト用の詳細"));
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        var result = response.getBody();
+        assertNotNull(result);
         assertEquals(ResultType.FAILURE, result.getResultType());
         assertEquals("TEST01", result.getErrorInfo().getOuterErrorCode());
         assertEquals("テスト用の詳細", result.getErrorInfo().getDetail());

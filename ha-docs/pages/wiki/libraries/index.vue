@@ -1,19 +1,9 @@
 <template>
   <div>
-    <v-row>
-      <v-col sm="12">
-        <AppBreadCrumbs :items="breadcrumbs" />
-      </v-col>
-    </v-row>
-    <v-row>
-      <v-col sm="12">
-        <AppContentsTitle :title="breadcrumbs[breadcrumbs.length - 1].text" />
-      </v-col>
-    </v-row>
     <v-row align="center">
       <v-col sm="12">
         <v-card>
-          <v-card-title class="text-subtitle-1">ライブラリ一覧</v-card-title>
+          <h2>ライブラリ一覧</h2>
           <v-card-text>
             <p class="mb-4">
               各プロジェクトが直接利用、または依存定義・実行設定で明示している主要ライブラリを記載しています。推移依存は除外しています。
@@ -50,35 +40,35 @@
                     <div>{{ lib.description }}</div>
                   </td>
                   <td>
-                    <v-icon v-if="lib.projects.includes('dashboard')" color="green">mdi-check</v-icon>
+                    <v-icon v-if="lib.projects.includes('dashboard')" color="success">mdi-check</v-icon>
                     <div v-else></div>
                   </td>
                   <td>
-                    <v-icon v-if="lib.projects.includes('api')" color="green">mdi-check</v-icon>
+                    <v-icon v-if="lib.projects.includes('api')" color="success">mdi-check</v-icon>
                     <div v-else></div>
                   </td>
                   <td>
-                    <v-icon v-if="lib.projects.includes('batch')" color="green">mdi-check</v-icon>
+                    <v-icon v-if="lib.projects.includes('batch')" color="success">mdi-check</v-icon>
                     <div v-else></div>
                   </td>
                   <td>
-                    <v-icon v-if="lib.projects.includes('calc_api')" color="green">mdi-check</v-icon>
+                    <v-icon v-if="lib.projects.includes('calc_api')" color="success">mdi-check</v-icon>
                     <div v-else></div>
                   </td>
                   <td>
-                    <v-icon v-if="lib.projects.includes('root api')" color="green">mdi-check</v-icon>
+                    <v-icon v-if="lib.projects.includes('root api')" color="success">mdi-check</v-icon>
                     <div v-else></div>
                   </td>
                   <td>
-                    <v-icon v-if="lib.projects.includes('root front')" color="green">mdi-check</v-icon>
+                    <v-icon v-if="lib.projects.includes('root front')" color="success">mdi-check</v-icon>
                     <div v-else></div>
                   </td>
                   <td>
-                    <v-icon v-if="lib.projects.includes('track api')" color="green">mdi-check</v-icon>
+                    <v-icon v-if="lib.projects.includes('track api')" color="success">mdi-check</v-icon>
                     <div v-else></div>
                   </td>
                   <td>
-                    <v-icon v-if="lib.projects.includes('docs')" color="green">mdi-check</v-icon>
+                    <v-icon v-if="lib.projects.includes('docs')" color="success">mdi-check</v-icon>
                     <div v-else></div>
                   </td>
                 </tr>
@@ -91,35 +81,9 @@
   </div>
 </template>
 <script>
-import AppBreadCrumbs from "~/components/AppBreadCrumbs.vue";
-import AppContentsTitle from "~/components/AppContentsTitle.vue";
-
 export default {
-  // Wikiのレイアウトを適用
-  layout: "wikiLayout",
-  components: {
-    AppBreadCrumbs,
-    AppContentsTitle,
-  },
   data: function () {
     return {
-      breadcrumbs: [
-        {
-          text: "Top",
-          disabled: false,
-          href: "/",
-        },
-        {
-          text: "Wiki",
-          disabled: false,
-          href: "/wiki",
-        },
-        {
-          text: "ライブラリ一覧",
-          disabled: true,
-          href: "/wiki/libraries",
-        },
-      ],
       libraryList: [
         {
           name: "Spring Boot",
@@ -354,5 +318,3 @@ export default {
   },
 };
 </script>
-
-<style scoped></style>

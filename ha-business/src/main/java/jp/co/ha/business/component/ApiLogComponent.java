@@ -1,5 +1,6 @@
 package jp.co.ha.business.component;
 
+import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
 import java.net.URI;
 import java.util.UUID;
 
@@ -258,7 +259,10 @@ public class ApiLogComponent {
 
         String body = null;
         if (request != null && (HttpMethod.POST == method || HttpMethod.PUT == method)) {
-            body = jsonReader.read(request);
+            // 登録リクエストの測定値をSQSやAPI_LOGへ転記しない。
+            body = request instanceof HealthInfoRegistApiRequest
+                    ? jsonReader.read(java.util.Collections.singletonMap("transaction_id", transactionId))
+                    : jsonReader.read(request);
         }
 
         Integer httpStatus = null;

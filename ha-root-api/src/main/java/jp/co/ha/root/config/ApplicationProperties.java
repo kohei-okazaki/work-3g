@@ -15,7 +15,7 @@ import org.springframework.validation.annotation.Validated;
  *     お知らせ一覧の1ページあたりの件数
  * @param notePage
  *     メモ一覧の1ページあたりの件数
- * @param accountPage
+ * @param dashboardUserPage
  *     アプリ利用者一覧の1ページあたりの件数
  * @param apiPage
  *     APIログ一覧の1ページあたりの件数
@@ -33,7 +33,7 @@ public record ApplicationProperties(
         @Name("url") @NotNull String frontUrl,
         @Name("news.page") @NotNull Integer newsPage,
         @Name("note.page") @NotNull Integer notePage,
-        @Name("account.page") @NotNull Integer accountPage,
+        @Name("account.page") @NotNull Integer dashboardUserPage,
         @Name("api.page") @NotNull Integer apiPage,
         @Name("healthinfo.page") @NotNull Integer healthinfoPage,
         @Name("inquiry.page") @NotNull Integer inquiryPage,

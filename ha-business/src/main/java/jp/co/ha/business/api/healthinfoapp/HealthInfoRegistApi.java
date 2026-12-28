@@ -27,7 +27,7 @@ public class HealthInfoRegistApi
      *     HTTPメッセージ変換が設定されたビルダー
      */
     public HealthInfoRegistApi(RestClient.Builder restClientBuilder) {
-        super(restClientBuilder);
+        super(restClientBuilder, false);
     }
 
     @Override

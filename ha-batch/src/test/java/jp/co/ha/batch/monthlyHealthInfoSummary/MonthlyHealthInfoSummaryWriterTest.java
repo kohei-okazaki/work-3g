@@ -1,7 +1,6 @@
 package jp.co.ha.batch.monthlyHealthInfoSummary;
 
 import static org.assertj.core.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.io.File;
@@ -41,7 +40,8 @@ public class MonthlyHealthInfoSummaryWriterTest {
     /** データが 0 件の場合にも出力する CSV の列名と順序 */
     private static final String EXPECTED_HEADER = String.join(",",
             "seqUserId", "height", "weight", "bmi", "standardWeight",
-            "healthInfoRegDate", "seqBmiRangeMtId", "regDate", "updateDate")
+            "healthInfoRegDate", "seqBmiRangeMtId", "regDate", "updateDate",
+            "bodyFatPercentage", "muscleMass", "waistCircumference")
             + System.lineSeparator();
 
     /** CSV と圧縮ファイルの出力および削除を確認する一時ディレクトリ */
@@ -139,7 +139,7 @@ public class MonthlyHealthInfoSummaryWriterTest {
         verify(s3).putFile(eq(EXPECTED_S3_KEY), any(File.class));
         verifyNoInteractions(slack);
         assertThat(Files.readAllLines(tempDir.resolve(TARGET_DATE + ".csv")))
-                .containsExactly(EXPECTED_HEADER.stripTrailing(), "17,,,,,,,,");
+                .containsExactly(EXPECTED_HEADER.stripTrailing(), "17,,,,,,,,,,,");
         assertThat(tempDir.resolve(TARGET_DATE + ".csv.gz")).isNotEmptyFile();
         assertThat(writer.afterStep(step)).isEqualTo(ExitStatus.COMPLETED);
     }

@@ -168,3 +168,18 @@ class ExcelReaderTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "シートが存在しません"):
                 utils.read_rows(str(self.path), "MISSING")
             load.return_value.close.assert_called_once_with()
+
+
+class TableDefinitionTest(unittest.TestCase):
+    def test_food_import_columns_match_ddl(self):
+        db = DB_DIR.parents[1] / "ha-docs" / "db"
+        rows = utils.read_rows(str(db / "DB.xlsx"), const.DDL_SHEET_NAME, True)
+        columns = [(row[7], row[6]) for row in rows if row[1] == "FOOD_IMPORT_HISTORY"]
+        ddl = (db / "ddl" / "FOOD_IMPORT_HISTORY.sql").read_text(encoding="utf-8")
+        definitions = [
+            (line.split()[0], line.split(" COMMENT '")[1].split("'")[0])
+            for line in ddl.splitlines()
+            if " COMMENT '" in line
+        ]
+        self.assertTrue(columns)
+        self.assertEqual(definitions, columns)

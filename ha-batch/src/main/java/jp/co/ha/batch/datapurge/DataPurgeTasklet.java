@@ -26,7 +26,7 @@ import jp.co.ha.db.mapper.DashboardUserInfoMapper;
 public class DataPurgeTasklet implements Tasklet {
 
     /** 削除対象テーブルと保存年数を記録するロガー */
-    private static final Logger LOG = LoggerFactory.getLogger(DataPurgeTasklet.class);
+    private static final Logger logger = LoggerFactory.getLogger(DataPurgeTasklet.class);
     /** 削除対象テーブルとテーブルごとの保存年数の設定 */
     private final BatchProperties batchProperties;
     /** 期限切れのユーザ情報を削除するマッパー */
@@ -56,7 +56,7 @@ public class DataPurgeTasklet implements Tasklet {
             throws Exception {
 
         for (DataPurge data : batchProperties.getDataPurgeList()) {
-            LOG.debug("table_name=%s, expired=%s".formatted(data.getTableName(),
+            logger.debug("table_name=%s, expired=%s".formatted(data.getTableName(),
                     data.getExpired()));
 
             String tableKey = data.getTableName();

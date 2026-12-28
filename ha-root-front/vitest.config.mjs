@@ -33,9 +33,6 @@ export default defineConfig({
                 debug: false,
                 telemetry: false,
                 runtimeConfig: { public: { apiBaseURL } },
-                vite: {
-                  define: { "process.env.api_base_url": JSON.stringify(apiBaseURL) },
-                },
               },
             },
           },

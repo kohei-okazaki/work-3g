@@ -8,6 +8,7 @@ case $1 in
 esac
 export APP_ENV=local
 for module in "${modules[@]}"; do
+  verification_start "$module"
   cd "$root/$module"
   run "$module-ruff" python -m ruff check --no-fix --no-cache .
   run "$module-format" python -m ruff format --check --no-cache .
@@ -20,4 +21,5 @@ for module in "${modules[@]}"; do
   run "$module-tests" python -m coverage run "${tests[@]}"
   run "$module-coverage" python -m coverage report
   run "$module-xml" python -m coverage xml
+  verification_finish 0
 done

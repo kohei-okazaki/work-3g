@@ -17,14 +17,14 @@ import jp.co.ha.common.log.LoggerFactory;
 public class BaseDbTest {
 
     /** DBテストの開始と終了を記録するロガー */
-    private static final Logger LOG = LoggerFactory.getLogger(BaseDbTest.class);
+    private static final Logger logger = LoggerFactory.getLogger(BaseDbTest.class);
 
     /**
      * 各DBテストの開始をデバッグログに記録する。
      */
     @BeforeEach
     public void before() {
-        LOG.debug("BaseDbTest#before");
+        logger.debug("BaseDbTest#before");
     }
 
     /**
@@ -32,6 +32,6 @@ public class BaseDbTest {
      */
     @AfterEach
     public void after() {
-        LOG.debug("BaseDbTest#after");
+        logger.debug("BaseDbTest#after");
     }
 }

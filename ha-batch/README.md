@@ -1,15 +1,75 @@
 # ha-batch
 
+dev の単発起動には最新の `batch_run_command` を使います。[内部疎通](../ha-infra/terraform/REFERENCE.md#cloud-map-の内部疎通)で 3 個の SG、両 API の監視と Track の署名付き登録を確認します。ALB 切替前に実行中のジョブを終了し、配布済みの Batch タグを維持します。
+
 ## 概要
 健康管理アプリのバッチプロジェクト
 
 ## 実装とテストの入口
 
-[各ジョブ](src/main/java/jp/co/ha/batch/) の Step 設定、Reader、Processor、Writer をたどる。[健康情報の Writer](src/main/java/jp/co/ha/batch/healthInfoFileRegist/HealthInfoFileRegistWriter.java) は利用者ごとの認証情報を取得し、共有の HTTP クライアントで送信する。チャンクとジョブ管理は Batch が担当する。
+[各ジョブ](src/main/java/jp/co/ha/batch/) の Step 設定、Reader、Processor、Writer をたどる。[健康情報の Writer](src/main/java/jp/co/ha/batch/healthInfoFileRegist/HealthInfoFileRegistWriter.java) は明細ごとに登録専用の一時キーを発行し、共有の HTTP クライアントで送信する。チャンクとジョブ管理は Batch が担当する。
 
 配置と依存の検査は [BatchArchitectureTest](src/test/java/jp/co/ha/batch/BatchArchitectureTest.java) で行う。[Java の検証手順](../ha-docs/verification.md) を参照する。
 
+健康情報ファイル登録の対象は一般利用者。Writer は [HealthApiKeyService](../ha-business/src/main/java/jp/co/ha/business/healthinfo/service/HealthApiKeyService.java) で未削除の利用者に紐づくキーを発行する。
+
+## 栄養情報JobSet と分析出力
+
+ルートから WSL で起動する。各シェルの引数は実在する処理対象日（YYYYMMDD）1個。例は2026年12月22日分。取込と日次分析は独立している。
+
+```bash
+bash ha-batch/docker/nutrition_jobset.sh 20261222
+bash ha-batch/docker/daily_analysis_jobset.sh 20261222
+```
+
+- [栄養情報JobSet](../ha-docs/content/03_design/03_batch/設計書_3.11.栄養情報JobSet.md) は `nutritionImportBatchJob` だけを実行する。
+- [日次分析](../ha-docs/content/03_design/03_batch/設計書_3.5.日次データ分析連携JobSet.md) は健康情報、ユーザ、API 通信ログ、バッチ実行ログ、食品の順。異常終了で後続を止める。シェルの多重起動時は終了コード50。
+- [食品の出力](../ha-docs/content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md)だけを再送するには `bash ha-batch/docker/nutrition_export.sh 20261222`。`nutritionExportBatchJob` が同一時点の4表を抽出し、原本未配置日にも `analysis/20261222/` 直下の食品4表を gzip CSV で出力・照合する。過去日を指定しても使うのは現在の食品マスタ。未登録・転送失敗は異常終了する。
+- dev は [Scheduler](../ha-infra/terraform/README.md#食品成分表の自動取込) が 01:00 に取込、03:00 に [日次5ジョブ](src/main/java/jp/co/ha/batch/analysis/DailyAnalysisJobSetConfig.java) を起動する。いずれも日本時間の予定日の前日分。
+
+## 栄養情報取込バッチ
+
+[Compose と S3](../ha-tools/docker/README.md#栄養情報の原本を-s3-に配置する) を準備し、DB に V1.0.17 まで適用する。単独起動・再実行は `bash ha-batch/docker/nutrition_import.sh 20261222`。JobSet と重ねて実行すると再取込になる。
+
+`aws.s3.backet` の `foods/import/20261222/20260327-mxt_kagsei-mext-000029402_02.xlsx` を参照する。未配置は `NO_INPUT` で正常終了し、取込履歴・マスタを変更しない。一覧・取得の失敗は異常終了。承認済み原本の SHA-256、形式と整合性を検証する。同じ内容でも毎回、実行中の一意制約で排他し、4表を単一取引で全件削除・登録・照合する。失敗時は既存の4表を維持し、履歴を別取引で記録する。
+
+[要件と取込仕様](../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md) ・ [結果の照合と復旧](../ha-docs/food-import.md)
+
+[合成ブックでの結合テスト](src/test/java/jp/co/ha/batch/nutrition/NutritionImportMySqlTest.java)は Docker 上の専用 MySQL で動く。開発 DB と AWS は使用しない。
+
+```bash
+mvn -f ha-pom/pom.xml -pl :ha-batch -am test -P local -Dgroups=integration -Dha.mysql.integration=true
+```
+
+起動判定と分析側の読取は Python 3.11 以上で確認できる。起動シェルの試験は WSL で実行し、Compose は代替コマンドに置き換える。
+
+```bash
+python3 -B ha-batch/src/test/shell/test_nutrition_jobset.py
+python3 -B -m unittest discover -s ha-infra/terraform/02_analytics
+```
+
+## 食品成分表の検算
+
+[FoodTableParser](src/main/java/jp/co/ha/batch/nutrition/FoodTableParser.java) は[文部科学省の本表第2章](../ha-docs/content/03_design/00_共通仕様/食品成分表の取込仕様.md)の取得済みストリーム を受け取る。原本をそのまま渡し、解析後の入力の解放はパーサーが行う。[取込ジョブ](../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md)は同じ原本のバイト列をチェックサム照合と解析に使う。
+
+標準の Java 検証では[合成 Excel](src/test/java/jp/co/ha/batch/nutrition/FoodTableParserTest.java)だけを使う。実ファイルの[件数・代表値の検算](src/test/java/jp/co/ha/batch/nutrition/FoodTableOriginalIT.java)は、2026年3月27日訂正分をリポジトリ外に手動で保存し、ルートから次のコマンドで実行する。入力には保存し直していないファイルの絶対パスを指定する。AWS と DB は不要。
+
+```bash
+mvn -f ha-pom/pom.xml -pl :ha-batch -am -Dtest=FoodTableOriginalIT -Dsurefire.failIfNoSpecifiedTests=false "-Dfood.table.path=$HOME/Downloads/20260327-mxt_kagsei-mext-000029402_02.xlsx" -DargLine=-Xmx128m test
+```
+
+公開と終了値までの[原本検証](src/test/java/jp/co/ha/batch/nutrition/NutritionImportOriginalIT.java)では、現在のコードで JAR を作成し、専用 MySQL とループバック上の模擬 S3 に接続する。下記のファイルパスは試験サーバーの応答用で、バッチ本体はキーを指定して HTTP で取得する。初回と同じ原本の再取込、未配置、取込からの自動出力がないこと、別プロセスでの圧縮 CSV 4種の出力を検査する。
+
+```bash
+mvn -f ha-pom/pom.xml -pl :ha-batch -am package -DskipTests
+mvn -f ha-pom/pom.xml -pl :ha-batch -am test -Dtest=NutritionImportOriginalIT -Dsurefire.failIfNoSpecifiedTests=false "-Dfood.table.path=$HOME/Downloads/20260327-mxt_kagsei-mext-000029402_02.xlsx"
+```
+
+この試験では模擬 S3 に出力した4表を [分析側の読取処理](../ha-infra/terraform/02_analytics/nutrition.py)にも渡す。Python 3.11 以上を使い、`python3` 以外の実行名なら Maven の引数に `-Dfood.analysis.python=python` などを追加する。
+
 ## バッチ一覧
+- [栄養情報JobSet と分析出力](#栄養情報jobset-と分析出力)では、取込と日次5本目の食品4表の連携を別々に実行する。
+- [栄養情報取込バッチ](#栄養情報取込バッチ)（docker/nutrition_import.sh）は、食品成分表を検証して4表を全件更新する。
 - ヘルスチェックAPIバッチ：docker/health_check.sh
     - 概要：APIサーバ起動しているかをチェックするAPIを呼び出すバッチ
 - 健康情報ファイル登録バッチ：docker/health_info_file_regist.sh
@@ -43,7 +103,7 @@
 全ジョブの実行履歴を`BATCH_*`テーブルへ保存する。
 シェルの`common.sh`で生成した`run.id`は文字列のジョブパラメータとして
 `BATCH_JOB_EXECUTION_PARAMS`の`PARAMETER_NAME = 'run.id'`に保存される。
-Slack通知の`id`は、そのパラメータに紐づく`JOB_EXECUTION_ID`となる。
+栄養情報取込では同じ実行 ID を `FOOD_IMPORT_HISTORY.JOB_EXECUTION_ID` に保存し、Slack を呼ばず起動元に結果を返す。栄養情報ファイル連携も通知は起動元に任せ、実行 ID と取込 ID で出力試行を追跡する。その他のジョブではSlack通知の`id`は、そのパラメータに紐づく`JOB_EXECUTION_ID`となる。
 
 既存環境では、新しいバッチを実行する前に
 `V1.0.3__spring_batch_6_job_instance_sequence.sql`をFlywayで適用する。
