@@ -1,47 +1,49 @@
 package jp.co.ha.business.food.service;
 
+import static jp.co.ha.business.food.FoodSelectionException.Reason.FOOD_CHANGED;
 import static jp.co.ha.business.food.FoodSelectionException.Reason.INVALID;
-import static jp.co.ha.business.food.FoodSelectionException.Reason.NOT_PUBLISHED;
-import static jp.co.ha.business.food.FoodSelectionException.Reason.VERSION_CHANGED;
+import static jp.co.ha.business.food.FoodSelectionException.Reason.NO_MASTER;
 
 import java.math.BigDecimal;
-import java.math.MathContext;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.text.Normalizer;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import jp.co.ha.business.food.FoodSelectionException;
-import jp.co.ha.business.food.dto.FoodCatalog;
 import jp.co.ha.business.food.dto.FoodCatalog.Definitions;
 import jp.co.ha.business.food.dto.FoodCatalog.Food;
 import jp.co.ha.business.food.dto.FoodCatalog.Item;
 import jp.co.ha.business.food.dto.FoodCatalog.Nutrient;
 import jp.co.ha.business.food.dto.FoodCatalog.Page;
 import jp.co.ha.business.food.dto.FoodCatalog.Serving;
-import jp.co.ha.business.food.dto.FoodDetail;
+import jp.co.ha.business.food.dto.FoodCatalog;
+import jp.co.ha.db.dto.FoodCitation;
 import jp.co.ha.db.dto.FoodNutrient;
-import jp.co.ha.db.dto.FoodVersionInfo;
 import jp.co.ha.db.entity.FoodCategoryMt;
 import jp.co.ha.db.entity.FoodMt;
 import jp.co.ha.db.mapper.FoodCategoryMtMapper;
 import jp.co.ha.db.mapper.FoodMtMapper;
 import jp.co.ha.db.mapper.FoodNutritionMtMapper;
-import jp.co.ha.db.mapper.FoodVersionMapper;
 import jp.co.ha.db.mapper.NutrientMtMapper;
 
 /**
- * 新規選択で使う現在の公開版と、履歴に保存した版の照会を区別する。<br>
- * 最初に公開済みの版IDを確定し、切替と重なっても同じ版の食品と成分を返す。
+ * 新規選択で使う現在のマスタを照会する。<br>
+ * 一貫性読み取りで食品と成分を同じ時点から取得する。
  *
  * @version 1.0.0
  */
 @Service
-@Transactional(readOnly = true)
+@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 public class FoodReferenceService {
 
     /** 食品単位の表示件数 */
@@ -54,18 +56,14 @@ public class FoodReferenceService {
     private final FoodCategoryMtMapper foodCategoryMtMapper;
     /** 成分定義の照会 */
     private final NutrientMtMapper nutrientMtMapper;
-    /** 出典と公開先の確認 */
-    private final FoodVersionMapper foodVersionMapper;
-    /** 版内の食品 */
+    /** マスタの食品 */
     private final FoodMtMapper foodMtMapper;
     /** 成分定義と基準値 */
     private final FoodNutritionMtMapper foodNutritionMtMapper;
 
     /**
-     * 公開済みの版を照会する Mapper を受け取る。
+     * 食品マスタを照会する Mapper を受け取る。
      *
-     * @param foodVersionMapper
-     *     版の参照
      * @param foodMtMapper
      *     食品の参照
      * @param foodNutritionMtMapper
@@ -75,59 +73,43 @@ public class FoodReferenceService {
      * @param nutrientMtMapper
      *     成分定義の参照
      */
-    FoodReferenceService(FoodVersionMapper foodVersionMapper, FoodMtMapper foodMtMapper,
+    FoodReferenceService(FoodMtMapper foodMtMapper,
             FoodNutritionMtMapper foodNutritionMtMapper, FoodCategoryMtMapper foodCategoryMtMapper,
             NutrientMtMapper nutrientMtMapper) {
         this.foodCategoryMtMapper = foodCategoryMtMapper;
         this.nutrientMtMapper = nutrientMtMapper;
-        this.foodVersionMapper = foodVersionMapper;
         this.foodMtMapper = foodMtMapper;
         this.foodNutritionMtMapper = foodNutritionMtMapper;
     }
 
     /**
-     * 現在の公開版で食品を照会する。
+     * 現在のマスタで食品を照会する。
      *
      * @param foodNo
      *     食品番号
-     * @return 未公開・未収録なら空
+     * @return 未登録・未収録なら空
      */
-    public Optional<FoodDetail> findCurrent(String foodNo) {
-        return find(null, foodNo);
+    public Optional<Serving> findCurrent(String foodNo) {
+        var source = foodCategoryMtMapper.findSource();
+        return source == null ? Optional.empty() : servingAt(source, foodNo, BigDecimal.valueOf(100));
     }
 
     /**
-     * 以前の公開版を含め、指定した成功版に固定して照会する。
-     *
-     * @param versionId
-     *     保存版ID
-     * @param foodNo
-     *     食品番号
-     * @return 公開実績なし・未収録なら空
-     */
-    public Optional<FoodDetail> findAtVersion(long versionId, String foodNo) {
-        return find(versionId, foodNo);
-    }
-
-    /**
-     * 現在の公開版と分類をまとめて取得する。
+     * 現在のマスタと分類をまとめて取得する。
      *
      * @return 食品分類の選択肢
      */
     public FoodCatalog catalog() {
-        return catalog(current(null));
+        return catalog(current());
     }
 
     /**
-     * 公開版の栄養素の名称・単位・精度を取得する。
+     * マスタの栄養素の名称・単位・精度を取得する。
      *
-     * @param versionId
-     *     確認する版。省略時は現在の公開版
      * @return 成分定義
      */
-    public Definitions definitions(Long versionId) {
-        var version = current(versionId);
-        return new Definitions(version, nutrientMtMapper.findByVersion(version.versionId()));
+    public Definitions definitions() {
+        return new Definitions(current(), nutrientMtMapper.findAll());
     }
 
     /**
@@ -139,14 +121,12 @@ public class FoodReferenceService {
      *     食品群コード。条件なしならnull
      * @param page
      *     0始まりのページ番号
-     * @param versionId
-     *     検索開始時の公開版。先頭ページだけ省略可
-     * @return 版、分類、食品と主成分、後続の有無
+     * @return 出典、分類、食品と主成分、後続の有無
      * @throws FoodSelectionException
-     *     条件不正、未公開または版変更の場合
+     *     条件不正、マスタ未登録の場合
      */
-    public Page search(String name, String category, int page, Long versionId) {
-        if (page < 0 || (page > 0 && versionId == null)) {
+    public Page search(String name, String category, int page) {
+        if (page < 0) {
             throw new FoodSelectionException(INVALID);
         }
         String term = null;
@@ -157,45 +137,63 @@ public class FoodReferenceService {
                 throw new FoodSelectionException(INVALID);
             }
         }
-        var catalog = catalog(current(versionId));
+        var catalog = catalog();
         var groups = groups(catalog);
         if (category != null && !groups.containsKey(category)) {
             throw new FoodSelectionException(INVALID);
         }
-        long id = catalog.version().versionId();
-        var rows = foodMtMapper.search(id, term, category, (long) page * PAGE_SIZE, PAGE_SIZE + 1);
+        var rows = foodMtMapper.search(term, category, (long) page * PAGE_SIZE, PAGE_SIZE + 1);
         if (rows.isEmpty()) {
             return new Page(catalog, List.of(), page, false);
         }
         var foods = rows.stream().limit(PAGE_SIZE).toList();
         var numbers = foods.stream().map(FoodMt::foodNo).toList();
-        var values = foodNutritionMtMapper.findSummary(id, numbers, SUMMARY_CODES).stream()
+        var values = foodNutritionMtMapper.findSummary(numbers, SUMMARY_CODES).stream()
                 .collect(Collectors.groupingBy(FoodNutrient::foodNo));
-        var items = foods.stream().map(row -> new Item(food(row, groups),
+        var items = foods.stream().map(row -> new Item(food(row, groups, null),
                 values.getOrDefault(row.foodNo(), List.of()).stream()
                         .map(value -> nutrient(value, row.baseWeightG(), row.baseWeightG())).toList())).toList();
         return new Page(catalog, items, page, rows.size() > PAGE_SIZE);
     }
 
     /**
-     * 版の変更や廃止を検出し、可食部の指定重量で全成分を換算する。
+     * 可食部の指定重量で全成分を換算する。
      *
      * @param foodNo
      *     5桁の食品番号
-     * @param versionId
-     *     選択した版
      * @param weightG
      *     可食部の重量（g）
-     * @return 同じ版・表示順の基準値と未丸めの換算値
+     * @return 同じ表示順の基準値と未丸めの換算値
      * @throws FoodSelectionException
-     *     重量・選択が不正、未公開または版変更の場合
+     *     重量・選択が不正、マスタ未登録の場合
      */
-    public Serving serving(String foodNo, Long versionId, BigDecimal weightG) {
-        if (foodNo == null || !foodNo.matches("[0-9]{5}") || versionId == null
-                || !validWeight(weightG)) {
+    public Serving serving(String foodNo, BigDecimal weightG) {
+        if (foodNo == null || !foodNo.matches("[0-9]{5}") || !validWeight(weightG)) {
             throw new FoodSelectionException(INVALID);
         }
-        return servingAt(current(versionId), foodNo, weightG).orElseThrow(() -> new FoodSelectionException(INVALID));
+        return servingAt(current(), foodNo, weightG).orElseThrow(() -> new FoodSelectionException(INVALID));
+    }
+
+    /**
+     * 新規選択した食品を再取得し、内容の変更や廃止を検出する。
+     *
+     * @param foodNo
+     *     食品番号
+     * @param selectionHash
+     *     選択時の照合値
+     * @param weightG
+     *     可食部重量
+     * @return 確認した食品の換算結果
+     * @throws FoodSelectionException
+     *     再確認が必要な場合
+     */
+    public Serving selected(String foodNo, String selectionHash, BigDecimal weightG) {
+        if (foodNo == null || !foodNo.matches("[0-9]{5}") || !validWeight(weightG)) {
+            throw new FoodSelectionException(INVALID);
+        }
+        return servingAt(current(), foodNo, weightG)
+                .filter(item -> item.food().selectionHash().equals(selectionHash))
+                .orElseThrow(() -> new FoodSelectionException(FOOD_CHANGED));
     }
 
     /**
@@ -211,67 +209,61 @@ public class FoodReferenceService {
     }
 
     /**
-     * 食事の所属と参照版を確定した後、その版の食品を同じ規則で換算する。
+     * 現在の食品を指定重量で換算する。
      *
-     * @param version
-     *     公開版または履歴の保存版
+     * @param source
+     *     出典
      * @param foodNo
      *     食品番号
      * @param weightG
      *     検証済みの可食部重量
-     * @return 指定版に存在しない場合は空
+     * @return マスタに存在しない場合は空
      */
-    Optional<Serving> servingAt(FoodVersionInfo version, String foodNo, BigDecimal weightG) {
-        var row = foodMtMapper.findReleased(version.versionId(), foodNo);
+    Optional<Serving> servingAt(FoodCitation source, String foodNo, BigDecimal weightG) {
+        var row = foodMtMapper.findByFoodNo(foodNo);
         if (row == null) {
             return Optional.empty();
         }
-        var values = foodNutritionMtMapper.findReleased(version.versionId(), foodNo);
+        var values = foodNutritionMtMapper.findByFoodNo(foodNo);
         var base = row.baseWeightG();
-        return Optional.of(new Serving(version, food(row, groups(catalog(version))), row.refuseRate(), row.remarks(), weightG,
+        var groups = groups(catalog(source));
+        String hash = selectionHash(source, row, groups.get(row.categoryCode()), values);
+        return Optional.of(new Serving(source, food(row, groups, hash), row.refuseRate(), row.remarks(), weightG,
                 values.stream().map(value -> nutrient(value, base, base)).toList(),
                 values.stream().map(value -> nutrient(value, weightG, base)).toList()));
     }
 
     /**
-     * 新規選択では古い公開実績にフォールバックしない。
+     * マスタと同じトランザクションで出典を取得する。
      *
-     * @param expected
-     *     選択時の版。初回はnull
-     * @return 現在の公開版
+     * @return 出典
      * @throws FoodSelectionException
-     *     版が不正、未公開または切替済みの場合
+     *     未取込の場合
      */
-    FoodVersionInfo current(Long expected) {
-        if (expected != null && expected <= 0) {
-            throw new FoodSelectionException(INVALID);
+    FoodCitation current() {
+        var source = foodCategoryMtMapper.findSource();
+        if (source == null) {
+            throw new FoodSelectionException(NO_MASTER);
         }
-        var version = foodVersionMapper.findReleased(null);
-        if (version == null) {
-            throw new FoodSelectionException(NOT_PUBLISHED);
-        }
-        if (expected != null && !expected.equals(version.versionId())) {
-            throw new FoodSelectionException(VERSION_CHANGED);
-        }
-        return version;
+        return source;
     }
 
     /**
-     * 呼び出しの途中で公開先が変わっても確定済みの版を使う。
+     * 出典と食品群をまとめる。
      *
-     * @param version
-     *     対象版
-     * @return 版と分類
+     * @param source
+     *     出典
+     * @return 出典と分類
      */
-    private FoodCatalog catalog(FoodVersionInfo version) {
-        return new FoodCatalog(version, foodCategoryMtMapper.findByVersion(version.versionId()));
+    private FoodCatalog catalog(FoodCitation source) {
+        return new FoodCatalog(source, foodCategoryMtMapper.findAll());
     }
 
     /**
-     * 公開版の食品群コードと名称を対応付ける。
+     * マスタの食品群コードと名称を対応付ける。
      *
      * @param catalog
-     *     版と分類
+     *     出典と分類
      * @return 食品群コード別の名称
      */
     private Map<String, String> groups(FoodCatalog catalog) {
@@ -287,10 +279,12 @@ public class FoodReferenceService {
      * @param groups
      *     食品群コード別の名称
      * @return 分類名を含む食品
+     * @param selectionHash
+     *     詳細確認時の照合値。検索一覧では null
      */
-    private Food food(FoodMt row, Map<String, String> groups) {
+    private Food food(FoodMt row, Map<String, String> groups, String selectionHash) {
         return new Food(row.foodNo(), row.foodName(), row.categoryCode(), groups.get(row.categoryCode()),
-                row.cookingState(), row.baseWeightG(), row.versionId());
+                row.cookingState(), row.baseWeightG(), selectionHash);
     }
 
     /**
@@ -305,28 +299,56 @@ public class FoodReferenceService {
      * @return 未丸めの値と単位・状態
      */
     private Nutrient nutrient(FoodNutrient row, BigDecimal weight, BigDecimal base) {
-        BigDecimal amount = row.amount();
-        if (amount != null && weight.compareTo(base) != 0) {
-            // 可食部100 gでは有限小数のまま保持し、異なる基準重量で循環する場合に限り精度を制限する。
-            amount = amount.multiply(weight).divide(base, MathContext.DECIMAL128);
-        }
         return new Nutrient(row.nutrientCode(), row.nutrientName(), row.unit(), row.displayScale(),
-                amount, row.valueStatus(), row.noteMark(), row.energyUsed());
+                row.amount(), row.valueStatus(), row.noteMark(), row.energyUsed(), row.amount(),
+                row.rawValue(), row.displayOrder()).atWeight(weight, base);
     }
 
     /**
-     * 指定版がない場合だけ公開先から版を決定する。
+     * 番号単位で、表示情報・基準値と出典から照合値を作る。同じ原本の再取込では変わらない。
      *
-     * @param versionId
-     *     版ID。通常検索は未指定
-     * @param foodNo
-     *     食品番号
-     * @return 版・食品が見つからない場合は空
+     * @param source
+     *     出典
+     * @param row
+     *     食品
+     * @param category
+     *     食品群名
+     * @param values
+     *     表示順の全成分
+     * @return 内容の SHA-256
+     * @throws IllegalStateException
+     *     実行環境で SHA-256 を利用できない場合
      */
-    private Optional<FoodDetail> find(Long versionId, String foodNo) {
-        return Optional.ofNullable(foodVersionMapper.findReleased(versionId))
-                .flatMap(version -> Optional.ofNullable(foodMtMapper.findReleased(version.versionId(), foodNo))
-                        .map(food -> new FoodDetail(version, food,
-                                foodNutritionMtMapper.findReleased(version.versionId(), foodNo))));
+    private String selectionHash(FoodCitation source, FoodMt row, String category, List<FoodNutrient> values) {
+        var data = new StringBuilder();
+        append(data, source.edition(), source.updatedOn(), source.correctionDate(), source.correctionNo(),
+                source.citation(), source.sourceUrl(), row.foodNo(), row.foodName(), row.categoryCode(), category,
+                row.cookingState(), row.baseWeightG(), row.refuseRate(), row.remarks());
+        for (var value : values) {
+            append(data, value.nutrientCode(), value.nutrientName(), value.unit(), value.displayScale(),
+                    value.displayOrder(), value.amount(), value.rawValue(), value.valueStatus(),
+                    value.noteMark(), value.energyUsed());
+        }
+        try {
+            var digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(data.toString().getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * 空文字・未記載や文字列の境界を区別する。
+     *
+     * @param data
+     *     連結先
+     * @param fields
+     *     順序を固定した照合項目
+     */
+    private void append(StringBuilder data, Object... fields) {
+        for (Object field : fields) {
+            String value = field == null ? "" : field.toString();
+            data.append(field == null ? -1 : value.length()).append(':').append(value);
+        }
     }
 }

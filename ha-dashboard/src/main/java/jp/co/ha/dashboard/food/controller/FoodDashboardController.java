@@ -15,7 +15,7 @@ import jp.co.ha.dashboard.food.service.FoodDashboardService;
 import jp.co.ha.dashboard.view.DashboardView;
 
 /**
- * ログイン中の利用者に公開版の食品検索・詳細を提供する。
+ * ログイン中の利用者に現在の食品検索・詳細を提供する。
  *
  * @version 1.0.0
  */
@@ -37,10 +37,10 @@ public class FoodDashboardController implements BaseWebController {
     }
 
     /**
-     * 先頭または同じ版の続きから食品を検索する。
+     * 指定したページの食品を検索する。
      *
      * @param params
-     *     検索条件、ページ、版
+     *     検索条件、ページ
      * @param model
      *     表示項目
      * @return 検索画面
@@ -57,7 +57,7 @@ public class FoodDashboardController implements BaseWebController {
      * @param foodNo
      *     食品番号
      * @param params
-     *     版と戻り先の検索条件
+     *     戻り先の検索条件
      * @param model
      *     表示項目
      * @return 詳細画面
@@ -75,7 +75,7 @@ public class FoodDashboardController implements BaseWebController {
      * @param foodNo
      *     食品番号
      * @param params
-     *     可食部の重量、版と戻り先の検索条件
+     *     可食部の重量、戻り先の検索条件
      * @param model
      *     表示項目
      * @return 詳細画面

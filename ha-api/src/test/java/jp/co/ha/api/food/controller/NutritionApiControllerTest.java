@@ -35,10 +35,9 @@ import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.db.dto.DailyMealCount;
 import jp.co.ha.db.dto.DailyNutrientSum;
 import jp.co.ha.db.dto.DashboardUserRecoveryInfo;
-import jp.co.ha.db.dto.FoodVersionInfo;
+import jp.co.ha.db.dto.FoodCitation;
 import jp.co.ha.db.entity.NutritionGoal;
 import jp.co.ha.db.mapper.DashboardUserInfoMapper;
-import jp.co.ha.db.mapper.FoodVersionMapper;
 import jp.co.ha.db.mapper.MealDetailMapper;
 import jp.co.ha.db.mapper.MealNutritionMapper;
 import jp.co.ha.db.mapper.NutritionGoalMapper;
@@ -71,12 +70,10 @@ public class NutritionApiControllerTest {
     private final DashboardUserInfoMapper users = mock(DashboardUserInfoMapper.class);
     /** 目標履歴 */
     private final NutritionGoalMapper goals = mock(NutritionGoalMapper.class);
-    /** 版と明細数 */
+    /** 出典と明細数 */
     private final MealDetailMapper items = mock(MealDetailMapper.class);
     /** 確定済みの小計 */
     private final MealNutritionMapper values = mock(MealNutritionMapper.class);
-    /** 出典 */
-    private final FoodVersionMapper versions = mock(FoodVersionMapper.class);
     /** 障害通知 */
     private final SlackApiComponent slack = mock(SlackApiComponent.class);
     /** 入出力の契約 */
@@ -95,7 +92,7 @@ public class NutritionApiControllerTest {
         contract = new ApiContract();
         var food = new FoodApiSupport(accessService);
         var service = instantiateClass(getResolvableConstructor(NutritionService.class),
-                users, goals, items, values, versions);
+                users, goals, items, values);
         var messages = new ResourceBundleMessageSource();
         messages.setBasename("commonErrorCode");
         var common = new RestApiExceptionHandler(messages, slack);
@@ -122,7 +119,7 @@ public class NutritionApiControllerTest {
     }
 
     /**
-     * うるう月の欠測日、摂取量と目標の比較、版の開示範囲を検証する。
+     * うるう月の欠測日、摂取量と目標の比較、出典の開示範囲を検証する。
      *
      * @throws Exception
      *     要求処理の失敗
@@ -130,13 +127,13 @@ public class NutritionApiControllerTest {
     @Test
     void returnsSummaryFromSavedAmounts() throws Exception {
         var from = DAY.withDayOfMonth(1);
-        when(items.countByDateAndVersion(7, from, DAY)).thenReturn(List.of(new DailyMealCount(DAY, 5, 1)));
+        when(items.countByDate(7, from, DAY)).thenReturn(List.of(new DailyMealCount(DAY, 1)));
         when(values.sumByDateAndStatus(7, from, DAY)).thenReturn(List.of(
                 new DailyNutrientSum(DAY, "ENERC_KCAL", "熱量", "kcal", 0, "VALUE", 1, BigDecimal.valueOf(1500))));
         when(goals.findEffective(7, from, DAY)).thenReturn(List.of(
                 new NutritionGoal(7, DAY, BigDecimal.valueOf(2000), null, null, null)));
-        when(versions.findReleased(5L)).thenReturn(new FoodVersionInfo(5L, 1L, "試験版", "2024-01", DAY, null, 1,
-                "試験", "https://example.invalid", "test", null, 1L, "ARCHIVED", DAY.atStartOfDay()));
+        when(items.findSources(7, from, DAY)).thenReturn(List.of(
+                new FoodCitation("試験版", DAY, null, 1, "試験", "https://example.invalid")));
         mvc.perform(get(SUMMARY, 7).header("Api-Key", KEY).param("period", "MONTH").param("date", DAY.toString()))
                 .andExpect(status().isOk()).andExpect(contract.matches(SUMMARY))
                 .andExpect(jsonPath("$.data.from").value("2024-02-01"))
@@ -199,7 +196,7 @@ public class NutritionApiControllerTest {
                     .andExpect(jsonPath("$.error.code").value("CW0017"));
         }
         verify(accessService, times(3)).checkNutritionUse(8L, KEY);
-        verifyNoInteractions(users, goals, items, values, versions, slack);
+        verifyNoInteractions(users, goals, items, values, slack);
     }
 
     /**
@@ -226,7 +223,7 @@ public class NutritionApiControllerTest {
             mvc.perform(put(GOALS, 7).header("Api-Key", KEY).contentType(MediaType.APPLICATION_JSON).content(body))
                     .andExpect(status().isBadRequest()).andExpect(contract.matches(GOALS));
         }
-        verifyNoInteractions(goals, items, values, versions, slack);
+        verifyNoInteractions(goals, items, values, slack);
     }
 
     /**

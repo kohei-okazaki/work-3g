@@ -44,25 +44,25 @@ public final class NutritionExportWriter {
     }
 
     /**
-     * 同じ版の全件を固定した列順で出力する。
+     * 同一時点の全件を固定した列順で出力する。
      *
      * @param rows
-     *     公開済みの食品マスタ4表
+     *     現在の食品マスタ4表
      * @return 1ファイル以上を作成または上書きした場合は true
      * @throws IOException
      *     転送失敗または照合不一致の場合
      */
     boolean publish(FoodChunk rows) throws IOException {
-        csv("food_category", "version_id,category_code,category_name", rows.categories(),
-                c -> new Object[] { c.versionId(), c.categoryCode(), c.categoryName() });
-        csv("food", "version_id,food_no,index_no,category_code,food_name,cooking_state,base_weight_g,refuse_rate,remarks",
-                rows.foods(), f -> new Object[] { f.versionId(), f.foodNo(), f.indexNo(), f.categoryCode(),
+        csv("food_category", "category_code,category_name", rows.categories(),
+                c -> new Object[] { c.categoryCode(), c.categoryName() });
+        csv("food", "food_no,index_no,category_code,food_name,cooking_state,base_weight_g,refuse_rate,remarks",
+                rows.foods(), f -> new Object[] { f.foodNo(), f.indexNo(), f.categoryCode(),
                         f.foodName(), f.cookingState(), f.baseWeightG(), f.refuseRate(), f.remarks() });
-        csv("nutrient", "version_id,nutrient_code,nutrient_name,unit,display_scale,display_order",
-                rows.nutrients(), n -> new Object[] { n.versionId(), n.nutrientCode(), n.nutrientName(),
+        csv("nutrient", "nutrient_code,nutrient_name,unit,display_scale,display_order",
+                rows.nutrients(), n -> new Object[] { n.nutrientCode(), n.nutrientName(),
                         n.unit(), n.displayScale(), n.displayOrder() });
-        csv("food_nutrition", "version_id,food_no,nutrient_code,amount,value_status,raw_value,note_mark,energy_used",
-                rows.values(), v -> new Object[] { v.versionId(), v.foodNo(), v.nutrientCode(), v.amount(),
+        csv("food_nutrition", "food_no,nutrient_code,amount,value_status,raw_value,note_mark,energy_used",
+                rows.values(), v -> new Object[] { v.foodNo(), v.nutrientCode(), v.amount(),
                         v.valueStatus(), v.rawValue(), v.noteMark(), v.energyUsed() });
         return csvChanged;
     }

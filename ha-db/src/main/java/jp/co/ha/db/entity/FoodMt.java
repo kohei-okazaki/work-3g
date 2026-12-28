@@ -3,10 +3,8 @@ package jp.co.ha.db.entity;
 import java.math.BigDecimal;
 
 /**
- * 版内の食品と可食部基準、原文の注記を保持する。
+ * 食品と可食部基準、原文の注記を保持する。
  *
- * @param versionId
- *     成分表版ID
  * @param foodNo
  *     先頭ゼロを含む食品番号
  * @param categoryCode
@@ -28,7 +26,7 @@ import java.math.BigDecimal;
  * @version 1.0.0
  */
 public record FoodMt(
-        Long versionId, String foodNo, String categoryCode, String indexNo, String foodName,
+        String foodNo, String categoryCode, String indexNo, String foodName,
         String searchName, String cookingState, BigDecimal baseWeightG, int refuseRate,
         String remarks) {
 }

@@ -20,7 +20,7 @@ import jp.co.ha.common.web.api.ApiConnectInfo;
 
 /**
  * 食品分類一覧取得API<br>
- * 食品の検索条件に使える公開中の食品分類を一覧で返す。
+ * 食品の検索条件に使える現在の食品分類を一覧で返す。
  *
  * @version 1.0.0
  */

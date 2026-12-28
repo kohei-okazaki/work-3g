@@ -3,7 +3,7 @@ package jp.co.ha.business.food.dto;
 import java.util.Map;
 
 /**
- * 承認済みの原表から得た公開判定用の期待値。新版ごとに呼び出し側で切り替える。
+ * 承認済み原表の件数と分布の期待値。
  *
  * @param categoryCounts
  *     群コード別の食品数

@@ -15,7 +15,7 @@ import jp.co.ha.db.entity.FavoriteFood;
 public interface FavoriteFoodMapper {
 
     /**
-     * 登録済みの場合は登録時の版と日時を維持する。
+     * 登録済みの場合は登録時の食品名と日時を維持する。
      *
      * @param favorite
      *     よく利用する食品
@@ -27,16 +27,13 @@ public interface FavoriteFoodMapper {
      *
      * @param seqUserId
      *     認証済みの一般利用者ID
-     * @param versionId
-     *     食品成分表の版ID
      * @param offset
      *     先頭からの件数
      * @param limit
      *     取得上限
      * @return 取得結果
      */
-    List<FavoriteFoodItem> findPage(@Param("seqUserId") long seqUserId, @Param("versionId") long versionId,
-            @Param("offset") long offset, @Param("limit") int limit);
+    List<FavoriteFoodItem> findPage(@Param("seqUserId") long seqUserId, @Param("offset") long offset, @Param("limit") int limit);
 
     /**
      * 該当する本人の登録だけ解除する。

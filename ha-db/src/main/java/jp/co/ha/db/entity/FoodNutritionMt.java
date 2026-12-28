@@ -5,8 +5,6 @@ import java.math.BigDecimal;
 /**
  * 食品と成分の一組について、数値化できない原表記も保持する。
  *
- * @param versionId
- *     成分表版ID
  * @param foodNo
  *     先頭ゼロを含む食品番号
  * @param nutrientCode
@@ -24,6 +22,6 @@ import java.math.BigDecimal;
  * @version 1.0.0
  */
 public record FoodNutritionMt(
-        Long versionId, String foodNo, String nutrientCode, BigDecimal amount, String rawValue,
+        String foodNo, String nutrientCode, BigDecimal amount, String rawValue,
         String valueStatus, String noteMark, boolean energyUsed) {
 }

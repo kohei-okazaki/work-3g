@@ -59,17 +59,16 @@ public class FoodReferenceApiService
      */
     public void validateInput(FoodReferenceApiRequest request,
             MultiValueMap<String, String> query) {
-        foodApiSupport.validateQuery(query, Set.of("version_id"));
-        request.setVersionId(foodApiSupport.version(query));
+        foodApiSupport.validateQuery(query, Set.of());
     }
 
     @Override
     public void execute(FoodReferenceApiRequest request,
             FoodReferenceApiResponse response) {
-        var serving = foodReferenceService.serving(request.getFoodNo(), request.getVersionId(),
+        var serving = foodReferenceService.serving(request.getFoodNo(),
                 BigDecimal.valueOf(100));
         response.setData(new FoodDetail(
-                foodApiSupport.source(serving.version(), false), serving.food(),
+                foodApiSupport.source(serving.source(), false), serving.food(),
                 serving.refuseRate(), serving.remarks(), serving.baseNutrients()));
     }
 }

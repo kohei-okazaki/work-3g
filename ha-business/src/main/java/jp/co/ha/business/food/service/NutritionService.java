@@ -7,6 +7,7 @@ import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import jp.co.ha.business.food.FoodSelectionException;
@@ -17,7 +18,6 @@ import jp.co.ha.business.food.dto.NutritionTargets;
 import jp.co.ha.business.food.dto.NutritionTargets.Goals;
 import jp.co.ha.db.entity.NutritionGoal;
 import jp.co.ha.db.mapper.DashboardUserInfoMapper;
-import jp.co.ha.db.mapper.FoodVersionMapper;
 import jp.co.ha.db.mapper.MealDetailMapper;
 import jp.co.ha.db.mapper.MealNutritionMapper;
 import jp.co.ha.db.mapper.NutritionGoalMapper;
@@ -28,7 +28,7 @@ import jp.co.ha.db.mapper.NutritionGoalMapper;
  * @version 1.0.0
  */
 @Service
-@Transactional(readOnly = true)
+@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 public class NutritionService {
 
     /** 食事日と目標の適用日を切り替える時間帯 */
@@ -37,12 +37,10 @@ public class NutritionService {
     private final DashboardUserInfoMapper dashboardUserInfoMapper;
     /** 適用目標の履歴 */
     private final NutritionGoalMapper nutritionGoalMapper;
-    /** 記録日の明細と版 */
+    /** 記録日の明細と出典 */
     private final MealDetailMapper mealDetailMapper;
     /** 登録時の成分別小計 */
     private final MealNutritionMapper mealNutritionMapper;
-    /** 登録時の版の出典 */
-    private final FoodVersionMapper foodVersionMapper;
 
     /**
      * 所有者、目標、食事、出典の操作を受け取る。
@@ -55,16 +53,13 @@ public class NutritionService {
      *     食事明細
      * @param mealNutritionMapper
      *     保存成分
-     * @param foodVersionMapper
-     *     参照版
      */
     NutritionService(DashboardUserInfoMapper dashboardUserInfoMapper, NutritionGoalMapper nutritionGoalMapper,
-            MealDetailMapper mealDetailMapper, MealNutritionMapper mealNutritionMapper, FoodVersionMapper foodVersionMapper) {
+            MealDetailMapper mealDetailMapper, MealNutritionMapper mealNutritionMapper) {
         this.dashboardUserInfoMapper = dashboardUserInfoMapper;
         this.nutritionGoalMapper = nutritionGoalMapper;
         this.mealDetailMapper = mealDetailMapper;
         this.mealNutritionMapper = mealNutritionMapper;
-        this.foodVersionMapper = foodVersionMapper;
     }
 
     /**
@@ -101,7 +96,7 @@ public class NutritionService {
      * @throws FoodSelectionException
      *     所有者、目標の範囲または小数桁が無効な場合
      */
-    @Transactional
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
     public NutritionTargets saveGoals(long seqUserId, Goals goals) {
         if (seqUserId <= 0 || goals == null || !validAmount(goals.energyKcal(), 0)
                 || !validAmount(goals.proteinG(), 1) || !validAmount(goals.fatG(), 1)
@@ -124,7 +119,7 @@ public class NutritionService {
      *     集計単位
      * @param date
      *     期間の起点日
-     * @return 登録時の成分と参照版を使った集計
+     * @return 登録時の成分と出典を使った集計
      * @throws FoodSelectionException
      *     所有者、集計単位または日付が無効な場合
      */
@@ -145,11 +140,10 @@ public class NutritionService {
         };
         var today = LocalDate.now(TOKYO);
         var to = end.isAfter(today) ? today : end;
-        var counts = mealDetailMapper.countByDateAndVersion(seqUserId, from, to);
+        var counts = mealDetailMapper.countByDate(seqUserId, from, to);
         var rows = mealNutritionMapper.sumByDateAndStatus(seqUserId, from, to);
         var history = nutritionGoalMapper.findEffective(seqUserId, from, to);
-        var sources = counts.stream().map(row -> row.versionId()).distinct()
-                .map(foodVersionMapper::findReleased).toList();
+        var sources = mealDetailMapper.findSources(seqUserId, from, to);
         return NutritionCalculator.summarize(from, to, counts, rows, history, sources);
     }
 

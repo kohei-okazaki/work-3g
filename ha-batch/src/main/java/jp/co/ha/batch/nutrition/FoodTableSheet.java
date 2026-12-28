@@ -39,9 +39,7 @@ public final class FoodTableSheet {
 
     /** 成分識別子までの行数 */
     private static final int HEADER_ROWS = 12;
-    /** 今回の版 ID */
-    private final long versionId;
-    /** 版ごとの件数・単位 */
+    /** 原表ごとの件数・単位 */
     private final FoodImportCheck expected;
     /** 承認した原本の更新日見出し */
     private final String updateHeading;
@@ -51,7 +49,7 @@ public final class FoodTableSheet {
     private final Map<String, String> headers = new HashMap<>();
     /** 実際に定義されたセルの結合範囲 */
     private final Set<String> merges = new HashSet<>();
-    /** 版内一意の食品番号 */
+    /** 原表内一意の食品番号 */
     private final Set<String> foodNumbers = new HashSet<>();
     /** 変換した食品 */
     private final List<FoodMt> foods = new ArrayList<>();
@@ -69,15 +67,12 @@ public final class FoodTableSheet {
     /**
      * 食品行の範囲を確定する。
      *
-     * @param versionId
-     *     取込対象の版 ID
      * @param expected
-     *     検証用の版別定義
+     *     検証用の原表別定義
      * @param updatedOn
      *     承認した原表更新日
      */
-    FoodTableSheet(long versionId, FoodImportCheck expected, LocalDate updatedOn) {
-        this.versionId = versionId;
+    FoodTableSheet(FoodImportCheck expected, LocalDate updatedOn) {
         this.expected = expected;
         updateHeading = "更新日：" + updatedOn.format(DateTimeFormatter.ofPattern("uuuu年M月d日", Locale.JAPAN));
         lastRow = HEADER_ROWS + expected.categoryCounts().values().stream().mapToInt(Long::intValue).sum();
@@ -86,12 +81,12 @@ public final class FoodTableSheet {
     /**
      * 期待する群別シートと同じ定義を保存用に変換する。
      *
-     * @return 版に属する分類
+     * @return 食品群
      */
     List<FoodCategoryMt> categories() {
         return FoodTableLayout.GROUPS.stream()
                 .filter(group -> expected.categoryCounts().containsKey(group.code()))
-                .map(group -> new FoodCategoryMt(versionId, group.code(), group.name())).toList();
+                .map(group -> new FoodCategoryMt(group.code(), group.name())).toList();
     }
 
     /**
@@ -206,7 +201,7 @@ public final class FoodTableSheet {
                 error(row, "A", "食品", "食品の範囲内に空行があります");
             } else {
                 var data = new FoodTableRow(row, cells);
-                var food = data.convert(versionId, expected, foodNumbers, values);
+                var food = data.convert(expected, foodNumbers, values);
                 errors.addAll(data.errors());
                 foods.add(food);
             }
@@ -305,7 +300,7 @@ public final class FoodTableSheet {
     private List<NutrientMt> nutrients() {
         List<NutrientMt> result = new ArrayList<>();
         for (var item : FoodTableLayout.NUTRIENTS) {
-            result.add(new NutrientMt(versionId, item.code(), item.name(), item.unit(), item.scale(),
+            result.add(new NutrientMt(item.code(), item.name(), item.unit(), item.scale(),
                     result.size() + 1));
         }
         return result;

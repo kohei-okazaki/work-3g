@@ -63,7 +63,7 @@ public class FoodCalculationApiController
      * @param contentType
      *     本文の形式
      * @param body
-     *     選択時の版と摂取重量
+     *     選択内容の確認値と摂取重量
      * @return 重量換算した成分値と出典
      * @throws BaseException
      *     入力検証または利用判定に失敗した場合

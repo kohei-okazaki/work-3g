@@ -6,9 +6,11 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jp.co.ha.business.food.dto.FoodCatalog.Food;
 import jp.co.ha.business.food.dto.FoodCatalog.Nutrient;
-import jp.co.ha.db.dto.FoodVersionInfo;
+import jp.co.ha.db.dto.FoodCitation;
 
 /**
  * 本人の食事に保存した明細、合計と出典をまとめる。
@@ -32,7 +34,7 @@ import jp.co.ha.db.dto.FoodVersionInfo;
  * @version 1.0.0
  */
 public record MealRecord(Long mealId, long revision, LocalDate date, String mealType, String memo,
-        List<Item> items, List<Total> totals, List<FoodVersionInfo> sources) {
+        List<Item> items, List<Total> totals, List<FoodCitation> sources) {
 
     /**
      * 明細、合計、出典を取得時の順に固定する。
@@ -99,13 +101,13 @@ public record MealRecord(Long mealId, long revision, LocalDate date, String meal
      *     既存の明細ID。追加時はnull
      * @param foodNo
      *     食品番号
-     * @param versionId
-     *     食品成分表の版ID
+     * @param selectionHash
+     *     新規選択時の照合値。既存明細では null
      * @param weightG
      *     可食部の重量（g）
      * @version 1.0.0
      */
-    public record Selection(Long detailId, String foodNo, Long versionId, BigDecimal weightG) implements Serializable {
+    public record Selection(Long detailId, String foodNo, String selectionHash, BigDecimal weightG) implements Serializable {
     }
 
     /**
@@ -131,9 +133,12 @@ public record MealRecord(Long mealId, long revision, LocalDate date, String meal
      *     可食部の重量（g）
      * @param nutrients
      *     換算後の成分
+     * @param source
+     *     登録時の出典
      * @version 1.0.0
      */
-    public record Item(Long detailId, Food food, BigDecimal weightG, List<Nutrient> nutrients) {
+    public record Item(Long detailId, Food food, BigDecimal weightG, List<Nutrient> nutrients,
+            @JsonIgnore FoodCitation source) {
 
         /**
          * 成分の並びを固定する。
@@ -146,18 +151,20 @@ public record MealRecord(Long mealId, long revision, LocalDate date, String meal
          *     可食部の重量（g）
          * @param nutrients
          *     換算後の成分
+         * @param source
+         *     登録時の出典
          */
         public Item {
             nutrients = List.copyOf(nutrients);
         }
 
         /**
-         * 既存の食品と版を維持した入力を返す。
+         * 既存の食品を維持した入力を返す。
          *
          * @return 明細入力
          */
         public Selection selection() {
-            return new Selection(detailId, food.foodNo(), food.versionId(), weightG);
+            return new Selection(detailId, food.foodNo(), food.selectionHash(), weightG);
         }
     }
 
@@ -221,12 +228,12 @@ public record MealRecord(Long mealId, long revision, LocalDate date, String meal
         public String display() {
             String reasons = flags.stream()
                     .map(flag -> flag.equals("ESTIMATED") || flag.equals("ESTIMATED_ZERO") ? "推定含む"
-                            : new Nutrient(code, name, unit, scale, null, flag, null, false).display())
+                            : new Nutrient(code, name, unit, scale, null, flag, null, false, null, null, 0).display())
                     .distinct().collect(Collectors.joining("・"));
             if (total == null) {
                 return reasons;
             }
-            String amount = new Nutrient(code, name, unit, scale, total, "VALUE", null, false).display();
+            String amount = new Nutrient(code, name, unit, scale, total, "VALUE", null, false, null, null, 0).display();
             return amount + ("PARTIAL".equals(status) ? "（一部のみ）" : "")
                     + (reasons.isEmpty() ? "" : " " + reasons);
         }
@@ -261,19 +268,19 @@ public record MealRecord(Long mealId, long revision, LocalDate date, String meal
     }
 
     /**
-     * 公開版での再利用候補。元のメモと明細IDを含めない。
+     * マスタでの再利用候補。元のメモと明細IDを含めない。
      *
      * @param date
      *     食事日
      * @param mealType
      *     食事区分
      * @param source
-     *     公開版の出典
+     *     マスタの出典
      * @param items
      *     入力順の明細
      * @version 1.0.0
      */
-    public record Draft(LocalDate date, String mealType, FoodVersionInfo source, List<Candidate> items) {
+    public record Draft(LocalDate date, String mealType, FoodCitation source, List<Candidate> items) {
 
         /**
          * 候補を固定する。
@@ -283,7 +290,7 @@ public record MealRecord(Long mealId, long revision, LocalDate date, String meal
          * @param mealType
          *     食事区分
          * @param source
-         *     公開版の出典
+         *     マスタの出典
          * @param items
          *     入力順の明細
          */
@@ -299,38 +306,34 @@ public record MealRecord(Long mealId, long revision, LocalDate date, String meal
      *     食品番号
      * @param weightG
      *     可食部の重量（g）
-     * @param previousVersionId
-     *     元の版
      * @param previousName
      *     元の食品名
      * @param previousEnergy
-     *     旧版のエネルギー。成分定義がない場合はnull
+     *     保存時のエネルギー。成分定義がない場合はnull
      * @param available
-     *     現在の公開版で選択できるか
+     *     現在のマスタで選択できるか
      * @param food
      *     現行の食品。廃止はnull
      * @param nutrients
      *     現行の換算値。廃止は空
      * @version 1.0.0
      */
-    public record Candidate(String foodNo, BigDecimal weightG, long previousVersionId, String previousName,
+    public record Candidate(String foodNo, BigDecimal weightG, String previousName,
             Nutrient previousEnergy, boolean available, Food food, List<Nutrient> nutrients) {
 
         /**
-         * 現行版の換算結果を固定する。
+         * 現行マスタの換算結果を固定する。
          *
          * @param foodNo
          *     食品番号
          * @param weightG
          *     可食部の重量（g）
-         * @param previousVersionId
-         *     元の版
          * @param previousName
          *     元の食品名
          * @param previousEnergy
-         *     旧版のエネルギー。成分定義がない場合はnull
+         *     保存時のエネルギー。成分定義がない場合はnull
          * @param available
-         *     現在の公開版で選択できるか
+         *     現在のマスタで選択できるか
          * @param food
          *     現行の食品。廃止はnull
          * @param nutrients
@@ -345,7 +348,7 @@ public record MealRecord(Long mealId, long revision, LocalDate date, String meal
      * よく利用する食品の本人分のページ。
      *
      * @param source
-     *     公開版の出典
+     *     マスタの出典
      * @param items
      *     登録日時の新しい順の食品
      * @param page
@@ -354,13 +357,13 @@ public record MealRecord(Long mealId, long revision, LocalDate date, String meal
      *     次のページがあるか
      * @version 1.0.0
      */
-    public record Favorites(FoodVersionInfo source, List<Favorite> items, int page, boolean hasNext) {
+    public record Favorites(FoodCitation source, List<Favorite> items, int page, boolean hasNext) {
 
         /**
          * ページ内の順序を固定する。
          *
          * @param source
-         *     公開版の出典
+         *     マスタの出典
          * @param items
          *     登録日時の新しい順の食品
          * @param page
@@ -381,9 +384,9 @@ public record MealRecord(Long mealId, long revision, LocalDate date, String meal
      * @param registeredName
      *     登録時の食品名
      * @param available
-     *     現在の公開版で選択できるか
+     *     現在のマスタで選択できるか
      * @param food
-     *     公開版での食品。廃止時はnull
+     *     マスタでの食品。廃止時はnull
      * @version 1.0.0
      */
     public record Favorite(String foodNo, String registeredName, boolean available, Food food) {

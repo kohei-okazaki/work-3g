@@ -22,7 +22,7 @@ import jp.co.ha.common.web.api.ApiConnectInfo;
 
 /**
  * よく利用する食品登録API<br>
- * 指定した公開中の食品を、本人がよく利用する食品として登録する。
+ * 指定した現在の食品を、本人がよく利用する食品として登録する。
  *
  * @version 1.0.0
  */

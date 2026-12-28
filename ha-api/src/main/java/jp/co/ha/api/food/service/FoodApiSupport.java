@@ -10,20 +10,19 @@ import java.util.Set;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.MultiValueMap;
-
-import jp.co.ha.business.api.healthinfoapp.request.BaseAppApiRequest;
-import jp.co.ha.business.api.healthinfoapp.response.FoodSource;
-import jp.co.ha.business.food.FoodSelectionException;
-import jp.co.ha.business.healthinfo.service.HealthApiAccessService;
-import jp.co.ha.common.exception.BaseException;
-import jp.co.ha.db.dto.FoodVersionInfo;
-
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.MapperFeature;
 import tools.jackson.databind.PropertyNamingStrategies;
 import tools.jackson.databind.json.JsonMapper;
+
+import jp.co.ha.business.api.healthinfoapp.request.BaseAppApiRequest;
+import jp.co.ha.business.api.healthinfoapp.response.FoodSource;
+import jp.co.ha.business.food.FoodSelectionException;
+import jp.co.ha.business.healthinfo.service.HealthApiAccessService;
+import jp.co.ha.common.exception.BaseException;
+import jp.co.ha.db.dto.FoodCitation;
 
 /**
  * 食品・食事・栄養の各APIで利用権限を確認し、要求の形式と出典の表現を統一する。
@@ -124,24 +123,12 @@ public class FoodApiSupport {
     }
 
     /**
-     * 省略と書式違反を区別する。
-     *
-     * @param query
-     *     事前に項目を確認したクエリ
-     * @return 指定された版またはnull
-     */
-    Long version(MultiValueMap<String, String> query) {
-        return query.containsKey("version_id") ? Long.valueOf(digits(query, "version_id"))
-                : null;
-    }
-
-    /**
-     * ページと版の書式を確認する。
+     * ページの書式を確認する。
      *
      * @param query
      *     指定されたクエリ
      * @param name
-     *     ページまたは版の項目名
+     *     ページの項目名
      * @return 半角数字
      * @throws FoodSelectionException
      *     数字以外を含むか空の場合
@@ -155,29 +142,29 @@ public class FoodApiSupport {
     }
 
     /**
-     * 取込管理用の項目を除いた公開版と出典を組み立てる。
+     * 取込管理用の項目を除いた出典を組み立てる。
      *
-     * @param version
-     *     参照版
+     * @param citation
+     *     出典
      * @param calculated
      *     成分値を重量換算したか
      * @return 出典
      */
-    FoodSource source(FoodVersionInfo version, boolean calculated) {
-        return new FoodSource(version.versionId(), version.edition(), version.updatedOn(),
-                version.correctionDate(), version.correctionNo(), version.citation(), version.sourceUrl(),
+    FoodSource source(FoodCitation citation, boolean calculated) {
+        return new FoodSource(citation.edition(), citation.updatedOn(),
+                citation.correctionDate(), citation.correctionNo(), citation.citation(), citation.sourceUrl(),
                 calculated);
     }
 
     /**
      * 重量換算の出典を示す。
      *
-     * @param version
-     *     参照版
+     * @param citation
+     *     出典
      * @return 出典
      */
-    FoodSource calculated(FoodVersionInfo version) {
-        return source(version, true);
+    FoodSource calculated(FoodCitation citation) {
+        return source(citation, true);
     }
 
     /**

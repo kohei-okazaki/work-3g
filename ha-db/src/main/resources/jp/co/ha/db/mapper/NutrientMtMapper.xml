@@ -4,7 +4,6 @@
 
   <resultMap id="NutrientMtMap" type="jp.co.ha.db.entity.NutrientMt">
     <constructor>
-      <arg column="VERSION_ID" javaType="java.lang.Long" />
       <arg column="NUTRIENT_CODE" javaType="java.lang.String" />
       <arg column="NUTRIENT_NAME" javaType="java.lang.String" />
       <arg column="UNIT" javaType="java.lang.String" />
@@ -15,7 +14,6 @@
 
   <insert id="insert">
     INSERT INTO NUTRIENT_MT (
-      VERSION_ID,
       NUTRIENT_CODE,
       NUTRIENT_NAME,
       UNIT,
@@ -25,7 +23,6 @@
     VALUES
     <foreach collection="rows" item="row" separator=",">
       (
-        #{row.versionId},
         #{row.nutrientCode},
         #{row.nutrientName},
         #{row.unit},
@@ -35,9 +32,8 @@
     </foreach>
   </insert>
 
-  <select id="findByVersion" resultMap="NutrientMtMap">
+  <select id="findAll" resultMap="NutrientMtMap">
     SELECT
-      VERSION_ID,
       NUTRIENT_CODE,
       NUTRIENT_NAME,
       UNIT,
@@ -45,9 +41,11 @@
       DISPLAY_ORDER
     FROM
       NUTRIENT_MT
-    WHERE
-      VERSION_ID = #{versionId}
     ORDER BY
       DISPLAY_ORDER ASC
   </select>
+
+  <delete id="deleteAll">
+    DELETE FROM NUTRIENT_MT
+  </delete>
 </mapper>

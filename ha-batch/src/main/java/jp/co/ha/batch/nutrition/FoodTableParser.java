@@ -26,7 +26,7 @@ import jp.co.ha.business.food.dto.FoodChunk;
 import jp.co.ha.business.food.dto.FoodImportCheck;
 
 /**
- * 取得済みの日本食品標準成分表を承認済みの版と照合し、未公開版へ登録可能な行を返す。<br>
+ * 取得済みの日本食品標準成分表を承認済みの原本と照合し、マスタへ登録可能な行を返す。<br>
  * ファイルの取得、履歴管理、DB への書き込みは呼び出し側で行う。
  *
  * @version 1.0.0
@@ -39,7 +39,7 @@ public final class FoodTableParser {
     static final int MAX_BYTES = 1_973_402;
     /** 承認したバイト列のハッシュ値 */
     private final String sha256;
-    /** 公開時にも照合する期待分布 */
+    /** 登録後にも照合する期待分布 */
     private final FoodImportCheck expected;
     /** 表全体の BJ1 と照合する原表更新日 */
     private final LocalDate updatedOn;
@@ -69,7 +69,7 @@ public final class FoodTableParser {
      * @param sha256
      *     原本のチェックサム
      * @param expected
-     *     版の期待分布
+     *     原表の期待分布
      * @param updatedOn
      *     原表更新日
      */
@@ -84,18 +84,16 @@ public final class FoodTableParser {
      *
      * @param input
      *     先頭から読み込める原本のストリーム
-     * @param versionId
-     *     この取込に割り当てた成分表版 ID
      * @return 全件の検証結果。問題があるときは登録用データを返さない
      */
-    public Result parse(InputStream input, long versionId) {
+    public Result parse(InputStream input) {
         byte[] bytes;
         try (input) {
             bytes = input.readNBytes(MAX_BYTES + 1);
         } catch (IOException e) {
             return failure("入力", "原本を読み込めません");
         }
-        return parse(bytes, versionId);
+        return parse(bytes);
     }
 
     /**
@@ -103,11 +101,9 @@ public final class FoodTableParser {
      *
      * @param bytes
      *     取得済みの原本
-     * @param versionId
-     *     今回の未公開版ID
      * @return 登録行または異常の詳細
      */
-    Result parse(byte[] bytes, long versionId) {
+    Result parse(byte[] bytes) {
         if (bytes.length > MAX_BYTES || FileMagic.valueOf(bytes) != FileMagic.OOXML) {
             return failure("ファイル形式", "対象の Excel 形式またはサイズではありません");
         }
@@ -118,7 +114,7 @@ public final class FoodTableParser {
             var sheets = new XSSFReader(book).getSheetIterator();
             Set<String> remaining = new LinkedHashSet<>();
             remaining.add(SHEET);
-            var table = new FoodTableSheet(versionId, expected, updatedOn);
+            var table = new FoodTableSheet(expected, updatedOn);
             for (var category : table.categories()) {
                 remaining.add(Integer.parseInt(category.categoryCode()) + category.categoryName());
             }
@@ -198,7 +194,7 @@ public final class FoodTableParser {
      * @param chunk
      *     検証済みの分類・成分・食品・明細。異常時は null
      * @param check
-     *     公開判定用の版別期待値
+     *     取込時の期待値
      * @param readCount
      *     不正行を含む食品行数
      * @param excludedCount
@@ -218,7 +214,7 @@ public final class FoodTableParser {
          * @param chunk
          *     検証済みの登録行
          * @param check
-         *     版別の期待値
+         *     原表別の期待値
          * @param readCount
          *     読込行数
          * @param excludedCount

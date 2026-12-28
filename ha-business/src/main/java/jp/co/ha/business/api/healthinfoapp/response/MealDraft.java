@@ -10,14 +10,14 @@ import jp.co.ha.business.food.dto.FoodCatalog.Food;
 import jp.co.ha.business.food.dto.FoodCatalog.Nutrient;
 
 /**
- * 過去の食事を現行版で再利用するための下書き。
+ * 過去の食事を現在の食品で再利用するための下書き。
  *
  * @param date
  *     食事日
  * @param mealType
  *     食事区分
  * @param source
- *     参照版と出典
+ *     出典
  * @param items
  *     再利用する食品の候補
  * @version 1.0.0
@@ -32,7 +32,7 @@ public record MealDraft(LocalDate date, String mealType, FoodSource source, List
      * @param mealType
      *     食事区分
      * @param source
-     *     参照版と出典
+     *     出典
      * @param items
      *     再利用する食品の候補
      */
@@ -41,25 +41,23 @@ public record MealDraft(LocalDate date, String mealType, FoodSource source, List
     }
 
     /**
-     * 過去の食品と再選択できる現行版の成分値。
+     * 過去の食品と再選択できる現在の食品の成分値。
      *
      * @param foodNo
      *     食品番号
      * @param weightG
      *     可食部の重量（g）
-     * @param previousVersionId
-     *     登録時の参照版ID
      * @param previousName
      *     登録時の食品名
      * @param available
-     *     現行版で選択できるか
+     *     現在の食品で選択できるか
      * @param food
-     *     選択可能な場合だけ返す現行版の食品情報
+     *     選択可能な場合だけ返す現在の食品の食品情報
      * @param nutrients
      *     選択可能な場合だけ返す換算値
      * @version 1.0.0
      */
-    public record Candidate(String foodNo, BigDecimal weightG, long previousVersionId, String previousName,
+    public record Candidate(String foodNo, BigDecimal weightG, String previousName,
             boolean available,
             @JsonInclude(JsonInclude.Include.NON_NULL) Food food,
             @JsonInclude(JsonInclude.Include.NON_NULL) List<Nutrient> nutrients) {
@@ -71,14 +69,12 @@ public record MealDraft(LocalDate date, String mealType, FoodSource source, List
          *     食品番号
          * @param weightG
          *     可食部の重量（g）
-         * @param previousVersionId
-         *     登録時の参照版ID
          * @param previousName
          *     登録時の食品名
          * @param available
-         *     現行版で選択できるか
+         *     現在の食品で選択できるか
          * @param food
-         *     選択可能な場合だけ返す現行版の食品情報
+         *     選択可能な場合だけ返す現在の食品の食品情報
          * @param nutrients
          *     選択可能な場合だけ返す換算値
          */

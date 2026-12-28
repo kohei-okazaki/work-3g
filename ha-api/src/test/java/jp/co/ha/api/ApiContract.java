@@ -51,8 +51,13 @@ public class ApiContract {
             content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON).match(result);
             var operation = openApi.path("paths").path(path).path(request.getMethod().toLowerCase(java.util.Locale.ROOT));
             if (response.getStatus() == 200 && operation.has("requestBody")) {
-                validateBody(operation.path("requestBody"),
-                        new String(request.getContentAsByteArray(), StandardCharsets.UTF_8));
+                var body = operation.path("requestBody");
+                var bytes = request.getContentAsByteArray();
+                if (bytes == null || bytes.length == 0) {
+                    assertFalse(body.path("required").asBoolean(), "必須のリクエスト本文がありません");
+                } else {
+                    validateBody(body, new String(bytes, StandardCharsets.UTF_8));
+                }
             }
             var definition = operation.path("responses").path(Integer.toString(response.getStatus()));
             if (definition.has("$ref")) {

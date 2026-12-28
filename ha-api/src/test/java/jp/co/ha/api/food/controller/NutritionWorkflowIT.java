@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -29,19 +30,17 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import org.testcontainers.mysql.MySQLContainer;
-
-import com.sun.net.httpserver.HttpServer;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import jp.co.ha.api.ApiContract;
 import jp.co.ha.api.Application;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.healthinfo.service.HealthApiKeyDigest;
 import jp.co.ha.db.mapper.HealthApiKeyMapper;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 配布用取込ジョブが公開した本表を一般 API から使い、原表の手計算と所有者の境界を確認する。
+ * 配布用取込ジョブが登録した本表を一般 API から使い、原表の手計算と所有者の境界を確認する。
  *
  * @version 1.0.0
  */
@@ -110,15 +109,13 @@ public class NutritionWorkflowIT {
      *     原本の取込または API の検証に失敗した場合
      */
     @Test
-    void managesMealsFromPublishedWorkbook(@Autowired WebApplicationContext context,
+    void managesMealsFromImportedWorkbook(@Autowired WebApplicationContext context,
             @Autowired JdbcTemplate jdbc, @Autowired HealthApiKeyMapper keys, @TempDir Path directory) throws Exception {
-        publish(directory, "workflow");
-        long version = jdbc.queryForObject("""
-                SELECT P.VERSION_ID FROM FOOD_PUBLICATION P
-                JOIN FOOD_VERSION V ON V.VERSION_ID = P.VERSION_ID
-                JOIN FOOD_IMPORT_HISTORY H ON H.IMPORT_ID = V.IMPORT_ID
-                WHERE H.REQUEST_ID = '20261222-workflow' AND H.IMPORT_STATUS = 'PUBLISHED'
-                """, Long.class);
+        loadWorkbook(directory, "workflow");
+        assertEquals(1L, jdbc.queryForObject("""
+                SELECT COUNT(*) FROM FOOD_IMPORT_HISTORY
+                WHERE REQUEST_ID = '20261222-workflow' AND IMPORT_STATUS = 'SUCCESS'
+                """, Long.class));
         jdbc.update("""
                 INSERT INTO DASHBOARD_USER_INFO (SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, PASSWORD_EXPIRE,
                     REG_DATE, UPDATE_DATE)
@@ -131,21 +128,20 @@ public class NutritionWorkflowIT {
         var contract = new ApiContract();
         var search = mvc.perform(get(FOODS, 7).header("Api-Key", owner).param("name", "うどん").param("category_code", "01"))
                 .andExpect(status().isOk()).andExpect(contract.matches(FOODS))
-                .andExpect(jsonPath("$.data.source.version_id").value(version))
+                .andExpect(jsonPath("$.data.source.version_id").doesNotExist())
                 .andExpect(jsonPath("$.data.source.correction_date").value("2026-03-27")).andReturn();
         var found = json.readTree(search.getResponse().getContentAsByteArray()).at("/data/items");
         assertEquals("ゆで", find(found, "/food/food_no", "01039").at("/food/cooking_state").asString());
-        mvc.perform(get(FOODS, 7).header("Api-Key", owner).param("name", "糸引き納豆")
-                .param("version_id", Long.toString(version)))
+        mvc.perform(get(FOODS, 7).header("Api-Key", owner).param("name", "糸引き納豆"))
                 .andExpect(status().isOk()).andExpect(contract.matches(FOODS))
                 .andExpect(jsonPath("$.data.items[0].food.food_no").value("04046"));
 
         String date = LocalDate.now(ZoneId.of("Asia/Tokyo")).toString();
         String input = """
                 {"date":"%s","meal_type":"LUNCH","items":[
-                  {"food_no":"01039","version_id":%d,"weight_g":150},
-                  {"food_no":"04046","version_id":%d,"weight_g":50}]}
-                """.formatted(date, version, version);
+                  {"food_no":"01039","selection_hash":"%s","weight_g":150},
+                  {"food_no":"04046" ,"selection_hash":"%s","weight_g":50}]}
+                """.formatted(date, selectionHash(mvc, owner, "01039"), selectionHash(mvc, owner, "04046"));
         var saved = mvc.perform(post(MEALS, 7).header("Api-Key", owner).contentType(MediaType.APPLICATION_JSON)
                 .content(input)).andExpect(status().isOk()).andExpect(contract.matches(MEALS)).andReturn();
         long id = json.readTree(saved.getResponse().getContentAsByteArray()).at("/data/meal_id").longValue();
@@ -155,30 +151,29 @@ public class NutritionWorkflowIT {
                         """)).andExpect(status().isOk()).andExpect(contract.matches(GOALS))
                 .andExpect(jsonPath("$.data.effective_from").value(date));
         mvc.perform(put(FAVORITE, 7, "01039").header("Api-Key", owner).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"version_id\":" + version + "}"))
+                .content("{}"))
                 .andExpect(status().isOk()).andExpect(contract.matches(FAVORITE));
-        publish(directory, "refresh");
-        long current = jdbc.queryForObject("SELECT VERSION_ID FROM FOOD_PUBLICATION WHERE PUBLICATION_ID = 1",
-                Long.class);
-        assertNotEquals(version, current);
-        mvc.perform(get(FOOD, 7, "01039").header("Api-Key", owner).param("version_id", Long.toString(current)))
+        loadWorkbook(directory, "refresh");
+        assertEquals(2L, jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_IMPORT_HISTORY WHERE IMPORT_STATUS = 'SUCCESS'",
+                Long.class));
+        mvc.perform(get(FOOD, 7, "01039").header("Api-Key", owner))
                 .andExpect(status().isOk()).andExpect(contract.matches(FOOD))
-                .andExpect(jsonPath("$.data.food.version_id").value(current))
+                .andExpect(jsonPath("$.data.food.selection_hash").isString())
                 .andExpect(jsonPath("$.data.food.cooking_state").value("ゆで"));
         mvc.perform(get(FAVORITES, 7).header("Api-Key", owner).param("page", "0"))
                 .andExpect(status().isOk()).andExpect(contract.matches(FAVORITES))
                 .andExpect(jsonPath("$.data.items[0].food_no").value("01039"))
-                .andExpect(jsonPath("$.data.items[0].food.version_id").value(current));
+                .andExpect(jsonPath("$.data.items[0].food.version_id").doesNotExist());
         var detail = mvc.perform(get(MEAL, 7, id).header("Api-Key", owner))
-                .andExpect(jsonPath("$.data.items[0].food.version_id").value(version))
+                .andExpect(jsonPath("$.data.items[0].food.version_id").doesNotExist())
                 .andExpect(status().isOk()).andExpect(contract.matches(MEAL)).andReturn();
         var items = json.readTree(detail.getResponse().getContentAsByteArray()).at("/data/items");
         String edit = """
                 {"date":"%s","meal_type":"LUNCH","revision":1,"items":[
-                  {"detail_id":%d,"food_no":"01039","version_id":%d,"weight_g":100},
-                  {"detail_id":%d,"food_no":"04046","version_id":%d,"weight_g":50}]}
-                """.formatted(date, items.get(0).get("detail_id").longValue(), version,
-                        items.get(1).get("detail_id").longValue(), version);
+                  {"detail_id":%d,"food_no":"01039","weight_g":100},
+                  {"detail_id":%d,"food_no":"04046","weight_g":50}]}
+                """.formatted(date, items.get(0).get("detail_id").longValue(),
+                        items.get(1).get("detail_id").longValue());
         mvc.perform(get(SUMMARY, 8).header("Api-Key", other).param("period", "DAY").param("date", date))
                 .andExpect(status().isOk()).andExpect(contract.matches(SUMMARY))
                 .andExpect(jsonPath("$.data.recorded_days").value(0));
@@ -193,7 +188,7 @@ public class NutritionWorkflowIT {
                 .andExpect(status().isOk()).andExpect(contract.matches(MEAL)).andExpect(jsonPath("$.data.revision").value(2));
         mvc.perform(get(MEAL, 7, id).header("Api-Key", owner))
                 .andExpect(status().isOk()).andExpect(contract.matches(MEAL))
-                .andExpect(jsonPath("$.data.items[0].food.version_id").value(version))
+                .andExpect(jsonPath("$.data.items[0].food.version_id").doesNotExist())
                 .andExpect(jsonPath("$.data.items[0].weight_g").value(100));
         checkTotals(mvc, contract, owner, date, true);
         mvc.perform(delete(MEAL, 7, id).header("Api-Key", owner).param("revision", "2"))
@@ -201,6 +196,25 @@ public class NutritionWorkflowIT {
         mvc.perform(get(SUMMARY, 7).header("Api-Key", owner).param("period", "DAY").param("date", date))
                 .andExpect(status().isOk()).andExpect(contract.matches(SUMMARY))
                 .andExpect(jsonPath("$.data.recorded_days").value(0));
+    }
+
+    /**
+     * 現在の食品詳細から取得した確認値を使う。
+     *
+     * @param mvc
+     *     API を呼び出すテストクライアント
+     * @param owner
+     *     所有者の試験用キー
+     * @param foodNo
+     *     食品番号
+     * @return 食品選択時の確認値
+     * @throws Exception
+     *     API の呼出しまたは JSON の読取りに失敗した場合
+     */
+    private String selectionHash(MockMvc mvc, String owner, String foodNo) throws Exception {
+        var response = mvc.perform(get(FOOD, 7, foodNo).header("Api-Key", owner))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        return json.readTree(response.getContentAsByteArray()).at("/data/food/selection_hash").asString();
     }
 
     /**
@@ -273,7 +287,7 @@ public class NutritionWorkflowIT {
     }
 
     /**
-     * 手元の原本だけをループバックで返し、別プロセスの取込ジョブで公開する。
+     * 手元の原本だけをループバックで返し、別プロセスの取込ジョブで登録する。
      *
      * @param directory
      *     試験用プロファイルの保存先
@@ -282,7 +296,7 @@ public class NutritionWorkflowIT {
      * @throws Exception
      *     原本の読取またはジョブの実行に失敗した場合
      */
-    private void publish(Path directory, String runId) throws Exception {
+    private void loadWorkbook(Path directory, String runId) throws Exception {
         String key = "foods/import/20261222/20260327-mxt_kagsei-mext-000029402_02.xlsx";
         byte[] bytes = Files.readAllBytes(Path.of(System.getProperty("food.table.path")));
         var credentials = directory.resolve("credentials");

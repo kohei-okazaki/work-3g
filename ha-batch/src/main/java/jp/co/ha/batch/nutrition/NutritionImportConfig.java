@@ -36,7 +36,7 @@ public class NutritionImportConfig extends BatchConfig {
      * 調査済みの本表第2章と訂正情報を登録する。
      *
      * @param sourceUrl
-     *     版に保存する出典リンク
+     *     原表の出典リンク
      * @return 承認済みの原本定義
      */
     @Bean
@@ -52,7 +52,7 @@ public class NutritionImportConfig extends BatchConfig {
      * @param repository
      *     ジョブ管理情報の保存先
      * @param step
-     *     原本取得から公開判定までのステップ
+     *     原本取得から登録判定までのステップ
      * @param validator
      *     起動識別子と取込元の検証
      * @return 栄養情報取込ジョブ
@@ -99,7 +99,7 @@ public class NutritionImportConfig extends BatchConfig {
     }
 
     /**
-     * 取込を指定したプロセスだけ管理表の同時作成時のロック競合を避ける。公開の排他は業務側で行う。
+     * 取込を指定したプロセスだけ管理表の同時作成時のロック競合を避ける。取込の排他は業務側で行う。
      *
      * @version 1.0.0
      */

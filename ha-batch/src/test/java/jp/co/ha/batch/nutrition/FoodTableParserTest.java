@@ -50,7 +50,7 @@ public class FoodTableParserTest {
         assertEquals("μg", result.check().units().get("ID"));
         assertEquals("kcal", result.check().units().get("ENERC_KCAL"));
         var food = chunk.foods().getFirst();
-        assertEquals(42L, food.versionId());
+        assertEquals("01", food.categoryCode());
         assertEquals("01001", food.foodNo());
         assertEquals("01", food.categoryCode());
         assertEquals("0001-1", food.indexNo());
@@ -86,7 +86,7 @@ public class FoodTableParserTest {
     void rejectsUnapprovedOrCorruptBytesAndClosesInput() throws Exception {
         var parser = new FoodTableParser();
         var input = new TestInput(book(sheet -> cell(sheet, "B14").setCellValue("01003")));
-        assertFalse(parser.parse(input, 42L).errors().isEmpty());
+        assertFalse(parser.parse(input).errors().isEmpty());
         assertTrue(input.closed);
         byte[] corrupt = { 'P', 'K', 3, 4, 1, 2, 3, 4 };
         var failed = read(corrupt, STATUSES);
@@ -100,7 +100,7 @@ public class FoodTableParserTest {
             public int read() throws IOException {
                 throw new IOException("入力元の内部情報");
             }
-        }, 42L);
+        });
         assertEquals("入力", failedRead.errors().getFirst().field());
         assertFalse(failedRead.errors().toString().contains("内部情報"));
     }
@@ -376,7 +376,7 @@ public class FoodTableParserTest {
     private Result read(byte[] bytes, FoodImportCheck check) throws Exception {
         String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
         var input = new TestInput(bytes);
-        Result result = new FoodTableParser(hash, check).parse(input, 42L);
+        Result result = new FoodTableParser(hash, check).parse(input);
         assertTrue(input.closed);
         return result;
     }

@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
 <body>
-  <footer th:fragment="source(version, calculated)" class="ui-note grid gap-1">
-    <p th:text="${version.citation}"></p>
+  <footer th:fragment="source(source, calculated)" class="ui-note grid gap-1">
+    <p th:text="${source.citation}"></p>
     <p>
-      <a th:if="${#strings.startsWith(version.sourceUrl, 'https://')}" class="ui-link"
-         th:href="${version.sourceUrl}" th:text="${version.edition}" rel="noreferrer"></a>
-      <span th:unless="${#strings.startsWith(version.sourceUrl, 'https://')}" th:text="${version.edition}"></span>
-      <span th:text="|（版ID ${version.versionId}）更新 ${version.updatedOn}|"></span>
-      <span th:if="${version.correctionDate != null}"
-            th:text="|訂正 ${version.correctionDate}（第${version.correctionNo}回）|"></span>
+      <a th:if="${#strings.startsWith(source.sourceUrl, 'https://')}" class="ui-link"
+         th:href="${source.sourceUrl}" th:text="${source.edition}" rel="noreferrer"></a>
+      <span th:unless="${#strings.startsWith(source.sourceUrl, 'https://')}" th:text="${source.edition}"></span>
+      <span th:text="|更新 ${source.updatedOn}|"></span>
+      <span th:if="${source.correctionDate != null}"
+            th:text="|訂正 ${source.correctionDate}（第${source.correctionNo}回）|"></span>
     </p>
     <p th:if="${calculated}">同表をもとに摂取重量から算出</p>
   </footer>

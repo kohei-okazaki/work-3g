@@ -55,17 +55,58 @@ test('栄養摂取目標の複合主キーと列が Flyway と一致する', asy
     await assertTableDefinitions(state().tables, migration, ['NUTRITION_GOAL']);
 });
 
+// 追加・変更した列は V1.0.17 の最終定義を使い、制約と既存列は元の DDL と照合する。
+async function applySnapshots(original) {
+    const sql = (await readFile(new URL(
+        '../../ha-db/src/main/resources/db/migration/V1.0.17__meal_snapshot.sql', import.meta.url), 'utf8'))
+        .replaceAll('\r', '');
+    assert.match(sql, /DROP TABLE FOOD_PUBLICATION;\nDROP TABLE FOOD_VERSION;/);
+    assert.match(sql, /DROP FOREIGN KEY FK_DETAIL_FOOD/);
+    assert.match(sql, /DROP FOREIGN KEY FK_FAVORITE_FOOD/);
+    return original.replaceAll('\r', '').replace(/CREATE TABLE (\w+) \(\n([^;]+)\n\);/g, (statement, table, body) => {
+        const changes = [...sql.matchAll(new RegExp('ALTER TABLE ' + table + '\\s+([^;]+);', 'g'))]
+            .map(match => match[1]).join('\n');
+        if (!changes) return statement;
+        let next = body.replace(/^  VERSION_ID .*\n/gm, '')
+            .replace(/^  CONSTRAINT FK_(?:FOOD_CATEGORY_VERSION|NUTRIENT_VERSION|DETAIL_FOOD) .*\n/gm, '')
+            .replace(/,\n  CONSTRAINT FK_FAVORITE_FOOD .*/, '')
+            .replaceAll('(VERSION_ID, ', '(');
+        if (table === 'FOOD_IMPORT_HISTORY') {
+            next = next.replace(/^  (?:UPDATE_COUNT|SKIP_COUNT|REMOVED_COUNT|FILE_SKIP_COUNT) .*\n/gm, '')
+                .replace(/  CHECK \(LEAST[^]+$/, changes.slice(changes.indexOf('ADD UNIQUE KEY')).replaceAll('ADD ', '').replace(/^/, '  '));
+        }
+        const added = [];
+        const changesByName = new Map();
+        for (const [, definition, name] of changes.matchAll(/(?:ADD|MODIFY) ((\w+) [A-Z]+(?:\([\d,]+\))? (?:NOT )?NULL (?:DEFAULT 0 )?COMMENT '[^']+')/g)) {
+            changesByName.set(name, definition);
+        }
+        for (const [, name] of changes.matchAll(/ADD (\w+) (?!KEY|CHECK)/g)) {
+            if (changesByName.has(name)) added.push('  ' + changesByName.get(name) + ',');
+        }
+        if (changesByName.has('INSERT_COUNT')) {
+            next = next.replace(/INSERT_COUNT INT [^\n]+,/, changesByName.get('INSERT_COUNT') + ',');
+        }
+        if (added.length) next = next.replace(/\n  (?=(?:PRIMARY|UNIQUE) KEY)/, '\n' + added.join('\n') + '\n  ');
+        if (table === 'MEAL_DETAIL') {
+            assert.match(changes, /ADD CHECK \(BASE_WEIGHT_G > 0\)/);
+            next = next.replace('  CHECK (DISPLAY_ORDER', '  CHECK (BASE_WEIGHT_G > 0),\n  CHECK (DISPLAY_ORDER');
+        }
+        if (table === 'MEAL_NUTRITION') next += ',\n  ' + changes.match(/ADD (CHECK \([^]+)$/)[1].replaceAll('\n', '\n  ');
+        return 'CREATE TABLE ' + table + ' (\n' + next + '\n);';
+    });
+}
+
 test('食事とよく利用する食品の4表が Flyway と一致する', async () => {
     const source = await readFile(new URL('../store/db.js', import.meta.url), 'utf8');
     const { state } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
     const migration = await readFile(new URL(
         '../../ha-db/src/main/resources/db/migration/V1.0.13__meal.sql', import.meta.url), 'utf8');
-    await assertTableDefinitions(state().tables, migration, [
+    await assertTableDefinitions(state().tables, await applySnapshots(migration), [
         'MEAL', 'MEAL_DETAIL', 'MEAL_NUTRITION', 'FAVORITE_FOOD',
     ]);
 });
 
-test('食品の7表と公開管理の初期行が Flyway と一致する', async () => {
+test('食品の現行4表と取込履歴が Flyway と一致する', async () => {
     const source = await readFile(new URL('../store/db.js', import.meta.url), 'utf8');
     const { state } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
     const migration = await readFile(new URL(
@@ -85,12 +126,11 @@ test('食品の7表と公開管理の初期行が Flyway と一致する', async
         .replace(/CHECK \(\(BUCKET_NAME IS NULL[^;]+?(?=,\s+CHECK \(SHA256)/, constraint[1]);
     assert.doesNotMatch(updated, /S3_VERSION_ID/);
     assert.ok(updated.includes(constraint[1]));
-    await assertTableDefinitions(state().tables, updated, [
-        'FOOD_IMPORT_HISTORY', 'FOOD_VERSION', 'FOOD_PUBLICATION', 'FOOD_CATEGORY_MT',
+    await assertTableDefinitions(state().tables, await applySnapshots(updated), [
+        'FOOD_IMPORT_HISTORY', 'FOOD_CATEGORY_MT',
         'FOOD_MT', 'NUTRIENT_MT', 'FOOD_NUTRITION_MT',
     ]);
-    const seed = await readFile(new URL('../db/dml/FOOD_PUBLICATION.sql', import.meta.url), 'utf8');
-    assert.ok(migration.includes(seed.trim()));
+    assert.equal(state().tables.some(table => ['FOOD_VERSION', 'FOOD_PUBLICATION'].includes(table.physicalName)), false);
 });
 
 test('運動記録の表・複合主キーとキーの権限を Flyway と照合する', async () => {

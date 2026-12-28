@@ -58,19 +58,18 @@ public class FoodSearchApiService
      */
     public void validateInput(FoodSearchApiRequest request,
             MultiValueMap<String, String> query) {
-        foodApiSupport.validateQuery(query, Set.of("name", "category_code", "page", "version_id"));
+        foodApiSupport.validateQuery(query, Set.of("name", "category_code", "page"));
         request.setName(query.getFirst("name"));
         request.setCategoryCode(query.getFirst("category_code"));
         request.setPage(query.containsKey("page") ? Integer.parseInt(foodApiSupport.digits(query, "page")) : 0);
-        request.setVersionId(foodApiSupport.version(query));
     }
 
     @Override
     public void execute(FoodSearchApiRequest request,
             FoodSearchApiResponse response) {
         var result = foodReferenceService.search(request.getName(), request.getCategoryCode(),
-                request.getPage(), request.getVersionId());
-        response.setData(new FoodSearchPage(foodApiSupport.source(result.catalog().version(), false),
+                request.getPage());
+        response.setData(new FoodSearchPage(foodApiSupport.source(result.catalog().source(), false),
                 result.items(), result.page(), result.hasNext()));
     }
 }

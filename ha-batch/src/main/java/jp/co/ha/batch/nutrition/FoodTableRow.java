@@ -68,10 +68,8 @@ public final class FoodTableRow {
     }
 
     /**
-     * 食品番号は数値から補完せず、版内の重複を判定する。
+     * 食品番号は数値から補完せず、原表内の重複を判定する。
      *
-     * @param versionId
-     *     版 ID
      * @param expected
      *     承認済みの群と状態
      * @param foodNumbers
@@ -80,7 +78,7 @@ public final class FoodTableRow {
      *     食品別成分の格納先
      * @return 食品の変換結果。異常があれば呼び出し元で全体を破棄する
      */
-    FoodMt convert(long versionId, FoodImportCheck expected, Set<String> foodNumbers, List<FoodNutritionMt> values) {
+    FoodMt convert(FoodImportCheck expected, Set<String> foodNumbers, List<FoodNutritionMt> values) {
         String group = text("A", "食品群");
         String number = text("B", "食品番号");
         String index = text("C", "索引番号");
@@ -92,7 +90,7 @@ public final class FoodTableRow {
         if (!number.matches("[0-9]{5}") || !number.substring(0, 2).equals(group)) {
             error("B", "食品番号", "食品群に対応する数字5桁が必要です");
         } else if (!foodNumbers.add(number)) {
-            error("B", "食品番号", "版内で重複しています");
+            error("B", "食品番号", "原表内で重複しています");
         }
         if (index.length() > 16 || !index.matches("[0-9]{4}(-[0-9]+)?")) {
             error("C", "索引番号", "4桁と任意の枝番で16文字以内にしてください");
@@ -110,7 +108,7 @@ public final class FoodTableRow {
         int rate = refuseRate();
         String used = energyColumn(number);
         for (Nutrient nutrient : FoodTableLayout.NUTRIENTS) {
-            var value = convertValue(versionId, number, nutrient, nutrient.column().equals(used));
+            var value = convertValue(number, nutrient, nutrient.column().equals(used));
             if (value == null) {
                 continue;
             }
@@ -120,7 +118,7 @@ public final class FoodTableRow {
             values.add(value);
         }
         cells.keySet().forEach(column -> error(column, "データ範囲", "区切り列または範囲外に値があります"));
-        return new FoodMt(versionId, number, group, index, name, search, COOKING.contains(state) ? state : null,
+        return new FoodMt(number, group, index, name, search, COOKING.contains(state) ? state : null,
                 BigDecimal.valueOf(100), rate, remarks.isEmpty() ? null : remarks);
     }
 
@@ -189,8 +187,6 @@ public final class FoodTableRow {
     /**
      * 欠損、微量、推定、ゼロと注記の組合せを保持する。
      *
-     * @param versionId
-     *     版 ID
      * @param number
      *     食品番号
      * @param nutrient
@@ -199,10 +195,10 @@ public final class FoodTableRow {
      *     エネルギー算出の印
      * @return 食品別成分。数値を変換できない場合は異常を記録して null
      */
-    private FoodNutritionMt convertValue(long versionId, String number, Nutrient nutrient, boolean used) {
+    private FoodNutritionMt convertValue(String number, Nutrient nutrient, boolean used) {
         Cell cell = cells.remove(nutrient.column());
         if (cell == null) {
-            return new FoodNutritionMt(versionId, number, nutrient.code(), null, null, "MISSING", null, used);
+            return new FoodNutritionMt(number, nutrient.code(), null, null, "MISSING", null, used);
         }
         String raw = cell.raw();
         boolean iodine = "ID".equals(nutrient.code()) && NO_IODINE.contains(number);
@@ -232,7 +228,7 @@ public final class FoodTableRow {
         } else if (cell.numeric()) {
             error(nutrient.column(), nutrient.code(), "記号は文字列型が必要です");
         }
-        return new FoodNutritionMt(versionId, number, nutrient.code(), amount, raw, status,
+        return new FoodNutritionMt(number, nutrient.code(), amount, raw, status,
                 noted ? "†" : null, used);
     }
 

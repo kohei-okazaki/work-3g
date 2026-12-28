@@ -26,7 +26,7 @@ import jp.co.ha.business.food.service.MealService;
 import jp.co.ha.business.food.service.NutritionService;
 
 /**
- * 実際の公開切替と書込失敗を専用MySQLで再現する。
+ * 実際の洗い替えと書込失敗を専用MySQLで再現する。
  *
  * @version 1.0.0
  */
@@ -55,7 +55,8 @@ public class MealMySqlTest {
                     .run(context -> {
                         var nutrition = context.getBean(NutritionService.class);
                         verifyGoals(nutrition, jdbc);
-                        verifyMeals(context.getBean(MealService.class), nutrition, jdbc);
+                        verifyMeals(context.getBean(MealService.class), nutrition, jdbc,
+                                    context.getBean(FoodReferenceService.class));
                     });
         }
     }
@@ -73,51 +74,39 @@ public class MealMySqlTest {
                 VALUES (7, 'fixture', 'a@example.invalid', '2099-01-01', NOW(), NOW()),
                        (8, 'fixture', 'b@example.invalid', '2099-01-01', NOW(), NOW())
                 """);
-        for (int id = 1; id <= 2; id++) {
-            jdbc.update("""
-                    INSERT INTO FOOD_IMPORT_HISTORY (IMPORT_ID, REQUEST_ID, JOB_EXECUTION_ID, FILE_NAME,
-                        TARGET_DATE, IMPORT_STATUS, SHA256, READ_COUNT, INSERT_COUNT, ENDED_AT)
-                    VALUES (?, ?, ?, 'test.xlsx', CURRENT_DATE, 'PUBLISHED', REPEAT(?, 64), 1, 1, NOW())
-                    """, id, "attempt-" + id, id, id);
-            jdbc.update("""
-                    INSERT INTO FOOD_VERSION (VERSION_ID, IMPORT_ID, START_GENERATION, EDITION, PUBLICATION_MONTH,
-                        UPDATED_ON, CORRECTION_NO, CITATION, SOURCE_URL, LAYOUT_ID)
-                    VALUES (?, ?, 0, '試験版', '2024-01', '2024-01-01', ?, '試験出典', 'https://example.invalid', 'test')
-                    """, id, id, id);
-            jdbc.update("INSERT INTO FOOD_CATEGORY_MT VALUES (?, '01', '試験群')", id);
-            jdbc.update("INSERT INTO NUTRIENT_MT VALUES (?, 'ENERC_KCAL', '熱量', 'kcal', 0, 1)", id);
-            for (int no = 1; no <= 3 - id; no++) {
-                String number = "0100" + no;
-                jdbc.update("""
-                        INSERT INTO FOOD_MT (VERSION_ID, FOOD_NO, CATEGORY_CODE, INDEX_NO, FOOD_NAME,
-                            SEARCH_NAME, COOKING_STATE, BASE_WEIGHT_G, REFUSE_RATE)
-                        VALUES (?, ?, '01', '0001', ?, '試験', 'ゆで', 100, 0)
-                        """, id, number, "試験" + number + "-" + id);
-                int amount = no == 2 ? 184 : 94 + id;
-                jdbc.update("""
-                        INSERT INTO FOOD_NUTRITION_MT VALUES (?, ?, 'ENERC_KCAL', ?, ?, 'VALUE', NULL, FALSE)
-                        """, id, number, amount, Integer.toString(amount));
-            }
-        }
-        publish(jdbc, 1);
+        loadFoods(jdbc, 1);
     }
 
     /**
-     * 用意した版を公開し旧版は保持する。
+     * 同じ食品の訂正と別の食品の廃止を再現する。
      *
      * @param jdbc
-     *     テスト用接続
-     * @param versionId
-     *     食品成分表の版ID
+     *     テスト DB
+     * @param id
+     *     訂正順
      */
-    private void publish(JdbcTemplate jdbc, int versionId) {
-        jdbc.update("UPDATE FOOD_VERSION SET VERSION_STATUS = 'ARCHIVED' WHERE VERSION_STATUS = 'PUBLISHED'");
-        jdbc.update("UPDATE FOOD_VERSION SET VERSION_STATUS = 'PUBLISHED', PUBLISHED_AT = NOW() WHERE VERSION_ID = ?",
-                versionId);
+    private void loadFoods(JdbcTemplate jdbc, int id) {
+        jdbc.update("DELETE FROM FOOD_NUTRITION_MT");
+        jdbc.update("DELETE FROM FOOD_MT");
+        jdbc.update("DELETE FROM NUTRIENT_MT");
+        jdbc.update("DELETE FROM FOOD_CATEGORY_MT");
         jdbc.update("""
-                UPDATE FOOD_PUBLICATION SET VERSION_ID = ?, GENERATION = ?, MAX_UPDATED_ON = '2024-01-01',
-                    MAX_CORRECTION_NO = ? WHERE PUBLICATION_ID = 1
-                """, versionId, versionId, versionId);
+                INSERT INTO FOOD_CATEGORY_MT VALUES ('01', '試験群', '試験版', '2024-01-01',
+                  NULL, ?, '試験出典', 'https://example.invalid')
+                """, id);
+        jdbc.update("INSERT INTO NUTRIENT_MT VALUES ('ENERC_KCAL', '熱量', 'kcal', 0, 1)");
+        for (int no = 1; no <= 3 - id; no++) {
+            String number = "0100" + no;
+            jdbc.update("""
+                    INSERT INTO FOOD_MT (FOOD_NO, CATEGORY_CODE, INDEX_NO, FOOD_NAME,
+                        SEARCH_NAME, COOKING_STATE, BASE_WEIGHT_G, REFUSE_RATE)
+                    VALUES (?, '01', '0001', ?, '試験', 'ゆで', 100, 0)
+                    """, number, "試験" + number + "-" + id);
+            int amount = no == 2 ? 184 : 94 + id;
+            jdbc.update("""
+                    INSERT INTO FOOD_NUTRITION_MT VALUES (?, 'ENERC_KCAL', ?, ?, 'VALUE', NULL, FALSE)
+                    """, number, amount, Integer.toString(amount));
+        }
     }
 
     /**
@@ -158,18 +147,23 @@ public class MealMySqlTest {
      *     期間集計の共通業務
      * @param jdbc
      *     テスト用接続
+     * @param foods
+     *     食品の照合処理
      */
-    private void verifyMeals(MealService service, NutritionService nutrition, JdbcTemplate jdbc) {
-        var first = new Selection(null, "01001", 1L, BigDecimal.valueOf(150));
-        var second = new Selection(null, "01002", 1L, BigDecimal.valueOf(50));
+    private void verifyMeals(MealService service, NutritionService nutrition, JdbcTemplate jdbc,
+            FoodReferenceService foods) {
+        var first = new Selection(null, "01001", foods.findCurrent("01001").orElseThrow().food().selectionHash(),
+                BigDecimal.valueOf(150));
+        var second = new Selection(null, "01002", foods.findCurrent("01002").orElseThrow().food().selectionHash(),
+                BigDecimal.valueOf(50));
         var input = new Input(DAY, "LUNCH", "初回", List.of(first, second));
         long id = service.create(7, input).mealId();
         var original = service.detail(7, id);
         assertEquals("235 kcal", original.totals().getFirst().display());
         assertEquals(0, new BigDecimal("234.5").compareTo(original.totals().getFirst().total()));
         assertEquals(List.of(original), service.history(7, DAY, DAY, null, 0).items());
-        service.register(7, "01002", 1);
-        service.register(7, "01002", 1);
+        service.register(7, "01002");
+        service.register(7, "01002");
         assertEquals(1, service.favorites(7, 0).items().size());
         assertTrue(service.favorites(8, 0).items().isEmpty());
         assertThrows(FoodSelectionException.class, () -> service.unregister(8, "01002"));
@@ -184,16 +178,25 @@ public class MealMySqlTest {
         assertThrows(FoodSelectionException.class, () -> service.update(8, other, 1, edit));
         assertThrows(FoodSelectionException.class, () -> service.update(7, id, 1,
                 new Input(DAY, "LUNCH", null, List.of(entries.getFirst(), entries.getFirst()))));
-        publish(jdbc, 2);
+        service.register(7, "01001");
+        var summaries = List.of(Period.DAY, Period.WEEK, Period.MONTH).stream()
+                .map(period -> nutrition.summary(7, period, DAY)).toList();
+        loadFoods(jdbc, 2);
+        assertEquals(summaries, List.of(Period.DAY, Period.WEEK, Period.MONTH).stream()
+                .map(period -> nutrition.summary(7, period, DAY)).toList());
+        assertEquals("試験01001-2", service.favorites(7, 0).items().stream().filter(item -> item.available())
+                .findFirst().orElseThrow().food().foodName());
+        service.unregister(7, "01001");
+        assertEquals("試験01002-1", service.favorites(7, 0).items().getFirst().registeredName());
         var week = nutrition.summary(7, Period.WEEK, DAY);
         assertEquals(1, week.recordedDays());
         var energy = week.totals().getFirst();
         assertEquals(0, new BigDecimal("234.5").compareTo(energy.total()));
         assertEquals(BigDecimal.valueOf(2000), energy.goal());
         assertEquals(BigDecimal.valueOf(-1766), energy.difference());
-        assertEquals(1L, week.sources().getFirst().versionId());
+        assertEquals(1L, week.sources().getFirst().correctionNo());
         assertEquals("NO_RECORD", week.days().getFirst().pfc().reason());
-        assertEquals(FoodSelectionException.Reason.VERSION_CHANGED,
+        assertEquals(FoodSelectionException.Reason.FOOD_CHANGED,
                 assertThrows(FoodSelectionException.class, () -> service.create(7, input)).reason());
         assertEquals(2, service.update(7, id, 1, edit).revision());
         assertEquals(original.items(), service.detail(7, id).items());
@@ -204,13 +207,14 @@ public class MealMySqlTest {
         var draft = service.reuse(7, id, DAY, "DINNER");
         assertEquals("144 kcal", draft.items().getFirst().nutrients().getFirst().display());
         assertFalse(draft.items().getLast().available());
-        var current = new Selection(null, "01001", 2L, BigDecimal.valueOf(150));
+        var current = new Selection(null, "01001", draft.items().getFirst().food().selectionHash(),
+                BigDecimal.valueOf(150));
         var reused = new Input(DAY, "DINNER", null, List.of(current));
         var copy = service.create(7, reused);
         assertNotEquals(id, copy.mealId());
         assertEquals("144 kcal", service.detail(7, copy.mealId()).totals().getFirst().display());
         assertEquals(original.items(), service.detail(7, id).items());
-        var retired = new Selection(entries.getLast().detailId(), "01002", 1L, BigDecimal.valueOf(100));
+        var retired = new Selection(entries.getLast().detailId(), "01002", null, BigDecimal.valueOf(100));
         var mixed = new Input(DAY, "LUNCH", null, List.of(current, retired));
         assertEquals(3, service.update(7, id, 2, mixed).revision());
         var saved = service.detail(7, id);
@@ -221,7 +225,16 @@ public class MealMySqlTest {
         assertEquals(2, mixedDay.sources().size());
         assertEquals(0, BigDecimal.valueOf(472).compareTo(mixedDay.totals().getFirst().total()));
         verifyRollback(service, jdbc, current, saved);
-        service.delete(7, id, 3);
+        long revision = 3;
+        for (String grams : List.of("0.1", "9999.9", "150.5", "100.0")) {
+            var change = new Selection(retired.detailId(), retired.foodNo(), null, new BigDecimal(grams));
+            revision = service.update(7, id, revision,
+                    new Input(DAY, "LUNCH", null, List.of(saved.items().getFirst().selection(), change))).revision();
+        }
+        var restored = service.detail(7, id).items().getLast().nutrients().getFirst();
+        assertEquals(0, new BigDecimal("184").compareTo(restored.baseAmount()));
+        assertEquals(0, restored.baseAmount().compareTo(restored.value()));
+        service.delete(7, id, revision);
         assertThrows(FoodSelectionException.class, () -> service.detail(7, id));
         assertThrows(FoodSelectionException.class, () -> service.delete(7, id, 3));
         assertTrue(service.history(7, DAY, DAY, "LUNCH", 0).items().isEmpty());
@@ -259,7 +272,7 @@ public class MealMySqlTest {
      */
     private void verifyRollback(MealService service, JdbcTemplate jdbc, Selection current, MealRecord saved) {
         jdbc.execute("ALTER TABLE MEAL_DETAIL ADD CONSTRAINT TEST_MEAL_FAILURE CHECK (WEIGHT_G <> 777)");
-        var failure = new Selection(null, "01001", 2L, BigDecimal.valueOf(777));
+        var failure = new Selection(null, "01001", current.selectionHash(), BigDecimal.valueOf(777));
         var input = new Input(DAY, "SNACK", null, List.of(current, failure));
         var count = "SELECT (SELECT COUNT(*) FROM MEAL), (SELECT COUNT(*) FROM MEAL_DETAIL), "
                 + "(SELECT COUNT(*) FROM MEAL_NUTRITION)";

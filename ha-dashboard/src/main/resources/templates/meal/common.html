@@ -25,8 +25,8 @@
         </div>
       </dl>
     </details>
-    <th:block th:each="version : ${meal.sources}">
-      <footer th:replace="~{food/common :: source(${version}, true)}"></footer>
+    <th:block th:each="source : ${meal.sources}">
+      <footer th:replace="~{food/common :: source(${source}, true)}"></footer>
     </th:block>
   </div>
 

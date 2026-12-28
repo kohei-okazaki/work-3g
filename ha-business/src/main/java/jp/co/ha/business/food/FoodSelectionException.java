@@ -11,15 +11,15 @@ public class FoodSelectionException extends RuntimeException {
     private static final long serialVersionUID = 1L;
 
     /**
-     * 入力の再確認と版の再取得を区別する理由。
+     * 入力の再確認と食品の再取得を区別する理由。
      *
      * @version 1.0.0
      */
     public enum Reason {
         /** 未取込 */
-        NOT_PUBLISHED,
-        /** 公開版の切替 */
-        VERSION_CHANGED,
+        NO_MASTER,
+        /** 食品情報の変更または廃止 */
+        FOOD_CHANGED,
         /** 本人による別の操作で食事の更新世代が進んだ */
         STALE_MEAL,
         /** 入力不正または食品なし */

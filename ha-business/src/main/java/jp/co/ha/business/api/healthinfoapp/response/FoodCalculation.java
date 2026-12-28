@@ -10,7 +10,7 @@ import jp.co.ha.business.food.dto.FoodCatalog.Nutrient;
  * 食品の基準量と指定した重量の成分値。
  *
  * @param source
- *     参照版と出典
+ *     出典
  * @param food
  *     食品の基本情報
  * @param weightG
@@ -25,10 +25,10 @@ public record FoodCalculation(FoodSource source, Food food, BigDecimal weightG, 
         List<Nutrient> nutrients) {
 
     /**
-     * 同じ参照版で取得した基準量と換算後の成分を固定する。
+     * 同一時点で取得した基準量と換算後の成分を固定する。
      *
      * @param source
-     *     参照版と出典
+     *     出典
      * @param food
      *     食品の基本情報
      * @param weightG

@@ -18,21 +18,21 @@
     INSERT INTO FAVORITE_FOOD (
       SEQ_USER_ID,
       FOOD_NO,
-      VERSION_ID
+      FOOD_NAME
     )
     VALUES (
       #{seqUserId},
       #{foodNo},
-      #{versionId}
+      #{foodName}
     )
     ON DUPLICATE KEY UPDATE
-      VERSION_ID = VERSION_ID
+      FOOD_NAME = FOOD_NAME
   </insert>
 
   <select id="findPage" resultMap="FavoriteFoodItemMap">
     SELECT
       R.FOOD_NO,
-      O.FOOD_NAME AS REGISTERED_NAME,
+      R.FOOD_NAME AS REGISTERED_NAME,
       F.FOOD_NAME,
       F.COOKING_STATE,
       F.CATEGORY_CODE,
@@ -40,15 +40,10 @@
       F.BASE_WEIGHT_G
     FROM
       FAVORITE_FOOD R
-      INNER JOIN FOOD_MT O
-        ON O.VERSION_ID = R.VERSION_ID
-        AND O.FOOD_NO = R.FOOD_NO
       LEFT OUTER JOIN FOOD_MT F
-        ON F.VERSION_ID = #{versionId}
-        AND F.FOOD_NO = R.FOOD_NO
+        ON F.FOOD_NO = R.FOOD_NO
       LEFT OUTER JOIN FOOD_CATEGORY_MT C
-        ON C.VERSION_ID = F.VERSION_ID
-        AND C.CATEGORY_CODE = F.CATEGORY_CODE
+        ON C.CATEGORY_CODE = F.CATEGORY_CODE
     WHERE
       R.SEQ_USER_ID = #{seqUserId}
     ORDER BY

@@ -8,7 +8,7 @@ import jp.co.ha.db.entity.FoodNutritionMt;
 import jp.co.ha.db.entity.NutrientMt;
 
 /**
- * 同じ版のマスタ行を保持する。登録時には分割でき、分析連携では公開済みの全件を渡す。
+ * 食品マスタの取込または分析連携に使う4表の全件を保持する。
  *
  * @param categories
  *     分類

@@ -55,7 +55,7 @@
             <p th:if="${meal.memo != null}" class="whitespace-pre-wrap break-all rounded-xl bg-mist p-3" th:text="${meal.memo}"></p>
             <section th:each="item : ${meal.items}" class="grid gap-1 border-b border-line py-3">
               <h3 class="font-bold" th:text="|${item.food.foodName}　${item.weightG} g|"></h3>
-              <p class="ui-note" th:text="|${item.food.cookingState ?: '調理状態の記載なし'} ・ 版ID ${item.food.versionId}|"></p>
+              <p class="ui-note" th:text="|${item.food.cookingState ?: '調理状態の記載なし'}|"></p>
               <details th:replace="~{meal/common :: values(${item})}"></details>
             </section>
           </details>

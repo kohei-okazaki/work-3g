@@ -17,7 +17,7 @@ import jp.co.ha.business.food.dto.NutritionSummary.Pfc;
 import jp.co.ha.business.food.dto.NutritionSummary.Total;
 import jp.co.ha.db.dto.DailyMealCount;
 import jp.co.ha.db.dto.DailyNutrientSum;
-import jp.co.ha.db.dto.FoodVersionInfo;
+import jp.co.ha.db.dto.FoodCitation;
 import jp.co.ha.db.entity.NutritionGoal;
 
 /**
@@ -72,17 +72,17 @@ public final class NutritionCalculator {
      * @param to
      *     当日までに限った最終日
      * @param counts
-     *     日付・版別の全明細数
+     *     日付・全明細数
      * @param rows
      *     明細に保存した成分の状態別小計
      * @param history
      *     期間初日に有効な行と期間中の変更
      * @param sources
-     *     参照版の出典
+     *     登録時の出典
      * @return 日別・期間全体の集計
      */
     public static NutritionSummary summarize(LocalDate from, LocalDate to, List<DailyMealCount> counts,
-            List<DailyNutrientSum> rows, List<NutritionGoal> history, List<FoodVersionInfo> sources) {
+            List<DailyNutrientSum> rows, List<NutritionGoal> history, List<FoodCitation> sources) {
         var items = counts.stream().collect(Collectors.groupingBy(DailyMealCount::mealDate,
                 Collectors.summingInt(DailyMealCount::itemCount)));
         var byDate = rows.stream().collect(Collectors.groupingBy(DailyNutrientSum::mealDate));
@@ -124,7 +124,7 @@ public final class NutritionCalculator {
     }
 
     /**
-     * 成分のない旧版や未登録日も他の日と同じ成分で判定する。
+     * 成分のない保存時や未登録日も他の日と同じ成分で判定する。
      *
      * @param labels
      *     全期間の表示項目

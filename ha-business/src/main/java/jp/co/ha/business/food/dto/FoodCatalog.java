@@ -1,29 +1,33 @@
 package jp.co.ha.business.food.dto;
 
 import java.math.BigDecimal;
+import java.math.MathContext;
 import java.math.RoundingMode;
 import java.util.List;
 
-import jp.co.ha.db.dto.FoodVersionInfo;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonInclude;
+
+import jp.co.ha.db.dto.FoodCitation;
 import jp.co.ha.db.entity.FoodCategoryMt;
 import jp.co.ha.db.entity.NutrientMt;
 
 /**
- * 新規選択用の公開版と食品群。
+ * 新規選択用のマスタと食品群。
  *
- * @param version
- *     公開版と出典
+ * @param source
+ *     出典
  * @param categories
  *     分類コード順の食品群
  * @version 1.0.0
  */
-public record FoodCatalog(FoodVersionInfo version, List<FoodCategoryMt> categories) {
+public record FoodCatalog(FoodCitation source, List<FoodCategoryMt> categories) {
 
     /**
-     * 公開時の食品群を固定する。
+     * 食品群を固定する。
      *
-     * @param version
-     *     公開版と出典
+     * @param source
+     *     出典
      * @param categories
      *     分類コード順の食品群
      */
@@ -32,10 +36,10 @@ public record FoodCatalog(FoodVersionInfo version, List<FoodCategoryMt> categori
     }
 
     /**
-     * 同じ公開版の分類と検索結果。
+     * 同じマスタの分類と検索結果。
      *
      * @param catalog
-     *     版と分類
+     *     出典と分類
      * @param items
      *     表示対象の食品
      * @param page
@@ -50,7 +54,7 @@ public record FoodCatalog(FoodVersionInfo version, List<FoodCategoryMt> categori
          * 取得したページの食品順と内容を固定する。
          *
          * @param catalog
-         *     版と分類
+         *     出典と分類
          * @param items
          *     表示対象の食品
          * @param page
@@ -88,7 +92,7 @@ public record FoodCatalog(FoodVersionInfo version, List<FoodCategoryMt> categori
     }
 
     /**
-     * 調理状態と版を含む選択単位。
+     * 調理状態を含む選択単位。
      *
      * @param foodNo
      *     先頭ゼロを保持する食品番号
@@ -102,19 +106,20 @@ public record FoodCatalog(FoodVersionInfo version, List<FoodCategoryMt> categori
      *     調理状態。不明ならnull
      * @param baseWeightG
      *     可食部の基準重量
-     * @param versionId
-     *     公開版ID
+     * @param selectionHash
+     *     新規選択の照合値。保存済み明細と検索一覧では null
      * @version 1.0.0
      */
     public record Food(String foodNo, String foodName, String categoryCode, String categoryName,
-            String cookingState, BigDecimal baseWeightG, long versionId) {
+            String cookingState, BigDecimal baseWeightG,
+            @JsonInclude(JsonInclude.Include.NON_NULL) String selectionHash) {
     }
 
     /**
      * 選択した食品の基準値と摂取量に応じた成分。
      *
-     * @param version
-     *     出典の版
+     * @param source
+     *     出典
      * @param food
      *     選択した食品
      * @param refuseRate
@@ -129,14 +134,14 @@ public record FoodCatalog(FoodVersionInfo version, List<FoodCategoryMt> categori
      *     換算値
      * @version 1.0.0
      */
-    public record Serving(FoodVersionInfo version, Food food, int refuseRate, String remarks,
+    public record Serving(FoodCitation source, Food food, int refuseRate, String remarks,
             BigDecimal weightG, List<Nutrient> baseNutrients, List<Nutrient> nutrients) {
 
         /**
          * 基準値と換算値の対応がずれないよう両方の表示順を固定する。
          *
-         * @param version
-         *     出典の版
+         * @param source
+         *     出典
          * @param food
          *     選択した食品
          * @param refuseRate
@@ -157,21 +162,21 @@ public record FoodCatalog(FoodVersionInfo version, List<FoodCategoryMt> categori
     }
 
     /**
-     * 公開版の成分定義。
+     * マスタの成分定義。
      *
-     * @param version
-     *     出典の版
+     * @param source
+     *     出典
      * @param nutrients
      *     原表の表示順の成分定義
      * @version 1.0.0
      */
-    public record Definitions(FoodVersionInfo version, List<NutrientMt> nutrients) {
+    public record Definitions(FoodCitation source, List<NutrientMt> nutrients) {
 
         /**
-         * 版別の成分の定義順を固定する。
+         * 成分の定義順を固定する。
          *
-         * @param version
-         *     出典の版
+         * @param source
+         *     出典
          * @param nutrients
          *     原表の表示順の成分定義
          */
@@ -199,10 +204,35 @@ public record FoodCatalog(FoodVersionInfo version, List<FoodCategoryMt> categori
      *     付記。なければnull
      * @param energyUsed
      *     エネルギー計算の採用印
+     * @param baseAmount
+     *     登録時の基準値
+     * @param rawValue
+     *     原表記
+     * @param displayOrder
+     *     登録時の表示順
      * @version 1.0.0
      */
     public record Nutrient(String code, String name, String unit, int scale, BigDecimal value,
-            String status, String noteMark, boolean energyUsed) {
+            String status, String noteMark, boolean energyUsed,
+            @JsonIgnore BigDecimal baseAmount, @JsonIgnore String rawValue, @JsonIgnore int displayOrder) {
+
+        /**
+         * 基準値から指定重量で換算し、特殊値と表示情報はそのまま引き継ぐ。
+         *
+         * @param weight
+         *     可食部重量
+         * @param base
+         *     保存済みの基準重量
+         * @return 換算した成分
+         */
+        public Nutrient atWeight(BigDecimal weight, BigDecimal base) {
+            BigDecimal amount = baseAmount;
+            if (amount != null && weight.compareTo(base) != 0) {
+                amount = amount.multiply(weight).divide(base, MathContext.DECIMAL128);
+            }
+            return new Nutrient(code, name, unit, scale, amount, status, noteMark, energyUsed,
+                    baseAmount, rawValue, displayOrder);
+        }
 
         /**
          * 原表の成分別精度で四捨五入する。
@@ -222,7 +252,6 @@ public record FoodCatalog(FoodVersionInfo version, List<FoodCategoryMt> categori
             return value != null && value.signum() > 0 && rounded().signum() == 0
                     ? BigDecimal.ONE.movePointLeft(scale) : null;
         }
-
 
         /**
          * 微量・欠損と丸め後の数値を区別し、単位を添える。

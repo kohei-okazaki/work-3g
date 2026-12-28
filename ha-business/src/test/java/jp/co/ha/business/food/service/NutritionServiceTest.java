@@ -17,10 +17,9 @@ import jp.co.ha.business.food.dto.NutritionTargets.Goals;
 import jp.co.ha.db.dto.DailyMealCount;
 import jp.co.ha.db.dto.DailyNutrientSum;
 import jp.co.ha.db.dto.DashboardUserRecoveryInfo;
-import jp.co.ha.db.dto.FoodVersionInfo;
+import jp.co.ha.db.dto.FoodCitation;
 import jp.co.ha.db.entity.NutritionGoal;
 import jp.co.ha.db.mapper.DashboardUserInfoMapper;
-import jp.co.ha.db.mapper.FoodVersionMapper;
 import jp.co.ha.db.mapper.MealDetailMapper;
 import jp.co.ha.db.mapper.MealNutritionMapper;
 import jp.co.ha.db.mapper.NutritionGoalMapper;
@@ -44,25 +43,23 @@ public class NutritionServiceTest {
     private final MealDetailMapper meals = mock(MealDetailMapper.class);
     /** 保存済みの成分別小計 */
     private final MealNutritionMapper nutrients = mock(MealNutritionMapper.class);
-    /** 版の出典 */
-    private final FoodVersionMapper versions = mock(FoodVersionMapper.class);
     /** 画面とAPIの共通業務 */
-    private final NutritionService nutritionService = new NutritionService(users, goals, meals, nutrients, versions);
+    private final NutritionService nutritionService = new NutritionService(users, goals, meals, nutrients);
 
-    /** 有効な本人と登録時の過去版を用意する。 */
+    /** 有効な本人と登録時の出典を用意する。 */
     @BeforeEach
     void setUp() {
         when(users.findCurrentVersion(7)).thenReturn(1L);
         when(users.lockActiveDashboardUser(7)).thenReturn(new DashboardUserRecoveryInfo(7, null, 1));
-        when(versions.findReleased(1L)).thenReturn(new FoodVersionInfo(1L, 1L, "版", "2020-01", MONDAY,
-                null, 1, "出典", "https://example.invalid", "test", null, 1, "ARCHIVED", MONDAY.atStartOfDay()));
+        when(meals.findSources(7, MONDAY, SUNDAY)).thenReturn(
+                List.of(new FoodCitation("版", MONDAY, null, 1, "出典", "url")));
     }
 
     /** 期間境界と日別の未丸め値、目標の適用日、PFCの分母を照合する。 */
     @Test
     void sumsUnroundedValuesAndTargetsAcrossYears() {
-        var week = List.of(new DailyMealCount(MONDAY, 1, 2), new DailyMealCount(SUNDAY, 1, 1));
-        when(meals.countByDateAndVersion(7, MONDAY, SUNDAY)).thenReturn(week);
+        var week = List.of(new DailyMealCount(MONDAY, 2), new DailyMealCount(SUNDAY, 1));
+        when(meals.countByDate(7, MONDAY, SUNDAY)).thenReturn(week);
         when(nutrients.sumByDateAndStatus(7, MONDAY, SUNDAY)).thenReturn(List.of(
                 amount(MONDAY, "ENERC_KCAL", "kcal", 0, 2, "234.5"),
                 amount(MONDAY, "PROT-", "g", 1, 2, "12.15"),
@@ -81,7 +78,7 @@ public class NutritionServiceTest {
         assertEquals(2, summary.recordedDays());
         assertEquals(7, summary.days().size());
         assertEquals(1, summary.sources().size());
-        verify(versions).findReleased(1L);
+        verify(meals).findSources(7, MONDAY, SUNDAY);
         var total = summary.totals().getFirst();
         assertEquals(new BigDecimal("329.5"), total.total());
         assertEquals(BigDecimal.valueOf(165), total.average());
@@ -111,11 +108,11 @@ public class NutritionServiceTest {
         assertEquals("NO_RECORD", summary.days().get(1).pfc().reason());
     }
 
-    /** 版にない成分、状態別の欠損とゼロ、同じコードの別単位を混同しない。 */
+    /** 明細にない成分、状態別の欠損とゼロ、同じコードの別単位を混同しない。 */
     @Test
     void keepsMissingNutrientsSeparate() {
-        when(meals.countByDateAndVersion(7, MONDAY, MONDAY))
-                .thenReturn(List.of(new DailyMealCount(MONDAY, 1, 2)));
+        when(meals.countByDate(7, MONDAY, MONDAY))
+                .thenReturn(List.of(new DailyMealCount(MONDAY, 2)));
         when(nutrients.sumByDateAndStatus(7, MONDAY, MONDAY)).thenReturn(List.of(
                 new DailyNutrientSum(MONDAY, "FIB-", "繊維", "g", 1, "ESTIMATED_ZERO", 1, BigDecimal.ZERO),
                 new DailyNutrientSum(MONDAY, "FIB-", "繊維", "g", 1, "UNMEASURED", 1, null),
@@ -149,7 +146,7 @@ public class NutritionServiceTest {
     /** 成分表のゼロは数値に含め、PFCの分母が0なら比率だけを未算出とする。 */
     @Test
     void distinguishesZeroEnergyFromNoMeals() {
-        when(meals.countByDateAndVersion(7, MONDAY, MONDAY)).thenReturn(List.of(new DailyMealCount(MONDAY, 1, 1)));
+        when(meals.countByDate(7, MONDAY, MONDAY)).thenReturn(List.of(new DailyMealCount(MONDAY, 1)));
         when(goals.findEffective(7, MONDAY, MONDAY)).thenReturn(List.of(
                 new NutritionGoal(7, MONDAY, BigDecimal.TEN, null, null, null)));
         when(nutrients.sumByDateAndStatus(7, MONDAY, MONDAY)).thenReturn(
@@ -179,8 +176,8 @@ public class NutritionServiceTest {
     void sumsUnroundedValuesForLeapMonth() {
         var first = LocalDate.of(2024, 2, 1);
         var last = LocalDate.of(2024, 2, 29);
-        when(meals.countByDateAndVersion(7, first, last)).thenReturn(List.of(
-                new DailyMealCount(first, 1, 1), new DailyMealCount(last, 1, 1)));
+        when(meals.countByDate(7, first, last)).thenReturn(List.of(
+                new DailyMealCount(first, 1), new DailyMealCount(last, 1)));
         when(nutrients.sumByDateAndStatus(7, first, last)).thenReturn(List.of(
                 amount(first, "ENERC_KCAL", "kcal", 0, 1, "500.45"),
                 amount(last, "ENERC_KCAL", "kcal", 0, 1, "999.45")));
@@ -247,7 +244,7 @@ public class NutritionServiceTest {
         assertThrows(FoodSelectionException.class, () -> nutritionService.summary(7, null, MONDAY));
         assertThrows(FoodSelectionException.class, () -> nutritionService.summary(7, Period.DAY, null));
         verify(goals, times(3)).save(any());
-        verifyNoInteractions(meals, nutrients, versions);
+        verifyNoInteractions(meals, nutrients);
     }
 
     /**

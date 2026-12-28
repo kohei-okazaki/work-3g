@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import jp.co.ha.business.api.healthinfoapp.response.ExerciseListApiResponse;
 import jp.co.ha.business.api.healthinfoapp.response.ExerciseRegistApiResponse;
@@ -27,8 +28,6 @@ import jp.co.ha.business.api.healthinfoapp.response.WorkoutUpdateApiResponse;
 import jp.co.ha.business.food.dto.FoodCatalog.Food;
 import jp.co.ha.business.food.dto.MealRecord.Saved;
 import jp.co.ha.db.dto.ExerciseDefinition;
-
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 一般APIの応答が公開契約の項目だけを指定の形式で返すことを検証する。
@@ -107,15 +106,15 @@ public class AppApiResponseTest {
     @Test
     void distinguishesSourceFromCalculation() {
         var day = LocalDate.of(2025, 1, 1);
-        var source = new FoodSource(2L, "試験版", day, null, 0, "試験", "https://example.invalid", false);
+        var source = new FoodSource("試験版", day, null, 0, "試験", "https://example.invalid", false);
         var page = new FoodSearchApiResponse(new FoodSearchPage(source, List.of(), 0, false));
         var json = mapper.valueToTree(page);
         assertTrue(json.at("/data/source/correction_date").isNull());
         assertFalse(json.at("/data/source").has("calculated"));
         assertFalse(json.at("/data/has_next").asBoolean());
 
-        var calculated = new FoodSource(2L, "試験版", day, null, 0, "試験", "https://example.invalid", true);
-        var food = new Food("01001", "試験", "01", "分類", null, BigDecimal.valueOf(100), 2L);
+        var calculated = new FoodSource("試験版", day, null, 0, "試験", "https://example.invalid", true);
+        var food = new Food("01001", "試験", "01", "分類", null, BigDecimal.valueOf(100), "a".repeat(64));
         var response = new FoodCalculationApiResponse(
                 new FoodCalculation(calculated, food, BigDecimal.TEN, List.of(), List.of()));
         var values = mapper.valueToTree(response);

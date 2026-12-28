@@ -2,9 +2,9 @@
 
 # ----------------------------------------------------------------------------------------
 # 栄養情報ファイル連携バッチ
-# 概要：更新の有無によらず公開中の食品マスタを gzip 圧縮した CSV で保存し照合する。
+# 概要：更新の有無によらず現在の食品マスタを gzip 圧縮した CSV で保存し照合する。
 # 引数：処理対象年月日（YYYYMMDD）
-# 入力：MySQL FOOD_PUBLICATION、FOOD_VERSION、FOOD_IMPORT_HISTORY
+# 入力：MySQL 食品マスタ4表
 #       FOOD_CATEGORY_MT、FOOD_MT、NUTRIENT_MT、FOOD_NUTRITION_MT
 # 出力：S3 analysis/YYYYMMDD/ 直下の food_category.csv.gz、food.csv.gz、
 #       nutrient.csv.gz、food_nutrition.csv.gz

@@ -49,16 +49,16 @@ public class MealDashboardService {
 
     /** 記録の確定・履歴照会 */
     private final MealService mealService;
-    /** 公開食品の選択 */
+    /** 現在の食品の選択 */
     private final FoodReferenceService foodReferenceService;
 
     /**
-     * 本人の食事と公開食品の処理を受け取る。
+     * 本人の食事と現在の食品の処理を受け取る。
      *
      * @param mealService
      *     本人の食事と食品を扱う共通業務
      * @param foodReferenceService
-     *     食品の版別照会と重量換算
+     *     食品の照会と重量換算
      */
     MealDashboardService(MealService mealService, FoodReferenceService foodReferenceService) {
         this.mealService = mealService;
@@ -281,11 +281,11 @@ public class MealDashboardService {
             var draft = mealService.reuseToday(seqUserId, id);
             var rows = new ArrayList<Row>();
             for (var candidate : draft.items()) {
-                String previous = candidate.previousName() + "（版ID " + candidate.previousVersionId() + "）"
+                String previous = candidate.previousName() + " "
                         + (candidate.previousEnergy() == null ? "" : candidate.previousEnergy().display());
                 String weight = candidate.weightG().toPlainString();
                 rows.add(candidate.available() ? row(null, candidate.food(), weight, previous)
-                        : new Row(null, candidate.foodNo(), candidate.previousVersionId(), candidate.previousName(),
+                        : new Row(null, candidate.foodNo(), null, candidate.previousName(),
                                 null, weight, previous, false));
             }
             return new MealForm(null, null, draft.date().toString(), draft.mealType(), "", rows, destination, 0);
@@ -340,8 +340,10 @@ public class MealDashboardService {
                     model.addAttribute("problem", "1食に追加できる食品は30件までです。");
                     return form;
                 }
-                var serving = foodReferenceService.serving(params.get("food_no"), Long.valueOf(params.get("version_id")),
-                        new BigDecimal(params.getOrDefault("weight_g", "100")));
+                var weight = new BigDecimal(params.getOrDefault("weight_g", "100"));
+                var serving = "pick".equals(action)
+                        ? foodReferenceService.selected(params.get("food_no"), params.get("selection_hash"), weight)
+                        : foodReferenceService.serving(params.get("food_no"), weight);
                 rows.add(row(null, serving.food(), serving.weightG().toPlainString(), null));
             }
             case "remove" -> rows.remove(index);
@@ -349,7 +351,7 @@ public class MealDashboardService {
             case "down" -> Collections.swap(rows, index, index + 1);
             case "favorite" -> {
                 var row = rows.get(index);
-                mealService.register(seqUserId, row.foodNo(), row.versionId());
+                mealService.register(seqUserId, row.foodNo());
                 model.addAttribute("notice", "よく利用する食品に登録しました。");
                 page = 0;
             }
@@ -369,7 +371,7 @@ public class MealDashboardService {
     }
 
     /**
-     * 重量や版が無効な場合は確定させず、修正できる状態で明細を表示する。
+     * 重量や食品が無効な場合は確定させず、修正できる状態で明細を表示する。
      *
      * @param seqUserId
      *     認証済みの一般利用者ID
@@ -395,7 +397,7 @@ public class MealDashboardService {
             }
         } catch (FoodSelectionException e) {
             model.addAttribute("problem", message(e));
-            if (e.reason() == FoodSelectionException.Reason.VERSION_CHANGED) {
+            if (e.reason() == FoodSelectionException.Reason.FOOD_CHANGED) {
                 form = refresh(seqUserId, form, model);
             }
         } catch (DataAccessException | TransactionException e) {
@@ -414,7 +416,7 @@ public class MealDashboardService {
     }
 
     /**
-     * 新規選択分を新しい公開版に引き直し、廃止分を利用者が外すまで保持する。
+     * 新規選択分を現在のマスタに引き直し、廃止分を利用者が外すまで保持する。
      *
      * @param seqUserId
      *     認証済みの一般利用者ID
@@ -433,10 +435,10 @@ public class MealDashboardService {
                     continue;
                 }
                 var food = foodReferenceService.findCurrent(item.foodNo());
-                String previous = item.foodName() + "（版ID " + item.versionId() + "）";
-                rows.add(food.map(detail -> new Row(null, item.foodNo(), detail.version().versionId(),
+                String previous = item.foodName();
+                rows.add(food.map(detail -> new Row(null, item.foodNo(), detail.food().selectionHash(),
                         detail.food().foodName(), detail.food().cookingState(), item.weight(), previous, true))
-                        .orElseGet(() -> new Row(null, item.foodNo(), item.versionId(), item.foodName(),
+                        .orElseGet(() -> new Row(null, item.foodNo(), null, item.foodName(),
                                 item.cookingState(), item.weight(), previous, false)));
             }
             var updated = new MealForm(form.mealId(), form.revision(), form.date(), form.mealType(),
@@ -492,7 +494,7 @@ public class MealDashboardService {
             } else if (!FoodReferenceService.validWeight(grams)) {
                 errors.put("weight" + i, "0.1〜9,999.9 g の範囲で小数第1位まで入力してください。");
             } else {
-                items.add(new Selection(row.detailId(), row.foodNo(), row.versionId(), grams));
+                items.add(new Selection(row.detailId(), row.foodNo(), row.selectionHash(), grams));
             }
         }
         model.addAttribute("errors", errors);
@@ -517,7 +519,7 @@ public class MealDashboardService {
      * @return 食品の行
      */
     private Row row(Long detailId, Food food, String weight, String previous) {
-        return new Row(detailId, food.foodNo(), food.versionId(), food.foodName(), food.cookingState(),
+        return new Row(detailId, food.foodNo(), food.selectionHash(), food.foodName(), food.cookingState(),
                 weight, previous, true);
     }
 
@@ -615,8 +617,8 @@ public class MealDashboardService {
         }
         if (failure instanceof FoodSelectionException selection) {
             return switch (selection.reason()) {
-                case NOT_PUBLISHED -> "食品成分表の公開前です。公開後にご利用ください。";
-                case VERSION_CHANGED -> "食品成分表が更新されました。新しい版の食品と成分を再確認してください。";
+                case NO_MASTER -> "食品成分表が未登録です。取込後にご利用ください。";
+                case FOOD_CHANGED -> "選択した食品が更新されました。食品と成分を再確認してください。";
                 case STALE_MEAL -> "別の画面で更新されています。食事履歴から開き直してください。";
                 case INVALID -> "対象の食品や食事を確認し、操作し直してください。";
             };

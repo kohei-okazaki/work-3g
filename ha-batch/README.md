@@ -24,14 +24,14 @@ bash ha-batch/docker/daily_analysis_jobset.sh 20261222
 
 - [栄養情報JobSet](../ha-docs/content/03_design/03_batch/設計書_3.11.栄養情報JobSet.md) は `nutritionImportBatchJob` だけを実行する。
 - [日次分析](../ha-docs/content/03_design/03_batch/設計書_3.5.日次データ分析連携JobSet.md) は健康情報、ユーザ、API 通信ログ、バッチ実行ログ、食品の順。異常終了で後続を止める。シェルの多重起動時は終了コード50。
-- [食品の出力](../ha-docs/content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md)だけを再送するには `bash ha-batch/docker/nutrition_export.sh 20261222`。`nutritionExportBatchJob` が実行時の公開版を固定し、原本未配置日にも `analysis/20261222/` 直下の食品4表を gzip CSV で出力・照合する。過去日を指定しても使うのは現行版。未公開・転送失敗は異常終了する。
+- [食品の出力](../ha-docs/content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md)だけを再送するには `bash ha-batch/docker/nutrition_export.sh 20261222`。`nutritionExportBatchJob` が同一時点の4表を抽出し、原本未配置日にも `analysis/20261222/` 直下の食品4表を gzip CSV で出力・照合する。過去日を指定しても使うのは現在の食品マスタ。未登録・転送失敗は異常終了する。
 - dev は [Scheduler](../ha-infra/terraform/README.md#食品成分表の自動取込) が 01:00 に取込、03:00 に [日次5ジョブ](src/main/java/jp/co/ha/batch/analysis/DailyAnalysisJobSetConfig.java) を起動する。いずれも日本時間の予定日の前日分。
 
 ## 栄養情報取込バッチ
 
-[Compose と S3](../ha-tools/docker/README.md#栄養情報の原本を-s3-に配置する) を準備し、DB に V1.0.16 まで適用する。単独起動・再実行は `bash ha-batch/docker/nutrition_import.sh 20261222`。JobSet と重ねて実行すると再取込になる。
+[Compose と S3](../ha-tools/docker/README.md#栄養情報の原本を-s3-に配置する) を準備し、DB に V1.0.17 まで適用する。単独起動・再実行は `bash ha-batch/docker/nutrition_import.sh 20261222`。JobSet と重ねて実行すると再取込になる。
 
-`aws.s3.backet` の `foods/import/20261222/20260327-mxt_kagsei-mext-000029402_02.xlsx` を参照する。未配置は `NO_INPUT` で正常終了し、取込履歴・公開先を変更しない。一覧・取得の失敗は異常終了。承認済み原本の SHA-256、形式と整合性を検証する。同じ内容でも毎回4表を新しい版に登録し、全件照合して公開する。失敗時と古い改訂版の到着時は既存の公開版を維持する。
+`aws.s3.backet` の `foods/import/20261222/20260327-mxt_kagsei-mext-000029402_02.xlsx` を参照する。未配置は `NO_INPUT` で正常終了し、取込履歴・マスタを変更しない。一覧・取得の失敗は異常終了。承認済み原本の SHA-256、形式と整合性を検証する。同じ内容でも毎回、実行中の一意制約で排他し、4表を単一取引で全件削除・登録・照合する。失敗時は既存の4表を維持し、履歴を別取引で記録する。
 
 [要件と取込仕様](../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md) ・ [結果の照合と復旧](../ha-docs/food-import.md)
 
@@ -50,7 +50,7 @@ python3 -B -m unittest discover -s ha-infra/terraform/02_analytics
 
 ## 食品成分表の検算
 
-[FoodTableParser](src/main/java/jp/co/ha/batch/nutrition/FoodTableParser.java) は[文部科学省の本表第2章](../ha-docs/content/03_design/00_共通仕様/食品成分表の取込仕様.md)の取得済みストリームと版 ID を受け取る。原本をそのまま渡し、解析後の入力の解放はパーサーが行う。[取込ジョブ](../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md)は同じ原本のバイト列をチェックサム照合と解析に使う。
+[FoodTableParser](src/main/java/jp/co/ha/batch/nutrition/FoodTableParser.java) は[文部科学省の本表第2章](../ha-docs/content/03_design/00_共通仕様/食品成分表の取込仕様.md)の取得済みストリーム を受け取る。原本をそのまま渡し、解析後の入力の解放はパーサーが行う。[取込ジョブ](../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md)は同じ原本のバイト列をチェックサム照合と解析に使う。
 
 標準の Java 検証では[合成 Excel](src/test/java/jp/co/ha/batch/nutrition/FoodTableParserTest.java)だけを使う。実ファイルの[件数・代表値の検算](src/test/java/jp/co/ha/batch/nutrition/FoodTableOriginalIT.java)は、2026年3月27日訂正分をリポジトリ外に手動で保存し、ルートから次のコマンドで実行する。入力には保存し直していないファイルの絶対パスを指定する。AWS と DB は不要。
 
@@ -69,7 +69,7 @@ mvn -f ha-pom/pom.xml -pl :ha-batch -am test -Dtest=NutritionImportOriginalIT -D
 
 ## バッチ一覧
 - [栄養情報JobSet と分析出力](#栄養情報jobset-と分析出力)では、取込と日次5本目の食品4表の連携を別々に実行する。
-- [栄養情報取込バッチ](#栄養情報取込バッチ)（docker/nutrition_import.sh）は、食品成分表を検証して版単位で公開する。
+- [栄養情報取込バッチ](#栄養情報取込バッチ)（docker/nutrition_import.sh）は、食品成分表を検証して4表を全件更新する。
 - ヘルスチェックAPIバッチ：docker/health_check.sh
     - 概要：APIサーバ起動しているかをチェックするAPIを呼び出すバッチ
 - 健康情報ファイル登録バッチ：docker/health_info_file_regist.sh

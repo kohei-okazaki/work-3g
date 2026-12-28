@@ -1,9 +1,9 @@
 package jp.co.ha.dashboard.food.service;
 
 import static jp.co.ha.business.food.FoodSelectionException.Reason.INVALID;
-import static jp.co.ha.business.food.FoodSelectionException.Reason.NOT_PUBLISHED;
+import static jp.co.ha.business.food.FoodSelectionException.Reason.NO_MASTER;
 import static jp.co.ha.business.food.FoodSelectionException.Reason.STALE_MEAL;
-import static jp.co.ha.business.food.FoodSelectionException.Reason.VERSION_CHANGED;
+import static jp.co.ha.business.food.FoodSelectionException.Reason.FOOD_CHANGED;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -36,7 +36,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 import jp.co.ha.business.food.FoodSelectionException;
 import jp.co.ha.business.food.dto.FoodCatalog.Food;
 import jp.co.ha.business.food.dto.FoodCatalog.Serving;
-import jp.co.ha.business.food.dto.FoodDetail;
 import jp.co.ha.business.food.dto.MealRecord;
 import jp.co.ha.business.food.dto.MealRecord.Candidate;
 import jp.co.ha.business.food.dto.MealRecord.Draft;
@@ -44,11 +43,9 @@ import jp.co.ha.business.food.dto.MealRecord.History;
 import jp.co.ha.business.food.service.FoodReferenceService;
 import jp.co.ha.business.food.service.MealService;
 import jp.co.ha.dashboard.food.form.MealForm;
-import jp.co.ha.db.dto.FoodVersionInfo;
-import jp.co.ha.db.entity.FoodMt;
 
 /**
- * 食事の下書き、版の切替と再入力の試験。
+ * 食事の下書き、成分表変更と再入力の試験。
  *
  * @version 1.0.0
  */
@@ -104,29 +101,28 @@ public class MealDashboardServiceTest {
         verify(mealService, never()).create(eq(1L), any());
     }
 
-    /** 確認後の公開版変更では再計算してから再確認を求める。 */
+    /** 確認後の食品変更では再計算してから再確認を求める。 */
     @Test
     void requiresConfirmationAfterChange() {
         var input = pick();
         var confirmed = edit(input, "confirm", Map.of("memo", "入力保持", "weight0", "123.4"));
         assertEquals(true, confirmed.get("confirm"));
-        when(mealService.create(eq(1L), any())).thenThrow(new FoodSelectionException(VERSION_CHANGED));
+        when(mealService.create(eq(1L), any())).thenThrow(new FoodSelectionException(FOOD_CHANGED));
         var flash = new RedirectAttributesModelMap();
         String path = mealDashboardService.save(1, draft(confirmed), session, flash);
         assertTrue(path.startsWith("/meals/input?draft="));
         assertTrue(flash.getFlashAttributes().get("problem").toString().contains("再確認"));
-        var food = new FoodMt(8L, "01001", "01", "01", "訂正後", "訂正後", "生", BigDecimal.TEN, 0, null);
-        var version = new FoodVersionInfo(8L, 1L, "試験", "2025-01", DATE, null, 1, "試験",
-                "https://example.invalid", "test", null, 0, "PUBLISHED", DATE.atStartOfDay());
-        when(foodReferenceService.findCurrent("01001")).thenReturn(Optional.of(new FoodDetail(version, food, List.of())));
+        var food = new Food("01001", "訂正後", "01", "穀類", "生", BigDecimal.TEN, "b".repeat(64));
+        when(foodReferenceService.findCurrent("01001")).thenReturn(Optional.of(
+                new Serving(null, food, 0, null, BigDecimal.TEN, List.of(), List.of())));
         var preview = new MealRecord(null, 0, DATE, "LUNCH", "入力保持", List.of(), List.of(), List.of());
         when(mealService.preview(eq(1L), isNull(), isNull(), any()))
-                .thenThrow(new FoodSelectionException(VERSION_CHANGED)).thenReturn(preview);
+                .thenThrow(new FoodSelectionException(FOOD_CHANGED)).thenReturn(preview);
         var reloaded = new ExtendedModelMap();
         mealDashboardService.input(1, Map.of("draft", path.substring(path.indexOf('=') + 1)), session, reloaded);
         var form = (MealForm) reloaded.get("form");
         assertEquals("入力保持", form.memo());
-        assertEquals(8L, form.rows().getFirst().versionId());
+        assertEquals("b".repeat(64), form.rows().getFirst().selectionHash());
         assertEquals("123.4", form.rows().getFirst().weight());
         assertEquals(preview, reloaded.get("preview"));
         assertEquals(false, reloaded.get("confirm"));
@@ -154,7 +150,7 @@ public class MealDashboardServiceTest {
     /** 再利用で廃止食品を残したまま確定できない。 */
     @Test
     void keepsDiscontinuedFoodUntilExplicitRemoval() {
-        var retired = new Candidate("01001", BigDecimal.TEN, 7, "旧食品", null, false, null, List.of());
+        var retired = new Candidate("01001", BigDecimal.TEN, "旧食品", null, false, null, List.of());
         when(mealService.reuseToday(1, 3)).thenReturn(new Draft(DATE, "DINNER", null, List.of(retired)));
         var input = new ExtendedModelMap();
         mealDashboardService.input(1, Map.of("reuse", "3"), session, input);
@@ -180,9 +176,9 @@ public class MealDashboardServiceTest {
         assertEquals("1.22", row.weight());
         var current = edit(page, "calculate", Map.of("weight0", "10"));
         for (int i = 1; i < 30; i++) {
-            current = edit(current, "add", Map.of("food_no", "01001", "version_id", "7"));
+            current = edit(current, "add", Map.of("food_no", "01001"));
         }
-        var full = edit(current, "add", Map.of("food_no", "01001", "version_id", "7"));
+        var full = edit(current, "add", Map.of("food_no", "01001"));
         assertTrue(full.get("problem").toString().contains("30件"));
         assertEquals(30, ((MealForm) full.get("form")).rows().size());
     }
@@ -217,9 +213,9 @@ public class MealDashboardServiceTest {
         var input = new ExtendedModelMap();
         mealDashboardService.input(1, Map.of("edit", "3"), session, input);
         assertFalse(input.get("problem").toString().contains("internal"));
-        when(mealService.favorites(1, 0)).thenThrow(new FoodSelectionException(NOT_PUBLISHED));
+        when(mealService.favorites(1, 0)).thenThrow(new FoodSelectionException(NO_MASTER));
         var current = pick();
-        assertTrue(current.get("favoriteProblem").toString().contains("公開前"));
+        assertTrue(current.get("favoriteProblem").toString().contains("未登録"));
         when(mealService.preview(eq(1L), isNull(), isNull(), any()))
                 .thenThrow(new FoodSelectionException(STALE_MEAL), failure, new FoodSelectionException(INVALID));
         var stale = edit(current, "confirm", Map.of());
@@ -237,11 +233,12 @@ public class MealDashboardServiceTest {
      */
     private ExtendedModelMap pick() {
         var weight = BigDecimal.valueOf(100);
-        var food = new Food("01001", "訂正前", "01", "穀類", "生", weight, 7);
-        when(foodReferenceService.serving("01001", 7L, weight))
-                .thenReturn(new Serving(null, food, 0, null, weight, List.of(), List.of()));
+        var food = new Food("01001", "訂正前", "01", "穀類", "生", weight, "a".repeat(64));
+        var serving = new Serving(null, food, 0, null, weight, List.of(), List.of());
+        when(foodReferenceService.selected("01001", "a".repeat(64), weight)).thenReturn(serving);
+        when(foodReferenceService.serving("01001", weight)).thenReturn(serving);
         var model = new ExtendedModelMap();
-        mealDashboardService.edit(1, "pick", Map.of("food_no", "01001", "version_id", "7"), session, model);
+        mealDashboardService.edit(1, "pick", Map.of("food_no", "01001", "selection_hash", "a".repeat(64)), session, model);
         return model;
     }
 

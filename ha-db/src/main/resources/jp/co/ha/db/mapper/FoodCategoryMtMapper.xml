@@ -11,37 +11,43 @@
 
   <resultMap id="FoodCategoryMtMap" type="jp.co.ha.db.entity.FoodCategoryMt">
     <constructor>
-      <arg column="VERSION_ID" javaType="java.lang.Long" />
       <arg column="CATEGORY_CODE" javaType="java.lang.String" />
       <arg column="CATEGORY_NAME" javaType="java.lang.String" />
     </constructor>
   </resultMap>
 
-  <select id="findByVersion" resultMap="FoodCategoryMtMap">
+  <select id="findAll" resultMap="FoodCategoryMtMap">
     SELECT
-      VERSION_ID,
       CATEGORY_CODE,
       CATEGORY_NAME
     FROM
       FOOD_CATEGORY_MT
-    WHERE
-      VERSION_ID = #{versionId}
     ORDER BY
       CATEGORY_CODE ASC
   </select>
 
   <insert id="insert">
     INSERT INTO FOOD_CATEGORY_MT (
-      VERSION_ID,
       CATEGORY_CODE,
-      CATEGORY_NAME
+      CATEGORY_NAME,
+      EDITION,
+      UPDATED_ON,
+      CORRECTION_DATE,
+      CORRECTION_NO,
+      CITATION,
+      SOURCE_URL
     )
     VALUES
     <foreach collection="rows" item="row" separator=",">
       (
-        #{row.versionId},
         #{row.categoryCode},
-        #{row.categoryName}
+        #{row.categoryName},
+        #{source.edition},
+        #{source.updatedOn},
+        #{source.correctionDate},
+        #{source.correctionNo},
+        #{source.citation},
+        #{source.sourceUrl}
       )
     </foreach>
   </insert>
@@ -53,11 +59,38 @@
     FROM
       FOOD_CATEGORY_MT C
       LEFT OUTER JOIN FOOD_MT F
-        ON F.VERSION_ID = C.VERSION_ID
-        AND F.CATEGORY_CODE = C.CATEGORY_CODE
-    WHERE
-      C.VERSION_ID = #{versionId}
+        ON F.CATEGORY_CODE = C.CATEGORY_CODE
     GROUP BY
       C.CATEGORY_CODE
   </select>
+
+  <resultMap id="CitationMap" type="jp.co.ha.db.dto.FoodCitation">
+    <constructor>
+      <arg column="EDITION" javaType="java.lang.String" />
+      <arg column="UPDATED_ON" javaType="java.time.LocalDate" />
+      <arg column="CORRECTION_DATE" javaType="java.time.LocalDate" />
+      <arg column="CORRECTION_NO" javaType="_int" />
+      <arg column="CITATION" javaType="java.lang.String" />
+      <arg column="SOURCE_URL" javaType="java.lang.String" />
+    </constructor>
+  </resultMap>
+
+  <select id="findSource" resultMap="CitationMap">
+    SELECT
+      EDITION,
+      UPDATED_ON,
+      CORRECTION_DATE,
+      CORRECTION_NO,
+      CITATION,
+      SOURCE_URL
+    FROM
+      FOOD_CATEGORY_MT
+    ORDER BY
+      CATEGORY_CODE ASC
+    LIMIT 1
+  </select>
+
+  <delete id="deleteAll">
+    DELETE FROM FOOD_CATEGORY_MT
+  </delete>
 </mapper>

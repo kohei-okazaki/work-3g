@@ -2,7 +2,7 @@
 
 [要件と担当範囲](content/01_requirements/要件トレーサビリティ.md#食品と栄養管理) ・ [業務と出典](content/02_basic-design/07_common/食品と栄養管理.md) ・ [JobSet](content/03_design/03_batch/設計書_3.11.栄養情報JobSet.md) ・ [定時起動の検証記録](content/04_plans/1417/tasks.md)
 
-**障害時は[取込結果](#取込結果と公開版を照合する)と[日次の実行結果](#分析出力を照合する)を別々に確認する。** 取込の再実行では同じ内容でも新しい版が公開される。出力だけの失敗なら[食品4表だけを再送](#出力だけを再送する)する。処理中・停止不明なら再投入しない。
+**障害時は[取込結果](#取込結果とマスタを照合する)と[日次の実行結果](#分析出力を照合する)を別々に確認する。** 取込の再実行では同じ内容でも4表が更新される。出力だけの失敗なら[食品4表だけを再送](#出力だけを再送する)する。処理中・停止不明なら再投入しない。
 
 ## 原本を特定する
 
@@ -24,7 +24,7 @@ sha256sum "$file"
 | 通常の local JobSet | [Compose と設定バケットの準備](../ha-tools/docker/README.md#栄養情報の原本を-s3-に配置する)が必要。原本と分析出力は S3。配置後に[起動シェル](../ha-batch/README.md#栄養情報jobset-と分析出力)を手動実行する。 |
 | 承認済み dev | [01_applications の準備](../ha-infra/terraform/README.md#食品成分表の自動取込)に従う。既定は未構成。基盤担当が dev ルートで `terraform output -json nutrition_import` を確認し、対象アカウント・東京リージョン、`enabled=true`、`bucket`、`key_pattern`、`kms_key_arn`、`schedule_arn`、`schedule_expression`、`daily_schedule_arn`、`daily_schedule_expression`、`timezone`、`cluster_arn`、`import_task_arn`、`export_task_arn`、`log_group`、`dlq_url` を照合する。出力なし・不一致・停止中は配置しない。 |
 
-- DB は [V1.0.16](../ha-db/src/main/resources/db/migration/V1.0.16__food_full_refresh.sql) 以降。取込と出力の専用タスクの配布版、RDS 接続、監視と SNS → Amazon Q → 専用 Slack の通知経路を確認する。取込が `cron(0 1 * * ? *)`、日次分析が `cron(0 3 * * ? *)`、`Asia/Tokyo` で有効なことを確認する。既存処理の完了と配置前の公開版・世代・同日出力の有無を確認する。
+- DB は [V1.0.17](../ha-db/src/main/resources/db/migration/V1.0.17__meal_snapshot.sql) 以降。取込と出力の専用タスクの配布版、RDS 接続、監視と SNS → Amazon Q → 専用 Slack の通知経路を確認する。取込が `cron(0 1 * * ? *)`、日次分析が `cron(0 3 * * ? *)`、`Asia/Tokyo` で有効なことを確認する。既存処理の完了と配置前のマスタ件数・同日出力の有無を確認する。
 - [配置ロール](../ha-infra/terraform/01_applications/modules/nutrition.tf)は対象入力キーの `s3:PutObject` と指定鍵の `kms:GenerateDataKey`。単一 PUT、指定 KMS 鍵の ARN、S3 経由・対象オブジェクトの暗号化コンテキストに限定。公開 ACL は付けない。[SSE-KMS の権限](https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html)に従い、読取担当には対象の `s3:GetObject` と `kms:Decrypt` が必要。取込は原本の一覧・読取。日次分析は食品4キーの一覧・読取・条件付き書込、既存4キーの書込と通知を許可する。
 - 配置担当が閲覧権限を持たない場合、運用担当が実行履歴・ログ・通知・DB を照合する。再実行は対象クラスターとタスク定義への `ecs:RunTask`、対象の実行・タスクロールへの `iam:PassRole`、状況確認には `ecs:DescribeTasks` が必要。AWS 反映、上書き、障害注入、DB 復旧は承認された対象と時間内に限る。
 
@@ -42,35 +42,22 @@ aws s3api put-object --region ap-northeast-1 --bucket "$BUCKET" \
 
 条件不成立なら既存処理を調査する。**処理完了まで同じキーを変更しない。** バッチは取得時点の現行オブジェクトを読む。配置した時点では起動しない。
 
-[EventBridge Scheduler](../ha-infra/terraform/01_applications/modules/nutrition_events.tf) が毎日 **01:00（日本時間）** に前日分の ECS タスクを起動する。12月22日に配置した原本なら12月23日 01:00 の対象。日付は配送時刻にかかわらず予定時刻から決める。対象キー未配置は `NO_INPUT` で正常終了する。締切後に過去日のキーに置いた場合、翌日の定時処理では拾わないため、[手動起動](#取込を再実行する)で対応する。 03:00 に別の ECS タスクで `dailyAnalysisJobSet` を起動する。原本の有無にかかわらず先行4ジョブの正常終了後、食品を出力する。取込の完了待ちは行わない。公開が抽出に間に合わなければ、公開後に必要な日付の食品4表を再送する。
+[EventBridge Scheduler](../ha-infra/terraform/01_applications/modules/nutrition_events.tf) が毎日 **01:00（日本時間）** に前日分の ECS タスクを起動する。12月22日に配置した原本なら12月23日 01:00 の対象。日付は配送時刻にかかわらず予定時刻から決める。対象キー未配置は `NO_INPUT` で正常終了する。締切後に過去日のキーに置いた場合、翌日の定時処理では拾わないため、[手動起動](#取込を再実行する)で対応する。 03:00 に別の ECS タスクで `dailyAnalysisJobSet` を起動する。原本の有無にかかわらず先行4ジョブの正常終了後、食品を出力する。取込の完了待ちは行わない。更新が抽出に間に合わなければ、更新後に必要な日付の食品4表を再送する。
 
-## 取込結果と公開版を照合する
+## 取込結果とマスタを照合する
 
-1. dev は予定時刻付近に開始した食品用 ECS タスクと CloudWatch Logs の `log_group`、local はシェルの実行ログを開く。取込の `requestId`、`jobExecutionId`、`importId`、`versionId` と件数を突き合わせる。ログ保持は dev で30日。両環境の `NO_INPUT` は対象日を確認して終了する。取込 ID と取込履歴は作られない。
-2. [3.12 の照会 SQL](content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#結果と再開)の要求 ID を今回の値に替え、`FOOD_IMPORT_HISTORY` と `BATCH_JOB_EXECUTION` の状態、配置日・キー、SHA-256 と件数を照合する。現行の起動では `RETRY_OF` は NULL になる。取込結果 JSON は出力しない。ジョブ実行 ID、取込 ID、版 ID は別の番号。
-3. 成功履歴の取込 ID を `@import_id` に指定して、[版・公開管理](content/02_basic-design/08_database/データ管理.md#食品成分表と食事履歴)と物理件数を照合する。例の ID は全て置き換える。
+[ジョブの照会 SQL](content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#結果と再開)で要求 ID・実行 ID、対象日、バケット・キー、ハッシュを照合する。初回と再取込ともにジョブが `COMPLETED`、履歴が `SUCCESS`、読込＝登録＝2,538、除外13、エラー0になる。未配置時は `NO_INPUT` で履歴なし。後続の取込を止めた状態で次の件数が順に18、2,538、53、134,514であることを確認する。
 
 ```sql
-SET @import_id = 41;
-SELECT H.IMPORT_ID, H.IMPORT_STATUS, H.SHA256, V.VERSION_ID, V.VERSION_STATUS,
-       V.UPDATED_ON, V.CORRECTION_NO, V.CITATION, V.SOURCE_URL,
-       P.VERSION_ID AS CURRENT_VERSION, P.GENERATION, P.ACTIVE_IMPORT_ID,
-       P.MAX_UPDATED_ON, P.MAX_CORRECTION_NO,
-       (SELECT COUNT(*) FROM FOOD_CATEGORY_MT WHERE VERSION_ID = V.VERSION_ID) AS categories,
-       (SELECT COUNT(*) FROM FOOD_MT WHERE VERSION_ID = V.VERSION_ID) AS foods,
-       (SELECT COUNT(*) FROM NUTRIENT_MT WHERE VERSION_ID = V.VERSION_ID) AS nutrients,
-       (SELECT COUNT(*) FROM FOOD_NUTRITION_MT WHERE VERSION_ID = V.VERSION_ID) AS amounts
-FROM FOOD_IMPORT_HISTORY H JOIN FOOD_VERSION V ON V.IMPORT_ID = H.IMPORT_ID
-JOIN FOOD_PUBLICATION P ON P.PUBLICATION_ID = 1
-WHERE H.IMPORT_ID = @import_id;
+SELECT (SELECT COUNT(*) FROM FOOD_CATEGORY_MT) AS categories,
+       (SELECT COUNT(*) FROM FOOD_MT) AS foods,
+       (SELECT COUNT(*) FROM NUTRIENT_MT) AS nutrients,
+       (SELECT COUNT(*) FROM FOOD_NUTRITION_MT) AS amounts;
 ```
-
-- 正常完了時はジョブ `COMPLETED`、新規公開直後の履歴・版 `PUBLISHED`、公開版 ID 一致、世代が1増加、処理権 NULL。同一原本でも毎回新しい版に4表を全件登録する。後続の公開があれば旧成功版は `ARCHIVED`。読込＝追加＋変更＋同一、エラー0。初回は読込・追加各2,538、変更・同一・廃止各0、除外13。訂正版は廃止を別計上する。ファイルや見出しの異常はエラー食品数0でも失敗し得る。
-- 初回の物理件数は順に18、2,538、53、134,514。食品数×成分数＝明細数。[食品検索](content/03_design/01_dashboard/設計書_1.13.1.食品検索画面.md)と[一般 API](content/03_design/02_api/openapi.yaml)で `01039` が「ゆで」、100 g が95 kcal、出典・訂正日が一致することを確認する。
 
 ## 分析出力を照合する
 
-`nutritionExportBatchJob` の対象日と実行 ID でログを追う。以下の `20261222` を出力対象日に置き換える。取込 ID・版 ID は出力の実行ログから取得し、上の SQL と突き合わせる。取込日と出力対象日は異なる場合がある。
+`nutritionExportBatchJob` の対象日・実行 ID でログを追う。以下の `20261222` を出力対象日に置き換える。取込日と出力対象日は異なる場合がある。
 
 ```sql
 SELECT E.JOB_EXECUTION_ID, E.STATUS, E.START_TIME, E.END_TIME, R.PARAMETER_VALUE AS RUN_ID
@@ -83,9 +70,9 @@ WHERE I.JOB_NAME = 'nutritionExportBatchJob' AND A.PARAMETER_NAME = 'd'
 ORDER BY E.JOB_EXECUTION_ID DESC;
 ```
 
-- `COMPLETED`、ログの `EXPORTED`（転送あり）または `VERIFIED`（全件一致）、ECS の終了コード0 を確認する。ログの版・出力先・件数を DB と突き合わせる。
-- 同じバケットの `analysis/YYYYMMDD/` 直下に `food_category.csv.gz`、`food.csv.gz`、`nutrient.csv.gz`、`food_nutrition.csv.gz` があることを確認する。初回のデータ行数は上記の物理件数と同じ。CSV 内の改行を考慮し、[分析側の読取例](content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md#分析側での参照)で出力対象日・版 ID・取込 ID を指定し、全行の版、主キーと参照、`01039` の `FIB-` が推定 1.3000 g であることを確認する。取込 ID は CSV に含まれない。
-- 4表の更新中は混在し得る。欠落・版違い・件数不一致・読取拒否なら分析を保留する。キーが同日の他の成功取込で置き換わっていないか確認する。
+- `COMPLETED`、ログの `EXPORTED`（転送あり）または `VERIFIED`（全件一致）、ECS の終了コード0 を確認する。ログの出力先・件数を DB と突き合わせる。
+- 同じバケットの `analysis/YYYYMMDD/` 直下に `food_category.csv.gz`、`food.csv.gz`、`nutrient.csv.gz`、`food_nutrition.csv.gz` があることを確認する。初回のデータ行数は上記の物理件数と同じ。CSV 内の改行を考慮し、[分析側の読取例](content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md#分析側での参照)で出力対象日 を指定し、主キーと参照、`01039` の `FIB-` が推定 1.3000 g であることを確認する。
+- 4表の更新中は混在し得る。欠落・列違い・件数不一致・読取拒否なら分析を保留する。キーが同日の他の成功取込で置き換わっていないか確認する。
 
 ## 障害時の判断
 
@@ -95,12 +82,12 @@ ORDER BY E.JOB_EXECUTION_ID DESC;
 | --- | --- | --- |
 | `NO_INPUT` または想定日に未処理 | 配置の予定がなければ対応不要。予定ありなら配置日の誤り、承認名と直下のキーを確認。定時処理済みの日は配置後に手動起動する。 | 未配置は正常終了、手動起動時は対象日と履歴が一致。 |
 | Scheduler 配送異常、タスク起動失敗 | 最大1時間・再試行2回。専用 DLQ（保持14日）、起動ロール、タスク定義、通信を確認する。既存タスク・再試行がなく、未起動なら原因解消後に対象日で該当ジョブを手動起動する。 | 取込と日次の各実行結果を照合する。 |
-| 形式・レイアウト・未承認・取得エラー | `ERROR_LOCATION`、`ERROR_REASON` とハッシュ、対象セル、サイズ・権限を確認。入力不変で形式異常なら再試行しない。承認済み原本や対応実装の準備後、次の定時処理と二重にならないよう実行日を確認する。 | 旧公開版を維持。是正後、承認内容と新しい成功履歴が一致。 |
-| 旧版の遅着、競合 | 最大改訂順より古い原本は保留する。競合時は先行終了後に再実行の要否を判断する。 | 世代・食事履歴を照合する。同じ改訂順なら再公開できる。 |
-| 取込途中の異常停止・停止状態不明 | 実行中なら待つ。停止済みで未公開、履歴 `FAILED`、処理権解放済みなら原因解消後に[取込を再実行](#取込を再実行する)。部分登録した版を使い回さない。 | 公開前の失敗で旧版が維持され、新しい取込 ID で1度だけ公開される。 |
-| 出力の起動・実行失敗、タイムアウト | ECS 停止と実行履歴を確認。未公開なら先に初回取込を完了する。先行4ジョブが完了済みなら食品だけを再送する。 | 現行版の4表を読み取れる。出力による世代や食事履歴の変更はない。 |
+| 形式・レイアウト・未承認・取得エラー | `ERROR_LOCATION`、`ERROR_REASON` とハッシュ、対象セル、サイズ・権限を確認。入力不変で形式異常なら再試行しない。承認済み原本や対応実装の準備後、次の定時処理と二重にならないよう実行日を確認する。 | 旧マスタを維持。是正後、承認内容と新しい成功履歴が一致。 |
+| 取込競合 | 先行処理の完了を確認し、再実行の要否を判断する。 | 実行記録と物理件数を照合する。 |
+| 取込途中の異常停止・停止状態不明 | 実行中なら待つ。停止済みで履歴 `FAILED`、実行中0件なら原因解消後に[取込を再実行](#取込を再実行する)。 | 更新前の4表が維持され、再実行で新しい取込履歴が作られる。 |
+| 出力の起動・実行失敗、タイムアウト | ECS 停止と実行履歴を確認。未登録なら先に初回取込を完了する。先行4ジョブが完了済みなら食品だけを再送する。 | 現在の内容の4表を読み取れる。出力によるマスタや食事履歴の変更はない。 |
 
-強制終了で `RUNNING` や `ACTIVE_IMPORT_ID` が残れば受付と手動投入を止める。運用責任者と DB 担当がタスク終了、処理権の所有者、公開先と未公開状態を確認する。自動解除や専用の解除コマンドはない。承認した保守作業でのみ [fail の取引境界](../ha-business/src/main/java/jp/co/ha/business/food/service/FoodImportService.java)に従い、管理行をロックして当該実行中履歴を終了日時・件数・理由付きで失敗確定し、該当する未公開版だけを `STAGING` から `FAILED` にし、同じ取込 ID の処理権だけを解放する。対象不一致ならロールバックする。Spring Batch 管理表の強制成功、履歴の削除、一括解除は行わない。
+強制終了で新規の `RUNNING` が残った場合、両スケジュールと手動投入を停止し、運用責任者と DB 担当がジョブ・タスクの停止と未確定取引の解消を確認する。マスタと直前の成功記録を照合し、退避と明示承認後、該当する取込 ID かつ `RUNNING` の1行だけを終了時刻・原因付きの `FAILED` に変更する。更新件数・実行中0件を確認後に再試行する。不明な場合は再開しない。
 
 ### 取込を再実行する
 
@@ -133,11 +120,11 @@ run_nutrition_task import_task_arn NutritionImportContainer \
   --spring.batch.job.name=nutritionImportBatchJob "d=$day" "run.id=$(python3 -c 'import uuid; print(uuid.uuid4())')"
 ```
 
-起動応答の `failures` が空で、タスク ARN が1件であることを確認する。ECS の停止と終了コード、ログと DB の要求 ID・取込 ID・公開先を照合する。local は `bash ha-batch/docker/nutrition_jobset.sh 20261222`。取込だけでは分析ファイルは更新されない。
+起動応答の `failures` が空で、タスク ARN が1件であることを確認する。ECS の停止と終了コード、ログと DB の要求 ID・取込 ID・物理件数を照合する。local は `bash ha-batch/docker/nutrition_jobset.sh 20261222`。取込だけでは分析ファイルは更新されない。
 
 ### 出力だけを再送する
 
-**指定した処理対象日の4ファイルを実行時の公開版で揃える。** 過去日に実行すると、その日の保存内容も現行版に変わる。担当者と対象日・現行版を確認し、読取と同日出力を止め、権限、KMS、書込条件や並行更新の問題を解消する。
+**指定した処理対象日の4ファイルを実行時のマスタで揃える。** 過去日に実行すると、その日の保存内容も現在の内容に変わる。担当者と対象日・現在の内容を確認し、読取と同日出力を止め、権限、KMS、書込条件や並行更新の問題を解消する。
 
 dev は [共通の起動関数](#取込を再実行する) を読み込み、対象日を指定する。
 
@@ -151,34 +138,19 @@ local は `bash ha-batch/docker/nutrition_export.sh 20261222`。先行4ジョブ
 
 ## 訂正版と出典を更新する
 
-1. 新たな原本と正誤表を手動取得し、差分、シート・見出し・単位・記号、群別・状態別件数、原表更新日と同日訂正順を再調査する。公開済み最大の組より新しいことを確認する。同じ更新日の訂正は順を上げる。
+1. 新原本・正誤表を取得し、見出し・単位・記号、群別・状態別件数、原表更新日・同日訂正順、差異を記録する。
 2. 開発担当が[版の定義](../ha-batch/src/main/java/jp/co/ha/batch/nutrition/FoodTableRevision.java)、[承認済み原本](../ha-batch/src/main/java/jp/co/ha/batch/nutrition/NutritionImportConfig.java)、[レイアウト](../ha-batch/src/main/java/jp/co/ha/batch/nutrition/FoodTableLayout.java)、サイズ上限と [source-url](../ha-batch/src/main/resources/application.yml) を確認し、必要な定義・試験・設計を更新する。現状の承認原本は1種。新版は配置だけでは受理されない。改名時には Terraform の `nutrition_file` と IAM の対象キーと存在確認の条件も更新する。
-3. 原本試験、手計算、訂正・障害・遅着の試験を行い、承認後に配布と受付の切替を行う。原本を配置して公開版と分析結果を再照合する。版ごとの出典・訂正日・URL を保持し、換算と集計では算出したことを表示する。過去の食事の値と出典は旧版のまま。既存明細の重量修正は保存版、新規選択・再利用は現行版で確認する。
+3. 原本試験、手計算、訂正・障害試験を行い、承認後に切り替える。配置後は本表の出典・件数と分析結果を再照合する。
 
-## 旧版に復旧する
+## データ移行と切替
 
-公開した内容に問題がある場合の例外作業。**再配置では復旧できない。** 取込・出力と利用者の更新を止めて実行中の処理がないことを確認し、バックアップ、影響範囲、復旧先の承認を得る。公開前の失敗や連携だけの障害には使わない。
+1. 旧アプリの再起動を防ぎ、取込・出力の Scheduler、手動起動、分析、API、Dashboard、外部連携を停止する。ECS タスク、実行中ジョブ、更新取引、旧処理権が残る場合は中止する。
+2. V1.0.16 適用済みの DB を Flyway 履歴ごと退避し、隔離環境で復元を確認する。原本と同日出力も必要に応じて別保管する。旧公開先、4表の件数、削除済みを含む食事・明細・成分・お気に入り・取込履歴の件数と、明細別摂取量・日週月の集計を退避環境で照合可能にする。個別の健康データをログに残さない。
+3. 承認後に単一の移行実行元から [V1.0.17](../ha-db/src/main/resources/db/migration/V1.0.17__meal_snapshot.sql) を適用する。旧参照先から食品群・基準重量・基準成分・出典・登録名を補完し、件数と成分値を照合してから旧参照と不要な表を除く。現行4表は旧公開先のものだけ残す。未取込なら空のまま移行する。
+4. 移行後の件数、全明細の未丸め摂取量、代表日の合計・単位・PFC、廃止食品の名称と重量変更、所有者の分離を退避環境と照合する。旧アプリは接続させない。新 API・Dashboard・バッチ・分析側と外部クライアントをまとめて切り替える。旧下書きは破棄して詳細を再取得し、追加分の確認値を送る。
+5. 必要な場合は承認原本を初回取込し、単独出力で4表の件数と分析読取りを確認する。旧 CSV は新読取処理の対象外。過去の内容を保持する場合は退避した旧形式と旧読取環境を使う。再送はその日のファイルを現在の内容に置き換えるため、必要な日を承認後に限り再出力する。検証後に外部受付と定時起動を再開する。
 
-1. DB 担当が[照合 SQL](#取込結果と公開版を照合する)で現在版と戻し先の両方を検証する。戻し先は履歴 `PUBLISHED`、版 `ARCHIVED` の成功版。取込 ID、版 ID、原本、件数、代表値、出典、公開世代と最大改訂順を記録する。成功版がなければ中止し、修正版の承認に進む。
-2. 同じ DB セッションで `@current_id`、`@restore_id` にそれぞれ現在と戻し先の**版 ID**、`@generation` に確認した世代を設定する。下記を一文ずつ実行する。最初の照会が想定の1行でない、更新が各1行でない、例外や競合がある場合は直ちに `ROLLBACK` して中止する。
+## 復旧する
 
-```sql
-START TRANSACTION;
-SELECT VERSION_ID, GENERATION, MAX_UPDATED_ON, MAX_CORRECTION_NO
-FROM FOOD_PUBLICATION
-WHERE PUBLICATION_ID = 1 AND VERSION_ID = @current_id
-  AND GENERATION = @generation AND ACTIVE_IMPORT_ID IS NULL FOR UPDATE;
-
-UPDATE FOOD_VERSION SET VERSION_STATUS = 'ARCHIVED'
-WHERE VERSION_ID = @current_id AND VERSION_STATUS = 'PUBLISHED';
-
-UPDATE FOOD_VERSION SET VERSION_STATUS = 'PUBLISHED'
-WHERE VERSION_ID = @restore_id AND VERSION_STATUS = 'ARCHIVED';
-
-UPDATE FOOD_PUBLICATION SET VERSION_ID = @restore_id, GENERATION = GENERATION + 1
-WHERE PUBLICATION_ID = 1 AND VERSION_ID = @current_id
-  AND GENERATION = @generation AND ACTIVE_IMPORT_ID IS NULL;
-```
-
-3. 同じ取引内で再照合し、公開が戻し先1版のみ、元の版が `ARCHIVED`、世代が1増加、最大改訂順と取込成功履歴が不変なら `COMMIT`、それ以外は `ROLLBACK`。取込履歴、原本、版別データ、食事を削除・再計算しない。
-4. 検索と新規選択は復旧先、既存食事は各保存版のままと確認する。分析出力は自動で戻らない。必要な場合だけ復旧後の公開版を出力対象日ごとに再送する。承認記録、理由、前後の版・世代・件数、時刻、確認結果を記録して受付を再開する。次回訂正でも最大改訂順を引き下げない。
+- 移行エラー・照合不一致は受付停止を継続する。[MySQL の DDL は暗黙コミットを伴う](https://dev.mysql.com/doc/refman/9.7/en/implicit-commit.html)。途中からの再実行や履歴の書換えを避け、承認後に DB 全体と Flyway 履歴を移行前バックアップから復元し、旧アプリと組み合わせて照合する。再開後の書込みがあれば差分保全と再反映手順を決めるまで復元しない。
+- 通常の取込失敗では更新前の4表が残る。失敗工程を直して再実行する。誤った原本が正常取込済みなら停止・退避後に、正しい原本を承認対象にした配布物と設定を用意し、全件取込で復旧する。既存食事を自動補正しない。影響した日付の分析出力は個別に再送する。

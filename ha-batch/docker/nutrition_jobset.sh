@@ -5,7 +5,7 @@
 # 概要：栄養情報取込バッチだけを起動する。未配置は正常終了。
 # 引数：処理対象年月日（YYYYMMDD）
 # 入力：S3 foods/import/YYYYMMDD/{承認済みファイル名}.xlsx
-# 出力：MySQL FOOD_IMPORT_HISTORY、FOOD_VERSION、FOOD_PUBLICATION と食品マスタ4表
+# 出力：MySQL FOOD_IMPORT_HISTORY と食品マスタ4表
 # ----------------------------------------------------------------------------------------
 set -eu
 

@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 取込試行と対応する版を照合する。版作成前の失敗・重複では版IDと状態は未指定。
+ * 取込試行の結果と検証件数を照会する。
  *
  * @param importId
  *     取込ID
@@ -36,33 +36,20 @@ import java.time.LocalDateTime;
  *     読込食品数
  * @param insertCount
  *     追加食品数
- * @param updateCount
- *     変更食品数
- * @param skipCount
- *     同一食品数
  * @param errorCount
  *     エラー食品数
- * @param removedCount
- *     廃止食品数
  * @param excludedCount
  *     除外行数
- * @param fileSkipCount
- *     重複ファイル数
  * @param errorLocation
  *     エラー位置。正常時は未指定
  * @param errorReason
  *     エラー理由。正常時は未指定
- * @param versionId
- *     成分表版ID
- * @param versionStatus
- *     版の公開状態
  * @version 1.0.0
  */
 public record FoodImportResult(
         Long importId, String requestId, Long jobExecutionId, Long retryOf, String eventId,
         String bucketName, String objectKey, String fileName,
         LocalDate targetDate, String sha256, LocalDateTime startedAt, LocalDateTime endedAt,
-        String importStatus, int readCount, int insertCount, int updateCount, int skipCount,
-        int errorCount, int removedCount, int excludedCount, int fileSkipCount, String errorLocation,
-        String errorReason, Long versionId, String versionStatus) {
+        String importStatus, int readCount, int insertCount, int errorCount, int excludedCount, String errorLocation,
+        String errorReason) {
 }

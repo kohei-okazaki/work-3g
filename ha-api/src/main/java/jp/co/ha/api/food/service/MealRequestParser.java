@@ -34,7 +34,7 @@ public class MealRequestParser {
     }
 
     /**
-     * 入力可能な食品番号、版、重量と既存の明細IDだけを共通業務へ渡す。
+     * 入力可能な食品番号、内容の照合値、重量と既存の明細IDだけを共通業務へ渡す。
      *
      * @param fields
      *     食事の項目
@@ -130,15 +130,17 @@ public class MealRequestParser {
      * @return 明細の入力
      */
     private Selection selection(Object item, boolean editing) {
-        var row = fields(item, "detail_id", "food_no", "version_id", "weight_g");
+        var row = fields(item, "detail_id", "food_no", "selection_hash", "weight_g");
         Long detailId = null;
         if (row.containsKey("detail_id")) {
-            require(editing);
+            require(editing && !row.containsKey("selection_hash"));
             detailId = id(row.get("detail_id"));
         }
         var weight = row.get("weight_g");
         require(weight instanceof Number);
-        return new Selection(detailId, text(row.get("food_no")), id(row.get("version_id")),
+        String selectionHash = detailId == null ? text(row.get("selection_hash")) : null;
+        require(detailId != null || selectionHash.matches("[0-9a-f]{64}"));
+        return new Selection(detailId, text(row.get("food_no")), selectionHash,
                 new BigDecimal(weight.toString()));
     }
 }

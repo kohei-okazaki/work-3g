@@ -38,18 +38,17 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.mysql.MySQLContainer;
 
 import jp.co.ha.batch.Application;
 import jp.co.ha.batch.base.DailyJobParametersValidator;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.food.dto.FoodImportCheck;
-import jp.co.ha.business.food.dto.MealRecord;
 import jp.co.ha.business.food.dto.MealRecord.Input;
 import jp.co.ha.business.food.dto.MealRecord.Selection;
 import jp.co.ha.business.food.service.FoodExportService;
 import jp.co.ha.business.food.service.FoodImportService;
+import jp.co.ha.business.food.service.FoodReferenceService;
 import jp.co.ha.business.food.service.MealService;
 import jp.co.ha.common.aws.AwsProperties;
 import jp.co.ha.common.aws.AwsS3Component;
@@ -58,7 +57,7 @@ import jp.co.ha.common.system.SystemProperties;
 import jp.co.ha.db.dto.FoodImportResult;
 
 /**
- * 合成した本表を実際のジョブで専用 MySQL に取り込み、履歴・公開版・受渡しを照合する。
+ * 合成した本表を実際のジョブで専用 MySQL に取り込み、履歴・現在の食品マスタ・受渡しを照合する。
  *
  * @version 1.0.0
  */
@@ -90,10 +89,10 @@ public class NutritionImportMySqlTest {
     /** ステップの取引管理 */
     @Autowired
     private PlatformTransactionManager manager;
-    /** 本番と同じ履歴・公開処理 */
+    /** 本番と同じ履歴・洗い替え処理 */
     @Autowired
     private FoodImportService importService;
-    /** 取込履歴をロックして成功した版を復元する処理 */
+    /** 取込履歴をロックして4表を抽出する処理 */
     @Autowired
     private FoodExportService exportService;
     /** 実際の5ジョブを含む日次構成 */
@@ -106,9 +105,12 @@ public class NutritionImportMySqlTest {
     /** 個別ジョブの外部通知を試験内で受ける */
     @MockitoBean
     private SlackApiComponent slack;
-    /** 版切替をまたぐ食事履歴の確認 */
+    /** 洗い替えをまたぐ食事履歴の確認 */
     @Autowired
     private MealService mealService;
+    /** 食品選択の照合 */
+    @Autowired
+    private FoodReferenceService foodReferenceService;
     /** 確定後の状態を検査する独立した接続 */
     @Autowired
     private JdbcTemplate jdbc;
@@ -134,13 +136,13 @@ public class NutritionImportMySqlTest {
     }
 
     /**
-     * 同一内容、訂正途中の障害、再試行、遅着、並行実行と公開後の障害を順に再現する。
+     * 同一内容、訂正途中の障害、再試行、並行実行と転送時の障害を順に再現する。
      *
      * @throws Exception
      *     合成ブックまたはジョブを準備できない場合
      */
     @Test
-    void publishesOnlyCompleteRevisions() throws Exception {
+    void replacesOnlyWithCompleteFiles() throws Exception {
         var emptyFiles = mock(NutritionExportFiles.class);
         export("20261222", "no-publication", emptyFiles, BatchStatus.FAILED);
         verifyNoInteractions(emptyFiles);
@@ -152,21 +154,23 @@ public class NutritionImportMySqlTest {
         assertEquals(unapproved.objectKey(), first.objectKey());
         assertNotEquals(unapproved.sha256(), first.sha256());
         assertEquals(FoodTableParser.digest(original), first.sha256());
-        assertEquals("PUBLISHED", first.importStatus());
+        assertEquals("SUCCESS", first.importStatus());
         assertEquals(2, first.readCount());
         assertEquals(2, first.insertCount());
         assertEquals(12, first.excludedCount());
         assertEquals(0, first.errorCount());
-        assertEquals(106, details(first.versionId()));
-        assertCurrent(first.versionId(), 1);
-        verifyDailyOutputs(first.versionId());
+        assertEquals(106, details());
+        assertCurrent(95);
+        verifyDailyOutputs();
         jdbc.update("""
                 INSERT INTO DASHBOARD_USER_INFO (SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, PASSWORD_EXPIRE,
                     REG_DATE, UPDATE_DATE)
                 VALUES (7, UUID(), 'meal@example.invalid', '2099-01-01', NOW(), NOW())
                 """);
         var input = new Input(LocalDate.of(2026, 12, 22), "LUNCH", null,
-                List.of(new Selection(null, "01001", first.versionId(), BigDecimal.valueOf(150))));
+                List.of(new Selection(null, "01001",
+                        foodReferenceService.findCurrent("01001").orElseThrow().food().selectionHash(),
+                        BigDecimal.valueOf(150))));
         var saved = mealService.detail(7, mealService.create(7, input).mealId());
         assertEquals("143 kcal", saved.totals().stream().filter(t -> "ENERC_KCAL".equals(t.code()))
                 .findFirst().orElseThrow().display());
@@ -184,59 +188,55 @@ public class NutritionImportMySqlTest {
         assertTrue(objects.containsKey(prefix + "food.csv.gz"));
         assertFalse(objects.containsKey(prefix + "nutrient.csv.gz"));
         assertEquals(3, objects.size());
-        assertCurrent(first.versionId(), 1);
+        assertCurrent(95);
 
         var repeated = run("again", original, 1);
-        assertEquals("PUBLISHED", repeated.importStatus());
-        assertNotEquals(first.versionId(), repeated.versionId());
+        assertEquals("SUCCESS", repeated.importStatus());
+        assertNotEquals(first.importId(), repeated.importId());
         assertEquals(first.sha256(), repeated.sha256());
         assertEquals(first.objectKey(), repeated.objectKey());
         assertEquals(2, repeated.readCount());
-        assertEquals(2, repeated.skipCount());
-        assertEquals(0, repeated.fileSkipCount());
-        assertEquals(106, details(repeated.versionId()));
-        assertCurrent(repeated.versionId(), 2);
-        assertEquals("ARCHIVED", importService.findResult(first.importId()).versionStatus());
+        assertEquals(2, repeated.insertCount());
+        assertEquals(106, details());
+        assertCurrent(95);
+        assertEquals("SUCCESS", importService.findResult(first.importId()).importStatus());
         var archived = mealService.detail(7, saved.mealId());
         assertEquals(saved.items(), archived.items());
         assertEquals(saved.totals(), archived.totals());
-        assertEquals(first.versionId(), archived.sources().getFirst().versionId());
-        assertEquals("ARCHIVED", archived.sources().getFirst().versionStatus());
+        assertEquals(saved.sources(), archived.sources());
 
         byte[] correction = book(sheet -> cell(sheet, "G13").setCellValue("96"));
-        // 食品の確定後、次の版の明細だけを失敗させる。
+        // 現在の95は許可し、新原本の96だけを登録時に拒否する。
         jdbc.execute("ALTER TABLE FOOD_NUTRITION_MT ADD CONSTRAINT TEST_PARTIAL "
-                + "CHECK (VERSION_ID <> " + (repeated.versionId() + 1) + " OR FOOD_NO <> '01002')");
+                + "CHECK (FOOD_NO <> '01001' OR NUTRIENT_CODE <> 'ENERC_KCAL' OR AMOUNT <> 96)");
         var partial = run("partial", correction, 2);
-        assertEquals("STAGING", partial.errorLocation());
-        assertEquals("FAILED", partial.versionStatus());
+        assertEquals("REPLACE", partial.errorLocation());
+        assertEquals("FAILED", partial.importStatus());
         assertEquals(2, partial.readCount());
-        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_MT WHERE VERSION_ID = ?",
-                Integer.class, partial.versionId()));
-        assertEquals(0, details(partial.versionId()));
-        assertCurrent(repeated.versionId(), 2);
+        jdbc.execute("ALTER TABLE FOOD_NUTRITION_MT DROP CHECK TEST_PARTIAL");
+        assertCurrent(95);
 
         jdbc.execute("""
                 ALTER TABLE FOOD_IMPORT_HISTORY ADD CONSTRAINT TEST_FINISH
-                CHECK (REQUEST_ID <> '20261222-before-publish' OR IMPORT_STATUS <> 'PUBLISHED')
+                CHECK (REQUEST_ID <> '20261222-before-publish' OR IMPORT_STATUS <> 'SUCCESS')
                 """);
         var rejected = run("before-publish", correction, 2);
-        assertEquals("PUBLISH", rejected.errorLocation());
-        assertEquals("FAILED", rejected.versionStatus());
-        assertEquals(106, details(rejected.versionId()));
-        assertCurrent(repeated.versionId(), 2);
+        assertEquals("REPLACE", rejected.errorLocation());
+        assertEquals("FAILED", rejected.importStatus());
+        assertEquals(106, details());
+        assertCurrent(95);
         assertEquals(archived, mealService.detail(7, saved.mealId()));
 
         var layout = run("wrong-unit", book(sheet -> cell(sheet, "H11").setCellValue("mg")), 2);
         assertEquals("FAILED", layout.importStatus());
         assertTrue(layout.errorLocation().startsWith("表全体!H11"));
-        assertCurrent(repeated.versionId(), 2);
+        assertCurrent(95);
         assertEquals(archived, mealService.detail(7, saved.mealId()));
 
         // 再取込版の4表を揃えてから同日の別取込で上書きする。途中失敗した場合は再送する。
         String details = prefix + "food_nutrition.csv.gz";
         var resumed = export("20261222", "resend", destination, BatchStatus.COMPLETED);
-        assertEquals(repeated.versionId(), resumed.getLong("publishedVersionId"));
+        assertFalse(resumed.containsKey("publishedVersionId"));
         assertEquals("EXPORTED", resumed.getString("status"));
         assertEquals("category=1 food=2 nutrient=53 foodNutrition=106", resumed.getString("counts"));
         assertEquals(prefix, resumed.getString("prefix"));
@@ -244,14 +244,12 @@ public class NutritionImportMySqlTest {
         var previous = Map.copyOf(objects);
         assertEquals(5, previous.size());
         var retry = run("retry", correction, 2);
-        assertEquals("PUBLISHED", retry.importStatus());
+        assertEquals("SUCCESS", retry.importStatus());
         assertNull(retry.retryOf());
-        assertNotEquals(rejected.versionId(), retry.versionId());
-        assertEquals(1, retry.updateCount());
-        assertEquals(1, retry.skipCount());
-        assertEquals(0, retry.insertCount());
-        assertEquals(106, details(retry.versionId()));
-        assertEquals("ARCHIVED", importService.findResult(first.importId()).versionStatus());
+        assertNotEquals(rejected.importId(), retry.importId());
+        assertEquals(2, retry.insertCount());
+        assertEquals(106, details());
+        assertEquals("SUCCESS", importService.findResult(first.importId()).importStatus());
         var failure = spy(destination);
         doThrow(new IOException("中断")).when(failure).write(eq(details), any(), anyString());
         export("20261222", "interrupted", failure, BatchStatus.FAILED);
@@ -260,43 +258,39 @@ public class NutritionImportMySqlTest {
         var current = export("20261222", "current", destination, BatchStatus.COMPLETED);
         assertEquals("EXPORTED", current.getString("status"));
         assertEquals(prefix, current.getString("prefix"));
-        assertEquals(retry.importId(), current.getLong("importId"));
-        assertEquals(retry.versionId(), current.getLong("publishedVersionId"));
+        assertFalse(current.containsKey("importId"));
         var updated = Map.copyOf(objects);
         assertEquals(previous.keySet(), updated.keySet());
         assertTrue(detailsCsv(objects.get(details)).contains("01001,ENERC_KCAL,96.0000,VALUE,96,"));
         assertEquals("daily", new String(objects.get(daily), StandardCharsets.UTF_8));
         assertEquals(5, objects.size());
         assertEquals("VERIFIED", export("20261222", "verify-retry", destination, BatchStatus.COMPLETED).getString("status"));
-        assertEquals("FAILED", run("old-copy", original, 1).importStatus());
-        assertEquals("PREPARE", run("late", book(sheet -> cell(sheet, "G13").setCellValue("94")),
-                1).errorLocation());
-        assertCurrent(retry.versionId(), 3);
+        assertCurrent(96);
         var history = mealService.detail(7, saved.mealId());
         assertEquals(saved.items(), history.items());
         assertEquals(saved.totals(), history.totals());
-        assertEquals(first.versionId(), history.sources().getFirst().versionId());
+        assertEquals(saved.sources(), history.sources());
         assertEquals("144 kcal", mealService.reuse(7, saved.mealId(), input.date(), "DINNER")
                 .items().getFirst().nutrients().stream().filter(n -> "ENERC_KCAL".equals(n.code()))
                 .findFirst().orElseThrow().display());
         assertArrayEquals(updated.get(details), objects.get(details));
 
-        // 翌日の先頭ファイル転送中に公開版を切り替えても、全ファイルが抽出時の版に揃う。
+        // 翌日の先頭ファイル転送中に現在の食品マスタを切り替えても、全ファイルが抽出時の版に揃う。
         byte[] next = book(sheet -> cell(sheet, "B14").setCellValue("01003"));
         var switching = spy(destination);
         try (var executor = Executors.newFixedThreadPool(2)) {
             doAnswer(invocation -> {
                 executor.submit(() -> {
                     var changed = run("changed", next, 3);
-                    assertEquals(1, changed.insertCount());
-                    assertEquals(1, changed.removedCount());
-                    assertCurrent(changed.versionId(), 4);
-                    return changed.versionId();
+                    assertEquals(2, changed.insertCount());
+                    assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_MT WHERE FOOD_NO = '01002'",
+                            Integer.class));
+                    return changed.importId();
                 }).get(60, TimeUnit.SECONDS);
                 return invocation.callRealMethod();
             }).when(switching).write(eq("analysis/20261223/food_category.csv.gz"), any(), isNull());
             var tomorrow = export("20261223", "tomorrow", switching, BatchStatus.COMPLETED);
-            assertEquals(retry.versionId(), tomorrow.getLong("publishedVersionId"));
+            assertEquals("EXPORTED", tomorrow.getString("status"));
             assertEquals(9, objects.size());
             for (var entry : updated.entrySet()) {
                 if (!entry.getKey().equals(daily)) {
@@ -310,7 +304,7 @@ public class NutritionImportMySqlTest {
             })).toList();
             var automatic = transfers.getFirst().get(60, TimeUnit.SECONDS);
             var manual = transfers.getLast().get(60, TimeUnit.SECONDS);
-            assertEquals(automatic.getLong("publishedVersionId"), manual.getLong("publishedVersionId"));
+            assertEquals(automatic.getString("counts"), manual.getString("counts"));
             assertEquals(List.of("EXPORTED", "VERIFIED"),
                     List.of(automatic.getString("status"), manual.getString("status")).stream().sorted().toList());
             var foods = detailsCsv(objects.get("analysis/20261223/food.csv.gz"));
@@ -320,15 +314,16 @@ public class NutritionImportMySqlTest {
         }
 
         var handoff = run("handoff", book(sheet -> cell(sheet, "D13").setCellValue("訂正食品")), 4);
-        assertEquals("PUBLISHED", handoff.importStatus());
+        assertEquals("SUCCESS", handoff.importStatus());
         assertEquals("EXPORTED", export("20261222", "resend-handoff", destination, BatchStatus.COMPLETED)
                 .getString("status"));
-        assertCurrent(handoff.versionId(), 5);
-        rehearseRecovery(first, handoff, saved);
+        assertEquals("SUCCESS", run("restore", original, 1).importStatus());
+        assertCurrent(95);
+        assertEquals(saved, mealService.detail(7, saved.mealId()));
     }
 
     /**
-     * 食品0件、値の異常と未承認の内容は区別して記録し、公開対象に含めない。
+     * 食品0件、値の異常と未承認の内容は区別して記録し、マスタに反映しない。
      *
      * @throws Exception
      *     原本準備またはジョブ起動に失敗した場合
@@ -347,11 +342,11 @@ public class NutritionImportMySqlTest {
         assertEquals(2, bad.readCount());
         assertTrue(bad.errorLocation().startsWith("表全体!G13"));
         assertFalse(bad.errorReason().contains("未知の値"));
-        assertEquals("FAILED", bad.versionStatus());
+        assertEquals("FAILED", bad.importStatus());
         var unknown = run("unknown", new byte[] { 1, 2, 3 }, 0);
         assertEquals("SHA-256", unknown.errorLocation());
         assertNotNull(unknown.sha256());
-        assertNull(unknown.versionId());
+        assertEquals("FAILED", unknown.importStatus());
     }
 
     /**
@@ -364,9 +359,9 @@ public class NutritionImportMySqlTest {
     void completesScheduledRunWithoutInput() throws Exception {
         var parameters = new JobParametersBuilder().addString("run.id", "scheduled")
                 .addString("scheduledTime", "2026-12-23T16:00:00Z").toJobParameters();
-        var before = jdbc.queryForMap("SELECT VERSION_ID, GENERATION FROM FOOD_PUBLICATION");
+        var before = jdbc.queryForList("SELECT * FROM FOOD_MT ORDER BY FOOD_NO");
         var execution = operator.start(job("main.xlsx", new byte[] { 1 }, 1, true), parameters);
-        assertEquals(before, jdbc.queryForMap("SELECT VERSION_ID, GENERATION FROM FOOD_PUBLICATION"));
+        assertEquals(before, jdbc.queryForList("SELECT * FROM FOOD_MT ORDER BY FOOD_NO"));
         assertEquals(BatchStatus.COMPLETED, execution.getStatus());
         assertEquals("NO_INPUT", execution.getExecutionContext().getString("status"));
         assertFalse(execution.getExecutionContext().containsKey("importId"));
@@ -375,14 +370,12 @@ public class NutritionImportMySqlTest {
     }
 
     /**
-     * 原本未配置日の一括実行で既存4ジョブと食品4表の出力先、順番、版を確認する。
+     * 原本未配置日の一括実行で既存4ジョブと食品4表の出力先、順番、内容を確認する。
      *
-     * @param versionId
-     *     前日に公開した版
      * @throws Exception
      *     ジョブ実行またはファイル読取に失敗した場合
      */
-    private void verifyDailyOutputs(long versionId) throws Exception {
+    private void verifyDailyOutputs() throws Exception {
         var files = new java.util.LinkedHashMap<String, byte[]>();
         doAnswer(call -> {
             files.put(call.getArgument(0), Files.readAllBytes(call.getArgument(1, File.class).toPath()));
@@ -403,49 +396,10 @@ public class NutritionImportMySqlTest {
         assertEquals(names.stream().map(name -> prefix + name + ".csv.gz").toList(), List.copyOf(files.keySet()));
         for (String name : names.subList(4, 8)) {
             var csv = detailsCsv(files.get(prefix + name + ".csv.gz"));
-            assertTrue(csv.lines().skip(1).findFirst().orElseThrow().startsWith(versionId + ","));
+            assertFalse(csv.lines().findFirst().orElseThrow().contains("version_id"));
+            assertTrue(csv.lines().count() > 1);
         }
         verify(slack, times(4)).sendFile(any(), any(File.class), anyString());
-    }
-
-    /**
-     * 運用手順の旧版切替を専用 DB で確認し、最大改訂順と食事の保存値が残ることを検証する。
-     *
-     * @param previous
-     *     戻し先の成功履歴
-     * @param current
-     *     切替直前の成功履歴
-     * @param saved
-     *     初回公開時に保存した食事
-     * @throws Exception
-     *     遅着の再現に失敗した場合
-     */
-    private void rehearseRecovery(FoodImportResult previous, FoodImportResult current, MealRecord saved) throws Exception {
-        new TransactionTemplate(manager).executeWithoutResult(status -> {
-            assertEquals(current.versionId(), jdbc.queryForObject("""
-                    SELECT VERSION_ID FROM FOOD_PUBLICATION WHERE PUBLICATION_ID = 1
-                      AND ACTIVE_IMPORT_ID IS NULL AND GENERATION = 5 FOR UPDATE
-                    """, Long.class));
-            assertEquals(1, jdbc.update("""
-                    UPDATE FOOD_VERSION SET VERSION_STATUS = 'ARCHIVED'
-                    WHERE VERSION_ID = ? AND VERSION_STATUS = 'PUBLISHED'
-                    """, current.versionId()));
-            assertEquals(1, jdbc.update("""
-                    UPDATE FOOD_VERSION SET VERSION_STATUS = 'PUBLISHED'
-                    WHERE VERSION_ID = ? AND VERSION_STATUS = 'ARCHIVED'
-                    """, previous.versionId()));
-            assertEquals(1, jdbc.update("""
-                    UPDATE FOOD_PUBLICATION SET VERSION_ID = ?, GENERATION = GENERATION + 1
-                    WHERE PUBLICATION_ID = 1 AND VERSION_ID = ? AND GENERATION = 5 AND ACTIVE_IMPORT_ID IS NULL
-                    """, previous.versionId(), current.versionId()));
-        });
-        assertCurrent(previous.versionId(), 6);
-        assertEquals(4, jdbc.queryForObject("SELECT MAX_CORRECTION_NO FROM FOOD_PUBLICATION", Integer.class));
-        assertEquals("ARCHIVED", importService.findResult(current.importId()).versionStatus());
-        assertEquals(saved, mealService.detail(7, saved.mealId()));
-        assertEquals("PREPARE", run("late-after-recovery", book(sheet -> cell(sheet, "G13").setCellValue("97")),
-                3).errorLocation());
-        assertCurrent(previous.versionId(), 6);
     }
 
     /**
@@ -481,7 +435,7 @@ public class NutritionImportMySqlTest {
      * 同日訂正した成分値の混在を検査する。
      *
      * @param content
-     *     対象の版と取込IDの圧縮ファイル
+     *     対象日の圧縮ファイル
      * @return 食品別成分の展開結果
      * @throws IOException
      *     読取に失敗した場合
@@ -533,11 +487,7 @@ public class NutritionImportMySqlTest {
         assertEquals(execution.getStatus().name(), jdbc.queryForObject(
                 "SELECT STATUS FROM BATCH_JOB_EXECUTION WHERE JOB_EXECUTION_ID = ?", String.class, execution.getId()));
         assertEquals(result.importStatus(), execution.getExecutionContext().getString("status"));
-        if ("PUBLISHED".equals(result.importStatus())) {
-            assertEquals(result.versionId(), execution.getExecutionContext().getLong("publishedVersionId"));
-        } else {
-            assertFalse(execution.getExecutionContext().containsKey("publishedVersionId"));
-        }
+        assertFalse(execution.getExecutionContext().containsKey("publishedVersionId"));
         return result;
     }
 
@@ -576,29 +526,25 @@ public class NutritionImportMySqlTest {
     }
 
     /**
-     * 同時に公開された版が1件であり、失敗後の処理権も残っていないことを確認する。
+     * 入替失敗時の行数と成分を確認する。
      *
-     * @param versionId
-     *     公開中の版
-     * @param generation
-     *     期待する公開回数
+     * @param energy
+     *     期待する熱量
      */
-    private void assertCurrent(long versionId, int generation) {
-        assertEquals(versionId, jdbc.queryForObject("""
-                SELECT P.VERSION_ID FROM FOOD_PUBLICATION P JOIN FOOD_VERSION V ON V.VERSION_ID = P.VERSION_ID
-                WHERE P.GENERATION = ? AND P.ACTIVE_IMPORT_ID IS NULL AND V.VERSION_STATUS = 'PUBLISHED'
-                """, Long.class, generation));
+    private void assertCurrent(int energy) {
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_MT", Integer.class));
+        assertEquals(106, details());
+        assertEquals(energy, jdbc.queryForObject("""
+                SELECT AMOUNT FROM FOOD_NUTRITION_MT WHERE FOOD_NO = '01001' AND NUTRIENT_CODE = 'ENERC_KCAL'
+                """, Integer.class));
     }
 
     /**
-     * 指定版の確定済みの食品別成分を数える。
+     * 食品別成分を数える。
      *
-     * @param versionId
-     *     検査する版
-     * @return 保存された明細行数
+     * @return 全件数
      */
-    private int details(long versionId) {
-        return jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_NUTRITION_MT WHERE VERSION_ID = ?",
-                Integer.class, versionId);
+    private int details() {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_NUTRITION_MT", Integer.class);
     }
 }

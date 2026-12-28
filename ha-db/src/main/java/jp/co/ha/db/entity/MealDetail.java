@@ -2,6 +2,8 @@ package jp.co.ha.db.entity;
 
 import java.math.BigDecimal;
 
+import jp.co.ha.db.dto.FoodCitation;
+
 /**
  * 入力順の食品と保存時の重量を保持し、明細の採番を受け取る。
  *
@@ -15,8 +17,6 @@ public class MealDetail {
     private final long mealId;
     /** 表示順 */
     private final int displayOrder;
-    /** 食品成分表の版ID */
-    private final long versionId;
     /** 食品番号 */
     private final String foodNo;
     /** 食品名 */
@@ -25,6 +25,15 @@ public class MealDetail {
     private final String cookingState;
     /** 可食部の重量（g） */
     private final BigDecimal weightG;
+
+    /** 登録時の食品群コード */
+    private final String categoryCode;
+    /** 登録時の食品群名 */
+    private final String categoryName;
+    /** 可食部基準重量 */
+    private final BigDecimal baseWeightG;
+    /** 登録時の出典 */
+    private final FoodCitation source;
 
     /**
      * 保存対象を組み立てる。
@@ -35,8 +44,6 @@ public class MealDetail {
      *     食事ID
      * @param displayOrder
      *     表示順
-     * @param versionId
-     *     食品成分表の版ID
      * @param foodNo
      *     食品番号
      * @param foodName
@@ -45,17 +52,29 @@ public class MealDetail {
      *     調理状態。記載がなければnull
      * @param weightG
      *     可食部の重量（g）
+     * @param categoryCode
+     *     登録時の食品群コード
+     * @param categoryName
+     *     登録時の食品群名
+     * @param baseWeightG
+     *     可食部基準重量
+     * @param source
+     *     登録時の出典
      */
-    public MealDetail(Long detailId, long mealId, int displayOrder, long versionId, String foodNo,
-            String foodName, String cookingState, BigDecimal weightG) {
+    public MealDetail(Long detailId, long mealId, int displayOrder, String foodNo,
+            String foodName, String cookingState, BigDecimal weightG, String categoryCode, String categoryName,
+            BigDecimal baseWeightG, FoodCitation source) {
         this.detailId = detailId;
         this.mealId = mealId;
         this.displayOrder = displayOrder;
-        this.versionId = versionId;
         this.foodNo = foodNo;
         this.foodName = foodName;
         this.cookingState = cookingState;
         this.weightG = weightG;
+        this.categoryCode = categoryCode;
+        this.categoryName = categoryName;
+        this.baseWeightG = baseWeightG;
+        this.source = source;
     }
 
     /**
@@ -96,15 +115,6 @@ public class MealDetail {
     }
 
     /**
-     * 食品成分表の版IDを返す。
-     *
-     * @return 食品成分表の版ID
-     */
-    public long getVersionId() {
-        return versionId;
-    }
-
-    /**
      * 食品番号を返す。
      *
      * @return 食品番号
@@ -138,5 +148,41 @@ public class MealDetail {
      */
     public BigDecimal getWeightG() {
         return weightG;
+    }
+
+    /**
+     * 登録時の食品群コードを返す。
+     *
+     * @return 登録時の食品群コード
+     */
+    public String getCategoryCode() {
+        return categoryCode;
+    }
+
+    /**
+     * 登録時の食品群名を返す。
+     *
+     * @return 登録時の食品群名
+     */
+    public String getCategoryName() {
+        return categoryName;
+    }
+
+    /**
+     * 可食部基準重量を返す。
+     *
+     * @return 可食部基準重量
+     */
+    public BigDecimal getBaseWeightG() {
+        return baseWeightG;
+    }
+
+    /**
+     * 登録時の出典を返す。
+     *
+     * @return 登録時の出典
+     */
+    public FoodCitation getSource() {
+        return source;
     }
 }

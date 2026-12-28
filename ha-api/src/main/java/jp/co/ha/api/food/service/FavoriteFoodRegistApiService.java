@@ -69,14 +69,15 @@ public class FavoriteFoodRegistApiService
     public void validateInput(FavoriteFoodRegistApiRequest request,
             MultiValueMap<String, String> query, String contentType, byte[] body) {
         foodApiSupport.validateQuery(query, Set.of());
-        var fields = parser.fields(foodApiSupport.read(contentType, body, Object.class), "version_id");
-        request.setVersionId(parser.id(fields.get("version_id")));
+        if (body != null) {
+            parser.fields(foodApiSupport.read(contentType, body, Object.class));
+        }
     }
 
     @Override
     public void execute(FavoriteFoodRegistApiRequest request,
             FavoriteFoodRegistApiResponse response) {
-        mealService.register(request.getSeqUserId(), request.getFoodNo(), request.getVersionId());
+        mealService.register(request.getSeqUserId(), request.getFoodNo());
         response.setData(new FavoriteRegistration(request.getFoodNo(), true));
     }
 }

@@ -18,27 +18,24 @@ import jp.co.ha.business.food.calculator.MealCalculator;
 import jp.co.ha.business.food.dto.FoodCatalog.Food;
 import jp.co.ha.business.food.dto.FoodCatalog.Nutrient;
 import jp.co.ha.business.food.dto.FoodCatalog.Serving;
-import jp.co.ha.business.food.dto.FoodDetail;
 import jp.co.ha.business.food.dto.MealRecord;
 import jp.co.ha.business.food.dto.MealRecord.Input;
 import jp.co.ha.business.food.dto.MealRecord.Item;
 import jp.co.ha.business.food.dto.MealRecord.Selection;
 import jp.co.ha.db.dto.FavoriteFoodItem;
-import jp.co.ha.db.dto.FoodVersionInfo;
+import jp.co.ha.db.dto.FoodCitation;
 import jp.co.ha.db.dto.MealItem;
 import jp.co.ha.db.entity.FavoriteFood;
 import jp.co.ha.db.entity.Meal;
 import jp.co.ha.db.entity.MealDetail;
 import jp.co.ha.db.entity.MealNutrition;
 import jp.co.ha.db.mapper.FavoriteFoodMapper;
-import jp.co.ha.db.mapper.FoodPublicationMapper;
-import jp.co.ha.db.mapper.FoodVersionMapper;
 import jp.co.ha.db.mapper.MealDetailMapper;
 import jp.co.ha.db.mapper.MealMapper;
 import jp.co.ha.db.mapper.MealNutritionMapper;
 
 /**
- * 本人の明細と公開版の使い分け、入力限界、成分の欠損を検証する。
+ * 本人の明細と現在の食品マスタの使い分け、入力限界、成分の欠損を検証する。
  *
  * @version 1.0.0
  */
@@ -49,16 +46,15 @@ public class MealServiceTest {
     /** 食品の基準重量 */
     private static final BigDecimal BASE = BigDecimal.valueOf(100);
     /** 追加候補 */
-    private static final Selection NEW = new Selection(null, "01001", 5L, BASE);
-    /** 元の版の食品 */
-    private static final Food FOOD = new Food("01001", "試験", "01", "群", "生", BASE, 5);
+    private static final Selection NEW = new Selection(null, "01001", "a".repeat(64), BASE);
+    /** 登録時の食品 */
+    private static final Food FOOD = new Food("01001", "試験", "01", "群", "生", BASE, "a".repeat(64));
     /** 未丸めのエネルギー */
     private static final Nutrient ENERGY = new Nutrient("ENERC_KCAL", "熱量", "kcal", 0,
-            new BigDecimal("95.4"), "VALUE", null, false);
+            new BigDecimal("95.4"), "VALUE", null, false, new BigDecimal("95.4"), "95.4", 1);
     /** 出典 */
-    private static final FoodVersionInfo VERSION = new FoodVersionInfo(5L, 1L, "試験", "2020-01", DAY, null,
-            1, "試験", "https://example.invalid", "test", null, 0, "PUBLISHED", DAY.atStartOfDay());
-
+    private static final FoodCitation SOURCE = new FoodCitation("試験", DAY, null, 1,
+            "試験", "https://example.invalid");
     /** 食事 */
     private final MealMapper meals = mock(MealMapper.class);
     /** 明細 */
@@ -67,29 +63,23 @@ public class MealServiceTest {
     private final MealNutritionMapper amounts = mock(MealNutritionMapper.class);
     /** よく利用する食品 */
     private final FavoriteFoodMapper favorites = mock(FavoriteFoodMapper.class);
-    /** 公開切替 */
-    private final FoodPublicationMapper publication = mock(FoodPublicationMapper.class);
-    /** 版と出典 */
-    private final FoodVersionMapper versions = mock(FoodVersionMapper.class);
     /** 換算 */
     private final FoodReferenceService referenceService = mock(FoodReferenceService.class);
     /** 食事の共通業務 */
-    private final MealService mealService = new MealService(meals, details, amounts, favorites, publication,
-            versions, referenceService);
+    private final MealService mealService = new MealService(meals, details, amounts, favorites, referenceService);
 
     /** 本人にだけ取得できる既存明細と、同じ食品の新規換算を用意する。 */
     @BeforeEach
     void setUp() {
         when(meals.find(7, 9)).thenReturn(new Meal(9L, 7, DAY, "LUNCH", "元のメモ", 1));
         when(details.findItems(7, List.of(9L))).thenReturn(List.of(
-                new MealItem(9, 3, 5, "01001", "試験", "生", BASE, "01", "群", BASE)));
+                new MealItem(9, 3, "01001", "試験", "生", BASE, "01", "群", BASE, SOURCE)));
         when(amounts.findValues(7, List.of(9L))).thenReturn(List.of(new MealNutrition(9, 3,
-                "ENERC_KCAL", "熱量", "kcal", 0, 1, ENERGY.value(), "VALUE", null, false)));
-        when(versions.findReleased(5L)).thenReturn(VERSION);
-        when(referenceService.current(null)).thenReturn(VERSION);
-        var serving = new Serving(VERSION, FOOD, 0, null, BASE, List.of(ENERGY), List.of(ENERGY));
-        when(referenceService.serving("01001", 5L, BASE)).thenReturn(serving);
-        when(referenceService.servingAt(VERSION, "01001", BASE)).thenReturn(Optional.of(serving));
+                "ENERC_KCAL", "熱量", "kcal", 0, 1, ENERGY.value(), "95.4", ENERGY.value(), "VALUE", null, false)));
+        when(referenceService.current()).thenReturn(SOURCE);
+        var serving = new Serving(SOURCE, FOOD, 0, null, BASE, List.of(ENERGY), List.of(ENERGY));
+        when(referenceService.selected("01001", "a".repeat(64), BASE)).thenReturn(serving);
+        when(referenceService.servingAt(SOURCE, "01001", BASE)).thenReturn(Optional.of(serving));
     }
 
     /** 明細数、メモ、日付の上限を確認する。 */
@@ -109,20 +99,20 @@ public class MealServiceTest {
             assertThrows(FoodSelectionException.class, () -> mealService.create(7, invalid));
         }
         assertThrows(FoodSelectionException.class, () -> mealService.create(0, input));
-        for (var invalid : List.of(new Selection(null, null, 5L, BASE), new Selection(null, "1", 5L, BASE),
-                new Selection(null, "01001", null, BASE), new Selection(null, "01001", -1L, BASE),
-                new Selection(null, "01001", 5L, BigDecimal.ZERO), new Selection(3L, "01001", 5L, BASE))) {
+        for (var invalid : List.of(new Selection(null, null, "a".repeat(64), BASE), new Selection(null, "1", "a".repeat(64), BASE),
+                new Selection(null, "01001", null, BASE), new Selection(null, "01001", "bad", BASE),
+                new Selection(null, "01001", "a".repeat(64), BigDecimal.ZERO), new Selection(3L, "01001", "a".repeat(64), BASE))) {
             assertThrows(FoodSelectionException.class, () -> mealService.preview(7, null, null, input(invalid)));
         }
-        verifyNoInteractions(meals, details, amounts, publication);
+        verifyNoInteractions(meals, details, amounts);
     }
 
-    /** 本人の食事にない明細、版や番号の改変、更新競合を拒否する。 */
+    /** 本人の食事にない明細、確認値や番号の改変、更新競合を拒否する。 */
     @Test
     void rejectsReplacementAndStaleRevision() {
         var original = mealService.detail(7, 9).items().getFirst().selection();
-        for (var invalid : List.of(input(original, original), input(new Selection(4L, "01001", 5L, BASE)),
-                input(new Selection(3L, "01002", 5L, BASE)), input(new Selection(3L, "01001", 6L, BASE)))) {
+        for (var invalid : List.of(input(original, original), input(new Selection(4L, "01001", "a".repeat(64), BASE)),
+                input(new Selection(3L, "01002", "a".repeat(64), BASE)), input(new Selection(3L, "01001", "bad", BASE)))) {
             assertThrows(FoodSelectionException.class, () -> mealService.update(7, 9, 1, invalid));
         }
         assertThrows(FoodSelectionException.class, () -> mealService.preview(7, 9L, null, input(original)));
@@ -139,10 +129,10 @@ public class MealServiceTest {
             assertThrows(FoodSelectionException.class, () -> mealService.delete(7, 9, revision));
         }
         verify(details, never()).update(anyLong(), any());
-        verifyNoInteractions(publication);
+        verifyNoInteractions(referenceService);
     }
 
-    /** 保存値を保持し、重量の変更時だけ保存版から計算する。 */
+    /** 保存値を保持し、重量の変更時だけ保存した基準値から計算する。 */
     @Test
     void keepsAmountsUntilWeightChanges() {
         when(meals.update(any())).thenReturn(1);
@@ -150,24 +140,19 @@ public class MealServiceTest {
         var original = mealService.detail(7, 9).items().getFirst().selection();
         assertEquals(new MealRecord.Saved(9, 2), mealService.update(7, 9, 1, input(original)));
         verify(amounts, never()).insert(any());
-        verifyNoInteractions(referenceService, publication);
+        verifyNoInteractions(referenceService);
         var weight = BigDecimal.valueOf(150);
-        var changed = input(new Selection(3L, "01001", 5L, weight));
-        assertThrows(FoodSelectionException.class, () -> mealService.update(7, 9, 1, changed));
-        var energy = new Nutrient("ENERC_KCAL", "熱量", "kcal", 0, new BigDecimal("143.1"), "VALUE", null, false);
-        when(referenceService.servingAt(VERSION, "01001", weight)).thenReturn(Optional.of(
-                new Serving(VERSION, FOOD, 0, null, weight, List.of(ENERGY), List.of(energy))));
-        when(amounts.delete(7, 9, 3)).thenReturn(1);
-        when(amounts.insert(anyList())).thenReturn(1);
+        var changed = input(new Selection(3L, "01001", null, weight));
+        when(amounts.updateAmounts(eq(7L), eq(9L), eq(3L), anyList())).thenReturn(1);
         mealService.update(7, 9, 1, changed);
-        verify(amounts).insert(List.of(new MealNutrition(9, 3, "ENERC_KCAL", "熱量", "kcal", 0,
-                1, energy.value(), "VALUE", null, false)));
-        verifyNoInteractions(publication);
+        verify(amounts).updateAmounts(7, 9, 3, List.of(new MealNutrition(9, 3, "ENERC_KCAL", "熱量", "kcal", 0,
+                1, ENERGY.value(), "95.4", new BigDecimal("143.1"), "VALUE", null, false)));
+        verifyNoInteractions(referenceService);
     }
 
-    /** 新規の採番と公開版照合、明細の入れ替え、件数不一致を確認する。 */
+    /** 新規食品だけを再確認して保存する。 */
     @Test
-    void savesWithLockedPublication() {
+    void savesAfterRecheckingFood() {
         when(meals.insert(any())).thenAnswer(invocation -> {
             invocation.<Meal>getArgument(0).setMealId(10L);
             return 1;
@@ -183,7 +168,7 @@ public class MealServiceTest {
         when(details.delete(7, 9, 3)).thenReturn(1);
         mealService.update(7, 9, 1, input(NEW));
         verify(details).delete(7, 9, 3);
-        verify(publication, times(3)).lock();
+        verify(referenceService, times(3)).selected("01001", "a".repeat(64), BASE);
         when(meals.delete(7, 9, 1)).thenReturn(1);
         mealService.delete(7, 9, 1);
     }
@@ -215,25 +200,26 @@ public class MealServiceTest {
     @Test
     void checksAvailabilityAndOwner() {
         assertTrue(mealService.reuseToday(7, 9).items().getFirst().available());
-        when(referenceService.servingAt(VERSION, "01001", BASE)).thenReturn(Optional.empty());
+        when(referenceService.servingAt(SOURCE, "01001", BASE)).thenReturn(Optional.empty());
         assertFalse(mealService.reuse(7, 9, DAY, "DINNER").items().getFirst().available());
         verify(meals, never()).insert(any());
-        when(referenceService.findAtVersion(5, "01001")).thenReturn(Optional.of(mock(FoodDetail.class)));
-        mealService.register(7, "01001", 5);
-        verify(favorites).register(new FavoriteFood(7, "01001", 5));
+        when(referenceService.findCurrent("01001")).thenReturn(Optional.of(
+                new Serving(SOURCE, FOOD, 0, null, BASE, List.of(ENERGY), List.of(ENERGY))));
+        mealService.register(7, "01001");
+        verify(favorites).register(new FavoriteFood(7, "01001", "試験"));
         var available = new FavoriteFoodItem("01001", "旧", "新", null, "01", "群", BASE);
         var retired = new FavoriteFoodItem("01002", "廃止", null, null, null, null, null);
-        when(favorites.findPage(7, 5, 0, 21)).thenReturn(List.of(available, retired));
+        when(favorites.findPage(7, 0, 21)).thenReturn(List.of(available, retired));
         var result = mealService.favorites(7, 0);
         assertTrue(result.items().getFirst().available());
         assertFalse(result.items().getLast().available());
-        when(favorites.findPage(7, 5, 20, 21)).thenReturn(Collections.nCopies(21, available));
+        when(favorites.findPage(7, 20, 21)).thenReturn(Collections.nCopies(21, available));
         assertTrue(mealService.favorites(7, 1).hasNext());
         assertThrows(FoodSelectionException.class, () -> mealService.favorites(0, 0));
         assertThrows(FoodSelectionException.class, () -> mealService.favorites(7, -1));
-        assertThrows(FoodSelectionException.class, () -> mealService.register(0, "01001", 5));
-        assertThrows(FoodSelectionException.class, () -> mealService.register(7, null, 5));
-        assertThrows(FoodSelectionException.class, () -> mealService.register(7, "01001", 0));
+        assertThrows(FoodSelectionException.class, () -> mealService.register(0, "01001"));
+        assertThrows(FoodSelectionException.class, () -> mealService.register(7, null));
+        assertThrows(FoodSelectionException.class, () -> mealService.register(7, "01002"));
         assertThrows(FoodSelectionException.class, () -> mealService.unregister(0, "01001"));
         assertThrows(FoodSelectionException.class, () -> mealService.unregister(7, "1"));
         assertThrows(FoodSelectionException.class, () -> mealService.unregister(8, "01001"));
@@ -241,14 +227,14 @@ public class MealServiceTest {
         mealService.unregister(7, "01001");
     }
 
-    /** 推定・微量・別版の欠損と単位の異なる成分を混ぜずに集計する。 */
+    /** 推定・微量・明細ごとの欠損と単位の異なる成分を混ぜずに集計する。 */
     @Test
     void distinguishesPartialAndUnknownAmounts() {
-        var estimated = new Nutrient("NA", "ナトリウム", "mg", 1, BigDecimal.ZERO, "ESTIMATED_ZERO", null, false);
-        var trace = new Nutrient("NA", "ナトリウム", "mg", 1, null, "TRACE", null, false);
-        var other = new Nutrient("NA", "ナトリウム", "g", 1, null, "UNMEASURED", null, false);
-        var totals = MealCalculator.totals(List.of(new Item(1L, FOOD, BASE, List.of(ENERGY, estimated, other)),
-                new Item(2L, FOOD, BASE, List.of(ENERGY, trace))));
+        var estimated = new Nutrient("NA", "ナトリウム", "mg", 1, BigDecimal.ZERO, "ESTIMATED_ZERO", null, false, null, null, 2);
+        var trace = new Nutrient("NA", "ナトリウム", "mg", 1, null, "TRACE", null, false, null, null, 2);
+        var other = new Nutrient("NA", "ナトリウム", "g", 1, null, "UNMEASURED", null, false, null, null, 2);
+        var totals = MealCalculator.totals(List.of(new Item(1L, FOOD, BASE, List.of(ENERGY, estimated, other), SOURCE),
+                new Item(2L, FOOD, BASE, List.of(ENERGY, trace), SOURCE)));
         assertEquals("191 kcal", totals.getFirst().display());
         assertEquals("PARTIAL", totals.get(1).status());
         assertEquals("0.0 mg（一部のみ） 推定含む・微量", totals.get(1).display());

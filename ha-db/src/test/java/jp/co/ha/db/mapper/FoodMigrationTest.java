@@ -5,7 +5,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.apache.ibatis.datasource.unpooled.UnpooledDataSource;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.testcontainers.mysql.MySQLContainer;
 
@@ -17,9 +18,15 @@ import org.testcontainers.mysql.MySQLContainer;
 @Tag("integration")
 public class FoodMigrationTest {
 
-    /** 再適用でも既存の実行履歴・種目・初回の公開管理行を保ち、既存キーの権限を広げない。 */
-    @Test
-    void migratesExistingSchemaOnce() {
+    /**
+     * 再適用でも既存の実行履歴・種目・初回の公開管理行を保ち、既存キーの権限を広げない。
+     *
+     * @param incomplete
+     *     旧マスタの成分不足を再現するか
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void migratesExistingSchemaOnce(boolean incomplete) {
         try (var mysql = new MySQLContainer("mysql:9.7.4")) {
             mysql.start();
             var source = new UnpooledDataSource(mysql.getDriverClassName(), mysql.getJdbcUrl(),
@@ -133,6 +140,75 @@ public class FoodMigrationTest {
             assertThrows(org.springframework.dao.DataAccessException.class, () -> jdbc.update("""
                     UPDATE HEALTH_API_KEY SET NUTRITION_ALLOWED = TRUE WHERE EXTERNAL_KEY IS NULL
                     """));
+            migrateSnapshots(source, jdbc, incomplete);
         }
+    }
+
+    /**
+     * 論理削除済みの旧食品と現行食品で同じ番号の値が異なる場合も、元の基準値を残す。
+     *
+     * @param source
+     *     専用の接続先
+     * @param jdbc
+     *     移行の前後で同じデータを照合するための接続
+     * @param incomplete
+     *     旧マスタの成分不足を再現するか
+     */
+    private void migrateSnapshots(UnpooledDataSource source, JdbcTemplate jdbc, boolean incomplete) {
+        for (int id : new int[] { 1, 2 }) {
+            jdbc.update("""
+                    INSERT INTO FOOD_VERSION (VERSION_ID, IMPORT_ID, START_GENERATION, EDITION,
+                      PUBLICATION_MONTH, UPDATED_ON, CORRECTION_NO, CITATION, SOURCE_URL, LAYOUT_ID,
+                      VERSION_STATUS, PUBLISHED_AT)
+                    VALUES (?, ?, 0, 'fixture', '2024-01', '2024-01-01', 1, ?, 'url', 'layout', ?, NOW())
+                    """, id, id, "source" + id, id == 1 ? "ARCHIVED" : "PUBLISHED");
+            jdbc.update("INSERT INTO FOOD_CATEGORY_MT VALUES (?, '01', 'group')", id);
+            jdbc.update("INSERT INTO FOOD_MT VALUES (?, '01001', '01', '0001', ?, 'test', NULL, 100, 0, NULL)",
+                    id, "food" + id);
+            jdbc.update("INSERT INTO NUTRIENT_MT VALUES (?, 'E', 'energy', 'kcal', 0, 1)", id);
+            jdbc.update("INSERT INTO FOOD_NUTRITION_MT VALUES (?, '01001', 'E', ?, '1', 'VALUE', NULL, FALSE)",
+                    id, id == 1 ? 150 : 160);
+            jdbc.update("""
+                    INSERT INTO MEAL (MEAL_ID, SEQ_USER_ID, MEAL_DATE, MEAL_TYPE, DELETE_FLAG)
+                    VALUES (?, 71, '2024-01-01', 'LUNCH', ?)
+                    """, id, id == 1);
+            jdbc.update("INSERT INTO MEAL_DETAIL VALUES (?, ?, 1, ?, '01001', ?, NULL, 150)",
+                    id, id, id, "food" + id);
+            jdbc.update("INSERT INTO MEAL_NUTRITION VALUES (?, ?, 'E', 'energy', 'kcal', 0, 1, ?, 'VALUE', NULL, 0)",
+                    id, id, id == 1 ? 225 : 240);
+        }
+        jdbc.update("""
+                UPDATE FOOD_PUBLICATION SET VERSION_ID = 2, GENERATION = 2,
+                  MAX_UPDATED_ON = '2024-01-01', MAX_CORRECTION_NO = 1
+                """);
+        jdbc.update("INSERT INTO FAVORITE_FOOD VALUES (71, '01001', 1, NOW())");
+        String amounts = "SELECT MEAL_ID, DETAIL_ID, AMOUNT FROM MEAL_NUTRITION ORDER BY DETAIL_ID";
+        var before = jdbc.queryForList(amounts);
+        var migration = Flyway.configure().dataSource(source).target("1.0.17").load();
+        if (incomplete) {
+            // 論理削除された食事の基準値が復元できない場合も移行を止める。
+            jdbc.update("DELETE FROM FOOD_NUTRITION_MT WHERE VERSION_ID = 1");
+            var error = assertThrows(org.flywaydb.core.api.FlywayException.class, migration::migrate);
+            assertTrue(error.getMessage().contains("CK_FOOD_MIGRATION_VALID"));
+            assertEquals(before, jdbc.queryForList(amounts));
+            assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_VERSION", Integer.class));
+            assertEquals(2, jdbc.queryForObject("SELECT VERSION_ID FROM FOOD_PUBLICATION", Integer.class));
+            assertEquals(2, jdbc.queryForObject("SELECT COUNT(VERSION_ID) FROM MEAL_DETAIL", Integer.class));
+            return;
+        }
+        assertEquals(1, migration.migrate().migrationsExecuted);
+        migration.validate();
+        assertEquals(0, migration.migrate().migrationsExecuted);
+        assertEquals(before, jdbc.queryForList(amounts));
+        assertEquals(java.util.List.of(150, 160), jdbc.queryForList(
+                "SELECT BASE_AMOUNT FROM MEAL_NUTRITION ORDER BY DETAIL_ID", Integer.class));
+        assertEquals("source1", jdbc.queryForObject("SELECT CITATION FROM MEAL_DETAIL WHERE DETAIL_ID = 1", String.class));
+        assertEquals("food1", jdbc.queryForObject("SELECT FOOD_NAME FROM FAVORITE_FOOD", String.class));
+        assertEquals("food2", jdbc.queryForObject("SELECT FOOD_NAME FROM FOOD_MT WHERE FOOD_NO = '01001'", String.class));
+        assertEquals(3, jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_IMPORT_HISTORY", Integer.class));
+        assertEquals(0, jdbc.queryForObject("""
+                SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+                  AND (TABLE_NAME IN ('FOOD_VERSION', 'FOOD_PUBLICATION') OR COLUMN_NAME = 'VERSION_ID')
+                """, Integer.class));
     }
 }

@@ -66,6 +66,6 @@ public class FoodCategoryListApiService
                 .map(row -> new FoodCategoryList.Category(row.categoryCode(), row.categoryName()))
                 .toList();
         response.setData(new FoodCategoryList(
-                foodApiSupport.source(catalog.version(), false), categories));
+                foodApiSupport.source(catalog.source(), false), categories));
     }
 }

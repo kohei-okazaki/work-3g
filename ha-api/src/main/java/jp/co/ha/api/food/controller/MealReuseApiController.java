@@ -66,7 +66,7 @@ public class MealReuseApiController
      *     要求本文
      * @throws BaseException
      *     入力検証または利用判定に失敗した場合
-     * @return 現行版で再計算した下書き
+     * @return 現在のマスタで再計算した下書き
      */
     @PostMapping("/meals/{meal_id}/reuse")
     public ResponseEntity<MealReuseApiResponse> reuseMeal(

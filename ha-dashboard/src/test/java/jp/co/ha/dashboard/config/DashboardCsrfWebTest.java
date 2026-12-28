@@ -44,6 +44,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
+import tools.jackson.databind.json.JsonMapper;
 
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.DashboardUserResponse;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
@@ -53,13 +54,13 @@ import jp.co.ha.business.db.crud.DashboardUserRecoverySearchService;
 import jp.co.ha.business.healthinfo.service.HealthApiAccessService;
 import jp.co.ha.business.healthinfo.service.HealthSubmissionService;
 import jp.co.ha.business.inquiry.service.InquiryManagementService;
-import jp.co.ha.business.user.dto.PendingDashboardUserRegistration;
 import jp.co.ha.business.user.dto.DashboardUserDto;
-import jp.co.ha.common.aws.AwsSesComponent;
 import jp.co.ha.business.user.dto.DashboardUserPassword;
+import jp.co.ha.business.user.dto.PendingDashboardUserRegistration;
 import jp.co.ha.business.user.service.DashboardAuthenticationAttemptService;
 import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.aws.AwsS3Component;
+import jp.co.ha.common.aws.AwsSesComponent;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.SystemException;
 import jp.co.ha.dashboard.DashboardMySqlTest;
@@ -72,8 +73,6 @@ import jp.co.ha.dashboard.login.auth.DashboardAuthInterceptor;
 import jp.co.ha.dashboard.security.MultiSubmitToken;
 import jp.co.ha.db.dto.CompositeUser;
 import jp.co.ha.db.entity.DashboardUserInfo;
-
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 実際の画面とセキュリティチェーンで、CSRF検証と業務処理の境界を確認する。
@@ -1162,7 +1161,7 @@ public class DashboardCsrfWebTest {
     }
 
     /**
-     * 食品の該当なし、版変更と指定重量の再入力を区別する。
+     * 食品の該当なし、ページ指定と指定重量の再入力を区別する。
      *
      * @throws Exception
      *     画面の処理に失敗した場合
@@ -1175,10 +1174,10 @@ public class DashboardCsrfWebTest {
         login();
         mvc.perform(get("/foods").session(session).param("name", "該当なし"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("該当する食品はありません")));
-        mvc.perform(get("/foods").session(session).param("page", "1").param("version_id", "71"))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("更新されました")));
+        mvc.perform(get("/foods").session(session).param("page", "1"))
+                .andExpect(view().name("food/search"));
         mvc.perform(get("/foods").session(session).param("page", "x"))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("ページと版")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("ページを確認")));
         mvc.perform(get("/foods").session(session).param("category_code", "01"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("150 kcal")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("推定 0.1 g 未満")));
@@ -1186,43 +1185,41 @@ public class DashboardCsrfWebTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString(">生<")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString(">ゆで<")));
         mvc.perform(post("/foods/01039").session(session).with(csrf())
-                .param("version_id", "72").param("weight_g", "150"))
+                .param("weight_g", "150"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("95 kcal")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("143 kcal")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("推定 2.0 g")));
-        mvc.perform(get("/foods/01001").session(session))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("食品検索から")));
-        mvc.perform(get("/foods/01999").session(session).param("version_id", "72"))
+        mvc.perform(get("/foods/01999").session(session))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("選び直して")));
-        mvc.perform(get("/foods/01001").session(session).param("version_id", "72"))
+        mvc.perform(get("/foods/01001").session(session))
                 .andExpect(view().name("food/detail"));
-        mvc.perform(get("/foods/01001").session(session).param("version_id", "72").param("draft", ""))
+        mvc.perform(get("/foods/01001").session(session).param("draft", ""))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("この食品で食事を入力")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("name=\"draft\""))));
         mvc.perform(post("/foods/01001").session(session)).andExpect(status().isForbidden());
         for (String weight : new String[] { "0", "-1", "10000", "1.22", "" }) {
             mvc.perform(post("/foods/01001").session(session).with(csrf())
-                    .param("version_id", "72").param("weight_g", weight))
+                    .param("weight_g", weight))
                     .andExpect(content().string(org.hamcrest.Matchers.containsString("aria-invalid=\"true\"")))
                     .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("kcal"))));
         }
         mvc.perform(post("/foods/01001").session(session).with(csrf())
-                .param("version_id", "72").param("weight_g", "150"))
+                .param("weight_g", "150"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("225 kcal")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("試験用成分表")));
     }
 
     /**
-     * 食品成分表の初回公開前は検索結果が空の状態と区別する。
+     * 食品成分表の初回取込前は検索結果が空の状態と区別する。
      *
      * @throws Exception
      *     画面の処理に失敗した場合
      */
     @Test
-    void showsUnpublishedFoods() throws Exception {
+    void showsMissingMaster() throws Exception {
         login();
         mvc.perform(get("/foods").session(session))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("公開前")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("未登録")));
     }
 
     /**
@@ -1245,16 +1242,16 @@ public class DashboardCsrfWebTest {
         var start = mvc.perform(get("/meals/input").session(session)).andExpect(view().name("meal/input")).andReturn();
         var empty = mealEdit(start, "confirm");
         assertTrue(empty.getModelAndView().getModel().containsKey("errors"));
-        mvc.perform(get("/foods/01001").session(session).param("version_id", "72").param("draft", draftId(empty)))
+        mvc.perform(get("/foods/01001").session(session).param("draft", draftId(empty)))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("食事に追加")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString(draftId(empty))));
         var one = mvc.perform(post("/meals/edit/pick").session(session).with(csrf())
-                .param("draft", draftId(empty)).param("food_no", "01001").param("version_id", "72")
+                .param("draft", draftId(empty)).param("food_no", "01001").param("selection_hash", selectionHash("01001"))
                 .param("weight_g", "150")).andExpect(content().string(org.hamcrest.Matchers.containsString("225 kcal")))
                 .andReturn();
         var favorite = mealEdit(one, "favorite");
         var two = mvc.perform(post("/meals/edit/add").session(session).with(csrf())
-                .param("draft", draftId(favorite)).param("food_no", "01001").param("version_id", "72"))
+                .param("draft", draftId(favorite)).param("food_no", "01001"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("375 kcal"))).andReturn();
         var up = mvc.perform(post("/meals/edit/up").session(session).with(csrf())
                 .param("draft", draftId(two)).param("index", "1")).andReturn();
@@ -1403,7 +1400,7 @@ public class DashboardCsrfWebTest {
         mvc.perform(get("/foods").session(session).param("nutrition", origin))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("栄養管理へ戻る")));
         var pick = mvc.perform(post("/meals/edit/pick").session(session).with(csrf())
-                .param("nutrition", origin).param("food_no", "01039").param("version_id", "72")
+                .param("nutrition", origin).param("food_no", "01039").param("selection_hash", selectionHash("01039"))
                 .param("weight_g", "200")).andReturn();
         var confirm = mealEdit(pick, "confirm");
         mvc.perform(post("/meals/save").session(session).with(csrf())
@@ -1637,5 +1634,20 @@ public class DashboardCsrfWebTest {
                 .param("currentPassword", password).param("operation", operation))
                 .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(view().name("dashboard-user/setting/api-key")).andReturn();
+    }
+
+    /**
+     * 食品の詳細画面が返した確認値をそのまま送る。
+     *
+     * @param foodNo
+     *     食品番号
+     * @return 食品選択時の確認値
+     * @throws Exception
+     *     食品詳細を表示できない場合
+     */
+    private String selectionHash(String foodNo) throws Exception {
+        var response = mvc.perform(get("/foods/" + foodNo).session(session)).andReturn().getResponse();
+        return org.jsoup.Jsoup.parse(response.getContentAsString(java.nio.charset.StandardCharsets.UTF_8))
+                .selectFirst("input[name=selection_hash]").val();
     }
 }

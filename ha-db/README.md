@@ -104,15 +104,17 @@ Spring Boot の `TransactionAutoConfiguration` が JDBC トランザクション
 
 ## マイグレーション
 
-[V1.0.16](src/main/resources/db/migration/V1.0.16__food_full_refresh.sql) は `FOOD_IMPORT_HISTORY.UK_FOOD_SUCCESS` と `FOOD_VERSION.UK_FOOD_REVISION` を解除する。同じ承認済み原本も毎回別の取込 ID・版 ID で4表を全件登録する。公開中の版を1件に制限する `UK_FOOD_CURRENT`、履歴・旧版と既存の食事参照は維持する。旧バッチの停止後に適用し、同じ改訂の複数版がある状態で旧制約を再作成しない。
+[V1.0.17](src/main/resources/db/migration/V1.0.17__meal_snapshot.sql) は全明細の基準重量・基準成分・当時の出典とお気に入りの登録名を補完し、摂取量と件数を照合する。現在の食品群、食品、成分、食品別成分だけ残し、取込履歴は独立して保存する。旧構成とは同時稼働できない。[停止・退避・移行と復旧](../ha-docs/food-import.md#データ移行と切替)を参照する。
+
+[V1.0.16](src/main/resources/db/migration/V1.0.16__food_full_refresh.sql) は同じ原本の再取込を許可する旧構成向けの移行。
 
 [V1.0.15](src/main/resources/db/migration/V1.0.15__food_import_source.sql) は `FOOD_IMPORT_HISTORY` から S3 の旧版識別列を削除し、取得元の CHECK をバケットとキーの組に変更する。旧ローカル履歴では両方 NULL を許す。履歴行・食品版・チェックサム・索引は維持する。削除対象の値は復元できないため、既存環境では必要な記録を退避し、旧バッチを停止してから移行する。[専用 MySQL の移行試験](src/test/java/jp/co/ha/db/mapper/FoodMigrationTest.java)で確認する。
 
 [V1.0.12](./src/main/resources/db/migration/V1.0.12__nutrition_api_key.sql) で外部キーに栄養操作の許可を追加する。既存行と新規発行時の既定は FALSE。運動許可と独立し、登録用一時キーには許可できない。[移行試験](./src/test/java/jp/co/ha/db/mapper/DashboardUserInfoMigrationTest.java)で確認する。
 
-[V1.0.11](./src/main/resources/db/migration/V1.0.11__food_master.sql) は [食品成分表の7表](../ha-docs/content/02_basic-design/08_database/データ管理.md#食品成分表と食事履歴)と公開先が未指定の管理行を追加する。ファイルや食品データは同梱しない。取込履歴と版はそれぞれ `importId`、`versionId` に JDBC の採番値を受け取る。
+[V1.0.11](./src/main/resources/db/migration/V1.0.11__food_master.sql) は食品成分表の旧構成を追加した。ファイルや食品データは同梱しない。
 
-[V1.0.13](./src/main/resources/db/migration/V1.0.13__meal.sql) は食事・明細・成分・よく利用する食品の4表を追加する。所有者・未削除の親と明細 ID を照合し、重量変更は保存版、追加は公開版を参照する。[移行試験](./src/test/java/jp/co/ha/db/mapper/FoodMigrationTest.java) ・ [Mapper 試験](./src/test/java/jp/co/ha/db/mapper/FoodMapperTest.java)
+[V1.0.13](./src/main/resources/db/migration/V1.0.13__meal.sql) は食事・明細・成分・よく利用する食品の4表を追加する。所有者・未削除の親と明細 ID を照合し、現行では重量変更は保存した基準値、追加は現在のマスタを参照する。[移行試験](./src/test/java/jp/co/ha/db/mapper/FoodMigrationTest.java) ・ [Mapper 試験](./src/test/java/jp/co/ha/db/mapper/FoodMapperTest.java)
 
 [V1.0.14](./src/main/resources/db/migration/V1.0.14__nutrition_goal.sql) は [摂取目標の履歴](src/main/resources/jp/co/ha/db/mapper/NutritionGoalMapper.xml) を追加する。本人と適用開始日で日別設定を一意にし、全解除も保存する。食事の保存値は更新しない。[移行試験](src/test/java/jp/co/ha/db/mapper/FoodMigrationTest.java) ・ [食事変更と目標の適用試験](../ha-business/src/test/java/jp/co/ha/business/component/MealMySqlTest.java)
 

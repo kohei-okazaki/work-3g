@@ -3,7 +3,7 @@ package jp.co.ha.db.dto;
 import java.math.BigDecimal;
 
 /**
- * 版内の成分定義と食品別の原表記・基準値を組にする。
+ * マスタの成分定義と食品別の原表記・基準値を組にする。
  *
  * @param foodNo
  *     複数食品をまとめて照会する際の食品番号

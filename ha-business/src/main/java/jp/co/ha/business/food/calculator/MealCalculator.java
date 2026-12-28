@@ -34,7 +34,7 @@ public final class MealCalculator {
     }
 
     /**
-     * 先に登場した版の表示順を保ち、版にない成分は欠損とする。
+     * 最初の明細の表示順を保ち、明細にない成分は欠損とする。
      *
      * @param items
      *     入力順の明細

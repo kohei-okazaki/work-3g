@@ -58,19 +58,18 @@ public class NutrientListApiService
      */
     public void validateInput(NutrientListApiRequest request,
             MultiValueMap<String, String> query) {
-        foodApiSupport.validateQuery(query, Set.of("version_id"));
-        request.setVersionId(foodApiSupport.version(query));
+        foodApiSupport.validateQuery(query, Set.of());
     }
 
     @Override
     public void execute(NutrientListApiRequest request,
             NutrientListApiResponse response) {
-        var definitions = foodReferenceService.definitions(request.getVersionId());
+        var definitions = foodReferenceService.definitions();
         var nutrients = definitions.nutrients().stream()
                 .map(row -> new NutrientList.Definition(row.nutrientCode(), row.nutrientName(),
                         row.unit(), row.displayScale(), row.displayOrder()))
                 .toList();
         response.setData(new NutrientList(
-                foodApiSupport.source(definitions.version(), false), nutrients));
+                foodApiSupport.source(definitions.source(), false), nutrients));
     }
 }

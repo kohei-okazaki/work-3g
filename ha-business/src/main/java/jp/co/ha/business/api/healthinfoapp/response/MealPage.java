@@ -46,7 +46,7 @@ public record MealPage(List<Summary> items, int page, boolean hasNext) {
      * @param totals
      *     食事全体の成分合計
      * @param sources
-     *     登録時に参照した版の出典
+     *     登録時の出典
      * @param foodNames
      *     登録時の食品名の一覧
      * @version 1.0.0
@@ -68,7 +68,7 @@ public record MealPage(List<Summary> items, int page, boolean hasNext) {
          * @param totals
          *     食事全体の成分合計
          * @param sources
-         *     登録時に参照した版の出典
+         *     登録時の出典
          * @param foodNames
          *     登録時の食品名の一覧
          */

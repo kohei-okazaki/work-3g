@@ -3,7 +3,7 @@ package jp.co.ha.db.dto;
 import java.math.BigDecimal;
 
 /**
- * 登録時の名称と現行版の選択候補を保持する。
+ * 登録時の名称と現在のマスタの選択候補を保持する。
  *
  * @param foodNo
  *     食品番号

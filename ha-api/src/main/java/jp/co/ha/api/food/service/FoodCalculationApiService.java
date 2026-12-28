@@ -65,29 +65,26 @@ public class FoodCalculationApiService
             MultiValueMap<String, String> query, String contentType, byte[] body) {
         foodApiSupport.validateQuery(query, Set.of());
         var input = foodApiSupport.read(contentType, body, Weight.class);
-        request.setVersionId(input.versionId());
         request.setWeightG(input.weightG());
     }
 
     @Override
     public void execute(FoodCalculationApiRequest request,
             FoodCalculationApiResponse response) {
-        var serving = foodReferenceService.serving(request.getFoodNo(), request.getVersionId(),
+        var serving = foodReferenceService.serving(request.getFoodNo(),
                 request.getWeightG());
         response.setData(new FoodCalculation(
-                foodApiSupport.calculated(serving.version()), serving.food(),
+                foodApiSupport.calculated(serving.source()), serving.food(),
                 serving.weightG(), serving.baseNutrients(), serving.nutrients()));
     }
 
     /**
      * 重量換算要求。
      *
-     * @param versionId
-     *     選択時の版
      * @param weightG
      *     可食部の重量（g）
      * @version 1.0.0
      */
-    private record Weight(Long versionId, BigDecimal weightG) {
+    private record Weight(BigDecimal weightG) {
     }
 }

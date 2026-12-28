@@ -33,7 +33,7 @@ import jp.co.ha.db.dto.FoodImportResult;
 import jp.co.ha.db.entity.FoodImportHistory;
 
 /**
- * 起動元から見える取込結果と、公開の前後で異なる失敗処理を検証する。
+ * 起動元から見える取込結果と、失敗した工程の記録を検証する。
  *
  * @version 1.0.0
  */
@@ -50,7 +50,7 @@ public class NutritionImportTaskletTest {
             STATUSES);
 
     /**
-     * 承認済みの原本だけを版 ID 付きで渡し、確定した ID を返す。
+     * 承認済みの原本だけを解析して、全件登録の結果を返す。
      *
      * @throws Exception
      *     合成原本の作成に失敗した場合
@@ -58,21 +58,20 @@ public class NutritionImportTaskletTest {
     @Test
     void returnsCommittedIdentifiers() throws Exception {
         var bytes = book(sheet -> cell(sheet, "G13").setCellValue("98"));
-        var execution = run(bytes, "RUNNING", "PUBLISHED");
+        var execution = run(bytes, "RUNNING", "SUCCESS");
         var order = inOrder(importService, s3);
         order.verify(s3).findObjectETag(KEY);
         order.verify(importService).start(argThat(source -> source.getJobExecutionId() == 27L
                 && source.getBucketName().equals("configured") && source.getObjectKey().equals(KEY)
                 && source.getFileName().equals("main.xlsx") && source.getTargetDate().equals(LocalDate.of(2026, 12, 22))));
         order.verify(s3).getS3ObjectByKey(KEY, FoodTableParser.MAX_BYTES);
-        order.verify(importService).prepare(argThat(version -> version.getUpdatedOn().equals(FoodTableLayout.UPDATED_ON)
-                && version.getCorrectionNo() == 2 && version.getImportId() == 42L), eq(FoodTableParser.digest(bytes)));
-        order.verify(importService).stageAndPublish(eq(42L),
-                argThat(table -> table.foods().getFirst().versionId() == 9L && table.values().size() == 106),
+        order.verify(importService).recordChecksum(eq(42L), eq(FoodTableParser.digest(bytes)),
+                argThat(source -> source.updatedOn().equals(FoodTableLayout.UPDATED_ON) && source.correctionNo() == 2));
+        order.verify(importService).replace(eq(42L), any(),
+                argThat(table -> table.foods().size() == 2 && table.values().size() == 106),
                 eq(check), eq(12));
         order.verify(importService).findResult(42L);
-        assertEquals(9L, execution.getExecutionContext().getLong("publishedVersionId"));
-        assertEquals("PUBLISHED", execution.getExecutionContext().getString("status"));
+        assertEquals("SUCCESS", execution.getExecutionContext().getString("status"));
         assertEquals(42L, execution.getExecutionContext().getLong("importId"));
         assertFalse(execution.getExecutionContext().containsKey("targetDate"));
         verifyNoMoreInteractions(s3);
@@ -81,8 +80,9 @@ public class NutritionImportTaskletTest {
     /** 処理権が取れなければ解析・登録を始めずに異常終了する。 */
     @Test
     void stopsOnConflict() {
+        when(importService.start(any())).thenThrow(new IllegalStateException("取込競合"));
         assertThrows(IllegalStateException.class, () -> run(new byte[] { 1 }, "FAILED", "FAILED"));
-        verify(importService, never()).stageAndPublish(anyLong(), any(), any(), anyInt());
+        verify(importService, never()).replace(anyLong(), any(), any(), any(), anyInt());
     }
 
     /**
@@ -92,16 +92,16 @@ public class NutritionImportTaskletTest {
      *     合成原本の作成に失敗した場合
      */
     @Test
-    void recordsRowFailureAndReturnsNoVersion() throws Exception {
+    void recordsRowFailureBeforeReplacement() throws Exception {
         byte[] bytes = book(sheet -> cell(sheet, "G13").setCellValue("不正な入力"));
         assertThrows(IllegalStateException.class, () -> run(bytes, "RUNNING", "FAILED"));
-        verify(importService).fail(eq(42L), eq(new FoodImportCounts(2, 0, 0, 0, 1, 0, 12)),
+        verify(importService).fail(eq(42L), eq(new FoodImportCounts(2, 0, 1, 12)),
                 eq("表全体!G13 ENERC_KCAL"), argThat(reason -> !reason.contains("不正な入力")));
-        verify(importService, never()).stageAndPublish(anyLong(), any(), any(), anyInt());
+        verify(importService, never()).replace(anyLong(), any(), any(), any(), anyInt());
     }
 
     /**
-     * 取得できない原本は業務履歴に残し、別の版を取得しない。
+     * 取得できない原本は業務履歴に残し、別の原本を取得しない。
      *
      * @throws BaseException
      *     取得呼出しを検証できない場合
@@ -110,7 +110,7 @@ public class NutritionImportTaskletTest {
     void stopsBeforeStagingOnInputErrors() throws BaseException {
         assertThrows(IllegalStateException.class, () -> run(null, "RUNNING", "FAILED"));
         verify(importService).fail(eq(42L), any(), eq("INPUT"), contains("SystemException"));
-        verify(importService, never()).prepare(any(), any());
+        verify(importService, never()).replace(anyLong(), any(), any(), any(), anyInt());
         verify(s3).findObjectETag(KEY);
         verify(s3).getS3ObjectByKey(KEY, FoodTableParser.MAX_BYTES);
     }
@@ -120,16 +120,17 @@ public class NutritionImportTaskletTest {
     void refusesOversizedFiles() {
         assertThrows(IllegalStateException.class, () -> run(new byte[FoodTableParser.MAX_BYTES + 1], "RUNNING", "FAILED"));
         verify(importService).fail(eq(42L), any(), eq("INPUT"), contains("サイズ上限"));
-        verify(importService, never()).prepare(any(), any());
+        verify(importService, never()).replace(anyLong(), any(), any(), any(), anyInt());
     }
 
-    /** 未承認の内容では版情報を作らない。 */
+    /** 未承認の内容ではマスタを更新しない。 */
     @Test
     void refusesUnknownFiles() {
         byte[] unknown = { 8 };
         assertThrows(IllegalStateException.class, () -> run(unknown, "UNKNOWN", "FAILED"));
-        verify(importService).rejectUnapproved(42L, FoodTableParser.digest(unknown));
-        verify(importService, never()).prepare(any(), any());
+        verify(importService).recordChecksum(42L, FoodTableParser.digest(unknown), null);
+        verify(importService).fail(eq(42L), any(), eq("SHA-256"), anyString());
+        verify(importService, never()).replace(anyLong(), any(), any(), any(), anyInt());
     }
 
     /**
@@ -203,15 +204,12 @@ public class NutritionImportTaskletTest {
         String checksum = bytes == null || "UNKNOWN".equals(preparation) ? "0".repeat(64) : FoodTableParser.digest(bytes);
         var revisions = List.of(new FoodTableRevision("main.xlsx", checksum, FoodTableLayout.UPDATED_ON,
                 FoodTableLayout.UPDATED_ON, 2, check, "https://example.invalid", "試験用"));
-        var result = mock(FoodImportResult.class);
-        when(result.versionId()).thenReturn(9L);
-        when(result.importStatus()).thenReturn(preparation);
-        when(importService.start(any(FoodImportHistory.class))).thenReturn(42L);
-        when(importService.prepare(any(), any())).thenReturn(result);
+        if (!"FAILED".equals(preparation)) {
+            when(importService.start(any(FoodImportHistory.class))).thenReturn(42L);
+        }
         var committed = mock(FoodImportResult.class);
         when(committed.requestId()).thenReturn("request");
         when(committed.importId()).thenReturn(42L);
-        when(committed.versionId()).thenReturn(9L);
         when(committed.importStatus()).thenReturn(status);
         when(importService.findResult(42L)).thenReturn(committed);
         var parameters = new JobParametersBuilder().addString("run.id", "1").addString("d", "20261222")

@@ -31,7 +31,6 @@ import jp.co.ha.business.food.dto.FoodExport;
 import jp.co.ha.business.food.service.FoodExportService;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.exception.SystemException;
-import jp.co.ha.db.dto.FoodVersionInfo;
 import jp.co.ha.db.entity.FoodCategoryMt;
 import jp.co.ha.db.entity.FoodMt;
 import jp.co.ha.db.entity.FoodNutritionMt;
@@ -67,15 +66,13 @@ public class NutritionExportTaskletTest {
         assertEquals(PREFIX, first.getExecutionContext().getString("prefix"));
         assertEquals(Set.of(PREFIX + "food_category.csv.gz", PREFIX + "food.csv.gz",
                 PREFIX + "nutrient.csv.gz", PREFIX + "food_nutrition.csv.gz"), objects.keySet());
-        assertEquals(41, first.getExecutionContext().getLong("importId"));
-        assertEquals(7, first.getExecutionContext().getLong("publishedVersionId"));
         assertEquals("category=1 food=1 nutrient=2 foodNutrition=2", first.getExecutionContext().getString("counts"));
-        assertEquals("version_id,category_code,category_name\n7,01,分類\n", csv("food_category"));
-        assertEquals("version_id,food_no,index_no,category_code,food_name,cooking_state,base_weight_g,refuse_rate,remarks\n"
-                + "7,01039,0001-1,01,\"食品,Ａ\",,100.00,0,\"注記\n\"\"引用\"\"\"\n", csv("food"));
-        assertTrue(csv("nutrient").contains("7,FIB-,食物繊維,g,1,1\n"));
-        assertEquals("version_id,food_no,nutrient_code,amount,value_status,raw_value,note_mark,energy_used\n"
-                + "7,01039,FIB-,1.3000,ESTIMATED,(1.3),,false\n7,01039,FE,,TRACE,Tr,*,false\n", csv("food_nutrition"));
+        assertEquals("category_code,category_name\n01,分類\n", csv("food_category"));
+        assertEquals("food_no,index_no,category_code,food_name,cooking_state,base_weight_g,refuse_rate,remarks\n"
+                + "01039,0001-1,01,\"食品,Ａ\",,100.00,0,\"注記\n\"\"引用\"\"\"\n", csv("food"));
+        assertTrue(csv("nutrient").contains("FIB-,食物繊維,g,1,1\n"));
+        assertEquals("food_no,nutrient_code,amount,value_status,raw_value,note_mark,energy_used\n"
+                + "01039,FIB-,1.3000,ESTIMATED,(1.3),,false\n01039,FE,,TRACE,Tr,*,false\n", csv("food_nutrition"));
         clearInvocations(files);
         assertEquals("VERIFIED", run(files, true).getExecutionContext().getString("status"));
         verify(files, never()).write(anyString(), any(), any());
@@ -142,7 +139,7 @@ public class NutritionExportTaskletTest {
     }
 
     /**
-     * 共通部品で現行版を照合し、新規作成と修復で異なる書込条件を渡す。
+     * 共通部品で既存ファイルを照合し、新規作成と修復で異なる書込条件を渡す。
      *
      * @throws Exception
      *     照合または書込に失敗した場合
@@ -197,16 +194,14 @@ public class NutritionExportTaskletTest {
      * @return 実行結果
      */
     private JobExecution run(NutritionExportFiles files, boolean resend) {
-        var version = new FoodVersionInfo(7L, 41L, "版", "2023-04", DAY, null, 1, "出典", "url", "layout",
-                null, 1, "PUBLISHED", DAY.atStartOfDay());
-        var rows = new FoodChunk(List.of(new FoodCategoryMt(7L, "01", "分類")),
-                List.of(new NutrientMt(7L, "FIB-", "食物繊維", "g", 1, 1), new NutrientMt(7L, "FE", "鉄", "mg", 2, 2)),
-                List.of(new FoodMt(7L, "01039", "01", "0001-1", "食品,Ａ", "非出力", null,
+        var rows = new FoodChunk(List.of(new FoodCategoryMt("01", "分類")),
+                List.of(new NutrientMt("FIB-", "食物繊維", "g", 1, 1), new NutrientMt("FE", "鉄", "mg", 2, 2)),
+                List.of(new FoodMt("01039", "01", "0001-1", "食品,Ａ", "非出力", null,
                         new BigDecimal("100.00"), 0, "注記\n\"引用\"")),
-                List.of(new FoodNutritionMt(7L, "01039", "FIB-", new BigDecimal("1.3000"), "(1.3)", "ESTIMATED", null, false),
-                        new FoodNutritionMt(7L, "01039", "FE", null, "Tr", "TRACE", "*", false)));
+                List.of(new FoodNutritionMt("01039", "FIB-", new BigDecimal("1.3000"), "(1.3)", "ESTIMATED", null, false),
+                        new FoodNutritionMt("01039", "FE", null, "Tr", "TRACE", "*", false)));
         var service = mock(FoodExportService.class);
-        when(service.load(DAY)).thenReturn(new FoodExport(DAY, version, rows));
+        when(service.load(DAY)).thenReturn(new FoodExport(DAY, rows));
         var execution = new JobExecution(1L, new JobInstance(1L, NUTRITION_EXPORT_JOB_NAME),
                 parameters().addString("run.id", resend ? "retry" : "start").toJobParameters());
         var step = new StepExecution(NUTRITION_EXPORT_STEP_NAME, execution);

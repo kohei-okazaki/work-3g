@@ -4,7 +4,7 @@
 # 日次データ分析連携JobSet
 # 概要：健康情報、ユーザ情報、API通信ログ、バッチ実行ログ、栄養情報の順に連携する。
 # 引数：処理対象年月日（YYYYMMDD）
-# 入力：MySQL HEALTH_INFO、DASHBOARD_USER_INFO、API_LOG、バッチ実行履歴、公開中の食品マスタ4表
+# 入力：MySQL HEALTH_INFO、DASHBOARD_USER_INFO、API_LOG、バッチ実行履歴、現在の食品マスタ4表
 # 出力：S3 analysis/YYYYMMDD/ 直下の health_info.csv.gz、user.csv.gz、api_log.csv.gz、
 #       batch_log.csv.gz、food_category.csv.gz、food.csv.gz、nutrient.csv.gz、food_nutrition.csv.gz
 # ----------------------------------------------------------------------------------------

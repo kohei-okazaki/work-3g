@@ -3,7 +3,7 @@ package jp.co.ha.batch.nutrition;
 import java.time.LocalDate;
 
 import jp.co.ha.business.food.dto.FoodImportCheck;
-import jp.co.ha.db.entity.FoodVersion;
+import jp.co.ha.db.dto.FoodCitation;
 
 /**
  * 原本の内容に対応する承認済みの書誌情報と検算基準。
@@ -31,15 +31,13 @@ public record FoodTableRevision(String fileName, String sha256, LocalDate update
         String verificationNote) {
 
     /**
-     * 八訂増補2023年の本表に対応する版を作る。
+     * 八訂増補2023年の本表の出典を返す。
      *
-     * @param importId
-     *     原本を取得した取込ID
-     * @return 未採番の版情報
+     * @return 原表の出典
      */
-    FoodVersion version(long importId) {
+    FoodCitation source() {
         String edition = "日本食品標準成分表（八訂）増補2023年";
-        return new FoodVersion(importId, edition, "2023-04", updatedOn, correctionDate, correctionNo,
-                "出典：文部科学省「" + edition + "」", sourceUrl, "MEXT-2023-CH2", verificationNote);
+        return new FoodCitation(edition, updatedOn, correctionDate, correctionNo,
+                "出典：文部科学省「" + edition + "」", sourceUrl);
     }
 }

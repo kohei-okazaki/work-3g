@@ -85,14 +85,14 @@ public class MealReuseApiService
     }
 
     /**
-     * 再利用できる食品だけに現行版の成分を付ける。
+     * 再利用できる食品だけに現在の食品の成分を付ける。
      *
      * @param item
      *     下書きの明細
      * @return 再利用候補
      */
     private MealDraft.Candidate candidate(Candidate item) {
-        return new MealDraft.Candidate(item.foodNo(), item.weightG(), item.previousVersionId(),
+        return new MealDraft.Candidate(item.foodNo(), item.weightG(),
                 item.previousName(), item.available(), item.available() ? item.food() : null,
                 item.available() ? item.nutrients() : null);
     }

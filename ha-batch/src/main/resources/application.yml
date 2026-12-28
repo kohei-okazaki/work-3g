@@ -36,8 +36,6 @@ logging:
     jp.co.ha.db.mapper.FoodImportHistoryMapper: WARN
     jp.co.ha.db.mapper.FoodMtMapper: WARN
     jp.co.ha.db.mapper.FoodNutritionMtMapper: WARN
-    jp.co.ha.db.mapper.FoodPublicationMapper: WARN
-    jp.co.ha.db.mapper.FoodVersionMapper: WARN
     jp.co.ha.db.mapper.NutrientMtMapper: WARN
 ha-batch:
   nutrition-import:

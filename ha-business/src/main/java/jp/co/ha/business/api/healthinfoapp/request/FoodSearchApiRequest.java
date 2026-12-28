@@ -20,9 +20,6 @@ public final class FoodSearchApiRequest extends BaseAppApiRequest implements Bas
     /** 先頭を0とするページ番号 */
     @JsonProperty("page")
     private int page;
-    /** 参照する食品成分表の版ID。未指定の場合は現行版 */
-    @JsonProperty("version_id")
-    private Long versionId;
 
     /**
      * 食品名の検索条件を返す。
@@ -79,24 +76,5 @@ public final class FoodSearchApiRequest extends BaseAppApiRequest implements Bas
      */
     public void setPage(int page) {
         this.page = page;
-    }
-
-    /**
-     * 参照する食品成分表の版IDを返す。
-     *
-     * @return 参照する食品成分表の版ID。未指定の場合は現行版
-     */
-    public Long getVersionId() {
-        return versionId;
-    }
-
-    /**
-     * 参照する食品成分表の版IDを設定する。
-     *
-     * @param versionId
-     *     参照する食品成分表の版ID。未指定の場合は現行版
-     */
-    public void setVersionId(Long versionId) {
-        this.versionId = versionId;
     }
 }

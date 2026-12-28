@@ -1,10 +1,11 @@
 package jp.co.ha.db.mapper;
 
+import org.apache.ibatis.annotations.Param;
+
+import jp.co.ha.db.dto.FoodCitation;
 import jp.co.ha.db.dto.FoodImportCounts;
 import jp.co.ha.db.dto.FoodImportResult;
 import jp.co.ha.db.entity.FoodImportHistory;
-
-import org.apache.ibatis.annotations.Param;
 
 /**
  * 起動ごとの業務履歴と分析出力の排他を扱う。
@@ -27,11 +28,14 @@ public interface FoodImportHistoryMapper {
      *
      * @param importId
      *     取込ID
+     * @param source
+     *     承認した原表の出典。未承認時は null
      * @param sha256
      *     取得済みファイルのチェックサム。取得前は未指定
      * @return 更新件数
      */
-    int recordChecksum(@Param("importId") Long importId, @Param("sha256") String sha256);
+    int recordChecksum(@Param("importId") Long importId, @Param("sha256") String sha256,
+            @Param("source") FoodCitation source);
 
     /**
      * 実行中の試行だけを終了し、食品行単位の集計と失敗理由を保存する。
@@ -53,14 +57,14 @@ public interface FoodImportHistoryMapper {
             @Param("errorReason") String errorReason);
 
     /**
-     * 取込のない日も出力を直列化するため、初回公開の履歴行をロックする。
+     * 取込のない日も出力を直列化するため、最初の履歴行をロックする。
      *
-     * @return ロックした取込ID。公開実績がなければ null
+     * @return ロックした取込ID。履歴がなければ null
      */
-    Long lockFirstPublication();
+    Long lockForExport();
 
     /**
-     * 版が作成されなかった試行も含めて取込元と結果を返す。
+     * 失敗した試行も含めて取込元と結果を返す。
      *
      * @param importId
      *     取込ID

@@ -25,7 +25,7 @@
             <input type="hidden" name="name" th:value="${name}">
             <input type="hidden" name="category_code" th:value="${category}">
             <input type="hidden" name="page" th:value="${page}">
-            <input type="hidden" name="version_id" th:value="${versionId}">
+            <input type="hidden" name="selection_hash" th:value="${serving?.food?.selectionHash}">
             <label for="weight" class="font-bold">可食部の重量（g）</label>
             <div class="flex flex-wrap items-center gap-3">
               <input id="weight" type="number" name="weight_g" th:value="${weight}" required
@@ -41,7 +41,7 @@
           </form>
         </section>
         <a class="ui-link inline-flex min-h-11 items-center justify-self-start"
-           th:href="@{/foods(name=${name},category_code=${category},version_id=${versionId},page=${page},draft=${draft},nutrition=${nutrition})}">検索結果に戻る</a>
+           th:href="@{/foods(name=${name},category_code=${category},page=${page},draft=${draft},nutrition=${nutrition})}">検索結果に戻る</a>
         <th:block th:if="${serving != null}">
           <section class="ui-panel grid gap-4">
             <table class="w-full table-fixed text-sm tabular-nums">
@@ -62,7 +62,7 @@
               </tbody>
             </table>
             <p class="ui-note">「推定」は推定値、「微量」は原表の微量記号です。未測定・標準値なし・空欄の成分は換算できません。「未満」は表示できる最小値より少ない量です。</p>
-            <footer th:replace="~{food/common :: source(${version}, true)}"></footer>
+            <footer th:replace="~{food/common :: source(${source}, true)}"></footer>
           </section>
         </th:block>
       </th:block>

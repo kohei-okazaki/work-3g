@@ -24,7 +24,7 @@ public class NutritionExportTasklet implements Tasklet {
 
     /** ファイルの内容や例外本文を出力しない実行記録 */
     private static final Logger logger = LoggerFactory.getLogger(NutritionExportTasklet.class);
-    /** 公開済みの版を照合する業務処理 */
+    /** 現在のマスタを照合する業務処理 */
     private final FoodExportService exportService;
     /** 環境ごとの保存先 */
     private final NutritionExportFiles files;
@@ -50,18 +50,13 @@ public class NutritionExportTasklet implements Tasklet {
         String summary = "jobExecutionId=%d targetDate=%s".formatted(execution.getId(), date);
         try {
             var data = exportService.load(date);
-            long importId = data.version().importId();
-            record.putLong("importId", importId);
-            summary += " importId=" + importId;
-            long versionId = data.version().versionId();
             String prefix = "analysis/" + data.targetDate().format(DateTimeFormatter.BASIC_ISO_DATE) + "/";
             var rows = data.rows();
             String counts = "category=%d food=%d nutrient=%d foodNutrition=%d".formatted(
                     rows.categories().size(), rows.foods().size(), rows.nutrients().size(), rows.values().size());
-            record.putLong("publishedVersionId", versionId);
             record.putString("prefix", prefix);
             record.putString("counts", counts);
-            summary += " versionId=" + versionId + " prefix=" + prefix + " " + counts;
+            summary += " prefix=" + prefix + " " + counts;
             boolean changed = new NutritionExportWriter(files, prefix).publish(rows);
             String status = changed ? "EXPORTED" : "VERIFIED";
             record.putString("status", status);

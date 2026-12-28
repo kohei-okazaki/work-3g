@@ -151,8 +151,8 @@
             </table>
           </div>
           <p th:unless="${summary.sources.isEmpty()}" class="ui-note">登録した食品ごとの重量換算値を、対象期間で集計しています。</p>
-          <th:block th:each="version : ${summary.sources}">
-            <footer th:replace="~{food/common :: source(${version}, true)}"></footer>
+          <th:block th:each="source : ${summary.sources}">
+            <footer th:replace="~{food/common :: source(${source}, true)}"></footer>
           </th:block>
         </section>
       </th:block>

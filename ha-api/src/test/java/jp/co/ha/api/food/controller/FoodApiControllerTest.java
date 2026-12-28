@@ -34,7 +34,7 @@ import jp.co.ha.business.healthinfo.service.HealthApiKeyDigest;
 import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.validator.BeanValidator;
 import jp.co.ha.db.dto.FoodNutrient;
-import jp.co.ha.db.dto.FoodVersionInfo;
+import jp.co.ha.db.dto.FoodCitation;
 import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.db.entity.FoodCategoryMt;
 import jp.co.ha.db.entity.FoodMt;
@@ -42,7 +42,6 @@ import jp.co.ha.db.entity.NutrientMt;
 import jp.co.ha.db.mapper.FoodCategoryMtMapper;
 import jp.co.ha.db.mapper.FoodMtMapper;
 import jp.co.ha.db.mapper.FoodNutritionMtMapper;
-import jp.co.ha.db.mapper.FoodVersionMapper;
 import jp.co.ha.db.mapper.HealthApiKeyMapper;
 import jp.co.ha.db.mapper.NutrientMtMapper;
 
@@ -69,11 +68,11 @@ public class FoodApiControllerTest {
     /** テスト専用の外部キー */
     private static final String KEY = "a5".repeat(32);
     /** 試験用の換算要求 */
-    private static final String INPUT = "{\"version_id\":72,\"weight_g\":150}";
+    private static final String INPUT = "{\"weight_g\":150}";
     /** 発行済み権限 */
     private final HealthApiKeyMapper keys = mock(HealthApiKeyMapper.class);
-    /** 公開先 */
-    private final FoodVersionMapper versions = mock(FoodVersionMapper.class);
+    /** 食品群と出典 */
+    private final FoodCategoryMtMapper groups = mock(FoodCategoryMtMapper.class);
     /** 食品操作の契約 */
     private ApiContract contract;
     /** 実際のコントローラー */
@@ -94,27 +93,25 @@ public class FoodApiControllerTest {
         var access = instantiateClass(getResolvableConstructor(HealthApiAccessService.class), users, keys);
         var foods = mock(FoodMtMapper.class);
         var amounts = mock(FoodNutritionMtMapper.class);
-        var groups = mock(FoodCategoryMtMapper.class);
         var nutrients = mock(NutrientMtMapper.class);
         var day = LocalDate.of(2025, 1, 1);
-        when(versions.findReleased(null)).thenReturn(new FoodVersionInfo(72L, 71L, "試験版", "2025-01",
-                day, null, 1, "試験用成分表", "https://example.test/foods", "test", null, 1L,
-                "PUBLISHED", day.atStartOfDay()));
-        var food = new FoodMt(72L, "01001", "01", "0001", "試験ごはん", "試験ごはん", "炊き",
+        when(groups.findSource()).thenReturn(new FoodCitation("試験版", day, null, 1,
+                "試験用成分表", "https://example.test/foods"));
+        var food = new FoodMt("01001", "01", "0001", "試験ごはん", "試験ごはん", "炊き",
                 BigDecimal.valueOf(100), 0, null);
         var values = List.of(
                 new FoodNutrient("01001", "ENERC_KCAL", "エネルギー", "kcal", 0, 1,
                         BigDecimal.valueOf(150), "150", "VALUE", null, false),
                 new FoodNutrient("01001", "FAT-", "脂質", "g", 1, 2, null, "Tr", "TRACE", null, false),
                 new FoodNutrient("01001", "FIB-", "食物繊維", "g", 1, 3, null, "-", "UNMEASURED", null, false));
-        when(groups.findByVersion(72L)).thenReturn(List.of(new FoodCategoryMt(72L, "01", "試験食品群")));
-        when(foods.search(72L, "ごはん", "01", 0L, 21)).thenReturn(List.of(food));
-        when(foods.findReleased(72L, "01001")).thenReturn(food);
-        when(amounts.findSummary(eq(72L), eq(List.of("01001")), anyList())).thenReturn(values);
-        when(amounts.findReleased(72L, "01001")).thenReturn(values);
-        when(nutrients.findByVersion(72L)).thenReturn(List.of(new NutrientMt(72L, "PROT-", "たんぱく質", "g", 1, 1)));
+        when(groups.findAll()).thenReturn(List.of(new FoodCategoryMt("01", "試験食品群")));
+        when(foods.search("ごはん", "01", 0L, 21)).thenReturn(List.of(food));
+        when(foods.findByFoodNo("01001")).thenReturn(food);
+        when(amounts.findSummary(eq(List.of("01001")), anyList())).thenReturn(values);
+        when(amounts.findByFoodNo("01001")).thenReturn(values);
+        when(nutrients.findAll()).thenReturn(List.of(new NutrientMt("PROT-", "たんぱく質", "g", 1, 1)));
         var reference = instantiateClass(getResolvableConstructor(FoodReferenceService.class),
-                versions, foods, amounts, groups, nutrients);
+                foods, amounts, groups, nutrients);
         var support = new FoodApiSupport(access);
         var validator = new BeanValidator(validatorFactory.getValidator());
         mvc = MockMvcBuilders.standaloneSetup(
@@ -142,7 +139,7 @@ public class FoodApiControllerTest {
     }
 
     /**
-     * 分類から検索、詳細、成分定義、換算まで同じ版と単位で取得する。
+     * 分類から検索、詳細、成分定義、換算まで同じ出典と単位で取得する。
      *
      * @throws Exception
      *     MVCの処理、契約の検証に失敗した場合
@@ -152,9 +149,9 @@ public class FoodApiControllerTest {
         mvc.perform(get(CATEGORIES, 1).header("Api-Key", KEY))
                 .andExpect(status().isOk()).andExpect(contract.matches(CATEGORIES))
                 .andExpect(jsonPath("$.data.categories[0].category_code").value("01"))
-                .andExpect(jsonPath("$.data.source.version_id").value(72));
+                .andExpect(jsonPath("$.data.source.version_id").doesNotExist());
         mvc.perform(get(FOODS, 1).header("Api-Key", KEY).param("category_code", "01")
-                .param("name", "  ごはん  ").param("page", "0").param("version_id", "72"))
+                .param("name", "  ごはん  ").param("page", "0"))
                 .andExpect(status().isOk()).andExpect(contract.matches(FOODS))
                 .andExpect(jsonPath("$.data.items[0].food.food_no").value("01001"))
                 .andExpect(jsonPath("$.data.items[0].food.cooking_state").value("炊き"))
@@ -162,7 +159,7 @@ public class FoodApiControllerTest {
         mvc.perform(get(FOODS, 1).header("Api-Key", KEY))
                 .andExpect(status().isOk()).andExpect(contract.matches(FOODS))
                 .andExpect(jsonPath("$.data.items").isEmpty()).andExpect(jsonPath("$.data.has_next").value(false));
-        mvc.perform(get(DETAIL, 1, "01001").header("Api-Key", KEY).param("version_id", "72"))
+        mvc.perform(get(DETAIL, 1, "01001").header("Api-Key", KEY))
                 .andExpect(status().isOk()).andExpect(contract.matches(DETAIL))
                 .andExpect(jsonPath("$.data.nutrients[0].unit").value("kcal"));
         mvc.perform(get(NUTRIENTS, 1).header("Api-Key", KEY))
@@ -200,11 +197,11 @@ public class FoodApiControllerTest {
                 .andExpect(jsonPath("$.error.reason").doesNotExist());
         verify(keys).findNutritionDigest(1L);
         verify(keys, never()).consumeRegistration(anyLong(), any());
-        verifyNoInteractions(versions);
+        verifyNoInteractions(groups);
     }
 
     /**
-     * 未公開と版変更を区別し、旧版にフォールバックしない。
+     * 廃止した項目とマスタ未登録を区別する。
      *
      * @throws Exception
      *     MVCの処理に失敗した場合
@@ -213,22 +210,22 @@ public class FoodApiControllerTest {
     void reportsPublicationAfterAuthentication() throws Exception {
         mvc.perform(get(DETAIL, 1, "01001").header("Api-Key", KEY).param("version_id", "71"))
                 .andExpect(status().isBadRequest()).andExpect(contract.matches(DETAIL))
-                .andExpect(jsonPath("$.error.reason").value("VERSION_CHANGED"));
-        when(versions.findReleased(null)).thenReturn(null);
+                .andExpect(jsonPath("$.error.reason").doesNotExist());
+        when(groups.findSource()).thenReturn(null);
         mvc.perform(get(NUTRIENTS, 1).header("Api-Key", KEY))
                 .andExpect(status().isBadRequest()).andExpect(contract.matches(NUTRIENTS))
-                .andExpect(jsonPath("$.error.reason").value("NOT_PUBLISHED"));
+                .andExpect(jsonPath("$.error.reason").value("NO_MASTER"));
     }
 
     /**
-     * 未定義や重複の項目、版なしの継続検索、桁違いと廃止食品を拒否する。
+     * 未定義や重複の項目、不正なページ、桁違いと廃止食品を拒否する。
      *
      * @throws Exception
      *     MVCの処理に失敗した場合
      */
     @Test
     void rejectsInvalidSelections() throws Exception {
-        for (String page : List.of("", "1", "-1", "2147483648")) {
+        for (String page : List.of("", "-1", "2147483648")) {
             mvc.perform(get(FOODS, 1).header("Api-Key", KEY).param("page", page))
                     .andExpect(status().isBadRequest()).andExpect(contract.matches(FOODS));
         }
@@ -238,9 +235,9 @@ public class FoodApiControllerTest {
                 .andExpect(status().isBadRequest()).andExpect(contract.matches(FOODS));
         mvc.perform(get(CATEGORIES, 1).header("Api-Key", KEY).param("seq_user_id", "1"))
                 .andExpect(status().isBadRequest()).andExpect(contract.matches(CATEGORIES));
-        mvc.perform(get(DETAIL, 1, "01001").header("Api-Key", KEY)).andExpect(status().isBadRequest());
+        mvc.perform(get(DETAIL, 1, "01001").header("Api-Key", KEY)).andExpect(status().isOk());
         for (String foodNo : List.of("1001", "01999")) {
-            mvc.perform(get(DETAIL, 1, foodNo).header("Api-Key", KEY).param("version_id", "72"))
+            mvc.perform(get(DETAIL, 1, foodNo).header("Api-Key", KEY))
                     .andExpect(status().isBadRequest()).andExpect(contract.matches(DETAIL))
                     .andExpect(jsonPath("$.error.reason").doesNotExist());
         }
@@ -258,8 +255,8 @@ public class FoodApiControllerTest {
                 .andExpect(status().isBadRequest()).andExpect(contract.matches(CALCULATE));
         mvc.perform(post(CALCULATE, 1, "01001").header("Api-Key", KEY).contentType(MediaType.TEXT_PLAIN).content(INPUT))
                 .andExpect(status().isBadRequest()).andExpect(contract.matches(CALCULATE));
-        for (String value : List.of("", "null", "{}", INPUT + "{}", INPUT.replace("72", "72.5"),
-                INPUT.replace("72", "\"72\""), INPUT.replace("150", "\"150\""),
+        for (String value : List.of("", "null", "{}", INPUT + "{}", INPUT.replace("150", "150,\"version_id\":72"),
+                INPUT.replace("150", "true"), INPUT.replace("150", "\"150\""),
                 INPUT.replace("150", "0"), INPUT.replace("150", "-1"), INPUT.replace("150", "10000"),
                 INPUT.replace("150", "1.01"), INPUT.replace("150", "150,\"weight_g\":5"),
                 INPUT.replace("150", "150,\"seq_user_id\":2"))) {

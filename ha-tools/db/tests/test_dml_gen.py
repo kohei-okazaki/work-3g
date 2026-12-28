@@ -157,7 +157,7 @@ class DmlGenerationTest(unittest.TestCase):
             for name in dml_gen.utils.get_sheet_names(str(workbook))
             if name not in {dml_gen.const.DDL_SHEET_NAME, "TEMPLATE"}
         ]
-        self.assertIn("FOOD_PUBLICATION", data_sheets)
+        self.assertNotIn("FOOD_PUBLICATION", data_sheets)
         seeds = workbook.parent / "dml"
         self.assertCountEqual(data_sheets, [path.stem for path in seeds.glob("*.sql")])
         for sheet_name in data_sheets:

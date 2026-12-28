@@ -7,11 +7,9 @@ import java.time.LocalDate;
  *
  * @param mealDate
  *     食事日
- * @param versionId
- *     登録時の食品成分表の版ID
  * @param itemCount
  *     食事明細数
  * @version 1.0.0
  */
-public record DailyMealCount(LocalDate mealDate, long versionId, int itemCount) {
+public record DailyMealCount(LocalDate mealDate, int itemCount) {
 }

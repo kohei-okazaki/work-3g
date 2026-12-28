@@ -11,6 +11,8 @@
       <arg column="UNIT" javaType="java.lang.String" />
       <arg column="DISPLAY_SCALE" javaType="_int" />
       <arg column="DISPLAY_ORDER" javaType="_int" />
+      <arg column="BASE_AMOUNT" javaType="java.math.BigDecimal" />
+      <arg column="RAW_VALUE" javaType="java.lang.String" />
       <arg column="AMOUNT" javaType="java.math.BigDecimal" />
       <arg column="VALUE_STATUS" javaType="java.lang.String" />
       <arg column="NOTE_MARK" javaType="java.lang.String" />
@@ -27,6 +29,8 @@
       UNIT,
       DISPLAY_SCALE,
       DISPLAY_ORDER,
+      BASE_AMOUNT,
+      RAW_VALUE,
       AMOUNT,
       VALUE_STATUS,
       NOTE_MARK,
@@ -42,6 +46,8 @@
         #{row.unit},
         #{row.scale},
         #{row.displayOrder},
+        #{row.baseAmount},
+        #{row.rawValue},
         #{row.value},
         #{row.status},
         #{row.noteMark},
@@ -59,6 +65,8 @@
       N.UNIT,
       N.DISPLAY_SCALE,
       N.DISPLAY_ORDER,
+      N.BASE_AMOUNT,
+      N.RAW_VALUE,
       N.AMOUNT,
       N.VALUE_STATUS,
       N.NOTE_MARK,
@@ -86,11 +94,22 @@
       N.DISPLAY_ORDER
   </select>
 
-  <delete id="delete">
-    DELETE FROM MEAL_NUTRITION
+  <update id="updateAmounts">
+    UPDATE
+      MEAL_NUTRITION
+    SET
+      AMOUNT = CASE NUTRIENT_CODE
+        <foreach collection="rows" item="row">
+          WHEN #{row.code} THEN #{row.value}
+        </foreach>
+      END
     WHERE
       MEAL_ID = #{mealId}
       AND DETAIL_ID = #{detailId}
+      AND NUTRIENT_CODE IN
+      <foreach collection="rows" item="row" open="(" separator="," close=")">
+        #{row.code}
+      </foreach>
       AND MEAL_ID IN (
         SELECT
           MEAL_ID
@@ -100,7 +119,7 @@
           SEQ_USER_ID = #{seqUserId}
           AND DELETE_FLAG = FALSE
       )
-  </delete>
+  </update>
 
   <resultMap id="DailyNutrientSumMap" type="jp.co.ha.db.dto.DailyNutrientSum">
     <constructor>

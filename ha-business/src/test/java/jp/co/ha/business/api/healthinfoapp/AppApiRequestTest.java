@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import jp.co.ha.business.api.healthinfoapp.request.ExerciseListApiRequest;
 import jp.co.ha.business.api.healthinfoapp.request.ExerciseRegistApiRequest;
@@ -35,8 +36,6 @@ import jp.co.ha.business.food.dto.NutritionSummary.Period;
 import jp.co.ha.business.food.dto.NutritionTargets.Goals;
 import jp.co.ha.business.workout.dto.ExerciseInputDefinition;
 import jp.co.ha.business.workout.dto.WorkoutInput;
-
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 一般APIの操作別リクエストが保持する項目と、認証情報の分離を検証する。
@@ -108,21 +107,16 @@ public class AppApiRequestTest {
         search.setName("試験");
         search.setCategoryCode("01");
         search.setPage(1);
-        search.setVersionId(4294967300L);
         assertEquals("試験", search.getName());
         assertEquals("01", search.getCategoryCode());
         assertEquals(1, search.getPage());
         var detail = new FoodReferenceApiRequest();
         detail.setFoodNo("01001");
-        detail.setVersionId(search.getVersionId());
         var nutrients = new NutrientListApiRequest();
-        nutrients.setVersionId(detail.getVersionId());
         var calculation = new FoodCalculationApiRequest();
         calculation.setFoodNo(detail.getFoodNo());
-        calculation.setVersionId(nutrients.getVersionId());
         calculation.setWeightG(new BigDecimal("150.5"));
         assertEquals("01001", calculation.getFoodNo());
-        assertEquals(4294967300L, calculation.getVersionId());
         assertEquals(new BigDecimal("150.5"), calculation.getWeightG());
     }
 
@@ -134,7 +128,7 @@ public class AppApiRequestTest {
         var day = LocalDate.of(2025, 2, 1);
         var registration = new MealRegistApiRequest();
         registration.setMeal(new Input(day, "LUNCH", null,
-                List.of(new Selection(null, "01001", 3L, BigDecimal.TEN))));
+                List.of(new Selection(null, "01001", "a".repeat(64), BigDecimal.TEN))));
         var update = new MealUpdateApiRequest();
         update.setMeal(registration.getMeal());
         update.setMealId(7L);

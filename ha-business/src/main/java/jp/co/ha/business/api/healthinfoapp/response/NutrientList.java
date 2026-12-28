@@ -3,10 +3,10 @@ package jp.co.ha.business.api.healthinfoapp.response;
 import java.util.List;
 
 /**
- * 公開版の栄養素定義一覧。
+ * 現在の栄養素定義一覧。
  *
  * @param source
- *     参照版と出典
+ *     出典
  * @param nutrients
  *     表示順の栄養素定義
  * @version 1.0.0
@@ -14,10 +14,10 @@ import java.util.List;
 public record NutrientList(FoodSource source, List<Definition> nutrients) {
 
     /**
-     * 公開版の栄養素と表示順を固定する。
+     * 現在の栄養素と表示順を固定する。
      *
      * @param source
-     *     参照版と出典
+     *     出典
      * @param nutrients
      *     表示順の栄養素定義
      */

@@ -2,11 +2,21 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="jp.co.ha.db.mapper.MealDetailMapper">
 
+  <resultMap id="CitationMap" type="jp.co.ha.db.dto.FoodCitation">
+    <constructor>
+      <arg column="EDITION" javaType="java.lang.String" />
+      <arg column="UPDATED_ON" javaType="java.time.LocalDate" />
+      <arg column="CORRECTION_DATE" javaType="java.time.LocalDate" />
+      <arg column="CORRECTION_NO" javaType="_int" />
+      <arg column="CITATION" javaType="java.lang.String" />
+      <arg column="SOURCE_URL" javaType="java.lang.String" />
+    </constructor>
+  </resultMap>
+
   <resultMap id="MealItemMap" type="jp.co.ha.db.dto.MealItem">
     <constructor>
       <arg column="MEAL_ID" javaType="_long" />
       <arg column="DETAIL_ID" javaType="_long" />
-      <arg column="VERSION_ID" javaType="_long" />
       <arg column="FOOD_NO" javaType="java.lang.String" />
       <arg column="FOOD_NAME" javaType="java.lang.String" />
       <arg column="COOKING_STATE" javaType="java.lang.String" />
@@ -14,6 +24,7 @@
       <arg column="CATEGORY_CODE" javaType="java.lang.String" />
       <arg column="CATEGORY_NAME" javaType="java.lang.String" />
       <arg column="BASE_WEIGHT_G" javaType="java.math.BigDecimal" />
+      <arg resultMap="CitationMap" javaType="jp.co.ha.db.dto.FoodCitation" />
     </constructor>
   </resultMap>
 
@@ -21,20 +32,36 @@
     INSERT INTO MEAL_DETAIL (
       MEAL_ID,
       DISPLAY_ORDER,
-      VERSION_ID,
       FOOD_NO,
       FOOD_NAME,
       COOKING_STATE,
-      WEIGHT_G
+      WEIGHT_G,
+      CATEGORY_CODE,
+      CATEGORY_NAME,
+      BASE_WEIGHT_G,
+      EDITION,
+      UPDATED_ON,
+      CORRECTION_DATE,
+      CORRECTION_NO,
+      CITATION,
+      SOURCE_URL
     )
     VALUES (
       #{mealId},
       #{displayOrder},
-      #{versionId},
       #{foodNo},
       #{foodName},
       #{cookingState},
-      #{weightG}
+      #{weightG},
+      #{categoryCode},
+      #{categoryName},
+      #{baseWeightG},
+      #{source.edition},
+      #{source.updatedOn},
+      #{source.correctionDate},
+      #{source.correctionNo},
+      #{source.citation},
+      #{source.sourceUrl}
     )
   </insert>
 
@@ -42,24 +69,23 @@
     SELECT
       D.MEAL_ID,
       D.DETAIL_ID,
-      D.VERSION_ID,
       D.FOOD_NO,
       D.FOOD_NAME,
       D.COOKING_STATE,
       D.WEIGHT_G,
-      F.CATEGORY_CODE,
-      C.CATEGORY_NAME,
-      F.BASE_WEIGHT_G
+      D.CATEGORY_CODE,
+      D.CATEGORY_NAME,
+      D.BASE_WEIGHT_G,
+      D.EDITION,
+      D.UPDATED_ON,
+      D.CORRECTION_DATE,
+      D.CORRECTION_NO,
+      D.CITATION,
+      D.SOURCE_URL
     FROM
       MEAL M
       INNER JOIN MEAL_DETAIL D
         ON D.MEAL_ID = M.MEAL_ID
-      INNER JOIN FOOD_MT F
-        ON F.VERSION_ID = D.VERSION_ID
-        AND F.FOOD_NO = D.FOOD_NO
-      INNER JOIN FOOD_CATEGORY_MT C
-        ON C.VERSION_ID = F.VERSION_ID
-        AND C.CATEGORY_CODE = F.CATEGORY_CODE
     WHERE
       M.SEQ_USER_ID = #{seqUserId}
       AND M.DELETE_FLAG = FALSE
@@ -89,7 +115,6 @@
     WHERE
       MEAL_ID = #{detail.mealId}
       AND DETAIL_ID = #{detail.detailId}
-      AND VERSION_ID = #{detail.versionId}
       AND FOOD_NO = #{detail.foodNo}
       AND MEAL_ID IN (
         SELECT
@@ -121,15 +146,13 @@
   <resultMap id="DailyMealCountMap" type="jp.co.ha.db.dto.DailyMealCount">
     <constructor>
       <arg column="MEAL_DATE" javaType="java.time.LocalDate" />
-      <arg column="VERSION_ID" javaType="_long" />
       <arg column="ITEM_COUNT" javaType="_int" />
     </constructor>
   </resultMap>
 
-  <select id="countByDateAndVersion" resultMap="DailyMealCountMap">
+  <select id="countByDate" resultMap="DailyMealCountMap">
     SELECT
       M.MEAL_DATE,
-      D.VERSION_ID,
       COUNT(*) AS ITEM_COUNT
     FROM
       MEAL M
@@ -140,11 +163,31 @@
       AND M.DELETE_FLAG = FALSE
       AND M.MEAL_DATE BETWEEN #{from} AND #{to}
     GROUP BY
-      M.MEAL_DATE,
-      D.VERSION_ID
+      M.MEAL_DATE
     ORDER BY
-      M.MEAL_DATE ASC,
-      D.VERSION_ID ASC
+      M.MEAL_DATE ASC
   </select>
 
+
+  <select id="findSources" resultMap="CitationMap">
+    SELECT DISTINCT
+      D.EDITION,
+      D.UPDATED_ON,
+      D.CORRECTION_DATE,
+      D.CORRECTION_NO,
+      D.CITATION,
+      D.SOURCE_URL
+    FROM
+      MEAL M
+      INNER JOIN MEAL_DETAIL D
+        ON D.MEAL_ID = M.MEAL_ID
+    WHERE
+      M.SEQ_USER_ID = #{seqUserId}
+      AND M.DELETE_FLAG = FALSE
+      AND M.MEAL_DATE BETWEEN #{from} AND #{to}
+    ORDER BY
+      D.UPDATED_ON ASC,
+      D.CORRECTION_NO ASC,
+      D.EDITION ASC
+  </select>
 </mapper>

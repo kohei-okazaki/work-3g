@@ -39,7 +39,7 @@ public class FoodTableOriginalIT {
         try (var sampler = Executors.newSingleThreadScheduledExecutor()) {
             sampler.scheduleAtFixedRate(() -> peak.accumulateAndGet(memory.getHeapMemoryUsage().getUsed(), Math::max),
                     0, 10, TimeUnit.MILLISECONDS);
-            result = new FoodTableParser().parse(Files.newInputStream(path), 42L);
+            result = new FoodTableParser().parse(Files.newInputStream(path));
         }
         System.out.printf("HEAP observed=%d limit=%d bytes%n", peak.get(), Runtime.getRuntime().maxMemory());
         assertTrue(result.errors().isEmpty(), () -> result.errors().stream().limit(5).toList().toString());

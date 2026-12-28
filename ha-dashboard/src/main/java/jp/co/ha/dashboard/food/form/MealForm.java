@@ -52,14 +52,14 @@ public record MealForm(Long mealId, Long revision, String date, String mealType,
     }
 
     /**
-     * 重量の入力途中も食品と元の版を保持する。
+     * 重量の入力途中も食品と選択内容の確認値を保持する。
      *
      * @param detailId
      *     保存済みの明細ID。追加分はnull
      * @param foodNo
      *     食品番号
-     * @param versionId
-     *     食品成分表の版ID
+     * @param selectionHash
+     *     追加時の食品内容の照合値。既存明細なら null
      * @param foodName
      *     食品名
      * @param cookingState
@@ -69,10 +69,10 @@ public record MealForm(Long mealId, Long revision, String date, String mealType,
      * @param previous
      *     再利用元や切替前の食品の説明。通常はnull
      * @param available
-     *     現在の公開版で選択できるか
+     *     現在のマスタで選択できるか
      * @version 1.0.0
      */
-    public record Row(Long detailId, String foodNo, long versionId, String foodName, String cookingState,
+    public record Row(Long detailId, String foodNo, String selectionHash, String foodName, String cookingState,
             String weight, String previous, boolean available) implements Serializable {
 
         /**
@@ -83,7 +83,7 @@ public record MealForm(Long mealId, Long revision, String date, String mealType,
          * @return 変更後の明細
          */
         public Row withWeight(String grams) {
-            return new Row(detailId, foodNo, versionId, foodName, cookingState, grams, previous, available);
+            return new Row(detailId, foodNo, selectionHash, foodName, cookingState, grams, previous, available);
         }
     }
 }

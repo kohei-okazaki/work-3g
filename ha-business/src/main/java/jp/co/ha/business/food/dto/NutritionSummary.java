@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-import jp.co.ha.db.dto.FoodVersionInfo;
+import jp.co.ha.db.dto.FoodCitation;
 
 /**
  * 本人の食事の保存値を集計した期間全体と日別の摂取状況。
@@ -22,11 +22,11 @@ import jp.co.ha.db.dto.FoodVersionInfo;
  * @param days
  *     暦日順の日別推移
  * @param sources
- *     計算に使った版の出典
+ *     計算に使った出典
  * @version 1.0.0
  */
 public record NutritionSummary(LocalDate from, LocalDate to, int recordedDays, List<Total> totals, Pfc pfc,
-        List<Day> days, List<FoodVersionInfo> sources) {
+        List<Day> days, List<FoodCitation> sources) {
 
     /**
      * 期間計、日別の集計、出典を取得時の順で固定する。
@@ -44,7 +44,7 @@ public record NutritionSummary(LocalDate from, LocalDate to, int recordedDays, L
      * @param days
      *     暦日順の日別推移
      * @param sources
-     *     計算に使った版の出典
+     *     計算に使った出典
      */
     public NutritionSummary {
         totals = List.copyOf(totals);

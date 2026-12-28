@@ -19,16 +19,10 @@
       <arg column="IMPORT_STATUS" javaType="java.lang.String" />
       <arg column="READ_COUNT" javaType="_int" />
       <arg column="INSERT_COUNT" javaType="_int" />
-      <arg column="UPDATE_COUNT" javaType="_int" />
-      <arg column="SKIP_COUNT" javaType="_int" />
       <arg column="ERROR_COUNT" javaType="_int" />
-      <arg column="REMOVED_COUNT" javaType="_int" />
       <arg column="EXCLUDED_COUNT" javaType="_int" />
-      <arg column="FILE_SKIP_COUNT" javaType="_int" />
       <arg column="ERROR_LOCATION" javaType="java.lang.String" />
       <arg column="ERROR_REASON" javaType="java.lang.String" />
-      <arg column="VERSION_ID" javaType="java.lang.Long" />
-      <arg column="VERSION_STATUS" javaType="java.lang.String" />
     </constructor>
   </resultMap>
 
@@ -58,8 +52,17 @@
   <update id="recordChecksum">
     UPDATE
       FOOD_IMPORT_HISTORY
-    SET
-      SHA256 = #{sha256}
+    <set>
+      SHA256 = #{sha256},
+      <if test="source != null">
+        EDITION = #{source.edition},
+        UPDATED_ON = #{source.updatedOn},
+        CORRECTION_DATE = #{source.correctionDate},
+        CORRECTION_NO = #{source.correctionNo},
+        CITATION = #{source.citation},
+        SOURCE_URL = #{source.sourceUrl}
+      </if>
+    </set>
     WHERE
       IMPORT_ID = #{importId}
       AND IMPORT_STATUS = 'RUNNING'
@@ -74,10 +77,7 @@
       ENDED_AT = CURRENT_TIMESTAMP(6),
       READ_COUNT = #{counts.readCount},
       INSERT_COUNT = #{counts.insertCount},
-      UPDATE_COUNT = #{counts.updateCount},
-      SKIP_COUNT = #{counts.skipCount},
       ERROR_COUNT = #{counts.errorCount},
-      REMOVED_COUNT = #{counts.removedCount},
       EXCLUDED_COUNT = #{counts.excludedCount},
       ERROR_LOCATION = #{errorLocation},
       ERROR_REASON = #{errorReason}
@@ -86,24 +86,14 @@
       AND IMPORT_STATUS = 'RUNNING'
   </update>
 
-  <select id="lockFirstPublication" resultType="java.lang.Long" flushCache="true" useCache="false">
+  <select id="lockForExport" resultType="java.lang.Long" flushCache="true" useCache="false">
     SELECT
       IMPORT_ID
     FROM
       FOOD_IMPORT_HISTORY
-    WHERE
-      IMPORT_ID = (
-        SELECT
-          V.IMPORT_ID
-        FROM
-          FOOD_VERSION V
-        WHERE
-          V.VERSION_STATUS IN ('PUBLISHED', 'ARCHIVED')
-        ORDER BY
-          V.START_GENERATION ASC
-        LIMIT 1
-      )
-      AND IMPORT_STATUS = 'PUBLISHED'
+    ORDER BY
+      IMPORT_ID ASC
+    LIMIT 1
     FOR UPDATE
   </select>
 
@@ -124,20 +114,12 @@
       H.IMPORT_STATUS,
       H.READ_COUNT,
       H.INSERT_COUNT,
-      H.UPDATE_COUNT,
-      H.SKIP_COUNT,
       H.ERROR_COUNT,
-      H.REMOVED_COUNT,
       H.EXCLUDED_COUNT,
-      H.FILE_SKIP_COUNT,
       H.ERROR_LOCATION,
-      H.ERROR_REASON,
-      V.VERSION_ID,
-      V.VERSION_STATUS
+      H.ERROR_REASON
     FROM
       FOOD_IMPORT_HISTORY H
-      LEFT OUTER JOIN FOOD_VERSION V
-        ON V.IMPORT_ID = H.IMPORT_ID
     WHERE
       H.IMPORT_ID = #{importId}
   </select>

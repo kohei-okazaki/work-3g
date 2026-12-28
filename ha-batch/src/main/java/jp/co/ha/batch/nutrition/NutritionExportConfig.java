@@ -15,6 +15,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.event.EventListener;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.interceptor.DefaultTransactionAttribute;
 
 import jp.co.ha.batch.base.BatchConfig;
 import jp.co.ha.batch.base.DailyJobParametersValidator;
@@ -28,7 +30,7 @@ import jp.co.ha.batch.base.DailyJobParametersValidator;
 public class NutritionExportConfig extends BatchConfig {
 
     /**
-     * 再送ごとに別の実行 ID を使い、現在の公開版から照合し直す。
+     * 再送ごとに別の実行 ID を使い、現在の食品マスタから照合し直す。
      *
      * @param repository
      *     ジョブ管理情報の保存先
@@ -59,7 +61,10 @@ public class NutritionExportConfig extends BatchConfig {
     @Bean(NUTRITION_EXPORT_STEP_NAME)
     Step nutritionExportStep(JobRepository repository, PlatformTransactionManager manager,
             NutritionExportTasklet tasklet) {
-        return new StepBuilder(NUTRITION_EXPORT_STEP_NAME, repository).tasklet(tasklet, manager).build();
+        var transaction = new DefaultTransactionAttribute();
+        transaction.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
+        return new StepBuilder(NUTRITION_EXPORT_STEP_NAME, repository).tasklet(tasklet, manager)
+                .transactionAttribute(transaction).build();
     }
 
     /**

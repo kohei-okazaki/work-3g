@@ -43,10 +43,9 @@ public class NutritionImportOriginalIT {
      * @param requestId 要求 ID
      * @param status 取込結果
      * @param importId 取込 ID
-     * @param publishedVersionId 公開版 ID
      * @param targetDate 配置日
      */
-    private record ImportRow(String requestId, String status, long importId, Long publishedVersionId, String targetDate) {
+    private record ImportRow(String requestId, String status, long importId, String targetDate) {
     }
 
     /** 承認済み本表のファイル名 */
@@ -84,28 +83,25 @@ public class NutritionImportOriginalIT {
             var jdbc = new JdbcTemplate(new DriverManagerDataSource(mysql.getJdbcUrl(),
                     mysql.getUsername(), mysql.getPassword()));
             var first = launch(mysql, server, jdbc, "first", 0);
-            assertEquals("PUBLISHED", first.status());
-            assertNotNull(first.publishedVersionId());
+            assertEquals("SUCCESS", first.status());
             assertEquals("20261222", first.targetDate());
             assertEquals(1, jdbc.queryForObject("""
                     SELECT COUNT(*) FROM FOOD_IMPORT_HISTORY H
-                    JOIN FOOD_VERSION V ON V.IMPORT_ID = H.IMPORT_ID
-                    JOIN FOOD_PUBLICATION P ON P.VERSION_ID = V.VERSION_ID
-                    WHERE H.IMPORT_ID = ? AND V.VERSION_ID = ? AND H.SHA256 = ?
+                    WHERE H.IMPORT_ID = ? AND H.SHA256 = ?
                     AND H.BUCKET_NAME = ? AND H.OBJECT_KEY = ? AND H.FILE_NAME = ?
-                    AND V.UPDATED_ON = '2026-03-27' AND V.CORRECTION_NO = 1
+                    AND H.UPDATED_ON = '2026-03-27' AND H.CORRECTION_NO = 1
                     AND H.READ_COUNT = 2538 AND H.INSERT_COUNT = 2538 AND H.EXCLUDED_COUNT = 13
-                    AND H.UPDATE_COUNT = 0 AND H.SKIP_COUNT = 0 AND H.ERROR_COUNT = 0
-                    """, Integer.class, first.importId(), first.publishedVersionId(), FoodTableLayout.SHA256,
+                    AND H.ERROR_COUNT = 0
+                    """, Integer.class, first.importId(), FoodTableLayout.SHA256,
                     bucket, KEY, FILE_NAME));
             assertEquals(18, jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_CATEGORY_MT", Integer.class));
             assertEquals(2538, jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_MT", Integer.class));
             assertEquals(53, jdbc.queryForObject("SELECT COUNT(*) FROM NUTRIENT_MT", Integer.class));
             assertEquals(134514, jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_NUTRITION_MT", Integer.class));
             var repeated = launch(mysql, server, jdbc, "again", 0);
-            assertEquals("PUBLISHED", repeated.status());
-            assertNotEquals(first.publishedVersionId(), repeated.publishedVersionId());
-            assertEquals(269028, jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_NUTRITION_MT", Integer.class));
+            assertEquals("SUCCESS", repeated.status());
+            assertNotEquals(first.importId(), repeated.importId());
+            assertEquals(134514, jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_NUTRITION_MT", Integer.class));
             assertEquals(0, jdbc.queryForObject("""
                     SELECT COUNT(*) FROM BATCH_JOB_INSTANCE WHERE JOB_NAME = 'nutritionExportBatchJob'
                     """, Integer.class));
@@ -113,9 +109,7 @@ public class NutritionImportOriginalIT {
             present = false;
             server.removeContext("/" + bucket + "/" + KEY);
             assertNull(launch(mysql, server, jdbc, "missing", 0));
-            assertEquals(repeated.publishedVersionId(), jdbc.queryForObject(
-                    "SELECT VERSION_ID FROM FOOD_PUBLICATION WHERE GENERATION = 2 AND ACTIVE_IMPORT_ID IS NULL",
-                    Long.class));
+            assertEquals(134514, jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_NUTRITION_MT", Integer.class));
             export(mysql, server, repeated, 0);
             checkExport(repeated);
             checkAnalytics(repeated);
@@ -271,11 +265,11 @@ public class NutritionImportOriginalIT {
                 "run.id=" + request, "d=20261222");
         execute(mysql, server, command, exit);
         var rows = jdbc.query("""
-                SELECT H.REQUEST_ID, H.IMPORT_STATUS, H.IMPORT_ID, V.VERSION_ID, H.TARGET_DATE
-                FROM FOOD_IMPORT_HISTORY H LEFT JOIN FOOD_VERSION V ON V.IMPORT_ID = H.IMPORT_ID
+                SELECT H.REQUEST_ID, H.IMPORT_STATUS, H.IMPORT_ID, H.TARGET_DATE
+                FROM FOOD_IMPORT_HISTORY H
                 WHERE H.REQUEST_ID = ?
                 """, (rs, index) -> new ImportRow(rs.getString(1), rs.getString(2), rs.getLong(3),
-                        rs.getObject(4, Long.class), rs.getDate(5).toLocalDate().format(
+                        rs.getDate(4).toLocalDate().format(
                                 java.time.format.DateTimeFormatter.BASIC_ISO_DATE)), "20261222-" + request);
         return rows.isEmpty() ? null : rows.getFirst();
     }
@@ -284,12 +278,11 @@ public class NutritionImportOriginalIT {
      * 承認済み原本の全行数と代表値を CSV の論理行で検算する。
      *
      * @param rowInfo
-     *     新規公開の取込結果
+     *     洗い替えの結果
      * @throws IOException
      *     生成物の読取に失敗した場合
      */
     private void checkExport(ImportRow rowInfo) throws IOException {
-        String version = rowInfo.publishedVersionId().toString();
         var names = List.of("food_category", "food", "nutrient", "food_nutrition");
         var counts = List.of(18, 2538, 53, 134514);
         assertEquals(names.size(), objects.size());
@@ -305,7 +298,7 @@ public class NutritionImportOriginalIT {
                     var csv = CSVFormat.RFC4180.builder().setHeader().setSkipHeaderRecord(true).get().parse(reader)) {
                 for (var row : csv) {
                     assertTrue(row.isConsistent());
-                    assertEquals(version, row.get("version_id"));
+                    assertFalse(row.isMapped("version_id"));
                     if (index == 2 && "FIB-".equals(row.get("nutrient_code"))) {
                         unit = "g".equals(row.get("unit"));
                     }
@@ -321,10 +314,10 @@ public class NutritionImportOriginalIT {
     }
 
     /**
-     * 模擬 S3 の4表を実際の分析処理に渡し、改行を含む原表の復元と版別の参照を確認する。
+     * 模擬 S3 の4表を実際の分析処理に渡し、改行を含む原表の復元と日付指定での参照を確認する。
      *
      * @param rowInfo
-     *     取込ジョブが確定した配置日・版・取込 ID
+     *     取込ジョブが確定した配置日・取込 ID
      * @throws IOException
      *     圧縮ファイルの保存または Python の起動に失敗した場合
      * @throws InterruptedException
@@ -338,15 +331,13 @@ public class NutritionImportOriginalIT {
         var command = new ProcessBuilder(System.getProperty("food.analysis.python", "python3"), "-B", "-c", """
                 import sys
                 from pathlib import Path
-                from nutrition import load_releases
+                from nutrition import load_daily
 
-                root, day, version, attempt = sys.argv[1:]
-                target = (day, int(version), int(attempt))
-                tables = load_releases(lambda key: (Path(root) / key).read_bytes(), [target])[int(version)]
+                root, day = sys.argv[1:]
+                tables = load_daily(lambda key: (Path(root) / key).read_bytes(), [day])[day]
                 print(*(len(tables[name]) for name in ('food_category', 'food', 'nutrient', 'food_nutrition')))
                 print(tables['food_nutrition']['01039', 'FIB-']['amount'], tables['nutrient']['FIB-',]['unit'])
-                """, results.toAbsolutePath().toString(), rowInfo.targetDate(), rowInfo.publishedVersionId().toString(),
-                Long.toString(rowInfo.importId()));
+                """, results.toAbsolutePath().toString(), rowInfo.targetDate());
         command.directory(Path.of("../ha-infra/terraform/02_analytics").toFile());
         var process = command.redirectErrorStream(true).start();
         try (var reader = process.inputReader()) {

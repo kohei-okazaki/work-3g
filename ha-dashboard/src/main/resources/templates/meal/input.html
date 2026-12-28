@@ -46,7 +46,7 @@
                 <div>
                   <p th:if="${row.previous != null}" class="ui-note" th:text="|変更前　${row.previous}|"></p>
                   <h3 class="font-bold" th:text="|${state.count}. ${row.foodName}|"></h3>
-                  <p class="ui-note" th:text="|${row.cookingState ?: '調理状態の記載なし'} ・ 版ID ${row.versionId}|"></p>
+                  <p class="ui-note" th:text="|${row.cookingState ?: '調理状態の記載なし'}|"></p>
                 </div>
                 <label class="grid gap-1 text-sm font-bold">
                   <span th:text="|可食部の重量（g） ${state.count}|"></span>
@@ -82,7 +82,7 @@
                     <p th:text="${fav.available} ? |${fav.food.foodName}　${fav.food.cookingState ?: ''}| : |${fav.registeredName}（選択不可）|"></p>
                     <div class="flex flex-wrap gap-2">
                       <button th:if="${fav.available}" type="submit" formnovalidate class="ui-button ui-secondary"
-                              th:formaction="@{/meals/edit/add(food_no=${fav.foodNo},version_id=${fav.food.versionId})}">追加</button>
+                              th:formaction="@{/meals/edit/add(food_no=${fav.foodNo})}">追加</button>
                       <button type="submit" formnovalidate class="ui-nav" th:formaction="@{/meals/edit/unregister(food_no=${fav.foodNo})}">解除</button>
                     </div>
                   </li>
@@ -106,7 +106,7 @@
             <p class="whitespace-pre-wrap break-all" th:if="${preview.memo != null}" th:text="${preview.memo}"></p>
             <div class="border-b border-line py-2" th:each="item : ${preview.items}">
               <h3 class="font-bold" th:text="|${item.food.foodName}　${item.weightG} g|"></h3>
-              <p class="ui-note" th:text="|${item.food.cookingState ?: '調理状態の記載なし'} ・ 版ID ${item.food.versionId}|"></p>
+              <p class="ui-note" th:text="|${item.food.cookingState ?: '調理状態の記載なし'}|"></p>
               <details th:replace="~{meal/common :: values(${item})}"></details>
             </div>
             <div th:replace="~{meal/common :: nutrition(${preview})}"></div>

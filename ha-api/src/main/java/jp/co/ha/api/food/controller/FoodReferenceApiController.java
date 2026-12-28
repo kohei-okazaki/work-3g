@@ -48,7 +48,7 @@ public class FoodReferenceApiController
     }
 
     /**
-     * 選択時の版で基準成分を照会する。
+     * 食品番号で基準成分を照会する。
      *
      * @param seqUserId
      *     一般利用者ID

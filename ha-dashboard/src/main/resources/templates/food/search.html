@@ -43,7 +43,7 @@
               <p class="ui-note" th:text="|${food.foodNo} ・ ${food.categoryName}|"></p>
               <h2 class="text-lg font-bold">
                 <a class="ui-link inline-flex min-h-12 flex-wrap items-center gap-2"
-                   th:href="@{/foods/{no}(no=${food.foodNo},version_id=${food.versionId},name=${name},category_code=${category},page=${result.page},draft=${draft},nutrition=${nutrition})}">
+                   th:href="@{/foods/{no}(no=${food.foodNo},name=${name},category_code=${category},page=${result.page},draft=${draft},nutrition=${nutrition})}">
                   <span th:text="${food.foodName}"></span>
                   <span class="text-sm" th:text="${food.cookingState} ?: '調理状態の記載なし'"></span>
                 </a>
@@ -58,13 +58,13 @@
             </dl>
           </li>
         </ol>
-        <footer th:replace="~{food/common :: source(${version}, false)}"></footer>
+        <footer th:replace="~{food/common :: source(${source}, false)}"></footer>
         <nav aria-label="食品検索のページ" class="flex flex-wrap items-center justify-between gap-2">
           <a class="ui-nav" th:if="${result.page > 0}"
-             th:href="@{/foods(name=${name},category_code=${category},version_id=${version.versionId},page=${result.page - 1},draft=${draft},nutrition=${nutrition})}">前のページ</a>
+             th:href="@{/foods(name=${name},category_code=${category},page=${result.page - 1},draft=${draft},nutrition=${nutrition})}">前のページ</a>
           <span class="ui-note" th:text="|${result.page + 1L} ページ|"></span>
           <a class="ui-nav" th:if="${result.hasNext}"
-             th:href="@{/foods(name=${name},category_code=${category},version_id=${version.versionId},page=${result.page + 1},draft=${draft},nutrition=${nutrition})}">次のページ</a>
+             th:href="@{/foods(name=${name},category_code=${category},page=${result.page + 1},draft=${draft},nutrition=${nutrition})}">次のページ</a>
         </nav>
       </th:block>
     </div>

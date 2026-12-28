@@ -19,7 +19,7 @@ public final class MealReuseApiResponse extends DataApiResponse<MealDraft> {
      * 食事再利用の正常応答を作る。
      *
      * @param data
-     *     現行版で再計算した下書き
+     *     現在のマスタで再計算した下書き
      */
     public MealReuseApiResponse(MealDraft data) {
         super(Objects.requireNonNull(data));

@@ -6,6 +6,7 @@ import java.util.List;
 import org.apache.ibatis.annotations.Param;
 
 import jp.co.ha.db.dto.DailyMealCount;
+import jp.co.ha.db.dto.FoodCitation;
 import jp.co.ha.db.dto.MealItem;
 import jp.co.ha.db.entity.MealDetail;
 
@@ -61,7 +62,7 @@ public interface MealDetailMapper {
     int delete(@Param("seqUserId") long seqUserId, @Param("mealId") long mealId, @Param("detailId") long detailId);
 
     /**
-     * 期間の明細数を日付と版ごとに集計する。
+     * 期間の明細数を日付ごとに集計する。
      *
      * @param seqUserId
      *     認証済みの一般利用者ID
@@ -69,8 +70,21 @@ public interface MealDetailMapper {
      *     期間の初日
      * @param to
      *     期間の最終日
-     * @return 記録日の明細数と出典の参照先
+     * @return 記録日の明細数
      */
-    List<DailyMealCount> countByDateAndVersion(@Param("seqUserId") long seqUserId,
+    List<DailyMealCount> countByDate(@Param("seqUserId") long seqUserId,
+            @Param("from") LocalDate from, @Param("to") LocalDate to);
+    /**
+     * 対象期間に本人が保存した出典を重複なく取得する。
+     *
+     * @param seqUserId
+     *     所有者
+     * @param from
+     *     開始日
+     * @param to
+     *     終了日
+     * @return 保存時の出典一覧
+     */
+    List<FoodCitation> findSources(@Param("seqUserId") long seqUserId,
             @Param("from") LocalDate from, @Param("to") LocalDate to);
 }

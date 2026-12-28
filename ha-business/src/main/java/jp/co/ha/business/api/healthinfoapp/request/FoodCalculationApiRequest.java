@@ -17,9 +17,6 @@ public final class FoodCalculationApiRequest extends BaseAppApiRequest implement
     /** 食品番号 */
     @JsonProperty("food_no")
     private String foodNo;
-    /** 参照する食品成分表の版ID */
-    @JsonProperty("version_id")
-    private Long versionId;
     /** 可食部の重量（g） */
     @Mask
     @JsonProperty("weight_g")
@@ -42,25 +39,6 @@ public final class FoodCalculationApiRequest extends BaseAppApiRequest implement
      */
     public void setFoodNo(String foodNo) {
         this.foodNo = foodNo;
-    }
-
-    /**
-     * 参照する食品成分表の版IDを返す。
-     *
-     * @return 参照する食品成分表の版ID
-     */
-    public Long getVersionId() {
-        return versionId;
-    }
-
-    /**
-     * 参照する食品成分表の版IDを設定する。
-     *
-     * @param versionId
-     *     参照する食品成分表の版ID
-     */
-    public void setVersionId(Long versionId) {
-        this.versionId = versionId;
     }
 
     /**

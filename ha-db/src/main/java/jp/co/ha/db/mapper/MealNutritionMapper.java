@@ -36,17 +36,20 @@ public interface MealNutritionMapper {
     List<MealNutrition> findValues(@Param("seqUserId") long seqUserId, @Param("mealIds") List<Long> mealIds);
 
     /**
-     * 重量変更の対象明細だけ保存値を消去する。
+     * 重量変更時に摂取量だけを一括更新する。
      *
      * @param seqUserId
-     *     認証済みの一般利用者ID
+     *     所有者
      * @param mealId
      *     食事ID
      * @param detailId
      *     明細ID
-     * @return 処理件数
+     * @param rows
+     *     変更後の成分一覧
+     * @return 更新件数
      */
-    int delete(@Param("seqUserId") long seqUserId, @Param("mealId") long mealId, @Param("detailId") long detailId);
+    int updateAmounts(@Param("seqUserId") long seqUserId, @Param("mealId") long mealId,
+            @Param("detailId") long detailId, @Param("rows") List<MealNutrition> rows);
 
     /**
      * 登録時の保存値だけを日付・成分・単位・状態ごとに集計する。

@@ -23,7 +23,7 @@ import jp.co.ha.db.dto.FoodImportResult;
 import jp.co.ha.db.entity.FoodImportHistory;
 
 /**
- * 取得と解析を取込履歴に結び付け、全件検証した版を公開する。
+ * 取得と解析を取込履歴に結び付け、全件検証後にマスタを入れ替える。
  *
  * @version 1.0.0
  */
@@ -33,14 +33,14 @@ public class NutritionImportTasklet implements Tasklet {
     /** 入力や例外本文を含めず、照合用の ID と件数を記録する */
     private static final Logger logger = LoggerFactory.getLogger(NutritionImportTasklet.class);
     /** 食品行を読めなかった場合の件数 */
-    private static final FoodImportCounts EMPTY = new FoodImportCounts(0, 0, 0, 0, 0, 0, 0);
-    /** 取込履歴と公開の管理 */
+    private static final FoodImportCounts EMPTY = new FoodImportCounts(0, 0, 0, 0);
+    /** 取込履歴と洗い替えの管理 */
     private final FoodImportService importService;
     /** 原本の取得元 */
     private final AwsS3Component s3;
     /** 履歴に記録する取得先バケット */
     private final String bucket;
-    /** 最新の承認済み原本と照合する版情報 */
+    /** 最新の承認済み原本と照合する原表情報 */
     private final FoodTableRevision revision;
 
     /**
@@ -53,7 +53,7 @@ public class NutritionImportTasklet implements Tasklet {
      * @param aws
      *     実際の取得に使用する共通設定
      * @param revisions
-     *     承認済みの版
+     *     承認済みの原本
      */
     NutritionImportTasklet(FoodImportService importService, AwsS3Component s3, AwsProperties aws,
             List<FoodTableRevision> revisions) {
@@ -81,20 +81,16 @@ public class NutritionImportTasklet implements Tasklet {
         try {
             importTable(source, importId);
         } catch (BaseException | RuntimeException e) {
-            // 登録・公開の失敗は共通業務が記録済み。終了した試行は上書きしない。
+            // マスタ入替の失敗は共通業務が記録済み。終了した試行は上書きしない。
             processingFailed = true;
             importService.fail(importId, EMPTY, "INPUT", "原本の取得または取込処理に失敗 " + e.getClass().getSimpleName());
         }
 
         var result = importService.findResult(importId);
-        boolean published = "PUBLISHED".equals(result.importStatus());
-        if (published) {
-            execution.getExecutionContext().putLong("publishedVersionId", result.versionId());
-        }
         execution.getExecutionContext().putString("status", result.importStatus());
         String summary = summary(result);
         logger.info(summary);
-        if (processingFailed || !published) {
+        if (processingFailed || !"SUCCESS".equals(result.importStatus())) {
             throw new IllegalStateException("取込に失敗 " + summary);
         }
         return RepeatStatus.FINISHED;
@@ -134,25 +130,23 @@ public class NutritionImportTasklet implements Tasklet {
             return;
         }
         String checksum = FoodTableParser.digest(bytes);
-        if (!revision.sha256().equals(checksum)) {
-            importService.rejectUnapproved(importId, checksum);
-            return;
-        }
-        var prepared = importService.prepare(revision.version(importId), checksum);
-        if (!"RUNNING".equals(prepared.importStatus())) {
+        boolean approved = revision.sha256().equals(checksum);
+        importService.recordChecksum(importId, checksum, approved ? revision.source() : null);
+        if (!approved) {
+            importService.fail(importId, EMPTY, "SHA-256", "承認済みの原本と一致しません");
             return;
         }
         var parser = new FoodTableParser(checksum, revision.check(), revision.updatedOn());
-        var parsed = parser.parse(bytes, prepared.versionId());
+        var parsed = parser.parse(bytes);
         if (!parsed.errors().isEmpty()) {
             var error = parsed.errors().getFirst();
-            var counts = new FoodImportCounts(parsed.readCount(), 0, 0, 0, parsed.errorCount(), 0,
+            var counts = new FoodImportCounts(parsed.readCount(), 0, parsed.errorCount(),
                     parsed.excludedCount());
             String location = "%s!%s%d %s".formatted(error.sheet(), error.column(), error.row(), error.field());
             importService.fail(importId, counts, location, error.reason());
             return;
         }
-        importService.stageAndPublish(importId, parsed.chunk(), parsed.check(), parsed.excludedCount());
+        importService.replace(importId, revision.source(), parsed.chunk(), revision.check(), parsed.excludedCount());
     }
 
     /**
@@ -160,14 +154,14 @@ public class NutritionImportTasklet implements Tasklet {
      *
      * @param result
      *     確定済み履歴
-     * @return 実行、取込、版、工程と食品行の件数
+     * @return 実行、取込、工程と食品行の件数
      */
     private String summary(FoodImportResult result) {
-        return ("jobExecutionId=%d requestId=%s importId=%d versionId=%s status=%s location=%s "
-                + "read=%d insert=%d update=%d skip=%d error=%d removed=%d excluded=%d")
-                .formatted(result.jobExecutionId(), result.requestId(), result.importId(), result.versionId(),
+        return ("jobExecutionId=%d requestId=%s importId=%d status=%s location=%s "
+                + "read=%d insert=%d error=%d excluded=%d")
+                .formatted(result.jobExecutionId(), result.requestId(), result.importId(),
                         result.importStatus(), result.errorLocation(), result.readCount(), result.insertCount(),
-                        result.updateCount(), result.skipCount(), result.errorCount(), result.removedCount(),
+                        result.errorCount(),
                         result.excludedCount());
     }
 }
