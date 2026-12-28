@@ -1,6 +1,4 @@
-FROM node:24.15.0-bookworm-slim AS node
-
-FROM node AS assets
+FROM node:24.15.0-alpine AS assets
 WORKDIR /work/ha-dashboard
 COPY ha-dashboard/package*.json ./
 RUN npm ci
@@ -11,16 +9,18 @@ COPY ha-dashboard/e2e/ e2e/
 COPY ha-dashboard/src/main/resources/templates/ src/main/resources/templates/
 RUN npm run build
 
-FROM maven:3.9-eclipse-temurin-25 AS reactor
+FROM maven:3.10-eclipse-temurin-25-alpine AS reactor
+RUN apk upgrade --no-cache
 WORKDIR /work
 # Maven は -pl で選択しないモジュールの POM も読み込む。
 COPY ha-api/pom.xml ha-api/
 COPY ha-batch/pom.xml ha-batch/
 COPY ha-root-api/pom.xml ha-root-api/
 
-# Compose はソースをマウントし、Maven から npm を実行する。
+# Compose のソースマウントの外に Linux 用の依存を置き、npm はビルド時だけ使う。
 FROM reactor AS development
-COPY --from=node /usr/local/ /usr/local/
+COPY --from=assets /usr/local/bin/node /usr/local/bin/node
+COPY --from=assets /work/ha-dashboard/node_modules/ /work/node_modules/
 
 FROM reactor AS build
 COPY ha-pom/ ha-pom/
@@ -32,7 +32,8 @@ COPY --from=assets /work/ha-dashboard/target/generated-resources/dashboard/ ha-d
 RUN mvn -B -ntp -f ha-pom/pom.xml -Dmaven.test.skip=true -Ddashboard.assets.prebuilt=true -pl :ha-dashboard -am package
 
 # ---- run stage ----
-FROM eclipse-temurin:25-jre
+FROM eclipse-temurin:25-jre-alpine-3.24
+RUN apk upgrade --no-cache
 WORKDIR /app
 
 # create log dir

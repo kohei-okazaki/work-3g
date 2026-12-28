@@ -1,5 +1,9 @@
 resource "aws_s3_bucket" "app_data" {
-  bucket = "healthinfo-app-${var.app_env}"
+  bucket        = "healthinfo-app-${var.app_env}"
+  force_destroy = var.app_env == "dev" && var.allow_dev_bucket_cleanup
+
+  # バケットが空でなく削除できない場合に、データの鍵だけ先に削除予約しない。
+  depends_on = [aws_kms_key.app_data]
 }
 
 resource "aws_s3_bucket_ownership_controls" "app_data" {
@@ -19,12 +23,21 @@ resource "aws_s3_bucket_public_access_block" "app_data" {
   restrict_public_buckets = true
 }
 
+resource "aws_kms_key" "app_data" {
+  description         = "Application data and Athena results for ${local.resource_prefix}"
+  enable_key_rotation = true
+}
+
 resource "aws_s3_bucket_server_side_encryption_configuration" "app_data" {
   bucket = aws_s3_bucket.app_data.id
 
   rule {
+    # IAM ではオブジェクト ARN を暗号化コンテキストに使用する。
+    bucket_key_enabled = false
+
     apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.app_data.arn
     }
   }
 }
@@ -32,6 +45,15 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "app_data" {
 resource "aws_s3_bucket_notification" "eventbridge" {
   bucket      = aws_s3_bucket.app_data.id
   eventbridge = true
+}
+
+# 旧構成の管理だけを外す。リソースの削除による共用バケットの版管理停止を防ぐ。
+removed {
+  from = aws_s3_bucket_versioning.app_data
+
+  lifecycle {
+    destroy = false
+  }
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "athena_results" {
@@ -47,6 +69,21 @@ resource "aws_s3_bucket_lifecycle_configuration" "athena_results" {
 
     expiration {
       days = var.athena_result_expiration_days
+    }
+  }
+
+  # 現行の原本は保持する。日次の analysis/ や既存の業務ファイルは対象に含めない。
+  dynamic "rule" {
+    for_each = var.nutrition_import == null ? [] : toset(["import"])
+    content {
+      id     = "nutrition-${rule.key}"
+      status = "Enabled"
+      filter {
+        prefix = "foods/${rule.key}/"
+      }
+      abort_incomplete_multipart_upload {
+        days_after_initiation = 1
+      }
     }
   }
 

@@ -56,7 +56,7 @@ public class CalorieCalcController implements BaseWebController {
     @ModelAttribute("calorieCalcForm")
     public CalorieCalcForm setUpForm(HttpServletRequest request)
             throws BusinessException {
-        return calorieCalcService.initial(DashboardAuthInfo.requireUserId(request));
+        return calorieCalcService.initial(DashboardAuthInfo.requireSeqUserId(request));
     }
 
     /**
@@ -94,7 +94,7 @@ public class CalorieCalcController implements BaseWebController {
             return getView(model, CALORIE_CALC);
         }
 
-        Long seqUserId = DashboardAuthInfo.requireUserId(request);
+        Long seqUserId = DashboardAuthInfo.requireSeqUserId(request);
 
         model.addAttribute("calcResult", calorieCalcService.calculate(seqUserId, form));
         return getView(model, CALORIE_CALC);

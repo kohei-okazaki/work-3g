@@ -1,3 +1,37 @@
+output "public_fqdns" {
+  value      = local.public_fqdns
+  depends_on = [data.aws_route53_zone.public]
+}
+
+output "alb_certificate_arn" {
+  value      = local.alb_certificate_arn
+  depends_on = [data.aws_route53_zone.public]
+}
+
+output "cloudfront_certificate_arn" {
+  value      = local.cloudfront_certificate_arn
+  depends_on = [data.aws_route53_zone.public]
+}
+
+output "public_alb_enabled" {
+  value = var.enable_public_alb
+}
+
+output "alb_dns_name" {
+  value = one(aws_lb.public[*].dns_name)
+}
+
+output "target_group_arns" {
+  value = { for name, group in aws_lb_target_group.public : name => group.arn }
+}
+
+output "public_endpoints" {
+  value = merge(
+    { for name, record in aws_route53_record.alb : name => "https://${local.public_fqdns[name]}${local.alb_services[name].base_path}" },
+    length(aws_route53_record.root_front) > 0 ? { root_front = local.root_front_origin } : {}
+  )
+}
+
 output "vpc_id" {
   value = aws_vpc.main.id
 }
@@ -23,23 +57,23 @@ output "internal_app_client_security_group_id" {
 }
 
 output "bastion_instance_id" {
-  value = aws_instance.bastion.id
+  value = one(aws_instance.bastion[*].id)
 }
 
 output "bastion_public_ip" {
-  value = aws_instance.bastion.public_ip
+  value = one(aws_instance.bastion[*].public_ip)
 }
 
 output "bastion_security_group_id" {
-  value = aws_security_group.bastion.id
+  value = one(aws_security_group.bastion[*].id)
 }
 
 output "bastion_ssm_command" {
-  value = "aws ssm start-session --target ${aws_instance.bastion.id}"
+  value = var.enable_bastion ? "aws ssm start-session --target ${aws_instance.bastion[0].id}" : null
 }
 
 output "bastion_ssh_command" {
-  value = "ssh ec2-user@${aws_instance.bastion.public_ip}"
+  value = var.enable_bastion && var.bastion_key_name != "" ? "ssh ec2-user@${aws_instance.bastion[0].public_ip}" : null
 }
 
 output "db_endpoint_address" {
@@ -170,10 +204,6 @@ output "api_desired_count" {
   value = var.api_desired_count
 }
 
-output "api_public_allowed_cidr" {
-  value = var.api_public_allowed_cidr != "" ? var.api_public_allowed_cidr : "disabled"
-}
-
 output "api_start_command" {
   value = "aws ecs update-service --cluster ${aws_ecs_cluster.main.name} --service ${aws_ecs_service.api.name} --desired-count 1"
 }
@@ -194,16 +224,8 @@ output "track_desired_count" {
   value = var.track_desired_count
 }
 
-output "track_public_allowed_cidr" {
-  value = var.track_public_allowed_cidr != "" ? var.track_public_allowed_cidr : "disabled"
-}
-
 output "track_start_command" {
   value = "aws ecs update-service --cluster ${aws_ecs_cluster.main.name} --service ${aws_ecs_service.track.name} --desired-count 1"
-}
-
-output "track_public_url_command" {
-  value = "CLUSTER_NAME=${aws_ecs_cluster.main.name} && SERVICE_NAME=${aws_ecs_service.track.name} && TASK_ARN=$(aws ecs list-tasks --cluster \"$CLUSTER_NAME\" --service-name \"$SERVICE_NAME\" --query 'taskArns[0]' --output text) && ENI_ID=$(aws ecs describe-tasks --cluster \"$CLUSTER_NAME\" --tasks \"$TASK_ARN\" --query 'tasks[0].attachments[0].details[?name==`networkInterfaceId`].value' --output text) && PUBLIC_IP=$(aws ec2 describe-network-interfaces --network-interface-ids \"$ENI_ID\" --query 'NetworkInterfaces[0].Association.PublicIp' --output text) && echo \"http://$${PUBLIC_IP}/api/\""
 }
 
 output "root_api_service_name" {
@@ -222,20 +244,55 @@ output "root_api_desired_count" {
   value = var.root_api_desired_count
 }
 
-output "root_api_public_allowed_cidr" {
-  value = var.root_api_public_allowed_cidr != "" ? var.root_api_public_allowed_cidr : "disabled"
-}
-
 output "root_api_start_command" {
   value = "aws ecs update-service --cluster ${aws_ecs_cluster.main.name} --service ${aws_ecs_service.root_api.name} --desired-count 1"
 }
 
-output "root_api_public_url_command" {
-  value = "CLUSTER_NAME=${aws_ecs_cluster.main.name} && SERVICE_NAME=${aws_ecs_service.root_api.name} && TASK_ARN=$(aws ecs list-tasks --cluster \"$CLUSTER_NAME\" --service-name \"$SERVICE_NAME\" --query 'taskArns[0]' --output text) && ENI_ID=$(aws ecs describe-tasks --cluster \"$CLUSTER_NAME\" --tasks \"$TASK_ARN\" --query 'tasks[0].attachments[0].details[?name==`networkInterfaceId`].value' --output text) && PUBLIC_IP=$(aws ec2 describe-network-interfaces --network-interface-ids \"$ENI_ID\" --query 'NetworkInterfaces[0].Association.PublicIp' --output text) && echo \"http://$${PUBLIC_IP}/api/root/\""
+output "root_front_kms_key_arn" {
+  value = one(aws_kms_key.root_front[*].arn)
+}
+
+output "root_front_bucket_name" {
+  value = one(aws_s3_bucket.root_front[*].bucket)
+}
+
+output "root_front_distribution_id" {
+  value = one(aws_cloudfront_distribution.root_front[*].id)
+}
+
+output "root_front_distribution_domain" {
+  value = one(aws_cloudfront_distribution.root_front[*].domain_name)
 }
 
 output "root_front_url" {
-  value = var.root_front_url
+  value = local.root_front_origin != "" ? local.root_front_origin : null
+}
+
+output "nutrition_import" {
+  description = "食品成分表の配置と失敗調査に使う識別子"
+  value = var.nutrition_import == null ? null : {
+    enabled                   = var.nutrition_import.enabled
+    bucket                    = aws_s3_bucket.app_data.id
+    key_pattern               = local.nutrition_input
+    kms_key_arn               = aws_kms_key.app_data.arn
+    schedule_arn              = aws_scheduler_schedule.nutrition[0].arn
+    schedule_expression       = aws_scheduler_schedule.nutrition[0].schedule_expression
+    daily_schedule_arn        = aws_scheduler_schedule.nutrition[1].arn
+    daily_schedule_expression = aws_scheduler_schedule.nutrition[1].schedule_expression
+    timezone                  = aws_scheduler_schedule.nutrition[0].schedule_expression_timezone
+    cluster_arn               = aws_ecs_cluster.main.arn
+    import_task_arn           = aws_ecs_task_definition.nutrition[0].arn
+    export_task_arn           = aws_ecs_task_definition.nutrition_export[0].arn
+    network_configuration = {
+      awsvpcConfiguration = {
+        assignPublicIp = "ENABLED"
+        subnets        = aws_subnet.public[*].id
+        securityGroups = [aws_security_group.shared_db_client.id, aws_security_group.internal_app_client.id]
+      }
+    }
+    dlq_url   = aws_sqs_queue.nutrition_dlq[0].id
+    log_group = aws_cloudwatch_log_group.nutrition[0].name
+  }
 }
 
 output "batch_task_definition_arn" {
@@ -247,7 +304,7 @@ output "batch_log_group_name" {
 }
 
 output "batch_run_command" {
-  value = "JOB_NAME=healthCheckBatchJob; RUN_ID=$(date +%Y%m%d%H%M%S%N); aws ecs run-task --cluster ${aws_ecs_cluster.main.name} --launch-type FARGATE --task-definition ${aws_ecs_task_definition.batch.arn} --network-configuration 'awsvpcConfiguration={subnets=[${join(",", aws_subnet.public[*].id)}],securityGroups=[${aws_security_group.shared_db_client.id},${aws_security_group.internal_app_client.id}],assignPublicIp=ENABLED}' --overrides \"$(printf '{\\\"containerOverrides\\\":[{\\\"name\\\":\\\"BatchContainer\\\",\\\"command\\\":[\\\"--spring.batch.job.name=%s\\\",\\\"run.id=%s\\\"]}]}' \"$JOB_NAME\" \"$RUN_ID\")\""
+  value = "JOB_NAME=healthCheckBatchJob; RUN_ID=$(date +%Y%m%d%H%M%S%N); aws ecs run-task --cluster ${aws_ecs_cluster.main.name} --launch-type FARGATE --task-definition ${aws_ecs_task_definition.batch.arn} --network-configuration 'awsvpcConfiguration={subnets=[${join(",", aws_subnet.public[*].id)}],securityGroups=[${aws_security_group.shared_db_client.id},${aws_security_group.internal_app_client.id},${aws_security_group.batch_client.id}],assignPublicIp=ENABLED}' --overrides \"$(printf '{\\\"containerOverrides\\\":[{\\\"name\\\":\\\"BatchContainer\\\",\\\"command\\\":[\\\"--spring.batch.job.name=%s\\\",\\\"run.id=%s\\\"]}]}' \"$JOB_NAME\" \"$RUN_ID\")\""
 }
 
 output "db_create_database_command" {
@@ -265,6 +322,7 @@ output "analytics_inputs" {
     aws_region           = data.aws_region.current.region
     app_env              = var.app_env
     source_bucket_name   = aws_s3_bucket.app_data.id
+    source_kms_key_arn   = aws_kms_key.app_data.arn
     source_data_prefix   = local.input_prefix
     athena_result_prefix = local.athena_result_prefix
   }

@@ -50,14 +50,14 @@ import jp.co.ha.common.web.form.BaseApiResponse;
 public class BaseApiTest {
 
     /** 日付のクエリ化と本文への変換を確認する共通リクエスト。 */
-    private static final TestRequest REQUEST = new TestRequest(LocalDate.of(2026, 1, 2));
+    private static final TestRequest testRequest = new TestRequest(LocalDate.of(2026, 1, 2));
     /** 未定義の項目を含むレスポンスでも必要な値を読み取ることを確認するJSON。 */
     private static final String RESPONSE_JSON = """
             {"message":"ok","unknown":true}
             """;
 
     /** HTTPハンドラーが受け取ったリクエストをテストスレッドから参照するための記録。 */
-    private final AtomicReference<ReceivedRequest> RECEIVED_REQUEST = new AtomicReference<>();
+    private final AtomicReference<ReceivedRequest> receivedRequest = new AtomicReference<>();
     /** 実際の外部APIクライアントと同じ自動構成で用意するビルダー。 */
     private final RestClient.Builder restClientBuilder;
     /** テストごとに起動し、完了後に停止するローカルHTTPサーバー。 */
@@ -97,13 +97,13 @@ public class BaseApiTest {
                 .withHeader("X-Test", "custom-value");
 
         TestResponse response = new TestApi(restClientBuilder, HttpMethod.GET)
-                .callApi(REQUEST, info);
+                .callApi(testRequest, info);
 
         assertEquals("ok", response.message);
         assertEquals(HttpStatus.OK, info.getHttpStatus());
         assertNotNull(info.getRequestDate());
         assertNotNull(info.getResponseDate());
-        ReceivedRequest received = RECEIVED_REQUEST.get();
+        ReceivedRequest received = receivedRequest.get();
         assertEquals("GET", received.method());
         assertEquals("/api%20test", received.uri().getRawPath());
         assertEquals("date=2026-01-02", received.uri().getRawQuery());
@@ -128,11 +128,11 @@ public class BaseApiTest {
         var info = startServer(HttpStatus.OK, RESPONSE_JSON);
         var api = new TestApi(restClientBuilder, HttpMethod.GET, false);
 
-        assertEquals("ok", api.callApi(REQUEST, info).message);
+        assertEquals("ok", api.callApi(testRequest, info).message);
 
-        URI sent = RECEIVED_REQUEST.get().uri();
+        URI sent = receivedRequest.get().uri();
         assertEquals("date=2026-01-02", sent.getRawQuery());
-        URI logged = api.getLogUri(api.getUri(info, REQUEST));
+        URI logged = api.getLogUri(api.getUri(info, testRequest));
         assertEquals(info.getUrlSupplier().get(), logged.toString());
         assertEquals(logged, api.getLogUri(logged));
     }
@@ -157,7 +157,7 @@ public class BaseApiTest {
                 .callApi(request, info);
 
         assertEquals("ok", response.message);
-        URI receivedUri = RECEIVED_REQUEST.get().uri();
+        URI receivedUri = receivedRequest.get().uri();
         assertEquals("/api%20test", receivedUri.getRawPath());
         assertEquals("fixed=x%2By&fixed=z&search_text=%E6%97%A5%E6%9C%AC%20%E8%AA%9E"
                 + "%2B%26%3D%23%252F%2F%3F%7B%7D&empty=&status=a%2Bb",
@@ -187,7 +187,7 @@ public class BaseApiTest {
         ApiConnectInfo info = new ApiConnectInfo();
         info.setUrlSupplier(() -> "https://example.test/api?fixed=1#section%20one");
 
-        URI uri = new TestApi(restClientBuilder, HttpMethod.GET).getUri(info, REQUEST);
+        URI uri = new TestApi(restClientBuilder, HttpMethod.GET).getUri(info, testRequest);
 
         assertEquals("https://example.test/api?fixed=1&date=2026-01-02#section%20one",
                 uri.toString());
@@ -202,7 +202,7 @@ public class BaseApiTest {
         info.setUrlSupplier(() -> "https://example.test/api%zz");
         TestApi api = new TestApi(restClientBuilder, HttpMethod.GET);
 
-        assertThrows(SystemRuntimeException.class, () -> api.getUri(info, REQUEST));
+        assertThrows(SystemRuntimeException.class, () -> api.getUri(info, testRequest));
     }
 
     /**
@@ -219,10 +219,10 @@ public class BaseApiTest {
         ApiConnectInfo info = startServer(HttpStatus.OK, RESPONSE_JSON);
 
         TestResponse response = new TestApi(restClientBuilder, HttpMethod.valueOf(method))
-                .callApi(REQUEST, info);
+                .callApi(testRequest, info);
 
         assertEquals("ok", response.message);
-        ReceivedRequest received = RECEIVED_REQUEST.get();
+        ReceivedRequest received = receivedRequest.get();
         assertEquals(method, received.method());
         assertEquals(MediaType.APPLICATION_JSON_VALUE,
                 received.headers().getFirst(HttpHeaders.CONTENT_TYPE));
@@ -247,7 +247,7 @@ public class BaseApiTest {
 
         assertEquals(HttpStatus.NO_CONTENT, info.getHttpStatus());
         assertNotNull(info.getResponseDate());
-        ReceivedRequest received = RECEIVED_REQUEST.get();
+        ReceivedRequest received = receivedRequest.get();
         assertEquals(method, received.method());
         assertEquals("", received.body());
         String expectedContentType = HttpMethod.DELETE.equals(httpMethod)
@@ -273,7 +273,7 @@ public class BaseApiTest {
         ApiConnectInfo info = startServer(errorStatus, RESPONSE_JSON);
 
         TestResponse response = new TestApi(restClientBuilder, HttpMethod.GET)
-                .callApi(REQUEST, info);
+                .callApi(testRequest, info);
 
         assertEquals("通信エラーです.", response.message);
         assertNotNull(info.getRequestDate());
@@ -297,7 +297,7 @@ public class BaseApiTest {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", exchange -> {
             try (exchange) {
-                RECEIVED_REQUEST.set(new ReceivedRequest(exchange.getRequestMethod(),
+                receivedRequest.set(new ReceivedRequest(exchange.getRequestMethod(),
                         exchange.getRequestURI(), exchange.getRequestHeaders(),
                         new String(exchange.getRequestBody().readAllBytes(), UTF_8)));
                 if (responseBody == null) {
@@ -330,7 +330,7 @@ public class BaseApiTest {
      *     UTF-8で読み取ったリクエスト本文
      * @version 1.0.0
      */
-    private record ReceivedRequest(String method, URI uri, Headers headers, String body) {
+    public record ReceivedRequest(String method, URI uri, Headers headers, String body) {
     }
 
     /**

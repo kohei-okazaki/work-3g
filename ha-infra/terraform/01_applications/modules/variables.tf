@@ -1,9 +1,165 @@
 terraform {
+  required_version = "1.17.3"
+
   required_providers {
     aws = {
-      source = "hashicorp/aws"
+      source                = "hashicorp/aws"
+      version               = "6.75.0"
+      configuration_aliases = [aws.us_east_1]
     }
   }
+}
+
+variable "public_zone_id" {
+  description = "既存の Route 53 公開ホストゾーン ID"
+  type        = string
+  default     = ""
+  nullable    = false
+
+  validation {
+    condition     = var.public_zone_id == "" || can(regex("^Z[A-Z0-9]+$", var.public_zone_id))
+    error_message = "public_zone_id には /hostedzone/ を含めず公開ゾーンの ID を指定してください。"
+  }
+}
+
+variable "environment_domain" {
+  description = "環境名を含む公開ドメイン（例 dev.example.com）"
+  type        = string
+  default     = ""
+  nullable    = false
+
+  validation {
+    condition = var.environment_domain == "" || (
+      length(var.environment_domain) <= 64 - length("dashboard.") &&
+      length(split(".", var.environment_domain)) >= 2 &&
+      alltrue([for label in split(".", var.environment_domain) :
+        can(regex("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$", label))
+      ])
+    )
+    error_message = "environment_domain は小文字の DNS 名で指定してください。ACM の主名 dashboard. を含めて最大 64 文字です。"
+  }
+
+  validation {
+    condition     = (var.public_zone_id == "") == (var.environment_domain == "")
+    error_message = "public_zone_id と environment_domain は両方指定するか、両方空にしてください。"
+  }
+}
+
+variable "enable_public_certificates" {
+  description = "ALB と管理画面の公開証明書を準備する。ALB の稼働状態とは独立"
+  type        = bool
+  default     = false
+  nullable    = false
+
+  validation {
+    condition     = !var.enable_public_certificates || (var.public_zone_id != "" && var.environment_domain != "")
+    error_message = "公開証明書を有効にするには public_zone_id と environment_domain が必要です。"
+  }
+
+  validation {
+    condition     = var.enable_public_certificates || (var.existing_alb_certificate_arn == "" && var.existing_cloudfront_certificate_arn == "")
+    error_message = "既存証明書を指定する場合も enable_public_certificates を true にしてください。"
+  }
+}
+
+variable "existing_alb_certificate_arn" {
+  description = "ALB 用の発行済み ACM 証明書 ARN。空なら有効化時に新規発行"
+  type        = string
+  default     = ""
+  nullable    = false
+
+  validation {
+    condition     = var.existing_alb_certificate_arn == "" || can(regex("^arn:aws:acm:ap-northeast-1:[0-9]{12}:certificate/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.existing_alb_certificate_arn))
+    error_message = "existing_alb_certificate_arn には ap-northeast-1 の ACM 証明書 ARN を指定してください。"
+  }
+}
+
+variable "existing_cloudfront_certificate_arn" {
+  description = "CloudFront 用の発行済み ACM 証明書 ARN。空なら有効化時に新規発行"
+  type        = string
+  default     = ""
+  nullable    = false
+
+  validation {
+    condition     = var.existing_cloudfront_certificate_arn == "" || can(regex("^arn:aws:acm:us-east-1:[0-9]{12}:certificate/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.existing_cloudfront_certificate_arn))
+    error_message = "existing_cloudfront_certificate_arn には us-east-1 の ACM 証明書 ARN を指定してください。"
+  }
+}
+
+variable "enable_public_alb" {
+  description = "既存の公開サブネットに共有 ALB を作成する"
+  type        = bool
+  default     = false
+  nullable    = false
+
+  validation {
+    condition     = !var.enable_public_alb || (var.enable_public_certificates && var.az_count >= 2 && length(var.alb_ingress_cidrs) > 0)
+    error_message = "共有 ALB には公開証明書、2 AZ 以上と alb_ingress_cidrs が必要です。"
+  }
+
+  validation {
+    condition = alltrue([for count in local.api_ipv4_counts : count < pow(2, 32)]) && (
+      !var.enable_public_alb || alltrue([
+        for block in flatten(local.api_ipv4_ranges) : anytrue([
+          for allowed in var.alb_ingress_cidrs : try(
+            block.prefix >= tonumber(split("/", allowed)[1]) &&
+            cidrhost("${block.address}/${split("/", allowed)[1]}", 0) == cidrhost(allowed, 0), false
+          )
+        ])
+      ])
+    )
+    error_message = "管理 API と一般 API の全 IPv4 許可は禁止です。ALB 有効時は alb_ingress_cidrs の範囲内で指定してください。"
+  }
+}
+
+variable "publish_alb_dns" {
+  description = "ALB 有効時に対象ホストの公開 Alias を作成する"
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
+variable "alb_ingress_cidrs" {
+  description = "ALB と Dashboard に接続を許可する IPv4 CIDR"
+  type        = set(string)
+  default     = []
+  nullable    = false
+
+  validation {
+    condition = alltrue([
+      for cidrs in [var.alb_ingress_cidrs, var.root_api_allowed_cidrs, var.api_allowed_cidrs] :
+      length(cidrs) <= 30 && alltrue([
+        for cidr in cidrs : can(cidrnetmask(cidr)) && try(cidrsubnet(cidr, 0, 0) == cidr, false)
+      ])
+    ])
+    error_message = "各許可リストはネットワークアドレス形式の IPv4 CIDR を最大 30 件まで指定してください。"
+  }
+}
+
+variable "root_api_allowed_cidrs" {
+  description = "管理 API を利用する IPv4 CIDR。空なら非公開"
+  type        = set(string)
+  default     = []
+  nullable    = false
+}
+
+variable "enable_public_api" {
+  description = "一般 API を ALB の公開対象に含める"
+  type        = bool
+  default     = false
+  nullable    = false
+
+  validation {
+    condition     = !var.enable_public_api || length(var.api_allowed_cidrs) > 0
+    error_message = "一般 API の公開には api_allowed_cidrs が必要です。"
+  }
+}
+
+variable "api_allowed_cidrs" {
+  description = "一般 API を利用する IPv4 CIDR"
+  type        = set(string)
+  default     = []
+  nullable    = false
 }
 
 variable "project_name" {
@@ -23,10 +179,50 @@ variable "app_env" {
   }
 }
 
+variable "allow_dev_bucket_cleanup" {
+  description = "dev の共用 S3 バケットを削除するときに、その中身の削除も許可する"
+  type        = bool
+  default     = false
+  nullable    = false
+
+  validation {
+    condition     = !var.allow_dev_bucket_cleanup || var.app_env == "dev"
+    error_message = "共用 S3 の一括削除は dev でだけ許可できます。"
+  }
+}
+
+variable "enable_bastion" {
+  description = "DB 初期設定・接続用の踏み台を一時的に作成する"
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
 variable "vpc_cidr" {
   description = "VPCに割り当てるCIDR"
   type        = string
   default     = "10.0.0.0/16"
+}
+
+variable "https_egress_cidrs" {
+  description = "HTTPS送信先のIPv4 CIDR。ECS共通、Javaアプリの追加分、踏み台に分けて指定する"
+  type = object({
+    ecs     = set(string)
+    java    = set(string)
+    bastion = set(string)
+  })
+  nullable = false
+
+  validation {
+    condition = try(
+      length(var.https_egress_cidrs.ecs) > 0 && (!var.enable_bastion || length(var.https_egress_cidrs.bastion) > 0) &&
+      alltrue([
+        for cidr in setunion(var.https_egress_cidrs.ecs, var.https_egress_cidrs.java, var.https_egress_cidrs.bastion) :
+        can(cidrnetmask(cidr)) && cidrsubnet(cidr, 0, 0) == cidr && tonumber(split("/", cidr)[1]) >= 8
+      ]), false
+    )
+    error_message = "HTTPS 送信先はネットワークアドレス形式の IPv4 CIDR（/8〜/32）で、ecs と有効な踏み台に各 1 件以上指定してください。"
+  }
 }
 
 variable "az_count" {
@@ -137,9 +333,10 @@ variable "api_desired_count" {
 }
 
 variable "api_public_allowed_cidr" {
-  description = "ha-apiのパブリックタスクIPへの直接呼び出しを許可するCIDR。空の場合は外部からのインバウンドを無効化します。"
+  description = "旧タスク直接公開用。移行確認のため空文字だけを受け付ける"
   type        = string
-  default     = "0.0.0.0/0"
+  default     = ""
+  nullable    = false
 }
 
 variable "track_desired_count" {
@@ -149,15 +346,25 @@ variable "track_desired_count" {
 }
 
 variable "track_public_allowed_cidr" {
-  description = "ha-trackのパブリックタスクIPへの直接呼び出しを許可するCIDR。空の場合は外部からのインバウンドを無効化します。"
+  description = "旧タスク直接公開用。移行確認のため空文字だけを受け付ける"
   type        = string
   default     = ""
+  nullable    = false
 }
 
 variable "track_django_allowed_hosts" {
-  description = "ha-trackのDjango ALLOWED_HOSTS（カンマ区切り）。空の場合はCloud Mapホスト名を使用します。"
+  description = "Track の許可ホスト（カンマ区切り）。空なら Cloud Map 名だけを許可し、指定時も内部名を必須とします。"
   type        = string
   default     = ""
+  nullable    = false
+
+  validation {
+    condition = var.track_django_allowed_hosts == "" || (
+      contains(split(",", var.track_django_allowed_hosts), local.track_internal_hostname) &&
+      !contains(split(",", var.track_django_allowed_hosts), "*")
+    )
+    error_message = "track_django_allowed_hosts は空にするか、Batch が使う ${local.track_internal_hostname} を含めてください。全ホストを許可する * は使えません。"
+  }
 }
 
 variable "root_api_desired_count" {
@@ -167,27 +374,108 @@ variable "root_api_desired_count" {
 }
 
 variable "root_api_public_allowed_cidr" {
-  description = "ha-root-apiのパブリックタスクIPへの直接呼び出しを許可するCIDR。空の場合は外部からのインバウンドを無効化します。"
+  description = "旧タスク直接公開用。移行確認のため空文字だけを受け付ける"
   type        = string
-  default     = "0.0.0.0/0"
+  default     = ""
+  nullable    = false
+}
+
+variable "enable_root_front" {
+  description = "管理画面用に専用 S3、OAC と CloudFront を作成する"
+  type        = bool
+  default     = false
+  nullable    = false
+
+  validation {
+    condition     = !var.enable_root_front || var.enable_public_certificates
+    error_message = "管理画面の配信には enable_public_certificates と米国東部の証明書が必要です。"
+  }
+}
+
+variable "publish_root_front_dns" {
+  description = "管理画面の配信が有効な場合に公開 Alias を作成する"
+  type        = bool
+  default     = false
+  nullable    = false
 }
 
 variable "root_front_url" {
-  description = "CORSに使用する既存のha-root-front のサイトオリジン。例: 管理済みS3 Website URL"
+  description = "管理画面の HTTPS オリジン。環境ドメイン指定時は公開名から自動設定"
   type        = string
-  default     = "http://localhost:8083"
+  default     = ""
+  nullable    = false
+
+  validation {
+    condition = var.root_front_url == "" || (
+      can(regex("^https://([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,}$", var.root_front_url)) &&
+      !endswith(var.root_front_url, ".localhost") &&
+      (var.environment_domain == "" || var.root_front_url == "https://root.${var.environment_domain}")
+    )
+    error_message = "root_front_url は末尾の / を含まない HTTPS オリジンです。環境ドメイン指定時は空または正規の管理画面オリジンを指定してください。"
+  }
+}
+
+variable "nutrition_import" {
+  description = "dev の食品取込と日次分析。null は未構成。通知の準備後に enabled で受付を切り替える"
+  type = object({
+    upload_role_name = string
+    slack_team_id    = string
+    slack_channel_id = string
+    enabled          = optional(bool, false)
+  })
+  default = null
+
+  validation {
+    condition = var.nutrition_import == null ? true : (
+      var.app_env == "dev" && !var.bootstrap_ecs_services && var.image_tag != "dev" &&
+      can(regex("^[a-zA-Z0-9+=,.@_-]{1,64}$", var.nutrition_import.upload_role_name)) &&
+      can(regex("^T[A-Z0-9]{8,}$", var.nutrition_import.slack_team_id)) &&
+      can(regex("^[CG][A-Z0-9]{8,}$", var.nutrition_import.slack_channel_id))
+    )
+    error_message = "食品取込には初期構築後の dev、配布済み Batch タグ、配置専用ロール名と専用 Slack 通知先を指定してください。"
+  }
 }
 
 variable "image_tag" {
-  description = "すべてのECRイメージで使用するDockerイメージタグ"
+  description = "Batch の ECR タグ。既存環境の dev は初回切り替えまで使用する"
   type        = string
   default     = "dev"
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$", var.image_tag))
+    error_message = "Batch のイメージタグを指定してください。"
+  }
+}
+
+variable "bootstrap_ecs_services" {
+  description = "常駐 ECS サービスの新規作成時のみ、配布済みイメージの参照を省略する"
+  type        = bool
+  default     = false
+  nullable    = false
+
+  validation {
+    condition = !var.bootstrap_ecs_services || alltrue([
+      for count_value in [var.dashboard_desired_count, var.api_desired_count, var.track_desired_count, var.root_api_desired_count] :
+      count_value == 0
+    ])
+    error_message = "初回作成時は常駐サービスの希望タスク数をすべて 0 にしてください。"
+  }
 }
 
 variable "health_info_dashboard_url" {
-  description = "HEALTHINFO_DASHBOARD_URLの任意の上書き値"
+  description = "Dashboard の公開 HTTPS URL。環境ドメイン指定時は空で自動設定"
   type        = string
   default     = ""
+  nullable    = false
+
+  validation {
+    condition = var.health_info_dashboard_url == "" || (
+      can(regex("^https://([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]{2,63}/$", var.health_info_dashboard_url)) &&
+      (var.environment_domain == "" || var.health_info_dashboard_url == "https://dashboard.${var.environment_domain}/")
+    )
+    error_message = "health_info_dashboard_url は末尾 / 付きの HTTPS URL を指定してください。環境ドメイン指定時は dashboard の公開 URL に一致させてください。"
+  }
 }
 
 variable "athena_result_expiration_days" {

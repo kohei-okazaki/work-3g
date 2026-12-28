@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="jp.co.ha.db.mapper.BmiRangeMtMapper">
+
   <resultMap id="BaseResultMap" type="jp.co.ha.db.entity.BmiRangeMt">
     <id column="SEQ_BMI_RANGE_MT_ID" jdbcType="BIGINT" property="seqBmiRangeMtId" />
     <result column="RANGE_MIN" jdbcType="INTEGER" property="rangeMin" />
@@ -12,9 +13,17 @@
   </resultMap>
 
   <select id="findActive" resultMap="BaseResultMap">
-    SELECT SEQ_BMI_RANGE_MT_ID, RANGE_MIN, RANGE_MAX, OVER_WEIGHT_STATUS, DELETE_FLAG, REG_DATE,
-    UPDATE_DATE
-    FROM BMI_RANGE_MT
-    WHERE DELETE_FLAG = FALSE
+    SELECT
+      SEQ_BMI_RANGE_MT_ID,
+      RANGE_MIN,
+      RANGE_MAX,
+      OVER_WEIGHT_STATUS,
+      DELETE_FLAG,
+      REG_DATE,
+      UPDATE_DATE
+    FROM
+      BMI_RANGE_MT
+    WHERE
+      DELETE_FLAG = FALSE
   </select>
 </mapper>

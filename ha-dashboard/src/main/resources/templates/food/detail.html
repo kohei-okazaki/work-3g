@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>食品詳細</title></head>
+<body>
+  <main>
+    <div class="mx-auto grid w-full min-w-0 max-w-3xl gap-5" th:with="nutrition=${origin?.value()}">
+      <h1 class="text-2xl font-bold">食品詳細</h1>
+      <th:block th:if="${problem != null}">
+        <div th:replace="~{food/common :: problem}"></div>
+      </th:block>
+      <th:block th:if="${problem == null}">
+        <section class="ui-panel grid gap-4">
+          <div th:if="${serving != null}" th:with="food=${serving.food}">
+            <p class="ui-note" th:text="|${food.foodNo} ・ ${food.categoryName}|"></p>
+            <h2 class="text-xl font-bold" th:text="${food.foodName}"></h2>
+            <p th:text="${food.cookingState} ?: '調理状態の記載なし'"></p>
+            <p class="ui-note" th:text="|廃棄率 ${serving.refuseRate}%|"></p>
+            <p class="ui-note" th:if="${serving.remarks != null}" th:text="|備考　${serving.remarks}|"></p>
+          </div>
+          <form method="post" th:action="@{/foods/{no}(no=${foodNo})}" class="grid gap-3">
+            <input th:if="${draft != null}" type="hidden" name="draft" th:value="${draft}">
+            <input th:if="${origin != null}" type="hidden" name="nutrition" th:value="${nutrition}">
+            <input type="hidden" name="food_no" th:value="${foodNo}">
+            <input type="hidden" name="name" th:value="${name}">
+            <input type="hidden" name="category_code" th:value="${category}">
+            <input type="hidden" name="page" th:value="${page}">
+            <input type="hidden" name="selection_hash" th:value="${serving?.food?.selectionHash}">
+            <label for="weight" class="font-bold">可食部の重量（g）</label>
+            <div class="flex flex-wrap items-center gap-3">
+              <input id="weight" type="number" name="weight_g" th:value="${weight}" required
+                     inputmode="decimal" min="0.1" max="9999.9" step="0.1" class="ui-input min-w-0 flex-1"
+                     th:aria-invalid="${weightError == true}" aria-describedby="weight-help">
+              <button th:replace="~{layout/ui/components :: submit('submit', '換算する')}"></button>
+            </div>
+            <p id="weight-help" class="text-sm" th:classappend="${weightError == true} ? 'text-danger' : 'text-muted'">
+              食べる部分の重さを 0.1〜9,999.9 g の範囲で小数第1位まで入力してください。
+            </p>
+            <button class="ui-button ui-primary" type="submit" th:formaction="@{/meals/edit/pick}"
+                    th:text="${draft != null} ? '食事に追加' : 'この食品で食事を入力'"></button>
+          </form>
+        </section>
+        <a class="ui-link inline-flex min-h-11 items-center justify-self-start"
+           th:href="@{/foods(name=${name},category_code=${category},page=${page},draft=${draft},nutrition=${nutrition})}">検索結果に戻る</a>
+        <th:block th:if="${serving != null}">
+          <section class="ui-panel grid gap-4">
+            <table class="w-full table-fixed text-sm tabular-nums">
+              <caption class="pb-3 text-left text-lg font-bold">栄養成分</caption>
+              <thead>
+                <tr class="border-b border-line text-left">
+                  <th scope="col" class="w-2/5 py-3">成分（単位）</th>
+                  <th scope="col" class="text-right">基準<br><span th:text="|${serving.food.baseWeightG.stripTrailingZeros().toPlainString()} g|"></span></th>
+                  <th scope="col" class="text-right text-brand">換算後<br><span th:text="|${serving.weightG.toPlainString()} g|"></span></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-line">
+                <tr th:each="n, state : ${serving.nutrients}">
+                  <th scope="row" class="py-3 text-left font-normal" th:text="|${n.name}（${n.unit}）|"></th>
+                  <td class="text-right" th:text="${serving.baseNutrients[state.index].display()}"></td>
+                  <td class="text-right font-bold text-brand" th:text="${n.display()}"></td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="ui-note">「推定」は推定値、「微量」は原表の微量記号です。未測定・標準値なし・空欄の成分は換算できません。「未満」は表示できる最小値より少ない量です。</p>
+            <footer th:replace="~{food/common :: source(${source}, true)}"></footer>
+          </section>
+        </th:block>
+      </th:block>
+    </div>
+  </main>
+</body>
+</html>

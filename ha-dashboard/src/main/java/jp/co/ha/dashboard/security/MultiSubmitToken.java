@@ -7,14 +7,12 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
+import jp.co.ha.dashboard.view.DashboardView;
+
 /**
- * 多重送信トークンをチェックすることを示すアノテーション
- * <ul>
- * <li>トークンを生成したいメソッドに<code>@MultiSubmitToken(factocy = true)</code>を付与</li>
- * <li>トークンチェックを行いたいメソッドに<code>@MultiSubmitToken(check = true)</code>を付与</li>
- * </ul>
+ * 確認画面を操作の識別子として、確認時の発行と確定時の照合を対にする。
  *
- * @see DashboardAuthInterceptor
+ * @see jp.co.ha.dashboard.login.auth.DashboardAuthInterceptor
  * @version 1.0.0
  */
 @Inherited
@@ -23,20 +21,20 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface MultiSubmitToken {
 
-    /** トークン名 */
-    public static final String TOKEN_NAME = "multiSubmitToken";
+    /** 確定フォームの送信項目名とセッション属性名の接頭辞 */
+    String TOKEN_NAME = "multiSubmitToken";
 
     /**
-     * トークンを生成する
+     * 発行と照合の対象となる確認画面を返す。
      *
-     * @return 生成する場合true、それ以外の場合false
+     * @return 入力検証に成功した場合の確認画面
      */
-    boolean factory() default false;
+    DashboardView value();
 
     /**
-     * トークンをチェックする
+     * 確定時にトークンを消費するかを返す。
      *
-     * @return チェックする場合true、それ以外の場合false
+     * @return 確定時はtrue、確認時はfalse
      */
     boolean check() default false;
 }

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <th:block th:fragment="messages">
+    <th:block th:if="${problem != null}">
+      <div th:replace="~{layout/ui/components :: alert(${problem}, true)}"></div>
+    </th:block>
+    <th:block th:if="${notice != null}">
+      <div th:replace="~{layout/ui/components :: alert(${notice}, false)}"></div>
+    </th:block>
+  </th:block>
+
+  <div th:fragment="nutrition(meal)" class="grid gap-4">
+    <div th:each="total : ${meal.totals}" th:if="${total.code == 'ENERC_KCAL'}"
+         class="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-mist p-4 font-bold">
+      <span>摂取カロリー</span>
+      <output aria-label="1食の摂取カロリー" class="text-xl tabular-nums text-brand" th:text="${total.display()}"></output>
+    </div>
+    <details>
+      <summary class="min-h-11 cursor-pointer py-2 font-bold text-brand">1食の栄養成分</summary>
+      <dl class="divide-y divide-line">
+        <div class="flex flex-wrap justify-between gap-2 py-2" th:each="total : ${meal.totals}">
+          <dt th:text="|${total.name}（${total.unit}）|"></dt>
+          <dd class="font-bold tabular-nums" th:text="${total.display()}"></dd>
+        </div>
+      </dl>
+    </details>
+    <th:block th:each="source : ${meal.sources}">
+      <footer th:replace="~{food/common :: source(${source}, true)}"></footer>
+    </th:block>
+  </div>
+
+  <details th:fragment="values(item)">
+    <summary class="min-h-11 cursor-pointer py-2 text-brand">
+      <span>食品の栄養成分</span>
+      <strong th:each="n : ${item.nutrients}" th:if="${n.code == 'ENERC_KCAL'}" th:text="${n.display()}"></strong>
+    </summary>
+    <dl class="divide-y divide-line text-sm">
+      <div class="flex flex-wrap justify-between gap-2 py-2" th:each="n : ${item.nutrients}">
+        <dt th:text="|${n.name}（${n.unit}）|"></dt>
+        <dd class="tabular-nums" th:text="${n.display()}"></dd>
+      </div>
+    </dl>
+  </details>
+</body>
+</html>

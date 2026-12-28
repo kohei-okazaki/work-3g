@@ -42,7 +42,7 @@ public interface UserRecoveryTokenMapper {
     /**
      * 平文のリンク情報を含めずに回復トークンを登録する。
      *
-     * @param userId
+     * @param seqUserId
      *     トークンの対象ユーザID
      * @param digest
      *     新方式のトークンダイジェスト（URLトークンのSHA-256）
@@ -54,7 +54,7 @@ public interface UserRecoveryTokenMapper {
      *     トークン作成日時。日付をメール件名にも使用する
      * @return 挿入した行数
      */
-    int insertToken(@Param("userId") long userId, @Param("digest") byte[] digest,
+    int insertToken(@Param("seqUserId") long seqUserId, @Param("digest") byte[] digest,
             @Param("version") long version,
             @Param("addressFingerprint") String addressFingerprint,
             @Param("issuedAt") LocalDateTime issuedAt);
@@ -62,19 +62,19 @@ public interface UserRecoveryTokenMapper {
     /**
      * メールリンクの照合用に対象とダイジェストの両方が一致する回復トークンを取得する。
      *
-     * @param userId
+     * @param seqUserId
      *     リンクの対象ユーザID
      * @param digest
      *     メールリンクの照合に使う新方式のトークンダイジェスト
      * @return 現在有効な未消費のトークン。該当なしの場合はnull
      */
-    RecoveryToken findValidTokenByDigest(@Param("userId") long userId, @Param("digest") byte[] digest);
+    RecoveryToken findValidTokenByDigest(@Param("seqUserId") long seqUserId, @Param("digest") byte[] digest);
 
     /**
      * 回復セッションで使用中のトークンが現在も有効か確認する。
      *
      * @param tokenId
-     *     セッションに保持したアカウント回復トークン情報ID
+     *     セッションに保持した利用者回復トークン情報ID
      * @return 現在有効な未消費のトークン。該当なしの場合はnull
      */
     RecoveryToken findValidToken(@Param("tokenId") long tokenId);
@@ -83,7 +83,7 @@ public interface UserRecoveryTokenMapper {
      * ユーザ行に続いて回復トークン行をロックする。
      *
      * @param tokenId
-     *     セッションに保持したアカウント回復トークン情報ID
+     *     セッションに保持した利用者回復トークン情報ID
      * @return ロックした未消費の新方式トークン。該当なしの場合はnull
      */
     RecoveryToken lockToken(@Param("tokenId") long tokenId);
@@ -92,12 +92,12 @@ public interface UserRecoveryTokenMapper {
      * 対象が一致する有効な未消費トークンに消費日時を設定する。
      *
      * @param tokenId
-     *     更新対象のアカウント回復トークン情報ID
-     * @param userId
+     *     更新対象の利用者回復トークン情報ID
+     * @param seqUserId
      *     更新対象のユーザID
      * @return 更新した行数
      */
-    int consumeToken(@Param("tokenId") long tokenId, @Param("userId") long userId);
+    int consumeToken(@Param("tokenId") long tokenId, @Param("seqUserId") long seqUserId);
 
     /**
      * 送信が明示的に拒否されたメールのトークンを失効させる。

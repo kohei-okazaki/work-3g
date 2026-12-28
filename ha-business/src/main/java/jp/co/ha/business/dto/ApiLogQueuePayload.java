@@ -35,10 +35,6 @@ public record ApiLogQueuePayload(
         @JsonProperty("url") String url,
         @JsonProperty("body") String body,
         @JsonProperty("request_date") @JsonFormat(pattern = "yyyy/MM/dd HH:mm:ss", timezone = "Asia/Tokyo") LocalDateTime requestDate,
-        // JsonDeserialize自体は成功するが、recordへのバインドがうまくいかないためInteger型でNPE回避。
-        // @JsonProperty("http_status") @JsonSerialize(using =
-        // HttpStatusSerializer.class) @JsonDeserialize(using =
-        // HttpStatusDeserializer.class) HttpStatus httpStatus,
         @JsonProperty("http_status") Integer httpStatus,
         @JsonProperty("detail") String detail,
         @JsonProperty("response_date") @JsonFormat(pattern = "yyyy/MM/dd HH:mm:ss", timezone = "Asia/Tokyo") LocalDateTime responseDate) {

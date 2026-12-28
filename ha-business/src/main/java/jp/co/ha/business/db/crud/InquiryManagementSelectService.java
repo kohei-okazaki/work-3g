@@ -1,16 +1,36 @@
 package jp.co.ha.business.db.crud;
 
+import java.util.Arrays;
 import java.util.List;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import jp.co.ha.common.db.SelectOption;
+import jp.co.ha.common.db.annotation.Select;
 import jp.co.ha.db.dto.CompositeInquiry;
+import jp.co.ha.db.mapper.InquiryManagementMapper;
 
 /**
- * 問い合わせ管理情報検索サービスインターフェース
+ * 問い合わせ管理情報検索サービス
  * 
  * @version 1.0.0
  */
-public interface InquiryManagementSelectService {
+@Service
+public class InquiryManagementSelectService {
+
+    /** 問い合わせ管理情報Mapper */
+    private final InquiryManagementMapper mapper;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param mapper
+     *     問い合わせ管理情報Mapper
+     */
+    InquiryManagementSelectService(InquiryManagementMapper mapper) {
+        this.mapper = mapper;
+    }
 
     /**
      * 問い合わせ管理情報を全件検索する
@@ -19,14 +39,20 @@ public interface InquiryManagementSelectService {
      *     検索オプション
      * @return 問い合わせ管理情報
      */
-    List<CompositeInquiry> findAll(SelectOption selectOption);
+    @Select
+    @Transactional(readOnly = true)
+    public List<CompositeInquiry> findAll(SelectOption selectOption) {
+        return mapper.findActiveDetails(selectOption);
+    }
 
     /**
      * 問い合わせ管理情報の件数を返す
      *
      * @return 件数
      */
-    long count();
+    public long count() {
+        return this.count(null);
+    }
 
     /**
      * 問い合わせ管理情報の件数を返す
@@ -35,7 +61,11 @@ public interface InquiryManagementSelectService {
      *     問い合わせID
      * @return 件数
      */
-    long count(Long seqInquiryMngId);
+    @Select
+    @Transactional(readOnly = true)
+    public long count(Long seqInquiryMngId) {
+        return mapper.countActive(seqInquiryMngId);
+    }
 
     /**
      * 指定した問い合わせIDが存在するか判定する
@@ -44,7 +74,10 @@ public interface InquiryManagementSelectService {
      *     問い合わせID
      * @return 判定結果
      */
-    boolean isExistBySeqInquiryMngId(Long seqInquiryMngId);
+    public boolean isExistBySeqInquiryMngId(Long seqInquiryMngId) {
+        return this.count(seqInquiryMngId) > 0;
+
+    }
 
     /**
      * 指定した問い合わせステータスの件数を返す
@@ -53,5 +86,13 @@ public interface InquiryManagementSelectService {
      *     問い合わせステータスリスト
      * @return ステータスの件数
      */
-    long countByStatusList(String... statuses);
+    @Select
+    @Transactional(readOnly = true)
+    public long countByStatusList(String... statuses) {
+        if (statuses == null) {
+            return count();
+        }
+        return mapper.countActiveByStatuses(Arrays.asList(statuses));
+    }
+
 }

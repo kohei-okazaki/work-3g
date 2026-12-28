@@ -1,6 +1,6 @@
 # MyBatis の動的 SQL の制約
 
-[#1334](https://github.com/kohei-okazaki/work-3g/issues/1334) の対象は ha-db と Java の呼び出し元。[共通データ検索仕様](../../03_design/共通データ検索仕様.md) と [管理画面要件](../../01_requirements/05_root/要件定義書.md) に従い、並び順、ページング、所有者・論理削除の条件を維持する。API、DB 定義、認証・認可は変更しない。
+[#1334](https://github.com/kohei-okazaki/work-3g/issues/1334) の対象は ha-db と Java の呼び出し元。[共通データ検索仕様](../../03_design/00_共通仕様/共通データ検索仕様.md) と [管理画面要件](../../01_requirements/05_root/要件定義書.md) に従い、並び順、ページング、所有者・論理削除の条件を維持する。API、DB 定義、認証・認可は変更しない。
 
 | 受入条件 | 確認方法 |
 | --- | --- |

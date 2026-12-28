@@ -28,7 +28,7 @@ bash ha-tools/docker/docker.sh check
 bash ha-tools/docker/docker.sh stop
 ```
 
-`build` はビルド後にサービスも起動します。`stop` は MySQL を含めて停止します。起動済みの MySQL を残してアプリだけを停止する場合は、今回起動したサービス名を指定してください。
+`build` は `--pull` で各 Dockerfile の指定タグに新しいベースイメージがあるか確認し、ビルド後にサービスも起動します。レジストリへの接続が必要です。`stop` は MySQL を含めて停止します。起動済みの MySQL を残してアプリだけを停止する場合は、今回起動したサービス名を指定してください。
 
 ```bash
 docker compose --project-directory . -f ha-tools/docker/docker-compose.yml stop ha-api ha-dashboard ha-root-api ha-root-front ha-track
@@ -36,7 +36,14 @@ docker compose --project-directory . -f ha-tools/docker/docker-compose.yml stop 
 
 ダッシュボード（<http://localhost:8080/login>）は Compose の開発ステージでソースをマウントし、Maven から起動します。ホストでの資材の変更監視は [ha-dashboard の開発手順](../../ha-dashboard/README.md#compose-で起動する) を参照してください。起動中の Maven は共通モジュールの `target` をホストと共有するため、同じ作業ツリーでの `mvn clean verify` と並行して起動しないでください。他の Java サービスはイメージ内のビルド済み JAR を使うため、Java の変更時にイメージを再ビルドします。
 
-管理者画面フロント（<http://localhost:8083>）はCompose起動時に `npm ci` と `npm run dev` を実行します。依存関係を追加・更新するときは、状況に応じて `ha-root-front` で `npm install` または `npm update` を実行します。
+管理者画面フロント（<http://localhost:8083>）はビルド時に `npm ci` を実行し、起動時に `node --run dev` で Nuxt を起動します。ソースの変更はマウントを通じて反映されます。
+
+管理者画面とダッシュボードは Linux 用の依存をイメージに収録し、ホストの `node_modules` は空の tmpfs で隠します。依存を更新するときはホストで npm を使ってください。`package.json` または `package-lock.json` を変更したら、対象のサービスを再ビルドして起動します。
+
+```bash
+docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build --pull ha-root-front
+docker compose --project-directory . -f ha-tools/docker/docker-compose.yml up -d ha-root-front
+```
 
 ## Mavenでのビルド
 
@@ -80,11 +87,11 @@ docker compose --project-directory . -f ha-tools/docker/docker-compose.yml \
 
 ## Flywayの手動実行
 
-通常はJavaサービスの起動時にFlywayがローカルMySQLへマイグレーションを適用します。適用状況の確認や手動実行には `ha-db` のMavenプラグインを使います。Composeの `ha-batch` イメージにはJDK 25とMaven 3.9があり、接続情報は同サービスの設定を利用できます。
+通常はJavaサービスの起動時にFlywayがローカルMySQLへマイグレーションを適用します。適用状況の確認や手動実行には `ha-db` のMavenプラグインを使います。Compose の `ha-batch` は JDK 25 と Maven 3.10 を含む `development` ステージを使い、接続情報は同サービスの設定を利用できます。配布用の最終ステージには JRE 25 と実行用 JAR を配置します。
 
 ```bash
 # WSL2で実行。ha-batchのビルドとローカルMySQLの起動
-docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build ha-batch
+docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build --pull ha-batch
 docker compose --project-directory . -f ha-tools/docker/docker-compose.yml up -d --wait mysql
 docker compose --project-directory . -f ha-tools/docker/docker-compose.yml \
   run --rm --no-deps --entrypoint bash ha-batch
@@ -101,6 +108,15 @@ mvn -f ha-db/pom.xml flyway:info
 
 - マイグレーションを適用する場合は `mvn -f ha-db/pom.xml flyway:migrate` を実行します。
 - 履歴の修復が必要な場合は、原因と対象を特定し、ローカルDBをバックアップした上で `mvn -f ha-db/pom.xml flyway:repair` を実行します。修復はスキーマ履歴を変更します。適用時と同じマイグレーションの配置先を使用し、修復後に `flyway:info` で履歴を確認してください。
+
+## 栄養情報の原本を S3 に配置する
+
+WSL のリポジトリルートで作業する。Compose の `ha-batch` は `SPRING_PROFILES_ACTIVE=local`、`AWS_PROFILE=default` と `~/.aws:/root/.aws:ro` を使用する。[共通設定](../../ha-common/src/main/resources/common-local.yml)の `aws.s3.backet` を確認し、東京リージョンの **local 専用バケット** を使う。起動シェルにはバケット名を渡さない。
+
+1. [承認済みの本表第2章](../../ha-docs/content/03_design/00_共通仕様/食品成分表の取込仕様.md#版と調査資料) を未編集のまま、配置担当者が S3 コンソールで `s3://healthinfo-app-local/foods/import/20261222/20260327-mxt_kagsei-mext-000029402_02.xlsx` に配置する。日付部分は実際の配置日に合わせる。既に配置されている場合は再配置不要。
+2. 配置には対象キーの `s3:PutObject`、[取得](https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html)には対象キーに限定した `s3:ListBucket` と `s3:GetObject` と暗号化に応じて対象鍵の `kms:Decrypt` 等が必要。分析出力には食品の出力キーに限定した `s3:ListBucket`（`s3:prefix` 指定）、`s3:GetObject`、条件付きの `s3:PutObject` が必要。SSE-KMS 使用時は対象鍵の `kms:GenerateDataKey` と `kms:Decrypt` も確認する。実行プロファイルの権限は local の対象に限定する。バージョニングの変更や過去版の検索は不要。保管・GET・転送の料金を確認する。
+3. Docker MySQL に [V1.0.17](../../ha-db/src/main/resources/db/migration/V1.0.17__meal_snapshot.sql) まで適用されたことを確認し、[JobSet](../../ha-batch/README.md#栄養情報jobset-と分析出力) を起動する。シェルに配置日だけを渡す。未配置は正常終了する。再実行もその時点の内容を検証する。
+4. [履歴](../../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#結果と再開)でバケット、キー、SHA-256 と状態を確認する。取込結果は DB とログ、日次 JobSet の分析出力は原本と同じバケットの `s3://healthinfo-app-local/analysis/20261222/` 直下で確認する。[同日分の上書きと再送](../../ha-docs/content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md#出力)も参照する。dev の[定時起動](../../ha-infra/terraform/01_applications/modules/nutrition_events.tf)は dev の設定バケットだけを対象とする。
 
 ## ドキュメントサイト
 

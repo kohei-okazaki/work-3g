@@ -47,13 +47,14 @@
 - 定数には値の意味や用途を記載する。
 - フィールドには保持する情報や役割を記載する。
 - DIによって注入されるフィールドも対象とする。
+- serialVersionUIDはフィールド群の先頭に実装する。（javadocも"serialVersionUID"で良い。）
 
 ### 定数・変数の命名規則
 
 - 定数は大文字のスネークケース（UPPER_SNAKE_CASE）で命名する。
   - 例：`MAX_RETRY_COUNT`、`DEFAULT_TIMEOUT`、`ERROR_MESSAGE`
 - インスタンスフィールド、ローカル変数、メソッドの引数はローワーキャメルケース（lowerCamelCase）で命名する。
-  - 例：`userService`、`userList`、`userId`
+  - 例：`dashboardUserService`、`dashboardUserList`、`seqUserId`（[一般利用者 ID](glossary.md#一般利用者-id)）
 - `final` が付与されたインスタンスフィールド、ローカル変数、メソッドの引数は定数扱いとせず、ローワーキャメルケースで命名する。
 - `static final` が付与されていても、可変オブジェクトなど定数に該当しないフィールドはローワーキャメルケースで命名する。
 - 変数名は用途や役割が明確に伝わる名称とし、不必要な省略や意味の不明確な命名は避ける。

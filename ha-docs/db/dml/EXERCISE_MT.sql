@@ -1,0 +1,15 @@
+INSERT INTO EXERCISE_MT (CATEGORY_CODE, EXERCISE_NAME, BODY_PART, RECORD_TYPE) VALUES
+  ('STRENGTH', 'ベンチプレス（バーベル）', '胸', 'WEIGHTED'),
+  ('STRENGTH', 'ラットプルダウン（マシン）', '背中', 'WEIGHTED'),
+  ('STRENGTH', 'ショルダープレス（バーベル）', '肩', 'WEIGHTED'),
+  ('STRENGTH', 'アームカール（バーベル）', '腕', 'WEIGHTED'),
+  ('STRENGTH', 'クランチ', '腹部', 'BODYWEIGHT'),
+  ('STRENGTH', 'スクワット（バーベル）', '脚', 'WEIGHTED'),
+  ('STRENGTH', 'バーピー', '全身', 'BODYWEIGHT'),
+  ('STRENGTH', '腕立て伏せ', '胸', 'BODYWEIGHT'),
+  ('STRENGTH', '自重スクワット', '脚', 'BODYWEIGHT'),
+  ('CARDIO', 'サイクリング', NULL, 'DISTANCE'),
+  ('WALK', 'ウォーキング', NULL, 'STEPS'),
+  ('RUN', 'ランニング', NULL, 'DISTANCE'),
+  ('STRETCH', 'ストレッチ', NULL, 'TIME'),
+  ('OTHER', 'その他', NULL, 'TIME');

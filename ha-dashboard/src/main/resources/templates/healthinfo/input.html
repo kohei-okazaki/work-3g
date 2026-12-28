@@ -13,6 +13,29 @@
         <p class="ui-note">身長・体重は 1～300 の範囲で、小数も入力できます。</p>
         <div th:replace="~{layout/ui/components :: number('height', #{height}, 'cm', '170.00', false)}"></div>
         <div th:replace="~{layout/ui/components :: number('weight', #{weight}, 'kg', '50.00', false)}"></div>
+        <fieldset class="grid gap-4 border-t border-line pt-4">
+          <legend class="px-1 font-bold">体組成（任意）</legend>
+          <p class="ui-note">小数第3位まで入力できます。測っていない項目は空欄にしてください。</p>
+          <div>
+            <label for="bodyFatPercentage" class="mb-2 block text-sm font-bold">体脂肪率（%）</label>
+            <input type="number" class="ui-input tabular-nums" th:field="*{bodyFatPercentage}" inputmode="decimal"
+                   step="0.001" min="0.001" max="99.999" aria-describedby="bodyFatPercentage-error">
+            <p th:replace="~{layout/ui/components :: error('bodyFatPercentage', ${#fields.hasErrors('bodyFatPercentage')})}"></p>
+          </div>
+          <div>
+            <label for="muscleMass" class="mb-2 block text-sm font-bold">筋肉量（kg）</label>
+            <input type="number" class="ui-input tabular-nums" th:field="*{muscleMass}" inputmode="decimal"
+                   step="0.001" min="0.001" max="999.999" aria-describedby="muscleMass-error">
+            <p th:replace="~{layout/ui/components :: error('muscleMass', ${#fields.hasErrors('muscleMass')})}"></p>
+          </div>
+          <div>
+            <label for="waistCircumference" class="mb-2 block text-sm font-bold">腹囲（cm）</label>
+            <input type="number" class="ui-input tabular-nums" th:field="*{waistCircumference}" inputmode="decimal"
+                   step="0.001" min="0.001" max="999.999" aria-describedby="waistCircumference-error">
+            <p th:replace="~{layout/ui/components :: error('waistCircumference', ${#fields.hasErrors('waistCircumference')})}"></p>
+          </div>
+          <p class="text-danger" role="alert" th:if="${#fields.hasErrors('compositionValid')}" th:errors="*{compositionValid}"></p>
+        </fieldset>
         <div th:replace="~{layout/ui/components :: actions('確 認')}"></div>
       </form>
     </section>

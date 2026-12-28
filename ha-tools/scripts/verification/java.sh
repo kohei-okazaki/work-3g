@@ -33,7 +33,13 @@ else
 fi
 [[ $(locale charmap) == UTF-8 ]] || { echo "UTF-8 locale required" >&2; exit 1; }
 
+if $all; then
+  verification_start ha-api ha-dashboard ha-batch ha-root-api
+elif ! $ci; then
+  verification_start "$@"
+fi
 if $all || $dashboard; then
   run dashboard-audit npm --prefix ha-dashboard run audit
 fi
 run java mvn -B -ntp -f ha-pom/pom.xml "${selection[@]}" clean verify -P local,ci-quality '-Dgroups=!integration'
+verification_finish 0

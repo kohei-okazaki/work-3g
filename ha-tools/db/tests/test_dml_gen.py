@@ -1,5 +1,6 @@
 """DML generation checks using the real SQL template and temporary output files."""
 
+import re
 import sys
 import tempfile
 import unittest
@@ -156,16 +157,27 @@ class DmlGenerationTest(unittest.TestCase):
             for name in dml_gen.utils.get_sheet_names(str(workbook))
             if name not in {dml_gen.const.DDL_SHEET_NAME, "TEMPLATE"}
         ]
-        self.assertEqual(4, len(data_sheets))
+        self.assertNotIn("FOOD_PUBLICATION", data_sheets)
+        seeds = workbook.parent / "dml"
+        self.assertCountEqual(data_sheets, [path.stem for path in seeds.glob("*.sql")])
         for sheet_name in data_sheets:
             with self.subTest(sheet=sheet_name):
                 rows = dml_gen.utils.read_rows(str(workbook), sheet_name)
                 dml_gen.generate(sheet_name, rows)
                 filename = sheet_name.upper() + ".sql"
-                original = REPO_ROOT / "ha-docs" / "db" / "dml" / filename
+                expected = (seeds / filename).read_text(encoding="utf-8")
+                if sheet_name in {"EXERCISE_CATEGORY_MT", "EXERCISE_MT"}:
+                    # 運動マスタの定義書は複数行をまとめた INSERT。生成側と同じ1行ずつの形式で照合する。
+                    header, values = expected.split(" VALUES\n")
+                    prefix = header.replace(", ", ",") + " VALUES "
+                    tuples = re.split(
+                        r"(?<=\)),\s+(?=\()", values.strip().removesuffix(";")
+                    )
+                    expected = "".join(
+                        prefix + value.replace(", ", ",") + ";\n" for value in tuples
+                    )
                 self.assertEqual(
-                    original.read_text(encoding="utf-8"),
-                    (self.output / filename).read_text(encoding="utf-8"),
+                    expected, (self.output / filename).read_text(encoding="utf-8")
                 )
 
 

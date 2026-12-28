@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <footer th:fragment="source(source, calculated)" class="ui-note grid gap-1">
+    <p th:text="${source.citation}"></p>
+    <p>
+      <a th:if="${#strings.startsWith(source.sourceUrl, 'https://')}" class="ui-link"
+         th:href="${source.sourceUrl}" th:text="${source.edition}" rel="noreferrer"></a>
+      <span th:unless="${#strings.startsWith(source.sourceUrl, 'https://')}" th:text="${source.edition}"></span>
+      <span th:text="|更新 ${source.updatedOn}|"></span>
+      <span th:if="${source.correctionDate != null}"
+            th:text="|訂正 ${source.correctionDate}（第${source.correctionNo}回）|"></span>
+    </p>
+    <p th:if="${calculated}">同表をもとに摂取重量から算出</p>
+  </footer>
+  <div th:fragment="problem" class="grid gap-3">
+    <div th:replace="~{layout/ui/components :: alert(${problem}, true)}"></div>
+    <a class="ui-button ui-secondary" th:href="@{/foods(name=${name},draft=${draft},nutrition=${nutrition})}">先頭から再検索</a>
+  </div>
+</body>
+</html>

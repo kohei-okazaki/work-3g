@@ -7,6 +7,15 @@ package jp.co.ha.batch.base;
  */
 public class BatchConfigConst {
 
+    /** JOB名 - 栄養情報取込バッチ */
+    public static final String NUTRITION_IMPORT_JOB_NAME = "nutritionImportBatchJob";
+    /** STEP名 - 食品成分表の取込と公開 */
+    public static final String NUTRITION_IMPORT_STEP_NAME = "nutritionImportStep";
+    /** JOB名 - 栄養情報ファイル連携バッチ */
+    public static final String NUTRITION_EXPORT_JOB_NAME = "nutritionExportBatchJob";
+    /** STEP名 - 公開済みの食品マスタの分析連携 */
+    public static final String NUTRITION_EXPORT_STEP_NAME = "nutritionExportStep";
+
     /** JOB名 - ヘルスチェックバッチ */
     public static final String HEALTH_CHECK_BACTH_JOB_NAME = "healthCheckBatchJob";
     /** STEP名 - 健康管理APIヘルスチェックStep */
@@ -46,6 +55,9 @@ public class BatchConfigConst {
     public static final String DATA_PURGE_BACTH_JOB_NAME = "dataPurgeBatchJob";
     /** STEP名 - データパージバッチ */
     public static final String DATA_PURGE_BACTH_STEP_NAME = "dataPurgeBatchStep";
+
+    /** JOB名 - ECS で日次分析5本を順次実行する親ジョブ */
+    public static final String DAILY_ANALYSIS_JOB_NAME = "dailyAnalysisJobSet";
 
     /** JOB名 - 日次健康情報データ分析連携バッチ */
     public static final String DAILY_HEALTH_INFO_JOB_NAME = "dailyHealthInfoJob";

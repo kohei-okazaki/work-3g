@@ -1,6 +1,6 @@
 # 未使用の MyBatis CRUD の削除
 
-[#1335](https://github.com/kohei-okazaki/work-3g/issues/1335) は [DB 規約](../../../../.agents/guidelines/database.md) に従い、業務と Batch から使用する操作に Mapper を絞る。[共通データ検索仕様](../../03_design/共通データ検索仕様.md) と [バッチ要件](../../01_requirements/03_batch/要件定義書.md) の対象条件を維持する。
+[#1335](https://github.com/kohei-okazaki/work-3g/issues/1335) は [DB 規約](../../../../.agents/guidelines/database.md) に従い、業務と Batch から使用する操作に Mapper を絞る。[共通データ検索仕様](../../03_design/00_共通仕様/共通データ検索仕様.md) と [バッチ要件](../../01_requirements/03_batch/要件定義書.md) の対象条件を維持する。
 
 | 受入条件 | 判定方法 |
 | --- | --- |

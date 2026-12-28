@@ -19,6 +19,11 @@
           <tr><th scope="row" th:text="#{standardWeight}"></th><td th:text="${detail.standardWeight}"></td></tr>
           <tr><th scope="row" th:text="#{healthInfoRegDate}"></th><td th:text="${detail.healthInfoRegDate}"></td></tr>
           <tr><th scope="row" th:text="#{seqBmiRangeMtId}"></th><td th:text="${detail.seqBmiRangeMtId}"></td></tr>
+          <tr><th scope="row">体脂肪率 (%)</th><td th:text="${detail.bodyFatPercentage ?: '未登録'}"></td></tr>
+          <tr><th scope="row">筋肉量 (kg)</th><td th:text="${detail.muscleMass ?: '未登録'}"></td></tr>
+          <tr><th scope="row">腹囲 (cm)</th><td th:text="${detail.waistCircumference ?: '未登録'}"></td></tr>
+          <tr><th scope="row">体脂肪量 (kg)</th><td th:text="${detail.bodyFatMass ?: '未登録'}"></td></tr>
+          <tr><th scope="row">除脂肪体重 (kg)</th><td th:text="${detail.leanBodyMass ?: '未登録'}"></td></tr>
           <tr><th scope="row" th:text="#{overWeightStatus}"></th><td th:text="#{'overWeightStatusMessage.' + ${detail.overWeightStatus}}"></td></tr>
         </tbody>
       </table>

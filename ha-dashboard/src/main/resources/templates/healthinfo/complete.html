@@ -24,6 +24,26 @@
           <dt class="ui-note" th:text="#{bmi}"></dt>
           <dd class="text-xl font-bold tabular-nums"><span th:text="${healthInfo.bmi}"></span></dd>
         </div>
+        <div class="rounded-xl bg-mist p-3">
+          <dt class="ui-note">体脂肪率 (%)</dt>
+          <dd class="text-xl font-bold tabular-nums" th:text="${healthInfo.bodyFatPercentage ?: '未登録'}"></dd>
+        </div>
+        <div class="rounded-xl bg-mist p-3">
+          <dt class="ui-note">筋肉量 (kg)</dt>
+          <dd class="text-xl font-bold tabular-nums" th:text="${healthInfo.muscleMass ?: '未登録'}"></dd>
+        </div>
+        <div class="rounded-xl bg-mist p-3">
+          <dt class="ui-note">腹囲 (cm)</dt>
+          <dd class="text-xl font-bold tabular-nums" th:text="${healthInfo.waistCircumference ?: '未登録'}"></dd>
+        </div>
+        <div class="rounded-xl bg-mist p-3">
+          <dt class="ui-note">体脂肪量 (kg)</dt>
+          <dd class="text-xl font-bold tabular-nums" th:text="${healthInfo.bodyFatMass ?: '未登録'}"></dd>
+        </div>
+        <div class="rounded-xl bg-mist p-3">
+          <dt class="ui-note">除脂肪体重 (kg)</dt>
+          <dd class="text-xl font-bold tabular-nums" th:text="${healthInfo.leanBodyMass ?: '未登録'}"></dd>
+        </div>
       </dl>
       <div th:if="${!isFirstReg}" class="text-center">
         <p th:text="'前回より' + ${diffWeight} + 'kg ' + #{'healthInfoStatus.' + ${resultMessage}}"></p>

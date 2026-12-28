@@ -2,19 +2,19 @@
 
 ## 汎用検索の移行
 
-[検索サービス](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/read/impl/) の呼び出しと [Mapper XML](../../../../ha-db/src/main/resources/jp/co/ha/db/mapper/) を照合した。13テーブルの `selectByExample` 12件、`countByExample` 6件と、結合一覧の `selectAll` 3件が Example を受け取っていた。各検索の未削除条件を SQL に定義する。
+[検索サービス](https://github.com/kohei-okazaki/work-3g/tree/0e116764e0edda1c89d3aa03cecc93a64b523f17/ha-business/src/main/java/jp/co/ha/business/db/crud/read/impl) の呼び出しと [Mapper XML](https://github.com/kohei-okazaki/work-3g/tree/0e116764e0edda1c89d3aa03cecc93a64b523f17/ha-db/src/main/resources/jp/co/ha/db/mapper) を照合した。13テーブルの `selectByExample` 12件、`countByExample` 6件と、結合一覧の `selectAll` 3件が Example を受け取っていた。各検索の未削除条件を SQL に定義する。
 
 | 呼び出し元 | Mapper | 用途別メソッドと条件 |
 | --- | --- | --- |
 | ApiLogSearchServiceImpl | ApiLogMapper | findActive で通信ログ一覧、countActive で全件または ID 指定の件数 |
 | BmiRangeMtSearchServiceImpl、RootRoleMtSearchServiceImpl | BmiRangeMtMapper、RootRoleMtMapper | findActive でキャッシュに格納する有効マスタを取得 |
-| HealthInfoSearchServiceImpl | HealthInfoMapper | findActiveInPeriod は利用者省略可、countActiveInPeriod は利用者必須。findActiveByIdAndUser は両 ID が必須。countActive は指定した ID で絞る。findActiveByUserId、findLatestActiveByUserId、findPreviousActiveByUserId は本人の一覧、最新、指定 ID より前の記録 |
+| HealthInfoSearchServiceImpl | HealthInfoMapper | findActiveInPeriod は利用者省略可、countActiveInPeriod は利用者必須。findActiveByIdAndUser は両 ID が必須。countActive は指定した ID で絞る。findActiveBySeqUserId、findLatestActiveBySeqUserId、findPreviousActiveBySeqUserId は本人の一覧、最新、指定 ID より前の記録 |
 | InquiryManagementSelectServiceImpl | InquiryManagementMapper | countActive は全件または ID 指定。countActiveByStatuses は指定状態の件数。状態配列が null のときは全件、空配列は0件 |
 | InquiryStatusMtSearchServiceImpl、InquiryTypeMtSearchServiceImpl | InquiryStatusMtMapper、InquiryTypeMtMapper | findActive で状態・種別を指定順に取得 |
 | NewsInfoSearchServiceImpl | NewsInfoMapper | findActiveById、findActive、countActive でお知らせの個別検索、一覧、件数 |
 | RootLoginInfoSearchServiceImpl | RootLoginInfoMapper | findActiveById で管理者情報を検索 |
 | RootUserNoteInfoSearchServiceImpl | RootUserNoteInfoMapper | findActiveById でメモを取得。findActiveByLoginId で管理者を指定。countActive は全件または管理者別 |
-| UserHealthGoalSelectServiceImpl | UserHealthGoalMapper | findActiveByUserId で本人の有効目標を1件取得 |
+| UserHealthGoalSelectServiceImpl | UserHealthGoalMapper | findActiveBySeqUserId で本人の有効目標を1件取得 |
 | UserSearchServiceImpl | UserMapper | findActiveById、countActive、findApiUsableById で ID 検索、件数、当日を含むパスワード期限判定。findActiveByMailAddress、countActiveByMailAddress には暗号化した値を渡す |
 | UserRecoveryTokenSearchServiceImpl | UserRecoveryTokenMapper | findActiveByUserAndToken で本人、トークン、発行時刻の下限超過を照合 |
 

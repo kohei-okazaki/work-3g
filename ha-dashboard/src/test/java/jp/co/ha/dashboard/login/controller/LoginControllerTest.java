@@ -7,6 +7,7 @@ import static org.springframework.beans.BeanUtils.*;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,14 +21,16 @@ import org.springframework.ui.ExtendedModelMap;
 
 import jp.co.ha.business.db.crud.HealthInfoSearchService;
 import jp.co.ha.business.db.crud.UserHealthGoalSelectService;
-import jp.co.ha.business.healthinfo.service.impl.HealthInfoCalcServiceImpl;
-import jp.co.ha.business.login.service.impl.LoginOverviewServiceImpl;
+import jp.co.ha.business.healthinfo.service.HealthInfoCalcService;
+import jp.co.ha.business.login.service.LoginOverviewService;
 import jp.co.ha.common.db.SelectOption;
-import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoGraphServiceImpl;
-import jp.co.ha.dashboard.login.service.impl.LoginServiceImpl;
+import jp.co.ha.dashboard.healthinfo.service.HealthInfoGraphService;
+import jp.co.ha.dashboard.login.dto.RecentRecord;
+import jp.co.ha.dashboard.login.service.LoginService;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.UserHealthGoal;
+import jp.co.ha.db.mapper.HealthInfoMapper;
 
 /**
  * TOP画面で本人の測定履歴に応じた比較、登録案内、グラフの表示内容を検証する。
@@ -57,9 +60,11 @@ public class LoginControllerTest {
         healthInfoSearchService = mock(HealthInfoSearchService.class);
         controller =
                 new LoginController(
-                        instantiateClass(getResolvableConstructor(LoginServiceImpl.class),
-                                new LoginOverviewServiceImpl(healthInfoSearchService, goals,
-                        new HealthInfoCalcServiceImpl()), new HealthInfoGraphServiceImpl()));
+                        instantiateClass(getResolvableConstructor(LoginService.class),
+                                instantiateClass(getResolvableConstructor(LoginOverviewService.class),
+                                        healthInfoSearchService, goals, new HealthInfoCalcService(),
+                                        mock(HealthInfoMapper.class)),
+                                new HealthInfoGraphService()));
     }
 
     /** 有効な登録がないときは未登録案内だけを表示し、目標との差分を計算しない。 */
@@ -74,10 +79,39 @@ public class LoginControllerTest {
         assertFalse(model.containsAttribute("latest"));
         assertFalse(model.containsAttribute("goalDiff"));
         assertFalse(model.containsAttribute("status"));
+        assertEquals(List.of(), model.get("recentRecords"));
+    }
+
+    /** 同日の登録を日時順で表示し、5行目の前回比に表示外の6件目を使う。 */
+    @Test
+    void reusesGraphForRecentRecords() {
+        ArrayList<HealthInfo> history = new ArrayList<>();
+        for (String weight : List.of("60.000", "60.004", "60.004", "61.500", "61.200", "61.123")) {
+            var entry = new HealthInfo();
+            entry.setSeqHealthInfoId((long) history.size() + 1);
+            entry.setHealthInfoRegDate(LocalDateTime.of(2026, 1, 1, 12, 30 - history.size()));
+            entry.setWeight(new BigDecimal(weight));
+            entry.setBmi(new BigDecimal("22.215"));
+            history.add(entry);
+        }
+        when(healthInfoSearchService.findBySeqUserId(eq(42L), any())).thenReturn(history);
+        var model = new ExtendedModelMap();
+        controller.top(model, request);
+        verify(healthInfoSearchService).findBySeqUserId(eq(42L), any());
+        assertEquals("60.0", model.get("goalWeightText"));
+        assertEquals("22.2", model.get("bmiText"));
+        assertEquals("—", model.get("standardWeightText"));
+        assertEquals(history.reversed().stream().map(HealthInfo::getWeight).toList(), model.get("weight"));
+        var rows = (List<?>) model.get("recentRecords");
+        assertEquals(5, rows.size());
+        assertEquals("-0.004", ((RecentRecord) rows.getFirst()).change());
+        assertEquals("0.0", ((RecentRecord) rows.get(1)).change());
+        assertEquals("61.2", ((RecentRecord) rows.getLast()).weight());
+        assertEquals("+0.077", ((RecentRecord) rows.getLast()).change());
     }
 
     /**
-     * 直近2件の差を絶対値で表示し、グラフは古い順にする。当日登録済みの案内は不要とする。
+     * 直近2件の差を符号付きで表示し、グラフは古い順にする。当日登録済みの案内は不要とする。
      *
      * @param previousWeight
      *     前回体重
@@ -87,7 +121,7 @@ public class LoginControllerTest {
      *     表示用の体重差
      */
     @ParameterizedTest
-    @CsvSource({ "66.50, 10, 1.5", "65.00, 20, 0", "64.00, 30, 1" })
+    @CsvSource({ "66.50, 10, -1.5", "65.00, 20, 0.0", "64.00, 30, +1.0" })
     void comparesLatestMeasurements(BigDecimal previousWeight, String status, String difference) {
         var previous = new HealthInfo();
         previous.setSeqHealthInfoId(1L);
@@ -106,8 +140,10 @@ public class LoginControllerTest {
 
         assertSame(latest, model.get("latest"));
         assertEquals(new BigDecimal("-5"), model.get("goalDiff"));
-        assertEquals(status, model.get("status"));
-        assertEquals(difference, model.get("diff").toString());
+        var rows = (List<?>) model.get("recentRecords");
+        assertEquals(status, ((RecentRecord) rows.getFirst()).status());
+        assertEquals(difference, ((RecentRecord) rows.getFirst()).change());
+        assertNull(((RecentRecord) rows.getLast()).change());
         assertEquals(List.of(previousWeight, latest.getWeight()), model.get("weight"));
         assertEquals(List.of("2024/02/28 23:59:00", "2024/02/29 00:00:00"), model.get("label"));
         assertFalse(model.containsAttribute("needNotice"));

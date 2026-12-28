@@ -62,7 +62,7 @@ import jp.co.ha.common.web.form.BaseApiResponse;
 public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiResponse> {
 
     /** 外部APIの呼び出しと通信失敗を記録するロガー。 */
-    private static final Logger LOG = LoggerFactory.getLogger(BaseApi.class);
+    private static final Logger logger = LoggerFactory.getLogger(BaseApi.class);
     /** JSON変換と通信ログ出力を共通化した外部APIクライアント。 */
     private final RestClient restClient;
     /** クエリ、本文や例外詳細を通信ログに含めるか。 */
@@ -84,7 +84,7 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
      * @param builder
      *     HTTPクライアントのビルダー
      * @param logPayload
-     *     クエリ・本文・ヘッダー・例外詳細を記録する場合はtrue
+     *     クエリ・本文・例外詳細を記録する場合はtrue
      */
     protected BaseApi(RestClient.Builder builder, boolean logPayload) {
         this.logPayload = logPayload;
@@ -93,6 +93,15 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
             builder.requestInterceptor(new LoggingInterceptor());
         }
         this.restClient = builder.build();
+    }
+
+    /**
+     * 共通の通信アスペクトにも本文の記録可否を伝える。
+     *
+     * @return 本文のログ出力を許可する場合はtrue
+     */
+    public boolean isPayloadLoggingEnabled() {
+        return logPayload;
     }
 
     /**
@@ -112,10 +121,10 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
         try {
 
             URI uri = getUri(connectInfo, request);
-            LOG.info("====> API名=" + getApiName() + ",HttpMethod=" + getHttpMethod()
+            logger.info("====> API名=" + getApiName() + ",HttpMethod=" + getHttpMethod()
                     + ",URL=" + getLogUri(uri));
             if (logPayload) {
-                LOG.infoBean(request);
+                logger.infoBean(request);
             }
 
             HttpMethod method = getHttpMethod();
@@ -152,17 +161,17 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
             String errorMessage = "通信エラーです.";
             bindErrorInfo(response, errorMessage);
             if (logPayload) {
-                LOG.error(errorMessage, e);
+                logger.error(errorMessage, e);
             } else {
-                LOG.error(errorMessage + e.getClass().getSimpleName());
+                logger.error(errorMessage + e.getClass().getSimpleName());
             }
 
         } finally {
 
             if (logPayload) {
-                LOG.infoBean(response);
+                logger.infoBean(response);
             }
-            LOG.info("<==== API名=" + getApiName() + ", HttpStatusCode=" + code);
+            logger.info("<==== API名=" + getApiName() + ", HttpStatusCode=" + code);
             if (code != null) {
                 connectInfo.setHttpStatus(HttpStatus.valueOf(code.value()));
                 connectInfo.setResponseDate(DateTimeUtil.getSysDate());
@@ -250,8 +259,8 @@ public abstract class BaseApi<Rq extends BaseApiRequest, Rs extends BaseApiRespo
     public abstract void bindErrorInfo(Rs response, String errorMessage);
 
     /**
-     * リクエストクラス自身が宣言する項目をクエリパラメータに変換する。
-     * 項目名は {@link JsonProperty} に従い、{@link BaseEnum} はコード値を用いる。
+     * リクエストクラス自身が宣言する項目をクエリパラメータに変換する。<br>
+     * 項目名は {@link JsonProperty} に従い、{@link BaseEnum} はコード値を用いる。<br>
      * nullの項目は省略し、空文字は値として残す。
      *
      * @param request

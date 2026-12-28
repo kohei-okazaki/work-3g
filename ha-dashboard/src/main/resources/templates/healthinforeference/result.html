@@ -24,6 +24,11 @@
               <th scope="col">登録日時</th>
               <th scope="col">身長 (cm)</th>
               <th scope="col">標準体重 (kg)</th>
+              <th scope="col">体脂肪率 (%)</th>
+              <th scope="col">筋肉量 (kg)</th>
+              <th scope="col">腹囲 (cm)</th>
+              <th scope="col">体脂肪量 (kg)</th>
+              <th scope="col">除脂肪体重 (kg)</th>
             </tr>
           </thead>
           <tbody>
@@ -36,6 +41,11 @@
               <td th:text="${result.healthInfoRegDate}"></td>
               <td th:text="${result.height}"></td>
               <td th:text="${result.standardWeight}"></td>
+              <td th:text="${result.bodyFatPercentage ?: '未登録'}"></td>
+              <td th:text="${result.muscleMass ?: '未登録'}"></td>
+              <td th:text="${result.waistCircumference ?: '未登録'}"></td>
+              <td th:text="${result.bodyFatMass ?: '未登録'}"></td>
+              <td th:text="${result.leanBodyMass ?: '未登録'}"></td>
             </tr>
           </tbody>
         </table>

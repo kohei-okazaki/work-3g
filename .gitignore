@@ -43,6 +43,8 @@ __init__.py
 .env
 .nuxt
 .output
+/ha-docs/.data/content/
+/ha-docs/.screenshots/
 **/dist
 **/node_modules
 **/coverage/

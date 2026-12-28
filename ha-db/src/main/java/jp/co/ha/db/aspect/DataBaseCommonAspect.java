@@ -35,7 +35,7 @@ import jp.co.ha.common.util.DateTimeUtil;
 public class DataBaseCommonAspect {
 
     /** マッパーの入出力に含まれるエンティティをデバッグ時に記録するロガー。 */
-    private static final Logger LOG = LoggerFactory.getLogger(DataBaseCommonAspect.class);
+    private static final Logger logger = LoggerFactory.getLogger(DataBaseCommonAspect.class);
 
     /** 暗号化対象としてマークされたフィールドを変換するコンポーネント。 */
     private final EntityCrypter entityCrypter;
@@ -76,7 +76,7 @@ public class DataBaseCommonAspect {
                         }
                     }
                     entityCrypter.encrypt(entity);
-                    LOG.debugBean(entity);
+                    logger.debugBean(entity);
                 }
             }
         } catch (IllegalAccessException | IllegalArgumentException
@@ -113,7 +113,7 @@ public class DataBaseCommonAspect {
                         }
                     }
                     entityCrypter.encrypt(entity);
-                    LOG.debugBean(entity);
+                    logger.debugBean(entity);
                 }
             }
         } catch (IllegalAccessException | IllegalArgumentException
@@ -148,19 +148,19 @@ public class DataBaseCommonAspect {
             for (Object entity : list) {
                 if (isEntity(entity)) {
                     entityCrypter.decrypt(entity);
-                    LOG.debugBean(entity);
+                    logger.debugBean(entity);
                 }
             }
         } else {
             if (isEntity(o)) {
                 entityCrypter.decrypt(o);
-                LOG.debugBean(o);
+                logger.debugBean(o);
             } else if (o instanceof Optional<?>) {
                 if (((Optional<Object>) o).isPresent()
                         && isEntity(((Optional<Object>) o).get())) {
                     Object object = ((Optional<Object>) o).get();
                     entityCrypter.decrypt(object);
-                    LOG.debugBean(object);
+                    logger.debugBean(object);
                 }
             }
         }
@@ -175,7 +175,7 @@ public class DataBaseCommonAspect {
      */
     @Before("@annotation(jp.co.ha.common.db.annotation.Delete)")
     public void delete(JoinPoint jp) {
-        Stream.of(jp.getArgs()).filter(e -> isEntity(e)).forEach(e -> LOG.debugBean(e));
+        Stream.of(jp.getArgs()).filter(e -> isEntity(e)).forEach(e -> logger.debugBean(e));
     }
 
     /**

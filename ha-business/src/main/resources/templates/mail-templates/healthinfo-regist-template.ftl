@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <body>
-  <p>${userId}さん</p>
+  <p>${seqUserId}さん</p>
   <p>以下の健康情報を登録しました。</p>
   <br>
   <table>

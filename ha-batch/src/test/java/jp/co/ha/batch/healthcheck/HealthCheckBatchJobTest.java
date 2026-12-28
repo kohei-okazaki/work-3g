@@ -3,7 +3,6 @@ package jp.co.ha.batch.healthcheck;
 import static jp.co.ha.batch.base.BatchConfigConst.*;
 import static jp.co.ha.batch.healthcheck.BaseHealthCheckApiTasklet.*;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.util.Properties;
@@ -59,10 +58,10 @@ import jp.co.ha.common.web.api.ApiConnectInfo;
 public class HealthCheckBatchJobTest {
 
     /** アプリ API の疎通結果を切り替えるモック */
-    private final ActuatorHealthCheckClient APP_API = mock(
+    private final ActuatorHealthCheckClient appApiClient = mock(
             ActuatorHealthCheckClient.class);
     /** 管理者 API の疎通結果を切り替えるモック */
-    private final ActuatorHealthCheckClient ROOT_API = mock(
+    private final ActuatorHealthCheckClient rootApiClient = mock(
             ActuatorHealthCheckClient.class);
     /** 疎通確認ごとの通信ログ登録を検証するモック */
     private ApiLogComponent apiLogComponent = mock(ApiLogComponent.class);
@@ -73,9 +72,9 @@ public class HealthCheckBatchJobTest {
     /** 異常通知の送信先を固定するための設定取得モック */
     private AwsSystemsManagerComponent ssm = mock(AwsSystemsManagerComponent.class);
     /** 両 API の確認後に起動された終了処理を検証するモック */
-    private final BatchJobListener LISTENER = mock(BatchJobListener.class);
+    private final BatchJobListener jobListener = mock(BatchJobListener.class);
     /** 初回実行と再実行で同じジョブインスタンスを特定するパラメータ */
-    private final JobParameters PARAMETERS = new JobParametersBuilder()
+    private final JobParameters jobParameters = new JobParametersBuilder()
             .addString("run.id", "health-check-test")
             .toJobParameters();
 
@@ -116,9 +115,9 @@ public class HealthCheckBatchJobTest {
                 "https://root.example.test:8082/api/root/",
                 "", false);
         AppApiHealthCheckTasklet appTasklet = new AppApiHealthCheckTasklet(apiLogComponent,
-                properties, APP_API);
+                properties, appApiClient);
         RootApiHealthCheckTasklet rootTasklet = new RootApiHealthCheckTasklet(apiLogComponent,
-                properties, ROOT_API);
+                properties, rootApiClient);
         HealthCheckNotifyTasklet notifyTasklet = new HealthCheckNotifyTasklet(
                 ssm, ses, slack);
 
@@ -135,7 +134,7 @@ public class HealthCheckBatchJobTest {
         Step resultStep = configuration.healthCheckResultStep(repository,
                 transactionManager);
         job = configuration.healthCheckBatchJob(repository, appStep, rootStep, notifyStep,
-                resultStep, LISTENER);
+                resultStep, jobListener);
 
         MapJobRegistry registry = new MapJobRegistry();
         registry.register(job);
@@ -181,7 +180,7 @@ public class HealthCheckBatchJobTest {
             throws Exception {
         stubResults(appFailure, rootFailure);
 
-        JobExecution execution = operator.start(job, PARAMETERS);
+        JobExecution execution = operator.start(job, jobParameters);
 
         assertPersistedStatus(execution, expectedStatus);
         assertEquals(appFailure, execution.getExecutionContext().get(KEY_APP_API_FAILED));
@@ -197,13 +196,13 @@ public class HealthCheckBatchJobTest {
                 WHERE JOB_EXECUTION_ID = ? AND STEP_NAME = ? AND STATUS = 'COMPLETED'
                 """, Integer.class, execution.getId(), HEALTH_CHECK_NOTIFY_STEP_NAME));
 
-        var ordered = inOrder(APP_API, ROOT_API, slack);
-        ordered.verify(APP_API).isUp(argThat(connection -> connection.getUrlSupplier()
+        var ordered = inOrder(appApiClient, rootApiClient, slack);
+        ordered.verify(appApiClient).isUp(argThat(connection -> connection.getUrlSupplier()
                 .get()
                 .equals("https://app.example.test:8081/actuator/health/liveness")));
         ordered.verify(slack).send(ContentType.BATCH,
                 appFailure ? "healthinfo api server down" : "healthinfo api server up");
-        ordered.verify(ROOT_API).isUp(argThat(connection -> connection.getUrlSupplier()
+        ordered.verify(rootApiClient).isUp(argThat(connection -> connection.getUrlSupplier()
                 .get()
                 .equals("https://root.example.test:8082/actuator/health/liveness")));
         ordered.verify(slack).send(ContentType.BATCH,
@@ -212,7 +211,7 @@ public class HealthCheckBatchJobTest {
         verify(ses, times((appFailure ? 1 : 0) + (rootFailure ? 1 : 0)))
                 .sendMail(eq("system@example.test"), anyString(),
                         eq(AwsSesComponent.MailTemplateKey.HEALTHINFO_CHECK_TEMPLATE));
-        verify(LISTENER).afterJob(execution);
+        verify(jobListener).afterJob(execution);
         if (expectedStatus == BatchStatus.FAILED) {
             BusinessException failure = execution.getAllFailureExceptions().stream()
                     .filter(BusinessException.class::isInstance)
@@ -246,7 +245,7 @@ public class HealthCheckBatchJobTest {
     void rechecksAndNotifiesBothApisWhenRestartingFailedJobWithSameParameters()
             throws Exception {
         stubResults(true, true);
-        JobExecution firstExecution = operator.start(job, PARAMETERS);
+        JobExecution firstExecution = operator.start(job, jobParameters);
         assertPersistedStatus(firstExecution, BatchStatus.FAILED);
 
         stubResults(false, false);
@@ -260,8 +259,8 @@ public class HealthCheckBatchJobTest {
                 restartedExecution.getExecutionContext().get(KEY_APP_API_FAILED));
         assertEquals(false,
                 restartedExecution.getExecutionContext().get(KEY_ROOT_API_FAILED));
-        verify(APP_API, times(2)).isUp(any(ApiConnectInfo.class));
-        verify(ROOT_API, times(2)).isUp(any(ApiConnectInfo.class));
+        verify(appApiClient, times(2)).isUp(any(ApiConnectInfo.class));
+        verify(rootApiClient, times(2)).isUp(any(ApiConnectInfo.class));
         verify(slack).send(ContentType.BATCH, "healthinfo api server down");
         verify(slack).send(ContentType.BATCH, "healthinfo api server up");
         verify(slack).send(ContentType.BATCH, "root api server down");
@@ -281,7 +280,7 @@ public class HealthCheckBatchJobTest {
         doThrow(outage).doNothing().when(slack).send(ContentType.BATCH,
                 "root api server up");
 
-        JobExecution firstExecution = operator.start(job, PARAMETERS);
+        JobExecution firstExecution = operator.start(job, jobParameters);
 
         assertPersistedStatus(firstExecution, BatchStatus.FAILED);
         assertEquals(1, jdbc.queryForObject("""
@@ -313,7 +312,7 @@ public class HealthCheckBatchJobTest {
         doThrow(new IllegalStateException("通信ログの登録失敗"))
                 .doNothing().when(apiLogComponent).registQueue(isNull());
 
-        JobExecution execution = operator.start(job, PARAMETERS);
+        JobExecution execution = operator.start(job, jobParameters);
 
         assertPersistedStatus(execution, BatchStatus.FAILED);
         // Batch 6.0.6のStepState/JobFlowExecutorは失敗後に次のStepへ進むと
@@ -323,7 +322,7 @@ public class HealthCheckBatchJobTest {
         assertStepStatus(execution, HEALTH_CHECK_ROOT_API_STEP_NAME,
                 BatchStatus.COMPLETED);
         assertStepStatus(execution, HEALTH_CHECK_RESULT_STEP_NAME, BatchStatus.FAILED);
-        verify(ROOT_API).isUp(any(ApiConnectInfo.class));
+        verify(rootApiClient).isUp(any(ApiConnectInfo.class));
         verify(slack).send(ContentType.BATCH, "healthinfo api server up");
         verify(slack).send(ContentType.BATCH, "root api server up");
     }
@@ -341,7 +340,7 @@ public class HealthCheckBatchJobTest {
     void treatsMissingOrMalformedCheckResultAsFailure(boolean appResultInvalid,
             boolean malformed) {
         JobExecution execution = new JobExecution(1L,
-                new JobInstance(1L, "healthCheckBatchJob"), PARAMETERS);
+                new JobInstance(1L, "healthCheckBatchJob"), jobParameters);
         var context = execution.getExecutionContext();
         context.put(appResultInvalid ? KEY_ROOT_API_FAILED : KEY_APP_API_FAILED,
                 Boolean.FALSE);
@@ -371,8 +370,8 @@ public class HealthCheckBatchJobTest {
      *     管理者 API で失敗応答を返すかどうか
      */
     private void stubResults(boolean appFailure, boolean rootFailure) {
-        when(APP_API.isUp(any(ApiConnectInfo.class))).thenReturn(!appFailure);
-        when(ROOT_API.isUp(any(ApiConnectInfo.class))).thenReturn(!rootFailure);
+        when(appApiClient.isUp(any(ApiConnectInfo.class))).thenReturn(!appFailure);
+        when(rootApiClient.isUp(any(ApiConnectInfo.class))).thenReturn(!rootFailure);
     }
 
     /**

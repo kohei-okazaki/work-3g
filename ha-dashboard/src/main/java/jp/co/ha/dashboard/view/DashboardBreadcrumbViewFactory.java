@@ -11,6 +11,29 @@ import jp.co.ha.common.web.view.BreadcrumbView.Breadcrumb;
 public class DashboardBreadcrumbViewFactory {
 
     /**
+     * 運動の各画面から履歴へ戻れる階層を作る。
+     *
+     * @param title
+     *     現在の画面名
+     * @return 運動管理のパンくず
+     */
+    public static BreadcrumbView getWorkout(String title) {
+        var view = getTop(false);
+        var history = new Breadcrumb();
+        history.setViewName("運動履歴");
+        history.setUrl("/workouts");
+        history.setCurrent("運動履歴".equals(title));
+        view.addBreadcrumb(history);
+        if (!"運動履歴".equals(title)) {
+            var current = new Breadcrumb();
+            current.setViewName(title);
+            current.setCurrent(true);
+            view.addBreadcrumb(current);
+        }
+        return view;
+    }
+
+    /**
      * プライベートコンストラクタ
      */
     private DashboardBreadcrumbViewFactory() {
@@ -111,14 +134,14 @@ public class DashboardBreadcrumbViewFactory {
      *
      * @return パンくずリスト情報View
      */
-    public static BreadcrumbView getAccountSetting() {
+    public static BreadcrumbView getDashboardUserSetting() {
         BreadcrumbView view = getTop(false);
 
-        Breadcrumb accountSetting = new Breadcrumb();
-        accountSetting.setViewName("ユーザ設定");
-        accountSetting.setUrl("/accountsetting/input");
-        accountSetting.setCurrent(true);
-        view.addBreadcrumb(accountSetting);
+        Breadcrumb dashboardUserSetting = new Breadcrumb();
+        dashboardUserSetting.setViewName("ユーザ設定");
+        dashboardUserSetting.setUrl("/accountsetting/input");
+        dashboardUserSetting.setCurrent(true);
+        view.addBreadcrumb(dashboardUserSetting);
 
         return view;
     }
@@ -128,14 +151,14 @@ public class DashboardBreadcrumbViewFactory {
      *
      * @return パンくずリスト情報View
      */
-    public static BreadcrumbView getAccountRegist() {
+    public static BreadcrumbView getDashboardUserRegist() {
         BreadcrumbView view = new BreadcrumbView();
 
-        Breadcrumb accountRegist = new Breadcrumb();
-        accountRegist.setViewName("ユーザ作成");
-        accountRegist.setUrl("/accountregist/input");
-        accountRegist.setCurrent(true);
-        view.addBreadcrumb(accountRegist);
+        Breadcrumb dashboardUserRegist = new Breadcrumb();
+        dashboardUserRegist.setViewName("ユーザ作成");
+        dashboardUserRegist.setUrl("/accountregist/input");
+        dashboardUserRegist.setCurrent(true);
+        view.addBreadcrumb(dashboardUserRegist);
 
         return view;
     }
@@ -145,14 +168,14 @@ public class DashboardBreadcrumbViewFactory {
      *
      * @return パンくずリスト情報View
      */
-    public static BreadcrumbView getAccountRecovery() {
+    public static BreadcrumbView getDashboardUserRecovery() {
         BreadcrumbView view = new BreadcrumbView();
 
-        Breadcrumb accountRecovery = new Breadcrumb();
-        accountRecovery.setViewName("ユーザ回復");
-        accountRecovery.setUrl("/accountrecovery/index");
-        accountRecovery.setCurrent(true);
-        view.addBreadcrumb(accountRecovery);
+        Breadcrumb dashboardUserRecovery = new Breadcrumb();
+        dashboardUserRecovery.setViewName("ユーザ回復");
+        dashboardUserRecovery.setUrl("/accountrecovery/index");
+        dashboardUserRecovery.setCurrent(true);
+        view.addBreadcrumb(dashboardUserRecovery);
 
         return view;
     }
@@ -242,4 +265,73 @@ public class DashboardBreadcrumbViewFactory {
         return view;
     }
 
+
+    /**
+     * 食品検索と詳細の階層を作る。
+     *
+     * @param detail
+     *     詳細画面ならtrue
+     * @return 食品照会のパンくず
+     */
+    public static BreadcrumbView getFood(boolean detail) {
+        var view = getTop(false);
+        var search = new Breadcrumb();
+        search.setViewName("食品検索");
+        search.setUrl("/foods");
+        search.setCurrent(!detail);
+        view.addBreadcrumb(search);
+        if (detail) {
+            var current = new Breadcrumb();
+            current.setViewName("食品詳細");
+            current.setCurrent(true);
+            view.addBreadcrumb(current);
+        }
+        return view;
+    }
+
+    /**
+     * 履歴から食事の入力へ進む階層を作る。
+     *
+     * @param input
+     *     入力画面ならtrue
+     * @return 食事のパンくず
+     */
+    public static BreadcrumbView getMeal(boolean input) {
+        var view = getTop(false);
+        var history = new Breadcrumb();
+        history.setViewName("食事履歴");
+        history.setUrl("/meals");
+        history.setCurrent(!input);
+        view.addBreadcrumb(history);
+        if (input) {
+            var current = new Breadcrumb();
+            current.setViewName("食事登録");
+            current.setCurrent(true);
+            view.addBreadcrumb(current);
+        }
+        return view;
+    }
+
+    /**
+     * 栄養管理から本人の目標設定へ進む階層を作る。
+     *
+     * @param goals
+     *     目標設定画面ならtrue
+     * @return 栄養管理のパンくず
+     */
+    public static BreadcrumbView getNutrition(boolean goals) {
+        var view = getTop(false);
+        var dashboard = new Breadcrumb();
+        dashboard.setViewName("栄養管理");
+        dashboard.setUrl("/nutrition");
+        dashboard.setCurrent(!goals);
+        view.addBreadcrumb(dashboard);
+        if (goals) {
+            var current = new Breadcrumb();
+            current.setViewName("栄養摂取目標設定");
+            current.setCurrent(true);
+            view.addBreadcrumb(current);
+        }
+        return view;
+    }
 }

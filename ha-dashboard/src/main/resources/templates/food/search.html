@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>食品検索</title></head>
+<body>
+  <main>
+    <div class="mx-auto grid w-full min-w-0 max-w-3xl gap-5" th:with="nutrition=${origin?.value()}">
+      <h1 class="text-2xl font-bold">食品検索</h1>
+      <a th:if="${origin != null}" class="ui-link inline-flex min-h-11 items-center justify-self-start"
+         th:href="${origin.path()}">栄養管理へ戻る</a>
+      <a th:if="${draft != null}" class="ui-link" th:href="@{/meals/input(draft=${draft})}">食事の入力に戻る</a>
+      <th:block th:if="${problem != null}">
+        <div th:replace="~{food/common :: problem}"></div>
+      </th:block>
+      <form method="get" th:action="@{/foods}" class="ui-panel grid gap-4">
+        <input th:if="${draft != null}" type="hidden" name="draft" th:value="${draft}">
+        <input th:if="${origin != null}" type="hidden" name="nutrition" th:value="${nutrition}">
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="grid min-w-0 gap-1 font-bold">食品名
+            <input type="search" name="name" class="ui-input font-normal" maxlength="100" th:value="${name}"
+                   placeholder="例　ごはん">
+          </label>
+          <label class="grid min-w-0 gap-1 font-bold">食品群
+            <select name="category_code" class="ui-input font-normal">
+              <option value="">すべての食品群</option>
+              <th:block th:if="${result != null}">
+                <option th:each="group : ${result.catalog.categories}" th:value="${group.categoryCode}"
+                        th:selected="${category == group.categoryCode}" th:text="${group.categoryName}"></option>
+              </th:block>
+            </select>
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <a class="ui-button ui-secondary" th:href="@{/foods(draft=${draft},nutrition=${nutrition})}">クリア</a>
+          <button th:replace="~{layout/ui/components :: submit('submit', '検索')}"></button>
+        </div>
+      </form>
+      <th:block th:if="${result != null}">
+        <p class="ui-note" th:if="${result.items.isEmpty()}">該当する食品はありません。検索条件を変更してください。</p>
+        <ol class="grid gap-4 sm:grid-cols-2">
+          <li class="ui-panel grid min-w-0 gap-3" th:each="item : ${result.items}" th:with="food=${item.food}">
+            <div>
+              <p class="ui-note" th:text="|${food.foodNo} ・ ${food.categoryName}|"></p>
+              <h2 class="text-lg font-bold">
+                <a class="ui-link inline-flex min-h-12 flex-wrap items-center gap-2"
+                   th:href="@{/foods/{no}(no=${food.foodNo},name=${name},category_code=${category},page=${result.page},draft=${draft},nutrition=${nutrition})}">
+                  <span th:text="${food.foodName}"></span>
+                  <span class="text-sm" th:text="${food.cookingState} ?: '調理状態の記載なし'"></span>
+                </a>
+              </h2>
+              <p class="ui-note" th:text="|可食部 ${food.baseWeightG.stripTrailingZeros().toPlainString()} g 当たり|"></p>
+            </div>
+            <dl class="grid gap-1 text-sm">
+              <div th:each="n : ${item.nutrients}" class="flex flex-wrap justify-between gap-x-2">
+                <dt th:text="${n.value == null} ? |${n.name}（${n.unit}）| : ${n.name}"></dt>
+                <dd class="font-bold tabular-nums" th:text="${n.display()}"></dd>
+              </div>
+            </dl>
+          </li>
+        </ol>
+        <footer th:replace="~{food/common :: source(${source}, false)}"></footer>
+        <nav aria-label="食品検索のページ" class="flex flex-wrap items-center justify-between gap-2">
+          <a class="ui-nav" th:if="${result.page > 0}"
+             th:href="@{/foods(name=${name},category_code=${category},page=${result.page - 1},draft=${draft},nutrition=${nutrition})}">前のページ</a>
+          <span class="ui-note" th:text="|${result.page + 1L} ページ|"></span>
+          <a class="ui-nav" th:if="${result.hasNext}"
+             th:href="@{/foods(name=${name},category_code=${category},page=${result.page + 1},draft=${draft},nutrition=${nutrition})}">次のページ</a>
+        </nav>
+      </th:block>
+    </div>
+  </main>
+</body>
+</html>

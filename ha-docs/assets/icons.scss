@@ -1,0 +1,24 @@
+@use "sass:string";
+@use "@mdi/font/scss/variables" as mdi;
+
+// Vuetify の MDI 名をすべて保持し、対象ブラウザが使用する WOFF2 だけを配信する。
+@font-face {
+  font-family: mdi.$mdi-font-name;
+  src: url("@mdi/font/fonts/materialdesignicons-webfont.woff2") format("woff2");
+  font-display: block;
+}
+
+.mdi::before, .mdi-set {
+  display: inline-block;
+  font-family: mdi.$mdi-font-name;
+  font-weight: normal;
+  font-style: normal;
+  line-height: inherit;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@each $name, $code in mdi.$mdi-icons {
+  .mdi-#{$name}::before { content: string.unquote('"\\#{$code}"'); }
+}
+.mdi-blank::before { visibility: hidden; }

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>食事履歴</title></head>
+<body>
+  <main>
+    <div class="mx-auto grid w-full min-w-0 max-w-3xl gap-5" th:with="nutrition=${origin?.value()}">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-2xl font-bold">食事履歴</h1>
+        <div class="flex flex-wrap gap-2">
+          <a class="ui-button ui-secondary" th:href="${origin != null} ? ${origin.path()} : @{/nutrition(date=${from})}">栄養管理へ</a>
+          <a class="ui-button ui-primary" th:href="@{/meals/input(date=${from},nutrition=${nutrition})}">食事を記録</a>
+        </div>
+      </div>
+      <th:block th:replace="~{meal/common :: messages}"></th:block>
+      <form method="get" th:action="@{/meals}" class="ui-panel grid min-w-0 gap-4">
+        <input th:if="${origin != null}" type="hidden" name="nutrition" th:value="${nutrition}">
+        <div class="grid min-w-0 gap-3 sm:grid-cols-3">
+          <label class="grid min-w-0 gap-1 text-sm font-bold">開始日
+            <input type="date" name="from" required min="1001-01-01" th:max="${today}" th:value="${from}" class="ui-input">
+          </label>
+          <label class="grid min-w-0 gap-1 text-sm font-bold">終了日
+            <input type="date" name="to" required min="1001-01-01" th:max="${today}" th:value="${to}" class="ui-input">
+          </label>
+          <label class="grid min-w-0 gap-1 text-sm font-bold">食事区分
+            <select name="type" class="ui-input">
+              <option value="">すべて</option>
+              <option th:each="key : ${typeOrder}" th:value="${key}" th:selected="${type == key}" th:text="${types[key]}"></option>
+            </select>
+          </label>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="ui-note">開始日と終了日を含めて366日まで</span>
+          <button class="ui-button ui-secondary" type="submit">絞り込む</button>
+        </div>
+      </form>
+      <th:block th:if="${history != null}">
+        <section class="ui-panel grid justify-items-center gap-3 py-8" th:if="${history.items.isEmpty()}">
+          <h2 class="text-lg font-bold">この期間の食事はありません</h2>
+          <p class="ui-note">「食事を記録」から食べた食品と重量を追加できます。</p>
+        </section>
+        <article class="ui-panel grid min-w-0 gap-4" th:each="meal : ${history.items}">
+          <h2 class="flex flex-wrap items-center gap-3 text-xl font-bold">
+            <time th:text="${meal.date}"></time>
+            <span class="rounded-xl bg-mist px-3 py-1 text-base text-deep" th:text="${types[meal.mealType]}"></span>
+          </h2>
+          <ul class="grid gap-2">
+            <li class="flex flex-wrap justify-between gap-2" th:each="item : ${meal.items}">
+              <span th:text="${item.food.foodName}"></span>
+              <span class="tabular-nums" th:text="|${item.weightG} g|"></span>
+            </li>
+          </ul>
+          <details>
+            <summary class="min-h-11 cursor-pointer py-2 font-bold text-brand">明細とメモを見る</summary>
+            <p th:if="${meal.memo != null}" class="whitespace-pre-wrap break-all rounded-xl bg-mist p-3" th:text="${meal.memo}"></p>
+            <section th:each="item : ${meal.items}" class="grid gap-1 border-b border-line py-3">
+              <h3 class="font-bold" th:text="|${item.food.foodName}　${item.weightG} g|"></h3>
+              <p class="ui-note" th:text="|${item.food.cookingState ?: '調理状態の記載なし'}|"></p>
+              <details th:replace="~{meal/common :: values(${item})}"></details>
+            </section>
+          </details>
+          <div th:replace="~{meal/common :: nutrition(${meal})}"></div>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <a class="ui-button ui-secondary"
+               th:href="@{/meals/input(edit=${meal.mealId},from=${from},to=${to},type=${type},page=${history.page},nutrition=${nutrition})}">編集する</a>
+            <a class="ui-button ui-primary" th:href="@{/meals/input(reuse=${meal.mealId},nutrition=${nutrition})}">再利用する</a>
+          </div>
+          <details>
+            <summary class="min-h-11 cursor-pointer py-2 text-danger">食事を削除</summary>
+            <form method="post" th:action="@{/meals/delete}" class="grid gap-3">
+              <input type="hidden" name="multiSubmitToken" th:value="${multiSubmitToken}">
+              <input th:if="${origin != null}" type="hidden" name="nutrition" th:value="${nutrition}">
+              <input type="hidden" name="mealId" th:value="${meal.mealId}">
+              <input type="hidden" name="revision" th:value="${meal.revision}">
+              <input type="hidden" name="from" th:value="${from}">
+              <input type="hidden" name="to" th:value="${to}">
+              <input type="hidden" name="type" th:value="${type}">
+              <input type="hidden" name="page" th:value="${history.page}">
+              <p th:text="|${meal.date} の${types[meal.mealType]}を削除します。|"></p>
+              <ul><li th:each="item : ${meal.items}" th:text="${item.food.foodName}"></li></ul>
+              <button type="submit" class="ui-button ui-secondary text-danger">削除を確定</button>
+            </form>
+          </details>
+        </article>
+        <nav aria-label="食事履歴のページ" class="flex flex-wrap items-center justify-between gap-2">
+          <a class="ui-nav" th:if="${history.page > 0}"
+             th:href="@{/meals(from=${from},to=${to},type=${type},page=${history.page - 1},nutrition=${nutrition})}">前のページ</a>
+          <span class="ui-note" th:text="|${history.page + 1L} ページ|"></span>
+          <a class="ui-nav" th:if="${history.hasNext}"
+             th:href="@{/meals(from=${from},to=${to},type=${type},page=${history.page + 1},nutrition=${nutrition})}">次のページ</a>
+        </nav>
+      </th:block>
+    </div>
+  </main>
+</body>
+</html>

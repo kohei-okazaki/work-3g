@@ -30,24 +30,25 @@ test("100ピクセルを超えると先頭に戻るボタンを表示し、ク�
   expect(button.element.style.display).toBe("none");
 });
 
-test("保存済みのテーマを表示し、スイッチ操作でテーマとアイコンを切り替えて保存する", async () => {
+test("保存済みのテーマを表示し、ボタン操作でテーマとアイコンを切り替えて保存する", async () => {
   const { $isDarkTheme, $setDarkTheme } = useNuxtApp();
   const previousTheme = $isDarkTheme();
   $setDarkTheme(true);
 
   try {
     const wrapper = await mountSuspended(AppTheme, { route: false });
-    const toggle = wrapper.get('input[type="checkbox"]');
-    expect(toggle.element.checked).toBe(true);
-    expect(wrapper.find(".mdi-weather-night").exists()).toBe(true);
-
-    await toggle.setValue(false);
+    const toggle = wrapper.get("button");
+    expect(toggle.attributes("aria-label")).toBe("ライトモードに切り替え");
     expect(wrapper.find(".mdi-weather-sunny").exists()).toBe(true);
+
+    await toggle.trigger("click");
+    expect(toggle.attributes("aria-label")).toBe("ダークモードに切り替え");
+    expect(wrapper.find(".mdi-weather-night").exists()).toBe(true);
     expect($isDarkTheme()).toBe(false);
     expect(localStorage.getItem("themeDark")).toBe("false");
 
-    await toggle.setValue(true);
-    expect(wrapper.find(".mdi-weather-night").exists()).toBe(true);
+    await toggle.trigger("click");
+    expect(wrapper.find(".mdi-weather-sunny").exists()).toBe(true);
     expect($isDarkTheme()).toBe(true);
     expect(localStorage.getItem("themeDark")).toBe("true");
   } finally {

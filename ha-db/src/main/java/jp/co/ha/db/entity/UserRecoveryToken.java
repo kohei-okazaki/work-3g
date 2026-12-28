@@ -14,7 +14,10 @@ import jp.co.ha.common.log.annotation.Ignore;
 @Entity
 public class UserRecoveryToken implements Serializable {
 
-    /** アカウント回復トークン情報ID。 */
+    /** 直列化形式の互換性を判定する識別子。 */
+    @Ignore
+    private static final long serialVersionUID = 1L;
+    /** 利用者回復トークン情報ID。 */
     private Long seqUserRecoveryTokenId;
     /** ユーザID。 */
     private Long seqUserId;
@@ -28,24 +31,21 @@ public class UserRecoveryToken implements Serializable {
     private LocalDateTime regDate;
     /** 更新日時。 */
     private LocalDateTime updateDate;
-    /** 直列化形式の互換性を判定する識別子。 */
-    @Ignore
-    private static final long serialVersionUID = 1L;
 
     /**
-     * アカウント回復トークン情報IDを返す。
+     * 利用者回復トークン情報IDを返す。
      *
-     * @return アカウント回復トークン情報ID
+     * @return 利用者回復トークン情報ID
      */
     public Long getSeqUserRecoveryTokenId() {
         return seqUserRecoveryTokenId;
     }
 
     /**
-     * アカウント回復トークン情報IDを設定する。
+     * 利用者回復トークン情報IDを設定する。
      *
      * @param seqUserRecoveryTokenId
-     *     アカウント回復トークン情報ID
+     *     利用者回復トークン情報ID
      */
     public void setSeqUserRecoveryTokenId(Long seqUserRecoveryTokenId) {
         this.seqUserRecoveryTokenId = seqUserRecoveryTokenId;

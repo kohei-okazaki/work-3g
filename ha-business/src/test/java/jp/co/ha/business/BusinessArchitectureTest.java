@@ -5,8 +5,10 @@ import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.stereotype.Service;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 
@@ -23,23 +25,21 @@ public class BusinessArchitectureTest {
             .importPackages("jp.co.ha");
 
     /**
-     * Service の契約と実装を機能別に配置する。
+     * 機能別の具象 Service の配置と Bean 登録を双方向に検査する。
      */
     @Test
     void placesServicesByFeature() {
         classes().that().resideInAPackage("jp.co.ha.business..")
-                .and().haveSimpleNameEndingWith("Service").and().areInterfaces()
+                .and().haveNameMatching(".*Service(Impl)?")
                 .should().resideInAnyPackage("jp.co.ha.business.*.service",
                         "jp.co.ha.business.db.crud")
+                .andShould().notBeInterfaces()
+                .andShould().notHaveModifier(JavaModifier.ABSTRACT)
+                .andShould().beAnnotatedWith(Service.class)
                 .check(CLASSES);
         classes().that().resideInAPackage("jp.co.ha.business..")
-                .and().haveSimpleNameEndingWith("ServiceImpl")
-                .should().resideInAnyPackage("jp.co.ha.business.*.service.impl",
-                        "jp.co.ha.business.db.crud.impl")
-                .check(CLASSES);
-        classes().that().resideInAPackage("jp.co.ha.business..")
-                .and().areAnnotatedWith(org.springframework.stereotype.Service.class)
-                .should().haveSimpleNameEndingWith("ServiceImpl").check(CLASSES);
+                .and().areAnnotatedWith(Service.class)
+                .should().haveSimpleNameEndingWith("Service").check(CLASSES);
     }
 
     /**

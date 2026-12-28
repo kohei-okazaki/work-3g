@@ -4,7 +4,7 @@
 
 ## レビュー後の対応
 
-下記は `2a2de195c` 以降の変更。各アプリの `controller.XXXController` に対し、同じ機能に `service.XXXService` と `service.impl.XXXServiceImpl` を置く。`ApiController` に対応する契約は `ApiService` となる。業務層への委譲先は [DI 設計](../../03_design/Springの依存性注入.md) を参照する。
+下記は `2a2de195c` 以降の変更。各アプリの `controller.XXXController` に対し、同じ機能に `service.XXXService` と `service.impl.XXXServiceImpl` を置く。`ApiController` に対応する契約は `ApiService` となる。業務層への委譲先は [DI 設計](../../03_design/00_共通仕様/Springの依存性注入.md) を参照する。
 
 | 対象 | 変更内容 |
 | --- | --- |
@@ -28,17 +28,20 @@
 | `RootUserNoteInfoCreateService`、`RootUserNoteInfoUpdateService` | [RootUserNoteInfoWriteService](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/RootUserNoteInfoWriteService.java) |
 | `RootUserRoleDetailMtCreateService`、`RootUserRoleDetailMtDeleteService` | [RootUserRoleDetailMtWriteService](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/RootUserRoleDetailMtWriteService.java) |
 | `UserHealthGoalCreateService`、`UserHealthGoalUpdateService` | [UserHealthGoalWriteService](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/UserHealthGoalWriteService.java) |
-| `UserRecoveryTokenCreateService`、`UserRecoveryTokenSearchService` | [UserRecoveryTokenService](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/UserRecoveryTokenService.java) |
-| `UserCreateService`、`UserUpdateService` | [UserWriteService](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/UserWriteService.java) |
+| `UserRecoveryTokenCreateService`、`UserRecoveryTokenSearchService` | `UserRecoveryTokenService` に統合した後、[#1390](https://github.com/kohei-okazaki/work-3g/issues/1390) で旧方式のサービスを削除した。 |
+| `UserCreateService`、`UserUpdateService` | [DashboardUserInfoWriteService](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/DashboardUserInfoWriteService.java) |
 
 ## 移動・改名した型
 
 左側のパッケージから右側へ移動した。型名も変わった場合だけ新しい名前を併記した。複数の旧型が同じ型になった行は上記の統合に含む。
 
+`BaseAppApiController` と `BaseAppApiService`、共通 Controller のテストは、当初 `api.healthinfo` 配下に移した。この3クラスについては [#1411](https://github.com/kohei-okazaki/work-3g/issues/1411) で共通化した後の配置を示す。
+
 | 区分 | 変更前 | 変更後 | 型名 |
 | --- | --- | --- | --- |
-| 本体 | `business.api.healthinfoapp.controller` | `api.healthinfo.controller` | `BaseAppApiController` |
-| 本体 | `business.api.healthinfoapp.service` | `api.healthinfo.service` | `BaseAppApiService`、`HealthInfoReferenceService`、`HealthInfoRegistService` |
+| 本体 | `business.api.healthinfoapp.controller` | `api.common` | `BaseAppApiController` |
+| 本体 | `business.api.healthinfoapp.service` | `api.common` | `BaseAppApiService` |
+| 本体 | `business.api.healthinfoapp.service` | `api.healthinfo.service` | `HealthInfoReferenceService`、`HealthInfoRegistService` |
 | 本体 | `business.api.healthinfoapp.service` | `business.healthinfo.service.impl` | `CommonService → HealthApiAccessServiceImpl` |
 | 本体 | `business.api.healthinfoapp.service.impl` | `api.healthinfo.service.impl` | `HealthInfoReferenceServiceImpl`、`HealthInfoRegistServiceImpl` |
 | 本体 | `business.component` | `business.breathingcapacity.service.impl` | `BreathingCapacityApiComponent → BreathingCapacityCalculationServiceImpl` |
@@ -99,7 +102,7 @@
 | 本体 | `root.contents.job.service` | `root.contents.job.service.impl` | `JobServiceImpl` |
 | 本体 | `root.contents.news.service` | `root.contents.news.service.impl` | `NewsServiceImpl` |
 | 本体 | `root.type` | `business.user.type` | `RootRoleType` |
-| テスト | `business.api.healthinfoapp.controller` | `api.healthinfo.controller` | `BaseAppApiControllerTest` |
+| テスト | `business.api.healthinfoapp.controller` | `api.common` | `BaseAppApiControllerTest` |
 | テスト | `business.api.healthinfoapp.service` | `api.healthinfo.service.impl` | `CommonServiceTest` |
 | テスト | `business.api.healthinfoapp.service.impl` | `api.healthinfo.service.impl` | `HealthInfoAppServicesTest` |
 | テスト | `business.component` | `business.inquiry.service.impl` | `InquiryComponentTest → InquiryManagementServiceImplTest` |

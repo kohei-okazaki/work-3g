@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.NutritionGoalMapper">
+
+  <resultMap id="NutritionGoalMap" type="jp.co.ha.db.entity.NutritionGoal">
+    <constructor>
+      <idArg column="SEQ_USER_ID" javaType="_long" />
+      <idArg column="EFFECTIVE_FROM" javaType="java.time.LocalDate" />
+      <arg column="ENERGY_KCAL" javaType="java.math.BigDecimal" />
+      <arg column="PROTEIN_G" javaType="java.math.BigDecimal" />
+      <arg column="FAT_G" javaType="java.math.BigDecimal" />
+      <arg column="CARBOHYDRATE_G" javaType="java.math.BigDecimal" />
+    </constructor>
+  </resultMap>
+
+  <select id="findEffective" resultMap="NutritionGoalMap">
+    SELECT
+      SEQ_USER_ID,
+      EFFECTIVE_FROM,
+      ENERGY_KCAL,
+      PROTEIN_G,
+      FAT_G,
+      CARBOHYDRATE_G
+    FROM
+      NUTRITION_GOAL
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+      AND EFFECTIVE_FROM &lt;= #{to}
+      AND EFFECTIVE_FROM >= COALESCE((
+        SELECT
+          MAX(EFFECTIVE_FROM)
+        FROM
+          NUTRITION_GOAL
+        WHERE
+          SEQ_USER_ID = #{seqUserId}
+          AND EFFECTIVE_FROM &lt;= #{from}
+      ), #{from})
+    ORDER BY
+      EFFECTIVE_FROM ASC
+  </select>
+
+  <insert id="save">
+    INSERT INTO NUTRITION_GOAL (
+      SEQ_USER_ID,
+      EFFECTIVE_FROM,
+      ENERGY_KCAL,
+      PROTEIN_G,
+      FAT_G,
+      CARBOHYDRATE_G
+    )
+    VALUES (
+      #{seqUserId},
+      #{effectiveFrom},
+      #{energyKcal},
+      #{proteinG},
+      #{fatG},
+      #{carbohydrateG}
+    ) AS INPUT
+    ON DUPLICATE KEY UPDATE
+      ENERGY_KCAL = INPUT.ENERGY_KCAL,
+      PROTEIN_G = INPUT.PROTEIN_G,
+      FAT_G = INPUT.FAT_G,
+      CARBOHYDRATE_G = INPUT.CARBOHYDRATE_G,
+      UPDATE_DATE = CURRENT_TIMESTAMP(6)
+  </insert>
+
+</mapper>

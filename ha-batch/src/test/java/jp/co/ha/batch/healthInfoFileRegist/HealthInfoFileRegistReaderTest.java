@@ -36,7 +36,7 @@ public class HealthInfoFileRegistReaderTest {
             throws Exception {
         Files.writeString(directory.resolve("health.json"), """
                 {"seq_user_id":19,"health_info_request_data_list":[
-                    {"height":170.5,"weight":60.1},
+                    {"height":170.5,"weight":60.1,"body_fat_percentage":15.6,"muscle_mass":30,"waist_circumference":80},
                     {"height":171.2,"weight":61.0,"extra":true}
                 ]}
                 """);
@@ -56,6 +56,10 @@ public class HealthInfoFileRegistReaderTest {
         assertEquals(19L, first.getSeqUserId());
         assertEquals(new BigDecimal("170.5"), first.getHeight());
         assertEquals("tx-1", first.getTransactionId());
+        assertEquals(new BigDecimal("15.6"), first.getBodyFatPercentage());
+        assertEquals(new BigDecimal("30"), first.getMuscleMass());
+        assertEquals(new BigDecimal("80"), first.getWaistCircumference());
+        assertNull(second.getBodyFatPercentage());
         assertEquals(19L, second.getSeqUserId());
         assertEquals(new BigDecimal("61.0"), second.getWeight());
         assertEquals("tx-2", second.getTransactionId());

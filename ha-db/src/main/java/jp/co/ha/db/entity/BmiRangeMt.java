@@ -14,6 +14,9 @@ import jp.co.ha.common.log.annotation.Ignore;
 @Entity
 public class BmiRangeMt implements Serializable {
 
+    /** 直列化形式の互換性を判定する識別子。 */
+    @Ignore
+    private static final long serialVersionUID = 1L;
     /** BMI範囲マスタID。 */
     private Long seqBmiRangeMtId;
     /** 範囲下限。 */
@@ -28,9 +31,6 @@ public class BmiRangeMt implements Serializable {
     private LocalDateTime regDate;
     /** 更新日時。 */
     private LocalDateTime updateDate;
-    /** 直列化形式の互換性を判定する識別子。 */
-    @Ignore
-    private static final long serialVersionUID = 1L;
 
     /**
      * BMI範囲マスタIDを返す。

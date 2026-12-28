@@ -5,9 +5,8 @@ import static jp.co.ha.common.exception.CommonErrorCode.JSON_PARSE_ERROR;
 import static jp.co.ha.common.exception.CommonErrorCode.VALIDATE_ERROR;
 
 import org.springframework.context.MessageSource;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
@@ -34,7 +33,7 @@ import tools.jackson.databind.exc.InvalidFormatException;
 public class RestApiExceptionHandler extends BaseExceptionHandler {
 
     /** API の例外とエラー応答を記録するロガー */
-    private static final Logger LOG = LoggerFactory
+    private static final Logger logger = LoggerFactory
             .getLogger(RestApiExceptionHandler.class);
     /** API の異常終了を Slack に通知するためのコンポーネント */
     private final SlackApiComponent slack;
@@ -60,8 +59,7 @@ public class RestApiExceptionHandler extends BaseExceptionHandler {
      * @return 失敗区分と外部公開用のエラーコードを含む応答
      */
     @ExceptionHandler(Exception.class)
-    @ResponseStatus(code = HttpStatus.BAD_REQUEST)
-    public BaseAppApiResponse handleException(Exception e) {
+    public ResponseEntity<BaseAppApiResponse> handleException(Exception e) {
 
         slack.send(ContentType.API, super.getLogErrorMessage(e));
         slack.sendError(ContentType.API, e);
@@ -79,17 +77,17 @@ public class RestApiExceptionHandler extends BaseExceptionHandler {
         // 例外のログレベルからログを出力
         switch (appError.getErrorCode().getLogLevel()) {
         case WARN:
-            LOG.warnBean(response, (Exception) appError);
+            logger.warnBean(response, (Exception) appError);
             break;
         case ERROR:
-            LOG.errorBean(response, (Exception) appError);
+            logger.errorBean(response, (Exception) appError);
             break;
         default:
             // WARNとERROR以外は何もしない
             break;
         }
 
-        return response;
+        return ResponseEntity.badRequest().body(response);
     }
 
     @Override

@@ -6,9 +6,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
@@ -22,11 +25,12 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.util.HttpSessionMutexListener;
 
 import jp.co.ha.business.config.BusinessConfig;
-import jp.co.ha.business.login.LoginCheck;
+import jp.co.ha.business.login.DashboardLoginCheck;
 import jp.co.ha.business.recovery.RecoverySettings;
-import jp.co.ha.business.recovery.service.impl.AccountRecoveryServiceImpl;
-import jp.co.ha.business.recovery.service.impl.RecoveryMailQueueServiceImpl;
+import jp.co.ha.business.recovery.service.DashboardUserRecoveryService;
+import jp.co.ha.business.recovery.service.RecoveryMailQueueService;
 import jp.co.ha.common.config.CommonConfig;
+import jp.co.ha.common.web.filter.AlbRequestFilter;
 import jp.co.ha.dashboard.login.auth.DashboardAuthInterceptor;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationFailureHandler;
 import jp.co.ha.dashboard.login.auth.DashboardAuthenticationProvider;
@@ -44,7 +48,7 @@ import jp.co.ha.db.config.DbConfig;
 @EnableConfigurationProperties(RecoverySettings.class)
 @ComponentScan(basePackages = {
         "jp.co.ha.dashboard.*.controller",
-        "jp.co.ha.dashboard.*.service.impl",
+        "jp.co.ha.dashboard.*.service",
         "jp.co.ha.dashboard.exception"
 })
 // commonプロジェクトなどのbean定義を読込
@@ -52,10 +56,10 @@ import jp.co.ha.db.config.DbConfig;
         CommonConfig.class,
         DbConfig.class,
         BusinessConfig.class,
-        LoginCheck.class,
+        DashboardLoginCheck.class,
         DashboardAuthInterceptor.class,
-        AccountRecoveryServiceImpl.class,
-        RecoveryMailQueueServiceImpl.class,
+        DashboardUserRecoveryService.class,
+        RecoveryMailQueueService.class,
         RecoveryVersionInterceptor.class
 })
 public class DashboardConfig implements WebMvcConfigurer {
@@ -69,7 +73,8 @@ public class DashboardConfig implements WebMvcConfigurer {
     private final boolean reportOnly;
 
     /** 未認証の利用者にもアクセスを許可する URL パターン */
-    private static final String[] AUTH_IGNORE_URL = new String[] {
+    private static final String[] authIgnoreUrls = new String[] {
+            "/healthz",
             "/login",
             "/accountregist/**",
             "/error",
@@ -103,14 +108,32 @@ public class DashboardConfig implements WebMvcConfigurer {
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
         registry.addViewController("/error").setViewName("error/index");
+        // ALB の死活監視には画面や依存サービスの詳細を返さない。
+        registry.addStatusController("/healthz", HttpStatus.OK);
     }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(recoveryVersionInterceptor)
-                .excludePathPatterns(AUTH_IGNORE_URL)
+                .excludePathPatterns(authIgnoreUrls)
                 .excludePathPatterns("/accountrecovery/**");
         registry.addInterceptor(authInterceptor).addPathPatterns("/**");
+    }
+
+    /**
+     * dev の ALB 経由の要求だけで転送ヘッダーを解釈する。
+     *
+     * @param host
+     *     公開ホスト名
+     * @param subnets
+     *     ALB の配置先 CIDR
+     * @return HTTPS 終端の検証フィルター
+     */
+    @Bean
+    @Profile("dev")
+    static AlbRequestFilter albRequestFilter(@Value("${app.alb.host:}") String host,
+            @Value("${app.alb.subnets:}") String[] subnets) {
+        return new AlbRequestFilter(host, subnets, 0, "/healthz");
     }
 
     /**
@@ -171,11 +194,12 @@ public class DashboardConfig implements WebMvcConfigurer {
 
         http
                 .headers(this::configureHeaders)
-                .authenticationProvider(authenticationProvider)
+                // 失敗時に親の同じProviderで再試行して1要求を二重に集計しない。
+                .authenticationManager(new ProviderManager(authenticationProvider))
                 .sessionManagement(session -> session.sessionFixation(fixation -> fixation.changeSessionId()))
                 .requestCache(cache -> cache.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(AUTH_IGNORE_URL).permitAll()
+                        .requestMatchers(authIgnoreUrls).permitAll()
                         .anyRequest().authenticated())
                 .csrf(Customizer.withDefaults())
                 .formLogin(form -> form
@@ -210,7 +234,10 @@ public class DashboardConfig implements WebMvcConfigurer {
                 response.setHeader(HttpHeaders.PRAGMA, "no-cache");
                 response.setDateHeader(HttpHeaders.EXPIRES, 0);
             }
-        }).referrerPolicy(policy -> policy.policy(ReferrerPolicy.NO_REFERRER))
+        }).httpStrictTransportSecurity(hsts -> hsts
+                        .requestMatcher(AlbRequestFilter::isTrustedHttps)
+                        .maxAgeInSeconds(86400).includeSubDomains(false).preload(false))
+                .referrerPolicy(policy -> policy.policy(ReferrerPolicy.NO_REFERRER))
                 .permissionsPolicyHeader(policy -> policy.policy("camera=(), microphone=(), geolocation=()"))
                 .contentSecurityPolicy(policy -> {
                     policy.policyDirectives(CONTENT_SECURITY_POLICY);

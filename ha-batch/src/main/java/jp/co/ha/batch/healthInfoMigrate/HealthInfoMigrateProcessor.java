@@ -44,6 +44,9 @@ public class HealthInfoMigrateProcessor
         bean.setSeqHealthInfoId(item.getSeqHealthInfoId());
         bean.setHeight(item.getHeight());
         bean.setWeight(item.getWeight());
+        bean.setBodyFatPercentage(item.getBodyFatPercentage());
+        bean.setMuscleMass(item.getMuscleMass());
+        bean.setWaistCircumference(item.getWaistCircumference());
         bean.setBmi(item.getBmi());
         bean.setStandardWeight(item.getStandardWeight());
         bean.setCreatedAt(item.getHealthInfoRegDate());

@@ -32,7 +32,7 @@ import jp.co.ha.common.exception.ValidateErrorCode;
 public class HealthCheckErrorMessageTest {
 
     /** メッセージソースが解決する文言と照合するリソース名 */
-    private static final String[] MESSAGE_BUNDLES = {
+    private static final String[] messageBundles = {
             "messages", "apiErrorCode", "businessErrorCode", "commonErrorCode", "validateErrorCode"
     };
 
@@ -58,7 +58,7 @@ public class HealthCheckErrorMessageTest {
                 .run(context -> {
                     assertNull(context.getStartupFailure());
                     MessageSource messages = context.getBean("messageSource", MessageSource.class);
-                    for (String bundle : MESSAGE_BUNDLES) {
+                    for (String bundle : messageBundles) {
                         Properties expected = loadMessages(bundle);
                         for (String key : expected.stringPropertyNames()) {
                             assertEquals(expected.getProperty(key),

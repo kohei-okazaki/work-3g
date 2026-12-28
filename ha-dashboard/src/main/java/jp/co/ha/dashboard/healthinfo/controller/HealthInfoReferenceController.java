@@ -129,7 +129,7 @@ public class HealthInfoReferenceController implements BaseWebController {
         }
 
         HealthInfoReferenceDto dto = healthInfoReferenceService.refer(form,
-                DashboardAuthInfo.requireUserId(request), page, model);
+                DashboardAuthInfo.requireSeqUserId(request), page, model);
         sessionComponent.setValue(request.getSession(), "healthInfoReferenceDto", dto);
 
         return getView(model, HEALTH_INFO_REFERNCE);
@@ -149,7 +149,7 @@ public class HealthInfoReferenceController implements BaseWebController {
     @GetMapping("/exceldownload")
     public ModelAndView excelDownload(HttpServletRequest request) throws BaseException {
 
-        Long seqUserId = DashboardAuthInfo.requireUserId(request);
+        Long seqUserId = DashboardAuthInfo.requireSeqUserId(request);
 
         // sessionにある前画面の検索条件で再度検索する
         HealthInfoReferenceDto referDto = sessionComponent
@@ -176,7 +176,7 @@ public class HealthInfoReferenceController implements BaseWebController {
     public void csvDownload(HttpServletRequest request, HttpServletResponse response)
             throws BaseException {
 
-        Long seqUserId = DashboardAuthInfo.requireUserId(request);
+        Long seqUserId = DashboardAuthInfo.requireSeqUserId(request);
         // sessionにある前画面の検索条件で再度検索する
         HealthInfoReferenceDto referDto = sessionComponent
                 .getValue(request.getSession(), "healthInfoReferenceDto",

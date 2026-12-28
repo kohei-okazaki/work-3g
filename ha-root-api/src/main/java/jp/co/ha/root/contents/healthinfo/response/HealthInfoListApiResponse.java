@@ -8,6 +8,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import jp.co.ha.common.log.annotation.Mask;
 import jp.co.ha.common.web.form.BaseApiResponse;
 import jp.co.ha.common.web.form.JsonEntity;
 import jp.co.ha.root.base.BaseRootApiResponse;
@@ -64,6 +65,36 @@ public class HealthInfoListApiResponse extends BaseRootApiResponse
         /** 体重 */
         @JsonProperty("weight")
         private BigDecimal weight;
+
+        /** 体脂肪率 */
+        @Mask
+        @JsonProperty("body_fat_percentage")
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private BigDecimal bodyFatPercentage;
+
+        /** 筋肉量 */
+        @Mask
+        @JsonProperty("muscle_mass")
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private BigDecimal muscleMass;
+
+        /** 腹囲 */
+        @Mask
+        @JsonProperty("waist_circumference")
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private BigDecimal waistCircumference;
+
+        /** 体脂肪量 */
+        @Mask
+        @JsonProperty("body_fat_mass")
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private BigDecimal bodyFatMass;
+
+        /** 除脂肪体重 */
+        @Mask
+        @JsonProperty("lean_body_mass")
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private BigDecimal leanBodyMass;
         /** 身長と体重から算出した体格指数（BMI） */
         @JsonProperty("bmi")
         private BigDecimal bmi;
@@ -152,6 +183,105 @@ public class HealthInfoListApiResponse extends BaseRootApiResponse
          */
         public void setWeight(BigDecimal weight) {
             this.weight = weight;
+        }
+
+        /**
+         * 体脂肪率を返す。
+         *
+         * @return 体脂肪率、未登録時はnull
+         */
+        public BigDecimal getBodyFatPercentage() {
+            return bodyFatPercentage;
+        }
+
+        /**
+         * 体脂肪率を設定する。
+         *
+         * @param bodyFatPercentage
+         *     体脂肪率、未登録時はnull
+         */
+        public void setBodyFatPercentage(BigDecimal bodyFatPercentage) {
+            this.bodyFatPercentage = bodyFatPercentage;
+        }
+
+
+        /**
+         * 筋肉量を返す。
+         *
+         * @return 筋肉量、未登録時はnull
+         */
+        public BigDecimal getMuscleMass() {
+            return muscleMass;
+        }
+
+        /**
+         * 筋肉量を設定する。
+         *
+         * @param muscleMass
+         *     筋肉量、未登録時はnull
+         */
+        public void setMuscleMass(BigDecimal muscleMass) {
+            this.muscleMass = muscleMass;
+        }
+
+
+        /**
+         * 腹囲を返す。
+         *
+         * @return 腹囲、未登録時はnull
+         */
+        public BigDecimal getWaistCircumference() {
+            return waistCircumference;
+        }
+
+        /**
+         * 腹囲を設定する。
+         *
+         * @param waistCircumference
+         *     腹囲、未登録時はnull
+         */
+        public void setWaistCircumference(BigDecimal waistCircumference) {
+            this.waistCircumference = waistCircumference;
+        }
+
+
+        /**
+         * 体脂肪量を返す。
+         *
+         * @return 体脂肪量、未登録時はnull
+         */
+        public BigDecimal getBodyFatMass() {
+            return bodyFatMass;
+        }
+
+        /**
+         * 体脂肪量を設定する。
+         *
+         * @param bodyFatMass
+         *     体脂肪量、未登録時はnull
+         */
+        public void setBodyFatMass(BigDecimal bodyFatMass) {
+            this.bodyFatMass = bodyFatMass;
+        }
+
+
+        /**
+         * 除脂肪体重を返す。
+         *
+         * @return 除脂肪体重、未登録時はnull
+         */
+        public BigDecimal getLeanBodyMass() {
+            return leanBodyMass;
+        }
+
+        /**
+         * 除脂肪体重を設定する。
+         *
+         * @param leanBodyMass
+         *     除脂肪体重、未登録時はnull
+         */
+        public void setLeanBodyMass(BigDecimal leanBodyMass) {
+            this.leanBodyMass = leanBodyMass;
         }
 
         /**

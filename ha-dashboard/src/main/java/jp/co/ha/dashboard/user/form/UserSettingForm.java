@@ -3,11 +3,15 @@ package jp.co.ha.dashboard.user.form;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import org.springframework.format.annotation.DateTimeFormat;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import jp.co.ha.business.dto.BodyComposition;
 import jp.co.ha.common.log.annotation.Mask;
 import jp.co.ha.common.type.RegexType;
 import jp.co.ha.common.validator.LengthMode;
@@ -15,8 +19,8 @@ import jp.co.ha.common.validator.annotation.Decimal;
 import jp.co.ha.common.validator.annotation.Flag;
 import jp.co.ha.common.validator.annotation.Length;
 import jp.co.ha.common.validator.annotation.MailAddress;
-import jp.co.ha.common.validator.annotation.Past;
 import jp.co.ha.common.validator.annotation.Password;
+import jp.co.ha.common.validator.annotation.Past;
 import jp.co.ha.common.validator.annotation.Pattern;
 import jp.co.ha.common.web.form.BaseForm;
 
@@ -63,6 +67,18 @@ public class UserSettingForm implements BaseForm {
     @NotNull(message = "目標体重が未入力です")
     @Decimal(min = "1", max = "999", message = "目標体重は1kg～999kgまでの範囲が指定可能です")
     private BigDecimal goalWeight;
+
+    /** 目標体脂肪率 */
+    @Mask
+    private BigDecimal goalBodyFatPercentage;
+
+    /** 目標筋肉量 */
+    @Mask
+    private BigDecimal goalMuscleMass;
+
+    /** 目標腹囲 */
+    @Mask
+    private BigDecimal goalWaistCircumference;
     /** ヘッダーフラグ */
     @NotBlank(message = "ヘッダ利用有無フラグが未入力です")
     @Flag(message = "ヘッダ利用有無フラグの値が不正です")
@@ -230,6 +246,77 @@ public class UserSettingForm implements BaseForm {
      */
     public void setGoalWeight(BigDecimal goalWeight) {
         this.goalWeight = goalWeight;
+    }
+
+    /**
+     * 目標体脂肪率を返す。
+     *
+     * @return 目標体脂肪率、未登録時はnull
+     */
+    public BigDecimal getGoalBodyFatPercentage() {
+        return goalBodyFatPercentage;
+    }
+
+    /**
+     * 目標体脂肪率を設定する。
+     *
+     * @param goalBodyFatPercentage
+     *     目標体脂肪率、未登録時はnull
+     */
+    public void setGoalBodyFatPercentage(BigDecimal goalBodyFatPercentage) {
+        this.goalBodyFatPercentage = goalBodyFatPercentage;
+    }
+
+
+    /**
+     * 目標筋肉量を返す。
+     *
+     * @return 目標筋肉量、未登録時はnull
+     */
+    public BigDecimal getGoalMuscleMass() {
+        return goalMuscleMass;
+    }
+
+    /**
+     * 目標筋肉量を設定する。
+     *
+     * @param goalMuscleMass
+     *     目標筋肉量、未登録時はnull
+     */
+    public void setGoalMuscleMass(BigDecimal goalMuscleMass) {
+        this.goalMuscleMass = goalMuscleMass;
+    }
+
+
+    /**
+     * 目標腹囲を返す。
+     *
+     * @return 目標腹囲、未登録時はnull
+     */
+    public BigDecimal getGoalWaistCircumference() {
+        return goalWaistCircumference;
+    }
+
+    /**
+     * 目標腹囲を設定する。
+     *
+     * @param goalWaistCircumference
+     *     目標腹囲、未登録時はnull
+     */
+    public void setGoalWaistCircumference(BigDecimal goalWaistCircumference) {
+        this.goalWaistCircumference = goalWaistCircumference;
+    }
+
+    /**
+     * 体組成の入力値を検証する。
+     *
+     * @return 未登録または登録可能ならtrue
+     */
+    @JsonIgnore
+    @AssertTrue(message = "体脂肪率は0超100未満、筋肉量は体重以下、各項目は1000未満の正数で小数3桁以内にしてください")
+    public boolean isCompositionValid() {
+        return new BodyComposition(goalBodyFatPercentage, goalMuscleMass, goalWaistCircumference)
+                .validFor(goalWeight);
     }
 
     /**

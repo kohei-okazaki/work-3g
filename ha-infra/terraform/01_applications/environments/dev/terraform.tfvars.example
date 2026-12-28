@@ -1,16 +1,112 @@
-project_name = "healthinfo-app"
+# 新規用の非公開設定。既存環境の名前、DB、希望数、タグをこの例で上書きしない。
+# 公開設定と変更順は ../../../README.md「HTTPS 移行の実行順」を参照。
+# 実際の送信許可は https-egress.auto.tfvars.json で補う。この例だけでは反映できない。
+project_name = "ha-project"
 aws_region   = "ap-northeast-1"
 app_env      = "dev"
 
+# 公開証明書は任意。既存の公開ゾーン ID と環境ドメイン（例 dev.example.com）を
+# 両方指定し、発行・再利用するときだけ true にする。ALB 停止中も true を維持。
+# 東京は dashboard・root-api・api、us-east-1 は root。既存 ARN は該当側だけ指定。
+# 既存の公開ゾーンを使う検証例（値は架空。対応する項目を置換し、二重定義しない）。
+# public_zone_id             = "ZEXAMPLE"
+# environment_domain         = "dev.example.com"
+# enable_public_certificates = true
+public_zone_id                      = ""
+environment_domain                  = ""
+enable_public_certificates          = false
+existing_alb_certificate_arn        = ""
+existing_cloudfront_certificate_arn = ""
+
+# ネットワーク
+vpc_cidr                = "10.0.0.0/16"
+az_count                = 2
+public_subnet_cidrs     = ["10.0.0.0/24", "10.0.1.0/24"]
+private_db_subnet_cidrs = ["10.0.2.0/24", "10.0.3.0/24"]
+
+# 実行時に同じフォルダの https-egress.auto.tfvars.json から下の設定全体を上書きする。
+# 許可済みの送信先 IPv4 CIDR を指定する。ecs は必須、bastion は踏み台作成時に必須。
+https_egress_cidrs = {
+  ecs     = []
+  java    = []
+  bastion = []
+}
+
+# RDS（パスワードは Parameter Store から取得する）
 db_name                              = "work3g"
 db_engine_version                    = "9.7.4"
+db_instance_class                    = "db.t3.micro"
+db_allow_major_version_upgrade       = false
+db_master_username                   = "healthapp_master"
 db_master_password_parameter_version = 1
-app_ssm_parameter_prefix             = "/dev"
-api_log_queue_name                   = "dev_api_log.fifo"
+db_app_username                      = "app_user"
 
+# SQS・Parameter Store
+api_log_queue_name       = "dev_api_log.fifo"
+app_ssm_parameter_prefix = "/dev"
+
+# DB 初期設定時は plan と apply の両方で -var='enable_bastion=true' を指定する。
+# 設定後は -var を外して反映し、踏み台を削除する。SSM 接続ではキーペア不要。
+enable_bastion           = false
+bastion_instance_type    = "t3.micro"
+bastion_key_name         = ""
+bastion_ssh_allowed_cidr = "127.0.0.1/32"
+
+# ECS 新規作成時のみ plan と apply の両方で -var='bootstrap_ecs_services=true' を指定する。
+# 初回は全サービスを 0 にし、配布と DB 初期設定の後に必要なサービスだけ 1 にする。
+bootstrap_ecs_services  = false
 dashboard_desired_count = 0
 api_desired_count       = 0
 root_api_desired_count  = 0
 track_desired_count     = 0
 
+# ALB は証明書を準備し、Dashboard の /healthz が 200 を返すことを確認してから作成する。
+# 最初は検証元だけを許可し、正常性確認後に publish_alb_dns を有効化する。
+# 以下は検証端末の例。管理 API の許可元は管理者ブラウザーの出口で、ALB の許可範囲内。
+# enable_public_alb      = true
+# alb_ingress_cidrs      = ["192.0.2.0/28"]
+# root_api_allowed_cidrs = ["192.0.2.5/32"]
+# 一般 API も必要な場合のみ次の 2 項目を追加する。
+# enable_public_api = true
+# api_allowed_cidrs = ["192.0.2.6/32"]
+# 停止は publish_alb_dns=false → 伝播・処理終了を確認 → enable_public_alb=false。
+# 希望数は独立。再開時も Alias を戻す前に新しい TG の正常性と許可・拒否を確認。
+enable_public_alb      = false
+publish_alb_dns        = false
+alb_ingress_cidrs      = []
+root_api_allowed_cidrs = [] # 管理者ブラウザーの出口 IPv4 CIDR。空なら管理 API を非公開にする
+enable_public_api      = false
+api_allowed_cidrs      = []
+
+track_django_allowed_hosts = "" # Cloud Map 名のみ。追加時も内部名を含め、空白なしでカンマ区切りにする
+
+# 公開証明書を準備してから管理画面用の専用 S3 と CloudFront を作成する。
+# 配布・疎通確認後に Alias を公開する。停止時もデータを保持するため enable_root_front は維持する。
+enable_root_front      = false
+publish_root_front_dns = false
+root_front_url         = "" # environment_domain 指定時は https://root.<環境ドメイン> を自動設定
+# 生成・配布の両 CodeBuild で ROOT_FRONT_URL=https://root.<環境ドメイン> と
+# API_BASE_URL=https://root-api.<環境ドメイン>/api/root/ を指定する。
+# enable_root_front=true のまま publish_root_front_dns で画面の A・AAAA を管理する。
+
+# ドメイン設定後は空のまま https://dashboard.<環境ドメイン>/ を使う。
+# ALB 停止中も URL は残るため、リンク付きの通知を事前に止める。
+health_info_dashboard_url = ""
+
+# Batch 専用。初回は仮タグとし、実行前に今回の image-uri.txt のタグへ手動で更新する。
+# 常駐 4 サービスは CD が配布し、次回の Terraform 実行時にタスク定義から引き継ぐ。
+image_tag = "dev"
+
+# 食品取込と日次分析は未設定が既定。配布済みタグに切替後、準備・通知確認を経て enabled だけを true にする。
+# nutrition_import = {
+#   upload_role_name = "food-uploader"
+#   slack_team_id    = "TEXAMPLE1"
+#   slack_channel_id = "CEXAMPLE1"
+#   enabled          = false
+# }
+
+# 使い捨ての dev のみ true にする。事前に apply すると共用 S3 の削除・置換時に全データが消える。
+allow_dev_bucket_cleanup = false
+
+# 分析用のバケット名と鍵 ARN はアプリ基盤の出力から 02_analytics の application.auto.tfvars.json に渡す。
 athena_result_expiration_days = 7

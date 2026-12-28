@@ -36,7 +36,7 @@ public class AwsSystemsManagerComponent {
     /** キー：シフト数 */
     public static final String KEY_CRYPT_SHIFT = "crypt_shift";
     /** パラメータを取得するときのキーと復号指定を記録するロガー。 */
-    private static final Logger LOG = LoggerFactory
+    private static final Logger logger = LoggerFactory
             .getLogger(AwsSystemsManagerComponent.class);
 
     /** AWS設定ファイル情報 */
@@ -94,7 +94,7 @@ public class AwsSystemsManagerComponent {
         String envKey = StringUtil.THRASH
                 + systemProps.environment().getValue()
                 + StringUtil.THRASH + key;
-        LOG.debug("key=%s, decrypt=%s".formatted(envKey, decrypt));
+        logger.debug("key=%s, decrypt=%s".formatted(envKey, decrypt));
 
         GetParameterResponse res = getSsmClient()
                 .getParameter(GetParameterRequest.builder()

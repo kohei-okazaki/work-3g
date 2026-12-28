@@ -3,7 +3,6 @@ package jp.co.ha.batch.listener;
 import static jp.co.ha.business.api.slack.SlackApiComponent.ContentType.*;
 import static jp.co.ha.common.exception.CommonErrorCode.*;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import org.junit.jupiter.api.Test;

@@ -5,6 +5,7 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -44,7 +45,7 @@ import tools.jackson.databind.exc.InvalidFormatException;
 public abstract class BaseRootApiController<T1 extends BaseRootApiRequest, T2 extends BaseRootApiResponse> {
 
     /** 管理 API のエラー応答を記録するロガー */
-    private static final Logger LOG = LoggerFactory
+    private static final Logger logger = LoggerFactory
             .getLogger(BaseRootApiController.class);
 
     /** 一覧 API ごとの 1 ページあたりの表示件数を供給する設定 */
@@ -78,7 +79,7 @@ public abstract class BaseRootApiController<T1 extends BaseRootApiRequest, T2 ex
 
         slack.sendError(ContentType.ROOT, e);
 
-        LOG.warn("date format error");
+        logger.warn("date format error");
 
         return ResponseEntity.badRequest().body(getErrorResponse("date format error"));
     }
@@ -103,7 +104,7 @@ public abstract class BaseRootApiController<T1 extends BaseRootApiRequest, T2 ex
 
             if (ife.getCause() instanceof DateTimeParseException) {
                 // DateTimeParseExceptionの場合
-                LOG.warn("invalid date format.");
+                logger.warn("invalid date format.");
 
                 return ResponseEntity.badRequest()
                         .body(getErrorResponse(
@@ -116,7 +117,7 @@ public abstract class BaseRootApiController<T1 extends BaseRootApiRequest, T2 ex
                     || ife.getTargetType() == Double.class) {
                 // BigDecimalなどの数値変換エラー
 
-                LOG.warn("invalid number format.");
+                logger.warn("invalid number format.");
 
                 return ResponseEntity.badRequest()
                         .body(getErrorResponse(
@@ -127,7 +128,7 @@ public abstract class BaseRootApiController<T1 extends BaseRootApiRequest, T2 ex
         }
 
         // それ以外はデフォルトの扱いにする
-        LOG.error("HttpMessageNotReadableException: " + e.getMessage(), e);
+        logger.error("HttpMessageNotReadableException: " + e.getMessage(), e);
         return ResponseEntity.internalServerError()
                 .body(getErrorResponse("unexpected error."));
     }
@@ -143,7 +144,7 @@ public abstract class BaseRootApiController<T1 extends BaseRootApiRequest, T2 ex
     @ExceptionHandler(NoHandlerFoundException.class)
     public ResponseEntity<T2> handleNoHandlerFoundException(NoHandlerFoundException e) {
 
-        LOG.warn("url is illegal", e);
+        logger.warn("url is illegal", e);
 
         slack.sendError(ContentType.ROOT, e);
 
@@ -161,7 +162,7 @@ public abstract class BaseRootApiController<T1 extends BaseRootApiRequest, T2 ex
     public ResponseEntity<T2> handleMethodArgumentTypeMismatchException(
             MethodArgumentTypeMismatchException e) {
 
-        LOG.warn("parameter or url type error.", e);
+        logger.warn("parameter or url type error.", e);
 
         slack.sendError(ContentType.ROOT, e);
 
@@ -189,7 +190,7 @@ public abstract class BaseRootApiController<T1 extends BaseRootApiRequest, T2 ex
         T2 response = getErrorResponse();
 
         for (String message : list) {
-            LOG.warn("validate error. message=" + message);
+            logger.warn("validate error. message=" + message);
 
             ErrorData errorData = new ErrorData();
             errorData.setMessage(message);
@@ -215,7 +216,7 @@ public abstract class BaseRootApiController<T1 extends BaseRootApiRequest, T2 ex
         T2 response = getErrorResponse();
         for (FieldError error : e.getBindingResult().getFieldErrors()) {
 
-            LOG.warn("validate error. name=" + error.getField() + ", message="
+            logger.warn("validate error. name=" + error.getField() + ", message="
                     + error.getDefaultMessage());
 
             ErrorData errorData = new ErrorData();
@@ -250,6 +251,16 @@ public abstract class BaseRootApiController<T1 extends BaseRootApiRequest, T2 ex
     }
 
     /**
+     * メソッド認可の拒否は業務例外と区別し、外部通知を行わない。
+     *
+     * @return 本文のない権限エラー
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Void> handleAccessDenied() {
+        return ResponseEntity.status(403).build();
+    }
+
+    /**
      * 以下のエラーハンドリングを行う<br>
      * <ul>
      * <li>アプリケーションエラーの場合、500エラー</li>
@@ -267,13 +278,13 @@ public abstract class BaseRootApiController<T1 extends BaseRootApiRequest, T2 ex
 
         if (e instanceof BaseException) {
             // アプリケーションエラーの場合
-            LOG.warn("application error.", e);
+            logger.warn("application error.", e);
 
             return ResponseEntity.internalServerError()
                     .body(getErrorResponse("application error."));
         }
 
-        LOG.error("unexpected error.", e);
+        logger.error("unexpected error.", e);
         // 予期せぬ例外の場合
         return ResponseEntity.internalServerError()
                 .body(getErrorResponse("unexpected error."));

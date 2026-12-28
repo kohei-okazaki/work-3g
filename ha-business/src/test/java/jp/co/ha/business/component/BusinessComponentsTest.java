@@ -1,7 +1,6 @@
 package jp.co.ha.business.component;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.beans.BeanUtils.*;
 
@@ -24,8 +23,8 @@ import org.springframework.web.client.RestClient;
 import jp.co.ha.business.api.healthinfoapp.HealthInfoRegistApi;
 import jp.co.ha.business.api.healthinfoapp.request.HealthInfoRegistApiRequest;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
-import jp.co.ha.business.api.node.HealthCheckApi;
-import jp.co.ha.business.api.node.request.HealthCheckApiRequest;
+import jp.co.ha.business.api.node.BasicHealthInfoCalcApi;
+import jp.co.ha.business.api.node.request.BasicHealthInfoCalcApiRequest;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.track.HealthInfoMigrateApi;
 import jp.co.ha.business.api.track.request.HealthInfoMigrateApiRequest;
@@ -35,8 +34,7 @@ import jp.co.ha.business.db.crud.NewsInfoSearchService;
 import jp.co.ha.business.dto.ApiLogQueuePayload;
 import jp.co.ha.business.inquiry.dto.InquiryDto;
 import jp.co.ha.business.inquiry.service.InquiryManagementService;
-import jp.co.ha.business.inquiry.service.impl.InquiryManagementServiceImpl;
-import jp.co.ha.business.news.service.impl.NewsPublicationServiceImpl;
+import jp.co.ha.business.news.service.NewsPublicationService;
 import jp.co.ha.common.aws.AwsProperties;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.aws.AwsSqsComponent;
@@ -96,17 +94,20 @@ public class BusinessComponentsTest {
      */
     @Test
     void recordsCalculationFailureWithoutBody() throws BaseException {
-        var api = new HealthCheckApi(RestClient.builder());
+        var api = new BasicHealthInfoCalcApi(RestClient.builder());
+        var request = new BasicHealthInfoCalcApiRequest();
+        request.setHeight(new BigDecimal("171.5"));
+        request.setWeight(new BigDecimal("63.2"));
         var connection = new ApiConnectInfo()
-                .withUrlSupplier(() -> "https://calc.example.test/health");
+                .withUrlSupplier(() -> "https://calc.example.test/basic");
         connection.setHttpStatus(HttpStatus.BAD_GATEWAY);
         var response = api.getResponse();
         response.setDetail("upstream error");
         var logs = new ApiLogComponent(null, null, null, null);
-        var event = logs.getPayload4NodeApi(api, connection, new HealthCheckApiRequest(),
-                response, "tx-20");
+        var event = logs.getPayload4NodeApi(api, connection, request, response, "tx-20");
         assertEquals("tx-20", event.transactionId());
         assertEquals(api.getApiName(), event.apiName());
+        assertEquals("https://calc.example.test/basic", event.url());
         assertEquals(502, event.httpStatus());
         assertEquals("upstream error", event.detail());
         assertNull(event.body());
@@ -156,6 +157,9 @@ public class BusinessComponentsTest {
         request.setApiKey("synthetic-key");
         request.setTransactionId("tx-22");
         var connection = new ApiConnectInfo();
+        connection.addHeader(ApiConnectInfo.X_API_KEY, request.getApiKey());
+        assertFalse(jp.co.ha.common.log.LogMessageFactory.toString(connection).contains(request.getApiKey()));
+        assertFalse(jp.co.ha.common.log.LogMessageFactory.toString(request).contains(request.getApiKey()));
         connection.setHttpStatus(HttpStatus.BAD_REQUEST);
         when(api.getHttpMethod()).thenReturn(HttpMethod.PUT);
         when(api.getUri(connection, request))
@@ -228,7 +232,7 @@ public class BusinessComponentsTest {
     }
 
     /**
-     * POSTのAPI通信ログ本文で、健康情報登録リクエストのJSON項目名と値の型を維持することを検証する。
+     * 健康情報登録の通信ログには取引IDだけを残し、測定値は保存しない。
      *
      * @throws BaseException
      *     APIログの作成に失敗した場合
@@ -243,14 +247,22 @@ public class BusinessComponentsTest {
         var request = new HealthInfoRegistApiRequest();
         request.setTransactionId("tx-19");
         request.setHeight(new BigDecimal("170.5"));
+        request.setWeight(new BigDecimal("65.2"));
+        request.setBodyFatPercentage(new BigDecimal("20.3"));
+        request.setMuscleMass(new BigDecimal("30.5"));
+        request.setWaistCircumference(new BigDecimal("85"));
 
         var payload = logs.getPayload4AppApi(api, connection, request, api.getResponse(),
                 "tx-19");
 
         var body = json.readTree(payload.body());
         assertEquals("tx-19", body.get("transaction_id").asString());
-        assertTrue(body.get("height").isNumber());
-        assertEquals(170.5, body.get("height").asDouble());
+        assertEquals(1, body.size());
+        assertFalse(body.has("height"));
+        assertFalse(body.has("weight"));
+        assertFalse(body.has("body_fat_percentage"));
+        assertFalse(body.has("muscle_mass"));
+        assertFalse(body.has("waist_circumference"));
     }
 
     /**
@@ -264,7 +276,7 @@ public class BusinessComponentsTest {
         var search = mock(NewsInfoSearchService.class);
         var s3 = mock(AwsS3Component.class);
         var news =
-                instantiateClass(getResolvableConstructor(NewsPublicationServiceImpl.class),
+                instantiateClass(getResolvableConstructor(NewsPublicationService.class),
                         new JsonReader(JsonMapper.builder().build()), null, search, s3, null);
         var newest = new NewsInfo();
         newest.setS3Key("news/latest.json");
@@ -305,7 +317,7 @@ public class BusinessComponentsTest {
         var create = mock(InquiryManagementWriteService.class);
         var s3 = mock(AwsS3Component.class);
         var slack = mock(SlackApiComponent.class);
-        var inquiries = instantiateClass(getResolvableConstructor(InquiryManagementServiceImpl.class),
+        var inquiries = instantiateClass(getResolvableConstructor(InquiryManagementService.class),
                 null, create, null, null, s3, null, slack);
 
         inquiries.regist(new InquiryDto(19L, "title", "01", "message"));

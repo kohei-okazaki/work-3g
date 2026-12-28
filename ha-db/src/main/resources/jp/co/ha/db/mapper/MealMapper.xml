@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.MealMapper">
+
+  <resultMap id="MealMap" type="jp.co.ha.db.entity.Meal">
+    <constructor>
+      <arg column="MEAL_ID" javaType="java.lang.Long" />
+      <arg column="SEQ_USER_ID" javaType="_long" />
+      <arg column="MEAL_DATE" javaType="java.time.LocalDate" />
+      <arg column="MEAL_TYPE" javaType="java.lang.String" />
+      <arg column="MEMO" javaType="java.lang.String" />
+      <arg column="REVISION" javaType="_long" />
+    </constructor>
+  </resultMap>
+
+  <insert id="insert" useGeneratedKeys="true" keyProperty="mealId">
+    INSERT INTO MEAL (
+      SEQ_USER_ID,
+      MEAL_DATE,
+      MEAL_TYPE,
+      MEMO
+    )
+    VALUES (
+      #{seqUserId},
+      #{date},
+      #{mealType},
+      #{memo}
+    )
+  </insert>
+
+  <select id="find" resultMap="MealMap">
+    SELECT
+      MEAL_ID,
+      SEQ_USER_ID,
+      MEAL_DATE,
+      MEAL_TYPE,
+      MEMO,
+      REVISION
+    FROM
+      MEAL
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+      AND DELETE_FLAG = FALSE
+      AND MEAL_ID = #{mealId}
+  </select>
+
+  <select id="history" resultMap="MealMap">
+    SELECT
+      MEAL_ID,
+      SEQ_USER_ID,
+      MEAL_DATE,
+      MEAL_TYPE,
+      MEMO,
+      REVISION
+    FROM
+      MEAL
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+      AND DELETE_FLAG = FALSE
+      AND MEAL_DATE BETWEEN #{from} AND #{to}
+      <if test="mealType != null">
+        AND MEAL_TYPE = #{mealType}
+      </if>
+    ORDER BY
+      MEAL_DATE DESC,
+      FIELD(MEAL_TYPE, 'BREAKFAST', 'LUNCH', 'DINNER', 'SNACK') ASC,
+      MEAL_ID DESC
+    LIMIT
+      #{limit} OFFSET #{offset}
+  </select>
+
+  <update id="update">
+    UPDATE
+      MEAL
+    SET
+      MEAL_DATE = #{date},
+      MEAL_TYPE = #{mealType},
+      MEMO = #{memo},
+      REVISION = REVISION + 1,
+      UPDATE_DATE = CURRENT_TIMESTAMP(6)
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+      AND MEAL_ID = #{mealId}
+      AND DELETE_FLAG = FALSE
+      AND REVISION = #{revision}
+  </update>
+
+  <update id="delete">
+    UPDATE
+      MEAL
+    SET
+      DELETE_FLAG = TRUE,
+      REVISION = REVISION + 1,
+      UPDATE_DATE = CURRENT_TIMESTAMP(6)
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+      AND MEAL_ID = #{mealId}
+      AND DELETE_FLAG = FALSE
+      AND REVISION = #{revision}
+  </update>
+
+</mapper>

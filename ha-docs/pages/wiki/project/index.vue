@@ -1,20 +1,9 @@
 <template>
   <div>
-    <v-row>
-      <v-col class="text-center" sm="12">
-        <AppBreadCrumbs :items="breadcrumbs" />
-      </v-col>
-    </v-row>
-    <v-row>
-      <v-col class="text-left" sm="12">
-        <AppContentsTitle :title="breadcrumbs[breadcrumbs.length - 1].text" />
-      </v-col>
-    </v-row>
-
     <v-row align="center">
       <v-col sm="12">
         <v-card>
-          <v-card-title class="text-subtitle-1">プロジェクト一覧</v-card-title>
+          <h2>プロジェクト一覧</h2>
           <v-card-text>
             <v-simple-table>
               <thead>
@@ -46,7 +35,7 @@
     <v-row align="center">
       <v-col sm="12">
         <v-card>
-          <v-card-title class="text-subtitle-1">Maven の直接依存と管理画面からの通信</v-card-title>
+          <h2>Maven の直接依存と管理画面からの通信</h2>
           <v-card-text align="center">
             <Mermaid :code="dependencyDiagram" />
           </v-card-text>
@@ -57,7 +46,7 @@
     <v-row align="center">
       <v-col sm="12">
         <v-card>
-          <v-card-title class="text-subtitle-1">ローカル環境構成図</v-card-title>
+          <h2>ローカル環境構成図</h2>
           <v-card-text align="center">
             <Mermaid :code="localDiagram" />
           </v-card-text>
@@ -68,7 +57,7 @@
     <v-row align="center">
       <v-col sm="12">
         <v-card>
-          <v-card-title class="text-subtitle-1">dev 環境構成図（設定上の構成）</v-card-title>
+          <h2>dev 環境構成図（設定上の構成）</h2>
           <v-card-text align="center">
             <Mermaid :code="devDiagram" />
           </v-card-text>
@@ -79,9 +68,9 @@
     <v-row align="center">
       <v-col sm="12">
         <v-card>
-          <v-card-title class="text-subtitle-1">健康情報登録フロー</v-card-title>
+          <h2>健康情報登録フロー</h2>
           <v-card-text align="center">
-            <v-img src="/wiki/health-info-regist-flow.png" width="70%" />
+            <v-img src="/wiki/health-info-regist-flow.png" alt="健康情報登録フロー" :aspect-ratio="1502 / 734" />
           </v-card-text>
         </v-card>
       </v-col>
@@ -90,7 +79,7 @@
     <v-row align="center">
       <v-col sm="12">
         <v-card>
-          <v-card-title class="text-subtitle-1">使用言語一覧</v-card-title>
+          <h2>使用言語一覧</h2>
           <v-card-subtitle class="text-subtitle-2">本アプリで使用しているプログラミング言語の一覧<br />FWやライブラリのバージョンについては<nuxt-link
               to="/wiki/libraries">ライブラリ一覧</nuxt-link>を参照</v-card-subtitle>
           <v-card-text>
@@ -122,38 +111,16 @@
     </v-row>
   </div>
 </template>
+
 <script>
 import Mermaid from "~/components/Mermaid.vue";
-import AppBreadCrumbs from "~/components/AppBreadCrumbs.vue";
-import AppContentsTitle from "~/components/AppContentsTitle.vue";
 
 export default {
-  // Wikiのレイアウトを適用
-  layout: "wikiLayout",
   components: {
     Mermaid,
-    AppBreadCrumbs,
-    AppContentsTitle,
   },
   data: function () {
     return {
-      breadcrumbs: [
-        {
-          text: "Top",
-          disabled: false,
-          href: "/",
-        },
-        {
-          text: "Wiki",
-          disabled: false,
-          href: "/wiki",
-        },
-        {
-          text: "プロジェクト構成",
-          disabled: true,
-          href: "/wiki/project",
-        },
-      ],
       dependencyDiagram: `graph TB
         front[ha-root-front] -. HTTP .-> root[ha-root-api]
         root & api[ha-api] & dashboard[ha-dashboard] & batch[ha-batch] --> business[ha-business] & db[ha-db] & common[ha-common]
@@ -251,4 +218,3 @@ export default {
   },
 };
 </script>
-<style scoped></style>

@@ -14,6 +14,9 @@ import jp.co.ha.common.log.annotation.Ignore;
 @Entity
 public class ApiLog implements Serializable {
 
+    /** 直列化形式の互換性を判定する識別子。 */
+    @Ignore
+    private static final long serialVersionUID = 1L;
     /** API通信ログID。 */
     private Long seqApiLogId;
     /** トランザクションID。 */
@@ -22,7 +25,7 @@ public class ApiLog implements Serializable {
     private String apiName;
     /** HTTPメソッド。 */
     private String httpMethod;
-    /** URL。 */
+    /** リクエスト先のURL。 */
     private String url;
     /** リクエストBody。 */
     private String body;
@@ -40,9 +43,6 @@ public class ApiLog implements Serializable {
     private LocalDateTime regDate;
     /** 更新日時。 */
     private LocalDateTime updateDate;
-    /** 直列化形式の互換性を判定する識別子。 */
-    @Ignore
-    private static final long serialVersionUID = 1L;
 
     /**
      * API通信ログIDを返す。

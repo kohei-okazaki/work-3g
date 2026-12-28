@@ -63,7 +63,7 @@ public class CsvModelContractTest {
         record.setStandardWeight(new BigDecimal("64.70"));
         record.setHealthInfoRegDate("2026/05/04 03:02:01");
 
-        assertEquals("9,8,171.50,63.20,21.50,64.70,2026/05/04 03:02:01",
+        assertEquals("9,8,171.50,63.20,21.50,64.70,2026/05/04 03:02:01,,,",
                 record.toCsvLine());
     }
 
@@ -93,7 +93,7 @@ public class CsvModelContractTest {
     }
 
     /**
-     * 月次サマリーの末尾にBMI範囲マスタID、作成日時、更新日時が出力されることを検証する。
+     * 月次サマリーの従来列の後に体組成3列が出力されることを検証する。
      */
     @Test
     void writesMonthlyColumnsInImportOrder() {
@@ -107,8 +107,11 @@ public class CsvModelContractTest {
         record.setSeqBmiRangeMtId(3L);
         record.setUpdateDate("2026/05/05 12:00:00");
         record.setRegDate("2026/05/04 12:00:00");
+        record.setBodyFatPercentage(new BigDecimal("12.345"));
+        record.setMuscleMass(new BigDecimal("30"));
+        record.setWaistCircumference(new BigDecimal("80.2"));
         assertEquals("8,171.50,63.20,21.50,64.70,2026/05/04 03:02:01,3,2026/05/04 12:00:00,"
-                + "2026/05/05 12:00:00", record.toCsvLine());
+                + "2026/05/05 12:00:00,12.345,30,80.2", record.toCsvLine());
     }
 
     /**

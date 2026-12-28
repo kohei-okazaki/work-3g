@@ -12,6 +12,9 @@
           <tbody>
             <tr><th scope="row" th:text="#{height}"></th><td th:text="*{height} + ' cm'"></td></tr>
             <tr><th scope="row" th:text="#{weight}"></th><td th:text="*{weight} + ' kg'"></td></tr>
+            <tr><th scope="row">体脂肪率 (%)</th><td th:text="*{bodyFatPercentage ?: '未登録'}"></td></tr>
+            <tr><th scope="row">筋肉量 (kg)</th><td th:text="*{muscleMass ?: '未登録'}"></td></tr>
+            <tr><th scope="row">腹囲 (cm)</th><td th:text="*{waistCircumference ?: '未登録'}"></td></tr>
           </tbody>
         </table>
         <div th:replace="~{layout/ui/components :: confirm}"></div>

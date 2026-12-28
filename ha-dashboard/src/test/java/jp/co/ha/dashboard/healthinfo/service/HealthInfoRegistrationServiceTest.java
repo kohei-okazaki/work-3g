@@ -6,7 +6,6 @@ import static org.springframework.beans.BeanUtils.*;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,16 +26,13 @@ import jp.co.ha.business.component.ApiLogComponent;
 import jp.co.ha.business.dto.ApiLogQueuePayload;
 import jp.co.ha.business.exception.BusinessErrorCode;
 import jp.co.ha.business.healthinfo.dto.HealthInfoDto;
-import jp.co.ha.business.healthinfo.service.impl.HealthSubmissionServiceImpl;
+import jp.co.ha.business.healthinfo.service.HealthSubmissionService;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
-import jp.co.ha.business.user.service.UserAccountService;
+import jp.co.ha.business.healthinfo.service.HealthApiKeyService;
 import jp.co.ha.common.exception.ApiException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.web.api.ApiConnectInfo;
 import jp.co.ha.dashboard.healthinfo.dto.HealthInfoCsvUploadModel;
-import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoFileRegistServiceImpl;
-import jp.co.ha.dashboard.healthinfo.service.impl.HealthInfoRegistServiceImpl;
-import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
  * 単票と一括の登録要求、通信ログ、失敗応答の扱いを外部通信なしで検証する。
@@ -46,9 +42,9 @@ import jp.co.ha.db.entity.DashboardUserInfo;
 @ExtendWith(MockitoExtension.class)
 public class HealthInfoRegistrationServiceTest {
 
-    /** 登録先の利用者検索 */
+    /** 登録先の一時キー発行 */
     @Mock
-    private UserAccountService userAccountService;
+    private HealthApiKeyService healthApiKeyService;
     /** 健康情報登録API */
     @Mock
     private HealthInfoRegistApi api;
@@ -69,13 +65,13 @@ public class HealthInfoRegistrationServiceTest {
     /** 単票とCSVの登録サービスで外部連携先を共有する。 */
     @BeforeEach
     void setUp() {
-        var healthSubmissionService = new HealthSubmissionServiceImpl(
-                userAccountService, apiLogComponent, api, properties);
+        var healthSubmissionService = new HealthSubmissionService(
+                healthApiKeyService, apiLogComponent, api, properties);
         healthInfoRegistService = instantiateClass(
-                getResolvableConstructor(HealthInfoRegistServiceImpl.class),
+                getResolvableConstructor(HealthInfoRegistService.class),
                 healthInfoMailService, null, healthSubmissionService, null, null, null);
         healthInfoFileRegistService = instantiateClass(
-                getResolvableConstructor(HealthInfoFileRegistServiceImpl.class),
+                getResolvableConstructor(HealthInfoFileRegistService.class),
                 healthSubmissionService, null, null, null);
     }
 
@@ -144,6 +140,8 @@ public class HealthInfoRegistrationServiceTest {
         var second = new HealthInfoCsvUploadModel();
         second.setHeight("171");
         second.setWeight("64.5");
+        second.setBodyFatPercentage("20.125");
+        second.setWaistCircumference("78");
         var response = new HealthInfoRegistApiResponse();
         response.setResultType(firstResult);
         var success = new HealthInfoRegistApiResponse();
@@ -161,7 +159,7 @@ public class HealthInfoRegistrationServiceTest {
         assertEquals(firstResult == ResultType.SUCCESS ? 2 : 1, result.successCount());
         assertEquals(firstResult == ResultType.SUCCESS ? 0 : 1, result.failureCount());
 
-        verify(userAccountService).findById(42L);
+        verify(healthApiKeyService, times(2)).issueRegistration(42L);
         var request = ArgumentCaptor.forClass(HealthInfoRegistApiRequest.class);
         var connection = ArgumentCaptor.forClass(ApiConnectInfo.class);
         verify(api, times(2)).callApi(request.capture(), connection.capture());
@@ -172,6 +170,10 @@ public class HealthInfoRegistrationServiceTest {
         assertEquals(new BigDecimal("65"), requests.getFirst().getWeight());
         assertEquals(new BigDecimal("171"), requests.getLast().getHeight());
         assertEquals(new BigDecimal("64.5"), requests.getLast().getWeight());
+        assertNull(requests.getFirst().getBodyFatPercentage());
+        assertNull(requests.getLast().getMuscleMass());
+        assertEquals(new BigDecimal("20.125"), requests.getLast().getBodyFatPercentage());
+        assertEquals(new BigDecimal("78"), requests.getLast().getWaistCircumference());
         var order = inOrder(apiLogComponent);
         order.verify(apiLogComponent).registQueue(firstLog);
         order.verify(apiLogComponent).registQueue(secondLog);
@@ -186,7 +188,7 @@ public class HealthInfoRegistrationServiceTest {
     @Test
     void stopsBeforeCallingApiOnDatabaseFailure() throws BaseException {
         var failure = new DataAccessResourceFailureException("offline");
-        when(userAccountService.findById(42L)).thenThrow(failure);
+        when(healthApiKeyService.issueRegistration(42L)).thenThrow(failure);
         var input = new HealthInfoDto(BigDecimal.TEN, BigDecimal.ONE);
         assertSame(failure, assertThrows(DataAccessResourceFailureException.class,
                 () -> healthInfoRegistService.regist(input, 42L)));
@@ -202,9 +204,7 @@ public class HealthInfoRegistrationServiceTest {
      *     検索の準備に失敗した場合
      */
     private void prepareOwner() throws BaseException {
-        var owner = new DashboardUserInfo();
-        owner.setApiKey("test-only");
-        when(userAccountService.findById(42L)).thenReturn(Optional.of(owner));
+        when(healthApiKeyService.issueRegistration(42L)).thenReturn("test-only");
         when(properties.healthInfoApiUrl()).thenReturn("https://example.test/");
     }
 

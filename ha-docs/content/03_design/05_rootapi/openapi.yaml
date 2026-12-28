@@ -2,17 +2,20 @@ openapi: 3.1.0
 info:
   title: 管理者用Root API 入出力仕様
   version: 1.0.0
-  description: Excel設計書に収録された管理者用APIと、Actuatorによる稼働監視の入出力仕様。内部処理は同じフォルダのAPI操作ごとのMarkdown設計書を参照する。管理者用APIのresultは文字列0/1。ログイン成功は例外としてAuthorizationヘッダーのみでJSONボディを返さない。ログインの認証失敗は401、保護APIのBearer認証失敗・認可拒否は403で、Controllerのerrors形式は保証しない。
+  description: 管理者用 API と稼働監視の仕様。照会は権限 01、業務データの変更は 02、自己編集での権限変更は 00 が必要。本人情報の取得・編集と権限マスタはログイン済みの本人が利用できる。更新前はセッション情報から CSRF トークンを取得する。ログイン後に再取得する。
 servers:
   - url: /
-    description: ha-root-apiの配置先を基準にする。ホスト・ポートは実行環境に従う。
+    description: ha-root-api の配置先を基準にする。local は HTTP 8082。dev は許可した送信元へ HTTPS で /api/root/ 配下だけを公開し、管理画面の 1 オリジンに資格情報付き CORS を許可する。Actuator は内部監視用。
 security:
-  - RootBearer: []
+  - RootSession: []
 paths:
   /actuator/health:
     get:
       tags: [HealthCheck]
       operationId: getActuatorHealth
+      externalDocs:
+        description: 集約ヘルスチェックAPIの詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.0.2.%E9%9B%86%E7%B4%84%E3%83%98%E3%83%AB%E3%82%B9%E3%83%81%E3%82%A7%E3%83%83%E3%82%AFAPI.md
       summary: Actuatorでサービスの稼働状態を確認する
       description: DB接続などを含む集約状態とヘルスグループ名を返す。
       security: []
@@ -43,6 +46,9 @@ paths:
     get:
       tags: [HealthCheck]
       operationId: getActuatorLiveness
+      externalDocs:
+        description: 死活監視APIの詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.0.1.%E6%AD%BB%E6%B4%BB%E7%9B%A3%E8%A6%96API.md
       summary: APIサーバーの死活を確認する
       description: ActuatorのlivenessグループでAPIサーバーの稼働状態を返す。
       security: []
@@ -69,14 +75,59 @@ paths:
             application/vnd.spring-boot.actuator.v3+json:
               schema:
                 $ref: '#/components/schemas/ActuatorHealthResponse'
+  /api/root/session:
+    get:
+      operationId: rootSession
+      externalDocs:
+        description: セッション情報取得APIの詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.1.3.%E3%82%BB%E3%83%83%E3%82%B7%E3%83%A7%E3%83%B3%E6%83%85%E5%A0%B1%E5%8F%96%E5%BE%97API.md
+      summary: 画面の初期化に必要な認証状態と CSRF トークンを取得する
+      tags: [Authentication]
+      security:
+        - {}
+        - RootSession: []
+      responses:
+        '200':
+          description: 未認証なら権限は空。匿名セッションを開始する場合も Cookie を発行する。キャッシュ不可。
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RootSessionResponse'
+  /api/root/logout:
+    post:
+      operationId: rootLogout
+      externalDocs:
+        description: ログアウトAPIの詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.1.2.%E3%83%AD%E3%82%B0%E3%82%A2%E3%82%A6%E3%83%88API.md
+      summary: 現在のセッションを破棄し Cookie を削除する
+      tags: [Authentication]
+      security:
+        - RootSession: []
+          RootCsrf: []
+      responses:
+        '204':
+          description: CSRF 検証済みのセッションを無効化した。本文なし。
+          headers:
+            Set-Cookie:
+              description: ROOTSESSION を同じ Path で失効させる。
+              schema:
+                type: string
+        '403':
+          $ref: '#/components/responses/RootForbidden'
   /api/root/login:
     post:
       operationId: rootLogin
       summary: 管理者サイトへログインする
       tags:
         - Authentication
-      security: []
-      description: 認証フィルターがJSONを読み、管理者ログイン情報・削除状態・有効期限・パスワードを照合する。Bean Validationは使用しない。成功時は8時間有効なJWTをヘッダーに返す。
+      security:
+        - RootSession: []
+          RootCsrf: []
+      description: 認証フィルターがJSONを読み、管理者ログイン情報・削除状態・有効期限・パスワードを照合する。Bean Validationは使用しない。成功するとセッションIDを変更し、ログイン前のCSRFトークンを無効にする。
       requestBody:
         required: true
         content:
@@ -90,35 +141,37 @@ paths:
         '200':
           description: 認証成功。JSONボディなし。
           headers:
-            Authorization:
-              description: Bearer接頭辞付きのJWT。発行時点から8時間有効。
-              required: true
+            Set-Cookie:
+              description: 新しいセッションID。HttpOnly、SameSite=Lax、Path=/api/root、ローカルHTTP以外はSecure。
               schema:
                 type: string
-              example: Bearer <JWT>
         '401':
-          description: 認証情報の読込・解析失敗や照合失敗はSpring Securityの既定認証失敗ハンドラーが拒否する。Root APIのresult/errors形式は返さない。
+          description: 認証情報の読込・解析失敗や照合失敗は認証フィルターが拒否する。Root APIのresult/errors形式は返さない。
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         default:
-          description: 認証・署名鍵取得などの予期しない例外はFilterまたは実行環境の応答に従う。
+          description: 認証などの予期しない例外はFilterまたは実行環境の応答に従う。
       externalDocs:
         description: 内部処理のMarkdown設計書
-        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.1.%E3%83%AD%E3%82%B0%E3%82%A4%E3%83%B3API.md
-  /api/root/account:
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.1.1.%E3%83%AD%E3%82%B0%E3%82%A4%E3%83%B3API.md
+  /api/root/dashboard_user:
     get:
       tags:
-        - AppUser
-      operationId: rootListAppUsers
-      summary: アカウント情報一覧取得API
-      description: 削除されていない健康管理アプリのユーザと、健康情報ファイル設定をページ単位で取得する。管理者サイト用のログインユーザを扱うAPIとは別である。内部処理は「設計書_5.3.1.アカウント情報一覧取得API.md」を参照する。一覧とpaging用の件数はともにDASHBOARD_USER_INFO.DELETE_FLAG=falseのユーザを対象とする。
+        - DashboardUser
+      operationId: rootListDashboardUsers
+      summary: 一般利用者情報一覧取得API
+      description: 削除されていない健康管理アプリのユーザと、健康情報ファイル設定をページ単位で取得する。管理者サイト用のログインユーザを扱うAPIとは別である。内部処理は「設計書_5.3.1.一般利用者情報一覧取得API.md」を参照する。一覧とpaging用の件数はともにDASHBOARD_USER_INFO.DELETE_FLAG=falseのユーザを対象とする。
       responses:
         '200':
           description: 一覧取得に成功した。
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RootAppUserListResponse'
+                $ref: '#/components/schemas/RootDashboardUserListResponse'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -138,14 +191,17 @@ paths:
             default: 0
       externalDocs:
         description: 内部処理のMarkdown設計書
-        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.3.1.%E3%82%A2%E3%82%AB%E3%82%A6%E3%83%B3%E3%83%88%E6%83%85%E5%A0%B1%E4%B8%80%E8%A6%A7%E5%8F%96%E5%BE%97API.md
-  /api/root/account/{seq_user_id}:
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.3.1.%E4%B8%80%E8%88%AC%E5%88%A9%E7%94%A8%E8%80%85%E6%83%85%E5%A0%B1%E4%B8%80%E8%A6%A7%E5%8F%96%E5%BE%97API.md
+  /api/root/dashboard_user/{seq_user_id}:
     put:
+      security:
+        - RootSession: []
+          RootCsrf: []
       tags:
-        - AppUser
-      operationId: rootEditAppUser
-      summary: アカウント情報編集API
-      description: 指定したユーザのメールアドレスとパスワード有効期限を更新する。 内部処理は「設計書_5.3.2.アカウント情報編集API.md」を参照する。 対象ユーザが存在しなければ400、message=user is not found。メールはDB共通処理でAES暗号化し、パスワード自体は変更しない。
+        - DashboardUser
+      operationId: rootEditDashboardUser
+      summary: 一般利用者情報編集API
+      description: 指定したユーザのメールアドレスとパスワード有効期限を更新する。 内部処理は「設計書_5.3.2.一般利用者情報編集API.md」を参照する。 対象ユーザが存在しなければ400、message=user is not found。メールはDB共通処理でAES暗号化し、パスワード自体は変更しない。
       responses:
         '200':
           description: 処理に成功した。作成・更新内容やIDは返さない。
@@ -157,6 +213,8 @@ paths:
                 result: '0'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -176,20 +234,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/RootAppUserEditRequest'
+              $ref: '#/components/schemas/RootDashboardUserEditRequest'
             example:
               mail_address: user@example.com
               password_expire: 2030/12/31
       externalDocs:
         description: 内部処理のMarkdown設計書
-        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.3.2.%E3%82%A2%E3%82%AB%E3%82%A6%E3%83%B3%E3%83%88%E6%83%85%E5%A0%B1%E7%B7%A8%E9%9B%86API.md
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.3.2.%E4%B8%80%E8%88%AC%E5%88%A9%E7%94%A8%E8%80%85%E6%83%85%E5%A0%B1%E7%B7%A8%E9%9B%86API.md
   /api/root/apidata:
     get:
       tags:
         - ApiLog
       operationId: rootListApiLogs
       summary: API通信情報一覧取得API
-      description: API通信ログを新しいログID順にページ単位で取得する。 内部処理は「設計書_5.4.API通信情報一覧取得API.md」を参照する。 応答はapi_log_listであり、ユーザIDは応答項目に含めない。DBのHTTPステータスがHttpStatusへ変換できない場合は例外となる。
+      description: 未削除のAPI通信ログをログID降順でページ単位に取得する。api_log_list にユーザIDは含めない。要求ページにHTTPステータスが100未満または600以上の行がある場合は、ログの内容を含めずHTTP 500を返す。
       responses:
         '200':
           description: 一覧取得に成功した。
@@ -199,6 +257,8 @@ paths:
                 $ref: '#/components/schemas/RootApiLogListResponse'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -235,6 +295,8 @@ paths:
                 $ref: '#/components/schemas/RootHealthInfoListResponse'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -257,6 +319,9 @@ paths:
         url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.5.1.%E5%81%A5%E5%BA%B7%E6%83%85%E5%A0%B1%E4%B8%80%E8%A6%A7%E5%8F%96%E5%BE%97API.md
   /api/root/healthinfo/{seq_health_info_id}:
     put:
+      security:
+        - RootSession: []
+          RootCsrf: []
       tags:
         - HealthInfo
       operationId: rootEditHealthInfo
@@ -273,6 +338,8 @@ paths:
                 result: '0'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -316,6 +383,8 @@ paths:
                 $ref: '#/components/schemas/RootNewsListResponse'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -337,6 +406,9 @@ paths:
         description: 内部処理のMarkdown設計書
         url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.6.1.%E3%81%8A%E7%9F%A5%E3%82%89%E3%81%9B%E6%83%85%E5%A0%B1%E4%B8%80%E8%A6%A7%E5%8F%96%E5%BE%97API.md
     post:
+      security:
+        - RootSession: []
+          RootCsrf: []
       tags:
         - News
       operationId: rootCreateNews
@@ -353,6 +425,8 @@ paths:
                 result: '0'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -377,6 +451,9 @@ paths:
         url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.6.2.%E3%81%8A%E7%9F%A5%E3%82%89%E3%81%9B%E6%83%85%E5%A0%B1%E7%99%BB%E9%8C%B2API.md
   /api/root/news/{seq_news_info_id}:
     put:
+      security:
+        - RootSession: []
+          RootCsrf: []
       tags:
         - News
       operationId: rootEditNews
@@ -393,6 +470,8 @@ paths:
                 result: '0'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -424,6 +503,9 @@ paths:
         description: 内部処理のMarkdown設計書
         url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.6.3.%E3%81%8A%E7%9F%A5%E3%82%89%E3%81%9B%E6%83%85%E5%A0%B1%E7%B7%A8%E9%9B%86API.md
     delete:
+      security:
+        - RootSession: []
+          RootCsrf: []
       tags:
         - News
       operationId: rootDeleteNews
@@ -440,6 +522,8 @@ paths:
                 result: '0'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -463,8 +547,10 @@ paths:
       summary: 管理者サイトユーザを登録する
       tags:
         - RootAdminUser
-      security: []
-      description: 認証不要。passwordとconf_passwordの一致を確認し、照会権限01を付けたユーザをトランザクションで作成する。有効期限は9999年12月31日。登録処理中またはコミット時の失敗は400「data regist error」。トランザクション開始時の失敗は500「unexpected error.」。
+      security:
+        - RootSession: []
+          RootCsrf: []
+      description: ログイン前の登録を許可。passwordとconf_passwordの一致を確認し、照会権限01を付けたユーザをトランザクションで作成する。有効期限は9999年12月31日。登録処理中またはコミット時の失敗は400「data regist error」。トランザクション開始時の失敗は500「unexpected error.」。
       requestBody:
         required: true
         content:
@@ -482,6 +568,8 @@ paths:
           $ref: '#/components/responses/RootBadRequest'
         '500':
           $ref: '#/components/responses/RootInternalServerError'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
         default:
           description: 認証フィルター、未対応メソッド、実行環境等の共通応答。コントローラのresult/errors形式とは限らない。
       externalDocs:
@@ -489,6 +577,9 @@ paths:
         url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.2.1.%E7%AE%A1%E7%90%86%E8%80%85%E3%82%B5%E3%82%A4%E3%83%88%E3%83%A6%E3%83%BC%E3%82%B6%E7%99%BB%E9%8C%B2API.md
   /api/root/user/{seq_login_id}:
     put:
+      security:
+        - RootSession: []
+          RootCsrf: []
       operationId: rootEditAdminUser
       summary: 管理者サイトユーザを編集する
       tags:
@@ -507,7 +598,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RootAdminUserEditRequest'
-      description: パスワード変更時はJWTの本人IDと現在のパスワードを照合し、不一致なら400を返す。結合検索結果がなければ400 data illegal error。権限詳細置き換えとログイン情報更新を同一トランザクションで行う。更新処理中またはコミット時の失敗は400「data update error」。トランザクション開始時の失敗は500「unexpected error.」。
+      description: 本人のみ編集可能。権限の変更には00が必要。パスワード変更時に現パスワードが不一致なら400を返す。結合検索結果がなければ400 data illegal error。権限詳細置き換えとログイン情報更新を同一トランザクションで行う。更新処理中またはコミット時の失敗は400「data update error」。トランザクション開始時の失敗は500「unexpected error.」。
       responses:
         '200':
           description: 正常終了。resultは文字列の0。
@@ -517,6 +608,8 @@ paths:
                 $ref: '#/components/schemas/RootSuccess'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -539,7 +632,7 @@ paths:
             type: integer
             format: int64
             description: 取得するログインID。正数制約はない。
-      description: ユーザと権限の内部結合結果を取得する。削除フラグでは除外しない。結合結果が0件の場合は400 user data is not found。
+      description: 本人の有効な管理者ログイン情報と権限の内部結合結果を取得する。結合結果が0件の場合は400 user data is not found。
       responses:
         '200':
           description: 正常終了。resultは文字列の0。
@@ -549,6 +642,8 @@ paths:
                 $ref: '#/components/schemas/RootAdminUserGetResponse'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -571,7 +666,7 @@ paths:
           schema:
             type: integer
             format: int64
-            description: 必須。対象ログインID。正数制約や存在確認はない。
+            description: 必須。ログイン中の本人のIDに限る。
         - name: page
           in: query
           required: false
@@ -591,6 +686,8 @@ paths:
                 $ref: '#/components/schemas/RootNoteListResponse'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -601,6 +698,9 @@ paths:
         description: 内部処理のMarkdown設計書
         url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.7.1.%E3%83%A1%E3%83%A2%E6%83%85%E5%A0%B1%E4%B8%80%E8%A6%A7%E5%8F%96%E5%BE%97API.md
     post:
+      security:
+        - RootSession: []
+          RootCsrf: []
       operationId: rootRegisterNote
       summary: メモ情報を登録する
       tags:
@@ -621,6 +721,8 @@ paths:
                 $ref: '#/components/schemas/RootSuccess'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -632,6 +734,9 @@ paths:
         url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.7.2.%E3%83%A1%E3%83%A2%E6%83%85%E5%A0%B1%E7%99%BB%E9%8C%B2API.md
   /api/root/note/{seq_root_user_note_info_id}:
     put:
+      security:
+        - RootSession: []
+          RootCsrf: []
       operationId: rootEditNote
       summary: メモ情報を編集する
       tags:
@@ -650,7 +755,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RootNoteEditRequest'
-      description: 主キー検索で対象なしは400 note_info is not found。削除状態/所有ユーザで絞らない。DB件名更新を確定後、S3本文を上書きしてSlack通知する。後続失敗でDB更新は戻さない。
+      description: 本人の未削除メモが対象。他者のメモと対象なしは400 note_info is not found。DB件名更新を確定後、S3本文を上書きしてSlack通知する。後続失敗でDB更新は戻さない。
       responses:
         '200':
           description: 正常終了。resultは文字列の0。
@@ -660,6 +765,8 @@ paths:
                 $ref: '#/components/schemas/RootSuccess'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -670,6 +777,9 @@ paths:
         description: 内部処理のMarkdown設計書
         url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.7.3.%E3%83%A1%E3%83%A2%E6%83%85%E5%A0%B1%E7%B7%A8%E9%9B%86API.md
     delete:
+      security:
+        - RootSession: []
+          RootCsrf: []
       operationId: rootDeleteNote
       summary: メモ情報を論理削除する
       tags:
@@ -682,7 +792,7 @@ paths:
             type: integer
             format: int64
             description: 削除するメモID。正数制約はない。
-      description: 主キー検索で対象なしは400 note_info is not found。削除フラグtrueに更新してSlack通知する。物理削除/S3ファイル削除は行わない。削除済みメモへの再実行も正常終了する。
+      description: 本人の未削除メモが対象。他者のメモと対象なしは400 note_info is not found。削除フラグtrueに更新してSlack通知する。物理削除/S3ファイル削除は行わない。削除済みは400。
       responses:
         '200':
           description: 正常終了。resultは文字列の0。
@@ -692,6 +802,8 @@ paths:
                 $ref: '#/components/schemas/RootSuccess'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -722,6 +834,8 @@ paths:
                     value: '00'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -756,6 +870,8 @@ paths:
                     value: '02'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -771,7 +887,7 @@ paths:
       summary: Top情報取得API
       tags:
         - RootTop
-      description: 対象月の登録日別件数。月初00:00:00～月末23:59:59を両端含みで検索し、日付昇順。削除条件・0件日の補完なし。対象外のグラフ項目は省略する。date変換失敗は400でerrors[].message=date format error. date is yyyymm。
+      description: 対象月の登録日別件数。月初00:00:00～月末23:59:59を両端含みで検索し、日付昇順。削除済みを除外し、0件の日は省略する。健康情報は HEALTH_INFO_REG_DATE 基準。対象外のグラフ項目は省略する。date変換失敗は400でerrors[].message=date format error. date is yyyymm。
       responses:
         '200':
           description: 正常終了。resultは文字列の0。
@@ -781,7 +897,7 @@ paths:
                 $ref: '#/components/schemas/RootTopResponse'
               example:
                 result: '0'
-                account_reg_graph_list:
+                user_reg_graph_list:
                   - count: 1
                     date: 2026/11/01
                 health_info_reg_graph_list:
@@ -789,6 +905,8 @@ paths:
                     date: 2026/11/01
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -813,7 +931,7 @@ paths:
       summary: Top情報健康情報取得API
       tags:
         - RootTop
-      description: 対象月の登録日別件数。月初00:00:00～月末23:59:59を両端含みで検索し、日付昇順。削除条件・0件日の補完なし。対象外のグラフ項目は省略する。date変換失敗は400でerrors[].message=date format error. date is yyyymm。
+      description: 対象月の登録日別件数。月初00:00:00～月末23:59:59を両端含みで検索し、日付昇順。削除済みを除外し、0件の日は省略する。健康情報は HEALTH_INFO_REG_DATE 基準。対象外のグラフ項目は省略する。date変換失敗は400でerrors[].message=date format error. date is yyyymm。
       responses:
         '200':
           description: 正常終了。resultは文字列の0。
@@ -828,6 +946,8 @@ paths:
                     date: 2026/11/01
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -846,27 +966,29 @@ paths:
       externalDocs:
         description: 内部処理のMarkdown設計書
         url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.9.2.Top%E6%83%85%E5%A0%B1%E5%81%A5%E5%BA%B7%E6%83%85%E5%A0%B1%E5%8F%96%E5%BE%97API.md
-  /api/root/top/account:
+  /api/root/top/dashboard_user:
     get:
-      operationId: rootGetTopAccount
-      summary: Top情報アカウント情報取得API
+      operationId: rootGetTopDashboardUser
+      summary: Top情報一般利用者情報取得API
       tags:
         - RootTop
-      description: 対象月の登録日別件数。月初00:00:00～月末23:59:59を両端含みで検索し、日付昇順。削除条件・0件日の補完なし。対象外のグラフ項目は省略する。date変換失敗は400でerrors[].message=date format error. date is yyyymm。
+      description: 対象月の登録日別件数。月初00:00:00～月末23:59:59を両端含みで検索し、日付昇順。削除済みを除外し、0件の日は省略する。対象外のグラフ項目は省略する。date変換失敗は400でerrors[].message=date format error. date is yyyymm。
       responses:
         '200':
           description: 正常終了。resultは文字列の0。
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RootTopAccountResponse'
+                $ref: '#/components/schemas/RootTopDashboardUserResponse'
               example:
                 result: '0'
-                account_reg_graph_list:
+                user_reg_graph_list:
                   - count: 1
                     date: 2026/11/01
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -884,7 +1006,105 @@ paths:
               - '202611'
       externalDocs:
         description: 内部処理のMarkdown設計書
-        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.9.3.Top%E6%83%85%E5%A0%B1%E3%82%A2%E3%82%AB%E3%82%A6%E3%83%B3%E3%83%88%E6%83%85%E5%A0%B1%E5%8F%96%E5%BE%97API.md
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.9.3.Top%E6%83%85%E5%A0%B1%E4%B8%80%E8%88%AC%E5%88%A9%E7%94%A8%E8%80%85%E6%83%85%E5%A0%B1%E5%8F%96%E5%BE%97API.md
+  /api/root/top/summary:
+    get:
+      operationId: rootGetTopSummary
+      summary: 運用指標取得API
+      tags: [RootTop]
+      description: 一般利用者総数と本日の健康情報登録・APIエラー・バッチ異常終了件数。JST 当日0時以上、翌日0時未満。未対応件数は /inquiry/notice で取得する。
+      responses:
+        '200':
+          description: 正常終了。対象なしは各件数に0を返す。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RootTopSummaryResponse'
+              example:
+                result: '0'
+                dashboard_user_count: 1250
+                health_info_count: 21
+                api_error_count: 2
+                failed_job_count: 0
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
+        '500':
+          $ref: '#/components/responses/RootInternalServerError'
+      externalDocs:
+        description: 詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.9.4.%E9%81%8B%E7%94%A8%E6%8C%87%E6%A8%99%E5%8F%96%E5%BE%97API.md
+  /api/root/top/apidata:
+    get:
+      operationId: rootGetTopApiLog
+      summary: API通信件数取得API
+      tags: [RootTop]
+      description: 未削除の API_LOG を JST の要求送信日別に集計。対象月の月初以上、翌月月初未満。HTTP ステータス未確定を含む。日付昇順、0件の日は省略する。
+      parameters:
+        - name: date
+          in: query
+          required: false
+          description: 対象年月 yyyyMM。未指定・空文字・空白のみは日本時間の当月。実在しない月は400。
+          schema:
+            type: string
+            pattern: '^(\s*|[0-9]{4}(0[1-9]|1[0-2]))$'
+            examples: ['202611']
+      responses:
+        '200':
+          description: 正常終了。対象なしは空配列を返す。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RootTopApiLogResponse'
+              example:
+                result: '0'
+                api_log_graph_list:
+                  - { date: '2026/11/01', count: 135 }
+        '400':
+          $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
+        '500':
+          $ref: '#/components/responses/RootInternalServerError'
+      externalDocs:
+        description: 詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.9.5.API%E9%80%9A%E4%BF%A1%E4%BB%B6%E6%95%B0%E5%8F%96%E5%BE%97API.md
+  /api/root/top/recent:
+    get:
+      operationId: rootGetTopRecent
+      summary: 最新運用情報取得API
+      tags: [RootTop]
+      description: 未削除の問い合わせ、ジョブ実行、未削除の HTTP 400〜599 のログを全期間から各5件まで返す。登録・開始・送信日時の降順、同日時は各ID降順。本文とジョブ引数は含めない。
+      responses:
+        '200':
+          description: 正常終了。対象なしは空配列を返す。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RootTopRecentResponse'
+              example:
+                result: '0'
+                inquiry_list:
+                  - seq_inquiry_mng_id: 18
+                    title: 操作について
+                    status: { label: 未対応, value: '00' }
+                    reg_date: '2026/11/01 10:20:00'
+                job_list:
+                  - { job_name: daily, status: STARTED, start_time: '2026/11/01 10:00:00', end_time: null }
+                api_error_list:
+                  - { api_name: sample, http_method: GET, http_status: 503, request_date: '2026/11/01 10:15:00' }
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
+        '500':
+          $ref: '#/components/responses/RootInternalServerError'
+      externalDocs:
+        description: 詳細設計
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.9.6.%E6%9C%80%E6%96%B0%E9%81%8B%E7%94%A8%E6%83%85%E5%A0%B1%E5%8F%96%E5%BE%97API.md
   /api/root/inquiry:
     get:
       operationId: rootGetInquiries
@@ -901,6 +1121,8 @@ paths:
                 $ref: '#/components/schemas/RootInquiryListResponse'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -923,11 +1145,14 @@ paths:
         url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.10.1.%E5%95%8F%E3%81%84%E5%90%88%E3%82%8F%E3%81%9B%E6%83%85%E5%A0%B1%E4%B8%80%E8%A6%A7%E5%8F%96%E5%BE%97API.md
   /api/root/inquiry/{seq_inquriy_mng_id}:
     put:
+      security:
+        - RootSession: []
+          RootCsrf: []
       operationId: rootEditInquiry
       summary: 問い合わせ情報編集
       tags:
         - RootInquiry
-      description: 未削除の問い合わせを存在確認後、ステータス・対応者・更新日時を更新する。状態遷移制限、対応者の存在確認、JWT主体との一致確認なし。パスのinquriyは実装上の綴り。
+      description: 未削除の問い合わせを存在確認後、ステータス・対応者・更新日時を更新する。対応者はログイン中の本人に限る。状態遷移制限なし。パスのinquriyは実装上の綴り。
       responses:
         '200':
           description: 正常終了。resultは文字列の0。
@@ -939,6 +1164,8 @@ paths:
                 result: '0'
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -984,6 +1211,8 @@ paths:
                 count: 0
         '400':
           $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
         '403':
           $ref: '#/components/responses/RootForbidden'
         '500':
@@ -1001,14 +1230,76 @@ paths:
       externalDocs:
         description: 内部処理のMarkdown設計書
         url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.10.3.%E5%95%8F%E3%81%84%E5%90%88%E3%82%8F%E3%81%9B%E6%83%85%E5%A0%B1%E9%80%9A%E7%9F%A5API.md
+  /api/root/job:
+    get:
+      operationId: rootGetJobs
+      summary: バッチ実行履歴一覧取得
+      tags:
+        - RootJob
+      description: |
+        開始日時の降順、ジョブインスタンスID・実行IDの昇順で実行履歴をページ分割し、
+        そのページの実行に起動引数を結合する。内部引数 run.id は除外する。
+        同じページの同一インスタンスは先頭の実行の状態と日時を採用し、引数をまとめる。
+        paging の件数は集約前の実行数であり、job_list の要素数とは異なる場合がある。
+        該当なし・範囲外のページは空配列を返す。
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: 0始まり。未指定・空文字は0。ページ件数は front.job.page で指定する。
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
+            maximum: 999999999
+            default: 0
+      responses:
+        '200':
+          description: バッチ実行履歴と実行件数に基づくページ情報。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RootJobListResponse'
+        '400':
+          $ref: '#/components/responses/RootBadRequest'
+        '401':
+          $ref: '#/components/responses/RootUnauthorized'
+        '403':
+          $ref: '#/components/responses/RootForbidden'
+        '500':
+          $ref: '#/components/responses/RootInternalServerError'
+        default:
+          description: 認証フィルターなどの共通処理による応答。RootError形式を保証しない。
+      externalDocs:
+        description: 5.11 バッチ実行履歴一覧取得API
+        url: ./%E8%A8%AD%E8%A8%88%E6%9B%B8_5.11.%E3%83%90%E3%83%83%E3%83%81%E5%AE%9F%E8%A1%8C%E5%B1%A5%E6%AD%B4%E4%B8%80%E8%A6%A7%E5%8F%96%E5%BE%97API.md
 components:
   securitySchemes:
-    RootBearer:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
-      description: POST /api/root/loginのAuthorization応答ヘッダーから取得したJWTをBearer接頭辞付きで送信する。署名、sub（管理者ID）、iat（発行時刻）、exp（期限）を検証する。iatは現在以前、expは現在より後かつiatから8時間以内とする。
+    RootSession:
+      type: apiKey
+      in: cookie
+      name: ROOTSESSION
+      description: ホスト限定の HttpOnly Cookie。ログイン、登録、ログアウトでは匿名セッションも利用可。無操作30分、認証から最長8時間で失効する。
+    RootCsrf:
+      type: apiKey
+      in: header
+      name: X-CSRF-TOKEN
+      description: GET /api/root/session の csrf_token。取得時と同じ Cookie を併送する。
   schemas:
+    RootSessionResponse:
+      type: object
+      required: [roles, csrf_token]
+      properties:
+        seq_login_id:
+          type: [string, 'null']
+          description: セッションで確認した本人のID。未認証時は値なし。
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RootAdminUserRole'
+        csrf_token:
+          type: string
+          description: マスク済み CSRF トークン。永続化しない。
     ActuatorHealthResponse:
       type: object
       required: [status]
@@ -1116,7 +1407,7 @@ components:
           format: password
       additionalProperties: true
       description: 標準のログイン要求。欠落等はBean Validationの400ではなく認証処理・フィルターのエラーとして扱う。基底リクエストの指定により未定義のJSON項目は無視する。
-    RootAppUser:
+    RootDashboardUser:
       type: object
       properties:
         seq_user_id:
@@ -1146,11 +1437,6 @@ components:
             - string
             - 'null'
           description: 備考。
-        api_key:
-          type:
-            - string
-            - 'null'
-          description: APIキー。
         reg_date:
           type:
             - string
@@ -1195,7 +1481,6 @@ components:
         - delete_flag
         - password_expire
         - remarks
-        - api_key
         - reg_date
         - update_date
         - header_flag
@@ -1203,7 +1488,7 @@ components:
         - mask_flag
         - enclosure_char_flag
       additionalProperties: true
-    RootAppUserEditRequest:
+    RootDashboardUserEditRequest:
       type: object
       properties:
         mail_address:
@@ -1256,7 +1541,10 @@ components:
           type:
             - integer
             - 'null'
-          description: HTTPステータスコード。HttpStatusSerializerにより数値として出力する。
+          minimum: 100
+          maximum: 599
+          description: 独自コードを含むHTTPステータスコード。未確定の場合は null。
+          examples: [200, 399, 499, 599, null]
         detail:
           type:
             - string
@@ -1321,6 +1609,32 @@ components:
             - number
             - 'null'
           description: 身長。
+        body_fat_percentage:
+          description: 体脂肪率（%）
+          type: number
+          minimum: 0.001
+          maximum: 99.999
+          multipleOf: 0.001
+        muscle_mass:
+          description: 筋肉量（kg）。体重以下
+          type: number
+          minimum: 0.001
+          maximum: 999.999
+          multipleOf: 0.001
+        waist_circumference:
+          description: 腹囲（cm）
+          type: number
+          minimum: 0.001
+          maximum: 999.999
+          multipleOf: 0.001
+        body_fat_mass:
+          description: 体脂肪量（kg）
+          type: number
+          readOnly: true
+        lean_body_mass:
+          description: 除脂肪体重（kg）
+          type: number
+          readOnly: true
         weight:
           type:
             - number
@@ -1367,6 +1681,24 @@ components:
           exclusiveMinimum: 0
           maximum: 999999999
           description: 必須。null不可。BigDecimalへ変換する。0より大きく999999999以下。
+        body_fat_percentage:
+          description: 体脂肪率（%）。省略で保持、nullで解除
+          type: [number, "null"]
+          minimum: 0.001
+          maximum: 99.999
+          multipleOf: 0.001
+        muscle_mass:
+          description: 筋肉量（kg）。体重以下。省略で保持、nullで解除
+          type: [number, "null"]
+          minimum: 0.001
+          maximum: 999.999
+          multipleOf: 0.001
+        waist_circumference:
+          description: 腹囲（cm）。省略で保持、nullで解除
+          type: [number, "null"]
+          minimum: 0.001
+          maximum: 999.999
+          multipleOf: 0.001
         weight:
           type: number
           exclusiveMinimum: 0
@@ -1522,20 +1854,20 @@ components:
         - tag
       additionalProperties: true
       description: 未定義のJSON項目は無視する。tagは必須だが、現実装で更新される本文項目はtitle/date/detailのみ。
-    RootAppUserListResponse:
+    RootDashboardUserListResponse:
       allOf:
         - $ref: '#/components/schemas/RootSuccess'
         - type: object
           properties:
-            account_list:
+            user_list:
               type: array
               items:
-                $ref: '#/components/schemas/RootAppUser'
+                $ref: '#/components/schemas/RootDashboardUser'
               description: 取得結果。0件なら空配列。
             paging:
               $ref: '#/components/schemas/RootPaging'
           required:
-            - account_list
+            - user_list
             - paging
           additionalProperties: true
     RootApiLogListResponse:
@@ -1592,7 +1924,7 @@ components:
         - password
         - conf_password
       additionalProperties: true
-      description: 管理者サイトユーザ登録要求。Bearer認証は不要。未定義項目を無視する。
+      description: 管理者サイトユーザ登録要求。ログイン前もCSRF検証を行う。未定義項目を無視する。
       properties:
         password:
           type: string
@@ -1639,12 +1971,11 @@ components:
         roles:
           type: array
           minItems: 1
+          uniqueItems: true
           items:
-            type:
-              - string
-              - 'null'
-            description: 通常値は00（管理者）、01（照会）、02（作成）。未知コードはnullへ変換され、null要素と同様に後続処理で失敗して400 data update errorとなる。
-          description: 必須の非空配列。入力検証は要素ごとの既知コード判定を行わない。既知コードに対応する権限マスタで既存詳細を置き換える。
+            type: string
+            enum: ['00', '01', '02']
+          description: 現在の権限を変更できるのは管理者権限00を持つ本人のみ。未知の権限や重複は403。
         delete_flag:
           type: boolean
           default: false
@@ -1737,7 +2068,7 @@ components:
         seq_login_id:
           type: integer
           format: int64
-          description: 保存先の管理者サイトログインID。0以上。ユーザ存在/JWT主体との一致検証はない。
+          description: 保存先の管理者サイトログインID。0以上。ログイン中の本人に限る。
           minimum: 0
         title:
           type: string
@@ -1855,7 +2186,7 @@ components:
         count:
           type: integer
           format: int32
-          description: 日別登録件数。
+          description: 日別の登録件数または API 通信件数。
         date:
           type: string
           pattern: ^\d{4}/\d{2}/\d{2}$
@@ -1868,7 +2199,7 @@ components:
         - $ref: '#/components/schemas/RootSuccess'
         - type: object
           properties:
-            account_reg_graph_list:
+            user_reg_graph_list:
               type: array
               items:
                 $ref: '#/components/schemas/RootTopRegGraph'
@@ -1877,7 +2208,7 @@ components:
               items:
                 $ref: '#/components/schemas/RootTopRegGraph'
           required:
-            - account_reg_graph_list
+            - user_reg_graph_list
             - health_info_reg_graph_list
     RootTopHealthInfoResponse:
       allOf:
@@ -1890,17 +2221,114 @@ components:
                 $ref: '#/components/schemas/RootTopRegGraph'
           required:
             - health_info_reg_graph_list
-    RootTopAccountResponse:
+    RootTopDashboardUserResponse:
       allOf:
         - $ref: '#/components/schemas/RootSuccess'
         - type: object
           properties:
-            account_reg_graph_list:
+            user_reg_graph_list:
               type: array
               items:
                 $ref: '#/components/schemas/RootTopRegGraph'
           required:
-            - account_reg_graph_list
+            - user_reg_graph_list
+    RootTopSummaryResponse:
+      allOf:
+        - $ref: '#/components/schemas/RootSuccess'
+        - type: object
+          required: [dashboard_user_count, health_info_count, api_error_count, failed_job_count]
+          properties:
+            dashboard_user_count:
+              type: integer
+              format: int64
+              minimum: 0
+              description: 未削除の一般利用者総数。管理者は含めない。
+            health_info_count:
+              type: integer
+              format: int64
+              minimum: 0
+              description: 本日登録した未削除の健康情報。REG_DATE 基準。
+            api_error_count:
+              type: integer
+              format: int64
+              minimum: 0
+              description: 本日要求を送信した未削除の API_LOG のうち HTTP 400〜599。
+            failed_job_count:
+              type: integer
+              format: int64
+              minimum: 0
+              description: 本日終了した FAILED のジョブ実行数。再実行は別に数える。
+    RootTopApiLogResponse:
+      allOf:
+        - $ref: '#/components/schemas/RootSuccess'
+        - type: object
+          required: [api_log_graph_list]
+          properties:
+            api_log_graph_list:
+              type: array
+              maxItems: 31
+              items:
+                $ref: '#/components/schemas/RootTopRegGraph'
+    RootTopRecentResponse:
+      allOf:
+        - $ref: '#/components/schemas/RootSuccess'
+        - type: object
+          required: [inquiry_list, job_list, api_error_list]
+          properties:
+            inquiry_list:
+              type: array
+              maxItems: 5
+              items:
+                type: object
+                additionalProperties: false
+                required: [seq_inquiry_mng_id, title, status, reg_date]
+                properties:
+                  seq_inquiry_mng_id: { type: integer, format: int64 }
+                  title: { type: string }
+                  status:
+                    type: object
+                    additionalProperties: false
+                    required: [label, value]
+                    properties:
+                      label: { type: [string, 'null'] }
+                      value: { type: string }
+                  reg_date:
+                    $ref: '#/components/schemas/RootTopDateTime'
+            job_list:
+              type: array
+              maxItems: 5
+              items:
+                type: object
+                additionalProperties: false
+                required: [job_name, status, start_time, end_time]
+                properties:
+                  job_name: { type: string }
+                  status: { type: [string, 'null'] }
+                  start_time:
+                    $ref: '#/components/schemas/RootTopOptionalDateTime'
+                  end_time:
+                    $ref: '#/components/schemas/RootTopOptionalDateTime'
+            api_error_list:
+              type: array
+              maxItems: 5
+              items:
+                type: object
+                additionalProperties: false
+                required: [api_name, http_method, http_status, request_date]
+                properties:
+                  api_name: { type: string }
+                  http_method: { type: string }
+                  http_status: { type: integer, minimum: 400, maximum: 599 }
+                  request_date:
+                    $ref: '#/components/schemas/RootTopDateTime'
+    RootTopDateTime:
+      type: string
+      description: 日本時間の日時。
+      pattern: '^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}$'
+    RootTopOptionalDateTime:
+      anyOf:
+        - $ref: '#/components/schemas/RootTopDateTime'
+        - type: 'null'
     RootInquiryOption:
       type: object
       properties:
@@ -1983,7 +2411,7 @@ components:
           type: integer
           format: int64
           minimum: 0
-          description: 対応者ログインID。実在確認やJWT主体との一致確認はしない。
+          description: 対応者ログインID。ログイン中の本人に限る。
       required:
         - status
         - seq_login_id
@@ -1999,9 +2427,72 @@ components:
               description: 未削除で指定ステータスの件数。
           required:
             - count
+    RootJobListResponse:
+      allOf:
+        - $ref: '#/components/schemas/RootSuccess'
+        - type: object
+          required:
+            - job_list
+            - paging
+          properties:
+            job_list:
+              type: array
+              items:
+                $ref: '#/components/schemas/RootJobItem'
+            paging:
+              $ref: '#/components/schemas/RootPaging'
+    RootJobItem:
+      type: object
+      required:
+        - job_instance_id
+        - start_time
+        - end_time
+        - status
+        - job_name
+      properties:
+        job_instance_id:
+          type: integer
+          format: int64
+        start_time:
+          type: [string, 'null']
+          description: 開始日時（yyyy/MM/dd HH:mm:ss）。未設定ならnull。
+          example: '2026/11/21 01:00:00'
+        end_time:
+          type: [string, 'null']
+          description: 終了日時（yyyy/MM/dd HH:mm:ss）。実行中など未設定ならnull。
+          example: '2026/11/21 01:00:10'
+        status:
+          type: [string, 'null']
+          example: COMPLETED
+        job_name:
+          type: [string, 'null']
+          example: dailyHealthInfoJob
+        parameter_list:
+          type: array
+          minItems: 1
+          description: run.id を除く起動引数。対象がなければ項目を省略する。
+          items:
+            $ref: '#/components/schemas/RootJobParameter'
+    RootJobParameter:
+      type: object
+      required:
+        - name
+        - value
+      properties:
+        name:
+          type: [string, 'null']
+          not:
+            const: run.id
+          example: d
+        value:
+          type: [string, 'null']
+          description: 数値や日付も文字列で返す。
+          example: '20261120'
   responses:
+    RootUnauthorized:
+      description: 未認証、期限切れ、無効な管理者ログイン情報またはパスワード変更後のセッション。
     RootForbidden:
-      description: JWTの未指定、不正な署名・形式、期限切れ、必須クレーム不備または権限不足。Spring Securityが拒否し、RootError形式は保証しない。
+      description: 権限不足、操作主体の不一致、CSRF検証の失敗または許可されていないオリジン。RootError形式は保証しない。
     RootBadRequest:
       description: Controllerの入力検証・型変換・個別の業務チェックによる400。resultは文字列1、errors[].messageは各処理のメッセージ。固有レスポンスDTOの初期値やnullable項目が付く場合がある。
       content:

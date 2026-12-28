@@ -52,14 +52,26 @@ public class PasswordConfig {
 
             @Override
             protected boolean matchesNonNull(String rawPassword, String encodedPassword) {
-                if (!isValidInput(rawPassword) || !isSupportedHash(encodedPassword)
-                        || (encodedPassword.startsWith("{bcrypt}")
-                                && rawPassword.getBytes(StandardCharsets.UTF_8).length > 72)) {
+                if (!canMatch(rawPassword, encodedPassword)) {
                     return false;
                 }
                 return super.matchesNonNull(rawPassword, encodedPassword);
             }
         };
+    }
+
+    /**
+     * 入力と保存形式の組み合わせが実際の照合処理に進めるかを判定する。
+     *
+     * @param raw
+     *     入力パスワード
+     * @param encoded
+     *     保存済みのパスワード
+     * @return 保存方式の長さ制約を含めて照合できる場合はtrue
+     */
+    public static boolean canMatch(String raw, String encoded) {
+        return isValidInput(raw) && isSupportedHash(encoded)
+                && (!encoded.startsWith("{bcrypt}") || raw.getBytes(StandardCharsets.UTF_8).length <= 72);
     }
 
     /**

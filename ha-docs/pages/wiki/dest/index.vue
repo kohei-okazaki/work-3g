@@ -1,70 +1,21 @@
 <template>
   <div>
-    <v-row>
-      <v-col sm="12">
-        <AppBreadCrumbs :items="breadcrumbs" />
-      </v-col>
-    </v-row>
-    <v-row>
-      <v-col sm="12">
-        <AppContentsTitle :title="breadcrumbs[breadcrumbs.length - 1].text" />
-      </v-col>
-    </v-row>
-    <v-row align="center" v-for="(dest, i) in destList" :key="i">
-      <v-col sm="12">
-        <v-card>
-          <v-card-title>{{ dest.envName }}</v-card-title>
-          <v-divider />
-          <v-card-text class="dest-card-body">
-            <v-simple-table class="dest-table">
-              <template v-slot:default>
-                <tr v-for="(item, i) in dest.items" :key="i">
-                  <th class="dest-label-cell">
-                    <div class="text-left">{{ item.name }}</div>
-                  </th>
-                  <td class="dest-host-cell">
-                    <span class="dest-host">{{ item.host }}</span>
-                  </td>
-                </tr>
-              </template>
-            </v-simple-table>
-          </v-card-text>
-        </v-card>
-      </v-col>
-    </v-row>
+    <section v-for="dest in destList" :key="dest.envName">
+      <h2>{{ dest.envName }}</h2>
+      <dl class="reference-list">
+        <div v-for="item in dest.items" :key="item.name">
+          <dt>{{ item.name }}</dt>
+          <dd>{{ item.host }}</dd>
+        </div>
+      </dl>
+    </section>
   </div>
 </template>
 
 <script>
-import AppBreadCrumbs from "~/components/AppBreadCrumbs.vue";
-import AppContentsTitle from "~/components/AppContentsTitle.vue";
-
 export default {
-  // Wikiのレイアウトを適用
-  layout: "wikiLayout",
-  components: {
-    AppBreadCrumbs,
-    AppContentsTitle,
-  },
   data: function () {
     return {
-      breadcrumbs: [
-        {
-          text: "Top",
-          disabled: false,
-          href: "/",
-        },
-        {
-          text: "Wiki",
-          disabled: false,
-          href: "/wiki",
-        },
-        {
-          text: "接続先一覧",
-          disabled: true,
-          href: "/wiki/dest",
-        },
-      ],
       destList: [
         {
           envName: "ローカル環境",
@@ -145,37 +96,3 @@ export default {
   },
 };
 </script>
-<style scoped>
-.dest-card-body {
-  padding: 14px 16px 16px;
-}
-
-.dest-table :deep(table) {
-  border-collapse: separate;
-  border-spacing: 0 8px;
-  table-layout: fixed;
-  width: 100%;
-}
-
-.dest-table :deep(th),
-.dest-table :deep(td) {
-  border-bottom: 0;
-  height: auto;
-  padding: 0;
-  vertical-align: top;
-}
-
-.dest-label-cell {
-  width: 220px;
-  padding-top: 3px !important;
-}
-
-.dest-host-cell {
-  line-height: 1.55;
-}
-
-.dest-host {
-  font-family: monospace;
-  overflow-wrap: anywhere;
-}
-</style>

@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="jp.co.ha.db.mapper.RootUserRoleMngMtMapper">
+
   <insert id="insert" parameterType="jp.co.ha.db.entity.RootUserRoleMngMt" useGeneratedKeys="true" keyProperty="seqRootUserRoleMngMtId">
-    insert into ROOT_USER_ROLE_MNG_MT (SEQ_ROOT_USER_ROLE_MNG_MT_ID, UPDATE_DATE, 
-      REG_DATE)
-    values (#{seqRootUserRoleMngMtId,jdbcType=BIGINT}, #{updateDate,jdbcType=TIMESTAMP}, 
-      #{regDate,jdbcType=TIMESTAMP})
+    INSERT INTO ROOT_USER_ROLE_MNG_MT (
+      SEQ_ROOT_USER_ROLE_MNG_MT_ID,
+      UPDATE_DATE,
+      REG_DATE
+    )
+    VALUES (
+      #{seqRootUserRoleMngMtId,jdbcType=BIGINT},
+      #{updateDate,jdbcType=TIMESTAMP},
+      #{regDate,jdbcType=TIMESTAMP}
+    )
   </insert>
 </mapper>

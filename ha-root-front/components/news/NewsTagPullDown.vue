@@ -5,7 +5,7 @@
     item-title="label"
     item-value="color"
     return-object
-    single-line
+    required
     :model-value="init"
     :rules="[required]"
     @update:model-value="updateValue"

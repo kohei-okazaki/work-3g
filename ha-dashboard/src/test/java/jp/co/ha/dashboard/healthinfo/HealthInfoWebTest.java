@@ -3,14 +3,12 @@ package jp.co.ha.dashboard.healthinfo;
 import static org.hamcrest.Matchers.*;
 import static org.hamcrest.Matchers.endsWith;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -28,6 +26,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 import jakarta.servlet.MultipartConfigElement;
@@ -42,6 +43,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.mock.web.MockHttpSession;
@@ -60,9 +62,10 @@ import jp.co.ha.business.api.healthinfoapp.HealthInfoRegistApi;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
 import jp.co.ha.business.component.ApiLogComponent;
-import jp.co.ha.business.db.crud.AccountRecoverySearchService;
+import jp.co.ha.business.db.crud.DashboardUserRecoverySearchService;
 import jp.co.ha.business.dto.HealthInfoReferenceDto;
-import jp.co.ha.business.user.service.UserAccountService;
+import jp.co.ha.business.healthinfo.service.HealthApiKeyService;
+import jp.co.ha.business.user.service.DashboardUserService;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.aws.AwsSesComponent;
 import jp.co.ha.common.exception.CommonErrorCode;
@@ -71,6 +74,7 @@ import jp.co.ha.common.util.PagingView;
 import jp.co.ha.dashboard.DashboardMySqlTest;
 import jp.co.ha.dashboard.healthinfo.form.HealthInfoForm;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
+import jp.co.ha.dashboard.security.MultiSubmitToken;
 import jp.co.ha.db.entity.DashboardUserInfo;
 
 /**
@@ -89,10 +93,13 @@ public class HealthInfoWebTest {
     private static final String FILE_KEY = "healthinfo-file-regist/42";
     /** セッション失効判定の照合先 */
     @MockitoBean
-    private AccountRecoverySearchService accountRecoverySearchService;
-    /** 登録API用の利用者情報取得先 */
+    private DashboardUserRecoverySearchService dashboardUserRecoverySearchService;
+    /** ログイン用の利用者情報取得先 */
     @MockitoBean
-    private UserAccountService userAccountService;
+    private DashboardUserService dashboardUserService;
+    /** 登録APIに渡す一時キーの発行元 */
+    @MockitoBean
+    private HealthApiKeyService healthApiKeyService;
     /** 健康情報の外部登録先 */
     @MockitoBean
     private HealthInfoRegistApi api;
@@ -109,6 +116,8 @@ public class HealthInfoWebTest {
     private MockMvc mvc;
     /** 画面間で共有する検索条件と登録情報 */
     private MockHttpSession session;
+    /** 確認画面から取得した一括登録の多重送信トークン */
+    private String uploadToken;
 
     /**
      * 少数のデータで複数ページと全件出力の違いを検証する。
@@ -131,7 +140,7 @@ public class HealthInfoWebTest {
      */
     @BeforeEach
     void setUp(@Autowired WebApplicationContext context) {
-        when(accountRecoverySearchService.findCurrentVersion(42L)).thenReturn(3L);
+        when(dashboardUserRecoverySearchService.findCurrentVersion(42L)).thenReturn(3L);
         session = new MockHttpSession(context.getServletContext());
         session.setAttribute("seqUserId", 42L);
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity())
@@ -294,6 +303,10 @@ public class HealthInfoWebTest {
             "'', 0, 2024-02-29, null, toHealthInfoRegDate",
             "'', 0, 2024-03-01, 2024-02-29, toHealthInfoRegDate",
             "'', 1, 2023-02-29, '', fromHealthInfoRegDate",
+            "'', 0, 2024/02/29, 2024-03-01, fromHealthInfoRegDate",
+            "'', 0, 2024-02-29, 2024-02-30, toHealthInfoRegDate",
+            "42, 0, '', 2024-02-29, fromHealthInfoRegDate",
+            "42, 1, 2024-02-29T00:00:00, '', fromHealthInfoRegDate",
             "123456789, 1, 2024-02-29, '', seqHealthInfoId",
             "abc, 1, 2024-02-29, '', seqHealthInfoId",
             "'', 2, 2024-02-29, 2024-03-01, healthInfoRegDateSelectFlag"
@@ -358,6 +371,33 @@ public class HealthInfoWebTest {
         assertEquals(response.getContentAsString() + System.lineSeparator(),
                 Files.readString(saved.getValue().toPath()));
         assertWorkbook("/healthinforeference/exceldownload", 3, "****");
+    }
+
+    /**
+     * 体組成の出力順と利用者設定によるマスクを確認する。
+     *
+     * @param mask
+     *     登録直後のCSVのマスク設定
+     * @param jdbc
+     *     専用MySQLへの接続
+     * @throws Exception
+     *     ファイル出力に失敗した場合
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    @Sql("/fixtures/dashboard-reference.sql")
+    void exportsOptionalComposition(boolean mask, @Autowired JdbcTemplate jdbc) throws Exception {
+        jdbc.update("""
+                UPDATE HEALTH_INFO SET BODY_FAT_PERCENTAGE = 20, MUSCLE_MASS = 32, WAIST_CIRCUMFERENCE = 80
+                WHERE SEQ_HEALTH_INFO_ID = 82002
+                """);
+        jdbc.update("UPDATE HEALTH_INFO_FILE_SETTING SET MASK_FLAG = ? WHERE SEQ_USER_ID = 42", mask);
+        var form = new HealthInfoForm();
+        form.setSeqHealthInfoId(82002L);
+        session.setAttribute("healthInfoForm", form);
+        String suffix = mask ? ",****,****,****,****,****" : ",20.000,32.000,80.000,12.200,48.800";
+        mvc.perform(get("/healthinfo/csvdownload"))
+                .andExpect(content().string(endsWith(suffix)));
     }
 
     /**
@@ -434,15 +474,15 @@ public class HealthInfoWebTest {
         assertEquals(30, context.getServletContext().getSessionTimeout());
         assertEquals(1024 * 1024, limits.getMaxFileSize());
         assertEquals(10 * 1024 * 1024, limits.getMaxRequestSize());
-        var account = new DashboardUserInfo();
-        account.setSeqUserId(42L);
-        account.setMailAddress("member@example.test");
-        account.setPassword(encoder.encode("Example123"));
-        account.setPasswordExpire(LocalDate.of(2099, 1, 1));
-        account.setDeleteFlag(false);
-        when(userAccountService.findByMailAddress(account.getMailAddress()))
-                .thenReturn(Optional.of(account));
-        when(accountRecoverySearchService.findLoginVersion(42L, account.getPassword(), account.getMailAddress())).thenReturn(3L);
+        var dashboardUserInfo = new DashboardUserInfo();
+        dashboardUserInfo.setSeqUserId(42L);
+        dashboardUserInfo.setMailAddress("member@example.test");
+        dashboardUserInfo.setPassword(encoder.encode("Example123"));
+        dashboardUserInfo.setPasswordExpire(LocalDate.of(2099, 1, 1));
+        dashboardUserInfo.setDeleteFlag(false);
+        when(dashboardUserService.findByMailAddress(dashboardUserInfo.getMailAddress()))
+                .thenReturn(Optional.of(dashboardUserInfo));
+        when(dashboardUserRecoverySearchService.findLoginVersion(42L, dashboardUserInfo.getPassword(), dashboardUserInfo.getMailAddress())).thenReturn(3L);
 
         var base = URI.create("http://127.0.0.1:" + port);
         var cookies = new CookieManager();
@@ -506,7 +546,8 @@ public class HealthInfoWebTest {
                         "multipartFile"));
         var invalidCsv = List.of("42,170", "42,170,", "42,170,65,", "\n", "42,170,\"65");
         for (String row : List.of("42,170", "42,170,", "42,170,65,", "\n", "42,170,\"65",
-                "42,,65", "42,bad,65")) {
+                "42,,65", "42,bad,65", "42,170,65,100,,", "42,170,65,,66,",
+                "42,170,65,,,0", "42,170,65,1.0001,,", "42,170,65,,,abc")) {
             var file = new MockMultipartFile("multipartFile", "test.csv", "text/csv",
                     ("42,170,65\n" + row).getBytes(StandardCharsets.UTF_8));
             mvc.perform(multipart(path).file(file).with(csrf()))
@@ -544,17 +585,19 @@ public class HealthInfoWebTest {
         assertNull(session.getAttribute(FILE_KEY));
         mvc.perform(post("/healthinfofile/complete").with(csrf()))
                 .andExpect(view().name("error/index"))
-                .andExpect(request().attribute("errorMessage", endsWith("(DW0026)")));
+                .andExpect(request().attribute("errorMessage", endsWith("(DW0031)")));
         verifyNoInteractions(s3, api, apiLogComponent, ses);
 
-        String csv = "42,170,65\r\n42,171,64\r\n42,172,63";
+        String csv = "42,170,65\r\n42,171,64,20.125,31,80\r\n42,172,63,,30,";
         String key = confirmUpload(csv, csv);
-        when(userAccountService.findById(42L)).thenReturn(Optional.of(new DashboardUserInfo()));
+        when(healthApiKeyService.issueRegistration(42L)).thenReturn("first", "second", "third");
         when(api.callApi(any(), any())).thenReturn(new HealthInfoRegistApiResponse());
-        mvc.perform(post("/healthinfofile/complete").with(csrf()))
+        mvc.perform(post("/healthinfofile/complete").with(csrf())
+                .param(MultiSubmitToken.TOKEN_NAME, uploadToken))
                 .andExpect(view().name("healthinfofile/complete"))
                 .andExpect(content().string(containsString("健康情報を一括登録しました。")));
         verify(s3).getS3ObjectByKey(key);
+        verify(healthApiKeyService, times(3)).issueRegistration(42L);
         verify(api, times(3)).callApi(any(), any());
         verify(s3).removeS3ObjectByKeys(key);
         assertNull(session.getAttribute(FILE_KEY));
@@ -569,15 +612,59 @@ public class HealthInfoWebTest {
      *     画面要求に失敗した場合
      */
     @ParameterizedTest
-    @ValueSource(strings = { "", "43,170,65" })
+    @ValueSource(strings = { "", "43,170,65", "42,170,65\n42,170,65,,66," })
     void validatesStoredRowsAgainBeforeCallingApi(String data) throws Exception {
         String key = confirmUpload("42,170,65", data);
-        mvc.perform(post("/healthinfofile/complete").with(csrf()))
+        mvc.perform(post("/healthinfofile/complete").with(csrf())
+                .param(MultiSubmitToken.TOKEN_NAME, uploadToken))
                 .andExpect(view().name("error/index"))
                 .andExpect(request().attribute("errorMessage", endsWith("(DW0026)")));
+        mvc.perform(post("/healthinfofile/complete").with(csrf())
+                .param(MultiSubmitToken.TOKEN_NAME, uploadToken))
+                .andExpect(view().name("error/index"))
+                .andExpect(request().attribute("errorMessage", endsWith("(DW0031)")));
         verify(s3).getS3ObjectByKey(key);
         verify(s3, never()).removeS3ObjectByKeys(any(String[].class));
         verifyNoInteractions(api, apiLogComponent, ses);
+    }
+
+    /**
+     * 最初の確定が保存先からの読込中でも、同じ確認画面からの二度目の確定は登録前に拒否する。
+     *
+     * @throws Exception
+     *     並行した確定の実行に失敗した場合
+     */
+    @Test
+    void consumesUploadBeforeConcurrentRegistration() throws Exception {
+        String csv = "42,170,65";
+        String key = confirmUpload(csv, csv);
+        when(healthApiKeyService.issueRegistration(42L)).thenReturn("first", "second", "third");
+        when(api.callApi(any(), any())).thenReturn(new HealthInfoRegistApiResponse());
+        var started = new CountDownLatch(1);
+        var resume = new CountDownLatch(1);
+        when(s3.getS3ObjectByKey(key)).thenAnswer(invocation -> {
+            started.countDown();
+            assertTrue(resume.await(10, TimeUnit.SECONDS));
+            return new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8));
+        });
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var first = executor.submit(() -> mvc.perform(post("/healthinfofile/complete")
+                    .with(csrf()).param(MultiSubmitToken.TOKEN_NAME, uploadToken))
+                    .andExpect(view().name("healthinfofile/complete")));
+            try {
+                assertTrue(started.await(10, TimeUnit.SECONDS));
+                mvc.perform(post("/healthinfofile/complete").with(csrf())
+                        .param(MultiSubmitToken.TOKEN_NAME, uploadToken))
+                        .andExpect(view().name("error/index"))
+                        .andExpect(request().attribute("errorMessage", endsWith("(DW0031)")));
+            } finally {
+                resume.countDown();
+            }
+            first.get(10, TimeUnit.SECONDS);
+        }
+        verify(s3).getS3ObjectByKey(key);
+        verify(api).callApi(any(), any());
+        verify(s3).removeS3ObjectByKeys(key);
     }
 
     /**
@@ -589,11 +676,12 @@ public class HealthInfoWebTest {
     @Test
     void retainsTheUploadWhenRegistrationFails() throws Exception {
         String key = confirmUpload("42,170,65", "42,170,65");
-        when(userAccountService.findById(42L)).thenReturn(Optional.of(new DashboardUserInfo()));
+        when(healthApiKeyService.issueRegistration(42L)).thenReturn("first", "second", "third");
         var failure = new HealthInfoRegistApiResponse();
         failure.setResultType(ResultType.FAILURE);
         when(api.callApi(any(), any())).thenReturn(failure);
-        var result = mvc.perform(post("/healthinfofile/complete").with(csrf()))
+        var result = mvc.perform(post("/healthinfofile/complete").with(csrf())
+                .param(MultiSubmitToken.TOKEN_NAME, uploadToken))
                 .andExpect(view().name("healthinfofile/complete")).andReturn();
         var document = Jsoup.parse(result.getResponse().getContentAsString(StandardCharsets.UTF_8));
         assertEquals("健康情報一括登録結果", document.title());
@@ -617,11 +705,12 @@ public class HealthInfoWebTest {
     void reportsPartialRegistrationAndOffersToCheckTheResults() throws Exception {
         String csv = "42,170,65\n42,171,64";
         String key = confirmUpload(csv, csv);
-        when(userAccountService.findById(42L)).thenReturn(Optional.of(new DashboardUserInfo()));
+        when(healthApiKeyService.issueRegistration(42L)).thenReturn("first", "second", "third");
         var failure = new HealthInfoRegistApiResponse();
         failure.setResultType(ResultType.FAILURE);
         when(api.callApi(any(), any())).thenReturn(new HealthInfoRegistApiResponse(), failure);
-        var result = mvc.perform(post("/healthinfofile/complete").with(csrf()))
+        var result = mvc.perform(post("/healthinfofile/complete").with(csrf())
+                .param(MultiSubmitToken.TOKEN_NAME, uploadToken))
                 .andExpect(view().name("healthinfofile/complete")).andReturn();
         var document = Jsoup.parse(result.getResponse().getContentAsString(StandardCharsets.UTF_8));
         assertEquals("健康情報一括登録結果", document.select("h1").text());
@@ -630,6 +719,7 @@ public class HealthInfoWebTest {
         assertFalse(document.text().contains("健康情報を一括登録しました。"));
         assertTrue(document.text().contains("再登録の前に"));
         assertTrue(document.select("main a[href$=/healthinforeference/index]").hasText());
+        verify(healthApiKeyService, times(2)).issueRegistration(42L);
         verify(api, times(2)).callApi(any(), any());
         assertEquals(key, FILE_KEY + "/" + session.getAttribute(FILE_KEY));
         verify(s3, never()).removeS3ObjectByKeys(any(String[].class));
@@ -720,10 +810,13 @@ public class HealthInfoWebTest {
         var file = new MockMultipartFile("multipartFile", "test.csv", "text/csv",
                 upload.getBytes(StandardCharsets.UTF_8));
         int count = Math.toIntExact(upload.lines().count());
-        mvc.perform(multipart("/healthinfofile/confirm").file(file).with(csrf()))
+        var confirmation = mvc.perform(multipart("/healthinfofile/confirm").file(file).with(csrf()))
                 .andExpect(view().name("healthinfofile/confirm"))
                 .andExpect(model().attribute("count", count))
-                .andExpect(model().attribute("modelList", hasSize(count)));
+                .andExpect(model().attribute("modelList", hasSize(count))).andReturn();
+        uploadToken = Jsoup.parse(confirmation.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .select("form[action=/healthinfofile/complete] input[name=multiSubmitToken]").val();
+        assertFalse(uploadToken.isBlank());
         String key = FILE_KEY + "/" + session.getAttribute(FILE_KEY);
         verify(s3).putFile(key, file);
         when(s3.getS3ObjectByKey(key)).thenReturn(

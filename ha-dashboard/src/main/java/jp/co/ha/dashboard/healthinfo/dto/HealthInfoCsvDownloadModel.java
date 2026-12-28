@@ -21,6 +21,26 @@ public class HealthInfoCsvDownloadModel {
     /** 体重 */
     @Mask
     private BigDecimal weight;
+
+    /** 体脂肪率 */
+    @Mask
+    private BigDecimal bodyFatPercentage;
+
+    /** 筋肉量 */
+    @Mask
+    private BigDecimal muscleMass;
+
+    /** 腹囲 */
+    @Mask
+    private BigDecimal waistCircumference;
+
+    /** 体脂肪量 */
+    @Mask
+    private BigDecimal bodyFatMass;
+
+    /** 除脂肪体重 */
+    @Mask
+    private BigDecimal leanBodyMass;
     /** 身長と体重から算出した体格指数（BMI） */
     @Mask
     private BigDecimal bmi;
@@ -85,6 +105,105 @@ public class HealthInfoCsvDownloadModel {
      */
     public void setWeight(BigDecimal weight) {
         this.weight = weight;
+    }
+
+    /**
+     * 体脂肪率を返す。
+     *
+     * @return 体脂肪率、未登録時はnull
+     */
+    public BigDecimal getBodyFatPercentage() {
+        return bodyFatPercentage;
+    }
+
+    /**
+     * 体脂肪率を設定する。
+     *
+     * @param bodyFatPercentage
+     *     体脂肪率、未登録時はnull
+     */
+    public void setBodyFatPercentage(BigDecimal bodyFatPercentage) {
+        this.bodyFatPercentage = bodyFatPercentage;
+    }
+
+
+    /**
+     * 筋肉量を返す。
+     *
+     * @return 筋肉量、未登録時はnull
+     */
+    public BigDecimal getMuscleMass() {
+        return muscleMass;
+    }
+
+    /**
+     * 筋肉量を設定する。
+     *
+     * @param muscleMass
+     *     筋肉量、未登録時はnull
+     */
+    public void setMuscleMass(BigDecimal muscleMass) {
+        this.muscleMass = muscleMass;
+    }
+
+
+    /**
+     * 腹囲を返す。
+     *
+     * @return 腹囲、未登録時はnull
+     */
+    public BigDecimal getWaistCircumference() {
+        return waistCircumference;
+    }
+
+    /**
+     * 腹囲を設定する。
+     *
+     * @param waistCircumference
+     *     腹囲、未登録時はnull
+     */
+    public void setWaistCircumference(BigDecimal waistCircumference) {
+        this.waistCircumference = waistCircumference;
+    }
+
+
+    /**
+     * 体脂肪量を返す。
+     *
+     * @return 体脂肪量、未登録時はnull
+     */
+    public BigDecimal getBodyFatMass() {
+        return bodyFatMass;
+    }
+
+    /**
+     * 体脂肪量を設定する。
+     *
+     * @param bodyFatMass
+     *     体脂肪量、未登録時はnull
+     */
+    public void setBodyFatMass(BigDecimal bodyFatMass) {
+        this.bodyFatMass = bodyFatMass;
+    }
+
+
+    /**
+     * 除脂肪体重を返す。
+     *
+     * @return 除脂肪体重、未登録時はnull
+     */
+    public BigDecimal getLeanBodyMass() {
+        return leanBodyMass;
+    }
+
+    /**
+     * 除脂肪体重を設定する。
+     *
+     * @param leanBodyMass
+     *     除脂肪体重、未登録時はnull
+     */
+    public void setLeanBodyMass(BigDecimal leanBodyMass) {
+        this.leanBodyMass = leanBodyMass;
     }
 
     /**

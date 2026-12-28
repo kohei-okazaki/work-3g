@@ -62,7 +62,7 @@ public class LoginController implements BaseWebController {
     @GetMapping("login")
     public String index(Model model, HttpServletRequest request) {
 
-        model.addAttribute("accountUpdated", "true".equals(request.getParameter("updated")));
+        model.addAttribute("dashboardUserUpdated", "true".equals(request.getParameter("updated")));
         model.addAttribute("isLogout", request.getParameter("isLogout"));
         HttpSession session = request.getSession(false);
         if (session != null) {
@@ -89,7 +89,8 @@ public class LoginController implements BaseWebController {
      */
     @GetMapping("/top")
     public String top(Model model, HttpServletRequest request) {
-        loginService.populate(DashboardAuthInfo.requireUserId(request), model);
+        loginService.populate(DashboardAuthInfo.requireSeqUserId(request), model,
+                request.getParameter("period"), request.getParameter("from"), request.getParameter("to"));
         return getView(model, TOP);
     }
 }

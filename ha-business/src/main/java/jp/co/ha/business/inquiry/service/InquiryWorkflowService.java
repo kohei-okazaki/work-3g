@@ -1,5 +1,7 @@
 package jp.co.ha.business.inquiry.service;
 
+import org.springframework.stereotype.Service;
+
 import jp.co.ha.business.inquiry.dto.InquiryDto;
 import jp.co.ha.business.inquiry.service.InquiryManagementService.Status;
 import jp.co.ha.common.exception.BaseException;
@@ -9,7 +11,21 @@ import jp.co.ha.common.exception.BaseException;
  *
  * @version 1.0.0
  */
-public interface InquiryWorkflowService {
+@Service
+public class InquiryWorkflowService {
+
+    /** 問い合わせの登録、取得、通知 */
+    private final InquiryManagementService inquiryManagementService;
+
+    /**
+     * 処理に必要な依存関係を初期化する。
+     *
+     * @param inquiryManagementService
+     *     問い合わせの登録、取得、通知
+     */
+    public InquiryWorkflowService(InquiryManagementService inquiryManagementService) {
+        this.inquiryManagementService = inquiryManagementService;
+    }
 
     /**
      * 問い合わせを登録し、登録に成功した場合に担当者へメールを送る。
@@ -19,7 +35,10 @@ public interface InquiryWorkflowService {
      * @throws BaseException
      *     業務処理に失敗した場合
      */
-    void submit(InquiryDto dto) throws BaseException;
+    public void submit(InquiryDto dto) throws BaseException {
+        inquiryManagementService.regist(dto);
+        inquiryManagementService.sendMail();
+    }
 
     /**
      * 存在する問い合わせの状態と応答者を更新する。
@@ -32,7 +51,13 @@ public interface InquiryWorkflowService {
      *     対応者ログイン情報IDに設定する管理者サイトユーザログイン情報ID
      * @return 更新した場合は true
      */
-    boolean respond(Long seqInquiryMngId, Status status, Long seqRootLoginInfoId);
+    public boolean respond(Long seqInquiryMngId, Status status, Long seqRootLoginInfoId) {
+        if (!inquiryManagementService.isExistBySeqInquiryMngId(seqInquiryMngId)) {
+            return false;
+        }
+        inquiryManagementService.updateStatusById(seqInquiryMngId, status, seqRootLoginInfoId);
+        return true;
+    }
 
     /**
      * 指定した状態の件数を数え、未定義のコードは未対応として扱う。
@@ -41,5 +66,8 @@ public interface InquiryWorkflowService {
      *     対応状態のコード
      * @return 該当件数
      */
-    long countByStatus(String code);
+    public long countByStatus(String code) {
+        Status status = Status.of(code);
+        return inquiryManagementService.countByStatus(status == null ? Status.NOT_STARTED : status);
+    }
 }

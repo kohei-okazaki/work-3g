@@ -1,6 +1,6 @@
 # 単一主キーの保持方法（Issue #1336）
 
-[Issue #1336](https://github.com/kohei-okazaki/work-3g/issues/1336) では、単一の値を受け渡すためだけの型を廃止する。[利用者の要件](../../01_requirements/01_dashboard/要件定義書.md)、[健康情報照会](../../03_design/01_dashboard/設計書_1.2.健康情報照会機能.md)、[アカウント設定](../../03_design/01_dashboard/設計書_1.4.アカウント登録・変更機能.md) の本人確認、論理削除、ファイル設定の仕様を維持する。DB スキーマ、公開 API、Example、結合結果のパッケージは変更しない。
+[Issue #1336](https://github.com/kohei-okazaki/work-3g/issues/1336) では、単一の値を受け渡すためだけの型を廃止する。[利用者の要件](../../01_requirements/01_dashboard/要件定義書.md)、[健康情報照会](../../03_design/01_dashboard/設計書_1.2.健康情報照会機能.md)、[アカウント設定](../../03_design/01_dashboard/設計書_1.4.一般利用者登録・変更機能.md) の本人確認、論理削除、ファイル設定の仕様を維持する。DB スキーマ、公開 API、Example、結合結果のパッケージは変更しない。
 
 ## 受入条件
 

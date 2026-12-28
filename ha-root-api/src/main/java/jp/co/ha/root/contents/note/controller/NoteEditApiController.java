@@ -1,5 +1,7 @@
 package jp.co.ha.root.contents.note.controller;
 
+import java.security.Principal;
+
 import jakarta.validation.Valid;
 
 import org.springframework.http.MediaType;
@@ -53,6 +55,8 @@ public class NoteEditApiController
      *     メモユーザ情報ID
      * @param request
      *     メモ情報編集APIリクエスト
+     * @param principal
+     *     セッションで認証した所有者
      * @return メモ情報編集APIレスポンス
      * @throws BaseException
      *     API呼び出しに失敗した場合
@@ -61,8 +65,8 @@ public class NoteEditApiController
             MediaType.APPLICATION_JSON_VALUE })
     public ResponseEntity<NoteEditApiResponse> edit(
             @PathVariable(name = "seq_root_user_note_info_id", required = true) Long seqRootUserNoteInfoId,
-            @Valid @RequestBody NoteEditApiRequest request) throws BaseException {
-        if (!noteEditApiService.edit(seqRootUserNoteInfoId, request)) {
+            @Valid @RequestBody NoteEditApiRequest request, Principal principal) throws BaseException {
+        if (!noteEditApiService.edit(Long.valueOf(principal.getName()), seqRootUserNoteInfoId, request)) {
             return ResponseEntity.badRequest().body(getErrorResponse("note_info is not found"));
         }
         return ResponseEntity.ok(getSuccessResponse());

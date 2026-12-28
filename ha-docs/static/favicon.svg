@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="#fff">
+  <title>HA Docs</title>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      svg { fill: #161521; }
+      rect { fill: #bcaaff; }
+    }
+  </style>
+  <rect width="32" height="32" rx="9" fill="#6649d5"/>
+  <path d="M15 10Q11 6 5 7Q4 7.2 4 8.3V22Q4 23 5 23Q11 22 15 26Z"/>
+  <path d="M17 10Q19 6 23 4V19Q19 21 17 24Z"/>
+  <path opacity=".8" d="M25 9L27 8.4Q28 8.1 28 9.2V22Q28 23 27 23Q23 22.5 18 26Q20 23 25 20Z"/>
+</svg>

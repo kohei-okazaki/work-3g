@@ -1,5 +1,8 @@
 package jp.co.ha.root.contents.inquiry.service;
 
+import org.springframework.stereotype.Service;
+
+import jp.co.ha.business.inquiry.service.InquiryWorkflowService;
 import jp.co.ha.root.contents.inquiry.request.InquiryEditApiRequest;
 
 /**
@@ -7,7 +10,21 @@ import jp.co.ha.root.contents.inquiry.request.InquiryEditApiRequest;
  *
  * @version 1.0.0
  */
-public interface InquiryEditApiService {
+@Service
+public class InquiryEditApiService {
+
+    /** 問い合わせの更新 */
+    private final InquiryWorkflowService inquiryWorkflowService;
+
+    /**
+     * 問い合わせの更新を行う業務サービスを受け取る。
+     *
+     * @param inquiryWorkflowService
+     *     問い合わせの更新
+     */
+    public InquiryEditApiService(InquiryWorkflowService inquiryWorkflowService) {
+        this.inquiryWorkflowService = inquiryWorkflowService;
+    }
 
     /**
      * 指定された問い合わせIDの問い合わせ情報を更新する
@@ -18,5 +35,7 @@ public interface InquiryEditApiService {
      *     リクエスト情報
      * @return 更新した場合は true
      */
-    boolean updateStatusById(Long seqInquiryMngId, InquiryEditApiRequest request);
+    public boolean updateStatusById(Long seqInquiryMngId, InquiryEditApiRequest request) {
+        return inquiryWorkflowService.respond(seqInquiryMngId, request.getStatus(), request.getSeqRootLoginInfoId());
+    }
 }

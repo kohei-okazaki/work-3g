@@ -18,11 +18,11 @@ import jp.co.ha.common.util.StringUtil;
 public class SelectOption {
 
     /** ソートマップ */
-    private final Map<String, SortType> ORDER_BY_MAP;
+    private final Map<String, SortType> orderByMap;
     /** 検索上限数 */
-    private final int LIMIT;
+    private final int limit;
     /** 検索結果の取得開始位置と取得件数を指定するページ条件。 */
-    private final Pageable PAGEABLE;
+    private final Pageable pageable;
 
     /**
      * 検索オプションのビルダー
@@ -119,9 +119,9 @@ public class SelectOption {
      *     SelectOptionのビルダー
      */
     private SelectOption(SelectOptionBuilder builder) {
-        this.ORDER_BY_MAP = builder.orderByMap;
-        this.LIMIT = builder.limit;
-        this.PAGEABLE = builder.pageable;
+        this.orderByMap = builder.orderByMap;
+        this.limit = builder.limit;
+        this.pageable = builder.pageable;
     }
 
     /**
@@ -147,7 +147,7 @@ public class SelectOption {
      */
     public String getOrderBy() {
         StringJoiner sj = new StringJoiner(StringUtil.COMMA);
-        ORDER_BY_MAP.entrySet()
+        orderByMap.entrySet()
                 .stream()
                 .map(e -> e.getKey() + StringUtil.SPACE + e.getValue())
                 .forEach(e -> sj.add(e));
@@ -160,7 +160,7 @@ public class SelectOption {
      * @return 検索上限数
      */
     public int getLimit() {
-        return LIMIT;
+        return limit;
     }
 
     /**
@@ -169,7 +169,7 @@ public class SelectOption {
      * @return 検索の取得位置と最大件数を表すページ条件
      */
     public Pageable getPageable() {
-        return PAGEABLE;
+        return pageable;
     }
 
 }

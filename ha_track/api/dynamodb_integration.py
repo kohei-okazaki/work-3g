@@ -53,7 +53,11 @@ class HealthInfoDynamoDBIntegrationTest(APISimpleTestCase):
         )
 
     def test_saves_decimals_and_utc_time_under_the_production_key(self):
-        response = signed_post(self.client, self._payload(100))
+        payload = self._payload(100)
+        payload["health_infos"][0].update(
+            body_fat_percentage=20.125, muscle_mass=31, waist_circumference=80
+        )
+        response = signed_post(self.client, payload)
 
         self.assertEqual(status.HTTP_200_OK, response.status_code, response.content)
         self.assertEqual(0, response.json()["result"])
@@ -65,6 +69,9 @@ class HealthInfoDynamoDBIntegrationTest(APISimpleTestCase):
                 "created_at": "2024-12-01T03:34:56+00:00",
                 "height": Decimal("170.5"),
                 "weight": Decimal("70.2"),
+                "body_fat_percentage": Decimal("20.125"),
+                "muscle_mass": Decimal("31"),
+                "waist_circumference": Decimal("80"),
                 "bmi": Decimal("24.2"),
                 "standard_weight": Decimal("63.6"),
             },
@@ -106,15 +113,15 @@ class HealthInfoDynamoDBIntegrationTest(APISimpleTestCase):
         self.assertEqual(401, response.status_code)
         self.assertEqual(Decimal("70.2"), self._read_item(103)["weight"])
 
-    def _read_item(self, user_id):
+    def _read_item(self, seq_user_id):
         return self.table.get_item(
-            Key={"seq_user_id": user_id, "created_at_epoch": 1733024096},
+            Key={"seq_user_id": seq_user_id, "created_at_epoch": 1733024096},
             ConsistentRead=True,
         ).get("Item")
 
-    def _payload(self, user_id):
+    def _payload(self, seq_user_id):
         return {
-            "seq_user_id": user_id,
+            "seq_user_id": seq_user_id,
             "health_infos": [
                 {
                     "seq_health_info_id": 200,

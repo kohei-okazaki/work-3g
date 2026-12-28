@@ -1,0 +1,70 @@
+package jp.co.ha.batch.nutrition;
+
+import java.io.IOException;
+import java.time.format.DateTimeFormatter;
+
+import org.springframework.batch.core.scope.context.ChunkContext;
+import org.springframework.batch.core.step.StepContribution;
+import org.springframework.batch.core.step.tasklet.Tasklet;
+import org.springframework.batch.infrastructure.repeat.RepeatStatus;
+import org.springframework.stereotype.Component;
+
+import jp.co.ha.batch.base.DailyJobParametersValidator;
+import jp.co.ha.business.food.service.FoodExportService;
+import jp.co.ha.common.log.Logger;
+import jp.co.ha.common.log.LoggerFactory;
+
+/**
+ * 取込履歴の排他を保持して分析ファイルを転送し、試行ごとの件数と結果を記録する。
+ *
+ * @version 1.0.0
+ */
+@Component
+public class NutritionExportTasklet implements Tasklet {
+
+    /** ファイルの内容や例外本文を出力しない実行記録 */
+    private static final Logger logger = LoggerFactory.getLogger(NutritionExportTasklet.class);
+    /** 現在のマスタを照合する業務処理 */
+    private final FoodExportService exportService;
+    /** 環境ごとの保存先 */
+    private final NutritionExportFiles files;
+
+    /**
+     * 分析連携に使う業務処理と出力先を受け取る。
+     *
+     * @param exportService
+     *     出力元の照会
+     * @param files
+     *     環境別の出力先
+     */
+    NutritionExportTasklet(FoodExportService exportService, NutritionExportFiles files) {
+        this.exportService = exportService;
+        this.files = files;
+    }
+
+    @Override
+    public RepeatStatus execute(StepContribution contribution, ChunkContext context) {
+        var execution = context.getStepContext().getStepExecution().getJobExecution();
+        var date = DailyJobParametersValidator.targetDate(execution.getJobParameters());
+        var record = execution.getExecutionContext();
+        String summary = "jobExecutionId=%d targetDate=%s".formatted(execution.getId(), date);
+        try {
+            var data = exportService.load(date);
+            String prefix = "analysis/" + data.targetDate().format(DateTimeFormatter.BASIC_ISO_DATE) + "/";
+            var rows = data.rows();
+            String counts = "category=%d food=%d nutrient=%d foodNutrition=%d".formatted(
+                    rows.categories().size(), rows.foods().size(), rows.nutrients().size(), rows.values().size());
+            record.putString("prefix", prefix);
+            record.putString("counts", counts);
+            summary += " prefix=" + prefix + " " + counts;
+            boolean changed = new NutritionExportWriter(files, prefix).publish(rows);
+            String status = changed ? "EXPORTED" : "VERIFIED";
+            record.putString("status", status);
+            logger.info(summary + " status=" + status);
+            return RepeatStatus.FINISHED;
+        } catch (IOException | RuntimeException e) {
+            record.putString("status", "FAILED");
+            throw new IllegalStateException(summary + " status=FAILED reason=" + e.getClass().getSimpleName());
+        }
+    }
+}

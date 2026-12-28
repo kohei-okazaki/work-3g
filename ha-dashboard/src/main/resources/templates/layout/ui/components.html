@@ -14,6 +14,16 @@
   <p th:replace="~{layout/ui/components :: error(${name}, ${invalid})}"></p>
 </div>
 
+<strong th:fragment="weightChange(record)" class="ui-change" th:attr="data-status=${record.status}">
+  <th:block th:if="${record.change != null}">
+    <span th:if="${record.status == '10'}" data-lucide="arrow-down-right"></span>
+    <span th:if="${record.status == '30'}" data-lucide="arrow-up-right"></span>
+    <span th:if="${record.status == '20'}" data-lucide="equal"></span>
+    <span th:text="${record.change}"></span> <small>kg</small>
+  </th:block>
+  <span th:unless="${record.change != null}">—</span>
+</strong>
+
 <p th:fragment="error(name, invalid)" th:id="|${name}-error|" th:hidden="${!invalid}"
    role="alert" class="mt-2 text-sm font-semibold text-danger">
   <span th:if="${invalid}" th:errors="*{__${name}__}"></span>
@@ -37,8 +47,8 @@
 </div>
 
 <dialog th:fragment="modal(id, title, content)" th:id="${id}" th:aria-labelledby="|${id}-title|"
-        class="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white text-ink shadow-panel backdrop:bg-ink/50">
-  <form method="dialog" class="sticky top-0 flex items-center justify-between gap-3 border-b border-line bg-white px-5 py-3">
+        class="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-panel text-ink shadow-panel backdrop:bg-shade/50">
+  <form method="dialog" class="sticky top-0 flex items-center justify-between gap-3 border-b border-line bg-panel px-5 py-3">
     <h2 th:id="|${id}-title|" th:text="${title}" class="text-xl font-bold"></h2>
     <button type="submit" class="ui-nav shrink-0 bg-mist" aria-label="閉じる" autofocus><span data-lucide="x"></span></button>
   </form>
@@ -79,6 +89,7 @@
 </div>
 
 <div th:fragment="confirm" class="ui-actions">
+  <input type="hidden" name="multiSubmitToken" th:value="${multiSubmitToken}">
   <button th:replace="~{layout/ui/components :: submit('submit', '確 定')}"></button>
   <button type="button" data-history-back class="ui-button ui-secondary">戻 る</button>
 </div>
