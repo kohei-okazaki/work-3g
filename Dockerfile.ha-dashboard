@@ -32,7 +32,7 @@ COPY --from=assets /work/ha-dashboard/target/generated-resources/dashboard/ ha-d
 RUN mvn -B -ntp -f ha-pom/pom.xml -Dmaven.test.skip=true -Ddashboard.assets.prebuilt=true -pl :ha-dashboard -am package
 
 # ---- run stage ----
-FROM eclipse-temurin:25-jre-alpine-3.24
+FROM eclipse-temurin:27-jre-alpine-3.24
 RUN apk upgrade --no-cache
 WORKDIR /app
 

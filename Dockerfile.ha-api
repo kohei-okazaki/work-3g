@@ -10,7 +10,7 @@ COPY . .
 RUN cd ha-pom && mvn -Dmaven.test.skip=true -pl ../ha-api -am package
 
 # ---- run stage ----
-FROM eclipse-temurin:25-jre-alpine-3.24
+FROM eclipse-temurin:27-jre-alpine-3.24
 RUN apk upgrade --no-cache
 WORKDIR /app
 
