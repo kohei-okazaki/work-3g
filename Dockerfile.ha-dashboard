@@ -1,4 +1,4 @@
-FROM node:24.15.0-alpine AS assets
+FROM node:26.15.1-alpine AS assets
 WORKDIR /work/ha-dashboard
 COPY ha-dashboard/package*.json ./
 RUN npm ci

@@ -1,4 +1,4 @@
-FROM node:24-alpine3.25 AS dependencies
+FROM node:26-alpine3.25 AS dependencies
 WORKDIR /app
 COPY ha-root-front/package*.json ./
 RUN npm ci
