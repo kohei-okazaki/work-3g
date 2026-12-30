@@ -49,7 +49,7 @@ docker compose --project-directory . -f ha-tools/docker/docker-compose.yml up -d
 
 Composeで使うJavaイメージは既存のDockerfileからビルドします。[WSL2での起動](#wsl2での起動)
 
-JDK 25とMaven 3.9を用意したWSL2環境では、Mavenを直接実行できます。ha-dashboard を含むビルドには [Node.js と npm](../../ha-dashboard/README.md#フロントエンドの開発) も必要です。`-Plocal` はローカル用のMavenプロファイルです。開発環境向けにパッケージを作る場合は `-Pdev` を指定します。
+JDK 25とMaven 3.10.3を用意したWSL2環境では、Mavenを直接実行できます。ha-dashboard を含むビルドには [Node.js と npm](../../ha-dashboard/README.md#フロントエンドの開発) も必要です。`-Plocal` はローカル用のMavenプロファイルです。開発環境向けにパッケージを作る場合は `-Pdev` を指定します。
 
 ```bash
 # 親POMと共通モジュール（ha-common、ha-db、ha-business）をローカルリポジトリへインストール

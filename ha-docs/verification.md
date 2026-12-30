@@ -8,7 +8,7 @@
 
 Windows 11 では WSL2 の Bash を使う。リポジトリルートで実行し、ツール・仮想環境・node_modules を実行側の OS に揃える。Dashboard の npm 依存は Maven が導入する。Python と管理 UI の依存は事前に導入する。
 
-- **Java** は JDK 25、Maven、UTF-8 ロケールを用意する。Dashboard と管理 API の認証テストは通常の CI 対象にも含まれる。Docker デーモンと Testcontainers から利用できる MySQL イメージが必要。
+- **Java** は JDK 25、[Maven 3.10.3](../ha-pom/README.md#ビルド環境)、UTF-8 ロケールを用意する。Dashboard と管理 API の認証テストは通常の CI 対象にも含まれる。Docker デーモンと Testcontainers から利用できる MySQL イメージが必要。
 - **Dashboard を含む Java 検証** は Node.js 24.15.0、npm 11.12.1 と npm レジストリへの接続を用意する。実行前に [資材の変更監視](../ha-dashboard/README.md#フロントエンドの開発) を終了する。`clean verify` が出力先と依存ディレクトリを作り直す。
 - **Python** は 3.14 の仮想環境で次の依存を導入する。Track は `APP_ENV=local` で実行する。既定のログ先に書けない場合は `DJANGO_LOG_DIR` に書き込み可能な絶対パスを指定する。
 - **管理 UI** は Node.js 24 を使う。依存を初回導入またはロックファイルと同期するときは下記の `npm ci` を実行する。

@@ -26,9 +26,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultMatcher;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import com.networknt.schema.InputFormat;
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;
@@ -53,6 +50,10 @@ import jp.co.ha.db.entity.BmiRangeMt;
 import jp.co.ha.db.entity.DashboardUserInfo;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.mapper.HealthApiKeyMapper;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
 /**
  * 実際のMVCのJSON応答と、詳細設計にある健康管理APIのOpenAPI定義を照合する。
@@ -258,7 +259,7 @@ public class HealthInfoOpenApiIntegrationTest {
             var content = operation(path, method).path("responses")
                     .path(Integer.toString(response.getStatus()));
             if (content.has("$ref")) {
-                var reference = content.get("$ref").asText();
+                var reference = content.get("$ref").asString();
                 assertTrue(reference.startsWith("#/"), reference);
                 content = openApi.at(reference.substring(1));
             }
@@ -289,7 +290,7 @@ public class HealthInfoOpenApiIntegrationTest {
     private Schema jsonSchema(JsonNode content) {
         var schema = content.path("content").path("application/json").path("schema");
         assertTrue(schema.isObject(), () -> "JSON Schema is missing: " + content);
-        ObjectNode root = schema.deepCopy();
+        ObjectNode root = schema.asObject().deepCopy();
         root.set("components", openApi.path("components"));
         return schemaRegistry.getSchema(root);
     }

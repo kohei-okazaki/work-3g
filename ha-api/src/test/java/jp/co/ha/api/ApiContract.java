@@ -8,12 +8,13 @@ import java.nio.charset.StandardCharsets;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultMatcher;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import com.networknt.schema.InputFormat;
 import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
 /**
  * 一般APIのリクエストとレスポンスを同じOpenAPI契約で検証する。
@@ -54,14 +55,14 @@ public class ApiContract {
                 var body = operation.path("requestBody");
                 var bytes = request.getContentAsByteArray();
                 if (bytes == null || bytes.length == 0) {
-                    assertFalse(body.path("required").asBoolean(), "必須のリクエスト本文がありません");
+                    assertFalse(body.path("required").asBoolean(false), "必須のリクエスト本文がありません");
                 } else {
                     validateBody(body, new String(bytes, StandardCharsets.UTF_8));
                 }
             }
             var definition = operation.path("responses").path(Integer.toString(response.getStatus()));
             if (definition.has("$ref")) {
-                definition = openApi.at(definition.path("$ref").asText().substring(1));
+                definition = openApi.at(definition.path("$ref").asString().substring(1));
             }
             validateBody(definition, response.getContentAsString(StandardCharsets.UTF_8));
         };
@@ -78,7 +79,7 @@ public class ApiContract {
     private void validateBody(JsonNode definition, String body) {
         var schema = definition.path("content").path("application/json").path("schema");
         assertTrue(schema.isObject());
-        ObjectNode root = schema.deepCopy();
+        ObjectNode root = schema.asObject().deepCopy();
         root.set("components", openApi.path("components"));
         var registry = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12);
         assertTrue(registry.getSchema(root).validate(body, InputFormat.JSON).isEmpty());

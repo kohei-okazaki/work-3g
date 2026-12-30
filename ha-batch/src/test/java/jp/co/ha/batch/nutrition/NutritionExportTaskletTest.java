@@ -204,7 +204,7 @@ public class NutritionExportTaskletTest {
         when(service.load(DAY)).thenReturn(new FoodExport(DAY, rows));
         var execution = new JobExecution(1L, new JobInstance(1L, NUTRITION_EXPORT_JOB_NAME),
                 parameters().addString("run.id", resend ? "retry" : "start").toJobParameters());
-        var step = new StepExecution(NUTRITION_EXPORT_STEP_NAME, execution);
+        var step = new StepExecution(0L, NUTRITION_EXPORT_STEP_NAME, execution);
         new NutritionExportTasklet(service, files).execute(step.createStepContribution(),
                 new ChunkContext(new StepContext(step)));
         return execution;

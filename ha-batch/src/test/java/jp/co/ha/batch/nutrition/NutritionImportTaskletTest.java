@@ -148,7 +148,7 @@ public class NutritionImportTaskletTest {
         var parameters = new JobParametersBuilder().addString("d", "20261222").addString("run.id", "run")
                 .toJobParameters();
         var execution = new JobExecution(27L, new JobInstance(1L, NUTRITION_IMPORT_JOB_NAME), parameters);
-        var step = new StepExecution(NUTRITION_IMPORT_STEP_NAME, execution);
+        var step = new StepExecution(0L, NUTRITION_IMPORT_STEP_NAME, execution);
         var context = new ChunkContext(new StepContext(step));
         String key = "foods/import/20261222/" + revision.fileName();
         var denied = new SystemException(new IOException("denied"));
@@ -215,7 +215,7 @@ public class NutritionImportTaskletTest {
         var parameters = new JobParametersBuilder().addString("run.id", "1").addString("d", "20261222")
                 .toJobParameters();
         var execution = new JobExecution(27L, new JobInstance(1L, NUTRITION_IMPORT_JOB_NAME), parameters);
-        var step = new StepExecution(NUTRITION_IMPORT_STEP_NAME, execution);
+        var step = new StepExecution(0L, NUTRITION_IMPORT_STEP_NAME, execution);
         var tasklet = new NutritionImportTasklet(importService, s3, aws, revisions);
         assertEquals(RepeatStatus.FINISHED, tasklet.execute(step.createStepContribution(),
                 new ChunkContext(new StepContext(step))));

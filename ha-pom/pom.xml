@@ -13,26 +13,32 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <java-version>25</java-version>
 
-    <springboot-version>4.2.0</springboot-version>
-    <aws-version>2.59.13</aws-version>
+    <springboot-version>4.2.1</springboot-version>
+    <aws-version>2.61.9</aws-version>
+    <commons-io-version>2.22.0</commons-io-version>
+    <jetbrains-annotations-version>26.1.0</jetbrains-annotations-version>
     <commons-csv-version>1.14.1</commons-csv-version>
-    <poi-version>6.0.0</poi-version>
+    <poi-version>6.0.1</poi-version>
     <mybatis-spring-boot-starter-version>4.1.0</mybatis-spring-boot-starter-version>
+    <mybatis-version>3.5.20</mybatis-version>
     <okhttp-version>5.5.1</okhttp-version>
     <archunit-version>1.5.1</archunit-version>
-    <json-schema-validator-version>2.0.0</json-schema-validator-version>
+    <json-schema-validator-version>3.0.9</json-schema-validator-version>
+    <jsoup-version>1.24.1</jsoup-version>
 
-    <maven-compiler-version>3.11.0</maven-compiler-version>
-    <maven-resources-version>3.3.1</maven-resources-version>
-    <maven-clean-version>3.3.1</maven-clean-version>
-    <maven-assembly-version>3.7.1</maven-assembly-version>
+    <maven-compiler-version>3.16.0</maven-compiler-version>
+    <maven-resources-version>3.5.0</maven-resources-version>
+    <maven-clean-version>3.5.0</maven-clean-version>
+    <maven-assembly-version>3.8.0</maven-assembly-version>
+    <maven-surefire-version>3.7.0</maven-surefire-version>
+    <maven-jar-version>3.5.1</maven-jar-version>
     <maven-checkstyle-version>3.6.0</maven-checkstyle-version>
-    <checkstyle-version>14.5.0</checkstyle-version>
+    <checkstyle-version>14.6.0</checkstyle-version>
     <!-- 既存違反の件数を計測し、解消状況に応じて失敗判定を有効化する。 -->
     <checkstyle.failOnViolation>false</checkstyle.failOnViolation>
     <maven-spotbugs-version>4.10.5.0</maven-spotbugs-version>
-    <jacoco-version>0.8.14</jacoco-version>
-    <exec-maven-version>3.5.0</exec-maven-version>
+    <jacoco-version>0.8.16</jacoco-version>
+    <exec-maven-version>3.8.0</exec-maven-version>
     <java.quality.skip>true</java.quality.skip>
     <jacoco.minimum.line.coverage>0.01</jacoco.minimum.line.coverage>
     <jacoco.minimum.branch.coverage>0.01</jacoco.minimum.branch.coverage>
@@ -93,6 +99,23 @@
         <version>${aws-version}</version>
         <type>pom</type>
         <scope>import</scope>
+      </dependency>
+      <!-- Starter が修正版の OGNL を含む MyBatis を採用するまで、BOM 管理外の本体のみ指定する。 -->
+      <dependency>
+        <groupId>org.mybatis</groupId>
+        <artifactId>mybatis</artifactId>
+        <version>${mybatis-version}</version>
+      </dependency>
+      <!-- BOM 管理外で複数の要求版がある推移的依存を揃える。 -->
+      <dependency>
+        <groupId>commons-io</groupId>
+        <artifactId>commons-io</artifactId>
+        <version>${commons-io-version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.jetbrains</groupId>
+        <artifactId>annotations</artifactId>
+        <version>${jetbrains-annotations-version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
@@ -242,7 +265,7 @@
       <groupId>com.mysql</groupId>
       <artifactId>mysql-connector-j</artifactId>
     </dependency>
-    <!-- Spring Boot BOM の管理外のため Starter のみ指定し、MyBatis 本体と MyBatis-Spring は Starter に従う。 -->
+    <!-- MyBatis-Spring は Starter の推移的依存に従う。 -->
     <dependency>
       <groupId>org.mybatis.spring.boot</groupId>
       <artifactId>mybatis-spring-boot-starter</artifactId>
@@ -299,8 +322,6 @@
         <artifactId>maven-compiler-plugin</artifactId>
         <version>${maven-compiler-version}</version>
         <configuration>
-          <source>${java-version}</source>
-          <target>${java-version}</target>
           <release>${java-version}</release>
           <encoding>${project.build.sourceEncoding}</encoding>
           <showWarnings>true</showWarnings>
@@ -316,6 +337,16 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-clean-plugin</artifactId>
         <version>${maven-clean-version}</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>${maven-surefire-version}</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>${maven-jar-version}</version>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

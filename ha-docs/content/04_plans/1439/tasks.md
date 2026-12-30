@@ -2,7 +2,7 @@
 
 [親 Issue](https://github.com/kohei-okazaki/work-3g/issues/1439) · [調査・採用候補](plan.md) · [更新前の結果](plan.md#更新前の検証結果) · [監査結果](plan.md#監査結果)
 
-**2026-12-30 時点で Phase 1 完了。次は [#1441](https://github.com/kohei-okazaki/work-3g/issues/1441) の Java。** 基準は `feature/version1.0.0` の `2bbd505afe57afde86af90e517892c9caae35b7a`。依存更新・配布は未実施。既知の Critical / High が残り配布保留。Phase 1 のチェックは調査の完了を示す。
+**2026-12-30 時点で Phase 2 の Java が完了。** 次は [Phase 3 の Python #1442](https://github.com/kohei-okazaki/work-3g/issues/1442)。Phase 1 の調査基準は `feature/version1.0.0` の `2bbd505afe57afde86af90e517892c9caae35b7a`。[Java の更新結果](java.md)と[更新前の監査](plan.md#監査結果)を区別する。管理画面・Docs の High とイメージの再検査が残るため配布保留。
 
 ## 再開・記録方法
 
@@ -11,7 +11,7 @@
 | Phase | 状態 | 日付・基準 / 完了コミット | 結果・引継ぎ |
 | --- | --- | --- | --- |
 | 1 | 調査済 | 2026-12-30 / 2bbd505af | Java 1,332、Track 33、計算12、DB ツール21、管理236、Docs 61＋6、CD 15＋7 成功。Terraform 両基盤合格。監査の是正は 2・4・5 へ |
-| 2 | 未着手 | — | 最初に Java と Maven の実版を合わせる。Boot 経由の Tomcat、MyBatis 同梱 OGNL を優先 |
+| 2 | 完了 | 2026-12-30 / 開始時 0d9ee92ab | 標準1,334、結合55、食品原本2、ブラウザ190件成功。4アプリの JAR で脆弱性検出0件。[更新結果と Phase 5 への引継ぎ](java.md) |
 | 3 | 未着手 | — | 3.14 と 3.15 のテスト・監査の分離を 5 へ引き継ぐ |
 | 4 | 未着手 | — | 両 Nuxt の tar / node-forge、全 UI の minimatch を先に解消 |
 | 5 | 未着手 | — | 各 Docker ステージ、CodeBuild、RDS の版差と検査結果を記録 |
@@ -30,12 +30,12 @@
 
 ## Phase 2　[Java #1441](https://github.com/kohei-okazaki/work-3g/issues/1441)
 
-- [ ] Phase 1 の基準と最新の差分を確認。JDK 25 LTS パッチ、Maven 3.10.3、4組の mvnw / mvnw.cmd と .mvn/wrapper を照合する。プロジェクト版は維持する。
-- [ ] ha-pom/pom.xml の Boot と AWS BOM、アプリ4本の Boot Plugin を更新。管理対象を個別上書きせず、実効 POM と verbose tree の競合・降格を比較する。
-- [ ] MyBatis Starter の対応版を確認し、3.5.20 候補で JAR 内の OGNL と SQL を検証。ha-db の Flyway Plugin と実行時を区別し、既存 SQL を書き換えず専用 MySQL で移行・再実行・ロールバックを確認する。
-- [ ] POI、jsoup、networknt と Jackson の型、他の外部依存、Plugin・解析ツールを更新。廃止 API とテストを修正する。
-- [ ] `bash "$v/java.sh" --all` で全7子の JUnit・ArchUnit・静的解析・JaCoCo と Dashboard の資材を比較。起動、API 契約、認証・認可、CSV / Excel、各ジョブ、AWS モックを確認する。
-- [ ] Tomcat と OGNL の実版、公開依存の再照合、成果物の検査を記録。Docker・CI の反映点を Phase 5 に渡す。
+- [x] Phase 1 の基準と最新の差分を確認。JDK 25 LTS パッチ、Maven 3.10.3、4組の mvnw / mvnw.cmd と .mvn/wrapper を照合した。プロジェクト版は維持した。
+- [x] ha-pom/pom.xml の Boot と AWS BOM、アプリ4本の Boot Plugin を更新。管理対象を個別上書きせず、実効 POM と verbose tree の競合・降格を比較した。
+- [x] Starter 4.1.0 と MyBatis 3.5.20 で JAR 内の OGNL と SQL を検証。既存 SQL を維持し、専用 MySQL で Flyway 本体と手動 Plugin の履歴互換・再実行、業務処理のロールバックを確認した。
+- [x] POI、jsoup、networknt と Jackson の型、他の外部依存、Plugin・解析ツールを更新。Spring MVC と Batch の削除予定 API を置き換えた。
+- [x] `bash "$v/java.sh" --all` で全7子の JUnit・ArchUnit・静的解析・JaCoCo と Dashboard の資材を検証。4アプリの起動、API 契約、認証・認可、CSV / Excel、Batch の回帰テスト、AWS モックを確認した。
+- [x] Tomcat と OGNL の実版、公開依存の再照合、成果物の検査を[記録](java.md#依存関係の検査)。Docker・CI の反映点を Phase 5 に引き継いだ。
 
 ## Phase 3　[Python #1442](https://github.com/kohei-okazaki/work-3g/issues/1442)
 
@@ -56,7 +56,7 @@
 
 ## Phase 5　[Docker・基盤 #1444](https://github.com/kohei-okazaki/work-3g/issues/1444)
 
-- [ ] Phase 2～4 の実版を集め、Dockerfile 6本と開発用2ステージ、Compose、CI/CD、Lambda、Actions を照合。local / Docker / CI / dev の差と理由を表にする。
+- [ ] [Phase 2 の Java・Maven](java.md#phase-5-への引継ぎ)と Phase 3・4 の実版を集め、Dockerfile 6本と開発用2ステージ、Compose、CI/CD、Lambda、Actions を照合。local / Docker / CI / dev の差と理由を表にする。
 - [ ] MySQL のセキュリティパッチを Compose と Testcontainers で検証。RDS 提供版・更新経路を確認し、メジャー変更・データ移行・再作成は別 Issue 用に整理する。
 - [ ] 両スタックの dev/versions.tf、modules/variables.tf、ロック追跡方針、TFLint、Trivy・ハッシュ、各検証スクリプトを点検する。
 - [ ] `bash "$v/terraform.sh" --all`、モック試験、`python3 "$v/security.py" iac` を実行。既存 Medium と Low の要否を記録。AWS 反映、state 操作、apply / destroy は行わない。
