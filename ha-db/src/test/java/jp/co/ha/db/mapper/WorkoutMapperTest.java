@@ -80,7 +80,7 @@ public class WorkoutMapperTest {
         assertEquals(WorkoutLine.class, result.getType());
         assertEquals(List.of("SEQ_WORKOUT_ID", "WORKOUT_DATE", "MEMO", "EXERCISE_NO", "SEQ_EXERCISE_ID",
                 "EXERCISE_NAME", "BODY_PART", "RECORD_TYPE", "DURATION_MINUTES", "DISTANCE_KM", "STEPS", "CALORIES",
-                "CALORIE_SOURCE", "SET_NO", "WEIGHT_KG", "REPETITIONS", "REST_SECONDS"),
+                "CALORIE_SOURCE", "SET_NO", "WEIGHT_KG", "REPETITIONS", "REST_SECONDS", "UPDATE_DATE"),
                 result.getConstructorResultMappings().stream().map(mapping -> mapping.getColumn()).toList());
         assertEquals(ExerciseDefinition.class, config.getMappedStatement(ExerciseMtMapper.class.getName()
                 + ".findAvailable").getResultMaps().getFirst().getType());

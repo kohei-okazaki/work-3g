@@ -16,6 +16,7 @@ import jp.co.ha.business.workout.dto.WorkoutAnalysis;
 import jp.co.ha.business.workout.dto.WorkoutAnalysis.Stats;
 import jp.co.ha.business.workout.dto.WorkoutAnalysis.Strength;
 import jp.co.ha.business.workout.dto.WorkoutAnalysis.Totals;
+import jp.co.ha.business.workout.dto.WorkoutTotals;
 import jp.co.ha.db.dto.DailyMeasurement;
 import jp.co.ha.db.dto.WorkoutLine;
 
@@ -72,7 +73,7 @@ public final class WorkoutCalculator {
         HashSet<Long> counted = new HashSet<>();
         Map<String, HashSet<Long>> partSessions = new LinkedHashMap<>();
         for (var row : rows) {
-            if (row.setNo() != null && row.setNo() != 1) {
+            if (!countsDuration(row)) {
                 continue;
             }
             int sessions = 0;
@@ -89,6 +90,66 @@ public final class WorkoutCalculator {
                 Collectors.groupingBy(WorkoutLine::exerciseId, LinkedHashMap::new, Collectors.toList()));
         var strength = groups.values().stream().map(WorkoutCalculator::strength).toList();
         return new WorkoutAnalysis(weeks, months, parts, strength, measurements, !rows.isEmpty());
+    }
+
+    /**
+     * 指定範囲の明細を暦週・暦月に分割せず、実績・種目・セットごとに集計する。
+     *
+     * @param rows
+     *     対象期間の実施種目とセット
+     * @return 実施量。記録がない場合はnull
+     */
+    public static WorkoutTotals summarize(List<WorkoutLine> rows) {
+        if (rows.isEmpty()) {
+            return null;
+        }
+        var sessions = new HashSet<Long>();
+        var strength = new HashSet<Long>();
+        long minutes = 0;
+        long sets = 0;
+        long repetitions = 0;
+        BigDecimal maximum = null;
+        BigDecimal volume = null;
+        for (var row : rows) {
+            sessions.add(row.workoutId());
+            if (countsDuration(row)) {
+                minutes += row.minutes();
+            }
+            if (row.setNo() == null) {
+                continue;
+            }
+            strength.add(row.workoutId());
+            sets++;
+            repetitions += row.repetitions();
+            if (row.weightKg() != null) {
+                maximum = maximum == null ? row.weightKg() : maximum.max(row.weightKg());
+                volume = volume == null ? volumeOf(row) : volume.add(volumeOf(row));
+            }
+        }
+        return new WorkoutTotals(sessions.size(), minutes, strength.size(), sets, repetitions,
+                maximum == null ? null : maximum.setScale(2), volume == null ? null : volume.setScale(2));
+    }
+
+    /**
+     * セットとの結合で重複した種目の時間を一度だけ数える。
+     *
+     * @param row
+     *     実績明細
+     * @return セットなしまたは先頭セットならtrue
+     */
+    private static boolean countsDuration(WorkoutLine row) {
+        return row.setNo() == null || row.setNo() == 1;
+    }
+
+    /**
+     * 外部重量のある1セットの負荷量を求める。
+     *
+     * @param row
+     *     外部重量を記録したセット
+     * @return 重量と反復回数の積
+     */
+    private static BigDecimal volumeOf(WorkoutLine row) {
+        return row.weightKg().multiply(BigDecimal.valueOf(row.repetitions()));
     }
 
     /**
@@ -143,7 +204,7 @@ public final class WorkoutCalculator {
             return new Stats(null, maximum, null, null);
         }
         var weight = rows.stream().map(WorkoutLine::weightKg).max(BigDecimal::compareTo).orElseThrow();
-        var volume = rows.stream().map(row -> row.weightKg().multiply(BigDecimal.valueOf(row.repetitions())))
+        var volume = rows.stream().map(WorkoutCalculator::volumeOf)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         var estimated = rows.stream().map(row -> estimate(row.weightKg(), row.repetitions()))
                 .filter(Objects::nonNull).max(BigDecimal::compareTo).orElse(null);

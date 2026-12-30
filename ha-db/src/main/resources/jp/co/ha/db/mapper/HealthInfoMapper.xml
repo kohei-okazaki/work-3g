@@ -420,6 +420,61 @@
     </if>
   </select>
 
+  <resultMap id="AnalysisMeasurementMap" type="jp.co.ha.db.dto.AiHealthMeasurement">
+    <constructor>
+      <idArg column="SEQ_HEALTH_INFO_ID" javaType="_long" />
+      <arg column="HEALTH_INFO_REG_DATE" javaType="java.time.LocalDateTime" />
+      <arg column="UPDATE_DATE" javaType="java.time.LocalDateTime" />
+      <arg column="WEIGHT" javaType="java.math.BigDecimal" />
+      <arg column="BMI" javaType="java.math.BigDecimal" />
+      <arg column="BODY_FAT_PERCENTAGE" javaType="java.math.BigDecimal" />
+      <arg column="MUSCLE_MASS" javaType="java.math.BigDecimal" />
+      <arg column="WAIST_CIRCUMFERENCE" javaType="java.math.BigDecimal" />
+    </constructor>
+  </resultMap>
+
+  <select id="findAnalysisMeasurements" resultMap="AnalysisMeasurementMap">
+    SELECT
+      SEQ_HEALTH_INFO_ID,
+      HEALTH_INFO_REG_DATE,
+      UPDATE_DATE,
+      WEIGHT,
+      BMI,
+      BODY_FAT_PERCENTAGE,
+      MUSCLE_MASS,
+      WAIST_CIRCUMFERENCE
+    FROM
+      (
+        SELECT
+          SEQ_HEALTH_INFO_ID,
+          HEALTH_INFO_REG_DATE,
+          UPDATE_DATE,
+          WEIGHT,
+          BMI,
+          BODY_FAT_PERCENTAGE,
+          MUSCLE_MASS,
+          WAIST_CIRCUMFERENCE,
+          ROW_NUMBER() OVER (
+            PARTITION BY
+              DATE(HEALTH_INFO_REG_DATE)
+            ORDER BY
+              HEALTH_INFO_REG_DATE DESC,
+              SEQ_HEALTH_INFO_ID DESC
+          ) AS DAILY_RANK
+        FROM
+          HEALTH_INFO
+        WHERE
+          SEQ_USER_ID = #{seqUserId}
+          AND DELETE_FLAG = FALSE
+          AND HEALTH_INFO_REG_DATE >= #{from}
+          AND HEALTH_INFO_REG_DATE &lt; #{until}
+      ) AS RANKED
+    WHERE
+      DAILY_RANK = 1
+    ORDER BY
+      HEALTH_INFO_REG_DATE
+  </select>
+
   <resultMap id="DailyMeasurementMap" type="jp.co.ha.db.dto.DailyMeasurement">
     <constructor>
       <arg column="MEASURED_ON" javaType="java.time.LocalDate" jdbcType="DATE" />

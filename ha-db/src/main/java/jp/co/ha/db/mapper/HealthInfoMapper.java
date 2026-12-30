@@ -10,6 +10,7 @@ import jp.co.ha.common.db.SelectOption;
 import jp.co.ha.db.condition.CompositeHealthInfoKey;
 import jp.co.ha.db.condition.HealthInfoCountCondition;
 import jp.co.ha.db.condition.HealthInfoPeriodCondition;
+import jp.co.ha.db.dto.AiHealthMeasurement;
 import jp.co.ha.db.dto.CompositeHealthInfo;
 import jp.co.ha.db.dto.CompositeMonthlyRegData;
 import jp.co.ha.db.dto.DailyMeasurement;
@@ -21,6 +22,20 @@ import jp.co.ha.db.entity.HealthInfo;
  * @version 1.0.0
  */
 public interface HealthInfoMapper {
+
+    /**
+     * 連続する前期間と分析期間の日別最終値を、腹囲と更新情報を含めて取得する。
+     *
+     * @param seqUserId
+     *     一般利用者ID
+     * @param from
+     *     前期間の初日
+     * @param until
+     *     分析期間の末日の翌日（含まない）
+     * @return 測定日時昇順の有効な日別記録
+     */
+    List<AiHealthMeasurement> findAnalysisMeasurements(@Param("seqUserId") long seqUserId,
+            @Param("from") LocalDate from, @Param("until") LocalDate until);
 
     /**
      * 本人の分析用期間と週月比較用期間に含まれる各日の最終記録を取得する。

@@ -17,6 +17,7 @@ import org.apache.ibatis.reflection.SystemMetaObject;
 import org.apache.ibatis.session.Configuration;
 import org.junit.jupiter.api.Test;
 
+import jp.co.ha.db.dto.AnalysisMeal;
 import jp.co.ha.db.dto.DailyMealCount;
 import jp.co.ha.db.dto.DailyNutrientSum;
 import jp.co.ha.db.dto.FavoriteFoodItem;
@@ -215,6 +216,10 @@ public class FoodMapperTest {
         var to = DAY.plusDays(6);
         var period = Map.of("seqUserId", 7L, "from", DAY, "to", to);
         String filter = "M.SEQ_USER_ID = ? AND M.DELETE_FLAG = FALSE AND M.MEAL_DATE BETWEEN ? AND ?";
+        var meals = bindings(MealMapper.class, "findAnalysisMeals", period, 7L, DAY, to);
+        assertTrue(meals.contains("MEAL_ID, M.MEAL_DATE, M.REVISION FROM MEAL M WHERE " + filter));
+        assertTrue(meals.endsWith("ORDER BY M.MEAL_DATE, M.MEAL_ID"));
+        result(MealMapper.class, "findAnalysisMeals", AnalysisMeal.class);
         assertTrue(bindings(MealDetailMapper.class, "countByDate", period, 7L, DAY, to).contains(filter));
         assertTrue(bindings(MealNutritionMapper.class, "sumByDateAndStatus", period, 7L, DAY, to).contains(filter));
         result(MealDetailMapper.class, "countByDate", DailyMealCount.class);

@@ -2,6 +2,7 @@ package jp.co.ha.db.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * 実績の明細。筋トレ以外はセットの各列が未設定。
@@ -40,10 +41,17 @@ import java.time.LocalDate;
  *     実施回数
  * @param restSeconds
  *     インターバル（秒）。省略可
+ * @param updatedAt
+ *     同一実績の更新を照合するための更新日時
  * @version 1.0.0
  */
 public record WorkoutLine(Long workoutId, LocalDate date, String memo, Integer exerciseNo,
         Long exerciseId, String name, String bodyPart, String recordType, Integer minutes,
         BigDecimal distanceKm, Integer steps, BigDecimal calories, String calorieSource,
-        Integer setNo, BigDecimal weightKg, Integer repetitions, Integer restSeconds) {
+        Integer setNo, BigDecimal weightKg, Integer repetitions, Integer restSeconds, LocalDateTime updatedAt) {
+
+    @Override
+    public String toString() {
+        return "WorkoutLine";
+    }
 }

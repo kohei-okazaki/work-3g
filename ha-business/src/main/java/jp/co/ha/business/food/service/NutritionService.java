@@ -5,6 +5,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -140,11 +141,49 @@ public class NutritionService {
         };
         var today = LocalDate.now(TOKYO);
         var to = end.isAfter(today) ? today : end;
+        return summarize(seqUserId, from, to, true);
+    }
+
+    /**
+     * 指定した両端を含む連続日を、出典なしで集計する。
+     *
+     * @param seqUserId
+     *     認証済みの一般利用者ID
+     * @param from
+     *     初日
+     * @param to
+     *     末日
+     * @return 食事登録時の成分と日別に適用した目標の集計
+     * @throws FoodSelectionException
+     *     本人または期間が無効な場合
+     */
+    public NutritionSummary summaryBetween(long seqUserId, LocalDate from, LocalDate to) {
+        validateOwnerAndDate(seqUserId, to);
+        if (!MealService.validDate(from) || from.isAfter(to)) {
+            throw new FoodSelectionException(FoodSelectionException.Reason.INVALID);
+        }
+        return summarize(seqUserId, from, to, false);
+    }
+
+    /**
+     * 暦と指定範囲で同じ明細数・保存成分・目標履歴を使う。
+     *
+     * @param seqUserId
+     *     一般利用者ID
+     * @param from
+     *     初日
+     * @param to
+     *     末日
+     * @param includeSources
+     *     表示用の出典も取得する場合はtrue
+     * @return 日別・期間合計
+     */
+    private NutritionSummary summarize(long seqUserId, LocalDate from, LocalDate to, boolean includeSources) {
         var counts = mealDetailMapper.countByDate(seqUserId, from, to);
         var rows = mealNutritionMapper.sumByDateAndStatus(seqUserId, from, to);
         var history = nutritionGoalMapper.findEffective(seqUserId, from, to);
-        var sources = mealDetailMapper.findSources(seqUserId, from, to);
-        return NutritionCalculator.summarize(from, to, counts, rows, history, sources);
+        return NutritionCalculator.summarize(from, to, counts, rows, history,
+                includeSources ? mealDetailMapper.findSources(seqUserId, from, to) : List.of());
     }
 
     /**

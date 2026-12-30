@@ -8,6 +8,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import jp.co.ha.business.workout.dto.WorkoutAnalysis.Totals;
+import jp.co.ha.business.workout.dto.WorkoutTotals;
 import jp.co.ha.db.dto.DailyMeasurement;
 import jp.co.ha.db.dto.WorkoutLine;
 
@@ -26,19 +27,24 @@ public class WorkoutCalculatorTest {
         var january = LocalDate.of(2026, 1, 1);
         var rows = List.of(
                 new WorkoutLine(1L, sunday, null, 1, 1L, "ベンチ", "胸", "WEIGHTED", 20, null, null, null, null,
-                        1, new BigDecimal("60"), 5, 30),
+                        1, new BigDecimal("60"), 5, 30, sunday.atStartOfDay()),
                 new WorkoutLine(1L, sunday, null, 1, 1L, "ベンチ", "胸", "WEIGHTED", 20, null, null, null, null,
-                        2, new BigDecimal("50"), 8, 30),
+                        2, new BigDecimal("50"), 8, 30, sunday.atStartOfDay()),
                 new WorkoutLine(1L, sunday, null, 2, 2L, "腕立て", "胸", "BODYWEIGHT", 10, null, null, null, null,
-                        1, null, 12, 0),
+                        1, null, 12, 0, sunday.atStartOfDay()),
                 new WorkoutLine(2L, monday, null, 1, 11L, "歩行", null, "STEPS", 15, null, 2000, null, null,
-                        null, null, null, null),
+                        null, null, null, null, monday.atStartOfDay()),
                 new WorkoutLine(3L, january, null, 1, 3L, "スクワット", "脚", "WEIGHTED", 25, null, null, null, null,
-                        1, new BigDecimal("100"), 11, null));
+                        1, new BigDecimal("100"), 11, null, january.atStartOfDay()));
         var measurement = new DailyMeasurement(monday, new BigDecimal("55.123"), BigDecimal.TEN, null,
                 new BigDecimal("30"));
         var report = WorkoutCalculator.analyze(sunday, january, rows, List.of(measurement));
         assertTrue(report.hasWorkouts());
+        assertEquals(new WorkoutTotals(3, 70, 2, 4, 36, new BigDecimal("100.00"), new BigDecimal("1800.00")),
+                WorkoutCalculator.summarize(rows));
+        assertEquals(new WorkoutTotals(1, 10, 1, 1, 12, null, null),
+                WorkoutCalculator.summarize(List.of(rows.get(2))));
+        assertNull(WorkoutCalculator.summarize(List.of()));
         assertEquals(new Totals(30, 1), report.weekly().get(sunday.minusDays(6)));
         assertEquals(new Totals(40, 1), report.weekly().get(monday));
         assertEquals(new Totals(45, 1), report.monthly().get(sunday.withDayOfMonth(1)));

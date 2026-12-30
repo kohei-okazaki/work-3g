@@ -342,7 +342,7 @@ public class MapperContractTest {
                         Set.of("insert", "updateByPrimaryKeySelective", "selectByHealthInfoRegDate",
                                 "selectDailyHealthInfoCounts", "findActiveInPeriod", "countActiveInPeriod",
                                 "findActiveByIdAndUser", "countActive", "findActiveBySeqUserId",
-                                "findDailyMeasurements", "countActiveRegisteredBetween",
+                                "findDailyMeasurements", "findAnalysisMeasurements", "countActiveRegisteredBetween",
                                 "findLatestActiveBySeqUserId", "findPreviousActiveBySeqUserId", "findActiveDetail",
                                 "findActiveDetails")),
                 arguments(InquiryManagementMapper.class, InquiryManagement.class,

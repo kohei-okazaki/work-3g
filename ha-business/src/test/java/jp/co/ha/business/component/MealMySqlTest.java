@@ -15,6 +15,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.mysql.MySQLContainer;
 
+import jp.co.ha.business.aihealth.dto.AiHealthAnalysisPeriod;
+import jp.co.ha.business.aihealth.service.AiHealthAggregationService;
 import jp.co.ha.business.food.FoodSelectionException;
 import jp.co.ha.business.food.dto.MealRecord;
 import jp.co.ha.business.food.dto.MealRecord.Input;
@@ -49,6 +51,7 @@ public class MealMySqlTest {
                     .withBean(FoodReferenceService.class)
                     .withBean(MealService.class)
                     .withBean(NutritionService.class)
+                    .withBean(AiHealthAggregationService.class)
                     .withPropertyValues("spring.datasource.url=" + mysql.getJdbcUrl(),
                             "spring.datasource.username=" + mysql.getUsername(),
                             "spring.datasource.password=" + mysql.getPassword())
@@ -56,7 +59,7 @@ public class MealMySqlTest {
                         var nutrition = context.getBean(NutritionService.class);
                         verifyGoals(nutrition, jdbc);
                         verifyMeals(context.getBean(MealService.class), nutrition, jdbc,
-                                    context.getBean(FoodReferenceService.class));
+                                context.getBean(FoodReferenceService.class), context.getBean(AiHealthAggregationService.class));
                     });
         }
     }
@@ -149,9 +152,11 @@ public class MealMySqlTest {
      *     テスト用接続
      * @param foods
      *     食品の照合処理
+     * @param aggregation
+     *     本人の期間集計
      */
     private void verifyMeals(MealService service, NutritionService nutrition, JdbcTemplate jdbc,
-            FoodReferenceService foods) {
+            FoodReferenceService foods, AiHealthAggregationService aggregation) {
         var first = new Selection(null, "01001", foods.findCurrent("01001").orElseThrow().food().selectionHash(),
                 BigDecimal.valueOf(150));
         var second = new Selection(null, "01002", foods.findCurrent("01002").orElseThrow().food().selectionHash(),
@@ -181,7 +186,7 @@ public class MealMySqlTest {
         service.register(7, "01001");
         var summaries = List.of(Period.DAY, Period.WEEK, Period.MONTH).stream()
                 .map(period -> nutrition.summary(7, period, DAY)).toList();
-        loadFoods(jdbc, 2);
+        verifyAnalysisAcrossRefresh(aggregation, jdbc);
         assertEquals(summaries, List.of(Period.DAY, Period.WEEK, Period.MONTH).stream()
                 .map(period -> nutrition.summary(7, period, DAY)).toList());
         assertEquals("試験01001-2", service.favorites(7, 0).items().stream().filter(item -> item.available())
@@ -281,5 +286,57 @@ public class MealMySqlTest {
         assertThrows(DataAccessException.class, () -> service.update(7, saved.mealId(), 3, input));
         assertEquals(before, jdbc.queryForList(count));
         assertEquals(saved, service.detail(7, saved.mealId()));
+    }
+
+    /**
+     * 専用MySQLで運動・食事・目標・計測を通し、マスタ洗い替え前後の統計と入力識別値を照合する。
+     *
+     * @param service
+     *     共通集計処理
+     * @param jdbc
+     *     テスト専用接続
+     */
+    private void verifyAnalysisAcrossRefresh(AiHealthAggregationService service, JdbcTemplate jdbc) {
+        var clock = java.time.Clock.systemUTC();
+        var weekly = AiHealthAnalysisPeriod.scheduled(7, DAY.plusDays(1), clock);
+        var monthly = AiHealthAnalysisPeriod.scheduled(30, DAY.plusDays(1), clock);
+        assertTrue(service.aggregate(7, weekly).isEmpty());
+        jdbc.update("""
+                INSERT INTO HEALTH_INFO (SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT, HEALTH_INFO_REG_DATE,
+                    SEQ_BMI_RANGE_MT_ID, REG_DATE, UPDATE_DATE, WAIST_CIRCUMFERENCE)
+                VALUES (7, 170, 62, 21, 64, '2024-04-02', 1, NOW(), NOW(), 75),
+                       (7, 170, 61, 21, 64, '2024-05-01', 1, NOW(), NOW(), 74),
+                       (7, 170, 65, 22, 64, '2024-05-02', 1, NOW(), NOW(), 76),
+                       (8, 170, 66, 22, 64, '2024-05-01 08:00:00', 1, NOW(), NOW(), 77)
+                """);
+        jdbc.update("""
+                INSERT INTO WORKOUT (SEQ_WORKOUT_ID, SEQ_USER_ID, WORKOUT_DATE, DELETE_FLAG)
+                VALUES (101, 7, '2024-05-01', FALSE), (102, 7, '2024-05-01', TRUE),
+                       (103, 8, '2024-05-01', FALSE), (104, 7, '2024-05-02', FALSE)
+                """);
+        jdbc.update("""
+                INSERT INTO WORKOUT_EXERCISE (SEQ_WORKOUT_ID, EXERCISE_NO, SEQ_EXERCISE_ID, DURATION_MINUTES)
+                SELECT SEQ_WORKOUT_ID, 1, 1, 10 FROM WORKOUT
+                """);
+        jdbc.update("""
+                INSERT INTO WORKOUT_SET (SEQ_WORKOUT_ID, EXERCISE_NO, SET_NO, WEIGHT_KG, REPETITIONS)
+                VALUES (101, 1, 1, 20, 10), (101, 1, 2, 30, 5)
+                """);
+        var week = service.aggregate(7, weekly).orElseThrow();
+        var month = service.aggregate(7, monthly).orElseThrow();
+        assertEquals(1, week.input().coverage().health().days());
+        assertEquals(2, month.input().coverage().health().days());
+        assertEquals(new BigDecimal("-1.000"), month.input().body().waistCm().change());
+        assertEquals(10, week.input().exercise().totals().minutes());
+        assertEquals(new BigDecimal("350.00"), month.input().exercise().totals().volumeKgReps());
+        assertEquals(1, week.input().nutrition().meals());
+        var energy = week.input().nutrition().energyKcal();
+        assertEquals(2, energy.itemCount());
+        assertEquals(BigDecimal.valueOf(235), energy.total());
+        assertEquals(BigDecimal.valueOf(2000), energy.target().total());
+        assertEquals(month.input().nutrition().energyKcal().total(), energy.total());
+        loadFoods(jdbc, 2);
+        assertEquals(week, service.aggregate(7, weekly).orElseThrow());
+        assertEquals(month, service.aggregate(7, monthly).orElseThrow());
     }
 }

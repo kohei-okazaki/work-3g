@@ -62,12 +62,7 @@ public final class HealthAnalysisCalculator {
         BigDecimal weight = latest.getWeight();
         BigDecimal baseline = goal == null ? null : goal.getBaselineWeight();
         boolean achieved = achieved(weight, target, baseline);
-        BigDecimal progress = null;
-        if (target != null && baseline != null && target.compareTo(baseline) != 0) {
-            BigDecimal required = target.subtract(baseline);
-            progress = weight.subtract(baseline).multiply(HUNDRED).divide(required, 1, RoundingMode.DOWN)
-                    .max(BigDecimal.ZERO).min(HUNDRED);
-        }
+        BigDecimal progress = progress(weight, target, baseline);
         return new HealthAnalysis(points, statistics(current, previous, DailyMeasurement::weight),
                 statistics(current, previous, DailyMeasurement::bmi),
                 BigDecimal.valueOf(points.size()).multiply(HUNDRED)
@@ -90,6 +85,53 @@ public final class HealthAnalysisCalculator {
     public static boolean achieved(BigDecimal value, BigDecimal target, BigDecimal baseline) {
         return value != null && target != null && (value.compareTo(target) == 0
                 || baseline != null && target.compareTo(baseline) * value.compareTo(target) > 0);
+    }
+
+    /**
+     * 増量・減量とも基準から目標までの進捗率を0〜100%に収める。
+     *
+     * @param value
+     *     最新値
+     * @param target
+     *     目標
+     * @param baseline
+     *     設定時の測定値
+     * @return 小数1桁で切り捨てた進捗率。算出できない場合はnull
+     */
+    public static BigDecimal progress(BigDecimal value, BigDecimal target, BigDecimal baseline) {
+        if (value == null || target == null || baseline == null || target.compareTo(baseline) == 0) {
+            return null;
+        }
+        return value.subtract(baseline).multiply(HUNDRED)
+                .divide(target.subtract(baseline), 1, RoundingMode.DOWN).max(BigDecimal.ZERO).min(HUNDRED);
+    }
+
+    /**
+     * 各期間で測定された日だけを使って平均と変化を計算する。
+     *
+     * @param values
+     *     対象期間の有効値（日付昇順）
+     * @param previous
+     *     直前の同日数の有効値
+     * @return 小数3桁の平均と平均との差、最大・最小・変化量
+     */
+    public static Statistics statistics(List<BigDecimal> values, List<BigDecimal> previous) {
+        if (values.isEmpty()) {
+            return new Statistics(null, null, null, null, null);
+        }
+        BigDecimal total = values.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal count = BigDecimal.valueOf(values.size());
+        BigDecimal delta = null;
+        if (!previous.isEmpty()) {
+            BigDecimal previousTotal = previous.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal previousCount = BigDecimal.valueOf(previous.size());
+            delta = total.multiply(previousCount).subtract(previousTotal.multiply(count))
+                    .divide(count.multiply(previousCount), 3, RoundingMode.HALF_UP);
+        }
+        return new Statistics(total.divide(count, 3, RoundingMode.HALF_UP),
+                values.stream().max(BigDecimal::compareTo).orElseThrow(),
+                values.stream().min(BigDecimal::compareTo).orElseThrow(),
+                values.size() == 1 ? null : values.getLast().subtract(values.getFirst()), delta);
     }
 
     /**
@@ -136,22 +178,6 @@ public final class HealthAnalysisCalculator {
      */
     private static Statistics statistics(Collection<DailyMeasurement> current,
             Collection<DailyMeasurement> previous, Function<DailyMeasurement, BigDecimal> metric) {
-        if (current.isEmpty()) {
-            return new Statistics(null, null, null, null, null);
-        }
-        var values = current.stream().map(metric).toList();
-        BigDecimal total = values.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal count = BigDecimal.valueOf(values.size());
-        BigDecimal delta = null;
-        if (!previous.isEmpty()) {
-            BigDecimal previousTotal = previous.stream().map(metric).reduce(BigDecimal.ZERO, BigDecimal::add);
-            BigDecimal previousCount = BigDecimal.valueOf(previous.size());
-            delta = total.multiply(previousCount).subtract(previousTotal.multiply(count))
-                    .divide(count.multiply(previousCount), 3, RoundingMode.HALF_UP);
-        }
-        return new Statistics(total.divide(count, 3, RoundingMode.HALF_UP),
-                values.stream().max(BigDecimal::compareTo).orElseThrow(),
-                values.stream().min(BigDecimal::compareTo).orElseThrow(),
-                values.size() == 1 ? null : values.getLast().subtract(values.getFirst()), delta);
+        return statistics(current.stream().map(metric).toList(), previous.stream().map(metric).toList());
     }
 }

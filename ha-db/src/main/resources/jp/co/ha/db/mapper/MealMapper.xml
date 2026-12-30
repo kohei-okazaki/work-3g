@@ -13,6 +13,30 @@
     </constructor>
   </resultMap>
 
+  <resultMap id="AnalysisMealMap" type="jp.co.ha.db.dto.AnalysisMeal">
+    <constructor>
+      <idArg column="MEAL_ID" javaType="_long" />
+      <arg column="MEAL_DATE" javaType="java.time.LocalDate" />
+      <arg column="REVISION" javaType="_long" />
+    </constructor>
+  </resultMap>
+
+  <select id="findAnalysisMeals" resultMap="AnalysisMealMap">
+    SELECT
+      M.MEAL_ID,
+      M.MEAL_DATE,
+      M.REVISION
+    FROM
+      MEAL M
+    WHERE
+      M.SEQ_USER_ID = #{seqUserId}
+      AND M.DELETE_FLAG = FALSE
+      AND M.MEAL_DATE BETWEEN #{from} AND #{to}
+    ORDER BY
+      M.MEAL_DATE,
+      M.MEAL_ID
+  </select>
+
   <insert id="insert" useGeneratedKeys="true" keyProperty="mealId">
     INSERT INTO MEAL (
       SEQ_USER_ID,

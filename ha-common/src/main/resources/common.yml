@@ -22,6 +22,15 @@ logging:
     jp.co.ha.db.mapper.AiHealthAnalysisSlotMapper: "OFF"
     jp.co.ha.db.mapper.AiHealthAnalysisUsageMapper: "OFF"
     jp.co.ha.db.mapper.AiHealthAnalysisUserDayMapper: "OFF"
+    # 集計元の本人ID・測定値・メモを含むSQLは、共有Mapper内の対象操作だけを抑止する。
+    jp.co.ha.db.mapper.HealthInfoMapper.findAnalysisMeasurements: "OFF"
+    jp.co.ha.db.mapper.DashboardUserInfoMapper.findCurrentVersion: "OFF"
+    jp.co.ha.db.mapper.UserHealthGoalMapper.findActiveBySeqUserId: "OFF"
+    jp.co.ha.db.mapper.WorkoutMapper.findLines: "OFF"
+    jp.co.ha.db.mapper.MealMapper.findAnalysisMeals: "OFF"
+    jp.co.ha.db.mapper.MealDetailMapper.countByDate: "OFF"
+    jp.co.ha.db.mapper.MealNutritionMapper.sumByDateAndStatus: "OFF"
+    jp.co.ha.db.mapper.NutritionGoalMapper.findEffective: "OFF"
 
 aws:
   region: ap-northeast-1

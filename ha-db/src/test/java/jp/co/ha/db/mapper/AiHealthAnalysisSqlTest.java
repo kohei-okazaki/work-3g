@@ -20,6 +20,9 @@ import jp.co.ha.db.condition.AiHealthAttempt;
 import jp.co.ha.db.condition.AiHealthHistoryCondition;
 import jp.co.ha.db.condition.AiHealthReservation;
 import jp.co.ha.db.condition.AiHealthSettlement;
+import jp.co.ha.db.dto.AiHealthMeasurement;
+import jp.co.ha.db.dto.AnalysisMeal;
+import jp.co.ha.db.dto.WorkoutLine;
 import jp.co.ha.db.entity.AiHealthAnalysis;
 
 /**
@@ -56,7 +59,46 @@ public class AiHealthAnalysisSqlTest {
                     for (var mapper : MAPPERS) {
                         assertEquals("OFF", environment.getProperty("logging.level." + mapper.getName()));
                     }
+                    for (var statement : List.of("HealthInfoMapper.findAnalysisMeasurements",
+                            "DashboardUserInfoMapper.findCurrentVersion", "UserHealthGoalMapper.findActiveBySeqUserId",
+                            "WorkoutMapper.findLines", "MealMapper.findAnalysisMeals", "MealDetailMapper.countByDate",
+                            "MealNutritionMapper.sumByDateAndStatus", "NutritionGoalMapper.findEffective")) {
+                        assertEquals("OFF", environment.getProperty("logging.level.jp.co.ha.db.mapper." + statement));
+                    }
                 });
+    }
+
+    /** 本人の連続した2期間で同じ行から腹囲を取得し、翌日0時を含めない。 */
+    @Test
+    void selectsOnlyLastMeasurementPerDay() {
+        config.addMapper(HealthInfoMapper.class);
+        var params = Map.of("seqUserId", 7L, "from", DAY.minusDays(13), "until", DAY.plusDays(1));
+        String query = bindings(HealthInfoMapper.class, "findAnalysisMeasurements", params,
+                7L, DAY.minusDays(13), DAY.plusDays(1));
+        assertTrue(query.contains("SEQ_USER_ID = ? AND DELETE_FLAG = FALSE"));
+        assertTrue(query.contains("HEALTH_INFO_REG_DATE >= ? AND HEALTH_INFO_REG_DATE < ?"));
+        assertTrue(query.contains("PARTITION BY DATE(HEALTH_INFO_REG_DATE) ORDER BY HEALTH_INFO_REG_DATE DESC, "
+                + "SEQ_HEALTH_INFO_ID DESC"));
+        assertTrue(query.contains("WHERE DAILY_RANK = 1 ORDER BY HEALTH_INFO_REG_DATE"));
+        var result = config.getMappedStatement(HealthInfoMapper.class.getName() + ".findAnalysisMeasurements")
+                .getResultMaps().getFirst();
+        assertEquals(AiHealthMeasurement.class, result.getType());
+        assertEquals(List.of("SEQ_HEALTH_INFO_ID", "HEALTH_INFO_REG_DATE", "UPDATE_DATE", "WEIGHT", "BMI",
+                "BODY_FAT_PERCENTAGE", "MUSCLE_MASS", "WAIST_CIRCUMFERENCE"),
+                result.getConstructorResultMappings().stream().map(arg -> arg.getColumn()).toList());
+    }
+
+    /** 結果行を文字列に変換しても測定値、内部ID、運動種目名やメモが残らない。 */
+    @Test
+    void redactsAggregationRows() {
+        var measurement = new AiHealthMeasurement(77, NOW, NOW, BigDecimal.TEN, BigDecimal.ONE,
+                null, null, new BigDecimal("70.125"));
+        var meal = new AnalysisMeal(78, DAY, 2);
+        var workout = new WorkoutLine(79L, DAY, "試験用メモ", 1, 1L, "試験用種目", "脚", "WEIGHTED",
+                10, null, null, null, null, 1, BigDecimal.TEN, 10, null, NOW);
+        assertEquals("AiHealthMeasurement", measurement.toString());
+        assertEquals("AnalysisMeal", meal.toString());
+        assertEquals("WorkoutLine", workout.toString());
     }
 
     /** 明細のないスタブでも履歴全件を外部結合しないよう、同意中の本人の最新一件を先に絞る。 */

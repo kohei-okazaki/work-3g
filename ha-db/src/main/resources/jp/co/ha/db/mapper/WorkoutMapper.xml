@@ -30,6 +30,7 @@
       <arg column="WEIGHT_KG" javaType="java.math.BigDecimal" />
       <arg column="REPETITIONS" javaType="java.lang.Integer" />
       <arg column="REST_SECONDS" javaType="java.lang.Integer" />
+      <arg column="UPDATE_DATE" javaType="java.time.LocalDateTime" />
     </constructor>
   </resultMap>
 
@@ -139,7 +140,8 @@
       S.SET_NO,
       S.WEIGHT_KG,
       S.REPETITIONS,
-      S.REST_SECONDS
+      S.REST_SECONDS,
+      W.UPDATE_DATE
     FROM
       WORKOUT W
       JOIN WORKOUT_EXERCISE D

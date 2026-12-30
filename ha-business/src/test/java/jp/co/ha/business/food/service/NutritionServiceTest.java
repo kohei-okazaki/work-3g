@@ -55,6 +55,27 @@ public class NutritionServiceTest {
                 List.of(new FoodCitation("版", MONDAY, null, 1, "出典", "url")));
     }
 
+    /** 月曜始まりへ広げず、出典や食品マスタを取得せずに指定範囲を集計する。 */
+    @Test
+    void summarizesRollingDatesWithoutSources() {
+        var from = MONDAY.plusDays(2);
+        var to = from.plusDays(29);
+        var summary = nutritionService.summaryBetween(7, from, to);
+        assertEquals(from, summary.from());
+        assertEquals(to, summary.to());
+        assertEquals(30, summary.days().size());
+        assertTrue(summary.sources().isEmpty());
+        verify(meals).countByDate(7, from, to);
+        verify(nutrients).sumByDateAndStatus(7, from, to);
+        verify(goals).findEffective(7, from, to);
+        verifyNoMoreInteractions(meals);
+        when(users.findCurrentVersion(8)).thenReturn(null);
+        assertThrows(FoodSelectionException.class, () -> nutritionService.summaryBetween(8, from, to));
+        assertThrows(FoodSelectionException.class, () -> nutritionService.summaryBetween(7, to, from));
+        assertThrows(FoodSelectionException.class, () -> nutritionService.summaryBetween(7, null, to));
+        assertThrows(FoodSelectionException.class, () -> nutritionService.summaryBetween(7, from, null));
+    }
+
     /** 期間境界と日別の未丸め値、目標の適用日、PFCの分母を照合する。 */
     @Test
     void sumsUnroundedValuesAndTargetsAcrossYears() {

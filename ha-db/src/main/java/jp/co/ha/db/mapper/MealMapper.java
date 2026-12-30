@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.apache.ibatis.annotations.Param;
 
+import jp.co.ha.db.dto.AnalysisMeal;
 import jp.co.ha.db.entity.Meal;
 
 /**
@@ -13,6 +14,20 @@ import jp.co.ha.db.entity.Meal;
  * @version 1.0.0
  */
 public interface MealMapper {
+
+    /**
+     * 食数と入力識別に必要な本人の食事だけを取得する。
+     *
+     * @param seqUserId
+     *     一般利用者ID
+     * @param from
+     *     開始日
+     * @param to
+     *     終了日（含む）
+     * @return 食事日、食事ID順の未削除の食事
+     */
+    List<AnalysisMeal> findAnalysisMeals(@Param("seqUserId") long seqUserId, @Param("from") LocalDate from,
+            @Param("to") LocalDate to);
 
     /**
      * 食事を登録し、採番を受け取る。

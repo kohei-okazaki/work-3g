@@ -97,9 +97,9 @@ public class WorkoutServiceTest {
                 new WorkoutSummary(1L, DAY, "歩行", 10)));
         assertTrue(workoutService.history(7, null, 1).hasNext());
         var lines = List.of(new WorkoutLine(1L, DAY, null, 1, 15L, "腕立て", "胸", "BODYWEIGHT",
-                10, null, null, null, null, 1, null, 20, 60),
+                10, null, null, null, null, 1, null, 20, 60, DAY.atStartOfDay()),
                 new WorkoutLine(1L, DAY, null, 2, 11L, "歩行", null, "STEPS",
-                        10, null, 1200, null, null, null, null, null, null));
+                        10, null, 1200, null, null, null, null, null, null, DAY.atStartOfDay()));
         when(workouts.findLines(7L, 1L, null, null)).thenReturn(lines);
         var input = workoutService.detail(7, 1).workout();
         assertEquals(List.of(new SetInput(null, 20, 60)), input.exercises().getFirst().sets());

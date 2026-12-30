@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -311,6 +312,38 @@ public class MapperMySqlTest {
         row.setSeqUserId(1L);
         assertEquals(1, mapper.updateByPrimaryKeySelective(row));
         assertNull(mapper.findActiveDetail(key).muscleMass());
+    }
+
+    /** 同時刻の大きいIDが欠測でも補完せず、次の日の最終記録は同じ行の腹囲を採る。 */
+    @Test
+    void selectsAnalysisMeasurementsWithMatchingWaist() {
+        var mapper = session.getMapper(HealthInfoMapper.class);
+        var day = LocalDate.of(2024, 2, 29);
+        var start = day.atStartOfDay();
+        insertMeasurement(mapper, 1L, start.minusSeconds(1), false);
+        for (var time : List.of(start, start.plusDays(1), start.plusDays(2).minusSeconds(1))) {
+            var row = measurement(1L, time);
+            row.setHealthInfoRegDate(time);
+            row.setDeleteFlag(false);
+            row.setWaistCircumference(new BigDecimal("80.125"));
+            mapper.insert(row);
+        }
+        var winner = measurement(1L, start);
+        winner.setHealthInfoRegDate(start);
+        winner.setDeleteFlag(false);
+        winner.setWeight(new BigDecimal("63.200"));
+        mapper.insert(winner);
+        insertMeasurement(mapper, 1L, start.plusHours(1), true);
+        insertMeasurement(mapper, 2L, start.plusHours(2), false);
+        insertMeasurement(mapper, 1L, start.plusDays(2), false);
+        var rows = mapper.findAnalysisMeasurements(1L, day, day.plusDays(2));
+        assertEquals(2, rows.size());
+        assertEquals(winner.getSeqHealthInfoId(), rows.getFirst().seqHealthInfoId());
+        assertEquals(winner.getWeight(), rows.getFirst().weight());
+        assertNull(rows.getFirst().waistCircumference());
+        assertEquals(start.plusDays(2).minusSeconds(1), rows.getLast().measuredAt());
+        assertEquals(new BigDecimal("80.125"), rows.getLast().waistCircumference());
+        assertTrue(mapper.findAnalysisMeasurements(1L, day, day).isEmpty());
     }
 
     /** 重なる期間・離れた期間で本人の日次最終値だけを返す。 */
