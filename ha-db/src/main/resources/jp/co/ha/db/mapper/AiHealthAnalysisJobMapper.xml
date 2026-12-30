@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.AiHealthAnalysisJobMapper">
+
+  <resultMap id="JobMap" type="jp.co.ha.db.entity.AiHealthAnalysisJob">
+    <constructor>
+      <arg column="PERIOD_TYPE" javaType="java.lang.String" />
+      <arg column="BASE_DATE" javaType="java.time.LocalDate" />
+      <arg column="RUN_ID" javaType="java.lang.String" />
+      <arg column="GENERATION" javaType="_long" />
+      <arg column="LEASE_UNTIL" javaType="java.time.LocalDateTime" />
+      <arg column="PROCESSED_COUNT" javaType="_int" />
+      <arg column="STATUS" javaType="java.lang.String" />
+    </constructor>
+  </resultMap>
+
+  <insert id="insert">
+    INSERT INTO AI_HEALTH_ANALYSIS_JOB (
+      PERIOD_TYPE,
+      BASE_DATE,
+      RUN_ID,
+      LEASE_UNTIL
+    )
+    VALUES (
+      #{periodType},
+      #{baseDate},
+      #{runId},
+      #{leaseUntil}
+    )
+  </insert>
+
+  <select id="lock" resultMap="JobMap" flushCache="true" useCache="false">
+    SELECT
+      PERIOD_TYPE,
+      BASE_DATE,
+      RUN_ID,
+      GENERATION,
+      LEASE_UNTIL,
+      PROCESSED_COUNT,
+      STATUS
+    FROM
+      AI_HEALTH_ANALYSIS_JOB
+    WHERE
+      PERIOD_TYPE = #{periodType}
+      AND BASE_DATE = #{baseDate}
+    FOR UPDATE
+  </select>
+
+  <update id="resume">
+    UPDATE
+      AI_HEALTH_ANALYSIS_JOB
+    SET
+      RUN_ID = #{runId},
+      GENERATION = GENERATION + 1,
+      LEASE_UNTIL = #{leaseUntil},
+      STATUS = 'RUNNING'
+    WHERE
+      PERIOD_TYPE = #{periodType}
+      AND BASE_DATE = #{baseDate}
+      AND GENERATION = #{generation}
+      AND (LEASE_UNTIL IS NULL OR LEASE_UNTIL &lt;= #{now})
+      AND #{leaseUntil} > #{now}
+  </update>
+
+  <update id="saveProgress">
+    UPDATE
+      AI_HEALTH_ANALYSIS_JOB
+    SET
+      PROCESSED_COUNT = #{job.processedCount},
+      LEASE_UNTIL = #{job.leaseUntil},
+      STATUS = #{job.status}
+    WHERE
+      PERIOD_TYPE = #{job.periodType}
+      AND BASE_DATE = #{job.baseDate}
+      AND RUN_ID = #{job.runId}
+      AND GENERATION = #{job.generation}
+      AND LEASE_UNTIL > #{now}
+      AND PROCESSED_COUNT &lt;= #{job.processedCount}
+  </update>
+
+  <delete id="deleteExpired">
+    DELETE FROM AI_HEALTH_ANALYSIS_JOB
+    WHERE
+      BASE_DATE &lt;= #{threshold}
+      AND LEASE_UNTIL IS NULL
+      AND NOT EXISTS (
+        SELECT
+          1
+        FROM
+          AI_HEALTH_ANALYSIS_USAGE B
+        WHERE
+          B.JOB_PERIOD = AI_HEALTH_ANALYSIS_JOB.PERIOD_TYPE
+          AND B.BASE_DATE = AI_HEALTH_ANALYSIS_JOB.BASE_DATE
+      )
+  </delete>
+
+</mapper>

@@ -4,12 +4,12 @@
 
 ## 実装順と依存関係
 
-[設計 #1396](https://github.com/kohei-okazaki/work-3g/issues/1396) を基に、実装・試験・設計書更新が揃った担当分にチェックを付ける。#1397・#1398 の検証は通信部品と環境別の設定が対象。AC-01〜13 の機能全体は後続の実装と併せて検証する。
+[設計 #1396](https://github.com/kohei-okazaki/work-3g/issues/1396) を基に、実装・試験・設計書更新が揃った担当分にチェックを付ける。#1397・#1398 の検証は通信部品と環境別の設定、#1399 は DB の移行と永続化が対象。AC-01〜13 の機能全体は後続の実装と併せて検証する。
 
 - [x] #1396　親と後続11件、既存処理・設計・規約を照合。要件、基本設計、費用、担当範囲、検証計画を作成。
 - [x] [#1397 通信](https://github.com/kohei-okazaki/work-3g/issues/1397)　同期 Converse と接続管理、上限設定、例外分類と再送防止を実装。[検証記録](#通信部品の検証記録)
 - [x] [#1398 設定とスタブ](https://github.com/kohei-okazaki/work-3g/issues/1398)　Dashboard・Batch の3モード、環境別設定、スタブ、開発用の確認ツールと手順を実装。[検証記録](#設定とスタブの検証記録)
-- [ ] [#1399 永続化](https://github.com/kohei-okazaki/work-3g/issues/1399)　#1396 後。料金と保持の論理設計を先に合意する。
+- [x] [#1399 永続化](https://github.com/kohei-okazaki/work-3g/issues/1399)　[DB操作](../../03_design/00_共通仕様/AI健康分析の永続化.md) と移行を実装。[検証記録](#永続化の検証記録)
 - [ ] [#1400 集計](https://github.com/kohei-okazaki/work-3g/issues/1400)　#1396・#1399 後。#1401 と並行可。
 - [ ] [#1401 同意と利用制限](https://github.com/kohei-okazaki/work-3g/issues/1401)　#1399 後。#1398 と料金設定の境界を共有する。
 - [ ] [#1402 生成と回答検証](https://github.com/kohei-okazaki/work-3g/issues/1402)　#1397・#1398・#1400・#1401 後。
@@ -30,7 +30,7 @@
 | #1396 全条件の定義 | ha-docs の [要件](../../01_requirements/00_system/AI健康分析.md)、[基本設計](../../02_basic-design/07_common/AI健康分析.md)、索引、[機能一覧](../../03_design/機能一覧.md#ai健康分析の計画)、本3資料 | 既存仕様、料金式、リンク、図、公開範囲、静的配信。下記に記録 |
 | #1397 AC-06・09・11・12 | [ha-common の依存](../../../../ha-common/pom.xml)、[BedrockClient と実通信部品・DTO・設定](../../../../ha-common/src/main/java/jp/co/ha/common/aws/)、[共通エラー](../../../../ha-common/src/main/java/jp/co/ha/common/exception/CommonErrorCode.java)。#1398・#1402 に[通信契約](../../03_design/00_共通仕様/Bedrock通信.md)を渡す | [SDK・HTTP・起動設定の試験](../../../../ha-common/src/test/java/jp/co/ha/common/aws/)、[依存検査](../../../../ha-common/src/test/java/jp/co/ha/common/CommonArchitectureTest.java)と全アプリの起動。通信部品の検証記録を参照 |
 | #1398 AC-06・10・12 | [BedrockConfig](../../../../ha-common/src/main/java/jp/co/ha/common/config/BedrockConfig.java)、[スタブ](../../../../ha-common/src/main/java/jp/co/ha/common/aws/impl/StubBedrockClient.java)、[共通](../../../../ha-common/src/main/resources/common.yml)・[local](../../../../ha-common/src/main/resources/common-local.yml)・[dev](../../../../ha-common/src/main/resources/common-dev.yml) の YAML、[Compose](../../../../ha-tools/docker/docker-compose.yml)、Dashboard・Batch の設定読込。#1401 と #1406 に[設定名・既定値](../../03_design/00_共通仕様/Bedrock通信.md#通信設定)を渡す | [設定試験](../../../../ha-common/src/test/java/jp/co/ha/common/aws/BedrockConfigurationTest.java)、[回答形式](../../../../ha-common/src/test/java/jp/co/ha/common/aws/impl/StubBedrockClientTest.java)、[異常応答](../../../../ha-common/src/test/java/jp/co/ha/common/aws/BedrockTransportTest.java)、[開発手順](../../../../ha-tools/bedrock/README.md) |
-| #1399 AC-01・10・11・13 | ha-db/src/main/resources/db/migration の次版、db/entity、condition、dto、mapper と同名 XML、共有時だけ ha-business の db/crud。#1400〜#1403 に所有者条件・重複判定と予約更新の SQL を渡す | BoundSql、MapperContractTest、専用 MySQL の新規・既存移行、外部キー、一意制約、排他、件数とページ、削除順。ha-docs/db/DB.xlsx、ddl、データ管理と ER を更新 |
+| #1399 AC-01・10・11・13 | [V1.0.18](../../../../ha-db/src/main/resources/db/migration/V1.0.18__ai_health_analysis.sql)、[Entity・条件・結果型・Mapper](../../../../ha-db/src/main/java/jp/co/ha/db/)、[XML](../../../../ha-db/src/main/resources/jp/co/ha/db/mapper/)、[共有の利用枠更新](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/AiHealthLedgerService.java)。#1400〜#1403 に本人・試行と予約更新の契約を渡す | BoundSql、MapperContractTest、専用 MySQL の新規・既存移行、外部キー、一意制約、排他、件数とページ、削除順。ha-docs/db/DB.xlsx、ddl、データ管理と ER を更新 |
 | #1400 AC-02〜05・09 | ha-db の HealthInfoMapper・MealMapper と XML、ha-business の aihealth 集計 Service・Calculator・送信 DTO、workout・food の期間計算。#1402 に集計だけ、#1403 に内部の入力識別値も渡す | 年月境界・閏日・同時刻・別所有者・削除・欠測・腹囲・増減、セット重複、日別目標、食数と明細、PFC、マスタ更新、TOP・既存 API 不変。集計の共通仕様を更新 |
 | #1401 AC-01・10・11・13 | ha-business の AiHealthConsentService・AiHealthUsageService、ha-common の設定、ha-db の同意・利用枠 Mapper。#1403 に最新判定、予約、送信許可、解放・保留・精算を提供 | 同意の世代競合、本人5回・全体100回の前後、料金改定、日替わりでの再予約、月越し、同時要求・二重精算、未課金と不明、スタブ。利用制限と料金管理手順を更新 |
 
@@ -51,6 +51,27 @@
 - [ ] 変更時に code-change-verification を使用し、Maven ビルド、JUnit、起動、ArchUnit、Checkstyle、SpotBugs、Javadoc、カバレッジ、専用 MySQL、画面のビルド・E2E、Terraform と該当する脆弱性検査を実施する。#1407 は security-review も使う。
 - [ ] ログイン・ログアウト、利用者登録・変更、健康情報登録・一括取込・照会・グラフ、目標・運動・栄養、既存 REST API とバッチ、S3・SES・SQS・SSM、共通モジュールを使う全アプリを回帰確認する。
 - [ ] AWS への反映・削除と有料通信は明示許可のある後続検証に限定する。架空データでの日本語品質・安全性、応答時間、実使用量と料金、dev の実効権限・国内経路・ログ・通知を確認する。現時点では未測定。
+
+## 永続化の検証記録
+
+2026-12-31、#1399。料金・期限の具体値を固定せず、[要件](spec.md#受入条件)と[論理設計](../../02_basic-design/07_common/AI健康分析.md#db論理設計)にある8表を追加した。実通信の使用量・費用・送信段階は試行単位で保存する。本人の詳細は本体に現在の試行を結合する。スタブは実通信の台帳に含めない。
+
+| 条件 | 実装と検証 |
+| --- | --- |
+| AC-01 | [同意と本人の試験](../../../../ha-db/src/test/java/jp/co/ha/db/mapper/AiHealthAnalysisMySqlTest.java)で行なし、初回の定期無効、設定世代、停止・再同意、旧文面、未削除の記録と終了日時の境界、再同意後の旧応答拒否を確認。 |
+| AC-06・07・08・09 | [SQL 契約](../../../../ha-db/src/test/java/jp/co/ha/db/mapper/AiHealthAnalysisSqlTest.java)と専用 DB で8キーの形式、文字数、モード分離、他人の取得・更新拒否、同時刻21件のページ境界、定期所有権の回収、結果型の文字列化を確認。共通設定は新規8 Mapper のログを抑止する。 |
+| AC-10・11 | [更新順](../../../../ha-business/src/test/java/jp/co/ha/business/db/crud/AiHealthLedgerServiceTest.java)と[専用 DB の取引](../../../../ha-business/src/test/java/jp/co/ha/business/component/AiHealthLedgerMySqlTest.java)で別接続の同時受付・最後の予算、失敗・無効化後の再試行、日・月境界、料金版切替、最小単位、枠競合時の全体取消、未送信の解放、送信後の保留と一度だけの精算を検証。 |
+| AC-13 | [移行試験](../../../../ha-db/src/test/java/jp/co/ha/db/mapper/AiHealthAnalysisMigrationTest.java)で新規版追加前に対象版なしの失敗を確認。追加後は V1.0.17 の架空利用者を保持し、移行1本・再適用0本、同意と予算0件・初期枠1件。新規構築でも本文失効、親削除の拒否、子からの削除、匿名の月次合計の維持を確認。 |
+
+- 専用 MySQL `9.7.4.1-work3g.1` で `mvn -f ha-pom/pom.xml -pl :ha-business -am test -P local -Dgroups=integration -Dha.mysql.integration=true` を実行。ha-db 31件、ha-business 18件が成功し、失敗・スキップは0件。
+- `EXPLAIN ANALYZE` で本人の成功履歴900件、処理中1件を使い、他の100人の履歴と利用明細を各5,000件加えた場合も確認。明細が空だと最新1件のために900件を外部結合して並べ替えていたため、先に本人の最新IDを選ぶ SQL に変更した。修正後は最新IDと履歴で `IDX_AI_LATEST`、期限切れ検索で `IDX_AI_EXPIRY` を使用し、明細の有無を問わず並べ替えなし。
+- 初回の単体試験でページ指定のバインド順の誤りを検出。SQL の `LIMIT`・`OFFSET` と照合してテストを修正し、専用 DB でも2ページ目を確認した。SpotBugs が指摘した依存オブジェクトの公開範囲4件はコンストラクターをパッケージ内に限定し、Spring の取引で動作を確認した。
+- HA Docs は単体64件、静的生成253経路、配信物の検査6件に成功。Chromium で更新した8記事の直接表示、ER図2点、本文検索、幅390pxでの再読み込み、テーブル一覧の追加93列を確認した。
+- 最新取得の SQL 修正後、DB の構成・Mapper 契約と SQL、専用 MySQL の再検証46件が成功。精算した実通信相当の最新結果が、料金・トークン数を含めて本人の詳細と一致した。Flyway は MySQL 9.7 が検証済み上限9.4を超えると警告した。dev 適用前には対象版で移行・復旧手順を確認する。
+- 最終版で `bash ha-tools/scripts/verification/java.sh --verbose --all` が終了コード0。7モジュールの JUnit 1,411件が成功、失敗・スキップ0件。ArchUnit 25件に `DbArchitectureTest` 2件を含む。Checkstyle 0件、SpotBugs は既知99件のみ。JaCoCo は全下限を満たし、ha-db は行99.09%・分岐100%、ha-business は行89.33%・分岐95.34%。変更した Java 31ファイルの Javadoc 検査は終了コード0。テストの暗黙コンストラクターにコメントがない旨の警告5件。
+- 同じ検証で Dashboard の npm audit（npm 12.2.3）は終了コード0。Critical・High・Moderate・Low・Info・重要度不明は各0件、修正・例外対応なし。実行時の記録はローカルの `target/verification/java.BRKFmD`、`target/ai1399-integration.log`、`target/ai1399-last.log`、`target/ai1399-dashboard-audit.log`。
+
+実行経路の接続、利用上限・単価の判断、回答内容の安全性検証、退会とパージの業務連携は #1401〜#1403。保存日数、停止後の画面動作は [判断事項](spec.md#実装前の判断事項) のままとした。既存開発 DB と dev RDS への適用・復元、実通信、料金の実測は実施していない。
 
 ## 設定とスタブの検証記録
 

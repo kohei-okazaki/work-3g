@@ -2,7 +2,7 @@
 
 [仕様と受入条件](spec.md) ・ [実装順と試験項目](tasks.md) ・ [基本設計](../../02_basic-design/07_common/AI健康分析.md) ・ [要件追跡](../../01_requirements/要件トレーサビリティ.md#ai健康分析)
 
-**#1396 は設計まで。** 2026-12-30、基点 `48c4d3233`。#1397 で[共通通信](../../03_design/00_共通仕様/Bedrock通信.md)、#1398 で[スタブと実通信の切り替え](../../../../ha-tools/bedrock/README.md)を実装した。AWS アカウントの設定、実際の推論、料金や品質の測定は後続で行う。
+**#1396 は設計まで。** 2026-12-30、基点 `48c4d3233`。#1397 で[共通通信](../../03_design/00_共通仕様/Bedrock通信.md)、#1398 で[スタブと実通信の切り替え](../../../../ha-tools/bedrock/README.md)を実装した。#1399 では [永続化と移行手順](../../03_design/00_共通仕様/AI健康分析の永続化.md) を追加した。AWS アカウントの設定、実際の推論、料金や品質の測定は後続で行う。
 
 ## 現行構成と変更点
 
@@ -27,7 +27,7 @@
 機能パッケージは `aihealth` 案。既存の [Spring 規約](../../../../.agents/guidelines/spring.md)に沿い、単一実装はコンストラクタ注入の具象 Service とする。責務を次の順に渡す。
 
 1. #1403 の `AiHealthAnalysisService` が両入口の唯一の実行窓口。#1401 の同意確認、#1400 の期間と入力集計、既存結果の判定を順に呼ぶ。本人・内部識別値・同意世代を持つ実行情報と、識別子のない送信 DTO を分ける。
-2. #1402 は `prepare` で DTO から版付き要求と上限検査結果を返す。#1403 が受付を確定するときに #1401 の `reserve` を、送信直前に `authorize` を呼ぶ。#1399 はそれに必要な SQL とロックだけを提供する。
+2. #1402 は `prepare` で DTO から版付き要求と上限検査結果を返す。#1403 が受付を確定するときに #1401 の `reserve` を、送信直前に `authorize` を呼ぶ。#1399 は SQL・ロックと、[利用枠と試行の共通書き込み](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/AiHealthLedgerService.java) を提供する。#1401 が上限・料金と許可の可否を決める。
 3. 許可済みの要求に対し #1402 の `generate` が #1397・#1398 の通信契約を一度呼ぶ。回答、検証エラーと課金情報を独立に返す。#1402 は利用枠・実行状態を更新しない。#1403 の確定用 Bean が #1401 の `settle`、`release` または `hold` と、結果の保存または失敗記録を同時に確定する。
 4. [TaskletStep](https://docs.spring.io/spring-batch/reference/step/tasklet.html) は通常 execute ごとにトランザクションを張るため、既存のチャンクや JDBC Tasklet をそのまま推論に使わない。#1405 は外側で業務 DB トランザクションを開始しない専用 Step を選び、JobRepository の進捗更新と業務の短いトランザクションを分ける。通信モック内でトランザクション非活性・接続返却を検査する。単なる自己呼出しや外側の接続を残す中断だけに頼らない。
 
@@ -143,7 +143,7 @@
 - [CloudWatch 標準メトリクス](https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html)の Invocations、InputTokenCount、OutputTokenCount、InvocationLatency、InvocationThrottles、InvocationClientErrors、InvocationServerErrors をモデル別に監視する。受理数とアプリの成功件数を分ける。初期案は5分間のエラー・スロットリング、配送失敗、ECS 異常停止、期限超過の処理・未確定、予定した Job の完了欠落で通知する。件数、処理時間、予算消費率は既存ログで不足する場合だけ追加メトリクス化する。
 - [ロググループ](../../../../ha-infra/terraform/01_applications/modules/cloudwatch_logs.tf)の保持は現行1日。許可するのは状態・固定エラー区分・時間・件数・モデル・トークン集計。AWS リクエストIDは照合が必要な場合だけアクセス制限した台帳に記録する。SDK wire、プロンプト・応答・識別子・認証情報、例外本文や SQL バインドを記録しない。DataBaseCommonAspect の debugBean、API_LOG への SQS、Slack、バッチ実行コンテキスト・終了説明、アラーム通知も検査する。[モデル呼び出しログ](https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html)はアカウント・リージョンの有効設定を確認し、CloudWatch や S3 に本文が出る構成では開始しない。
 - [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html) は月次 Bedrock 実績の80%・100%と予測超過を通知する案。遅延、アプリの JST 境界と請求期間の差、他用途分があるため即時制限は MySQL で行う。個人データを含まない宛先を外部設定し、通知経路を試験する。
-- **移行**は [DB 規約](../../../../.agents/guidelines/database.md)に沿い、既存 SQL を変更せず次の未使用 Flyway 番号で追加する。既存利用者は未同意、過去分の自動生成なし。スキーマ先行、機能無効の互換アプリ、スタブ、明示許可された架空データによる実通信、手動、週・月の順で段階的に有効化する。旧アプリへ戻すときは新規受付と Scheduler を止め、未確定と同意・削除処理を保護し、表は保持する。
+- **移行**は [DB 規約](../../../../.agents/guidelines/database.md)に沿い、既存 SQL を変更せず [V1.0.18](../../../../ha-db/src/main/resources/db/migration/V1.0.18__ai_health_analysis.sql) で8表を追加する。既存利用者は未同意、過去分の自動生成なし。スキーマ先行、機能無効の互換アプリ、スタブ、明示許可された架空データによる実通信、手動、週・月の順で段階的に有効化する。旧アプリへ戻すときは新規受付と Scheduler を止め、未確定と同意・削除処理を保護し、表は保持する。
 - **障害・削除**では新規受付を閉じ、両スケジュールを止める。配送待ち、実行中タスク、予約と請求の照合、保持対象を確認する。既存の [dev RDS](../../../../ha-infra/terraform/01_applications/modules/rds.tf) はバックアップ保持0、最終スナップショット省略。削除すれば同意・履歴・予算も失う。必要なデータの退避可否・保護と復元試験、保持リソースと分析基盤の依存を確認できるまで全体削除を行わない。
 - **再構築**は明示許可のある後続作業。Terraform 管理分の IAM・起動・監視を再作成し、タスク定義、宛先、料金版、ログ、残存スケジュールと重複を確認する。削除前の推論料金は取り消されない。当月残額と未精算分を復元・照合できなければ無効のままにする。同意を復元できない場合は再同意が必要。既存の証明書、共有データ、他用途の通知・予算に影響させない。
 

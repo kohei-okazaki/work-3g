@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.AiHealthAnalysisConsentMapper">
+
+  <resultMap id="ConsentMap" type="jp.co.ha.db.entity.AiHealthAnalysisConsent">
+    <constructor>
+      <arg column="SEQ_USER_ID" javaType="_long" />
+      <arg column="CONSENTED" javaType="_boolean" />
+      <arg column="CONSENTED_AT" javaType="java.time.LocalDateTime" />
+      <arg column="STOPPED_AT" javaType="java.time.LocalDateTime" />
+      <arg column="CONSENT_VERSION" javaType="java.lang.String" />
+      <arg column="CONSENT_GENERATION" javaType="_long" />
+      <arg column="SCHEDULED" javaType="_boolean" />
+      <arg column="SCHEDULE_GENERATION" javaType="_long" />
+    </constructor>
+  </resultMap>
+
+  <select id="find" resultMap="ConsentMap">
+    SELECT
+      C.SEQ_USER_ID,
+      C.CONSENTED,
+      C.CONSENTED_AT,
+      C.STOPPED_AT,
+      C.CONSENT_VERSION,
+      C.CONSENT_GENERATION,
+      C.SCHEDULED,
+      C.SCHEDULE_GENERATION
+    FROM
+      AI_HEALTH_ANALYSIS_CONSENT C
+      INNER JOIN DASHBOARD_USER_INFO U
+        ON U.SEQ_USER_ID = C.SEQ_USER_ID
+        AND U.DELETE_FLAG = FALSE
+    WHERE
+      C.SEQ_USER_ID = #{seqUserId}
+  </select>
+
+  <select id="lock" resultMap="ConsentMap" flushCache="true" useCache="false">
+    SELECT
+      SEQ_USER_ID,
+      CONSENTED,
+      CONSENTED_AT,
+      STOPPED_AT,
+      CONSENT_VERSION,
+      CONSENT_GENERATION,
+      SCHEDULED,
+      SCHEDULE_GENERATION
+    FROM
+      AI_HEALTH_ANALYSIS_CONSENT
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+    FOR UPDATE
+  </select>
+
+  <insert id="insert">
+    INSERT INTO AI_HEALTH_ANALYSIS_CONSENT (
+      SEQ_USER_ID,
+      CONSENTED,
+      CONSENT_VERSION,
+      CONSENTED_AT
+    )
+    SELECT
+      SEQ_USER_ID,
+      TRUE,
+      #{consentVersion},
+      #{now}
+    FROM
+      DASHBOARD_USER_INFO
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+      AND DELETE_FLAG = FALSE
+  </insert>
+
+  <update id="renew">
+    UPDATE
+      AI_HEALTH_ANALYSIS_CONSENT C
+      INNER JOIN DASHBOARD_USER_INFO U
+        ON U.SEQ_USER_ID = C.SEQ_USER_ID
+        AND U.DELETE_FLAG = FALSE
+    SET
+      C.CONSENTED = TRUE,
+      C.CONSENTED_AT = #{now},
+      C.CONSENT_VERSION = #{consentVersion},
+      C.CONSENT_GENERATION = C.CONSENT_GENERATION + 1,
+      C.STOPPED_AT = NULL,
+      C.SCHEDULED = FALSE,
+      C.SCHEDULE_GENERATION = C.SCHEDULE_GENERATION + 1
+    WHERE
+      C.SEQ_USER_ID = #{seqUserId}
+      AND C.CONSENT_GENERATION = #{consentGeneration}
+  </update>
+
+  <update id="stop">
+    UPDATE
+      AI_HEALTH_ANALYSIS_CONSENT
+    SET
+      CONSENTED = FALSE,
+      STOPPED_AT = #{now},
+      CONSENT_GENERATION = CONSENT_GENERATION + 1,
+      SCHEDULED = FALSE,
+      SCHEDULE_GENERATION = SCHEDULE_GENERATION + 1
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+      AND CONSENT_GENERATION = #{consentGeneration}
+      AND CONSENTED = TRUE
+  </update>
+
+  <update id="changeSchedule">
+    UPDATE
+      AI_HEALTH_ANALYSIS_CONSENT C
+      INNER JOIN DASHBOARD_USER_INFO U
+        ON U.SEQ_USER_ID = C.SEQ_USER_ID
+        AND U.DELETE_FLAG = FALSE
+    SET
+      C.SCHEDULED = #{enabled},
+      C.SCHEDULE_GENERATION = C.SCHEDULE_GENERATION + 1
+    WHERE
+      C.SEQ_USER_ID = #{seqUserId}
+      AND C.CONSENTED = TRUE
+      AND C.CONSENT_GENERATION = #{consentGeneration}
+      AND C.SCHEDULE_GENERATION = #{scheduleGeneration}
+  </update>
+
+  <select id="findScheduled" resultType="java.lang.Long">
+    SELECT
+      C.SEQ_USER_ID
+    FROM
+      AI_HEALTH_ANALYSIS_CONSENT C
+      INNER JOIN DASHBOARD_USER_INFO U
+        ON U.SEQ_USER_ID = C.SEQ_USER_ID
+        AND U.DELETE_FLAG = FALSE
+    WHERE
+      C.CONSENTED = TRUE
+      AND C.CONSENT_VERSION = #{consentVersion}
+      AND C.SCHEDULED = TRUE
+      AND EXISTS (
+        SELECT
+          1
+        FROM
+          HEALTH_INFO H
+        WHERE
+          H.SEQ_USER_ID = C.SEQ_USER_ID
+          AND H.DELETE_FLAG = FALSE
+          AND H.HEALTH_INFO_REG_DATE >= #{from}
+          AND H.HEALTH_INFO_REG_DATE &lt; #{until}
+      )
+    ORDER BY
+      (
+        SELECT
+          MAX(A.STARTED_AT)
+        FROM
+          AI_HEALTH_ANALYSIS A
+        WHERE
+          A.SEQ_USER_ID = C.SEQ_USER_ID
+          AND A.PERIOD_TYPE = #{periodType}
+          AND A.EXECUTION_TYPE = 'SCHEDULED'
+      ) ASC,
+      C.SEQ_USER_ID ASC
+    LIMIT
+      #{limit}
+  </select>
+
+  <delete id="deleteWithdrawn">
+    DELETE FROM AI_HEALTH_ANALYSIS_CONSENT
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+      AND CONSENTED = FALSE
+      AND EXISTS (
+        SELECT
+          1
+        FROM
+          DASHBOARD_USER_INFO
+        WHERE
+          SEQ_USER_ID = #{seqUserId}
+          AND DELETE_FLAG = TRUE
+      )
+  </delete>
+
+</mapper>

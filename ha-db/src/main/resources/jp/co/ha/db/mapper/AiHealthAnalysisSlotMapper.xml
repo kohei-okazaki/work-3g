@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.AiHealthAnalysisSlotMapper">
+
+  <resultMap id="SlotMap" type="jp.co.ha.db.entity.AiHealthAnalysisSlot">
+    <constructor>
+      <arg column="SLOT_NO" javaType="_int" />
+      <arg column="ANALYSIS_ID" javaType="java.lang.Long" />
+      <arg column="ATTEMPT_NO" javaType="java.lang.Integer" />
+      <arg column="GENERATION" javaType="_long" />
+      <arg column="LEASE_UNTIL" javaType="java.time.LocalDateTime" />
+    </constructor>
+  </resultMap>
+
+  <select id="lock" resultMap="SlotMap" flushCache="true" useCache="false">
+    SELECT
+      SLOT_NO,
+      ANALYSIS_ID,
+      ATTEMPT_NO,
+      GENERATION,
+      LEASE_UNTIL
+    FROM
+      AI_HEALTH_ANALYSIS_SLOT
+    WHERE
+      SLOT_NO = #{slotNo}
+    FOR UPDATE
+  </select>
+
+  <update id="acquire">
+    UPDATE
+      AI_HEALTH_ANALYSIS_SLOT S
+      INNER JOIN AI_HEALTH_ANALYSIS_USAGE B
+        ON B.ANALYSIS_ID = #{attempt.analysisId}
+        AND B.ATTEMPT_NO = #{attempt.attemptNo}
+      INNER JOIN AI_HEALTH_ANALYSIS A
+        ON A.ANALYSIS_ID = B.ANALYSIS_ID
+        AND A.ATTEMPT_NO = B.ATTEMPT_NO
+    SET
+      S.GENERATION = S.GENERATION + 1,
+      S.ANALYSIS_ID = B.ANALYSIS_ID,
+      S.ATTEMPT_NO = B.ATTEMPT_NO,
+      S.LEASE_UNTIL = #{leaseUntil}
+    WHERE
+      S.SLOT_NO = #{slotNo}
+      AND S.GENERATION = #{generation}
+      AND (S.LEASE_UNTIL IS NULL OR S.LEASE_UNTIL &lt;= #{now})
+      AND #{leaseUntil} > #{now}
+      AND A.SEQ_USER_ID = #{attempt.seqUserId}
+      AND A.STATUS = 'PROCESSING'
+      AND B.USAGE_STATUS = 'RESERVED'
+      AND B.RESERVED_UNTIL > #{now}
+  </update>
+
+  <update id="release">
+    UPDATE
+      AI_HEALTH_ANALYSIS_SLOT S
+      INNER JOIN AI_HEALTH_ANALYSIS_USAGE B
+        ON B.ANALYSIS_ID = S.ANALYSIS_ID
+        AND B.ATTEMPT_NO = S.ATTEMPT_NO
+      INNER JOIN AI_HEALTH_ANALYSIS A
+        ON A.ANALYSIS_ID = B.ANALYSIS_ID
+    SET
+      S.ANALYSIS_ID = NULL,
+      S.ATTEMPT_NO = NULL,
+      S.LEASE_UNTIL = NULL
+    WHERE
+      S.SLOT_NO = #{slotNo}
+      AND S.GENERATION = #{generation}
+      AND S.ANALYSIS_ID = #{attempt.analysisId}
+      AND S.ATTEMPT_NO = #{attempt.attemptNo}
+      AND A.SEQ_USER_ID = #{attempt.seqUserId}
+      AND (B.USAGE_STATUS IN ('SETTLED', 'RELEASED') OR S.LEASE_UNTIL &lt;= #{now})
+  </update>
+
+</mapper>

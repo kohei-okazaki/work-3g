@@ -36,6 +36,8 @@ mvn -f ha-pom/pom.xml -pl :ha-db -am clean test jacoco:report -P local
 
 ## 現在の検証範囲
 
+- AI健康分析は [Mapper と SQL ID](src/test/java/jp/co/ha/db/mapper/MapperContractTest.java)、[バインド値・結果型](src/test/java/jp/co/ha/db/mapper/AiHealthAnalysisSqlTest.java)、[V1.0.17 からの移行](src/test/java/jp/co/ha/db/mapper/AiHealthAnalysisMigrationTest.java)、[専用 MySQL の本人・同意・ページ境界・同時実行](src/test/java/jp/co/ha/db/mapper/AiHealthAnalysisMySqlTest.java)、[業務層の利用枠と削除順](../ha-business/src/test/java/jp/co/ha/business/component/AiHealthLedgerMySqlTest.java) を検証する。
+
 - [食事の SQL 契約](src/test/java/jp/co/ha/db/mapper/FoodMapperTest.java) は食事・明細の採番、所有者・未削除条件、成分の一括登録とよく利用する食品の本人条件を確認する。[移行試験](src/test/java/jp/co/ha/db/mapper/FoodMigrationTest.java) と [食事の MySQL 結合試験](../ha-business/src/test/java/jp/co/ha/business/component/MealMySqlTest.java) は4表の作成、版の訂正・廃止、本人以外の拒否、再利用、登録・更新途中のロールバックを検証する。
 - [食品の SQL 契約](src/test/java/jp/co/ha/db/mapper/FoodMapperTest.java) は採番、複数行のバインド、履歴による排他、取得列・並び順を確認する。[出力の結合試験](../ha-batch/src/test/java/jp/co/ha/batch/nutrition/NutritionImportMySqlTest.java)では同時再送、同一時点の出力と件数を確認する。専用 MySQL の [移行試験](src/test/java/jp/co/ha/db/mapper/FoodMigrationTest.java) は既存マスタ・Batch 実行履歴・既存キーの初期権限と一時キーへの許可禁止、[業務層の試験](../ha-business/src/test/java/jp/co/ha/business/component/FoodImportMySqlTest.java) は新規構築、マスタの外部キー制約、並行取込、切替失敗と再試行、20件単位の検索・廃止・重量換算を確認する。
 

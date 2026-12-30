@@ -70,6 +70,31 @@ public class MapperContractTest {
         assertArrayEquals(new String[] { property }, insert.getKeyProperties());
     }
 
+    /** 分析用8表の所有者・試行・枠に必要な公開メソッドとXMLのSQL IDを照合する。 */
+    @Test
+    void exposesAiHealthStatements() {
+        assertStatements(AiHealthAnalysisConsentMapper.class,
+                Set.of("find", "lock", "insert", "renew", "stop", "changeSchedule", "findScheduled",
+                        "deleteWithdrawn"));
+        assertStatements(AiHealthAnalysisMapper.class,
+                Set.of("insert", "lockDuplicate", "findState", "retry", "succeed", "recordFailure",
+                        "findExpiredAttempts", "findLatest", "findDetail", "countHistory", "findHistory",
+                        "invalidatePeriod", "eraseWithdrawn", "eraseExpired", "deleteExpired"));
+        assertStatements(AiHealthAnalysisMonthMapper.class,
+                Set.of("insert", "lock", "changePolicy", "reserve", "settle", "deleteExpired"));
+        assertStatements(AiHealthAnalysisUserDayMapper.class,
+                Set.of("ensure", "find", "reserve", "settle", "deleteExpired"));
+        assertStatements(AiHealthAnalysisDayMapper.class,
+                Set.of("ensure", "find", "reserve", "settle", "deleteExpired"));
+        assertStatements(AiHealthAnalysisJobMapper.class,
+                Set.of("insert", "lock", "resume", "saveProgress", "deleteExpired"));
+        assertStatements(AiHealthAnalysisSlotMapper.class,
+                Set.of("lock", "acquire", "release"));
+        assertStatements(AiHealthAnalysisUsageMapper.class,
+                Set.of("reserve", "find", "authorize", "hold", "settle", "release", "summarizeUser",
+                        "summarizeSystem", "deleteExpired"));
+    }
+
     /** 列と方向は許可リストを通し、ページ条件をバインドする。 */
     @Test
     void validatesOrderingAndBindsPage() {
@@ -262,6 +287,7 @@ public class MapperContractTest {
      */
     private static Stream<Arguments> generatedKeys() {
         return Stream.of(
+                arguments(AiHealthAnalysisMapper.class, "analysisId"),
                 arguments(DashboardUserInfoMapper.class, "seqUserId"),
                 arguments(ExerciseMtMapper.class, "exerciseId"),
                 arguments(WorkoutMapper.class, "workoutId"),

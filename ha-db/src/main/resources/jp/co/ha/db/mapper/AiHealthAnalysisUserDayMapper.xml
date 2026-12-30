@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.AiHealthAnalysisUserDayMapper">
+
+  <resultMap id="DayMap" type="jp.co.ha.db.entity.AiHealthAnalysisUserDay">
+    <constructor>
+      <arg column="SEQ_USER_ID" javaType="_long" />
+      <arg column="USAGE_DATE" javaType="java.time.LocalDate" />
+      <arg column="RESERVED_COUNT" javaType="_int" />
+      <arg column="USED_COUNT" javaType="_int" />
+    </constructor>
+  </resultMap>
+
+  <insert id="ensure">
+    INSERT INTO AI_HEALTH_ANALYSIS_USER_DAY (
+      SEQ_USER_ID,
+      USAGE_DATE
+    )
+    VALUES (
+      #{seqUserId},
+      #{usageDate}
+    )
+    ON DUPLICATE KEY UPDATE
+      USAGE_DATE = USAGE_DATE
+  </insert>
+
+  <select id="find" resultMap="DayMap">
+    SELECT
+      SEQ_USER_ID,
+      USAGE_DATE,
+      RESERVED_COUNT,
+      USED_COUNT
+    FROM
+      AI_HEALTH_ANALYSIS_USER_DAY
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+      AND USAGE_DATE = #{usageDate}
+  </select>
+
+  <update id="reserve">
+    UPDATE
+      AI_HEALTH_ANALYSIS_USER_DAY
+    SET
+      RESERVED_COUNT = RESERVED_COUNT + 1
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+      AND USAGE_DATE = #{usageDate}
+      AND RESERVED_COUNT + USED_COUNT &lt; #{maxCount}
+  </update>
+
+  <update id="settle">
+    UPDATE
+      AI_HEALTH_ANALYSIS_USER_DAY
+    SET
+      RESERVED_COUNT = RESERVED_COUNT - 1,
+      USED_COUNT = USED_COUNT + IF(#{consumed}, 1, 0)
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+      AND USAGE_DATE = #{usageDate}
+      AND RESERVED_COUNT > 0
+  </update>
+
+  <delete id="deleteExpired">
+    DELETE FROM AI_HEALTH_ANALYSIS_USER_DAY
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+      AND USAGE_DATE &lt;= #{threshold}
+      AND RESERVED_COUNT = 0
+  </delete>
+
+</mapper>

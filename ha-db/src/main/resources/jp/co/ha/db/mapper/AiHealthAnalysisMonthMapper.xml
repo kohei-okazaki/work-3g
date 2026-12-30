@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.AiHealthAnalysisMonthMapper">
+
+  <resultMap id="MonthMap" type="jp.co.ha.db.entity.AiHealthAnalysisMonth">
+    <constructor>
+      <arg column="USAGE_MONTH" javaType="java.time.LocalDate" />
+      <arg column="BUDGET_USD" javaType="java.math.BigDecimal" />
+      <arg column="RESERVED_USD" javaType="java.math.BigDecimal" />
+      <arg column="SPENT_USD" javaType="java.math.BigDecimal" />
+      <arg column="PRICE_VERSION" javaType="java.lang.String" />
+      <arg column="RECONCILED" javaType="_boolean" />
+    </constructor>
+  </resultMap>
+
+  <insert id="insert">
+    INSERT INTO AI_HEALTH_ANALYSIS_MONTH (
+      USAGE_MONTH,
+      BUDGET_USD,
+      RESERVED_USD,
+      SPENT_USD,
+      PRICE_VERSION,
+      RECONCILED
+    )
+    VALUES (
+      #{usageMonth},
+      #{budgetUsd},
+      #{reservedUsd},
+      #{spentUsd},
+      #{priceVersion},
+      #{reconciled}
+    )
+  </insert>
+
+  <select id="lock" resultMap="MonthMap" flushCache="true" useCache="false">
+    SELECT
+      USAGE_MONTH,
+      BUDGET_USD,
+      RESERVED_USD,
+      SPENT_USD,
+      PRICE_VERSION,
+      RECONCILED
+    FROM
+      AI_HEALTH_ANALYSIS_MONTH
+    WHERE
+      USAGE_MONTH = #{usageMonth}
+    FOR UPDATE
+  </select>
+
+  <update id="changePolicy">
+    UPDATE
+      AI_HEALTH_ANALYSIS_MONTH
+    SET
+      PRICE_VERSION = #{priceVersion},
+      BUDGET_USD = #{budgetUsd},
+      RECONCILED = #{reconciled}
+    WHERE
+      USAGE_MONTH = #{usageMonth}
+      AND PRICE_VERSION = #{expectedVersion}
+  </update>
+
+  <update id="reserve">
+    UPDATE
+      AI_HEALTH_ANALYSIS_MONTH
+    SET
+      RESERVED_USD = RESERVED_USD + #{maxUsd}
+    WHERE
+      USAGE_MONTH = #{usageMonth}
+      AND RECONCILED = TRUE
+      AND PRICE_VERSION = #{priceVersion}
+      AND #{maxUsd} > 0
+      AND SPENT_USD + RESERVED_USD + #{maxUsd} &lt;= BUDGET_USD
+  </update>
+
+  <update id="settle">
+    UPDATE
+      AI_HEALTH_ANALYSIS_MONTH
+    SET
+      RESERVED_USD = RESERVED_USD - #{maxUsd},
+      SPENT_USD = SPENT_USD + #{amount}
+    WHERE
+      USAGE_MONTH = #{usageMonth}
+      AND RESERVED_USD >= #{maxUsd}
+      AND #{maxUsd} > 0
+      AND #{amount} >= 0
+  </update>
+
+  <delete id="deleteExpired">
+    DELETE FROM AI_HEALTH_ANALYSIS_MONTH
+    WHERE
+      USAGE_MONTH &lt;= #{threshold}
+      AND RECONCILED = TRUE
+      AND RESERVED_USD = 0
+      AND NOT EXISTS (
+        SELECT
+          1
+        FROM
+          AI_HEALTH_ANALYSIS_DAY D
+        WHERE
+          D.USAGE_MONTH = AI_HEALTH_ANALYSIS_MONTH.USAGE_MONTH
+      )
+  </delete>
+
+</mapper>

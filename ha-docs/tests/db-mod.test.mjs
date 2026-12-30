@@ -47,6 +47,18 @@ async function assertTableDefinitions(tables, migration, names) {
     }
 }
 
+test('AI健康分析の8表と共有枠の初期状態が Flyway と一致する', async () => {
+    const source = await readFile(new URL('../store/db.js', import.meta.url), 'utf8');
+    const { state } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+    const migration = await readFile(new URL(
+        '../../ha-db/src/main/resources/db/migration/V1.0.18__ai_health_analysis.sql', import.meta.url), 'utf8');
+    const names = ['AI_HEALTH_ANALYSIS', 'AI_HEALTH_ANALYSIS_CONSENT', 'AI_HEALTH_ANALYSIS_USAGE',
+        'AI_HEALTH_ANALYSIS_MONTH', 'AI_HEALTH_ANALYSIS_DAY', 'AI_HEALTH_ANALYSIS_USER_DAY',
+        'AI_HEALTH_ANALYSIS_JOB', 'AI_HEALTH_ANALYSIS_SLOT'];
+    await assertTableDefinitions(state().tables, migration, names);
+    assert.deepEqual(migration.match(/^INSERT INTO .+$/gm), ['INSERT INTO AI_HEALTH_ANALYSIS_SLOT (SLOT_NO) VALUES (1);']);
+});
+
 test('栄養摂取目標の複合主キーと列が Flyway と一致する', async () => {
     const source = await readFile(new URL('../store/db.js', import.meta.url), 'utf8');
     const { state } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);

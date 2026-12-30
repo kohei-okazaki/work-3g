@@ -1,0 +1,488 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.AiHealthAnalysisMapper">
+
+  <resultMap id="StateMap" type="jp.co.ha.db.dto.AiHealthAnalysisState">
+    <constructor>
+      <arg column="SEQ_USER_ID" javaType="_long" />
+      <arg column="ANALYSIS_ID" javaType="_long" />
+      <arg column="ATTEMPT_NO" javaType="_int" />
+      <arg column="STATUS" javaType="java.lang.String" />
+      <arg column="ERROR_CODE" javaType="java.lang.String" />
+      <arg column="CONSENT_GENERATION" javaType="_long" />
+      <arg column="SCHEDULE_GENERATION" javaType="java.lang.Long" />
+      <arg column="EXPIRES_AT" javaType="java.time.LocalDateTime" />
+      <arg column="INVALIDATED_AT" javaType="java.time.LocalDateTime" />
+    </constructor>
+  </resultMap>
+
+  <resultMap id="ResultMap" type="jp.co.ha.db.dto.AiHealthAnalysisResult">
+    <constructor>
+      <arg column="ANALYSIS_ID" javaType="_long" />
+      <arg column="PERIOD_TYPE" javaType="java.lang.String" />
+      <arg column="EXECUTION_TYPE" javaType="java.lang.String" />
+      <arg column="START_DATE" javaType="java.time.LocalDate" />
+      <arg column="END_DATE" javaType="java.time.LocalDate" />
+      <arg column="COMPLETED_AT" javaType="java.time.LocalDateTime" />
+      <arg column="STUB" javaType="_boolean" />
+      <arg column="RESULT_JSON" javaType="java.lang.String" />
+      <arg column="MODEL_ID" javaType="java.lang.String" />
+      <arg column="PROMPT_VERSION" javaType="java.lang.String" />
+      <arg column="INPUT_TOKENS" javaType="java.lang.Integer" />
+      <arg column="OUTPUT_TOKENS" javaType="java.lang.Integer" />
+      <arg column="TOTAL_TOKENS" javaType="java.lang.Integer" />
+      <arg column="SETTLED_USD" javaType="java.math.BigDecimal" />
+    </constructor>
+  </resultMap>
+
+  <resultMap id="HistoryMap" type="jp.co.ha.db.dto.AiHealthHistoryItem">
+    <constructor>
+      <arg column="ANALYSIS_ID" javaType="_long" />
+      <arg column="PERIOD_TYPE" javaType="java.lang.String" />
+      <arg column="EXECUTION_TYPE" javaType="java.lang.String" />
+      <arg column="START_DATE" javaType="java.time.LocalDate" />
+      <arg column="END_DATE" javaType="java.time.LocalDate" />
+      <arg column="COMPLETED_AT" javaType="java.time.LocalDateTime" />
+      <arg column="STUB" javaType="_boolean" />
+      <arg column="SUMMARY" javaType="java.lang.String" />
+    </constructor>
+  </resultMap>
+
+  <insert id="insert" useGeneratedKeys="true" keyProperty="analysisId">
+    INSERT INTO AI_HEALTH_ANALYSIS (
+      SEQ_USER_ID,
+      PERIOD_TYPE,
+      EXECUTION_TYPE,
+      START_DATE,
+      END_DATE,
+      INPUT_DIGEST,
+      MODEL_ID,
+      ROUTE_ID,
+      PROMPT_VERSION,
+      STUB,
+      CONSENT_GENERATION,
+      SCHEDULE_GENERATION,
+      STARTED_AT,
+      EXPIRES_AT
+    )
+    SELECT
+      #{seqUserId},
+      #{periodType},
+      #{executionType},
+      #{startDate},
+      #{endDate},
+      #{inputDigest},
+      #{modelId},
+      #{routeId},
+      #{promptVersion},
+      #{stub},
+      #{consentGeneration},
+      #{scheduleGeneration},
+      #{startedAt},
+      #{expiresAt}
+    FROM
+      AI_HEALTH_ANALYSIS_CONSENT C
+      INNER JOIN DASHBOARD_USER_INFO U
+        ON U.SEQ_USER_ID = C.SEQ_USER_ID
+        AND U.DELETE_FLAG = FALSE
+    WHERE
+      C.SEQ_USER_ID = #{seqUserId}
+      AND C.CONSENTED = TRUE
+      AND C.CONSENT_GENERATION = #{consentGeneration}
+      AND (
+        #{executionType} = 'MANUAL'
+        OR (C.SCHEDULED = TRUE AND C.SCHEDULE_GENERATION = #{scheduleGeneration})
+      )
+  </insert>
+
+  <select id="lockDuplicate" resultMap="StateMap" flushCache="true" useCache="false">
+    SELECT
+      SEQ_USER_ID,
+      ANALYSIS_ID,
+      ATTEMPT_NO,
+      STATUS,
+      ERROR_CODE,
+      CONSENT_GENERATION,
+      SCHEDULE_GENERATION,
+      EXPIRES_AT,
+      INVALIDATED_AT
+    FROM
+      AI_HEALTH_ANALYSIS
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+      AND PERIOD_TYPE = #{periodType}
+      AND START_DATE = #{startDate}
+      AND END_DATE = #{endDate}
+      AND INPUT_DIGEST = #{inputDigest}
+      AND MODEL_ID = #{modelId}
+      AND ROUTE_ID = #{routeId}
+      AND PROMPT_VERSION = #{promptVersion}
+      AND STUB = #{stub}
+    FOR UPDATE
+  </select>
+
+  <select id="findState" resultMap="StateMap">
+    SELECT
+      A.SEQ_USER_ID,
+      A.ANALYSIS_ID,
+      A.ATTEMPT_NO,
+      A.STATUS,
+      A.ERROR_CODE,
+      A.CONSENT_GENERATION,
+      A.SCHEDULE_GENERATION,
+      A.EXPIRES_AT,
+      A.INVALIDATED_AT
+    FROM
+      AI_HEALTH_ANALYSIS A
+      INNER JOIN DASHBOARD_USER_INFO U
+        ON U.SEQ_USER_ID = A.SEQ_USER_ID
+        AND U.DELETE_FLAG = FALSE
+    WHERE
+      A.SEQ_USER_ID = #{seqUserId}
+      AND A.ANALYSIS_ID = #{analysisId}
+  </select>
+
+  <update id="retry">
+    UPDATE
+      AI_HEALTH_ANALYSIS A
+      INNER JOIN AI_HEALTH_ANALYSIS_CONSENT C
+        ON C.SEQ_USER_ID = A.SEQ_USER_ID
+      INNER JOIN DASHBOARD_USER_INFO U
+        ON U.SEQ_USER_ID = C.SEQ_USER_ID
+        AND U.DELETE_FLAG = FALSE
+    SET
+      A.EXECUTION_TYPE = #{analysis.executionType},
+      A.CONSENT_GENERATION = #{analysis.consentGeneration},
+      A.SCHEDULE_GENERATION = #{analysis.scheduleGeneration},
+      A.ATTEMPT_NO = A.ATTEMPT_NO + 1,
+      A.STATUS = 'PROCESSING',
+      A.ERROR_CODE = NULL,
+      A.RESULT_JSON = NULL,
+      A.STARTED_AT = #{analysis.startedAt},
+      A.EXPIRES_AT = #{analysis.expiresAt},
+      A.COMPLETED_AT = NULL,
+      A.INVALIDATED_AT = NULL
+    WHERE
+      A.ANALYSIS_ID = #{analysisId}
+      AND A.ATTEMPT_NO = #{attemptNo}
+      AND A.SEQ_USER_ID = #{analysis.seqUserId}
+      AND A.PERIOD_TYPE = #{analysis.periodType}
+      AND A.START_DATE = #{analysis.startDate}
+      AND A.END_DATE = #{analysis.endDate}
+      AND A.INPUT_DIGEST = #{analysis.inputDigest}
+      AND A.MODEL_ID = #{analysis.modelId}
+      AND A.ROUTE_ID = #{analysis.routeId}
+      AND A.PROMPT_VERSION = #{analysis.promptVersion}
+      AND A.STUB = #{analysis.stub}
+      AND C.SEQ_USER_ID = #{analysis.seqUserId}
+      AND C.CONSENTED = TRUE
+      AND C.CONSENT_GENERATION = #{analysis.consentGeneration}
+      AND (
+        #{analysis.executionType} = 'MANUAL'
+        OR (C.SCHEDULED = TRUE AND C.SCHEDULE_GENERATION = #{analysis.scheduleGeneration})
+      )
+      AND (
+        A.STATUS IN ('FAILED', 'SKIPPED')
+        OR (A.STATUS = 'SUCCESS' AND (A.INVALIDATED_AT IS NOT NULL OR A.EXPIRES_AT &lt;= #{analysis.startedAt}))
+      )
+      AND NOT EXISTS (
+        SELECT
+          1
+        FROM
+          AI_HEALTH_ANALYSIS_USAGE B
+        WHERE
+          B.ANALYSIS_ID = A.ANALYSIS_ID
+          AND B.USAGE_STATUS IN ('RESERVED', 'SENT', 'UNKNOWN')
+      )
+  </update>
+
+  <update id="succeed">
+    UPDATE
+      AI_HEALTH_ANALYSIS A
+      INNER JOIN AI_HEALTH_ANALYSIS_CONSENT C
+        ON C.SEQ_USER_ID = A.SEQ_USER_ID
+      INNER JOIN DASHBOARD_USER_INFO U
+        ON U.SEQ_USER_ID = C.SEQ_USER_ID
+        AND U.DELETE_FLAG = FALSE
+    SET
+      A.STATUS = 'SUCCESS',
+      A.RESULT_JSON = #{resultJson},
+      A.COMPLETED_AT = #{now},
+      A.EXPIRES_AT = #{expireAt},
+      A.ERROR_CODE = NULL
+    WHERE
+      A.SEQ_USER_ID = #{attempt.seqUserId}
+      AND A.ANALYSIS_ID = #{attempt.analysisId}
+      AND A.ATTEMPT_NO = #{attempt.attemptNo}
+      AND A.STATUS = #{expectedStatus}
+      AND A.STATUS IN ('PROCESSING', 'UNKNOWN')
+      AND A.INVALIDATED_AT IS NULL
+      AND C.CONSENTED = TRUE
+      AND C.CONSENT_GENERATION = A.CONSENT_GENERATION
+      AND (A.EXECUTION_TYPE = 'MANUAL' OR (C.SCHEDULED = TRUE AND C.SCHEDULE_GENERATION = A.SCHEDULE_GENERATION))
+      AND #{expireAt} > #{now}
+      AND (A.STATUS = 'UNKNOWN' OR A.EXPIRES_AT > #{now})
+      AND (
+        A.STUB = TRUE
+        OR EXISTS (
+          SELECT
+            1
+          FROM
+            AI_HEALTH_ANALYSIS_USAGE B
+          WHERE
+            B.ANALYSIS_ID = A.ANALYSIS_ID
+            AND B.ATTEMPT_NO = A.ATTEMPT_NO
+            AND B.USAGE_STATUS = 'SETTLED'
+        )
+      )
+  </update>
+
+  <update id="recordFailure">
+    UPDATE
+      AI_HEALTH_ANALYSIS A
+    SET
+      A.STATUS = #{status},
+      A.ERROR_CODE = #{errorCode},
+      A.COMPLETED_AT = IF(#{status} = 'UNKNOWN', NULL, #{now}),
+      A.EXPIRES_AT = #{expireAt}
+    WHERE
+      A.SEQ_USER_ID = #{attempt.seqUserId}
+      AND A.ANALYSIS_ID = #{attempt.analysisId}
+      AND A.ATTEMPT_NO = #{attempt.attemptNo}
+      AND A.STATUS = #{expectedStatus}
+      AND A.STATUS IN ('PROCESSING', 'UNKNOWN')
+      AND #{status} IN ('UNKNOWN', 'FAILED', 'SKIPPED')
+      AND #{status} &lt;> #{expectedStatus}
+  </update>
+
+  <select id="findExpiredAttempts" resultMap="StateMap">
+    SELECT
+      SEQ_USER_ID,
+      ANALYSIS_ID,
+      ATTEMPT_NO,
+      STATUS,
+      ERROR_CODE,
+      CONSENT_GENERATION,
+      SCHEDULE_GENERATION,
+      EXPIRES_AT,
+      INVALIDATED_AT
+    FROM
+      AI_HEALTH_ANALYSIS
+    WHERE
+      STATUS = #{status}
+      AND STATUS IN ('PROCESSING', 'UNKNOWN')
+      AND EXPIRES_AT &lt;= #{now}
+    ORDER BY
+      EXPIRES_AT ASC,
+      ANALYSIS_ID ASC
+    LIMIT
+      #{limit}
+  </select>
+
+  <select id="findLatest" resultMap="ResultMap">
+    SELECT
+      A.ANALYSIS_ID,
+      A.PERIOD_TYPE,
+      A.EXECUTION_TYPE,
+      A.START_DATE,
+      A.END_DATE,
+      A.COMPLETED_AT,
+      A.STUB,
+      A.RESULT_JSON,
+      A.MODEL_ID,
+      A.PROMPT_VERSION,
+      IF(A.STUB, 0, B.INPUT_TOKENS) AS INPUT_TOKENS,
+      IF(A.STUB, 0, B.OUTPUT_TOKENS) AS OUTPUT_TOKENS,
+      IF(A.STUB, 0, B.TOTAL_TOKENS) AS TOTAL_TOKENS,
+      IF(A.STUB, 0, B.SETTLED_USD) AS SETTLED_USD
+    FROM
+      (
+        SELECT
+          H.ANALYSIS_ID,
+          H.SEQ_USER_ID
+        FROM
+          AI_HEALTH_ANALYSIS H
+          INNER JOIN DASHBOARD_USER_INFO U
+            ON U.SEQ_USER_ID = H.SEQ_USER_ID
+            AND U.DELETE_FLAG = FALSE
+          INNER JOIN AI_HEALTH_ANALYSIS_CONSENT C
+            ON C.SEQ_USER_ID = H.SEQ_USER_ID
+            AND C.CONSENTED = TRUE
+            AND C.CONSENT_VERSION = #{consentVersion}
+        WHERE
+          H.SEQ_USER_ID = #{seqUserId}
+          AND H.STUB = #{stub}
+          AND H.STATUS = 'SUCCESS'
+          AND H.INVALIDATED_AT IS NULL
+          AND H.EXPIRES_AT > #{now}
+        ORDER BY
+          H.COMPLETED_AT DESC,
+          H.ANALYSIS_ID DESC
+        LIMIT
+          1
+      ) L
+      INNER JOIN AI_HEALTH_ANALYSIS A
+        ON A.ANALYSIS_ID = L.ANALYSIS_ID
+        AND A.SEQ_USER_ID = L.SEQ_USER_ID
+      LEFT OUTER JOIN AI_HEALTH_ANALYSIS_USAGE B
+        ON B.ANALYSIS_ID = A.ANALYSIS_ID
+        AND B.ATTEMPT_NO = A.ATTEMPT_NO
+  </select>
+
+  <select id="findDetail" resultMap="ResultMap">
+    SELECT
+      A.ANALYSIS_ID,
+      A.PERIOD_TYPE,
+      A.EXECUTION_TYPE,
+      A.START_DATE,
+      A.END_DATE,
+      A.COMPLETED_AT,
+      A.STUB,
+      A.RESULT_JSON,
+      A.MODEL_ID,
+      A.PROMPT_VERSION,
+      IF(A.STUB, 0, B.INPUT_TOKENS) AS INPUT_TOKENS,
+      IF(A.STUB, 0, B.OUTPUT_TOKENS) AS OUTPUT_TOKENS,
+      IF(A.STUB, 0, B.TOTAL_TOKENS) AS TOTAL_TOKENS,
+      IF(A.STUB, 0, B.SETTLED_USD) AS SETTLED_USD
+    FROM
+      AI_HEALTH_ANALYSIS A
+      INNER JOIN DASHBOARD_USER_INFO U
+        ON U.SEQ_USER_ID = A.SEQ_USER_ID
+        AND U.DELETE_FLAG = FALSE
+      LEFT OUTER JOIN AI_HEALTH_ANALYSIS_USAGE B
+        ON B.ANALYSIS_ID = A.ANALYSIS_ID
+        AND B.ATTEMPT_NO = A.ATTEMPT_NO
+    WHERE
+      A.SEQ_USER_ID = #{seqUserId}
+      AND A.STUB = #{stub}
+      AND A.STATUS = 'SUCCESS'
+      AND A.INVALIDATED_AT IS NULL
+      AND A.EXPIRES_AT > #{now}
+      AND A.ANALYSIS_ID = #{analysisId}
+  </select>
+
+  <select id="countHistory" resultType="_long">
+    SELECT
+      COUNT(*)
+    FROM
+      AI_HEALTH_ANALYSIS A
+      INNER JOIN DASHBOARD_USER_INFO U
+        ON U.SEQ_USER_ID = A.SEQ_USER_ID
+        AND U.DELETE_FLAG = FALSE
+    WHERE
+      A.SEQ_USER_ID = #{seqUserId}
+      AND A.STUB = #{stub}
+      AND A.STATUS = 'SUCCESS'
+      AND A.INVALIDATED_AT IS NULL
+      AND A.EXPIRES_AT > #{now}
+      <if test="periodType != null">
+        AND A.PERIOD_TYPE = #{periodType}
+      </if>
+      <if test="startDate != null">
+        AND A.END_DATE >= #{startDate}
+      </if>
+      <if test="endDate != null">
+        AND A.END_DATE &lt;= #{endDate}
+      </if>
+  </select>
+
+  <select id="findHistory" resultMap="HistoryMap">
+    SELECT
+      A.ANALYSIS_ID,
+      A.PERIOD_TYPE,
+      A.EXECUTION_TYPE,
+      A.START_DATE,
+      A.END_DATE,
+      A.COMPLETED_AT,
+      A.STUB,
+      JSON_UNQUOTE(JSON_EXTRACT(A.RESULT_JSON, '$.summary')) AS SUMMARY
+    FROM
+      AI_HEALTH_ANALYSIS A
+      INNER JOIN DASHBOARD_USER_INFO U
+        ON U.SEQ_USER_ID = A.SEQ_USER_ID
+        AND U.DELETE_FLAG = FALSE
+    WHERE
+      A.SEQ_USER_ID = #{seqUserId}
+      AND A.STUB = #{stub}
+      AND A.STATUS = 'SUCCESS'
+      AND A.INVALIDATED_AT IS NULL
+      AND A.EXPIRES_AT > #{now}
+      <if test="periodType != null">
+        AND A.PERIOD_TYPE = #{periodType}
+      </if>
+      <if test="startDate != null">
+        AND A.END_DATE >= #{startDate}
+      </if>
+      <if test="endDate != null">
+        AND A.END_DATE &lt;= #{endDate}
+      </if>
+    ORDER BY
+      A.COMPLETED_AT DESC,
+      A.ANALYSIS_ID DESC
+    LIMIT
+      #{limit} OFFSET #{offset}
+  </select>
+
+  <update id="invalidatePeriod">
+    UPDATE
+      AI_HEALTH_ANALYSIS
+    SET
+      RESULT_JSON = NULL,
+      INVALIDATED_AT = #{now}
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+      AND END_DATE >= #{date}
+      AND START_DATE &lt;= DATE_ADD(#{date}, INTERVAL IF(PERIOD_TYPE = 'WEEKLY', 7, 30) DAY)
+      AND INVALIDATED_AT IS NULL
+  </update>
+
+  <update id="eraseWithdrawn">
+    UPDATE
+      AI_HEALTH_ANALYSIS A
+      INNER JOIN DASHBOARD_USER_INFO U
+        ON U.SEQ_USER_ID = A.SEQ_USER_ID
+        AND U.DELETE_FLAG = TRUE
+    SET
+      A.INPUT_DIGEST = NULL,
+      A.RESULT_JSON = NULL,
+      A.INVALIDATED_AT = #{now}
+    WHERE
+      A.SEQ_USER_ID = #{seqUserId}
+      AND A.INPUT_DIGEST IS NOT NULL
+  </update>
+
+  <update id="eraseExpired">
+    UPDATE
+      AI_HEALTH_ANALYSIS
+    SET
+      RESULT_JSON = NULL,
+      INVALIDATED_AT = #{now}
+    WHERE
+      STATUS = 'SUCCESS'
+      AND EXPIRES_AT &lt;= #{now}
+      AND INVALIDATED_AT IS NULL
+    ORDER BY
+      EXPIRES_AT ASC,
+      ANALYSIS_ID ASC
+    LIMIT
+      #{limit}
+  </update>
+
+  <delete id="deleteExpired">
+    DELETE FROM AI_HEALTH_ANALYSIS
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+      AND STATUS IN ('SUCCESS', 'FAILED', 'SKIPPED')
+      AND (EXPIRES_AT &lt;= #{now} OR INPUT_DIGEST IS NULL)
+      AND NOT EXISTS (
+        SELECT
+          1
+        FROM
+          AI_HEALTH_ANALYSIS_USAGE B
+        WHERE
+          B.ANALYSIS_ID = AI_HEALTH_ANALYSIS.ANALYSIS_ID
+      )
+  </delete>
+
+</mapper>

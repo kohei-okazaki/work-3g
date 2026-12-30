@@ -5,6 +5,8 @@
 
 ## 実装とテストの入口
 
+[AI健康分析の利用枠](src/main/java/jp/co/ha/business/db/crud/AiHealthLedgerService.java) は受付・精算・取消の呼出元の取引に参加する。[専用MySQLの試験](src/test/java/jp/co/ha/business/component/AiHealthLedgerMySqlTest.java)で未送信と結果不明の区別、競合時のロールバック、退会時の削除順を検証する。[DBの契約と後続の担当範囲](../ha-docs/content/03_design/00_共通仕様/AI健康分析の永続化.md)
+
 利用者、管理者、健康情報などの [機能別パッケージ](src/main/java/jp/co/ha/business/) で `service` から実装をたどる。複数機能向けのデータ操作は [db.crud](src/main/java/jp/co/ha/business/db/crud/)、通信契約は [api](src/main/java/jp/co/ha/business/api/) にある。
 
 管理画面の[運用概要](../ha-docs/content/03_design/07_rootfront/設計書_7.3.管理画面のTop.md)では [RegistrationSummaryService](src/main/java/jp/co/ha/business/top/service/RegistrationSummaryService.java) で登録推移を、[OperationOverviewService](src/main/java/jp/co/ha/business/top/service/OperationOverviewService.java) で日本時間の集計範囲と最新5件の取得条件を扱う。[期間・集計のテスト](src/test/java/jp/co/ha/business/top/service/OperationOverviewServiceTest.java)を参照する。

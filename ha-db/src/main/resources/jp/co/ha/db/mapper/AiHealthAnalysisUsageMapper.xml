@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="jp.co.ha.db.mapper.AiHealthAnalysisUsageMapper">
+
+  <resultMap id="UsageMap" type="jp.co.ha.db.entity.AiHealthAnalysisUsage">
+    <constructor>
+      <arg column="ANALYSIS_ID" javaType="_long" />
+      <arg column="ATTEMPT_NO" javaType="_int" />
+      <arg column="USAGE_DATE" javaType="java.time.LocalDate" />
+      <arg column="EXECUTION_TYPE" javaType="java.lang.String" />
+      <arg column="JOB_PERIOD" javaType="java.lang.String" />
+      <arg column="BASE_DATE" javaType="java.time.LocalDate" />
+      <arg column="MODEL_ID" javaType="java.lang.String" />
+      <arg column="PRICE_VERSION" javaType="java.lang.String" />
+      <arg column="CURRENCY" javaType="java.lang.String" />
+      <arg column="INPUT_RATE" javaType="java.math.BigDecimal" />
+      <arg column="OUTPUT_RATE" javaType="java.math.BigDecimal" />
+      <arg column="MAX_USD" javaType="java.math.BigDecimal" />
+      <arg column="SETTLED_USD" javaType="java.math.BigDecimal" />
+      <arg column="INPUT_TOKENS" javaType="java.lang.Integer" />
+      <arg column="OUTPUT_TOKENS" javaType="java.lang.Integer" />
+      <arg column="TOTAL_TOKENS" javaType="java.lang.Integer" />
+      <arg column="USAGE_STATUS" javaType="java.lang.String" />
+      <arg column="OUTCOME" javaType="java.lang.String" />
+      <arg column="RESERVED_AT" javaType="java.time.LocalDateTime" />
+      <arg column="RESERVED_UNTIL" javaType="java.time.LocalDateTime" />
+      <arg column="SENT_AT" javaType="java.time.LocalDateTime" />
+      <arg column="REQUEST_ID" javaType="java.lang.String" />
+    </constructor>
+  </resultMap>
+
+  <resultMap id="SummaryMap" type="jp.co.ha.db.dto.AiHealthUsageSummary">
+    <constructor>
+      <arg column="COUNT" javaType="_long" />
+      <arg column="INPUT_TOKENS" javaType="java.lang.Long" />
+      <arg column="OUTPUT_TOKENS" javaType="java.lang.Long" />
+      <arg column="RESERVED_USD" javaType="java.math.BigDecimal" />
+      <arg column="SPENT_USD" javaType="java.math.BigDecimal" />
+    </constructor>
+  </resultMap>
+
+  <insert id="reserve">
+    INSERT INTO AI_HEALTH_ANALYSIS_USAGE (
+      ANALYSIS_ID,
+      ATTEMPT_NO,
+      USAGE_DATE,
+      EXECUTION_TYPE,
+      JOB_PERIOD,
+      BASE_DATE,
+      MODEL_ID,
+      PRICE_VERSION,
+      INPUT_RATE,
+      OUTPUT_RATE,
+      MAX_USD,
+      RESERVED_AT,
+      RESERVED_UNTIL
+    )
+    SELECT
+      A.ANALYSIS_ID,
+      A.ATTEMPT_NO,
+      #{reservation.usageDate},
+      A.EXECUTION_TYPE,
+      IF(A.EXECUTION_TYPE = 'SCHEDULED', A.PERIOD_TYPE, NULL),
+      #{reservation.baseDate},
+      A.MODEL_ID,
+      #{reservation.priceVersion},
+      #{reservation.inputRate},
+      #{reservation.outputRate},
+      #{reservation.maxUsd},
+      #{reservation.reservedAt},
+      #{reservation.reservedUntil}
+    FROM
+      AI_HEALTH_ANALYSIS A
+    WHERE
+      A.SEQ_USER_ID = #{attempt.seqUserId}
+      AND A.ANALYSIS_ID = #{attempt.analysisId}
+      AND A.ATTEMPT_NO = #{attempt.attemptNo}
+      AND A.STUB = FALSE
+      AND A.STATUS = 'PROCESSING'
+      AND A.INVALIDATED_AT IS NULL
+      AND A.EXPIRES_AT > #{reservation.reservedAt}
+      AND #{reservation.usageDate} = DATE(#{reservation.reservedAt})
+      AND (A.EXECUTION_TYPE = 'MANUAL' OR A.END_DATE = DATE_SUB(#{reservation.baseDate}, INTERVAL 1 DAY))
+  </insert>
+
+  <select id="find" resultMap="UsageMap">
+    SELECT
+      B.ANALYSIS_ID,
+      B.ATTEMPT_NO,
+      B.USAGE_DATE,
+      B.EXECUTION_TYPE,
+      B.JOB_PERIOD,
+      B.BASE_DATE,
+      B.MODEL_ID,
+      B.PRICE_VERSION,
+      B.CURRENCY,
+      B.INPUT_RATE,
+      B.OUTPUT_RATE,
+      B.MAX_USD,
+      B.SETTLED_USD,
+      B.INPUT_TOKENS,
+      B.OUTPUT_TOKENS,
+      B.TOTAL_TOKENS,
+      B.USAGE_STATUS,
+      B.OUTCOME,
+      B.RESERVED_AT,
+      B.RESERVED_UNTIL,
+      B.SENT_AT,
+      B.REQUEST_ID
+    FROM
+      AI_HEALTH_ANALYSIS_USAGE B
+      INNER JOIN AI_HEALTH_ANALYSIS A
+        ON A.ANALYSIS_ID = B.ANALYSIS_ID
+    WHERE
+      A.SEQ_USER_ID = #{seqUserId}
+      AND B.ANALYSIS_ID = #{analysisId}
+      AND B.ATTEMPT_NO = #{attemptNo}
+  </select>
+
+  <update id="authorize">
+    UPDATE
+      AI_HEALTH_ANALYSIS_USAGE B
+      INNER JOIN AI_HEALTH_ANALYSIS A
+        ON A.ANALYSIS_ID = B.ANALYSIS_ID
+        AND A.ATTEMPT_NO = B.ATTEMPT_NO
+      INNER JOIN AI_HEALTH_ANALYSIS_SLOT S
+        ON S.ANALYSIS_ID = B.ANALYSIS_ID
+        AND S.ATTEMPT_NO = B.ATTEMPT_NO
+      INNER JOIN DASHBOARD_USER_INFO U
+        ON U.SEQ_USER_ID = A.SEQ_USER_ID
+        AND U.DELETE_FLAG = FALSE
+      INNER JOIN AI_HEALTH_ANALYSIS_CONSENT C
+        ON C.SEQ_USER_ID = A.SEQ_USER_ID
+    SET
+      B.USAGE_STATUS = 'SENT',
+      B.SENT_AT = #{now},
+      S.LEASE_UNTIL = #{leaseUntil}
+    WHERE
+      A.SEQ_USER_ID = #{attempt.seqUserId}
+      AND B.ANALYSIS_ID = #{attempt.analysisId}
+      AND B.ATTEMPT_NO = #{attempt.attemptNo}
+      AND S.SLOT_NO = #{slotNo}
+      AND S.GENERATION = #{generation}
+      AND S.LEASE_UNTIL > #{now}
+      AND #{leaseUntil} > #{now}
+      AND B.USAGE_STATUS = 'RESERVED'
+      AND B.RESERVED_AT &lt;= #{now}
+      AND B.RESERVED_UNTIL > #{now}
+      AND B.USAGE_DATE = DATE(#{now})
+      AND A.STATUS = 'PROCESSING'
+      AND A.INVALIDATED_AT IS NULL
+      AND A.EXPIRES_AT > #{now}
+      AND C.CONSENTED = TRUE
+      AND C.CONSENT_VERSION = #{consentVersion}
+      AND C.CONSENT_GENERATION = A.CONSENT_GENERATION
+      AND (A.EXECUTION_TYPE = 'MANUAL' OR (C.SCHEDULED = TRUE AND C.SCHEDULE_GENERATION = A.SCHEDULE_GENERATION))
+  </update>
+
+  <update id="hold">
+    UPDATE
+      AI_HEALTH_ANALYSIS_USAGE B
+      INNER JOIN AI_HEALTH_ANALYSIS A
+        ON A.ANALYSIS_ID = B.ANALYSIS_ID
+    SET
+      B.USAGE_STATUS = 'UNKNOWN',
+      B.REQUEST_ID = #{requestId},
+      B.OUTCOME = #{outcome}
+    WHERE
+      A.SEQ_USER_ID = #{attempt.seqUserId}
+      AND B.ANALYSIS_ID = #{attempt.analysisId}
+      AND B.ATTEMPT_NO = #{attempt.attemptNo}
+      AND B.USAGE_STATUS = 'SENT'
+  </update>
+
+  <update id="settle">
+    UPDATE
+      AI_HEALTH_ANALYSIS_USAGE B
+      INNER JOIN AI_HEALTH_ANALYSIS A
+        ON A.ANALYSIS_ID = B.ANALYSIS_ID
+    SET
+      B.USAGE_STATUS = 'SETTLED',
+      B.SETTLED_USD = #{settlement.settledUsd},
+      B.INPUT_TOKENS = #{settlement.inputTokens},
+      B.OUTPUT_TOKENS = #{settlement.outputTokens},
+      B.TOTAL_TOKENS = #{settlement.totalTokens},
+      B.OUTCOME = #{settlement.outcome},
+      B.REQUEST_ID = COALESCE(#{settlement.requestId}, B.REQUEST_ID)
+    WHERE
+      A.SEQ_USER_ID = #{attempt.seqUserId}
+      AND B.ANALYSIS_ID = #{attempt.analysisId}
+      AND B.ATTEMPT_NO = #{attempt.attemptNo}
+      AND B.USAGE_STATUS IN ('SENT', 'UNKNOWN')
+  </update>
+
+  <update id="release">
+    UPDATE
+      AI_HEALTH_ANALYSIS_USAGE B
+      INNER JOIN AI_HEALTH_ANALYSIS A
+        ON A.ANALYSIS_ID = B.ANALYSIS_ID
+    SET
+      B.USAGE_STATUS = 'RELEASED',
+      B.SETTLED_USD = 0,
+      B.OUTCOME = #{outcome}
+    WHERE
+      A.SEQ_USER_ID = #{attempt.seqUserId}
+      AND B.ANALYSIS_ID = #{attempt.analysisId}
+      AND B.ATTEMPT_NO = #{attempt.attemptNo}
+      AND B.USAGE_STATUS = 'RESERVED'
+  </update>
+
+  <select id="summarizeUser" resultMap="SummaryMap">
+    SELECT
+      COUNT(*) AS COUNT,
+      SUM(B.INPUT_TOKENS) AS INPUT_TOKENS,
+      SUM(B.OUTPUT_TOKENS) AS OUTPUT_TOKENS,
+      COALESCE(SUM(IF(B.SETTLED_USD IS NULL, B.MAX_USD, 0)), 0) AS RESERVED_USD,
+      COALESCE(SUM(B.SETTLED_USD), 0) AS SPENT_USD
+    FROM
+      AI_HEALTH_ANALYSIS_USAGE B
+      INNER JOIN AI_HEALTH_ANALYSIS A
+        ON A.ANALYSIS_ID = B.ANALYSIS_ID
+    WHERE
+      B.USAGE_DATE BETWEEN #{startDate} AND #{endDate}
+      AND B.USAGE_STATUS &lt;> 'RELEASED'
+      AND A.SEQ_USER_ID = #{seqUserId}
+  </select>
+
+  <select id="summarizeSystem" resultMap="SummaryMap">
+    SELECT
+      COUNT(*) AS COUNT,
+      SUM(B.INPUT_TOKENS) AS INPUT_TOKENS,
+      SUM(B.OUTPUT_TOKENS) AS OUTPUT_TOKENS,
+      COALESCE(SUM(IF(B.SETTLED_USD IS NULL, B.MAX_USD, 0)), 0) AS RESERVED_USD,
+      COALESCE(SUM(B.SETTLED_USD), 0) AS SPENT_USD
+    FROM
+      AI_HEALTH_ANALYSIS_USAGE B
+    WHERE
+      B.USAGE_DATE BETWEEN #{startDate} AND #{endDate}
+      AND B.USAGE_STATUS &lt;> 'RELEASED'
+  </select>
+
+  <delete id="deleteExpired">
+    DELETE B
+    FROM
+      AI_HEALTH_ANALYSIS_USAGE B
+      INNER JOIN AI_HEALTH_ANALYSIS A
+        ON A.ANALYSIS_ID = B.ANALYSIS_ID
+      LEFT OUTER JOIN AI_HEALTH_ANALYSIS_SLOT S
+        ON S.ANALYSIS_ID = B.ANALYSIS_ID
+        AND S.ATTEMPT_NO = B.ATTEMPT_NO
+    WHERE
+      A.SEQ_USER_ID = #{seqUserId}
+      AND (B.USAGE_DATE &lt;= #{threshold} OR A.INPUT_DIGEST IS NULL)
+      AND B.USAGE_STATUS IN ('RELEASED', 'SETTLED')
+      AND (B.ATTEMPT_NO &lt;> A.ATTEMPT_NO OR A.RESULT_JSON IS NULL)
+      AND S.SLOT_NO IS NULL
+  </delete>
+
+</mapper>

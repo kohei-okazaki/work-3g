@@ -221,6 +221,8 @@ Java 側の変更は [DB 開発規約](../.agents/guidelines/database.md)、[Map
 SQL生成ツールは [ha-tools/db](../ha-tools/db/) で管理する。
 [食品成分表の旧構成](../ha-db/src/main/resources/db/migration/V1.0.11__food_master.sql)、[食事の4表](../ha-db/src/main/resources/db/migration/V1.0.13__meal.sql)、[栄養摂取目標](../ha-db/src/main/resources/db/migration/V1.0.14__nutrition_goal.sql) と[取込履歴の列削除と制約変更](../ha-db/src/main/resources/db/migration/V1.0.15__food_import_source.sql)、[食品と食事の現行構成](../ha-db/src/main/resources/db/migration/V1.0.17__meal_snapshot.sql) の複合主キー・外部キー・CHECK 制約・式を使った一意索引は、[DDL テンプレート](../ha-tools/db/templates/ddl_template.sql.j2) だけでは再現できない。再生成時は Flyway の定義と照合し、`npm --prefix ha-docs test` でテーブル別 DDL と初期行の一致を確認する。
 
+[AI健康分析の8表](../ha-db/src/main/resources/db/migration/V1.0.18__ai_health_analysis.sql) もテーブル別 DDL とテーブル一覧を照合する。照合順序、式索引、JSON の制約、更新日時の自動設定は Flyway の定義を使う。実行枠の初期行は移行で1回だけ登録する。[移行と復旧](content/03_design/00_共通仕様/AI健康分析の永続化.md#移行と復旧)
+
 Flywayが適用するマイグレーションSQLは [ha-db/src/main/resources/db/migration](../ha-db/src/main/resources/db/migration/) で管理し、`classpath:/db/migration`から読み込む。
 
 ## AWSローカル検証資料
