@@ -11,7 +11,7 @@
 
 
 ## Pythonツールの実行環境
-Python 3.15.0
+Python 3.15.3
 
 ローカルにインストールした Python 3.15 を使って、ツールごとに venv 仮想環境を作成します。
 ライブラリのインストールとツールの実行には、各仮想環境の Python を使用します。
@@ -26,7 +26,7 @@ venv は作成元の Python を利用するため、Python 3.15 のインスト�
 | Jinja2 | 3.1.6 | SQLテンプレートの処理 |
 | et_xmlfile | 2.0.0 | openpyxlの依存ライブラリ |
 | MarkupSafe | 3.0.4 | Jinja2の依存ライブラリ |
-| pytest | 9.1.1 | API自動テスト |
+| pytest | 9.2.0 | API自動テスト |
 | requests | 2.34.2 | APIへのHTTPリクエスト |
 
 
@@ -86,7 +86,7 @@ DB ツールのテストは `ha-tools/db` で実行します。生成先には�
 ```
 
 ### API自動テスト
-テスト対象のAPIを `http://localhost:8081` で起動してから実行します。
+専用のテスト DB を使う API を `http://localhost:8081` で起動してから実行します。実行ごとに健康情報を1件登録し、所有者、採番、身長・体重、BMI、標準体重を確認します。
 
 ```bash
 cd C:\app\git\work-3g\ha-tools\ha-api-test

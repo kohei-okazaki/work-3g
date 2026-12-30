@@ -1,6 +1,6 @@
 # 食品成分表の更新・復旧手順
 
-[要件と担当範囲](content/01_requirements/要件トレーサビリティ.md#食品と栄養管理) ・ [業務と出典](content/02_basic-design/07_common/食品と栄養管理.md) ・ [JobSet](content/03_design/03_batch/設計書_3.11.栄養情報JobSet.md) ・ [定時起動の検証記録](content/04_plans/1417/tasks.md)
+[要件と担当範囲](content/01_requirements/要件トレーサビリティ.md#食品と栄養管理) ・ [業務と出典](content/02_basic-design/07_common/食品と栄養管理.md) ・ [取込の処理フロー](content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#処理フロー) ・ [定時起動の検証記録](content/04_plans/1417/tasks.md)
 
 **障害時は[取込結果](#取込結果とマスタを照合する)と[日次の実行結果](#分析出力を照合する)を別々に確認する。** 取込の再実行では同じ内容でも4表が更新される。出力だけの失敗なら[食品4表だけを再送](#出力だけを再送する)する。処理中・停止不明なら再投入しない。
 
@@ -21,7 +21,7 @@ sha256sum "$file"
 | 対象 | 作業 |
 | --- | --- |
 | AWS を使わない local 試験 | [結合確認の実行手順](content/04_plans/1379/tasks.md#再実行)へ進む。ローカル原本、ループバックの模擬 S3、専用 Docker MySQL を使う。以下の AWS コマンドは実行しない。 |
-| 通常の local JobSet | [Compose と設定バケットの準備](../ha-tools/docker/README.md#栄養情報の原本を-s3-に配置する)が必要。原本と分析出力は S3。配置後に[起動シェル](../ha-batch/README.md#栄養情報jobset-と分析出力)を手動実行する。 |
+| local の手動取込 | [Compose と設定バケットの準備](../ha-tools/docker/README.md#栄養情報の原本を-s3-に配置する)が必要。原本と分析出力は S3。配置後に [nutrition_import.sh](../ha-batch/README.md#栄養情報の取込と分析出力) を直接実行する。 |
 | 承認済み dev | [01_applications の準備](../ha-infra/terraform/README.md#食品成分表の自動取込)に従う。既定は未構成。基盤担当が dev ルートで `terraform output -json nutrition_import` を確認し、対象アカウント・東京リージョン、`enabled=true`、`bucket`、`key_pattern`、`kms_key_arn`、`schedule_arn`、`schedule_expression`、`daily_schedule_arn`、`daily_schedule_expression`、`timezone`、`cluster_arn`、`import_task_arn`、`export_task_arn`、`log_group`、`dlq_url` を照合する。出力なし・不一致・停止中は配置しない。 |
 
 - DB は [V1.0.17](../ha-db/src/main/resources/db/migration/V1.0.17__meal_snapshot.sql) 以降。取込と出力の専用タスクの配布版、RDS 接続、監視と SNS → Amazon Q → 専用 Slack の通知経路を確認する。取込が `cron(0 1 * * ? *)`、日次分析が `cron(0 3 * * ? *)`、`Asia/Tokyo` で有効なことを確認する。既存処理の完了と配置前のマスタ件数・同日出力の有無を確認する。
@@ -42,7 +42,7 @@ aws s3api put-object --region ap-northeast-1 --bucket "$BUCKET" \
 
 条件不成立なら既存処理を調査する。**処理完了まで同じキーを変更しない。** バッチは取得時点の現行オブジェクトを読む。配置した時点では起動しない。
 
-[EventBridge Scheduler](../ha-infra/terraform/01_applications/modules/nutrition_events.tf) が毎日 **01:00（日本時間）** に前日分の ECS タスクを起動する。12月22日に配置した原本なら12月23日 01:00 の対象。日付は配送時刻にかかわらず予定時刻から決める。対象キー未配置は `NO_INPUT` で正常終了する。締切後に過去日のキーに置いた場合、翌日の定時処理では拾わないため、[手動起動](#取込を再実行する)で対応する。 03:00 に別の ECS タスクで `dailyAnalysisJobSet` を起動する。原本の有無にかかわらず先行4ジョブの正常終了後、食品を出力する。取込の完了待ちは行わない。更新が抽出に間に合わなければ、更新後に必要な日付の食品4表を再送する。
+[EventBridge Scheduler](../ha-infra/terraform/01_applications/modules/nutrition_events.tf) が毎日 **01:00（日本時間）** に ECS タスクで前日分の `nutritionImportBatchJob` を直接起動する。12月22日に配置した原本なら12月23日 01:00 の対象。日付は配送時刻にかかわらず予定時刻から決める。対象キー未配置は `NO_INPUT` で正常終了する。締切後に過去日のキーに置いた場合、翌日の定時処理では拾わないため、[手動起動](#取込を再実行する)で対応する。 03:00 に別の ECS タスクで `dailyAnalysisJobSet` を起動する。原本の有無にかかわらず先行4ジョブの正常終了後、食品を出力する。取込の完了待ちは行わない。更新が抽出に間に合わなければ、更新後に必要な日付の食品4表を再送する。
 
 ## 取込結果とマスタを照合する
 
@@ -76,7 +76,7 @@ ORDER BY E.JOB_EXECUTION_ID DESC;
 
 ## 障害時の判断
 
-先に[実行履歴と通知の対照表](content/03_design/03_batch/設計書_3.11.栄養情報JobSet.md#停止通知復旧)を確認する。通知がなくても実行履歴、ECS の停止理由、CloudWatch アラームと DLQ を確認する。アラーム名で配送とタスク異常を切り分け、発生時刻から ECS タスクとログをたどる。実行入力・例外本文・認証情報・個人の記録を共有ログやチケットに転載しない。
+先に[実行履歴と通知の対照表](content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#停止通知復旧)を確認する。通知がなくても実行履歴、ECS の停止理由、CloudWatch アラームと DLQ を確認する。アラーム名で配送とタスク異常を切り分け、発生時刻から ECS タスクとログをたどる。実行入力・例外本文・認証情報・個人の記録を共有ログやチケットに転載しない。
 
 | 調査結果 | 次の操作 | 解消の確認 |
 | --- | --- | --- |
@@ -120,7 +120,7 @@ run_nutrition_task import_task_arn NutritionImportContainer \
   --spring.batch.job.name=nutritionImportBatchJob "d=$day" "run.id=$(python3 -c 'import uuid; print(uuid.uuid4())')"
 ```
 
-起動応答の `failures` が空で、タスク ARN が1件であることを確認する。ECS の停止と終了コード、ログと DB の要求 ID・取込 ID・物理件数を照合する。local は `bash ha-batch/docker/nutrition_jobset.sh 20261222`。取込だけでは分析ファイルは更新されない。
+起動応答の `failures` が空で、タスク ARN が1件であることを確認する。ECS の停止と終了コード、ログと DB の要求 ID・取込 ID・物理件数を照合する。local は `bash ha-batch/docker/nutrition_import.sh 20261222`。取込だけでは分析ファイルは更新されない。
 
 ### 出力だけを再送する
 

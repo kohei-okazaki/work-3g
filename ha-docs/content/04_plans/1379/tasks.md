@@ -26,7 +26,7 @@ mvn -B -ntp -f ha-pom/pom.xml -pl :ha-api -am test -P local \
   -Dtest=NutritionWorkflowIT -Dsurefire.failIfNoSpecifiedTests=false "-Dfood.table.path=$book"
 mvn -B -ntp -f ha-pom/pom.xml -pl :ha-api,:ha-batch -am test -P local \
   -Dgroups=integration -Dha.mysql.integration=true
-python3 -B ha-batch/src/test/shell/test_nutrition_jobset.py
+python3 -B ha-batch/src/test/shell/test_nutrition_batch.py
 python3 -B -m unittest discover -s ha-infra/terraform/02_analytics
 bash ha-tools/scripts/verification/terraform.sh --all
 bash ha-tools/scripts/verification/java.sh ha-api ha-dashboard ha-batch
@@ -51,7 +51,7 @@ npm --prefix ha-docs run generate
 | DB | [FoodMigrationTest](../../../../ha-db/src/test/java/jp/co/ha/db/mapper/FoodMigrationTest.java)・[FoodImportMySqlTest](../../../../ha-business/src/test/java/jp/co/ha/business/component/FoodImportMySqlTest.java)・[MealMySqlTest](../../../../ha-business/src/test/java/jp/co/ha/business/component/MealMySqlTest.java)。Flyway 移行、競合、別人の操作、廃止・訂正、再利用、ロールバック。 |
 | API | [NutritionWorkflowIT](../../../../ha-api/src/test/java/jp/co/ha/api/food/controller/NutritionWorkflowIT.java)。別プロセスの取込 JAR と Spring MVC が同じ専用 MySQL を使用。[OpenAPI](../../03_design/02_api/openapi.yaml)と応答を照合し、2人目自身の集計成功、所有者のパスへのキー流用と他人の食事 ID の参照・更新・削除拒否、本人の修正・削除を確認。全操作の契約は[操作別試験](../../../../ha-api/src/test/java/jp/co/ha/api/food/controller/)で補う。 |
 | 画面 | [DashboardPlaywrightIT](../../../../ha-dashboard/src/test/java/jp/co/ha/dashboard/DashboardPlaywrightIT.java)・[操作シナリオ](../../../../ha-dashboard/e2e/dashboard.spec.ts)。別の専用 DB と[合成食品](../../../../ha-dashboard/src/test/resources/fixtures/dashboard-food.sql)で検索、詳細、登録、編集、再利用、削除、目標、日・週・月を確認。画面は API と共通業務を使い、食品 API を経由しない。 |
-| 起動 | [起動シェル](../../../../ha-batch/src/test/shell/test_nutrition_jobset.py)・[分析側](../../../../ha-infra/terraform/02_analytics/test_nutrition.py)・[IAM とイベント](../../../../ha-infra/terraform/01_applications/modules/tests/security.tftest.hcl)・[ワークフロー判定](../../../../ha-infra/terraform/01_applications/modules/tests/nutrition.mjs)。 |
+| 起動 | [起動シェル](../../../../ha-batch/src/test/shell/test_nutrition_batch.py)・[分析側](../../../../ha-infra/terraform/02_analytics/test_nutrition.py)・[IAM とイベント](../../../../ha-infra/terraform/01_applications/modules/tests/security.tftest.hcl)・[ワークフロー判定](../../../../ha-infra/terraform/01_applications/modules/tests/nutrition.mjs)。 |
 | 設計 | [基本設計](../../02_basic-design/07_common/食品と栄養管理.md)・[要件追跡](../../01_requirements/要件トレーサビリティ.md#食品と栄養管理)・[公開先と履歴](../../02_basic-design/08_database/データ管理.md#食品成分表と食事履歴)・[AWS 構成](../../02_basic-design/09_infrastructure/実行環境と運用.md#食品成分表の配置と自動起動)。DB.xlsx の TABLE_LIST と[テーブル別 DDL](../../../db/ddl/)で食品7表、食事4表、目標、外部キー計13表117列の物理名・順序が一致。[定義の回帰試験](../../../tests/db-mod.test.mjs)で Flyway と照合する。 |
 
 ### 原表との比較
@@ -129,7 +129,7 @@ npm --prefix ha-docs run generate
 | 27 | ExcelファイルのダウンロードURLが運用手順書に記載されている | #1379 | 文書 | 確認済み | [公開ページ・本表・正誤表と識別方法](../../../food-import.md#原本を特定する) | なし |
 | 28 | S3へのアップロード手順が明記されている | #1373・#1379 | 文書 | 確認済み | [配置前の確認](../../../food-import.md#配置前の確認)と配置手順 | 配置実績は D1 |
 | 29 | 食品成分表の更新手順が明記されている | #1379 | 文書 | 確認済み | [訂正版と出典](../../../food-import.md#訂正版と出典を更新する) | なし |
-| 30 | 異常終了時の復旧・再実行手順が明記されている | #1379 | 文書・local | 確認済み | [障害別判断](../../../food-import.md#障害時の判断)、[旧版復旧](../../../food-import.md#旧版に復旧する)、切替 | 実環境は D3 |
+| 30 | 異常終了時の復旧・再実行手順が明記されている | #1379 | 文書・local | 確認済み | [障害別判断](../../../food-import.md#障害時の判断)、[復旧手順](../../../food-import.md#復旧する)、切替 | 実環境は D3 |
 | 31 | 必要なテストおよび静的解析が成功している | #1369〜#1379 | local／dev | 未完了 | [検証結果](#検証結果) | 実 AWS の D1〜D3 が残る |
 
 ## 子 #1379 の完了条件

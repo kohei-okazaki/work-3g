@@ -41,10 +41,10 @@ public class AlbRequestFilter extends OncePerRequestFilter {
     private final int albPort;
     /** ALB が直接監視するパス */
     private final String healthPath;
-    /** 検証した転送情報を解釈するフィルター */
-    private final ForwardedHeaderFilter forwardedFilter = new ForwardedHeaderFilter();
+    /** ALB が付与し、検証を通過した X-Forwarded-* だけを解釈する。 */
+    private final ForwardedHeaderFilter forwardedFilter = new ForwardedHeaderFilter(false);
     /** 内部通信では転送ヘッダーを除去するだけにする。 */
-    private final ForwardedHeaderFilter internalFilter = new ForwardedHeaderFilter();
+    private final ForwardedHeaderFilter internalFilter = new ForwardedHeaderFilter(false);
 
     /**
      * ALB の受信条件を設定する。

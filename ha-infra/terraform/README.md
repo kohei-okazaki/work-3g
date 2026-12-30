@@ -220,7 +220,7 @@ DNS の切り戻しが必要なら管理 API のオリジン設定と併せて�
 
 ## 食品成分表の自動取込
 
-[構成と保存期間](../../ha-docs/content/02_basic-design/09_infrastructure/実行環境と運用.md#食品成分表の配置と自動起動) ・ [起動判定と通知](../../ha-docs/content/03_design/03_batch/設計書_3.11.栄養情報JobSet.md) ・ [設定例](01_applications/environments/dev/terraform.tfvars.example)
+[構成と保存期間](../../ha-docs/content/02_basic-design/09_infrastructure/実行環境と運用.md#食品成分表の配置と自動起動) ・ [停止・通知・復旧](../../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#停止通知復旧) ・ [設定例](01_applications/environments/dev/terraform.tfvars.example)
 
 **既定は未構成。** 反映には個別承認が必要。食品取込は月次分析基盤と独立し、共用バケットのバージョニング設定にかかわらず、指定キーの取得時点の本表を処理する。
 
@@ -239,14 +239,14 @@ aws s3api put-object --region ap-northeast-1 --bucket "$BUCKET" \
   --server-side-encryption aws:kms --ssekms-key-id "$KMS_KEY_ARN"
 ```
 
-[EventBridge Scheduler](01_applications/modules/nutrition_events.tf) が日本時間の前日分を毎日 01:00 に `nutritionImportBatchJob`、03:00 に `dailyAnalysisJobSet` で処理する。予定時刻を再配送でも共通の識別子とする。取込未配置は `NO_INPUT`。日次は取込結果に依存せず、最後に現行の食品4表を出力する。取込の配送再試行は最大1時間。長時間実行で更新が日次抽出に間に合わなければ、更新後に食品だけ再送する。`enabled = false` は両定時起動と配置用権限を停止する。自動補完はない。毎日2回の Fargate 実行、転送、保管、監視、KMS の費用を確認する。
+[EventBridge Scheduler](01_applications/modules/nutrition_events.tf) が毎日 01:00 JST に `nutritionImportBatchJob`、03:00 JST に `dailyAnalysisJobSet` をそれぞれ ECS タスクで直接起動する。どちらも日本時間の前日分を処理する。予定時刻を再配送でも共通の識別子とする。取込未配置は `NO_INPUT`。日次は取込結果に依存せず、最後に現行の食品4表を出力する。取込の配送再試行は最大1時間。長時間実行で更新が日次抽出に間に合わなければ、更新後に食品だけ再送する。`enabled = false` は両定時起動と配置用権限を停止する。自動補完はない。毎日2回の Fargate 実行、転送、保管、監視、KMS の費用を確認する。
 
 [分析側](02_analytics/nutrition.py) は `load_daily(read, ["20261222"])` のように日付で4ファイルを読み込む。取込・日次出力とも Scheduler と ECS の入力は従来の日付指定で足りる。オブジェクトはキーで参照し、過去オブジェクトを読む IAM 権限は不要。旧ヘッダーは拒否する。[移行時の保管・再送](../../ha-docs/food-import.md#データ移行と切替)を確認する。
 
 ### 食品取込の再実行
 
 - [運用手順](../../ha-docs/food-import.md#障害時の判断)で配送失敗、実行中、取込失敗、更新後の出力失敗を区別する。専用グループの配送エラー、打切り、DLQ 送信と、食品用 ECS タスクの異常停止を監視する。
-- [取込の再実行](../../ha-docs/food-import.md#取込を再実行する)は元の配置日を指定する。同じ原本も別の版で再公開される。
+- [取込の再実行](../../ha-docs/food-import.md#取込を再実行する)は元の配置日と新しい `run.id` を指定する。同じ原本でも全件検証後に食品マスタ4表を洗い替える。分析出力は起動しない。
 - [出力だけの再送](../../ha-docs/food-import.md#出力だけを再送する)は日次側のタスク定義で対象日を指定する。実行時のマスタで[CSV 4表を照合](../../ha-docs/content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md#分析側での参照)してから分析を再開する。
 - 旧方式に戻す場合は定時起動を止め、タスクの終了後に配布イメージと対応する基盤定義を同時に戻す。AWS への反映・復旧は別途承認が必要。
 

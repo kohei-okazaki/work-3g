@@ -15,7 +15,7 @@ dev の公開入口は [共有 ALB](../ha-infra/terraform/README.md#共有-alb-�
 
 ログイン後のユーザ設定から「健康情報APIキーの管理」を開き、現在のパスワードで本人確認して発行または失効します。新しいキーは一度だけ表示します。[90日の期限と失効条件](../ha-docs/content/02_basic-design/02_api/健康情報API.md)を参照してください。
 
-「食品検索」から [食品の検索](src/main/resources/templates/food/search.html) と [指定重量での換算](src/main/resources/templates/food/detail.html) を利用できます。[食品成分表の取込](../ha-docs/content/03_design/03_batch/設計書_3.11.栄養情報JobSet.md)で更新した食品を使います。選択後に内容が変われば再確認し、保存済み明細の重量変更は登録時の基準値から換算します。[画面の処理](src/main/java/jp/co/ha/dashboard/food/)と一般 API は [食品の共通処理](../ha-business/src/main/java/jp/co/ha/business/food/service/FoodReferenceService.java) を共有します。外部アプリで使うときはキー発行時に栄養操作を許可してください。
+「食品検索」から [食品の検索](src/main/resources/templates/food/search.html) と [指定重量での換算](src/main/resources/templates/food/detail.html) を利用できます。[食品成分表の取込](../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md)で更新した食品を使います。選択後に内容が変われば再確認し、保存済み明細の重量変更は登録時の基準値から換算します。[画面の処理](src/main/java/jp/co/ha/dashboard/food/)と一般 API は [食品の共通処理](../ha-business/src/main/java/jp/co/ha/business/food/service/FoodReferenceService.java) を共有します。外部アプリで使うときはキー発行時に栄養操作を許可してください。
 
 「食事履歴」から[登録・編集](src/main/resources/templates/meal/input.html)と[履歴の確認・再利用・削除](src/main/resources/templates/meal/history.html)へ進めます。入力中の内容はセッションに保持します。新規選択は現在の食品、編集時の重量変更は登録時の基準値で換算します。[下書きと再確認のテスト](src/test/java/jp/co/ha/dashboard/food/service/MealDashboardServiceTest.java) ・ [画面と CSRF のテスト](src/test/java/jp/co/ha/dashboard/config/DashboardCsrfWebTest.java)
 
@@ -50,7 +50,7 @@ docker compose --project-directory . -f ha-tools/docker/docker-compose.yml up -d
 
 ### Maven から起動する
 
-JDK 25、Maven 3.9 と [ローカル接続設定](../ha-tools/docker/README.md#mavenでのビルド) を用意します。ホスト側の `watch` の初回ビルド後、別の端末で次を実行します。
+JDK 25、Maven 3.10.3 と [ローカル接続設定](../ha-tools/docker/README.md#mavenでのビルド) を用意します。ホスト側の `watch` の初回ビルド後、別の端末で次を実行します。
 
 ```bash
 mvn -f ha-pom/pom.xml -pl :ha-business -am -Dmaven.test.skip=true install
@@ -80,7 +80,7 @@ java -jar ha-dashboard/target/dashbaord-1.0.0.jar
 
 主要4画面の [性能測定とアクセシビリティの確認結果](../ha-docs/content/04_plans/1358/results.md) に、Lighthouse の条件と変更前後の画像、実機で確認する項目をまとめています。
 
-JDK 25、Maven 3.9、上記の Node.js と npm、Docker デーモンを同じ環境で利用できるようにします。Testcontainers の MySQL 9.7.4 と Playwright のブラウザーを取得できる環境で、リポジトリルートから実行します。開発 DB、アプリの事前起動、AWS の認証情報は不要です。
+JDK 25、Maven 3.10.3、上記の Node.js と npm、Docker デーモンを同じ環境で利用できるようにします。Testcontainers の MySQL 9.7.4 と Playwright のブラウザーを取得できる環境で、リポジトリルートから実行します。開発 DB、アプリの事前起動、AWS の認証情報は不要です。
 
 ```bash
 npm --prefix ha-dashboard ci

@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 
-class NutritionJobSetTest(unittest.TestCase):
+class NutritionBatchTest(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
@@ -56,20 +56,16 @@ if [[ ${9#*=} == "${FAIL_JOB:-}" ]]; then exit 7; fi
         ]
 
     def test_import_has_no_export_and_generates_fresh_ids(self):
-        for name in ("nutrition_jobset", "nutrition_import", "nutrition_jobset"):
-            result = self.invoke(name, "20261222")
+        for _ in range(3):
+            result = self.invoke("nutrition_import", "20261222")
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn("END " + name, result.stdout)
+            self.assertIn("START nutrition_import.sh", result.stdout)
+            self.assertIn("END nutrition_import.sh", result.stdout)
         self.assertEqual(self.calls(), ["nutritionImportBatchJob"] * 3)
         self.assertEqual(len(set((self.root / "calls").read_text().splitlines())), 3)
 
     def test_invalid_date_and_legacy_arguments_stop_before_compose(self):
-        for script in (
-            "nutrition_import",
-            "nutrition_jobset",
-            "nutrition_export",
-            "daily_analysis_jobset",
-        ):
+        for script in ("nutrition_import", "nutrition_export", "daily_analysis_jobset"):
             for args in (
                 [],
                 [""],
@@ -86,12 +82,19 @@ if [[ ${9#*=} == "${FAIL_JOB:-}" ]]; then exit 7; fi
         self.assertFalse((self.root / "calls").exists())
 
     def test_lock_contention(self):
-        for name in ("nutrition_import", "nutrition_jobset", "nutrition_export"):
-            script = "nutrition_import" if name == "nutrition_jobset" else name
+        for script in ("nutrition_import", "nutrition_export"):
             with (self.root / (script + ".sh.lock")).open("w") as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX)
-                self.assertEqual(self.invoke(name, "20261222").returncode, 50)
+                self.assertEqual(self.invoke(script, "20261222").returncode, 50)
         self.assertFalse((self.root / "calls").exists())
+
+    def test_import_propagates_failure_without_export(self):
+        self.env["FAIL_JOB"] = "nutritionImportBatchJob"
+        result = self.invoke("nutrition_import", "20261222")
+        self.assertEqual(result.returncode, 7, result.stderr)
+        self.assertIn("nutritionImportBatchJob failed with exit code 7", result.stderr)
+        self.assertNotIn("END nutrition_import.sh", result.stdout)
+        self.assertEqual(self.calls(), ["nutritionImportBatchJob"])
 
     def test_daily_runs_in_order(self):
         result = self.invoke("daily_analysis_jobset", "20261222")
@@ -99,20 +102,16 @@ if [[ ${9#*=} == "${FAIL_JOB:-}" ]]; then exit 7; fi
         self.assertEqual(self.calls(), self.daily)
         self.assertIn("END ", result.stdout)
 
-    def test_stops_at_failed_child_and_logs_status(self):
-        for job in ["nutritionImportBatchJob", *self.daily]:
-            daily = job in self.daily
-            name = "daily_analysis_jobset" if daily else "nutrition_jobset"
-            self.env["FAIL_JOB"] = job
-            result = self.invoke(name, "20261222")
-            self.assertEqual(result.returncode, 7, result.stderr)
-            self.assertIn(job + " failed with exit code 7", result.stderr)
-            self.assertNotIn("END " + name, result.stdout)
-            self.assertEqual(
-                self.calls(),
-                self.daily[: self.daily.index(job) + 1] if daily else [job],
-            )
-            (self.root / "calls").write_text("")
+    def test_daily_stops_at_failed_child_and_logs_status(self):
+        for count, job in enumerate(self.daily, start=1):
+            with self.subTest(job=job):
+                (self.root / "calls").write_text("")
+                self.env["FAIL_JOB"] = job
+                result = self.invoke("daily_analysis_jobset", "20261222")
+                self.assertEqual(result.returncode, 7, result.stderr)
+                self.assertIn(job + " failed with exit code 7", result.stderr)
+                self.assertNotIn("END daily_analysis_jobset.sh", result.stdout)
+                self.assertEqual(self.calls(), self.daily[:count])
 
     def test_export_runs_independently(self):
         result = self.invoke("nutrition_export", "20261222")

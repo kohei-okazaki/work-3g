@@ -32,16 +32,18 @@ flowchart LR
     Track --> Dynamo[(DynamoDB)]
     Batch --> S3[(環境別 S3)]
     Source[食品成分表] -->|手動配置| S3
-    S3 -->|local・dev の現行原本| Batch
-    FoodSchedule[食品用 EventBridge Scheduler] -->|毎日 01:00 JST| Batch
-    S3 -->|前日の承認済み本表| Batch
+    S3 -->|local・dev の現行原本| Import
+    LocalImport[local の nutrition_import.sh] -->|Compose| Import[Batch 栄養情報取込]
+    FoodSchedule[食品用 EventBridge Scheduler] -->|毎日 01:00 JST・ECS| Import
+    Import -->|検証後に食品マスタ4表を更新| MySQL
     FoodSchedule -->|毎日 03:00 JST| Daily[日次分析の既存4ジョブ]
     Daily -->|5本目| Export[Batch 食品分析出力]
     Retry[対象日で手動再送] --> Export
     Export -->|圧縮 CSV 4表| S3
     S3 -->|同一時点の圧縮 CSV 4表| FoodReader[分析用の読取処理]
     FoodSchedule -->|配送異常| FoodAlarm[CloudWatch]
-    Batch -->|食品タスクの異常停止| FoodAlarm
+    Import -->|取込タスクの異常停止| FoodAlarm
+    Daily -->|日次タスクの異常停止| FoodAlarm
     FoodAlarm --> FoodSNS[食品用 SNS]
     S3 -->|月次健康情報ファイル| EventBridge --> SF[Step Functions]
     SF --> Athena[Athena / Glue]
@@ -72,11 +74,11 @@ flowchart LR
 
 | 領域 | リポジトリ上の宣言 |
 | --- | --- |
-| Java | Java 25、Spring Boot 4.2.0、Spring MVC / Security、Spring Batch 6.1.0、Thymeleaf、MyBatis 3.5.19、Apache Commons CSV 1.14.1、AWS SDK for Java v2。配布用は Alpine Linux 3.24 上の Temurin JRE 25 で実行する。Compose の Batch と Dashboard は Maven 3.10 を含む開発用ステージを使う。Flyway は実行時ライブラリ 12.11.0 と手動操作用 Maven プラグイン 13.13.0 を使う。[親 POM](ha-pom/pom.xml) · [DB POM](ha-db/pom.xml) |
+| Java | Java 25、Maven 3.10.3、Spring Boot 4.2.1、Spring MVC / Security、Spring Batch 6.1.1、Thymeleaf、MyBatis 3.5.20、Apache Commons CSV 1.14.1、AWS SDK for Java 2.61.9。配布用は Alpine Linux 3.24 上の Temurin JRE 25 で実行する。Compose の Batch と Dashboard は Maven 3.10 を含む開発用ステージを使う。Flyway は実行時ライブラリ 12.11.0 と手動操作用 Maven プラグイン 13.15.0 を使う。[親 POM](ha-pom/pom.xml) · [DB POM](ha-db/pom.xml) |
 | 利用者 UI | Thymeleaf、Node.js 24.15.0、npm 11.12.1、Vite 8.4.4、TypeScript 6.0.3、Alpine.js 3.17.6（CSP 対応版）。全画面が共通 Thymeleaf レイアウトから Tailwind CSS 4.3.5 と TypeScript の `ui` 入口を読み込む。Chart.js 4.6.3 をグラフ表示時に遅延読込し、Lucide 1.94.0 の使用アイコンを同梱する。入力補助は HTML 標準機能と TypeScript を使う。配布用イメージは JRE 25 で実行する。[ビルド手順](ha-dashboard/README.md) · [共通 UI](ha-dashboard/UI.md) · [Dockerfile](Dockerfile.ha-dashboard) |
 | 管理者 UI | Node.js 24（Docker・CI）、Nuxt 4.7.1、Vue 3.5.48、Vuetify 4.3.0、Axios 1.22.0。[Dockerfile](Dockerfile.ha-root-front) · [package.json](ha-root-front/package.json) |
 | ドキュメントサイト | Nuxt 4.7.1、Vuetify 4.3.0 の静的 SPA。[公開一覧](ha-docs/lib/content-inventory.mjs)にある原本を Nuxt Content 3.17.1 と Node.js 組み込み SQLite で解析し、記事の入口、[階層メニュー](ha-docs/server/routes/docs-navigation.json.get.ts)、[圧縮した検索データ](ha-docs/server/routes/docs-search.bin.get.ts)、配信用ダンプを生成する。掲載する詳細設計書が参照する[画面イメージ](ha-docs/lib/design-images.mjs)だけを Nitro の公開資材として `/images/design/` から配信する。[旧設計書の URL](ha-docs/lib/design-redirects.mjs) は Markdown の該当記事または見出しへ転送する。検索時は索引と開発用リンク・DB・Wiki の案内を統合し、記事の表示時にブラウザ内の SQLite（WebAssembly）で本文と前後の記事を取得する。アクセス制御は配信先で全資材に適用する。[掲載範囲](ha-docs/README.md#掲載可否とカテゴリの管理) · [配信手順](ha-docs/README.md#静的配信) |
-| Python | Track は Alpine Linux 3.25 上の Python 3.14.11、Django 5.2.20、Django REST Framework 3.18.3、Gunicorn、boto3。計算 API は CloudFormation の既定で Python 3.14。[Track Dockerfile](Dockerfile.ha-track) · [Track 依存宣言](ha_track/requirements.txt) · [計算 API テンプレート](ha-calc-api/template.yaml) |
+| Python | Track は Alpine Linux 3.25 上の Python 3.14.11、Django 5.2.20、Django REST Framework 3.18.3、Gunicorn 27.0.1、boto3 1.45.10。計算 API は Lambda の Python 3.15、DB・API テストツールは Python 3.15.3 を使用する。[Track Dockerfile](Dockerfile.ha-track) · [Track 依存宣言](ha_track/requirements.txt) · [計算 API テンプレート](ha-calc-api/template.yaml) |
 | データ | MySQL 9.7.4（ローカルイメージと dev の変数例）、DynamoDB、S3。[Compose](ha-tools/docker/docker-compose.yml) · [dev 変数例](ha-infra/terraform/01_applications/environments/dev/terraform.tfvars.example) |
 | インフラ | Docker Compose、Terraform `1.17.3`、AWS Provider `6.75.0`、CloudFormation。[アプリ基盤のバージョン制約](ha-infra/terraform/01_applications/environments/dev/versions.tf) · [分析基盤のバージョン制約](ha-infra/terraform/02_analytics/environments/dev/versions.tf) |
 
@@ -134,7 +136,7 @@ Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を
 [Flyway の DDL](ha-db/src/main/resources/db/migration/) を DB 構造の正とする。業務 SQL は [テーブル別 Mapper と XML](ha-db/README.md#mybatis) で管理する。型と Mapper の選択は [DB 規約](.agents/guidelines/database.md)、有効データの範囲と並び順は [共通データ検索仕様](ha-docs/content/03_design/00_共通仕様/共通データ検索仕様.md)、検証方法は [ha-db のテスト手順](ha-db/coverage.md) を参照する。
 
 - **MySQL** は Java の四つのアプリが共有する。健康情報、利用者・管理者、マスタ、問い合わせ、API ログ、Spring Batch メタデータを保持する。業務 SQL は MyBatis、バッチのジョブ管理は Spring Batch JDBC を使用する。[DB モジュール](ha-db/) · [バッチ設定](ha-batch/src/main/resources/application.yml)
-- **食品成分表** は [V1.0.17](ha-db/src/main/resources/db/migration/V1.0.17__meal_snapshot.sql) から現行4表、取込履歴、食事のスナップショットを分離する。Batch が S3 の対象キーと承認原本を検証し、[FoodImportService](ha-business/src/main/java/jp/co/ha/business/food/service/FoodImportService.java) が実行中の一意制約で多重取込を防ぎ、単一トランザクションで全件を洗い替える。検索・新規食事・日次出力は各処理内で一貫したスナップショットを参照する。分析側は日付で圧縮 CSV 4種を特定し、件数・主キー・参照を検証する。[運用と移行](ha-docs/food-import.md)を参照。
+- **食品成分表** は [V1.0.17](ha-db/src/main/resources/db/migration/V1.0.17__meal_snapshot.sql) から現行4表、取込履歴、食事のスナップショットを分離する。[栄養情報取込バッチ](ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md) は local では [nutrition_import.sh](ha-batch/docker/nutrition_import.sh)、dev では EventBridge Scheduler から ECS で直接起動する。`nutritionImportBatchJob` が S3 の対象キーと承認原本を検証し、[FoodImportService](ha-business/src/main/java/jp/co/ha/business/food/service/FoodImportService.java) が実行中の一意制約で多重取込を防ぎ、単一トランザクションで全件を洗い替える。検索・新規食事・日次出力は各処理内で一貫したスナップショットを参照する。分析側は日付で圧縮 CSV 4種を特定し、件数・主キー・参照を検証する。[運用と移行](ha-docs/food-import.md)を参照。
 - **MyBatis** は [親 POM](ha-pom/pom.xml) で全 Java モジュールに Starter を共通宣言し、本体と MyBatis-Spring のバージョンは Starter に従う。[DbConfig](ha-db/src/main/java/jp/co/ha/db/config/DbConfig.java) の `@MapperScan` で Mapper を登録し、同じクラスパス位置の同名 XML を読み込む。共通の設定変更が必要な場合は [common.yml](ha-common/src/main/resources/common.yml) に集約する。
 - **DashboardのテストDB** は[共通テスト設定](ha-dashboard/src/test/java/jp/co/ha/dashboard/DashboardMySqlTest.java)からTestcontainersで開発用Composeと同じバージョンのMySQLを起動し、`ha-db` のマイグレーションを適用する。開発DBのデータは共有しない。
 - **Dashboard のブラウザー回帰テスト** は [DashboardPlaywrightIT](ha-dashboard/src/test/java/jp/co/ha/dashboard/DashboardPlaywrightIT.java) が専用 DB と組み込みサーバーを起動し、[Playwright](ha-dashboard/playwright.config.ts) から通常のフォーム認証で操作する。登録 API の通信はテスト内で ha-business の利用判定・登録処理につなぎ、計算 API と外部ストレージ・通知はテスト用に置き換える。Dashboard の Java CI では標準検証の後に実行する。[手順](ha-dashboard/README.md#ブラウザー回帰テスト)

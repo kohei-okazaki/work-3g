@@ -8,7 +8,7 @@
 - [x] AC-02 [Flyway 移行](../../../../ha-db/src/test/java/jp/co/ha/db/mapper/FoodMigrationTest.java) 1件と [既存の取込処理](../../../../ha-business/src/test/java/jp/co/ha/business/component/FoodImportMySqlTest.java) 5件。MySQL 9.7.4 で旧履歴行の保持、旧列の削除、バケットとキーだけでの登録、部分指定・空白の拒否、再適用、競合とロールバックを確認。
 - [x] AC-02・03 [バッチの試験](../../../../ha-batch/src/test/java/jp/co/ha/batch/nutrition/)と起動試験 22件。未承認ファイルを同じキーの承認済みファイルで置き換えて再試行し、SHA-256 の変化と公開を確認。別名での重複、公開後の連携、ETag と圧縮後の内容の照合も検証。
 - [x] AC-02・03 取得済みの承認原本による追加試験 2件。模擬 S3、配布用 JAR と専用 MySQL で18分類・2,538食品・53成分・134,514明細を照合。分析用4表、重複、未存在時の終了値を確認。
-- [x] AC-04 WSL で Compose 設定、シェル構文と [起動試験](../../../../ha-batch/src/test/shell/test_nutrition_jobset.py) 7件。分析側の Python 試験 9件。同日の上書き、4表の欠落・版の混在・gzip の破損、読取拒否を含む。
+- [x] AC-04 WSL で Compose 設定、シェル構文と [起動試験](../../../../ha-batch/src/test/shell/test_nutrition_batch.py) 7件。分析側の Python 試験 9件。同日の上書き、4表の欠落・版の混在・gzip の破損、読取拒否を含む。
 - [x] AC-05 Terraform 1.17.3、AWS Provider 6.75.0。`01_applications` の fmt・validate・TFLint、モック69件と JSONata 2.0.6 によるイベント、引数、異常終了、結果と通知の試験に成功。dev ルートから検証し、子モジュールのリージョン別プロバイダーにはモックを使用。
 - [x] AC-05 旧構成の状態を共有する Terraform モック3件。旧構成同士と新構成への移行を比較すると、今回増えた差分は専用 IAM・ライフサイクル・Step Functions の更新と、版管理の `forget` のみ。共用バケットと鍵は変更なし。RDS とセキュリティグループ2件の差分は旧構成同士でも再現した。実際の plan に関係のない変更があれば反映を止める。
 - [x] AC-01〜04 同日上書きへの変更後、専用 MySQL で DB 24件・業務18件・バッチ2件の結合テストが成功。上記の個別試験との重複を含む。
