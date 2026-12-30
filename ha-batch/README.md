@@ -13,23 +13,23 @@ dev の単発起動には最新の `batch_run_command` を使います。[内部
 
 健康情報ファイル登録の対象は一般利用者。Writer は [HealthApiKeyService](../ha-business/src/main/java/jp/co/ha/business/healthinfo/service/HealthApiKeyService.java) で未削除の利用者に紐づくキーを発行する。
 
-## 栄養情報JobSet と分析出力
+## 栄養情報の取込と分析出力
 
 ルートから WSL で起動する。各シェルの引数は実在する処理対象日（YYYYMMDD）1個。例は2026年12月22日分。取込と日次分析は独立している。
 
 ```bash
-bash ha-batch/docker/nutrition_jobset.sh 20261222
+bash ha-batch/docker/nutrition_import.sh 20261222
 bash ha-batch/docker/daily_analysis_jobset.sh 20261222
 ```
 
-- [栄養情報JobSet](../ha-docs/content/03_design/03_batch/設計書_3.11.栄養情報JobSet.md) は `nutritionImportBatchJob` だけを実行する。
-- [日次分析](../ha-docs/content/03_design/03_batch/設計書_3.5.日次データ分析連携JobSet.md) は健康情報、ユーザ、API 通信ログ、バッチ実行ログ、食品の順。異常終了で後続を止める。シェルの多重起動時は終了コード50。
+- [nutrition_import.sh](docker/nutrition_import.sh) は `nutritionImportBatchJob` だけを起動する。取込後に分析出力は実行しない。
+- [日次分析](../ha-docs/content/03_design/03_batch/設計書_3.5.日次データ分析連携JobSet.md) は健康情報、ユーザ、API 通信ログ、バッチ実行ログ、食品の順。異常終了で後続を止める。各ジョブのシェルがロックを取得できない場合は終了コード50。
 - [食品の出力](../ha-docs/content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md)だけを再送するには `bash ha-batch/docker/nutrition_export.sh 20261222`。`nutritionExportBatchJob` が同一時点の4表を抽出し、原本未配置日にも `analysis/20261222/` 直下の食品4表を gzip CSV で出力・照合する。過去日を指定しても使うのは現在の食品マスタ。未登録・転送失敗は異常終了する。
 - dev は [Scheduler](../ha-infra/terraform/README.md#食品成分表の自動取込) が 01:00 に取込、03:00 に [日次5ジョブ](src/main/java/jp/co/ha/batch/analysis/DailyAnalysisJobSetConfig.java) を起動する。いずれも日本時間の予定日の前日分。
 
 ## 栄養情報取込バッチ
 
-[Compose と S3](../ha-tools/docker/README.md#栄養情報の原本を-s3-に配置する) を準備し、DB に V1.0.17 まで適用する。単独起動・再実行は `bash ha-batch/docker/nutrition_import.sh 20261222`。JobSet と重ねて実行すると再取込になる。
+[Compose と S3](../ha-tools/docker/README.md#栄養情報の原本を-s3-に配置する) を準備し、DB に V1.0.17 まで適用する。[起動例](#栄養情報の取込と分析出力)のとおり、初回も再実行も `nutrition_import.sh` に処理対象日だけを渡す。`flock` で多重起動を防ぎ、毎回新しい `run.id` を生成する。異常終了時は起動元に終了コードを返す。
 
 `aws.s3.backet` の `foods/import/20261222/20260327-mxt_kagsei-mext-000029402_02.xlsx` を参照する。未配置は `NO_INPUT` で正常終了し、取込履歴・マスタを変更しない。一覧・取得の失敗は異常終了。承認済み原本の SHA-256、形式と整合性を検証する。同じ内容でも毎回、実行中の一意制約で排他し、4表を単一取引で全件削除・登録・照合する。失敗時は既存の4表を維持し、履歴を別取引で記録する。
 
@@ -44,7 +44,7 @@ mvn -f ha-pom/pom.xml -pl :ha-batch -am test -P local -Dgroups=integration -Dha.
 起動判定と分析側の読取は Python 3.11 以上で確認できる。起動シェルの試験は WSL で実行し、Compose は代替コマンドに置き換える。
 
 ```bash
-python3 -B ha-batch/src/test/shell/test_nutrition_jobset.py
+python3 -B ha-batch/src/test/shell/test_nutrition_batch.py
 python3 -B -m unittest discover -s ha-infra/terraform/02_analytics
 ```
 
@@ -68,7 +68,7 @@ mvn -f ha-pom/pom.xml -pl :ha-batch -am test -Dtest=NutritionImportOriginalIT -D
 この試験では模擬 S3 に出力した4表を [分析側の読取処理](../ha-infra/terraform/02_analytics/nutrition.py)にも渡す。Python 3.11 以上を使い、`python3` 以外の実行名なら Maven の引数に `-Dfood.analysis.python=python` などを追加する。
 
 ## バッチ一覧
-- [栄養情報JobSet と分析出力](#栄養情報jobset-と分析出力)では、取込と日次5本目の食品4表の連携を別々に実行する。
+- [栄養情報ファイル連携バッチ](#栄養情報の取込と分析出力)（docker/nutrition_export.sh）は、日次分析の5本目または単独再送で現在の食品4表を出力する。
 - [栄養情報取込バッチ](#栄養情報取込バッチ)（docker/nutrition_import.sh）は、食品成分表を検証して4表を全件更新する。
 - ヘルスチェックAPIバッチ：docker/health_check.sh
     - 概要：APIサーバ起動しているかをチェックするAPIを呼び出すバッチ
@@ -83,7 +83,7 @@ mvn -f ha-pom/pom.xml -pl :ha-batch -am test -Dtest=NutritionImportOriginalIT -D
 - データパージバッチ：docker/data_purge.sh
     - 概要：論理削除済みで保持期間の条件に合致するデータを物理削除する。
 - 日次データ分析連携JobSet：docker/daily_analysis_jobset.sh
-    - 概要：指定した年月日の健康情報/ユーザ情報/API通信ログ/バッチ実行ログをCSVファイルに出力し圧縮してS3へ転送するための各子シェルでジョブを実行する。
+    - 概要：健康情報、ユーザ情報、API通信ログ、バッチ実行ログ、食品マスタの順に各子シェルを起動し、指定日の圧縮CSVをS3へ転送する。
 - 日次健康情報データ分析連携バッチ：docker/daily_analysis_health_info.sh
     - 概要：指定した年月日の健康情報をCSVファイルに出力し圧縮してS3へ転送する。
 - 日次ユーザ情報データ分析連携バッチ：docker/daily_analysis_user.sh
