@@ -32,7 +32,7 @@ dev では Batch から [Cloud Map 経由](../ha-infra/terraform/REFERENCE.md#cl
 
 Python は Django 5.2 LTS が公式に対応する最新の 3.14 系を使用する。
 Python、Django REST framework、boto3、Gunicorn、Ruff には LTS の区分がないため、
-この構成に対応する最新の安定版を使用する（2026年10月18日確認）。
+この構成に対応する最新の安定版を使用する（2026年12月30日確認）。
 
 更新時の確認先：
 - [Python リリース](https://www.python.org/downloads/)
@@ -74,7 +74,7 @@ PowerShellでは `$env:APP_ENV = "local"`）。テストはDjangoの標準ラン
 
 Ruffのいずれかのチェックに違反があるとCIは失敗する。カバレッジは行と分岐を計測し、
 コンソールとCobertura形式の `coverage.xml` に出力する。計測データとXMLはGitの管理対象外。
-初回は計測のみで、最低カバレッジは設定しない。
+[カバレッジの下限](.coveragerc)は88%です。DynamoDB Local を使う[結合テスト](../ha-docs/content/04_plans/1275-phase2/plan.md#django)は別途実行します。
 
 ## DynamoDBテーブル
 

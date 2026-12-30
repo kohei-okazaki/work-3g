@@ -10,12 +10,17 @@ Windows 11 では WSL2 の Bash を使う。リポジトリルートで実行し
 
 - **Java** は JDK 25、[Maven 3.10.3](../ha-pom/README.md#ビルド環境)、UTF-8 ロケールを用意する。Dashboard と管理 API の認証テストは通常の CI 対象にも含まれる。Docker デーモンと Testcontainers から利用できる MySQL イメージが必要。
 - **Dashboard を含む Java 検証** は Node.js 24.15.0、npm 11.12.1 と npm レジストリへの接続を用意する。実行前に [資材の変更監視](../ha-dashboard/README.md#フロントエンドの開発) を終了する。`clean verify` が出力先と依存ディレクトリを作り直す。
-- **Python** は 3.14 の仮想環境で次の依存を導入する。Track は `APP_ENV=local` で実行する。既定のログ先に書けない場合は `DJANGO_LOG_DIR` に書き込み可能な絶対パスを指定する。
+- **Python** は Track 用に 3.14、計算 API 用に 3.15 の仮想環境を用意する。以下は Bash でリポジトリルートから実行する例。Track は `APP_ENV=local` で実行する。既定のログ先に書けない場合は `DJANGO_LOG_DIR` に書き込み可能な絶対パスを指定する。
 - **管理 UI** は Node.js 24 を使う。依存を初回導入またはロックファイルと同期するときは下記の `npm ci` を実行する。
 - **Terraform** は各 dev の `versions.tf` 指定版（CLI 1.17.3、AWS Provider 6.75.0）と TFLint を用意する。初期化にはプロバイダーの取得元へのアクセスが必要。AWS への反映前に [TFLint と Trivy の両方を実行する](../ha-infra/terraform/README.md#反映前のチェック)。
 
 ```bash
-python -m pip install -r ha_track/requirements.txt -r ha_track/requirements-dev.txt -r ha-calc-api/requirements-dev.txt
+python3.14 -m venv target/venv-track
+python3.15 -m venv target/venv-calc
+target/venv-track/bin/python -m pip install -r ha_track/requirements.txt -r ha_track/requirements-dev.txt
+target/venv-track/bin/python -m pip check
+target/venv-calc/bin/python -m pip install -r ha-calc-api/requirements-dev.txt
+target/venv-calc/bin/python -m pip check
 npm --prefix ha-root-front ci
 ```
 
@@ -24,14 +29,14 @@ npm --prefix ha-root-front ci
 ```bash
 v=ha-tools/scripts/verification
 bash "$v/java.sh" ha-api ha-dashboard
-bash "$v/python.sh" ha_track
-bash "$v/python.sh" ha-calc-api
+(source target/venv-track/bin/activate && bash "$v/python.sh" ha_track)
+(source target/venv-calc/bin/activate && bash "$v/python.sh" ha-calc-api)
 bash "$v/frontend.sh"
 bash "$v/terraform.sh" 01_applications
 bash "$v/terraform.sh" 02_analytics
 ```
 
-Java・Python・Terraform はモジュール名の代わりに `--all` を渡すとその領域を全件実行する。`bash "$v/all.sh"` は4領域の標準検証を順に実行し、最初の失敗で停止する。個別実行と全体実行を重ねる必要はない。
+Java・Python・Terraform はモジュール名の代わりに `--all` を渡すとその領域を全件実行する。`bash "$v/all.sh"` は4領域の標準検証を順に実行し、最初の失敗で停止する。`python.sh --all` は両モジュールを同じ Python で実行する。採用版の検証では上記の個別実行を使う。
 
 **結合・E2E は別途実行する。** Java の integration タグ（OpenAPI、専用 MySQL）、DynamoDB Local、Playwright は専用環境や明示的な有効化が必要。[結合テスト手順](content/04_plans/1275-phase2/plan.md)で影響するものを追加する。認証・認可、回帰テストも影響範囲から外さない。
 
@@ -79,7 +84,7 @@ Dashboard 単体の確認は `bash ha-tools/scripts/verification/java.sh ha-dash
 | --- | --- | --- |
 | 管理 UI・ha-docs | `python3 "$v/security.py" npm` | Node.js 24・npm 11。[npm audit](https://docs.npmjs.com/cli/v11/commands/npm-audit/) で両ロックの開発用・間接依存を含める |
 | Dashboard | `bash "$v/java.sh" ha-dashboard` | 既存の npm 監査を使用。週次は同じロックを `python3 "$v/security.py" ha-dashboard` で検査 |
-| Track・計算 API | `bash "$v/audit-python.sh" python` | Python 3.14。Track は本番用と開発用を一緒に解決。計算 API は開発用のみ |
+| Track・計算 API | `bash "$v/audit-python.sh" python` | Track は Python 3.14 で本番・開発用、計算 API は 3.15 で開発用を確認。両環境で同じコマンドを実行し、各回の JSON・XML を別々に保存する |
 | DB ツール・API テスト | `bash "$v/audit-python.sh" tools` | Python 3.15。各ディレクトリの requirements を個別に解決 |
 | Terraform・計算 API テンプレート | `python3 "$v/security.py" iac` | Trivy config で 2 基盤の .tf と CloudFormation を検査。ローカルの tfvars・state は渡さない |
 | Dockerfile とイメージ内の依存 | `python3 "$v/security.py" image "$IMAGE"` | 変更した Dockerfile を CD と同じ `docker build --pull --platform linux/amd64` でビルドし、そのローカルタグを IMAGE に設定。Batch と Dashboard は Compose 用の `--target development` も別タグでビルドし、両方を [Trivy image](https://trivy.dev/docs/latest/target/container_image/) で検査 |

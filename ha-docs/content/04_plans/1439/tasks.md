@@ -2,7 +2,7 @@
 
 [親 Issue](https://github.com/kohei-okazaki/work-3g/issues/1439) · [調査・採用候補](plan.md) · [更新前の結果](plan.md#更新前の検証結果) · [監査結果](plan.md#監査結果)
 
-**2026-12-30 時点で Phase 2 の Java が完了。** 次は [Phase 3 の Python #1442](https://github.com/kohei-okazaki/work-3g/issues/1442)。Phase 1 の調査基準は `feature/version1.0.0` の `2bbd505afe57afde86af90e517892c9caae35b7a`。[Java の更新結果](java.md)と[更新前の監査](plan.md#監査結果)を区別する。管理画面・Docs の High とイメージの再検査が残るため配布保留。
+**2026-12-30 時点で Phase 3 の Python が完了。** 次は [Phase 4 のフロントエンド #1443](https://github.com/kohei-okazaki/work-3g/issues/1443)。[更新前の監査](plan.md#監査結果)・[Java の更新結果](java.md)・[Python の更新結果](python.md)を参照。管理画面・Docs の High と他のイメージの再検査が残るため配布保留。
 
 ## 再開・記録方法
 
@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | 1 | 調査済 | 2026-12-30 / 2bbd505af | Java 1,332、Track 33、計算12、DB ツール21、管理236、Docs 61＋6、CD 15＋7 成功。Terraform 両基盤合格。監査の是正は 2・4・5 へ |
 | 2 | 完了 | 2026-12-30 / 開始時 0d9ee92ab | 標準1,334、結合55、食品原本2、ブラウザ190件成功。4アプリの JAR で脆弱性検出0件。[更新結果と Phase 5 への引継ぎ](java.md) |
-| 3 | 未着手 | — | 3.14 と 3.15 のテスト・監査の分離を 5 へ引き継ぐ |
+| 3 | 完了 | 2026-12-30 / 開始時 c4ed49d06 | Track 33＋結合4、計算12、DB 21、登録 API 1件成功。生成 SQL 40件一致。pip と Track イメージの検出0件。[更新結果と Phase 5 への引継ぎ](python.md) |
 | 4 | 未着手 | — | 両 Nuxt の tar / node-forge、全 UI の minimatch を先に解消 |
 | 5 | 未着手 | — | 各 Docker ステージ、CodeBuild、RDS の版差と検査結果を記録 |
 | 6 | 未着手 | — | 実測に基づく migration.md を作成 |
@@ -39,11 +39,11 @@
 
 ## Phase 3　[Python #1442](https://github.com/kohei-okazaki/work-3g/issues/1442)
 
-- [ ] Phase 2 完了後、Track の LTS と最新 Django、DRF・Python の対応を再判定し、requirements 5ファイルと両 ruff.toml を照合する。
-- [ ] Gunicorn、boto3 と間接依存、Coverage、Ruff を更新。settings、URL、Middleware、Serializer、署名・認可、DynamoDB Local の登録結果を確認する。
-- [ ] Lambda の正式ランタイムと template.yaml の Default / AllowedValues を揃える。3ハンドラーの契約・計算精度を比較する。
-- [ ] 各対象の新規 venv で導入・pip check。DB ツールの unittest、DDL・DML・参照 SQL の差、専用テスト利用者の API 試験を確認する。
-- [ ] 同一実行系なら `bash "$v/python.sh" --all`。版が分かれる場合は各 venv で ha_track と ha-calc-api を個別指定し、Ruff・Django check・全テスト・Coverage を確認。audit-python.sh の python / tools を対象ランタイムで実行し、分離が必要な CI と監査設定を引き継ぐ。
+- [x] requirements 5ファイルと両 ruff.toml を照合。Track は Django 5.2.20 LTS・DRF 3.18.3・Python 3.14.11、Lambda は Python 3.15、ツールは 3.15.3 を採用。
+- [x] Gunicorn、boto3 と間接依存、Coverage、Ruff を更新。settings、URL、Middleware、Serializer、署名・認可、DynamoDB Local の登録結果を確認した。
+- [x] Lambda の正式ランタイムに template.yaml の Default / AllowedValues と既存スタックの更新引数を合わせた。3ハンドラーの比較で1,440応答が一致した。
+- [x] 各対象の新規 venv で導入・pip check。DB ツールの unittest、DDL・DML・参照 SQL の差、専用テスト利用者の API 試験を確認した。
+- [x] `bash "$v/python.sh" --all` と各採用版の個別検証、両監査グループが成功。[CI の実行環境と監査の分離](python.md#phase-5-への引継ぎ)を Phase 5 に引き継いだ。
 
 ## Phase 4　[フロントエンド #1443](https://github.com/kohei-okazaki/work-3g/issues/1443)
 
@@ -56,7 +56,7 @@
 
 ## Phase 5　[Docker・基盤 #1444](https://github.com/kohei-okazaki/work-3g/issues/1444)
 
-- [ ] [Phase 2 の Java・Maven](java.md#phase-5-への引継ぎ)と Phase 3・4 の実版を集め、Dockerfile 6本と開発用2ステージ、Compose、CI/CD、Lambda、Actions を照合。local / Docker / CI / dev の差と理由を表にする。
+- [ ] [Phase 2 の Java・Maven](java.md#phase-5-への引継ぎ)と [Phase 3 の Python](python.md#phase-5-への引継ぎ)、Phase 4 の実版を集め、Dockerfile 6本と開発用2ステージ、Compose、CI/CD、Lambda、Actions を照合。local / Docker / CI / dev の差と理由を表にする。
 - [ ] MySQL のセキュリティパッチを Compose と Testcontainers で検証。RDS 提供版・更新経路を確認し、メジャー変更・データ移行・再作成は別 Issue 用に整理する。
 - [ ] 両スタックの dev/versions.tf、modules/variables.tf、ロック追跡方針、TFLint、Trivy・ハッシュ、各検証スクリプトを点検する。
 - [ ] `bash "$v/terraform.sh" --all`、モック試験、`python3 "$v/security.py" iac` を実行。既存 Medium と Low の要否を記録。AWS 反映、state 操作、apply / destroy は行わない。

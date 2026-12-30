@@ -1,2 +1,2 @@
-coverage==7.13.5
-ruff==0.17.1
+coverage==7.18.1
+ruff==0.17.8

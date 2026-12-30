@@ -23,4 +23,4 @@ phases:
       - cd "$CODEBUILD_SRC_DIR/$CALC_API_DIR"
       - aws cloudformation package --template-file template.yaml --s3-bucket "$ARTIFACT_BUCKET" --s3-prefix "$ARTIFACT_PREFIX" --output-template-file packaged-template.yaml --region "$DEPLOY_REGION"
       - aws cloudformation validate-template --template-body file://packaged-template.yaml --region "$DEPLOY_REGION"
-      - aws cloudformation deploy --template-file packaged-template.yaml --stack-name "$STACK_NAME" --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset --parameter-overrides StageName="$STAGE_NAME" --region "$DEPLOY_REGION"
+      - aws cloudformation deploy --template-file packaged-template.yaml --stack-name "$STACK_NAME" --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset --parameter-overrides StageName="$STAGE_NAME" FunctionRuntime=python3.15 --region "$DEPLOY_REGION"

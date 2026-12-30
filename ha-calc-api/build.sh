@@ -34,5 +34,5 @@ aws cloudformation deploy \
   --stack-name "${STACK_NAME}" \
   --capabilities CAPABILITY_IAM \
   --no-fail-on-empty-changeset \
-  --parameter-overrides StageName="${STAGE_NAME}" \
+  --parameter-overrides StageName="${STAGE_NAME}" FunctionRuntime=python3.15 \
   --region "${DEPLOY_REGION}"

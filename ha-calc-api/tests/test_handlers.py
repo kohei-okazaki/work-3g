@@ -34,6 +34,8 @@ class CalculationHandlerTest(unittest.TestCase):
         # CALC-FR-001: floor3(65.2 / 1.705²) and floor3(22 × 1.705²).
         cases = [
             ("170.5", "65.2", 22.428, 63.954),
+            # The API smoke test uses 170 cm. Binary floats put 22 × 1.7² just below 63.58.
+            ("170", "60", 20.761, 63.579),
             # At 100 cm the BMI is the weight, so this distinguishes floor from rounding.
             ("100", "0.0019", 0.001, 22.0),
         ]
@@ -189,7 +191,7 @@ class CalculationHandlerTest(unittest.TestCase):
                     [
                         (field, value, "must be finite")
                         for field in fields
-                        for value in ("inf", "-inf")
+                        for value in ("inf", "-inf", "1e999")
                     ],
                 )
 

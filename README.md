@@ -22,7 +22,7 @@
 
 ### ha-calc-api
 健康情報計算APIの実装・CloudFormation定義・ビルド・デプロイ処理を管理。
-  - Python3.14
+  - Python3.15
   - AWS Lambda
   - Amazon API Gateway
 
