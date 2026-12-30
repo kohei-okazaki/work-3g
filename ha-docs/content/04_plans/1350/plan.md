@@ -2,15 +2,15 @@
 
 [仕様と受入条件](spec.md) ・ [実装順と試験項目](tasks.md) ・ [基本設計](../../02_basic-design/07_common/AI健康分析.md) ・ [要件追跡](../../01_requirements/要件トレーサビリティ.md#ai健康分析)
 
-**#1396 は設計まで。** 2026-12-30、基点 `48c4d3233`。確認したのはリポジトリの定義、テストコードと公開資料。AWS アカウントの設定、実際の推論、料金や品質の測定は後続で行う。
+**#1396 は設計まで。** 2026-12-30、基点 `48c4d3233`。#1397 で[共通通信](../../03_design/00_共通仕様/Bedrock通信.md)を実装し、SDK と HTTP のモックで検証した。AWS アカウントの設定、実際の推論、料金や品質の測定は後続で行う。
 
 ## 現行構成と変更点
 
-[構成と依存](../../../../ARCHITECTURE.md)・[親 POM](../../../../ha-pom/pom.xml)の Java 25、Spring Boot 4.2.1、Spring Framework 7.1.1、Spring Batch 6.1.1、AWS SDK for Java v2 BOM 2.61.9、Jackson 3、MyBatis と Flyway を維持する。Spring AI、SDK v1、外部の推論プロキシは導入しない。下表の「現行」はソースとテストの読合せ、「方針」は未実装の差分を示す。
+[構成と依存](../../../../ARCHITECTURE.md)・[親 POM](../../../../ha-pom/pom.xml)の Java 25、Spring Boot 4.2.1、Spring Framework 7.1.1、Spring Batch 6.1.1、AWS SDK for Java v2 BOM 2.61.9、Jackson 3、MyBatis と Flyway を維持する。Spring AI、SDK v1、外部の推論プロキシは導入しない。下表の「現行」はソースとテストの読合せ、「方針」は #1396 からの変更内容と計画を示す。
 
 | 領域と確認先 | 現行 | 方針 |
 | --- | --- | --- |
-| [AWS 共通部](../../../../ha-common/src/main/java/jp/co/ha/common/aws/)・[クライアント試験](../../../../ha-common/src/test/java/jp/co/ha/common/aws/AwsClientConfigurationTest.java) | 親の AWS BOM と s3・ses・sqs・ssm 等。AwsProperties は `aws` の検証付き設定、AwsAuthComponent#getProvider は LOCAL でプロファイル、DEV で既定チェーン。AwsS3Component はクライアント再利用と終了処理、AwsSesComponent は試行制限、AwsSqsComponent 等は Apache5HttpClient の接続・ソケット設定を持つ。 | #1397 は既存 BOM で `software.amazon.awssdk:bedrockruntime` だけを ha-common に宣言する案。親の管理版は固定。既存クライアントに推論設定を混ぜず、認証と試験方法を再利用。 |
+| [AWS 共通部](../../../../ha-common/src/main/java/jp/co/ha/common/aws/)・[クライアント試験](../../../../ha-common/src/test/java/jp/co/ha/common/aws/AwsClientConfigurationTest.java) | 親の AWS BOM と s3・ses・sqs・ssm 等。AwsProperties は `aws` の検証付き設定、AwsAuthComponent#getProvider は LOCAL でプロファイル、DEV で既定チェーン。AwsS3Component はクライアント再利用と終了処理、AwsSesComponent は試行制限、AwsSqsComponent 等は Apache5HttpClient の接続・ソケット設定を持つ。 | #1397 で [ha-common の POM](../../../../ha-common/pom.xml) に `software.amazon.awssdk:bedrockruntime` のみ追加。親の管理版と認証処理を維持し、通信設定を独立させた。 |
 | [TOP 処理](../../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/login/service/LoginService.java)・[集計業務](../../../../ha-business/src/main/java/jp/co/ha/business/login/)・[試験](../../../../ha-business/src/test/java/jp/co/ha/business/login/calculator/HealthAnalysisCalculatorTest.java) | LoginOverviewService は具象クラス。graph は直近10件、AnalysisPeriod は7・30・90日、年、任意期間。queryStart は移動平均用に最低29日前まで広げる。HealthAnalysisCalculator は体重・BMI の直前同日数との平均差と、最新日の前暦週・前暦月の最終体重差を別に算出する。 | 同日数比較・達成判定を再利用。AI は対象内の最後と直前期間を使い、画面用の移動平均、全体の最新行、暦週月差を渡さない。HealthHistoryService の照会・ダウンロードも集計元にしない。 |
 | [日次 SQL](../../../../ha-db/src/main/resources/jp/co/ha/db/mapper/HealthInfoMapper.xml)・[Mapper](../../../../ha-db/src/main/java/jp/co/ha/db/mapper/HealthInfoMapper.java)・[MySQL 試験](../../../../ha-db/src/test/java/jp/co/ha/db/mapper/MapperMySqlTest.java) | findDailyMeasurements は2区間の和集合から本人・未削除・同日最終を選び、体重、BMI、体脂肪率、筋肉量を返す。腹囲、元行の ID・更新情報がない。 | 同じ HealthInfoMapper に AI 用の部分取得と DTO を追加。順位・境界条件は同じ。腹囲と識別用の列を内部に限って取得し、既存 DailyMeasurement と利用側の結果を保つ。 |
 | [体組成](../../../../ha-business/src/main/java/jp/co/ha/business/dto/BodyComposition.java)・[目標検索](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/UserHealthGoalSelectService.java)・[変更](../../../../ha-business/src/main/java/jp/co/ha/business/user/service/DashboardUserService.java) | BodyComposition は入力検証・体脂肪量等の算出を担当。健康目標は変更項目だけ基準を取り直し、旧行を無効化。findEnableById は現在の有効行。 | 既存の保存値、基準、achieved を使う。過去の有効目標を日別に復元できる前提を置かない。体脂肪量・除脂肪体重は今回送信しない。 |
@@ -42,7 +42,7 @@
 - **local** は true／true。IDE と [Compose](../../../../ha-tools/docker/docker-compose.yml) の Dashboard・Batch で同じ環境変数を受ける。明示時だけ東京のモデルと AWS_PROFILE を選ぶ。既存の default、読み取り専用 `~/.aws` マウントを確認し、利用プロファイルを上書き可能にする。DB はローカル MySQL。SSM 等、既存機能の認証要件までは変えない。
 - **dev** は enabled を明示（初期 false 案）、stubflag は false。タスクロール以外の固定認証情報を注入しない。設定欠落・不正・未許可モデル・単価失効は新規生成だけを止める。**JUnit・CI** は実通信設定を拒否し、スタブまたは SDK モックに固定。成功、不足、不正 JSON、空、遅延・例外を再現する。
 - 環境・モードで実装を選ぶ `BedrockClient` 契約だけに実通信・スタブの2実装を置く。実通信では BedrockRuntimeClient を再利用し Spring 終了時に閉じる。要求は model-id、system、user のテキスト、max-tokens、対応確認済みの推論パラメーターのみ。応答はブロックの数・種類・テキスト、停止理由、入出力・合計トークン、AWS リクエストID、モード。SDK 型・例外本文は外に出さない。
-- [タイムアウト階層](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/timeouts.html)と[試行設定](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/retry-strategy.html)を明示する。connection、socket、試行、全体の初期案は [画面の待ち時間](../../02_basic-design/07_common/AI健康分析.md#dashboard-の画面)に合わせる。最大試行1、アプリの自動再試行0。権限・認証・Validation・モデル不在は設定確認まで停止。429 は受理状況を判別し、新規候補を待機・間引きする。タイムアウト、503、SDK 通信断など未受理を証明できない場合は保留。設定修正後も送信履歴を照合する。
+- #1397 の[通信設定](../../03_design/00_共通仕様/Bedrock通信.md#通信設定)は接続3秒、ソケット25秒、1試行30秒、全体35秒が既定。SDK 総試行は既定1回、アプリの自動再試行は0回。最大3回までの明示設定でも ThrottlingException だけを再試行する。権限・認証・Validation・モデル不在は設定確認まで停止。タイムアウト、503、SDK 通信断など未受理を証明できない場合は保留。設定修正後も送信履歴を照合する。
 - 費用制御は利用者手動5回/日、全体100回/日、バッチ100人/回、全体同時実通信1件、月5 USD、入力3,000・出力1,000を外部設定の候補とする。モデル、推論経路、通貨、単価、有効期間、料金版を一緒に検証する。旧単価の試行は元の料金版で精算し、実績が予約を超えたら差額も計上して停止・通知する。
 
 
@@ -156,7 +156,7 @@ GitHub 本文は未変更。以下は実装着手前に担当範囲を合わせ�
 | --- | --- |
 | #1350・#1400・#1402・#1404・#1407 | 栄養は「実装済みの場合」の条件を満たす。#1400 の表題・受入条件に食事、PFC、適用履歴を追加し、回答、画面、回帰にも入れる。#1400 の健康0件除外と #1396 の運動・食事だけのケースは [判断待ち](spec.md#実装前の判断事項)。 |
 | #1400・#1402 | LoginOverviewServiceImpl は存在せず、単一の ServiceImpl を置く例も現行規約と合わない。具象 Service とし、日次の腹囲、食数、期間指定、健康目標の時点を明記する。 |
-| #1397・#1398 | 外部設定の二重定義を避ける。通信型と必須パラメーターの契約は #1397、バインド、モード、既定値、利用手順は #1398。#1350 の max-attempts 3 とタイムアウトの限定再試行は、課金不明の再送禁止を優先して総試行1へ見直す案。 |
+| #1397・#1398 | #1397 で通信の上限値のバインド、実通信の登録条件を実装。#1398 はこれを再利用し、スタブと環境別の既定値、モデル・温度の設定、利用手順を追加する。#1350 の例と異なり総試行は既定1回、タイムアウト後の再送は行わない。 |
 | #1399・#1401・#1402・#1403 | 3表の候補に共有予算・日次枠・実行枠・Job 管理を加える。#1399 の予約は永続化、#1401 は同意・金額の判断、#1402 の一連の手順から受付と精算を外し #1403 が呼ぶ。結果に使用量を重複保存せず試行から取得する。 |
 | #1403・#1405 | 退会・パージだけでなく、元記録の更新・削除経路と失効、処理中断時の復旧、予約済みと送信済みの区別を含める。#1405 は状態と費用を二重更新しない。チャンクの自動再送を禁止する。 |
 | #1404・#1406 | 画面の栄養評価、停止後の表示、撮影対象を明記。#1406 は国内プロファイル全宛先と既定プロジェクトの権限、設定の有効範囲、既存 JAR への引数、削除後の費用引継ぎを追加確認する。 |

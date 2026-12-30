@@ -7,6 +7,13 @@ spring:
 system:
   paging: 10
 
+logging:
+  level:
+    # ルートのデバッグ出力を有効にしても、署名・通信本文・SDK の例外詳細を記録しない。
+    software.amazon.awssdk: WARN
+    org.apache.hc.client5.http.wire: "OFF"
+    org.apache.hc.client5.http.headers: "OFF"
+
 aws:
   region: ap-northeast-1
   s3:

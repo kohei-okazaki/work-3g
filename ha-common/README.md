@@ -13,6 +13,12 @@
 
 一般利用者の回復メールは `AwsSesComponent.sendDashboardUserRecoveryMail` が [専用テンプレート](../ha-business/src/main/resources/templates/mail-templates/dashboard-user-recovery-template.ftl) を使用する。
 
+## Amazon Bedrock の通信
+
+[BedrockClient](src/main/java/jp/co/ha/common/aws/BedrockClient.java) は単発のテキスト推論を扱う。[実通信部品](src/main/java/jp/co/ha/common/aws/AwsBedrockComponent.java) は既定で未登録。入力の検証後に AWS クライアントを遅延生成し、Spring 終了時に解放する。通信結果が不明な要求は再送しない。
+
+[設定、応答と例外の契約](../ha-docs/content/03_design/00_共通仕様/Bedrock通信.md) ・ [SDK モック](src/test/java/jp/co/ha/common/aws/AwsBedrockComponentTest.java) ・ [HTTP モックによる再試行検査](src/test/java/jp/co/ha/common/aws/BedrockTransportTest.java)
+
 ## S3 の操作
 
 [AwsS3Component](src/main/java/jp/co/ha/common/aws/AwsS3Component.java) は `AwsProperties#backet()` と `AwsAuthComponent` を使い、初回利用時にクライアントを作成して Spring 終了時に解放する。呼び出し元はキーの業務上の許可条件を検証する。

@@ -11,6 +11,7 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 
+import jp.co.ha.common.aws.AwsBedrockComponent;
 import jp.co.ha.common.io.file.csv.service.CsvDownloadService;
 import jp.co.ha.common.io.file.csv.service.CsvUploadService;
 import jp.co.ha.common.io.file.excel.service.ExcelDownloadService;
@@ -37,6 +38,16 @@ public class CommonArchitectureTest {
                 .map(type -> type.getName()).sorted().toList();
         assertEquals(List.of(CsvDownloadService.class.getName(), CsvUploadService.class.getName(),
                 ExcelDownloadService.class.getName()), contracts);
+    }
+
+    /** 推論用 SDK を実通信部品に閉じ、共通の契約やスタブへの流出を防ぐ。 */
+    @Test
+    void keepsBedrockSdkInsideComponent() {
+        assertTrue(CLASSES.contain(AwsBedrockComponent.class));
+        noClasses().that().doNotHaveFullyQualifiedName(AwsBedrockComponent.class.getName())
+                .should().dependOnClassesThat().resideInAPackage(
+                        "software.amazon.awssdk.services.bedrockruntime..")
+                .check(CLASSES);
     }
 
     /**

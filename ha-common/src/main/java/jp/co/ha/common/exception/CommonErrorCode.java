@@ -56,6 +56,10 @@ public enum CommonErrorCode implements BaseErrorCode, BaseEnum {
     MAIL_TEMPLATE_REQUIED_ERROR("MAIL_TEMPLATE_REQUIED_ERROR", "CE0046", ERROR),
     /** AWS-SSM 値取得エラー */
     AWS_SSM_GET_ERROR("AWS_SSM_GET_ERROR", "CE0047", ERROR),
+    /** Bedrock の設定・認証・要求不備 */
+    AWS_BEDROCK_CONFIGURATION_ERROR("AWS_BEDROCK_CONFIGURATION_ERROR", "CE0048", ERROR),
+    /** 受理や課金の有無を判定できない Bedrock の通信失敗 */
+    AWS_BEDROCK_RESULT_UNKNOWN("AWS_BEDROCK_RESULT_UNKNOWN", "CE0050", ERROR),
 
     /* WARN */
     /** 該当データ存在しないエラー */
@@ -77,7 +81,9 @@ public enum CommonErrorCode implements BaseErrorCode, BaseEnum {
     /** 妥当性チェックエラー */
     VALIDATE_ERROR("VALIDATE_ERROR", "CW0017", WARN),
     /** ファイルまたはディレクトリ操作エラー */
-    FILE_OR_DIR_ERROR("FILE_OR_DIR_ERROR", "CW0040", WARN);
+    FILE_OR_DIR_ERROR("FILE_OR_DIR_ERROR", "CW0040", WARN),
+    /** Bedrock のスロットリングによる要求拒否 */
+    AWS_BEDROCK_THROTTLED("AWS_BEDROCK_THROTTLED", "CW0049", WARN);
 
     /**
      * システムエラーの内部識別子と外部向けコード、ログレベルを設定する。

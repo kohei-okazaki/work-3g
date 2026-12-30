@@ -8,8 +8,12 @@ import java.time.Duration;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import freemarker.template.Configuration;
@@ -20,8 +24,10 @@ import jp.co.ha.common.system.SystemProperties.Environment;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.awscore.AwsClient;
+import software.amazon.awssdk.http.SdkHttpClient;
 import software.amazon.awssdk.http.apache5.Apache5HttpClient;
 import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.bedrockruntime.BedrockRuntimeClient;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.ses.SesClient;
 import software.amazon.awssdk.services.sqs.SqsClient;
@@ -39,6 +45,91 @@ public class AwsClientConfigurationTest {
     private static final AwsProperties SETTINGS = new AwsProperties(Region.AP_NORTHEAST_1,
             "unit-bucket",
             1100, 1200, 2100, 2200, false, "unit.fifo", 3100, 3200, 4100, 4200);
+
+    /** 共通設定で SDK のデバッグ出力と HTTP の本文・ヘッダー出力を抑止する。 */
+    @Test
+    void protectsSdkAndHttpLogs() {
+        new ApplicationContextRunner().withInitializer(new ConfigDataApplicationContextInitializer())
+                .withPropertyValues("spring.config.location=classpath:/common.yml")
+                .run(context -> {
+                    var env = context.getEnvironment();
+                    assertEquals("WARN", env.getProperty("logging.level.software.amazon.awssdk"));
+                    assertEquals("OFF", env.getProperty("logging.level.org.apache.hc.client5.http.wire"));
+                    assertEquals("OFF", env.getProperty("logging.level.org.apache.hc.client5.http.headers"));
+                });
+    }
+
+    /** 明示的に実通信を選んだときだけ設定を読み、初回利用から Spring 終了まで接続を共有する。 */
+    @Test
+    void managesBedrockClientLifecycle() {
+        var auth = mock(AwsAuthComponent.class);
+        when(auth.getProvider()).thenReturn(StaticCredentialsProvider.create(
+                AwsBasicCredentials.create("test-access-key", "test-secret-key")));
+        var http = mock(SdkHttpClient.class);
+        var builder = mock(Apache5HttpClient.Builder.class, RETURNS_SELF);
+        when(builder.buildWithDefaults(any())).thenReturn(http);
+        try (var clients = mockStatic(Apache5HttpClient.class)) {
+            clients.when(Apache5HttpClient::builder).thenReturn(builder);
+            bedrockContext(auth).withPropertyValues("aws.bedrock.enabled=true",
+                    "aws.bedrock.stubflag=false", "aws.bedrock.connection.timeout=5100",
+                    "aws.bedrock.socket.timeout=5200", "aws.bedrock.api-call-attempt-timeout=6000",
+                    "aws.bedrock.api-call-timeout=8000", "aws.bedrock.max-attempts=2",
+                    "aws.bedrock.max-tokens=300").run(context -> {
+                        var component = context.getBean(BedrockClient.class);
+                        assertEquals(new BedrockProperties(5100, 5200, 6000, 8000, 2, 300),
+                                context.getBean(BedrockProperties.class));
+                        verifyNoInteractions(auth, builder);
+                        BedrockRuntimeClient client = ReflectionTestUtils.invokeMethod(component, "getClient");
+                        assertSame(client, ReflectionTestUtils.invokeMethod(component, "getClient"));
+                        verify(auth).getProvider();
+                        verify(builder).connectionTimeout(Duration.ofMillis(5100));
+                        verify(builder).socketTimeout(Duration.ofMillis(5200));
+                        verify(builder).buildWithDefaults(any());
+                        var config = client.serviceClientConfiguration();
+                        assertEquals(SETTINGS.region(), config.region());
+                        var overrides = config.overrideConfiguration();
+                        assertEquals(Duration.ofSeconds(6), overrides.apiCallAttemptTimeout().orElseThrow());
+                        assertEquals(Duration.ofSeconds(8), overrides.apiCallTimeout().orElseThrow());
+                        assertEquals(2, overrides.retryStrategy().orElseThrow().maxAttempts());
+                        verify(http, never()).close();
+                    });
+            verify(http).close();
+        }
+    }
+
+    /**
+     * 未使用時・無効時・スタブ選択時は実通信の設定不備が他の Bean の起動に影響しない。
+     *
+     * @param mode
+     *     実通信を許可しない設定
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "", "enabled=false,stubflag=false", "enabled=true",
+            "enabled=true,stubflag=true", "stubflag=false" })
+    void skipsUnusedBedrockConfiguration(String mode) {
+        var auth = mock(AwsAuthComponent.class);
+        var context = bedrockContext(auth).withPropertyValues("aws.bedrock.max-attempts=invalid");
+        if (!mode.isEmpty()) {
+            for (String property : mode.split(",")) {
+                context = context.withPropertyValues("aws.bedrock." + property);
+            }
+        }
+        context.run(beans -> {
+            assertTrue(beans.getBeansOfType(BedrockClient.class).isEmpty());
+            assertTrue(beans.getBeansOfType(BedrockProperties.class).isEmpty());
+            verifyNoInteractions(auth);
+        });
+    }
+
+    /** 通信設定を省略したときは再送せず、呼び出さないまま終了しても認証を要求しない。 */
+    @Test
+    void defaultsToOneAttemptWithoutInitializingClient() {
+        var auth = mock(AwsAuthComponent.class);
+        bedrockContext(auth).withPropertyValues("aws.bedrock.enabled=true", "aws.bedrock.stubflag=false")
+                .run(context -> assertEquals(new BedrockProperties(3000, 25000, 30000, 35000, 1, 1000),
+                        context.getBean(BedrockProperties.class)));
+        verifyNoInteractions(auth);
+    }
 
     /**
      * 指定のリージョンと認証情報を用いて、サービス固有のタイムアウトでクライアントを構築できることを確認する。
@@ -90,6 +181,19 @@ public class AwsClientConfigurationTest {
         var error = assertInstanceOf(SystemException.class, invocationError.getCause());
         assertEquals(CommonErrorCode.AWS_CLIENT_CONNECT_ERROR, error.getErrorCode());
         assertSame(failure, error.getCause());
+    }
+
+    /**
+     * AWS 認証をモックに置き換えた Spring コンテキストを用意する。
+     *
+     * @param auth
+     *     認証モック
+     * @return Bedrock 実通信の登録条件を検証するコンテキスト
+     */
+    private ApplicationContextRunner bedrockContext(AwsAuthComponent auth) {
+        return new ApplicationContextRunner().withBean(AwsProperties.class, () -> SETTINGS)
+                .withBean(AwsAuthComponent.class, () -> auth)
+                .withUserConfiguration(AwsBedrockComponent.class);
     }
 
     /**

@@ -4,10 +4,10 @@
 
 ## 実装順と依存関係
 
-[設計 #1396](https://github.com/kohei-okazaki/work-3g/issues/1396) だけが今回の対象。AC-01〜13 はすべて後続実装の受入条件で、現在は未検証。下記のチェックは実装と対応する試験・設計書更新が揃った時点で付ける。
+[設計 #1396](https://github.com/kohei-okazaki/work-3g/issues/1396) を基に、実装・試験・設計書更新が揃った担当分にチェックを付ける。#1397 の検証は通信部品が対象。AC-01〜13 の機能全体は後続の実装と併せて検証する。
 
 - [x] #1396　親と後続11件、既存処理・設計・規約を照合。要件、基本設計、費用、担当範囲、検証計画を作成。
-- [ ] [#1397 通信](https://github.com/kohei-okazaki/work-3g/issues/1397)　#1396 後。#1399 と並行可。
+- [x] [#1397 通信](https://github.com/kohei-okazaki/work-3g/issues/1397)　同期 Converse と接続管理、上限設定、例外分類と再送防止を実装。[検証記録](#通信部品の検証記録)
 - [ ] [#1398 設定とスタブ](https://github.com/kohei-okazaki/work-3g/issues/1398)　#1397 後。DB・集計側と並行可。
 - [ ] [#1399 永続化](https://github.com/kohei-okazaki/work-3g/issues/1399)　#1396 後。料金と保持の論理設計を先に合意する。
 - [ ] [#1400 集計](https://github.com/kohei-okazaki/work-3g/issues/1400)　#1396・#1399 後。#1401 と並行可。
@@ -28,7 +28,7 @@
 | Issue・AC | 予定箇所と受渡し | 検証項目・更新資料 |
 | --- | --- | --- |
 | #1396 全条件の定義 | ha-docs の [要件](../../01_requirements/00_system/AI健康分析.md)、[基本設計](../../02_basic-design/07_common/AI健康分析.md)、索引、[機能一覧](../../03_design/機能一覧.md#ai健康分析の計画)、本3資料 | 既存仕様、料金式、リンク、図、公開範囲、静的配信。下記に記録 |
-| #1397 AC-06・09・11・12 | ha-pom/pom.xml の BOM を参照。ha-common/pom.xml、common/aws の BedrockClient、AwsBedrockComponent、BedrockRequest・Response、AwsClientConfigurationTest。SDK 型を閉じ、#1398・#1402 に通信契約を渡す | SDK モックで要求・停止理由・使用量、複数ブロック、例外分類、認証、タイムアウト、総試行1回、終了時 close、他アプリ起動。共通処理設計・依存表を更新 |
+| #1397 AC-06・09・11・12 | [ha-common の依存](../../../../ha-common/pom.xml)、[BedrockClient と実通信部品・DTO・設定](../../../../ha-common/src/main/java/jp/co/ha/common/aws/)、[共通エラー](../../../../ha-common/src/main/java/jp/co/ha/common/exception/CommonErrorCode.java)。#1398・#1402 に[通信契約](../../03_design/00_共通仕様/Bedrock通信.md)を渡す | [SDK・HTTP・起動設定の試験](../../../../ha-common/src/test/java/jp/co/ha/common/aws/)、[依存検査](../../../../ha-common/src/test/java/jp/co/ha/common/CommonArchitectureTest.java)と全アプリの起動。通信部品の検証記録を参照 |
 | #1398 AC-06・10・12 | ha-common の BedrockProperties、スタブ、common.yml・common-local.yml・common-dev.yml、ha-tools/docker/docker-compose.yml、ha-dashboard・ha-batch の設定読込。#1401 と #1406 に設定名・既定値を渡す | 3モード、dev 未指定、誤設定、CI の実通信拒否、認証・client 不要、課金0、異常応答、IDE・Compose の切替。各 README と local 手順を更新 |
 | #1399 AC-01・10・11・13 | ha-db/src/main/resources/db/migration の次版、db/entity、condition、dto、mapper と同名 XML、共有時だけ ha-business の db/crud。#1400〜#1403 に所有者条件・重複判定と予約更新の SQL を渡す | BoundSql、MapperContractTest、専用 MySQL の新規・既存移行、外部キー、一意制約、排他、件数とページ、削除順。ha-docs/db/DB.xlsx、ddl、データ管理と ER を更新 |
 | #1400 AC-02〜05・09 | ha-db の HealthInfoMapper・MealMapper と XML、ha-business の aihealth 集計 Service・Calculator・送信 DTO、workout・food の期間計算。#1402 に集計だけ、#1403 に内部の入力識別値も渡す | 年月境界・閏日・同時刻・別所有者・削除・欠測・腹囲・増減、セット重複、日別目標、食数と明細、PFC、マスタ更新、TOP・既存 API 不変。集計の共通仕様を更新 |
@@ -51,6 +51,25 @@
 - [ ] 変更時に code-change-verification を使用し、Maven ビルド、JUnit、起動、ArchUnit、Checkstyle、SpotBugs、Javadoc、カバレッジ、専用 MySQL、画面のビルド・E2E、Terraform と該当する脆弱性検査を実施する。#1407 は security-review も使う。
 - [ ] ログイン・ログアウト、利用者登録・変更、健康情報登録・一括取込・照会・グラフ、目標・運動・栄養、既存 REST API とバッチ、S3・SES・SQS・SSM、共通モジュールを使う全アプリを回帰確認する。
 - [ ] AWS への反映・削除と有料通信は明示許可のある後続検証に限定する。架空データでの日本語品質・安全性、応答時間、実使用量と料金、dev の実効権限・国内経路・ログ・通知を確認する。現時点では未測定。
+
+## 通信部品の検証記録
+
+2026-12-30、#1397。[実装と設定](../../03_design/00_共通仕様/Bedrock通信.md)は [ha-common](../../../../ha-common/pom.xml) に限定した。Maven の実効 POM と依存ツリーで `bedrockruntime` と `apache5-client` が親 BOM の 2.61.9 に揃うことを確認した。
+
+| 条件 | 確認できた範囲 |
+| --- | --- |
+| AC-06 | モデル ID と推論プロファイル ID、システム文、ユーザー発言、出力上限、温度の指定・省略を検査。空・複数・非テキスト・途中終了でも停止理由と取得できた使用量を保持し、欠測とゼロを区別した。AWS リクエスト ID は模擬応答のヘッダーと一致した。 |
+| AC-09 | DTO の文字列化・共通ロガー、SDK 例外の原因と詳細、標準出力・標準エラー、SDK と HTTP のログ設定を検査。検査用の本文・認証値・例外文が出力されなかった。 |
+| AC-11 | SDK の HTTP 層を差し替えて送信回数を計測。ThrottlingException は既定1回、上限2なら計2回。上限3でもソケットタイムアウト、408、500、503、ModelNotReady、権限拒否は各1回。通信部品は SDK の外で再試行しない。 |
+| AC-12 | 無効・未指定・スタブ選択では実通信部品を登録しない。Spring での設定バインド、初回生成、再利用、終了処理、認証失敗、既存の local・dev 認証方式を検証した。 |
+
+Windows の Git Bash、JDK 25.0.2、Maven 3.10.3、Node.js 26.15.1、npm 12.2.3 で検証した。
+
+- `bash ha-tools/scripts/verification/java.sh --all` は終了コード0。JUnit 1,367件成功、失敗・スキップ0件。全7モジュールの ArchUnit 25件（CommonArchitectureTest 3件）、4アプリの起動と既存の AWS 連携の試験を含む。Checkstyle 0件、SpotBugs は既知99件のみ。JaCoCo は全モジュールの下限を満たし、ha-common は行91.30%、分岐87.24%。
+- 変更した Java ファイルの Javadoc 検査は終了コード0。テストクラス4件の暗黙コンストラクターにコメントがない旨の警告。Dashboard の npm audit は終了コード0、検出0件。
+- HA Docs は単体テスト63件、静的生成252ルート、配信物テスト6件が成功。Chromium で記事の直接表示・再読込・本文検索・目次・前後リンクと幅390pxでの表示を確認した。生成時の警告は #1396 と同じ3種。
+
+Bedrock への接続、AWS の変更、課金や推論品質の実測は行っていない。スタブと環境別の設定は #1398、料金制御と回答検証は #1401・#1402、国内経路・AWS 側のログと権限は #1406・#1407 で確認する。
 
 ## 設計資料の検証記録
 
