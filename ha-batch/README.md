@@ -103,7 +103,7 @@ mvn -f ha-pom/pom.xml -pl :ha-batch -am test -Dtest=NutritionImportOriginalIT -D
 全ジョブの実行履歴を`BATCH_*`テーブルへ保存する。
 シェルの`common.sh`で生成した`run.id`は文字列のジョブパラメータとして
 `BATCH_JOB_EXECUTION_PARAMS`の`PARAMETER_NAME = 'run.id'`に保存される。
-栄養情報取込では同じ実行 ID を `FOOD_IMPORT_HISTORY.JOB_EXECUTION_ID` に保存し、Slack を呼ばず起動元に結果を返す。栄養情報ファイル連携も通知は起動元に任せ、実行 ID と取込 ID で出力試行を追跡する。その他のジョブではSlack通知の`id`は、そのパラメータに紐づく`JOB_EXECUTION_ID`となる。
+栄養情報取込では原本の配置を確認後、Spring Batch の実行 ID を `FOOD_IMPORT_HISTORY.JOB_EXECUTION_ID` に保存する。栄養情報ファイル連携は取込と独立して実行し、[出力ジョブの実行 ID](../ha-docs/content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md#保存と実行履歴)で結果を追跡する。両ジョブとも通知は起動元に任せる。その他のジョブではSlack通知の`id`は、そのパラメータに紐づく`JOB_EXECUTION_ID`となる。
 
 既存環境では、新しいバッチを実行する前に
 `V1.0.3__spring_batch_6_job_instance_sequence.sql`をFlywayで適用する。
