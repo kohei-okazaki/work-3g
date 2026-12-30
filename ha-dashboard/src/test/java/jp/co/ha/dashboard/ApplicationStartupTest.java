@@ -6,6 +6,8 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import jp.co.ha.common.aws.BedrockClient;
+import jp.co.ha.common.aws.impl.StubBedrockClient;
 import jp.co.ha.dashboard.login.controller.LoginController;
 
 /**
@@ -16,6 +18,17 @@ import jp.co.ha.dashboard.login.controller.LoginController;
  */
 @DashboardMySqlTest
 public class ApplicationStartupTest {
+
+    /**
+     * Dashboard の起動時に実通信なしで推論クライアントを利用できる。
+     *
+     * @param client
+     *     画面用の推論クライアント
+     */
+    @Test
+    void selectsBedrockStub(@Autowired BedrockClient client) {
+        assertInstanceOf(StubBedrockClient.class, client);
+    }
 
     /**
      * テスト専用MySQLに共通のマイグレーションがすべて適用されていることを確認する。

@@ -55,7 +55,7 @@ public class AwsBedrockComponentTest {
     /** 検証対象の通信部品 */
     private final AwsBedrockComponent bedrockComponent = new AwsBedrockComponent(
             settings, authComponent,
-            new BedrockProperties(3000, 25000, 30000, 35000, 1, 1000));
+            new BedrockProperties(3000, 25000, 30000, 35000, 1, 1000, REQUEST.modelId(), REQUEST.temperature()));
 
     /**
      * システム文とユーザーの発言を分離し、複数ブロックを順番と種類が分かる形で返す。
@@ -139,14 +139,17 @@ public class AwsBedrockComponentTest {
     @Test
     void rejectsInvalidRequestsBeforeAuthentication() {
         assertThrows(SystemException.class, () -> bedrockComponent.converse(null));
-        for (var invalid : List.of(new BedrockRequest(" ", "s", "u", 1, null),
-                new BedrockRequest("model", null, "u", 1, null),
-                new BedrockRequest("model", "s", " ", 1, null),
-                new BedrockRequest("model", "s", "u", 0, null),
-                new BedrockRequest("model", "s", "u", 1001, null),
-                new BedrockRequest("model", "s", "u", 1, -0.1f),
-                new BedrockRequest("model", "s", "u", 1, Float.NaN),
-                new BedrockRequest("model", "s", "u", 1, 1.1f))) {
+        for (var invalid : List.of(
+                new BedrockRequest(" ", "s", "u", 1, REQUEST.temperature()),
+                new BedrockRequest("amazon.nova-lite-v1:0", "s", "u", 1, REQUEST.temperature()),
+                new BedrockRequest(REQUEST.modelId(), "s", "u", 1, 0.5f),
+                new BedrockRequest(REQUEST.modelId(), null, "u", 1, REQUEST.temperature()),
+                new BedrockRequest(REQUEST.modelId(), "s", " ", 1, REQUEST.temperature()),
+                new BedrockRequest(REQUEST.modelId(), "s", "u", 0, REQUEST.temperature()),
+                new BedrockRequest(REQUEST.modelId(), "s", "u", 1001, REQUEST.temperature()),
+                new BedrockRequest(REQUEST.modelId(), "s", "u", 1, -0.1f),
+                new BedrockRequest(REQUEST.modelId(), "s", "u", 1, Float.NaN),
+                new BedrockRequest(REQUEST.modelId(), "s", "u", 1, 1.1f))) {
             var error = assertThrows(SystemException.class, () -> bedrockComponent.converse(invalid));
             assertSame(CommonErrorCode.AWS_BEDROCK_CONFIGURATION_ERROR, error.getErrorCode());
         }
@@ -156,13 +159,15 @@ public class AwsBedrockComponentTest {
     /** 不正な上限やタイムアウトの大小関係を、SDK の生成前に検出する。 */
     @Test
     void rejectsUnsafeSettingsBeforeAuthentication() {
-        for (var invalid : List.of(new BedrockProperties(0, 2, 3, 4, 1, 1000),
-                new BedrockProperties(1, -1, 3, 4, 1, 1000),
-                new BedrockProperties(1, 4, 3, 4, 1, 1000),
-                new BedrockProperties(1, 2, 5, 4, 1, 1000),
-                new BedrockProperties(1, 2, 3, 4, 0, 1000),
-                new BedrockProperties(1, 2, 3, 4, 4, 1000),
-                new BedrockProperties(1, 2, 3, 4, 1, 0))) {
+        String modelId = REQUEST.modelId();
+        Float temperature = REQUEST.temperature();
+        for (var invalid : List.of(new BedrockProperties(0, 2, 3, 4, 1, 1000, modelId, temperature),
+                new BedrockProperties(1, -1, 3, 4, 1, 1000, modelId, temperature),
+                new BedrockProperties(1, 4, 3, 4, 1, 1000, modelId, temperature),
+                new BedrockProperties(1, 2, 5, 4, 1, 1000, modelId, temperature),
+                new BedrockProperties(1, 2, 3, 4, 0, 1000, modelId, temperature),
+                new BedrockProperties(1, 2, 3, 4, 4, 1000, modelId, temperature),
+                new BedrockProperties(1, 2, 3, 4, 1, 0, modelId, temperature))) {
             var component = new AwsBedrockComponent(settings, authComponent, invalid);
             var error = assertThrows(SystemException.class, () -> component.converse(REQUEST));
             assertSame(CommonErrorCode.AWS_BEDROCK_CONFIGURATION_ERROR, error.getErrorCode());

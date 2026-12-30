@@ -6,12 +6,15 @@ import static jp.co.ha.common.exception.CommonErrorCode.AWS_BEDROCK_THROTTLED;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Objects;
 
 import jakarta.annotation.PreDestroy;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.stereotype.Component;
+import org.springframework.context.annotation.Conditional;
+import org.springframework.context.annotation.Profile;
 import org.springframework.util.StringUtils;
 
 import jp.co.ha.common.exception.CommonErrorCode;
@@ -36,9 +39,11 @@ import software.amazon.awssdk.services.bedrockruntime.model.ValidationException;
  *
  * @version 1.0.0
  */
-@Component
+@Profile("(local | dev) & !test & !ci")
+@ConditionalOnMissingClass("org.junit.jupiter.api.Test")
 @ConditionalOnProperty(prefix = "aws.bedrock", name = "enabled", havingValue = "true")
 @ConditionalOnProperty(prefix = "aws.bedrock", name = "stubflag", havingValue = "false")
+@Conditional(BedrockConnectionCondition.class)
 @EnableConfigurationProperties(BedrockProperties.class)
 public class AwsBedrockComponent implements BedrockClient {
 
@@ -70,11 +75,10 @@ public class AwsBedrockComponent implements BedrockClient {
 
     @Override
     public BedrockResponse converse(BedrockRequest request) throws SystemException {
-        if (!properties.isValid() || request == null || !StringUtils.hasText(request.modelId())
+        if (!properties.isValid() || request == null || !properties.modelId().equals(request.modelId())
                 || !StringUtils.hasText(request.systemPrompt()) || !StringUtils.hasText(request.userMessage())
                 || request.maxTokens() < 1 || request.maxTokens() > properties.maxTokens()
-                || (request.temperature() != null
-                        && !(request.temperature() >= 0 && request.temperature() <= 1))) {
+                || !Objects.equals(properties.temperature(), request.temperature())) {
             throw failure(AWS_BEDROCK_CONFIGURATION_ERROR);
         }
 

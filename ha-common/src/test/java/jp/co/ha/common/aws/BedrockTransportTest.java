@@ -7,13 +7,16 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -31,6 +34,7 @@ import software.amazon.awssdk.http.SdkHttpClient;
 import software.amazon.awssdk.http.SdkHttpResponse;
 import software.amazon.awssdk.http.apache5.Apache5HttpClient;
 import software.amazon.awssdk.regions.Region;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * HTTP 層を差し替え、実際の SDK による要求の変換・例外判定・総試行回数を検証する。
@@ -114,6 +118,34 @@ public class BedrockTransportTest {
     }
 
     /**
+     * 回答を業務側で検証できるよう、不足・不正・空・途中終了でも受信内容を保持して再送しない。
+     *
+     * @param text
+     *     テスト専用の回答
+     * @param reason
+     *     通常完了または途中終了
+     * @throws IOException
+     *     HTTP モックを設定できない場合
+     * @throws SystemException
+     *     模擬応答の取得失敗時
+     */
+    @ParameterizedTest
+    @MethodSource("sampleAnswers")
+    void preservesAnswerForValidation(String text, String reason) throws IOException, SystemException {
+        configure(1);
+        String content = JsonMapper.builder().build().writeValueAsString(text);
+        when(exchange.call()).thenReturn(response(200, """
+                {"output":{"message":{"role":"assistant","content":[{"text":%s}]}},
+                 "stopReason":"%s","usage":{"inputTokens":20,"outputTokens":3,"totalTokens":23}}
+                """.formatted(content, reason)));
+        var result = bedrockComponent.converse(REQUEST);
+        assertEquals(text, result.text());
+        assertEquals(reason, result.stopReason());
+        assertEquals(23, result.totalTokens());
+        verify(exchange).call();
+    }
+
+    /**
      * SDK が標準で再試行するエラーでも、明示的なスロットリング拒否だけが再試行対象となる。
      *
      * @param status
@@ -166,6 +198,23 @@ public class BedrockTransportTest {
     }
 
     /**
+     * 開発環境の設定に異常応答を公開せず、テストの HTTP モックで再現する。
+     *
+     * @return 回答と停止理由の組
+     */
+    private static Stream<Arguments> sampleAnswers() {
+        return Stream.of(
+                Arguments.of("""
+                        {"summary":"記録が限られています。","bodyAnalysis":"変化は判断できません。",
+                         "goalAnalysis":null,"exerciseAnalysis":null,"nutritionAnalysis":null,
+                         "recommendations":["記録を続けましょう。"],"precautions":[],
+                         "insufficientData":["健康目標","運動","食事・栄養"]}""", "end_turn"),
+                Arguments.of("{invalid}", "end_turn"),
+                Arguments.of("", "end_turn"),
+                Arguments.of("{", "max_tokens"));
+    }
+
+    /**
      * 端末や実環境の認証情報を参照せずに SDK の処理を通す。
      *
      * @param attempts
@@ -178,7 +227,7 @@ public class BedrockTransportTest {
         when(auth.getProvider()).thenReturn(StaticCredentialsProvider.create(
                 AwsBasicCredentials.create("test-access-key", "test-secret-key")));
         bedrockComponent = new AwsBedrockComponent(settings, auth,
-                new BedrockProperties(3000, 25000, 30000, 35000, attempts, 1000));
+                new BedrockProperties(3000, 25000, 30000, 35000, attempts, 1000, REQUEST.modelId(), null));
     }
 
     /**

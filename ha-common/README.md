@@ -15,7 +15,11 @@
 
 ## Amazon Bedrock の通信
 
-[BedrockClient](src/main/java/jp/co/ha/common/aws/BedrockClient.java) は単発のテキスト推論を扱う。[実通信部品](src/main/java/jp/co/ha/common/aws/AwsBedrockComponent.java) は既定で未登録。入力の検証後に AWS クライアントを遅延生成し、Spring 終了時に解放する。通信結果が不明な要求は再送しない。
+[BedrockClient](src/main/java/jp/co/ha/common/aws/BedrockClient.java) は単発のテキスト推論を扱う。Dashboard と Batch が [BedrockConfig](src/main/java/jp/co/ha/common/config/BedrockConfig.java) を取り込み、local では [スタブ](src/main/java/jp/co/ha/common/aws/impl/StubBedrockClient.java)、dev では生成停止を既定にする。[実通信部品](src/main/java/jp/co/ha/common/aws/AwsBedrockComponent.java) は入力の検証後に AWS クライアントを遅延生成し、Spring 終了時に解放する。通信結果が不明な要求は再送しない。
+
+`aws.bedrock` の通信・推論条件は [common.yml](src/main/resources/common.yml)、有効化・スタブ・モデル ID は [common-local.yml](src/main/resources/common-local.yml) と [common-dev.yml](src/main/resources/common-dev.yml) で管理する。
+
+[ローカルでの切り替えと疎通試験](../ha-tools/bedrock/README.md) ・ [環境別設定の試験](src/test/java/jp/co/ha/common/aws/BedrockConfigurationTest.java)
 
 [設定、応答と例外の契約](../ha-docs/content/03_design/00_共通仕様/Bedrock通信.md) ・ [SDK モック](src/test/java/jp/co/ha/common/aws/AwsBedrockComponentTest.java) ・ [HTTP モックによる再試行検査](src/test/java/jp/co/ha/common/aws/BedrockTransportTest.java)
 

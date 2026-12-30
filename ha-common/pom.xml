@@ -19,13 +19,6 @@
     <jacoco.minimum.branch.coverage>0.83</jacoco.minimum.branch.coverage>
   </properties>
 
-  <dependencies>
-    <dependency>
-      <groupId>software.amazon.awssdk</groupId>
-      <artifactId>bedrockruntime</artifactId>
-    </dependency>
-  </dependencies>
-
   <build>
     <resources>
       <resource>

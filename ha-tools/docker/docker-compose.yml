@@ -57,7 +57,7 @@ services:
       SPRING_DATASOURCE_USERNAME: "${SPRING_DATASOURCE_USERNAME:?Set SPRING_DATASOURCE_USERNAME in .env}"
       SPRING_DATASOURCE_PASSWORD: "${SPRING_DATASOURCE_PASSWORD:?Set SPRING_DATASOURCE_PASSWORD in .env}"
       # AWSプロファイル
-      AWS_PROFILE: default
+      AWS_PROFILE: "${AWS_PROFILE:-default}"
       HEALTHINFO_DASHBOARD_URL: "http://ha-dashboard:8080/"
       HEALTHINFO_API_URL: "http://ha-api:8081/api/"
       ROOT_API_URL: "http://ha-root-api:8082/api/root/"
@@ -182,7 +182,7 @@ services:
       SPRING_DATASOURCE_USERNAME: "${SPRING_DATASOURCE_USERNAME:?Set SPRING_DATASOURCE_USERNAME in .env}"
       SPRING_DATASOURCE_PASSWORD: "${SPRING_DATASOURCE_PASSWORD:?Set SPRING_DATASOURCE_PASSWORD in .env}"
       # AWSプロファイル
-      AWS_PROFILE: default
+      AWS_PROFILE: "${AWS_PROFILE:-default}"
       HEALTHINFO_DASHBOARD_URL: "http://ha-dashboard:8080/"
       HEALTHINFO_API_URL: "http://ha-api:8081/api/"
       ROOT_API_URL: "http://ha-root-api:8082/api/root/"

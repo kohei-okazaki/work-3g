@@ -3,6 +3,9 @@ package jp.co.ha.batch;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
+import org.springframework.context.annotation.Import;
+
+import jp.co.ha.common.config.BedrockConfig;
 
 /**
  * Batchアプリケーション起動クラス
@@ -10,6 +13,7 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
  * @version 1.0.0
  */
 @SpringBootApplication
+@Import(BedrockConfig.class)
 @ConfigurationPropertiesScan(basePackages = "jp.co.ha.batch.base")
 public class Application {
 

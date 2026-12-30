@@ -13,6 +13,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
+import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -76,7 +77,8 @@ public class AwsClientConfigurationTest {
                     "aws.bedrock.api-call-timeout=8000", "aws.bedrock.max-attempts=2",
                     "aws.bedrock.max-tokens=300").run(context -> {
                         var component = context.getBean(BedrockClient.class);
-                        assertEquals(new BedrockProperties(5100, 5200, 6000, 8000, 2, 300),
+                        assertEquals(new BedrockProperties(5100, 5200, 6000, 8000, 2, 300,
+                                "amazon.nova-lite-v1:0", null),
                                 context.getBean(BedrockProperties.class));
                         verifyNoInteractions(auth, builder);
                         BedrockRuntimeClient client = ReflectionTestUtils.invokeMethod(component, "getClient");
@@ -121,13 +123,29 @@ public class AwsClientConfigurationTest {
         });
     }
 
-    /** 通信設定を省略したときは再送せず、呼び出さないまま終了しても認証を要求しない。 */
+    /** 共通 YAML の既定値では再送せず、呼び出さないまま終了しても認証を要求しない。 */
     @Test
     void defaultsToOneAttemptWithoutInitializingClient() {
         var auth = mock(AwsAuthComponent.class);
-        bedrockContext(auth).withPropertyValues("aws.bedrock.enabled=true", "aws.bedrock.stubflag=false")
-                .run(context -> assertEquals(new BedrockProperties(3000, 25000, 30000, 35000, 1, 1000),
+        bedrockContext(auth).withInitializer(new ConfigDataApplicationContextInitializer())
+                .withPropertyValues("spring.config.location=classpath:/common.yml",
+                        "aws.bedrock.enabled=true", "aws.bedrock.stubflag=false")
+                .run(context -> assertEquals(new BedrockProperties(3000, 25000, 30000, 35000, 1, 1000,
+                        "amazon.nova-lite-v1:0", null),
                         context.getBean(BedrockProperties.class)));
+        verifyNoInteractions(auth);
+    }
+
+    /** 通信設定が欠けている場合は Java 側で既定値を補わず、実通信を停止する。 */
+    @Test
+    void stopsWithoutConnectionSettings() {
+        var auth = mock(AwsAuthComponent.class);
+        bedrockContext(auth).withPropertyValues("aws.bedrock.enabled=true", "aws.bedrock.stubflag=false")
+                .run(context -> {
+                    assertNull(context.getStartupFailure());
+                    assertTrue(context.getBeansOfType(BedrockClient.class).isEmpty());
+                    assertTrue(context.getBeansOfType(BedrockProperties.class).isEmpty());
+                });
         verifyNoInteractions(auth);
     }
 
@@ -184,7 +202,7 @@ public class AwsClientConfigurationTest {
     }
 
     /**
-     * AWS 認証をモックに置き換えた Spring コンテキストを用意する。
+     * AWS 認証をモックに置き換え、JUnit と CI のない実行環境での登録条件を検査する。
      *
      * @param auth
      *     認証モック
@@ -193,6 +211,9 @@ public class AwsClientConfigurationTest {
     private ApplicationContextRunner bedrockContext(AwsAuthComponent auth) {
         return new ApplicationContextRunner().withBean(AwsProperties.class, () -> SETTINGS)
                 .withBean(AwsAuthComponent.class, () -> auth)
+                .withClassLoader(new FilteredClassLoader(Test.class))
+                .withPropertyValues("spring.profiles.active=local", "CI=false", "CODEBUILD_BUILD_ID=",
+                        "aws.region=ap-northeast-1", "aws.bedrock.model-id=amazon.nova-lite-v1:0")
                 .withUserConfiguration(AwsBedrockComponent.class);
     }
 

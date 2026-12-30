@@ -4,11 +4,11 @@
 
 ## 実装順と依存関係
 
-[設計 #1396](https://github.com/kohei-okazaki/work-3g/issues/1396) を基に、実装・試験・設計書更新が揃った担当分にチェックを付ける。#1397 の検証は通信部品が対象。AC-01〜13 の機能全体は後続の実装と併せて検証する。
+[設計 #1396](https://github.com/kohei-okazaki/work-3g/issues/1396) を基に、実装・試験・設計書更新が揃った担当分にチェックを付ける。#1397・#1398 の検証は通信部品と環境別の設定が対象。AC-01〜13 の機能全体は後続の実装と併せて検証する。
 
 - [x] #1396　親と後続11件、既存処理・設計・規約を照合。要件、基本設計、費用、担当範囲、検証計画を作成。
 - [x] [#1397 通信](https://github.com/kohei-okazaki/work-3g/issues/1397)　同期 Converse と接続管理、上限設定、例外分類と再送防止を実装。[検証記録](#通信部品の検証記録)
-- [ ] [#1398 設定とスタブ](https://github.com/kohei-okazaki/work-3g/issues/1398)　#1397 後。DB・集計側と並行可。
+- [x] [#1398 設定とスタブ](https://github.com/kohei-okazaki/work-3g/issues/1398)　Dashboard・Batch の3モード、環境別設定、スタブ、開発用の確認ツールと手順を実装。[検証記録](#設定とスタブの検証記録)
 - [ ] [#1399 永続化](https://github.com/kohei-okazaki/work-3g/issues/1399)　#1396 後。料金と保持の論理設計を先に合意する。
 - [ ] [#1400 集計](https://github.com/kohei-okazaki/work-3g/issues/1400)　#1396・#1399 後。#1401 と並行可。
 - [ ] [#1401 同意と利用制限](https://github.com/kohei-okazaki/work-3g/issues/1401)　#1399 後。#1398 と料金設定の境界を共有する。
@@ -29,7 +29,7 @@
 | --- | --- | --- |
 | #1396 全条件の定義 | ha-docs の [要件](../../01_requirements/00_system/AI健康分析.md)、[基本設計](../../02_basic-design/07_common/AI健康分析.md)、索引、[機能一覧](../../03_design/機能一覧.md#ai健康分析の計画)、本3資料 | 既存仕様、料金式、リンク、図、公開範囲、静的配信。下記に記録 |
 | #1397 AC-06・09・11・12 | [ha-common の依存](../../../../ha-common/pom.xml)、[BedrockClient と実通信部品・DTO・設定](../../../../ha-common/src/main/java/jp/co/ha/common/aws/)、[共通エラー](../../../../ha-common/src/main/java/jp/co/ha/common/exception/CommonErrorCode.java)。#1398・#1402 に[通信契約](../../03_design/00_共通仕様/Bedrock通信.md)を渡す | [SDK・HTTP・起動設定の試験](../../../../ha-common/src/test/java/jp/co/ha/common/aws/)、[依存検査](../../../../ha-common/src/test/java/jp/co/ha/common/CommonArchitectureTest.java)と全アプリの起動。通信部品の検証記録を参照 |
-| #1398 AC-06・10・12 | ha-common の BedrockProperties、スタブ、common.yml・common-local.yml・common-dev.yml、ha-tools/docker/docker-compose.yml、ha-dashboard・ha-batch の設定読込。#1401 と #1406 に設定名・既定値を渡す | 3モード、dev 未指定、誤設定、CI の実通信拒否、認証・client 不要、課金0、異常応答、IDE・Compose の切替。各 README と local 手順を更新 |
+| #1398 AC-06・10・12 | [BedrockConfig](../../../../ha-common/src/main/java/jp/co/ha/common/config/BedrockConfig.java)、[スタブ](../../../../ha-common/src/main/java/jp/co/ha/common/aws/impl/StubBedrockClient.java)、[共通](../../../../ha-common/src/main/resources/common.yml)・[local](../../../../ha-common/src/main/resources/common-local.yml)・[dev](../../../../ha-common/src/main/resources/common-dev.yml) の YAML、[Compose](../../../../ha-tools/docker/docker-compose.yml)、Dashboard・Batch の設定読込。#1401 と #1406 に[設定名・既定値](../../03_design/00_共通仕様/Bedrock通信.md#通信設定)を渡す | [設定試験](../../../../ha-common/src/test/java/jp/co/ha/common/aws/BedrockConfigurationTest.java)、[回答形式](../../../../ha-common/src/test/java/jp/co/ha/common/aws/impl/StubBedrockClientTest.java)、[異常応答](../../../../ha-common/src/test/java/jp/co/ha/common/aws/BedrockTransportTest.java)、[開発手順](../../../../ha-tools/bedrock/README.md) |
 | #1399 AC-01・10・11・13 | ha-db/src/main/resources/db/migration の次版、db/entity、condition、dto、mapper と同名 XML、共有時だけ ha-business の db/crud。#1400〜#1403 に所有者条件・重複判定と予約更新の SQL を渡す | BoundSql、MapperContractTest、専用 MySQL の新規・既存移行、外部キー、一意制約、排他、件数とページ、削除順。ha-docs/db/DB.xlsx、ddl、データ管理と ER を更新 |
 | #1400 AC-02〜05・09 | ha-db の HealthInfoMapper・MealMapper と XML、ha-business の aihealth 集計 Service・Calculator・送信 DTO、workout・food の期間計算。#1402 に集計だけ、#1403 に内部の入力識別値も渡す | 年月境界・閏日・同時刻・別所有者・削除・欠測・腹囲・増減、セット重複、日別目標、食数と明細、PFC、マスタ更新、TOP・既存 API 不変。集計の共通仕様を更新 |
 | #1401 AC-01・10・11・13 | ha-business の AiHealthConsentService・AiHealthUsageService、ha-common の設定、ha-db の同意・利用枠 Mapper。#1403 に最新判定、予約、送信許可、解放・保留・精算を提供 | 同意の世代競合、本人5回・全体100回の前後、料金改定、日替わりでの再予約、月越し、同時要求・二重精算、未課金と不明、スタブ。利用制限と料金管理手順を更新 |
@@ -51,6 +51,27 @@
 - [ ] 変更時に code-change-verification を使用し、Maven ビルド、JUnit、起動、ArchUnit、Checkstyle、SpotBugs、Javadoc、カバレッジ、専用 MySQL、画面のビルド・E2E、Terraform と該当する脆弱性検査を実施する。#1407 は security-review も使う。
 - [ ] ログイン・ログアウト、利用者登録・変更、健康情報登録・一括取込・照会・グラフ、目標・運動・栄養、既存 REST API とバッチ、S3・SES・SQS・SSM、共通モジュールを使う全アプリを回帰確認する。
 - [ ] AWS への反映・削除と有料通信は明示許可のある後続検証に限定する。架空データでの日本語品質・安全性、応答時間、実使用量と料金、dev の実効権限・国内経路・ログ・通知を確認する。現時点では未測定。
+
+## 設定とスタブの検証記録
+
+2026-12-30、#1398。[Dashboard](../../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/Application.java) と [Batch](../../../../ha-batch/src/main/java/jp/co/ha/batch/Application.java) に限定して [BedrockConfig](../../../../ha-common/src/main/java/jp/co/ha/common/config/BedrockConfig.java) を取り込んだ。実通信を指定して数値の変換に失敗した場合も、既存のアプリを起動し、新規生成だけを停止する。
+
+| 条件 | 確認した範囲 |
+| --- | --- |
+| AC-06 | スタブの8キー、型、文字数・配列件数、単一テキストと `end_turn` を検査。HTTP モックでデータ不足、不正 JSON、空回答、途中終了、タイムアウト、スロットリングを再現した。異常応答の選択はテスト内だけに置いた。 |
+| AC-10 | スタブ応答は `stub=true`、入力・出力・合計トークン0、AWS リクエスト ID なし。認証取得・SDK 生成・実送信なし。実通信枠と費用台帳への計上制御は #1399・#1401 で検証する。 |
+| AC-12 | 設定追加前に local と dev の既定値が未定義で2件失敗することを確認。追加後は local スタブ、dev 停止、両環境の明示的切り替え、モデル・温度・通信設定、JUnit・CI・CodeBuild の実通信拒否、設定不備時の起動を確認した。 |
+| 設定の管理場所 | `aws.bedrock` の10項目を共通・環境別 YAML に集約。変更前はシェルに残った無効化指定で local が停止した。変更後は旧環境変数があってもスタブで起動し、必須の通信設定が欠けた場合は Java 側で補完せず実通信を停止することを確認した。 |
+| 開発環境 | PowerShell から [確認ツール](../../../../ha-tools/bedrock/BedrockCheck.java) で YAML を切り替え、STUB・STOPPED・REAL（送信なし）、設定不備、CI、スタブ復帰を検査。Windows と WSL2 の Compose 5.8.1 で `config --quiet` に成功。Windows の解決結果で全サービスに旧環境変数がなく、Dashboard・Batch で `AWS_PROFILE`、local と読み取り専用マウントが維持されることを確認した。 |
+
+Windows の Git Bash、JDK 25.0.2、Maven 3.10.3、Node.js 26.15.1、npm 12.2.3 を使用した。
+
+- 初回の静的解析で Checkstyle 3件と SpotBugs 1件を検出。フィールド名・メソッド順・設定バインド結果の null 判定を修正した。YAML への集約後に `bash ha-tools/scripts/verification/java.sh --all` を再実行して終了コード0。7モジュールの JUnit 1,400件成功、失敗・スキップ0件。ArchUnit 25件、4アプリの起動試験を含む。Checkstyle 0件、SpotBugs は既知99件のみ。JaCoCo は全下限を満たし、ha-common は行91.52%、分岐87.45%。
+- Dashboard と Batch の配布用 JAR で local・dev が `common.yml` を取り込み、同梱された共通・環境別 YAML 3ファイルがソースと一致することを確認した。
+- Dashboard の npm audit は終了コード0、全重要度で検出0件。変更した Java 16ファイルの Javadoc 検査は終了コード0、暗黙のコンストラクターにコメントがない旨の警告14件。
+- HA Docs の単体テスト63件、静的生成252ルート、配信物テスト6件が成功。Chromium で変更6記事の直接表示と、通信設計の検索・遷移・幅390pxの再読込を確認。生成時の警告は #1396 と同じ3種。
+
+Eclipse・VS Code の実機起動と既存開発 DB を使う常駐サービスの再起動は行っていない。有料の `--invoke`、AWS の変更、IAM・推論品質・料金の実測は未実施。保存済み履歴の停止中の照会は #1403・#1404、AWS 上での確認は #1406・#1407 で実施する。
 
 ## 通信部品の検証記録
 

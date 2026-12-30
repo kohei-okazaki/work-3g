@@ -56,7 +56,7 @@ Spring BootはJDBC URLからドライバを自動判定する。共通YAMLの `s
 | --- | --- | --- |
 | `CommonConfig` | `SystemProperties` | `system.*` |
 | `CommonConfig` | `AwsProperties` | `aws.*` |
-| [`AwsBedrockComponent`](Bedrock通信.md#登録と接続) | `BedrockProperties` | 実通信を明示した場合の `aws.bedrock.*`。整数の既定値を `@DefaultValue` で指定し、送信前に範囲を検査する |
+| [`BedrockConfig` 経由の `AwsBedrockComponent`](Bedrock通信.md#登録と接続) | `BedrockProperties` | Dashboard と Batch の `aws.bedrock.*`。実通信を選び、登録前のバインドと範囲検査を通ったときだけ登録する |
 | `BusinessConfig` | `HealthInfoProperties` | `reference.file.path`、`healthinfo.*`、`root.api.url` |
 | `RootConfig` | `ApplicationProperties` | `front.url`、`front.<画面>.page` |
 

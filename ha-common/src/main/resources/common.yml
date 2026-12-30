@@ -16,6 +16,17 @@ logging:
 
 aws:
   region: ap-northeast-1
+  bedrock:
+    connection:
+      timeout: 3000
+    socket:
+      timeout: 25000
+    api-call-attempt-timeout: 30000
+    api-call-timeout: 35000
+    max-attempts: 1
+    max-tokens: 1000
+    # 未指定の場合はリクエストに含めない。
+    temperature: null
   s3:
     connection:
       timeout: 10000

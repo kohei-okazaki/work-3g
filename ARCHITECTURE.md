@@ -63,7 +63,7 @@ flowchart LR
 | [`ha_track`](ha_track/) | 健康情報連携 API と DynamoDB への蓄積。Docker・AWS でのサービス名は `ha-track`。 |
 | [`ha-business`](ha-business/) | Java アプリが共有する業務処理、DB 操作用サービス、HTTP クライアント、AWS や Slack への連携、業務 DTO。 |
 | [`ha-db`](ha-db/) | テーブル別 Entity、検索条件、取得専用 DTO、用途別の操作を持つ Mapper と同名 XML、DB 設定、キャッシュ、Flyway マイグレーション。 |
-| [`ha-common`](ha-common/) | 例外、入力検証、変換、ファイル入出力、AWS クライアントなどの Java 共通処理。[Bedrock 通信](ha-docs/content/03_design/00_共通仕様/Bedrock通信.md)は明示的に実通信を選択した場合だけ登録し、アプリからの推論呼び出しは未実装。 |
+| [`ha-common`](ha-common/) | 例外、入力検証、変換、ファイル入出力、AWS クライアントなどの Java 共通処理。[Bedrock 通信](ha-docs/content/03_design/00_共通仕様/Bedrock通信.md)は Dashboard と Batch が取り込み、local はスタブ、dev は生成停止が既定。[単独の動作確認](ha-tools/bedrock/README.md)ができ、アプリの分析業務からの推論呼び出しは未実装。 |
 | [`ha-pom`](ha-pom/pom.xml) | Java モジュールの Maven 親 POM 兼集約 POM。共通の依存宣言・バージョン、環境プロファイルと品質チェックを管理。 |
 | [`ha-tools/docker`](ha-tools/docker/) とルートの `Dockerfile.*` | ローカル開発の Compose、起動スクリプト、コンテナのビルド定義。 |
 | [`ha-infra`](ha-infra/) | AWS の Terraform 構成、CodeBuild 用 CI/CD 定義、開発環境のデプロイスクリプト。 |

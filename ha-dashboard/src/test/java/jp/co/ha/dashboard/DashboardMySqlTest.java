@@ -23,6 +23,8 @@ import jp.co.ha.business.api.slack.SlackApiComponent;
 @Retention(RetentionPolicy.RUNTIME)
 @SpringBootTest(classes = Application.class, properties = {
         "spring.main.allow-circular-references=false",
+        "aws.bedrock.enabled=true",
+        "aws.bedrock.stubflag=true",
         "spring.datasource.url=jdbc:tc:mysql:9.7.4.1-work3g.1:///work3g_dashboard_test",
         "spring.datasource.driver-class-name=org.testcontainers.jdbc.ContainerDatabaseDriver",
         "spring.datasource.username=",

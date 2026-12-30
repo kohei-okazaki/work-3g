@@ -2,6 +2,10 @@ system:
   env: local
 
 aws:
+  bedrock:
+    enabled: true
+    stubflag: true
+    model-id: "amazon.nova-lite-v1:0"
   s3:
     backet: healthinfo-app-local
   sqs:

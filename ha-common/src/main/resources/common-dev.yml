@@ -2,6 +2,10 @@ system:
   env: dev
 
 aws:
+  bedrock:
+    enabled: false
+    stubflag: false
+    model-id: ""
   s3:
     backet: healthinfo-app-dev
   sqs:

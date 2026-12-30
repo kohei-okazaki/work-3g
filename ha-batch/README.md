@@ -7,6 +7,8 @@ dev の単発起動には最新の `batch_run_command` を使います。[内部
 
 ## 実装とテストの入口
 
+[Amazon Bedrock のローカル設定](../ha-tools/bedrock/README.md)は Dashboard と共通です。local はスタブで起動し、[起動試験](src/test/java/jp/co/ha/batch/ApplicationStartupTest.java)もスタブを使います。定期分析ジョブは後続の実装です。
+
 [各ジョブ](src/main/java/jp/co/ha/batch/) の Step 設定、Reader、Processor、Writer をたどる。[健康情報の Writer](src/main/java/jp/co/ha/batch/healthInfoFileRegist/HealthInfoFileRegistWriter.java) は明細ごとに登録専用の一時キーを発行し、共有の HTTP クライアントで送信する。チャンクとジョブ管理は Batch が担当する。
 
 配置と依存の検査は [BatchArchitectureTest](src/test/java/jp/co/ha/batch/BatchArchitectureTest.java) で行う。[Java の検証手順](../ha-docs/verification.md) を参照する。

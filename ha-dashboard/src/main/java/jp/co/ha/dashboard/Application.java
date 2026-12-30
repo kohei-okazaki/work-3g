@@ -2,6 +2,9 @@ package jp.co.ha.dashboard;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Import;
+
+import jp.co.ha.common.config.BedrockConfig;
 
 /**
  * ダッシュボードアプリケーション起動クラス
@@ -9,6 +12,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * @version 1.0.0
  */
 @SpringBootApplication
+@Import(BedrockConfig.class)
 public class Application {
 
     /**

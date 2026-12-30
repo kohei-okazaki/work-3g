@@ -7,6 +7,8 @@ dev の公開入口は [共有 ALB](../ha-infra/terraform/README.md#共有-alb-�
 
 ## 実装とテストの入口
 
+[Amazon Bedrock のローカル設定](../ha-tools/bedrock/README.md)は Batch と共通です。local はスタブで起動し、[起動試験](src/test/java/jp/co/ha/dashboard/ApplicationStartupTest.java)もスタブを使います。分析画面は後続の実装です。
+
 [画面の機能別パッケージ](src/main/java/jp/co/ha/dashboard/) でフォーム、Controller、画面用 Service を確認する。認証主体は `security`、ログイン処理は `login.auth`、健康情報の入出力は `healthinfo.service` にある。
 
 利用者登録と設定変更では [UserRegistService](src/main/java/jp/co/ha/dashboard/user/service/UserRegistService.java) と [UserSettingService](src/main/java/jp/co/ha/dashboard/user/service/UserSettingService.java) がそれぞれフォームを変換し、登録は `DashboardUserRegistrationService` でメール本人確認を済ませた後に、設定変更は現在のパスワードを確認した後に `DashboardUserService` で書き込む。
