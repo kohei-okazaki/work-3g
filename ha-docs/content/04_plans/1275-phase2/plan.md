@@ -2,9 +2,10 @@
 
 ## Java
 
-Dockerを起動し、リポジトリルートで実行する。Testcontainersはローカル開発で使用するMySQL 9.7.4の専用コンテナを起動し、終了時に破棄する。`ha.mysql.integration` でMySQLテストを有効にする。OpenAPI契約テストは `ha-api` のSpring MVCとJSON Schema検証器を使用する。テストリソースには既存のOpenAPI定義を直接取り込む。
+Dockerを起動し、リポジトリルートで実行する。Testcontainersはローカル開発で使用する[MySQL](../../../../Dockerfile.mysql) の専用コンテナを起動し、終了時に破棄する。`ha.mysql.integration` でMySQLテストを有効にする。OpenAPI契約テストは `ha-api` のSpring MVCとJSON Schema検証器を使用する。テストリソースには既存のOpenAPI定義を直接取り込む。
 
 ```powershell
+docker build --pull -f Dockerfile.mysql -t mysql:9.7.4.1-work3g.1 .
 mvn -B -ntp -f ha-pom/pom.xml -pl :ha-api,:ha-business -am test '-Dgroups=integration' '-Dha.mysql.integration=true'
 ```
 

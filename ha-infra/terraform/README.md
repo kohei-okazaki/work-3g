@@ -491,6 +491,21 @@ terraform init -backend-config=backend.hcl
 RDSは非公開のため、**CloudShell → SSM → 踏み台EC2 → RDS** の順で接続する。
 同じCloudShell環境でターミナルを2つ開く。
 
+RDS に接続するクライアントには [開発・試験用イメージ](../../Dockerfile.mysql) の mysql を使う。RDS のエンジン指定は変更しない。次は x86_64 の CloudShell 用にローカルのリポジトリルートから検査済みイメージを用意する例。Docker の空き容量を確認し、検査に失敗した場合は転送しない。
+
+```bash
+(
+  set -euo pipefail
+  image=mysql:9.7.4.1-work3g.1
+  docker build --pull --platform linux/amd64 -f Dockerfile.mysql -t "$image" .
+  python3 ha-tools/scripts/verification/security.py image "$image"
+  docker image save "$image" | gzip > target/mysql-it.tar.gz
+  sha256sum target/mysql-it.tar.gz
+)
+```
+
+承認済みの作業時に `target/mysql-it.tar.gz` を CloudShell のホームへ転送する。CloudShell で `sha256sum "$HOME/mysql-it.tar.gz"` を実行し、ローカルの値と一致したら `docker image load -i "$HOME/mysql-it.tar.gz"` で取り込む。異なる CPU の場合はその環境用のイメージを別途ビルド・検査する。
+
 #### ターミナル1：接続用トンネルを開く
 
 踏み台がSystems Managerの管理対象としてオンラインで、SSM Agentが `3.1.1374.0` 以上であることが前提。
@@ -522,7 +537,7 @@ aws ssm start-session --target "$BASTION_ID" \
 マスターとアプリ用ユーザーの**それぞれの接続直後**に[セッションの TLS 確認](REFERENCE.md#実機での判定)を行う。確認できるまで初期設定を進めない。起動時 Flyway と Java 4 タスクも個別に確認する。
 
 ```bash
-docker run --rm -it --network host mysql:9.7.4 \
+docker run --rm -it --pull never --network host mysql:9.7.4.1-work3g.1 \
   mysql --ssl-mode=REQUIRED -h 127.0.0.1 -P 13306 -u healthapp_master -p
 ```
 
@@ -537,7 +552,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES ON 
 マスター接続を `exit` で終了し、アプリ用ユーザでも接続できることを確認する。
 
 ```bash
-docker run --rm -it --network host mysql:9.7.4 \
+docker run --rm -it --pull never --network host mysql:9.7.4.1-work3g.1 \
   mysql --ssl-mode=REQUIRED -h 127.0.0.1 -P 13306 -u app_user -p work3g
 ```
 

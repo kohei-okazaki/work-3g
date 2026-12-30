@@ -27,7 +27,7 @@ public class FoodMigrationTest {
     @ParameterizedTest
     @ValueSource(booleans = { false, true })
     void migratesExistingSchemaOnce(boolean incomplete) {
-        try (var mysql = new MySQLContainer("mysql:9.7.4.1")) {
+        try (var mysql = new MySQLContainer("mysql:9.7.4.1-work3g.1")) {
             mysql.start();
             var source = new UnpooledDataSource(mysql.getDriverClassName(), mysql.getJdbcUrl(),
                     mysql.getUsername(), mysql.getPassword());

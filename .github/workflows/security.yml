@@ -8,6 +8,8 @@ on:
     paths:
       - 'ha-infra/terraform/**/*.tf'
       - 'ha-calc-api/template.yaml'
+      - 'Dockerfile.mysql'
+      - 'ha-tools/docker/docker-compose.yml'
       - 'ha-tools/scripts/verification/**'
       - '.github/workflows/security.yml'
 
@@ -68,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(github.event_name == 'pull_request' && '["iac"]' || '["iac","mysql","ha-api","ha-batch","ha-batch-dev","ha-dashboard","ha-dashboard-dev","ha-root-api","ha-root-front","ha-track"]') }}
+        target: ${{ fromJSON(github.event_name == 'pull_request' && '["iac","mysql"]' || '["iac","mysql","ha-api","ha-batch","ha-batch-dev","ha-dashboard","ha-dashboard-dev","ha-root-api","ha-root-front","ha-track"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -81,10 +83,6 @@ jobs:
           export PATH="$scanner:$PATH"
           if [[ "$TARGET" == iac ]]; then
             python3 ha-tools/scripts/verification/security.py iac
-          elif [[ "$TARGET" == mysql ]]; then
-            image=$(docker compose --project-directory . -f ha-tools/docker/docker-compose.yml config --no-interpolate --images mysql)
-            docker pull --platform linux/amd64 "$image"
-            python3 ha-tools/scripts/verification/security.py image "$image"
           else
             stage=()
             if [[ "$TARGET" == *-dev ]]; then stage=(--target development); fi

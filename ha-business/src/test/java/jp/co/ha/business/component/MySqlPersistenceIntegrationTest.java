@@ -55,7 +55,7 @@ import jp.co.ha.business.workout.service.WorkoutService;
 public class MySqlPersistenceIntegrationTest {
 
     /** ローカル開発環境と同じMySQLのバージョンを使うテスト専用コンテナ。 */
-    private static final MySQLContainer mysqlContainer = new MySQLContainer("mysql:9.7.4.1")
+    private static final MySQLContainer mysqlContainer = new MySQLContainer("mysql:9.7.4.1-work3g.1")
             .withDatabaseName("work3g_integration");
 
     /** 移行後のコミット結果とバッチ実行履歴を参照するための接続。 */

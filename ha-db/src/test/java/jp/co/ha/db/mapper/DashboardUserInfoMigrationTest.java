@@ -27,7 +27,7 @@ public class DashboardUserInfoMigrationTest {
     /** 改名とAPIキーの移行を適用し、定義・既存行・関連行・採番と新 Mapper からの読み書きを確認する。 */
     @Test
     void preservesExistingUsersAndSequence() {
-        try (var mysql = new MySQLContainer("mysql:9.7.4.1")) {
+        try (var mysql = new MySQLContainer("mysql:9.7.4.1-work3g.1")) {
             mysql.start();
             var source = new UnpooledDataSource(mysql.getDriverClassName(), mysql.getJdbcUrl(),
                     mysql.getUsername(), mysql.getPassword());

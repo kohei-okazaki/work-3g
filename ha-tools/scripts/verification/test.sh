@@ -8,6 +8,10 @@ tmp=$(mktemp -d "$PWD/target/verification/test.XXXXXXXX")
 trap '[[ $tmp == "$PWD"/target/verification/test.???????? ]] && rm -rf -- "$tmp"' EXIT
 v=ha-tools/scripts/verification
 python3 -B "$v/test_security.py"
+# JDBC URL と MySQLContainer の両方で、Compose と同じローカルタグを使用する。
+mysql_image=$(awk '$1 == "image:" && $2 ~ /^mysql:/ {print $2}' ha-tools/docker/docker-compose.yml)
+[[ -n $mysql_image ]]
+[[ $(grep -rhoE --include='*.java' 'mysql:[[:alnum:]_.-]+' ha-*/src/test/java | sort -u) == "$mysql_image" ]]
 helper=.agents/skills/terraform-development/scripts
 mkdir -p "$tmp"/{bin,ha_track,ha-calc-api,"$v","$helper"}
 cp "$v"/*.sh "$v/diagnostics.awk" "$tmp/$v/"
@@ -19,7 +23,7 @@ for stack in 01_applications 02_analytics; do
 done
 cp ha-infra/terraform/.tflint.hcl "$tmp/ha-infra/terraform/"
 export PATH="$tmp/bin:$PATH" TRACE="$tmp/calls"
-for tool in mvn python npm terraform tflint; do
+for tool in mvn python npm terraform tflint docker; do
   cat > "$tmp/bin/$tool" <<'STUB'
 #!/usr/bin/env bash
 set -eu
@@ -65,6 +69,7 @@ check() {
 }
 
 check 0 all
+[[ $(grep -Fxc "docker build -f Dockerfile.mysql -t $mysql_image ." "$TRACE") == 1 ]]
 [[ $(grep -c '^mvn ' "$TRACE") == 1 && $(grep -c 'coverage run' "$TRACE") == 2 ]]
 [[ $(grep -c ' tests=4 passed=3 failed=0 skipped=1' "$tmp/out") == 4 ]]
 [[ $(grep -c '^npm ' "$TRACE") == 4 && $(grep -c 'outputFile=reports/junit.xml' "$TRACE") == 1 ]]
@@ -92,14 +97,17 @@ phase='[INFO] --- jacoco:0.8.14:check (jacoco-check) @ ha-root-api ---'
 [[ $(awk -f "$v/diagnostics.awk" <<< "$phase") == 'ha-root-api jacoco:0.8.14:check' ]]
 
 check 0 java ha-api ha-dashboard
+grep -q '^docker build .*Dockerfile.mysql' "$TRACE"
 grep -q '^npm --prefix ha-dashboard run audit$' "$TRACE"
 grep -q -- '-pl :ha-api,:ha-dashboard -am clean verify -P local,ci-quality -Dgroups=!integration' "$TRACE"
 check 0 java ha-db
 if grep -q -- '-pl' "$TRACE"; then exit 1; fi
 check 0 java --ci ha-root-api
+grep -q '^docker build .*Dockerfile.mysql' "$TRACE"
 grep -q -- '-pl :ha-root-api -am clean verify' "$TRACE"
 check 2 java --ci ha-root-front
 check 0 java --ci ha-db
+if grep -q '^docker ' "$TRACE"; then exit 1; fi
 if grep -q '^npm ' "$TRACE"; then exit 1; fi
 grep -q -- '-pl :ha-db -am' "$TRACE"
 check 2 java --ci ''
@@ -118,6 +126,9 @@ for script in java python frontend terraform all; do
   [[ ! -s $TRACE ]]
 done
 FAIL_AT=verify check 37 java ha-api
+if grep -q '^docker ' "$TRACE"; then exit 1; fi
+FAIL_AT=Dockerfile.mysql check 37 java --ci ha-root-api
+if grep -q '^mvn ' "$TRACE"; then exit 1; fi
 FAIL_AT=audit check 37 java --ci ha-dashboard
 if grep -q '^mvn ' "$TRACE"; then exit 1; fi
 FAIL_AT=manage.py check 37 python --verbose ha_track

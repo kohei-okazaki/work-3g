@@ -6,7 +6,7 @@
           <div class="text-subtitle-1">概要</div>
           <div class="text-body-2">
             WSL2とDocker Composeでローカル開発環境を構築します。
-            ローカルのMySQLイメージは <kbd>mysql:9.7.4.1</kbd> です。
+            ローカルのMySQLイメージは <kbd>mysql:9.7.4.1-work3g.1</kbd> です。
             既存環境は先に <NuxtLink to="/docs/operations/migration/">開発環境の移行手順</NuxtLink> を確認してください。
             起動手順や既存DBを使う際の注意点は
             <a :href="defaultSource + 'ha-tools/docker/README.md'">ローカル開発手順</a>

@@ -12,12 +12,14 @@ fi
 projects=
 all=false
 dashboard=false
+root_api=false
 for module in "$@"; do
   case $module in
     --all|ha-pom) all=true ;;
     ha-common|ha-db|ha-business) if ! $ci; then all=true; fi ;;
     ha-dashboard) dashboard=true ;;
-    ha-api|ha-root-api|ha-batch) ;;
+    ha-root-api) root_api=true ;;
+    ha-api|ha-batch) ;;
     *) usage 'MODULE [MODULE ...] | --all' ;;
   esac
   projects+="${projects:+,}:$module"
@@ -40,6 +42,10 @@ elif ! $ci; then
 fi
 if $all || $dashboard; then
   run dashboard-audit npm --prefix ha-dashboard run audit
+fi
+# 標準テストでも専用 MySQL を起動する2モジュールだけ、開発用 DB に接続せずローカルイメージを用意する。
+if $all || $dashboard || $root_api; then
+  run mysql-test-image docker build -f Dockerfile.mysql -t mysql:9.7.4.1-work3g.1 .
 fi
 run java mvn -B -ntp -f ha-pom/pom.xml "${selection[@]}" clean verify -P local,ci-quality '-Dgroups=!integration'
 verification_finish 0

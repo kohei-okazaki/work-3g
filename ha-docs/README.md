@@ -140,6 +140,7 @@ flowchart LR
 Windows 11 の PowerShell または WSL2 の Bash で、リポジトリルートから実行します。JDK 25、Maven 3.10.3、Node.js 26.15.1、npm 12.2.3、Docker デーモンが必要です。WSL2 では Docker Desktop の対象ディストリビューションとの連携を有効にします。OS ごとに作業ツリーと node_modules を分け、比較時は同じ OS、日本語フォント、ブラウザー版を使います。
 
 ```sh
+docker build --pull -f Dockerfile.mysql -t mysql:9.7.4.1-work3g.1 .
 npm --prefix ha-docs ci
 npm --prefix ha-dashboard ci
 npm --prefix ha-root-front ci

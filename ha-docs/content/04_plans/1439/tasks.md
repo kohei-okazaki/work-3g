@@ -2,7 +2,7 @@
 
 [親 Issue](https://github.com/kohei-okazaki/work-3g/issues/1439) · [調査・採用候補](plan.md) · [更新前の結果](plan.md#更新前の検証結果) · [監査結果](plan.md#監査結果)
 
-**2026-12-30　Phase 6 の文書更新を完了。配布保留を継続。** [開発環境の移行手順](migration.md)を追加した。 [更新前の監査](plan.md#監査結果)・[Java](java.md)・[Python](python.md)・[フロントエンド](frontend.md)・[基盤の更新結果](infra.md)を参照。アプリ8イメージ、npm 3件、pip 4件は検出0件。開発・試験用 MySQL の Critical 2件・High 42件が残る。
+**2026-12-30　Phase 7 は条件付き完了。** [総合判定・親 Issue の各完了条件](result.md)と[開発環境の移行手順](migration.md)を参照。開発 DB を含む9イメージ、npm 3対象、pip 4対象、Java 公開232座標と実行 JAR 4本で最終検出0件。IaC の既存 Medium 7件・Low 18件、画面原本差、AWS と端末での未検証事項が残る。既存の配布保留は継続。
 
 ## 再開・記録方法
 
@@ -16,7 +16,7 @@
 | 4 | 完了 | 2026-12-30 / 開始時 b6a9da242 | Node.js 26.15.1、npm 12.2.3。Java 963件、管理236件、E2E 189＋18件、Docs 62＋6件成功。更新前後の画面250枚は許容内。[検証と引継ぎ](frontend.md) |
 | 5 | 更新・検査済、配布保留 | 2026-12-30 / 開始時 85f19e4f6 | Terraform 2基盤、モック80件、Docker 8ビルド、隔離疎通が成功。[環境差・監査・AWS 側の確認事項](infra.md) |
 | 6 | 完了 | 2026-12-30 / 開始時 dd6a1a8e6 | [移行手順](migration.md)と[技術スタック](../../../../ARCHITECTURE.md#技術スタック)を更新。Docs 単体63件、静的生成、配信物6件とブラウザー確認が成功 |
-| 7 | 未着手 | — | 総合検証と result.md を完成 |
+| 7 | 条件付き完了 | 2026-12-30 / 開始時 04294535e | Java 1,334＋結合59＋原本2、管理236、E2E 189＋18、Docs 63＋6。MySQL 同梱物を是正。[残課題と再実行方法](result.md#7-残課題と再実行方法) |
 
 ## Phase 1　[現状把握と計画 #1440](https://github.com/kohei-okazaki/work-3g/issues/1440)
 
@@ -61,7 +61,7 @@
 - [x] 両基盤の dev と modules、ロック方針、TFLint、Trivy のハッシュを確認。CI と検証スクリプトの回帰試験に合格した。
 - [x] `bash "$v/terraform.sh" --all`、モック試験、`python3 "$v/security.py" iac` を実行。[既存 Medium 7件と Low 18件](infra.md#iac-の既存指摘)を評価。AWS 反映・実 state 操作なし。
 - [x] ルート基準の Compose 検証、隔離起動・疎通、linux/amd64 の --pull ビルドと全対象の Trivy 検査を実施。JSON・XML を対象別に保存した。
-- [ ] [MySQL の同梱物](infra.md#mysql-の同梱物)を是正して再検査する。別配布元でも High が残り、例外承認なし。AWS 側の設定確認、実ジョブと実環境での検証は未実施。
+- [x] [MySQL の同梱物](infra.md#mysql-の同梱物)の是正を Phase 7 で完了。開発用の派生イメージをビルドし、[再検査と隔離復元](result.md#開発試験用-mysql)に合格した。公式タグ単体の検査結果は保持した。
 
 ## Phase 6　[文書と移行手順 #1445](https://github.com/kohei-okazaki/work-3g/issues/1445)
 
@@ -70,12 +70,18 @@
 - [x] 掲載は [移行手順](migration.md) だけを追加。Node.js 26.15.1、npm 12.2.3 で単体63件・静的生成・配信物6件が成功。Chromium で掲載した変更記事と Wiki の直接表示、検索からの遷移、移行手順の幅 1440 / 390 px を確認した。計画・監査結果・本表は掲載対象外。
 - [x] 変更 Markdown の相対リンクと見出し、移行手順の PowerShell・Bash の構文を検査。Corretto 25.0.5.1+2 と Maven 3.10.3 で全8プロジェクトのオフライン validate、Compose 5.8.1 の config --quiet が成功。
 
-既存 DB・ボリューム、AWS、実 state は操作していない。端末・IDE の新規セットアップと全領域の再検証は Phase 7 に引き継ぐ。Phase 5 の MySQL の指摘は未解決で例外承認なし。
+Phase 6 の終了時点で未解決だったイメージの指摘は Phase 7 で是正。端末・IDE の新規セットアップと AWS 実環境は引き続き未確認。
 
 ## Phase 7　[総合検証 #1446](https://github.com/kohei-okazaki/work-3g/issues/1446)
 
-- [ ] Phase 6 完了後、全 Sub-issue の差分、更新・見送り一覧、クリーン導入の再現性を確認し、`bash "$v/all.sh"` または同等の個別入口を重複なく実行。各結果を更新前と比較する。
-- [ ] [検証手順](../../../verification.md)の追加 IT・E2E、専用 DB と Flyway、全ジョブ、API・画面・ファイル入出力、AWS モック・DynamoDB Local を検証。認証、エラー契約、データ、既存の品質基準を維持する。
-- [ ] ha-docs で npm ci、npm test、npm run generate、`node --test tests/static/output.test.mjs`。静的配信と検索も確認する。
-- [ ] npm、pip-audit、Java、Trivy image / config を再検査し、重大度・終了値・レポートと残存リスクを記録。Critical・High・不明・検査異常は配布保留。修正後に該当範囲を再検証する。
-- [ ] result.md に更新前後、見送り、非互換対応、総合検証、監査、環境別の開発者作業、変更ファイル、残課題を記載。plan.md、migration.md、本表とチェック状態を最終化する。
+- [x] Phase 1〜6 の宣言・ロック・実効依存・CI/CD を照合。見送りと理由、上位の制約による版差、未確認の実環境を [採用版と見送り一覧](result.md#1-バージョン更新一覧) に整理した。
+- [x] ルートの `all.sh` が Dashboard の JaCoCo で停止。初回の実行データとクラス ID が49件不一致。分離先で `java.sh --all` は全84件一致、全8プロジェクトで clean verify 合格。Checkstyle 0、SpotBugs 新規0・既知99。管理画面のタイムアウト1件は単独41件と全236件の再実行で成功。下限・検査条件の変更なし。
+- [x] 専用 MySQL で5ジョブの0件時動作と SQS 取得異常を確認する [結合試験4件](../../../../ha-batch/src/test/java/jp/co/ha/batch/BatchJobMySqlTest.java)を追加。日次 JobSet、栄養情報、死活監視を含む全ジョブを起動。結合59件、食品原本2件、シェル7件、分析側11件が成功。
+- [x] Python は新規 venv で各採用版を検証。Track 33＋DynamoDB Local 4、計算12、DB 21、登録 API 旧新各1件。計算1,440応答・SQL 40ファイルが一致。Terraform は両基盤で合格、モック80件と CD 15＋7件が成功。CloudFormation のローカルパス警告3件は模擬 package 後0件。
+- [x] Dockerfile.mysql で mysql-shell を除去し、OS と gosu を更新。Compose、Testcontainers、Java CI、脆弱性検査、CloudShell 用の手順を統一。タグ不一致とビルド失敗時の判定をテストした。認証のレビュー資料に残る旧 JWT の前提を実際のセッション・CSRF と拒否試験に修正した。
+- [x] 最終9イメージのビルド・検査、隔離環境での起動・疎通、架空データのダンプ復元に成功。Batch 開発用の初回検査異常は同一 ID と再ビルド後の再検査で解消。npm、pip、Java、Trivy の [結果と検出 ID](result.md#5-脆弱性検査結果) を記録した。
+- [x] Dashboard 189件、管理画面18件が成功。Docs は npm ci、単体63件、静的生成、配信物6件、PC・SP での表示、検索、図と画像の拡大を検証。総合結果を非掲載に保つ試験を追加した。
+- [x] 250枚を再撮影し、更新前との比較は Chromium 159 と同版161の両方で全件許容内。管理 API のブラウザー結合も成功。[画面の比較](result.md#画面の比較) と証跡を記録した。
+- [ ] 保存原本との比較は97枚差（終了2）。96枚は更新前からの差、追加1枚は更新前後で1ピクセル差。基準は変更せず、原本を更新するかは別途確認する。
+- [x] [総合結果](result.md)、[調査記録](plan.md)、[移行手順](migration.md)、本表を更新し、#1446 と #1439 の各完了条件を判定した。
+- [ ] 既存の配布保留・IaC 指摘について、管理者が是正要否と承認条件を確認する。実 AWS・実 CI、実データの復旧、OS・IDE の新規導入とバッチ全条件の網羅は [未確認の範囲](result.md#7-残課題と再実行方法) に記載した。

@@ -206,7 +206,11 @@ services:
   # MySQL Container
   mysql:
     # RDS のエンジン指定は 9.7.4。ローカルは Testcontainers と同じ修正版を使う。
-    image: mysql:9.7.4.1
+    image: mysql:9.7.4.1-work3g.1
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: Dockerfile.mysql
     container_name: work3g-mysql
     stop_grace_period: 2m
     environment:

@@ -31,7 +31,7 @@ args="$1"
 case ${args} in
   build)
     # コンテナビルド起動
-    docker compose --project-directory "$BASE_DIR" -f "$BASE_DOCKER_COMPOSE_FILE_PATH" build --pull ha-batch ha-api ha-dashboard ha-root-api ha-root-front ha-track
+    docker compose --project-directory "$BASE_DIR" -f "$BASE_DOCKER_COMPOSE_FILE_PATH" build --pull mysql ha-batch ha-api ha-dashboard ha-root-api ha-root-front ha-track
     docker compose --project-directory "$BASE_DIR" -f "$BASE_DOCKER_COMPOSE_FILE_PATH" up -d mysql ha-api ha-dashboard ha-root-api ha-root-front ha-track
     ;;
   start)

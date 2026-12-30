@@ -1,6 +1,8 @@
 # 全14モジュールのバージョン調査と更新計画
 
-[親 #1439](https://github.com/kohei-okazaki/work-3g/issues/1439) · [調査 #1440](https://github.com/kohei-okazaki/work-3g/issues/1440) · [進捗と受入条件](tasks.md)
+[親 #1439](https://github.com/kohei-okazaki/work-3g/issues/1439) · [調査 #1440](https://github.com/kohei-okazaki/work-3g/issues/1440) · [進捗と受入条件](tasks.md) · [最終結果と親 Issue の判定](result.md)
+
+**Phase 7 追記**　以下は更新前の調査記録。採用版は [技術スタック](../../../../ARCHITECTURE.md#技術スタック) と [移行手順](migration.md) にまとめた。開発・試験 DB は公式 9.7.4.1 を基に同梱物を修正した。更新前と同じ条件の比較、監査の是正と未検証範囲は最終結果を参照する。
 
 2026-12-30（JST）に `feature/version1.0.0` の [2bbd505afe57afde86af90e517892c9caae35b7a](https://github.com/kohei-okazaki/work-3g/tree/2bbd505afe57afde86af90e517892c9caae35b7a) を調査した。開始時の Git 差分は空。Phase 1 は現行環境での調査と計画作成まで。依存宣言・ロック・実行環境の設定は変更していない。AWS の実環境への接続・反映も行っていない。
 

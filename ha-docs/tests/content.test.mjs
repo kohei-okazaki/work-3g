@@ -148,7 +148,7 @@ test("追加した各原本は既存検索・日本語 URL と対応し、同名
   assert.equal(search("品質検証")[0].to, "/docs/operations/verification/");
   assert.equal(search("食品成分表の更新")[0].to, "/docs/operations/food-import/");
   assert.equal(search("開発環境の移行手順")[0].to, "/docs/operations/migration/");
-  for (const file of ["plan", "tasks", "java", "python", "frontend", "infra"]) {
+  for (const file of ["plan", "tasks", "java", "python", "frontend", "infra", "result"]) {
     assert.deepEqual(search(`04_plans/1439/${file}.md`), []);
   }
   assert.deepEqual(search("04_plans/1379/tasks.md"), []);

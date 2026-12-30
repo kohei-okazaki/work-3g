@@ -35,9 +35,10 @@ bash ha-batch/docker/daily_analysis_jobset.sh 20261222
 
 [要件と取込仕様](../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md) ・ [結果の照合と復旧](../ha-docs/food-import.md)
 
-[合成ブックでの結合テスト](src/test/java/jp/co/ha/batch/nutrition/NutritionImportMySqlTest.java)は Docker 上の専用 MySQL で動く。開発 DB と AWS は使用しない。
+[合成ブックでの結合テスト](src/test/java/jp/co/ha/batch/nutrition/NutritionImportMySqlTest.java)と[単独ジョブの試験](src/test/java/jp/co/ha/batch/BatchJobMySqlTest.java)は Docker 上の専用 MySQL で動く。開発 DB と AWS は使用しない。
 
 ```bash
+docker build --pull -f Dockerfile.mysql -t mysql:9.7.4.1-work3g.1 .
 mvn -f ha-pom/pom.xml -pl :ha-batch -am test -P local -Dgroups=integration -Dha.mysql.integration=true
 ```
 

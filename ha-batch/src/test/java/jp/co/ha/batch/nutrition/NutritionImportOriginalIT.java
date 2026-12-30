@@ -78,7 +78,7 @@ public class NutritionImportOriginalIT {
         String bucket = yaml.getObject().getProperty("aws.s3.backet");
         assertNotNull(bucket);
         var server = startServer(bucket, Files.readAllBytes(input));
-        try (var mysql = new MySQLContainer("mysql:9.7.4.1")) {
+        try (var mysql = new MySQLContainer("mysql:9.7.4.1-work3g.1")) {
             mysql.start();
             var jdbc = new JdbcTemplate(new DriverManagerDataSource(mysql.getJdbcUrl(),
                     mysql.getUsername(), mysql.getPassword()));

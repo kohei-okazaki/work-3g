@@ -33,7 +33,7 @@ import jp.co.ha.root.Application;
  * @version 1.0.0
  */
 @SpringBootTest(classes = Application.class, properties = {
-        "spring.datasource.url=jdbc:tc:mysql:9.7.4.1:///work3g_root_test",
+        "spring.datasource.url=jdbc:tc:mysql:9.7.4.1-work3g.1:///work3g_root_test",
         "spring.datasource.driver-class-name=org.testcontainers.jdbc.ContainerDatabaseDriver",
         "spring.datasource.username=",
         "spring.datasource.password=",

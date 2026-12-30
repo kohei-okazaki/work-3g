@@ -74,7 +74,7 @@ public class MapperMySqlTest {
     /** コンテナの接続先にのみマイグレーションを適用する。 */
     @BeforeAll
     static void startDatabase() {
-        mysql = new MySQLContainer("mysql:9.7.4.1");
+        mysql = new MySQLContainer("mysql:9.7.4.1-work3g.1");
         mysql.start();
         var source = new UnpooledDataSource(mysql.getDriverClassName(),
                 mysql.getJdbcUrl(),

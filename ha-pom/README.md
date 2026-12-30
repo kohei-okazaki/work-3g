@@ -11,7 +11,7 @@ ArchUnit は親 POM のテスト用依存で、各モジュールの `*Architect
 
 [Windows・WSL2 と IDE の設定手順](../ha-docs/content/04_plans/1439/migration.md)に従い、JDK 25 と Maven 3.10.3 を使用する。手動実行用の Flyway Maven Plugin 13.15.0 には Maven 3.10.1 以上が必要。検証スクリプトは PATH の `mvn` を使うため、リポジトリルートで `mvn -v` を確認する。
 
-API・Dashboard・Batch・管理 API の Maven Wrapper 3.4.0 は初回に Maven 3.10.3 を取得し、SHA-512 を照合する。各アプリのディレクトリで Bash は `bash mvnw -v`、Windows は `.\mvnw.cmd -v` を使う。ルートから一括ビルドする場合は `bash ha-api/mvnw -f ha-pom/pom.xml clean verify -P local,ci-quality '-Dgroups=!integration'` でも実行できる。Dashboard の npm 監査を含む標準手順は[品質検証](../ha-docs/verification.md)を参照する。
+API・Dashboard・Batch・管理 API の Maven Wrapper 3.4.0 は初回に Maven 3.10.3 を取得し、SHA-512 を照合する。各アプリのディレクトリで Bash は `bash mvnw -v`、Windows は `.\mvnw.cmd -v` を使う。専用 DB のテストを含む場合は、初回とイメージ定義変更時にルートで `docker build --pull -f Dockerfile.mysql -t mysql:9.7.4.1-work3g.1 .` を実行する。ルートから一括ビルドする場合は `bash ha-api/mvnw -f ha-pom/pom.xml clean verify -P local,ci-quality '-Dgroups=!integration'` でも実行できる。Dashboard の npm 監査を含む標準手順は[品質検証](../ha-docs/verification.md)を参照する。
 
 ## MyBatis の依存管理
 

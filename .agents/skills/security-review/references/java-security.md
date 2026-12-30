@@ -1,6 +1,6 @@
 # Java・Spring Boot
 
-`ha-pom/pom.xml` の BOM と各モジュールの POM・プロファイルから、実効の Spring Security、Framework、JJWT、MyBatis、ドライバーの版を確認する。Spring Security の参照版は Boot の版と個別に確認する。Springdocs では採用系列を指定し、結果に表示される版まで確認する。
+`ha-pom/pom.xml` の BOM と各モジュールの POM・プロファイルから、実効の Spring Security、Framework、MyBatis、ドライバーの版を確認する。Spring Security の参照版は Boot の版と個別に確認する。Springdocs では採用系列を指定し、結果に表示される版まで確認する。
 
 | 入口 | 検証する経路 |
 | --- | --- |

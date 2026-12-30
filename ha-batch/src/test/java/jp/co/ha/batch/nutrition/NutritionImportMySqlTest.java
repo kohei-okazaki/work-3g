@@ -73,7 +73,7 @@ import jp.co.ha.db.dto.FoodImportResult;
 public class NutritionImportMySqlTest {
 
     /** 開発 DB と分離した検証用 MySQL */
-    private static final MySQLContainer mysql = new MySQLContainer("mysql:9.7.4.1");
+    private static final MySQLContainer mysql = new MySQLContainer("mysql:9.7.4.1-work3g.1");
     /** local の共通バケット設定 */
     @Autowired
     private AwsProperties aws;

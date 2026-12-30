@@ -20,6 +20,9 @@ Entity・検索条件・取得専用 DTO も含め、モジュール全体に [P
 # 単体のみ。CI と同じタグ条件
 mvn -f ha-pom/pom.xml -pl :ha-db -am clean test jacoco:report -P local '-Dgroups=!integration'
 
+# 初回・イメージ変更時に準備
+docker build --pull -f Dockerfile.mysql -t mysql:9.7.4.1-work3g.1 .
+
 # 結合のみ。標準検証のレポートを消さずに実行する
 mvn -f ha-pom/pom.xml -pl :ha-db -am test -P local -Dgroups=integration
 
@@ -29,7 +32,7 @@ mvn -f ha-pom/pom.xml -pl :ha-db -am clean test jacoco:report -P local
 
 `clean` で前回の結果が消えるため、比較時は `ha-db/target/site/jacoco` の CSV と XML、`ha-db/target/surefire-reports` を先に退避する。`clean` なしで結合テストを追加すると以前のレポートも残るので、今回の実行件数は Maven の集計で確認する。結合を含むカバレッジは同時実行の結果を使い、別々に取得した実行行数を加算しない。
 
-[MapperMySqlTest](src/test/java/jp/co/ha/db/mapper/MapperMySqlTest.java) には Docker と `mysql:9.7.4.1` を取得・実行できる環境が必要。Testcontainers 2.0.5 が起動した専用 MySQL に Flyway 12.11.0 で [マイグレーション](src/main/resources/db/migration/) を適用する。各テストで自動コミットを切った SqlSession を開き、終了時にロールバックして閉じる。クラス終了時にコンテナを停止する。開発 DB や AWS の設定は不要。
+[MapperMySqlTest](src/test/java/jp/co/ha/db/mapper/MapperMySqlTest.java) には Docker と `mysql:9.7.4.1-work3g.1` をビルド・実行できる環境が必要。Testcontainers 2.0.5 が起動した専用 MySQL に Flyway 12.11.0 で [マイグレーション](src/main/resources/db/migration/) を適用する。各テストで自動コミットを切った SqlSession を開き、終了時にロールバックして閉じる。クラス終了時にコンテナを停止する。開発 DB や AWS の設定は不要。
 
 ## 現在の検証範囲
 

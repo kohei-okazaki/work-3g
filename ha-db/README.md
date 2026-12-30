@@ -50,7 +50,7 @@
     - MySQL
 
 - 開発・結合テスト用 MySQL
-    - 9.7.4.1（[Compose](../ha-tools/docker/docker-compose.yml) と同じイメージ）
+    - `mysql:9.7.4.1-work3g.1`（[Compose](../ha-tools/docker/docker-compose.yml) と同じイメージ）
 
 ## Mapper のテスト
 

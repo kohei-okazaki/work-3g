@@ -103,7 +103,8 @@ flowchart LR
 | DB | MySQL Connector/J | 26.10.0 | ha-db、Java 4アプリ | Spring Boot BOM |
 | DB | HikariCP | 7.1.0 | Java 4アプリ | Spring Boot BOM |
 | DB | Flyway | 12.11.0（実行時） / 13.15.0（Maven Plugin） | ha-db、Java 4アプリ | Spring Boot BOM・[DB POM](ha-db/pom.xml) |
-| DB | MySQL | 9.7.4.1（local・テスト） | ha-tools、Java テスト | [Compose](ha-tools/docker/docker-compose.yml)・[Testcontainers](ha-db/coverage.md) |
+| DB | MySQL | 9.7.4.1-work3g.1（local・テスト） | ha-tools、Java テスト | [独自ビルド](Dockerfile.mysql)・[Compose](ha-tools/docker/docker-compose.yml)・[Testcontainers](ha-db/coverage.md) |
+| DB | gosu | 1.20（Go 1.27.5、x/sys 0.51.0） | 開発・試験 MySQL の権限切替 | [Dockerfile.mysql](Dockerfile.mysql) |
 | DB | RDS for MySQL | 9.7.4（dev 指定） | ha-infra | [入力変数](ha-infra/terraform/01_applications/environments/dev/variables.tf) |
 | Python | Python | 3.14.11（Track） / 3.15.3（計算・ツール） | ha_track、ha-calc-api、ha-tools | [Python CI](ha-infra/ci/buildspec-python-ci.yml)・[Track](Dockerfile.ha-track) |
 | Python | AWS Lambda Runtime | python3.15 | ha-calc-api の3関数 | [FunctionRuntime](ha-calc-api/template.yaml)・[配布引数](ha-calc-api/buildspec.yml) |
@@ -224,7 +225,7 @@ Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を
 | AWS アプリ基盤からの送信 | ECS と踏み台は RDS・内部 API への通信を宛先グループとポートで制限する。S3・DynamoDB は AWS 管理プレフィックスリスト、その他の HTTPS は[環境別の送信先 CIDR](ha-infra/terraform/README.md#https送信先の設定)で制限する。 |
 | ローカル | WSL2 と Docker Compose。Dashboard、API、管理 API、管理 UI、Track、Batch、MySQL が共通ネットワークを使う。起動スクリプトは Batch のイメージをビルドし、ジョブは必要に応じて実行する。[ローカル手順](ha-tools/docker/README.md) · [Compose](ha-tools/docker/docker-compose.yml) |
 | CI | CodeBuild 用のビルド仕様で、Java の Maven テスト・静的解析、Track は Python 3.14.11、計算 API は 3.15.3 での Ruff・テスト、管理 UI の lint・型チェック・Vitest とカバレッジ、HA Docs の単体テスト・静的生成・配信物検査を扱う。Dashboard を含む Java 検証では npm 監査、型チェック、ESLint、Node テスト、Vite ビルドも実行する。[CI 定義](ha-infra/ci/) · [共通の品質検証手順](ha-docs/verification.md) |
-| 脆弱性検査 | CodeBuild は管理 UI とドキュメントの npm 監査、Python 各モジュールの pip-audit、ECR への push 前の Trivy 検査を行う。[GitHub Actions](.github/workflows/security.yml) は IaC 変更時と週次・手動検査を担当し、[Dependabot](.github/dependabot.yml) は更新候補を管理する。[判定と運用](ha-docs/verification.md#脆弱性検査) |
+| 脆弱性検査 | CodeBuild は管理 UI とドキュメントの npm 監査、Python 各モジュールの pip-audit、ECR への push 前の Trivy 検査を行う。[GitHub Actions](.github/workflows/security.yml) は IaC・開発 DB 変更時と週次・手動検査を担当し、[Dependabot](.github/dependabot.yml) は更新候補を管理する。[判定と運用](ha-docs/verification.md#脆弱性検査) |
 | CD | CodeBuild が Java と Track のイメージにビルドごとの不変タグを付けて ECR へ配布する。常駐 4 サービスは CodePipeline の Commands がタスク定義を更新し、安定化後、希望数が正で ALB に登録されたサービスのターゲットを確認する。Terraform は配布済みのイメージを引き継ぎ、Batch のタグを個別に管理する。管理 UI は生成用 CodeBuild から配布専用 CodeBuild へ Nuxt の生成物を渡し、専用 S3 への配布成功後に CloudFront の無効化完了を待つ。既存配布先からの切替は[配布条件と手順](ha-infra/terraform/README.md#管理画面の-https-配信)を参照。計算 API は別の CodeBuild 定義で CloudFormation のパッケージ化・デプロイを行う。[CD 定義と外部設定](ha-infra/cd/README.md) · [計算 API の配布手順](ha-calc-api/README.md) · [CI/CD の外部設定](ha-docs/content/04_plans/ha-infra-migration/plan.md) |
 
 ## 認証・認可とデータ保護

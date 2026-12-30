@@ -2,7 +2,7 @@
 
 [#1439](https://github.com/kohei-okazaki/work-3g/issues/1439) の更新を取り込む開発者向けの手順です。2026年12月30日の [採用版と管理元](../../../../ARCHITECTURE.md#技術スタック) を基準にしています。各コマンドは指定した OS のリポジトリルートで実行してください。PowerShell と Bash は、作業する環境の手順を選びます。
 
-**既存のデータを守るため、まずビルドと隔離テストまで進めます。** [Phase 5 の検査](infra.md#mysql-の同梱物)で開発・試験用 MySQL に重大な指摘が残り、配布は保留中です。通常の移行に DB 初期化、既存ボリュームの変更、AWS への反映、Terraform の state 移行は必要ありません。
+**既存のデータを守るため、まずビルドと隔離テストまで進めます。** 開発・試験用 MySQL は [同梱物を修正したイメージ](../../../../Dockerfile.mysql) に切り替えます。通常の移行に DB 初期化、既存ボリュームの変更、AWS への反映、Terraform の state 移行は必要ありません。
 
 ## 変更点と作業範囲
 
@@ -14,7 +14,7 @@
 | 計算 API・補助ツール | Lambda python3.14、ツール 3.15.0 | Lambda は python3.15。ローカルの計算・DB・API 試験にはそれぞれ Python 3.15.3 を使用 |
 | Dashboard・管理・Docs | Node.js 24.15.0、npm 11.12.1（開発機） | 26.15.1、12.2.3 に切替。3つのロックから再導入し、Playwright 1.65.2 → 1.66.1 用ブラウザーを取得 |
 | 画面と文書 | Vite 8.4.4、Vuetify 4.3.0、Mermaid 12.2.0 | 8.4.6、4.4.2、13.0.0 で再生成。Nuxt 4.7.1、Vue 3.5.48、Tailwind CSS 4.3.5 は維持 |
-| 開発・試験 DB | mysql:9.7.4 | Compose と Testcontainers は mysql:9.7.4.1。dev の RDS は 9.7.4 のまま |
+| 開発・試験 DB | mysql:9.7.4 | Compose と Testcontainers は `mysql:9.7.4.1-work3g.1`。dev の RDS は 9.7.4 のまま |
 | IaC | Terraform 1.17.3、AWS Provider 6.75.0 | 両基盤とも据え置き。端末が旧版なら CLI を切り替えて再初期化 |
 
 ## 移行前の確認
@@ -153,17 +153,21 @@ npm --prefix ha-root-front exec -- playwright install chromium
 
 ## Docker の再ビルド
 
-WSL2 の Bash で、リポジトリルートを基準に構成を検証してから6サービスをビルドします。接続設定が未準備なら先に [Compose の準備](../../../../ha-tools/docker/README.md#wsl2での起動) を済ませます。
+WSL2 の Bash で、リポジトリルートを基準に構成を検証してから7サービスをビルドします。接続設定が未準備なら先に [Compose の準備](../../../../ha-tools/docker/README.md#wsl2での起動) を済ませます。
 
 ```bash
 compose=(docker compose --project-directory . -f ha-tools/docker/docker-compose.yml)
 "${compose[@]}" config --quiet
-"${compose[@]}" build --pull ha-batch ha-api ha-dashboard ha-root-api ha-root-front ha-track
+"${compose[@]}" build --pull mysql ha-batch ha-api ha-dashboard ha-root-api ha-root-front ha-track
 ```
 
 ここまでのコマンドではサービスを起動しません。Batch と Dashboard は開発用ステージです。[配布用の最終ステージと開発用ステージの検査](../../../verification.md#脆弱性検査)を区別してください。
 
-MySQL は配布済みイメージを使用するため、上のビルドには含みません。`docker.sh build` は起動も行い、Java 起動時には Flyway が接続先に SQL を適用します。既存 DB に対する更新は別途、バックアップと復元確認、作業許可を得てから計画します。動作確認には専用のテスト DB を使用します。
+MySQL は公式 9.7.4.1 から MySQL Shell を除き、OS パッケージと権限切替用の gosu を更新します。初回ビルドには Docker Hub、GitHub、Go モジュールと Oracle Linux の配布元への接続が必要です。mysql と mysqladmin は残ります。
+
+専用 DB のテストだけなら、PowerShell または Bash で `docker build --pull -f Dockerfile.mysql -t mysql:9.7.4.1-work3g.1 .` を実行します。Maven・IDE・画面撮影と同じ Docker デーモンに作成してください。全件、Dashboard、管理 API の `java.sh` はこのイメージを自動で用意します。既存の公式タグは上書きしません。
+
+`docker.sh build` は起動も行い、Java 起動時には Flyway が接続先に SQL を適用します。既存 DB に対する更新は別途、バックアップと復元確認、作業許可を得てから計画します。動作確認には専用のテスト DB を使用します。
 
 ## Terraform の再初期化
 
@@ -202,16 +206,18 @@ node --test ha-docs/tests/static/output.test.mjs
 
 環境管理者が [CI/CD の外部設定](../../../../ha-infra/README.md) を照合します。AWS 上の操作は別途承認を得てから行います。
 
-1. **CodeBuild** のプロジェクトごとに buildspec と選択イメージを確認します。Java CI は Corretto 25 と Wrapper 由来の Maven、画面のビルドは Node.js 26.15.1 と npm 12.2.3 を使います。Dashboard のブラウザー用 OS 依存、Python CI の pyenv で両版を取得できること、キャッシュの切替、レポート権限を確認します。
+1. **CodeBuild** のプロジェクトごとに buildspec と選択イメージを確認します。Java CI は Corretto 25 と Wrapper 由来の Maven、画面のビルドは Node.js 26.15.1 と npm 12.2.3 を使います。Dashboard と管理 API のテストで Docker のビルドと起動、Dashboard のブラウザー用 OS 依存、Python CI の pyenv で両版を取得できること、キャッシュの切替、レポート権限を確認します。
 2. **配布ジョブ** は AWS CLI v2、ECR 向けの Docker 特権モード、Trivy DB への通信を確認します。実行ログでツールの版、検査結果、成果物を確認します。未解決の重大な指摘がある間は配布を止めます。
 3. **計算 API** は [既存スタックの更新引数](../../../../ha-calc-api/README.md#ランタイムとテスト) を確認します。更新時に `FunctionRuntime=python3.15` を明示し、更新後は3関数の実版と API Gateway 経由の応答を確認します。パッチは AWS 管理です。
-4. **RDS** は東京リージョンでの提供状況と対象 DB の [9.7.4.R3](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/MySQL.Concepts.VersionMgmt.html) 適用状況を確認します。Community 用の 9.7.4.1 を Terraform のエンジン指定に転記しません。
+4. **RDS** は東京リージョンでの提供状況と対象 DB の [9.7.4.R3](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/MySQL.Concepts.VersionMgmt.html) 適用状況を確認します。Community 用の 9.7.4.1 を Terraform のエンジン指定に転記しません。CloudShell の [接続手順](../../../../ha-infra/terraform/README.md) では、同じ CPU 向けに検査したイメージから mysql クライアントを起動します。
 
 ## エラー時の確認と復旧
 
 | 症状 | 確認と対処 |
 | --- | --- |
 | release 25 を扱えない、Flyway Plugin が起動しない | `mvn -v` の Java home と Maven の版、IDE の実行構成を確認し、JDK と Maven の PATH を修正します。 |
+| Java テストは成功しても JaCoCo の値が急落する | テスト中に IDE や他のビルドが `target/classes` を更新していないか確認し、出力先を分けて `bash ha-tools/scripts/verification/java.sh --all` を再実行します。 |
+| Testcontainers が MySQL を取得できない | [Docker の再ビルド](#docker-の再ビルド) を参照し、テストと同じデーモンで `docker image inspect mysql:9.7.4.1-work3g.1 --format "{{.Id}}"` が成功することを確認します。 |
 | pip が依存を解決できない | 対象 venv の `python -V` と `python -m pip -V` を確認し、正しい Python から別名の venv を作ります。 |
 | EBADENGINE、npm ci の不一致、ネイティブモジュールの読込失敗 | PATH と npm の版、作業 OS を確認します。同じコミットの宣言・ロック・設定を揃えて再導入します。 |
 | Playwright の実行ファイルが見つからない | テストと同じ OS・ユーザーで、対象パッケージのブラウザーを再取得します。 |

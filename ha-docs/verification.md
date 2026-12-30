@@ -8,7 +8,7 @@
 
 [採用版と管理元](../ARCHITECTURE.md#技術スタック)・[Windows 11 と WSL2 の移行手順](content/04_plans/1439/migration.md)を確認する。以下は WSL2 の Bash でリポジトリルートから実行し、ツール・仮想環境・node_modules を実行側の OS に揃える。Dashboard の npm 依存は Maven が導入する。Python、管理 UI、HA Docs の依存は事前に導入する。
 
-- **Java** は JDK 25、[Maven 3.10.3](../ha-pom/README.md#ビルド環境)、UTF-8 ロケールを用意する。Dashboard と管理 API の認証テストは通常の CI 対象にも含まれる。Docker デーモンと Testcontainers から利用できる MySQL イメージが必要。
+- **Java** は JDK 25、[Maven 3.10.3](../ha-pom/README.md#ビルド環境)、UTF-8 ロケールを用意する。Dashboard と管理 API の認証テストは通常の CI 対象にも含まれる。Docker デーモンが必要。全件・Dashboard・管理 API の `java.sh` は [開発・試験用 MySQL](../Dockerfile.mysql) を自動ビルドする。直接 Maven、IDE、Playwright から専用 DB のテストを実行する場合は初回と定義変更時にルートで `docker build --pull -f Dockerfile.mysql -t mysql:9.7.4.1-work3g.1 .` を実行する。Testcontainers と同じ Docker デーモンにローカルタグを作る。
 - **Dashboard を含む Java 検証** は Node.js 26.15.1、npm 12.2.3 と npm レジストリへの接続を用意する。実行前に [資材の変更監視](../ha-dashboard/README.md#フロントエンドの開発) を終了する。`clean verify` が出力先と依存ディレクトリを作り直す。
 - **Python** は Track 用に 3.14.11、計算 API 用に 3.15.3 の新規仮想環境を用意する。以下は Bash でリポジトリルートから実行する例。Track は `APP_ENV=local` で実行する。既定のログ先に書けない場合は `DJANGO_LOG_DIR` に書き込み可能な絶対パスを指定する。
 - **管理 UI と HA Docs** は Node.js 26.15.1 と npm 12.2.3 を使う。Node.js 同梱の npm とは版が異なるため、実行前に `node -v` と `npm -v` を確認する。依存を初回導入またはロックファイルと同期するときは下記の `npm ci` を実行する。
@@ -102,6 +102,7 @@ Dashboard 単体の確認は `bash ha-tools/scripts/verification/java.sh ha-dash
 | Track・計算 API | 各 venv で `bash "$v/audit-python.sh" ha_track`、`bash "$v/audit-python.sh" ha-calc-api` | Track は Python 3.14.11 で本番・開発用、計算 API は 3.15.3 で開発用を確認。対象ごとに JSON・XML を出力する |
 | DB ツール・API テスト | 3.15.3 の venv で `bash "$v/audit-python.sh" tools` | 各ディレクトリの requirements を個別に解決 |
 | Terraform・計算 API テンプレート | `python3 "$v/security.py" iac` | Trivy config で 2 基盤の .tf と CloudFormation を検査。ローカルの tfvars・state は渡さない |
+| 開発・試験用 MySQL | `python3 "$v/security.py" image mysql:9.7.4.1-work3g.1` | `docker build --pull --platform linux/amd64 -f Dockerfile.mysql -t mysql:9.7.4.1-work3g.1 .` で検査対象を作る。公式ベースと区別する |
 | Dockerfile とイメージ内の依存 | `python3 "$v/security.py" image "$IMAGE"` | 変更した Dockerfile を CD と同じ `docker build --pull --platform linux/amd64` でビルドし、そのローカルタグを IMAGE に設定。Batch と Dashboard は Compose 用の `--target development` も別タグでビルドし、両方を [Trivy image](https://trivy.dev/docs/latest/target/container_image/) で検査 |
 
 [pip-audit](https://github.com/pypa/pip-audit) は一時 venv からモジュールごとに別プロセスで実行する。間接依存を解決し、検査をスキップしたパッケージがあれば失敗する。検出した GHSA または CVE の ID を [GitHub Advisory Database](https://docs.github.com/en/rest/security-advisories/global-advisories) と照合する。公開情報に該当なし、照合可能な ID なし、判定不能は不明とする。パッケージ名・版を公開レジストリへ送信するため、非公開依存を追加する際は送信先を見直す。

@@ -6,14 +6,14 @@
 
 ## 既存環境の更新
 
-[移行手順](../../ha-docs/content/04_plans/1439/migration.md) で Windows と WSL2 のツールを確認し、[採用タグ](../../ARCHITECTURE.md#技術スタック) と [MySQL の検査結果](../../ha-docs/content/04_plans/1439/infra.md#mysql-の同梱物) を照合します。既存 DB に接続せずイメージだけを再ビルドする場合は、以下の接続設定を準備してから WSL2 の Bash で実行します。
+[移行手順](../../ha-docs/content/04_plans/1439/migration.md) で Windows と WSL2 のツールを確認し、[採用タグ](../../ARCHITECTURE.md#技術スタック) と [MySQL の検査結果](../../ha-docs/content/04_plans/1439/result.md#開発試験用-mysql) を照合します。既存 DB に接続せずイメージだけを再ビルドする場合は、以下の接続設定を準備してから WSL2 の Bash で実行します。
 
 ```bash
 docker compose --project-directory . -f ha-tools/docker/docker-compose.yml config --quiet
-docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build --pull ha-batch ha-api ha-dashboard ha-root-api ha-root-front ha-track
+docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build --pull mysql ha-batch ha-api ha-dashboard ha-root-api ha-root-front ha-track
 ```
 
-MySQL はイメージを直接取得するサービスです。上記のビルドでは更新されません。既存ボリュームを使う場合はバックアップ・復旧手順を確認し、DB の更新を承認後の別作業に分けます。
+MySQL は [Dockerfile.mysql](../../Dockerfile.mysql) から作成します。初回はビルドしてから起動してください。専用 DB のテストだけを行う場合は、ルートで `docker build --pull -f Dockerfile.mysql -t mysql:9.7.4.1-work3g.1 .` を実行します。既存ボリュームを使う場合はバックアップ・復旧手順を確認し、DB の更新を承認後の別作業に分けます。
 
 ## WSL2での起動
 
@@ -102,7 +102,7 @@ docker compose --project-directory . -f ha-tools/docker/docker-compose.yml \
 
 ```bash
 # WSL2で実行。ha-batchのビルドとローカルMySQLの起動
-docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build --pull ha-batch
+docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build --pull mysql ha-batch
 docker compose --project-directory . -f ha-tools/docker/docker-compose.yml up -d --wait mysql
 docker compose --project-directory . -f ha-tools/docker/docker-compose.yml \
   run --rm --no-deps --entrypoint bash ha-batch
@@ -135,7 +135,7 @@ WSL2上でNode.jsとnpmを使い、`ha-docs` で `npm ci`、`npm run dev` の順
 
 ## Docker / MySQL
 
-Compose と Testcontainers は MySQL 9.7 LTS の修正版 `mysql:9.7.4.1` に固定します。RDS の `db_engine_version` は `9.7.4` です。対応する [RDS パッチ 9.7.4.R3](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/MySQL.Concepts.VersionMgmt.html) の適用状況は環境ごとに確認してください。
+Compose と Testcontainers は MySQL 9.7 LTS の公式イメージ `mysql:9.7.4.1` を基に、不要な MySQL Shell を除き、OS パッケージと gosu を更新した `mysql:9.7.4.1-work3g.1` を共用します。クライアントの mysql と mysqladmin は利用できます。RDS の `db_engine_version` は `9.7.4` です。対応する [RDS パッチ 9.7.4.R3](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/MySQL.Concepts.VersionMgmt.html) の適用状況は環境ごとに確認してください。
 
 既存ボリュームの更新前にバックアップと復元方法を確認してください。8.4系のデータを使用している場合は、バックアップとアップグレード互換性の確認を先に行ってください。9.7系のデータを8.4系のサーバーで開くことはできません。
 
