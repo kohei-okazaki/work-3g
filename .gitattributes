@@ -6,7 +6,9 @@
 
 # Windows command scripts
 /ha-api/**/*.cmd text eol=crlf
+/ha-batch/**/*.cmd text eol=crlf
 /ha-dashboard/**/*.cmd text eol=crlf
+/ha-root-api/**/*.cmd text eol=crlf
 
 # Windows batch scripts
 /ha-batch/**/*.bat text eol=crlf

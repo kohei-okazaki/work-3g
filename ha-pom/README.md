@@ -7,9 +7,14 @@
 
 ArchUnit は親 POM のテスト用依存で、各モジュールの `*ArchitectureTest` を既存の JUnit と同じ Maven フェーズで実行する。[全件検証と結果の確認](../ha-docs/verification.md) を参照する。
 
-## サーバサイド言語
-Java 25
+## ビルド環境
+
+JDK 25 と Maven 3.10.3 を使用する。手動実行用の Flyway Maven Plugin 13.15.0 には Maven 3.10.1 以上が必要。検証スクリプトは PATH の `mvn` を使うため、リポジトリルートで `mvn -v` を確認する。
+
+API・Dashboard・Batch・管理 API の Maven Wrapper 3.4.0 は初回に Maven 3.10.3 を取得し、SHA-512 を照合する。各アプリのディレクトリで Bash は `bash mvnw -v`、Windows は `.\mvnw.cmd -v` を使う。ルートから一括ビルドする場合は `bash ha-api/mvnw -f ha-pom/pom.xml clean verify -P local,ci-quality '-Dgroups=!integration'` でも実行できる。Dashboard の npm 監査を含む標準手順は[品質検証](../ha-docs/verification.md)を参照する。
 
 ## MyBatis の依存管理
 
-Spring 関連の依存は Spring Boot の BOM で管理する。MyBatis は管理対象外のため、[親 POM](pom.xml) では MyBatis Spring Boot Starter だけを宣言し、MyBatis 本体と MyBatis-Spring は Starter の推移的依存で取得する。更新時は `mybatis-spring-boot-starter-version` を変更し、[依存ツリーの比較手順](../ha-docs/content/04_plans/1343/plan.md) で解決結果を確認する。
+Spring Boot と AWS SDK の BOM を[親 POM](pom.xml)で取り込む。両 BOM の管理外である MyBatis は Starter 4.1.0 から取得し、MyBatis-Spring も Starter に従う。Starter が要求する本体 3.5.19 には[修正前の OGNL](https://github.com/advisories/GHSA-crwc-vw2r-qr6m) が同梱されるため、`dependencyManagement` で本体を 3.5.20 に揃える。
+
+Starter 更新時は[依存ツリー](../ha-docs/content/04_plans/1343/plan.md)と MyBatis JAR 内の `META-INF/maven/ognl/ognl/pom.properties` を確認する。修正版を取り込んだ Starter で[専用 MySQL のテスト](../ha-db/coverage.md#実行方法)が通れば、本体の個別指定を外す。

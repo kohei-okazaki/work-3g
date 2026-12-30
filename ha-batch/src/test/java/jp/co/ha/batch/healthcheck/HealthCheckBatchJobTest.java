@@ -348,7 +348,7 @@ public class HealthCheckBatchJobTest {
             context.put(appResultInvalid ? KEY_APP_API_FAILED : KEY_ROOT_API_FAILED,
                     "false");
         }
-        var step = new StepExecution(HEALTH_CHECK_RESULT_STEP_NAME, execution);
+        var step = new StepExecution(0L, HEALTH_CHECK_RESULT_STEP_NAME, execution);
         var chunk = new ChunkContext(new StepContext(step));
 
         BusinessException failure = assertThrows(BusinessException.class,

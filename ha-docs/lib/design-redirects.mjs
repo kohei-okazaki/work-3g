@@ -43,6 +43,12 @@ const groups = [
     },
   },
   {
+    base: "/docs/design/03_batch", folder: "03_batch",
+    details: {
+      "設計書_3.11.栄養情報JobSet/": "3.12",
+    },
+  },
+  {
     base: "/calc_api", folder: "04_calcapi", list: "interface",
     details: {
       "basic": "4.2",
@@ -96,8 +102,10 @@ export function designRedirects(pages) {
 
   const redirects = new Map();
   for (const { base, folder, list, details } of groups) {
-    redirects.set(base, designSection(folder));
-    redirects.set(base + "/" + list, designSection(folder));
+    if (list) {
+      redirects.set(base, designSection(folder));
+      redirects.set(base + "/" + list, designSection(folder));
+    }
     for (const [path, ref] of Object.entries(details)) {
       const [number, anchor] = ref.split("#");
       const target = targets.get(folder + "/" + number);

@@ -18,9 +18,6 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import com.networknt.schema.InputFormat;
 import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
@@ -35,6 +32,10 @@ import jp.co.ha.db.dto.RecentApiError;
 import jp.co.ha.db.dto.RecentInquiry;
 import jp.co.ha.db.dto.RecentJobExecution;
 import jp.co.ha.root.contents.top.service.TopApiService;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
 /**
  * 運用概要の新旧 API の MVC 応答を管理 API の OpenAPI 3.1 定義に照合する。
@@ -107,11 +108,11 @@ public class TopOpenApiIntegrationTest {
         var definition = openApi.path("paths").path(path).path("get").path("responses")
                 .path(Integer.toString(expectedStatus));
         if (definition.has("$ref")) {
-            definition = openApi.at(definition.get("$ref").asText().substring(1));
+            definition = openApi.at(definition.get("$ref").asString().substring(1));
         }
         var schema = definition.path("content").path("application/json").path("schema");
         assertTrue(schema.isObject(), () -> "レスポンス定義なし " + path);
-        ObjectNode root = schema.deepCopy();
+        ObjectNode root = schema.asObject().deepCopy();
         root.set("components", openApi.path("components"));
         var registry = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12);
         var errors = registry.getSchema(root).validate(response.getContentAsString(), InputFormat.JSON);

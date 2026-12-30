@@ -1,6 +1,6 @@
 # #1374 食品マスタの分析連携の受入条件
 
-[Issue](https://github.com/kohei-okazaki/work-3g/issues/1374) ・ [BATCH-FR-014 と AC-24](../../01_requirements/03_batch/要件定義書.md) ・ [JobSet](../../03_design/03_batch/設計書_3.11.栄養情報JobSet.md)
+[Issue](https://github.com/kohei-okazaki/work-3g/issues/1374) ・ [BATCH-FR-014 と AC-24](../../01_requirements/03_batch/要件定義書.md) ・ [現行の日次連携](../../03_design/03_batch/設計書_3.5.日次データ分析連携JobSet.md)
 
 手動配置から新規公開した食品成分表の連携までを自動化する。日次・月次の対象と集計、画面、個人の記録、AWS への反映は対象外。
 

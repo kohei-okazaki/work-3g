@@ -47,6 +47,40 @@ public class AlbRequestFilterTest {
     }
 
     /**
+     * 内部ポートと死活監視では両形式の転送ヘッダーを除去し、接続情報を変更しない。
+     *
+     * @param port
+     *     受信ポート
+     * @param path
+     *     要求パス
+     * @throws Exception
+     *     フィルターの実行に失敗した場合
+     */
+    @ParameterizedTest
+    @CsvSource({ "80,/login", "8081,/healthz" })
+    void removesForwardedHeadersWithoutTrustingInternalRequests(int port, String path) throws Exception {
+        var request = albRequest();
+        request.setLocalPort(port);
+        request.setRequestURI(path);
+        request.addHeader("Forwarded", "proto=https");
+        request.addHeader("X-Forwarded-Prefix", "/public");
+        var chain = new MockFilterChain();
+        var portFilter = new AlbRequestFilter(HOST, new String[] { "10.0.1.0/24" }, 8081, "/healthz");
+        portFilter.doFilter(request, new MockHttpServletResponse(), chain);
+
+        var result = (HttpServletRequest) chain.getRequest();
+        assertFalse(AlbRequestFilter.isTrustedHttps(result));
+        assertEquals("http", result.getScheme());
+        assertEquals(request.getRemoteAddr(), result.getRemoteAddr());
+        assertEquals(path, result.getRequestURI());
+        assertNull(result.getHeader("Forwarded"));
+        assertNull(result.getHeader("X-Forwarded-For"));
+        assertNull(result.getHeader("X-Forwarded-Proto"));
+        assertNull(result.getHeader("X-Forwarded-Port"));
+        assertNull(result.getHeader("X-Forwarded-Prefix"));
+    }
+
+    /**
      * 信頼外のヘッダーと接続元をリダイレクトせず拒否する。
      *
      * @param name

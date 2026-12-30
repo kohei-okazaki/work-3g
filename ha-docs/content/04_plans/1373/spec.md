@@ -1,6 +1,6 @@
 # #1373 食品成分表の自動取込の受入条件
 
-[Issue](https://github.com/kohei-okazaki/work-3g/issues/1373) ・ [BATCH-FR-013](../../01_requirements/03_batch/要件定義書.md) ・ [JobSet](../../03_design/03_batch/設計書_3.11.栄養情報JobSet.md)
+[Issue](https://github.com/kohei-okazaki/work-3g/issues/1373) ・ [BATCH-FR-013](../../01_requirements/03_batch/要件定義書.md) ・ [現行の取込](../../03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md)
 
 運用担当者が取得した本表第2章を dev の共用 S3 に置くと、[#1372 の取込](../1372/spec.md)を起動する。公式サイトの巡回、専用画面、分析出力、AWS への反映は対象外。
 

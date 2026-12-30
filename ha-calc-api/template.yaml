@@ -19,9 +19,9 @@ Parameters:
     Default: breathing_capacity
   FunctionRuntime:
     Type: String
-    Default: python3.14
+    Default: python3.15
     AllowedValues:
-      - python3.14
+      - python3.15
   FunctionTimeout:
     Type: Number
     Default: 10

@@ -15,6 +15,7 @@
 | 業務用語・クラス・変数・定数・パスの命名 | [業務用語と命名規約](.agents/guidelines/glossary.md) |
 | Java 実装（Spring を含む） | [Java](.agents/guidelines/java.md) |
 | Spring・Java の DI・Service 実装 | [Java](.agents/guidelines/java.md) と [Spring](.agents/guidelines/spring.md) |
+| バッチ・JobSet・バッチ起動シェルの設計および実装 | [バッチ](.agents/guidelines/batch.md) |
 | Python・Django・DRF・Python 製 Lambda 実装 | [Python](.agents/guidelines/python.md) |
 | Vue.js・Nuxt 実装 | [Vue](.agents/guidelines/vue.md) |
 | Dashboard・管理画面の追加、表示変更、削除 | [画面キャプチャと設計書の更新](ha-docs/README.md#画面キャプチャの自動取得) |

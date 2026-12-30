@@ -15,6 +15,18 @@ API GatewayとPythonのLambdaで構成し、実装・CloudFormation定義・ビ�
 - `buildspec.yml`: CodeBuildで `aws cloudformation package` と `aws cloudformation deploy` を実行するビルド仕様。
 - `build.sh`: CloudShellやローカルシェルから同じデプロイを実行するための補助スクリプト。
 
+## ランタイムとテスト
+
+3関数は [Lambda の Python 3.15](https://docs.aws.amazon.com/lambda/latest/dg/lambda-python.html) を使用します。既存スタックの更新時に旧ランタイムが引き継がれないように、`build.sh` と `buildspec.yml` は [deploy のパラメーター](https://docs.aws.amazon.com/cli/latest/reference/cloudformation/deploy.html)に `FunctionRuntime=python3.15` を指定します。
+
+ローカルでは Python 3.15 系の仮想環境を有効にし、リポジトリルートで次を実行します。テストは3つのハンドラーを直接呼び出します。
+
+```bash
+python -m pip install -r ha-calc-api/requirements-dev.txt
+python -m pip check
+bash ha-tools/scripts/verification/python.sh ha-calc-api
+```
+
 ## CodeBuildの設定
 
 CodeBuildプロジェクトはAWSコンソールまたはAWS CLIから手動で作成します。

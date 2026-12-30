@@ -24,7 +24,7 @@ test("生成する各記事を検索と直接アクセスで同じ Markdown 原�
     ["機能一覧", "/docs/design/機能一覧/", "03_design/機能一覧.md"],
   ];
   assert.deepEqual(nuxt.prerender.routes, [...contentPages.map(page => page.to), ...Object.keys(nuxt.routeRules), "/docs-navigation.json", "/docs-search.bin"]);
-  assert.equal(new Set(nuxt.prerender.routes).size, contentPages.length + 65 + 2);
+  assert.equal(new Set(nuxt.prerender.routes).size, contentPages.length + 66 + 2);
   for (const [alias, { redirect }] of Object.entries(nuxt.routeRules)) {
     const target = decodeURI(redirect.split("#")[0]);
     assert.ok(contentPages.find(page => page.to === target)?.aliases?.includes(alias), alias);

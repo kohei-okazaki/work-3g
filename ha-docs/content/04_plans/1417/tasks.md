@@ -13,7 +13,7 @@
 - Java の全モジュールで通常テスト1,337件（失敗・スキップ0）。Spring Boot 4.2.0、Spring Batch 6.1.0、MyBatis 3.5.19、Flyway 12.11.0。既存のビルド成果物から分離した作業コピーを使用した。日次ジョブのメソッド順と試験用 S3 フィールド名の指摘をコードで修正し、バッチと依存先を再検査した。
 - [MySQL 結合試験](../../../../ha-batch/src/test/java/jp/co/ha/batch/nutrition/NutritionImportMySqlTest.java) と関連モジュールの integration 計45件。専用 MySQL 9.7.4 で Flyway V1.0.16、同一原本の再登録、廃止食品、取込中と公開直前の障害、旧版復旧、過去の食事の保存値、転送中の公開先切替・並行出力を確認した。[食事の結合試験](../../../../ha-business/src/test/java/jp/co/ha/business/component/MealMySqlTest.java) では公開後の重量変更と、よく利用する食品の登録・参照も検証した。日次5ジョブは外部送信を模擬し、未更新日に先行4ファイル、食品4ファイルの順で出力された。
 - [原本検算と JAR 試験](../../../../ha-batch/README.md#食品成分表の検算) と [食品 API の結合試験](../../../../ha-api/src/test/java/jp/co/ha/api/food/controller/NutritionWorkflowIT.java) 計3件。承認原本を2回投入し、各版で18分類、2,538食品、53成分、134,514明細を確認した。未配置でも現行版を保持し、別起動の出力を Python で読めた。同日再公開後に食品詳細とよく利用する食品が新版を参照すること、食事は保存時の版で重量を変更できること、本人以外の操作が拒否されることを確認した。
-- WSL でシェルの構文と [起動試験](../../../../ha-batch/src/test/shell/test_nutrition_jobset.py) 6件、[分析読取](../../../../ha-infra/terraform/02_analytics/test_nutrition.py) 10件。Compose 設定を検証し、一時的な上書き設定で配布 JAR と試験用プロファイルをマウントして原本試験を再実行した。既存の開発 DB と AWS には接続していない。
+- WSL でシェルの構文と [起動試験](../../../../ha-batch/src/test/shell/test_nutrition_batch.py) 6件、[分析読取](../../../../ha-infra/terraform/02_analytics/test_nutrition.py) 10件。Compose 設定を検証し、一時的な上書き設定で配布 JAR と試験用プロファイルをマウントして原本試験を再実行した。既存の開発 DB と AWS には接続していない。
 - Terraform 1.17.3、AWS Provider 6.75.0 で 01_applications・02_analytics の fmt、validate、TFLint、01_applications のモック69件と [起動引数・権限検査](../../../../ha-infra/terraform/01_applications/modules/tests/nutrition.mjs) を実施。取込と日次を分け、取込ロールの出力許可を解除した。定時起動の無効・有効・停止、対象日の引渡し、食品キーの書込条件と障害監視を確認した。
 - Ruff の検査と書式確認、HA Docs のテスト60件、静的サイトの生成および生成物のテスト6件を実施した。
 
