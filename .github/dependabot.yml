@@ -5,6 +5,7 @@ updates:
       - /ha-root-front
       - /ha-docs
       - /ha-dashboard
+    open-pull-requests-limit: 0
     schedule:
       interval: weekly
 
@@ -14,20 +15,24 @@ updates:
       - /ha-calc-api
       - /ha-tools/db
       - /ha-tools/ha-api-test
+    open-pull-requests-limit: 0
     schedule:
       interval: weekly
 
   - package-ecosystem: docker
     directory: /
+    open-pull-requests-limit: 0
     schedule:
       interval: weekly
 
   - package-ecosystem: docker-compose
     directory: /ha-tools/docker
+    open-pull-requests-limit: 0
     schedule:
       interval: weekly
 
   - package-ecosystem: github-actions
     directory: /
+    open-pull-requests-limit: 0
     schedule:
       interval: weekly
