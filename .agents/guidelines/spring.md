@@ -2,6 +2,7 @@
 
 ## 基本方針
 
+- [親 POM](../../ha-pom/pom.xml) の Spring Boot BOM、AWS BOM、個別の管理指定を実効 POM と照合する。Spring Framework・Security・Batch の API は Boot が解決した各版を基準とし、契約テストの JSON・YAML は既存の Jackson 3 の型に揃える。
 - DIはコンストラクタインジェクションを使用する。
 - DI対象のフィールドは原則として `private final` とし、ローワーキャメルケースで命名する。
 - 本規約に反しない範囲で、既存の Controller、Service、Mapper/Repository、DTO 等の命名・例外処理を踏襲する。

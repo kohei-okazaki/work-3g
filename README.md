@@ -10,9 +10,11 @@
 
 ## 02_環境構築手順
 
-ローカル開発にはWSL2とDocker Composeを使用します。WSL2のシェルを開き、リポジトリのルートからビルドと起動を行います。初期設定、Mavenビルド、Flywayの手動操作、バッチの入力ファイル配置は [ローカル開発手順](ha-tools/docker/README.md) を参照してください。
+Windows 11 と WSL2（Ubuntu）で開発します。最初に [採用バージョンと管理元](ARCHITECTURE.md#技術スタック) を確認してください。
 
-ドキュメントサイトの起動・静的ファイル生成にはWSL2上のNode.jsとnpmを使用します。[ha-docsの手順](ha-docs/README.md#build-setup)
+1. [開発環境の移行手順](ha-docs/content/04_plans/1439/migration.md) に沿って、作業する OS ごとに JDK・Maven、Python、Node.js・npm を準備します。Eclipse と VS Code の設定、既存環境の戻し方も記載しています。
+2. [ローカル開発手順](ha-tools/docker/README.md) で Docker Desktop の WSL 連携と接続設定を確認します。既存 DB を使う場合はイメージの再ビルドとサービス起動を分けてください。
+3. [品質検証](ha-docs/verification.md) から対象モジュールのビルド・テスト・監査を選びます。ドキュメントサイトは [HA Docs の起動と静的生成](ha-docs/README.md#build-setup) を参照してください。
 
 ## 03_Project構成
 ### ha-api  

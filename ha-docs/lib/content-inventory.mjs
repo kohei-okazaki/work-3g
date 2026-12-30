@@ -1,14 +1,33 @@
 import { lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { marked } from "marked";
 import { articleUrl, contentEntries, contentSections } from "./navigation.mjs";
 import { assertPublishable } from "./publication.mjs";
 
 export const docsRoot = fileURLToPath(new URL("../", import.meta.url));
 
+// Wiki に渡すのは技術スタック表の名称と採用版だけ。設計本文や管理元のリンクは含めない。
+export function technologyVersions() {
+  const file = "ARCHITECTURE.md";
+  const markdown = readFileSync(join(docsRoot, "..", file), "utf8");
+  const table = marked.lexer(markdown).find(token => token.type === "table"
+    && token.header[1]?.text === "技術・ライブラリ" && token.header[2]?.text === "採用バージョン");
+  if (!table?.rows.length) throw new Error(file + " の技術スタック表がありません");
+  const versions = {};
+  for (const [, name, version] of table.rows) {
+    if (!name.text || !version.text || Object.hasOwn(versions, name.text)) {
+      throw new Error(file + " の技術名の重複または空欄を確認してください");
+    }
+    versions[name.text] = version.text;
+  }
+  assertPublishable(file, JSON.stringify(versions));
+  return versions;
+}
+
 const supported = new Set([
   "java", "python", "py", "js", "javascript", "ts", "typescript", "vue", "html", "css", "sql",
-  "xml", "json", "yaml", "yml", "bash", "sh", "shell", "terraform", "hcl", "markdown", "md", "csv",
+  "xml", "json", "yaml", "yml", "bash", "sh", "shell", "powershell", "terraform", "hcl", "markdown", "md", "csv",
 ]);
 
 export function highlightLanguages(text) {

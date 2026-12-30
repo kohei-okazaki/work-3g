@@ -4,7 +4,7 @@ import type { ModuleOptions as ContentModuleOptions } from "@nuxt/content";
 import type { VuetifyModuleOptions } from "vuetify-nuxt-module";
 import { directory, originalPath, source } from "./lib/navigation.mjs";
 import { designRedirects } from "./lib/design-redirects.mjs";
-import { collectPublication } from "./lib/content-inventory.mjs";
+import { collectPublication, technologyVersions } from "./lib/content-inventory.mjs";
 import { remarkContentLinks } from "./lib/content-links.mjs";
 import { collectDesignImages, stageDesignImages } from "./lib/design-images.mjs";
 import { articleMetadata, prepareArticle } from "./lib/content-metadata.mjs";
@@ -117,6 +117,7 @@ const config: NuxtConfig & { content: typeof contentOptions } = {
     defaults: { nuxtLink: { prefetchOn: { visibility: false, interaction: true } } },
   },
   appConfig: {
+    technologyVersions: technologyVersions(),
     contentPages: contentPages.map(page => {
       // 旧 URL の転送先は自動掲載の記事またはカテゴリの入口。
       const urls = aliases.get(page.to);

@@ -56,6 +56,7 @@ test("静的配信用のリンクは日本語とアンカーを保持し、掲�
     "/docs/design/03_batch/設計書_3.4.AWS SQS取込バッチ/");
   assert.equal(resolve("../04_plans/1391/plan.md"), "/docs/plans/1391/plan/");
   assert.equal(resolve("../04_plans/1391/tasks.md"), source + "ha-docs/content/04_plans/1391/tasks.md");
+  assert.equal(resolve("../04_plans/1439/migration.md"), "/docs/operations/migration/");
   assert.equal(resolve("../../verification.md"), "/docs/operations/verification/");
   assert.equal(resolve("../../food-import.md#障害時の判断"), "/docs/operations/food-import/#障害時の判断");
   assert.equal(resolve("../../pages/"), directory + "ha-docs/pages/");
@@ -107,7 +108,7 @@ test("要件・設計の全原本と個別に許可した計画・検証・運�
     .filter(file => /^(01_requirements|02_basic-design|03_design)\/.*\.md$/.test(file))
     .filter(file => !/^03_design\/(?:.*\/)?images\//i.test(file))
     .filter(file => !file.split("/").some(name => /^[._~]/.test(name) || name.includes(".tmp.")));
-  const expected = [...originals, "04_plans/1391/plan.md", "verification.md", "food-import.md"].sort();
+  const expected = [...originals, "04_plans/1391/plan.md", "04_plans/1439/migration.md", "verification.md", "food-import.md"].sort();
   assert.deepEqual(files.sort(), expected);
   assert.deepEqual(contentPages.map(page => page.file).sort(), expected);
   assert.ok(originals.length >= 93);
@@ -146,6 +147,10 @@ test("追加した各原本は既存検索・日本語 URL と対応し、同名
   assert.equal(search("実装計画")[0].to, "/docs/plans/1391/plan/");
   assert.equal(search("品質検証")[0].to, "/docs/operations/verification/");
   assert.equal(search("食品成分表の更新")[0].to, "/docs/operations/food-import/");
+  assert.equal(search("開発環境の移行手順")[0].to, "/docs/operations/migration/");
+  for (const file of ["plan", "tasks", "java", "python", "frontend", "infra"]) {
+    assert.deepEqual(search(`04_plans/1439/${file}.md`), []);
+  }
   assert.deepEqual(search("04_plans/1379/tasks.md"), []);
   assert.deepEqual(search("04_plans/1391/tasks.md"), []);
 });

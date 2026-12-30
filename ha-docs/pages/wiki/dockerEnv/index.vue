@@ -7,6 +7,7 @@
           <div class="text-body-2">
             WSL2とDocker Composeでローカル開発環境を構築します。
             ローカルのMySQLイメージは <kbd>mysql:9.7.4.1</kbd> です。
+            既存環境は先に <NuxtLink to="/docs/operations/migration/">開発環境の移行手順</NuxtLink> を確認してください。
             起動手順や既存DBを使う際の注意点は
             <a :href="defaultSource + 'ha-tools/docker/README.md'">ローカル開発手順</a>
             を参照してください。
@@ -74,16 +75,13 @@
                 <summary>Java インストール</summary>
                 <p>
                   <a href="https://docs.aws.amazon.com/ja_jp/corretto/latest/corretto-25-ug/downloads-list.html"
-                    target="_blank" rel="noopener noreferrer">Amazon CorrettoのJava25</a>から各PCのOSに合わせ、Java25をインストール
+                    target="_blank" rel="noopener noreferrer">Amazon Corretto 25</a> から OS に合う JDK をインストールします。
                 </p>
                 <p>
-                  コマンドプロンプトまたはターミナルより以下をコマンドを実行する。
+                  コマンドプロンプトまたはターミナルより以下のコマンドを実行する。
                 </p>
-                <kbd>$java -version</kbd>
-                <p>
-                  以下の結果が出力されていればOK。（メジャーバージョンである25系が出力されていればOK）
-                </p>
-                <kbd>openjdk version "25.0.2" 2026-01-20 LTS</kbd>
+                <kbd>java -version</kbd> と <kbd>javac -version</kbd> で JDK 25 を確認します。
+                <p>JAVA_HOME は JDK のルートを指し、その bin を PATH の先頭に追加します。</p>
               </details>
 
               <br />
@@ -91,11 +89,11 @@
               <details>
                 <summary>AWS CLI インストール手順（Windows）</summary>
                 <p>
-                  <a href="https://docs.aws.amazon.com/ja_jp/cli/latest/userguide/install-cliv2-windows.html"
+                  <a href="https://docs.aws.amazon.com/ja_jp/cli/latest/userguide/getting-started-install.html"
                     target="_blank" rel="noopener noreferrer">Windowsの場合</a>よりインストーラをダウンロードする。
                 </p>
                 <p>
-                  ダウンロードしたインストーラ AWSCLI64PY3.msi
+                  ダウンロードした AWS CLI v2 のインストーラー
                   を実行し、「Next」ボタン押下
                 </p>
                 <v-img src="/wiki/win-cli-install1.png" alt="Windows Install手順1" title="Windows Install手順1" />
@@ -112,8 +110,7 @@
                   上記インストールが正常に完了後、コマンドプロンプトより以下のコマンドを実行する。
                 </p>
                 <kbd>aws --version</kbd>
-                <p>以下の結果が出力されていればOK。（バージョンは任意とする）</p>
-                <kbd>aws-cli/2.31.13 Python/3.13.7 Windows/11 exe/AMD64</kbd>
+                <p>aws-cli/2. で始まることを確認します。</p>
               </details>
 
               <br />
@@ -121,7 +118,7 @@
               <details>
                 <summary>AWS CLI インストール手順（Mac）</summary>
                 <p>
-                  <a href="https://docs.aws.amazon.com/ja_jp/cli/latest/userguide/install-cliv2-mac.html"
+                  <a href="https://docs.aws.amazon.com/ja_jp/cli/latest/userguide/getting-started-install.html"
                     target="_blank" rel="noopener noreferrer">Macの場合</a>よりインストーラをダウンロード
                 </p>
                 <p>
@@ -133,12 +130,10 @@
                   ダウンロードした「AWSCLIV2.pkg」をダブルクリックし、インストール手順に従いインストール
                 </p>
                 <p>
-                  上記インストールが正常に完了後、コマンドプロンプトより以下のコマンドを実行
+                  インストール後、ターミナルで以下のコマンドを実行します。
                 </p>
                 <kbd>aws --version</kbd>
-                <p>以下の結果が出力されていればOK（バージョンは任意とする）</p>
-                <kbd>aws-cli/2.0.10 Python/3.7.5 Windows/10
-                  botocore/2.0.0dev14</kbd>
+                <p>aws-cli/2. で始まることを確認します。</p>
               </details>
 
               <br />
@@ -183,81 +178,19 @@
 
               <details>
                 <summary>Java 設定</summary>
-                <p>
-                  Eclipseを開き、以下の操作で 「Java インストール」で設定したJavaを参照するようにする
-                </p>
-                <p>
-                  ウィンドゥ -> 設定 -> Java -> インストール済のJRE -> インストール済のJRE -> 標準VM
-                </p>
-                <v-simple-table>
-                  <thead>
-                    <tr>
-                      <th>項目名</th>
-                      <th>設定値</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>JRE ホーム(J)</td>
-                      <td>
-                        Amazon Correttoを配置したディレクトリ<br />(デフォルトであれば以下のディレクトリになるはず)
-                      </td>
-                    </tr>
-                    <tr>
-                      <td></td>
-                      <td>
-                        <ul>
-                          <li>
-                            <p>
-                              Windowsの場合<br /><kbd>C:\Program Files\Amazon Corretto\jdk25.0.2_10</kbd>
-                            </p>
-                          </li>
-                          <li>
-                            <p>
-                              Macの場合<br /><kbd>/Library/Java/Extensions/JavaVirtualMachines/amazon-corretto-25.jdk/Contents/Home/bin</kbd>
-                            </p>
-                          </li>
-                        </ul>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>JRE 名(N)</td>
-                      <td>Amazon Corretto</td>
-                    </tr>
-                  </tbody>
-                </v-simple-table>
-                <br />
+                <p>Eclipse は「Java → インストール済みの JRE」で JDK のルートを登録し、コンパイラーの準拠レベルを 25 に設定します。</p>
+                <p>VS Code は「Java: Configure Java Runtime」で、作業先の OS の JDK を JavaSE-25 に割り当てます。</p>
               </details>
 
               <br />
 
               <details>
                 <summary>Maven インストール</summary>
-                <p>本アプリはMavenでビルドされているため、Mavenをインストールする必要がある</p>
-                <p><a
-                    href="https://maven.apache.org/download.cgi#:~:text=Binary%20zip%20archive-,apache%2Dmaven%2D3.9.11%2Dbin.zip,-apache%2Dmaven%2D3.9.11"
-                    target="_blank" rel="noopener noreferrer">こちら</a>から「apache-maven-3.9.11-bin.zip」をインストール</p>
-                <p>インストールはウィザードに基本任せてOK</p>
-                <p>インストール完了後、環境変数にMavenのbinディレクトリを追加</p>
-                <v-simple-table>
-                  <thead>
-                    <tr>
-                      <th>OS</th>
-                      <th>追加するパス</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>Windows</td>
-                      <td><kbd>C:\Program Files\apache-maven-3.9.11\bin</kbd></td>
-                    </tr>
-                    <tr>
-                      <td>Mac</td>
-                      <td><kbd>/usr/local/apache-maven/apache-maven-3.9.11/bin</kbd></td>
-                    </tr>
-                  </tbody>
-                </v-simple-table>
-                <br />
+                <p>
+                  <a :href="defaultSource + 'ha-pom/README.md#ビルド環境'">親 POM の手順</a>に従って
+                  Maven 3.10.3 の bin を PATH に追加し、<kbd>mvn -v</kbd> で Maven と JDK の版を確認します。
+                  検証スクリプトと Dashboard の E2E は PATH の mvn を使います。
+                </p>
               </details>
 
             </v-expansion-panel-content>
@@ -275,7 +208,9 @@
                 <summary>Python インストール</summary>
                 <p>
                   <a href="https://www.python.org/downloads/windows/" target="_blank"
-                    rel="noopener noreferrer">ここ</a>の画面下部から各OSに合わせてインストーラをダウンロード
+                    rel="noopener noreferrer">Python 公式サイト</a>から Track 用の 3.14.11 と計算 API・ツール用の 3.15.3 を導入し、
+                  <NuxtLink to="/docs/operations/migration/">モジュール別の仮想環境</NuxtLink>を作成します。
+                  計算 API の Lambda は python3.15 を使用します。
                 </p>
               </details>
             </v-expansion-panel-content>
@@ -292,9 +227,8 @@
             <v-expansion-panel-content class="text-body-2">
               <v-alert type="error" variant="tonal" border="start">
                 <div class="text-body-2">
-                  ドキュメントサイトの起動・静的生成にはWSL2上のNode.jsとnpmを使う。管理者画面のフロントはComposeで起動する。<br />
-                  健康情報計算APIはha-calc-apiのPython 3.14 LambdaをAPI
-                  Gateway経由で呼び出す。配置・デプロイ手順は<kbd>ha-calc-api/README.md</kbd>を参照。
+                  ドキュメントサイトの起動・静的生成にはWSL2上のNode.js と npm を使います。管理者画面のフロントは Compose で起動します。<br />
+                  Dashboard と管理画面、HA Docs はそれぞれのロックから依存を導入します。
                 </div>
               </v-alert>
               <details>
@@ -380,7 +314,7 @@
                 <summary>IDEダウンロード</summary>
                 <p>
                   <a href="https://willbrains.jp/" target="_blank"
-                    rel="noopener noreferrer">ここ</a>から任意のバージョンのEclipseをダウンロード
+                    rel="noopener noreferrer">ここ</a>からJava 25 対応の JDT と m2e を含む Eclipse をダウンロード
                 </p>
                 <p>
                   任意のパスで上記のダウンロードしたzipを解凍
@@ -607,23 +541,6 @@ export default {
   data: function () {
     return {
       defaultSource, repository,
-      mysqlDbTools: [
-        {
-          type: "データベース",
-          name: "MySQL",
-          version: "8.4.8",
-        },
-        {
-          type: "DBマイグレーション",
-          name: "Flyway",
-          version: "11.15.0",
-        },
-        {
-          type: "ORM",
-          name: "MyBatis",
-          version: "3.5.19",
-        },
-      ],
     };
   },
 };

@@ -1,5 +1,7 @@
 # Javaコーディング規約
 
+[親 POM](../../ha-pom/pom.xml) の `java-version` と Compiler Plugin の `release` に JDK を合わせる。検証前に [ビルド環境](../../ha-pom/README.md#ビルド環境) で Wrapper と PATH の `mvn -v` の両方を確認する。検証スクリプトと Dashboard の E2E は PATH の Maven を使う。
+
 ### import文のルール
 
 - 原則としてワイルドカード（`*`）を使用したimportは禁止する。

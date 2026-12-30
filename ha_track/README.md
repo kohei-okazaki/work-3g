@@ -27,7 +27,7 @@ dev では Batch から [Cloud Map 経由](../ha-infra/terraform/REFERENCE.md#cl
 - 文字コード：UTF-8。正常時は件数、保存失敗時は明細位置と例外の型だけを記録する。
 
 ## 必要
-- Python 3.14.11（Docker、Alpine Linux 3.25）、Python 3.14 系（CI）
+- Python 3.14.11（Docker は Alpine Linux 3.25、[CI](../ha-infra/ci/buildspec-python-ci.yml) は専用 venv）
 - Django 5.2 LTS（2028年4月までサポート）
 
 Python は Django 5.2 LTS が公式に対応する最新の 3.14 系を使用する。
@@ -44,17 +44,18 @@ Python、Django REST framework、boto3、Gunicorn、Ruff には LTS の区分が
 - [Ruff](https://pypi.org/project/ruff/)
 
 ## package install
-ローカル開発では Python 3.14 系の仮想環境で以下を実行する。
+[専用の仮想環境](../ha-docs/content/04_plans/1439/migration.md)を有効にし、`ha_track` で以下を実行する。
 
 ```sh
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+python -m pip check
 ```
 
 Docker では [Dockerfile](../Dockerfile.ha-track) で依存を導入して整合性を確認し、実行イメージから pip と ensurepip を取り除く。依存の変更時はイメージを再ビルドし、[脆弱性検査](../ha-docs/verification.md#脆弱性検査)を実行する。Alpine は musl を使うため、ネイティブライブラリの追加時はコンテナでも動作を確認する。コンテナ内のシェルには `sh` を使う。
 
 ## ローカルでの静的解析・テスト
 
-Python 3.14系の仮想環境を有効にし、リポジトリルートから実行する。
+Python 3.14.11 の仮想環境を有効にし、リポジトリルートから実行する。
 
 ```sh
 cd ha_track

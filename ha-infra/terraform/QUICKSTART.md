@@ -2,6 +2,8 @@
 
 ## 1. 事前準備
 
+- 開発端末の更新だけなら [ローカルでの再初期化と検証](README.md#反映前のチェック) までで完了。以下は AWS 環境を操作するときの手順。
+
 - [公開設定の検査結果と配布保留の解除](../../ha-docs/content/04_plans/1293/security.md#機械検査とリリース条件)を確認 → 作業承認後に開始。
 - [AWS](https://console.aws.amazon.com/) にサインイン → dev のアカウント → **東京（ap-northeast-1）** を選択。
 - Web アプリの ECS 再配布だけなら [5. アプリ配布](#5-アプリ配布codepipeline) へ。

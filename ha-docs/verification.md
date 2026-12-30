@@ -6,15 +6,17 @@
 
 ## 準備
 
-Windows 11 では WSL2 の Bash を使う。リポジトリルートで実行し、ツール・仮想環境・node_modules を実行側の OS に揃える。Dashboard の npm 依存は Maven が導入する。Python、管理 UI、HA Docs の依存は事前に導入する。
+[採用版と管理元](../ARCHITECTURE.md#技術スタック)・[Windows 11 と WSL2 の移行手順](content/04_plans/1439/migration.md)を確認する。以下は WSL2 の Bash でリポジトリルートから実行し、ツール・仮想環境・node_modules を実行側の OS に揃える。Dashboard の npm 依存は Maven が導入する。Python、管理 UI、HA Docs の依存は事前に導入する。
 
 - **Java** は JDK 25、[Maven 3.10.3](../ha-pom/README.md#ビルド環境)、UTF-8 ロケールを用意する。Dashboard と管理 API の認証テストは通常の CI 対象にも含まれる。Docker デーモンと Testcontainers から利用できる MySQL イメージが必要。
 - **Dashboard を含む Java 検証** は Node.js 26.15.1、npm 12.2.3 と npm レジストリへの接続を用意する。実行前に [資材の変更監視](../ha-dashboard/README.md#フロントエンドの開発) を終了する。`clean verify` が出力先と依存ディレクトリを作り直す。
-- **Python** は Track 用に 3.14、計算 API 用に 3.15 の仮想環境を用意する。以下は Bash でリポジトリルートから実行する例。Track は `APP_ENV=local` で実行する。既定のログ先に書けない場合は `DJANGO_LOG_DIR` に書き込み可能な絶対パスを指定する。
+- **Python** は Track 用に 3.14.11、計算 API 用に 3.15.3 の新規仮想環境を用意する。以下は Bash でリポジトリルートから実行する例。Track は `APP_ENV=local` で実行する。既定のログ先に書けない場合は `DJANGO_LOG_DIR` に書き込み可能な絶対パスを指定する。
 - **管理 UI と HA Docs** は Node.js 26.15.1 と npm 12.2.3 を使う。Node.js 同梱の npm とは版が異なるため、実行前に `node -v` と `npm -v` を確認する。依存を初回導入またはロックファイルと同期するときは下記の `npm ci` を実行する。
 - **Terraform** は各 dev の `versions.tf` 指定版（CLI 1.17.3、AWS Provider 6.75.0）と TFLint を用意する。初期化にはプロバイダーの取得元へのアクセスが必要。AWS への反映前に [TFLint と Trivy の両方を実行する](../ha-infra/terraform/README.md#反映前のチェック)。
 
 ```bash
+python3.14 -V  # 3.14.11
+python3.15 -V  # 3.15.3
 python3.14 -m venv target/venv-track
 python3.15 -m venv target/venv-calc
 target/venv-track/bin/python -m pip install -r ha_track/requirements.txt -r ha_track/requirements-dev.txt
@@ -42,6 +44,18 @@ Java・Python・Terraform はモジュール名の代わりに `--all` を渡す
 **結合・E2E は別途実行する。** Java の integration タグ（OpenAPI、専用 MySQL）、DynamoDB Local、Playwright は専用環境や明示的な有効化が必要。[結合テスト手順](content/04_plans/1275-phase2/plan.md)で影響するものを追加する。認証・認可、回帰テストも影響範囲から外さない。
 
 Dashboard の画面・セキュリティ・出力機能は、[Playwright の準備と失敗時の調査](../ha-dashboard/README.md#ブラウザー回帰テスト)に従う。`java.sh ha-dashboard` が成功した直後は、ブラウザーを導入して `npm --prefix ha-dashboard run test:e2e:prebuilt` を実行する。資材の編集後や単独実行では `npm --prefix ha-dashboard run test:e2e` でビルドし直す。Java CodeBuild は Dashboard ジョブだけでこの結合テストを追加実行する。Docker デーモンに加え、Playwright の OS 依存を導入できる Linux イメージとダウンロード先への接続が必要。
+
+管理 UI は `npm --prefix ha-root-front exec -- playwright install chromium` の後に [E2E と管理 API 結合テスト](../ha-root-front/README.md#単体テスト)を実行する。Dashboard と同じ版の Chromium を導入済みなら再取得は不要。
+
+### HA Docs の掲載・表示変更
+
+`all.sh` とは別に、[単体テスト、静的生成、配信物検査](README.md#build-setup)を順に実行する。静的サーバーで変更記事の URL を直接開き、メニュー・検索と掲載対象を確認する。
+
+```bash
+npm --prefix ha-docs test
+npm --prefix ha-docs run generate
+node --test ha-docs/tests/static/output.test.mjs
+```
 
 ## 検証範囲と出力先
 
@@ -86,7 +100,7 @@ Dashboard 単体の確認は `bash ha-tools/scripts/verification/java.sh ha-dash
 | 管理 UI・ha-docs | `python3 "$v/security.py" npm` | Node.js 26・npm 12。[npm audit](https://docs.npmjs.com/cli/v12/commands/npm-audit/) で両ロックの開発用・間接依存を含める |
 | Dashboard | `bash "$v/java.sh" ha-dashboard` | 既存の npm 監査を使用。週次は同じロックを `python3 "$v/security.py" ha-dashboard` で検査 |
 | Track・計算 API | 各 venv で `bash "$v/audit-python.sh" ha_track`、`bash "$v/audit-python.sh" ha-calc-api` | Track は Python 3.14.11 で本番・開発用、計算 API は 3.15.3 で開発用を確認。対象ごとに JSON・XML を出力する |
-| DB ツール・API テスト | `bash "$v/audit-python.sh" tools` | Python 3.15。各ディレクトリの requirements を個別に解決 |
+| DB ツール・API テスト | 3.15.3 の venv で `bash "$v/audit-python.sh" tools` | 各ディレクトリの requirements を個別に解決 |
 | Terraform・計算 API テンプレート | `python3 "$v/security.py" iac` | Trivy config で 2 基盤の .tf と CloudFormation を検査。ローカルの tfvars・state は渡さない |
 | Dockerfile とイメージ内の依存 | `python3 "$v/security.py" image "$IMAGE"` | 変更した Dockerfile を CD と同じ `docker build --pull --platform linux/amd64` でビルドし、そのローカルタグを IMAGE に設定。Batch と Dashboard は Compose 用の `--target development` も別タグでビルドし、両方を [Trivy image](https://trivy.dev/docs/latest/target/container_image/) で検査 |
 

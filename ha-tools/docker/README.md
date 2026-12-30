@@ -4,13 +4,24 @@
 
 健康管理アプリのローカル開発用Docker Compose設定と起動スクリプトを管理します。AWSインフラとCI/CDの手順は [ha-infra](../../ha-infra/README.md) を参照してください。
 
+## 既存環境の更新
+
+[移行手順](../../ha-docs/content/04_plans/1439/migration.md) で Windows と WSL2 のツールを確認し、[採用タグ](../../ARCHITECTURE.md#技術スタック) と [MySQL の検査結果](../../ha-docs/content/04_plans/1439/infra.md#mysql-の同梱物) を照合します。既存 DB に接続せずイメージだけを再ビルドする場合は、以下の接続設定を準備してから WSL2 の Bash で実行します。
+
+```bash
+docker compose --project-directory . -f ha-tools/docker/docker-compose.yml config --quiet
+docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build --pull ha-batch ha-api ha-dashboard ha-root-api ha-root-front ha-track
+```
+
+MySQL はイメージを直接取得するサービスです。上記のビルドでは更新されません。既存ボリュームを使う場合はバックアップ・復旧手順を確認し、DB の更新を承認後の別作業に分けます。
+
 ## WSL2での起動
 
 Docker DesktopのWSL2バックエンドと対象ディストリビューションのWSL Integrationを有効にします。WSL2で `docker info` と `docker compose version` を実行して接続とComposeの利用可否を確認してください。[Docker DesktopのWSL2設定](https://docs.docker.com/desktop/features/wsl/)
 
 以下のコマンドはWSL2のシェルでリポジトリルートから実行します。`ha-tools/docker/const.txt` の `BASE_DIR` は、既定値 `/mnt/c/app/git/work-3g` と実際の配置が異なる場合に `pwd` の出力に合わせます。`ha-batch/docker/` のシェルを使う場合は、そちらの `const.txt` も同様に設定します。
 
-[.env.example](../../.env.example) をリポジトリルートの `.env` にコピーし、`SPRING_DATASOURCE_USERNAME`、`SPRING_DATASOURCE_PASSWORD`、`MYSQL_ROOT_PASSWORD` を設定します。パスワードに `$` を含む場合は、Composeによる変数展開を防ぐために値をシングルクォートで囲みます。ComposeはJavaサービスにこのユーザー名とパスワードを同名で渡し、MySQLには `MYSQL_USER` と `MYSQL_PASSWORD` として渡します。`SPRING_DATASOURCE_URL` はCompose内のMySQLを指すように設定済みです。
+初回のみ [.env.example](../../.env.example) をリポジトリルートの `.env` にコピーし、`SPRING_DATASOURCE_USERNAME`、`SPRING_DATASOURCE_PASSWORD`、`MYSQL_ROOT_PASSWORD` を設定します。パスワードに `$` を含む場合は、Composeによる変数展開を防ぐために値をシングルクォートで囲みます。ComposeはJavaサービスにこのユーザー名とパスワードを同名で渡し、MySQLには `MYSQL_USER` と `MYSQL_PASSWORD` として渡します。`SPRING_DATASOURCE_URL` はCompose内のMySQLを指すように設定済みです。
 
 既存のMySQLボリュームを使う場合は、登録済みユーザーの認証情報を指定してください。MySQLイメージはデータディレクトリの初期化時に環境変数からユーザーとパスワードを設定します。
 
@@ -87,7 +98,7 @@ docker compose --project-directory . -f ha-tools/docker/docker-compose.yml \
 
 ## Flywayの手動実行
 
-通常はJavaサービスの起動時にFlywayがローカルMySQLへマイグレーションを適用します。適用状況の確認や手動実行には `ha-db` のMavenプラグインを使います。Compose の `ha-batch` は JDK 25 と Maven 3.10 を含む `development` ステージを使い、接続情報は同サービスの設定を利用できます。配布用の最終ステージには JRE 25 と実行用 JAR を配置します。
+通常はJavaサービスの起動時にFlywayがローカルMySQLへマイグレーションを適用します。適用状況の確認や手動実行には `ha-db` のMavenプラグインを使います。Compose の `ha-batch` は JDK 25 と Maven 3.10.3 を含む `development` ステージを使い、接続情報は同サービスの設定を利用できます。配布用の最終ステージには JRE 25 と実行用 JAR を配置します。
 
 ```bash
 # WSL2で実行。ha-batchのビルドとローカルMySQLの起動

@@ -6,7 +6,8 @@
           <h2>ライブラリ一覧</h2>
           <v-card-text>
             <p class="mb-4">
-              各プロジェクトが直接利用、または依存定義・実行設定で明示している主要ライブラリを記載しています。推移依存は除外しています。
+              主要ライブラリの用途と利用先です。採用版は
+              <a :href="source + 'ARCHITECTURE.md#技術スタック'">技術スタック</a>から取得しています。
             </p>
             <v-simple-table>
               <thead>
@@ -34,7 +35,7 @@
                     <div>{{ lib.name }}</div>
                   </td>
                   <td>
-                    <div>{{ lib.version }}</div>
+                    <div>{{ technologyVersions[lib.name] }}</div>
                   </td>
                   <td>
                     <div>{{ lib.description }}</div>
@@ -81,229 +82,197 @@
   </div>
 </template>
 <script>
+import { source } from "~/lib/navigation.mjs";
+
 export default {
+  setup() {
+    return { source, technologyVersions: useAppConfig().technologyVersions };
+  },
   data: function () {
     return {
       libraryList: [
         {
           name: "Spring Boot",
-          version: "4.0.6",
           description: "Javaアプリケーションのフレームワーク",
           projects: ["dashboard", "api", "root api", "batch"],
         },
         {
           name: "Spring Security",
-          version: "7.2.0",
           description: "認証・認可を行うセキュリティフレームワーク",
           projects: ["dashboard", "api", "root api"],
         },
         {
           name: "Spring Batch",
-          version: "6.0.3",
           description: "バッチ処理フレームワーク",
           projects: ["batch"],
         },
         {
           name: "Spring Data Commons",
-          version: "4.0.5",
           description: "ページングなどのデータアクセス共通機能",
           projects: ["dashboard", "root api"],
         },
         {
           name: "AWS SDK for Java",
-          version: "2.44.8",
           description: "S3、SES、SQS、SSMなどのAWSサービスを利用するSDK",
           projects: ["dashboard", "api", "root api", "batch"],
         },
         {
           name: "Jackson",
-          version: "3.1.2 / 2.21.2",
           description: "JSONのシリアライズ・デシリアライズ用ライブラリ",
           projects: ["dashboard", "api", "root api", "batch"],
         },
         {
           name: "Apache POI",
-          version: "5.5.1",
-          description: "Excel帳票の生成用ライブラリ",
-          projects: ["dashboard"],
+          description: "Excel 帳票の生成と食品成分表の取り込み",
+          projects: ["dashboard", "batch"],
         },
         {
           name: "Logback",
-          version: "1.5.32",
           description: "Javaアプリケーションのロギングライブラリ",
           projects: ["dashboard", "api", "root api", "batch"],
         },
         {
           name: "MySQL Connector/J",
-          version: "8.4.0",
           description: "MySQLへ接続するJDBCドライバ",
           projects: ["dashboard", "api", "root api", "batch"],
         },
         {
           name: "MyBatis",
-          version: "3.5.19",
           description: "SQLマッピングフレームワーク",
           projects: ["dashboard", "api", "root api", "batch"],
         },
         {
           name: "MyBatis Spring",
-          version: "4.0.0",
           description: "MyBatisとSpringを連携するライブラリ",
           projects: ["dashboard", "api", "root api", "batch"],
         },
         {
           name: "Flyway",
-          version: "11.14.1 / plugin 11.18.0",
           description: "データベースマイグレーション用ライブラリ",
           projects: ["dashboard", "api", "root api", "batch"],
         },
         {
           name: "Thymeleaf",
-          version: "3.1.5.RELEASE",
           description: "HTMLテンプレートエンジン",
           projects: ["dashboard"],
         },
         {
           name: "FreeMarker",
-          version: "2.3.34",
           description: "メール本文のテンプレートエンジン",
           projects: ["dashboard", "batch"],
         },
         {
           name: "HikariCP",
-          version: "7.1.0",
           description: "JDBCコネクションプール",
           projects: ["dashboard", "api", "root api", "batch"],
         },
         {
           name: "Apache Commons Lang",
-          version: "3.19.0",
           description: "Java標準APIを補完するユーティリティライブラリ",
           projects: ["dashboard", "api", "root api", "batch"],
         },
         {
           name: "OkHttp",
-          version: "5.3.2",
           description: "Slack APIなどへのHTTP通信用ライブラリ",
           projects: ["dashboard", "api", "root api", "batch"],
         },
         {
           name: "Spring Security OAuth2 Resource Server / JOSE",
-          version: "7.2.0",
-          description: "管理APIのBearer認証とJWTの発行・検証",
-          projects: ["root api"],
+          description: "親 POM から継承する依存。管理 API の認証にはサーバーセッションを使用",
+          projects: ["dashboard", "api", "root api", "batch"],
         },
         {
           name: "JUnit",
-          version: "6.0.3",
           description: "Javaのテストフレームワーク",
           projects: ["dashboard", "api", "root api", "batch"],
         },
         {
-          name: "Python標準ライブラリ",
-          version: "Python 3.14",
-          description: "ha-calc-apiの計算Lambdaで使用するjson・math（外部依存なし）",
+          name: "AWS Lambda Runtime",
+          description: "計算 Lambda は Python 標準ライブラリの json・math を使用",
           projects: ["calc_api"],
         },
         {
           name: "Django",
-          version: "4.2.27",
           description: "トラッキングAPIのWebフレームワーク",
           projects: ["track api"],
         },
         {
           name: "Django REST Framework",
-          version: "3.16.1",
           description: "DjangoでREST APIを構築するフレームワーク",
           projects: ["track api"],
         },
         {
           name: "boto3",
-          version: "1.42.96",
           description: "DynamoDBへ接続するAWS SDK for Python",
           projects: ["track api"],
         },
         {
           name: "Gunicorn",
-          version: "23.0.0",
           description: "トラッキングAPIのWSGI HTTPサーバ",
           projects: ["track api"],
         },
         {
           name: "Ruff",
-          version: "0.15.12",
           description: "PythonのLint・フォーマットツール",
-          projects: ["track api"],
+          projects: ["calc_api", "track api"],
         },
         {
           name: "Vue",
-          version: "3.5.48",
           description: "フロントエンドUIフレームワーク",
           projects: ["root front", "docs"],
         },
         {
           name: "Nuxt",
-          version: "4.7.1",
           description: "Vueベースのアプリケーションフレームワーク",
           projects: ["root front", "docs"],
         },
         {
           name: "Vuetify",
-          version: "4.4.2",
           description: "Vue向けUIコンポーネントライブラリ",
           projects: ["root front", "docs"],
         },
         {
           name: "Material Design Icons",
-          version: "7.4.47",
           description: "画面表示用アイコンフォント（@mdi/font）",
           projects: ["root front", "docs"],
         },
         {
           name: "Axios",
-          version: "1.23.0",
           description: "HTTPクライアント",
           projects: ["root front"],
         },
         {
           name: "cross-env",
-          version: "10.1.0",
           description: "環境変数をOS非依存で設定する実行ツール",
           projects: ["root front"],
         },
         {
           name: "Sass",
-          version: "1.109.0",
           description: "CSSプリプロセッサ",
           projects: ["root front", "docs"],
         },
         {
           name: "TypeScript",
-          version: "6.0.3",
           description: "JavaScriptへ型を追加する開発言語・コンパイラ",
           projects: ["dashboard", "root front"],
         },
         {
           name: "vue-tsc",
-          version: "3.4.5",
           description: "Vue・TypeScriptの型チェックツール",
           projects: ["root front"],
         },
         {
           name: "vuetify-nuxt-module",
-          version: "0.19.5",
           description: "NuxtへVuetifyを統合するモジュール",
           projects: ["docs"],
         },
         {
           name: "Mermaid",
-          version: "13.0.0",
           description: "ドキュメント内の図を生成するライブラリ",
           projects: ["docs"],
         },
         {
           name: "PostCSS",
-          version: "8.5.35",
           description: "CSS変換ツール",
           projects: ["docs"],
         },

@@ -9,7 +9,7 @@ import { defaultSource } from "~/lib/navigation.mjs";
         <p>以下のコマンドはWSL2のシェルで、リポジトリルートから実行します。</p>
 
         <h2>バッチイメージのビルド</h2>
-        <pre><code>docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build ha-batch</code></pre>
+        <pre><code>docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build --pull ha-batch</code></pre>
         <p>
           共通モジュールや単体のJARを作成する場合は
           <a :href="defaultSource + 'ha-tools/docker/README.md#mavenでのビルド'">Mavenでのビルド</a>
@@ -17,7 +17,7 @@ import { defaultSource } from "~/lib/navigation.mjs";
         </p>
 
         <h2>ドキュメントサイトの起動・静的生成</h2>
-        <p>WSL2に <kbd>ha-docs/package.json</kbd> の <kbd>engines.node</kbd> を満たすNode.jsを用意します。</p>
+        <p>WSL2に <kbd>ha-docs/package.json</kbd> の <kbd>engines</kbd> に合う Node.js と npm を用意します。</p>
         <pre><code>cd ha-docs
 npm ci
 npm run dev</code></pre>

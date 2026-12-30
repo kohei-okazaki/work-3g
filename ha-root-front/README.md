@@ -78,7 +78,7 @@ $ npm run typecheck
 
 ## 単体テスト
 
-`ha-root-front` で `npm ci` を実行してから利用する。
+`ha-root-front` で `npm ci` を実行してから利用する。初回と Playwright 更新後は同じディレクトリで `npm exec -- playwright install chromium` を実行する。[Windows・WSL2 の導入手順](../ha-docs/content/04_plans/1439/migration.md)
 
 | コマンド | 実行内容 |
 | --- | --- |

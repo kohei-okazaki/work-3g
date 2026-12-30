@@ -11,11 +11,7 @@
 
 
 ## Pythonツールの実行環境
-Python 3.15.3
-
-ローカルにインストールした Python 3.15 を使って、ツールごとに venv 仮想環境を作成します。
-ライブラリのインストールとツールの実行には、各仮想環境の Python を使用します。
-venv は作成元の Python を利用するため、Python 3.15 のインストールが必要です。
+[開発環境の移行手順](../ha-docs/content/04_plans/1439/migration.md) に沿って Python 3.15.3 を準備します。DB ツールと API 試験は別々の venv を使います。[DB 用](db/requirements.txt) と [API 試験用](ha-api-test/requirements.txt) の依存はそれぞれの Python から導入します。
 
 
 ## 利用ライブラリ
@@ -28,6 +24,7 @@ venv は作成元の Python を利用するため、Python 3.15 のインスト�
 | MarkupSafe | 3.0.4 | Jinja2の依存ライブラリ |
 | pytest | 9.2.0 | API自動テスト |
 | requests | 2.34.2 | APIへのHTTPリクエスト |
+| certifi | 2026.10.19 以上 | API 試験用 CA バンドル |
 
 
 ## 作成ツール一覧
@@ -38,29 +35,42 @@ venv は作成元の Python を利用するため、Python 3.15 のインスト�
 
 
 ## ツール初期設定
-以下のコマンドは Windows のコマンドプロンプトと PowerShell の両方で実行できます。
-仮想環境の Python を直接指定するため、activate は不要です。
+次の PowerShell 例はそれぞれリポジトリルートから実行します。先に `py -3.15 -V` で 3.15.3 を確認してください。既存の `.venv` は残し、別の保存先を選んだら以後の実行例でも読み替えます。
 
 ### DBツール(/db)
-```bash
-cd C:\app\git\work-3g\ha-tools\db
+```powershell
+Set-Location ha-tools/db
 py -3.15 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -U pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip check
 ```
 
 ### API自動テスト(/ha-api-test)
 
 専用のテスト利用者（ID 1）がDashboardで発行したキーを環境変数 `APP_API_KEY` に設定する。APIクライアントの同名変数もローカルで指定し、値を共有ファイルに保存しない。
-```bash
-cd C:\app\git\work-3g\ha-tools\ha-api-test
+```powershell
+Set-Location ha-tools/ha-api-test
 py -3.15 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -U pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip check
 ```
 
-既存の `.venv` が別の Python バージョンで作成されている場合は、その仮想環境を削除してから上記の手順で作り直してください。
-`.venv` は Git の管理対象外です。
+### WSL2 の Bash
+
+リポジトリルートから、ツールごとに新しい環境を作成します。Windows で作成した venv は共有しません。
+
+```bash
+(
+  set -e
+  for tool in db ha-api-test; do
+    env_dir="target/venv-$tool"
+    PYENV_VERSION=3.15.3 pyenv exec python -m venv "$env_dir"
+    "$env_dir/bin/python" -m pip install -r "ha-tools/$tool/requirements.txt"
+    "$env_dir/bin/python" -m pip check
+  done
+)
+```
+
 ## ツール利用方法
 
 ### 自動生成
@@ -68,8 +78,8 @@ py -3.15 -m venv .venv
 
 既存の仮想環境でも、初回は「DBツール」の手順で `requirements.txt` をインストールしてください。
 
-```bash
-cd C:\app\git\work-3g\ha-tools\db
+```powershell
+Set-Location ha-tools/db
 .\.venv\Scripts\python.exe main.py
 ```
 
@@ -81,15 +91,15 @@ cd C:\app\git\work-3g\ha-tools\db
 
 DB ツールのテストは `ha-tools/db` で実行します。生成先には一時ディレクトリを使います。
 
-```bash
+```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
 ### API自動テスト
 専用のテスト DB を使う API を `http://localhost:8081` で起動してから実行します。実行ごとに健康情報を1件登録し、所有者、採番、身長・体重、BMI、標準体重を確認します。
 
-```bash
-cd C:\app\git\work-3g\ha-tools\ha-api-test
+```powershell
+Set-Location ha-tools/ha-api-test
 .\.venv\Scripts\python.exe -m pytest
 ```
 

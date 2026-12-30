@@ -105,6 +105,10 @@ const selectedPages = [
     title: "食品成分表の更新・復旧手順", icon: "mdi-file-document-outline",
     file: "food-import.md", to: "/docs/operations/food-import/", fromRoot: true,
   },
+  {
+    title: "開発環境の移行手順（Windows 11・WSL2）", icon: "mdi-laptop",
+    file: "04_plans/1439/migration.md", to: "/docs/operations/migration/",
+  },
 ].map(page => ({ ...page, parent: page.to }));
 
 export const contentEntries = [...entrances, ...selectedPages];

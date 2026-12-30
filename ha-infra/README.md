@@ -2,6 +2,10 @@
 
 work-3gのAWSインフラとCI/CDの設定を管理する。
 
+## ツール更新時の確認
+
+[採用版](../ARCHITECTURE.md#技術スタック)と[開発環境の移行手順](../ha-docs/content/04_plans/1439/migration.md)を参照する。CodeBuild の管理イメージと権限は外部設定。Java CI は Wrapper が取得した Maven を PATH に設定し、Dashboard の E2E でも同じ版を使う。画面・Docs のビルドでは Node.js 選択後に npm を指定版へ切り替える。Python は以下のとおり実行系を分ける。配布判断には [開発・試験用 MySQL の未解決事項](../ha-docs/content/04_plans/1439/infra.md#mysql-の同梱物)も含める。
+
 ## dev の HTTPS 移行
 
 **配布保留**。[#1388 の指摘と再検査条件](../ha-docs/content/04_plans/1293/security.md)を確認する。ローカルの HTTP ポートは維持する。AWS への反映と切替は利用者が行う。

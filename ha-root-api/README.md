@@ -32,6 +32,7 @@ mvn -f ha-pom/pom.xml -pl :ha-root-api -am clean verify
 
 ```bash
 npm --prefix ha-root-front ci
+npm --prefix ha-root-front exec -- playwright install chromium
 mvn -f ha-pom/pom.xml -pl :ha-root-api -am test -P local -Dgroups=integration -Dtest=TopOpenApiIntegrationTest,RootSessionPlaywrightIT -Dsurefire.failIfNoSpecifiedTests=false
 ```
 

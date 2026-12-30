@@ -72,15 +72,84 @@ flowchart LR
 
 ## 技術スタック
 
-| 領域 | リポジトリ上の宣言 |
-| --- | --- |
-| Java | Java 25、Maven 3.10.3、Spring Boot 4.2.1、Spring MVC / Security、Spring Batch 6.1.1、Thymeleaf、MyBatis 3.5.20、Apache Commons CSV 1.14.1、AWS SDK for Java 2.61.9。配布用は Alpine Linux 3.24 上の Temurin JRE 25 で実行する。Compose の Batch と Dashboard は Maven 3.10.3 を含む開発用ステージを使う。Flyway は実行時ライブラリ 12.11.0 と手動操作用 Maven プラグイン 13.15.0 を使う。[親 POM](ha-pom/pom.xml) · [DB POM](ha-db/pom.xml) |
-| 利用者 UI | Thymeleaf、Node.js 26.15.1、npm 12.2.3、Vite 8.4.6、TypeScript 6.0.3、Alpine.js 3.17.6（CSP 対応版）。全画面が共通 Thymeleaf レイアウトから Tailwind CSS 4.3.5 と TypeScript の `ui` 入口を読み込む。Chart.js 4.6.4 をグラフ表示時に遅延読込し、Lucide 1.97.0 の使用アイコンを同梱する。入力補助は HTML 標準機能と TypeScript を使う。配布用イメージは JRE 25 で実行する。[ビルド手順](ha-dashboard/README.md) · [共通 UI](ha-dashboard/UI.md) · [Dockerfile](Dockerfile.ha-dashboard) |
-| 管理者 UI | Node.js 26.15.1、npm 12.2.3（Docker ビルド・CI）、Nuxt 4.7.1、Vue 3.5.48、Vuetify 4.4.2、Axios 1.22.0。[Dockerfile](Dockerfile.ha-root-front) · [package.json](ha-root-front/package.json) |
-| ドキュメントサイト | Nuxt 4.7.1、Vuetify 4.4.2 の静的 SPA。[公開一覧](ha-docs/lib/content-inventory.mjs)にある原本を Nuxt Content 3.17.1 と Node.js 組み込み SQLite で解析し、記事の入口、[階層メニュー](ha-docs/server/routes/docs-navigation.json.get.ts)、[圧縮した検索データ](ha-docs/server/routes/docs-search.bin.get.ts)、配信用ダンプを生成する。掲載する詳細設計書が参照する[画面イメージ](ha-docs/lib/design-images.mjs)だけを Nitro の公開資材として `/images/design/` から配信する。[旧設計書の URL](ha-docs/lib/design-redirects.mjs) は Markdown の該当記事または見出しへ転送する。検索時は索引と開発用リンク・DB・Wiki の案内を統合し、記事の表示時にブラウザ内の SQLite（WebAssembly）で本文と前後の記事を取得する。アクセス制御は配信先で全資材に適用する。[掲載範囲](ha-docs/README.md#掲載可否とカテゴリの管理) · [配信手順](ha-docs/README.md#静的配信) |
-| Python | Track は Alpine Linux 3.25 上の Python 3.14.11、Django 5.2.20、Django REST Framework 3.18.3、Gunicorn 27.0.1、boto3 1.45.10。計算 API は Lambda の Python 3.15、DB・API テストツールは Python 3.15.3 を使用する。[Track Dockerfile](Dockerfile.ha-track) · [Track 依存宣言](ha_track/requirements.txt) · [計算 API テンプレート](ha-calc-api/template.yaml) |
-| データ | MySQL 9.7.4.1（Compose・Testcontainers）、RDS for MySQL 9.7.4（dev の変数例）、DynamoDB、S3。[Compose](ha-tools/docker/docker-compose.yml) · [dev 変数例](ha-infra/terraform/01_applications/environments/dev/terraform.tfvars.example) |
-| インフラ | Docker Compose、Terraform `1.17.3`、AWS Provider `6.75.0`、CloudFormation。[アプリ基盤のバージョン制約](ha-infra/terraform/01_applications/environments/dev/versions.tf) · [分析基盤のバージョン制約](ha-infra/terraform/02_analytics/environments/dev/versions.tf) |
+[開発環境の移行手順](ha-docs/content/04_plans/1439/migration.md) · [ビルドと検証](ha-docs/verification.md)
+
+範囲指定の npm 依存はロックの解決値、Java の推移依存は親 POM の BOM と実効依存を示す。Java 4アプリは ha-api、ha-dashboard、ha-batch、ha-root-api を指す。検証機の確認値と AWS 上の稼働版は区別する。HA Docs の Wiki はこの表の技術名と採用バージョンを参照する。
+
+| 分類 | 技術・ライブラリ | 採用バージョン | 使用モジュール | バージョン管理元 |
+| --- | --- | --- | --- | --- |
+| Java | Java | 25（検証 JDK 25.0.5.1+2） | 全 Java | [親 POM](ha-pom/pom.xml) の release・[CI](ha-infra/ci/buildspec-java-ci.yml) の corretto25 |
+| ビルド | Maven | 3.10.3 | 全 Java | [配布版と SHA-512](ha-api/.mvn/wrapper/maven-wrapper.properties)・[開発環境](ha-pom/README.md#ビルド環境) |
+| ビルド | Maven Wrapper | 3.4.0 | Java 4アプリ | 各アプリの [.mvn/wrapper](ha-api/.mvn/wrapper/)（only-script） |
+| Java | Spring Boot | 4.2.1 | 全 Java | [親 POM](ha-pom/pom.xml) の BOM・各アプリの Plugin |
+| Java | Spring Framework / MVC | 7.1.1 | Java 4アプリ | Spring Boot BOM |
+| Java | Spring Security | 7.2.1 | Java 4アプリ | Spring Boot BOM |
+| Java | Spring Security OAuth2 Resource Server / JOSE | 7.2.1 | Java 4アプリ（親から継承） | Spring Boot BOM |
+| Java | Spring Batch | 6.1.1 | ha-batch | Spring Boot BOM |
+| Java | Spring Data Commons | 4.2.1 | ha-dashboard、ha-root-api | Spring Data BOM（Boot 経由） |
+| Java | Tomcat | 11.0.30 | Java 4アプリ | Spring Boot BOM |
+| Java | AWS SDK for Java | 2.61.9 | ha-common、Java 4アプリ | [親 POM](ha-pom/pom.xml) の AWS BOM |
+| Java | Jackson | 3.1.9（annotations 2.21） | Java 4アプリ、API 契約テスト | Jackson BOM（Boot 経由） |
+| Java | Apache POI | 6.0.1 | ha-common、ha-business、ha-batch、ha-dashboard | [親 POM](ha-pom/pom.xml) |
+| Java | Apache Commons CSV | 1.14.1 | ha-common、ha-business、ha-batch、ha-dashboard | [親 POM](ha-pom/pom.xml) |
+| Java | Apache Commons Lang | 3.21.0 | Java 4アプリ | Spring Boot BOM |
+| Java | OkHttp | 5.5.1 | ha-business | [親 POM](ha-pom/pom.xml) |
+| Java | Logback | 1.6.8 | Java 4アプリ | Spring Boot BOM |
+| 表示 | jsoup | 1.24.1 | ha-dashboard | [親 POM](ha-pom/pom.xml)・[Dashboard](ha-dashboard/pom.xml) |
+| 表示 | Thymeleaf | 3.1.7.RELEASE | ha-dashboard | Spring Boot BOM |
+| 表示 | FreeMarker | 2.3.35 | ha-common | Spring Boot BOM |
+| DB | MyBatis | 3.5.20 | ha-db、Java 4アプリ | [親 POM](ha-pom/pom.xml) の dependencyManagement |
+| DB | MyBatis Spring | 4.1.0 | ha-db | [Starter 4.1.0](ha-pom/README.md) の依存 |
+| DB | MySQL Connector/J | 26.10.0 | ha-db、Java 4アプリ | Spring Boot BOM |
+| DB | HikariCP | 7.1.0 | Java 4アプリ | Spring Boot BOM |
+| DB | Flyway | 12.11.0（実行時） / 13.15.0（Maven Plugin） | ha-db、Java 4アプリ | Spring Boot BOM・[DB POM](ha-db/pom.xml) |
+| DB | MySQL | 9.7.4.1（local・テスト） | ha-tools、Java テスト | [Compose](ha-tools/docker/docker-compose.yml)・[Testcontainers](ha-db/coverage.md) |
+| DB | RDS for MySQL | 9.7.4（dev 指定） | ha-infra | [入力変数](ha-infra/terraform/01_applications/environments/dev/variables.tf) |
+| Python | Python | 3.14.11（Track） / 3.15.3（計算・ツール） | ha_track、ha-calc-api、ha-tools | [Python CI](ha-infra/ci/buildspec-python-ci.yml)・[Track](Dockerfile.ha-track) |
+| Python | AWS Lambda Runtime | python3.15 | ha-calc-api の3関数 | [FunctionRuntime](ha-calc-api/template.yaml)・[配布引数](ha-calc-api/buildspec.yml) |
+| Python | Django | 5.2.20 LTS | ha_track | [実行用 requirements](ha_track/requirements.txt) |
+| Python | Django REST Framework | 3.18.3 | ha_track | [実行用 requirements](ha_track/requirements.txt) |
+| Python | boto3 | 1.45.10 | ha_track | [実行用 requirements](ha_track/requirements.txt) |
+| Python | Gunicorn | 27.0.1 | ha_track | [実行用 requirements](ha_track/requirements.txt) |
+| 画面 | Node.js | 26.15.1 | ha-dashboard、ha-root-front、ha-docs | [Dashboard](ha-dashboard/package.json)・[管理](ha-root-front/package.json)・[Docs](ha-docs/package.json) の engines |
+| 画面 | npm | 12.2.3 | ha-dashboard、ha-root-front、ha-docs | 各 package.json の engines・packageManager |
+| 画面 | Vite / Tailwind CSS | 8.4.6 / 4.3.5 | ha-dashboard | [Dashboard ロック](ha-dashboard/package-lock.json) |
+| 画面 | Alpine.js CSP / Chart.js / Lucide | 3.17.6 / 4.6.4 / 1.97.0 | ha-dashboard | Dashboard ロック |
+| 画面 | TypeScript | 6.0.3 | ha-dashboard、ha-root-front | [Dashboard](ha-dashboard/package-lock.json)・[管理](ha-root-front/package-lock.json) |
+| 画面 | Nuxt | 4.7.1 | ha-root-front、ha-docs | [管理ロック](ha-root-front/package-lock.json)・[Docs ロック](ha-docs/package-lock.json) |
+| 画面 | Vue | 3.5.48 | ha-root-front、ha-docs | 管理・Docs ロック |
+| 画面 | Vuetify | 4.4.2 | ha-root-front、ha-docs | 管理・Docs ロック |
+| 画面 | Material Design Icons | 7.4.47 | ha-root-front、ha-docs | 管理・Docs ロック |
+| 画面 | Sass | 1.109.0 | ha-root-front、ha-docs | 管理・Docs ロック |
+| 画面 | Axios | 1.23.0 | ha-root-front | 管理ロック |
+| 画面 | cross-env | 10.1.0 | ha-root-front | 管理ロック |
+| 画面 | vue-tsc | 3.4.5 | ha-root-front | 管理ロック |
+| 文書 | Nuxt Content | 3.17.1 | ha-docs | Docs ロック |
+| 文書 | vuetify-nuxt-module | 0.19.5 | ha-docs | Docs ロック |
+| 文書 | Mermaid | 13.0.0 | ha-docs | Docs ロック |
+| 文書 | PostCSS | 8.5.35 | ha-docs | Docs ロック |
+| 検証 | JUnit | 6.1.3（Jupiter） | 全 Java | Spring Boot BOM |
+| 検証 | Testcontainers | 2.0.5 | Java DB テスト | Spring Boot BOM |
+| 検証 | networknt JSON Schema Validator | 3.0.9 | ha-api、ha-root-api | [親 POM](ha-pom/pom.xml) |
+| 検証 | Surefire / ArchUnit | 3.7.0 / 1.5.1 | 全 Java | [親 POM](ha-pom/pom.xml) |
+| 検証 | Checkstyle / SpotBugs Maven Plugin / JaCoCo | 14.6.0 / 4.10.5.0 / 0.8.16 | 全 Java | [親 POM](ha-pom/pom.xml) の ci-quality |
+| 検証 | Ruff | 0.17.8 | ha_track、ha-calc-api | [Track 開発用](ha_track/requirements-dev.txt)・[計算開発用](ha-calc-api/requirements-dev.txt) |
+| 検証 | Coverage.py | 7.18.1 | ha_track、ha-calc-api | 両 API の requirements-dev.txt |
+| 検証 | pytest | 9.2.0 | ha-tools | [API 試験](ha-tools/ha-api-test/requirements.txt) |
+| 検証 | ESLint / Playwright | 10.17.0 / 1.66.1 | ha-dashboard、ha-root-front | Dashboard・管理ロック |
+| 検証 | Vitest / coverage-v8 | 5.1.2 / 5.1.2 | ha-root-front | 管理ロック |
+| 検証 | pip-audit / Trivy | 2.10.1 / 0.77.0 | ha-tools、CI/CD | [Python 監査](ha-tools/scripts/verification/audit-python.sh)・[Trivy 導入](ha-tools/scripts/verification/install-trivy.sh) |
+| 基盤 | Docker Engine / Compose | 29.10.2 / 5.8.1（検証時） | ha-tools | [開発機での確認値](ha-docs/content/04_plans/1439/infra.md#docker-と-cicd) |
+| 基盤 | Java ビルド / 配布 | maven:3.10.3-eclipse-temurin-25-alpine / eclipse-temurin:25-jre-alpine-3.24 | Java 4アプリ | [API](Dockerfile.ha-api)・[管理 API](Dockerfile.ha-root-api)・[Batch](Dockerfile.ha-batch)・[Dashboard](Dockerfile.ha-dashboard) |
+| 基盤 | Node ビルド / 管理実行 | node:26.15.1-alpine3.25 / alpine:3.25.1 | ha-dashboard、ha-root-front（実行は管理のみ） | [Dashboard](Dockerfile.ha-dashboard)・[管理](Dockerfile.ha-root-front) |
+| 基盤 | Track 実行 | python:3.14.11-alpine3.25 | ha_track | [Dockerfile](Dockerfile.ha-track) |
+| 基盤 | Terraform / AWS Provider | 1.17.3 / 6.75.0 | ha-infra | [アプリ基盤](ha-infra/terraform/01_applications/environments/dev/versions.tf)・[分析基盤](ha-infra/terraform/02_analytics/environments/dev/versions.tf) と各 modules/variables.tf |
+| 基盤 | TFLint | 0.66.0（検証時） | ha-infra | [反映前のチェック](ha-infra/terraform/README.md#反映前のチェック) |
+| 基盤 | AWS CLI | v2 | ha-infra | [管理画面の配布前検査](ha-infra/cd/buildspec-ha-root-front-deploy-dev.yml) |
+
+- **Dashboard** は共通 Thymeleaf レイアウトから Tailwind CSS と TypeScript の `ui` 入口を読み込み、Chart.js を遅延読込する。アイコンは使用分を同梱する。入力補助は HTML 標準機能と TypeScript を使う。[ビルド手順](ha-dashboard/README.md) · [共通 UI](ha-dashboard/UI.md)
+- **Compose** の Batch と Dashboard は Maven を含む開発用ステージを使う。配布用の Java 4本は JRE と実行 JAR で動作する。管理画面と HA Docs は静的 SPA。Track は DynamoDB を使い、Batch は S3 と連携する。
+- **HA Docs** は[公開一覧](ha-docs/lib/content-inventory.mjs)にある原本を Nuxt Content と Node.js 組み込み SQLite で解析し、記事の入口、[階層メニュー](ha-docs/server/routes/docs-navigation.json.get.ts)、[圧縮した検索データ](ha-docs/server/routes/docs-search.bin.get.ts)、配信用ダンプを生成する。掲載する詳細設計書が参照する[画面イメージ](ha-docs/lib/design-images.mjs)だけを Nitro の公開資材として `/images/design/` から配信する。[旧設計書の URL](ha-docs/lib/design-redirects.mjs) は Markdown の該当記事または見出しへ転送する。検索時は索引と開発用リンク・DB・Wiki の案内を統合し、記事の表示時にブラウザ内の SQLite（WebAssembly）で本文と前後の記事を取得する。アクセス制御は配信先で全資材に適用する。[掲載範囲](ha-docs/README.md#掲載可否とカテゴリの管理) · [配信手順](ha-docs/README.md#静的配信)
 
 ## Maven モジュールの依存方向
 
@@ -137,7 +206,7 @@ Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を
 
 - **MySQL** は Java の四つのアプリが共有する。健康情報、利用者・管理者、マスタ、問い合わせ、API ログ、Spring Batch メタデータを保持する。業務 SQL は MyBatis、バッチのジョブ管理は Spring Batch JDBC を使用する。[DB モジュール](ha-db/) · [バッチ設定](ha-batch/src/main/resources/application.yml)
 - **食品成分表** は [V1.0.17](ha-db/src/main/resources/db/migration/V1.0.17__meal_snapshot.sql) から現行4表、取込履歴、食事のスナップショットを分離する。[栄養情報取込バッチ](ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md) は local では [nutrition_import.sh](ha-batch/docker/nutrition_import.sh)、dev では EventBridge Scheduler から ECS で直接起動する。`nutritionImportBatchJob` が S3 の対象キーと承認原本を検証し、[FoodImportService](ha-business/src/main/java/jp/co/ha/business/food/service/FoodImportService.java) が実行中の一意制約で多重取込を防ぎ、単一トランザクションで全件を洗い替える。検索・新規食事・日次出力は各処理内で一貫したスナップショットを参照する。分析側は日付で圧縮 CSV 4種を特定し、件数・主キー・参照を検証する。[運用と移行](ha-docs/food-import.md)を参照。
-- **MyBatis** は [親 POM](ha-pom/pom.xml) で全 Java モジュールに Starter を共通宣言し、本体と MyBatis-Spring のバージョンは Starter に従う。[DbConfig](ha-db/src/main/java/jp/co/ha/db/config/DbConfig.java) の `@MapperScan` で Mapper を登録し、同じクラスパス位置の同名 XML を読み込む。共通の設定変更が必要な場合は [common.yml](ha-common/src/main/resources/common.yml) に集約する。
+- **MyBatis** は [親 POM](ha-pom/pom.xml) で全 Java モジュールに Starter を共通宣言し、MyBatis-Spring の版は Starter に従う。本体は親の `dependencyManagement` で明示的に指定する。[DbConfig](ha-db/src/main/java/jp/co/ha/db/config/DbConfig.java) の `@MapperScan` で Mapper を登録し、同じクラスパス位置の同名 XML を読み込む。共通の設定変更が必要な場合は [common.yml](ha-common/src/main/resources/common.yml) に集約する。
 - **DashboardのテストDB** は[共通テスト設定](ha-dashboard/src/test/java/jp/co/ha/dashboard/DashboardMySqlTest.java)からTestcontainersで開発用Composeと同じバージョンのMySQLを起動し、`ha-db` のマイグレーションを適用する。開発DBのデータは共有しない。
 - **Dashboard のブラウザー回帰テスト** は [DashboardPlaywrightIT](ha-dashboard/src/test/java/jp/co/ha/dashboard/DashboardPlaywrightIT.java) が専用 DB と組み込みサーバーを起動し、[Playwright](ha-dashboard/playwright.config.ts) から通常のフォーム認証で操作する。登録 API の通信はテスト内で ha-business の利用判定・登録処理につなぎ、計算 API と外部ストレージ・通知はテスト用に置き換える。Dashboard の Java CI では標準検証の後に実行する。[手順](ha-dashboard/README.md#ブラウザー回帰テスト)
 - **スキーマ反映**は `ha-db` の Flyway SQL で行う。起動時の Flyway はローカル Compose では四つの Java サービスに、dev の ECS 定義では Dashboard に設定される。DB 資料側には定義書と生成された DDL/DML を置く。[マイグレーション](ha-db/src/main/resources/db/migration/) · [Compose](ha-tools/docker/docker-compose.yml) · [ECS 環境設定](ha-infra/terraform/01_applications/modules/locals.tf) · [DB 資料](ha-docs/db/)

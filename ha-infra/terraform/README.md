@@ -298,6 +298,8 @@ allow_dev_bucket_cleanup = true
 
 ## 反映前のチェック
 
+[開発環境の移行](../../ha-docs/content/04_plans/1439/migration.md) では CLI と Provider の制約は据え置き。下記の隔離検証で両基盤を再初期化する。通常は `-upgrade` を付けない。Provider 変更時のみ、各 `environments/dev/versions.tf` と `modules/variables.tf` の制約を揃え、隔離した検証用コピーで [init -upgrade](https://developer.hashicorp.com/terraform/cli/commands/init#plugin-installation) による再解決を確認する。手元の `.terraform.lock.hcl` は Git 管理外。作業環境の選択版・署名・チェックサムを照合し、実 backend の初期化は承認された操作手順で行う。
+
 毎回、ZIPを作る前に、反映するコミットをローカルのリポジトリルートで検査する。LinuxのBash（WindowsではWSL2）で、Terraform `1.17.3`、[TFLint](https://github.com/terraform-linters/tflint/releases/tag/v0.66.0)（動作確認版 `0.66.0`）、Python 3.11以上を用意する。AWSへのログインは不要。両基盤とも検査には `.tf` を一時コピーし、手元の `tfvars`・state・ロックファイルは使わない。
 
 ### TerraformとTFLint

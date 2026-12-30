@@ -11,6 +11,24 @@ import { readTheme, saveTheme } from "../lib/theme.mjs";
 const { contentPages } = nuxt.appConfig;
 const pages = new URL("../pages/", import.meta.url);
 
+test("Wiki の採用版は技術スタックに存在し、画面の実行環境と管理画面のロックに一致する", async () => {
+  const versions = nuxt.appConfig.technologyVersions;
+  const libraries = await readFile(new URL("wiki/libraries/index.vue", pages), "utf8");
+  const names = Array.from(libraries.matchAll(/name: "([^"]+)"/g), match => match[1]);
+  assert.ok(names.includes("Spring Boot"));
+  for (const name of names) assert.ok(versions[name], name);
+  const json = async path => JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"));
+  for (const dir of ["ha-docs", "ha-root-front", "ha-dashboard"]) {
+    const { engines } = await json(`../../${dir}/package.json`);
+    assert.equal(versions["Node.js"], engines.node, dir);
+    assert.equal(versions.npm, engines.npm, dir);
+  }
+  const { packages } = await json("../../ha-root-front/package-lock.json");
+  for (const name of ["Nuxt", "Vue", "Vuetify", "Axios"]) {
+    assert.equal(versions[name], packages["node_modules/" + name.toLowerCase()].version, name);
+  }
+});
+
 test("エラーコード一覧とテーブル一覧は表内をスクロールしても列見出しを残す", async () => {
   for (const path of ["wiki/errorcode", "db/tables"]) {
     const source = await readFile(new URL(path + "/index.vue", pages), "utf8");

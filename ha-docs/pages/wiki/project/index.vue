@@ -79,28 +79,28 @@
     <v-row align="center">
       <v-col sm="12">
         <v-card>
-          <h2>使用言語一覧</h2>
-          <v-card-subtitle class="text-subtitle-2">本アプリで使用しているプログラミング言語の一覧<br />FWやライブラリのバージョンについては<nuxt-link
+          <h2>実行環境一覧</h2>
+          <v-card-subtitle class="text-subtitle-2">ビルド・実行に使用する環境<br />FWやライブラリのバージョンについては<nuxt-link
               to="/wiki/libraries">ライブラリ一覧</nuxt-link>を参照</v-card-subtitle>
           <v-card-text>
             <v-simple-table>
               <thead>
                 <tr>
                   <th>#</th>
-                  <th>言語名</th>
+                  <th>実行環境</th>
                   <th>バージョン</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(language, i) in languages" :key="i">
+                <tr v-for="(name, i) in runtimes" :key="name">
                   <td>
                     <div>{{ i + 1 }}</div>
                   </td>
                   <td>
-                    <div>{{ language.name }}</div>
+                    <div>{{ name }}</div>
                   </td>
                   <td>
-                    <div>{{ language.version }}</div>
+                    <div>{{ technologyVersions[name] }}</div>
                   </td>
                 </tr>
               </tbody>
@@ -118,6 +118,9 @@ import Mermaid from "~/components/Mermaid.vue";
 export default {
   components: {
     Mermaid,
+  },
+  setup() {
+    return { technologyVersions: useAppConfig().technologyVersions };
   },
   data: function () {
     return {
@@ -177,7 +180,7 @@ export default {
         {
           name: "ha-calc-api",
           description:
-            "Python 3.14の計算LambdaとAPI Gateway・CloudFormationを管理するプロジェクト",
+            "Pythonの計算LambdaとAPI Gateway・CloudFormationを管理するプロジェクト",
         },
         {
           name: "ha-pom",
@@ -200,20 +203,7 @@ export default {
           description: "ローカルDocker環境・DB定義からのSQL生成・API自動テスト・開発補助ツールを管理するプロジェクト",
         },
       ],
-      languages: [
-        {
-          name: "Java",
-          version: "25",
-        },
-        {
-          name: "Node.js",
-          version: "24.15.0以降（24系）",
-        },
-        {
-          name: "Python",
-          version: "3.14（Lambda・ha_track）／3.15（ツール）",
-        },
-      ],
+      runtimes: ["Java", "Maven", "Node.js", "npm", "Python", "AWS Lambda Runtime"],
     };
   },
 };

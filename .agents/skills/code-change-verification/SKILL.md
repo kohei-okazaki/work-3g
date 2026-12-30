@@ -15,10 +15,11 @@ description: work-3g のソース、テスト、ビルド設定、CI、Terraform
 | --- | --- |
 | Java アプリ | `bash "$v/java.sh" ha-api`。複数は空白区切りで一括指定。依存先も検証する |
 | ha-common、ha-db、ha-business、親 POM、Java 共通設定 | `bash "$v/java.sh" --all` で依存元を含める |
-| Track、計算 API | `bash "$v/python.sh" ha_track` または `ha-calc-api`。共通変更は `--all` |
+| Track、計算 API | [対象別の venv](../../../ha-docs/verification.md#準備) で `bash "$v/python.sh" ha_track` と `bash "$v/python.sh" ha-calc-api` の該当分。共通変更は両方 |
 | ha-root-front | `bash "$v/frontend.sh"`。管理 API の契約変更では Java と双方を検証する |
 | Terraform | `bash "$v/terraform.sh" 01_applications` または `02_analytics`。出力の受け渡しや共通変更は `--all` |
-| 共通検証基盤、影響不明、全体確認 | `bash "$v/all.sh"`。スクリプト変更時は `bash "$v/test.sh"` も実行する |
+| 共通検証基盤、影響不明、全体確認 | `bash "$v/all.sh"` は同一 Python で両 API を実行する。採用版での全体確認は Java・管理 UI・Terraform と上記 Python 2環境を個別実行する。スクリプト変更時は `bash "$v/test.sh"` も実行する |
+| HA Docs の掲載範囲・検索・表示 | [単体テスト・静的生成・生成物検査](../../../ha-docs/README.md#build-setup) と変更した URL の直接表示・検索を確認する |
 | 文書のみ | リンク・記述と実装の整合、必要な表示確認に絞る。テストが読む OpenAPI 等は契約変更として扱う |
 
 ## 追加検証と判定
@@ -27,7 +28,7 @@ description: work-3g のソース、テスト、ビルド設定、CI、Terraform
 
 - [Codex Hooks](../../../ha-tools/scripts/codex/README.md) の利用時は、[検証対象の分類](../../../ha-tools/scripts/codex/verification.py) と実際の影響範囲を照合する。検証前に同一対象を実行済みか確認し、追加検証は必要な分だけ行う。記録の欠落と検証失敗を区別し、警告の有無だけで合否を決めない。
 
-- 依存宣言・ロック、Dockerfile、IaC の変更時は[脆弱性検査](../../../ha-docs/verification.md#脆弱性検査)を追加する。Vue は `security.py npm`、Python は `audit-python.sh python` または `tools`、イメージはビルド後の `security.py image`、IaC は `security.py iac`。Dashboard は既存 Java 検証の npm 監査と重ねない。
+- 依存宣言・ロック、Dockerfile、IaC の変更時は[脆弱性検査](../../../ha-docs/verification.md#脆弱性検査)を追加する。Vue は `security.py npm`、Python は各 venv で `audit-python.sh ha_track`、`audit-python.sh ha-calc-api`、補助ツールは `audit-python.sh tools`、イメージはビルド後の `security.py image`、IaC は `security.py iac`。Dashboard は既存 Java 検証の npm 監査と重ねない。
 - 検査基盤の変更時は `test.sh` と実検査で対象、終了コード、レポートと配布停止を確認する。未実行・通信障害と検出 0 件を区別し、重要度別件数・対応・再検査結果を報告する。影響判断・例外の妥当性は [security-review](../security-review/SKILL.md) と連携する。
 - Java の依存・配置を変更した場合は、標準検証の Surefire レポートで対象モジュールの `*ArchitectureTest` が実行されたことを確認する。
 - 不具合は再現入力・前提・期待結果を回帰テストに残し、修正前の失敗と修正後の成功を確認する。Nuxt ソース変更時は関連単体テストを追加・更新する。API・画面契約は正常、境界、異常、エラー時に書き込み・送信がないことも検証する。

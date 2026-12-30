@@ -241,7 +241,7 @@ terraform -chdir=/home/cloudshell-user/01_applications/environments/dev output -
 
 ## RDS MySQL の新規作成と既存 DB の扱い
 
-再作成する dev は MySQL `9.7.4` が既定。東京リージョンでのエンジンとインスタンスクラスの提供状況を確認し、[DB 初期設定](README.md#6-1-dbへ接続しdbとアプリ用ユーザを作成するrds-の再作成ごと)を行う。旧 DB からの移行は不要。
+再作成する dev は MySQL `9.7.4` が既定。[Compose のタグ](../../ha-tools/docker/docker-compose.yml) は Community 版の指定。RDS の入力にはエンジン版を使用し、対応するパッチ 9.7.4.R3 の適用状況は対象 DB で別途確認する。東京リージョンでのエンジンとインスタンスクラスの提供状況を確認し、[DB 初期設定](README.md#6-1-dbへ接続しdbとアプリ用ユーザを作成するrds-の再作成ごと)を行う。旧 DB からの移行は不要。
 
 以下の更新手順は、既存 DB を保持して使う場合に限る。
 

@@ -2,7 +2,7 @@
 
 [親 Issue](https://github.com/kohei-okazaki/work-3g/issues/1439) · [調査・採用候補](plan.md) · [更新前の結果](plan.md#更新前の検証結果) · [監査結果](plan.md#監査結果)
 
-**2026-12-30　Phase 5 の基盤更新を実施。配布保留。** [更新前の監査](plan.md#監査結果)・[Java](java.md)・[Python](python.md)・[フロントエンド](frontend.md)・[基盤の更新結果](infra.md)を参照。アプリ8イメージ、npm 3件、pip 4件は検出0件。開発・試験用 MySQL の Critical 2件・High 42件が残る。
+**2026-12-30　Phase 6 の文書更新を完了。配布保留を継続。** [開発環境の移行手順](migration.md)を追加した。 [更新前の監査](plan.md#監査結果)・[Java](java.md)・[Python](python.md)・[フロントエンド](frontend.md)・[基盤の更新結果](infra.md)を参照。アプリ8イメージ、npm 3件、pip 4件は検出0件。開発・試験用 MySQL の Critical 2件・High 42件が残る。
 
 ## 再開・記録方法
 
@@ -15,7 +15,7 @@
 | 3 | 完了 | 2026-12-30 / 開始時 c4ed49d06 | Track 33＋結合4、計算12、DB 21、登録 API 1件成功。生成 SQL 40件一致。pip と Track イメージの検出0件。[更新結果と Phase 5 への引継ぎ](python.md) |
 | 4 | 完了 | 2026-12-30 / 開始時 b6a9da242 | Node.js 26.15.1、npm 12.2.3。Java 963件、管理236件、E2E 189＋18件、Docs 62＋6件成功。更新前後の画面250枚は許容内。[検証と引継ぎ](frontend.md) |
 | 5 | 更新・検査済、配布保留 | 2026-12-30 / 開始時 85f19e4f6 | Terraform 2基盤、モック80件、Docker 8ビルド、隔離疎通が成功。[環境差・監査・AWS 側の確認事項](infra.md) |
-| 6 | 未着手 | — | 実測に基づく migration.md を作成 |
+| 6 | 完了 | 2026-12-30 / 開始時 dd6a1a8e6 | [移行手順](migration.md)と[技術スタック](../../../../ARCHITECTURE.md#技術スタック)を更新。Docs 単体63件、静的生成、配信物6件とブラウザー確認が成功 |
 | 7 | 未着手 | — | 総合検証と result.md を完成 |
 
 ## Phase 1　[現状把握と計画 #1440](https://github.com/kohei-okazaki/work-3g/issues/1440)
@@ -65,9 +65,12 @@
 
 ## Phase 6　[文書と移行手順 #1445](https://github.com/kohei-okazaki/work-3g/issues/1445)
 
-- [ ] Phase 5 完了後、ルート・各 README、ARCHITECTURE、SYS-NFR-012、設計・運用・検証手順、ha-tools/docker、AGENTS、.agents/guidelines と skills の現役記述を実装と照合する。過去の記録は維持する。
-- [ ] 同じ階層に migration.md を作成。Windows 11 / WSL2、Eclipse / VS Code、JDK / Maven、venv、npm ci、Docker、Terraform、CodeBuild 外部設定を具体的なコマンド・確認値・復旧方法付きで案内する。
-- [ ] 既存データを保持できること、リンク、検索と掲載範囲、Docs の静的配信を確認する。
+- [x] Phase 2〜5 の結果、POM・実効依存、requirements、3ロック、Dockerfile、CI/CD、IaC を現行の README・要件・設計・規約・Skill と照合。Wiki の版は [技術スタック](../../../../ARCHITECTURE.md#技術スタック) から取得する。MCP サーバーの起動版はアプリの版と独立しているため `.codex/config.toml` は変更していない。過去の検証記録は維持した。
+- [x] [移行手順](migration.md)に Windows 11・WSL2、IDE、ツールの切替、検証・復旧方法、AWS 側の確認事項を記載。接続先への変更を避けるため Compose のビルドと起動、Terraform の隔離検証と実環境での作業を分離した。
+- [x] 掲載は [移行手順](migration.md) だけを追加。Node.js 26.15.1、npm 12.2.3 で単体63件・静的生成・配信物6件が成功。Chromium で掲載した変更記事と Wiki の直接表示、検索からの遷移、移行手順の幅 1440 / 390 px を確認した。計画・監査結果・本表は掲載対象外。
+- [x] 変更 Markdown の相対リンクと見出し、移行手順の PowerShell・Bash の構文を検査。Corretto 25.0.5.1+2 と Maven 3.10.3 で全8プロジェクトのオフライン validate、Compose 5.8.1 の config --quiet が成功。
+
+既存 DB・ボリューム、AWS、実 state は操作していない。端末・IDE の新規セットアップと全領域の再検証は Phase 7 に引き継ぐ。Phase 5 の MySQL の指摘は未解決で例外承認なし。
 
 ## Phase 7　[総合検証 #1446](https://github.com/kohei-okazaki/work-3g/issues/1446)
 

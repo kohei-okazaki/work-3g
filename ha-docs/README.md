@@ -32,7 +32,10 @@ TOP でカテゴリ別の件数と記事一覧を確認できます。左のメ�
 | [詳細設計](content/03_design/) | `images/` を除く配下の Markdown と、そこから参照する[画面イメージ](#詳細設計書の画面イメージ) | `/docs/design/機能一覧/` |
 | [Phase 1 実装計画](content/04_plans/1391/plan.md) | 個別許可 | `/docs/plans/1391/plan/` |
 | [品質検証手順](verification.md) | 個別許可 | `/docs/operations/verification/` |
+| [開発環境の移行手順](content/04_plans/1439/migration.md) | 個別許可 | `/docs/operations/migration/` |
 | [食品成分表の更新・復旧手順](food-import.md) | 個別許可 | `/docs/operations/food-import/` |
+
+Wiki のプロジェクト・ライブラリ一覧は、ビルド時に [技術スタック](../ARCHITECTURE.md#技術スタック) の技術名と採用バージョンだけを読み込みます。表の更新後は開発サーバーを再起動してください。移行手順と同じフォルダにある計画・検証記録は配信しません。
 
 ### Markdown を追加するとき
 
@@ -232,7 +235,7 @@ Flywayが適用するマイグレーションSQLは [ha-db/src/main/resources/db
 
 ## Build Setup
 
-WSL2 上に Node.js 26.15.1 と npm 12.2.3 を用意し、`ha-docs` で実行します。
+[移行手順](content/04_plans/1439/migration.md) に沿って WSL2 上に Node.js 26.15.1 と npm 12.2.3 を用意し、`ha-docs` で実行します。
 図の表示には ES2024 対応ブラウザ（Safari 17.4 以降など）を使用してください。
 
 ```bash

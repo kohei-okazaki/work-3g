@@ -2,6 +2,7 @@
 
 ## DB構造・マイグレーション
 
+- [実行時 Flyway と手動 Maven Plugin](../../ha-db/pom.xml) の版は別管理。MyBatis 本体は [親 POM の管理指定](../../ha-pom/pom.xml) を確認する。Compose・Testcontainers の MySQL タグと RDS のエンジン指定・パッチは[区別して照合する](../../ha-tools/docker/README.md)。
 - DB 構造の正は [Flyway DDL](../../ha-db/src/main/resources/db/migration/) とする。対象機能から関連テーブルを特定し、適用順に列の型・NULL・既定値・主キー・制約を確認する。
 - スキーマ変更には新しいマイグレーションを追加する。適用済みのファイルは原則変更しない。
 
