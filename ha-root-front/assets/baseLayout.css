@@ -48,6 +48,16 @@ html {
   padding: 12px 16px;
   flex-wrap: wrap;
 }
+/* Vuetify 4.4 更新前の文字の濃さとダイアログの描画を保つ。 */
+@layer vuetify-components {
+  .v-field .v-field__input,
+  .v-input .v-label {
+    color: inherit;
+  }
+  .v-overlay.v-dialog {
+    will-change: auto;
+  }
+}
 .v-dialog .v-card .v-card-text {
   padding-top: 20px;
 }

@@ -2,7 +2,7 @@
 
 [親 Issue](https://github.com/kohei-okazaki/work-3g/issues/1439) · [調査・採用候補](plan.md) · [更新前の結果](plan.md#更新前の検証結果) · [監査結果](plan.md#監査結果)
 
-**2026-12-30 時点で Phase 3 の Python が完了。** 次は [Phase 4 のフロントエンド #1443](https://github.com/kohei-okazaki/work-3g/issues/1443)。[更新前の監査](plan.md#監査結果)・[Java の更新結果](java.md)・[Python の更新結果](python.md)を参照。管理画面・Docs の High と他のイメージの再検査が残るため配布保留。
+**2026-12-30 時点で Phase 4 まで完了。次は [Phase 5](https://github.com/kohei-okazaki/work-3g/issues/1444)。** [更新前の監査](plan.md#監査結果)・[Java](java.md)・[Python](python.md)・[フロントエンドの更新結果](frontend.md)を参照。3件の npm 監査は検出0件。イメージの再検査が残るため配布保留。
 
 ## 再開・記録方法
 
@@ -13,7 +13,7 @@
 | 1 | 調査済 | 2026-12-30 / 2bbd505af | Java 1,332、Track 33、計算12、DB ツール21、管理236、Docs 61＋6、CD 15＋7 成功。Terraform 両基盤合格。監査の是正は 2・4・5 へ |
 | 2 | 完了 | 2026-12-30 / 開始時 0d9ee92ab | 標準1,334、結合55、食品原本2、ブラウザ190件成功。4アプリの JAR で脆弱性検出0件。[更新結果と Phase 5 への引継ぎ](java.md) |
 | 3 | 完了 | 2026-12-30 / 開始時 c4ed49d06 | Track 33＋結合4、計算12、DB 21、登録 API 1件成功。生成 SQL 40件一致。pip と Track イメージの検出0件。[更新結果と Phase 5 への引継ぎ](python.md) |
-| 4 | 未着手 | — | 両 Nuxt の tar / node-forge、全 UI の minimatch を先に解消 |
+| 4 | 完了 | 2026-12-30 / 開始時 b6a9da242 | Node.js 26.15.1、npm 12.2.3。Java 963件、管理236件、E2E 189＋18件、Docs 62＋6件成功。更新前後の画面250枚は許容内。[検証と引継ぎ](frontend.md) |
 | 5 | 未着手 | — | 各 Docker ステージ、CodeBuild、RDS の版差と検査結果を記録 |
 | 6 | 未着手 | — | 実測に基づく migration.md を作成 |
 | 7 | 未着手 | — | 総合検証と result.md を完成 |
@@ -47,16 +47,16 @@
 
 ## Phase 4　[フロントエンド #1443](https://github.com/kohei-okazaki/work-3g/issues/1443)
 
-- [ ] Phase 3 完了後、管理と Docs の tar 固定と listhen 配下の node-forge、全 UI の minimatch を是正。上位制約・重複経路と監査を再確認する。
-- [ ] Node LTS と npm、Dashboard の .nvmrc・engines・packageManager を合わせ、3組の package.json / package-lock.json を更新。SHA、overrides、peer を1件ずつ再評価する。
-- [ ] Dashboard の Vite、Tailwind、Alpine CSP、チャート、アイコン、型検査を確認。ビルドと Playwright で PC・SP、ログインと健康情報登録・参照を確認する。
-- [ ] 管理の Nuxt・Vue・Vuetify・Axios・Vitest と設定を更新。`bash "$v/frontend.sh"`、本番ビルド、dev 生成、ログイン・権限別 CRUD・再試行の E2E を行う。
-- [ ] Docs は Nuxt Content、Mermaid、Sass と設定を検証。単体、静的生成、配信物検査、検索、図、画面キャプチャと非掲載原本の除外を確認する。
-- [ ] 3件の npm ci、ls、audit、型・lint・テストを確認。強制解決や基準緩和をしない。UI に表示差があれば [画面キャプチャ手順](../../../README.md#画面キャプチャの自動取得) に従う。
+- [x] 管理・Docs の tar 8.2.3 と node-forge 1.6.0、全 UI の minimatch 11.0.31 を確認。3件の npm 監査で検出0件。
+- [x] 3モジュールの engines・packageManager と Dashboard の .nvmrc を更新し、npm 12 でロックを生成。SHA、overrides、peer と[見送り理由](frontend.md#採用版)を確認した。
+- [x] Dashboard の Maven・Vite ビルドと実行 JAR を照合。Tailwind、Alpine CSP、チャート、アイコン、型検査、ログインと登録・参照を確認。3ブラウザー×3画面幅の189件が成功。
+- [x] 管理は Nuxt・Vue の安定版を維持し、Vuetify・Axios・Vitest 等を更新。`bash "$v/frontend.sh"`、local・dev ビルド、dev 生成、ログイン・権限別 CRUD・再試行の E2E が成功。
+- [x] Docs は単体62件、静的生成、配信物6件が成功。組み込み SQLite、検索、画像、Mermaid の図151点と両テーマ、非掲載原本の除外を確認。PC・SP の画面キャプチャ250枚を取得した。
+- [x] 3件の npm ci、ls、audit と各モジュールの型・lint・テストを確認。強制解決・基準緩和なし。Vuetify 更新後の文字色とダイアログの描画を補正。[画面比較](frontend.md#画面比較) は更新前後で全250枚が合格。設計書原本とは97枚に差（終了2）、原本の差替えなし。
 
 ## Phase 5　[Docker・基盤 #1444](https://github.com/kohei-okazaki/work-3g/issues/1444)
 
-- [ ] [Phase 2 の Java・Maven](java.md#phase-5-への引継ぎ)と [Phase 3 の Python](python.md#phase-5-への引継ぎ)、Phase 4 の実版を集め、Dockerfile 6本と開発用2ステージ、Compose、CI/CD、Lambda、Actions を照合。local / Docker / CI / dev の差と理由を表にする。
+- [ ] [Phase 2 の Java・Maven](java.md#phase-5-への引継ぎ)と [Phase 3 の Python](python.md#phase-5-への引継ぎ)、[Phase 4 の Node・npm と .npmrc](frontend.md#phase-5-への引継ぎ)を集め、Dockerfile 6本と開発用2ステージ、Compose、CI/CD、Lambda、Actions を照合。local / Docker / CI / dev の差と理由を表にする。
 - [ ] MySQL のセキュリティパッチを Compose と Testcontainers で検証。RDS 提供版・更新経路を確認し、メジャー変更・データ移行・再作成は別 Issue 用に整理する。
 - [ ] 両スタックの dev/versions.tf、modules/variables.tf、ロック追跡方針、TFLint、Trivy・ハッシュ、各検証スクリプトを点検する。
 - [ ] `bash "$v/terraform.sh" --all`、モック試験、`python3 "$v/security.py" iac` を実行。既存 Medium と Low の要否を記録。AWS 反映、state 操作、apply / destroy は行わない。

@@ -1,11 +1,38 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import test from 'node:test';
+import { marked } from 'marked';
 import { parse } from 'vue/compiler-sfc';
+import { collectContentPages, docsRoot } from '../lib/content-inventory.mjs';
+import { renderDiagram } from '../lib/mermaid.mjs';
 
 const source = await readFile(new URL('../components/Mermaid.vue', import.meta.url), 'utf8');
 const { descriptor } = parse(source);
 const { default: component } = await import(`data:text/javascript;base64,${Buffer.from(descriptor.script.content).toString('base64')}`);
+
+test('公開する図はライト・ダークの両方で警告なく SVG に変換できる', async () => {
+    let count = 0;
+    for (const { file, fromRoot } of collectContentPages()) {
+        const text = await readFile(join(docsRoot, fromRoot ? '' : 'content', file), 'utf8');
+        if (!/mermaid/i.test(text)) continue;
+        const diagrams = [];
+        marked.walkTokens(marked.lexer(text), token => {
+            if (token.type === 'code' && token.lang?.toLowerCase() === 'mermaid') diagrams.push(token.text);
+        });
+        for (const [index, diagram] of diagrams.entries()) {
+            count++;
+            for (const dark of [false, true]) {
+                const label = `${file} #${index + 1} (${dark ? 'dark' : 'light'})`;
+                const { svg, warnings } = await renderDiagram('diagram-' + count, diagram, dark);
+                assert.deepEqual(warnings, [], label);
+                assert.match(svg, /<svg\b[^>]*\bviewBox=/, label);
+                assert.doesNotMatch(svg, /<script\b|\son[a-z]+\s*=/i, label);
+            }
+        }
+    }
+    assert.ok(count > 0);
+});
 
 function setup() {
     const pending = [];

@@ -6,12 +6,12 @@
 
 ## 準備
 
-Windows 11 では WSL2 の Bash を使う。リポジトリルートで実行し、ツール・仮想環境・node_modules を実行側の OS に揃える。Dashboard の npm 依存は Maven が導入する。Python と管理 UI の依存は事前に導入する。
+Windows 11 では WSL2 の Bash を使う。リポジトリルートで実行し、ツール・仮想環境・node_modules を実行側の OS に揃える。Dashboard の npm 依存は Maven が導入する。Python、管理 UI、HA Docs の依存は事前に導入する。
 
 - **Java** は JDK 25、[Maven 3.10.3](../ha-pom/README.md#ビルド環境)、UTF-8 ロケールを用意する。Dashboard と管理 API の認証テストは通常の CI 対象にも含まれる。Docker デーモンと Testcontainers から利用できる MySQL イメージが必要。
-- **Dashboard を含む Java 検証** は Node.js 24.15.0、npm 11.12.1 と npm レジストリへの接続を用意する。実行前に [資材の変更監視](../ha-dashboard/README.md#フロントエンドの開発) を終了する。`clean verify` が出力先と依存ディレクトリを作り直す。
+- **Dashboard を含む Java 検証** は Node.js 26.15.1、npm 12.2.3 と npm レジストリへの接続を用意する。実行前に [資材の変更監視](../ha-dashboard/README.md#フロントエンドの開発) を終了する。`clean verify` が出力先と依存ディレクトリを作り直す。
 - **Python** は Track 用に 3.14、計算 API 用に 3.15 の仮想環境を用意する。以下は Bash でリポジトリルートから実行する例。Track は `APP_ENV=local` で実行する。既定のログ先に書けない場合は `DJANGO_LOG_DIR` に書き込み可能な絶対パスを指定する。
-- **管理 UI** は Node.js 24 を使う。依存を初回導入またはロックファイルと同期するときは下記の `npm ci` を実行する。
+- **管理 UI と HA Docs** は Node.js 26.15.1 と npm 12.2.3 を使う。Node.js 同梱の npm とは版が異なるため、実行前に `node -v` と `npm -v` を確認する。依存を初回導入またはロックファイルと同期するときは下記の `npm ci` を実行する。
 - **Terraform** は各 dev の `versions.tf` 指定版（CLI 1.17.3、AWS Provider 6.75.0）と TFLint を用意する。初期化にはプロバイダーの取得元へのアクセスが必要。AWS への反映前に [TFLint と Trivy の両方を実行する](../ha-infra/terraform/README.md#反映前のチェック)。
 
 ```bash
@@ -22,6 +22,7 @@ target/venv-track/bin/python -m pip check
 target/venv-calc/bin/python -m pip install -r ha-calc-api/requirements-dev.txt
 target/venv-calc/bin/python -m pip check
 npm --prefix ha-root-front ci
+npm --prefix ha-docs ci
 ```
 
 ## 実行
@@ -82,7 +83,7 @@ Dashboard 単体の確認は `bash ha-tools/scripts/verification/java.sh ha-dash
 
 | 変更対象 | コマンド | 範囲 |
 | --- | --- | --- |
-| 管理 UI・ha-docs | `python3 "$v/security.py" npm` | Node.js 24・npm 11。[npm audit](https://docs.npmjs.com/cli/v11/commands/npm-audit/) で両ロックの開発用・間接依存を含める |
+| 管理 UI・ha-docs | `python3 "$v/security.py" npm` | Node.js 26・npm 12。[npm audit](https://docs.npmjs.com/cli/v12/commands/npm-audit/) で両ロックの開発用・間接依存を含める |
 | Dashboard | `bash "$v/java.sh" ha-dashboard` | 既存の npm 監査を使用。週次は同じロックを `python3 "$v/security.py" ha-dashboard` で検査 |
 | Track・計算 API | `bash "$v/audit-python.sh" python` | Track は Python 3.14 で本番・開発用、計算 API は 3.15 で開発用を確認。両環境で同じコマンドを実行し、各回の JSON・XML を別々に保存する |
 | DB ツール・API テスト | `bash "$v/audit-python.sh" tools` | Python 3.15。各ディレクトリの requirements を個別に解決 |

@@ -27,7 +27,7 @@ dev の公開入口は [共有 ALB](../ha-infra/terraform/README.md#共有-alb-�
 
 ## フロントエンドの開発
 
-Node.js 24.15.0（[.nvmrc](.nvmrc)）と npm 11.12.1 を使います。以下のコマンドはリポジトリルートで実行します。依存関係は [package-lock.json](package-lock.json) で固定します。
+Node.js 26.15.1（[.nvmrc](.nvmrc)）と npm 12.2.3 を使います。以下のコマンドはリポジトリルートで実行します。依存関係は [package-lock.json](package-lock.json) で固定します。npm 12 で固定コミットの mailcheck を取得するため、[.npmrc](.npmrc) で URL 指定をルートの直接依存に限定しています。
 
 ```bash
 npm --prefix ha-dashboard ci

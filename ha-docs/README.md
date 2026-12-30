@@ -134,7 +134,7 @@ flowchart LR
 
 #### 準備
 
-Windows 11 の PowerShell または WSL2 の Bash で、リポジトリルートから実行します。JDK 25、Maven 3.9、Node.js 24.15.0、npm 11.12.1、Docker デーモンが必要です。WSL2 では Docker Desktop の対象ディストリビューションとの連携を有効にします。OS ごとに作業ツリーと node_modules を分け、比較時は同じ OS、日本語フォント、ブラウザー版を使います。
+Windows 11 の PowerShell または WSL2 の Bash で、リポジトリルートから実行します。JDK 25、Maven 3.10.3、Node.js 26.15.1、npm 12.2.3、Docker デーモンが必要です。WSL2 では Docker Desktop の対象ディストリビューションとの連携を有効にします。OS ごとに作業ツリーと node_modules を分け、比較時は同じ OS、日本語フォント、ブラウザー版を使います。
 
 ```sh
 npm --prefix ha-docs ci
@@ -232,7 +232,7 @@ Flywayが適用するマイグレーションSQLは [ha-db/src/main/resources/db
 
 ## Build Setup
 
-WSL2上にNode.js `^22.22.3 || ^24.15.0 || >=26.0.0` とnpmを用意し、`ha-docs` で実行します。
+WSL2 上に Node.js 26.15.1 と npm 12.2.3 を用意し、`ha-docs` で実行します。
 図の表示には ES2024 対応ブラウザ（Safari 17.4 以降など）を使用してください。
 
 ```bash
