@@ -39,7 +39,7 @@ public class MealMySqlTest {
     /** 専用のデータベースで本人条件、訂正・廃止、同一世代の競合と原子性を検証する。 */
     @Test
     void keepsHistoricalValuesAndRollsBackFailedWrites() {
-        try (var mysql = new MySQLContainer("mysql:9.7.4")) {
+        try (var mysql = new MySQLContainer("mysql:9.7.4.1")) {
             mysql.start();
             var source = new DriverManagerDataSource(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword());
             Flyway.configure().dataSource(source).load().migrate();

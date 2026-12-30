@@ -30,7 +30,7 @@ bash ha-infra/terraform/01_applications/modules/tests/dev_example.sh
 
 ## 管理画面の生成物と CloudFront Function の検証
 
-Node.js 24 と管理画面の依存パッケージを準備し、リポジトリルートで実行する。[配信設定テスト](01_applications/modules/tests/root_front.tftest.hcl)が生成したローカルモックの Function と S3 ポリシーを[生成物テスト](01_applications/modules/tests/root_front_routes.mjs)に渡す。外部から取得した JSON や実 State は使わない。
+Node.js 26.15.1、npm 12.2.3 と管理画面の依存パッケージを準備し、リポジトリルートで実行する。[配信設定テスト](01_applications/modules/tests/root_front.tftest.hcl)が生成したローカルモックの Function と S3 ポリシーを[生成物テスト](01_applications/modules/tests/root_front_routes.mjs)に渡す。外部から取得した JSON や実 State は使わない。
 
 ```bash
 (

@@ -1,4 +1,4 @@
-FROM maven:3.10-eclipse-temurin-25-alpine AS reactor
+FROM maven:3.10.3-eclipse-temurin-25-alpine AS reactor
 RUN apk upgrade --no-cache
 WORKDIR /work
 

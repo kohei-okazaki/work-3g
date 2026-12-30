@@ -7,7 +7,7 @@
 [移行時の構成](../../ha-docs/content/04_plans/ha-infra-migration/plan.md#aws側外部運用で確認する設定)では画面の CodeBuild が生成し、外部の S3 アクションが展開・配布する。[S3 アクション](https://docs.aws.amazon.com/codepipeline/latest/userguide/action-reference-S3Deploy.html)にはファイル別の書込順やキャッシュ指定がないため、後段を配布専用 CodeBuild に置き換える。旧アクションと併用しない。
 
 1. 自動起動を止めて実行中の処理を待つ。東京の CodePipeline でソースのブランチ、トリガー、各アクションの順序・入出力名・ロール・上書き値、S3 の展開先と ACL を記録する。CodeBuild のプロジェクト、環境、buildspec の指定、IAM の有効なポリシーと権限境界も保存する。前回成功したソース、画面 ZIP、API タスク定義・イメージ、URL と DNS の組を保管する。
-2. IAM に下記の配布専用ロールを用意し、CodeBuild では生成と配布に別プロジェクトを使う。ともにソース・成果物の種類は CodePipeline、Linux、Node.js 24.2 以降の 24 系。配布には AWS CLI v2 を用意する。特権モード不要。プロジェクトの buildspec を表のリポジトリ相対パスに合わせ、古い上書き指定を外す。
+2. IAM に下記の配布専用ロールを用意し、CodeBuild では生成と配布に別プロジェクトを使う。ともにソース・成果物の種類は CodePipeline、Amazon Linux 2023 x86_64 standard:6.0、Node.js 26.15.1。生成時は npm 12.2.3 を導入する。配布には AWS CLI v2 を用意する。特権モード不要。プロジェクトの buildspec を表のリポジトリ相対パスに合わせ、古い上書き指定を外す。
 3. Pipeline の各工程を別ステージとして直列にする。同じ配布先への並列実行・旧実行の追い越しを禁止し、承認したコミットだけを使う。プルリクエストから配布ロールを使わせない。生成失敗時に ZIP が残っても後続を実行しない。
 
 | 工程 | 入力 → 出力 | 担当 |

@@ -4,6 +4,12 @@ env:
   shell: bash
 
 phases:
+  install:
+    runtime-versions:
+      python: 3.15
+    commands:
+      - python3 --version
+      - aws --version | grep -E '^aws-cli/2\.'
   pre_build:
     commands:
       - |

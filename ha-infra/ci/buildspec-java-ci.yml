@@ -4,13 +4,20 @@ phases:
   install:
     runtime-versions:
       java: corretto25
-      nodejs: 24.15.0
+      nodejs: 26.15.1
     commands:
+      - java -version
+      # Dashboard の npm スクリプトから呼ぶ mvn も同じ検証済み配布版を使う。
       - |
-        java -version
-        mvn -v
-        node --version
-        npm --version
+        set -e
+        MAVEN_HOME=$(sh ha-api/mvnw -B --version | sed -n 's/^Maven home: //p')
+        test -n "$MAVEN_HOME" && test -x "$MAVEN_HOME/bin/mvn" || exit 1
+        export MAVEN_HOME
+        export PATH="$MAVEN_HOME/bin:$PATH"
+        mvn --version
+      - node --version
+      - npm install --global npm@12.2.3
+      - npm --version
 
   build:
     commands:
@@ -32,6 +39,7 @@ reports:
     file-format: JUNITXML
 
 cache:
+  key: java25-maven3.10.3-node26-npm12-$(codebuild-hash-files 'ha-*/pom.xml' ha-dashboard/package-lock.json ha-dashboard/.npmrc)
   paths:
-    - '/root/.m2/**/*'
+    - '/root/.m2/repository/**/*'
     - '/root/.npm/**/*'

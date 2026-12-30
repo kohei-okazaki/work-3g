@@ -45,7 +45,7 @@ import jp.co.ha.db.entity.NutrientMt;
 public class FoodImportMySqlTest {
 
     /** 開発 DB と分離したテスト用 MySQL */
-    private static final MySQLContainer mysql = new MySQLContainer("mysql:9.7.4");
+    private static final MySQLContainer mysql = new MySQLContainer("mysql:9.7.4.1");
     /** 架空の原表更新日 */
     private static final LocalDate UPDATED = LocalDate.of(2026, 3, 27);
     /** トランザクション確定後の状態を外部から照合する接続 */

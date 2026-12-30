@@ -6,7 +6,7 @@
           <div class="text-subtitle-1">概要</div>
           <div class="text-body-2">
             WSL2とDocker Composeでローカル開発環境を構築します。
-            ローカルのMySQLイメージは <kbd>mysql:9.7.4</kbd> です。
+            ローカルのMySQLイメージは <kbd>mysql:9.7.4.1</kbd> です。
             起動手順や既存DBを使う際の注意点は
             <a :href="defaultSource + 'ha-tools/docker/README.md'">ローカル開発手順</a>
             を参照してください。
@@ -303,7 +303,7 @@
                   <a href="https://nodejs.org/ja/download/" target="_blank"
                     rel="noopener noreferrer">Node.js公式サイト</a>のLinux向け手順で、WSL2にNode.jsとnpmをインストールする。
                 </p>
-                <p>バージョンは24.15.0以降の24系を選択（ha-docs/package.jsonのengines.nodeに従う）</p>
+                <p>Node.js 26.15.1 を選択し、<kbd>npm install --global npm@12.2.3</kbd> で ha-docs/package.json の指定に揃える。</p>
                 <p>
                   インストール後、WSL2でバージョンを確認する。
                 </p>
@@ -319,7 +319,7 @@
                 </p>
                 <kbd>npm ci</kbd>
                 <p>
-                  管理者画面フロントの依存関係はCompose起動時にインストールされる。
+                  管理者画面フロントの依存関係はイメージのビルド時にインストールされる。
                 </p>
               </details>
 

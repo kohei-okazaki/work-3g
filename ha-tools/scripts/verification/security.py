@@ -238,7 +238,7 @@ def save(name: str, findings: list[dict], error: str) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("group", choices=[*MODULES, "image", "ha-dashboard"])
+    parser.add_argument("group", choices=[*MODULES, *MODULES["python"], "image", "ha-dashboard"])
     parser.add_argument("image", nargs="?")
     args = parser.parse_args()
     if (args.group == "image") != bool(args.image) or (args.image or "").startswith("-"):
@@ -247,6 +247,7 @@ def main() -> int:
         "npm": npm,
         "ha-dashboard": npm,
         "python": python_packages,
+        **dict.fromkeys(MODULES["python"], python_packages),
         "tools": python_packages,
         "iac": iac,
     }

@@ -38,7 +38,7 @@ docker compose --project-directory . -f ha-tools/docker/docker-compose.yml stop 
 
 管理者画面フロント（<http://localhost:8083>）はビルド時に `npm ci` を実行し、起動時に `node --run dev` で Nuxt を起動します。ソースの変更はマウントを通じて反映されます。
 
-管理者画面とダッシュボードは Linux 用の依存をイメージに収録し、ホストの `node_modules` は空の tmpfs で隠します。依存を更新するときはホストで npm を使ってください。`package.json` または `package-lock.json` を変更したら、対象のサービスを再ビルドして起動します。
+管理者画面とダッシュボードは Linux 用の依存をイメージに収録し、ホストの `node_modules` は空の tmpfs で隠します。依存を更新するときはホストで npm を使ってください。依存宣言・ロックまたは Dashboard の `.npmrc` を変更したら、対象のサービスを再ビルドして起動します。
 
 ```bash
 docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build --pull ha-root-front
@@ -124,9 +124,9 @@ WSL2上でNode.jsとnpmを使い、`ha-docs` で `npm ci`、`npm run dev` の順
 
 ## Docker / MySQL
 
-ローカル環境のMySQLは、RDSの `db_engine_version` と同じ MySQL 9.7 LTS の `9.7.4` を使用します。Docker のイメージは `mysql:9.7.4` に固定し、`latest` や `lts` の更新による意図しないバージョン変更を避けます。
+Compose と Testcontainers は MySQL 9.7 LTS の修正版 `mysql:9.7.4.1` に固定します。RDS の `db_engine_version` は `9.7.4` です。対応する [RDS パッチ 9.7.4.R3](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/MySQL.Concepts.VersionMgmt.html) の適用状況は環境ごとに確認してください。
 
-既存の9.7.4用データボリュームはそのまま使用できます。8.4系のデータを使用している場合は、バックアップとアップグレード互換性の確認を先に行ってください。9.7系のデータを8.4系のサーバーで開くことはできません。
+既存ボリュームの更新前にバックアップと復元方法を確認してください。8.4系のデータを使用している場合は、バックアップとアップグレード互換性の確認を先に行ってください。9.7系のデータを8.4系のサーバーで開くことはできません。
 
 RDS MySQL 9.7 は標準でTLS接続を要求するため、Terraformがアプリケーションに渡すJDBC URLでは `sslMode=REQUIRED` を指定します。ローカルDocker内の接続設定はローカル開発用です。RDSの設定やアップグレード時の注意点は [IaC README](../../ha-infra/terraform/README.md) を参照してください。
 

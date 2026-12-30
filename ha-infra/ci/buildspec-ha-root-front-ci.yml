@@ -3,9 +3,10 @@ version: 0.2
 phases:
   install:
     runtime-versions:
-      nodejs: 24
+      nodejs: 26.15.1
     commands:
       - node --version
+      - npm install --global npm@12.2.3
       - npm --version
       - npm --prefix ha-root-front ci --no-audit
       - npm --prefix ha-docs ci --no-audit
@@ -40,5 +41,6 @@ artifacts:
     - 'target/security/*.json'
 
 cache:
+  key: front-ci-node26-npm12-$(codebuild-hash-files ha-root-front/package-lock.json ha-docs/package-lock.json)
   paths:
     - '/root/.npm/**/*'

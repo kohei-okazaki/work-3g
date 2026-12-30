@@ -50,7 +50,7 @@ import jp.co.ha.db.mapper.HealthApiKeyMapper;
 public class NutritionWorkflowIT {
 
     /** 取込プロセスと API だけで共有する検証用 DB */
-    private static final MySQLContainer mysql = new MySQLContainer("mysql:9.7.4");
+    private static final MySQLContainer mysql = new MySQLContainer("mysql:9.7.4.1");
     /** 食品検索 */
     private static final String FOODS = "/api/{seq_user_id}/foods";
     /** 食品の詳細 */

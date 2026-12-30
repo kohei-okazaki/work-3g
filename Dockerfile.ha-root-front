@@ -1,12 +1,14 @@
-FROM node:24-alpine3.25 AS dependencies
+FROM node:26.15.1-alpine3.25 AS dependencies
+RUN npm install --global npm@12.2.3
 WORKDIR /app
 COPY ha-root-front/package*.json ./
 RUN npm ci
 
 # Compose の /app マウントで依存が隠れないよう、親ディレクトリに配置する。
-FROM alpine:3.25
-RUN apk add --no-cache --upgrade busybox busybox-binsh ssl_client libstdc++ tzdata
+FROM alpine:3.25.1
+RUN apk add --no-cache --upgrade busybox busybox-binsh ssl_client libatomic libstdc++ tzdata
 COPY --from=dependencies /usr/local/bin/node /usr/local/bin/node
+RUN node --version
 COPY --from=dependencies /app/node_modules/ /node_modules/
 ENV PATH="/node_modules/.bin:${PATH}"
 WORKDIR /app

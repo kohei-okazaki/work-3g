@@ -35,7 +35,7 @@ npm --prefix ha-root-front ci
 mvn -f ha-pom/pom.xml -pl :ha-root-api -am test -P local -Dgroups=integration -Dtest=TopOpenApiIntegrationTest,RootSessionPlaywrightIT -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-ブラウザーテストには Docker、MySQL 9.7.4 のテスト用イメージ、Playwright の Chromium、画面用の空きポート 8083 が必要です。[RootSessionPlaywrightIT](src/test/java/jp/co/ha/root/config/RootSessionPlaywrightIT.java) はループバックの空きポートで API を起動し、子プロセスだけに接続先を渡します。運用概要と通知は Flyway 適用済みの専用 MySQL で照会します。管理者の検索、一般利用者の一覧・編集と外部通知にはテスト用の代替を使用します。管理者のパスワードは実行時に生成します。
+ブラウザーテストには Docker、MySQL 9.7.4.1 のテスト用イメージ、Playwright の Chromium、画面用の空きポート 8083 が必要です。[RootSessionPlaywrightIT](src/test/java/jp/co/ha/root/config/RootSessionPlaywrightIT.java) はループバックの空きポートで API を起動し、子プロセスだけに接続先を渡します。運用概要と通知は Flyway 適用済みの専用 MySQL で照会します。管理者の検索、一般利用者の一覧・編集と外部通知にはテスト用の代替を使用します。管理者のパスワードは実行時に生成します。
 
 ## API一覧
 - ヘルスチェックAPI：

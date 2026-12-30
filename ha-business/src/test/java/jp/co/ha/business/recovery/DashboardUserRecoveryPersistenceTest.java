@@ -52,7 +52,7 @@ import javax.sql.DataSource;
 public class DashboardUserRecoveryPersistenceTest {
 
     /** アプリケーション開発環境と同じエンジンを使うテスト専用DB */
-    private static final MySQLContainer mysqlContainer = new MySQLContainer("mysql:9.7.4")
+    private static final MySQLContainer mysqlContainer = new MySQLContainer("mysql:9.7.4.1")
             .withDatabaseName("dashboard_user_recovery_test");
     /** マイグレーション適用済みの隔離されたDBに接続するデータソース */
     private static DriverManagerDataSource dataSource;

@@ -1,5 +1,5 @@
 # ---- build stage ----
-FROM maven:3.10-eclipse-temurin-25-alpine AS build
+FROM maven:3.10.3-eclipse-temurin-25-alpine AS build
 RUN apk upgrade --no-cache
 WORKDIR /work
 

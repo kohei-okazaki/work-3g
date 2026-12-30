@@ -93,4 +93,7 @@ restore_dns  true  true  true  true  true  3 4
 CASES
 test "$(grep -c '^run ' "$mock")" = 9
 terraform -chdir="$app" init -backend=false -input=false
-terraform -chdir="$app" test -filter=tests/example.tftest.hcl
+# 一時コピーの試験はこの1ファイルのみ。Windows でのパス区切りの違いで
+# -filter が一致せず、0 件で正常終了する場合も検出する。
+terraform -chdir="$app" test -no-color | tee "$work/result.log"
+grep -Fq 'Success! 9 passed, 0 failed.' "$work/result.log"

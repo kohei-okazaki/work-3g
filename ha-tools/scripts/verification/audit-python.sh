@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 # pip-audit はテスト用環境から分離し、監査対象は各 requirements から解決する。
 set -euo pipefail
-[[ $# == 1 ]] || { echo "Usage: audit-python.sh python | tools | --all" >&2; exit 2; }
+usage() {
+  echo "Usage: audit-python.sh ha_track | ha-calc-api | python | tools | --all" >&2
+  exit 2
+}
+[[ $# == 1 ]] || usage
 case "$1" in
-  python|tools) groups=("$1") ;;
+  ha_track|ha-calc-api|python|tools) groups=("$1") ;;
   --all) groups=(python tools) ;;
-  *) echo "Usage: audit-python.sh python | tools | --all" >&2; exit 2 ;;
+  *) usage ;;
 esac
 venv=$(mktemp -d /tmp/work3g-audit.XXXXXXXX)
 trap '[[ $venv == /tmp/work3g-audit.???????? ]] && rm -rf -- "$venv"' EXIT

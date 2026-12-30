@@ -11,6 +11,9 @@
 **/*.log
 **/.env
 **/.env.*
+**/.aws/
+**/.venv/
+**/__pycache__/
 **/.classpath
 **/.project
 **/.settings

@@ -6,9 +6,10 @@ env:
 phases:
   install:
     runtime-versions:
-      nodejs: 24
+      nodejs: 26.15.1
     commands:
-      - aws --version
+      - node --version
+      - aws --version | grep -E '^aws-cli/2\.'
   build:
     on-failure: ABORT
     commands:

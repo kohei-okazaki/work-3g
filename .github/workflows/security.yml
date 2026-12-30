@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [npm, ha-dashboard, python, tools]
+        group: [npm, ha-dashboard, ha_track, ha-calc-api, tools]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,18 +38,20 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: matrix.group == 'npm' || matrix.group == 'ha-dashboard'
         with:
-          node-version: '24'
+          node-version: '26.15.1'
+      - run: npm install --global npm@12.2.3
+        if: matrix.group == 'npm' || matrix.group == 'ha-dashboard'
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        if: matrix.group == 'python' || matrix.group == 'tools'
+        if: matrix.group == 'ha_track' || matrix.group == 'ha-calc-api' || matrix.group == 'tools'
         with:
-          python-version: ${{ matrix.group == 'tools' && '3.15' || '3.14' }}
+          python-version: ${{ matrix.group == 'ha_track' && '3.14.11' || '3.15.3' }}
       - name: Audit dependencies
         env:
           GROUP: ${{ matrix.group }}
         run: |
           case "$GROUP" in
             npm|ha-dashboard) python3 ha-tools/scripts/verification/security.py "$GROUP" ;;
-            python|tools) bash ha-tools/scripts/verification/audit-python.sh "$GROUP" ;;
+            ha_track|ha-calc-api|tools) bash ha-tools/scripts/verification/audit-python.sh "$GROUP" ;;
             *) exit 2 ;;
           esac
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -66,7 +68,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(github.event_name == 'pull_request' && '["iac"]' || '["iac","ha-api","ha-batch","ha-dashboard","ha-root-api","ha-root-front","ha-track"]') }}
+        target: ${{ fromJSON(github.event_name == 'pull_request' && '["iac"]' || '["iac","mysql","ha-api","ha-batch","ha-batch-dev","ha-dashboard","ha-dashboard-dev","ha-root-api","ha-root-front","ha-track"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -79,8 +81,14 @@ jobs:
           export PATH="$scanner:$PATH"
           if [[ "$TARGET" == iac ]]; then
             python3 ha-tools/scripts/verification/security.py iac
+          elif [[ "$TARGET" == mysql ]]; then
+            image=$(docker compose --project-directory . -f ha-tools/docker/docker-compose.yml config --no-interpolate --images mysql)
+            docker pull --platform linux/amd64 "$image"
+            python3 ha-tools/scripts/verification/security.py image "$image"
           else
-            docker build --pull --platform linux/amd64 -f "Dockerfile.$TARGET" -t "$TARGET:audit" .
+            stage=()
+            if [[ "$TARGET" == *-dev ]]; then stage=(--target development); fi
+            docker build --pull --platform linux/amd64 "${stage[@]}" -f "Dockerfile.${TARGET%-dev}" -t "$TARGET:audit" .
             python3 ha-tools/scripts/verification/security.py image "$TARGET:audit"
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

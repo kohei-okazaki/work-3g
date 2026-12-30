@@ -85,7 +85,7 @@ Dashboard 単体の確認は `bash ha-tools/scripts/verification/java.sh ha-dash
 | --- | --- | --- |
 | 管理 UI・ha-docs | `python3 "$v/security.py" npm` | Node.js 26・npm 12。[npm audit](https://docs.npmjs.com/cli/v12/commands/npm-audit/) で両ロックの開発用・間接依存を含める |
 | Dashboard | `bash "$v/java.sh" ha-dashboard` | 既存の npm 監査を使用。週次は同じロックを `python3 "$v/security.py" ha-dashboard` で検査 |
-| Track・計算 API | `bash "$v/audit-python.sh" python` | Track は Python 3.14 で本番・開発用、計算 API は 3.15 で開発用を確認。両環境で同じコマンドを実行し、各回の JSON・XML を別々に保存する |
+| Track・計算 API | 各 venv で `bash "$v/audit-python.sh" ha_track`、`bash "$v/audit-python.sh" ha-calc-api` | Track は Python 3.14.11 で本番・開発用、計算 API は 3.15.3 で開発用を確認。対象ごとに JSON・XML を出力する |
 | DB ツール・API テスト | `bash "$v/audit-python.sh" tools` | Python 3.15。各ディレクトリの requirements を個別に解決 |
 | Terraform・計算 API テンプレート | `python3 "$v/security.py" iac` | Trivy config で 2 基盤の .tf と CloudFormation を検査。ローカルの tfvars・state は渡さない |
 | Dockerfile とイメージ内の依存 | `python3 "$v/security.py" image "$IMAGE"` | 変更した Dockerfile を CD と同じ `docker build --pull --platform linux/amd64` でビルドし、そのローカルタグを IMAGE に設定。Batch と Dashboard は Compose 用の `--target development` も別タグでビルドし、両方を [Trivy image](https://trivy.dev/docs/latest/target/container_image/) で検査 |

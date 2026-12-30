@@ -12,7 +12,7 @@ env:
 phases:
   pre_build:
     commands:
-      - aws --version
+      - aws --version | grep -E '^aws-cli/2\.'
       - |
         if [ "$ARTIFACT_BUCKET" = "REPLACE_ME" ] || [ -z "$ARTIFACT_BUCKET" ]; then
           echo "Set ARTIFACT_BUCKET to the S3 bucket used for CloudFormation package artifacts."

@@ -40,7 +40,7 @@ import jp.co.ha.root.Application;
 @Tag("integration")
 @SpringBootTest(classes = Application.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "server.address=127.0.0.1",
-        "spring.datasource.url=jdbc:tc:mysql:9.7.4:///root_browser",
+        "spring.datasource.url=jdbc:tc:mysql:9.7.4.1:///root_browser",
         "spring.datasource.driver-class-name=org.testcontainers.jdbc.ContainerDatabaseDriver",
         "spring.datasource.username=",
         "spring.datasource.password=",

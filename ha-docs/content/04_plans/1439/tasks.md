@@ -2,7 +2,7 @@
 
 [親 Issue](https://github.com/kohei-okazaki/work-3g/issues/1439) · [調査・採用候補](plan.md) · [更新前の結果](plan.md#更新前の検証結果) · [監査結果](plan.md#監査結果)
 
-**2026-12-30 時点で Phase 4 まで完了。次は [Phase 5](https://github.com/kohei-okazaki/work-3g/issues/1444)。** [更新前の監査](plan.md#監査結果)・[Java](java.md)・[Python](python.md)・[フロントエンドの更新結果](frontend.md)を参照。3件の npm 監査は検出0件。イメージの再検査が残るため配布保留。
+**2026-12-30　Phase 5 の基盤更新を実施。配布保留。** [更新前の監査](plan.md#監査結果)・[Java](java.md)・[Python](python.md)・[フロントエンド](frontend.md)・[基盤の更新結果](infra.md)を参照。アプリ8イメージ、npm 3件、pip 4件は検出0件。開発・試験用 MySQL の Critical 2件・High 42件が残る。
 
 ## 再開・記録方法
 
@@ -14,7 +14,7 @@
 | 2 | 完了 | 2026-12-30 / 開始時 0d9ee92ab | 標準1,334、結合55、食品原本2、ブラウザ190件成功。4アプリの JAR で脆弱性検出0件。[更新結果と Phase 5 への引継ぎ](java.md) |
 | 3 | 完了 | 2026-12-30 / 開始時 c4ed49d06 | Track 33＋結合4、計算12、DB 21、登録 API 1件成功。生成 SQL 40件一致。pip と Track イメージの検出0件。[更新結果と Phase 5 への引継ぎ](python.md) |
 | 4 | 完了 | 2026-12-30 / 開始時 b6a9da242 | Node.js 26.15.1、npm 12.2.3。Java 963件、管理236件、E2E 189＋18件、Docs 62＋6件成功。更新前後の画面250枚は許容内。[検証と引継ぎ](frontend.md) |
-| 5 | 未着手 | — | 各 Docker ステージ、CodeBuild、RDS の版差と検査結果を記録 |
+| 5 | 更新・検査済、配布保留 | 2026-12-30 / 開始時 85f19e4f6 | Terraform 2基盤、モック80件、Docker 8ビルド、隔離疎通が成功。[環境差・監査・AWS 側の確認事項](infra.md) |
 | 6 | 未着手 | — | 実測に基づく migration.md を作成 |
 | 7 | 未着手 | — | 総合検証と result.md を完成 |
 
@@ -56,11 +56,12 @@
 
 ## Phase 5　[Docker・基盤 #1444](https://github.com/kohei-okazaki/work-3g/issues/1444)
 
-- [ ] [Phase 2 の Java・Maven](java.md#phase-5-への引継ぎ)と [Phase 3 の Python](python.md#phase-5-への引継ぎ)、[Phase 4 の Node・npm と .npmrc](frontend.md#phase-5-への引継ぎ)を集め、Dockerfile 6本と開発用2ステージ、Compose、CI/CD、Lambda、Actions を照合。local / Docker / CI / dev の差と理由を表にする。
-- [ ] MySQL のセキュリティパッチを Compose と Testcontainers で検証。RDS 提供版・更新経路を確認し、メジャー変更・データ移行・再作成は別 Issue 用に整理する。
-- [ ] 両スタックの dev/versions.tf、modules/variables.tf、ロック追跡方針、TFLint、Trivy・ハッシュ、各検証スクリプトを点検する。
-- [ ] `bash "$v/terraform.sh" --all`、モック試験、`python3 "$v/security.py" iac` を実行。既存 Medium と Low の要否を記録。AWS 反映、state 操作、apply / destroy は行わない。
-- [ ] ルート基準の Compose 検証、隔離環境での起動・疎通、linux/amd64 で --pull ビルドと全対象の Trivy 検査を行う。image.json / XML を対象ごとに退避する。
+- [x] [Java・Maven](java.md#phase-5-への引継ぎ)・[Python](python.md#phase-5-への引継ぎ)・[Node・npm と .npmrc](frontend.md#phase-5-への引継ぎ)を Dockerfile 6本、開発用2ステージ、Compose、CI/CD、Lambda、Actions と照合。[採用版と差異の理由](infra.md#環境別の採用版)を記録した。
+- [x] MySQL 9.7.4.1 を Compose と Testcontainers に反映。東京の [RDS 提供版と更新経路](infra.md#terraform-と-rds)を確認し、移行が必要な場合の手順を整理した。
+- [x] 両基盤の dev と modules、ロック方針、TFLint、Trivy のハッシュを確認。CI と検証スクリプトの回帰試験に合格した。
+- [x] `bash "$v/terraform.sh" --all`、モック試験、`python3 "$v/security.py" iac` を実行。[既存 Medium 7件と Low 18件](infra.md#iac-の既存指摘)を評価。AWS 反映・実 state 操作なし。
+- [x] ルート基準の Compose 検証、隔離起動・疎通、linux/amd64 の --pull ビルドと全対象の Trivy 検査を実施。JSON・XML を対象別に保存した。
+- [ ] [MySQL の同梱物](infra.md#mysql-の同梱物)を是正して再検査する。別配布元でも High が残り、例外承認なし。AWS 側の設定確認、実ジョブと実環境での検証は未実施。
 
 ## Phase 6　[文書と移行手順 #1445](https://github.com/kohei-okazaki/work-3g/issues/1445)
 

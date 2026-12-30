@@ -80,7 +80,7 @@ java -jar ha-dashboard/target/dashbaord-1.0.0.jar
 
 主要4画面の [性能測定とアクセシビリティの確認結果](../ha-docs/content/04_plans/1358/results.md) に、Lighthouse の条件と変更前後の画像、実機で確認する項目をまとめています。
 
-JDK 25、Maven 3.10.3、上記の Node.js と npm、Docker デーモンを同じ環境で利用できるようにします。Testcontainers の MySQL 9.7.4 と Playwright のブラウザーを取得できる環境で、リポジトリルートから実行します。開発 DB、アプリの事前起動、AWS の認証情報は不要です。
+JDK 25、Maven 3.10.3、上記の Node.js と npm、Docker デーモンを同じ環境で利用できるようにします。Testcontainers の MySQL 9.7.4.1 と Playwright のブラウザーを取得できる環境で、リポジトリルートから実行します。開発 DB、アプリの事前起動、AWS の認証情報は不要です。
 
 ```bash
 npm --prefix ha-dashboard ci

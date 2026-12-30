@@ -105,6 +105,19 @@ class SecurityTest(unittest.TestCase):
                 [cmd[i + 1] for i, arg in enumerate(cmd) if arg == "-r"],
             )
 
+    def test_python_runtime_groups_do_not_overwrite_each_other(self):
+        self.run_cli.return_value = self.result(
+            0, {"dependencies": [{"name": "example", "version": "1", "vulns": []}]}
+        )
+        self.assertEqual(0, self.scan("ha_track"))
+        self.assertEqual({"ha_track.json", "ha_track.xml"}, {p.name for p in self.output.iterdir()})
+        self.run_cli.return_value = self.result(2, {})
+        self.assertEqual(2, self.scan("ha-calc-api"))
+        self.assertEqual(2, self.run_cli.call_count)
+        self.assertEqual("pass", self.report("ha_track")["status"])
+        self.assertEqual("error", self.report("ha-calc-api")["status"])
+        self.assertIsNotNone(ET.parse(self.output / "ha-calc-api.xml").find("testcase/error"))
+
     def test_pip_severity_and_aliases(self):
         def package(identifier, aliases):
             return {

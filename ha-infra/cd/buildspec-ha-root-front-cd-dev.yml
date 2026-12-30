@@ -6,9 +6,10 @@ env:
 phases:
   install:
     runtime-versions:
-      nodejs: 24
+      nodejs: 26.15.1
     commands:
       - node --version
+      - npm install --global npm@12.2.3
       - npm --version
       - node ha-infra/cd/deploy_root_front.mjs check-env
       - npm --prefix ha-root-front ci
@@ -25,5 +26,6 @@ artifacts:
   discard-paths: no
 
 cache:
+  key: front-cd-node26-npm12-$(codebuild-hash-files ha-root-front/package-lock.json)
   paths:
     - '/root/.npm/**/*'

@@ -1,6 +1,7 @@
-FROM node:24.15.0-alpine AS assets
+FROM node:26.15.1-alpine3.25 AS assets
+RUN npm install --global npm@12.2.3
 WORKDIR /work/ha-dashboard
-COPY ha-dashboard/package*.json ./
+COPY ha-dashboard/package*.json ha-dashboard/.npmrc ./
 RUN npm ci
 COPY ha-dashboard/vite.config.ts ha-dashboard/tsconfig.json ha-dashboard/eslint.config.js ./
 COPY ha-dashboard/frontend/ frontend/
@@ -9,7 +10,7 @@ COPY ha-dashboard/e2e/ e2e/
 COPY ha-dashboard/src/main/resources/templates/ src/main/resources/templates/
 RUN npm run build
 
-FROM maven:3.10-eclipse-temurin-25-alpine AS reactor
+FROM maven:3.10.3-eclipse-temurin-25-alpine AS reactor
 RUN apk upgrade --no-cache
 WORKDIR /work
 # Maven は -pl で選択しないモジュールの POM も読み込む。
@@ -19,7 +20,9 @@ COPY ha-root-api/pom.xml ha-root-api/
 
 # Compose のソースマウントの外に Linux 用の依存を置き、npm はビルド時だけ使う。
 FROM reactor AS development
+RUN apk add --no-cache libatomic libstdc++
 COPY --from=assets /usr/local/bin/node /usr/local/bin/node
+RUN node --version
 COPY --from=assets /work/ha-dashboard/node_modules/ /work/node_modules/
 
 FROM reactor AS build
