@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.regex.Pattern;
 
 import jakarta.servlet.Filter;
@@ -157,6 +158,15 @@ public class UserRecoveryWebTest {
                     .andExpect(status().isForbidden())
                     .andExpect(forwardedUrl("/accountrecovery/denied"));
             verifyNoInteractions(queue);
+
+            for (String invalid : List.of("0", "9223372036854775808", "9999999999999999999", "invalid")) {
+                mvc.perform(get(RECOVERY + "/edit/" + invalid).contextPath("/dashboard")
+                        .session(session).queryParam("token", testToken))
+                        .andExpect(status().isForbidden())
+                        .andExpect(model().attribute("errorMessage", "再設定を続けられません。パスワード再設定を再申請してください。"))
+                        .andExpect(model().attribute("recoveryError", true));
+            }
+            verifyNoInteractions(queue, service);
 
             var input = mvc
                     .perform(get(RECOVERY + "/index").contextPath("/dashboard")

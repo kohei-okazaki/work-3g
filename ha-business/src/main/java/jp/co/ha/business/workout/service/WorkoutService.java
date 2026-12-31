@@ -117,7 +117,7 @@ public class WorkoutService {
         try {
             checkWrite(exerciseMtMapper.insert(row));
         } catch (DuplicateKeyException duplicate) {
-            throw new WorkoutException("この種目名は使用済みです。器具などを含めて区別してください。");
+            throw new WorkoutException("この種目名は使用済みです。器具などを含めて区別してください。", duplicate);
         }
         return row.getExerciseId();
     }

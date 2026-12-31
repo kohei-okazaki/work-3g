@@ -142,7 +142,7 @@ public class AiHealthUsageMySqlTest {
         var otherConsent = second.getBean(AiHealthConsentService.class);
         assertFalse(consent.find(7).active());
         race(() -> consent.agree(7, "v1", 0), () -> otherConsent.agree(7, "v1", 0),
-                "同意文面と利用状態を再確認してください");
+                IllegalStateException.class, "同意文面と利用状態を再確認してください");
         assertEquals(NOW.minusDays(2), consent.find(7).consentedAt());
         assertFalse(consent.find(7).scheduled());
         for (long id = 8; id <= 12; id++) {
@@ -169,7 +169,7 @@ public class AiHealthUsageMySqlTest {
             jdbc.update("UPDATE AI_HEALTH_ANALYSIS_USER_DAY SET USED_COUNT = 4 WHERE SEQ_USER_ID = ?", id);
         }
         race(() -> left.reserve(a, 3000, 1000, null), () -> right.reserve(b, 3000, 1000, null),
-                "利用枠または試行の更新条件が一致しません");
+                AiHealthLimitException.class, "利用枠または試行の更新条件が一致しません");
         var winner = usage.find(a) != null ? a : b;
         var loser = winner == a ? b : a;
         assertNull(usage.find(loser));
@@ -183,7 +183,8 @@ public class AiHealthUsageMySqlTest {
         var prompt = generator.prepare(measurements()).prompt();
         var authorized = new AtomicReference<Authorization>();
         race(() -> authorized.set(left.authorize(winner, generation, prompt)),
-                () -> authorized.set(right.authorize(winner, generation, prompt)), "送信可能な予約がありません");
+                () -> authorized.set(right.authorize(winner, generation, prompt)),
+                IllegalStateException.class, "送信可能な予約がありません");
         assertEquals(Permission.SEND, authorized.get().permission());
         var transaction = new TransactionTemplate(first.getBean(PlatformTransactionManager.class));
         assertThrows(IllegalTransactionStateException.class, () -> transaction.executeWithoutResult(
@@ -204,7 +205,8 @@ public class AiHealthUsageMySqlTest {
         var billing = first.getBean(AiHealthSettlementService.class);
         var otherBilling = second.getBean(AiHealthSettlementService.class);
         race(() -> billing.settle(winner, response, false, BigDecimal.ZERO),
-                () -> otherBilling.settle(winner, response, false, BigDecimal.ZERO), "利用枠または試行の更新条件が一致しません");
+                () -> otherBilling.settle(winner, response, false, BigDecimal.ZERO),
+                IllegalStateException.class, "利用枠または試行の更新条件が一致しません");
         assertEquals(COST, months.lock(month).spentUsd());
         assertEquals(0, months.lock(month).reservedUsd().signum());
         assertEquals(100, days.find(day).usedCount());
@@ -379,16 +381,19 @@ public class AiHealthUsageMySqlTest {
      *     一つ目の操作
      * @param right
      *     二つ目の操作
+     * @param expectedType
+     *     競合した操作が投げる例外の型
      * @param expected
      *     競合した側の拒否理由
      * @throws Exception
      *     待機期限超過や予期しない例外の場合
      */
-    private void race(Runnable left, Runnable right, String expected) throws Exception {
+    private void race(Runnable left, Runnable right, Class<? extends RuntimeException> expectedType,
+            String expected) throws Exception {
         var barrier = new CyclicBarrier(2);
         try (var pool = Executors.newFixedThreadPool(2)) {
-            var a = pool.submit(task(barrier, left, expected));
-            var b = pool.submit(task(barrier, right, expected));
+            var a = pool.submit(task(barrier, left, expectedType, expected));
+            var b = pool.submit(task(barrier, right, expectedType, expected));
             assertNotEquals(a.get(30, TimeUnit.SECONDS), b.get(30, TimeUnit.SECONDS));
         }
     }
@@ -400,17 +405,21 @@ public class AiHealthUsageMySqlTest {
      *     同時開始用の待機点
      * @param action
      *     検証操作
+     * @param expectedType
+     *     競合した操作が投げる例外の型
      * @param expected
      *     想定する拒否理由
      * @return 正常終了ならtrueを返す処理
      */
-    private Callable<Boolean> task(CyclicBarrier barrier, Runnable action, String expected) {
+    private Callable<Boolean> task(CyclicBarrier barrier, Runnable action, Class<? extends RuntimeException> expectedType,
+            String expected) {
         return () -> {
             barrier.await(10, TimeUnit.SECONDS);
             try {
                 action.run();
                 return true;
-            } catch (IllegalStateException e) {
+            } catch (IllegalStateException | AiHealthLimitException e) {
+                assertInstanceOf(expectedType, e);
                 assertEquals(expected, e.getMessage());
                 return false;
             }

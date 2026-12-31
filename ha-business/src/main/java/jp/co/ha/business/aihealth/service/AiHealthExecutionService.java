@@ -14,6 +14,9 @@ import jp.co.ha.business.aihealth.service.AiHealthPromptBuilder.Prepared;
 import jp.co.ha.business.aihealth.service.AiHealthSettlementService.Result;
 import jp.co.ha.business.aihealth.service.AiHealthUsageService.Authorization;
 import jp.co.ha.business.aihealth.service.AiHealthUsageService.Permission;
+import jp.co.ha.business.exception.AiHealthLimitException;
+import jp.co.ha.business.exception.BusinessErrorCode;
+import jp.co.ha.common.exception.BaseRuntimeException;
 import jp.co.ha.db.condition.AiHealthAttempt;
 import jp.co.ha.db.entity.AiHealthAnalysis;
 import jp.co.ha.db.entity.AiHealthAnalysisJob;
@@ -122,7 +125,7 @@ public class AiHealthExecutionService {
         try {
             long slot = usageService.reserve(attempt, prompt.inputBound(), prompt.outputLimit(), job);
             return new Decision(attempt, slot, null);
-        } catch (IllegalStateException rejected) {
+        } catch (AiHealthLimitException | IllegalStateException rejected) {
             throw new ReservationRejected(rejected);
         }
     }
@@ -303,18 +306,18 @@ public class AiHealthExecutionService {
      *
      * @version 1.0.0
      */
-    public static final class ReservationRejected extends IllegalStateException {
+    public static final class ReservationRejected extends BaseRuntimeException {
         /** シリアルバージョンUID */
         private static final long serialVersionUID = 1L;
 
         /**
-         * 予約時の失敗を保持する。
+         * ロールバック後に上限到達とその他の予約拒否を区別できるよう原因を保持する。
          *
          * @param cause
          *     予約できなかった原因
          */
-        private ReservationRejected(IllegalStateException cause) {
-            super(cause);
+        private ReservationRejected(RuntimeException cause) {
+            super(BusinessErrorCode.AI_HEALTH_RESERVATION_REJECTED, "AI健康分析の利用枠を確保できませんでした", cause);
         }
     }
 }

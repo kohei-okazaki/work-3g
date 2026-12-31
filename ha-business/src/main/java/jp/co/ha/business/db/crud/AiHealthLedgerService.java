@@ -79,8 +79,10 @@ public class AiHealthLedgerService {
      * @param slotNo
      *     取得する枠番号
      * @return 送信許可と解放に使う取得世代
+     * @throws AiHealthLimitException
+     *     本人または全体の日次回数が上限に達した場合
      * @throws IllegalStateException
-     *     予約条件が満たされない場合
+     *     その他の予約条件が満たされない場合
      */
     public long reserve(AiHealthAttempt attempt, AiHealthReservation reservation,
             int dailyLimit, int manualLimit, int slotNo) {

@@ -48,6 +48,11 @@ public class ExceptionContractTest {
         assertSame(known, handler.getAppError(known));
         assertEquals("(CW0009)該当なし", handler.getLogErrorMessage(known));
 
+        var runtime = new SystemRuntimeException(CommonErrorCode.VALIDATE_ERROR, "入力不正");
+        assertSame(runtime, handler.getAppError(runtime));
+        assertEquals("(CW0017)入力不正", handler.getLogErrorMessage(runtime));
+        assertNull(runtime.getMessage());
+
         var unknown = new IllegalStateException("internal detail");
         BaseAppError mapped = handler.getAppError(unknown);
         assertSame(CommonErrorCode.UNEXPECTED_ERROR, mapped.getErrorCode());

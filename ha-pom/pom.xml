@@ -331,6 +331,18 @@
           <showWarnings>true</showWarnings>
           <showDeprecation>true</showDeprecation>
         </configuration>
+        <executions>
+          <execution>
+            <id>default-testCompile</id>
+            <configuration>
+              <!-- 全モジュールで同じ設計規約を検査し、本番の依存関係には含めない。 -->
+              <compileSourceRoots>
+                <compileSourceRoot>${project.build.testSourceDirectory}</compileSourceRoot>
+                <compileSourceRoot>${project.basedir}/../ha-pom/src/test/java</compileSourceRoot>
+              </compileSourceRoots>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

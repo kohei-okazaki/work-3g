@@ -17,6 +17,7 @@ import jp.co.ha.business.aihealth.dto.AiHealthConsentStatus;
 import jp.co.ha.business.aihealth.service.AiHealthUsagePolicy.Quote;
 import jp.co.ha.business.aihealth.service.AiHealthUsageService.Permission;
 import jp.co.ha.business.db.crud.AiHealthLedgerService;
+import jp.co.ha.business.exception.AiHealthLimitException;
 import jp.co.ha.common.system.AiHealthUsageProperties;
 import jp.co.ha.common.system.AiHealthUsageProperties.Price;
 import jp.co.ha.db.condition.AiHealthAttempt;
@@ -116,11 +117,16 @@ public class AiHealthUsageServiceTest {
         assertEquals(7L, usageService.reserve(ATTEMPT, 3000, 1000, null));
         for (var row : new AiHealthAnalysisMonth[] { null,
                 new AiHealthAnalysisMonth(MONTH, BigDecimal.TEN, BigDecimal.ONE, BigDecimal.ONE, "v1", false),
-                new AiHealthAnalysisMonth(MONTH, BigDecimal.TEN, BigDecimal.ONE, BigDecimal.ONE, "old", true),
-                new AiHealthAnalysisMonth(MONTH, BigDecimal.TEN, BigDecimal.ONE, new BigDecimal("3.00001"), "v1", true),
-                new AiHealthAnalysisMonth(MONTH, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ZERO, "v1", true) }) {
+                new AiHealthAnalysisMonth(MONTH, BigDecimal.TEN, BigDecimal.ONE, BigDecimal.ONE, "old", true) }) {
             when(months.lock(MONTH)).thenReturn(row);
             assertThrows(IllegalStateException.class, () -> usageService.reserve(ATTEMPT, 1, 1, null));
+        }
+        for (var row : List.of(
+                new AiHealthAnalysisMonth(MONTH, BigDecimal.TEN, BigDecimal.ONE, new BigDecimal("3.00001"), "v1", true),
+                new AiHealthAnalysisMonth(MONTH, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ZERO, "v1", true))) {
+            when(months.lock(MONTH)).thenReturn(row);
+            assertTrue(assertThrows(AiHealthLimitException.class, () -> usageService.reserve(ATTEMPT, 1, 1, null))
+                    .monthly());
         }
         verify(ledgerService).reserve(ATTEMPT, reservation, 100, 5, 1);
         when(usage.find(ATTEMPT)).thenReturn(mock(AiHealthAnalysisUsage.class));

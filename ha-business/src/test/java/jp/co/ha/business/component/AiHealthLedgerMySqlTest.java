@@ -20,6 +20,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.mysql.MySQLContainer;
 
 import jp.co.ha.business.db.crud.AiHealthLedgerService;
+import jp.co.ha.business.exception.AiHealthLimitException;
 import jp.co.ha.db.condition.AiHealthAttempt;
 import jp.co.ha.db.condition.AiHealthReservation;
 import jp.co.ha.db.condition.AiHealthSettlement;
@@ -120,13 +121,15 @@ public class AiHealthLedgerMySqlTest {
         assertThrows(IllegalStateException.class,
                 () -> tx.executeWithoutResult(s -> ledger.reserve(first, manualRate, 1, 1, 1)));
         assertEquals(1, months.changePolicy(MONTH, "v1", "v1", budget, true));
-        assertThrows(IllegalStateException.class,
-                () -> tx.executeWithoutResult(s -> ledger.reserve(first, manualRate, 1, 0, 1)));
+        assertFalse(assertThrows(AiHealthLimitException.class,
+                () -> tx.executeWithoutResult(s -> ledger.reserve(first, manualRate, 1, 0, 1))).monthly());
         assertNull(days.find(DAY));
         assertNull(users.find(7, DAY));
         tx.executeWithoutResult(s -> assertEquals(1L, ledger.reserve(first, manualRate, 1, 1, 1)));
         for (int limit : List.of(1, 2)) {
-            assertThrows(IllegalStateException.class,
+            // 日次上限と、日次枠が残っていても通信枠を取得できない場合を区別する。
+            var expected = limit == 1 ? AiHealthLimitException.class : IllegalStateException.class;
+            assertThrows(expected,
                     () -> tx.executeWithoutResult(s -> ledger.reserve(other, jobRate, limit, 1, 1)));
             assertEquals(MAX, months.lock(MONTH).reservedUsd());
             assertEquals(1, days.find(DAY).reservedCount());

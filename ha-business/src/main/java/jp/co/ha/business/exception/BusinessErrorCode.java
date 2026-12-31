@@ -1,6 +1,7 @@
 package jp.co.ha.business.exception;
 
 import static jp.co.ha.common.log.Logger.LogLevel.ERROR;
+import static jp.co.ha.common.log.Logger.LogLevel.WARN;
 
 import jp.co.ha.common.exception.BaseErrorCode;
 import jp.co.ha.common.log.Logger.LogLevel;
@@ -29,7 +30,17 @@ public enum BusinessErrorCode implements BaseErrorCode, BaseEnum {
     /** ユーザ更新エラー */
     USER_UPDATE_ERROR("USER_UPDATE_ERROR", "BE0045", ERROR),
     /** ヘルスチェックエラー */
-    HEALTH_CHECK_ERROR("HEALTH_CHECK_ERROR", "BE0048", ERROR);
+    HEALTH_CHECK_ERROR("HEALTH_CHECK_ERROR", "BE0048", ERROR),
+    /** 登録・更新の両方に共通する書き込みまたはコミットの失敗 */
+    USER_WRITE_ERROR("USER_WRITE_ERROR", "BE0051", ERROR),
+
+    /* WARN */
+    /** AI健康分析の本人または全体の日次回数上限 */
+    AI_HEALTH_DAILY_LIMIT("AI_HEALTH_DAILY_LIMIT", "BW0052", WARN),
+    /** AI健康分析の月間予算超過 */
+    AI_HEALTH_MONTHLY_BUDGET("AI_HEALTH_MONTHLY_BUDGET", "BW0053", WARN),
+    /** AI健康分析の受付を取り消す利用枠の予約拒否 */
+    AI_HEALTH_RESERVATION_REJECTED("AI_HEALTH_RESERVATION_REJECTED", "BW0054", WARN);
 
     /**
      * 業務エラーの内部識別子と外部向けのコードをログレベルに関連付ける。
@@ -70,16 +81,14 @@ public enum BusinessErrorCode implements BaseErrorCode, BaseEnum {
     }
 
     /**
-     * 指定した内部エラーコードをAPIエラーの定義から検索する。
+     * 指定した内部エラーコードを業務エラーの定義から検索する。
      *
      * @param value
      *     検索する内部エラーコード
-     * @return 一致するAPIエラーコードがない場合は {@code null}
-     * @throws ClassCastException
-     *     一致するAPIエラーコードが業務エラーコードに変換できない場合
+     * @return 対応する業務エラーコード。未定義の場合は {@code null}
      * @see jp.co.ha.common.type.BaseEnum#of(Class, String)
      */
     public static BusinessErrorCode of(String value) {
-        return BaseEnum.of(ApiErrorCode.class, value);
+        return BaseEnum.of(BusinessErrorCode.class, value);
     }
 }

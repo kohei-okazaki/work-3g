@@ -163,6 +163,8 @@ flowchart LR
 | [`ha-db`](ha-db/pom.xml) | `ha-common` |
 | [`ha-common`](ha-common/pom.xml) | なし |
 
+自作の検査例外は [BaseException](ha-common/src/main/java/jp/co/ha/common/exception/BaseException.java)、非検査例外は [BaseRuntimeException](ha-common/src/main/java/jp/co/ha/common/exception/BaseRuntimeException.java) を直接または間接的に継承する。両方とも `BaseAppError` を実装し、エラーコードと詳細を共通の例外処理に渡す。[Java 規約](.agents/guidelines/java.md#例外クラスの設計)の継承条件は、親 POM がテスト時にだけ共有する [ExceptionArchitectureTest](ha-pom/src/test/java/jp/co/ha/architecture/ExceptionArchitectureTest.java) で各モジュールの本番クラスを検査する。
+
 ## レイヤーとパッケージ
 
 | 領域 | コードを読む順序 |

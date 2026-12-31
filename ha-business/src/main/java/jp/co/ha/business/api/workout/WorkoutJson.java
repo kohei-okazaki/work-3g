@@ -47,8 +47,8 @@ public final class WorkoutJson {
                 throw new WorkoutException("記録内容を入力してください。");
             }
             return value;
-        } catch (@SuppressWarnings("unused") JacksonException e) {
-            throw new WorkoutException("日付、数値、入力項目の形式を確認してください。");
+        } catch (JacksonException e) {
+            throw new WorkoutException("日付、数値、入力項目の形式を確認してください。", e);
         }
     }
 

@@ -1,11 +1,14 @@
 package jp.co.ha.business.food;
 
+import jp.co.ha.common.exception.BaseRuntimeException;
+import jp.co.ha.common.exception.CommonErrorCode;
+
 /**
- * 食品の選択を続行できない理由。検索語や摂取量を例外に保持しない。
+ * 食品の選択を続行できない理由。詳細には検索語や摂取量を含めず、理由の識別子だけを使う。
  *
  * @version 1.0.0
  */
-public class FoodSelectionException extends RuntimeException {
+public class FoodSelectionException extends BaseRuntimeException {
 
     /** 例外の直列化識別子 */
     private static final long serialVersionUID = 1L;
@@ -36,7 +39,21 @@ public class FoodSelectionException extends RuntimeException {
      *     理由
      */
     public FoodSelectionException(Reason reason) {
+        super(CommonErrorCode.VALIDATE_ERROR, reason.name());
         this.reason = reason;
+    }
+
+    /**
+     * 変換失敗の原因を保持し、入力値を含み得る原因の本文をメッセージに転記しない。
+     *
+     * @param reason
+     *     選択できない理由
+     * @param cause
+     *     入力の変換に失敗した原因
+     */
+    public FoodSelectionException(Reason reason, Exception cause) {
+        this(reason);
+        initCause(cause);
     }
 
     /**

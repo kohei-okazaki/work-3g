@@ -53,14 +53,17 @@ public class WorkoutServiceTest {
     @Test
     void registersAndReplacesOnlyOwnedExercises() {
         var definition = new ExerciseInputDefinition("STRENGTH", "腕立て", "胸", "BODYWEIGHT");
+        var duplicate = new DuplicateKeyException("duplicate");
         when(catalog.insert(any())).thenAnswer(call -> {
             var row = call.<ExerciseMt>getArgument(0);
             assertEquals(7L, row.getSeqUserId());
             row.setExerciseId(15L);
             return 1;
-        }).thenThrow(new DuplicateKeyException("duplicate"));
+        }).thenThrow(duplicate);
         assertEquals(15L, workoutService.addExercise(7, definition));
-        assertThrows(WorkoutException.class, () -> workoutService.addExercise(7, definition));
+        var failure = assertThrows(WorkoutException.class, () -> workoutService.addExercise(7, definition));
+        assertSame(duplicate, failure.getCause());
+        assertEquals("この種目名は使用済みです。器具などを含めて区別してください。", failure.getMessage());
         when(catalog.findAvailable(7)).thenReturn(List.of(
                 new ExerciseDefinition(15L, "STRENGTH", "筋トレ", "腕立て", "胸", "BODYWEIGHT"),
                 new ExerciseDefinition(11L, "WALK", "歩行", "歩行", null, "STEPS")));

@@ -79,8 +79,8 @@ public class FoodApiSupport {
         T input;
         try {
             input = jsonMapper.readValue(body, type);
-        } catch (@SuppressWarnings("unused") JacksonException e) {
-            throw new FoodSelectionException(INVALID);
+        } catch (JacksonException e) {
+            throw new FoodSelectionException(INVALID, e);
         }
         if (input == null) {
             throw new FoodSelectionException(INVALID);
@@ -183,8 +183,8 @@ public class FoodApiSupport {
                 throw new FoodSelectionException(INVALID);
             }
             return LocalDate.parse(date);
-        } catch (@SuppressWarnings("unused") DateTimeParseException e) {
-            throw new FoodSelectionException(INVALID);
+        } catch (DateTimeParseException e) {
+            throw new FoodSelectionException(INVALID, e);
         }
     }
 }

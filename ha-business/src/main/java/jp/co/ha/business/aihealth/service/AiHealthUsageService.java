@@ -100,8 +100,10 @@ public class AiHealthUsageService {
      * @param job
      *     定期の実行キーと取得世代。手動はnull
      * @return 通信枠の取得世代。スタブはゼロ
+     * @throws AiHealthLimitException
+     *     日次回数または月間予算の上限を超える場合
      * @throws IllegalStateException
-     *     同意・設定・上限・実行条件が不成立、または予約競合の場合
+     *     同意・設定・実行条件が不成立、または予約競合の場合
      */
     public long reserve(AiHealthAttempt attempt, int inputBound, int outputLimit, AiHealthAnalysisJob job) {
         var consent = consentService.lock(attempt.seqUserId());

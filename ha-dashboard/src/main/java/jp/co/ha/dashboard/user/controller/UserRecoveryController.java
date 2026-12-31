@@ -297,15 +297,12 @@ public class UserRecoveryController implements BaseWebController {
      *     URLの対象を解析できない場合
      */
     private long parseSeqUserId(String value) {
-        try {
-            if (value.matches("[0-9]{1,19}")) {
-                long seqUserId = Long.parseLong(value);
-                if (seqUserId > 0) {
-                    return seqUserId;
-                }
+        if (value.matches("[0-9]{1,19}")) {
+            // 19桁までは符号なしで読める。入力値を含む変換例外を作らず、符号付きの範囲外を拒否する。
+            long seqUserId = Long.parseUnsignedLong(value);
+            if (seqUserId > 0) {
+                return seqUserId;
             }
-        } catch (@SuppressWarnings("unused") NumberFormatException e) {
-            throw new RecoveryDeniedException();
         }
         throw new RecoveryDeniedException();
     }

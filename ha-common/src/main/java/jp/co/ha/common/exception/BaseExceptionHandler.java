@@ -74,7 +74,7 @@ public abstract class BaseExceptionHandler {
                 break;
             }
         } else {
-            // 予期せぬエラー
+            // Dashboard の通知では非検査例外も従来どおり ERROR で記録する。
             logger.error(errorMessage, e);
         }
 

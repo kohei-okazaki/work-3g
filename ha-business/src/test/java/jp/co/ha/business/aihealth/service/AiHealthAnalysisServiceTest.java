@@ -25,12 +25,14 @@ import jp.co.ha.business.aihealth.dto.AiHealthAnalysisPeriod;
 import jp.co.ha.business.aihealth.dto.AiHealthConsentStatus;
 import jp.co.ha.business.aihealth.dto.AiHealthGenerationResult;
 import jp.co.ha.business.aihealth.dto.AiHealthGenerationResult.Error;
+import jp.co.ha.business.aihealth.service.AiHealthExecutionService.ReservationRejected;
 import jp.co.ha.business.aihealth.service.AiHealthPromptBuilder.Preparation;
 import jp.co.ha.business.aihealth.service.AiHealthPromptBuilder.Prepared;
 import jp.co.ha.business.aihealth.service.AiHealthSettlementService.Result;
 import jp.co.ha.business.aihealth.service.AiHealthUsageService.Authorization;
 import jp.co.ha.business.aihealth.service.AiHealthUsageService.Permission;
 import jp.co.ha.business.exception.AiHealthLimitException;
+import jp.co.ha.business.exception.BusinessErrorCode;
 import jp.co.ha.common.aws.BedrockResponse;
 import jp.co.ha.db.condition.AiHealthAttempt;
 import jp.co.ha.db.condition.AiHealthHistoryCondition;
@@ -147,6 +149,26 @@ public class AiHealthAnalysisServiceTest {
         assertEquals("DAILY_LIMIT", analysisService.manual(7, 7).errorCode());
         assertEquals("MONTHLY_BUDGET", analysisService.manual(7, 7).errorCode());
         verify(generationService, never()).generate(any());
+    }
+
+    /** 予約拒否の原因を保持し、予約処理自体の障害は見送りに変換しない。 */
+    @Test
+    void wrapsOnlyReservationRejections() {
+        var row = new AiHealthAnalysis(7, "WEEKLY", "MANUAL", DETAIL.startDate(), DETAIL.endDate(), "digest",
+                "model", "route", "v1", false, 1, null, NOW, NOW.plusMinutes(1));
+        var limit = new AiHealthLimitException(false);
+        var conflict = new IllegalStateException("予約競合");
+        var outage = new DataAccessResourceFailureException("接続失敗");
+        when(usageService.reserve(eq(ATTEMPT), anyInt(), anyInt(), any())).thenThrow(limit, conflict, outage);
+        for (var cause : List.of(limit, conflict)) {
+            var failure = assertThrows(ReservationRejected.class, () -> executionService.accept(row, prompt, null));
+            assertSame(cause, failure.getCause());
+            assertSame(BusinessErrorCode.AI_HEALTH_RESERVATION_REJECTED, failure.getErrorCode());
+            assertEquals("AI健康分析の利用枠を確保できませんでした", failure.getDetail());
+        }
+        assertSame(outage, assertThrows(DataAccessResourceFailureException.class, () -> analysisService.manual(7, 7)));
+        verify(generationService, never()).generate(any());
+        verifyNoInteractions(settlementService);
     }
 
     /** 本文検証後の8項目だけを保存し、精算と結果の関連を維持する。 */

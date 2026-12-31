@@ -7,6 +7,8 @@
 
 ArchUnit は親 POM のテスト用依存で、各モジュールの `*ArchitectureTest` を既存の JUnit と同じ Maven フェーズで実行する。[全件検証と結果の確認](../ha-docs/verification.md) を参照する。
 
+自作例外の継承は [ExceptionArchitectureTest](src/test/java/jp/co/ha/architecture/ExceptionArchitectureTest.java) に集約する。親 POM の `default-testCompile` が各モジュールのテストソースに `ha-pom/src/test/java` を加える。各モジュールの `target/classes` だけを読み込むため、依存先の JAR とテスト専用のクラスは検査に含めない。
+
 ## ビルド環境
 
 [Windows・WSL2 と IDE の設定手順](../ha-docs/content/04_plans/1439/migration.md)に従い、JDK 25 と Maven 3.10.3 を使用する。手動実行用の Flyway Maven Plugin 13.15.0 には Maven 3.10.1 以上が必要。検証スクリプトは PATH の `mvn` を使うため、リポジトリルートで `mvn -v` を確認する。

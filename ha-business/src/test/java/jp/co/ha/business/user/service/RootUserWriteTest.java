@@ -18,6 +18,7 @@ import jp.co.ha.business.db.crud.RootLoginInfoWriteService;
 import jp.co.ha.business.db.crud.RootRoleMtSearchService;
 import jp.co.ha.business.db.crud.RootUserRoleDetailMtWriteService;
 import jp.co.ha.business.db.crud.RootUserRoleMngMtCreateService;
+import jp.co.ha.business.exception.BusinessErrorCode;
 import jp.co.ha.business.tools.service.RoleCatalogService;
 import jp.co.ha.business.user.exception.InvalidRootUserInput;
 import jp.co.ha.business.user.type.RootRoleType;
@@ -112,9 +113,13 @@ public class RootUserWriteTest {
         when(roles.findByRoles(List.of("02"))).thenReturn(List.of(role));
         when(manager.getTransaction(any())).thenReturn(status);
         when(encoder.encode("administrator-fixture")).thenReturn("encoded");
-        doThrow(new IllegalStateException()).when(update).update(any());
-        assertThrows(UserWriteTransaction.WriteFailure.class,
+        var cause = new IllegalStateException();
+        doThrow(cause).when(update).update(any());
+        var failure = assertThrows(UserWriteTransaction.WriteFailure.class,
                 () -> service.update(1L, changes, List.of(RootRoleType.ENTRY), "old"));
+        assertSame(cause, failure.getCause());
+        assertSame(BusinessErrorCode.USER_WRITE_ERROR, failure.getErrorCode());
+        assertEquals("ユーザ情報の保存に失敗しました", failure.getDetail());
         var order = inOrder(remove, update, manager);
         order.verify(remove).deleteByRoleManagementId(2L);
         order.verify(remove).create(argThat(row -> row.getSeqRootRoleMtId() == 7L));

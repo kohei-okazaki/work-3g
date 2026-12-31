@@ -7,6 +7,9 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import jp.co.ha.business.exception.BusinessErrorCode;
+import jp.co.ha.common.exception.BaseRuntimeException;
+
 /**
  * 利用者と管理者の関連レコードをまとめて書き込み、処理中とコミット時の失敗を呼び出し元に伝える。
  *
@@ -69,7 +72,7 @@ public class UserWriteTransaction {
      *
      * @version 1.0.0
      */
-    public static class WriteFailure extends RuntimeException {
+    public static class WriteFailure extends BaseRuntimeException {
 
         /** シリアルバージョンUID。 */
         private static final long serialVersionUID = 1L;
@@ -81,7 +84,7 @@ public class UserWriteTransaction {
          *     書き込み処理またはコミットの失敗原因
          */
         private WriteFailure(Exception cause) {
-            super(cause);
+            super(BusinessErrorCode.USER_WRITE_ERROR, "ユーザ情報の保存に失敗しました", cause);
         }
 
         @Override
