@@ -57,7 +57,7 @@ SELECT (SELECT COUNT(*) FROM FOOD_CATEGORY_MT) AS categories,
 
 ## 分析出力を照合する
 
-`nutritionExportBatchJob` の対象日・実行 ID でログを追う。以下の `20261222` を出力対象日に置き換える。取込日と出力対象日は異なる場合がある。
+`dailyNutritionJob` の対象日・実行 ID でログを追う。以下の `20261222` を出力対象日に置き換える。取込日と出力対象日は異なる場合がある。改名前の履歴は旧ジョブ名のまま残るため、当時の実行を調べる場合は SQL の `JOB_NAME` に `nutritionExportBatchJob` を指定する。
 
 ```sql
 SELECT E.JOB_EXECUTION_ID, E.STATUS, E.START_TIME, E.END_TIME, R.PARAMETER_VALUE AS RUN_ID
@@ -65,13 +65,13 @@ FROM BATCH_JOB_EXECUTION E
 JOIN BATCH_JOB_INSTANCE I ON I.JOB_INSTANCE_ID = E.JOB_INSTANCE_ID
 JOIN BATCH_JOB_EXECUTION_PARAMS A ON A.JOB_EXECUTION_ID = E.JOB_EXECUTION_ID
 JOIN BATCH_JOB_EXECUTION_PARAMS R ON R.JOB_EXECUTION_ID = E.JOB_EXECUTION_ID
-WHERE I.JOB_NAME = 'nutritionExportBatchJob' AND A.PARAMETER_NAME = 'd'
+WHERE I.JOB_NAME = 'dailyNutritionJob' AND A.PARAMETER_NAME = 'd'
   AND A.PARAMETER_VALUE = '20261222' AND R.PARAMETER_NAME = 'run.id'
 ORDER BY E.JOB_EXECUTION_ID DESC;
 ```
 
 - `COMPLETED`、ログの `EXPORTED`（転送あり）または `VERIFIED`（全件一致）、ECS の終了コード0 を確認する。ログの出力先・件数を DB と突き合わせる。
-- 同じバケットの `analysis/YYYYMMDD/` 直下に `food_category.csv.gz`、`food.csv.gz`、`nutrient.csv.gz`、`food_nutrition.csv.gz` があることを確認する。初回のデータ行数は上記の物理件数と同じ。CSV 内の改行を考慮し、[分析側の読取例](content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md#分析側での参照)で出力対象日 を指定し、主キーと参照、`01039` の `FIB-` が推定 1.3000 g であることを確認する。
+- 同じバケットの `analysis/YYYYMMDD/` 直下に `food_category.csv.gz`、`food.csv.gz`、`nutrient.csv.gz`、`food_nutrition.csv.gz` があることを確認する。初回のデータ行数は上記の物理件数と同じ。CSV 内の改行を考慮し、[分析側の読取例](content/03_design/03_batch/設計書_3.13.日次栄養情報データ分析連携バッチ.md#分析側での参照)で出力対象日 を指定し、主キーと参照、`01039` の `FIB-` が推定 1.3000 g であることを確認する。
 - 4表の更新中は混在し得る。欠落・列違い・件数不一致・読取拒否なら分析を保留する。キーが同日の他の成功取込で置き換わっていないか確認する。
 
 ## 障害時の判断
@@ -124,6 +124,8 @@ run_nutrition_task import_task_arn NutritionImportContainer \
 
 ### 出力だけを再送する
 
+シェル名の変更に伴って local のロックファイル名も変わる。切替時は旧シェルの終了を確認してから新シェルを起動する。
+
 **指定した処理対象日の4ファイルを実行時のマスタで揃える。** 過去日に実行すると、その日の保存内容も現在の内容に変わる。担当者と対象日・現在の内容を確認し、読取と同日出力を止め、権限、KMS、書込条件や並行更新の問題を解消する。
 
 dev は [共通の起動関数](#取込を再実行する) を読み込み、対象日を指定する。
@@ -131,10 +133,10 @@ dev は [共通の起動関数](#取込を再実行する) を読み込み、対
 ```bash
 day=20261222
 run_nutrition_task export_task_arn NutritionExportContainer \
-  --spring.batch.job.name=nutritionExportBatchJob "d=$day" "run.id=$(python3 -c 'import uuid; print(uuid.uuid4())')"
+  --spring.batch.job.name=dailyNutritionJob "d=$day" "run.id=$(python3 -c 'import uuid; print(uuid.uuid4())')"
 ```
 
-local は `bash ha-batch/docker/nutrition_export.sh 20261222`。先行4ジョブを含めて日次全体をやり直すときは、dev の上記ジョブ名を `dailyAnalysisJobSet` に変更する。local は `bash ha-batch/docker/daily_analysis_jobset.sh 20261222`。先行4ジョブのファイルと通知も再送される。終了コードと[転送結果](#分析出力を照合する)を確認してから分析を再開する。
+local は `bash ha-batch/docker/daily_analysis_nutrition.sh 20261222`。先行4ジョブを含めて日次全体をやり直すときは、dev の上記ジョブ名を `dailyAnalysisJobSet` に変更する。local は `bash ha-batch/docker/daily_analysis_jobset.sh 20261222`。先行4ジョブのファイルと通知も再送される。終了コードと[転送結果](#分析出力を照合する)を確認してから分析を再開する。
 
 ## 訂正版と出典を更新する
 

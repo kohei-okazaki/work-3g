@@ -26,7 +26,7 @@ class NutritionBatchTest(unittest.TestCase):
             "dailyUserJob",
             "dailyApiLogJob",
             "dailyBatchLogJob",
-            "nutritionExportBatchJob",
+            "dailyNutritionJob",
         ]
         docker = self.root / "docker"
         docker.write_text(r"""#!/bin/bash
@@ -65,7 +65,7 @@ if [[ ${9#*=} == "${FAIL_JOB:-}" ]]; then exit 7; fi
         self.assertEqual(len(set((self.root / "calls").read_text().splitlines())), 3)
 
     def test_invalid_date_and_legacy_arguments_stop_before_compose(self):
-        for script in ("nutrition_import", "nutrition_export", "daily_analysis_jobset"):
+        for script in ("nutrition_import", "daily_analysis_nutrition", "daily_analysis_jobset"):
             for args in (
                 [],
                 [""],
@@ -82,7 +82,7 @@ if [[ ${9#*=} == "${FAIL_JOB:-}" ]]; then exit 7; fi
         self.assertFalse((self.root / "calls").exists())
 
     def test_lock_contention(self):
-        for script in ("nutrition_import", "nutrition_export"):
+        for script in ("nutrition_import", "daily_analysis_nutrition"):
             with (self.root / (script + ".sh.lock")).open("w") as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX)
                 self.assertEqual(self.invoke(script, "20261222").returncode, 50)
@@ -108,7 +108,7 @@ if [[ ${9#*=} == "${FAIL_JOB:-}" ]]; then exit 7; fi
             "daily_analysis_user",
             "daily_analysis_api_log",
             "daily_analysis_batch_log",
-            "nutrition_export",
+            "daily_analysis_nutrition",
         )
         for script, job in zip(scripts, self.daily, strict=True):
             with self.subTest(script=script):
@@ -130,12 +130,12 @@ if [[ ${9#*=} == "${FAIL_JOB:-}" ]]; then exit 7; fi
                 self.assertNotIn("END daily_analysis_jobset.sh", result.stdout)
                 self.assertEqual(self.calls(), self.daily[:count])
 
-    def test_export_runs_independently(self):
-        result = self.invoke("nutrition_export", "20261222")
+    def test_daily_nutrition_runs_independently(self):
+        result = self.invoke("daily_analysis_nutrition", "20261222")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.calls(), [self.daily[-1]])
-        self.assertIn("START nutrition_export.sh", result.stdout)
-        self.assertIn("END nutrition_export.sh", result.stdout)
+        self.assertIn("START daily_analysis_nutrition.sh", result.stdout)
+        self.assertIn("END daily_analysis_nutrition.sh", result.stdout)
 
 
 if __name__ == "__main__":

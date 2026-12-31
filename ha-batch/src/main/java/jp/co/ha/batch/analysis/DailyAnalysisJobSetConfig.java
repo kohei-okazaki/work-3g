@@ -4,8 +4,8 @@ import static jp.co.ha.batch.base.BatchConfigConst.DAILY_ANALYSIS_JOB_NAME;
 import static jp.co.ha.batch.base.BatchConfigConst.DAILY_API_LOG_JOB_NAME;
 import static jp.co.ha.batch.base.BatchConfigConst.DAILY_BACTH_LOG_JOB_NAME;
 import static jp.co.ha.batch.base.BatchConfigConst.DAILY_HEALTH_INFO_JOB_NAME;
+import static jp.co.ha.batch.base.BatchConfigConst.DAILY_NUTRITION_JOB_NAME;
 import static jp.co.ha.batch.base.BatchConfigConst.DAILY_USER_JOB_NAME;
-import static jp.co.ha.batch.base.BatchConfigConst.NUTRITION_EXPORT_JOB_NAME;
 
 import java.time.format.DateTimeFormatter;
 
@@ -58,7 +58,7 @@ public class DailyAnalysisJobSetConfig {
     Job dailyAnalysisJobSet(JobRepository repository, DailyJobParametersValidator validator,
             @Qualifier(DAILY_HEALTH_INFO_JOB_NAME) Job health, @Qualifier(DAILY_USER_JOB_NAME) Job user,
             @Qualifier(DAILY_API_LOG_JOB_NAME) Job api, @Qualifier(DAILY_BACTH_LOG_JOB_NAME) Job batch,
-            @Qualifier(NUTRITION_EXPORT_JOB_NAME) Job nutrition,
+            @Qualifier(DAILY_NUTRITION_JOB_NAME) Job nutrition,
             @Value("${ha-batch.daily.include-nutrition:true}") boolean includeNutrition) {
         var builder = new JobBuilder(DAILY_ANALYSIS_JOB_NAME, repository).validator(validator).preventRestart()
                 .start(child(repository, health)).next(child(repository, user)).next(child(repository, api))
@@ -83,7 +83,7 @@ public class DailyAnalysisJobSetConfig {
         String name = execution.getJobInstance().getJobName();
         switch (name) {
         case DAILY_ANALYSIS_JOB_NAME, DAILY_HEALTH_INFO_JOB_NAME, DAILY_USER_JOB_NAME,
-                DAILY_API_LOG_JOB_NAME, DAILY_BACTH_LOG_JOB_NAME -> {
+                DAILY_API_LOG_JOB_NAME, DAILY_BACTH_LOG_JOB_NAME, DAILY_NUTRITION_JOB_NAME -> {
             if (execution.getStatus() != BatchStatus.COMPLETED) {
                 throw new IllegalStateException(name + " が異常終了しました。jobExecutionId=" + execution.getId());
             }

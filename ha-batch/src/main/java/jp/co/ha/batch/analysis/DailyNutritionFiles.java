@@ -1,4 +1,4 @@
-package jp.co.ha.batch.nutrition;
+package jp.co.ha.batch.analysis;
 
 import java.io.IOException;
 
@@ -13,7 +13,7 @@ import jp.co.ha.common.exception.BaseException;
  * @version 1.0.0
  */
 @Component
-public final class NutritionExportFiles {
+public final class DailyNutritionFiles {
 
     /** 共通の S3 操作 */
     private final AwsS3Component s3;
@@ -22,7 +22,7 @@ public final class NutritionExportFiles {
      * @param s3
      *     取込と共通の S3 操作
      */
-    NutritionExportFiles(AwsS3Component s3) {
+    DailyNutritionFiles(AwsS3Component s3) {
         this.s3 = s3;
     }
 

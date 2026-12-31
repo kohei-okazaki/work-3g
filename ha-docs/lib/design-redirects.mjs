@@ -46,6 +46,7 @@ const groups = [
     base: "/docs/design/03_batch", folder: "03_batch",
     details: {
       "設計書_3.11.栄養情報JobSet/": "3.12",
+      "設計書_3.13.栄養情報ファイル連携バッチ/": "3.13",
     },
   },
   {

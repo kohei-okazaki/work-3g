@@ -5,12 +5,12 @@ import static jp.co.ha.batch.base.BatchConfigConst.DAILY_ANALYSIS_JOB_NAME;
 import static jp.co.ha.batch.base.BatchConfigConst.DAILY_API_LOG_JOB_NAME;
 import static jp.co.ha.batch.base.BatchConfigConst.DAILY_BACTH_LOG_JOB_NAME;
 import static jp.co.ha.batch.base.BatchConfigConst.DAILY_HEALTH_INFO_JOB_NAME;
+import static jp.co.ha.batch.base.BatchConfigConst.DAILY_NUTRITION_JOB_NAME;
 import static jp.co.ha.batch.base.BatchConfigConst.DAILY_USER_JOB_NAME;
 import static jp.co.ha.batch.base.BatchConfigConst.DATA_PURGE_BACTH_JOB_NAME;
 import static jp.co.ha.batch.base.BatchConfigConst.HEALTH_CHECK_BACTH_JOB_NAME;
 import static jp.co.ha.batch.base.BatchConfigConst.HEALTH_INFO_MIGRATE_BATCH_JOB_NAME;
 import static jp.co.ha.batch.base.BatchConfigConst.MONTHLY_HEALTH_INFO_SUMMARY_BATCH_JOB_NAME;
-import static jp.co.ha.batch.base.BatchConfigConst.NUTRITION_EXPORT_JOB_NAME;
 import static jp.co.ha.batch.base.BatchConfigConst.NUTRITION_IMPORT_JOB_NAME;
 
 import java.sql.Connection;
@@ -94,7 +94,7 @@ public class EcsJobRunner extends JobLauncherApplicationRunner {
         // 子ジョブ単独の手動再送も親の実行中は開始しない。
         String lock = "ha-batch:" + switch (name) {
         case DAILY_HEALTH_INFO_JOB_NAME, DAILY_USER_JOB_NAME, DAILY_API_LOG_JOB_NAME,
-                DAILY_BACTH_LOG_JOB_NAME, NUTRITION_EXPORT_JOB_NAME -> DAILY_ANALYSIS_JOB_NAME;
+                DAILY_BACTH_LOG_JOB_NAME, DAILY_NUTRITION_JOB_NAME -> DAILY_ANALYSIS_JOB_NAME;
         default -> name;
         };
         try (var connection = dataSource.getConnection()) {
@@ -179,7 +179,7 @@ public class EcsJobRunner extends JobLauncherApplicationRunner {
         boolean needsDay = switch (name) {
         case HEALTH_INFO_MIGRATE_BATCH_JOB_NAME, DAILY_ANALYSIS_JOB_NAME, DAILY_HEALTH_INFO_JOB_NAME,
                 DAILY_USER_JOB_NAME, DAILY_API_LOG_JOB_NAME, DAILY_BACTH_LOG_JOB_NAME,
-                NUTRITION_IMPORT_JOB_NAME, NUTRITION_EXPORT_JOB_NAME -> true;
+                DAILY_NUTRITION_JOB_NAME, NUTRITION_IMPORT_JOB_NAME -> true;
         default -> false;
         };
         if ("scheduled".equals(runId) || needsDay != (day != null)

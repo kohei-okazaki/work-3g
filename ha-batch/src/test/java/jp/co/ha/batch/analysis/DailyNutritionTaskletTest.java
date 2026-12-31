@@ -1,4 +1,4 @@
-package jp.co.ha.batch.nutrition;
+package jp.co.ha.batch.analysis;
 
 import static jp.co.ha.batch.base.BatchConfigConst.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -41,7 +41,7 @@ import jp.co.ha.db.entity.NutrientMt;
  *
  * @version 1.0.0
  */
-public class NutritionExportTaskletTest {
+public class DailyNutritionTaskletTest {
 
     /** 作成日や現在日とは独立した処理対象日 */
     private static final LocalDate DAY = LocalDate.of(2026, 12, 22);
@@ -49,8 +49,8 @@ public class NutritionExportTaskletTest {
     private static final String PREFIX = "analysis/20261222/";
     /** 模擬 S3 に書き込んだ内容 */
     private final Map<String, byte[]> objects = new HashMap<>();
-    /** 実際の起動設定 */
-    private final NutritionExportConfig config = new NutritionExportConfig();
+    /** 単独実行と一括実行に共通の終了判定 */
+    private final DailyAnalysisJobSetConfig config = new DailyAnalysisJobSetConfig();
 
     /**
      * 記号・先頭ゼロ・改行・引用符・NULL と原表の注記を照合する。
@@ -60,7 +60,7 @@ public class NutritionExportTaskletTest {
      */
     @Test
     void publishesOnlyMasterColumnsAndVerifiesResend() throws Exception {
-        var files = spy(FoodTableFixture.exportFiles(objects));
+        var files = spy(DailyNutritionFixture.exportFiles(objects));
         var first = run(files, false);
         assertEquals("EXPORTED", first.getExecutionContext().getString("status"));
         assertEquals(PREFIX, first.getExecutionContext().getString("prefix"));
@@ -88,12 +88,12 @@ public class NutritionExportTaskletTest {
     void overwritesOnlyChangedCsv() throws Exception {
         String key = PREFIX + "food.csv.gz";
         byte[] previous = "previous".getBytes(StandardCharsets.UTF_8);
-        var files = spy(FoodTableFixture.exportFiles(objects));
+        var files = spy(DailyNutritionFixture.exportFiles(objects));
         run(files, false);
         objects.put(key, previous);
         clearInvocations(files);
         assertEquals("EXPORTED", run(files, true).getExecutionContext().getString("status"));
-        verify(files).write(eq(key), any(), eq(FoodTableParser.digest(previous)));
+        verify(files).write(eq(key), any(), eq(DailyNutritionFixture.revision(previous)));
         verify(files, times(1)).write(anyString(), any(), any());
         verify(files, times(4)).revision(anyString());
         assertTrue(csv("food").contains("01039"));
@@ -108,17 +108,17 @@ public class NutritionExportTaskletTest {
      */
     @Test
     void repairsOnlyIncompleteTransfer() throws Exception {
-        var files = spy(FoodTableFixture.exportFiles(objects));
+        var files = spy(DailyNutritionFixture.exportFiles(objects));
         String key = PREFIX + "food.csv.gz";
         doReturn(false).when(files).matches(eq(key), any());
         assertThrows(IllegalStateException.class, () -> run(files, false));
         assertEquals(Set.of(PREFIX + "food_category.csv.gz", key), objects.keySet());
         byte[] partial = "partial".getBytes(StandardCharsets.UTF_8);
         objects.put(key, partial);
-        var retry = spy(FoodTableFixture.exportFiles(objects));
+        var retry = spy(DailyNutritionFixture.exportFiles(objects));
         run(retry, true);
         verify(retry, never()).write(endsWith("/food_category.csv.gz"), any(), any());
-        verify(retry).write(eq(key), any(), eq(FoodTableParser.digest(partial)));
+        verify(retry).write(eq(key), any(), eq(DailyNutritionFixture.revision(partial)));
         verify(retry).write(endsWith("/nutrient.csv.gz"), any(), isNull());
         verify(retry).write(endsWith("/food_nutrition.csv.gz"), any(), isNull());
         assertTrue(csv("food").contains("01039"));
@@ -134,7 +134,7 @@ public class NutritionExportTaskletTest {
     void stopsBeforeUploadWhenListingIsDenied() throws Exception {
         var s3 = mock(AwsS3Component.class);
         when(s3.findObjectETag(PREFIX + "food_category.csv.gz")).thenThrow(new SystemException(new IOException("denied")));
-        assertThrows(IllegalStateException.class, () -> run(new NutritionExportFiles(s3), false));
+        assertThrows(IllegalStateException.class, () -> run(new DailyNutritionFiles(s3), false));
         verify(s3, never()).putObjectConditionally(anyString(), any(), anyString(), any());
     }
 
@@ -147,7 +147,7 @@ public class NutritionExportTaskletTest {
     @Test
     void confinesS3AccessAndChecksContents() throws Exception {
         var s3 = mock(AwsS3Component.class);
-        var files = new NutritionExportFiles(s3);
+        var files = new DailyNutritionFiles(s3);
         String key = PREFIX + "food.csv.gz";
         var denied = new SystemException(new IOException("denied"));
         when(s3.findObjectETag(key)).thenReturn(null, "tag").thenThrow(denied);
@@ -170,11 +170,11 @@ public class NutritionExportTaskletTest {
     /** 起動元に終了値を返すため、出力の未完了を例外として伝える。 */
     @Test
     void reportsFailureToLauncher() {
-        var execution = new JobExecution(1L, new JobInstance(1L, NUTRITION_EXPORT_JOB_NAME), parameters().toJobParameters());
+        var execution = new JobExecution(1L, new JobInstance(1L, DAILY_NUTRITION_JOB_NAME), parameters().toJobParameters());
         execution.setStatus(BatchStatus.FAILED);
-        assertThrows(IllegalStateException.class, () -> config.verifyExportExit(new JobExecutionEvent(execution)));
+        assertThrows(IllegalStateException.class, () -> config.verifyDailyExit(new JobExecutionEvent(execution)));
         execution.setStatus(BatchStatus.COMPLETED);
-        config.verifyExportExit(new JobExecutionEvent(execution));
+        config.verifyDailyExit(new JobExecutionEvent(execution));
     }
 
     /**
@@ -193,7 +193,7 @@ public class NutritionExportTaskletTest {
      *     再実行の場合は true
      * @return 実行結果
      */
-    private JobExecution run(NutritionExportFiles files, boolean resend) {
+    private JobExecution run(DailyNutritionFiles files, boolean resend) {
         var rows = new FoodChunk(List.of(new FoodCategoryMt("01", "分類")),
                 List.of(new NutrientMt("FIB-", "食物繊維", "g", 1, 1), new NutrientMt("FE", "鉄", "mg", 2, 2)),
                 List.of(new FoodMt("01039", "01", "0001-1", "食品,Ａ", "非出力", null,
@@ -202,10 +202,10 @@ public class NutritionExportTaskletTest {
                         new FoodNutritionMt("01039", "FE", null, "Tr", "TRACE", "*", false)));
         var service = mock(FoodExportService.class);
         when(service.load(DAY)).thenReturn(new FoodExport(DAY, rows));
-        var execution = new JobExecution(1L, new JobInstance(1L, NUTRITION_EXPORT_JOB_NAME),
+        var execution = new JobExecution(1L, new JobInstance(1L, DAILY_NUTRITION_JOB_NAME),
                 parameters().addString("run.id", resend ? "retry" : "start").toJobParameters());
-        var step = new StepExecution(0L, NUTRITION_EXPORT_STEP_NAME, execution);
-        new NutritionExportTasklet(service, files).execute(step.createStepContribution(),
+        var step = new StepExecution(0L, DAILY_NUTRITION_STEP_NAME, execution);
+        new DailyNutritionTasklet(service, files).execute(step.createStepContribution(),
                 new ChunkContext(new StepContext(step)));
         return execution;
     }

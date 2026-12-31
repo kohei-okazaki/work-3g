@@ -41,6 +41,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.testcontainers.mysql.MySQLContainer;
 
 import jp.co.ha.batch.Application;
+import jp.co.ha.batch.analysis.DailyNutritionFiles;
+import jp.co.ha.batch.analysis.DailyNutritionFixture;
 import jp.co.ha.batch.base.DailyJobParametersValidator;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.food.dto.FoodImportCheck;
@@ -143,7 +145,7 @@ public class NutritionImportMySqlTest {
      */
     @Test
     void replacesOnlyWithCompleteFiles() throws Exception {
-        var emptyFiles = mock(NutritionExportFiles.class);
+        var emptyFiles = mock(DailyNutritionFiles.class);
         export("20261222", "no-publication", emptyFiles, BatchStatus.FAILED);
         verifyNoInteractions(emptyFiles);
         byte[] original = book(sheet -> cell(sheet, "G13").setCellValue("95"));
@@ -178,7 +180,7 @@ public class NutritionImportMySqlTest {
         var objects = new ConcurrentHashMap<String, byte[]>();
         String daily = "analysis/20261222/health_info.csv.gz";
         objects.put(daily, "daily".getBytes(StandardCharsets.UTF_8));
-        var destination = exportFiles(objects);
+        var destination = DailyNutritionFixture.exportFiles(objects);
         var interrupted = spy(destination);
         doThrow(new IOException("中断")).when(interrupted).write(endsWith("nutrient.csv.gz"), any(), isNull());
         var failed = export("20261222", "partial", interrupted, BatchStatus.FAILED);
@@ -417,14 +419,14 @@ public class NutritionImportMySqlTest {
      * @throws Exception
      *     ジョブ起動に失敗した場合
      */
-    private ExecutionContext export(String date, String run, NutritionExportFiles files, BatchStatus status)
+    private ExecutionContext export(String date, String run, DailyNutritionFiles files, BatchStatus status)
             throws Exception {
         var builder = new JobParametersBuilder().addString("run.id", run).addString("d", date);
-        var config = new NutritionExportConfig();
-        var tasklet = new NutritionExportTasklet(exportService, files);
-        var step = config.nutritionExportStep(repository, manager, tasklet);
-        var job = config.nutritionExportBatchJob(repository, step, new DailyJobParametersValidator(system, aws));
+        var job = DailyNutritionFixture.job(repository, manager, exportService, files,
+                new DailyJobParametersValidator(system, aws));
         var execution = operator.start(job, builder.toJobParameters());
+        assertEquals("dailyNutritionJob", execution.getJobInstance().getJobName());
+        assertEquals("dailyNutritionStep", execution.getStepExecutions().iterator().next().getStepName());
         assertEquals(status, execution.getStatus());
         assertEquals(status.name(), jdbc.queryForObject(
                 "SELECT STATUS FROM BATCH_JOB_EXECUTION WHERE JOB_EXECUTION_ID = ?", String.class, execution.getId()));

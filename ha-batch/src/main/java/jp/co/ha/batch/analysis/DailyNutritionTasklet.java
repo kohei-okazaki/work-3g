@@ -1,4 +1,4 @@
-package jp.co.ha.batch.nutrition;
+package jp.co.ha.batch.analysis;
 
 import java.io.IOException;
 import java.time.format.DateTimeFormatter;
@@ -20,14 +20,14 @@ import jp.co.ha.common.log.LoggerFactory;
  * @version 1.0.0
  */
 @Component
-public class NutritionExportTasklet implements Tasklet {
+public class DailyNutritionTasklet implements Tasklet {
 
     /** ファイルの内容や例外本文を出力しない実行記録 */
-    private static final Logger logger = LoggerFactory.getLogger(NutritionExportTasklet.class);
+    private static final Logger logger = LoggerFactory.getLogger(DailyNutritionTasklet.class);
     /** 現在のマスタを照合する業務処理 */
     private final FoodExportService exportService;
     /** 環境ごとの保存先 */
-    private final NutritionExportFiles files;
+    private final DailyNutritionFiles files;
 
     /**
      * 分析連携に使う業務処理と出力先を受け取る。
@@ -37,7 +37,7 @@ public class NutritionExportTasklet implements Tasklet {
      * @param files
      *     環境別の出力先
      */
-    NutritionExportTasklet(FoodExportService exportService, NutritionExportFiles files) {
+    DailyNutritionTasklet(FoodExportService exportService, DailyNutritionFiles files) {
         this.exportService = exportService;
         this.files = files;
     }
@@ -57,7 +57,7 @@ public class NutritionExportTasklet implements Tasklet {
             record.putString("prefix", prefix);
             record.putString("counts", counts);
             summary += " prefix=" + prefix + " " + counts;
-            boolean changed = new NutritionExportWriter(files, prefix).publish(rows);
+            boolean changed = new DailyNutritionWriter(files, prefix).publish(rows);
             String status = changed ? "EXPORTED" : "VERIFIED";
             record.putString("status", status);
             logger.info(summary + " status=" + status);

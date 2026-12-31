@@ -9,8 +9,15 @@
 #
 # 入力：MySQL HEALTH_INFO、DASHBOARD_USER_INFO、API_LOG、バッチ実行履歴、現在の食品マスタ4表
 #
-# 出力：S3 analysis/YYYYMMDD/ 直下の health_info.csv.gz、user.csv.gz、api_log.csv.gz、
-#       batch_log.csv.gz、food_category.csv.gz、food.csv.gz、nutrient.csv.gz、food_nutrition.csv.gz
+# 出力：S3 analysis/YYYYMMDD/
+#       health_info.csv.gz
+#       user.csv.gz
+#       api_log.csv.gz
+#       batch_log.csv.gz
+#       food_category.csv.gz
+#       food.csv.gz
+#       nutrient.csv.gz
+#       food_nutrition.csv.gz
 # ----------------------------------------------------------------------------------------
 set -eu
 
@@ -28,7 +35,7 @@ bash "${SCRIPT_DIR}/daily_analysis_health_info.sh" "${DATE_OPTION_VALUE}" || che
 bash "${SCRIPT_DIR}/daily_analysis_user.sh" "${DATE_OPTION_VALUE}" || check_result "dailyUserJob" "$?"
 bash "${SCRIPT_DIR}/daily_analysis_api_log.sh" "${DATE_OPTION_VALUE}" || check_result "dailyApiLogJob" "$?"
 bash "${SCRIPT_DIR}/daily_analysis_batch_log.sh" "${DATE_OPTION_VALUE}" || check_result "dailyBatchLogJob" "$?"
-bash "${SCRIPT_DIR}/nutrition_export.sh" "${DATE_OPTION_VALUE}" || check_result "nutritionExportBatchJob" "$?"
+bash "${SCRIPT_DIR}/daily_analysis_nutrition.sh" "${DATE_OPTION_VALUE}" || check_result "dailyNutritionJob" "$?"
 
 echo "------------------------------------------------------------------------"
 echo "END $0"

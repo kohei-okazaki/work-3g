@@ -125,7 +125,7 @@ public class EcsJobRunnerTest {
     @ParameterizedTest
     @ValueSource(strings = { HEALTH_INFO_MIGRATE_BATCH_JOB_NAME, DAILY_ANALYSIS_JOB_NAME, DAILY_HEALTH_INFO_JOB_NAME,
             DAILY_USER_JOB_NAME, DAILY_API_LOG_JOB_NAME, DAILY_BACTH_LOG_JOB_NAME,
-            NUTRITION_IMPORT_JOB_NAME, NUTRITION_EXPORT_JOB_NAME })
+            DAILY_NUTRITION_JOB_NAME, NUTRITION_IMPORT_JOB_NAME })
     void requiresManualDay(String name) throws Exception {
         var manual = new JobParametersBuilder().addString("run.id", "recovery").toJobParameters();
         assertThrows(InvalidJobParametersException.class, () -> EcsJobRunner.resolve(name, manual));
@@ -135,6 +135,39 @@ public class EcsJobRunnerTest {
         }
         var valid = new JobParametersBuilder(manual).addString("d", "20280229").toJobParameters();
         assertEquals(valid, EcsJobRunner.resolve(name, valid));
+    }
+
+    /**
+     * 日次分析の親ジョブが実行中なら、食品出力を含む各子ジョブの単独再送を開始しない。
+     *
+     * @param name
+     *     単独で再送する子ジョブ名
+     * @throws Exception
+     *     ロック用の接続を準備できない場合
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { DAILY_HEALTH_INFO_JOB_NAME, DAILY_USER_JOB_NAME, DAILY_API_LOG_JOB_NAME,
+            DAILY_BACTH_LOG_JOB_NAME, DAILY_NUTRITION_JOB_NAME })
+    void blocksManualRunWhileDailyJobSetHoldsLock(String name) throws Exception {
+        var source = mock(DataSource.class);
+        var connection = mock(Connection.class);
+        var acquire = mock(PreparedStatement.class);
+        var result = mock(ResultSet.class);
+        when(source.getConnection()).thenReturn(connection);
+        when(connection.prepareStatement("SELECT GET_LOCK(?, 0)")).thenReturn(acquire);
+        when(acquire.executeQuery()).thenReturn(result);
+        when(result.next()).thenReturn(true);
+        when(result.getInt(1)).thenReturn(0);
+        var operator = mock(JobOperator.class);
+        var job = mock(Job.class);
+        when(job.getName()).thenReturn(name);
+        var runner = new EcsJobRunner(operator, mock(JobRepository.class), source, name);
+        runner.setJobs(List.of(job));
+
+        assertThrows(IllegalStateException.class, () -> runner.run("d=20261222", "run.id=resend"));
+        verify(acquire).setString(1, "ha-batch:" + DAILY_ANALYSIS_JOB_NAME);
+        verify(operator, never()).start(eq(job), any(JobParameters.class));
+        verify(connection).close();
     }
 
     /**

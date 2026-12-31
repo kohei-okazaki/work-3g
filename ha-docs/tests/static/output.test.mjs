@@ -57,8 +57,8 @@ test("各 Vue ページ、旧 URL、Markdown に静的配信用の index.html �
   assert.deepEqual(files.filter(file => /\.(md|sqlite|db|xlsx|yaml|sql)$/i.test(file)), []);
 });
 
-test("旧サイト65件と統合した設計書1件には転送先の静的HTMLだけを置く", async () => {
-  assert.equal(redirects.size, 66);
+test("旧サイト65件と統合・改名した設計書2件には転送先の静的HTMLだけを置く", async () => {
+  assert.equal(redirects.size, 67);
   for (const [path, target] of redirects) {
     const html = await readFile(new URL(posix.join(path.slice(1), "index.html"), root), "utf8");
     const meta = html.match(/<meta http-equiv="refresh" content="0; url=([^"]+)">/i);

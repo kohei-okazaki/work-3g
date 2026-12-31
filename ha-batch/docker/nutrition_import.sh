@@ -7,9 +7,9 @@
 #
 # 引数：処理対象年月日（YYYYMMDD）
 #
-# 入力：S3 foods/import/YYYYMMDD/{承認済みファイル名}.xlsx
+# input： S3 foods/import/YYYYMMDD/{承認済みファイル名}.xlsx
 #
-# 出力：MySQL FOOD_IMPORT_HISTORY と食品マスタ4表
+# output： MySQL FOOD_IMPORT_HISTORY と食品マスタ4表
 # ----------------------------------------------------------------------------------------
 set -eu
 

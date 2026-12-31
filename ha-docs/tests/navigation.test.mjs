@@ -54,8 +54,8 @@ test("すべての Vue ページを公開 URL で一度ずつ案内し、本文�
   }
   assert.ok(routes.delete("/docs/[...slug].vue"));
   assert.equal(routes.size, 19);
-  // 旧サイトの84件に、統合した設計書 3.11 の URL を加える。
-  assert.equal(new Set([...routes, ...Object.keys(nuxt.routeRules)]).size, 85);
+  // 旧サイトの84件に、統合した設計書 3.11 と改名した 3.13 の旧 URL を加える。
+  assert.equal(new Set([...routes, ...Object.keys(nuxt.routeRules)]).size, 86);
   assert.deepEqual(["/", ...documents.map(item => item.to)].sort(), [...routes].sort());
   for (const item of contentPages) {
     assert.ok(!routes.has(item.to));

@@ -62,7 +62,7 @@ public class DailyAnalysisJobSetConfigTest {
             when(aws.backet()).thenReturn("example");
             var validator = new DailyJobParametersValidator(new SystemProperties("10", SystemProperties.Environment.DEV), aws);
             var names = List.of(DAILY_HEALTH_INFO_JOB_NAME, DAILY_USER_JOB_NAME, DAILY_API_LOG_JOB_NAME,
-                    DAILY_BACTH_LOG_JOB_NAME, NUTRITION_EXPORT_JOB_NAME);
+                    DAILY_BACTH_LOG_JOB_NAME, DAILY_NUTRITION_JOB_NAME);
             var calls = new ArrayList<String>();
             var jobs = new ArrayList<Job>();
             for (String name : names) {

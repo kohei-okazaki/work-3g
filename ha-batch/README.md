@@ -44,7 +44,7 @@ bash ha-batch/docker/daily_analysis_jobset.sh 20261222
 
 - [nutrition_import.sh](docker/nutrition_import.sh) は `nutritionImportBatchJob` だけを起動する。取込後に分析出力は実行しない。
 - [日次分析](../ha-docs/content/03_design/03_batch/設計書_3.5.日次データ分析連携JobSet.md) は健康情報、ユーザ、API 通信ログ、バッチ実行ログ、食品の順。異常終了で後続を止める。各ジョブのシェルがロックを取得できない場合は終了コード50。
-- [食品の出力](../ha-docs/content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md)だけを再送するには `bash ha-batch/docker/nutrition_export.sh 20261222`。`nutritionExportBatchJob` が同一時点の4表を抽出し、原本未配置日にも `analysis/20261222/` 直下の食品4表を gzip CSV で出力・照合する。過去日を指定しても使うのは現在の食品マスタ。未登録・転送失敗は異常終了する。
+- [食品の出力](../ha-docs/content/03_design/03_batch/設計書_3.13.日次栄養情報データ分析連携バッチ.md)だけを再送するには `bash ha-batch/docker/daily_analysis_nutrition.sh 20261222`。[`dailyNutritionJob`](src/main/java/jp/co/ha/batch/analysis/DailyNutritionConfig.java) が同一時点の4表を抽出し、原本未配置日にも `analysis/20261222/` 直下の食品4表を gzip CSV で出力・照合する。過去日を指定しても使うのは現在の食品マスタ。未登録・転送失敗は異常終了する。
 - dev の既定時刻は取込 01:00、日次 02:00（JST）。[日次の親](src/main/java/jp/co/ha/batch/analysis/DailyAnalysisJobSetConfig.java) は食品構成時に5本、未構成時に4本の子を同一タスク内で順次実行する。
 
 ## 栄養情報取込バッチ
@@ -89,7 +89,6 @@ mvn -f ha-pom/pom.xml -pl :ha-batch -am test -Dtest=NutritionImportOriginalIT -D
 この試験では模擬 S3 に出力した4表を [分析側の読取処理](../ha-infra/terraform/02_analytics/nutrition.py)にも渡す。Python 3.11 以上を使い、`python3` 以外の実行名なら Maven の引数に `-Dfood.analysis.python=python` などを追加する。
 
 ## バッチ一覧
-- [栄養情報ファイル連携バッチ](#栄養情報の取込と分析出力)（docker/nutrition_export.sh）は、日次分析の5本目または単独再送で現在の食品4表を出力する。
 - [栄養情報取込バッチ](#栄養情報取込バッチ)（docker/nutrition_import.sh）は、食品成分表を検証して4表を全件更新する。
 - ヘルスチェックAPIバッチ：docker/health_check.sh
     - 概要：APIサーバ起動しているかをチェックするAPIを呼び出すバッチ
@@ -113,6 +112,8 @@ mvn -f ha-pom/pom.xml -pl :ha-batch -am test -Dtest=NutritionImportOriginalIT -D
     - 概要：指定した年月日のAPI通信ログをCSVファイルに出力し圧縮してS3へ転送する。
 - 日次バッチ実行ログデータ分析連携バッチ：docker/daily_analysis_batch_log.sh
     - 概要：指定した年月日のバッチ実行ログをCSVファイルに出力し圧縮してS3へ転送する。
+- 日次栄養情報データ分析連携バッチ：docker/daily_analysis_nutrition.sh
+    - 概要：日次分析の5本目または[単独再送](#栄養情報の取込と分析出力)で、現在の食品マスタ4表を指定日の圧縮CSVとしてS3へ転送し、照合する。
 
 ## 設計書
 
@@ -124,7 +125,7 @@ mvn -f ha-pom/pom.xml -pl :ha-batch -am test -Dtest=NutritionImportOriginalIT -D
 全ジョブの実行履歴を`BATCH_*`テーブルへ保存する。
 シェルの`common.sh`で生成した`run.id`は文字列のジョブパラメータとして
 `BATCH_JOB_EXECUTION_PARAMS`の`PARAMETER_NAME = 'run.id'`に保存される。
-栄養情報取込では原本の配置を確認後、Spring Batch の実行 ID を `FOOD_IMPORT_HISTORY.JOB_EXECUTION_ID` に保存する。栄養情報ファイル連携は取込と独立して実行し、[出力ジョブの実行 ID](../ha-docs/content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md#保存と実行履歴)で結果を追跡する。両ジョブとも通知は起動元に任せる。その他のジョブの手動実行ではSlack通知の`id`は、そのパラメータに紐づく`JOB_EXECUTION_ID`となる。
+栄養情報取込では原本の配置を確認後、Spring Batch の実行 ID を `FOOD_IMPORT_HISTORY.JOB_EXECUTION_ID` に保存する。日次栄養情報データ分析連携は取込と独立して実行し、[出力ジョブの実行 ID](../ha-docs/content/03_design/03_batch/設計書_3.13.日次栄養情報データ分析連携バッチ.md#保存と実行履歴)で結果を追跡する。両ジョブとも通知は起動元に任せる。その他のジョブの手動実行ではSlack通知の`id`は、そのパラメータに紐づく`JOB_EXECUTION_ID`となる。
 
 既存環境では、新しいバッチを実行する前に
 `V1.0.3__spring_batch_6_job_instance_sequence.sql`をFlywayで適用する。

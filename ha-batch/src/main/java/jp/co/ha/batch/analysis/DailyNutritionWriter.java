@@ -1,4 +1,4 @@
-package jp.co.ha.batch.nutrition;
+package jp.co.ha.batch.analysis;
 
 import java.io.BufferedWriter;
 import java.io.ByteArrayOutputStream;
@@ -19,12 +19,12 @@ import jp.co.ha.business.food.dto.FoodChunk;
  *
  * @version 1.0.0
  */
-public final class NutritionExportWriter {
+public final class DailyNutritionWriter {
 
     /** 日次連携と同じ区切りと引用規則を使い、実行 OS によらず LF に固定する */
     private static final CSVFormat FORMAT = CSVFormat.RFC4180.builder().setRecordSeparator('\n').get();
     /** 出力と再送の照合先 */
-    private final NutritionExportFiles files;
+    private final DailyNutritionFiles files;
     /** 処理対象日を表すキーの接頭辞 */
     private final String prefix;
     /** 今回 CSV を新規作成または更新したか */
@@ -38,7 +38,7 @@ public final class NutritionExportWriter {
      * @param prefix
      *     処理対象日を含むキーの接頭辞
      */
-    NutritionExportWriter(NutritionExportFiles files, String prefix) {
+    DailyNutritionWriter(DailyNutritionFiles files, String prefix) {
         this.files = files;
         this.prefix = prefix;
     }

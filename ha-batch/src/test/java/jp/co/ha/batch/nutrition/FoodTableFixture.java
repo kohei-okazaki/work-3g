@@ -1,13 +1,7 @@
 package jp.co.ha.batch.nutrition;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.util.Arrays;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -17,9 +11,6 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.util.CellAddress;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-
-import jp.co.ha.common.aws.AwsS3Component;
-import jp.co.ha.common.exception.BaseException;
 
 /**
  * 原本解析とジョブの試験で共用する合成ブックを作成する。
@@ -102,34 +93,5 @@ public final class FoodTableFixture {
         var location = new CellAddress(address);
         var row = sheet.getRow(location.getRow());
         return row.getCell(location.getColumn(), Row.MissingCellPolicy.CREATE_NULL_AS_BLANK);
-    }
-
-    /**
-     * 共通 S3 部品の代わりにキーごとの内容を保持し、新規作成と修復の条件を検証する。
-     *
-     * @param objects
-     *     試験ごとのオブジェクト
-     * @return 分析ファイルの保存先
-     * @throws BaseException
-     *     モックの設定に失敗した場合
-     */
-    static NutritionExportFiles exportFiles(Map<String, byte[]> objects) throws BaseException {
-        var s3 = mock(AwsS3Component.class);
-        when(s3.findObjectETag(anyString())).thenAnswer(call -> {
-            byte[] stored = objects.get(call.getArgument(0));
-            return stored == null ? null : FoodTableParser.digest(stored);
-        });
-        when(s3.matchesObject(anyString(), any())).thenAnswer(call ->
-                Arrays.equals(objects.get(call.getArgument(0)), call.getArgument(1, byte[].class)));
-        doAnswer(call -> {
-            String key = call.getArgument(0);
-            byte[] stored = objects.get(key);
-            assertEquals(stored == null ? null : FoodTableParser.digest(stored), call.getArgument(3, String.class));
-            assertTrue(key.endsWith(".csv.gz"));
-            assertEquals("application/gzip", call.getArgument(2, String.class));
-            objects.put(key, call.getArgument(1));
-            return null;
-        }).when(s3).putObjectConditionally(anyString(), any(), anyString(), nullable(String.class));
-        return new NutritionExportFiles(s3);
     }
 }

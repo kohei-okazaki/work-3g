@@ -103,7 +103,7 @@ public class NutritionImportOriginalIT {
             assertNotEquals(first.importId(), repeated.importId());
             assertEquals(134514, jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_NUTRITION_MT", Integer.class));
             assertEquals(0, jdbc.queryForObject("""
-                    SELECT COUNT(*) FROM BATCH_JOB_INSTANCE WHERE JOB_NAME = 'nutritionExportBatchJob'
+                    SELECT COUNT(*) FROM BATCH_JOB_INSTANCE WHERE JOB_NAME = 'dailyNutritionJob'
                     """, Integer.class));
             assertTrue(objects.isEmpty());
             present = false;
@@ -373,7 +373,7 @@ public class NutritionImportOriginalIT {
             throws IOException, InterruptedException {
         var command = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-jar", "target/batch-1.0.0.jar", "--spring.profiles.active=local",
-                "--spring.batch.job.name=nutritionExportBatchJob",
+                "--spring.batch.job.name=dailyNutritionJob",
                 "--logging.config=" + Path.of("src/test/resources/logback-spring.xml").toUri(),
                 "--logging.level.root=WARN", "run.id=export-" + rowInfo.requestId(), "d=" + rowInfo.targetDate());
         execute(mysql, server, command, exit);
