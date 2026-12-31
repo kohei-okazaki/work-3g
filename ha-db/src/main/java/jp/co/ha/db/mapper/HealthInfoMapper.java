@@ -213,4 +213,13 @@ public interface HealthInfoMapper {
      * @return 検索結果の一覧
      */
     List<CompositeHealthInfo> findActiveDetails(@Param("option") SelectOption option);
+
+    /**
+     * 本人の測定日と所有者を更新前に固定する。
+     *
+     * @param row
+     *     部分更新のキーと所有者
+     * @return 更新前の分析対象。対象外ならnull
+     */
+    HealthInfo lockMeasurement(HealthInfo row);
 }

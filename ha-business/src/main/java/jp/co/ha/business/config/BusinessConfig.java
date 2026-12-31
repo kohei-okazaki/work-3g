@@ -11,6 +11,7 @@ import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import jp.co.ha.business.aihealth.service.AiHealthRetention;
 import jp.co.ha.business.io.file.json.conf.JsonConfig;
 import jp.co.ha.business.io.file.properties.HealthInfoProperties;
 
@@ -21,7 +22,7 @@ import jp.co.ha.business.io.file.properties.HealthInfoProperties;
  */
 @Configuration(proxyBeanMethods = false)
 @Import({ JsonConfig.class, PasswordConfig.class })
-@EnableConfigurationProperties(HealthInfoProperties.class)
+@EnableConfigurationProperties({ HealthInfoProperties.class, AiHealthRetention.class })
 @ComponentScan(basePackages = {
         "jp.co.ha.business.api",
         "jp.co.ha.business.cache",

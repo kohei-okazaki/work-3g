@@ -20,14 +20,20 @@ public class HealthInfoWriteService {
 
     /** 健康情報Mapper */
     private final HealthInfoMapper mapper;
+    /** 元記録と同時に分析結果を失効させる処理 */
+    private final AiHealthInvalidationService invalidationService;
 
     /**
      * 処理に必要な依存関係を初期化する。
      *
+     * @param invalidationService
+     *     元記録変更に伴う分析の失効
      * @param mapper
      *     健康情報Mapper
      */
-    HealthInfoWriteService(HealthInfoMapper mapper) {
+    HealthInfoWriteService(AiHealthInvalidationService invalidationService,
+            HealthInfoMapper mapper) {
+        this.invalidationService = invalidationService;
         this.mapper = mapper;
     }
 
@@ -41,6 +47,7 @@ public class HealthInfoWriteService {
     @Transactional(rollbackFor = Exception.class)
     public void create(HealthInfo entity) {
         mapper.insert(entity);
+        invalidationService.measurement(entity);
     }
 
     /**
@@ -52,7 +59,10 @@ public class HealthInfoWriteService {
     @Insert
     @Transactional(rollbackFor = Exception.class)
     public void create(List<HealthInfo> entityList) {
-        entityList.stream().forEach(e -> mapper.insert(e));
+        for (var entity : entityList) {
+            mapper.insert(entity);
+            invalidationService.measurement(entity);
+        }
     }
 
     /**
@@ -69,6 +79,11 @@ public class HealthInfoWriteService {
         if (entity == null || entity.getSeqHealthInfoId() == null) {
             throw new IllegalArgumentException("更新対象の主キーは必須です");
         }
-        mapper.updateByPrimaryKeySelective(entity);
+        var previous = mapper.lockMeasurement(entity);
+        if (mapper.updateByPrimaryKeySelective(entity) == 1 && previous != null) {
+            var before = previous.getHealthInfoRegDate().toLocalDate();
+            var after = entity.getHealthInfoRegDate();
+            invalidationService.changed(previous.getSeqUserId(), after == null ? before : after.toLocalDate(), before);
+        }
     }
 }

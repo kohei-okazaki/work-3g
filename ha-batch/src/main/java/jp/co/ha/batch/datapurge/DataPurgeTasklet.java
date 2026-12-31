@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import jp.co.ha.batch.base.BatchProperties;
 import jp.co.ha.batch.base.BatchProperties.DataPurge;
+import jp.co.ha.business.aihealth.service.AiHealthRetentionService;
 import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 import jp.co.ha.db.mapper.ApiLogMapper;
@@ -33,6 +34,8 @@ public class DataPurgeTasklet implements Tasklet {
     private final DashboardUserInfoMapper dashboardUserInfoMapper;
     /** 保存期限切れの通信ログを削除する。 */
     private final ApiLogMapper apiLogMapper;
+    /** 利用者の物理削除前に分析の子行と未精算額を処理する。 */
+    private final AiHealthRetentionService retentionService;
 
     /**
      * 削除対象の設定と、期限切れデータを削除するマッパーを受け取る。
@@ -41,11 +44,15 @@ public class DataPurgeTasklet implements Tasklet {
      *     削除対象テーブルとテーブルごとの保存年数の設定
      * @param dashboardUserInfoMapper
      *     期限切れのユーザ情報を削除するマッパー
+     * @param retentionService
+     *     分析の保存期限・退会の処理
      * @param apiLogMapper
      *     期限切れの通信ログを削除するマッパー
      */
     DataPurgeTasklet(BatchProperties batchProperties,
-            DashboardUserInfoMapper dashboardUserInfoMapper, ApiLogMapper apiLogMapper) {
+            DashboardUserInfoMapper dashboardUserInfoMapper, AiHealthRetentionService retentionService,
+            ApiLogMapper apiLogMapper) {
+        this.retentionService = retentionService;
         this.batchProperties = batchProperties;
         this.dashboardUserInfoMapper = dashboardUserInfoMapper;
         this.apiLogMapper = apiLogMapper;
@@ -55,6 +62,10 @@ public class DataPurgeTasklet implements Tasklet {
     public RepeatStatus execute(StepContribution contribution, ChunkContext chunkContext)
             throws Exception {
 
+        int pending = retentionService.purge();
+        if (pending > 0) {
+            logger.warn("AI健康分析の未精算による退会処理の保留件数=" + pending);
+        }
         for (DataPurge data : batchProperties.getDataPurgeList()) {
             logger.debug("table_name=%s, expired=%s".formatted(data.getTableName(),
                     data.getExpired()));

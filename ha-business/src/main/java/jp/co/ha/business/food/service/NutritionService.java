@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import jp.co.ha.business.db.crud.AiHealthInvalidationService;
 import jp.co.ha.business.food.FoodSelectionException;
 import jp.co.ha.business.food.calculator.NutritionCalculator;
 import jp.co.ha.business.food.dto.NutritionSummary;
@@ -36,6 +37,8 @@ public class NutritionService {
     private static final ZoneId TOKYO = ZoneId.of("Asia/Tokyo");
     /** 所有者の有効性確認 */
     private final DashboardUserInfoMapper dashboardUserInfoMapper;
+    /** 元記録と同時に分析結果を失効させる処理 */
+    private final AiHealthInvalidationService invalidationService;
     /** 適用目標の履歴 */
     private final NutritionGoalMapper nutritionGoalMapper;
     /** 記録日の明細と出典 */
@@ -46,6 +49,8 @@ public class NutritionService {
     /**
      * 所有者、目標、食事、出典の操作を受け取る。
      *
+     * @param invalidationService
+     *     元記録変更に伴う分析の失効
      * @param dashboardUserInfoMapper
      *     一般利用者
      * @param nutritionGoalMapper
@@ -55,8 +60,10 @@ public class NutritionService {
      * @param mealNutritionMapper
      *     保存成分
      */
-    NutritionService(DashboardUserInfoMapper dashboardUserInfoMapper, NutritionGoalMapper nutritionGoalMapper,
+    NutritionService(AiHealthInvalidationService invalidationService,
+            DashboardUserInfoMapper dashboardUserInfoMapper, NutritionGoalMapper nutritionGoalMapper,
             MealDetailMapper mealDetailMapper, MealNutritionMapper mealNutritionMapper) {
+        this.invalidationService = invalidationService;
         this.dashboardUserInfoMapper = dashboardUserInfoMapper;
         this.nutritionGoalMapper = nutritionGoalMapper;
         this.mealDetailMapper = mealDetailMapper;
@@ -108,6 +115,7 @@ public class NutritionService {
         var today = LocalDate.now(TOKYO);
         nutritionGoalMapper.save(new NutritionGoal(seqUserId, today, goals.energyKcal(), goals.proteinG(),
                 goals.fatG(), goals.carbohydrateG()));
+        invalidationService.goals(seqUserId, today);
         return new NutritionTargets(today, goals);
     }
 

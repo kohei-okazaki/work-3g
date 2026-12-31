@@ -4,7 +4,7 @@
 
 ## 実装順と依存関係
 
-[設計 #1396](https://github.com/kohei-okazaki/work-3g/issues/1396) を基に、実装・試験・設計書更新が揃った担当分にチェックを付ける。#1397・#1398 の検証は通信部品と環境別の設定、#1399 は DB の移行と永続化、#1400 は両入口の集計と送信項目、#1401 は同意と回数・費用の判定、#1402 は許可後の単発生成と回答検証が対象。AC-01〜13 の機能全体は後続の実装と併せて検証する。
+[設計 #1396](https://github.com/kohei-okazaki/work-3g/issues/1396) を基に、実装・試験・設計書更新が揃った担当分にチェックを付ける。#1397・#1398 の検証は通信部品と環境別の設定、#1399 は DB の移行と永続化、#1400 は両入口の集計と送信項目、#1401 は同意と回数・費用の判定、#1402 は許可後の単発生成と回答検証、#1403 は共通実行・履歴と退会・パージが対象。AC-01〜13 の機能全体は後続の実装と併せて検証する。
 
 - [x] #1396　親と後続11件、既存処理・設計・規約を照合。要件、基本設計、費用、担当範囲、検証計画を作成。
 - [x] [#1397 通信](https://github.com/kohei-okazaki/work-3g/issues/1397)　同期 Converse と接続管理、上限設定、例外分類と再送防止を実装。[検証記録](#通信部品の検証記録)
@@ -13,7 +13,7 @@
 - [x] [#1400 集計](https://github.com/kohei-okazaki/work-3g/issues/1400)　[共通集計](../../03_design/00_共通仕様/AI健康分析の集計.md)と送信 DTO を実装。[検証記録](#集計の検証記録)
 - [x] [#1401 同意と利用制限](https://github.com/kohei-okazaki/work-3g/issues/1401)　[同意と利用制限](../../03_design/00_共通仕様/AI健康分析の同意と利用制限.md)の業務処理を実装。[検証記録](#同意と利用制限の検証記録)
 - [x] [#1402 生成と回答検証](https://github.com/kohei-okazaki/work-3g/issues/1402)　[送信準備と回答検証](../../03_design/00_共通仕様/AI健康分析の生成と回答検証.md)を実装。[検証記録](#生成と回答検証の検証記録)
-- [ ] [#1403 実行と履歴](https://github.com/kohei-okazaki/work-3g/issues/1403)　#1399・#1401・#1402 後。
+- [x] [#1403 実行と履歴](https://github.com/kohei-okazaki/work-3g/issues/1403)　[共通実行・本人照会・復旧と削除](../../03_design/00_共通仕様/AI健康分析の実行と履歴.md)を実装。[検証記録](#実行と履歴の検証記録)
 - [ ] [#1404 画面](https://github.com/kohei-okazaki/work-3g/issues/1404)　#1403 後。#1405 と並行可。
 - [ ] [#1405 バッチ](https://github.com/kohei-okazaki/work-3g/issues/1405)　#1403 後。#1404 と入口別に検証する。
 - [ ] [#1406 AWS 構成](https://github.com/kohei-okazaki/work-3g/issues/1406)　#1398・#1404・#1405 後。設定名、Job 引数と終了コードを受け取る。
@@ -51,6 +51,27 @@
 - [ ] 変更時に code-change-verification を使用し、Maven ビルド、JUnit、起動、ArchUnit、Checkstyle、SpotBugs、Javadoc、カバレッジ、専用 MySQL、画面のビルド・E2E、Terraform と該当する脆弱性検査を実施する。#1407 は security-review も使う。
 - [ ] ログイン・ログアウト、利用者登録・変更、健康情報登録・一括取込・照会・グラフ、目標・運動・栄養、既存 REST API とバッチ、S3・SES・SQS・SSM、共通モジュールを使う全アプリを回帰確認する。
 - [ ] AWS への反映・削除と有料通信は明示許可のある後続検証に限定する。架空データでの日本語品質・安全性、応答時間、実使用量と料金、dev の実効権限・国内経路・ログ・通知を確認する。現時点では未測定。
+
+## 実行と履歴の検証記録
+
+2026-12-31、#1403。[共通実行と本人照会](../../03_design/00_共通仕様/AI健康分析の実行と履歴.md)を手動・定期から呼べるようにした。既存の8表と通信・集計・同意・精算を利用する。利用停止後はTOP表示を止め、期限内の履歴は本人のみ参照できる。保持日数・月数は設定値とし、運用開始前の判断事項に残す。
+
+| 条件 | 実装と確認方法 |
+| --- | --- |
+| AC-01・06・07 | [実行試験](../../../../ha-business/src/test/java/jp/co/ha/business/aihealth/service/AiHealthAnalysisServiceTest.java)と[専用MySQL](../../../../ha-business/src/test/java/jp/co/ha/business/component/AiHealthAnalysisMySqlTest.java)で同意、別人・別モード、期間、ページ、最新と詳細、検証済み本文の限定、停止と再同意を確認。 |
+| AC-08・10・11 | 同一条件の手動・定期を別接続で競合させ、予約・通信・精算は1件。外側の取引を拒否し、通信中の取引と接続の保持がないことを確認。予約前後の拒否、送信許可前後の中断、タイムアウト、回答不正、精算・保存の失敗と[復旧](../../../../ha-business/src/test/java/jp/co/ha/business/aihealth/service/AiHealthRecoveryServiceTest.java)を検証。 |
+| AC-13 | [元記録の失効](../../../../ha-business/src/test/java/jp/co/ha/business/db/crud/AiHealthInvalidationServiceTest.java)、変更後の再分析、退会時の本文消去・保留、[パージ](../../03_design/03_batch/設計書_3.10.データパージバッチ.md)の順序と親行の削除条件を確認。 |
+
+- 専用 MySQL `9.7.4.1-work3g.1` で `mvn -f ha-pom/pom.xml -pl :ha-business -am test -P local -Dgroups=integration -Dha.mysql.integration=true` が終了コード0。ha-db 32件と ha-business 20件が成功し、失敗・スキップは0件。記録は `target/1403-integration.log`。処理中断は予約直後・送信許可直後で処理を止め、時計を翌日にした別のアプリケーションから復旧した。保存障害は専用DBの検査制約で再現した。
+- 所有者を指定しない測定日変更を専用MySQLで再検証。食事・運動の変更前後、栄養目標の適用日と登録失敗時の失効有無を検査し、業務・API・パージの関連46件に成功。記録は `target/1403-recheck.log`。この件数は全体試験と重複する。
+- 変更したJava 43ファイルの Javadoc 検査は終了コード0。暗黙のコンストラクターに関する警告20件を `target/1403-javadoc.log` で確認した。
+- Node.js 26.15.1・npm 12.2.3 で HA Docs の単体64件、静的生成257経路、生成物検査6件が成功。Chromiumで変更に関係する12ページの直接表示、検索からの遷移、幅390pxでの再読込と横幅を確認。生成時にCSSの非推奨設定、プラグインの処理時間とNitroの外部依存解決に関する警告がある。
+- `bash -n ha-batch/docker/data_purge.sh` と Compose 定義の `config --quiet` が成功。引数と排他は従来どおり。パージは専用DBの業務処理とTaskletの試験で確認した。
+
+- Windows の Git Bash、Maven 3.10.3、Corretto 25.0.2+10 で `bash ha-tools/scripts/verification/java.sh --verbose --all` が終了コード0。実行JDKは[検証版](../../../../ARCHITECTURE.md#技術スタック) 25.0.5.1+2 と異なる。7モジュールの JUnit 1,517件（ArchUnit 25件を含む）が成功し、失敗・スキップは0件。Checkstyle 0件、SpotBugs は既知99件のみ。JaCoCo はすべての下限を満たし、行・分岐は ha-business 91.51%・94.47%、ha-db 99.23%・100%、ha-batch 93.98%・90.65%。
+- 循環依存は[測定値の統計と目標判定](../../../../ha-business/src/main/java/jp/co/ha/business/measurement/calculator/MeasurementCalculator.java)の共用で解消した。APIのテスト用依存と静的解析の指摘を修正した。検証中のクラス再生成と npm ci の競合があったため、作業ツリーと2,596ファイルの一致を確認したコピーで全体を再実行した。記録は `target/1403repo/target/verification/java.moxlzH`。元の作業ツリーでも Dashboard の依存を既存ロックから復元し、型検査、Lint、9件のテストとビルドが成功した。npm 監査は144パッケージで全重要度0件、終了コード0（`target/1403-dashboard-ci2.log`）。
+
+Bedrock実通信、AWSへの反映、運用データの削除は未実施。画面と定期Jobは #1404・#1405、実環境での権限・料金・品質と総合確認は #1406・#1407 が担当する。
 
 ## 生成と回答検証の検証記録
 

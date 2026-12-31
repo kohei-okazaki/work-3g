@@ -83,7 +83,7 @@ mvn -f ha-pom/pom.xml -pl :ha-batch -am test -Dtest=NutritionImportOriginalIT -D
     - 概要：指定した日の健康情報をha-trackへ連携する。
 - AWS SQS取込バッチ：docker/aws_sqs_import.sh
     - 概要：SQSからAPI通信ログのメッセージを取得し、API_LOGに登録する。
-- データパージバッチ：docker/data_purge.sh
+- データパージバッチ：docker/data_purge.sh（[AI健康分析の復旧と保持期限](../ha-docs/content/03_design/00_共通仕様/AI健康分析の実行と履歴.md)を先に処理し、続いて設定順に利用者・APIログを整理する。追加引数なし）
     - 概要：論理削除済みで保持期間の条件に合致するデータを物理削除する。
 - 日次データ分析連携JobSet：docker/daily_analysis_jobset.sh
     - 概要：健康情報、ユーザ情報、API通信ログ、バッチ実行ログ、食品マスタの順に各子シェルを起動し、指定日の圧縮CSVをS3へ転送する。

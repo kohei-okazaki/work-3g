@@ -258,6 +258,30 @@
     WHERE
       DELETE_FLAG = TRUE
       AND UPDATE_DATE &lt;= #{updateDate}
+      AND NOT EXISTS (
+        SELECT
+          1
+        FROM
+          AI_HEALTH_ANALYSIS_CONSENT A
+        WHERE
+          A.SEQ_USER_ID = DASHBOARD_USER_INFO.SEQ_USER_ID
+      )
+      AND NOT EXISTS (
+        SELECT
+          1
+        FROM
+          AI_HEALTH_ANALYSIS A
+        WHERE
+          A.SEQ_USER_ID = DASHBOARD_USER_INFO.SEQ_USER_ID
+      )
+      AND NOT EXISTS (
+        SELECT
+          1
+        FROM
+          AI_HEALTH_ANALYSIS_USER_DAY A
+        WHERE
+          A.SEQ_USER_ID = DASHBOARD_USER_INFO.SEQ_USER_ID
+      )
   </delete>
 
   <select id="findActiveDetail" resultMap="DetailResultMap">
@@ -460,4 +484,14 @@
       AND RECOVERY_VERSION = #{version}
       AND DELETE_FLAG = FALSE
   </update>
+
+  <select id="lockDeleteFlag" resultType="java.lang.Boolean" flushCache="true" useCache="false">
+    SELECT
+      DELETE_FLAG
+    FROM
+      DASHBOARD_USER_INFO
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+    FOR UPDATE
+  </select>
 </mapper>

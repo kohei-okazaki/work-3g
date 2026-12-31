@@ -2,7 +2,7 @@
 
 [要件と受入条件](../../01_requirements/要件トレーサビリティ.md#ai健康分析) ・ [状態と復旧](../../02_basic-design/07_common/AI健康分析.md#状態と復旧) ・ [ER図](../../02_basic-design/08_database/データ管理.md#ai健康分析のer図) ・ [DB定義書](../../../db/DB.xlsx)
 
-Dashboard の手動分析と Batch の定期分析が共用する [8表](../../../../ha-db/src/main/resources/db/migration/V1.0.18__ai_health_analysis.sql)、[Mapper](../../../../ha-db/src/main/java/jp/co/ha/db/mapper/)、[SQL](../../../../ha-db/src/main/resources/jp/co/ha/db/mapper/) と [利用枠の更新処理](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/AiHealthLedgerService.java) が #1399 の実装範囲。移行だけで分析や送信は始まらない。[料金・同意の業務判定](AI健康分析の同意と利用制限.md)は #1401 で実装した。[生成と回答検証](AI健康分析の生成と回答検証.md)は #1402、各取引を呼び分ける処理と退会・パージへの接続は #1403 が担当する。
+Dashboard の手動分析と Batch の定期分析が共用する [8表](../../../../ha-db/src/main/resources/db/migration/V1.0.18__ai_health_analysis.sql)、[Mapper](../../../../ha-db/src/main/java/jp/co/ha/db/mapper/)、[SQL](../../../../ha-db/src/main/resources/jp/co/ha/db/mapper/) と [利用枠の更新処理](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/AiHealthLedgerService.java) が #1399 の実装範囲。移行だけで分析や送信は始まらない。[料金・同意の業務判定](AI健康分析の同意と利用制限.md)は #1401 で実装した。[生成と回答検証](AI健康分析の生成と回答検証.md)は #1402、各取引の実行管理、退会・パージとの連携は [#1403](AI健康分析の実行と履歴.md) で実装した。
 
 ## 受付と重複の判定
 
@@ -31,17 +31,17 @@ Dashboard の手動分析と Batch の定期分析が共用する [8表](../../.
 ## 保存と参照
 
 - [回答契約](../../02_basic-design/07_common/AI健康分析.md#回答契約)に従って検証・再構成した JSON だけを渡す。DB でも必須8キー・型・長さ・件数を検査する。重複キー、内容の安全性や事実関係の検証は JSON へ変換する前に #1402 が行う。プロンプト・生回答・エラー本文を格納する列は設けない。[共通設定](../../../../ha-common/src/main/resources/common.yml) で8 Mapper の SQL パラメーターと結果行の出力を抑止する。エラーと実行結果には区分コードだけを渡す。
-- 最新・履歴一覧・詳細は未削除の本人かつ同じモードの有効な成功だけ。期限と判定日時の一致は期限切れとする。TOP 用の最新取得は現行文面への同意も必須。停止後も本人が期限内の履歴を照会できる構成で、停止後の表示方針は [判断事項](../../04_plans/1350/spec.md#実装前の判断事項) に従う。
+- 最新・履歴一覧・詳細は未削除の本人かつ同じモードの有効な成功だけ。期限と判定日時の一致は期限切れとする。TOP 用の最新取得は現行文面への同意も必須。停止後も本人が期限内の履歴を照会できる構成とした。
 - 一覧・件数は対象終了日の下限と上限を含み、区分と各日付は省略可能。完了日時・分析IDの降順で `LIMIT` と `OFFSET` をバインドする。画面からは20件ずつ取得する。最新・詳細は現在の試行だけを結合する。履歴の表示前と再利用前には元記録を再照合する。
 
 ## 保持と削除順
 
-[保持期間の候補](../../02_basic-design/07_common/AI健康分析.md#保持と削除) は DDL に固定しない。各期限と削除の基準日は呼出元が渡す。本人にひも付く表の物理削除は外部キーで制限し、未精算明細の連動削除を防ぐ。
+[保持期間の初期値](../../02_basic-design/07_common/AI健康分析.md#保持と削除) は DDL に固定しない。各期限と削除の基準日は呼出元が渡す。本人にひも付く表の物理削除は外部キーで制限し、未精算明細の連動削除を防ぐ。
 
-1. [健康情報の更新](../../../../ha-business/src/main/java/jp/co/ha/business/healthinfo/service/HealthRevisionService.java)、[食事](../../../../ha-business/src/main/java/jp/co/ha/business/food/service/MealService.java)・[運動](../../../../ha-business/src/main/java/jp/co/ha/business/workout/service/WorkoutService.java)の変更・論理削除では、対象日とその日を比較期間に含む分析を `invalidatePeriod` で無効化し本文を消す。日付を変えた場合は変更前後の両日を使う。健康情報には未削除条件と削除フラグの更新 SQL があるが、現行の管理 API は一覧・編集のみ。目標の適用範囲の判定と各経路からの呼び出しは #1403 で行う。
+1. [健康情報の更新](../../../../ha-business/src/main/java/jp/co/ha/business/healthinfo/service/HealthRevisionService.java)、[食事](../../../../ha-business/src/main/java/jp/co/ha/business/food/service/MealService.java)・[運動](../../../../ha-business/src/main/java/jp/co/ha/business/workout/service/WorkoutService.java)の変更・論理削除では、対象日とその日を比較期間に含む分析を `invalidatePeriod` で無効化し本文を消す。日付を変えた場合は変更前後の両日を使う。健康情報には未削除条件と削除フラグの更新 SQL があるが、現行の管理 API は一覧・編集のみ。目標の適用範囲と処理経路は[失効と保持](AI健康分析の実行と履歴.md#失効と保持)を参照する。
 2. 保持期限では照会から除外し、`eraseExpired` で本文を先に消す。[退会](../../../../ha-business/src/main/java/jp/co/ha/business/user/service/DashboardUserService.java)では同意を失効させ、本人の論理削除と同じ取引で `eraseWithdrawn` により本文と入力識別値を消す。処理中の確定は拒否し、料金の照合は継続する。
 3. 未送信は取消、送信分は精算し、退会時に未確定分の個人との関連を解く際は最大額を月次へ一度だけ計上する。枠を解放し、確定明細、本体、本人日、停止済み同意、本人の順に削除する。全体日は利用明細・本人日がなく予約残ゼロ、月次は日次参照なし・照合済み・予約残ゼロ、定期実行は終了済み・参照なしを条件とする。
-4. [現行パージ](../03_batch/設計書_3.10.データパージバッチ.md)の [DataPurgeTasklet](../../../../ha-batch/src/main/java/jp/co/ha/batch/datapurge/DataPurgeTasklet.java) は利用者と API ログを対象とし、[data_purge.sh](../../../../ha-batch/docker/data_purge.sh) はジョブを起動する。AI の子行が残ったまま本人を一括削除すると外部キーで失敗する。#1403 で子行の処理と未精算者を保留する分岐を接続するまで、運用データの受付を開始しない。
+4. [現行パージ](../03_batch/設計書_3.10.データパージバッチ.md)の [DataPurgeTasklet](../../../../ha-batch/src/main/java/jp/co/ha/batch/datapurge/DataPurgeTasklet.java) は利用者と API ログを対象とし、[data_purge.sh](../../../../ha-batch/docker/data_purge.sh) はジョブを起動する。分析の子行を先に処理し、参照が残る本人だけを保留する。
 
 ## 移行と復旧
 

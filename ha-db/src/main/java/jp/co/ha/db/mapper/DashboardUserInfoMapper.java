@@ -212,4 +212,13 @@ public interface DashboardUserInfoMapper {
      */
     int resetPassword(@Param("seqUserId") long seqUserId, @Param("version") long version,
             @Param("passwordHash") String passwordHash);
+
+    /**
+     * 退会者を含め本人を固定して分析の後処理と退会を直列化する。
+     *
+     * @param seqUserId
+     *     本人のID
+     * @return 退会済みならtrue、行なしはnull
+     */
+    Boolean lockDeleteFlag(@Param("seqUserId") long seqUserId);
 }

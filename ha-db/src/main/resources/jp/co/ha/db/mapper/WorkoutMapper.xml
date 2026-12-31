@@ -172,4 +172,16 @@
       D.EXERCISE_NO,
       S.SET_NO
   </select>
+
+  <select id="lockDate" resultType="java.time.LocalDate" flushCache="true" useCache="false">
+    SELECT
+      WORKOUT_DATE
+    FROM
+      WORKOUT
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+      AND SEQ_WORKOUT_ID = #{id}
+      AND DELETE_FLAG = FALSE
+    FOR UPDATE
+  </select>
 </mapper>

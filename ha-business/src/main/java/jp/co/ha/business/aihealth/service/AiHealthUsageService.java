@@ -294,6 +294,17 @@ public class AiHealthUsageService {
         Prepared claim() {
             return pending.getAndSet(null);
         }
+
+        /**
+         * 再集計で元データが変わった試行には送信要求を持たせない。
+         *
+         * @param prompt
+         *     取り消した要求
+         * @return 送信を許可しない判定
+         */
+        static Authorization inputChanged(Prepared prompt) {
+            return new Authorization(Permission.INPUT_CHANGED, prompt);
+        }
     }
 
     /**
@@ -308,6 +319,8 @@ public class AiHealthUsageService {
         STUB,
         /** 日付・価格変更により未送信分を取消済み。別の試行で再判定 */
         REBOOK,
+        /** 送信前に元記録が変更されたため未送信分を取消済み */
+        INPUT_CHANGED,
         /** 同意・実行条件・設定が無効 */
         CANCELLED
     }

@@ -9,6 +9,11 @@ system:
 
 ai-health:
   consent-version: "v1"
+  retention:
+    success-days: 90
+    failure-days: 30
+    ledger-days: 90
+    monthly-months: 13
   usage:
     manual-daily-limit: 5
     daily-limit: 100
@@ -55,6 +60,9 @@ logging:
     jp.co.ha.db.mapper.DashboardUserInfoMapper.lockActiveSeqUserId: "OFF"
     jp.co.ha.db.mapper.UserHealthGoalMapper.findActiveBySeqUserId: "OFF"
     jp.co.ha.db.mapper.WorkoutMapper.findLines: "OFF"
+    jp.co.ha.db.mapper.WorkoutMapper.lockDate: "OFF"
+    jp.co.ha.db.mapper.HealthInfoMapper.lockMeasurement: "OFF"
+    jp.co.ha.db.mapper.DashboardUserInfoMapper.lockDeleteFlag: "OFF"
     jp.co.ha.db.mapper.MealMapper.findAnalysisMeals: "OFF"
     jp.co.ha.db.mapper.MealDetailMapper.countByDate: "OFF"
     jp.co.ha.db.mapper.MealNutritionMapper.sumByDateAndStatus: "OFF"

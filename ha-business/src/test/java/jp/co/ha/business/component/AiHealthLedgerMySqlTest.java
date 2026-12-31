@@ -74,7 +74,6 @@ public class AiHealthLedgerMySqlTest {
                         """, id, id + "@example.invalid");
             }
             DashboardUserTransactionTest.userTransactionRunner()
-                    .withBean(AiHealthLedgerService.class)
                     .withPropertyValues("spring.datasource.url=" + mysql.getJdbcUrl(),
                             "spring.datasource.username=" + mysql.getUsername(),
                             "spring.datasource.password=" + mysql.getPassword())

@@ -117,4 +117,23 @@ public final class AiHealthAnalysisPeriod {
     public LocalDate previousEnd() {
         return start().minusDays(1);
     }
+
+    /**
+     * 保存済みの分析と同じ対象期間・比較期間を復元する。
+     *
+     * @param periodType
+     *     週間または月間
+     * @param end
+     *     保存済みの対象終了日
+     * @return 照合する期間
+     * @throws IllegalArgumentException
+     *     分析区分または期間が不正な場合
+     */
+    public static AiHealthAnalysisPeriod ending(String periodType, LocalDate end) {
+        return new AiHealthAnalysisPeriod(switch (periodType) {
+        case "WEEKLY" -> 7;
+        case "MONTHLY" -> 30;
+        default -> throw new IllegalArgumentException("分析区分が不正です");
+        }, end);
+    }
 }

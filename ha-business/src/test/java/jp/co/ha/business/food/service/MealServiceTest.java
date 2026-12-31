@@ -13,6 +13,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import jp.co.ha.business.db.crud.AiHealthInvalidationService;
 import jp.co.ha.business.food.FoodSelectionException;
 import jp.co.ha.business.food.calculator.MealCalculator;
 import jp.co.ha.business.food.dto.FoodCatalog.Food;
@@ -65,8 +66,11 @@ public class MealServiceTest {
     private final FavoriteFoodMapper favorites = mock(FavoriteFoodMapper.class);
     /** 換算 */
     private final FoodReferenceService referenceService = mock(FoodReferenceService.class);
+    /** AI健康分析の失効処理 */
+    private final AiHealthInvalidationService invalidationService = mock(AiHealthInvalidationService.class);
     /** 食事の共通業務 */
-    private final MealService mealService = new MealService(meals, details, amounts, favorites, referenceService);
+    private final MealService mealService = new MealService(
+            invalidationService, meals, details, amounts, favorites, referenceService);
 
     /** 本人にだけ取得できる既存明細と、同じ食品の新規換算を用意する。 */
     @BeforeEach
@@ -166,11 +170,14 @@ public class MealServiceTest {
         assertEquals(new MealRecord.Saved(10, 1), mealService.create(7, input(NEW)));
         when(meals.update(any())).thenReturn(1);
         when(details.delete(7, 9, 3)).thenReturn(1);
-        mealService.update(7, 9, 1, input(NEW));
+        mealService.update(7, 9, 1, new Input(DAY.plusDays(1), "LUNCH", null, List.of(NEW)));
         verify(details).delete(7, 9, 3);
         verify(referenceService, times(3)).selected("01001", "a".repeat(64), BASE);
         when(meals.delete(7, 9, 1)).thenReturn(1);
         mealService.delete(7, 9, 1);
+        verify(invalidationService, times(2)).changed(7, DAY, null);
+        verify(invalidationService).changed(7, DAY.plusDays(1), DAY);
+        verifyNoMoreInteractions(invalidationService);
     }
 
     /** 本人への絞り込みと履歴のページ・日付境界を確認する。 */

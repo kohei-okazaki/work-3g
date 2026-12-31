@@ -72,4 +72,19 @@
       AND (B.USAGE_STATUS IN ('SETTLED', 'RELEASED') OR S.LEASE_UNTIL &lt;= #{now})
   </update>
 
+
+  <update id="releaseExpired">
+    UPDATE
+      AI_HEALTH_ANALYSIS_SLOT S
+      INNER JOIN AI_HEALTH_ANALYSIS_USAGE B
+        ON B.ANALYSIS_ID = S.ANALYSIS_ID
+        AND B.ATTEMPT_NO = S.ATTEMPT_NO
+    SET
+      S.ANALYSIS_ID = NULL,
+      S.ATTEMPT_NO = NULL,
+      S.LEASE_UNTIL = NULL
+    WHERE
+      S.LEASE_UNTIL &lt;= #{now}
+      AND B.USAGE_STATUS = 'UNKNOWN'
+  </update>
 </mapper>

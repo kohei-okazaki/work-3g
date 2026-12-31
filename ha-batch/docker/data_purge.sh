@@ -1,13 +1,14 @@
 #!/bin/bash
 
 # ----------------------------------------------------------------------------------------
-# データパージバッチ
-# 
-# 概要：特定の条件に合致するテーブルのデータを削除する。
-# 
+# data_purge.sh
+#
+# 概要：期限切れのAI健康分析と未完了試行を整理し、設定対象の論理削除済みデータを削除する。
+#
 # 引数：なし
-# 
-# input: MySQL.DASHBOARD_USER_INFO
+#
+# input: MySQL の AI_HEALTH_ANALYSIS 関連表、DASHBOARD_USER_INFO、API_LOG
+# output: 保留件数とジョブの終了状態
 # ----------------------------------------------------------------------------------------
 set -eu
 
@@ -34,9 +35,10 @@ if ! flock -n 9; then
   exit 50
 fi
 
-cd ${BASE_DIR} && docker compose \
+cd "${BASE_DIR}"
+docker compose \
   --project-directory "${BASE_DIR}" \
-  -f ${BASE_DIR}/${DOCKER_DIR}/docker-compose.yml \
+  -f "${BASE_DIR}/${DOCKER_DIR}/docker-compose.yml" \
   run --rm ha-batch --spring.batch.job.name=dataPurgeBatchJob \
     "run.id=${RUN_ID}"
 

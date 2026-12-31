@@ -16,7 +16,7 @@ import jp.co.ha.business.aihealth.dto.AiHealthAnalysisInput.Goals;
 import jp.co.ha.business.aihealth.dto.AiHealthAnalysisInput.MeasurementStatus;
 import jp.co.ha.business.aihealth.dto.AiHealthAnalysisInput.Metric;
 import jp.co.ha.business.aihealth.dto.AiHealthAnalysisInput.Records;
-import jp.co.ha.business.login.calculator.HealthAnalysisCalculator;
+import jp.co.ha.business.measurement.calculator.MeasurementCalculator;
 import jp.co.ha.business.workout.calculator.WorkoutCalculator;
 import jp.co.ha.business.workout.dto.WorkoutTotals;
 import jp.co.ha.db.dto.AiHealthMeasurement;
@@ -148,7 +148,7 @@ public final class AiHealthCalculator {
             Function<AiHealthMeasurement, BigDecimal> field, boolean includeRange) {
         var values = current.stream().map(field).filter(Objects::nonNull).toList();
         var before = previous.stream().map(field).filter(Objects::nonNull).toList();
-        var stats = HealthAnalysisCalculator.statistics(values, before);
+        var stats = MeasurementCalculator.statistics(values, before);
         var latest = field.apply(current.getLast());
         var status = values.isEmpty() ? MeasurementStatus.NO_RECORD
                 : latest == null ? MeasurementStatus.MISSING_LATEST
@@ -175,8 +175,8 @@ public final class AiHealthCalculator {
         }
         var latest = metric.latest();
         return new Goal(target, baseline, latest == null ? null : target.subtract(latest),
-                latest == null ? null : HealthAnalysisCalculator.achieved(latest, target, baseline),
-                HealthAnalysisCalculator.progress(latest, target, baseline));
+                latest == null ? null : MeasurementCalculator.achieved(latest, target, baseline),
+                MeasurementCalculator.progress(latest, target, baseline));
     }
 
     /**

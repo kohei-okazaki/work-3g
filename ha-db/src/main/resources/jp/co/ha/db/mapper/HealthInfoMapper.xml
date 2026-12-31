@@ -528,4 +528,20 @@
     ORDER BY
       MEASURED_ON
   </select>
+
+  <select id="lockMeasurement" resultMap="BaseResultMap" flushCache="true" useCache="false">
+    SELECT
+      SEQ_HEALTH_INFO_ID,
+      SEQ_USER_ID,
+      HEALTH_INFO_REG_DATE
+    FROM
+      HEALTH_INFO
+    WHERE
+      SEQ_HEALTH_INFO_ID = #{seqHealthInfoId}
+      <if test="seqUserId != null">
+        AND SEQ_USER_ID = #{seqUserId}
+        AND DELETE_FLAG = FALSE
+      </if>
+    FOR UPDATE
+  </select>
 </mapper>

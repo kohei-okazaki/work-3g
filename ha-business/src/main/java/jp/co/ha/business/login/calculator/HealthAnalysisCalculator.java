@@ -14,6 +14,7 @@ import jp.co.ha.business.login.dto.AnalysisPeriod;
 import jp.co.ha.business.login.dto.HealthAnalysis.Point;
 import jp.co.ha.business.login.dto.HealthAnalysis.Statistics;
 import jp.co.ha.business.login.dto.HealthAnalysis;
+import jp.co.ha.business.measurement.calculator.MeasurementCalculator;
 import jp.co.ha.db.dto.DailyMeasurement;
 import jp.co.ha.db.entity.HealthInfo;
 import jp.co.ha.db.entity.UserHealthGoal;
@@ -83,8 +84,7 @@ public final class HealthAnalysisCalculator {
      * @return 目標に到達した場合はtrue
      */
     public static boolean achieved(BigDecimal value, BigDecimal target, BigDecimal baseline) {
-        return value != null && target != null && (value.compareTo(target) == 0
-                || baseline != null && target.compareTo(baseline) * value.compareTo(target) > 0);
+        return MeasurementCalculator.achieved(value, target, baseline);
     }
 
     /**
@@ -99,11 +99,7 @@ public final class HealthAnalysisCalculator {
      * @return 小数1桁で切り捨てた進捗率。算出できない場合はnull
      */
     public static BigDecimal progress(BigDecimal value, BigDecimal target, BigDecimal baseline) {
-        if (value == null || target == null || baseline == null || target.compareTo(baseline) == 0) {
-            return null;
-        }
-        return value.subtract(baseline).multiply(HUNDRED)
-                .divide(target.subtract(baseline), 1, RoundingMode.DOWN).max(BigDecimal.ZERO).min(HUNDRED);
+        return MeasurementCalculator.progress(value, target, baseline);
     }
 
     /**
@@ -116,22 +112,9 @@ public final class HealthAnalysisCalculator {
      * @return 小数3桁の平均と平均との差、最大・最小・変化量
      */
     public static Statistics statistics(List<BigDecimal> values, List<BigDecimal> previous) {
-        if (values.isEmpty()) {
-            return new Statistics(null, null, null, null, null);
-        }
-        BigDecimal total = values.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal count = BigDecimal.valueOf(values.size());
-        BigDecimal delta = null;
-        if (!previous.isEmpty()) {
-            BigDecimal previousTotal = previous.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
-            BigDecimal previousCount = BigDecimal.valueOf(previous.size());
-            delta = total.multiply(previousCount).subtract(previousTotal.multiply(count))
-                    .divide(count.multiply(previousCount), 3, RoundingMode.HALF_UP);
-        }
-        return new Statistics(total.divide(count, 3, RoundingMode.HALF_UP),
-                values.stream().max(BigDecimal::compareTo).orElseThrow(),
-                values.stream().min(BigDecimal::compareTo).orElseThrow(),
-                values.size() == 1 ? null : values.getLast().subtract(values.getFirst()), delta);
+        var summary = MeasurementCalculator.statistics(values, previous);
+        return new Statistics(summary.average(), summary.maximum(), summary.minimum(),
+                summary.change(), summary.previousChange());
     }
 
     /**

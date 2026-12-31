@@ -122,7 +122,7 @@ public class CommonServiceTest {
         var keys = mock(HealthApiKeyMapper.class);
         when(keys.findExternalDigest(1L)).thenReturn(HexFormat.of().formatHex(HealthApiKeyDigest.of(API_KEY)));
         DashboardUserService component =
-                new DashboardUserService(null, null, search, null, null, null, null, null, null);
+                new DashboardUserService(null, null, search, null, null, null, null, null, null, null, null);
         var access = instantiateClass(getResolvableConstructor(HealthApiAccessService.class),
                 component, keys);
         return apiType == ApiType.REGIST

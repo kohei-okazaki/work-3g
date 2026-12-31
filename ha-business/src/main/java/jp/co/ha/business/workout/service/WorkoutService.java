@@ -2,6 +2,7 @@ package jp.co.ha.business.workout.service;
 
 import java.time.LocalDate;
 import java.util.List;
+import jp.co.ha.business.db.crud.AiHealthInvalidationService;
 import jp.co.ha.business.workout.dto.ExerciseInputDefinition;
 import jp.co.ha.business.workout.dto.WorkoutInput;
 import jp.co.ha.business.workout.dto.WorkoutRecord;
@@ -45,6 +46,8 @@ public class WorkoutService {
 
     /** 種目の利用範囲 */
     private final ExerciseMtMapper exerciseMtMapper;
+    /** 元記録と同時に分析結果を失効させる処理 */
+    private final AiHealthInvalidationService invalidationService;
     /** 実績と履歴 */
     private final WorkoutMapper workoutMapper;
     /** 実施種目 */
@@ -57,6 +60,8 @@ public class WorkoutService {
     /**
      * 処理に必要な依存先を受け取る。
      *
+     * @param invalidationService
+     *     元記録変更に伴う分析の失効
      * @param exerciseMtMapper
      *     種目の利用範囲
      * @param workoutMapper
@@ -68,11 +73,13 @@ public class WorkoutService {
      * @param healthInfoMapper
      *     体組成の計測値
      */
-    WorkoutService(ExerciseMtMapper exerciseMtMapper,
+    WorkoutService(AiHealthInvalidationService invalidationService,
+            ExerciseMtMapper exerciseMtMapper,
             WorkoutMapper workoutMapper,
             WorkoutExerciseMapper workoutExerciseMapper,
             WorkoutSetMapper workoutSetMapper,
             HealthInfoMapper healthInfoMapper) {
+        this.invalidationService = invalidationService;
         this.exerciseMtMapper = exerciseMtMapper;
         this.workoutMapper = workoutMapper;
         this.workoutExerciseMapper = workoutExerciseMapper;
@@ -129,6 +136,7 @@ public class WorkoutService {
         var row = validate(seqUserId, input);
         checkWrite(workoutMapper.insert(row));
         insertDetails(row.getWorkoutId(), input);
+        invalidationService.changed(seqUserId, input.date(), null);
         return row.getWorkoutId();
     }
 
@@ -146,9 +154,11 @@ public class WorkoutService {
     public void update(long seqUserId, long id, WorkoutInput input) {
         var row = validate(seqUserId, input);
         row.setWorkoutId(id);
+        var previous = workoutMapper.lockDate(seqUserId, id);
         checkWrite(workoutMapper.update(row));
         workoutExerciseMapper.deleteForUpdate(seqUserId, id);
         insertDetails(id, input);
+        invalidationService.changed(seqUserId, input.date(), previous);
     }
 
     /**
@@ -161,7 +171,9 @@ public class WorkoutService {
      */
     @Transactional
     public void delete(long seqUserId, long id) {
+        var previous = workoutMapper.lockDate(seqUserId, id);
         checkWrite(workoutMapper.markDeleted(seqUserId, id));
+        invalidationService.changed(seqUserId, previous, null);
     }
 
     /**

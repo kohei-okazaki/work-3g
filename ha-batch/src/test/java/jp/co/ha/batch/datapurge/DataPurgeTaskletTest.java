@@ -12,6 +12,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.batch.infrastructure.repeat.RepeatStatus;
 
 import jp.co.ha.batch.base.BatchProperties;
+import jp.co.ha.business.aihealth.service.AiHealthRetentionService;
 import jp.co.ha.db.mapper.ApiLogMapper;
 import jp.co.ha.db.mapper.DashboardUserInfoMapper;
 
@@ -34,11 +35,15 @@ public class DataPurgeTaskletTest {
         var logs = mock(ApiLogMapper.class);
         var properties = new BatchProperties();
         properties.setDataPurgeList(List.of(rule("user", 2), rule("api_log", 1)));
-        var task = new DataPurgeTasklet(properties, users, logs);
+        var retention = mock(AiHealthRetentionService.class);
+        when(retention.purge()).thenReturn(1);
+        var task = new DataPurgeTasklet(properties, users, retention, logs);
         LocalDateTime start = LocalDateTime.now();
         assertEquals(RepeatStatus.FINISHED, task.execute(null, null));
         LocalDateTime end = LocalDateTime.now();
-        verify(users).deleteExpired(argThat(date ->
+        var order = inOrder(retention, users);
+        order.verify(retention).purge();
+        order.verify(users).deleteExpired(argThat(date ->
                 !date.isBefore(start.minusYears(2)) && !date.isAfter(end.minusYears(2))));
         verify(logs).deleteExpired(argThat(date ->
                 !date.isBefore(start.minusYears(1)) && !date.isAfter(end.minusYears(1))));
@@ -58,7 +63,7 @@ public class DataPurgeTaskletTest {
         var logs = mock(ApiLogMapper.class);
         var properties = new BatchProperties();
         properties.setDataPurgeList(List.of(rule(key, 2)));
-        var task = new DataPurgeTasklet(properties, users, logs);
+        var task = new DataPurgeTasklet(properties, users, mock(AiHealthRetentionService.class), logs);
         assertThrows(IllegalArgumentException.class, () -> task.execute(null, null));
         verifyNoInteractions(users, logs);
     }

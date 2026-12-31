@@ -45,7 +45,6 @@ import jp.co.ha.business.aihealth.service.AiHealthUsagePolicy;
 import jp.co.ha.business.aihealth.service.AiHealthUsageService;
 import jp.co.ha.business.aihealth.service.AiHealthUsageService.Authorization;
 import jp.co.ha.business.aihealth.service.AiHealthUsageService.Permission;
-import jp.co.ha.business.db.crud.AiHealthLedgerService;
 import jp.co.ha.common.aws.BedrockClient;
 import jp.co.ha.common.aws.BedrockProperties;
 import jp.co.ha.common.aws.BedrockResponse;
@@ -101,7 +100,7 @@ public class AiHealthUsageMySqlTest {
                             PASSWORD_EXPIRE, REG_DATE, UPDATE_DATE) VALUES (?, 'fixture', ?, '2099-01-01', NOW(), NOW())
                         """, id, id + "@example.invalid");
             }
-            var runner = DashboardUserTransactionTest.userTransactionRunner()
+            var runner = DashboardUserTransactionTest.userTransactionRunner(clock)
                     .withInitializer(new ConfigDataApplicationContextInitializer())
                     .withPropertyValues("spring.config.location=classpath:/common.yml", "aws.bedrock.enabled=true",
                             "aws.bedrock.stubflag=false", "ai-health.usage.batch-limit=1",
@@ -109,15 +108,13 @@ public class AiHealthUsageMySqlTest {
                             "ai-health.input-bound.prompt-version=advice-v1", "ai-health.input-bound.overhead-tokens=64",
                             "spring.datasource.url=" + mysql.getJdbcUrl(), "spring.datasource.username=" + mysql.getUsername(),
                             "spring.datasource.password=" + mysql.getPassword())
-                    .withBean(Clock.class, () -> clock)
                     .withBean(BedrockClient.class, () -> client)
                     .withBean(AiHealthPromptBuilder.class).withBean(AiHealthResponseValidator.class)
                     .withBean(AiHealthGenerationService.class)
                     .withBean(BedrockProperties.class,
                             () -> new BedrockProperties(3000, 25000, 30000, 35000, 1, 1000, MODEL, null))
-                    .withBean(AiHealthLedgerService.class).withBean(AiHealthConsentService.class)
-                    .withBean(AiHealthUsagePolicy.class).withBean(AiHealthUsageService.class)
-                    .withBean(AiHealthSettlementService.class);
+                    .withBean(AiHealthConsentService.class)
+                    .withBean(AiHealthUsagePolicy.class).withBean(AiHealthUsageService.class);
             runner.run(first -> runner.run(second -> {
                 verifyCompetition(first, second, jdbc);
                 verifySchedule(first, second);

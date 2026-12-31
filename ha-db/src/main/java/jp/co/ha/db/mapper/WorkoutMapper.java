@@ -74,4 +74,15 @@ public interface WorkoutMapper {
      */
     List<WorkoutLine> findLines(@Param("seqUserId") long seqUserId, @Param("workoutId") Long workoutId,
             @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    /**
+     * 日付変更・削除に先立ち、本人の運動日を固定する。
+     *
+     * @param seqUserId
+     *     本人のID
+     * @param id
+     *     運動ID
+     * @return 変更前の運動日
+     */
+    LocalDate lockDate(@Param("seqUserId") long seqUserId, @Param("id") long id);
 }

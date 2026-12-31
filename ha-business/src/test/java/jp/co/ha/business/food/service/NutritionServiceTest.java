@@ -11,6 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import jp.co.ha.business.db.crud.AiHealthInvalidationService;
 import jp.co.ha.business.food.FoodSelectionException;
 import jp.co.ha.business.food.dto.NutritionSummary.Period;
 import jp.co.ha.business.food.dto.NutritionTargets.Goals;
@@ -43,8 +44,11 @@ public class NutritionServiceTest {
     private final MealDetailMapper meals = mock(MealDetailMapper.class);
     /** 保存済みの成分別小計 */
     private final MealNutritionMapper nutrients = mock(MealNutritionMapper.class);
+    /** AI健康分析の失効処理 */
+    private final AiHealthInvalidationService invalidationService = mock(AiHealthInvalidationService.class);
     /** 画面とAPIの共通業務 */
-    private final NutritionService nutritionService = new NutritionService(users, goals, meals, nutrients);
+    private final NutritionService nutritionService = new NutritionService(
+            invalidationService, users, goals, meals, nutrients);
 
     /** 有効な本人と登録時の出典を用意する。 */
     @BeforeEach
@@ -265,6 +269,7 @@ public class NutritionServiceTest {
         assertThrows(FoodSelectionException.class, () -> nutritionService.summary(7, null, MONDAY));
         assertThrows(FoodSelectionException.class, () -> nutritionService.summary(7, Period.DAY, null));
         verify(goals, times(3)).save(any());
+        verify(invalidationService, times(3)).goals(7, today);
         verifyNoInteractions(meals, nutrients);
     }
 

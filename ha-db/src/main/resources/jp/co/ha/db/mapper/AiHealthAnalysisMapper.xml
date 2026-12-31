@@ -519,4 +519,151 @@
       )
   </delete>
 
+
+  <select id="lockState" resultMap="StateMap" flushCache="true" useCache="false">
+    SELECT
+      SEQ_USER_ID,
+      ANALYSIS_ID,
+      ATTEMPT_NO,
+      STATUS,
+      ERROR_CODE,
+      CONSENT_GENERATION,
+      SCHEDULE_GENERATION,
+      EXPIRES_AT,
+      INVALIDATED_AT
+    FROM
+      AI_HEALTH_ANALYSIS
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+      AND ANALYSIS_ID = #{analysisId}
+      AND ATTEMPT_NO = #{attemptNo}
+    FOR UPDATE
+  </select>
+
+  <select id="findProcessing" resultType="_long">
+    SELECT
+      ANALYSIS_ID
+    FROM
+      AI_HEALTH_ANALYSIS
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+      AND STATUS = 'PROCESSING'
+  </select>
+
+  <select id="findVisibleState" resultMap="StateMap">
+    SELECT
+      A.SEQ_USER_ID,
+      A.ANALYSIS_ID,
+      A.ATTEMPT_NO,
+      A.STATUS,
+      A.ERROR_CODE,
+      A.CONSENT_GENERATION,
+      A.SCHEDULE_GENERATION,
+      A.EXPIRES_AT,
+      A.INVALIDATED_AT
+    FROM
+      AI_HEALTH_ANALYSIS A
+      INNER JOIN DASHBOARD_USER_INFO U
+        ON U.SEQ_USER_ID = A.SEQ_USER_ID
+        AND U.DELETE_FLAG = FALSE
+    WHERE
+      A.SEQ_USER_ID = #{seqUserId}
+      AND A.ANALYSIS_ID = #{analysisId}
+      AND A.STUB = #{stub}
+      AND A.INVALIDATED_AT IS NULL
+      AND (A.STATUS IN ('PROCESSING', 'UNKNOWN') OR A.EXPIRES_AT > #{now})
+  </select>
+
+  <select id="matchesInput" resultType="_boolean">
+    SELECT
+      EXISTS (
+        SELECT
+          1
+        FROM
+          AI_HEALTH_ANALYSIS
+        WHERE
+          SEQ_USER_ID = #{seqUserId}
+          AND ANALYSIS_ID = #{analysisId}
+          AND INPUT_DIGEST = #{digest}
+          AND INVALIDATED_AT IS NULL
+      )
+  </select>
+
+  <update id="invalidateGoals">
+    UPDATE
+      AI_HEALTH_ANALYSIS
+    SET
+      RESULT_JSON = NULL,
+      INVALIDATED_AT = #{now}
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+      AND END_DATE >= #{from}
+      AND INVALIDATED_AT IS NULL
+  </update>
+
+  <select id="findUnfinished" resultMap="StateMap" flushCache="true" useCache="false">
+    SELECT
+      SEQ_USER_ID,
+      ANALYSIS_ID,
+      ATTEMPT_NO,
+      STATUS,
+      ERROR_CODE,
+      CONSENT_GENERATION,
+      SCHEDULE_GENERATION,
+      EXPIRES_AT,
+      INVALIDATED_AT
+    FROM
+      AI_HEALTH_ANALYSIS
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+      AND STATUS IN ('PROCESSING', 'UNKNOWN')
+    ORDER BY
+      ANALYSIS_ID ASC
+    FOR UPDATE
+  </select>
+
+  <select id="findPurgeOwners" resultType="_long">
+    SELECT
+      SEQ_USER_ID
+    FROM
+      (
+        SELECT
+          SEQ_USER_ID
+        FROM
+          AI_HEALTH_ANALYSIS
+        WHERE
+          INPUT_DIGEST IS NULL
+          OR EXPIRES_AT &lt;= #{now}
+        UNION
+        SELECT
+          SEQ_USER_ID
+        FROM
+          AI_HEALTH_ANALYSIS_USER_DAY
+        WHERE
+          USAGE_DATE &lt;= #{threshold}
+        UNION
+        SELECT
+          C.SEQ_USER_ID
+        FROM
+          AI_HEALTH_ANALYSIS_CONSENT C
+          INNER JOIN DASHBOARD_USER_INFO U
+            ON U.SEQ_USER_ID = C.SEQ_USER_ID
+            AND U.DELETE_FLAG = TRUE
+        UNION
+        SELECT
+          A.SEQ_USER_ID
+        FROM
+          AI_HEALTH_ANALYSIS_USAGE B
+          INNER JOIN AI_HEALTH_ANALYSIS A
+            ON A.ANALYSIS_ID = B.ANALYSIS_ID
+        WHERE
+          B.USAGE_DATE &lt;= #{threshold}
+      ) P
+    WHERE
+      SEQ_USER_ID > #{after}
+    ORDER BY
+      SEQ_USER_ID ASC
+    LIMIT
+      #{limit}
+  </select>
 </mapper>

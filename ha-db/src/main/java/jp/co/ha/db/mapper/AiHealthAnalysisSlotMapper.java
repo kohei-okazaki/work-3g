@@ -57,4 +57,13 @@ public interface AiHealthAnalysisSlotMapper {
      */
     int release(@Param("slotNo") int slotNo, @Param("generation") long generation,
             @Param("attempt") AiHealthAttempt attempt, @Param("now") LocalDateTime now);
+
+    /**
+     * 結果不明の通信のうち安全期限に達した通信枠だけを回収する。
+     *
+     * @param now
+     *     判定日時
+     * @return 回収件数
+     */
+    int releaseExpired(@Param("now") LocalDateTime now);
 }

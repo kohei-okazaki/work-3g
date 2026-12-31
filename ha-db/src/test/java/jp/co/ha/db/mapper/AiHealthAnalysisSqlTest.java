@@ -50,6 +50,44 @@ public class AiHealthAnalysisSqlTest {
         MAPPERS.forEach(config::addMapper);
     }
 
+    /** 未完了の試行の再読取、本人照会と削除の絞り込みを確認する。 */
+    @Test
+    void guardsRecoveryAndVisibility() {
+        var mapper = AiHealthAnalysisMapper.class;
+        var attempt = new AiHealthAttempt(5L, 17L, 2);
+        assertTrue(bindings(mapper, "lockState", attempt, 5L, 17L, 2).endsWith("FOR UPDATE"));
+        assertTrue(bindings(mapper, "findProcessing", Map.of("seqUserId", 5L), 5L)
+                .contains("STATUS = 'PROCESSING'"));
+        assertTrue(bindings(mapper, "findVisibleState", Map.of("seqUserId", 5L, "analysisId", 17L,
+                "stub", true, "now", NOW), 5L, 17L, true, NOW).contains("U.DELETE_FLAG = FALSE"));
+        assertTrue(bindings(mapper, "invalidateGoals", Map.of("seqUserId", 5L, "now", NOW, "from", DAY),
+                NOW, 5L, DAY).contains("END_DATE >= ?"));
+        assertTrue(bindings(mapper, "findUnfinished", Map.of("seqUserId", 5L), 5L)
+                .contains("STATUS IN ('PROCESSING', 'UNKNOWN')"));
+        assertTrue(bindings(mapper, "matchesInput", Map.of("seqUserId", 5L, "analysisId", 17L, "digest", "d"),
+                5L, 17L, "d").contains("INVALIDATED_AT IS NULL"));
+        assertTrue(bindings(mapper, "findPurgeOwners",
+                Map.of("after", 1L, "limit", 25, "threshold", DAY, "now", NOW), NOW, DAY, DAY, 1L, 25)
+                .endsWith("ORDER BY SEQ_USER_ID ASC LIMIT ?"));
+    }
+
+    /** 退会・元データ変更時に本人と対象行をロックし、通信枠の回収を未確定の期限切れに限定する。 */
+    @Test
+    void locksSourcesAndReleasesExpiredSlot() {
+        config.addMapper(DashboardUserInfoMapper.class);
+        config.addMapper(HealthInfoMapper.class);
+        config.addMapper(WorkoutMapper.class);
+        assertTrue(bindings(DashboardUserInfoMapper.class, "lockDeleteFlag", Map.of("seqUserId", 5L), 5L)
+                .endsWith("FOR UPDATE"));
+        assertTrue(bindings(HealthInfoMapper.class, "lockMeasurement",
+                Map.of("seqHealthInfoId", 17L, "seqUserId", 5L), 17L, 5L).endsWith("FOR UPDATE"));
+        assertTrue(bindings(WorkoutMapper.class, "lockDate", Map.of("seqUserId", 5L, "id", 8L), 5L, 8L)
+                .endsWith("FOR UPDATE"));
+        var sql = bindings(AiHealthAnalysisSlotMapper.class, "releaseExpired", Map.of("now", NOW), NOW);
+        assertTrue(sql.contains("S.LEASE_UNTIL <= ?"));
+        assertTrue(sql.contains("B.USAGE_STATUS = 'UNKNOWN'"));
+    }
+
     /** デバッグ時にも分析用SQLの引数と結果行を記録しない共通設定を確認する。 */
     @Test
     void suppressesMapperLogs() {
@@ -61,6 +99,7 @@ public class AiHealthAnalysisSqlTest {
                         assertEquals("OFF", environment.getProperty("logging.level." + mapper.getName()));
                     }
                     for (var statement : List.of("HealthInfoMapper.findAnalysisMeasurements",
+                            "HealthInfoMapper.lockMeasurement", "WorkoutMapper.lockDate", "DashboardUserInfoMapper.lockDeleteFlag",
                             "DashboardUserInfoMapper.findCurrentVersion", "DashboardUserInfoMapper.lockActiveSeqUserId",
                             "UserHealthGoalMapper.findActiveBySeqUserId",
                             "WorkoutMapper.findLines", "MealMapper.findAnalysisMeals", "MealDetailMapper.countByDate",

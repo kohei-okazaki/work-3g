@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import jp.co.ha.business.db.crud.AiHealthInvalidationService;
 import jp.co.ha.business.food.FoodSelectionException;
 import jp.co.ha.business.food.calculator.MealCalculator;
 import jp.co.ha.business.food.dto.FoodCatalog.Food;
@@ -58,6 +59,8 @@ public class MealService {
 
     /** 食事と更新世代 */
     private final MealMapper mealMapper;
+    /** 元記録と同時に分析結果を失効させる処理 */
+    private final AiHealthInvalidationService invalidationService;
     /** 食品と重量 */
     private final MealDetailMapper mealDetailMapper;
     /** 確定した成分値 */
@@ -70,6 +73,8 @@ public class MealService {
     /**
      * 食事の保存と照会に必要な処理を受け取る。
      *
+     * @param invalidationService
+     *     元記録変更に伴う分析の失効
      * @param mealMapper
      *     食事の永続化
      * @param mealDetailMapper
@@ -81,8 +86,10 @@ public class MealService {
      * @param foodReferenceService
      *     食品の照会と重量換算
      */
-    MealService(MealMapper mealMapper, MealDetailMapper mealDetailMapper, MealNutritionMapper mealNutritionMapper,
+    MealService(AiHealthInvalidationService invalidationService,
+            MealMapper mealMapper, MealDetailMapper mealDetailMapper, MealNutritionMapper mealNutritionMapper,
             FavoriteFoodMapper favoriteFoodMapper, FoodReferenceService foodReferenceService) {
+        this.invalidationService = invalidationService;
         this.mealMapper = mealMapper;
         this.mealDetailMapper = mealDetailMapper;
         this.mealNutritionMapper = mealNutritionMapper;
@@ -158,6 +165,7 @@ public class MealService {
         var meal = new Meal(null, seqUserId, input.date(), input.mealType(), input.memo(), 1);
         written(mealMapper.insert(meal), 1);
         persist(meal, plan);
+        invalidationService.changed(seqUserId, input.date(), null);
         return new Saved(meal.getMealId(), 1);
     }
 
@@ -180,6 +188,7 @@ public class MealService {
         var meal = new Meal(mealId, seqUserId, input.date(), input.mealType(), input.memo(), revision);
         checkRevision(mealMapper.update(meal) == 1);
         persist(meal, plan);
+        invalidationService.changed(seqUserId, input.date(), plan.previousDate());
         return new Saved(mealId, revision + 1);
     }
 
@@ -196,8 +205,10 @@ public class MealService {
     @Transactional(isolation = Isolation.REPEATABLE_READ)
     public void delete(long seqUserId, long mealId, long revision) {
         require(revision > 0);
-        checkRevision(owned(seqUserId, mealId).getRevision() == revision);
+        var previous = owned(seqUserId, mealId);
+        checkRevision(previous.getRevision() == revision);
         checkRevision(mealMapper.delete(seqUserId, mealId, revision) == 1);
+        invalidationService.changed(seqUserId, previous.getDate(), null);
     }
 
     /**
@@ -300,9 +311,11 @@ public class MealService {
      *     処理結果
      * @param original
      *     元の明細IDと保存値
+     * @param previousDate
+     *     更新前の食事日。新規はnull
      * @version 1.0.0
      */
-    private record Plan(MealRecord result, Map<Long, Item> original) {
+    private record Plan(MealRecord result, Map<Long, Item> original, LocalDate previousDate) {
     }
 
     /**
@@ -350,11 +363,13 @@ public class MealService {
         require(seqUserId > 0 && (memo == null || memo.codePointCount(0, memo.length()) <= 500)
                 && !input.items().isEmpty() && input.items().size() <= 30);
         Map<Long, Item> original = Map.of();
+        LocalDate previousDate = null;
         if (mealId != null) {
             if (revision == null || revision <= 0) {
                 throw new FoodSelectionException(INVALID);
             }
             var previous = detail(seqUserId, mealId);
+            previousDate = previous.date();
             checkRevision(previous.revision() == revision);
             original = previous.items().stream().collect(Collectors.toMap(Item::detailId, Function.identity()));
         }
@@ -374,7 +389,7 @@ public class MealService {
             }
         }
         var meal = new Meal(mealId, seqUserId, input.date(), input.mealType(), memo, revision == null ? 0 : revision);
-        return new Plan(recordOf(meal, items), original);
+        return new Plan(recordOf(meal, items), original, previousDate);
     }
 
     /**

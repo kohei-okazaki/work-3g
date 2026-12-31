@@ -3,6 +3,8 @@ package jp.co.ha.business.db.crud;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.time.LocalDate;
+
 import org.junit.jupiter.api.Test;
 
 import jp.co.ha.db.entity.DashboardUserInfo;
@@ -35,7 +37,8 @@ public class UpdateServicesTest {
     @Test
     void updatesHealthInfo() {
         HealthInfoMapper mapper = mock(HealthInfoMapper.class);
-        HealthInfoWriteService service = new HealthInfoWriteService(mapper);
+        HealthInfoWriteService service = new HealthInfoWriteService(
+                mock(AiHealthInvalidationService.class), mapper);
         HealthInfo entity = new HealthInfo();
         entity.setSeqHealthInfoId(31L);
 
@@ -45,11 +48,31 @@ public class UpdateServicesTest {
         assertEquals(31L, entity.getSeqHealthInfoId());
     }
 
+    /** 所有者の指定がない部分更新でも変更前の行から本人と旧測定日を特定する。 */
+    @Test
+    void invalidatesBothMeasurementDates() {
+        var mapper = mock(HealthInfoMapper.class);
+        var invalidation = mock(AiHealthInvalidationService.class);
+        var service = new HealthInfoWriteService(invalidation, mapper);
+        var before = LocalDate.of(2026, 2, 28);
+        var previous = new HealthInfo();
+        previous.setSeqUserId(5L);
+        previous.setHealthInfoRegDate(before.atStartOfDay());
+        var patch = new HealthInfo();
+        patch.setSeqHealthInfoId(31L);
+        patch.setHealthInfoRegDate(before.plusDays(1).atStartOfDay());
+        when(mapper.lockMeasurement(patch)).thenReturn(previous);
+        when(mapper.updateByPrimaryKeySelective(patch)).thenReturn(1);
+        service.update(patch);
+        verify(invalidation).changed(5L, before.plusDays(1), before);
+    }
+
     /** 主キー未指定の更新をDBアクセス前に拒否する。 */
     @Test
     void rejectsMissingHealthInfoId() {
         var mapper = mock(HealthInfoMapper.class);
-        var service = new HealthInfoWriteService(mapper);
+        var service = new HealthInfoWriteService(
+                mock(AiHealthInvalidationService.class), mapper);
 
         assertThrows(IllegalArgumentException.class, () -> service.update(null));
         assertThrows(IllegalArgumentException.class, () -> service.update(new HealthInfo()));

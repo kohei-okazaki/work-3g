@@ -17,6 +17,8 @@
 
 ### 健康・体組成と目標
 
+[測定値の統計と目標判定](../../../../ha-business/src/main/java/jp/co/ha/business/measurement/calculator/MeasurementCalculator.java)はTOPとAI健康分析で共用する。
+
 [日別最終値の SQL](../../../../ha-db/src/main/resources/jp/co/ha/db/mapper/HealthInfoMapper.xml) の `findAnalysisMeasurements` は本人の未削除行に限り、測定日ごとに測定日時の降順、同時刻なら健康情報IDの降順で先頭1行を採る。腹囲も同じ行から取り、古い行の値を混ぜない。TOP の全期間の最新値、移動平均用の延長期間や暦週・暦月は参照しない。
 
 | 項目 | [集計方法](../../../../ha-business/src/main/java/jp/co/ha/business/aihealth/calculator/AiHealthCalculator.java) |

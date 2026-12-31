@@ -6,7 +6,9 @@ import static org.mockito.Mockito.*;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -37,7 +39,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import jp.co.ha.business.aihealth.service.AiHealthRecoveryService;
+import jp.co.ha.business.aihealth.service.AiHealthRetention;
+import jp.co.ha.business.aihealth.service.AiHealthRetentionService;
+import jp.co.ha.business.aihealth.service.AiHealthSettlementService;
 import jp.co.ha.business.config.PasswordConfig;
+import jp.co.ha.business.db.crud.AiHealthInvalidationService;
+import jp.co.ha.business.db.crud.AiHealthLedgerService;
 import jp.co.ha.business.db.crud.HealthInfoFileSettingWriteService;
 import jp.co.ha.business.db.crud.DashboardUserInfoSearchService;
 import jp.co.ha.business.db.crud.DashboardUserInfoWriteService;
@@ -271,6 +279,17 @@ public class DashboardUserTransactionTest {
      * @return 各テストで接続先を指定するためのコンテキストランナー
      */
     static ApplicationContextRunner userTransactionRunner() {
+        return userTransactionRunner(Clock.system(ZoneId.of("Asia/Tokyo")));
+    }
+
+    /**
+     * 本人更新と分析の取引に共通の判定時刻を設定する。
+     *
+     * @param clock
+     *     試験用の時計
+     * @return 専用DB用のコンテキスト
+     */
+    static ApplicationContextRunner userTransactionRunner(Clock clock) {
         var crypter = mock(Crypter.class);
         when(crypter.encrypt(anyString()))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -283,6 +302,11 @@ public class DashboardUserTransactionTest {
                         TransactionAutoConfiguration.class,
                         MybatisAutoConfiguration.class, CacheAutoConfiguration.class))
                 .withUserConfiguration(UserTransactionConfiguration.class)
+                .withBean(Clock.class, () -> clock)
+                .withBean(AiHealthRetention.class, () -> new AiHealthRetention(90, 30, 90, 13))
+                .withBean(AiHealthLedgerService.class).withBean(AiHealthInvalidationService.class)
+                .withBean(AiHealthSettlementService.class).withBean(AiHealthRecoveryService.class)
+                .withBean(AiHealthRetentionService.class)
                 .withBean("aesCrypter", Crypter.class, () -> crypter);
     }
 

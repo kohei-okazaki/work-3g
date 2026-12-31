@@ -79,7 +79,9 @@ public class MapperContractTest {
         assertStatements(AiHealthAnalysisMapper.class,
                 Set.of("insert", "lockDuplicate", "lockAttempt", "findState", "retry", "succeed", "recordFailure",
                         "findExpiredAttempts", "findLatest", "findDetail", "countHistory", "findHistory",
-                        "invalidatePeriod", "eraseWithdrawn", "eraseExpired", "deleteExpired"));
+                        "invalidatePeriod", "eraseWithdrawn", "eraseExpired", "deleteExpired", "invalidateGoals",
+                        "lockState", "findVisibleState", "findProcessing", "findPurgeOwners", "findUnfinished",
+                        "matchesInput"));
         assertStatements(AiHealthAnalysisMonthMapper.class,
                 Set.of("insert", "lock", "changePolicy", "reserve", "settle", "deleteExpired"));
         assertStatements(AiHealthAnalysisUserDayMapper.class,
@@ -89,7 +91,7 @@ public class MapperContractTest {
         assertStatements(AiHealthAnalysisJobMapper.class,
                 Set.of("insert", "lock", "resume", "claim", "saveProgress", "deleteExpired"));
         assertStatements(AiHealthAnalysisSlotMapper.class,
-                Set.of("lock", "acquire", "release"));
+                Set.of("lock", "acquire", "release", "releaseExpired"));
         assertStatements(AiHealthAnalysisUsageMapper.class,
                 Set.of("reserve", "find", "authorize", "hold", "settle", "release", "summarizeUser",
                         "summarizeSystem", "deleteExpired"));
@@ -343,6 +345,7 @@ public class MapperContractTest {
                                 "selectDailyHealthInfoCounts", "findActiveInPeriod", "countActiveInPeriod",
                                 "findActiveByIdAndUser", "countActive", "findActiveBySeqUserId",
                                 "findDailyMeasurements", "findAnalysisMeasurements", "countActiveRegisteredBetween",
+                                "lockMeasurement",
                                 "findLatestActiveBySeqUserId", "findPreviousActiveBySeqUserId", "findActiveDetail",
                                 "findActiveDetails")),
                 arguments(InquiryManagementMapper.class, InquiryManagement.class,
@@ -386,7 +389,8 @@ public class MapperContractTest {
                                 "findApiUsableById", "findActiveByMailAddress", "countActiveByMailAddress",
                                 "deleteExpired", "findActiveDetail", "findActiveDetails",
                                 "selectAnalysisTarget", "findByAddress", "findActiveDashboardUser",
-                                "lockActiveDashboardUser", "lockActiveSeqUserId", "findLoginVersion", "findCurrentVersion",
+                                "lockActiveDashboardUser", "lockActiveSeqUserId", "lockDeleteFlag",
+                                "findLoginVersion", "findCurrentVersion",
                                 "resetPassword")),
                 arguments(UserRecoveryTokenMapper.class, UserRecoveryToken.class,
                         "SEQ_USER_RECOVERY_TOKEN_ID", "seqUserRecoveryTokenId",

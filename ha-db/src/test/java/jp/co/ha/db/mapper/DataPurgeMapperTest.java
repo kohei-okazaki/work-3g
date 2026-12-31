@@ -35,8 +35,14 @@ public class DataPurgeMapperTest {
         var statement = configuration.getMappedStatement(mapper.getName() + ".deleteExpired");
         var sql = statement.getBoundSql(Map.of("updateDate", LocalDateTime.of(2026, 1, 1, 0, 0)));
 
-        assertEquals("DELETE FROM " + tableName + " WHERE DELETE_FLAG = TRUE AND UPDATE_DATE <= ?",
-                sql.getSql().replaceAll("\\s+", " ").trim());
+        String expected = "DELETE FROM " + tableName + " WHERE DELETE_FLAG = TRUE AND UPDATE_DATE <= ?";
+        if (tableKey.equals("user")) {
+            for (String child : List.of("AI_HEALTH_ANALYSIS_CONSENT", "AI_HEALTH_ANALYSIS", "AI_HEALTH_ANALYSIS_USER_DAY")) {
+                expected += " AND NOT EXISTS ( SELECT 1 FROM " + child
+                        + " A WHERE A.SEQ_USER_ID = DASHBOARD_USER_INFO.SEQ_USER_ID )";
+            }
+        }
+        assertEquals(expected, sql.getSql().replaceAll("\\s+", " ").trim());
         assertEquals(List.of("updateDate"), sql.getParameterMappings().stream()
                 .map(ParameterMapping::getProperty).toList());
     }

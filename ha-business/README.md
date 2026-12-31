@@ -5,6 +5,8 @@
 
 ## 実装とテストの入口
 
+[AI健康分析の実行と履歴](../ha-docs/content/03_design/00_共通仕様/AI健康分析の実行と履歴.md) は [手動・定期の共通実行](src/main/java/jp/co/ha/business/aihealth/service/AiHealthAnalysisService.java) と [本人照会](src/main/java/jp/co/ha/business/aihealth/service/AiHealthAnalysisHistoryService.java) が入口。通信中は呼出元のトランザクションを禁止する。[専用MySQLの試験](src/test/java/jp/co/ha/business/component/AiHealthAnalysisMySqlTest.java)で受付・精算・復旧・削除を確認する。
+
 [AI健康分析の生成と回答検証](../ha-docs/content/03_design/00_共通仕様/AI健康分析の生成と回答検証.md) は [生成サービス](src/main/java/jp/co/ha/business/aihealth/service/AiHealthGenerationService.java) の `prepare` で入力上界を確認し、送信許可後の `generate` で一度だけ通信する。[週月共通の指示](src/main/resources/aihealth/advice.json) ・ [許可と使用量の試験](src/test/java/jp/co/ha/business/aihealth/service/AiHealthGenerationServiceTest.java) ・ [回答の検証例](src/test/java/jp/co/ha/business/aihealth/service/AiHealthResponseValidatorTest.java)
 
 [AI健康分析の同意と利用制限](../ha-docs/content/03_design/00_共通仕様/AI健康分析の同意と利用制限.md) は [同意](src/main/java/jp/co/ha/business/aihealth/service/AiHealthConsentService.java)、[利用枠の予約と送信許可](src/main/java/jp/co/ha/business/aihealth/service/AiHealthUsageService.java)、[精算と保留](src/main/java/jp/co/ha/business/aihealth/service/AiHealthSettlementService.java) に分けて扱う。[別タスクの競合試験](src/test/java/jp/co/ha/business/component/AiHealthUsageMySqlTest.java)

@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DuplicateKeyException;
+import jp.co.ha.business.db.crud.AiHealthInvalidationService;
 import jp.co.ha.business.workout.WorkoutException;
 import jp.co.ha.business.workout.dto.ExerciseInput;
 import jp.co.ha.business.workout.dto.ExerciseInputDefinition;
@@ -42,8 +43,11 @@ public class WorkoutServiceTest {
     private WorkoutSetMapper sets = mock(WorkoutSetMapper.class);
     /** 期間内の測定 */
     private HealthInfoMapper measurements = mock(HealthInfoMapper.class);
+    /** AI健康分析の失効処理 */
+    private final AiHealthInvalidationService invalidationService = mock(AiHealthInvalidationService.class);
     /** 検証対象 */
-    private WorkoutService workoutService = new WorkoutService(catalog, workouts, entries, sets, measurements);
+    private WorkoutService workoutService = new WorkoutService(
+            invalidationService, catalog, workouts, entries, sets, measurements);
 
     /** 許可のない種目が末尾でも、全体を保存しない。 */
     @Test
@@ -77,6 +81,7 @@ public class WorkoutServiceTest {
         var input = new WorkoutInput(DAY, null, List.of(walk, push));
         assertEquals(1L, workoutService.register(7L, input));
         verify(sets).insert(new jp.co.ha.db.entity.WorkoutSet(1L, 2, 1, null, 20, 60));
+        when(workouts.lockDate(7, 1)).thenReturn(DAY.minusDays(1), DAY.minusDays(1), DAY);
         when(workouts.update(any())).thenReturn(0, 1);
         assertThrows(WorkoutException.class, () -> workoutService.update(7, 1, input));
         verify(entries, never()).deleteForUpdate(anyLong(), anyLong());
@@ -85,6 +90,9 @@ public class WorkoutServiceTest {
         when(workouts.markDeleted(7, 1)).thenReturn(1, 0);
         workoutService.delete(7, 1);
         assertThrows(WorkoutException.class, () -> workoutService.delete(7, 1));
+        verify(invalidationService, times(2)).changed(7, DAY, null);
+        verify(invalidationService).changed(7, DAY, DAY.minusDays(1));
+        verifyNoMoreInteractions(invalidationService);
     }
 
     /** ページ境界、欠測、期間と詳細復元を検証する。 */

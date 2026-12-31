@@ -30,7 +30,10 @@ spring:
     cache: false
 
 server:
-  forward-headers-strategy: none
+  request:
+    header:
+      forwarded:
+        strategy: none
   tomcat:
     accesslog:
       # 回復リンクのクエリを記録しない。

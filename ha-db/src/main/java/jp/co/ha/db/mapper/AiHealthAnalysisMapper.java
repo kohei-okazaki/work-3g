@@ -223,4 +223,91 @@ public interface AiHealthAnalysisMapper {
      * @return 処理件数
      */
     int deleteExpired(@Param("seqUserId") long seqUserId, @Param("now") LocalDateTime now);
+
+    /**
+     * 失効後・退会後を含め同じ試行を再読取し、精算と復旧を直列化する。
+     *
+     * @param attempt
+     *     対象試行
+     * @return 同じ試行の状態。世代が変わった場合はnull
+     */
+    AiHealthAnalysisState lockState(AiHealthAttempt attempt);
+
+    /**
+     * 本人の別条件の実行中も検出する。
+     *
+     * @param seqUserId
+     *     本人のID
+     * @return 処理中の分析ID。実行なしはnull
+     */
+    Long findProcessing(@Param("seqUserId") long seqUserId);
+
+    /**
+     * 実行モードと有効期間を限定して本人向けの状態を取得する。
+     *
+     * @param seqUserId
+     *     本人のID
+     * @param analysisId
+     *     分析ID
+     * @param stub
+     *     スタブを照会するか
+     * @param now
+     *     判定日時
+     * @return 照会可能な状態
+     */
+    AiHealthAnalysisState findVisibleState(@Param("seqUserId") long seqUserId, @Param("analysisId") long analysisId,
+            @Param("stub") boolean stub, @Param("now") LocalDateTime now);
+
+    /**
+     * 本人の現在の集計と保存時の入力を照合する。
+     *
+     * @param seqUserId
+     *     本人のID
+     * @param analysisId
+     *     分析ID
+     * @param digest
+     *     再集計した入力識別値
+     * @return 一致する場合はtrue
+     */
+    boolean matchesInput(@Param("seqUserId") long seqUserId, @Param("analysisId") long analysisId,
+            @Param("digest") String digest);
+
+    /**
+     * 目標の変更が影響する終了日以降の本文を無効化する。
+     *
+     * @param seqUserId
+     *     本人のID
+     * @param from
+     *     影響を受ける最初の終了日
+     * @param now
+     *     判定日時
+     * @return 無効化件数
+     */
+    int invalidateGoals(@Param("seqUserId") long seqUserId, @Param("from") LocalDate from,
+            @Param("now") LocalDateTime now);
+
+    /**
+     * 退会時に精算が必要な試行をロックする。
+     *
+     * @param seqUserId
+     *     本人のID
+     * @return 未完了の分析
+     */
+    List<AiHealthAnalysisState> findUnfinished(@Param("seqUserId") long seqUserId);
+
+    /**
+     * 退会または期限到達の候補を本人単位で分割取得する。
+     *
+     * @param now
+     *     判定日時
+     * @param threshold
+     *     明細の最終削除日
+     * @param after
+     *     前回の最終ID
+     * @param limit
+     *     最大取得件数
+     * @return 処理対象の本人ID
+     */
+    List<Long> findPurgeOwners(@Param("now") LocalDateTime now, @Param("threshold") LocalDate threshold,
+            @Param("after") long after, @Param("limit") int limit);
 }

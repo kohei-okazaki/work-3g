@@ -11,7 +11,10 @@ import java.util.Optional;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import jp.co.ha.business.aihealth.service.AiHealthRetentionService;
+import jp.co.ha.business.db.crud.AiHealthInvalidationService;
 import jp.co.ha.business.component.UserWriteTransaction.WriteFailure;
 import jp.co.ha.business.component.UserWriteTransaction;
 import jp.co.ha.business.config.PasswordConfig;
@@ -63,6 +66,10 @@ public class DashboardUserService {
     private final HealthInfoSearchService healthInfoSearchService;
     /** 一般利用者と関連する設定・目標の更新を同じトランザクションで確定する処理 */
     private final UserWriteTransaction userWriteTransaction;
+    /** 退会時の分析失効と未精算額の保全 */
+    private final AiHealthRetentionService retentionService;
+    /** 健康目標の変更に伴う本文消去 */
+    private final AiHealthInvalidationService invalidationService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -83,6 +90,10 @@ public class DashboardUserService {
      *     目標変更時に有効な目標体重を取得するサービス
      * @param healthInfoSearchService
      *     最新の測定値の取得
+     * @param retentionService
+     *     退会時の分析履歴と料金の処理
+     * @param invalidationService
+     *     健康目標の変更による無効化
      * @param userWriteTransaction
      *     一般利用者と関連する設定・目標の更新を同じトランザクションで確定する処理
      */
@@ -94,6 +105,7 @@ public class DashboardUserService {
             UserHealthGoalWriteService userHealthGoalWriteService,
             UserHealthGoalSelectService userHealthGoalSelectService,
             HealthInfoSearchService healthInfoSearchService,
+            AiHealthRetentionService retentionService, AiHealthInvalidationService invalidationService,
             UserWriteTransaction userWriteTransaction) {
         this.passwordEncoder = passwordEncoder;
         this.dashboardUserInfoWriteService = dashboardUserInfoWriteService;
@@ -104,6 +116,8 @@ public class DashboardUserService {
         this.userHealthGoalSelectService = userHealthGoalSelectService;
         this.healthInfoSearchService = healthInfoSearchService;
         this.userWriteTransaction = userWriteTransaction;
+        this.retentionService = retentionService;
+        this.invalidationService = invalidationService;
     }
 
     /**
@@ -251,6 +265,9 @@ public class DashboardUserService {
             userWriteTransaction.execute(() -> {
                 boolean isDelete = dto.getDeleteFlag();
                 updateDashboardUser(dto);
+                if (isDelete) {
+                    retentionService.withdraw(dto.getSeqUserId());
+                }
                 updateHealthInfoFileSetting(dto);
                 updateUserHealthGoal(dto, isDelete);
                 return null;
@@ -266,8 +283,12 @@ public class DashboardUserService {
      * @param entity
      *     ユーザ情報
      */
+    @Transactional
     public void updateSelectiveById(DashboardUserInfo entity) {
         dashboardUserInfoWriteService.updateSelectiveById(entity);
+        if (Boolean.TRUE.equals(entity.getDeleteFlag())) {
+            retentionService.withdraw(entity.getSeqUserId());
+        }
     }
 
     /**
@@ -388,6 +409,10 @@ public class DashboardUserService {
                 && same(previous.getMuscleMass(), dto.getGoalMuscleMass())
                 && same(previous.getWaistCircumference(), dto.getGoalWaistCircumference())) {
             return;
+        }
+        if (!isDelete) {
+            var effective = previous.getRegDate();
+            invalidationService.goals(dto.getSeqUserId(), effective == null ? null : effective.toLocalDate());
         }
         currentGoal.ifPresent(userHealthGoalWriteService::updateDeleteFlag);
 

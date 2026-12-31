@@ -225,7 +225,7 @@ public class DashboardUserServiceTest {
             dashboardUserService = new DashboardUserService(
                     new PasswordConfig().passwordEncoder(), dashboardUserInfoWriteService, null,
                     healthInfoFileSettingWriteService, null, userHealthGoalWriteService, null, null,
-                    new UserWriteTransaction(new TransactionTemplate(transactionManager)));
+                    null, null, new UserWriteTransaction(new TransactionTemplate(transactionManager)));
             when(transactionManager.getTransaction(any())).thenReturn(transactionStatus);
         }
     }

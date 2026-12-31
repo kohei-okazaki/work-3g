@@ -60,7 +60,8 @@ public class CreateServicesTest {
     @Test
     void createsHealthInfo() {
         HealthInfoMapper mapper = mock(HealthInfoMapper.class);
-        HealthInfoWriteService service = new HealthInfoWriteService(mapper);
+        HealthInfoWriteService service = new HealthInfoWriteService(
+                mock(AiHealthInvalidationService.class), mapper);
         HealthInfo entity = new HealthInfo();
         entity.setSeqHealthInfoId(17L);
 
@@ -230,7 +231,8 @@ public class CreateServicesTest {
     @Test
     void createsHealthInfoInInputOrder() {
         HealthInfoMapper mapper = mock(HealthInfoMapper.class);
-        HealthInfoWriteService service = new HealthInfoWriteService(mapper);
+        HealthInfoWriteService service = new HealthInfoWriteService(
+                mock(AiHealthInvalidationService.class), mapper);
         HealthInfo first = new HealthInfo();
         first.setSeqHealthInfoId(21L);
         HealthInfo second = new HealthInfo();
@@ -250,7 +252,8 @@ public class CreateServicesTest {
     @Test
     void skipsEmptyHealthInfoBatch() {
         HealthInfoMapper mapper = mock(HealthInfoMapper.class);
-        HealthInfoWriteService service = new HealthInfoWriteService(mapper);
+        HealthInfoWriteService service = new HealthInfoWriteService(
+                mock(AiHealthInvalidationService.class), mapper);
 
         service.create(List.of());
 

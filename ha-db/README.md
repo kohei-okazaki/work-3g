@@ -79,7 +79,7 @@
 
 [Flyway DDL](src/main/resources/db/migration/) に対応する [Entity](src/main/java/jp/co/ha/db/entity/)、[Mapper](src/main/java/jp/co/ha/db/mapper/) と [XML](src/main/resources/jp/co/ha/db/mapper/) を管理する。型・SQL・テストの判断基準は [DB 規約](../.agents/guidelines/database.md) を参照する。
 
-[AI健康分析の永続化](../ha-docs/content/03_design/00_共通仕様/AI健康分析の永続化.md) は [V1.0.18](src/main/resources/db/migration/V1.0.18__ai_health_analysis.sql) の8表に対応する。[本体](src/main/resources/jp/co/ha/db/mapper/AiHealthAnalysisMapper.xml)で本人の最新・履歴と再実行、[同意](src/main/resources/jp/co/ha/db/mapper/AiHealthAnalysisConsentMapper.xml)で本人の世代と定期候補、[利用明細](src/main/resources/jp/co/ha/db/mapper/AiHealthAnalysisUsageMapper.xml)で実通信の試行ごとの予約・精算を追える。
+[AI健康分析の永続化](../ha-docs/content/03_design/00_共通仕様/AI健康分析の永続化.md) は [V1.0.18](src/main/resources/db/migration/V1.0.18__ai_health_analysis.sql) の8表に対応する。[本体](src/main/resources/jp/co/ha/db/mapper/AiHealthAnalysisMapper.xml)で本人の最新・履歴と再実行、[同意](src/main/resources/jp/co/ha/db/mapper/AiHealthAnalysisConsentMapper.xml)で本人の世代と定期候補、[利用明細](src/main/resources/jp/co/ha/db/mapper/AiHealthAnalysisUsageMapper.xml)で実通信の試行ごとの予約・精算を追える。[復旧・保持の手順](../ha-docs/content/03_design/00_共通仕様/AI健康分析の実行と履歴.md)と[利用者削除時の参照確認](src/main/resources/jp/co/ha/db/mapper/DashboardUserInfoMapper.xml)を併せて確認する。
 
 健康情報の期間検索を追う場合は、[HealthInfoMapper](src/main/java/jp/co/ha/db/mapper/HealthInfoMapper.java) の `findActiveInPeriod` と `countActiveInPeriod` を [同名 XML](src/main/resources/jp/co/ha/db/mapper/HealthInfoMapper.xml) で照合する。どちらも期間と未削除条件を使う。ユーザ ID を省略すると、一覧は全利用者が対象になり、利用者別の件数は 0 件になる。[他の用途と呼び出し元](../ha-docs/content/04_plans/1338/plan.md)
 

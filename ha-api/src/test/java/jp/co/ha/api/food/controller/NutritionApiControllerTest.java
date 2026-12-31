@@ -28,6 +28,7 @@ import jp.co.ha.api.food.service.NutritionGoalReferenceApiService;
 import jp.co.ha.api.food.service.NutritionGoalUpdateApiService;
 import jp.co.ha.api.food.service.NutritionSummaryApiService;
 import jp.co.ha.business.api.slack.SlackApiComponent;
+import jp.co.ha.business.db.crud.AiHealthInvalidationService;
 import jp.co.ha.business.food.FoodSelectionException;
 import jp.co.ha.business.food.service.NutritionService;
 import jp.co.ha.business.healthinfo.service.HealthApiAccessService;
@@ -92,7 +93,7 @@ public class NutritionApiControllerTest {
         contract = new ApiContract();
         var food = new FoodApiSupport(accessService);
         var service = instantiateClass(getResolvableConstructor(NutritionService.class),
-                users, goals, items, values);
+                mock(AiHealthInvalidationService.class), users, goals, items, values);
         var messages = new ResourceBundleMessageSource();
         messages.setBasename("commonErrorCode");
         var common = new RestApiExceptionHandler(messages, slack);
