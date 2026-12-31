@@ -157,7 +157,8 @@ public class AiHealthAnalysisMySqlTest {
         var usage = session.getMapper(AiHealthAnalysisUsageMapper.class);
         long last = 0;
         for (int i = 0; i < 21; i++) {
-            var row = request(7, String.format("%064x", i), false, true);
+            var row = new AiHealthAnalysis(7L, "WEEKLY", "MANUAL", DAY.minusDays(6), DAY,
+                    "a".repeat(64), "model", "route", "v" + i, true, 1, null, NOW, NOW.plusMinutes(1));
             assertEquals(1, analysis.insert(row));
             last = row.getAnalysisId();
             var attempt = new AiHealthAttempt(7, last, 1);
@@ -173,6 +174,8 @@ public class AiHealthAnalysisMySqlTest {
         assertEquals(20, first.size());
         assertEquals(last, first.getFirst().analysisId());
         assertEquals("概要", first.getFirst().summary());
+        assertEquals("a".repeat(64), first.getFirst().inputDigest());
+        assertFalse(first.getFirst().toString().contains(first.getFirst().inputDigest()));
         var next = new AiHealthHistoryCondition(7, true, NOW, "WEEKLY", DAY, DAY, 20, 20);
         assertEquals(21, analysis.countHistory(next));
         var second = analysis.findHistory(next);

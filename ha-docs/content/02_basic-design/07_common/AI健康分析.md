@@ -222,6 +222,8 @@ SEQ_USER_ID を含む内部 ID、実日付、正確な時刻、氏名、ログ�
 
 ## DB論理設計
 
+履歴一覧の入力識別値は保存時の集計との照合専用とする。1ページに同じ区分・末日の複数の結果があれば、手動・定期やモデル版の違いにかかわらず、同じ読取取引内で現在の集計を共有する。利用者間や次のリクエストには持ち越さない。[一覧と詳細の契約](../../03_design/00_共通仕様/AI健康分析の実行と履歴.md#履歴一覧の再照合)を参照。
+
 [V1.0.18](../../../../ha-db/src/main/resources/db/migration/V1.0.18__ai_health_analysis.sql) で8表を追加した。[物理ER図](../08_database/データ管理.md#ai健康分析のer図) と [SQL の利用手順](../../03_design/00_共通仕様/AI健康分析の永続化.md) を参照。所有者は [DASHBOARD_USER_INFO](../../../db/ddl/DASHBOARD_USER_INFO.sql) の SEQ_USER_ID（BIGINT）に合わせ、Java は `seqUserId` を使う。
 
 ```mermaid

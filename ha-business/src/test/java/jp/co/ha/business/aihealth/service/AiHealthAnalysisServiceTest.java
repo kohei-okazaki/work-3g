@@ -40,6 +40,7 @@ import jp.co.ha.db.dto.AiHealthAnalysisResult;
 import jp.co.ha.db.dto.AiHealthAnalysisState;
 import jp.co.ha.db.dto.AiHealthExecution;
 import jp.co.ha.db.dto.AiHealthHistoryItem;
+import jp.co.ha.db.dto.AiHealthHistoryRow;
 import jp.co.ha.db.entity.AiHealthAnalysis;
 import jp.co.ha.db.entity.AiHealthAnalysisJob;
 import jp.co.ha.db.mapper.AiHealthAnalysisMapper;
@@ -349,16 +350,36 @@ public class AiHealthAnalysisServiceTest {
         verify(analyses, never()).succeed(any(), any(), any(), any(), any());
     }
 
+    /** 同一ページの同じ期間を一度だけ集計し、旧入力を除外する。別の照会には集計を持ち越さない。 */
+    @Test
+    void rechecksEachPeriodOncePerPage() {
+        var end = NOW.toLocalDate();
+        var current = new AiHealthHistoryItem(81, "WEEKLY", "MANUAL", end.minusDays(6), end, NOW, false, "current");
+        var old = new AiHealthHistoryItem(82, "WEEKLY", "SCHEDULED", end.minusDays(6), end, NOW, false, "old");
+        var monthly = new AiHealthHistoryItem(83, "MONTHLY", "MANUAL", end.minusDays(29), end, NOW, false, "monthly");
+        when(analyses.findHistory(any())).thenReturn(List.of(historyRow(current, "digest"),
+                historyRow(old, "previous"), historyRow(monthly, "digest")));
+        var page = historyService.history(7, null, null, null, 0);
+        assertEquals(List.of(current, monthly), page.items());
+        verify(aggregationService, times(2)).aggregate(eq(7L), any());
+        when(aggregationService.aggregate(eq(7L), any())).thenReturn(Optional.empty());
+        assertTrue(historyService.history(7, null, null, null, 0).items().isEmpty());
+        verify(aggregationService, times(4)).aggregate(eq(7L), any());
+        verify(analyses, never()).matchesInput(anyLong(), anyLong(), any());
+        verifyNoInteractions(generationService, usageService);
+    }
+
     /** 無効時も保存済みの本人照会を利用でき、モードを混ぜない。 */
     @Test
     void filtersHistoryByOwnerModeAndDigest() {
         var end = NOW.toLocalDate();
         var query = new AiHealthHistoryCondition(7, false, NOW, "WEEKLY", end, end, 40, 20);
         var item = new AiHealthHistoryItem(81, "WEEKLY", "MANUAL", DETAIL.startDate(), end, NOW, false, "fixture");
-        when(analyses.findHistory(query)).thenReturn(List.of(item));
+        var row = historyRow(item, "digest");
+        when(analyses.findHistory(query)).thenReturn(List.of(row));
         when(analyses.countHistory(query)).thenReturn(41L);
         when(analyses.findHistory(new AiHealthHistoryCondition(7, false, NOW, "WEEKLY", null, null, 0, 1)))
-                .thenReturn(List.of(item));
+                .thenReturn(List.of(row));
         when(analyses.findLatest(7, false, "v1", NOW)).thenReturn(DETAIL);
         when(analyses.findVisibleState(7, 81, false, NOW)).thenReturn(state("SUCCESS"));
         env.setProperty("aws.bedrock.enabled", "false");
@@ -371,6 +392,7 @@ public class AiHealthAnalysisServiceTest {
         assertFalse(page.toString().contains("fixture"));
         when(analyses.matchesInput(7, 81, "digest")).thenReturn(false);
         assertTrue(historyService.detail(7, 81).isEmpty());
+        when(analyses.findHistory(query)).thenReturn(List.of(historyRow(item, "previous")));
         assertTrue(historyService.history(7, "WEEKLY", end, end, 2).items().isEmpty());
         env.setProperty("aws.bedrock.stubflag", "true");
         assertTrue(historyService.latest(7).isEmpty());
@@ -383,6 +405,20 @@ public class AiHealthAnalysisServiceTest {
         assertThrows(IllegalArgumentException.class, () -> AiHealthAnalysisPeriod.ending("OTHER", end));
         assertEquals(30, AiHealthAnalysisPeriod.ending("MONTHLY", end).days());
         verifyNoInteractions(generationService, usageService);
+    }
+
+    /**
+     * 本人の表示用概要に照合前の入力識別値を付ける。
+     *
+     * @param item
+     *     期待する概要
+     * @param digest
+     *     保存時の入力識別値
+     * @return 検索結果の行
+     */
+    private AiHealthHistoryRow historyRow(AiHealthHistoryItem item, String digest) {
+        return new AiHealthHistoryRow(item.analysisId(), item.periodType(), item.executionType(), item.startDate(),
+                item.endDate(), item.completedAt(), item.stub(), item.summary(), digest);
     }
 
     /**

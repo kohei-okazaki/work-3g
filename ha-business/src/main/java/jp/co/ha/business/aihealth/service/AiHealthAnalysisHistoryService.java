@@ -3,6 +3,8 @@ package jp.co.ha.business.aihealth.service;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
 
@@ -145,8 +147,18 @@ public class AiHealthAnalysisHistoryService {
      */
     public Page history(long seqUserId, String periodType, LocalDate from, LocalDate to, int page) {
         var condition = condition(seqUserId, periodType, from, to, page, PAGE_SIZE);
-        var rows = analyses.findHistory(condition).stream()
-                .filter(row -> matches(seqUserId, row.analysisId(), row.periodType(), row.endDate())).toList();
+        // 版の異なる分析でも同一期間の元記録は同じ。本人・取引をまたがず、欠測も再利用する。
+        var digests = new HashMap<HistoryPeriod, Optional<String>>();
+        var rows = new ArrayList<AiHealthHistoryItem>();
+        for (var row : analyses.findHistory(condition)) {
+            var period = new HistoryPeriod(row.periodType(), row.endDate());
+            var digest = digests.computeIfAbsent(period, key -> aggregationService
+                    .aggregate(seqUserId, AiHealthAnalysisPeriod.ending(key.type(), key.end()))
+                    .map(AiHealthAggregation::inputDigest));
+            if (digest.isPresent() && digest.get().equals(row.inputDigest())) {
+                rows.add(row.item());
+            }
+        }
         return new Page(analyses.countHistory(condition), rows);
     }
 
@@ -291,6 +303,17 @@ public class AiHealthAnalysisHistoryService {
      */
     private boolean stub() {
         return environment.getRequiredProperty("aws.bedrock.stubflag", Boolean.class);
+    }
+
+    /**
+     * 履歴の再集計を共有できる範囲。起動元によらず区分と末日で決まる。
+     *
+     * @param type
+     *     週間または月間
+     * @param end
+     *     対象末日
+     */
+    private record HistoryPeriod(String type, LocalDate end) {
     }
 
     /**

@@ -24,6 +24,12 @@ flowchart LR
     API --> Calc[ha-calc-api]
     Root --> Calc
     Dashboard --> Calc
+    Dashboard -->|本人の確認付き手動分析| Analysis[ha-business AI健康分析]
+    Batch -->|週月共通 Job| Analysis
+    Analysis -->|同意・集計・実行履歴・利用枠| MySQL
+    Analysis -->|送信許可を確定後、取引外| ClientAI[ha-common BedrockClient]
+    ClientAI -->|local 初期値| Stub[スタブ]
+    ClientAI -->|有効化した国内経路のみ| Bedrock[Amazon Bedrock Converse]
     Dashboard --> MySQL[(MySQL)]
     API --> MySQL
     Root --> MySQL
@@ -213,6 +219,8 @@ flowchart LR
 Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を使う。ローカルでは Compose のサービス名、AWS の内部通信では Cloud Map 名を環境設定から解決する。[共通 API クライアント](ha-business/src/main/java/jp/co/ha/business/api/) · [Compose](ha-tools/docker/docker-compose.yml) · [ECS 環境設定](ha-infra/terraform/01_applications/modules/locals.tf)
 
 ## データベースとマイグレーション
+
+AI健康分析の再照合は [履歴一覧](ha-docs/content/03_design/01_dashboard/設計書_1.14.2.AI分析履歴一覧画面.md)の取得時にも行う。照合情報は DB と業務層の間だけで扱い、同じ本人・同じページ内で期間ごとに集計を共有する。保存結果の参照には Bedrock の認証も通信も必要ない。
 
 [Flyway の DDL](ha-db/src/main/resources/db/migration/) を DB 構造の正とする。業務 SQL は [テーブル別 Mapper と XML](ha-db/README.md#mybatis) で管理する。型と Mapper の選択は [DB 規約](.agents/guidelines/database.md)、有効データの範囲と並び順は [共通データ検索仕様](ha-docs/content/03_design/00_共通仕様/共通データ検索仕様.md)、検証方法は [ha-db のテスト手順](ha-db/coverage.md) を参照する。
 

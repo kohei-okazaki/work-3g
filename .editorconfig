@@ -12,7 +12,7 @@ indent_style = space
 indent_size = 2
 
 # bat
-[*.{bat,cmd,vue}]
+[*.{bat,cmd}]
 indent_size = 2
 end_of_line = crlf
 
@@ -23,3 +23,8 @@ indent_size = 4
 # Markdownは行末スペースが意味を持つ場合があるため除去しない
 [*.md]
 trim_trailing_whitespace = false
+
+# Vue・Nuxt
+[{ha-docs,ha-root-front}/**]
+indent_size = 2
+end_of_line = lf

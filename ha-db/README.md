@@ -116,35 +116,28 @@ Spring Boot の `TransactionAutoConfiguration` が JDBC トランザクション
 
 ## マイグレーション
 
-[V1.0.17](src/main/resources/db/migration/V1.0.17__meal_snapshot.sql) は全明細の基準重量・基準成分・当時の出典とお気に入りの登録名を補完し、摂取量と件数を照合する。現在の食品群、食品、成分、食品別成分だけ残し、取込履歴は独立して保存する。旧構成とは同時稼働できない。[停止・退避・移行と復旧](../ha-docs/food-import.md#データ移行と切替)を参照する。
+| バージョン | 変更内容 |
+| --- | --- |
+| [V1.0.18](src/main/resources/db/migration/V1.0.18__ai_health_analysis.sql) | [AI健康分析の永続化](../ha-docs/content/03_design/00_共通仕様/AI健康分析の永続化.md)に必要な同意・分析結果・利用枠・実行管理などの8表を追加する。既存利用者は未同意とし、料金の照合が済むまで月次枠は作成しない。 |
+| [V1.0.17](src/main/resources/db/migration/V1.0.17__meal_snapshot.sql) | 全食事明細の基準重量・基準成分・当時の出典とお気に入りの登録名を補完し、摂取量と件数を照合する。食品群・食品・成分・食品別成分は現行分のみ残し、取込履歴は独立して保存する。旧構成とは同時稼働できない。[停止・退避・移行と復旧](../ha-docs/food-import.md#データ移行と切替) |
+| [V1.0.16](src/main/resources/db/migration/V1.0.16__food_full_refresh.sql) | 食品成分表の旧構成で同じ原本の再取込を許可する。公開中の版は引き続き1件に限定する。 |
+| [V1.0.15](src/main/resources/db/migration/V1.0.15__food_import_source.sql) | `FOOD_IMPORT_HISTORY` から S3 の旧版識別列を削除し、取得元の `CHECK` をバケットとキーの組に変更する。旧ローカル履歴では両方 `NULL` を許す。履歴行・食品版・チェックサム・索引は維持する。削除した値は復元できないため、必要な記録を退避し、旧バッチを停止してから移行する。[専用 MySQL の移行試験](src/test/java/jp/co/ha/db/mapper/FoodMigrationTest.java) |
+| [V1.0.14](src/main/resources/db/migration/V1.0.14__nutrition_goal.sql) | [摂取目標の履歴](src/main/resources/jp/co/ha/db/mapper/NutritionGoalMapper.xml)を追加する。本人と適用開始日で日別設定を一意にし、全解除も保存する。食事の保存値は更新しない。[移行試験](src/test/java/jp/co/ha/db/mapper/FoodMigrationTest.java)・[食事変更と目標の適用試験](../ha-business/src/test/java/jp/co/ha/business/component/MealMySqlTest.java) |
+| [V1.0.13](src/main/resources/db/migration/V1.0.13__meal.sql) | 食事・明細・成分・よく利用する食品の4表を追加する。所有者・未削除の親と明細 ID を照合する。現行では重量変更時に保存済みの基準値、追加時に現在のマスタを参照する。[移行試験](src/test/java/jp/co/ha/db/mapper/FoodMigrationTest.java)・[Mapper 試験](src/test/java/jp/co/ha/db/mapper/FoodMapperTest.java) |
+| [V1.0.12](src/main/resources/db/migration/V1.0.12__nutrition_api_key.sql) | 外部キーに運動操作とは独立した栄養操作の許可を追加する。既存行と新規発行時の既定は `FALSE`。登録用一時キーには許可できない。[移行試験](src/test/java/jp/co/ha/db/mapper/DashboardUserInfoMigrationTest.java) |
+| [V1.0.11](src/main/resources/db/migration/V1.0.11__food_master.sql) | 食品成分表の旧構成を追加する。ファイルや食品データは同梱しない。 |
+| [V1.0.10](src/main/resources/db/migration/V1.0.10__workout.sql) | 運動の分類・種目・実績・実施種目・セットを追加する。既存の外部キーでは運動操作を許可しない。保存・検索条件は[運動記録登録API](../ha-docs/content/03_design/02_api/設計書_2.3.4.運動記録登録API.md)と[運動記録一覧取得API](../ha-docs/content/03_design/02_api/設計書_2.3.3.運動記録一覧取得API.md)、集計条件は[運動記録と分析機能](../ha-docs/content/03_design/01_dashboard/設計書_1.10.運動記録と分析機能.md)を参照する。 |
+| [V1.0.9](src/main/resources/db/migration/V1.0.9__body_composition.sql) | 健康情報と健康目標に体脂肪率・筋肉量・腹囲を追加し、健康目標には各項目の基準値も追加する。 |
+| [V1.0.8](src/main/resources/db/migration/V1.0.8__health_api_key.sql) | `HEALTH_API_KEY` を追加して旧キー列を廃止し、既存の外部キーをすべて失効させる。事前に[同時切替と再発行の手順](../ha-docs/content/04_plans/1301/plan.md)を確認する。 |
+| [V1.0.7](src/main/resources/db/migration/V1.0.7__dashboard_analysis.sql) | 健康目標に設定時の基準体重を追加し、健康情報の検索用インデックスを作成する。移行前の目標の基準体重は `NULL` のままとする。 |
+| [V1.0.6](src/main/resources/db/migration/V1.0.6__rename_user_to_dashboard_user_info.sql) | 一般利用者の `USER` を `DASHBOARD_USER_INFO` に改名する。旧版と新版を混在させないよう、[停止・移行・切り戻し手順](../ha-docs/content/04_plans/1363/plan.md)を参照する。 |
+| [V1.0.5](src/main/resources/db/migration/V1.0.5__expand_password_columns.sql) | `USER` と `ROOT_LOGIN_INFO` の `PASSWORD` を `VARCHAR(255) NOT NULL` に拡張する。既存行の削除・変換は行わない。旧形式のパスワードでは認証できないため、[リリース手順](../ha-docs/content/04_plans/1279/plan.md)を参照する。 |
+| [V1.0.4](src/main/resources/db/migration/V1.0.4__account_recovery.sql) | パスワード再設定の世代、トークンのダイジェスト・有効期限・使用日時を追加し、メール送信依頼と回数制限を管理するテーブルを作成する。 |
+| [V1.0.3](src/main/resources/db/migration/V1.0.3__spring_batch_6_job_instance_sequence.sql) | Spring Batch 6 に合わせて `BATCH_JOB_SEQ` を `BATCH_JOB_INSTANCE_SEQ` に改名し、既存の採番値を引き継ぐ。 |
+| [V1.0.2](src/main/resources/db/migration/V1.0.2__api_communication_data_drop.sql) | 旧 API 通信情報テーブル `API_COMMUNICATION_DATA` を削除する。 |
+| [V1.0.1](src/main/resources/db/migration/V1.0.1__api_log_create.sql) | API 通信ログを保存する `API_LOG` を追加する。 |
+| [V1.0.0](src/main/resources/db/migration/V1.0.0__init.sql) | 利用者、健康情報、目標、管理者、問い合わせ、Spring Batch の実行管理などに必要な初期テーブルを作成する。 |
 
-[V1.0.16](src/main/resources/db/migration/V1.0.16__food_full_refresh.sql) は同じ原本の再取込を許可する旧構成向けの移行。
+Flyway は [src/main/resources/db/migration](src/main/resources/db/migration/) の SQL を `classpath:/db/migration` から読み込む。開発環境では `docker compose` で起動時に変更を反映し、DDL を手動で実行しない。
 
-[V1.0.15](src/main/resources/db/migration/V1.0.15__food_import_source.sql) は `FOOD_IMPORT_HISTORY` から S3 の旧版識別列を削除し、取得元の CHECK をバケットとキーの組に変更する。旧ローカル履歴では両方 NULL を許す。履歴行・食品版・チェックサム・索引は維持する。削除対象の値は復元できないため、既存環境では必要な記録を退避し、旧バッチを停止してから移行する。[専用 MySQL の移行試験](src/test/java/jp/co/ha/db/mapper/FoodMigrationTest.java)で確認する。
-
-[V1.0.12](./src/main/resources/db/migration/V1.0.12__nutrition_api_key.sql) で外部キーに栄養操作の許可を追加する。既存行と新規発行時の既定は FALSE。運動許可と独立し、登録用一時キーには許可できない。[移行試験](./src/test/java/jp/co/ha/db/mapper/DashboardUserInfoMigrationTest.java)で確認する。
-
-[V1.0.11](./src/main/resources/db/migration/V1.0.11__food_master.sql) は食品成分表の旧構成を追加した。ファイルや食品データは同梱しない。
-
-[V1.0.13](./src/main/resources/db/migration/V1.0.13__meal.sql) は食事・明細・成分・よく利用する食品の4表を追加する。所有者・未削除の親と明細 ID を照合し、現行では重量変更は保存した基準値、追加は現在のマスタを参照する。[移行試験](./src/test/java/jp/co/ha/db/mapper/FoodMigrationTest.java) ・ [Mapper 試験](./src/test/java/jp/co/ha/db/mapper/FoodMapperTest.java)
-
-[V1.0.14](./src/main/resources/db/migration/V1.0.14__nutrition_goal.sql) は [摂取目標の履歴](src/main/resources/jp/co/ha/db/mapper/NutritionGoalMapper.xml) を追加する。本人と適用開始日で日別設定を一意にし、全解除も保存する。食事の保存値は更新しない。[移行試験](src/test/java/jp/co/ha/db/mapper/FoodMigrationTest.java) ・ [食事変更と目標の適用試験](../ha-business/src/test/java/jp/co/ha/business/component/MealMySqlTest.java)
-
-[V1.0.10](./src/main/resources/db/migration/V1.0.10__workout.sql) で運動の分類・種目・実績・実施種目・セットを追加する。既存の外部キーでは運動操作を許可しない。保存・検索条件は [運動記録登録API](../ha-docs/content/03_design/02_api/設計書_2.3.4.運動記録登録API.md)と[運動記録一覧取得API](../ha-docs/content/03_design/02_api/設計書_2.3.3.運動記録一覧取得API.md)、集計条件は [運動記録と分析機能](../ha-docs/content/03_design/01_dashboard/設計書_1.10.運動記録と分析機能.md) を参照する。
-
-[V1.0.8](./src/main/resources/db/migration/V1.0.8__health_api_key.sql) で旧キー列を廃止し、外部キーを全失効する。事前に[同時切替と再発行の手順](../ha-docs/content/04_plans/1301/plan.md)を確認する。
-
-[V1.0.6](./src/main/resources/db/migration/V1.0.6__rename_user_to_dashboard_user_info.sql) は一般利用者の `USER` を `DASHBOARD_USER_INFO` に改名する。旧版と新版を混在させないため、[停止・移行・切り戻し手順](../ha-docs/content/04_plans/1363/plan.md) を参照する。
-
-[V1.0.5](./src/main/resources/db/migration/V1.0.5__expand_password_columns.sql) は USER と ROOT_LOGIN_INFO の PASSWORD を VARCHAR(255) NOT NULL に拡張する。既存行の削除・変換は行わない。旧形式のパスワードは認証できないため、[リリース手順](../ha-docs/content/04_plans/1279/plan.md) を参照する。
-
-適用元は [src/main/resources/db/migration](./src/main/resources/db/migration/) とし、Flywayは`classpath:/db/migration`からSQLを読み込む。
-
-- 概要
-    - 開発で変更になったDB定義について手でSQLを叩き、DDLを反映させずDocker上で　docker compose コマンドで反映。
-
-- ツール
-    - Flyway
-
-- Flyway 実行時ライブラリ
-    - 12.11.0（手動操作用の Maven プラグインは [pom.xml](pom.xml) で別途指定）
+Flyway の実行時ライブラリは `12.11.0` を使用する。手動操作用の Maven プラグインのバージョンは [pom.xml](pom.xml) で別途指定する。

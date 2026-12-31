@@ -101,6 +101,8 @@ public class AiHealthAnalysisMySqlTest {
             var runner = runner(mysql, NOW, false);
             runner.run(first -> runner(mysql, NOW.plusDays(1), false).run(second -> {
                 verifyExecution(first, second, jdbc);
+                runner(mysql, NOW, false).withPropertyValues("aws.bedrock.enabled=false")
+                        .run(stopped -> verifyStopped(stopped, jdbc));
                 runner(mysql, NOW, true).run(stub -> verifyStub(stub, jdbc));
                 verifyInterruption(first, second);
                 verifyRecovery(first, jdbc);
@@ -211,6 +213,29 @@ public class AiHealthAnalysisMySqlTest {
         assertEquals(1, calls.get());
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM AI_HEALTH_ANALYSIS_USAGE", Integer.class));
         consent.agree(7, "v1", 2);
+    }
+
+    /**
+     * 同意を維持したまま生成停止で起動し、保存済み結果だけを本人が参照できることを確かめる。
+     *
+     * @param context
+     *     新規生成を停止したアプリケーション
+     * @param jdbc
+     *     別接続からの予約と実行件数の確認
+     */
+    private void verifyStopped(AssertableApplicationContext context, JdbcTemplate jdbc) {
+        var service = context.getBean(AiHealthAnalysisService.class);
+        var history = context.getBean(AiHealthAnalysisHistoryService.class);
+        assertTrue(context.getBean(AiHealthConsentService.class).find(7).active());
+        assertEquals("DISABLED", service.manual(7, 30).errorCode());
+        var page = history.history(7, null, null, null, 0);
+        assertEquals(1, page.items().size());
+        long id = page.items().getFirst().analysisId();
+        assertEquals(id, history.report(7, id).orElseThrow().item().analysisId());
+        assertTrue(history.report(8, id).isEmpty());
+        assertEquals(1, calls.get());
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM AI_HEALTH_ANALYSIS", Integer.class));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM AI_HEALTH_ANALYSIS_USAGE", Integer.class));
     }
 
     /**

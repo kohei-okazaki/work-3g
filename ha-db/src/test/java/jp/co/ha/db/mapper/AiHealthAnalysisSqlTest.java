@@ -20,6 +20,8 @@ import jp.co.ha.db.condition.AiHealthAttempt;
 import jp.co.ha.db.condition.AiHealthHistoryCondition;
 import jp.co.ha.db.condition.AiHealthReservation;
 import jp.co.ha.db.condition.AiHealthSettlement;
+import jp.co.ha.db.dto.AiHealthHistoryItem;
+import jp.co.ha.db.dto.AiHealthHistoryRow;
 import jp.co.ha.db.dto.AiHealthMeasurement;
 import jp.co.ha.db.dto.AnalysisMeal;
 import jp.co.ha.db.dto.WorkoutLine;
@@ -226,6 +228,17 @@ public class AiHealthAnalysisSqlTest {
         assertFalse(row.toString().contains(digest));
     }
 
+    /** 表示用には照合値を渡さず、どちらの文字列表現にも総評や照合値を含めない。 */
+    @Test
+    void separatesHistoryFieldsForDisplayAndLogging() {
+        var row = new AiHealthHistoryRow(81, "WEEKLY", "MANUAL", DAY.minusDays(6), DAY, NOW, true,
+                "概要", "a".repeat(64));
+        var item = row.item();
+        assertEquals(new AiHealthHistoryItem(81, "WEEKLY", "MANUAL", DAY.minusDays(6), DAY, NOW, true, "概要"), item);
+        assertEquals("AiHealthHistoryRow", row.toString());
+        assertEquals("AiHealthHistoryItem", item.toString());
+    }
+
     /** 条件を省略しても本人・未削除・モード・失効の条件を外さず、一覧と件数を揃える。 */
     @Test
     void keepsOwnerAndMatchingPageConditions() {
@@ -237,6 +250,13 @@ public class AiHealthAnalysisSqlTest {
         var period = new AiHealthHistoryCondition(7, true, NOW, "MONTHLY", DAY, DAY.plusDays(1), 40, 20);
         String page = bindings(AiHealthAnalysisMapper.class, "findHistory", period,
                 7L, true, NOW, "MONTHLY", DAY, DAY.plusDays(1), 20, 40L);
+        assertTrue(page.contains("A.INPUT_DIGEST,"));
+        var result = config.getMappedStatement(AiHealthAnalysisMapper.class.getName() + ".findHistory")
+                .getResultMaps().getFirst();
+        assertEquals(AiHealthHistoryRow.class, result.getType());
+        var args = result.getConstructorResultMappings();
+        assertEquals("ANALYSIS_ID", args.getFirst().getColumn());
+        assertEquals("INPUT_DIGEST", args.getLast().getColumn());
         String filtered = bindings(AiHealthAnalysisMapper.class, "countHistory", period,
                 7L, true, NOW, "MONTHLY", DAY, DAY.plusDays(1));
         assertEquals(filtered.substring(filtered.indexOf("FROM ")), page.substring(page.indexOf("FROM "),

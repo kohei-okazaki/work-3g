@@ -48,7 +48,7 @@
     </constructor>
   </resultMap>
 
-  <resultMap id="HistoryMap" type="jp.co.ha.db.dto.AiHealthHistoryItem">
+  <resultMap id="HistoryRowMap" type="jp.co.ha.db.dto.AiHealthHistoryRow">
     <constructor>
       <arg column="ANALYSIS_ID" javaType="_long" />
       <arg column="PERIOD_TYPE" javaType="java.lang.String" />
@@ -58,6 +58,7 @@
       <arg column="COMPLETED_AT" javaType="java.time.LocalDateTime" />
       <arg column="STUB" javaType="_boolean" />
       <arg column="SUMMARY" javaType="java.lang.String" />
+      <arg column="INPUT_DIGEST" javaType="java.lang.String" />
     </constructor>
   </resultMap>
 
@@ -421,7 +422,7 @@
       </if>
   </select>
 
-  <select id="findHistory" resultMap="HistoryMap">
+  <select id="findHistory" resultMap="HistoryRowMap">
     SELECT
       A.ANALYSIS_ID,
       A.PERIOD_TYPE,
@@ -430,6 +431,7 @@
       A.END_DATE,
       A.COMPLETED_AT,
       A.STUB,
+      A.INPUT_DIGEST,
       JSON_UNQUOTE(JSON_EXTRACT(A.RESULT_JSON, '$.summary')) AS SUMMARY
     FROM
       AI_HEALTH_ANALYSIS A

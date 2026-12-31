@@ -11,7 +11,7 @@ import jp.co.ha.db.condition.AiHealthHistoryCondition;
 import jp.co.ha.db.dto.AiHealthAnalysisResult;
 import jp.co.ha.db.dto.AiHealthAnalysisState;
 import jp.co.ha.db.dto.AiHealthExecution;
-import jp.co.ha.db.dto.AiHealthHistoryItem;
+import jp.co.ha.db.dto.AiHealthHistoryRow;
 import jp.co.ha.db.entity.AiHealthAnalysis;
 
 /**
@@ -173,9 +173,9 @@ public interface AiHealthAnalysisMapper {
      *
      * @param condition
      *     本人の履歴検索条件
-     * @return 条件に一致する一覧
+     * @return 保存時の入力識別値を含む照合用の一覧
      */
-    List<AiHealthHistoryItem> findHistory(AiHealthHistoryCondition condition);
+    List<AiHealthHistoryRow> findHistory(AiHealthHistoryCondition condition);
 
     /**
      * 変更した日を対象期間または直前の比較期間に含む本人の分析を無効化する。
