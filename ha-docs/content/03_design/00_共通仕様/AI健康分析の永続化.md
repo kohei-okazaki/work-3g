@@ -2,7 +2,7 @@
 
 [要件と受入条件](../../01_requirements/要件トレーサビリティ.md#ai健康分析) ・ [状態と復旧](../../02_basic-design/07_common/AI健康分析.md#状態と復旧) ・ [ER図](../../02_basic-design/08_database/データ管理.md#ai健康分析のer図) ・ [DB定義書](../../../db/DB.xlsx)
 
-Dashboard の手動分析と Batch の定期分析が共用する [8表](../../../../ha-db/src/main/resources/db/migration/V1.0.18__ai_health_analysis.sql)、[Mapper](../../../../ha-db/src/main/java/jp/co/ha/db/mapper/)、[SQL](../../../../ha-db/src/main/resources/jp/co/ha/db/mapper/) と [利用枠の更新処理](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/AiHealthLedgerService.java) が #1399 の実装範囲。移行だけで分析や送信は始まらない。[料金・同意の業務判定](AI健康分析の同意と利用制限.md)は #1401 で実装した。回答検証は #1402、各取引を呼び分ける処理と退会・パージへの接続は #1403 が担当する。
+Dashboard の手動分析と Batch の定期分析が共用する [8表](../../../../ha-db/src/main/resources/db/migration/V1.0.18__ai_health_analysis.sql)、[Mapper](../../../../ha-db/src/main/java/jp/co/ha/db/mapper/)、[SQL](../../../../ha-db/src/main/resources/jp/co/ha/db/mapper/) と [利用枠の更新処理](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/AiHealthLedgerService.java) が #1399 の実装範囲。移行だけで分析や送信は始まらない。[料金・同意の業務判定](AI健康分析の同意と利用制限.md)は #1401 で実装した。[生成と回答検証](AI健康分析の生成と回答検証.md)は #1402、各取引を呼び分ける処理と退会・パージへの接続は #1403 が担当する。
 
 ## 受付と重複の判定
 

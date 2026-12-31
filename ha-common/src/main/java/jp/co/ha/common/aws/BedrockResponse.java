@@ -44,6 +44,25 @@ public record BedrockResponse(@Ignore List<Block> blocks, @Ignore String stopRea
                 .collect(Collectors.joining());
     }
 
+    /**
+     * 未検証の出力を除き、停止理由と費用の照合に必要な値だけを残す。
+     *
+     * @return 本文なしの応答
+     */
+    public BedrockResponse withoutContent() {
+        return new BedrockResponse(List.of(), stopReason, inputTokens, outputTokens, totalTokens, requestId, stub);
+    }
+
+    /**
+     * 合計が省略された応答でも、入出力がともに判明していれば精算できる。
+     *
+     * @return 使用量が有効ならtrue
+     */
+    public boolean hasValidUsage() {
+        return inputTokens != null && outputTokens != null && inputTokens >= 0 && outputTokens >= 0
+                && (totalTokens == null || (long) inputTokens + outputTokens == totalTokens);
+    }
+
     @Override
     public String toString() {
         return "BedrockResponse[redacted]";

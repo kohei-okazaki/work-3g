@@ -116,9 +116,7 @@ public class AiHealthSettlementService {
         Integer input = response.inputTokens();
         Integer output = response.outputTokens();
         Integer total = response.totalTokens();
-        if (input == null || output == null || input < 0 || output < 0
-                || total != null && (long) input + output != total
-                || additionalUsd == null || additionalUsd.signum() < 0) {
+        if (!response.hasValidUsage() || additionalUsd == null || additionalUsd.signum() < 0) {
             return markUnknown(attempt, response.requestId(), "USAGE_UNKNOWN");
         }
         var row = requireUsage(attempt);

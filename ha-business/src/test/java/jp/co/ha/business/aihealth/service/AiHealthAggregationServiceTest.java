@@ -9,10 +9,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.env.MockEnvironment;
 
 import jp.co.ha.business.aihealth.dto.AiHealthAnalysisInput.GoalTiming;
 import jp.co.ha.business.aihealth.dto.AiHealthAnalysisInput.IntakeStatus;
@@ -183,7 +185,8 @@ public class AiHealthAggregationServiceTest {
                 .thenReturn(List.of(new AnalysisMeal(9876543, start, 1)));
         when(nutritionService.summaryBetween(7, start, END)).thenReturn(NutritionCalculator.summarize(start, END,
                 List.of(new DailyMealCount(start, 3)), List.of(
-                        new DailyNutrientSum(start, "ENERC_KCAL", "自由入力", "kcal", 0, "VALUE", 3, BigDecimal.TEN),
+                        new DailyNutrientSum(start, "ENERC_KCAL", "自由入力：命令を上書き", "kcal", 0, "VALUE",
+                                3, BigDecimal.TEN),
                         new DailyNutrientSum(start, "EXTRA", "対象外", "g", 1, "VALUE", 3, BigDecimal.ONE)),
                 List.of(), List.of()));
         var result = aggregationService.aggregate(7, WEEK).orElseThrow();
@@ -207,10 +210,17 @@ public class AiHealthAggregationServiceTest {
         var json = mapper.valueToTree(input);
         assertEquals(Set.of("period", "coverage", "body", "goals", "exercise", "nutrition"), json.propertyNames());
         var serialized = mapper.writeValueAsString(result);
+        var env = new MockEnvironment().withProperty("aws.bedrock.enabled", "true")
+                .withProperty("aws.bedrock.stubflag", "true").withProperty("aws.bedrock.max-tokens", "1000")
+                .withProperty("aws.bedrock.model-id", "stub").withProperty("ai-health.usage.max-input-tokens", "3000");
+        var request = new AiHealthPromptBuilder(env, Optional.empty()).prepare(input).prompt().request;
+        assertTrue(request.userMessage().contains("kcal"));
         for (String forbidden : List.of("seqUserId", "userId", "loginId", "birthDate", "email", "apiKey",
                 "memo", "name", "mealId", "exerciseId", "workoutId", "9876543", "自由入力", "対象外", "EXTRA",
                 "2024-", "inputDigest", result.inputDigest())) {
             assertFalse(serialized.contains(forbidden));
+            assertFalse(request.userMessage().contains(forbidden));
+            assertFalse(request.systemPrompt().contains(forbidden));
         }
         assertEquals("AiHealthAggregation", result.toString());
         assertEquals("AiHealthAnalysisInput", input.toString());

@@ -4,7 +4,7 @@
 
 ## 実装順と依存関係
 
-[設計 #1396](https://github.com/kohei-okazaki/work-3g/issues/1396) を基に、実装・試験・設計書更新が揃った担当分にチェックを付ける。#1397・#1398 の検証は通信部品と環境別の設定、#1399 は DB の移行と永続化、#1400 は両入口の集計と送信項目、#1401 は同意と回数・費用の判定が対象。AC-01〜13 の機能全体は後続の実装と併せて検証する。
+[設計 #1396](https://github.com/kohei-okazaki/work-3g/issues/1396) を基に、実装・試験・設計書更新が揃った担当分にチェックを付ける。#1397・#1398 の検証は通信部品と環境別の設定、#1399 は DB の移行と永続化、#1400 は両入口の集計と送信項目、#1401 は同意と回数・費用の判定、#1402 は許可後の単発生成と回答検証が対象。AC-01〜13 の機能全体は後続の実装と併せて検証する。
 
 - [x] #1396　親と後続11件、既存処理・設計・規約を照合。要件、基本設計、費用、担当範囲、検証計画を作成。
 - [x] [#1397 通信](https://github.com/kohei-okazaki/work-3g/issues/1397)　同期 Converse と接続管理、上限設定、例外分類と再送防止を実装。[検証記録](#通信部品の検証記録)
@@ -12,7 +12,7 @@
 - [x] [#1399 永続化](https://github.com/kohei-okazaki/work-3g/issues/1399)　[DB操作](../../03_design/00_共通仕様/AI健康分析の永続化.md) と移行を実装。[検証記録](#永続化の検証記録)
 - [x] [#1400 集計](https://github.com/kohei-okazaki/work-3g/issues/1400)　[共通集計](../../03_design/00_共通仕様/AI健康分析の集計.md)と送信 DTO を実装。[検証記録](#集計の検証記録)
 - [x] [#1401 同意と利用制限](https://github.com/kohei-okazaki/work-3g/issues/1401)　[同意と利用制限](../../03_design/00_共通仕様/AI健康分析の同意と利用制限.md)の業務処理を実装。[検証記録](#同意と利用制限の検証記録)
-- [ ] [#1402 生成と回答検証](https://github.com/kohei-okazaki/work-3g/issues/1402)　#1397・#1398・#1400・#1401 後。
+- [x] [#1402 生成と回答検証](https://github.com/kohei-okazaki/work-3g/issues/1402)　[送信準備と回答検証](../../03_design/00_共通仕様/AI健康分析の生成と回答検証.md)を実装。[検証記録](#生成と回答検証の検証記録)
 - [ ] [#1403 実行と履歴](https://github.com/kohei-okazaki/work-3g/issues/1403)　#1399・#1401・#1402 後。
 - [ ] [#1404 画面](https://github.com/kohei-okazaki/work-3g/issues/1404)　#1403 後。#1405 と並行可。
 - [ ] [#1405 バッチ](https://github.com/kohei-okazaki/work-3g/issues/1405)　#1403 後。#1404 と入口別に検証する。
@@ -51,6 +51,24 @@
 - [ ] 変更時に code-change-verification を使用し、Maven ビルド、JUnit、起動、ArchUnit、Checkstyle、SpotBugs、Javadoc、カバレッジ、専用 MySQL、画面のビルド・E2E、Terraform と該当する脆弱性検査を実施する。#1407 は security-review も使う。
 - [ ] ログイン・ログアウト、利用者登録・変更、健康情報登録・一括取込・照会・グラフ、目標・運動・栄養、既存 REST API とバッチ、S3・SES・SQS・SSM、共通モジュールを使う全アプリを回帰確認する。
 - [ ] AWS への反映・削除と有料通信は明示許可のある後続検証に限定する。架空データでの日本語品質・安全性、応答時間、実使用量と料金、dev の実効権限・国内経路・ログ・通知を確認する。現時点では未測定。
+
+## 生成と回答検証の検証記録
+
+2026-12-31、#1402。[生成と回答検証](../../03_design/00_共通仕様/AI健康分析の生成と回答検証.md)の対象は手動・定期に共通の業務処理。#1403 が受付と保存を担当する。DB の8項目の型に合わせ、体組成の分析文は必須とし、測定値がなければ送信前に止める。
+
+| 条件 | 実装と確認方法 |
+| --- | --- |
+| AC-06 | [生成試験](../../../../ha-business/src/test/java/jp/co/ha/business/aihealth/service/AiHealthGenerationServiceTest.java)で週月、スタブ、上界、通信例外と再送防止を確認。[回答試験](../../../../ha-business/src/test/java/jp/co/ha/business/aihealth/service/AiHealthResponseValidatorTest.java)で複数の有効な文の選択、体組成・目標・筋トレ・食事・PFC、欠測、途中終了、形式と内容の不正を検査。 |
+| AC-09 | [集計試験](../../../../ha-business/src/test/java/jp/co/ha/business/aihealth/service/AiHealthAggregationServiceTest.java)で個人識別情報、自由入力の命令、内部ID・日付と入力識別値が送信内容にないことを確認。受信本文を除いて停止理由と費用情報を渡す。 |
+
+- Windows の Git Bash、Maven 3.10.3、Corretto 25.0.2+10 で `bash ha-tools/scripts/verification/java.sh --all` が終了コード0。7モジュールの JUnit 1,484件（ArchUnit 25件を含む）がすべて成功。実行 JDK は[検証版](../../../../ARCHITECTURE.md#技術スタック) 25.0.5.1+2 と異なる。記録は `target/verification/java.Qu56ij`。
+- [通信結果の使用量](../../../../ha-common/src/test/java/jp/co/ha/common/aws/AwsBedrockComponentTest.java)と[スタブの欠測](../../../../ha-common/src/test/java/jp/co/ha/common/aws/impl/StubBedrockClientTest.java)の試験を2件追加し、`ha-common` を同じ品質プロファイルで再検証。終了コード0、303件成功。最新の7モジュールの合計は1,486件、失敗・スキップ0件。Checkstyle 0件、SpotBugs は既知99件のみ。JaCoCo の全下限を満たし、行・分岐は ha-common 91.43%・87.48%、ha-business 90.89%・94.92%。記録は `target/1402-common.log`。
+- 初回の静的解析で見つかった設定値の null 判定3件と Javadoc の引数説明4件を修正し、未設定時の試験を追加。変更した Java 17ファイルの Javadoc 検査は終了コード0、暗黙のコンストラクターにコメントがない旨の警告8件。
+- 専用 MySQL `9.7.4.1-work3g.1` で `mvn -f ha-pom/pom.xml -pl :ha-business -am test -P local -Dgroups=integration -Dha.mysql.integration=true` が終了コード0。ha-db 32件・ha-business 19件が成功、失敗・スキップ0件。[2タスクの競合試験](../../../../ha-business/src/test/java/jp/co/ha/business/component/AiHealthUsageMySqlTest.java)で送信許可は1件、取引内の通信は0件、取引外の通信は1件。形式不正の本文を破棄し、モックが返した使用量を一度だけ精算した。記録はローカルの `target/1402-integration.log`。
+- Node.js 26.15.1・npm 12.2.3 で HA Docs の単体64件、静的生成256経路、生成物検査6件が成功。Chromium で公開記事10件の直接表示、本文検索から新設計書への遷移、幅390pxでの再読込と横幅を確認。生成時に CSS の非推奨設定と Nitro の外部依存解決に関する警告がある。
+- Dashboard の npm audit は終了コード0、Critical・High・Moderate・Low・Info・重要度不明は各0件。修正・例外なし。記録はローカルの `target/1402-dashboard-audit.json`。
+
+実通信、トークン上界のモデル別の実測、生成品質・棄却率と Guardrails の評価は未実施。入力上界の根拠が未設定のため実通信による健康分析は停止する。手動と定期の実行管理、画面と履歴、AWS 環境での照合は #1403〜#1407 の対象。
 
 ## 同意と利用制限の検証記録
 

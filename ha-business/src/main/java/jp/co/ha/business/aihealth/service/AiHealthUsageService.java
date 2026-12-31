@@ -3,12 +3,15 @@ package jp.co.ha.business.aihealth.service;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import jp.co.ha.business.aihealth.service.AiHealthPromptBuilder.Prepared;
 import jp.co.ha.business.aihealth.service.AiHealthUsagePolicy.Quote;
 import jp.co.ha.business.db.crud.AiHealthLedgerService;
+import jp.co.ha.common.log.annotation.Ignore;
 import jp.co.ha.db.condition.AiHealthAttempt;
 import jp.co.ha.db.condition.AiHealthReservation;
 import jp.co.ha.db.dto.AiHealthExecution;
@@ -181,6 +184,26 @@ public class AiHealthUsageService {
     }
 
     /**
+     * 送信直前の判定を準備済み要求に結び付ける。呼出元はコミット成功後にのみ生成を開始する。
+     *
+     * @param attempt
+     *     予約した試行
+     * @param generation
+     *     予約時の通信枠の取得世代
+     * @param prompt
+     *     予約時に使用した送信内容
+     * @return 生成処理に一度だけ渡せる判定
+     * @throws IllegalStateException
+     *     要求と予約のモード不一致、二重許可または競合の場合
+     */
+    public Authorization authorize(AiHealthAttempt attempt, long generation, Prepared prompt) {
+        if (prompt == null || prompt.stub() != (generation == 0)) {
+            throw new IllegalStateException("予約と生成要求を確認してください");
+        }
+        return new Authorization(authorize(attempt, generation), prompt);
+    }
+
+    /**
      * 週月と対象末日を定期実行の基準日と照合する。
      *
      * @param execution
@@ -225,6 +248,52 @@ public class AiHealthUsageService {
         return row.priceVersion().equals(price.version()) && row.modelId().equals(price.modelId())
                 && row.inputRate().compareTo(price.inputRate()) == 0
                 && row.outputRate().compareTo(price.outputRate()) == 0 && row.maxUsd().compareTo(quote.maximum()) == 0;
+    }
+
+    /**
+     * 送信許可を発行できるのは利用枠サービスだけとし、同じ許可の並行使用と再送を防ぐ。
+     *
+     * @version 1.0.0
+     */
+    public static final class Authorization {
+
+        /** 呼出元が再予約と取消を区別するための判定 */
+        private final Permission permission;
+        /** 未使用かつ許可された要求だけを保持する */
+        @Ignore
+        private final AtomicReference<Prepared> pending;
+
+        /**
+         * 判定が一致した通信モードの要求だけを渡せるようにする。
+         *
+         * @param permission
+         *     送信直前の判定
+         * @param prompt
+         *     上限検査済み要求
+         */
+        private Authorization(Permission permission, Prepared prompt) {
+            this.permission = permission;
+            Permission expected = prompt.stub() ? Permission.STUB : Permission.SEND;
+            this.pending = new AtomicReference<>(permission == expected ? prompt : null);
+        }
+
+        /**
+         * 送信に進めない場合の理由も呼出元に伝える。
+         *
+         * @return 許可または見送りの判定
+         */
+        public Permission permission() {
+            return permission;
+        }
+
+        /**
+         * 通信失敗でも許可は復活させない。
+         *
+         * @return 送信要求。未許可・使用済みならnull
+         */
+        Prepared claim() {
+            return pending.getAndSet(null);
+        }
     }
 
     /**

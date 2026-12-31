@@ -2,7 +2,7 @@
 
 [仕様と受入条件](spec.md) ・ [実装順と試験項目](tasks.md) ・ [基本設計](../../02_basic-design/07_common/AI健康分析.md) ・ [要件追跡](../../01_requirements/要件トレーサビリティ.md#ai健康分析)
 
-**#1396 は設計まで。** 2026-12-30、基点 `48c4d3233`。#1397 で[共通通信](../../03_design/00_共通仕様/Bedrock通信.md)、#1398 で[スタブと実通信の切り替え](../../../../ha-tools/bedrock/README.md)を実装した。#1399 では [永続化と移行手順](../../03_design/00_共通仕様/AI健康分析の永続化.md) を追加した。#1400 で[共通集計](../../03_design/00_共通仕様/AI健康分析の集計.md)と送信用 DTO を追加した。#1401 で[同意と利用制限](../../03_design/00_共通仕様/AI健康分析の同意と利用制限.md)を実装した。AWS アカウントの設定、実際の推論、料金や品質の測定は後続で行う。
+**#1396 は設計まで。** 2026-12-30、基点 `48c4d3233`。#1397 で[共通通信](../../03_design/00_共通仕様/Bedrock通信.md)、#1398 で[スタブと実通信の切り替え](../../../../ha-tools/bedrock/README.md)を実装した。#1399 では [永続化と移行手順](../../03_design/00_共通仕様/AI健康分析の永続化.md) を追加した。#1400 で[共通集計](../../03_design/00_共通仕様/AI健康分析の集計.md)と送信用 DTO を追加した。#1401 で[同意と利用制限](../../03_design/00_共通仕様/AI健康分析の同意と利用制限.md)を実装した。#1402 で[生成と回答検証](../../03_design/00_共通仕様/AI健康分析の生成と回答検証.md)を追加した。AWS アカウントの設定、実際の推論、料金や品質の測定は後続で行う。
 
 ## 現行構成と変更点
 
@@ -36,7 +36,7 @@
 | enabled | stubflag | クライアントと認証 | 保存・料金 |
 | --- | --- | --- | --- |
 | false | 任意 | 生成停止。クライアントなし | 既存の有効な履歴は読める |
-| true | true | 固定応答。Bedrock client・認証取得・通信なし | STUB を表示。実費・実通信枠から除外 |
+| true | true | 集計から各分野の先頭の事実を選択。AWS クライアント・認証取得・通信なし | STUB を表示。実費・実通信枠から除外 |
 | true | false | 構成が有効なときだけ同期 Converse | REAL。試行別に予約・精算 |
 
 - **local** は true／true。IDE・Maven・[Compose](../../../../ha-tools/docker/docker-compose.yml) とも Dashboard・Batch は `common.yml` と `common-local.yml` を読み込む。東京の Nova Lite を既定とし、実通信にはスタブの解除が必要。Compose は読み取り専用の `~/.aws` と `AWS_PROFILE`（既定 default）を使う。DB はローカル MySQL。SSM 等、既存機能の認証要件は変えない。
@@ -66,7 +66,7 @@
 - [モデル寿命](https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html)の Legacy・EOL 表で両 ID の廃止日掲載なし。最早日は廃止日ではない。Legacy 期間は最低6か月。導入時、モデル変更時、定期点検時に提供状況・宛先・価格を再確認する。
 - [モデルアクセス](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html)上、Amazon は Marketplace の製品キーによる購読対象外。利用規約・リージョン・モデル利用可否・クォータ・IAM と組織の制限を確認し、タスクに購読権限を付けない。
 - [データ保持](https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html)と[不正利用検出](https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html)を併読する。両モデルとも個別の長期保持例としては記載されていない。アカウントとプロジェクト、経路、対象地域で Runtime の実効モード `none` と利用可否を確認する案。このモードでは通常、入出力を永続保存・モデル提供元へ共有しない。規約上の例外があり、画像は扱わない。呼び出しログは別設定。未確認・ポリシー不適合なら生成停止。推論先が国内という事実だけで保存や監査の全経路を保証しない。
-- 両モデルとも [Structured Outputs](https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html) に依存せず、[JSON 指示と Java 検証](../../02_basic-design/07_common/AI健康分析.md#送信と回答の検証)を通す。コンテキスト窓は出力余地を含む。Nova 2 Lite のモデルカードでは [CountTokens](https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html) は非対応。両方で事前 API を前提にせず、テンプレートと DTO の最大長、モデル別トークン分割と付加分から上界を検証する。#1402 で算定根拠、#1407 で実際の usage との照合ができるまでは実データを送らない。必要なら入力項目を減らして再設計する。
+- 両モデルとも [Structured Outputs](https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html) に依存せず、[JSON 指示と Java 検証](../../02_basic-design/07_common/AI健康分析.md#送信と回答の検証)を通す。コンテキスト窓は出力余地を含む。Nova 2 Lite のモデルカードでは [CountTokens](https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html) は非対応。両方で事前 API を前提にせず、テンプレートと DTO の最大長、モデル別トークン分割と付加分から上界を検証する。[算定方法とモデル変更](../../03_design/00_共通仕様/AI健康分析の生成と回答検証.md#トークン上限とモデル変更)に従って分割・付加分を確認し、#1407 で実際の usage との照合ができるまでは実データを送らない。必要なら入力項目を減らして再設計する。
 
 ## 料金試算
 

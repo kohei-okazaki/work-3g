@@ -4,7 +4,7 @@
 
 ## 利用範囲
 
-Dashboard の手動分析と Batch の定期分析で共用する [BedrockClient](../../../../ha-common/src/main/java/jp/co/ha/common/aws/BedrockClient.java) に #1397 で同期通信、#1398 でスタブと環境別の切り替えを実装した。アプリの起動だけでは推論しない。[ローカルの動作確認](../../../../ha-tools/bedrock/README.md)には専用ツールを使う。[同意・費用枠と送信許可](AI健康分析の同意と利用制限.md)は #1401 で実装した。送信内容と回答の検証は #1402、各処理の呼び分け・保存と重複制御は #1403 が担当する。
+Dashboard の手動分析と Batch の定期分析で共用する [BedrockClient](../../../../ha-common/src/main/java/jp/co/ha/common/aws/BedrockClient.java) に #1397 で同期通信、#1398 でスタブと環境別の切り替えを実装した。アプリの起動だけでは推論しない。[ローカルの動作確認](../../../../ha-tools/bedrock/README.md)には専用ツールを使う。[同意・費用枠と送信許可](AI健康分析の同意と利用制限.md)は #1401 で実装した。[送信内容と回答の検証](AI健康分析の生成と回答検証.md)は #1402、各処理の呼び分け・保存と重複制御は #1403 が担当する。
 
 [親 POM](../../../../ha-pom/pom.xml) の AWS SDK v2 BOM で [ha-common](../../../../ha-common/pom.xml) の `bedrockruntime` を管理する。[AwsBedrockComponent](../../../../ha-common/src/main/java/jp/co/ha/common/aws/AwsBedrockComponent.java) が [Converse](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html) の SDK 型と例外を扱う。外部公開 API の追加はない。
 
@@ -51,13 +51,13 @@ Dashboard と Batch は `aws.bedrock` 配下の10項目を [common.yml](../../..
 
 実通信の [BedrockRequest](../../../../ha-common/src/main/java/jp/co/ha/common/aws/BedrockRequest.java) は `BedrockProperties.request` で設定値から作成できる。`converse` はモデル ID・温度が設定と一致し、最大出力が1以上かつ設定上限以下であることを認証前に確認する。システム文は `system`、発言は `messages` の1件の `user` として送り、両方を必須とする。推論先の許可と費用枠は呼び出し前に確認する。
 
-スタブは入力を転記せず、[回答の8項目](../../02_basic-design/07_common/AI健康分析.md#送信と回答の検証)を満たす固定 JSON をテキスト1個、`end_turn`、`stub=true`、各トークン数0、リクエスト ID なしで返す。実費と実通信枠の集計から除外する。データ不足・不正 JSON・空回答・途中終了・タイムアウト・スロットリングはテスト専用の HTTP モックで再現し、dev に異常系の切替設定を設けない。
+スタブは単独の疎通確認には固定例を、健康分析には各分野の先頭の事実と不足名を使った[8項目の JSON](../../02_basic-design/07_common/AI健康分析.md#送信と回答の検証)をテキスト1個、`end_turn`、`stub=true`、各トークン数0、リクエスト ID なしで返す。実費と実通信枠の集計から除外する。データ不足・不正 JSON・空回答・途中終了・タイムアウト・スロットリングはテスト専用の HTTP モックで再現し、dev に異常系の切替設定を設けない。
 
 [BedrockResponse](../../../../ha-common/src/main/java/jp/co/ha/common/aws/BedrockResponse.java) には以下を返す。
 
 - `blocks` は順序と種類を保ち、テキスト以外の本文を渡さない。`text()` はテキスト部分を順に連結する。出力やメッセージがない応答では空リストと空文字列を返す。
 - `stopReason` は未知の値も原値を保つ。入力・出力・合計の各トークン数、AWS リクエスト ID は取得した値だけを返し、未取得は null とする。実通信の `stub` は false。
-- 空や途中終了でも受信した使用量は返す。連結結果だけで採否を決めず、[業務側の検証](../../02_basic-design/07_common/AI健康分析.md#送信と回答の検証)で通常完了と単一テキスト等を確認する。使用量不明を無課金とみなさない。
+- 空や途中終了でも受信した使用量は返す。連結結果だけで採否を決めず、[業務側の検証](../../02_basic-design/07_common/AI健康分析.md#送信と回答の検証)で通常完了と単一テキスト等を確認する。`withoutContent()` で本文を落として精算用の情報を渡す。`hasValidUsage()` で入出力・合計を照合し、使用量不明を無課金とみなさない。
 
 ## 失敗と再試行
 

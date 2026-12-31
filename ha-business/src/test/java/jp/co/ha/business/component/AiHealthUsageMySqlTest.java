@@ -12,6 +12,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Tag;
@@ -20,17 +21,32 @@ import org.springframework.boot.test.context.ConfigDataApplicationContextInitial
 import org.springframework.boot.test.context.assertj.AssertableApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.mysql.MySQLContainer;
 
+import jp.co.ha.business.aihealth.dto.AiHealthAnalysisInput;
+import jp.co.ha.business.aihealth.dto.AiHealthAnalysisInput.Body;
+import jp.co.ha.business.aihealth.dto.AiHealthAnalysisInput.Coverage;
+import jp.co.ha.business.aihealth.dto.AiHealthAnalysisInput.GoalTiming;
+import jp.co.ha.business.aihealth.dto.AiHealthAnalysisInput.MeasurementStatus;
+import jp.co.ha.business.aihealth.dto.AiHealthAnalysisInput.Metric;
+import jp.co.ha.business.aihealth.dto.AiHealthAnalysisInput.Records;
+import jp.co.ha.business.aihealth.dto.AiHealthGenerationResult.Error;
 import jp.co.ha.business.aihealth.service.AiHealthConsentService;
+import jp.co.ha.business.aihealth.service.AiHealthGenerationService;
+import jp.co.ha.business.aihealth.service.AiHealthPromptBuilder;
+import jp.co.ha.business.aihealth.service.AiHealthResponseValidator;
 import jp.co.ha.business.aihealth.service.AiHealthSettlementService;
 import jp.co.ha.business.aihealth.service.AiHealthSettlementService.Result;
 import jp.co.ha.business.aihealth.service.AiHealthUsagePolicy;
 import jp.co.ha.business.aihealth.service.AiHealthUsageService;
+import jp.co.ha.business.aihealth.service.AiHealthUsageService.Authorization;
 import jp.co.ha.business.aihealth.service.AiHealthUsageService.Permission;
 import jp.co.ha.business.db.crud.AiHealthLedgerService;
+import jp.co.ha.common.aws.BedrockClient;
 import jp.co.ha.common.aws.BedrockProperties;
 import jp.co.ha.common.aws.BedrockResponse;
 import jp.co.ha.db.condition.AiHealthAttempt;
@@ -66,6 +82,8 @@ public class AiHealthUsageMySqlTest {
     private static final BigDecimal COST = new BigDecimal("0.000252000000");
     /** 両タスクに共通の判定時刻 */
     private final Clock clock = mock(Clock.class);
+    /** 取引が終了したことを確認して、課金済みの不正回答を返す通信モック */
+    private final BedrockClient client = mock(BedrockClient.class);
 
     /** 開発用DBへの接続なしで両タスクのコミット結果を検査する。 */
     @Test
@@ -87,9 +105,14 @@ public class AiHealthUsageMySqlTest {
                     .withInitializer(new ConfigDataApplicationContextInitializer())
                     .withPropertyValues("spring.config.location=classpath:/common.yml", "aws.bedrock.enabled=true",
                             "aws.bedrock.stubflag=false", "ai-health.usage.batch-limit=1",
+                            "aws.bedrock.model-id=" + MODEL, "ai-health.input-bound.model-id=" + MODEL,
+                            "ai-health.input-bound.prompt-version=advice-v1", "ai-health.input-bound.overhead-tokens=64",
                             "spring.datasource.url=" + mysql.getJdbcUrl(), "spring.datasource.username=" + mysql.getUsername(),
                             "spring.datasource.password=" + mysql.getPassword())
                     .withBean(Clock.class, () -> clock)
+                    .withBean(BedrockClient.class, () -> client)
+                    .withBean(AiHealthPromptBuilder.class).withBean(AiHealthResponseValidator.class)
+                    .withBean(AiHealthGenerationService.class)
                     .withBean(BedrockProperties.class,
                             () -> new BedrockProperties(3000, 25000, 30000, 35000, 1, 1000, MODEL, null))
                     .withBean(AiHealthLedgerService.class).withBean(AiHealthConsentService.class)
@@ -158,9 +181,28 @@ public class AiHealthUsageMySqlTest {
         assertEquals(0, users.find(loser.seqUserId(), day).reservedCount());
         long generation = slots.lock(1).generation();
         assertThrows(IllegalStateException.class, () -> right.reserve(winner, 1, 1, null));
-        race(() -> assertEquals(Permission.SEND, left.authorize(winner, generation)),
-                () -> assertEquals(Permission.SEND, right.authorize(winner, generation)), "送信可能な予約がありません");
-        var response = new BedrockResponse(List.of(), "end_turn", 1500, 500, 2000, "fixture", false);
+        var generator = first.getBean(AiHealthGenerationService.class);
+        var prompt = generator.prepare(measurements()).prompt();
+        var authorized = new AtomicReference<Authorization>();
+        race(() -> authorized.set(left.authorize(winner, generation, prompt)),
+                () -> authorized.set(right.authorize(winner, generation, prompt)), "送信可能な予約がありません");
+        assertEquals(Permission.SEND, authorized.get().permission());
+        var transaction = new TransactionTemplate(first.getBean(PlatformTransactionManager.class));
+        assertThrows(IllegalTransactionStateException.class, () -> transaction.executeWithoutResult(
+                status -> generator.generate(authorized.get())));
+        verifyNoInteractions(client);
+        when(client.converse(any())).thenAnswer(call -> {
+            assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
+            return new BedrockResponse(List.of(new BedrockResponse.Block("TEXT", "{}")), "end_turn",
+                    1500, 500, 2000, "fixture", false);
+        });
+        var rejected = generator.generate(authorized.get());
+        assertEquals(Error.INVALID_FORMAT, rejected.error());
+        assertNull(rejected.advice());
+        var response = rejected.usage();
+        assertTrue(response.blocks().isEmpty());
+        assertEquals(Error.NOT_AUTHORIZED, generator.generate(authorized.get()).error());
+        verify(client).converse(any());
         var billing = first.getBean(AiHealthSettlementService.class);
         var otherBilling = second.getBean(AiHealthSettlementService.class);
         race(() -> billing.settle(winner, response, false, BigDecimal.ZERO),
@@ -314,8 +356,22 @@ public class AiHealthUsageMySqlTest {
     private AiHealthAnalysis analysis(long seqUserId, boolean scheduled) {
         var day = NOW.toLocalDate();
         return new AiHealthAnalysis(seqUserId, "WEEKLY", scheduled ? "SCHEDULED" : "MANUAL",
-                day.minusDays(6), day, "a".repeat(64), MODEL, "ap-northeast-1", "v1", false,
+                day.minusDays(6), day, "a".repeat(64), MODEL, "ap-northeast-1", "advice-v1", false,
                 1, scheduled ? 2L : null, NOW.minusDays(2), NOW.plusMinutes(5));
+    }
+
+    /**
+     * 許可と精算の間で使う架空の単日測定を用意する。
+     *
+     * @return 一週間の集計
+     */
+    private AiHealthAnalysisInput measurements() {
+        var records = new Records(1, new BigDecimal("14.3"), 0, null);
+        var none = new Records(0, BigDecimal.ZERO, 0, null);
+        var value = BigDecimal.valueOf(60);
+        var weight = new Metric(MeasurementStatus.SINGLE_DAY, 1, 0, value, value, null, null, value, value);
+        return new AiHealthAnalysisInput(7, new Coverage(records, none, none, GoalTiming.NOT_SET),
+                new Body(weight, null, null, null, null), null, null, null);
     }
 
     /**

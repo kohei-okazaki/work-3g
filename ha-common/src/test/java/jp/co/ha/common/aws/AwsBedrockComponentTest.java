@@ -90,7 +90,14 @@ public class AwsBedrockComponentTest {
             assertEquals(12, result.inputTokens());
             assertEquals(7, result.outputTokens());
             assertEquals(19, result.totalTokens());
+            assertFalse(bedrockComponent.stub());
             assertFalse(result.stub());
+            assertTrue(result.hasValidUsage());
+            var usage = result.withoutContent();
+            assertTrue(usage.blocks().isEmpty());
+            assertEquals("max_tokens", usage.stopReason());
+            assertEquals(19, usage.totalTokens());
+            assertTrue(usage.hasValidUsage());
             assertEquals("first-" + SECRET + "last", result.text());
             assertEquals(List.of(new BedrockResponse.Block("TEXT", "first-" + SECRET),
                     new BedrockResponse.Block("TOOL_USE", null),
@@ -99,6 +106,19 @@ public class AwsBedrockComponentTest {
                 assertFalse(dto.toString().contains(SECRET));
                 assertFalse(LogMessageFactory.toString(dto).contains(SECRET));
             }
+        }
+    }
+
+    /** 未報告の合計と、負数や桁あふれによる合計の矛盾を区別する。 */
+    @Test
+    void separatesChargeableUsageFromUnknownTotals() {
+        assertTrue(new BedrockResponse(List.of(), null, 10, 0, null, null, false).hasValidUsage());
+        for (var response : List.of(new BedrockResponse(List.of(), null, null, 0, 0, null, false),
+                new BedrockResponse(List.of(), null, 0, null, 0, null, false),
+                new BedrockResponse(List.of(), null, -1, 1, 0, null, false),
+                new BedrockResponse(List.of(), null, 1, -1, 0, null, false),
+                new BedrockResponse(List.of(), null, Integer.MAX_VALUE, 1, Integer.MIN_VALUE, null, false))) {
+            assertFalse(response.hasValidUsage());
         }
     }
 

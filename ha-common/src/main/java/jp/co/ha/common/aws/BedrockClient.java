@@ -10,6 +10,15 @@ import jp.co.ha.common.exception.SystemException;
 public interface BedrockClient {
 
     /**
+     * スタブ用の許可で実通信を開始しないため、接続前に通信モードを照合する。
+     *
+     * @return 実通信を行わないスタブならtrue
+     */
+    default boolean stub() {
+        return false;
+    }
+
+    /**
      * 送信を許可された要求について同期推論を行う。
      *
      * @param request

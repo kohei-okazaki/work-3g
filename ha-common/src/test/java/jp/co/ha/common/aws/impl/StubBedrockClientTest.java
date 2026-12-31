@@ -19,12 +19,14 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public class StubBedrockClientTest {
 
-    /** 入力本文を含めず、通常終了のテキストを1個だけ返す。 */
+    /** 単独の疎通試験では入力本文を含めず、通常終了のテキストを1個だけ返す。 */
     @Test
     void returnsFixedUnbilledAnswer() {
         var client = new StubBedrockClient();
+        assertTrue(client.stub());
         var response = client.converse(new BedrockRequest("stub", "instruction", "private-marker", 1000, null));
         assertEquals(response, client.converse(new BedrockRequest("stub", "s", "u", 1000, null)));
+        assertEquals(response, client.converse(new BedrockRequest("stub", "s", "{}", 1000, null)));
         assertTrue(response.stub());
         assertEquals(0, response.inputTokens());
         assertEquals(0, response.outputTokens());
@@ -49,6 +51,26 @@ public class StubBedrockClientTest {
         assertTrue(json.get("precautions").size() <= 2);
         json.get("precautions").forEach(item -> assertText(item, 100));
         assertTrue(json.get("insufficientData").isEmpty());
+    }
+
+    /** 健康分析では記録のない分野をnullにし、選択対象以外の項目やシステム文を回答に含めない。 */
+    @Test
+    void reflectsOnlyAvailableTopics() {
+        var message = """
+                {"period":7,"coverage":["記録状況。"],"body":["体重の記録。"],"goals":[],
+                 "exercise":[],"nutrition":["食事の記録。"],"insufficientData":["健康目標","運動"],
+                 "other":"private-marker"}
+                """;
+        var response = new StubBedrockClient().converse(
+                new BedrockRequest("stub", "system-marker", message, 1000, null));
+        var json = JsonMapper.builder().build().readTree(response.text());
+        assertTrue(json.get("goalAnalysis").isNull());
+        assertTrue(json.get("exerciseAnalysis").isNull());
+        assertText(json.get("nutritionAnalysis"), 200);
+        assertEquals(2, json.get("insufficientData").size());
+        assertFalse(response.text().contains("marker"));
+        assertTrue(response.stub());
+        assertEquals(0, response.totalTokens());
     }
 
     /**
