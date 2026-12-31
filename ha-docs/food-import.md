@@ -22,7 +22,7 @@ sha256sum "$file"
 | --- | --- |
 | AWS を使わない local 試験 | [結合確認の実行手順](content/04_plans/1379/tasks.md#再実行)へ進む。ローカル原本、ループバックの模擬 S3、専用 Docker MySQL を使う。以下の AWS コマンドは実行しない。 |
 | local の手動取込 | [Compose と設定バケットの準備](../ha-tools/docker/README.md#栄養情報の原本を-s3-に配置する)が必要。原本と分析出力は S3。配置後に [nutrition_import.sh](../ha-batch/README.md#栄養情報の取込と分析出力) を直接実行する。 |
-| 承認済み dev | [01_applications の準備](../ha-infra/terraform/README.md#食品成分表の自動取込)に従う。既定は未構成。基盤担当が dev ルートで `terraform output -json nutrition_import` を確認し、対象アカウント・東京リージョン、`enabled=true`、`bucket`、`key_pattern`、`kms_key_arn`、`schedule_arn`、`schedule_expression`、`daily_schedule_arn`、`daily_schedule_expression`、`timezone`、`cluster_arn`、`import_task_arn`、`export_task_arn`、`log_group`、`dlq_url` を照合する。出力なし・不一致・停止中は配置しない。 |
+| 承認済み dev | [01_applications の準備](../ha-infra/terraform/README.md#食品成分表の自動取込)に従う。既定は未構成。基盤担当が dev ルートで `terraform output -json nutrition_import` を確認し、対象アカウント・東京リージョン、`enabled=true`、`bucket`、`key_pattern`、`kms_key_arn`、`schedule_arn`、`schedule_expression`、`daily_schedule_arn`、`daily_schedule_expression`、`timezone`、`cluster_arn`、`import_task_arn`、`export_task_arn`、`log_group`、`dlq_url` を照合する。`terraform output -json batch_schedules` で日次の受付を別に確認する。取込の出力なし・不一致・停止中は配置しない。 |
 
 - DB は [V1.0.17](../ha-db/src/main/resources/db/migration/V1.0.17__meal_snapshot.sql) 以降。取込と出力の専用タスクの配布版、RDS 接続、監視と SNS → Amazon Q → 専用 Slack の通知経路を確認する。取込が `cron(0 1 * * ? *)`、日次分析が `cron(0 3 * * ? *)`、`Asia/Tokyo` で有効なことを確認する。既存処理の完了と配置前のマスタ件数・同日出力の有無を確認する。
 - [配置ロール](../ha-infra/terraform/01_applications/modules/nutrition.tf)は対象入力キーの `s3:PutObject` と指定鍵の `kms:GenerateDataKey`。単一 PUT、指定 KMS 鍵の ARN、S3 経由・対象オブジェクトの暗号化コンテキストに限定。公開 ACL は付けない。[SSE-KMS の権限](https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html)に従い、読取担当には対象の `s3:GetObject` と `kms:Decrypt` が必要。取込は原本の一覧・読取。日次分析は食品4キーの一覧・読取・条件付き書込、既存4キーの書込と通知を許可する。
@@ -42,7 +42,7 @@ aws s3api put-object --region ap-northeast-1 --bucket "$BUCKET" \
 
 条件不成立なら既存処理を調査する。**処理完了まで同じキーを変更しない。** バッチは取得時点の現行オブジェクトを読む。配置した時点では起動しない。
 
-[EventBridge Scheduler](../ha-infra/terraform/01_applications/modules/nutrition_events.tf) が毎日 **01:00（日本時間）** に ECS タスクで前日分の `nutritionImportBatchJob` を直接起動する。12月22日に配置した原本なら12月23日 01:00 の対象。日付は配送時刻にかかわらず予定時刻から決める。対象キー未配置は `NO_INPUT` で正常終了する。締切後に過去日のキーに置いた場合、翌日の定時処理では拾わないため、[手動起動](#取込を再実行する)で対応する。 03:00 に別の ECS タスクで `dailyAnalysisJobSet` を起動する。原本の有無にかかわらず先行4ジョブの正常終了後、食品を出力する。取込の完了待ちは行わない。更新が抽出に間に合わなければ、更新後に必要な日付の食品4表を再送する。
+[EventBridge Scheduler](../ha-infra/terraform/01_applications/modules/nutrition_events.tf) の既定は毎日 **01:00（日本時間）** に ECS タスクで前日分の `nutritionImportBatchJob` を直接起動する設定。12月22日に配置した原本なら12月23日 01:00 の対象。日付は配送時刻にかかわらず予定時刻から決める。対象キー未配置は `NO_INPUT` で正常終了する。締切後に過去日のキーに置いた場合、翌日の定時処理では拾わないため、[手動起動](#取込を再実行する)で対応する。[日次の受付](../ha-infra/terraform/README.md#dev-バッチの定期実行)を有効にした場合、既定 02:00 に別の ECS タスクで `dailyAnalysisJobSet` を起動する。原本の有無にかかわらず先行4ジョブの正常終了後、食品を出力する。取込の完了待ちは行わない。更新が抽出に間に合わなければ、更新後に必要な日付の食品4表を再送する。
 
 ## 取込結果とマスタを照合する
 

@@ -157,6 +157,21 @@ public class HealthCheckBatchJobTest {
     }
 
     /**
+     * 高頻度の定期起動では疎通成功を Slack に送信しない。
+     *
+     * @throws Exception
+     *     疎通確認が失敗した場合
+     */
+    @Test
+    void scheduledSuccessIsSilent() throws Exception {
+        stubResults(false, false);
+        var parameters = new JobParametersBuilder(jobParameters)
+                .addString("scheduledTime", "2027-01-01T00:00:00Z").toJobParameters();
+        assertPersistedStatus(operator.start(job, parameters), BatchStatus.COMPLETED);
+        verifyNoInteractions(slack, ses);
+    }
+
+    /**
      * 両 API の疎通と通知を順に行い、失敗が一件でもあればジョブ全体が異常終了することを確認する。
      *
      * @param appFailure

@@ -102,6 +102,20 @@ run "bootstrap" {
   }
   assert {
     condition = (
+      length(output.batch_schedules) == 6 &&
+      alltrue([for entry in output.batch_schedules : !entry.enabled && entry.timezone == "Asia/Tokyo"]) &&
+      output.batch_schedules.health_check.schedule_expression == "cron(0/5 * * * ? *)" &&
+      output.batch_schedules.monthly_health_info_summary.schedule_expression == "cron(0 3 1 * ? *)" &&
+      output.batch_schedules.health_info_migrate.schedule_expression == "cron(30 0 * * ? *)" &&
+      output.batch_schedules.aws_sqs_import.schedule_expression == "cron(0/15 * * * ? *)" &&
+      output.batch_schedules.data_purge.schedule_expression == "cron(0 4 * * ? *)" &&
+      output.batch_schedules.daily_analysis_jobset.schedule_expression == "cron(0 2 * * ? *)" &&
+      length(data.aws_ecr_image.scheduled_batch) == 0 && length(aws_cloudwatch_metric_alarm.batch) == 0
+    )
+    error_message = "初回は6件を既定時刻で停止し、ECR の参照や通知費用を生じさせません。"
+  }
+  assert {
+    condition = (
       length(aws_instance.bastion) == 1 && output.bastion_instance_id != null &&
       !aws_s3_bucket.app_data.force_destroy && output.analytics_inputs.source_kms_key_arn == aws_kms_key.app_data.arn
     )
@@ -311,6 +325,8 @@ run "enable_nutrition" {
   }
   variables {
     nutrition_import = { upload_role_name = "uploader", slack_team_id = "T01234567", slack_channel_id = "C01234567", enabled = true }
+    # 既存の03時運用を継続する移行設定。取込の enabled と日次受付は独立。
+    batch_schedules = { daily_analysis_jobset = { enabled = true, schedule_expression = "cron(0 3 * * ? *)" } }
   }
   assert {
     condition = (
@@ -399,4 +415,174 @@ run "reject_nutrition_placeholder_image" {
     nutrition_import = { upload_role_name = "uploader", slack_team_id = "T01234567", slack_channel_id = "C01234567", enabled = true }
   }
   expect_failures = [var.nutrition_import]
+}
+
+run "enable_one_batch" {
+  command = apply
+  variables {
+    batch_alarm_topic_arn = "arn:aws:sns:ap-northeast-1:123456789012:operations"
+    batch_schedules = {
+      health_check = { enabled = true, schedule_expression = "cron(0/10 * * * ? *)" }
+    }
+  }
+  assert {
+    condition = (
+      [for key, schedule in output.batch_schedules : key if schedule.enabled] == ["health_check"] &&
+      output.batch_schedules.health_check.schedule_expression == "cron(0/10 * * * ? *)" &&
+      output.batch_schedules.aws_sqs_import.schedule_expression == run.bootstrap.batch_schedules.aws_sqs_import.schedule_expression &&
+      output.batch_monitoring.topic_arn == var.batch_alarm_topic_arn &&
+      length(aws_cloudwatch_metric_alarm.batch) == 4 &&
+      aws_cloudwatch_metric_alarm.batch["MatchedEvents"].dimensions.RuleName == aws_cloudwatch_event_rule.batch_failure[0].name &&
+      aws_cloudwatch_metric_alarm.batch["ApproximateNumberOfMessagesVisible"].dimensions.QueueName == aws_sqs_queue.batch_scheduler_dlq[0].name &&
+      aws_cloudwatch_metric_alarm.batch["RuntimeExceeded"].namespace == one(aws_cloudwatch_log_metric_filter.batch_runtime["batch"].metric_transformation).namespace &&
+      length(data.aws_ecr_image.scheduled_batch) == 1
+    )
+    error_message = "対象ジョブだけの設定変更と監視・イメージ照合を確認してください。"
+  }
+  assert {
+    condition = alltrue([for key, schedule in aws_scheduler_schedule.batch : (
+      schedule.flexible_time_window[0].mode == "OFF" &&
+      schedule.target[0].arn == aws_ecs_cluster.main.arn &&
+      schedule.target[0].ecs_parameters[0].task_definition_arn == aws_ecs_task_definition.batch.arn &&
+      schedule.target[0].ecs_parameters[0].launch_type == "FARGATE" &&
+      schedule.target[0].ecs_parameters[0].task_count == 1 &&
+      schedule.target[0].ecs_parameters[0].network_configuration[0].assign_public_ip &&
+      schedule.target[0].ecs_parameters[0].network_configuration[0].subnets == toset(aws_subnet.public[*].id) &&
+      schedule.target[0].ecs_parameters[0].network_configuration[0].security_groups == toset([
+        aws_security_group.shared_db_client.id, aws_security_group.internal_app_client.id, aws_security_group.batch_client.id
+      ]) &&
+      schedule.target[0].dead_letter_config[0].arn == aws_sqs_queue.batch_scheduler_dlq[0].arn &&
+      schedule.target[0].retry_policy[0].maximum_retry_attempts == 2 &&
+      schedule.target[0].retry_policy[0].maximum_event_age_in_seconds == lookup({ health_check = 240, aws_sqs_import = 840 }, key, 3600) &&
+      strcontains(schedule.target[0].input, "<aws.scheduler.scheduled-time>") &&
+      one(jsondecode(schedule.target[0].input).containerOverrides).name == "BatchContainer" &&
+      tolist(one(jsondecode(schedule.target[0].input).containerOverrides).command) == tolist(concat(
+        ["--spring.batch.job.name=${local.batch_jobs[key].job}"],
+        key == "daily_analysis_jobset" ? ["--ha-batch.daily.include-nutrition=false", "run.id=scheduled"] : ["run.id=<aws.scheduler.execution-id>"],
+        ["scheduledTime=<aws.scheduler.scheduled-time>"]
+      ))
+    )])
+    error_message = "通常バッチのネットワーク、配送制御と固定コマンドを確認してください。"
+  }
+  assert {
+    condition = (
+      one(jsondecode(aws_iam_role.batch_scheduler[0].assume_role_policy).Statement).Principal.Service == "scheduler.amazonaws.com" &&
+      one(jsondecode(aws_iam_role.batch_scheduler[0].assume_role_policy).Statement).Condition.ArnEquals["aws:SourceArn"] == aws_scheduler_schedule_group.batch[0].arn &&
+      one(jsondecode(aws_iam_role.batch_scheduler[0].assume_role_policy).Statement).Condition.StringEquals["aws:SourceAccount"] == "123456789012" &&
+      [for grant in jsondecode(aws_iam_role_policy.batch_scheduler[0].policy).Statement : grant.Action] == ["ecs:RunTask", "iam:PassRole", "sqs:SendMessage"] &&
+      jsondecode(aws_iam_role_policy.batch_scheduler[0].policy).Statement[0].Resource == aws_ecs_task_definition.batch.arn &&
+      jsondecode(aws_iam_role_policy.batch_scheduler[0].policy).Statement[0].Condition.ArnEquals["ecs:cluster"] == aws_ecs_cluster.main.arn &&
+      jsondecode(aws_iam_role_policy.batch_scheduler[0].policy).Statement[1].Resource == [aws_iam_role.batch_task_execution_role.arn, aws_iam_role.batch_task_role.arn] &&
+      jsondecode(aws_iam_role_policy.batch_scheduler[0].policy).Statement[1].Condition.StringEquals["iam:PassedToService"] == "ecs-tasks.amazonaws.com" &&
+      jsondecode(aws_iam_role_policy.batch_scheduler[0].policy).Statement[2].Resource == aws_sqs_queue.batch_scheduler_dlq[0].arn
+    )
+    error_message = "通常起動用の信頼条件と権限を ECS、ロール2件、DLQ に限定してください。"
+  }
+}
+
+run "pause_all_batches" {
+  command = apply
+  variables {
+    batch_alarm_topic_arn = "arn:aws:sns:ap-northeast-1:123456789012:operations"
+    batch_schedules = {
+      health_check = { enabled = false, schedule_expression = "cron(0/10 * * * ? *)" }
+    }
+  }
+  assert {
+    condition = alltrue([for key, schedule in output.batch_schedules :
+      !schedule.enabled && schedule.arn == run.enable_one_batch.batch_schedules[key].arn
+    ]) && output.batch_run_command == run.enable_one_batch.batch_run_command
+    error_message = "無効化しても Scheduler の ARN と手動コマンドを維持してください。"
+  }
+}
+
+run "enable_all_batches" {
+  command = apply
+  variables {
+    nutrition_import = {
+      upload_role_name = "uploader", slack_team_id = "T01234567", slack_channel_id = "C01234567",
+      enabled          = true, schedule_expression = "cron(10 1 * * ? *)"
+    }
+    batch_schedules = { for key in [
+      "health_check", "monthly_health_info_summary", "health_info_migrate", "aws_sqs_import", "data_purge", "daily_analysis_jobset"
+    ] : key => { enabled = true } }
+  }
+  assert {
+    condition = (
+      length(aws_scheduler_schedule.batch) == 5 && length(aws_scheduler_schedule.nutrition) == 2 &&
+      length(output.batch_schedules) == 7 && alltrue([for schedule in output.batch_schedules : schedule.enabled]) &&
+      output.batch_schedules.nutrition_import.schedule_expression == "cron(10 1 * * ? *)" &&
+      output.batch_schedules.daily_analysis_jobset.schedule_expression == "cron(0 2 * * ? *)" &&
+      output.batch_schedules.daily_analysis_jobset.arn == output.nutrition_import.daily_schedule_arn &&
+      output.batch_monitoring.topic_arn == aws_sns_topic.nutrition[0].arn &&
+      length(aws_cloudwatch_log_metric_filter.batch_runtime) == 2
+    )
+    error_message = "取込だけの時刻変更、食品構成時の日次一重化と全7件の受付を確認してください。"
+  }
+}
+
+run "keep_only_import" {
+  command = apply
+  variables {
+    nutrition_import = { upload_role_name = "uploader", slack_team_id = "T01234567", slack_channel_id = "C01234567", enabled = true }
+  }
+  assert {
+    condition = (
+      [for key, schedule in output.batch_schedules : key if schedule.enabled] == ["nutrition_import"] &&
+      output.nutrition_import.daily_schedule_arn == run.enable_all_batches.nutrition_import.daily_schedule_arn
+    )
+    error_message = "日次受付の変更で取込を止めたり日次を再作成したりしないでください。"
+  }
+}
+
+run "daily_without_import" {
+  command = apply
+  variables {
+    nutrition_import = { upload_role_name = "uploader", slack_team_id = "T01234567", slack_channel_id = "C01234567", enabled = false }
+    batch_schedules  = { daily_analysis_jobset = { enabled = true, schedule_expression = "cron(15 2 ? * MON-FRI *)" } }
+  }
+  assert {
+    condition = (
+      [for key, schedule in output.batch_schedules : key if schedule.enabled] == ["daily_analysis_jobset"] &&
+      output.batch_schedules.daily_analysis_jobset.schedule_expression == "cron(15 2 ? * MON-FRI *)" &&
+      output.batch_schedules.daily_analysis_jobset.task_definition_arn == aws_ecs_task_definition.nutrition_export[0].arn &&
+      length(aws_iam_role_policy.nutrition_upload) == 0 &&
+      length(aws_scheduler_schedule.batch) == 5
+    )
+    error_message = "取込と配置を止めたまま、食品を含む日次だけを指定時刻に起動できる必要があります。"
+  }
+}
+
+run "reject_missing_batch_notification" {
+  command = plan
+  variables {
+    batch_schedules = { health_check = { enabled = true } }
+  }
+  expect_failures = [var.batch_schedules]
+}
+
+run "reject_file_registration" {
+  command = plan
+  variables {
+    batch_schedules = { health_info_file_regist = {} }
+  }
+  expect_failures = [var.batch_schedules]
+}
+
+run "reject_bad_time" {
+  command = plan
+  variables {
+    batch_schedules = { data_purge = { schedule_expression = "cron(61 25 * * ? *)" } }
+  }
+  expect_failures = [var.batch_schedules]
+}
+
+run "reject_unprepared_batch" {
+  command = plan
+  variables {
+    bootstrap_ecs_services = true
+    batch_alarm_topic_arn  = "arn:aws:sns:ap-northeast-1:123456789012:operations"
+    batch_schedules        = { data_purge = { enabled = true } }
+  }
+  expect_failures = [var.batch_schedules]
 }

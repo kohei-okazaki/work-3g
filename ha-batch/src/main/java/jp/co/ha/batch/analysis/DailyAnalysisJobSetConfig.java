@@ -17,6 +17,7 @@ import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.Step;
 import org.springframework.batch.core.step.builder.StepBuilder;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.batch.autoconfigure.JobExecutionEvent;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -49,16 +50,23 @@ public class DailyAnalysisJobSetConfig {
      *     バッチ実行ログ
      * @param nutrition
      *     食品マスタ4表
+     * @param includeNutrition
+     *     食品専用の出力権限がある構成では5本目を実行する
      * @return 日次分析の一括起動ジョブ
      */
     @Bean(DAILY_ANALYSIS_JOB_NAME)
     Job dailyAnalysisJobSet(JobRepository repository, DailyJobParametersValidator validator,
             @Qualifier(DAILY_HEALTH_INFO_JOB_NAME) Job health, @Qualifier(DAILY_USER_JOB_NAME) Job user,
             @Qualifier(DAILY_API_LOG_JOB_NAME) Job api, @Qualifier(DAILY_BACTH_LOG_JOB_NAME) Job batch,
-            @Qualifier(NUTRITION_EXPORT_JOB_NAME) Job nutrition) {
-        return new JobBuilder(DAILY_ANALYSIS_JOB_NAME, repository).validator(validator).preventRestart()
+            @Qualifier(NUTRITION_EXPORT_JOB_NAME) Job nutrition,
+            @Value("${ha-batch.daily.include-nutrition:true}") boolean includeNutrition) {
+        var builder = new JobBuilder(DAILY_ANALYSIS_JOB_NAME, repository).validator(validator).preventRestart()
                 .start(child(repository, health)).next(child(repository, user)).next(child(repository, api))
-                .next(child(repository, batch)).next(child(repository, nutrition)).build();
+                .next(child(repository, batch));
+        if (includeNutrition) {
+            builder.next(child(repository, nutrition));
+        }
+        return builder.build();
     }
 
     /**

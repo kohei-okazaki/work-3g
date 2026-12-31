@@ -300,13 +300,31 @@ variable "root_front_url" {
   nullable    = false
 }
 
+variable "batch_schedules" {
+  description = "dev の定期起動。省略したジョブは停止し、時刻は日本時間で指定する"
+  type = map(object({
+    enabled             = optional(bool, false)
+    schedule_expression = optional(string)
+  }))
+  default  = {}
+  nullable = false
+}
+
+variable "batch_alarm_topic_arn" {
+  description = "食品用通知を構成しない場合の Slack 連携済み SNS トピック ARN"
+  type        = string
+  default     = ""
+  nullable    = false
+}
+
 variable "nutrition_import" {
-  description = "dev の食品取込と日次分析。null は未構成。通知の準備後に enabled で受付を切り替える"
+  description = "dev の食品用リソース。enabled は取込と配置権限のみを切り替える"
   type = object({
-    upload_role_name = string
-    slack_team_id    = string
-    slack_channel_id = string
-    enabled          = optional(bool, false)
+    upload_role_name    = string
+    slack_team_id       = string
+    slack_channel_id    = string
+    enabled             = optional(bool, false)
+    schedule_expression = optional(string, "cron(0 1 * * ? *)")
   })
   default = null
 }

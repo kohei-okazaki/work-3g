@@ -1,8 +1,8 @@
 package jp.co.ha.batch.base;
 
 import java.time.DateTimeException;
-import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Set;
@@ -75,6 +75,19 @@ public final class DailyJobParametersValidator implements JobParametersValidator
     public static LocalDate targetDate(JobParameters parameters) {
         String time = parameters.getString("scheduledTime");
         return time == null ? LocalDate.parse(parameters.getString("d"), DateTimeFormatter.BASIC_ISO_DATE)
-                : Instant.parse(time).atZone(ZoneId.of("Asia/Tokyo")).toLocalDate().minusDays(1);
+                : scheduledDate(time).minusDays(1);
+    }
+
+    /**
+     * タイムゾーン付きの予定時刻を日本の暦日に変換する。
+     *
+     * @param time
+     *     Scheduler の予定時刻
+     * @return 日本時間の予定日
+     * @throws DateTimeException
+     *     オフセットがない、または日時が不正な場合
+     */
+    static LocalDate scheduledDate(String time) {
+        return OffsetDateTime.parse(time).atZoneSameInstant(ZoneId.of("Asia/Tokyo")).toLocalDate();
     }
 }

@@ -24,7 +24,9 @@ public class Application {
      *     VM引数
      */
     public static void main(String[] args) {
-        SpringApplication.run(Application.class, args);
+        var application = SpringApplication.run(Application.class, args);
+        // JobExecutionExitCodeGenerator の結果を単発タスクと起動シェルに返す。
+        System.exit(SpringApplication.exit(application));
     }
 
 }

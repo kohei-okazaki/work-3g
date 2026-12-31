@@ -303,8 +303,32 @@ output "batch_log_group_name" {
   value = aws_cloudwatch_log_group.batch.name
 }
 
+output "batch_schedules" {
+  description = "起動単位ごとの定期受付と参照中のタスク定義"
+  value = {
+    for key, schedule in local.all_batch_schedules : key => {
+      name                = schedule.name
+      arn                 = schedule.arn
+      enabled             = schedule.state == "ENABLED"
+      schedule_expression = schedule.schedule_expression
+      timezone            = schedule.schedule_expression_timezone
+      task_definition_arn = schedule.target[0].ecs_parameters[0].task_definition_arn
+    }
+  }
+}
+
+output "batch_monitoring" {
+  description = "通常バッチの配送失敗とタスク停止の調査先"
+  value = var.app_env != "dev" ? null : {
+    dlq_url   = aws_sqs_queue.batch_scheduler_dlq[0].id
+    log_group = aws_cloudwatch_log_group.batch.name
+    rule      = aws_cloudwatch_event_rule.batch_failure[0].name
+    topic_arn = local.batch_alarm_topic
+  }
+}
+
 output "batch_run_command" {
-  value = "JOB_NAME=healthCheckBatchJob; RUN_ID=$(date +%Y%m%d%H%M%S%N); aws ecs run-task --cluster ${aws_ecs_cluster.main.name} --launch-type FARGATE --task-definition ${aws_ecs_task_definition.batch.arn} --network-configuration 'awsvpcConfiguration={subnets=[${join(",", aws_subnet.public[*].id)}],securityGroups=[${aws_security_group.shared_db_client.id},${aws_security_group.internal_app_client.id},${aws_security_group.batch_client.id}],assignPublicIp=ENABLED}' --overrides \"$(printf '{\\\"containerOverrides\\\":[{\\\"name\\\":\\\"BatchContainer\\\",\\\"command\\\":[\\\"--spring.batch.job.name=%s\\\",\\\"run.id=%s\\\"]}]}' \"$JOB_NAME\" \"$RUN_ID\")\""
+  value = "JOB_NAME=healthCheckBatchJob; RUN_ID=$(date +%Y%m%d%H%M%S%N); aws ecs run-task --cluster ${aws_ecs_cluster.main.name} --launch-type FARGATE --task-definition ${aws_ecs_task_definition.batch.arn} --network-configuration 'awsvpcConfiguration={subnets=[${join(",", aws_subnet.public[*].id)}],securityGroups=[${join(",", local.batch_security_groups)}],assignPublicIp=ENABLED}' --overrides \"$(printf '{\\\"containerOverrides\\\":[{\\\"name\\\":\\\"BatchContainer\\\",\\\"command\\\":[\\\"--spring.batch.job.name=%s\\\",\\\"run.id=%s\\\"]}]}' \"$JOB_NAME\" \"$RUN_ID\")\""
 }
 
 output "db_create_database_command" {

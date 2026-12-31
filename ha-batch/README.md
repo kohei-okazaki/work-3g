@@ -2,6 +2,24 @@
 
 dev の単発起動には最新の `batch_run_command` を使います。[内部疎通](../ha-infra/terraform/REFERENCE.md#cloud-map-の内部疎通)で 3 個の SG、両 API の監視と Track の署名付き登録を確認します。ALB 切替前に実行中のジョブを終了し、配布済みの Batch タグを維持します。
 
+## dev の定期実行と手動復旧
+
+[時刻・有効化と費用](../ha-infra/terraform/README.md#dev-バッチの定期実行) ・ [単発実行](../ha-infra/terraform/REFERENCE.md#ha-batch起動) ・ [障害調査](../ha-infra/terraform/REFERENCE.md#定期実行の確認と障害対応)
+
+| 起動単位 | Spring Batch のジョブ名 | 既定の時刻（JST） | 式 | 業務引数 |
+| --- | --- | --- | --- | --- |
+| `health_check` | `healthCheckBatchJob` | 5分ごと | `cron(0/5 * * * ? *)` | なし |
+| `monthly_health_info_summary` | `monthlyHealthInfoSummaryBatchJob` | 毎月1日 03:00 | `cron(0 3 1 * ? *)` | 前月 `m` |
+| `health_info_migrate` | `healthInfoMigrateBatchJob` | 毎日 00:30 | `cron(30 0 * * ? *)` | 前日 `d` |
+| `aws_sqs_import` | `awsSqsImportBatchJob` | 15分ごと | `cron(0/15 * * * ? *)` | なし |
+| `data_purge` | `dataPurgeBatchJob` | 毎日 04:00 | `cron(0 4 * * ? *)` | 従来の保持期間を使用 |
+| `daily_analysis_jobset` | `dailyAnalysisJobSet` | 毎日 02:00 | `cron(0 2 * * ? *)` | 子に同じ前日 `d` |
+| `nutrition_import` | `nutritionImportBatchJob` | 毎日 01:00 | `cron(0 1 * * ? *)` | 予定日の前日 |
+
+- [dev の起動処理](src/main/java/jp/co/ha/batch/base/EcsJobRunner.java)は `scheduledTime` のオフセット付き日時を日本時間に直す。再配送時も対象日・月を固定し、手動の `d=YYYYMMDD`・`m=YYYYMM` との併用は拒否する。手動では新しい文字列 `run.id` と各処理の必須引数を渡す。健康情報ファイル登録は手動専用。local の Compose と起動シェルに自動起動はない。
+- 共有 MySQL で同一ジョブを排他し、日次の親と子は同じロックを使う。競合時は待機せず非0で終了し、同じ予定時刻で正常終了済みなら再処理しない。日次の途中失敗時は送信済みのファイル・通知を確認し、失敗した子と未実行分だけを順番に再送する。
+- Spring Batch の失敗を終了値へ反映する。定期の開始・終了と死活確認の結果はログで確認し、失敗はインフラから通知する。死活異常のメールと成果物の送信は継続する。
+
 ## 概要
 健康管理アプリのバッチプロジェクト
 
@@ -27,7 +45,7 @@ bash ha-batch/docker/daily_analysis_jobset.sh 20261222
 - [nutrition_import.sh](docker/nutrition_import.sh) は `nutritionImportBatchJob` だけを起動する。取込後に分析出力は実行しない。
 - [日次分析](../ha-docs/content/03_design/03_batch/設計書_3.5.日次データ分析連携JobSet.md) は健康情報、ユーザ、API 通信ログ、バッチ実行ログ、食品の順。異常終了で後続を止める。各ジョブのシェルがロックを取得できない場合は終了コード50。
 - [食品の出力](../ha-docs/content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md)だけを再送するには `bash ha-batch/docker/nutrition_export.sh 20261222`。`nutritionExportBatchJob` が同一時点の4表を抽出し、原本未配置日にも `analysis/20261222/` 直下の食品4表を gzip CSV で出力・照合する。過去日を指定しても使うのは現在の食品マスタ。未登録・転送失敗は異常終了する。
-- dev は [Scheduler](../ha-infra/terraform/README.md#食品成分表の自動取込) が 01:00 に取込、03:00 に [日次5ジョブ](src/main/java/jp/co/ha/batch/analysis/DailyAnalysisJobSetConfig.java) を起動する。いずれも日本時間の予定日の前日分。
+- dev の既定時刻は取込 01:00、日次 02:00（JST）。[日次の親](src/main/java/jp/co/ha/batch/analysis/DailyAnalysisJobSetConfig.java) は食品構成時に5本、未構成時に4本の子を同一タスク内で順次実行する。
 
 ## 栄養情報取込バッチ
 
@@ -90,7 +108,7 @@ mvn -f ha-pom/pom.xml -pl :ha-batch -am test -Dtest=NutritionImportOriginalIT -D
 - 日次健康情報データ分析連携バッチ：docker/daily_analysis_health_info.sh
     - 概要：指定した年月日の健康情報をCSVファイルに出力し圧縮してS3へ転送する。
 - 日次ユーザ情報データ分析連携バッチ：docker/daily_analysis_user.sh
-    - 概要：指定した年月日のユーザ情報をCSVファイルに出力し圧縮してS3へ転送する。
+    - 概要：実行時点の未削除ユーザ情報をCSVファイルに出力し、指定日のS3キーへ圧縮して転送する。
 - 日次API通信ログデータ分析連携バッチ：docker/daily_analysis_api_log.sh
     - 概要：指定した年月日のAPI通信ログをCSVファイルに出力し圧縮してS3へ転送する。
 - 日次バッチ実行ログデータ分析連携バッチ：docker/daily_analysis_batch_log.sh
@@ -106,7 +124,7 @@ mvn -f ha-pom/pom.xml -pl :ha-batch -am test -Dtest=NutritionImportOriginalIT -D
 全ジョブの実行履歴を`BATCH_*`テーブルへ保存する。
 シェルの`common.sh`で生成した`run.id`は文字列のジョブパラメータとして
 `BATCH_JOB_EXECUTION_PARAMS`の`PARAMETER_NAME = 'run.id'`に保存される。
-栄養情報取込では原本の配置を確認後、Spring Batch の実行 ID を `FOOD_IMPORT_HISTORY.JOB_EXECUTION_ID` に保存する。栄養情報ファイル連携は取込と独立して実行し、[出力ジョブの実行 ID](../ha-docs/content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md#保存と実行履歴)で結果を追跡する。両ジョブとも通知は起動元に任せる。その他のジョブではSlack通知の`id`は、そのパラメータに紐づく`JOB_EXECUTION_ID`となる。
+栄養情報取込では原本の配置を確認後、Spring Batch の実行 ID を `FOOD_IMPORT_HISTORY.JOB_EXECUTION_ID` に保存する。栄養情報ファイル連携は取込と独立して実行し、[出力ジョブの実行 ID](../ha-docs/content/03_design/03_batch/設計書_3.13.栄養情報ファイル連携バッチ.md#保存と実行履歴)で結果を追跡する。両ジョブとも通知は起動元に任せる。その他のジョブの手動実行ではSlack通知の`id`は、そのパラメータに紐づく`JOB_EXECUTION_ID`となる。
 
 既存環境では、新しいバッチを実行する前に
 `V1.0.3__spring_batch_6_job_instance_sequence.sql`をFlywayで適用する。

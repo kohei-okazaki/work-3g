@@ -60,6 +60,19 @@ public class BatchJobListenerTest {
         verifyNoInteractions(messages);
     }
 
+    /** 定期実行では成功通知とインフラ側の障害通知に重なる通知を行わない。 */
+    @Test
+    void delegatesScheduledFailuresToTaskMonitoring() {
+        var params = new JobParametersBuilder().addString("scheduledTime", "2027-01-01T00:00:00Z").toJobParameters();
+        var scheduled = new JobExecution(3L, new JobInstance(2L, "awsSqsImportBatchJob"), params);
+        scheduled.setStatus(BatchStatus.COMPLETED);
+        listener.afterJob(scheduled);
+        scheduled.setStatus(BatchStatus.FAILED);
+        scheduled.addFailureException(new IllegalStateException("test"));
+        listener.afterJob(scheduled);
+        verifyNoInteractions(slack, messages);
+    }
+
     /**
      * 業務例外のコードを保持し、その他の例外は予期しないエラーとして通知する。
      *

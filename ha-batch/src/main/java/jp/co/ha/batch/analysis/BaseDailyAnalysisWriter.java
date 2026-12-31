@@ -10,9 +10,9 @@ import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.Objects;
 import java.util.StringJoiner;
 
+import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.ExitStatus;
 import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.core.listener.StepExecutionListener;
@@ -61,8 +61,6 @@ public abstract class BaseDailyAnalysisWriter<T>
     private String targetDate;
     /** 圧縮前のCSVを出力するローカルパス */
     private Path targetPath;
-    /** 正常終了時だけファイルを連携するために参照するステップ実行情報 */
-    private StepExecution stepExecution;
 
     /**
      * 処理対象日とCSV列の設定を受け取り、日次分析ファイルのライターを初期化する。
@@ -99,11 +97,6 @@ public abstract class BaseDailyAnalysisWriter<T>
     }
 
     @Override
-    public void beforeStep(StepExecution stepExecution) {
-        this.stepExecution = stepExecution;
-    }
-
-    @Override
     public void open(ExecutionContext executionContext) throws ItemStreamException {
 
         try {
@@ -121,20 +114,13 @@ public abstract class BaseDailyAnalysisWriter<T>
     }
 
     @Override
-    public void close() {
-
-        // CSV作成
-        super.close();
-
+    public ExitStatus afterStep(StepExecution stepExecution) {
+        if (stepExecution.getStatus() != BatchStatus.COMPLETED) {
+            return ExitStatus.FAILED;
+        }
         try {
-            if (Objects.isNull(stepExecution)
-                    || stepExecution.getStatus().isUnsuccessful()) {
-                // 異常終了時
-                logger.error("stepExecutionが失敗しました。");
-                return;
-            }
-
-            // 正常終了時
+            // Step の最終保存より後に呼ばれる close へ転送を持ち越さない。
+            super.close();
 
             // 圧縮形式のファイルパスを取得
             Path gzPath = Paths.get(targetPath.toString() + GZ);
@@ -153,16 +139,13 @@ public abstract class BaseDailyAnalysisWriter<T>
             // ファイル送信が正常終了した場合、ローカルファイルを削除
             Files.deleteIfExists(targetPath);
             Files.deleteIfExists(gzPath);
-
+            return ExitStatus.COMPLETED;
         } catch (Exception e) {
-            logger.error("gzip圧縮/S3アップロードに失敗しました", e);
+            stepExecution.upgradeStatus(BatchStatus.FAILED);
+            stepExecution.addFailureException(e);
+            logger.error("CSVの圧縮・転送または後処理に失敗しました。step=" + stepExecution.getStepName());
+            return ExitStatus.FAILED;
         }
-    }
-
-    @Override
-    public ExitStatus afterStep(StepExecution stepExecution) {
-        return stepExecution.getStatus().isUnsuccessful() ? ExitStatus.FAILED
-                : ExitStatus.COMPLETED;
     }
 
     /**

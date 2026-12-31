@@ -38,25 +38,12 @@ fi
 DATE_OPTION_VALUE=$1
 RUN_ID=$(create_run_id)
 
-# 結果チェック関数
-# 引数1：ジョブ名
-# 引数2：終了コード
-check_result() {
-  job_name=$1
-  result_code=$2
-  if [ ${result_code} -ne 0 ]; then
-    echo "$job_name failed with exit code $result_code"
-    exit $result_code
-  fi
-}
-
-cd ${BASE_DIR} && docker compose \
+cd "${BASE_DIR}"
+docker compose \
   --project-directory "${BASE_DIR}" \
-  -f ${BASE_DIR}/${DOCKER_DIR}/docker-compose.yml \
+  -f "${BASE_DIR}/${DOCKER_DIR}/docker-compose.yml" \
   run --rm ha-batch --spring.batch.job.name=dailyHealthInfoJob \
-    "d=${DATE_OPTION_VALUE}" "run.id=${RUN_ID}"
-result=$?
-check_result "dailyHealthInfoJob" ${result}
+    "d=${DATE_OPTION_VALUE}" "run.id=${RUN_ID}" || check_result "dailyHealthInfoJob" "$?"
 
 echo "------------------------------------------------------------------------"
 echo "END $0"

@@ -2,13 +2,13 @@
 
 # ----------------------------------------------------------------------------------------
 # 日次バッチ実行ログデータ分析連携バッチ
-# 
+#
 # 概要：指定した年月日のバッチ実行ログをCSVファイルに出力し圧縮してS3へ転送する。
 #
 # 引数：YYYYMMDD
-# 
+#
 # input: MySQL.batch_log
-# 
+#
 # output: S3.analysis/YYYYMMDD/batch_log.csv.gz
 # ----------------------------------------------------------------------------------------
 set -eu
@@ -38,26 +38,12 @@ fi
 DATE_OPTION_VALUE=$1
 RUN_ID=$(create_run_id)
 
-# 結果チェック関数
-# 引数1：ジョブ名
-# 引数2：終了コード
-check_result() {
-  job_name=$1
-  result_code=$2
-  if [ ${result_code} -ne 0 ]; then
-    echo "$job_name failed with exit code $result_code"
-    exit $result_code
-  fi
-}
-
-cd ${BASE_DIR} && docker compose \
+cd "${BASE_DIR}"
+docker compose \
   --project-directory "${BASE_DIR}" \
-  -f ${BASE_DIR}/${DOCKER_DIR}/docker-compose.yml \
+  -f "${BASE_DIR}/${DOCKER_DIR}/docker-compose.yml" \
   run --rm ha-batch --spring.batch.job.name=dailyBatchLogJob \
-    "d=${DATE_OPTION_VALUE}" "run.id=${RUN_ID}"
-result=$?
-check_result "dailyBatchLogJob" ${result}
-
+    "d=${DATE_OPTION_VALUE}" "run.id=${RUN_ID}" || check_result "dailyBatchLogJob" "$?"
 
 echo "------------------------------------------------------------------------"
 echo "END $0"

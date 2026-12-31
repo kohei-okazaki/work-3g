@@ -102,6 +102,23 @@ if [[ ${9#*=} == "${FAIL_JOB:-}" ]]; then exit 7; fi
         self.assertEqual(self.calls(), self.daily)
         self.assertIn("END ", result.stdout)
 
+    def test_daily_children_report_failure_when_run_alone(self):
+        scripts = (
+            "daily_analysis_health_info",
+            "daily_analysis_user",
+            "daily_analysis_api_log",
+            "daily_analysis_batch_log",
+            "nutrition_export",
+        )
+        for script, job in zip(scripts, self.daily, strict=True):
+            with self.subTest(script=script):
+                self.env["FAIL_JOB"] = job
+                result = self.invoke(script, "20261222")
+                self.assertEqual(result.returncode, 7, result.stderr)
+                self.assertIn(f"[ERROR] {job} failed with exit code 7", result.stderr)
+                self.assertNotIn(f"END {script}.sh", result.stdout)
+        self.assertEqual(self.calls(), self.daily)
+
     def test_daily_stops_at_failed_child_and_logs_status(self):
         for count, job in enumerate(self.daily, start=1):
             with self.subTest(job=job):

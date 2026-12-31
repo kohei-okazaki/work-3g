@@ -215,7 +215,7 @@ slack_channel_id = "C0123456789"
 ## ha-batch起動
 
 `ha-batch` は常駐サービスではなく、ECS Fargateの単発タスクとして起動する。
-[食品成分表の取込・出力](README.md#食品成分表の自動取込)は毎日 01:00 に取込、03:00 に日次分析の専用タスクを EventBridge Scheduler から起動する。いずれも日本時間の予定日の前日を対象とする。その他のジョブの基本コマンドは次で確認できる。
+[定期実行](README.md#dev-バッチの定期実行)を停止していても、配布済みの通常タスクは次の出力から起動できる。
 
 ```bash
 export TF_DATA_DIR=/tmp/work/application
@@ -238,6 +238,63 @@ terraform -chdir=/home/cloudshell-user/01_applications/environments/dev output -
 - `dailyUserJob`
 - `dailyApiLogJob`
 - `dailyBatchLogJob`
+- `dailyAnalysisJobSet`（食品未構成時は `--ha-batch.daily.include-nutrition=false` と `d=YYYYMMDD` を追加）
+
+手動実行では `scheduledTime` を付けず、毎回一意の文字列 `run.id` を使う。例として前月を再送するときの `BatchContainer` の `command` は `["--spring.batch.job.name=monthlyHealthInfoSummaryBatchJob","run.id=manual-20270101-01","m=202612"]`。健康情報連携・日次の子は `d=20261231` のように指定する。食品構成時の日次一括と食品の単独実行には [食品用起動関数](../../ha-docs/food-import.md#取込を再実行する)を使う。日次のタスク定義は `export_task_arn`、コンテナは `NutritionExportContainer`。通常バッチに食品の権限を追加しない。
+
+## 定期実行の確認と障害対応
+
+[既定の時刻と切替](README.md#dev-バッチの定期実行) ・ [排他と終了判定](../../ha-docs/content/03_design/00_共通仕様/バッチ共通処理.md#dev-の定期実行と排他) ・ [設定例](01_applications/environments/dev/terraform.tfvars.example)
+
+| dev の変数 | 省略値・制約 |
+| --- | --- |
+| `batch_schedules` | 空の map。既定の6識別子だけ使用可能。各 `enabled` は false、`schedule_expression` は既定表に従う。 |
+| `nutrition_import` | null なら食品用資源なし。構成時の `enabled` は取込と配置権限に限定。`schedule_expression` は既定 01:00。配置ロール名と Slack のチーム・チャンネルを保持する。 |
+| `batch_alarm_topic_arn` | 空なら通常の監視にも食品用 SNS を使う。両方未構成なら通常のアラームとログフィルターは作成せず、定期実行は不可。 |
+| `bootstrap_ecs_services`、`image_tag` | 有効化には初期構築完了と配布済みの Batch タグが必要。 |
+
+式は JST の `cron(分 時 日 月 曜日 年)`。分の間隔、日・月の数値、月末 L、曜日名や曜日名の範囲など[入力検査](01_applications/modules/batch_scheduler.tf)の範囲を使用し、日・曜日の片方は `?` とする。任意のジョブ名・コマンド・機密情報を変数で渡さない。[通常の起動ロール](01_applications/modules/batch_scheduler_iam.tf)は自アカウントの専用グループだけを信頼し、対象クラスターの指定リビジョンの実行、実行・タスクロールの ECS Tasks への委譲、専用 DLQ への送信に限定する。
+
+### dev の反映後に確認する項目
+
+以下は別途承認を得て dev だけで行う。異常系の試験は隔離した検証用の宛先と合成データを使い、共有 IAM や本来の配布先は変更しない。
+
+1. dev ルートで `terraform output -json batch_schedules` を確認する。識別子ごとに `name`、`arn`、`enabled`、`schedule_expression`、`timezone`、`task_definition_arn` を控え、Scheduler の詳細で OFF、リビジョン、ロール、サブネット、公開 IP と SG を照合する。通常タスクは手動と同じ `shared_db_client`、`internal_app_client`、`batch_client` の3個。食品専用タスクは `terraform output -json nutrition_import` の `network_configuration` を使う。
+2. 依存先を用意して1件だけ有効にし、次の予定時刻に Scheduler の `InvocationAttemptCount`、ECS のタスク ARN・リビジョン、置換後のジョブ名・予定時刻を照合する。処理後に STOPPED、コンテナの終了値0、ログ・DB の COMPLETED、対象ファイルを確認する。日次は同一タスクに親と各子の実行 ID が残り、全子で `d` が一致する。高頻度の成功 Slack がないことも確認する。
+3. 同一の予定時刻で配送 ID だけを変えた再配送では完了済みの実行が増えず、実行中の手動投入では後発だけが非0になることを確認する。対象を無効化し、次の予定時刻を過ぎても配信されず、実行中のタスクは完了し、[手動実行](#ha-batch起動)が可能なことを確認する。
+4. 検証用ターゲットの RunTask 拒否で再試行後の DLQ、検証用の取得不能イメージで開始前停止、異常入力で非0終了、遅延条件で時間超過を確認する。下記のアラームから Slack まで追跡する。試験後は元の状態に戻し、意図した受付だけが有効であることを再確認する。
+
+### 配送と実行を切り分ける
+
+`terraform output -json batch_monitoring` で通常用の `dlq_url`、`log_group`、`rule`、`topic_arn` を確認する。食品用の配送・停止は `nutrition_import` の出力と[食品の障害対応](../../ha-docs/food-import.md#障害時の判断)を使う。CloudWatch から SNS、Amazon Q、Slack へはアラーム遷移を通知する。継続中の同種障害はまとめられる。アラームだけで個々のタスクを特定できない場合は、次の順で調べる。
+
+- **配送**　[再試行](01_applications/modules/batch_scheduler.tf)は最大2回、死活確認240秒、SQS 取込840秒、ほかは3,600秒まで。通常は DLQ の可視件数または [DLQ 送信失敗](https://docs.aws.amazon.com/scheduler/latest/UserGuide/monitoring-cloudwatch.html)で通知。両 DLQ は保持14日。下記で件数を確認し、必要時だけ属性を取得する。本文や受信ハンドルを記録しない。受信は一時的に不可視化し、メッセージは削除しない。
+- **起動・実行**　[停止ルール](01_applications/modules/batch_scheduler_monitoring.tf)の `MatchedEvents` から同時刻のクラスターとファミリーを確認する。`stopCode`、停止理由、コンテナの終了値を調べる。値がなければ ECR、Parameter Store、実行ロール、接続、非0ならメモリ不足・Boot 起動・ジョブ異常を確認する。配送の再試行は実行中の障害には適用されない。
+- **時間超過**　同期起動から死活確認4分、SQS 取込14分、その他60分で `BATCH_RUNTIME_EXCEEDED` を1回記録する。`RuntimeExceeded` は通常・食品とも通常系の通知先に送る。自動中断はしない。プロセス開始前やロック取得前はこの監視の対象外のため、長く PENDING のタスク、ログ未着、実行履歴の欠落も点検する。
+
+```bash
+DLQ_URL=$(terraform output -json batch_monitoring | jq -r .dlq_url)
+aws sqs get-queue-attributes --queue-url "$DLQ_URL" --attribute-names ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible
+aws sqs receive-message --queue-url "$DLQ_URL" --max-number-of-messages 1 --visibility-timeout 30 --message-attribute-names ERROR_CODE RETRY_ATTEMPTS SCHEDULE_ARN --query 'Messages[].MessageAttributes'
+aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK_ARN" --query 'tasks[].{task:taskArn,status:lastStatus,stop:stopCode,exit:containers[].exitCode}'
+```
+
+`CLUSTER` と `TASK_ARN` は対象の ECS から取得する。ログストリーム末尾のタスク ID を照合する。通常は `ha-batch/BatchContainer/タスクID`（1日）、食品用は `import` または `export` から始まる（30日）。環境・ジョブ名・予定時刻・起動 ID・対象期間と、実行 ID を突き合わせる。個人情報・例外本文・タスク入力全体を外部に転載しない。DB は参照権限で、確認した実行 ID をバインドして照合する。
+
+```sql
+SELECT i.JOB_NAME, e.JOB_EXECUTION_ID, e.STATUS, e.EXIT_CODE,
+       p.PARAMETER_NAME, p.PARAMETER_VALUE, p.IDENTIFYING
+FROM BATCH_JOB_EXECUTION e JOIN BATCH_JOB_INSTANCE i USING (JOB_INSTANCE_ID)
+JOIN BATCH_JOB_EXECUTION_PARAMS p USING (JOB_EXECUTION_ID)
+WHERE e.JOB_EXECUTION_ID = ?
+  AND p.PARAMETER_NAME IN ('scheduledTime', 'run.id', 'd', 'm');
+```
+
+### 再実行の判断
+
+受付を止め、配送中・実行中の処理がなくなってから実施する。起動の有無が不明な間は再投入しない。DB の実行中状態が残った場合はタスクと DB セッションの終了、未確定取引を担当者と確認する。履歴を直接書き換えない。完了済みなら重ねて起動せず、未実行・失敗なら原因を直し、元の予定日から求めた `d` または `m` と新しい `run.id` で起動する。DLQ の一括再投入は行わない。
+
+日次は同日キーと Slack の送信結果を突き合わせ、失敗した子と未実行の子を順に実行する。月次は同じキーへの再配置で分析も再起動し得る。S3 配置後の通知・削除だけの失敗なら送信済みの成果物を再作成する必要性を判断する。健康情報連携は送信先、SQS 取込は受信・登録・削除結果を確認する。パージは復旧時点の削除条件と対象を再確認し、明示承認を得る。
 
 ## RDS MySQL の新規作成と既存 DB の扱い
 

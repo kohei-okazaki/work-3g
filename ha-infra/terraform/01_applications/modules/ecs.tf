@@ -455,6 +455,10 @@ resource "aws_ecs_task_definition" "batch" {
   execution_role_arn       = aws_iam_role.batch_task_execution_role.arn
   task_role_arn            = aws_iam_role.batch_task_role.arn
 
+  lifecycle {
+    create_before_destroy = true
+  }
+
   runtime_platform {
     operating_system_family = "LINUX"
     cpu_architecture        = "X86_64"

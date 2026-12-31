@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.batch.core.BatchStatus;
+import org.springframework.batch.core.ExitStatus;
 import org.springframework.batch.core.step.StepExecution;
 import org.springframework.batch.infrastructure.item.Chunk;
 import org.springframework.batch.infrastructure.item.ExecutionContext;
@@ -137,9 +138,30 @@ public class DailyBatchLogWriterTest {
         }).when(s3).putFile(eq(S3_KEY), any(File.class));
         writer.beforeStep(step);
         writer.open(new ExecutionContext());
+        assertThat(writer.afterStep(step)).isEqualTo(ExitStatus.COMPLETED);
         writer.close();
         verify(s3).putFile(eq(S3_KEY), any(File.class));
         assertThat(tempDir.resolve(FILE_NAME + ".csv.gz")).doesNotExist();
+    }
+
+    /**
+     * 日次出力を転送できない場合は後続の JobStep へ進めない。
+     *
+     * @throws Exception
+     *     書出し準備に失敗した場合
+     */
+    @Test
+    void uploadFailureIsRecordedBeforeStepCompletion() throws Exception {
+        StepExecution step = mock();
+        when(step.getStatus()).thenReturn(BatchStatus.COMPLETED);
+        var failure = new IllegalStateException("upload failed");
+        doThrow(failure).when(s3).putFile(eq(S3_KEY), any(File.class));
+        writer.open(new ExecutionContext());
+        assertThat(writer.afterStep(step)).isEqualTo(ExitStatus.FAILED);
+        writer.close();
+        verify(step).upgradeStatus(BatchStatus.FAILED);
+        verify(step).addFailureException(failure);
+        verifyNoInteractions(slack);
     }
 
     /**
@@ -162,6 +184,8 @@ public class DailyBatchLogWriterTest {
         writer.open(new ExecutionContext());
         try {
             writer.write(new Chunk<>(log));
+            var result = writer.afterStep(stepExecution);
+            assertThat(result).isEqualTo(status == BatchStatus.COMPLETED ? ExitStatus.COMPLETED : ExitStatus.FAILED);
         } finally {
             writer.close();
         }

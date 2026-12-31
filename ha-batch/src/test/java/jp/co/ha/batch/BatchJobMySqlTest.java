@@ -19,6 +19,7 @@ import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.parameters.JobParametersBuilder;
 import org.springframework.batch.core.launch.JobOperator;
+import org.springframework.beans.factory.config.AutowireCapableBeanFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -27,6 +28,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import jp.co.ha.batch.base.EcsJobRunner;
 import jp.co.ha.business.api.healthinfoapp.HealthInfoRegistApi;
 import jp.co.ha.business.api.slack.SlackApiComponent;
 import jp.co.ha.business.api.track.HealthInfoMigrateApi;
@@ -43,7 +45,7 @@ import jp.co.ha.common.aws.AwsSqsComponent;
 @Tag("integration")
 @ActiveProfiles("local")
 @SpringBootTest(classes = Application.class, webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {
-        "spring.batch.job.enabled=false", "spring.flyway.enabled=true",
+        "spring.batch.job.enabled=false", "spring.batch.job.name=awsSqsImportBatchJob", "spring.flyway.enabled=true",
         "spring.datasource.url=jdbc:tc:mysql:9.7.4.1-work3g.1:///batch_jobs",
         "spring.datasource.driver-class-name=org.testcontainers.jdbc.ContainerDatabaseDriver",
         "spring.datasource.username=", "spring.datasource.password=", "spring.datasource.hikari.minimum-idle=1" })
@@ -53,12 +55,19 @@ public class BatchJobMySqlTest {
     /** 開発環境の入出力先から隔離する */
     @TempDir
     private static Path directory;
+
+    /** 転送失敗時に残る CSV を登録ジョブが再帰検索する JSON 入力から隔離する */
+    @TempDir
+    private static Path monthlyDirectory;
     /** 実際に登録されたジョブ */
     @Autowired
     private Map<String, Job> jobs;
     /** 実行履歴を記録する起動元 */
     @Autowired
     private JobOperator operator;
+    /** 本番と同じ依存を注入して手動で起動する */
+    @Autowired
+    private AutowireCapableBeanFactory factory;
     /** 処理完了後に履歴を照合する接続 */
     @Autowired
     private JdbcTemplate jdbc;
@@ -84,7 +93,7 @@ public class BatchJobMySqlTest {
     @DynamicPropertySource
     static void paths(DynamicPropertyRegistry registry) {
         registry.add("ha-batch.health-info-file-regist.file-path", () -> directory.toString());
-        registry.add("ha-batch.monthly-health-info-summary.temp-dir-path", () -> directory.toString());
+        registry.add("ha-batch.monthly-health-info-summary.temp-dir-path", () -> monthlyDirectory.toString());
     }
 
     /**
@@ -122,6 +131,22 @@ public class BatchJobMySqlTest {
     }
 
     /**
+     * 月次の転送失敗を実行履歴に残し、S3 連携できなかったジョブを成功扱いしない。
+     *
+     * @throws Exception
+     *     単発ジョブの起動に失敗した場合
+     */
+    @Test
+    void monthlyUploadFailureFailsTheJob() throws Exception {
+        doThrow(new IllegalStateException("upload failed")).when(s3).putFile(anyString(), any(File.class));
+        var params = new JobParametersBuilder().addString("m", "209902").addString("run.id", "upload").toJobParameters();
+        var execution = operator.start(jobs.get("monthlyHealthInfoSummaryBatchJob"), params);
+        assertEquals(BatchStatus.FAILED, execution.getStatus());
+        assertEquals("FAILED", jdbc.queryForObject(
+                "SELECT STATUS FROM BATCH_STEP_EXECUTION WHERE JOB_EXECUTION_ID = ?", String.class, execution.getId()));
+    }
+
+    /**
      * 空のキューと期限切れデータのない状態で取込・パージを実行する。
      *
      * @throws Exception
@@ -133,6 +158,38 @@ public class BatchJobMySqlTest {
         verify(sqs).pollQueueBatchWithHandle(anyString(), eq(ApiLogQueuePayload.class), anyInt(), anyInt(), anyInt());
         verifyNoMoreInteractions(sqs);
         complete("dataPurgeBatchJob", new JobParametersBuilder());
+    }
+
+    /**
+     * 別の DB セッションとの競合、解放後の実行と配送 ID の異なる再送を確認する。
+     *
+     * @throws Exception
+     *     DB またはジョブの起動に失敗した場合
+     */
+    @Test
+    void guardsScheduledAndManualRuns() throws Exception {
+        var source = jdbc.getDataSource();
+        var runner = factory.createBean(EcsJobRunner.class);
+        String time = "scheduledTime=2026-12-31T15:30:00Z";
+        try (var other = source.getConnection(); var statement = other.createStatement()) {
+            try (var result = statement.executeQuery("SELECT GET_LOCK('ha-batch:awsSqsImportBatchJob', 0)")) {
+                assertTrue(result.next());
+                assertEquals(1, result.getInt(1));
+            }
+            try {
+                assertThrows(IllegalStateException.class, () -> runner.run("run.id=manual"));
+                assertThrows(IllegalStateException.class, () -> runner.run(time, "run.id=first"));
+                verifyNoInteractions(sqs);
+            } finally {
+                statement.execute("SELECT RELEASE_LOCK('ha-batch:awsSqsImportBatchJob')");
+            }
+        }
+        runner.run(time, "run.id=first");
+        runner.run(time, "run.id=redelivery");
+        verify(sqs).pollQueueBatchWithHandle(anyString(), eq(ApiLogQueuePayload.class), anyInt(), anyInt(), anyInt());
+        runner.run("scheduledTime=2026-12-31T15:45:00Z", "run.id=second");
+        runner.run("run.id=manual");
+        verify(sqs, times(3)).pollQueueBatchWithHandle(anyString(), eq(ApiLogQueuePayload.class), anyInt(), anyInt(), anyInt());
     }
 
     /**

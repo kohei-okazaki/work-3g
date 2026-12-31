@@ -1,19 +1,21 @@
-# 先頭は既存の取込スケジュールを維持する。配送の再試行期間（1時間）の後に日次分析を起動する。
+# 既存の添字と名前を維持する。取込と日次分析の受付は個別に切り替える。
 locals {
   nutrition_schedules = var.nutrition_import == null ? [] : [
     {
-      name      = local.nutrition_name
-      hour      = 1
-      task      = aws_ecs_task_definition.nutrition[0].arn
-      container = local.nutrition_container
-      job       = "nutritionImportBatchJob"
+      name       = local.nutrition_name
+      enabled    = var.nutrition_import.enabled
+      expression = var.nutrition_import.schedule_expression
+      task       = aws_ecs_task_definition.nutrition[0].arn
+      container  = local.nutrition_container
+      job        = "nutritionImportBatchJob"
     },
     {
-      name      = "${local.nutrition_name}-daily"
-      hour      = 3
-      task      = aws_ecs_task_definition.nutrition_export[0].arn
-      container = local.nutrition_export_container
-      job       = "dailyAnalysisJobSet"
+      name       = "${local.nutrition_name}-daily"
+      enabled    = local.batch_settings.daily_analysis_jobset.enabled
+      expression = local.batch_settings.daily_analysis_jobset.expression
+      task       = aws_ecs_task_definition.nutrition_export[0].arn
+      container  = local.nutrition_export_container
+      job        = "dailyAnalysisJobSet"
     },
   ]
 }
@@ -75,8 +77,8 @@ resource "aws_scheduler_schedule" "nutrition" {
   count                        = length(local.nutrition_schedules)
   name                         = local.nutrition_schedules[count.index].name
   group_name                   = aws_scheduler_schedule_group.nutrition[0].name
-  state                        = var.nutrition_import.enabled ? "ENABLED" : "DISABLED"
-  schedule_expression          = "cron(0 ${local.nutrition_schedules[count.index].hour} * * ? *)"
+  state                        = local.nutrition_schedules[count.index].enabled ? "ENABLED" : "DISABLED"
+  schedule_expression          = local.nutrition_schedules[count.index].expression
   schedule_expression_timezone = "Asia/Tokyo"
 
   flexible_time_window {
@@ -114,6 +116,8 @@ resource "aws_scheduler_schedule" "nutrition" {
   }
 
   depends_on = [
+    data.aws_ecr_image.scheduled_batch,
+    aws_cloudwatch_metric_alarm.batch,
     aws_iam_role_policy.nutrition_events,
     aws_cloudwatch_metric_alarm.nutrition,
     aws_chatbot_slack_channel_configuration.nutrition,
@@ -146,7 +150,11 @@ resource "aws_cloudwatch_event_rule" "nutrition_failure" {
 locals {
   nutrition_alarm_source = {
     StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id }
-    ArnLike      = { "aws:SourceArn" = "${local.nutrition_partition}:cloudwatch:${local.nutrition_region_account}:alarm:${local.nutrition_name}-*" }
+    ArnLike = { "aws:SourceArn" = [
+      for prefix in [local.nutrition_name, local.batch_scheduler_name] :
+      "${local.nutrition_partition}:cloudwatch:${local.nutrition_region_account}:alarm:${prefix}-*"
+      if prefix == local.nutrition_name || var.batch_alarm_topic_arn == ""
+    ] }
   }
 }
 

@@ -415,19 +415,62 @@ variable "root_front_url" {
   }
 }
 
+variable "batch_schedules" {
+  description = "dev の定期起動。省略したジョブは停止し、時刻は日本時間で指定する"
+  type = map(object({
+    enabled             = optional(bool, false)
+    schedule_expression = optional(string)
+  }))
+  default  = {}
+  nullable = false
+
+  validation {
+    condition = alltrue([for key, entry in var.batch_schedules :
+      contains(keys(local.batch_jobs), key) && entry != null &&
+      (try(entry.schedule_expression, null) == null || can(regex(local.batch_cron, entry.schedule_expression)))
+    ])
+    error_message = "定期実行対象の識別子と有効な cron 式を指定してください。"
+  }
+
+  validation {
+    condition = !anytrue([for entry in var.batch_schedules : try(entry.enabled, false)]) || (
+      var.app_env == "dev" && !var.bootstrap_ecs_services && var.image_tag != "dev" &&
+      (var.nutrition_import != null || var.batch_alarm_topic_arn != "")
+    )
+    error_message = "定期実行には初期構築後の dev、配布済みの image_tag、食品用通知または batch_alarm_topic_arn が必要です。"
+  }
+}
+
+variable "batch_alarm_topic_arn" {
+  description = "食品用通知を構成しない場合の Slack 連携済み SNS トピック ARN"
+  type        = string
+  default     = ""
+  nullable    = false
+
+  validation {
+    condition = var.batch_alarm_topic_arn == "" || can(regex(
+      "^arn:aws:sns:ap-northeast-1:${data.aws_caller_identity.current.account_id}:[A-Za-z0-9_-]{1,256}$",
+      var.batch_alarm_topic_arn
+    ))
+    error_message = "同一アカウント・東京リージョンの標準 SNS トピック ARN を指定してください。"
+  }
+}
+
 variable "nutrition_import" {
-  description = "dev の食品取込と日次分析。null は未構成。通知の準備後に enabled で受付を切り替える"
+  description = "dev の食品用リソース。enabled は取込と配置権限のみを切り替える"
   type = object({
-    upload_role_name = string
-    slack_team_id    = string
-    slack_channel_id = string
-    enabled          = optional(bool, false)
+    upload_role_name    = string
+    slack_team_id       = string
+    slack_channel_id    = string
+    enabled             = optional(bool, false)
+    schedule_expression = optional(string, "cron(0 1 * * ? *)")
   })
   default = null
 
   validation {
     condition = var.nutrition_import == null ? true : (
       var.app_env == "dev" && !var.bootstrap_ecs_services && var.image_tag != "dev" &&
+      can(regex(local.batch_cron, var.nutrition_import.schedule_expression)) &&
       can(regex("^[a-zA-Z0-9+=,.@_-]{1,64}$", var.nutrition_import.upload_role_name)) &&
       can(regex("^T[A-Z0-9]{8,}$", var.nutrition_import.slack_team_id)) &&
       can(regex("^[CG][A-Z0-9]{8,}$", var.nutrition_import.slack_channel_id))

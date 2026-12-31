@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.configuration.support.MapJobRegistry;
 import org.springframework.batch.core.job.Job;
@@ -41,12 +41,14 @@ public class DailyAnalysisJobSetConfigTest {
      *
      * @param failed
      *     異常終了させるジョブの順番。0 は全件成功
+     * @param includeNutrition
+     *     食品の専用タスクを使用するか
      * @throws Exception
      *     ジョブの準備または起動に失敗した場合
      */
     @ParameterizedTest
-    @ValueSource(ints = { 0, 2, 5 })
-    void runsDailyJobsInOrder(int failed) throws Exception {
+    @CsvSource({ "0,true", "2,true", "5,true", "0,false", "3,false" })
+    void runsDailyJobsInOrder(int failed, boolean includeNutrition) throws Exception {
         var db = new EmbeddedDatabaseBuilder().setType(EmbeddedDatabaseType.H2).setName(UUID.randomUUID().toString())
                 .addScript("classpath:org/springframework/batch/core/schema-h2.sql").build();
         try {
@@ -76,7 +78,7 @@ public class DailyAnalysisJobSetConfigTest {
             }
             var config = new DailyAnalysisJobSetConfig();
             var parent = config.dailyAnalysisJobSet(repository, validator,
-                    jobs.get(0), jobs.get(1), jobs.get(2), jobs.get(3), jobs.get(4));
+                    jobs.get(0), jobs.get(1), jobs.get(2), jobs.get(3), jobs.get(4), includeNutrition);
             var registry = new MapJobRegistry();
             registry.register(parent);
             var operatorFactory = new JobOperatorFactoryBean();
@@ -88,7 +90,8 @@ public class DailyAnalysisJobSetConfigTest {
             var params = new JobParametersBuilder().addString("run.id", "scheduled")
                     .addString("scheduledTime", "2026-12-22T18:00:00Z").toJobParameters();
             var execution = operator.start(parent, params);
-            var expected = names.stream().limit(failed == 0 ? 5 : failed)
+            int count = includeNutrition ? 5 : 4;
+            var expected = names.stream().limit(failed == 0 ? count : failed)
                     .map(name -> name + ":20261222:scheduled").toList();
             assertEquals(expected, calls);
             var event = new JobExecutionEvent(execution);

@@ -62,17 +62,18 @@ public class HealthCheckNotifyTasklet implements Tasklet {
     public RepeatStatus execute(StepContribution contribution, ChunkContext chunkContext)
             throws Exception {
 
-        ExecutionContext executionContext = chunkContext.getStepContext()
-                .getStepExecution()
-                .getJobExecution()
-                .getExecutionContext();
+        var job = chunkContext.getStepContext().getStepExecution().getJobExecution();
+        ExecutionContext executionContext = job.getExecutionContext();
+        boolean manual = job.getJobParameters().getString("scheduledTime") == null;
 
         switch (executionContext.getString(KEY_RESPONSE_TYPE)) {
         case "SUCCESS":
             // 成功の場合
             logger.debug("%s server up".formatted(executionContext.getString(KEY_API_NAME)));
-            slack.send(ContentType.BATCH,
-                    "%s server up".formatted(executionContext.getString(KEY_API_NAME)));
+            if (manual) {
+                slack.send(ContentType.BATCH,
+                        "%s server up".formatted(executionContext.getString(KEY_API_NAME)));
+            }
             break;
         default:
             // 成功以外の場合
@@ -81,8 +82,10 @@ public class HealthCheckNotifyTasklet implements Tasklet {
             ses.sendMail(
                     ssm.getValue(AwsSystemsManagerComponent.KEY_SYSTEM_MAILADDRESS),
                     executionContext.getString(KEY_TITLE_TEXT), TEMPLATE_ID);
-            slack.send(ContentType.BATCH,
-                    "%s server down".formatted(executionContext.getString(KEY_API_NAME)));
+            if (manual) {
+                slack.send(ContentType.BATCH,
+                        "%s server down".formatted(executionContext.getString(KEY_API_NAME)));
+            }
             break;
         }
 

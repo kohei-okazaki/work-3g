@@ -270,6 +270,14 @@ output "batch_log_group_name" {
   value = module.application.batch_log_group_name
 }
 
+output "batch_schedules" {
+  value = module.application.batch_schedules
+}
+
+output "batch_monitoring" {
+  value = module.application.batch_monitoring
+}
+
 output "batch_run_command" {
   value = module.application.batch_run_command
 }

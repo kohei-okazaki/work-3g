@@ -68,6 +68,12 @@ public class BatchJobListener implements JobExecutionListener {
 
         String message = MESSAGE_FORMAT.formatted(jobExecution.getId(),
                 jobExecution.getJobInstance().getJobName(), jobExecution.getStatus());
+        var parameters = jobExecution.getJobParameters();
+        // 定期処理と日次の子ジョブは、失敗時のみ ECS 停止監視から通知する。
+        if (parameters.getString("scheduledTime") != null || "scheduled".equals(parameters.getString("run.id"))) {
+            logger.info("end scheduled JOB. " + message);
+            return;
+        }
         if (BatchStatus.FAILED == jobExecution.getStatus()) {
             for (Throwable t : jobExecution.getAllFailureExceptions()) {
                 BaseAppError error = getAppError(t);

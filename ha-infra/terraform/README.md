@@ -218,6 +218,53 @@ root_front_url         = ""
 
 DNS の切り戻しが必要なら管理 API のオリジン設定と併せて確認済みの旧 HTTPS 経路へ戻す。安全な復旧先がなければ公開停止を選び、Alias の撤去に加え配信自体の停止も別途計画する。**匿名 S3、Website、タスクへの直接受信は復活させない。** `enable_root_front=false` は配信資源の削除を計画する。停止目的で使わず、データ・過去版・鍵を保持する間は有効のまま全体削除も避ける。ALB 停止中も S3 の旧版保管、KMS 鍵、CloudFront 配信、無効化等の費用を確認する。
 
+## dev バッチの定期実行
+
+[dev の設定例](01_applications/environments/dev/terraform.tfvars.example)の `batch_schedules` で先頭6項目を個別に指定する。省略時はすべて停止。食品取込は従来の `nutrition_import` に設定し、構成時のみ7項目になる。[Scheduler](01_applications/modules/batch_scheduler.tf) は `Asia/Tokyo` 固定、時間枠 OFF。1回につき Fargate タスク1件を直接起動する。ファイル準備が必要な `healthInfoFileRegistBatchJob` と日次の子は手動起動を維持する。
+
+| 起動単位 | Spring Batch のジョブ名 | 既定の時刻（JST） | 式 | 業務引数 |
+| --- | --- | --- | --- | --- |
+| `health_check` | `healthCheckBatchJob` | 5分ごと | `cron(0/5 * * * ? *)` | なし |
+| `monthly_health_info_summary` | `monthlyHealthInfoSummaryBatchJob` | 毎月1日 03:00 | `cron(0 3 1 * ? *)` | 前月 `m` |
+| `health_info_migrate` | `healthInfoMigrateBatchJob` | 毎日 00:30 | `cron(30 0 * * ? *)` | 前日 `d` |
+| `aws_sqs_import` | `awsSqsImportBatchJob` | 15分ごと | `cron(0/15 * * * ? *)` | なし |
+| `data_purge` | `dataPurgeBatchJob` | 毎日 04:00 | `cron(0 4 * * ? *)` | 従来の保持期間を使用 |
+| `daily_analysis_jobset` | `dailyAnalysisJobSet` | 毎日 02:00 | `cron(0 2 * * ? *)` | 子に同じ前日 `d` |
+| `nutrition_import` | `nutritionImportBatchJob` | 毎日 01:00 | `cron(0 1 * * ? *)` | 予定日の前日 |
+
+**既存環境での日次分析の切替**　食品取込の `enabled` はそのまま保持する。これまで取込と連動していた日次の受付は独立する。03:00 を継続する場合は、最初の plan より前に次の項目を既存の map に加える。省略すると日次は停止する。食品構成時は既存の `nutrition[0]`（取込）と `nutrition[1]`（日次）のアドレスと専用権限を維持し、日次の5本目で食品を出力する。食品未構成時は通常タスクで4本を処理する。食品の追加・撤去では日次の起動先・スケジュールが切り替わるため、先に日次を止め、実行中のタスクと未配送分がないことを確認する。
+
+```hcl
+batch_schedules = {
+  daily_analysis_jobset = { enabled = true, schedule_expression = "cron(0 3 * * ? *)" }
+}
+```
+
+### 起動時刻と受付状態を変更する
+
+1. `01_applications/environments/dev` で対象アカウント、東京リージョン、State と現在の設定を確認する。配布中のサービスと [CD](../cd/README.md) を調整し、初期構築時は全件停止する。CodeBuild の ECR への配布後、Batch 用の不変タグを `image_tag` に設定して `bootstrap_ecs_services = false` とする。常駐4サービスの Commands は Batch を更新しない。再配布のたびに Terraform でタグとタスク定義を更新する。有効時は Terraform 実行者に対象 ECR の `ecr:DescribeImages` が必要。
+2. [DB の初期設定](#6-1-dbへ接続しdbとアプリ用ユーザを作成するrds-の再作成ごと)、Parameter Store、S3、SQS、Cloud Map と [SG・内部疎通](REFERENCE.md#cloud-map-の内部疎通)を確認する。`desired_count = 0` でも Scheduler は起動する。死活確認には一般 API と管理 API、健康情報連携には Track が必要。依存先が利用できる時間帯だけ有効にし、停止前に受付を止める。
+3. 通知先は既存の食品用 SNS と Slack を共用できる。食品未構成時は同一アカウント・東京の Slack 連携済み標準 SNS の ARN を `batch_alarm_topic_arn` に指定する。指定時は通常系の通知で優先する。CloudWatch の発行権限、暗号化時の鍵の権限、Amazon Q と通知先を事前に確認する。通知先のない有効化と未配布タグは検査で止める。
+4. 必要な項目の `enabled` だけを `true` にする。例として月次を 03:30 にずらす場合は `monthly_health_info_summary` の `schedule_expression` だけを `"cron(30 3 1 * ? *)"` に変更する。時刻変更前に直前・次回の対象日、月次分析との前後関係、[再試行期限](REFERENCE.md#定期実行の確認と障害対応)を照合する。停止中の回を後から自動補完する機能はない。
+5. [反映前のチェック](#反映前のチェック)と `terraform plan` で対象だけの変更か確認する。状態・時刻だけの変更では再作成なし。配布時は対象の新リビジョンが Scheduler と RunTask 権限の双方に反映されること、旧版の参照・意図しない削除や置換がないことを確認する。承認後に反映し、`terraform output -json batch_schedules` と [実機での照合](REFERENCE.md#定期実行の確認と障害対応)を行う。
+6. 停止時は対象の `enabled` を `false` にして同じ手順を踏む。食品構成自体は残す。手動起動は可能で、実行中のタスクは強制停止しない。切戻しは配送・実行中の処理がなくなってから旧タグと対応する設定を組で戻す。旧設定では取込と日次が再び連動する。
+
+**destroy 前**　全受付と手動投入を停止し、再試行の期限経過、実行中タスク・DB 更新の終了、両 DLQ の調査・復旧完了を確認する。必要な履歴、出力、ログと設定を退避し、外部 SNS や共有資源を削除しない。保全対象・削除範囲・承認が確認できない場合は削除を中止する。[削除範囲](#dev-の費用と削除範囲)も参照する。
+
+### 東京での月額試算
+
+30日間すべて既定時刻、月初1回、再試行なしの例。死活確認8,640回、SQS 2,880回、健康情報連携・日次・パージ・取込が各30回、月次1回で計11,641タスク。子は同じタスクで動く。Linux x86 の [Fargate](https://aws.amazon.com/jp/fargate/pricing/) はイメージ取得開始から秒単位、最低60秒。[東京の時間単価](https://instances.usage.ai/fargate?region=ap-northeast-1)を 0.05056 USD/vCPU、0.00553 USD/GB とし、全件60秒と仮定する。
+
+| 対象 | 計算 | USD/月 |
+| --- | --- | ---: |
+| 通常5種 | 11,581 / 60 × (0.25 × 0.05056 + 0.5 × 0.00553) | 2.97 |
+| 食品取込・日次5本 | 60 / 60 × (0.5 × 0.05056 + 2 × 0.00553) | 0.04 |
+| [公開 IPv4](https://aws.amazon.com/vpc/pricing/) | 11,641 / 60 × 0.005 | 0.97 |
+| [標準アラーム](https://aws.amazon.com/cloudwatch/pricing/) | 通常4個＋既存食品5個を各0.10と仮定、無料枠適用前 | 0.90 |
+| 合計 | 上記に限った概算 | **4.88** |
+
+[Scheduler](https://aws.amazon.com/eventbridge/pricing/) は月1,400万回の無料枠に収まる前提。実行・IP 保持が長い場合はそれぞれ実秒数で再計算する。依存サービス、通信、SQS、SNS、KMS、S3、カスタムメトリクス、ログ、税は別途。停止中も構成済みのアラーム、鍵、既存データやログの保管費等は残る。ログ保持は通常1日、食品用30日。料金と無料枠の残量は利用前に確認する。
+
 ## 食品成分表の自動取込
 
 [構成と保存期間](../../ha-docs/content/02_basic-design/09_infrastructure/実行環境と運用.md#食品成分表の配置と自動起動) ・ [停止・通知・復旧](../../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#停止通知復旧) ・ [設定例](01_applications/environments/dev/terraform.tfvars.example)
@@ -228,7 +275,7 @@ DNS の切り戻しが必要なら管理 API のオリジン設定と併せて�
 
 1. 初期構築と DB 移行（V1.0.17 以降）を済ませ、取込・日次5ジョブ・食品単独出力を含む配布済み `image_tag` を指定する。取込・日次分析の2タスクを登録する。ECR、Logs、Parameter Store、Slack への HTTPS、S3 と RDS への疎通、長い形式の ECS タスク ARN を確認する。
 2. 既存の配置専用 IAM ロール（他の S3 権限がないもの）の名前と、Amazon Q で認可済みの Slack ワークスペース ID、月次用と別の未使用チャンネル ID を設定例に合わせて指定する。チャンネルに Amazon Q を招待する。準備時は `nutrition_import.enabled = false` とする。通常の [反映前のチェック](#反映前のチェック)後、バケットの置換、既存通知・日次・月次の変更、意図しない削除がないことを plan で確認する。
-3. `terraform output -json nutrition_import` で両スケジュール、タスク、ログ、DLQ を照合する。移行時は旧受付と重複する日次起動を止め、処理中のタスクの終了後に切り替える。取込ロールから出力ポリシーが外れ、日次側に食品4キーの一覧・読取・条件付き書込、既存4キーの所有者用 ACL 付き書込、対応する KMS 権限と通知用パラメータの読取が限定されることを確認する。承認後に `enabled = true` にする。
+3. `terraform output -json nutrition_import` で両スケジュール、タスク、ログ、DLQ を照合する。移行時は旧受付と重複する日次起動を止め、処理中のタスクの終了後に切り替える。取込ロールから出力ポリシーが外れ、日次側に食品4キーの一覧・読取・条件付き書込、既存4キーの所有者用 ACL 付き書込、対応する KMS 権限と通知用パラメータの読取が限定されることを確認する。承認後に取込と日次それぞれの `enabled` を設定する。
 4. 運用担当は[公式ページと正誤表](../../ha-docs/content/03_design/00_共通仕様/食品成分表の取込仕様.md#版と調査資料)を確認し、承認済み本表第2章を未編集で保存する。以下は配置権限を持つ担当者用の単一 PUT 例。出力の `bucket` と `kms_key_arn` を設定し、原本のあるディレクトリで実行する。新しいファイル名や訂正版は事前に [3.12 の版承認](../../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#原本の承認)と [Terraform の承認名](01_applications/modules/nutrition.tf)を照合する。
 
 ```bash
@@ -239,7 +286,7 @@ aws s3api put-object --region ap-northeast-1 --bucket "$BUCKET" \
   --server-side-encryption aws:kms --ssekms-key-id "$KMS_KEY_ARN"
 ```
 
-[EventBridge Scheduler](01_applications/modules/nutrition_events.tf) が毎日 01:00 JST に `nutritionImportBatchJob`、03:00 JST に `dailyAnalysisJobSet` をそれぞれ ECS タスクで直接起動する。どちらも日本時間の前日分を処理する。予定時刻を再配送でも共通の識別子とする。取込未配置は `NO_INPUT`。日次は取込結果に依存せず、最後に現行の食品4表を出力する。取込の配送再試行は最大1時間。長時間実行で更新が日次抽出に間に合わなければ、更新後に食品だけ再送する。`enabled = false` は両定時起動と配置用権限を停止する。自動補完はない。毎日2回の Fargate 実行、転送、保管、監視、KMS の費用を確認する。
+[EventBridge Scheduler](01_applications/modules/nutrition_events.tf) の既定は毎日 01:00 JST に `nutritionImportBatchJob`、02:00 JST に `dailyAnalysisJobSet` をそれぞれ ECS タスクで直接起動する設定。どちらも日本時間の前日分を処理する。予定時刻を再配送でも共通の識別子とする。取込未配置は `NO_INPUT`。日次は取込結果に依存せず、最後に現行の食品4表を出力する。取込の配送再試行は最大1時間。長時間実行で更新が日次抽出に間に合わなければ、更新後に食品だけ再送する。`nutrition_import.enabled = false` は取込と配置用権限を停止する。日次は `batch_schedules.daily_analysis_jobset.enabled` で独立して止める。自動補完はない。毎日2回の Fargate 実行、転送、保管、監視、KMS の費用を確認する。
 
 [分析側](02_analytics/nutrition.py) は `load_daily(read, ["20261222"])` のように日付で4ファイルを読み込む。取込・日次出力とも Scheduler と ECS の入力は従来の日付指定で足りる。オブジェクトはキーで参照し、過去オブジェクトを読む IAM 権限は不要。旧ヘッダーは拒否する。[移行時の保管・再送](../../ha-docs/food-import.md#データ移行と切替)を確認する。
 

@@ -83,6 +83,7 @@ public class MonthlyHealthInfoSummaryWriterTest {
                 properties, s3, slack, TARGET_DATE);
         writer.beforeStep(stepExecution);
         writer.open(new ExecutionContext());
+        assertThat(writer.afterStep(stepExecution)).isEqualTo(ExitStatus.COMPLETED);
         writer.close();
 
         assertThat(uploadedContent.get()).isEqualTo(EXPECTED_HEADER);
@@ -133,6 +134,7 @@ public class MonthlyHealthInfoSummaryWriterTest {
                     }
                 });
             }
+            assertThat(writer.afterStep(step)).isEqualTo(ExitStatus.FAILED);
         } finally {
             writer.close();
         }
@@ -141,7 +143,8 @@ public class MonthlyHealthInfoSummaryWriterTest {
         assertThat(Files.readAllLines(tempDir.resolve(TARGET_DATE + ".csv")))
                 .containsExactly(EXPECTED_HEADER.stripTrailing(), "17,,,,,,,,,,,");
         assertThat(tempDir.resolve(TARGET_DATE + ".csv.gz")).isNotEmptyFile();
-        assertThat(writer.afterStep(step)).isEqualTo(ExitStatus.COMPLETED);
+        verify(step).upgradeStatus(BatchStatus.FAILED);
+        verify(step).addFailureException(isA(IllegalStateException.class));
     }
 
     /**
@@ -164,8 +167,8 @@ public class MonthlyHealthInfoSummaryWriterTest {
                 TARGET_DATE);
         writer.beforeStep(step);
         writer.open(new ExecutionContext());
+        assertThat(writer.afterStep(step)).isEqualTo(ExitStatus.FAILED);
         writer.close();
         verifyNoInteractions(s3, slack);
-        assertThat(writer.afterStep(step)).isEqualTo(ExitStatus.FAILED);
     }
 }

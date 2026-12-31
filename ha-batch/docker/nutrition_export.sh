@@ -2,10 +2,14 @@
 
 # ----------------------------------------------------------------------------------------
 # 栄養情報ファイル連携バッチ
+#
 # 概要：更新の有無によらず現在の食品マスタを gzip 圧縮した CSV で保存し照合する。
+#
 # 引数：処理対象年月日（YYYYMMDD）
+#
 # 入力：MySQL 食品マスタ4表
 #       FOOD_CATEGORY_MT、FOOD_MT、NUTRIENT_MT、FOOD_NUTRITION_MT
+#
 # 出力：S3 analysis/YYYYMMDD/ 直下の food_category.csv.gz、food.csv.gz、
 #       nutrient.csv.gz、food_nutrition.csv.gz
 # ----------------------------------------------------------------------------------------
@@ -15,12 +19,14 @@ echo "------------------------------------------------------------------------"
 echo "START $0"
 echo "------------------------------------------------------------------------"
 
+# call common.sh
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 . "${SCRIPT_DIR}/common.sh"
 
 require_target_date "$@"
 DATE_OPTION_VALUE=$1
 
+# ロック処理
 mkdir -p -- "${LOCK_DIR}"
 exec 9>"${LOCK_DIR}/$(basename "$0").lock"
 if ! flock -n 9; then

@@ -97,12 +97,25 @@ health_info_dashboard_url = ""
 # 常駐 4 サービスは CD が配布し、次回の Terraform 実行時にタスク定義から引き継ぐ。
 image_tag = "dev"
 
-# 食品取込と日次分析は未設定が既定。配布済みタグに切替後、準備・通知確認を経て enabled だけを true にする。
+# すべて未指定でも停止。配布・通知確認後に必要な項目のみ true にする。時刻は JST。
+# 食品用通知を構成しない場合は、既存の Slack 連携先を指定する。
+# batch_alarm_topic_arn = "arn:aws:sns:ap-northeast-1:123456789012:dev-batch-alerts"
+batch_schedules = {
+  health_check                = { enabled = false, schedule_expression = "cron(0/5 * * * ? *)" }
+  monthly_health_info_summary = { enabled = false, schedule_expression = "cron(0 3 1 * ? *)" }
+  health_info_migrate         = { enabled = false, schedule_expression = "cron(30 0 * * ? *)" }
+  aws_sqs_import              = { enabled = false, schedule_expression = "cron(0/15 * * * ? *)" }
+  data_purge                  = { enabled = false, schedule_expression = "cron(0 4 * * ? *)" }
+  daily_analysis_jobset       = { enabled = false, schedule_expression = "cron(0 2 * * ? *)" }
+}
+
+# 既存環境では値を維持。日次5本の受付は上の daily_analysis_jobset で独立して設定する。
 # nutrition_import = {
 #   upload_role_name = "food-uploader"
 #   slack_team_id    = "TEXAMPLE1"
 #   slack_channel_id = "CEXAMPLE1"
 #   enabled          = false
+#   schedule_expression = "cron(0 1 * * ? *)"
 # }
 
 # 使い捨ての dev のみ true にする。事前に apply すると共用 S3 の削除・置換時に全データが消える。

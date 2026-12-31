@@ -9,11 +9,16 @@ set -eu
 COMMON_SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 . "${COMMON_SCRIPT_DIR}/const.txt"
 
+# Spring Batch の run.id に使用する実行 ID を生成する。
+# 引数：なし
+# 標準出力：現在日時（ナノ秒まで）とシェルのプロセス ID をハイフンで連結した文字列
 create_run_id() {
   date "+%Y%m%d%H%M%S%N-$$"
 }
 
-# 不正な日付で先行ジョブだけが動くことを防ぐ。
+# 処理対象日を事前に検証し、不正な日付で先行ジョブだけが動くことを防ぐ。
+# 引数：実在する処理対象年月日（YYYYMMDD）を1つだけ指定する。
+# 検証に失敗した場合は使い方を標準エラーに出力し、終了コード1でシェルを終了する。
 require_target_date() {
   if [[ $# != 1 || ! $1 =~ ^[1-9][0-9]{7}$ ]] || ! date -d "$1" +%Y%m%d >/dev/null 2>&1; then
     echo "usage: $0 YYYYMMDD" >&2
@@ -21,6 +26,10 @@ require_target_date() {
   fi
 }
 
+# ジョブの終了コードを確認し、正常終了（0）なら呼び出し元の処理を続ける。
+# 引数1：ジョブ名
+# 引数2：直前のコマンドの終了コード（$?）
+# 非0の場合はジョブ名と終了コードを標準エラーに出力し、同じコードでシェルを終了する。
 check_result() {
   if (( $2 != 0 )); then
     echo "[ERROR] $1 failed with exit code $2" >&2

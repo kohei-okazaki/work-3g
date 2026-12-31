@@ -34,10 +34,12 @@ flowchart LR
     Source[食品成分表] -->|手動配置| S3
     S3 -->|local・dev の現行原本| Import
     LocalImport[local の nutrition_import.sh] -->|Compose| Import[Batch 栄養情報取込]
-    FoodSchedule[食品用 EventBridge Scheduler] -->|毎日 01:00 JST・ECS| Import
+    FoodSchedule[dev の EventBridge Scheduler] -->|既定 01:00 JST・ECS| Import
     Import -->|検証後に食品マスタ4表を更新| MySQL
-    FoodSchedule -->|毎日 03:00 JST| Daily[日次分析の既存4ジョブ]
-    Daily -->|5本目| Export[Batch 食品分析出力]
+    FoodSchedule -->|既定 02:00 JST・ECS| Daily[日次分析の既存4ジョブ]
+    FoodSchedule -->|個別設定・単発 ECS| Scheduled[死活確認・月次集計・健康情報連携・SQS 取込・パージ]
+    Scheduled -->|排他と実行履歴| MySQL
+    Daily -->|食品構成時の5本目| Export[Batch 食品分析出力]
     Retry[対象日で手動再送] --> Export
     Export -->|圧縮 CSV 4表| S3
     S3 -->|同一時点の圧縮 CSV 4表| FoodReader[分析用の読取処理]
@@ -227,14 +229,14 @@ Java のアプリ間 HTTP 呼び出しには共通層の Spring `RestClient` を
 
 | 配置・環境 | 構成定義 |
 | --- | --- |
-| AWS アプリ基盤 `01_applications` | `dev` は利用日に作成し、使い捨ての場合は終了時に削除する。管理中の公開証明書と検証 CNAME を保持する場合は全体を削除しない。VPC のパブリックサブネットに Dashboard、API、管理 API、Track の Fargate サービスを定義する。Batch は Fargate のタスク定義。API・管理 API・Track の内部名前解決は Cloud Map。RDS MySQL は DB 用プライベートサブネットに置く。踏み台 EC2 は DB 初期設定・接続時だけ作成する。ECR、S3、SQS、DynamoDB、CloudWatch Logs、IAM も定義する。共用 S3 の中身は使い捨ての dev で明示的に許可した場合に限り自動削除する。[アプリ基盤](ha-infra/terraform/01_applications/) |
+| AWS アプリ基盤 `01_applications` | `dev` は利用日に作成し、使い捨ての場合は終了時に削除する。管理中の公開証明書と検証 CNAME を保持する場合は全体を削除しない。VPC のパブリックサブネットに Dashboard、API、管理 API、Track の Fargate サービスを定義する。Batch は手動または [EventBridge Scheduler](ha-infra/terraform/README.md#dev-バッチの定期実行) から単発起動する。配送には再試行と DLQ を設け、異常停止と時間超過は CloudWatch で監視する。API・管理 API・Track の内部名前解決は Cloud Map。RDS MySQL は DB 用プライベートサブネットに置く。踏み台 EC2 は DB 初期設定・接続時だけ作成する。ECR、S3、SQS、DynamoDB、CloudWatch Logs、IAM も定義する。共用 S3 の中身は使い捨ての dev で明示的に許可した場合に限り自動削除する。[アプリ基盤](ha-infra/terraform/01_applications/) |
 | AWS 分析基盤 `02_analytics` | 月次分析を確認する日に別の `dev` ルートで作成し、アプリ基盤より先に削除する。共用 S3 と KMS キーは今回作成したアプリ基盤の出力から取得する。EventBridge、Step Functions、Athena、Glue Data Catalog、SNS、Slack 連携、配信失敗用 SQS キューを定義する。[分析基盤](ha-infra/terraform/02_analytics/) · [入力の引き渡し手順](ha-infra/terraform/README.md) |
 | AWS の HTTPS 入口 | [共有 ALB](ha-infra/terraform/01_applications/modules/public_alb.tf) は既定で無効。有効時は東京の [ACM 証明書](ha-infra/terraform/README.md#公開証明書の準備)で TLS を終端し、Dashboard へ HTTP 80、許可元のある管理 API へ HTTP 8082、明示公開した一般 API へ HTTP 8081 で転送する。dev の Dashboard・一般 API・管理 API は [ALB 専用フィルター](ha-common/src/main/java/jp/co/ha/common/web/filter/AlbRequestFilter.java)で公開ホストと転送情報を検証する。一般 API の内部通信と[管理 API の内部監視](ha-root-api/src/main/java/jp/co/ha/root/config/RootAlbConfig.java)は HTTP 80 に分離する。タスクへの直接公開は常に無効。内部は Cloud Map を使い、[受信 SG](ha-infra/terraform/01_applications/modules/security_groups.tf)で Dashboard から一般 API、Batch から一般 API・管理 API・Track を許可する。[管理画面](ha-infra/terraform/01_applications/modules/root_front.tf)は ALB から独立し、CloudFront と OAC を経由して専用の非公開 S3 から配信する。[切替とアプリ側の前提](ha-infra/terraform/README.md#共有-alb-の切り替え) |
 | AWS アプリ基盤からの送信 | ECS と踏み台は RDS・内部 API への通信を宛先グループとポートで制限する。S3・DynamoDB は AWS 管理プレフィックスリスト、その他の HTTPS は[環境別の送信先 CIDR](ha-infra/terraform/README.md#https送信先の設定)で制限する。 |
 | ローカル | WSL2 と Docker Compose。Dashboard、API、管理 API、管理 UI、Track、Batch、MySQL が共通ネットワークを使う。起動スクリプトは Batch のイメージをビルドし、ジョブは必要に応じて実行する。[ローカル手順](ha-tools/docker/README.md) · [Compose](ha-tools/docker/docker-compose.yml) |
 | CI | CodeBuild 用のビルド仕様で、Java の Maven テスト・静的解析、Track は Python 3.14.11、計算 API は 3.15.3 での Ruff・テスト、管理 UI の lint・型チェック・Vitest とカバレッジ、HA Docs の単体テスト・静的生成・配信物検査を扱う。Dashboard を含む Java 検証では npm 監査、型チェック、ESLint、Node テスト、Vite ビルドも実行する。[CI 定義](ha-infra/ci/) · [共通の品質検証手順](ha-docs/verification.md) |
 | 脆弱性検査 | CodeBuild は管理 UI とドキュメントの npm 監査、Python 各モジュールの pip-audit、ECR への push 前の Trivy 検査を行う。[GitHub Actions](.github/workflows/security.yml) は IaC・開発 DB 変更時と週次・手動検査を担当し、[Dependabot](.github/dependabot.yml) は更新候補を管理する。[判定と運用](ha-docs/verification.md#脆弱性検査) |
-| CD | CodeBuild が Java と Track のイメージにビルドごとの不変タグを付けて ECR へ配布する。常駐 4 サービスは CodePipeline の Commands がタスク定義を更新し、安定化後、希望数が正で ALB に登録されたサービスのターゲットを確認する。Terraform は配布済みのイメージを引き継ぎ、Batch のタグを個別に管理する。管理 UI は生成用 CodeBuild から配布専用 CodeBuild へ Nuxt の生成物を渡し、専用 S3 への配布成功後に CloudFront の無効化完了を待つ。既存配布先からの切替は[配布条件と手順](ha-infra/terraform/README.md#管理画面の-https-配信)を参照。計算 API は別の CodeBuild 定義で CloudFormation のパッケージ化・デプロイを行う。[CD 定義と外部設定](ha-infra/cd/README.md) · [計算 API の配布手順](ha-calc-api/README.md) · [CI/CD の外部設定](ha-docs/content/04_plans/ha-infra-migration/plan.md) |
+| CD | CodeBuild が Java と Track のイメージにビルドごとの不変タグを付けて ECR へ配布する。常駐 4 サービスは CodePipeline の Commands がタスク定義を更新し、安定化後、希望数が正で ALB に登録されたサービスのターゲットを確認する。Terraform は配布済みのイメージを引き継ぎ、Batch のタグを個別に管理し、配布時に Scheduler の参照リビジョンを更新する。管理 UI は生成用 CodeBuild から配布専用 CodeBuild へ Nuxt の生成物を渡し、専用 S3 への配布成功後に CloudFront の無効化完了を待つ。既存配布先からの切替は[配布条件と手順](ha-infra/terraform/README.md#管理画面の-https-配信)を参照。計算 API は別の CodeBuild 定義で CloudFormation のパッケージ化・デプロイを行う。[CD 定義と外部設定](ha-infra/cd/README.md) · [計算 API の配布手順](ha-calc-api/README.md) · [CI/CD の外部設定](ha-docs/content/04_plans/ha-infra-migration/plan.md) |
 
 ## 認証・認可とデータ保護
 
