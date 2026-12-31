@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>AI利用設定</title></head>
+<body>
+  <main>
+    <div class="grid min-w-0 gap-5">
+      <div th:replace="~{aihealth/common :: header('AI利用設定')}"></div>
+      <div class="grid min-w-0 items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
+        <section class="ui-panel grid gap-4 leading-relaxed" aria-labelledby="policy" id="ai-policy">
+          <h2 class="ui-heading" id="policy"><span data-lucide="book-open" class="text-brand"></span>利用前にご確認ください</h2>
+          <p>週間・月間の記録を振り返り、生活習慣を見直すための提案を受け取る機能です。</p>
+          <h3 class="font-bold text-deep">送信する情報と外部での処理</h3>
+          <p>実際の分析では、次の記録をもとに作った集計や比較結果を、外部サービスの Amazon Bedrock（国内の推論先）に送信し、AIが文章を生成します。</p>
+          <ul class="grid list-disc gap-1 pl-5">
+            <li>期間、記録日数、体重・BMI・体組成の変化と健康目標の達成状況</li>
+            <li>運動時間、筋力トレーニングの回数や重量</li>
+            <li>食事回数、摂取カロリー、栄養成分、PFCバランスと目標との比較</li>
+          </ul>
+          <p class="ui-note">利用者ID、メールアドレス、自由記入のメモは送りません。外部でのデータの取り扱いには、サービス側の設定と利用条件が適用されます。</p>
+          <h3 class="font-bold text-deep">保存と削除</h3>
+          <p th:text="|分析期間・実行日時と検証済みの総評・提案などを保存し、完了から${retention.successDays}日間、本人の履歴に表示します。期限後は非表示にし、定期削除します。|"></p>
+          <p>元の記録を変更・削除すると関連する結果は無効になります。退会時は結果の本文を消去します。</p>
+          <p class="ui-note" th:text="|失敗などの記録は${retention.failureDays}日、利用明細は対象月末から${retention.ledgerDays}日、匿名の月次集計は対象月末から${retention.monthlyMonths}か月保持します。未精算分は照合まで別に管理します。|"></p>
+          <h3 class="font-bold text-deep">利用を停止すると</h3>
+          <p>新しい分析、定期分析、ホームへの自動表示を停止します。保存済みの結果は期限まで履歴で確認できます。送信許可済みの情報は送られる場合があり、送信は取り消せません。停止後に届いた回答は保存しません。</p>
+          <p th:replace="~{aihealth/common :: disclaimer}"></p>
+        </section>
+        <div class="grid min-w-0 gap-5">
+          <section class="ui-panel grid gap-4" id="ai-consent">
+            <h2 class="ui-heading"><span data-lucide="settings" class="text-brand"></span>利用状況</h2>
+            <div class="rounded-xl bg-mist p-4">
+              <strong class="text-lg text-deep" th:text="${consent.active ? '同意済み' : (consent.stoppedAt != null ? '利用停止中' : (consent.consentedAt != null ? '再同意が必要です' : '未同意'))}"></strong>
+              <p class="ui-note" th:text="|現在の同意文面 ${consent.currentVersion}|"></p>
+              <p class="ui-note" th:if="${consent.consentedAt != null}"
+                 th:text="|同意 ${#temporals.format(consent.consentedAt, 'yyyy/MM/dd HH:mm')}（${consent.consentVersion}）|"></p>
+              <p class="ui-note" th:if="${consent.stoppedAt != null}"
+                 th:text="|停止 ${#temporals.format(consent.stoppedAt, 'yyyy/MM/dd HH:mm')}|"></p>
+            </div>
+            <p th:if="${!enabled}" class="ui-note">新しい分析の受付は停止中です。</p>
+            <p th:if="${sample}" class="ui-note">現在はサンプル表示です。外部サービスへの送信はありません。</p>
+            <form th:unless="${consent.active}" method="post" th:action="@{/ai-health/settings}" class="grid gap-3">
+              <input type="hidden" name="multiSubmitToken" th:value="${multiSubmitToken}">
+              <input type="hidden" name="operation" value="agree">
+              <input type="hidden" name="version" th:value="${consent.currentVersion}">
+              <input type="hidden" name="generation" th:value="${consent.consentGeneration}">
+              <label class="flex min-h-11 cursor-pointer items-center gap-3 font-bold">
+                <input type="checkbox" name="agreed" value="true" required class="size-5 shrink-0 accent-brand">
+                説明を読み、外部サービスへの送信と分析結果の保存に同意します
+              </label>
+              <button th:replace="~{layout/ui/components :: submit('agree', '同意して利用を開始')}"></button>
+            </form>
+            <a th:if="${consent.active}" class="ui-button ui-primary" th:href="@{/ai-health}">分析画面へ</a>
+            <form th:if="${consent.consentedAt != null and consent.stoppedAt == null}" method="post" th:action="@{/ai-health/settings}">
+              <input type="hidden" name="multiSubmitToken" th:value="${multiSubmitToken}">
+              <input type="hidden" name="generation" th:value="${consent.consentGeneration}">
+              <input type="hidden" name="operation" value="stop">
+              <button class="ui-button w-full border-danger text-danger" type="submit">AIの利用を停止</button>
+            </form>
+          </section>
+          <section class="ui-panel grid gap-3" id="ai-schedule">
+            <h2 class="ui-heading"><span data-lucide="calendar" class="text-brand"></span>定期分析</h2>
+            <strong th:text="${consent.scheduled ? '有効' : '無効'}"></strong>
+            <p class="ui-note">同意後に別途設定できます。有効にすると、定期実行時に週間・月間の分析を自動で行います。実行にはサービス側の定期処理の稼働が必要です。</p>
+            <form th:if="${consent.active}" method="post" th:action="@{/ai-health/settings}">
+              <input type="hidden" name="multiSubmitToken" th:value="${multiSubmitToken}">
+              <input type="hidden" name="generation" th:value="${consent.consentGeneration}">
+              <input type="hidden" name="scheduleGeneration" th:value="${consent.scheduleGeneration}">
+              <input type="hidden" name="operation" th:value="${consent.scheduled ? 'disable' : 'enable'}">
+              <button type="submit" class="ui-button ui-secondary w-full" th:text="${consent.scheduled ? '定期分析を無効にする' : '定期分析を有効にする'}"></button>
+            </form>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

@@ -18,6 +18,7 @@ import jp.co.ha.business.login.calculator.HealthAnalysisCalculator;
 import jp.co.ha.business.login.dto.AnalysisPeriod;
 import jp.co.ha.business.login.service.LoginOverviewService;
 import jp.co.ha.common.util.DateTimeUtil;
+import jp.co.ha.dashboard.aihealth.service.AiHealthDashboardService;
 import jp.co.ha.dashboard.healthinfo.dto.HealthInfoGraphModel;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoGraphService;
 import jp.co.ha.dashboard.login.dto.RecentRecord;
@@ -36,6 +37,8 @@ public class LoginService {
     private final LoginOverviewService loginOverviewService;
     /** 健康情報グラフ */
     private final HealthInfoGraphService healthInfoGraphService;
+    /** 本人の保存済み分析概要 */
+    private final AiHealthDashboardService aiHealthDashboardService;
 
     /**
      * 処理に必要な依存関係を初期化する。
@@ -44,11 +47,14 @@ public class LoginService {
      *     目標と登録状況の取得
      * @param healthInfoGraphService
      *     健康情報グラフ
+     * @param aiHealthDashboardService
+     *     TOPの分析概要
      */
     LoginService(LoginOverviewService loginOverviewService,
-            HealthInfoGraphService healthInfoGraphService) {
+            HealthInfoGraphService healthInfoGraphService, AiHealthDashboardService aiHealthDashboardService) {
         this.loginOverviewService = loginOverviewService;
         this.healthInfoGraphService = healthInfoGraphService;
+        this.aiHealthDashboardService = aiHealthDashboardService;
     }
 
     /**
@@ -78,6 +84,7 @@ public class LoginService {
         model.addAttribute("period", period);
         model.addAttribute("preset", preset == null ? "30" : preset);
         model.addAttribute("maxDate", today);
+        aiHealthDashboardService.overview(seqUserId, model);
         List<HealthInfo> history = loginOverviewService.graph(seqUserId);
         UserHealthGoal goal = loginOverviewService.goal(seqUserId);
         model.addAttribute("today", today

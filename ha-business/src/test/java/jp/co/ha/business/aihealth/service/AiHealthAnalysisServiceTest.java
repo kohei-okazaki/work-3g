@@ -30,6 +30,7 @@ import jp.co.ha.business.aihealth.service.AiHealthPromptBuilder.Prepared;
 import jp.co.ha.business.aihealth.service.AiHealthSettlementService.Result;
 import jp.co.ha.business.aihealth.service.AiHealthUsageService.Authorization;
 import jp.co.ha.business.aihealth.service.AiHealthUsageService.Permission;
+import jp.co.ha.business.exception.AiHealthLimitException;
 import jp.co.ha.common.aws.BedrockResponse;
 import jp.co.ha.db.condition.AiHealthAttempt;
 import jp.co.ha.db.condition.AiHealthHistoryCondition;
@@ -126,6 +127,26 @@ public class AiHealthAnalysisServiceTest {
         when(analyses.recordFailure(eq(ATTEMPT), eq("PROCESSING"), anyString(), anyString(), eq(NOW), any())).thenReturn(1);
         when(analyses.succeed(eq(ATTEMPT), eq("PROCESSING"), anyString(), eq(NOW), eq(NOW.plusDays(90)))).thenReturn(1);
         when(analyses.findDetail(7, 81, false, NOW)).thenReturn(DETAIL);
+    }
+
+    /** 確認から日付が変わった場合と、停止・再同意した場合は集計前に拒否する。 */
+    @Test
+    void requiresConfirmedPeriodAndConsent() {
+        var end = NOW.toLocalDate();
+        assertEquals("PERIOD_CHANGED", analysisService.manual(7, 7, end.minusDays(1), 1).errorCode());
+        assertEquals("CONSENT_CHANGED", analysisService.manual(7, 7, end, 0).errorCode());
+        verifyNoInteractions(aggregationService, generationService, usageService);
+        assertEquals("SUCCESS", analysisService.manual(7, 7, end, 1).status());
+    }
+
+    /** ロールバック後も上限を区別し、予約拒否では送信しない。 */
+    @Test
+    void distinguishesDailyAndMonthlyLimits() {
+        when(usageService.reserve(eq(ATTEMPT), anyInt(), anyInt(), any()))
+                .thenThrow(new AiHealthLimitException(false), new AiHealthLimitException(true));
+        assertEquals("DAILY_LIMIT", analysisService.manual(7, 7).errorCode());
+        assertEquals("MONTHLY_BUDGET", analysisService.manual(7, 7).errorCode());
+        verify(generationService, never()).generate(any());
     }
 
     /** 本文検証後の8項目だけを保存し、精算と結果の関連を維持する。 */

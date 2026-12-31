@@ -46,6 +46,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.json.JsonMapper;
 
+import jp.co.ha.business.aihealth.dto.AiHealthAnalysisPeriod;
+import jp.co.ha.business.aihealth.service.AiHealthAggregationService;
+import jp.co.ha.business.aihealth.service.AiHealthAnalysisHistoryService;
+import jp.co.ha.business.aihealth.service.AiHealthAnalysisService;
+import jp.co.ha.business.aihealth.service.AiHealthConsentService;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.DashboardUserResponse;
 import jp.co.ha.business.api.healthinfoapp.response.BaseAppApiResponse.ResultType;
 import jp.co.ha.business.api.healthinfoapp.response.HealthInfoRegistApiResponse;
@@ -89,6 +94,18 @@ public class DashboardCsrfWebTest {
     /** 発行したキーを健康情報APIと同じ処理で照合する。 */
     @Autowired
     private HealthApiAccessService healthApiAccessService;
+    /** 送信要求が実行確認付きPOSTに限られることを検査する */
+    @MockitoBean
+    private AiHealthAnalysisService aiHealthAnalysisService;
+    /** スタブ履歴の入力照合に使う本人の統計 */
+    @Autowired
+    private AiHealthAggregationService aiHealthAggregationService;
+    /** 同意版と定期設定 */
+    @Autowired
+    private AiHealthConsentService aiHealthConsentService;
+    /** TOPの分析欄だけが障害になった場合を再現する */
+    @MockitoSpyBean
+    private AiHealthAnalysisHistoryService aiHealthAnalysisHistoryService;
     /** 専用DBでの発行結果と失効を確認する。 */
     @Autowired
     private JdbcTemplate jdbc;
@@ -1435,6 +1452,127 @@ public class DashboardCsrfWebTest {
     }
 
     /**
+     * 同意と実行をPOSTだけに限定し、改変した所有者、確認漏れ、二重送信を検査する。
+     *
+     * @throws Exception
+     *     画面操作に失敗した場合
+     */
+    @Test
+    @Transactional
+    void protectsAiHealthPosts() throws Exception {
+        login();
+        insertMealOwners();
+        rejectPosts("/ai-health/run");
+        rejectPosts("/ai-health/settings");
+        assertFalse(aiHealthConsentService.find(42).active());
+        var settings = aiPage("/ai-health/settings");
+        assertTrue(settings.select("input[name=agreed][checked]").isEmpty());
+        mvc.perform(post("/ai-health/settings").session(session).with(csrf()).param("operation", "agree")
+                .param("generation", "0").param("version", "v1")
+                .param("multiSubmitToken", settings.select("input[name=multiSubmitToken]").val()))
+                .andExpect(redirectedUrl("/ai-health/settings")).andExpect(flash().attributeExists("problem"));
+        assertFalse(aiHealthConsentService.find(42).active());
+        mvc.perform(post("/ai-health/settings").session(session).with(csrf()).param("operation", "agree")
+                .param("generation", "0").param("version", "v1").param("agreed", "true").param("seq_user_id", "43")
+                .param("multiSubmitToken", aiPage("/ai-health/settings").select("input[name=multiSubmitToken]").val()))
+                .andExpect(redirectedUrl("/ai-health/settings"));
+        assertTrue(aiHealthConsentService.find(42).active());
+        assertFalse(aiHealthConsentService.find(42).scheduled());
+        assertFalse(aiHealthConsentService.find(43).active());
+        var page = aiPage("/ai-health?days=30");
+        String end = page.select("input[name=end]").val();
+        mvc.perform(post("/ai-health/run").session(session).with(csrf()).param("days", "30").param("end", end)
+                .param("generation", "1").param("multiSubmitToken", page.select("input[name=multiSubmitToken]").val()))
+                .andExpect(redirectedUrl("/ai-health")).andExpect(flash().attributeExists("problem"));
+        verifyNoInteractions(aiHealthAnalysisService);
+        String token = aiPage("/ai-health?days=30").select("input[name=multiSubmitToken]").val();
+        when(aiHealthAnalysisService.manual(42, 30, LocalDate.parse(end), 1))
+                .thenReturn(new AiHealthAnalysisService.Outcome(87L, "PROCESSING", null, false, null));
+        var run = post("/ai-health/run").session(session).with(csrf()).param("days", "30").param("end", end)
+                .param("generation", "1").param("confirmed", "true").param("seq_user_id", "43")
+                .param("multiSubmitToken", token);
+        mvc.perform(run).andExpect(redirectedUrl("/ai-health/history/87"));
+        mvc.perform(run).andExpect(redirectedUrl("/ai-health/history")).andExpect(flash().attributeExists("problem"))
+                .andExpect(result -> assertInstanceOf(SystemException.class, result.getResolvedException()));
+        verify(aiHealthAnalysisService).manual(42, 30, LocalDate.parse(end), 1);
+        verifyNoMoreInteractions(aiHealthAnalysisService);
+    }
+
+    /**
+     * 架空の保存結果を使い、エスケープ、本人限定、検索とページ境界、撤回後の履歴を確認する。
+     *
+     * @throws Exception
+     *     画面操作に失敗した場合
+     */
+    @Test
+    @Transactional
+    void displaysOnlyOwnedAiReportsWithoutGenerating() throws Exception {
+        login();
+        insertMealOwners();
+        aiHealthConsentService.agree(42, "v1", 0);
+        var end = LocalDate.now();
+        jdbc.update("""
+                INSERT INTO HEALTH_INFO (SEQ_USER_ID, HEIGHT, WEIGHT, BMI, STANDARD_WEIGHT, HEALTH_INFO_REG_DATE,
+                    SEQ_BMI_RANGE_MT_ID, REG_DATE, UPDATE_DATE) VALUES (42, 170, 62, 21, 64, ?, 1, NOW(), NOW())
+                """, end.atStartOfDay());
+        var digest = aiHealthAggregationService.aggregate(42, AiHealthAnalysisPeriod.ending("WEEKLY", end))
+                .orElseThrow().inputDigest();
+        for (int id = 1; id <= 22; id++) {
+            jdbc.update("""
+                    INSERT INTO AI_HEALTH_ANALYSIS (ANALYSIS_ID, SEQ_USER_ID, PERIOD_TYPE, EXECUTION_TYPE,
+                        START_DATE, END_DATE, INPUT_DIGEST, MODEL_ID, ROUTE_ID, PROMPT_VERSION, STUB, CONSENT_GENERATION,
+                        SCHEDULE_GENERATION, STATUS, RESULT_JSON, STARTED_AT, COMPLETED_AT, EXPIRES_AT)
+                    VALUES (?, ?, 'WEEKLY', 'SCHEDULED', ?, ?, ?, 'fixture', 'local', ?, TRUE, 1, 1, 'SUCCESS',
+                        '{"summary":"<script>fixture</script>","bodyAnalysis":"<img src=x>","goalAnalysis":null,
+                        "exerciseAnalysis":null,"nutritionAnalysis":null,"recommendations":["<b>提案</b>"],
+                        "precautions":[],"insufficientData":["食事"]}', NOW(), NOW(), DATE_ADD(NOW(), INTERVAL 1 DAY))
+                    """, id, id == 22 ? 43 : 42, end.minusDays(6), end, digest, "fixture-" + id);
+        }
+        for (String path : new String[] { "/top", "/ai-health", "/ai-health/history", "/ai-health/history/21" }) {
+            var main = aiPage(path).select("main");
+            assertTrue(main.text().contains("<script>fixture</script>"), path);
+            assertTrue(main.select("script, img[src=x]").isEmpty(), path);
+            assertTrue(main.text().contains("サンプル"), path);
+        }
+        String filter = "/ai-health/history?type=WEEKLY&from=" + end + "&to=" + end;
+        var first = aiPage(filter);
+        assertEquals(20, first.select("#ai-history article").size());
+        String next = first.select("a[aria-label=次のページ]").attr("href");
+        assertEquals(filter + "&page=1", next);
+        assertEquals(1, aiPage(next).select("#ai-history article").size());
+        assertTrue(aiPage("/ai-health/history?type=MONTHLY").select("#ai-history article").isEmpty());
+        assertTrue(aiPage("/ai-health/history?to=" + end.minusDays(1)).select("#ai-history article").isEmpty());
+        assertTrue(aiPage("/ai-health/history?from=invalid").select("main [role=alert]").hasText());
+        var other = aiPage("/ai-health/history/22?seq_user_id=43").select("main");
+        assertEquals(aiPage("/ai-health/history/99").select("main").text(), other.text());
+        assertFalse(other.text().contains("fixture"));
+        aiHealthConsentService.stop(42, 1);
+        assertFalse(aiPage("/top").select("#ai-overview").text().contains("fixture"));
+        assertTrue(aiPage("/ai-health/history/21").select("#ai-result").text().contains("fixture"));
+        verifyNoInteractions(aiHealthAnalysisService);
+    }
+
+    /**
+     * 分析結果の取得障害はホームの既存機能や表示に影響させない。
+     *
+     * @throws Exception
+     *     画面操作に失敗した場合
+     */
+    @Test
+    @Transactional
+    void keepsTopAvailableOnAiFailure() throws Exception {
+        login();
+        insertMealOwners();
+        aiHealthConsentService.agree(42, "v1", 0);
+        doThrow(new DataAccessResourceFailureException("fixture-error")).when(aiHealthAnalysisHistoryService).latestReport(42, null);
+        var top = aiPage("/top");
+        assertTrue(top.select("#ai-overview").text().contains("取得できません"));
+        assertFalse(top.text().contains("fixture-error"));
+        assertEquals("今日の健康記録", top.select("h1").text());
+        verifyNoInteractions(aiHealthAnalysisService);
+    }
+
+    /**
      * 本人の画面に表示された値とグラフの元データを検証する。
      *
      * @param period
@@ -1451,7 +1589,21 @@ public class DashboardCsrfWebTest {
         return Jsoup.parse(result.getResponse().getContentAsString(StandardCharsets.UTF_8));
     }
 
-    /** 食事と目標の所有者を区別するため、認証本人と別の一般利用者を用意する。 */
+    /**
+     * 認証済みのGETを通常のテンプレートまで描画する。
+     *
+     * @param path
+     *     本人の画面パス
+     * @return 描画後のHTML
+     * @throws Exception
+     *     画面操作に失敗した場合
+     */
+    private org.jsoup.nodes.Document aiPage(String path) throws Exception {
+        var response = mvc.perform(get(path).session(session)).andExpect(status().isOk()).andReturn().getResponse();
+        return Jsoup.parse(response.getContentAsString(StandardCharsets.UTF_8));
+    }
+
+    /** 食事、目標、分析の所有者を区別するため、認証本人と別の一般利用者を用意する。 */
     private void insertMealOwners() {
         jdbc.update("""
                 INSERT INTO DASHBOARD_USER_INFO (SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, PASSWORD_EXPIRE,

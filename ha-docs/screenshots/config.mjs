@@ -118,6 +118,12 @@ export const dashboard = [
   screen("1.13.6", "input", "栄養摂取目標の設定画面", "/nutrition/goals", "nutrition", true, "#energyKcal"),
   screen("1.13.6", "input-error", "栄養摂取目標の入力エラー", "/nutrition/goals", "nutrition", true, "[aria-invalid=true]"),
   screen("1.13.6", "clear-confirm", "目標の全解除の確認", "/nutrition/goals", "nutrition", true, "text=今日からすべての目標を解除する"),
+  // 1.14
+  screen("1.14.1", "analysis", "AI健康分析", "/ai-health", "aiHealth", true, "#ai-result"),
+  screen("1.14.2", "history", "AI分析履歴", "/ai-health/history", "aiHealth", true, "#ai-history article"),
+  screen("1.14.3", "detail", "分析結果の詳細", "/ai-health/history/{id}", "aiHealth", true, "#ai-facts"),
+  screen("1.14.4", "consent", "AI利用前の説明と同意", "/ai-health/settings", "aiHealth", true, "input[name=agreed]"),
+  screen("1.14.4", "settings", "AI利用中の設定", "/ai-health/settings", "aiHealth", true, "#ai-schedule button"),
 ];
 
 export const rootfront = [

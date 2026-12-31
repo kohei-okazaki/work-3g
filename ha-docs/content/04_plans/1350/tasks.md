@@ -4,7 +4,7 @@
 
 ## 実装順と依存関係
 
-[設計 #1396](https://github.com/kohei-okazaki/work-3g/issues/1396) を基に、実装・試験・設計書更新が揃った担当分にチェックを付ける。#1397・#1398 の検証は通信部品と環境別の設定、#1399 は DB の移行と永続化、#1400 は両入口の集計と送信項目、#1401 は同意と回数・費用の判定、#1402 は許可後の単発生成と回答検証、#1403 は共通実行・履歴と退会・パージが対象。AC-01〜13 の機能全体は後続の実装と併せて検証する。
+[設計 #1396](https://github.com/kohei-okazaki/work-3g/issues/1396) を基に、実装・試験・設計書更新が揃った担当分にチェックを付ける。#1397・#1398 の検証は通信部品と環境別の設定、#1399 は DB の移行と永続化、#1400 は両入口の集計と送信項目、#1401 は同意と回数・費用の判定、#1402 は許可後の単発生成と回答検証、#1403 は共通実行・履歴と退会・パージ、#1404 は Dashboard の手動実行・結果表示・履歴・設定が対象。AC-01〜13 の機能全体は後続の実装と併せて検証する。
 
 - [x] #1396　親と後続11件、既存処理・設計・規約を照合。要件、基本設計、費用、担当範囲、検証計画を作成。
 - [x] [#1397 通信](https://github.com/kohei-okazaki/work-3g/issues/1397)　同期 Converse と接続管理、上限設定、例外分類と再送防止を実装。[検証記録](#通信部品の検証記録)
@@ -14,7 +14,7 @@
 - [x] [#1401 同意と利用制限](https://github.com/kohei-okazaki/work-3g/issues/1401)　[同意と利用制限](../../03_design/00_共通仕様/AI健康分析の同意と利用制限.md)の業務処理を実装。[検証記録](#同意と利用制限の検証記録)
 - [x] [#1402 生成と回答検証](https://github.com/kohei-okazaki/work-3g/issues/1402)　[送信準備と回答検証](../../03_design/00_共通仕様/AI健康分析の生成と回答検証.md)を実装。[検証記録](#生成と回答検証の検証記録)
 - [x] [#1403 実行と履歴](https://github.com/kohei-okazaki/work-3g/issues/1403)　[共通実行・本人照会・復旧と削除](../../03_design/00_共通仕様/AI健康分析の実行と履歴.md)を実装。[検証記録](#実行と履歴の検証記録)
-- [ ] [#1404 画面](https://github.com/kohei-okazaki/work-3g/issues/1404)　#1403 後。#1405 と並行可。
+- [x] [#1404 画面](https://github.com/kohei-okazaki/work-3g/issues/1404)　[TOP・手動実行・履歴・利用設定](../../03_design/機能一覧.md#ai健康分析の画面)を実装し、PC・スマートフォンの画像を更新。[検証記録](#dashboard-の検証記録)
 - [ ] [#1405 バッチ](https://github.com/kohei-okazaki/work-3g/issues/1405)　#1403 後。#1404 と入口別に検証する。
 - [ ] [#1406 AWS 構成](https://github.com/kohei-okazaki/work-3g/issues/1406)　#1398・#1404・#1405 後。設定名、Job 引数と終了コードを受け取る。
 - [ ] [#1407 総合検証](https://github.com/kohei-okazaki/work-3g/issues/1407)　#1396〜#1406 後。未実施を区別して親の完了可否を判定する。
@@ -40,7 +40,7 @@
 | --- | --- | --- |
 | #1402 AC-06・09 | ha-business の AiHealthPromptBuilder・AiHealthGenerationService・AiHealthResponseValidator、resources の版付き指示と出力定義、ha-common の通信契約。#1403 に検証済み DTO または理由と使用量を返す | トークン上限前後、許可項目、命令混入、HTML、欠落、型・件数、空・途中終了、捏造、診断、極端な提案を検査。入出力仕様とモデル変更手順を更新 |
 | #1403 AC-01・06〜08・10・11・13 | ha-business の AiHealthAnalysisService・確定用 Bean・履歴 Service、DashboardUserService と元記録変更経路、ha-db の分析 Mapper、ha-batch の DataPurgeTasklet。#1404・#1405 に実行と本人照会の窓口を提供 | 同一条件競合、入力変更・削除・撤回、期限切れ、送信後 DB 失敗、再起動、個別照会・ページ、退会とパージ。状態、復旧、退会・3.10 詳細設計を更新 |
-| #1404 AC-01・07・09・12 | ha-dashboard の login/service/LoginService、templates/login/top.html、aihealth の Controller・Service・Form・テンプレート、frontend、ha-business 照会、ha-docs/screenshots/config.mjs と dashboard.mjs | MockMvc、DashboardCsrfWebTest、DashboardPlaywrightIT で本人限定・二重送信・処理中・再表示・縮退・XSS を検査。TOP、分析、履歴、詳細、設定の PC・スマートフォンを撮影し差分・機密を確認。[手順](../../../README.md#画面キャプチャの自動取得)に従い画面別設計・画像と索引を更新 |
+| #1404 AC-01・07・09・12 | [TOP](../../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/login/service/LoginService.java)、[画面処理](../../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/aihealth/)、[画面部品](../../../../ha-dashboard/src/main/resources/templates/aihealth/)、[送信制御](../../../../ha-dashboard/frontend/components/forms.ts)、[本人照会と手動実行](../../../../ha-business/src/main/java/jp/co/ha/business/aihealth/service/) | [設定](../../../screenshots/config.mjs)と[シナリオ](../../../screenshots/dashboard.mjs)を更新。[画面設計](../../03_design/機能一覧.md#ai健康分析の画面)と[検証記録](#dashboard-の検証記録)を参照 |
 | #1405 AC-02・08・11 | ha-batch の AiHealthAnalysisConfig・引数 Validator・Step、docker/ai_health_analysis.sh、ha-business 対象抽出・実行、ha-db の対象検索。#1406 に period・scheduledTime・run.id と終了状態を渡す | 0人・複数人・上限、日跨ぎ、週月競合、手動競合、中断・新 run.id・部分失敗・全体停止、DB 接続と外部通信分離。Job 1本の詳細設計、シェル、README を更新 |
 | #1406 AC-08〜10・12・13 | ha-infra/terraform/01_applications の modules/iam.tf・locals.tf・ecs.tf・variables.tf、Scheduler・監視定義、environments/dev の変数と受渡し、関連 CI/CD。#1407 に権限・経路と費用前提を渡す | 隔離した terraform.sh で fmt・validate・TFLint・テスト、IaC 検査。国内 ARN、実行ロール分離、予定時刻、初期無効、ログ、通知、削除と再構築を検証。10・100人の定期と月100・1,000・10,000回の追加費用、AWS 構成と運用を更新 |
 | #1407 AC-01〜13 | 全対象、関連する ha-api・ha-root-api、ha-tools/scripts/verification、ha-docs、ARCHITECTURE.md。各担当の結果と未検証を親へ集約 | [総合シナリオ](plan.md#テストと確認方法)、性能・費用、セキュリティレビュー、回帰、静的解析、設計と実装の一致を確認。停止・復旧、モデル変更、撮影結果、トレーサビリティを最終更新 |
@@ -51,6 +51,29 @@
 - [ ] 変更時に code-change-verification を使用し、Maven ビルド、JUnit、起動、ArchUnit、Checkstyle、SpotBugs、Javadoc、カバレッジ、専用 MySQL、画面のビルド・E2E、Terraform と該当する脆弱性検査を実施する。#1407 は security-review も使う。
 - [ ] ログイン・ログアウト、利用者登録・変更、健康情報登録・一括取込・照会・グラフ、目標・運動・栄養、既存 REST API とバッチ、S3・SES・SQS・SSM、共通モジュールを使う全アプリを回帰確認する。
 - [ ] AWS への反映・削除と有料通信は明示許可のある後続検証に限定する。架空データでの日本語品質・安全性、応答時間、実使用量と料金、dev の実効権限・国内経路・ログ・通知を確認する。現時点では未測定。
+
+## Dashboard の検証記録
+
+[TOP](../../03_design/01_dashboard/設計書_1.0.ログイン機能.md) と [1.14.1〜4 の画面](../../03_design/機能一覧.md#ai健康分析の画面)を #1403 の共通処理に接続した。利用の同意、定期分析の有効化、手動実行を別の操作にした。実行時には確認した期間末日と同意世代を照合する。設定の保存までが #1404 の対象で、定期起動は #1405 で扱う。
+
+| 条件 | 確認箇所 |
+| --- | --- |
+| AC-01・07 | [MockMvc](../../../../ha-dashboard/src/test/java/jp/co/ha/dashboard/config/DashboardCsrfWebTest.java) で未確認の送信と二重送信を拒否し、本人の21件を20件と1件に分けて検索。ログイン・TOP・区分選択・一覧・詳細の照会で生成処理を呼ばないことと、停止後は TOP で非表示、履歴で参照可能なことを確認する。 |
+| AC-03〜07 | [Playwright](../../../../ha-dashboard/e2e/dashboard.spec.ts) で週間・月間、栄養の集計と PFC、再利用、再読込、長文の折り返し、ダークモードと設定変更を検査する。 |
+| AC-07・09・12 | CSRF、本人以外のID、スクリプトを含む架空の回答、TOP の照会失敗を検査。[画面用 Service](../../../../ha-dashboard/src/test/java/jp/co/ha/dashboard/aihealth/service/AiHealthDashboardServiceTest.java) で日次上限、月間予算、回答不正、通信失敗、未確定時の案内と生成停止中の操作を検証する。 |
+| AC-10・11 | [実行試験](../../../../ha-business/src/test/java/jp/co/ha/business/aihealth/service/AiHealthAnalysisServiceTest.java) と [専用 MySQL](../../../../ha-business/src/test/java/jp/co/ha/business/component/AiHealthUsageMySqlTest.java) で期間・同意世代の変更、上限別の判定と予約拒否を確認する。 |
+
+- Windows の Git Bash、Maven 3.10.3、Corretto 25.0.2+10 で `bash ha-tools/scripts/verification/java.sh --verbose --all` が終了コード0。ビルド成果物とブラウザー試験の競合を避け、ソースの一致を確認したコピーで実行した（`target/1404repo/target/verification/java.zsxf7s`）。実行 JDK は[検証版](../../../../ARCHITECTURE.md#技術スタック) 25.0.5.1+2 と異なる。
+- 全7モジュールの JUnit 1,539件（ArchUnit 25件を含む）が成功し、失敗・スキップ0件。フィールド名、メソッド順、コンストラクターの公開範囲を修正し、Checkstyle 0件、SpotBugs は既知99件のみ。JaCoCo は全モジュールで基準を満たし、行・分岐は ha-dashboard 97.49%・88.67%、ha-business 91.32%・94.32%。
+- Dashboard は型検査、ESLint、フロントの単体9件と Vite ビルドが成功。Chromium・Firefox・WebKit の PC・タブレット・スマートフォン各22件、計198件で失敗・スキップ0件（`ha-dashboard/target/playwright.xml`、`target/1404-e2e-verified.log`）。WebKit で食事の保存完了前に次画面へ進めたため、栄養管理で摂取量を確認した後に分析し、両画面の値を照合する手順にした。WebKit のスマートフォン幅で利用停止後の履歴表示を確認できないことがあり、TOP のグラフ描画、履歴への遷移、履歴件数を順に検証した。初回に失敗した登録フォーム試験は同じ検査のまま再実行で成功した。
+- 専用 MySQL `9.7.4.1-work3g.1` の結合試験は ha-db 32件、ha-business 20件が成功し、失敗・スキップ0件（`target/1404-integration-verify.log`）。回復メールの競合試験で一度、送信候補を取得できなかった。同一ソースで全件を再実行した際は再現せず、原因は未特定。
+- 架空の記録とスタブを使い PC・スマートフォンで24枚を撮影した。[撮影用の設定](../../../../ha-dashboard/src/test/java/jp/co/ha/dashboard/DashboardPlaywrightIT.java)で同意日時と分析日時を撮影当日の日本時間の正午にそろえ、画面変更を含む20枚（新規10枚、更新10枚）を設計書に反映した。同日中に同じ条件で再撮影し、20枚すべての一致を確認した。BMI・標準体重の説明は背景の日付のみの差分だったため4枚の原本を維持した。
+- Node.js 26.15.1・npm 12.2.3 で HA Docs の単体64件、静的生成261経路、生成物検査6件が成功した。開発・静的配信とも Chromium で12ページの直接表示、検索、再読込、20枚の画像と拡大・復帰を確認した。PC幅1440pxはライト、スマートフォン幅390pxはダークで検査した。配信画像の内容は原本と一致し、各 PNG は画像データと必須のヘッダー・終端だけを含む。生成時に CSS の非推奨設定、プラグイン処理時間、Nitro の外部依存解決に関する警告がある。
+- ブラウザー3種で実際の確認フォームと共通の送信制御を使い、処理中の操作抑止、45秒後の履歴案内と再送防止、履歴復帰後の操作再開を検証した（`target/1404-delay.log`）。
+- 変更した Java 19ファイルの Javadoc は終了コード0。テストの暗黙のコンストラクターに関する警告10件を確認した（`target/1404-javadoc.log`）。Dashboard の npm 監査は全重要度0件、終了コード0（`target/1404-audit.json`）。
+- [セッション設定試験](../../../../ha-dashboard/src/test/java/jp/co/ha/dashboard/config/DashboardConfigTest.java) が旧キーを参照していた。既存の設定と Spring Boot 4.2.1 の設定メタデータに合わせ、検査するキーを `server.request.header.forwarded.strategy` に修正した。3プロファイルすべてで期待値 `none` を維持した。
+
+実機での操作、AWS への反映、Bedrock 実通信と料金・推論品質の実測は行っていない。国内経路と実効権限を含む構成・実環境の検証は #1406・#1407 で扱う。
 
 ## 実行と履歴の検証記録
 

@@ -8,6 +8,8 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -18,8 +20,13 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -64,6 +71,7 @@ import jp.co.ha.db.entity.InquiryTypeMt;
  */
 @Tag("integration")
 @DashboardMySqlTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+@Import(DashboardPlaywrightIT.CaptureConfiguration.class)
 @MockitoBean(types = ApiLogComponent.class)
 public class DashboardPlaywrightIT {
 
@@ -247,5 +255,27 @@ public class DashboardPlaywrightIT {
             response.setResultType(ResultType.SUCCESS);
             return response;
         });
+    }
+
+    /**
+     * 設計書の撮影時に限り、AIの同意と分析の時刻を健康情報と同じ正午にそろえる。
+     *
+     * @version 1.0.0
+     */
+    @TestConfiguration(proxyBeanMethods = false)
+    @ConditionalOnProperty(name = "ha.docs.capture", havingValue = "dashboard")
+    public static class CaptureConfiguration {
+
+        /**
+         * 認証・セッション管理の時刻には影響を与えない。
+         *
+         * @return 撮影当日の日本時間の正午を返す業務時計
+         */
+        @Bean
+        @Primary
+        Clock captureClock() {
+            var zone = ZoneId.of("Asia/Tokyo");
+            return Clock.fixed(LocalDate.now(zone).atTime(12, 0).atZone(zone).toInstant(), zone);
+        }
     }
 }

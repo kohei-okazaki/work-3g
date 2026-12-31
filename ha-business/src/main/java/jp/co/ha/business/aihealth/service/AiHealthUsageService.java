@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import jp.co.ha.business.aihealth.service.AiHealthPromptBuilder.Prepared;
 import jp.co.ha.business.aihealth.service.AiHealthUsagePolicy.Quote;
 import jp.co.ha.business.db.crud.AiHealthLedgerService;
+import jp.co.ha.business.exception.AiHealthLimitException;
 import jp.co.ha.common.log.annotation.Ignore;
 import jp.co.ha.db.condition.AiHealthAttempt;
 import jp.co.ha.db.condition.AiHealthReservation;
@@ -226,12 +227,20 @@ public class AiHealthUsageService {
      * @param increase
      *     追加予約額。送信許可では計上済みのためゼロ
      * @return 未確定分を含めて予算内ならtrue
+     * @throws AiHealthLimitException
+     *     照合済みの当月予算を追加予約が超える場合
      */
     private boolean withinBudget(Quote quote, LocalDateTime now, BigDecimal increase) {
         var month = months.lock(now.toLocalDate().withDayOfMonth(1));
-        return month != null && month.reconciled() && month.priceVersion().equals(quote.price().version())
-                && month.spentUsd().add(month.reservedUsd()).add(increase)
-                        .compareTo(month.budgetUsd().min(quote.limits().monthlyBudgetUsd())) <= 0;
+        if (month == null || !month.reconciled() || !month.priceVersion().equals(quote.price().version())) {
+            return false;
+        }
+        boolean available = month.spentUsd().add(month.reservedUsd()).add(increase)
+                .compareTo(month.budgetUsd().min(quote.limits().monthlyBudgetUsd())) <= 0;
+        if (!available && increase.signum() > 0) {
+            throw new AiHealthLimitException(true);
+        }
+        return available;
     }
 
     /**

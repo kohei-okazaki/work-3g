@@ -1,6 +1,7 @@
 package jp.co.ha.business.aihealth.service;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import org.springframework.core.env.Environment;
@@ -16,6 +17,7 @@ import jp.co.ha.business.aihealth.service.AiHealthExecutionService.Decision;
 import jp.co.ha.business.aihealth.service.AiHealthExecutionService.ReservationRejected;
 import jp.co.ha.business.aihealth.service.AiHealthPromptBuilder.Prepared;
 import jp.co.ha.business.aihealth.service.AiHealthUsageService.Permission;
+import jp.co.ha.business.exception.AiHealthLimitException;
 import jp.co.ha.common.log.annotation.Ignore;
 import jp.co.ha.db.dto.AiHealthAnalysisResult;
 import jp.co.ha.db.entity.AiHealthAnalysis;
@@ -85,7 +87,25 @@ public class AiHealthAnalysisService {
      * @return 今回の結果または再利用・見送りの判定
      */
     public Outcome manual(long seqUserId, int days) {
-        return run(seqUserId, days, null);
+        return run(seqUserId, AiHealthAnalysisPeriod.manual(days, clock), null, null);
+    }
+
+    /**
+     * 本人が確認した対象期間と同意世代を受付時に再照合する。
+     *
+     * @param seqUserId
+     *     認証された本人のID
+     * @param days
+     *     週間は7、月間は30
+     * @param end
+     *     確認時の対象末日
+     * @param generation
+     *     確認時の同意世代
+     * @return 実行結果または再確認が必要な理由
+     */
+    public Outcome manual(long seqUserId, int days, LocalDate end, long generation) {
+        var period = AiHealthAnalysisPeriod.manual(days, clock);
+        return period.end().equals(end) ? run(seqUserId, period, null, generation) : Outcome.skipped("PERIOD_CHANGED");
     }
 
     /**
@@ -100,11 +120,12 @@ public class AiHealthAnalysisService {
      *     未対応の分析区分の場合
      */
     public Outcome scheduled(long seqUserId, AiHealthAnalysisJob job) {
-        return run(seqUserId, switch (job.periodType()) {
+        int days = switch (job.periodType()) {
         case "WEEKLY" -> 7;
         case "MONTHLY" -> 30;
         default -> throw new IllegalArgumentException("定期分析の区分が不正です");
-        }, job);
+        };
+        return run(seqUserId, AiHealthAnalysisPeriod.scheduled(days, job.baseDate(), clock), job, null);
     }
 
     /**
@@ -112,20 +133,23 @@ public class AiHealthAnalysisService {
      *
      * @param seqUserId
      *     認証または定期抽出で特定した本人のID
-     * @param days
-     *     週間は7、月間は30
+     * @param period
+     *     受付時に固定した分析期間
      * @param job
      *     所有権を持つ定期実行。手動の場合はnull
+     * @param generation
+     *     画面で確認した同意世代。画面を介さない場合はnull
      * @return 分析実行の結果
      */
-    private Outcome run(long seqUserId, int days, AiHealthAnalysisJob job) {
+    private Outcome run(long seqUserId, AiHealthAnalysisPeriod period, AiHealthAnalysisJob job, Long generation) {
         var consent = consentService.find(seqUserId);
         if (!consent.active() || job != null && !consent.scheduled()
                 || !"true".equalsIgnoreCase(environment.getProperty("aws.bedrock.enabled"))) {
             return Outcome.skipped("DISABLED");
         }
-        var period = job == null ? AiHealthAnalysisPeriod.manual(days, clock)
-                : AiHealthAnalysisPeriod.scheduled(days, job.baseDate(), clock);
+        if (generation != null && consent.consentGeneration() != generation) {
+            return Outcome.skipped("CONSENT_CHANGED");
+        }
         var data = aggregationService.aggregate(seqUserId, period);
         if (data.isEmpty()) {
             return Outcome.skipped("INSUFFICIENT_DATA");
@@ -137,7 +161,7 @@ public class AiHealthAnalysisService {
         var prompt = preparation.prompt();
         for (int booking = 0; booking < 2; booking++) {
             var now = LocalDateTime.now(clock);
-            var analysis = new AiHealthAnalysis(seqUserId, days == 7 ? "WEEKLY" : "MONTHLY",
+            var analysis = new AiHealthAnalysis(seqUserId, period.days() == 7 ? "WEEKLY" : "MONTHLY",
                     job == null ? "MANUAL" : "SCHEDULED", period.start(), period.end(), data.get().inputDigest(),
                     prompt.modelId(), environment.getRequiredProperty("aws.region"), prompt.version(), prompt.stub(),
                     consent.consentGeneration(), job == null ? null : consent.scheduleGeneration(), now,
@@ -146,8 +170,11 @@ public class AiHealthAnalysisService {
             Decision decision;
             try {
                 decision = executionService.accept(analysis, prompt, job);
-            } catch (ReservationRejected _) {
+            } catch (ReservationRejected rejected) {
                 // 枠不足等の予約拒否。受付を含む取引がロールバックしてから返す。
+                if (rejected.getCause() instanceof AiHealthLimitException limit) {
+                    return Outcome.skipped(limit.monthly() ? "MONTHLY_BUDGET" : "DAILY_LIMIT");
+                }
                 return Outcome.skipped("RESERVATION_REJECTED");
             }
             if (decision.outcome() != null) {

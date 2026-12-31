@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import jp.co.ha.business.exception.AiHealthLimitException;
 import jp.co.ha.db.condition.AiHealthAttempt;
 import jp.co.ha.db.condition.AiHealthReservation;
 import jp.co.ha.db.condition.AiHealthSettlement;
@@ -87,10 +88,10 @@ public class AiHealthLedgerService {
         LocalDate month = date.withDayOfMonth(1);
         requireOne(aiHealthAnalysisMonthMapper.reserve(month, reservation.priceVersion(), reservation.maxUsd()));
         aiHealthAnalysisDayMapper.ensure(date, month);
-        requireOne(aiHealthAnalysisDayMapper.reserve(date, dailyLimit));
+        reserveDaily(aiHealthAnalysisDayMapper.reserve(date, dailyLimit));
         if (reservation.baseDate() == null) {
             aiHealthAnalysisUserDayMapper.ensure(attempt.seqUserId(), date);
-            requireOne(aiHealthAnalysisUserDayMapper.reserve(attempt.seqUserId(), date, manualLimit));
+            reserveDaily(aiHealthAnalysisUserDayMapper.reserve(attempt.seqUserId(), date, manualLimit));
         }
         var slot = aiHealthAnalysisSlotMapper.lock(slotNo);
         if (slot == null) {
@@ -130,6 +131,21 @@ public class AiHealthLedgerService {
     public void release(AiHealthAttempt attempt, String outcome) {
         closeReservation(attempt, BigDecimal.ZERO, false);
         requireOne(aiHealthAnalysisUsageMapper.release(attempt, outcome));
+    }
+
+    /**
+     * 本人・全体の日次枠が満杯の場合だけ、翌日の再確認を案内できるようにする。
+     *
+     * @param count
+     *     枠の作成後に条件付きで予約できた行数
+     * @throws AiHealthLimitException
+     *     残り回数がない場合
+     */
+    private void reserveDaily(int count) {
+        if (count == 0) {
+            throw new AiHealthLimitException(false);
+        }
+        requireOne(count);
     }
 
     /**

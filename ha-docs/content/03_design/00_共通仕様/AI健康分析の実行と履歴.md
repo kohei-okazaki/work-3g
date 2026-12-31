@@ -2,16 +2,17 @@
 
 [機能一覧](../機能一覧.md#ai健康分析の計画) ・ [要件と受入条件](../../01_requirements/要件トレーサビリティ.md#ai健康分析) ・ [状態遷移](../../02_basic-design/07_common/AI健康分析.md#状態と復旧) ・ [永続化と排他](AI健康分析の永続化.md) ・ [料金照合](AI健康分析の同意と利用制限.md#精算と照合)
 
-手動実行と定期実行は [AiHealthAnalysisService](../../../../ha-business/src/main/java/jp/co/ha/business/aihealth/service/AiHealthAnalysisService.java) を共用する。履歴を読むだけなら [AiHealthAnalysisHistoryService](../../../../ha-business/src/main/java/jp/co/ha/business/aihealth/service/AiHealthAnalysisHistoryService.java) を使う。画面は #1404、定期の候補選定・Job・再開は #1405 が担当する。
+手動実行と定期実行は [AiHealthAnalysisService](../../../../ha-business/src/main/java/jp/co/ha/business/aihealth/service/AiHealthAnalysisService.java) を共用する。履歴を読むだけなら [AiHealthAnalysisHistoryService](../../../../ha-business/src/main/java/jp/co/ha/business/aihealth/service/AiHealthAnalysisHistoryService.java) を使う。#1404 で [Dashboard の各画面](../機能一覧.md#ai健康分析の画面)に接続した。定期の候補選定・Job・再開は #1405 が担当する。
 
 ## 呼出元との契約
 
 | 操作 | 指定する値 | 戻り値と条件 |
 | --- | --- | --- |
-| 手動 `manual` | ログインした本人の `seqUserId`、7または30 | 日本時間の当日まで。確認を伴う操作からのみ呼ぶ |
+| 手動 `manual` | ログインした本人の `seqUserId`、7または30、画面で確認した末日と同意世代 | 日本時間の当日まで。画面からは確認済みの POST でのみ呼ぶ。日付・同意世代が変わった場合は受付前に見送る |
 | 定期 `scheduled` | 抽出した本人のID、取得世代を含む定期進捗 | WEEKLY は7日、MONTHLY は30日。基準日の前日まで。予約時に所有権と起動上限を確認 |
 | TOP `latest` | 本人のID | 現行文面への同意がある場合の最新成功 |
 | 区分別 `latest` | 本人のID、WEEKLY または MONTHLY | 指定した区分の最新の本人履歴 |
+| 画面用 `latestReport`・`report` | 本人のIDと区分（TOP は未指定）、または本人のIDと分析ID | 元記録と保存時の識別値が一致したとき、照合に使った集計・保存済みの検証済み回答と表示用の履歴項目をまとめて返す |
 | 一覧 `history` | 本人のID、区分、対象終了日の下限・上限、0始まりのページ | 区分・両端は個別に省略可。両端を含み、完了日時と分析IDの降順で20件。件数と一覧は同じ時点で取得 |
 | 詳細 `detail`・状態 `state` | 本人のIDと分析ID | 別人、退会、異なるモード、無効化、保持期限到達は対象外。実行期限を超えた処理中・未確定は復旧まで状態を確認できる |
 
@@ -21,7 +22,7 @@
 
 1. 本人の有効性、同意、定期設定、生成有効を確認する。[集計](AI健康分析の集計.md)で直前の同日数も含めて入力識別値を作る。対象の健康情報がない場合や[要求準備](AI健康分析の生成と回答検証.md)の失敗は受付前に見送る。
 2. [実行管理](../../../../ha-business/src/main/java/jp/co/ha/business/aihealth/service/AiHealthExecutionService.java)で本人と同意をロックし、集計前の世代と照合する。本人・週月・両端の日付・入力識別値・モデル・推論経路・プロンプト版・スタブ区分が同じなら、有効な成功を再利用する。起動元は生成した試行の履歴に残す。PROCESSING と UNKNOWN は状態だけを返す。本人の別条件が処理中なら BUSY で見送る。
-3. 新規受付または再試行と[予約](AI健康分析の同意と利用制限.md)を一括で確定する。再試行では同じ分析IDの試行番号を進める。予約拒否は受付もロールバックする。スタブでは実通信の明細を作らない。
+3. 新規受付または再試行と[予約](AI健康分析の同意と利用制限.md)を一括で確定する。再試行では同じ分析IDの試行番号を進める。予約拒否は受付もロールバックする。日次の本人・全体の上限は `DAILY_LIMIT`、月間予算の超過は `MONTHLY_BUDGET`、その他の予約拒否は `RESERVATION_REJECTED` で画面に伝える。スタブでは実通信の明細を作らない。
 4. 別の取引で元記録・本人・同意世代・定期世代・設定・予約を再確認する。未送信の中止では予約を解放し SKIPPED にする。日替わり・単価変更による REBOOK は、対象期間を固定したまま新しい試行で一度だけ再判定する。
 5. 許可のコミット後にだけ、生成と検証を一度実行する。実行入口と生成は `Propagation.NEVER`。Controller 側や通常の JDBC Tasklet・チャンクで外側の業務取引を張った呼出しは拒否する。定期実行側も業務 DB の取引・接続を持たない境界から呼ぶ。
 6. 本人・試行のロックを取り直し、期限、同意と入力を再確認する。使用量に応じた精算と検証済み8項目の保存・状態更新は同じ取引で行う。初期構成に追加課金機能はない。撤回や失効後は本文を破棄し、使用量が分かれば精算する。検証不合格は FAILED、送信結果・料金不明は UNKNOWN。プロンプトや未検証回答を永続化しない。

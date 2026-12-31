@@ -3,6 +3,7 @@ export function guardSubmissions() {
   for (const form of document.forms) {
     if (form.method === 'dialog') continue
     const loading = form.querySelector<HTMLElement>('[data-loading]')
+    const delayed = form.querySelector<HTMLElement>('[data-delayed]')
     let locked: (HTMLButtonElement | HTMLInputElement)[] = []
     let timeout: number | undefined
 
@@ -12,6 +13,7 @@ export function guardSubmissions() {
       for (const button of locked) button.disabled = false
       locked = []
       if (loading) loading.hidden = true
+      if (delayed) delayed.hidden = true
     }
 
     window.addEventListener('pageshow', restore)
@@ -27,7 +29,13 @@ export function guardSubmissions() {
       )).filter(button => button.type === 'submit' || button.type === 'image')
       for (const button of locked) button.disabled = true
       if (loading) loading.hidden = false
-      timeout = window.setTimeout(restore, 10_000)
+      // 分析の待機中は再送を許可せず、長引いた場合は履歴の照会だけを案内する。
+      timeout = delayed
+        ? window.setTimeout(() => {
+            if (loading) loading.hidden = true
+            delayed.hidden = false
+          }, 45_000)
+        : window.setTimeout(restore, 10_000)
     })
   }
 }

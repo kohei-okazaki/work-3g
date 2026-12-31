@@ -1,0 +1,128 @@
+<html lang="ja" xmlns:th="http://www.thymeleaf">
+<body>
+  <div th:fragment="result" id="ai-result" class="grid min-w-0 gap-5"
+       th:with="data=${report.input},advice=${report.advice},body=${data.body},goals=${data.goals},food=${data.nutrition}">
+    <section class="ui-panel grid gap-4 border-t-4 border-t-brand" aria-label="AIによる分析">
+      <div th:replace="~{aihealth/common :: period(${report.item})}"></div>
+      <div class="rounded-2xl bg-mist p-4 sm:p-5">
+        <h2 class="ui-heading text-deep"><span data-lucide="heart-pulse"></span>AIによる総評</h2>
+        <p class="mt-2 text-lg leading-relaxed font-bold" th:text="${advice.summary}"></p>
+      </div>
+      <div class="grid gap-4 leading-relaxed sm:grid-cols-2">
+        <div th:replace="~{aihealth/report :: comment('体重・体組成', ${advice.bodyAnalysis})}"></div>
+        <div th:replace="~{aihealth/report :: comment('健康目標', ${advice.goalAnalysis})}"></div>
+        <div th:replace="~{aihealth/report :: comment('運動・筋力トレーニング', ${advice.exerciseAnalysis})}"></div>
+        <div th:replace="~{aihealth/report :: comment('食事・栄養', ${advice.nutritionAnalysis})}"></div>
+      </div>
+      <div class="grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
+        <div>
+          <h3 class="mb-1 font-bold text-deep">改善提案</h3>
+          <ul class="grid list-disc gap-1 pl-5"><li th:each="text : ${advice.recommendations}" th:text="${text}"></li></ul>
+        </div>
+        <div>
+          <h3 class="mb-1 font-bold">注意事項</h3>
+          <ul class="grid list-disc gap-1 pl-5"><li th:each="text : ${advice.precautions}" th:text="${text}"></li></ul>
+          <p th:if="${#lists.isEmpty(advice.precautions)}">追加の注意事項はありません。</p>
+        </div>
+      </div>
+      <p class="ui-note">データ不足の項目　
+        <span th:text="${#lists.isEmpty(advice.insufficientData) ? 'なし' : #strings.listJoin(advice.insufficientData, '、')}"></span>
+      </p>
+    </section>
+
+    <section class="ui-panel grid gap-5" aria-labelledby="facts-title" id="ai-facts">
+      <div>
+        <h2 class="ui-heading" id="facts-title"><span data-lucide="chart-no-axes-combined" class="text-brand"></span>実測値・アプリの集計</h2>
+        <p class="ui-note mt-1">分析に使った記録を表示しています。未記録や比較できない値は「—」で示します。</p>
+      </div>
+      <div class="grid gap-5 lg:grid-cols-2 lg:gap-8">
+        <div class="grid min-w-0 content-start gap-3">
+          <h3 class="font-bold" th:text="|健康情報　${data.coverage.health.days} / ${data.period} 日（${data.coverage.health.ratePct}%）|"></h3>
+          <p class="ui-note">最新日の測定値と期間内の増減です。増減は記録が2日以上ある項目で比較します。</p>
+          <dl class="divide-y divide-line">
+            <div th:replace="~{aihealth/report :: metric('体重', ${body.weightKg}, 'kg')}"></div>
+            <div th:replace="~{aihealth/report :: metric('BMI', ${body.bmi}, '')}"></div>
+            <div th:replace="~{aihealth/report :: metric('体脂肪率', ${body.bodyFatPct}, '%')}"></div>
+            <div th:replace="~{aihealth/report :: metric('筋肉量', ${body.muscleKg}, 'kg')}"></div>
+            <div th:replace="~{aihealth/report :: metric('腹囲', ${body.waistCm}, 'cm')}"></div>
+          </dl>
+          <h3 class="font-bold">健康目標の達成状況</h3>
+          <div th:switch="${data.coverage.goalTiming.name()}">
+            <p class="ui-note" th:case="'NOT_SET'">健康目標は未設定です。</p>
+            <p class="ui-note" th:case="'AFTER_PERIOD'">期間終了後に設定した目標は比較の対象外です。</p>
+            <p class="ui-note" th:case="'AFTER_MEASUREMENT'">最新の測定後に目標が設定されました。</p>
+          </div>
+          <dl th:if="${goals != null}" class="divide-y divide-line">
+            <div th:replace="~{aihealth/report :: goal('体重', ${goals.weightKg}, 'kg')}"></div>
+            <div th:replace="~{aihealth/report :: goal('体脂肪率', ${goals.bodyFatPct}, '%')}"></div>
+            <div th:replace="~{aihealth/report :: goal('筋肉量', ${goals.muscleKg}, 'kg')}"></div>
+            <div th:replace="~{aihealth/report :: goal('腹囲', ${goals.waistCm}, 'cm')}"></div>
+          </dl>
+          <a class="ui-inline justify-self-start" th:href="@{/accountsetting/input}">目標設定へ<span data-lucide="chevron-right"></span></a>
+        </div>
+        <div class="grid min-w-0 content-start gap-3">
+          <h3 class="font-bold" th:text="|運動・筋トレ　${data.coverage.exercise.days} / ${data.period} 日|"></h3>
+          <p class="ui-note" th:if="${data.exercise == null}">運動の記録がありません。</p>
+          <div th:if="${data.exercise != null}" th:with="work=${data.exercise.totals}" class="grid gap-1 tabular-nums">
+            <p th:text="|運動 ${work.sessions}回・${work.minutes}分|"></p>
+            <p th:text="|筋トレ ${work.strengthSessions}回・${work.sets}セット・計${work.repetitions}回|"></p>
+            <p th:if="${work.maxWeightKg != null}" th:text="|最大重量 ${work.maxWeightKg} kg|"></p>
+            <p th:if="${work.volumeKgReps != null}" th:text="|総負荷量 ${work.volumeKgReps} kg × 回|"></p>
+          </div>
+          <a class="ui-inline justify-self-start" th:href="@{/workouts}">運動履歴へ<span data-lucide="chevron-right"></span></a>
+          <h3 class="font-bold" th:text="|食事・栄養　${data.coverage.meals.days} / ${data.period} 日・${food.meals}食|"></h3>
+          <p th:if="${food.meals == 0}" class="ui-note">食事の記録がありません。</p>
+          <th:block th:if="${food.meals > 0}">
+            <p class="ui-note">記録した日の日平均です。摂取目標と比較できる場合は期間の達成率も示します。</p>
+            <dl class="divide-y divide-line">
+              <div th:replace="~{aihealth/report :: nutrient('摂取カロリー', ${food.energyKcal}, 'kcal')}"></div>
+              <div th:replace="~{aihealth/report :: nutrient('たんぱく質', ${food.proteinG}, 'g')}"></div>
+              <div th:replace="~{aihealth/report :: nutrient('脂質', ${food.fatG}, 'g')}"></div>
+              <div th:replace="~{aihealth/report :: nutrient('炭水化物', ${food.carbohydrateG}, 'g')}"></div>
+              <div th:replace="~{aihealth/report :: nutrient('食物繊維', ${food.fiberG}, 'g')}"></div>
+              <div th:replace="~{aihealth/report :: nutrient('食塩相当量', ${food.saltG}, 'g')}"></div>
+            </dl>
+          </th:block>
+          <div class="rounded-xl bg-mist p-4">
+            <h4 class="mb-1 font-bold">PFCバランス</h4>
+            <p class="ui-note">たんぱく質・脂質・炭水化物のエネルギー比率</p>
+            <p th:if="${food.pfc.reason == null}" class="mt-1 font-bold text-deep tabular-nums"
+               th:text="|P ${food.pfc.proteinPct}%　F ${food.pfc.fatPct}%　C ${food.pfc.carbohydratePct}%|"></p>
+            <p th:if="${food.pfc.reason != null}">記録不足または合計がゼロのため算出できません。</p>
+          </div>
+          <div class="flex flex-wrap gap-x-4">
+            <a class="ui-inline" th:href="@{/meals}">食事履歴へ<span data-lucide="chevron-right"></span></a>
+            <a class="ui-inline" th:href="@{/nutrition}">栄養管理へ<span data-lucide="chevron-right"></span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div th:fragment="comment(title, text)" class="min-w-0">
+    <h3 class="mb-1 font-bold text-deep" th:text="${title}"></h3>
+    <p th:text="${text ?: '分析に必要な記録が不足しています。'}"></p>
+  </div>
+
+  <div th:fragment="metric(title, value, unit)" class="flex flex-wrap justify-between gap-2 py-2">
+    <dt th:text="${title}"></dt>
+    <dd class="font-bold tabular-nums">
+      <span th:text="${value.latest == null} ? '—' : |${value.latest} ${unit}|"></span>
+      <span class="ui-note" th:text="${value.change == null} ? '（—）' : |（${value.change > 0 ? '+' : ''}${value.change}）|"></span>
+    </dd>
+  </div>
+
+  <div th:fragment="goal(title, value, unit)" th:if="${value != null}" class="flex flex-wrap justify-between gap-2 py-2">
+    <dt th:text="|${title} ${value.target} ${unit}|"></dt>
+    <dd class="font-bold" th:text="${value.achieved == null ? '判定できません' : (value.achieved ? '達成' : '未達成')}"></dd>
+  </div>
+
+  <div th:fragment="nutrient(title, value, unit)" class="flex flex-wrap justify-between gap-2 py-2">
+    <dt th:text="${title}"></dt>
+    <dd class="font-bold tabular-nums">
+      <span th:text="${value.average == null} ? '—' : |${value.average} ${unit}|"></span>
+      <span th:if="${value.target?.achievementPct != null}" class="ui-note" th:text="|（目標比 ${value.target.achievementPct}%）|"></span>
+    </dd>
+  </div>
+</body>
+</html>

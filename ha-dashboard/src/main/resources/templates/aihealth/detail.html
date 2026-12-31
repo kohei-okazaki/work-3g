@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>分析結果の詳細</title></head>
+<body>
+  <main>
+    <div class="grid min-w-0 gap-5">
+      <div th:replace="~{aihealth/common :: header('分析結果の詳細')}"></div>
+      <div th:if="${pending == true}">
+        <a class="ui-button ui-secondary" th:href="@{/ai-health/history/{id}(id=${analysisId})}">処理状態を確認</a>
+      </div>
+      <th:block th:if="${report != null}">
+        <div th:replace="~{aihealth/report :: result}"></div>
+      </th:block>
+      <p th:replace="~{aihealth/common :: disclaimer}"></p>
+    </div>
+  </main>
+</body>
+</html>

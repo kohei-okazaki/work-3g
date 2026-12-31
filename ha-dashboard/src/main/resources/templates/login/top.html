@@ -196,6 +196,7 @@
         </table>
       </section>
     </div>
+    <section th:replace="~{aihealth/common :: overview}"></section>
     <section th:if="${latest != null}" th:insert="~{login/analysis :: analysis}" id="analysis" class="ui-panel scroll-mt-24"></section>
     <a th:if="${latest == null}" class="ui-inline self-center" th:href="@{/healthinforeference/index}">過去の記録を見る</a>
   </main>

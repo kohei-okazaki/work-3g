@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>AI健康分析</title></head>
+<body>
+  <main>
+    <div class="grid min-w-0 gap-5">
+      <div th:replace="~{aihealth/common :: header('AI健康分析')}"></div>
+      <section class="ui-panel grid gap-5 lg:grid-cols-2 lg:gap-10" aria-labelledby="period-title">
+        <div class="grid content-start gap-3">
+          <h2 class="ui-heading" id="period-title"><span data-lucide="calendar" class="text-brand"></span>分析する期間</h2>
+          <nav aria-label="対象期間" class="grid grid-cols-2 gap-2">
+            <a class="ui-button px-2" th:href="@{/ai-health(days=7)}" th:attr="aria-current=${period.days() == 7} ? 'page'"
+               th:classappend="${period.days() == 7} ? 'ui-primary' : 'ui-secondary'">週間（7日）</a>
+            <a class="ui-button px-2" th:href="@{/ai-health(days=30)}" th:attr="aria-current=${period.days() == 30} ? 'page'"
+               th:classappend="${period.days() == 30} ? 'ui-primary' : 'ui-secondary'">月間（30日）</a>
+          </nav>
+          <p class="text-lg font-bold tabular-nums" th:text="|${period.start()} 〜 ${period.end()}|"></p>
+          <p class="ui-note" th:text="|日本時間の今日までを、直前の${period.days()}日間と比較します。|"></p>
+        </div>
+        <div class="grid content-center gap-3 rounded-2xl bg-mist p-4">
+          <p th:if="${!enabled}" class="font-bold">現在、新しい分析の受付を停止しています。保存済みの結果は履歴で確認できます。</p>
+          <p th:unless="${consent.active}">分析するには、AI利用設定で説明を読んで利用に同意してください。</p>
+          <form th:if="${enabled and consent.active}" class="grid gap-3" method="post" th:action="@{/ai-health/run}">
+            <input type="hidden" name="multiSubmitToken" th:value="${multiSubmitToken}">
+            <input type="hidden" name="days" th:value="${period.days()}">
+            <input type="hidden" name="end" th:value="${period.end()}">
+            <input type="hidden" name="generation" th:value="${consent.consentGeneration}">
+            <p class="ui-note" th:if="${sample}">サンプルを生成します。外部サービスには送信しません。</p>
+            <p class="ui-note" th:unless="${sample}">健康情報・目標・運動・食事の集計を Amazon Bedrock に送信します。同じ条件の結果があれば再利用します。</p>
+            <label class="flex min-h-11 cursor-pointer items-center gap-3 font-bold">
+              <input class="size-5 shrink-0 accent-brand" type="checkbox" name="confirmed" value="true" required>
+              この期間の記録を分析することを確認しました
+            </label>
+            <button type="submit" class="ui-button ui-primary"><span data-lucide="heart-pulse"></span>分析を実行</button>
+            <p data-loading hidden role="status">分析を処理中です。このままお待ちください。</p>
+            <p data-delayed hidden role="status">処理に時間がかかっています。再送せず、<a class="ui-link" th:href="@{/ai-health/history}">履歴を確認</a>してください。</p>
+          </form>
+          <a class="ui-inline justify-self-start" th:href="@{/healthinfo/input}">健康情報を登録<span data-lucide="chevron-right"></span></a>
+        </div>
+      </section>
+      <p class="ui-note" th:if="${report == null}">この区分には表示できる結果がありません。分析には期間内の健康情報が1日以上必要です。</p>
+      <th:block th:if="${report != null}">
+        <h2 class="ui-heading">この区分の最新結果</h2>
+        <div th:replace="~{aihealth/report :: result}"></div>
+      </th:block>
+      <p th:replace="~{aihealth/common :: disclaimer}"></p>
+    </div>
+  </main>
+</body>
+</html>

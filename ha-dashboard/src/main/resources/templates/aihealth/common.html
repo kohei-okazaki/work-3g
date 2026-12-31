@@ -1,0 +1,68 @@
+<html lang="ja" xmlns:th="http://www.thymeleaf">
+<body>
+  <div th:fragment="header(title)" class="grid gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h1 class="ui-title" th:text="${title}"></h1>
+      <nav aria-label="AI健康分析のメニュー" class="flex flex-wrap gap-1">
+        <a class="ui-nav" th:unless="${title == 'AI健康分析'}" th:href="@{/ai-health}">
+          <span data-lucide="heart-pulse"></span>AI健康分析
+        </a>
+        <a class="ui-nav" th:unless="${title == 'AI分析履歴'}" th:href="@{/ai-health/history}">
+          <span data-lucide="clock"></span>AI分析履歴
+        </a>
+        <a class="ui-nav" th:unless="${title == 'AI利用設定'}" th:href="@{/ai-health/settings}">
+          <span data-lucide="settings"></span>AI利用設定
+        </a>
+      </nav>
+    </div>
+    <th:block th:if="${notice != null}">
+      <div th:replace="~{layout/ui/components :: alert(${notice}, false)}"></div>
+    </th:block>
+    <th:block th:if="${problem != null}">
+      <div th:replace="~{layout/ui/components :: alert(${problem}, true)}"></div>
+    </th:block>
+  </div>
+
+  <p th:fragment="disclaimer" class="ui-note flex items-start gap-2">
+    <span data-lucide="info" class="shrink-0"></span>
+    <span>この分析結果はAIによって生成された参考情報です。記録の不足や誤りにより、内容が正確でない場合があります。
+      医学的な診断や治療を目的としたものではありません。体調に不安がある場合は医療機関にご相談ください。</span>
+  </p>
+
+  <div th:fragment="period(item)" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+    <span th:if="${item.stub}" class="rounded-lg border border-brand px-2 py-1 font-bold text-deep">サンプル</span>
+    <strong th:text="${item.periodType == 'WEEKLY' ? '週間' : '月間'}"></strong>
+    <span th:text="|${item.startDate} 〜 ${item.endDate}|"></span>
+    <span class="text-muted" th:text="${item.executionType == 'MANUAL' ? '手動' : '定期'}"></span>
+    <span class="text-muted" th:text="|分析日時 ${#temporals.format(item.completedAt, 'yyyy/MM/dd HH:mm')}|"></span>
+  </div>
+
+  <section th:fragment="overview" class="ui-panel grid gap-3" aria-labelledby="ai-title" id="ai-overview">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="ui-heading" id="ai-title"><span data-lucide="heart-pulse" class="text-brand"></span>AI健康分析</h2>
+      <div class="flex flex-wrap gap-x-4 text-sm">
+        <a class="ui-inline" th:href="@{/ai-health/history}">AI分析履歴<span data-lucide="chevron-right"></span></a>
+        <a class="ui-inline" th:href="@{/ai-health/settings}">AI利用設定<span data-lucide="settings"></span></a>
+      </div>
+    </div>
+    <p th:if="${aiUnavailable == true}" class="ui-note">分析結果を取得できませんでした。ほかの記録は引き続き確認できます。</p>
+    <th:block th:unless="${aiUnavailable == true}">
+      <p class="ui-note" th:unless="${aiActive == true}">AI利用設定で送信する情報を確認し、同意すると分析を始められます。</p>
+      <p class="ui-note" th:if="${aiActive == true and aiLatest == null}">まだ表示できる分析結果がありません。週間・月間を選んで分析できます。</p>
+      <th:block th:if="${aiLatest != null}">
+        <div th:replace="~{aihealth/common :: period(${aiLatest})}"></div>
+        <p class="font-bold" th:text="${aiLatest.summary}"></p>
+        <p th:unless="${#lists.isEmpty(aiProposals)}" class="rounded-xl bg-mist p-3">
+          <strong class="text-deep">次の一歩　</strong><span th:text="${aiProposals[0]}"></span>
+        </p>
+        <p th:replace="~{aihealth/common :: disclaimer}"></p>
+      </th:block>
+    </th:block>
+    <div class="flex flex-wrap items-center gap-3">
+      <a th:if="${aiLatest != null}" class="ui-button ui-primary"
+         th:href="@{/ai-health/history/{id}(id=${aiLatest.analysisId})}">最新の結果を見る</a>
+      <a class="ui-button ui-secondary" th:href="@{/ai-health}">週間・月間の分析へ</a>
+    </div>
+  </section>
+</body>
+</html>

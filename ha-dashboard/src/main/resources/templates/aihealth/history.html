@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/ui/page :: layout(~{::title}, ~{::main/content()}, ~{})}">
+<head><title>AI分析履歴</title></head>
+<body>
+  <main>
+    <div class="grid min-w-0 gap-5">
+      <div th:replace="~{aihealth/common :: header('AI分析履歴')}"></div>
+      <form class="ui-panel grid gap-3 md:flex md:flex-wrap md:items-end" method="get" th:action="@{/ai-health/history}">
+        <label class="grid min-w-0 flex-1 gap-1 text-sm font-bold">分析区分
+          <select class="ui-input font-normal" name="type">
+            <option value="">すべて</option>
+            <option value="WEEKLY" th:selected="${type == 'WEEKLY'}">週間</option>
+            <option value="MONTHLY" th:selected="${type == 'MONTHLY'}">月間</option>
+          </select>
+        </label>
+        <label class="grid min-w-0 flex-1 gap-1 text-sm font-bold">対象末日（開始）
+          <input class="ui-input font-normal" type="date" name="from" th:value="${from}" min="1001-01-01" max="9999-12-31">
+        </label>
+        <label class="grid min-w-0 flex-1 gap-1 text-sm font-bold">対象末日（終了）
+          <input class="ui-input font-normal" type="date" name="to" th:value="${to}" min="1001-01-01" max="9999-12-31">
+        </label>
+        <button type="submit" class="ui-button ui-primary">検索</button>
+        <a class="ui-button ui-secondary" th:href="@{/ai-health/history}">条件をクリア</a>
+      </form>
+      <section th:if="${items != null}" class="ui-panel grid gap-3" id="ai-history">
+        <h2 class="ui-heading"><span data-lucide="clock" class="text-brand"></span>保存済みの分析</h2>
+        <p th:if="${#lists.isEmpty(items)}">条件に一致する分析結果がありません。</p>
+        <article th:each="item : ${items}" class="grid min-w-0 gap-2 border-t border-line pt-4">
+          <div th:replace="~{aihealth/common :: period(${item})}"></div>
+          <div class="flex min-w-0 flex-wrap items-center justify-between gap-3">
+            <p class="min-w-0 flex-1 basis-64" th:text="${item.summary}"></p>
+            <a class="ui-button ui-secondary" th:href="@{/ai-health/history/{id}(id=${item.analysisId})}">
+              詳細を見る<span data-lucide="chevron-right"></span>
+            </a>
+          </div>
+        </article>
+        <th:block th:if="${paging.totalRecordNum > 0}">
+          <div th:replace="~{layout/ui/components :: paging}"></div>
+        </th:block>
+      </section>
+      <p th:replace="~{aihealth/common :: disclaimer}"></p>
+    </div>
+  </main>
+</body>
+</html>

@@ -71,7 +71,7 @@ public class DashboardConfigTest {
                 .run(context -> {
                     assertNull(context.getStartupFailure());
                     var env = context.getEnvironment();
-                    assertEquals("none", env.getRequiredProperty("server.forward-headers-strategy"));
+                    assertEquals("none", env.getRequiredProperty("server.request.header.forwarded.strategy"));
                     assertEquals("30m", env.getRequiredProperty("server.servlet.session.timeout"));
                     assertEquals("8h", env.getRequiredProperty("dashboard.session.absolute-timeout"));
                     assertEquals("cookie", env.getRequiredProperty("server.servlet.session.tracking-modes"));

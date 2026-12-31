@@ -11,6 +11,36 @@ import jp.co.ha.common.web.view.BreadcrumbView.Breadcrumb;
 public class DashboardBreadcrumbViewFactory {
 
     /**
+     * 分析を起点にし、過去の結果からは履歴一覧にも戻れるようにする。
+     *
+     * @param title
+     *     現在の下位画面名。分析画面ではnull
+     * @return AI健康分析のパンくず
+     */
+    public static BreadcrumbView getAiHealth(String title) {
+        var view = getTop(false);
+        var analysis = new Breadcrumb();
+        analysis.setViewName("AI健康分析");
+        analysis.setUrl("/ai-health");
+        analysis.setCurrent(title == null);
+        view.addBreadcrumb(analysis);
+        if ("分析結果の詳細".equals(title)) {
+            var history = new Breadcrumb();
+            history.setViewName("AI分析履歴");
+            history.setUrl("/ai-health/history");
+            history.setCurrent(false);
+            view.addBreadcrumb(history);
+        }
+        if (title != null) {
+            var current = new Breadcrumb();
+            current.setViewName(title);
+            current.setCurrent(true);
+            view.addBreadcrumb(current);
+        }
+        return view;
+    }
+
+    /**
      * 運動の各画面から履歴へ戻れる階層を作る。
      *
      * @param title

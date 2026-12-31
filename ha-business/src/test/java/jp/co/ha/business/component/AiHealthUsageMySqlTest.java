@@ -47,6 +47,7 @@ import jp.co.ha.business.aihealth.service.AiHealthUsageService.Authorization;
 import jp.co.ha.business.aihealth.service.AiHealthUsageService.Permission;
 import jp.co.ha.common.aws.BedrockClient;
 import jp.co.ha.common.aws.BedrockProperties;
+import jp.co.ha.business.exception.AiHealthLimitException;
 import jp.co.ha.common.aws.BedrockResponse;
 import jp.co.ha.db.condition.AiHealthAttempt;
 import jp.co.ha.db.entity.AiHealthAnalysis;
@@ -209,7 +210,7 @@ public class AiHealthUsageMySqlTest {
         assertEquals(100, days.find(day).usedCount());
         assertEquals(5, users.find(winner.seqUserId(), day).usedCount());
         assertEquals("DISCARDED", usage.find(winner).outcome());
-        assertThrows(IllegalStateException.class, () -> right.reserve(loser, 1, 1, null));
+        assertFalse(assertThrows(AiHealthLimitException.class, () -> right.reserve(loser, 1, 1, null)).monthly());
         // 全体に空きがある別の利用日でも手動だけに本人上限を適用する。
         when(clock.instant()).thenReturn(NOW.minusDays(1).atZone(TOKYO).toInstant());
         var nextDay = day.plusDays(1);
@@ -217,7 +218,7 @@ public class AiHealthUsageMySqlTest {
         users.ensure(loser.seqUserId(), nextDay);
         jdbc.update("UPDATE AI_HEALTH_ANALYSIS_USER_DAY SET USED_COUNT = 5 WHERE SEQ_USER_ID = ? AND USAGE_DATE = ?",
                 loser.seqUserId(), nextDay);
-        assertThrows(IllegalStateException.class, () -> left.reserve(loser, 1, 1, null));
+        assertFalse(assertThrows(AiHealthLimitException.class, () -> left.reserve(loser, 1, 1, null)).monthly());
         assertEquals(0, days.find(nextDay).reservedCount());
         assertEquals(0, months.lock(month).reservedUsd().signum());
         assertEquals(1, months.changePolicy(month, VERSION, VERSION, COST.add(MAX), true));
@@ -294,7 +295,7 @@ public class AiHealthUsageMySqlTest {
         assertThrows(IllegalStateException.class, () -> billing.release(a));
         assertEquals(MAX, months.lock(month).reservedUsd());
         when(clock.instant()).thenReturn(NOW.atZone(TOKYO).toInstant());
-        assertThrows(IllegalStateException.class, () -> service.reserve(b, 1, 1, null));
+        assertTrue(assertThrows(AiHealthLimitException.class, () -> service.reserve(b, 1, 1, null)).monthly());
         assertEquals(1, months.changePolicy(month, VERSION, VERSION, BigDecimal.ONE, true));
         long other = service.reserve(b, 1, 1, null);
         assertEquals(MAX.add(MAX), months.lock(month).reservedUsd());

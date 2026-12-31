@@ -24,6 +24,7 @@ import jp.co.ha.business.db.crud.UserHealthGoalSelectService;
 import jp.co.ha.business.healthinfo.service.HealthInfoCalcService;
 import jp.co.ha.business.login.service.LoginOverviewService;
 import jp.co.ha.common.db.SelectOption;
+import jp.co.ha.dashboard.aihealth.service.AiHealthDashboardService;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoGraphService;
 import jp.co.ha.dashboard.login.dto.RecentRecord;
 import jp.co.ha.dashboard.login.service.LoginService;
@@ -64,7 +65,7 @@ public class LoginControllerTest {
                                 instantiateClass(getResolvableConstructor(LoginOverviewService.class),
                                         healthInfoSearchService, goals, new HealthInfoCalcService(),
                                         mock(HealthInfoMapper.class)),
-                                new HealthInfoGraphService()));
+                                new HealthInfoGraphService(), mock(AiHealthDashboardService.class)));
     }
 
     /** 有効な登録がないときは未登録案内だけを表示し、目標との差分を計算しない。 */

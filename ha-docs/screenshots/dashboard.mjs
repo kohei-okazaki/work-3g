@@ -85,6 +85,8 @@ async function overview(context) {
   if (done()) return;
   // TOP の掲載例は体組成あり、一括登録・照会の掲載例は必須列だけの CSV を使う。
   await upload(context, [66, 65.6, 65.2, 65.5, 65, 64.8, 65.2, 64.9, 64.9, 64.5], [20, 31, 80]);
+  await agreeToAnalysis(page);
+  await analyze(page, 7);
   await page.goto("/top");
   await shot("1.0/top");
   for (const [key, label] of [["bmi", "BMI"], ["standard-weight", "標準体重"]]) {
@@ -97,6 +99,54 @@ async function overview(context) {
     await button(page, "ダークモード").click();
     await shot("1.0/dark");
   }
+}
+
+async function agreeToAnalysis(page) {
+  await page.goto("/ai-health/settings");
+  await page.locator("input[name=agreed]").check();
+  await button(page, "同意して利用を開始").click();
+  await link(page, "分析画面へ").waitFor();
+}
+
+async function analyze(page, days) {
+  await page.goto("/ai-health?days=" + days);
+  await page.locator("input[name=confirmed]").check();
+  await button(page, "分析を実行").click();
+  await page.locator("#ai-result").waitFor();
+}
+
+async function aiHealth(context) {
+  const { page, shot, done } = context;
+  await page.goto("/ai-health/settings");
+  await shot("1.14.4/consent");
+  if (done()) return;
+  await agreeToAnalysis(page);
+  await button(page, "定期分析を有効にする").click();
+  await button(page, "定期分析を無効にする").waitFor();
+  await page.reload();
+  await shot("1.14.4/settings");
+  if (done()) return;
+  await upload(context, [64.5], [20, 31, 80]);
+  await page.goto("/workouts/training");
+  const entry = page.locator("[data-entry]").first();
+  await entry.getByLabel("時間（分）").fill("20");
+  await entry.getByLabel("重量（kg）").fill("10");
+  await entry.getByLabel("回数").fill("8");
+  await button(page, "運動を記録する").click();
+  await link(page, "記録を編集").waitFor();
+  await page.goto("/nutrition");
+  await link(page, "食事を追加").click();
+  await addNoodles(page);
+  await analyze(page, 7);
+  await page.reload();
+  await shot("1.14.1/analysis");
+  if (done()) return;
+  await analyze(page, 30);
+  await link(page, "AI分析履歴").click();
+  await shot("1.14.2/history");
+  if (done()) return;
+  await link(page, "詳細を見る").first().click();
+  await shot("1.14.3/detail");
 }
 
 async function batch(context) {
@@ -249,6 +299,17 @@ async function meal({ page, shot, done }) {
   await shot("1.13.4/delete-confirm");
 }
 
+async function addNoodles(page) {
+  await button(page, "食品を検索して追加").click();
+  await page.getByRole("link", { name: /試験うどん.*ゆで/ }).click();
+  await page.getByLabel("可食部の重量（g）").fill("200");
+  await button(page, "換算する").click();
+  await button(page, "食事に追加").click();
+  await button(page, "食事内容を確認").click();
+  await button(page, "食事を保存").click();
+  await page.locator("#energy output").filter({ hasText: "190 kcal" }).waitFor();
+}
+
 async function nutrition({ page, shot, done, wants }) {
   await page.goto("/nutrition");
   await shot("1.13.5/empty");
@@ -269,13 +330,7 @@ async function nutrition({ page, shot, done, wants }) {
   await protein.fill("5");
   await button(page, "目標を保存").click();
   await link(page, "食事を追加").click();
-  await button(page, "食品を検索して追加").click();
-  await page.getByRole("link", { name: /試験うどん.*ゆで/ }).click();
-  await page.getByLabel("可食部の重量（g）").fill("200");
-  await button(page, "換算する").click();
-  await button(page, "食事に追加").click();
-  await button(page, "食事内容を確認").click();
-  await button(page, "食事を保存").click();
+  await addNoodles(page);
   // 登録直後の通知を含めず、記録のある日を開いた状態で撮影する。
   await page.goto("/nutrition");
   await page.locator("#energy").filter({ hasText: "-10 kcal" }).waitFor();
@@ -311,6 +366,7 @@ export const dashboard = {
   },
   recovery,
   overview: signedIn(overview),
+  aiHealth: signedIn(aiHealth),
   batch: signedIn(batch),
   settings: signedIn(settings),
   withdraw: signedIn(settings),
