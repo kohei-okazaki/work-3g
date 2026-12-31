@@ -16,6 +16,19 @@
     </constructor>
   </resultMap>
 
+  <resultMap id="ExecutionMap" type="jp.co.ha.db.dto.AiHealthExecution">
+    <constructor>
+      <arg column="PERIOD_TYPE" javaType="java.lang.String" />
+      <arg column="END_DATE" javaType="java.time.LocalDate" />
+      <arg column="CONSENT_GENERATION" javaType="_long" />
+      <arg column="SCHEDULE_GENERATION" javaType="java.lang.Long" />
+      <arg column="MODEL_ID" javaType="java.lang.String" />
+      <arg column="ROUTE_ID" javaType="java.lang.String" />
+      <arg column="STUB" javaType="_boolean" />
+      <arg column="EXPIRES_AT" javaType="java.time.LocalDateTime" />
+    </constructor>
+  </resultMap>
+
   <resultMap id="ResultMap" type="jp.co.ha.db.dto.AiHealthAnalysisResult">
     <constructor>
       <arg column="ANALYSIS_ID" javaType="_long" />
@@ -118,6 +131,27 @@
       AND ROUTE_ID = #{routeId}
       AND PROMPT_VERSION = #{promptVersion}
       AND STUB = #{stub}
+    FOR UPDATE
+  </select>
+
+  <select id="lockAttempt" resultMap="ExecutionMap" flushCache="true" useCache="false">
+    SELECT
+      PERIOD_TYPE,
+      END_DATE,
+      CONSENT_GENERATION,
+      SCHEDULE_GENERATION,
+      MODEL_ID,
+      ROUTE_ID,
+      STUB,
+      EXPIRES_AT
+    FROM
+      AI_HEALTH_ANALYSIS
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+      AND ANALYSIS_ID = #{analysisId}
+      AND ATTEMPT_NO = #{attemptNo}
+      AND STATUS = 'PROCESSING'
+      AND INVALIDATED_AT IS NULL
     FOR UPDATE
   </select>
 

@@ -66,7 +66,8 @@ public interface AiHealthAnalysisMonthMapper {
             @Param("maxUsd") BigDecimal maxUsd);
 
     /**
-     * 元の月の予約額を解放し、取消時はゼロ、精算時は実際の見積額を計上する。
+     * 元の月の予約額を解放し、取消時はゼロ、精算時は実際の見積額を計上する。<br>
+     * 実際の額が最大予約額を上回った場合は未照合に戻し、新規予約を止める。
      *
      * @param usageMonth
      *     利用月初日

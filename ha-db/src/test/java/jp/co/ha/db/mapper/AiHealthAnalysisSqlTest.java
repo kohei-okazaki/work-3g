@@ -24,6 +24,7 @@ import jp.co.ha.db.dto.AiHealthMeasurement;
 import jp.co.ha.db.dto.AnalysisMeal;
 import jp.co.ha.db.dto.WorkoutLine;
 import jp.co.ha.db.entity.AiHealthAnalysis;
+import jp.co.ha.db.entity.AiHealthAnalysisJob;
 
 /**
  * 分析用Mapperの実際のXMLからバインド値、検索条件、ロックと結果の対応を検証する。
@@ -60,12 +61,42 @@ public class AiHealthAnalysisSqlTest {
                         assertEquals("OFF", environment.getProperty("logging.level." + mapper.getName()));
                     }
                     for (var statement : List.of("HealthInfoMapper.findAnalysisMeasurements",
-                            "DashboardUserInfoMapper.findCurrentVersion", "UserHealthGoalMapper.findActiveBySeqUserId",
+                            "DashboardUserInfoMapper.findCurrentVersion", "DashboardUserInfoMapper.lockActiveSeqUserId",
+                            "UserHealthGoalMapper.findActiveBySeqUserId",
                             "WorkoutMapper.findLines", "MealMapper.findAnalysisMeals", "MealDetailMapper.countByDate",
                             "MealNutritionMapper.sumByDateAndStatus", "NutritionGoalMapper.findEffective")) {
                         assertEquals("OFF", environment.getProperty("logging.level.jp.co.ha.db.mapper." + statement));
                     }
                 });
+    }
+
+    /** 本人と実行世代をロックし、定期の取得世代・期限・上限を一つの更新で照合する。 */
+    @Test
+    void locksOnlyCurrentOwnerAndAttempt() {
+        config.addMapper(DashboardUserInfoMapper.class);
+        String owner = bindings(DashboardUserInfoMapper.class, "lockActiveSeqUserId", Map.of("seqUserId", 7L), 7L);
+        assertEquals("SELECT SEQ_USER_ID FROM DASHBOARD_USER_INFO WHERE SEQ_USER_ID = ? AND DELETE_FLAG = FALSE "
+                + "FOR UPDATE", owner);
+        String query = bindings(AiHealthAnalysisMapper.class, "lockAttempt", new AiHealthAttempt(7, 81, 3),
+                7L, 81L, 3);
+        assertTrue(query.endsWith("SEQ_USER_ID = ? AND ANALYSIS_ID = ? AND ATTEMPT_NO = ? "
+                + "AND STATUS = 'PROCESSING' AND INVALIDATED_AT IS NULL FOR UPDATE"));
+        var statement = config.getMappedStatement(AiHealthAnalysisMapper.class.getName() + ".lockAttempt");
+        assertTrue(statement.isFlushCacheRequired());
+        assertFalse(statement.isUseCache());
+        assertEquals(List.of("PERIOD_TYPE", "END_DATE", "CONSENT_GENERATION", "SCHEDULE_GENERATION",
+                "MODEL_ID", "ROUTE_ID", "STUB", "EXPIRES_AT"), statement.getResultMaps().getFirst()
+                        .getConstructorResultMappings().stream().map(arg -> arg.getColumn()).toList());
+        var job = new AiHealthAnalysisJob("WEEKLY", DAY, "run", 3, NOW.plusHours(1), 0, "RUNNING");
+        String claim = bindings(AiHealthAnalysisJobMapper.class, "claim",
+                Map.of("job", job, "now", NOW, "limit", 100), "WEEKLY", DAY, "run", 3L, NOW, 100);
+        assertTrue(claim.contains("PROCESSED_COUNT = PROCESSED_COUNT + 1"));
+        assertTrue(claim.endsWith("RUN_ID = ? AND GENERATION = ? AND STATUS = 'RUNNING' "
+                + "AND LEASE_UNTIL > ? AND PROCESSED_COUNT < ?"));
+        assertTrue(bindings(AiHealthAnalysisMonthMapper.class, "settle",
+                Map.of("usageMonth", DAY, "maxUsd", BigDecimal.ONE, "amount", BigDecimal.TEN),
+                BigDecimal.ONE, BigDecimal.TEN, BigDecimal.TEN, BigDecimal.ONE, DAY,
+                BigDecimal.ONE, BigDecimal.ONE, BigDecimal.TEN).contains("RECONCILED = IF(? > ?, FALSE, RECONCILED)"));
     }
 
     /** 本人の連続した2期間で同じ行から腹囲を取得し、翌日0時を含めない。 */

@@ -1,6 +1,10 @@
 package jp.co.ha.business.config;
 
+import java.time.Clock;
+import java.time.ZoneId;
+
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.FilterType;
@@ -28,6 +32,16 @@ import jp.co.ha.business.io.file.properties.HealthInfoProperties;
 }, excludeFilters = @ComponentScan.Filter(type = FilterType.REGEX,
         pattern = "jp[.]co[.]ha[.]business[.]recovery[.].*"))
 public class BusinessConfig implements WebMvcConfigurer {
+
+    /**
+     * 同意・利用日・料金適用時点を同じ日本時間で扱う。
+     *
+     * @return AI健康分析の業務時計
+     */
+    @Bean
+    Clock aiHealthClock() {
+        return Clock.system(ZoneId.of("Asia/Tokyo"));
+    }
 
     // メール用のFreeMarkerテンプレートの配置先は、各アプリケーションのapplication.ymlで設定する。
 }

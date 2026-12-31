@@ -77,7 +77,7 @@ public class MapperContractTest {
                 Set.of("find", "lock", "insert", "renew", "stop", "changeSchedule", "findScheduled",
                         "deleteWithdrawn"));
         assertStatements(AiHealthAnalysisMapper.class,
-                Set.of("insert", "lockDuplicate", "findState", "retry", "succeed", "recordFailure",
+                Set.of("insert", "lockDuplicate", "lockAttempt", "findState", "retry", "succeed", "recordFailure",
                         "findExpiredAttempts", "findLatest", "findDetail", "countHistory", "findHistory",
                         "invalidatePeriod", "eraseWithdrawn", "eraseExpired", "deleteExpired"));
         assertStatements(AiHealthAnalysisMonthMapper.class,
@@ -87,7 +87,7 @@ public class MapperContractTest {
         assertStatements(AiHealthAnalysisDayMapper.class,
                 Set.of("ensure", "find", "reserve", "settle", "deleteExpired"));
         assertStatements(AiHealthAnalysisJobMapper.class,
-                Set.of("insert", "lock", "resume", "saveProgress", "deleteExpired"));
+                Set.of("insert", "lock", "resume", "claim", "saveProgress", "deleteExpired"));
         assertStatements(AiHealthAnalysisSlotMapper.class,
                 Set.of("lock", "acquire", "release"));
         assertStatements(AiHealthAnalysisUsageMapper.class,
@@ -386,7 +386,7 @@ public class MapperContractTest {
                                 "findApiUsableById", "findActiveByMailAddress", "countActiveByMailAddress",
                                 "deleteExpired", "findActiveDetail", "findActiveDetails",
                                 "selectAnalysisTarget", "findByAddress", "findActiveDashboardUser",
-                                "lockActiveDashboardUser", "findLoginVersion", "findCurrentVersion",
+                                "lockActiveDashboardUser", "lockActiveSeqUserId", "findLoginVersion", "findCurrentVersion",
                                 "resetPassword")),
                 arguments(UserRecoveryTokenMapper.class, UserRecoveryToken.class,
                         "SEQ_USER_RECOVERY_TOKEN_ID", "seqUserRecoveryTokenId",

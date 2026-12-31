@@ -52,6 +52,7 @@
     SET
       RUN_ID = #{runId},
       GENERATION = GENERATION + 1,
+      PROCESSED_COUNT = 0,
       LEASE_UNTIL = #{leaseUntil},
       STATUS = 'RUNNING'
     WHERE
@@ -60,6 +61,21 @@
       AND GENERATION = #{generation}
       AND (LEASE_UNTIL IS NULL OR LEASE_UNTIL &lt;= #{now})
       AND #{leaseUntil} > #{now}
+  </update>
+
+  <update id="claim">
+    UPDATE
+      AI_HEALTH_ANALYSIS_JOB
+    SET
+      PROCESSED_COUNT = PROCESSED_COUNT + 1
+    WHERE
+      PERIOD_TYPE = #{job.periodType}
+      AND BASE_DATE = #{job.baseDate}
+      AND RUN_ID = #{job.runId}
+      AND GENERATION = #{job.generation}
+      AND STATUS = 'RUNNING'
+      AND LEASE_UNTIL > #{now}
+      AND PROCESSED_COUNT &lt; #{limit}
   </update>
 
   <update id="saveProgress">

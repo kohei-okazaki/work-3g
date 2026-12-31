@@ -42,7 +42,7 @@ public interface AiHealthAnalysisJobMapper {
     AiHealthAnalysisJob lock(@Param("periodType") String periodType, @Param("baseDate") LocalDate baseDate);
 
     /**
-     * 終了済みまたは期限切れの所有権を新世代に切り替える。
+     * 終了済みまたは期限切れの所有権を新世代に切り替え、今回の処理件数をゼロにする。
      *
      * @param periodType
      *     分析区分
@@ -61,6 +61,19 @@ public interface AiHealthAnalysisJobMapper {
     int resume(@Param("periodType") String periodType, @Param("baseDate") LocalDate baseDate,
             @Param("runId") String runId, @Param("generation") long generation, @Param("now") LocalDateTime now,
             @Param("leaseUntil") LocalDateTime leaseUntil);
+
+    /**
+     * 実行を所有する世代だけが今回の処理件数を上限まで一件ずつ確保する。
+     *
+     * @param job
+     *     定期実行のキーと取得世代
+     * @param now
+     *     判定日時
+     * @param limit
+     *     1起動の上限
+     * @return 処理件数
+     */
+    int claim(@Param("job") AiHealthAnalysisJob job, @Param("now") LocalDateTime now, @Param("limit") int limit);
 
     /**
      * 期限内の所有者だけが進捗を更新し、期限を延長または終了できる。

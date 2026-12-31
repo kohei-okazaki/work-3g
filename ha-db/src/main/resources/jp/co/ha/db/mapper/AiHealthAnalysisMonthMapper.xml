@@ -77,7 +77,8 @@
       AI_HEALTH_ANALYSIS_MONTH
     SET
       RESERVED_USD = RESERVED_USD - #{maxUsd},
-      SPENT_USD = SPENT_USD + #{amount}
+      SPENT_USD = SPENT_USD + #{amount},
+      RECONCILED = IF(#{amount} > #{maxUsd}, FALSE, RECONCILED)
     WHERE
       USAGE_MONTH = #{usageMonth}
       AND RESERVED_USD >= #{maxUsd}

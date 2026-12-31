@@ -5,6 +5,8 @@
 
 ## 実装とテストの入口
 
+[AI健康分析の同意と利用制限](../ha-docs/content/03_design/00_共通仕様/AI健康分析の同意と利用制限.md) は [同意](src/main/java/jp/co/ha/business/aihealth/service/AiHealthConsentService.java)、[利用枠の予約と送信許可](src/main/java/jp/co/ha/business/aihealth/service/AiHealthUsageService.java)、[精算と保留](src/main/java/jp/co/ha/business/aihealth/service/AiHealthSettlementService.java) に分けて扱う。[別タスクの競合試験](src/test/java/jp/co/ha/business/component/AiHealthUsageMySqlTest.java)
+
 [AI健康分析の集計](src/main/java/jp/co/ha/business/aihealth/service/AiHealthAggregationService.java) は直近7日・30日と前期間の本人の記録から送信用統計と内部の入力識別値を作る。[共通設計](../ha-docs/content/03_design/00_共通仕様/AI健康分析の集計.md) ・ [期間・集計の試験](src/test/java/jp/co/ha/business/aihealth/) ・ [食品の洗い替え試験](src/test/java/jp/co/ha/business/component/MealMySqlTest.java)
 
 [AI健康分析の利用枠](src/main/java/jp/co/ha/business/db/crud/AiHealthLedgerService.java) は受付・精算・取消の呼出元の取引に参加する。[専用MySQLの試験](src/test/java/jp/co/ha/business/component/AiHealthLedgerMySqlTest.java)で未送信と結果不明の区別、競合時のロールバック、退会時の削除順を検証する。[DBの契約と後続の担当範囲](../ha-docs/content/03_design/00_共通仕様/AI健康分析の永続化.md)

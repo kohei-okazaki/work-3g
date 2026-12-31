@@ -167,6 +167,15 @@ public interface DashboardUserInfoMapper {
     DashboardUserRecoveryInfo lockActiveDashboardUser(@Param("seqUserId") long seqUserId);
 
     /**
+     * 同意行がない初回登録も本人単位で直列化し、認証情報やアドレスを取得しない。
+     *
+     * @param seqUserId
+     *     一般利用者ID
+     * @return 有効な本人のID。該当なしはnull
+     */
+    Long lockActiveSeqUserId(@Param("seqUserId") long seqUserId);
+
+    /**
      * ログイン認証済みの保存値が現在も一致する場合に、最新の回復バージョンを取得する。
      *
      * @param seqUserId

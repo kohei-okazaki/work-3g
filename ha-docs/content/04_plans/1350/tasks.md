@@ -4,14 +4,14 @@
 
 ## 実装順と依存関係
 
-[設計 #1396](https://github.com/kohei-okazaki/work-3g/issues/1396) を基に、実装・試験・設計書更新が揃った担当分にチェックを付ける。#1397・#1398 の検証は通信部品と環境別の設定、#1399 は DB の移行と永続化、#1400 は両入口の集計と送信項目が対象。AC-01〜13 の機能全体は後続の実装と併せて検証する。
+[設計 #1396](https://github.com/kohei-okazaki/work-3g/issues/1396) を基に、実装・試験・設計書更新が揃った担当分にチェックを付ける。#1397・#1398 の検証は通信部品と環境別の設定、#1399 は DB の移行と永続化、#1400 は両入口の集計と送信項目、#1401 は同意と回数・費用の判定が対象。AC-01〜13 の機能全体は後続の実装と併せて検証する。
 
 - [x] #1396　親と後続11件、既存処理・設計・規約を照合。要件、基本設計、費用、担当範囲、検証計画を作成。
 - [x] [#1397 通信](https://github.com/kohei-okazaki/work-3g/issues/1397)　同期 Converse と接続管理、上限設定、例外分類と再送防止を実装。[検証記録](#通信部品の検証記録)
 - [x] [#1398 設定とスタブ](https://github.com/kohei-okazaki/work-3g/issues/1398)　Dashboard・Batch の3モード、環境別設定、スタブ、開発用の確認ツールと手順を実装。[検証記録](#設定とスタブの検証記録)
 - [x] [#1399 永続化](https://github.com/kohei-okazaki/work-3g/issues/1399)　[DB操作](../../03_design/00_共通仕様/AI健康分析の永続化.md) と移行を実装。[検証記録](#永続化の検証記録)
 - [x] [#1400 集計](https://github.com/kohei-okazaki/work-3g/issues/1400)　[共通集計](../../03_design/00_共通仕様/AI健康分析の集計.md)と送信 DTO を実装。[検証記録](#集計の検証記録)
-- [ ] [#1401 同意と利用制限](https://github.com/kohei-okazaki/work-3g/issues/1401)　#1399 後。#1398 と料金設定の境界を共有する。
+- [x] [#1401 同意と利用制限](https://github.com/kohei-okazaki/work-3g/issues/1401)　[同意と利用制限](../../03_design/00_共通仕様/AI健康分析の同意と利用制限.md)の業務処理を実装。[検証記録](#同意と利用制限の検証記録)
 - [ ] [#1402 生成と回答検証](https://github.com/kohei-okazaki/work-3g/issues/1402)　#1397・#1398・#1400・#1401 後。
 - [ ] [#1403 実行と履歴](https://github.com/kohei-okazaki/work-3g/issues/1403)　#1399・#1401・#1402 後。
 - [ ] [#1404 画面](https://github.com/kohei-okazaki/work-3g/issues/1404)　#1403 後。#1405 と並行可。
@@ -32,7 +32,7 @@
 | #1398 AC-06・10・12 | [BedrockConfig](../../../../ha-common/src/main/java/jp/co/ha/common/config/BedrockConfig.java)、[スタブ](../../../../ha-common/src/main/java/jp/co/ha/common/aws/impl/StubBedrockClient.java)、[共通](../../../../ha-common/src/main/resources/common.yml)・[local](../../../../ha-common/src/main/resources/common-local.yml)・[dev](../../../../ha-common/src/main/resources/common-dev.yml) の YAML、[Compose](../../../../ha-tools/docker/docker-compose.yml)、Dashboard・Batch の設定読込。#1401 と #1406 に[設定名・既定値](../../03_design/00_共通仕様/Bedrock通信.md#通信設定)を渡す | [設定試験](../../../../ha-common/src/test/java/jp/co/ha/common/aws/BedrockConfigurationTest.java)、[回答形式](../../../../ha-common/src/test/java/jp/co/ha/common/aws/impl/StubBedrockClientTest.java)、[異常応答](../../../../ha-common/src/test/java/jp/co/ha/common/aws/BedrockTransportTest.java)、[開発手順](../../../../ha-tools/bedrock/README.md) |
 | #1399 AC-01・10・11・13 | [V1.0.18](../../../../ha-db/src/main/resources/db/migration/V1.0.18__ai_health_analysis.sql)、[Entity・条件・結果型・Mapper](../../../../ha-db/src/main/java/jp/co/ha/db/)、[XML](../../../../ha-db/src/main/resources/jp/co/ha/db/mapper/)、[共有の利用枠更新](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/AiHealthLedgerService.java)。#1400〜#1403 に本人・試行と予約更新の契約を渡す | BoundSql、MapperContractTest、専用 MySQL の新規・既存移行、外部キー、一意制約、排他、件数とページ、削除順。ha-docs/db/DB.xlsx、ddl、データ管理と ER を更新 |
 | #1400 AC-02〜05・09 | ha-db の HealthInfoMapper・MealMapper・WorkoutMapper と XML、ha-business の aihealth 集計 Service・Calculator・送信 DTO、login・workout・food の共通計算、ha-common の SQL ログ設定。#1402 に集計だけ、#1403 に内部の入力識別値も渡す | 年月境界・閏日・同時刻・別所有者・削除・欠測・腹囲・増減、セット重複、日別目標、食数と明細、PFC、マスタ更新、TOP・既存 API 不変。集計の共通仕様を更新 |
-| #1401 AC-01・10・11・13 | ha-business の AiHealthConsentService・AiHealthUsageService、ha-common の設定、ha-db の同意・利用枠 Mapper。#1403 に最新判定、予約、送信許可、解放・保留・精算を提供 | 同意の世代競合、本人5回・全体100回の前後、料金改定、日替わりでの再予約、月越し、同時要求・二重精算、未課金と不明、スタブ。利用制限と料金管理手順を更新 |
+| #1401 AC-01・10・11・13 | ha-business の AiHealthConsentService・AiHealthUsageService・AiHealthUsagePolicy・AiHealthSettlementService、ha-common の設定、ha-db の所有者・実行・定期・利用枠 Mapper。#1403 に最新判定、予約、送信許可、解放・保留・精算を提供 | 同意の世代競合、本人5回・全体100回の前後、料金改定、日替わりでの再予約、月越し、同時要求・二重精算、未課金と不明、スタブ。利用制限と料金管理手順を更新 |
 
 ### 業務処理と入口
 
@@ -51,6 +51,24 @@
 - [ ] 変更時に code-change-verification を使用し、Maven ビルド、JUnit、起動、ArchUnit、Checkstyle、SpotBugs、Javadoc、カバレッジ、専用 MySQL、画面のビルド・E2E、Terraform と該当する脆弱性検査を実施する。#1407 は security-review も使う。
 - [ ] ログイン・ログアウト、利用者登録・変更、健康情報登録・一括取込・照会・グラフ、目標・運動・栄養、既存 REST API とバッチ、S3・SES・SQS・SSM、共通モジュールを使う全アプリを回帰確認する。
 - [ ] AWS への反映・削除と有料通信は明示許可のある後続検証に限定する。架空データでの日本語品質・安全性、応答時間、実使用量と料金、dev の実効権限・国内経路・ログ・通知を確認する。現時点では未測定。
+
+## 同意と利用制限の検証記録
+
+2026-12-31、#1401。[同意と利用制限](../../03_design/00_共通仕様/AI健康分析の同意と利用制限.md)を手動・定期で共用する。既存8表を利用し、スキーマ、ライブラリ、API の変更はない。
+
+| 条件 | 実装と試験 |
+| --- | --- |
+| AC-01 | [同意の試験](../../../../ha-business/src/test/java/jp/co/ha/business/aihealth/service/AiHealthConsentServiceTest.java)で未同意、旧版、再同意と定期の別世代を確認。停止・再同意後と定期の再有効化後に旧試行を取り消す。 |
+| AC-08・10 | [利用枠の試験](../../../../ha-business/src/test/java/jp/co/ha/business/aihealth/service/AiHealthUsageServiceTest.java)で本人・全体・定期、入力・出力の境界、上限一致、月の未照合・予算不足、設定停止を確認。[料金の試験](../../../../ha-business/src/test/java/jp/co/ha/business/aihealth/service/AiHealthUsagePolicyTest.java)で2モデルの試算、料金改定、重複期間、追加額と小数精度を検証。 |
+| AC-10・11・13 | [精算の試験](../../../../ha-business/src/test/java/jp/co/ha/business/aihealth/service/AiHealthSettlementServiceTest.java)で回答破棄、未課金、保留、最大額、スタブを分離。[専用 MySQL](../../../../ha-business/src/test/java/jp/co/ha/business/component/AiHealthUsageMySqlTest.java)で2タスクの同時同意・予約・送信許可・精算、本人5回／全体100回、定期の上限と世代、未送信の再予約、月越しの精算、超過後の受付停止を検証。 |
+
+- Windows の Git Bash で `bash ha-tools/scripts/verification/java.sh --all` を実行し、終了コード0。全7モジュールの JUnit 1,456件（ArchUnit 25件を含む）が成功、失敗・スキップ0件。Checkstyle 0件、SpotBugs は既知99件のみ。JaCoCo は全下限を満たし、行・分岐は ha-common 91.35%・87.20%、ha-db 99.23%・100%、ha-business 90.26%・95.00%。記録はローカルの `target/verification/java.U5ayIw`。実行 JDK は Corretto 25.0.2+10 で、[技術スタック](../../../../ARCHITECTURE.md#技術スタック)の検証版 25.0.5.1+2 とは異なる。
+- 初回の SpotBugs 指摘を受け、出力上限が未設定のときは数値変換前に受付を止めるよう修正し、試験を追加して再検証した。変更した Java 20ファイルの Javadoc 検査は終了コード0。テスト6クラスと BusinessConfig の暗黙のコンストラクターにコメントがない旨の警告7件。
+- 専用 MySQL `9.7.4.1-work3g.1` で `mvn -f ha-pom/pom.xml -pl :ha-business -am test -P local -Dgroups=integration -Dha.mysql.integration=true` を実行し、終了コード0。ha-db 32件、ha-business 19件が成功、失敗・スキップ0件。全体上限到達の試験と定期の試験で利用日を分け、各条件を独立して確認した。Flyway の検証済み上限は MySQL 9.4 で、9.7 の使用と既存の日付区切り文字に警告がある。記録は `target/1401-integration.log`。
+- HA Docs は単体64件、静的生成255経路、配信物の検査6件に成功。Chromium で公開記事10件を開き、本文検索から同意と利用制限への遷移、幅390pxでの再読み込みと横幅を確認した。
+- Dashboard の npm audit（npm 12.2.3）は終了コード0。Critical・High・Moderate・Low・Info・重要度不明は各0件。修正と例外対応は不要。記録は `target/1401-dashboard-audit.json`。
+
+通信、画面・定期 Job、退会時の呼び出し、通知、実際の請求照合は後続。#1401 は Bedrock を呼び出さない。
 
 ## 集計の検証記録
 

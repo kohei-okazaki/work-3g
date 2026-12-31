@@ -415,6 +415,17 @@
     FOR UPDATE
   </select>
 
+  <select id="lockActiveSeqUserId" resultType="long" flushCache="true" useCache="false">
+    SELECT
+      SEQ_USER_ID
+    FROM
+      DASHBOARD_USER_INFO
+    WHERE
+      SEQ_USER_ID = #{seqUserId}
+      AND DELETE_FLAG = FALSE
+    FOR UPDATE
+  </select>
+
   <select id="findLoginVersion" resultType="long">
     SELECT
       RECOVERY_VERSION

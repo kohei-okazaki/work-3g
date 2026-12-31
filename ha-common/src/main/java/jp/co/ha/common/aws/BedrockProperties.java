@@ -52,7 +52,7 @@ public record BedrockProperties(
      *
      * @return 送信に使用できる設定なら true
      */
-    boolean isValid() {
+    public boolean isValid() {
         int tokenLimit = switch (modelId) {
         case "amazon.nova-lite-v1:0" -> 10000;
         case "jp.amazon.nova-2-lite-v1:0" -> 64000;

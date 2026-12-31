@@ -4,7 +4,7 @@
 
 ## 利用範囲
 
-Dashboard の手動分析と Batch の定期分析で共用する [BedrockClient](../../../../ha-common/src/main/java/jp/co/ha/common/aws/BedrockClient.java) に #1397 で同期通信、#1398 でスタブと環境別の切り替えを実装した。アプリの起動だけでは推論しない。[ローカルの動作確認](../../../../ha-tools/bedrock/README.md)には専用ツールを使う。同意・費用枠は #1401、送信内容と回答の検証は #1402、送信許可・保存と重複制御は #1403 が担当する。
+Dashboard の手動分析と Batch の定期分析で共用する [BedrockClient](../../../../ha-common/src/main/java/jp/co/ha/common/aws/BedrockClient.java) に #1397 で同期通信、#1398 でスタブと環境別の切り替えを実装した。アプリの起動だけでは推論しない。[ローカルの動作確認](../../../../ha-tools/bedrock/README.md)には専用ツールを使う。[同意・費用枠と送信許可](AI健康分析の同意と利用制限.md)は #1401 で実装した。送信内容と回答の検証は #1402、各処理の呼び分け・保存と重複制御は #1403 が担当する。
 
 [親 POM](../../../../ha-pom/pom.xml) の AWS SDK v2 BOM で [ha-common](../../../../ha-common/pom.xml) の `bedrockruntime` を管理する。[AwsBedrockComponent](../../../../ha-common/src/main/java/jp/co/ha/common/aws/AwsBedrockComponent.java) が [Converse](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html) の SDK 型と例外を扱う。外部公開 API の追加はない。
 

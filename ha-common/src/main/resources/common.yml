@@ -7,6 +7,33 @@ spring:
 system:
   paging: 10
 
+ai-health:
+  consent-version: "v1"
+  usage:
+    manual-daily-limit: 5
+    daily-limit: 100
+    batch-limit: 100
+    max-input-tokens: 3000
+    monthly-budget-usd: 5
+    # #1396 の東京 Standard 試算。単価は百万トークン当たり。実通信には月次枠の照合も必要。
+    prices:
+      - model-id: "amazon.nova-lite-v1:0"
+        region: ap-northeast-1
+        version: "tokyo-20261229"
+        valid-from: "2026-12-30T01:40:34"
+        currency: USD
+        input-rate: 0.072
+        output-rate: 0.288
+        max-additional-usd: 0
+      - model-id: "jp.amazon.nova-2-lite-v1:0"
+        region: ap-northeast-1
+        version: "tokyo-20261229"
+        valid-from: "2026-12-30T01:40:34"
+        currency: USD
+        input-rate: 0.396
+        output-rate: 3.311
+        max-additional-usd: 0
+
 logging:
   level:
     # ルートのデバッグ出力を有効にしても、署名・通信本文・SDK の例外詳細を記録しない。
@@ -25,6 +52,7 @@ logging:
     # 集計元の本人ID・測定値・メモを含むSQLは、共有Mapper内の対象操作だけを抑止する。
     jp.co.ha.db.mapper.HealthInfoMapper.findAnalysisMeasurements: "OFF"
     jp.co.ha.db.mapper.DashboardUserInfoMapper.findCurrentVersion: "OFF"
+    jp.co.ha.db.mapper.DashboardUserInfoMapper.lockActiveSeqUserId: "OFF"
     jp.co.ha.db.mapper.UserHealthGoalMapper.findActiveBySeqUserId: "OFF"
     jp.co.ha.db.mapper.WorkoutMapper.findLines: "OFF"
     jp.co.ha.db.mapper.MealMapper.findAnalysisMeals: "OFF"

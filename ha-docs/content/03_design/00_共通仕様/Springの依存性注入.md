@@ -15,7 +15,7 @@
 
 各 Web アプリの業務 Controller には、同じ機能パッケージで末尾の `Controller` を `Service` に置き換えた `@Service` 付き具象クラスをコンストラクタから注入する。たとえば `HealthInfoRegistController` は画面用の `HealthInfoRegistService` を、`HealthInfoRegistApiController` は API 用の `HealthInfoRegistApiService` を呼ぶ。各 Service が画面や API の型を変換する。`ha-api` の各業務 API Service は、対応する Controller と同じ要求型・応答型で [BaseAppApiService](../../../../ha-api/src/main/java/jp/co/ha/api/common/BaseAppApiService.java) を実装する。`checkRequest(request)` で利用権限を確認し、`execute(request, response)` で処理結果を応答に設定する。汎用 CSV 入出力と Excel 出力は共通層の契約を維持し、Dashboard の用途別実装を修飾子で選択する。注入先のフィールド名は [Service・Component の命名規則](../../../verification.md) に従う。業務判断、所有者の照合、複数の書き込み順序は `ha-business` の機能用 Service が担当する。外部サービスへのリクエスト型は通信契約として共有する。
 
-- [BusinessConfig](../../../../ha-business/src/main/java/jp/co/ha/business/config/BusinessConfig.java) は機能別の `service` と `db.crud`、共通の健康指標計算を検出する。回復機能は専用の設定を必要とするため、[DashboardConfig](../../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/config/DashboardConfig.java) で実装を明示的に登録する。
+- [BusinessConfig](../../../../ha-business/src/main/java/jp/co/ha/business/config/BusinessConfig.java) は機能別の `service` と `db.crud`、共通の健康指標計算を検出する。AI健康分析には日本時間の `Clock` を提供する。回復機能は専用の設定を必要とするため、[DashboardConfig](../../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/config/DashboardConfig.java) で実装を明示的に登録する。
 - 利用者とその設定、管理者と権限明細はそれぞれ機能用 Service から [UserWriteTransaction](../../../../ha-business/src/main/java/jp/co/ha/business/component/UserWriteTransaction.java) を使い、途中の失敗で一括してロールバックする。回復処理と通知キューは個別のトランザクション、ロック、分離レベルを維持する。
 - 共有 CRUD は操作別のメソッドに読取専用・更新・ロールバックの指定を残す。業務側のトランザクションから呼ぶときは既存の境界に参加する。Mapper と日時設定の AOP は従来の登録先を使う。Batch のチャンクは Step が管理する。
 - ファイル保存、HTTP、メールなどは DB のロールバック対象に含まれない。お知らせ削除は論理削除、本文削除、通知の順とし、問い合わせ登録は本文保存、管理行作成、通知の順とする。
@@ -58,6 +58,7 @@ Spring BootはJDBC URLからドライバを自動判定する。共通YAMLの `s
 | `CommonConfig` | `AwsProperties` | `aws.*` |
 | [`BedrockConfig` 経由の `AwsBedrockComponent`](Bedrock通信.md#登録と接続) | `BedrockProperties` | Dashboard と Batch の `aws.bedrock.*`。実通信を選び、登録前のバインドと範囲検査を通ったときだけ登録する |
 | `BusinessConfig` | `HealthInfoProperties` | `reference.file.path`、`healthinfo.*`、`root.api.url` |
+| [AI健康分析の利用条件](AI健康分析の同意と利用制限.md) | `AiHealthUsageProperties` | 新規生成の判定時だけ `ai-health.usage.*` を取得する。同意の `ai-health.consent-version` は別に読み込む |
 | `RootConfig` | `ApplicationProperties` | `front.url`、`front.<画面>.page` |
 
 各構成クラスが `@EnableConfigurationProperties` で設定Beanを登録し、既存キーからrecordへ直接バインドする。複数のキー階層にまたがる健康情報設定は、`@Name` で完全なキーを指定する。整数や真偽値はボックス型と `@NotNull` を組み合わせ、必須値の欠落を起動時に検出する。`system.env` は列挙型に変換し、未定義の環境名も起動時に検出する。`aws.region` はSpringの型変換を介してAWS SDKの `Region.of(String)` で解決する。

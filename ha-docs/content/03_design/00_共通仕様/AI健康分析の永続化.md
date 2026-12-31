@@ -2,7 +2,7 @@
 
 [要件と受入条件](../../01_requirements/要件トレーサビリティ.md#ai健康分析) ・ [状態と復旧](../../02_basic-design/07_common/AI健康分析.md#状態と復旧) ・ [ER図](../../02_basic-design/08_database/データ管理.md#ai健康分析のer図) ・ [DB定義書](../../../db/DB.xlsx)
 
-Dashboard の手動分析と Batch の定期分析が共用する [8表](../../../../ha-db/src/main/resources/db/migration/V1.0.18__ai_health_analysis.sql)、[Mapper](../../../../ha-db/src/main/java/jp/co/ha/db/mapper/)、[SQL](../../../../ha-db/src/main/resources/jp/co/ha/db/mapper/) と [利用枠の更新処理](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/AiHealthLedgerService.java) が #1399 の実装範囲。移行だけで分析や送信は始まらない。料金・同意の業務判定は #1401、回答検証は #1402、各取引を呼び分ける処理と退会・パージへの接続は #1403 が担当する。
+Dashboard の手動分析と Batch の定期分析が共用する [8表](../../../../ha-db/src/main/resources/db/migration/V1.0.18__ai_health_analysis.sql)、[Mapper](../../../../ha-db/src/main/java/jp/co/ha/db/mapper/)、[SQL](../../../../ha-db/src/main/resources/jp/co/ha/db/mapper/) と [利用枠の更新処理](../../../../ha-business/src/main/java/jp/co/ha/business/db/crud/AiHealthLedgerService.java) が #1399 の実装範囲。移行だけで分析や送信は始まらない。[料金・同意の業務判定](AI健康分析の同意と利用制限.md)は #1401 で実装した。回答検証は #1402、各取引を呼び分ける処理と退会・パージへの接続は #1403 が担当する。
 
 ## 受付と重複の判定
 
@@ -11,7 +11,7 @@ Dashboard の手動分析と Batch の定期分析が共用する [8表](../../.
 3. 初回は `insert` が分析IDを返す。業務キーの一意制約と、本人ごとに PROCESSING を1件に限定する一意索引で競合を検知する。競合時は取引全体を取り消して最新状態を再取得する。
 4. 有効な SUCCESS は再利用し、PROCESSING と UNKNOWN は再送しない。再実行を許可した FAILED・SKIPPED、無効化または期限到達後の SUCCESS だけ、`retry` で試行番号を進める。旧試行に未精算の予約があれば更新できない。更新は本人・分析ID・試行番号・元状態を照合し、旧応答で新しい試行を書き換えない。
 
-定期候補は `findScheduled` で本人の有効性・文面・同意・定期有効と、対象期間の未削除の健康記録を確認する。開始日時を含み終了日時を含まない。区分別の最終定期開始日時が古い順（未処理を先頭）、同順位は本人ID順で上限件数を取る。候補の固定と再開は #1405 が担当する。[定期実行](../../../db/ddl/AI_HEALTH_ANALYSIS_JOB.sql)は週月と基準日で一意。期限内の進捗更新には実行IDと取得世代も必要となる。
+定期候補は `findScheduled` で本人の有効性・文面・同意・定期有効と、対象期間の未削除の健康記録を確認する。開始日時を含み終了日時を含まない。区分別の最終定期開始日時が古い順（未処理を先頭）、同順位は本人ID順で上限件数を取る。候補の固定と再開は #1405 が担当する。[定期実行](../../../db/ddl/AI_HEALTH_ANALYSIS_JOB.sql)は週月と基準日で一意。期限内の進捗更新には実行IDと取得世代も必要となる。`claim` が起動当たりの処理件数を上限まで確保し、`resume` で新しい世代に切り替えると今回の件数をゼロにする。
 
 ## 予約と精算の取引
 

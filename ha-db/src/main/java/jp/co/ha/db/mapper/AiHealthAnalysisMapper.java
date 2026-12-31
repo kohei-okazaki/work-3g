@@ -10,6 +10,7 @@ import jp.co.ha.db.condition.AiHealthAttempt;
 import jp.co.ha.db.condition.AiHealthHistoryCondition;
 import jp.co.ha.db.dto.AiHealthAnalysisResult;
 import jp.co.ha.db.dto.AiHealthAnalysisState;
+import jp.co.ha.db.dto.AiHealthExecution;
 import jp.co.ha.db.dto.AiHealthHistoryItem;
 import jp.co.ha.db.entity.AiHealthAnalysis;
 
@@ -37,6 +38,15 @@ public interface AiHealthAnalysisMapper {
      * @return 該当行。該当なしはnull
      */
     AiHealthAnalysisState lockDuplicate(AiHealthAnalysis analysis);
+
+    /**
+     * 本人・同意のロック後に現行試行の実行条件を取り直す。
+     *
+     * @param attempt
+     *     本人と試行
+     * @return 処理中の試行。世代違い・失効・処理終了時はnull
+     */
+    AiHealthExecution lockAttempt(AiHealthAttempt attempt);
 
     /**
      * 本人の最新の実行状態を取得する。
