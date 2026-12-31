@@ -76,6 +76,17 @@ public interface AiHealthAnalysisJobMapper {
     int claim(@Param("job") AiHealthAnalysisJob job, @Param("now") LocalDateTime now, @Param("limit") int limit);
 
     /**
+     * 日替わり等で未送信の予約を取り直すとき、同じ実行の処理枠だけを戻す。
+     *
+     * @param job
+     *     定期実行のキーと取得世代
+     * @param now
+     *     判定日時
+     * @return 更新件数
+     */
+    int releaseClaim(@Param("job") AiHealthAnalysisJob job, @Param("now") LocalDateTime now);
+
+    /**
      * 期限内の所有者だけが進捗を更新し、期限を延長または終了できる。
      *
      * @param job

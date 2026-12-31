@@ -132,6 +132,11 @@ public class AiHealthAnalysisSqlTest {
         assertTrue(claim.contains("PROCESSED_COUNT = PROCESSED_COUNT + 1"));
         assertTrue(claim.endsWith("RUN_ID = ? AND GENERATION = ? AND STATUS = 'RUNNING' "
                 + "AND LEASE_UNTIL > ? AND PROCESSED_COUNT < ?"));
+        var release = bindings(AiHealthAnalysisJobMapper.class, "releaseClaim", Map.of("job", job, "now", NOW),
+                "WEEKLY", DAY, "run", 3L, NOW);
+        assertTrue(release.contains("PROCESSED_COUNT = PROCESSED_COUNT - 1"));
+        assertTrue(release.endsWith("RUN_ID = ? AND GENERATION = ? AND STATUS = 'RUNNING' "
+                + "AND LEASE_UNTIL > ? AND PROCESSED_COUNT > 0"));
         assertTrue(bindings(AiHealthAnalysisMonthMapper.class, "settle",
                 Map.of("usageMonth", DAY, "maxUsd", BigDecimal.ONE, "amount", BigDecimal.TEN),
                 BigDecimal.ONE, BigDecimal.TEN, BigDecimal.TEN, BigDecimal.ONE, DAY,
@@ -268,6 +273,20 @@ public class AiHealthAnalysisSqlTest {
         assertFalse(attempt.toString().contains("81"));
         assertFalse(reserve.toString().contains("v1"));
         assertFalse(settlement.toString().contains("REJECTED"));
+    }
+
+    /** 期間内の未削除記録がある本人に限り、上限適用前の母数と安定順の候補を一度に取得する。 */
+    @Test
+    void boundsScheduledCandidates() {
+        var until = NOW.plusDays(7);
+        var sql = bindings(AiHealthAnalysisConsentMapper.class, "findScheduled",
+                Map.of("consentVersion", "v1", "from", NOW, "until", until, "periodType", "WEEKLY", "limit", 2),
+                "v1", NOW, until, "WEEKLY", until, "WEEKLY", 2);
+        assertTrue(sql.contains("COUNT(*) OVER () AS TOTAL_COUNT"));
+        assertTrue(sql.contains("U.DELETE_FLAG = FALSE"));
+        assertTrue(sql.contains("C.CONSENTED = TRUE AND C.CONSENT_VERSION = ? AND C.SCHEDULED = TRUE"));
+        assertTrue(sql.contains("H.DELETE_FLAG = FALSE AND H.HEALTH_INFO_REG_DATE >= ? AND H.HEALTH_INFO_REG_DATE < ?"));
+        assertTrue(sql.endsWith("ASC, C.SEQ_USER_ID ASC LIMIT ?"));
     }
 
     /** 全取得型を実際の引数順・型で生成し、結果列と文字列化での情報保護を確認する。 */

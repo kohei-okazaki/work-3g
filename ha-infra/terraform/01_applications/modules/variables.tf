@@ -415,6 +415,119 @@ variable "root_front_url" {
   }
 }
 
+variable "ai_health" {
+  description = "dev の AI 健康分析。実通信時は検証済み入力上界・単価・通知先を指定する"
+  type = object({
+    enabled              = optional(bool, false)
+    stub                 = optional(bool, false)
+    model_id             = optional(string, "jp.amazon.nova-2-lite-v1:0")
+    allowed_model_ids    = optional(set(string), ["jp.amazon.nova-2-lite-v1:0"])
+    connect_timeout_ms   = optional(number, 3000)
+    socket_timeout_ms    = optional(number, 25000)
+    attempt_timeout_ms   = optional(number, 30000)
+    call_timeout_ms      = optional(number, 35000)
+    max_attempts         = optional(number, 1)
+    max_input_tokens     = optional(number, 3000)
+    max_output_tokens    = optional(number, 1000)
+    manual_daily_limit   = optional(number, 5)
+    daily_limit          = optional(number, 100)
+    batch_limit          = optional(number, 100)
+    monthly_budget_usd   = optional(number, 5)
+    log_retention_days   = optional(number, 1)
+    cost_alarm_percent   = optional(number, 10)
+    budget_emails        = optional(set(string), [])
+    existing_budget_name = optional(string, "")
+    actual_percentages   = optional(set(number), [80, 100])
+    forecast_percentage  = optional(number, 100)
+    input_bound = optional(object({
+      model_id        = string
+      prompt_version  = string
+      overhead_tokens = number
+    }))
+    price = optional(object({
+      model_id           = string
+      version            = string
+      valid_from         = string
+      valid_until        = optional(string)
+      input_rate         = number
+      output_rate        = number
+      max_additional_usd = optional(number, 0)
+    }))
+  })
+  default  = {}
+  nullable = false
+
+  validation {
+    condition = !var.ai_health.enabled || (
+      var.app_env == "dev" && !var.bootstrap_ecs_services &&
+      data.aws_region.current.region == "ap-northeast-1" && data.aws_partition.current.partition == "aws"
+    )
+    error_message = "AI 健康分析は初期構築後の dev、東京リージョンでのみ有効にできます。"
+  }
+
+  validation {
+    condition = (
+      contains(var.ai_health.allowed_model_ids, var.ai_health.model_id) &&
+      alltrue([for id in var.ai_health.allowed_model_ids : contains(keys(local.bedrock_models), id)]) &&
+      var.ai_health.max_output_tokens <= try(local.bedrock_models[var.ai_health.model_id].max_output, 0)
+    )
+    error_message = "アプリが対応する国内経路のみ許可し、選択したモデルと出力上限を確認してください。"
+  }
+
+  validation {
+    condition = (
+      alltrue([for n in [
+        var.ai_health.connect_timeout_ms, var.ai_health.socket_timeout_ms, var.ai_health.attempt_timeout_ms,
+        var.ai_health.call_timeout_ms, var.ai_health.max_attempts, var.ai_health.max_input_tokens,
+        var.ai_health.max_output_tokens, var.ai_health.manual_daily_limit, var.ai_health.daily_limit, var.ai_health.batch_limit
+      ] : n > 0 && n <= 2147483647 && floor(n) == n]) &&
+      max(var.ai_health.connect_timeout_ms, var.ai_health.socket_timeout_ms) <= var.ai_health.attempt_timeout_ms &&
+      var.ai_health.attempt_timeout_ms <= var.ai_health.call_timeout_ms && var.ai_health.max_attempts <= 3 &&
+      var.ai_health.batch_limit <= 100 &&
+      contains([1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653], var.ai_health.log_retention_days)
+    )
+    error_message = "タイムアウトの順序、総試行1〜3回、トークン数、処理人数1〜100、回数とログ保持日数を確認してください。"
+  }
+
+  validation {
+    condition = !var.ai_health.enabled || var.ai_health.stub || try(
+      var.ai_health.input_bound.model_id == var.ai_health.model_id &&
+      can(regex("^[A-Za-z0-9._-]{1,64}$", var.ai_health.input_bound.prompt_version)) &&
+      var.ai_health.input_bound.overhead_tokens > 0 &&
+      floor(var.ai_health.input_bound.overhead_tokens) == var.ai_health.input_bound.overhead_tokens &&
+      var.ai_health.input_bound.overhead_tokens < var.ai_health.max_input_tokens &&
+      var.ai_health.price.model_id == var.ai_health.model_id &&
+      can(regex("^[A-Za-z0-9._-]{1,64}$", var.ai_health.price.version)) &&
+      can(timeadd("${var.ai_health.price.valid_from}+09:00", "0s")) &&
+      (var.ai_health.price.valid_until == null ? true : timecmp("${var.ai_health.price.valid_from}+09:00", "${var.ai_health.price.valid_until}+09:00") < 0) &&
+      var.ai_health.price.input_rate > 0 && var.ai_health.price.output_rate > 0 &&
+      alltrue([for amount in [var.ai_health.price.input_rate, var.ai_health.price.output_rate, var.ai_health.price.max_additional_usd] :
+        amount >= 0 && amount < 1e12 && floor(amount * 1e12) == amount * 1e12
+      ]), false
+    )
+    error_message = "実通信には選択モデルに一致する入力上界と、USD 単価・版・適用日時（日本時間）が必要です。"
+  }
+
+  validation {
+    condition = (
+      var.ai_health.monthly_budget_usd > 0 && var.ai_health.monthly_budget_usd < 1e12 &&
+      floor(var.ai_health.monthly_budget_usd * 1e12) == var.ai_health.monthly_budget_usd * 1e12 &&
+      length(var.ai_health.actual_percentages) >= 1 && length(var.ai_health.actual_percentages) <= 4 &&
+      alltrue([for n in concat(tolist(var.ai_health.actual_percentages), [var.ai_health.forecast_percentage, var.ai_health.cost_alarm_percent]) :
+        n > 0 && n <= 100
+      ]) &&
+      length(var.ai_health.budget_emails) <= 10 &&
+      alltrue([for email in var.ai_health.budget_emails : can(regex("^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$", email))]) &&
+      !(length(var.ai_health.budget_emails) > 0 && var.ai_health.existing_budget_name != "") &&
+      (!var.ai_health.enabled || var.ai_health.stub || (
+        (var.nutrition_import != null || var.batch_alarm_topic_arn != "") &&
+        (length(var.ai_health.budget_emails) > 0 || trimspace(var.ai_health.existing_budget_name) != "")
+      ))
+    )
+    error_message = "実通信には運用 SNS と予算監視が必要です。正の予算・閾値を指定し、通知メールと既存予算名は併用しないでください。"
+  }
+}
+
 variable "batch_schedules" {
   description = "dev の定期起動。省略したジョブは停止し、時刻は日本時間で指定する"
   type = map(object({
@@ -438,6 +551,13 @@ variable "batch_schedules" {
       (var.nutrition_import != null || var.batch_alarm_topic_arn != "")
     )
     error_message = "定期実行には初期構築後の dev、配布済みの image_tag、食品用通知または batch_alarm_topic_arn が必要です。"
+  }
+
+  validation {
+    condition = var.ai_health.enabled || !anytrue([
+      for key in keys(local.ai_analysis_types) : try(var.batch_schedules[key].enabled, false)
+    ])
+    error_message = "週・月の定期分析を受け付けるには ai_health.enabled が必要です。"
   }
 }
 

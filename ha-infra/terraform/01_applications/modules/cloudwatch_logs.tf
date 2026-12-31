@@ -1,6 +1,6 @@
 resource "aws_cloudwatch_log_group" "dashboard" {
   name              = "/ecs/${local.resource_prefix}/ha-dashboard"
-  retention_in_days = 1
+  retention_in_days = var.ai_health.log_retention_days
 }
 
 resource "aws_cloudwatch_log_group" "api" {
@@ -20,5 +20,5 @@ resource "aws_cloudwatch_log_group" "track" {
 
 resource "aws_cloudwatch_log_group" "batch" {
   name              = "/ecs/${local.resource_prefix}/ha-batch"
-  retention_in_days = 1
+  retention_in_days = var.ai_health.log_retention_days
 }

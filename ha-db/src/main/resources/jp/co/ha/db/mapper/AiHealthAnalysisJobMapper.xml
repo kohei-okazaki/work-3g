@@ -78,6 +78,21 @@
       AND PROCESSED_COUNT &lt; #{limit}
   </update>
 
+  <update id="releaseClaim">
+    UPDATE
+      AI_HEALTH_ANALYSIS_JOB
+    SET
+      PROCESSED_COUNT = PROCESSED_COUNT - 1
+    WHERE
+      PERIOD_TYPE = #{job.periodType}
+      AND BASE_DATE = #{job.baseDate}
+      AND RUN_ID = #{job.runId}
+      AND GENERATION = #{job.generation}
+      AND STATUS = 'RUNNING'
+      AND LEASE_UNTIL > #{now}
+      AND PROCESSED_COUNT > 0
+  </update>
+
   <update id="saveProgress">
     UPDATE
       AI_HEALTH_ANALYSIS_JOB

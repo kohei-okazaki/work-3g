@@ -2,7 +2,7 @@
 
 [機能一覧](../機能一覧.md#ai健康分析の計画) ・ [要件と受入条件](../../01_requirements/要件トレーサビリティ.md#ai健康分析) ・ [状態遷移](../../02_basic-design/07_common/AI健康分析.md#状態と復旧) ・ [永続化と排他](AI健康分析の永続化.md) ・ [料金照合](AI健康分析の同意と利用制限.md#精算と照合)
 
-手動実行と定期実行は [AiHealthAnalysisService](../../../../ha-business/src/main/java/jp/co/ha/business/aihealth/service/AiHealthAnalysisService.java) を共用する。履歴を読むだけなら [AiHealthAnalysisHistoryService](../../../../ha-business/src/main/java/jp/co/ha/business/aihealth/service/AiHealthAnalysisHistoryService.java) を使う。#1404 で [Dashboard の各画面](../機能一覧.md#ai健康分析の画面)に接続した。定期の候補選定・Job・再開は #1405 が担当する。
+手動実行と定期実行は [AiHealthAnalysisService](../../../../ha-business/src/main/java/jp/co/ha/business/aihealth/service/AiHealthAnalysisService.java) を共用する。履歴を読むだけなら [AiHealthAnalysisHistoryService](../../../../ha-business/src/main/java/jp/co/ha/business/aihealth/service/AiHealthAnalysisHistoryService.java) を使う。#1404 で [Dashboard の各画面](../機能一覧.md#ai健康分析の画面)に接続した。定期の候補選定・Job・再開は[3.14 週間・月間AI健康分析](../03_batch/設計書_3.14.週間・月間AI健康分析バッチ.md)を参照。
 
 ## 呼出元との契約
 
@@ -23,7 +23,7 @@
 1. 本人の有効性、同意、定期設定、生成有効を確認する。[集計](AI健康分析の集計.md)で直前の同日数も含めて入力識別値を作る。対象の健康情報がない場合や[要求準備](AI健康分析の生成と回答検証.md)の失敗は受付前に見送る。
 2. [実行管理](../../../../ha-business/src/main/java/jp/co/ha/business/aihealth/service/AiHealthExecutionService.java)で本人と同意をロックし、集計前の世代と照合する。本人・週月・両端の日付・入力識別値・モデル・推論経路・プロンプト版・スタブ区分が同じなら、有効な成功を再利用する。起動元は生成した試行の履歴に残す。PROCESSING と UNKNOWN は状態だけを返す。本人の別条件が処理中なら BUSY で見送る。
 3. 新規受付または再試行と[予約](AI健康分析の同意と利用制限.md)を一括で確定する。再試行では同じ分析IDの試行番号を進める。予約拒否は受付もロールバックする。日次の本人・全体の上限は `DAILY_LIMIT`、月間予算の超過は `MONTHLY_BUDGET`、その他の予約拒否は `RESERVATION_REJECTED` で画面に伝える。スタブでは実通信の明細を作らない。
-4. 別の取引で元記録・本人・同意世代・定期世代・設定・予約を再確認する。未送信の中止では予約を解放し SKIPPED にする。日替わり・単価変更による REBOOK は、対象期間を固定したまま新しい試行で一度だけ再判定する。
+4. 別の取引で元記録・本人・同意世代・定期世代・設定・予約を再確認する。未送信の中止では予約を解放し SKIPPED にする。日替わり・単価変更による REBOOK は、対象期間を固定したまま新しい試行で一度だけ再判定する。 定期実行では再予約する本人の処理枠を取消と同じ取引で戻す。
 5. 許可のコミット後にだけ、生成と検証を一度実行する。実行入口と生成は `Propagation.NEVER`。Controller 側や通常の JDBC Tasklet・チャンクで外側の業務取引を張った呼出しは拒否する。定期実行側も業務 DB の取引・接続を持たない境界から呼ぶ。
 6. 本人・試行のロックを取り直し、期限、同意と入力を再確認する。使用量に応じた精算と検証済み8項目の保存・状態更新は同じ取引で行う。初期構成に追加課金機能はない。撤回や失効後は本文を破棄し、使用量が分かれば精算する。検証不合格は FAILED、送信結果・料金不明は UNKNOWN。プロンプトや未検証回答を永続化しない。
 
@@ -57,7 +57,7 @@ GROUP BY
 | SENT・タイムアウト | UNKNOWN として最大予約を保持。通信枠だけ安全期限後に回収できる。期限や再起動を未課金の証拠にしない |
 | 通信後の精算・保存失敗 | 同じメモリ上の検証結果でDB確定だけを一度再試行。再読取で成功済みなら精算しない。再失敗では保留を試み、DB停止中なら残留行を復旧する。失われた回答を推測で復元しない |
 | UNKNOWN の照合 | 権限を限定して要求ID、送信日時、当時の料金版と利用量・請求を照合する。使用量の裏付けがあれば同じ試行を `settle` で精算する。未課金の確証があれば `reconcile` の未課金指定、個別に特定不能で最大額計上を承認した場合は最大額指定で確定する。精算済みなら二重計上しない。本文を失った試行は FAILED で終了する |
-| FAILED | 自動で再生成しない。原因と精算結果を確認してから本人の明示的な再実行で新しい試行を受け付ける。未精算が残る本体の再試行は拒否する |
+| FAILED | 定期は未課金が確定した拒否（`COMMUNICATION_FAILED`・`MODEL_UNAVAILABLE`・`NOT_AUTHORIZED`）に限り、次回起動で再試行を受け付ける。課金済みの回答検証失敗は定期で再生成しない。手動は本人の明示的な再実行で受け付ける。未精算が残る本体は再試行しない |
 
 復旧後は上記件数、対象月の予約残・精算額、全体日・本人日の回数、通信枠の試行番号を照合する。件数や費用が一致しない場合は新規生成を止めて調査を続ける。DB行の直接の状態書換えで受付を再開しない。
 

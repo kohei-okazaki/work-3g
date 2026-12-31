@@ -78,7 +78,7 @@ locals {
   alb_subnets   = join(",", aws_subnet.public[*].cidr_block)
   dashboard_url = var.environment_domain == "" ? var.health_info_dashboard_url : "https://${local.public_fqdns.dashboard}/"
 
-  dashboard_environment = [
+  dashboard_environment = concat([
     { name = "APP_ALB_HOST", value = lookup(local.public_fqdns, "dashboard", "") },
     { name = "APP_ALB_SUBNETS", value = local.alb_subnets },
     { name = "SPRING_PROFILES_ACTIVE", value = var.app_env },
@@ -90,7 +90,7 @@ locals {
     { name = "API_LOG_QUEUE_NAME", value = aws_sqs_queue.api_log.name },
     { name = "HEALTHINFO_API_URL", value = local.api_internal_base_url },
     { name = "HEALTHINFO_DASHBOARD_URL", value = local.dashboard_url },
-  ]
+  ], local.ai_health_environment)
 
   api_environment = [
     { name = "APP_ALB_HOST", value = lookup(local.public_fqdns, "api", "") },
@@ -125,7 +125,7 @@ locals {
     { name = "DJANGO_DEBUG", value = "false" },
   ]
 
-  batch_environment = [
+  batch_base_environment = [
     { name = "TZ", value = "Asia/Tokyo" },
     { name = "SPRING_PROFILES_ACTIVE", value = var.app_env },
     { name = "SPRING_FLYWAY_ENABLED", value = "false" },
@@ -136,6 +136,7 @@ locals {
     { name = "ROOT_API_URL", value = local.root_api_internal_base_url },
     { name = "HEALTHINFO_TRACK_API_URL", value = local.track_internal_base_url },
   ]
+  batch_environment = concat(local.batch_base_environment, local.ai_health_environment)
 }
 
 # Shared data paths published to the analytics platform.

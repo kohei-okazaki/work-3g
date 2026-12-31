@@ -14,6 +14,10 @@ locals {
     "(\\*|20[0-9]{2})\\)$",
   ])
 
+  ai_analysis_types = {
+    ai_health_weekly  = "WEEKLY"
+    ai_health_monthly = "MONTHLY"
+  }
   batch_jobs = {
     health_check                = { job = "healthCheckBatchJob", expression = "cron(0/5 * * * ? *)", max_age = 240 }
     monthly_health_info_summary = { job = "monthlyHealthInfoSummaryBatchJob", expression = "cron(0 3 1 * ? *)", max_age = 3600 }
@@ -21,6 +25,8 @@ locals {
     aws_sqs_import              = { job = "awsSqsImportBatchJob", expression = "cron(0/15 * * * ? *)", max_age = 840 }
     data_purge                  = { job = "dataPurgeBatchJob", expression = "cron(0 4 * * ? *)", max_age = 3600 }
     daily_analysis_jobset       = { job = "dailyAnalysisJobSet", expression = "cron(0 2 * * ? *)", max_age = 3600 }
+    ai_health_weekly            = { job = "aiHealthAnalysisBatchJob", expression = "cron(0 6 ? * MON *)", max_age = 3600 }
+    ai_health_monthly           = { job = "aiHealthAnalysisBatchJob", expression = "cron(0 7 1 * ? *)", max_age = 3600 }
   }
   batch_settings = {
     for key, job in local.batch_jobs : key => merge(job, {
@@ -79,7 +85,9 @@ resource "aws_scheduler_schedule" "batch" {
         name = "BatchContainer"
         command = concat(
           ["--spring.batch.job.name=${each.value.job}"],
-          each.key == "daily_analysis_jobset" ? ["--ha-batch.daily.include-nutrition=false", "run.id=scheduled"] : ["run.id=<aws.scheduler.execution-id>"],
+          each.key == "daily_analysis_jobset" ? ["--ha-batch.daily.include-nutrition=false", "run.id=scheduled"] :
+          contains(keys(local.ai_analysis_types), each.key) ? ["analysisType=${local.ai_analysis_types[each.key]}", "run.id=scheduled"] :
+          ["run.id=<aws.scheduler.execution-id>"],
           ["scheduledTime=<aws.scheduler.scheduled-time>"]
         )
       }]

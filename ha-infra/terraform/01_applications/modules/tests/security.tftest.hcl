@@ -102,7 +102,7 @@ run "bootstrap" {
   }
   assert {
     condition = (
-      length(output.batch_schedules) == 6 &&
+      length(output.batch_schedules) == 8 &&
       alltrue([for entry in output.batch_schedules : !entry.enabled && entry.timezone == "Asia/Tokyo"]) &&
       output.batch_schedules.health_check.schedule_expression == "cron(0/5 * * * ? *)" &&
       output.batch_schedules.monthly_health_info_summary.schedule_expression == "cron(0 3 1 * ? *)" &&
@@ -110,9 +110,14 @@ run "bootstrap" {
       output.batch_schedules.aws_sqs_import.schedule_expression == "cron(0/15 * * * ? *)" &&
       output.batch_schedules.data_purge.schedule_expression == "cron(0 4 * * ? *)" &&
       output.batch_schedules.daily_analysis_jobset.schedule_expression == "cron(0 2 * * ? *)" &&
+      output.batch_schedules.ai_health_weekly.schedule_expression == "cron(0 6 ? * MON *)" &&
+      output.batch_schedules.ai_health_monthly.schedule_expression == "cron(0 7 1 * ? *)" &&
+      length(aws_iam_role_policy.bedrock) == 0 && length(aws_budgets_budget.bedrock) == 0 &&
+      length(aws_cloudwatch_metric_alarm.bedrock) == 0 && length(aws_cloudwatch_metric_alarm.bedrock_cost) == 0 &&
+      length(local.ai_health_environment) == 0 &&
       length(data.aws_ecr_image.scheduled_batch) == 0 && length(aws_cloudwatch_metric_alarm.batch) == 0
     )
-    error_message = "初回は6件を既定時刻で停止し、ECR の参照や通知費用を生じさせません。"
+    error_message = "初回は8件を既定時刻で停止し、推論権限や予算、ECR の参照や通知費用を生じさせません。"
   }
   assert {
     condition = (
@@ -458,7 +463,9 @@ run "enable_one_batch" {
       one(jsondecode(schedule.target[0].input).containerOverrides).name == "BatchContainer" &&
       tolist(one(jsondecode(schedule.target[0].input).containerOverrides).command) == tolist(concat(
         ["--spring.batch.job.name=${local.batch_jobs[key].job}"],
-        key == "daily_analysis_jobset" ? ["--ha-batch.daily.include-nutrition=false", "run.id=scheduled"] : ["run.id=<aws.scheduler.execution-id>"],
+        key == "daily_analysis_jobset" ? ["--ha-batch.daily.include-nutrition=false", "run.id=scheduled"] :
+        key == "ai_health_weekly" ? ["analysisType=WEEKLY", "run.id=scheduled"] :
+        key == "ai_health_monthly" ? ["analysisType=MONTHLY", "run.id=scheduled"] : ["run.id=<aws.scheduler.execution-id>"],
         ["scheduledTime=<aws.scheduler.scheduled-time>"]
       ))
     )])
@@ -503,21 +510,28 @@ run "enable_all_batches" {
       upload_role_name = "uploader", slack_team_id = "T01234567", slack_channel_id = "C01234567",
       enabled          = true, schedule_expression = "cron(10 1 * * ? *)"
     }
+    ai_health = { enabled = true, stub = true }
     batch_schedules = { for key in [
-      "health_check", "monthly_health_info_summary", "health_info_migrate", "aws_sqs_import", "data_purge", "daily_analysis_jobset"
+      "health_check", "monthly_health_info_summary", "health_info_migrate", "aws_sqs_import", "data_purge", "daily_analysis_jobset",
+      "ai_health_weekly", "ai_health_monthly"
     ] : key => { enabled = true } }
   }
   assert {
     condition = (
-      length(aws_scheduler_schedule.batch) == 5 && length(aws_scheduler_schedule.nutrition) == 2 &&
-      length(output.batch_schedules) == 7 && alltrue([for schedule in output.batch_schedules : schedule.enabled]) &&
+      length(aws_scheduler_schedule.batch) == 7 && length(aws_scheduler_schedule.nutrition) == 2 &&
+      length(output.batch_schedules) == 9 && alltrue([for schedule in output.batch_schedules : schedule.enabled]) &&
+      length(aws_iam_role_policy.bedrock) == 0 && length(aws_cloudwatch_metric_alarm.bedrock) == 0 &&
+      jsondecode(one(local.ai_health_environment).value).aws.bedrock.stubflag &&
+      alltrue([for definition in values(local.nutrition_definition) :
+        !contains([for item in definition.environment : item.name], "SPRING_APPLICATION_JSON")
+      ]) &&
       output.batch_schedules.nutrition_import.schedule_expression == "cron(10 1 * * ? *)" &&
       output.batch_schedules.daily_analysis_jobset.schedule_expression == "cron(0 2 * * ? *)" &&
       output.batch_schedules.daily_analysis_jobset.arn == output.nutrition_import.daily_schedule_arn &&
       output.batch_monitoring.topic_arn == aws_sns_topic.nutrition[0].arn &&
       length(aws_cloudwatch_log_metric_filter.batch_runtime) == 2
     )
-    error_message = "取込だけの時刻変更、食品構成時の日次一重化と全7件の受付を確認してください。"
+    error_message = "取込だけの時刻変更、食品構成時の日次一重化と全9件の受付、スタブの権限を確認してください。"
   }
 }
 
@@ -547,7 +561,7 @@ run "daily_without_import" {
       output.batch_schedules.daily_analysis_jobset.schedule_expression == "cron(15 2 ? * MON-FRI *)" &&
       output.batch_schedules.daily_analysis_jobset.task_definition_arn == aws_ecs_task_definition.nutrition_export[0].arn &&
       length(aws_iam_role_policy.nutrition_upload) == 0 &&
-      length(aws_scheduler_schedule.batch) == 5
+      length(aws_scheduler_schedule.batch) == 7
     )
     error_message = "取込と配置を止めたまま、食品を含む日次だけを指定時刻に起動できる必要があります。"
   }
@@ -585,4 +599,249 @@ run "reject_unprepared_batch" {
     batch_schedules        = { data_purge = { enabled = true } }
   }
   expect_failures = [var.batch_schedules]
+}
+
+run "enable_weekly_analysis" {
+  command = apply
+  variables {
+    batch_alarm_topic_arn = "arn:aws:sns:ap-northeast-1:123456789012:operations"
+    batch_schedules = {
+      ai_health_weekly = { enabled = true, schedule_expression = "cron(15 6 ? * MON *)" }
+    }
+    ai_health = {
+      enabled             = true
+      log_retention_days  = 7
+      max_attempts        = 2
+      daily_limit         = 80
+      batch_limit         = 40
+      max_input_tokens    = 4000
+      monthly_budget_usd  = 8
+      budget_emails       = ["operations@example.test"]
+      actual_percentages  = [60, 95]
+      forecast_percentage = 90
+      input_bound         = { model_id = "jp.amazon.nova-2-lite-v1:0", prompt_version = "advice-v1", overhead_tokens = 77 }
+      price = {
+        model_id   = "jp.amazon.nova-2-lite-v1:0", version = "fixture", valid_from = "2026-12-01T00:00:00"
+        input_rate = 0.396, output_rate = 3.311
+      }
+    }
+  }
+  assert {
+    condition = (
+      [for key, entry in output.batch_schedules : key if entry.enabled] == ["ai_health_weekly"] &&
+      output.batch_schedules.ai_health_weekly.schedule_expression == "cron(15 6 ? * MON *)" &&
+      output.batch_schedules.ai_health_weekly.task_definition_arn == aws_ecs_task_definition.batch.arn &&
+      one(jsondecode(aws_scheduler_schedule.batch["ai_health_weekly"].target[0].input).containerOverrides).command == [
+        "--spring.batch.job.name=aiHealthAnalysisBatchJob", "analysisType=WEEKLY", "run.id=scheduled", "scheduledTime=<aws.scheduler.scheduled-time>"
+      ]
+    )
+    error_message = "週次だけを共通 Job に直接配送し、予定時刻のプレースホルダーを保持してください。"
+  }
+  assert {
+    condition = (
+      toset(keys(aws_iam_role_policy.bedrock)) == toset(["batch", "dashboard"]) &&
+      aws_iam_role_policy.bedrock["batch"].role == aws_iam_role.batch_task_role.id &&
+      aws_iam_role_policy.bedrock["dashboard"].role == aws_iam_role.dashboard_task_role.id &&
+      alltrue([for policy in aws_iam_role_policy.bedrock : jsondecode(policy.policy).Statement == [
+        {
+          Effect   = "Allow", Action = "bedrock:InvokeModel"
+          Resource = ["arn:aws:bedrock:ap-northeast-1:123456789012:project/default", "arn:aws:bedrock:ap-northeast-1:123456789012:inference-profile/jp.amazon.nova-2-lite-v1:0"]
+        },
+        {
+          Effect    = "Allow", Action = "bedrock:InvokeModel"
+          Resource  = ["arn:aws:bedrock:ap-northeast-1::foundation-model/amazon.nova-2-lite-v1:0", "arn:aws:bedrock:ap-northeast-3::foundation-model/amazon.nova-2-lite-v1:0"]
+          Condition = { ArnEquals = { "bedrock:InferenceProfileArn" = "arn:aws:bedrock:ap-northeast-1:123456789012:inference-profile/jp.amazon.nova-2-lite-v1:0" } }
+        }
+      ]])
+    )
+    error_message = "通常 Batch と Dashboard のタスクロールだけに国内プロファイル経由の InvokeModel を許可してください。"
+  }
+  assert {
+    condition = (
+      alltrue([for task in [aws_ecs_task_definition.batch, aws_ecs_task_definition.dashboard] :
+        one([for entry in one(jsondecode(task.container_definitions)).environment : entry.value if entry.name == "SPRING_APPLICATION_JSON"]) == one(local.ai_health_environment).value
+      ]) &&
+      !strcontains(aws_ecs_task_definition.api.container_definitions, "SPRING_APPLICATION_JSON") &&
+      !strcontains(aws_ecs_task_definition.root_api.container_definitions, "SPRING_APPLICATION_JSON") &&
+      jsondecode(one(local.ai_health_environment).value).aws.region == "ap-northeast-1" &&
+      jsondecode(one(local.ai_health_environment).value).aws.bedrock.enabled &&
+      !jsondecode(one(local.ai_health_environment).value).aws.bedrock.stubflag &&
+      jsondecode(one(local.ai_health_environment).value).aws.bedrock.max-attempts == 2 &&
+      jsondecode(one(local.ai_health_environment).value).ai-health.usage.max-input-tokens == 4000 &&
+      jsondecode(one(local.ai_health_environment).value).ai-health.usage.batch-limit == 40 &&
+      jsondecode(one(local.ai_health_environment).value).ai-health.usage.daily-limit == 80 &&
+      jsondecode(one(local.ai_health_environment).value).ai-health.usage.monthly-budget-usd == 8 &&
+      jsondecode(one(local.ai_health_environment).value).ai-health.input-bound.overhead-tokens == 77 &&
+      one(jsondecode(one(local.ai_health_environment).value).ai-health.usage.prices).output-rate == 3.311 &&
+      !strcontains(one(local.ai_health_environment).value, "example.test") &&
+      aws_cloudwatch_log_group.dashboard.retention_in_days == 7 && aws_cloudwatch_log_group.batch.retention_in_days == 7 &&
+      aws_cloudwatch_log_group.api.retention_in_days == 1
+    )
+    error_message = "両入口に同じ接続設定・上限・入力上界と単価を渡し、通知先を含めないでください。"
+  }
+  assert {
+    condition = (
+      length(aws_cloudwatch_metric_alarm.bedrock) == 4 &&
+      alltrue([for alarm in aws_cloudwatch_metric_alarm.bedrock :
+        alarm.namespace == "AWS/Bedrock" && alarm.dimensions.ModelId == var.ai_health.model_id &&
+        one(alarm.alarm_actions) == var.batch_alarm_topic_arn
+      ]) &&
+      aws_cloudwatch_metric_alarm.bedrock_cost[0].threshold == 0.8 &&
+      toset([for q in aws_cloudwatch_metric_alarm.bedrock_cost[0].metric_query : one(q.metric).metric_name if !q.return_data]) ==
+      toset(["InputTokenCount", "OutputTokenCount", "Invocations"]) &&
+      length(aws_budgets_budget.bedrock) == 1 &&
+      one(aws_budgets_budget.bedrock[0].cost_filter).name == "Service" &&
+      one(one(aws_budgets_budget.bedrock[0].cost_filter).values) == "Amazon Bedrock" &&
+      aws_budgets_budget.bedrock[0].limit_amount == "8" &&
+      toset([for n in aws_budgets_budget.bedrock[0].notification : "${n.notification_type}-${n.threshold}"]) ==
+      toset(["ACTUAL-60", "ACTUAL-95", "FORECASTED-90"])
+    )
+    error_message = "エラー・遅延・概算費用と月次の実績・予測通知を照合してください。"
+  }
+}
+
+run "only_monthly_analysis" {
+  command = apply
+  variables {
+    batch_alarm_topic_arn = "arn:aws:sns:ap-northeast-1:123456789012:operations"
+    ai_health             = { enabled = true, stub = true }
+    batch_schedules       = { ai_health_monthly = { enabled = true, schedule_expression = "cron(30 7 1 * ? *)" } }
+  }
+  assert {
+    condition = (
+      [for key, entry in output.batch_schedules : key if entry.enabled] == ["ai_health_monthly"] &&
+      output.batch_schedules.ai_health_monthly.schedule_expression == "cron(30 7 1 * ? *)" &&
+      output.batch_schedules.ai_health_weekly.arn == run.enable_weekly_analysis.batch_schedules.ai_health_weekly.arn &&
+      one(jsondecode(aws_scheduler_schedule.batch["ai_health_monthly"].target[0].input).containerOverrides).command == [
+        "--spring.batch.job.name=aiHealthAnalysisBatchJob", "analysisType=MONTHLY", "run.id=scheduled", "scheduledTime=<aws.scheduler.scheduled-time>"
+      ] &&
+      length(aws_iam_role_policy.bedrock) == 0 && length(aws_cloudwatch_metric_alarm.bedrock_cost) == 0
+    )
+    error_message = "週次を止めたまま月次を独立して起動し、スタブ時は推論権限を撤去してください。"
+  }
+}
+
+run "manual_only_direct_tokyo" {
+  command = apply
+  variables {
+    nutrition_import = { upload_role_name = "uploader", slack_team_id = "T01234567", slack_channel_id = "C01234567", enabled = false }
+    ai_health = {
+      enabled              = true
+      allowed_model_ids    = ["amazon.nova-lite-v1:0", "jp.amazon.nova-2-lite-v1:0"]
+      model_id             = "amazon.nova-lite-v1:0"
+      existing_budget_name = "existing"
+      input_bound          = { model_id = "amazon.nova-lite-v1:0", prompt_version = "advice-v1", overhead_tokens = 88 }
+      price = {
+        model_id   = "amazon.nova-lite-v1:0", version = "fixture", valid_from = "2026-12-01T00:00:00"
+        input_rate = 0.072, output_rate = 0.288
+      }
+    }
+  }
+  assert {
+    condition = (
+      alltrue([for schedule in output.batch_schedules : !schedule.enabled]) &&
+      length(data.aws_ecr_image.scheduled_batch) == 0 && length(aws_budgets_budget.bedrock) == 0 &&
+      one(aws_cloudwatch_metric_alarm.bedrock_cost[0].alarm_actions) == aws_sns_topic.nutrition[0].arn &&
+      !strcontains(aws_ecs_task_definition.nutrition[0].container_definitions, "SPRING_APPLICATION_JSON") &&
+      !strcontains(aws_ecs_task_definition.nutrition_export[0].container_definitions, "SPRING_APPLICATION_JSON") &&
+      length(aws_iam_role_policy.bedrock) == 2 && alltrue([for policy in aws_iam_role_policy.bedrock :
+        jsondecode(policy.policy).Statement == [
+          { Effect = "Allow", Action = "bedrock:InvokeModel", Resource = ["arn:aws:bedrock:ap-northeast-1:123456789012:project/default"] },
+          { Effect = "Allow", Action = "bedrock:InvokeModel", Resource = ["arn:aws:bedrock:ap-northeast-1::foundation-model/amazon.nova-lite-v1:0"] }
+        ]
+      ])
+    )
+    error_message = "手動だけでも東京の選択モデルを利用でき、既存予算と重複しないことを確認してください。"
+  }
+}
+
+run "stop_analysis_retain_budget" {
+  command = apply
+  variables {
+    ai_health = { budget_emails = ["operations@example.test"] }
+  }
+  assert {
+    condition = (
+      alltrue([for schedule in output.batch_schedules : !schedule.enabled]) &&
+      length(aws_iam_role_policy.bedrock) == 0 && length(local.ai_health_environment) == 0 &&
+      length(aws_cloudwatch_metric_alarm.bedrock) == 0 && length(aws_cloudwatch_metric_alarm.bedrock_cost) == 0 &&
+      length(aws_budgets_budget.bedrock) == 1
+    )
+    error_message = "実通信の停止時も設定済みの月次予算通知だけは維持してください。"
+  }
+}
+
+run "reject_disabled_analysis_schedule" {
+  command = plan
+  variables {
+    batch_alarm_topic_arn = "arn:aws:sns:ap-northeast-1:123456789012:operations"
+    batch_schedules       = { ai_health_weekly = { enabled = true } }
+  }
+  expect_failures = [var.batch_schedules]
+}
+
+run "reject_global_profile" {
+  command = plan
+  variables {
+    ai_health = { enabled = true, stub = true, model_id = "global.amazon.nova-2-lite-v1:0", allowed_model_ids = ["global.amazon.nova-2-lite-v1:0"] }
+  }
+  expect_failures = [var.ai_health]
+}
+
+run "reject_unverified_live_configuration" {
+  command = plan
+  variables {
+    batch_alarm_topic_arn = "arn:aws:sns:ap-northeast-1:123456789012:operations"
+    ai_health             = { enabled = true, existing_budget_name = "existing" }
+  }
+  expect_failures = [var.ai_health]
+}
+
+run "reject_duplicate_budget" {
+  command = plan
+  variables {
+    ai_health = { existing_budget_name = "existing", budget_emails = ["operations@example.test"] }
+  }
+  expect_failures = [var.ai_health]
+}
+
+run "reject_unmonitored_live_usage" {
+  command = plan
+  variables {
+    batch_alarm_topic_arn = "arn:aws:sns:ap-northeast-1:123456789012:operations"
+    ai_health = {
+      enabled     = true
+      input_bound = { model_id = "jp.amazon.nova-2-lite-v1:0", prompt_version = "advice-v1", overhead_tokens = 77 }
+      price = {
+        model_id   = "jp.amazon.nova-2-lite-v1:0", version = "fixture", valid_from = "2026-12-01T00:00:00"
+        input_rate = 0.396, output_rate = 3.311
+      }
+    }
+  }
+  expect_failures = [var.ai_health]
+}
+
+run "reject_other_price_model" {
+  command = plan
+  variables {
+    batch_alarm_topic_arn = "arn:aws:sns:ap-northeast-1:123456789012:operations"
+    ai_health = {
+      enabled              = true
+      existing_budget_name = "existing"
+      input_bound          = { model_id = "jp.amazon.nova-2-lite-v1:0", prompt_version = "advice-v1", overhead_tokens = 77 }
+      price = {
+        model_id   = "amazon.nova-lite-v1:0", version = "fixture", valid_from = "2026-12-01T00:00:00"
+        input_rate = 0.072, output_rate = 0.288
+      }
+    }
+  }
+  expect_failures = [var.ai_health]
+}
+
+run "reject_invalid_analysis_limits" {
+  command = plan
+  variables {
+    ai_health = { max_attempts = 4, call_timeout_ms = 10, batch_limit = 101, monthly_budget_usd = 0 }
+  }
+  expect_failures = [var.ai_health]
 }

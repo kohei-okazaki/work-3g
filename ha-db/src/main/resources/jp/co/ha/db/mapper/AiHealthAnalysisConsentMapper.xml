@@ -120,9 +120,17 @@
       AND C.SCHEDULE_GENERATION = #{scheduleGeneration}
   </update>
 
-  <select id="findScheduled" resultType="java.lang.Long">
+  <resultMap id="CandidateMap" type="jp.co.ha.db.dto.AiHealthScheduledCandidate">
+    <constructor>
+      <arg column="SEQ_USER_ID" javaType="_long" />
+      <arg column="TOTAL_COUNT" javaType="_long" />
+    </constructor>
+  </resultMap>
+
+  <select id="findScheduled" resultMap="CandidateMap">
     SELECT
-      C.SEQ_USER_ID
+      C.SEQ_USER_ID,
+      COUNT(*) OVER () AS TOTAL_COUNT
     FROM
       AI_HEALTH_ANALYSIS_CONSENT C
       INNER JOIN DASHBOARD_USER_INFO U
@@ -144,6 +152,18 @@
           AND H.HEALTH_INFO_REG_DATE &lt; #{until}
       )
     ORDER BY
+      EXISTS (
+        SELECT
+          1
+        FROM
+          AI_HEALTH_ANALYSIS A
+        WHERE
+          A.SEQ_USER_ID = C.SEQ_USER_ID
+          AND A.PERIOD_TYPE = #{periodType}
+          AND A.END_DATE = DATE_SUB(DATE(#{until}), INTERVAL 1 DAY)
+          AND A.STATUS IN ('SUCCESS', 'UNKNOWN', 'PROCESSING')
+          AND A.INVALIDATED_AT IS NULL
+      ) ASC,
       (
         SELECT
           MAX(A.STARTED_AT)

@@ -7,6 +7,11 @@ package jp.co.ha.batch.base;
  */
 public class BatchConfigConst {
 
+    /** JOB名 - 週間・月間AI健康分析 */
+    public static final String AI_HEALTH_ANALYSIS_JOB_NAME = "aiHealthAnalysisBatchJob";
+    /** STEP名 - 定期分析の対象抽出と逐次実行 */
+    public static final String AI_HEALTH_ANALYSIS_STEP_NAME = "aiHealthAnalysisStep";
+
     /** JOB名 - 栄養情報取込バッチ */
     public static final String NUTRITION_IMPORT_JOB_NAME = "nutritionImportBatchJob";
     /** STEP名 - 食品成分表の取込と公開 */

@@ -43,7 +43,7 @@
 - **dev** は false／false。実通信には有効化と国内推論先の明示が必要。タスクロール以外の固定認証情報を注入しない。設定欠落・不正・未許可モデルは新規生成だけを止める。単価の有効性は #1401 で判定する。**JUnit・CI** は実通信設定を拒否し、スタブまたはモックで成功、不足、不正 JSON、空、途中終了、タイムアウト、スロットリングを再現する。
 - 環境・モードで実装を選ぶ `BedrockClient` 契約だけに実通信・スタブの2実装を置く。実通信では BedrockRuntimeClient を再利用し Spring 終了時に閉じる。要求は model-id、system、user のテキスト、max-tokens、対応確認済みの推論パラメーターのみ。応答はブロックの数・種類・テキスト、停止理由、入出力・合計トークン、AWS リクエストID、モード。SDK 型・例外本文は外に出さない。
 - #1397 の[通信設定](../../03_design/00_共通仕様/Bedrock通信.md#通信設定)は接続3秒、ソケット25秒、1試行30秒、全体35秒が既定。SDK 総試行は既定1回、アプリの自動再試行は0回。最大3回までの明示設定でも ThrottlingException だけを再試行する。権限・認証・Validation・モデル不在は設定確認まで停止。タイムアウト、503、SDK 通信断など未受理を証明できない場合は保留。設定修正後も送信履歴を照合する。
-- 費用制御は利用者手動5回/日、全体100回/日、バッチ100人/回、全体同時実通信1件、月5 USD、入力3,000・出力1,000を初期値とする。同時実通信は共通の枠1番、残りの上限は外部設定で制御する。モデル、推論経路、通貨、単価、有効期間、料金版を一緒に検証する。旧単価の試行は元の料金版で精算し、実績が予約を超えたら差額も計上して該当月を未照合に戻す。超過の通知は #1406 で接続する。
+- 費用制御は利用者手動5回/日、全体100回/日、バッチ100人/回、全体同時実通信1件、月5 USD、入力3,000・出力1,000を初期値とする。同時実通信は共通の枠1番、残りの上限は外部設定で制御する。モデル、推論経路、通貨、単価、有効期間、料金版を一緒に検証する。旧単価の試行は元の料金版で精算し、実績が予約を超えたら差額も計上して該当月を未照合に戻す。月次の請求超過は AWS Budgets で通知する。
 
 
 ## モデルの比較
@@ -72,7 +72,7 @@
 
 [Bedrock 料金](https://aws.amazon.com/bedrock/pricing/) ・ [AWS Price List 東京版](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/ap-northeast-1/index.json) ・ [クロスリージョンの課金元](https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html)
 
-2026-12-30 確認。[試算に使った東京版 20261229164034](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/20261229164034/ap-northeast-1/index.json)（2026-12-29 16:40:34 UTC）を参照。東京発の地理別推論は送信元単価、ルーティング追加料なし。USD、税別、キャッシュなし。定期 Job も1人ずつ同期 Converse を呼ぶため Batch 推論割引は使わない。Global、Flex、Priority の単価も除外した。
+2026-12-31 再確認。[試算に使った東京版 20261229164034](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/20261229164034/ap-northeast-1/index.json)（2026-12-29 16:40:34 UTC）を参照。東京発の地理別推論は送信元単価、ルーティング追加料なし。USD、税別、キャッシュなし。定期 Job も1人ずつ同期 Converse を呼ぶため Batch 推論割引は使わない。Global、Flex、Priority の単価も除外した。
 
 | 東京 Standard の使用タイプ（入力・出力） | 1,000トークン当たり USD | 入力 SKU / 出力 SKU |
 | --- | --- | --- |
@@ -107,42 +107,42 @@
 
 両候補とも対応。東京の Guardrails のテキスト用コンテンツフィルターと拒否トピックは各 0.15 USD、機密情報フィルターの有料部分は 0.10 USD / 1,000テキストユニット。各入出力を1,000文字ごとに切り上げる例で入力2,000文字・出力1,000文字なら3単位。コンテンツのみで +0.00045 USD/回、3種類で +0.0012 USD/回（350回で +0.42 USD）。トークンとは別に計算する。
 
-初期試験は Java 検証を必須とし、Guardrails は日本語の検出・誤検出、国内での評価経路、追加権限・費用を検証後に採否を決める。採用時はポリシー版を固定し、最大文字数に基づく予約と実使用単位での精算を追加する。Fargate、Scheduler、CloudWatch、Budgets、通知等の差額は #1406 で既存構成との差分として別掲する。上表は AWS 請求額の保証ではない。
+初期試験は Java 検証を必須とし、Guardrails は日本語の検出・誤検出、国内での評価経路、追加権限・費用を検証後に採否を決める。採用時はポリシー版を固定し、最大文字数に基づく予約と実使用単位での精算を追加する。タスク起動・監視・通知の費用は [dev の追加費用](../../../../ha-infra/terraform/REFERENCE.md#追加費用の目安)を参照。上表は AWS 請求額の保証ではない。
 
 
 ## AWS 構成と権限
 
-[アプリ基盤](../../../../ha-infra/terraform/01_applications/)の [dev](../../../../ha-infra/terraform/01_applications/environments/dev/versions.tf) と [子モジュール](../../../../ha-infra/terraform/01_applications/modules/variables.tf) は Terraform 1.17.3、AWS Provider 6.75.0。既存構成と [ECS 配布手順](../../../../ha-infra/cd/README.md)に合わせる。以下も 2026-12-30 の公開仕様による設計で、適用や疎通は未確認。
+[アプリ基盤](../../../../ha-infra/terraform/01_applications/)の [dev](../../../../ha-infra/terraform/01_applications/environments/dev/versions.tf) と [子モジュール](../../../../ha-infra/terraform/01_applications/modules/variables.tf) は Terraform 1.17.3、AWS Provider 6.75.0。既存構成と [ECS 配布手順](../../../../ha-infra/cd/README.md)に合わせる。[dev の設定](../../../../ha-infra/terraform/README.md#dev-の-ai-健康分析)を #1406 で定義し、モックで確認した。実環境への適用や疎通は未確認。
 
 [非機能要件 SYS-NFR-007](../../01_requirements/00_system/非機能要件.md#sys-nfr-007-データ保全バックアップ)に従い、dev に保存するのは破棄可能な架空のテストデータに限る。実通信の試験も同じ範囲とする。既存の RDS の保存時暗号化と DB 接続の TLS を維持し、復旧に必要な当月の合計額・保留額は個人に結び付けずに照合できるようにする。
 
 ### 認証とネットワーク
 
-- [IAM](../../../../ha-infra/terraform/01_applications/modules/iam.tf)・[ECS](../../../../ha-infra/terraform/01_applications/modules/ecs.tf) の `dashboard_task_role` と `batch_task_role` のみを対象に、[タスクロール](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html)に [Converse](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html) 用の `bedrock:InvokeModel` を追加する。ECS タスク実行ロール、一般・管理 API、食品用ロールには付与しない。Bedrock の全権限やストリーミング権限は不要。
-- [プロファイルの前提](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-prereq.html)に従い、東京のプロファイルと全推論先の基盤モデルを列挙する。基盤モデルの許可には `bedrock:InferenceProfileArn` で当該 JP 経路の条件を付ける。東京と大阪の組織ポリシーも照合する。さらに [プロジェクト](https://docs.aws.amazon.com/bedrock/latest/userguide/projects.html) に対する権限が必要。省略時の東京の既定プロジェクトの実 ARN を確認し、対象を限定する。
+- [IAM](../../../../ha-infra/terraform/01_applications/modules/iam.tf)・[ECS](../../../../ha-infra/terraform/01_applications/modules/ecs.tf) の `dashboard_task_role` と `batch_task_role` のみを対象に、[タスクロール](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html)に [Converse](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html) 用の `bedrock:InvokeModel` を[実通信時に付与する](../../../../ha-infra/terraform/01_applications/modules/ai_health.tf)。ECS タスク実行ロール、一般・管理 API、食品用ロールには付与しない。Bedrock の全権限やストリーミング権限は不要。
+- [プロファイルの前提](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-prereq.html)に従い、東京のプロファイルと全推論先の基盤モデルを列挙する。基盤モデルの許可には `bedrock:InferenceProfileArn` で当該 JP 経路の条件を付ける。東京と大阪の組織ポリシーも照合する。さらに [プロジェクト](https://docs.aws.amazon.com/bedrock/latest/userguide/projects.html) に対する権限が必要。Converse のプロジェクト指定は省略するため、送信元の[既定プロジェクト](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_GetProject.html)に限定する。
 
-| 付与対象 | InvokeModel の対象 ARN 案（山括弧は置換） |
+| 付与対象 | InvokeModel の対象 ARN（山括弧は置換） |
 | --- | --- |
-| local 実通信のプロファイル利用者 | `arn:aws:bedrock:ap-northeast-1::foundation-model/amazon.nova-lite-v1:0` |
+| local の実通信と dev で東京の直接推論を選択した場合 | `arn:aws:bedrock:ap-northeast-1::foundation-model/amazon.nova-lite-v1:0` |
 | dev の JP プロファイル | `arn:aws:bedrock:ap-northeast-1:<account>:inference-profile/jp.amazon.nova-2-lite-v1:0` |
 | dev の推論先 | `arn:aws:bedrock:ap-northeast-1::foundation-model/amazon.nova-2-lite-v1:0` と `arn:aws:bedrock:ap-northeast-3::foundation-model/amazon.nova-2-lite-v1:0` |
-| 各環境の送信元 | `arn:aws:bedrock:ap-northeast-1:<account>:project/<default-project-id>`。ID と許可範囲は #1406 で実効設定を確認する |
+| 各環境の送信元 | `arn:aws:bedrock:ap-northeast-1:<account>:project/default` |
 
 [既存ルート](../../../../ha-infra/terraform/01_applications/modules/network.tf)と [SG](../../../../ha-infra/terraform/01_applications/modules/security_groups.tf) を使う。公開サブネットの public IP 付きタスクから IGW 経由で `bedrock-runtime.ap-northeast-1.amazonaws.com` に TLS 443。`https_egress_cidrs` の ecs・java の許可先と DNS 解決先を確認する。全宛先許可で解消せず、到達不能なら必要 CIDR の管理か Interface Endpoint の料金を比較する。疎通可能なら NAT Gateway・専用 Endpoint の追加なし。接続先を任意入力させない。
 
 ### Scheduler
 
-[既存の食品用定義](../../../../ha-infra/terraform/01_applications/modules/nutrition_events.tf)は構成例として参照し、食品用の IAM、SNS、実行フラグとは分ける。[既存 Batch](../../../../ha-infra/terraform/01_applications/modules/outputs.tf) のタスク定義・コンテナ `BatchContainer` と起動ネットワークを使う。専用の Scheduler 実行ロールは対象グループ・アカウントで信頼条件を絞り、クラスタを制限した対象タスクの `ecs:RunTask` と実行・タスクの2ロールへの `iam:PassRole`（ecs-tasks 限定）だけを基本とする。
+#1416 の[通常バッチの Scheduler](../../../../ha-infra/terraform/01_applications/modules/batch_scheduler.tf) と [実行ロール](../../../../ha-infra/terraform/01_applications/modules/batch_scheduler_iam.tf)を共用する。信頼条件は対象グループ・アカウント、`ecs:RunTask` は対象クラスタと通常 Batch のタスク定義、`iam:PassRole` は同タスクの実行・タスクロールと ECS Tasks に限定する。食品取込の権限と起動フラグは独立し、運用 SNS は共用できる。
 
-[Provider の schedule](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/scheduler_schedule) で月曜 `cron(0 6 ? * MON *)`、毎月1日 `cron(0 7 1 * ? *)`、Asia/Tokyo、可変時間枠なし。両方とも初期 DISABLED、個別に有効化。配送再試行は初期0、期限1時間案。未達は通知後に対象日で手動再開する。
+[Provider の schedule](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/scheduler_schedule) で月曜 `cron(0 6 ? * MON *)`、毎月1日 `cron(0 7 1 * ? *)`、Asia/Tokyo、可変時間枠なし。両方とも初期 DISABLED、個別に有効化。共通基盤に合わせて配送は最長1時間、再試行は最大2回。未達時は DLQ と起動状況を確認し、必要なら対象日を指定して手動再開する。
 
-[コンテナ入口](../../../../Dockerfile.ha-batch) は Java JAR。command に `--spring.batch.job.name=aiHealthAnalysisBatchJob`、`period`、`run.id` と [予定時刻](https://docs.aws.amazon.com/scheduler/latest/UserGuide/managing-schedule-context-attributes.html)の `scheduledTime=<aws.scheduler.scheduled-time>` を渡す。プレースホルダーが置換可能な形で残ることをテストする。dev で Compose シェルは起動しない。[環境設定](../../../../ha-infra/terraform/01_applications/modules/locals.tf) は両入口の同じ値を参照し、スケジュール・タスク定義・配布タグにずれがないことを確認する。
+[コンテナ入口](../../../../Dockerfile.ha-batch) は Java JAR。command に `--spring.batch.job.name=aiHealthAnalysisBatchJob`、`analysisType=WEEKLY` または `analysisType=MONTHLY`、`run.id=scheduled` と [予定時刻](https://docs.aws.amazon.com/scheduler/latest/UserGuide/managing-schedule-context-attributes.html)の `scheduledTime=<aws.scheduler.scheduled-time>` を渡す。プレースホルダーが置換可能な形で残ることをテストする。dev で Compose シェルは起動しない。[環境設定](../../../../ha-infra/terraform/01_applications/modules/locals.tf) は両入口の同じ値を参照し、スケジュール・タスク定義・配布タグにずれがないことを確認する。
 
 ## 監視と復旧
 
-- [CloudWatch 標準メトリクス](https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html)の Invocations、InputTokenCount、OutputTokenCount、InvocationLatency、InvocationThrottles、InvocationClientErrors、InvocationServerErrors をモデル別に監視する。受理数とアプリの成功件数を分ける。初期案は5分間のエラー・スロットリング、配送失敗、ECS 異常停止、期限超過の処理・未確定、予定した Job の完了欠落で通知する。件数、処理時間、予算消費率は既存ログで不足する場合だけ追加メトリクス化する。
-- [ロググループ](../../../../ha-infra/terraform/01_applications/modules/cloudwatch_logs.tf)の保持は現行1日。許可するのは状態・固定エラー区分・時間・件数・モデル・トークン集計。AWS リクエストIDは照合が必要な場合だけアクセス制限した台帳に記録する。SDK wire、プロンプト・応答・識別子・認証情報、例外本文や SQL バインドを記録しない。DataBaseCommonAspect の debugBean、API_LOG への SQS、Slack、バッチ実行コンテキスト・終了説明、アラーム通知も検査する。[モデル呼び出しログ](https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html)はアカウント・リージョンの有効設定を確認し、CloudWatch や S3 に本文が出る構成では開始しない。
-- [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html) は月次 Bedrock 実績の80%・100%と予測超過を通知する案。遅延、アプリの JST 境界と請求期間の差、他用途分があるため即時制限は MySQL で行う。個人データを含まない宛先を外部設定し、通知経路を試験する。
+- [CloudWatch 標準メトリクス](https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html)の Invocations、InputTokenCount、OutputTokenCount、InvocationLatency、InvocationThrottles、InvocationClientErrors、InvocationServerErrors をモデル別に監視する。受理数とアプリの成功件数を分ける。[実通信時のアラーム](../../../../ha-infra/terraform/01_applications/modules/ai_health_monitoring.tf)は5分間のエラー、スロットリング、応答遅延、概算額の急増を検知する。配送失敗、ECS 異常停止、部分失敗を含む非0終了、時間超過は既存の監視を使う。完了記録の欠落と未確定分は[運用手順](../../../../ha-infra/terraform/REFERENCE.md#配送から精算までの確認)に従い照合する。
+- [ロググループ](../../../../ha-infra/terraform/01_applications/modules/cloudwatch_logs.tf)の保持は既定1日。Dashboard と通常 Batch は共通の `ai_health.log_retention_days` で指定する。許可するのは状態・固定エラー区分・時間・件数・モデル・トークン集計。AWS リクエストIDは照合が必要な場合だけアクセス制限した台帳に記録する。SDK wire、プロンプト・応答・識別子・認証情報、例外本文や SQL バインドを記録しない。DataBaseCommonAspect の debugBean、API_LOG への SQS、Slack、バッチ実行コンテキスト・終了説明、アラーム通知も検査する。[モデル呼び出しログ](https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html)はアカウント・リージョンの有効設定を確認し、CloudWatch や S3 に本文が出る構成では開始しない。
+- [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html) は月次 Bedrock 実績の80%・100%超と予測100%超を既定の通知条件とする。既存予算の利用と通知先を指定した新設は排他。遅延、アプリの JST 境界と請求期間の差、他用途分があるため即時制限は MySQL で行う。個人データを含まない宛先を外部設定し、通知経路を試験する。
 - **移行**は [DB 規約](../../../../.agents/guidelines/database.md)に沿い、既存 SQL を変更せず [V1.0.18](../../../../ha-db/src/main/resources/db/migration/V1.0.18__ai_health_analysis.sql) で8表を追加する。既存利用者は未同意、過去分の自動生成なし。スキーマ先行、機能無効の互換アプリ、スタブ、明示許可された架空データによる実通信、手動、週・月の順で段階的に有効化する。旧アプリへ戻すときは新規受付と Scheduler を止め、未確定と同意・削除処理を保護し、表は保持する。
 - **障害・削除**では新規受付を閉じ、両スケジュールを止める。配送待ち、実行中タスク、予約と請求の照合、保持対象を確認する。既存の [dev RDS](../../../../ha-infra/terraform/01_applications/modules/rds.tf) はバックアップ保持0、最終スナップショット省略。削除すれば同意・履歴・予算も失う。必要なデータの退避可否・保護と復元試験、保持リソースと分析基盤の依存を確認できるまで全体削除を行わない。
 - **再構築**は明示許可のある後続作業。Terraform 管理分の IAM・起動・監視を再作成し、タスク定義、宛先、料金版、ログ、残存スケジュールと重複を確認する。削除前の推論料金は取り消されない。当月残額と未精算分を復元・照合できなければ無効のままにする。同意を復元できない場合は再同意が必要。既存の証明書、共有データ、他用途の通知・予算に影響させない。
@@ -159,7 +159,7 @@ GitHub 本文は未変更。以下は実装着手前に担当範囲を合わせ�
 | #1397・#1398 | #1397 の通信設定と登録条件に #1398 でスタブ、環境別の既定値、モデル・温度の設定、事前検査を追加。追加要望により `aws.bedrock` の10項目は共通・環境別 YAML のみで管理し、`.env` からの連携は行わない。総試行は既定1回、タイムアウト後の再送は行わない。 |
 | #1399・#1401・#1402・#1403 | 3表の候補に共有予算・日次枠・実行枠・Job 管理を加える。#1399 の予約は永続化、#1401 は同意・金額の判断、#1402 の一連の手順から受付と精算を外し #1403 が呼ぶ。結果に使用量を重複保存せず試行から取得する。 |
 | #1403・#1405 | 退会・パージだけでなく、元記録の更新・削除経路と失効、処理中断時の復旧、予約済みと送信済みの区別を含める。#1405 は状態と費用を二重更新しない。チャンクの自動再送を禁止する。 |
-| #1404・#1406 | 画面の栄養評価、停止後の表示、撮影対象を明記。#1406 は国内プロファイル全宛先と既定プロジェクトの権限、設定の有効範囲、既存 JAR への引数、削除後の費用引継ぎを追加確認する。 |
+| #1404・#1406 | 画面の栄養評価、停止後の表示、撮影対象を明記。#1406 は国内プロファイル全宛先と既定プロジェクトの権限、設定の有効範囲、既存 JAR への引数、削除後の費用引継ぎを定義し、実環境での検証は #1407 に引き継ぐ。 |
 | #1407 | 通信成否に加えて有害回答の棄却率、欠測時の矛盾、JSON 成功率、二重課金と処理中撤回を評価。実通信なしではこれらを合格にしない。 |
 
 ## テストと確認方法

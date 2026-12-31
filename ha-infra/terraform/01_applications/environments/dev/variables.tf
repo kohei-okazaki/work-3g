@@ -300,6 +300,49 @@ variable "root_front_url" {
   nullable    = false
 }
 
+variable "ai_health" {
+  description = "dev の AI 健康分析。実通信時は検証済み入力上界・単価・通知先を指定する"
+  type = object({
+    enabled              = optional(bool, false)
+    stub                 = optional(bool, false)
+    model_id             = optional(string, "jp.amazon.nova-2-lite-v1:0")
+    allowed_model_ids    = optional(set(string), ["jp.amazon.nova-2-lite-v1:0"])
+    connect_timeout_ms   = optional(number, 3000)
+    socket_timeout_ms    = optional(number, 25000)
+    attempt_timeout_ms   = optional(number, 30000)
+    call_timeout_ms      = optional(number, 35000)
+    max_attempts         = optional(number, 1)
+    max_input_tokens     = optional(number, 3000)
+    max_output_tokens    = optional(number, 1000)
+    manual_daily_limit   = optional(number, 5)
+    daily_limit          = optional(number, 100)
+    batch_limit          = optional(number, 100)
+    monthly_budget_usd   = optional(number, 5)
+    log_retention_days   = optional(number, 1)
+    cost_alarm_percent   = optional(number, 10)
+    budget_emails        = optional(set(string), [])
+    existing_budget_name = optional(string, "")
+    actual_percentages   = optional(set(number), [80, 100])
+    forecast_percentage  = optional(number, 100)
+    input_bound = optional(object({
+      model_id        = string
+      prompt_version  = string
+      overhead_tokens = number
+    }))
+    price = optional(object({
+      model_id           = string
+      version            = string
+      valid_from         = string
+      valid_until        = optional(string)
+      input_rate         = number
+      output_rate        = number
+      max_additional_usd = optional(number, 0)
+    }))
+  })
+  default  = {}
+  nullable = false
+}
+
 variable "batch_schedules" {
   description = "dev の定期起動。省略したジョブは停止し、時刻は日本時間で指定する"
   type = map(object({

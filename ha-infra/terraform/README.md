@@ -220,7 +220,7 @@ DNS の切り戻しが必要なら管理 API のオリジン設定と併せて�
 
 ## dev バッチの定期実行
 
-[dev の設定例](01_applications/environments/dev/terraform.tfvars.example)の `batch_schedules` で先頭6項目を個別に指定する。省略時はすべて停止。食品取込は従来の `nutrition_import` に設定し、構成時のみ7項目になる。[Scheduler](01_applications/modules/batch_scheduler.tf) は `Asia/Tokyo` 固定、時間枠 OFF。1回につき Fargate タスク1件を直接起動する。ファイル準備が必要な `healthInfoFileRegistBatchJob` と日次の子は手動起動を維持する。
+[dev の設定例](01_applications/environments/dev/terraform.tfvars.example)の `batch_schedules` で通常6項目と AI 健康分析2項目を個別に指定する。省略時はすべて停止。食品取込は従来の `nutrition_import` に設定し、構成時のみ計9項目になる。[Scheduler](01_applications/modules/batch_scheduler.tf) は `Asia/Tokyo` 固定、時間枠 OFF。1回につき Fargate タスク1件を直接起動する。ファイル準備が必要な `healthInfoFileRegistBatchJob` と日次の子は手動起動を維持する。
 
 | 起動単位 | Spring Batch のジョブ名 | 既定の時刻（JST） | 式 | 業務引数 |
 | --- | --- | --- | --- | --- |
@@ -230,6 +230,8 @@ DNS の切り戻しが必要なら管理 API のオリジン設定と併せて�
 | `aws_sqs_import` | `awsSqsImportBatchJob` | 15分ごと | `cron(0/15 * * * ? *)` | なし |
 | `data_purge` | `dataPurgeBatchJob` | 毎日 04:00 | `cron(0 4 * * ? *)` | 従来の保持期間を使用 |
 | `daily_analysis_jobset` | `dailyAnalysisJobSet` | 毎日 02:00 | `cron(0 2 * * ? *)` | 子に同じ前日 `d` |
+| `ai_health_weekly` | `aiHealthAnalysisBatchJob` | 月曜 06:00 | `cron(0 6 ? * MON *)` | `analysisType=WEEKLY`、前日まで7日 |
+| `ai_health_monthly` | `aiHealthAnalysisBatchJob` | 毎月1日 07:00 | `cron(0 7 1 * ? *)` | `analysisType=MONTHLY`、前日まで30日 |
 | `nutrition_import` | `nutritionImportBatchJob` | 毎日 01:00 | `cron(0 1 * * ? *)` | 予定日の前日 |
 
 **既存環境での日次分析の切替**　食品取込の `enabled` はそのまま保持する。これまで取込と連動していた日次の受付は独立する。03:00 を継続する場合は、最初の plan より前に次の項目を既存の map に加える。省略すると日次は停止する。食品構成時は既存の `nutrition[0]`（取込）と `nutrition[1]`（日次）のアドレスと専用権限を維持し、日次の5本目で食品を出力する。食品未構成時は通常タスクで4本を処理する。食品の追加・撤去では日次の起動先・スケジュールが切り替わるため、先に日次を止め、実行中のタスクと未配送分がないことを確認する。
@@ -253,7 +255,7 @@ batch_schedules = {
 
 ### 東京での月額試算
 
-30日間すべて既定時刻、月初1回、再試行なしの例。死活確認8,640回、SQS 2,880回、健康情報連携・日次・パージ・取込が各30回、月次1回で計11,641タスク。子は同じタスクで動く。Linux x86 の [Fargate](https://aws.amazon.com/jp/fargate/pricing/) はイメージ取得開始から秒単位、最低60秒。[東京の時間単価](https://instances.usage.ai/fargate?region=ap-northeast-1)を 0.05056 USD/vCPU、0.00553 USD/GB とし、全件60秒と仮定する。
+AI 健康分析を停止し、ほかは30日間すべて既定時刻、月初1回、再試行なしの例。死活確認8,640回、SQS 2,880回、健康情報連携・日次・パージ・取込が各30回、月次1回で計11,641タスク。子は同じタスクで動く。Linux x86 の [Fargate](https://aws.amazon.com/jp/fargate/pricing/) はイメージ取得開始から秒単位、最低60秒。[東京の時間単価](https://instances.usage.ai/fargate?region=ap-northeast-1)を 0.05056 USD/vCPU、0.00553 USD/GB とし、全件60秒と仮定する。
 
 | 対象 | 計算 | USD/月 |
 | --- | --- | ---: |
@@ -264,6 +266,83 @@ batch_schedules = {
 | 合計 | 上記に限った概算 | **4.88** |
 
 [Scheduler](https://aws.amazon.com/eventbridge/pricing/) は月1,400万回の無料枠に収まる前提。実行・IP 保持が長い場合はそれぞれ実秒数で再計算する。依存サービス、通信、SQS、SNS、KMS、S3、カスタムメトリクス、ログ、税は別途。停止中も構成済みのアラーム、鍵、既存データやログの保管費等は残る。ログ保持は通常1日、食品用30日。料金と無料枠の残量は利用前に確認する。
+
+## dev の AI 健康分析
+
+[設定と権限](01_applications/modules/ai_health.tf) ・ [監視と予算](01_applications/modules/ai_health_monitoring.tf) ・ [障害復旧と再作成](REFERENCE.md#ai-健康分析の監視と復旧) ・ [Job の設計](../../ha-docs/content/03_design/03_batch/設計書_3.14.週間・月間AI健康分析バッチ.md)
+
+初期状態は新規生成停止、推論権限なし、週・月とも `DISABLED`。Dashboard だけで手動実行する場合は両方のスケジュールを停止したままにする。dev の実通信と実環境への反映は未検証。利用前に [配布条件](../../ha-docs/content/04_plans/1293/security.md#機械検査とリリース条件)を確認する。
+
+### 設定例と段階的な有効化
+
+1. 初期作成は [terraform.tfvars.example](01_applications/environments/dev/terraform.tfvars.example) の停止設定を維持する。通常の初期設定後、Dashboard で Flyway V1.0.18 以降を確認し、週月共通 Job を含む Batch の不変タグを指定する。Dashboard は [CD](../cd/README.md) が稼働中のタスク定義のイメージだけを更新し、Terraform が配布済みタグを引き継ぐ。Batch は `image_tag` を Terraform で更新する。設定変更中は CD と競合させない。
+2. 非公開の `terraform.tfvars` で、既存の設定に次の値を統合する。例はスタブで週次だけを開始する場合。食品用通知がなければ東京にある同一アカウントの運用 SNS を `batch_alarm_topic_arn` に指定する。既存の `batch_schedules` のほかの項目は保持する。実値ファイルや State を Git に加えない。
+
+```hcl
+ai_health = {
+  enabled            = true
+  stub               = true
+  model_id           = "jp.amazon.nova-2-lite-v1:0"
+  allowed_model_ids  = ["jp.amazon.nova-2-lite-v1:0"]
+  log_retention_days = 1
+}
+batch_schedules = {
+  ai_health_weekly  = { enabled = true, schedule_expression = "cron(0 6 ? * MON *)" }
+  ai_health_monthly = { enabled = false, schedule_expression = "cron(0 7 1 * ? *)" }
+}
+```
+
+3. 実通信前に両予定を停止する。IAM と組織ポリシー、国内推論先、HTTPS、入力上界、料金版、アカウントのモデル呼び出しログが無効なこと、請求と [月次枠の照合](../../ha-docs/content/03_design/00_共通仕様/AI健康分析の同意と利用制限.md#精算と照合)を確認する。次は実通信用の記入例。**有効化前は `enabled = false` を維持**し、先に通知経路を準備する。入力上界の0は未検証を示す。#1407 で対象モデルと指示版に対して確認した正のトークン数に置き換えるまで実通信を有効にできない。
+
+```hcl
+aws_region = "ap-northeast-1"
+ai_health = {
+  enabled             = false
+  stub                = false
+  model_id            = "jp.amazon.nova-2-lite-v1:0"
+  allowed_model_ids   = ["jp.amazon.nova-2-lite-v1:0"]
+  connect_timeout_ms  = 3000
+  socket_timeout_ms   = 25000
+  attempt_timeout_ms  = 30000
+  call_timeout_ms     = 35000
+  max_attempts        = 1
+  max_input_tokens    = 3000
+  max_output_tokens   = 1000
+  manual_daily_limit  = 5
+  daily_limit         = 100
+  batch_limit         = 100
+  monthly_budget_usd  = 5
+  log_retention_days  = 1
+  cost_alarm_percent  = 10
+  budget_emails       = ["operations@example.invalid"]
+  actual_percentages  = [80, 100]
+  forecast_percentage = 100
+  input_bound = {
+    model_id        = "jp.amazon.nova-2-lite-v1:0"
+    prompt_version  = "advice-v1"
+    overhead_tokens = 0
+  }
+  price = {
+    model_id           = "jp.amazon.nova-2-lite-v1:0"
+    version            = "tokyo-20261229"
+    valid_from         = "2026-12-30T01:40:34"
+    input_rate         = 0.396
+    output_rate        = 3.311
+    max_additional_usd = 0
+  }
+}
+```
+
+4. 予算はアカウントで一元管理する。既存予算を使う場合は `budget_emails` を省略し、`existing_budget_name` に確認済みの予算名を指定する。既存予算への変更や存在確認は自動化していない。新設する場合は重複がないことを確認し、上の架空アドレスを運用用の宛先に置き換える。1〜10件。両方式の併用は禁止。既存予算も Bedrock の対象、金額、実績・予測閾値と宛先を照合する。通知先は State に残るので閲覧権限を制限する。
+5. [反映前のチェック](#反映前のチェック)の後、許可された環境で差分を確認する。承認を得て `enabled = true` でまず手動、次に週・月を1件ずつ有効にする。実データを使わず、送信回数・課金・通知・停止を照合する。スケジュール単独で機能全体を有効にすることはできない。
+
+接続・読取の各上限は1試行以内、1試行は全体以内。総試行数は初回を含め1〜3回で、SDK が再試行するのは明示的なスロットリングだけ。1起動は最大100人、日次と月間は手動・週・月で共有。単価は入力・出力それぞれ100万トークン当たり USD、追加費用は1回の上限。適用日時は日本時間。任意の `valid_until` はその時刻を含まない。変更時は新規受付を止め、適用版と両入口のタスク定義を揃える。
+
+### 推論の許可と経路
+
+- [Converse](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html) は実通信時の Dashboard・通常 Batch のタスクロールだけに `bedrock:InvokeModel` を付与する。[既定プロジェクト](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_GetProject.html) は東京の自アカウントの `project/default`。認証はタスクロールを使用し、DB 等の秘密値は既存の Parameter Store 参照を維持する。両タスクの `SPRING_APPLICATION_JSON` には共通の通信・料金設定だけを渡す。実行ロール、一般・管理 API、食品取込・出力には推論権限を追加しない。
+- [Nova 2 Lite の JP プロファイル](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-nova-2-lite.html) は東京のプロファイルと東京・大阪の基盤モデルだけを列挙し、基盤モデルを [InferenceProfileArn 条件](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-prereq.html)で限定する。東京で `amazon.nova-lite-v1:0` を直接使う場合は許可リスト、選択 ID、入力上界と単価を合わせて切り替える。複数の許可候補があっても選択中の1経路だけに付与する。
+- [VPC](01_applications/modules/network.tf) の DNS 解決・ホスト名を有効にし、Dashboard と通常 Batch は公開サブネットでタスクに公開 IP を割り当てる。IGW への既存ルートと [内部クライアント SG](01_applications/modules/security_groups.tf) の TCP 443（`https_egress_cidrs.ecs` と `.java` の和集合）を使う。東京の `bedrock-runtime.ap-northeast-1.amazonaws.com` の実際の DNS 応答と許可 CIDR を照合する。大阪への振り分けは Bedrock 内で行う。RDS は非公開のまま。到達できない場合は送信先 CIDR の更新または Interface Endpoint の時間・処理料金を評価する。NAT Gateway、専用 Endpoint、全宛先への許可は追加しない。
 
 ## 食品成分表の自動取込
 

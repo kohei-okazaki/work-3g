@@ -73,7 +73,7 @@ Dashboard と Batch は `aws.bedrock` 配下の10項目を [common.yml](../../..
 
 ## ログと検証
 
-通信部品は送受信本文と認証情報を記録しない。SDK 例外の原因や詳細は共通例外に保持しない。要求・応答・個別ブロックは文字列化と共通ロガーのフィールド出力から除外する。[SDK のログ](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/logging-slf4j.html)は WARN、Apache HTTP の本文とヘッダーの出力は共通設定で OFF とする。実通信時はこれらのデバッグ出力を有効にしない。AWS 側のモデル呼び出しログは #1406 で別途確認する。
+通信部品は送受信本文と認証情報を記録しない。SDK 例外の原因や詳細は共通例外に保持しない。要求・応答・個別ブロックは文字列化と共通ロガーのフィールド出力から除外する。[SDK のログ](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/logging-slf4j.html)は WARN、Apache HTTP の本文とヘッダーの出力は共通設定で OFF とする。実通信時はこれらのデバッグ出力を有効にしない。[dev の Terraform](../../../../ha-infra/terraform/README.md#dev-の-ai-健康分析)ではモデル呼び出しログを有効化しない。実通信前にアカウントとリージョンの実設定を確認し、本文が保存される場合は停止を維持する。
 
 [設定・ライフサイクル](../../../../ha-common/src/test/java/jp/co/ha/common/aws/AwsClientConfigurationTest.java)、[DTO・例外の変換](../../../../ha-common/src/test/java/jp/co/ha/common/aws/AwsBedrockComponentTest.java)、[SDK の送信回数と出力検査](../../../../ha-common/src/test/java/jp/co/ha/common/aws/BedrockTransportTest.java)を JUnit で確認する。SDK または HTTP を差し替え、Bedrock へは接続しない。[依存方向の検査](../../../../ha-common/src/test/java/jp/co/ha/common/CommonArchitectureTest.java)で Bedrock SDK の参照先を通信部品に限定する。
 

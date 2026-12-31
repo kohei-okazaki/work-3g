@@ -1,5 +1,6 @@
 package jp.co.ha.batch.base;
 
+import static jp.co.ha.batch.base.BatchConfigConst.AI_HEALTH_ANALYSIS_JOB_NAME;
 import static jp.co.ha.batch.base.BatchConfigConst.AWS_SQS_IMPORT_BATCH_JOB_NAME;
 import static jp.co.ha.batch.base.BatchConfigConst.DAILY_ANALYSIS_JOB_NAME;
 import static jp.co.ha.batch.base.BatchConfigConst.DAILY_API_LOG_JOB_NAME;
@@ -45,7 +46,7 @@ import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
 
 /**
- * dev の単発タスクで、手動・定期共通の排他を保持して Boot の同期起動処理に渡す。
+ * dev の単発タスクでジョブ別の排他方式を選び、Boot の同期起動処理に渡す。
  *
  * @version 1.0.0
  */
@@ -90,6 +91,12 @@ public class EcsJobRunner extends JobLauncherApplicationRunner {
     protected void execute(Job job, JobParameters parameters) throws JobExecutionAlreadyRunningException,
             JobRestartException, JobInstanceAlreadyCompleteException, InvalidJobParametersException {
         String name = job.getName();
+        if (AI_HEALTH_ANALYSIS_JOB_NAME.equals(name)) {
+            // 週月・基準日別の業務DBの所有権を使い、通信中に名前付きロック用の接続を残さない。
+            job.getJobParametersValidator().validate(parameters);
+            launchUnlessCompleted(job, parameters);
+            return;
+        }
         var resolved = resolve(name, parameters);
         // 子ジョブ単独の手動再送も親の実行中は開始しない。
         String lock = "ha-batch:" + switch (name) {
@@ -100,14 +107,7 @@ public class EcsJobRunner extends JobLauncherApplicationRunner {
         try (var connection = dataSource.getConnection()) {
             checkLock(connection, "SELECT GET_LOCK(?, 0)", lock);
             try {
-                if (resolved.getString("scheduledTime") != null) {
-                    var previous = repository.getLastJobExecution(name, resolved);
-                    if (previous != null && previous.getStatus() == BatchStatus.COMPLETED) {
-                        logger.info("配送済みのため起動を省略 job=" + name + " id=" + previous.getId());
-                        return;
-                    }
-                }
-                launch(job, resolved);
+                launchUnlessCompleted(job, resolved);
             } finally {
                 checkLock(connection, "SELECT RELEASE_LOCK(?)", lock);
             }
@@ -215,6 +215,34 @@ public class EcsJobRunner extends JobLauncherApplicationRunner {
                 }
             }
         }
+    }
+
+    /**
+     * 同一予定で完了した実行だけを配送済みとして扱う。
+     *
+     * @param job
+     *     起動対象
+     * @param parameters
+     *     識別条件を含むジョブ引数
+     * @throws JobExecutionAlreadyRunningException
+     *     同一ジョブの実行中
+     * @throws JobRestartException
+     *     再開不可の場合
+     * @throws JobInstanceAlreadyCompleteException
+     *     同一ジョブが完了済みの場合
+     * @throws InvalidJobParametersException
+     *     起動引数が不正な場合
+     */
+    private void launchUnlessCompleted(Job job, JobParameters parameters) throws JobExecutionAlreadyRunningException,
+            JobRestartException, JobInstanceAlreadyCompleteException, InvalidJobParametersException {
+        if (parameters.getString("scheduledTime") != null) {
+            var previous = repository.getLastJobExecution(job.getName(), parameters);
+            if (previous != null && previous.getStatus() == BatchStatus.COMPLETED) {
+                logger.info("配送済みのため起動を省略 job=" + job.getName() + " id=" + previous.getId());
+                return;
+            }
+        }
+        launch(job, parameters);
     }
 
     /**

@@ -53,6 +53,7 @@ module "application" {
   root_api_public_allowed_cidr         = var.root_api_public_allowed_cidr
   root_front_url                       = var.root_front_url
   image_tag                            = var.image_tag
+  ai_health                            = var.ai_health
   batch_schedules                      = var.batch_schedules
   batch_alarm_topic_arn                = var.batch_alarm_topic_arn
   nutrition_import                     = var.nutrition_import

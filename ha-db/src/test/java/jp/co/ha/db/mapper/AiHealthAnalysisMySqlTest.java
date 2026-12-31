@@ -32,6 +32,7 @@ import org.testcontainers.mysql.MySQLContainer;
 import jp.co.ha.db.condition.AiHealthAttempt;
 import jp.co.ha.db.condition.AiHealthHistoryCondition;
 import jp.co.ha.db.condition.AiHealthReservation;
+import jp.co.ha.db.dto.AiHealthScheduledCandidate;
 import jp.co.ha.db.entity.AiHealthAnalysis;
 import jp.co.ha.db.entity.AiHealthAnalysisJob;
 import jp.co.ha.db.entity.AiHealthAnalysisMonth;
@@ -136,7 +137,8 @@ public class AiHealthAnalysisMySqlTest {
         assertEquals(0, consent.changeSchedule(7, 1, 1, false));
         assertTrue(consent.findScheduled("v2", NOW, NOW.plusDays(1), "WEEKLY", 10).isEmpty());
         assertTrue(consent.findScheduled("v1", NOW.minusDays(1), NOW, "WEEKLY", 10).isEmpty());
-        assertEquals(List.of(7L), consent.findScheduled("v1", NOW, NOW.plusDays(1), "WEEKLY", 10));
+        assertEquals(List.of(new AiHealthScheduledCandidate(7, 1)),
+                consent.findScheduled("v1", NOW, NOW.plusDays(1), "WEEKLY", 10));
         var row = request(7, "a", true, true);
         assertEquals(1, analysis.insert(row));
         assertEquals(1, consent.stop(7, 1, NOW));
@@ -243,6 +245,13 @@ public class AiHealthAnalysisMySqlTest {
         assertEquals(1, jobs.insert("MONTHLY", DAY, "month", NOW));
         assertEquals(0, jobs.resume("WEEKLY", DAY, "next", 1, NOW.minusSeconds(1), NOW.plusHours(1)));
         assertEquals(1, jobs.resume("WEEKLY", DAY, "next", 1, NOW, NOW.plusHours(1)));
+        var resumed = jobs.lock("WEEKLY", DAY);
+        assertEquals(0, jobs.releaseClaim(resumed, NOW));
+        assertEquals(1, jobs.claim(resumed, NOW, 1));
+        assertEquals(0, jobs.claim(resumed, NOW, 1));
+        assertEquals(0, jobs.releaseClaim(resumed, NOW.plusHours(1)));
+        assertEquals(1, jobs.releaseClaim(resumed, NOW));
+        assertEquals(1, jobs.claim(resumed, NOW, 1));
         assertEquals(2, jobs.lock("WEEKLY", DAY).generation());
         assertEquals(0, jobs.saveProgress(new AiHealthAnalysisJob("WEEKLY", DAY, "first", 1, null, 5, "FAILED"), NOW));
         assertEquals(1, jobs.saveProgress(new AiHealthAnalysisJob("WEEKLY", DAY, "next", 2, null, 6, "COMPLETED"), NOW));

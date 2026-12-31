@@ -180,7 +180,7 @@ public class AiHealthAnalysisService {
             if (decision.outcome() != null) {
                 return decision.outcome();
             }
-            var result = send(decision, prompt);
+            var result = send(decision, prompt, job);
             if (!"REBOOK".equals(result.errorCode())) {
                 return result;
             }
@@ -195,13 +195,15 @@ public class AiHealthAnalysisService {
      *     予約した試行
      * @param prompt
      *     送信準備済みの入力
+     * @param job
+     *     再予約時に処理枠を戻す定期実行。手動の場合はnull
      * @return 実行結果
      */
-    private Outcome send(Decision decision, Prepared prompt) {
+    private Outcome send(Decision decision, Prepared prompt, AiHealthAnalysisJob job) {
         var attempt = decision.attempt();
         AiHealthGenerationResult generated;
         try {
-            var authorization = executionService.authorize(decision, prompt);
+            var authorization = executionService.authorize(decision, prompt, job);
             var permission = authorization.permission();
             if (permission != Permission.SEND && permission != Permission.STUB) {
                 return new Outcome(attempt.analysisId(), "SKIPPED", permission.name(), false, null);

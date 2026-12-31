@@ -100,6 +100,7 @@ resource "aws_ecs_task_definition" "dashboard" {
     aws_iam_role_policy.ecs_task_execution_policy["dashboard"],
     aws_iam_role_policy.dashboard_execution_ssm_policy,
     aws_iam_role_policy.dashboard_task_app_policy,
+    aws_iam_role_policy.bedrock,
   ]
 }
 
@@ -498,6 +499,7 @@ resource "aws_ecs_task_definition" "batch" {
     aws_iam_role_policy.ecs_task_execution_policy["batch"],
     aws_iam_role_policy.batch_execution_ssm_policy,
     aws_iam_role_policy.batch_task_app_policy,
+    aws_iam_role_policy.bedrock,
     aws_iam_role_policy.batch_task_aws_access_policy,
   ]
 }

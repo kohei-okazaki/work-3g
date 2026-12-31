@@ -89,7 +89,7 @@ public class MapperContractTest {
         assertStatements(AiHealthAnalysisDayMapper.class,
                 Set.of("ensure", "find", "reserve", "settle", "deleteExpired"));
         assertStatements(AiHealthAnalysisJobMapper.class,
-                Set.of("insert", "lock", "resume", "claim", "saveProgress", "deleteExpired"));
+                Set.of("insert", "lock", "resume", "claim", "releaseClaim", "saveProgress", "deleteExpired"));
         assertStatements(AiHealthAnalysisSlotMapper.class,
                 Set.of("lock", "acquire", "release", "releaseExpired"));
         assertStatements(AiHealthAnalysisUsageMapper.class,

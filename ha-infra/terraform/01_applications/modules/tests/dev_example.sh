@@ -33,7 +33,9 @@ run "new_private" {
   assert {
     condition = (
       output.resource_prefix == "ha-project-dev" &&
-      length(output.batch_schedules) == 6 && alltrue([for job in output.batch_schedules : !job.enabled]) &&
+      length(output.batch_schedules) == 8 && alltrue([for job in output.batch_schedules : !job.enabled]) &&
+      output.batch_schedules.ai_health_weekly.schedule_expression == "cron(0 6 ? * MON *)" &&
+      output.batch_schedules.ai_health_monthly.schedule_expression == "cron(0 7 1 * ? *)" &&
       !output.public_alb_enabled && length(output.public_endpoints) == 0 &&
       length(output.public_fqdns) == 0 && length(output.target_group_arns) == 0 &&
       output.dashboard_desired_count == 0 && output.api_desired_count == 0 &&

@@ -74,7 +74,7 @@ locals {
       name      = container
       image     = local.batch_image_uri
       essential = true
-      environment = concat(local.batch_environment, [
+      environment = concat(local.batch_base_environment, [
         { name = "AWS_S3_BACKET", value = aws_s3_bucket.app_data.id },
       ])
       secrets = [{

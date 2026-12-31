@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.apache.ibatis.annotations.Param;
 
+import jp.co.ha.db.dto.AiHealthScheduledCandidate;
 import jp.co.ha.db.entity.AiHealthAnalysisConsent;
 
 /**
@@ -105,11 +106,11 @@ public interface AiHealthAnalysisConsentMapper {
      *     分析区分
      * @param limit
      *     取得件数の上限
-     * @return 条件に一致する一覧
+     * @return 上限適用前の候補人数を含む処理対象一覧
      */
-    List<Long> findScheduled(@Param("consentVersion") String consentVersion, @Param("from") LocalDateTime from,
-            @Param("until") LocalDateTime until, @Param("periodType") String periodType,
-            @Param("limit") int limit);
+    List<AiHealthScheduledCandidate> findScheduled(@Param("consentVersion") String consentVersion,
+            @Param("from") LocalDateTime from, @Param("until") LocalDateTime until,
+            @Param("periodType") String periodType, @Param("limit") int limit);
 
     /**
      * 利用停止済みで退会済みの所有者の同意だけを削除する。

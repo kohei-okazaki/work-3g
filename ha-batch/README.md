@@ -17,7 +17,7 @@ dev の単発起動には最新の `batch_run_command` を使います。[内部
 | `nutrition_import` | `nutritionImportBatchJob` | 毎日 01:00 | `cron(0 1 * * ? *)` | 予定日の前日 |
 
 - [dev の起動処理](src/main/java/jp/co/ha/batch/base/EcsJobRunner.java)は `scheduledTime` のオフセット付き日時を日本時間に直す。再配送時も対象日・月を固定し、手動の `d=YYYYMMDD`・`m=YYYYMM` との併用は拒否する。手動では新しい文字列 `run.id` と各処理の必須引数を渡す。健康情報ファイル登録は手動専用。local の Compose と起動シェルに自動起動はない。
-- 共有 MySQL で同一ジョブを排他し、日次の親と子は同じロックを使う。競合時は待機せず非0で終了し、同じ予定時刻で正常終了済みなら再処理しない。日次の途中失敗時は送信済みのファイル・通知を確認し、失敗した子と未実行分だけを順番に再送する。
+- 共有 MySQL で同一ジョブを排他し、日次の親と子は同じロックを使う。競合時は待機せず非0で終了し、同じ予定時刻で正常終了済みなら再処理しない。日次の途中失敗時は送信済みのファイル・通知を確認し、失敗した子と未実行分だけを順番に再送する。 AI健康分析は区分と基準日ごとに業務 DB の所有権で排他し、通信中にロック用の接続を保持しない。
 - Spring Batch の失敗を終了値へ反映する。定期の開始・終了と死活確認の結果はログで確認し、失敗はインフラから通知する。死活異常のメールと成果物の送信は継続する。
 
 ## 概要
@@ -25,13 +25,33 @@ dev の単発起動には最新の `batch_run_command` を使います。[内部
 
 ## 実装とテストの入口
 
-[Amazon Bedrock のローカル設定](../ha-tools/bedrock/README.md)は Dashboard と共通です。local はスタブで起動し、[起動試験](src/test/java/jp/co/ha/batch/ApplicationStartupTest.java)もスタブを使います。定期分析ジョブは後続の実装です。
+[Amazon Bedrock のローカル設定](../ha-tools/bedrock/README.md)は Dashboard と共通です。local はスタブで起動し、[起動試験](src/test/java/jp/co/ha/batch/ApplicationStartupTest.java)もスタブを使います。定期分析は[週月共通の Job](src/main/java/jp/co/ha/batch/aihealth/AiHealthAnalysisConfig.java)で実行します。
 
 [各ジョブ](src/main/java/jp/co/ha/batch/) の Step 設定、Reader、Processor、Writer をたどる。[健康情報の Writer](src/main/java/jp/co/ha/batch/healthInfoFileRegist/HealthInfoFileRegistWriter.java) は明細ごとに登録専用の一時キーを発行し、共有の HTTP クライアントで送信する。チャンクとジョブ管理は Batch が担当する。
 
 配置と依存の検査は [BatchArchitectureTest](src/test/java/jp/co/ha/batch/BatchArchitectureTest.java) で行う。[Java の検証手順](../ha-docs/verification.md) を参照する。
 
 健康情報ファイル登録の対象は一般利用者。Writer は [HealthApiKeyService](../ha-business/src/main/java/jp/co/ha/business/healthinfo/service/HealthApiKeyService.java) で未削除の利用者に紐づくキーを発行する。
+
+## 週間・月間AI健康分析
+
+[起動引数・終了状態・復旧手順](../ha-docs/content/03_design/03_batch/設計書_3.14.週間・月間AI健康分析バッチ.md)を参照。日次 JobSet・月次集計とは独立して `aiHealthAnalysisBatchJob` を起動する。[dev の定期起動](../ha-infra/terraform/README.md#dev-の-ai-健康分析)は週次・月次とも初期停止。
+
+1. WSL でリポジトリのルートに移動し、[Compose の準備](../ha-tools/docker/README.md)と `ha-batch/docker/const.txt` の `BASE_DIR` を確認する。MySQL に既存の Flyway V1.0.18 までが適用されていることを確認する。
+2. local の Bedrock 設定は既定のスタブを使う。検証用の一般利用者が Dashboard で AI 利用に同意し、定期分析を有効にして、対象期間内に健康情報を登録する。該当者がいなくても正常終了する。
+3. 変更後のイメージをビルドし、大文字の区分と分析終了日（日本時間の前日以前）を渡す。
+
+```bash
+docker compose --project-directory . -f ha-tools/docker/docker-compose.yml build ha-batch
+bash ha-batch/docker/ai_health_analysis.sh WEEKLY 20261227
+bash ha-batch/docker/ai_health_analysis.sh MONTHLY 20261130
+```
+
+`analysisType` に応じて `d` を含む7日間または30日間を集計する。定期起動では `d` の代わりにオフセット付きの `scheduledTime` を渡し、日本時間の予定日の前日までを扱う。シェルの `run.id` は毎回新しくなる。
+
+終了値は正常・上限到達が0、引数不正が1、シェルの競合が50、Job 失敗が非0。終了ログ `AI_HEALTH_ANALYSIS` で理由・件数を確認する。上限到達や障害の後は、先行実行の停止と未確定の試行を確認し、同じ区分・末日で再実行する。成功済みの同一条件は再利用し、未確定の通信は再送しない。
+
+[引数の試験](src/test/java/jp/co/ha/batch/base/AiHealthJobParametersValidatorTest.java)・[終了判定の試験](src/test/java/jp/co/ha/batch/aihealth/AiHealthAnalysisStepTest.java)・[専用 MySQL とスタブの試験](src/test/java/jp/co/ha/batch/aihealth/AiHealthAnalysisJobMySqlTest.java)・[シェル試験](src/test/shell/test_ai_health_analysis.py)で確認する。
 
 ## 栄養情報の取込と分析出力
 
@@ -89,6 +109,7 @@ mvn -f ha-pom/pom.xml -pl :ha-batch -am test -Dtest=NutritionImportOriginalIT -D
 この試験では模擬 S3 に出力した4表を [分析側の読取処理](../ha-infra/terraform/02_analytics/nutrition.py)にも渡す。Python 3.11 以上を使い、`python3` 以外の実行名なら Maven の引数に `-Dfood.analysis.python=python` などを追加する。
 
 ## バッチ一覧
+- [週間・月間AI健康分析](#週間月間ai健康分析)（docker/ai_health_analysis.sh）は、同意済みで定期分析を有効にした一般利用者を対象に実行する。
 - [栄養情報取込バッチ](#栄養情報取込バッチ)（docker/nutrition_import.sh）は、食品成分表を検証して4表を全件更新する。
 - ヘルスチェックAPIバッチ：docker/health_check.sh
     - 概要：APIサーバ起動しているかをチェックするAPIを呼び出すバッチ
@@ -125,7 +146,7 @@ mvn -f ha-pom/pom.xml -pl :ha-batch -am test -Dtest=NutritionImportOriginalIT -D
 全ジョブの実行履歴を`BATCH_*`テーブルへ保存する。
 シェルの`common.sh`で生成した`run.id`は文字列のジョブパラメータとして
 `BATCH_JOB_EXECUTION_PARAMS`の`PARAMETER_NAME = 'run.id'`に保存される。
-栄養情報取込では原本の配置を確認後、Spring Batch の実行 ID を `FOOD_IMPORT_HISTORY.JOB_EXECUTION_ID` に保存する。日次栄養情報データ分析連携は取込と独立して実行し、[出力ジョブの実行 ID](../ha-docs/content/03_design/03_batch/設計書_3.13.日次栄養情報データ分析連携バッチ.md#保存と実行履歴)で結果を追跡する。両ジョブとも通知は起動元に任せる。その他のジョブの手動実行ではSlack通知の`id`は、そのパラメータに紐づく`JOB_EXECUTION_ID`となる。
+栄養情報取込では原本の配置を確認後、Spring Batch の実行 ID を `FOOD_IMPORT_HISTORY.JOB_EXECUTION_ID` に保存する。日次栄養情報データ分析連携は取込と独立して実行し、[出力ジョブの実行 ID](../ha-docs/content/03_design/03_batch/設計書_3.13.日次栄養情報データ分析連携バッチ.md#保存と実行履歴)で結果を追跡する。この2ジョブと AI健康分析の通知は起動元に任せる。その他のジョブの手動実行ではSlack通知の`id`は、そのパラメータに紐づく`JOB_EXECUTION_ID`となる。
 
 既存環境では、新しいバッチを実行する前に
 `V1.0.3__spring_batch_6_job_instance_sequence.sql`をFlywayで適用する。

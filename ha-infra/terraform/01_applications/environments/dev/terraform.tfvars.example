@@ -107,6 +107,14 @@ batch_schedules = {
   aws_sqs_import              = { enabled = false, schedule_expression = "cron(0/15 * * * ? *)" }
   data_purge                  = { enabled = false, schedule_expression = "cron(0 4 * * ? *)" }
   daily_analysis_jobset       = { enabled = false, schedule_expression = "cron(0 2 * * ? *)" }
+  ai_health_weekly            = { enabled = false, schedule_expression = "cron(0 6 ? * MON *)" }
+  ai_health_monthly           = { enabled = false, schedule_expression = "cron(0 7 1 * ? *)" }
+}
+
+# 初期構築時は停止。実通信には README の入力上界・単価・予算通知と IAM の確認が必要。
+ai_health = {
+  enabled = false
+  stub    = false
 }
 
 # 既存環境では値を維持。日次5本の受付は上の daily_analysis_jobset で独立して設定する。

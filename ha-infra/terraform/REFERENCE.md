@@ -248,7 +248,8 @@ terraform -chdir=/home/cloudshell-user/01_applications/environments/dev output -
 
 | dev の変数 | 省略値・制約 |
 | --- | --- |
-| `batch_schedules` | 空の map。既定の6識別子だけ使用可能。各 `enabled` は false、`schedule_expression` は既定表に従う。 |
+| `batch_schedules` | 空の map。既定の8識別子だけ使用可能。各 `enabled` は false、`schedule_expression` は既定表に従う。 |
+| `ai_health` | 省略時は生成停止。実通信・スタブ・予算・ログの設定は[記入例](README.md#dev-の-ai-健康分析)を参照。 |
 | `nutrition_import` | null なら食品用資源なし。構成時の `enabled` は取込と配置権限に限定。`schedule_expression` は既定 01:00。配置ロール名と Slack のチーム・チャンネルを保持する。 |
 | `batch_alarm_topic_arn` | 空なら通常の監視にも食品用 SNS を使う。両方未構成なら通常のアラームとログフィルターは作成せず、定期実行は不可。 |
 | `bootstrap_ecs_services`、`image_tag` | 有効化には初期構築完了と配布済みの Batch タグが必要。 |
@@ -295,6 +296,40 @@ WHERE e.JOB_EXECUTION_ID = ?
 受付を止め、配送中・実行中の処理がなくなってから実施する。起動の有無が不明な間は再投入しない。DB の実行中状態が残った場合はタスクと DB セッションの終了、未確定取引を担当者と確認する。履歴を直接書き換えない。完了済みなら重ねて起動せず、未実行・失敗なら原因を直し、元の予定日から求めた `d` または `m` と新しい `run.id` で起動する。DLQ の一括再投入は行わない。
 
 日次は同日キーと Slack の送信結果を突き合わせ、失敗した子と未実行の子を順に実行する。月次は同じキーへの再配置で分析も再起動し得る。S3 配置後の通知・削除だけの失敗なら送信済みの成果物を再作成する必要性を判断する。健康情報連携は送信先、SQS 取込は受信・登録・削除結果を確認する。パージは復旧時点の削除条件と対象を再確認し、明示承認を得る。
+
+## AI 健康分析の監視と復旧
+
+[有効化と設定例](README.md#dev-の-ai-健康分析) ・ [監視定義](01_applications/modules/ai_health_monitoring.tf) ・ [料金試算](../../ha-docs/content/04_plans/1350/plan.md#料金試算)
+
+### 配送から精算までの確認
+
+1. 週次と月次は [共通の Scheduler](01_applications/modules/batch_scheduler.tf) から `BatchContainer` に `--spring.batch.job.name=aiHealthAnalysisBatchJob`、`analysisType=WEEKLY` または `analysisType=MONTHLY`、`run.id=scheduled`、`scheduledTime=<aws.scheduler.scheduled-time>` を渡す。予定時刻の置換と日本日付を確認する。配送は最長1時間、再試行2回。未達と DLQ 自体の失敗は[通常バッチの監視](#配送と実行を切り分ける)で調べる。
+2. RunTask の受付後にタスク ARN、起動リビジョン、STOPPED の終了値と [Spring Batch の集計](../../ha-docs/content/03_design/03_batch/設計書_3.14.週間・月間AI健康分析バッチ.md#終了状態と通知)を照合する。起動失敗、強制停止、部分失敗・未確定を含む非0終了は共通の停止イベントと SNS で検知する。終了値0でも `AI_HEALTH_ANALYSIS` の `status=LIMIT` は残件確認が必要。成功・失敗・スキップ・未確定を確認する。60分超過は既存の警告を使う。予定した起動・終了の欠落や DLQ にない RunTask の失敗は運用側でも照合する。
+3. [AWS/Bedrock の標準メトリクス](https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html)は東京、選択した `ModelId`、5分単位。ClientErrors・ServerErrors・Throttles（各 `Invocation` 接頭辞）の合計が各1件以上、または `InvocationLatency` の最大値が1試行上限以上なら運用 SNS に通知する。モデル判定前のエラーはディメンションなしの系列とアプリログも調べる。実機でプロファイルの系列名、SNS ポリシーと KMS、通知先までの到達を確認する。
+4. 5分の概算は `(InputTokenCount × 入力単価 + OutputTokenCount × 出力単価) / 1000000 + Invocations × 追加額上限`。月予算の `cost_alarm_percent`（既定10%）以上で通知する。受理数と分析成功数は別に確認する。他用途の同一モデル分も含み、料金改定前後・使用量不明・欠測で誤差が出る。予算到達や異常増加時は受付を止め、[予約・精算と保留](../../ha-docs/content/03_design/00_共通仕様/AI健康分析の同意と利用制限.md#精算と照合)を照合する。
+5. [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-best-practices.html) の月次 COST は `Service = Amazon Bedrock` の請求範囲全体で、実績80%・100%超、予測100%超を既定の通知条件とする。予測には約5週間の履歴が必要で、請求更新にも遅延がある。費目・請求期間とアプリの JST 月次枠との差を確認する。未送信時の即時停止はアプリの予約処理が担う。確認記録に本人 ID、健康情報、入力・回答本文、認証情報を含めない。
+
+### 停止と再作成
+
+- **停止**　両方の `batch_schedules` を無効にし、配送待ち、実行中タスクと未精算分を確認する。ALB 停止や希望数0でも定期起動は残る。手動を含めて止める場合は `ai_health.enabled = false` も設定する。デプロイ後、旧タスクの終了と推論権限の撤去、受付停止後の呼出しがないことを確認する。請求照合中は予算通知を維持する。
+- **復旧**　設定やタグを戻す場合は両入口の単価・版と月次枠を合わせる。起動済みか不明なら再送しない。失敗時は [業務 DB の状態](../../ha-docs/content/03_design/03_batch/設計書_3.14.週間・月間AI健康分析バッチ.md#再実行と障害復旧)を照合し、当初の日本時間の前日を `d`、区分を `analysisType` として新しい `run.id` で手動起動する。未確定の試行を再生成しない。
+- **削除前**　dev の RDS は最終スナップショットを省略する。当月の消費額と未精算分を照合し、承認された方法で必要な台帳を保護する。証明書、共有データ、KMS や分析基盤の保持条件がある間は全体削除を避ける。全体削除は明示承認を得た使い捨て環境だけで行う。
+- **削除後**　両スケジュール、共通グループ、実行中タスク、推論ポリシー、アラームと管理対象予算の残存を確認する。既存 SNS と外部予算の管理元は変更しない。過去の課金は残る。予算の削除後も当月の請求を追跡する。
+- **再作成**　停止設定で開始する。既存の同名 IAM、Scheduler、予算と State の対応を照合し、重複時は作成を止める。過去の精算済み額・保留額を復元してから月次枠を有効にする。照合できなければ実通信は停止を維持する。同意を復元できなければ本人の再同意と定期設定が必要。
+
+### 追加費用の目安
+
+2026年12月31日確認。東京の USD、税・無料枠適用前。週4回・月1回を仮定し、停止時はこの2予定によるタスク起動と推論の費用は発生しない。
+
+| 項目 | 概算 |
+| --- | --- |
+| [Fargate](https://aws.amazon.com/fargate/pricing/) と [公開 IPv4](https://aws.amazon.com/vpc/pricing/) | [東京の CPU・メモリ単価](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonECS/20261210175500/ap-northeast-1/index.json)で `5 × 秒数 / 3600 × (0.25 × 0.05056 + 0.5 × 0.00553 + 0.005)`。1回60秒なら月0.00170、10分なら0.0170。実際はイメージ取得時間や1人ごとの処理時間に応じて増える |
+| [Scheduler](https://aws.amazon.com/eventbridge/pricing/) | 通常5回分。月1,400万回の無料枠の残りと再配送分を確認 |
+| [CloudWatch](https://aws.amazon.com/cloudwatch/pricing/) | 実通信中は標準4アラームと数式1アラームの計7メトリクスを [東京の月額単価](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/ap-northeast-1/index.json) 0.10 で概算し月0.70。共通監視を初めて構成する場合は既存4アラームと時間超過のカスタムメトリクスも別途発生。週月を止めても手動の実通信中は監視を維持 |
+| [AWS Budgets](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/) | 監視・通知のみ。予算アクションは作成しない |
+| その他 | 通信、ログ取込・保持、SNS、SQS、既存 KMS 等は利用量と既存契約による。新規 NAT、専用 Endpoint、常駐タスク、モデル呼び出しログの費用は加えていない |
+
+実際の推論料金は [東京の単価と手動・定期別の試算](../../ha-docs/content/04_plans/1350/plan.md#手動と定期の併用)を参照する。
 
 ## RDS MySQL の新規作成と既存 DB の扱い
 

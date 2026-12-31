@@ -107,7 +107,8 @@ public class AiHealthExecutionService {
                     && previous.expiresAt().isAfter(analysis.getStartedAt())) {
                 return Decision.stop(success(seqUserId, previous.analysisId(), true));
             }
-            if ("FAILED".equals(previous.status()) && job != null) {
+            // 明示的な拒否で未課金と確定した試行に限って、別の起動で再受付できる。
+            if ("FAILED".equals(previous.status()) && job != null && !unbilled(previous.errorCode())) {
                 return Decision.stop(new Outcome(previous.analysisId(), "FAILED", previous.errorCode(), false, null));
             }
         }
@@ -137,9 +138,11 @@ public class AiHealthExecutionService {
      *     受付済みの試行
      * @param prompt
      *     受付条件を作成した送信要求
+     * @param job
+     *     定期実行の所有権。手動の場合はnull
      * @return コミット後に限り利用できる送信許可
      */
-    Authorization authorize(Decision decision, Prepared prompt) {
+    Authorization authorize(Decision decision, Prepared prompt, AiHealthAnalysisJob job) {
         var attempt = decision.attempt();
         var consent = consentService.lock(attempt.seqUserId());
         var execution = analyses.lockAttempt(attempt);
@@ -154,6 +157,9 @@ public class AiHealthExecutionService {
         }
         var authorization = usageService.authorize(attempt, decision.slot(), prompt);
         var permission = authorization.permission();
+        if (permission == Permission.REBOOK && job != null) {
+            usageService.releaseForRebooking(job);
+        }
         if (permission == Permission.CANCELLED || permission == Permission.REBOOK) {
             failure(attempt, "SKIPPED", permission.name(), LocalDateTime.now(clock));
         }
@@ -218,11 +224,22 @@ public class AiHealthExecutionService {
         if (response != null) {
             return settlementService.settle(attempt, response, accepted, BigDecimal.ZERO);
         }
-        if (generated.error() == Error.COMMUNICATION_FAILED || generated.error() == Error.MODEL_UNAVAILABLE
-                || generated.error() == Error.NOT_AUTHORIZED) {
+        if (generated.error() != null && unbilled(generated.error().name())) {
             return settlementService.settleUnbilled(attempt, null);
         }
         return settlementService.hold(attempt, null);
+    }
+
+    /**
+     * 応答を伴わず未課金が確定する拒否だけを識別する。
+     *
+     * @param code
+     *     生成処理の失敗区分
+     * @return 未課金の拒否の場合はtrue
+     */
+    private static boolean unbilled(String code) {
+        return Error.COMMUNICATION_FAILED.name().equals(code) || Error.MODEL_UNAVAILABLE.name().equals(code)
+                || Error.NOT_AUTHORIZED.name().equals(code);
     }
 
     /**

@@ -207,6 +207,20 @@ public class AiHealthUsageService {
     }
 
     /**
+     * 未送信の取消と同じ取引で、再予約する本人の処理枠を一度だけ戻す。
+     *
+     * @param job
+     *     確保時の定期実行
+     * @throws IllegalStateException
+     *     所有者または世代・期限が一致しない場合
+     */
+    void releaseForRebooking(AiHealthAnalysisJob job) {
+        if (jobs.releaseClaim(job, LocalDateTime.now(clock)) != 1) {
+            throw new IllegalStateException("定期分析の再予約用の処理枠を戻せません");
+        }
+    }
+
+    /**
      * 週月と対象末日を定期実行の基準日と照合する。
      *
      * @param execution

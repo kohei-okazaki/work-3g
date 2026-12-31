@@ -4,7 +4,7 @@
 
 ## 実装順と依存関係
 
-[設計 #1396](https://github.com/kohei-okazaki/work-3g/issues/1396) を基に、実装・試験・設計書更新が揃った担当分にチェックを付ける。#1397・#1398 の検証は通信部品と環境別の設定、#1399 は DB の移行と永続化、#1400 は両入口の集計と送信項目、#1401 は同意と回数・費用の判定、#1402 は許可後の単発生成と回答検証、#1403 は共通実行・履歴と退会・パージ、#1404 は Dashboard の手動実行・結果表示・履歴・設定が対象。AC-01〜13 の機能全体は後続の実装と併せて検証する。
+[設計 #1396](https://github.com/kohei-okazaki/work-3g/issues/1396) を基に、実装・試験・設計書更新が揃った担当分にチェックを付ける。#1397・#1398 の検証は通信部品と環境別の設定、#1399 は DB の移行と永続化、#1400 は両入口の集計と送信項目、#1401 は同意と回数・費用の判定、#1402 は許可後の単発生成と回答検証、#1403 は共通実行・履歴と退会・パージ、#1404 は Dashboard の手動実行・結果表示・履歴・設定、#1405 は週月共通 Job とローカル起動、#1406 は dev の Terraform 定義と静的検証が対象。AC-01〜13 の機能全体は後続の実装と併せて検証する。
 
 - [x] #1396　親と後続11件、既存処理・設計・規約を照合。要件、基本設計、費用、担当範囲、検証計画を作成。
 - [x] [#1397 通信](https://github.com/kohei-okazaki/work-3g/issues/1397)　同期 Converse と接続管理、上限設定、例外分類と再送防止を実装。[検証記録](#通信部品の検証記録)
@@ -15,8 +15,8 @@
 - [x] [#1402 生成と回答検証](https://github.com/kohei-okazaki/work-3g/issues/1402)　[送信準備と回答検証](../../03_design/00_共通仕様/AI健康分析の生成と回答検証.md)を実装。[検証記録](#生成と回答検証の検証記録)
 - [x] [#1403 実行と履歴](https://github.com/kohei-okazaki/work-3g/issues/1403)　[共通実行・本人照会・復旧と削除](../../03_design/00_共通仕様/AI健康分析の実行と履歴.md)を実装。[検証記録](#実行と履歴の検証記録)
 - [x] [#1404 画面](https://github.com/kohei-okazaki/work-3g/issues/1404)　[TOP・手動実行・履歴・利用設定](../../03_design/機能一覧.md#ai健康分析の画面)を実装し、PC・スマートフォンの画像を更新。[検証記録](#dashboard-の検証記録)
-- [ ] [#1405 バッチ](https://github.com/kohei-okazaki/work-3g/issues/1405)　#1403 後。#1404 と入口別に検証する。
-- [ ] [#1406 AWS 構成](https://github.com/kohei-okazaki/work-3g/issues/1406)　#1398・#1404・#1405 後。設定名、Job 引数と終了コードを受け取る。
+- [x] [#1405 バッチ](https://github.com/kohei-okazaki/work-3g/issues/1405)　[定期分析の検証記録](#定期分析の検証記録)を参照。
+- [x] [#1406 AWS 構成](https://github.com/kohei-okazaki/work-3g/issues/1406)　[定期起動・推論権限・監視を定義し、静的検証とモック試験を完了](#aws-構成の検証記録)。AWS への反映・疎通は未実施。
 - [ ] [#1407 総合検証](https://github.com/kohei-okazaki/work-3g/issues/1407)　#1396〜#1406 後。未実施を区別して親の完了可否を判定する。
 
 ## 担当別の変更と試験
@@ -41,8 +41,8 @@
 | #1402 AC-06・09 | ha-business の AiHealthPromptBuilder・AiHealthGenerationService・AiHealthResponseValidator、resources の版付き指示と出力定義、ha-common の通信契約。#1403 に検証済み DTO または理由と使用量を返す | トークン上限前後、許可項目、命令混入、HTML、欠落、型・件数、空・途中終了、捏造、診断、極端な提案を検査。入出力仕様とモデル変更手順を更新 |
 | #1403 AC-01・06〜08・10・11・13 | ha-business の AiHealthAnalysisService・確定用 Bean・履歴 Service、DashboardUserService と元記録変更経路、ha-db の分析 Mapper、ha-batch の DataPurgeTasklet。#1404・#1405 に実行と本人照会の窓口を提供 | 同一条件競合、入力変更・削除・撤回、期限切れ、送信後 DB 失敗、再起動、個別照会・ページ、退会とパージ。状態、復旧、退会・3.10 詳細設計を更新 |
 | #1404 AC-01・07・09・12 | [TOP](../../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/login/service/LoginService.java)、[画面処理](../../../../ha-dashboard/src/main/java/jp/co/ha/dashboard/aihealth/)、[画面部品](../../../../ha-dashboard/src/main/resources/templates/aihealth/)、[送信制御](../../../../ha-dashboard/frontend/components/forms.ts)、[本人照会と手動実行](../../../../ha-business/src/main/java/jp/co/ha/business/aihealth/service/) | [設定](../../../screenshots/config.mjs)と[シナリオ](../../../screenshots/dashboard.mjs)を更新。[画面設計](../../03_design/機能一覧.md#ai健康分析の画面)と[検証記録](#dashboard-の検証記録)を参照 |
-| #1405 AC-02・08・11 | ha-batch の AiHealthAnalysisConfig・引数 Validator・Step、docker/ai_health_analysis.sh、ha-business 対象抽出・実行、ha-db の対象検索。#1406 に period・scheduledTime・run.id と終了状態を渡す | 0人・複数人・上限、日跨ぎ、週月競合、手動競合、中断・新 run.id・部分失敗・全体停止、DB 接続と外部通信分離。Job 1本の詳細設計、シェル、README を更新 |
-| #1406 AC-08〜10・12・13 | ha-infra/terraform/01_applications の modules/iam.tf・locals.tf・ecs.tf・variables.tf、Scheduler・監視定義、environments/dev の変数と受渡し、関連 CI/CD。#1407 に権限・経路と費用前提を渡す | 隔離した terraform.sh で fmt・validate・TFLint・テスト、IaC 検査。国内 ARN、実行ロール分離、予定時刻、初期無効、ログ、通知、削除と再構築を検証。10・100人の定期と月100・1,000・10,000回の追加費用、AWS 構成と運用を更新 |
+| #1405 AC-02・08・11 | ha-batch の AiHealthAnalysisConfig・引数 Validator・Step、docker/ai_health_analysis.sh、ha-business 対象抽出・実行、ha-db の対象検索。#1406 に analysisType・d・scheduledTime・run.id と終了状態を渡す | 0人・複数人・上限、日跨ぎ、週月競合、手動競合、中断・新 run.id・部分失敗・全体停止、DB 接続と外部通信分離。Job 1本の詳細設計、シェル、README を更新 |
+| #1406 AC-08〜10・12・13 | ha-infra/terraform/01_applications の modules/ai_health.tf・ai_health_monitoring.tf・locals.tf・ecs.tf・variables.tf、Scheduler・監視定義、environments/dev の変数と受渡し、関連 CI/CD。#1407 に権限・経路と費用前提を渡す | 隔離した terraform.sh で fmt・validate・TFLint・テスト、IaC 検査。国内 ARN、実行ロール分離、予定時刻、初期無効、ログ、通知、削除と再構築を検証。10・100人の定期と月100・1,000・10,000回の追加費用、AWS 構成と運用を更新 |
 | #1407 AC-01〜13 | 全対象、関連する ha-api・ha-root-api、ha-tools/scripts/verification、ha-docs、ARCHITECTURE.md。各担当の結果と未検証を親へ集約 | [総合シナリオ](plan.md#テストと確認方法)、性能・費用、セキュリティレビュー、回帰、静的解析、設計と実装の一致を確認。停止・復旧、モデル変更、撮影結果、トレーサビリティを最終更新 |
 
 ## 残作業と判断
@@ -51,6 +51,29 @@
 - [ ] 変更時に code-change-verification を使用し、Maven ビルド、JUnit、起動、ArchUnit、Checkstyle、SpotBugs、Javadoc、カバレッジ、専用 MySQL、画面のビルド・E2E、Terraform と該当する脆弱性検査を実施する。#1407 は security-review も使う。
 - [ ] ログイン・ログアウト、利用者登録・変更、健康情報登録・一括取込・照会・グラフ、目標・運動・栄養、既存 REST API とバッチ、S3・SES・SQS・SSM、共通モジュールを使う全アプリを回帰確認する。
 - [ ] AWS への反映・削除と有料通信は明示許可のある後続検証に限定する。架空データでの日本語品質・安全性、応答時間、実使用量と料金、dev の実効権限・国内経路・ログ・通知を確認する。現時点では未測定。
+
+## AWS 構成の検証記録
+
+- #1406 の対象は [dev の設定と通信経路](../../../../ha-infra/terraform/README.md#dev-の-ai-健康分析)、[監視・停止・再作成](../../../../ha-infra/terraform/REFERENCE.md#ai-健康分析の監視と復旧)、[料金試算](plan.md#料金試算)。#1416 の共通 Scheduler と通常 Batch のロール、配送・停止監視を再利用した。既存の Dashboard 配布処理はイメージだけを更新するため変更は不要。
+- WSL の Terraform 1.17.3、AWS Provider 6.75.0、TFLint 0.66.0 で `bash ha-tools/scripts/verification/terraform.sh 01_applications` に成功。[プロバイダーをモックにした試験](../../../../ha-infra/terraform/01_applications/modules/tests/security.tftest.hcl)は全89件成功。初期停止、週月別の起動と Job 引数、手動のみ、スタブ、国内の2経路、権限分離、不正設定、アラーム、予算の重複防止を確認した。dev 記入例・食品連携・ECS 配布試験も成功。
+- 生成したタスク定義の `SPRING_APPLICATION_JSON` を Windows の Spring Boot 4.2.1 とアプリの設定クラスで読み込み、スタブ・JP プロファイル・東京の直接推論の3通りで接続設定・利用上限・料金を照合した。JDK は検証機の Corretto 25.0.2+10 を使用。
+- `security.py iac` の Trivy 0.77.0 は終了コード0。Critical・High・重要度不明は全対象0。Medium / Low は 01_applications が6 / 14、02_analytics が0 / 1、計算 API の CloudFormation が1 / 3。`target/security/` の対象別 JSON は変更前と一致。新規指摘なし。復旧、監視、DB 保護、S3 ログ、計算 API の公開設定など既存指摘は[配布保留](../1293/security.md#機械検査とリリース条件)を維持する。配布前に是正または正式な例外承認と再検査が必要。今回の例外承認・期限設定はない。
+- **実環境は未検証**。AWS に対する plan、apply、destroy、State 操作、推論を実行していない。#1407 では明示許可を得て、実効 IAM・組織ポリシー・国内経路・DNS と HTTPS、保持設定とログ、モデル別の入力上界と単価、既存予算・通知到達、配送から精算、停止と再構築時の当月残額を確認する。確認前は実通信を停止する。
+
+## 定期分析の検証記録
+
+#1405 で[3.14 週間・月間AI健康分析バッチ](../../03_design/03_batch/設計書_3.14.週間・月間AI健康分析バッチ.md)を #1403 の共通実行に接続した。[local 起動手順](../../../../ha-batch/README.md#週間月間ai健康分析)と障害復旧手順を追加した。
+
+| 受入条件 | 検証内容と結果 |
+| --- | --- |
+| AC-02 | [引数検証](../../../../ha-batch/src/test/java/jp/co/ha/batch/base/AiHealthJobParametersValidatorTest.java)で末日、閏日・月境界、遅延配送時の日本日付、不正な区分・日付・併用・未来日時の拒否を確認した。 |
+| AC-08 | [MySQL と local スタブ](../../../../ha-batch/src/test/java/jp/co/ha/batch/aihealth/AiHealthAnalysisJobMySqlTest.java)の4件で0人・複数人、未同意・停止・抽出後の設定変更、週月の同日実行、件数制限・再開、所有権の競合・期限切れ、設定不備と未確定を確認した。 |
+| AC-08・11 | [Step の試験](../../../../ha-batch/src/test/java/jp/co/ha/batch/aihealth/AiHealthAnalysisStepTest.java)で個別失敗の継続、上限、連続拒否、割込みと進捗保存失敗を確認した。スタブ呼出中の DB 取引・使用中の接続はゼロ。実行 ID を変えても同一条件の成功・未確定は再送しなかった。 |
+| 起動と終了 | [シェル試験](../../../../ha-batch/src/test/shell/test_ai_health_analysis.py)で引数、Job への受渡し、競合時の終了値50、Compose の終了値の伝播を確認した。 |
+
+専用 MySQL で DB・共通業務・Batch の結合試験65件、WSL でシェル試験12件が成功した。さらに Java を別プロセスで起動し、`WEEKLY` の該当者0件で終了値0、`MONTHLY` の処理上限設定不備で終了値5を確認した。
+
+専用 MySQL の合成データとスタブを使用した。AWS の定期起動と監視設定は #1406 で定義済み。実通信と総合確認は #1407 で扱う。
 
 ## Dashboard の検証記録
 

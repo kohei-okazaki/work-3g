@@ -264,6 +264,19 @@ public class AiHealthAnalysisServiceTest {
         verify(generationService, never()).generate(any());
     }
 
+    /** 送信前の日替わりで定期の同じ本人を二重に数えない。 */
+    @Test
+    void rebooksOneScheduledCandidate() {
+        var job = job("WEEKLY");
+        var rebook = mock(Authorization.class);
+        when(rebook.permission()).thenReturn(Permission.REBOOK);
+        when(usageService.authorize(ATTEMPT, 3, prompt)).thenReturn(rebook, permit);
+        assertEquals("SUCCESS", analysisService.scheduled(7, job).status());
+        verify(usageService).releaseForRebooking(job);
+        verify(usageService, times(2)).reserve(eq(ATTEMPT), anyInt(), anyInt(), eq(job));
+        verify(generationService).generate(permit);
+    }
+
     /** 結果確定の直後に応答だけを失っても、明細は二度精算しない。 */
     @Test
     void rechecksBeforeRetryingPersistence() {

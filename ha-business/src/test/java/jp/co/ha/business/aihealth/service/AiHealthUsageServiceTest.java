@@ -151,6 +151,9 @@ public class AiHealthUsageServiceTest {
         usageService.reserve(ATTEMPT, 1, 1, job);
         verify(ledgerService).reserve(ATTEMPT, new AiHealthReservation(DAY, "v1", BigDecimal.ONE, BigDecimal.TEN,
                 BigDecimal.ONE, NOW, run.expiresAt(), job.baseDate()), 100, 5, 1);
+        when(jobs.releaseClaim(job, NOW)).thenReturn(1, 0);
+        usageService.releaseForRebooking(job);
+        assertThrows(IllegalStateException.class, () -> usageService.releaseForRebooking(job));
     }
 
     /** スタブには実費と実通信の許可を一切渡さない。 */

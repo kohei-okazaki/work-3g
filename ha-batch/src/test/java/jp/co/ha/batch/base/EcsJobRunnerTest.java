@@ -7,6 +7,7 @@ import static org.mockito.Mockito.*;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.time.Clock;
 import java.util.List;
 
 import javax.sql.DataSource;
@@ -35,6 +36,37 @@ import org.springframework.context.support.GenericApplicationContext;
  * @version 1.0.0
  */
 public class EcsJobRunnerTest {
+
+    /**
+     * AI分析では専用の引数検証と業務DBの実行権を使い、通信をまたぐ排他接続を確保しない。
+     *
+     * @throws Exception
+     *     ランナーの起動に失敗した場合
+     */
+    @Test
+    void launchesAnalysisWithoutHoldingNamedLock() throws Exception {
+        var source = mock(DataSource.class);
+        var operator = mock(JobOperator.class);
+        var repository = mock(JobRepository.class);
+        var job = mock(Job.class);
+        String name = "aiHealthAnalysisBatchJob";
+        when(job.getName()).thenReturn(name);
+        when(job.getJobParametersValidator()).thenReturn(new AiHealthJobParametersValidator(Clock.systemUTC()));
+        var runner = new EcsJobRunner(operator, repository, source, name);
+        runner.setJobs(List.of(job));
+        var execution = new JobExecution(2L, new JobInstance(1L, name), new JobParameters());
+        when(operator.start(eq(job), any(JobParameters.class))).thenReturn(execution);
+        String time = "scheduledTime=2024-02-29T22:00:00Z";
+        runner.run("analysisType=MONTHLY", time, "run.id=scheduled");
+        verify(operator).start(eq(job), argThat((JobParameters params) ->
+                "MONTHLY".equals(params.getString("analysisType")) && params.getString("d") == null));
+        execution.setStatus(BatchStatus.COMPLETED);
+        when(repository.getLastJobExecution(eq(name), any())).thenReturn(execution);
+        runner.run("analysisType=MONTHLY", time, "run.id=scheduled");
+        runner.run("analysisType=WEEKLY", "d=20240229", "run.id=recovery");
+        verify(operator, times(2)).start(eq(job), any(JobParameters.class));
+        verifyNoInteractions(source);
+    }
 
     /**
      * JST の予定日を基準とし、UTC の日境界や実行時の端末設定に依存しない。
