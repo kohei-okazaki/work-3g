@@ -7,7 +7,7 @@
 
 ArchUnit は親 POM のテスト用依存で、各モジュールの `*ArchitectureTest` を既存の JUnit と同じ Maven フェーズで実行する。[全件検証と結果の確認](../ha-docs/verification.md) を参照する。
 
-自作例外の継承は [ExceptionArchitectureTest](src/test/java/jp/co/ha/architecture/ExceptionArchitectureTest.java) に集約する。親 POM の `default-testCompile` が各モジュールのテストソースに `ha-pom/src/test/java` を加える。各モジュールの `target/classes` だけを読み込むため、依存先の JAR とテスト専用のクラスは検査に含めない。
+親 POM の `default-testCompile` は、各モジュールのテストソースに `ha-common/shared/src/test/java` を加える。[ExceptionArchitectureTest](../ha-common/shared/src/test/java/jp/co/ha/architecture/ExceptionArchitectureTest.java) は実行中のモジュールの `target/classes` だけを読み込み、自作例外の継承を検査する。`ha-common/src/test/java` の単体テストは `ha-common` だけで実行する。
 
 ## ビルド環境
 

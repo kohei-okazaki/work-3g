@@ -335,10 +335,10 @@
           <execution>
             <id>default-testCompile</id>
             <configuration>
-              <!-- 全モジュールで同じ設計規約を検査し、本番の依存関係には含めない。 -->
+              <!-- ha-common のテストのうち、全モジュールで実行する設計検査だけを共有する。 -->
               <compileSourceRoots>
                 <compileSourceRoot>${project.build.testSourceDirectory}</compileSourceRoot>
-                <compileSourceRoot>${project.basedir}/../ha-pom/src/test/java</compileSourceRoot>
+                <compileSourceRoot>${project.basedir}/../ha-common/shared/src/test/java</compileSourceRoot>
               </compileSourceRoots>
             </configuration>
           </execution>

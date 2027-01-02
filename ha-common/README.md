@@ -9,7 +9,7 @@
 
 [汎用処理](src/main/java/jp/co/ha/common/) を提供する。業務機能ごとの判定は [ha-business](../ha-business/README.md) に置く。
 
-配置と依存の検査は [CommonArchitectureTest](src/test/java/jp/co/ha/common/CommonArchitectureTest.java) で行う。[Java の検証手順](../ha-docs/verification.md) を参照する。
+共通層の配置と依存は [CommonArchitectureTest](src/test/java/jp/co/ha/common/CommonArchitectureTest.java) で検査する。自作例外の継承は [ExceptionArchitectureTest](shared/src/test/java/jp/co/ha/architecture/ExceptionArchitectureTest.java) を[全 Java モジュールで実行する](../ha-pom/README.md#アーキテクチャの検証)。[Java の検証手順](../ha-docs/verification.md) を参照する。
 
 一般利用者の回復メールは `AwsSesComponent.sendDashboardUserRecoveryMail` が [専用テンプレート](../ha-business/src/main/resources/templates/mail-templates/dashboard-user-recovery-template.ftl) を使用する。
 
