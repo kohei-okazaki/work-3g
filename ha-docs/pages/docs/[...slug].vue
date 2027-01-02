@@ -57,8 +57,8 @@ if (doc.value) {
         <span v-for="tag in doc.tags" :key="tag" class="tag">{{ tag }}</span>
       </div>
       <p v-if="!doc.meta.hasIntro && doc.description" class="summary">{{ doc.description }}</p>
-      <ContentRenderer :value="doc" :prose="false" :components="{ a: NuxtLink, pre: ArticleCode }"
-        class="markdown" :class="{ 'with-intro': doc.meta.hasIntro }" />
+      <ContentRenderer :value="doc" :prose="false" :components="{ a: NuxtLink, pre: ArticleCode }" class="markdown"
+        :class="{ 'with-intro': doc.meta.hasIntro }" />
     </template>
     <template v-else>
       <h1>{{ page.title }}</h1>
@@ -73,25 +73,105 @@ if (doc.value) {
 </template>
 
 <style scoped>
-h1 { margin-bottom: 12px; }
-.metadata { display: flex; gap: 8px 16px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: 13px; margin-bottom: 20px; }
-.tag { padding: 1px 8px; border-radius: 6px; color: var(--primary); background: var(--tint); }
-.summary, .with-intro :deep(> p:first-child) { margin-bottom: 24px; color: var(--muted); }
-.markdown :deep(:is(h1, h2, h3, h4, h5, h6)) { scroll-margin-top: calc(var(--header) + 20px); }
-.markdown :deep(:is(h4, h5, h6)) { line-height: 1.5; margin: 22px 0 10px; }
-.markdown :deep(h4) { font-size: 17px; }
-.markdown :deep(h5) { font-size: 16px; }
-.markdown :deep(h6) { font-size: 15px; color: var(--muted); }
-.markdown :deep(:is(ul, ol, blockquote, hr, details)) { margin-block: 16px; }
-.markdown :deep(li + li) { margin-top: 5px; }
-.markdown :deep(li:has(> input[type=checkbox])) { list-style: none; }
-.markdown :deep(input[type=checkbox]) { appearance: auto; margin-left: -1.3em; accent-color: var(--primary); }
-.markdown :deep(hr) { border: 0; border-top: 1px solid var(--border); }
-.markdown :deep(blockquote) { padding: 12px 18px; border-left: 3px solid var(--primary); background: var(--subtle); }
-.markdown :deep(details) { padding: 12px 16px; border: 1px solid var(--border); border-radius: 10px; }
-.markdown :deep(summary) { color: var(--primary); font-weight: 600; cursor: pointer; }
-.markdown :deep(details[open] > summary) { margin-bottom: 12px; }
-.markdown :deep(a) { text-underline-offset: 3px; text-decoration: underline; }
+h1 {
+  margin-bottom: 12px;
+}
+
+.metadata {
+  display: flex;
+  gap: 8px 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 20px;
+}
+
+.tag {
+  padding: 1px 8px;
+  border-radius: 6px;
+  color: var(--primary);
+  background: var(--tint);
+}
+
+.summary,
+.with-intro :deep(> p:first-child) {
+  margin-bottom: 24px;
+  color: var(--muted);
+}
+
+.markdown :deep(:is(h1, h2, h3, h4, h5, h6)) {
+  scroll-margin-top: calc(var(--header) + 20px);
+}
+
+.markdown :deep(:is(h4, h5, h6)) {
+  line-height: 1.5;
+  margin: 22px 0 10px;
+}
+
+.markdown :deep(h4) {
+  font-size: 17px;
+}
+
+.markdown :deep(h5) {
+  font-size: 16px;
+}
+
+.markdown :deep(h6) {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.markdown :deep(:is(ul, ol, blockquote, hr, details)) {
+  margin-block: 16px;
+}
+
+.markdown :deep(li + li) {
+  margin-top: 5px;
+}
+
+.markdown :deep(li:has(> input[type=checkbox])) {
+  list-style: none;
+}
+
+.markdown :deep(input[type=checkbox]) {
+  appearance: auto;
+  margin-left: -1.3em;
+  accent-color: var(--primary);
+}
+
+.markdown :deep(hr) {
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.markdown :deep(blockquote) {
+  padding: 12px 18px;
+  border-left: 3px solid var(--primary);
+  background: var(--subtle);
+}
+
+.markdown :deep(details) {
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.markdown :deep(summary) {
+  color: var(--primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.markdown :deep(details[open] > summary) {
+  margin-bottom: 12px;
+}
+
+.markdown :deep(a) {
+  text-underline-offset: 3px;
+  text-decoration: underline;
+}
+
 :deep(table) {
   display: block;
   overflow-x: auto;
@@ -99,16 +179,40 @@ h1 { margin-bottom: 12px; }
   border-collapse: collapse;
   font-size: 14px;
 }
-:deep(th), :deep(td) {
+
+:deep(th),
+:deep(td) {
   border: 1px solid var(--border);
   padding: 9px 12px;
   min-width: 8em;
   max-width: min(480px, 76vw);
   text-align: left;
 }
-:deep(th) { background: var(--subtle); }
-:deep(tbody tr:hover) { background: var(--subtle); }
-.sources { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 28px; }
-.sources a { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--primary); }
-.sources a:hover { text-decoration: underline; }
+
+:deep(th) {
+  background: var(--subtle);
+}
+
+:deep(tbody tr:hover) {
+  background: var(--subtle);
+}
+
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-top: 28px;
+}
+
+.sources a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--primary);
+}
+
+.sources a:hover {
+  text-decoration: underline;
+}
 </style>
