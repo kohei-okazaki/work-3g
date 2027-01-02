@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { expect, test as base, type Locator, type Page } from '@playwright/test'
+import { expect, test as base, type Locator, type Page, type Route } from '@playwright/test'
 
 declare function recordCspViolation(): Promise<void>
 
@@ -751,6 +751,110 @@ test('運動履歴から筋トレと歩数を記録し、分析・再利用・�
   await first.getByLabel('時間（分）').fill('10')
   await button(page, '運動を記録する').click()
   await expect(page.getByRole('heading', { name: '水泳' })).toBeVisible()
+})
+
+test('種目とセットは最後の1件を残し、上限から削除すると再び追加できる', async ({ page }) => {
+  await login(page)
+  await page.route('**/workouts/previous?*', route => route.fulfill({ json: {} }))
+  await page.goto('/workouts/training')
+  const entries = page.locator('[data-entry]')
+  const first = entries.first()
+  const sets = first.locator('fieldset')
+  const addSet = button(page, '＋ セットを追加')
+  const addEntry = button(page, '＋ 種目を追加')
+  await expect(button(page, 'この種目を外す')).toBeDisabled()
+  await expect(button(page, 'セットを外す')).toBeDisabled()
+
+  // 上限付近まで実際のボタンで追加し、最後の1回は通常の操作で確認する。
+  async function reachLimit(add: Locator, limit: number) {
+    await add.evaluate((element: HTMLButtonElement, max) => {
+      for (let count = 1; count < max - 1; count++) element.click()
+    }, limit)
+    await add.click()
+    await expect(add).toBeDisabled()
+  }
+  await reachLimit(addSet, 50)
+  await expect(sets).toHaveCount(50)
+  await expect(sets.last().locator('legend')).toHaveText('50 セット目')
+  await sets.first().getByRole('button', { name: 'セットを外す' }).click()
+  await expect(sets.last().locator('legend')).toHaveText('49 セット目')
+  await expect(addSet).toBeEnabled()
+
+  await reachLimit(addEntry, 30)
+  await expect(entries).toHaveCount(30)
+  await expect(entries.last().getByRole('heading')).toHaveText('種目 30')
+  await page.getByText('自分の種目を追加').click()
+  await page.getByLabel('種目名（器具を含めて区別）').fill('上限時の種目')
+  await button(page, '種目を保存して使う').click()
+  await expect(entries.locator('option').filter({ hasText: '上限時の種目' })).toHaveCount(30)
+  await expect(entries).toHaveCount(30)
+  await entries.nth(1).getByRole('button', { name: 'この種目を外す' }).click()
+  await expect(entries.last().getByRole('heading')).toHaveText('種目 29')
+  await addEntry.click()
+  await expect(entries.last().locator('option').filter({ hasText: '上限時の種目' })).toHaveCount(1)
+  await expectFields(page)
+})
+
+test('自重と距離の記録は通信失敗時にも入力を保ち、保存中の二重送信を防ぐ', async ({ page }) => {
+  await login(page)
+  await page.route('**/workouts/previous?*', route => route.abort())
+  await page.goto('/workouts/training')
+  const entries = page.locator('[data-entry]')
+  const first = entries.first()
+  await first.locator('[name=exercise]').selectOption({ label: '腕立て伏せ ・ 胸' })
+  await expect(first.locator('[data-previous]')).toHaveText('前回の記録を取得できませんでした。')
+  await expect(first.locator('[name=weight]')).toBeDisabled()
+  await expect(first.locator('[name=weight]')).toBeHidden()
+  await first.getByLabel('時間（分）').fill('10')
+  await first.getByLabel('回数').fill('8')
+  await first.getByLabel('休憩（秒）').fill('0')
+  await button(page, '＋ セットを追加').click()
+  await expect(first.getByLabel('回数').last()).toBeFocused()
+  await expect(first.getByLabel('回数').last()).toHaveValue('8')
+  await expect(first.getByLabel('休憩（秒）').last()).toHaveValue('0')
+
+  await page.getByText('自分の種目を追加').click()
+  const name = page.getByLabel('種目名（器具を含めて区別）')
+  await name.fill('コース走')
+  await page.getByLabel('分類', { exact: true }).selectOption('RUN')
+  await expect(page.locator('[name=activityType]')).toHaveValue('DISTANCE')
+  const saveExercise = button(page, '種目を保存して使う')
+  await page.route('**/workouts/exercises', route =>
+    route.fulfill({ status: 400, json: { message: '種目を確認してください。' } }), { times: 1 })
+  await saveExercise.click()
+  await expect(page.getByText('種目を確認してください。')).toBeFocused()
+  await expect(name).toHaveValue('コース走')
+  await expect(entries).toHaveCount(1)
+  await saveExercise.click()
+  await expect(entries).toHaveCount(2)
+  const run = entries.last()
+  await expect(run.locator('[name=exercise] option:checked')).toHaveText('コース走')
+  await expect(run.locator('[name=steps]')).toBeDisabled()
+  await run.getByLabel('時間（分）').fill('20')
+  await run.getByLabel('距離（km）').fill('3.125')
+  const memo = page.getByLabel('メモ', { exact: true })
+  await memo.fill('再送確認')
+
+  const pending: Route[] = []
+  const workouts = (url: URL) => url.pathname === '/workouts'
+  await page.route(workouts, route => { pending.push(route) })
+  const save = button(page, '運動を記録する')
+  await save.click()
+  await expect.poll(() => pending.length).toBe(1)
+  await expect(save).toBeDisabled()
+  await page.locator('#workout-form').evaluate((form: HTMLFormElement) => form.requestSubmit())
+  await pending[0]!.abort()
+  await expect(page.getByText('通信に失敗しました。再送信する前に保存結果をご確認ください。')).toBeFocused()
+  expect(pending.length).toBe(1)
+  await expect(save).toBeEnabled()
+  await expect(first.getByLabel('回数').last()).toHaveValue('8')
+  await expect(run.getByLabel('距離（km）')).toHaveValue('3.125')
+  await expect(memo).toHaveValue('再送確認')
+  await page.unroute(workouts)
+  await save.click()
+  await expect(page.getByRole('heading', { name: '運動詳細' })).toBeVisible()
+  await expect(page.getByText('自重', { exact: true })).toHaveCount(2)
+  await expect(page.getByText('3.125 km', { exact: true })).toBeVisible()
 })
 
 test('未認証の保護画面とログイン失敗', async ({ page }) => {

@@ -67,8 +67,9 @@ async function loadChart(canvas: HTMLCanvasElement) {
 }
 
 initInputs()
-initWorkout()
 guardSubmissions()
+const workoutForm = document.querySelector<HTMLFormElement>('#workout-form')
+if (workoutForm) initWorkout(workoutForm)
 initPasswords()
 if (document.getElementById('suggest')) {
   void import('../components/mail').then(({ initMailSuggestion }) => initMailSuggestion())

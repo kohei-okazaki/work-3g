@@ -12,7 +12,8 @@ export function focusFormError() {
 // 入力検証によるキャンセルを確認してから、フォーム単位で多重送信を防ぐ。
 export function guardSubmissions() {
   for (const form of document.forms) {
-    if (form.method === 'dialog') continue
+    // 非同期フォームは通信が終わるまで各送信処理でロックする。
+    if (form.method === 'dialog' || form.hasAttribute('data-async-submit')) continue
     const loading = form.querySelector<HTMLElement>('[data-loading]')
     const delayed = form.querySelector<HTMLElement>('[data-delayed]')
     let locked: (HTMLButtonElement | HTMLInputElement)[] = []
