@@ -10,16 +10,20 @@
         <p>外部アプリからご自身の健康情報を登録・照会するためのキーです。有効期間は発行から90日間です。</p>
         <p class="ui-note">再発行すると以前のキーはすぐに使えなくなります。連携を終了するときは失効させてください。</p>
         <fieldset class="grid gap-2">
-          <legend class="mb-2 text-sm font-bold">操作を選択</legend>
-          <label class="ui-option"><input type="radio" name="operation" value="issue" required><span>発行・再発行する</span></label>
-          <label class="ui-option"><input type="radio" name="operation" value="issueWithWorkout" required><span>運動記録の登録・照会・更新・削除と種目追加も許可して発行する</span></label>
-          <label class="ui-option"><input type="radio" name="operation" value="issueWithNutrition" required><span>食品検索・栄養成分の照会と換算、食事の登録・照会・更新・削除・再利用、よく利用する食品の管理も許可して発行する</span></label>
-          <label class="ui-option"><input type="radio" name="operation" value="issueWithWorkoutAndNutrition" required><span>上記の運動記録と食品・食事の操作を両方許可して発行する</span></label>
-          <label class="ui-option"><input type="radio" name="operation" value="revoke" required><span>失効させる</span></label>
+          <legend class="mb-2 text-sm font-bold">操作を選択 <span th:replace="~{layout/ui/components :: requirement(true)}"></span></legend>
+          <label class="ui-option"><input type="radio" name="operation" value="issue" required data-field aria-invalid="false" aria-describedby="operation-error"><span>発行・再発行する</span></label>
+          <label class="ui-option"><input type="radio" name="operation" value="issueWithWorkout" required data-field aria-invalid="false" aria-describedby="operation-error"><span>運動記録の登録・照会・更新・削除と種目追加も許可して発行する</span></label>
+          <label class="ui-option"><input type="radio" name="operation" value="issueWithNutrition" required data-field aria-invalid="false" aria-describedby="operation-error"><span>食品検索・栄養成分の照会と換算、食事の登録・照会・更新・削除・再利用、よく利用する食品の管理も許可して発行する</span></label>
+          <label class="ui-option"><input type="radio" name="operation" value="issueWithWorkoutAndNutrition" required data-field aria-invalid="false" aria-describedby="operation-error"><span>上記の運動記録と食品・食事の操作を両方許可して発行する</span></label>
+          <label class="ui-option"><input type="radio" name="operation" value="revoke" required data-field aria-invalid="false" aria-describedby="operation-error"><span>失効させる</span></label>
+          <p th:replace="~{layout/ui/components :: error('operation', null)}"></p>
         </fieldset>
-        <label for="currentPassword">現在のパスワード</label>
-        <input class="ui-input" type="password" id="currentPassword" name="currentPassword"
-               autocomplete="current-password" required>
+        <div th:replace="~{layout/ui/components :: inputField('currentPassword', '現在のパスワード', true, null, ~{::#current-password/content()})}">
+          <div id="current-password">
+            <input class="ui-input" type="password" id="currentPassword" name="currentPassword" autocomplete="current-password"
+                   required data-field aria-invalid="false" aria-describedby="currentPassword-error">
+          </div>
+        </div>
         <input type="hidden" name="multiSubmitToken" th:value="${multiSubmitToken}">
         <button class="ui-button ui-primary" type="submit">選択した操作を実行</button>
       </form>
@@ -28,7 +32,7 @@
         <code class="block select-all break-all rounded-xl bg-mist p-4" th:text="${issuedKey}"></code>
       </div>
       <p th:if="${success == true and issuedKey == null}">APIキーを失効させました。</p>
-      <p th:if="${success == false}" role="alert">操作できませんでした。現在のパスワードを確認してください。</p>
+      <p th:if="${success == false}" role="alert" tabindex="-1">操作できませんでした。現在のパスワードを確認してください。</p>
       <a th:if="${success != null}" class="ui-link" th:href="@{/accountsetting/api-key}">キーの管理に戻る</a>
       <a class="ui-link" th:href="@{/accountsetting/input}">ユーザ設定に戻る</a>
     </section>

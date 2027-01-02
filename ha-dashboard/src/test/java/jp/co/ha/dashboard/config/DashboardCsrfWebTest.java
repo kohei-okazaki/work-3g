@@ -669,6 +669,15 @@ public class DashboardCsrfWebTest {
         String html = rejected.getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertFalse(html.contains("wrong-current-value"));
         assertFalse(html.contains("Example123-テスト用入力"));
+        mvc.perform(post("/accountsetting/confirm").session(session)
+                .param("_csrf", token(input, "/accountsetting/confirm"))
+                .param("currentPassword", "old").param("password", "Example123-テスト用入力")
+                .param("goalBodyFatPercentage", "0").param("goalMuscleMass", "60.001")
+                .param("goalWaistCircumference", "1000"))
+                .andExpect(view().name("dashboard-user/setting/input"))
+                .andExpect(model().attributeHasFieldErrors("userSettingForm", "compositionValid",
+                        "goalBodyFatPercentage", "goalMuscleMass", "goalWaistCircumference"));
+        assertNull(session.getAttribute("userSettingForm"));
         verify(dashboardUserService, never()).updateSettings(any());
         var confirm = mvc.perform(post("/accountsetting/confirm").session(session)
                 .param("_csrf", token(input, "/accountsetting/confirm"))
@@ -1178,6 +1187,34 @@ public class DashboardCsrfWebTest {
     }
 
     /**
+     * 体組成の範囲・桁数・体重との相関エラーを、違反した入力欄だけに関連付ける。
+     *
+     * @throws Exception
+     *     画面の処理に失敗した場合
+     */
+    @Test
+    void associatesCompositionErrorsWithInputs() throws Exception {
+        login();
+        var result = mvc.perform(post("/healthinfo/confirm").session(session).with(csrf())
+                .param("height", "170").param("weight", "65")
+                .param("bodyFatPercentage", "100").param("muscleMass", "65.001")
+                .param("waistCircumference", "80.1234"))
+                .andExpect(view().name("healthinfo/input"))
+                .andExpect(model().attributeHasFieldErrors("healthInfoForm", "compositionValid"))
+                .andReturn();
+        var page = Jsoup.parse(result.getResponse().getContentAsString(StandardCharsets.UTF_8));
+        assertEquals(3, page.select("[data-field][aria-invalid=true]").size());
+        for (String name : java.util.List.of("bodyFatPercentage", "muscleMass", "waistCircumference")) {
+            var field = page.select("#" + name + "[aria-invalid=true]");
+            assertEquals(1, field.size());
+            assertTrue(field.attr("aria-describedby").contains(name + "-error"));
+            assertFalse(page.select("#" + name + "-error:not([hidden])").text().isBlank());
+        }
+        assertNull(session.getAttribute("healthInfoForm"));
+        verifyNoInteractions(healthSubmissionService, healthInfoMailService);
+    }
+
+    /**
      * 食品の該当なし、ページ指定と指定重量の再入力を区別する。
      *
      * @throws Exception
@@ -1276,6 +1313,12 @@ public class DashboardCsrfWebTest {
         var invalid = mvc.perform(post("/meals/edit/confirm").session(session).with(csrf())
                 .param("draft", draftId(down)).param("weight0", "0").param("date", "2099-01-01"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("今日まで"))).andReturn();
+        var fields = Jsoup.parse(invalid.getResponse().getContentAsString(StandardCharsets.UTF_8));
+        assertEquals(1, fields.select("#date[data-field][aria-invalid=true]").size());
+        assertEquals(1, fields.select("#weight0[data-field][aria-invalid=true]").size());
+        assertEquals(1, fields.select("#weight1[data-field][aria-invalid=false]").size());
+        assertTrue(fields.select("#weight0-error").text().contains("小数第1位"));
+        assertTrue(fields.select("#weight1-error").hasAttr("hidden"));
         var confirm = mvc.perform(post("/meals/edit/confirm").session(session).with(csrf())
                 .param("draft", draftId(invalid)).param("weight0", "150").param("date", "2024-01-01")
                 .param("mealType", "LUNCH").param("memo", "確認用").param("total", "999"))

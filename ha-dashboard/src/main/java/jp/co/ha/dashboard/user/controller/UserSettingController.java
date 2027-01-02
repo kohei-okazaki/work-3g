@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
+import jp.co.ha.business.dto.BodyComposition;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.business.user.dto.DashboardUserDto;
 import jp.co.ha.common.exception.BaseException;
@@ -29,6 +30,7 @@ import jp.co.ha.dashboard.security.DashboardSession;
 import jp.co.ha.dashboard.security.MultiSubmitToken;
 import jp.co.ha.dashboard.user.form.UserSettingForm;
 import jp.co.ha.dashboard.user.service.UserSettingService;
+import jp.co.ha.dashboard.view.BodyCompositionErrors;
 
 /**
  * 健康管理_ユーザ設定コントローラ
@@ -100,6 +102,8 @@ public class UserSettingController implements BaseWizardController<UserSettingFo
 
         sessionComponent.removeValue(request.getSession(), SESSION_KEY_FORM);
         if (result.hasErrors()) {
+            BodyCompositionErrors.associate(result, new BodyComposition(form.getGoalBodyFatPercentage(),
+                    form.getGoalMuscleMass(), form.getGoalWaistCircumference()), form.getGoalWeight(), true);
             return getView(model, DASHBOARD_USER_SETTING_INPUT);
         }
 

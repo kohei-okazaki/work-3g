@@ -1,3 +1,5 @@
+import { initRepeatedFields } from './inputs'
+
 type SetEntry = { weight_kg: number | null, repetitions: number | null, rest_seconds: number | null }
 type Entry = {
   exercise_id: number, minutes: number | null, distance_km: number | null, steps: number | null,
@@ -16,7 +18,7 @@ function numeric(root: ParentNode, name: string) {
 function optional(root: ParentNode, name: string, enabled: boolean) {
   const control = field(root, name)
   control.disabled = !enabled
-  control.closest('label')!.hidden = !enabled
+  control.closest<HTMLElement>('[data-control]')!.hidden = !enabled
 }
 
 function selectMode(root: ParentNode, strength: boolean) {
@@ -40,6 +42,7 @@ function readEntry(row: Element): Entry {
 function addSet(container: HTMLElement, weighted: boolean, value?: SetEntry) {
   const row = document.querySelector<HTMLTemplateElement>('#set-template')!.content
     .firstElementChild!.cloneNode(true) as HTMLFieldSetElement
+  initRepeatedFields(row)
   optional(row, 'weight', weighted)
   field(row, 'weight').value = String(value?.weight_kg ?? '')
   field(row, 'reps').value = String(value?.repetitions ?? '')
@@ -84,7 +87,7 @@ function onSave(form: HTMLFormElement, payload: () => object, success: (id: numb
     const button = form.querySelector<HTMLButtonElement>('button[type=submit]')!
     if (button.disabled) return
     button.disabled = true
-    const alert = form.querySelector<HTMLElement>('[role=alert]')!
+    const alert = form.querySelector<HTMLElement>('[role=alert][tabindex]')!
     alert.hidden = true
     let message = '保存結果を確認できませんでした。ログイン状態と運動履歴をご確認ください。'
     try {
@@ -128,6 +131,7 @@ export function initWorkout() {
   }
   function addEntry(initial?: Entry, newId?: number) {
     const row = template.firstElementChild!.cloneNode(true) as HTMLElement
+    initRepeatedFields(row)
     const select = row.querySelector('select')!
     if (initial || newId) select.value = String(initial?.exercise_id ?? newId)
     else if (form!.dataset.training !== 'true') {

@@ -9,12 +9,8 @@
             class="grid min-w-0 gap-5">
         <div th:replace="~{layout/ui/components :: heading('問い合わせ入力', 1)}"></div>
         <th:block th:replace="~{layout/ui/components :: errors}"></th:block>
-        <div th:replace="~{layout/ui/components :: field('title', #{inquiryTitle}, ~{::#subject/content()})}">
-          <div id="subject">
-            <input type="text" th:field="*{title}" class="ui-input" placeholder="25文字以内" required data-field aria-describedby="title-error" th:aria-invalid="${invalid}">
-          </div>
-        </div>
-        <div th:replace="~{layout/ui/components :: field('type', #{inquiryType}, ~{::#category/content()})}">
+        <div th:replace="~{layout/ui/components :: textField('title', #{inquiryTitle}, '25文字以内', false, true)}"></div>
+        <div th:replace="~{layout/ui/components :: field('type', #{inquiryType}, true, ~{::#category/content()})}">
           <div id="category">
             <select th:field="*{type}" class="ui-input" required data-field aria-describedby="type-error" th:aria-invalid="${invalid}">
               <option value="">選択してください</option>
@@ -22,11 +18,7 @@
             </select>
           </div>
         </div>
-        <div th:replace="~{layout/ui/components :: field('body', #{inquiryBody}, ~{::#message/content()})}">
-          <div id="message">
-            <textarea rows="6" th:field="*{body}" class="ui-input" placeholder="250文字以内" required data-field aria-describedby="body-error" th:aria-invalid="${invalid}"></textarea>
-          </div>
-        </div>
+        <div th:replace="~{layout/ui/components :: textareaField('body', #{inquiryBody}, 6, '250文字以内', true)}"></div>
         <div th:replace="~{layout/ui/components :: actions('確 認')}"></div>
       </form>
     </section>

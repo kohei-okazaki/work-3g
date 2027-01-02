@@ -16,19 +16,21 @@
         <input th:if="${draft != null}" type="hidden" name="draft" th:value="${draft}">
         <input th:if="${origin != null}" type="hidden" name="nutrition" th:value="${nutrition}">
         <div class="grid gap-3 sm:grid-cols-2">
-          <label class="grid min-w-0 gap-1 font-bold">食品名
-            <input type="search" name="name" class="ui-input font-normal" maxlength="100" th:value="${name}"
-                   placeholder="例　ごはん">
-          </label>
-          <label class="grid min-w-0 gap-1 font-bold">食品群
-            <select name="category_code" class="ui-input font-normal">
+          <div th:replace="~{layout/ui/components :: inputField('name', '食品名', false, null, ~{::#food-name/content()})}">
+            <div id="food-name">
+              <input type="search" id="name" name="name" class="ui-input" maxlength="100" th:value="${name}" placeholder="例　ごはん"
+                     data-field aria-invalid="false" aria-describedby="name-error">
+            </div>
+          </div>
+          <div th:replace="~{layout/ui/components :: selectField('category_code', '食品群', false, null, ~{::#category_code-options/content()})}">
+            <select id="category_code-options">
               <option value="">すべての食品群</option>
               <th:block th:if="${result != null}">
                 <option th:each="group : ${result.catalog.categories}" th:value="${group.categoryCode}"
                         th:selected="${category == group.categoryCode}" th:text="${group.categoryName}"></option>
               </th:block>
             </select>
-          </label>
+          </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <a class="ui-button ui-secondary" th:href="@{/foods(draft=${draft},nutrition=${nutrition})}">クリア</a>

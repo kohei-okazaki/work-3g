@@ -1,5 +1,5 @@
 <th:block th:fragment="email">
-  <div th:replace="~{layout/ui/components :: field('mailAddress', #{mailAddress}, ~{layout/ui/dashboard-user :: #email/content()})}">
+  <div th:replace="~{layout/ui/components :: field('mailAddress', #{mailAddress}, true, ~{layout/ui/dashboard-user :: #email/content()})}">
     <div id="email">
       <input type="email" th:field="*{mailAddress}" class="ui-input" maxlength="64" required autocomplete="email"
              placeholder="name@example.com" data-field data-format-error="メールアドレス形式ではありません"
@@ -10,29 +10,29 @@
 </th:block>
 
 <div th:fragment="password(name, label, recovery)" th:with="invalid=${!recovery and #fields.hasErrors(name)}">
-  <label class="mb-2 block text-sm font-bold" th:for="${name}" th:text="${label}"></label>
+  <div th:replace="~{layout/ui/components :: fieldLabel(${name}, ${label}, true)}"></div>
   <input type="password" class="ui-input" th:id="${name}" th:name="${name}" th:autocomplete="${name == 'currentPassword' ? 'current-password' : 'new-password'}"
          th:pattern="${name == 'currentPassword' ? '.{1,72}' : '.{15,72}'}"
          th:data-format-error="${name == 'currentPassword' ? '72文字以内で入力してください。' : '15〜72文字で入力してください。'}"
          required data-field th:aria-invalid="${invalid}"
-         th:aria-describedby="|${name}-error|" th:placeholder="${label}">
-  <p class="ui-note" th:if="${name == 'password'}">15〜72文字で入力してください。日本語、記号、空白も使えます。連番や繰り返し、漏えいしたパスワードは避けてください。</p>
-  <p th:replace="~{layout/ui/components :: error(${name}, ${invalid})}"></p>
+         th:aria-describedby="${name == 'password'} ? 'password-help password-error' : |${name}-error|" th:placeholder="${label}">
+  <p class="ui-note" id="password-help" th:if="${name == 'password'}">15〜72文字で入力してください。日本語、記号、空白も使えます。連番や繰り返し、漏えいしたパスワードは避けてください。</p>
+  <p th:replace="~{layout/ui/components :: error(${name}, ${invalid ? #fields.errors(name) : null})}"></p>
   <label class="ui-note flex min-h-11 w-fit cursor-pointer items-center gap-2">
     <input type="checkbox" th:id="|${name}-check|" th:data-password="${name}">パスワードを表示
   </label>
 </div>
 
 <th:block th:fragment="profile">
-  <fieldset aria-describedby="genderType-error">
-    <legend class="mb-2 text-sm font-bold" th:text="#{genderType}"></legend>
+  <fieldset aria-describedby="genderType-error" th:with="invalid=${#fields.hasErrors('genderType')}">
+    <legend class="mb-2 text-sm font-bold"><span th:text="#{genderType}"></span> <span th:replace="~{layout/ui/components :: requirement(true)}"></span></legend>
     <div class="grid grid-cols-2 gap-2">
-      <label class="ui-option"><input type="radio" th:field="*{genderType}" id="male" value="0" checked required><span th:text="#{male}"></span></label>
-      <label class="ui-option"><input type="radio" th:field="*{genderType}" id="female" value="1" required><span th:text="#{female}"></span></label>
+      <label class="ui-option"><input type="radio" th:field="*{genderType}" id="male" value="0" checked required data-field th:aria-invalid="${invalid}" aria-describedby="genderType-error"><span th:text="#{male}"></span></label>
+      <label class="ui-option"><input type="radio" th:field="*{genderType}" id="female" value="1" required data-field th:aria-invalid="${invalid}" aria-describedby="genderType-error"><span th:text="#{female}"></span></label>
     </div>
-    <p th:replace="~{layout/ui/components :: error('genderType', ${#fields.hasErrors('genderType')})}"></p>
+    <p th:replace="~{layout/ui/components :: error('genderType', ${invalid ? #fields.errors('genderType') : null})}"></p>
   </fieldset>
-  <div th:replace="~{layout/ui/components :: field('birthDate', #{birthDate}, ~{layout/ui/dashboard-user :: #birth/content()})}">
+  <div th:replace="~{layout/ui/components :: field('birthDate', #{birthDate}, true, ~{layout/ui/dashboard-user :: #birth/content()})}">
     <div id="birth">
       <input type="date" th:field="*{birthDate}" class="ui-input" autocomplete="bday" required
              data-field th:aria-invalid="${invalid}" aria-describedby="birthDate-error">
@@ -41,22 +41,19 @@
   <div th:replace="~{layout/ui/components :: number('goalWeight', #{goalWeight}, 'kg', '50.00', false)}"></div>
 </th:block>
 
-<div th:fragment="remarks">
-  <label class="mb-2 block text-sm font-bold" for="remarks">備考 <span class="font-normal text-muted">（任意）</span></label>
-  <textarea rows="4" th:field="*{remarks}" class="ui-input" data-field
-            th:aria-invalid="${#fields.hasErrors('remarks')}" aria-describedby="remarks-error"></textarea>
-  <p th:replace="~{layout/ui/components :: error('remarks', ${#fields.hasErrors('remarks')})}"></p>
-</div>
+<th:block th:fragment="remarks">
+  <div th:replace="~{layout/ui/components :: textareaField('remarks', '備考', 4, null, false)}"></div>
+</th:block>
 
-<fieldset th:fragment="flag(name, label)" th:aria-describedby="|${name}-error|">
-  <legend class="mb-2 text-sm font-bold" th:text="${label}"></legend>
+<fieldset th:fragment="flag(name, label)" th:with="invalid=${#fields.hasErrors(name)}" th:aria-describedby="|${name}-error|">
+  <legend class="mb-2 text-sm font-bold"><span th:text="${label}"></span> <span th:replace="~{layout/ui/components :: requirement(true)}"></span></legend>
   <div class="grid grid-cols-2 gap-2">
     <label class="ui-option">
-      <input type="radio" th:field="*{__${name}__}" th:id="|${name}False|" value="0" required>しない
+      <input type="radio" th:field="*{__${name}__}" th:id="|${name}False|" value="0" required data-field th:aria-invalid="${invalid}" th:aria-describedby="|${name}-error|">しない
     </label>
     <label class="ui-option">
-      <input type="radio" th:field="*{__${name}__}" th:id="|${name}True|" value="1" required>する
+      <input type="radio" th:field="*{__${name}__}" th:id="|${name}True|" value="1" required data-field th:aria-invalid="${invalid}" th:aria-describedby="|${name}-error|">する
     </label>
   </div>
-  <p th:replace="~{layout/ui/components :: error(${name}, ${#fields.hasErrors(name)})}"></p>
+  <p th:replace="~{layout/ui/components :: error(${name}, ${invalid ? #fields.errors(name) : null})}"></p>
 </fieldset>

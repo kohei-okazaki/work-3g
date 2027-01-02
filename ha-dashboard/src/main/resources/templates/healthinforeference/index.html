@@ -12,43 +12,41 @@
           id="healthInfoReferenceForm" th:action="@{/healthinforeference/refer}" method="get"
           th:object="${healthInfoReferenceForm}" class="ui-panel mt-3 grid gap-4">
       <th:block th:replace="~{layout/ui/components :: errors}"></th:block>
-      <fieldset class="flex flex-wrap items-center gap-x-4 gap-y-2" aria-describedby="healthInfoRegDateSelectFlag-error">
-        <legend class="float-left py-3 font-bold">登録日</legend>
+      <fieldset class="flex flex-wrap items-center gap-x-4 gap-y-2" aria-describedby="healthInfoRegDateSelectFlag-error"
+                th:with="invalid=${#fields.hasErrors('healthInfoRegDateSelectFlag')}">
+        <legend class="float-left py-3 font-bold">登録日 <span th:replace="~{layout/ui/components :: requirement(true)}"></span></legend>
         <div class="grid w-full gap-2 min-[375px]:grid-cols-2 sm:w-auto">
           <label class="ui-option">
-            <input type="radio" th:field="*{healthInfoRegDateSelectFlag}" id="healthInfoRegDateSelectFlagFalse" value="0">期間で検索
+            <input type="radio" th:field="*{healthInfoRegDateSelectFlag}" id="healthInfoRegDateSelectFlagFalse" value="0"
+                   data-field th:aria-invalid="${invalid}" aria-describedby="healthInfoRegDateSelectFlag-error">期間で検索
           </label>
           <label class="ui-option">
-            <input type="radio" th:field="*{healthInfoRegDateSelectFlag}" id="healthInfoRegDateSelectFlagTrue" value="1">1日を指定
+            <input type="radio" th:field="*{healthInfoRegDateSelectFlag}" id="healthInfoRegDateSelectFlagTrue" value="1"
+                   data-field th:aria-invalid="${invalid}" aria-describedby="healthInfoRegDateSelectFlag-error">1日を指定
           </label>
         </div>
-        <p th:replace="~{layout/ui/components :: error('healthInfoRegDateSelectFlag', ${#fields.hasErrors('healthInfoRegDateSelectFlag')})}"></p>
+        <p th:replace="~{layout/ui/components :: error('healthInfoRegDateSelectFlag', ${invalid ? #fields.errors('healthInfoRegDateSelectFlag') : null})}"></p>
       </fieldset>
       <div class="grid gap-4 md:grid-cols-3">
-        <div th:replace="~{layout/ui/components :: field('fromHealthInfoRegDate', '開始日または指定日', ~{::#fromHealthInfoRegDate-control/content()})}">
+        <div th:replace="~{layout/ui/components :: field('fromHealthInfoRegDate', '開始日または指定日', true, ~{::#fromHealthInfoRegDate-control/content()})}">
           <div id="fromHealthInfoRegDate-control">
             <input class="ui-input" th:field="*{fromHealthInfoRegDate}" type="date" required
                    data-field th:aria-invalid="${invalid}" aria-describedby="fromHealthInfoRegDate-error">
           </div>
         </div>
         <div id="toDateWrapper" th:hidden="*{healthInfoRegDateSelectFlag == '1'}" x-bind:hidden="single">
-          <div th:replace="~{layout/ui/components :: field('toHealthInfoRegDate', '終了日', ~{::#toHealthInfoRegDate-control/content()})}">
+          <div th:replace="~{layout/ui/components :: field('toHealthInfoRegDate', '終了日', null, ~{::#toHealthInfoRegDate-control/content()})}">
             <div id="toHealthInfoRegDate-control">
               <input class="ui-input" th:field="*{toHealthInfoRegDate}" type="date"
                      th:disabled="*{healthInfoRegDateSelectFlag == '1'}" x-bind:disabled="single"
-                     data-field th:aria-invalid="${invalid}" aria-describedby="toHealthInfoRegDate-error">
+                     data-field th:aria-invalid="${invalid}" aria-describedby="period-help toHealthInfoRegDate-error">
             </div>
           </div>
         </div>
-        <div th:replace="~{layout/ui/components :: field('seqHealthInfoId', '健康情報ID（任意）', ~{::#seqHealthInfoId-control/content()})}">
-          <div id="seqHealthInfoId-control">
-            <input class="ui-input" th:field="*{seqHealthInfoId}" type="text" inputmode="numeric" placeholder="1000"
-                   data-field th:aria-invalid="${invalid}" aria-describedby="seqHealthInfoId-error">
-          </div>
-        </div>
+        <div th:replace="~{layout/ui/components :: textField('seqHealthInfoId', '健康情報ID', '1000', true, false)}"></div>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <p class="ui-note">ID を指定すると、日付よりも ID を優先します。</p>
+        <p id="period-help" class="ui-note">期間検索では終了日が必要です。健康情報IDを指定すると ID を優先し、終了日は省略できます。</p>
         <div class="ui-actions w-full min-[375px]:grid-cols-2 sm:w-auto">
           <button th:replace="~{layout/ui/components :: submit('submit', '検 索')}"></button>
           <button type="reset" class="ui-button ui-secondary">リセット</button>

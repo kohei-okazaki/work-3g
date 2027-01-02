@@ -15,24 +15,18 @@
           <a class="ui-button ui-primary" th:href="@{/meals/input(nutrition=${nutrition})}"><span data-lucide="plus"></span>食事を追加</a>
         </nav>
       </div>
-      <div id="nutrition-messages" class="grid gap-3" th:if="${problem != null or notice != null}">
+      <div id="nutrition-messages" class="grid gap-3" th:if="${invalidPeriod == null and (problem != null or notice != null)}">
         <th:block th:replace="~{meal/common :: messages}"></th:block>
       </div>
       <form class="ui-panel flex flex-col gap-3 md:flex-row md:items-end" method="get" th:action="@{/nutrition}">
-        <div class="grid min-w-0 flex-1 gap-1 text-sm font-bold">
-          <label for="date">起点日</label>
-          <input class="ui-input font-normal" id="date" type="date" name="date" min="1001-01-01" required
-                 th:max="${today}" th:value="${date}" data-field th:aria-invalid="${invalidPeriod == false}"
-                 th:aria-describedby="${invalidPeriod == false} ? 'nutrition-messages'">
-        </div>
-        <label class="grid min-w-0 flex-1 gap-1 text-sm font-bold" for="period">集計期間
-          <select class="ui-input font-normal" id="period" name="period" data-field th:aria-invalid="${invalidPeriod == true}"
-                  th:aria-describedby="${invalidPeriod == true} ? 'nutrition-messages'">
+        <div th:replace="~{layout/ui/components :: dateField('date', '起点日', ${date}, ${today}, ${invalidPeriod == false ? problem : null})}"></div>
+        <div th:replace="~{layout/ui/components :: selectField('period', '集計期間', false, ${invalidPeriod == true ? problem : null}, ~{::#periods/content()})}">
+          <select id="periods">
             <option value="DAY" th:selected="${period == 'DAY'}">日</option>
             <option value="WEEK" th:selected="${period == 'WEEK'}">週（月曜始まり）</option>
             <option value="MONTH" th:selected="${period == 'MONTH'}">月</option>
           </select>
-        </label>
+        </div>
         <div class="flex flex-wrap gap-2">
           <button type="submit" class="ui-button ui-primary grow">表示する</button>
           <a class="ui-button ui-secondary grow" th:href="@{/nutrition}">今日</a>

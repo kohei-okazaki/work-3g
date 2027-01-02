@@ -40,14 +40,14 @@
                 <div th:replace="~{layout/ui/components :: alert('パスワードが更新されました。新しいパスワードでログインして下さい', false)}"></div>
               </th:block>
 
-              <div th:replace="~{layout/ui/components :: field('mailAddress', 'メールアドレス', ~{::#email-control/content()})}">
+              <div th:replace="~{layout/ui/components :: field('mailAddress', 'メールアドレス', true, ~{::#email-control/content()})}">
                 <div id="email-control">
                   <input type="email" class="ui-input" th:field="*{mailAddress}" data-field required maxlength="64"
                          autocomplete="username" placeholder="name@example.com" pattern="[^.@]+(?:\.[^.@]+)*@.+\.[a-zA-Z](?:.*[a-zA-Z])?"
                          data-format-error="メールアドレスが正しくありません。" th:aria-invalid="${invalid}" aria-describedby="mailAddress-error">
                 </div>
               </div>
-              <div th:replace="~{layout/ui/components :: field('password', 'パスワード', ~{::#password-control/content()})}">
+              <div th:replace="~{layout/ui/components :: field('password', 'パスワード', true, ~{::#password-control/content()})}">
                 <div id="password-control">
                   <input type="password" class="ui-input pr-12" id="password" name="password" data-field required pattern=".{1,72}" data-format-error="72文字以内で入力してください。"
                          autocomplete="current-password" placeholder="パスワード" th:aria-invalid="${invalid}" aria-describedby="password-error">

@@ -16,20 +16,14 @@
       <form method="get" th:action="@{/meals}" class="ui-panel grid min-w-0 gap-4">
         <input th:if="${origin != null}" type="hidden" name="nutrition" th:value="${nutrition}">
         <div class="grid min-w-0 gap-3 sm:grid-cols-3">
-          <div class="grid min-w-0 gap-1 text-sm font-bold">
-            <label for="from">開始日</label>
-            <input id="from" type="date" name="from" required min="1001-01-01" th:max="${today}" th:value="${from}" class="ui-input">
-          </div>
-          <div class="grid min-w-0 gap-1 text-sm font-bold">
-            <label for="to">終了日</label>
-            <input id="to" type="date" name="to" required min="1001-01-01" th:max="${today}" th:value="${to}" class="ui-input">
-          </div>
-          <label class="grid min-w-0 gap-1 text-sm font-bold">食事区分
-            <select name="type" class="ui-input">
+          <div th:replace="~{layout/ui/components :: dateField('from', '開始日', ${from}, ${today}, null)}"></div>
+          <div th:replace="~{layout/ui/components :: dateField('to', '終了日', ${to}, ${today}, null)}"></div>
+          <div th:replace="~{layout/ui/components :: selectField('type', '食事区分', false, null, ~{::#type-options/content()})}">
+            <select id="type-options">
               <option value="">すべて</option>
-              <option th:each="key : ${typeOrder}" th:value="${key}" th:selected="${type == key}" th:text="${types[key]}"></option>
+              <option th:each="key : ${typeOrder}" th:value="${key}" th:selected="${type == key}" th:text="${types.get(key)}"></option>
             </select>
-          </label>
+          </div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="ui-note">開始日と終了日を含めて366日まで</span>

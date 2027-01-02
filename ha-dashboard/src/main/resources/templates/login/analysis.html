@@ -18,18 +18,12 @@
   </div>
   <form method="get" th:action="@{/top} + '#analysis'" class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
     <input type="hidden" name="period" value="custom">
-    <div class="min-w-0 text-sm font-semibold">
-      <label for="from">開始日</label>
-      <input id="from" type="date" name="from" required class="ui-input mt-1" min="1001-01-01" th:max="${maxDate}" th:value="${period.start}">
-    </div>
-    <div class="min-w-0 text-sm font-semibold">
-      <label for="to">終了日</label>
-      <input id="to" type="date" name="to" required class="ui-input mt-1" min="1001-01-01" th:max="${maxDate}" th:value="${period.end}">
-    </div>
+    <div th:replace="~{layout/ui/components :: dateField('from', '開始日', ${period.start}, ${maxDate}, null)}"></div>
+    <div th:replace="~{layout/ui/components :: dateField('to', '終了日', ${period.end}, ${maxDate}, null)}"></div>
     <button type="submit" class="ui-button ui-primary">指定期間で表示</button>
     <span class="ui-note" role="status" data-loading hidden>集計中…</span>
   </form>
-  <p role="alert" class="text-danger" th:if="${periodError != null}" th:text="${periodError}"></p>
+  <p role="alert" tabindex="-1" class="text-danger" th:if="${periodError != null}" th:text="${periodError}"></p>
   <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-mist p-4">
     <p class="text-sm font-semibold" th:text="|${period.start} 〜 ${period.end}（${period.days()}日間）|"></p>
     <p>登録 <strong class="text-lg text-deep" th:text="|${#lists.size(analysis.points)}日|"></strong>

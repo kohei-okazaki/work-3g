@@ -6,13 +6,113 @@
      class="rounded-xl border p-4 text-sm leading-relaxed"
      th:classappend="${error} ? 'border-rose-300 bg-rose-50 text-danger' : 'border-line bg-mist text-deep'"></div>
 
-<div th:fragment="field(name, label, control)" th:with="invalid=${#fields.hasErrors(name)}">
-  <label class="mb-2 block text-sm font-bold" th:for="${name}" th:text="${label}"></label>
+<div th:fragment="fieldLabel(id, label, required)" class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+  <label class="font-bold" th:for="${id}" th:text="${label}"></label>
+  <span th:replace="~{layout/ui/components :: requirement(${required})}"></span>
+</div>
+
+<span th:fragment="requirement(required)" class="rounded-md px-2 text-xs font-semibold leading-5"
+      th:classappend="${required} ? 'bg-lake text-deep' : 'bg-mist text-muted'"
+      th:text="${required == null ? '条件付き必須' : (required ? '必須' : '任意')}"></span>
+
+<p th:fragment="error(id, messages)" th:id="|${id}-error|" th:hidden="${messages == null}"
+   role="alert" class="mt-2 text-sm font-semibold text-danger">
+  <span class="block" th:each="message : ${messages}" th:text="${message}"></span>
+</p>
+
+<div th:fragment="inputField(id, label, required, messages, control)" class="min-w-0 flex-1" data-control
+     th:with="invalid=${messages != null}">
+  <div th:replace="~{layout/ui/components :: fieldLabel(${id}, ${label}, ${required})}"></div>
   <div class="relative">
     <th:block th:replace="${control}"></th:block>
   </div>
-  <p th:replace="~{layout/ui/components :: error(${name}, ${invalid})}"></p>
+  <p th:replace="~{layout/ui/components :: error(${id}, ${messages})}"></p>
 </div>
+
+<!-- Spring にバインドする項目名は、テンプレートで指定したプロパティ名だけを使用する。 -->
+<th:block th:fragment="field(name, label, required, control)">
+  <div th:replace="~{layout/ui/components :: inputField(${name}, ${label}, ${required}, ${#fields.hasErrors(name) ? #fields.errors(name) : null}, ${control})}"></div>
+</th:block>
+
+<th:block th:fragment="textField(name, label, example, numeric, required)">
+  <div th:replace="~{layout/ui/components :: field(${name}, ${label}, ${required}, ~{layout/ui/components :: #text-control/content()})}">
+    <div id="text-control">
+      <input class="ui-input" type="text" th:field="*{__${name}__}" th:placeholder="${example}"
+             th:inputmode="${numeric} ? 'numeric'" th:required="${required}" data-field
+             th:aria-invalid="${invalid}" th:aria-describedby="|${id}-error|">
+    </div>
+  </div>
+</th:block>
+
+<th:block th:fragment="textareaField(name, label, rows, example, required)">
+  <div th:replace="~{layout/ui/components :: field(${name}, ${label}, ${required}, ~{layout/ui/components :: #textarea-control/content()})}">
+    <div id="textarea-control">
+      <textarea class="ui-input" th:field="*{__${name}__}" th:rows="${rows}" th:placeholder="${example}"
+                th:required="${required}" data-field th:aria-invalid="${invalid}" th:aria-describedby="|${id}-error|"></textarea>
+    </div>
+  </div>
+</th:block>
+
+<th:block th:fragment="memo(value, rows, message)">
+  <div th:replace="~{layout/ui/components :: inputField('memo', 'メモ', false, ${message}, ~{layout/ui/components :: #memo-control/content()})}">
+    <div id="memo-control">
+      <textarea id="memo" name="memo" maxlength="500" class="ui-input" th:rows="${rows}" th:text="${value}"
+                data-field th:aria-invalid="${invalid}" aria-describedby="memo-error"></textarea>
+    </div>
+  </div>
+</th:block>
+
+<th:block th:fragment="selectField(id, label, required, message, options)">
+  <div th:replace="~{layout/ui/components :: inputField(${id}, ${label}, ${required}, ${message}, ~{layout/ui/components :: #select-control/content()})}">
+    <div id="select-control">
+      <select class="ui-input" th:id="${id}" th:name="${id}" th:required="${required}" data-field
+              th:aria-invalid="${invalid}" th:aria-describedby="|${id}-error|">
+        <th:block th:replace="${options}"></th:block>
+      </select>
+    </div>
+  </div>
+</th:block>
+
+<th:block th:fragment="dateField(id, label, value, max, message)">
+  <div th:replace="~{layout/ui/components :: inputField(${id}, ${label}, ${optionalDate != true}, ${message}, ~{layout/ui/components :: #date-control/content()})}">
+    <div id="date-control">
+      <input type="date" class="ui-input" th:id="${id}" th:name="${id}" th:value="${value}"
+             th:min="${noMinimum != true} ? '1001-01-01'" th:max="${max}" th:required="${required}" data-field
+             th:aria-invalid="${invalid}" th:aria-describedby="|${id}-error|">
+    </div>
+  </div>
+</th:block>
+
+<span th:fragment="unit(id, unit)" th:id="|${id}-unit|" th:text="${unit}"
+      class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-muted"></span>
+
+<th:block th:fragment="workoutNumber(name, label, min, max, step, required)">
+  <div th:replace="~{layout/ui/components :: inputField(${name}, ${label}, ${required}, null, ~{layout/ui/components :: #workout-number/content()})}">
+    <div id="workout-number">
+      <input type="number" class="ui-input px-2 tabular-nums" th:id="${name}" th:name="${name}"
+             th:min="${min}" th:max="${max}" th:step="${step}" th:required="${required}"
+             th:inputmode="${step == '1'} ? 'numeric' : 'decimal'" data-field
+             aria-invalid="false" th:aria-describedby="|${id}-error|">
+    </div>
+  </div>
+</th:block>
+
+<th:block th:fragment="composition(name, label, unit, max)">
+  <div th:replace="~{layout/ui/components :: field(${name}, ${label}, false, ~{layout/ui/components :: #composition-control/content()})}">
+    <div id="composition-control">
+      <input class="ui-input pr-16 tabular-nums" type="number" th:field="*{__${name}__}" inputmode="decimal"
+             step="0.001" min="0.001" th:max="${max}" data-field th:aria-invalid="${invalid}"
+             th:aria-describedby="|${name}-unit composition-help ${name}-error|">
+      <span th:replace="~{layout/ui/components :: unit(${name}, ${unit})}"></span>
+    </div>
+  </div>
+</th:block>
+
+<th:block th:fragment="weight(id, name, value, message)">
+  <input class="ui-input min-w-0 flex-1 tabular-nums" type="number" inputmode="decimal"
+         min="0.1" max="9999.9" step="0.1" required th:id="${id}" th:name="${name}" th:value="${value}"
+         data-field th:aria-invalid="${message != null}" th:aria-describedby="|weight-help ${id}-error|">
+</th:block>
 
 <strong th:fragment="weightChange(record)" class="ui-change" th:attr="data-status=${record.status}">
   <th:block th:if="${record.change != null}">
@@ -23,11 +123,6 @@
   </th:block>
   <span th:unless="${record.change != null}">—</span>
 </strong>
-
-<p th:fragment="error(name, invalid)" th:id="|${name}-error|" th:hidden="${!invalid}"
-   role="alert" class="mt-2 text-sm font-semibold text-danger">
-  <span th:if="${invalid}" th:errors="*{__${name}__}"></span>
-</p>
 
 <button th:fragment="submit(id, label)" th:id="${id}" type="submit" class="ui-button ui-primary w-full">
   <span th:text="${label}"></span>
@@ -119,15 +214,15 @@
   </nav>
 </div>
 
-<div th:fragment="number(name, label, unit, example, validate)" th:with="invalid=${#fields.hasErrors(name)}">
-  <label class="mb-2 block text-sm font-bold" th:for="${name}" th:text="${label}"></label>
-  <div class="relative">
-    <input type="text" class="ui-input pr-16 tabular-nums" th:field="*{__${name}__}" required
-           th:inputmode="${name == 'age'} ? 'numeric' : 'decimal'" th:placeholder="${example}"
-           th:pattern="${validate} ? (${name == 'age'} ? '[0-9]+' : '[0-9]+(?:[.][0-9]+)?')"
-           data-field th:data-format-error="${name == 'age'} ? '年齢は半角数字で入力して下さい' : |${label}は半角数字で入力してください。|"
-           th:aria-invalid="${invalid}" th:aria-describedby="|${name}-unit ${name}-error|">
-    <span th:id="|${name}-unit|" class="absolute inset-y-0 right-4 flex items-center text-muted" th:text="${unit}"></span>
+<th:block th:fragment="number(name, label, unit, example, validate)">
+  <div th:replace="~{layout/ui/components :: field(${name}, ${label}, true, ~{layout/ui/components :: #number-control/content()})}">
+    <div id="number-control">
+      <input type="text" class="ui-input pr-16 tabular-nums" th:field="*{__${name}__}" required
+             th:inputmode="${name == 'age'} ? 'numeric' : 'decimal'" th:placeholder="${example}"
+             th:pattern="${validate} ? (${name == 'age'} ? '[0-9]+' : '[0-9]+(?:[.][0-9]+)?')"
+             data-field th:data-format-error="${name == 'age'} ? '年齢は半角数字で入力して下さい' : |${label}は半角数字で入力してください。|"
+             th:aria-invalid="${invalid}" th:aria-describedby="${numberHelp != null} ? |${name}-unit ${numberHelp} ${name}-error| : |${name}-unit ${name}-error|">
+      <span th:replace="~{layout/ui/components :: unit(${name}, ${unit})}"></span>
+    </div>
   </div>
-  <p th:replace="~{layout/ui/components :: error(${name}, ${invalid})}"></p>
-</div>
+</th:block>

@@ -17,13 +17,13 @@
       </div>
       <section class="ui-panel grid gap-5">
         <form method="get" th:action="@{/workouts}" class="flex items-end gap-2">
-          <label class="grid min-w-0 flex-1 gap-1 text-sm font-bold">種目で絞り込み
-            <select class="ui-input font-normal" name="exerciseId">
+          <div th:replace="~{layout/ui/components :: selectField('exerciseId', '種目で絞り込み', false, null, ~{::#exerciseId-options/content()})}">
+            <select id="exerciseId-options">
               <option value="">すべての種目</option>
               <option th:each="item : ${catalog}" th:value="${item.exerciseId}" th:text="${item.name}"
                       th:selected="${selected == item.exerciseId}"></option>
             </select>
-          </label>
+          </div>
           <button type="submit" class="ui-button ui-secondary shrink-0">表示</button>
         </form>
         <p th:if="${result.history.isEmpty()}" class="ui-note py-5 text-center">該当する運動記録がありません。</p>

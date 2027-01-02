@@ -1,3 +1,14 @@
+// サーバー検証で項目を特定できない場合は、表示中のフォーム全体の通知を読み上げる。
+export function focusFormError() {
+  for (const selector of ['[data-field][aria-invalid="true"]:enabled', '[role="alert"][tabindex="-1"]']) {
+    for (const target of document.querySelectorAll<HTMLElement>(selector)) {
+      if (target.closest('[hidden], [inert]') || !target.getClientRects().length) continue
+      target.focus()
+      if (document.activeElement === target) return
+    }
+  }
+}
+
 // 入力検証によるキャンセルを確認してから、フォーム単位で多重送信を防ぐ。
 export function guardSubmissions() {
   for (const form of document.forms) {

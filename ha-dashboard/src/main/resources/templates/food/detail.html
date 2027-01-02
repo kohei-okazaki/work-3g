@@ -26,16 +26,15 @@
             <input type="hidden" name="category_code" th:value="${category}">
             <input type="hidden" name="page" th:value="${page}">
             <input type="hidden" name="selection_hash" th:value="${serving?.food?.selectionHash}">
-            <label for="weight" class="font-bold">可食部の重量（g）</label>
-            <div class="flex flex-wrap items-center gap-3">
-              <input id="weight" type="number" name="weight_g" th:value="${weight}" required
-                     inputmode="decimal" min="0.1" max="9999.9" step="0.1" class="ui-input min-w-0 flex-1"
-                     th:aria-invalid="${weightError == true}" aria-describedby="weight-help">
-              <button th:replace="~{layout/ui/components :: submit('submit', '換算する')}"></button>
+            <div th:with="message=${weightError == true ? '重量の範囲と小数の桁数を確認してください。' : null}">
+              <div th:replace="~{layout/ui/components :: fieldLabel('weight', '可食部の重量（g）', true)}"></div>
+              <div class="flex flex-wrap items-center gap-3">
+                <input th:replace="~{layout/ui/components :: weight('weight', 'weight_g', ${weight}, ${message})}">
+                <button th:replace="~{layout/ui/components :: submit('submit', '換算する')}"></button>
+              </div>
+              <p id="weight-help" class="ui-note mt-2">食べる部分の重さを 0.1〜9,999.9 g の範囲で小数第1位まで入力してください。</p>
+              <p th:replace="~{layout/ui/components :: error('weight', ${message})}"></p>
             </div>
-            <p id="weight-help" class="text-sm" th:classappend="${weightError == true} ? 'text-danger' : 'text-muted'">
-              食べる部分の重さを 0.1〜9,999.9 g の範囲で小数第1位まで入力してください。
-            </p>
             <button class="ui-button ui-primary" type="submit" th:formaction="@{/meals/edit/pick}"
                     th:text="${draft != null} ? '食事に追加' : 'この食品で食事を入力'"></button>
           </form>

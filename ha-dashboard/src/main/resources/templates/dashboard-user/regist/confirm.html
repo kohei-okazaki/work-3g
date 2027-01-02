@@ -19,10 +19,13 @@
           </tbody>
         </table>
         <div>
-          <label for="verificationCode">確認コード（8桁）</label>
+          <div th:replace="~{layout/ui/components :: fieldLabel('verificationCode', '確認コード（8桁）', true)}"></div>
           <input class="ui-input" id="verificationCode" name="verificationCode" type="text"
-                 inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" required>
-          <p class="ui-note">入力できるのは1回です。メールが届かない場合はアドレスを確認し、登録をやり直してください。</p>
+                 inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" required
+                 data-field aria-invalid="false" aria-describedby="verificationCode-help verificationCode-error"
+                 data-format-error="確認コードは半角数字8桁で入力してください。">
+          <p id="verificationCode-help" class="ui-note">入力できるのは1回です。メールが届かない場合はアドレスを確認し、登録をやり直してください。</p>
+          <p th:replace="~{layout/ui/components :: error('verificationCode', null)}"></p>
         </div>
         <div th:replace="~{layout/ui/components :: confirm}"></div>
       </form>

@@ -63,6 +63,15 @@
 - メニューは全幅でボタンから開く。`aria-expanded` はダイアログの開閉と同期する。説明の表示中は背面の操作を抑止し、閉じるボタンはスクロール中も上端に残す。Escape は手前のダイアログを閉じ、起点へフォーカスを戻す。
 - グラフは親領域に合わせて再描画し、横軸に月日と時分を表示する。TOP は上部で1指標を選び、初期表示は体重。「表で見る」で全系列を開閉できる。期間分析では指標の選択欄と系列ボタンを使い、「日ごとの数値を表で確認」から欠測を除いた日次値を開く。照会では下部の凡例は色と記号で区別し、Enter・Space で系列を切り替える。非表示は取り消し線と `aria-pressed="false"` で示す。「グラフの数値を表で確認」から描画前でも全日時・全系列を確認できる。狭い画面では表の領域内だけ横スクロールできる。
 
+## 入力とエラー表示
+
+- 入力欄の左上にラベルを置き、右隣に「必須」「任意」を表示する。表示はラベルから分離し、読み上げる項目名を保つ。条件で必須になる欄は「条件付き必須」とし、条件を説明する。必須状態の変更だけを目的にブラウザーや Spring の制約を追加しない。
+- 項目名と ID を揃え、`label[for]` を対応させる。`data-field`、`aria-invalid`、`aria-describedby` をテキスト・数値・日付・ファイル・セレクトボックス・ラジオボタンに付ける。ラジオボタンは同じグループの `name` でエラーを共有する。送信しない表示切替・装飾用のカレンダー・隠し項目は対象外。
+- 単位はラベルに含めるか、入力欄内の右端に表示する。後者は `{id}-unit`、説明は `{id}-help` または共通の説明 ID、エラーは `{id}-error` とし、存在するものを順に `aria-describedby` へ列挙する。数値と単位が重ならない余白を確保する。
+- [共通の入力処理](frontend/components/inputs.ts)がブラウザーの制約違反とサーバーからの項目エラーを同じ位置に示す。入力・選択時には修正した項目だけ表示を更新し、リセットで初期値と初期エラーを復元する。保存可否と項目間の相関はサーバーが判定する。
+- 食事は表示順の `weight0`、`weight1` などで重量とエラーを照合する。運動の種目とセットは、複製直後に `initRepeatedFields` で一意の ID を割り当てる。JSON 作成に使う `name` は変えない。
+- 全体エラーの通知は `role="alert" tabindex="-1"` とし、成功の通知にはフォーカスを移さない。[フォーカス処理](frontend/components/forms.ts)が非表示・無効な項目を飛ばし、操作できる不正欄がなければエラー通知に移る。
+
 ## 部品の使い方
 
 [共通レイアウト](src/main/resources/templates/layout/ui/page.html) は `siteHeader`、`navigation`、`breadcrumbs`、`siteFooter` を組み込む。セッションの `seqUserId` がある場合に機能メニュー、設定、POST ログアウト、ホーム・お知らせへのリンクを表示する。メニュー内には一括登録と問い合わせを含む全機能を配置し、BMI・標準体重・基礎代謝量の説明を別のダイアログで開く。`breadcrumbList` は `viewName`・`url`・`current` を持つ要素を順番に渡す。現在位置はリンクにせず `aria-current="page"` を付ける。
@@ -80,7 +89,11 @@
 | `paging` | お知らせと健康情報照会で共用。移動できない項目にはリンク先を設定しない。 |
 | `weightChange(record)` | TOP で使う前回比。増減区分と符号付き差分、比較対象がない場合は「—」を表示する。 |
 | `card(content)` | 見出しやフォームを含むフラグメントを渡す。 |
-| `field(name, label, control)`・`error(name, invalid)` | `th:object` の中で使用。名前はテンプレートに固定したフォームのプロパティ名、ラベルは表示名、入力欄は `th:field` 付きのフラグメント。入力欄に `class="ui-input"`、`data-field`、`th:aria-invalid="${invalid}"`、`aria-describedby="項目名-error"` を指定する。項目エラーは内部で `th:errors` から描画する。 |
+| `field(name, label, required, control)` | Spring の `th:object` 内で使用する。名前はテンプレート上で固定したプロパティ名とする。コントロールには `th:field` と `th:aria-invalid="${invalid}"` を指定する。 |
+| `textField`・`textareaField`・`composition` | Spring の単行・複数行テキスト、体組成の数値を表示する。体組成の各欄は任意で、小数の桁数と単位は[健康情報入力](src/main/resources/templates/healthinfo/input.html)を参照。 |
+| `inputField(id, label, required, messages, control)` | ラベル・必須区分・入力欄・エラーをまとめる。`required` は必須なら true、任意なら false、条件付きなら null。`messages` はエラー文字列かリストを渡し、エラーがなければ null。 |
+| `dateField`・`selectField`・`memo`・`weight`・`workoutNumber` | [食事](src/main/resources/templates/meal/input.html)や[運動](src/main/resources/templates/workout/input.html)など、値を直接渡すフォームに使う。選択肢は画面側のフラグメントを渡す。`dateField` は通常、1001年1月1日以降の必須欄。任意のときは親要素に `th:with="optionalDate=true"`、下限のないときは `th:with="noMinimum=true"` を指定する。 |
+| `fieldLabel`・`requirement`・`unit`・`error(id, messages)` | パスワードやラジオボタンなど、固有の操作がある欄では共通部分を組み合わせる。エラーは `th:text` で表示し、複数件は改行して並べる。 |
 | `submit(id, label)`・`loading` | ID とボタン名を渡す。`method="dialog"` を除くフォームで、検証を通過した送信時に送信ボタンを無効化し、内蔵の送信表示があれば表示する。進捗はフォームの `data-progress-fields` に対象の name を空白区切りで指定し、`progress` に表示する。入力エラーは `data-field` と `error` で表示する。履歴復帰、または10秒後に解除する。サーバー側の多重送信防止は維持する。画面遷移には `a.ui-button.ui-secondary` を使う。 |
 | `alert(message, error)` | 文字列とエラーかどうかの真偽値を渡す。本文は `th:text` でエスケープする。条件付き表示には外側の `th:block` に `th:if` を書く。 |
 | `dataTable(caption, rows)` | 表題と `thead`・`tbody` 等の中身を渡す。見出しには `scope` を付ける。幅が足りないときは表内を横スクロールできる。 |

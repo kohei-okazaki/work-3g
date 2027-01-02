@@ -13,24 +13,14 @@
           <input type="hidden" name="draft" th:value="${draft}">
           <section class="ui-panel grid min-w-0 gap-4">
             <div class="grid min-w-0 gap-4 sm:grid-cols-2">
-              <div class="grid min-w-0 gap-1 font-bold">
-                <label for="date">食事日</label>
-                <input id="date" type="date" name="date" required class="ui-input" min="1001-01-01" th:max="${today}"
-                       th:value="${form.date}" th:aria-invalid="${errors['date'] != null}" aria-describedby="date-error">
-                <span id="date-error" class="text-sm text-danger" th:text="${errors['date']}"></span>
-              </div>
-              <label class="grid min-w-0 gap-1 font-bold">食事区分
-                <select name="mealType" class="ui-input" required th:aria-invalid="${errors['type'] != null}" aria-describedby="type-error">
-                  <option th:each="key : ${typeOrder}" th:value="${key}" th:selected="${form.mealType == key}" th:text="${types[key]}"></option>
+              <div th:replace="~{layout/ui/components :: dateField('date', '食事日', ${form.date}, ${today}, ${errors['date']})}"></div>
+              <div th:replace="~{layout/ui/components :: selectField('mealType', '食事区分', true, ${errors['type']}, ~{::#meal-types/content()})}">
+                <select id="meal-types">
+                  <option th:each="key : ${typeOrder}" th:value="${key}" th:selected="${form.mealType == key}" th:text="${types.get(key)}"></option>
                 </select>
-                <span id="type-error" class="text-sm text-danger" th:text="${errors['type']}"></span>
-              </label>
+              </div>
             </div>
-            <label class="grid min-w-0 gap-1 font-bold">メモ（任意）
-              <textarea name="memo" rows="2" maxlength="500" class="ui-input font-normal" th:text="${form.memo}"
-                        th:aria-invalid="${errors['memo'] != null}" aria-describedby="memo-error"></textarea>
-              <span id="memo-error" class="text-sm text-danger" th:text="${errors['memo']}"></span>
-            </label>
+            <div th:replace="~{layout/ui/components :: memo(${form.memo}, 2, ${errors['memo']})}"></div>
           </section>
           <section class="ui-panel grid min-w-0 gap-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -41,21 +31,22 @@
               <div th:replace="~{layout/ui/components :: alert(${errors['items']}, true)}"></div>
             </th:block>
             <p class="ui-note" th:if="${form.rows.isEmpty()}">食品を検索するか、よく利用する食品から選んでください。</p>
+            <p class="ui-note" id="weight-help" th:unless="${form.rows.isEmpty()}">可食部の重量は 0.1〜9,999.9 g の範囲で小数第1位まで入力してください。</p>
             <ol class="divide-y divide-line">
               <li class="grid min-w-0 gap-3 py-4" th:each="row, state : ${form.rows}"
-                  th:with="key=|weight${state.index}|">
+                  th:with="key=|weight${state.index}|,message=${errors.get(key)}">
                 <div>
                   <p th:if="${row.previous != null}" class="ui-note" th:text="|変更前　${row.previous}|"></p>
                   <h3 class="font-bold" th:text="|${state.count}. ${row.foodName}|"></h3>
                   <p class="ui-note" th:text="|${row.cookingState ?: '調理状態の記載なし'}|"></p>
                 </div>
-                <label class="grid gap-1 text-sm font-bold">
-                  <span th:text="|可食部の重量（g） ${state.count}|"></span>
-                  <input class="ui-input" type="number" inputmode="decimal" min="0.1" max="9999.9" step="0.1" required
-                         th:name="${key}" th:value="${row.weight}" th:aria-invalid="${errors[key] != null}"
-                         th:aria-describedby="|${key}-error|">
-                  <span class="text-danger" th:id="|${key}-error|" th:text="${errors[key]}"></span>
-                </label>
+                <div>
+                  <div th:replace="~{layout/ui/components :: fieldLabel(${key}, |可食部の重量（g） ${state.count}|, true)}"></div>
+                  <div th:attr="data-unavailable=${!row.available} ? 'true'">
+                    <input th:replace="~{layout/ui/components :: weight(${key}, ${key}, ${row.weight}, ${message})}">
+                  </div>
+                  <p th:replace="~{layout/ui/components :: error(${key}, ${message})}"></p>
+                </div>
                 <th:block th:if="${preview != null}">
                   <details th:replace="~{meal/common :: values(${preview.items[state.index]})}"></details>
                 </th:block>

@@ -31,6 +31,7 @@ export const dashboard = [
   // 1.1
   screen("1.1", "input", "健康情報入力画面", "/healthinfo/input", "health", true, "#height"),
   screen("1.1", "input-error", "身長の入力エラー", "/healthinfo/confirm", "health", true, "text=身長が不正な値です"),
+  screen("1.1", "composition-error", "筋肉量の相関エラー", "/healthinfo/confirm", "health", true, "#muscleMass-error"),
   screen("1.1", "confirm", "健康情報入力確認画面", "/healthinfo/confirm", "health", true, "main table"),
   screen("1.1", "complete", "健康情報入力完了画面", "/healthinfo/complete", "health", true, "h1:has-text(\"完了\")"),
   // 1.2
@@ -102,6 +103,7 @@ export const dashboard = [
   // 1.13.3
   screen("1.13.3", "input", "食事登録画面", "/meals/input", "meal", true, "text=食品を検索して追加"),
   screen("1.13.3", "items", "食品を追加した食事の下書き", "/meals/edit/pick", "meal", true, "text=試験うどん"),
+  screen("1.13.3", "weight-error", "並べ替え後の重量の入力エラー", "/meals/edit/down", "meal", true, "#weight1-error"),
   screen("1.13.3", "confirm", "食事内容の確認画面", "/meals/edit/confirm", "meal", true, "text=食事を保存"),
   screen("1.13.3", "edit", "食事編集画面", "/meals/input?edit={id}", "meal", true, "text=食品を検索して追加"),
   // 1.13.4

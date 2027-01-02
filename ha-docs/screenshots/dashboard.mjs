@@ -243,8 +243,8 @@ async function workout({ page, shot, done }) {
   const walk = page.locator("[data-entry]").last();
   await walk.locator("[name=exercise]").selectOption({ label: "ウォーキング ・ ウォーキング" });
   await walk.getByLabel("時間（分）").fill("15");
-  await walk.getByLabel("歩数（任意）").fill("1500");
-  await walk.getByLabel("消費量（kcal・任意）").fill("45");
+  await walk.getByLabel("歩数", { exact: true }).fill("1500");
+  await walk.getByLabel("消費量（kcal）", { exact: true }).fill("45");
   await walk.getByLabel("カロリー区分").selectOption("ESTIMATED");
   await shot("1.10/training");
   if (done()) return;
@@ -265,14 +265,14 @@ async function workout({ page, shot, done }) {
   await shot("1.10/invalid");
 }
 
-async function meal({ page, shot, done }) {
+async function meal({ page, shot, done, wants }) {
   await page.goto("/meals");
   await shot("1.13.4/empty");
   await link(page, "食事を記録").click();
   await shot("1.13.3/input");
   if (done()) return;
   await page.getByLabel("食事区分").selectOption("LUNCH");
-  await page.getByLabel("メモ（任意）").fill("試験用");
+  await page.getByLabel("メモ", { exact: true }).fill("試験用");
   await button(page, "食品を検索して追加").click();
   await shot("1.13.1/choose");
   await page.getByRole("link", { name: /試験ごはん.*炊き/ }).click();
@@ -285,6 +285,14 @@ async function meal({ page, shot, done }) {
   await page.getByRole("link", { name: /試験うどん.*ゆで/ }).click();
   await button(page, "食事に追加").click();
   await shot("1.13.3/items");
+  if (wants("1.13.3/weight-error")) {
+    await page.locator("#weight0").fill("0");
+    await button(page, "下へ").click();
+    await shot("1.13.3/weight-error");
+    if (done()) return;
+    await page.locator("#weight1").fill("150");
+    await button(page, "上へ").click();
+  }
   await button(page, "食事内容を確認").click();
   await shot("1.13.3/confirm");
   if (done()) return;
@@ -384,6 +392,15 @@ export const dashboard = {
       await weight.fill("64");
       await confirm(page);
       await shot("1.1/input-error");
+      if (done()) return;
+      await page.goto("/healthinfo/input");
+    }
+    if (wants("1.1/composition-error")) {
+      await height.fill("170");
+      await weight.fill("64");
+      await page.locator("#muscleMass").fill("65");
+      await confirm(page);
+      await shot("1.1/composition-error");
       if (done()) return;
       await page.goto("/healthinfo/input");
     }

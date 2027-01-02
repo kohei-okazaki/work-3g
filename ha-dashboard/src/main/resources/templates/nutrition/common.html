@@ -2,16 +2,16 @@
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
 <body>
   <div th:fragment="goal(name, label, unit)" th:with="invalid=${#fields.hasErrors(name)},energy=${unit == 'kcal'}">
-    <label class="mb-2 block text-sm font-bold" th:for="${name}" th:text="${label}"></label>
+    <div th:replace="~{layout/ui/components :: fieldLabel(${name}, ${label}, false)}"></div>
     <div class="relative">
       <input type="text" class="ui-input pr-16 tabular-nums" th:field="*{__${name}__}"
              th:inputmode="${energy} ? 'numeric' : 'decimal'" data-field
-             th:aria-invalid="${invalid}" th:aria-describedby="|${name}-help ${name}-error|">
-      <span class="absolute inset-y-0 right-4 flex items-center text-muted" th:text="${unit}"></span>
+             th:aria-invalid="${invalid}" th:aria-describedby="|${name}-unit ${name}-help ${name}-error|">
+      <span th:replace="~{layout/ui/components :: unit(${name}, ${unit})}"></span>
     </div>
     <p class="ui-note mt-1" th:id="|${name}-help|"
        th:text="${energy} ? '1〜99,999 kcal（半角整数）' : '0.1〜9,999.9 g（半角数字、小数第1位まで）'"></p>
-    <p th:replace="~{layout/ui/components :: error(${name}, ${invalid})}"></p>
+    <p th:replace="~{layout/ui/components :: error(${name}, ${invalid ? #fields.errors(name) : null})}"></p>
   </div>
 
   <span th:fragment="amount(total)">

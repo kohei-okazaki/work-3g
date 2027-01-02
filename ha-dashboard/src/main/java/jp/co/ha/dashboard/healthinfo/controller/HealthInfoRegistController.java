@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 
+import jp.co.ha.business.dto.BodyComposition;
 import jp.co.ha.business.exception.BusinessException;
 import jp.co.ha.common.exception.BaseException;
 import jp.co.ha.common.system.SessionComponent;
@@ -28,6 +29,7 @@ import jp.co.ha.dashboard.healthinfo.form.HealthInfoForm;
 import jp.co.ha.dashboard.healthinfo.service.HealthInfoRegistService;
 import jp.co.ha.dashboard.security.DashboardAuthInfo;
 import jp.co.ha.dashboard.security.MultiSubmitToken;
+import jp.co.ha.dashboard.view.BodyCompositionErrors;
 
 /**
  * 健康管理_健康情報登録画面コントローラ
@@ -80,7 +82,8 @@ public class HealthInfoRegistController implements BaseWizardController<HealthIn
             HttpServletRequest request) throws BaseException {
 
         if (result.hasErrors()) {
-            // バリエーションエラーの場合
+            BodyCompositionErrors.associate(result, new BodyComposition(form.getBodyFatPercentage(),
+                    form.getMuscleMass(), form.getWaistCircumference()), form.getWeight(), false);
             return getView(model, HEALTH_INFO_INPUT);
         }
 

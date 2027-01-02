@@ -6,15 +6,9 @@
   <main>
     <div class="grid min-w-0 gap-5">
       <h1 class="text-2xl font-bold">トレーニング分析</h1>
-      <form class="ui-panel grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_1fr_auto]" th:action="@{/workouts/analysis}" method="get">
-        <div class="grid min-w-0 flex-1 gap-1">
-          <label for="from">開始日</label>
-          <input class="ui-input" id="from" type="date" name="from" th:value="${from}" th:max="${today}" required>
-        </div>
-        <div class="grid min-w-0 flex-1 gap-1">
-          <label for="to">終了日</label>
-          <input class="ui-input" id="to" type="date" name="to" th:value="${to}" th:max="${today}" required>
-        </div>
+      <form th:with="noMinimum=true" class="ui-panel grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_1fr_auto]" th:action="@{/workouts/analysis}" method="get">
+        <div th:replace="~{layout/ui/components :: dateField('from', '開始日', ${from}, ${today}, null)}"></div>
+        <div th:replace="~{layout/ui/components :: dateField('to', '終了日', ${to}, ${today}, null)}"></div>
         <button type="submit" class="ui-button ui-primary">期間を変更</button>
       </form>
       <p th:unless="${report.hasWorkouts}" class="ui-panel">この期間に運動記録はありません。</p>
@@ -22,12 +16,12 @@
         <h2 class="text-xl font-bold">種目別の実績</h2>
         <form th:action="@{/workouts/analysis}" method="get" class="flex items-end gap-2">
           <input type="hidden" name="from" th:value="${from}"><input type="hidden" name="to" th:value="${to}">
-          <label class="grid min-w-0 flex-1 gap-1">分析する種目
-            <select class="ui-input" name="exerciseId">
+          <div th:replace="~{layout/ui/components :: selectField('exerciseId', '分析する種目', false, null, ~{::#exerciseId-options/content()})}">
+            <select id="exerciseId-options">
               <option th:each="item : ${report.strength}" th:value="${item.exerciseId}" th:text="${item.name}"
                       th:selected="${selected != null and selected.exerciseId == item.exerciseId}"></option>
             </select>
-          </label>
+          </div>
           <button type="submit" class="ui-button ui-secondary shrink-0">表示</button>
         </form>
         <p th:if="${selected == null}">この期間に記録のある種目を選んでください。</p>
