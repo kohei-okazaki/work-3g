@@ -17,7 +17,7 @@ import jp.co.ha.common.system.SystemProperties;
 import jp.co.ha.common.system.SystemProperties.Environment;
 
 /**
- * 食品取込・出力と日次一括起動で処理対象日と実行識別子を検証する。
+ * 食品出力と日次一括起動で処理対象日と実行識別子を検証する。
  *
  * @version 1.0.0
  */

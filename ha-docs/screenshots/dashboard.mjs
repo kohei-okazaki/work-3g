@@ -19,7 +19,7 @@ async function account({ page, device, name, shot, done }) {
   await page.getByLabel("パスワード", { exact: true }).fill(password);
   await page.getByLabel("確認用パスワード", { exact: true }).fill(password);
   await page.getByText("男性", { exact: true }).click();
-  await page.getByLabel("誕生日").fill("1990-01-01");
+  await page.getByLabel("誕生日", { exact: true }).fill("1990/01/01");
   await page.getByLabel("目標体重").fill("60");
   await confirm(page);
   const code = page.getByLabel("確認コード（8桁）");
@@ -157,16 +157,16 @@ async function batch(context) {
   await shot("1.2/index");
   if (done()) return;
   const search = async end => {
-    await page.locator("#fromHealthInfoRegDate").fill("2000-01-01");
+    await page.locator("#fromHealthInfoRegDate").fill("2000/01/01");
     await page.locator("#toHealthInfoRegDate").fill(end);
     await button(page, "検 索").click();
   };
   if (wants("1.2/search-empty")) {
-    await search("2000-01-02");
+    await search("2000/01/02");
     await shot("1.2/search-empty");
   }
   if (wants("1.2/result") || wants("1.2/detail")) {
-    await search("2099-12-31");
+    await search("2099/12/31");
     await shot("1.2/result");
     if (wants("1.2/detail")) {
       await link(page, "詳細").first().click();

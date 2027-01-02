@@ -12,6 +12,7 @@ import org.springframework.beans.factory.config.YamlPropertiesFactoryBean;
 import org.springframework.core.io.ClassPathResource;
 
 import jp.co.ha.batch.base.DailyJobParametersValidator;
+import jp.co.ha.batch.base.NutritionImportJobParametersValidator;
 import jp.co.ha.common.aws.AwsProperties;
 import jp.co.ha.common.aws.AwsS3Component;
 import jp.co.ha.common.system.SystemProperties;
@@ -28,7 +29,49 @@ public class NutritionImportFilesTest {
     private final AwsS3Component s3 = mock(AwsS3Component.class);
 
     /**
-     * 両ジョブの入力を実在日と識別子に限定する。
+     * 取込は実行 ID と dev の定期実行の予定時刻だけを受け付ける。
+     *
+     * @throws InvalidJobParametersException
+     *     正しい引数が拒否された場合
+     */
+    @Test
+    void validatesImportWithoutDate() throws InvalidJobParametersException {
+        var aws = mock(AwsProperties.class);
+        when(aws.backet()).thenReturn("allowed");
+        var manual = new JobParametersBuilder().addString("run.id", "manual").toJobParameters();
+        var scheduled = new JobParametersBuilder().addString("run.id", "scheduled")
+                .addString("scheduledTime", "2026-12-22T16:00:00Z").toJobParameters();
+        for (var environment : Environment.values()) {
+            var validator = new NutritionImportJobParametersValidator(new SystemProperties("10", environment), aws);
+            validator.validate(manual);
+            if (environment == Environment.DEV) {
+                validator.validate(scheduled);
+            } else {
+                assertThrows(InvalidJobParametersException.class, () -> validator.validate(scheduled));
+            }
+            for (var builder : List.of(new JobParametersBuilder(), new JobParametersBuilder().addString("run.id", "a/b"),
+                    new JobParametersBuilder().addString("run.id", "scheduled"),
+                    new JobParametersBuilder().addLong("run.id", 42L),
+                    new JobParametersBuilder().addString("run.id", "manual", false),
+                    new JobParametersBuilder(scheduled).addString("scheduledTime", "2026-12-22"),
+                    new JobParametersBuilder(scheduled).addString("run.id", "other"))) {
+                assertThrows(InvalidJobParametersException.class, () -> validator.validate(builder.toJobParameters()));
+            }
+            for (var valid : List.of(manual, scheduled)) {
+                for (String key : List.of("d", "m", "requestId", "objectKey", "bucketName", "targetDate", "sha256")) {
+                    var mixed = new JobParametersBuilder(valid).addString(key, "20261222").toJobParameters();
+                    assertThrows(InvalidJobParametersException.class, () -> validator.validate(mixed));
+                }
+            }
+        }
+        var missing = new NutritionImportJobParametersValidator(new SystemProperties("10", Environment.LOCAL),
+                mock(AwsProperties.class));
+        assertThrows(InvalidJobParametersException.class, () -> missing.validate(manual));
+        verifyNoInteractions(s3);
+    }
+
+    /**
+     * 日次分析の手動入力を実在日と識別子に限定する。
      *
      * @throws InvalidJobParametersException
      *     正しい引数が拒否された場合

@@ -141,7 +141,43 @@ public class FoodMigrationTest {
                     UPDATE HEALTH_API_KEY SET NUTRITION_ALLOWED = TRUE WHERE EXTERNAL_KEY IS NULL
                     """));
             migrateSnapshots(source, jdbc, incomplete);
+            if (!incomplete) {
+                migrateImportHistory(source, jdbc);
+            }
         }
+    }
+
+    /**
+     * 配置日を廃止した後も旧履歴の識別子と要求 ID の一意制約を保持する。
+     *
+     * @param source
+     *     専用の接続先
+     * @param jdbc
+     *     移行前後の照合用接続
+     */
+    private void migrateImportHistory(UnpooledDataSource source, JdbcTemplate jdbc) {
+        Flyway.configure().dataSource(source).target("1.0.18").load().migrate();
+        String select = """
+                SELECT IMPORT_ID, REQUEST_ID, JOB_EXECUTION_ID, OBJECT_KEY, IMPORT_STATUS
+                FROM FOOD_IMPORT_HISTORY ORDER BY IMPORT_ID
+                """;
+        var previous = jdbc.queryForList(select);
+        var migration = Flyway.configure().dataSource(source).target("1.0.19").load();
+        assertEquals(1, migration.migrate().migrationsExecuted);
+        migration.validate();
+        assertEquals(0, migration.migrate().migrationsExecuted);
+        assertEquals(previous, jdbc.queryForList(select));
+        assertEquals(0, jdbc.queryForObject("""
+                SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+                  AND TABLE_NAME = 'FOOD_IMPORT_HISTORY' AND COLUMN_NAME = 'TARGET_DATE'
+                """, Integer.class));
+        String insert = """
+                INSERT INTO FOOD_IMPORT_HISTORY (REQUEST_ID, JOB_EXECUTION_ID, FILE_NAME, IMPORT_STATUS, ENDED_AT)
+                VALUES (?, 82, 'main.xlsx', 'FAILED', NOW(6))
+                """;
+        String requestId = java.util.UUID.randomUUID().toString();
+        assertEquals(1, jdbc.update(insert, requestId));
+        assertThrows(org.springframework.dao.DuplicateKeyException.class, () -> jdbc.update(insert, requestId));
     }
 
     /**

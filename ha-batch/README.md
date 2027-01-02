@@ -14,9 +14,9 @@ dev の単発起動には最新の `batch_run_command` を使います。[内部
 | `aws_sqs_import` | `awsSqsImportBatchJob` | 15分ごと | `cron(0/15 * * * ? *)` | なし |
 | `data_purge` | `dataPurgeBatchJob` | 毎日 04:00 | `cron(0 4 * * ? *)` | 従来の保持期間を使用 |
 | `daily_analysis_jobset` | `dailyAnalysisJobSet` | 毎日 02:00 | `cron(0 2 * * ? *)` | 子に同じ前日 `d` |
-| `nutrition_import` | `nutritionImportBatchJob` | 毎日 01:00 | `cron(0 1 * * ? *)` | 予定日の前日 |
+| `nutrition_import` | `nutritionImportBatchJob` | 毎日 01:00 | `cron(0 1 * * ? *)` | なし（固定キー） |
 
-- [dev の起動処理](src/main/java/jp/co/ha/batch/base/EcsJobRunner.java)は `scheduledTime` のオフセット付き日時を日本時間に直す。再配送時も対象日・月を固定し、手動の `d=YYYYMMDD`・`m=YYYYMM` との併用は拒否する。手動では新しい文字列 `run.id` と各処理の必須引数を渡す。健康情報ファイル登録は手動専用。local の Compose と起動シェルに自動起動はない。
+- [dev の起動処理](src/main/java/jp/co/ha/batch/base/EcsJobRunner.java)は `scheduledTime` のオフセット付き日時を日本時間に直す。再配送時も対象日・月を固定し、手動の `d=YYYYMMDD`・`m=YYYYMM` との併用は拒否する。手動では新しい文字列 `run.id` と各処理の必須引数を渡す。食品取込は `run.id` だけで起動し、定期実行では `run.id=scheduled` と `scheduledTime` で再配送を識別する。健康情報ファイル登録は手動専用。local の Compose と起動シェルに自動起動はない。
 - 共有 MySQL で同一ジョブを排他し、日次の親と子は同じロックを使う。競合時は待機せず非0で終了し、同じ予定時刻で正常終了済みなら再処理しない。日次の途中失敗時は送信済みのファイル・通知を確認し、失敗した子と未実行分だけを順番に再送する。 AI健康分析は区分と基準日ごとに業務 DB の所有権で排他し、通信中にロック用の接続を保持しない。
 - Spring Batch の失敗を終了値へ反映する。定期の開始・終了と死活確認の結果はログで確認し、失敗はインフラから通知する。死活異常のメールと成果物の送信は継続する。
 
@@ -55,10 +55,10 @@ bash ha-batch/docker/ai_health_analysis.sh MONTHLY 20261130
 
 ## 栄養情報の取込と分析出力
 
-ルートから WSL で起動する。各シェルの引数は実在する処理対象日（YYYYMMDD）1個。例は2026年12月22日分。取込と日次分析は独立している。
+ルートから WSL で起動する。取込は引数なしで起動し、日次分析には処理対象日（YYYYMMDD）を1個指定する。取込と日次分析は独立している。
 
 ```bash
-bash ha-batch/docker/nutrition_import.sh 20261222
+bash ha-batch/docker/nutrition_import.sh
 bash ha-batch/docker/daily_analysis_jobset.sh 20261222
 ```
 
@@ -69,9 +69,9 @@ bash ha-batch/docker/daily_analysis_jobset.sh 20261222
 
 ## 栄養情報取込バッチ
 
-[Compose と S3](../ha-tools/docker/README.md#栄養情報の原本を-s3-に配置する) を準備し、DB に V1.0.17 まで適用する。[起動例](#栄養情報の取込と分析出力)のとおり、初回も再実行も `nutrition_import.sh` に処理対象日だけを渡す。`flock` で多重起動を防ぎ、毎回新しい `run.id` を生成する。異常終了時は起動元に終了コードを返す。
+[Compose と S3](../ha-tools/docker/README.md#栄養情報の原本を-s3-に配置する) を準備し、DB に V1.0.19 まで適用する。[起動例](#栄養情報の取込と分析出力)のとおり、初回も再実行も `nutrition_import.sh` を引数なしで実行する。`flock` で多重起動を防ぎ、毎回新しい `run.id` を生成する。異常終了時は起動元に終了コードを返す。
 
-`aws.s3.backet` の `foods/import/20261222/20260327-mxt_kagsei-mext-000029402_02.xlsx` を参照する。未配置は `NO_INPUT` で正常終了し、取込履歴・マスタを変更しない。一覧・取得の失敗は異常終了。承認済み原本の SHA-256、形式と整合性を検証する。同じ内容でも毎回、実行中の一意制約で排他し、4表を単一取引で全件削除・登録・照合する。失敗時は既存の4表を維持し、履歴を別取引で記録する。
+`aws.s3.backet` の `foods/import/20260327-mxt_kagsei-mext-000029402_02.xlsx` を参照する。未配置は `NO_INPUT` で異常終了し、取込履歴・マスタを変更しない。dev は ECS の非ゼロ終了を監視し、既存の経路で Slack に通知する。一覧・取得の失敗は異常終了。承認済み原本の SHA-256、形式と整合性を検証する。同じ内容でも毎回、実行中の一意制約で排他し、4表を単一取引で全件削除・登録・照合する。失敗時は既存の4表を維持し、履歴を別取引で記録する。
 
 [要件と取込仕様](../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md) ・ [結果の照合と復旧](../ha-docs/food-import.md)
 
@@ -146,7 +146,7 @@ mvn -f ha-pom/pom.xml -pl :ha-batch -am test -Dtest=NutritionImportOriginalIT -D
 全ジョブの実行履歴を`BATCH_*`テーブルへ保存する。
 シェルの`common.sh`で生成した`run.id`は文字列のジョブパラメータとして
 `BATCH_JOB_EXECUTION_PARAMS`の`PARAMETER_NAME = 'run.id'`に保存される。
-栄養情報取込では原本の配置を確認後、Spring Batch の実行 ID を `FOOD_IMPORT_HISTORY.JOB_EXECUTION_ID` に保存する。日次栄養情報データ分析連携は取込と独立して実行し、[出力ジョブの実行 ID](../ha-docs/content/03_design/03_batch/設計書_3.13.日次栄養情報データ分析連携バッチ.md#保存と実行履歴)で結果を追跡する。この2ジョブと AI健康分析の通知は起動元に任せる。その他のジョブの手動実行ではSlack通知の`id`は、そのパラメータに紐づく`JOB_EXECUTION_ID`となる。
+栄養情報取込では Java が実行ごとに UUID を生成し、ログの `requestId` と配置確認後に作る取込履歴の `REQUEST_ID` に使用する。Spring Batch の実行 ID を `FOOD_IMPORT_HISTORY.JOB_EXECUTION_ID` に保存する。日次栄養情報データ分析連携は取込と独立して実行し、[出力ジョブの実行 ID](../ha-docs/content/03_design/03_batch/設計書_3.13.日次栄養情報データ分析連携バッチ.md#保存と実行履歴)で結果を追跡する。この2ジョブと AI健康分析の通知は起動元に任せる。その他のジョブの手動実行ではSlack通知の`id`は、そのパラメータに紐づく`JOB_EXECUTION_ID`となる。
 
 既存環境では、新しいバッチを実行する前に
 `V1.0.3__spring_batch_6_job_instance_sequence.sql`をFlywayで適用する。

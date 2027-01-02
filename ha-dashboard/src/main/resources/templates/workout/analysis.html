@@ -7,8 +7,14 @@
     <div class="grid min-w-0 gap-5">
       <h1 class="text-2xl font-bold">トレーニング分析</h1>
       <form class="ui-panel grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_1fr_auto]" th:action="@{/workouts/analysis}" method="get">
-        <label class="grid min-w-0 flex-1 gap-1">開始日<input class="ui-input" type="date" name="from" th:value="${from}" th:max="${today}" required></label>
-        <label class="grid min-w-0 flex-1 gap-1">終了日<input class="ui-input" type="date" name="to" th:value="${to}" th:max="${today}" required></label>
+        <div class="grid min-w-0 flex-1 gap-1">
+          <label for="from">開始日</label>
+          <input class="ui-input" id="from" type="date" name="from" th:value="${from}" th:max="${today}" required>
+        </div>
+        <div class="grid min-w-0 flex-1 gap-1">
+          <label for="to">終了日</label>
+          <input class="ui-input" id="to" type="date" name="to" th:value="${to}" th:max="${today}" required>
+        </div>
         <button type="submit" class="ui-button ui-primary">期間を変更</button>
       </form>
       <p th:unless="${report.hasWorkouts}" class="ui-panel">この期間に運動記録はありません。</p>

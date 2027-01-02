@@ -1919,17 +1919,6 @@ export const state = () => ({
           default: null,
         },
         {
-          logicalName: "配置日",
-          physicalName: "TARGET_DATE",
-          type: "DATE",
-          size: "",
-          primaryKey: false,
-          sequence: false,
-          crypt: false,
-          notNull: true,
-          default: null,
-        },
-        {
           logicalName: "ファイルのSHA-256",
           physicalName: "SHA256",
           type: "CHAR",

@@ -1,6 +1,5 @@
 package jp.co.ha.db.dto;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -22,8 +21,6 @@ import java.time.LocalDateTime;
  *     S3キー。旧ローカル履歴では未指定
  * @param fileName
  *     取込ファイル名
- * @param targetDate
- *     配置日
  * @param sha256
  *     取得済みファイルのチェックサム。取得前は未指定
  * @param startedAt
@@ -49,7 +46,7 @@ import java.time.LocalDateTime;
 public record FoodImportResult(
         Long importId, String requestId, Long jobExecutionId, Long retryOf, String eventId,
         String bucketName, String objectKey, String fileName,
-        LocalDate targetDate, String sha256, LocalDateTime startedAt, LocalDateTime endedAt,
+        String sha256, LocalDateTime startedAt, LocalDateTime endedAt,
         String importStatus, int readCount, int insertCount, int errorCount, int excludedCount, String errorLocation,
         String errorReason) {
 }

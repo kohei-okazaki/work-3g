@@ -7,8 +7,8 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.io.IOException;
-import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -40,7 +40,7 @@ import jp.co.ha.db.entity.FoodImportHistory;
 public class NutritionImportTaskletTest {
 
     /** 取込時に指定する原本 */
-    private static final String KEY = "foods/import/20261222/main.xlsx";
+    private static final String KEY = "foods/import/main.xlsx";
     /** 共通部品の原本取得を置き換える */
     private final AwsS3Component s3 = mock(AwsS3Component.class);
     /** 試行単位で応答を切り替える業務処理 */
@@ -63,7 +63,7 @@ public class NutritionImportTaskletTest {
         order.verify(s3).findObjectETag(KEY);
         order.verify(importService).start(argThat(source -> source.getJobExecutionId() == 27L
                 && source.getBucketName().equals("configured") && source.getObjectKey().equals(KEY)
-                && source.getFileName().equals("main.xlsx") && source.getTargetDate().equals(LocalDate.of(2026, 12, 22))));
+                && source.getFileName().equals("main.xlsx") && UUID.fromString(source.getRequestId()).version() == 4));
         order.verify(s3).getS3ObjectByKey(KEY, FoodTableParser.MAX_BYTES);
         order.verify(importService).recordChecksum(eq(42L), eq(FoodTableParser.digest(bytes)),
                 argThat(source -> source.updatedOn().equals(FoodTableLayout.UPDATED_ON) && source.correctionNo() == 2));
@@ -134,26 +134,28 @@ public class NutritionImportTaskletTest {
     }
 
     /**
-     * 手動起動でも未配置は正常、権限不足は異常とする。
+     * 手動起動の未配置と権限不足を区別し、どちらも異常とする。
      *
      * @throws BaseException
      *     一覧の照会に失敗した場合
      */
     @Test
-    void skipsOnlyAbsentInput() throws BaseException {
+    void failsForMissingOrDeniedInput() throws BaseException {
         var aws = mock(AwsProperties.class);
         when(aws.backet()).thenReturn("configured");
         var revision = new NutritionImportConfig().march2026Revision("https://example.invalid");
         var tasklet = new NutritionImportTasklet(importService, s3, aws, List.of(revision));
-        var parameters = new JobParametersBuilder().addString("d", "20261222").addString("run.id", "run")
+        var parameters = new JobParametersBuilder().addString("run.id", "run")
                 .toJobParameters();
         var execution = new JobExecution(27L, new JobInstance(1L, NUTRITION_IMPORT_JOB_NAME), parameters);
         var step = new StepExecution(0L, NUTRITION_IMPORT_STEP_NAME, execution);
         var context = new ChunkContext(new StepContext(step));
-        String key = "foods/import/20261222/" + revision.fileName();
+        String key = "foods/import/" + revision.fileName();
         var denied = new SystemException(new IOException("denied"));
         when(s3.findObjectETag(key)).thenReturn(null).thenThrow(denied);
-        assertEquals(RepeatStatus.FINISHED, tasklet.execute(step.createStepContribution(), context));
+        var missing = assertThrows(IllegalStateException.class,
+                () -> tasklet.execute(step.createStepContribution(), context));
+        assertTrue(missing.getMessage().contains("status=NO_INPUT"));
         assertEquals("NO_INPUT", execution.getExecutionContext().getString("status"));
         assertFalse(execution.getExecutionContext().containsKey("importId"));
         assertSame(denied, assertThrows(SystemException.class,
@@ -212,7 +214,7 @@ public class NutritionImportTaskletTest {
         when(committed.importId()).thenReturn(42L);
         when(committed.importStatus()).thenReturn(status);
         when(importService.findResult(42L)).thenReturn(committed);
-        var parameters = new JobParametersBuilder().addString("run.id", "1").addString("d", "20261222")
+        var parameters = new JobParametersBuilder().addString("run.id", "1")
                 .toJobParameters();
         var execution = new JobExecution(27L, new JobInstance(1L, NUTRITION_IMPORT_JOB_NAME), parameters);
         var step = new StepExecution(0L, NUTRITION_IMPORT_STEP_NAME, execution);

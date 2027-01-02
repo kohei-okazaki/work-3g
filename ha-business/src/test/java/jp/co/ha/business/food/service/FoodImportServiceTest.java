@@ -84,7 +84,7 @@ public class FoodImportServiceTest {
     /** 失敗からだけ再試行できる。 */
     @Test
     void permitsRetriesOfFailedAttemptsOnly() {
-        var source = new FoodImportHistory("retry", 2L, 5L, null, null, null, "test.xlsx", DAY);
+        var source = new FoodImportHistory("retry", 2L, 5L, null, null, null, "test.xlsx");
         var previous = mock(FoodImportResult.class);
         when(history.findResult(5L)).thenReturn(null, previous);
         when(previous.importStatus()).thenReturn("PUBLISHED", "FAILED");

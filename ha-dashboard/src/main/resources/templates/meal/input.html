@@ -13,11 +13,12 @@
           <input type="hidden" name="draft" th:value="${draft}">
           <section class="ui-panel grid min-w-0 gap-4">
             <div class="grid min-w-0 gap-4 sm:grid-cols-2">
-              <label class="grid min-w-0 gap-1 font-bold">食事日
-                <input type="date" name="date" required class="ui-input" min="1001-01-01" th:max="${today}"
+              <div class="grid min-w-0 gap-1 font-bold">
+                <label for="date">食事日</label>
+                <input id="date" type="date" name="date" required class="ui-input" min="1001-01-01" th:max="${today}"
                        th:value="${form.date}" th:aria-invalid="${errors['date'] != null}" aria-describedby="date-error">
                 <span id="date-error" class="text-sm text-danger" th:text="${errors['date']}"></span>
-              </label>
+              </div>
               <label class="grid min-w-0 gap-1 font-bold">食事区分
                 <select name="mealType" class="ui-input" required th:aria-invalid="${errors['type'] != null}" aria-describedby="type-error">
                   <option th:each="key : ${typeOrder}" th:value="${key}" th:selected="${form.mealType == key}" th:text="${types[key]}"></option>

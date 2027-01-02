@@ -232,7 +232,7 @@ DNS の切り戻しが必要なら管理 API のオリジン設定と併せて�
 | `daily_analysis_jobset` | `dailyAnalysisJobSet` | 毎日 02:00 | `cron(0 2 * * ? *)` | 子に同じ前日 `d` |
 | `ai_health_weekly` | `aiHealthAnalysisBatchJob` | 月曜 06:00 | `cron(0 6 ? * MON *)` | `analysisType=WEEKLY`、前日まで7日 |
 | `ai_health_monthly` | `aiHealthAnalysisBatchJob` | 毎月1日 07:00 | `cron(0 7 1 * ? *)` | `analysisType=MONTHLY`、前日まで30日 |
-| `nutrition_import` | `nutritionImportBatchJob` | 毎日 01:00 | `cron(0 1 * * ? *)` | 予定日の前日 |
+| `nutrition_import` | `nutritionImportBatchJob` | 毎日 01:00 | `cron(0 1 * * ? *)` | なし（固定キー） |
 
 **既存環境での日次分析の切替**　食品取込の `enabled` はそのまま保持する。これまで取込と連動していた日次の受付は独立する。03:00 を継続する場合は、最初の plan より前に次の項目を既存の map に加える。省略すると日次は停止する。食品構成時は既存の `nutrition[0]`（取込）と `nutrition[1]`（日次）のアドレスと専用権限を維持し、日次の5本目で食品を出力する。食品未構成時は通常タスクで4本を処理する。食品の追加・撤去では日次の起動先・スケジュールが切り替わるため、先に日次を止め、実行中のタスクと未配送分がないことを確認する。
 
@@ -352,27 +352,26 @@ ai_health = {
 
 既存環境は受付と配置を止め、実行中のタスクが終了してから切り替える。[DB 移行](../../ha-db/README.md#マイグレーション)で旧構成の表を削除するため、[DB 全体の退避と切替手順](../../ha-docs/food-import.md#データ移行と切替)を確認し、移行後は旧バッチを起動しない。[S3 定義](01_applications/modules/s3.tf)の [`removed`](https://developer.hashicorp.com/terraform/language/block/removed) は `destroy = false` で旧 `aws_s3_bucket_versioning.app_data` の管理だけを外す。plan でバケットの再作成や版管理停止がないことを確認する。既存の版、削除マーカー、他機能の要件と管理者を確認し、State 用バケットや管理画面用バケットは変更しない。非現行版の自動失効（原本365日、結果90日、Athena 結果1日）を外すため、版管理済みの場合は残るデータの保管費と保持要件を反映前に再確認する。現行オブジェクトの期限は維持する。
 
-1. 初期構築と DB 移行（V1.0.17 以降）を済ませ、取込・日次5ジョブ・食品単独出力を含む配布済み `image_tag` を指定する。取込・日次分析の2タスクを登録する。ECR、Logs、Parameter Store、Slack への HTTPS、S3 と RDS への疎通、長い形式の ECS タスク ARN を確認する。
+1. 初期構築と DB 移行（V1.0.19 以降）を済ませ、取込・日次5ジョブ・食品単独出力を含む配布済み `image_tag` を指定する。取込・日次分析の2タスクを登録する。ECR、Logs、Parameter Store、Slack への HTTPS、S3 と RDS への疎通、長い形式の ECS タスク ARN を確認する。
 2. 既存の配置専用 IAM ロール（他の S3 権限がないもの）の名前と、Amazon Q で認可済みの Slack ワークスペース ID、月次用と別の未使用チャンネル ID を設定例に合わせて指定する。チャンネルに Amazon Q を招待する。準備時は `nutrition_import.enabled = false` とする。通常の [反映前のチェック](#反映前のチェック)後、バケットの置換、既存通知・日次・月次の変更、意図しない削除がないことを plan で確認する。
-3. `terraform output -json nutrition_import` で両スケジュール、タスク、ログ、DLQ を照合する。移行時は旧受付と重複する日次起動を止め、処理中のタスクの終了後に切り替える。取込ロールから出力ポリシーが外れ、日次側に食品4キーの一覧・読取・条件付き書込、既存4キーの所有者用 ACL 付き書込、対応する KMS 権限と通知用パラメータの読取が限定されることを確認する。承認後に取込と日次それぞれの `enabled` を設定する。
+3. `terraform output -json nutrition_import` で両スケジュール、タスク、ログ、DLQ を照合する。移行時は旧受付と重複する日次起動を止め、処理中のタスクの終了後に切り替える。取込ロールから出力ポリシーが外れ、日次側に食品4キーの一覧・読取・条件付き書込、既存4キーの所有者用 ACL 付き書込、対応する KMS 権限と通知用パラメータの読取が限定されることを確認する。`key_pattern` が `foods/import/` 直下の承認名と一致し、S3 と KMS の原本用権限に日付別のワイルドカードがないことを確認する。承認後に取込と日次それぞれの `enabled` を設定し、初回の取込予定時刻までに原本を一度配置する。
 4. 運用担当は[公式ページと正誤表](../../ha-docs/content/03_design/00_共通仕様/食品成分表の取込仕様.md#版と調査資料)を確認し、承認済み本表第2章を未編集で保存する。以下は配置権限を持つ担当者用の単一 PUT 例。出力の `bucket` と `kms_key_arn` を設定し、原本のあるディレクトリで実行する。新しいファイル名や訂正版は事前に [3.12 の版承認](../../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#原本の承認)と [Terraform の承認名](01_applications/modules/nutrition.tf)を照合する。
 
 ```bash
 file=20260327-mxt_kagsei-mext-000029402_02.xlsx
-day=$(TZ=Asia/Tokyo date +%Y%m%d)
 aws s3api put-object --region ap-northeast-1 --bucket "$BUCKET" \
-  --key "foods/import/$day/$file" --body "$file" \
+  --key "foods/import/$file" --body "$file" --if-none-match '*' \
   --server-side-encryption aws:kms --ssekms-key-id "$KMS_KEY_ARN"
 ```
 
-[EventBridge Scheduler](01_applications/modules/nutrition_events.tf) の既定は毎日 01:00 JST に `nutritionImportBatchJob`、02:00 JST に `dailyAnalysisJobSet` をそれぞれ ECS タスクで直接起動する設定。どちらも日本時間の前日分を処理する。予定時刻を再配送でも共通の識別子とする。取込未配置は `NO_INPUT`。日次は取込結果に依存せず、最後に現行の食品4表を出力する。取込の配送再試行は最大1時間。長時間実行で更新が日次抽出に間に合わなければ、更新後に食品だけ再送する。`nutrition_import.enabled = false` は取込と配置用権限を停止する。日次は `batch_schedules.daily_analysis_jobset.enabled` で独立して止める。自動補完はない。毎日2回の Fargate 実行、転送、保管、監視、KMS の費用を確認する。
+[EventBridge Scheduler](01_applications/modules/nutrition_events.tf) の既定は毎日 01:00 JST に `nutritionImportBatchJob`、02:00 JST に `dailyAnalysisJobSet` をそれぞれ ECS タスクで直接起動する設定。予定時刻で再配送を識別する。取込は `key_pattern` の固定キーを毎回確認し、未配置は `NO_INPUT` で異常終了する。ECS の非ゼロ終了は既存の監視から Slack に通知する。日本時間の前日を処理対象日とするのは日次分析。日次は取込結果に依存せず、最後に現行の食品4表を出力する。取込の配送再試行は最大1時間。長時間実行で更新が日次抽出に間に合わなければ、更新後に食品だけ再送する。`nutrition_import.enabled = false` は取込と配置用権限を停止する。日次は `batch_schedules.daily_analysis_jobset.enabled` で独立して止める。自動補完はない。毎日2回の Fargate 実行、転送、保管、監視、KMS の費用を確認する。
 
 [分析側](02_analytics/nutrition.py) は `load_daily(read, ["20261222"])` のように日付で4ファイルを読み込む。取込・日次出力とも Scheduler と ECS の入力は従来の日付指定で足りる。オブジェクトはキーで参照し、過去オブジェクトを読む IAM 権限は不要。旧ヘッダーは拒否する。[移行時の保管・再送](../../ha-docs/food-import.md#データ移行と切替)を確認する。
 
 ### 食品取込の再実行
 
 - [運用手順](../../ha-docs/food-import.md#障害時の判断)で配送失敗、実行中、取込失敗、更新後の出力失敗を区別する。専用グループの配送エラー、打切り、DLQ 送信と、食品用 ECS タスクの異常停止を監視する。
-- [取込の再実行](../../ha-docs/food-import.md#取込を再実行する)は元の配置日と新しい `run.id` を指定する。同じ原本でも全件検証後に食品マスタ4表を洗い替える。分析出力は起動しない。
+- [取込の再実行](../../ha-docs/food-import.md#取込を再実行する)は新しい `run.id` だけを指定する。同じ原本でも全件検証後に食品マスタ4表を洗い替える。分析出力は起動しない。
 - [出力だけの再送](../../ha-docs/food-import.md#出力だけを再送する)は日次側のタスク定義で対象日を指定する。実行時のマスタで[CSV 4表を照合](../../ha-docs/content/03_design/03_batch/設計書_3.13.日次栄養情報データ分析連携バッチ.md#分析側での参照)してから分析を再開する。
 - 旧方式に戻す場合は定時起動を止め、タスクの終了後に配布イメージと対応する基盤定義を同時に戻す。AWS への反映・復旧は別途承認が必要。
 

@@ -118,7 +118,7 @@ RDS用Security GroupはMySQLの接続元だけを許可し、送信ルールは�
 | `batch_client` | 送信ルールなし。Batch を識別するために付与する |
 | `dashboard_ingress`、`api_task`、`root_api_task` | 送信ルールなし。Javaタスクは上記の共有グループから送信 |
 
-[食品取込](README.md#食品成分表の自動取込)を構成した場合、通常 Batch と管理 API には `foods/*`、旧階層の `analysis/????????/foods/*`、新しい `analysis/YYYYMMDD/` 直下の食品 CSV 4種の操作を明示的に拒否する。取込・出力タスクの実行ロールは既存 Batch のイメージ、専用ログと DB パスワードを扱い、取込ロールは承認済みキーの一覧と読取に限定する。日次分析ロールには日付直下の食品4キーに限定した一覧・読取・新規作成・ETag を使った更新、先行4キーの所有者用 ACL 付き書込と通知用 `slack_token` の読取を許可する。KMS は S3 経由で対象キーの暗号化コンテキストに限定する。原本の権限は出力用に付与しない。[IAM と暗号化条件](01_applications/modules/nutrition.tf)・[Scheduler の起動権限](01_applications/modules/nutrition_events.tf)を参照。
+[食品取込](README.md#食品成分表の自動取込)を構成した場合、通常 Batch と管理 API には `foods/*`、旧階層の `analysis/????????/foods/*`、新しい `analysis/YYYYMMDD/` 直下の食品 CSV 4種の操作を明示的に拒否する。取込・出力タスクの実行ロールは既存 Batch のイメージ、専用ログと DB パスワードを扱い、取込ロールは固定キー `foods/import/{承認済みファイル名}` の一覧と読取に限定する。日次分析ロールには日付直下の食品4キーに限定した一覧・読取・新規作成・ETag を使った更新、先行4キーの所有者用 ACL 付き書込と通知用 `slack_token` の読取を許可する。KMS は S3 経由で対象キーの暗号化コンテキストに限定する。原本の権限は出力用に付与しない。[IAM と暗号化条件](01_applications/modules/nutrition.tf)・[Scheduler の起動権限](01_applications/modules/nutrition_events.tf)を参照。
 
 ### 食品用イベントの検証
 
@@ -240,7 +240,7 @@ terraform -chdir=/home/cloudshell-user/01_applications/environments/dev output -
 - `dailyBatchLogJob`
 - `dailyAnalysisJobSet`（食品未構成時は `--ha-batch.daily.include-nutrition=false` と `d=YYYYMMDD` を追加）
 
-手動実行では `scheduledTime` を付けず、毎回一意の文字列 `run.id` を使う。例として前月を再送するときの `BatchContainer` の `command` は `["--spring.batch.job.name=monthlyHealthInfoSummaryBatchJob","run.id=manual-20270101-01","m=202612"]`。健康情報連携・日次の子は `d=20261231` のように指定する。食品構成時の日次一括と食品の単独実行には [食品用起動関数](../../ha-docs/food-import.md#取込を再実行する)を使う。日次のタスク定義は `export_task_arn`、コンテナは `NutritionExportContainer`。通常バッチに食品の権限を追加しない。
+手動実行では `scheduledTime` を付けず、毎回一意の文字列 `run.id` を使う。例として前月を再送するときの `BatchContainer` の `command` は `["--spring.batch.job.name=monthlyHealthInfoSummaryBatchJob","run.id=manual-20270101-01","m=202612"]`。健康情報連携・日次の子は `d=20261231` のように指定する。食品構成時の日次一括と食品の単独実行には [食品用起動関数](../../ha-docs/food-import.md#取込を再実行する)を使う。食品取込は `nutritionImportBatchJob` に新しい `run.id` だけを渡す。日次のタスク定義は `export_task_arn`、コンテナは `NutritionExportContainer`。通常バッチに食品の権限を追加しない。
 
 ## 定期実行の確認と障害対応
 

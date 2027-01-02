@@ -172,7 +172,7 @@ export function initWorkout() {
   else addEntry()
   add.onclick = () => addEntry().focus()
   onSave(form, () => ({
-    date: field(form, 'date').value, memo: field(form, 'memo').value || null,
+    date: new FormData(form).get('date'), memo: field(form, 'memo').value || null,
     exercises: Array.from(entries.children, readEntry),
   }), id => window.location.assign('/workouts/' + id))
 

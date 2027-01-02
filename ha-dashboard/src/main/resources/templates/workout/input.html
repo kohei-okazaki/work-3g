@@ -33,9 +33,10 @@
       </details>
       <form id="workout-form" method="post" th:action="@{/workouts(editId=${editId})}" class="grid gap-4"
             th:attr="data-initial=${initial},data-training=${training}">
-        <label class="grid gap-1 font-bold">実施日
-          <input class="ui-input" type="date" name="date" required th:value="${date}" th:max="${today}" min="1001-01-01">
-        </label>
+        <div class="grid gap-1 font-bold">
+          <label for="date">実施日</label>
+          <input class="ui-input" id="date" type="date" name="date" required th:value="${date}" th:max="${today}" min="1001-01-01">
+        </div>
         <div id="entries" class="grid min-w-0 gap-4"></div>
         <button type="button" id="add-entry" class="ui-button ui-secondary">＋ 種目を追加</button>
         <label class="grid gap-1 font-bold">メモ（任意）

@@ -3,11 +3,11 @@
 # ----------------------------------------------------------------------------------------
 # 栄養情報取込バッチ
 #
-# 概要：原本があれば同じ内容でも全件を検証後に洗い替える。未配置は正常終了。
+# 概要：固定キーの原本を毎回検証して全件を洗い替える。未配置は異常終了。
 #
-# 引数：処理対象年月日（YYYYMMDD）
+# 引数：なし
 #
-# input： S3 foods/import/YYYYMMDD/{承認済みファイル名}.xlsx
+# input： S3 foods/import/{承認済みファイル名}.xlsx
 #
 # output： MySQL FOOD_IMPORT_HISTORY と食品マスタ4表
 # ----------------------------------------------------------------------------------------
@@ -21,8 +21,10 @@ echo "------------------------------------------------------------------------"
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 . "${SCRIPT_DIR}/common.sh"
 
-require_target_date "$@"
-DATE_OPTION_VALUE=$1
+if [[ $# -ne 0 ]]; then
+  echo "usage: $(basename "$0")" >&2
+  exit 1
+fi
 
 # ロック処理
 mkdir -p -- "${LOCK_DIR}"
@@ -38,7 +40,7 @@ docker compose \
   --project-directory "${BASE_DIR}" \
   -f "${BASE_DIR}/${DOCKER_DIR}/docker-compose.yml" \
   run --rm ha-batch --spring.batch.job.name=nutritionImportBatchJob \
-    "d=${DATE_OPTION_VALUE}" "run.id=${RUN_ID}" || check_result "nutritionImportBatchJob" "$?"
+    "run.id=${RUN_ID}" || check_result "nutritionImportBatchJob" "$?"
 
 echo "------------------------------------------------------------------------"
 echo "END $0"

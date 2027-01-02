@@ -3,7 +3,7 @@ locals {
   nutrition_count = var.nutrition_import == null ? 0 : 1
   nutrition_name  = "${local.resource_prefix}-nutrition"
   nutrition_file  = "20260327-mxt_kagsei-mext-000029402_02.xlsx"
-  nutrition_input = "foods/import/????????/${local.nutrition_file}"
+  nutrition_input = "foods/import/${local.nutrition_file}"
   nutrition_output = [
     for name in ["food_category.csv.gz", "food.csv.gz", "nutrient.csv.gz", "food_nutrition.csv.gz"] :
     "analysis/????????/${name}"
@@ -215,7 +215,7 @@ resource "aws_iam_role_policy" "nutrition_task" {
         Effect    = "Allow"
         Action    = "s3:ListBucket"
         Resource  = aws_s3_bucket.app_data.arn
-        Condition = { StringLike = { "s3:prefix" = local.nutrition_input } }
+        Condition = { StringEquals = { "s3:prefix" = local.nutrition_input } }
       },
     ]
   })

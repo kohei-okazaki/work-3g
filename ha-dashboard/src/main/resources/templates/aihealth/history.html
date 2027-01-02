@@ -14,12 +14,14 @@
             <option value="MONTHLY" th:selected="${type == 'MONTHLY'}">月間</option>
           </select>
         </label>
-        <label class="grid min-w-0 flex-1 gap-1 text-sm font-bold">対象末日（開始）
-          <input class="ui-input font-normal" type="date" name="from" th:value="${from}" min="1001-01-01" max="9999-12-31">
-        </label>
-        <label class="grid min-w-0 flex-1 gap-1 text-sm font-bold">対象末日（終了）
-          <input class="ui-input font-normal" type="date" name="to" th:value="${to}" min="1001-01-01" max="9999-12-31">
-        </label>
+        <div class="grid min-w-0 flex-1 gap-1 text-sm font-bold">
+          <label for="from">対象末日（開始）</label>
+          <input class="ui-input font-normal" id="from" type="date" name="from" th:value="${from}" min="1001-01-01" max="9999-12-31">
+        </div>
+        <div class="grid min-w-0 flex-1 gap-1 text-sm font-bold">
+          <label for="to">対象末日（終了）</label>
+          <input class="ui-input font-normal" id="to" type="date" name="to" th:value="${to}" min="1001-01-01" max="9999-12-31">
+        </div>
         <button type="submit" class="ui-button ui-primary">検索</button>
         <a class="ui-button ui-secondary" th:href="@{/ai-health/history}">条件をクリア</a>
       </form>

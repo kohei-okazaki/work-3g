@@ -33,9 +33,13 @@ class NutritionBatchTest(unittest.TestCase):
 set -eu
 [[ $1 == compose && $2 == --project-directory && $3 == "$PWD" ]]
 [[ $4 == -f && $5 == "$PWD/test/docker-compose.yml" ]]
-[[ $6 == run && $7 == --rm && $8 == ha-batch && $# == 11 ]]
-[[ $9 == --spring.batch.job.name=* && ${10} == d=20261222 && ${11} == run.id=?* ]]
-printf '%s %s\n' "${9#*=}" "${11}" >> calls
+[[ $6 == run && $7 == --rm && $8 == ha-batch && $9 == --spring.batch.job.name=* ]]
+if [[ ${9#*=} == nutritionImportBatchJob ]]; then
+  [[ $# == 10 && ${10} == run.id=?* ]]
+else
+  [[ $# == 11 && ${10} == d=20261222 && ${11} == run.id=?* ]]
+fi
+printf '%s %s\n' "${9#*=}" "${!#}" >> calls
 if [[ ${9#*=} == "${FAIL_JOB:-}" ]]; then exit 7; fi
 """)
         docker.chmod(0o700)
@@ -57,7 +61,7 @@ if [[ ${9#*=} == "${FAIL_JOB:-}" ]]; then exit 7; fi
 
     def test_import_has_no_export_and_generates_fresh_ids(self):
         for _ in range(3):
-            result = self.invoke("nutrition_import", "20261222")
+            result = self.invoke("nutrition_import")
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("START nutrition_import.sh", result.stdout)
             self.assertIn("END nutrition_import.sh", result.stdout)
@@ -67,7 +71,7 @@ if [[ ${9#*=} == "${FAIL_JOB:-}" ]]; then exit 7; fi
     def test_invalid_date_and_legacy_arguments_stop_before_compose(self):
         for script in ("nutrition_import", "daily_analysis_nutrition", "daily_analysis_jobset"):
             for args in (
-                [],
+                ["20261222"] if script == "nutrition_import" else [],
                 [""],
                 ["2026122"],
                 ["20260229"],
@@ -85,12 +89,13 @@ if [[ ${9#*=} == "${FAIL_JOB:-}" ]]; then exit 7; fi
         for script in ("nutrition_import", "daily_analysis_nutrition"):
             with (self.root / (script + ".sh.lock")).open("w") as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX)
-                self.assertEqual(self.invoke(script, "20261222").returncode, 50)
+                args = () if script == "nutrition_import" else ("20261222",)
+                self.assertEqual(self.invoke(script, *args).returncode, 50)
         self.assertFalse((self.root / "calls").exists())
 
     def test_import_propagates_failure_without_export(self):
         self.env["FAIL_JOB"] = "nutritionImportBatchJob"
-        result = self.invoke("nutrition_import", "20261222")
+        result = self.invoke("nutrition_import")
         self.assertEqual(result.returncode, 7, result.stderr)
         self.assertIn("nutritionImportBatchJob failed with exit code 7", result.stderr)
         self.assertNotIn("END nutrition_import.sh", result.stdout)

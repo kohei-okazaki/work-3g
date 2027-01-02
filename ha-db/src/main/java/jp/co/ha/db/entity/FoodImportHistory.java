@@ -1,7 +1,5 @@
 package jp.co.ha.db.entity;
 
-import java.time.LocalDate;
-
 /**
  * 取込開始時に確定する入力元と実行識別子を保持する。
  *
@@ -25,8 +23,6 @@ public class FoodImportHistory {
     private final String objectKey;
     /** 取込ファイル名 */
     private final String fileName;
-    /** 配置日 */
-    private final LocalDate targetDate;
 
     /**
      * 採番前の登録内容を保持する。
@@ -45,12 +41,10 @@ public class FoodImportHistory {
      *     S3キー。旧ローカル履歴では未指定
      * @param fileName
      *     取込ファイル名
-     * @param targetDate
-     *     配置日
      */
     public FoodImportHistory(
             String requestId, Long jobExecutionId, Long retryOf, String eventId, String bucketName,
-            String objectKey, String fileName, LocalDate targetDate) {
+            String objectKey, String fileName) {
         this.requestId = requestId;
         this.jobExecutionId = jobExecutionId;
         this.retryOf = retryOf;
@@ -58,7 +52,6 @@ public class FoodImportHistory {
         this.bucketName = bucketName;
         this.objectKey = objectKey;
         this.fileName = fileName;
-        this.targetDate = targetDate;
     }
 
     /**
@@ -131,15 +124,6 @@ public class FoodImportHistory {
      */
     public String getFileName() {
         return fileName;
-    }
-
-    /**
-     * 配置日を返す。
-     *
-     * @return 配置日
-     */
-    public LocalDate getTargetDate() {
-        return targetDate;
     }
 
     /**

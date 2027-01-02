@@ -8,6 +8,7 @@ import {
   Settings, Sun, Table2, Target, Upload, Wind, X, createIcons,
 } from 'lucide'
 import { drawIndicators } from '../components/indicators'
+import { initDates } from '../components/dates'
 import '../components/dialogs'
 import '../components/reference'
 import { guardSubmissions, initPasswords } from '../components/forms'
@@ -17,6 +18,7 @@ import { initPageTop } from '../components/navigation'
 import { initTheme } from '../components/theme'
 
 initTheme()
+initDates()
 
 Alpine.data('newsItem', () => ({
   expanded: false,

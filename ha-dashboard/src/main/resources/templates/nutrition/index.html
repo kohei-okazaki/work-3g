@@ -19,11 +19,12 @@
         <th:block th:replace="~{meal/common :: messages}"></th:block>
       </div>
       <form class="ui-panel flex flex-col gap-3 md:flex-row md:items-end" method="get" th:action="@{/nutrition}">
-        <label class="grid min-w-0 flex-1 gap-1 text-sm font-bold" for="date">起点日
+        <div class="grid min-w-0 flex-1 gap-1 text-sm font-bold">
+          <label for="date">起点日</label>
           <input class="ui-input font-normal" id="date" type="date" name="date" min="1001-01-01" required
                  th:max="${today}" th:value="${date}" data-field th:aria-invalid="${invalidPeriod == false}"
                  th:aria-describedby="${invalidPeriod == false} ? 'nutrition-messages'">
-        </label>
+        </div>
         <label class="grid min-w-0 flex-1 gap-1 text-sm font-bold" for="period">集計期間
           <select class="ui-input font-normal" id="period" name="period" data-field th:aria-invalid="${invalidPeriod == true}"
                   th:aria-describedby="${invalidPeriod == true} ? 'nutrition-messages'">

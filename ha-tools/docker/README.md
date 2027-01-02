@@ -126,10 +126,10 @@ mvn -f ha-db/pom.xml flyway:info
 
 WSL のリポジトリルートで作業する。Compose の `ha-batch` は `SPRING_PROFILES_ACTIVE=local`、`AWS_PROFILE`（既定 `default`）と `~/.aws:/root/.aws:ro` を使用する。[共通設定](../../ha-common/src/main/resources/common-local.yml)の `aws.s3.backet` を確認し、東京リージョンの **local 専用バケット** を使う。起動シェルにはバケット名を渡さない。
 
-1. [承認済みの本表第2章](../../ha-docs/content/03_design/00_共通仕様/食品成分表の取込仕様.md#版と調査資料) を未編集のまま、配置担当者が S3 コンソールで `s3://healthinfo-app-local/foods/import/20261222/20260327-mxt_kagsei-mext-000029402_02.xlsx` に配置する。日付部分は実際の配置日に合わせる。既に配置されている場合は再配置不要。
+1. [承認済みの本表第2章](../../ha-docs/content/03_design/00_共通仕様/食品成分表の取込仕様.md#版と調査資料) を未編集のまま、配置担当者が S3 コンソールで `s3://healthinfo-app-local/foods/import/20260327-mxt_kagsei-mext-000029402_02.xlsx` に配置する。日付別フォルダは作成しない。既に配置されている場合は再配置不要。
 2. 配置には対象キーの `s3:PutObject`、[取得](https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html)には対象キーに限定した `s3:ListBucket` と `s3:GetObject` と暗号化に応じて対象鍵の `kms:Decrypt` 等が必要。分析出力には食品の出力キーに限定した `s3:ListBucket`（`s3:prefix` 指定）、`s3:GetObject`、条件付きの `s3:PutObject` が必要。SSE-KMS 使用時は対象鍵の `kms:GenerateDataKey` と `kms:Decrypt` も確認する。実行プロファイルの権限は local の対象に限定する。バージョニングの変更や過去版の検索は不要。保管・GET・転送の料金を確認する。
-3. Docker MySQL に [V1.0.17](../../ha-db/src/main/resources/db/migration/V1.0.17__meal_snapshot.sql) まで適用されたことを確認し、リポジトリルートで `bash ha-batch/docker/nutrition_import.sh 20261222` を実行する。[取込シェル](../../ha-batch/README.md#栄養情報の取込と分析出力)には配置日だけを渡す。未配置は正常終了する。再実行もその時点の内容を検証する。
-4. [履歴](../../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#結果と再開)でバケット、キー、SHA-256 と状態を確認する。取込結果は DB とログ、日次 JobSet の分析出力は原本と同じバケットの `s3://healthinfo-app-local/analysis/20261222/` 直下で確認する。[同日分の上書きと再送](../../ha-docs/content/03_design/03_batch/設計書_3.13.日次栄養情報データ分析連携バッチ.md#出力)も参照する。dev の[定時起動](../../ha-infra/terraform/01_applications/modules/nutrition_events.tf)は dev の設定バケットだけを対象とする。
+3. Docker MySQL に [V1.0.19](../../ha-db/src/main/resources/db/migration/V1.0.19__food_import_fixed_key.sql) まで適用されたことを確認し、リポジトリルートで `bash ha-batch/docker/nutrition_import.sh` を実行する。[取込シェル](../../ha-batch/README.md#栄養情報の取込と分析出力)は引数なしで起動する。未配置は異常終了する。再実行もその時点の内容を検証する。
+4. [履歴](../../ha-docs/content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#結果と再開)でログと同じ `REQUEST_ID`、バケット、キー、SHA-256 と状態を確認する。取込結果は DB とログ、日次 JobSet の分析出力は原本と同じバケットの `s3://healthinfo-app-local/analysis/20261222/` 直下で確認する。[同日分の上書きと再送](../../ha-docs/content/03_design/03_batch/設計書_3.13.日次栄養情報データ分析連携バッチ.md#出力)も参照する。dev の[定時起動](../../ha-infra/terraform/01_applications/modules/nutrition_events.tf)は dev の設定バケットだけを対象とする。
 
 ## ドキュメントサイト
 

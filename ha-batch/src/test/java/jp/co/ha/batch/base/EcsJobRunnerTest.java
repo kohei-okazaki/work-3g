@@ -157,7 +157,7 @@ public class EcsJobRunnerTest {
     @ParameterizedTest
     @ValueSource(strings = { HEALTH_INFO_MIGRATE_BATCH_JOB_NAME, DAILY_ANALYSIS_JOB_NAME, DAILY_HEALTH_INFO_JOB_NAME,
             DAILY_USER_JOB_NAME, DAILY_API_LOG_JOB_NAME, DAILY_BACTH_LOG_JOB_NAME,
-            DAILY_NUTRITION_JOB_NAME, NUTRITION_IMPORT_JOB_NAME })
+            DAILY_NUTRITION_JOB_NAME })
     void requiresManualDay(String name) throws Exception {
         var manual = new JobParametersBuilder().addString("run.id", "recovery").toJobParameters();
         assertThrows(InvalidJobParametersException.class, () -> EcsJobRunner.resolve(name, manual));
@@ -167,6 +167,23 @@ public class EcsJobRunnerTest {
         }
         var valid = new JobParametersBuilder(manual).addString("d", "20280229").toJobParameters();
         assertEquals(valid, EcsJobRunner.resolve(name, valid));
+    }
+
+    /**
+     * 取込は手動・定期ともに対象日を受け付けず、予定時刻は実行識別に残す。
+     *
+     * @throws Exception
+     *     正しい引数が拒否された場合
+     */
+    @Test
+    void importsWithoutTargetDay() throws Exception {
+        var manual = new JobParametersBuilder().addString("run.id", "manual").toJobParameters();
+        assertEquals(manual, EcsJobRunner.resolve(NUTRITION_IMPORT_JOB_NAME, manual));
+        var dated = new JobParametersBuilder(manual).addString("d", "20261222").toJobParameters();
+        assertThrows(InvalidJobParametersException.class, () -> EcsJobRunner.resolve(NUTRITION_IMPORT_JOB_NAME, dated));
+        var schedule = new JobParametersBuilder().addString("run.id", "scheduled")
+                .addString("scheduledTime", "2026-12-22T16:00:00Z").toJobParameters();
+        assertEquals(schedule, EcsJobRunner.resolve(NUTRITION_IMPORT_JOB_NAME, schedule));
     }
 
     /**
@@ -211,7 +228,8 @@ public class EcsJobRunnerTest {
      *     テスト用接続の準備または起動に失敗した場合
      */
     @ParameterizedTest
-    @ValueSource(strings = { HEALTH_CHECK_BACTH_JOB_NAME, AWS_SQS_IMPORT_BATCH_JOB_NAME, DATA_PURGE_BACTH_JOB_NAME })
+    @ValueSource(strings = { HEALTH_CHECK_BACTH_JOB_NAME, AWS_SQS_IMPORT_BATCH_JOB_NAME, DATA_PURGE_BACTH_JOB_NAME,
+            NUTRITION_IMPORT_JOB_NAME })
     void releasesLockForEachDelivery(String name) throws Exception {
         var source = mock(DataSource.class);
         var connection = mock(Connection.class);
@@ -239,11 +257,13 @@ public class EcsJobRunnerTest {
         when(operator.start(eq(job), any(JobParameters.class)))
                 .thenThrow(new IllegalStateException("launch")).thenReturn(execution);
         String time = "scheduledTime=2027-01-01T00:00:00Z";
-        assertThrows(IllegalStateException.class, () -> runner.run(time, "run.id=a"));
-        runner.run(time, "run.id=b");
+        boolean nutrition = NUTRITION_IMPORT_JOB_NAME.equals(name);
+        String scheduled = "run.id=scheduled";
+        assertThrows(IllegalStateException.class, () -> runner.run(time, nutrition ? scheduled : "run.id=a"));
+        runner.run(time, nutrition ? scheduled : "run.id=b");
         assertNotEquals(0, generator.getExitCode());
         execution.setStatus(BatchStatus.COMPLETED);
-        runner.run(time, "run.id=c");
+        runner.run(time, nutrition ? scheduled : "run.id=c");
         verify(operator, times(2)).start(eq(job), any(JobParameters.class));
         verify(acquire, times(3)).setString(1, "ha-batch:" + name);
         verify(release, times(3)).setString(1, "ha-batch:" + name);

@@ -132,7 +132,12 @@ test('食品の現行4表と取込履歴が Flyway と一致する', async () =>
     assert.match(refresh, /ALTER TABLE FOOD_IMPORT_HISTORY DROP INDEX UK_FOOD_SUCCESS;/);
     assert.match(refresh, /ALTER TABLE FOOD_VERSION DROP INDEX UK_FOOD_REVISION;/);
     assert.doesNotMatch(refresh, /DROP INDEX UK_FOOD_CURRENT/);
+    const fixedKey = await readFile(new URL(
+        '../../ha-db/src/main/resources/db/migration/V1.0.19__food_import_fixed_key.sql', import.meta.url), 'utf8');
+    assert.equal(fixedKey.replace(/^--.*$/gm, '').trim(), 'ALTER TABLE FOOD_IMPORT_HISTORY DROP COLUMN TARGET_DATE;');
+    assert.match(migration, /^  TARGET_DATE DATE NOT NULL /m);
     const updated = migration
+        .replace(/^  TARGET_DATE [^\n]+\n/m, '')
         .replace(/^  UNIQUE KEY UK_FOOD_(SUCCESS|REVISION) [^\n]+\n/gm, '')
         .replace(/^  S3_VERSION_ID [^\n]+\n/m, '')
         .replace(/CHECK \(\(BUCKET_NAME IS NULL[^;]+?(?=,\s+CHECK \(SHA256)/, constraint[1]);

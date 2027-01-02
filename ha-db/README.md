@@ -118,6 +118,7 @@ Spring Boot の `TransactionAutoConfiguration` が JDBC トランザクション
 
 | バージョン | 変更内容 |
 | --- | --- |
+| [V1.0.19](src/main/resources/db/migration/V1.0.19__food_import_fixed_key.sql) | `FOOD_IMPORT_HISTORY` の配置日 `TARGET_DATE` を削除し、既存履歴と `UK_FOOD_REQUEST` を保持する。旧バッチの停止と配置日の退避要否を確認してから[固定キーへ切り替える](../ha-docs/food-import.md#データ移行と切替)。 |
 | [V1.0.18](src/main/resources/db/migration/V1.0.18__ai_health_analysis.sql) | [AI健康分析の永続化](../ha-docs/content/03_design/00_共通仕様/AI健康分析の永続化.md)に必要な同意・分析結果・利用枠・実行管理などの8表を追加する。既存利用者は未同意とし、料金の照合が済むまで月次枠は作成しない。 |
 | [V1.0.17](src/main/resources/db/migration/V1.0.17__meal_snapshot.sql) | 全食事明細の基準重量・基準成分・当時の出典とお気に入りの登録名を補完し、摂取量と件数を照合する。食品群・食品・成分・食品別成分は現行分のみ残し、取込履歴は独立して保存する。旧構成とは同時稼働できない。[停止・退避・移行と復旧](../ha-docs/food-import.md#データ移行と切替) |
 | [V1.0.16](src/main/resources/db/migration/V1.0.16__food_full_refresh.sql) | 食品成分表の旧構成で同じ原本の再取込を許可する。公開中の版は引き続き1件に限定する。 |

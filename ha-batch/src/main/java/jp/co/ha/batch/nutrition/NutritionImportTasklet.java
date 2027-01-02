@@ -1,17 +1,15 @@
 package jp.co.ha.batch.nutrition;
 
-import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 
-import org.springframework.batch.core.job.parameters.JobParameters;
 import org.springframework.batch.core.scope.context.ChunkContext;
 import org.springframework.batch.core.step.StepContribution;
 import org.springframework.batch.core.step.tasklet.Tasklet;
 import org.springframework.batch.infrastructure.repeat.RepeatStatus;
 import org.springframework.stereotype.Component;
 
-import jp.co.ha.batch.base.DailyJobParametersValidator;
 import jp.co.ha.business.food.service.FoodImportService;
 import jp.co.ha.common.aws.AwsProperties;
 import jp.co.ha.common.aws.AwsS3Component;
@@ -67,13 +65,14 @@ public class NutritionImportTasklet implements Tasklet {
     @Override
     public RepeatStatus execute(StepContribution contribution, ChunkContext context) throws BaseException {
         var execution = context.getStepContext().getStepExecution().getJobExecution();
-        var parameters = execution.getJobParameters();
-        var source = history(parameters, execution.getId());
+        String requestId = UUID.randomUUID().toString();
+        String key = "foods/import/" + revision.fileName();
+        var source = new FoodImportHistory(requestId, execution.getId(), null, null, bucket, key, revision.fileName());
+        String identifiers = "jobExecutionId=%d requestId=%s".formatted(execution.getId(), requestId);
+        logger.info("食品原本の配置確認 " + identifiers);
         if (s3.findObjectETag(source.getObjectKey()) == null) {
             execution.getExecutionContext().putString("status", "NO_INPUT");
-            logger.info("jobExecutionId=%d requestId=%s targetDate=%s status=NO_INPUT"
-                    .formatted(execution.getId(), source.getRequestId(), source.getTargetDate()));
-            return RepeatStatus.FINISHED;
+            throw new IllegalStateException("食品原本が未配置です " + identifiers + " status=NO_INPUT");
         }
         long importId = importService.start(source);
         execution.getExecutionContext().putLong("importId", importId);
@@ -94,23 +93,6 @@ public class NutritionImportTasklet implements Tasklet {
             throw new IllegalStateException("取込に失敗 " + summary);
         }
         return RepeatStatus.FINISHED;
-    }
-
-    /**
-     * 外部取得の前に記録できる起動情報を抽出する。
-     *
-     * @param parameters
-     *     検証済みの起動引数
-     * @param executionId
-     *     Spring Batch 実行 ID
-     * @return 取込の開始情報
-     */
-    private FoodImportHistory history(JobParameters parameters, long executionId) {
-        var date = DailyJobParametersValidator.targetDate(parameters);
-        String day = date.format(DateTimeFormatter.BASIC_ISO_DATE);
-        String key = "foods/import/" + day + "/" + revision.fileName();
-        String requestId = day + "-" + parameters.getString("run.id");
-        return new FoodImportHistory(requestId, executionId, null, null, bucket, key, revision.fileName(), date);
     }
 
     /**

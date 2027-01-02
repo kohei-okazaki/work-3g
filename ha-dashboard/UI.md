@@ -67,6 +67,8 @@
 
 [共通レイアウト](src/main/resources/templates/layout/ui/page.html) は `siteHeader`、`navigation`、`breadcrumbs`、`siteFooter` を組み込む。セッションの `seqUserId` がある場合に機能メニュー、設定、POST ログアウト、ホーム・お知らせへのリンクを表示する。メニュー内には一括登録と問い合わせを含む全機能を配置し、BMI・標準体重・基礎代謝量の説明を別のダイアログで開く。`breadcrumbList` は `viewName`・`url`・`current` を持つ要素を順番に渡す。現在位置はリンクにせず `aria-current="page"` を付ける。
 
+[日付欄](frontend/components/dates.ts) は `input type="date"` に `id` と `name` を付け、外側の `label` から `for` で関連付ける。共通処理が `yyyy/MM/dd` の入力欄に切り替え、対応ブラウザーではカレンダーボタンを追加する。初期値・`min`・`max` と送信値は `yyyy-MM-dd` を使う。
+
 [components.html](src/main/resources/templates/layout/ui/components.html) の部品は `th:replace="~{layout/ui/components :: 部品名(引数)}"` で呼び出す。
 
 | 部品 | 渡すもの・使い方 |

@@ -22,7 +22,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import jp.co.ha.batch.base.BatchConfig;
-import jp.co.ha.batch.base.DailyJobParametersValidator;
+import jp.co.ha.batch.base.NutritionImportJobParametersValidator;
 
 /**
  * 栄養情報取込ジョブと承認済み原本を構成する。
@@ -59,7 +59,7 @@ public class NutritionImportConfig extends BatchConfig {
      */
     @Bean(NUTRITION_IMPORT_JOB_NAME)
     Job nutritionImportBatchJob(JobRepository repository, @Qualifier(NUTRITION_IMPORT_STEP_NAME) Step step,
-            DailyJobParametersValidator validator) {
+            NutritionImportJobParametersValidator validator) {
         return new JobBuilder(NUTRITION_IMPORT_JOB_NAME, repository).validator(validator).preventRestart()
                 .start(step).build();
     }

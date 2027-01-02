@@ -113,8 +113,10 @@ public class NutritionWorkflowIT {
             @Autowired JdbcTemplate jdbc, @Autowired HealthApiKeyMapper keys, @TempDir Path directory) throws Exception {
         loadWorkbook(directory, "workflow");
         assertEquals(1L, jdbc.queryForObject("""
-                SELECT COUNT(*) FROM FOOD_IMPORT_HISTORY
-                WHERE REQUEST_ID = '20261222-workflow' AND IMPORT_STATUS = 'SUCCESS'
+                SELECT COUNT(*) FROM FOOD_IMPORT_HISTORY H
+                JOIN BATCH_JOB_EXECUTION_PARAMS P ON P.JOB_EXECUTION_ID = H.JOB_EXECUTION_ID
+                WHERE P.PARAMETER_NAME = 'run.id' AND P.PARAMETER_VALUE = 'workflow'
+                  AND IS_UUID(H.REQUEST_ID) AND H.IMPORT_STATUS = 'SUCCESS'
                 """, Long.class));
         jdbc.update("""
                 INSERT INTO DASHBOARD_USER_INFO (SEQ_USER_ID, PASSWORD, MAIL_ADDRESS, PASSWORD_EXPIRE,
@@ -297,7 +299,7 @@ public class NutritionWorkflowIT {
      *     原本の読取またはジョブの実行に失敗した場合
      */
     private void loadWorkbook(Path directory, String runId) throws Exception {
-        String key = "foods/import/20261222/20260327-mxt_kagsei-mext-000029402_02.xlsx";
+        String key = "foods/import/20260327-mxt_kagsei-mext-000029402_02.xlsx";
         byte[] bytes = Files.readAllBytes(Path.of(System.getProperty("food.table.path")));
         var credentials = directory.resolve("credentials");
         Files.writeString(credentials, "[test]\naws_access_key_id=" + UUID.randomUUID()
@@ -329,7 +331,7 @@ public class NutritionWorkflowIT {
                     "--spring.batch.job.name=nutritionImportBatchJob", "--aws.s3.backet=nutrition-test",
                     "--logging.config=" + Path.of("src/test/resources/logback-spring.xml").toUri(),
                     "--logging.level.root=WARN",
-                    "run.id=" + runId, "d=20261222");
+                    "run.id=" + runId);
             var env = command.environment();
             env.put("AWS_ENDPOINT_URL_S3", "http://127.0.0.1:" + server.getAddress().getPort());
             env.put("AWS_PROFILE", "test");

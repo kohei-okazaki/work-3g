@@ -12,7 +12,6 @@
       <arg column="BUCKET_NAME" javaType="java.lang.String" />
       <arg column="OBJECT_KEY" javaType="java.lang.String" />
       <arg column="FILE_NAME" javaType="java.lang.String" />
-      <arg column="TARGET_DATE" javaType="java.time.LocalDate" />
       <arg column="SHA256" javaType="java.lang.String" />
       <arg column="STARTED_AT" javaType="java.time.LocalDateTime" />
       <arg column="ENDED_AT" javaType="java.time.LocalDateTime" />
@@ -34,8 +33,7 @@
       EVENT_ID,
       BUCKET_NAME,
       OBJECT_KEY,
-      FILE_NAME,
-      TARGET_DATE
+      FILE_NAME
     )
     VALUES (
       #{requestId},
@@ -44,8 +42,7 @@
       #{eventId},
       #{bucketName},
       #{objectKey},
-      #{fileName},
-      #{targetDate}
+      #{fileName}
     )
   </insert>
 
@@ -107,7 +104,6 @@
       H.BUCKET_NAME,
       H.OBJECT_KEY,
       H.FILE_NAME,
-      H.TARGET_DATE,
       H.SHA256,
       H.STARTED_AT,
       H.ENDED_AT,

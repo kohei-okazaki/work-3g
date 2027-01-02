@@ -24,17 +24,16 @@ sha256sum "$file"
 | local の手動取込 | [Compose と設定バケットの準備](../ha-tools/docker/README.md#栄養情報の原本を-s3-に配置する)が必要。原本と分析出力は S3。配置後に [nutrition_import.sh](../ha-batch/README.md#栄養情報の取込と分析出力) を直接実行する。 |
 | 承認済み dev | [01_applications の準備](../ha-infra/terraform/README.md#食品成分表の自動取込)に従う。既定は未構成。基盤担当が dev ルートで `terraform output -json nutrition_import` を確認し、対象アカウント・東京リージョン、`enabled=true`、`bucket`、`key_pattern`、`kms_key_arn`、`schedule_arn`、`schedule_expression`、`daily_schedule_arn`、`daily_schedule_expression`、`timezone`、`cluster_arn`、`import_task_arn`、`export_task_arn`、`log_group`、`dlq_url` を照合する。`terraform output -json batch_schedules` で日次の受付を別に確認する。取込の出力なし・不一致・停止中は配置しない。 |
 
-- DB は [V1.0.17](../ha-db/src/main/resources/db/migration/V1.0.17__meal_snapshot.sql) 以降。取込と出力の専用タスクの配布版、RDS 接続、監視と SNS → Amazon Q → 専用 Slack の通知経路を確認する。取込が `cron(0 1 * * ? *)`、日次分析が `cron(0 3 * * ? *)`、`Asia/Tokyo` で有効なことを確認する。既存処理の完了と配置前のマスタ件数・同日出力の有無を確認する。
+- DB は [V1.0.19](../ha-db/src/main/resources/db/migration/V1.0.19__food_import_fixed_key.sql) 以降。取込と出力の専用タスクの配布版、RDS 接続、監視と SNS → Amazon Q → 専用 Slack の通知経路を確認する。取込が `cron(0 1 * * ? *)`、日次分析が既定の `cron(0 2 * * ? *)`、`Asia/Tokyo` で有効なことを確認する。既存処理の完了と配置前のマスタ件数・同日出力の有無を確認する。
 - [配置ロール](../ha-infra/terraform/01_applications/modules/nutrition.tf)は対象入力キーの `s3:PutObject` と指定鍵の `kms:GenerateDataKey`。単一 PUT、指定 KMS 鍵の ARN、S3 経由・対象オブジェクトの暗号化コンテキストに限定。公開 ACL は付けない。[SSE-KMS の権限](https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html)に従い、読取担当には対象の `s3:GetObject` と `kms:Decrypt` が必要。取込は原本の一覧・読取。日次分析は食品4キーの一覧・読取・条件付き書込、既存4キーの書込と通知を許可する。
 - 配置担当が閲覧権限を持たない場合、運用担当が実行履歴・ログ・通知・DB を照合する。再実行は対象クラスターとタスク定義への `ecs:RunTask`、対象の実行・タスクロールへの `iam:PassRole`、状況確認には `ecs:DescribeTasks` が必要。AWS 反映、上書き、障害注入、DB 復旧は承認された対象と時間内に限る。
 
 ## dev に手動配置する
 
-原本ディレクトリで `BUCKET`、`KMS_KEY_ARN` に確認済みの値を設定する。格納先は `s3://<bucket-name>/foods/import/YYYYMMDD/` の直下。日付は日本時間の**配置日**で、原表の更新日や再実行日とは独立する。同一キーの偶発的な上書きを避けるため、新規配置の例では [If-None-Match](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) を指定する。
+原本ディレクトリで `BUCKET`、`KMS_KEY_ARN` に確認済みの値を設定する。現行の既定配置先は `s3://healthinfo-app-dev/foods/import/20260327-mxt_kagsei-mext-000029402_02.xlsx`。出力の `key_pattern` と一致することを確認する。ファイル名先頭の日付は訂正日。日付別のフォルダや毎日の再配置は不要。同一キーの偶発的な上書きを避けるため、新規配置の例では [If-None-Match](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) を指定する。
 
 ```bash
-day=$(TZ=Asia/Tokyo date +%Y%m%d)
-key="foods/import/$day/$file"
+key="foods/import/$file"
 aws s3api put-object --region ap-northeast-1 --bucket "$BUCKET" \
   --key "$key" --body "$file" --if-none-match '*' \
   --server-side-encryption aws:kms --ssekms-key-id "$KMS_KEY_ARN"
@@ -42,11 +41,13 @@ aws s3api put-object --region ap-northeast-1 --bucket "$BUCKET" \
 
 条件不成立なら既存処理を調査する。**処理完了まで同じキーを変更しない。** バッチは取得時点の現行オブジェクトを読む。配置した時点では起動しない。
 
-[EventBridge Scheduler](../ha-infra/terraform/01_applications/modules/nutrition_events.tf) の既定は毎日 **01:00（日本時間）** に ECS タスクで前日分の `nutritionImportBatchJob` を直接起動する設定。12月22日に配置した原本なら12月23日 01:00 の対象。日付は配送時刻にかかわらず予定時刻から決める。対象キー未配置は `NO_INPUT` で正常終了する。締切後に過去日のキーに置いた場合、翌日の定時処理では拾わないため、[手動起動](#取込を再実行する)で対応する。[日次の受付](../ha-infra/terraform/README.md#dev-バッチの定期実行)を有効にした場合、既定 02:00 に別の ECS タスクで `dailyAnalysisJobSet` を起動する。原本の有無にかかわらず先行4ジョブの正常終了後、食品を出力する。取込の完了待ちは行わない。更新が抽出に間に合わなければ、更新後に必要な日付の食品4表を再送する。
+[EventBridge Scheduler](../ha-infra/terraform/01_applications/modules/nutrition_events.tf) の既定は毎日 **01:00（日本時間）** に ECS タスクで `nutritionImportBatchJob` を直接起動する設定。毎回固定キーの原本を検証し、同じ内容でも4表を全件洗い替えする。未配置時は `NO_INPUT` で異常終了し、既存の監視経路で Slack に通知する。原本を配置後、必要に応じて[手動起動](#取込を再実行する)する。
+
+[日次の受付](../ha-infra/terraform/README.md#dev-バッチの定期実行)を有効にした場合、既定 02:00 に別の ECS タスクで `dailyAnalysisJobSet` を起動する。原本の有無にかかわらず先行4ジョブの正常終了後、食品を出力する。取込の完了待ちは行わない。更新が抽出に間に合わなければ、更新後に必要な日付の食品4表を再送する。
 
 ## 取込結果とマスタを照合する
 
-[ジョブの照会 SQL](content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#結果と再開)で要求 ID・実行 ID、対象日、バケット・キー、ハッシュを照合する。初回と再取込ともにジョブが `COMPLETED`、履歴が `SUCCESS`、読込＝登録＝2,538、除外13、エラー0になる。未配置時は `NO_INPUT` で履歴なし。後続の取込を止めた状態で次の件数が順に18、2,538、53、134,514であることを確認する。
+[ジョブの照会 SQL](content/03_design/03_batch/設計書_3.12.栄養情報取込バッチ.md#結果と再開)でログの `requestId`（UUID）・`jobExecutionId`、開始・終了日時、バケット・キー、ハッシュを照合する。初回と再取込ともにジョブが `COMPLETED`、履歴が `SUCCESS`、読込＝登録＝2,538、除外13、エラー0になる。未配置時は取込履歴を作成しない。ログに `NO_INPUT` があり、Spring Batch の実行状態が `FAILED`、終了コードが非ゼロであることを確認する。後続の取込を止めた状態で次の件数が順に18、2,538、53、134,514であることを確認する。
 
 ```sql
 SELECT (SELECT COUNT(*) FROM FOOD_CATEGORY_MT) AS categories,
@@ -80,8 +81,8 @@ ORDER BY E.JOB_EXECUTION_ID DESC;
 
 | 調査結果 | 次の操作 | 解消の確認 |
 | --- | --- | --- |
-| `NO_INPUT` または想定日に未処理 | 配置の予定がなければ対応不要。予定ありなら配置日の誤り、承認名と直下のキーを確認。定時処理済みの日は配置後に手動起動する。 | 未配置は正常終了、手動起動時は対象日と履歴が一致。 |
-| Scheduler 配送異常、タスク起動失敗 | 最大1時間・再試行2回。専用 DLQ（保持14日）、起動ロール、タスク定義、通信を確認する。既存タスク・再試行がなく、未起動なら原因解消後に対象日で該当ジョブを手動起動する。 | 取込と日次の各実行結果を照合する。 |
+| `NO_INPUT` | バケットと `foods/import/` 直下の承認名を確認する。未配置なら承認原本を配置し、他の起動と重ならない時刻に再実行する。 | 失敗時はマスタを維持し、dev は Slack 通知を確認する。再実行時は新しい UUID の成功履歴と件数を照合する。 |
+| Scheduler 配送異常、タスク起動失敗 | 最大1時間・再試行2回。専用 DLQ（保持14日）、起動ロール、タスク定義、通信を確認する。既存タスク・再試行がなく、未起動なら原因解消後に該当ジョブを手動起動する。対象日は日次分析に指定する。 | 取込と日次の各実行結果を照合する。 |
 | 形式・レイアウト・未承認・取得エラー | `ERROR_LOCATION`、`ERROR_REASON` とハッシュ、対象セル、サイズ・権限を確認。入力不変で形式異常なら再試行しない。承認済み原本や対応実装の準備後、次の定時処理と二重にならないよう実行日を確認する。 | 旧マスタを維持。是正後、承認内容と新しい成功履歴が一致。 |
 | 取込競合 | 先行処理の完了を確認し、再実行の要否を判断する。 | 実行記録と物理件数を照合する。 |
 | 取込途中の異常停止・停止状態不明 | 実行中なら待つ。停止済みで履歴 `FAILED`、実行中0件なら原因解消後に[取込を再実行](#取込を再実行する)。 | 更新前の4表が維持され、再実行で新しい取込履歴が作られる。 |
@@ -91,7 +92,7 @@ ORDER BY E.JOB_EXECUTION_ID DESC;
 
 ### 取込を再実行する
 
-dev では承認済みの 01_applications の dev ルートで実行する。対象の AWS アカウント、タスク定義、配置日、原本と現在の取込状態を確認する。以下は Bash、AWS CLI、Python 3 を使う例。まず共通の起動関数を読み込む。引数の JSON は ECS のコマンド指定にだけ使う。
+dev では承認済みの 01_applications の dev ルートで実行する。対象の AWS アカウント、タスク定義、固定キー、原本と現在の取込状態を確認する。以下は Bash、AWS CLI、Python 3 を使う例。まず共通の起動関数を読み込む。引数の JSON は ECS のコマンド指定にだけ使う。
 
 ```bash
 config=$(terraform output -json nutrition_import)
@@ -112,15 +113,14 @@ print(json.dumps({
 }
 ```
 
-例の対象日を置き換える。承認名とキーはジョブが決定する。実行 ID は毎回新しく生成する。
+承認名と固定キーはジョブが決定する。手動の `run.id` は毎回新しく生成する。履歴の `REQUEST_ID` はジョブ内で別途発行する。
 
 ```bash
-day=20261222
 run_nutrition_task import_task_arn NutritionImportContainer \
-  --spring.batch.job.name=nutritionImportBatchJob "d=$day" "run.id=$(python3 -c 'import uuid; print(uuid.uuid4())')"
+  --spring.batch.job.name=nutritionImportBatchJob "run.id=$(python3 -c 'import uuid; print(uuid.uuid4())')"
 ```
 
-起動応答の `failures` が空で、タスク ARN が1件であることを確認する。ECS の停止と終了コード、ログと DB の要求 ID・取込 ID・物理件数を照合する。local は `bash ha-batch/docker/nutrition_import.sh 20261222`。取込だけでは分析ファイルは更新されない。
+起動応答の `failures` が空で、タスク ARN が1件であることを確認する。ECS の停止と終了コード、ログと DB の要求 ID・取込 ID・物理件数を照合する。local は `bash ha-batch/docker/nutrition_import.sh`。取込だけでは分析ファイルは更新されない。
 
 ### 出力だけを再送する
 
@@ -145,6 +145,14 @@ local は `bash ha-batch/docker/daily_analysis_nutrition.sh 20261222`。先行4�
 3. 原本試験、手計算、訂正・障害試験を行い、承認後に切り替える。配置後は本表の出典・件数と分析結果を再照合する。
 
 ## データ移行と切替
+
+### 固定キーへの移行（V1.0.19）
+
+1. 定時・手動の取込を停止し、処理中のタスクと再配送が残っていないことを確認する。既存の配置日の保管要否を確認し、DB と Flyway 履歴を退避する。配置日の復元には退避データが必要になる。
+2. 承認後に [V1.0.19](../ha-db/src/main/resources/db/migration/V1.0.19__food_import_fixed_key.sql) と対応する配布物を一緒に切り替える。`FOOD_IMPORT_HISTORY` の `TARGET_DATE` 列がなくなり、履歴件数、既存の `IMPORT_ID`・`REQUEST_ID` と一意制約が維持されることを確認する。
+3. S3 と KMS の権限を固定キーに合わせ、[配置手順](#dev-に手動配置する)に従って承認原本を置く。旧日付別キーは自動削除しない。初回の定期実行と重ならない時間に手動実行し、ログ・履歴・4表の件数を照合する。次の定期実行の時間と日次抽出への影響を確認する。切戻し時はタスクを止め、退避した DB と旧配布物・権限を組み合わせて復旧する。
+
+### 旧構成から食事スナップショットへの移行（V1.0.17）
 
 1. 旧アプリの再起動を防ぎ、取込・出力の Scheduler、手動起動、分析、API、Dashboard、外部連携を停止する。ECS タスク、実行中ジョブ、更新取引、旧処理権が残る場合は中止する。
 2. V1.0.16 適用済みの DB を Flyway 履歴ごと退避し、隔離環境で復元を確認する。原本と同日出力も必要に応じて別保管する。旧公開先、4表の件数、削除済みを含む食事・明細・成分・お気に入り・取込履歴の件数と、明細別摂取量・日週月の集計を退避環境で照合可能にする。個別の健康データをログに残さない。

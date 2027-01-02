@@ -44,6 +44,7 @@ import org.springframework.stereotype.Component;
 
 import jp.co.ha.common.log.Logger;
 import jp.co.ha.common.log.LoggerFactory;
+import jp.co.ha.common.system.SystemProperties.Environment;
 
 /**
  * dev の単発タスクでジョブ別の排他方式を選び、Boot の同期起動処理に渡す。
@@ -128,6 +129,10 @@ public class EcsJobRunner extends JobLauncherApplicationRunner {
      *     必須値の不足、日時の誤り、手動指定との競合がある場合
      */
     static JobParameters resolve(String name, JobParameters parameters) throws InvalidJobParametersException {
+        if (NUTRITION_IMPORT_JOB_NAME.equals(name)) {
+            NutritionImportJobParametersValidator.validateLaunch(parameters, Environment.DEV);
+            return parameters;
+        }
         String runId = parameters.getString("run.id");
         if (runId == null || !runId.matches("[a-zA-Z0-9._-]{1,128}")) {
             throw new InvalidJobParametersException("実行 ID が不正です");
@@ -152,7 +157,7 @@ public class EcsJobRunner extends JobLauncherApplicationRunner {
                     .addString("m", date.minusMonths(1).format(MONTH), false).toJobParameters();
             case HEALTH_CHECK_BACTH_JOB_NAME, AWS_SQS_IMPORT_BATCH_JOB_NAME,
                     DATA_PURGE_BACTH_JOB_NAME -> builder.toJobParameters();
-            case NUTRITION_IMPORT_JOB_NAME, DAILY_ANALYSIS_JOB_NAME -> parameters;
+            case DAILY_ANALYSIS_JOB_NAME -> parameters;
             default -> throw new InvalidJobParametersException("定期起動の対象外です");
             };
         } catch (DateTimeException _) {
@@ -179,7 +184,7 @@ public class EcsJobRunner extends JobLauncherApplicationRunner {
         boolean needsDay = switch (name) {
         case HEALTH_INFO_MIGRATE_BATCH_JOB_NAME, DAILY_ANALYSIS_JOB_NAME, DAILY_HEALTH_INFO_JOB_NAME,
                 DAILY_USER_JOB_NAME, DAILY_API_LOG_JOB_NAME, DAILY_BACTH_LOG_JOB_NAME,
-                DAILY_NUTRITION_JOB_NAME, NUTRITION_IMPORT_JOB_NAME -> true;
+                DAILY_NUTRITION_JOB_NAME -> true;
         default -> false;
         };
         if ("scheduled".equals(runId) || needsDay != (day != null)

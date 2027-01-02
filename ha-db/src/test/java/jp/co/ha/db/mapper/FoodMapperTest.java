@@ -68,11 +68,11 @@ public class FoodMapperTest {
     /** 採番先、実行ID、取得元と成分表の版、配置日と更新日の混同を防ぐ。 */
     @Test
     void bindsSourceAndEditionSeparately() {
-        var history = new FoodImportHistory("request", 3L, 2L, "event", "bucket", "key", "name", DAY);
+        var history = new FoodImportHistory("request", 3L, 2L, "event", "bucket", "key", "name");
         generated(FoodImportHistoryMapper.class, "importId");
         assertNull(history.getImportId());
         bindings(FoodImportHistoryMapper.class, "insert", history,
-                "request", 3L, 2L, "event", "bucket", "key", "name", DAY);
+                "request", 3L, 2L, "event", "bucket", "key", "name");
         history.setImportId(7L);
         assertEquals(7L, history.getImportId());
         bindings(FoodImportHistoryMapper.class, "recordChecksum",

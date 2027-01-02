@@ -43,18 +43,19 @@ public class NutritionImportOriginalIT {
      * @param requestId 要求 ID
      * @param status 取込結果
      * @param importId 取込 ID
-     * @param targetDate 配置日
      */
-    private record ImportRow(String requestId, String status, long importId, String targetDate) {
+    private record ImportRow(String requestId, String status, long importId) {
     }
 
     /** 承認済み本表のファイル名 */
     private static final String FILE_NAME =
             new NutritionImportConfig().march2026Revision("https://example.invalid").fileName();
-    /** 配置日の直下にある承認済み本表 */
-    private static final String KEY = "foods/import/20261222/" + FILE_NAME;
+    /** 承認済み本表の固定キー */
+    private static final String KEY = "foods/import/" + FILE_NAME;
+    /** 取込から独立した分析対象日 */
+    private static final String EXPORT_DAY = "20261222";
     /** 同じバケットの日付直下だけに許可する分析用ファイル */
-    private static final String PREFIX = "analysis/20261222/";
+    private static final String PREFIX = "analysis/" + EXPORT_DAY + "/";
     /** HTTP 経由で作成された模擬 S3 のオブジェクト */
     private final Map<String, byte[]> objects = new ConcurrentHashMap<>();
     /** 模擬 S3 の一覧で承認名の有無を切り替える */
@@ -84,7 +85,7 @@ public class NutritionImportOriginalIT {
                     mysql.getUsername(), mysql.getPassword()));
             var first = launch(mysql, server, jdbc, "first", 0);
             assertEquals("SUCCESS", first.status());
-            assertEquals("20261222", first.targetDate());
+            assertEquals(4, UUID.fromString(first.requestId()).version());
             assertEquals(1, jdbc.queryForObject("""
                     SELECT COUNT(*) FROM FOOD_IMPORT_HISTORY H
                     WHERE H.IMPORT_ID = ? AND H.SHA256 = ?
@@ -101,6 +102,8 @@ public class NutritionImportOriginalIT {
             var repeated = launch(mysql, server, jdbc, "again", 0);
             assertEquals("SUCCESS", repeated.status());
             assertNotEquals(first.importId(), repeated.importId());
+            assertEquals(4, UUID.fromString(repeated.requestId()).version());
+            assertNotEquals(first.requestId(), repeated.requestId());
             assertEquals(134514, jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_NUTRITION_MT", Integer.class));
             assertEquals(0, jdbc.queryForObject("""
                     SELECT COUNT(*) FROM BATCH_JOB_INSTANCE WHERE JOB_NAME = 'dailyNutritionJob'
@@ -108,11 +111,12 @@ public class NutritionImportOriginalIT {
             assertTrue(objects.isEmpty());
             present = false;
             server.removeContext("/" + bucket + "/" + KEY);
-            assertNull(launch(mysql, server, jdbc, "missing", 0));
+            assertNull(launch(mysql, server, jdbc, "missing", 1));
+            assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_IMPORT_HISTORY", Integer.class));
             assertEquals(134514, jdbc.queryForObject("SELECT COUNT(*) FROM FOOD_NUTRITION_MT", Integer.class));
-            export(mysql, server, repeated, 0);
-            checkExport(repeated);
-            checkAnalytics(repeated);
+            export(mysql, server, 0);
+            checkExport();
+            checkAnalytics();
         } finally {
             server.stop(0);
         }
@@ -262,27 +266,40 @@ public class NutritionImportOriginalIT {
                 "--spring.flyway.enabled=true", "--spring.batch.job.name=nutritionImportBatchJob",
                 "--logging.config=" + Path.of("src/test/resources/logback-spring.xml").toUri(),
                 "--logging.level.root=WARN",
-                "run.id=" + request, "d=20261222");
+                "--logging.level.jp.co.ha.batch.nutrition=INFO", "run.id=" + request);
+        var output = results.resolve(request + ".log");
+        command.redirectOutput(output.toFile());
         execute(mysql, server, command, exit);
         var rows = jdbc.query("""
-                SELECT H.REQUEST_ID, H.IMPORT_STATUS, H.IMPORT_ID, H.TARGET_DATE
+                SELECT H.REQUEST_ID, H.IMPORT_STATUS, H.IMPORT_ID
                 FROM FOOD_IMPORT_HISTORY H
-                WHERE H.REQUEST_ID = ?
-                """, (rs, index) -> new ImportRow(rs.getString(1), rs.getString(2), rs.getLong(3),
-                        rs.getDate(4).toLocalDate().format(
-                                java.time.format.DateTimeFormatter.BASIC_ISO_DATE)), "20261222-" + request);
-        return rows.isEmpty() ? null : rows.getFirst();
+                JOIN BATCH_JOB_EXECUTION_PARAMS P ON P.JOB_EXECUTION_ID = H.JOB_EXECUTION_ID
+                WHERE P.PARAMETER_NAME = 'run.id' AND P.PARAMETER_VALUE = ?
+                """, (rs, index) -> new ImportRow(rs.getString(1), rs.getString(2), rs.getLong(3)), request);
+        var log = Files.readString(output);
+        if (exit != 0) {
+            assertTrue(rows.isEmpty());
+            assertEquals("FAILED", jdbc.queryForObject("""
+                    SELECT E.STATUS FROM BATCH_JOB_EXECUTION E
+                    JOIN BATCH_JOB_EXECUTION_PARAMS P ON P.JOB_EXECUTION_ID = E.JOB_EXECUTION_ID
+                    WHERE P.PARAMETER_NAME = 'run.id' AND P.PARAMETER_VALUE = ?
+                    """, String.class, request));
+            assertTrue(log.contains("status=NO_INPUT"));
+            return null;
+        }
+        assertEquals(1, rows.size());
+        var row = rows.getFirst();
+        assertTrue(log.contains("requestId=" + row.requestId() + " importId=" + row.importId() + " status=SUCCESS"));
+        return row;
     }
 
     /**
      * 承認済み原本の全行数と代表値を CSV の論理行で検算する。
      *
-     * @param rowInfo
-     *     洗い替えの結果
      * @throws IOException
      *     生成物の読取に失敗した場合
      */
-    private void checkExport(ImportRow rowInfo) throws IOException {
+    private void checkExport() throws IOException {
         var names = List.of("food_category", "food", "nutrient", "food_nutrition");
         var counts = List.of(18, 2538, 53, 134514);
         assertEquals(names.size(), objects.size());
@@ -316,14 +333,12 @@ public class NutritionImportOriginalIT {
     /**
      * 模擬 S3 の4表を実際の分析処理に渡し、改行を含む原表の復元と日付指定での参照を確認する。
      *
-     * @param rowInfo
-     *     取込ジョブが確定した配置日・取込 ID
      * @throws IOException
      *     圧縮ファイルの保存または Python の起動に失敗した場合
      * @throws InterruptedException
      *     分析処理の待機中に割り込まれた場合
      */
-    private void checkAnalytics(ImportRow rowInfo) throws IOException, InterruptedException {
+    private void checkAnalytics() throws IOException, InterruptedException {
         Files.createDirectories(results.resolve(PREFIX));
         for (var entry : objects.entrySet()) {
             Files.write(results.resolve(entry.getKey()), entry.getValue());
@@ -337,7 +352,7 @@ public class NutritionImportOriginalIT {
                 tables = load_daily(lambda key: (Path(root) / key).read_bytes(), [day])[day]
                 print(*(len(tables[name]) for name in ('food_category', 'food', 'nutrient', 'food_nutrition')))
                 print(tables['food_nutrition']['01039', 'FIB-']['amount'], tables['nutrient']['FIB-',]['unit'])
-                """, results.toAbsolutePath().toString(), rowInfo.targetDate());
+                """, results.toAbsolutePath().toString(), EXPORT_DAY);
         command.directory(Path.of("../ha-infra/terraform/02_analytics").toFile());
         var process = command.redirectErrorStream(true).start();
         try (var reader = process.inputReader()) {
@@ -360,8 +375,6 @@ public class NutritionImportOriginalIT {
      *     専用 DB
      * @param server
      *     取込と同じ模擬 S3
-     * @param rowInfo
-     *     対象試行
      * @param exit
      *     期待する終了値
      * @throws IOException
@@ -369,13 +382,13 @@ public class NutritionImportOriginalIT {
      * @throws InterruptedException
      *     終了待ちが中断された場合
      */
-    private void export(MySQLContainer mysql, HttpServer server, ImportRow rowInfo, int exit)
+    private void export(MySQLContainer mysql, HttpServer server, int exit)
             throws IOException, InterruptedException {
         var command = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-jar", "target/batch-1.0.0.jar", "--spring.profiles.active=local",
                 "--spring.batch.job.name=dailyNutritionJob",
                 "--logging.config=" + Path.of("src/test/resources/logback-spring.xml").toUri(),
-                "--logging.level.root=WARN", "run.id=export-" + rowInfo.requestId(), "d=" + rowInfo.targetDate());
+                "--logging.level.root=WARN", "run.id=export", "d=" + EXPORT_DAY);
         execute(mysql, server, command, exit);
     }
 
@@ -404,7 +417,10 @@ public class NutritionImportOriginalIT {
         command.environment().put("SPRING_DATASOURCE_URL", mysql.getJdbcUrl());
         command.environment().put("SPRING_DATASOURCE_USERNAME", mysql.getUsername());
         command.environment().put("SPRING_DATASOURCE_PASSWORD", mysql.getPassword());
-        var process = command.redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.INHERIT).start();
+        if (command.redirectOutput() == ProcessBuilder.Redirect.PIPE) {
+            command.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+        }
+        var process = command.redirectErrorStream(true).start();
         try {
             assertTrue(process.waitFor(3, TimeUnit.MINUTES));
             assertEquals(exit, process.exitValue());

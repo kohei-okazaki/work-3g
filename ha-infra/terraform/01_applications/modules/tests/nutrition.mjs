@@ -63,7 +63,7 @@ function allowedS3(address) {
   return grants.flatMap(s => [s.Action].flat().filter(a => a.startsWith("s3:") && s.Effect === "Allow")
     .map(action => [action, s.Resource]));
 }
-const inputArn = "arn:aws:s3:::" + bucket + "/foods/import/????????/" + file;
+const inputArn = "arn:aws:s3:::" + bucket + "/foods/import/" + file;
 const outputKeys = [
   "food_category.csv.gz", "food.csv.gz", "nutrient.csv.gz", "food_nutrition.csv.gz",
 ].map(name => "analysis/????????/" + name);
@@ -73,7 +73,21 @@ assert.deepEqual(allowedS3("aws_iam_role_policy.nutrition_upload[0]"), [["s3:Put
 assert.deepEqual(allowedS3("aws_iam_role_policy.nutrition_task[0]"),
   [["s3:GetObject", inputArn], ["s3:ListBucket", "arn:aws:s3:::" + bucket]]);
 const read = JSON.parse(resources.get("aws_iam_role_policy.nutrition_task[0]").policy).Statement;
-assert.equal(read[2].Condition.StringLike["s3:prefix"], "foods/import/????????/" + file);
+assert.equal(read[2].Condition.StringEquals["s3:prefix"], "foods/import/" + file);
+const upload = JSON.parse(resources.get("aws_iam_role_policy.nutrition_upload[0]").policy).Statement;
+for (const [grant, action] of [[upload[1], "kms:GenerateDataKey"], [read[1], "kms:Decrypt"]]) {
+  assert.equal(grant.Action, action);
+  assert.equal(grant.Condition.StringLike["kms:EncryptionContext:aws:s3:arn"], inputArn);
+}
+const failure = resources.get("aws_cloudwatch_event_rule.nutrition_failure[0]");
+const alarm = resources.get('aws_cloudwatch_metric_alarm.nutrition["MatchedEvents"]');
+const topic = resources.get("aws_sns_topic.nutrition[0]").arn;
+assert.equal(alarm.dimensions.RuleName, failure.name);
+assert.equal(alarm.namespace, "AWS/Events");
+assert.equal(alarm.metric_name, "MatchedEvents");
+assert.equal(alarm.threshold, 0);
+assert.deepEqual(alarm.alarm_actions, [topic]);
+assert.deepEqual(resources.get("aws_chatbot_slack_channel_configuration.nutrition[0]").sns_topic_arns, [topic]);
 assert.ok(!resources.has("aws_iam_role_policy_attachment.nutrition_link[0]"));
 const daily = "aws_iam_role_policy.daily_analysis[0]";
 const dailyArn = ["health_info", "user", "api_log", "batch_log"].map(file => arn("analysis/????????/" + file + ".csv.gz"));

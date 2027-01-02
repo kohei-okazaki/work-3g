@@ -18,12 +18,14 @@
   </div>
   <form method="get" th:action="@{/top} + '#analysis'" class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
     <input type="hidden" name="period" value="custom">
-    <label class="min-w-0 text-sm font-semibold">開始日
-      <input type="date" name="from" required class="ui-input mt-1" min="1001-01-01" th:max="${maxDate}" th:value="${period.start}">
-    </label>
-    <label class="min-w-0 text-sm font-semibold">終了日
-      <input type="date" name="to" required class="ui-input mt-1" min="1001-01-01" th:max="${maxDate}" th:value="${period.end}">
-    </label>
+    <div class="min-w-0 text-sm font-semibold">
+      <label for="from">開始日</label>
+      <input id="from" type="date" name="from" required class="ui-input mt-1" min="1001-01-01" th:max="${maxDate}" th:value="${period.start}">
+    </div>
+    <div class="min-w-0 text-sm font-semibold">
+      <label for="to">終了日</label>
+      <input id="to" type="date" name="to" required class="ui-input mt-1" min="1001-01-01" th:max="${maxDate}" th:value="${period.end}">
+    </div>
     <button type="submit" class="ui-button ui-primary">指定期間で表示</button>
     <span class="ui-note" role="status" data-loading hidden>集計中…</span>
   </form>

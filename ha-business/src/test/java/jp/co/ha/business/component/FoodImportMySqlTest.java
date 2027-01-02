@@ -111,7 +111,7 @@ public class FoodImportMySqlTest {
             assertEquals("SUCCESS", result.importStatus());
             assertEquals(failed.importId(), result.retryOf());
             assertEquals(failed.sha256(), result.sha256());
-            assertEquals("foods/import/20260410/retry.xlsx", result.objectKey());
+            assertEquals("foods/import/retry.xlsx", result.objectKey());
             assertEquals("example", result.bucketName());
             assertEquals("retry.xlsx", result.fileName());
             assertEquals(81L, result.jobExecutionId());
@@ -262,7 +262,7 @@ public class FoodImportMySqlTest {
      */
     private FoodImportHistory source(String name, Long retry) {
         return new FoodImportHistory(name, 81L, retry, "event-" + name, "example",
-                "foods/import/20260410/" + name + ".xlsx", name + ".xlsx", LocalDate.of(2026, 4, 10));
+                "foods/import/" + name + ".xlsx", name + ".xlsx");
     }
 
     /**
