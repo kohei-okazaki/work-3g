@@ -72,13 +72,25 @@ java -jar ha-dashboard/target/dashbaord-1.0.0.jar
 
 - 全画面で [共通レイアウト](src/main/resources/templates/layout/ui/page.html) を使用します。[ui.ts](frontend/entries/ui.ts) が [Tailwind CSS](frontend/styles/ui.css) と [操作の共通処理](frontend/components/) を読み込みます。テンプレートの追加方法は[共通 UI](UI.md)を参照してください。
 - [Alpine.js の CSP 対応版](https://alpinejs.dev/advanced/csp) を Vite で同梱し、共通入口でコンポーネントの登録後に一度だけ起動します。メニュー、モーダル、照会日付、お知らせの状態は画面内で管理します。テンプレートの式に利用者の値を埋め込まず、`unsafe-eval` や CDN は使いません。
-- [グラフ](frontend/components/health-chart.ts)は TOP と健康情報照会で記録があり、描画領域が画面から120 px 以内に入ったときに Chart.js 4.6.4 を読み込みます。[代替表](src/main/resources/templates/layout/health-chart.html)の行を描画にも使います。TOP は直近10件までのうち1指標を選択します。別の[期間分析](src/main/resources/templates/login/analysis.html)では7・30・90日、1年または最大366日の任意期間を指定し、日別の体重・移動平均・目標線、BMI、目標との差を切り替えます。照会では系列ごとに表示・非表示を切り替えます。[TOP のミニグラフと BMI メーター](frontend/components/indicators.ts)は同じ表を使い、Chart.js の読み込み前から表示します。メール候補のスクリプトは候補ボタンのある画面でだけ読み込みます。アイコンは Lucide 1.97.0 の使用分を同梱します。
+- [グラフの入口](frontend/components/health-chart.ts)と Chart.js 4.6.4 は、描画領域が画面から120 px 以内に入ったときに読み込みます。[TOP のミニグラフと BMI メーター](frontend/components/indicators.ts)は[表の読み取り](frontend/components/charts/chart-table.ts)だけを共有し、読み込み前から表示します。
+- [データ変換](frontend/components/charts/chart-data.ts)は代替表の順序と欠測を保ちます。[共通設定・凡例・ツールチップ](frontend/components/charts/chart-common.ts)と[配色](frontend/components/charts/chart-theme.ts)を各画面で共有します。[グラフの単体テスト](frontend/build/health-chart.test.ts)で値と表示形式を確認できます。
+- メール候補のスクリプトは候補ボタンのある画面でだけ読み込みます。アイコンは Lucide 1.97.0 の使用分を同梱します。
 - [入力補助](frontend/components/inputs.ts)は HTML の入力制約と進捗表示を使用します。[日付欄](frontend/components/dates.ts)は `yyyy/MM/dd` で入力し、フォームと運動登録の JSON では `yyyy-MM-dd` で送信します。エラー欄はサーバーの検証結果と共用し、Bean Validation と独自検証はサーバーで実行します。
 - [メール候補](frontend/components/mail.ts)は Mailcheck 1.1.2 の単独 API を使います。npm レジストリに同版がないため、従来のソースと一致する[公式コミット](https://github.com/mailcheck/mailcheck/tree/cbc33a6f1af79c70f8d4a0dfc0b0140b7cd5f9cf)を npm の依存に指定しています。キャッシュのない環境での `npm ci` には `codeload.github.com` への接続も必要です。
 - JS・CSS は Vite から配信します。[static/image](src/main/resources/static/image/) にはファビコン、ログインのイラスト、TOP の `lake.webp` と `goal.svg`を置きます。旧版から切り替える際は `clean package` で以前の `target/classes` に残った資材を取り除いてください。[削除一覧と理由](../ha-docs/content/04_plans/1351/tasks.md#1357-旧資産の削除)
 - 画面専用の処理は `frontend/entries/<画面名>.ts` に置き、[vite.config.ts](vite.config.ts) の `entries` に追加します。対象画面から `th:replace="~{layout/assets :: 画面名}"` で対応するフラグメントを読み込みます。
 - Vite は `META-INF/dashboard/manifest.json` の入口と静的 import から、ハッシュ付き JS・CSS を参照する `templates/layout/assets.html` を生成します。共通レイアウトが読み込む `ui` フラグメントは Thymeleaf の URL 式でコンテキストパスを補い、同一オリジンの `/static/assets/` を参照します。
 - `npm --prefix ha-dashboard run build` は `typecheck`、`lint`、`test`、本番用の最小化ビルドを順に実行します。依存の監査は `npm --prefix ha-dashboard run audit`、Java を含む検証は [品質検証手順](../ha-docs/verification.md) を参照してください。
+
+### グラフの実装
+
+| 画面 | 描画元と操作 |
+| --- | --- |
+| [TOP](frontend/components/charts/overview-chart.ts) | [直近10件までの表](src/main/resources/templates/layout/health-chart.html)から1指標を選択します。 |
+| [健康情報照会](frontend/components/charts/reference-chart.ts) | TOP と共通の表を使い、表示ページの8系列を個別に切り替えます。 |
+| [期間分析](frontend/components/charts/analysis-chart.ts) | [日別表](src/main/resources/templates/login/analysis.html)と同じ集計値を使い、体重と移動平均・目標線、BMI、目標との差を切り替えます。期間は7・30・90日、1年または最大366日の任意期間です。 |
+| [運動・筋トレ](frontend/components/charts/workout-chart.ts) | [数値表](src/main/resources/templates/workout/analysis.html)の対象列を棒または折れ線で描画します。全件が未測定の列は「未測定」と表示します。 |
+| [栄養管理](frontend/components/charts/nutrition-chart.ts) | [日別表](src/main/resources/templates/nutrition/index.html)の摂取量と目標を描画し、欠測箇所では線を切ります。 |
 
 ## ブラウザー回帰テスト
 

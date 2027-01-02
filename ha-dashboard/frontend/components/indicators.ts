@@ -1,6 +1,8 @@
+import { chartRows } from './charts/chart-table.ts'
+
 // 要約はスクロール前から表示し、Chart.js は推移グラフが近づくまで読み込まない。
 export function drawIndicators() {
-  const points = Array.from(document.querySelectorAll<HTMLElement>('#chart-data tr[data-label]'), row => row.dataset)
+  const points = chartRows('chart-data')
   const bmi = points.at(-1)?.bmi
   if (bmi) document.getElementById('bmi-needle')?.setAttribute('transform', `rotate(${meterAngle(Number(bmi))} 60 62)`)
 

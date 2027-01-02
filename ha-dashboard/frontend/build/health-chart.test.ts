@@ -1,7 +1,53 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { meterAngle, sparkline } from '../components/indicators.ts'
-import { analysisData, calloutPosition, chartData, chartTick, nutritionData } from '../components/health-chart.ts'
+import {
+  analysisData, chartData, chartTick, formatValue, latestValue, measurements, nutritionData, workoutData,
+} from '../components/charts/chart-data.ts'
+import { calloutPosition } from '../components/charts/overview-chart.ts'
+
+test('0件のときは表にない測定値を生成しない', () => {
+  const health = chartData([])
+  assert.deepEqual(health.labels, [])
+  assert.equal(health.datasets.length, 8)
+  for (const line of [...health.datasets, ...nutritionData([]).datasets]) assert.deepEqual(line.data, [])
+})
+
+test('1件の実測ゼロと未測定を区別し、同じ日時の10件も表の順序を保つ', () => {
+  const label = '2024/02/29 12:00:00'
+  const single = chartData([{ label, weight: '60.500', bodyFatPercentage: '0.000' }])
+  assert.deepEqual(single.datasets.map(line => line.data[0]), [60.5, null, null, 0, null, null, null, null])
+  const records = Array.from({ length: 10 }, (_, i) => ({ label, weight: String(69 - i) }))
+  const data = chartData(records)
+  assert.deepEqual(data.labels, records.map(row => row.label))
+  assert.deepEqual(data.datasets[0]!.data, [69, 68, 67, 66, 65, 64, 63, 62, 61, 60])
+})
+
+test('年をまたぐ期間で目標との差がゼロの日と未登録日を分ける', () => {
+  const range = { start: '2024-12-31', end: '2025-01-02', goal: '60' }
+  const points = [{ label: '2024-12-31', difference: '0.000' }, { label: '2025-01-02', difference: '0.125' }]
+  const data = analysisData(points, range, 'difference')
+  assert.deepEqual(data.labels, ['2024-12-31', '2025-01-01', '2025-01-02'])
+  assert.deepEqual(data.datasets[0]!.data, [0, null, 0.125])
+})
+
+test('運動・筋トレは表の行と列の順に実測ゼロ、小数、未測定を区別する', () => {
+  assert.deepEqual(workoutData([]), { labels: [], values: [] })
+  const missing = { label: ' 2024-02-29 ', value: ' — ' }
+  assert.deepEqual(workoutData([missing]).values, [null])
+  assert.deepEqual(workoutData([
+    { label: '2024-02-28', value: '0' }, missing, { label: '2024-03-01', value: ' 42.125 ' },
+  ]), { labels: ['2024-02-28', '2024-02-29', '2024-03-01'], values: [0, null, 42.125] })
+})
+
+test('TOPのツールチップは表の精度と指標の単位を保ち、吹き出しだけ小数1〜3桁にする', () => {
+  assert.deepEqual(measurements.map(({ unit }) => formatValue('60.000', unit)), [
+    '60.000 kg', '60.000', '60.000 kg', '60.000 %', '60.000 kg', '60.000 cm', '60.000 kg', '60.000 kg',
+  ])
+  assert.equal(latestValue('60.000', 'kg'), '60.0 kg')
+  assert.equal(latestValue('21.125', ''), '21.125')
+  assert.equal(formatValue(0, 'kcal'), '0 kcal')
+})
 
 test('日別の摂取量と目標は表の順に並べ、欠測・未設定と実測ゼロを区別する', () => {
   const data = nutritionData([

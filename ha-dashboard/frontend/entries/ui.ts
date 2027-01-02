@@ -37,21 +37,33 @@ createIcons({
   attrs: { width: 20, height: 20, 'aria-hidden': 'true' },
 })
 
-for (const canvas of document.querySelectorAll<HTMLCanvasElement>('canvas[data-chart]')) {
-  if (canvas.dataset.chart === 'top') drawIndicators()
+const canvases = document.querySelectorAll<HTMLCanvasElement>('canvas[data-chart]')
+if (canvases.length) {
   const observer = new IntersectionObserver(entries => {
-    if (!entries.some(entry => entry.isIntersecting)) return
-    observer.disconnect()
-    const status = document.getElementById(canvas.id + '-loading')
-    void import('../components/health-chart').then(({ drawHealthChart }) => {
-      drawHealthChart(canvas)
-      if (status) status.hidden = true
-    }).catch(() => {
-      canvas.parentElement!.hidden = true
-      if (status) status.textContent = 'グラフを表示できません。下の表で数値を確認できます。'
-    })
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting || !(target instanceof HTMLCanvasElement)) continue
+      observer.unobserve(target)
+      void loadChart(target)
+    }
   }, { rootMargin: '120px' })
-  observer.observe(canvas)
+  for (const canvas of canvases) {
+    if (canvas.dataset.chart === 'top') drawIndicators()
+    observer.observe(canvas)
+  }
+}
+
+async function loadChart(canvas: HTMLCanvasElement) {
+  const status = document.getElementById(canvas.id + '-loading')
+  try {
+    const { drawHealthChart } = await import('../components/health-chart')
+    if (!canvas.isConnected) return
+    drawHealthChart(canvas)
+    if (status) status.hidden = true
+  } catch {
+    if (!canvas.isConnected) return
+    canvas.parentElement!.hidden = true
+    if (status) status.textContent = 'グラフを表示できません。下の表で数値を確認できます。'
+  }
 }
 
 initInputs()

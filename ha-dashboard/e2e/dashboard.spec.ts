@@ -195,6 +195,19 @@ async function expectChart(page: Page, count: number) {
   })).toBe(true)
 }
 
+// 凡例の状態と実際の描画を別々に検査する。画素や測定値はブラウザーから持ち出さない。
+function plottedColors(page: Page, names: string[]) {
+  return page.locator('#chart').evaluate((canvas: HTMLCanvasElement, names) => {
+    const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+    const colors = new Set<number>()
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i + 3] === 255) colors.add(pixels[i]! << 16 | pixels[i + 1]! << 8 | pixels[i + 2]!)
+    }
+    const style = getComputedStyle(canvas)
+    return names.filter(name => colors.has(Number.parseInt(style.getPropertyValue('--color-' + name).trim().slice(1), 16)))
+  }, names)
+}
+
 async function download(page: Page, control: Locator, type: 'csv' | 'xlsx') {
   const pending = page.waitForEvent('download')
   await control.click()
@@ -1261,15 +1274,7 @@ test('入力エラー・確認から戻る・登録・グラフ・照会と本�
   await button(page, 'BMI').press('Space')
   await button(page, 'ダークモード').click()
   await expect(page.locator('body')).toHaveCSS('--color-brand', '#62dfc9')
-  await expect.poll(() => page.locator('#chart').evaluate((canvas: HTMLCanvasElement) => {
-    const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
-    const bmi = getComputedStyle(canvas).getPropertyValue('--color-bmi').trim()
-    const rgb = Number.parseInt(bmi.slice(1), 16)
-    for (let i = 0; i < pixels.length; i += 4) {
-      if (pixels[i + 3] === 255 && (pixels[i]! << 16 | pixels[i + 1]! << 8 | pixels[i + 2]!) === rgb) return true
-    }
-    return false
-  })).toBe(true)
+  await expect.poll(() => plottedColors(page, ['bmi'])).toEqual(['bmi'])
   await expect(button(page, 'BMI')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('#chart-unit')).toBeEmpty()
   await button(page, 'ダークモード').click()
@@ -1397,6 +1402,9 @@ test('同じ日に一括登録した直近10件をTOPで確認できる', async 
   await expect(analysis.getByRole('img', { name: 'BMIの推移' })).toBeVisible()
   await metric.selectOption('difference')
   await expect(analysis.getByRole('img', { name: '目標との差の推移' })).toBeVisible()
+  await button(page, 'ダークモード').click()
+  await expect(metric).toHaveValue('difference')
+  await expect(button(page, '期間分析の目標との差を表示')).toHaveAttribute('aria-pressed', 'true')
   await metric.selectOption('weight')
   await expect(button(page, '期間分析の目標体重を表示')).toHaveAttribute('aria-pressed', 'true')
   await analysis.locator('summary').press('Enter')
@@ -1581,6 +1589,30 @@ test('体組成の単票登録と目標変更後に前回差と増減両方向�
   await expect(rows.nth(2).locator('td')).toHaveText(['80.000', '-2.000', '78.000', '-2.000', '未達成'])
   await expect(rows.nth(3).locator('td').first()).toHaveText('12.350')
   await expect(rows.nth(4).locator('td').first()).toHaveText('52.650')
+
+  await search(page)
+  await expectChart(page, 2)
+  const legend = page.getByRole('group', { name: 'グラフの系列を表示・非表示' })
+  const series = legend.getByRole('button')
+  await expect(series).toHaveCount(8)
+  await expect(legend.locator('[aria-pressed=true]:enabled')).toHaveCount(8)
+  const colors = ['weight', 'bmi', 'goal', 'chart-blue', 'muscle', 'waist', 'fat-mass', 'lean']
+  await expect.poll(() => plottedColors(page, colors)).toEqual(colors)
+  const measured = page.locator('#chart-data tr[data-body-fat-percentage="19.000"]')
+  await expect(measured.locator('td')).toHaveText([
+    '65.000', '22.491', '63.580', '19.000', '33.000', '80.000', '12.350', '52.650',
+  ])
+  const lean = legend.getByRole('button', { name: '除脂肪体重' })
+  await lean.press('Space')
+  await expect(lean).toHaveAttribute('aria-pressed', 'false')
+  await button(page, 'ダークモード').click()
+  await expect(lean).toHaveAttribute('aria-pressed', 'false')
+  await expect(legend.locator('[aria-pressed=true]')).toHaveCount(7)
+  await expect.poll(() => plottedColors(page, colors)).toEqual(colors.slice(0, 7))
+  await expect(measured.locator('td').last()).toHaveText('52.650')
+  await lean.press('Enter')
+  await expect(lean).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => plottedColors(page, colors)).toEqual(colors)
 })
 
 test('設定変更と問い合わせのエラー修正・確認・完了', async ({ page, browser, baseURL }) => {
